@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Search.Find.RoutineGroups;
-
-// Treffer der Atlas-Suche nach Routine gruppieren (#2286), ohne VCL und Open
-// Tools API, für die Liste im Reiter „Atlas-Suche“ der Meldungen:
-// - Jeder Treffer gehört zur innersten benannten Routine, die ihn umschließt;
-//   jede Routine ergibt genau eine Gruppe, auch wenn eine innere Routine ihre
-//   Treffer unterbricht. Die Gruppen stehen in Textreihenfolge nach ihrem
-//   ersten Treffer.
-// - Anonyme Methoden (procedure/function ohne Bezeichner) zählen zur
-//   umgebenden Routine.
-// - Treffer außerhalb jeder Routine (interface, initialization, Hauptprogramm,
-//   Typdeklarationen) bilden die Gruppe der Unit-Ebene mit leerer Caption.
-// - Die Caption ist der kurze Name (TAtlasSearchResults.RoutineName), bei
-//   verschachtelten Routinen „Außen › Innen“.
-// - Die Spalten der Treffer sind Editorspalten (Tabs aufgelöst); für den
-//   Vergleich mit den Routinenbereichen (Zeichenindizes) werden sie
-//   zurückgerechnet, die Kopfspalte kommt wieder als Editorspalte.
-// - Die Routinen werden einmal je Text berechnet, nicht je Treffer.
+﻿/// <summary>Treffer der Atlas-Suche nach Routine gruppieren.</summary>
+/// <remarks>
+/// Treffer der Atlas-Suche nach Routine gruppieren (#2286), ohne VCL und Open
+/// Tools API, für die Liste im Reiter „Atlas-Suche“ der Meldungen:
+/// - Jeder Treffer gehört zur innersten benannten Routine, die ihn umschließt;
+///   jede Routine ergibt genau eine Gruppe, auch wenn eine innere Routine ihre
+///   Treffer unterbricht. Die Gruppen stehen in Textreihenfolge nach ihrem
+///   ersten Treffer.
+/// - Anonyme Methoden (procedure/function ohne Bezeichner) zählen zur
+///   umgebenden Routine.
+/// - Treffer außerhalb jeder Routine (interface, initialization, Hauptprogramm,
+///   Typdeklarationen) bilden die Gruppe der Unit-Ebene mit leerer Caption.
+/// - Die Caption ist der kurze Name (TAtlasSearchResults.RoutineName), bei
+///   verschachtelten Routinen „Außen › Innen“.
+/// - Die Spalten der Treffer sind Editorspalten (Tabs aufgelöst); für den
+///   Vergleich mit den Routinenbereichen (Zeichenindizes) werden sie
+///   zurückgerechnet, die Kopfspalte kommt wieder als Editorspalte.
+/// - Die Routinen werden einmal je Text berechnet, nicht je Treffer.</remarks>
+unit Atlas.IDE.Search.Find.RoutineGroups;
 
 interface
 

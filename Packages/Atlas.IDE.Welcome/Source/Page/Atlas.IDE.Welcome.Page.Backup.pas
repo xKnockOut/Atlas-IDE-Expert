@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Welcome.Page.Backup;
-
-// Sicherung des Willkommensseiten-Layouts der IDE (#753), ohne Windows:
-// Der Registry-Schlüssel der IDE (HKCU\Software\Embarcadero\BDS\<Version>\
-// WelcomePage) samt Unterschlüsseln und allen Werten mit Typ als JSON, vor
-// „Atlas-Layout anwenden“. „Atlas-Layout zurücksetzen“ und TAtlasWelcomeRetire
-// (Atlas auf der Willkommensseite der IDE aus, #1114, #761) schreiben ihn exakt
-// zurück (auch: Schlüssel fehlte vorher → wieder löschen), und die Marke für
-// den gewünschten Stand nutzt dasselbe Format. Den Zugriff auf die Registry liefert die IDE-Schicht über
-// IAtlasRegistryAccess; TAtlasMemoryRegistry dient Tests und Vergleichen.
+﻿/// <summary>Sicherung des Willkommensseiten-Layouts der IDE als JSON und exakte Wiederherstellung des
+/// Registry-Schlüssels.</summary>
+/// <remarks>
+/// Sicherung des Willkommensseiten-Layouts der IDE (#753), ohne Windows:
+/// Der Registry-Schlüssel der IDE (HKCU\Software\Embarcadero\BDS\&lt;Version&gt;\
+/// WelcomePage) samt Unterschlüsseln und allen Werten mit Typ als JSON, vor
+/// „Atlas-Layout anwenden“. „Atlas-Layout zurücksetzen“ und TAtlasWelcomeRetire
+/// (Atlas auf der Willkommensseite der IDE aus, #1114, #761) schreiben ihn exakt
+/// zurück (auch: Schlüssel fehlte vorher → wieder löschen), und die Marke für
+/// den gewünschten Stand nutzt dasselbe Format. Den Zugriff auf die Registry liefert die IDE-Schicht über
+/// IAtlasRegistryAccess; TAtlasMemoryRegistry dient Tests und Vergleichen.</remarks>
+unit Atlas.IDE.Welcome.Page.Backup;
 
 interface
 
@@ -27,12 +29,18 @@ type
     FValues: TList<TAtlasRegValue>;
     FKeys: TObjectList<TAtlasRegKey>;
   public
+    /// <summary>Leerer Schlüssel mit dem Namen AName.</summary>
     constructor Create(const AName: string);
     destructor Destroy; override;
+    /// <summary>Unterschlüssel AName; legt ihn an, wenn es ihn noch nicht gibt.</summary>
     function AddKey(const AName: string): TAtlasRegKey;
+    /// <summary>Unterschlüssel AName (Groß/klein egal); nil, wenn es ihn nicht gibt.</summary>
     function FindKey(const AName: string): TAtlasRegKey;
+    /// <summary>Setzt den Wert AValue; ein Wert gleichen Namens wird ersetzt.</summary>
     procedure SetValue(const AValue: TAtlasRegValue);
+    /// <summary>Wert AName (Groß/klein egal); False und ein leerer Text, wenn es ihn nicht gibt.</summary>
     function FindValue(const AName: string; out AValue: TAtlasRegValue): Boolean;
+    /// <summary>Tiefe Kopie mit allen Werten und Unterschlüsseln.</summary>
     function Clone: TAtlasRegKey;
     /// <summary>Gleiche Werte (Name, Typ, Inhalt) und Unterschlüssel, Reihenfolge egal, Namen ohne
     /// Groß/klein.</summary>
@@ -41,8 +49,11 @@ type
     function Nodes: TAtlasRegNodes;
     /// <summary>Schlüssel AName aus ANodes; nil, wenn ANodes leer ist (Schlüssel fehlt).</summary>
     class function FromNodes(const AName: string; const ANodes: TAtlasRegNodes): TAtlasRegKey; static;
+    /// <summary>Name des Schlüssels.</summary>
     property Name: string read FName;
+    /// <summary>Werte des Schlüssels.</summary>
     property Values: TList<TAtlasRegValue> read FValues;
+    /// <summary>Unterschlüssel; der Schlüssel besitzt sie.</summary>
     property Keys: TObjectList<TAtlasRegKey> read FKeys;
   end;
 
@@ -61,9 +72,13 @@ type
   private
     FKeys: TDictionary<string, TAtlasRegNodes>;
   public
+    /// <summary>Leere Registry im Speicher.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Kopie der Schlüssel unter APath (Groß/klein egal); nil, wenn es den Pfad nicht gibt.</summary>
     function Read(const APath: string): TAtlasRegNodes;
+    /// <summary>Ersetzt die Schlüssel unter APath durch eine Kopie von ANodes; leeres ANodes entfernt den
+    /// Pfad.</summary>
     procedure Replace(const APath: string; const ANodes: TAtlasRegNodes);
   end;
 

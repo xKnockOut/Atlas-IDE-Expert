@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Assistants.Ai.Hosting.IdePluginView;
-
-// Inhalt der Seite „Atlas (…)“ unter Tools › Optionen › Smart CodeInsight (#2745) ohne Rahmen (#3990): was die Seite
-// zeigt und ihre Zeilen. Der Rahmen (Atlas.IDE.Assistants.Ai.Hosting.IdePluginFrame) setzt sie nur in seine Labels.
+﻿/// <summary>Inhalt der Seite „Atlas (…)“ unter Smart CodeInsight ohne Rahmen.</summary>
+/// <remarks>
+/// Inhalt der Seite „Atlas (…)“ unter Tools › Optionen › Smart CodeInsight (#2745) ohne Rahmen (#3990): was die Seite
+/// zeigt und ihre Zeilen. Der Rahmen (Atlas.IDE.Assistants.Ai.Hosting.IdePluginFrame) setzt sie nur in seine
+/// Labels.</remarks>
+unit Atlas.IDE.Assistants.Ai.Hosting.IdePluginView;
 
 interface
 

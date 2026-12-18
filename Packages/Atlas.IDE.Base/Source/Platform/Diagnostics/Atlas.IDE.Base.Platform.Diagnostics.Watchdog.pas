@@ -1,36 +1,38 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.Watchdog;
-
-// Einfrier-Wächter (#501): Ein Hintergrund-Thread schickt alle 100 ms eine
-// Nachricht an ein Fenster des Hauptthreads und wartet auf die Antwort.
-// Die Messnachricht geht als gesendete Nachricht (SendNotifyMessage), nicht
-// über die Warteschlange: Eigene Nachrichtenschleifen wie die der
-// ActionBand-Menüs der IDE (Hauptmenü, Kontextmenüs im IDE-Stil) holen nur
-// Eingaben ab und warten sonst; eine gepostete Nachricht blieb liegen, solange
-// ein Menü offen war, und jedes offene Menü zählte als Hänger. Gesendete
-// Nachrichten arbeitet jede Schleife beim Warten ab; hängt der Hauptthread
-// wirklich (rechnet, wartet auf Platte oder Sperre), bleibt die Antwort aus.
-// Die Schwelle liest der Hauptthread über eine eigene, gepostete Nachricht in
-// seiner gewöhnlichen Schleife, nicht mitten in einer fremden.
-// Bleibt sie über die Schwelle aus, hält er den Hauptthread kurz an, kopiert
-// Register und Stapel in einen vorab angelegten Puffer (kein Speicher, keine
-// Sperren, solange der Hauptthread steht) und lässt ihn weiterlaufen. Nach
-// dem Ende des Hängers wertet der Wächter-Thread die Kopie aus (Module, Rahmen,
-// Atlas-Rahmen); gemeldet wird über OnHang im Hauptthread.
-// Der Wächter arbeitet im Hauptthread nur die Antwort auf die Messnachricht.
-// Gemessen wird erst, wenn die Nachrichtenschleife nach dem Laden frei ist;
-// das Laden der übrigen Packages beim Start ist kein Hänger (die Startzeit
-// samt Anteilen von Atlas meldet die Composition). Ebenso das
-// Beenden: ohne sichtbares Hauptfenster oder nach Application.Terminate wird
-// nichts gemeldet.
-// Während die IDE übersetzt (SetCompiling), misst der Wächter nicht: Der
-// Compiler belegt den Hauptthread bei jeder größeren Unit länger als die
-// Schwelle, das ist kein Hänger. Angehalten und ausgewertet werden darf der
-// Hauptthread dann nicht, denn die Meldung liefe in der Nachrichtenschleife
-// des Fortschrittsdialogs mitten im Compile (Map-Datei, Server,
-// Meldungsfenster), und der Compiler der IDE verträgt das nicht (interne
-// Fehler F2084 beim Erzeugen). Ein schon festgehaltener Hänger wird dann
-// verworfen. Bleibt das Ende eines Compiles aus, misst der Wächter nach
-// cMaxCompileMs wieder.
+﻿/// <summary>Einfrier-Wächter: ein Hintergrund-Thread misst, ob der Hauptthread antwortet, und hält Hänger
+/// fest.</summary>
+/// <remarks>
+/// Einfrier-Wächter (#501): Ein Hintergrund-Thread schickt alle 100 ms eine
+/// Nachricht an ein Fenster des Hauptthreads und wartet auf die Antwort.
+/// Die Messnachricht geht als gesendete Nachricht (SendNotifyMessage), nicht
+/// über die Warteschlange: Eigene Nachrichtenschleifen wie die der
+/// ActionBand-Menüs der IDE (Hauptmenü, Kontextmenüs im IDE-Stil) holen nur
+/// Eingaben ab und warten sonst; eine gepostete Nachricht blieb liegen, solange
+/// ein Menü offen war, und jedes offene Menü zählte als Hänger. Gesendete
+/// Nachrichten arbeitet jede Schleife beim Warten ab; hängt der Hauptthread
+/// wirklich (rechnet, wartet auf Platte oder Sperre), bleibt die Antwort aus.
+/// Die Schwelle liest der Hauptthread über eine eigene, gepostete Nachricht in
+/// seiner gewöhnlichen Schleife, nicht mitten in einer fremden.
+/// Bleibt sie über die Schwelle aus, hält er den Hauptthread kurz an, kopiert
+/// Register und Stapel in einen vorab angelegten Puffer (kein Speicher, keine
+/// Sperren, solange der Hauptthread steht) und lässt ihn weiterlaufen. Nach
+/// dem Ende des Hängers wertet der Wächter-Thread die Kopie aus (Module, Rahmen,
+/// Atlas-Rahmen); gemeldet wird über OnHang im Hauptthread.
+/// Der Wächter arbeitet im Hauptthread nur die Antwort auf die Messnachricht.
+/// Gemessen wird erst, wenn die Nachrichtenschleife nach dem Laden frei ist;
+/// das Laden der übrigen Packages beim Start ist kein Hänger (die Startzeit
+/// samt Anteilen von Atlas meldet die Composition). Ebenso das
+/// Beenden: ohne sichtbares Hauptfenster oder nach Application.Terminate wird
+/// nichts gemeldet.
+/// Während die IDE übersetzt (SetCompiling), misst der Wächter nicht: Der
+/// Compiler belegt den Hauptthread bei jeder größeren Unit länger als die
+/// Schwelle, das ist kein Hänger. Angehalten und ausgewertet werden darf der
+/// Hauptthread dann nicht, denn die Meldung liefe in der Nachrichtenschleife
+/// des Fortschrittsdialogs mitten im Compile (Map-Datei, Server,
+/// Meldungsfenster), und der Compiler der IDE verträgt das nicht (interne
+/// Fehler F2084 beim Erzeugen). Ein schon festgehaltener Hänger wird dann
+/// verworfen. Bleibt das Ende eines Compiles aus, misst der Wächter nach
+/// cMaxCompileMs wieder.</remarks>
+unit Atlas.IDE.Base.Platform.Diagnostics.Watchdog;
 
 interface
 
@@ -91,9 +93,14 @@ type
     FIP: NativeUInt;
     // GetThreadContext verlangt unter x64 einen auf 16 Byte ausgerichteten TContext.
     FContextBuffer: TBytes;
+    /// <summary>Fensterprozedur im Hauptthread: Antwort auf die Messnachricht, neue Schwelle und Start der
+    /// IDE.</summary>
     procedure WndProc(var AMessage: TMessage);
+    /// <summary>Hält den Hauptthread kurz an und kopiert Befehlszeiger und Stack.</summary>
     procedure Capture;
+    /// <summary>Adressen des letzten Hängers: Befehlszeiger, danach der Stack.</summary>
     function TakeAddresses: TArray<UInt64>;
+    /// <summary>Millisekunden aus dem Hochleistungszähler.</summary>
     class function NowMs: Int64; static;
     /// <summary>Art des Vordergrundfensters (TAtlasHangWindow.Kind), ohne Titel.</summary>
     class function ForegroundWindowKind: string; static;

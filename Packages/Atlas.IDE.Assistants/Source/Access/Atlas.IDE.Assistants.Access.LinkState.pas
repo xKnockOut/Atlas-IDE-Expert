@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Assistants.Access.LinkState;
-
-// Assistenten-Kopplung (#2377), Zustand ohne IDE:
-// - TAtlasLinkSelections: welche Auswahl als selection_changed hinausgeht und welche getLatestSelection nennt.
-//   Gemeldet wird erst, wenn eine neue Auswahl TAtlasContextPace.cQuietMs ruht (wie der IDE-Zustand, #2050);
-//   Ziehen mit der Maus erzeugt so eine Meldung, nicht viele.
-// - TAtlasLinkDiffs: offene Vorschläge aus openDiff. Jeder bekommt eine Nummer und wird genau einmal entschieden
-//   (angenommen, abgelehnt, per close_tab oder closeAllDiffTabs geschlossen, beim Trennen verworfen); erst dann
-//   geht die Antwort an den Assistenten. Jeder gehört der Verbindung, die ihn geschickt hat; trennt sie, werden ihre
-//   Vorschläge abgelehnt.
-// - TAtlasLinkText: Stellen im Text für openFile (Bereich von startText bis endText), Zeilenzahl und Zeilenenden
-//   des Vorschlags wie in der Datei.
+﻿/// <summary>Assistenten-Kopplung, Zustand ohne IDE: gemeldete Auswahl und offene Vorschläge aus openDiff.</summary>
+/// <remarks>
+/// Assistenten-Kopplung (#2377), Zustand ohne IDE:
+/// - TAtlasLinkSelections: welche Auswahl als selection_changed hinausgeht und welche getLatestSelection nennt.
+///   Gemeldet wird erst, wenn eine neue Auswahl TAtlasContextPace.cQuietMs ruht (wie der IDE-Zustand, #2050);
+///   Ziehen mit der Maus erzeugt so eine Meldung, nicht viele.
+/// - TAtlasLinkDiffs: offene Vorschläge aus openDiff. Jeder bekommt eine Nummer und wird genau einmal entschieden
+///   (angenommen, abgelehnt, per close_tab oder closeAllDiffTabs geschlossen, beim Trennen verworfen); erst dann
+///   geht die Antwort an den Assistenten. Jeder gehört der Verbindung, die ihn geschickt hat; trennt sie, werden ihre
+///   Vorschläge abgelehnt.
+/// - TAtlasLinkText: Stellen im Text für openFile (Bereich von startText bis endText), Zeilenzahl und Zeilenenden
+///   des Vorschlags wie in der Datei.</remarks>
+unit Atlas.IDE.Assistants.Access.LinkState;
 
 interface
 
@@ -64,13 +65,16 @@ type
   private
     FItems: TList<TAtlasLinkDiff>;
     FNextId: Integer;
+    /// <summary>Index des Vorschlags AId in der Liste; -1, wenn es ihn nicht gibt.</summary>
     function IndexOf(AId: Integer): Integer;
   public
+    /// <summary>Leere Liste der Vorschläge.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Vorschlag aufnehmen; Ergebnis seine Nummer.</summary>
     function Add(AOwner: Integer; const ARequest: TAtlasLinkDiffRequest; const AOldText: string;
       const ADone: TAtlasLinkDiffDone): Integer;
+    /// <summary>Vorschlag AId suchen; False, wenn es ihn nicht gibt.</summary>
     function Find(AId: Integer; out ADiff: TAtlasLinkDiff): Boolean;
     /// <summary>Datei hat sich seit dem Zeigen geändert: Vorschlag AId gilt nun gegen AOldText. False, wenn er
     /// schon entschieden ist.</summary>
@@ -86,6 +90,7 @@ type
     function IdsOf(AOwner: Integer): TArray<Integer>;
     /// <summary>Alle offenen Vorschläge ablehnen; Ergebnis ihre Zahl.</summary>
     function RejectAll: Integer;
+    /// <summary>Anzahl offener Vorschläge.</summary>
     function Count: Integer;
   end;
 

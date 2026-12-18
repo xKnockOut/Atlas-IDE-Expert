@@ -1,24 +1,26 @@
-﻿unit Atlas.IDE.Welcome.Page.Setup;
-
-// Bereich „<Projekt> für Atlas einrichten“ der Willkommensseite (#759), ohne
-// VCL und Open Tools API: Zustand der Karte, wann Karte und Knöpfe „Neu mit
-// Atlas“ erscheinen, Laufzeit der Schritte und die Zeilen der Pfadprüfung.
-//
-// Ziel ist das aktive Projekt der IDE, ohne offenes Projekt das oberste der
-// Liste „Projekte“ (das auch eine Projektgruppe sein kann). Die Karte
-// erscheint, wenn welcomePage.projectSetup an ist und das Ziel nicht
-// vollständig eingerichtet und nicht abgewählt ist (TAtlasProjectSetups.
-// NeedsCard). Die Knöpfe „Neu mit Atlas“ brauchen welcomePage.newFromTemplate
-// und ein offenes Projekt; sie stehen auch ohne Karte da (Titel dann „Neu mit
-// Atlas“). welcomePage.projectSetup aus schaltet beides ab.
-//
-// Projektgruppe: Die Pfadprüfung läuft für jedes Projekt der Gruppe, die Funde
-// stehen je Projekt in dessen Zusammenfassung. Combined fasst sie für die
-// Karte zusammen (Zahlen summiert, Funde mit Projektname, Pfade relativ zum
-// Ordner der Gruppe); erledigt ist der Schritt erst, wenn jedes Projekt
-// geprüft ist und keins einen sicheren Fund hat.
-// Unsichere Funde (Suchpfad mit unbekanntem Makro übersprungen) stehen mit
-// den Makros in der Karte, zählen aber nicht als offener Schritt.
+﻿/// <summary>Bereich „Projekt für Atlas einrichten“: Zustand der Karte, Knöpfe, Laufzeit und Zeilen der
+/// Pfadprüfung.</summary>
+/// <remarks>
+/// Bereich „&lt;Projekt&gt; für Atlas einrichten“ der Willkommensseite (#759), ohne
+/// VCL und Open Tools API: Zustand der Karte, wann Karte und Knöpfe „Neu mit
+/// Atlas“ erscheinen, Laufzeit der Schritte und die Zeilen der Pfadprüfung.
+///
+/// Ziel ist das aktive Projekt der IDE, ohne offenes Projekt das oberste der
+/// Liste „Projekte“ (das auch eine Projektgruppe sein kann). Die Karte
+/// erscheint, wenn welcomePage.projectSetup an ist und das Ziel nicht
+/// vollständig eingerichtet und nicht abgewählt ist (TAtlasProjectSetups.
+/// NeedsCard). Die Knöpfe „Neu mit Atlas“ brauchen welcomePage.newFromTemplate
+/// und ein offenes Projekt; sie stehen auch ohne Karte da (Titel dann „Neu mit
+/// Atlas“). welcomePage.projectSetup aus schaltet beides ab.
+///
+/// Projektgruppe: Die Pfadprüfung läuft für jedes Projekt der Gruppe, die Funde
+/// stehen je Projekt in dessen Zusammenfassung. Combined fasst sie für die
+/// Karte zusammen (Zahlen summiert, Funde mit Projektname, Pfade relativ zum
+/// Ordner der Gruppe); erledigt ist der Schritt erst, wenn jedes Projekt
+/// geprüft ist und keins einen sicheren Fund hat.
+/// Unsichere Funde (Suchpfad mit unbekanntem Makro übersprungen) stehen mit
+/// den Makros in der Karte, zählen aber nicht als offener Schritt.</remarks>
+unit Atlas.IDE.Welcome.Page.Setup;
 
 interface
 
@@ -55,6 +57,7 @@ type
 
   /// <summary>Logik zu TAtlasSetupCard (der Record steht im Vertrag).</summary>
   TAtlasSetupCardHelper = record helper for TAtlasSetupCard
+    /// <summary>Ist der Schritt AStep nach den Fakten der Karte erledigt?</summary>
     function StepDone(AStep: TAtlasSetupStep): Boolean;
   end;
 
@@ -118,6 +121,8 @@ type
     Units: Integer;
     Defines: Integer;
     Uncertain: Integer;
+    /// <summary>Zählt Dateien, fehlende Units, Defines ohne Quelle und unsichere Funde der Prüfung ACheck
+    /// hinzu.</summary>
     procedure Add(const ACheck: TAtlasPathCheckResult);
   end;
 

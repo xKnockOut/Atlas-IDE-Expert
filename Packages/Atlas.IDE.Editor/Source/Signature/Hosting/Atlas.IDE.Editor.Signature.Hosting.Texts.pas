@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.Signature.Hosting.Texts;
-
-// Texte des Parameter-Hints im Editor (#2584) auf Deutsch und Englisch. Die Sprache bestimmt
-// `TAtlasStrings.Language`; jeder Aufruf liest sie neu.
+﻿/// <summary>Texte des Parameter-Hints im Editor auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte des Parameter-Hints im Editor (#2584) auf Deutsch und Englisch. Die Sprache bestimmt
+/// `TAtlasStrings.Language`; jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Editor.Signature.Hosting.Texts;
 
 interface
 
@@ -12,6 +13,7 @@ type
 
   TAtlasSignatureUiTexts = class
   public
+    /// <summary>Text AId in der Sprache von Atlas.</summary>
     class function Text(AId: TAtlasSignatureUiTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasSignatureUiTextId; const AArgs: array of const): string; static;

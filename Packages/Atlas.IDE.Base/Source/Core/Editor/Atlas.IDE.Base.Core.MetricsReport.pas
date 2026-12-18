@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Base.Core.MetricsReport;
-
-// Metrikbericht (#66), ohne VCL und OTA: Markdown aus der Antwort von atlas.server.metrics im Modus "markdown"
-// (ein JSON-String) und Name der Berichtsdatei je Projekt. Die Kennzahlen selbst liest
-// Atlas.Plugin.Metrics.Values.
+﻿/// <summary>Metrikbericht als Markdown aus der Antwort des Servers und Name der Berichtsdatei je Projekt.</summary>
+/// <remarks>
+/// Metrikbericht (#66), ohne VCL und OTA: Markdown aus der Antwort von atlas.server.metrics im Modus "markdown"
+/// (ein JSON-String) und Name der Berichtsdatei je Projekt. Die Kennzahlen selbst liest
+/// Atlas.Plugin.Metrics.Values.</remarks>
+unit Atlas.IDE.Base.Core.MetricsReport;
 
 interface
 

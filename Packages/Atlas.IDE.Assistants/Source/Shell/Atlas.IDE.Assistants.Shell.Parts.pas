@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Assistants.Shell.Parts;
-
-// Teile der Feature-Tabelle des Moduls KI-Assistenten (#1888), aus Atlas.IDE.Assistants.Shell.Composition gelöst:
-// Start und Stopp der Eingänge (Builds, Änderungen, Rückfragen, Debuggen), des KI-Protokolls, der Anzeige
-// „KI-Assistent aktiv“ mit Pause, des IDE-Zustands, der Kopplung und der Teile mit KI-Anbieter, dazu ein
-// TAtlasAssistantsTick je laufendem Teil. Aktivität und Protokoll gehören der Composition, die sie mit AttachParts
-// übergibt; die Modulklasse erreicht die Teile über ModuleHooks.
+﻿/// <summary>Teile der Feature-Tabelle des Moduls KI-Assistenten: Start und Stopp der Eingänge, Anzeigen und
+/// Kopplung.</summary>
+/// <remarks>
+/// Teile der Feature-Tabelle des Moduls KI-Assistenten (#1888), aus Atlas.IDE.Assistants.Shell.Composition gelöst:
+/// Start und Stopp der Eingänge (Builds, Änderungen, Rückfragen, Debuggen), des KI-Protokolls, der Anzeige
+/// „KI-Assistent aktiv“ mit Pause, des IDE-Zustands, der Kopplung und der Teile mit KI-Anbieter, dazu ein
+/// TAtlasAssistantsTick je laufendem Teil. Aktivität und Protokoll gehören der Composition, die sie mit AttachParts
+/// übergibt; die Modulklasse erreicht die Teile über ModuleHooks.</remarks>
+unit Atlas.IDE.Assistants.Shell.Parts;
 
 interface
 

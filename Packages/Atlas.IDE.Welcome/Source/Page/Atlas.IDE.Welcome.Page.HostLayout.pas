@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Welcome.Page.HostLayout;
-
-// Raster der Willkommensseite der IDE (#753), ohne Windows: So speichert
-// RAD Studio (12 und 13) das Layout unter …\BDS\<Version>\WelcomePage:
-//   Layout             RowsCount, ColumnsCount (DWORD)
-//   Layout\Item <n>    PluginID (Text), Row, Column, RowSpan, ColumnSpan (DWORD)
-//   AvailablePlugins   "0", "1", … = Kennungen der ausgeblendeten Bereiche
-// TAtlasHostLayout liest und schreibt das auf einem TAtlasRegKey (Kopie des
-// Schlüssels WelcomePage). WithAtlasOnTop baut das Atlas-Layout: Der Bereich
-// „Atlas“ (alle Atlas-Bereiche in einem Frame) steht oben über die ganze
-// Breite, alle übrigen Bereiche rücken um seine Höhe nach unten, einzelne
-// Atlas-Bereiche verschwinden aus Raster und Liste der ausgeblendeten.
-// WithoutAtlas nimmt alle Atlas-Kennungen aus Raster und Liste der
-// ausgeblendeten und lässt leere Zeilen zusammenrücken. TAtlasWelcomeRetire
-// räumt damit auf, solange Atlas nicht auf der Willkommensseite der IDE
-// stehen soll (welcomePage.ideWelcomePage aus, #761; bis dahin #1114): Gibt es
-// die Sicherung von „Atlas-Layout anwenden“, gilt sie, sonst das Raster ohne
-// Atlas.
+﻿/// <summary>Raster der Willkommensseite der IDE lesen, schreiben und mit dem Bereich „Atlas“ oben neu bauen.</summary>
+/// <remarks>
+/// Raster der Willkommensseite der IDE (#753), ohne Windows: So speichert
+/// RAD Studio (12 und 13) das Layout unter …\BDS\&lt;Version&gt;\WelcomePage:
+///   Layout             RowsCount, ColumnsCount (DWORD)
+///   Layout\Item &lt;n&gt;    PluginID (Text), Row, Column, RowSpan, ColumnSpan (DWORD)
+///   AvailablePlugins   "0", "1", … = Kennungen der ausgeblendeten Bereiche
+/// TAtlasHostLayout liest und schreibt das auf einem TAtlasRegKey (Kopie des
+/// Schlüssels WelcomePage). WithAtlasOnTop baut das Atlas-Layout: Der Bereich
+/// „Atlas“ (alle Atlas-Bereiche in einem Frame) steht oben über die ganze
+/// Breite, alle übrigen Bereiche rücken um seine Höhe nach unten, einzelne
+/// Atlas-Bereiche verschwinden aus Raster und Liste der ausgeblendeten.
+/// WithoutAtlas nimmt alle Atlas-Kennungen aus Raster und Liste der
+/// ausgeblendeten und lässt leere Zeilen zusammenrücken. TAtlasWelcomeRetire
+/// räumt damit auf, solange Atlas nicht auf der Willkommensseite der IDE
+/// stehen soll (welcomePage.ideWelcomePage aus, #761; bis dahin #1114): Gibt es
+/// die Sicherung von „Atlas-Layout anwenden“, gilt sie, sonst das Raster ohne
+/// Atlas.</remarks>
+unit Atlas.IDE.Welcome.Page.HostLayout;
 
 interface
 
@@ -28,6 +29,7 @@ type
   TAtlasHostItem = record
     PluginId: string;
     Row, Column, RowSpan, ColumnSpan: Integer;
+    /// <summary>Eintrag des Rasters für APluginId an Zeile und Spalte mit Spannweiten.</summary>
     class function Create(const APluginId: string; ARow, AColumn, ARowSpan, AColumnSpan: Integer): TAtlasHostItem;
       static;
   end;
@@ -50,7 +52,9 @@ type
     /// <summary>Ersetzt Layout und AvailablePlugins in AWelcomeKey; andere Werte bleiben. Ohne Bereiche
     /// entfällt das Raster, die IDE zeigt dann ihre Vorgabe.</summary>
     procedure WriteTo(AWelcomeKey: TAtlasRegKey);
+    /// <summary>Stelle des Eintrags APluginId (Groß/klein egal); -1 ohne.</summary>
     function IndexOf(const APluginId: string): Integer;
+    /// <summary>Steht APluginId im Raster?</summary>
     function Contains(const APluginId: string): Boolean;
     /// <summary>Steht ein Bereich mit der Kennung APrefix… im Raster oder unter den ausgeblendeten?</summary>
     function ContainsAtlas(const APrefix: string): Boolean;

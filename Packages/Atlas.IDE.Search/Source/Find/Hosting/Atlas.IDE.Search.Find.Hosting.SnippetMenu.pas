@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Search.Find.Hosting.SnippetMenu;
-
-// Menü der Regex-Bausteine (#2293) am Schalter „.*“ bzw. am Ersetzen-Feld der Suchleiste, reine VCL: Gruppen
-// Allgemein, Delphi und Eigene (search.regexSnippets) bzw. die Ersatz-Bausteine; je Eintrag Name und Ausdruck, im
-// Hinweis Ausdruck und Beispiel. Ein Klick fügt den Baustein an der Markierung des Felds ein (IAtlasRegexSnippets)
-// und meldet das über OnInserted; die Leiste schaltet dann Regex an. Im Modus „Bezeichner“ sind Bausteine für
-// Kommentare und Strings ausgegraut. Ungültige eigene Bausteine erscheinen nicht; ihre Namen liefert Errors.
+﻿/// <summary>Menü der Regex-Bausteine an der Suchleiste.</summary>
+/// <remarks>
+/// Menü der Regex-Bausteine (#2293) am Schalter „.*“ bzw. am Ersetzen-Feld der Suchleiste, reine VCL: Gruppen
+/// Allgemein, Delphi und Eigene (search.regexSnippets) bzw. die Ersatz-Bausteine; je Eintrag Name und Ausdruck, im
+/// Hinweis Ausdruck und Beispiel. Ein Klick fügt den Baustein an der Markierung des Felds ein (IAtlasRegexSnippets)
+/// und meldet das über OnInserted; die Leiste schaltet dann Regex an. Im Modus „Bezeichner“ sind Bausteine für
+/// Kommentare und Strings ausgegraut. Ungültige eigene Bausteine erscheinen nicht; ihre Namen liefert Errors.</remarks>
+unit Atlas.IDE.Search.Find.Hosting.SnippetMenu;
 
 interface
 
@@ -26,8 +27,12 @@ type
     FBox: TComboBox;
     FSnippets: TArray<TAtlasRegexSnippet>;
     FOnInserted: TAtlasSnippetInserted;
+    /// <summary>Fügt die Überschrift der Gruppe AGroup an, mit Trennstrich nach vorigen Einträgen.</summary>
     procedure AddHeading(AGroup: TAtlasRegexSnippetGroup);
+    /// <summary>Fügt den Baustein AIndex an; im Modus Bezeichner sind Bausteine für Kommentare und Strings
+    /// grau.</summary>
     procedure AddSnippet(AIndex: Integer; AIdentifier: Boolean);
+    /// <summary>Klick auf einen Baustein: fügt ihn ein.</summary>
     procedure ItemClick(Sender: TObject);
   public
     constructor Create(AOwner: TComponent); override;
@@ -41,8 +46,11 @@ type
     procedure Choose(AIndex: Integer);
     /// <summary>Name eines Bausteins im Menü (eingebaute in der Sprache von Base).</summary>
     class function Caption(const ASnippet: TAtlasRegexSnippet): string; static;
+    /// <summary>Das Kontextmenü.</summary>
     property Menu: TPopupMenu read FMenu;
+    /// <summary>Bausteine im Menü.</summary>
     property Snippets: TArray<TAtlasRegexSnippet> read FSnippets;
+    /// <summary>Wird ausgelöst, nachdem ein Baustein eingefügt wurde.</summary>
     property OnInserted: TAtlasSnippetInserted read FOnInserted write FOnInserted;
   end;
 

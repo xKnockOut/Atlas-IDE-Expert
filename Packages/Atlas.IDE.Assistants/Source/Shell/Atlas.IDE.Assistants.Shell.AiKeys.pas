@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Assistants.Shell.AiKeys;
-
-// Schlüssel der KI-Anbieter im Anmeldespeicher von Windows (#1922) und die Proben „Verbindung testen“ und
-// „Modelle abrufen“ der Einstellungsseite (#2056), aus Atlas.IDE.Assistants.Shell.HostAdapters gelöst; dazu der Sprung
-// auf die Seite „Smart CodeInsight“ der IDE-Optionen. Nur die Shell bindet diese Unit ein.
+﻿/// <summary>Schlüssel der KI-Anbieter im Anmeldespeicher von Windows und die Proben der Einstellungsseite.</summary>
+/// <remarks>
+/// Schlüssel der KI-Anbieter im Anmeldespeicher von Windows (#1922) und die Proben „Verbindung testen“ und
+/// „Modelle abrufen“ der Einstellungsseite (#2056), aus Atlas.IDE.Assistants.Shell.HostAdapters gelöst; dazu der Sprung
+/// auf die Seite „Smart CodeInsight“ der IDE-Optionen. Nur die Shell bindet diese Unit ein.</remarks>
+unit Atlas.IDE.Assistants.Shell.AiKeys;
 
 interface
 

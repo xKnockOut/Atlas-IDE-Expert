@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Editor.Structure.Hosting.StickyPaint;
-
-// Zeichenhilfen des mitlaufenden Kopfs (#506) im Editor: Farbschema des
-// Editors aus der Registrierung lesen (#1245), Kopfzeile füllen, Text in
-// Läufen gleicher Farbe und Schrift zeichnen, Paarfarben (#1229) und
-// Blocklinien im Kopf (Haken, eingeblendete Spitze). Welche Zeilen der Kopf
-// zeigt und wann er neu zeichnet, entscheiden Atlas.IDE.Editor.Structure.StickyBlocks
-// und Atlas.IDE.Editor.Structure.StickyPlan; Zustand und Ereignisse bleiben in
-// Atlas.IDE.Editor.Structure.Hosting.StickyScroll. Nur im Hauptthread.
+﻿/// <summary>Zeichenhilfen des mitlaufenden Kopfs im Editor: Farbschema, Kopfzeile, Text und Blocklinien.</summary>
+/// <remarks>
+/// Zeichenhilfen des mitlaufenden Kopfs (#506) im Editor: Farbschema des
+/// Editors aus der Registrierung lesen (#1245), Kopfzeile füllen, Text in
+/// Läufen gleicher Farbe und Schrift zeichnen, Paarfarben (#1229) und
+/// Blocklinien im Kopf (Haken, eingeblendete Spitze). Welche Zeilen der Kopf
+/// zeigt und wann er neu zeichnet, entscheiden Atlas.IDE.Editor.Structure.StickyBlocks
+/// und Atlas.IDE.Editor.Structure.StickyPlan; Zustand und Ereignisse bleiben in
+/// Atlas.IDE.Editor.Structure.Hosting.StickyScroll. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Structure.Hosting.StickyPaint;
 
 interface
 
@@ -53,6 +54,7 @@ type
     Font: TFont;
     Brush: TBrush;
     Pen: TPen;
+    /// <summary>Schrift, Pinsel und Stift von ACanvas sichern.</summary>
     class function Save(ACanvas: TCanvas): TAtlasStickySavedTools; static;
     /// <summary>Zurücksetzen und die Sicherung freigeben.</summary>
     procedure Restore(ACanvas: TCanvas);
@@ -66,8 +68,11 @@ type
     class function HeaderBack(const AColors: TAtlasColors; ABack: TAtlasColor): TAtlasColor; static;
     /// <summary>Ohne Zeilenzustand, Ansicht oder Puffer gibt es keine Blocklinien.</summary>
     class function NoEditor(const AContext: INTACodeEditorPaintContext): Boolean; static;
+    /// <summary>Zeichenstand der Blocklinien für die Zeile ARect von AContext nach den Einstellungen
+    /// ASettings.</summary>
     class function GuidePaintOf(const AContext: INTACodeEditorPaintContext; const ARect: TRect; ABack: TAtlasColor;
       const ASettings: TAtlasPluginSettings): TAtlasStickyGuidePaint; static;
+    /// <summary>Farbe der Blocklinie AGuide nach Tiefe und Art, mit der Deckkraft zum Hintergrund gemischt.</summary>
     class function GuideColor(const APaint: TAtlasStickyGuidePaint; const AGuide: TAtlasGuide): TAtlasColor; static;
     /// <summary>Spitz nach oben: je Pixelzeile ein Streifen, der von 1 Pixel auf die Stiftbreite wächst und von der
     /// Kopffarbe zur Linienfarbe übergeht (Übergang nach APlan.FadeWeight); bei 1–2 Pixel Stiftbreite sieht man die
@@ -81,6 +86,7 @@ type
     /// </summary>
     class procedure ApplySyntax(const ATokens: TArray<TAtlasStickyToken>; const ASyntax: TAtlasStickySyntaxStyles;
       var AColors: TArray<TColor>; var AStyles: TArray<TFontStyles>); static;
+    /// <summary>Farbe eines Paars: Fehlerfarbe ohne Gegenstück, sonst nach Tiefe und Art.</summary>
     class function SpanColor(const ASpan: TAtlasPairSpan; const APairs: TAtlasColors;
       const ANesting: TAtlasRoutineNesting): TColor; static;
     /// <summary>Paarfarben ersetzen die Farbe des Farbschemas; fett und kursiv bleiben.</summary>

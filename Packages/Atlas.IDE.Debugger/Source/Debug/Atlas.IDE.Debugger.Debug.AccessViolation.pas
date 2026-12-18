@@ -144,7 +144,7 @@ type
     function GetAllowCalls: Boolean;
     /// <inheritdoc/>
     function GetAccessMessage: TAtlasAvMessage;
-    /// <summary>Prüfungen der Analyse in der Reihenfolge, in der sie gefragt werden.</summary>
+    /// <inheritdoc/>
     property Checks: TArray<TAtlasAvCheck> read FChecks;
   end;
 

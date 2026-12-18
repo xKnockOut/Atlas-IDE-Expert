@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Search.Find.SelectAll;
-
-// Alle Treffer markieren (#2284): Treffer der Suche im Bereich werden Mehrfachmarken mit Markierung. Hauptmarke ist
-// der Treffer an oder nach der Stelle AFrom (dem Cursor, also meist der eben angesprungene Treffer), ohne einen
-// solchen der erste; die übrigen folgen in Textreihenfolge. Treffer reichen nie über das Zeilenende hinaus.
+﻿/// <summary>Alle Treffer markieren: Treffer der Suche als Mehrfachmarken mit Markierung.</summary>
+/// <remarks>
+/// Alle Treffer markieren (#2284): Treffer der Suche im Bereich werden Mehrfachmarken mit Markierung. Hauptmarke ist
+/// der Treffer an oder nach der Stelle AFrom (dem Cursor, also meist der eben angesprungene Treffer), ohne einen
+/// solchen der erste; die übrigen folgen in Textreihenfolge. Treffer reichen nie über das Zeilenende hinaus.</remarks>
+unit Atlas.IDE.Search.Find.SelectAll;
 
 interface
 

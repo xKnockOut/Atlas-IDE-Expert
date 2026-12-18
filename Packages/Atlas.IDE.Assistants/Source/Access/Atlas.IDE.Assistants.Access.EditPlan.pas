@@ -1,21 +1,23 @@
-﻿unit Atlas.IDE.Assistants.Access.EditPlan;
-
-// Entscheidung des Eingangs für schreibende MCP-Werkzeuge (#397), ohne Open
-// Tools API und damit ohne IDE testbar (#1967). Die IDE liefert nur den Zustand
-// des Puffers der Datei (IAtlasEditorFiles: offen, Text, ungespeichert
-// geändert); Decide sagt, was mit dem Auftrag geschieht:
-// - Datei nicht offen: ablehnen, der MCP-Server schreibt selbst.
-// - Puffer weicht vom gelesenen Stand ab und ist ungespeichert geändert:
-//   ablehnen, der MCP-Server schreibt nicht (die Änderung des Benutzers geht vor). Hat der MCP-Server um
-//   Zurückhalten gebeten und ist assistants.editHoldModified an (#2605), wird die Änderung stattdessen
-//   zurückgehalten (Hold): Der Eingang legt sie in TAtlasHeldEdits ab, der Mensch entscheidet in der IDE.
-// - Puffer weicht sonst ab (z. B. andere Zeilenenden): ablehnen, der MCP-Server
-//   schreibt selbst, und das Neuladen der IDE (#536) holt die Datei.
-// - Sonst anwenden; war der Puffer vorher gespeichert, danach speichern, weil
-//   der MCP-Server über die Platte liest und vergleicht.
-// EditOf baut daraus die kleinste Textänderung an der Datei. Run führt einen
-// Auftrag ganz aus: Puffer lesen, entscheiden, anwenden (über AApply, das die
-// IDE stellt), speichern; die IDE schreibt nur noch die Antwort.
+﻿/// <summary>Entscheidung des Eingangs für schreibende MCP-Werkzeuge, ohne Open Tools API und damit ohne IDE
+/// testbar.</summary>
+/// <remarks>
+/// Entscheidung des Eingangs für schreibende MCP-Werkzeuge (#397), ohne Open
+/// Tools API und damit ohne IDE testbar (#1967). Die IDE liefert nur den Zustand
+/// des Puffers der Datei (IAtlasEditorFiles: offen, Text, ungespeichert
+/// geändert); Decide sagt, was mit dem Auftrag geschieht:
+/// - Datei nicht offen: ablehnen, der MCP-Server schreibt selbst.
+/// - Puffer weicht vom gelesenen Stand ab und ist ungespeichert geändert:
+///   ablehnen, der MCP-Server schreibt nicht (die Änderung des Benutzers geht vor). Hat der MCP-Server um
+///   Zurückhalten gebeten und ist assistants.editHoldModified an (#2605), wird die Änderung stattdessen
+///   zurückgehalten (Hold): Der Eingang legt sie in TAtlasHeldEdits ab, der Mensch entscheidet in der IDE.
+/// - Puffer weicht sonst ab (z. B. andere Zeilenenden): ablehnen, der MCP-Server
+///   schreibt selbst, und das Neuladen der IDE (#536) holt die Datei.
+/// - Sonst anwenden; war der Puffer vorher gespeichert, danach speichern, weil
+///   der MCP-Server über die Platte liest und vergleicht.
+/// EditOf baut daraus die kleinste Textänderung an der Datei. Run führt einen
+/// Auftrag ganz aus: Puffer lesen, entscheiden, anwenden (über AApply, das die
+/// IDE stellt), speichern; die IDE schreibt nur noch die Antwort.</remarks>
+unit Atlas.IDE.Assistants.Access.EditPlan;
 
 interface
 

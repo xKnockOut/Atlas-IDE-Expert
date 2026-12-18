@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Search.UnitSearch.Logic;
-
-// Umsetzung von IAtlasUnitSearchLogic, IAtlasUseUnitLogic und IAtlasUnitSearchState
-// (Atlas.IDE.Search.UnitSearch.Contract) über die Klassen des Features: TAtlasUnitSearch, TAtlasUnitQuery,
-// TAtlasPreviewSections, TAtlasUseUnit, TAtlasUnitSearchPlan und TAtlasUnitSearchState. Erzeugt die Shell; Fenster
-// und Befehle kennen nur den Vertrag.
+﻿/// <summary>Umsetzung der Verträge von „Units suchen“ über die Klassen des Features.</summary>
+/// <remarks>
+/// Umsetzung von IAtlasUnitSearchLogic, IAtlasUseUnitLogic und IAtlasUnitSearchState
+/// (Atlas.IDE.Search.UnitSearch.Contract) über die Klassen des Features: TAtlasUnitSearch, TAtlasUnitQuery,
+/// TAtlasPreviewSections, TAtlasUseUnit, TAtlasUnitSearchPlan und TAtlasUnitSearchState. Erzeugt die Shell; Fenster
+/// und Befehle kennen nur den Vertrag.</remarks>
+unit Atlas.IDE.Search.UnitSearch.Logic;
 
 interface
 
@@ -17,61 +18,107 @@ type
   /// <summary>IAtlasUseUnitLogic über TAtlasUseUnit.</summary>
   TAtlasUseUnitLogic = class(TInterfacedObject, IAtlasUseUnitLogic)
   public
+    /// <inheritdoc/>
     function UseUnitArguments(const AUri: string): string;
+    /// <inheritdoc/>
     function ParseUseUnit(const AJson: string; out AInfo: TAtlasUseUnitInfo): Boolean;
+    /// <inheritdoc/>
     function UseUnitMarks(const AInfo: TAtlasUseUnitInfo; const AEntries: TAtlasUnitEntries): TArray<TAtlasUseUnitMark>;
+    /// <inheritdoc/>
     function CycleState(const ACycle: TAtlasUseUnitCycle; ASection: TAtlasUseUnitSection): TAtlasUseUnitCycleState;
+    /// <inheritdoc/>
     function CyclePath(const ACycle: TAtlasUseUnitCycle; ASection: TAtlasUseUnitSection): string;
+    /// <inheritdoc/>
     function CycleVia(const ACycle: TAtlasUseUnitCycle; ASection: TAtlasUseUnitSection): string;
+    /// <inheritdoc/>
     function Addable(const AInfo: TAtlasUseUnitInfo; const AEntries: TArray<TAtlasUnitEntry>): TArray<TAtlasUnitEntry>;
+    /// <inheritdoc/>
     function UseUnitAddUsesArguments(const AUri: string; const ANames: TArray<string>;
       ASection: TAtlasUseUnitSection): string;
+    /// <inheritdoc/>
     function SectionText(ASection: TAtlasUseUnitSection): string;
   end;
 
   TAtlasUnitSearchLogic = class(TInterfacedObject, IAtlasUnitSearchLogic)
   public
+    /// <inheritdoc/>
     function EntriesFromJson(const AValue: TJSONValue; const AActiveProject: string;
       const AUriToPath: TFunc<string, string>): TAtlasUnitEntries;
+    /// <inheritdoc/>
     function UnitsArguments(ACaptions: Boolean): string;
+    /// <inheritdoc/>
     function GroupingFromText(const AText: string): TAtlasUnitGrouping;
+    /// <inheritdoc/>
     function PathStyleFromText(const AText: string): TAtlasUnitPathStyle;
+    /// <inheritdoc/>
     function OriginsForScope(const AScope: string): TAtlasUnitOrigins;
+    /// <inheritdoc/>
     procedure SortByName(var AEntries: TAtlasUnitEntries);
+    /// <inheritdoc/>
     function Order(const AEntries: TAtlasUnitEntries; const AQuery: TAtlasUnitQuery; AOrigins: TAtlasUnitOrigins;
       AKinds: TAtlasUnitKinds; const ACandidates: TArray<Integer>; ACandidatesOnly: Boolean): TArray<Integer>;
+    /// <inheritdoc/>
     function Rows(const AEntries: TAtlasUnitEntries; const AOrder: TArray<Integer>;
       const ALayout: TAtlasUnitLayout): TAtlasUnitRows;
+    /// <inheritdoc/>
     function Layout(AGrouping: TAtlasUnitGrouping; const ARoot, AActiveProject: string;
       const ACollapsed: TArray<string>; ASearching: Boolean): TAtlasUnitLayout;
+    /// <inheritdoc/>
     function MiddleEllipsis(const AText: string; AMax: Integer): string;
+    /// <inheritdoc/>
     function DisplayPath(const AFileName, ARoot: string; AStyle: TAtlasUnitPathStyle; AMax: Integer): string;
+    /// <inheritdoc/>
     function ParseQuery(const AInput: string; ASyntax: Boolean): TAtlasUnitQuery;
+    /// <inheritdoc/>
     function IsFilter(const AToken: string): Boolean;
+    /// <inheritdoc/>
     function QueryHasWords(const AQuery: TAtlasUnitQuery): Boolean;
+    /// <inheritdoc/>
     function QueryNarrows(const AQuery, APrevious: TAtlasUnitQuery): Boolean;
+    /// <inheritdoc/>
     function PreviewFromJson(const AValue: TJSONValue; const AUriToPath: TFunc<string, string>): TAtlasUnitPreview;
+    /// <inheritdoc/>
     function ArrangeSections(const AInputs: TAtlasSectionInputs; const AChoices: TAtlasSectionChoices;
       AAvailable: Integer; AAutoCollapse: Boolean): TAtlasSectionStates;
+    /// <inheritdoc/>
     function SectionToggled(AState: TAtlasSectionState): TAtlasSectionChoice;
+    /// <inheritdoc/>
     function SectionIsOpen(AState: TAtlasSectionState): Boolean;
+    /// <inheritdoc/>
     function FormKinds: TAtlasUnitKinds;
+    /// <inheritdoc/>
     function IdeActionName(AMode: TAtlasUnitSearchMode): string;
+    /// <inheritdoc/>
     function IdeActionKey(AMode: TAtlasUnitSearchMode): string;
+    /// <inheritdoc/>
     function Replaces(AMode: TAtlasUnitSearchMode; ASearch, AUseUnit, AForms: Boolean): Boolean;
+    /// <inheritdoc/>
     function TakesAction(AEnabled, AReplaces, AShift, ADisabled: Boolean): Boolean;
+    /// <inheritdoc/>
     function KeepsWindow(ACurrentMode, AMode: TAtlasUnitSearchMode; const ACurrentTarget, ATarget: string): Boolean;
+    /// <inheritdoc/>
     procedure GroupInfo(const AGroupFile, AProjectFile: string; out AGroup, AActiveProject, ARoot: string);
+    /// <inheritdoc/>
     function TargetUnit(AMode: TAtlasUnitSearchMode; const ATargetFile: string): string;
+    /// <inheritdoc/>
     function UsesTarget(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function UsesNames(const AEntries: TArray<TAtlasUnitEntry>): TArray<string>;
+    /// <inheritdoc/>
     function UnitList(const AEntries: TArray<TAtlasUnitEntry>): string;
+    /// <inheritdoc/>
     procedure MarkOpen(var AEntries: TAtlasUnitEntries; const AOpenFiles: TArray<string>);
+    /// <inheritdoc/>
     procedure MarkRecent(var AEntries: TAtlasUnitEntries; const AFiles: TArray<TAtlasRecentFile>);
+    /// <inheritdoc/>
     function RecentAge(AOpened, ANow: TDateTime; out AValue: Integer): TAtlasUnitAge;
+    /// <inheritdoc/>
     function PreviewArguments(const AUri: string; AForm, AUsedBy: Boolean): string;
+    /// <inheritdoc/>
     function AddUsesArguments(const AUri: string; const ANames: TArray<string>): string;
+    /// <inheritdoc/>
     function UseUnit: IAtlasUseUnitLogic;
+    /// <inheritdoc/>
     function NewState: IAtlasUnitSearchState;
   end;
 

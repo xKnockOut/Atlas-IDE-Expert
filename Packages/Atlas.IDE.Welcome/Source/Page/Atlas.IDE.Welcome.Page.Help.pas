@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Welcome.Page.Help;
-
-// Bereich „Hilfe und Rückmeldung“ der Willkommensseite (#766), ohne VCL und
-// Open Tools API:
-// - „Atlas-Doku“: die mit Atlas installierte Doku (Doku\index.html im
-//   Installationsordner, erzeugt von Tools/Build-Docs.ps1); ohne Installation
-//   die Doku-Seite des Repositorys.
-// - Knöpfe des Bereichs und ob sie gerade gehen (Tastenkürzel nur mit der
-//   Übersicht aus #520).
+﻿/// <summary>Bereich „Hilfe und Rückmeldung“: Ziel der Atlas-Doku und welche Knöpfe gerade gehen.</summary>
+/// <remarks>
+/// Bereich „Hilfe und Rückmeldung“ der Willkommensseite (#766), ohne VCL und
+/// Open Tools API:
+/// - „Atlas-Doku“: die mit Atlas installierte Doku (Doku\index.html im
+///   Installationsordner, erzeugt von Tools/Build-Docs.ps1); ohne Installation
+///   die Doku-Seite des Repositorys.
+/// - Knöpfe des Bereichs und ob sie gerade gehen (Tastenkürzel nur mit der
+///   Übersicht aus #520).</remarks>
+unit Atlas.IDE.Welcome.Page.Help;
 
 interface
 

@@ -1,32 +1,34 @@
-﻿unit Atlas.IDE.Editor.Toolbar.Hosting.Bar;
-
-// Atlas-Editorleiste (#1101), Darstellung: eine Zeile mit 16-px-Symbolen über
-// dem Editor (bzw. rechts in der Brotkrumenzeile, Inline). Die Höhe hängt nur
-// von der DPI ab, nie vom Inhalt.
-// - SetButtons setzt die Knöpfe (Befehl, Symbol, Zustand), SetReturn den
-//   Rücksprung-Knopf „↩ 214“; er steht hinter den angehefteten
-//   Abschnittssymbolen und wandert wie sie nie in den Überlauf.
-// - Passt nicht alles in die Breite, verteilt TAtlasToolbarLayout die hinteren
-//   Knöpfe auf das Menü »; rechts außen steht immer das Zahnrad.
-// - Zustände: hervorgehoben (aktueller Abschnitt, Akzentfarbe), gesperrt
-//   (gedämpft, Tooltip nennt den Grund), Punkt (Befunde).
-// - Klick meldet OnCommand mit der Befehlskennung, der Rücksprung OnReturn;
-//   Zahnrad, Rechtsklick und „Leiste anpassen …“ im Überlauf melden
-//   OnCustomize. Ausgelöst wird beim Loslassen über dem Knopf; nur wer auf
-//   einem anderen Knopf gedrückt hat, bricht ab. Das Verlassen der Leiste
-//   zwischen Drücken und Loslassen bricht nicht ab: In der IDE kommt es bei
-//   jedem Klick (Mausfang, die IDE holt den Fokus in den Editor), sonst liefe
-//   jeder Klick ins Leere.
-// - Gesperrt wird die Leiste nur von außen: Etwas setzt Enabled bei
-//   Steuerelementen im Editor-Panel auf False (Protokoll der Brotkrumen:
-//   „Fenster ist gesperrt“), danach kommt kein Klick mehr an. OnDisabled
-//   meldet das im Moment des Sperrens, die IDE-Schicht protokolliert den
-//   Aufrufer. Die Knöpfe sperrt die Leiste selbst; ein Klick auf einen
-//   gesperrten Knopf steht samt Grund im Protokoll.
-// - Tooltip je Knopf: Name und Taste.
-// - Höhe, Farben, Hervorhebung, Klick beim Loslassen, Kontextmenü (geht nie
-//   an den Editor) und OnDisabled kommen vom Vorfahr TAtlasEditorBar (#1248).
-// - PreferredWidth: Breite ohne Überlauf (Inline: so breit, wie nötig).
+﻿/// <summary>Atlas-Editorleiste, Darstellung: eine Zeile mit Symbolen über dem Editor bzw. in der
+/// Brotkrumenzeile.</summary>
+/// <remarks>
+/// Atlas-Editorleiste (#1101), Darstellung: eine Zeile mit 16-px-Symbolen über
+/// dem Editor (bzw. rechts in der Brotkrumenzeile, Inline). Die Höhe hängt nur
+/// von der DPI ab, nie vom Inhalt.
+/// - SetButtons setzt die Knöpfe (Befehl, Symbol, Zustand), SetReturn den
+///   Rücksprung-Knopf „↩ 214“; er steht hinter den angehefteten
+///   Abschnittssymbolen und wandert wie sie nie in den Überlauf.
+/// - Passt nicht alles in die Breite, verteilt TAtlasToolbarLayout die hinteren
+///   Knöpfe auf das Menü »; rechts außen steht immer das Zahnrad.
+/// - Zustände: hervorgehoben (aktueller Abschnitt, Akzentfarbe), gesperrt
+///   (gedämpft, Tooltip nennt den Grund), Punkt (Befunde).
+/// - Klick meldet OnCommand mit der Befehlskennung, der Rücksprung OnReturn;
+///   Zahnrad, Rechtsklick und „Leiste anpassen …“ im Überlauf melden
+///   OnCustomize. Ausgelöst wird beim Loslassen über dem Knopf; nur wer auf
+///   einem anderen Knopf gedrückt hat, bricht ab. Das Verlassen der Leiste
+///   zwischen Drücken und Loslassen bricht nicht ab: In der IDE kommt es bei
+///   jedem Klick (Mausfang, die IDE holt den Fokus in den Editor), sonst liefe
+///   jeder Klick ins Leere.
+/// - Gesperrt wird die Leiste nur von außen: Etwas setzt Enabled bei
+///   Steuerelementen im Editor-Panel auf False (Protokoll der Brotkrumen:
+///   „Fenster ist gesperrt“), danach kommt kein Klick mehr an. OnDisabled
+///   meldet das im Moment des Sperrens, die IDE-Schicht protokolliert den
+///   Aufrufer. Die Knöpfe sperrt die Leiste selbst; ein Klick auf einen
+///   gesperrten Knopf steht samt Grund im Protokoll.
+/// - Tooltip je Knopf: Name und Taste.
+/// - Höhe, Farben, Hervorhebung, Klick beim Loslassen, Kontextmenü (geht nie
+///   an den Editor) und OnDisabled kommen vom Vorfahr TAtlasEditorBar (#1248).
+/// - PreferredWidth: Breite ohne Überlauf (Inline: so breit, wie nötig).</remarks>
+unit Atlas.IDE.Editor.Toolbar.Hosting.Bar;
 
 interface
 
@@ -59,9 +61,13 @@ type
     Dot: Boolean;
     /// <summary>Wandert nie in den Überlauf.</summary>
     Pinned: Boolean;
+    /// <summary>Ist der Knopf ein Trennstrich?</summary>
     function IsSeparator: Boolean;
+    /// <summary>Gleicher Knopf in allen Angaben?</summary>
     function SameAs(const AOther: TAtlasToolbarButton): Boolean;
+    /// <summary>Knopf AId mit Beschriftung ACaption, Tooltip AHint und Symbol AIcon, freigegeben.</summary>
     class function Create(const AId, ACaption, AHint: string; AIcon: TAtlasToolbarIcon): TAtlasToolbarButton; static;
+    /// <summary>Trennstrich.</summary>
     class function Separator: TAtlasToolbarButton; static;
   end;
 
@@ -84,6 +90,7 @@ type
     Gear: TRect;
     /// <summary>Indizes der Knöpfe im Überlaufmenü in Reihenfolge.</summary>
     Overflow: TArray<Integer>;
+    /// <summary>Leere Lage für die Knöpfe AButtons.</summary>
     class function Create(const AButtons: TArray<TAtlasToolbarButton>): TAtlasToolbarPlaces; static;
     /// <summary>Verteilt die Einträge AOrder (Index oder PartReturn) mit Breiten ASlots nach AFit in ABand; AWidth
     /// ist die Breite von » und Zahnrad, das rechts außen steht.</summary>
@@ -128,11 +135,17 @@ type
     FTexts: TAtlasToolbarTexts;
     FMenu: TPopupMenu;
     FEvents: TAtlasToolbarEvents;
+    /// <summary>Teile nach Breite und Überlauf anordnen, wenn nötig; braucht ein Fenster.</summary>
     procedure Layout;
+    /// <summary>Menü an APoint: mit AOverflow die Knöpfe im Überlauf, immer „Leiste anpassen …“.</summary>
     procedure ShowMenu(const APoint: TPoint; AOverflow: Boolean);
+    /// <summary>Teil APart auslösen: Rücksprung, Überlaufmenü, Zahnrad oder den Befehl eines Knopfs.</summary>
     procedure Fire(APart: Integer);
+    /// <summary>Beschriftungen neben den Symbolen zeigen? Ordnet die Leiste neu.</summary>
     procedure SetLabels(AValue: Boolean);
+    /// <summary>In der Brotkrumenzeile? Ordnet die Leiste neu.</summary>
     procedure SetInline(AValue: Boolean);
+    /// <summary>Schrift geändert: neu anordnen und zeichnen.</summary>
     procedure CMFontChanged(var Message: TMessage); message CM_FONTCHANGED;
   protected
     class function BaseHeight: Integer; override;
@@ -160,14 +173,21 @@ type
     function HintAt(AX, AY: Integer): string;
     /// <summary>Klick wie mit der Maus (für Tests): Knopf, Rücksprung, », Zahnrad unter dem Punkt.</summary>
     procedure ClickAt(AX, AY: Integer);
+    /// <summary>Beschriftungen neben den Symbolen zeigen?</summary>
     property Labels: Boolean read FLabels write SetLabels;
     /// <summary>In der Brotkrumenzeile: ohne eigene Fläche unten, Trennlinie links.</summary>
     property InlineMode: Boolean read FInline write SetInline;
+    /// <summary>Tooltip von ».</summary>
     property MoreHint: string read FTexts.More write FTexts.More;
+    /// <summary>Tooltip des Zahnrads.</summary>
     property GearHint: string read FTexts.Gear write FTexts.Gear;
+    /// <summary>Menüeintrag „Leiste anpassen …“.</summary>
     property CustomizeCaption: string read FTexts.Customize write FTexts.Customize;
+    /// <summary>Klick auf einen Knopf mit seiner Befehlskennung.</summary>
     property OnCommand: TAtlasToolbarCommandEvent read FEvents.Command write FEvents.Command;
+    /// <summary>Klick auf den Rücksprung.</summary>
     property OnReturn: TProc read FEvents.Return write FEvents.Return;
+    /// <summary>Klick auf das Zahnrad bzw. „Leiste anpassen …“.</summary>
     property OnCustomize: TProc read FEvents.Customize write FEvents.Customize;
   end;
 

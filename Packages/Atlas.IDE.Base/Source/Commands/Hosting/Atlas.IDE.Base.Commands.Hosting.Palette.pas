@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Base.Commands.Hosting.Palette;
-
-// Befehlspalette (#502) in der IDE: Strg+Umschalt+P öffnet sie über dem
-// aktiven Fenster. Quellen: sichtbare, aktivierte Aktionen aus
-// INTAServices.ActionList (Beschriftung, Menüpfad, Tastenkürzel) und die
-// Atlas-Befehle, die sich mit RegisterCommand anmelden. Der Verlauf liegt in
-// %APPDATA%\Atlas\palette.json.
-// Abgrenzung zu IDE Insight (Strg+.): Das ist modal, durchsucht zusätzlich
-// Optionen, Dateien und Komponenten, kennt aber keine Atlas-Befehle und
-// keinen Verlauf. Strg+Umschalt+P ist in der IDE „Tastenmakro abspielen“;
-// die Palette übernimmt das Kürzel.
-// Tastenkürzel-Übersicht (#520): Atlas-Befehle zeigen ihre Taste (ShortCutOf),
-// ein Befehl mit Sichtbarkeit (RegisterCommand mit AVisible) erscheint nur,
-// solange seine Einstellung an ist.
-// Tastenkürzel-Tipps (#600): Run meldet jeden Befehl als Aufruf ohne Kürzel
-// (TAtlasIdeShortcutTips.Invoked), auch Aktionen der IDE.
-// Zusatzquelle (#1270): SourceOf liefert beim Öffnen die Quelle (Issues im
-// Tracker); sie erfährt jede Eingabe und zeigt ihre Treffer als Gruppe unter
-// den Befehlen.
+﻿/// <summary>Befehlspalette in der IDE: Aktionen der IDE und Atlas-Befehle, geöffnet mit Strg+Umschalt+P.</summary>
+/// <remarks>
+/// Befehlspalette (#502) in der IDE: Strg+Umschalt+P öffnet sie über dem
+/// aktiven Fenster. Quellen: sichtbare, aktivierte Aktionen aus
+/// INTAServices.ActionList (Beschriftung, Menüpfad, Tastenkürzel) und die
+/// Atlas-Befehle, die sich mit RegisterCommand anmelden. Der Verlauf liegt in
+/// %APPDATA%\Atlas\palette.json.
+/// Abgrenzung zu IDE Insight (Strg+.): Das ist modal, durchsucht zusätzlich
+/// Optionen, Dateien und Komponenten, kennt aber keine Atlas-Befehle und
+/// keinen Verlauf. Strg+Umschalt+P ist in der IDE „Tastenmakro abspielen“;
+/// die Palette übernimmt das Kürzel.
+/// Tastenkürzel-Übersicht (#520): Atlas-Befehle zeigen ihre Taste (ShortCutOf),
+/// ein Befehl mit Sichtbarkeit (RegisterCommand mit AVisible) erscheint nur,
+/// solange seine Einstellung an ist.
+/// Tastenkürzel-Tipps (#600): Run meldet jeden Befehl als Aufruf ohne Kürzel
+/// (TAtlasIdeShortcutTips.Invoked), auch Aktionen der IDE.
+/// Zusatzquelle (#1270): SourceOf liefert beim Öffnen die Quelle (Issues im
+/// Tracker); sie erfährt jede Eingabe und zeigt ihre Treffer als Gruppe unter
+/// den Befehlen.</remarks>
+unit Atlas.IDE.Base.Commands.Hosting.Palette;
 
 interface
 
@@ -38,11 +39,16 @@ type
     TBinding = class(TNotifierObject, IOTAKeyboardBinding)
     private
       FOwner: TAtlasIdePalette;
+      /// <summary>Tastendruck der Palette: öffnet sie.</summary>
       procedure Open(const AContext: IOTAKeyContext; AKeyCode: TShortCut; var AResult: TKeyBindingResult);
     public
+      /// <summary>Art der Bindung für die IDE: teilweise, sie ergänzt die bestehende Belegung.</summary>
       function GetBindingType: TBindingType;
+      /// <summary>Anzeigename der Bindung in der IDE.</summary>
       function GetDisplayName: string;
+      /// <summary>Eindeutiger Name der Bindung in der IDE.</summary>
       function GetName: string;
+      /// <summary>Meldet die Taste der Palette bei der IDE an; ohne Taste nichts.</summary>
       procedure BindKeyboard(const BindingServices: IOTAKeyBindingServices);
     end;
   private
@@ -57,10 +63,15 @@ type
     FBindingRef: IOTAKeyboardBinding;
     FBindingIndex: Integer;
     FKey: Word;
+    /// <summary>Datei des Verlaufs der Palette unter AppData.</summary>
     class function HistoryFile: string; static;
+    /// <summary>Alle Befehle der Palette: Atlas-Befehle und die sichtbaren, aktiven Aktionen der IDE.</summary>
     function Collect: TArray<TAtlasCommand>;
+    /// <summary>Führt ACommand aus und merkt ihn im Verlauf.</summary>
     procedure Run(const ACommand: TAtlasCommand);
+    /// <summary>Menüpfad je Aktion aus dem Hauptmenü der IDE, etwa „Datei › Öffnen“.</summary>
     class function MenuPaths: TDictionary<TBasicAction, string>; static;
+    /// <summary>True, wenn der Atlas-Befehl AId gerade gezeigt werden soll; ohne Prüfung immer.</summary>
     function IsVisible(const AId: string): Boolean;
     /// <summary>Sichtbare Befehle der angemeldeten Module (#1455, IAtlasCommandSource), bei jedem Aufruf neu
     /// gefragt: Sie kommen und gehen mit ihrem Modul.</summary>
@@ -75,8 +86,10 @@ type
     /// <summary>Zusatzquelle an das Fenster hängen (#1270); eigene Routine, damit die anonymen Methoden nur
     /// Fenster und Quelle halten.</summary>
     class procedure Attach(AWindow: TAtlasPaletteWindow; const ASource: IAtlasPaletteSource); static;
+    /// <summary>Rückruf, der eine Gruppe der Zusatzquelle im Fenster AWindow zeigt.</summary>
     class function GroupShower(AWindow: TAtlasPaletteWindow): TProc<TAtlasPaletteGroup>; static;
   public
+    /// <summary>Palette mit dem gespeicherten Verlauf.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Atlas-Befehl für die Palette (Beschriftung mit „Atlas: “ davor).</summary>

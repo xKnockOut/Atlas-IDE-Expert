@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Base.Foundation.BuildPipeline;
-
-// Vertrag zwischen Modulen (#1455, Modulregel 6): Das Modul
-// Build-Pipeline (atlas.buildpipeline) stellt über seinen Scope ein
-// IAtlasBuildJobs bereit, Builds auf Auftrag (#261). Die Module Tests (vor
-// den Tests bauen), Build-Werkzeuge (Neubau nach den Projektaufgaben) und die
-// Willkommensseite (Schnellaktion „Build“, #764) fragen es über die Registry
-// und kommen ohne das Modul aus. Nur Interfaces und Records mit einfachen
-// Typen, kein Code. Liegt in Base (Source/Foundation, #1456).
+﻿/// <summary>Vertrag zwischen Modulen: Builds auf Auftrag über das Modul Build-Pipeline.</summary>
+/// <remarks>
+/// Vertrag zwischen Modulen (#1455, Modulregel 6): Das Modul
+/// Build-Pipeline (atlas.buildpipeline) stellt über seinen Scope ein
+/// IAtlasBuildJobs bereit, Builds auf Auftrag (#261). Die Module Tests (vor
+/// den Tests bauen), Build-Werkzeuge (Neubau nach den Projektaufgaben) und die
+/// Willkommensseite (Schnellaktion „Build“, #764) fragen es über die Registry
+/// und kommen ohne das Modul aus. Nur Interfaces und Records mit einfachen
+/// Typen, kein Code. Liegt in Base (Source/Foundation, #1456).</remarks>
+unit Atlas.IDE.Base.Foundation.BuildPipeline;
 
 interface
 

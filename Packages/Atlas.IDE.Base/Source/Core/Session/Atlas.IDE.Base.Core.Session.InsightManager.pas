@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Base.Core.Session.InsightManager;
-
-// Wahl des Code-Insight-Managers der IDE für Pascal (Tools › Optionen › Editor › Quelltext, „Insight Provider“).
-// Die IDE fragt nur den gewählten Manager; steht dort Atlas, startet sie DelphiLSP nie. Fehlt das Modul mit der
-// Vervollständigung (nur Base installiert), bliebe der Editor so ohne jede Liste. Base stellt dann auf den Manager
-// der IDE um und merkt sich das; kommt eine Vervollständigung zurück, stellt es nur zurück, was es selbst umgestellt
-// hat. Die IDE liest die Wahl beim Start, die Änderung wirkt also ab dem nächsten Start.
+﻿/// <summary>Wahl des Code-Insight-Managers der IDE für Pascal: Atlas oder DelphiLSP.</summary>
+/// <remarks>
+/// Wahl des Code-Insight-Managers der IDE für Pascal (Tools › Optionen › Editor › Quelltext, „Insight Provider“).
+/// Die IDE fragt nur den gewählten Manager; steht dort Atlas, startet sie DelphiLSP nie. Fehlt das Modul mit der
+/// Vervollständigung (nur Base installiert), bliebe der Editor so ohne jede Liste. Base stellt dann auf den Manager
+/// der IDE um und merkt sich das; kommt eine Vervollständigung zurück, stellt es nur zurück, was es selbst umgestellt
+/// hat. Die IDE liest die Wahl beim Start, die Änderung wirkt also ab dem nächsten Start.</remarks>
+unit Atlas.IDE.Base.Core.Session.InsightManager;
 
 interface
 

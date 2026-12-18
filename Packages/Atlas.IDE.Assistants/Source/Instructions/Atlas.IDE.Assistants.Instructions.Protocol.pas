@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Assistants.Instructions.Protocol;
-
-// Anweisungsdateien für KI-Assistenten (#2615), Kern des Plugins ohne VCL: Argumente und Antwort des Serverbefehls
-// atlas.server.assistantInstructions und der Vergleich alt/neu für die Meldungsansicht. Den Abschnitt erzeugt und
-// schreibt der Server (Rules.InstructionFiles); das Plugin baut keinen zweiten Text.
+﻿/// <summary>Anweisungsdateien für KI-Assistenten, Kern ohne VCL: Argumente und Antwort des Serverbefehls und Vergleich
+/// alt/neu.</summary>
+/// <remarks>
+/// Anweisungsdateien für KI-Assistenten (#2615), Kern des Plugins ohne VCL: Argumente und Antwort des Serverbefehls
+/// atlas.server.assistantInstructions und der Vergleich alt/neu für die Meldungsansicht. Den Abschnitt erzeugt und
+/// schreibt der Server (Rules.InstructionFiles); das Plugin baut keinen zweiten Text.</remarks>
+unit Atlas.IDE.Assistants.Instructions.Protocol;
 
 interface
 

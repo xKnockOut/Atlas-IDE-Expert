@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Editor.Signature.Hosting.ValueRow;
-
-// Wertezeile des Parameter-Hints (#2584) auf der Zeichenfläche: „Werte: a · b · c · +4“ unter den Überladungen,
-// gekürzt auf die Breite des Hints (Auswahl über IAtlasSignatureRules.ValueChips), Standardwert halbfett in
-// Akzentfarbe, „+n“ gedämpft. Ein Klick auf einen Wert meldet OnValue mit dem einzusetzenden Text ([Wert] bei
-// Mengen). Der Hint setzt vor jedem Aufruf die UI-Schrift auf die Zeichenfläche.
+﻿/// <summary>Wertezeile des Parameter-Hints auf der Zeichenfläche: erlaubte Werte, gekürzt auf die Breite des
+/// Hints.</summary>
+/// <remarks>
+/// Wertezeile des Parameter-Hints (#2584) auf der Zeichenfläche: „Werte: a · b · c · +4“ unter den Überladungen,
+/// gekürzt auf die Breite des Hints (Auswahl über IAtlasSignatureRules.ValueChips), Standardwert halbfett in
+/// Akzentfarbe, „+n“ gedämpft. Ein Klick auf einen Wert meldet OnValue mit dem einzusetzenden Text ([Wert] bei
+/// Mengen). Der Hint setzt vor jedem Aufruf die UI-Schrift auf die Zeichenfläche.</remarks>
+unit Atlas.IDE.Editor.Signature.Hosting.ValueRow;
 
 interface
 
@@ -22,12 +24,15 @@ type
     FChips: TArray<TAtlasSignatureValueChip>;
     FRects: TArray<TRect>;
     FOnValue: TProc<string>;
+    /// <summary>Einträge in ABounds zeichnen, den Standardwert halbfett, und ihre Flächen merken.</summary>
     procedure PaintChips(ACanvas: TCanvas; const ABounds: TRect; const AColors: TAtlasColors);
   public
     /// <summary>Einträge für AParameter in AAvailable Bildpunkten neu bestimmen; leer, wenn abgeschaltet.</summary>
     procedure Prepare(ACanvas: TCanvas; const AValues: TAtlasSignatureValues; AParameter, AAvailable: Integer;
       const ARules: IAtlasSignatureRules);
+    /// <summary>Einträge vergessen.</summary>
     procedure Clear;
+    /// <summary>Gibt es Einträge?</summary>
     function Visible: Boolean;
     /// <summary>Höhe der Zeile: ARowHeight mit Einträgen, sonst 0.</summary>
     function Height(ARowHeight: Integer): Integer;
@@ -38,6 +43,7 @@ type
     procedure Paint(ACanvas: TCanvas; AFont: TFont; const ABounds: TRect; const AColors: TAtlasColors);
     /// <summary>Eintrag unter APoint; -1 ohne.</summary>
     function IndexAt(const APoint: TPoint): Integer;
+    /// <summary>Fläche des Eintrags AIndex; leer ohne.</summary>
     function ChipRect(AIndex: Integer): TRect;
     /// <summary>Klick auf den Eintrag AIndex: OnValue mit seinem Text; False bei „+n“ oder ohne Eintrag.</summary>
     function Pick(AIndex: Integer): Boolean;
@@ -45,7 +51,9 @@ type
     function Spoken: string;
     /// <summary>Wertezeile zeigen (completion.parameterValues).</summary>
     property Enabled: Boolean read FEnabled write FEnabled;
+    /// <summary>Klick auf einen Eintrag liefert seinen Text.</summary>
     property OnValue: TProc<string> read FOnValue write FOnValue;
+    /// <summary>Gezeigte Einträge.</summary>
     property Chips: TArray<TAtlasSignatureValueChip> read FChips;
   end;
 

@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Base.Core.FeatureTable;
-
-// Teile des Plugins in Startreihenfolge: je Teil eine
-// Bedingung (Stufe des abgesicherten Starts #722 und Einstellungen), eine
-// Abfrage „läuft“ sowie Start und Stop.
-//   - StartWanted startet in Reihenfolge jedes gewünschte, nicht laufende
-//     Teil; mehrfach aufrufbar (Schnellschalter, „Normal weiterarbeiten“)
-//   - StopAll stoppt rückwärts jedes laufende Teil
-//   - Times: Beim Start misst StartWanted jedes Teil für die Startanteile
-//    ; danach nil
-//   - Module (#1454): Join ordnet Teile einem Modul zu (Debugger, Tests …).
-//     Ist das Modul laut ModuleOn aus, startet StartWanted seine Teile nicht,
-//     und StopOffModules stoppt rückwärts die laufenden (ohne Neustart).
-// Ein Fehler in Start geht an den Aufrufer.
-// Ein Fehler in Stop hält den Abbau nicht an (#886): Die übrigen Teile werden
-// trotzdem gestoppt, StopAll liefert die fehlgeschlagenen mit Ausnahmeklasse.
+﻿/// <summary>Teile des Plugins in Startreihenfolge, je Teil mit Bedingung, Abfrage „läuft“, Start und Stop.</summary>
+/// <remarks>
+/// Teile des Plugins in Startreihenfolge: je Teil eine
+/// Bedingung (Stufe des abgesicherten Starts #722 und Einstellungen), eine
+/// Abfrage „läuft“ sowie Start und Stop.
+///   - StartWanted startet in Reihenfolge jedes gewünschte, nicht laufende
+///     Teil; mehrfach aufrufbar (Schnellschalter, „Normal weiterarbeiten“)
+///   - StopAll stoppt rückwärts jedes laufende Teil
+///   - Times: Beim Start misst StartWanted jedes Teil für die Startanteile
+///    ; danach nil
+///   - Module (#1454): Join ordnet Teile einem Modul zu (Debugger, Tests …).
+///     Ist das Modul laut ModuleOn aus, startet StartWanted seine Teile nicht,
+///     und StopOffModules stoppt rückwärts die laufenden (ohne Neustart).
+/// Ein Fehler in Start geht an den Aufrufer.
+/// Ein Fehler in Stop hält den Abbau nicht an (#886): Die übrigen Teile werden
+/// trotzdem gestoppt, StopAll liefert die fehlgeschlagenen mit Ausnahmeklasse.</remarks>
+unit Atlas.IDE.Base.Core.FeatureTable;
 
 interface
 
@@ -45,8 +46,10 @@ type
     FSlots: TList<TSlot>;
     FTimes: TAtlasStartTimes;
     FModuleOn: TAtlasModuleIsOn;
+    /// <summary>True, wenn das Modul des Teils ASlot eingeschaltet ist; Teile ohne Modul gelten immer.</summary>
     function SlotModuleOn(const ASlot: TSlot): Boolean;
   public
+    /// <summary>Leere Tabelle.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Nur ab Stufe AMinLevel: Normal = nur normal, Safe = nicht minimal, Minimal = immer.</summary>

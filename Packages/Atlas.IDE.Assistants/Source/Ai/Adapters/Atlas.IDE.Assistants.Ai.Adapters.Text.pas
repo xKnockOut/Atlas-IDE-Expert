@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Assistants.Ai.Adapters.Text;
-
-// Text vom eingestellten KI-Anbieter für andere Module (#2462, Vertrag
-// Atlas.IDE.Base.Foundation.AiText): Anbieter, Modell und Schlüssel wie beim
-// KI-Schattentext (assistants.provider, Anmeldespeicher), ohne Tagesgrenze, weil
-// jede Anfrage ein Knopfdruck ist.
-// - Jede Anfrage bekommt ihren eigenen Transport: Cancel bricht nur sie ab.
-// - Das Ergebnis kommt über TAtlasMainThread; ist das Ticket inzwischen
-//   abgebrochen, wird es verworfen (Cancel und Zustellung beide im Hauptthread).
-// - Stop (Abmelden des Moduls) bricht alle Anfragen ab, wartet die Threads ab
-//   und meldet offenen Tickets Cancelled; danach ist der Dienst nicht mehr
-//   bereit (Regel 3).
-// - Protokoll und Fehlertexte nennen nie Schlüssel oder Inhalt.
+﻿/// <summary>Text vom eingestellten KI-Anbieter für andere Module, ohne Tagesgrenze.</summary>
+/// <remarks>
+/// Text vom eingestellten KI-Anbieter für andere Module (#2462, Vertrag
+/// Atlas.IDE.Base.Foundation.AiText): Anbieter, Modell und Schlüssel wie beim
+/// KI-Schattentext (assistants.provider, Anmeldespeicher), ohne Tagesgrenze, weil
+/// jede Anfrage ein Knopfdruck ist.
+/// - Jede Anfrage bekommt ihren eigenen Transport: Cancel bricht nur sie ab.
+/// - Das Ergebnis kommt über TAtlasMainThread; ist das Ticket inzwischen
+///   abgebrochen, wird es verworfen (Cancel und Zustellung beide im Hauptthread).
+/// - Stop (Abmelden des Moduls) bricht alle Anfragen ab, wartet die Threads ab
+///   und meldet offenen Tickets Cancelled; danach ist der Dienst nicht mehr
+///   bereit (Regel 3).
+/// - Protokoll und Fehlertexte nennen nie Schlüssel oder Inhalt.</remarks>
+unit Atlas.IDE.Assistants.Ai.Adapters.Text;
 
 interface
 
@@ -40,6 +41,7 @@ type
     FPending: TDictionary<Integer, TPending>;
     FNext: Integer;
     FStopped: Boolean;
+    /// <summary>Einstellungen des Anbieters aus den aktuellen Einstellungen.</summary>
     function CurrentSettings: TAtlasAiProviderSettings;
     /// <summary>Ergebnis von ATicket zustellen, wenn es noch offen ist (Hauptthread).</summary>
     procedure Finish(ATicket: Integer; const AResult: TAtlasAiTextResult);
@@ -50,9 +52,13 @@ type
     destructor Destroy; override;
     /// <summary>Alle Anfragen abbrechen, Threads abwarten, offenen Tickets Cancelled melden.</summary>
     procedure Stop;
+    /// <inheritdoc/>
     function Ready: Boolean;
+    /// <inheritdoc/>
     function ProviderName: string;
+    /// <inheritdoc/>
     function Ask(const ARequest: TAtlasAiTextRequest; const ADone: TAtlasAiTextDone): Integer;
+    /// <inheritdoc/>
     procedure Cancel(ATicket: Integer);
     /// <summary>Ergebnis zur Antwort des Anbieters (Fehlertext mit seiner Meldung).</summary>
     class function ResultOf(const AAnswer: TAtlasAiAnswer): TAtlasAiTextResult; static;

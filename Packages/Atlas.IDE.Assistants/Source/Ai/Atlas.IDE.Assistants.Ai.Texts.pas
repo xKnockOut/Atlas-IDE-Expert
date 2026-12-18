@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Assistants.Ai.Texts;
-
-// Texte des Features Ai (KI-Anbieter, Schattentext, Fehler) auf Deutsch und Englisch (#1888, #3093).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
-// `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Texte des Features Ai (KI-Anbieter, Schattentext, Fehler) auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte des Features Ai (KI-Anbieter, Schattentext, Fehler) auf Deutsch und Englisch (#1888, #3093).
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
+/// `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Assistants.Ai.Texts;
 
 interface
 
@@ -17,6 +18,7 @@ type
 
   TAtlasAiStrings = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasAiTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasAiTextId; const AArgs: array of const): string; static;

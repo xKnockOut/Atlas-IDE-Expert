@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Base.Core.ModuleHosting;
-
-// Base startet die angemeldeten Module über seine Feature-Tabelle (#1455,
-// Modulregeln 1, 2 und 5):
-// - Jedes Modul der Registry wird ein Teil der Tabelle („module:<Id>“) mit
-//   seiner Mindeststufe des abgesicherten Starts und, falls angegeben, seinem
-//   Modulschalter (#1454). Module stehen hinter den Teilen von Base: Sie
-//   bauen auf dessen Diensten auf und gehen beim Abbau zuerst.
-// - Meldet sich ein Modul nach dem Start von Base an, kommt es in die Tabelle,
-//   und OnChanged startet, was gewünscht ist (Regel 2). Meldet es sich ab,
-//   hat die Registry es schon gestoppt; der Teil verschwindet aus der Tabelle.
-// - Gestartet wird nur über die Tabelle (Regel 1); das Modul selbst startet
-//   nichts in seinem Register.
-// - Teile eines Moduls (IAtlasFeaturePart, über seinen Scope bereitgestellt)
-//   kommen in Reihenfolge der Bereitstellung hinter das Modul, mit dessen
-//   Modulschalter. Zieht die Registry ein Teil zurück (Abmelden des Moduls),
-//   stoppt der Wirt es, falls es läuft, und nimmt es aus der Tabelle. Beim
-//   Abmelden ruft die Registry erst Stop des Moduls, dann gehen seine Teile.
+﻿/// <summary>Base startet die angemeldeten Module über seine Feature-Tabelle, je Modul ein Teil.</summary>
+/// <remarks>
+/// Base startet die angemeldeten Module über seine Feature-Tabelle (#1455,
+/// Modulregeln 1, 2 und 5):
+/// - Jedes Modul der Registry wird ein Teil der Tabelle („module:&lt;Id&gt;“) mit
+///   seiner Mindeststufe des abgesicherten Starts und, falls angegeben, seinem
+///   Modulschalter (#1454). Module stehen hinter den Teilen von Base: Sie
+///   bauen auf dessen Diensten auf und gehen beim Abbau zuerst.
+/// - Meldet sich ein Modul nach dem Start von Base an, kommt es in die Tabelle,
+///   und OnChanged startet, was gewünscht ist (Regel 2). Meldet es sich ab,
+///   hat die Registry es schon gestoppt; der Teil verschwindet aus der Tabelle.
+/// - Gestartet wird nur über die Tabelle (Regel 1); das Modul selbst startet
+///   nichts in seinem Register.
+/// - Teile eines Moduls (IAtlasFeaturePart, über seinen Scope bereitgestellt)
+///   kommen in Reihenfolge der Bereitstellung hinter das Modul, mit dessen
+///   Modulschalter. Zieht die Registry ein Teil zurück (Abmelden des Moduls),
+///   stoppt der Wirt es, falls es läuft, und nimmt es aus der Tabelle. Beim
+///   Abmelden ruft die Registry erst Stop des Moduls, dann gehen seine Teile.</remarks>
+unit Atlas.IDE.Base.Core.ModuleHosting;
 
 interface
 
@@ -44,26 +45,41 @@ type
     FOnChanged: TProc;
     FParts: TArray<TPartEntry>;
     FFailures: TArray<string>;
+    /// <summary>Änderung der Registry: trägt ein neues Modul ein, entfernt ein abgemeldetes und gleicht bereitgestellte
+    /// Teile ab.</summary>
     procedure RegistryChanged(const AChange: TAtlasRegistryChange);
+    /// <summary>Neues Modul AModuleId: trägt es als Teil der Tabelle ein.</summary>
     procedure Added(const AModuleId: string);
+    /// <summary>Abgemeldetes Modul AModuleId: entfernt seinen Teil; die Registry hat es schon gestoppt.</summary>
     procedure Removed(const AModuleId: string);
+    /// <summary>Trägt das Modul AModule als Teil „module:Id“ in die Tabelle ein, falls noch nicht da.</summary>
     procedure AddPart(const AModule: IAtlasModule);
     /// <summary>Teile der Tabelle mit den bereitgestellten abgleichen; True, wenn eins dazukam.</summary>
     function SyncParts: Boolean;
+    /// <summary>True, wenn APart (als Zeiger verglichen) in AParts steht.</summary>
     class function Contains(const AParts: TArray<IAtlasFeaturePart>; const APart: IAtlasFeaturePart): Boolean;
       static;
     /// <summary>Teile, die nicht mehr in AWanted stehen, stoppen und austragen.</summary>
     procedure DropWithdrawn(const AWanted: TArray<IAtlasFeaturePart>);
     /// <summary>Neuen Teil eintragen; wirft, wenn sein Name schon in der Tabelle steht.</summary>
     procedure AppendPart(const AItem: TAtlasProvided; const APart: IAtlasFeaturePart);
+    /// <summary>Schalter des Moduls AOwnerId; leer ohne Modul oder Schalter.</summary>
     function SwitchOf(const AOwnerId: string): string;
+    /// <summary>Index von APart in den eingetragenen Teilen; -1, wenn nicht da.</summary>
     function IndexOfPart(const APart: IAtlasFeaturePart): Integer;
+    /// <summary>Abfrage „läuft“ des Moduls AModule.</summary>
     class function IsActiveOf(const AModule: IAtlasModule): TFunc<Boolean>; static;
+    /// <summary>Start des Moduls AModule.</summary>
     class function StartOf(const AModule: IAtlasModule): TProc; static;
+    /// <summary>Stop des Moduls AModule.</summary>
     class function StopOf(const AModule: IAtlasModule): TProc; static;
+    /// <summary>Bedingung des Teils APart für eine Stufe des abgesicherten Starts.</summary>
     class function PartWanted(const APart: IAtlasFeaturePart): TAtlasFeatureWanted; static;
+    /// <summary>Abfrage „läuft“ des Teils APart.</summary>
     class function PartIsActive(const APart: IAtlasFeaturePart): TFunc<Boolean>; static;
+    /// <summary>Start des Teils APart.</summary>
     class function PartStart(const APart: IAtlasFeaturePart): TProc; static;
+    /// <summary>Stop des Teils APart.</summary>
     class function PartStop(const APart: IAtlasFeaturePart): TProc; static;
   public
     /// <summary>ARegistry und AFeatures gehören dem Aufrufer; AFeatures muss länger leben. Schon angemeldete Module

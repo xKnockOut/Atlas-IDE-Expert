@@ -1,24 +1,25 @@
-﻿unit Atlas.IDE.Editor.Typing.CommentContinuation;
-
-// Kommentar beim Enter fortsetzen (#696), ohne Open Tools API. Die IDE hat
-// den Zeilenumbruch schon eingefügt; OnEnter bekommt den Text danach und die
-// Cursorposition in der neuen Zeile (davor nur Leerraum) und sagt, was sich
-// an den beiden Zeilen ändert:
-// - "//"-Zeile darüber (nur Kommentar, kein Code davor): Die neue Zeile
-//   bekommt Einrückung, "//" bzw. "///" und den Abstand dahinter wie die
-//   Zeile darüber. "//" nur mit LineComments, "///" (XMLDoc) immer.
-// - Aufzählungen (Lists): "- " und "* " werden übernommen, "1. " bzw. "1) "
-//   hochgezählt, auch eingerückte Unterpunkte ("//   - ").
-// - Enter mitten im Text: Der Rest steht schon in der neuen Zeile und bekommt
-//   das Präfix davor.
-// - Zeile darüber nur Präfix ("// "): Atlas entfernt sie samt Präfix wieder,
-//   der Cursor steht eingerückt in ihr, der Kommentar ist zu Ende. Nur ein
-//   Aufzählungszeichen ("// - "): Es fällt weg, der Kommentar bleibt.
-// - In einem offenen { … }- bzw. (* … *)-Block: nur die Einrückung, unter
-//   den Text hinter der öffnenden Klammer bzw. wie die Zeile darüber; mit
-//   BlockPrefix (etwa " * ") Einrückung der öffnenden Zeile plus Präfix.
-// Strings und Kommentare überspringt ein kleiner Lexer vom Dateianfang an;
-// Direktiven ({$…}) sind keine Kommentare.
+﻿/// <summary>Kommentar beim Enter fortsetzen, ohne Open Tools API.</summary>
+/// <remarks>
+/// Kommentar beim Enter fortsetzen (#696), ohne Open Tools API. Die IDE hat
+/// den Zeilenumbruch schon eingefügt; OnEnter bekommt den Text danach und die
+/// Cursorposition in der neuen Zeile (davor nur Leerraum) und sagt, was sich
+/// an den beiden Zeilen ändert:
+/// - "//"-Zeile darüber (nur Kommentar, kein Code davor): Die neue Zeile
+///   bekommt Einrückung, "//" bzw. "///" und den Abstand dahinter wie die
+///   Zeile darüber. "//" nur mit LineComments, "///" (XMLDoc) immer.
+/// - Aufzählungen (Lists): "- " und "* " werden übernommen, "1. " bzw. "1) "
+///   hochgezählt, auch eingerückte Unterpunkte ("//   - ").
+/// - Enter mitten im Text: Der Rest steht schon in der neuen Zeile und bekommt
+///   das Präfix davor.
+/// - Zeile darüber nur Präfix ("// "): Atlas entfernt sie samt Präfix wieder,
+///   der Cursor steht eingerückt in ihr, der Kommentar ist zu Ende. Nur ein
+///   Aufzählungszeichen ("// - "): Es fällt weg, der Kommentar bleibt.
+/// - In einem offenen { … }- bzw. (* … *)-Block: nur die Einrückung, unter
+///   den Text hinter der öffnenden Klammer bzw. wie die Zeile darüber; mit
+///   BlockPrefix (etwa " * ") Einrückung der öffnenden Zeile plus Präfix.
+/// Strings und Kommentare überspringt ein kleiner Lexer vom Dateianfang an;
+/// Direktiven ({$…}) sind keine Kommentare.</remarks>
+unit Atlas.IDE.Editor.Typing.CommentContinuation;
 
 interface
 

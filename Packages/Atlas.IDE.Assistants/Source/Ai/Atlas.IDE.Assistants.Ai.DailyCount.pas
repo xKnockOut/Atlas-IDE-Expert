@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Assistants.Ai.DailyCount;
-
-// Tageszähler der Anfragen an den eigenen KI-Anbieter (assistants.dailyLimit) in
-// %LOCALAPPDATA%\Atlas\ai-requests.json (TAtlasDataFile). Schattentext (#1922) und Anfragen der IDE über den
-// Atlas-Eintrag bei Smart CodeInsight (#2745) zählen in dieselbe Datei: Jede Anfrage liest den Stand neu, zählt
-// und schreibt sofort. Ist die Datei nicht lesbar, wird sie nicht überschrieben (der Zähler beginnt dann im
-// Speicher bei null). Nur im Hauptthread.
+﻿/// <summary>Tageszähler der Anfragen an den eigenen KI-Anbieter (assistants.dailyLimit) in einer Datei.</summary>
+/// <remarks>
+/// Tageszähler der Anfragen an den eigenen KI-Anbieter (assistants.dailyLimit) in
+/// %LOCALAPPDATA%\Atlas\ai-requests.json (TAtlasDataFile). Schattentext (#1922) und Anfragen der IDE über den
+/// Atlas-Eintrag bei Smart CodeInsight (#2745) zählen in dieselbe Datei: Jede Anfrage liest den Stand neu, zählt
+/// und schreibt sofort. Ist die Datei nicht lesbar, wird sie nicht überschrieben (der Zähler beginnt dann im
+/// Speicher bei null). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Assistants.Ai.DailyCount;
 
 interface
 
@@ -15,6 +16,7 @@ type
     class function TryTake(ALimit: Integer): Boolean; static;
     /// <summary>Anfragen heute.</summary>
     class function Today: Integer; static;
+    /// <summary>Pfad der Datei mit dem Tageszähler unter %LOCALAPPDATA%\Atlas.</summary>
     class function CountFile: string; static;
   end;
 

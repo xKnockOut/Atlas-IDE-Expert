@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Editor.Typing.Composition.Ghost;
-
-// Teil der Composition der Tipphilfen: gelernte Vorschläge und Schattentext (#1890). Meldet beide mit dem Zugang zu
-// den Anbietern aus der Liste von Base (von der Shell) und dem Anbieter der gelernten Vorschläge an und in umgekehrter
-// Reihenfolge ab. Vor den gelernten Vorschlägen steht die Absicherung nach .Create (#3254): Sie folgt festen Regeln
-// und gewinnt, wenn beide etwas vorschlagen.
+﻿/// <summary>Teil der Composition der Tipphilfen: meldet gelernte Vorschläge und Schattentext an und ab.</summary>
+/// <remarks>
+/// Teil der Composition der Tipphilfen: gelernte Vorschläge und Schattentext (#1890). Meldet beide mit dem Zugang zu
+/// den Anbietern aus der Liste von Base (von der Shell) und dem Anbieter der gelernten Vorschläge an und in umgekehrter
+/// Reihenfolge ab. Vor den gelernten Vorschlägen steht die Absicherung nach .Create (#3254): Sie folgt festen Regeln
+/// und gewinnt, wenn beide etwas vorschlagen.</remarks>
+unit Atlas.IDE.Editor.Typing.Composition.Ghost;
 
 interface
 

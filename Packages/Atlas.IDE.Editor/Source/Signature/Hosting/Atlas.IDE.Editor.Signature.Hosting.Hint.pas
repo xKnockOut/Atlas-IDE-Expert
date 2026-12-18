@@ -1,32 +1,33 @@
-﻿unit Atlas.IDE.Editor.Signature.Hosting.Hint;
-
-// Parameter-Hint (#436, #437, #439, #440): Fenster ohne Fokus mit allen
-// Überladungen des Aufrufs untereinander (Wunsch aus dem Test in der IDE, statt "‹ 1 / 3 ›").
-//   - Signaturen in der Editorschrift, eingefärbt wie im Entwurf (#411).
-//   - Die gewählte Überladung hat links einen Akzentbalken; ihr aktiver Parameter
-//     steht halbfett in Akzentfarbe auf einer Akzentfläche.
-//   - In den übrigen passenden Überladungen ist der aktive Parameter halbfett;
-//     Überladungen mit zu wenigen Parametern sind gedämpft.
-//   - Darunter auf abgesetzter Fläche (#770) unter der Überschrift PARAMETER Name
-//     und Beschreibung des aktiven Parameters, ohne <param> „nicht dokumentiert“
-//     (kursiv, gedämpft), dann gedämpft die Beschreibung der Methode; Standardwerte
-//     (#441) gedämpft, die Pille endet davor, dahinter "optional, Standard 1".
-//   - Erlaubt keine Überladung so viele Argumente: Rahmen und untere Zeile in
-//     Fehlerfarbe, "Keine Überladung mit n Parametern." (#439).
-//   - Verschachtelte Aufrufe (#438): Pfadzeile oben mit den äußeren Aufrufen,
-//     "ShowMessage › Format"; höchstens drei Ebenen, darüber "… ›".
-//   - Klick auf eine Überladung wählt sie; Alt+↑/↓ über die Tastatur (Atlas.IDE).
-//   - Formatroutinen (#451): Oben in der Doku-Fläche eine Zeile zum Platzhalter des
-//     Arguments am Cursor („Platzhalter 2 von 2 erwartet ganzzahlig“) in Akzentfarbe,
-//     ein Problem (überzähliges Argument, Typkonflikt, ungültiger Platzhalter) in
-//     Fehlerfarbe. Abschaltbar mit completion.formatPlaceholders (FormatPlaceholders).
-//   - Erlaubte Werte (#2584): Ist der aktive Parameter eine Aufzählung, Menge oder Boolean, steht unter den
-//     Überladungen „Werte: a · b · c · +4“ (TAtlasSignatureValueRow, gekürzt auf die Breite); ein Klick auf einen
-//     Wert meldet ValueRow.OnValue mit dem einzusetzenden Text. Abschaltbar mit completion.parameterValues
-//     (ValueRow.Enabled).
-// Platz: unter der Zeile an der öffnenden Klammer; über der Zeile, wenn unten
-// kein Platz ist oder das Vervollständigungs-Popup offen ist. Breite höchstens
-// 520 px (logisch); lange Signaturen brechen nach "; " um, Folgezeilen eingerückt.
+﻿/// <summary>Parameter-Hint: Fenster ohne Fokus mit allen Überladungen des Aufrufs untereinander.</summary>
+/// <remarks>
+/// Parameter-Hint (#436, #437, #439, #440): Fenster ohne Fokus mit allen
+/// Überladungen des Aufrufs untereinander (Wunsch aus dem Test in der IDE, statt "‹ 1 / 3 ›").
+///   - Signaturen in der Editorschrift, eingefärbt wie im Entwurf (#411).
+///   - Die gewählte Überladung hat links einen Akzentbalken; ihr aktiver Parameter
+///     steht halbfett in Akzentfarbe auf einer Akzentfläche.
+///   - In den übrigen passenden Überladungen ist der aktive Parameter halbfett;
+///     Überladungen mit zu wenigen Parametern sind gedämpft.
+///   - Darunter auf abgesetzter Fläche (#770) unter der Überschrift PARAMETER Name
+///     und Beschreibung des aktiven Parameters, ohne &lt;param&gt; „nicht dokumentiert“
+///     (kursiv, gedämpft), dann gedämpft die Beschreibung der Methode; Standardwerte
+///     (#441) gedämpft, die Pille endet davor, dahinter "optional, Standard 1".
+///   - Erlaubt keine Überladung so viele Argumente: Rahmen und untere Zeile in
+///     Fehlerfarbe, "Keine Überladung mit n Parametern." (#439).
+///   - Verschachtelte Aufrufe (#438): Pfadzeile oben mit den äußeren Aufrufen,
+///     "ShowMessage › Format"; höchstens drei Ebenen, darüber "… ›".
+///   - Klick auf eine Überladung wählt sie; Alt+↑/↓ über die Tastatur (Atlas.IDE).
+///   - Formatroutinen (#451): Oben in der Doku-Fläche eine Zeile zum Platzhalter des
+///     Arguments am Cursor („Platzhalter 2 von 2 erwartet ganzzahlig“) in Akzentfarbe,
+///     ein Problem (überzähliges Argument, Typkonflikt, ungültiger Platzhalter) in
+///     Fehlerfarbe. Abschaltbar mit completion.formatPlaceholders (FormatPlaceholders).
+///   - Erlaubte Werte (#2584): Ist der aktive Parameter eine Aufzählung, Menge oder Boolean, steht unter den
+///     Überladungen „Werte: a · b · c · +4“ (TAtlasSignatureValueRow, gekürzt auf die Breite); ein Klick auf einen
+///     Wert meldet ValueRow.OnValue mit dem einzusetzenden Text. Abschaltbar mit completion.parameterValues
+///     (ValueRow.Enabled).
+/// Platz: unter der Zeile an der öffnenden Klammer; über der Zeile, wenn unten
+/// kein Platz ist oder das Vervollständigungs-Popup offen ist. Breite höchstens
+/// 520 px (logisch); lange Signaturen brechen nach "; " um, Folgezeilen eingerückt.</remarks>
+unit Atlas.IDE.Editor.Signature.Hosting.Hint;
 
 interface
 
@@ -73,28 +74,42 @@ type
     FRules: IAtlasSignatureRules;
     /// <summary>Wertezeile (#2584); gehört dem Hint (Owner).</summary>
     FValueRow: TAtlasSignatureValueRow;
+    /// <summary>Höhe der Pfadzeile für verschachtelte Aufrufe; 0 ohne.</summary>
     function CrumbHeight: Integer;
+    /// <summary>Pfadzeile für verschachtelte Aufrufe zeichnen.</summary>
     procedure PaintCrumb;
+    /// <summary>Höhe einer Zeile der Überladungen.</summary>
     function LineHeight: Integer;
+    /// <summary>Höhe einer Zeile der Dokumentation.</summary>
     function DocRowHeight: Integer;
+    /// <summary>Gibt es eine Zeile unter den Überladungen: Fehler, Beschreibung des Parameters oder
+    /// Platzhalter?</summary>
     function HasDocLine: Boolean;
+    /// <summary>Höhe des Bereichs unter den Überladungen.</summary>
     function DocHeight: Integer;
+    /// <summary>Zeilen der Überladung AIndex als Bereiche im Label, umbrochen auf die Breite AAvailable.</summary>
     function Layout(AIndex, AAvailable: Integer): TArray<TPoint>;
+    /// <summary>Labels der gezeigten Überladungen einfärben; den aktiven Parameter nur in passenden.</summary>
     procedure Prepare;
     /// <summary>Breite des Inhalts ohne Ränder, höchstens AAvailable für Doku-, Pfad- und Platzhalterzeile.
     /// </summary>
     function ContentWidth(AAvailable: Integer): Integer;
+    /// <summary>Zeilen umbrechen, Größe bestimmen und den Hint über bzw. unter der Ankerzeile zeigen.</summary>
     procedure Place;
     /// <summary>Überschrift PARAMETER, Name und Beschreibung des aktiven Parameters und die Beschreibung der
     /// Methode ab APart; APart steht danach auf der letzten gezeichneten Zeile.</summary>
     procedure PaintParameterDoc(var APart: TRect; ARow: Integer; AFore: TAtlasColor);
+    /// <summary>Bereich unter den Überladungen ab ATop zeichnen: Fehler, Parameter oder Platzhalter.</summary>
     procedure PaintDocLine(ATop: Integer);
   protected
     procedure Paint; override;
     procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
   public
     { Ansicht des Controllers (IAtlasSignatureView über TAtlasSignatureViews) }
+    /// <summary>Überladung ASignature mit dem Parameter AParameter zeigen; ohne passende Überladung
+    /// ausblenden.</summary>
     procedure ShowSignature(const AHelp: TAtlasSignatureHelp; ASignature, AParameter: Integer);
+    /// <summary>Hint ausblenden und den Stand vergessen.</summary>
     procedure HideSignature;
     /// <summary>Neue Lage der Zeile (z. B. nach dem Scrollen, #414); ein offener Hint wandert mit.</summary>
     procedure MoveTo(const AAnchor: TRect);
@@ -128,6 +143,7 @@ type
   public
     /// <summary>Ansicht zu AHint; nil ohne Fabrik.</summary>
     class function ViewOf(AHint: TAtlasSignatureHint): IAtlasSignatureView; static;
+    /// <summary>Fabrik der Ansichten; setzt die Kompositionswurzel.</summary>
     class property Factory: TAtlasSignatureViewFactory read FFactory write FFactory;
   end;
 

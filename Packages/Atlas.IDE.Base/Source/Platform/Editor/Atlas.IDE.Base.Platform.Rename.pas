@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Base.Platform.Rename;
-
-// „Symbol umbenennen…“ (#397, erster Nutzer der WorkspaceEdits) im Menü
-// Atlas und in der Befehlspalette: Symbol am Cursor über prepareRename
-// prüfen, neuen Namen erfragen, textDocument/rename beim Server und die
-// Änderungen projektweit in die Puffer der IDE übernehmen
-// (TAtlasIdeWorkspaceEdit), je Datei ein Rückgängig-Schritt.
-// Vorher bekommt der Server den aktuellen Text aller offenen, schon
-// abgeglichenen Dateien, damit seine Positionen zu den Puffern passen.
-// Vor dem Übernehmen zeigt eine Vorschau alle betroffenen Zeilen vorher und
-// nachher (#400); erst „Umbenennen“ ändert etwas.
-// Ergebnis und Fehler als Zeile in der Meldungsansicht, nie als Dialog; Fehler und „nichts geändert“ zusätzlich in
-// der Benachrichtigungszentrale, jeder Ausgang mit Kennung in atlas.log (#3433, TAtlasRenameReport).
-// Über mehrere Dateien landet das Umbenennen als ein Satz im
-// Änderungsprotokoll (#721) und lässt sich mit Strg+Alt+Z ganz zurücknehmen.
+﻿/// <summary>„Symbol umbenennen…“: Symbol prüfen, neuen Namen erfragen und die Änderungen projektweit
+/// übernehmen.</summary>
+/// <remarks>
+/// „Symbol umbenennen…“ (#397, erster Nutzer der WorkspaceEdits) im Menü
+/// Atlas und in der Befehlspalette: Symbol am Cursor über prepareRename
+/// prüfen, neuen Namen erfragen, textDocument/rename beim Server und die
+/// Änderungen projektweit in die Puffer der IDE übernehmen
+/// (TAtlasIdeWorkspaceEdit), je Datei ein Rückgängig-Schritt.
+/// Vorher bekommt der Server den aktuellen Text aller offenen, schon
+/// abgeglichenen Dateien, damit seine Positionen zu den Puffern passen.
+/// Vor dem Übernehmen zeigt eine Vorschau alle betroffenen Zeilen vorher und
+/// nachher (#400); erst „Umbenennen“ ändert etwas.
+/// Ergebnis und Fehler als Zeile in der Meldungsansicht, nie als Dialog; Fehler und „nichts geändert“ zusätzlich in
+/// der Benachrichtigungszentrale, jeder Ausgang mit Kennung in atlas.log (#3433, TAtlasRenameReport).
+/// Über mehrere Dateien landet das Umbenennen als ein Satz im
+/// Änderungsprotokoll (#721) und lässt sich mit Strg+Alt+Z ganz zurücknehmen.</remarks>
+unit Atlas.IDE.Base.Platform.Rename;
 
 interface
 

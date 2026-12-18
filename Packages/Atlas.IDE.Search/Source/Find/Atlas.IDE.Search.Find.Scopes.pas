@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Search.Find.Scopes;
-
-// Suchbereiche der Atlas-Suche (#877, #878), ohne VCL und Open Tools API:
-// - Methode: Routine mit Rumpf am Cursor, vom Kopf (samt „class“) über die
-//   lokalen Deklarationen bis zum end des Rumpfs. Die Routinen kommen aus den
-//   Blockpaaren (Atlas.Plugin.Editor.Pairs, #653): ein begin- bzw. asm-Block,
-//   dessen Besitzer procedure, function, constructor, destructor, operator
-//   oder class ist. Bei verschachtelten Routinen liefert RoutinesAt alle
-//   umgebenden, die innerste zuerst; Stufe 0 = innerste, höhere Stufen nach
-//   außen (zu hohe Stufen bleiben bei der äußersten).
-// - Unit: der ganze Text.
-// - Auswahl: der übergebene Bereich.
-// - Offene Dateien, Projekt, Projektgruppe (#893): je Datei der ganze Text;
-//   welche Dateien dazugehören, bestimmt die IDE-Schicht (SpansFiles).
-// Zeilen und Zeichen 0-basiert wie in Atlas.IDE.Search.Find.Matching.
+﻿/// <summary>Suchbereiche der Atlas-Suche: Methode, Unit, Auswahl und Dateien.</summary>
+/// <remarks>
+/// Suchbereiche der Atlas-Suche (#877, #878), ohne VCL und Open Tools API:
+/// - Methode: Routine mit Rumpf am Cursor, vom Kopf (samt „class“) über die
+///   lokalen Deklarationen bis zum end des Rumpfs. Die Routinen kommen aus den
+///   Blockpaaren (Atlas.Plugin.Editor.Pairs, #653): ein begin- bzw. asm-Block,
+///   dessen Besitzer procedure, function, constructor, destructor, operator
+///   oder class ist. Bei verschachtelten Routinen liefert RoutinesAt alle
+///   umgebenden, die innerste zuerst; Stufe 0 = innerste, höhere Stufen nach
+///   außen (zu hohe Stufen bleiben bei der äußersten).
+/// - Unit: der ganze Text.
+/// - Auswahl: der übergebene Bereich.
+/// - Offene Dateien, Projekt, Projektgruppe (#893): je Datei der ganze Text;
+///   welche Dateien dazugehören, bestimmt die IDE-Schicht (SpansFiles).
+/// Zeilen und Zeichen 0-basiert wie in Atlas.IDE.Search.Find.Matching.</remarks>
+unit Atlas.IDE.Search.Find.Scopes;
 
 interface
 

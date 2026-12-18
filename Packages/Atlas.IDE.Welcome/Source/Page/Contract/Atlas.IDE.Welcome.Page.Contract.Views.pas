@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Welcome.Page.Contract.Views;
-
-// Datentypen, die die Ansichten der Willkommensseite zeigen (Marken der Projekte, Suchtreffer, Zeilen der
-// Projekt-Einrichtung, Push-Ziele, Zeitstufen). Die Logik, die sie berechnet, bleibt in den Units des Features;
-// die führen die Namen als Alias weiter.
+﻿/// <summary>Datentypen, die die Ansichten der Willkommensseite zeigen.</summary>
+/// <remarks>
+/// Datentypen, die die Ansichten der Willkommensseite zeigen (Marken der Projekte, Suchtreffer, Zeilen der
+/// Projekt-Einrichtung, Push-Ziele, Zeitstufen). Die Logik, die sie berechnet, bleibt in den Units des Features;
+/// die führen die Namen als Alias weiter.</remarks>
+unit Atlas.IDE.Welcome.Page.Contract.Views;
 
 interface
 
@@ -51,8 +52,10 @@ type
     C: Integer;
     /// <summary>Sprungziel der Fehler-Marken; leer = nicht anklickbar.</summary>
     Target: TAtlasProjectLocation;
+    /// <summary>Marke der Art AKind und Stufe ALevel mit den Zahlen AA, AB, AC.</summary>
     class function Create(AKind: TAtlasProjectPillKind; ALevel: TAtlasProjectPillLevel; AA, AB,
       AC: Integer): TAtlasProjectPill; static;
+    /// <summary>Hat die Marke ein Sprungziel?</summary>
     function Clickable: Boolean;
   end;
 
@@ -76,6 +79,7 @@ type
     /// <summary>Schon vom Server gefiltert (Symbole): passt immer, Reihenfolge bleibt.</summary>
     Prefiltered: Boolean;
     Score: Integer;
+    /// <summary>Treffer der Gruppe AGroup mit Text, Detail und Ziel; ohne Stelle in der Datei.</summary>
     class function Create(AGroup: TAtlasWelcomeSearchGroup; const ACaption, ADetail, ATarget: string): TAtlasWelcomeHit;
       static;
   end;

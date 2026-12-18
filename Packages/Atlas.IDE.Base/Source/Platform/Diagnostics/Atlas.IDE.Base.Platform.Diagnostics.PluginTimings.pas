@@ -1,24 +1,26 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.PluginTimings;
-
-// Plugin-Zeiten des Diagnose-Fensters in der IDE:
-// - Apply schaltet die Messung (TAtlasPluginTimings.Enabled) nach dem
-//   Diagnosemodus und der Einstellung diagnosticMode.pluginTimings (Vorgabe an)
-//   und übernimmt die Schwelle diagnosticMode.slowThresholdMs (Vorgabe 16 ms).
-//   Beim Einschalten beginnt die Messung neu.
-// - Wire verbindet die Knöpfe des Frames: Anhalten/Weiter, Zurücksetzen,
-//   Funktion bis zum Neustart ausschalten (TAtlasGuard.Disable) und Zeile
-//   kopieren (Zwischenablage). „Bericht kopieren“ verbindet der Diagnosemodus.
-// - Refresh füllt den Frame bei neuem Stand (oder erzwungen).
-// - Report liefert den Abschnitt für Bericht und letzte Diagnosedaten; ''
-//   bei ausgeschalteter Messung.
-// - Modale Dialoge (Application.OnModalBegin/OnModalEnd) meldet die Instanz
-//   dem Rekorder: Ihre Zeit zählt nicht als Belegung des Hauptthreads.
-// - Ebenso Menüs und Kontextmenüs (TrackPopupMenu) sowie Verschieben und
-//   Größe ändern von Fenstern: Ein Hook (WH_CALLWNDPROC) des Hauptthreads
-//   sieht WM_ENTERMENULOOP/WM_EXITMENULOOP und WM_ENTERSIZEMOVE/
-//   WM_EXITSIZEMOVE. Er ist nur installiert, solange gemessen wird.
-// - HookCode nennt dem Einfrier-Wächter den Code des Hooks: Er reicht nur
-//   durch, seine Adressen in Stapelresten zählen nicht als Atlas (#3504).
+﻿/// <summary>Plugin-Zeiten des Diagnose-Fensters in der IDE: Messung schalten und modale Dialoge
+/// berücksichtigen.</summary>
+/// <remarks>
+/// Plugin-Zeiten des Diagnose-Fensters in der IDE:
+/// - Apply schaltet die Messung (TAtlasPluginTimings.Enabled) nach dem
+///   Diagnosemodus und der Einstellung diagnosticMode.pluginTimings (Vorgabe an)
+///   und übernimmt die Schwelle diagnosticMode.slowThresholdMs (Vorgabe 16 ms).
+///   Beim Einschalten beginnt die Messung neu.
+/// - Wire verbindet die Knöpfe des Frames: Anhalten/Weiter, Zurücksetzen,
+///   Funktion bis zum Neustart ausschalten (TAtlasGuard.Disable) und Zeile
+///   kopieren (Zwischenablage). „Bericht kopieren“ verbindet der Diagnosemodus.
+/// - Refresh füllt den Frame bei neuem Stand (oder erzwungen).
+/// - Report liefert den Abschnitt für Bericht und letzte Diagnosedaten; ''
+///   bei ausgeschalteter Messung.
+/// - Modale Dialoge (Application.OnModalBegin/OnModalEnd) meldet die Instanz
+///   dem Rekorder: Ihre Zeit zählt nicht als Belegung des Hauptthreads.
+/// - Ebenso Menüs und Kontextmenüs (TrackPopupMenu) sowie Verschieben und
+///   Größe ändern von Fenstern: Ein Hook (WH_CALLWNDPROC) des Hauptthreads
+///   sieht WM_ENTERMENULOOP/WM_EXITMENULOOP und WM_ENTERSIZEMOVE/
+///   WM_EXITSIZEMOVE. Er ist nur installiert, solange gemessen wird.
+/// - HookCode nennt dem Einfrier-Wächter den Code des Hooks: Er reicht nur
+///   durch, seine Adressen in Stapelresten zählen nicht als Atlas (#3504).</remarks>
+unit Atlas.IDE.Base.Platform.Diagnostics.PluginTimings;
 
 interface
 
@@ -34,11 +36,14 @@ type
   private
     FShownVersion: Integer;
     FEvents: TApplicationEvents;
+    /// <summary>Ein modaler Dialog beginnt: meldet es der Messung.</summary>
     procedure ModalBegin(Sender: TObject);
+    /// <summary>Ein modaler Dialog endet: meldet es der Messung.</summary>
     procedure ModalEnd(Sender: TObject);
     /// <summary>Hook für die eigenen Nachrichtenschleifen nur bei laufender Messung (AOn).</summary>
     class procedure HookLoops(AOn: Boolean); static;
   public
+    /// <summary>Zeiten mit Hörern auf modale Dialoge.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Messung nach dem Diagnosemodus (AModeOn) und den Einstellungen; Frame nach Bedarf anpassen.

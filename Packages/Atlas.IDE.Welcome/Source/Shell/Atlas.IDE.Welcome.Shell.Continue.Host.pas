@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Welcome.Shell.Continue.Host;
-
-// Die IDE für den Ablauf von „Weiterarbeiten“ (#755, TAtlasContinueWork):
-// Einstellungen, Uhr, Editor und Projekte (Atlas.IDE.Welcome.Shell.Continue.Editor),
-// Projekt-Zusammenfassungen der IDE, Abfragen der Versionsverwaltung im
-// Hintergrund (TAtlasIdeVcs), Texte und Meldungen. Eingehende Commits holt
-// fetch mit eigenem Zeitlimit; Zugangsdaten fragt der Anbieter nie ab.
+﻿/// <summary>Die IDE für den Ablauf von „Weiterarbeiten“: Einstellungen, Uhr, Editor, Zusammenfassungen und
+/// Abfragen.</summary>
+/// <remarks>
+/// Die IDE für den Ablauf von „Weiterarbeiten“ (#755, TAtlasContinueWork):
+/// Einstellungen, Uhr, Editor und Projekte (Atlas.IDE.Welcome.Shell.Continue.Editor),
+/// Projekt-Zusammenfassungen der IDE, Abfragen der Versionsverwaltung im
+/// Hintergrund (TAtlasIdeVcs), Texte und Meldungen. Eingehende Commits holt
+/// fetch mit eigenem Zeitlimit; Zugangsdaten fragt der Anbieter nie ab.</remarks>
+unit Atlas.IDE.Welcome.Shell.Continue.Host;
 
 interface
 
@@ -22,24 +24,42 @@ type
   public
     /// <summary>AMessage: Zeile in die Meldungsansicht.</summary>
     constructor Create(const AMessage: TProc<string>);
+    /// <inheritdoc/>
     function Settings: TAtlasContinueSettings;
+    /// <inheritdoc/>
     function Ticks: UInt64;
+    /// <inheritdoc/>
     function NowUtc: TDateTime;
+    /// <inheritdoc/>
     function CurrentTarget: string;
+    /// <inheritdoc/>
     function TargetOf(const AFileName: string): string;
+    /// <inheritdoc/>
     function TakeSnapshot(AChanges: TDictionary<string, TAtlasWorkTab>): TAtlasContinueSnapshot;
+    /// <inheritdoc/>
     function RecentProjects: TArray<string>;
+    /// <inheritdoc/>
     function LoadSummary(const ATarget: string; out ASummary: TAtlasProjectSummary): Boolean;
+    /// <inheritdoc/>
     procedure UpdateSummary(const ATarget: string; const AChange: TAtlasContinueSummaryChange);
+    /// <inheritdoc/>
     function QueryHead(const AFolder: string; const ADone: TAtlasContinueHeadDone): Boolean;
+    /// <inheritdoc/>
     function QueryIncoming(const ARequest: TAtlasContinueIncomingRequest;
       const ADone: TAtlasContinueIncomingDone): Boolean;
+    /// <inheritdoc/>
     function MainBranchOf(const AProject: string): string;
+    /// <inheritdoc/>
     function FileExists(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     procedure EnsureProject(const AProject: string);
+    /// <inheritdoc/>
     procedure OpenTab(const ATab: TAtlasWorkTab);
+    /// <inheritdoc/>
     function Text(AText: TAtlasContinueText; const AArgument: string): string;
+    /// <inheritdoc/>
     procedure Say(const AText: string);
+    /// <inheritdoc/>
     procedure Changed;
   end;
 

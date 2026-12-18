@@ -1,24 +1,26 @@
-﻿unit Atlas.IDE.Base.Core.Host;
-
-// Dienste von Base für die Module (#1455): Serversitzung (laufend
-// bzw. bei Bedarf gestartet), Befehle im Hintergrund an den Server,
-// Meldungsansicht „Atlas“, Warnungen, Bericht und Diagnoselog, Felder im
-// Atlas-Statusfeld und Compile-Ereignisse; für Bereiche wie die
-// Willkommensseite außerdem Zustand des Servers, Befehle der Palette,
-// Tastenübersicht, Ausblenden über das Kontextmenü (#628), eigene Snippets
-// und Knöpfe für Neustart, Optionen, Logordner und Update. Builds auf Auftrag stellt das
-// Modul Build-Pipeline über IAtlasBuildJobs (Atlas.IDE.Base.Foundation.BuildPipeline) bereit.
-// Teilnehmer, die ein Modul an den Compile-Ereignissen anmeldet, und Felder im
-// Statusfeld nimmt es beim Stoppen selbst zurück (Remove, leerer Text). Die Kompositionswurzel setzt die Quellen beim
-// Start
-// (Install) und nimmt sie beim Entladen zurück (Uninstall); danach liefern
-// sie nil bzw. tun nichts. Ein Modul fragt die Sitzung bei jedem Aufruf
-// neu, statt sie zu speichern: Der Server kann neu starten.
-// Antworten des Servers erreichen das Modul nur, solange sein Scope offen
-// ist (Regel 3, TAtlasModuleAnswer), und immer im Hauptthread.
-// Ohne Open Tools API: Meldungsansicht, Registrierungsschlüssel, offene Projektgruppe und Beobachten geöffneter
-// Dateien setzt die Kompositionswurzel ab der Unit-Initialisierung über
-// TAtlasHostIdeAccess.Use.
+﻿/// <summary>Dienste von Base für die Module: Serversitzung, Anfragen, Meldungen, Statusfeld und
+/// Compile-Ereignisse.</summary>
+/// <remarks>
+/// Dienste von Base für die Module (#1455): Serversitzung (laufend
+/// bzw. bei Bedarf gestartet), Befehle im Hintergrund an den Server,
+/// Meldungsansicht „Atlas“, Warnungen, Bericht und Diagnoselog, Felder im
+/// Atlas-Statusfeld und Compile-Ereignisse; für Bereiche wie die
+/// Willkommensseite außerdem Zustand des Servers, Befehle der Palette,
+/// Tastenübersicht, Ausblenden über das Kontextmenü (#628), eigene Snippets
+/// und Knöpfe für Neustart, Optionen, Logordner und Update. Builds auf Auftrag stellt das
+/// Modul Build-Pipeline über IAtlasBuildJobs (Atlas.IDE.Base.Foundation.BuildPipeline) bereit.
+/// Teilnehmer, die ein Modul an den Compile-Ereignissen anmeldet, und Felder im
+/// Statusfeld nimmt es beim Stoppen selbst zurück (Remove, leerer Text). Die Kompositionswurzel setzt die Quellen beim
+/// Start
+/// (Install) und nimmt sie beim Entladen zurück (Uninstall); danach liefern
+/// sie nil bzw. tun nichts. Ein Modul fragt die Sitzung bei jedem Aufruf
+/// neu, statt sie zu speichern: Der Server kann neu starten.
+/// Antworten des Servers erreichen das Modul nur, solange sein Scope offen
+/// ist (Regel 3, TAtlasModuleAnswer), und immer im Hauptthread.
+/// Ohne Open Tools API: Meldungsansicht, Registrierungsschlüssel, offene Projektgruppe und Beobachten geöffneter
+/// Dateien setzt die Kompositionswurzel ab der Unit-Initialisierung über
+/// TAtlasHostIdeAccess.Use.</remarks>
+unit Atlas.IDE.Base.Core.Host;
 
 interface
 
@@ -112,6 +114,8 @@ type
     ParamsJson: string;
     TimeoutMs: Cardinal;
     Cancelled: TFunc<Boolean>;
+    /// <summary>Anfrage AMethod mit den Parametern AParamsJson, Zeitlimit ATimeoutMs und Abbruch über
+    /// ACancelled.</summary>
     class function Create(const AMethod, AParamsJson: string; ATimeoutMs: Cardinal;
       const ACancelled: TFunc<Boolean>): TAtlasServerRequest; static;
   end;
@@ -156,7 +160,9 @@ type
   private class var
     FServices: TAtlasHostServices;
   public
+    /// <summary>Setzt die Dienste, die die Kompositionswurzel bereitstellt.</summary>
     class procedure Install(const AServices: TAtlasHostServices); static;
+    /// <summary>Vergisst die Dienste; danach antworten alle Aufrufe leer.</summary>
     class procedure Uninstall; static;
     /// <summary>Laufende Serversitzung; nil ohne Server oder nach Uninstall.</summary>
     class function RunningSession: TLspSession; static;
@@ -208,20 +214,32 @@ type
       const ARequest: TAtlasServerRequest; const ADone: TProc<string>): Boolean; static;
     /// <summary>Zustand des Servers; Default ohne Quelle.</summary>
     class function ServerInfo: TAtlasServerInfo; static;
+    /// <summary>True, solange der Server indiziert; APercent ist der Fortschritt, -1 ohne Angabe.</summary>
     class function ServerIndexing(out APercent: Integer): Boolean; static;
+    /// <summary>Zahl der indizierten Units; -1 ohne Angabe.</summary>
     class function IndexedUnits: Integer; static;
     /// <summary>Atlas-Befehle der Palette; nil ohne Palette.</summary>
     class function PaletteCommands: TArray<TAtlasCommand>; static;
     /// <summary>Befehl der Palette ausführen; ohne Palette nichts.</summary>
     class procedure ExecuteCommand(const AId: string); static;
+    /// <summary>Öffnet die Befehlspalette.</summary>
     class procedure ShowPalette; static;
+    /// <summary>Öffnet die Tastenkürzel-Übersicht.</summary>
     class procedure ShowKeyMap; static;
+    /// <summary>Blendet die Einstellung AKey über das Kontextmenü an APoint aus; False, wenn das nicht geht oder ohne
+    /// Dienst.</summary>
     class function HideSetting(const AKey: string; APoint: TPoint): Boolean; static;
+    /// <summary>Eigene Snippets für neue Dateien; nil ohne Dienst.</summary>
     class function FileSnippets: TAtlasSnippetList; static;
+    /// <summary>Startet den Server neu.</summary>
     class procedure RestartServer; static;
+    /// <summary>Öffnet die Atlas-Optionen.</summary>
     class procedure OpenOptions; static;
+    /// <summary>Öffnet den Ordner der Protokolle.</summary>
     class procedure OpenLogFolder; static;
+    /// <summary>Öffnet die Seite zum Aktualisieren.</summary>
     class procedure OpenUpdate; static;
+    /// <summary>Zeigt die Meldungsansicht „Atlas“.</summary>
     class procedure ShowMessages; static;
     /// <summary>Laufen die Zeilen des Statusfelds? False vor Install und nach Uninstall.</summary>
     class function StatusLinesReady: Boolean; static;

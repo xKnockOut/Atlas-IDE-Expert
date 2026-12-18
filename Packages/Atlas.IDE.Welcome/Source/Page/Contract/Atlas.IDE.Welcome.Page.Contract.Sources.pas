@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Welcome.Page.Contract.Sources;
-
-// Quellen der Bereiche der Willkommensseite als Vertrag (#1443): Was ein Bereich von seiner Quelle braucht. Die
-// IDE-Seite implementiert die Quellen als Adapter (Atlas.IDE.Welcome.Adapters.*), die Bereiche zeigen nur an.
+﻿/// <summary>Vertrag der Quellen, aus denen die Bereiche der Willkommensseite ihre Daten holen.</summary>
+/// <remarks>
+/// Quellen der Bereiche der Willkommensseite als Vertrag (#1443): Was ein Bereich von seiner Quelle braucht. Die
+/// IDE-Seite implementiert die Quellen als Adapter (Atlas.IDE.Welcome.Adapters.*), die Bereiche zeigen nur
+/// an.</remarks>
+unit Atlas.IDE.Welcome.Page.Contract.Sources;
 
 interface
 
@@ -22,6 +24,7 @@ type
     Description: string;
     /// <summary>Einstellung des Bereichs an?</summary>
     Shown: Boolean;
+    /// <summary>Eintrag des Katalogs aus Kennung, Titel, Beschreibung und Einstellung.</summary>
     class function Create(const AId, ATitle, ADescription: string; AShown: Boolean): TAtlasWelcomeCatalogEntry;
       static;
   end;
@@ -37,8 +40,11 @@ type
     function CanCustomize: Boolean;
     /// <summary>Bearbeitungsmodus an (gilt für Willkommensseite und „Atlas-Start“ zugleich)?</summary>
     function Editing: Boolean;
+    /// <summary>Schaltet den Bearbeitungsmodus ein oder aus.</summary>
     procedure SetEditing(AOn: Boolean);
+    /// <summary>Namen aller gespeicherten Layouts.</summary>
     function LayoutNames: TArray<string>;
+    /// <summary>Name des aktiven Layouts.</summary>
     function ActiveLayout: string;
     /// <summary>Alle angemeldeten Atlas-Bereiche in der Reihenfolge des Atlas-Layouts.</summary>
     function Catalog: TArray<TAtlasWelcomeCatalogEntry>;
@@ -54,9 +60,11 @@ type
     procedure HideSectionAt(const AId: string; const APoint: TPoint);
     /// <summary>Optionsseite mit der Einstellung des Bereichs.</summary>
     procedure ShowSectionSettings(const AId: string);
+    /// <summary>Macht das Layout AName zum aktiven.</summary>
     procedure SwitchLayout(const AName: string);
     /// <summary>Kopie des aktiven Layouts unter AName; False bei leerem oder vergebenem Namen.</summary>
     function AddLayout(const AName: string): Boolean;
+    /// <summary>Benennt das aktive Layout in AName um; False bei leerem oder vergebenem Namen.</summary>
     function RenameLayout(const AName: string): Boolean;
     /// <summary>Aktives Layout löschen; False beim letzten.</summary>
     function DeleteLayout: Boolean;
@@ -132,9 +140,11 @@ type
     ['{4E7C2A19-6B3D-4F80-9C51-8A2D0E6F3B47}']
     /// <summary>Gezeigte Projekte mit Zusammenfassung und Stand der Versionsverwaltung.</summary>
     function Entries: TAtlasProjectEntries;
+    /// <summary>Öffnet das Projekt AProject.</summary>
     procedure Open(const AProject: string);
     /// <summary>Projekt öffnen und zu ATarget springen (Fehler-Marke).</summary>
     procedure OpenAt(const AProject: string; const ATarget: TAtlasProjectLocation);
+    /// <summary>Öffnet den Ordner von AProject im Explorer.</summary>
     procedure OpenFolder(const AProject: string);
     /// <summary>„Branch anlegen …“ (#1288): Dialog für die Arbeitskopie von AProject.</summary>
     procedure CreateBranch(const AProject: string);
@@ -172,9 +182,11 @@ type
     /// <summary>Konfigurationen und Plattformen von AProject; AConfiguration/APlatform: Vorgabe ('' = wie in der
     /// IDE).</summary>
     function Targets(const AProject: string; out AConfiguration, APlatform: string): TAtlasProjectTargets;
+    /// <summary>Öffnet AProject und baut es mit AConfiguration und APlatform ('' = wie in der IDE).</summary>
     procedure Build(const AProject, AConfiguration, APlatform: string);
     /// <summary>Testprojekte zu AProject: eins = das zugeordnete, mehrere = Auswahl, keins = keins gefunden.</summary>
     function TestProjects(const AProject: string): TArray<string>;
+    /// <summary>Öffnet AProject und startet die Tests aus ATestProject.</summary>
     procedure RunTests(const AProject, ATestProject: string);
     /// <summary>Namen der Startprofile von AProject; AActive: aktives ('' = keins).</summary>
     function Profiles(const AProject: string; out AActive: string): TArray<string>;
@@ -193,6 +205,7 @@ type
     procedure Pull(const AProject: string; AIgnoreExternals: Boolean);
     /// <summary>Strg+B bzw. Strg+T als TShortCut; 0 = keine Taste.</summary>
     function BuildKey: Integer;
+    /// <summary>Test-Taste als TShortCut; 0 = keine Taste.</summary>
     function TestKey: Integer;
     /// <summary>Programm für „Konsole“ (Tooltip).</summary>
     function ConsoleProgram: string;
@@ -243,6 +256,7 @@ type
     procedure Show(const ARow: TAtlasUnsavedRow);
     /// <summary>„Push …“: Ziel und Commits zeigen, nur nach Bestätigung pushen.</summary>
     procedure Push(const ARow: TAtlasUnsavedRow);
+    /// <summary>Öffnet den Ordner der Zeile ARow im Explorer.</summary>
     procedure OpenFolder(const ARow: TAtlasUnsavedRow);
     /// <summary>„Ignorieren bis morgen“.</summary>
     procedure Ignore(const ARow: TAtlasUnsavedRow);
@@ -255,15 +269,19 @@ type
     function View: TAtlasWhatsNewView;
     /// <summary>Versionen zu View, neueste zuerst.</summary>
     function Versions: TAtlasWhatsNewVersions;
+    /// <summary>Schalter der Einstellung ASetting für einen Eintrag.</summary>
     function SwitchOf(const ASetting: string): TAtlasWhatsNewSwitch;
     /// <summary>Tatsächliche Belegung der Tasten-Einstellung AKey als Text; '' ohne.</summary>
     function KeyText(const AKey: string): string;
     /// <summary>Hat der Eintrag einen ausführbaren Befehl oder eine vorhandene Beispieldatei?</summary>
     function CanTry(const AItem: TAtlasWhatsNewItem): Boolean;
+    /// <summary>Schaltet die Einstellung ASetting ein oder aus.</summary>
     procedure SetSwitch(const ASetting: string; AOn: Boolean);
+    /// <summary>Probiert den Eintrag AItem aus: Befehl ausführen oder Beispieldatei öffnen.</summary>
     procedure TryItem(const AItem: TAtlasWhatsNewItem);
     /// <summary>„Gelesen“ nach einem Update, sonst „Schließen“: zurück zur Vorgabe der Einstellung.</summary>
     procedure Dismiss;
+    /// <summary>Zeigt die Karte in der Ansicht AView.</summary>
     procedure Show(AView: TAtlasWhatsNewView);
   end;
 

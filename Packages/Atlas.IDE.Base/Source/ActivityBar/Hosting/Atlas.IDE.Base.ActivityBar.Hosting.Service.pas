@@ -1,36 +1,38 @@
-﻿unit Atlas.IDE.Base.ActivityBar.Hosting.Service;
-
-// Aktivitätsleisten links und rechts am IDE-Hauptfenster (#3055), Gastgeber:
-// - Einhängen: je Seite eine TAtlasActivityDragBar im Panel PanelFrame des Hauptfensters, links mit alLeft vor
-//   PanelLeft, rechts mit alRight hinter PanelRight, beide unter der ControlBar1 und außerhalb von EditWindow_0 (Probe
-//   im Issue). Ohne angedockten Editor (schwebendes Layout: EditWindow_0 liegt nicht in PanelFrame) bleiben beide
-//   aus. Gibt die IDE das Panel frei (Desktop-Wechsel, Beenden), meldet FreeNotification das; der nächste Takt hängt
-//   neu ein. Die IDE speichert die Leisten nicht im Desktop.
-// - Einträge: alle IAtlasActivityItem aus der Registry (Module und Base). Auf jede Änderung der Registry hin
-//   vergisst der Dienst sofort alle Einträge (Modulregel 3) und liest sie neu; Seite, Reihenfolge und Ausblenden
-//   aus ui.activityBar.items über TAtlasActivityLayout. Die rechte Leiste ohne Einträge ist ausgeblendet, die linke
-//   trägt unten Atlas-Server und Zahnrad.
-// - Kontext: Designer, Editor oder Debugger (Debug-Sitzung läuft, hat Vorrang), je Takt aus der IDE gelesen. Jeder
-//   Kontext hat seine eigene Belegung (Abschnitt in ui.activityBar.items); beim Wechsel tauschen die Leisten ihre
-//   Einträge. Ohne Wahl des Nutzers gilt je Eintrag Info.HiddenIn. Menüs ändern die Belegung des Kontexts, in dem
-//   sie geöffnet wurden.
-// - Takt (300 ms): Kontext, IsShown und Badge je Eintrag; die Leiste zeichnet nur bei geändertem Inhalt.
-// - Klick: TAtlasActivityLayout.Click nach ui.activityBar.mode, nach dem Klick ausgeführt (die IDE holt beim
-//   Drücken den Fokus). Gezeigt wird das Fenster, wo es liegt; beim ersten Zeigen über die Leiste je Seite und
-//   Sitzung (Modus Switch: jedes Mal) dockt es danach im Dockbereich der Seite der Leiste an (DockTo).
-// - Modus Switch (ui.activityBar.mode): Alle Fenster einer Seite teilen sich deren Dockbereich, gezeigt ist je Seite
-//   höchstens eins. Beim Wechsel nach Switch gehen die übrigen gezeigten Fenster einer Seite aus. Umschalten im
-//   Zahnradmenü unter „Klickverhalten“.
-// - Ziehen: Während ein Eintrag gezogen wird, sind beide Leisten zu sehen; die Leiste unter der Maus zeigt die
-//   Einfügestelle. Loslassen über einer Leiste legt den Eintrag dorthin (TAtlasActivityLayout.MoveTo), anderswo
-//   bleibt alles, wie es war. Rechtsklick: In linke/rechte Leiste, Nach oben/unten, Ausblenden, Ausgeblendete zeigen,
-//   Vorgabe wiederherstellen, Aktivitätsleisten ausblenden; Zahnrad: Atlas- und IDE-Optionen, Anpassen, Ausblenden.
-//   Jede Änderung schreibt ui.activityBar.items bzw. ui.activityBar.enabled.
-// - Fehler in Einträgen oder Leisten zählt die Sicherung TAtlasFeature.ActivityBar; löst sie aus, verschwinden die
-//   Leisten.
-// - TAtlasActivityBarSources bietet Base über die Registry den Befehl „Toggle Activity Bars“ (Palette, Ansicht ›
-//   Atlas) und hört auf Einstellungen und Thema.
-// Nur im Hauptthread.
+﻿/// <summary>Gastgeber der Aktivitätsleisten links und rechts am IDE-Hauptfenster: Einhängen, Einträge, Menüs und
+/// Ziehen.</summary>
+/// <remarks>
+/// Aktivitätsleisten links und rechts am IDE-Hauptfenster (#3055), Gastgeber:
+/// - Einhängen: je Seite eine TAtlasActivityDragBar im Panel PanelFrame des Hauptfensters, links mit alLeft vor
+///   PanelLeft, rechts mit alRight hinter PanelRight, beide unter der ControlBar1 und außerhalb von EditWindow_0 (Probe
+///   im Issue). Ohne angedockten Editor (schwebendes Layout: EditWindow_0 liegt nicht in PanelFrame) bleiben beide
+///   aus. Gibt die IDE das Panel frei (Desktop-Wechsel, Beenden), meldet FreeNotification das; der nächste Takt hängt
+///   neu ein. Die IDE speichert die Leisten nicht im Desktop.
+/// - Einträge: alle IAtlasActivityItem aus der Registry (Module und Base). Auf jede Änderung der Registry hin
+///   vergisst der Dienst sofort alle Einträge (Modulregel 3) und liest sie neu; Seite, Reihenfolge und Ausblenden
+///   aus ui.activityBar.items über TAtlasActivityLayout. Die rechte Leiste ohne Einträge ist ausgeblendet, die linke
+///   trägt unten Atlas-Server und Zahnrad.
+/// - Kontext: Designer, Editor oder Debugger (Debug-Sitzung läuft, hat Vorrang), je Takt aus der IDE gelesen. Jeder
+///   Kontext hat seine eigene Belegung (Abschnitt in ui.activityBar.items); beim Wechsel tauschen die Leisten ihre
+///   Einträge. Ohne Wahl des Nutzers gilt je Eintrag Info.HiddenIn. Menüs ändern die Belegung des Kontexts, in dem
+///   sie geöffnet wurden.
+/// - Takt (300 ms): Kontext, IsShown und Badge je Eintrag; die Leiste zeichnet nur bei geändertem Inhalt.
+/// - Klick: TAtlasActivityLayout.Click nach ui.activityBar.mode, nach dem Klick ausgeführt (die IDE holt beim
+///   Drücken den Fokus). Gezeigt wird das Fenster, wo es liegt; beim ersten Zeigen über die Leiste je Seite und
+///   Sitzung (Modus Switch: jedes Mal) dockt es danach im Dockbereich der Seite der Leiste an (DockTo).
+/// - Modus Switch (ui.activityBar.mode): Alle Fenster einer Seite teilen sich deren Dockbereich, gezeigt ist je Seite
+///   höchstens eins. Beim Wechsel nach Switch gehen die übrigen gezeigten Fenster einer Seite aus. Umschalten im
+///   Zahnradmenü unter „Klickverhalten“.
+/// - Ziehen: Während ein Eintrag gezogen wird, sind beide Leisten zu sehen; die Leiste unter der Maus zeigt die
+///   Einfügestelle. Loslassen über einer Leiste legt den Eintrag dorthin (TAtlasActivityLayout.MoveTo), anderswo
+///   bleibt alles, wie es war. Rechtsklick: In linke/rechte Leiste, Nach oben/unten, Ausblenden, Ausgeblendete zeigen,
+///   Vorgabe wiederherstellen, Aktivitätsleisten ausblenden; Zahnrad: Atlas- und IDE-Optionen, Anpassen, Ausblenden.
+///   Jede Änderung schreibt ui.activityBar.items bzw. ui.activityBar.enabled.
+/// - Fehler in Einträgen oder Leisten zählt die Sicherung TAtlasFeature.ActivityBar; löst sie aus, verschwinden die
+///   Leisten.
+/// - TAtlasActivityBarSources bietet Base über die Registry den Befehl „Toggle Activity Bars“ (Palette, Ansicht ›
+///   Atlas) und hört auf Einstellungen und Thema.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.ActivityBar.Hosting.Service;
 
 interface
 
@@ -74,9 +76,14 @@ type
   private
     FBar: TFunc<TAtlasActivitySide, TAtlasActivityDragBar>;
     FOnDrop: TAtlasActivityDropEvent;
+    /// <summary>Leiste und Einfügestelle unter dem Bildschirmpunkt APoint; False, wenn er über keiner Leiste
+    /// liegt.</summary>
     function Target(const APoint: TPoint; out ASide: TAtlasActivitySide; out AIndex: Integer): Boolean;
+    /// <summary>Setzt den Einfügestrich in der Leiste ATarget bei AIndex und löscht ihn in der anderen; ohne AHit in
+    /// beiden.</summary>
     procedure Mark(AHit: Boolean; ATarget: TAtlasActivitySide; AIndex: Integer);
   public
+    /// <summary>Ziehen zwischen den Leisten; ABar liefert die Leiste einer Seite, AOnDrop meldet das Ablegen.</summary>
     constructor Create(const ABar: TFunc<TAtlasActivitySide, TAtlasActivityDragBar>;
       const AOnDrop: TAtlasActivityDropEvent);
     /// <summary>Maus beim Ziehen über APoint (Bildschirm): beide Leisten zeigen, Einfügestrich setzen.</summary>
@@ -94,6 +101,7 @@ type
     private
       FOwner: TAtlasActivityBars;
     public
+      /// <inheritdoc/>
       procedure RegistryChanged(const AChange: TAtlasRegistryChange);
     end;
 
@@ -124,31 +132,60 @@ type
     FMode: TAtlasActivityMode;
     /// <summary>Kontext beim letzten Takt; nach ihm richtet sich die Belegung.</summary>
     FContext: TAtlasActivityContext;
+    /// <summary>Takt des Zeitgebers: frischt die Leisten auf; Fehler gehen an den Schutz des Features.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Liest die Einträge neu aus den Quellen der Gastgeber.</summary>
     procedure ReadItems;
+    /// <summary>Hängt die Leisten ins Hauptfenster ein, falls nötig; False, wenn das Hauptfenster oder der Rahmen
+    /// fehlt.</summary>
     function EnsureBars: Boolean;
+    /// <summary>Neue Leiste für die Seite ASide im Rahmen AFrame, mit Farben und Ereignissen.</summary>
     function NewBar(AFrame: TWinControl; ASide: TAtlasActivitySide): TAtlasActivityDragBar;
+    /// <summary>Gibt beide Leisten frei.</summary>
     procedure RemoveBars;
+    /// <summary>Zeigt oder entfernt die Leisten nach Einstellung und füllt sie mit dem aktuellen Inhalt.</summary>
     procedure Refresh;
+    /// <summary>Inhalt der Leiste der Seite ASide: sichtbare Einträge mit Zustand und Plakette, links mit
+    /// Fußteil.</summary>
     function ViewOf(ASide: TAtlasActivitySide): TAtlasActivityBarView;
+    /// <summary>Meldet AError an den Schutz des Features; ist es danach abgeschaltet, hält der Zeitgeber an und die
+    /// Leisten gehen.</summary>
     procedure Failed(AError: Exception);
+    /// <summary>Führt AAction später im Hauptthread aus, nach dem Schließen eines Menüs.</summary>
     procedure Later(const AAction: TProc);
+    /// <summary>Klick auf den Eintrag AId: zeigt sein Fenster nach dem Klickverhalten und dockt es an, oder blendet es
+    /// aus.</summary>
     procedure ItemClicked(const AId: string);
+    /// <summary>Fügt die Befehle zum Eintrag AId ins Menü ein, etwa auf die andere Seite verschieben.</summary>
     procedure AddItemCommands(const AId: string);
+    /// <summary>Fügt die Befehle der Leiste ein: ausgeblendete Einträge zeigen, zurücksetzen, Leisten
+    /// ausblenden.</summary>
     procedure AddBarCommands;
+    /// <summary>Fügt das Untermenü „Anpassen“ mit den Haken für den aktuellen Kontext ein.</summary>
     procedure AddCustomizeMenu;
+    /// <summary>Öffnet das Kontextmenü zum Eintrag AId am Bildschirmpunkt APoint.</summary>
     procedure ShowItemMenu(const AId: string; const APoint: TPoint);
+    /// <summary>Öffnet das Menü des Zahnrads am Bildschirmpunkt APoint.</summary>
     procedure ShowSettingsMenu(const APoint: TPoint);
+    /// <summary>Öffnet das Menü „Weitere …“ der Seite ASide mit den nicht gezeigten Einträgen.</summary>
     procedure ShowMoreMenu(ASide: TAtlasActivitySide; const APoint: TPoint);
+    /// <summary>Verbindet die Ereignisse der Leiste ABar mit dem Gastgeber.</summary>
     procedure WireBar(ABar: TAtlasActivityDragBar);
+    /// <summary>Fügt das Untermenü zum Klickverhalten ein: Umschalten oder Wechseln.</summary>
     procedure AddModeMenu;
+    /// <summary>Übernimmt das Klickverhalten aus den Einstellungen; beim Wechseln bleibt je Seite nur das oberste
+    /// Fenster offen.</summary>
     procedure ApplyMode;
+    /// <summary>Die Komponente AComponent wurde freigegeben; ist sie eine der Leisten, vergisst der Gastgeber
+    /// sie.</summary>
     procedure BarFreed(AComponent: TComponent);
   public
+    /// <summary>Gastgeber mit den Rückrufen AHooks für Einträge, Optionen und Kontext.</summary>
     constructor Create(const AHooks: TAtlasActivityBarHooks);
     destructor Destroy; override;
     /// <summary>ui.activityBar.* neu anwenden: Leisten an oder aus, Inhalt neu.</summary>
     procedure ApplySettings;
+    /// <summary>Übernimmt die Farben des IDE-Themas in beide Leisten.</summary>
     procedure ThemeChanged;
     /// <summary>ui.activityBar.enabled umschalten (Befehl „Toggle Activity Bars“).</summary>
     class procedure ToggleEnabled; static;
@@ -163,9 +200,13 @@ type
   public
     /// <summary>ABars liefert die laufenden Leisten (nil ohne).</summary>
     constructor Create(const ABars: TFunc<TAtlasActivityBars>);
+    /// <inheritdoc/>
     function Commands: TArray<TAtlasModuleCommand>;
+    /// <inheritdoc/>
     function MenuEntries: TArray<TAtlasMenuEntry>;
+    /// <inheritdoc/>
     procedure ApplySettings;
+    /// <inheritdoc/>
     procedure ThemeChanged;
   end;
 

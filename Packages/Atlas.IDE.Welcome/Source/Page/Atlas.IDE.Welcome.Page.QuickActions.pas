@@ -1,37 +1,38 @@
-﻿unit Atlas.IDE.Welcome.Page.QuickActions;
-
-// Schnellaktionen je Projekt auf der Willkommensseite (#764),
-// Teil ohne VCL und Open Tools API:
-// - Knöpfe in fester Reihenfolge „Öffnen und bauen“, „Tests“, „Startprofil ▾“,
-//   „Pull“, „Ordner“, „Konsole“, „Aufgaben ▾“; welche erscheinen, legt
-//   welcomePage.quickActions.items fest (Liste aus build, tests, run, pull,
-//   folder, console, tasks; Vorgabe alle, leer = keiner). „Aufgaben ▾“
-//   startet eine Projektaufgabe aus atlas.json (#900); die IDE-Schicht zeigt
-//   ihn nur bei eingeschalteten Aufgaben und mit Aufgaben im Projekt.
-// - Sperrlogik von „Pull“: gesperrt bei lokalen Änderungen im Projektordner
-//   (wie die Marke „N geändert“ des Bereichs „Projekte“, #592) mit dem Tooltip
-//   „Erst lokale Änderungen sichern“, ohne Arbeitskopie und solange auf dem
-//   Projekt schon eine Aktion läuft. Unbekannter Stand sperrt nicht: Pull
-//   prüft vor dem Holen die ganze Arbeitskopie noch einmal (TAtlasVcsPull in
-//   Atlas.VersionControl.Repository.Pull, Base). Bei SVN
-//   heißt der Knopf „Aktualisieren“. vcs.externals.update (#1292) wählt bei
-//   SVN mit Externals bzw. ohne (--ignore-externals); „fragen“ gibt dem Knopf
-//   die Auswahl „mit Externals“/„ohne Externals“ (AskExternals).
-// - Zuordnung Projekt → Testprojekt ohne IDE: ein DUnitX-Programm ist sein
-//   eigenes Testprojekt; sonst die Testprojekte nach Namensmuster neben dem
-//   Projekt, in Tests\ bzw. Test\ darunter oder daneben (<Name>.Tests.dproj,
-//   <Name>Tests.dproj, <Name>.Test.dproj, <Name>Test.dproj); bei einer
-//   Projektgruppe ihre DUnitX-Projekte (bei mehreren das mit passendem Namen,
-//   sonst fragt die IDE wie bei „Tests ausführen“, #69/#585).
-// - Konfigurationen und Plattformen einer .dproj und die Projekte einer
-//   .groupproj aus dem Text der Datei (für die Auswahl „Öffnen und bauen“;
-//   Vorgabe: zuletzt benutzte aus der Projekt-Zusammenfassung).
-// - Kommandozeile für „Konsole“: Windows-Terminal (wt.exe, Vorgabe), cmd,
-//   PowerShell oder ein anderes Programm mit dem Projektordner als
-//   Arbeitsordner; ohne Windows-Terminal nimmt die IDE-Schicht cmd.exe.
-// - Tastatur: Pfeiltasten wählen Zeile und Knopf, Strg+B baut, Strg+T testet
-//   (Tasten einstellbar, #399).
-// - Stand je Projekt: läuft seit …, Ergebnis.
+﻿/// <summary>Schnellaktionen je Projekt: Knöpfe, Sperren, Tasten und Konsole.</summary>
+/// <remarks>
+/// Schnellaktionen je Projekt auf der Willkommensseite (#764),
+/// Teil ohne VCL und Open Tools API:
+/// - Knöpfe in fester Reihenfolge „Öffnen und bauen“, „Tests“, „Startprofil ▾“,
+///   „Pull“, „Ordner“, „Konsole“, „Aufgaben ▾“; welche erscheinen, legt
+///   welcomePage.quickActions.items fest (Liste aus build, tests, run, pull,
+///   folder, console, tasks; Vorgabe alle, leer = keiner). „Aufgaben ▾“
+///   startet eine Projektaufgabe aus atlas.json (#900); die IDE-Schicht zeigt
+///   ihn nur bei eingeschalteten Aufgaben und mit Aufgaben im Projekt.
+/// - Sperrlogik von „Pull“: gesperrt bei lokalen Änderungen im Projektordner
+///   (wie die Marke „N geändert“ des Bereichs „Projekte“, #592) mit dem Tooltip
+///   „Erst lokale Änderungen sichern“, ohne Arbeitskopie und solange auf dem
+///   Projekt schon eine Aktion läuft. Unbekannter Stand sperrt nicht: Pull
+///   prüft vor dem Holen die ganze Arbeitskopie noch einmal (TAtlasVcsPull in
+///   Atlas.VersionControl.Repository.Pull, Base). Bei SVN
+///   heißt der Knopf „Aktualisieren“. vcs.externals.update (#1292) wählt bei
+///   SVN mit Externals bzw. ohne (--ignore-externals); „fragen“ gibt dem Knopf
+///   die Auswahl „mit Externals“/„ohne Externals“ (AskExternals).
+/// - Zuordnung Projekt → Testprojekt ohne IDE: ein DUnitX-Programm ist sein
+///   eigenes Testprojekt; sonst die Testprojekte nach Namensmuster neben dem
+///   Projekt, in Tests\ bzw. Test\ darunter oder daneben (&lt;Name&gt;.Tests.dproj,
+///   &lt;Name&gt;Tests.dproj, &lt;Name&gt;.Test.dproj, &lt;Name&gt;Test.dproj); bei einer
+///   Projektgruppe ihre DUnitX-Projekte (bei mehreren das mit passendem Namen,
+///   sonst fragt die IDE wie bei „Tests ausführen“, #69/#585).
+/// - Konfigurationen und Plattformen einer .dproj und die Projekte einer
+///   .groupproj aus dem Text der Datei (für die Auswahl „Öffnen und bauen“;
+///   Vorgabe: zuletzt benutzte aus der Projekt-Zusammenfassung).
+/// - Kommandozeile für „Konsole“: Windows-Terminal (wt.exe, Vorgabe), cmd,
+///   PowerShell oder ein anderes Programm mit dem Projektordner als
+///   Arbeitsordner; ohne Windows-Terminal nimmt die IDE-Schicht cmd.exe.
+/// - Tastatur: Pfeiltasten wählen Zeile und Knopf, Strg+B baut, Strg+T testet
+///   (Tasten einstellbar, #399).
+/// - Stand je Projekt: läuft seit …, Ergebnis.</remarks>
+unit Atlas.IDE.Welcome.Page.QuickActions;
 
 interface
 
@@ -58,7 +59,9 @@ type
 
   /// <summary>Logik zu TAtlasProjectTargets (der Record steht im Vertrag).</summary>
   TAtlasProjectTargetsHelper = record helper for TAtlasProjectTargets
+    /// <summary>Kennt das Projekt die Konfiguration AName?</summary>
     function HasConfiguration(const AName: string): Boolean;
+    /// <summary>Kennt das Projekt die Plattform AName?</summary>
     function HasPlatform(const AName: string): Boolean;
   end;
 
@@ -125,6 +128,7 @@ type
       ALastPlatform: string; out AConfiguration, APlatform: string); static;
     /// <summary>Projekte einer .groupproj (Text) als vollständige Pfade relativ zu AFolder.</summary>
     class function GroupProjects(const AText, AFolder: string): TArray<string>; static;
+    /// <summary>Ist AFileName eine Projektgruppe (.groupproj)?</summary>
     class function IsGroup(const AFileName: string): Boolean; static;
     /// <summary>Mögliche Testprojekte zu AProject (.dproj) nach Namensmuster, in Suchreihenfolge.</summary>
     class function TestCandidates(const AProject: string): TArray<string>; static;

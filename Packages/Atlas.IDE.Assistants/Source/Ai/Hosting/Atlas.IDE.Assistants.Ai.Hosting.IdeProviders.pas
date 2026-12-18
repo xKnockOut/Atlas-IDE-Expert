@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Assistants.Ai.Hosting.IdeProviders;
-
-// Adapter über ToolsAPI.AI (Smart CodeInsight, ab Delphi 12.2) für die KI-Anbieter der IDE (#2744): Liste mit
-// Status und Funktionen, Anweisung und Chat an einen Anbieter, Abbruch. Die IDE antwortet asynchron über einen
-// Notifier je Anbieter; er reicht Kennung und Text über TAtlasMainThread an den Rückruf weiter, den die
-// Komposition beim Anlegen übergibt (TAtlasIdeAiTextRequests.Answered/Failed).
-// - Notifier hängen erst an einem Anbieter, wenn Atlas ihn das erste Mal fragt; Stop nimmt sie alle wieder ab
-//   (RemoveNotifier) und trennt den Rückruf: Danach erreicht keine Antwort der IDE mehr das Modul (Regel 3).
-// - Der Notifier hört alle Antworten des Anbieters, auch auf Anfragen anderer; fremde Kennungen verwirft der
-//   Empfänger.
-// - Ohne ToolsAPI.AI (Delphi 12.0/12.1) ist die Liste leer und keine Anfrage geht hinaus.
-// - „Smart CodeInsight öffnen“: im offenen Optionsdialog den Knoten wählen, sonst Tools › Optionen auf dieser
-//   Seite öffnen.
+﻿/// <summary>Adapter über ToolsAPI.AI für die KI-Anbieter der IDE: Liste, Anweisung, Chat und Abbruch.</summary>
+/// <remarks>
+/// Adapter über ToolsAPI.AI (Smart CodeInsight, ab Delphi 12.2) für die KI-Anbieter der IDE (#2744): Liste mit
+/// Status und Funktionen, Anweisung und Chat an einen Anbieter, Abbruch. Die IDE antwortet asynchron über einen
+/// Notifier je Anbieter; er reicht Kennung und Text über TAtlasMainThread an den Rückruf weiter, den die
+/// Komposition beim Anlegen übergibt (TAtlasIdeAiTextRequests.Answered/Failed).
+/// - Notifier hängen erst an einem Anbieter, wenn Atlas ihn das erste Mal fragt; Stop nimmt sie alle wieder ab
+///   (RemoveNotifier) und trennt den Rückruf: Danach erreicht keine Antwort der IDE mehr das Modul (Regel 3).
+/// - Der Notifier hört alle Antworten des Anbieters, auch auf Anfragen anderer; fremde Kennungen verwirft der
+///   Empfänger.
+/// - Ohne ToolsAPI.AI (Delphi 12.0/12.1) ist die Liste leer und keine Anfrage geht hinaus.
+/// - „Smart CodeInsight öffnen“: im offenen Optionsdialog den Knoten wählen, sonst Tools › Optionen auf dieser
+///   Seite öffnen.</remarks>
+unit Atlas.IDE.Assistants.Ai.Hosting.IdeProviders;
 
 interface
 
@@ -30,7 +31,9 @@ type
   /// <summary>Verbindung der Notifier zum Rückruf; nach Cut kommt nichts mehr an.</summary>
   IAtlasIdeAiReplyLink = interface
     ['{0E7B6C25-93A1-4D58-B2F4-6C8A1E3D9F70}']
+    /// <summary>Antwort oder Fehler AText zur Anfrage AId weiterreichen.</summary>
     procedure Reply(const AId, AText: string; AIsError: Boolean);
+    /// <summary>Rückruf lösen; danach geht nichts mehr weiter.</summary>
     procedure Cut;
   end;
 
@@ -39,15 +42,21 @@ type
     FLink: IAtlasIdeAiReplyLink;
     /// <summary>Name des Anbieters → Index seines Notifiers.</summary>
     FListening: TDictionary<string, Integer>;
+    /// <summary>Notifier beim Anbieter AName anmelden, falls noch nicht geschehen.</summary>
     procedure Listen(const AName: string);
   public
+    /// <summary>Zugang zu den Anbietern; Antworten gehen an AReply.</summary>
     constructor Create(const AReply: TAtlasIdeAiReply);
     destructor Destroy; override;
     /// <summary>Notifier abnehmen, Rückruf trennen.</summary>
     procedure Stop;
+    /// <inheritdoc/>
     function Providers: TArray<TAtlasIdeAiProvider>;
+    /// <inheritdoc/>
     function Instruction(const AName, AInput, AInstruction: string): string;
+    /// <inheritdoc/>
     function Chat(const AName, AQuestion: string): string;
+    /// <inheritdoc/>
     procedure Cancel(const AName: string);
     /// <summary>Anbieter der IDE ohne laufende Anfragen (Einstellungsseite).</summary>
     class function List: TArray<TAtlasIdeAiProvider>; static;

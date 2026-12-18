@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Editor.Toolbar.Providers.Plan;
-
-// IAtlasToolbarPlan über Atlas.IDE.Editor.Toolbar.Plan und IAtlasReturnPoints über
-// Atlas.IDE.Editor.Toolbar.ReturnPoint; die Composition des Features reicht die Instanzen dem Hosting.
+﻿/// <summary>Stellt die Rechnung der Editorleiste als IAtlasToolbarPlan und die Rücksprungpunkte als IAtlasReturnPoints
+/// bereit.</summary>
+/// <remarks>
+/// IAtlasToolbarPlan über Atlas.IDE.Editor.Toolbar.Plan und IAtlasReturnPoints über
+/// Atlas.IDE.Editor.Toolbar.ReturnPoint; die Composition des Features reicht die Instanzen dem Hosting.</remarks>
+unit Atlas.IDE.Editor.Toolbar.Providers.Plan;
 
 interface
 
@@ -14,18 +16,30 @@ uses
 type
   TAtlasToolbarPlanProvider = class(TInterfacedObject, IAtlasToolbarPlan)
   public
+    /// <inheritdoc/>
     function Tick(AOn: Boolean; APointCount: Integer; AEditorActive: Boolean; var AIdle: Integer): TAtlasToolbarTick;
+    /// <inheritdoc/>
     function PlacementOf(const APosition: string; AHasCrumbs: Boolean): TAtlasToolbarPlacement;
+    /// <inheritdoc/>
     function InlineWidth(APreferred, AMinWidth, ACrumbsWidth: Integer): Integer;
+    /// <inheritdoc/>
     function ReorderTop(APlacement: TAtlasToolbarPlacement; ABarTop, ACrumbsTop, ACrumbsHeight: Integer;
       out ATop: Integer): Boolean;
+    /// <inheritdoc/>
     function PlainCaption(const ACaption: string): string;
+    /// <inheritdoc/>
     function SectionTargetOf(const AId: string; out ATarget: TAtlasSectionTarget): Boolean;
+    /// <inheritdoc/>
     function SectionPressed(ATarget: TAtlasSectionTarget; ASection: TAtlasCodeSection): Boolean;
+    /// <inheritdoc/>
     function SectionHint(ATarget: TAtlasSectionTarget): TAtlasToolbarSectionHint;
+    /// <inheritdoc/>
     function HookOf(const AId: string): TAtlasToolbarHook;
+    /// <inheritdoc/>
     function TopRow(AMarkLine, ARows: Integer): Integer;
+    /// <inheritdoc/>
     function ReturnColumn(const AText: string): Integer;
+    /// <inheritdoc/>
     function ShiftAnchor(ALine: Integer; ASameFile: Boolean; ALastLine: Integer): Integer;
   end;
 
@@ -33,16 +47,26 @@ type
   private
     FPoints: TAtlasReturnPoints;
   public
+    /// <summary>Leere Rücksprungpunkte.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure Jumped(const AFileName: string; AFromLine, ATargetLine: Integer; const AContext: string);
+    /// <inheritdoc/>
     function Find(const AFileName: string; out APoint: TAtlasReturnPoint): Boolean;
+    /// <inheritdoc/>
     procedure LinesChanged(const AFileName: string; AAnchor, ADelta: Integer);
+    /// <inheritdoc/>
     function Caret(const AFileName: string; ALine: Integer): Boolean;
+    /// <inheritdoc/>
     procedure Forget(const AFileName: string);
+    /// <inheritdoc/>
     procedure KeepOnly(const AOpenFiles: TArray<string>);
+    /// <inheritdoc/>
     procedure Clear;
+    /// <inheritdoc/>
     function Count: Integer;
+    /// <inheritdoc/>
     function ContextAt(const ANodes: TAtlasOutlineNodes; ALine: Integer): string;
   end;
 

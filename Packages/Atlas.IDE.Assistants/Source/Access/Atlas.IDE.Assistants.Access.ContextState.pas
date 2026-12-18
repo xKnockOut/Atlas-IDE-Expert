@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Assistants.Access.ContextState;
-
-// Zustand der IDE für KI-Assistenten (#2050) ohne Open Tools API: Wann das Modul schreibt (TAtlasContextPace) und
-// wie Auswahl und letzter Build in das Format von Atlas.Text.IdeContext kommen. Geschrieben wird erst, wenn ein
-// neuer Stand (TIdeContexts.ChangeKey) cQuietMs lang gleich bleibt; Tippen in derselben Methode ändert den
-// Schlüssel nicht und schreibt deshalb nicht.
+﻿/// <summary>Zustand der IDE für KI-Assistenten ohne Open Tools API: wann geschrieben wird und wie Auswahl und letzter
+/// Build ins Format kommen.</summary>
+/// <remarks>
+/// Zustand der IDE für KI-Assistenten (#2050) ohne Open Tools API: Wann das Modul schreibt (TAtlasContextPace) und
+/// wie Auswahl und letzter Build in das Format von Atlas.Text.IdeContext kommen. Geschrieben wird erst, wenn ein
+/// neuer Stand (TIdeContexts.ChangeKey) cQuietMs lang gleich bleibt; Tippen in derselben Methode ändert den
+/// Schlüssel nicht und schreibt deshalb nicht.</remarks>
+unit Atlas.IDE.Assistants.Access.ContextState;
 
 interface
 
@@ -43,7 +45,9 @@ type
     /// </summary>
     class function Build(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
       const AVerdict: TAtlasBuildVerdict; AFinishedAtUtc: TDateTime): TIdeContextBuild; static;
+    /// <summary>Name der Art des Compiler-Laufs im Format des IDE-Zustands.</summary>
     class function KindText(AKind: TAtlasCompileKind): string; static;
+    /// <summary>Name des Schweregrads einer Compiler-Meldung im Format des IDE-Zustands.</summary>
     class function SeverityText(ASeverity: TAtlasCompilerSeverity): string; static;
   end;
 

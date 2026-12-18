@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Editor.Templates.Builtins;
-
-// Mitgelieferte Code-Vorlagen mit Skript „atlas“ (#2656), ohne Fenster und Open Tools API:
-// - atodo: TODO-Kommentar mit Nummer und Titel des begonnenen Issues,
-// - atest: DUnitX-Testmethode (Deklaration) mit der Klasse unter Test im Kommentar,
-// - afield: Feld und Eigenschaft; der Name des Felds folgt der Namensregel des Projekts (Value → FValue).
-// Als XML der IDE (Format der Dateien im Vorlagenordner, Trennzeichen "|"). Die Beschreibungen gibt es auf Deutsch
-// und Englisch; der Code ist in beiden Sprachen gleich.
+﻿/// <summary>Mitgelieferte Code-Vorlagen mit Skript „atlas“.</summary>
+/// <remarks>
+/// Mitgelieferte Code-Vorlagen mit Skript „atlas“ (#2656), ohne Fenster und Open Tools API:
+/// - atodo: TODO-Kommentar mit Nummer und Titel des begonnenen Issues,
+/// - atest: DUnitX-Testmethode (Deklaration) mit der Klasse unter Test im Kommentar,
+/// - afield: Feld und Eigenschaft; der Name des Felds folgt der Namensregel des Projekts (Value → FValue).
+/// Als XML der IDE (Format der Dateien im Vorlagenordner, Trennzeichen "|"). Die Beschreibungen gibt es auf Deutsch
+/// und Englisch; der Code ist in beiden Sprachen gleich.</remarks>
+unit Atlas.IDE.Editor.Templates.Builtins;
 
 interface
 

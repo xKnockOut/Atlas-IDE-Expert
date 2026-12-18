@@ -1,8 +1,11 @@
-﻿unit Atlas.IDE.Assistants.Access.Contract.Questions;
-
-// Rückfragen von KI-Assistenten (#2620) zwischen Eingang und Fenster: die Frage als Datensatz, die gewählte Antwort und
-// das Fenster als Vertrag. Den Eingang (Atlas.IDE.Assistants.Access.QuestionIntake) kennt das Fenster nicht; es
-// meldet Antwort, „Später“ und „Abbrechen“ über die Methodenreferenzen, mit denen die Shell es erzeugt.
+﻿/// <summary>Rückfragen von KI-Assistenten zwischen Eingang und Fenster: Frage, gewählte Antwort und Fenster als
+/// Vertrag.</summary>
+/// <remarks>
+/// Rückfragen von KI-Assistenten (#2620) zwischen Eingang und Fenster: die Frage als Datensatz, die gewählte Antwort
+/// und
+/// das Fenster als Vertrag. Den Eingang (Atlas.IDE.Assistants.Access.QuestionIntake) kennt das Fenster nicht; es
+/// meldet Antwort, „Später“ und „Abbrechen“ über die Methodenreferenzen, mit denen die Shell es erzeugt.</remarks>
+unit Atlas.IDE.Assistants.Access.Contract.Questions;
 
 interface
 
@@ -47,7 +50,9 @@ type
     procedure ShowQuestion(const AQuestion: TAtlasQuestion; const ACaption: string; AWaiting: Integer);
     /// <summary>„Danach warten noch n Fragen“ nachführen, ohne die Auswahl anzutasten.</summary>
     procedure SetWaiting(AWaiting: Integer);
+    /// <summary>Fenster verbergen.</summary>
     procedure Hide;
+    /// <summary>Ist das Fenster sichtbar?</summary>
     function Visible: Boolean;
     /// <summary>Kennung der gezeigten Frage; '' ohne.</summary>
     function ShownId: string;

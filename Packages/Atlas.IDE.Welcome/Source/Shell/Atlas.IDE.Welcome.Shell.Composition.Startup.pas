@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Welcome.Shell.Composition.Startup;
-
-// Aufbau der Willkommensseite im Modul atlas.welcome (#1455): erzeugt
-// TAtlasIdeWelcome mit allen eigenen Bereichen (Quellen aus
-// Atlas.IDE.Welcome.Shell.Composition.Sources), verbindet die Schnellaktionen mit anderen Modulen
-// (TAtlasWelcomeNeighbors), hört auf Projektaufgaben, Testläufe und die
-// Befehlsnutzung und zeigt Kacheln anderer Module (TAtlasIdeWelcomeTiles).
-// Alle Anmeldungen laufen über den Scope des Moduls und werden beim Stoppen
-// rückwärts gelöst (Regel 4). „Testergebnisse“ ist eine Kachel des
-// Moduls Tracker. Den Arbeitsstand je Issue (#2052) bietet die Seite dem
-// Tracker über IAtlasIssueWork an.
+﻿/// <summary>Aufbau und Abbau der Willkommensseite im Modul atlas.welcome.</summary>
+/// <remarks>
+/// Aufbau der Willkommensseite im Modul atlas.welcome (#1455): erzeugt
+/// TAtlasIdeWelcome mit allen eigenen Bereichen (Quellen aus
+/// Atlas.IDE.Welcome.Shell.Composition.Sources), verbindet die Schnellaktionen mit anderen Modulen
+/// (TAtlasWelcomeNeighbors), hört auf Projektaufgaben, Testläufe und die
+/// Befehlsnutzung und zeigt Kacheln anderer Module (TAtlasIdeWelcomeTiles).
+/// Alle Anmeldungen laufen über den Scope des Moduls und werden beim Stoppen
+/// rückwärts gelöst (Regel 4). „Testergebnisse“ ist eine Kachel des
+/// Moduls Tracker. Den Arbeitsstand je Issue (#2052) bietet die Seite dem
+/// Tracker über IAtlasIssueWork an.</remarks>
+unit Atlas.IDE.Welcome.Shell.Composition.Startup;
 
 interface
 
@@ -21,7 +22,9 @@ uses
 type
   TAtlasIdeWelcomeStartup = class
   public
+    /// <summary>Baut die Seite mit allen Bereichen auf und meldet alles über den Scope AScope an.</summary>
     class procedure Start(const AScope: IAtlasModuleScope); static;
+    /// <summary>Baut die Seite ab: erst die Kacheln anderer Module, dann die Anmeldungen rückwärts.</summary>
     class procedure Stop; static;
     /// <summary>Die laufende Seite; nil vor Start und nach Stop.</summary>
     class function Current: TAtlasIdeWelcome; static;

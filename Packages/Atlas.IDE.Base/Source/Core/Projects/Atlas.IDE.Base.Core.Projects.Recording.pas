@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Base.Core.Projects.Recording;
-
-// Stand eines Projekts in seine Zusammenfassung schreiben (#528, #571, #97): Ergebnis eines Compiles, Stand der
-// Versionsverwaltung, Regeltreffer im Projektordner. Im Kern (#1455): Die Zusammenfassungen schreibt
-// Base auch ohne die Willkommensseite; Willkommensseite, Projektverlauf und die Module lesen sie.
-// - Versionsverwaltung: Head und Änderungen mit je VcsCallTimeoutMs; geänderte Dateien zählen nur im
-//   Projektordner (eine Arbeitskopie kann mehrere Projekte enthalten). Eine Abfrage, die nicht binnen
-//   VcsQueryLimitMs zurückkommt, gilt als beendet.
+﻿/// <summary>Stand eines Projekts in seine Zusammenfassung schreiben: Compile, Versionsverwaltung und
+/// Regeltreffer.</summary>
+/// <remarks>
+/// Stand eines Projekts in seine Zusammenfassung schreiben (#528, #571, #97): Ergebnis eines Compiles, Stand der
+/// Versionsverwaltung, Regeltreffer im Projektordner. Im Kern (#1455): Die Zusammenfassungen schreibt
+/// Base auch ohne die Willkommensseite; Willkommensseite, Projektverlauf und die Module lesen sie.
+/// - Versionsverwaltung: Head und Änderungen mit je VcsCallTimeoutMs; geänderte Dateien zählen nur im
+///   Projektordner (eine Arbeitskopie kann mehrere Projekte enthalten). Eine Abfrage, die nicht binnen
+///   VcsQueryLimitMs zurückkommt, gilt als beendet.</remarks>
+unit Atlas.IDE.Base.Core.Projects.Recording;
 
 interface
 
@@ -28,6 +30,8 @@ type
     Kind: string;
     Configuration: string;
     Platform: string;
+    /// <summary>Lauf im Hintergrund (ABackground) oder vom Benutzer, mit Ergebnis, Art, Konfiguration und
+    /// Plattform.</summary>
     class function Create(ABackground, ASucceeded: Boolean; const AKind, AConfiguration,
       APlatform: string): TAtlasProjectCompileRun; static;
   end;

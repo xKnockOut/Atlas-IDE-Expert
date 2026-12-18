@@ -110,7 +110,7 @@ type
     /// <summary>Art einer Zeile aus dem Ereignisprotokoll der IDE; AText ohne Präfix und angehängten Prozess,
     /// AThread die Thread-Kennung ('' ohne).</summary>
     class function Classify(const ALine: string; out AText, AThread: string): TAtlasEventKind; static;
-    /// <summary>Eintrag AIndex (ab 0, ältester zuerst).</summary>
+    /// <inheritdoc/>
     property Items[AIndex: Integer]: TAtlasEventEntry read GetItem; default;
     /// <summary>Wegen Limit verworfene Einträge seit Clear.</summary>
     property Dropped: Integer read FDropped;

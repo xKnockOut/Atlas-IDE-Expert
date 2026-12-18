@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Editor.Signature.Providers.Rules;
-
-// Entscheidungen des Parameter-Hints für Editor und Hint (IAtlasSignatureRules, #3093): reicht an die Logik ohne
-// Fenster weiter (TAtlasCallScanner, TAtlasSignatureEditorPlan, TAtlasSignatureFormats, TAtlasSignatureController,
-// TAtlasSignatureValueLine).
-// Die Komposition des Moduls legt sie an und gibt sie dem Editor; das Fenster kennt nur den Vertrag.
+﻿/// <summary>Entscheidungen des Parameter-Hints als IAtlasSignatureRules für Editor und Hint.</summary>
+/// <remarks>
+/// Entscheidungen des Parameter-Hints für Editor und Hint (IAtlasSignatureRules, #3093): reicht an die Logik ohne
+/// Fenster weiter (TAtlasCallScanner, TAtlasSignatureEditorPlan, TAtlasSignatureFormats, TAtlasSignatureController,
+/// TAtlasSignatureValueLine).
+/// Die Komposition des Moduls legt sie an und gibt sie dem Editor; das Fenster kennt nur den Vertrag.</remarks>
+unit Atlas.IDE.Editor.Signature.Providers.Rules;
 
 interface
 
@@ -14,24 +15,40 @@ uses
 type
   TAtlasSignatureRules = class(TInterfacedObject, IAtlasSignatureRules)
   public
+    /// <inheritdoc/>
     function Scan(const AText: string; ACaret: Integer): TAtlasCallSite;
+    /// <inheritdoc/>
     function Key(AKey: Word; AShift: TShiftState; AActive: Boolean; ACount: Integer): TAtlasSignatureKey;
+    /// <inheritdoc/>
     function Step(const ASite: TAtlasCallSite; AOpenParen: Integer): TAtlasSignatureStep;
+    /// <inheritdoc/>
     function StillAtCall(const ASite: TAtlasCallSite; AOpenParen: Integer): Boolean;
+    /// <inheritdoc/>
     function TakesOverload(const APreferredName, AName: string; AIndex, ACount: Integer): Boolean;
+    /// <inheritdoc/>
     function Reopens(const ASite: TAtlasCallSite; const ADismissed: TAtlasSignatureDismissed;
       const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function RemovedParen(const ALast: TAtlasSignatureLastLine; const AFileName: string; ALine: Integer;
       const ALineText: string; AActive: Boolean): Boolean;
+    /// <inheritdoc/>
     function FormatDue(var AState: TAtlasSignatureFormatState; const AText: string; ACaret: Integer): Boolean;
+    /// <inheritdoc/>
     function ParenRun(const AText: string; ACaret, AOpenParen, ACharacter: Integer): string;
+    /// <inheritdoc/>
     function ScrollShift(AOpenedTop, ANowTop, ARowHeight: Integer): Integer;
+    /// <inheritdoc/>
     function FormatLine(const AFormat: TAtlasSignatureFormat; AArgument: Integer): TAtlasFormatLine;
+    /// <inheritdoc/>
     function FormatMarks(const AFormat: TAtlasSignatureFormat): TArray<TAtlasFormatMark>;
+    /// <inheritdoc/>
     function CountFits(const ASignature: TAtlasSignature; AParameter: Integer): Boolean;
+    /// <inheritdoc/>
     function TooManyArguments(const AHelp: TAtlasSignatureHelp; AParameter: Integer): Boolean;
+    /// <inheritdoc/>
     function ValueChips(const AValues: TAtlasSignatureValues; AParameter, AAvailable, ASeparatorWidth: Integer;
       const AWidth: TAtlasSignatureTextWidth): TArray<TAtlasSignatureValueChip>;
+    /// <inheritdoc/>
     function NewController(const AView: IAtlasSignatureView): IAtlasSignatureController;
   end;
 

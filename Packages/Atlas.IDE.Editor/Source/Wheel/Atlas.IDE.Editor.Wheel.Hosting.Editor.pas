@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Editor.Wheel.Hosting.Editor;
-
-// Mausrad im Editor (#3412), Teil mit Fenstern und Open Tools API:
-// - Umschalt+Mausrad (editor.shiftWheelHScroll): Atlas verschiebt die erste sichtbare Spalte statt der Zeilen, um so
-//   viele Zeichen je Raste, wie Windows vorgibt (SPI_GETWHEELSCROLLCHARS); nach unten = nach rechts.
-// - Mausrad bei gedrückter linker Maustaste (editor.selectWhileWheel): Atlas scrollt die Zeilen (Windows-Einstellung
-//   SPI_GETWHEELSCROLLLINES) und schickt dem Editor danach eine Mausbewegung an der Stelle des Zeigers; die IDE
-//   erweitert die Markierung selbst, auch als Spaltenblock.
-// Abgefangen wird WM_MOUSEWHEEL über Application.OnMessage, nur über dem Editorfenster und nur, wenn eine der beiden
-// Funktionen greift; Strg+Mausrad, Alt+Mausrad und das Neigerad (WM_MOUSEHWHEEL) bleiben der IDE. Was geschieht,
-// rechnet IAtlasWheelRules. Nur im Hauptthread.
+﻿/// <summary>Mausrad im Editor, Teil mit Fenstern und Open Tools API.</summary>
+/// <remarks>
+/// Mausrad im Editor (#3412), Teil mit Fenstern und Open Tools API:
+/// - Umschalt+Mausrad (editor.shiftWheelHScroll): Atlas verschiebt die erste sichtbare Spalte statt der Zeilen, um so
+///   viele Zeichen je Raste, wie Windows vorgibt (SPI_GETWHEELSCROLLCHARS); nach unten = nach rechts.
+/// - Mausrad bei gedrückter linker Maustaste (editor.selectWhileWheel): Atlas scrollt die Zeilen (Windows-Einstellung
+///   SPI_GETWHEELSCROLLLINES) und schickt dem Editor danach eine Mausbewegung an der Stelle des Zeigers; die IDE
+///   erweitert die Markierung selbst, auch als Spaltenblock.
+/// Abgefangen wird WM_MOUSEWHEEL über Application.OnMessage, nur über dem Editorfenster und nur, wenn eine der beiden
+/// Funktionen greift; Strg+Mausrad, Alt+Mausrad und das Neigerad (WM_MOUSEHWHEEL) bleiben der IDE. Was geschieht,
+/// rechnet IAtlasWheelRules. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Wheel.Hosting.Editor;
 
 interface
 
@@ -28,12 +29,17 @@ type
     /// <summary>Bruchteile feiner Räder, je Richtung.</summary>
     FColumnRest: Integer;
     FRowRest: Integer;
+    /// <summary>Nachrichten der Anwendung: Mausrad im Editor übernehmen, wenn Atlas es behandelt.</summary>
     procedure AppMessage(var Msg: TMsg; var Handled: Boolean);
     /// <summary>True, wenn Atlas die Drehung übernommen hat.</summary>
     function Wheel(const AMsg: TMsg): Boolean;
+    /// <summary>Erste sichtbare Spalte der obersten Ansicht um ADelta verschieben; False ohne Ansicht.</summary>
     function ScrollHorizontal(ADelta: Integer): Boolean;
+    /// <summary>Oberste Ansicht um ADelta scrollen und die Markierung mit der gedrückten Maustaste mitwachsen
+    /// lassen.</summary>
     function ScrollAndSelect(AWnd: HWND; ADelta: Integer; AKeys: Word): Boolean;
   public
+    /// <summary>ARules rechnet Schritte und Ziel; hängt sich an die Nachrichten der Anwendung.</summary>
     constructor Create(const ARules: IAtlasWheelRules);
     destructor Destroy; override;
     /// <summary>Mausrad im Editor anmelden (ARules: Rechnungen).</summary>

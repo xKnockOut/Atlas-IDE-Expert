@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Editor.Toolbar.Hosting.Customize;
-
-// Atlas-Editorleiste (#1101): Dialog „Leiste anpassen“. Links die verfügbaren
-// Befehle der Befehlspalette (#600) samt „— Trennstrich —“, rechts die Knöpfe
-// der Leiste mit Symbol in ihrer Reihenfolge. Dazwischen →/← (hinzufügen,
-// entfernen), daneben ↑/↓ (verschieben); Doppelklick fügt hinzu bzw. entfernt.
-// Darunter „Text neben den Symbolen“, die Position und „Standard
-// wiederherstellen“. Der Dialog arbeitet auf einer Kopie (TAtlasToolbarConfig);
-// erst OK übernimmt sie. Die Listenschritte selbst stecken in
-// TAtlasToolbarItems (ohne VCL getestet). Die Listen werden erst mit Fenster
-// gefüllt (TListBox.Items braucht eins), Änderungen ohne Fenster nur gemerkt.
+﻿/// <summary>Atlas-Editorleiste: Dialog „Leiste anpassen“ mit verfügbaren Befehlen, Belegung, Beschriftungen und
+/// Lage.</summary>
+/// <remarks>
+/// Atlas-Editorleiste (#1101): Dialog „Leiste anpassen“. Links die verfügbaren
+/// Befehle der Befehlspalette (#600) samt „— Trennstrich —“, rechts die Knöpfe
+/// der Leiste mit Symbol in ihrer Reihenfolge. Dazwischen →/← (hinzufügen,
+/// entfernen), daneben ↑/↓ (verschieben); Doppelklick fügt hinzu bzw. entfernt.
+/// Darunter „Text neben den Symbolen“, die Position und „Standard
+/// wiederherstellen“. Der Dialog arbeitet auf einer Kopie (TAtlasToolbarConfig);
+/// erst OK übernimmt sie. Die Listenschritte selbst stecken in
+/// TAtlasToolbarItems (ohne VCL getestet). Die Listen werden erst mit Fenster
+/// gefüllt (TListBox.Items braucht eins), Änderungen ohne Fenster nur gemerkt.</remarks>
+unit Atlas.IDE.Editor.Toolbar.Hosting.Customize;
 
 interface
 
@@ -29,6 +31,7 @@ type
   TAtlasToolbarCommandInfo = record
     Id: string;
     Caption: string;
+    /// <summary>Befehl AId mit der Beschriftung ACaption.</summary>
     class function Create(const AId, ACaption: string): TAtlasToolbarCommandInfo; static;
   end;
 
@@ -57,20 +60,28 @@ type
     FOk: TButton;
     FCancel: TButton;
     FFilled: Boolean;
+    /// <summary>Linke Liste: Trennstrich und die noch nicht belegten Befehle nach Beschriftung.</summary>
     procedure BuildAvailable;
+    /// <summary>Beide Listen füllen und ACurrentIndex bzw. AAvailableIndex wählen; braucht ein Fenster.</summary>
     procedure Fill(ACurrentIndex, AAvailableIndex: Integer);
+    /// <summary>Knöpfe nach der Auswahl freigeben.</summary>
     procedure UpdateButtons;
     /// <summary>Knopf mit Aktion im Tag (TAtlasToolbarCustomizeAction).</summary>
     procedure ActionClick(Sender: TObject);
     /// <summary>Doppelklick: links hinzufügen, rechts entfernen.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Auswahl geändert: Knöpfe nachziehen.</summary>
     procedure ListClick(Sender: TObject);
+    /// <summary>Häkchen „Beschriftungen“ übernehmen.</summary>
     procedure LabelsClick(Sender: TObject);
+    /// <summary>Gewählte Lage übernehmen.</summary>
     procedure PositionChange(Sender: TObject);
+    /// <summary>Eintrag Index der rechten Liste mit Symbol und Beschriftung zeichnen.</summary>
     procedure CurrentDrawItem(Control: TWinControl; Index: Integer; Rect: TRect; State: TOwnerDrawState);
   protected
     procedure DoShow; override;
   public
+    /// <summary>Dialog mit den Befehlen ACommands auf der Belegung AConfig.</summary>
     constructor CreateDialog(AOwner: TComponent; const ACommands: TArray<TAtlasToolbarCommandInfo>;
       const AConfig: TAtlasToolbarConfig);
     /// <summary>Beschriftung zur Kennung; '|' ist der Trennstrich, unbekannte Kennungen bleiben, wie sie
@@ -81,15 +92,25 @@ type
     /// <summary>Eintrag AAvailableIndex der linken Liste vor AIndex einfügen; liefert den neuen Index oder
     /// -1.</summary>
     function AddItem(AAvailableIndex, AIndex: Integer): Integer;
+    /// <summary>Eintrag AIndex aus der Belegung entfernen; False, wenn es ihn nicht gibt.</summary>
     function RemoveItem(AIndex: Integer): Boolean;
+    /// <summary>Eintrag AIndex um ADelta verschieben; liefert den neuen Index.</summary>
     function MoveItem(AIndex, ADelta: Integer): Integer;
+    /// <summary>Vorgabe wiederherstellen: Standardknöpfe, ohne Beschriftungen, erste Lage.</summary>
     procedure RestoreDefault;
+    /// <summary>Beschriftungen setzen, auch im Häkchen.</summary>
     procedure SetLabels(AValue: Boolean);
+    /// <summary>Lage setzen, wenn bekannt, auch in der Auswahl.</summary>
     procedure SetPosition(const AValue: string);
+    /// <summary>Belegung, wie sie der Dialog ändert.</summary>
     property Config: TAtlasToolbarConfig read FConfig;
+    /// <summary>Linke Liste: verfügbare Befehle.</summary>
     property AvailableList: TListBox read FAvailableList;
+    /// <summary>Rechte Liste: Belegung der Leiste.</summary>
     property CurrentList: TListBox read FCurrentList;
+    /// <summary>Knopf „OK“.</summary>
     property OkButton: TButton read FOk;
+    /// <summary>Knopf „Abbrechen“.</summary>
     property CancelButton: TButton read FCancel;
     /// <summary>Zeigt den Dialog modal; True und die neue Belegung in AConfig bei OK.</summary>
     class function Execute(const ACommands: TArray<TAtlasToolbarCommandInfo>;

@@ -1,28 +1,29 @@
-﻿unit Atlas.IDE.Base.Platform.FormDesigner;
-
-// Formularinhalt aus dem Designer an den Server (#402). Bei offenem Formular
-// liegt der aktuelle Stand im Designer, nicht in der .dfm auf der Platte.
-// - Senden: Jedes offene Formular geht als eigenes Dokument (uri der .dfm,
-//   didOpen/didChange) an den Server; der liest offene Dokumente vor der
-//   Platte. Der Text entsteht wie beim Speichern (TAtlasFormText), die Namen
-//   der Ereignis-Handler liefert der Designer (IDesigner.GetMethodName).
-// - Änderungen im Designer (Komponente eingefügt, gelöscht, umbenannt,
-//   Ereignis zugewiesen) meldet IDesignNotification; 500 ms danach geht der
-//   neue Text an den Server, nur für die geänderten Formulare (jedes offene
-//   Formular neu in Text zu wandeln, kostete im Diagnose-Fenster bis
-//   266 ms je Änderung). Ein geschlossenes Formular meldet Atlas mit
-//   didClose ab, danach gilt wieder die Datei. Nach einem Serverneustart
-//   gehen alle Formulare neu an den Server.
-// - Der Takt ruht ohne offenes Formular (nichts zu senden); DesignerOpened
-//   bzw. die nächste Änderung wirft ihn wieder an.
-// - Änderungen des Servers an einem offenen Formular (Umbenennen eines
-//   Handlers, #397) schreibt Atlas nicht auf die Platte, sonst überschreibt
-//   der Designer sie beim Speichern: TAtlasFormChanges vergleicht den
-//   gesendeten mit dem geänderten Text, die Ereignis-Zuordnungen und einzeilige
-//   Eigenschaften (Eigenschaftsregeln, #309) setzt Atlas im Designer über RTTI.
-//   Andere Änderungen an offenen Formularen lehnt Atlas ab.
-//   Wie ein DFM-Wert in seine Eigenschaft geht, entscheidet Atlas.Plugin.Forms.PropertyValues.
-// Nur im Hauptthread.
+﻿/// <summary>Formularinhalt aus dem Designer an den Server: Offene Formulare gehen als eigene Dokumente hin.</summary>
+/// <remarks>
+/// Formularinhalt aus dem Designer an den Server (#402). Bei offenem Formular
+/// liegt der aktuelle Stand im Designer, nicht in der .dfm auf der Platte.
+/// - Senden: Jedes offene Formular geht als eigenes Dokument (uri der .dfm,
+///   didOpen/didChange) an den Server; der liest offene Dokumente vor der
+///   Platte. Der Text entsteht wie beim Speichern (TAtlasFormText), die Namen
+///   der Ereignis-Handler liefert der Designer (IDesigner.GetMethodName).
+/// - Änderungen im Designer (Komponente eingefügt, gelöscht, umbenannt,
+///   Ereignis zugewiesen) meldet IDesignNotification; 500 ms danach geht der
+///   neue Text an den Server, nur für die geänderten Formulare (jedes offene
+///   Formular neu in Text zu wandeln, kostete im Diagnose-Fenster bis
+///   266 ms je Änderung). Ein geschlossenes Formular meldet Atlas mit
+///   didClose ab, danach gilt wieder die Datei. Nach einem Serverneustart
+///   gehen alle Formulare neu an den Server.
+/// - Der Takt ruht ohne offenes Formular (nichts zu senden); DesignerOpened
+///   bzw. die nächste Änderung wirft ihn wieder an.
+/// - Änderungen des Servers an einem offenen Formular (Umbenennen eines
+///   Handlers, #397) schreibt Atlas nicht auf die Platte, sonst überschreibt
+///   der Designer sie beim Speichern: TAtlasFormChanges vergleicht den
+///   gesendeten mit dem geänderten Text, die Ereignis-Zuordnungen und einzeilige
+///   Eigenschaften (Eigenschaftsregeln, #309) setzt Atlas im Designer über RTTI.
+///   Andere Änderungen an offenen Formularen lehnt Atlas ab.
+///   Wie ein DFM-Wert in seine Eigenschaft geht, entscheidet Atlas.Plugin.Forms.PropertyValues.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Platform.FormDesigner;
 
 interface
 
@@ -44,11 +45,17 @@ type
     private
       FOwner: TAtlasIdeForms;
     public
+      /// <summary>IDesignNotification: Komponente gelöscht; das Formular gilt als geändert.</summary>
       procedure ItemDeleted(const ADesigner: IDesigner; AItem: TPersistent);
+      /// <summary>IDesignNotification: Komponente eingefügt; das Formular gilt als geändert.</summary>
       procedure ItemInserted(const ADesigner: IDesigner; AItem: TPersistent);
+      /// <summary>IDesignNotification: Komponenten geändert; das Formular gilt als geändert.</summary>
       procedure ItemsModified(const ADesigner: IDesigner);
+      /// <summary>IDesignNotification: Auswahl geändert; hier nichts zu tun.</summary>
       procedure SelectionChanged(const ADesigner: IDesigner; const ASelection: IDesignerSelections);
+      /// <summary>IDesignNotification: Designer geöffnet; das Formular gilt als geändert.</summary>
       procedure DesignerOpened(const ADesigner: IDesigner; AResurrecting: Boolean);
+      /// <summary>IDesignNotification: Designer geschlossen; das Formular wird beim Server geschlossen.</summary>
       procedure DesignerClosed(const ADesigner: IDesigner; AGoingDormant: Boolean);
     end;
   private class var
@@ -71,14 +78,20 @@ type
     FTexts: TDictionary<string, string>;
     /// <summary>Wurzelkomponente → Formulardatei, für DesignerClosed.</summary>
     FRoots: TDictionary<TComponent, string>;
+    /// <summary>Takt des Zeitgebers: schickt geänderte Formulare an den Server, bei neuer Sitzung alle; ohne Formular
+    /// ruht er.</summary>
     procedure Tick(Sender: TObject);
     /// <summary>Formular von ADesigner geändert; nil: welches, ist unbekannt (alle senden).</summary>
     procedure Changed(const ADesigner: IDesigner);
+    /// <summary>Vergisst das Formular ARoot und schließt sein Dokument beim Server.</summary>
     procedure Closed(ARoot: TComponent);
+    /// <summary>Schickt alle offenen Formulare an ASession.</summary>
     procedure SyncAll(ASession: TLspSession);
     /// <summary>Nur die geänderten Formulare (FDirtyRoots) senden.</summary>
     procedure SyncDirty(ASession: TLspSession);
+    /// <summary>Schickt das Formular ARoot aus AEditor an ASession, wenn sich sein Text geändert hat.</summary>
     procedure SyncEditor(ASession: TLspSession; const AEditor: IOTAFormEditor; ARoot: TComponent);
+    /// <summary>Gibt AText an das Protokoll.</summary>
     procedure Log(const AText: string);
   public
     /// <summary>ASessionOf: laufende Sitzung, ohne den Server zu starten; ALog: Diagnoseprotokoll.</summary>

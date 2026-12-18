@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.QuickActionKeys;
-
-// Tasten der Schnellaktionen (#764): Strg+B und Strg+T (einstellbar) nimmt
-// TAtlasQuickActionKeys über TApplicationEvents vor den Tasten der IDE ab,
-// solange die unsichtbare Tastatur-Steuerung einer Leiste
-// (TAtlasQuickKeySink) den Fokus hat. Ob eine Taste gilt, entscheidet der
-// Besitzer (OnAccept); er merkt sich dabei auch den Zeitpunkt (eine Taste
-// zählt nicht als Mausklick, #600). Nur im Hauptthread.
+﻿/// <summary>Tasten der Schnellaktionen (Strg+B, Strg+T), abgenommen vor den Tasten der IDE.</summary>
+/// <remarks>
+/// Tasten der Schnellaktionen (#764): Strg+B und Strg+T (einstellbar) nimmt
+/// TAtlasQuickActionKeys über TApplicationEvents vor den Tasten der IDE ab,
+/// solange die unsichtbare Tastatur-Steuerung einer Leiste
+/// (TAtlasQuickKeySink) den Fokus hat. Ob eine Taste gilt, entscheidet der
+/// Besitzer (OnAccept); er merkt sich dabei auch den Zeitpunkt (eine Taste
+/// zählt nicht als Mausklick, #600). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.QuickActionKeys;
 
 interface
 
@@ -21,6 +22,7 @@ type
   private
     FEvents: TApplicationEvents;
     FOnAccept: TAtlasQuickKeyAcceptEvent;
+    /// <summary>Nachrichten der Anwendung: Tasten an der Tastatur-Steuerung einer Leiste abfangen.</summary>
     procedure AppMessage(var Msg: TMsg; var Handled: Boolean);
   public
     /// <summary>Meldet die Beobachtung an; AOnAccept prüft jedes Kürzel in einer Leiste mit Fokus.</summary>

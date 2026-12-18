@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.Typing.Providers.BlockComment;
-
-// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.BlockComment als IAtlasBlockCommentRules für den Editorteil bereit
-// (#703); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Typing.Hosting.BlockComment.
+﻿/// <summary>Stellt die Rechnungen von „Blockkommentar umschalten“ als IAtlasBlockCommentRules bereit.</summary>
+/// <remarks>
+/// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.BlockComment als IAtlasBlockCommentRules für den Editorteil bereit
+/// (#703); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Typing.Hosting.BlockComment.</remarks>
+unit Atlas.IDE.Editor.Typing.Providers.BlockComment;
 
 interface
 
@@ -13,10 +14,14 @@ uses
 type
   TAtlasBlockCommentRules = class(TInterfacedObject, IAtlasBlockCommentRules)
   public
+    /// <inheritdoc/>
     function Toggle(const ALines: TArray<string>; const ASelectionStart, ASelectionEnd: TLspTextPosition;
       const AOptions: TAtlasBlockCommentOptions): TAtlasBlockCommentResult;
+    /// <inheritdoc/>
     function StyleOf(const AValue: string): TAtlasBlockCommentStyle;
+    /// <inheritdoc/>
     function FallbackOf(const AValue: string): TAtlasBlockCommentFallback;
+    /// <inheritdoc/>
     function ScopeOf(const AValue: string): TAtlasBlockCommentScope;
     /// <summary>Neue Instanz als Vertrag.</summary>
     class function New: IAtlasBlockCommentRules; static;

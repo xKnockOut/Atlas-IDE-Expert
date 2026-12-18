@@ -1,23 +1,25 @@
-﻿unit Atlas.IDE.Assistants.Ai.Adapters.Ghost;
-
-// KI-Schattentext (#1922): Anbieter für die Schattentext-Vorschläge von Base
-// (Atlas.IDE.Base.Foundation.GhostSuggestions). Base fragt ihn nach den gelernten
-// Vorschlägen, also nur, wenn kein gelerntes Muster passt.
-// - Prepare (Hauptthread): assistants.provider gesetzt, Datei nicht in
-//   assistants.exclude, Schlüssel hinterlegt, Tagesgrenze nicht erreicht;
-//   dann den Puffer an den Server und die Anfrage zählen.
-// - Arbeit (Hintergrund): Köpfe der Klasse vom Server
-//   (atlas.server.suggestionContext), Anfrage beim Anbieter, Antwort in Zeilen,
-//   Prüfung beim Server (atlas.server.checkSuggestion: keine neuen
-//   Syntaxfehler, nur bekannte Bezeichner). Nur geprüfte Vorschläge erscheinen.
-// - Fehler des Anbieters merkt sich die Arbeit. Ohne Netz, bei Zeitgrenze oder
-//   Überlast bleibt es still (der gelernte Teil läuft weiter); was nur der
-//   Benutzer beheben kann (Schlüssel fehlt oder abgelehnt, Modell unbekannt,
-//   Antwort verweigert) meldet das nächste Prepare im Hauptthread, je Art
-//   einmal je Sitzung.
-// - Tageszähler gemeinsam mit den Anfragen der IDE (TAtlasIdeAiDailyCount, #2745).
-// - Provider ist der Anbieter für Base; die Composition meldet ihn an und vor dem Freigeben nach Cancel ab,
-//   Base wartet dabei die laufende Arbeit ab (Regel 3).
+﻿/// <summary>KI-Schattentext: Anbieter für die Schattentext-Vorschläge von Base, wenn kein gelerntes Muster
+/// passt.</summary>
+/// <remarks>
+/// KI-Schattentext (#1922): Anbieter für die Schattentext-Vorschläge von Base
+/// (Atlas.IDE.Base.Foundation.GhostSuggestions). Base fragt ihn nach den gelernten
+/// Vorschlägen, also nur, wenn kein gelerntes Muster passt.
+/// - Prepare (Hauptthread): assistants.provider gesetzt, Datei nicht in
+///   assistants.exclude, Schlüssel hinterlegt, Tagesgrenze nicht erreicht;
+///   dann den Puffer an den Server und die Anfrage zählen.
+/// - Arbeit (Hintergrund): Köpfe der Klasse vom Server
+///   (atlas.server.suggestionContext), Anfrage beim Anbieter, Antwort in Zeilen,
+///   Prüfung beim Server (atlas.server.checkSuggestion: keine neuen
+///   Syntaxfehler, nur bekannte Bezeichner). Nur geprüfte Vorschläge erscheinen.
+/// - Fehler des Anbieters merkt sich die Arbeit. Ohne Netz, bei Zeitgrenze oder
+///   Überlast bleibt es still (der gelernte Teil läuft weiter); was nur der
+///   Benutzer beheben kann (Schlüssel fehlt oder abgelehnt, Modell unbekannt,
+///   Antwort verweigert) meldet das nächste Prepare im Hauptthread, je Art
+///   einmal je Sitzung.
+/// - Tageszähler gemeinsam mit den Anfragen der IDE (TAtlasIdeAiDailyCount, #2745).
+/// - Provider ist der Anbieter für Base; die Composition meldet ihn an und vor dem Freigeben nach Cancel ab,
+///   Base wartet dabei die laufende Arbeit ab (Regel 3).</remarks>
+unit Atlas.IDE.Assistants.Ai.Adapters.Ghost;
 
 interface
 
@@ -43,8 +45,13 @@ type
     /// <summary>Schon gemeldete Fehlerarten und der Tag der gemeldeten Tagesgrenze.</summary>
     FReported: set of TAtlasAiError;
     FLimitDay: string;
+    /// <summary>Zuletzt gemerkten Fehler einmal je Art melden; Fehler, die niemand in den Einstellungen behebt, bleiben
+    /// still.</summary>
     procedure ReportLastError;
+    /// <summary>Darf für diesen Kontext gefragt werden? Datei nicht ausgeschlossen, Schlüssel vorhanden, Tagesgrenze
+    /// nicht erreicht.</summary>
     function Allowed(const AContext: TAtlasGhostContext): Boolean;
+    /// <summary>Fehler AError aus dem Hintergrund-Thread merken; gemeldet wird im Hauptthread.</summary>
     procedure Failed(AError: TAtlasAiError);
   public
     /// <summary>ASessionOf: laufende Serversitzung oder nil; AHttp: Transport; AKeys: Schlüssel je Anbieter;
@@ -54,7 +61,9 @@ type
     destructor Destroy; override;
     /// <summary>Bricht die laufende Anfrage ab; vor dem Abmelden bei Base (Regel 3).</summary>
     procedure Cancel;
+    /// <summary>Ist der KI-Schattentext an (Atlas an, Vorschläge an, Anbieter gesetzt)?</summary>
     function Enabled: Boolean;
+    /// <summary>Anfrage für den Kontext AContext im Hauptthread vorbereiten; nil, wenn nicht gefragt wird.</summary>
     function Prepare(const AContext: TAtlasGhostContext): TAtlasGhostWork;
     /// <summary>Der Anbieter für Base; die Composition meldet ihn an und vor dem Freigeben ab.</summary>
     property Provider: IAtlasGhostProvider read FProvider;

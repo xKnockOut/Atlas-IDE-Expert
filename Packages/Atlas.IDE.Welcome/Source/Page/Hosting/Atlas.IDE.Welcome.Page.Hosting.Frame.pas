@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.Frame;
-
-// Frames der Atlas-Willkommensseite (#753):
-// - TAtlasWelcomeCanvas: Zeichenfläche, Alias von TAtlasStyledCanvas aus Base.
-// - TAtlasWelcomeRow, TAtlasWelcomeMarks: gemeinsame Maße und Markenfarben der Bereiche.
-// - TAtlasWelcomeFrame: Basis mit .dfm; abgeleitete Frames (Kopf, Bereiche,
-//   Atlas-Layout) brauchen dadurch keine eigene. Der Name aus der .dfm wird
-//   gelöscht, damit mehrere Frames denselben Besitzer haben dürfen.
-// - TAtlasWelcomeSectionFrame: Bereich mit Titelzeile (nur im Atlas-Layout und
-//   im Fenster „Atlas-Start“; auf der Willkommensseite der IDE trägt der
-//   Rahmen der IDE den Titel) und Inhaltsfläche Body. Bereiche aus späteren
-//   Issues leiten davon ab und überschreiben UpdateContent und PreferredHeight.
-// - TAtlasWelcomeViews: Kennung → Fabrik der Frames. Jeder Bereich meldet seine
-//   Fabrik an; Willkommensseite und „Atlas-Start“ erzeugen daraus ihre Frames.
+﻿/// <summary>Frames der Atlas-Willkommensseite: Basis, Bereich mit Titelzeile, Tastatur und Fabrik der
+/// Ansichten.</summary>
+/// <remarks>
+/// Frames der Atlas-Willkommensseite (#753):
+/// - TAtlasWelcomeCanvas: Zeichenfläche, Alias von TAtlasStyledCanvas aus Base.
+/// - TAtlasWelcomeRow, TAtlasWelcomeMarks: gemeinsame Maße und Markenfarben der Bereiche.
+/// - TAtlasWelcomeFrame: Basis mit .dfm; abgeleitete Frames (Kopf, Bereiche,
+///   Atlas-Layout) brauchen dadurch keine eigene. Der Name aus der .dfm wird
+///   gelöscht, damit mehrere Frames denselben Besitzer haben dürfen.
+/// - TAtlasWelcomeSectionFrame: Bereich mit Titelzeile (nur im Atlas-Layout und
+///   im Fenster „Atlas-Start“; auf der Willkommensseite der IDE trägt der
+///   Rahmen der IDE den Titel) und Inhaltsfläche Body. Bereiche aus späteren
+///   Issues leiten davon ab und überschreiben UpdateContent und PreferredHeight.
+/// - TAtlasWelcomeViews: Kennung → Fabrik der Frames. Jeder Bereich meldet seine
+///   Fabrik an; Willkommensseite und „Atlas-Start“ erzeugen daraus ihre Frames.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.Frame;
 
 interface
 
@@ -70,7 +72,9 @@ type
   /// sieht; nicht behandelte gehen den üblichen Weg. Mit FSystemKeys auch Tasten mit Alt.</summary>
   TAtlasWelcomeKeyControl = class(TCustomControl)
   private
+    /// <summary>Tasten an HandleKey geben; was es nicht behandelt, geht an die VCL.</summary>
     procedure CNKeyDown(var Message: TWMKeyDown); message CN_KEYDOWN;
+    /// <summary>Systemtasten an HandleKey geben, wenn eingeschaltet.</summary>
     procedure CNSysKeyDown(var Message: TWMKeyDown); message CN_SYSKEYDOWN;
   protected
     FSystemKeys: Boolean;
@@ -108,9 +112,13 @@ type
     FTitle: TLabel;
     FBody: TPanel;
     FOnHeightChanged: TNotifyEvent;
+    /// <summary>Ist die Titelzeile sichtbar?</summary>
     function GetShowTitle: Boolean;
+    /// <summary>Zeigt oder verbirgt die Titelzeile.</summary>
     procedure SetShowTitle(AValue: Boolean);
+    /// <summary>Text der Titelzeile.</summary>
     function GetTitle: string;
+    /// <summary>Setzt den Text der Titelzeile.</summary>
     procedure SetTitle(const AValue: string);
   protected
     /// <summary>Höhe des Inhalts in Pixeln bei der aktuellen Skalierung.</summary>
@@ -125,11 +133,15 @@ type
     constructor Create(AOwner: TComponent); override;
     /// <summary>Höhe, die der Frame im Atlas-Layout braucht (Titel plus Inhalt).</summary>
     function PreferredHeight: Integer;
+    /// <summary>Kennung des Bereichs.</summary>
     property SectionId: string read FSectionId write FSectionId;
+    /// <summary>Text der Titelzeile.</summary>
     property Title: string read GetTitle write SetTitle;
+    /// <summary>Titelzeile zeigen (nur im Atlas-Layout und im Fenster „Atlas-Start“).</summary>
     property ShowTitle: Boolean read GetShowTitle write SetShowTitle;
     /// <summary>Hierhin legen Bereiche ihren Inhalt.</summary>
     property Body: TPanel read FBody;
+    /// <summary>Beschriftung der Titelzeile.</summary>
     property TitleLabel: TLabel read FTitle;
     /// <summary>Titelzeile; „Seite anpassen“ (#767) legt Griff und Werkzeuge hinein.</summary>
     property TitleBar: TPanel read FTitleBar;
@@ -145,9 +157,11 @@ type
   public
     /// <summary>Gibt beim Entladen frei, was noch angemeldet ist.</summary>
     class destructor Destroy;
+    /// <summary>Meldet die Fabrik AFactory für den Bereich AId an; ersetzt eine vorhandene.</summary>
     class procedure Register(const AId: string; const AFactory: TAtlasWelcomeViewFactory); static;
     /// <summary>Meldet AId ab; mit der letzten Fabrik wird auch das Verzeichnis freigegeben.</summary>
     class procedure Unregister(const AId: string); static;
+    /// <summary>Gibt es eine Fabrik für den Bereich AId?</summary>
     class function Exists(const AId: string): Boolean; static;
     /// <summary>Neuer Frame für AId mit SectionId; nil ohne Fabrik.</summary>
     class function CreateView(const AId: string; AOwner: TComponent): TAtlasWelcomeSectionFrame; static;

@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.Unwrap.Hosting.Texts;
-
-// Texte von „Umschließung entfernen“ im Editor (#3093) auf Deutsch und Englisch. Die Sprache bestimmt
-// `TAtlasStrings.Language`; jeder Aufruf liest sie neu.
+﻿/// <summary>Texte von „Umschließung entfernen“ im Editor auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte von „Umschließung entfernen“ im Editor (#3093) auf Deutsch und Englisch. Die Sprache bestimmt
+/// `TAtlasStrings.Language`; jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Editor.Unwrap.Hosting.Texts;
 
 interface
 
@@ -16,6 +17,7 @@ type
 
   TAtlasUnwrapUiTexts = class
   public
+    /// <summary>Text AId in der Sprache von Atlas.</summary>
     class function Text(AId: TAtlasUnwrapUiTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasUnwrapUiTextId; const AArgs: array of const): string; static;

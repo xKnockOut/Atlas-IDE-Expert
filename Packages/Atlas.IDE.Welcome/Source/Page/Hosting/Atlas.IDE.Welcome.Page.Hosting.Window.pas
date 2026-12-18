@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.Window;
-
-// Andockbares Fenster „Atlas-Start“ (#753, Menü Ansicht › Atlas-Start): die
-// Atlas-Willkommensseite mit allen Atlas-Bereichen, unabhängig von den
-// Atlas-Bereichen auf der Willkommensseite der IDE (welcomePage.ideWelcomePage,
-// #761). Es öffnet auf Wunsch (Menü, Palette, Desktop der IDE) bzw. mit
-// welcomePage.openOnStart beim Start. Aufbau wie das Ergebnisfenster (#400):
-// INTAServices.CreateDockableForm mit TAtlasWelcomeBoardFrame, IDE-Thema,
-// Atlas-Symbol (#751) im Fenstertitel. OnFrame meldet einen neuen Frame,
-// damit die Steuerung ihn füllt.
+﻿/// <summary>Andockbares Fenster „Atlas-Start“ mit der Atlas-Willkommensseite.</summary>
+/// <remarks>
+/// Andockbares Fenster „Atlas-Start“ (#753, Menü Ansicht › Atlas-Start): die
+/// Atlas-Willkommensseite mit allen Atlas-Bereichen, unabhängig von den
+/// Atlas-Bereichen auf der Willkommensseite der IDE (welcomePage.ideWelcomePage,
+/// #761). Es öffnet auf Wunsch (Menü, Palette, Desktop der IDE) bzw. mit
+/// welcomePage.openOnStart beim Start. Aufbau wie das Ergebnisfenster (#400):
+/// INTAServices.CreateDockableForm mit TAtlasWelcomeBoardFrame, IDE-Thema,
+/// Atlas-Symbol (#751) im Fenstertitel. OnFrame meldet einen neuen Frame,
+/// damit die Steuerung ihn füllt.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.Window;
 
 interface
 
@@ -27,12 +28,16 @@ type
     class function Show: TAtlasWelcomeBoardFrame; static;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
     class function ExistingBoard: TAtlasWelcomeBoardFrame; static;
+    /// <summary>Ist das Fenster gerade sichtbar?</summary>
     class function Visible: Boolean; static;
+    /// <summary>Verbirgt das Fenster, falls es eins gibt.</summary>
     class procedure Hide; static;
+    /// <summary>Übernimmt das IDE-Thema in Tafel und Fenstersymbol.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
     /// (#879).</summary>
     class procedure Prepare; static;
+    /// <summary>Meldet das Fenster ab und gibt es frei, wenn die IDE es nicht schon zerstört hat.</summary>
     class procedure Release; static;
   end;
 

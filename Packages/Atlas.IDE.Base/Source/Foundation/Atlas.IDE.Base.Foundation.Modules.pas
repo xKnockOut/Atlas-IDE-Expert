@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Base.Foundation.Modules;
-
-// Allgemeine Verträge zwischen Base und den Modulen des Plugins (#1455,
-// Modulregeln 1–9 in docs/Architektur.md „Module und Verträge des
-// Plugins“). Nur Interfaces mit GUID, Records und Konstanten; Base versteht
-// nicht, was ein Modul anbietet, und kennt keine Modulnamen (Regel 9).
-// - IAtlasModule: Deskriptor, den ein Modul in seinem Register anmeldet;
-//   gestartet und gestoppt wird nur über Base (Regel 1).
-// - IAtlasModuleScope: sammelt jede Anmeldung eines Moduls und löst sie beim
-//   Abmelden rückwärts (Regel 4); danach erreicht nichts mehr das Modul
-//   (Regel 3).
-// - IAtlasModuleRegistry: Modulliste aus Anmeldungen, Objekte nach
-//   Interface-GUID (Provide/FindAll) und Änderungsmeldung (Regel 2).
-// - cAtlasCoreContractVersion: Versions-Handschlag (Regel 7); folgt der
-//   Atlas-Version (Tools/Check-ContractVersion.ps1).
+﻿/// <summary>Allgemeine Verträge zwischen Base und den Modulen des Plugins: Interfaces mit GUID, Records und
+/// Konstanten.</summary>
+/// <remarks>
+/// Allgemeine Verträge zwischen Base und den Modulen des Plugins (#1455,
+/// Modulregeln 1–9 in docs/Architektur.md „Module und Verträge des
+/// Plugins“). Nur Interfaces mit GUID, Records und Konstanten; Base versteht
+/// nicht, was ein Modul anbietet, und kennt keine Modulnamen (Regel 9).
+/// - IAtlasModule: Deskriptor, den ein Modul in seinem Register anmeldet;
+///   gestartet und gestoppt wird nur über Base (Regel 1).
+/// - IAtlasModuleScope: sammelt jede Anmeldung eines Moduls und löst sie beim
+///   Abmelden rückwärts (Regel 4); danach erreicht nichts mehr das Modul
+///   (Regel 3).
+/// - IAtlasModuleRegistry: Modulliste aus Anmeldungen, Objekte nach
+///   Interface-GUID (Provide/FindAll) und Änderungsmeldung (Regel 2).
+/// - cAtlasCoreContractVersion: Versions-Handschlag (Regel 7); folgt der
+///   Atlas-Version (Tools/Check-ContractVersion.ps1).</remarks>
+unit Atlas.IDE.Base.Foundation.Modules;
 
 interface
 
@@ -132,12 +134,16 @@ type
   /// Bereitstellung hinter seinen eigenen Teilen ein, startet sie, wenn Wanted es will und der Modulschalter des
   /// Besitzers an ist, und stoppt sie beim Abmelden. Name ist je Tabelle eindeutig.</summary>
   IAtlasFeaturePart = interface
+    /// <summary>Name des Teils, je Tabelle eindeutig.</summary>
     ['{6F0B7E2A-58C4-4D1B-9E37-2A4C8D51F6B0}']
     function Name: string;
     /// <summary>Soll das Teil in der Stufe ALevel und mit den aktuellen Einstellungen laufen?</summary>
     function Wanted(ALevel: TAtlasSafeLevel): Boolean;
+    /// <summary>True, solange das Teil läuft.</summary>
     function IsActive: Boolean;
+    /// <summary>Startet das Teil.</summary>
     procedure Start;
+    /// <summary>Stoppt das Teil.</summary>
     procedure Stop;
   end;
 
@@ -174,6 +180,7 @@ type
 
   /// <summary>Befehle eines Moduls (Regel 4); Base fragt sie bei jedem Öffnen der Palette bzw. des Menüs.</summary>
   IAtlasCommandSource = interface
+    /// <summary>Befehle des Moduls.</summary>
     ['{0C9E4B7D-3A61-4F2E-8D05-B6A1E97C2F44}']
     function Commands: TArray<TAtlasModuleCommand>;
   end;
@@ -203,6 +210,7 @@ type
 
   /// <summary>Einträge eines Moduls im Atlas-Menü.</summary>
   IAtlasMenuSource = interface
+    /// <summary>Menüeinträge des Moduls.</summary>
     ['{7D2F91A3-6B48-4C0E-A5D7-1E83F4C69B21}']
     function MenuEntries: TArray<TAtlasMenuEntry>;
   end;
@@ -222,6 +230,7 @@ type
   /// <summary>Tastenkürzel eines Moduls; Base fragt sie bei jedem Neubelegen der Tasten (nach Einstellungen und
   /// nach jeder Änderung der Registry).</summary>
   IAtlasKeySource = interface
+    /// <summary>Tasten des Moduls.</summary>
     ['{5E1A7C93-2B06-4D8F-91E4-C3A0F68B2D57}']
     function Keys: TArray<TAtlasModuleKey>;
   end;
@@ -229,6 +238,7 @@ type
   /// <summary>Wird gerufen, wenn der Editor eine andere Ansicht zeigt (Listen und Tooltips der alten schließen).
   /// </summary>
   IAtlasFollowsEditorView = interface
+    /// <summary>Der Editor zeigt eine andere Ansicht.</summary>
     ['{9F4D2B61-E8A3-47C5-B02E-6A17D3C85F90}']
     procedure EditorViewActivated;
   end;
@@ -236,12 +246,14 @@ type
   /// <summary>Übernimmt geänderte Einstellungen (nach jedem Speichern der Optionen und jedem Schnellschalter).
   /// </summary>
   IAtlasAppliesSettings = interface
+    /// <summary>Die Einstellungen haben sich geändert und gelten jetzt.</summary>
     ['{A41C6E08-95D3-4B7F-8E2A-0F6D3B9C7E15}']
     procedure ApplySettings;
   end;
 
   /// <summary>Folgt dem Thema der IDE (hell, dunkel, eigene Farben).</summary>
   IAtlasFollowsTheme = interface
+    /// <summary>Das Thema der IDE hat sich geändert.</summary>
     ['{E6B8302D-4F17-49A5-B3C1-82D0A7F5E946}']
     procedure ThemeChanged;
   end;
@@ -296,6 +308,8 @@ type
   /// <summary>Wert eines Ausdrucks im Tooltip beim Debuggen (Visualisierer, eigene Darstellungen): '' = kein Beitrag.
   /// ATypeChain: Typ und seine Vorfahren, AText: Wert der IDE.</summary>
   IAtlasHoverValueSource = interface
+    /// <summary>Wert für den Ausdruck AExpression vom Typ ATypeChain statt des Werts AText der IDE; leer heißt
+    /// keiner.</summary>
     ['{3B57C0E9-1D82-4A6F-9C34-D7E2058AB613}']
     function HoverValue(const AExpression: string; const ATypeChain: TArray<string>; const AText: string): string;
   end;
@@ -303,6 +317,7 @@ type
   /// <summary>Hört auf die Änderungsmeldung der Registry (Regel 2). Wird im Thread der Änderung gerufen (Hauptthread
   /// der IDE), nie unter einer Sperre der Registry.</summary>
   IAtlasRegistryListener = interface
+    /// <summary>Die Registry hat sich geändert, beschrieben in AChange.</summary>
     ['{3ADBAB46-113E-4AF3-A0E8-E211F8547C66}']
     procedure RegistryChanged(const AChange: TAtlasRegistryChange);
   end;
@@ -313,6 +328,7 @@ type
   /// <summary>Alles, was ein Modul in Base anmeldet, läuft hierüber und trägt dessen Id (Regel 4). Beim Abmelden
   /// des Moduls löst Base jede Anmeldung in umgekehrter Reihenfolge; danach ist der Scope geschlossen.</summary>
   IAtlasModuleScope = interface
+    /// <summary>Kennung des Moduls, dem der Scope gehört.</summary>
     ['{41487819-8DA7-4E6E-AC2B-AB584E0930E7}']
     function ModuleId: string;
     /// <summary>Offen bis zum Abmelden des Moduls.</summary>
@@ -330,10 +346,14 @@ type
   /// <summary>Deskriptor eines Moduls (Regel 1). Das Register eines Moduls meldet ihn nur an; Start, Stop und
   /// IsActive ruft allein Base (Feature-Tabelle).</summary>
   IAtlasModule = interface
+    /// <summary>Beschreibung des Moduls: Kennung, Name, Version und Schalter.</summary>
     ['{BE36778B-C910-418F-AE72-CE1C9AD251AB}']
     function Info: TAtlasModuleInfo;
+    /// <summary>Startet das Modul.</summary>
     procedure Start;
+    /// <summary>Stoppt das Modul.</summary>
     procedure Stop;
+    /// <summary>True, solange das Modul läuft.</summary>
     function IsActive: Boolean;
   end;
 

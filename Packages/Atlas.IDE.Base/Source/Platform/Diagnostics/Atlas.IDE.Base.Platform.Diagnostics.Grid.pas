@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.Grid;
-
-// Gezeichnete Tabelle der Reiter im Diagnose-Fenster (Hauptthread, Server,
-// Hintergrund, Hänger), reine VCL: Kopfzeile, Zeilen mit Warn- und
-// Fehlerfarbe je Zelle, auf Wunsch ein Anteilsbalken in der letzten Spalte und
-// eine gewählte Zeile (Klick, Rechtsklick, Doppelklick). Die erste Spalte
-// nimmt die übrige Breite, die anderen haben feste Breiten (bei 96 dpi); ist
-// das Fenster dafür zu schmal, werden sie anteilig schmaler (TAtlasGridLayout).
-// Die Zeichenfläche ist so hoch wie alle Zeilen und liegt in einem Rollbereich;
-// so braucht nichts davon ein Fenster, bevor es gezeigt wird.
+﻿/// <summary>Gezeichnete Tabelle der Reiter im Diagnose-Fenster mit Warn- und Fehlerfarben und Anteilsbalken.</summary>
+/// <remarks>
+/// Gezeichnete Tabelle der Reiter im Diagnose-Fenster (Hauptthread, Server,
+/// Hintergrund, Hänger), reine VCL: Kopfzeile, Zeilen mit Warn- und
+/// Fehlerfarbe je Zelle, auf Wunsch ein Anteilsbalken in der letzten Spalte und
+/// eine gewählte Zeile (Klick, Rechtsklick, Doppelklick). Die erste Spalte
+/// nimmt die übrige Breite, die anderen haben feste Breiten (bei 96 dpi); ist
+/// das Fenster dafür zu schmal, werden sie anteilig schmaler (TAtlasGridLayout).
+/// Die Zeichenfläche ist so hoch wie alle Zeilen und liegt in einem Rollbereich;
+/// so braucht nichts davon ein Fenster, bevor es gezeigt wird.</remarks>
+unit Atlas.IDE.Base.Platform.Diagnostics.Grid;
 
 interface
 
@@ -31,6 +32,7 @@ type
     /// <summary>Breite bei 96 dpi; die erste Spalte nimmt den Rest.</summary>
     Width: Integer;
     Right: Boolean;
+    /// <summary>Spalte mit Überschrift ACaption, Breite AWidth und rechtsbündig bei ARight.</summary>
     class function Make(const ACaption: string; AWidth: Integer; ARight: Boolean): TAtlasGridColumn; static;
   end;
 
@@ -50,6 +52,7 @@ type
     Marks: TArray<TAtlasGridMark>;
     /// <summary>Anteil 0 bis 1 als Balken vor dem Text der letzten Spalte; kleiner 0 ohne Balken.</summary>
     Bar: Double;
+    /// <summary>Markierung der Zelle in Spalte AColumn; ohne Angabe keine.</summary>
     function Mark(AColumn: Integer): TAtlasGridMark;
   end;
 
@@ -63,22 +66,34 @@ type
     FEmptyText: string;
     FOnSelect: TNotifyEvent;
     FOnOpen: TNotifyEvent;
+    /// <summary>AValue in Pixeln für die aktuelle Bildschirmauflösung.</summary>
     function Scale(AValue: Integer): Integer;
+    /// <summary>Setzt die Höhe der Fläche auf Kopfzeile und Zeilen; ohne Zeilen eine Zeile für den leeren
+    /// Text.</summary>
     procedure UpdateHeight;
+    /// <summary>Zeichnet Kopfzeile und Zeilen.</summary>
     procedure BoxPaint(Sender: TObject);
+    /// <summary>Mausklick: wählt die Zeile unter der Maus.</summary>
     procedure BoxMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Doppelklick: öffnet die gewählte Zeile über OnOpen.</summary>
     procedure BoxDblClick(Sender: TObject);
+    /// <summary>Zeichnet die Zeile ARow ab ATop, hervorgehoben bei ASelected.</summary>
     procedure PaintRow(ACanvas: TCanvas; const ARow: TAtlasGridRow; ATop: Integer; ASelected: Boolean);
+    /// <summary>Zeichnet die Zelle AText in ARect in der Farbe zu AMark, rechtsbündig bei ARight, gedämpft bei
+    /// AMuted.</summary>
     procedure PaintCell(ACanvas: TCanvas; const ARect: TRect; const AText: string; AMark: TAtlasGridMark;
       ARight, AMuted: Boolean);
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>Setzt die Spalten und zeichnet neu.</summary>
     procedure SetColumns(const AColumns: TArray<TAtlasGridColumn>);
     /// <summary>Neue Zeilen; die Wahl bleibt auf derselben Nummer, wenn es sie noch gibt.</summary>
     procedure SetRows(const ARows: TArray<TAtlasGridRow>);
+    /// <summary>Setzt die Farben und zeichnet neu.</summary>
     procedure SetColors(const AColors: TAtlasColors);
     /// <summary>Zeile wählen (-1 = keine) und OnSelect melden.</summary>
     procedure SelectRow(AIndex: Integer);
+    /// <summary>Höhe einer Zeile.</summary>
     function RowHeight: Integer;
     /// <summary>Zeile an der Höhe AY der Zeichenfläche; -1 auf der Kopfzeile oder darunter.</summary>
     function RowAt(AY: Integer): Integer;
@@ -86,13 +101,19 @@ type
     function ColumnSpan(AIndex, AWidth: Integer): TPoint;
     /// <summary>Text der Zeile AIndex, Zellen mit Tabulator getrennt (Zeile kopieren).</summary>
     function RowText(AIndex: Integer): string;
+    /// <summary>Fläche, auf der die Tabelle gezeichnet wird.</summary>
     property Box: TPaintBox read FBox;
+    /// <summary>Gezeigte Zeilen.</summary>
     property Rows: TArray<TAtlasGridRow> read FRows;
+    /// <summary>Spalten der Tabelle.</summary>
     property Columns: TArray<TAtlasGridColumn> read FColumns;
+    /// <summary>Index der gewählten Zeile; -1 ohne.</summary>
     property Selected: Integer read FSelected;
+    /// <summary>Farben der Tabelle.</summary>
     property Colors: TAtlasColors read FColors;
     /// <summary>Text ohne Zeilen.</summary>
     property EmptyText: string read FEmptyText write FEmptyText;
+    /// <summary>Eine Zeile wurde gewählt.</summary>
     property OnSelect: TNotifyEvent read FOnSelect write FOnSelect;
     /// <summary>Doppelklick auf eine Zeile.</summary>
     property OnOpen: TNotifyEvent read FOnOpen write FOnOpen;

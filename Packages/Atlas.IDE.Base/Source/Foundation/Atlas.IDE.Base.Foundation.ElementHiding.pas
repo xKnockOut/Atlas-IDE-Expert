@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Base.Foundation.ElementHiding;
-
-// Vertrag zwischen Base und den Editor-Funktionen (Modulregel 6, #2935): „Ausblenden …“ an einer Einstellung
-// (#628). Die Editor-Funktionen stellen IAtlasElementHiding bereit, solange das Ausblenden läuft; Base und andere
-// Module (Willkommensseite) fragen über TAtlasIdeHost.HideSetting danach. Ohne Anmeldung bietet niemand das Menü an.
-// Nur Interfaces, kein Code.
+﻿/// <summary>Vertrag zwischen Base und den Editor-Funktionen: „Ausblenden …“ an einer Einstellung.</summary>
+/// <remarks>
+/// Vertrag zwischen Base und den Editor-Funktionen (Modulregel 6, #2935): „Ausblenden …“ an einer Einstellung
+/// (#628). Die Editor-Funktionen stellen IAtlasElementHiding bereit, solange das Ausblenden läuft; Base und andere
+/// Module (Willkommensseite) fragen über TAtlasIdeHost.HideSetting danach. Ohne Anmeldung bietet niemand das Menü an.
+/// Nur Interfaces, kein Code.</remarks>
+unit Atlas.IDE.Base.Foundation.ElementHiding;
 
 interface
 

@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Assistants.Access.EditInbox;
-
-// Schreibende MCP-Werkzeuge bei laufender IDE (#397), ohne Open Tools API:
-// Der MCP-Server schreibt eine Datei, die in der IDE offen ist, nicht selbst,
-// sondern legt einen Auftrag in den Eingang des Plugins:
-//   %LOCALAPPDATA%\Atlas\ide-edits\<pid>\<id>.json
-//   {"file": Pfad, "expected": bisheriger Text, "text": neuer Text, "hold": true, "client": Name,
-//    "session": Kennung}
-// "hold" (optional, #2605): Ist die Datei ungespeichert geändert, die Änderung zurückhalten statt ablehnen;
-// "client" und "session" (optional, #2616): Name des MCP-Clients und Kennung seines Prozesses für Hinweis,
-// Protokoll und Randmarken (TAtlasAssistantOrigin); fehlen sie, kommt der Auftrag vom unbekannten Assistenten.
-// Das Plugin übernimmt ihn durch Umbenennen in <id>.taken (wer das Umbenennen
-// gewinnt, hat ihn; der MCP-Server löscht nach seinem Zeitlimit sonst die
-// .json und schreibt selbst), ändert den Puffer und antwortet mit
-//   <id>.result.json  {"applied": true|false, "reason": "...", "notOpen": true, "held": true}
-// Gegenstück im MCP-Server: Mcp.IdeEdits. Welche Dateien offen
-// sind, steht unter "open" in editor-dirty-<pid>.json (TAtlasDirtyExport).
-// Finden, Übernehmen und Antworten teilt er mit dem anderen Eingang
-// (TAtlasFileInbox in Atlas.IDE.Assistants.Access.Inbox).
+﻿/// <summary>Protokoll des Eingangs für schreibende MCP-Werkzeuge bei laufender IDE, ohne Open Tools API.</summary>
+/// <remarks>
+/// Schreibende MCP-Werkzeuge bei laufender IDE (#397), ohne Open Tools API:
+/// Der MCP-Server schreibt eine Datei, die in der IDE offen ist, nicht selbst,
+/// sondern legt einen Auftrag in den Eingang des Plugins:
+///   %LOCALAPPDATA%\Atlas\ide-edits\&lt;pid&gt;\&lt;id&gt;.json
+///   {"file": Pfad, "expected": bisheriger Text, "text": neuer Text, "hold": true, "client": Name,
+///    "session": Kennung}
+/// "hold" (optional, #2605): Ist die Datei ungespeichert geändert, die Änderung zurückhalten statt ablehnen;
+/// "client" und "session" (optional, #2616): Name des MCP-Clients und Kennung seines Prozesses für Hinweis,
+/// Protokoll und Randmarken (TAtlasAssistantOrigin); fehlen sie, kommt der Auftrag vom unbekannten Assistenten.
+/// Das Plugin übernimmt ihn durch Umbenennen in &lt;id&gt;.taken (wer das Umbenennen
+/// gewinnt, hat ihn; der MCP-Server löscht nach seinem Zeitlimit sonst die
+/// .json und schreibt selbst), ändert den Puffer und antwortet mit
+///   &lt;id&gt;.result.json  {"applied": true|false, "reason": "...", "notOpen": true, "held": true}
+/// Gegenstück im MCP-Server: Mcp.IdeEdits. Welche Dateien offen
+/// sind, steht unter "open" in editor-dirty-&lt;pid&gt;.json (TAtlasDirtyExport).
+/// Finden, Übernehmen und Antworten teilt er mit dem anderen Eingang
+/// (TAtlasFileInbox in Atlas.IDE.Assistants.Access.Inbox).</remarks>
+unit Atlas.IDE.Assistants.Access.EditInbox;
 
 interface
 
@@ -36,6 +37,7 @@ type
     Client: string;
     /// <summary>Kennung des MCP-Prozesses (#2616); '' unbekannt.</summary>
     Session: string;
+    /// <summary>Herkunft des Auftrags aus Client und Sitzung.</summary>
     function Origin: TAtlasAssistantOrigin;
   end;
 

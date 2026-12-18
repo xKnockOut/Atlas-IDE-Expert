@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Search.Find.Contract.FormPlaces;
-
-// Vertrag zu Atlas.IDE.Search.Find.FormPlaces (#2291): Zu einer Zeile einer Text-Formulardatei (.dfm, .fmx) die
-// Komponente und die Eigenschaft, in deren Block sie steht. Die Logik steht in Root; die Komposition reicht sie über
-// TAtlasFindServices (Atlas.IDE.Search.Find.Hosting.Services) an das Hosting.
+﻿/// <summary>Vertrag für Komponente und Eigenschaft zu einer Zeile einer Text-Formulardatei.</summary>
+/// <remarks>
+/// Vertrag zu Atlas.IDE.Search.Find.FormPlaces (#2291): Zu einer Zeile einer Text-Formulardatei (.dfm, .fmx) die
+/// Komponente und die Eigenschaft, in deren Block sie steht. Die Logik steht in Root; die Komposition reicht sie über
+/// TAtlasFindServices (Atlas.IDE.Search.Find.Hosting.Services) an das Hosting.</remarks>
+unit Atlas.IDE.Search.Find.Contract.FormPlaces;
 
 interface
 
@@ -25,9 +26,12 @@ type
 
   /// <summary>Logik von TAtlasFormPlaces für das Hosting.</summary>
   IAtlasFormPlaces = interface
+    /// <summary>Ist AFileName eine Formulardatei (.dfm oder .fmx)?</summary>
     ['{7E3A9B12-5C64-4D0F-8B2E-91A7C3F45D60}']
     function IsFormFile(const AFileName: string): Boolean;
+    /// <summary>Komponente und Eigenschaft, in deren Block die Zeile ALine (0-basiert) steht.</summary>
     function PlaceAt(const ALines: TArray<string>; ALine: Integer): TAtlasFormPlace;
+    /// <summary>Text eines Treffers in der Formulardatei mit Komponente und Eigenschaft.</summary>
     function HitText(const APlace: TAtlasFormPlace; const ALineText: string): string;
   end;
 

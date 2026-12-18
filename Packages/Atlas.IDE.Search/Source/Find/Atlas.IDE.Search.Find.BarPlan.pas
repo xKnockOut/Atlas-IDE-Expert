@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Search.Find.BarPlan;
-
-// Entscheidungen der Suchleiste im Editor (#877, #893), ohne VCL und Open
-// Tools API. Atlas.IDE.Search.Find.Hosting.Commands öffnet die Leiste, hält den Takt und
-// fragt hier:
-// - Vorschlag beim Öffnen: einzeilige Markierung, sonst der Bezeichner am
-//   Cursor, sonst die letzte Suche; Stufen für „Methode“ (Routinen um den
-//   Cursor, innerste zuerst).
-// - Ob eine Markierung als Bereich Auswahl gilt (mehrzeilig) und wo die
-//   Suche beginnt (Anfang der Markierung, sonst Cursor).
-// - Ob ein Fokusverlust kurz nach dem Klick in die Leiste als von der IDE
-//   zurückgeholt gilt.
+﻿/// <summary>Entscheidungen der Suchleiste im Editor: Vorschlag, Bereich Auswahl, Startstelle und Fokus.</summary>
+/// <remarks>
+/// Entscheidungen der Suchleiste im Editor (#877, #893), ohne VCL und Open
+/// Tools API. Atlas.IDE.Search.Find.Hosting.Commands öffnet die Leiste, hält den Takt und
+/// fragt hier:
+/// - Vorschlag beim Öffnen: einzeilige Markierung, sonst der Bezeichner am
+///   Cursor, sonst die letzte Suche; Stufen für „Methode“ (Routinen um den
+///   Cursor, innerste zuerst).
+/// - Ob eine Markierung als Bereich Auswahl gilt (mehrzeilig) und wo die
+///   Suche beginnt (Anfang der Markierung, sonst Cursor).
+/// - Ob ein Fokusverlust kurz nach dem Klick in die Leiste als von der IDE
+///   zurückgeholt gilt.</remarks>
+unit Atlas.IDE.Search.Find.BarPlan;
 
 interface
 

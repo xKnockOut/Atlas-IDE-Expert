@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Editor.Toolbar.ReturnPoint;
-
-// Atlas-Editorleiste (#1101), Rücksprung „Zurück zu Zeile …“ ohne VCL und
-// OTA. Je Datei ein Ausgangspunkt:
-// - Jumped merkt nach einem Abschnittssprung die Ausgangszeile samt Methode
-//   (ContextAt). Weitere Abschnittssprünge ersetzen ihn nicht: Der Rücksprung
-//   führt zum ersten Ausgangspunkt. Ein Sprung auf dieselbe Zeile merkt nichts.
-// - LinesChanged verschiebt den Punkt wie eine Editor-Marke: Zeilen oberhalb
-//   eingefügt oder gelöscht, die Zeilennummer wandert mit; liegt er in
-//   gelöschten Zeilen, rückt er an die Stelle der Löschung (wie der
-//   Navigationsverlauf #504).
-// - Caret meldet die Cursorzeile. Kommt der Cursor nach dem Sprung zurück auf
-//   die Ausgangszeile (Klick auf den Knopf, Alt+←, von Hand), ist der Punkt
-//   erledigt und der Knopf verschwindet.
-// - Forget beim Schließen der Datei, KeepOnly für alle noch offenen Dateien.
-// Zeilen 0-basiert.
+﻿/// <summary>Atlas-Editorleiste, Rücksprung „Zurück zu Zeile …“ ohne VCL und Open Tools API: je Datei ein
+/// Ausgangspunkt.</summary>
+/// <remarks>
+/// Atlas-Editorleiste (#1101), Rücksprung „Zurück zu Zeile …“ ohne VCL und
+/// OTA. Je Datei ein Ausgangspunkt:
+/// - Jumped merkt nach einem Abschnittssprung die Ausgangszeile samt Methode
+///   (ContextAt). Weitere Abschnittssprünge ersetzen ihn nicht: Der Rücksprung
+///   führt zum ersten Ausgangspunkt. Ein Sprung auf dieselbe Zeile merkt nichts.
+/// - LinesChanged verschiebt den Punkt wie eine Editor-Marke: Zeilen oberhalb
+///   eingefügt oder gelöscht, die Zeilennummer wandert mit; liegt er in
+///   gelöschten Zeilen, rückt er an die Stelle der Löschung (wie der
+///   Navigationsverlauf #504).
+/// - Caret meldet die Cursorzeile. Kommt der Cursor nach dem Sprung zurück auf
+///   die Ausgangszeile (Klick auf den Knopf, Alt+←, von Hand), ist der Punkt
+///   erledigt und der Knopf verschwindet.
+/// - Forget beim Schließen der Datei, KeepOnly für alle noch offenen Dateien.
+/// Zeilen 0-basiert.</remarks>
+unit Atlas.IDE.Editor.Toolbar.ReturnPoint;
 
 interface
 
@@ -27,22 +29,28 @@ type
   TAtlasReturnPoints = class
   private
     FPoints: TDictionary<string, TAtlasReturnPoint>;
+    /// <summary>Schlüssel der Datei AFileName, unabhängig von Groß- und Kleinschreibung.</summary>
     class function KeyOf(const AFileName: string): string; static;
   public
+    /// <summary>Leere Rücksprungpunkte.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Abschnittssprung in AFileName von AFromLine nach ATargetLine; der erste Ausgangspunkt bleibt.
     /// </summary>
     procedure Jumped(const AFileName: string; AFromLine, ATargetLine: Integer; const AContext: string);
+    /// <summary>Rücksprungpunkt von AFileName; False und leer ohne.</summary>
     function Find(const AFileName: string; out APoint: TAtlasReturnPoint): Boolean;
     /// <summary>ADelta Zeilen an AAnchor eingefügt (positiv) oder gelöscht (negativ).</summary>
     procedure LinesChanged(const AFileName: string; AAnchor, ADelta: Integer);
     /// <summary>Cursor in AFileName auf ALine; True, wenn der Rücksprung damit erledigt ist.</summary>
     function Caret(const AFileName: string; ALine: Integer): Boolean;
+    /// <summary>Rücksprungpunkt von AFileName vergessen.</summary>
     procedure Forget(const AFileName: string);
     /// <summary>Punkte geschlossener Dateien vergessen.</summary>
     procedure KeepOnly(const AOpenFiles: TArray<string>);
+    /// <summary>Alle Rücksprungpunkte vergessen.</summary>
     procedure Clear;
+    /// <summary>Zahl der Rücksprungpunkte.</summary>
     function Count: Integer;
     /// <summary>Innerste Methode oder Routine, deren Bereich ALine enthält; Methodenrümpfe mit Besitzer
     /// („TFoo.Bar“). Leer außerhalb.</summary>

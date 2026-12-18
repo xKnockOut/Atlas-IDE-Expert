@@ -1,33 +1,34 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.Discover;
-
-// Karte „Atlas entdecken“ der Willkommensseite (#757), ohne Open Tools API:
-//   ┌──────────────────┐
-//   │       Bild       │  (schmale Spalte: Bild oben, so breit wie möglich)
-//   └──────────────────┘
-//   Code-Aktionen  Alt+Enter
-//   Ein bis zwei Sätze, was die Funktion tut.
-//   Noch nie benutzt                     Tipp 2 von 7
-//   [Ausprobieren] [Nächster Tipp] [Nicht mehr zeigen]
-// Breite Spalte (Platz für Bild und MinTextWidth): Bild links, Text daneben.
-// Ein Tipp je IDE-Start; Bild (PNG aus dem Installationsordner, sonst ohne),
-// Titel, tatsächliche Belegung des Befehls, Text und Hinweis zur Nutzung
-// („Noch nie benutzt“, „Zuletzt vor 3 Wochen“; ohne Zählung keiner).
-// Bildgröße: ImageWidth × ImageHeight logische Pixel, also bei 100 % genau
-// die Pixel der einfachen Datei (scharf, Text im Bild lesbar). Wird das Bild
-// breiter gezeigt (ab 125 %), kommt die Datei mit @2x
-// (TAtlasTipCatalog.ImageFor). Weicht die Anzeigegröße von der Datei ab,
-// rechnet RenderImage das Bild einmal mit HALFTONE auf die Größe um (die
-// Standard-Streckung der GDI ließe helle Schrift auf dunklem Grund
-// ausfallen); neu bei jedem Anordnen mit anderer Größe, also auch nach einem
-// Monitorwechsel. Schmaler als das Bild: kleiner mit gleichem
-// Seitenverhältnis. Ein Bild für helles und dunkles Thema (eigener dunkler
-// Editor-Grund mit grauem Rahmen).
-// „Nächster Tipp“ nur, wenn es mehr als einen gibt; „Ausprobieren“ nur mit
-// Beispieldatei oder vorhandenem Befehl.
-// Daten und Aktionen kommen über IAtlasDiscoverSource aus der IDE-Schicht.
-// Klicks rufen die Quelle über die Nachrichtenschleife auf: Die Quelle baut
-// die Karte daraufhin neu, und ein Knopf darf nicht in seinem eigenen Klick
-// verschwinden.
+﻿/// <summary>Karte „Atlas entdecken“: Bild, Titel, Taste, Text und Knöpfe eines Tipps.</summary>
+/// <remarks>
+/// Karte „Atlas entdecken“ der Willkommensseite (#757), ohne Open Tools API:
+///   ┌──────────────────┐
+///   │       Bild       │  (schmale Spalte: Bild oben, so breit wie möglich)
+///   └──────────────────┘
+///   Code-Aktionen  Alt+Enter
+///   Ein bis zwei Sätze, was die Funktion tut.
+///   Noch nie benutzt                     Tipp 2 von 7
+///   [Ausprobieren] [Nächster Tipp] [Nicht mehr zeigen]
+/// Breite Spalte (Platz für Bild und MinTextWidth): Bild links, Text daneben.
+/// Ein Tipp je IDE-Start; Bild (PNG aus dem Installationsordner, sonst ohne),
+/// Titel, tatsächliche Belegung des Befehls, Text und Hinweis zur Nutzung
+/// („Noch nie benutzt“, „Zuletzt vor 3 Wochen“; ohne Zählung keiner).
+/// Bildgröße: ImageWidth × ImageHeight logische Pixel, also bei 100 % genau
+/// die Pixel der einfachen Datei (scharf, Text im Bild lesbar). Wird das Bild
+/// breiter gezeigt (ab 125 %), kommt die Datei mit @2x
+/// (TAtlasTipCatalog.ImageFor). Weicht die Anzeigegröße von der Datei ab,
+/// rechnet RenderImage das Bild einmal mit HALFTONE auf die Größe um (die
+/// Standard-Streckung der GDI ließe helle Schrift auf dunklem Grund
+/// ausfallen); neu bei jedem Anordnen mit anderer Größe, also auch nach einem
+/// Monitorwechsel. Schmaler als das Bild: kleiner mit gleichem
+/// Seitenverhältnis. Ein Bild für helles und dunkles Thema (eigener dunkler
+/// Editor-Grund mit grauem Rahmen).
+/// „Nächster Tipp“ nur, wenn es mehr als einen gibt; „Ausprobieren“ nur mit
+/// Beispieldatei oder vorhandenem Befehl.
+/// Daten und Aktionen kommen über IAtlasDiscoverSource aus der IDE-Schicht.
+/// Klicks rufen die Quelle über die Nachrichtenschleife auf: Die Quelle baut
+/// die Karte daraufhin neu, und ein Knopf darf nicht in seinem eigenen Klick
+/// verschwinden.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.Discover;
 
 interface
 
@@ -58,6 +59,7 @@ type
     class function AgeText(const AAge: TAtlasDiscoverAge): string; static;
     /// <summary>„Tipp 2 von 7“; '' bei höchstens einem Tipp.</summary>
     class function PositionText(APosition, ACount: Integer): string; static;
+    /// <summary>Text des Knopfs AButton.</summary>
     class function ButtonCaption(AButton: TAtlasDiscoverButton): string; static;
   end;
 
@@ -76,6 +78,7 @@ type
     destructor Destroy; override;
     /// <summary>Datei laden, wenn sie sich geändert hat; '' oder fehlende bzw. kaputte Datei = kein Bild.</summary>
     procedure Load(const AFileName: string);
+    /// <summary>Ist ein Bild geladen?</summary>
     function HasImage: Boolean;
     /// <summary>Das TImage zeigt das Bild in AWidth × AHeight Pixeln; ohne Umrechnung bei gleicher Größe.</summary>
     procedure Render(AWidth, AHeight: Integer);
@@ -104,7 +107,9 @@ type
     FButtons: array[TAtlasDiscoverButton] of TButton;
     FContentHeight: Integer;
     FArranging: Boolean;
+    /// <summary>Setzt die Quelle der Tipps und füllt die Karte neu.</summary>
     procedure SetSource(const AValue: IAtlasDiscoverSource);
+    /// <summary>Ordnet Bild, Texte und Knöpfe nach der Breite an: schmal untereinander, breit nebeneinander.</summary>
     procedure Arrange;
     /// <summary>Bild für die Spalte ALeft..ARight; setzt den Beginn des Texts und die Unterkante des Bilds.</summary>
     procedure ArrangeImage(ALeft, ARight: Integer; var ATop, ATextLeft, ABottom: Integer);
@@ -112,7 +117,9 @@ type
     function ArrangeTexts(ATextLeft, ARight, ATop: Integer): Integer;
     /// <summary>Knöpfe ab ATop, bei zu wenig Breite in weiteren Reihen; liefert die Höhe des Inhalts.</summary>
     function ArrangeButtons(ALeft, ARight, ATop: Integer): Integer;
+    /// <summary>Größe geändert: neu anordnen.</summary>
     procedure BodyResize(Sender: TObject);
+    /// <summary>Klick auf einen der Knöpfe.</summary>
     procedure ButtonClick(Sender: TObject);
   protected
     function BodyHeight: Integer; override;
@@ -121,19 +128,30 @@ type
     destructor Destroy; override;
     /// <summary>Größe der Tipp-Bilder in der Datei (1x).</summary>
     class function ImageWidth: Integer; static;
+    /// <summary>Anzeigehöhe der Tipp-Bilder.</summary>
     class function ImageHeight: Integer; static;
     procedure UpdateContent; override;
     /// <summary>Klick auf einen Knopf wie mit der Maus (auch für Tests).</summary>
     procedure ClickButton(AButton: TAtlasDiscoverButton);
+    /// <summary>Knopf AButton der Karte.</summary>
     function Button(AButton: TAtlasDiscoverButton): TButton;
+    /// <summary>Quelle der Tipps.</summary>
     property Source: IAtlasDiscoverSource read FSource write SetSource;
+    /// <summary>Zeigt die Karte gerade einen Tipp?</summary>
     property HasCard: Boolean read FHasCard;
+    /// <summary>Bild des Tipps.</summary>
     property Image: TImage read FImage;
+    /// <summary>Titel des Tipps.</summary>
     property TipTitle: TLabel read FTitleLabel;
+    /// <summary>Belegung des Befehls.</summary>
     property KeyLabel: TLabel read FKey;
+    /// <summary>Text des Tipps.</summary>
     property TextLabel: TLabel read FText;
+    /// <summary>Hinweis zur Nutzung.</summary>
     property AgeLabel: TLabel read FAge;
+    /// <summary>Stelle des Tipps („Tipp 2 von 7“).</summary>
     property PositionLabel: TLabel read FPosition;
+    /// <summary>Hinweis, wenn es keinen Tipp gibt.</summary>
     property EmptyLabel: TLabel read FEmpty;
   end;
 

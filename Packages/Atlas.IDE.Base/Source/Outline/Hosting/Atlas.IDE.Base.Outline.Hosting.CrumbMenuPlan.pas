@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Base.Outline.Hosting.CrumbMenuPlan;
-
-// Rechtsklick-Menü an den Gliedern der Brotkrumenleiste (#1786), Kern ohne
-// VCL und OTA:
-// - ActionsOf nennt die Einträge, die zum Glied passen: beim Unit-Glied
-//   Unit-Namen und Dateipfad kopieren, bei Gliedern mit Knoten Namen, Namen
-//   mit Unit und (bei Routinen) Signatur kopieren, Verwendungen suchen,
-//   Umbenennen und, wenn MemberOf einen Namen liefert, die Komponente im
-//   Designer. Den Pfad der Leiste kopieren geht immer. Schlüsselwort-Glieder
-//   (Abschnitt, Block, Region, Bedingung, try/case) haben nur den Pfad.
-// - SignatureOf liest den Kopf der Routine aus dem Text bis zum Semikolon
-//   hinter der Parameterliste, Leerraum zusammengezogen; ohne Rumpf mit dem
-//   Besitzer vor dem Namen („procedure TKunde.Laden(const AName: string)“).
-// - ComponentOf sucht im Formulartext (.dfm/.fmx als Text) die Komponente zu
-//   einem Mitglied: ein Komponentenfeld heißt wie seine Komponente, ein
-//   Ereignisbehandler steht als „OnClick = btnSpeichernClick“ in ihr. Ein
-//   Ereignis des Formulars selbst liefert das Formular.
+﻿/// <summary>Einträge des Rechtsklick-Menüs an den Gliedern der Brotkrumenleiste, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Rechtsklick-Menü an den Gliedern der Brotkrumenleiste (#1786), Kern ohne
+/// VCL und OTA:
+/// - ActionsOf nennt die Einträge, die zum Glied passen: beim Unit-Glied
+///   Unit-Namen und Dateipfad kopieren, bei Gliedern mit Knoten Namen, Namen
+///   mit Unit und (bei Routinen) Signatur kopieren, Verwendungen suchen,
+///   Umbenennen und, wenn MemberOf einen Namen liefert, die Komponente im
+///   Designer. Den Pfad der Leiste kopieren geht immer. Schlüsselwort-Glieder
+///   (Abschnitt, Block, Region, Bedingung, try/case) haben nur den Pfad.
+/// - SignatureOf liest den Kopf der Routine aus dem Text bis zum Semikolon
+///   hinter der Parameterliste, Leerraum zusammengezogen; ohne Rumpf mit dem
+///   Besitzer vor dem Namen („procedure TKunde.Laden(const AName: string)“).
+/// - ComponentOf sucht im Formulartext (.dfm/.fmx als Text) die Komponente zu
+///   einem Mitglied: ein Komponentenfeld heißt wie seine Komponente, ein
+///   Ereignisbehandler steht als „OnClick = btnSpeichernClick“ in ihr. Ein
+///   Ereignis des Formulars selbst liefert das Formular.</remarks>
+unit Atlas.IDE.Base.Outline.Hosting.CrumbMenuPlan;
 
 interface
 

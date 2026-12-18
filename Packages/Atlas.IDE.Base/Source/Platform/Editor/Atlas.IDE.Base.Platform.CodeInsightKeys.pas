@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Base.Platform.CodeInsightKeys;
-
-// Orte der Code-Insight-Schalter der IDE in der Registry (#1246). Delphi 13
-// legt die Einstellungen je Code-Insight-Anbieter ab
-// (<Basis>\Code Insight\Borland.EditOptions.Borland.CodeInsight.LSP.Pascal),
-// Delphi 12 und älter je Quelltextart des Editors
-// (<Basis>\Code Insight\Borland.EditOptions.Pascal, die IDString von
-// IOTAEditOptions). Nur mit dem Ort von Delphi 13 bliebe Help Insight unter
-// Delphi 12 an, und die IDE zeigte ihren Hinweis neben dem Atlas-Tooltip
-// (#1246). Zusätzlich zum Ort der Version gilt jeder
-// Unterschlüssel, der den Wert schon trägt: So trifft der Schalter auch einen
-// Ort, den die IDE selbst geschrieben hat.
-// Die Merker (was Atlas abgeschaltet hat) gelten je Version und Ort; mit einem
-// gemeinsamen Merker drehte die eine IDE zurück, was die andere abgeschaltet
-// hat.
-// Für den Manager „Atlas IDE Expert“ selbst hilft das unter Delphi 12 nicht:
-// Die IDE speichert dessen Schalter nirgends und beginnt jeden Start mit „an“.
-// Help Insight blendet dort Atlas.IDE.Editor.Hover.Hosting.IdeHelpInsight aus.
+﻿/// <summary>Orte der Code-Insight-Schalter der IDE in der Registry, je nach Delphi-Version.</summary>
+/// <remarks>
+/// Orte der Code-Insight-Schalter der IDE in der Registry (#1246). Delphi 13
+/// legt die Einstellungen je Code-Insight-Anbieter ab
+/// (&lt;Basis&gt;\Code Insight\Borland.EditOptions.Borland.CodeInsight.LSP.Pascal),
+/// Delphi 12 und älter je Quelltextart des Editors
+/// (&lt;Basis&gt;\Code Insight\Borland.EditOptions.Pascal, die IDString von
+/// IOTAEditOptions). Nur mit dem Ort von Delphi 13 bliebe Help Insight unter
+/// Delphi 12 an, und die IDE zeigte ihren Hinweis neben dem Atlas-Tooltip
+/// (#1246). Zusätzlich zum Ort der Version gilt jeder
+/// Unterschlüssel, der den Wert schon trägt: So trifft der Schalter auch einen
+/// Ort, den die IDE selbst geschrieben hat.
+/// Die Merker (was Atlas abgeschaltet hat) gelten je Version und Ort; mit einem
+/// gemeinsamen Merker drehte die eine IDE zurück, was die andere abgeschaltet
+/// hat.
+/// Für den Manager „Atlas IDE Expert“ selbst hilft das unter Delphi 12 nicht:
+/// Die IDE speichert dessen Schalter nirgends und beginnt jeden Start mit „an“.
+/// Help Insight blendet dort Atlas.IDE.Editor.Hover.Hosting.IdeHelpInsight aus.</remarks>
+unit Atlas.IDE.Base.Platform.CodeInsightKeys;
 
 interface
 

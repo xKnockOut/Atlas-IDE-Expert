@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Welcome.Page.Greeting;
-
-// Grußzeile im Kopf der Atlas-Willkommensseite (#753), ohne VCL und Windows:
-// Tageszeit aus der Stunde und Vorname aus dem Anzeigenamen bzw. dem
-// Anmeldenamen des Windows-Kontos. Den Text („Guten Abend, Marco“) baut die
-// UI-Schicht in der Sprache der IDE; der Name verlässt den Rechner nie.
+﻿/// <summary>Grußzeile im Kopf der Willkommensseite: Tageszeit und Vorname.</summary>
+/// <remarks>
+/// Grußzeile im Kopf der Atlas-Willkommensseite (#753), ohne VCL und Windows:
+/// Tageszeit aus der Stunde und Vorname aus dem Anzeigenamen bzw. dem
+/// Anmeldenamen des Windows-Kontos. Den Text („Guten Abend, Marco“) baut die
+/// UI-Schicht in der Sprache der IDE; der Name verlässt den Rechner nie.</remarks>
+unit Atlas.IDE.Welcome.Page.Greeting;
 
 interface
 
@@ -17,6 +18,7 @@ type
 
   TAtlasWelcomeGreeting = class
   public
+    /// <summary>Tageszeit zur Stunde AHour (Morgen, Tag, Abend oder Nacht).</summary>
     class function DayTimeOf(AHour: Integer): TAtlasDayTime; static;
     /// <summary>Vorname aus ADisplayName („Marco Bähring“, „Bähring, Marco“), sonst aus AUserName
     /// („marco.baehring“, „DOMÄNE\marco“); '' ohne beides.</summary>

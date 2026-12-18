@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Search.Find.Hosting.BarArrange;
-
-// Lage der Suchleiste im Editor (#3552), reine VCL: Die Gruppen der Suchzeile (Suchfeld, Optionen, Bereich, Knöpfe)
-// stehen nebeneinander, bis eine nicht mehr passt; dann beginnt sie eine neue Zeile (Rechnung über
-// IAtlasFindLogic.BarPlaces). Zwischen Gruppen einer Zeile steht ein Trennstrich, Schließen immer oben rechts.
-// Neu umgebrochen wird, wenn die Suchzeile breiter oder schmaler wird oder eine Gruppe ihre Elemente neu ausrichtet
-// (eines sichtbar geworden, Zähler mit neuem Text); die Leiste setzt danach ihre Höhe (OnChanged).
-// Außerdem der rote Rahmen des Suchfelds: bei ungültigem Ausdruck und ohne Treffer („0 von 0“).
+﻿/// <summary>Umbruch der Gruppen der Suchleiste im Editor und roter Rahmen des Suchfelds.</summary>
+/// <remarks>
+/// Lage der Suchleiste im Editor (#3552), reine VCL: Die Gruppen der Suchzeile (Suchfeld, Optionen, Bereich, Knöpfe)
+/// stehen nebeneinander, bis eine nicht mehr passt; dann beginnt sie eine neue Zeile (Rechnung über
+/// IAtlasFindLogic.BarPlaces). Zwischen Gruppen einer Zeile steht ein Trennstrich, Schließen immer oben rechts.
+/// Neu umgebrochen wird, wenn die Suchzeile breiter oder schmaler wird oder eine Gruppe ihre Elemente neu ausrichtet
+/// (eines sichtbar geworden, Zähler mit neuem Text); die Leiste setzt danach ihre Höhe (OnChanged).
+/// Außerdem der rote Rahmen des Suchfelds: bei ungültigem Ausdruck und ohne Treffer („0 von 0“).</remarks>
+unit Atlas.IDE.Search.Find.Hosting.BarArrange;
 
 interface
 
@@ -26,6 +27,8 @@ type
     FNoHits: Boolean;
     FTextError: Boolean;
     FLaidWidth: Integer;
+    /// <summary>Eine Gruppe hat ihre Elemente neu ausgerichtet: meldet die Änderung, wenn gerade kein Umbruch
+    /// läuft.</summary>
     procedure Realigned(Sender: TObject);
   public
     /// <summary>Lage der Teile AParts in der Leiste AOwner; AScale skaliert nach ihrer DPI, AOnChanged lässt sie

@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Editor.Typing.Hosting.BlockComment;
-
-// Blockkommentar umschalten (#703) im Editor, Umschalt+Alt+A. Was sich
-// ändert, berechnet Atlas.IDE.Editor.Typing.BlockComment (über IAtlasBlockCommentRules); hier bleiben Puffer,
-// Cursor und Markierung.
-// - Eine Änderung ist ein Schreiber der IDE (CreateUndoableWriter), also ein
-//   Rückgängig-Schritt; geschrieben wird nur der geänderte Ausschnitt.
-// - Die Markierung bleibt auf demselben Text, ohne Markierung wandert der
-//   Cursor mit.
-// - Lehnt Atlas ab (} und *) in der Markierung, Rückfall „refuse“), steht eine
-//   Zeile in der Meldungsansicht.
-// - keys.toggleBlockComment aus: Befehl und Kürzel fehlen.
-// Nur im Hauptthread.
+﻿/// <summary>Blockkommentar umschalten im Editor (Umschalt+Alt+A): Puffer, Cursor und Markierung.</summary>
+/// <remarks>
+/// Blockkommentar umschalten (#703) im Editor, Umschalt+Alt+A. Was sich
+/// ändert, berechnet Atlas.IDE.Editor.Typing.BlockComment (über IAtlasBlockCommentRules); hier bleiben Puffer,
+/// Cursor und Markierung.
+/// - Eine Änderung ist ein Schreiber der IDE (CreateUndoableWriter), also ein
+///   Rückgängig-Schritt; geschrieben wird nur der geänderte Ausschnitt.
+/// - Die Markierung bleibt auf demselben Text, ohne Markierung wandert der
+///   Cursor mit.
+/// - Lehnt Atlas ab (} und *) in der Markierung, Rückfall „refuse“), steht eine
+///   Zeile in der Meldungsansicht.
+/// - keys.toggleBlockComment aus: Befehl und Kürzel fehlen.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Typing.Hosting.BlockComment;
 
 interface
 
@@ -26,6 +27,7 @@ type
   public
     /// <summary>AMessage zeigt eine Zeile in der Meldungsansicht; ARules rechnet das Umschalten.</summary>
     class procedure Install(const AMessage: TProc<string>; const ARules: IAtlasBlockCommentRules); static;
+    /// <summary>Vergisst Meldung und Regeln.</summary>
     class procedure Uninstall; static;
     /// <summary>keys.toggleBlockComment an (für Palette und Tastenkürzel)?</summary>
     class function Enabled: Boolean; static;

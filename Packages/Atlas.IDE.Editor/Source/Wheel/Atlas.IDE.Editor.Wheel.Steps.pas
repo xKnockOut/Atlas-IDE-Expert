@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.Wheel.Steps;
-
-// Rechnungen zum Mausrad im Editor (#3412), ohne Fenster und ohne Open Tools API: welche Drehung Atlas übernimmt,
-// wie viele Zeichen bzw. Zeilen eine Drehung bewegt (mit Bruchteilen feiner Räder) und wohin die Ansicht danach
-// kommt.
+﻿/// <summary>Rechnungen zum Mausrad im Editor, ohne Fenster und Open Tools API.</summary>
+/// <remarks>
+/// Rechnungen zum Mausrad im Editor (#3412), ohne Fenster und ohne Open Tools API: welche Drehung Atlas übernimmt,
+/// wie viele Zeichen bzw. Zeilen eine Drehung bewegt (mit Bruchteilen feiner Räder) und wohin die Ansicht danach
+/// kommt.</remarks>
+unit Atlas.IDE.Editor.Wheel.Steps;
 
 interface
 
@@ -21,11 +22,18 @@ type
     /// <summary>Weiter rechts lässt Atlas die erste sichtbare Spalte nicht wandern.</summary>
     cMaxColumn = 4096;
   public
+    /// <summary>Was Atlas mit der Drehung tut; Strg und Alt bleiben der IDE.</summary>
     class function Action(const AInput: TAtlasWheelInput): TAtlasWheelAction; static;
+    /// <summary>Schritte aus ADelta bei APerNotch je Raste; ARest sammelt Bruchteile. Positiv = nach unten bzw.
+    /// rechts.</summary>
     class function Steps(var ARest: Integer; ADelta, APerNotch: Integer): Integer; static;
+    /// <summary>Erste sichtbare Spalte nach ASteps Zeichen, zwischen 1 und cMaxColumn.</summary>
     class function LeftColumn(ALeft, ASteps: Integer): Integer; static;
+    /// <summary>Erste sichtbare Zeile nach ASteps Zeilen, zwischen 1 und ALineCount.</summary>
     class function TopRow(ATop, ASteps, ALineCount: Integer): Integer; static;
+    /// <summary>Zeilen je Raste aus ASystemLines; „eine Seite“ und unsinnige Werte werden zu APageLines.</summary>
     class function LinesPerNotch(ASystemLines: Cardinal; APageLines: Integer): Integer; static;
+    /// <summary>Zeichen je Raste aus ASystemChars; 0 und unsinnige Werte werden zu cDefaultChars.</summary>
     class function CharsPerNotch(ASystemChars: Cardinal): Integer; static;
   end;
 

@@ -1,28 +1,30 @@
-﻿unit Atlas.IDE.Editor.Typing.StatementCompletion;
-
-// Anweisung vervollständigen (#697), ohne Open Tools API: Complete ergänzt,
-// was der angefangenen Anweisung in der Cursorzeile fehlt, und sagt, wo der
-// Cursor danach steht.
-// - Offene Strings werden beendet, offene runde und eckige Klammern
-//   geschlossen. Endet der Text auf "(", "[" oder ",", steht der Cursor vor
-//   den ergänzten Klammern.
-// - Kopfzeilen: "then" nach if, "do" nach while, with, on E: X und for (ohne
-//   to/downto/in: "for I := 0" bekommt " to  do", der Cursor steht an der
-//   Grenze), "of" nach case. Folgt nichts hinter then/do, entscheidet
-//   BeginEnd über den Rumpf: Always immer begin/end, MultiLine nur, wenn
-//   schon zwei Anweisungen eingerückt folgen (wie #676), Never nie. Ohne
-//   Rumpf kommt eine eingerückte Zeile für den Cursor dazu.
-// - begin, case … of, try und repeat bekommen ihr Ende (end; bzw. finally/
-//   except … end; bzw. until), wenn es auf derselben Einrückung fehlt. Vor
-//   else heißt es "end" ohne Semikolon.
-// - Sonst kommt ein Semikolon ans Ende, vor einer else-Zeile keins (ein
-//   vorhandenes fällt weg).
-// - Routinenköpfe bekommen ihr Semikolon; im Typ meldet FollowUp, dass der
-//   Rumpf über die Klassenvervollständigung des Servers kommen soll, im
-//   implementation-Teil ohne Rumpf entsteht begin/end. case meldet FollowUp
-//   für die Zweige eines Aufzählungstyps.
-// - Ist nichts zu ergänzen, steht der Cursor in einer neuen Zeile darunter.
-// Zeilen und Zeichen sind 0-basiert; Kommentare am Zeilenende bleiben stehen.
+﻿/// <summary>Anweisung vervollständigen, ohne Open Tools API: ergänzt, was der Anweisung in der Cursorzeile
+/// fehlt.</summary>
+/// <remarks>
+/// Anweisung vervollständigen (#697), ohne Open Tools API: Complete ergänzt,
+/// was der angefangenen Anweisung in der Cursorzeile fehlt, und sagt, wo der
+/// Cursor danach steht.
+/// - Offene Strings werden beendet, offene runde und eckige Klammern
+///   geschlossen. Endet der Text auf "(", "[" oder ",", steht der Cursor vor
+///   den ergänzten Klammern.
+/// - Kopfzeilen: "then" nach if, "do" nach while, with, on E: X und for (ohne
+///   to/downto/in: "for I := 0" bekommt " to  do", der Cursor steht an der
+///   Grenze), "of" nach case. Folgt nichts hinter then/do, entscheidet
+///   BeginEnd über den Rumpf: Always immer begin/end, MultiLine nur, wenn
+///   schon zwei Anweisungen eingerückt folgen (wie #676), Never nie. Ohne
+///   Rumpf kommt eine eingerückte Zeile für den Cursor dazu.
+/// - begin, case … of, try und repeat bekommen ihr Ende (end; bzw. finally/
+///   except … end; bzw. until), wenn es auf derselben Einrückung fehlt. Vor
+///   else heißt es "end" ohne Semikolon.
+/// - Sonst kommt ein Semikolon ans Ende, vor einer else-Zeile keins (ein
+///   vorhandenes fällt weg).
+/// - Routinenköpfe bekommen ihr Semikolon; im Typ meldet FollowUp, dass der
+///   Rumpf über die Klassenvervollständigung des Servers kommen soll, im
+///   implementation-Teil ohne Rumpf entsteht begin/end. case meldet FollowUp
+///   für die Zweige eines Aufzählungstyps.
+/// - Ist nichts zu ergänzen, steht der Cursor in einer neuen Zeile darunter.
+/// Zeilen und Zeichen sind 0-basiert; Kommentare am Zeilenende bleiben stehen.</remarks>
+unit Atlas.IDE.Editor.Typing.StatementCompletion;
 
 interface
 

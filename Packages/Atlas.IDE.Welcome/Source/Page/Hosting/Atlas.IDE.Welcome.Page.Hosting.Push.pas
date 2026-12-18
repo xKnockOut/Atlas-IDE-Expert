@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.Push;
-
-// Rückfrage vor „Push …“ im Bereich „Nicht gesichert“ (#762), ohne Open
-// Tools API: zeigt je Branch das Ziel (Remote und Branch dort, bei einem
-// Branch ohne Upstream mit Hinweis „neu, wird verfolgter Branch“) und die
-// Commits, die auf den Server gehen. Gepusht wird nur mit „Pushen“; Vorgabe-
-// und Abbruch-Taste ist „Abbrechen“, Enter oder Esc pushen also nie.
+﻿/// <summary>Rückfrage vor „Push …“ im Bereich „Nicht gesichert“: Ziel und Commits je Branch, gepusht wird nur mit
+/// „Pushen“.</summary>
+/// <remarks>
+/// Rückfrage vor „Push …“ im Bereich „Nicht gesichert“ (#762), ohne Open
+/// Tools API: zeigt je Branch das Ziel (Remote und Branch dort, bei einem
+/// Branch ohne Upstream mit Hinweis „neu, wird verfolgter Branch“) und die
+/// Commits, die auf den Server gehen. Gepusht wird nur mit „Pushen“; Vorgabe-
+/// und Abbruch-Taste ist „Abbrechen“, Enter oder Esc pushen also nie.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.Push;
 
 interface
 
@@ -29,6 +31,7 @@ type
     FPush: TButton;
     FCancel: TButton;
   public
+    /// <summary>Dialog für das Projekt AProjectName mit den geplanten Pushes APlans.</summary>
     constructor CreateDialog(AOwner: TComponent; const AProjectName: string;
       const APlans: TArray<TAtlasUnsavedPush>);
     /// <summary>Ziel und Commits als Text, je Branch eine Kopfzeile und je Commit eine Zeile.</summary>
@@ -37,9 +40,13 @@ type
     /// der IDE anpassen.</summary>
     class function Confirm(const AProjectName: string; const APlans: TArray<TAtlasUnsavedPush>;
       const APrepare: TProc<TForm>): Boolean; static;
+    /// <summary>Einleitung über den Details.</summary>
     property Intro: TLabel read FIntro;
+    /// <summary>Ziel und Commits je Branch.</summary>
     property Details: TMemo read FDetails;
+    /// <summary>Knopf „Pushen“.</summary>
     property PushButton: TButton read FPush;
+    /// <summary>Knopf „Abbrechen“ (Vorgabe- und Abbruch-Taste).</summary>
     property CancelButton: TButton read FCancel;
   end;
 

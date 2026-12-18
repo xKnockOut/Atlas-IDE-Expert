@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.Typing.PasteAs;
-
-// Rechnungen von „Einfügen als Delphi-Typen“ (#2558) ohne Editor: Argumente für atlas.server.pasteAs, Antwort lesen,
-// Code an den Anfang der Zeile der Einfügestelle setzen. Erkennen und Erzeugen macht der Server.
+﻿/// <summary>Rechnungen von „Einfügen als Delphi-Typen“ ohne Editor; Erkennen und Erzeugen macht der Server.</summary>
+/// <remarks>
+/// Rechnungen von „Einfügen als Delphi-Typen“ (#2558) ohne Editor: Argumente für atlas.server.pasteAs, Antwort lesen,
+/// Code an den Anfang der Zeile der Einfügestelle setzen. Erkennen und Erzeugen macht der Server.</remarks>
+unit Atlas.IDE.Editor.Typing.PasteAs;
 
 interface
 
@@ -12,10 +13,16 @@ uses
 type
   TAtlasPasteAs = record
   public
+    /// <summary>Einfügen als Delphi-Typen gibt es in Pascal-Quelltexten (.pas, .dpr, .dpk, .inc).</summary>
     class function Handles(const AFileName: string): Boolean; static;
+    /// <summary>JSON-Argumente [uri, line, text, {rootName, objectKind}, {tabSize, insertSpaces}].</summary>
     class function Arguments(const ARequest: TAtlasPasteAsRequest): string; static;
+    /// <summary>Antwort des Servers; Kind Invalid bei nil oder unbekannter Form.</summary>
     class function ReadAnswer(AValue: TJSONValue): TAtlasPasteAsAnswer; static;
+    /// <summary>AText mit ACode am Anfang der Zeile ALine (0-basiert; dahinter angehängt); Zeilenenden wie in
+    /// AText.</summary>
     class function Inserted(const AText: string; ALine: Integer; const ACode: string): string; static;
+    /// <summary>Zeilen von ACode.</summary>
     class function LineCount(const ACode: string): Integer; static;
   end;
 

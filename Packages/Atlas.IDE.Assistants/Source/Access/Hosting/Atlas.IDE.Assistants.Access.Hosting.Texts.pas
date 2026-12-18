@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Assistants.Access.Hosting.Texts;
-
-// Ansichtstexte des Features Access (Fenster, Leisten, Protokoll, Vergleich) auf Deutsch und Englisch (#1888, #3093).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
-// `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Ansichtstexte des Features Access (Fenster, Leisten, Protokoll, Vergleich) auf Deutsch und
+/// Englisch.</summary>
+/// <remarks>
+/// Ansichtstexte des Features Access (Fenster, Leisten, Protokoll, Vergleich) auf Deutsch und Englisch (#1888, #3093).
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
+/// `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Assistants.Access.Hosting.Texts;
 
 interface
 
@@ -22,6 +24,7 @@ type
 
   TAtlasAssistantsViewStrings = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasAssistantsViewTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasAssistantsViewTextId; const AArgs: array of const): string; static;

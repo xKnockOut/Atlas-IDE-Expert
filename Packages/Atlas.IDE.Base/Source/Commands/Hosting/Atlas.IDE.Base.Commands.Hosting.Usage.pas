@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Base.Commands.Hosting.Usage;
-
-// Gemeinsame Nutzungszählung und Tippquelle von Atlas in der IDE (#600, #757).
-// Eine Instanz je IDE-Sitzung (Instance), angelegt von der Komposition vor den
-// Tastenkürzel-Tipps und der Willkommensseite:
-// - Usage (TAtlasCommandUsage): Zählung je Befehl in
-//   %LOCALAPPDATA%\Atlas\usage.json (nur Kennung, Zähler, Datum) und der
-//   Zustand der Tipps samt Abschnitt "discover" in
-//   %LOCALAPPDATA%\Atlas\shortcut-tips.json. Die Tastenkürzel-Tipps (#600)
-//   zählen hinein, die Karte „Atlas entdecken“ (#757) liest daraus und
-//   schreibt ihren Abschnitt; beide teilen sich so eine Datei, ohne sich
-//   gegenseitig zu überschreiben. Gespeichert wird SaveDelayMs nach der letzten
-//   Änderung (Changed), sofort mit SaveNow und beim Entladen.
-// - tips.usageTracking (TipsUsageTracking): aus = Count zählt nichts.
-// - Tips: tips.json aus dem Installationsordner (neben den BPLs oder eine
-//   Ebene darüber, wie whatsnew.json, #756), einmal je Sitzung gelesen.
-// Nur lokal, nichts wird versendet; Protokoll ohne Pfade und Befehlsnamen.
+﻿/// <summary>Gemeinsame Nutzungszählung und Tippquelle von Atlas in der IDE, eine Instanz je Sitzung.</summary>
+/// <remarks>
+/// Gemeinsame Nutzungszählung und Tippquelle von Atlas in der IDE (#600, #757).
+/// Eine Instanz je IDE-Sitzung (Instance), angelegt von der Komposition vor den
+/// Tastenkürzel-Tipps und der Willkommensseite:
+/// - Usage (TAtlasCommandUsage): Zählung je Befehl in
+///   %LOCALAPPDATA%\Atlas\usage.json (nur Kennung, Zähler, Datum) und der
+///   Zustand der Tipps samt Abschnitt "discover" in
+///   %LOCALAPPDATA%\Atlas\shortcut-tips.json. Die Tastenkürzel-Tipps (#600)
+///   zählen hinein, die Karte „Atlas entdecken“ (#757) liest daraus und
+///   schreibt ihren Abschnitt; beide teilen sich so eine Datei, ohne sich
+///   gegenseitig zu überschreiben. Gespeichert wird SaveDelayMs nach der letzten
+///   Änderung (Changed), sofort mit SaveNow und beim Entladen.
+/// - tips.usageTracking (TipsUsageTracking): aus = Count zählt nichts.
+/// - Tips: tips.json aus dem Installationsordner (neben den BPLs oder eine
+///   Ebene darüber, wie whatsnew.json, #756), einmal je Sitzung gelesen.
+/// Nur lokal, nichts wird versendet; Protokoll ohne Pfade und Befehlsnamen.</remarks>
+unit Atlas.IDE.Base.Commands.Hosting.Usage;
 
 interface
 
@@ -38,9 +39,12 @@ type
     FFolder: string;
     FTipsLoaded: Boolean;
     FOnReset: TProc;
+    /// <summary>Zeitgeber abgelaufen: speichert die gesammelte Zählung.</summary>
     procedure SaveTick(Sender: TObject);
+    /// <summary>Lädt die Tipps aus tips.json neben dem Package; ohne Datei keine.</summary>
     procedure LoadTips;
   public
+    /// <summary>Zählung, geladen aus den Dateien unter AppData.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Die Zählung der Sitzung oder nil (vor dem Laden, im Minimalmodus).</summary>
@@ -68,6 +72,7 @@ type
     function Tips: TAtlasTips;
     /// <summary>Installationsordner mit tips.json; '' ohne.</summary>
     function Folder: string;
+    /// <summary>Nutzungszählung je Befehl.</summary>
     property Usage: TAtlasCommandUsage read FUsage;
     /// <summary>Nach „Zählung zurücksetzen“, z. B. für die Karte „Atlas entdecken“.</summary>
     property OnReset: TProc read FOnReset write FOnReset;

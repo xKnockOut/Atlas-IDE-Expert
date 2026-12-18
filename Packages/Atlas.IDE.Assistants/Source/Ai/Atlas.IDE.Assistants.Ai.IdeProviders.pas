@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Assistants.Ai.IdeProviders;
-
-// KI-Anbieter der IDE (Smart CodeInsight, #2744), wie das Modul KI-Assistenten sie sieht: Name, aktiv und die
-// Funktionen, die Atlas braucht (Records und Vertrag in Atlas.IDE.Assistants.Ai.Contract.IdeAi). Hier steht nur,
-// welcher Anbieter einfache Aufgaben übernimmt.
-// - Der eigene Eintrag von Atlas in der Liste der IDE (#2745, „Atlas (…)“) wird nie gewählt: Sonst ginge eine
-//   Anfrage im Kreis.
-// - Gewünschter Name leer: der erste aktive Anbieter mit Anweisung oder Chat.
-// - Gewünschter Name gesetzt: nur dieser, ohne Rücksicht auf Groß- und Kleinschreibung; fehlt er oder ist er aus,
-//   gibt es keine Quelle (kein stiller Wechsel zu einem anderen Dienst).
+﻿/// <summary>KI-Anbieter der IDE, wie das Modul KI-Assistenten sie sieht: welcher Anbieter einfache Aufgaben
+/// übernimmt.</summary>
+/// <remarks>
+/// KI-Anbieter der IDE (Smart CodeInsight, #2744), wie das Modul KI-Assistenten sie sieht: Name, aktiv und die
+/// Funktionen, die Atlas braucht (Records und Vertrag in Atlas.IDE.Assistants.Ai.Contract.IdeAi). Hier steht nur,
+/// welcher Anbieter einfache Aufgaben übernimmt.
+/// - Der eigene Eintrag von Atlas in der Liste der IDE (#2745, „Atlas (…)“) wird nie gewählt: Sonst ginge eine
+///   Anfrage im Kreis.
+/// - Gewünschter Name leer: der erste aktive Anbieter mit Anweisung oder Chat.
+/// - Gewünschter Name gesetzt: nur dieser, ohne Rücksicht auf Groß- und Kleinschreibung; fehlt er oder ist er aus,
+///   gibt es keine Quelle (kein stiller Wechsel zu einem anderen Dienst).</remarks>
+unit Atlas.IDE.Assistants.Ai.IdeProviders;
 
 interface
 

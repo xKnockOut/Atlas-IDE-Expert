@@ -1,37 +1,38 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.Board;
-
-// Alle Atlas-Bereiche in einem Frame (#753): oben der Kopf (abschaltbar),
-// darunter die Bereiche in Spalten nach TAtlasWelcomeLayout.Cells. Im
-// Atlas-Layout steht dieser Frame als ein Bereich „Atlas“ oben auf der
-// Willkommensseite, im Fenster „Atlas-Start“ mit derselben Anordnung, die
-// bei schmalem Fenster Spalten untereinander faltet (AutoFold). Der Inhalt
-// scrollt, wenn er höher ist als der Platz. Rebuild legt die Bereichs-Frames
-// über TAtlasWelcomeViews an und behält vorhandene, solange ihr Bereich
-// sichtbar bleibt.
-// Frei anordnen (#767), mit Source und welcomePage.customLayout:
-// - Leiste unter dem Kopf: Stift „Seite anpassen“/„Fertig“ und
-//   Layout-Umschalter; im Bearbeitungsmodus dazu Spalten, „Bereich
-//   hinzufügen“ und „Zurücksetzen“.
-// - Im Bearbeitungsmodus je Bereich Griff (Ziehen, Strg+Pfeiltasten), Breite
-//   und Auge; eine Einfügelinie zeigt das Ziel (ohne Ziehen: Ende der Spalte
-//   mit dem meisten Platz, ein Klick auf freie Fläche setzt sie); unten die
-//   Leiste „Ausgeblendet“ zum Einblenden per Klick oder Ziehen.
-// - Rechtsklick auf einen Bereich: „Ausblenden“ (wie #628, mit
-//   „Rückgängig“), „Einstellungen dazu …“ und „Seite anpassen“.
-// Zweispaltige Bereiche und die Reihenfolge rechnet TAtlasWelcomeFlow.
-// Scrollen (#1440): Die VCL-Scrollbox scrollt nicht selbst mit dem Mausrad,
-// und WM_MOUSEWHEEL landet beim Fenster unter dem Zeiger bzw. beim
-// fokussierten Steuerelement des Formulars (in der IDE oft der Editor). Die
-// Tafel nimmt das Rad deshalb an einer Stelle für alle Bereiche ab
-// (Application.OnMessage, solange der Zeiger über ihr steht): Die innerste
-// Fläche, die in die Richtung noch scrollen kann (z. B. „Neu in Atlas“),
-// bekommt es zuerst, danach die Seite. Bild auf/ab und Pos1/Ende scrollen die
-// Seite, solange kein Eingabefeld und keine Liste den Fokus hat; ein Klick auf
-// freie Fläche gibt ihr den Fokus. Beim Ziehen eines Bereichs scrollt sie am
-// oberen und unteren Rand von selbst. Die Schritte rechnet
-// TAtlasWelcomeScroll.
-// Teile (#3096): Scroller (Board.Scroller), Menüs (Board.Menus), „Seite
-// anpassen“ (Board.Arranger); den gemeinsamen Stand hält Board.Shared.
+﻿/// <summary>Alle Atlas-Bereiche in einem Frame: Kopf, Bereiche in Spalten, Scrollen und frei anordnen.</summary>
+/// <remarks>
+/// Alle Atlas-Bereiche in einem Frame (#753): oben der Kopf (abschaltbar),
+/// darunter die Bereiche in Spalten nach TAtlasWelcomeLayout.Cells. Im
+/// Atlas-Layout steht dieser Frame als ein Bereich „Atlas“ oben auf der
+/// Willkommensseite, im Fenster „Atlas-Start“ mit derselben Anordnung, die
+/// bei schmalem Fenster Spalten untereinander faltet (AutoFold). Der Inhalt
+/// scrollt, wenn er höher ist als der Platz. Rebuild legt die Bereichs-Frames
+/// über TAtlasWelcomeViews an und behält vorhandene, solange ihr Bereich
+/// sichtbar bleibt.
+/// Frei anordnen (#767), mit Source und welcomePage.customLayout:
+/// - Leiste unter dem Kopf: Stift „Seite anpassen“/„Fertig“ und
+///   Layout-Umschalter; im Bearbeitungsmodus dazu Spalten, „Bereich
+///   hinzufügen“ und „Zurücksetzen“.
+/// - Im Bearbeitungsmodus je Bereich Griff (Ziehen, Strg+Pfeiltasten), Breite
+///   und Auge; eine Einfügelinie zeigt das Ziel (ohne Ziehen: Ende der Spalte
+///   mit dem meisten Platz, ein Klick auf freie Fläche setzt sie); unten die
+///   Leiste „Ausgeblendet“ zum Einblenden per Klick oder Ziehen.
+/// - Rechtsklick auf einen Bereich: „Ausblenden“ (wie #628, mit
+///   „Rückgängig“), „Einstellungen dazu …“ und „Seite anpassen“.
+/// Zweispaltige Bereiche und die Reihenfolge rechnet TAtlasWelcomeFlow.
+/// Scrollen (#1440): Die VCL-Scrollbox scrollt nicht selbst mit dem Mausrad,
+/// und WM_MOUSEWHEEL landet beim Fenster unter dem Zeiger bzw. beim
+/// fokussierten Steuerelement des Formulars (in der IDE oft der Editor). Die
+/// Tafel nimmt das Rad deshalb an einer Stelle für alle Bereiche ab
+/// (Application.OnMessage, solange der Zeiger über ihr steht): Die innerste
+/// Fläche, die in die Richtung noch scrollen kann (z. B. „Neu in Atlas“),
+/// bekommt es zuerst, danach die Seite. Bild auf/ab und Pos1/Ende scrollen die
+/// Seite, solange kein Eingabefeld und keine Liste den Fokus hat; ein Klick auf
+/// freie Fläche gibt ihr den Fokus. Beim Ziehen eines Bereichs scrollt sie am
+/// oberen und unteren Rand von selbst. Die Schritte rechnet
+/// TAtlasWelcomeScroll.
+/// Teile (#3096): Scroller (Board.Scroller), Menüs (Board.Menus), „Seite
+/// anpassen“ (Board.Arranger); den gemeinsamen Stand hält Board.Shared.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.Board;
 
 interface
 
@@ -57,9 +58,14 @@ type
     FScroller: TAtlasWelcomeBoardScroller;
     FMenus: TAtlasWelcomeBoardMenus;
     FArranger: TAtlasWelcomeBoardArranger;
+    /// <summary>Ereignis, nach dem die Bereiche neu verteilt werden.</summary>
     procedure PlaceEvent(Sender: TObject);
+    /// <summary>Klick auf die freie Fläche: Fokus auf die Seite, im Bearbeitungsmodus die Einfügelinie
+    /// setzen.</summary>
     procedure ScrollMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Verteilt die Bereiche auf Spalten und Zeilen und passt die Leisten an.</summary>
     procedure Place;
+    /// <summary>Liest Bearbeitungsmodus, Layouts und Katalog aus der Quelle.</summary>
     procedure ReadSource;
   public
     constructor Create(AOwner: TComponent); override;

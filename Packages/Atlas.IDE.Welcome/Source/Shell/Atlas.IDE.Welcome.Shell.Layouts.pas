@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Welcome.Shell.Layouts;
-
-// Quelle für „Seite anpassen“ (#767): verbindet die Tafel (Willkommensseite
-// und „Atlas-Start“) mit den gespeicherten Plugin-Einstellungen.
-// - Anordnung, Breite, Spalten und Layouts landen über
-//   TAtlasWelcomeCustomizing in welcomePage.layouts/.activeLayout/.columns.
-// - Ein- und Ausblenden setzt die Einstellung des Bereichs (Auge direkt,
-//   Rechtsklick über den Weg von #628 mit „Rückgängig“); ein Schnellschalter
-//   „an für diese Sitzung“ wird dabei aufgehoben, sonst hielte er den
-//   Bereich sichtbar.
-// - Neue Bereiche einer späteren Version kommen ans Ende der Spalte mit dem
-//   meisten Platz; ist schon ein eigenes Layout gespeichert, wird das
-//   gespeichert und in „Neu in Atlas“ (#756) gemeldet (OnAnnounce).
-// - Der Bearbeitungsmodus gilt für alle Tafeln zugleich und lebt nur in der
-//   Sitzung.
-// Rechtsklick „Ausblenden“ und „Einstellungen dazu …“ kommen als Hooks aus
-// der Komposition (TAtlasIdeHide), damit Welcome nicht vom Editor abhängt.
-// Den Tafeln gibt Atlas.IDE.Welcome.Shell.Layouts.Arrange das als IAtlasWelcomeArrangeSource weiter.
+﻿/// <summary>Quelle für „Seite anpassen“: verbindet die Tafel mit den gespeicherten Plugin-Einstellungen.</summary>
+/// <remarks>
+/// Quelle für „Seite anpassen“ (#767): verbindet die Tafel (Willkommensseite
+/// und „Atlas-Start“) mit den gespeicherten Plugin-Einstellungen.
+/// - Anordnung, Breite, Spalten und Layouts landen über
+///   TAtlasWelcomeCustomizing in welcomePage.layouts/.activeLayout/.columns.
+/// - Ein- und Ausblenden setzt die Einstellung des Bereichs (Auge direkt,
+///   Rechtsklick über den Weg von #628 mit „Rückgängig“); ein Schnellschalter
+///   „an für diese Sitzung“ wird dabei aufgehoben, sonst hielte er den
+///   Bereich sichtbar.
+/// - Neue Bereiche einer späteren Version kommen ans Ende der Spalte mit dem
+///   meisten Platz; ist schon ein eigenes Layout gespeichert, wird das
+///   gespeichert und in „Neu in Atlas“ (#756) gemeldet (OnAnnounce).
+/// - Der Bearbeitungsmodus gilt für alle Tafeln zugleich und lebt nur in der
+///   Sitzung.
+/// Rechtsklick „Ausblenden“ und „Einstellungen dazu …“ kommen als Hooks aus
+/// der Komposition (TAtlasIdeHide), damit Welcome nicht vom Editor abhängt.
+/// Den Tafeln gibt Atlas.IDE.Welcome.Shell.Layouts.Arrange das als IAtlasWelcomeArrangeSource weiter.</remarks>
+unit Atlas.IDE.Welcome.Shell.Layouts;
 
 interface
 
@@ -39,8 +40,11 @@ type
     FOnHideSetting: TFunc<string, TPoint, Boolean>;
     FOnShowSetting: TProc<string>;
     FAdopting: Boolean;
+    /// <summary>Speichert ASettings; die Komposition füllt die Tafeln daraufhin neu.</summary>
     procedure Save(const ASettings: TAtlasPluginSettings);
+    /// <summary>Hebt einen Schnellschalter dieser Sitzung für den Bereich AId auf.</summary>
     procedure DropSession(const AId: string);
+    /// <summary>Kennungen aller angemeldeten Bereiche, auch ausgeschalteter.</summary>
     function Registered: TArray<string>;
   public
     /// <summary>ARefresh: Tafeln neu füllen (TAtlasIdeWelcome.Sync).</summary>
@@ -51,21 +55,37 @@ type
     /// <summary>Kurze Beschreibung eines Bereichs für „Bereich hinzufügen“.</summary>
     class function Description(const AId: string): string; static;
     { Für „Seite anpassen“; die Tafeln erreichen sie über Atlas.IDE.Welcome.Shell.Layouts.Arrange }
+    /// <summary>Willkommensseite an und eigenes Layout erlaubt?</summary>
     function CanCustomize: Boolean;
+    /// <summary>Bearbeitungsmodus an?</summary>
     function Editing: Boolean;
+    /// <summary>Schaltet den Bearbeitungsmodus ein oder aus und lässt die Tafeln neu füllen.</summary>
     procedure SetEditing(AOn: Boolean);
+    /// <summary>Namen aller gespeicherten Layouts.</summary>
     function LayoutNames: TArray<string>;
+    /// <summary>Name des aktiven Layouts.</summary>
     function ActiveLayout: string;
+    /// <summary>Angemeldete Bereiche des Katalogs mit Titel, Beschreibung und Einstellung.</summary>
     function Catalog: TArray<TAtlasWelcomeCatalogEntry>;
+    /// <summary>Speichert Plätze, Breiten oder Spalten des aktiven Layouts, wenn sie sich geändert haben.</summary>
     procedure Arrange(const ALayout: TAtlasWelcomeLayout);
+    /// <summary>Schaltet den Bereich AId ein und setzt ihn in Spalte AColumn vor ABefore.</summary>
     procedure ShowSection(const AId: string; AColumn: Integer; const ABefore: string);
+    /// <summary>Schaltet den Bereich AId aus.</summary>
     procedure HideSection(const AId: string);
+    /// <summary>Blendet AId wie am Element aus (mit „Rückgängig“ an APoint), sonst wie das Auge.</summary>
     procedure HideSectionAt(const AId: string; const APoint: TPoint);
+    /// <summary>Öffnet die Optionsseite mit der Einstellung des Bereichs AId.</summary>
     procedure ShowSectionSettings(const AId: string);
+    /// <summary>Macht das Layout AName zum aktiven.</summary>
     procedure SwitchLayout(const AName: string);
+    /// <summary>Legt eine Kopie des aktiven Layouts unter AName an; False bei leerem oder vergebenem Namen.</summary>
     function AddLayout(const AName: string): Boolean;
+    /// <summary>Benennt das aktive Layout in AName um; False bei leerem oder vergebenem Namen.</summary>
     function RenameLayout(const AName: string): Boolean;
+    /// <summary>Löscht das aktive Layout; False beim letzten.</summary>
     function DeleteLayout: Boolean;
+    /// <summary>Setzt die Layouts auf die Vorgabe zurück.</summary>
     procedure ResetLayout;
     /// <summary>Neue Bereiche (Kennungen), nachdem sie in das gespeicherte Layout aufgenommen wurden.</summary>
     property OnAnnounce: TProc<TArray<string>> read FOnAnnounce write FOnAnnounce;

@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.Board.Menus;
-
-// Menüs der Tafel (#767, #3096 aus Board gelöst): Rechtsklick auf einen Bereich
-// („Ausblenden“ wie #628, „Einstellungen dazu …“, „Seite anpassen“) und die
-// Menüs „Layout“ und „Bereich hinzufügen“ der Leiste.
+﻿/// <summary>Menüs der Tafel: Rechtsklick auf einen Bereich sowie „Layout“ und „Bereich hinzufügen“ der
+/// Leiste.</summary>
+/// <remarks>
+/// Menüs der Tafel (#767, #3096 aus Board gelöst): Rechtsklick auf einen Bereich
+/// („Ausblenden“ wie #628, „Einstellungen dazu …“, „Seite anpassen“) und die
+/// Menüs „Layout“ und „Bereich hinzufügen“ der Leiste.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.Board.Menus;
 
 interface
 
@@ -24,33 +26,53 @@ type
     FBarMenu: TPopupMenu;
     FOnAskName: TAtlasWelcomeAskName;
     FOnConfirm: TAtlasWelcomeConfirm;
+    /// <summary>Fügt dem Menü eines Bereichs einen Eintrag hinzu; vor „Seite anpassen“ einen Trennstrich.</summary>
     procedure AddSectionItem(AId: TAtlasWelcomeTextId; ATag: Integer; const AOnClick: TNotifyEvent);
+    /// <summary>Fügt dem Menü der Leiste einen Eintrag mit Text und Klick hinzu.</summary>
     function AddBarItem(const ACaption: string; const AOnClick: TNotifyEvent): TMenuItem;
+    /// <summary>Menü eines Bereichs geht auf: Einträge für den Bereich unter dem Klick vorbereiten.</summary>
     procedure SectionMenuPopup(Sender: TObject);
+    /// <summary>„Ausblenden“: Bereich ausblenden, mit „Rückgängig“ an der Stelle des Klicks.</summary>
     procedure SectionMenuHide(Sender: TObject);
+    /// <summary>„Einstellungen dazu …“: Optionsseite mit der Einstellung des Bereichs.</summary>
     procedure SectionMenuSettings(Sender: TObject);
+    /// <summary>„Seite anpassen“: Bearbeitungsmodus umschalten.</summary>
     procedure SectionMenuCustomize(Sender: TObject);
+    /// <summary>Wechselt zum gewählten Layout, wenn es nicht schon aktiv ist.</summary>
     procedure LayoutMenuSwitch(Sender: TObject);
+    /// <summary>„Neues Layout“: Namen erfragen und eine Kopie des aktiven Layouts anlegen.</summary>
     procedure LayoutMenuNew(Sender: TObject);
+    /// <summary>„Umbenennen“: neuen Namen erfragen und das aktive Layout umbenennen.</summary>
     procedure LayoutMenuRename(Sender: TObject);
+    /// <summary>„Löschen“: nach Rückfrage das aktive Layout löschen, nicht das letzte.</summary>
     procedure LayoutMenuDelete(Sender: TObject);
+    /// <summary>Gewählten ausgeblendeten Bereich an der Einfügelinie zeigen.</summary>
     procedure AddMenuClick(Sender: TObject);
+    /// <summary>Fragt einen Namen ab; OnAskName ersetzt den Dialog.</summary>
     function AskName(const APrompt: string; var AName: string): Boolean;
+    /// <summary>Zeigt AText als Frage (AQuestion) oder Hinweis; OnConfirm ersetzt den Dialog.</summary>
     function Confirm(const AText: string; AQuestion: Boolean): Boolean;
+    /// <summary>Gibt es schon ein Layout mit dem Namen AName (getrimmt, Groß/klein egal)?</summary>
     function NameTaken(const AName: string): Boolean;
   public
+    /// <summary>Legt die Menüs für die Tafel ABoard an.</summary>
     constructor Create(ABoard: TAtlasWelcomeBoardBase); reintroduce;
     /// <summary>Menü „Layout“ bzw. „Bereich hinzufügen“ füllen, ohne es zu zeigen (auch für Tests).</summary>
     procedure BuildLayoutMenu;
+    /// <summary>Füllt das Menü „Bereich hinzufügen“ mit allen Atlas-Bereichen; sichtbare sind abgehakt.</summary>
     procedure BuildAddMenu;
     /// <summary>Kontextmenü für den Bereich AId vorbereiten (auch für Tests).</summary>
     procedure PrepareSectionMenu(const AId: string);
     /// <summary>Rechtsklick „Ausblenden“ (#628-Weg) an Titel und Fläche von AFrame; AOn = False nimmt es ab.
     /// </summary>
     procedure AttachTo(AFrame: TAtlasWelcomeSectionFrame; AOn: Boolean);
+    /// <summary>Menü bei Rechtsklick auf einen Bereich.</summary>
     property SectionMenu: TPopupMenu read FSectionMenu;
+    /// <summary>Menü der Leiste (Layout bzw. Bereich hinzufügen).</summary>
     property BarMenu: TPopupMenu read FBarMenu;
+    /// <summary>Fragt einen Namen ab (für Tests ohne Dialog).</summary>
     property OnAskName: TAtlasWelcomeAskName read FOnAskName write FOnAskName;
+    /// <summary>Fragt nach oder zeigt einen Hinweis (für Tests ohne Dialog).</summary>
     property OnConfirm: TAtlasWelcomeConfirm read FOnConfirm write FOnConfirm;
   end;
 
