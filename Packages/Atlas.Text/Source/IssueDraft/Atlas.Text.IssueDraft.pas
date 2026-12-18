@@ -36,6 +36,11 @@ type
     Markdown: string;
   end;
 
+{$SCOPEDENUMS ON}
+  /// <summary>Abschnitt der Vorlage, den der Melder ausfüllt (#2646 fügt fehlende ein).</summary>
+  TIssueDraftSection = (Steps, Expected, Actual);
+{$SCOPEDENUMS OFF}
+
   /// <summary>Alles, was in den Entwurf eingeht.</summary>
   TIssueDraftInput = record
     ExceptionClass: string;
@@ -87,6 +92,9 @@ type
     class function Environment(const AInput: TIssueDraftInput): string; static;
     /// <summary>Titel und Markdown des Entwurfs.</summary>
     class function Build(const AInput: TIssueDraftInput): TIssueDraft; static;
+    /// <summary>Überschrift des Abschnitts ASection mit Vorlage (Schritte: „1. …“, „2. …“), jede Zeile mit
+    /// sLineBreak abgeschlossen; englisch mit AEnglish.</summary>
+    class function SectionTemplate(ASection: TIssueDraftSection; AEnglish: Boolean): string; static;
   end;
 
 implementation
@@ -467,11 +475,25 @@ end;
 /// <summary>Vorlage für Schritte, Erwartet und Tatsächlich.</summary>
 procedure AppendSteps(ABuilder: TStringBuilder; const AInput: TIssueDraftInput);
 begin
-  ABuilder.AppendLine(Say(AInput, TIssueDraftTextId.Steps));
-  ABuilder.AppendLine('1. ' + cEllipsis);
-  ABuilder.AppendLine('2. ' + cEllipsis).AppendLine;
-  ABuilder.AppendLine(Say(AInput, TIssueDraftTextId.Expected)).AppendLine;
-  ABuilder.AppendLine(Say(AInput, TIssueDraftTextId.Actual));
+  ABuilder.Append(TIssueDrafts.SectionTemplate(TIssueDraftSection.Steps, AInput.English)).AppendLine;
+  ABuilder.Append(TIssueDrafts.SectionTemplate(TIssueDraftSection.Expected, AInput.English)).AppendLine;
+  ABuilder.Append(TIssueDrafts.SectionTemplate(TIssueDraftSection.Actual, AInput.English));
+end;
+
+class function TIssueDrafts.SectionTemplate(ASection: TIssueDraftSection; AEnglish: Boolean): string;
+const
+  cHeadings: array[TIssueDraftSection] of TIssueDraftTextId = (TIssueDraftTextId.Steps, TIssueDraftTextId.Expected,
+    TIssueDraftTextId.Actual);
+var
+  mInput: TIssueDraftInput;
+begin
+  mInput := Default(TIssueDraftInput);
+  mInput.English := AEnglish;
+  Result := Say(mInput, cHeadings[ASection]) + sLineBreak;
+  if ASection = TIssueDraftSection.Steps then
+  begin
+    Result := Result + '1. ' + cEllipsis + sLineBreak + '2. ' + cEllipsis + sLineBreak;
+  end;
 end;
 
 class function TIssueDrafts.Build(const AInput: TIssueDraftInput): TIssueDraft;
