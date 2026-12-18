@@ -1,8 +1,9 @@
-﻿unit Editing.TypeAlias.Names;
-
-// Namen für „Typ-Alias einführen“ (#681): Vorschlag aus dem Zusammenhang (Feld FGroups mit TList<TKunde> ->
-// TKundeGroups, Element-, Array-, Mengen- und Methodenreferenz-Namen) und welche Knoten Typausdrücke sind.
-// Einführen und Auflösen stehen in Editing.TypeAlias.
+﻿/// <summary>Namen für „Typ-Alias einführen“: Vorschlag aus dem Zusammenhang der Stelle.</summary>
+/// <remarks>
+/// Namen für „Typ-Alias einführen“ (#681): Vorschlag aus dem Zusammenhang (Feld FGroups mit TList&lt;TKunde&gt; -&gt;
+/// TKundeGroups, Element-, Array-, Mengen- und Methodenreferenz-Namen) und welche Knoten Typausdrücke sind.
+/// Einführen und Auflösen stehen in Editing.TypeAlias.</remarks>
+unit Editing.TypeAlias.Names;
 
 interface
 
@@ -20,7 +21,10 @@ type
     cDeclarationContexts = [TSyntaxKind.Field, TSyntaxKind.VarDecl, TSyntaxKind.InlineVar, TSyntaxKind.ConstDecl,
       TSyntaxKind.InlineConst, TSyntaxKind.Parameter, TSyntaxKind.RoutineHeader, TSyntaxKind.PropertyDecl];
   public
+    /// <summary>True, wenn ANode ein Typausdruck ist, für den ein Alias in Frage kommt.</summary>
     class function IsTypeNode(ANode: TSyntaxNode): Boolean; static;
+    /// <summary>Vorgeschlagener Aliasname für den Typausdruck ANode aus Kontext und Elementtyp, z. B.
+    /// TKundeGroups.</summary>
     class function Suggest(ANode: TSyntaxNode): string; static;
   end;
 

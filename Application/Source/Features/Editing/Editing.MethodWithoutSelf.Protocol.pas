@@ -1,19 +1,21 @@
-﻿unit Editing.MethodWithoutSelf.Protocol;
-
-// „Methode ohne Self umwandeln“ über das Protokoll (#686):
-//   - Code-Aktionen auf dem Kopf einer Methode ohne Self, nur mit
-//     refactoring.methodKind: „In class-Methode umwandeln“, „…, Aufrufe über
-//     TKlasse“, „In freie Routine umwandeln“, „In Record-Helper für T
-//     verschieben“. Jede trägt den Client-Befehl atlas.methodKind mit [uri,
-//     position, Umwandlung]; das Plugin holt das Ergebnis und zeigt die
-//     Vorschau.
-//   - Befehl atlas.server.methodKind [uri, position, Umwandlung]:
-//     {"edit": WorkspaceEdit über alle Dateien, "warnings": [...], "places": n,
-//     "files": n, "calls": n, "preview": Text}; geht es nicht, ein Fehler mit
-//     Grund. Die Verwendungen kommen aus der Referenzsuche im Projekt.
-//   - Marken: Inlay-Hinweis „braucht kein Self“ am Ende des Kopfs (MarkerHints).
-// Namensauflösung: Mitglieder, Interfaces, sichtbare Helper über
-// TMethodLookup.FromResolver, die Formulardatei wie bei #668.
+﻿/// <summary>„Methode ohne Self umwandeln“ über das Protokoll: Code-Aktionen auf dem Kopf und der Befehl zum
+/// Ausführen.</summary>
+/// <remarks>
+/// „Methode ohne Self umwandeln“ über das Protokoll (#686):
+///   - Code-Aktionen auf dem Kopf einer Methode ohne Self, nur mit
+///     refactoring.methodKind: „In class-Methode umwandeln“, „…, Aufrufe über
+///     TKlasse“, „In freie Routine umwandeln“, „In Record-Helper für T
+///     verschieben“. Jede trägt den Client-Befehl atlas.methodKind mit [uri,
+///     position, Umwandlung]; das Plugin holt das Ergebnis und zeigt die
+///     Vorschau.
+///   - Befehl atlas.server.methodKind [uri, position, Umwandlung]:
+///     {"edit": WorkspaceEdit über alle Dateien, "warnings": [...], "places": n,
+///     "files": n, "calls": n, "preview": Text}; geht es nicht, ein Fehler mit
+///     Grund. Die Verwendungen kommen aus der Referenzsuche im Projekt.
+///   - Marken: Inlay-Hinweis „braucht kein Self“ am Ende des Kopfs (MarkerHints).
+/// Namensauflösung: Mitglieder, Interfaces, sichtbare Helper über
+/// TMethodLookup.FromResolver, die Formulardatei wie bei #668.</remarks>
+unit Editing.MethodWithoutSelf.Protocol;
 
 interface
 

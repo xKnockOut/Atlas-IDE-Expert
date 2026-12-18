@@ -1,16 +1,17 @@
-﻿unit Editing.SuggestionContext;
-
-// Wissen aus dem Index für Schattentext-Vorschläge eines KI-Anbieters (#1922):
-// Zu einer Zeile im Rumpf einer Methode liefert Declarations die Köpfe der
-// Klasse und ihrer Mitglieder (Felder, Properties, Methoden) als eine Zeile je
-// Deklaration, damit der Anbieter vorhandene Namen statt erfundener nennt.
-// - ClassAt sucht von der Zeile aufwärts den Kopf der umgebenden Routine
-//   ("procedure TFoo.Bar", auch "class function", "constructor") bis zum
-//   Abschnitt implementation; eingerückte Routinen ohne Klasse gelten als
-//   verschachtelt. Ohne Klassennamen gibt es nichts.
-// - Mitglieder kommen aus der Unit der Datei im Index, sonst aus der Unit, die
-//   die Klasse deklariert. Höchstens cMaxDeclarations Zeilen.
-// Reine Funktionen über Text und Index-Einträgen, threadsicher.
+﻿/// <summary>Wissen aus dem Index für Schattentext-Vorschläge eines KI-Anbieters.</summary>
+/// <remarks>
+/// Wissen aus dem Index für Schattentext-Vorschläge eines KI-Anbieters (#1922):
+/// Zu einer Zeile im Rumpf einer Methode liefert Declarations die Köpfe der
+/// Klasse und ihrer Mitglieder (Felder, Properties, Methoden) als eine Zeile je
+/// Deklaration, damit der Anbieter vorhandene Namen statt erfundener nennt.
+/// - ClassAt sucht von der Zeile aufwärts den Kopf der umgebenden Routine
+///   ("procedure TFoo.Bar", auch "class function", "constructor") bis zum
+///   Abschnitt implementation; eingerückte Routinen ohne Klasse gelten als
+///   verschachtelt. Ohne Klassennamen gibt es nichts.
+/// - Mitglieder kommen aus der Unit der Datei im Index, sonst aus der Unit, die
+///   die Klasse deklariert. Höchstens cMaxDeclarations Zeilen.
+/// Reine Funktionen über Text und Index-Einträgen, threadsicher.</remarks>
+unit Editing.SuggestionContext;
 
 interface
 

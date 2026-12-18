@@ -1,35 +1,37 @@
-﻿unit Editing.NestedRoutines;
-
-// Lokale Routine und Methode ineinander umwandeln (#663):
-//   In private Methode umwandeln (auf dem Kopf einer lokalen Routine in einer
-//     Methode): Der Rumpf wandert hinter die äußere Methode als TKlasse.Name,
-//     die Deklaration in den private-Abschnitt der Klasse (legt ihn an, wenn
-//     er fehlt). Variablen, Konstanten und Parameter der äußeren Routine, die
-//     die lokale nutzt, werden Parameter: var, wenn sie geschrieben werden
-//     (auch als var-Argument), const bei reinem Lesen von Strings, Records
-//     und Interfaces, sonst ohne Modifizierer. Untypisierte Konstanten
-//     wandern als Konstanten mit. Die Aufrufe bekommen die neuen Argumente,
-//     ein vergebener Name bekommt eine Nummer.
-//   Aus Routine herauslösen: dasselbe für eine lokale Routine einer freien
-//     Routine; sie steht danach vor ihr in der Unit.
-//   Als lokale Routine einbetten (auf einer privaten Methode mit genau einem
-//     Aufruf, und zwar im Rumpf einer anderen Methode derselben Klasse; nicht
-//     virtual, dynamic, override, abstract, message, overload, nicht als
-//     Ereignis oder Methodenzeiger benutzt): Der Rumpf wird lokale Routine des
-//     Aufrufers, die Deklaration verschwindet aus der Klasse.
-//   In lokale Routine umwandeln: dasselbe für eine freie Routine der
-//     Implementierung, die nicht im interface steht.
-//   Mit „durchgereichte Parameter entfernen“ fallen Parameter weg, denen der
-//     Aufruf nur eine Variable oder einen Parameter des Aufrufers übergibt;
-//     der Rumpf nutzt dann diese direkt.
-// Nicht angeboten wird, wenn sich die Bedeutung eines Namens ändern könnte:
-// die lokale Routine nutzt Result, eine andere lokale Routine oder einen
-// lokalen Typ der äußeren, enthält with, fängt einen künftigen var-Parameter
-// in einer anonymen Methode ein oder wird anders als aufgerufen benutzt; beim
-// Einbetten verdeckt ein Name des Aufrufers einen Namen des Rumpfs. Liegt die
-// lokale Routine in einer anderen lokalen Routine, gibt es statt der Aktion
-// einen Hinweis. Jede Aktion ist ein Rückgängig-Schritt und trägt eine
-// Vorschau mit der neuen Signatur und der Zahl der geänderten Aufrufe.
+﻿/// <summary>Lokale Routine und Methode ineinander umwandeln: herauslösen als private Methode bzw. freie Routine und
+/// zurück einbetten.</summary>
+/// <remarks>
+/// Lokale Routine und Methode ineinander umwandeln (#663):
+///   In private Methode umwandeln (auf dem Kopf einer lokalen Routine in einer
+///     Methode): Der Rumpf wandert hinter die äußere Methode als TKlasse.Name,
+///     die Deklaration in den private-Abschnitt der Klasse (legt ihn an, wenn
+///     er fehlt). Variablen, Konstanten und Parameter der äußeren Routine, die
+///     die lokale nutzt, werden Parameter: var, wenn sie geschrieben werden
+///     (auch als var-Argument), const bei reinem Lesen von Strings, Records
+///     und Interfaces, sonst ohne Modifizierer. Untypisierte Konstanten
+///     wandern als Konstanten mit. Die Aufrufe bekommen die neuen Argumente,
+///     ein vergebener Name bekommt eine Nummer.
+///   Aus Routine herauslösen: dasselbe für eine lokale Routine einer freien
+///     Routine; sie steht danach vor ihr in der Unit.
+///   Als lokale Routine einbetten (auf einer privaten Methode mit genau einem
+///     Aufruf, und zwar im Rumpf einer anderen Methode derselben Klasse; nicht
+///     virtual, dynamic, override, abstract, message, overload, nicht als
+///     Ereignis oder Methodenzeiger benutzt): Der Rumpf wird lokale Routine des
+///     Aufrufers, die Deklaration verschwindet aus der Klasse.
+///   In lokale Routine umwandeln: dasselbe für eine freie Routine der
+///     Implementierung, die nicht im interface steht.
+///   Mit „durchgereichte Parameter entfernen“ fallen Parameter weg, denen der
+///     Aufruf nur eine Variable oder einen Parameter des Aufrufers übergibt;
+///     der Rumpf nutzt dann diese direkt.
+/// Nicht angeboten wird, wenn sich die Bedeutung eines Namens ändern könnte:
+/// die lokale Routine nutzt Result, eine andere lokale Routine oder einen
+/// lokalen Typ der äußeren, enthält with, fängt einen künftigen var-Parameter
+/// in einer anonymen Methode ein oder wird anders als aufgerufen benutzt; beim
+/// Einbetten verdeckt ein Name des Aufrufers einen Namen des Rumpfs. Liegt die
+/// lokale Routine in einer anderen lokalen Routine, gibt es statt der Aktion
+/// einen Hinweis. Jede Aktion ist ein Rückgängig-Schritt und trägt eine
+/// Vorschau mit der neuen Signatur und der Zahl der geänderten Aufrufe.</remarks>
+unit Editing.NestedRoutines;
 
 interface
 
@@ -48,10 +50,18 @@ type
 
   TNestedRoutines = class
   public
+    /// <summary>Titel der Aktion „In private Methode umwandeln“ in der Sprache der Oberfläche.</summary>
     class function ToMethodTitle: string; static;
+    /// <summary>Titel der Aktion „Aus Routine herauslösen“ in der Sprache der Oberfläche.</summary>
     class function ToUnitRoutineTitle: string; static;
+    /// <summary>Titel der Aktion, die eine private Methode als lokale Routine einbettet, in der Sprache der
+    /// Oberfläche.</summary>
     class function EmbedMethodTitle: string; static;
+    /// <summary>Titel der Aktion, die eine freie Routine in eine lokale Routine umwandelt, in der Sprache der
+    /// Oberfläche.</summary>
     class function EmbedRoutineTitle: string; static;
+    /// <summary>Zusatz zum Titel für die Variante, die durchgereichte Parameter entfernt, in der Sprache der
+    /// Oberfläche.</summary>
     class function PassThroughSuffix: string; static;
     /// <summary>„In private Methode umwandeln“ bzw. „Aus Routine herauslösen“ für die lokale Routine, deren Kopf
     /// ARequest.Position enthält. Liegt sie in einer anderen lokalen Routine, ist AAction.Disabled der Hinweis.

@@ -1,25 +1,27 @@
-﻿unit Editing.MoveClass;
-
-// „Klasse in eigene Unit verschieben“ (#103 Teil B): Die Deklaration einer
-// Klasse (oder eines Records) samt Attributen, Doku-Kommentar, Vorwärts-
-// deklaration und allen Methodenrümpfen kommt in eine neue Unit.
-//
-// Die uses der neuen Unit entstehen aus den Bezeichnern, die der verschobene
-// Code braucht: Was die Deklaration braucht, steht im interface, was nur die
-// Rümpfe brauchen, im implementation. Braucht die Klasse Namen aus dem
-// interface der Ursprungs-Unit, bindet die neue Unit diese ein; die Ursprungs-
-// Unit erhält die neue Unit im uses des Abschnitts, in dem sie die Klasse
-// noch verwendet.
-//
-// Nicht angeboten: Zugriff auf Namen aus dem implementation-Teil der
-// Ursprungs-Unit, Kreisverweis zweier interface-Teile, Formularklassen,
-// gleichnamige generische Typen, bedingte Übersetzung um die verschobenen
-// Teile, ein Ergebnis, das nicht parst.
-//
-// Bezeichner ohne Namensauflösung (Lookup nil oder unbekannter Name): lokale
-// Namen und Mitglieder der Klasse kennt die Unit selbst, ebenso die Namen der
-// Ursprungs-Unit; für alles andere übernimmt die neue Unit die uses der
-// Ursprungs-Unit.
+﻿/// <summary>„Klasse in eigene Unit verschieben“: Deklaration samt Attributen, Kommentar, Vorwärtsdeklaration und
+/// Rümpfen wandert in eine neue Unit.</summary>
+/// <remarks>
+/// „Klasse in eigene Unit verschieben“ (#103 Teil B): Die Deklaration einer
+/// Klasse (oder eines Records) samt Attributen, Doku-Kommentar, Vorwärts-
+/// deklaration und allen Methodenrümpfen kommt in eine neue Unit.
+///
+/// Die uses der neuen Unit entstehen aus den Bezeichnern, die der verschobene
+/// Code braucht: Was die Deklaration braucht, steht im interface, was nur die
+/// Rümpfe brauchen, im implementation. Braucht die Klasse Namen aus dem
+/// interface der Ursprungs-Unit, bindet die neue Unit diese ein; die Ursprungs-
+/// Unit erhält die neue Unit im uses des Abschnitts, in dem sie die Klasse
+/// noch verwendet.
+///
+/// Nicht angeboten: Zugriff auf Namen aus dem implementation-Teil der
+/// Ursprungs-Unit, Kreisverweis zweier interface-Teile, Formularklassen,
+/// gleichnamige generische Typen, bedingte Übersetzung um die verschobenen
+/// Teile, ein Ergebnis, das nicht parst.
+///
+/// Bezeichner ohne Namensauflösung (Lookup nil oder unbekannter Name): lokale
+/// Namen und Mitglieder der Klasse kennt die Unit selbst, ebenso die Namen der
+/// Ursprungs-Unit; für alles andere übernimmt die neue Unit die uses der
+/// Ursprungs-Unit.</remarks>
+unit Editing.MoveClass;
 
 interface
 
@@ -62,6 +64,7 @@ type
     UsesOrigin: Boolean;
     /// <summary>Namen ohne bekannte Unit: Für sie übernimmt die neue Unit die uses der Ursprungs-Unit.</summary>
     Unresolved: TArray<string>;
+    /// <summary>Namen des Verschiebens aus Ursprungs-Unit, neuer Unit und Klasse.</summary>
     function Names: TMoveClassNames;
   end;
 

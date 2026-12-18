@@ -1,8 +1,10 @@
-﻿unit Editing.PropertyFromAccessors.Calls;
-
-// Property aus Getter und Setter (#682): Aufrufe der Zugriffsmethoden einordnen (UseOf) und auf die Property
-// umstellen (CallEdit), samt den Token-Hilfen dafür (#3096: aus Editing.PropertyFromAccessors gelöst). Einstieg
-// bleibt TPropertyFromAccessors.
+﻿/// <summary>Property aus Getter und Setter: Aufrufe der Zugriffsmethoden einordnen und auf die Property
+/// umstellen.</summary>
+/// <remarks>
+/// Property aus Getter und Setter (#682): Aufrufe der Zugriffsmethoden einordnen (UseOf) und auf die Property
+/// umstellen (CallEdit), samt den Token-Hilfen dafür (#3096: aus Editing.PropertyFromAccessors gelöst). Einstieg
+/// bleibt TPropertyFromAccessors.</remarks>
+unit Editing.PropertyFromAccessors.Calls;
 
 interface
 

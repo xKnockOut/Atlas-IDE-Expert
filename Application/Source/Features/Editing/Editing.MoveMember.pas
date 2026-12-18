@@ -1,32 +1,34 @@
-﻿unit Editing.MoveMember;
-
-// „Mitglied in Vorfahr oder Nachfahr verschieben“ (#675, Pull up / Push down):
-// Felder, Methoden und Properties einer Klasse wandern eine Ebene (oder
-// mehrere) in der Vererbung nach oben bzw. in direkte Nachfahren nach unten.
-//
-// Nach oben (PullUp) in einen Vorfahren des Projekts:
-//   - Was ganz wandert, darf nur Mitglieder benutzen, die mitwandern;
-//     Methoden können stattdessen oben virtual; abstract; werden, der Rumpf
-//     bleibt dann unten mit override.
-//   - Namen, die der Vorfahr schon hat, brechen ab.
-//   - Ein privates Mitglied, das unten weiter benutzt wird, wird protected
-//     bzw. strict protected (in derselben Unit nur strict private).
-//   - Andere Nachfahren des Ziels mit einer gleichnamigen Methode derselben
-//     Signatur: Auf Wunsch wird die Methode oben virtual und dort override;
-//     sonst nennt der Plan sie als Hinweis.
-// Nach unten (PushDown) in gewählte direkte Nachfahren:
-//   - Benutzt die Klasse selbst oder fremder Code (Fundstellen vom Aufrufer)
-//     das Mitglied weiter, bricht es ab; Methoden können stattdessen im
-//     Vorfahren abstrakt bleiben, die Nachfahren überschreiben sie.
-//   - Benutzte Mitglieder bleiben oben; sind sie für die Nachfahren nicht
-//     sichtbar, werden sie protected bzw. strict protected, ebenso private
-//     Methoden, die abstrakt oben bleiben (die Nachfahren überschreiben sie).
-//   - Namen, die ein Nachfahr schon hat, brechen ab (außer seiner
-//     Überschreibung einer im Vorfahren abstrakt bleibenden Methode).
-//
-// Die Texte aller betroffenen Dateien liegen in TMemberFiles; der Umbau
-// ändert sie Schritt für Schritt (anwenden, neu parsen). uses-Einträge
-// ergänzt Editing.MoveMember.Protocol.
+﻿/// <summary>„Mitglied in Vorfahr oder Nachfahr verschieben“: Felder, Methoden und Properties wandern in der
+/// Klassenhierarchie nach oben oder unten.</summary>
+/// <remarks>
+/// „Mitglied in Vorfahr oder Nachfahr verschieben“ (#675, Pull up / Push down):
+/// Felder, Methoden und Properties einer Klasse wandern eine Ebene (oder
+/// mehrere) in der Vererbung nach oben bzw. in direkte Nachfahren nach unten.
+///
+/// Nach oben (PullUp) in einen Vorfahren des Projekts:
+///   - Was ganz wandert, darf nur Mitglieder benutzen, die mitwandern;
+///     Methoden können stattdessen oben virtual; abstract; werden, der Rumpf
+///     bleibt dann unten mit override.
+///   - Namen, die der Vorfahr schon hat, brechen ab.
+///   - Ein privates Mitglied, das unten weiter benutzt wird, wird protected
+///     bzw. strict protected (in derselben Unit nur strict private).
+///   - Andere Nachfahren des Ziels mit einer gleichnamigen Methode derselben
+///     Signatur: Auf Wunsch wird die Methode oben virtual und dort override;
+///     sonst nennt der Plan sie als Hinweis.
+/// Nach unten (PushDown) in gewählte direkte Nachfahren:
+///   - Benutzt die Klasse selbst oder fremder Code (Fundstellen vom Aufrufer)
+///     das Mitglied weiter, bricht es ab; Methoden können stattdessen im
+///     Vorfahren abstrakt bleiben, die Nachfahren überschreiben sie.
+///   - Benutzte Mitglieder bleiben oben; sind sie für die Nachfahren nicht
+///     sichtbar, werden sie protected bzw. strict protected, ebenso private
+///     Methoden, die abstrakt oben bleiben (die Nachfahren überschreiben sie).
+///   - Namen, die ein Nachfahr schon hat, brechen ab (außer seiner
+///     Überschreibung einer im Vorfahren abstrakt bleibenden Methode).
+///
+/// Die Texte aller betroffenen Dateien liegen in TMemberFiles; der Umbau
+/// ändert sie Schritt für Schritt (anwenden, neu parsen). uses-Einträge
+/// ergänzt Editing.MoveMember.Protocol.</remarks>
+unit Editing.MoveMember;
 
 interface
 
@@ -43,15 +45,23 @@ type
     FNames: TArray<string>;
     FOriginals: TArray<string>;
     FTexts: TArray<string>;
+    /// <summary>Index der Datei AFileName (Groß-/Kleinschreibung egal); -1 ohne.</summary>
     function IndexOf(const AFileName: string): Integer;
   public
     /// <summary>Datei mit ihrem Text aufnehmen; schon vorhanden: nichts.</summary>
     procedure Add(const AFileName, AText: string);
+    /// <summary>True, wenn AFileName aufgenommen ist.</summary>
     function Has(const AFileName: string): Boolean;
+    /// <summary>Aktueller Text von AFileName; '' ohne Eintrag.</summary>
     function Text(const AFileName: string): string;
+    /// <summary>Setzt den aktuellen Text von AFileName; nimmt die Datei auf, wenn sie fehlt (AText ist dann auch der
+    /// Stand vorher).</summary>
     procedure Put(const AFileName, AText: string);
+    /// <summary>Text von AFileName vor allen Änderungen; '' ohne Eintrag.</summary>
     function Original(const AFileName: string): string;
+    /// <summary>True, wenn sich der Text von AFileName gegenüber dem Stand vorher geändert hat.</summary>
     function Changed(const AFileName: string): Boolean;
+    /// <summary>Namen aller aufgenommenen Dateien als Kopie.</summary>
     function Files: TArray<string>;
   end;
 
@@ -59,6 +69,7 @@ type
   TMemberClassRef = record
     FileName: string;
     ClassName: string;
+    /// <summary>Klasse AClassName in der Datei AFileName.</summary>
     class function Create(const AFileName, AClassName: string): TMemberClassRef; static;
   end;
 
@@ -66,6 +77,7 @@ type
   TMemberUsage = record
     Id: Integer;
     Where: string;
+    /// <summary>Verwendung des Mitglieds AId mit der Ortsangabe AWhere für Meldungen.</summary>
     class function Create(AId: Integer; const AWhere: string): TMemberUsage; static;
   end;
 

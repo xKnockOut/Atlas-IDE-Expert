@@ -1,30 +1,31 @@
-﻿unit Editing.SafeDelete.Protocol;
-
-// „Sicher löschen“ über das Protokoll (#716):
-//   - Code-Aktion „Methode „Run“ sicher löschen …“ auf jedem Symbol, das
-//     TSafeDelete kennt, nur mit refactoring.safeDelete. Sie trägt den
-//     Client-Befehl atlas.safeDelete mit [uri, position]; dasselbe startet
-//     Alt+Entf im Editor.
-//   - Befehl atlas.server.safeDelete.prepare mit [uri, position]: Was gelöscht
-//     würde und was dagegen spricht. Verwendungen im Projekt (Referenzsuche
-//     #29 ohne die eigenen Zeilen), in den Formularen der Unit (Ereignisse,
-//     Komponenten, gesetzte Properties), Interface-Implementierungen und bei
-//     einer Unit die Units, die noch Symbole aus ihr benutzen. Dazu die
-//     Überschreibungen einer virtuellen Methode in Nachfahren, Folgeschritte
-//     (private Mitglieder, die nur das Gelöschte benutzte, Getter und Setter
-//     einer Property, uses-Einträge, die danach unbenutzt sind) und Hinweise
-//     (published, override).
-//   - Befehl atlas.server.safeDelete mit [uri, position, {"overrides",
-//     "cascade", "force"}]: WorkspaceEdit mit Änderungsanmerkung. Mit
-//     Verwendungen nur mit force; Überschreibungen ohne "overrides" zählen
-//     als Verwendung. Eine Unit verschwindet samt Formular als Dateioperation,
-//     ihre uses-Einträge in anderen Units fallen weg; aus .dpr, .dpk und .dproj
-//     trägt sie das Plugin aus.
-// Statt der Position nehmen beide Befehle auch eine Liste von Positionen
-// (#2578, Mehrfachauswahl in der Gliederung): Mitglieder derselben Klasse in
-// einem Durchgang. Verwendungen untereinander zählen dann nicht, Folgeschritte
-// gelten für alle zusammen, je Datei ein Schritt.
-// Was in einer Datei wegfällt, bestimmt TSafeDelete.
+﻿/// <summary>„Sicher löschen“ über das Protokoll: Code-Aktion auf Symbolen und die Befehle dazu.</summary>
+/// <remarks>
+/// „Sicher löschen“ über das Protokoll (#716):
+///   - Code-Aktion „Methode „Run“ sicher löschen …“ auf jedem Symbol, das
+///     TSafeDelete kennt, nur mit refactoring.safeDelete. Sie trägt den
+///     Client-Befehl atlas.safeDelete mit [uri, position]; dasselbe startet
+///     Alt+Entf im Editor.
+///   - Befehl atlas.server.safeDelete.prepare mit [uri, position]: Was gelöscht
+///     würde und was dagegen spricht. Verwendungen im Projekt (Referenzsuche
+///     #29 ohne die eigenen Zeilen), in den Formularen der Unit (Ereignisse,
+///     Komponenten, gesetzte Properties), Interface-Implementierungen und bei
+///     einer Unit die Units, die noch Symbole aus ihr benutzen. Dazu die
+///     Überschreibungen einer virtuellen Methode in Nachfahren, Folgeschritte
+///     (private Mitglieder, die nur das Gelöschte benutzte, Getter und Setter
+///     einer Property, uses-Einträge, die danach unbenutzt sind) und Hinweise
+///     (published, override).
+///   - Befehl atlas.server.safeDelete mit [uri, position, {"overrides",
+///     "cascade", "force"}]: WorkspaceEdit mit Änderungsanmerkung. Mit
+///     Verwendungen nur mit force; Überschreibungen ohne "overrides" zählen
+///     als Verwendung. Eine Unit verschwindet samt Formular als Dateioperation,
+///     ihre uses-Einträge in anderen Units fallen weg; aus .dpr, .dpk und .dproj
+///     trägt sie das Plugin aus.
+/// Statt der Position nehmen beide Befehle auch eine Liste von Positionen
+/// (#2578, Mehrfachauswahl in der Gliederung): Mitglieder derselben Klasse in
+/// einem Durchgang. Verwendungen untereinander zählen dann nicht, Folgeschritte
+/// gelten für alle zusammen, je Datei ein Schritt.
+/// Was in einer Datei wegfällt, bestimmt TSafeDelete.</remarks>
+unit Editing.SafeDelete.Protocol;
 
 interface
 
@@ -50,6 +51,8 @@ type
     Cascade: Boolean;
     /// <summary>Trotz Verwendungen löschen.</summary>
     Force: Boolean;
+    /// <summary>Wahl aus dem JSON-Objekt AValue (overrides, cascade, force); alles aus, wenn AValue kein Objekt
+    /// ist.</summary>
     class function FromJson(AValue: TJSONValue): TSafeDeleteChoices; static;
   end;
 

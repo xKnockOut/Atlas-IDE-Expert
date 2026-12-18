@@ -1,6 +1,7 @@
-﻿unit Editing.Providers.Formatting;
-
-// IEditingFormatting über TFormatCheck.Run und TFormatStyles.Resolve.
+﻿/// <summary>Umsetzung von IEditingFormatting über TFormatCheck.Run und TFormatStyles.Resolve.</summary>
+/// <remarks>
+/// IEditingFormatting über TFormatCheck.Run und TFormatStyles.Resolve.</remarks>
+unit Editing.Providers.Formatting;
 
 interface
 
@@ -11,7 +12,9 @@ uses
 type
   TEditingFormattingProvider = class(TInterfacedObject, IEditingFormatting)
   public
+    /// <inheritdoc/>
     function Check(const ARequest: TEditingFormatRequest): TEditingFormatResult;
+    /// <inheritdoc/>
     function StyleOf(const AFileName: string; const AConfigured: TFormatStyle): TFormatStyle;
   end;
 

@@ -1,22 +1,24 @@
-﻿unit Editing.Unwrap;
-
-// Umschließung entfernen (#657) ohne Protokollbezug: Zu einer Cursorstelle
-// liefert Candidates die umschließenden Konstrukte, das innerste zuerst,
-// höchstens fünf. Jedes Konstrukt hat eine oder mehrere Varianten, die je
-// einen Edit (das ganze Konstrukt durch den Rumpf ersetzen) und die Bereiche
-// für die Vorschau (bleibt, entfällt) tragen.
-//   - begin … end (nicht der Rumpf einer Routine oder anonymen Methode),
-//     if … then [… else], for/for-in/while … do, repeat … until, with … do,
-//     try … finally (finally-Teil behalten oder verwerfen), try … except.
-//   - {$IFDEF}/{$IFNDEF}/{$IF}/{$IFOPT} … {$ENDIF}/{$IFEND} je Zweig und
-//     {$REGION} … {$ENDREGION}: nur die Direktivzeilen entfallen.
-// Der Rumpf rückt auf die Höhe des Konstrukts aus; steht das Konstrukt als
-// einzelne Anweisung (hinter then, do, case-Marke …), auf die Höhe des
-// übergeordneten Kopfs plus eine Stufe. Bleiben dort mehrere Anweisungen,
-// kommen sie in begin … end. Semikolons werden so angepasst, dass das
-// Ergebnis parst (vor else keins, hinter jeder Anweisung eins). Kommentare im
-// Rumpf bleiben stehen. Bei with liefert TUnwrapOptions.ResolveWith die Edits
-// von „with auflösen“ (#50), damit sich die Bedeutung nicht ändert.
+﻿/// <summary>Umschließung entfernen ohne Protokollbezug: umschließende Konstrukte an der Schreibmarke und die Varianten,
+/// sie zu entfernen.</summary>
+/// <remarks>
+/// Umschließung entfernen (#657) ohne Protokollbezug: Zu einer Cursorstelle
+/// liefert Candidates die umschließenden Konstrukte, das innerste zuerst,
+/// höchstens fünf. Jedes Konstrukt hat eine oder mehrere Varianten, die je
+/// einen Edit (das ganze Konstrukt durch den Rumpf ersetzen) und die Bereiche
+/// für die Vorschau (bleibt, entfällt) tragen.
+///   - begin … end (nicht der Rumpf einer Routine oder anonymen Methode),
+///     if … then [… else], for/for-in/while … do, repeat … until, with … do,
+///     try … finally (finally-Teil behalten oder verwerfen), try … except.
+///   - {$IFDEF}/{$IFNDEF}/{$IF}/{$IFOPT} … {$ENDIF}/{$IFEND} je Zweig und
+///     {$REGION} … {$ENDREGION}: nur die Direktivzeilen entfallen.
+/// Der Rumpf rückt auf die Höhe des Konstrukts aus; steht das Konstrukt als
+/// einzelne Anweisung (hinter then, do, case-Marke …), auf die Höhe des
+/// übergeordneten Kopfs plus eine Stufe. Bleiben dort mehrere Anweisungen,
+/// kommen sie in begin … end. Semikolons werden so angepasst, dass das
+/// Ergebnis parst (vor else keins, hinter jeder Anweisung eins). Kommentare im
+/// Rumpf bleiben stehen. Bei with liefert TUnwrapOptions.ResolveWith die Edits
+/// von „with auflösen“ (#50), damit sich die Bedeutung nicht ändert.</remarks>
+unit Editing.Unwrap;
 
 interface
 
@@ -68,6 +70,7 @@ type
     MaxLevels: Integer;
     /// <summary>nil = with ist nicht auflösbar.</summary>
     ResolveWith: TUnwrapWithResolver;
+    /// <summary>Vorgaben: Einrückung 2, höchstens 5 Ebenen, ohne Auflösung von with.</summary>
     class function Default: TUnwrapOptions; static;
   end;
 
@@ -78,7 +81,9 @@ type
       const AOptions: TUnwrapOptions): TArray<TUnwrapCandidate>; static;
     /// <summary>Kennungen für das Protokoll, z. B. tryFinally, keepFinally, loopVariable.</summary>
     class function KindName(AKind: TUnwrapKind): string; static;
+    /// <summary>Kennung der Variante AKind für das Protokoll.</summary>
     class function VariantName(AKind: TUnwrapVariantKind): string; static;
+    /// <summary>Kennung des Hinweises ANote für das Protokoll.</summary>
     class function NoteName(ANote: TUnwrapNote): string; static;
   end;
 

@@ -1,27 +1,28 @@
-﻿unit Editing.MoveMember.Protocol;
-
-// „Mitglied in Vorfahr oder Nachfahr verschieben“ über das Protokoll (#675):
-//   - Code-Aktionen „„Run“ in Vorfahr verschieben …“ (der Vorfahr liegt im
-//     Projekt, nicht in RTL/VCL) und „„Run“ in Nachfahren verschieben …“ (es
-//     gibt direkte Nachfahren im Projekt) auf einem Feld, einer Methode oder
-//     einer Property der Klassendeklaration, nur mit refactoring.moveMember.
-//     Sie tragen den Client-Befehl atlas.moveMember mit [uri, position,
-//     "up"|"down"].
-//   - atlas.server.moveMember.prepare [uri, position, richtung]: Klasse,
-//     Mitglied, Kandidaten (das Mitglied an der Stelle angehakt), Ziele
-//     (nach oben die Vorfahren des Projekts, der direkte vorgewählt; nach
-//     unten die direkten Nachfahren, alle vorgewählt) und die Wahl „andere
-//     Nachfahren überschreiben“ bzw. „abstrakte Deklaration im Vorfahr
-//     lassen“.
-//   - atlas.server.moveMember [uri, position, richtung, {members, abstract,
-//     targets, option}]: WorkspaceEdit mit Änderungsanmerkung über alle
-//     betroffenen Dateien. Nach unten sucht es vorher die Verweise auf die
-//     Mitglieder (#29): Stellen außerhalb der Klasse und der gewählten
-//     Nachfahren verbieten das Verschieben. Liegt das Ziel in einer anderen
-//     Unit, ergänzt es dort die uses für die benutzten Namen (interface für
-//     Deklarationen, implementation für Rümpfe); Kreisverweise und Namen, die
-//     nur im implementation-Teil der Quelle stehen, brechen ab.
-// Die Logik liegt in Editing.MoveMember.
+﻿/// <summary>„Mitglied in Vorfahr oder Nachfahr verschieben“ über das Protokoll.</summary>
+/// <remarks>
+/// „Mitglied in Vorfahr oder Nachfahr verschieben“ über das Protokoll (#675):
+///   - Code-Aktionen „„Run“ in Vorfahr verschieben …“ (der Vorfahr liegt im
+///     Projekt, nicht in RTL/VCL) und „„Run“ in Nachfahren verschieben …“ (es
+///     gibt direkte Nachfahren im Projekt) auf einem Feld, einer Methode oder
+///     einer Property der Klassendeklaration, nur mit refactoring.moveMember.
+///     Sie tragen den Client-Befehl atlas.moveMember mit [uri, position,
+///     "up"|"down"].
+///   - atlas.server.moveMember.prepare [uri, position, richtung]: Klasse,
+///     Mitglied, Kandidaten (das Mitglied an der Stelle angehakt), Ziele
+///     (nach oben die Vorfahren des Projekts, der direkte vorgewählt; nach
+///     unten die direkten Nachfahren, alle vorgewählt) und die Wahl „andere
+///     Nachfahren überschreiben“ bzw. „abstrakte Deklaration im Vorfahr
+///     lassen“.
+///   - atlas.server.moveMember [uri, position, richtung, {members, abstract,
+///     targets, option}]: WorkspaceEdit mit Änderungsanmerkung über alle
+///     betroffenen Dateien. Nach unten sucht es vorher die Verweise auf die
+///     Mitglieder (#29): Stellen außerhalb der Klasse und der gewählten
+///     Nachfahren verbieten das Verschieben. Liegt das Ziel in einer anderen
+///     Unit, ergänzt es dort die uses für die benutzten Namen (interface für
+///     Deklarationen, implementation für Rümpfe); Kreisverweise und Namen, die
+///     nur im implementation-Teil der Quelle stehen, brechen ab.
+/// Die Logik liegt in Editing.MoveMember.</remarks>
+unit Editing.MoveMember.Protocol;
 
 interface
 

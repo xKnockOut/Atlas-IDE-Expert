@@ -1,12 +1,13 @@
-﻿unit Editing.PasteAsTypes.Protocol;
-
-// Einfügen als Delphi-Typen (#2558) über das Protokoll: Befehl atlas.server.pasteAs.
-//   [uri, line, text, {"rootName": "TRoot", "objectKind": "record"|"class"}, options?]
-//   line (0-basiert) ist die Zeile der Einfügestelle in uri (Dokument vorher geschickt); text der Inhalt der
-//   Zwischenablage; options die FormattingOptions des Editors ({tabSize, insertSpaces}), darüber gelten
-//   .editorconfig und "format". Antwort {"kind": "json"|"table", "code": "…"} mit ganzen Zeilen samt Zeilenende,
-//   {"kind": "none"} ohne erkannten Inhalt, {"kind": "tooLarge"} bei mehr als TPasteAsTypes.cMaxLength Zeichen.
-// Die Logik liegt in Editing.PasteAsTypes.
+﻿/// <summary>Einfügen als Delphi-Typen über das Protokoll: Befehl atlas.server.pasteAs.</summary>
+/// <remarks>
+/// Einfügen als Delphi-Typen (#2558) über das Protokoll: Befehl atlas.server.pasteAs.
+///   [uri, line, text, {"rootName": "TRoot", "objectKind": "record"|"class"}, options?]
+///   line (0-basiert) ist die Zeile der Einfügestelle in uri (Dokument vorher geschickt); text der Inhalt der
+///   Zwischenablage; options die FormattingOptions des Editors ({tabSize, insertSpaces}), darüber gelten
+///   .editorconfig und "format". Antwort {"kind": "json"|"table", "code": "…"} mit ganzen Zeilen samt Zeilenende,
+///   {"kind": "none"} ohne erkannten Inhalt, {"kind": "tooLarge"} bei mehr als TPasteAsTypes.cMaxLength Zeichen.
+/// Die Logik liegt in Editing.PasteAsTypes.</remarks>
+unit Editing.PasteAsTypes.Protocol;
 
 interface
 

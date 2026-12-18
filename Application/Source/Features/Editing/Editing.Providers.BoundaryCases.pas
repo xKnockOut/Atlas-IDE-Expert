@@ -1,6 +1,7 @@
-﻿unit Editing.Providers.BoundaryCases;
-
-// IEditingBoundaryCases über TBoundaryCaseReports.Report.
+﻿/// <summary>Umsetzung von IEditingBoundaryCases über TBoundaryCaseReports.Report.</summary>
+/// <remarks>
+/// IEditingBoundaryCases über TBoundaryCaseReports.Report.</remarks>
+unit Editing.Providers.BoundaryCases;
 
 interface
 
@@ -10,6 +11,7 @@ uses
 type
   TEditingBoundaryCasesProvider = class(TInterfacedObject, IEditingBoundaryCases)
   public
+    /// <inheritdoc/>
     function Report(const ARequest: TEditingBoundaryRequest; out AReport: string): Boolean;
   end;
 

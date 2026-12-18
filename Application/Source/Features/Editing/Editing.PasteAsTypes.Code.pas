@@ -1,8 +1,10 @@
-﻿unit Editing.PasteAsTypes.Code;
-
-// Einfügen als Delphi-Typen (#2558), gemeinsame Bausteine ohne Protokollbezug: Optionen, Namen (Pascal-Schreibweise,
-// Einzahl, reservierte Wörter), Art eines Werts aus Text, String-Literale und die Einrückung des erzeugten Codes.
-// Typen tragen das T der Delphi-Konvention; Konstanten und Felder von Klassen das Präfix aus naming-prefix.
+﻿/// <summary>Einfügen als Delphi-Typen: gemeinsame Bausteine ohne Protokollbezug – Optionen, Namen und Art eines
+/// Werts.</summary>
+/// <remarks>
+/// Einfügen als Delphi-Typen (#2558), gemeinsame Bausteine ohne Protokollbezug: Optionen, Namen (Pascal-Schreibweise,
+/// Einzahl, reservierte Wörter), Art eines Werts aus Text, String-Literale und die Einrückung des erzeugten Codes.
+/// Typen tragen das T der Delphi-Konvention; Konstanten und Felder von Klassen das Präfix aus naming-prefix.</remarks>
+unit Editing.PasteAsTypes.Code;
 
 interface
 
@@ -28,6 +30,7 @@ type
     LineBreak: string;
     /// <summary>Die Einfügestelle liegt in einem type-Abschnitt: ohne das Wort type.</summary>
     InTypeSection: Boolean;
+    /// <summary>Vorgaben: Wurzeltyp TRoot, Records statt Klassen, Standardpräfixe für Namen.</summary>
     class function Default: TPasteAsOptions; static;
   end;
 

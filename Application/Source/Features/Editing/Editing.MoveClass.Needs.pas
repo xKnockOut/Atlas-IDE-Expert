@@ -1,7 +1,9 @@
-﻿unit Editing.MoveClass.Needs;
-
-// Namen für „Klasse in eigene Unit verschieben“ (#103 Teil B): welche Bezeichner der verschobene Code braucht und
-// welche Namen die Ursprungs-Unit und die Klasse selbst deklarieren.
+﻿/// <summary>Namen für „Klasse in eigene Unit verschieben“: welche Bezeichner der verschobene Code braucht und welche
+/// Namen es schon gibt.</summary>
+/// <remarks>
+/// Namen für „Klasse in eigene Unit verschieben“ (#103 Teil B): welche Bezeichner der verschobene Code braucht und
+/// welche Namen die Ursprungs-Unit und die Klasse selbst deklarieren.</remarks>
+unit Editing.MoveClass.Needs;
 
 interface
 
@@ -26,6 +28,7 @@ type
     Node: TSyntaxNode;
   end;
 
+/// <summary>Bezeichner, die der Code unter ANodes braucht, in der Reihenfolge ihres Vorkommens.</summary>
 function NeedsOf(const ANodes: TArray<TSyntaxNode>): TArray<TNeed>;
 
 implementation

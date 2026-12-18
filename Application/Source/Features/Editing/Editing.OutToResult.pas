@@ -1,21 +1,23 @@
-﻿unit Editing.OutToResult;
-
-// „out-Parameter zum Rückgabewert machen“ und zurück (#2152), ohne Index und Protokoll:
-//   - TOutToResult.Offer: was am Kopf einer Routine angeboten wird. Eine Prozedur mit genau einem out-Parameter
-//     wird zur Funktion; eine Funktion bekommt statt des Rückgabewerts einen out-Parameter am Ende der Liste.
-//     Gesperrt (mit Grund): mehrere out-Parameter, out-Parameter einer Funktion, nur var-Parameter,
-//     untypisierter out-Parameter, Standardwert am Ende der Liste (Gegenrichtung).
-//   - TOutToResultFile: die Änderungen einer Datei für die Köpfe, Rümpfe und Aufrufe, die das Protokoll aus der
-//     Familie der Routine sammelt (Editing.ChangeSignature.Protocol.Family).
-//     Hin: Kopf procedure → function ohne den Parameter, Rumpf über den Syntaxbaum AName → Result (Mitglieder
-//     hinter einem Punkt und verschachtelte Routinen nicht), ein inherited ohne Namen ruft die neue Funktion
-//     und weist das Ergebnis zu, Aufrufe als Anweisung F(A, X); → X := F(A);.
-//     Zurück: Kopf function → procedure mit out AResult: T, Rumpf Result und Zuweisungen an den Funktionsnamen
-//     → AResult, Exit(X) → AResult := X; Exit, Aufrufe X := F(A); → F(A, X); (nur, wenn X eine Variable
-//     desselben Typs ist, sonst über eine Hilfsvariable), Aufrufe in Ausdrücken über eine Hilfsvariable vor der
-//     Anweisung.
-// Geht etwas nicht, wirft TOutToResultFile EOutToResult mit dem Grund. Die Namensauflösung bringt das Protokoll
-// über TOutToResultTargetKind mit.
+﻿/// <summary>„out-Parameter zum Rückgabewert machen“ und zurück, ohne Index und Protokoll: Angebot am Kopf und
+/// Änderungen je Datei.</summary>
+/// <remarks>
+/// „out-Parameter zum Rückgabewert machen“ und zurück (#2152), ohne Index und Protokoll:
+///   - TOutToResult.Offer: was am Kopf einer Routine angeboten wird. Eine Prozedur mit genau einem out-Parameter
+///     wird zur Funktion; eine Funktion bekommt statt des Rückgabewerts einen out-Parameter am Ende der Liste.
+///     Gesperrt (mit Grund): mehrere out-Parameter, out-Parameter einer Funktion, nur var-Parameter,
+///     untypisierter out-Parameter, Standardwert am Ende der Liste (Gegenrichtung).
+///   - TOutToResultFile: die Änderungen einer Datei für die Köpfe, Rümpfe und Aufrufe, die das Protokoll aus der
+///     Familie der Routine sammelt (Editing.ChangeSignature.Protocol.Family).
+///     Hin: Kopf procedure → function ohne den Parameter, Rumpf über den Syntaxbaum AName → Result (Mitglieder
+///     hinter einem Punkt und verschachtelte Routinen nicht), ein inherited ohne Namen ruft die neue Funktion
+///     und weist das Ergebnis zu, Aufrufe als Anweisung F(A, X); → X := F(A);.
+///     Zurück: Kopf function → procedure mit out AResult: T, Rumpf Result und Zuweisungen an den Funktionsnamen
+///     → AResult, Exit(X) → AResult := X; Exit, Aufrufe X := F(A); → F(A, X); (nur, wenn X eine Variable
+///     desselben Typs ist, sonst über eine Hilfsvariable), Aufrufe in Ausdrücken über eine Hilfsvariable vor der
+///     Anweisung.
+/// Geht etwas nicht, wirft TOutToResultFile EOutToResult mit dem Grund. Die Namensauflösung bringt das Protokoll
+/// über TOutToResultTargetKind mit.</remarks>
+unit Editing.OutToResult;
 
 interface
 
@@ -82,6 +84,7 @@ type
     StartOffset: Integer;
     EndOffset: Integer;
     NewText: string;
+    /// <summary>Ersetzung des Bereichs AStart (einschließlich) bis AEnd (ausschließlich) durch ANewText.</summary>
     class function Create(AStart, AEnd: Integer; const ANewText: string): TOutToResultEdit; static;
   end;
 
@@ -102,28 +105,60 @@ type
     FPreOrder: TArray<TSyntaxNode>;
     FTemporaries: TList<Integer>;
     FNames: TArray<string>;
+    /// <summary>Ortsangabe „Datei, Zeile“ für AOffset, Zeile 1-basiert.</summary>
     function Where(AOffset: Integer): string;
+    /// <summary>Bricht mit EOutToResult und dem Grund AReason ab.</summary>
     procedure Fail(const AReason: string);
+    /// <summary>Index des Tokens genau an ANamePos; -1 ohne.</summary>
     function NameToken(const ANamePos: TTextPosition): Integer;
+    /// <summary>Routine, deren Kopf das Token ANameToken enthält (vor ihrem Block); nil ohne.</summary>
     function RoutineOfHeader(ANameToken: Integer): TSyntaxNode;
+    /// <summary>Aufruf, dessen aufgerufener Ausdruck mit dem Namen an ANameOffset endet (F(…), X.F(…), inherited F(…));
+    /// nil ohne.</summary>
     function CallAt(ANameOffset: Integer): TSyntaxNode;
+    /// <summary>Text von AFrom bis ATo mit den Umbenennungen darin.</summary>
     function Slice(AFrom, ATo: Integer): string;
+    /// <summary>Index von ARoutine in der Vorordnung des Baums; -1 ohne.</summary>
     function RoutineNumber(ARoutine: TSyntaxNode): Integer;
+    /// <summary>Merkt vor, ANode durch ANewText zu ersetzen (Umbenennung im Rumpf).</summary>
     procedure AddRename(ANode: TSyntaxNode; const ANewText: string);
+    /// <summary>Hin: macht aus dem Kopf procedure eine function ohne den out-Parameter, mit dessen Typ als
+    /// Rückgabetyp.</summary>
     procedure AddForwardHeader(const AHeader: TSignatureHeader);
+    /// <summary>Hin: benennt im Rumpf den out-Parameter in Result um (ohne Mitglieder hinter einem Punkt und
+    /// verschachtelte Routinen).</summary>
     procedure AddForwardBody(ARoutine: TSyntaxNode; const AHeader: TSignatureHeader);
+    /// <summary>Hin: ein inherited ohne Namen im Rumpf ruft die neue Funktion mit allen Parametern und weist das
+    /// Ergebnis zu.</summary>
     procedure AddBareInherited(ABody: TSyntaxNode; const AHeader: TSignatureHeader);
+    /// <summary>Hin: macht aus dem Aufruf F(A, X); die Zuweisung X := F(A);; Fehler, wenn der Aufruf in einem Ausdruck
+    /// steht oder das Argument fehlt.</summary>
     procedure AddForwardCall(ACall: TSyntaxNode);
+    /// <summary>Zurück: macht aus dem Kopf function eine procedure mit out-Parameter am Ende der Liste.</summary>
     procedure AddReverseHeader(const AHeader: TSignatureHeader);
+    /// <summary>Zurück: benennt Result und Zuweisungen an den Funktionsnamen im Rumpf in den out-Parameter
+    /// um.</summary>
     procedure AddReverseBody(ARoutine: TSyntaxNode; const AHeader: TSignatureHeader);
+    /// <summary>Zurück: formt Exit(X) im Rumpf in Zuweisung an den out-Parameter und Exit um.</summary>
     procedure AddExitValues(ABody: TSyntaxNode);
+    /// <summary>Zurück: stellt den Aufruf um, als Zuweisung direkt, sonst über eine Hilfsvariable.</summary>
     procedure AddReverseCall(ACall: TSyntaxNode);
+    /// <summary>Zurück: macht aus X := F(A); den Aufruf F(A, X);, wenn X Result oder eine Variable desselben Typs ist,
+    /// sonst über eine Hilfsvariable.</summary>
     procedure AddReverseAssignment(ACall, AStatement: TSyntaxNode);
+    /// <summary>Zurück: ruft F vor der Anweisung mit einer neuen Hilfsvariablen auf und setzt diese an die Stelle des
+    /// Aufrufs.</summary>
     procedure AddReverseTemporary(ACall, AStatement: TSyntaxNode);
+    /// <summary>Text des Aufrufs ACall mit AArgument als zusätzlichem letzten Argument.</summary>
     function CallWithArgument(ACall: TSyntaxNode; const AArgument: string): string;
+    /// <summary>Freier Name für eine Hilfsvariable: m und Name der Routine, bei Bedarf mit Nummer.</summary>
     function TemporaryName: string;
+    /// <summary>Fehler, wenn der Aufruf ANode nicht vor AStatement gezogen werden kann (Schleifenkopf, hinter and/or,
+    /// Zweig eines bedingten Ausdrucks).</summary>
     procedure CheckPlace(ANode, AStatement: TSyntaxNode);
   public
+    /// <summary>Änderungen für AFileName mit Text AText und Syntaxbaum ATree (gehört dem Aufrufer) für das Angebot
+    /// AOffer.</summary>
     constructor Create(const AFileName, AText: string; ATree: TSyntaxTree; const AOffer: TOutToResultOffer;
       const AOptions: TOutToResultOptions);
     destructor Destroy; override;
@@ -133,10 +168,13 @@ type
     procedure AddCall(const ANamePos: TTextPosition);
     /// <summary>Text nach allen Änderungen.</summary>
     function NewText: string;
+    /// <summary>Datei, deren Änderungen gesammelt werden.</summary>
     property FileName: string read FFileName;
     /// <summary>Hin: Variablen, die mit dem neuen X := F(A) beginnen.</summary>
     property Locals: TArray<TOutToResultLocal> read FLocals;
+    /// <summary>Hinweise für den Benutzer, z. B. zu Hilfsvariablen.</summary>
     property Warnings: TArray<string> read FWarnings;
+    /// <summary>Zahl der umgestellten Aufrufe.</summary>
     property Calls: Integer read FCalls;
   end;
 

@@ -1,7 +1,8 @@
-﻿unit Editing.TypeAlias.Texts;
-
-// Texte von „Typalias einführen“ in beiden Sprachen (#1458). Eigene Unit, damit Editing.TypeAlias
-// unter der Grenze von metric-unit-length bleibt.
+﻿/// <summary>Texte von „Typ-Alias einführen“ in beiden Sprachen.</summary>
+/// <remarks>
+/// Texte von „Typalias einführen“ in beiden Sprachen (#1458). Eigene Unit, damit Editing.TypeAlias
+/// unter der Grenze von metric-unit-length bleibt.</remarks>
+unit Editing.TypeAlias.Texts;
 
 interface
 

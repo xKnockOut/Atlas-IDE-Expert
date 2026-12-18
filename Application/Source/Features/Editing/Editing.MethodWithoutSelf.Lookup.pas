@@ -1,15 +1,17 @@
-﻿unit Editing.MethodWithoutSelf.Lookup;
-
-// Namensauflösung für „Methode ohne Self“ (#686): Welche Namen im Rumpf
-// Instanzmitglieder sind, ob ein Interface ein Mitglied hat, welcher Helper
-// für einen Typ sichtbar ist und ob ein Name schon sichtbar ist. Mit
-// Namensauflösung über TNameResolver, sonst über die Klasse in der Datei.
-//
-// Interfaces der Vorfahrenliste: Das Mitglied zählt auch aus geerbten
-// Interfaces. Ist ein Interface unbekannt (ToolsAPI, RTL ohne Index), kann
-// die Methode zu ihm gehören und bleibt unangetastet: alle Einträge hinter dem
-// ersten (dort stehen nur Interfaces) und ein erster Eintrag der Form IFoo.
-// IInterface, IUnknown und IDispatch kennt die Unit selbst.
+﻿/// <summary>Namensauflösung für „Methode ohne Self“: Instanzmitglieder im Rumpf, Mitglieder von Interfaces und Helper
+/// für einen Typ.</summary>
+/// <remarks>
+/// Namensauflösung für „Methode ohne Self“ (#686): Welche Namen im Rumpf
+/// Instanzmitglieder sind, ob ein Interface ein Mitglied hat, welcher Helper
+/// für einen Typ sichtbar ist und ob ein Name schon sichtbar ist. Mit
+/// Namensauflösung über TNameResolver, sonst über die Klasse in der Datei.
+///
+/// Interfaces der Vorfahrenliste: Das Mitglied zählt auch aus geerbten
+/// Interfaces. Ist ein Interface unbekannt (ToolsAPI, RTL ohne Index), kann
+/// die Methode zu ihm gehören und bleibt unangetastet: alle Einträge hinter dem
+/// ersten (dort stehen nur Interfaces) und ein erster Eintrag der Form IFoo.
+/// IInterface, IUnknown und IDispatch kennt die Unit selbst.</remarks>
+unit Editing.MethodWithoutSelf.Lookup;
 
 interface
 
@@ -67,9 +69,14 @@ type
     Found: TSyntaxNode;
     InProperty: Boolean;
     InInherited: Boolean;
+    /// <summary>Durchsucht ATree an AOffset nach dem Namen AName und vermerkt, ob er in einer Property oder hinter
+    /// inherited steht.</summary>
     class function Scan(ATree: TSyntaxTree; AOffset: Integer; const AName: string): TMethodUseScan; static;
   private
+    /// <summary>True, wenn ANode der gesuchte Name genau an Offset ist.</summary>
     function IsNameAt(ANode: TSyntaxNode): Boolean;
+    /// <summary>Besucher für Walk: True (weiter absteigen), wenn ANode Offset enthält; vermerkt Property und
+    /// inherited.</summary>
     function Visit(ANode: TSyntaxNode): Boolean;
   end;
 

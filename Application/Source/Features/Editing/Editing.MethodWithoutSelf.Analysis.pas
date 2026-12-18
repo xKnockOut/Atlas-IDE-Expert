@@ -1,8 +1,10 @@
-﻿unit Editing.MethodWithoutSelf.Analysis;
-
-// Analyse für „Methode ohne Self“ (#686): ob die Methode umgewandelt werden kann, welche Namen im Rumpf die Klasse
-// brauchen und ob eine freie Routine bzw. ein Record-Helper geht. Die Umwandlung selbst steht in
-// Editing.MethodWithoutSelf.
+﻿/// <summary>Analyse für „Methode ohne Self“: ob sich die Methode umwandeln lässt und welche Ziele (class-Methode, freie
+/// Routine, Helper) gehen.</summary>
+/// <remarks>
+/// Analyse für „Methode ohne Self“ (#686): ob die Methode umgewandelt werden kann, welche Namen im Rumpf die Klasse
+/// brauchen und ob eine freie Routine bzw. ein Record-Helper geht. Die Umwandlung selbst steht in
+/// Editing.MethodWithoutSelf.</remarks>
+unit Editing.MethodWithoutSelf.Analysis;
 
 interface
 
@@ -46,12 +48,16 @@ type
     UsesClassLevel: Boolean;
     StrictName: string;
     OwnsCache: Boolean;
+    /// <summary>Analyse für AText mit dem Syntaxbaum ATree (gehört dem Aufrufer); baut Zeilentabelle und Cache selbst
+    /// und gibt sie frei.</summary>
     constructor Create(const AText: string; ATree: TSyntaxTree; const ALookup: TMethodLookup); overload;
     /// <summary>Wie oben mit Zeilentabelle und Cache des Aufrufers (gehört dem Aufrufer): Candidates prüft alle
     /// Methoden einer Datei und baute sonst beides je Methode über die ganze Datei neu.</summary>
     constructor Create(const AText: string; ATree: TSyntaxTree; const ALookup: TMethodLookup;
       const ALines: TLineTable; ACache: TLocalsCache); overload;
     destructor Destroy; override;
+    /// <summary>Prüft die Methode an AOffset nacheinander auf Routine, Kopf, Typ und Rumpf; False mit dem ersten Grund
+    /// in AReason.</summary>
     function Analyze(AOffset: Integer; out AReason: string): Boolean;
     /// <summary>Virtuell, Teil eines Interfaces, Zugriffsmethode oder Ereignis der Formulardatei?</summary>
     function DeclarationIssue: string;
@@ -59,12 +65,20 @@ type
     function HasAttributes: Boolean;
     /// <summary>Namen im Rumpf: Self, inherited, with und Instanzmitglieder verhindern die Umwandlung.</summary>
     function NamesIssue: string;
+    /// <summary>Grund, wenn ANode Self oder ein Instanzmitglied benutzt oder unbekannt ist; class- und
+    /// static-Mitglieder werden nur vermerkt; '' sonst.</summary>
     function NameIssue(ANode: TSyntaxNode): string;
+    /// <summary>Vermerkt die Benutzung eines class- bzw. static-Mitglieds, im Kopf auch, dass der Kopf den Klassentyp
+    /// braucht.</summary>
     procedure NoteStatic(ANode: TSyntaxNode; ALevel: TMemberLevel; AVisible: TIndexVisibility; AInHead: Boolean);
     /// <summary>Methodenzeiger in den Methoden der Klasse.</summary>
     function LocalUsesIssue: string;
+    /// <summary>Setzt den Grund, warum keine freie Routine geht (klassengebunden oder Name schon in der Unit); '' wenn
+    /// doch.</summary>
     procedure CheckRoutine;
+    /// <summary>Setzt Grund und Zieltyp für die Umwandlung in eine Helper-Methode.</summary>
     procedure CheckHelper;
+    /// <summary>Name der Unit aus dem Syntaxbaum.</summary>
     function UnitName: string;
     /// <summary>Als Methodenzeiger benutzt: @X, bei Prozeduren und Funktionen mit Parametern jede Verwendung als
     /// Wert.</summary>

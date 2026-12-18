@@ -1,27 +1,29 @@
-﻿unit Editing.Overloads;
-
-// Überladung anlegen (#674), ohne Index und Protokoll:
-//   - Ziel: eine Routine mit Rumpf in der Unit, Methode einer Klasse oder
-//     eines Records oder freie Routine; der Cursor steht auf ihrem Kopf in
-//     der Deklaration oder in der Implementierung. Überladungen gleichen
-//     Namens unterscheidet Atlas an den Parametertypen.
-//   - Kopie: Deklaration und Rumpf direkt hinter das Original, beide mit
-//     overload. Platzhalter: erst die Parameterliste der Kopie (in Deklaration
-//     und Implementierung verknüpft), dann der Rumpf.
-//   - Weiterleitung: die neue Überladung ohne den letzten Parameter ruft die
-//     bestehende auf und gibt für ihn den Standardwert seines Typs mit
-//     (Platzhalter); bei Funktionen mit "Result := ".
-//   - virtual, dynamic, override, abstract, reintroduce, message und final
-//     übernimmt die neue Überladung nicht. Ist das Original ein override,
-//     kommt ein Hinweis: Die neue Überladung ist nicht virtuell.
-//   - Der ///-Kommentar wird mitkopiert; bei der Weiterleitung entfällt der
-//     <param> des weggelassenen Parameters.
-//   - Die Kopie steht in Deklaration und Implementierung direkt hinter dem
-//     Original und folgt damit der Deklarationsreihenfolge (#660).
-// Das Zusammenführen von Überladungen über Standardwerte gibt es bewusst
-// nicht: Atlas legt Überladungen an, keine Standardparameter.
-// Nicht für Destruktoren, generische Routinen, abstrakte Methoden und
-// Routinen ohne Rumpf in der Unit.
+﻿/// <summary>Überladung anlegen, ohne Index und Protokoll: als Weiterleitung oder als Kopie einer Routine mit Rumpf in
+/// der Unit.</summary>
+/// <remarks>
+/// Überladung anlegen (#674), ohne Index und Protokoll:
+///   - Ziel: eine Routine mit Rumpf in der Unit, Methode einer Klasse oder
+///     eines Records oder freie Routine; der Cursor steht auf ihrem Kopf in
+///     der Deklaration oder in der Implementierung. Überladungen gleichen
+///     Namens unterscheidet Atlas an den Parametertypen.
+///   - Kopie: Deklaration und Rumpf direkt hinter das Original, beide mit
+///     overload. Platzhalter: erst die Parameterliste der Kopie (in Deklaration
+///     und Implementierung verknüpft), dann der Rumpf.
+///   - Weiterleitung: die neue Überladung ohne den letzten Parameter ruft die
+///     bestehende auf und gibt für ihn den Standardwert seines Typs mit
+///     (Platzhalter); bei Funktionen mit "Result := ".
+///   - virtual, dynamic, override, abstract, reintroduce, message und final
+///     übernimmt die neue Überladung nicht. Ist das Original ein override,
+///     kommt ein Hinweis: Die neue Überladung ist nicht virtuell.
+///   - Der ///-Kommentar wird mitkopiert; bei der Weiterleitung entfällt der
+///     &lt;param&gt; des weggelassenen Parameters.
+///   - Die Kopie steht in Deklaration und Implementierung direkt hinter dem
+///     Original und folgt damit der Deklarationsreihenfolge (#660).
+/// Das Zusammenführen von Überladungen über Standardwerte gibt es bewusst
+/// nicht: Atlas legt Überladungen an, keine Standardparameter.
+/// Nicht für Destruktoren, generische Routinen, abstrakte Methoden und
+/// Routinen ohne Rumpf in der Unit.</remarks>
+unit Editing.Overloads;
 
 interface
 
@@ -67,7 +69,9 @@ type
     ForwardReason: string;
     /// <summary>Hinweis nach dem Anlegen ('' ohne).</summary>
     Note: string;
+    /// <summary>Titel der Aktion für die Art AKind in der Sprache der Oberfläche.</summary>
     function Title(AKind: TOverloadKind): string;
+    /// <summary>Grund, warum die Art AKind nicht geht; '' wenn doch.</summary>
     function Reason(AKind: TOverloadKind): string;
   end;
 
@@ -76,6 +80,8 @@ type
   TOverloadRequest = record
     Kind: TOverloadKind;
     DefaultOf: TOverloadDefaultFunc;
+    /// <summary>Anfrage für die Art AKind; ADefaultOf liefert den Standardwert für einen weggelassenen Parameter (nil:
+    /// eingebaute Regel).</summary>
     class function Create(AKind: TOverloadKind; const ADefaultOf: TOverloadDefaultFunc): TOverloadRequest; static;
   end;
 
@@ -90,13 +96,23 @@ type
 
   TOverloads = class
   public
+    /// <summary>Titel „Überladung anlegen (Kopie)“ in der Sprache der Oberfläche.</summary>
     class function CopyTitle: string; static;
+    /// <summary>Titel „Überladung anlegen (als Weiterleitung)“ in der Sprache der Oberfläche.</summary>
     class function ForwardTitle: string; static;
+    /// <summary>Grund: Destruktoren überlädt Atlas nicht (Sprache der Oberfläche).</summary>
     class function DestructorReason: string; static;
+    /// <summary>Grund: generische Routinen überlädt Atlas nicht (Sprache der Oberfläche).</summary>
     class function GenericReason: string; static;
+    /// <summary>Grund gegen die Weiterleitung: ohne Parameter gibt es keinen, der wegfallen kann (Sprache der
+    /// Oberfläche).</summary>
     class function NoParameterReason: string; static;
+    /// <summary>Formatvorlage des Grunds gegen die Weiterleitung: der letzte Parameter (%s) ist var bzw. out.</summary>
     class function VarParameterReason: string; static;
+    /// <summary>Formatvorlage des Grunds: die Überladung Name(Parameter) gibt es schon (zwei %s).</summary>
     class function ExistsReason: string; static;
+    /// <summary>Formatvorlage des Hinweises: die neue Überladung von %s ist nicht virtuell, weil das Original eine
+    /// Methode des Vorfahren überschreibt.</summary>
     class function OverrideNote: string; static;
     /// <summary>Routine, auf deren Kopf (Deklaration oder Implementierung) APosition steht.</summary>
     class function Target(const AText: string; ATree: TSyntaxTree; const APosition: TTextPosition;

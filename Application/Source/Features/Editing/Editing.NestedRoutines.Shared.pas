@@ -1,7 +1,9 @@
-﻿unit Editing.NestedRoutines.Shared;
-
-// Gemeinsames von „Lokale Routine und Methode ineinander umwandeln“ (#663): die Texte der Aktionen in beiden
-// Sprachen und Hilfen, die Herauslösen und Einbetten beide brauchen.
+﻿/// <summary>Gemeinsames von „Lokale Routine und Methode ineinander umwandeln“: Texte der Aktionen und Hilfen für
+/// Herauslösen und Einbetten.</summary>
+/// <remarks>
+/// Gemeinsames von „Lokale Routine und Methode ineinander umwandeln“ (#663): die Texte der Aktionen in beiden
+/// Sprachen und Hilfen, die Herauslösen und Einbetten beide brauchen.</remarks>
+unit Editing.NestedRoutines.Shared;
 
 interface
 
@@ -103,15 +105,25 @@ type
     Position: TTextPosition;
     Lookup: TNestedRoutineLookup;
     Style: TFormatStyle;
+    /// <summary>Anfrage für die Routine an APosition in AText mit dem Syntaxbaum ATree (gehört dem Aufrufer),
+    /// Namensauflösung ALookup und Stil AStyle.</summary>
     class function Create(const AText: string; ATree: TSyntaxTree; const APosition: TTextPosition;
       const ALookup: TNestedRoutineLookup; const AStyle: TFormatStyle): TNestedRoutineRequest; static;
   end;
 
 /// <summary>Titel der Aktionen; die Fassade TNestedRoutines reicht sie weiter.</summary>
 function ToMethodTitle: string;
+/// <summary>Titel der Aktion „Aus Routine herauslösen“ (lokale Routine wird freie Routine) in der Sprache der
+/// Oberfläche.</summary>
 function ToUnitRoutineTitle: string;
+/// <summary>Titel der Aktion, die eine private Methode als lokale Routine einbettet, in der Sprache der
+/// Oberfläche.</summary>
 function EmbedMethodTitle: string;
+/// <summary>Titel der Aktion, die eine freie Routine in eine lokale Routine umwandelt, in der Sprache der
+/// Oberfläche.</summary>
 function EmbedRoutineTitle: string;
+/// <summary>Zusatz zum Titel für die Variante, die durchgereichte Parameter entfernt, in der Sprache der
+/// Oberfläche.</summary>
 function PassThroughSuffix: string;
 
 /// <summary>Hat der Kopf AHeader Parameter, die ParameterTexts nicht lesen konnte?</summary>

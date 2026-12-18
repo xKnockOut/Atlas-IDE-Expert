@@ -1,19 +1,21 @@
-﻿unit Editing.ReorderMember;
-
-// Mitglied in der Klassendeklaration umordnen (#2373, Ziehen in der
-// Gliederung):
-// - Die Deklaration wandert samt Doku, Attributen und Kommentarzeilen direkt
-//   darüber (ohne Leerzeile) vor bzw. hinter ein anderes Mitglied derselben
-//   Klasse. Liegt das Ziel in einem anderen Sichtbarkeitsabschnitt, gilt dort
-//   dessen Sichtbarkeit.
-// - Der Rumpf folgt nach editor.methodPlacement wie beim Einsetzen neuer
-//   Rümpfe (TMethodOrder.PlaceNew), nur für dieses Mitglied; Rümpfe in Regionen
-//   oder {$IF…}-Zweigen bleiben stehen. Mit DeclarationOnly bleibt er, wo er
-//   ist.
-// - Liegt das Ziel in einem anderen Typ, meldet Plan, ob dieser in der Unit
-//   Vorfahr („up“) oder Nachfahr („down“) ist; das Verschieben dorthin ist
-//   „Mitglied verschieben“ (#675). Sonst lehnt Plan mit Grund ab.
-// - Mitglieder, die sich eine Zeile mit einem anderen teilen, bleiben stehen.
+﻿/// <summary>Mitglied in der Klassendeklaration umordnen: die Deklaration wandert samt Doku, Attributen und
+/// Kommentarzeilen.</summary>
+/// <remarks>
+/// Mitglied in der Klassendeklaration umordnen (#2373, Ziehen in der
+/// Gliederung):
+/// - Die Deklaration wandert samt Doku, Attributen und Kommentarzeilen direkt
+///   darüber (ohne Leerzeile) vor bzw. hinter ein anderes Mitglied derselben
+///   Klasse. Liegt das Ziel in einem anderen Sichtbarkeitsabschnitt, gilt dort
+///   dessen Sichtbarkeit.
+/// - Der Rumpf folgt nach editor.methodPlacement wie beim Einsetzen neuer
+///   Rümpfe (TMethodOrder.PlaceNew), nur für dieses Mitglied; Rümpfe in Regionen
+///   oder {$IF…}-Zweigen bleiben stehen. Mit DeclarationOnly bleibt er, wo er
+///   ist.
+/// - Liegt das Ziel in einem anderen Typ, meldet Plan, ob dieser in der Unit
+///   Vorfahr („up“) oder Nachfahr („down“) ist; das Verschieben dorthin ist
+///   „Mitglied verschieben“ (#675). Sonst lehnt Plan mit Grund ab.
+/// - Mitglieder, die sich eine Zeile mit einem anderen teilen, bleiben stehen.</remarks>
+unit Editing.ReorderMember;
 
 interface
 
@@ -47,6 +49,7 @@ type
     NewVisibility: string;
     /// <summary>Der Rumpf ist mitgewandert.</summary>
     BodyMoved: Boolean;
+    /// <summary>True, wenn das Mitglied dabei in einen anderen Sichtbarkeitsabschnitt kommt.</summary>
     function VisibilityChanged: Boolean;
   end;
 

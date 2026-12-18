@@ -1,19 +1,20 @@
-﻿unit Editing.PropertyCases;
-
-// Fester Fall einer Eigenschaft als Regressionstest (#2629). Eine Eigenschaftsprüfung (Vorlage
-// Atlas.Testing.Properties) meldet den verkleinerten Gegenfall; Atlas legt neben der Testmethode der Eigenschaft eine
-// neue Methode an, die den Fall mit TProperty.Pin festhält und die Eigenschaft noch einmal nur mit ihm aufruft:
-//   procedure TTestFormatter.FormatIsIdempotentPinned;
-//   begin
-//     TProperty.Pin<string>('unit A; var B: (*{*) Integer; end.');
-//     FormatIsIdempotent;
-//   end;
-// Befehl atlas.server.propertyCase [uri, zeile, typ, fall]:
-//   uri, zeile: die Testmethode der Eigenschaft in der Testunit (zeile 0-basiert, irgendwo in der Methode);
-//   typ: Typname des Erzeugers wie in der Zeile ##atlas-property (type=); fall: der Fall als Pascal-Ausdruck (case=).
-// Antwort: { uri, method, edit: WorkspaceEdit | null, reason }; ein Edit für die ganze Testunit (ein
-// Rückgängig-Schritt).
-// Wie die TestCase-Tabelle (#1879) liest der Befehl nur und läuft nebenläufig; den Text liefert die Shell.
+﻿/// <summary>Fester Fall einer Eigenschaftsprüfung als Regressionstest in der Testunit.</summary>
+/// <remarks>
+/// Fester Fall einer Eigenschaft als Regressionstest (#2629). Eine Eigenschaftsprüfung (Vorlage
+/// Atlas.Testing.Properties) meldet den verkleinerten Gegenfall; Atlas legt neben der Testmethode der Eigenschaft eine
+/// neue Methode an, die den Fall mit TProperty.Pin festhält und die Eigenschaft noch einmal nur mit ihm aufruft:
+///   procedure TTestFormatter.FormatIsIdempotentPinned;
+///   begin
+///     TProperty.Pin&lt;string&gt;('unit A; var B: (*{*) Integer; end.');
+///     FormatIsIdempotent;
+///   end;
+/// Befehl atlas.server.propertyCase [uri, zeile, typ, fall]:
+///   uri, zeile: die Testmethode der Eigenschaft in der Testunit (zeile 0-basiert, irgendwo in der Methode);
+///   typ: Typname des Erzeugers wie in der Zeile ##atlas-property (type=); fall: der Fall als Pascal-Ausdruck (case=).
+/// Antwort: { uri, method, edit: WorkspaceEdit | null, reason }; ein Edit für die ganze Testunit (ein
+/// Rückgängig-Schritt).
+/// Wie die TestCase-Tabelle (#1879) liest der Befehl nur und läuft nebenläufig; den Text liefert die Shell.</remarks>
+unit Editing.PropertyCases;
 
 interface
 
@@ -45,6 +46,8 @@ type
     /// <summary>Übernimmt den Fall in die Testunit AText neben die Testmethode an ALine (0-basiert).</summary>
     class function Plan(const AText: string; ALine: Integer; const ATypeName, ACase: string): TPropertyCasePlan;
       static;
+    /// <summary>Befehl atlas.server.propertyCase [uri, zeile, typ, fall]: Plan als JSON; Fehler bei falschen Argumenten
+    /// oder nicht lesbarer Datei.</summary>
     class function Execute(const AArguments: TJSONArray; const AReadText: TDocumentReadText): TJSONValue; static;
   end;
 

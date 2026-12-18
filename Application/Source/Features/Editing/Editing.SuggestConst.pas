@@ -1,17 +1,19 @@
-﻿unit Editing.SuggestConst;
-
-// Glühbirne „Als Konstante deklarieren“ (#712, refactoring.suggestConst): Eine
-// lokale Variable, die genau einmal sicher geschrieben und nie womöglich
-// geändert wird (TReassignedSymbol.IsConstCandidate), wird eine
-// Inline-Konstante.
-//   - var X := E; bzw. var X: T := E;  ->  const X = E; bzw. const X: T = E;
-//   - X aus dem var-Abschnitt mit genau einer Zuweisung X := E; direkt im
-//     Rumpf der Routine (nicht in einer Schleife oder Verzweigung), vor der
-//     keine Stelle X liest: An der Zuweisung steht const X: T = E; mit dem
-//     Typ aus dem var-Abschnitt (der Wert behält so seinen Typ), der Eintrag
-//     im var-Abschnitt verschwindet. Nennt eine verschachtelte Routine X,
-//     bleibt es bei der Variablen: Sie sähe die Inline-Konstante nicht.
-// Ob die Sprachversion Inline-Konstanten kennt, prüft der Aufrufer.
+﻿/// <summary>Glühbirne „Als Konstante deklarieren“ für eine lokale Variable, die genau einmal geschrieben und nie
+/// geändert wird.</summary>
+/// <remarks>
+/// Glühbirne „Als Konstante deklarieren“ (#712, refactoring.suggestConst): Eine
+/// lokale Variable, die genau einmal sicher geschrieben und nie womöglich
+/// geändert wird (TReassignedSymbol.IsConstCandidate), wird eine
+/// Inline-Konstante.
+///   - var X := E; bzw. var X: T := E;  -&gt;  const X = E; bzw. const X: T = E;
+///   - X aus dem var-Abschnitt mit genau einer Zuweisung X := E; direkt im
+///     Rumpf der Routine (nicht in einer Schleife oder Verzweigung), vor der
+///     keine Stelle X liest: An der Zuweisung steht const X: T = E; mit dem
+///     Typ aus dem var-Abschnitt (der Wert behält so seinen Typ), der Eintrag
+///     im var-Abschnitt verschwindet. Nennt eine verschachtelte Routine X,
+///     bleibt es bei der Variablen: Sie sähe die Inline-Konstante nicht.
+/// Ob die Sprachversion Inline-Konstanten kennt, prüft der Aufrufer.</remarks>
+unit Editing.SuggestConst;
 
 interface
 

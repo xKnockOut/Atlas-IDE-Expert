@@ -1,21 +1,22 @@
-﻿unit Editing.TestUnits.Protocol;
-
-// Testunits über das Protokoll (#274, #189):
-//   - Code-Aktion „DUnitX-Testunit für TFoo anlegen“ auf einer Klasse: ein
-//     WorkspaceEdit mit documentChanges legt <Unit>.Tests.pas an (Muster
-//     "testUnits.pattern") und trägt sie in uses der .dpr und als
-//     DCCReference in die .dproj des Testprojekts ein; danach öffnet der
-//     Client sie (Befehl atlas.openFile).
-//   - Code-Aktion „Zur Testunit wechseln“ bzw. „Zur Unit wechseln“, wenn das
-//     Gegenstück existiert.
-//   - Code-Aktion „Testfall für TFoo.Bar anlegen“ an einer Methode oder Routine
-//     (#1226): Entwurf mit Aufruf und Platzhalter-Prüfungen in der Testunit;
-//     fehlt sie, entsteht sie wie oben mit dem Entwurf statt Assert.Fail.
-//   - Befehl atlas.server.testUnit [uri, zeile?]: Gegenstück der Unit für den
-//     Befehl „Zwischen Unit und Testunit wechseln“ und die Code Lens des
-//     Plugins, samt Edit zum Anlegen, wenn es fehlt.
-// Testprojekt, Index und Dateien liefert TTestUnitContextProvider; die Logik
-// der Namen und des Gerüsts liegt in Editing.TestUnits.
+﻿/// <summary>Testunits über das Protokoll: Testunit anlegen und zwischen Unit und Testunit wechseln.</summary>
+/// <remarks>
+/// Testunits über das Protokoll (#274, #189):
+///   - Code-Aktion „DUnitX-Testunit für TFoo anlegen“ auf einer Klasse: ein
+///     WorkspaceEdit mit documentChanges legt &lt;Unit&gt;.Tests.pas an (Muster
+///     "testUnits.pattern") und trägt sie in uses der .dpr und als
+///     DCCReference in die .dproj des Testprojekts ein; danach öffnet der
+///     Client sie (Befehl atlas.openFile).
+///   - Code-Aktion „Zur Testunit wechseln“ bzw. „Zur Unit wechseln“, wenn das
+///     Gegenstück existiert.
+///   - Code-Aktion „Testfall für TFoo.Bar anlegen“ an einer Methode oder Routine
+///     (#1226): Entwurf mit Aufruf und Platzhalter-Prüfungen in der Testunit;
+///     fehlt sie, entsteht sie wie oben mit dem Entwurf statt Assert.Fail.
+///   - Befehl atlas.server.testUnit [uri, zeile?]: Gegenstück der Unit für den
+///     Befehl „Zwischen Unit und Testunit wechseln“ und die Code Lens des
+///     Plugins, samt Edit zum Anlegen, wenn es fehlt.
+/// Testprojekt, Index und Dateien liefert TTestUnitContextProvider; die Logik
+/// der Namen und des Gerüsts liegt in Editing.TestUnits.</remarks>
+unit Editing.TestUnits.Protocol;
 
 interface
 
@@ -90,15 +91,25 @@ type
   private
     FStore: IDocumentStore;
     FContextFor: TTestUnitContextProvider;
+    /// <summary>Ziel zur Datei AUri an ALine; offene Dokumente über den geteilten Syntaxbaum, sonst über ReadText des
+    /// Kontexts.</summary>
     function ResolveUri(const AUri: string; ALine: Integer; const AContext: TTestUnitContext): TTestUnitTarget;
+    /// <summary>Text und Tokens von AUri, offenes Dokument vor der Platte; False, wenn sie sich nicht lesen
+    /// lässt.</summary>
     function SourceOf(const AUri: string; const AContext: TTestUnitContext; out AText: string;
       out ATokens: TArray<TPascalToken>): Boolean;
+    /// <summary>Text von AFileName; ungespeicherte Änderungen einer offenen Datei zählen.</summary>
     function TextOf(const AFileName: string; const AContext: TTestUnitContext): string;
+    /// <summary>Ort für den Testentwurf zur Methode an ALine; False, wenn es dort keinen gibt.</summary>
     function PlaceFor(const AUri: string; ALine: Integer; const AContext: TTestUnitContext;
       const ATarget: TTestUnitTarget; out APlace: TTestDraftPlace): Boolean;
+    /// <summary>Code-Aktion, die den Testentwurf für die Methode an ALine in die Testunit schreibt; nil ohne Entwurf.
+    /// Der Aufrufer übernimmt das Objekt.</summary>
     function DraftAction(const AUri: string; ALine: Integer; const AContext: TTestUnitContext;
       const ATarget: TTestUnitTarget): TJSONObject;
   public
+    /// <summary>Protokoll über den Dokumentspeicher AStore; AContextFor liefert den Kontext der Testunits je
+    /// Datei.</summary>
     constructor Create(const AStore: IDocumentStore; const AContextFor: TTestUnitContextProvider);
     /// <summary>Gegenstück der Unit AFileName mit Text AText; ALine 0-basiert, -1 = ohne Zeile.</summary>
     class function Resolve(const AFileName, AText: string; ALine: Integer;

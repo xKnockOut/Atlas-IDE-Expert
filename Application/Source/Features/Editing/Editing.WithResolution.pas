@@ -1,19 +1,21 @@
-﻿unit Editing.WithResolution;
-
-// „with auflösen“ (#50, Teil C) ohne Protokollbezug: Jeder Bezeichner im
-// Rumpf, der zu einem Mitglied eines with-Ausdrucks gehört, bekommt diesen
-// Ausdruck vorangestellt; danach entfällt der with-Kopf. Steht der Rumpf als
-// begin … end in einer Anweisungsliste, entfallen auch begin und end, und
-// die Anweisungen rücken eine Ebene nach links.
-//
-// Wem ein Bezeichner gehört, sagt TWithOwnerLookup (Namensauflösung des
-// Servers: innerstes Element zuerst, bei with A, B also B vor A, dann der
-// umgebende Gültigkeitsbereich). Ist ein Bezeichner nicht eindeutig
-// auflösbar, gibt es die Aktion nicht. Einfache Ketten (A, A.B, A[I]) werden
-// so vorangestellt; ein aufwendiger Ausdruck (Aufruf, Typumwandlung) kommt
-// vorher in eine lokale Variable, wenn sein Typ eine Klasse oder ein
-// Interface ist. Bei Records würde die Kopie die Bedeutung ändern: dann gibt
-// es die Aktion nicht.
+﻿/// <summary>„with auflösen“ ohne Protokollbezug: jeder Bezeichner, der zu einem with-Ausdruck gehört, bekommt ihn
+/// vorangestellt.</summary>
+/// <remarks>
+/// „with auflösen“ (#50, Teil C) ohne Protokollbezug: Jeder Bezeichner im
+/// Rumpf, der zu einem Mitglied eines with-Ausdrucks gehört, bekommt diesen
+/// Ausdruck vorangestellt; danach entfällt der with-Kopf. Steht der Rumpf als
+/// begin … end in einer Anweisungsliste, entfallen auch begin und end, und
+/// die Anweisungen rücken eine Ebene nach links.
+///
+/// Wem ein Bezeichner gehört, sagt TWithOwnerLookup (Namensauflösung des
+/// Servers: innerstes Element zuerst, bei with A, B also B vor A, dann der
+/// umgebende Gültigkeitsbereich). Ist ein Bezeichner nicht eindeutig
+/// auflösbar, gibt es die Aktion nicht. Einfache Ketten (A, A.B, A[I]) werden
+/// so vorangestellt; ein aufwendiger Ausdruck (Aufruf, Typumwandlung) kommt
+/// vorher in eine lokale Variable, wenn sein Typ eine Klasse oder ein
+/// Interface ist. Bei Records würde die Kopie die Bedeutung ändern: dann gibt
+/// es die Aktion nicht.</remarks>
+unit Editing.WithResolution;
 
 interface
 
@@ -64,6 +66,8 @@ type
     class function Resolve(const AText: string; ATree: TSyntaxTree; AWith: TSyntaxNode;
       const ALookup: TWithOwnerLookup; const AOptions: TExtractOptions; out AResolved: TWithResolved): Boolean;
       overload; static;
+    /// <summary>Wie Resolve mit TWithResolved, liefert nur die Code-Aktion; False, wenn es nicht geht (Grund
+    /// entfällt).</summary>
     class function Resolve(const AText: string; ATree: TSyntaxTree; AWith: TSyntaxNode;
       const ALookup: TWithOwnerLookup; const AOptions: TExtractOptions; out AAction: TCodeAction): Boolean;
       overload; static;

@@ -1,8 +1,10 @@
-﻿unit Editing.TypeAlias.Shared;
-
-// Gemeinsames von „Typ-Alias einführen und auflösen“ (#681): Hilfen für Knoten, Abschnitte und generische
-// Parameter, die Zielsuche, Einführen und Auflösen brauchen, und das Sammeln der Änderungen je Datei. Dazu die
-// Typen der Familie, Schlüssel und Zielsuche; die Fassade Editing.TypeAlias leitet sie nur weiter (#3901).
+﻿/// <summary>Gemeinsames von „Typ-Alias einführen und auflösen“: Hilfen für Knoten, Abschnitte und generische
+/// Parameter.</summary>
+/// <remarks>
+/// Gemeinsames von „Typ-Alias einführen und auflösen“ (#681): Hilfen für Knoten, Abschnitte und generische
+/// Parameter, die Zielsuche, Einführen und Auflösen brauchen, und das Sammeln der Änderungen je Datei. Dazu die
+/// Typen der Familie, Schlüssel und Zielsuche; die Fassade Editing.TypeAlias leitet sie nur weiter (#3901).</remarks>
+unit Editing.TypeAlias.Shared;
 
 interface
 
@@ -81,6 +83,8 @@ type
     Name: string;
     Scope: TTypeAliasScope;
     Lookup: TTypeAliasLookup;
+    /// <summary>Anfrage für den Typausdruck an APosition mit dem Aliasnamen AName, Umfang AScope und Namensauflösung
+    /// ALookup.</summary>
     class function Create(const APosition: TTextPosition; const AName: string; AScope: TTypeAliasScope;
       const ALookup: TTypeAliasLookup): TTypeAliasRequest; static;
   end;

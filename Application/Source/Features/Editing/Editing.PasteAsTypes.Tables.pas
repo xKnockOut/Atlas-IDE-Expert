@@ -1,9 +1,11 @@
-﻿unit Editing.PasteAsTypes.Tables;
-
-// Einfügen als Delphi-Typen (#2558), Tabelle → Konstante: CSV (Komma oder Semikolon, Felder in "…" mit "" für ein
-// Anführungszeichen), TSV und Markdown-Tabellen. Die erste Zeile ist der Kopf und gibt die Feldnamen; der Typ einer
-// Spalte folgt aus ihren Werten (leere Zellen zählen nicht). Ergebnis: ein Record-Typ mit einem Feld je Spalte und
-// const cName: array[0..n-1] of TZeile = ((…), (…)); mit sauber gequoteten Texten.
+﻿/// <summary>Einfügen als Delphi-Typen aus Tabellen: CSV, TSV und Markdown-Tabellen werden zu einer
+/// Konstanten.</summary>
+/// <remarks>
+/// Einfügen als Delphi-Typen (#2558), Tabelle → Konstante: CSV (Komma oder Semikolon, Felder in "…" mit "" für ein
+/// Anführungszeichen), TSV und Markdown-Tabellen. Die erste Zeile ist der Kopf und gibt die Feldnamen; der Typ einer
+/// Spalte folgt aus ihren Werten (leere Zellen zählen nicht). Ergebnis: ein Record-Typ mit einem Feld je Spalte und
+/// const cName: array[0..n-1] of TZeile = ((…), (…)); mit sauber gequoteten Texten.</remarks>
+unit Editing.PasteAsTypes.Tables;
 
 interface
 

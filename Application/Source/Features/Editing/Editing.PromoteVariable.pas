@@ -1,23 +1,24 @@
-﻿unit Editing.PromoteVariable;
-
-// Lokale Variable und Feld ineinander umwandeln (#668):
-//   In Feld umwandeln (auf einer lokalen Variablen oder Inline-Variablen einer
-//     Methode, auch in Records): Vorschlag F + Name ohne L- bzw. m-Präfix
-//     (LLineNo → FLineNo). Das Feld steht hinter dem letzten Feld des
-//     private-Abschnitts (legt ihn an, wenn er fehlt), die Verwendungen in der
-//     Methode werden umbenannt, die Deklaration entfällt; eine Initialisierung
-//     (var X := 0) bleibt als Zuweisung. Der Typ einer Inline-Variablen ohne
-//     Typangabe kommt aus TPromoteLookup.InlineType (#453). Wird die Variable
-//     in der Methode erzeugt und freigegeben oder ruft die Methode sich selbst
-//     auf, gibt es eine Warnung.
-//   In lokale Variable umwandeln (auf einem privaten Feld, in der Klasse oder
-//     an einer Verwendung): nur, wenn das Feld ausschließlich in einer Methode
-//     benutzt wird, dort nicht in einer lokalen Routine, und die Methode es
-//     auf jedem Weg zuerst schreibt (Kontrollfluss #143, am umgewandelten
-//     Text geprüft). Nicht für Felder mit Property, published-Felder, class
-//     var, Felder in der Formulardatei und rekursive Methoden.
-// Ein Name, der schon ein Mitglied ist oder in den Methoden der Klasse etwas
-// anderes bedeutet, wird mit Grund abgelehnt. Das Ergebnis muss parsen.
+﻿/// <summary>Lokale Variable und Feld ineinander umwandeln.</summary>
+/// <remarks>
+/// Lokale Variable und Feld ineinander umwandeln (#668):
+///   In Feld umwandeln (auf einer lokalen Variablen oder Inline-Variablen einer
+///     Methode, auch in Records): Vorschlag F + Name ohne L- bzw. m-Präfix
+///     (LLineNo → FLineNo). Das Feld steht hinter dem letzten Feld des
+///     private-Abschnitts (legt ihn an, wenn er fehlt), die Verwendungen in der
+///     Methode werden umbenannt, die Deklaration entfällt; eine Initialisierung
+///     (var X := 0) bleibt als Zuweisung. Der Typ einer Inline-Variablen ohne
+///     Typangabe kommt aus TPromoteLookup.InlineType (#453). Wird die Variable
+///     in der Methode erzeugt und freigegeben oder ruft die Methode sich selbst
+///     auf, gibt es eine Warnung.
+///   In lokale Variable umwandeln (auf einem privaten Feld, in der Klasse oder
+///     an einer Verwendung): nur, wenn das Feld ausschließlich in einer Methode
+///     benutzt wird, dort nicht in einer lokalen Routine, und die Methode es
+///     auf jedem Weg zuerst schreibt (Kontrollfluss #143, am umgewandelten
+///     Text geprüft). Nicht für Felder mit Property, published-Felder, class
+///     var, Felder in der Formulardatei und rekursive Methoden.
+/// Ein Name, der schon ein Mitglied ist oder in den Methoden der Klasse etwas
+/// anderes bedeutet, wird mit Grund abgelehnt. Das Ergebnis muss parsen.</remarks>
+unit Editing.PromoteVariable;
 
 interface
 
@@ -71,13 +72,17 @@ type
     Lookup: TPromoteLookup;
     Style: TFormatStyle;
     Name: string;
+    /// <summary>Anfrage für die Stelle APosition mit Namensauflösung ALookup, Stil AStyle und dem neuen Namen
+    /// AName.</summary>
     class function Create(const APosition: TTextPosition; const ALookup: TPromoteLookup; const AStyle: TFormatStyle;
       const AName: string): TPromoteRequest; static;
   end;
 
   TPromoteVariable = class
   public
+    /// <summary>Titel der Aktion, die in ein Feld umwandelt, in der Sprache der Oberfläche.</summary>
     class function ToFieldTitle: string; static;
+    /// <summary>Titel der Aktion, die in eine lokale Variable umwandelt, in der Sprache der Oberfläche.</summary>
     class function ToLocalTitle: string; static;
     /// <summary>F + Name ohne L- bzw. m-Präfix: LLineNo → FLineNo, mCount → FCount, Total → FTotal.</summary>
     class function FieldName(const ALocal: string): string; static;

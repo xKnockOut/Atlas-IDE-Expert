@@ -1,15 +1,17 @@
-﻿unit Editing.ReorderMember.Protocol;
-
-// Befehl atlas.server.reorderMember (#2373): Mitglied in seiner Klasse
-// umordnen, aus der Gliederung per Ziehen oder Strg+Alt+↑/↓.
-// Argumente: [uri, Position des Mitglieds, Position des Ziels,
-//             {"after": bool, "declarationOnly": bool, "mode": "grouped"|…}]
-//   "mode" ist editor.methodPlacement des Plugins; "off" lässt den Rumpf stehen.
-// Antwort: {"edit": WorkspaceEdit, "name", "target", "from", "to",
-//           "visibilityChanged", "bodyMoved", "moveMember": ""}
-// Liegt das Ziel in einem Vorfahr bzw. Nachfahr derselben Unit, kommt ohne
-// "edit" nur "moveMember": "up" bzw. "down"; das Plugin öffnet dann „Mitglied
-// verschieben“. Alles andere, was nicht geht, meldet EJsonRpcError mit Grund.
+﻿/// <summary>Befehl atlas.server.reorderMember: Mitglied in seiner Klasse umordnen (Ziehen in der Gliederung oder
+/// Strg+Alt+↑/↓).</summary>
+/// <remarks>
+/// Befehl atlas.server.reorderMember (#2373): Mitglied in seiner Klasse
+/// umordnen, aus der Gliederung per Ziehen oder Strg+Alt+↑/↓.
+/// Argumente: [uri, Position des Mitglieds, Position des Ziels,
+///             {"after": bool, "declarationOnly": bool, "mode": "grouped"|…}]
+///   "mode" ist editor.methodPlacement des Plugins; "off" lässt den Rumpf stehen.
+/// Antwort: {"edit": WorkspaceEdit, "name", "target", "from", "to",
+///           "visibilityChanged", "bodyMoved", "moveMember": ""}
+/// Liegt das Ziel in einem Vorfahr bzw. Nachfahr derselben Unit, kommt ohne
+/// "edit" nur "moveMember": "up" bzw. "down"; das Plugin öffnet dann „Mitglied
+/// verschieben“. Alles andere, was nicht geht, meldet EJsonRpcError mit Grund.</remarks>
+unit Editing.ReorderMember.Protocol;
 
 interface
 

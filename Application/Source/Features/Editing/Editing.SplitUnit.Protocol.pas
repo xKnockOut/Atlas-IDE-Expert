@@ -1,18 +1,19 @@
-﻿unit Editing.SplitUnit.Protocol;
-
-// „Unit aufteilen“ über das Protokoll (#2154, Stufe 2):
-//   - Code-Aktion „Unit aufteilen …“ auf der Zeile unit, wenn die Unit länger ist als die Grenze der Längenmetrik
-//     (metric-unit-length) und refactoring.splitUnit an ist. Sie trägt den Client-Befehl atlas.splitUnit [uri];
-//     das Plugin öffnet das Fenster.
-//   - Befehl atlas.server.splitUnit [uri, {"groups"}]: ohne groups der Vorschlag (TUnitSplitter.Propose), mit
-//     groups ([{"unit", "members"}]) die Zuordnung des Benutzers durchgerechnet (Evaluate); Antwort wie split_unit
-//     im JSON-Format (Atlas.Common.Architecture.UnitSplit.Report).
-//   - Befehl atlas.server.splitUnit.apply [uri, {"groups"}]: {"edit": WorkspaceEdit, "files": [URI der neuen
-//     Units], "warnings"}. Die Ausgangsunit wird umgeschrieben, die neuen Units entstehen neben ihr und kommen in
-//     .dpr bzw. .dpk und .dproj; Units des Projekts, die die Ausgangsunit einbinden und einen gewanderten Namen
-//     verwenden, binden die neuen Units ein. Companions (#3851): andere Projektdateien und Listen führen die neuen
-//     Units nach der Zeile der Ausgangsunit, bei anderen Dateien, die sie nennen, steht ein Hinweis.
-// Die Logik liegt in Atlas.Common.Architecture.UnitSplit (Gruppen), .Writer (Texte) und .Clients (uses).
+﻿/// <summary>„Unit aufteilen“ über das Protokoll: Code-Aktion auf der Zeile unit, wenn die Unit zu lang ist.</summary>
+/// <remarks>
+/// „Unit aufteilen“ über das Protokoll (#2154, Stufe 2):
+///   - Code-Aktion „Unit aufteilen …“ auf der Zeile unit, wenn die Unit länger ist als die Grenze der Längenmetrik
+///     (metric-unit-length) und refactoring.splitUnit an ist. Sie trägt den Client-Befehl atlas.splitUnit [uri];
+///     das Plugin öffnet das Fenster.
+///   - Befehl atlas.server.splitUnit [uri, {"groups"}]: ohne groups der Vorschlag (TUnitSplitter.Propose), mit
+///     groups ([{"unit", "members"}]) die Zuordnung des Benutzers durchgerechnet (Evaluate); Antwort wie split_unit
+///     im JSON-Format (Atlas.Common.Architecture.UnitSplit.Report).
+///   - Befehl atlas.server.splitUnit.apply [uri, {"groups"}]: {"edit": WorkspaceEdit, "files": [URI der neuen
+///     Units], "warnings"}. Die Ausgangsunit wird umgeschrieben, die neuen Units entstehen neben ihr und kommen in
+///     .dpr bzw. .dpk und .dproj; Units des Projekts, die die Ausgangsunit einbinden und einen gewanderten Namen
+///     verwenden, binden die neuen Units ein. Companions (#3851): andere Projektdateien und Listen führen die neuen
+///     Units nach der Zeile der Ausgangsunit, bei anderen Dateien, die sie nennen, steht ein Hinweis.
+/// Die Logik liegt in Atlas.Common.Architecture.UnitSplit (Gruppen), .Writer (Texte) und .Clients (uses).</remarks>
+unit Editing.SplitUnit.Protocol;
 
 interface
 

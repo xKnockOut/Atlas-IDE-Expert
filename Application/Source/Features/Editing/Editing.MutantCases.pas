@@ -1,24 +1,29 @@
-﻿unit Editing.MutantCases;
-
-// Testwerte zu einer überlebenden Mutante (#2406): Welche Eingaben lassen Original und Mutante verschieden
-// entscheiden? Der Mutationslauf (#1460) kennt von einer Mutante Operator, Zeile, Original und Ersatz; hier wird
-// daraus mit dem Syntaxbaum der Unit ein Fall im Format der Grenzfälle (#2173, Editing.BoundaryCases), den
-// atlas.server.boundaryTests als [TestCase] in die Testunit schreibt. Statisch und ohne Namensauflösung; nie ein
-// geratener Wert: Was sich nicht bestimmen lässt, bleibt ein Gerüst mit Hinweis.
-//
-// Je Operator (Kennung wie im Mutationslauf):
-//   boundary    < <-> <=, > <-> >=: der Grenzwert, bei Parameter gegen Konstante der Grenzfall „auf der Grenze“,
-//               bei Parameter gegen Parameter beide gleich (nur ganze Zahlen, Gleitkomma, Text);
-//   equality    = <-> <>: ein Treffer und ein Nicht-Treffer (Fälle der Bedingung, bei zwei Parametern gleich und
-//               verschieden);
-//   logical     and <-> or: genau eine Seite gilt (beide Richtungen), wenn sich jede Seite ansteuern lässt
-//               (Boolean-Parameter, not davor, Parameter gegen ganze Zahl bzw. Text mit =, <>, <, <=, >, >=);
-//   not         not entfernen: die Bedingung gilt und gilt nicht;
-//   arithmetic  + <-> -: ein Operand ungleich 0 (rechts ein Parameter auf 1 bzw. links ein Parameter auf 2);
-//   increment   x + 1 bzw. x - 1 wird x: der Parameter links auf 2;
-//   boolean, number, statement, exit: kein Wert bestimmbar, nur ein neutraler Fall mit Hinweis, was zu prüfen
-//               wäre (bei Routinen ohne Parameter nur der Hinweis).
-// Werte stehen in der Schreibweise von DUnitX-[TestCase] (Strings ohne Hochkommas).
+﻿/// <summary>Testwerte zu einer überlebenden Mutante: welche Eingaben Original und Mutante verschieden entscheiden
+/// lassen.</summary>
+/// <remarks>
+/// Testwerte zu einer überlebenden Mutante (#2406): Welche Eingaben lassen Original und Mutante verschieden
+/// entscheiden? Der Mutationslauf (#1460) kennt von einer Mutante Operator, Zeile, Original und Ersatz; hier wird
+/// daraus mit dem Syntaxbaum der Unit ein Fall im Format der Grenzfälle (#2173, Editing.BoundaryCases), den
+/// atlas.server.boundaryTests als [TestCase] in die Testunit schreibt. Statisch und ohne Namensauflösung; nie ein
+/// geratener Wert: Was sich nicht bestimmen lässt, bleibt ein Gerüst mit Hinweis.
+///
+/// Je Operator (Kennung wie im Mutationslauf):
+///   boundary    &lt; &lt;-&gt; &lt;=, &gt; &lt;-&gt; &gt;=: der Grenzwert, bei Parameter gegen Konstante der Grenzfall
+///   „auf der Grenze“,
+///               bei Parameter gegen Parameter beide gleich (nur ganze Zahlen, Gleitkomma, Text);
+///   equality    = &lt;-&gt; &lt;&gt;: ein Treffer und ein Nicht-Treffer (Fälle der Bedingung, bei zwei Parametern
+///   gleich und
+///               verschieden);
+///   logical     and &lt;-&gt; or: genau eine Seite gilt (beide Richtungen), wenn sich jede Seite ansteuern lässt
+///               (Boolean-Parameter, not davor, Parameter gegen ganze Zahl bzw. Text mit =, &lt;&gt;, &lt;, &lt;=,
+///               &gt;, &gt;=);
+///   not         not entfernen: die Bedingung gilt und gilt nicht;
+///   arithmetic  + &lt;-&gt; -: ein Operand ungleich 0 (rechts ein Parameter auf 1 bzw. links ein Parameter auf 2);
+///   increment   x + 1 bzw. x - 1 wird x: der Parameter links auf 2;
+///   boolean, number, statement, exit: kein Wert bestimmbar, nur ein neutraler Fall mit Hinweis, was zu prüfen
+///               wäre (bei Routinen ohne Parameter nur der Hinweis).
+/// Werte stehen in der Schreibweise von DUnitX-[TestCase] (Strings ohne Hochkommas).</remarks>
+unit Editing.MutantCases;
 
 interface
 

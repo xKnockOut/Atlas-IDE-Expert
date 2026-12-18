@@ -1,21 +1,22 @@
-﻿unit Editing.ProjectCommands;
-
-// Schnellbefehle für Projekt und Navigation (#301) im Rahmen aus #293:
-//   /define SYMBOL     SYMBOL in DCC_Define der aktiven Konfiguration der .dproj
-//   /define! SYMBOL    dasselbe in der Basiskonfiguration, gilt damit für alle
-//   /searchpath Pfad   Ordner relativ zur .dproj in DCC_UnitSearchPath der Basis
-//   /config Release Win64  Konfiguration und Plattform umschalten (#46)
-//   /dfm               aus Ereignis-Handler bzw. Formularmethode in die DFM springen
-//   /unit Name         neue Unit neben der Datei anlegen, in .dpr/.dpk und .dproj
-//                      eintragen und öffnen (#297)
-//   /open Unit         Unit aus Index, Projekt oder Suchpfad öffnen (#297)
-//   /component TMyButton : TButton  Komponenten-Unit mit Register anlegen, in
-//                      .dpk bzw. .dpr und .dproj eintragen und öffnen (#299)
-//   /test              DUnitX-Test für die Methode um den Cursor in der Testunit
-//                      (#295); legt sie wie die Code-Aktion aus #274 an, wenn sie fehlt
-// Die Befehle prüfen alles vorab; Schreiben, Umschalten und Springen laufen
-// erst nach Erfolg über ISlashHost (TSlashContext.Defer). Ohne Host (Prüfung
-// stehen gebliebener Zeilen) passen sie nicht.
+﻿/// <summary>Schnellbefehle für Projekt und Navigation wie /define.</summary>
+/// <remarks>
+/// Schnellbefehle für Projekt und Navigation (#301) im Rahmen aus #293:
+///   /define SYMBOL     SYMBOL in DCC_Define der aktiven Konfiguration der .dproj
+///   /define! SYMBOL    dasselbe in der Basiskonfiguration, gilt damit für alle
+///   /searchpath Pfad   Ordner relativ zur .dproj in DCC_UnitSearchPath der Basis
+///   /config Release Win64  Konfiguration und Plattform umschalten (#46)
+///   /dfm               aus Ereignis-Handler bzw. Formularmethode in die DFM springen
+///   /unit Name         neue Unit neben der Datei anlegen, in .dpr/.dpk und .dproj
+///                      eintragen und öffnen (#297)
+///   /open Unit         Unit aus Index, Projekt oder Suchpfad öffnen (#297)
+///   /component TMyButton : TButton  Komponenten-Unit mit Register anlegen, in
+///                      .dpk bzw. .dpr und .dproj eintragen und öffnen (#299)
+///   /test              DUnitX-Test für die Methode um den Cursor in der Testunit
+///                      (#295); legt sie wie die Code-Aktion aus #274 an, wenn sie fehlt
+/// Die Befehle prüfen alles vorab; Schreiben, Umschalten und Springen laufen
+/// erst nach Erfolg über ISlashHost (TSlashContext.Defer). Ohne Host (Prüfung
+/// stehen gebliebener Zeilen) passen sie nicht.</remarks>
+unit Editing.ProjectCommands;
 
 interface
 

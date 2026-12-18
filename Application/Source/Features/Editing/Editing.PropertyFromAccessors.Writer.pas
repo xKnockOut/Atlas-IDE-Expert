@@ -1,7 +1,9 @@
-﻿unit Editing.PropertyFromAccessors.Writer;
-
-// Property aus Getter und Setter (#682): Änderungen schreiben – Properties einfügen und Zugriffsmethoden
-// verbergen (#3096: aus Editing.PropertyFromAccessors gelöst).
+﻿/// <summary>Property aus Getter und Setter: Änderungen schreiben – Properties einfügen und Zugriffsmethoden
+/// verbergen.</summary>
+/// <remarks>
+/// Property aus Getter und Setter (#682): Änderungen schreiben – Properties einfügen und Zugriffsmethoden
+/// verbergen (#3096: aus Editing.PropertyFromAccessors gelöst).</remarks>
+unit Editing.PropertyFromAccessors.Writer;
 
 interface
 

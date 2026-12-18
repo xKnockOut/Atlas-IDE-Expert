@@ -1,34 +1,35 @@
-﻿unit Editing.PropertyFromAccessors;
-
-// Property aus Getter und Setter (#682), Gegenstück zu #467: Hat eine Klasse
-// Zugriffsmethoden ohne passende Property, legt Atlas die Property an.
-//   - Getter: Funktion mit Präfix (Get, Is und Has nur mit Ergebnis Boolean,
-//     eigene Präfixe), ohne Parameter oder nur mit Indexparametern. Setter:
-//     Prozedur mit Präfix (Set, eigene Präfixe), Wertparameter ohne oder mit
-//     const als letzter Parameter, davor dieselben Indexparameter. var- und
-//     out-Parameter, Standardwerte, Klassenmethoden und überladene Namen
-//     zählen nicht: Delphi nimmt sie nicht als Zugriffsmethoden.
-//   - Getter und Setter gehören zusammen, wenn Name ohne Präfix, Typ und
-//     Indexparameter übereinstimmen; sonst entsteht die Property nur aus dem
-//     Getter. Indizierte Properties heißen in der Mehrzahl (GetItem →
-//     Items), ist der Name vergeben, wie der Getter ohne Präfix.
-//   - Keine Property, wenn die Klasse den Namen schon hat oder eine andere
-//     Property die Zugriffsmethode schon benutzt.
-//   - read FX statt read GetX, wenn der Getter nur "Result := FX;" enthält
-//     und das Feld FX denselben Typ hat.
-//   - Abschnitt: der sichtbarsten Zugriffsmethode, auf Wunsch mindestens
-//     public bzw. published. Die Property kommt ans Ende des letzten solchen
-//     Abschnitts, der hinter den Zugriffsmethoden endet; sonst in einen neuen
-//     Abschnitt vor "end" (Delphi verlangt die Methoden davor).
-//   - Verbergen: Zugriffsmethoden, die der Aufrufer freigibt, wandern in einen
-//     private- bzw. protected-Abschnitt vor der Property (nicht virtuelle,
-//     abstrakte, überschriebene oder message-Methoden).
-//   - Aufrufe: UseOf ordnet eine Verwendung ein, CallEdit stellt sie um
-//     (X.GetCaption → X.Caption, X.SetCaption(V) → X.Caption := V,
-//     X.GetItem(I) → X.Items[I]). Die Suche über das Projekt und die
-//     Typprüfung bei unklaren Fällen macht Editing.PropertyFromAccessors.Protocol.
-//   - Teile (#3096): .Reader liest die Klassen, .Writer schreibt die Änderungen, .Calls stellt Aufrufe um;
-//     gemeinsame Typen in .Shared (#3901).
+﻿/// <summary>Property aus Getter und Setter: legt zu Zugriffsmethoden ohne passende Property die Property an.</summary>
+/// <remarks>
+/// Property aus Getter und Setter (#682), Gegenstück zu #467: Hat eine Klasse
+/// Zugriffsmethoden ohne passende Property, legt Atlas die Property an.
+///   - Getter: Funktion mit Präfix (Get, Is und Has nur mit Ergebnis Boolean,
+///     eigene Präfixe), ohne Parameter oder nur mit Indexparametern. Setter:
+///     Prozedur mit Präfix (Set, eigene Präfixe), Wertparameter ohne oder mit
+///     const als letzter Parameter, davor dieselben Indexparameter. var- und
+///     out-Parameter, Standardwerte, Klassenmethoden und überladene Namen
+///     zählen nicht: Delphi nimmt sie nicht als Zugriffsmethoden.
+///   - Getter und Setter gehören zusammen, wenn Name ohne Präfix, Typ und
+///     Indexparameter übereinstimmen; sonst entsteht die Property nur aus dem
+///     Getter. Indizierte Properties heißen in der Mehrzahl (GetItem →
+///     Items), ist der Name vergeben, wie der Getter ohne Präfix.
+///   - Keine Property, wenn die Klasse den Namen schon hat oder eine andere
+///     Property die Zugriffsmethode schon benutzt.
+///   - read FX statt read GetX, wenn der Getter nur "Result := FX;" enthält
+///     und das Feld FX denselben Typ hat.
+///   - Abschnitt: der sichtbarsten Zugriffsmethode, auf Wunsch mindestens
+///     public bzw. published. Die Property kommt ans Ende des letzten solchen
+///     Abschnitts, der hinter den Zugriffsmethoden endet; sonst in einen neuen
+///     Abschnitt vor "end" (Delphi verlangt die Methoden davor).
+///   - Verbergen: Zugriffsmethoden, die der Aufrufer freigibt, wandern in einen
+///     private- bzw. protected-Abschnitt vor der Property (nicht virtuelle,
+///     abstrakte, überschriebene oder message-Methoden).
+///   - Aufrufe: UseOf ordnet eine Verwendung ein, CallEdit stellt sie um
+///     (X.GetCaption → X.Caption, X.SetCaption(V) → X.Caption := V,
+///     X.GetItem(I) → X.Items[I]). Die Suche über das Projekt und die
+///     Typprüfung bei unklaren Fällen macht Editing.PropertyFromAccessors.Protocol.
+///   - Teile (#3096): .Reader liest die Klassen, .Writer schreibt die Änderungen, .Calls stellt Aufrufe um;
+///     gemeinsame Typen in .Shared (#3901).</remarks>
+unit Editing.PropertyFromAccessors;
 
 interface
 

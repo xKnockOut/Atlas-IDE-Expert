@@ -1,18 +1,20 @@
-﻿unit Editing.SmartPaste;
-
-// Einfügen mit uses-Ergänzung (#515), Server-Kern ohne Protokollbezug:
-// - Missing: Bezeichner im eingefügten Bereich, die in der Ziel-Unit nicht
-//   auflösbar sind und die eine noch nicht eingebundene Unit auf Unit-Ebene
-//   deklariert (dieselbe Prüfung wie der Quick-Fix aus #284: nicht nach einem
-//   Punkt, nicht im Dokument deklariert, keine Kandidat-Unit schon im uses).
-//   Je Name einmal, in Reihenfolge des ersten Vorkommens; ein Name mit
-//   mehreren Kandidaten bleibt mehrdeutig, Atlas wählt dann nicht selbst.
-// - UsesEdits trägt die gewählten Units ein: Liegt die Einfügestelle im
-//   interface-Teil, ins interface-uses, sonst ins implementation-uses (bei
-//   Programmen und Units ohne implementation ins einzige uses). Eine Unit,
-//   deren interface-uses die Ziel-Unit nennt, käme im interface als
-//   Kreisverweis: Sie geht ins implementation-uses. Schon eingebundene
-//   Units (auch über Namespaces), doppelte und die eigene entfallen.
+﻿/// <summary>Einfügen mit uses-Ergänzung, Kern ohne Protokollbezug: fehlende Bezeichner im eingefügten Bereich und ihre
+/// Units.</summary>
+/// <remarks>
+/// Einfügen mit uses-Ergänzung (#515), Server-Kern ohne Protokollbezug:
+/// - Missing: Bezeichner im eingefügten Bereich, die in der Ziel-Unit nicht
+///   auflösbar sind und die eine noch nicht eingebundene Unit auf Unit-Ebene
+///   deklariert (dieselbe Prüfung wie der Quick-Fix aus #284: nicht nach einem
+///   Punkt, nicht im Dokument deklariert, keine Kandidat-Unit schon im uses).
+///   Je Name einmal, in Reihenfolge des ersten Vorkommens; ein Name mit
+///   mehreren Kandidaten bleibt mehrdeutig, Atlas wählt dann nicht selbst.
+/// - UsesEdits trägt die gewählten Units ein: Liegt die Einfügestelle im
+///   interface-Teil, ins interface-uses, sonst ins implementation-uses (bei
+///   Programmen und Units ohne implementation ins einzige uses). Eine Unit,
+///   deren interface-uses die Ziel-Unit nennt, käme im interface als
+///   Kreisverweis: Sie geht ins implementation-uses. Schon eingebundene
+///   Units (auch über Namespaces), doppelte und die eigene entfallen.</remarks>
+unit Editing.SmartPaste;
 
 interface
 

@@ -1,14 +1,16 @@
-﻿unit Editing.Modernizer;
-
-// Modernisierungen für eine Routine (#303, /modern; Teilmenge von #71). Arbeitet
-// zeilenweise auf dem Text der Routine (Kopf bis "end;") und lässt alles
-// unverändert, was es nicht sicher erkennt:
-//   ForIn       for I := 0 to L.Count - 1 do … L[I] … wird zu for var Item in L do … Item …,
-//               nur wenn I ausschließlich als L[I] gelesen und L im Rumpf nicht verändert wird
-//   InlineVar   Deklaration im var-Abschnitt und erste Zuweisung auf oberster Ebene des
-//               Rumpfs werden zu var X: T := Wert;
-//   FreeAndNil  X.Free; gefolgt von X := nil; wird zu FreeAndNil(X);
-// ForIn und InlineVar brauchen Inline-Variablen (ab Delphi 10.3).
+﻿/// <summary>Modernisierungen für eine Routine (/modern): zeilenweise auf dem Text der Routine, alles Unsichere bleibt
+/// unverändert.</summary>
+/// <remarks>
+/// Modernisierungen für eine Routine (#303, /modern; Teilmenge von #71). Arbeitet
+/// zeilenweise auf dem Text der Routine (Kopf bis "end;") und lässt alles
+/// unverändert, was es nicht sicher erkennt:
+///   ForIn       for I := 0 to L.Count - 1 do … L[I] … wird zu for var Item in L do … Item …,
+///               nur wenn I ausschließlich als L[I] gelesen und L im Rumpf nicht verändert wird
+///   InlineVar   Deklaration im var-Abschnitt und erste Zuweisung auf oberster Ebene des
+///               Rumpfs werden zu var X: T := Wert;
+///   FreeAndNil  X.Free; gefolgt von X := nil; wird zu FreeAndNil(X);
+/// ForIn und InlineVar brauchen Inline-Variablen (ab Delphi 10.3).</remarks>
+unit Editing.Modernizer;
 
 interface
 

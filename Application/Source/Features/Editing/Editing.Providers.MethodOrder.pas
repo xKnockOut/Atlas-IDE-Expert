@@ -1,7 +1,8 @@
-﻿unit Editing.Providers.MethodOrder;
-
-// IEditingMethodOrderReview über TMethodOrder.Review: übersetzt den Wunsch in TMethodOrderOptions und das
-// Ergebnis in die Records des Contracts.
+﻿/// <summary>Umsetzung von IEditingMethodOrderReview über TMethodOrder.Review.</summary>
+/// <remarks>
+/// IEditingMethodOrderReview über TMethodOrder.Review: übersetzt den Wunsch in TMethodOrderOptions und das
+/// Ergebnis in die Records des Contracts.</remarks>
+unit Editing.Providers.MethodOrder;
 
 interface
 
@@ -12,6 +13,7 @@ uses
 type
   TEditingMethodOrderProvider = class(TInterfacedObject, IEditingMethodOrderReview)
   public
+    /// <inheritdoc/>
     function Review(const AText: string; const ATree: IPascalSyntaxTree;
       const ARequest: TEditingMethodOrderRequest): TEditingMethodOrderReview;
   end;

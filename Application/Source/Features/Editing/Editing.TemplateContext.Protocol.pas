@@ -1,12 +1,13 @@
-﻿unit Editing.TemplateContext.Protocol;
-
-// Werte für die Code-Vorlagen der IDE über das Protokoll (#2656): Befehl atlas.server.templateContext [uri, position]
-// liefert, was die Skript-Engine „atlas“ des Plugins einsetzt:
-//   {"unitName": "Kunden", "className": "TKunde", "methodName": "Laden", "testedClass": "",
-//    "prefixes": {"local": "m", "field": "F", "parameter": "A", "constant": "c"}, "user": "Marco"}
-// Die Präfixe folgen der Konfiguration der Regel naming-prefix (Option in atlas.json, sonst Projektdatei .atlas,
-// sonst die Vorgabe), auch wenn die Regel nicht läuft; ein leerer Wert heißt „ohne Präfix“. user ist der Name aus
-// git config user.name, sonst der Anmeldename.
+﻿/// <summary>Werte für die Code-Vorlagen der IDE über das Protokoll: Befehl atlas.server.templateContext.</summary>
+/// <remarks>
+/// Werte für die Code-Vorlagen der IDE über das Protokoll (#2656): Befehl atlas.server.templateContext [uri, position]
+/// liefert, was die Skript-Engine „atlas“ des Plugins einsetzt:
+///   {"unitName": "Kunden", "className": "TKunde", "methodName": "Laden", "testedClass": "",
+///    "prefixes": {"local": "m", "field": "F", "parameter": "A", "constant": "c"}, "user": "Marco"}
+/// Die Präfixe folgen der Konfiguration der Regel naming-prefix (Option in atlas.json, sonst Projektdatei .atlas,
+/// sonst die Vorgabe), auch wenn die Regel nicht läuft; ein leerer Wert heißt „ohne Präfix“. user ist der Name aus
+/// git config user.name, sonst der Anmeldename.</remarks>
+unit Editing.TemplateContext.Protocol;
 
 interface
 

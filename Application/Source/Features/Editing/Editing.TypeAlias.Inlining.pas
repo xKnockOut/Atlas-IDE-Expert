@@ -1,7 +1,9 @@
-﻿unit Editing.TypeAlias.Inlining;
-
-// „Alias auflösen“ (#681): ersetzt die Verwendungen eines Alias X = Y durch Y, wo Delphi den Typausdruck annimmt,
-// und entfernt den Alias, wenn keine Verwendung bleibt.
+﻿/// <summary>„Alias auflösen“: ersetzt die Verwendungen eines Alias durch den Typausdruck und entfernt den Alias, wenn
+/// keine bleibt.</summary>
+/// <remarks>
+/// „Alias auflösen“ (#681): ersetzt die Verwendungen eines Alias X = Y durch Y, wo Delphi den Typausdruck annimmt,
+/// und entfernt den Alias, wenn keine Verwendung bleibt.</remarks>
+unit Editing.TypeAlias.Inlining;
 
 interface
 

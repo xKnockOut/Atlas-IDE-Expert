@@ -1,8 +1,9 @@
-﻿unit Editing.Providers.CodeActions;
-
-// IEditingCodeActions über TClassActions, TFreeFields, TCodeActions, TDocComments, TMemberOrder und
-// TEditingDeclareCompletion (Anlege-Aktionen, #3566): rechnet die Stelle einer Anfrage in die Eingaben der Erzeuger
-// um und liest die Einstellungen je Datei.
+﻿/// <summary>Umsetzung von IEditingCodeActions über die Code-Aktionen des Features Editing.</summary>
+/// <remarks>
+/// IEditingCodeActions über TClassActions, TFreeFields, TCodeActions, TDocComments, TMemberOrder und
+/// TEditingDeclareCompletion (Anlege-Aktionen, #3566): rechnet die Stelle einer Anfrage in die Eingaben der Erzeuger
+/// um und liest die Einstellungen je Datei.</remarks>
+unit Editing.Providers.CodeActions;
 
 interface
 
@@ -16,13 +17,21 @@ type
   private
     FSettings: TEditingCodeActionSettings;
   public
+    /// <summary>Umsetzung mit den Einstellungen ASettings der Code-Aktionen.</summary>
     constructor Create(const ASettings: TEditingCodeActionSettings);
+    /// <inheritdoc/>
     function Structure(const ASite: TCodeActionSite): TArray<TCodeAction>;
+    /// <inheritdoc/>
     function MissingBodies(const ASite: TCodeActionSite; out AAction: TCodeAction): Boolean;
+    /// <inheritdoc/>
     function Statements(const ASite: TCodeActionSite): TArray<TCodeAction>;
+    /// <inheritdoc/>
     function UsesActions(const ASite: TCodeActionSite): TArray<TCodeAction>;
+    /// <inheritdoc/>
     function Declarations(const ASite: TCodeActionSite): TArray<TCodeAction>;
+    /// <inheritdoc/>
     function OrganizeImports(const ASite: TCodeActionSite; out AAction: TCodeAction): Boolean;
+    /// <inheritdoc/>
     function Unknowns(const ASite: TCodeActionSite): TArray<TCodeAction>;
   end;
 

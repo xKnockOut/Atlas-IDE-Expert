@@ -1,9 +1,11 @@
-﻿unit Editing.PasteAsTypes;
-
-// Einfügen als Delphi-Typen (#2558) ohne Protokollbezug: erkennt den Inhalt der Zwischenablage (JSON-Objekt oder
-// Array von Objekten, Markdown-Tabelle, TSV, CSV) und erzeugt daraus Typen (Editing.PasteAsTypes.Json) bzw. Record-Typ
-// und Array-Konstante (Editing.PasteAsTypes.Tables). Steht die Einfügestelle in einem type-Abschnitt, entfällt das
-// Wort type. Mehr als cMaxLength Zeichen liest Atlas nicht, damit das Einfügen nicht einfriert.
+﻿/// <summary>Einfügen als Delphi-Typen ohne Protokollbezug: erkennt den Inhalt der Zwischenablage und erzeugt Typen bzw.
+/// eine Konstante.</summary>
+/// <remarks>
+/// Einfügen als Delphi-Typen (#2558) ohne Protokollbezug: erkennt den Inhalt der Zwischenablage (JSON-Objekt oder
+/// Array von Objekten, Markdown-Tabelle, TSV, CSV) und erzeugt daraus Typen (Editing.PasteAsTypes.Json) bzw. Record-Typ
+/// und Array-Konstante (Editing.PasteAsTypes.Tables). Steht die Einfügestelle in einem type-Abschnitt, entfällt das
+/// Wort type. Mehr als cMaxLength Zeichen liest Atlas nicht, damit das Einfügen nicht einfriert.</remarks>
+unit Editing.PasteAsTypes;
 
 interface
 

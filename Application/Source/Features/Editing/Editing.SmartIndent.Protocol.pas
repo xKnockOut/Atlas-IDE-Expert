@@ -1,17 +1,18 @@
-﻿unit Editing.SmartIndent.Protocol;
-
-// Einrückung beim Tippen (#1827) über das Protokoll: Befehl
-// atlas.server.smartIndent. Das Plugin schickt vorher den Puffer.
-//   - [uri, line, options]: nach Enter in der neuen Zeile line (0-basiert).
-//     options sind die FormattingOptions des Editors ({tabSize,
-//     insertSpaces}); darüber gelten .editorconfig und "format". Antwort
-//     {"edits": TextEdit[], "cursor": Position} oder null, wenn Atlas dort
-//     nichts bestimmt oder "smartIndent" aus ist.
-//   - [uri, line, options, "column"]: nur die Spalte einer Anweisung am
-//     Anfang von line (Einfügen, #1832). Antwort {"column": Zahl} oder null.
-//   - [uri, line, options, "begin"]: line enthält nur das eben getippte begin
-//     (#3322); Antwort wie nach Enter, null, wenn es bleibt.
-// Die Logik liegt in Editing.SmartIndent.
+﻿/// <summary>Einrückung beim Tippen über das Protokoll: Befehl atlas.server.smartIndent.</summary>
+/// <remarks>
+/// Einrückung beim Tippen (#1827) über das Protokoll: Befehl
+/// atlas.server.smartIndent. Das Plugin schickt vorher den Puffer.
+///   - [uri, line, options]: nach Enter in der neuen Zeile line (0-basiert).
+///     options sind die FormattingOptions des Editors ({tabSize,
+///     insertSpaces}); darüber gelten .editorconfig und "format". Antwort
+///     {"edits": TextEdit[], "cursor": Position} oder null, wenn Atlas dort
+///     nichts bestimmt oder "smartIndent" aus ist.
+///   - [uri, line, options, "column"]: nur die Spalte einer Anweisung am
+///     Anfang von line (Einfügen, #1832). Antwort {"column": Zahl} oder null.
+///   - [uri, line, options, "begin"]: line enthält nur das eben getippte begin
+///     (#3322); Antwort wie nach Enter, null, wenn es bleibt.
+/// Die Logik liegt in Editing.SmartIndent.</remarks>
+unit Editing.SmartIndent.Protocol;
 
 interface
 

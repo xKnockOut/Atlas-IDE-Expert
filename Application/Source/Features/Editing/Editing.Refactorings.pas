@@ -1,34 +1,35 @@
-﻿unit Editing.Refactorings;
-
-// Code-Aktionen aus #50 mit Namensauflösung: Extrahieren (Methode, Variable,
-// Konstante), „case vervollständigen“ und „with auflösen“. Die Logik liegt in
-// Editing.Extract, .CaseCompletion und .WithResolution; hier
-// kommen Typen, Aufzählungswerte und die Herkunft der Bezeichner im
-// with-Rumpf dazu:
-//   - Typen eines Ausdrucks über einen Probetext mit "var AtlasProbe := …"
-//     und die Typableitung der Inlay Hints (#453), mit eigener
-//     Namensauflösung je Probe (der Probebaum lebt nur kurz).
-//   - Aufzählungswerte über TEnumTypes.CaseValues (#448).
-//   - Herkunft über TNameResolver.Queries.WithMember.
-// Dazu „Methode aus Aufruf anlegen“ (#472): Typen der Argumente über
-// denselben Probetext, Rückgabetyp über den erwarteten Typ (#417), Zielklasse
-// über den Typ des Qualifizierers; Klassen aus Bibliotheken bekommen nichts.
-// Dazu „Variable einbetten“ und „Methode einbetten“ (#103, experimentell):
-// Bedeutung der Namen über TNameResolver.ResolveChain, der Rumpf der Methode
-// über die Deklaration (auch aus einer anderen Unit des Projekts, nicht aus
-// Bibliotheken).
-// Dazu „In case umwandeln“ und „In if-Kette umwandeln“ (#646): Typ des
-// verglichenen Ausdrucks und Konstanten über TIfCaseLookup.FromResolver.
-// Dazu die Umformungen von Bedingungen (#656) aus Editing.Conditions,
-// ohne Namensauflösung.
-// Dazu if-Anweisung und Bedingungsausdruck ineinander umwandeln und IfThen
-// ersetzen (#684): Typen der Werte und Herkunft von IfThen über
-// TConditionalLookup.FromResolver; vor Delphi 13 nur „In if-Anweisung umwandeln“.
-// Dazu lokale Routine und Methode ineinander umwandeln (#663): Records,
-// Objekte und Interfaces für const über TNestedRoutineLookup.FromResolver.
-// Was refactoring.extract, .completeCase, .resolveWith, .createMethod,
-// .inline, .ifCase, .conditions, .conditionalExpression und .nestedRoutine
-// abschalten, kommt nicht.
+﻿/// <summary>Code-Aktionen mit Namensauflösung: Extrahieren, „case vervollständigen“ und „with auflösen“.</summary>
+/// <remarks>
+/// Code-Aktionen aus #50 mit Namensauflösung: Extrahieren (Methode, Variable,
+/// Konstante), „case vervollständigen“ und „with auflösen“. Die Logik liegt in
+/// Editing.Extract, .CaseCompletion und .WithResolution; hier
+/// kommen Typen, Aufzählungswerte und die Herkunft der Bezeichner im
+/// with-Rumpf dazu:
+///   - Typen eines Ausdrucks über einen Probetext mit "var AtlasProbe := …"
+///     und die Typableitung der Inlay Hints (#453), mit eigener
+///     Namensauflösung je Probe (der Probebaum lebt nur kurz).
+///   - Aufzählungswerte über TEnumTypes.CaseValues (#448).
+///   - Herkunft über TNameResolver.Queries.WithMember.
+/// Dazu „Methode aus Aufruf anlegen“ (#472): Typen der Argumente über
+/// denselben Probetext, Rückgabetyp über den erwarteten Typ (#417), Zielklasse
+/// über den Typ des Qualifizierers; Klassen aus Bibliotheken bekommen nichts.
+/// Dazu „Variable einbetten“ und „Methode einbetten“ (#103, experimentell):
+/// Bedeutung der Namen über TNameResolver.ResolveChain, der Rumpf der Methode
+/// über die Deklaration (auch aus einer anderen Unit des Projekts, nicht aus
+/// Bibliotheken).
+/// Dazu „In case umwandeln“ und „In if-Kette umwandeln“ (#646): Typ des
+/// verglichenen Ausdrucks und Konstanten über TIfCaseLookup.FromResolver.
+/// Dazu die Umformungen von Bedingungen (#656) aus Editing.Conditions,
+/// ohne Namensauflösung.
+/// Dazu if-Anweisung und Bedingungsausdruck ineinander umwandeln und IfThen
+/// ersetzen (#684): Typen der Werte und Herkunft von IfThen über
+/// TConditionalLookup.FromResolver; vor Delphi 13 nur „In if-Anweisung umwandeln“.
+/// Dazu lokale Routine und Methode ineinander umwandeln (#663): Records,
+/// Objekte und Interfaces für const über TNestedRoutineLookup.FromResolver.
+/// Was refactoring.extract, .completeCase, .resolveWith, .createMethod,
+/// .inline, .ifCase, .conditions, .conditionalExpression und .nestedRoutine
+/// abschalten, kommt nicht.</remarks>
+unit Editing.Refactorings;
 
 interface
 

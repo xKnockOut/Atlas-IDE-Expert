@@ -1,14 +1,16 @@
-﻿unit Editing.PasteAsTypes.Json;
-
-// Einfügen als Delphi-Typen (#2558), JSON → Typen: je Objekt ein Record (oder eine Klasse), Felder in
-// Pascal-Schreibweise, Typen aus den Werten, Arrays als TArray<T>, verschachtelte Objekte als eigene Typen vor dem
-// Verwender. Objekte gleichen Aufbaus (dieselben Felder mit denselben Typen) werden ein Typ; die Objekte eines Arrays
-// werden zu einem Typ mit allen Feldern zusammengelegt.
-// - Werte: Zahl ohne Punkt bis High(Integer) Integer, darüber Int64, sonst Double; true/false Boolean; Text string,
-//   ISO-Datum string mit Kommentar; nur null ergibt eine Kommentarzeile statt eines geratenen Typs; unvereinbare
-//   Werte string mit Kommentar.
-// - Namen: Wurzel aus den Optionen (TRoot); verschachtelte Typen T + erstes Wort der Wurzel + Feldname in der Einzahl
-//   (TPullRequest.labels → TPullLabel).
+﻿/// <summary>Einfügen als Delphi-Typen aus JSON: je Objekt ein Record oder eine Klasse, Typen aus den Werten.</summary>
+/// <remarks>
+/// Einfügen als Delphi-Typen (#2558), JSON → Typen: je Objekt ein Record (oder eine Klasse), Felder in
+/// Pascal-Schreibweise, Typen aus den Werten, Arrays als TArray&lt;T&gt;, verschachtelte Objekte als eigene Typen vor
+/// dem
+/// Verwender. Objekte gleichen Aufbaus (dieselben Felder mit denselben Typen) werden ein Typ; die Objekte eines Arrays
+/// werden zu einem Typ mit allen Feldern zusammengelegt.
+/// - Werte: Zahl ohne Punkt bis High(Integer) Integer, darüber Int64, sonst Double; true/false Boolean; Text string,
+///   ISO-Datum string mit Kommentar; nur null ergibt eine Kommentarzeile statt eines geratenen Typs; unvereinbare
+///   Werte string mit Kommentar.
+/// - Namen: Wurzel aus den Optionen (TRoot); verschachtelte Typen T + erstes Wort der Wurzel + Feldname in der Einzahl
+///   (TPullRequest.labels → TPullLabel).</remarks>
+unit Editing.PasteAsTypes.Json;
 
 interface
 

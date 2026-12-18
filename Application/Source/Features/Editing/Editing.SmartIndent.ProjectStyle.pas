@@ -1,12 +1,14 @@
-﻿unit Editing.SmartIndent.ProjectStyle;
-
-// Stil des Projekts hinter then, else und do (#3317): Hat die Datei selbst
-// keine Zeile hinter then/else/do am Zeilenende, zählt Editing.SmartIndent die
-// übrigen Units des Projekts. Gezählt wird wie in der Datei (begin auf der
-// Spalte der Anweisung gegen eingerückte Zeilen), über höchstens cMaxFiles
-// Units und nur bis cEnoughExamples Beispiele. Das Ergebnis bleibt je Projekt
-// gemerkt, bis sich die Zahl der Projektdateien ändert oder cRecheckMs
-// vergangen sind.
+﻿/// <summary>Stil des Projekts hinter then, else und do, wenn die Datei selbst keinen zeigt; je Projekt
+/// zwischengespeichert.</summary>
+/// <remarks>
+/// Stil des Projekts hinter then, else und do (#3317): Hat die Datei selbst
+/// keine Zeile hinter then/else/do am Zeilenende, zählt Editing.SmartIndent die
+/// übrigen Units des Projekts. Gezählt wird wie in der Datei (begin auf der
+/// Spalte der Anweisung gegen eingerückte Zeilen), über höchstens cMaxFiles
+/// Units und nur bis cEnoughExamples Beispiele. Das Ergebnis bleibt je Projekt
+/// gemerkt, bis sich die Zahl der Projektdateien ändert oder cRecheckMs
+/// vergangen sind.</remarks>
+unit Editing.SmartIndent.ProjectStyle;
 
 interface
 
@@ -34,8 +36,11 @@ type
   private
     FLock: TObject;
     FEntries: TDictionary<string, TEntry>;
+    /// <summary>Gemerkter Stil zu AKey, solange die Dateizahl AFileCount gleich und der Eintrag jung genug ist; False
+    /// sonst (AStyle dann Indent).</summary>
     function TryCached(const AKey: string; AFileCount: Integer; out AStyle: TThenDoIndent): Boolean;
   public
+    /// <summary>Leerer Speicher; Zugriffe laufen unter einer eigenen Sperre.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Keep, wenn in den Units unter AFiles (.pas, .dpr, .dpk) begin auf der Spalte der Anweisung überwiegt;

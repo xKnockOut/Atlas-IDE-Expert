@@ -1,7 +1,9 @@
-﻿unit Editing.NestedRoutines.Embedding;
-
-// „Als lokale Routine einbetten“ und „In lokale Routine umwandeln“ (#663): Eine private Methode bzw. freie Routine
-// mit genau einem Aufruf wird lokale Routine ihres Aufrufers, auf Wunsch ohne durchgereichte Parameter.
+﻿/// <summary>„Als lokale Routine einbetten“ und „In lokale Routine umwandeln“: eine private Methode bzw. freie Routine
+/// mit genau einem Aufruf wird lokale Routine ihres Aufrufers.</summary>
+/// <remarks>
+/// „Als lokale Routine einbetten“ und „In lokale Routine umwandeln“ (#663): Eine private Methode bzw. freie Routine
+/// mit genau einem Aufruf wird lokale Routine ihres Aufrufers, auf Wunsch ohne durchgereichte Parameter.</remarks>
+unit Editing.NestedRoutines.Embedding;
 
 interface
 

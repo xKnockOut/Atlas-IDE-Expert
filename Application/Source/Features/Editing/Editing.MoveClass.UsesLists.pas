@@ -1,7 +1,9 @@
-﻿unit Editing.MoveClass.UsesLists;
-
-// uses-Listen für „Klasse in eigene Unit verschieben“ (#103 Teil B): Units der neuen Unit in Schreibweise und
-// Reihenfolge der Ursprungs-Unit, qualifizierte Namen und uses der Units, die die Klasse verwenden.
+﻿/// <summary>uses-Listen für „Klasse in eigene Unit verschieben“: Units der neuen Unit in Schreibweise und Reihenfolge
+/// der Ursprungs-Unit.</summary>
+/// <remarks>
+/// uses-Listen für „Klasse in eigene Unit verschieben“ (#103 Teil B): Units der neuen Unit in Schreibweise und
+/// Reihenfolge der Ursprungs-Unit, qualifizierte Namen und uses der Units, die die Klasse verwenden.</remarks>
+unit Editing.MoveClass.UsesLists;
 
 interface
 
@@ -11,6 +13,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Editing.MoveClass.Shared;
 
+/// <summary>Hängt AName an AList, wenn er noch fehlt (Groß-/Kleinschreibung egal).</summary>
 procedure AddUnique(var AList: TArray<string>; const AName: string);
 
 /// <summary>Namen aller uses-Einträge eines Abschnitts.</summary>
@@ -22,6 +25,7 @@ function Spelling(const AOriginUses: TArray<string>; const AUnit: string): strin
 /// <summary>Reihenfolge wie in den uses der Ursprungs-Unit, fremde Units dahinter.</summary>
 function Ordered(const AOriginUses, AUnits: TArray<string>): TArray<string>;
 
+/// <summary>uses-Abschnitt mit AUnits, eine Unit je Zeile, mit Leerzeile danach; '' ohne Units.</summary>
 function UsesText(const AUnits: TArray<string>; const ALineBreak: string): string;
 
 /// <summary>Edit, das den Qualifizierer AOrigin vor dem Token an AIndex (Alt.TKunde) durch ANew ersetzt; False
@@ -29,11 +33,13 @@ function UsesText(const AUnits: TArray<string>; const ALineBreak: string): strin
 function QualifierEdit(const ATokens: TArray<TPascalToken>; AIndex: Integer; const AOrigin, ANew: string;
   out AEdit: TTextEdit): Boolean;
 
+/// <summary>True, wenn das Token AIndex der Bezeichner AClassName ist (auch mit &amp;).</summary>
 function IsClassToken(const ATokens: TArray<TPascalToken>; AIndex: Integer; const AClassName: string): Boolean;
 
 /// <summary>Letzter Teil eines Namens mit Punkten (System.Classes → Classes).</summary>
 function LastPart(const AName: string): string;
 
+/// <summary>Hängt jeden Namen aus ANames an, der in AList noch fehlt.</summary>
 procedure AddAll(var AList: TArray<string>; const ANames: TArray<string>);
 
 /// <summary>Namen aus ANames, die nicht in AExcluded stehen.</summary>

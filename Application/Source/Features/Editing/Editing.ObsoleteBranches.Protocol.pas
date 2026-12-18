@@ -1,14 +1,16 @@
-﻿unit Editing.ObsoleteBranches.Protocol;
-
-// Befehl atlas.server.obsoleteBranches (#574): alle veralteten Versionszweige eines Projekts auf einmal, als ein
-// WorkspaceEdit mit je einer Änderung je Zweig und Datei. Das Plugin zeigt ihn in der Vorschau (Datei, Zeile, vorher
-// und nachher) und übernimmt ihn mit einem Rückgängig-Schritt je Datei. Argument:
-//   [{"project": Pfad oder URI der .dproj ('' = das aktive Projekt)}]
-// Antwort: {"project", "minimum": Name der ältesten unterstützten Version, "branches": Zahl, "files": [{"file", "uri",
-// "branches"}], "edit": WorkspaceEdit}; ohne Zweige fehlt "edit". Gelesen wird über die offenen Puffer des Servers,
-// sonst von der Platte; das Plugin schickt vorher den Stand der offenen Dateien (SyncOpenBuffers). Welche Zweige
-// veraltet sind, bestimmt TVersionBranches (Atlas.Common.Pascal.VersionBranches), die Einstellung versions.minimum
-// des Projekts (sonst minDelphiVersion, sonst Delphi 12) die Versionen.
+﻿/// <summary>Befehl atlas.server.obsoleteBranches: alle veralteten Versionszweige eines Projekts auf einmal als ein
+/// WorkspaceEdit.</summary>
+/// <remarks>
+/// Befehl atlas.server.obsoleteBranches (#574): alle veralteten Versionszweige eines Projekts auf einmal, als ein
+/// WorkspaceEdit mit je einer Änderung je Zweig und Datei. Das Plugin zeigt ihn in der Vorschau (Datei, Zeile, vorher
+/// und nachher) und übernimmt ihn mit einem Rückgängig-Schritt je Datei. Argument:
+///   [{"project": Pfad oder URI der .dproj ('' = das aktive Projekt)}]
+/// Antwort: {"project", "minimum": Name der ältesten unterstützten Version, "branches": Zahl, "files": [{"file", "uri",
+/// "branches"}], "edit": WorkspaceEdit}; ohne Zweige fehlt "edit". Gelesen wird über die offenen Puffer des Servers,
+/// sonst von der Platte; das Plugin schickt vorher den Stand der offenen Dateien (SyncOpenBuffers). Welche Zweige
+/// veraltet sind, bestimmt TVersionBranches (Atlas.Common.Pascal.VersionBranches), die Einstellung versions.minimum
+/// des Projekts (sonst minDelphiVersion, sonst Delphi 12) die Versionen.</remarks>
+unit Editing.ObsoleteBranches.Protocol;
 
 interface
 

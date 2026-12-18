@@ -1,16 +1,17 @@
-﻿unit Editing.PromoteVariable.Protocol;
-
-// „Lokale Variable und Feld umwandeln“ über das Protokoll (#668):
-//   - Code-Aktion „In Feld umwandeln (X → FX)“ bzw. „In lokale Variable
-//     umwandeln (FX → LX)“ an der Stelle, nur mit refactoring.promoteVariable.
-//     Sie trägt den Client-Befehl atlas.promoteVariable mit [uri, position,
-//     vorgeschlagener Name]; das Plugin fragt den Namen nach.
-//   - Befehl atlas.server.promoteVariable [uri, position, Name]:
-//     {"edit": WorkspaceEdit, "warnings": [...], "places": n, "files": 1};
-//     ein vergebener oder ungültiger Name ist ein Fehler mit Grund.
-// Namensauflösung: Typ von Inline-Variablen ohne Angabe über die Ableitung der
-// Inlay Hints (#453), geerbte Mitglieder über TNameResolver.ResolveChain,
-// Formulardatei (.dfm, .fmx neben der Unit) über AReadText.
+﻿/// <summary>„Lokale Variable und Feld umwandeln“ über das Protokoll.</summary>
+/// <remarks>
+/// „Lokale Variable und Feld umwandeln“ über das Protokoll (#668):
+///   - Code-Aktion „In Feld umwandeln (X → FX)“ bzw. „In lokale Variable
+///     umwandeln (FX → LX)“ an der Stelle, nur mit refactoring.promoteVariable.
+///     Sie trägt den Client-Befehl atlas.promoteVariable mit [uri, position,
+///     vorgeschlagener Name]; das Plugin fragt den Namen nach.
+///   - Befehl atlas.server.promoteVariable [uri, position, Name]:
+///     {"edit": WorkspaceEdit, "warnings": [...], "places": n, "files": 1};
+///     ein vergebener oder ungültiger Name ist ein Fehler mit Grund.
+/// Namensauflösung: Typ von Inline-Variablen ohne Angabe über die Ableitung der
+/// Inlay Hints (#453), geerbte Mitglieder über TNameResolver.ResolveChain,
+/// Formulardatei (.dfm, .fmx neben der Unit) über AReadText.</remarks>
+unit Editing.PromoteVariable.Protocol;
 
 interface
 

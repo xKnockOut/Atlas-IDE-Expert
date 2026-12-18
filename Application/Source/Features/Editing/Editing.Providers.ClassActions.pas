@@ -1,6 +1,7 @@
-﻿unit Editing.Providers.ClassActions;
-
-// IEditingClassActions über TClassActions: rechnet die Anfrage in den Kontext der Klassen-Aktionen um.
+﻿/// <summary>Umsetzung von IEditingClassActions über TClassActions.</summary>
+/// <remarks>
+/// IEditingClassActions über TClassActions: rechnet die Anfrage in den Kontext der Klassen-Aktionen um.</remarks>
+unit Editing.Providers.ClassActions;
 
 interface
 
@@ -12,12 +13,16 @@ uses
 type
   TEditingClassActionsProvider = class(TInterfacedObject, IEditingClassActions)
   public
+    /// <inheritdoc/>
     function OverrideMethod(const ARequest: TClassEditRequest; const AName: string;
       out AAction: TCodeAction): Boolean;
+    /// <inheritdoc/>
     function ImplementInterface(const ARequest: TClassEditRequest; const AInterface: string;
       out AAction: TCodeAction): Boolean;
+    /// <inheritdoc/>
     function CreateAccessor(const ARequest: TClassEditRequest; const APlan: TAccessorPlan;
       out AAction: TCodeAction): Boolean;
+    /// <summary>Neue Umsetzung als Interface; ohne eigenen Zustand.</summary>
     class function New: IEditingClassActions; static;
   end;
 

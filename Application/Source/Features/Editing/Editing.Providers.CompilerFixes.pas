@@ -1,6 +1,7 @@
-﻿unit Editing.Providers.CompilerFixes;
-
-// IEditingCompilerFixes über TCompilerFixes.Fixes.
+﻿/// <summary>Umsetzung von IEditingCompilerFixes über TCompilerFixes.Fixes.</summary>
+/// <remarks>
+/// IEditingCompilerFixes über TCompilerFixes.Fixes.</remarks>
+unit Editing.Providers.CompilerFixes;
 
 interface
 
@@ -11,6 +12,7 @@ uses
 type
   TEditingCompilerFixesProvider = class(TInterfacedObject, IEditingCompilerFixes)
   public
+    /// <inheritdoc/>
     function Fixes(const AText: string; const AMessage: TFixMessage): TArray<TCompilerFix>;
   end;
 

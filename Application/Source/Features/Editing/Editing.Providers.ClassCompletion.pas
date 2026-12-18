@@ -1,7 +1,8 @@
-﻿unit Editing.Providers.ClassCompletion;
-
-// IEditingClassCompletion über TClassCompletionScan und TClassCompletion.PairFixes: arbeitet auf dem Baum des
-// Aufrufers und hält die Zuordnung je Unit.
+﻿/// <summary>Umsetzung von IEditingClassCompletion auf dem Baum des Aufrufers.</summary>
+/// <remarks>
+/// IEditingClassCompletion über TClassCompletionScan und TClassCompletion.PairFixes: arbeitet auf dem Baum des
+/// Aufrufers und hält die Zuordnung je Unit.</remarks>
+unit Editing.Providers.ClassCompletion;
 
 interface
 
@@ -14,6 +15,7 @@ uses
 type
   TEditingClassCompletionProvider = class(TInterfacedObject, IEditingClassCompletion)
   public
+    /// <inheritdoc/>
     function Scan(const AText: string; const ATree: IPascalSyntaxTree; const AUnit: TUnitIndex;
       const ASettings: TClassCompletionSettings; const AStyle: TFormatStyle): IEditingClassCompletionScan;
   end;
