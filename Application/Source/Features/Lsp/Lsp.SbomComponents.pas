@@ -1,25 +1,29 @@
-﻿unit Lsp.SbomComponents;
-
-// Befehl atlas.server.sbomComponents (#3618): Die Stückliste des aktiven Projekts für das Fenster „Atlas Components“
-// der IDE, ohne Datei zu schreiben. Argument:
-//   [{ "project": Pfad oder URI der .dproj, "config": "Release", "platform": "Win32" }]
-// Antwort:
-//   { project, config, platform, root: Name des Programms, units: Zahl der Units der Hülle,
-//     mapState: notUsed | reconciled | stale | notFound | unreadable, mapFile: Pfad der Map-Datei, mapStamp: ISO 8601 (UTC),
-//     components: [{ id, origin, name, version, license, supplier, purl, versionSource, licenseSource, missing,
-//       folder, units, usedBy, file, reason, sha256 }] }
-// origin: installation, library, projectGroup, runtimeFile (die Gruppen der Liste). license ist die Kennung bzw. der
-// Name der Lizenz, '' = unbekannt; missing nennt, was fehlt (version, license). versionSource: gitTag, gitCommit,
-// settings oder ''; licenseSource: Name der Lizenzdatei, settings oder ''. usedBy nennt die Units des Projekts, die
-// eine Unit der Komponente einbinden (Atlas.Common.Sbom.Usage). Die Stückliste bildet Core.Sbom über den Runner.
-//
-// Gerechnet wird im Hintergrund (TLspSbomJobs, Muster wie Lsp.Hotspots): Die uses-Hülle liest und zerlegt
-// jede erreichte Unit samt Installation (bei Atlas selbst über 1400 Dateien), dazu Git je Bibliothek und Prüfsummen
-// der Laufzeitdateien; das dauert in einer großen Projektgruppe neben dem Index länger als das Zeitlimit einer Anfrage
-// (requestTimeoutMs, 10 s). Solange kein Ergebnis zum Auftrag (Projekt, Konfiguration, Plattform) da ist, antwortet
-// der Befehl sofort mit { project, config, platform, pending: true }; der Client fragt später wieder. Ein fertiges
-// Ergebnis bzw. ein Fehler gilt für die nächste Anfrage zum selben Auftrag, höchstens 60 s lang; danach wird neu
-// gerechnet. Dasselbe gilt für atlas.server.sbom mit "background": true („Stückliste speichern“ des Fensters).
+﻿/// <summary>Befehl atlas.server.sbomComponents (#3618): Stückliste des aktiven Projekts für das Fenster „Atlas
+/// Components“ der IDE, ohne Datei zu schreiben.</summary>
+/// <remarks>
+/// Befehl atlas.server.sbomComponents (#3618): Die Stückliste des aktiven Projekts für das Fenster „Atlas Components“
+/// der IDE, ohne Datei zu schreiben. Argument:
+///   [{ "project": Pfad oder URI der .dproj, "config": "Release", "platform": "Win32" }]
+/// Antwort:
+///   { project, config, platform, root: Name des Programms, units: Zahl der Units der Hülle,
+///     mapState: notUsed | reconciled | stale | notFound | unreadable, mapFile: Pfad der Map-Datei, mapStamp: ISO 8601
+///     (UTC),
+///     components: [{ id, origin, name, version, license, supplier, purl, versionSource, licenseSource, missing,
+///       folder, units, usedBy, file, reason, sha256 }] }
+/// origin: installation, library, projectGroup, runtimeFile (die Gruppen der Liste). license ist die Kennung bzw. der
+/// Name der Lizenz, '' = unbekannt; missing nennt, was fehlt (version, license). versionSource: gitTag, gitCommit,
+/// settings oder ''; licenseSource: Name der Lizenzdatei, settings oder ''. usedBy nennt die Units des Projekts, die
+/// eine Unit der Komponente einbinden (Atlas.Common.Sbom.Usage). Die Stückliste bildet Core.Sbom über den Runner.
+///
+/// Gerechnet wird im Hintergrund (TLspSbomJobs, Muster wie Lsp.Hotspots): Die uses-Hülle liest und zerlegt
+/// jede erreichte Unit samt Installation (bei Atlas selbst über 1400 Dateien), dazu Git je Bibliothek und Prüfsummen
+/// der Laufzeitdateien; das dauert in einer großen Projektgruppe neben dem Index länger als das Zeitlimit einer Anfrage
+/// (requestTimeoutMs, 10 s). Solange kein Ergebnis zum Auftrag (Projekt, Konfiguration, Plattform) da ist, antwortet
+/// der Befehl sofort mit { project, config, platform, pending: true }; der Client fragt später wieder. Ein fertiges
+/// Ergebnis bzw. ein Fehler gilt für die nächste Anfrage zum selben Auftrag, höchstens 60 s lang; danach wird neu
+/// gerechnet. Dasselbe gilt für atlas.server.sbom mit "background": true („Stückliste speichern“ des Fensters).
+/// </remarks>
+unit Lsp.SbomComponents;
 
 interface
 
@@ -79,7 +83,11 @@ type
     /// <summary>Fertige Ergebnisse je Schlüssel; die Antworten gehören der Tabelle.</summary>
     FDone: TDictionary<string, TLspSbomJobDone>;
     FJobs: Integer;
+    /// <summary>Arbeit des Hintergrundthreads: ruft AProduce für eine Kopie des Schlüssels und legt Antwort oder
+    /// Fehlertext unter der Sperre ab.</summary>
     function JobProc(const AKey: string; const AProduce: TLspSbomJobProduce): TProc;
+    /// <summary>Startet einen neuen Hintergrundthread für AKey; der Aufrufer hält die Sperre, der vorige Thread ist
+    /// fertig und wird freigegeben.</summary>
     procedure StartJob(const AKey: string; const AProduce: TLspSbomJobProduce);
   public
     /// <summary>AClock liefert Millisekunden (nil = TThread.GetTickCount64).</summary>

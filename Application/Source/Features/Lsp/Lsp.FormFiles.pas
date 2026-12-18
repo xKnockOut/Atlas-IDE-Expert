@@ -1,8 +1,10 @@
-﻿unit Lsp.FormFiles;
-
-// Formulardateien im LSP (#44): Gliederung (documentSymbol) und Faltbereiche
-// aus dem Baum einer Text-DFM bzw. -FMX. Objekte erscheinen als
-// "Name: TKlasse", Ereignisse als Unterpunkte "OnClick = Button1Click".
+﻿/// <summary>Formulardateien im LSP (#44): Gliederung und Faltbereiche aus dem Baum einer Text-DFM bzw. -FMX; Objekte
+/// erscheinen als "Name: TKlasse".</summary>
+/// <remarks>
+/// Formulardateien im LSP (#44): Gliederung (documentSymbol) und Faltbereiche
+/// aus dem Baum einer Text-DFM bzw. -FMX. Objekte erscheinen als
+/// "Name: TKlasse", Ereignisse als Unterpunkte "OnClick = Button1Click".</remarks>
+unit Lsp.FormFiles;
 
 interface
 

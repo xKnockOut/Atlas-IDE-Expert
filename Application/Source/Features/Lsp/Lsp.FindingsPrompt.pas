@@ -1,18 +1,20 @@
-﻿unit Lsp.FindingsPrompt;
-
-// Auftrag für einen KI-Assistenten aus markierten Befunden (#2570), Fenster „Atlas-Prüfung“ „Als Auftrag für
-// KI-Assistenten kopieren“.
-//
-// Befehl atlas.server.findingsPrompt über workspace/executeCommand:
-//   Argumente [{"findings": [{"file": Pfad, "line": Zeile ab 0, "character": Spalte ab 0, "rule": Regel bzw.
-//   Meldungsnummer, "message": Meldung, "severity": "error" | "warning" | "info" | "hint", "compiler": true bei
-//   Compilermeldungen}, …], "limit": Höchstzahl (optional, Vorgabe ILspFindingsPrompt.DefaultLimit)}].
-//   Antwort {"text": Markdown aus ILspFindingsPrompt (die Prüfregeln über den Host), "count": Anzahl Befunde};
-//   ohne Anbieter ist der Text leer.
-// Den Text liest der Server wie die Prüfung (offene Dokumente vor der Platte), damit Zeilennummern zum Editor
-// passen. Jede Datei wird einmal geprüft; ein Befund derselben Regel in derselben Zeile liefert Konfidenz und weitere
-// Stellen (#896). Fehlt er (Compilermeldung, inzwischen geänderter Text), gelten die Angaben des Plugins.
-// Schreibt nichts.
+﻿/// <summary>Auftrag für einen KI-Assistenten aus markierten Befunden (atlas.server.findingsPrompt, #2570) für „Als
+/// Auftrag für KI-Assistenten kopieren“ im Fenster „Atlas-Prüfung“.</summary>
+/// <remarks>
+/// Auftrag für einen KI-Assistenten aus markierten Befunden (#2570), Fenster „Atlas-Prüfung“ „Als Auftrag für
+/// KI-Assistenten kopieren“.
+///
+/// Befehl atlas.server.findingsPrompt über workspace/executeCommand:
+///   Argumente [{"findings": [{"file": Pfad, "line": Zeile ab 0, "character": Spalte ab 0, "rule": Regel bzw.
+///   Meldungsnummer, "message": Meldung, "severity": "error" | "warning" | "info" | "hint", "compiler": true bei
+///   Compilermeldungen}, …], "limit": Höchstzahl (optional, Vorgabe ILspFindingsPrompt.DefaultLimit)}].
+///   Antwort {"text": Markdown aus ILspFindingsPrompt (die Prüfregeln über den Host), "count": Anzahl Befunde};
+///   ohne Anbieter ist der Text leer.
+/// Den Text liest der Server wie die Prüfung (offene Dokumente vor der Platte), damit Zeilennummern zum Editor
+/// passen. Jede Datei wird einmal geprüft; ein Befund derselben Regel in derselben Zeile liefert Konfidenz und weitere
+/// Stellen (#896). Fehlt er (Compilermeldung, inzwischen geänderter Text), gelten die Angaben des Plugins.
+/// Schreibt nichts.</remarks>
+unit Lsp.FindingsPrompt;
 
 interface
 

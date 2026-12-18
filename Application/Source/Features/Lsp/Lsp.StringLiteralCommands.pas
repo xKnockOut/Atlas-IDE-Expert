@@ -1,12 +1,14 @@
-﻿unit Lsp.StringLiteralCommands;
-
-// Befehle zu Klartext und String-Literal (#312) für workspace/executeCommand:
-//   atlas.server.plainText [uri, position]: Text des Literals an der
-//     Position ohne Hochkommas, "+", sLineBreak und #13#10; der Client legt
-//     ihn in die Zwischenablage.
-//   atlas.server.textToLiteral [uri, position, text]: text als Literal mit
-//     der Einrückung der Zeile an der Position; der Client fügt es ein.
-// Die Logik liegt in Atlas.Common.Pascal.StringLiterals.
+﻿/// <summary>Befehle zu Klartext und String-Literal (#312): Text eines Literals ohne Hochkommas und Verkettungen für die
+/// Zwischenablage und Text als Literal zum Einfügen.</summary>
+/// <remarks>
+/// Befehle zu Klartext und String-Literal (#312) für workspace/executeCommand:
+///   atlas.server.plainText [uri, position]: Text des Literals an der
+///     Position ohne Hochkommas, "+", sLineBreak und #13#10; der Client legt
+///     ihn in die Zwischenablage.
+///   atlas.server.textToLiteral [uri, position, text]: text als Literal mit
+///     der Einrückung der Zeile an der Position; der Client fügt es ein.
+/// Die Logik liegt in Atlas.Common.Pascal.StringLiterals.</remarks>
+unit Lsp.StringLiteralCommands;
 
 interface
 
@@ -22,7 +24,11 @@ type
     cPlainTextCommand = 'atlas.server.plainText';
     cToLiteralCommand = 'atlas.server.textToLiteral';
   public
+    /// <summary>atlas.server.plainText [uri, position]: Text des Literals an der Position als String; EJsonRpcError,
+    /// wenn dort keins steht.</summary>
     class function ExecutePlainText(const AStore: IDocumentStore; const AArguments: TJSONArray): TJSONValue; static;
+    /// <summary>atlas.server.textToLiteral [uri, position, text]: text als Pascal-Literal mit der Einrückung der Zeile
+    /// (AMultiline: mehrzeilig nach ASettings); EJsonRpcError ohne Text.</summary>
     class function ExecuteToLiteral(const AStore: IDocumentStore; const ASettings: TStringLiteralSettings;
       AMultiline: Boolean; const AArguments: TJSONArray): TJSONValue; static;
   end;

@@ -1,8 +1,10 @@
-﻿unit Lsp.SelectionRanges;
-
-// Intelligente Auswahl für textDocument/selectionRange: Zu jeder Position
-// die Kette der umgebenden Bereiche von innen nach außen, z. B. Bezeichner →
-// Ausdruck → Anweisung → begin/end-Block → Methode → Klasse → Abschnitt → Datei.
+﻿/// <summary>Intelligente Auswahl (textDocument/selectionRange): zu jeder Position die Kette der umgebenden Bereiche von
+/// innen nach außen, vom Bezeichner bis zur Unit.</summary>
+/// <remarks>
+/// Intelligente Auswahl für textDocument/selectionRange: Zu jeder Position
+/// die Kette der umgebenden Bereiche von innen nach außen, z. B. Bezeichner →
+/// Ausdruck → Anweisung → begin/end-Block → Methode → Klasse → Abschnitt → Datei.</remarks>
+unit Lsp.SelectionRanges;
 
 interface
 
@@ -20,9 +22,12 @@ type
     cMethod = 'textDocument/selectionRange';
   private
     FStore: IDocumentStore;
+    /// <summary>Beantwortet textDocument/selectionRange: je Position aus AParams eine Kette; JSON-null für unbekannte
+    /// Dokumente.</summary>
     function HandleSelectionRange(const AParams: TJSONValue;
       const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   public
+    /// <summary>Anfrage über die geöffneten Dokumente in AStore.</summary>
     constructor Create(const AStore: IDocumentStore);
     /// <summary>Registriert die Anfrage am Dispatcher.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);

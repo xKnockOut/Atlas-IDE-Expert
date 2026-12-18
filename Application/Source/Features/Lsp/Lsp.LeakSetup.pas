@@ -1,23 +1,25 @@
-﻿unit Lsp.LeakSetup;
-
-// Befehl atlas.server.leakSetup [uri, {manager, fileReport}?] (#1880): Stand
-// der Leckprüfung des Projekts hinter uri (.dproj, Hauptquelltext oder eine
-// Datei des Projekts) für den Dialog „Leckprüfung einrichten …“ des Plugins.
-// Mit dem zweiten Argument liefert er dazu den Plan: ein WorkspaceEdit für den
-// Hauptquelltext, die Symbole für die Konfiguration Debug und ob die DLL zu
-// kopieren ist. Die Symbole setzt das Plugin über die Projektoptionen der IDE,
-// nicht als Text in der .dproj. Logik in Atlas.Common.Leaks.Setup, Projekt
-// und Dateien kommen von außen (Shell).
-//
-// Antwort:
-//   { project, mainSource, mainUri, platform, isPackage, isTestProject,
-//     leakMonitor, hasUses, hasMainBlock,
-//     fastmm4: {file, version, optionsFile} | null, fastmm5: … | null,
-//     uses: {manager, first, debugOnly}, report: {line, debugOnly},
-//     debugDefine, fileReport,
-//     dll: {name, file, source, target},
-//     plan?: {manager, fileReport, edit, defines, copyDll, empty} }
-// manager: "none" (RTL, Einfach), "fastmm4", "fastmm5".
+﻿/// <summary>Befehl atlas.server.leakSetup (#1880): Stand der Leckprüfung eines Projekts für den Dialog „Leckprüfung
+/// einrichten …“, auf Wunsch mit dem Plan zum Einschalten.</summary>
+/// <remarks>
+/// Befehl atlas.server.leakSetup [uri, {manager, fileReport}?] (#1880): Stand
+/// der Leckprüfung des Projekts hinter uri (.dproj, Hauptquelltext oder eine
+/// Datei des Projekts) für den Dialog „Leckprüfung einrichten …“ des Plugins.
+/// Mit dem zweiten Argument liefert er dazu den Plan: ein WorkspaceEdit für den
+/// Hauptquelltext, die Symbole für die Konfiguration Debug und ob die DLL zu
+/// kopieren ist. Die Symbole setzt das Plugin über die Projektoptionen der IDE,
+/// nicht als Text in der .dproj. Logik in Atlas.Common.Leaks.Setup, Projekt
+/// und Dateien kommen von außen (Shell).
+///
+/// Antwort:
+///   { project, mainSource, mainUri, platform, isPackage, isTestProject,
+///     leakMonitor, hasUses, hasMainBlock,
+///     fastmm4: {file, version, optionsFile} | null, fastmm5: … | null,
+///     uses: {manager, first, debugOnly}, report: {line, debugOnly},
+///     debugDefine, fileReport,
+///     dll: {name, file, source, target},
+///     plan?: {manager, fileReport, edit, defines, copyDll, empty} }
+/// manager: "none" (RTL, Einfach), "fastmm4", "fastmm5".</remarks>
+unit Lsp.LeakSetup;
 
 interface
 
@@ -41,6 +43,7 @@ type
     FContextFor: TLeakSetupContextProvider;
     FFiles: ILeakSetupFiles;
   public
+    /// <summary>Befehl mit AContextFor (Projektkontext zur URI) und AFiles (Dateien lesen).</summary>
     constructor Create(const AContextFor: TLeakSetupContextProvider; const AFiles: ILeakSetupFiles);
     /// <summary>Speichermanager zum Namen aus cManagerNames; False bei unbekanntem Namen.</summary>
     class function ManagerOf(const AName: string; out AManager: TLeakManager): Boolean; static;

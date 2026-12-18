@@ -1,17 +1,19 @@
-﻿unit Lsp.Hover.Lookup;
-
-// Sammelt den Inhalt eines Hovers (THoverInfo) an einer Stelle.
-//
-// Die Deklaration ist die erste Zeile der Fundstelle ab ihrem Anfang. Der
-// Dokumentationskommentar sind die ///-Zeilen direkt darüber, zerlegt von
-// TXmlDoc samt <inheritdoc/> (TLspDocumentation, #654). Bei Methoden mit
-// getrennter Implementierung gilt die Deklaration (TLspDefinition).
-// Bei Klassen folgen die published-Properties und Ereignisse samt geerbter
-// (TPublishedMembers). Auf einem Attribut (#119) zusätzlich die Konstruktoren
-// der Attributklasse, bei Argumenten die mit passender Parameterzahl.
-// Zahlenliterale zeigen ihre Schreibweisen, Bezeichner von System ohne
-// Quelltext die eingebaute Beschreibung (#880), Unit-Namen den Dateinamen
-// und den Inhalt der Unit (#1921, TLspHoverUnitContents).
+﻿/// <summary>Sammelt den Inhalt eines Hovers (THoverInfo) an einer Stelle: Deklaration, Dokumentationskommentar, Werte,
+/// Typen und weitere Abschnitte des Symbols.</summary>
+/// <remarks>
+/// Sammelt den Inhalt eines Hovers (THoverInfo) an einer Stelle.
+///
+/// Die Deklaration ist die erste Zeile der Fundstelle ab ihrem Anfang. Der
+/// Dokumentationskommentar sind die ///-Zeilen direkt darüber, zerlegt von
+/// TXmlDoc samt &lt;inheritdoc/&gt; (TLspDocumentation, #654). Bei Methoden mit
+/// getrennter Implementierung gilt die Deklaration (TLspDefinition).
+/// Bei Klassen folgen die published-Properties und Ereignisse samt geerbter
+/// (TPublishedMembers). Auf einem Attribut (#119) zusätzlich die Konstruktoren
+/// der Attributklasse, bei Argumenten die mit passender Parameterzahl.
+/// Zahlenliterale zeigen ihre Schreibweisen, Bezeichner von System ohne
+/// Quelltext die eingebaute Beschreibung (#880), Unit-Namen den Dateinamen
+/// und den Inhalt der Unit (#1921, TLspHoverUnitContents).</remarks>
+unit Lsp.Hover.Lookup;
 
 interface
 

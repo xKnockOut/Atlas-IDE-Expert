@@ -1,37 +1,39 @@
-﻿unit Lsp.Hotspots;
-
-// Hotspots (#1354) im LSP-Server.
-//
-// Anfrage atlas/hotspots (nebenläufig im Arbeitsthread):
-//   params {"uri": Projekt, Ordner, Datei oder null (Arbeitsbereich der
-//           Datei bzw. der einzige), "level": "unit" (Vorgabe) | "method",
-//           "months": 1–60 (Vorgabe hotspots.months), "limit": Länge der
-//           Listen (Vorgabe: alle bei json, 20 bei text), "format": "json"
-//           (Vorgabe), "markdown", "html" oder "text", "section":
-//           "hotspots" | "coupling" (nur "text"), "refresh": true rechnet
-//           neu, auch wenn ein Ergebnis zum Stand da ist}
-//   Antwort {"enabled": true, "vcs": true, "root": Wurzel der Arbeitskopie,
-//   "format": "json", "data": {…}} mit den Daten aus THotspotReport.Json,
-//   sonst {"enabled": true, "vcs": true, "root": …, "format": …,
-//   "text": "…"}; ohne Versionsverwaltung {"enabled": true, "vcs": false,
-//   "message": Grund} statt einer leeren Liste; {"enabled": false} bei
-//   hotspots.enabled = false.
-//   Gerechnet wird im Hintergrund (eigener Thread): git log über ein Jahr und
-//   git log -L je Methode dauern länger als das Zeitlimit einer Anfrage
-//   (requestTimeoutMs) und dürfen die Warteschlange nicht aufhalten. Solange
-//   kein Ergebnis zum Stand (HEAD) da ist, antwortet die Anfrage sofort mit
-//   {"enabled": true, "vcs": true, "root": …, "pending": true}; der Client
-//   fragt später wieder. Das Ergebnis gilt bis zum nächsten Commit (ohne
-//   bekannten Stand nur für die nächste Anfrage); ein Fehler von git bzw.
-//   svn kommt einmal als Fehler der Anfrage.
-// Befehl atlas.hotspots (für das IDE-Fenster, nebenläufig): Argumente
-//   [uri, Optionen] mit denselben Optionen wie params der Anfrage, Antwort
-//   wie oben.
-// Befehl atlas.hotspots.saveReport (nebenläufig): Argumente [uri, Datei,
-//   Optionen] schreibt den Bericht nach der Endung (.md Markdown, .html/.htm
-//   HTML, .json die Daten) und liefert {"file": …, "units": n}; das Ergebnis
-//   kommt aus derselben Rechnung auf Methodenebene (der Bericht zeigt die
-//   Ebene aus den Optionen), ohne fertiges Ergebnis {"pending": true}.
+﻿/// <summary>Hotspots (atlas/hotspots, #1354) im LSP-Server: Änderungshäufigkeit und Komplexität aus der
+/// Versionsverwaltung, im Hintergrund gerechnet und je Stand zwischengespeichert.</summary>
+/// <remarks>
+/// Hotspots (#1354) im LSP-Server.
+///
+/// Anfrage atlas/hotspots (nebenläufig im Arbeitsthread):
+///   params {"uri": Projekt, Ordner, Datei oder null (Arbeitsbereich der
+///           Datei bzw. der einzige), "level": "unit" (Vorgabe) | "method",
+///           "months": 1–60 (Vorgabe hotspots.months), "limit": Länge der
+///           Listen (Vorgabe: alle bei json, 20 bei text), "format": "json"
+///           (Vorgabe), "markdown", "html" oder "text", "section":
+///           "hotspots" | "coupling" (nur "text"), "refresh": true rechnet
+///           neu, auch wenn ein Ergebnis zum Stand da ist}
+///   Antwort {"enabled": true, "vcs": true, "root": Wurzel der Arbeitskopie,
+///   "format": "json", "data": {…}} mit den Daten aus THotspotReport.Json,
+///   sonst {"enabled": true, "vcs": true, "root": …, "format": …,
+///   "text": "…"}; ohne Versionsverwaltung {"enabled": true, "vcs": false,
+///   "message": Grund} statt einer leeren Liste; {"enabled": false} bei
+///   hotspots.enabled = false.
+///   Gerechnet wird im Hintergrund (eigener Thread): git log über ein Jahr und
+///   git log -L je Methode dauern länger als das Zeitlimit einer Anfrage
+///   (requestTimeoutMs) und dürfen die Warteschlange nicht aufhalten. Solange
+///   kein Ergebnis zum Stand (HEAD) da ist, antwortet die Anfrage sofort mit
+///   {"enabled": true, "vcs": true, "root": …, "pending": true}; der Client
+///   fragt später wieder. Das Ergebnis gilt bis zum nächsten Commit (ohne
+///   bekannten Stand nur für die nächste Anfrage); ein Fehler von git bzw.
+///   svn kommt einmal als Fehler der Anfrage.
+/// Befehl atlas.hotspots (für das IDE-Fenster, nebenläufig): Argumente
+///   [uri, Optionen] mit denselben Optionen wie params der Anfrage, Antwort
+///   wie oben.
+/// Befehl atlas.hotspots.saveReport (nebenläufig): Argumente [uri, Datei,
+///   Optionen] schreibt den Bericht nach der Endung (.md Markdown, .html/.htm
+///   HTML, .json die Daten) und liefert {"file": …, "units": n}; das Ergebnis
+///   kommt aus derselben Rechnung auf Methodenebene (der Bericht zeigt die
+///   Ebene aus den Optionen), ohne fertiges Ergebnis {"pending": true}.</remarks>
+unit Lsp.Hotspots;
 
 interface
 
@@ -91,14 +93,24 @@ type
     /// <summary>Fertiges Ergebnis gilt nur für eine Anfrage (Stand unbekannt).</summary>
     FDoneOnce: Boolean;
     FJobs: Integer;
+    /// <summary>Arbeit des Hintergrundthreads: rechnet die Analyse für Kopien der Argumente und legt Ergebnis oder
+    /// Fehlertext unter FJobLock ab.</summary>
     function JobProc(const AKey: string; const ARequest: THotspotRequest; const AVcs: IHotspotVcs;
       AOnce: Boolean): TProc;
+    /// <summary>Startet einen neuen Hintergrundthread für AKey; der Aufrufer hält FJobLock, der vorige Thread ist
+    /// fertig und wird freigegeben.</summary>
     procedure StartJob(const AKey: string; const ARequest: THotspotRequest; const AVcs: IHotspotVcs;
       AOnce: Boolean);
+    /// <summary>Liest Projekt, Einstellungen und Versionsverwaltung zur Anfrage; False, wenn Hotspots aus sind oder
+    /// keine Versionsverwaltung da ist (Grund in AOutcome).</summary>
     function Prepare(const AParams: TJSONObject; var AOutcome: TLspHotspotOutcome; out ARequest: THotspotRequest;
       out AVcs: IHotspotVcs): Boolean;
+    /// <summary>Liefert das fertige Ergebnis zu AKey oder startet die Rechnung (Pending); ARefresh verwirft ein
+    /// fertiges Ergebnis, ein Fehler wird einmal ausgelöst.</summary>
     procedure TakeOrStart(const AKey: string; const ARequest: THotspotRequest; const AVcs: IHotspotVcs;
       ARefresh, AOnce: Boolean; var AOutcome: TLspHotspotOutcome);
+    /// <summary>Ergebnis der Anfrage AParams; der Schlüssel enthält Art und Wurzel der Versionsverwaltung, den Stand
+    /// (HEAD) und die Optionen.</summary>
     function ResultFor(const AParams: TJSONObject): TLspHotspotOutcome;
   public
     /// <summary>AService gehört dem Aufrufer.</summary>
@@ -109,6 +121,8 @@ type
     function Jobs: Integer;
     /// <summary>Wartet, bis keine Hintergrundrechnung mehr läuft (Tests, Kommandozeile).</summary>
     procedure WaitIdle;
+    /// <summary>Registriert atlas/hotspots als nebenläufige Anfrage: git log über ein Jahr dauert Sekunden,
+    /// Editoranfragen sollen nicht warten.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Antwort auf atlas/hotspots; der Aufrufer übernimmt das Ergebnis.</summary>
     function Request(const AParams: TJSONValue): TJSONValue;
@@ -116,6 +130,8 @@ type
     function Execute(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Befehl atlas.hotspots.saveReport; der Aufrufer übernimmt das Ergebnis.</summary>
     function SaveReport(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Liest das Antwortformat aus AText (Groß-/Kleinschreibung egal): '' und json, markdown, html oder text;
+    /// False bei anderem Text.</summary>
     class function TryParseFormat(const AText: string; out AFormat: TLspHotspotFormat): Boolean; static;
   end;
 

@@ -1,15 +1,17 @@
-﻿unit Lsp.RoutineParameters;
-
-// Befehl atlas.server.routineParameters (#843): Name und Parameter der Routine, in deren Rumpf eine Zeile liegt.
-// Das Fenster „Aufrufstapel“ des Plugins zerlegt damit die Werte im Rahmentext der IDE
-// („Unit1.TForm1.Import(5,'abc',$2A3F2C0)“) in benannte Parameter mit Typ.
-// Argumente: [uri, line] (Zeile ab 0).
-// Antwort: {"format": 1, "routine": "TForm1.Import", "parameters": [{"name": "Anzahl", "type": "Integer",
-//   "modifier": "const"}, …]}
-// routine ist '' und parameters leer, wenn die Zeile in keiner Routine liegt oder in einer anonymen Methode (deren
-// Rahmen nennt die IDE anders). Die innerste Routine gilt (lokale Routinen). modifier ist '', const, var, out oder
-// constref; type ist '' ohne Typangabe (untypisierter var-Parameter). Kurzform der Implementierung ohne
-// Parameterliste liefert keine Parameter: Das Plugin zeigt dann die Werte der IDE ohne Namen.
+﻿/// <summary>Befehl atlas.server.routineParameters (#843): Name und Parameter der Routine, in deren Rumpf eine Zeile
+/// liegt, damit das Fenster „Aufrufstapel“ die Werte benennen kann.</summary>
+/// <remarks>
+/// Befehl atlas.server.routineParameters (#843): Name und Parameter der Routine, in deren Rumpf eine Zeile liegt.
+/// Das Fenster „Aufrufstapel“ des Plugins zerlegt damit die Werte im Rahmentext der IDE
+/// („Unit1.TForm1.Import(5,'abc',$2A3F2C0)“) in benannte Parameter mit Typ.
+/// Argumente: [uri, line] (Zeile ab 0).
+/// Antwort: {"format": 1, "routine": "TForm1.Import", "parameters": [{"name": "Anzahl", "type": "Integer",
+///   "modifier": "const"}, …]}
+/// routine ist '' und parameters leer, wenn die Zeile in keiner Routine liegt oder in einer anonymen Methode (deren
+/// Rahmen nennt die IDE anders). Die innerste Routine gilt (lokale Routinen). modifier ist '', const, var, out oder
+/// constref; type ist '' ohne Typangabe (untypisierter var-Parameter). Kurzform der Implementierung ohne
+/// Parameterliste liefert keine Parameter: Das Plugin zeigt dann die Werte der IDE ohne Namen.</remarks>
+unit Lsp.RoutineParameters;
 
 interface
 
@@ -34,17 +36,26 @@ type
   private
     FTree: TSyntaxTree;
     FText: string;
+    /// <summary>Text des Knotens ANode auf einer Zeile mit einfachen Leerzeichen; '' ohne Knoten oder bei ungültigem
+    /// Bereich.</summary>
     function TextOf(ANode: TSyntaxNode): string;
+    /// <summary>Innerste Routine, deren Bereich ALine enthält; eine anonyme Methode darin zählt als eigener Rahmen. nil
+    /// ohne Baum oder Treffer.</summary>
     function RoutineAt(ALine: Integer): TSyntaxNode;
+    /// <summary>Parameter aus dem Kopf AHeader mit Name, Modifizierer und Typ in Reihenfolge; leer ohne
+    /// Parameterliste.</summary>
     function ReadParameters(AHeader: TSyntaxNode): TLspRoutineParameterList;
   public
+    /// <summary>Befehl über ATree (nicht übernommen) und dessen Text AText.</summary>
     constructor Create(ATree: TSyntaxTree; const AText: string);
     /// <summary>Routine und Parameter an der Zeile ALine (ab 0); False ohne Routine.</summary>
     function Answer(ALine: Integer; out ARoutine: string; out AParameters: TLspRoutineParameterList): Boolean;
     /// <summary>Der Befehl: Antwort als JSON (format 1).</summary>
     function Execute(ALine: Integer): TJSONObject;
+    /// <summary>Antwort (format 1) mit routine und parameters; der Aufrufer übernimmt das Objekt.</summary>
     class function ToJson(const ARoutine: string; const AParameters: TLspRoutineParameterList): TJSONObject;
       static;
+    /// <summary>Text des Modifizierers: '', const, var, out oder constref.</summary>
     class function ModifierText(AModifier: TParameterModifier): string; static;
   end;
 

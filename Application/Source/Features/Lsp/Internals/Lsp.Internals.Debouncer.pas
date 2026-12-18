@@ -1,9 +1,11 @@
-﻿unit Lsp.Internals.Debouncer;
-
-// Verzögert Aktionen je Schlüssel: Wird ein Schlüssel vor Ablauf der
-// Verzögerung erneut geplant, ersetzt die neue Aktion die alte und die
-// Verzögerung beginnt von vorn. So wird beim schnellen Tippen nur der letzte
-// Stand ausgewertet. Die Aktionen laufen nacheinander in einem eigenen Thread.
+﻿/// <summary>Verzögert Aktionen je Schlüssel in einem eigenen Thread: eine erneut geplante Aktion ersetzt die alte, und
+/// die Verzögerung beginnt von vorn.</summary>
+/// <remarks>
+/// Verzögert Aktionen je Schlüssel: Wird ein Schlüssel vor Ablauf der
+/// Verzögerung erneut geplant, ersetzt die neue Aktion die alte und die
+/// Verzögerung beginnt von vorn. So wird beim schnellen Tippen nur der letzte
+/// Stand ausgewertet. Die Aktionen laufen nacheinander in einem eigenen Thread.</remarks>
+unit Lsp.Internals.Debouncer;
 
 interface
 
@@ -27,14 +29,21 @@ type
     FRunning: Boolean;
     FThread: TThread;
     FOnError: TProc<Exception>;
+    /// <summary>Schleife des Threads: führt fällige Aktionen außerhalb der Sperre aus, bis der Debouncer beendet
+    /// wird.</summary>
     procedure Execute;
+    /// <summary>Wartet unter der Sperre, bis eine Aktion fällig ist, und nimmt die früheste aus der Liste; False beim
+    /// Beenden.</summary>
     function TakeDue(out AAction: TProc): Boolean;
+    /// <summary>Führt AAction aus; Ausnahmen gehen an OnError (ohne Zuweisung werden sie verschluckt).</summary>
     procedure RunAction(const AAction: TProc);
   public
     /// <summary>Bei ADelayMs = 0 laufen Aktionen sofort im aufrufenden Thread (für Tests).</summary>
     constructor Create(ADelayMs: Cardinal);
     /// <summary>Verwirft geplante Aktionen und wartet auf eine laufende.</summary>
     destructor Destroy; override;
+    /// <summary>Plant AAction für AKey nach der Verzögerung; ersetzt eine wartende Aktion desselben Schlüssels. Ohne
+    /// Thread (Verzögerung 0) sofort im Aufrufer.</summary>
     procedure Schedule(const AKey: string; const AAction: TProc);
     /// <summary>Verwirft die geplante Aktion des Schlüssels, eine laufende nicht.</summary>
     procedure Cancel(const AKey: string);

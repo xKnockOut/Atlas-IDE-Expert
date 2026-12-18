@@ -1,8 +1,10 @@
-﻿unit Lsp.Ownership;
-
-// Befehl atlas.server.ownership [uri] (#1877): „Wer gibt das frei?“ für jede Erzeugung T.Create(…) der Unit, für
-// die Marke am Zeilenende im Plugin. Die Antwort rechnet der Host über ILspOwnershipReport (Prüfregeln, Anbieter
-// Rules.Providers.OwnershipReport); ohne Anbieter ist sites leer.
+﻿/// <summary>Befehl atlas.server.ownership (#1877): „Wer gibt das frei?“ für jede Erzeugung T.Create(…) einer Unit, für
+/// die Marke am Zeilenende im Plugin.</summary>
+/// <remarks>
+/// Befehl atlas.server.ownership [uri] (#1877): „Wer gibt das frei?“ für jede Erzeugung T.Create(…) der Unit, für
+/// die Marke am Zeilenende im Plugin. Die Antwort rechnet der Host über ILspOwnershipReport (Prüfregeln, Anbieter
+/// Rules.Providers.OwnershipReport); ohne Anbieter ist sites leer.</remarks>
+unit Lsp.Ownership;
 
 interface
 

@@ -1,19 +1,21 @@
-﻿unit Lsp.ValueEdit;
-
-// Befehl atlas.server.valueEdit (#868): Typ eines Werts, den das Plugin beim
-// Debuggen ändern will, und daraus die Art der Eingabe.
-// Argumente: [uri, line, expression] (Zeile ab 0). Atlas sucht den Ausdruck in
-// der Zeile (als ganzes Wort), bestimmt seinen Typ wie
-// atlas.server.expressionType und daraus die Art:
-//   integer (mit low/high der Breite), float (auch Currency), boolean, char,
-//   string, enum und set (mit den Werten in Deklarationsreihenfolge, prefix
-//   „TModus.“ bei {$SCOPEDENUMS ON}), color (TColor, TAlphaColor), other.
-// Endet der Ausdruck mit einer Eigenschaft, nennt setter die Schreibmethode
-// (write SetBetrag); readOnly, wenn sie kein write hat. Ein Feld als Ziel von
-// write (F + Großbuchstabe) gilt nicht als Setter.
-// Antwort: {"expression": "Betrag", "type": "Currency", "kind": "float",
-//   "values": [], "prefix": "", "low": "", "high": "", "setter": "",
-//   "readOnly": false}; ohne Fund im Text kind "other" und type "".
+﻿/// <summary>Befehl atlas.server.valueEdit (#868): Typ eines Werts, den das Plugin beim Debuggen ändern will, und daraus
+/// die Art der Eingabe (Zahl, Text, Aufzählung …).</summary>
+/// <remarks>
+/// Befehl atlas.server.valueEdit (#868): Typ eines Werts, den das Plugin beim
+/// Debuggen ändern will, und daraus die Art der Eingabe.
+/// Argumente: [uri, line, expression] (Zeile ab 0). Atlas sucht den Ausdruck in
+/// der Zeile (als ganzes Wort), bestimmt seinen Typ wie
+/// atlas.server.expressionType und daraus die Art:
+///   integer (mit low/high der Breite), float (auch Currency), boolean, char,
+///   string, enum und set (mit den Werten in Deklarationsreihenfolge, prefix
+///   „TModus.“ bei {$SCOPEDENUMS ON}), color (TColor, TAlphaColor), other.
+/// Endet der Ausdruck mit einer Eigenschaft, nennt setter die Schreibmethode
+/// (write SetBetrag); readOnly, wenn sie kein write hat. Ein Feld als Ziel von
+/// write (F + Großbuchstabe) gilt nicht als Setter.
+/// Antwort: {"expression": "Betrag", "type": "Currency", "kind": "float",
+///   "values": [], "prefix": "", "low": "", "high": "", "setter": "",
+///   "readOnly": false}; ohne Fund im Text kind "other" und type "".</remarks>
+unit Lsp.ValueEdit;
 
 interface
 
@@ -53,6 +55,8 @@ type
     /// <summary>Art und Werte für den Ausdruck in Zeile ALine (ab 0) von ALookup.</summary>
     class function Describe(const ALookup: TEnumLookup; ALine: Integer; const AExpression: string): TLspValueEditInfo;
       static;
+    /// <summary>Antwort mit Ausdruck, Typ, Art der Eingabe, erlaubten Werten, Präfix, Grenzen, Setter und readOnly; der
+    /// Aufrufer übernimmt das Objekt.</summary>
     class function Json(const AInfo: TLspValueEditInfo): TJSONObject; static;
     /// <summary>Führt den Befehl aus; der Aufrufer übernimmt das Ergebnis.</summary>
     class function Execute(const AStore: IDocumentStore; const AIndex: ISymbolIndex;

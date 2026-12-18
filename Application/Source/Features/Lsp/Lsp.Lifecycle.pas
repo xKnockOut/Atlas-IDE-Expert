@@ -1,8 +1,10 @@
-﻿unit Lsp.Lifecycle;
-
-// Lebenszyklus eines Language Servers: initialize, initialized, shutdown, exit.
-// Hängt sich als Guard und mit eigenen Handlern an einen JSON-RPC-Dispatcher
-// und weist Nachrichten ab, die im aktuellen Zustand nicht erlaubt sind.
+﻿/// <summary>Lebenszyklus eines Language Servers (initialize, initialized, shutdown, exit): Guard am Dispatcher, der
+/// Anfragen im falschen Zustand ablehnt, und Exitcode.</summary>
+/// <remarks>
+/// Lebenszyklus eines Language Servers: initialize, initialized, shutdown, exit.
+/// Hängt sich als Guard und mit eigenen Handlern an einen JSON-RPC-Dispatcher
+/// und weist Nachrichten ab, die im aktuellen Zustand nicht erlaubt sind.</remarks>
+unit Lsp.Lifecycle;
 
 interface
 
@@ -23,11 +25,20 @@ type
     FInitializeParams: TJSONObject;
     FOnExit: TProc;
     FOnInitialized: TProc;
+    /// <summary>Beantwortet initialize: merkt eine Kopie der Parameter und liefert capabilities (vom Rückruf) und
+    /// serverInfo.</summary>
     function HandleInitialize(const AParams: TJSONValue): TJSONValue;
+    /// <summary>initialized: Der Client bestätigt; jetzt dürfen Features den Arbeitsbereich laden
+    /// (OnInitialized).</summary>
     procedure HandleInitialized(const AParams: TJSONValue);
+    /// <summary>Beantwortet shutdown mit null und wechselt in ShuttingDown; der Exitcode ist danach 0.</summary>
     function HandleShutdown(const AParams: TJSONValue): TJSONValue;
+    /// <summary>exit: wechselt in Exited und ruft OnExit.</summary>
     procedure HandleExit(const AParams: TJSONValue);
+    /// <summary>Guard vor jeder Nachricht: EJsonRpcError, wenn AMethod im aktuellen Zustand nicht erlaubt ist; exit ist
+    /// immer erlaubt.</summary>
     procedure CheckState(const AMethod: string; AIsRequest: Boolean);
+    /// <summary>0 nach shutdown, sonst 1 (Ende ohne geordnetes Herunterfahren).</summary>
     function GetExitCode: Integer;
   public
     /// <summary>ACapabilities liefert die Capabilities für die Antwort auf initialize.</summary>
@@ -35,6 +46,7 @@ type
     destructor Destroy; override;
     /// <summary>Registriert die Handler des Lebenszyklus und setzt den Guard des Dispatchers.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
+    /// <summary>Aktueller Zustand des Servers.</summary>
     property State: TLspServerState read FState;
     /// <summary>Parameter von initialize (Kopie), vorher nil.</summary>
     property InitializeParams: TJSONObject read FInitializeParams;

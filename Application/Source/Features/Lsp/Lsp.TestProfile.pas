@@ -1,20 +1,22 @@
-﻿unit Lsp.TestProfile;
-
-// Steckbrief eines Tests (#2627, statische Fassung): Was läuft durch diesen Test? Die umgekehrte Frage zu „getestet
-// von“ (#1778): Der Server folgt den Aufrufen vorwärts vom Rumpf der Testmethode (ausgehende Aufrufe der
-// Aufrufhierarchie, THierarchies.OutgoingCalls) Ebene für Ebene bis zur Tiefe und liefert die erreichten Units und
-// Methoden.
-// - Ausgeblendet werden Testunits (Name nach testUnits.pattern oder Unit des Testprogramms) und alles ohne Quelltext
-//   im Index (RTL, VCL); Hilfsroutinen der Testunits werden trotzdem durchlaufen, damit ein Test, der über einen
-//   Helfer in die Anwendung ruft, sie berührt.
-// - Jede Methode erscheint nur einmal, auf ihrer kleinsten Ebene; Zyklen enden daran. Grenzen: Höchstzahl der
-//   Methoden und ein Zeitlimit, jede erreichte steht in der Antwort.
-// - Die Analyse ist statisch: Über virtuelle Methoden und Interfaces überschätzt sie, was läuft (das Plugin nennt
-//   sie so).
-//
-// LSP: atlas/testProfile {textDocument, text?, position {line, character} (irgendwo in der Testmethode), depth?}.
-// Antwort: format, found, test, depth, methods (Anzahl), units [{unit, uri, methods [{name, line, character,
-// level}]}], limits.
+﻿/// <summary>Steckbrief eines Tests (#2627): Units und Methoden, die ein Test über die ausgehenden Aufrufe bis zu einer
+/// Tiefe erreicht (umgekehrt zu „getestet von“).</summary>
+/// <remarks>
+/// Steckbrief eines Tests (#2627, statische Fassung): Was läuft durch diesen Test? Die umgekehrte Frage zu „getestet
+/// von“ (#1778): Der Server folgt den Aufrufen vorwärts vom Rumpf der Testmethode (ausgehende Aufrufe der
+/// Aufrufhierarchie, THierarchies.OutgoingCalls) Ebene für Ebene bis zur Tiefe und liefert die erreichten Units und
+/// Methoden.
+/// - Ausgeblendet werden Testunits (Name nach testUnits.pattern oder Unit des Testprogramms) und alles ohne Quelltext
+///   im Index (RTL, VCL); Hilfsroutinen der Testunits werden trotzdem durchlaufen, damit ein Test, der über einen
+///   Helfer in die Anwendung ruft, sie berührt.
+/// - Jede Methode erscheint nur einmal, auf ihrer kleinsten Ebene; Zyklen enden daran. Grenzen: Höchstzahl der
+///   Methoden und ein Zeitlimit, jede erreichte steht in der Antwort.
+/// - Die Analyse ist statisch: Über virtuelle Methoden und Interfaces überschätzt sie, was läuft (das Plugin nennt
+///   sie so).
+///
+/// LSP: atlas/testProfile {textDocument, text?, position {line, character} (irgendwo in der Testmethode), depth?}.
+/// Antwort: format, found, test, depth, methods (Anzahl), units [{unit, uri, methods [{name, line, character,
+/// level}]}], limits.</remarks>
+unit Lsp.TestProfile;
 
 interface
 

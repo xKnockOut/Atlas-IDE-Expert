@@ -1,12 +1,14 @@
-﻿unit Lsp.UnitSources;
-
-// Befehl atlas.server.unitSources (#2624): Suchpfad-Doktor. Das Plugin zeigt den Bericht im Fenster „Suchpfad-Doktor“
-// und bietet Aktionen an (Ordner öffnen, aus dem Suchpfad nehmen, verschieben, .dcu löschen). Die Fundorte liefert die
-// Unit-Suche des geladenen Projekts, die Units, die das Projekt verwendet, der Symbolindex; die Auswertung steht in
-// Atlas.Common.Index.UnitSources. Argument:
-//   [{"project": Pfad oder URI der .dproj ('' = das aktive Projekt), "units": [Name, …], "all": Boolean}]
-// units fehlt oder ist leer: alle Units, die das Projekt in uses nennt. all: auch Units ohne Auffälligkeit. Antwort:
-// der Bericht als JSON (Format in Atlas.Common.Projects.UnitSources.Report).
+﻿/// <summary>Befehl atlas.server.unitSources (#2624): Suchpfad-Doktor; Fundorte der Units eines Projekts mit doppelten,
+/// verdeckten und veralteten Quellen für das Fenster des Plugins.</summary>
+/// <remarks>
+/// Befehl atlas.server.unitSources (#2624): Suchpfad-Doktor. Das Plugin zeigt den Bericht im Fenster „Suchpfad-Doktor“
+/// und bietet Aktionen an (Ordner öffnen, aus dem Suchpfad nehmen, verschieben, .dcu löschen). Die Fundorte liefert die
+/// Unit-Suche des geladenen Projekts, die Units, die das Projekt verwendet, der Symbolindex; die Auswertung steht in
+/// Atlas.Common.Index.UnitSources. Argument:
+///   [{"project": Pfad oder URI der .dproj ('' = das aktive Projekt), "units": [Name, …], "all": Boolean}]
+/// units fehlt oder ist leer: alle Units, die das Projekt in uses nennt. all: auch Units ohne Auffälligkeit. Antwort:
+/// der Bericht als JSON (Format in Atlas.Common.Projects.UnitSources.Report).</remarks>
+unit Lsp.UnitSources;
 
 interface
 

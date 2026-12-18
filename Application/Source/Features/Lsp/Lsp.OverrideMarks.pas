@@ -1,21 +1,23 @@
-﻿unit Lsp.OverrideMarks;
-
-// Befehl atlas.server.overrideMarks (#768): Überschreibungen für die
-// Atlas-Spalte in der Zeilenleiste des IDE-Plugins.
-// Argumente: [uri]
-// Antwort (Zeilen und Zeichen ab 0 wie im Protokoll), je Zeile mit dem Namen
-// einer Methode (Deklaration und Rumpf):
-//   {"lines": [{"line": 12,
-//               "overrides":  [{"name": "TControl.Paint", "uri": "file:///…", "line": 30, "character": 14}],
-//               "overridden": [{"name": "TKnopf.Paint", "uri": "file:///…", "line": 8, "character": 14}]}]}
-// - overrides: Die Methode ist mit override deklariert; Ziel ist die
-//   Deklaration im nächsten Vorfahren, der sie deklariert (wie die Code Lens
-//   „überschreibt …“).
-// - overridden: Die Methode ist virtual, dynamic, abstract oder override, und
-//   Nachfahren über alle Stufen deklarieren sie mit override; Ziel ist je
-//   Nachfahre der Rumpf, ohne Rumpf die Deklaration (wie Gehe zu
-//   Implementierung).
-// Zeilen ohne beides fehlen. Ist das Dokument nicht geöffnet, ist die Liste leer.
+﻿/// <summary>Befehl atlas.server.overrideMarks (#768): Überschreibungen je Zeile (überschrieben und überschreibend) für
+/// die Atlas-Spalte in der Zeilenleiste des IDE-Plugins.</summary>
+/// <remarks>
+/// Befehl atlas.server.overrideMarks (#768): Überschreibungen für die
+/// Atlas-Spalte in der Zeilenleiste des IDE-Plugins.
+/// Argumente: [uri]
+/// Antwort (Zeilen und Zeichen ab 0 wie im Protokoll), je Zeile mit dem Namen
+/// einer Methode (Deklaration und Rumpf):
+///   {"lines": [{"line": 12,
+///               "overrides":  [{"name": "TControl.Paint", "uri": "file:///…", "line": 30, "character": 14}],
+///               "overridden": [{"name": "TKnopf.Paint", "uri": "file:///…", "line": 8, "character": 14}]}]}
+/// - overrides: Die Methode ist mit override deklariert; Ziel ist die
+///   Deklaration im nächsten Vorfahren, der sie deklariert (wie die Code Lens
+///   „überschreibt …“).
+/// - overridden: Die Methode ist virtual, dynamic, abstract oder override, und
+///   Nachfahren über alle Stufen deklarieren sie mit override; Ziel ist je
+///   Nachfahre der Rumpf, ohne Rumpf die Deklaration (wie Gehe zu
+///   Implementierung).
+/// Zeilen ohne beides fehlen. Ist das Dokument nicht geöffnet, ist die Liste leer.</remarks>
+unit Lsp.OverrideMarks;
 
 interface
 

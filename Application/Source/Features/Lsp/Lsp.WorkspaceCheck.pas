@@ -1,40 +1,42 @@
-﻿unit Lsp.WorkspaceCheck;
-
-// Projektprüfung als begrenzter Lauf (#1247). Rechnet jede Anfrage
-// workspace/diagnostic selbst, mit Budget und Long-Polling, hört sie nie
-// richtig auf: Jede Index- oder Compileränderung hebt die Generation, und alle
-// Units veralten. Deshalb:
-//
-// - Ein eigener Thread mit niedriger Priorität prüft eine Warteschlange von
-//   Dateien. Ein Lauf hat Anfang und Ende: Start (Projekt geöffnet, Index
-//   fertig, Einstellungen, Klick auf „neu prüfen“) stellt alle Projektdateien
-//   ein, Affected nur die betroffenen (gespeicherte Unit und die Units, die
-//   sie in uses haben; nach einem Build die Dateien mit geänderten
-//   Compilermeldungen). Ist die Schlange leer, ruht der Thread.
-// - Run meldet Fortschritt (erledigt/gesamt) und Pausengrund für die
-//   Statusleiste; workspace/diagnostic liefert nur noch gespeicherte Befunde.
-// - Vorrang hat der Benutzer: Beim Tippen (TypingQuietMs nach der letzten
-//   Änderung) und während textDocument/diagnostic (Foreground) beginnt keine
-//   neue Datei; eine laufende Prüfung bricht ab und kommt wieder vorn in die
-//   Schlange. Während des Indexaufbaus (Busy) wartet der Lauf (#647).
-// - Pause: Kompilieren (atlas/compileStarted … Finished) und Debuggen
-//   (atlas/workspaceCheck/pause vom Plugin, #1241). Eine Pause mit Frist
-//   endet spätestens nach ihr; das ist ein Sicherheitsnetz für verlorene
-//   Ende-Meldungen, keine Steuerung.
-// - Jede Datei hat beim ersten Versuch eine Frist (FileLimitMs, #1220); läuft
-//   sie ab, kommt die Datei ans Ende der Schlange und wird dann ohne Frist und
-//   ohne Unterbrechung zu Ende geprüft. Scheitert eine Datei mit einer
-//   Ausnahme, gilt sie mit leeren Befunden als geprüft (#1094); das Log nennt
-//   nur ihr anonymes Kennzeichen.
-//
-// Zeitprofil (#1356): Jeder Lauf führt ein TCheckProfiler mit der Dauer je
-// Unit (alle Versuche zusammen) und, über die Messung der Regel-Engine, je
-// Regel. Profile liefert die langsamsten, Queue die wartenden Dateien und die
-// älteste Wartezeit für das Fenster „Atlas-Server“.
-//
-// Ergebnis-Ids: "w<Sitzung>.<Nummer>:t<Zeitstempel>". Jede Berechnung bekommt
-// eine neue Nummer; eine unveränderte Datei (gleicher Zeitstempel, nicht
-// erzwungen) behält ihre Id und kostet nichts.
+﻿/// <summary>Projektprüfung als begrenzter Lauf (#1247): prüft die Projektdateien in Hintergrundthreads, pausiert für
+/// Tippen, Kompilieren und Index und hält die Befunde für workspace/diagnostic.</summary>
+/// <remarks>
+/// Projektprüfung als begrenzter Lauf (#1247). Rechnet jede Anfrage
+/// workspace/diagnostic selbst, mit Budget und Long-Polling, hört sie nie
+/// richtig auf: Jede Index- oder Compileränderung hebt die Generation, und alle
+/// Units veralten. Deshalb:
+///
+/// - Ein eigener Thread mit niedriger Priorität prüft eine Warteschlange von
+///   Dateien. Ein Lauf hat Anfang und Ende: Start (Projekt geöffnet, Index
+///   fertig, Einstellungen, Klick auf „neu prüfen“) stellt alle Projektdateien
+///   ein, Affected nur die betroffenen (gespeicherte Unit und die Units, die
+///   sie in uses haben; nach einem Build die Dateien mit geänderten
+///   Compilermeldungen). Ist die Schlange leer, ruht der Thread.
+/// - Run meldet Fortschritt (erledigt/gesamt) und Pausengrund für die
+///   Statusleiste; workspace/diagnostic liefert nur noch gespeicherte Befunde.
+/// - Vorrang hat der Benutzer: Beim Tippen (TypingQuietMs nach der letzten
+///   Änderung) und während textDocument/diagnostic (Foreground) beginnt keine
+///   neue Datei; eine laufende Prüfung bricht ab und kommt wieder vorn in die
+///   Schlange. Während des Indexaufbaus (Busy) wartet der Lauf (#647).
+/// - Pause: Kompilieren (atlas/compileStarted … Finished) und Debuggen
+///   (atlas/workspaceCheck/pause vom Plugin, #1241). Eine Pause mit Frist
+///   endet spätestens nach ihr; das ist ein Sicherheitsnetz für verlorene
+///   Ende-Meldungen, keine Steuerung.
+/// - Jede Datei hat beim ersten Versuch eine Frist (FileLimitMs, #1220); läuft
+///   sie ab, kommt die Datei ans Ende der Schlange und wird dann ohne Frist und
+///   ohne Unterbrechung zu Ende geprüft. Scheitert eine Datei mit einer
+///   Ausnahme, gilt sie mit leeren Befunden als geprüft (#1094); das Log nennt
+///   nur ihr anonymes Kennzeichen.
+///
+/// Zeitprofil (#1356): Jeder Lauf führt ein TCheckProfiler mit der Dauer je
+/// Unit (alle Versuche zusammen) und, über die Messung der Regel-Engine, je
+/// Regel. Profile liefert die langsamsten, Queue die wartenden Dateien und die
+/// älteste Wartezeit für das Fenster „Atlas-Server“.
+///
+/// Ergebnis-Ids: "w&lt;Sitzung&gt;.&lt;Nummer&gt;:t&lt;Zeitstempel&gt;". Jede Berechnung bekommt
+/// eine neue Nummer; eine unveränderte Datei (gleicher Zeitstempel, nicht
+/// erzwungen) behält ihre Id und kostet nichts.</remarks>
+unit Lsp.WorkspaceCheck;
 
 interface
 
@@ -82,6 +84,8 @@ type
     Paused: string;
     /// <summary>Dauer des laufenden bzw. letzten Laufs.</summary>
     ElapsedMs: Int64;
+    /// <summary>Stand als JSON für den Status (serial, active, done, total, skipped, paused, elapsedMs); der Aufrufer
+    /// übernimmt das Objekt.</summary>
     function ToJson: TJSONObject;
     /// <summary>Unterscheidet sich der Stand für die Anzeige (ohne Done)?</summary>
     function StateDiffers(const AOther: TWorkspaceCheckRun): Boolean;
@@ -159,17 +163,21 @@ type
       FEpoch: Integer;
       // Erst die erste Anfrage workspace/diagnostic startet die Prüfung; ohne Projektprüfung im Client ruht sie.
       FWanted: Boolean;
+      /// <summary>Hebt den wartenden Eintrag zu AKey auf erzwungen.</summary>
       procedure ForceQueued(const AKey: string);
     public
+      /// <summary>Leere Schlange.</summary>
       constructor Create;
       destructor Destroy; override;
       /// <summary>Leert die Schlange und bricht die laufende Datei ab (erzwungener Neustart).</summary>
       procedure Restart;
       /// <summary>Bricht die laufende Datei ab; sie kommt wieder vorn in die Schlange.</summary>
       procedure InterruptCurrent;
+      /// <summary>Vergisst die Projektdateien des letzten Starts.</summary>
       procedure ClearProject;
       /// <summary>False, wenn AFileName schon zum Projekt gehört.</summary>
       function AddToProject(const AFileName: string): Boolean;
+      /// <summary>True, wenn AFileName zu den Projektdateien des letzten Starts gehört.</summary>
       function InProject(const AFileName: string): Boolean;
       /// <summary>Stellt AFileName ein; True, wenn sie neu in der Schlange steht. Eine wartende Datei wird
       /// höchstens auf erzwungen gehoben.</summary>
@@ -179,14 +187,19 @@ type
       function TakeFirst(out AEntry: TEntry): Boolean;
       /// <summary>Die laufende Datei AFileName ist erledigt.</summary>
       procedure Release(const AFileName: string);
+      /// <summary>True, wenn AFileName in der Schlange wartet.</summary>
       function IsQueued(const AFileName: string): Boolean;
+      /// <summary>Stellt AEntry vorn (AFront) oder hinten ein.</summary>
       procedure Put(const AEntry: TEntry; AFront: Boolean);
+      /// <summary>Zahl der wartenden Einträge.</summary>
       function Count: Integer;
       /// <summary>Zahl der Dateien, die gerade geprüft werden.</summary>
       function Running: Integer;
+      /// <summary>Längste Wartezeit eines Eintrags bis ANow in ms; 0 bei leerer Schlange.</summary>
       function OldestWaitMs(ANow: Int64): Int64;
       /// <summary>True, wenn seit dem Stand AEpoch unterbrochen wurde.</summary>
       function InterruptedSince(AEpoch: Integer): Boolean;
+      /// <summary>True, sobald der Client Projektbefunde angefragt hat; vorher ruht die Prüfung.</summary>
       property Wanted: Boolean read FWanted write FWanted;
     end;
 
@@ -200,8 +213,10 @@ type
       FSession: Integer;
       FSerial: Integer;
     public
+      /// <summary>Leerer Speicher; die Sitzungsnummer in den Ids verhindert Treffer aus früheren Sitzungen.</summary>
       constructor Create;
       destructor Destroy; override;
+      /// <summary>Speichert die gepackten Befunde APacked für AUri mit Zeitstempel und neuer Ergebnis-Id.</summary>
       procedure Put(const AUri: string; AStamp: Int64; const APacked: TBytes);
       /// <summary>True, wenn für AUri Befunde mit dem Zeitstempel AStamp gespeichert sind.</summary>
       function Unchanged(const AUri: string; AStamp: Int64): Boolean;
@@ -223,12 +238,15 @@ type
       Profiler: TCheckProfiler;
       /// <summary>Eine Datei kommt hinzu; ohne aktiven Lauf beginnt einer.</summary>
       procedure Added;
+      /// <summary>Beginnt einen neuen Lauf (Zähler auf 0, Uhr und Profil neu); bei aktivem Lauf nichts.</summary>
       procedure BeginRun;
       /// <summary>Beendet einen aktiven Lauf; liefert die Zeile fürs Log, sonst ''.</summary>
       function Finish: string;
       /// <summary>Datei ohne neue Befunde erledigt.</summary>
       procedure Settle;
+      /// <summary>Datei mit neuen Befunden erledigt; AFailed zählt sie als übersprungen.</summary>
       procedure Stored(AFailed: Boolean);
+      /// <summary>Kopie des Stands mit der aktuellen Dauer.</summary>
       function Snapshot: TWorkspaceCheckRun;
       /// <summary>Dauer des laufenden Laufs, -1 ohne.</summary>
       function RunningMs: Int64;
@@ -241,6 +259,8 @@ type
       TypedAt: Int64;
       Foreground: Integer;
       QuietMs: Cardinal;
+      /// <summary>Schaltet die Pause AReason ein (ALimitMs 0: ohne Frist, sonst bis ANow + ALimitMs) oder
+      /// aus.</summary>
       procedure Switch(const AReason: string; AOn: Boolean; ALimitMs: Cardinal; ANow: Int64);
       /// <summary>Erste aktive Pause; abgelaufene Pausen entfallen mit Logzeile.</summary>
       function ActivePause(ANow: Int64; const ALog: TWorkspaceCheckLog): string;
@@ -256,21 +276,41 @@ type
       // Platz in FWorkers; ein Thread mit Platz ab FThreads ist überzählig und geht in den Ruhestand.
       FSlot: Integer;
       FRetired: Boolean;
+      /// <summary>Wartet auf die nächste Datei, solange Pausen oder der Indexaufbau hindern; False beim Beenden oder
+      /// wenn der Thread überzählig ist.</summary>
       function NextEntry(out AEntry: TEntry): Boolean;
+      /// <summary>Wartet unter der Sperre einen Takt; bei leerer Schlange ohne laufende Datei beendet es den Lauf und
+      /// liefert die Logzeile.</summary>
       function WaitLocked: string;
+      /// <summary>Prüft die Datei von AEntry und speichert die Befunde; Ausnahmen gehen an Fail.</summary>
       procedure Process(const AEntry: TEntry);
+      /// <summary>URI, Zeitstempel und Text zu AEntry; False für geöffnete, fehlende, unveränderte (nicht erzwungene)
+      /// oder nicht lesbare Dateien.</summary>
       function Prepare(const AEntry: TEntry; out AUri: string; out AStamp: Int64; out AText: string): Boolean;
+      /// <summary>Rechnet die Befunde mit Frist (FileLimitMs, beim Nachprüfen ohne) und Abbruch bei Unterbrechung;
+      /// misst die Zeit für das Profil.</summary>
       function Diagnose(const AEntry: TEntry; const AUri, AText: string): TJSONArray;
+      /// <summary>Nach einem Fehler: unterbrochen vorn wieder einstellen, Frist überschritten hinten ohne Frist, sonst
+      /// die Datei mit Logzeile überspringen.</summary>
       procedure Fail(const AEntry: TEntry; const AUri: string; AStamp: Int64; AError: Exception);
+      /// <summary>Gibt die Datei frei und stellt AEntry wieder ein, außer beim Beenden oder wenn sie inzwischen neu
+      /// eingestellt ist.</summary>
       procedure Requeue(const AEntry: TEntry; AFront: Boolean);
+      /// <summary>Gibt die Datei ohne neue Befunde frei (geöffnet, unverändert, fehlt) und zählt sie als
+      /// erledigt.</summary>
       procedure Settle(const AEntry: TEntry);
+      /// <summary>Packt AItems (gibt das Array frei) und speichert sie unter der Sperre; AFailed zählt die Datei als
+      /// übersprungen.</summary>
       procedure Store(const AEntry: TEntry; const AUri: string; AStamp: Int64; AItems: TJSONArray;
         AFailed: Boolean);
+      /// <summary>Anonymes Kennzeichen der Datei für das Log über FileLabel; ohne Rückruf unit.</summary>
       function LabelOf(const AFileName: string): string;
+      /// <summary>Schreibt AMessage über OnLog; ohne Rückruf nichts.</summary>
       procedure Log(const AMessage: string);
     protected
       procedure Execute; override;
     public
+      /// <summary>Angehaltener Thread mit niedriger Priorität für Platz ASlot von AOwner.</summary>
       constructor Create(AOwner: TLspWorkspaceCheck; ASlot: Integer);
       /// <summary>Der Thread hat sich als überzählig beendet; nur unter der Sperre des Besitzers lesen.</summary>
       property Retired: Boolean read FRetired;
@@ -291,12 +331,21 @@ type
     FReports: TReports;
     FProgress: TProgress;
     FPauses: TPauses;
+    /// <summary>Erhöht den Änderungszähler und weckt Threads und Wartende; nur unter FLock.</summary>
     procedure Changed;
+    /// <summary>Startet fehlende Arbeitsthreads bis zur gewünschten Zahl; nur unter FLock, nicht beim
+    /// Beenden.</summary>
     procedure EnsureWorkers;
+    /// <summary>Aufgelöste Zahl der Arbeitsthreads (unter FLock gelesen).</summary>
     function GetThreads: Integer;
+    /// <summary>Setzt die Zahl der Arbeitsthreads (0 oder weniger: automatisch) und startet fehlende sofort, wenn die
+    /// Prüfung schon läuft.</summary>
     procedure SetThreads(AValue: Integer);
+    /// <summary>True beim Beenden oder, wenn AInterruptible, nach einer Unterbrechung seit AEpoch.</summary>
     function Interrupted(AInterruptible: Boolean; AEpoch: Integer): Boolean;
   public
+    /// <summary>Projektprüfung mit den Rückrufen für Dateien, Zeitstempel, Lesen, geöffnete Dokumente und Prüfung; ein
+    /// Thread, Frist cDefaultFileLimitMs je Datei.</summary>
     constructor Create(const AFiles: TWorkspaceCheckFiles; const AStamp: TWorkspaceCheckStamp;
       const AReadText: TWorkspaceCheckRead; const AIsOpen: TWorkspaceCheckOpen;
       const ADiagnose: TWorkspaceCheckDiagnose);
@@ -318,6 +367,7 @@ type
     procedure Typed;
     /// <summary>Eine Vordergrundprüfung (textDocument/diagnostic) beginnt bzw. endet.</summary>
     procedure EnterForeground;
+    /// <summary>Eine Vordergrundprüfung endet; weckt die wartenden Threads.</summary>
     procedure LeaveForeground;
     /// <summary>Wartet, bis keine Vordergrundprüfung mehr läuft, höchstens AMaxMs oder bis ACancelled True sagt
     /// (nil = nie). Für Hintergrundanfragen, die der Prüfung der offenen Datei sonst Rechenzeit nehmen
@@ -328,7 +378,9 @@ type
     function Collect(const APrevious: TDictionary<string, string>; AMax: Integer): TJSONArray;
     /// <summary>Wartet höchstens AWaitMs, solange ChangeCount = AChange; liefert den neuen Zähler.</summary>
     function WaitForChange(AChange: Integer; AWaitMs: Cardinal): Integer;
+    /// <summary>Aktueller Änderungszähler für WaitForChange.</summary>
     function ChangeCount: Integer;
+    /// <summary>Kopie des laufenden bzw. letzten Laufs mit Dauer.</summary>
     function Run: TWorkspaceCheckRun;
     /// <summary>Zeitprofil des laufenden bzw. letzten Laufs mit den ACount langsamsten Units und Regeln.</summary>
     function Profile(ACount: Integer): TCheckRunProfile;
@@ -339,15 +391,23 @@ type
     /// <summary>Dateien unter AUnits, die von AFileName abhängen: bei .inc die einbindenden Units, sonst die
     /// Projekt-Units mit dem Unit-Namen in uses. Ohne AFileName selbst.</summary>
     class function DependentsOf(const AUnits: TArray<TUnitIndex>; const AFileName: string): TArray<string>; static;
+    /// <summary>True, solange der Symbolindex aufgebaut wird; dann beginnt keine neue Datei.</summary>
     property Busy: TWorkspaceCheckBusy read FHooks.Busy write FHooks.Busy;
+    /// <summary>Dateien, die von einer Datei abhängen (uses bzw. $I), für Affected mit AWithDependents.</summary>
     property Dependents: TWorkspaceCheckDependents read FHooks.Dependents write FHooks.Dependents;
+    /// <summary>Anonymes Kennzeichen einer Datei für das Log, nie Pfad oder Name.</summary>
     property FileLabel: TWorkspaceCheckLabel read FHooks.FileLabel write FHooks.FileLabel;
+    /// <summary>Ziel der Logzeilen der Projektprüfung; ohne Zuweisung kein Log.</summary>
     property OnLog: TWorkspaceCheckLog read FHooks.Log write FHooks.Log;
+    /// <summary>Frist je Datei beim ersten Versuch in ms (Vorgabe cDefaultFileLimitMs); zu langsame Dateien kommen am
+    /// Ende ohne Frist dran.</summary>
     property FileLimitMs: Cardinal read FHooks.FileLimitMs write FHooks.FileLimitMs;
     /// <summary>Arbeitsthreads der Projektprüfung (#2952), Standard 1. Beim Setzen 0 oder weniger: automatisch
     /// (Kerne - 1, mindestens 1); über 64 gekappt. Lesen liefert die aufgelöste Zahl. Wirkt auch während eines
     /// Laufs: Überzählige Threads beenden sich nach ihrer Datei, fehlende starten sofort.</summary>
     property Threads: Integer read GetThreads write SetThreads;
+    /// <summary>Ruhezeit nach dem letzten Tastendruck in ms, bevor die nächste Datei beginnt (Vorgabe
+    /// cDefaultTypingQuietMs).</summary>
     property TypingQuietMs: Cardinal read FPauses.QuietMs write FPauses.QuietMs;
     /// <summary>Tatsächlich berechnete Dateibefunde.</summary>
     property Computed: Integer read FProgress.Computed;

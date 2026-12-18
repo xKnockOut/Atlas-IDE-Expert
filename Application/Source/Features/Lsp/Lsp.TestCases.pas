@@ -1,19 +1,21 @@
-﻿unit Lsp.TestCases;
-
-// Befehl atlas.server.testCases [uri, zeile, zeilen?] (#1879): Fälle ([TestCase]) der Testmethode an zeile als
-// Tabelle für das Plugin, mit den Zeilen des Plugins dazu ein Edit, das sie zurückschreibt. Logik in
-// Atlas.Common.Testing.TestCaseTable; den Text (offenes Dokument vor der Platte) liefert die Shell.
-//
-// Anfrage: zeile 0-basiert, irgendwo von den Attributen bis zur Deklaration der Methode. zeilen (optional):
-//   [{from, name, values: [..]}], from = Index der bisherigen Zeile (behält Form, Trennzeichen, Argumente)
-//   oder -1 für eine neue.
-// Antwort: null ohne [TestCase]-Methode an der Zeile, sonst
-//   { uri, fixture, method, methodLine, firstLine, editable, reason,
-//     columns: [{name, type, kind, enumNames}],      kind: integer, float, boolean, text, enum, unknown
-//     rows: [{name, values, separator, form, line, problem, cells: [..]}],   form: classic, valuesOnly, named
-//     mit zeilen zusätzlich: proposed: [{problem, cells}], edit: WorkspaceEdit {changes: {uri: [TextEdit]}} | null,
-//     editReason }
-// problem und cells: Fehlertext der Zeile bzw. je Wert, '' passt.
+﻿/// <summary>Befehl atlas.server.testCases (#1879): Fälle ([TestCase]) einer Testmethode als Tabelle für das Plugin und
+/// ein Edit, das geänderte Zeilen zurückschreibt.</summary>
+/// <remarks>
+/// Befehl atlas.server.testCases [uri, zeile, zeilen?] (#1879): Fälle ([TestCase]) der Testmethode an zeile als
+/// Tabelle für das Plugin, mit den Zeilen des Plugins dazu ein Edit, das sie zurückschreibt. Logik in
+/// Atlas.Common.Testing.TestCaseTable; den Text (offenes Dokument vor der Platte) liefert die Shell.
+///
+/// Anfrage: zeile 0-basiert, irgendwo von den Attributen bis zur Deklaration der Methode. zeilen (optional):
+///   [{from, name, values: [..]}], from = Index der bisherigen Zeile (behält Form, Trennzeichen, Argumente)
+///   oder -1 für eine neue.
+/// Antwort: null ohne [TestCase]-Methode an der Zeile, sonst
+///   { uri, fixture, method, methodLine, firstLine, editable, reason,
+///     columns: [{name, type, kind, enumNames}],      kind: integer, float, boolean, text, enum, unknown
+///     rows: [{name, values, separator, form, line, problem, cells: [..]}],   form: classic, valuesOnly, named
+///     mit zeilen zusätzlich: proposed: [{problem, cells}], edit: WorkspaceEdit {changes: {uri: [TextEdit]}} | null,
+///     editReason }
+/// problem und cells: Fehlertext der Zeile bzw. je Wert, '' passt.</remarks>
+unit Lsp.TestCases;
 
 interface
 

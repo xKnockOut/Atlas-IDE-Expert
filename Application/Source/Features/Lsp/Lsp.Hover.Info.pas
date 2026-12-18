@@ -1,9 +1,11 @@
-﻿unit Lsp.Hover.Info;
-
-// Inhalt eines Hovers (THoverInfo) und seine Darstellungen: Markdown, Klartext
-// für Clients ohne Markdown (#175) und die Teile für den Atlas-Tooltip
-// (atlas, #442, #588). Gesammelt wird der Inhalt in Lsp.Hover.Lookup,
-// beantwortet wird die Anfrage in Lsp.Hover.
+﻿/// <summary>Inhalt eines Hovers (THoverInfo) und seine Darstellungen: Markdown, Klartext für Clients ohne Markdown
+/// (#175) und die Teile für den Atlas-Tooltip (#442).</summary>
+/// <remarks>
+/// Inhalt eines Hovers (THoverInfo) und seine Darstellungen: Markdown, Klartext
+/// für Clients ohne Markdown (#175) und die Teile für den Atlas-Tooltip
+/// (atlas, #442, #588). Gesammelt wird der Inhalt in Lsp.Hover.Lookup,
+/// beantwortet wird die Anfrage in Lsp.Hover.</remarks>
+unit Lsp.Hover.Info;
 
 interface
 
@@ -60,6 +62,8 @@ type
     /// aus ARaises; AReadText liest auch die Datei des Hovers.</summary>
     function EffectsOf(const AReadText: TDocumentReadText; const ARoutine: TResolvedSymbol;
       const ARaises: TRaisedExceptions): TRoutineEffects;
+    /// <summary>Quelle mit Namensauflösung AResolver (bleibt beim Aufrufer), Index und Leser für andere Dateien; alle
+    /// Zusatzabschnitte (Typargumente, Handler, Exceptions …) an.</summary>
     class function Create(AResolver: TNameResolver; const AIndex: ISymbolIndex;
       const AReadText: TDocumentReadText): THoverSource; static;
   end;
@@ -133,7 +137,10 @@ type
     Raises: TRaisedExceptions;
     /// <summary>Wirkungen einer Routine (#3928); leer sonst.</summary>
     Effects: TRoutineEffects;
+    /// <summary>True, wenn eine Deklaration gefunden wurde; sonst zeigt der Hover nichts.</summary>
     function Found: Boolean;
+    /// <summary>Hover als Markdown: Deklaration als Pascal-Block, dann die übrigen Abschnitte (Typargumente, Doku,
+    /// Werte, Handler …) durch Linien getrennt.</summary>
     function ToMarkdown: string;
     /// <summary>Derselbe Inhalt ohne Markdown-Auszeichnung.</summary>
     function ToPlainText: string;

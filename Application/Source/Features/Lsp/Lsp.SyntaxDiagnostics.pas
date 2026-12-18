@@ -1,34 +1,36 @@
-﻿unit Lsp.SyntaxDiagnostics;
-
-// Meldet Syntaxfehler des Parsers als textDocument/publishDiagnostics.
-// Syntaxfehler, Sprachmerkmale und Treffer der Prüfregeln kommen je Dokument vom Host (Providers.Rules,
-// ILspRuleDiagnostics); ohne ihn bleiben inaktive Bereiche, uses und Compilermeldungen.
-// Nach didOpen und didChange wird das Dokument nach einer kurzen Verzögerung
-// geparst (Debouncing beim Tippen); bei didClose werden die Meldungen gelöscht.
-// Jede Meldung trägt Zeile, Spalte und Endposition in UTF-16.
-// Sind die Symbole des Projekts bekannt (Providers.Defines), kommen inaktive
-// {$IFDEF}-Bereiche als Hinweise mit dem Tag Unnecessary dazu; der Editor
-// blendet sie ab. Ohne Projekt wird nichts abgeblendet, weil die aktiven
-// Symbole dann nicht bekannt sind. Jeder Bereich nennt die Bedingung seines
-// Zweigs und, mit Providers.BuildTarget, Zielplattform und Konfiguration (#615):
-// „Inaktiv: Bedingung WIN64 nicht erfüllt (Zielplattform Win32 · Debug)“,
-// dieselben Angaben einzeln in data.inactive.
-// Ist die Delphi-Version bekannt (Providers.Version), werden Sprachmerkmale,
-// die diese Version noch nicht kennt, als Warnung gemeldet.
-// Meldungen des letzten Compilerlaufs (Providers.CompilerMessages, #40) kommen
-// mit der Quelle "dcc" dazu, auch für Dateien, die nicht geöffnet sind.
-// Include-Dateien (#264) sucht der Präprozessor über den Include-Resolver des
-// gemeinsamen Baums (TSyntaxTreeCache.SetIncludeProvider, #860); deren
-// $DEFINE wählen die Zweige. Baum, Syntaxfehler, Abblenden und Include-Befunde
-// kommen aus demselben Präprozessor-Lauf je Dokumentversion.
-// Ein Include-Zyklus ist eine Warnung, eine nicht gefundene Datei ein Hinweis.
-// Mit Providers.UsesContext (#621) kommen ungenutzte uses-Einträge als Hinweise mit
-// dem Tag Unnecessary dazu („Aus Vcl.Grids wird nichts verwendet“), dazu ohne
-// Tag die, die wegen initialization oder "usesKeep" bleiben, und interface-
-// Einträge, die nur die implementation braucht; Unit und Zustand stehen in
-// data.uses. Inaktive Zweige zählen nicht. Bei Syntaxfehlern fehlen sie.
-// Die Dienste (TSyntaxDiagnosticsProviders) übergibt der Konstruktor; danach
-// ändern sie sich nicht, die Prüfung im Hintergrund liest sie ohne Sperre.
+﻿/// <summary>Meldet Syntaxfehler, Sprachmerkmale, Regeltreffer, inaktive Bereiche und Compilermeldungen je Dokument als
+/// textDocument/publishDiagnostics.</summary>
+/// <remarks>
+/// Meldet Syntaxfehler des Parsers als textDocument/publishDiagnostics.
+/// Syntaxfehler, Sprachmerkmale und Treffer der Prüfregeln kommen je Dokument vom Host (Providers.Rules,
+/// ILspRuleDiagnostics); ohne ihn bleiben inaktive Bereiche, uses und Compilermeldungen.
+/// Nach didOpen und didChange wird das Dokument nach einer kurzen Verzögerung
+/// geparst (Debouncing beim Tippen); bei didClose werden die Meldungen gelöscht.
+/// Jede Meldung trägt Zeile, Spalte und Endposition in UTF-16.
+/// Sind die Symbole des Projekts bekannt (Providers.Defines), kommen inaktive
+/// {$IFDEF}-Bereiche als Hinweise mit dem Tag Unnecessary dazu; der Editor
+/// blendet sie ab. Ohne Projekt wird nichts abgeblendet, weil die aktiven
+/// Symbole dann nicht bekannt sind. Jeder Bereich nennt die Bedingung seines
+/// Zweigs und, mit Providers.BuildTarget, Zielplattform und Konfiguration (#615):
+/// „Inaktiv: Bedingung WIN64 nicht erfüllt (Zielplattform Win32 · Debug)“,
+/// dieselben Angaben einzeln in data.inactive.
+/// Ist die Delphi-Version bekannt (Providers.Version), werden Sprachmerkmale,
+/// die diese Version noch nicht kennt, als Warnung gemeldet.
+/// Meldungen des letzten Compilerlaufs (Providers.CompilerMessages, #40) kommen
+/// mit der Quelle "dcc" dazu, auch für Dateien, die nicht geöffnet sind.
+/// Include-Dateien (#264) sucht der Präprozessor über den Include-Resolver des
+/// gemeinsamen Baums (TSyntaxTreeCache.SetIncludeProvider, #860); deren
+/// $DEFINE wählen die Zweige. Baum, Syntaxfehler, Abblenden und Include-Befunde
+/// kommen aus demselben Präprozessor-Lauf je Dokumentversion.
+/// Ein Include-Zyklus ist eine Warnung, eine nicht gefundene Datei ein Hinweis.
+/// Mit Providers.UsesContext (#621) kommen ungenutzte uses-Einträge als Hinweise mit
+/// dem Tag Unnecessary dazu („Aus Vcl.Grids wird nichts verwendet“), dazu ohne
+/// Tag die, die wegen initialization oder "usesKeep" bleiben, und interface-
+/// Einträge, die nur die implementation braucht; Unit und Zustand stehen in
+/// data.uses. Inaktive Zweige zählen nicht. Bei Syntaxfehlern fehlen sie.
+/// Die Dienste (TSyntaxDiagnosticsProviders) übergibt der Konstruktor; danach
+/// ändern sie sich nicht, die Prüfung im Hintergrund liest sie ohne Sperre.</remarks>
+unit Lsp.SyntaxDiagnostics;
 
 interface
 
@@ -80,12 +82,17 @@ type
     CompilerMessages: TCompilerMessagesProvider;
     /// <summary>Index und usesKeep für ungenutzte uses (#621).</summary>
     UsesContext: TUsesContextProvider;
-    // Die Dienste für AUri bzw. AFileName; ohne Dienst leer bzw. False.
+    /// <summary>Bedingte Symbole für AUri über Defines; False ohne Dienst.</summary>
     function CurrentDefines(const AUri: string; out ADefines: TArray<string>): Boolean;
+    /// <summary>Delphi-Version für AUri über Version; '' ohne Dienst.</summary>
     function CurrentVersion(const AUri: string): string;
+    /// <summary>Plattform und Konfiguration für AUri über BuildTarget; False und leer ohne Dienst.</summary>
     function CurrentTarget(const AUri: string; out APlatform, AConfig: string): Boolean;
+    /// <summary>Prüfregeln des Dokuments AUri über Rules; nil ohne Dienst.</summary>
     function CurrentRules(const AUri: string; const ACancelled: TRuleCancelled): ILspDocumentRules;
+    /// <summary>Compilermeldungen zu AFileName über CompilerMessages; leer ohne Dienst.</summary>
     function CurrentCompilerMessages(const AFileName: string): TArray<TCompilerMessage>;
+    /// <summary>uses-Kontext (Index, usesKeep) für AUri über UsesContext; False ohne Dienst.</summary>
     function CurrentUses(const AUri: string; out AContext: TUsesContext): Boolean;
   end;
 
@@ -124,11 +131,19 @@ type
     FPullMode: Boolean;
     FOnPullChanged: TProc;
     FOnPullFilesChanged: TProc<TArray<string>>;
+    /// <summary>Reagiert auf Öffnen und Ändern mit einer verzögerten Prüfung und schickt beim Schließen leere
+    /// Diagnosen; JSON-Dateien und der Pull-Modus bleiben außen vor.</summary>
     procedure HandleDocumentEvent(AKind: TDocumentEventKind; const ADocument: ITextDocument);
+    /// <summary>Plant die Prüfung genau dieses Stands von ADocument über den Debouncer.</summary>
     procedure ScheduleParse(const ADocument: ITextDocument);
+    /// <summary>Prüft ADocument und schickt die Diagnosen, wenn der Stand noch aktuell ist; überholte Stände brechen
+    /// ab.</summary>
     procedure Publish(const ADocument: ITextDocument);
+    /// <summary>True, wenn ADocument noch die geöffnete Version im Speicher ist.</summary>
     function IsCurrent(const ADocument: ITextDocument): Boolean;
+    /// <summary>Fehlerbehandlung des Debouncers für das Prüfen im Hintergrund.</summary>
     function GetOnError: TProc<Exception>;
+    /// <summary>Setzt die Fehlerbehandlung beider Debouncer (Prüfen und Neumelden).</summary>
     procedure SetOnError(const AValue: TProc<Exception>);
     /// <summary>Auffällige uses (#621) als Darstellung der Regeln unused-uses (#1135) und
     /// uses-only-in-implementation (#1136) in AItems.</summary>
@@ -181,6 +196,7 @@ type
     /// <summary>Der Client holt Diagnosen selbst ab (#82): nichts senden, bei Änderungen
     /// stattdessen OnPullChanged aufrufen.</summary>
     property PullMode: Boolean read FPullMode write FPullMode;
+    /// <summary>Im Pull-Modus statt Senden: Die Befunde haben sich geändert, der Client soll sie neu holen.</summary>
     property OnPullChanged: TProc read FOnPullChanged write FOnPullChanged;
     /// <summary>Im Pull-Modus statt OnPullChanged bei RefreshFiles: nur diese Dateien sind betroffen (#1247).
     /// </summary>

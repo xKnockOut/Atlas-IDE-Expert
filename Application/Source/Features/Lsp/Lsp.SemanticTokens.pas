@@ -1,13 +1,15 @@
-﻿unit Lsp.SemanticTokens;
-
-// Semantische Hervorhebung (textDocument/semanticTokens/full und …/range):
-// Jeder Bezeichner wird über die Namensauflösung eingeordnet: Unit, Klasse, Record,
-// Interface, Aufzählung, Typ, Parameter, Variable, Feld, Property, Ereignis,
-// Aufzählungswert, Funktion, Methode. Modifier: declaration (Name einer Deklaration),
-// readonly (Konstanten), defaultLibrary (RTL, VCL, FMX, Winapi), reassigned (#712:
-// lokale Variablen und Wertparameter, die neu zugewiesen werden, siehe
-// Atlas.Common.Semantics.Reassigned).
-// "field" ist ein eigener Typ; die VS-Code-Erweiterung meldet ihn mit Obertyp "property".
+﻿/// <summary>Semantische Hervorhebung (textDocument/semanticTokens/full und range): ordnet jeden Bezeichner über die
+/// Namensauflösung ein (Klasse, Feld, Methode …) mit Modifiern.</summary>
+/// <remarks>
+/// Semantische Hervorhebung (textDocument/semanticTokens/full und …/range):
+/// Jeder Bezeichner wird über die Namensauflösung eingeordnet: Unit, Klasse, Record,
+/// Interface, Aufzählung, Typ, Parameter, Variable, Feld, Property, Ereignis,
+/// Aufzählungswert, Funktion, Methode. Modifier: declaration (Name einer Deklaration),
+/// readonly (Konstanten), defaultLibrary (RTL, VCL, FMX, Winapi), reassigned (#712:
+/// lokale Variablen und Wertparameter, die neu zugewiesen werden, siehe
+/// Atlas.Common.Semantics.Reassigned).
+/// "field" ist ein eigener Typ; die VS-Code-Erweiterung meldet ihn mit Obertyp "property".</remarks>
+unit Lsp.SemanticTokens;
 
 interface
 
@@ -46,9 +48,13 @@ type
     cRangeMethod = 'textDocument/semanticTokens/range';
   private
     FNamespaces: TArray<string>;
+    /// <summary>Gemeinsamer Ablauf beider Anfragen: Tokens des Dokuments, mit AWithRange nur im Bereich aus AParams;
+    /// JSON-null für unbekannte Dokumente.</summary>
     function Handle(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken;
       AWithRange: Boolean): TJSONValue;
+    /// <summary>Beantwortet textDocument/semanticTokens/full.</summary>
     function HandleFull(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    /// <summary>Beantwortet textDocument/semanticTokens/range.</summary>
     function HandleRange(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
     /// <summary>Wie Collect mit FIndex und Abbruch.</summary>
     function CollectFor(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName: string;
@@ -58,15 +64,20 @@ type
     /// <summary>Unter TSharedNamespaces gelesen und ersetzt: Die Komposition setzt sie
     /// beim Laden eines Projekts, Anfragen lesen sie in Worker-Threads.</summary>
     function GetNamespaces: TArray<string>;
+    /// <summary>Ersetzt die Namespaces unter TSharedNamespaces; laufende Anfragen behalten ihren gelesenen
+    /// Stand.</summary>
     procedure SetNamespaces(const AValue: TArray<string>);
   public
+    /// <summary>Anfrage über AStore und AIndex; AEnsureUnit lädt fehlende Units nach.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
       const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex); overload;
+    /// <summary>Registriert beide Anfragen als nebenläufig.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>semanticTokensProvider mit Legende, full und range.</summary>
     class function Capability: TJSONObject; static;
+    /// <summary>Name der Tokenart in der Legende der Capability.</summary>
     class function TypeName(AType: TSemanticTokenType): string; static;
     /// <summary>Eingeordnete Bezeichner in ARange (alle, wenn AWithRange False), nach Position.</summary>
     class function Collect(AResolver: TNameResolver; const AIndex: ISymbolIndex; ATree: TSyntaxTree;
@@ -76,6 +87,7 @@ type
       const ASymbols: TArray<TReassignedSymbol>); static;
     /// <summary>Relative Kodierung des LSP (je Token fünf Zahlen).</summary>
     class function Encode(const ATokens: TArray<TSemanticToken>): TArray<Integer>; static;
+    /// <summary>Unit-Namespaces des Projekts (DCC_Namespace) für die Namensauflösung.</summary>
     property Namespaces: TArray<string> read GetNamespaces write SetNamespaces;
   end;
 

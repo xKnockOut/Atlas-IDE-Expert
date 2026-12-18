@@ -1,11 +1,13 @@
-﻿unit Lsp.Processes;
-
-// Befehl atlas.server.processes (#62) für „Atlas › Diagnose › Prozesse am
-// Projekt“: je Arbeitsbereich der Index-Cache (Ordner\Datei, Format, Stand),
-// wer die Sperre hält, die angemeldeten Prozesse und ihre Sperr- und
-// Cache-Ereignisse nach Zeit. Die Antwort trägt dazu "markdown" für die
-// Meldungsansicht und das Log. Fürs Log kennzeichnet MarkedMarkdown Namen
-// der Arbeitsbereiche und Caches (#1478), damit sie dort anonym stehen.
+﻿/// <summary>Befehl atlas.server.processes (#62) für „Atlas › Diagnose › Prozesse am Projekt“: Index-Cache, Sperre und
+/// laufende Atlas-Prozesse je Arbeitsbereich.</summary>
+/// <remarks>
+/// Befehl atlas.server.processes (#62) für „Atlas › Diagnose › Prozesse am
+/// Projekt“: je Arbeitsbereich der Index-Cache (Ordner\Datei, Format, Stand),
+/// wer die Sperre hält, die angemeldeten Prozesse und ihre Sperr- und
+/// Cache-Ereignisse nach Zeit. Die Antwort trägt dazu "markdown" für die
+/// Meldungsansicht und das Log. Fürs Log kennzeichnet MarkedMarkdown Namen
+/// der Arbeitsbereiche und Caches (#1478), damit sie dort anonym stehen.</remarks>
+unit Lsp.Processes;
 
 interface
 
@@ -45,8 +47,12 @@ type
     /// <summary>Wie ToMarkdown, Arbeitsbereich und Cache gekennzeichnet (Atlas.Text.LogMarks), fürs Log.</summary>
     class function MarkedMarkdown(const AWorkspaces: TArray<TLspProcessWorkspace>; AOwnPid: Cardinal;
       ANow: TDateTime): string; static;
+    /// <summary>Bericht als Markdown ohne Logmarken; AOwnPid kennzeichnet den eigenen Prozess, ANow ist der Bezug für
+    /// Altersangaben.</summary>
     class function ToMarkdown(const AWorkspaces: TArray<TLspProcessWorkspace>; AOwnPid: Cardinal;
       ANow: TDateTime): string; static;
+    /// <summary>Bericht als JSON (workspaces mit Cache, Prozessen und Ereignissen); der Aufrufer übernimmt das
+    /// Objekt.</summary>
     class function ToJson(const AWorkspaces: TArray<TLspProcessWorkspace>; AOwnPid: Cardinal;
       ANow: TDateTime): TJSONObject; static;
   end;

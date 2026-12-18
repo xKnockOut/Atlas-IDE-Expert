@@ -1,14 +1,16 @@
-﻿unit Lsp.Hover.EventBindings;
-
-// Verdrahtete Handler im Hover über einer Ereignis-Eigenschaft (#2592): Über FListView.OnSelectItem oder
-// FButton.OnClick nennt der Hover, welche Methoden laut Formulardatei (ListTests.OnSelectItem =
-// ListTestsSelectItem) und laut Code (FButton.OnClick := Clicked, auch := nil) daran hängen, jeweils mit
-// Fundstelle und dem Rumpf des Handlers.
-//
-// Die Daten kommen aus derselben Erhebung wie der Befehl atlas.server.eventHandlers (#856,
-// TEventHandlers.Collect), hier für die Unit mit dem Hover und ihre Formulardateien. Mit einem Objekt vor dem
-// Punkt (FButton.OnClick) zählen nur dessen Belegungen; ohne Objekt (OnClick in der Klasse selbst) alle der Unit,
-// gekürzt auf cMaxItems.
+﻿/// <summary>Verdrahtete Handler im Hover über einer Ereignis-Eigenschaft (#2592): welche Methoden laut Formulardatei
+/// und Quelltext dem Ereignis zugewiesen sind.</summary>
+/// <remarks>
+/// Verdrahtete Handler im Hover über einer Ereignis-Eigenschaft (#2592): Über FListView.OnSelectItem oder
+/// FButton.OnClick nennt der Hover, welche Methoden laut Formulardatei (ListTests.OnSelectItem =
+/// ListTestsSelectItem) und laut Code (FButton.OnClick := Clicked, auch := nil) daran hängen, jeweils mit
+/// Fundstelle und dem Rumpf des Handlers.
+///
+/// Die Daten kommen aus derselben Erhebung wie der Befehl atlas.server.eventHandlers (#856,
+/// TEventHandlers.Collect), hier für die Unit mit dem Hover und ihre Formulardateien. Mit einem Objekt vor dem
+/// Punkt (FButton.OnClick) zählen nur dessen Belegungen; ohne Objekt (OnClick in der Klasse selbst) alle der Unit,
+/// gekürzt auf cMaxItems.</remarks>
+unit Lsp.Hover.EventBindings;
 
 interface
 
@@ -45,7 +47,10 @@ type
     /// <summary>Kein Abschnitt (keine Ereignis-Eigenschaft); ohne Belegung steht der Hinweis „Kein Handler“.
     /// </summary>
     function IsEmpty: Boolean;
+    /// <summary>Abschnitt als Markdown mit Handlern und Fundstellen; „Kein Handler“ ohne Belegung, '' bei
+    /// IsEmpty.</summary>
     function ToMarkdown: string;
+    /// <summary>Derselbe Abschnitt als Klartext; „Kein Handler“ ohne Belegung, '' bei IsEmpty.</summary>
     function ToPlainText: string;
     /// <summary>Für den Atlas-Tooltip (atlas.eventBindings); nil bei IsEmpty. Der Aufrufer übernimmt das Objekt.
     /// </summary>

@@ -1,18 +1,20 @@
-﻿unit Lsp.ProjectChanges;
-
-// Befehl atlas.server.projectChanges (#561): was sich an einer Projektdatei (.dproj) zwischen zwei Ständen geändert
-// hat, als Zeilen in Klartext. Das Plugin zeigt sie im Fenster „Projektänderungen“; den alten Stand holt es aus der
-// Versionsverwaltung, es wertet die Dateien nicht selbst aus. Argument:
-//   [{ "file": Pfad oder URI, "oldText": Text der Datei davor, "newText": Text danach (ohne: von der Platte) }]
-// Antwort:
-//   { changes: [{ kind, option, item, oldValue, newValue, scope, text, list, undo,
-//                 columns: [{ config, platform, site: { base, config, platform } }] }],
-//     hidden: Anzahl, hiddenText }
-// kind: entryAdded, entryRemoved, valueSet, valueChanged, valueRemoved, unitAdded, unitRemoved, packageAdded,
-// packageRemoved, configAdded, configRemoved, platformAdded, platformRemoved; undo: Die Änderung lässt sich über die
-// Projektoptionen zurücknehmen; site (nur wenn bekannt) ist die Ebene der Projektoptionen, auf der die Option in
-// dieser Spalte gesetzt wird: base = Ebene Projekt (config dann leer), sonst die Konfiguration; platform '' = die
-// Ebene selbst. Die Logik liegt in Atlas.Common.Projects.Changes.
+﻿/// <summary>Befehl atlas.server.projectChanges (#561): was sich an einer Projektdatei (.dproj) zwischen zwei Ständen
+/// geändert hat, als Zeilen in Klartext.</summary>
+/// <remarks>
+/// Befehl atlas.server.projectChanges (#561): was sich an einer Projektdatei (.dproj) zwischen zwei Ständen geändert
+/// hat, als Zeilen in Klartext. Das Plugin zeigt sie im Fenster „Projektänderungen“; den alten Stand holt es aus der
+/// Versionsverwaltung, es wertet die Dateien nicht selbst aus. Argument:
+///   [{ "file": Pfad oder URI, "oldText": Text der Datei davor, "newText": Text danach (ohne: von der Platte) }]
+/// Antwort:
+///   { changes: [{ kind, option, item, oldValue, newValue, scope, text, list, undo,
+///                 columns: [{ config, platform, site: { base, config, platform } }] }],
+///     hidden: Anzahl, hiddenText }
+/// kind: entryAdded, entryRemoved, valueSet, valueChanged, valueRemoved, unitAdded, unitRemoved, packageAdded,
+/// packageRemoved, configAdded, configRemoved, platformAdded, platformRemoved; undo: Die Änderung lässt sich über die
+/// Projektoptionen zurücknehmen; site (nur wenn bekannt) ist die Ebene der Projektoptionen, auf der die Option in
+/// dieser Spalte gesetzt wird: base = Ebene Projekt (config dann leer), sonst die Konfiguration; platform '' = die
+/// Ebene selbst. Die Logik liegt in Atlas.Common.Projects.Changes.</remarks>
+unit Lsp.ProjectChanges;
 
 interface
 

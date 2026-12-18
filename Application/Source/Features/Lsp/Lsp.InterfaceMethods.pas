@@ -1,25 +1,27 @@
-﻿unit Lsp.InterfaceMethods;
-
-// Befehl atlas.server.interfaceMethods (#1785): welche Interface-Methoden die
-// Methoden der Klassen einer Datei erfüllen, für die Marke an der
-// Brotkrumenleiste des IDE-Plugins.
-// Argumente: [uri]
-// Antwort (Zeilen und Zeichen ab 0 wie im Protokoll), je Deklaration einer
-// Methode in der Klasse (nicht der Rumpf):
-//   {"methods": [{"line": 6, "name": "TKunde.Speichern",
-//                 "interfaces": [{"name": "IKunde.Speichern", "unit": "KundenApi", "uri": "file:///…",
-//                                 "line": 30, "character": 14}]}]}
-// - Interfaces aus der Vorfahrenliste der Klasse samt ihrer Vorfahren
-//   (IKunde = interface(IBasis)).
-// - Zuordnungen „procedure IKunde.Speichern = Sichern;“ gelten: Dann erfüllt
-//   Sichern die Methode, nicht Speichern.
-// - Interfaces der Vorfahrklassen erfüllt eine Methode nur mit override
-//   (sonst verdeckt sie die Methode des Vorfahren bloß).
-// - Überladungen: zuerst nach Parametertypen (ohne Unit-Präfix, mit
-//   eingesetzten Typargumenten), sonst, wenn es auf beiden Seiten nur eine
-//   Methode des Namens gibt, nach dem Namen.
-// Methoden ohne Interface fehlen. Ist das Dokument nicht geöffnet, ist die
-// Liste leer.
+﻿/// <summary>Befehl atlas.server.interfaceMethods (#1785): welche Interface-Methoden die Methoden der Klassen einer
+/// Datei erfüllen, für die Marke an der Brotkrumenleiste.</summary>
+/// <remarks>
+/// Befehl atlas.server.interfaceMethods (#1785): welche Interface-Methoden die
+/// Methoden der Klassen einer Datei erfüllen, für die Marke an der
+/// Brotkrumenleiste des IDE-Plugins.
+/// Argumente: [uri]
+/// Antwort (Zeilen und Zeichen ab 0 wie im Protokoll), je Deklaration einer
+/// Methode in der Klasse (nicht der Rumpf):
+///   {"methods": [{"line": 6, "name": "TKunde.Speichern",
+///                 "interfaces": [{"name": "IKunde.Speichern", "unit": "KundenApi", "uri": "file:///…",
+///                                 "line": 30, "character": 14}]}]}
+/// - Interfaces aus der Vorfahrenliste der Klasse samt ihrer Vorfahren
+///   (IKunde = interface(IBasis)).
+/// - Zuordnungen „procedure IKunde.Speichern = Sichern;“ gelten: Dann erfüllt
+///   Sichern die Methode, nicht Speichern.
+/// - Interfaces der Vorfahrklassen erfüllt eine Methode nur mit override
+///   (sonst verdeckt sie die Methode des Vorfahren bloß).
+/// - Überladungen: zuerst nach Parametertypen (ohne Unit-Präfix, mit
+///   eingesetzten Typargumenten), sonst, wenn es auf beiden Seiten nur eine
+///   Methode des Namens gibt, nach dem Namen.
+/// Methoden ohne Interface fehlen. Ist das Dokument nicht geöffnet, ist die
+/// Liste leer.</remarks>
+unit Lsp.InterfaceMethods;
 
 interface
 

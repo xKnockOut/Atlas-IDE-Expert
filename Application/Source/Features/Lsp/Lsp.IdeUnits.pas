@@ -1,14 +1,16 @@
-﻿unit Lsp.IdeUnits;
-
-// Ersatz-Units für Units, die die IDE als Package geladen hat, deren Quelltext Atlas aber nicht findet. Ablauf:
-// - Ist der Index aufgebaut (oder kommen neue Typen über atlas/ideTypes), fragt der Server mit
-//   atlas/ideMembersWanted {"units": [...]} nach den Units des Typkatalogs, die nicht im Index stehen.
-// - Das Plugin antwortet mit atlas/ideMembers {"units": [{"unit": ..., "types": [...]}]} (Format in
-//   Lsp.IdeUnits.Source).
-// - TIdeUnits erzeugt daraus je Unit einen Pascal-Text unter dem Pfad "atlas-ide:<Unit>.pas", liest ihn wie
-//   jede Unit ein und hält ihn in einem eigenen Index.
-// Den gemeinsamen Index berührt das nicht: Prüfregeln, Referenzen und Umbenennen sehen die Ersatz-Units nie.
-// Hover, Vervollständigung und Parameterhilfe bekommen sie über TIdeIndex (Lsp.Adapters.IdeIndex).
+﻿/// <summary>Ersatz-Units für Units, die die IDE als Package geladen hat, deren Quelltext Atlas aber nicht findet;
+/// gefragt, gemeldet und in einem eigenen Index gehalten.</summary>
+/// <remarks>
+/// Ersatz-Units für Units, die die IDE als Package geladen hat, deren Quelltext Atlas aber nicht findet. Ablauf:
+/// - Ist der Index aufgebaut (oder kommen neue Typen über atlas/ideTypes), fragt der Server mit
+///   atlas/ideMembersWanted {"units": [...]} nach den Units des Typkatalogs, die nicht im Index stehen.
+/// - Das Plugin antwortet mit atlas/ideMembers {"units": [{"unit": ..., "types": [...]}]} (Format in
+///   Lsp.IdeUnits.Source).
+/// - TIdeUnits erzeugt daraus je Unit einen Pascal-Text unter dem Pfad "atlas-ide:&lt;Unit&gt;.pas", liest ihn wie
+///   jede Unit ein und hält ihn in einem eigenen Index.
+/// Den gemeinsamen Index berührt das nicht: Prüfregeln, Referenzen und Umbenennen sehen die Ersatz-Units nie.
+/// Hover, Vervollständigung und Parameterhilfe bekommen sie über TIdeIndex (Lsp.Adapters.IdeIndex).</remarks>
+unit Lsp.IdeUnits;
 
 interface
 
@@ -37,10 +39,13 @@ type
     // Units (groß), nach denen schon gefragt wurde.
     FRequested: TDictionary<string, Boolean>;
     FOnChanged: TIdeMembersEvent;
+    /// <summary>Nimmt die Meldung atlas/ideMembers auf und meldet die neue Zahl der Units an OnChanged.</summary>
     procedure HandleNotification(const AParams: TJSONValue);
   public
+    /// <summary>Leere Ersatz-Units mit eigenem Index und eigener Sperre.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Registriert die Benachrichtigung atlas/ideMembers am Dispatcher.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Pfad der Ersatz-Unit AUnit.</summary>
     class function PathOf(const AUnit: string): string; static;

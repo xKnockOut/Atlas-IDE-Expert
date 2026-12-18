@@ -1,23 +1,25 @@
-﻿unit Lsp.Hover.UnitContents;
-
-// Inhalt einer Unit im Hover über ihren Namen (#1921), etwa über einem
-// uses-Eintrag: die Typen aus dem interface-Teil nach Art gruppiert (Klassen,
-// Interfaces, Records, Aufzählungen, sonstige Typen), dazu Routinen,
-// Konstanten und Variablen; je Gruppe alphabetisch, generische Typen mit
-// ihren Typparametern. Deklarationen in inaktiven Zweigen der bedingten
-// Kompilierung fehlen.
-//
-// Collect nimmt alles aus dem Index und merkt sich, was die Datei des Hovers
-// davon benutzt (TUsesActions.NamesUsed: nach dem Namen, so großzügig wie die
-// Prüfung auf ungenutzte uses-Einträge). Select wählt nach hints.unitContents
-// aus: off nichts, types nur die Typen, usedFirst die Typen mit den benutzten
-// vorn, all wie usedFirst und dazu Routinen, Konstanten und Variablen.
-//
-// Ausgabe als Markdown und Klartext für andere Editoren und als Abschnitte
-// "unitContents" der strukturierten Doku für den Atlas-Tooltip: je Gruppe ein
-// Abschnitt mit Überschrift (heading), Gruppenname (name) und den Namen als
-// Verweise mit Fundort, die das Plugin anklickbar macht. Je Gruppe stehen
-// höchstens cMaxPerGroup Namen da, dahinter die Zahl der übrigen.
+﻿/// <summary>Inhalt einer Unit im Hover über ihren Namen (#1921), etwa über einem uses-Eintrag: die Typen des
+/// interface-Teils nach Art gruppiert, dazu Routinen.</summary>
+/// <remarks>
+/// Inhalt einer Unit im Hover über ihren Namen (#1921), etwa über einem
+/// uses-Eintrag: die Typen aus dem interface-Teil nach Art gruppiert (Klassen,
+/// Interfaces, Records, Aufzählungen, sonstige Typen), dazu Routinen,
+/// Konstanten und Variablen; je Gruppe alphabetisch, generische Typen mit
+/// ihren Typparametern. Deklarationen in inaktiven Zweigen der bedingten
+/// Kompilierung fehlen.
+///
+/// Collect nimmt alles aus dem Index und merkt sich, was die Datei des Hovers
+/// davon benutzt (TUsesActions.NamesUsed: nach dem Namen, so großzügig wie die
+/// Prüfung auf ungenutzte uses-Einträge). Select wählt nach hints.unitContents
+/// aus: off nichts, types nur die Typen, usedFirst die Typen mit den benutzten
+/// vorn, all wie usedFirst und dazu Routinen, Konstanten und Variablen.
+///
+/// Ausgabe als Markdown und Klartext für andere Editoren und als Abschnitte
+/// "unitContents" der strukturierten Doku für den Atlas-Tooltip: je Gruppe ein
+/// Abschnitt mit Überschrift (heading), Gruppenname (name) und den Namen als
+/// Verweise mit Fundort, die das Plugin anklickbar macht. Je Gruppe stehen
+/// höchstens cMaxPerGroup Namen da, dahinter die Zahl der übrigen.</remarks>
+unit Lsp.Hover.UnitContents;
 
 interface
 
@@ -44,6 +46,7 @@ type
     FileName: string;
     Line: Integer;
     Character: Integer;
+    /// <summary>True für Typen (Klassen, Interfaces, Records …), False für Routinen und andere Gruppen.</summary>
     function IsType: Boolean;
   end;
 
@@ -51,8 +54,11 @@ type
   THoverUnitContents = record
     Mode: THoverUnitMode;
     Entries: TArray<THoverUnitEntry>;
+    /// <summary>True bei Mode Off oder ohne Einträge; dann zeigt der Hover keinen Abschnitt.</summary>
     function IsEmpty: Boolean;
+    /// <summary>Abschnitt als Markdown: je Gruppe eine Überschrift und die Namen.</summary>
     function ToMarkdown: string;
+    /// <summary>Derselbe Abschnitt als Klartext.</summary>
     function ToPlainText: string;
     /// <summary>Hängt je Gruppe einen Abschnitt "unitContents" an ASections an.</summary>
     procedure AddSections(ASections: TJSONArray);

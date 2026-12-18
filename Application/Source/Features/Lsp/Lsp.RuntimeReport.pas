@@ -1,26 +1,28 @@
-﻿unit Lsp.RuntimeReport;
-
-// Befehle atlas.server.runtimeReport [uri, {text, map?, exe?, base?}] und atlas.server.runtimeReport.clear [uri?]
-// (#74): Ein Leckbericht (FastMM, ReportMemoryLeaksOnShutdown) oder Absturzbericht (madExcept, EurekaLog,
-// JclDebug, Meldung einer Exception) wird aufgelöst (Atlas.Common.Diagnostics.RuntimeReport) und als Diagnosen an
-// die Stellen im Projekt gehängt: je Leckgruppe eine Warnung an der Erzeugungsstelle, beim Absturz eine Warnung an
-// der Absturzstelle und Hinweise an den übrigen eigenen Zeilen des Absturz-Threads. Quelle ist das Werkzeug
-// (FastMM, madExcept, …). Warnung statt Fehler, damit ein Bericht keinen Build sperrt. Ein neuer Bericht ersetzt
-// den alten, clear entfernt ihn. Die Meldungen hält ein eigener TCompilerResults; die Diagnosen lesen ihn wie die
-// Compilermeldungen.
-//
-// map und exe sind Pfade; ohne beide sucht die Komposition die Map neben der EXE des Projekts hinter uri.
-// base (hex) ist die Basis, mit der das Modul geladen war (Packages); ohne gilt die Vorzugsbasis der EXE.
-//
-// Antwort:
-//   { kind: "leaks" | "crash" | "none", source, title, mapStatus, map, diagnostics,
-//     crash?: {exceptionClass, message, address, module},
-//     groups?: [{name, kind, count, size, site, frames}],      bei leaks, nach count absteigend
-//     threads?: [{name, crashed, site, frames}] }              bei crash, Thread der Exception zuerst
-//   frame = {address, module, unit, routine, line, uri?, file?}
-// mapStatus: none, missing, unchecked, matches, entryPointDiffers, codeSizeDiffers. kind einer Gruppe: instance,
-// string, unknown. address hex mit $ oder ''; line ab 1, 0 ohne; uri und file nur für Dateien im Projekt; site ist
-// der Index in frames, -1 ohne.
+﻿/// <summary>Befehle atlas.server.runtimeReport und runtimeReport.clear (#74): Leck- oder Absturzberichte auflösen und
+/// als Diagnosen an die Stellen im Projekt hängen.</summary>
+/// <remarks>
+/// Befehle atlas.server.runtimeReport [uri, {text, map?, exe?, base?}] und atlas.server.runtimeReport.clear [uri?]
+/// (#74): Ein Leckbericht (FastMM, ReportMemoryLeaksOnShutdown) oder Absturzbericht (madExcept, EurekaLog,
+/// JclDebug, Meldung einer Exception) wird aufgelöst (Atlas.Common.Diagnostics.RuntimeReport) und als Diagnosen an
+/// die Stellen im Projekt gehängt: je Leckgruppe eine Warnung an der Erzeugungsstelle, beim Absturz eine Warnung an
+/// der Absturzstelle und Hinweise an den übrigen eigenen Zeilen des Absturz-Threads. Quelle ist das Werkzeug
+/// (FastMM, madExcept, …). Warnung statt Fehler, damit ein Bericht keinen Build sperrt. Ein neuer Bericht ersetzt
+/// den alten, clear entfernt ihn. Die Meldungen hält ein eigener TCompilerResults; die Diagnosen lesen ihn wie die
+/// Compilermeldungen.
+///
+/// map und exe sind Pfade; ohne beide sucht die Komposition die Map neben der EXE des Projekts hinter uri.
+/// base (hex) ist die Basis, mit der das Modul geladen war (Packages); ohne gilt die Vorzugsbasis der EXE.
+///
+/// Antwort:
+///   { kind: "leaks" | "crash" | "none", source, title, mapStatus, map, diagnostics,
+///     crash?: {exceptionClass, message, address, module},
+///     groups?: [{name, kind, count, size, site, frames}],      bei leaks, nach count absteigend
+///     threads?: [{name, crashed, site, frames}] }              bei crash, Thread der Exception zuerst
+///   frame = {address, module, unit, routine, line, uri?, file?}
+/// mapStatus: none, missing, unchecked, matches, entryPointDiffers, codeSizeDiffers. kind einer Gruppe: instance,
+/// string, unknown. address hex mit $ oder ''; line ab 1, 0 ohne; uri und file nur für Dateien im Projekt; site ist
+/// der Index in frames, -1 ohne.</remarks>
+unit Lsp.RuntimeReport;
 
 interface
 
@@ -47,6 +49,8 @@ type
     FFiles: IRuntimeReportFiles;
     FResults: TCompilerResults;
     FPublish: TRuntimeReportPublish;
+    /// <summary>Ersetzt die gespeicherten Meldungen durch AMessages und veröffentlicht die betroffenen Dateien;
+    /// Ergebnis ist ihre Zahl.</summary>
     function Store(const AMessages: TArray<TCompilerMessage>): Integer;
   public
     /// <summary>AResults gehört dem Aufrufer und hält die Meldungen des letzten Berichts.</summary>

@@ -1,19 +1,22 @@
-﻿unit Lsp.WorkspaceSymbols;
-
-// Projektweite Symbolsuche (workspace/symbol) über den Symbolindex.
-//
-// Treffer und Reihenfolge nach TFuzzyMatch: exakter Name, Namensanfang,
-// Teilstring, dann Teilfolge mit Kürzeln wie "TBB" für TBButton (#39);
-// innerhalb gleicher Güte Typen vor Mitgliedern und danach alphabetisch. Höchstens MaxResults Treffer.
-// Implementierungen von
-// Methoden (TFoo.Bar in implementation) erscheinen nicht doppelt. Lokale
-// Routinen der Projekt-Units (TUnitIndex.LocalRoutines) gehören dazu,
-// containerName ist dann Unit und umgebende Routine („uKunde.TFoo.Bar“).
-// Eine leere Anfrage liefert nichts, damit der Client nicht den ganzen
-// Index erhält. Eine Anfrage "fn(…)" sucht nach Signatur statt nach Namen
-// (#2610, TSignatureSearch); ein ungültiges Muster liefert nichts. Benannte Stellen außerhalb des Index (die Shell reicht die
-// Lesezeichen "// @bookmark Name" aus Editing, #306) kommen vor den Symbolen,
-// wenn PlacesFor gesetzt ist.
+﻿/// <summary>Projektweite Symbolsuche (workspace/symbol) über den Symbolindex, sortiert nach TFuzzyMatch, dazu benannte
+/// Stellen außerhalb des Index wie Lesezeichen.</summary>
+/// <remarks>
+/// Projektweite Symbolsuche (workspace/symbol) über den Symbolindex.
+///
+/// Treffer und Reihenfolge nach TFuzzyMatch: exakter Name, Namensanfang,
+/// Teilstring, dann Teilfolge mit Kürzeln wie "TBB" für TBButton (#39);
+/// innerhalb gleicher Güte Typen vor Mitgliedern und danach alphabetisch. Höchstens MaxResults Treffer.
+/// Implementierungen von
+/// Methoden (TFoo.Bar in implementation) erscheinen nicht doppelt. Lokale
+/// Routinen der Projekt-Units (TUnitIndex.LocalRoutines) gehören dazu,
+/// containerName ist dann Unit und umgebende Routine („uKunde.TFoo.Bar“).
+/// Eine leere Anfrage liefert nichts, damit der Client nicht den ganzen
+/// Index erhält. Eine Anfrage "fn(…)" sucht nach Signatur statt nach Namen
+/// (#2610, TSignatureSearch); ein ungültiges Muster liefert nichts. Benannte Stellen außerhalb des Index (die Shell
+/// reicht die
+/// Lesezeichen "// @bookmark Name" aus Editing, #306) kommen vor den Symbolen,
+/// wenn PlacesFor gesetzt ist.</remarks>
+unit Lsp.WorkspaceSymbols;
 
 interface
 
@@ -53,9 +56,13 @@ type
   private
     FIndex: ISymbolIndex;
     FPlacesFor: TWorkspacePlaceSource;
+    /// <summary>Beantwortet workspace/symbol (Arbeitsthread): Treffer zu query aus Index und benannten Stellen als
+    /// SymbolInformation[]; EJsonRpcError ohne query.</summary>
     function HandleSymbol(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   public
+    /// <summary>Suche über den Symbolindex AIndex.</summary>
     constructor Create(const AIndex: ISymbolIndex);
+    /// <summary>Registriert workspace/symbol als nebenläufige Anfrage.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Sortierte Treffer für AQuery, höchstens AMax.</summary>
     class function Search(const AIndex: ISymbolIndex; const AQuery: string; AMax: Integer;
@@ -70,6 +77,8 @@ type
     class function LspKind(AKind: TIndexSymbolKind): Integer; static;
     /// <summary>SymbolInformation[]. Der Aufrufer übernimmt das Objekt.</summary>
     class function ToJson(const ASymbols: TArray<TWorkspaceSymbol>): TJSONArray; static;
+    /// <summary>Liefert benannte Stellen außerhalb des Index (etwa Lesezeichen, #306), die die Suche zusätzlich
+    /// durchsucht; ohne Zuweisung keine.</summary>
     property PlacesFor: TWorkspacePlaceSource read FPlacesFor write FPlacesFor;
   end;
 

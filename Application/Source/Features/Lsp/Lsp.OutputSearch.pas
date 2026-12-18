@@ -1,13 +1,15 @@
-﻿unit Lsp.OutputSearch;
-
-// Befehl atlas.server.findOutputSource (#2613): eingefügte Ausgabe (Logzeile, Meldung) aus dem Dialog der
-// Atlas-Suche auf die Muster zurückführen, die sie erzeugt haben können. Sammeln, Merken und Abgleich macht
-// TOutputSourceService (Semantics.OutputSource); der Dienst entsteht erst beim ersten Aufruf, weil er alle
-// Projekt-Units liest.
-// Argument: {"text": "Zeile 1\nZeile 2", "limit": 5}; je nicht leerer Zeile (höchstens cMaxLines) die besten
-// limit Muster.
-// Antwort: {"units", "patterns", "lines": [{"text", "matches": [{"pattern", "file", "line", "character",
-// "values", "partner"}]}]} mit absoluten Dateinamen, Zeilen und Zeichen ab 0.
+﻿/// <summary>Befehl atlas.server.findOutputSource (#2613): führt eingefügte Ausgabe (Logzeile, Meldung) auf die
+/// Formatmuster im Quelltext zurück, die sie erzeugt haben.</summary>
+/// <remarks>
+/// Befehl atlas.server.findOutputSource (#2613): eingefügte Ausgabe (Logzeile, Meldung) aus dem Dialog der
+/// Atlas-Suche auf die Muster zurückführen, die sie erzeugt haben können. Sammeln, Merken und Abgleich macht
+/// TOutputSourceService (Semantics.OutputSource); der Dienst entsteht erst beim ersten Aufruf, weil er alle
+/// Projekt-Units liest.
+/// Argument: {"text": "Zeile 1\nZeile 2", "limit": 5}; je nicht leerer Zeile (höchstens cMaxLines) die besten
+/// limit Muster.
+/// Antwort: {"units", "patterns", "lines": [{"text", "matches": [{"pattern", "file", "line", "character",
+/// "values", "partner"}]}]} mit absoluten Dateinamen, Zeilen und Zeichen ab 0.</remarks>
+unit Lsp.OutputSearch;
 
 interface
 
@@ -24,6 +26,8 @@ type
     /// <summary>Nicht leere Zeilen, getrimmt, höchstens TLspOutputSearch.cMaxLines.</summary>
     Lines: TArray<string>;
     Limit: Integer;
+    /// <summary>Anfrage aus dem ersten Argument (Objekt mit text, line, limit); limit fehlt oder kleiner 1 ergibt
+    /// cDefaultLimit, höchstens cMaxLimit.</summary>
     class function From(const AArguments: TJSONArray): TLspOutputRequest; static;
   end;
 
@@ -41,6 +45,8 @@ type
     /// <summary>Dienst, beim ersten Aufruf angelegt.</summary>
     function Service: TOutputSourceService;
   public
+    /// <summary>Befehl über AIndex und AReadText (Dateien lesen); der Suchdienst entsteht beim ersten Bedarf unter der
+    /// eigenen Sperre.</summary>
     constructor Create(const AIndex: ISymbolIndex; const AReadText: TDocumentReadText);
     destructor Destroy; override;
     /// <summary>Führt den Befehl aus; das Ergebnis gehört dem Aufrufer.</summary>

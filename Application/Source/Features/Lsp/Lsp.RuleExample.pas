@@ -1,16 +1,18 @@
-﻿unit Lsp.RuleExample;
-
-// Befehl atlas.server.ruleExample für „Regel daraus …“ im IDE-Plugin (#2609): Was an einer Stelle im Code taugt für
-// eine Regel?
-// Argumente: [{"file": Pfad oder URI, "line": ab 0, "character": ab 0}]
-// Antwort: {"kind": "none" | "symbol" | "uses", "name": voll qualifizierter Name bzw. Name der Unit, "written": Name
-//   wie im Code, "symbolKind": "routine" | "type" | "constant" | "field" | "property" | "enumValue" | "",
-//   "firstArgument": "nil", "5" ... ('' ohne), "overloads": Zahl der Deklarationen gleichen Namens in der Datei der
-//   Deklaration, "unit": Unit der Deklaration}
-//   symbol: ein Eintrag für forbidden-symbol (symbols); uses: die Stelle steht in der uses-Klausel, der Vorschlag ist
-//   eine Schicht für forbidden-uses; none: kein Symbol an der Stelle, unbekannte Datei oder nicht auflösbar.
-// Die Auflösung liefern die Prüfregeln über ILspRuleExample (der Host verbindet sie): Der Name ist so geschrieben,
-// wie forbidden-symbol ihn vergleicht.
+﻿/// <summary>Befehl atlas.server.ruleExample für „Regel daraus …“ im IDE-Plugin (#2609): was an einer Stelle im Code für
+/// eine Regel taugt (Symbol oder uses-Eintrag) samt Namen.</summary>
+/// <remarks>
+/// Befehl atlas.server.ruleExample für „Regel daraus …“ im IDE-Plugin (#2609): Was an einer Stelle im Code taugt für
+/// eine Regel?
+/// Argumente: [{"file": Pfad oder URI, "line": ab 0, "character": ab 0}]
+/// Antwort: {"kind": "none" | "symbol" | "uses", "name": voll qualifizierter Name bzw. Name der Unit, "written": Name
+///   wie im Code, "symbolKind": "routine" | "type" | "constant" | "field" | "property" | "enumValue" | "",
+///   "firstArgument": "nil", "5" ... ('' ohne), "overloads": Zahl der Deklarationen gleichen Namens in der Datei der
+///   Deklaration, "unit": Unit der Deklaration}
+///   symbol: ein Eintrag für forbidden-symbol (symbols); uses: die Stelle steht in der uses-Klausel, der Vorschlag ist
+///   eine Schicht für forbidden-uses; none: kein Symbol an der Stelle, unbekannte Datei oder nicht auflösbar.
+/// Die Auflösung liefern die Prüfregeln über ILspRuleExample (der Host verbindet sie): Der Name ist so geschrieben,
+/// wie forbidden-symbol ihn vergleicht.</remarks>
+unit Lsp.RuleExample;
 
 interface
 

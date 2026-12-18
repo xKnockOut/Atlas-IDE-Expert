@@ -1,19 +1,21 @@
-﻿unit Lsp.MissingUnit;
-
-// „Unit nicht gefunden“ über das Protokoll (#550): Code-Aktionen auf Zeilen
-// mit F2613 oder F1026 des letzten Compilerlaufs (atlas/compilerMessages,
-// #528), nur mit refactoring.missingUnit. Die Suche steht in Atlas.Common.
-// Projects.MissingUnit; den Zugang zu Projekt, Gruppe, Bibliothek und Index
-// gibt der Aufrufer (AResolve). Alle Aktionen tragen Client-Befehle, denn die
-// Projektoptionen ändert das Plugin über die IDE (#396):
-//   - atlas.addSearchPath [dproj, Ordner relativ zur .dproj, Konfiguration]:
-//     „Ordner in den Suchpfad dieser Konfiguration aufnehmen“ bzw. mit
-//     Konfiguration '' „… aller Konfigurationen“ (Basis).
-//   - atlas.addUnitToProject [dproj, Datei]: „Unit ins Projekt aufnehmen“,
-//     nur für gefundene Quellen (.pas).
-//   - atlas.showInfo [Text]: Die Unit gibt es nur für andere Plattformen
-//     (statt eines Pfads) oder sie ist nirgends zu finden (mit den durch-
-//     suchten Orten). Der Titel der Aktion sagt es schon im Menü.
+﻿/// <summary>„Unit nicht gefunden“ über das Protokoll (#550): Code-Aktionen auf Zeilen mit F2613 oder F1026 des letzten
+/// Compilerlaufs, etwa Suchpfad ergänzen; nur mit refactoring.missingUnit.</summary>
+/// <remarks>
+/// „Unit nicht gefunden“ über das Protokoll (#550): Code-Aktionen auf Zeilen
+/// mit F2613 oder F1026 des letzten Compilerlaufs (atlas/compilerMessages,
+/// #528), nur mit refactoring.missingUnit. Die Suche steht in Atlas.Common.
+/// Projects.MissingUnit; den Zugang zu Projekt, Gruppe, Bibliothek und Index
+/// gibt der Aufrufer (AResolve). Alle Aktionen tragen Client-Befehle, denn die
+/// Projektoptionen ändert das Plugin über die IDE (#396):
+///   - atlas.addSearchPath [dproj, Ordner relativ zur .dproj, Konfiguration]:
+///     „Ordner in den Suchpfad dieser Konfiguration aufnehmen“ bzw. mit
+///     Konfiguration '' „… aller Konfigurationen“ (Basis).
+///   - atlas.addUnitToProject [dproj, Datei]: „Unit ins Projekt aufnehmen“,
+///     nur für gefundene Quellen (.pas).
+///   - atlas.showInfo [Text]: Die Unit gibt es nur für andere Plattformen
+///     (statt eines Pfads) oder sie ist nirgends zu finden (mit den durch-
+///     suchten Orten). Der Titel der Aktion sagt es schon im Menü.</remarks>
+unit Lsp.MissingUnit;
 
 interface
 

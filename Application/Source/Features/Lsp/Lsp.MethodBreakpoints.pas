@@ -1,34 +1,36 @@
-﻿unit Lsp.MethodBreakpoints;
-
-// Haltepunkte auf Methoden nach Name oder Muster (#855), Teil des Servers: Welche Methoden passen zu einem Muster und
-// an welcher Zeile steht jeweils ihr erster ausführbarer Befehl. Das Plugin zeigt die Treffer als Vorschau und legt
-// die Haltepunkte als Gruppe an; beim Mitwachsen fragt es vor dem Debug-Start erneut.
-//
-// Befehl atlas.server.methodBreakpoints, Argumente [{"pattern": "*.Validiere*", "overrides": true,
-// "overloads": true}]. Antwort:
-//   {"format": 1, "pattern": "*.Validiere*", "truncated": false, "hits": [{"uri": "file:///…/Kunden.pas",
-//    "unit": "Kunden", "container": "TKunde", "name": "Validiere", "signature": "procedure Validiere;",
-//    "declarationLine": 12, "headerLine": 40, "line": 42, "source": true, "reason": "match", "via": ""}]}
-//   Zeilen ab 0; "line" ist -1, wenn der Rumpf nicht gefunden wurde ("source": false, im Fenster ausgegraut).
-//   "reason": "match" (passt selbst), "override" (überschreibt einen Treffer, "via" nennt ihn), "implementation"
-//   (setzt einen Interface-Member um, "via" nennt ihn). Bei einem ungültigen Muster {"format": 1, "error": "…"}.
-//
-// Muster (ohne Groß-/Kleinschreibung, Platzhalter * und ?):
-//   TKunde.Speichere   Methode einer Klasse (auch geschachtelt: TAussen.TInnen.Speichere oder nur TInnen)
-//   TKunde.*           alle Methoden der Klasse
-//   *.Validiere*       alle Methoden und Routinen, deren Name passt
-//   Kunde.Import.*     alle Routinen der Unit (der Teil vor dem letzten Punkt ist ein Unit-Name im Index)
-//   Kunde.Import.TKunde.Speichere   Klasse in einer bestimmten Unit
-//   IAuftrag.Pruefe    alle Klassen, die den Interface-Member umsetzen (auch über Methodenzuordnungen)
-//   TKunde.Speichere(Integer, string)   nur die Überladung mit diesen Parametertypen
-// Bibliotheks-Units (RTL, VCL) werden nur durchsucht, wenn der Teil vor dem Namen keinen Platzhalter enthält.
-//
-// Schalter: "overrides" nimmt zu virtuellen Treffern die Überschreibungen in den Nachfahren dazu; aus, fallen
-// override-Methoden ganz weg. "overloads" aus lässt je Klasse und Name nur die erste Deklaration stehen, wenn das
-// Muster keine Parameterliste nennt. Abstrakte und externe Routinen haben keinen Rumpf und erscheinen nicht.
-//
-// Erster ausführbarer Befehl: die erste Anweisung im Rumpf, in begin…end, try und Marken hinein; Inline-Variablen
-// nur mit Wert. Ein leerer Rumpf bekommt die Zeile seines end, asm-Blöcke die Zeile nach asm.
+﻿/// <summary>Haltepunkte auf Methoden nach Name oder Muster (#855): welche Methoden passen und an welcher Zeile ihre
+/// erste ausführbare Anweisung steht.</summary>
+/// <remarks>
+/// Haltepunkte auf Methoden nach Name oder Muster (#855), Teil des Servers: Welche Methoden passen zu einem Muster und
+/// an welcher Zeile steht jeweils ihr erster ausführbarer Befehl. Das Plugin zeigt die Treffer als Vorschau und legt
+/// die Haltepunkte als Gruppe an; beim Mitwachsen fragt es vor dem Debug-Start erneut.
+///
+/// Befehl atlas.server.methodBreakpoints, Argumente [{"pattern": "*.Validiere*", "overrides": true,
+/// "overloads": true}]. Antwort:
+///   {"format": 1, "pattern": "*.Validiere*", "truncated": false, "hits": [{"uri": "file:///…/Kunden.pas",
+///    "unit": "Kunden", "container": "TKunde", "name": "Validiere", "signature": "procedure Validiere;",
+///    "declarationLine": 12, "headerLine": 40, "line": 42, "source": true, "reason": "match", "via": ""}]}
+///   Zeilen ab 0; "line" ist -1, wenn der Rumpf nicht gefunden wurde ("source": false, im Fenster ausgegraut).
+///   "reason": "match" (passt selbst), "override" (überschreibt einen Treffer, "via" nennt ihn), "implementation"
+///   (setzt einen Interface-Member um, "via" nennt ihn). Bei einem ungültigen Muster {"format": 1, "error": "…"}.
+///
+/// Muster (ohne Groß-/Kleinschreibung, Platzhalter * und ?):
+///   TKunde.Speichere   Methode einer Klasse (auch geschachtelt: TAussen.TInnen.Speichere oder nur TInnen)
+///   TKunde.*           alle Methoden der Klasse
+///   *.Validiere*       alle Methoden und Routinen, deren Name passt
+///   Kunde.Import.*     alle Routinen der Unit (der Teil vor dem letzten Punkt ist ein Unit-Name im Index)
+///   Kunde.Import.TKunde.Speichere   Klasse in einer bestimmten Unit
+///   IAuftrag.Pruefe    alle Klassen, die den Interface-Member umsetzen (auch über Methodenzuordnungen)
+///   TKunde.Speichere(Integer, string)   nur die Überladung mit diesen Parametertypen
+/// Bibliotheks-Units (RTL, VCL) werden nur durchsucht, wenn der Teil vor dem Namen keinen Platzhalter enthält.
+///
+/// Schalter: "overrides" nimmt zu virtuellen Treffern die Überschreibungen in den Nachfahren dazu; aus, fallen
+/// override-Methoden ganz weg. "overloads" aus lässt je Klasse und Name nur die erste Deklaration stehen, wenn das
+/// Muster keine Parameterliste nennt. Abstrakte und externe Routinen haben keinen Rumpf und erscheinen nicht.
+///
+/// Erster ausführbarer Befehl: die erste Anweisung im Rumpf, in begin…end, try und Marken hinein; Inline-Variablen
+/// nur mit Wert. Ein leerer Rumpf bekommt die Zeile seines end, asm-Blöcke die Zeile nach asm.</remarks>
+unit Lsp.MethodBreakpoints;
 
 interface
 
@@ -66,6 +68,7 @@ type
     Overloads: Boolean;
     /// <summary>Höchstens so viele Treffer; darüber Truncated.</summary>
     MaxHits: Integer;
+    /// <summary>Vorgabe: Überschreibungen und Überladungen einschließen, höchstens cMaxHits Treffer.</summary>
     class function Default: TMethodBreakpointOptions; static;
   end;
 
@@ -91,6 +94,8 @@ type
     /// <summary>Bei Override_ und Implementation_: der Treffer, über den sie dazukam (TBasis.Validiere,
     /// IAuftrag.Pruefe).</summary>
     Via: string;
+    /// <summary>True, wenn der Treffer eine Zeile im Quelltext hat (Line ab 0); False für Methoden ohne Rumpf im
+    /// Projekt.</summary>
     function HasSource: Boolean;
   end;
 
@@ -128,11 +133,15 @@ type
     /// </summary>
     class function ReadRequest(const AArguments: TJSONArray; out APattern: string;
       out AOptions: TMethodBreakpointOptions): Boolean; static;
+    /// <summary>Antwort (format) mit Muster, Treffern und truncated, wenn cMaxHits erreicht wurde; der Aufrufer
+    /// übernimmt das Objekt.</summary>
     class function ToJson(const APattern: string; const AHits: TArray<TMethodBreakpointHit>;
       ATruncated: Boolean): TJSONObject; static;
+    /// <summary>Fehlerantwort (format, error) mit AMessage; der Aufrufer übernimmt das Objekt.</summary>
     class function ErrorToJson(const AMessage: string): TJSONObject; static;
     /// <summary>Meldung für ein ungültiges Muster in der Sprache der Texte.</summary>
     class function InvalidPattern(const APattern: string): string; static;
+    /// <summary>Name des Grundes eines Treffers in der Antwort.</summary>
     class function ReasonName(AReason: TMethodHitReason): string; static;
   end;
 

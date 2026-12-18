@@ -1,11 +1,13 @@
-﻿unit Lsp.Internals.FormCache;
-
-// Auszüge aus Formulardateien für die Vervollständigung: Komponentennamen (#455) und
-// Ereigniszuweisungen (#480). Vorher las und zerlegte jede Anfrage in einer Formular-Unit die .dfm neu,
-// auch außerhalb der Methoden der Formularklasse. Der Zwischenspeicher hält je Formulardatei einen
-// unveränderlichen Auszug (nur Records mit Strings, kein Objektbaum) zusammen mit dem Stand, aus dem er
-// stammt; jeder Zugriff vergleicht den Stand, daher braucht es keinen Ablauf. Die Vervollständigung läuft
-// nebenläufig: Alle Zugriffe laufen unter einer Sperre.
+﻿/// <summary>Auszüge aus Formulardateien für die Vervollständigung (Komponentennamen #455, Ereigniszuweisungen #480),
+/// zwischengespeichert je Datei und Stand.</summary>
+/// <remarks>
+/// Auszüge aus Formulardateien für die Vervollständigung: Komponentennamen (#455) und
+/// Ereigniszuweisungen (#480). Vorher las und zerlegte jede Anfrage in einer Formular-Unit die .dfm neu,
+/// auch außerhalb der Methoden der Formularklasse. Der Zwischenspeicher hält je Formulardatei einen
+/// unveränderlichen Auszug (nur Records mit Strings, kein Objektbaum) zusammen mit dem Stand, aus dem er
+/// stammt; jeder Zugriff vergleicht den Stand, daher braucht es keinen Ablauf. Die Vervollständigung läuft
+/// nebenläufig: Alle Zugriffe laufen unter einer Sperre.</remarks>
+unit Lsp.Internals.FormCache;
 
 interface
 
@@ -55,8 +57,10 @@ type
     FEntries: TDictionary<string, TEntry>;
     // Schlüssel, zuletzt benutzter am Ende; für die Obergrenze.
     FOrder: TList<string>;
+    /// <summary>Stellt AKey ans Ende der Reihenfolge (zuletzt benutzt); verdrängt wird vom Anfang.</summary>
     procedure Touch(const AKey: string);
   public
+    /// <summary>Leerer Zwischenspeicher mit eigener Sperre.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Auszug für AFormFile, wenn er aus dem Stand AStamp stammt. Stand z. B. "v&lt;Version&gt;" für
@@ -64,6 +68,7 @@ type
     function TryGet(const AFormFile, AStamp: string; out ASnapshot: TFormSnapshot): Boolean;
     /// <summary>Merkt sich den Auszug; über MaxEntries fällt der am längsten nicht benutzte heraus.</summary>
     procedure Put(const AFormFile, AStamp: string; const ASnapshot: TFormSnapshot);
+    /// <summary>Zahl der gespeicherten Formulare (unter der Sperre gelesen).</summary>
     function Count: Integer;
     /// <summary>Auszug aus einem zerlegten Formular; ADocument.Root darf nicht nil sein.</summary>
     class function FromDocument(const AFormFile: string; ADocument: TDfmDocument): TFormSnapshot; static;

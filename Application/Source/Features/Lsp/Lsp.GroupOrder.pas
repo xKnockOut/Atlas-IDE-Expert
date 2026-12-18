@@ -1,18 +1,20 @@
-﻿unit Lsp.GroupOrder;
-
-// Befehl atlas.server.groupOrder (#557): prüft die Kompilierreihenfolge einer Projektgruppe und trägt auf Wunsch
-// Abhängigkeiten in den Text der .groupproj ein. Das Plugin liest die Dateien nicht selbst und schreibt die Gruppe
-// nur nach Rückfrage. Argument: [{"groupFile": Pfad oder URI, "apply": [{"project": Include, "dependency":
-// Include}, …], "outputDirs": true}]; project und dependency sind Einträge Include der .groupproj. Antwort:
-//   { group, members: [{ include, file, name }],
-//     findings: [{ kind: "wrongOrder" | "cycle", project, package, projectName, packageName, projectInclude,
-//                  packageInclude, cycle: [Name] }],
-//     outputDirs (nur mit "outputDirs": true, #562): [{ kind: "sharedDcu" | "sharedFile", target,
-//                  a: { project, projectName, config, platform }, b: { … },
-//                  differences: [{ kind: "defines" | "platform" | "switch", name, valueA, valueB,
-//                                  onlyA: [Symbol], onlyB: [Symbol] }] }],
-//     applied: Zahl der eingetragenen Abhängigkeiten, fixedText: neuer Text der .groupproj (nur bei applied > 0) }
-// Die Logik liegt in Atlas.Common.Projects.GroupOrder.
+﻿/// <summary>Befehl atlas.server.groupOrder (#557): prüft die Kompilierreihenfolge einer Projektgruppe und trägt auf
+/// Wunsch fehlende Abhängigkeiten in die .groupproj ein.</summary>
+/// <remarks>
+/// Befehl atlas.server.groupOrder (#557): prüft die Kompilierreihenfolge einer Projektgruppe und trägt auf Wunsch
+/// Abhängigkeiten in den Text der .groupproj ein. Das Plugin liest die Dateien nicht selbst und schreibt die Gruppe
+/// nur nach Rückfrage. Argument: [{"groupFile": Pfad oder URI, "apply": [{"project": Include, "dependency":
+/// Include}, …], "outputDirs": true}]; project und dependency sind Einträge Include der .groupproj. Antwort:
+///   { group, members: [{ include, file, name }],
+///     findings: [{ kind: "wrongOrder" | "cycle", project, package, projectName, packageName, projectInclude,
+///                  packageInclude, cycle: [Name] }],
+///     outputDirs (nur mit "outputDirs": true, #562): [{ kind: "sharedDcu" | "sharedFile", target,
+///                  a: { project, projectName, config, platform }, b: { … },
+///                  differences: [{ kind: "defines" | "platform" | "switch", name, valueA, valueB,
+///                                  onlyA: [Symbol], onlyB: [Symbol] }] }],
+///     applied: Zahl der eingetragenen Abhängigkeiten, fixedText: neuer Text der .groupproj (nur bei applied &gt; 0) }
+/// Die Logik liegt in Atlas.Common.Projects.GroupOrder.</remarks>
+unit Lsp.GroupOrder;
 
 interface
 

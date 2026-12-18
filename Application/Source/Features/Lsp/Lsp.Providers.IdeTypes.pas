@@ -1,15 +1,17 @@
-﻿unit Lsp.Providers.IdeTypes;
-
-// Typen aus der laufenden IDE. Die Delphi-IDE lädt jedes installierte Package als BPL in ihren Prozess; deren
-// Typen samt Unit kennt sie über die RTTI, Komponenten zusätzlich über RegisterComponents. Das gilt auch für
-// Packages, die nur als BPL/DCP/DCU ausgeliefert sind und deren .pas fehlt oder nicht zur installierten Fassung
-// passt. Das IDE-Plugin meldet diese Typen nach initialize als atlas/ideTypes:
-//   {"units": [{"unit": "Vendor.Grid", "types": [{"name": "TVendorGrid", "parent": "Vcl.Controls.TCustomControl"},
-//     "TVendorKind", ...]}, ...]}
-// Ein Typ ist ein Name oder ein Objekt mit Namen und, bei Klassen, dem direkten Vorfahren samt Unit (parent).
-// Jede Meldung ersetzt den ganzen Stand. TIdeTypeCatalog hält ihn threadsicher und beantwortet über
-// ILspIdeTypes, in welchen Units die IDE einen Typ kennt: für die Vervollständigung und, über den Host-Adapter
-// Adapters.Checks.IdeTypes, für die Prüfregeln. Ohne Plugin (Linter, MCP) bleibt der Katalog leer.
+﻿/// <summary>Typen aus der laufenden IDE: die Units der installierten Packages, die das Plugin über die RTTI meldet
+/// (atlas/ideTypes), für Vorschläge ohne Quelltext.</summary>
+/// <remarks>
+/// Typen aus der laufenden IDE. Die Delphi-IDE lädt jedes installierte Package als BPL in ihren Prozess; deren
+/// Typen samt Unit kennt sie über die RTTI, Komponenten zusätzlich über RegisterComponents. Das gilt auch für
+/// Packages, die nur als BPL/DCP/DCU ausgeliefert sind und deren .pas fehlt oder nicht zur installierten Fassung
+/// passt. Das IDE-Plugin meldet diese Typen nach initialize als atlas/ideTypes:
+///   {"units": [{"unit": "Vendor.Grid", "types": [{"name": "TVendorGrid", "parent": "Vcl.Controls.TCustomControl"},
+///     "TVendorKind", ...]}, ...]}
+/// Ein Typ ist ein Name oder ein Objekt mit Namen und, bei Klassen, dem direkten Vorfahren samt Unit (parent).
+/// Jede Meldung ersetzt den ganzen Stand. TIdeTypeCatalog hält ihn threadsicher und beantwortet über
+/// ILspIdeTypes, in welchen Units die IDE einen Typ kennt: für die Vervollständigung und, über den Host-Adapter
+/// Adapters.Checks.IdeTypes, für die Prüfregeln. Ohne Plugin (Linter, MCP) bleibt der Katalog leer.</remarks>
+unit Lsp.Providers.IdeTypes;
 
 interface
 
@@ -30,15 +32,18 @@ type
     FUnits: TDictionary<string, TArray<string>>;
     FEntries: TArray<TIdeTypeEntry>;
   public
+    /// <summary>Leerer Katalog mit eigener Sperre.</summary>
     constructor Create;
     destructor Destroy; override;
     { ILspIdeTypes }
+    /// <inheritdoc/>
     function UnitsOf(const ATypeName: string): TArray<string>;
     /// <summary>Ersetzt den Stand durch die Einträge aus AParams (Format oben); Einträge ohne Unit oder Namen,
     /// generische Instanzen (mit &lt;) und Namen mit Punkt entfallen. Ergebnis: Zahl der Typen.</summary>
     function Replace(const AParams: TJSONValue): Integer;
     /// <summary>Alle Typen mit Unit, in der Reihenfolge der Meldung (geteilter Schnappschuss, nur lesen).</summary>
     function Entries: TArray<TIdeTypeEntry>;
+    /// <summary>Zahl der gemeldeten Typen.</summary>
     function Count: Integer;
     /// <summary>Einträge aus AParams ohne Doppelte; nil bei ungültigen Parametern.</summary>
     class function Parse(const AParams: TJSONValue): TArray<TIdeTypeEntry>; static;
@@ -55,11 +60,16 @@ type
     // Hält FCatalog am Leben, solange andere ihn über ILspIdeTypes teilen.
     FCatalogRef: ILspIdeTypes;
     FOnChanged: TIdeTypesChangedEvent;
+    /// <summary>Ersetzt den Katalog durch die Meldung atlas/ideTypes und meldet die Zahl der Typen an
+    /// OnChanged.</summary>
     procedure HandleNotification(const AParams: TJSONValue);
   public
+    /// <summary>Leerer Katalog; die Klasse hält ihn auch über die Schnittstelle am Leben.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Registriert die Benachrichtigung atlas/ideTypes am Dispatcher.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
+    /// <summary>Katalog der IDE-Typen; gehört dieser Klasse, andere teilen ihn über ILspIdeTypes.</summary>
     property Catalog: TIdeTypeCatalog read FCatalog;
     /// <summary>Nach jeder Meldung mit der neuen Zahl der Typen (Thread des Dispatchers).</summary>
     property OnChanged: TIdeTypesChangedEvent read FOnChanged write FOnChanged;

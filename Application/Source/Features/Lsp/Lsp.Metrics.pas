@@ -1,20 +1,22 @@
-﻿unit Lsp.Metrics;
-
-// Befehl atlas.server.metrics (#66): Code-Metriken für die Code Lens des
-// IDE-Plugins, den Metrikbericht und die Projekt-Zusammenfassung der
-// Willkommensseite (#592, Projektverlauf #758).
-// Argumente: [uri, mode]
-//   - URI einer Quelltextdatei, mode fehlt oder "file":
-//       {"enabled": true, "limits": {…}, "structure": […], "file": "Source/Main.pas", "methods": […]}
-//     Die Methoden und "structure" (Member je Klasse, Zeilen und Units im uses, #939, mit Index die
-//     Vererbungstiefe, #980) haben das Format aus
-//     Atlas.Common.Metrics.Report (Zeilen ab 1); "enabled" ist die Einstellung codeLens.metrics.
-//   - URI eines Projekts (.dproj, .dpr, .dpk), eines Ordners oder null, dazu mode
-//       "summary"  → {"format": 1, "limits": {…}, "summary": {…}}
-//       "json"     → vollständige Metrikdaten (TMetricsReport.Json)
-//       "markdown" → Gesamtbericht als Markdown (JSON-String)
-// Die Grenzwerte stammen aus "rules" der Einstellungen (Option "max" der
-// Regeln metric-*). Unveränderte Dateien kommen aus dem Zwischenspeicher.
+﻿/// <summary>Befehl atlas.server.metrics (#66): Code-Metriken für die Code Lens des IDE-Plugins, den Metrikbericht und
+/// die Projekt-Zusammenfassung der Willkommensseite.</summary>
+/// <remarks>
+/// Befehl atlas.server.metrics (#66): Code-Metriken für die Code Lens des
+/// IDE-Plugins, den Metrikbericht und die Projekt-Zusammenfassung der
+/// Willkommensseite (#592, Projektverlauf #758).
+/// Argumente: [uri, mode]
+///   - URI einer Quelltextdatei, mode fehlt oder "file":
+///       {"enabled": true, "limits": {…}, "structure": […], "file": "Source/Main.pas", "methods": […]}
+///     Die Methoden und "structure" (Member je Klasse, Zeilen und Units im uses, #939, mit Index die
+///     Vererbungstiefe, #980) haben das Format aus
+///     Atlas.Common.Metrics.Report (Zeilen ab 1); "enabled" ist die Einstellung codeLens.metrics.
+///   - URI eines Projekts (.dproj, .dpr, .dpk), eines Ordners oder null, dazu mode
+///       "summary"  → {"format": 1, "limits": {…}, "summary": {…}}
+///       "json"     → vollständige Metrikdaten (TMetricsReport.Json)
+///       "markdown" → Gesamtbericht als Markdown (JSON-String)
+/// Die Grenzwerte stammen aus "rules" der Einstellungen (Option "max" der
+/// Regeln metric-*). Unveränderte Dateien kommen aus dem Zwischenspeicher.</remarks>
+unit Lsp.Metrics;
 
 interface
 
@@ -54,6 +56,8 @@ type
     FIndex: ISymbolIndex;
     FInheritanceDepths: ILspInheritanceDepths;
   public
+    /// <summary>Befehl mit ASourceFor (Projekt zur URI) und AReadText (Dateien lesen); legt den Sammler an, den der
+    /// Destruktor freigibt.</summary>
     constructor Create(const ASourceFor: TLspMetricsSourceFunc; const AReadText: TMetricsReadText);
     destructor Destroy; override;
     /// <summary>Führt den Befehl aus; der Aufrufer übernimmt das Ergebnis.</summary>
@@ -66,6 +70,7 @@ type
     class function TryParseMode(const AText: string; out AMode: TLspMetricsMode): Boolean; static;
     /// <summary>True für .dproj, .dpr, .dpk und Ordner (Endung leer): Bericht über das Projekt.</summary>
     class function IsProject(const AFileName: string): Boolean; static;
+    /// <summary>Sammler der Metriken; gehört dem Befehl.</summary>
     property Collector: TMetricsCollector read FCollector;
     /// <summary>Symbolindex für die Vererbungstiefe in "structure" (#980); nil ohne.</summary>
     property Index: ISymbolIndex read FIndex write FIndex;

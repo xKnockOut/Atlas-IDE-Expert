@@ -1,7 +1,9 @@
-﻿unit Lsp.MessageHandlers;
-
-// Message-Handler einer Klasse (procedure WMPaint(var Message: TWMPaint); message WM_PAINT;)
-// und welche Vorfahren dieselbe Nachricht schon behandeln. Grundlage für Code Lens und Hover (#36).
+﻿/// <summary>Message-Handler einer Klasse (procedure X(var Message); message WM_…) und welche Vorfahren dieselbe
+/// Nachricht schon behandeln, für Code Lens und Hover.</summary>
+/// <remarks>
+/// Message-Handler einer Klasse (procedure WMPaint(var Message: TWMPaint); message WM_PAINT;)
+/// und welche Vorfahren dieselbe Nachricht schon behandeln. Grundlage für Code Lens und Hover (#36).</remarks>
+unit Lsp.MessageHandlers;
 
 interface
 
@@ -28,10 +30,13 @@ type
     Own: TArray<TMessageHandler>;
     /// <summary>Je Eintrag in Own der nächste Vorfahr mit derselben Nachricht; TypeName '' = keiner.</summary>
     Inherited_: TArray<TMessageHandler>;
+    /// <summary>True, wenn die Klasse eigene Message-Handler hat.</summary>
     function Found: Boolean;
     /// <summary>Kurzfassung für Code Lens, z. B. "behandelt WM_PAINT, WM_SIZE (WM_PAINT auch in
     /// TWinControl)".</summary>
     function Title: string;
+    /// <summary>Abschnitt für den Hover als Markdown: je Nachricht Handler und Vorfahr mit derselben Nachricht; '' ohne
+    /// Handler.</summary>
     function ToMarkdown: string;
   end;
 

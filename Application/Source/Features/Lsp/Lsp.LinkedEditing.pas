@@ -1,20 +1,22 @@
-﻿unit Lsp.LinkedEditing;
-
-// Gleichzeitiges Bearbeiten (textDocument/linkedEditingRange, #39): Steht der
-// Cursor auf dem Namen einer Methode oder Routine, ändern sich Deklaration und
-// Implementierung in derselben Datei gemeinsam.
-//
-// Verknüpft werden genau zwei Stellen mit gleichem Typ, Namen und Art. Bei
-// Überladungen ist die Zuordnung nicht eindeutig; dann liefert der Server nichts.
-//
-// Lokale Bezeichner (#658): Steht der Cursor auf einer lokalen Variable, einem
-// Parameter, einer lokalen Konstante, einer Inline- oder Schleifenvariable,
-// sind alle Vorkommen in der deklarierenden Routine verknüpft, die zur selben
-// Deklaration auflösen (gleichnamige Felder, Strings und Kommentare nicht).
-// Dazu "atlasConflicts": Namen, die an der Deklaration oder einem Vorkommen
-// schon sichtbar sind (lokale Namen, Mitglieder der eigenen Klasse, eigene
-// Unit), mit kurzer Beschreibung. Mit "atlasLocals": true in der Anfrage
-// (Plugin) gelten nur lokale Bezeichner, Methoden und Routinen also nicht.
+﻿/// <summary>Gleichzeitiges Bearbeiten (textDocument/linkedEditingRange, #39): auf dem Namen einer Methode oder Routine
+/// ändern sich Deklaration und Implementierung zusammen.</summary>
+/// <remarks>
+/// Gleichzeitiges Bearbeiten (textDocument/linkedEditingRange, #39): Steht der
+/// Cursor auf dem Namen einer Methode oder Routine, ändern sich Deklaration und
+/// Implementierung in derselben Datei gemeinsam.
+///
+/// Verknüpft werden genau zwei Stellen mit gleichem Typ, Namen und Art. Bei
+/// Überladungen ist die Zuordnung nicht eindeutig; dann liefert der Server nichts.
+///
+/// Lokale Bezeichner (#658): Steht der Cursor auf einer lokalen Variable, einem
+/// Parameter, einer lokalen Konstante, einer Inline- oder Schleifenvariable,
+/// sind alle Vorkommen in der deklarierenden Routine verknüpft, die zur selben
+/// Deklaration auflösen (gleichnamige Felder, Strings und Kommentare nicht).
+/// Dazu "atlasConflicts": Namen, die an der Deklaration oder einem Vorkommen
+/// schon sichtbar sind (lokale Namen, Mitglieder der eigenen Klasse, eigene
+/// Unit), mit kurzer Beschreibung. Mit "atlasLocals": true in der Anfrage
+/// (Plugin) gelten nur lokale Bezeichner, Methoden und Routinen also nicht.</remarks>
+unit Lsp.LinkedEditing;
 
 interface
 
@@ -49,9 +51,13 @@ type
     FIndex: ISymbolIndex;
     FEnsureUnit: TEnsureUnitFunc;
     FNamespaces: TArray<string>;
+    /// <summary>Beantwortet textDocument/linkedEditingRange (Arbeitsthread): die verbundenen Bereiche an der Position
+    /// aus AParams; JSON-null ohne Treffer.</summary>
     function HandleLinkedEditing(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
     /// <summary>Unter TSharedNamespaces gelesen und ersetzt wie bei den übrigen Anfragen.</summary>
     function GetNamespaces: TArray<string>;
+    /// <summary>Ersetzt die Namespaces unter TSharedNamespaces; laufende Anfragen behalten ihren gelesenen
+    /// Stand.</summary>
     procedure SetNamespaces(const AValue: TArray<string>);
   public
     /// <summary>Nur Methoden und Routinen (#39), ohne Namensauflösung.</summary>
@@ -59,6 +65,7 @@ type
     /// <summary>Auch lokale Bezeichner (#658).</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
       const AEnsureUnit: TEnsureUnitFunc); overload;
+    /// <summary>Registriert textDocument/linkedEditingRange als nebenläufige Anfrage.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Vorkommen des lokalen Bezeichners an APosition in der deklarierenden Routine, in
     /// Textreihenfolge, und die Namen, die dort schon sichtbar sind; leer, wenn an APosition kein lokaler
@@ -74,6 +81,7 @@ type
     /// <summary>Wie ToJson, mit "atlasConflicts" (#658).</summary>
     class function ToJson(const ARanges: TArray<TTextRange>;
       const AConflicts: TArray<TLinkedConflict>): TJSONValue; overload; static;
+    /// <summary>Unit-Namespaces des Projekts (DCC_Namespace) für die Namensauflösung.</summary>
     property Namespaces: TArray<string> read GetNamespaces write SetNamespaces;
   end;
 

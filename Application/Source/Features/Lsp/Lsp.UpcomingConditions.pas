@@ -1,23 +1,25 @@
-﻿unit Lsp.UpcomingConditions;
-
-// Befehl atlas.server.upcomingConditions (#2169): Bedingungen vorausschauen.
-// Ab der Zeile des Halts bis ALines Zeilen voraus die Anweisungen derselben
-// Anweisungsliste (Geschwister der Anweisung am Halt): if, while und case.
-// Eine Bedingung zählt nur, wenn sie sich aus dem jetzigen Zustand ergibt:
-//   - keine Zuweisung an einen ihrer Namen dazwischen (auch Argumente von
-//     Aufrufen, var/out, Inc/Dec, Laufvariablen),
-//   - kein Aufruf dazwischen, wenn sie Namen außerhalb der lokalen Variablen
-//     und Parameter liest (Felder, globale Variablen),
-//   - kein Sprung dazwischen (Exit, raise, goto, Break oder Continue der Liste).
-// Nach einer Anweisung mit Exit, raise oder goto ist Schluss; repeat und for
-// werden nicht vorhergesagt, ihre Wirkungen zählen aber für die folgenden.
-// Argumente: [uri, line, lines] (Zeile ab 0, lines 1–200, Vorgabe 20).
-// Antwort: {"format": 1, "blocks": [{"kind": "if", "line": 12, "startLine": 12,
-//   "character": 2, "parts": [...wie enclosingConditions...],
-//   "branches": [{"name": "then", "from": 13, "to": 13, "labels": []}, ...]}]}
-// branches: if then/else, while body, case item (labels: [[low, high], ...] als
-// Indizes in parts, high -1 ohne Bereich) und else. Bei case ist parts[0] der
-// Selektor, die Marken folgen als value.
+﻿/// <summary>Befehl atlas.server.upcomingConditions (#2169): Bedingungen vorausschauen; welche Zweige ab dem Halt in den
+/// nächsten Zeilen genommen werden, soweit vorhersagbar.</summary>
+/// <remarks>
+/// Befehl atlas.server.upcomingConditions (#2169): Bedingungen vorausschauen.
+/// Ab der Zeile des Halts bis ALines Zeilen voraus die Anweisungen derselben
+/// Anweisungsliste (Geschwister der Anweisung am Halt): if, while und case.
+/// Eine Bedingung zählt nur, wenn sie sich aus dem jetzigen Zustand ergibt:
+///   - keine Zuweisung an einen ihrer Namen dazwischen (auch Argumente von
+///     Aufrufen, var/out, Inc/Dec, Laufvariablen),
+///   - kein Aufruf dazwischen, wenn sie Namen außerhalb der lokalen Variablen
+///     und Parameter liest (Felder, globale Variablen),
+///   - kein Sprung dazwischen (Exit, raise, goto, Break oder Continue der Liste).
+/// Nach einer Anweisung mit Exit, raise oder goto ist Schluss; repeat und for
+/// werden nicht vorhergesagt, ihre Wirkungen zählen aber für die folgenden.
+/// Argumente: [uri, line, lines] (Zeile ab 0, lines 1–200, Vorgabe 20).
+/// Antwort: {"format": 1, "blocks": [{"kind": "if", "line": 12, "startLine": 12,
+///   "character": 2, "parts": [...wie enclosingConditions...],
+///   "branches": [{"name": "then", "from": 13, "to": 13, "labels": []}, ...]}]}
+/// branches: if then/else, while body, case item (labels: [[low, high], ...] als
+/// Indizes in parts, high -1 ohne Bereich) und else. Bei case ist parts[0] der
+/// Selektor, die Marken folgen als value.</remarks>
+unit Lsp.UpcomingConditions;
 
 interface
 
@@ -58,7 +60,10 @@ type
     Called: Boolean;
     /// <summary>Exit, raise oder goto: danach keine Vorhersage mehr.</summary>
     Leaves: Boolean;
+    /// <summary>Nimmt die Wirkungen der Anweisung ANode auf: geänderte Namen (Zuweisungen, Argumente), Aufrufe und
+    /// Sprünge (Exit, raise, goto); anonyme Methoden zählen nicht.</summary>
     procedure Add(ANode: TSyntaxNode);
+    /// <summary>True, wenn einer der Namen ANames (klein geschrieben) geändert werden kann.</summary>
     function Touches(const ANames: TArray<string>): Boolean;
   end;
 
@@ -72,19 +77,33 @@ type
     FText: string;
     FParts: TLspEnclosingConditions;
     FLocals: TArray<string>;
+    /// <summary>Tiefste Anweisung in einer Anweisungsliste, die ALine enthält: Liste in AList, Stelle in AIndex; False
+    /// ohne Treffer.</summary>
     function StatementAt(ALine: Integer; out AList: TSyntaxNode; out AIndex: Integer): Boolean;
+    /// <summary>Lädt die lokalen Namen der Routine um ANode (dazu result und self).</summary>
     procedure LoadLocals(ANode: TSyntaxNode);
+    /// <summary>True, wenn die Bedingung von den Wirkungen bis dahin nicht berührt wird; nach Aufrufen nur, wenn sie
+    /// allein lokale Namen liest.</summary>
     function Predictable(ACondition: TSyntaxNode; const AEffects: TLspUpcomingEffects): Boolean;
+    /// <summary>Block zu if, while oder case mit Bedingungsteilen und Zweigen; False für andere Anweisungen.</summary>
     function BlockOf(ANode: TSyntaxNode; out ABlock: TLspUpcomingBlock): Boolean;
+    /// <summary>Hängt die Zweige der case-Anweisung ANode mit ihren Marken an ABlock an (else ohne Marken).</summary>
     procedure CaseBranches(ANode: TSyntaxNode; var ABlock: TLspUpcomingBlock);
+    /// <summary>Zweig AName mit den Zeilen von ANode.</summary>
     class function Branch(const AName: string; ANode: TSyntaxNode): TLspUpcomingBranch; static;
+    /// <summary>Index der letzten Anweisung in AList; bei repeat ohne die until-Bedingung.</summary>
     class function LastIndex(AList: TSyntaxNode): Integer; static;
   public
+    /// <summary>Befehl über ATree (nicht übernommen) und AText; ACallsAt liefert Aufrufe ohne Klammern je Zeile, darf
+    /// nil sein.</summary>
     constructor Create(ATree: TSyntaxTree; const AText: string; const ACallsAt: TLspCallsAt);
     destructor Destroy; override;
     /// <summary>Vorhersagbare Bedingungen ab Zeile ALine (ab 0) bis ALines Zeilen voraus.</summary>
     function Answer(ALine, ALines: Integer): TLspUpcomingBlocks;
+    /// <summary>Der Befehl: Antwort (format 1) für ALine und ALines; der Aufrufer übernimmt das Objekt.</summary>
     function Execute(ALine, ALines: Integer): TJSONObject;
+    /// <summary>Antwort (format 1) mit den Blöcken, ihren Teilen und Zweigen; der Aufrufer übernimmt das
+    /// Objekt.</summary>
     class function ToJson(const ABlocks: TLspUpcomingBlocks): TJSONObject; static;
     /// <summary>ALines auf 1–MaxLines begrenzt; 0 und weniger = DefaultLines.</summary>
     class function ClampLines(ALines: Integer): Integer; static;

@@ -1,15 +1,17 @@
-﻿unit Lsp.RuntimeFiles;
-
-// Laufzeitdateien eines Projekts für das IDE-Plugin (#573), Befehl „Laufzeitdateien ermitteln“.
-//
-// Befehl atlas.server.runtimeFiles über workspace/executeCommand:
-//   Argumente [{"project": .dproj, .groupproj oder Ordner, "config": Konfiguration (optional, Release),
-//   "platform": Plattform (optional, Win32)}].
-//   Antwort {"entries": [{"project", "config", "platform", "exeFolder", "tableError", "files": [{"name", "kind":
-//   "package" oder "library", "reason", "file" (Fundort, '' ohne), "location": notFound, programFolder,
-//   systemFolder, searchPath oder installation, "version", "supplier", "sha256", "canCopy"}]}]}.
-// Gesucht wird wie Windows (Programmordner, System, PATH) und in den Ordnern der Delphi-Installation; der Befehl
-// liest nur und schreibt nichts. Den Host fragt der Befehl über ILspRuntimeFiles.
+﻿/// <summary>Laufzeitdateien eines Projekts für das IDE-Plugin (atlas.server.runtimeFiles, #573): DLLs, BPLs und weitere
+/// Dateien, die die exe zur Laufzeit braucht.</summary>
+/// <remarks>
+/// Laufzeitdateien eines Projekts für das IDE-Plugin (#573), Befehl „Laufzeitdateien ermitteln“.
+///
+/// Befehl atlas.server.runtimeFiles über workspace/executeCommand:
+///   Argumente [{"project": .dproj, .groupproj oder Ordner, "config": Konfiguration (optional, Release),
+///   "platform": Plattform (optional, Win32)}].
+///   Antwort {"entries": [{"project", "config", "platform", "exeFolder", "tableError", "files": [{"name", "kind":
+///   "package" oder "library", "reason", "file" (Fundort, '' ohne), "location": notFound, programFolder,
+///   systemFolder, searchPath oder installation, "version", "supplier", "sha256", "canCopy"}]}]}.
+/// Gesucht wird wie Windows (Programmordner, System, PATH) und in den Ordnern der Delphi-Installation; der Befehl
+/// liest nur und schreibt nichts. Den Host fragt der Befehl über ILspRuntimeFiles.</remarks>
+unit Lsp.RuntimeFiles;
 
 interface
 

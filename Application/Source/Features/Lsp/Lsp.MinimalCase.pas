@@ -1,17 +1,19 @@
-﻿unit Lsp.MinimalCase;
-
-// Minimalfall zu einem Befund für das IDE-Plugin (#2604), Fenster „Atlas-Prüfung“ und Hover „Fehlalarm melden …“.
-//
-// Befehl atlas.server.minimalCase über workspace/executeCommand:
-//   Argumente [{"file": Pfad oder URI, "rule": Regelkennung, "line": Zeile ab 0, "character": Spalte ab 0
-//   (optional), "neutralize": true (Vorgabe) ersetzt Namen des Projekts, Zeichenketten und Kommentare}].
-//   Antwort {"text": der Fall, "firesStill": die Regel schlägt im Fall an, "reduced": der Fall ist kleiner als die
-//   Unit, "applied": [Stufen], "kept": [unterbliebene Stufen] (stubs, reduce, comments, strings, names), "checks":
-//   Zahl der Prüfungen, "originalLines", "lines", "findingLine": Zeile des Befunds im Fall, "findingMessage",
-//   "routine": Routine des Befunds}. Ein Fall, in dem die Regel nicht mehr anschlägt, ist der unveränderte Text
-//   (firesStill false); das Plugin zeigt das und bietet ihn nicht als Minimalfall an.
-// Den Fall baut der Host über ILspMinimalCase (die Prüfregeln, mit dem Text des Editors); nichts verlässt den
-// Rechner, schreiben tut der Befehl nicht. Tests ohne Platte und Server.
+﻿/// <summary>Minimalfall zu einem Befund (atlas.server.minimalCase, #2604): kürzt und neutralisiert die Unit, solange
+/// die Regel noch anschlägt, für „Fehlalarm melden …“.</summary>
+/// <remarks>
+/// Minimalfall zu einem Befund für das IDE-Plugin (#2604), Fenster „Atlas-Prüfung“ und Hover „Fehlalarm melden …“.
+///
+/// Befehl atlas.server.minimalCase über workspace/executeCommand:
+///   Argumente [{"file": Pfad oder URI, "rule": Regelkennung, "line": Zeile ab 0, "character": Spalte ab 0
+///   (optional), "neutralize": true (Vorgabe) ersetzt Namen des Projekts, Zeichenketten und Kommentare}].
+///   Antwort {"text": der Fall, "firesStill": die Regel schlägt im Fall an, "reduced": der Fall ist kleiner als die
+///   Unit, "applied": [Stufen], "kept": [unterbliebene Stufen] (stubs, reduce, comments, strings, names), "checks":
+///   Zahl der Prüfungen, "originalLines", "lines", "findingLine": Zeile des Befunds im Fall, "findingMessage",
+///   "routine": Routine des Befunds}. Ein Fall, in dem die Regel nicht mehr anschlägt, ist der unveränderte Text
+///   (firesStill false); das Plugin zeigt das und bietet ihn nicht als Minimalfall an.
+/// Den Fall baut der Host über ILspMinimalCase (die Prüfregeln, mit dem Text des Editors); nichts verlässt den
+/// Rechner, schreiben tut der Befehl nicht. Tests ohne Platte und Server.</remarks>
+unit Lsp.MinimalCase;
 
 interface
 

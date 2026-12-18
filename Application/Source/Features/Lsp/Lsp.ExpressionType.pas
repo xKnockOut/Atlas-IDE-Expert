@@ -1,28 +1,30 @@
-﻿unit Lsp.ExpressionType;
-
-// Befehl atlas.server.expressionType (#689): Typ des markierten Ausdrucks für
-// das Tastenkürzel „Typ des Ausdrucks“ im IDE-Plugin.
-// Argumente: [uri, {start: {line, character}, end: {line, character}},
-//             {expand, conversions, constValue}]
-//   - Ohne Markierung sind start und end gleich (Cursor); dann gilt der
-//     kleinste vollständige Ausdruck dort.
-//   - expand: der kleinste Ausdruck, der den Bereich echt umschließt (erneutes
-//     Drücken im Plugin); conversions und constValue wie
-//     hints.expressionType.conversions bzw. .constValue (fehlen sie: true).
-// Antwort (Zeilen und Zeichen ab 0 wie im Protokoll):
-//   {"range": {...}, "expression": "Price * Count + Shipping",
-//    "type": "Currency", "base": "", "location": {"file", "line", "character"},
-//    "conversions": [{"expression": "Count", "from": "Integer", "to": "Currency",
-//                     "kind": "widen" | "convert"}],
-//    "overload": "function Max(A, B: Double): Double;", "value": 48,
-//    "valueText": "2.5" | "'Atlas.x'" | "[fsBold, fsItalic]",
-//    "error": {"kind": "noExpression" | "unknownName" | "operator" |
-//              "noResult" | "unknown", "detail": "…"}}
-//   detail: unknownName der Name, noResult die Routine, unknown der Ausdruck;
-//   operator "Operator|links|rechts" (binär) bzw. "Operator||Operand" (unär).
-// "location", "value", "valueText" und "error" fehlen ohne Angabe; value gilt für
-// Ganzzahlen, valueText für Gleitkomma, Texte und Mengen (#2561). Die Analyse steht in
-// Atlas.Common.Semantics.ExpressionTypes.
+﻿/// <summary>Befehl atlas.server.expressionType (#689): Typ des markierten Ausdrucks für das Tastenkürzel „Typ des
+/// Ausdrucks“ im IDE-Plugin.</summary>
+/// <remarks>
+/// Befehl atlas.server.expressionType (#689): Typ des markierten Ausdrucks für
+/// das Tastenkürzel „Typ des Ausdrucks“ im IDE-Plugin.
+/// Argumente: [uri, {start: {line, character}, end: {line, character}},
+///             {expand, conversions, constValue}]
+///   - Ohne Markierung sind start und end gleich (Cursor); dann gilt der
+///     kleinste vollständige Ausdruck dort.
+///   - expand: der kleinste Ausdruck, der den Bereich echt umschließt (erneutes
+///     Drücken im Plugin); conversions und constValue wie
+///     hints.expressionType.conversions bzw. .constValue (fehlen sie: true).
+/// Antwort (Zeilen und Zeichen ab 0 wie im Protokoll):
+///   {"range": {...}, "expression": "Price * Count + Shipping",
+///    "type": "Currency", "base": "", "location": {"file", "line", "character"},
+///    "conversions": [{"expression": "Count", "from": "Integer", "to": "Currency",
+///                     "kind": "widen" | "convert"}],
+///    "overload": "function Max(A, B: Double): Double;", "value": 48,
+///    "valueText": "2.5" | "'Atlas.x'" | "[fsBold, fsItalic]",
+///    "error": {"kind": "noExpression" | "unknownName" | "operator" |
+///              "noResult" | "unknown", "detail": "…"}}
+///   detail: unknownName der Name, noResult die Routine, unknown der Ausdruck;
+///   operator "Operator|links|rechts" (binär) bzw. "Operator||Operand" (unär).
+/// "location", "value", "valueText" und "error" fehlen ohne Angabe; value gilt für
+/// Ganzzahlen, valueText für Gleitkomma, Texte und Mengen (#2561). Die Analyse steht in
+/// Atlas.Common.Semantics.ExpressionTypes.</remarks>
+unit Lsp.ExpressionType;
 
 interface
 

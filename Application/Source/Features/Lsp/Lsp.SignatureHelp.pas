@@ -1,19 +1,21 @@
-﻿unit Lsp.SignatureHelp;
-
-// Parameterhilfe (textDocument/signatureHelp): zeigt beim Aufruf alle Überladungen der Routine,
-// hebt den aktiven Parameter hervor und übernimmt die ///-Dokumentation samt <param>-Texten
-// (TXmlDoc mit <inheritdoc/>, #654).
-// Der Aufruf wird an den Tokens vor dem Cursor erkannt: die innerste offene Klammer hinter
-// einem Bezeichner; Kommas auf derselben Ebene zählen den aktiven Parameter.
-// Überladungen nach Argumenttypen (#498): Jedes bisherige Argument bekommt einen Typ (Literale: Zeichen, String,
-// Zahl, Boolean, nil, Menge; Bezeichner über die Namensauflösung, Aufzählungswerte über ihren Typ) und wird mit dem
-// Parametertyp verglichen (TResolverText.ArgumentFits). Unbekannte Typen gelten als verträglich. Jede Signatur
-// trägt das Ergebnis in data.fits und data.mismatch (erstes unverträgliches Argument, -1); vorgewählt wird die
-// erste verträgliche mit genug Parametern.
-// Formatroutinen (#451): Ist die Routine Format oder eine andere Formatroutine (Pascal.FormatRoutines, dazu eigene
-// aus FormatRoutinesFor), steht unter "format" die Zuordnung Platzhalter → Argument (Lsp.SignatureFormat).
-// Erlaubte Werte (#2584): Ist der aktive Parameter eine Aufzählung, eine Menge darüber oder Boolean, stehen seine
-// Werte und der Standardwert der Deklaration in data.values der Signatur (Lsp.SignatureValues).
+﻿/// <summary>Parameterhilfe (textDocument/signatureHelp): alle Überladungen der aufgerufenen Routine mit aktivem
+/// Parameter, ///-Dokumentation, Formatplatzhaltern und erlaubten Werten.</summary>
+/// <remarks>
+/// Parameterhilfe (textDocument/signatureHelp): zeigt beim Aufruf alle Überladungen der Routine,
+/// hebt den aktiven Parameter hervor und übernimmt die ///-Dokumentation samt &lt;param&gt;-Texten
+/// (TXmlDoc mit &lt;inheritdoc/&gt;, #654).
+/// Der Aufruf wird an den Tokens vor dem Cursor erkannt: die innerste offene Klammer hinter
+/// einem Bezeichner; Kommas auf derselben Ebene zählen den aktiven Parameter.
+/// Überladungen nach Argumenttypen (#498): Jedes bisherige Argument bekommt einen Typ (Literale: Zeichen, String,
+/// Zahl, Boolean, nil, Menge; Bezeichner über die Namensauflösung, Aufzählungswerte über ihren Typ) und wird mit dem
+/// Parametertyp verglichen (TResolverText.ArgumentFits). Unbekannte Typen gelten als verträglich. Jede Signatur
+/// trägt das Ergebnis in data.fits und data.mismatch (erstes unverträgliches Argument, -1); vorgewählt wird die
+/// erste verträgliche mit genug Parametern.
+/// Formatroutinen (#451): Ist die Routine Format oder eine andere Formatroutine (Pascal.FormatRoutines, dazu eigene
+/// aus FormatRoutinesFor), steht unter "format" die Zuordnung Platzhalter → Argument (Lsp.SignatureFormat).
+/// Erlaubte Werte (#2584): Ist der aktive Parameter eine Aufzählung, eine Menge darüber oder Boolean, stehen seine
+/// Werte und der Standardwert der Deklaration in data.values der Signatur (Lsp.SignatureValues).</remarks>
+unit Lsp.SignatureHelp;
 
 interface
 
@@ -73,6 +75,7 @@ type
     Intrinsic: Boolean;
     /// <summary>Platzhalter einer Formatroutine (#451); Found = False sonst.</summary>
     Format: TSignatureFormat;
+    /// <summary>True, wenn mindestens eine Signatur gefunden wurde.</summary>
     function Found: Boolean;
   end;
 
@@ -91,6 +94,8 @@ type
     /// <summary>Platzhalter auch zuordnen, wenn der Cursor im Formatstring steht (Vervollständigung, #2579); der
     /// Hint selbst zeigt sie dort nicht.</summary>
     FormatAtCursor: Boolean;
+    /// <summary>Anfrage mit Namensauflösung, Index, Baum samt Text und Dateiname und Leser für andere Dateien; nichts
+    /// wird übernommen.</summary>
     class function Create(AResolver: TNameResolver; const AIndex: ISymbolIndex; ATree: TSyntaxTree;
       const ATreeText, AFileName: string; const AReadText: THoverReadText): TSignatureHelpRequest; static;
   end;
@@ -106,18 +111,25 @@ type
     FNamespaces: TArray<string>;
     FFormatRoutinesFor: TFormatRoutinesFunc;
     FHintsFor: TDocHintsProvider;
+    /// <summary>Beantwortet textDocument/signatureHelp (Arbeitsthread): Signaturen an der Position aus AParams;
+    /// JSON-null ohne Dokument oder Aufruf.</summary>
     function Handle(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   private
     /// <summary>Unter TSharedNamespaces gelesen und ersetzt: Die Komposition setzt sie
     /// beim Laden eines Projekts, Anfragen lesen sie in Worker-Threads.</summary>
     function GetNamespaces: TArray<string>;
+    /// <summary>Ersetzt die Namespaces unter TSharedNamespaces; laufende Anfragen behalten ihren gelesenen
+    /// Stand.</summary>
     procedure SetNamespaces(const AValue: TArray<string>);
   public
+    /// <summary>Parameterhilfe über AStore und AIndex; AReadText liest andere Dateien, AEnsureUnit lädt fehlende Units
+    /// nach.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: THoverReadText;
       const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
       const AReadText: THoverReadText); overload;
+    /// <summary>Registriert textDocument/signatureHelp als nebenläufige Anfrage.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>signatureHelpProvider mit ( und , als Auslöser.</summary>
     class function Capability: TJSONObject; static;
@@ -135,6 +147,7 @@ type
       static;
     /// <summary>SignatureHelp des LSP; JSON-null ohne Signaturen. Der Aufrufer übernimmt das Objekt.</summary>
     class function ToJson(const AHelp: TSignatureHelp): TJSONValue; static;
+    /// <summary>Unit-Namespaces des Projekts (DCC_Namespace) für die Namensauflösung.</summary>
     property Namespaces: TArray<string> read GetNamespaces write SetNamespaces;
     /// <summary>Formatroutinen je Dokument (#451); ohne gelten die eingebauten.</summary>
     property FormatRoutinesFor: TFormatRoutinesFunc read FFormatRoutinesFor write FFormatRoutinesFor;

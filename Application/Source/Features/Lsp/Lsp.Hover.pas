@@ -1,40 +1,42 @@
-﻿unit Lsp.Hover;
-
-// Hover (textDocument/hover): Deklaration und XML-Dokumentation (///) des
-// Symbols unter dem Cursor als Markdown.
-//
-// Den Inhalt sammelt TLspHoverLookup (Lsp.Hover.Lookup), die
-// Darstellungen liefert THoverInfo (Lsp.Hover.Info): als Markdown
-// in contents, als Klartext für Clients ohne Markdown und strukturiert mit den
-// Fundorten der cref-Verweise in atlas.documentation.
-//
-// Clients ohne Markdown (RAD Studio meldet hover.contentFormat ["plaintext"])
-// bekommen denselben Inhalt als Klartext (#175).
-//
-// Für den Atlas-Tooltip (#588) kommen Art, Herkunft, Fundort, Typverweise in der
-// Deklaration und die Vererbungskette dazu (Lsp.HoverTypes). Ist die
-// Datei nicht geöffnet, liest der Hover sie selbst: So fragt das Plugin einen
-// angeklickten Typ über seinen Fundort ab.
-//
-// In FieldByName('…'), FindField('…') und ParamByName('…') meldet der Hover
-// einen Namen, den die Datenmenge laut Formulardatei nicht kennt, als Hinweis
-// „Feld nicht gefunden in qryOrders“ (#461); keine Diagnose.
-//
-// Begründungen (// WHY: …, #1123) des Symbols bzw. der Unit kommen aus dem
-// Index (TRationaleSelection.OfSymbol) und erscheinen nach der XMLDoc, gefiltert nach
-// hints.rationale und hints.rationaleMarkers; im Atlas-Tooltip als Abschnitte
-// "rationale" der strukturierten Doku mit anklickbaren ADR- und Issue-Verweisen.
-//
-// Wird der Name neu zugewiesen (#712), nennt atlas.reassigned das Ziel
-// (locals, valueParams …), die Zahl der Zuweisungen und ihre Zeilen; das
-// Plugin zeigt das unter der Unterstreichung.
-//
-// Über einem Unit-Namen (#1921) kommt der Inhalt der Unit dazu, ausgewählt nach
-// hints.unitContents (Lsp.Hover.UnitContents).
-//
-// Über Routinen (Deklaration und Aufruf) nennt die Zeile „Wirkungen: …“ (#3928, hints.effects), ob die
-// Routine blockiert, auf die VCL zugreift oder Threads startet, mit Link zur ersten Stelle
-// (Atlas.Common.Semantics.EffectAnalysis); die Rümpfe hält FEffectCache über Anfragen hinweg.
+﻿/// <summary>Hover (textDocument/hover): Deklaration und XML-Dokumentation des Symbols unter dem Cursor als Markdown
+/// bzw. Klartext, dazu Direktiven und bedingte Symbole.</summary>
+/// <remarks>
+/// Hover (textDocument/hover): Deklaration und XML-Dokumentation (///) des
+/// Symbols unter dem Cursor als Markdown.
+///
+/// Den Inhalt sammelt TLspHoverLookup (Lsp.Hover.Lookup), die
+/// Darstellungen liefert THoverInfo (Lsp.Hover.Info): als Markdown
+/// in contents, als Klartext für Clients ohne Markdown und strukturiert mit den
+/// Fundorten der cref-Verweise in atlas.documentation.
+///
+/// Clients ohne Markdown (RAD Studio meldet hover.contentFormat ["plaintext"])
+/// bekommen denselben Inhalt als Klartext (#175).
+///
+/// Für den Atlas-Tooltip (#588) kommen Art, Herkunft, Fundort, Typverweise in der
+/// Deklaration und die Vererbungskette dazu (Lsp.HoverTypes). Ist die
+/// Datei nicht geöffnet, liest der Hover sie selbst: So fragt das Plugin einen
+/// angeklickten Typ über seinen Fundort ab.
+///
+/// In FieldByName('…'), FindField('…') und ParamByName('…') meldet der Hover
+/// einen Namen, den die Datenmenge laut Formulardatei nicht kennt, als Hinweis
+/// „Feld nicht gefunden in qryOrders“ (#461); keine Diagnose.
+///
+/// Begründungen (// WHY: …, #1123) des Symbols bzw. der Unit kommen aus dem
+/// Index (TRationaleSelection.OfSymbol) und erscheinen nach der XMLDoc, gefiltert nach
+/// hints.rationale und hints.rationaleMarkers; im Atlas-Tooltip als Abschnitte
+/// "rationale" der strukturierten Doku mit anklickbaren ADR- und Issue-Verweisen.
+///
+/// Wird der Name neu zugewiesen (#712), nennt atlas.reassigned das Ziel
+/// (locals, valueParams …), die Zahl der Zuweisungen und ihre Zeilen; das
+/// Plugin zeigt das unter der Unterstreichung.
+///
+/// Über einem Unit-Namen (#1921) kommt der Inhalt der Unit dazu, ausgewählt nach
+/// hints.unitContents (Lsp.Hover.UnitContents).
+///
+/// Über Routinen (Deklaration und Aufruf) nennt die Zeile „Wirkungen: …“ (#3928, hints.effects), ob die
+/// Routine blockiert, auf die VCL zugreift oder Threads startet, mit Link zur ersten Stelle
+/// (Atlas.Common.Semantics.EffectAnalysis); die Rümpfe hält FEffectCache über Anfragen hinweg.</remarks>
+unit Lsp.Hover;
 
 interface
 
@@ -85,29 +87,48 @@ type
     FRaiseCache: TRaiseCache;
     /// <summary>Rümpfe für „Wirkungen“ (#3928) über Anfragen hinweg.</summary>
     FEffectCache: THoverEffectCache;
+    /// <summary>Beantwortet textDocument/hover (Arbeitsthread): Inhalt an der Position aus AParams; JSON-null, wenn das
+    /// Dokument nicht offen ist oder nichts gefunden wird.</summary>
     function HandleHover(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    /// <summary>Baum des geöffneten Dokuments AUri samt Text: geteilt (AShared) oder eigens geparst (AOwnTree, gibt der
+    /// Aufrufer frei); nil für unbekannte Dokumente.</summary>
     function OpenTree(const AUri: string; const ACancellation: IPascalCancellation; out AText: string;
       out AShared: ISharedSyntaxTree; out AOwnTree: TSyntaxTree): TSyntaxTree;
+    /// <summary>Antwort für APosition: zuerst Direktiven und bedingte Symbole, dann unbekannte Feld- und
+    /// Parameternamen, sonst das Symbol; JSON-null ohne Inhalt.</summary>
     function AnswerAt(const AUri, AText: string; ATree: TSyntaxTree; const APosition: TTextPosition;
       const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    /// <summary>Hover über einer Compiler-Direktive oder einem bedingten Symbol (#102) mit Zustand und Herkunft als
+    /// Markdown; False an anderen Stellen.</summary>
     function DirectiveHover(const AUri, AText: string; ATree: TSyntaxTree; const APosition: TTextPosition;
       const ADelphiVersion: string; out AMarkdown: string): Boolean;
+    /// <summary>Inhalt zum Symbol an APosition mit eigener Namensauflösung und den Hinweis-Einstellungen von
+    /// AUri.</summary>
     function SymbolInfo(const AUri, AText: string; ATree: TSyntaxTree; const APosition: TTextPosition;
       const ADelphiVersion: string): THoverInfo;
+    /// <summary>Wendet die Einstellungen von AUri auf AInfo an (published-Mitglieder, Begründungen usw.
+    /// abschaltbar).</summary>
     procedure ApplySettings(const AUri: string; var AInfo: THoverInfo);
+    /// <summary>Antwortobjekt: mit Markdown contents als MarkupContent und Teile für den Atlas-Tooltip, sonst Klartext
+    /// ohne range wie DelphiLSP.</summary>
     function InfoAnswer(const AUri: string; const AInfo: THoverInfo): TJSONObject;
   private
     /// <summary>Unter TSharedNamespaces gelesen und ersetzt: Die Komposition setzt sie
     /// beim Laden eines Projekts, Anfragen lesen sie in Worker-Threads.</summary>
     function GetNamespaces: TArray<string>;
+    /// <summary>Ersetzt die Namespaces unter TSharedNamespaces; laufende Anfragen behalten ihren gelesenen
+    /// Stand.</summary>
     procedure SetNamespaces(const AValue: TArray<string>);
   public
+    /// <summary>Hover über AStore und AIndex; AReadText liest andere Dateien, AEnsureUnit lädt fehlende Units nach.
+    /// Antwortet zunächst mit Markdown.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: THoverReadText;
       const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
       const AReadText: THoverReadText); overload;
     destructor Destroy; override;
+    /// <summary>Registriert textDocument/hover als nebenläufige Anfrage.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Hover-Inhalt an APosition; ATreeText ist der Text von ATree.</summary>
     class function InfoAt(const ASource: THoverSource; ATree: TSyntaxTree; const ATreeText, AFileName: string;
@@ -135,6 +156,7 @@ type
     class function ReassignedScope(const AKind: string; ALine: Integer; out AScope: TReassignedScope): Boolean; static;
     /// <summary>Antwort als Markdown (Vorgabe) oder als Klartext.</summary>
     property Markdown: Boolean read FMarkdown write FMarkdown;
+    /// <summary>Unit-Namespaces des Projekts (DCC_Namespace) für die Namensauflösung.</summary>
     property Namespaces: TArray<string> read GetNamespaces write SetNamespaces;
     /// <summary>Für den Release-Namen der DocWiki-Links; ohne Provider gilt die neueste Version.</summary>
     property VersionProvider: THoverVersionProvider read FVersionProvider write FVersionProvider;

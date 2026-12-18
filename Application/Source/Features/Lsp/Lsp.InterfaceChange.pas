@@ -1,20 +1,22 @@
-﻿unit Lsp.InterfaceChange;
-
-// Kosten der tatsächlichen Änderung beim Speichern (#2636) im LSP-Server.
-//
-// Befehl atlas.interfaceChange (nebenläufig): ein Argument
-//   {"files": [{"uri": Datei, "baseline": Fingerabdruck beim letzten Übersetzen oder ""}],
-//    "measures": [{"durationMs", "units", "lines"}] (gemessene Builds, neueste zuletzt),
-//    "limit": Zahl der genannten Namen (Vorgabe cDefaultLimit)}
-// Antwort {"files": [{"file", "signature", "kind"}], "interfaceFiles": Zahl der Dateien mit geändertem
-//   interface, "recompileCount", "units", "estimate" (TInterfaceChanges.EstimateToJson), "graph",
-//   "generation"}. "kind" ist unknown (ohne Baseline oder Fingerabdruck), unchanged, implementation oder
-//   interface; "signature" der jetzige Fingerabdruck, den das Plugin als neue Baseline hält, sobald ein
-//   Build ihn übersetzt hat. Zählt nur die Dateien mit "interface" (die Neuübersetzungen mehrerer Dateien
-//   werden vereinigt). Wartet nie auf den Graphen (#3075): fehlt er, kommt "pending": true statt der Kosten;
-//   die Fingerabdrücke stehen trotzdem in der Antwort.
-// Die Zeilen der neu übersetzten Units zählt der Server nur, wenn eine Messung Zeilen nennt; je Datei merkt
-// er sich die Zahl, bis sich ihr Hash im Graphen ändert.
+﻿/// <summary>Kosten der tatsächlichen Änderung beim Speichern (atlas.interfaceChange, #2636): ob sich der interface-Teil
+/// geändert hat und welche Units dann neu übersetzt werden.</summary>
+/// <remarks>
+/// Kosten der tatsächlichen Änderung beim Speichern (#2636) im LSP-Server.
+///
+/// Befehl atlas.interfaceChange (nebenläufig): ein Argument
+///   {"files": [{"uri": Datei, "baseline": Fingerabdruck beim letzten Übersetzen oder ""}],
+///    "measures": [{"durationMs", "units", "lines"}] (gemessene Builds, neueste zuletzt),
+///    "limit": Zahl der genannten Namen (Vorgabe cDefaultLimit)}
+/// Antwort {"files": [{"file", "signature", "kind"}], "interfaceFiles": Zahl der Dateien mit geändertem
+///   interface, "recompileCount", "units", "estimate" (TInterfaceChanges.EstimateToJson), "graph",
+///   "generation"}. "kind" ist unknown (ohne Baseline oder Fingerabdruck), unchanged, implementation oder
+///   interface; "signature" der jetzige Fingerabdruck, den das Plugin als neue Baseline hält, sobald ein
+///   Build ihn übersetzt hat. Zählt nur die Dateien mit "interface" (die Neuübersetzungen mehrerer Dateien
+///   werden vereinigt). Wartet nie auf den Graphen (#3075): fehlt er, kommt "pending": true statt der Kosten;
+///   die Fingerabdrücke stehen trotzdem in der Antwort.
+/// Die Zeilen der neu übersetzten Units zählt der Server nur, wenn eine Messung Zeilen nennt; je Datei merkt
+/// er sich die Zahl, bis sich ihr Hash im Graphen ändert.</remarks>
+unit Lsp.InterfaceChange;
 
 interface
 
@@ -41,9 +43,16 @@ type
     FOptionsFor: TLspUnitRelationsOptionsFunc;
     FLock: TObject;
     FLines: TDictionary<string, Int64>;
+    /// <summary>Summe der Zeilen der Dateien AFiles; 0, wenn es mehr als cMaxCountedFiles sind.</summary>
     function LinesOf(AGraph: TUsesGraph; const AFiles: TArray<string>): Int64;
+    /// <summary>Zeilen von AFileName, zwischengespeichert nach Datei und Inhalts-Hash im Graphen (unter
+    /// FLock).</summary>
     function CountLines(AGraph: TUsesGraph; const AFileName: string): Int64;
+    /// <summary>Ordnet jede Datei aus AFiles ein (Änderung im interface-Teil oder nur im Rumpf) und schreibt die Liste
+    /// in AAnswer; AChanged nennt die Dateien mit Schnittstellenänderung.</summary>
     procedure Evaluate(AFiles: TJSONArray; AAnswer: TJSONObject; out AChanged: TArray<string>);
+    /// <summary>Schreibt die Zahl und Namen der neu zu übersetzenden Units (höchstens ALimit), ihre Zeilen und die
+    /// geschätzte Zeit aus AMeasures in AAnswer.</summary>
     procedure AddCost(AGraph: TUsesGraph; const AChanged: TArray<string>; ALimit: Integer;
       const AMeasures: TArray<TRecompileMeasure>; AAnswer: TJSONObject);
   public

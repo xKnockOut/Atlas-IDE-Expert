@@ -1,29 +1,31 @@
-﻿unit Lsp.StepTargets;
-
-// Befehl atlas.server.stepTargets (#836): Aufrufe der Anweisung am
-// Ausführungspunkt für „Gezielt hineinspringen“ im IDE-Plugin.
-// Argumente: [uri, line] (Zeile ab 0, wie der Debugger sie meldet minus 1).
-// Antwort: {"format": 1, "line": 12, "followLine": 13,
-//   "calls": [{"name": "GetName", "container": "TKunde", "kind": "getter",
-//              "text": "Kunde.Name", "line": 12, "character": 12,
-//              "receiver": "Kunde", "receiverSimple": true, "receiverInterface": false,
-//              "virtual": false, "declFile": "…", "declLine": 8,
-//              "targets": [{"container": "TKunde", "name": "GetName", "file": "…", "line": 30}]}]}
-// kind: call, constructor, getter, setter, inherited. targets nennt je Rumpf die
-// Zeile seines begin, an der ein Haltepunkt greift; leer, wenn kein Quelltext
-// bekannt ist (das Plugin zeigt den Eintrag dann ausgegraut). Bei virtuellen
-// Methoden und Interface-Methoden stehen der eigene Rumpf und alle Rümpfe der
-// Nachfahren bzw. implementierenden Klassen darin; welcher gilt, entscheidet
-// das Plugin über den Laufzeittyp des Empfängers (receiver.ClassName), wenn
-// receiverSimple sagt, dass das Auswerten selbst nichts aufruft.
-// Welche Stellen in Frage kommen und in welcher Reihenfolge, steht in
-// Atlas.Common.Semantics.StepCalls; hier entscheidet die Namensauflösung, ob
-// eine Stelle ein Aufruf ist: Methode, Funktion, Konstruktor, Getter bzw.
-// Setter einer Eigenschaft (read/write auf eine Methode). Variablen, Felder,
-// Typumwandlungen und Compiler-Intrinsics (Length, Inc …) fallen heraus. Eine
-// Prozedur ohne Klammern außerhalb einer Aufrufanweisung ist ein
-// Methodenzeiger (OnClick := Klick) und kein Aufruf. Nicht auflösbare
-// Aufrufe mit Klammern bleiben ausgegraut in der Liste.
+﻿/// <summary>Befehl atlas.server.stepTargets (#836): Aufrufe der Anweisung am Ausführungspunkt mit ihren möglichen
+/// Zielen für „Gezielt hineinspringen“ im IDE-Plugin.</summary>
+/// <remarks>
+/// Befehl atlas.server.stepTargets (#836): Aufrufe der Anweisung am
+/// Ausführungspunkt für „Gezielt hineinspringen“ im IDE-Plugin.
+/// Argumente: [uri, line] (Zeile ab 0, wie der Debugger sie meldet minus 1).
+/// Antwort: {"format": 1, "line": 12, "followLine": 13,
+///   "calls": [{"name": "GetName", "container": "TKunde", "kind": "getter",
+///              "text": "Kunde.Name", "line": 12, "character": 12,
+///              "receiver": "Kunde", "receiverSimple": true, "receiverInterface": false,
+///              "virtual": false, "declFile": "…", "declLine": 8,
+///              "targets": [{"container": "TKunde", "name": "GetName", "file": "…", "line": 30}]}]}
+/// kind: call, constructor, getter, setter, inherited. targets nennt je Rumpf die
+/// Zeile seines begin, an der ein Haltepunkt greift; leer, wenn kein Quelltext
+/// bekannt ist (das Plugin zeigt den Eintrag dann ausgegraut). Bei virtuellen
+/// Methoden und Interface-Methoden stehen der eigene Rumpf und alle Rümpfe der
+/// Nachfahren bzw. implementierenden Klassen darin; welcher gilt, entscheidet
+/// das Plugin über den Laufzeittyp des Empfängers (receiver.ClassName), wenn
+/// receiverSimple sagt, dass das Auswerten selbst nichts aufruft.
+/// Welche Stellen in Frage kommen und in welcher Reihenfolge, steht in
+/// Atlas.Common.Semantics.StepCalls; hier entscheidet die Namensauflösung, ob
+/// eine Stelle ein Aufruf ist: Methode, Funktion, Konstruktor, Getter bzw.
+/// Setter einer Eigenschaft (read/write auf eine Methode). Variablen, Felder,
+/// Typumwandlungen und Compiler-Intrinsics (Length, Inc …) fallen heraus. Eine
+/// Prozedur ohne Klammern außerhalb einer Aufrufanweisung ist ein
+/// Methodenzeiger (OnClick := Klick) und kein Aufruf. Nicht auflösbare
+/// Aufrufe mit Klammern bleiben ausgegraut in der Liste.</remarks>
+unit Lsp.StepTargets;
 
 interface
 
@@ -86,36 +88,72 @@ type
     FTrees: TObjectDictionary<string, TSyntaxTree>;
     FOwnUnit: TUnitIndex;
     FOwnUnitReady: Boolean;
+    /// <summary>Index der eigenen Unit aus dem Baum; beim ersten Bedarf ermittelt.</summary>
     function OwnUnit: TUnitIndex;
+    /// <summary>Index der Unit zu AFileName (die eigene aus dem Baum, sonst aus dem Symbolindex); False ohne Index oder
+    /// Treffer.</summary>
     function UnitOf(const AFileName: string; out AUnit: TUnitIndex): Boolean;
+    /// <summary>Baum von AFileName: der eigene oder ein je Befehl einmal geparster (gehört dem Befehl); nil, wenn die
+    /// Datei nicht lesbar ist.</summary>
     function TreeOf(const AFileName: string): TSyntaxTree;
+    /// <summary>Zeile, ab der der Rumpf der Routine beginnt, deren Kopf die Namenszeile ANameLine enthält; False ohne
+    /// Baum oder Routine.</summary>
     function BeginLine(const AFileName: string; ANameLine: Integer; out ALine: Integer): Boolean;
+    /// <summary>Rumpf der Methode AContainer.AName in AUnit, bei Überladungen nach den Parametertypen; False, wenn kein
+    /// Rumpf zu finden ist.</summary>
     function FindBody(const AUnit: TUnitIndex; const AContainer, AName: string; const AParamTypes: TArray<string>;
       out ABody: TIndexSymbol): Boolean;
+    /// <summary>Ziel aus dem Rumpf ABody: Container, Name, Datei und Zeile des Rumpfanfangs; False, wenn die Zeile
+    /// nicht zu finden ist.</summary>
     function TargetOf(const AUnit: TUnitIndex; const ABody: TIndexSymbol; out ATarget: TLspStepTarget): Boolean;
+    /// <summary>True, wenn AContainer in AUnit ein Interface ist.</summary>
     function IsInterface(const AUnit: TUnitIndex; const AContainer: string): Boolean;
+    /// <summary>Fügt die Ziele des Aufrufs hinzu: den eigenen Rumpf und bei virtuellen Methoden die Überschreibungen
+    /// der Nachfahren bzw. Implementierer, höchstens cMaxTargets.</summary>
     procedure AddTargets(var ACall: TLspStepCall; const AUnit: TUnitIndex; const AParamTypes: TArray<string>);
+    /// <summary>Löst das Ziel des Aufrufs auf; bei Liste[I] die indizierte bzw. Default-Property.</summary>
     function ResolveTarget(const ASite: TStepCallSite; const APosition: TTextPosition;
       out AResolved: TResolvedSymbol): Boolean;
+    /// <summary>Aufruf einer verschachtelten Routine mit Rumpf in dieser Datei; andere lokale Symbole gelten als
+    /// unbekannt.</summary>
     function LocalCall(const ASite: TStepCallSite; const AResolved: TResolvedSymbol;
       var ACall: TLspStepCall): Boolean;
+    /// <summary>Aufruf einer Routine, Methode oder eines Konstruktors mit Zielen; False, wenn die Routine nur als Wert
+    /// dasteht (Methodenzeiger).</summary>
     function RoutineCall(const ASite: TStepCallSite; const AResolved: TResolvedSymbol; const AOwner: TUnitIndex;
       var ACall: TLspStepCall): Boolean;
+    /// <summary>Getter bzw. Setter AName in AContainer; False, wenn der Zugriff ein Feld ist. AFound, wenn die Methode
+    /// in AOwner steht.</summary>
     function FindAccessor(const AOwner: TUnitIndex; const AContainer, AName: string; var ACall: TLspStepCall;
       out AAccess: TResolvedSymbol; out AFound: Boolean): Boolean;
+    /// <summary>Lesen oder Schreiben einer Property mit Getter bzw. Setter als Aufruf; in einem Vorfahren gilt nur ein
+    /// Name mit Get bzw. Set sicher als Methode.</summary>
     function PropertyCall(const ASite: TStepCallSite; const AResolved: TResolvedSymbol; const AOwner: TUnitIndex;
       var ACall: TLspStepCall): Boolean;
+    /// <summary>Aufruf über ein Symbol aus dem Index: Routine, Property oder Zeiger auf eine Routine (Variable, Feld,
+    /// Parameter mit Klammern, Ziel unbekannt).</summary>
     function SymbolCall(const ASite: TStepCallSite; const AResolved: TResolvedSymbol;
       var ACall: TLspStepCall): Boolean;
+    /// <summary>Ordnet ein aufgelöstes Ziel zu: unbekannt, Typ (kein Aufruf), lokal oder Symbol aus dem
+    /// Index.</summary>
     function ResolvedCall(const ASite: TStepCallSite; const AResolved: TResolvedSymbol;
       var ACall: TLspStepCall): Boolean;
+    /// <summary>Aufruf zur Stelle ASite mit Text, Name, Art und Zielen; False, wenn dort nichts aufgerufen
+    /// wird.</summary>
     function ResolveSite(const ASite: TStepCallSite; out ACall: TLspStepCall): Boolean;
+    /// <summary>inherited-Aufruf an APosition: Ziel ist die überschriebene Methode im Vorfahren.</summary>
     function ResolveInherited(const APosition: TTextPosition;
       out ACall: TLspStepCall): Boolean;
+    /// <summary>Aufruf mit Klammern, den die Namensauflösung nicht kennt: ausgegraut ohne Ziel, außer
+    /// Compiler-Intrinsics und Typumwandlungen.</summary>
     function ResolveUnknown(const ASite: TStepCallSite; out ACall: TLspStepCall): Boolean;
+    /// <summary>Kennzeichnet je Aufruf, ob sein Empfänger einfach ist (Self oder ein Name ohne eigenen Aufruf
+    /// darin).</summary>
     procedure MarkReceivers(var AAnswer: TLspStepAnswer; const ASites: TArray<TStepCallSite>;
       const ACallSites: TArray<Integer>);
   public
+    /// <summary>Befehl über AResolver und ATree (beide nicht übernommen) samt Text und Dateiname; AIndex und AReadText
+    /// für die Rümpfe in anderen Units.</summary>
     constructor Create(AResolver: TNameResolver; const AIndex: ISymbolIndex; ATree: TSyntaxTree;
       const AText, AFileName: string; const AReadText: TMetricsReadText);
     destructor Destroy; override;
@@ -125,6 +163,8 @@ type
     function Execute(ALine: Integer): TJSONObject;
     /// <summary>Positionen der Aufrufe der Anweisung an ALine (ab 0), für „Warum bin ich hier?“ (#1878).</summary>
     function CallPositions(ALine: Integer): TArray<TTextPosition>;
+    /// <summary>Antwort (format 1) mit Zeile, Folgezeile und den Aufrufen samt Zielen; der Aufrufer übernimmt das
+    /// Objekt.</summary>
     class function ToJson(const AAnswer: TLspStepAnswer): TJSONObject; static;
     /// <summary>Name hinter read bzw. write im Kopf einer Eigenschaft; '' ohne.</summary>
     class function Accessor(const ASignature: string; AWrite: Boolean): string; static;

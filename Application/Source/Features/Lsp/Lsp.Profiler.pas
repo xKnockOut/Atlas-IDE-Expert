@@ -1,21 +1,23 @@
-﻿unit Lsp.Profiler;
-
-// Stichproben-Profiler (#2057), Befehle des Plugins an den Server (workspace/executeCommand, ein Argument-Objekt).
-// Gemessen wird im Server, weil er unter Windows als 64-Bit-Prozess läuft und so Threads von 32- und
-// 64-Bit-Programmen lesen kann (das Plugin in der IDE nicht).
-//   atlas.server.profilerStart  { processId, intervalMs?, mapFile?, program?, project?, platform? }
-//                               -> { started: true, mapFile, routines }  routines = 0: keine Map, Rahmen [Modul]
-//   atlas.server.profilerStatus {} -> { running, processId, elapsedMs, samples, lastFile }
-//   atlas.server.profilerStop   {} -> { file, path, samples, durationMs }
-// Stop löst die Adressen über die Map-Datei auf (Atlas.Common.Profiling.Sampling), schreibt den Lauf nach
-// TAtlasProfileStore.Folder und behält die neuesten fünf. Endet das Programm vorher, schreibt Status den Lauf.
-// Den Prober liefert die Komposition (Atlas.Windows.Profiling.Adapters.Sampler); ohne ihn melden die Befehle einen
-// Fehler. Die Befehle laufen der Reihe nach (nicht nebenläufig); die Sperre trennt sie von StopRun, das beim Ende des
-// Servers aus einem anderen Thread kommen kann.
-// Ende des Servers: Der Prober hält für jede Probe einen Thread des Zielprogramms kurz an. Endet der Server in diesem
-// Moment von außen (TerminateProcess) oder beim Ende des Prozesses, setzt Windows den Thread nicht fort, und das
-// Programm bleibt hängen. Die Komposition ruft deshalb StopRun als ersten Schritt ihres Abbaus, bevor der Client
-// nach seiner Schonfrist hart beendet; OnProcessChange meldet den gemessenen Prozess für die Statusdatei.
+﻿/// <summary>Stichproben-Profiler (#2057): Befehle des Plugins zum Starten, Abfragen und Beenden einer Messung, die der
+/// Server am Zielprozess vornimmt.</summary>
+/// <remarks>
+/// Stichproben-Profiler (#2057), Befehle des Plugins an den Server (workspace/executeCommand, ein Argument-Objekt).
+/// Gemessen wird im Server, weil er unter Windows als 64-Bit-Prozess läuft und so Threads von 32- und
+/// 64-Bit-Programmen lesen kann (das Plugin in der IDE nicht).
+///   atlas.server.profilerStart  { processId, intervalMs?, mapFile?, program?, project?, platform? }
+///                               -&gt; { started: true, mapFile, routines }  routines = 0: keine Map, Rahmen [Modul]
+///   atlas.server.profilerStatus {} -&gt; { running, processId, elapsedMs, samples, lastFile }
+///   atlas.server.profilerStop   {} -&gt; { file, path, samples, durationMs }
+/// Stop löst die Adressen über die Map-Datei auf (Atlas.Common.Profiling.Sampling), schreibt den Lauf nach
+/// TAtlasProfileStore.Folder und behält die neuesten fünf. Endet das Programm vorher, schreibt Status den Lauf.
+/// Den Prober liefert die Komposition (Atlas.Windows.Profiling.Adapters.Sampler); ohne ihn melden die Befehle einen
+/// Fehler. Die Befehle laufen der Reihe nach (nicht nebenläufig); die Sperre trennt sie von StopRun, das beim Ende des
+/// Servers aus einem anderen Thread kommen kann.
+/// Ende des Servers: Der Prober hält für jede Probe einen Thread des Zielprogramms kurz an. Endet der Server in diesem
+/// Moment von außen (TerminateProcess) oder beim Ende des Prozesses, setzt Windows den Thread nicht fort, und das
+/// Programm bleibt hängen. Die Komposition ruft deshalb StopRun als ersten Schritt ihres Abbaus, bevor der Client
+/// nach seiner Schonfrist hart beendet; OnProcessChange meldet den gemessenen Prozess für die Statusdatei.</remarks>
+unit Lsp.Profiler;
 
 interface
 
@@ -53,21 +55,31 @@ type
     FOnProcessChange: TLspProfiledProcessProc;
     /// <summary>AHandler unter FLock.</summary>
     function Locked(const AHandler: TLspCommandHandler): TLspCommandHandler;
+    /// <summary>Meldet den Wechsel des gemessenen Prozesses (0 = keiner) an OnProcessChange.</summary>
     procedure ProcessChanged(AProcessId: Cardinal);
+    /// <summary>Startet die Messung für processId aus dem Argumentobjekt und lädt die Map-Datei (Vorgabe: neben der
+    /// exe); EJsonRpcError, wenn schon eine läuft oder processId fehlt.</summary>
     function HandleStart(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Stand der Messung (running, processId, elapsedMs, samples, lastFile); ist das Programm beendet, wird
+    /// der Lauf zuvor geschrieben.</summary>
     function HandleStatus(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Beendet die laufende Messung und liefert das Ergebnis; EJsonRpcError, wenn keine läuft.</summary>
     function HandleStop(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Lädt die Map-Datei AFileName für die Symbolnamen; ohne Datei keine.</summary>
     procedure LoadMap(const AFileName: string);
     function StartedSampler(AParams: TJSONObject; AProcessId: Integer): IAtlasProfileSampler;
     procedure BeginProfile(AParams: TJSONObject; const ASampler: IAtlasProfileSampler; AProcessId: Integer);
     function StartResult(const AMapFile: string): TJSONObject;
     /// <summary>Beendet den Lauf, schreibt die Datei und räumt auf; Ergebnis wie atlas/profilerStop.</summary>
     function Finish: TJSONObject;
+    /// <summary>Löscht ältere gespeicherte Läufe über die Höchstzahl des Profilspeichers hinaus.</summary>
     procedure Prune;
   public
     /// <summary>AFolder: Ablage der Läufe (TAtlasProfileStore.Folder des Caches).</summary>
     constructor Create(const AFactory: TAtlasProfileSamplerFactory; const AFolder: string);
     destructor Destroy; override;
+    /// <summary>Meldet Start, Status und Stopp an ACommands an; die Handler laufen unter der Sperre des
+    /// Profilers.</summary>
     procedure Register(ACommands: TLspCommands);
     /// <summary>Ende des Servers: hält einen laufenden Lauf an und schreibt ihn; ohne Lauf nichts. Threadsicher.
     /// Der Prober ist auch dann angehalten, wenn das Schreiben scheitert (die Ausnahme geht an den Aufrufer).

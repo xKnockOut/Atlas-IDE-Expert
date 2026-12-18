@@ -1,47 +1,49 @@
-﻿unit Lsp.PullDiagnostics;
-
-// Pull-Diagnosen nach LSP 3.17 (#82):
-//
-//   textDocument/diagnostic   Befunde einer Datei, geöffnet oder von der Platte
-//   workspace/diagnostic      Befunde aller nicht geöffneten Projektdateien
-//
-// Unterstützt der Client das nicht, bleibt es bei publishDiagnostics
-// (TLspSyntaxDiagnostics). Ergebnis-Ids bestehen aus einer Generation, die bei
-// geänderten Einstellungen, Index oder Compilerlauf steigt, und dem Stand der
-// Datei (Version bzw. Zeitstempel); unveränderte Dateien kosten so nichts.
-//
-// workspace/diagnostic rechnet nicht selbst (#1247): Die Projektprüfung
-// (TLspWorkspaceCheck) prüft in einem eigenen Thread als begrenzter Lauf, und
-// die Anfrage liefert ihre gespeicherten Befunde samt Fortschritt
-// ("atlas": {"run": …}). Gibt es nichts Neues, wartet die Anfrage bis WaitMs
-// auf eine Änderung (Long-Polling); mit RequestTimeout endet das Warten sicher
-// vor dem Zeitlimit des Watchdogs. Die erste Anfrage
-// startet die Projektprüfung; ohne Projektprüfung im Client ruht sie.
-//
-// Changed (Einstellungen, Index, „neu prüfen“) hebt die Generation der
-// geöffneten Dateien und startet einen erzwungenen Lauf über alle Units;
-// FilesChanged (neue Compilermeldungen) prüft nur die genannten Dateien neu.
-// textDocument/diagnostic hat Vorrang: Während es rechnet, beginnt die
-// Projektprüfung keine neue Datei.
-//
-// Laufzeit: Die Prüfregeln fragen vor jeder Regel das
-// Abbruchsignal der Anfrage. Ein Zeitlimit, $/cancelRequest oder eine Änderung
-// des Dokuments (ContentModified) beendet die Prüfung, statt sie bis zu vier
-// Minuten weiterlaufen zu lassen. Fragen mehrere Anfragen dieselbe Datei im
-// selben Stand an, rechnet nur die erste; die übrigen warten auf ihr Ergebnis.
-// Geöffnete Dateien prüft ein eigener Thread je Stand (#1761). Die Anfrage
-// wartet höchstens OpenJobs.WaitMs (vor dem Zeitlimit) und antwortet sonst mit
-// ServerCancelled; die Prüfung rechnet zu Ende (höchstens DetachedMaxMs),
-// speichert die Befunde und bittet den Client mit refresh, sie abzuholen.
-// Vorher brach eine Unit, deren Prüfung länger als das Zeitlimit dauerte, bei
-// jeder Anfrage von vorn ab: Absturzfall je Änderung, und das Fenster
-// „Atlas-Prüfung“ blieb leer.
-// Zweite Stufe: Regeln, die andere Dateien lesen (IRuleCrossFile, unused-public-member), laufen zuletzt. Ist das
-// Ergebnis kurz nach dem Zwischenstand der übrigen Regeln nicht da, antwortet die Anfrage mit dem Zwischenstand
-// unter der Ergebnis-Id + PartialSuffix; nach dem Ende bittet die Prüfung mit refresh um Abholen.
-// Befunde einer Datei bleiben je Ergebnis-Id gespeichert: Fragt der Client
-// dieselbe Datei im selben Stand erneut ohne previousResultId, wird nicht neu
-// geprüft.
+﻿/// <summary>Pull-Diagnosen nach LSP 3.17 (#82): textDocument/diagnostic für einzelne Dateien und workspace/diagnostic
+/// mit der Projektprüfung im Hintergrund.</summary>
+/// <remarks>
+/// Pull-Diagnosen nach LSP 3.17 (#82):
+///
+///   textDocument/diagnostic   Befunde einer Datei, geöffnet oder von der Platte
+///   workspace/diagnostic      Befunde aller nicht geöffneten Projektdateien
+///
+/// Unterstützt der Client das nicht, bleibt es bei publishDiagnostics
+/// (TLspSyntaxDiagnostics). Ergebnis-Ids bestehen aus einer Generation, die bei
+/// geänderten Einstellungen, Index oder Compilerlauf steigt, und dem Stand der
+/// Datei (Version bzw. Zeitstempel); unveränderte Dateien kosten so nichts.
+///
+/// workspace/diagnostic rechnet nicht selbst (#1247): Die Projektprüfung
+/// (TLspWorkspaceCheck) prüft in einem eigenen Thread als begrenzter Lauf, und
+/// die Anfrage liefert ihre gespeicherten Befunde samt Fortschritt
+/// ("atlas": {"run": …}). Gibt es nichts Neues, wartet die Anfrage bis WaitMs
+/// auf eine Änderung (Long-Polling); mit RequestTimeout endet das Warten sicher
+/// vor dem Zeitlimit des Watchdogs. Die erste Anfrage
+/// startet die Projektprüfung; ohne Projektprüfung im Client ruht sie.
+///
+/// Changed (Einstellungen, Index, „neu prüfen“) hebt die Generation der
+/// geöffneten Dateien und startet einen erzwungenen Lauf über alle Units;
+/// FilesChanged (neue Compilermeldungen) prüft nur die genannten Dateien neu.
+/// textDocument/diagnostic hat Vorrang: Während es rechnet, beginnt die
+/// Projektprüfung keine neue Datei.
+///
+/// Laufzeit: Die Prüfregeln fragen vor jeder Regel das
+/// Abbruchsignal der Anfrage. Ein Zeitlimit, $/cancelRequest oder eine Änderung
+/// des Dokuments (ContentModified) beendet die Prüfung, statt sie bis zu vier
+/// Minuten weiterlaufen zu lassen. Fragen mehrere Anfragen dieselbe Datei im
+/// selben Stand an, rechnet nur die erste; die übrigen warten auf ihr Ergebnis.
+/// Geöffnete Dateien prüft ein eigener Thread je Stand (#1761). Die Anfrage
+/// wartet höchstens OpenJobs.WaitMs (vor dem Zeitlimit) und antwortet sonst mit
+/// ServerCancelled; die Prüfung rechnet zu Ende (höchstens DetachedMaxMs),
+/// speichert die Befunde und bittet den Client mit refresh, sie abzuholen.
+/// Vorher brach eine Unit, deren Prüfung länger als das Zeitlimit dauerte, bei
+/// jeder Anfrage von vorn ab: Absturzfall je Änderung, und das Fenster
+/// „Atlas-Prüfung“ blieb leer.
+/// Zweite Stufe: Regeln, die andere Dateien lesen (IRuleCrossFile, unused-public-member), laufen zuletzt. Ist das
+/// Ergebnis kurz nach dem Zwischenstand der übrigen Regeln nicht da, antwortet die Anfrage mit dem Zwischenstand
+/// unter der Ergebnis-Id + PartialSuffix; nach dem Ende bittet die Prüfung mit refresh um Abholen.
+/// Befunde einer Datei bleiben je Ergebnis-Id gespeichert: Fragt der Client
+/// dieselbe Datei im selben Stand erneut ohne previousResultId, wird nicht neu
+/// geprüft.</remarks>
+unit Lsp.PullDiagnostics;
 
 interface
 
@@ -76,6 +78,8 @@ type
   public
     /// <summary>True, wenn der Client laut initialize-Parametern Pull-Diagnosen kann.</summary>
     class function ClientSupportsPull(const AInitializeParams: TJSONObject): Boolean; static;
+    /// <summary>True, wenn der Client workspace/diagnostic/refresh unterstützt
+    /// (capabilities.workspace.diagnostics.refreshSupport in initialize).</summary>
     class function ClientSupportsRefresh(const AInitializeParams: TJSONObject): Boolean; static;
     /// <summary>Eintrag diagnosticProvider für die Server-Capabilities.</summary>
     class function Capability: TJSONObject; static;
@@ -88,6 +92,7 @@ type
 
   /// <summary>Prüfung einer geöffneten Datei in einem eigenen Thread (#1761).</summary>
   IPullDocumentJob = interface
+    /// <summary>True, wenn die Prüfung beendet ist (mit Ergebnis oder Fehler).</summary>
     ['{8B4E2D17-9C3A-4F61-A5D8-2E7B0C9F1A46}']
     function Finished: Boolean;
     /// <summary>Wartet höchstens ATimeoutMs auf das Ende der Prüfung; True, wenn sie fertig ist.</summary>
@@ -109,6 +114,7 @@ type
     procedure Succeed(const AItems: TJSONArray);
     /// <summary>Fehler der Prüfung, vor Finish.</summary>
     procedure Fail(AError: Exception);
+    /// <summary>True, wenn die Prüfung mit einem Fehler endete; Items löst ihn dann aus.</summary>
     function Failed: Boolean;
     /// <summary>Befunde (gehören dem Aufrufer) oder der Fehler der Prüfung als Ausnahme.</summary>
     function Items: TJSONArray;
@@ -145,6 +151,7 @@ type
     /// Threadsicher.</summary>
     function Outdated(const ADocument: ITextDocument; AGeneration: Integer): Boolean;
   public
+    /// <summary>Prüfungen geöffneter Dateien für AOwner (nicht übernommen); Wartezeit cDefaultDocumentWaitMs.</summary>
     constructor Create(AOwner: TLspPullDiagnostics);
     /// <summary>Beendet die laufenden Prüfungen vor der nächsten Regel und wartet auf sie.</summary>
     destructor Destroy; override;
@@ -152,6 +159,8 @@ type
     /// Zwischenstand ohne die Regeln, die andere Dateien lesen; das Ergebnis folgt nach refresh.</summary>
     function Items(const AResultId: string; const ADocument: ITextDocument; AGeneration: Integer;
       const ACancellation: IJsonRpcCancellationToken; out APartial: Boolean): TJSONArray;
+    /// <summary>Wartezeit einer Anfrage auf die Prüfung der geöffneten Datei in ms; danach antwortet sie mit dem
+    /// Zwischenstand.</summary>
     property WaitMs: Cardinal read FWaitMs write FWaitMs;
   end;
 
@@ -209,6 +218,7 @@ type
     FComputed: Integer;
     FFileLabel: TPullFileLabel;
     FOpenJobs: TPullOpenJobs;
+    /// <summary>Setzt den Rückruf für „Index wird aufgebaut“ hier und in der Projektprüfung.</summary>
     procedure SetBusy(const AValue: TPullBusy);
     /// <summary>Projektprüfung mit den Anbietern dieses Objekts anlegen.</summary>
     function CreateCheck(const AFiles: TPullFilesProvider): TLspWorkspaceCheck;
@@ -216,13 +226,21 @@ type
     procedure NextGeneration;
     /// <summary>Den Client bitten, die Befunde geöffneter Dokumente neu zu holen.</summary>
     procedure SendRefresh;
+    /// <summary>Beantwortet textDocument/diagnostic (Arbeitsthread) mit DocumentReport; EJsonRpcError ohne
+    /// textDocument.uri.</summary>
     function HandleDocument(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    /// <summary>Benachrichtigung atlas/workspaceCheck/pause: schaltet die Pause mit reason ein oder aus (paused); ohne
+    /// reason nichts.</summary>
     procedure HandlePause(const AParams: TJSONValue);
   public
+    /// <summary>Pull-Diagnosen über AStore und ADiagnostics (Inhalt der Befunde, nicht übernommen); ATransport schickt
+    /// refresh, AFiles, AStamp und AReadText versorgen die Projektprüfung.</summary>
     constructor Create(const AStore: IDocumentStore; ADiagnostics: TLspSyntaxDiagnostics;
       const ATransport: IJsonRpcTransport; const AFiles: TPullFilesProvider; const AStamp: TPullFileStamp;
       const AReadText: TPullReadText);
     destructor Destroy; override;
+    /// <summary>Registriert textDocument/diagnostic und workspace/diagnostic als nebenläufige Anfragen und die
+    /// Pausen-Benachrichtigung.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Einstellungen oder Index haben sich geändert: neue Generation, alle Units neu prüfen.
     /// Threadsicher.</summary>
@@ -238,11 +256,17 @@ type
       const ACancellation: IJsonRpcCancellationToken): TJSONObject;
     /// <summary>Antwort auf workspace/diagnostic; wartet ohne Neuigkeiten bis WaitMs.</summary>
     function WorkspaceReport(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    /// <summary>Steigt bei jeder Änderung, die alle Befunde ungültig macht (Einstellungen, Index,
+    /// Compilermeldungen).</summary>
     property Generation: Integer read FGeneration;
+    /// <summary>Ob der Client workspace/diagnostic/refresh versteht; ohne bleibt das Nachholen der Befunde
+    /// aus.</summary>
     property RefreshSupport: Boolean read FRefreshSupport write FRefreshSupport;
     /// <summary>Projektprüfung (#1247): Lauf, Pausen, betroffene Dateien, Frist je Datei (FileLimitMs) und
     /// übersprungene Dateien (Skipped).</summary>
     property Check: TLspWorkspaceCheck read FCheck;
+    /// <summary>Höchste Wartezeit von workspace/diagnostic ohne Neuigkeiten in ms (Long-Polling), Vorgabe
+    /// cDefaultWaitMs.</summary>
     property WaitMs: Cardinal read FWaitMs write FWaitMs;
     /// <summary>Wartezeit von textDocument/diagnostic auf die Prüfung einer geöffneten Datei (#1761).</summary>
     property OpenJobs: TPullOpenJobs read FOpenJobs;

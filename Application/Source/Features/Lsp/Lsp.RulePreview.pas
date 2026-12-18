@@ -1,30 +1,33 @@
-﻿unit Lsp.RulePreview;
-
-// Probelauf einer Regel für das IDE-Plugin (#2602, Regel-Editor „Folgen prüfen“) und Baseline nur für diese Regel.
-//
-// Befehl atlas.server.rulePreview über workspace/executeCommand:
-//   Argumente [{"rule": "metric-method-length", "file": Projekt, Ordner oder Datei (Pfad oder URI),
-//   "entry": Eintrag der Regel wie unter "rules" der Konfiguration (Schweregrad als Text oder Objekt mit Optionen;
-//   fehlt oder null: Eintrag entfernt, die Regel gilt wie ohne Eintrag), "from": Nummer der ersten Datei (Vorgabe
-//   0), "budgetMs": Zeitgrenze der Scheibe (Vorgabe 2500, höchstens 5000)}].
-//   Prüft die Dateien des Arbeitsbereichs ab "from" nur mit dieser Regel, einmal unter den bisherigen Einstellungen
-//   und einmal unter denen mit dem Eintrag (die Einstellungen des Servers bleiben unberührt), und hört nach der
-//   Datei auf, bei der die Zeitgrenze erreicht ist: mindestens eine Datei je Scheibe, damit jede Anfrage
-//   vorankommt. So bleibt jede Anfrage unter dem Zeitlimit des Servers, und das Plugin kann zwischen den Scheiben
-//   abbrechen; die Scheiben rechnet es zusammen (Summen, die ersten drei Stellen).
-//   Antwort {"rule", "total": Dateien des Arbeitsbereichs, "from", "next": Nummer der nächsten Datei, "done":
-//   true, wenn alle geprüft sind, "checked": geprüfte Dateien dieser Scheibe, "skipped": nicht lesbare oder ohne
-//   Umfeld, "before": {"findings", "files"}, "after": {"findings", "files"}, "fixable": sicher korrigierbar (wie
-//   die Sammelkorrektur), "inTests": in Testunits (testUnits.pattern), "inBaseline": in der Baseline (die Prüfung
-//   meldet sie nicht), "samples": [{"file", "line", "character", "endLine", "endCharacter", "message"}] höchstens
-//   drei, Zeilen ab 0}.
-//
-// Befehl atlas.baselineRule: Argumente wie oben ohne from und budgetMs. Schreibt atlas-baseline.json nur für diese
-// Regel neu (TLspBaseline.UpdateRule): Deren Einträge werden durch die Treffer unter dem Eintrag ersetzt, alle
-// übrigen bleiben. Antwort wie atlas.updateBaseline, dazu "rule". Das Plugin ruft ihn für „Einschalten und Baseline
-// anlegen“, nachdem es die Regel in die Konfiguration geschrieben hat; der Eintrag kommt noch einmal mit, damit der
-// Befehl nicht auf das Neuladen der Einstellungen warten muss.
-// Die Prüfregeln liefern den Probelauf über ILspRulePreview (der Host verbindet sie); Tests ohne Platte und Server.
+﻿/// <summary>Probelauf einer Regel für das IDE-Plugin (atlas.server.rulePreview, #2602, „Folgen prüfen“) und Baseline
+/// nur für diese Regel.</summary>
+/// <remarks>
+/// Probelauf einer Regel für das IDE-Plugin (#2602, Regel-Editor „Folgen prüfen“) und Baseline nur für diese Regel.
+///
+/// Befehl atlas.server.rulePreview über workspace/executeCommand:
+///   Argumente [{"rule": "metric-method-length", "file": Projekt, Ordner oder Datei (Pfad oder URI),
+///   "entry": Eintrag der Regel wie unter "rules" der Konfiguration (Schweregrad als Text oder Objekt mit Optionen;
+///   fehlt oder null: Eintrag entfernt, die Regel gilt wie ohne Eintrag), "from": Nummer der ersten Datei (Vorgabe
+///   0), "budgetMs": Zeitgrenze der Scheibe (Vorgabe 2500, höchstens 5000)}].
+///   Prüft die Dateien des Arbeitsbereichs ab "from" nur mit dieser Regel, einmal unter den bisherigen Einstellungen
+///   und einmal unter denen mit dem Eintrag (die Einstellungen des Servers bleiben unberührt), und hört nach der
+///   Datei auf, bei der die Zeitgrenze erreicht ist: mindestens eine Datei je Scheibe, damit jede Anfrage
+///   vorankommt. So bleibt jede Anfrage unter dem Zeitlimit des Servers, und das Plugin kann zwischen den Scheiben
+///   abbrechen; die Scheiben rechnet es zusammen (Summen, die ersten drei Stellen).
+///   Antwort {"rule", "total": Dateien des Arbeitsbereichs, "from", "next": Nummer der nächsten Datei, "done":
+///   true, wenn alle geprüft sind, "checked": geprüfte Dateien dieser Scheibe, "skipped": nicht lesbare oder ohne
+///   Umfeld, "before": {"findings", "files"}, "after": {"findings", "files"}, "fixable": sicher korrigierbar (wie
+///   die Sammelkorrektur), "inTests": in Testunits (testUnits.pattern), "inBaseline": in der Baseline (die Prüfung
+///   meldet sie nicht), "samples": [{"file", "line", "character", "endLine", "endCharacter", "message"}] höchstens
+///   drei, Zeilen ab 0}.
+///
+/// Befehl atlas.baselineRule: Argumente wie oben ohne from und budgetMs. Schreibt atlas-baseline.json nur für diese
+/// Regel neu (TLspBaseline.UpdateRule): Deren Einträge werden durch die Treffer unter dem Eintrag ersetzt, alle
+/// übrigen bleiben. Antwort wie atlas.updateBaseline, dazu "rule". Das Plugin ruft ihn für „Einschalten und Baseline
+/// anlegen“, nachdem es die Regel in die Konfiguration geschrieben hat; der Eintrag kommt noch einmal mit, damit der
+/// Befehl nicht auf das Neuladen der Einstellungen warten muss.
+/// Die Prüfregeln liefern den Probelauf über ILspRulePreview (der Host verbindet sie); Tests ohne Platte und Server.
+/// </remarks>
+unit Lsp.RulePreview;
 
 interface
 
@@ -61,8 +64,13 @@ type
     FPreview: ILspRulePreview;
     /// <summary>Nur geliehen, schreibt die Baseline.</summary>
     FBaseline: TLspBaseline;
+    /// <summary>Anfrage aus dem Argumentobjekt (rule, file, Regeleintrag); EJsonRpcError (InvalidParams) ohne Objekt
+    /// oder Regel.</summary>
     function RequestOf(const AArguments: TJSONArray): TRequest;
+    /// <summary>Projekt zur Datei der Anfrage; EJsonRpcError (InvalidParams), wenn kein Arbeitsbereich passt.</summary>
     function SourceOf(const ARequest: TRequest): TLspMetricsSource;
+    /// <summary>Prüffunktion je Datei, die nur die Regel der Anfrage mit ihrem Eintrag rechnet; Fehler der Regel lösen
+    /// EJsonRpcError aus.</summary>
     function CheckFor(const ARequest: TRequest): TLspBaselineCheckFunc;
   public
     /// <summary>ASourceFor liefert die Dateien des Arbeitsbereichs, APreview den Probelauf (nil = nicht
