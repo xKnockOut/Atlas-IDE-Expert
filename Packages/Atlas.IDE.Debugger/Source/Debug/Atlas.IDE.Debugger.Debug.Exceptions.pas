@@ -91,7 +91,7 @@ type
     function TakeChanged: Boolean;
     /// <summary>Anzahl der Einträge.</summary>
     property Count: Integer read GetCount;
-    /// <summary>Eintrag AIndex (ab 0).</summary>
+    /// <inheritdoc/>
     property Items[AIndex: Integer]: TAtlasDebugException read GetItem; default;
     /// <summary>Zähler der Debug-Sitzungen.</summary>
     property Session: Integer read GetSession;
