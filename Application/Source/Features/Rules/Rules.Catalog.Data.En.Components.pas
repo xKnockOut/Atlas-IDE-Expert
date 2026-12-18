@@ -1,11 +1,14 @@
-﻿unit Rules.Catalog.Data.En.Components;
-
-// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.json.
-// Nicht von Hand ändern.
+﻿/// <summary>Regeln des Teils Components aus regelkatalog.json für den eingebetteten Regelkatalog.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.json.
+/// Nicht von Hand ändern.
+/// </remarks>
+unit Rules.Catalog.Data.En.Components;
 
 interface
 
 const
+  /// <summary>JSON-Zeilen der Regeln des Teils Components, Regeln durch Komma getrennt.</summary>
   cCatalogLinesEnComponents: array[0..98] of string = (
     '{',
     '      "id": "component-create-without-override",',

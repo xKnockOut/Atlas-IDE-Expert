@@ -1,11 +1,14 @@
-﻿unit Rules.Catalog.Data.En.FindBugs;
-
-// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.json.
-// Nicht von Hand ändern.
+﻿/// <summary>Regeln des Teils FindBugs aus regelkatalog.json für den eingebetteten Regelkatalog.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.json.
+/// Nicht von Hand ändern.
+/// </remarks>
+unit Rules.Catalog.Data.En.FindBugs;
 
 interface
 
 const
+  /// <summary>JSON-Zeilen der Regeln des Teils FindBugs, Regeln durch Komma getrennt.</summary>
   cCatalogLinesEnFindBugs: array[0..1342] of string = (
     '{',
     '      "id": "result-not-set",',

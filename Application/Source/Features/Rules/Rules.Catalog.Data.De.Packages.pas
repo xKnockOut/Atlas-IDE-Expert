@@ -1,11 +1,14 @@
-﻿unit Rules.Catalog.Data.De.Packages;
-
-// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.de.json.
-// Nicht von Hand ändern.
+﻿/// <summary>Regeln des Teils Packages aus regelkatalog.de.json für den eingebetteten Regelkatalog.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.de.json.
+/// Nicht von Hand ändern.
+/// </remarks>
+unit Rules.Catalog.Data.De.Packages;
 
 interface
 
 const
+  /// <summary>JSON-Zeilen der Regeln des Teils Packages, Regeln durch Komma getrennt.</summary>
   cCatalogLinesDePackages: array[0..355] of string = (
     '{',
     '      "id": "implicit-package-import",',

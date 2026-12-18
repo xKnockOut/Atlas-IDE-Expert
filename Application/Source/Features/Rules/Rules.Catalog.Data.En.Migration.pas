@@ -1,11 +1,14 @@
-﻿unit Rules.Catalog.Data.En.Migration;
-
-// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.json.
-// Nicht von Hand ändern.
+﻿/// <summary>Regeln des Teils Migration aus regelkatalog.json für den eingebetteten Regelkatalog.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.json.
+/// Nicht von Hand ändern.
+/// </remarks>
+unit Rules.Catalog.Data.En.Migration;
 
 interface
 
 const
+  /// <summary>JSON-Zeilen der Regeln des Teils Migration, Regeln durch Komma getrennt.</summary>
   cCatalogLinesEnMigration: array[0..76] of string = (
     '{',
     '      "id": "obsolete-version-branch",',

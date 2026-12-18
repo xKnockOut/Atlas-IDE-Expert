@@ -1,11 +1,14 @@
-﻿unit Rules.Catalog.Data.De.Performance;
-
-// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.de.json.
-// Nicht von Hand ändern.
+﻿/// <summary>Regeln des Teils Performance aus regelkatalog.de.json für den eingebetteten Regelkatalog.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.de.json.
+/// Nicht von Hand ändern.
+/// </remarks>
+unit Rules.Catalog.Data.De.Performance;
 
 interface
 
 const
+  /// <summary>JSON-Zeilen der Regeln des Teils Performance, Regeln durch Komma getrennt.</summary>
   cCatalogLinesDePerformance: array[0..44] of string = (
     '{',
     '      "id": "string-concat-in-loop",',

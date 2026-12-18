@@ -1,7 +1,9 @@
-﻿unit Rules.Catalog.Data.En;
-
-// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.json.
-// Nicht von Hand ändern. Die Regeln stehen je Gruppe in den Teil-Units Rules.Catalog.Data.En.<Gruppe>.
+﻿/// <summary>Regelkatalog aus regelkatalog.json als JSON, zusammengesetzt aus den Teil-Units.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.json.
+/// Nicht von Hand ändern. Die Regeln stehen in den Teil-Units Rules.Catalog.Data.En.* (eine je Gruppe).
+/// </remarks>
+unit Rules.Catalog.Data.En;
 
 interface
 

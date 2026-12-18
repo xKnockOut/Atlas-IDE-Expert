@@ -1,11 +1,14 @@
-﻿unit Rules.Catalog.Data.De.CompilerTypes;
-
-// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.de.json.
-// Nicht von Hand ändern.
+﻿/// <summary>Regeln des Teils CompilerTypes aus regelkatalog.de.json für den eingebetteten Regelkatalog.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.de.json.
+/// Nicht von Hand ändern.
+/// </remarks>
+unit Rules.Catalog.Data.De.CompilerTypes;
 
 interface
 
 const
+  /// <summary>JSON-Zeilen der Regeln des Teils CompilerTypes, Regeln durch Komma getrennt.</summary>
   cCatalogLinesDeCompilerTypes: array[0..106] of string = (
     '{',
     '      "id": "assign-to-property-member",',

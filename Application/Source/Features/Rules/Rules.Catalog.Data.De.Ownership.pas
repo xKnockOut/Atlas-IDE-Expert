@@ -1,11 +1,14 @@
-﻿unit Rules.Catalog.Data.De.Ownership;
-
-// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.de.json.
-// Nicht von Hand ändern.
+﻿/// <summary>Regeln des Teils Ownership aus regelkatalog.de.json für den eingebetteten Regelkatalog.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.de.json.
+/// Nicht von Hand ändern.
+/// </remarks>
+unit Rules.Catalog.Data.De.Ownership;
 
 interface
 
 const
+  /// <summary>JSON-Zeilen der Regeln des Teils Ownership, Regeln durch Komma getrennt.</summary>
   cCatalogLinesDeOwnership: array[0..115] of string = (
     '{',
     '      "id": "destroy-without-override",',

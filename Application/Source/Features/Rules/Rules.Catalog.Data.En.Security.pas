@@ -1,13 +1,17 @@
-﻿unit Rules.Catalog.Data.En.Security;
+﻿/// <summary>Regeln des Teils Security aus regelkatalog.json für den eingebetteten Regelkatalog.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.json.
+/// Nicht von Hand ändern.
+/// Die Beispiele "bad" zeigen absichtlich unsichere URLs (#1109).
+/// </remarks>
+unit Rules.Catalog.Data.En.Security;
 
-// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.json.
-// Nicht von Hand ändern.
-// Die Beispiele "bad" zeigen absichtlich unsichere URLs (#1109).
 // lsp-ignore-file: security-insecure-http
 
 interface
 
 const
+  /// <summary>JSON-Zeilen der Regeln des Teils Security, Regeln durch Komma getrennt.</summary>
   cCatalogLinesEnSecurity: array[0..142] of string = (
     '{',
     '      "id": "bidi-control",',

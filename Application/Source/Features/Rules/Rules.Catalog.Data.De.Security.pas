@@ -1,11 +1,14 @@
-﻿unit Rules.Catalog.Data.De.Security;
-
-// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.de.json.
-// Nicht von Hand ändern.
+﻿/// <summary>Regeln des Teils Security aus regelkatalog.de.json für den eingebetteten Regelkatalog.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.de.json.
+/// Nicht von Hand ändern.
+/// </remarks>
+unit Rules.Catalog.Data.De.Security;
 
 interface
 
 const
+  /// <summary>JSON-Zeilen der Regeln des Teils Security, Regeln durch Komma getrennt.</summary>
   cCatalogLinesDeSecurity: array[0..65] of string = (
     '{',
     '      "id": "bidi-control",',

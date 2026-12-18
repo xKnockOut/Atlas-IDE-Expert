@@ -1,11 +1,14 @@
-﻿unit Rules.Catalog.Data.En.Internal;
-
-// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.json.
-// Nicht von Hand ändern.
+﻿/// <summary>Regeln des Teils Internal aus regelkatalog.json für den eingebetteten Regelkatalog.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.json.
+/// Nicht von Hand ändern.
+/// </remarks>
+unit Rules.Catalog.Data.En.Internal;
 
 interface
 
 const
+  /// <summary>JSON-Zeilen der Regeln des Teils Internal, Regeln durch Komma getrennt.</summary>
   cCatalogLinesEnInternal: array[0..54] of string = (
     '{',
     '      "id": "unused-suppression",',

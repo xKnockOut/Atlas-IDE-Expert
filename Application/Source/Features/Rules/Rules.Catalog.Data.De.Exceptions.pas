@@ -1,11 +1,14 @@
-﻿unit Rules.Catalog.Data.De.Exceptions;
-
-// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.de.json.
-// Nicht von Hand ändern.
+﻿/// <summary>Regeln des Teils Exceptions aus regelkatalog.de.json für den eingebetteten Regelkatalog.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.de.json.
+/// Nicht von Hand ändern.
+/// </remarks>
+unit Rules.Catalog.Data.De.Exceptions;
 
 interface
 
 const
+  /// <summary>JSON-Zeilen der Regeln des Teils Exceptions, Regeln durch Komma getrennt.</summary>
   cCatalogLinesDeExceptions: array[0..54] of string = (
     '{',
     '      "id": "empty-except",',

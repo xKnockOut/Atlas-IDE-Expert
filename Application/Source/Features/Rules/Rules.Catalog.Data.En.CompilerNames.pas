@@ -1,11 +1,14 @@
-﻿unit Rules.Catalog.Data.En.CompilerNames;
-
-// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.json.
-// Nicht von Hand ändern.
+﻿/// <summary>Regeln des Teils CompilerNames aus regelkatalog.json für den eingebetteten Regelkatalog.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.json.
+/// Nicht von Hand ändern.
+/// </remarks>
+unit Rules.Catalog.Data.En.CompilerNames;
 
 interface
 
 const
+  /// <summary>JSON-Zeilen der Regeln des Teils CompilerNames, Regeln durch Komma getrennt.</summary>
   cCatalogLinesEnCompilerNames: array[0..824] of string = (
     '{',
     '      "id": "deprecated-symbol",',

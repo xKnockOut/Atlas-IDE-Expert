@@ -1,11 +1,14 @@
-﻿unit Rules.Catalog.Data.En.Robustness;
-
-// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.json.
-// Nicht von Hand ändern.
+﻿/// <summary>Regeln des Teils Robustness aus regelkatalog.json für den eingebetteten Regelkatalog.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.json.
+/// Nicht von Hand ändern.
+/// </remarks>
+unit Rules.Catalog.Data.En.Robustness;
 
 interface
 
 const
+  /// <summary>JSON-Zeilen der Regeln des Teils Robustness, Regeln durch Komma getrennt.</summary>
   cCatalogLinesEnRobustness: array[0..222] of string = (
     '{',
     '      "id": "random-without-randomize",',

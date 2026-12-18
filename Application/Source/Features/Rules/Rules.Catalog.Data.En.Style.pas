@@ -1,11 +1,14 @@
-﻿unit Rules.Catalog.Data.En.Style;
-
-// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.json.
-// Nicht von Hand ändern.
+﻿/// <summary>Regeln des Teils Style aus regelkatalog.json für den eingebetteten Regelkatalog.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.json.
+/// Nicht von Hand ändern.
+/// </remarks>
+unit Rules.Catalog.Data.En.Style;
 
 interface
 
 const
+  /// <summary>JSON-Zeilen der Regeln des Teils Style, Regeln durch Komma getrennt.</summary>
   cCatalogLinesEnStyle: array[0..1184] of string = (
     '{',
     '      "id": "unused-local",',

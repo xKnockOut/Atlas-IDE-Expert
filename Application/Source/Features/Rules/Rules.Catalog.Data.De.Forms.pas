@@ -1,11 +1,14 @@
-﻿unit Rules.Catalog.Data.De.Forms;
-
-// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.de.json.
-// Nicht von Hand ändern.
+﻿/// <summary>Regeln des Teils Forms aus regelkatalog.de.json für den eingebetteten Regelkatalog.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.de.json.
+/// Nicht von Hand ändern.
+/// </remarks>
+unit Rules.Catalog.Data.De.Forms;
 
 interface
 
 const
+  /// <summary>JSON-Zeilen der Regeln des Teils Forms, Regeln durch Komma getrennt.</summary>
   cCatalogLinesDeForms: array[0..79] of string = (
     '{',
     '      "id": "form-field-without-object",',

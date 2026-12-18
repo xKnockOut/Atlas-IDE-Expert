@@ -1,11 +1,14 @@
-﻿unit Rules.Catalog.Data.De.Threads;
-
-// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.de.json.
-// Nicht von Hand ändern.
+﻿/// <summary>Regeln des Teils Threads aus regelkatalog.de.json für den eingebetteten Regelkatalog.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.de.json.
+/// Nicht von Hand ändern.
+/// </remarks>
+unit Rules.Catalog.Data.De.Threads;
 
 interface
 
 const
+  /// <summary>JSON-Zeilen der Regeln des Teils Threads, Regeln durch Komma getrennt.</summary>
   cCatalogLinesDeThreads: array[0..144] of string = (
     '{',
     '      "id": "thread-vcl-access",',

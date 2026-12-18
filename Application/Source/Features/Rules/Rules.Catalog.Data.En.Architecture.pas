@@ -1,11 +1,14 @@
-﻿unit Rules.Catalog.Data.En.Architecture;
-
-// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.json.
-// Nicht von Hand ändern.
+﻿/// <summary>Regeln des Teils Architecture aus regelkatalog.json für den eingebetteten Regelkatalog.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.json.
+/// Nicht von Hand ändern.
+/// </remarks>
+unit Rules.Catalog.Data.En.Architecture;
 
 interface
 
 const
+  /// <summary>JSON-Zeilen der Regeln des Teils Architecture, Regeln durch Komma getrennt.</summary>
   cCatalogLinesEnArchitecture: array[0..236] of string = (
     '{',
     '      "id": "forbidden-uses",',

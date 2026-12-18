@@ -1,11 +1,14 @@
-﻿unit Rules.Catalog.Data.De.CompilerSyntax;
-
-// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.de.json.
-// Nicht von Hand ändern.
+﻿/// <summary>Regeln des Teils CompilerSyntax aus regelkatalog.de.json für den eingebetteten Regelkatalog.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.de.json.
+/// Nicht von Hand ändern.
+/// </remarks>
+unit Rules.Catalog.Data.De.CompilerSyntax;
 
 interface
 
 const
+  /// <summary>JSON-Zeilen der Regeln des Teils CompilerSyntax, Regeln durch Komma getrennt.</summary>
   cCatalogLinesDeCompilerSyntax: array[0..213] of string = (
     '{',
     '      "id": "syntax",',

@@ -1,11 +1,14 @@
-﻿unit Rules.Catalog.Data.De.Database;
-
-// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.de.json.
-// Nicht von Hand ändern.
+﻿/// <summary>Regeln des Teils Database aus regelkatalog.de.json für den eingebetteten Regelkatalog.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.de.json.
+/// Nicht von Hand ändern.
+/// </remarks>
+unit Rules.Catalog.Data.De.Database;
 
 interface
 
 const
+  /// <summary>JSON-Zeilen der Regeln des Teils Database, Regeln durch Komma getrennt.</summary>
   cCatalogLinesDeDatabase: array[0..56] of string = (
     '{',
     '      "id": "dataset-loop-without-next",',

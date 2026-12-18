@@ -1,8 +1,10 @@
-﻿unit Rules.Catalog.Data;
-
-// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog*.json.
-// Nicht von Hand ändern. Je Sprache eine Unit Rules.Catalog.Data.<Sprache>,
-// die Regeln je Gruppe in deren Teil-Units.
+﻿/// <summary>Eingebetteter Regelkatalog: Grundkatalog und Übersetzungen als JSON.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog*.json.
+/// Nicht von Hand ändern. Je Sprache eine Unit Rules.Catalog.Data.* (etwa Rules.Catalog.Data.De),
+/// die Regeln je Gruppe in deren Teil-Units.
+/// </remarks>
+unit Rules.Catalog.Data;
 
 interface
 
