@@ -1,13 +1,15 @@
-﻿unit Atlas.Plugin.Results.Model;
-
-// Daten des Ergebnisfensters (#400), ohne VCL und Open Tools API:
-// Fundstellen (Referenzen, Implementierungen, Umbenennen-Vorschau) mit
-// Zeilentext, nach Datei gruppiert; Symbole der projektweiten Suche
-// (workspace/symbol) und Einträge der Typ- und Aufrufhierarchie. Positionen
-// sind 0-basiert in UTF-16-Einheiten wie im LSP. Fundstellen der Referenzsuche
-// tragen ihre Treffersicherheit (#1119); die Umbenennen-Vorschau nennt nicht
-// geänderte, erschlossene Stellen als erschlossene Einträge. Issues zu einer
-// Methode (#1275) stehen mit ihren Commits als fertige Texte darin.
+﻿/// <summary>Daten des Ergebnisfensters ohne VCL und Open Tools API: Fundstellen, Symbole und Hierarchien.</summary>
+/// <remarks>
+/// Daten des Ergebnisfensters (#400), ohne VCL und Open Tools API:
+/// Fundstellen (Referenzen, Implementierungen, Umbenennen-Vorschau) mit
+/// Zeilentext, nach Datei gruppiert; Symbole der projektweiten Suche
+/// (workspace/symbol) und Einträge der Typ- und Aufrufhierarchie. Positionen
+/// sind 0-basiert in UTF-16-Einheiten wie im LSP. Fundstellen der Referenzsuche
+/// tragen ihre Treffersicherheit (#1119); die Umbenennen-Vorschau nennt nicht
+/// geänderte, erschlossene Stellen als erschlossene Einträge. Issues zu einer
+/// Methode (#1275) stehen mit ihren Commits als fertige Texte darin.
+/// </remarks>
+unit Atlas.Plugin.Results.Model;
 
 interface
 
@@ -31,6 +33,7 @@ type
     Confidence: TAtlasConfidence;
     /// <summary>Art des Zugriffs (#2994); None ohne Angabe des Servers oder mit references.access aus.</summary>
     Access: TAtlasAccess;
+    /// <summary>Fundstelle in AFileName an Zeile ALine und Zeichen ACharacter, sicher und ohne Text.</summary>
     class function Create(const AFileName: string; ALine, ACharacter: Integer): TAtlasResultEntry; static;
   end;
 

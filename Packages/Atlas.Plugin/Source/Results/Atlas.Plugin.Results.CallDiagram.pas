@@ -1,29 +1,31 @@
-﻿unit Atlas.Plugin.Results.CallDiagram;
-
-// Aufrufdiagramm der Aufrufhierarchie (#1122), ohne VCL:
-// - TAtlasCallDiagram hält die geladenen Ebenen: je Knoten ein Eintrag der
-//   Hierarchie (Aufrufer bzw. Aufgerufener), seine Kinder werden erst beim
-//   Aufklappen über die vorhandenen Anfragen der Aufrufhierarchie geladen
-//   (SetChildren). Ein Kind, das schon auf dem Weg von der Wurzel liegt, ist
-//   eine Rekursion: Es wird kein Kasten, sondern ein Pfeil zurück zum
-//   Vorfahren und lässt sich nicht weiter aufklappen.
-// - Kommen die Kinder später (Anfrage im Hintergrund), markiert BeginLoad den
-//   Knoten als ladend und gibt eine Marke; FinishLoad trägt die Antwort nur ein,
-//   solange seit BeginLoad kein Reset kam.
-// - Mehr als MaxChildren sichtbare Kinder werden zu „+ N …“ zusammengefasst;
-//   ShowAll zeigt alle.
-// - „Nur Projekt-Units“ (ProjectOnly) blendet Einträge aus, deren Datei
-//   IsProjectFile nicht kennt (RTL, VCL, Fremdbibliotheken).
-// - Layout: Start links, je Ebene eine Spalte; Blätter untereinander, ein
-//   Elternknoten mittig vor seinen Kindern. Kanten über ein Interface oder
-//   eine virtuelle Methode (atlasDispatch, #1119/#1122) sind gestrichelt und
-//   tragen die Zahl der Umsetzungen.
-// - TAtlasCallView rechnet zwischen Lage und Bildpunkten um (Einpassen, Zoomen
-//   um einen Punkt, Verschieben, Treffer), wie TAtlasArchitectureView.
-// - Html schreibt die geladenen Ebenen als eigenständige HTML-Datei ohne
-//   externe Verweise (Vorlage Aufrufdiagramm.html, wie die Architekturkarte
-//   aus #1118); sie zeigt dasselbe Layout, klappt die geladenen Ebenen auf und
-//   zu und filtert „nur Projekt-Units“.
+﻿/// <summary>Aufrufdiagramm der Aufrufhierarchie ohne VCL: geladene Ebenen, Layout und Ansicht.</summary>
+/// <remarks>
+/// Aufrufdiagramm der Aufrufhierarchie (#1122), ohne VCL:
+/// - TAtlasCallDiagram hält die geladenen Ebenen: je Knoten ein Eintrag der
+///   Hierarchie (Aufrufer bzw. Aufgerufener), seine Kinder werden erst beim
+///   Aufklappen über die vorhandenen Anfragen der Aufrufhierarchie geladen
+///   (SetChildren). Ein Kind, das schon auf dem Weg von der Wurzel liegt, ist
+///   eine Rekursion: Es wird kein Kasten, sondern ein Pfeil zurück zum
+///   Vorfahren und lässt sich nicht weiter aufklappen.
+/// - Kommen die Kinder später (Anfrage im Hintergrund), markiert BeginLoad den
+///   Knoten als ladend und gibt eine Marke; FinishLoad trägt die Antwort nur ein,
+///   solange seit BeginLoad kein Reset kam.
+/// - Mehr als MaxChildren sichtbare Kinder werden zu „+ N …“ zusammengefasst;
+///   ShowAll zeigt alle.
+/// - „Nur Projekt-Units“ (ProjectOnly) blendet Einträge aus, deren Datei
+///   IsProjectFile nicht kennt (RTL, VCL, Fremdbibliotheken).
+/// - Layout: Start links, je Ebene eine Spalte; Blätter untereinander, ein
+///   Elternknoten mittig vor seinen Kindern. Kanten über ein Interface oder
+///   eine virtuelle Methode (atlasDispatch, #1119/#1122) sind gestrichelt und
+///   tragen die Zahl der Umsetzungen.
+/// - TAtlasCallView rechnet zwischen Lage und Bildpunkten um (Einpassen, Zoomen
+///   um einen Punkt, Verschieben, Treffer), wie TAtlasArchitectureView.
+/// - Html schreibt die geladenen Ebenen als eigenständige HTML-Datei ohne
+///   externe Verweise (Vorlage Aufrufdiagramm.html, wie die Architekturkarte
+///   aus #1118); sie zeigt dasselbe Layout, klappt die geladenen Ebenen auf und
+///   zu und filtert „nur Projekt-Units“.
+/// </remarks>
+unit Atlas.Plugin.Results.CallDiagram;
 
 interface
 
@@ -95,10 +97,15 @@ type
     /// <summary>Knoten, deren Kinder unterwegs sind; FGeneration zählt Reset.</summary>
     FLoading: TArray<Integer>;
     FGeneration: Integer;
+    /// <summary>Hängt einen Knoten für AItem unter AParent (-1 = Wurzel) an; Ergebnis: sein Index.</summary>
     function NewNode(const AItem: TAtlasHierarchyItem; AParent: Integer): Integer;
+    /// <summary>Liegt AItem außerhalb des Projekts (ohne Datei oder nicht in den Projekt-Units)?</summary>
     function IsLibrary(const AItem: TAtlasHierarchyItem): Boolean;
+    /// <summary>Knoten an Stelle AIndex.</summary>
     function GetNode(AIndex: Integer): TAtlasCallNode;
+    /// <summary>Zahl der Knoten.</summary>
     function GetCount: Integer;
+    /// <summary>Setzt „nur Projekt-Units“.</summary>
     procedure SetProjectOnly(AValue: Boolean);
   public
     /// <summary>AIsProjectFile entscheidet über „nur Projekt-Units“; nil: alle Dateien gehören zum Projekt.</summary>
@@ -124,6 +131,7 @@ type
     function VisibleChildren(ANode: Integer; out AMore: Integer): TArray<Integer>;
     /// <summary>Rekursionen unter ANode (sichtbar, ohne Filter auf Bibliotheken der Vorfahren).</summary>
     function BackLinks(ANode: Integer): TArray<Integer>;
+    /// <summary>Kästen, Kanten und Größe des Diagramms aus den sichtbaren Knoten.</summary>
     function Layout: TAtlasCallLayout;
     /// <summary>Daten der HTML-Datei (Format 1): alle geladenen Knoten mit Zustand.</summary>
     function Json(const ATitle: string): string;
@@ -135,9 +143,13 @@ type
     class function Title(const AItem: TAtlasHierarchyItem): string; static;
     /// <summary>Fundstelle: "Kunden.pas:12"; '' ohne Datei.</summary>
     class function Location(const AItem: TAtlasHierarchyItem): string; static;
+    /// <summary>Richtung der Hierarchie (Aufrufer oder Aufgerufene).</summary>
     property Direction: TAtlasHierarchyDirection read FDirection;
+    /// <summary>Knoten an Stelle AIndex.</summary>
     property Nodes[AIndex: Integer]: TAtlasCallNode read GetNode; default;
+    /// <summary>Zahl der Knoten.</summary>
     property Count: Integer read GetCount;
+    /// <summary>Nur Projekt-Units zeigen.</summary>
     property ProjectOnly: Boolean read FProjectOnly write SetProjectOnly;
     /// <summary>Wirkt auf Knoten, die danach entstehen (Reset, SetChildren).</summary>
     property IsProjectFile: TFunc<string, Boolean> read FIsProjectFile write FIsProjectFile;
@@ -159,13 +171,18 @@ type
     OffsetY: Double;
     /// <summary>Lage eines Kastens: linke obere Ecke.</summary>
     class function BoxX(const ABox: TAtlasCallBox): Double; static;
+    /// <summary>Obere Kante des Kastens ABox in Einheiten.</summary>
     class function BoxY(const ABox: TAtlasCallBox): Double; static;
     /// <summary>Das Layout in AWidth × AHeight einpassen, höchstens Vergrößerung 1; zu große Diagramme oben links
     /// beginnen, wenn sie auch bei MinScale nicht passen.</summary>
     procedure Fit(const ALayout: TAtlasCallLayout; AWidth, AHeight: Integer);
+    /// <summary>Bildschirmkoordinate zu AX: mit Vergrößerung und Verschiebung.</summary>
     function ScreenX(AX: Double): Double;
+    /// <summary>Bildschirmkoordinate zu AY: mit Vergrößerung und Verschiebung.</summary>
     function ScreenY(AY: Double): Double;
+    /// <summary>Vergrößert um AFactor (begrenzt auf cMinScale..cMaxScale); der Punkt AX/AY bleibt stehen.</summary>
     procedure ZoomAt(AFactor: Double; AX, AY: Double);
+    /// <summary>Verschiebt die Ansicht um ADX und ADY Bildpunkte.</summary>
     procedure Pan(ADX, ADY: Double);
     /// <summary>Kasten unter dem Bildpunkt; -1 ohne.</summary>
     function BoxAt(const ALayout: TAtlasCallLayout; AX, AY: Double): Integer;

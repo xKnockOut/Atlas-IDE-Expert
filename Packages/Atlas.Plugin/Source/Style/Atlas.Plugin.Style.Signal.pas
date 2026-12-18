@@ -1,21 +1,23 @@
-﻿unit Atlas.Plugin.Style.Signal;
-
-// Signalfarben je Design (#1255): Zustandspunkte (Statusfeld, Atlas-Statusleiste,
-// Statusfenster, Einrichtung), Plaketten und Befundsymbole. Nicht die Textfarben
-// Add/Warn/Error/Muted, die für Text auf der Fensterfläche gedacht sind: Im
-// hellen Design sind sie dunkel und entsättigt und als kleiner Punkt kaum zu
-// unterscheiden, das gelbe Warndreieck hätte auf hellem Grund nur 1,8 : 1.
-// Stattdessen (Entwurf in #1255):
-// - Hell: kräftige Füllung (Fill) mit dunklem Rand (Ring); der Rand hält
-//   mindestens 4 : 1 zur Leistenfläche, die Füllung macht die Farbe auf einen
-//   Blick erkennbar.
-// - Dunkel: helle, gesättigte Füllung ohne eigenen Rand (Ring = Fill), auf den
-//   dunklen Flächen der IDE mindestens 4 : 1.
-// - Mark: Zeichen auf der Füllung (Kreuz, „i“, Ausrufezeichen); Solid und
-//   OnSolid: Plakette mit Zahl darauf.
-// Die Farben gehören zur Palette der Fläche, auf der sie liegen
-// (TAtlasColors.Signals; für Leisten ForChrome mit der Fläche der Leiste). Welcher Zustand einer
-// Statuszeile welches Signal bekommt, ordnet TAtlasStatusSignal (Atlas.Plugin.Status.Signal) zu.
+﻿/// <summary>Signalfarben je Design (#1255) für Zustandspunkte, Plaketten und Befundsymbole.</summary>
+/// <remarks>
+/// Signalfarben je Design (#1255): Zustandspunkte (Statusfeld, Atlas-Statusleiste,
+/// Statusfenster, Einrichtung), Plaketten und Befundsymbole. Nicht die Textfarben
+/// Add/Warn/Error/Muted, die für Text auf der Fensterfläche gedacht sind: Im
+/// hellen Design sind sie dunkel und entsättigt und als kleiner Punkt kaum zu
+/// unterscheiden, das gelbe Warndreieck hätte auf hellem Grund nur 1,8 : 1.
+/// Stattdessen (Entwurf in #1255):
+/// - Hell: kräftige Füllung (Fill) mit dunklem Rand (Ring); der Rand hält
+///   mindestens 4 : 1 zur Leistenfläche, die Füllung macht die Farbe auf einen
+///   Blick erkennbar.
+/// - Dunkel: helle, gesättigte Füllung ohne eigenen Rand (Ring = Fill), auf den
+///   dunklen Flächen der IDE mindestens 4 : 1.
+/// - Mark: Zeichen auf der Füllung (Kreuz, „i“, Ausrufezeichen); Solid und
+///   OnSolid: Plakette mit Zahl darauf.
+/// Die Farben gehören zur Palette der Fläche, auf der sie liegen
+/// (TAtlasColors.Signals; für Leisten ForChrome mit der Fläche der Leiste). Welcher Zustand einer
+/// Statuszeile welches Signal bekommt, ordnet TAtlasStatusSignal (Atlas.Plugin.Status.Signal) zu.
+/// </remarks>
+unit Atlas.Plugin.Style.Signal;
 
 interface
 
@@ -43,8 +45,11 @@ type
 
   TAtlasSignals = record
     Items: array[TAtlasSignalKind] of TAtlasSignal;
+    /// <summary>Signalfarbe der Art AKind.</summary>
     function Get(AKind: TAtlasSignalKind): TAtlasSignal;
+    /// <summary>Signalfarben für das helle Design.</summary>
     class function Light: TAtlasSignals; static;
+    /// <summary>Signalfarben für das dunkle Design.</summary>
     class function Dark: TAtlasSignals; static;
   end;
 

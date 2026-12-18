@@ -1,54 +1,57 @@
-﻿unit Atlas.Plugin.Projects.PathCheck;
-
-// „Suchpfade und Defines prüfen“ der Einrichtung (#759), ohne VCL und Open
-// Tools API: Welche Units aus uses findet der Compiler nicht, und welche
-// bedingten Symbole fragt der Code ab, ohne dass sie irgendwo gesetzt werden?
-//
-// Units: Jede Datei des Projekts (.dpr/.dpk und die eingetragenen Units) wird
-// nach uses (bei Packages auch contains) durchsucht; bedingte Abschnitte
-// ($IFDEF, $IFNDEF, $IF DEFINED(…), $ELSEIF, $ELSE, $DEFINE, $UNDEF) werden mit
-// den Symbolen der aktiven Konfiguration und Plattform ausgewertet. Units in
-// inaktiven Zweigen zählen nicht; lässt sich eine Bedingung nicht auswerten
-// (CompilerVersion, Declared, $IFOPT), zählen die Units darin ebenfalls nicht.
-// Gefunden ist eine Unit wie beim Compiler: mit "in 'Pfad'" an diesem Pfad,
-// sonst als Datei des Projekts oder als Name.pas bzw. Name.dcu im Ordner der
-// verwendenden Datei, im Projektordner, in den Suchpfaden des Projekts und in
-// den Bibliothekspfaden der IDE, jeweils auch mit jedem Unit-Namespace davor
-// (SysUtils → System.SysUtils). System und SysInit gibt es immer.
-//
-// Defines ohne Quelle: Symbole aus $IFDEF, $IFNDEF und DEFINED(…) der
-// Projektdateien, die weder in einer Konfiguration der .dproj (DCC_Define,
-// alle Konfigurationen und Plattformen) noch per $DEFINE in einer
-// Projektdatei oder einer eingebundenen Datei ($I, $INCLUDE) gesetzt werden
-// und die der Compiler nicht selbst setzt (Atlas.Text.Defines). Abfragen aus
-// eingebundenen Dateien zählen nicht (Bibliotheken wie jedi.inc fragen viele
-// fremde Symbole ab); Symbole anderer Compiler (FPC …) auch nicht.
-//
-// Packages (#759): Units eines per requires eingebundenen Packages der
-// Projektgruppe gelten als gefunden. Steht ihr Ordner zusätzlich im Suchpfad,
-// oder hat ein requires-Package keine Quelle in der Gruppe und liegt nur als
-// .dcp außerhalb der Bibliothekspfade, gibt es einen Hinweis (kein Fehler).
-// Ebenso Units eines Projekts der Gruppe, dessen DCU-Ausgabeordner im
-// Suchpfad steht (ProducedBy): Sie entstehen beim Bauen der Gruppe.
-// Quellen eines Symbols außerdem: -dX in Build-Skripten (*.sh, *.cmd, *.bat)
-// und ConditionalDefines in .lpi/.lpk der Skriptordner.
-// Symbole anderer Compiler und Widgetsets (FPC, UNIX, CPU*, ENDIAN_*, FPC_*,
-// LCL*) gelten als bekannt. Ein Symbol ohne Quelle bekommt einen Vorschlag,
-// wenn ein bekanntes Symbol ähnlich geschrieben ist (Tippfehler).
-//
-// Pfade: unter Windows mit „\“; ExpandPath setzt $(Name) über eine Funktion
-// des Aufrufers ein (auch verschachtelt, etwa BDSLIB = $(BDS)\lib) und macht
-// relative Pfade absolut. TAtlasPathMacros sammelt die Werte: zuerst die der
-// IDE (Umgebungsvariablen aus den IDE-Optionen, BDS-Ordner, Projekt, Plattform,
-// Konfiguration), danach die Umgebung des Prozesses.
-// Unsichere Funde: Bleibt in einem Such- oder Bibliothekspfad ein Makro
-// unbekannt, fällt der Pfad weg und das Makro steht in SkippedMacros. Eine
-// fehlende Unit (ohne "in 'Pfad'") könnte dann in diesem Ordner liegen: Sie
-// zählt als unsicher (Uncertain), nicht als sicherer Fund. Ebenso ein Define
-// ohne Quelle, wenn eine eingebundene Datei nicht gefunden wurde.
-// Dateizugriffe kommen von außen (Lesen, Auflisten eines Ordners), damit die
-// Tests ohne Platte laufen und die IDE die Arbeit in einen Hintergrundthread
-// legen kann.
+﻿/// <summary>„Suchpfade und Defines prüfen“ ohne VCL und Open Tools API: fehlende Units und nie gesetzte Symbole
+/// finden.</summary>
+/// <remarks>
+/// „Suchpfade und Defines prüfen“ der Einrichtung (#759), ohne VCL und Open
+/// Tools API: Welche Units aus uses findet der Compiler nicht, und welche
+/// bedingten Symbole fragt der Code ab, ohne dass sie irgendwo gesetzt werden?
+///
+/// Units: Jede Datei des Projekts (.dpr/.dpk und die eingetragenen Units) wird
+/// nach uses (bei Packages auch contains) durchsucht; bedingte Abschnitte
+/// ($IFDEF, $IFNDEF, $IF DEFINED(…), $ELSEIF, $ELSE, $DEFINE, $UNDEF) werden mit
+/// den Symbolen der aktiven Konfiguration und Plattform ausgewertet. Units in
+/// inaktiven Zweigen zählen nicht; lässt sich eine Bedingung nicht auswerten
+/// (CompilerVersion, Declared, $IFOPT), zählen die Units darin ebenfalls nicht.
+/// Gefunden ist eine Unit wie beim Compiler: mit "in 'Pfad'" an diesem Pfad,
+/// sonst als Datei des Projekts oder als Name.pas bzw. Name.dcu im Ordner der
+/// verwendenden Datei, im Projektordner, in den Suchpfaden des Projekts und in
+/// den Bibliothekspfaden der IDE, jeweils auch mit jedem Unit-Namespace davor
+/// (SysUtils → System.SysUtils). System und SysInit gibt es immer.
+///
+/// Defines ohne Quelle: Symbole aus $IFDEF, $IFNDEF und DEFINED(…) der
+/// Projektdateien, die weder in einer Konfiguration der .dproj (DCC_Define,
+/// alle Konfigurationen und Plattformen) noch per $DEFINE in einer
+/// Projektdatei oder einer eingebundenen Datei ($I, $INCLUDE) gesetzt werden
+/// und die der Compiler nicht selbst setzt (Atlas.Text.Defines). Abfragen aus
+/// eingebundenen Dateien zählen nicht (Bibliotheken wie jedi.inc fragen viele
+/// fremde Symbole ab); Symbole anderer Compiler (FPC …) auch nicht.
+///
+/// Packages (#759): Units eines per requires eingebundenen Packages der
+/// Projektgruppe gelten als gefunden. Steht ihr Ordner zusätzlich im Suchpfad,
+/// oder hat ein requires-Package keine Quelle in der Gruppe und liegt nur als
+/// .dcp außerhalb der Bibliothekspfade, gibt es einen Hinweis (kein Fehler).
+/// Ebenso Units eines Projekts der Gruppe, dessen DCU-Ausgabeordner im
+/// Suchpfad steht (ProducedBy): Sie entstehen beim Bauen der Gruppe.
+/// Quellen eines Symbols außerdem: -dX in Build-Skripten (*.sh, *.cmd, *.bat)
+/// und ConditionalDefines in .lpi/.lpk der Skriptordner.
+/// Symbole anderer Compiler und Widgetsets (FPC, UNIX, CPU*, ENDIAN_*, FPC_*,
+/// LCL*) gelten als bekannt. Ein Symbol ohne Quelle bekommt einen Vorschlag,
+/// wenn ein bekanntes Symbol ähnlich geschrieben ist (Tippfehler).
+///
+/// Pfade: unter Windows mit „\“; ExpandPath setzt $(Name) über eine Funktion
+/// des Aufrufers ein (auch verschachtelt, etwa BDSLIB = $(BDS)\lib) und macht
+/// relative Pfade absolut. TAtlasPathMacros sammelt die Werte: zuerst die der
+/// IDE (Umgebungsvariablen aus den IDE-Optionen, BDS-Ordner, Projekt, Plattform,
+/// Konfiguration), danach die Umgebung des Prozesses.
+/// Unsichere Funde: Bleibt in einem Such- oder Bibliothekspfad ein Makro
+/// unbekannt, fällt der Pfad weg und das Makro steht in SkippedMacros. Eine
+/// fehlende Unit (ohne "in 'Pfad'") könnte dann in diesem Ordner liegen: Sie
+/// zählt als unsicher (Uncertain), nicht als sicherer Fund. Ebenso ein Define
+/// ohne Quelle, wenn eine eingebundene Datei nicht gefunden wurde.
+/// Dateizugriffe kommen von außen (Lesen, Auflisten eines Ordners), damit die
+/// Tests ohne Platte laufen und die IDE die Arbeit in einen Hintergrundthread
+/// legen kann.
+/// </remarks>
+unit Atlas.Plugin.Projects.PathCheck;
 
 interface
 
@@ -133,6 +136,7 @@ type
     FNames: TArray<string>;
     FValues: TArray<string>;
     FEnvironment: TAtlasPathVariable;
+    /// <summary>Index des gesetzten Werts AName (getrimmt, ohne Groß-/Kleinschreibung); -1 ohne.</summary>
     function IndexOf(const AName: string): Integer;
   public
     /// <summary>AEnvironment (darf nil sein): Umgebung des Prozesses, gilt nach allen gesetzten Werten.</summary>

@@ -1,24 +1,27 @@
-﻿unit Atlas.Plugin.Undo.Journal;
-
-// Dateiübergreifendes Änderungsprotokoll von Atlas (#721), ohne VCL und Open
-// Tools API.
-// - Add protokolliert eine Aktion als Satz, wenn sie mehr als eine Datei
-//   ändert oder Dateien anlegt bzw. löscht; unveränderte Dateien fallen weg.
-//   Gemerkt werden höchstens Depth Sätze (undo.multiFile.depth).
-// - Undo nimmt einen Satz in allen Dateien auf einmal zurück, Redo wendet ihn
-//   erneut an. Geprüft wird vorher jede Datei: Sind die Stellen des Satzes
-//   seitdem geändert (TAtlasLinePatch), die anzulegende Datei schon da oder
-//   die zu ändernde weg, ist das ein Konflikt. Mit Partial werden nur die
-//   Dateien ohne Konflikt geschrieben, mit Abort keine. Ein älterer Satz geht
-//   genauso, solange seine Stellen unverändert sind.
-// - Neu angelegte Dateien trägt das Ziel beim Zurücknehmen aus dem Projekt aus
-//   und löscht sie nach NewFiles; gelöschte legt es wieder an.
-// - Kodierung: Hat die Aktion die Kodierung nicht geändert, bleibt die
-//   aktuelle; sonst kehrt die alte zurück. Zeilenenden stehen im Text.
-// - Mit Store wird jeder geänderte Satz sofort gesichert (undo.multiFile.persist).
-// - Das Protokoll (OnLog) enthält nur Kennung, Anzahlen und Art, nie Dateinamen
-//   oder Quelltext (#647).
-// Nur aus einem Thread verwenden (in der IDE der Hauptthread).
+﻿/// <summary>Dateiübergreifendes Änderungsprotokoll von Atlas (#721): Aktionen als Sätze merken, zurücknehmen und
+/// wiederherstellen, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Dateiübergreifendes Änderungsprotokoll von Atlas (#721), ohne VCL und Open
+/// Tools API.
+/// - Add protokolliert eine Aktion als Satz, wenn sie mehr als eine Datei
+///   ändert oder Dateien anlegt bzw. löscht; unveränderte Dateien fallen weg.
+///   Gemerkt werden höchstens Depth Sätze (undo.multiFile.depth).
+/// - Undo nimmt einen Satz in allen Dateien auf einmal zurück, Redo wendet ihn
+///   erneut an. Geprüft wird vorher jede Datei: Sind die Stellen des Satzes
+///   seitdem geändert (TAtlasLinePatch), die anzulegende Datei schon da oder
+///   die zu ändernde weg, ist das ein Konflikt. Mit Partial werden nur die
+///   Dateien ohne Konflikt geschrieben, mit Abort keine. Ein älterer Satz geht
+///   genauso, solange seine Stellen unverändert sind.
+/// - Neu angelegte Dateien trägt das Ziel beim Zurücknehmen aus dem Projekt aus
+///   und löscht sie nach NewFiles; gelöschte legt es wieder an.
+/// - Kodierung: Hat die Aktion die Kodierung nicht geändert, bleibt die
+///   aktuelle; sonst kehrt die alte zurück. Zeilenenden stehen im Text.
+/// - Mit Store wird jeder geänderte Satz sofort gesichert (undo.multiFile.persist).
+/// - Das Protokoll (OnLog) enthält nur Kennung, Anzahlen und Art, nie Dateinamen
+///   oder Quelltext (#647).
+/// Nur aus einem Thread verwenden (in der IDE der Hauptthread).
+/// </remarks>
+unit Atlas.Plugin.Undo.Journal;
 
 interface
 
@@ -41,6 +44,8 @@ type
     Depth: Integer;
     OnConflict: TAtlasUndoConflictMode;
     NewFiles: TAtlasNewFilesMode;
+    /// <summary>Vorgaben: eingeschaltet, Tiefe cDefaultDepth, bei Konflikten teilweise, neue Dateien in den
+    /// Papierkorb.</summary>
     class function Defaults: TAtlasUndoOptions; static;
   end;
 
@@ -63,25 +68,38 @@ type
     FOptions: TAtlasUndoOptions;
     FOnLog: TProc<string>;
     FOnChanged: TProc;
+    /// <summary>Position des Satzes AId in der Liste; -1 ohne.</summary>
     function SetIndex(AId: Integer): Integer;
+    /// <summary>Plant den Schritt für eine Datei des Satzes gegen den aktuellen Inhalt; False mit AProblem bei Konflikt
+    /// oder Fehler.</summary>
     function Plan(const AChange: TAtlasFileChange; AIndex: Integer; ARedo: Boolean; out APlan: TPlan;
       out AProblem: TAtlasUndoProblem): Boolean;
+    /// <summary>Nimmt den Satz AId zurück bzw. stellt ihn wieder her (ARedo), sichert ihn und meldet das Ergebnis ins
+    /// Protokoll.</summary>
     function Run(AId: Integer; ARedo: Boolean): TAtlasUndoReport;
+    /// <summary>Älteste Sätze über Depth hinaus verwerfen, auch im Speicher.</summary>
     procedure Trim;
+    /// <summary>Text an die Meldungsansicht (OnLog).</summary>
     procedure Log(const AText: string);
+    /// <summary>Meldet eine Änderung der Liste an OnChanged.</summary>
     procedure Changed;
+    /// <summary>Übernimmt AValue mit Tiefe in cMinDepth..cMaxDepth und kürzt die Liste.</summary>
     procedure SetOptions(const AValue: TAtlasUndoOptions);
   public
+    /// <summary>Protokoll, das über ATarget liest und schreibt; Optionen nach Defaults.</summary>
     constructor Create(const ATarget: IAtlasUndoTarget);
     destructor Destroy; override;
     /// <summary>Protokolliert eine Aktion; Kennung des Satzes oder 0, wenn nichts protokolliert wurde
     /// (ausgeschaltet, nur eine geänderte Datei ohne Anlegen/Löschen, nichts geändert).</summary>
     function Add(const AAction: string; const AFiles: TArray<TAtlasFileChange>): Integer; overload;
+    /// <summary>Wie Add, mit Zeitpunkt ATime des Satzes.</summary>
     function Add(const AAction: string; const AFiles: TArray<TAtlasFileChange>; ATime: TDateTime): Integer;
       overload;
     /// <summary>Gemerkte Sätze, neueste zuerst.</summary>
     function Sets: TArray<TAtlasChangeSet>;
+    /// <summary>Satz mit der Kennung AId; False (ASet leer), wenn es ihn nicht gibt.</summary>
     function Find(AId: Integer; out ASet: TAtlasChangeSet): Boolean;
+    /// <summary>Zahl der gemerkten Sätze.</summary>
     function Count: Integer;
     /// <summary>Neuester Satz, der nicht ganz zurückgenommen ist; 0 = keiner.</summary>
     function LastUndoable: Integer;
@@ -90,16 +108,20 @@ type
     function LastRedoable: Integer;
     /// <summary>Letzten Satz zurücknehmen (Strg+Alt+Z).</summary>
     function Undo: TAtlasUndoReport; overload;
+    /// <summary>Satz AId zurücknehmen.</summary>
     function Undo(AId: Integer): TAtlasUndoReport; overload;
     /// <summary>Zuletzt zurückgenommenen Satz wiederherstellen (Strg+Alt+Umschalt+Z).</summary>
     function Redo: TAtlasUndoReport; overload;
+    /// <summary>Satz AId wiederherstellen.</summary>
     function Redo(AId: Integer): TAtlasUndoReport; overload;
     /// <summary>Gesicherte Sätze aus dem Speicher laden (nach dem Start); ersetzt die gemerkten.</summary>
     procedure Load;
+    /// <summary>Alle Sätze vergessen, auch im Speicher, und die Änderung melden.</summary>
     procedure Clear;
     /// <summary>Unterschied einer Datei eines Satzes: Zeilen wie TAtlasTextDiff
     /// („- “ vorher, „+ “ nachher).</summary>
     class function Diff(const AChange: TAtlasFileChange): TArray<string>; static;
+    /// <summary>Optionen; beim Setzen wird die Tiefe begrenzt und die Liste gekürzt.</summary>
     property Options: TAtlasUndoOptions read FOptions write SetOptions;
     /// <summary>nil = nicht sichern.</summary>
     property Store: IAtlasUndoStore read FStore write FStore;

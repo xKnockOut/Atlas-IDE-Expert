@@ -1,10 +1,13 @@
-﻿unit Atlas.Plugin.Undo.Providers.DiskTarget;
-
-// Ziel des Änderungsprotokolls (#721) für Dateien auf der Platte: Lesen und
-// Schreiben in der Kodierung der Datei (TAtlasTextFile, Vorgabe "encoding"
-// aus atlas.json, #121), binäre Formulare nie. Projekt und Papierkorb kennt
-// der Kern nicht; die IDE-Schicht hängt sie über OnAddToProject,
-// OnRemoveFromProject und OnRecycle ein. Ohne OnRecycle wird gelöscht.
+﻿/// <summary>Ziel des Änderungsprotokolls (#721) für Dateien auf der Platte; Projekt und Papierkorb hängt die
+/// IDE-Schicht über Ereignisse ein.</summary>
+/// <remarks>
+/// Ziel des Änderungsprotokolls (#721) für Dateien auf der Platte: Lesen und
+/// Schreiben in der Kodierung der Datei (TAtlasTextFile, Vorgabe "encoding"
+/// aus atlas.json, #121), binäre Formulare nie. Projekt und Papierkorb kennt
+/// der Kern nicht; die IDE-Schicht hängt sie über OnAddToProject,
+/// OnRemoveFromProject und OnRecycle ein. Ohne OnRecycle wird gelöscht.
+/// </remarks>
+unit Atlas.Plugin.Undo.Providers.DiskTarget;
 
 interface
 
@@ -22,11 +25,17 @@ type
     FOnRemoveFromProject: TAtlasUndoFileProc;
     FOnRecycle: TProc<string>;
   public
+    /// <inheritdoc/>
     function Read(const AFileName: string; out AContent: TAtlasTextFileContent): Boolean;
+    /// <inheritdoc/>
     procedure Write(const AFileName: string; const AContent: TAtlasTextFileContent);
+    /// <inheritdoc/>
     procedure CreateFile(const AFileName, AProject: string; const AContent: TAtlasTextFileContent);
+    /// <inheritdoc/>
     procedure RemoveFile(const AFileName, AProject: string; AMode: TAtlasNewFilesMode);
+    /// <summary>Datei in das Projekt eintragen; nil = nicht eintragen.</summary>
     property OnAddToProject: TAtlasUndoFileProc read FOnAddToProject write FOnAddToProject;
+    /// <summary>Datei aus dem Projekt austragen; nil = nicht austragen.</summary>
     property OnRemoveFromProject: TAtlasUndoFileProc read FOnRemoveFromProject write FOnRemoveFromProject;
     /// <summary>Datei in den Papierkorb verschieben; nil = löschen.</summary>
     property OnRecycle: TProc<string> read FOnRecycle write FOnRecycle;

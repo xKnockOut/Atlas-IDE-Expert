@@ -1,16 +1,19 @@
-﻿unit Atlas.Plugin.StatusBar.Layout;
-
-// Atlas-Statusleiste (#1155), Aufteilung ohne VCL und OTA: Die Leiste hat
-// eine feste Höhe und bricht nie um. Fit verteilt die Breite:
-// - Passen alle Elemente in voller Breite, bleiben sie so.
-// - Sonst kürzen sie sich in der Reihenfolge ihrer Kürzstufe (Shrink, kleiner
-//   zuerst; die Methode hat die kleinste) bis auf ihre Mindestbreite
-//   (MinWidth: Symbol, Kennzahlen und „…“).
-// - Reicht auch das nicht, fallen Elemente in derselben Reihenfolge ganz weg
-//   (Breite 0); das Zahnrad rechts gehört nicht zur Aufteilung.
-// - Zwischen zwei sichtbaren Elementen steht ein Trennstrich der Breite AGap.
-// Place setzt die Elemente von links nebeneinander, IndexAt findet das
-// Element unter einem Punkt.
+﻿/// <summary>Aufteilung der Atlas-Statusleiste (#1155) ohne VCL und OTA: Elemente kürzen und ausblenden, bis die Breite
+/// reicht.</summary>
+/// <remarks>
+/// Atlas-Statusleiste (#1155), Aufteilung ohne VCL und OTA: Die Leiste hat
+/// eine feste Höhe und bricht nie um. Fit verteilt die Breite:
+/// - Passen alle Elemente in voller Breite, bleiben sie so.
+/// - Sonst kürzen sie sich in der Reihenfolge ihrer Kürzstufe (Shrink, kleiner
+///   zuerst; die Methode hat die kleinste) bis auf ihre Mindestbreite
+///   (MinWidth: Symbol, Kennzahlen und „…“).
+/// - Reicht auch das nicht, fallen Elemente in derselben Reihenfolge ganz weg
+///   (Breite 0); das Zahnrad rechts gehört nicht zur Aufteilung.
+/// - Zwischen zwei sichtbaren Elementen steht ein Trennstrich der Breite AGap.
+/// Place setzt die Elemente von links nebeneinander, IndexAt findet das
+/// Element unter einem Punkt.
+/// </remarks>
+unit Atlas.Plugin.StatusBar.Layout;
 
 interface
 
@@ -25,13 +28,17 @@ type
     MinWidth: Integer;
     /// <summary>Kürzstufe: kleiner kürzt und verschwindet zuerst; bei Gleichstand das hintere zuerst.</summary>
     Shrink: Integer;
+    /// <summary>Platz mit voller Breite AWidth, Mindestbreite AMinWidth (höchstens AWidth) und Kürzstufe
+    /// AShrink.</summary>
     class function Create(AWidth, AMinWidth, AShrink: Integer): TAtlasStatusSlot; static;
   end;
 
   TAtlasStatusSpan = record
     Left: Integer;
     Right: Integer;
+    /// <summary>True, wenn der Bereich keine Breite hat.</summary>
     function IsEmpty: Boolean;
+    /// <summary>True, wenn AX im Bereich liegt (Left einschließlich, Right ausschließlich).</summary>
     function Contains(AX: Integer): Boolean;
   end;
 

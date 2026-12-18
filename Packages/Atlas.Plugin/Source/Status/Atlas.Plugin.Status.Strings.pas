@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.Status.Strings;
-
-// Oberflächentexte des Features Statusfenster auf Deutsch und Englisch. Die Sprache bestimmt
-// `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des Features nicht
-// `Atlas.Plugin.Localization.Strings` ändert, die fast der ganze Kern verwendet; dort bleiben gemeinsame Texte.
+﻿/// <summary>Oberflächentexte des Features Statusfenster auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Features Statusfenster auf Deutsch und Englisch. Die Sprache bestimmt
+/// `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des Features nicht
+/// `Atlas.Plugin.Localization.Strings` ändert, die fast der ganze Kern verwendet; dort bleiben gemeinsame Texte.
+/// </remarks>
+unit Atlas.Plugin.Status.Strings;
 
 interface
 
@@ -26,6 +28,7 @@ type
 
   TAtlasStatusStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasStatusTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasStatusTextId; const AArgs: array of const): string; static;

@@ -1,14 +1,16 @@
-﻿unit Atlas.Plugin.Problems.ScopeProjects;
-
-// Bereichsliste des Fensters „Atlas-Prüfung“ mit einzelnen Projekten (#1843),
-// ohne Open Tools API und ohne VCL. Die Liste hat immer die drei festen
-// Einträge „Aktuelle Datei“, „Aktuelles Projekt“ und „Projektgruppe“ (in der
-// Reihenfolge von TAtlasFindingScope). Ist problems.window.scopeProjects an und
-// hat die offene Gruppe mehr als ein Projekt, folgen ein Trennstrich (nicht
-// wählbar) und je Projekt der Gruppe ein Eintrag in der Reihenfolge der Gruppe.
-// Eine Wahl ist ein Bereich und bei „Projekt“ der Name eines Projekts
-// ('' = das jeweils aktive). Ein gewähltes Projekt bleibt, auch wenn ein
-// anderes aktiv wird; fehlt es in der Gruppe, gilt wieder das aktive.
+﻿/// <summary>Bereichsliste des Fensters „Atlas-Prüfung“ mit einzelnen Projekten, ohne Open Tools API und VCL.</summary>
+/// <remarks>
+/// Bereichsliste des Fensters „Atlas-Prüfung“ mit einzelnen Projekten (#1843),
+/// ohne Open Tools API und ohne VCL. Die Liste hat immer die drei festen
+/// Einträge „Aktuelle Datei“, „Aktuelles Projekt“ und „Projektgruppe“ (in der
+/// Reihenfolge von TAtlasFindingScope). Ist problems.window.scopeProjects an und
+/// hat die offene Gruppe mehr als ein Projekt, folgen ein Trennstrich (nicht
+/// wählbar) und je Projekt der Gruppe ein Eintrag in der Reihenfolge der Gruppe.
+/// Eine Wahl ist ein Bereich und bei „Projekt“ der Name eines Projekts
+/// ('' = das jeweils aktive). Ein gewähltes Projekt bleibt, auch wenn ein
+/// anderes aktiv wird; fehlt es in der Gruppe, gilt wieder das aktive.
+/// </remarks>
+unit Atlas.Plugin.Problems.ScopeProjects;
 
 interface
 
@@ -21,6 +23,7 @@ type
     Name: string;
     FileName: string;
     Active: Boolean;
+    /// <summary>Projekt AFileName, Name ohne Pfad und Endung, aktiv nach AActive.</summary>
     class function Create(const AFileName: string; AActive: Boolean): TAtlasScopeProject; static;
   end;
 
@@ -29,6 +32,7 @@ type
   TAtlasScopeChoice = record
     Scope: TAtlasFindingScope;
     Project: string;
+    /// <summary>Bereich AScope mit dem Einzelprojekt AProject ('' = aktives Projekt).</summary>
     class function Create(AScope: TAtlasFindingScope; const AProject: string): TAtlasScopeChoice; static;
     /// <summary>Gleicher Bereich und gleiches Projekt (Groß-/Kleinschreibung egal)?</summary>
     function Same(const AOther: TAtlasScopeChoice): Boolean;
@@ -51,6 +55,7 @@ type
     function Count: Integer;
     /// <summary>Index des Trennstrichs, -1 ohne Einzelprojekte.</summary>
     function SeparatorIndex: Integer;
+    /// <summary>Ist AIndex der Trennstrich?</summary>
     function IsSeparator(AIndex: Integer): Boolean;
     /// <summary>Projekt des Eintrags AIndex; False für feste Einträge, Trennstrich und außerhalb.</summary>
     function ProjectAt(AIndex: Integer; out AProject: TAtlasScopeProject): Boolean;
@@ -67,6 +72,7 @@ type
     /// <summary>Kennung der Einträge (Projekte und aktives); gleich = die Liste muss nicht neu gefüllt werden.
     /// </summary>
     function Key: string;
+    /// <summary>Gezeigte Einzelprojekte; leer ohne Einzelprojekte.</summary>
     property Projects: TArray<TAtlasScopeProject> read FProjects;
   end;
 

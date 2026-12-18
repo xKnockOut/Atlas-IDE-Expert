@@ -1,13 +1,16 @@
-﻿unit Atlas.Plugin.Updates.Providers.HttpSource;
-
-// Versionsdatei über HTTPS lesen (#495), aus einem Hintergrund-Thread. Jede
-// Abfrage läuft asynchron und wird abgebrochen, sobald das Abbruchsignal des
-// Plugins kommt (TAtlasShutdown, Entladen in unter 1 s) oder die Zeit
-// abgelaufen ist; Client und Antwort-Stream werden erst nach dem Ende der
-// abgebrochenen Anfrage freigegeben (TAtlasAsyncWait.AwaitSettled). Die
-// Antwort liest ein Stream mit Größengrenze (cMaxBytes). Weiterleitungen folgt
-// Atlas selbst, höchstens fünf und nur auf https; gesendet wird außer der
-// Adresse nichts (keine Cookies).
+﻿/// <summary>Versionsdatei über HTTPS aus einem Hintergrund-Thread lesen (#495), abbrechbar und mit Zeit- und
+/// Größengrenze.</summary>
+/// <remarks>
+/// Versionsdatei über HTTPS lesen (#495), aus einem Hintergrund-Thread. Jede
+/// Abfrage läuft asynchron und wird abgebrochen, sobald das Abbruchsignal des
+/// Plugins kommt (TAtlasShutdown, Entladen in unter 1 s) oder die Zeit
+/// abgelaufen ist; Client und Antwort-Stream werden erst nach dem Ende der
+/// abgebrochenen Anfrage freigegeben (TAtlasAsyncWait.AwaitSettled). Die
+/// Antwort liest ein Stream mit Größengrenze (cMaxBytes). Weiterleitungen folgt
+/// Atlas selbst, höchstens fünf und nur auf https; gesendet wird außer der
+/// Adresse nichts (keine Cookies).
+/// </remarks>
+unit Atlas.Plugin.Updates.Providers.HttpSource;
 
 interface
 
@@ -18,6 +21,7 @@ uses
 type
   TAtlasHttpVersionSource = class(TInterfacedObject, IAtlasVersionSource)
   public
+    /// <inheritdoc/>
     function Fetch(const AUrl: string; ATimeoutMs: Integer; out AText, AError: string): Boolean;
   end;
 

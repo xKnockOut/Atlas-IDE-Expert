@@ -1,13 +1,16 @@
-﻿unit Atlas.Plugin.Style.Listeners;
-
-// Abonnenten des Themenwechsels (#2061): Fenster, Dialoge und Steuerelemente
-// melden sich mit einem Besitzer und einem Rückruf an und beim Freigeben
-// wieder ab. Notify ruft alle zur Zeit des Aufrufs angemeldeten Rückrufe in
-// Reihenfolge der Anmeldung; wer sich währenddessen abmeldet (ein Dialog
-// schließt sich), wird nicht mehr gerufen, wer sich währenddessen anmeldet,
-// erst beim nächsten Wechsel. Ein fehlerhafter Rückruf hält die übrigen nicht
-// auf; Notify liefert seine Fehlermeldung für das Protokoll.
-// Ohne VCL, damit die Logik unter Free Pascal getestet werden kann.
+﻿/// <summary>Abonnenten des Themenwechsels (#2061): An- und Abmelden mit Besitzer und Rückruf, Benachrichtigung in
+/// Reihenfolge der Anmeldung.</summary>
+/// <remarks>
+/// Abonnenten des Themenwechsels (#2061): Fenster, Dialoge und Steuerelemente
+/// melden sich mit einem Besitzer und einem Rückruf an und beim Freigeben
+/// wieder ab. Notify ruft alle zur Zeit des Aufrufs angemeldeten Rückrufe in
+/// Reihenfolge der Anmeldung; wer sich währenddessen abmeldet (ein Dialog
+/// schließt sich), wird nicht mehr gerufen, wer sich währenddessen anmeldet,
+/// erst beim nächsten Wechsel. Ein fehlerhafter Rückruf hält die übrigen nicht
+/// auf; Notify liefert seine Fehlermeldung für das Protokoll.
+/// Ohne VCL, damit die Logik unter Free Pascal getestet werden kann.
+/// </remarks>
+unit Atlas.Plugin.Style.Listeners;
 
 interface
 
@@ -23,6 +26,7 @@ type
     end;
   private
     FEntries: TArray<TEntry>;
+    /// <summary>Position des Eintrags von AOwner; -1 ohne.</summary>
     function IndexOf(AOwner: TObject): Integer;
   public
     destructor Destroy; override;

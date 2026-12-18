@@ -1,13 +1,15 @@
-﻿unit Atlas.Plugin.Problems.Plan;
-
-// Entscheidungen von Prüfung und Fenster „Atlas-Prüfung“ (#398, #909) ohne
-// VCL und Open Tools API: ob Diagnosen überhaupt zu holen sind (Probleme oder
-// eins der Abblenden an), welche Dateien als Quelltext gelten, wann die
-// Zähler der Statusleiste neu gehen (#509), wie ein Wechsel der Datei den
-// alten Text abgleicht (#492) und welcher Hinweis zu einem uses-Eintrag
-// gehört (#621). Takt und Threads bleiben in Atlas.IDE.Base.Platform.Problems.Controller;
-// die Entscheidungen des Fensters stehen in Atlas.Plugin.Problems.Findings
-// (TAtlasFindingsWindow).
+﻿/// <summary>Entscheidungen von Prüfung und Fenster „Atlas-Prüfung“ ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Entscheidungen von Prüfung und Fenster „Atlas-Prüfung“ (#398, #909) ohne
+/// VCL und Open Tools API: ob Diagnosen überhaupt zu holen sind (Probleme oder
+/// eins der Abblenden an), welche Dateien als Quelltext gelten, wann die
+/// Zähler der Statusleiste neu gehen (#509), wie ein Wechsel der Datei den
+/// alten Text abgleicht (#492) und welcher Hinweis zu einem uses-Eintrag
+/// gehört (#621). Takt und Threads bleiben in Atlas.IDE.Base.Platform.Problems.Controller;
+/// die Entscheidungen des Fensters stehen in Atlas.Plugin.Problems.Findings
+/// (TAtlasFindingsWindow).
+/// </remarks>
+unit Atlas.Plugin.Problems.Plan;
 
 {$SCOPEDENUMS ON}
 

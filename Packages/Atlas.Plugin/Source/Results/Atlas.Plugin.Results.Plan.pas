@@ -1,11 +1,13 @@
-﻿unit Atlas.Plugin.Results.Plan;
-
-// Befehle des Ergebnisfensters (#400), Entscheidungen ohne IDE (#1967):
-// - Spot: Stelle und Bezeichner am Cursor aus dem Editortext (Cursor 1-basiert,
-//   Spalte mit Tabs wie im Editor); False, wenn die Zeile fehlt.
-// - Found: Was nach „Implementierungen suchen“ geschieht: nichts gefunden
-//   (Meldung), genau eine (gleich hinspringen) oder eine Liste.
-// - SymbolCommands: Zeilen der Symbolsuche, Kennung ist der Index.
+﻿/// <summary>Befehle des Ergebnisfensters, Entscheidungen ohne IDE.</summary>
+/// <remarks>
+/// Befehle des Ergebnisfensters (#400), Entscheidungen ohne IDE (#1967):
+/// - Spot: Stelle und Bezeichner am Cursor aus dem Editortext (Cursor 1-basiert,
+///   Spalte mit Tabs wie im Editor); False, wenn die Zeile fehlt.
+/// - Found: Was nach „Implementierungen suchen“ geschieht: nichts gefunden
+///   (Meldung), genau eine (gleich hinspringen) oder eine Liste.
+/// - SymbolCommands: Zeilen der Symbolsuche, Kennung ist der Index.
+/// </remarks>
+unit Atlas.Plugin.Results.Plan;
 
 interface
 
@@ -27,9 +29,13 @@ type
   public const
     cContainerSeparator = ' · ';
   public
+    /// <summary>Stelle und Bezeichner am Cursor ACursorLine/ACursorColumn (1-basiert, Tabs nach ATabWidth); False ohne
+    /// Zeile.</summary>
     class function Spot(const AText: string; ACursorLine, ACursorColumn, ATabWidth: Integer;
       out ASpot: TAtlasResultsSpot): Boolean; static;
+    /// <summary>Was nach der Suche geschieht: nichts gefunden, genau einer (springen) oder eine Liste.</summary>
     class function Found(ACount: Integer): TAtlasResultsFound; static;
+    /// <summary>Zeilen der Symbolsuche; Kennung ist der Index in ASymbols.</summary>
     class function SymbolCommands(const ASymbols: TArray<TAtlasSymbol>): TArray<TAtlasCommand>; static;
   end;
 

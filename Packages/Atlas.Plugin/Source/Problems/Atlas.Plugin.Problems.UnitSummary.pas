@@ -1,15 +1,18 @@
-﻿unit Atlas.Plugin.Problems.UnitSummary;
-
-// Leiste mit den Befundzahlen einer Unit oben im Editor (#2571), die Entscheidung ohne VCL und Open Tools API.
-// - Wann sie erscheint (TAtlasUnitSummaryPlan.Shown): mit problems.unitSummary, erst nach der ersten vollständigen
-//   Prüfung der Unit (ein Teilergebnis des Servers zählt nicht), nur wenn es etwas zu sagen gibt (Zahl der Befunde,
-//   Hinweise mitgezählt, mindestens problems.unitSummaryMin) und nicht, nachdem der Benutzer sie für diese Unit
-//   geschlossen hat.
-// - Was sie zeigt (TAtlasUnitSummaryView): die Zahlen der Fehler, Warnungen und Hinweise aus der Diagnose
-//   (TAtlasInlineDiagnostics.Counts, wie die Statusleiste) und die zwei Zahlen des Servers (TAtlasUnitFacts: sicher
-//   behebbar, in der Baseline).
-// - Geschlossene Leisten (TAtlasUnitSummaryDismissed) gelten je Unit bis zum Ende der Sitzung.
-// Mit problems.update save oder manual wirkt sie wie die Statusleiste: Sie zeigt den Stand der letzten Prüfung.
+﻿/// <summary>Leiste mit den Befundzahlen einer Unit oben im Editor, die Entscheidung ohne VCL und Open Tools
+/// API.</summary>
+/// <remarks>
+/// Leiste mit den Befundzahlen einer Unit oben im Editor (#2571), die Entscheidung ohne VCL und Open Tools API.
+/// - Wann sie erscheint (TAtlasUnitSummaryPlan.Shown): mit problems.unitSummary, erst nach der ersten vollständigen
+///   Prüfung der Unit (ein Teilergebnis des Servers zählt nicht), nur wenn es etwas zu sagen gibt (Zahl der Befunde,
+///   Hinweise mitgezählt, mindestens problems.unitSummaryMin) und nicht, nachdem der Benutzer sie für diese Unit
+///   geschlossen hat.
+/// - Was sie zeigt (TAtlasUnitSummaryView): die Zahlen der Fehler, Warnungen und Hinweise aus der Diagnose
+///   (TAtlasInlineDiagnostics.Counts, wie die Statusleiste) und die zwei Zahlen des Servers (TAtlasUnitFacts: sicher
+///   behebbar, in der Baseline).
+/// - Geschlossene Leisten (TAtlasUnitSummaryDismissed) gelten je Unit bis zum Ende der Sitzung.
+/// Mit problems.update save oder manual wirkt sie wie die Statusleiste: Sie zeigt den Stand der letzten Prüfung.
+/// </remarks>
+unit Atlas.Plugin.Problems.UnitSummary;
 
 interface
 
@@ -28,6 +31,8 @@ type
     /// <summary>Kann die Sammelkorrektur gestartet werden (Modul Prüfregeln läuft, fix.bulk an)? Setzt, wer die
     /// Leiste zeigt; ohne gibt es den Knopf „Alle behebbaren beheben“ nicht.</summary>
     FixOffered: Boolean;
+    /// <summary>Stand aus den Zahlen der Diagnose ACounts und dem Wissen des Servers AFacts, ohne
+    /// Sammelkorrektur.</summary>
     class function Create(const ACounts: TAtlasProblemCounts; const AFacts: TAtlasUnitFacts): TAtlasUnitSummaryView;
       static;
     /// <summary>Haben beide Stände dieselben Zahlen? (Dann zeichnet die Leiste nicht neu.)</summary>
@@ -60,6 +65,7 @@ type
     FFacts: TDictionary<string, TAtlasUnitFacts>;
     FAsked: TDictionary<string, string>;
   public
+    /// <summary>Leere Ablage.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Antwort zur Prüfung AResultId von AFileName. AWanted: problems.unitSummary war an, als sie
@@ -70,7 +76,9 @@ type
     function Facts(const AFileName: string): TAtlasUnitFacts;
     /// <summary>Gilt AResultId als vollständige Prüfung, zu der der Server noch nicht gefragt wurde?</summary>
     function Due(const AFileName, AResultId: string): Boolean;
+    /// <summary>Vergisst Zahlen und Anfrage von AFileName.</summary>
     procedure Forget(const AFileName: string);
+    /// <summary>Vergisst alle Dateien.</summary>
     procedure Clear;
   end;
 
@@ -79,10 +87,14 @@ type
   private
     FFiles: TDictionary<string, Boolean>;
   public
+    /// <summary>Keine geschlossenen Leisten.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Merkt, dass der Benutzer die Leiste von AFileName geschlossen hat.</summary>
     procedure Dismiss(const AFileName: string);
+    /// <summary>Hat der Benutzer die Leiste von AFileName geschlossen?</summary>
     function Contains(const AFileName: string): Boolean;
+    /// <summary>Vergisst alle geschlossenen Leisten.</summary>
     procedure Clear;
   end;
 

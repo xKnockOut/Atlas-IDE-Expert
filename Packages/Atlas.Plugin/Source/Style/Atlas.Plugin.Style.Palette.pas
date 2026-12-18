@@ -1,10 +1,12 @@
-﻿unit Atlas.Plugin.Style.Palette;
-
-// Farbrollen von Atlas (#411, #421) nach dem Entwurf "Atlas-Oberfläche":
-// fester Akzent in griechischem Blau, alles andere je nach Hell- oder
-// Dunkelmodus. Auswahl und Flächen ergeben sich wie im Entwurf durch Mischen
-// des Akzents mit dem Hintergrund. Die Oberfläche verwendet nur diese Rollen,
-// keine fest verdrahteten Farben.
+﻿/// <summary>Farbrollen von Atlas (#411, #421) für Hell- und Dunkelmodus mit festem Akzent.</summary>
+/// <remarks>
+/// Farbrollen von Atlas (#411, #421) nach dem Entwurf "Atlas-Oberfläche":
+/// fester Akzent in griechischem Blau, alles andere je nach Hell- oder
+/// Dunkelmodus. Auswahl und Flächen ergeben sich wie im Entwurf durch Mischen
+/// des Akzents mit dem Hintergrund. Die Oberfläche verwendet nur diese Rollen,
+/// keine fest verdrahteten Farben.
+/// </remarks>
+unit Atlas.Plugin.Style.Palette;
 
 interface
 
@@ -79,8 +81,11 @@ type
     class function ParseColor(const AText: string; out AColor: TAtlasColor): Boolean; static;
     /// <summary>„#RRGGBB,…“ mit genau fünf Farben in Reihenfolge der Tiefe.</summary>
     class function ParsePairs(const AText: string; out APairs: TAtlasPairColors): Boolean; static;
+    /// <summary>Paarfarben als „#RRGGBB,…“ in Reihenfolge der Tiefe, Gegenstück zu ParsePairs.</summary>
     class function PairsText(const APairs: TAtlasPairColors): string; static;
+    /// <summary>Farbrollen für den Hellmodus.</summary>
     class function Light: TAtlasColors; static;
+    /// <summary>Farbrollen für den Dunkelmodus.</summary>
     class function Dark: TAtlasColors; static;
     /// <summary>Light oder Dark, je nachdem ob ABackground (Fensterfarbe der IDE) dunkel ist.</summary>
     class function ForBackground(ABackground: TAtlasColor): TAtlasColors; static;

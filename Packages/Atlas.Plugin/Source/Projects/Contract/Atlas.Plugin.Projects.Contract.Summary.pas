@@ -1,8 +1,11 @@
-﻿unit Atlas.Plugin.Projects.Contract.Summary;
-
-// Datentypen der Projekt-Zusammenfassung (#592) als Vertrag: Die Willkommensseite und andere Features tragen sie
-// in den Signaturen ihrer Schnittstellen. Lesen und Schreiben der JSON-Datei bleibt in
-// Atlas.Plugin.Projects.Summary und Atlas.Plugin.Projects.Summary.Sections; beide führen die Namen als Alias weiter.
+﻿/// <summary>Datentypen der Projekt-Zusammenfassung als Vertrag, damit Features sie in ihren Schnittstellen tragen
+/// dürfen.</summary>
+/// <remarks>
+/// Datentypen der Projekt-Zusammenfassung (#592) als Vertrag: Die Willkommensseite und andere Features tragen sie
+/// in den Signaturen ihrer Schnittstellen. Lesen und Schreiben der JSON-Datei bleibt in
+/// Atlas.Plugin.Projects.Summary und Atlas.Plugin.Projects.Summary.Sections; beide führen die Namen als Alias weiter.
+/// </remarks>
+unit Atlas.Plugin.Projects.Contract.Summary;
 
 interface
 
@@ -55,6 +58,7 @@ type
     UncertainDefineCount: Integer;
     /// <summary>Unbekannte Makros übersprungener Such- und Bibliothekspfade.</summary>
     SkippedMacros: TArray<string>;
+    /// <summary>Abschnitt ohne Werte und ohne Listen.</summary>
     class function Empty: TAtlasProjectSetup; static;
     /// <summary>Die letzte Prüfung lief und fand nichts Sicheres (unsichere Funde zählen nicht).</summary>
     function PathsClean: Boolean;
@@ -105,9 +109,11 @@ type
     Failures: TArray<TAtlasProjectTestFailure>;
     /// <summary>Die langsamsten Tests, der langsamste zuerst; höchstens cMaxSlowest (#1772).</summary>
     Slowest: TArray<TAtlasProjectSlowTest>;
+    /// <summary>Abschnitt ohne Lauf und ohne Listen.</summary>
     class function Empty: TAtlasProjectTests; static;
     /// <summary>Namen der gespeicherten fehlgeschlagenen Tests ohne Doppelte, für --run.</summary>
     function FailedTests: TArray<string>;
+    /// <summary>Zahl aller Tests: bestanden, fehlgeschlagen, mit Fehler und übersprungen.</summary>
     function Total: Integer;
   end;
 
@@ -142,6 +148,7 @@ type
     /// <summary>Regel-IDs der Verstöße ohne Doppelte, z. B. release-debug-define.</summary>
     Rules: TArray<string>;
     Builds: TArray<TAtlasProjectReleaseBuild>;
+    /// <summary>Abschnitt ohne Regeln und ohne Builds.</summary>
     class function Empty: TAtlasProjectRelease; static;
     /// <summary>Version des letzten erfolgreichen Release-Builds von AConfiguration/APlatform; '' = keiner.
     /// </summary>
@@ -158,6 +165,7 @@ type
   TAtlasProjectGateKind = record
     Rule: string;
     Count: Integer;
+    /// <summary>Regel ARule mit ACount Treffern.</summary>
     class function Create(const ARule: string; ACount: Integer): TAtlasProjectGateKind; static;
   end;
 
@@ -189,6 +197,7 @@ type
   public
     Known: Boolean;
     Overrides: TArray<TAtlasProjectGateOverride>;
+    /// <summary>Abschnitt ohne Ausnahmen.</summary>
     class function Empty: TAtlasProjectGate; static;
     /// <summary>Merkt AEntry vorn; der Grund verliert Zeilenumbrüche und wird gekürzt, die Befundarten werden
     /// begrenzt; bei mehr als cMaxOverrides fallen die ältesten weg.</summary>
@@ -217,6 +226,7 @@ type
     /// <summary>Letzter gelungener Abruf (UTC); 0 = noch keiner. Build gilt für diesen Stand.</summary>
     At: TDateTime;
     Build: TAtlasCiBuild;
+    /// <summary>Abschnitt ohne Job und ohne Build.</summary>
     class function Empty: TAtlasProjectCi; static;
     /// <summary>Der Stand gehört zu AJob (Anbieter, Server, Job und Branch gleich).</summary>
     function Matches(const AJob: TAtlasCiJob): Boolean;
@@ -231,6 +241,7 @@ type
     Column: Integer;
     Code: string;
     Text: string;
+    /// <summary>Ohne Datei?</summary>
     function IsEmpty: Boolean;
   end;
 
@@ -252,6 +263,7 @@ type
     /// <summary>Commits vor bzw. hinter dem Upstream; -1 unbekannt.</summary>
     Ahead: Integer;
     Behind: Integer;
+    /// <summary>Unbekannter Stand; Zähler -1 (unbekannt).</summary>
     class function Empty: TAtlasProjectVcs; static;
     /// <summary>Gehört zu einer Arbeitskopie (Git oder SVN).</summary>
     function InWorkingCopy: Boolean;
@@ -299,6 +311,7 @@ type
     First: TAtlasProjectLocation;
     /// <summary>Vergleichsstände der letzten erfolgreichen Builds (#2637), der neueste vorn.</summary>
     References: TArray<TAtlasProjectBuildReference>;
+    /// <summary>Abschnitt ohne Werte.</summary>
     class function Empty: TAtlasProjectBuild; static;
     /// <summary>Der Stand zu Konfiguration, Plattform und Art (Groß- und Kleinschreibung egal).</summary>
     function ReferenceOf(const AConfiguration, APlatform, AKind: string;
@@ -314,6 +327,7 @@ type
     At: TDateTime;
     Errors: Integer;
     First: TAtlasProjectLocation;
+    /// <summary>Abschnitt ohne Werte.</summary>
     class function Empty: TAtlasProjectCheck; static;
   end;
 
@@ -334,6 +348,7 @@ type
     Maximum: TAtlasMetricNumbers;
     /// <summary>Methoden über dem Grenzwert je Kennzahl.</summary>
     Exceeded: TAtlasMetricNumbers;
+    /// <summary>Abschnitt ohne Werte.</summary>
     class function Empty: TAtlasProjectMetrics; static;
   end;
 
@@ -349,6 +364,7 @@ type
     /// <summary>Marken der offenen Einträge (TODO, FIXME …); Anzahl in KeywordCounts.</summary>
     Keywords: TArray<string>;
     KeywordCounts: TArray<Integer>;
+    /// <summary>Abschnitt ohne Marken und Zähler.</summary>
     class function Empty: TAtlasProjectTodos; static;
   end;
 
@@ -357,6 +373,7 @@ type
     Known: Boolean;
     At: TDateTime;
     NewHits: Integer;
+    /// <summary>Abschnitt ohne Werte.</summary>
     class function Empty: TAtlasProjectRules; static;
   end;
 
@@ -387,6 +404,7 @@ type
     /// <summary>Treffer je Regel (klein, nach Name) beim Lesen der Datei (#2606); wird nicht gespeichert, sondern
     /// geht in den Messpunkt des Builds.</summary>
     Rules: TArray<TAtlasRuleCount>;
+    /// <summary>Abschnitt ohne Werte.</summary>
     class function Empty: TAtlasProjectBaseline; static;
   end;
 
@@ -419,8 +437,11 @@ type
     BaselineTotal: Integer;
     /// <summary>Treffer je Regel, nach Name; leer bei älteren Punkten, die nur die Gesamtzahl kennen.</summary>
     BaselineRules: TArray<TAtlasRuleCount>;
+    /// <summary>Messpunkt zum Zeitpunkt AAtUtc (UTC) für den Build ABuild, ohne Werte.</summary>
     class function Create(AAtUtc: TDateTime; ABuild: Integer): TAtlasTrendPoint; static;
+    /// <summary>Setzt den Wert der Reihe ASeries in Zehnteln.</summary>
     procedure SetValue(ASeries: TAtlasTrendSeries; ATenths: Integer);
+    /// <summary>Entfernt den Wert der Reihe ASeries.</summary>
     procedure Clear(ASeries: TAtlasTrendSeries);
     /// <summary>Größe der Baseline als Lücke.</summary>
     procedure ClearBaseline;
@@ -432,6 +453,7 @@ type
     /// <summary>Builds bisher; Nummer des nächsten Punkts ist Builds + 1.</summary>
     Builds: Integer;
     Points: TArray<TAtlasTrendPoint>;
+    /// <summary>Verlauf ohne Punkte.</summary>
     class function Empty: TAtlasProjectTrends; static;
   end;
 
@@ -458,6 +480,7 @@ type
     Ci: TAtlasProjectCi;
     /// <summary>Gelesener Text der Datei; ToJson behält daraus alle unbekannten Felder.</summary>
     Raw: string;
+    /// <summary>Zusammenfassung des Projekts AProject mit leeren Abschnitten.</summary>
     class function Create(const AProject: string): TAtlasProjectSummary; static;
     /// <summary>Dateiname ohne Endung.</summary>
     function Name: string;

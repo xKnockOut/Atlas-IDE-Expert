@@ -1,25 +1,28 @@
-﻿unit Atlas.Plugin.Updates.Install;
-
-// Update installieren (#1519, „beim Beenden installieren“), ohne
-// IDE und ohne Prozesse:
-// - updates.install: ask bietet ein gefundenes Update an, auto bereitet es
-//   ohne Frage vor (nicht bei einer neuen Hauptversion), off meldet es nur
-//   wie bisher (#495).
-// - Vorbereitet wird unsichtbar mit „AtlasUpdate.exe prepare“ in
-//   %LOCALAPPDATA%\Atlas\Updates\<Version> (Stand in state.json), eingespielt
-//   beim Schließen der IDE mit „apply“ in einer sichtbaren Konsole; das
-//   Ergebnis (result.json) meldet das Plugin beim nächsten Start.
-// - Nicht über das Plugin: Installation über GetIt (GetIt verwaltet die
-//   Dateien), ohne AtlasUpdate.exe neben AtlasServer.exe und außerhalb eines
-//   Release-Ordners (<Ziel>\Win32 bzw. \Win64, etwa beim Bauen aus dem
-//   Repository). Dann bleibt es beim Hinweis mit Link (#495).
-// - Gibt es für die IDE kein Paket, baut AtlasUpdate.exe aus dem Quelltext
-//   nur nach Bestätigung (--allow-source): Ohne sie endet „prepare“ mit
-//   sourceConfirm, und das Plugin fragt, weil ein so gebautes Update nicht
-//   an den Herausgeber gebunden ist. Auch auto baut nie ohne Frage.
-// - Kanal: updates.channel = prerelease oder eine installierte
-//   Vorabversion fragt die Versionsdatei der Vorabversionen, sonst die der
-//   stabilen Versionen.
+﻿/// <summary>Update installieren (#1519, „beim Beenden installieren“): Entscheidungen und Pfade, ohne IDE und ohne
+/// Prozesse.</summary>
+/// <remarks>
+/// Update installieren (#1519, „beim Beenden installieren“), ohne
+/// IDE und ohne Prozesse:
+/// - updates.install: ask bietet ein gefundenes Update an, auto bereitet es
+///   ohne Frage vor (nicht bei einer neuen Hauptversion), off meldet es nur
+///   wie bisher (#495).
+/// - Vorbereitet wird unsichtbar mit „AtlasUpdate.exe prepare“ in
+///   %LOCALAPPDATA%\Atlas\Updates\&lt;Version&gt; (Stand in state.json), eingespielt
+///   beim Schließen der IDE mit „apply“ in einer sichtbaren Konsole; das
+///   Ergebnis (result.json) meldet das Plugin beim nächsten Start.
+/// - Nicht über das Plugin: Installation über GetIt (GetIt verwaltet die
+///   Dateien), ohne AtlasUpdate.exe neben AtlasServer.exe und außerhalb eines
+///   Release-Ordners (&lt;Ziel&gt;\Win32 bzw. \Win64, etwa beim Bauen aus dem
+///   Repository). Dann bleibt es beim Hinweis mit Link (#495).
+/// - Gibt es für die IDE kein Paket, baut AtlasUpdate.exe aus dem Quelltext
+///   nur nach Bestätigung (--allow-source): Ohne sie endet „prepare“ mit
+///   sourceConfirm, und das Plugin fragt, weil ein so gebautes Update nicht
+///   an den Herausgeber gebunden ist. Auch auto baut nie ohne Frage.
+/// - Kanal: updates.channel = prerelease oder eine installierte
+///   Vorabversion fragt die Versionsdatei der Vorabversionen, sonst die der
+///   stabilen Versionen.
+/// </remarks>
+unit Atlas.Plugin.Updates.Install;
 
 interface
 
@@ -62,10 +65,14 @@ type
     class function ChannelUrl(const AChannel, AInstalled: string): string; static;
     /// <summary>ALocalAppData\Atlas\Updates.</summary>
     class function UpdatesRoot(const ALocalAppData: string): string; static;
+    /// <summary>Ordner der vorbereiteten Version AVersion unter ARoot.</summary>
     class function StagingDir(const ARoot, AVersion: string): string; static;
     /// <summary>Atlas-Ordner: eine Ebene über dem Ordner der BPL.</summary>
     class function TargetOf(const APluginDir: string): string; static;
+    /// <summary>Pfad von AtlasUpdate.exe im Atlas-Ordner über APluginDir.</summary>
     class function UpdaterOf(const APluginDir: string): string; static;
+    /// <summary>Warum kein Update möglich ist: GetIt-Installation, kein Release-Ordner der Plattform, kein
+    /// AtlasUpdate.exe; sonst None.</summary>
     class function Blocked(const AEnvironment: TAtlasUpdateEnvironment): TAtlasUpdateBlock; static;
     /// <summary>Andere Hauptversion als die installierte (Änderungen lesen, nie ohne Frage).</summary>
     class function IsMajorJump(const AInstalled, AVersion: string): Boolean; static;

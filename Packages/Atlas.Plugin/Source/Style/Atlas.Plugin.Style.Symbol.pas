@@ -1,12 +1,14 @@
-﻿unit Atlas.Plugin.Style.Symbol;
-
-// Atlas-Symbol G1a (#751): welche Bildgröße und welche Variante wo gezeigt
-// wird. Die Bilder liegen als PNG-Ressourcen (RCDATA) im Plugin, je Variante
-// in den Größen aus Sizes; die Namen bildet ResourceName. Die Größe richtet
-// sich nach der logischen Größe (bei 96 dpi) und der Pixeldichte: die
-// kleinste vorhandene, die mindestens so groß ist; über 256 px die größte.
-// Hell und Dunkel nach dem Hintergrund (TAtlasColorMath.IsDark): auf dunklem
-// Grund die dunkle Variante (helles A).
+﻿/// <summary>Atlas-Symbol G1a (#751): Bildgröße, Variante und Ressourcenname je Einsatzort.</summary>
+/// <remarks>
+/// Atlas-Symbol G1a (#751): welche Bildgröße und welche Variante wo gezeigt
+/// wird. Die Bilder liegen als PNG-Ressourcen (RCDATA) im Plugin, je Variante
+/// in den Größen aus Sizes; die Namen bildet ResourceName. Die Größe richtet
+/// sich nach der logischen Größe (bei 96 dpi) und der Pixeldichte: die
+/// kleinste vorhandene, die mindestens so groß ist; über 256 px die größte.
+/// Hell und Dunkel nach dem Hintergrund (TAtlasColorMath.IsDark): auf dunklem
+/// Grund die dunkle Variante (helles A).
+/// </remarks>
+unit Atlas.Plugin.Style.Symbol;
 
 interface
 
@@ -35,6 +37,7 @@ type
     class function SizeFor(ALogicalSize, APixelsPerInch: Integer): Integer; static;
     /// <summary>Dunkel auf dunklem Hintergrund, sonst Hell.</summary>
     class function VariantFor(ABackground: TAtlasColor): TAtlasSymbolVariant; overload; static;
+    /// <summary>Dunkel im dunklen Thema, sonst Hell.</summary>
     class function VariantFor(ADarkTheme: Boolean): TAtlasSymbolVariant; overload; static;
     /// <summary>Name der PNG-Ressource, z. B. ATLAS_DUNKEL_32.</summary>
     class function ResourceName(AVariant: TAtlasSymbolVariant; ASize: Integer): string; static;

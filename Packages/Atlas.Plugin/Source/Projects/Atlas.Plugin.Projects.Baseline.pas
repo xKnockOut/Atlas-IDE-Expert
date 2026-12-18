@@ -1,37 +1,39 @@
-﻿unit Atlas.Plugin.Projects.Baseline;
-
-// Baseline des Projekts im Plugin (#97), ohne VCL und Open Tools API.
-// - Befehl „Baseline des Projekts aktualisieren“ (Atlas.UpdateBaseline):
-//   Argumente für den Serverbefehl atlas.updateBaseline und dessen Antwort
-//   mit den Zählern (TAtlasBaselineUpdate).
-// - Zustand der Datei im Projektordner (TAtlasBaselineState): atlas-baseline.json,
-//   sonst der frühere Name delphi-lsp-baseline.json; Einträge, Treffer und
-//   Einträge ohne Datei. Das Plugin liest ihn vor dem Aktualisieren (Rückfrage
-//   zu den Einträgen ohne Datei, bevor sie entfernt werden) und nach jedem
-//   Build für den Abschnitt "baseline" der Projekt-Zusammenfassung
-//   (Projektverlauf #758, Einrichtung #759).
-// - Ordner (#758): Der Server schreibt die Baseline in den Ordner des
-//   Arbeitsbereichs, zu dem das Projekt gehört; das Plugin liest sie im
-//   Projektordner. In RAD Studio ist das derselbe Ordner: Das Plugin meldet
-//   jedes Projekt der Gruppe als eigenen Arbeitsbereich (Ordner der .dproj).
-//   Abweichen kann er nur über Ausweichwege des Servers (Projekt noch nicht
-//   als Arbeitsbereich bekannt). WrittenElsewhere erkennt das an der Antwort
-//   ("file"); das Plugin meldet es dann und liest weiter den Projektordner.
-//
-// Pfade in der Baseline sind relativ zum Ordner der Datei und mit „/“
-// getrennt; zum Prüfen setzt StateOf sie mit „\“ an den Ordner (das Plugin
-// läuft nur unter Windows). Dateizugriffe kommen von außen (Tests ohne Platte);
-// StateOnDisk ist die dünne Hülle mit der Platte für Base und das Modul
-// Prüfregeln (#1455).
-//
-// Antwort von atlas.updateBaseline (Format 1):
-//   {"format": 1, "file": "C:\\Projekte\\Kasse\\atlas-baseline.json",
-//    "previous": "none|valid|invalid",
-//    "setAside": "C:\\Projekte\\Kasse\\atlas-baseline.json.defekt" (nur nach
-//    "invalid": die unbrauchbare bisherige Datei),
-//    "skipped": 0, "total": 120, "files": 40,
-//    "added": 3, "removed": 5, "unchanged": 117, "completed": 0,
-//    "orphaned": {"count": 2, "entries": [{"path": "Alt/U.pas", "count": 2}]}}
+﻿/// <summary>Baseline des Projekts im Plugin ohne VCL und Open Tools API: Aktualisieren und Zustand der Datei.</summary>
+/// <remarks>
+/// Baseline des Projekts im Plugin (#97), ohne VCL und Open Tools API.
+/// - Befehl „Baseline des Projekts aktualisieren“ (Atlas.UpdateBaseline):
+///   Argumente für den Serverbefehl atlas.updateBaseline und dessen Antwort
+///   mit den Zählern (TAtlasBaselineUpdate).
+/// - Zustand der Datei im Projektordner (TAtlasBaselineState): atlas-baseline.json,
+///   sonst der frühere Name delphi-lsp-baseline.json; Einträge, Treffer und
+///   Einträge ohne Datei. Das Plugin liest ihn vor dem Aktualisieren (Rückfrage
+///   zu den Einträgen ohne Datei, bevor sie entfernt werden) und nach jedem
+///   Build für den Abschnitt "baseline" der Projekt-Zusammenfassung
+///   (Projektverlauf #758, Einrichtung #759).
+/// - Ordner (#758): Der Server schreibt die Baseline in den Ordner des
+///   Arbeitsbereichs, zu dem das Projekt gehört; das Plugin liest sie im
+///   Projektordner. In RAD Studio ist das derselbe Ordner: Das Plugin meldet
+///   jedes Projekt der Gruppe als eigenen Arbeitsbereich (Ordner der .dproj).
+///   Abweichen kann er nur über Ausweichwege des Servers (Projekt noch nicht
+///   als Arbeitsbereich bekannt). WrittenElsewhere erkennt das an der Antwort
+///   ("file"); das Plugin meldet es dann und liest weiter den Projektordner.
+///
+/// Pfade in der Baseline sind relativ zum Ordner der Datei und mit „/“
+/// getrennt; zum Prüfen setzt StateOf sie mit „\“ an den Ordner (das Plugin
+/// läuft nur unter Windows). Dateizugriffe kommen von außen (Tests ohne Platte);
+/// StateOnDisk ist die dünne Hülle mit der Platte für Base und das Modul
+/// Prüfregeln (#1455).
+///
+/// Antwort von atlas.updateBaseline (Format 1):
+///   {"format": 1, "file": "C:\\Projekte\\Kasse\\atlas-baseline.json",
+///    "previous": "none|valid|invalid",
+///    "setAside": "C:\\Projekte\\Kasse\\atlas-baseline.json.defekt" (nur nach
+///    "invalid": die unbrauchbare bisherige Datei),
+///    "skipped": 0, "total": 120, "files": 40,
+///    "added": 3, "removed": 5, "unchanged": 117, "completed": 0,
+///    "orphaned": {"count": 2, "entries": [{"path": "Alt/U.pas", "count": 2}]}}
+/// </remarks>
+unit Atlas.Plugin.Projects.Baseline;
 
 interface
 

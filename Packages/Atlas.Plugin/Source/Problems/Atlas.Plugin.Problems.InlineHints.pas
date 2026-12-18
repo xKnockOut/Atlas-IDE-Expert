@@ -1,24 +1,27 @@
-﻿unit Atlas.Plugin.Problems.InlineHints;
-
-// Fehlertext am Zeilenende (#509), ohne VCL und Open Tools API:
-// - Mode: editor.inlineDiagnostics (off, errors, errorsAndWarnings, all).
-// - Pick: je Zeile die schwerste Diagnose, die mit ihrer ersten Zeile hier
-//   beginnt und zum Modus passt; die übrigen passenden zählen als „(+n)“.
-//   Abblendungen (inaktive Zweige, uses-Hinweise) sind keine Befunde.
-// - Caption: erste Zeile der Meldung, auf MaxChars gekürzt („…“), dahinter
-//   „(+n)“. Ein fehlgeschlagener Test mit Details (Quelle DUnitX, an der
-//   Assert-Zeile, #1771) zeigt stattdessen den kurzen Text daraus
-//   („erwartet 4, erhalten 3“).
-//   Hat der Befund genau eine weitere Stelle in derselben Datei (#2569, z. B. die Freigabe bei use-after-free),
-//   steht dahinter ein Hinweis auf ihre Zeile („→ Zeile 12“); mehrere oder eine Stelle in einer anderen Unit
-//   lassen die Zeile unverändert (RelatedLine).
-// - IsShortTest: solche Testmeldung; der Maler zeigt sie grau.
-// - Counts: Fehler, Warnungen und Hinweise (Info zählt als Hinweis) wie in der
-//   Liste „Atlas-Probleme“ (ohne Compilermeldungen) für die Statusleiste.
-// - Next: nächster bzw. vorheriger Befund in der Datei ab der Cursorstelle,
-//   am Ende wieder von vorn.
-// - TypingPause: In der Cursorzeile erscheint der Text erst eine Sekunde nach
-//   dem letzten Tastendruck.
+﻿/// <summary>Fehlertext am Zeilenende ohne VCL und Open Tools API: Modus, schwerste Diagnose je Zeile und
+/// Beschriftung.</summary>
+/// <remarks>
+/// Fehlertext am Zeilenende (#509), ohne VCL und Open Tools API:
+/// - Mode: editor.inlineDiagnostics (off, errors, errorsAndWarnings, all).
+/// - Pick: je Zeile die schwerste Diagnose, die mit ihrer ersten Zeile hier
+///   beginnt und zum Modus passt; die übrigen passenden zählen als „(+n)“.
+///   Abblendungen (inaktive Zweige, uses-Hinweise) sind keine Befunde.
+/// - Caption: erste Zeile der Meldung, auf MaxChars gekürzt („…“), dahinter
+///   „(+n)“. Ein fehlgeschlagener Test mit Details (Quelle DUnitX, an der
+///   Assert-Zeile, #1771) zeigt stattdessen den kurzen Text daraus
+///   („erwartet 4, erhalten 3“).
+///   Hat der Befund genau eine weitere Stelle in derselben Datei (#2569, z. B. die Freigabe bei use-after-free),
+///   steht dahinter ein Hinweis auf ihre Zeile („→ Zeile 12“); mehrere oder eine Stelle in einer anderen Unit
+///   lassen die Zeile unverändert (RelatedLine).
+/// - IsShortTest: solche Testmeldung; der Maler zeigt sie grau.
+/// - Counts: Fehler, Warnungen und Hinweise (Info zählt als Hinweis) wie in der
+///   Liste „Atlas-Probleme“ (ohne Compilermeldungen) für die Statusleiste.
+/// - Next: nächster bzw. vorheriger Befund in der Datei ab der Cursorstelle,
+///   am Ende wieder von vorn.
+/// - TypingPause: In der Cursorzeile erscheint der Text erst eine Sekunde nach
+///   dem letzten Tastendruck.
+/// </remarks>
+unit Atlas.Plugin.Problems.InlineHints;
 
 interface
 
@@ -42,6 +45,7 @@ type
     Warnings: Integer;
     /// <summary>Hinweise und Informationen.</summary>
     Hints: Integer;
+    /// <summary>Alle Diagnosen: Fehler, Warnungen und Hinweise.</summary>
     function Total: Integer;
   end;
 
@@ -53,6 +57,7 @@ type
   public
     /// <summary>Modus aus dem Namen der Einstellung (ohne Groß-/Kleinschreibung); Unbekanntes = Errors.</summary>
     class function ModeOf(const AName: string): TAtlasInlineDiagnosticsMode; static;
+    /// <summary>Name des Modus AMode in der Einstellung editor.inlineDiagnostics.</summary>
     class function ModeName(AMode: TAtlasInlineDiagnosticsMode): string; static;
     /// <summary>Zeigt AMode Diagnosen mit ASeverity?</summary>
     class function Shows(AMode: TAtlasInlineDiagnosticsMode; ASeverity: TAtlasProblemSeverity): Boolean; static;

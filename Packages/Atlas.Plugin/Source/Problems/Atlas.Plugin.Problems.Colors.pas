@@ -1,13 +1,15 @@
-﻿unit Atlas.Plugin.Problems.Colors;
-
-// Farbe eines Problems: eine Stelle für Wellenlinie im Editor und
-// Problemzeile im Hover-Tooltip. Fehler, Warnung, Info nach Schweregrad,
-// Hinweise gedämpft; blasse Probleme (Text seither geändert) mit AtlasMixFaded
-// über der Fläche gemischt. Eigene Unit, damit Contract frei von Style bleibt.
-// Fenster „Atlas-Prüfung“ (#1108): Text und Symbole nicht geöffneter Units
-// ausgegraut (Text mit mindestens 4,5 : 1 Kontrast, Symbole aufgehellt in
-// derselben Form), Zeilen der aktiven Unit leicht in Akzentfarbe hinterlegt.
-// Neu dazugekommene Befunde kurz in Warnfarbe hinterlegt, ebenso je Thema.
+﻿/// <summary>Farbe eines Problems für Wellenlinie, Hover-Tooltip und Fenster „Atlas-Prüfung“.</summary>
+/// <remarks>
+/// Farbe eines Problems: eine Stelle für Wellenlinie im Editor und
+/// Problemzeile im Hover-Tooltip. Fehler, Warnung, Info nach Schweregrad,
+/// Hinweise gedämpft; blasse Probleme (Text seither geändert) mit AtlasMixFaded
+/// über der Fläche gemischt. Eigene Unit, damit Contract frei von Style bleibt.
+/// Fenster „Atlas-Prüfung“ (#1108): Text und Symbole nicht geöffneter Units
+/// ausgegraut (Text mit mindestens 4,5 : 1 Kontrast, Symbole aufgehellt in
+/// derselben Form), Zeilen der aktiven Unit leicht in Akzentfarbe hinterlegt.
+/// Neu dazugekommene Befunde kurz in Warnfarbe hinterlegt, ebenso je Thema.
+/// </remarks>
+unit Atlas.Plugin.Problems.Colors;
 
 interface
 

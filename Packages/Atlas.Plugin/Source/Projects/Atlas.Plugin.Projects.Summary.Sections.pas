@@ -1,11 +1,15 @@
-﻿unit Atlas.Plugin.Projects.Summary.Sections;
-
-// Abschnitte "setup" (#759), "tests" (#69, mit den langsamsten Tests #1772),
-// "release" (#533), "gate" (#2639) und "ci" (#763) sowie die Vergleichsstände "references" im Abschnitt "build" (#2637)
-// der Projekt-Zusammenfassung (#592), ohne VCL und Open Tools API: Typen,
-// Lesen aus und Schreiben nach JSON. Unbekannte Felder bleiben beim Schreiben
-// erhalten. Atlas.Plugin.Projects.Summary gibt die Typen unter gleichem Namen
-// weiter; das Format steht dort.
+﻿/// <summary>Abschnitte setup, tests, release, gate, ci und references der Projekt-Zusammenfassung lesen und
+/// schreiben.</summary>
+/// <remarks>
+/// Abschnitte "setup" (#759), "tests" (#69, mit den langsamsten Tests #1772),
+/// "release" (#533), "gate" (#2639) und "ci" (#763) sowie die Vergleichsstände "references" im Abschnitt "build"
+/// (#2637)
+/// der Projekt-Zusammenfassung (#592), ohne VCL und Open Tools API: Typen,
+/// Lesen aus und Schreiben nach JSON. Unbekannte Felder bleiben beim Schreiben
+/// erhalten. Atlas.Plugin.Projects.Summary gibt die Typen unter gleichem Namen
+/// weiter; das Format steht dort.
+/// </remarks>
+unit Atlas.Plugin.Projects.Summary.Sections;
 
 interface
 
@@ -33,23 +37,29 @@ type
   private
     /// <summary>Liste "slowest" des Abschnitts "tests" (#1772).</summary>
     class function SlowestOf(ASection: TJSONObject): TArray<TAtlasProjectSlowTest>; static;
+    /// <summary>Liste "slowest" zu ASlowest.</summary>
     class function SlowestJson(const ASlowest: TArray<TAtlasProjectSlowTest>): TJSONArray; static;
   public
     /// <summary>Abschnitt "setup"; Empty ohne Abschnitt.</summary>
     class function SetupOf(ASection: TJSONObject): TAtlasProjectSetup; static;
+    /// <summary>Abschnitt "setup" zu ASetup, mit den unbekannten Feldern aus AOriginal.</summary>
     class function SetupJson(const ASetup: TAtlasProjectSetup; AOriginal: TJSONObject): TJSONObject; static;
     /// <summary>Abschnitt "tests"; Empty ohne Abschnitt.</summary>
     class function TestsOf(ASection: TJSONObject): TAtlasProjectTests; static;
+    /// <summary>Abschnitt "tests" zu ATests, mit den unbekannten Feldern aus AOriginal.</summary>
     class function TestsJson(const ATests: TAtlasProjectTests; AOriginal: TJSONObject): TJSONObject; static;
     /// <summary>Abschnitt "release"; Empty ohne Abschnitt.</summary>
     class function ReleaseOf(ASection: TJSONObject): TAtlasProjectRelease; static;
+    /// <summary>Abschnitt "release" zu ARelease, mit den unbekannten Feldern aus AOriginal.</summary>
     class function ReleaseJson(const ARelease: TAtlasProjectRelease; AOriginal: TJSONObject): TJSONObject; static;
     /// <summary>Abschnitt "gate" (#2639); Empty ohne Abschnitt. Einträge ohne Grund fallen weg, die Liste ist auf
     /// cMaxOverrides begrenzt.</summary>
     class function GateOf(ASection: TJSONObject): TAtlasProjectGate; static;
+    /// <summary>Abschnitt "gate" zu AGate, mit den unbekannten Feldern aus AOriginal.</summary>
     class function GateJson(const AGate: TAtlasProjectGate; AOriginal: TJSONObject): TJSONObject; static;
     /// <summary>Abschnitt "ci"; Empty ohne Abschnitt.</summary>
     class function CiOf(ASection: TJSONObject): TAtlasProjectCi; static;
+    /// <summary>Abschnitt "ci" zu ACi, mit den unbekannten Feldern aus AOriginal.</summary>
     class function CiJson(const ACi: TAtlasProjectCi; AOriginal: TJSONObject): TJSONObject; static;
     /// <summary>Liste "references" des Abschnitts "build" (#2637); ASection darf nil sein. Einträge ohne Konfiguration
     /// fallen weg, Stände und Schlüssel über die Grenzen des Vertrags auch.</summary>

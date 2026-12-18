@@ -1,10 +1,13 @@
-﻿unit Atlas.Plugin.Registration;
-
-// Gemeinsame Grundlage der Anmeldungen in Base (#1455, Regel 4): Revoke löst
-// eine Anmeldung genau einmal; Detach markiert sie als gelöst, ohne den
-// Besitzer zu rufen, wenn die Ablage vor ihr abgebaut wird (sonst zeigte ein
-// späteres Revoke in freigegebenen Speicher). TAtlasListenerList hält die
-// Hörer einer Ablage mit ihren Anmeldungen.
+﻿/// <summary>Gemeinsame Grundlage der Anmeldungen in Base: genau einmal lösen und Hörer einer Ablage mit ihren
+/// Anmeldungen.</summary>
+/// <remarks>
+/// Gemeinsame Grundlage der Anmeldungen in Base (#1455, Regel 4): Revoke löst
+/// eine Anmeldung genau einmal; Detach markiert sie als gelöst, ohne den
+/// Besitzer zu rufen, wenn die Ablage vor ihr abgebaut wird (sonst zeigte ein
+/// späteres Revoke in freigegebenen Speicher). TAtlasListenerList hält die
+/// Hörer einer Ablage mit ihren Anmeldungen.
+/// </remarks>
+unit Atlas.Plugin.Registration;
 
 interface
 
@@ -19,14 +22,18 @@ type
   private
     FLock: TCriticalSection;
     FRevoked: Boolean;
+    /// <summary>Markiert die Anmeldung als gelöst; True nur für den ersten Aufruf.</summary>
     function TryClaim: Boolean;
   protected
     /// <summary>Löst die Anmeldung bei ihrer Ablage; genau einmal gerufen, nie nach Detach.</summary>
     procedure DoRevoke; virtual; abstract;
   public
+    /// <summary>Offene Anmeldung.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure Revoke;
+    /// <inheritdoc/>
     function IsRevoked: Boolean;
     /// <summary>Ablage abgebaut: als gelöst markieren, ohne DoRevoke.</summary>
     procedure Detach;
@@ -47,6 +54,7 @@ type
     FLock: TCriticalSection;
     FEntries: TList<TEntry>;
   public
+    /// <summary>Leere Liste ohne Hörer.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>AListener mit seiner Anmeldung AItem (deren DoRevoke ruft Remove) aufnehmen; AOwnerId nennt den

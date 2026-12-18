@@ -1,9 +1,12 @@
-﻿unit Atlas.Plugin.Problems.CompilerFixes;
-
-// Sichere Korrekturen für Compilermeldungen über alle Dateien (#2631), die reinen Teile des Plugins: die Meldungen
-// des letzten Builds als Argumente von atlas.server.fixCompilerMessages und die Liste der Meldungen mit sicherer
-// Korrektur aus der Antwort (die Glühbirne in der Meldungsliste). Der Server entscheidet, was „sicher“ heißt (genau
-// eine Korrektur ohne Wahl); Vorschau und Anwenden sind die der Sammelkorrektur (#1352).
+﻿/// <summary>Sichere Korrekturen für Compilermeldungen über alle Dateien: Argumente und Antwort von
+/// atlas.server.fixCompilerMessages.</summary>
+/// <remarks>
+/// Sichere Korrekturen für Compilermeldungen über alle Dateien (#2631), die reinen Teile des Plugins: die Meldungen
+/// des letzten Builds als Argumente von atlas.server.fixCompilerMessages und die Liste der Meldungen mit sicherer
+/// Korrektur aus der Antwort (die Glühbirne in der Meldungsliste). Der Server entscheidet, was „sicher“ heißt (genau
+/// eine Korrektur ohne Wahl); Vorschau und Anwenden sind die der Sammelkorrektur (#1352).
+/// </remarks>
+unit Atlas.Plugin.Problems.CompilerFixes;
 
 interface
 

@@ -1,7 +1,9 @@
-﻿unit Atlas.Plugin.Results.Texts;
-
-// Texte der Zeilen im Ergebnisfenster (#400): Fundstellen und erschlossene Treffer (#1119), Hierarchien,
-// Auswirkungsanalyse (#1120) und Datenfluss (#690). Reine Funktionen, ohne Steuerelemente.
+﻿/// <summary>Texte der Zeilen im Ergebnisfenster: Fundstellen, Hierarchien, Auswirkungsanalyse und Datenfluss.</summary>
+/// <remarks>
+/// Texte der Zeilen im Ergebnisfenster (#400): Fundstellen und erschlossene Treffer (#1119), Hierarchien,
+/// Auswirkungsanalyse (#1120) und Datenfluss (#690). Reine Funktionen, ohne Steuerelemente.
+/// </remarks>
+unit Atlas.Plugin.Results.Texts;
 
 interface
 

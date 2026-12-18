@@ -1,10 +1,13 @@
-﻿unit Atlas.Plugin.Undo.Contract;
-
-// Atlas-Änderungssätze (#721) als Daten: Art der Änderung je Datei, Satz einer Aktion, Probleme und Bericht des
-// Zurücknehmens, dazu das Ziel (IAtlasUndoTarget) und der Speicher (IAtlasUndoStore). Das Ziel schreibt beim
-// Zurücknehmen und Wiederherstellen: in der IDE offene Dateien über ihren Puffer, Formulare über den Designer, sonst
-// die Platte; der Speicher sichert die Sätze über einen Neustart hinweg. Die Werte brauchen auch Pläne ohne Base
-// (Atlas.Plugin.Editor.WorkspacePlan, #2929).
+﻿/// <summary>Atlas-Änderungssätze (#721) als Daten, dazu Ziel (IAtlasUndoTarget) und Speicher (IAtlasUndoStore) des
+/// Änderungsprotokolls.</summary>
+/// <remarks>
+/// Atlas-Änderungssätze (#721) als Daten: Art der Änderung je Datei, Satz einer Aktion, Probleme und Bericht des
+/// Zurücknehmens, dazu das Ziel (IAtlasUndoTarget) und der Speicher (IAtlasUndoStore). Das Ziel schreibt beim
+/// Zurücknehmen und Wiederherstellen: in der IDE offene Dateien über ihren Puffer, Formulare über den Designer, sonst
+/// die Platte; der Speicher sichert die Sätze über einen Neustart hinweg. Die Werte brauchen auch Pläne ohne Base
+/// (Atlas.Plugin.Editor.WorkspacePlan, #2929).
+/// </remarks>
+unit Atlas.Plugin.Undo.Contract;
 
 interface
 
@@ -43,10 +46,13 @@ type
     Project: string;
     /// <summary>Diese Datei ist zurückgenommen.</summary>
     Undone: Boolean;
+    /// <summary>Geänderte Datei mit Inhalt vorher und nachher.</summary>
     class function Modified(const AFileName: string; const ABefore, AAfter: TAtlasTextFileContent):
       TAtlasFileChange; static;
+    /// <summary>Angelegte Datei mit ihrem Inhalt, eingetragen in AProject.</summary>
     class function Created(const AFileName, AProject: string; const AContent: TAtlasTextFileContent):
       TAtlasFileChange; static;
+    /// <summary>Gelöschte Datei mit ihrem letzten Inhalt, ausgetragen aus AProject.</summary>
     class function Deleted(const AFileName, AProject: string; const AContent: TAtlasTextFileContent):
       TAtlasFileChange; static;
   end;
@@ -57,6 +63,8 @@ type
     Action: string;
     Time: TDateTime;
     Files: TArray<TAtlasFileChange>;
+    /// <summary>Angewendet ohne zurückgenommene Datei, zurückgenommen mit allen Dateien, sonst teilweise
+    /// zurückgenommen.</summary>
     function State: TAtlasChangeSetState;
     /// <summary>Ungefähre Größe im Speicher in Byte (Texte vorher und nachher).</summary>
     function Size: Int64;
@@ -111,9 +119,11 @@ type
     ['{0F3C7A52-8E41-4B6D-A2C9-71D4E06B5F83}']
     /// <summary>Satz (neu) sichern; ältere Sätze fallen weg, bis die Größenbegrenzung passt.</summary>
     procedure Save(const ASet: TAtlasChangeSet);
+    /// <summary>Gesicherten Satz AId löschen; ohne ihn geschieht nichts.</summary>
     procedure Delete(AId: Integer);
     /// <summary>Alle gesicherten Sätze, älteste zuerst; unlesbare werden übergangen.</summary>
     function Load: TArray<TAtlasChangeSet>;
+    /// <summary>Alle gesicherten Sätze löschen.</summary>
     procedure Clear;
   end;
 

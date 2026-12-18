@@ -1,9 +1,11 @@
-﻿unit Atlas.Plugin.Processes.LoadedModules;
-
-// Module (BPL, DLL, EXE) im Prozess der IDE mit vollem Pfad, für die Erkennung
-// anderer Erweiterungen: fremde Vervollständigung (#494) und Überschneidungen
-// in der Einrichtung (#3380). Nur Windows; ausgewertet wird ohne Windows
-// (TAtlasKeyConflicts.CompletionExtensions, TAtlasExtensionOverlaps).
+﻿/// <summary>Module im Prozess der IDE mit vollem Pfad, für die Erkennung anderer Erweiterungen; nur Windows.</summary>
+/// <remarks>
+/// Module (BPL, DLL, EXE) im Prozess der IDE mit vollem Pfad, für die Erkennung
+/// anderer Erweiterungen: fremde Vervollständigung (#494) und Überschneidungen
+/// in der Einrichtung (#3380). Nur Windows; ausgewertet wird ohne Windows
+/// (TAtlasKeyConflicts.CompletionExtensions, TAtlasExtensionOverlaps).
+/// </remarks>
+unit Atlas.Plugin.Processes.LoadedModules;
 
 interface
 

@@ -1,9 +1,12 @@
-﻿unit Atlas.Plugin.UnitProfile.Contract;
-
-// Reiter „Atlas“ unter dem Editor mit dem Steckbrief einer Unit (#2654), Daten ohne VCL und OTA: ein Abschnitt
-// (Befunde, Metriken, Tests, Abhängigkeiten, Doku, Kopf) liefert einen Block aus Titel, Zusammenfassung, Zeilen und
-// optional einem Knopf. Der Vertrag zwischen Modulen (Atlas.IDE.Base.Foundation.UnitProfile) nennt diese Typen als
-// Alias; mit ihnen rechnet Atlas.Plugin.UnitProfile.Layout, das keine Foundation sieht.
+﻿/// <summary>Daten des Reiters „Atlas“ unter dem Editor (#2654): Abschnitte mit Titel, Zusammenfassung, Zeilen und
+/// Knopf, ohne VCL und OTA.</summary>
+/// <remarks>
+/// Reiter „Atlas“ unter dem Editor mit dem Steckbrief einer Unit (#2654), Daten ohne VCL und OTA: ein Abschnitt
+/// (Befunde, Metriken, Tests, Abhängigkeiten, Doku, Kopf) liefert einen Block aus Titel, Zusammenfassung, Zeilen und
+/// optional einem Knopf. Der Vertrag zwischen Modulen (Atlas.IDE.Base.Foundation.UnitProfile) nennt diese Typen als
+/// Alias; mit ihnen rechnet Atlas.Plugin.UnitProfile.Layout, das keine Foundation sieht.
+/// </remarks>
+unit Atlas.Plugin.UnitProfile.Contract;
 
 interface
 
@@ -25,6 +28,7 @@ type
     Line: Integer;
     /// <summary>Spalte des Sprungs, 0-basiert.</summary>
     Character: Integer;
+    /// <summary>Zeile mit Text, Detail, Markierung und Sprungziel.</summary>
     class function Create(const AText, ADetail: string; AMark: TAtlasUnitProfileMark; const AFileName: string;
       ALine, ACharacter: Integer): TAtlasUnitProfileItem; static;
   end;
@@ -51,6 +55,7 @@ type
     Id: string;
     /// <summary>Kleiner weiter oben bzw. links.</summary>
     Order: Integer;
+    /// <summary>Abschnitt AId mit Vorgabe-Reihenfolge AOrder.</summary>
     class function Create(const AId: string; AOrder: Integer): TAtlasUnitProfileSectionInfo; static;
   end;
 

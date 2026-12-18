@@ -1,18 +1,21 @@
-﻿unit Atlas.Plugin.Status.Contract;
-
-// Schnittstelle des Atlas-Statusfelds (#591), ohne VCL und Open Tools API:
-// Jede Funktion, die etwas in der Statusleiste zeigen will (Server, Index,
-// Datei, später Fehlerzähler #509, Compilerprüfung #548 …), meldet eine Zeile
-// als IAtlasStatusItem bei IAtlasStatusRegistry an und ruft Changed, wenn
-// sich ihr Inhalt ändert. Das Feld in der Statusleiste und das Fenster beim
-// Klick lesen nur die Registry; neue Zeilen brauchen keine Änderung an der
-// Oberfläche. Die Zustandskachel der Willkommensseite (#754) liest dieselben
-// Zeilen; die optionale Schnittstelle IAtlasStatusBrief liefert ihr eine
-// Kurzform mit Zusatz rechts.
-// Das Feld selbst (Zustand, Zusatzfelder, Plakette, Klicks) entscheidet
-// TAtlasStatusFieldFlow im Kern; Statuszeilen, Panels, Zeichnen und das
-// Statusfenster liegen hinter IAtlasStatusFieldSurface (in der IDE ein
-// Adapter, in den Tests eine Fälschung).
+﻿/// <summary>Schnittstellen des Atlas-Statusfelds (#591): Zeilen, Registry und Oberfläche des Felds, ohne VCL und Open
+/// Tools API.</summary>
+/// <remarks>
+/// Schnittstelle des Atlas-Statusfelds (#591), ohne VCL und Open Tools API:
+/// Jede Funktion, die etwas in der Statusleiste zeigen will (Server, Index,
+/// Datei, später Fehlerzähler #509, Compilerprüfung #548 …), meldet eine Zeile
+/// als IAtlasStatusItem bei IAtlasStatusRegistry an und ruft Changed, wenn
+/// sich ihr Inhalt ändert. Das Feld in der Statusleiste und das Fenster beim
+/// Klick lesen nur die Registry; neue Zeilen brauchen keine Änderung an der
+/// Oberfläche. Die Zustandskachel der Willkommensseite (#754) liest dieselben
+/// Zeilen; die optionale Schnittstelle IAtlasStatusBrief liefert ihr eine
+/// Kurzform mit Zusatz rechts.
+/// Das Feld selbst (Zustand, Zusatzfelder, Plakette, Klicks) entscheidet
+/// TAtlasStatusFieldFlow im Kern; Statuszeilen, Panels, Zeichnen und das
+/// Statusfenster liegen hinter IAtlasStatusFieldSurface (in der IDE ein
+/// Adapter, in den Tests eine Fälschung).
+/// </remarks>
+unit Atlas.Plugin.Status.Contract;
 
 interface
 
@@ -42,6 +45,7 @@ type
     function Text: string;
     /// <summary>Kurztext neben „Atlas“ (z. B. "2 Fehler"); '' = keiner.</summary>
     function Summary: string;
+    /// <summary>Gesamtzustand der Zeile: neutral, grün, gelb oder rot.</summary>
     function State: TAtlasStatusState;
     /// <summary>Reihenfolge im Fenster, kleiner zuerst; bei Gleichstand nach Kennung.</summary>
     function Order: Integer;
@@ -89,6 +93,7 @@ type
     ['{0D93E7A4-5C21-4B8F-A6E3-9F48B2C1D057}']
     /// <summary>Meldet AItem an; eine Zeile mit derselben Kennung wird ersetzt.</summary>
     procedure Add(const AItem: IAtlasStatusItem);
+    /// <summary>Meldet die Zeile mit der Kennung AId ab; ohne solche Zeile geschieht nichts.</summary>
     procedure Remove(const AId: string);
     /// <summary>nil, wenn keine Zeile diese Kennung hat.</summary>
     function Find(const AId: string): IAtlasStatusItem;
@@ -100,6 +105,7 @@ type
     function Version: Integer;
     /// <summary>Beobachter für Änderungen; läuft im Thread des Aufrufers von Changed.</summary>
     function AddListener(const AListener: TProc): Integer;
+    /// <summary>Meldet den Beobachter mit dem Handle aus AddListener ab.</summary>
     procedure RemoveListener(AHandle: Integer);
   end;
 
@@ -200,6 +206,7 @@ type
     procedure Unhook;
     /// <summary>Linke Oberkante des Atlas-Felds im obersten Editorfenster (Bildschirm); False ohne.</summary>
     function FieldCorner(out APoint: TPoint): Boolean;
+    /// <summary>True, solange das Statusfenster offen ist.</summary>
     function WindowOpen: Boolean;
     /// <summary>Statusfenster mit AItems über APoint öffnen; seine Knöpfe rufen AOnOpenLog bzw. AOnRestart.
     /// </summary>

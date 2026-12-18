@@ -1,8 +1,11 @@
-﻿unit Atlas.Plugin.Projects.Contract.VersionControl;
-
-// Zeile der Tabelle „Projekte“ der Seite Versionsverwaltung (#1286): „Gilt für“, Art und Hauptbranch eines
-// Projekts. Nur Daten, damit der Vertrag zwischen Modulen (Atlas.IDE.Base.Foundation.VersionControl) sie
-// nennen kann; Lesen, Schreiben und Auflösen in Atlas.Plugin.Projects.VersionControl (TAtlasVcsProjects).
+﻿/// <summary>Zeile der Tabelle „Projekte“ der Seite Versionsverwaltung: „Gilt für“, Art und Hauptbranch eines
+/// Projekts.</summary>
+/// <remarks>
+/// Zeile der Tabelle „Projekte“ der Seite Versionsverwaltung (#1286): „Gilt für“, Art und Hauptbranch eines
+/// Projekts. Nur Daten, damit der Vertrag zwischen Modulen (Atlas.IDE.Base.Foundation.VersionControl) sie
+/// nennen kann; Lesen, Schreiben und Auflösen in Atlas.Plugin.Projects.VersionControl (TAtlasVcsProjects).
+/// </remarks>
+unit Atlas.Plugin.Projects.Contract.VersionControl;
 
 interface
 

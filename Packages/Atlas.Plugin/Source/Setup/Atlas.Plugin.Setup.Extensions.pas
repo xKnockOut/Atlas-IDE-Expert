@@ -1,11 +1,14 @@
-﻿unit Atlas.Plugin.Setup.Extensions;
-
-// Überschneidungen mit anderen Erweiterungen der IDE (#3380): Welche Anzeigen
-// von Atlas eine geladene Erweiterung ebenfalls zeichnet, erkannt am Namen
-// ihres Packages bzw. ihrer DLL (ohne Version und Pfad). Atlas schaltet nichts
-// Fremdes ab und liest keine Einstellungen anderer Erweiterungen; ob deren
-// Funktion an ist, weiß es nicht. Die Einrichtung zeigt die Liste darum als
-// Hinweis („eins abschalten“), nicht als offenen Punkt.
+﻿/// <summary>Überschneidungen mit anderen Erweiterungen der IDE: welche Anzeigen von Atlas eine geladene Erweiterung
+/// auch zeichnet.</summary>
+/// <remarks>
+/// Überschneidungen mit anderen Erweiterungen der IDE (#3380): Welche Anzeigen
+/// von Atlas eine geladene Erweiterung ebenfalls zeichnet, erkannt am Namen
+/// ihres Packages bzw. ihrer DLL (ohne Version und Pfad). Atlas schaltet nichts
+/// Fremdes ab und liest keine Einstellungen anderer Erweiterungen; ob deren
+/// Funktion an ist, weiß es nicht. Die Einrichtung zeigt die Liste darum als
+/// Hinweis („eins abschalten“), nicht als offenen Punkt.
+/// </remarks>
+unit Atlas.Plugin.Setup.Extensions;
 
 interface
 

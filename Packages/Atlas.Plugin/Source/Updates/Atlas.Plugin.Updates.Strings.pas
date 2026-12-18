@@ -1,10 +1,12 @@
-﻿unit Atlas.Plugin.Updates.Strings;
-
-// Oberflächentexte der Update-Installation (#1519) auf Deutsch und Englisch:
-// Optionsseite, Angebot, Auswahl der Module, Stand, Ergebnis und Fehlercodes
-// von AtlasUpdate.exe sowie die Meldung einer gescheiterten Update-Prüfung.
-// Die Sprache bestimmt TAtlasStrings.Language; die Texte der Update-Prüfung
-// (#495) bleiben in Atlas.Plugin.Localization.Strings.
+﻿/// <summary>Oberflächentexte der Update-Installation (#1519) auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte der Update-Installation (#1519) auf Deutsch und Englisch:
+/// Optionsseite, Angebot, Auswahl der Module, Stand, Ergebnis und Fehlercodes
+/// von AtlasUpdate.exe sowie die Meldung einer gescheiterten Update-Prüfung.
+/// Die Sprache bestimmt TAtlasStrings.Language; die Texte der Update-Prüfung
+/// (#495) bleiben in Atlas.Plugin.Localization.Strings.
+/// </remarks>
+unit Atlas.Plugin.Updates.Strings;
 
 interface
 
@@ -33,6 +35,7 @@ type
 
   TAtlasUpdatesStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasUpdatesTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasUpdatesTextId; const AArgs: array of const): string; static;

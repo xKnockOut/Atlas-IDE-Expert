@@ -1,39 +1,42 @@
-﻿unit Atlas.Plugin.Problems.Flow;
-
-// Ablauf der Probleme im Editor (#398) ohne VCL und Open Tools API: welche
-// Datei wann geholt wird, was mit den Antworten des Servers geschieht und wann
-// alles verworfen wird. Server und IDE kommen über die Verträge in
-// Atlas.Plugin.Problems.Contract.Sync; in der IDE treibt ihn
-// TAtlasProblemsController (Takt, Zeichner, Meldungsliste), in den Tests eine
-// Fälschung.
-//   - Tick liest den oberen Editor. Hat sich der Puffer geändert, wandern die
-//     Markierungen im Speicher mit (Edit). Nach der Tipp-Pause bzw. dem
-//     Speichern (problems.update, problems.liveDelayMs) wird der Text
-//     abgeglichen und textDocument/diagnostic im Hintergrund geholt.
-//   - Bittet der Server um neues Holen (workspace/diagnostic/refresh, etwa
-//     nach einem Compile mit neuen dcc-Meldungen), holt der Ablauf alle
-//     abgeglichenen Dateien neu und übernimmt dabei auch die Compilermeldungen.
-//   - Die übrigen Projektdateien kommen über workspace/diagnostic (#82), nur
-//     solange Probleme gezeigt werden; das Abblenden inaktiver Zweige (#615)
-//     und ungenutzter uses (#621) braucht nur die geöffneten.
-//   - In der IDE geschlossene Dateien bekommen didClose; dann liefert sie der
-//     Server wieder über workspace/diagnostic.
-//   - Beim Wechsel des Editors geht das Getippte der vorigen Unit sofort an den
-//     Server (Index, #492).
-//   - Angeforderte Dateien (#1817) gleicht der nächste Takt mit dem Text aus
-//     Editor bzw. Platte ab und holt sie, auch ohne offenen Editor.
-//   - Während des Debuggens ruht die Prüfung (#1241), die Projektprüfung des
-//     Servers erfährt es eigens (#1247). Ausgeschaltet oder nach weggefallenen
-//     Projekten (Projektgruppe geschlossen oder gewechselt) wird alles
-//     verworfen; Pull-Diagnosen melden Dateien, die nicht mehr dazugehören,
-//     nie wieder.
-//   - Eine neue Sitzung (Serverneustart, #393) holt alle Dateien neu.
-// Die Antworten ordnet TAtlasProblemsResults ein: Speicher, letzte Prüfung,
-// Stand der Projektprüfung, Fehler der IDE nach jeder Prüfung einer Datei
-// (#1819, problems.ideErrors; mögliche Fehlalarme je Stelle einmal ins
-// Protokoll) und Zähler für die Statusleiste (#509). TAtlasProblemsTexts merkt
-// sich je Datei den gesehenen und den zuletzt geholten Text.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Ablauf der Probleme im Editor ohne VCL und Open Tools API: was wann geholt, übernommen und verworfen
+/// wird.</summary>
+/// <remarks>
+/// Ablauf der Probleme im Editor (#398) ohne VCL und Open Tools API: welche
+/// Datei wann geholt wird, was mit den Antworten des Servers geschieht und wann
+/// alles verworfen wird. Server und IDE kommen über die Verträge in
+/// Atlas.Plugin.Problems.Contract.Sync; in der IDE treibt ihn
+/// TAtlasProblemsController (Takt, Zeichner, Meldungsliste), in den Tests eine
+/// Fälschung.
+///   - Tick liest den oberen Editor. Hat sich der Puffer geändert, wandern die
+///     Markierungen im Speicher mit (Edit). Nach der Tipp-Pause bzw. dem
+///     Speichern (problems.update, problems.liveDelayMs) wird der Text
+///     abgeglichen und textDocument/diagnostic im Hintergrund geholt.
+///   - Bittet der Server um neues Holen (workspace/diagnostic/refresh, etwa
+///     nach einem Compile mit neuen dcc-Meldungen), holt der Ablauf alle
+///     abgeglichenen Dateien neu und übernimmt dabei auch die Compilermeldungen.
+///   - Die übrigen Projektdateien kommen über workspace/diagnostic (#82), nur
+///     solange Probleme gezeigt werden; das Abblenden inaktiver Zweige (#615)
+///     und ungenutzter uses (#621) braucht nur die geöffneten.
+///   - In der IDE geschlossene Dateien bekommen didClose; dann liefert sie der
+///     Server wieder über workspace/diagnostic.
+///   - Beim Wechsel des Editors geht das Getippte der vorigen Unit sofort an den
+///     Server (Index, #492).
+///   - Angeforderte Dateien (#1817) gleicht der nächste Takt mit dem Text aus
+///     Editor bzw. Platte ab und holt sie, auch ohne offenen Editor.
+///   - Während des Debuggens ruht die Prüfung (#1241), die Projektprüfung des
+///     Servers erfährt es eigens (#1247). Ausgeschaltet oder nach weggefallenen
+///     Projekten (Projektgruppe geschlossen oder gewechselt) wird alles
+///     verworfen; Pull-Diagnosen melden Dateien, die nicht mehr dazugehören,
+///     nie wieder.
+///   - Eine neue Sitzung (Serverneustart, #393) holt alle Dateien neu.
+/// Die Antworten ordnet TAtlasProblemsResults ein: Speicher, letzte Prüfung,
+/// Stand der Projektprüfung, Fehler der IDE nach jeder Prüfung einer Datei
+/// (#1819, problems.ideErrors; mögliche Fehlalarme je Stelle einmal ins
+/// Protokoll) und Zähler für die Statusleiste (#509). TAtlasProblemsTexts merkt
+/// sich je Datei den gesehenen und den zuletzt geholten Text.
+/// Nur im Hauptthread verwenden.
+/// </remarks>
+unit Atlas.Plugin.Problems.Flow;
 
 interface
 
@@ -65,6 +68,7 @@ type
     FVersions: TDictionary<string, Cardinal>;
     FPulled: TDictionary<string, string>;
   public
+    /// <summary>Ohne gemerkte Texte.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Pufferstand von AEditor merken; True, wenn er neu ist.</summary>
@@ -79,6 +83,7 @@ type
     procedure ForgetPulled;
     /// <summary>AFileName ganz vergessen (in der IDE geschlossen).</summary>
     procedure Forget(const AFileName: string);
+    /// <summary>Vergisst alle Texte.</summary>
     procedure Clear;
   end;
 
@@ -149,6 +154,7 @@ type
     procedure ReleaseHeld(const AEditor: TAtlasProblemsEditor);
     /// <summary>Zähler aller Befunde in AStore wie in der Liste (#509).</summary>
     class function CountsOf(AStore: TAtlasProblemStore): TAtlasProblemCounts; static;
+    /// <summary>Probleme je Datei, wie Liste und Editor sie zeigen.</summary>
     property Store: TAtlasProblemStore read FStore;
     /// <summary>Entscheidung des Zurückhaltens (#2573).</summary>
     property Hold: TAtlasTypingHold read FHold;
@@ -193,6 +199,8 @@ type
     procedure PullRequestedFiles(const ASettings: TAtlasPluginSettings);
     /// <summary>Holen für die Sitzung von Connect bereitstellen; eine neue Sitzung holt alles neu.</summary>
     procedure EnsurePulls(const ASettings: TAtlasPluginSettings);
+    /// <summary>Ein Takt: Holen bereitstellen, Ziel abgleichen, vorige Unit senden, fälligen Stand holen und nicht mehr
+    /// offene Dateien schließen.</summary>
     procedure Serve(const ASettings: TAtlasPluginSettings; const AEditor: TAtlasProblemsEditor);
     /// <summary>Editor gewechselt: Getipptes der vorigen Unit sofort senden (#492).</summary>
     procedure SyncPrevious(const AFileName: string);

@@ -1,8 +1,11 @@
-﻿unit Atlas.Plugin.Updates.Contract;
-
-// Prüfung auf neue Versionen (#495): Quelle der Versionsdatei als
-// Schnittstelle, damit die Prüfung ohne Netzwerk testbar ist. Die einzige
-// echte Quelle ist TAtlasHttpVersionSource (Providers.HttpSource).
+﻿/// <summary>Quelle der Versionsdatei für die Prüfung auf neue Versionen (#495), damit die Prüfung ohne Netzwerk testbar
+/// ist.</summary>
+/// <remarks>
+/// Prüfung auf neue Versionen (#495): Quelle der Versionsdatei als
+/// Schnittstelle, damit die Prüfung ohne Netzwerk testbar ist. Die einzige
+/// echte Quelle ist TAtlasHttpVersionSource (Providers.HttpSource).
+/// </remarks>
+unit Atlas.Plugin.Updates.Contract;
 
 interface
 

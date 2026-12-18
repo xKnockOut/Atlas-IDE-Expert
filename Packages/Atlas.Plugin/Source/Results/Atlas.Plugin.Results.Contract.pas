@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.Results.Contract;
-
-// Listen mit Kennungen im Ergebnisfenster (#1455, #3093) als Daten: Einträge mit Kennung und Ort, Gruppen und die
-// Liste samt Aktionen. Base zeigt sie (IAtlasResultsItems aus Atlas.IDE.Base.Foundation.Results); die Ansicht
-// des Ergebnisfensters braucht dieselben Werte ohne Base-Vertrag. Nur Typen, kein Code.
+﻿/// <summary>Listen mit Kennungen im Ergebnisfenster als Daten: Einträge, Gruppen und Aktionen; nur Typen.</summary>
+/// <remarks>
+/// Listen mit Kennungen im Ergebnisfenster (#1455, #3093) als Daten: Einträge mit Kennung und Ort, Gruppen und die
+/// Liste samt Aktionen. Base zeigt sie (IAtlasResultsItems aus Atlas.IDE.Base.Foundation.Results); die Ansicht
+/// des Ergebnisfensters braucht dieselben Werte ohne Base-Vertrag. Nur Typen, kein Code.
+/// </remarks>
+unit Atlas.Plugin.Results.Contract;
 
 interface
 

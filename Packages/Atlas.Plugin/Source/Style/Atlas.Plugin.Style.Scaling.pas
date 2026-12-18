@@ -1,10 +1,12 @@
-﻿unit Atlas.Plugin.Style.Scaling;
-
-// Zoom des Editors für die Atlas-Fenster (#445). Die Open Tools API meldet
-// den Zoom (Strg+Mausrad) nicht; die Editorschrift bleibt gleich groß
-// eingestellt. Der Caret aber ist so hoch wie eine Editorzeile und wächst mit.
-// Aus seiner Höhe und der Höhe der Schrift bei 100 % ergibt sich der Faktor.
-// Kleine Abweichungen (Zeilenabstand des Editors) gelten als 100 %.
+﻿/// <summary>Zoom des Editors für die Atlas-Fenster (#445), ermittelt aus der Höhe des Carets.</summary>
+/// <remarks>
+/// Zoom des Editors für die Atlas-Fenster (#445). Die Open Tools API meldet
+/// den Zoom (Strg+Mausrad) nicht; die Editorschrift bleibt gleich groß
+/// eingestellt. Der Caret aber ist so hoch wie eine Editorzeile und wächst mit.
+/// Aus seiner Höhe und der Höhe der Schrift bei 100 % ergibt sich der Faktor.
+/// Kleine Abweichungen (Zeilenabstand des Editors) gelten als 100 %.
+/// </remarks>
+unit Atlas.Plugin.Style.Scaling;
 
 interface
 

@@ -1,32 +1,35 @@
-﻿unit Atlas.Plugin.Updates.Check;
-
-// Prüfung auf neue Versionen (#495), ohne Netzwerk und ohne IDE:
-// - Nur mit updates.check (Vorgabe aus, Zustimmung beim ersten Start) und
-//   höchstens einmal täglich; auch eine gescheiterte Abfrage zählt. Die
-//   tägliche Sperre gilt je Kanal: Nach einem Wechsel von updates.channel
-//   (andere Versionsdatei als bei der letzten Abfrage) ist die Prüfung sofort
-//   fällig, sonst erführe man erst bis zu einen Tag später von einer
-//   Vorabversion.
-// - Abgefragt wird die Versionsdatei des Kanals (updates.channel, #1519:
-//   atlas-version.json bzw. atlas-version-beta.json, {"version": "1.2.0",
-//   "changes": "https://…", …}); übertragen werden nur Atlas-Version und
-//   IDE-Version als Parameter der Adresse, keine Projektdaten.
-// - Versionen nach SemVer 2.0 (TUpdateVersions, dieselben Regeln wie
-//   AtlasUpdate.exe). Neuer ist eine Version nur, wenn sie größer ist als
-//   die installierte.
-// - Der Zustand (gefragt, letzte Prüfung, zuletzt gefundene neuere Version)
-//   liegt in einer eigenen Datei, nicht in den Einstellungen, damit die
-//   tägliche Prüfung keine Einstellungsstände (#722) erzeugt. Die gefundene
-//   Version hält die Zeile „Version“ des Statusfelds und der Zustandskachel
-//   (#754) bis zur nächsten Prüfung bzw. bis sie installiert ist.
-// - Eine gescheiterte Abfrage merkt sich ihre Fehlerart (lastError), bis eine
-//   Abfrage gelingt. So zeigt die Zeile „Version“ „Prüfung fehlgeschlagen“
-//   statt „aktuell“: Ohne Antwort ist unbekannt, ob es eine neuere Version gibt.
-//   Nach einem Fehlschlag (etwa HTTP 504 oder eine Zeitüberschreitung, oft nur
-//   vorübergehend) ist die nächste Abfrage schon nach einer Stunde fällig statt
-//   nach einem Tag, also in der Regel beim nächsten Start der IDE.
-// Heruntergeladen und installiert wird hier nichts; das macht AtlasUpdate.exe
-// (#1519, Atlas.Plugin.Updates.Install).
+﻿/// <summary>Prüfung auf neue Versionen (#495) ohne Netzwerk und ohne IDE: wann geprüft wird, Versionsdatei lesen und
+/// Ergebnis merken.</summary>
+/// <remarks>
+/// Prüfung auf neue Versionen (#495), ohne Netzwerk und ohne IDE:
+/// - Nur mit updates.check (Vorgabe aus, Zustimmung beim ersten Start) und
+///   höchstens einmal täglich; auch eine gescheiterte Abfrage zählt. Die
+///   tägliche Sperre gilt je Kanal: Nach einem Wechsel von updates.channel
+///   (andere Versionsdatei als bei der letzten Abfrage) ist die Prüfung sofort
+///   fällig, sonst erführe man erst bis zu einen Tag später von einer
+///   Vorabversion.
+/// - Abgefragt wird die Versionsdatei des Kanals (updates.channel, #1519:
+///   atlas-version.json bzw. atlas-version-beta.json, {"version": "1.2.0",
+///   "changes": "https://…", …}); übertragen werden nur Atlas-Version und
+///   IDE-Version als Parameter der Adresse, keine Projektdaten.
+/// - Versionen nach SemVer 2.0 (TUpdateVersions, dieselben Regeln wie
+///   AtlasUpdate.exe). Neuer ist eine Version nur, wenn sie größer ist als
+///   die installierte.
+/// - Der Zustand (gefragt, letzte Prüfung, zuletzt gefundene neuere Version)
+///   liegt in einer eigenen Datei, nicht in den Einstellungen, damit die
+///   tägliche Prüfung keine Einstellungsstände (#722) erzeugt. Die gefundene
+///   Version hält die Zeile „Version“ des Statusfelds und der Zustandskachel
+///   (#754) bis zur nächsten Prüfung bzw. bis sie installiert ist.
+/// - Eine gescheiterte Abfrage merkt sich ihre Fehlerart (lastError), bis eine
+///   Abfrage gelingt. So zeigt die Zeile „Version“ „Prüfung fehlgeschlagen“
+///   statt „aktuell“: Ohne Antwort ist unbekannt, ob es eine neuere Version gibt.
+///   Nach einem Fehlschlag (etwa HTTP 504 oder eine Zeitüberschreitung, oft nur
+///   vorübergehend) ist die nächste Abfrage schon nach einer Stunde fällig statt
+///   nach einem Tag, also in der Regel beim nächsten Start der IDE.
+/// Heruntergeladen und installiert wird hier nichts; das macht AtlasUpdate.exe
+/// (#1519, Atlas.Plugin.Updates.Install).
+/// </remarks>
+unit Atlas.Plugin.Updates.Check;
 
 interface
 
@@ -56,7 +59,9 @@ type
     /// <summary>Versionsdatei (Kanal) der letzten Abfrage; '' = unbekannt. Ein anderer Kanal ist sofort fällig.
     /// </summary>
     ChannelUrl: string;
+    /// <summary>Stand als JSON; Zeitpunkt, Update und Fehler nur, wenn gesetzt.</summary>
     function ToJson: string;
+    /// <summary>Stand aus JSON; ungültige Angaben bleiben leer.</summary>
     class function FromJson(const AJson: string): TAtlasUpdateState; static;
   end;
 
@@ -90,6 +95,7 @@ type
   public
     /// <summary>SemVer-Vergleich: negativ, 0 oder positiv; ungültige Versionen sind kleiner als gültige.</summary>
     class function Compare(const A, B: string): Integer; static;
+    /// <summary>True, wenn AVersion eine gültige SemVer-Version ist.</summary>
     class function IsValidVersion(const AVersion: string): Boolean; static;
     /// <summary>Versionsdatei lesen; False ohne gültige Version. Fehlt "changes" oder ist es keine
     /// https-Adresse, gilt die Release-Seite der Version.</summary>

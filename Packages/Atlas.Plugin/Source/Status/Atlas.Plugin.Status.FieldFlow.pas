@@ -1,35 +1,38 @@
-﻿unit Atlas.Plugin.Status.FieldFlow;
-
-// Ablauf des Atlas-Felds in der Statusleiste der Editorfenster (#591) ohne
-// VCL und Open Tools API:
-// - Zustand: sichtbare Zeilen der Registry, Kurztext, Tooltip und
-//   Gesamtzustand (nach statusField.*), Zusatzfelder (SetExtra, z. B. das
-//   Startprofil #575 und der Fehlerzähler #509) und die Plakette der
-//   Benachrichtigungen (#601).
-// - Aktualisierung nur auf Ereignisse: Änderungen der Registry (aus jedem
-//   Thread) und Anlässe der Oberfläche fordern über
-//   IAtlasStatusFieldSurface.RequestTick an; die Oberfläche fasst sie
-//   zusammen und ruft OnTick im Hauptthread, dann zeigt Refresh. OnRefresh
-//   läuft davor (feste Zeilen nachführen).
-// - Ohne Atlas-Panel und ohne Zusatzfelder in der Statuszeile hängt die
-//   Oberfläche die Leisten ganz aus. Zeigt die Atlas-Statusleiste das Element
-//   status (Relocated, #1155), steht in der Statuszeile kein Atlas-Panel und
-//   kein Zusatzfeld; die Leiste liest Text, State, Tooltip, Badge und
-//   ExtraItems und klickt über OpenWindowAt, ContextAt, ClickBadge und
-//   ClickExtra. Anchor fragt dann OnRelocatedAnchor.
-// - Klicks: Ein Linksklick auf die Plakette öffnet die Liste der
-//   Benachrichtigungen statt des Statusfensters, auf ein Zusatzfeld dessen
-//   OnClick; ein zweiter Klick auf das Feld schließt das Statusfenster.
-//   Rechtsklick bzw. Doppelklick öffnen die Schnellschalter (OnContext) nach
-//   statusField.toggles. Rückrufe laufen unter dem Wächter.
-// - Statuszeilen, Panels, Zeichnen und das Statusfenster übernimmt
-//   IAtlasStatusFieldSurface: in der IDE der Adapter
-//   Atlas.IDE.Base.Adapters.StatusFieldSurface, in den Tests eine Fälschung.
-// - ReleaseOwned beim Abmelden eines Moduls (Regel 3): entfernt die
-//   Zusatzfelder, deren Klick dem Modul gehört, auch wenn es sie nicht selbst
-//   geleert hat; sonst gäbe das Feld beim Freigeben Code eines entladenen
-//   Moduls frei.
-// Bis auf RequestRefresh nur im Hauptthread.
+﻿/// <summary>Ablauf des Atlas-Felds in der Statusleiste der Editorfenster (#591): Zustand, Aktualisierung und Klicks,
+/// ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Ablauf des Atlas-Felds in der Statusleiste der Editorfenster (#591) ohne
+/// VCL und Open Tools API:
+/// - Zustand: sichtbare Zeilen der Registry, Kurztext, Tooltip und
+///   Gesamtzustand (nach statusField.*), Zusatzfelder (SetExtra, z. B. das
+///   Startprofil #575 und der Fehlerzähler #509) und die Plakette der
+///   Benachrichtigungen (#601).
+/// - Aktualisierung nur auf Ereignisse: Änderungen der Registry (aus jedem
+///   Thread) und Anlässe der Oberfläche fordern über
+///   IAtlasStatusFieldSurface.RequestTick an; die Oberfläche fasst sie
+///   zusammen und ruft OnTick im Hauptthread, dann zeigt Refresh. OnRefresh
+///   läuft davor (feste Zeilen nachführen).
+/// - Ohne Atlas-Panel und ohne Zusatzfelder in der Statuszeile hängt die
+///   Oberfläche die Leisten ganz aus. Zeigt die Atlas-Statusleiste das Element
+///   status (Relocated, #1155), steht in der Statuszeile kein Atlas-Panel und
+///   kein Zusatzfeld; die Leiste liest Text, State, Tooltip, Badge und
+///   ExtraItems und klickt über OpenWindowAt, ContextAt, ClickBadge und
+///   ClickExtra. Anchor fragt dann OnRelocatedAnchor.
+/// - Klicks: Ein Linksklick auf die Plakette öffnet die Liste der
+///   Benachrichtigungen statt des Statusfensters, auf ein Zusatzfeld dessen
+///   OnClick; ein zweiter Klick auf das Feld schließt das Statusfenster.
+///   Rechtsklick bzw. Doppelklick öffnen die Schnellschalter (OnContext) nach
+///   statusField.toggles. Rückrufe laufen unter dem Wächter.
+/// - Statuszeilen, Panels, Zeichnen und das Statusfenster übernimmt
+///   IAtlasStatusFieldSurface: in der IDE der Adapter
+///   Atlas.IDE.Base.Adapters.StatusFieldSurface, in den Tests eine Fälschung.
+/// - ReleaseOwned beim Abmelden eines Moduls (Regel 3): entfernt die
+///   Zusatzfelder, deren Klick dem Modul gehört, auch wenn es sie nicht selbst
+///   geleert hat; sonst gäbe das Feld beim Freigeben Code eines entladenen
+///   Moduls frei.
+/// Bis auf RequestRefresh nur im Hauptthread.
+/// </remarks>
+unit Atlas.Plugin.Status.FieldFlow;
 
 interface
 
@@ -60,6 +63,7 @@ type
     function ShownState(const ASettings: TAtlasPluginSettings): TAtlasStatusShown;
     /// <summary>Was die Statuszeile zeigt: Atlas-Panel und Zusatzfelder, soweit nicht umgezogen.</summary>
     function ViewOf(const ASettings: TAtlasPluginSettings; ARelocated: Boolean): TAtlasStatusFieldView;
+    /// <summary>Position des Zusatzfelds mit der Kennung AId in der Liste der Zusatzfelder; -1 ohne.</summary>
     function ExtraIndex(const AId: string): Integer;
   public
     /// <summary>ARegistry liefert die Zeilen, ASurface zeigt sie, ASettings die Einstellungen.</summary>
@@ -107,16 +111,22 @@ type
     procedure ClickExtra(const AId: string; const APoint: TPoint; AContext: Boolean);
     /// <summary>Kurztext, Gesamtzustand und Tooltip des letzten Refresh.</summary>
     property Text: string read FShown.Text;
+    /// <summary>Gesamtzustand des letzten Refresh.</summary>
     property State: TAtlasStatusState read FShown.State;
+    /// <summary>Tooltip des letzten Refresh, samt Plakette.</summary>
     property Tooltip: string read FShown.Tooltip;
     /// <summary>Plakette für die Atlas-Statusleiste (#1234).</summary>
     property Badge: TAtlasStatusBadge read FBadge;
     /// <summary>Vor jedem Zeichnen im Hauptthread.</summary>
     property OnRefresh: TProc read FEvents.OnRefresh write FEvents.OnRefresh;
+    /// <summary>Knopf „Protokoll öffnen“ im Statusfenster.</summary>
     property OnOpenLog: TProc read FEvents.OnOpenLog write FEvents.OnOpenLog;
+    /// <summary>Knopf „Neu starten“ im Statusfenster.</summary>
     property OnRestart: TProc read FEvents.OnRestart write FEvents.OnRestart;
     /// <summary>Rechtsklick und Doppelklick auf das Feld; Punkt = linke Oberkante des Felds (Bildschirm).</summary>
     property OnContext: TProc<TPoint> read FEvents.OnContext write FEvents.OnContext;
+    /// <summary>Linke Oberkante des Felds in der Atlas-Statusleiste (#1155), wenn es dorthin umgezogen ist; False ohne.
+    /// Anchor fragt sie dann.</summary>
     property OnRelocatedAnchor: TAtlasStatusAnchorFunc read FEvents.OnRelocatedAnchor
       write FEvents.OnRelocatedAnchor;
   end;

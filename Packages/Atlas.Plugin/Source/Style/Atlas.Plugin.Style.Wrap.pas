@@ -1,9 +1,11 @@
-﻿unit Atlas.Plugin.Style.Wrap;
-
-// Umbruch an Leerzeichen über kumulierte Breiten: Die Breite eines
-// Bereichs ist die Differenz zweier Präfixsummen; gemessen wird der Text nur
-// einmal, nicht je Umbruchkandidat ab Zeilenanfang neu. Ohne VCL; die
-// Präfixsummen liefert der Aufrufer (z. B. TAtlasStyledText.PrefixWidths).
+﻿/// <summary>Zeilenumbruch an Leerzeichen über kumulierte Breiten (Präfixsummen), ohne VCL.</summary>
+/// <remarks>
+/// Umbruch an Leerzeichen über kumulierte Breiten: Die Breite eines
+/// Bereichs ist die Differenz zweier Präfixsummen; gemessen wird der Text nur
+/// einmal, nicht je Umbruchkandidat ab Zeilenanfang neu. Ohne VCL; die
+/// Präfixsummen liefert der Aufrufer (z. B. TAtlasStyledText.PrefixWidths).
+/// </remarks>
+unit Atlas.Plugin.Style.Wrap;
 
 interface
 

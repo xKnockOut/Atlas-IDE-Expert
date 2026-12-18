@@ -1,159 +1,162 @@
-﻿unit Atlas.Plugin.Projects.Summary;
-
-// Projekt-Zusammenfassung (#592), ohne VCL und Open Tools API: je Projekt
-// eine kleine JSON-Datei mit dem, was Atlas zuletzt über das Projekt wusste.
-// Die Willkommensseite liest nur diese Dateien und startet keinen Server;
-// spätere Bereiche (#755 Weiterarbeiten, #758 Projektverlauf, #762, #763,
-// #764) bauen darauf auf.
-//
-// Ablage: %LOCALAPPDATA%\Atlas\projects\<schlüssel>.json. Der Schlüssel ist
-// FNV-1a (64 Bit) über die UTF-16-Codeeinheiten (je zwei Bytes, niedriges
-// zuerst) des normierten Projektpfads, als 16 Hexziffern klein geschrieben.
-// Normiert: ohne Leerraum am Rand, „/“ wird „\“, ASCII-Buchstaben groß.
-// Beispiel: "C:\Projekte\Demo.dproj" → siehe Tests (KeyOf).
-//
-// Format 1 (UTF-8 ohne BOM; Zeiten in UTC als "2026-10-15T09:30:00Z"):
-//   {
-//     "format": 1,
-//     "project": "C:\\Projekte\\Demo.dproj",
-//     "lastOpened": "…", "lastClosed": "…",   // fehlt = unbekannt
-//     "hidden": true,                           // nur, wenn aus der Liste entfernt
-//     "vcs": {"at": "…", "kind": "git|svn|none", "branch": "main",
-//             "revision": "…", "changed": 3, "ahead": 1, "behind": 0},
-//     "build": {"at": "…", "kind": "build|make|check|…", "configuration": "Debug",
-//               "platform": "Win32", "succeeded": true, "errors": 0,
-//               "warnings": 0, "hints": 0, "durationMs": 12480, "first": {…}},
-//     "check": {"at": "…", "errors": 2, "first": {"file": "…", "line": 12,
-//               "column": 5, "code": "E2003", "text": "…"}},
-//     "rules": {"at": "…", "newHits": 3},
-//     "metrics": {"at": "…", "files": 12, "methods": 340, "overLimits": 5,
-//                 "average": {"length": 12.5, "nesting": 1.2, "cyclomatic": 3.1,
-//                             "cognitive": 2.4, "parameters": 1.3},
-//                 "maximum": {"length": 140, …}, "exceeded": {"length": 2, …}},
-//     "todos": {"at": "…", "files": 4, "open": 9, "done": 2,
-//               "keywords": {"FIXME": 2, "TODO": 7}},
-//     "baseline": {"at": "…", "exists": true, "valid": true, "entries": 40,
-//                  "hits": 52, "orphaned": 2, "updated": "…", "added": 3,
-//                  "removed": 5},
-//     "trends": {"builds": 31, "points": [{"at": "…", "build": 31,
-//                "branch": "main", "commit": "…", "warnings": 3, "ruleHits": 12,
-//                "todos": 9, "duration": 12.5, "methodLength": 11.8}, …]},
-//     "setup": {"dismissed": true, "dismissedAt": "…",
-//               "paths": {"at": "…", "files": 12, "unreadable": 0,
-//                         "missingUnits": 2, "undefinedDefines": 1,
-//                         "uncertainUnits": 1, "uncertainDefines": 0,
-//                         "skippedMacros": ["MYLIB"],
-//                         "units": [{"name": "Foo", "file": "Src\\Main.pas",
-//                                    "line": 12, "count": 2,
-//                                    "uncertain": true}, …],
-//                         "defines": [{"name": "USE_LOG", …}, …]}},
-//     "tests": {"at": "…", "project": "C:\\Projekte\\Demo.Tests.dproj",
-//               "configuration": "Debug", "platform": "Win64", "passed": 40,
-//               "failed": 1, "errors": 1, "skipped": 2, "durationMs": 1250,
-//               "failures": [{"test": "Demo.Tests.TRechner.Summe.Gross",
-//                             "message": "…", "file": "C:\\…\\Demo.Tests.pas",
-//                             "line": 35}, …],
-//               "slowest": [{"test": "Demo.Tests.TRechner.Laden",
-//                            "file": "…", "line": 50, "durationMs": 820}, …]},
-//     "release": {"checkedAt": "…", "configuration": "Release",
-//                 "platform": "Win64", "findings": 2, "blocked": true,
-//                 "rules": ["release-debug-define", …],
-//                 "builds": [{"configuration": "Release", "platform": "Win64",
-//                             "version": "1.2.0.0", "at": "…"}, …]},
-//     "gate": {"overrides": [{"at": "…", "source": "gate", "branch": "main",
-//                             "commit": "a1b2c3d",
-//                             "kinds": [{"rule": "unused-uses", "count": 1}, …],
-//                             "reason": "Probe für den Absturz"}, …]},
-//     "ci": {"provider": "jenkins", "server": "https://ci.firma.de",
-//            "job": "team/kasse", "branch": "main", "attempt": "…",
-//            "error": "timeout", "at": "…", "number": 482,
-//            "result": "unstable", "started": "…", "durationMs": 61000,
-//            "passed": 410, "failed": 2, "skipped": 3,
-//            "failures": [{"test": "Demo.Tests.TRechner.Summe",
-//                          "message": "…"}, …]}
-//   }
-// "changed", "ahead", "behind" = -1: unbekannt. "first" ist die erste Fehler-
-// meldung (Zeile und Spalte ab 1). "build" ist der letzte Lauf des Benutzers,
-// "check" die letzte Hintergrundprüfung (#548), "rules" neue Regeltreffer
-// gegenüber der Baseline (#97, nur wenn bekannt). "metrics" sind die
-// Code-Metriken des Projekts (#66) beim letzten Build: Dateien, Methoden,
-// Methoden über einem Grenzwert, Mittelwert (eine Nachkommastelle), Maximum
-// und Zahl der Methoden über dem Grenzwert je Kennzahl. Der Projektverlauf
-// (#758) liest daraus z. B. die mittlere Methodenlänge zum Zeitpunkt "at".
-// "todos" ist die TODO-Übersicht (#68) beim letzten Build: Dateien mit
-// offenen Einträgen, offene und erledigte Einträge, offene je Marke; der
-// Projektverlauf liest daraus die Reihe „offene TODOs“ ("open").
-// "baseline" ist die Baseline des Projekts (#97), gelesen nach jedem Build
-// und nach „Baseline des Projekts aktualisieren“: "exists" = atlas-baseline.json
-// (oder der frühere Name) liegt im Projektordner, "valid" = lesbar, "entries"
-// Einträge, "hits" Treffer darin, "orphaned" Treffer in Einträgen, deren
-// Datei es nicht mehr gibt. "updated", "added" und "removed" stammen vom
-// letzten Aktualisieren über Atlas (fehlen = unbekannt; ein Build ändert sie
-// nicht). Der Projektverlauf (#758) zeigt „Regeltreffer seit Baseline“
-// ("rules.newHits") nur, wenn "exists" gilt, sonst eine Lücke; die Einrichtung
-// (#759) liest „Baseline vorhanden“ aus "exists" und bietet sonst
-// „Baseline erzeugen“ (Befehl atlas.updateBaseline) an.
-// "build.durationMs" ist die Dauer des Compiles (#527, bei einer Projektgruppe
-// die der Gruppe); fehlt = unbekannt.
-// "trends" ist der Projektverlauf (#758): je Build des Benutzers ein Messpunkt
-// (Ringpuffer, höchstens welcomePage.trends.points), älteste zuerst. "builds"
-// zählt alle Builds, "build" ist die laufende Nummer des Punkts. Je Reihe der
-// Wert zum Zeitpunkt des Builds: "warnings" Warnungen plus Hinweise, "ruleHits"
-// neue Regeltreffer gegenüber der Baseline (nur mit Baseline), "todos" offene
-// TODOs, "duration" Build-Dauer in s, "methodLength" mittlere Methodenlänge in
-// Zeilen (beide mit einer Nachkommastelle). Fehlt ein Wert, war er nicht
-// bekannt; der Verlauf zeigt dort eine Lücke. Unbekannte Felder eines Punkts
-// bleiben erhalten (zugeordnet über "build").
-// "setup" ist die Einrichtung des Projekts für Atlas (#759): "dismissed" =
-// „Für dieses Projekt nicht mehr fragen“ (die Karte erscheint nicht mehr;
-// der Befehl „Projekt für Atlas einrichten“ hebt es auf). "paths" ist das
-// Ergebnis von „Suchpfade und Defines prüfen“: gelesene und nicht lesbare
-// Dateien, Zahl der fehlenden Units und der Defines ohne Quelle und die
-// ersten Funde (höchstens TAtlasProjectSetup.cMaxFindings je Liste; Datei
-// relativ zum Projektordner, Zeile ab 1, "count" Stellen im Projekt).
-// "skippedMacros" sind unbekannte Makros übersprungener Suchpfade; Funde mit
-// "uncertain" sind deshalb nicht sicher ("uncertainUnits" und
-// "uncertainDefines" zählen sie, auch über die gespeicherten hinaus). Bei
-// einer Projektgruppe steht die Prüfung je Projekt in dessen Zusammenfassung.
-// "tests" ist der letzte DUnitX-Lauf aus der IDE (#69; Grundlage der Karte
-// Tests #763): Testprojekt, Konfiguration, Plattform, Zahlen, Dauer und die
-// fehlgeschlagenen Tests (höchstens TAtlasProjectTests.cMaxFailures; "failed"
-// und "errors" zählen alle). "test" ist der volle Name aus dem Bericht von
-// DUnitX; „Fehlgeschlagene erneut ausführen“ übergibt genau diese Namen an
-// --run. "file" ist absolut, "line" ab 1 (Methodenkopf), beide fehlen ohne
-// Fundstelle. "slowest" nennt die langsamsten Tests des Laufs (#1772,
-// höchstens TAtlasProjectTests.cMaxSlowest, der langsamste zuerst) mit "test",
-// "file", "line" wie oben und "durationMs". Läufe über das MCP-Werkzeug
-// run_tests schreiben hier nicht.
-// "release" ist der Release-Build-Wächter (#533): "checkedAt" bis "rules" die
-// letzte Prüfung vor einem Release-Build (Konfiguration, Plattform, Zahl der
-// Verstöße, ob der Build abgebrochen wurde, Regel-IDs der Verstöße ohne
-// Doppelte), "builds" je Konfiguration und Plattform die Version des letzten
-// erfolgreichen Release-Builds (Grundlage von „unveränderte Version“; auch
-// für die Schnellaktion „Öffnen und bauen“ #764).
-// "gate" sind die letzten Builds, die ein blockiertes Gate einmal mit Grund
-// übersteuert haben (#2639, höchstens TAtlasProjectGate.cMaxOverrides, der
-// neueste vorn): Zeit, "source" (gate, release oder delivery), Branch, Commit, die
-// Befundarten mit Zahl der Treffer und der Grund (eine Zeile, höchstens
-// TAtlasProjectGate.cMaxReasonLength Zeichen).
-// "ci" ist der letzte Abruf vom Build-Server (#763, Bereich Testergebnisse):
-// Anbieter, Server (nur Schema, Rechner und Port, nie Zugangsdaten), Job und
-// bei Multibranch der Branch, zu dem der Stand gehört; "attempt" der letzte
-// Versuch, "error" dessen Fehler ("timeout", "network", "unauthorized" …;
-// fehlt = gelungen), "at" der letzte gelungene Abruf. "number" bis
-// "durationMs" sind der letzte abgeschlossene Build ("result" wie
-// TAtlasCiBuild.OutcomeKey), "passed" bis "failures" sein Testbericht (fehlen
-// ohne Bericht; höchstens TAtlasCiBuild.cMaxFailures Fehlschläge mit vollem
-// Namen und erster Zeile der Meldung). Schlägt ein Abruf fehl, bleibt der
-// letzte Build stehen („Stand vom …“).
-//
-// Erweitern: Neue Felder und Abschnitte dürfen jederzeit dazukommen, ohne
-// "format" zu erhöhen. Leser übergehen, was sie nicht kennen; Schreiber
-// behalten es (auch innerhalb bekannter Abschnitte, z. B. "build.metrics"
-// aus #758). "format" steigt nur bei einer inkompatiblen Änderung; eine
-// Datei mit höherem "format" liest diese Fassung nicht und überschreibt sie
-// nicht.
-// Nicht threadsicher je Datei: Die IDE schreibt nur im Hauptthread.
+﻿/// <summary>Projekt-Zusammenfassung ohne VCL und Open Tools API: je Projekt eine kleine JSON-Datei mit dem letzten
+/// Stand.</summary>
+/// <remarks>
+/// Projekt-Zusammenfassung (#592), ohne VCL und Open Tools API: je Projekt
+/// eine kleine JSON-Datei mit dem, was Atlas zuletzt über das Projekt wusste.
+/// Die Willkommensseite liest nur diese Dateien und startet keinen Server;
+/// spätere Bereiche (#755 Weiterarbeiten, #758 Projektverlauf, #762, #763,
+/// #764) bauen darauf auf.
+///
+/// Ablage: %LOCALAPPDATA%\Atlas\projects\&lt;schlüssel&gt;.json. Der Schlüssel ist
+/// FNV-1a (64 Bit) über die UTF-16-Codeeinheiten (je zwei Bytes, niedriges
+/// zuerst) des normierten Projektpfads, als 16 Hexziffern klein geschrieben.
+/// Normiert: ohne Leerraum am Rand, „/“ wird „\“, ASCII-Buchstaben groß.
+/// Beispiel: "C:\Projekte\Demo.dproj" → siehe Tests (KeyOf).
+///
+/// Format 1 (UTF-8 ohne BOM; Zeiten in UTC als "2026-10-15T09:30:00Z"):
+///   {
+///     "format": 1,
+///     "project": "C:\\Projekte\\Demo.dproj",
+///     "lastOpened": "…", "lastClosed": "…",   // fehlt = unbekannt
+///     "hidden": true,                           // nur, wenn aus der Liste entfernt
+///     "vcs": {"at": "…", "kind": "git|svn|none", "branch": "main",
+///             "revision": "…", "changed": 3, "ahead": 1, "behind": 0},
+///     "build": {"at": "…", "kind": "build|make|check|…", "configuration": "Debug",
+///               "platform": "Win32", "succeeded": true, "errors": 0,
+///               "warnings": 0, "hints": 0, "durationMs": 12480, "first": {…}},
+///     "check": {"at": "…", "errors": 2, "first": {"file": "…", "line": 12,
+///               "column": 5, "code": "E2003", "text": "…"}},
+///     "rules": {"at": "…", "newHits": 3},
+///     "metrics": {"at": "…", "files": 12, "methods": 340, "overLimits": 5,
+///                 "average": {"length": 12.5, "nesting": 1.2, "cyclomatic": 3.1,
+///                             "cognitive": 2.4, "parameters": 1.3},
+///                 "maximum": {"length": 140, …}, "exceeded": {"length": 2, …}},
+///     "todos": {"at": "…", "files": 4, "open": 9, "done": 2,
+///               "keywords": {"FIXME": 2, "TODO": 7}},
+///     "baseline": {"at": "…", "exists": true, "valid": true, "entries": 40,
+///                  "hits": 52, "orphaned": 2, "updated": "…", "added": 3,
+///                  "removed": 5},
+///     "trends": {"builds": 31, "points": [{"at": "…", "build": 31,
+///                "branch": "main", "commit": "…", "warnings": 3, "ruleHits": 12,
+///                "todos": 9, "duration": 12.5, "methodLength": 11.8}, …]},
+///     "setup": {"dismissed": true, "dismissedAt": "…",
+///               "paths": {"at": "…", "files": 12, "unreadable": 0,
+///                         "missingUnits": 2, "undefinedDefines": 1,
+///                         "uncertainUnits": 1, "uncertainDefines": 0,
+///                         "skippedMacros": ["MYLIB"],
+///                         "units": [{"name": "Foo", "file": "Src\\Main.pas",
+///                                    "line": 12, "count": 2,
+///                                    "uncertain": true}, …],
+///                         "defines": [{"name": "USE_LOG", …}, …]}},
+///     "tests": {"at": "…", "project": "C:\\Projekte\\Demo.Tests.dproj",
+///               "configuration": "Debug", "platform": "Win64", "passed": 40,
+///               "failed": 1, "errors": 1, "skipped": 2, "durationMs": 1250,
+///               "failures": [{"test": "Demo.Tests.TRechner.Summe.Gross",
+///                             "message": "…", "file": "C:\\…\\Demo.Tests.pas",
+///                             "line": 35}, …],
+///               "slowest": [{"test": "Demo.Tests.TRechner.Laden",
+///                            "file": "…", "line": 50, "durationMs": 820}, …]},
+///     "release": {"checkedAt": "…", "configuration": "Release",
+///                 "platform": "Win64", "findings": 2, "blocked": true,
+///                 "rules": ["release-debug-define", …],
+///                 "builds": [{"configuration": "Release", "platform": "Win64",
+///                             "version": "1.2.0.0", "at": "…"}, …]},
+///     "gate": {"overrides": [{"at": "…", "source": "gate", "branch": "main",
+///                             "commit": "a1b2c3d",
+///                             "kinds": [{"rule": "unused-uses", "count": 1}, …],
+///                             "reason": "Probe für den Absturz"}, …]},
+///     "ci": {"provider": "jenkins", "server": "https://ci.firma.de",
+///            "job": "team/kasse", "branch": "main", "attempt": "…",
+///            "error": "timeout", "at": "…", "number": 482,
+///            "result": "unstable", "started": "…", "durationMs": 61000,
+///            "passed": 410, "failed": 2, "skipped": 3,
+///            "failures": [{"test": "Demo.Tests.TRechner.Summe",
+///                          "message": "…"}, …]}
+///   }
+/// "changed", "ahead", "behind" = -1: unbekannt. "first" ist die erste Fehler-
+/// meldung (Zeile und Spalte ab 1). "build" ist der letzte Lauf des Benutzers,
+/// "check" die letzte Hintergrundprüfung (#548), "rules" neue Regeltreffer
+/// gegenüber der Baseline (#97, nur wenn bekannt). "metrics" sind die
+/// Code-Metriken des Projekts (#66) beim letzten Build: Dateien, Methoden,
+/// Methoden über einem Grenzwert, Mittelwert (eine Nachkommastelle), Maximum
+/// und Zahl der Methoden über dem Grenzwert je Kennzahl. Der Projektverlauf
+/// (#758) liest daraus z. B. die mittlere Methodenlänge zum Zeitpunkt "at".
+/// "todos" ist die TODO-Übersicht (#68) beim letzten Build: Dateien mit
+/// offenen Einträgen, offene und erledigte Einträge, offene je Marke; der
+/// Projektverlauf liest daraus die Reihe „offene TODOs“ ("open").
+/// "baseline" ist die Baseline des Projekts (#97), gelesen nach jedem Build
+/// und nach „Baseline des Projekts aktualisieren“: "exists" = atlas-baseline.json
+/// (oder der frühere Name) liegt im Projektordner, "valid" = lesbar, "entries"
+/// Einträge, "hits" Treffer darin, "orphaned" Treffer in Einträgen, deren
+/// Datei es nicht mehr gibt. "updated", "added" und "removed" stammen vom
+/// letzten Aktualisieren über Atlas (fehlen = unbekannt; ein Build ändert sie
+/// nicht). Der Projektverlauf (#758) zeigt „Regeltreffer seit Baseline“
+/// ("rules.newHits") nur, wenn "exists" gilt, sonst eine Lücke; die Einrichtung
+/// (#759) liest „Baseline vorhanden“ aus "exists" und bietet sonst
+/// „Baseline erzeugen“ (Befehl atlas.updateBaseline) an.
+/// "build.durationMs" ist die Dauer des Compiles (#527, bei einer Projektgruppe
+/// die der Gruppe); fehlt = unbekannt.
+/// "trends" ist der Projektverlauf (#758): je Build des Benutzers ein Messpunkt
+/// (Ringpuffer, höchstens welcomePage.trends.points), älteste zuerst. "builds"
+/// zählt alle Builds, "build" ist die laufende Nummer des Punkts. Je Reihe der
+/// Wert zum Zeitpunkt des Builds: "warnings" Warnungen plus Hinweise, "ruleHits"
+/// neue Regeltreffer gegenüber der Baseline (nur mit Baseline), "todos" offene
+/// TODOs, "duration" Build-Dauer in s, "methodLength" mittlere Methodenlänge in
+/// Zeilen (beide mit einer Nachkommastelle). Fehlt ein Wert, war er nicht
+/// bekannt; der Verlauf zeigt dort eine Lücke. Unbekannte Felder eines Punkts
+/// bleiben erhalten (zugeordnet über "build").
+/// "setup" ist die Einrichtung des Projekts für Atlas (#759): "dismissed" =
+/// „Für dieses Projekt nicht mehr fragen“ (die Karte erscheint nicht mehr;
+/// der Befehl „Projekt für Atlas einrichten“ hebt es auf). "paths" ist das
+/// Ergebnis von „Suchpfade und Defines prüfen“: gelesene und nicht lesbare
+/// Dateien, Zahl der fehlenden Units und der Defines ohne Quelle und die
+/// ersten Funde (höchstens TAtlasProjectSetup.cMaxFindings je Liste; Datei
+/// relativ zum Projektordner, Zeile ab 1, "count" Stellen im Projekt).
+/// "skippedMacros" sind unbekannte Makros übersprungener Suchpfade; Funde mit
+/// "uncertain" sind deshalb nicht sicher ("uncertainUnits" und
+/// "uncertainDefines" zählen sie, auch über die gespeicherten hinaus). Bei
+/// einer Projektgruppe steht die Prüfung je Projekt in dessen Zusammenfassung.
+/// "tests" ist der letzte DUnitX-Lauf aus der IDE (#69; Grundlage der Karte
+/// Tests #763): Testprojekt, Konfiguration, Plattform, Zahlen, Dauer und die
+/// fehlgeschlagenen Tests (höchstens TAtlasProjectTests.cMaxFailures; "failed"
+/// und "errors" zählen alle). "test" ist der volle Name aus dem Bericht von
+/// DUnitX; „Fehlgeschlagene erneut ausführen“ übergibt genau diese Namen an
+/// --run. "file" ist absolut, "line" ab 1 (Methodenkopf), beide fehlen ohne
+/// Fundstelle. "slowest" nennt die langsamsten Tests des Laufs (#1772,
+/// höchstens TAtlasProjectTests.cMaxSlowest, der langsamste zuerst) mit "test",
+/// "file", "line" wie oben und "durationMs". Läufe über das MCP-Werkzeug
+/// run_tests schreiben hier nicht.
+/// "release" ist der Release-Build-Wächter (#533): "checkedAt" bis "rules" die
+/// letzte Prüfung vor einem Release-Build (Konfiguration, Plattform, Zahl der
+/// Verstöße, ob der Build abgebrochen wurde, Regel-IDs der Verstöße ohne
+/// Doppelte), "builds" je Konfiguration und Plattform die Version des letzten
+/// erfolgreichen Release-Builds (Grundlage von „unveränderte Version“; auch
+/// für die Schnellaktion „Öffnen und bauen“ #764).
+/// "gate" sind die letzten Builds, die ein blockiertes Gate einmal mit Grund
+/// übersteuert haben (#2639, höchstens TAtlasProjectGate.cMaxOverrides, der
+/// neueste vorn): Zeit, "source" (gate, release oder delivery), Branch, Commit, die
+/// Befundarten mit Zahl der Treffer und der Grund (eine Zeile, höchstens
+/// TAtlasProjectGate.cMaxReasonLength Zeichen).
+/// "ci" ist der letzte Abruf vom Build-Server (#763, Bereich Testergebnisse):
+/// Anbieter, Server (nur Schema, Rechner und Port, nie Zugangsdaten), Job und
+/// bei Multibranch der Branch, zu dem der Stand gehört; "attempt" der letzte
+/// Versuch, "error" dessen Fehler ("timeout", "network", "unauthorized" …;
+/// fehlt = gelungen), "at" der letzte gelungene Abruf. "number" bis
+/// "durationMs" sind der letzte abgeschlossene Build ("result" wie
+/// TAtlasCiBuild.OutcomeKey), "passed" bis "failures" sein Testbericht (fehlen
+/// ohne Bericht; höchstens TAtlasCiBuild.cMaxFailures Fehlschläge mit vollem
+/// Namen und erster Zeile der Meldung). Schlägt ein Abruf fehl, bleibt der
+/// letzte Build stehen („Stand vom …“).
+///
+/// Erweitern: Neue Felder und Abschnitte dürfen jederzeit dazukommen, ohne
+/// "format" zu erhöhen. Leser übergehen, was sie nicht kennen; Schreiber
+/// behalten es (auch innerhalb bekannter Abschnitte, z. B. "build.metrics"
+/// aus #758). "format" steigt nur bei einer inkompatiblen Änderung; eine
+/// Datei mit höherem "format" liest diese Fassung nicht und überschreibt sie
+/// nicht.
+/// Nicht threadsicher je Datei: Die IDE schreibt nur im Hauptthread.
+/// </remarks>
+unit Atlas.Plugin.Projects.Summary;
 
 interface
 

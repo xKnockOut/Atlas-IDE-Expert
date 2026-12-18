@@ -1,16 +1,18 @@
-﻿unit Atlas.Plugin.UnitProfile.Layout;
-
-// Reiter „Atlas“ (#2654), Rechnungen ohne VCL und OTA:
-// - IsPascalFile: Der Reiter gehört zu .pas, .dpr und .dpk.
-// - ProfileFile: Für den Editor der .dpr/.dpk nennt die IDE die Projektdatei (.dproj) des Moduls; der Reiter zeigt
-//   dann die Pascal-Datei unter den Dateien des Moduls.
-// - editor.unitTab.sections nennt die gezeigten Abschnitte kommagetrennt (findings, metrics, tests, dependencies,
-//   docs); Normalize behält nur bekannte Kennungen in fester Reihenfolge, jede einmal. Der Kopf (head) steht nicht
-//   in der Einstellung und ist immer da, solange ein Modul ihn liefert.
-// - Arrange ordnet die angemeldeten Abschnitte nach Vorgabe-Reihenfolge, dann Kennung, und lässt abgewählte weg.
-// - Sorted ordnet die Zeilen eines Abschnitts nach Schwere (Fehler, fehlgeschlagen, Zyklus, Warnung, Hinweis, Info,
-//   bestanden, ohne), dann Zeile, dann Text.
-// - Columns: zwei Spalten ab cTwoColumnWidth Pixeln Breite, sonst untereinander.
+﻿/// <summary>Rechnungen des Reiters „Atlas“ (#2654) ohne VCL und OTA: gezeigte Datei, Abschnitte und Spalten.</summary>
+/// <remarks>
+/// Reiter „Atlas“ (#2654), Rechnungen ohne VCL und OTA:
+/// - IsPascalFile: Der Reiter gehört zu .pas, .dpr und .dpk.
+/// - ProfileFile: Für den Editor der .dpr/.dpk nennt die IDE die Projektdatei (.dproj) des Moduls; der Reiter zeigt
+///   dann die Pascal-Datei unter den Dateien des Moduls.
+/// - editor.unitTab.sections nennt die gezeigten Abschnitte kommagetrennt (findings, metrics, tests, dependencies,
+///   docs); Normalize behält nur bekannte Kennungen in fester Reihenfolge, jede einmal. Der Kopf (head) steht nicht
+///   in der Einstellung und ist immer da, solange ein Modul ihn liefert.
+/// - Arrange ordnet die angemeldeten Abschnitte nach Vorgabe-Reihenfolge, dann Kennung, und lässt abgewählte weg.
+/// - Sorted ordnet die Zeilen eines Abschnitts nach Schwere (Fehler, fehlgeschlagen, Zyklus, Warnung, Hinweis, Info,
+///   bestanden, ohne), dann Zeile, dann Text.
+/// - Columns: zwei Spalten ab cTwoColumnWidth Pixeln Breite, sonst untereinander.
+/// </remarks>
+unit Atlas.Plugin.UnitProfile.Layout;
 
 interface
 
@@ -31,6 +33,7 @@ type
     /// <summary>Ab dieser Breite (Pixel, unskaliert) zwei Spalten.</summary>
     cTwoColumnWidth = 720;
   public
+    /// <summary>True für .pas, .dpr und .dpk.</summary>
     class function IsPascalFile(const AFileName: string): Boolean; static;
     /// <summary>Datei, die der Reiter zeigt: AFileName, wenn es eine Pascal-Datei ist, sonst die erste unter
     /// AModuleFiles (Projekt: .dproj → .dpr bzw. .dpk); '' ohne.</summary>

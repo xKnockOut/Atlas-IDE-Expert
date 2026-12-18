@@ -1,10 +1,13 @@
-﻿unit Atlas.Plugin.Style.Syntax;
-
-// Einfache Syntaxfärbung für Deklarationen und Signaturen in Detailpanel und
-// Parameter-Hint: Schlüsselwörter (samt Direktiven wie overload und dem Typ
-// string), String-Literale, Kommentare, Zahlen. Kein Parser: Es geht nur um
-// die Farbe kurzer Einzeiler, wie im Entwurf. LineTokens färbt mehrere Zeilen
-// (Peek, #505) und trägt offene {…}- und (*…*)-Kommentare in die Folgezeilen.
+﻿/// <summary>Einfache Syntaxfärbung für Deklarationen und Signaturen in Detailpanel und Parameter-Hint, ohne
+/// Parser.</summary>
+/// <remarks>
+/// Einfache Syntaxfärbung für Deklarationen und Signaturen in Detailpanel und
+/// Parameter-Hint: Schlüsselwörter (samt Direktiven wie overload und dem Typ
+/// string), String-Literale, Kommentare, Zahlen. Kein Parser: Es geht nur um
+/// die Farbe kurzer Einzeiler, wie im Entwurf. LineTokens färbt mehrere Zeilen
+/// (Peek, #505) und trägt offene {…}- und (*…*)-Kommentare in die Folgezeilen.
+/// </remarks>
+unit Atlas.Plugin.Style.Syntax;
 
 interface
 
@@ -27,6 +30,8 @@ type
 
   TAtlasSyntax = class
   public
+    /// <summary>True, wenn AWord ohne Rücksicht auf Groß- und Kleinschreibung ein Schlüsselwort, eine Direktive oder
+    /// string ist.</summary>
     class function IsKeyword(const AWord: string): Boolean; static;
     /// <summary>Lückenlose Zerlegung von AText; benachbarte Plain-Stücke sind zusammengefasst.</summary>
     class function Tokens(const AText: string): TAtlasTokens; static;

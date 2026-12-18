@@ -1,10 +1,12 @@
-﻿unit Atlas.Plugin.Results.DataFlow;
-
-// Baum des Datenflusses im Ergebnisfenster (#690), ohne VCL und Open Tools API: welche Kinder eine Stelle
-// bekommt (bei zusammengefassten Stellen zuerst die Fundorte, dann die Quellen bzw. Ziele), wann sich eine
-// Quelle aufklappen lässt (kein Blatt, kein Zyklus, Tiefengrenze navigation.dataFlow.maxDepth), welche
-// Herkunft ein Blatt ohne Quellen hat und welcher Pfad die Folgeanfrage begleitet.
-// Ebenen: Die Stellen der ersten Antwort liegen auf Ebene 1; jede aufgeklappte Quelle bringt eine Ebene mehr.
+﻿/// <summary>Baum des Datenflusses im Ergebnisfenster, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Baum des Datenflusses im Ergebnisfenster (#690), ohne VCL und Open Tools API: welche Kinder eine Stelle
+/// bekommt (bei zusammengefassten Stellen zuerst die Fundorte, dann die Quellen bzw. Ziele), wann sich eine
+/// Quelle aufklappen lässt (kein Blatt, kein Zyklus, Tiefengrenze navigation.dataFlow.maxDepth), welche
+/// Herkunft ein Blatt ohne Quellen hat und welcher Pfad die Folgeanfrage begleitet.
+/// Ebenen: Die Stellen der ersten Antwort liegen auf Ebene 1; jede aufgeklappte Quelle bringt eine Ebene mehr.
+/// </remarks>
+unit Atlas.Plugin.Results.DataFlow;
 
 interface
 

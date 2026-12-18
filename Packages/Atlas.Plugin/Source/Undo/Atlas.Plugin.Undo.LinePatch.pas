@@ -1,19 +1,22 @@
-﻿unit Atlas.Plugin.Undo.LinePatch;
-
-// Stellen eines Änderungsschritts auf einen später geänderten Text übertragen
-// (#721): Zurücknehmen heißt, den Schritt „nachher → vorher“ auf den
-// aktuellen Text anzuwenden, Wiederherstellen den Schritt „vorher → nachher“.
-// Ist der aktuelle Text noch genau der Ausgangstext, ist das Ergebnis der
-// Zieltext. Sonst werden die geänderten Zeilenblöcke beider Seiten verglichen
-// (Dreiwegevergleich über den Ausgangstext): Berühren sich ein Block des
-// Schritts und ein Block, den jemand danach geändert hat (auch direkt
-// angrenzend), ist das ein Konflikt und nichts wird übertragen. Nie wird so
-// Benutzerarbeit überschrieben.
-// Zeilen behalten ihr Zeilenende (CRLF, LF, CR), damit gemischte Zeilenenden
-// und eine fehlende letzte Zeilenschaltung erhalten bleiben. Verglichen wird
-// nach gleichem Anfang und Ende mit der längsten gemeinsamen Teilfolge; ist der
-// Rest zu groß dafür, gilt er als ein Block. Zerlegen und Vergleichen kommen
-// aus Atlas.Text.
+﻿/// <summary>Änderungsschritt auf einen später geänderten Text übertragen (#721), per Dreiwegevergleich der geänderten
+/// Zeilenblöcke.</summary>
+/// <remarks>
+/// Stellen eines Änderungsschritts auf einen später geänderten Text übertragen
+/// (#721): Zurücknehmen heißt, den Schritt „nachher → vorher“ auf den
+/// aktuellen Text anzuwenden, Wiederherstellen den Schritt „vorher → nachher“.
+/// Ist der aktuelle Text noch genau der Ausgangstext, ist das Ergebnis der
+/// Zieltext. Sonst werden die geänderten Zeilenblöcke beider Seiten verglichen
+/// (Dreiwegevergleich über den Ausgangstext): Berühren sich ein Block des
+/// Schritts und ein Block, den jemand danach geändert hat (auch direkt
+/// angrenzend), ist das ein Konflikt und nichts wird übertragen. Nie wird so
+/// Benutzerarbeit überschrieben.
+/// Zeilen behalten ihr Zeilenende (CRLF, LF, CR), damit gemischte Zeilenenden
+/// und eine fehlende letzte Zeilenschaltung erhalten bleiben. Verglichen wird
+/// nach gleichem Anfang und Ende mit der längsten gemeinsamen Teilfolge; ist der
+/// Rest zu groß dafür, gilt er als ein Block. Zerlegen und Vergleichen kommen
+/// aus Atlas.Text.
+/// </remarks>
+unit Atlas.Plugin.Undo.LinePatch;
 
 interface
 

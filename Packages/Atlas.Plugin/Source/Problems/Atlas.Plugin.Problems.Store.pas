@@ -1,54 +1,57 @@
-﻿unit Atlas.Plugin.Problems.Store;
-
-// Probleme je Datei (#398), nur im Hauptthread benutzt. Jede Datei merkt sich
-// den Text, auf den sich die Positionen beziehen.
-// - Update: neue Diagnosen des Servers für einen Text. Atlas-Meldungen werden
-//   ersetzt; Compilermeldungen (dcc) nur mit AReplaceCompiler (erste Meldung,
-//   nach workspace/diagnostic/refresh, nicht geöffnete Dateien), sonst
-//   behält die Datei ihre mitgewanderten Compilermeldungen: Der Server liefert
-//   sie an den Zeilen des letzten Compiles, auch wenn der Text sich seither
-//   verschoben hat.
-// - Edit: Der Editortext hat sich geändert. Zeilen vor und hinter der
-//   geänderten Stelle bleiben bzw. verschieben sich um die Zahl eingefügter
-//   oder gelöschter Zeilen; Meldungen in der geänderten Stelle werden blass
-//   (Stale). Compilermeldungen werden nach jeder Änderung blass, bis zum
-//   nächsten Compile.
-// Version zählt jede Änderung, damit Zeichner und Liste nur bei Bedarf
-// neu aufbauen.
-// Inaktive {$IFDEF}-Zweige (#615) liefert InactiveSpans je Zeile als Spalten
-// des Editors, auch für Zweige, die innerhalb einer Zeile beginnen oder enden.
-// Hinweise zu uses-Einträgen (#621, data.uses) sind weder Probleme noch
-// inaktive Zweige: UsesSpans liefert die ungenutzten zum Abblenden,
-// MovableSpans die nur in der implementation gebrauchten zum Einfärben (#2465),
-// UsesAt die an einer Stelle für den Tooltip.
-// Fehlgeschlagene Tests (#69) stehen als dritte Art neben Atlas- und
-// Compilermeldungen (Quelle "DUnitX"): SetTests ersetzt die eines Testlaufs,
-// Update des Servers lässt sie stehen, Edit führt sie wie Atlas-Meldungen mit.
-// Eine Datei nur mit Tests gilt nicht als vom Server geprüft (Contains,
-// AllFiles).
-// Befunde von Projektaufgaben (#900) stehen als vierte Art daneben (Quelle =
-// Name der Aufgabe): SetTaskProblems ersetzt die einer Aufgabe in allen
-// Dateien, Update des Servers lässt sie stehen; ändert sich die Zeile eines
-// Befunds (Edit), fällt er weg, statt blass zu werden. Ausgeblendete Aufgaben
-// (SetTaskHidden) fehlen in ForFile und allem, was darauf aufbaut.
-// Gruppe „Compiler vorab“ (#1024): Meldet der letzte Build an der Zeile eines
-// Atlas-Befunds einen der Codes aus data.compilerCodes, ist der Befund „vom
-// Compiler bestätigt“ (Confirmed, ConfirmedCode). Mit CompilerMerge (Vorgabe,
-// problems.compilerMerge = merge) entfällt die Compilermeldung dann in
-// ForFile und allem, was darauf aufbaut (Wellenlinie, Hover, Fenster); mit
-// both bleiben beide. Ist die Meldung nach dem nächsten Build weg, bleibt nur
-// der Atlas-Befund.
-// Gelöschte Zeilen (#1818, editor.trackLines): Mit DropDeletedLines fallen
-// bei einer reinen Löschung (die geänderte Stelle ist im neuen Text leer)
-// die Meldungen weg, die ganz in den gelöschten Zeilen lagen, statt blass
-// auf die Folgezeile zu rutschen; bis zur nächsten Antwort des Servers.
-// Fehler der IDE (#1819, problems.ideErrors): SetIdeErrors ersetzt die
-// Fehler aus Error Insight einer Datei. Sie stehen nicht in ForFile (keine
-// Wellenlinie, kein Hover, keine Zähler: die IDE zeichnet ihre Fehler
-// selbst), sondern nur in WithIde für das Fenster „Atlas-Prüfung“, dort mit
-// den Atlas-Befunden abgeglichen (Atlas.Plugin.Problems.IdeErrors). Wie
-// Befunde von Aufgaben gelten sie für den Text, den die IDE sah: Bei Edit
-// fallen sie in der geänderten Stelle weg, dahinter verschieben sie sich.
+﻿/// <summary>Probleme je Datei, nur im Hauptthread: Diagnosen, Compilermeldungen, Tests, Aufgaben und Fehler der
+/// IDE.</summary>
+/// <remarks>
+/// Probleme je Datei (#398), nur im Hauptthread benutzt. Jede Datei merkt sich
+/// den Text, auf den sich die Positionen beziehen.
+/// - Update: neue Diagnosen des Servers für einen Text. Atlas-Meldungen werden
+///   ersetzt; Compilermeldungen (dcc) nur mit AReplaceCompiler (erste Meldung,
+///   nach workspace/diagnostic/refresh, nicht geöffnete Dateien), sonst
+///   behält die Datei ihre mitgewanderten Compilermeldungen: Der Server liefert
+///   sie an den Zeilen des letzten Compiles, auch wenn der Text sich seither
+///   verschoben hat.
+/// - Edit: Der Editortext hat sich geändert. Zeilen vor und hinter der
+///   geänderten Stelle bleiben bzw. verschieben sich um die Zahl eingefügter
+///   oder gelöschter Zeilen; Meldungen in der geänderten Stelle werden blass
+///   (Stale). Compilermeldungen werden nach jeder Änderung blass, bis zum
+///   nächsten Compile.
+/// Version zählt jede Änderung, damit Zeichner und Liste nur bei Bedarf
+/// neu aufbauen.
+/// Inaktive {$IFDEF}-Zweige (#615) liefert InactiveSpans je Zeile als Spalten
+/// des Editors, auch für Zweige, die innerhalb einer Zeile beginnen oder enden.
+/// Hinweise zu uses-Einträgen (#621, data.uses) sind weder Probleme noch
+/// inaktive Zweige: UsesSpans liefert die ungenutzten zum Abblenden,
+/// MovableSpans die nur in der implementation gebrauchten zum Einfärben (#2465),
+/// UsesAt die an einer Stelle für den Tooltip.
+/// Fehlgeschlagene Tests (#69) stehen als dritte Art neben Atlas- und
+/// Compilermeldungen (Quelle "DUnitX"): SetTests ersetzt die eines Testlaufs,
+/// Update des Servers lässt sie stehen, Edit führt sie wie Atlas-Meldungen mit.
+/// Eine Datei nur mit Tests gilt nicht als vom Server geprüft (Contains,
+/// AllFiles).
+/// Befunde von Projektaufgaben (#900) stehen als vierte Art daneben (Quelle =
+/// Name der Aufgabe): SetTaskProblems ersetzt die einer Aufgabe in allen
+/// Dateien, Update des Servers lässt sie stehen; ändert sich die Zeile eines
+/// Befunds (Edit), fällt er weg, statt blass zu werden. Ausgeblendete Aufgaben
+/// (SetTaskHidden) fehlen in ForFile und allem, was darauf aufbaut.
+/// Gruppe „Compiler vorab“ (#1024): Meldet der letzte Build an der Zeile eines
+/// Atlas-Befunds einen der Codes aus data.compilerCodes, ist der Befund „vom
+/// Compiler bestätigt“ (Confirmed, ConfirmedCode). Mit CompilerMerge (Vorgabe,
+/// problems.compilerMerge = merge) entfällt die Compilermeldung dann in
+/// ForFile und allem, was darauf aufbaut (Wellenlinie, Hover, Fenster); mit
+/// both bleiben beide. Ist die Meldung nach dem nächsten Build weg, bleibt nur
+/// der Atlas-Befund.
+/// Gelöschte Zeilen (#1818, editor.trackLines): Mit DropDeletedLines fallen
+/// bei einer reinen Löschung (die geänderte Stelle ist im neuen Text leer)
+/// die Meldungen weg, die ganz in den gelöschten Zeilen lagen, statt blass
+/// auf die Folgezeile zu rutschen; bis zur nächsten Antwort des Servers.
+/// Fehler der IDE (#1819, problems.ideErrors): SetIdeErrors ersetzt die
+/// Fehler aus Error Insight einer Datei. Sie stehen nicht in ForFile (keine
+/// Wellenlinie, kein Hover, keine Zähler: die IDE zeichnet ihre Fehler
+/// selbst), sondern nur in WithIde für das Fenster „Atlas-Prüfung“, dort mit
+/// den Atlas-Befunden abgeglichen (Atlas.Plugin.Problems.IdeErrors). Wie
+/// Befunde von Aufgaben gelten sie für den Text, den die IDE sah: Bei Edit
+/// fallen sie in der geänderten Stelle weg, dahinter verschieben sie sich.
+/// </remarks>
+unit Atlas.Plugin.Problems.Store;
 
 interface
 
@@ -96,12 +99,15 @@ type
     FEntries: TAtlasFileEntries<TEntry>;
     FVersion: Integer;
     FListHints: Boolean;
+    /// <summary>Setzt ListHints; ändert den Stand aller Dateien.</summary>
     procedure SetListHints(AValue: Boolean);
     // Über alle Speicher hinweg fortlaufend: Ein neuer Speicher (Neustart des Servers) wiederholt keinen Stand.
     class var FLastStamp: Integer;
     /// <summary>Einträge ohne Server, Tests und Aufgaben entfernen.</summary>
     procedure DropEmpty;
+    /// <summary>Eintrag von AFileName; nil ohne.</summary>
     function Find(const AFileName: string): TEntry;
+    /// <summary>Eintrag von AFileName, bei Bedarf neu angelegt.</summary>
     function Ensure(const AFileName: string): TEntry;
     /// <summary>Neuer Stand für AEntry (Stamp).</summary>
     class procedure Touch(AEntry: TEntry); static;
@@ -111,6 +117,7 @@ type
     /// </summary>
     class procedure Shift(AEntry: TEntry; const ANewText: string; ADropDeleted: Boolean); static;
   public
+    /// <summary>Leere Ablage.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Schlüssel der Ablage zu AFileName.</summary>
@@ -128,6 +135,7 @@ type
     /// Speichers aus, die Einstellung an); ändert nur den Stand der Dateien, nicht ForFile (keine Wellenlinien).
     /// </summary>
     property ListHints: Boolean read FListHints write SetListHints;
+    /// <summary>Zählt jede Änderung der Ablage.</summary>
     property Version: Integer read FVersion;
   end;
 
@@ -139,18 +147,22 @@ type
     FCompilerMerge: Boolean;
     FDropDeletedLines: Boolean;
     FHiddenTasks: TArray<string>;
+    /// <summary>Setzt CompilerMerge; ändert den Stand aller Dateien.</summary>
     procedure SetCompilerMerge(AValue: Boolean);
     /// <summary>Spalten der Bereiche AProblems in der Zeile (wie InactiveSpans).</summary>
     function SpansOf(const AFileName: string; const AProblems: TArray<TAtlasProblem>;
       ALine, ATabWidth: Integer): TArray<TAtlasColumnSpan>;
   public
+    /// <summary>Leerer Speicher; bestätigte Compilermeldungen werden zusammengeführt.</summary>
     constructor Create;
     /// <summary>Diagnosen des Servers für AText (ATextKnown = False: Text unbekannt, etwa von der Platte).</summary>
     procedure Update(const AFileName, AText: string; ATextKnown: Boolean; const AProblems: TArray<TAtlasProblem>;
       const AResultId: string; AReplaceCompiler: Boolean);
     /// <summary>Editortext geändert: Positionen mitführen.</summary>
     procedure Edit(const AFileName, ANewText: string);
+    /// <summary>Vergisst die Probleme von AFileName.</summary>
     procedure Remove(const AFileName: string);
+    /// <summary>Vergisst alle Dateien.</summary>
     procedure Clear;
     /// <summary>Fehlgeschlagene Tests eines Laufs (#69): ersetzt die Tests aller Dateien. AProblems je Datei;
     /// Positionen beziehen sich auf den Text der Platte bzw. den bekannten Text.</summary>
@@ -166,6 +178,7 @@ type
     procedure ClearTasks;
     /// <summary>Befunde der Aufgabe ATask aus- bzw. wieder einblenden (Problemliste, Editor).</summary>
     procedure SetTaskHidden(const ATask: string; AHidden: Boolean);
+    /// <summary>Sind die Befunde der Aufgabe ATask ausgeblendet?</summary>
     function TaskHidden(const ATask: string): Boolean;
     /// <summary>Aufgaben mit Befunden (auch ausgeblendete), nach Namen.</summary>
     function TaskNames: TArray<string>;
@@ -176,6 +189,7 @@ type
     function WithIde(const AFileName: string): TArray<TAtlasProblem>;
     /// <summary>Hat der Server die Datei schon geliefert? Dateien nur mit Tests zählen nicht.</summary>
     function Contains(const AFileName: string): Boolean;
+    /// <summary>Ergebnis-Id der letzten Diagnose von AFileName; '' ohne.</summary>
     function ResultId(const AFileName: string): string;
     /// <summary>Probleme der Datei ohne inaktive Bereiche und ohne Doppelte, nach Position.</summary>
     function ForFile(const AFileName: string): TArray<TAtlasProblem>;

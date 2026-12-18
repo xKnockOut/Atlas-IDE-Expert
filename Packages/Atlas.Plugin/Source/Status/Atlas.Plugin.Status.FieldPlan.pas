@@ -1,13 +1,16 @@
-﻿unit Atlas.Plugin.Status.FieldPlan;
-
-// Entscheidungen des Atlas-Felds in der Statusleiste der Editorfenster
-// (#591) ohne VCL und Open Tools API: Text der Plakette (#601), Tooltip mit
-// Plakette, welche Zusatzfelder in der Statuszeile stehen (#575, #1777),
-// was ein Linksklick auf eine Zone auslöst und welche Mausgeste die
-// Schnellschalter öffnet (#604, statusField.toggles) und ob das Feld in die
-// Atlas-Statusleiste umgezogen ist (#1155). Den Ablauf führt
-// Atlas.Plugin.Status.FieldFlow; Panels, Hooks und Zeichnen liegen im Adapter
-// Atlas.IDE.Base.Adapters.StatusFieldSurface.
+﻿/// <summary>Entscheidungen des Atlas-Felds in der Statusleiste (#591): Plakette, Tooltip, Zusatzfelder, Klicks und
+/// Umzug in die Atlas-Statusleiste.</summary>
+/// <remarks>
+/// Entscheidungen des Atlas-Felds in der Statusleiste der Editorfenster
+/// (#591) ohne VCL und Open Tools API: Text der Plakette (#601), Tooltip mit
+/// Plakette, welche Zusatzfelder in der Statuszeile stehen (#575, #1777),
+/// was ein Linksklick auf eine Zone auslöst und welche Mausgeste die
+/// Schnellschalter öffnet (#604, statusField.toggles) und ob das Feld in die
+/// Atlas-Statusleiste umgezogen ist (#1155). Den Ablauf führt
+/// Atlas.Plugin.Status.FieldFlow; Panels, Hooks und Zeichnen liegen im Adapter
+/// Atlas.IDE.Base.Adapters.StatusFieldSurface.
+/// </remarks>
+unit Atlas.Plugin.Status.FieldPlan;
 
 {$SCOPEDENUMS ON}
 

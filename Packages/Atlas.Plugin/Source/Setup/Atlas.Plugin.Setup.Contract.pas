@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.Setup.Contract;
-
-// Contract des Plugin-Features Setup (#1443): Was die Knöpfe der Prüfliste in der IDE tun.
-// Den Zustand für die Prüfungen liefert die IDE getrennt (TAtlasSetupSnapshot in
-// Atlas.Plugin.Setup.Checklist), weil seine Typen zum Root des Features gehören.
+﻿/// <summary>Contract des Features Setup: was die Knöpfe der Prüfliste in der IDE tun.</summary>
+/// <remarks>
+/// Contract des Plugin-Features Setup (#1443): Was die Knöpfe der Prüfliste in der IDE tun.
+/// Den Zustand für die Prüfungen liefert die IDE getrennt (TAtlasSetupSnapshot in
+/// Atlas.Plugin.Setup.Checklist), weil seine Typen zum Root des Features gehören.
+/// </remarks>
+unit Atlas.Plugin.Setup.Contract;
 
 interface
 
