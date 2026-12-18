@@ -23,6 +23,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Completion.Contract;
 
@@ -52,6 +53,7 @@ type
     FNamespaces: TArray<string>;
     FSnippetSupport: Boolean;
     FInlineVar: Boolean;
+    FUnitFiles: TUnitFilesFunc;
     /// <summary>Setzt Tree und verwirft den gemerkten Index der eigenen Unit.</summary>
     procedure SetTree(AValue: TSyntaxTree);
     /// <summary>Setzt Resolver und verwirft den gemerkten Index der eigenen Unit.</summary>
@@ -108,6 +110,9 @@ type
     property SnippetSupport: Boolean read FSnippetSupport write FSnippetSupport;
     /// <summary>Inline-Variablen sind erlaubt (Sprachstand und refactoring.inlineVar, #188, #471).</summary>
     property InlineVar: Boolean read FInlineVar write FInlineVar;
+    /// <summary>Unit-Dateien aus Projektordner, Suchpfaden, Bibliotheks- und Browsing-Pfaden für die
+    /// uses-Vervollständigung (#4019); erst dort abgefragt, nil ohne Projekt.</summary>
+    property UnitFiles: TUnitFilesFunc read FUnitFiles write FUnitFiles;
   end;
 
 /// <summary>Zeilen von AText ohne Zeilenende (getrennt an LF, ein CR davor fällt weg).</summary>

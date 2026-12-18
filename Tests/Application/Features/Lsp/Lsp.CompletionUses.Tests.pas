@@ -1,13 +1,15 @@
 ﻿unit Lsp.CompletionUses.Tests;
 
 // Vervollständigung im uses-Abschnitt (#469): Gruppen, ausgeblendete eingebundene Units, Kurzformen,
-// Hinweis auf den anderen Abschnitt, Zirkelbezüge, Details und der Schalter completion.usesDetails.
+// Hinweis auf den anderen Abschnitt, Zirkelbezüge, Details und der Schalter completion.usesDetails; Units aus den
+// Dateien der Bibliotheks-, Browsing- und Suchpfade (#4019).
 
 interface
 
 uses
   DUnitX.TestFramework,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Completion.Contract;
 
@@ -17,9 +19,13 @@ type
   private
     FIndex: ISymbolIndex;
     FResolver: TNameResolver;
+    // Unit-Dateien der Pfade (#4019); nil = keine Quelle.
+    FUnitFiles: TArray<TUnitFileEntry>;
     function ItemsAt(const AText, AMarker: string): TCompletionItems; overload;
     function ItemsAt(const AText, AMarker: string; AUsesDetails: Boolean): TCompletionItems; overload;
     procedure AddUnit(const AText, AFileName: string; ALibrary: Boolean);
+    /// <summary>Hängt eine Unit-Datei an FUnitFiles.</summary>
+    procedure AddFile(const AUnitName, AFileName: string; ALibrary: Boolean);
   public
     [Setup]
     procedure Setup;
@@ -47,6 +53,15 @@ type
     procedure GroupsAndShortPaths;
     [Test]
     procedure SiteReadsIncompleteListAndOtherSection;
+    [Test]
+    procedure FileUnitsJoinIndexUnitsWithoutDuplicates;
+    [Test]
+    procedure FileUnitsSkipUsedAndOwnUnits;
+    [Test]
+    procedure CompiledOnlyFileUnitHasNoDetail;
+    [Test]
+    [Category('Benchmark')]
+    procedure ManyFileUnitsStayFast;
   end;
 
 implementation
@@ -66,6 +81,7 @@ uses
   Lsp.CompletionUses,
   Lsp.Completion.TestSupport,
   Atlas.Tests.SourceText,
+  System.Diagnostics,
   Atlas.Common.Completion.Request;
 
 const
@@ -92,10 +108,20 @@ var
   mTree: TSyntaxTree;
   mRequest: TCompletionRequest;
   mSettings: TCompletionSettings;
+  mFiles: TArray<TUnitFileEntry>;
 begin
   mTree := TPascalParser.Parse(AText);
   mRequest := TCompletionRequest.Create(AText, cHauptFile, TTestSource.PositionAfter(AText, AMarker));
   try
+    if FUnitFiles <> nil then
+    begin
+      mFiles := FUnitFiles;
+      mRequest.UnitFiles :=
+        function: TArray<TUnitFileEntry>
+        begin
+          Result := mFiles;
+        end;
+    end;
     mRequest.Tree := mTree;
     mRequest.Resolver := FResolver;
     mRequest.Index := FIndex;
@@ -118,8 +144,19 @@ begin
   FIndex.AddUnit(mUnitInfo);
 end;
 
+procedure TCompletionUsesTests.AddFile(const AUnitName, AFileName: string; ALibrary: Boolean);
+var
+  mEntry: TUnitFileEntry;
+begin
+  mEntry.UnitName := AUnitName;
+  mEntry.FileName := AFileName;
+  mEntry.Library_ := ALibrary;
+  FUnitFiles := FUnitFiles + [mEntry];
+end;
+
 procedure TCompletionUsesTests.Setup;
 begin
+  FUnitFiles := nil;
   FIndex := TSymbolIndex.Create;
   AddUnit('unit uGeneratorBeleg;'#10'interface'#10'uses Haupt;'#10'implementation'#10'end.',
     'C:\P\uGeneratorBeleg.pas', False);
@@ -334,6 +371,89 @@ begin
   finally
     mTree.Free;
   end;
+end;
+
+procedure TCompletionUsesTests.FileUnitsJoinIndexUnitsWithoutDuplicates;
+var
+  mItems: TCompletionItems;
+  mItem: TCompletionItem;
+begin
+  // Abnahme #4019: Units nur aus den Pfaden erscheinen in ihrer Gruppe, die des Index einmal und mit Typen.
+  AddFile('System.Net.HttpClient', cBds + 'net\System.Net.HttpClient.pas', True);
+  AddFile('System.Generics.Collections', cBds + 'common\System.Generics.Collections.pas', True);
+  AddFile('uGenerierteDaten', 'C:\P\Src\uGenerierteDaten.pas', False);
+  AddFile('Spring.Generics.Extra', 'C:\Libs\Spring\Source\Spring.Generics.Extra.pas', True);
+  mItems := ItemsAt(cUnitHaupt, 'Gener');
+  Assert.AreEqual(6, Integer(Length(mItems.Items)), ItemNames(mItems));
+  Assert.AreEqual('project', mItems.Items[1].UsesGroup, 'Projekt vor RTL');
+  Assert.AreEqual('library', mItems.Items[4].UsesGroup, 'RTL vor Drittanbietern');
+  Assert.IsTrue(FindItem(mItems, 'uGenerierteDaten', mItem));
+  Assert.AreEqual('project', mItem.UsesGroup);
+  Assert.AreEqual('C:\P\Src\uGenerierteDaten.pas', mItem.Detail);
+  Assert.AreEqual(0, Integer(Length(mItem.UsesTypes)), 'ohne Index keine Typen');
+  Assert.IsTrue(FindItem(mItems, 'Spring.Generics.Extra', mItem));
+  Assert.AreEqual('library', mItem.UsesGroup);
+  Assert.IsTrue(FindItem(mItems, 'System.Generics.Collections', mItem));
+  Assert.AreEqual(7, mItem.UsesTypeCount, 'Eintrag aus dem Index');
+  // Das Projekt bindet noch keine System.Net-Unit ein: Sie kommt allein aus den Pfaden.
+  mItems := ItemsAt(StringReplace(cUnitHaupt, 'Gener', 'System.Net.Ht', []), 'System.Net.Ht');
+  Assert.IsTrue(FindItem(mItems, 'System.Net.HttpClient', mItem));
+  Assert.AreEqual('rtl', mItem.UsesGroup);
+  Assert.AreEqual('$(BDS)\source\rtl\net\System.Net.HttpClient.pas', mItem.Detail);
+  Assert.AreEqual('System.Net.HttpClient', mItem.TextEdit.NewText);
+end;
+
+procedure TCompletionUsesTests.FileUnitsSkipUsedAndOwnUnits;
+var
+  mItems: TCompletionItems;
+begin
+  AddFile('System.SysUtils', cBds + 'sys\System.SysUtils.pas', True);
+  AddFile('System.StrUtils', cBds + 'common\System.StrUtils.pas', True);
+  AddFile('Haupt', cHauptFile, False);
+  mItems := ItemsAt(StringReplace(cUnitHaupt, 'Gener', 'System.S', []), ', System.S');
+  Assert.IsTrue((' ' + ItemNames(mItems) + ' ').Contains(' System.StrUtils '));
+  Assert.IsFalse((' ' + ItemNames(mItems) + ' ').Contains(' System.SysUtils '), 'schon eingebunden');
+  mItems := ItemsAt(StringReplace(cUnitHaupt, 'Gener', 'Hau', []), ', Hau');
+  Assert.AreEqual('', ItemNames(mItems), 'die eigene Unit');
+end;
+
+procedure TCompletionUsesTests.CompiledOnlyFileUnitHasNoDetail;
+var
+  mItems: TCompletionItems;
+  mItem: TCompletionItem;
+begin
+  // Nur übersetzt: anbieten ja, aber ohne Detail (der Inhalt der .dcu bleibt unbekannt).
+  AddFile('Vcl.Imaging.pngimage', 'C:\Program Files (x86)\Embarcadero\Studio\37.0\lib\win32\release\' +
+    'Vcl.Imaging.pngimage.dcu', True);
+  mItems := ItemsAt(StringReplace(cUnitHaupt, 'Gener', 'pngim', []), 'pngim');
+  Assert.IsTrue(FindItem(mItems, 'Vcl.Imaging.pngimage', mItem));
+  Assert.AreEqual('rtl', mItem.UsesGroup);
+  Assert.AreEqual('', mItem.Detail);
+end;
+
+procedure TCompletionUsesTests.ManyFileUnitsStayFast;
+const
+  cFiles = 20000;
+var
+  mIndex: Integer;
+  mWatch: TStopwatch;
+  mItems: TCompletionItems;
+  mItem: TCompletionItem;
+  mElapsed: Int64;
+begin
+  // Große Browsing-Pfade (FMX, Data, Komponenten): gefiltert wird vor dem Anlegen der Einträge, die Antwort bleibt
+  // schnell.
+  for mIndex := 1 to cFiles do
+  begin
+    AddFile(Format('Bibliothek%d.Teil%d.Unit%d', [mIndex mod 50, mIndex mod 7, mIndex]),
+      Format('C:\Libs\Teil%d\Unit%d.pas', [mIndex mod 7, mIndex]), True);
+  end;
+  AddFile('System.Net.HttpClient', cBds + 'net\System.Net.HttpClient.pas', True);
+  mWatch := TStopwatch.StartNew;
+  mItems := ItemsAt(StringReplace(cUnitHaupt, 'Gener', 'HttpCli', []), 'HttpCli');
+  mElapsed := mWatch.ElapsedMilliseconds;
+  Assert.IsTrue(FindItem(mItems, 'System.Net.HttpClient', mItem));
+  Assert.IsTrue(mElapsed < 250, Format('%d ms für %d Unit-Dateien', [mElapsed, cFiles]));
 end;
 
 initialization

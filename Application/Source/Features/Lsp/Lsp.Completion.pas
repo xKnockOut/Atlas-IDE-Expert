@@ -163,6 +163,7 @@ uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Uris,
+  Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
@@ -207,6 +208,21 @@ begin
     AData := TJSONObject(AItem.GetValue('data'));
     Result := AData.TryGetValue<string>('file', AFileName) and AData.TryGetValue<Integer>('line', APosition.Line)
       and AData.TryGetValue<Integer>('character', APosition.Character);
+  end;
+end;
+
+/// <summary>Unit-Dateien des Dokuments AUri über AUnitFilesFor (#4019), erst im uses-Abschnitt abgefragt; nil ohne
+/// Rückruf.</summary>
+function UnitFilesOf(const AUnitFilesFor: TCompletionUnitFilesFunc; const AUri: string): TUnitFilesFunc;
+begin
+  Result := nil;
+  if Assigned(AUnitFilesFor) then
+  begin
+    Result :=
+      function: TArray<TUnitFileEntry>
+      begin
+        Result := AUnitFilesFor(AUri);
+      end;
   end;
 end;
 
@@ -327,6 +343,7 @@ begin
     begin
       mRequest.IdeTypes := FHooks.IdeTypesFor();
     end;
+    mRequest.UnitFiles := UnitFilesOf(FHooks.UnitFilesFor, AUri);
     mTrigger := '';
     if AParams <> nil then
     begin

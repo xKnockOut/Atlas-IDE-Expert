@@ -73,6 +73,7 @@ Atlas.Common.Projects.PackageLocator.Tests
 Atlas.Common.Projects.Selection.Tests
 Atlas.Common.Projects.Tests
 Atlas.Common.Projects.UnitAliases.Tests
+Atlas.Common.Projects.UnitFileCatalog.Tests
 Atlas.Common.Projects.UnitLookup.Tests
 # Atlas.Common.Query
 Atlas.Common.Query.Output.Tests

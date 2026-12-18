@@ -50,7 +50,7 @@ uses
   Atlas.Common.Projects.UnitSearchOrder;
 
 type
-  TUnitLookup = class(TInterfacedObject, IUnitLookup, IUnitHits)
+  TUnitLookup = class(TInterfacedObject, IUnitLookup, IUnitHits, IUnitFileCatalog)
   private const
     /// <summary>So tief sucht FolderOutsidePaths unter dem Projektordner.</summary>
     cMaxFolderDepth = 4;
@@ -73,6 +73,9 @@ type
     // Wie FGroupUnits für GroupOutputsOf: neu gebaut, wenn der Rückruf eine andere Liste liefert. Unter FLock.
     FLateOutputs: TArray<TUnitLookupGroupOutput>;
     FLateUnits: TDictionary<string, Boolean>;
+    // Katalog der Unit-Dateien (#4019), beim ersten Abruf gebaut. Unter FLock.
+    FUnitFiles: TArray<TUnitFileEntry>;
+    FUnitFilesReady: Boolean;
     /// <summary>Eine der Formen ANames liegt in einem Projektordner; je Unit gemerkt.</summary>
     function InProjectFolders(const AUnitName: string; const ANames: TArray<string>): Boolean;
     /// <summary>Die Unit gehört zum Projekt: Projekt-Unit, neben AFromFile, in einem Projektordner, von der Gruppe
@@ -114,12 +117,15 @@ type
     function OpenFolders: TArray<string>;
     /// <inheritdoc/>
     function Project: TProjectInfo;
+    /// <inheritdoc/>
+    function UnitFiles: TArray<TUnitFileEntry>;
   end;
 
 implementation
 
 uses
   Atlas.Common.Projects.Paths,
+  Atlas.Common.Projects.UnitFileCatalog,
   Atlas.Text.Arrays,
   Atlas.Text.Names;
 
@@ -722,6 +728,35 @@ end;
 function TUnitLookup.Project: TProjectInfo;
 begin
   Result := FSetup.Project;
+end;
+
+function TUnitLookup.UnitFiles: TArray<TUnitFileEntry>;
+var
+  mFiles: TArray<TUnitFileEntry>;
+begin
+  TMonitor.Enter(FLock);
+  try
+    if FUnitFilesReady then
+    begin
+      Exit(FUnitFiles);
+    end;
+  finally
+    TMonitor.Exit(FLock);
+  end;
+  // Außerhalb der Sperre: Das erste Auflisten großer Bibliotheksordner soll Find nicht aufhalten. Die Ordnerlisten
+  // sind selbst gesperrt; laufen zwei Abrufe zugleich, gewinnt der erste.
+  mFiles := TUnitFileCatalog.Build(FSetup, FListings);
+  TMonitor.Enter(FLock);
+  try
+    if not FUnitFilesReady then
+    begin
+      FUnitFiles := mFiles;
+      FUnitFilesReady := True;
+    end;
+    Result := FUnitFiles;
+  finally
+    TMonitor.Exit(FLock);
+  end;
 end;
 
 end.

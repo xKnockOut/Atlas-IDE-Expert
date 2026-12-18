@@ -53,6 +53,27 @@ type
     function ReadProject(out AFileName, AText: string): Boolean;
   end;
 
+  /// <summary>Unit aus dem Dateinamen in einem Ordner der Unit-Suche (#4019), ohne Parsen.</summary>
+  TUnitFileEntry = record
+    /// <summary>Name ohne Endung in der Schreibweise des Dateisystems.</summary>
+    UnitName: string;
+    /// <summary>Pfad der .pas-Datei; ohne Quelltext der .dcu.</summary>
+    FileName: string;
+    /// <summary>Aus einem Bibliotheks- oder Browsing-Pfad der Installation, nicht aus dem Projekt.</summary>
+    Library_: Boolean;
+  end;
+  /// <summary>Unit-Dateien für die uses-Vervollständigung (#4019); nil = keine.</summary>
+  TUnitFilesFunc = reference to function: TArray<TUnitFileEntry>;
+
+  /// <summary>Katalog der Unit-Dateien aus Projektordner, Suchpfaden, Bibliotheks- und Browsing-Pfaden (#4019):
+  /// einmal je Unit-Suche gelesen und im Speicher gehalten.</summary>
+  IUnitFileCatalog = interface
+    ['{A7F730B6-8629-4D7A-B90C-3B807D952697}']
+    /// <summary>Jede Unit einmal: der erste Ordner in Suchreihenfolge gewinnt, eine spätere .pas ersetzt eine
+    /// .dcu ohne Quelltext.</summary>
+    function UnitFiles: TArray<TUnitFileEntry>;
+  end;
+
   /// <summary>Liest eine Textdatei; False, wenn sie fehlt.</summary>
   TUnitLookupReadText = TDocumentReadText;
   /// <summary>Änderungszeit und Größe einer Datei (#2624); False, wenn sie fehlt oder nicht lesbar ist.</summary>
