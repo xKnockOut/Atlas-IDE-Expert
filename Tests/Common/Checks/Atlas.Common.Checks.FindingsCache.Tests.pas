@@ -1,7 +1,8 @@
 ﻿unit Atlas.Common.Checks.FindingsCache.Tests;
 
 // Tests für den Befund-Cache auf der Platte (#3957): Ablage neben dem Index-Cache, Schreiben und Lesen,
-// Verwerfen bei anderem Laufschlüssel oder beschädigter Datei, Treffer nur mit gleichem Schlüssel der Datei.
+// Verwerfen bei anderem Laufschlüssel, älterem Format oder beschädigter Datei, Treffer nur mit gleichem Schlüssel der
+// Datei; der Stand des Projekts für die projektweiten Regeln (Teil 2) kommt mit zurück.
 
 interface
 
@@ -37,6 +38,8 @@ type
     procedure PathIgnoresCase;
     [Test]
     procedure UnchangedCacheIsNotWritten;
+    [Test]
+    procedure FormatOneIsDiscarded;
   end;
 
 implementation
@@ -98,10 +101,12 @@ var
   mCache: TFindingsCache;
   mFindings: TArray<TRuleFinding>;
   mScopes: TFindingScopes;
+  mProject: string;
 begin
   mCache := TFindingsCache.Create('lauf');
   try
-    mCache.Put('Src/U.pas', TFindingsCache.KeyOf(cUnit), [Finding('empty-block', 4)], TFindingScopes.FromText(cUnit));
+    mCache.Put('Src/U.pas', TFindingsCache.KeyOf(cUnit), 'projekt', [Finding('empty-block', 4)],
+      TFindingScopes.FromText(cUnit));
     mCache.Save(CacheFile);
   finally
     mCache.Free;
@@ -110,11 +115,12 @@ begin
   try
     Assert.IsTrue(mCache.Load(CacheFile));
     Assert.AreEqual(1, mCache.Count);
-    Assert.IsTrue(mCache.TryGet('Src/U.pas', TFindingsCache.KeyOf(cUnit), mFindings, mScopes));
+    Assert.IsTrue(mCache.TryGet('Src/U.pas', TFindingsCache.KeyOf(cUnit), mFindings, mScopes, mProject));
     Assert.AreEqual(1, Integer(Length(mFindings)));
     Assert.AreEqual('empty-block', mFindings[0].RuleId);
     Assert.AreEqual(4, mFindings[0].Range.StartPos.Line);
     Assert.AreEqual('P', mScopes.At(4));
+    Assert.AreEqual('projekt', mProject, 'Stand des Projekts für die projektweiten Regeln');
   finally
     mCache.Free;
   end;
@@ -125,12 +131,14 @@ var
   mCache: TFindingsCache;
   mFindings: TArray<TRuleFinding>;
   mScopes: TFindingScopes;
+  mProject: string;
 begin
   mCache := TFindingsCache.Create('lauf');
   try
-    mCache.Put('U.pas', TFindingsCache.KeyOf(cUnit), [Finding('empty-block', 4)], TFindingScopes.FromText(cUnit));
-    Assert.IsFalse(mCache.TryGet('U.pas', TFindingsCache.KeyOf(cUnit + ' '), mFindings, mScopes));
-    Assert.IsFalse(mCache.TryGet('V.pas', TFindingsCache.KeyOf(cUnit), mFindings, mScopes));
+    mCache.Put('U.pas', TFindingsCache.KeyOf(cUnit), 'projekt', [Finding('empty-block', 4)],
+      TFindingScopes.FromText(cUnit));
+    Assert.IsFalse(mCache.TryGet('U.pas', TFindingsCache.KeyOf(cUnit + ' '), mFindings, mScopes, mProject));
+    Assert.IsFalse(mCache.TryGet('V.pas', TFindingsCache.KeyOf(cUnit), mFindings, mScopes, mProject));
   finally
     mCache.Free;
   end;
@@ -141,10 +149,12 @@ var
   mCache: TFindingsCache;
   mFindings: TArray<TRuleFinding>;
   mScopes: TFindingScopes;
+  mProject: string;
 begin
   mCache := TFindingsCache.Create('alt');
   try
-    mCache.Put('U.pas', TFindingsCache.KeyOf(cUnit), [Finding('empty-block', 4)], TFindingScopes.FromText(cUnit));
+    mCache.Put('U.pas', TFindingsCache.KeyOf(cUnit), 'projekt', [Finding('empty-block', 4)],
+      TFindingScopes.FromText(cUnit));
     mCache.Save(CacheFile);
   finally
     mCache.Free;
@@ -153,7 +163,7 @@ begin
   try
     Assert.IsFalse(mCache.Load(CacheFile));
     Assert.AreEqual(0, mCache.Count);
-    Assert.IsFalse(mCache.TryGet('U.pas', TFindingsCache.KeyOf(cUnit), mFindings, mScopes));
+    Assert.IsFalse(mCache.TryGet('U.pas', TFindingsCache.KeyOf(cUnit), mFindings, mScopes, mProject));
   finally
     mCache.Free;
   end;
@@ -163,7 +173,7 @@ procedure TFindingsCacheTests.DamagedFileGivesEmptyCache;
 var
   mCache: TFindingsCache;
 begin
-  TFile.WriteAllText(CacheFile, '{"format": 1, "run": "lauf", "units": [{"path": ');
+  TFile.WriteAllText(CacheFile, '{"format": 2, "run": "lauf", "units": [{"path": ');
   mCache := TFindingsCache.Create('lauf');
   try
     Assert.IsFalse(mCache.Load(CacheFile));
@@ -191,11 +201,12 @@ var
   mCache: TFindingsCache;
   mFindings: TArray<TRuleFinding>;
   mScopes: TFindingScopes;
+  mProject: string;
 begin
   mCache := TFindingsCache.Create('lauf');
   try
-    mCache.Put('Src\U.pas', TFindingsCache.KeyOf(cUnit), nil, TFindingScopes.FromText(cUnit));
-    Assert.IsTrue(mCache.TryGet('src/u.PAS', TFindingsCache.KeyOf(cUnit), mFindings, mScopes));
+    mCache.Put('Src\U.pas', TFindingsCache.KeyOf(cUnit), 'projekt', nil, TFindingScopes.FromText(cUnit));
+    Assert.IsTrue(mCache.TryGet('src/u.PAS', TFindingsCache.KeyOf(cUnit), mFindings, mScopes, mProject));
     Assert.AreEqual(0, Integer(Length(mFindings)));
   finally
     mCache.Free;
@@ -210,9 +221,25 @@ begin
   try
     mCache.Save(CacheFile);
     Assert.IsFalse(TFile.Exists(CacheFile));
-    mCache.Put('U.pas', TFindingsCache.KeyOf(cUnit), nil, TFindingScopes.FromText(cUnit));
+    mCache.Put('U.pas', TFindingsCache.KeyOf(cUnit), 'projekt', nil, TFindingScopes.FromText(cUnit));
     mCache.Save(CacheFile);
     Assert.IsTrue(TFile.Exists(CacheFile));
+  finally
+    mCache.Free;
+  end;
+end;
+
+procedure TFindingsCacheTests.FormatOneIsDiscarded;
+var
+  mCache: TFindingsCache;
+begin
+  // Teil 1 schrieb Format 1 ohne Stand des Projekts; solche Einträge taugen nicht mehr.
+  TFile.WriteAllText(CacheFile, '{"format": 1, "run": "lauf", "units": [{"path": "u.pas", "key": "k", ' +
+    '"scopes": {}, "findings": []}]}');
+  mCache := TFindingsCache.Create('lauf');
+  try
+    Assert.IsFalse(mCache.Load(CacheFile));
+    Assert.AreEqual(0, mCache.Count);
   finally
     mCache.Free;
   end;

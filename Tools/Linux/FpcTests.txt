@@ -1287,6 +1287,7 @@ Core.Linter.TestCoverage.Tests
 Core.Linter.IndexCoverage.Tests
 Core.Linter.IndexVerify.Tests
 Core.Linter.FindingsCache.Tests
+Core.Linter.FindingsKeys.Tests
 Core.IndexGapStatus.Tests
 Core.Linter.ProjectIndex.Tests
 Core.Linter.DocServe.Tests
@@ -2421,6 +2422,7 @@ Atlas.Common.Index.GroupDefines.Tests
 Atlas.Common.Index.Coverage.Tests
 Core.Workspace.IndexGaps.Tests
 Rules.IndexDependency.Tests
+Rules.Scopes.Tests
 Atlas.IDE.SelfTest.Scenarios.Conditions.Tests
 Atlas.IDE.SelfTest.Scenarios.Places.Tests
 Atlas.IDE.SelfTest.Scenarios.Reader.Tests

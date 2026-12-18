@@ -6,6 +6,9 @@
 // geänderte atlas.json, eine neue Formulardatei und eine geänderte Unit machen ihn ungültig; --no-findings-cache
 // und check.cache = false lassen ihn liegen; --verify-findings-cache meldet die verfälschte Datei mit Exit-Code 1.
 // Die Caches liegen wie in Shell.Linter.Tests neben dem Testprogramm (--index-cache), nie bei denen des Benutzers.
+// Teil 2 mit Basis ← Mitte (interface-uses) und Fremd: Eine Änderung nur im implementation-Teil von Basis prüft nur
+// Basis neu, eine im interface-Teil auch Mitte; projektweite Regeln rechnen trotzdem neu (ein untergeschobener
+// Befund von unused-public-member verschwindet), und eine Unit mit Unterdrückung prüft der Lauf dann ganz.
 
 interface
 
@@ -31,6 +34,13 @@ type
     function NewestCacheFile: string;
     /// <summary>Prüft den Ordner Sauber und schiebt danach dem Cache einen Befund "Aus dem Cache" unter.</summary>
     procedure CheckAndTamper;
+    /// <summary>Wie CheckAndTamper mit dem Befund AFinding (JSON) für jede Datei.</summary>
+    procedure CheckAndTamperWith(const AFinding: string);
+    /// <summary>Legt Basis, Mitte (verwendet Basis im interface) und Fremd im Ordner Sauber an, alle im Projekt.
+    /// </summary>
+    procedure AddHullUnits;
+    /// <summary>Namen der Dateien (ohne Endung, sortiert, mit Komma), in deren Ausgabezeilen AText steht.</summary>
+    function UnitsWith(const AText: string): string;
   public
     [Setup]
     procedure Setup;
@@ -52,12 +62,23 @@ type
     procedure SettingOffWritesNoCache;
     [Test]
     procedure VerifyReportsTamperedCache;
+    [Test]
+    procedure ImplementationChangeChecksOnlyThatUnit;
+    [Test]
+    procedure InterfaceChangeChecksDependentUnits;
+    [Test]
+    procedure UnchangedProjectKeepsProjectFindings;
+    [Test]
+    procedure ProjectRulesRunAfterAnyChange;
+    [Test]
+    procedure UnitWithSuppressionIsCheckedWhole;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Classes,
   System.IOUtils,
   Atlas.Tests.Files,
   Atlas.Common.Documents.FileEncoding,
@@ -75,9 +96,19 @@ const
     '  <ItemGroup>'#13#10 +
     '    <DelphiCompile Include="$(MainSource)"><MainSource>MainSource</MainSource></DelphiCompile>'#13#10 +
     '    <DCCReference Include="Gut.pas"/>'#13#10'  </ItemGroup>'#13#10'</Project>'#13#10;
+  cHullProgram = 'program Lauf;'#13#10'uses'#13#10'  Gut in ''Gut.pas'','#13#10'  Basis in ''Basis.pas'','#13#10 +
+    '  Mitte in ''Mitte.pas'','#13#10'  Fremd in ''Fremd.pas'';'#13#10'begin'#13#10'  Go;'#13#10'end.'#13#10;
+  cBasis = 'unit Basis;'#13#10'interface'#13#10'procedure Run;'#13#10'implementation'#13#10'procedure Run;'#13#10 +
+    'begin'#13#10'  Writeln(1);'#13#10'end;'#13#10'end.'#13#10;
+  cMitte = 'unit Mitte;'#13#10'interface'#13#10'uses'#13#10'  Basis;'#13#10'procedure Go;'#13#10'implementation' +
+    #13#10'procedure Go;'#13#10'begin'#13#10'  Run;'#13#10'end;'#13#10'end.'#13#10;
+  cFremd = 'unit Fremd;'#13#10'interface'#13#10'implementation'#13#10'end.'#13#10;
   cFake = 'Aus dem Cache';
   cFakeFinding = '{"rule":"fake-rule","range":[0,0,0,4],"message":"' + cFake +
     '","severity":5,"confidence":2,"details":"","fixes":[],"related":[],"path":[]}';
+  /// <summary>Untergeschobener Befund einer projektweiten Regel (Rules.Scopes).</summary>
+  cFakeProjectFinding = '{"rule":"unused-public-member","range":[0,0,0,4],"message":"' + cFake +
+    '","severity":4,"confidence":2,"details":"","fixes":[],"related":[],"path":[]}';
 
 { TLinterFindingsCacheTests }
 
@@ -133,6 +164,11 @@ begin
 end;
 
 procedure TLinterFindingsCacheTests.CheckAndTamper;
+begin
+  CheckAndTamperWith(cFakeFinding);
+end;
+
+procedure TLinterFindingsCacheTests.CheckAndTamperWith(const AFinding: string);
 var
   mFile, mText: string;
 begin
@@ -144,8 +180,8 @@ begin
   mText := TFile.ReadAllText(mFile, TEncoding.UTF8);
   Assert.Contains(mText, 'gut.pas');
   // Vor die Befunde jeder Datei, ob die Liste leer ist oder nicht.
-  mText := StringReplace(mText, '"findings":[]', '"findings":[' + cFakeFinding + ']', [rfReplaceAll]);
-  mText := StringReplace(mText, '"findings":[{"rule":"', '"findings":[' + cFakeFinding + ',{"rule":"', [rfReplaceAll]);
+  mText := StringReplace(mText, '"findings":[]', '"findings":[' + AFinding + ']', [rfReplaceAll]);
+  mText := StringReplace(mText, '"findings":[{"rule":"', '"findings":[' + AFinding + ',{"rule":"', [rfReplaceAll]);
   Assert.Contains(mText, cFake);
   TFile.WriteAllText(mFile, mText, TEncoding.UTF8);
 end;
@@ -198,7 +234,9 @@ begin
   CheckAndTamper;
   TFile.WriteAllText(Path('Sauber/Gut.pas'), cCleanUnit + '// geaendert'#13#10);
   Run([]);
-  Assert.DoesNotContain(OutputText, cFake);
+  // Lauf.dpr sieht von Gut nur den interface-Teil, der gleich blieb: Sein Eintrag gilt weiter (Teil 2).
+  Assert.AreEqual('', UnitsWith(cFake));
+  Assert.Contains(OutputText, 'Lauf.dpr(1,1): error fake-rule');
 end;
 
 procedure TLinterFindingsCacheTests.ChangedSettingsInvalidateCache;
@@ -246,6 +284,94 @@ begin
   Assert.DoesNotContain(OutputText, cFake, 'Der Lauf nimmt die neu geprüften Befunde');
   Assert.AreEqual(FFirstExit, Run([]), 'Die Stichprobe hat den Cache berichtigt');
   Assert.AreEqual(FFirstOutput, OutputText);
+end;
+
+procedure TLinterFindingsCacheTests.AddHullUnits;
+begin
+  TFile.WriteAllText(Path('Sauber/Basis.pas'), cBasis);
+  TFile.WriteAllText(Path('Sauber/Mitte.pas'), cMitte);
+  TFile.WriteAllText(Path('Sauber/Fremd.pas'), cFremd);
+  TFile.WriteAllText(Path('Sauber/Lauf.dpr'), cHullProgram);
+  TFile.WriteAllText(Path('Sauber/Lauf.dproj'), StringReplace(cDproj, '<DCCReference Include="Gut.pas"/>',
+    '<DCCReference Include="Gut.pas"/><DCCReference Include="Basis.pas"/><DCCReference Include="Mitte.pas"/>' +
+    '<DCCReference Include="Fremd.pas"/>', []));
+end;
+
+function TLinterFindingsCacheTests.UnitsWith(const AText: string): string;
+var
+  mLines, mNames: TStringList;
+  mLine, mName: string;
+begin
+  mLines := TStringList.Create;
+  mNames := TStringList.Create;
+  try
+    mNames.Sorted := True;
+    mNames.Duplicates := dupIgnore;
+    mLines.Text := OutputText;
+    for mLine in mLines do
+    begin
+      for mName in TArray<string>.Create('Basis', 'Fremd', 'Gut', 'Mitte') do
+      begin
+        if (Pos(AText, mLine) > 0) and (Pos(mName + '.pas', mLine) > 0) then
+        begin
+          mNames.Add(mName);
+        end;
+      end;
+    end;
+    mNames.Delimiter := ',';
+    mNames.StrictDelimiter := True;
+    Result := mNames.DelimitedText;
+  finally
+    mNames.Free;
+    mLines.Free;
+  end;
+end;
+
+procedure TLinterFindingsCacheTests.ImplementationChangeChecksOnlyThatUnit;
+begin
+  AddHullUnits;
+  CheckAndTamper;
+  TFile.WriteAllText(Path('Sauber/Basis.pas'), StringReplace(cBasis, 'Writeln(1)', 'Writeln(2)', []));
+  Run([]);
+  Assert.AreEqual('Fremd,Gut,Mitte', UnitsWith(cFake), 'nur Basis neu geprüft');
+end;
+
+procedure TLinterFindingsCacheTests.InterfaceChangeChecksDependentUnits;
+begin
+  AddHullUnits;
+  CheckAndTamper;
+  TFile.WriteAllText(Path('Sauber/Basis.pas'), StringReplace(cBasis, 'procedure Run;'#13#10'implementation',
+    'procedure Run;'#13#10'procedure Halt2;'#13#10'implementation', []));
+  Run([]);
+  Assert.AreEqual('Fremd,Gut', UnitsWith(cFake), 'Basis und Mitte (verwendet Basis) neu geprüft');
+end;
+
+procedure TLinterFindingsCacheTests.UnchangedProjectKeepsProjectFindings;
+begin
+  AddHullUnits;
+  CheckAndTamperWith(cFakeProjectFinding);
+  Run([]);
+  Assert.AreEqual('Basis,Fremd,Gut,Mitte', UnitsWith(cFake), 'ohne Änderung kommt alles aus dem Cache');
+end;
+
+procedure TLinterFindingsCacheTests.ProjectRulesRunAfterAnyChange;
+begin
+  AddHullUnits;
+  CheckAndTamperWith(cFakeProjectFinding);
+  TFile.WriteAllText(Path('Sauber/Basis.pas'), StringReplace(cBasis, 'Writeln(1)', 'Writeln(2)', []));
+  Run([]);
+  Assert.AreEqual('', UnitsWith(cFake), 'projektweite Regeln rechnen für jede Unit neu');
+end;
+
+procedure TLinterFindingsCacheTests.UnitWithSuppressionIsCheckedWhole;
+begin
+  AddHullUnits;
+  TFile.WriteAllText(Path('Sauber/Fremd.pas'), StringReplace(cFremd, 'implementation',
+    'implementation'#13#10'// lsp-ignore: empty-except', []));
+  CheckAndTamper;
+  TFile.WriteAllText(Path('Sauber/Basis.pas'), StringReplace(cBasis, 'Writeln(1)', 'Writeln(2)', []));
+  Run([]);
+  Assert.AreEqual('Gut,Mitte', UnitsWith(cFake), 'Fremd mit Unterdrückung ganz neu geprüft');
 end;
 
 end.

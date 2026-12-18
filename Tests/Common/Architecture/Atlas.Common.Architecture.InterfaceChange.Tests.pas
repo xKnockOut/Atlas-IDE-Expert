@@ -35,6 +35,14 @@ type
     [Test]
     procedure ProgramHasNoSignature;
     [Test]
+    procedure VisibleKeyIgnoresImplementation;
+    [Test]
+    procedure VisibleKeySeesHeadAndComments;
+    [Test]
+    procedure VisibleKeySeesInlineBodies;
+    [Test]
+    procedure VisibleKeyOfProgramIsWholeText;
+    [Test]
     procedure MissingBaselineIsUnknown;
     [Test]
     procedure CostUnionCountsEachUnitOnce;
@@ -164,6 +172,43 @@ begin
   Assert.AreEqual('', TInterfaceChanges.Signature('program P;'#13#10'begin'#13#10'end.'));
   Assert.AreEqual('', TInterfaceChanges.Signature(''));
   Assert.AreEqual('', TInterfaceChanges.Signature('unit U;'#13#10'end.'), 'ohne interface und implementation');
+end;
+
+procedure TInterfaceChangeTests.VisibleKeyIgnoresImplementation;
+begin
+  Assert.AreEqual(TInterfaceChanges.VisibleKey(cBase), TInterfaceChanges.VisibleKey(Replaced(cBase, 'Writeln(1)',
+    'Writeln(2)')));
+  Assert.AreNotEqual(TInterfaceChanges.VisibleKey(cBase), TInterfaceChanges.VisibleKey(Replaced(cBase,
+    'procedure Run;', 'procedure Run(A: Integer);')));
+end;
+
+procedure TInterfaceChangeTests.VisibleKeySeesHeadAndComments;
+begin
+  // Anders als Signature: Kopf (unit … deprecated) und Kommentare (XML-Doku, Begründungen) sehen andere Units über
+  // den Index (#3957).
+  Assert.AreNotEqual(TInterfaceChanges.VisibleKey(cBase), TInterfaceChanges.VisibleKey(Replaced(cBase, 'unit U;',
+    'unit U deprecated;')));
+  Assert.AreNotEqual(TInterfaceChanges.VisibleKey(cBase), TInterfaceChanges.VisibleKey(Replaced(cBase, 'type',
+    'type'#13#10'  /// <summary>Doku</summary>')));
+end;
+
+procedure TInterfaceChangeTests.VisibleKeySeesInlineBodies;
+var
+  mOld: string;
+begin
+  mOld := 'unit U;'#13#10'interface'#13#10'function Twice(A: Integer): Integer; inline;'#13#10'implementation'#13#10 +
+    'function Twice(A: Integer): Integer;'#13#10'begin'#13#10'  Result := A * 2;'#13#10'end;'#13#10'end.';
+  Assert.AreNotEqual(TInterfaceChanges.VisibleKey(mOld), TInterfaceChanges.VisibleKey(Replaced(mOld, 'A * 2',
+    'A + A')));
+end;
+
+procedure TInterfaceChangeTests.VisibleKeyOfProgramIsWholeText;
+const
+  cProgram = 'program P;'#13#10'begin'#13#10'end.';
+begin
+  Assert.AreNotEqual('', TInterfaceChanges.VisibleKey(cProgram));
+  Assert.AreNotEqual(TInterfaceChanges.VisibleKey(cProgram), TInterfaceChanges.VisibleKey(Replaced(cProgram, 'begin',
+    'begin'#13#10'  Writeln;')));
 end;
 
 procedure TInterfaceChangeTests.MissingBaselineIsUnknown;

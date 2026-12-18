@@ -891,6 +891,7 @@
         <DCCReference Include="Application\Features\Rules\Rules.Providers.TextChecks.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.Providers.RuleDocs.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.IndexDependency.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Rules.Scopes.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.Providers.DeadCode.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.Providers.Conventions.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.Providers.FindingPrompts.Tests.pas"/>
@@ -4382,6 +4383,7 @@
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Providers.OwnershipReport.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Providers.RuleDocs.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.IndexDependency.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Rules.Scopes.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Providers.TextChecks.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.Registry.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Rules.ResourceNames.pas"/>
@@ -5200,6 +5202,7 @@
         <DCCReference Include="..\Application\Source\Core\Core.Linter.IndexCoverage.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.IndexVerify.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.FindingsCache.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.Linter.FindingsKeys.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.IndexGapStatus.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Baseline.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Architecture.pas"/>
@@ -5257,6 +5260,7 @@
         <DCCReference Include="Application\Core\Core.Linter.IndexCoverage.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.IndexVerify.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.FindingsCache.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.Linter.FindingsKeys.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.IndexGapStatus.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Sbom.Libraries.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.ProjectIndex.Tests.pas"/>

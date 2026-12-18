@@ -31,6 +31,8 @@ type
     [Test]
     procedure RecompileSetFollowsInterfaceUses;
     [Test]
+    procedure VisibleInterfacesInvertRecompileSet;
+    [Test]
     procedure InitializationOrderIsDepthFirst;
     [Test]
     procedure ResolvesNamesWithoutNamespace;
@@ -69,6 +71,20 @@ uses
   System.SysUtils,
   System.Diagnostics,
   Atlas.Common.Architecture.UsesGraph;
+
+function Has(const AItems: TArray<Integer>; AValue: Integer): Boolean;
+var
+  mItem: Integer;
+begin
+  for mItem in AItems do
+  begin
+    if mItem = AValue then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
 
 function UsesUnit(const AName: string; const AInterface, AImplementation: TArray<string>): TUnitIndex;
 begin
@@ -237,6 +253,33 @@ begin
     Assert.AreEqual('V,Y,Z', Names(mGraph, mGraph.RecompileSet(mGraph.IndexOf('X'))));
     Assert.AreEqual('W', Names(mGraph, mGraph.RecompileSet(mGraph.IndexOf('Z'))));
     Assert.AreEqual(3, mGraph.RecompileCount(mGraph.IndexOf('X')));
+  finally
+    mGraph.Free;
+  end;
+end;
+
+procedure TUsesGraphTests.VisibleInterfacesInvertRecompileSet;
+var
+  mGraph: TUsesGraph;
+  mNode, mOther: Integer;
+begin
+  // Wie RecompileSetFollowsInterfaceUses: Z sieht Y direkt und über Ys interface-uses auch X; W sieht Z, aber nicht
+  // Y, weil Z es nur im implementation verwendet (#3957).
+  mGraph := NewGraph([UsesUnit('X', nil, nil), UsesUnit('Y', ['X'], nil), UsesUnit('Z', nil, ['Y']),
+    UsesUnit('W', ['Z'], nil), UsesUnit('V', nil, ['X'])]);
+  try
+    Assert.AreEqual('X,Y', Names(mGraph, mGraph.VisibleInterfaces(mGraph.IndexOf('Z'))));
+    Assert.AreEqual('Z', Names(mGraph, mGraph.VisibleInterfaces(mGraph.IndexOf('W'))));
+    Assert.AreEqual('', Names(mGraph, mGraph.VisibleInterfaces(mGraph.IndexOf('X'))));
+    // Umkehrung: A sieht das interface von B genau dann, wenn A zu RecompileSet(B) gehört.
+    for mNode := 0 to mGraph.NodeCount - 1 do
+    begin
+      for mOther := 0 to mGraph.NodeCount - 1 do
+      begin
+        Assert.AreEqual(Has(mGraph.RecompileSet(mOther), mNode),
+          Has(mGraph.VisibleInterfaces(mNode), mOther));
+      end;
+    end;
   finally
     mGraph.Free;
   end;

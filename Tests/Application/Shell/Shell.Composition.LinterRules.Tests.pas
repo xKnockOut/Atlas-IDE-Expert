@@ -20,6 +20,12 @@ type
     procedure CheckAllAndFixCheck;
     [Test]
     procedure SafeFixRulesFromCatalog;
+    /// <summary>Befund-Cache (#3957): Die Prüfung der projektweiten Regeln liefert genau deren Befunde aus der
+    /// Prüfung mit allen Regeln, keine unit-lokalen.</summary>
+    [Test]
+    procedure ProjectCheckGivesOnlyProjectFindings;
+    [Test]
+    procedure ProjectRulesFromScopes;
   end;
 
 implementation
@@ -36,6 +42,11 @@ uses
   Shell.Composition.LinterRules;
 
 const
+  /// <summary>Unit mit Befunden unit-lokaler (empty-except) und projektweiter Regeln (self-assignment, unused-local).
+  /// </summary>
+  cMixed = 'unit U;'#13#10'interface'#13#10'implementation'#13#10'procedure P;'#13#10'var'#13#10'  A, B: Integer;' +
+    #13#10'begin'#13#10'  A := 1;'#13#10'  A := A;'#13#10'  try'#13#10'    P;'#13#10'  except'#13#10'  end;'#13#10 +
+    'end;'#13#10'end.'#13#10;
   cEmptyExcept = 'unit U;'#13#10'interface'#13#10'implementation'#13#10'procedure P;'#13#10'begin'#13#10 +
     '  try'#13#10'    P;'#13#10'  except'#13#10'  end;'#13#10'end;'#13#10'end.'#13#10;
 
@@ -105,6 +116,40 @@ begin
   mSafe := mRules.SafeFixRules();
   Assert.IsTrue(IndexText('redundant-cast', mSafe) >= 0);
   Assert.IsFalse(IndexText('empty-except', mSafe) >= 0);
+end;
+
+procedure TShellLinterRulesTests.ProjectCheckGivesOnlyProjectFindings;
+var
+  mRules: TCoreLinterRules;
+  mAll, mProject: TArray<TRuleFinding>;
+  mFinding: TRuleFinding;
+  mExpected: Integer;
+begin
+  mRules := TShellLinterRules.Create;
+  mAll := FindingsOf(mRules.CheckAll, cMixed);
+  mProject := FindingsOf(mRules.CheckProject, cMixed);
+  Assert.IsTrue(HasRule(mAll, 'empty-except'));
+  Assert.IsFalse(HasRule(mProject, 'empty-except'), 'unit-lokal');
+  mExpected := 0;
+  for mFinding in mAll do
+  begin
+    if mRules.IsProjectRule(mFinding.RuleId) then
+    begin
+      Inc(mExpected);
+      Assert.IsTrue(HasRule(mProject, mFinding.RuleId), mFinding.RuleId);
+    end;
+  end;
+  Assert.IsTrue(mExpected > 0, 'Das Beispiel hat projektweite Befunde');
+  Assert.AreEqual(mExpected, Integer(Length(mProject)));
+end;
+
+procedure TShellLinterRulesTests.ProjectRulesFromScopes;
+var
+  mRules: TCoreLinterRules;
+begin
+  mRules := TShellLinterRules.Create;
+  Assert.IsTrue(mRules.IsProjectRule('unused-public-member'));
+  Assert.IsFalse(mRules.IsProjectRule('empty-except'));
 end;
 
 initialization
