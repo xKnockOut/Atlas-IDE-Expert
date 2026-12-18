@@ -16,6 +16,9 @@ type
     procedure EveryTextExistsInBothLanguages;
     [Test]
     procedure FollowsLanguageOfBase;
+    /// <summary>Fmt setzt die Werte in den Text der aktuellen Sprache ein.</summary>
+    [Test]
+    procedure FmtInsertsValues;
   end;
 
 implementation
@@ -72,6 +75,15 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasMarksViewTextsTests.FmtInsertsValues;
+begin
+  AssertInBothLanguages('3 Lesezeichen an dieser Zeile', '3 bookmarks on this line',
+    function: string
+    begin
+      Result := TAtlasMarksViewTexts.Fmt(TAtlasMarksViewTextId.BookmarksTipMore, [3]);
+    end);
 end;
 
 initialization
