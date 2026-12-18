@@ -142,6 +142,7 @@ begin
   mIssue.Key := Trim(TJsonRead.Text(AItem, 'idReadable'));
   mIssue.Number := Max(0, TJsonRead.Int(AItem, 'numberInProject'));
   mIssue.Title := TAtlasYouTrackJson.Shorten(TJsonRead.Text(AItem, 'summary'), TAtlasTrackerIssue.cMaxTitle);
+  mIssue.Updated := TAtlasYouTrackJson.TimeOf(AItem, 'updated');
   ForEachField(AItem.Values['customFields'],
     procedure(AName, AText: string)
     begin

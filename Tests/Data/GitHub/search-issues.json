@@ -8,6 +8,7 @@
       "number": 753,
       "title": "Plugin: Atlas-Bereiche und Layouts der Willkommensseite",
       "state": "open",
+      "updated_at": "2026-11-30T08:15:00Z",
       "labels": [
         {"id": 1, "name": "plugin", "color": "1d76db"},
         {"id": 2, "name": "willkommensseite", "color": "0e8a16"}
