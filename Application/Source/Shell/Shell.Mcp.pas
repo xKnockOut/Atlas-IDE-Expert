@@ -72,6 +72,7 @@ uses
   Shell.Mcp.Startup,
   Shell.Mcp.ServerSetup,
   Shell.Mcp.Loading,
+  Shell.Composition.StatusPage,
   Atlas.Text.LogMarks,
   Atlas.Common.Localization.Texts;
 
@@ -275,12 +276,14 @@ begin
   ADispatcher.OnRequestFailed := RequestFailedOf(Result, AServices.Workspace);
 end;
 
-/// <summary>Statusdatei (#1901): Ordner des Servers, laufende Werkzeuge, server.statusFile aus den Einstellungen.
-/// </summary>
-procedure DescribeActivity(ADispatcher: TJsonRpcDispatcher; const AServices: TMcpServices);
+/// <summary>Statusdatei (#1901): Ordner des Servers, laufende Werkzeuge, server.statusFile aus den Einstellungen;
+/// Statusseite (#1902) nach server.statusPort, ein belegter Port steht einmal in ALogger.</summary>
+procedure DescribeActivity(ADispatcher: TJsonRpcDispatcher; const AServices: TMcpServices; const ALogger: ILogger);
 begin
   TServerActivity.Shared.Describe(TServerStatusEntry.cKindMcp, '', AServices.Root);
   TServerActivity.Shared.Enabled := AServices.Workspace.Configuration.Settings.ServerStatusFile;
+  TShellStatusPage.Shared.ApplySetting(AServices.Workspace.Configuration.Settings.ServerStatusPort,
+    TShellStatusPage.LogReport(ALogger));
   ADispatcher.Observer := TServerActivityObserver.Create(TServerActivity.Shared, nil);
 end;
 
@@ -333,7 +336,7 @@ begin
     mConnection := TJsonRpcConnection.Create(mTransport, mDispatcher);
     ConnectOutgoing(mTransport, mConnection, mServer);
     mCrashCases := AttachCrashCases(mDispatcher, mServices, mLogger);
-    DescribeActivity(mDispatcher, mServices);
+    DescribeActivity(mDispatcher, mServices, mLogger);
     mStatistics := StartStatistics(mServices);
     PrepareServer(mServer, mServices, mStatistics);
     mLoading := NewLoading(mServices, mGlobalSettings, mLogger);

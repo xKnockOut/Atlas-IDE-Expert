@@ -174,6 +174,9 @@
 ///   --doc-serve &lt;Pfad&gt;    Doku des Ziels (Package, Ordner oder Unit wie bei --check) als Webseiten unter
 ///                         http://127.0.0.1:&lt;Port&gt;/ bis Strg+C; nach dem Speichern neu aufgebaut
 ///   --doc-port &lt;Port&gt;     mit --doc-serve fester Port (1 bis 65535); 0 oder ohne: ein freier
+/// Statusseite (#1902):
+///   --status-port &lt;Port&gt;  Statusseite aller Atlas-Server unter http://127.0.0.1:&lt;Port&gt;/ (1 bis 65535); allein
+///                         nur die Seite bis Strg+C, sonst neben dem Modus; Exit-Code 3 bei ungültigem oder belegtem Port
 /// Hotspots (#1354):
 ///   --hotspots &lt;Datei&gt;    Hotspots des Ziels aus --check (Standard: aktueller Ordner) aus
 ///                         Änderungshäufigkeit und Komplexität samt Methoden und
@@ -345,6 +348,8 @@ type
     DocServeTarget: string;
     /// <summary>--doc-port: Port des Doku-Servers wie angegeben; '' = frei gewählt.</summary>
     DocPortText: string;
+    /// <summary>--status-port: Port der Statusseite aller Server (#1902) wie angegeben; '' = keine.</summary>
+    StatusPortText: string;
     /// <summary>--fail-on-match: Exit-Code 1, wenn --query etwas findet (#1351).</summary>
     FailOnMatch: Boolean;
     /// <summary>--sbom: Projekt der Stückliste (#3613); '' = keine.</summary>
@@ -803,6 +808,7 @@ begin
     StringOption('--unit', @AOptions.CoverageUnit),
     StringOption('--base', @AOptions.ResolveBase),
     StringOption('--doc-serve', @AOptions.DocServeTarget), StringOption('--doc-port', @AOptions.DocPortText),
+    StringOption('--status-port', @AOptions.StatusPortText),
     StringOption('--min-pattern-size', @AOptions.MinPatternSizeText),
     StringOption('--mutate', @AOptions.MutateFile), StringOption('--routine', @AOptions.MutateRoutine),
     StringOption('--operators', @AOptions.MutateOperators), StringOption('--since', @AOptions.CheckCiSince),
@@ -1181,6 +1187,11 @@ begin
   else if CheckTarget <> '' then
   begin
     Result := CheckCommandOf(Self);
+  end
+  // Statusseite (#1902) ohne anderen Modus; mit --mcp oder dem Sprachserver läuft sie nur daneben.
+  else if (StatusPortText <> '') and not Mcp then
+  begin
+    Result := 'status-page';
   end
   else
   begin

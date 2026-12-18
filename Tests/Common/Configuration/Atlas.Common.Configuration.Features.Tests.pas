@@ -1100,6 +1100,20 @@ begin
   Assert.IsFalse(TConfigurationParser.ParseLayered('{"check": {"cache": true}}', '{"check": {"cache": false}}',
     mIssues).CheckFindingsCache, 'Die obere Schicht gewinnt');
 end;
+/// <summary>server.statusPort (#1902): Vorgabe 0 = aus, 1 bis 65535; anderes ist ein Fehler, die obere Schicht gewinnt.
+/// </summary>
+procedure ReadsServerStatusPort;
+var
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  Assert.AreEqual(0, Parse('{}', mIssues).ServerStatusPort, 'Vorgabe aus');
+  Assert.AreEqual(8765, Parse('{"server": {"statusPort": 8765}}', mIssues).ServerStatusPort);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.AreEqual(0, Parse('{"server": {"statusPort": 70000}}', mIssues).ServerStatusPort);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'Port über 65535');
+  Assert.AreEqual(0, TConfigurationParser.ParseLayered('{"server": {"statusPort": 8765}}',
+    '{"server": {"statusPort": 0}}', mIssues).ServerStatusPort, 'Die obere Schicht gewinnt');
+end;
 /// <summary>Einstellungen ab „Speicherbudget (#185)“.</summary>
 procedure ReadsBudgetAndTimeLimits;
 var
@@ -1490,6 +1504,7 @@ begin
   ReadsMemberRefactorings;
   ReadsBudgetAndTimeLimits;
   ReadsCheckCache;
+  ReadsServerStatusPort;
   ReadsIndexScope;
   ReadsProtocolSettings;
 end;

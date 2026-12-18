@@ -5076,6 +5076,7 @@
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.CoveredBy.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.ChangedLines.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.DocBrowser.pas"/>
+        <DCCReference Include="..\Application\Source\Shell\Shell.Composition.StatusPage.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.DfmPropertyRules.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.LeakSetup.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Instructions.pas"/>
@@ -5169,6 +5170,7 @@
         <DCCReference Include="Application\Shell\Shell.Composition.CoveredBy.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.ChangedLines.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.DocBrowser.Tests.pas"/>
+        <DCCReference Include="Application\Shell\Shell.Composition.StatusPage.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.DfmPropertyRules.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.LeakSetup.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.LeakCandidates.Tests.pas"/>
@@ -6114,6 +6116,7 @@
         <DCCReference Include="Windows\Updates\Atlas.Windows.Updates.Adapters.Trust.Tests.pas"/>
         <DCCReference Include="Common\Updates\Atlas.Common.Updates.Apply.Tests.pas"/>
         <DCCReference Include="Common\Monitor\Atlas.Common.Monitor.Servers.Tests.pas"/>
+        <DCCReference Include="Common\Monitor\Atlas.Common.Monitor.StatusPage.Tests.pas"/>
         <DCCReference Include="Common\Monitor\Atlas.Common.Monitor.Assistants.Tests.pas"/>
         <DCCReference Include="Common\Monitor\Atlas.Common.Monitor.Settings.Tests.pas"/>
         <DCCReference Include="Common\Monitor\Atlas.Common.Monitor.Texts.Tests.pas"/>

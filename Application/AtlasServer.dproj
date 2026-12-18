@@ -581,6 +581,7 @@
         <DCCReference Include="Source\Shell\Shell.Composition.CoveredBy.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.ChangedLines.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.DocBrowser.pas"/>
+        <DCCReference Include="Source\Shell\Shell.Composition.StatusPage.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.DfmPropertyRules.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.LeakSetup.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Instructions.pas"/>

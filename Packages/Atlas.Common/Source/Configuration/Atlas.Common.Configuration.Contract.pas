@@ -1005,6 +1005,8 @@ type
     /// <summary>Statusdatei je Server für AtlasMonitor und get_server_status schreiben (#1901,
     /// server.statusFile).</summary>
     ServerStatusFile: Boolean;
+    /// <summary>Port der Statusseite aller Server an 127.0.0.1 (#1902, server.statusPort); 0 = aus.</summary>
+    ServerStatusPort: Integer;
     /// <summary>Anonymisiertes Diagnoselog (#647): schreiben, Aufbewahrung in Tagen und lokale
     /// Zuordnung Kurz-ID → Name (nur für die eigene Analyse).</summary>
     DiagnosticsLog: Boolean;
