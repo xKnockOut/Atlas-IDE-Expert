@@ -364,6 +364,7 @@ contains
   Atlas.Common.History.Similarity in 'Source\History\Atlas.Common.History.Similarity.pas',
   Atlas.Common.History.TextSearch in 'Source\History\Atlas.Common.History.TextSearch.pas',
   Atlas.Common.History.TextReport in 'Source\History\Atlas.Common.History.TextReport.pas',
+  Atlas.Common.History.CommitLinks in 'Source\History\Atlas.Common.History.CommitLinks.pas',
   Atlas.Common.History.StructuredDiff in 'Source\History\Atlas.Common.History.StructuredDiff.pas',
   Atlas.Common.History.StructuredChanges in 'Source\History\Atlas.Common.History.StructuredChanges.pas',
   Atlas.Common.CommitMessage.Symbols in 'Source\CommitMessage\Atlas.Common.CommitMessage.Symbols.pas',

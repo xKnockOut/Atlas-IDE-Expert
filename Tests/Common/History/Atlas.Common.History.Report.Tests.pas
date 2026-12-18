@@ -62,6 +62,7 @@ begin
     Event(TSymbolEventKind.Moved, '9c12d7e0ff', 'TRun.Abort', 'Src/Run.pas'),
     Event(TSymbolEventKind.Introduced, '1f0e3a22ff', 'TRun.Abort', 'Src/Runner.pas')];
   Result.Events[0].Issues := ['#2504'];
+  Result.Events[0].PullRequest := 2510;
   Result.Events[1].FromSymbol := 'TRun.Abort';
   Result.Events[1].FromPath := 'Src/Run.pas';
   Result.Events[1].Similarity := 0.97;
@@ -69,6 +70,8 @@ begin
   Result.Events[2].FromPath := 'Src/Runner.pas';
   Result.Events[2].Similarity := 1;
   Result.Events[3].Issues := ['#1776', '#2504'];
+  Result.Events[3].Closes := ['#1776'];
+  Result.Events[3].PullRequest := 1800;
 end;
 
 procedure TSymbolHistoryReportTests.MarkdownHasOneLinePerCommit;
@@ -82,6 +85,7 @@ begin
   Assert.Contains(mText, '9c12d7e0  verschoben aus Runner nach Run (+4 −1)');
   Assert.Contains(mText, '1f0e3a22  eingeführt (+4 −1)');
   Assert.Contains(mText, 'Issues: #2504, #1776');
+  Assert.Contains(mText, 'Pull Requests: #2510, #1800');
   Assert.DoesNotContain(mText, 'Grenze');
 end;
 
@@ -115,6 +119,9 @@ begin
     Assert.AreEqual('TRun.Abort', (mEvents.Items[1] as TJSONObject).GetValue<string>('fromSymbol'));
     Assert.AreEqual('2026-11-07T10:00:00Z', (mEvents.Items[0] as TJSONObject).GetValue<string>('date'));
     Assert.IsNull((mEvents.Items[0] as TJSONObject).GetValue('fromSymbol'), 'nur bei renamed und moved');
+    Assert.AreEqual(2510, (mEvents.Items[0] as TJSONObject).GetValue<Integer>('pullRequest'));
+    Assert.IsNull((mEvents.Items[1] as TJSONObject).GetValue('pullRequest'), 'nur mit Pull Request');
+    Assert.AreEqual('["#1776"]', (mEvents.Items[3] as TJSONObject).GetValue<TJSONArray>('closes').ToJSON);
   finally
     mRoot.Free;
   end;
