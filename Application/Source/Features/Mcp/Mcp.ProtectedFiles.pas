@@ -1,11 +1,13 @@
-﻿unit Mcp.ProtectedFiles;
-
-// Geschützte Dateien (#2608): Dateien aus assistants.protected dürfen KI-Assistenten nicht ändern. Die schreibenden
-// MCP-Werkzeuge (TMcpEditTools.ProtectedReport) lehnen eine Änderung daran ab, bevor sie etwas schreiben, und nennen in der Vorschau
-// (dryRun) die betroffenen Dateien; hook_check meldet eine Bearbeitung mit den eigenen Werkzeugen des Assistenten
-// (nach dem Schreiben) bzw. lehnt sie ab (vor dem Schreiben). atlas://conventions listet die Dateien.
-// Muster wie architecture.exclude (MatchesGlob): relativ zum Ordner der Konfiguration, "/" und "\" gleich, ohne
-// Groß-/Kleinschreibung.
+﻿/// <summary>Geschützte Dateien: Dateien aus assistants.protected dürfen KI-Assistenten nicht ändern.</summary>
+/// <remarks>
+/// Geschützte Dateien (#2608): Dateien aus assistants.protected dürfen KI-Assistenten nicht ändern. Die schreibenden
+/// MCP-Werkzeuge (TMcpEditTools.ProtectedReport) lehnen eine Änderung daran ab, bevor sie etwas schreiben, und nennen
+/// in der Vorschau
+/// (dryRun) die betroffenen Dateien; hook_check meldet eine Bearbeitung mit den eigenen Werkzeugen des Assistenten
+/// (nach dem Schreiben) bzw. lehnt sie ab (vor dem Schreiben). atlas://conventions listet die Dateien.
+/// Muster wie architecture.exclude (MatchesGlob): relativ zum Ordner der Konfiguration, "/" und "\" gleich, ohne
+/// Groß-/Kleinschreibung.</remarks>
+unit Mcp.ProtectedFiles;
 
 interface
 
@@ -26,6 +28,7 @@ type
   private
     FRoot: string;
     FEntries: TArray<TProtectedPath>;
+    /// <summary>Zeile zur Datei AFileName mit Grund aus AEntry, eingerückt mit AIndent.</summary>
     function Block(const AFileName: string; const AEntry: TProtectedPath; const AIndent: string): string;
   public
     /// <summary>ARoot: Ordner der Konfiguration (Bezug der Muster); AEntries: assistants.protected. Die Werkzeuge
@@ -51,6 +54,7 @@ type
     class function ParseHookMoment(const AText: string): TMcpHookMoment; static;
     /// <summary>Abschnitt „Geschützte Dateien“ für atlas://conventions; '' ohne Einträge.</summary>
     class function Markdown(const AEntries: TArray<TProtectedPath>): string; static;
+    /// <summary>Arbeitsordner.</summary>
     property Root: string read FRoot;
   end;
 

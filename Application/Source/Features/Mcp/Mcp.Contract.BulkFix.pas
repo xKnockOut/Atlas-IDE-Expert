@@ -1,7 +1,9 @@
-﻿unit Mcp.Contract.BulkFix;
-
-// Was fix_findings (#1352) vom Server braucht: die Sammelkorrektur der Prüfregeln über ganze Dateien. Der Host
-// verbindet es mit Rules (Adapters.Mcp.BulkFix); die MCP-Werkzeuge kennen nur diese Unit und schreiben selbst.
+﻿/// <summary>Was fix_findings vom Server braucht: die Sammelkorrektur der Prüfregeln über ganze Dateien.</summary>
+/// <remarks>
+/// Was fix_findings (#1352) vom Server braucht: die Sammelkorrektur der Prüfregeln über ganze Dateien. Der Host
+/// verbindet es mit Rules (Adapters.Mcp.BulkFix); die MCP-Werkzeuge kennen nur diese Unit und schreiben selbst.
+/// </remarks>
+unit Mcp.Contract.BulkFix;
 
 interface
 

@@ -1,9 +1,12 @@
-﻿unit Mcp.DocsTools;
-
-// MCP-Werkzeug search_atlas_docs (#2376): durchsucht Regeln, Einstellungen, Fenster, Abschnitte der Funktionsseiten
-// und Tastenkürzel von Atlas, auch ohne Repository (Index eingebettet, Mcp.DocsIndex). Je Treffer die
-// Beschreibung; bei Regeln der wirksame Schweregrad im Projekt mit Herkunft, bei Einstellungen des Servers der Wert
-// aus atlas.json bzw. settings.json mit Herkunft. Eine genaue Kennung kommt zuerst und mit dem ganzen Abschnitt.
+﻿/// <summary>MCP-Werkzeug search_atlas_docs: durchsucht Regeln, Einstellungen, Fenster, Funktionsseiten und
+/// Tastenkürzel.</summary>
+/// <remarks>
+/// MCP-Werkzeug search_atlas_docs (#2376): durchsucht Regeln, Einstellungen, Fenster, Abschnitte der Funktionsseiten
+/// und Tastenkürzel von Atlas, auch ohne Repository (Index eingebettet, Mcp.DocsIndex). Je Treffer die
+/// Beschreibung; bei Regeln der wirksame Schweregrad im Projekt mit Herkunft, bei Einstellungen des Servers der Wert
+/// aus atlas.json bzw. settings.json mit Herkunft. Eine genaue Kennung kommt zuerst und mit dem ganzen Abschnitt.
+/// </remarks>
+unit Mcp.DocsTools;
 
 interface
 

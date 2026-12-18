@@ -1,9 +1,10 @@
-﻿unit Mcp.Tools.ConditionalSymbols;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), get_conditional_symbols (#572): Übersicht über die bedingten Symbole des
-// Projekts. Welche Symbole werden abgefragt, ohne irgendwo gesetzt zu sein (Tippfehler wie {$IFDEF DEBGU}), und welche
-// sind gesetzt, ohne je abgefragt zu werden? Dazu je Symbol, woher es kommt (Compiler, Projektoptionen,
-// {$DEFINE}, conditionals.external) und wo es abgefragt wird. Nur lesend, gelesen wird von der Platte.
+﻿/// <summary>MCP-Werkzeug get_conditional_symbols.</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), get_conditional_symbols (#572): Übersicht über die bedingten Symbole des
+/// Projekts. Welche Symbole werden abgefragt, ohne irgendwo gesetzt zu sein (Tippfehler wie {$IFDEF DEBGU}), und welche
+/// sind gesetzt, ohne je abgefragt zu werden? Dazu je Symbol, woher es kommt (Compiler, Projektoptionen,
+/// {$DEFINE}, conditionals.external) und wo es abgefragt wird. Nur lesend, gelesen wird von der Platte.</remarks>
+unit Mcp.Tools.ConditionalSymbols;
 
 interface
 

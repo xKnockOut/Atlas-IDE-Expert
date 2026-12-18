@@ -1,28 +1,29 @@
-﻿unit Mcp.Prompts;
-
-// MCP-Prompts und Ressourcen mit Vorlage (#1357). Prompts sind fertige
-// Arbeitsabläufe, die MCP-Clients als Befehle anbieten (Claude Code als Schrägstrich-Befehle)
-// (/mcp__atlas__unit_review UI.Auftrag). prompts/get liefert eine Nachricht
-// mit Anleitung und den Ergebnissen der nötigen Werkzeuge, damit der KI-Assistent nicht
-// erst einzeln nachfragen muss:
-//
-//   unit_review (unit)          Gliederung, Befunde, Metriken über Grenzwert, ungenutzter Code, Konventionen
-//   explain_form (file)         Komponentenbaum, Ereignis-Handler mit Rümpfen, Datenbindungen
-//   write_tests (name)          Deklaration, Aufrufer, Auswirkungen samt vorhandener Tests, DUnitX-Konventionen
-//   fix_finding (file, line, rule)  Erklärung, Codeausschnitt, verfügbare Korrekturen
-//   prepare_commit (base)       geänderte Dateien, neue Befunde in geänderten Zeilen, betroffene Tests, Präfix
-//   mcp.customPrompts          eigene Prompts aus atlas.json mit Platzhaltern {argument} und include
-//
-// Vorlagen (Inhalt Markdown, höchstens MaxResourceBytes):
-//   atlas://unit/{name}  atlas://form/{file}  atlas://findings/{file}  und atlas://build/last
-//
-// Die Daten kommen über TMcpServer.InvokeTool von denselben Werkzeugen wie
-// tools/call: abgeschaltete (mcp.disabledTools) und im eingeschränkten Modus
-// (--restricted) nicht lesende Werkzeuge fehlen mit Begründung, und die
-// Anleitungen bieten dann keine schreibenden Schritte an. Unit- und
-// Dateiargumente prüft der Aufrufer über ResolveUnit/ResolveFile wie
-// Pfadparameter (#99). Die Anleitungen sind deutsch, mit
-// mcp.promptLanguage = en englisch.
+﻿/// <summary>MCP-Prompts und Ressourcen mit Vorlage.</summary>
+/// <remarks>
+/// MCP-Prompts und Ressourcen mit Vorlage (#1357). Prompts sind fertige
+/// Arbeitsabläufe, die MCP-Clients als Befehle anbieten (Claude Code als Schrägstrich-Befehle)
+/// (/mcp__atlas__unit_review UI.Auftrag). prompts/get liefert eine Nachricht
+/// mit Anleitung und den Ergebnissen der nötigen Werkzeuge, damit der KI-Assistent nicht
+/// erst einzeln nachfragen muss:
+///
+///   unit_review (unit)          Gliederung, Befunde, Metriken über Grenzwert, ungenutzter Code, Konventionen
+///   explain_form (file)         Komponentenbaum, Ereignis-Handler mit Rümpfen, Datenbindungen
+///   write_tests (name)          Deklaration, Aufrufer, Auswirkungen samt vorhandener Tests, DUnitX-Konventionen
+///   fix_finding (file, line, rule)  Erklärung, Codeausschnitt, verfügbare Korrekturen
+///   prepare_commit (base)       geänderte Dateien, neue Befunde in geänderten Zeilen, betroffene Tests, Präfix
+///   mcp.customPrompts          eigene Prompts aus atlas.json mit Platzhaltern {argument} und include
+///
+/// Vorlagen (Inhalt Markdown, höchstens MaxResourceBytes):
+///   atlas://unit/{name}  atlas://form/{file}  atlas://findings/{file}  und atlas://build/last
+///
+/// Die Daten kommen über TMcpServer.InvokeTool von denselben Werkzeugen wie
+/// tools/call: abgeschaltete (mcp.disabledTools) und im eingeschränkten Modus
+/// (--restricted) nicht lesende Werkzeuge fehlen mit Begründung, und die
+/// Anleitungen bieten dann keine schreibenden Schritte an. Unit- und
+/// Dateiargumente prüft der Aufrufer über ResolveUnit/ResolveFile wie
+/// Pfadparameter (#99). Die Anleitungen sind deutsch, mit
+/// mcp.promptLanguage = en englisch.</remarks>
+unit Mcp.Prompts;
 
 interface
 
@@ -77,26 +78,48 @@ type
     FResolveFile: TFunc<string, string>;
     FChanges: TMcpChangesFunc;
     FEnglish: Boolean;
+    /// <summary>AEnglish bei englischen Prompts, sonst AGerman.</summary>
     function Say(const AGerman, AEnglish: string): string;
+    /// <summary>Abschnitt mit Titel ATitle und der Ausgabe des Werkzeugs ATool zu AArguments.</summary>
     function ToolSection(const ATitle, ATool: string; const AArguments: TJSONObject): string; overload;
+    /// <summary>Abschnitt mit Titel ATitle und der Ausgabe des Werkzeugs ATool mit einem Argument AName =
+    /// AValue.</summary>
     function ToolSection(const ATitle, ATool, AName, AValue: string): string; overload;
+    /// <summary>Abschnitt mit den Projektkonventionen.</summary>
     function ConventionsSection: string;
+    /// <summary>Text zum Ordner der Testunits aus ASettings.</summary>
     function TestFolderText(const ASettings: TTestUnitSettings): string;
+    /// <summary>Formulardatei zu AFile (bei einer .pas die Formulardatei daneben).</summary>
     function FormFile(const AFile: string): string;
+    /// <summary>Eingebaute Prompts.</summary>
     function Builtin: TArray<TMcpPrompt>;
+    /// <summary>Prompts aus den Einstellungen.</summary>
     function Custom: TArray<TMcpPrompt>;
+    /// <summary>Prompt unit_review.</summary>
     function UnitReview(const AArguments: TDictionary<string, string>): string;
+    /// <summary>Prompt explain_form.</summary>
     function ExplainForm(const AArguments: TDictionary<string, string>): string;
+    /// <summary>Prompt write_tests.</summary>
     function WriteTests(const AArguments: TDictionary<string, string>): string;
+    /// <summary>Prompt fix_finding.</summary>
     function FixFinding(const AArguments: TDictionary<string, string>): string;
+    /// <summary>Prompt prepare_commit.</summary>
     function PrepareCommit(const AArguments: TDictionary<string, string>): string;
+    /// <summary>Prompt APrompt aus den Einstellungen mit den Argumenten AArguments.</summary>
     function RunCustom(const APrompt: TMcpCustomPrompt; const AArguments: TDictionary<string, string>): string;
+    /// <summary>Abschnitt AInclude eines eigenen Prompts.</summary>
     function IncludeSection(const AInclude: string; const AArguments: TDictionary<string, string>): string;
+    /// <summary>Ressource zur Unit AName.</summary>
     function UnitResource(const AName: string): string;
+    /// <summary>Ressource zum Formular AFile.</summary>
     function FormResource(const AFile: string): string;
+    /// <summary>Ressource mit den Befunden von AFile.</summary>
     function FindingsResource(const AFile: string): string;
+    /// <summary>Ressource mit dem letzten Build.</summary>
     function BuildResource: string;
+    /// <summary>Ausgabe des Werkzeugs ATool zu AArguments; ein Fehler des Werkzeugs als EMcpToolError.</summary>
     function ToolText(const ATool: string; const AArguments: TJSONObject): string;
+    /// <summary>Wählt die Sprache der Prompts nach den Einstellungen.</summary>
     procedure UseLanguage;
   public
     /// <summary>AServer: Werkzeuge und Ressourcen, an die die Prompts sich hängen; gehört dem Aufrufer.
@@ -126,6 +149,7 @@ type
     property ResolveUnit: TFunc<string, string> read FResolveUnit write FResolveUnit;
     /// <summary>Pfad → geprüfte Datei wie TMcpPathGuard.Resolve.</summary>
     property ResolveFile: TFunc<string, string> read FResolveFile write FResolveFile;
+    /// <summary>Liest Text aus Dateien.</summary>
     property ReadText: TMcpReadText read FReadText write FReadText;
     /// <summary>Änderungen für prepare_commit; ohne Ereignis meldet der Prompt, dass sie fehlen.</summary>
     property Changes: TMcpChangesFunc read FChanges write FChanges;

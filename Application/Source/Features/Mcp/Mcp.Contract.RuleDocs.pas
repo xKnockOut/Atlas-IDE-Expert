@@ -1,8 +1,9 @@
-﻿unit Mcp.Contract.RuleDocs;
-
-// Was search_atlas_docs und explain_compiler_message vom Server brauchen: die Regeln des Katalogs als reine Werte und
-// ihren Zustand im Projekt. Der Host verbindet es mit Rules (Adapters.Mcp.RuleDocs); die MCP-Werkzeuge kennen nur
-// diese Unit.
+﻿/// <summary>Was search_atlas_docs und explain_compiler_message vom Server brauchen: die Regeln des Katalogs.</summary>
+/// <remarks>
+/// Was search_atlas_docs und explain_compiler_message vom Server brauchen: die Regeln des Katalogs als reine Werte und
+/// ihren Zustand im Projekt. Der Host verbindet es mit Rules (Adapters.Mcp.RuleDocs); die MCP-Werkzeuge kennen nur
+/// diese Unit.</remarks>
+unit Mcp.Contract.RuleDocs;
 
 interface
 

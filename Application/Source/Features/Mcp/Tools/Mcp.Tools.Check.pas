@@ -1,8 +1,9 @@
-﻿unit Mcp.Tools.Check;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeuge der Prüfregeln, Metriken und TODOs
-// (get_diagnostics, hook_check, get_metrics, get_todos, check_code, check_changes, get_dfm_info, explain_finding,
-// search_atlas_docs).
+﻿/// <summary>MCP-Werkzeuge der Prüfregeln, Metriken und TODOs.</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeuge der Prüfregeln, Metriken und TODOs
+/// (get_diagnostics, hook_check, get_metrics, get_todos, check_code, check_changes, get_dfm_info, explain_finding,
+/// search_atlas_docs).</remarks>
+unit Mcp.Tools.Check;
 
 interface
 

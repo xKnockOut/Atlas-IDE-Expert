@@ -1,10 +1,11 @@
-﻿unit Mcp.IdeContext;
-
-// Zustand der IDE für KI-Assistenten (MCP-Werkzeug get_ide_context, #2050): wo der Entwickler gerade ist (Datei,
-// Cursor, Methode, Auswahl, aktives Projekt, letzter Build, Reiter). Das Plugin schreibt ihn je IDE nach
-// ide-context-<pid>.json (Atlas.Text.IdeContext). Laufen mehrere IDEs, gilt die mit dem jüngsten Stand oder die
-// per ide gewählte. Die Dateien liest die Shell; hier nur Auswahl und Ausgabe (Text oder JSON), damit es ohne
-// Dateisystem testbar bleibt. Lesen und Prüfen des Codes bleibt bei den übrigen Werkzeugen.
+﻿/// <summary>Zustand der IDE für KI-Assistenten (get_ide_context).</summary>
+/// <remarks>
+/// Zustand der IDE für KI-Assistenten (MCP-Werkzeug get_ide_context, #2050): wo der Entwickler gerade ist (Datei,
+/// Cursor, Methode, Auswahl, aktives Projekt, letzter Build, Reiter). Das Plugin schreibt ihn je IDE nach
+/// ide-context-&lt;pid&gt;.json (Atlas.Text.IdeContext). Laufen mehrere IDEs, gilt die mit dem jüngsten Stand oder die
+/// per ide gewählte. Die Dateien liest die Shell; hier nur Auswahl und Ausgabe (Text oder JSON), damit es ohne
+/// Dateisystem testbar bleibt. Lesen und Prüfen des Codes bleibt bei den übrigen Werkzeugen.</remarks>
+unit Mcp.IdeContext;
 
 interface
 

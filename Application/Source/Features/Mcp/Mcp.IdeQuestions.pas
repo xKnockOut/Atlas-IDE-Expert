@@ -1,14 +1,17 @@
-﻿unit Mcp.IdeQuestions;
-
-// Rückfragen von KI-Assistenten an den Menschen in der IDE (#2620, MCP-Werkzeug ask_user): Der MCP-Server legt die
-// Frage in den Eingang des Plugins und wartet auf die Antwort (Protokoll: Atlas.IDE.Assistants.Access.Questions im Plugin,
-// Austausch über TMcpIdeInbox):
-//   %LOCALAPPDATA%\Atlas\ide-questions\<pid>\<id>.json
-//   {"question": …, "options": […], "allowText": …, "timeoutSeconds": n, "client": …}
-//   <id>.result.json  {"status": "answered", "answer": …} | {"status": "declined"} | {"status": "timeout"}
-// Nimmt kein Plugin die Frage binnen cTakeMs an (keine IDE mit Atlas, Modul KI-Assistenten nicht geladen oder
-// assistants.questionsInIde aus), sagt das Werkzeug, dass der Assistent im Client fragen soll. Hier stehen Prüfung der
-// Argumente, Auftrag, Lesen der Antwort und der Text für den Assistenten; die Wahl der IDE macht der Aufrufer.
+﻿/// <summary>Rückfragen von KI-Assistenten an den Menschen in der IDE (ask_user).</summary>
+/// <remarks>
+/// Rückfragen von KI-Assistenten an den Menschen in der IDE (#2620, MCP-Werkzeug ask_user): Der MCP-Server legt die
+/// Frage in den Eingang des Plugins und wartet auf die Antwort (Protokoll: Atlas.IDE.Assistants.Access.Questions im
+/// Plugin,
+/// Austausch über TMcpIdeInbox):
+///   %LOCALAPPDATA%\Atlas\ide-questions\&lt;pid&gt;\&lt;id&gt;.json
+///   {"question": …, "options": […], "allowText": …, "timeoutSeconds": n, "client": …}
+///   &lt;id&gt;.result.json  {"status": "answered", "answer": …} | {"status": "declined"} | {"status": "timeout"}
+/// Nimmt kein Plugin die Frage binnen cTakeMs an (keine IDE mit Atlas, Modul KI-Assistenten nicht geladen oder
+/// assistants.questionsInIde aus), sagt das Werkzeug, dass der Assistent im Client fragen soll. Hier stehen Prüfung der
+/// Argumente, Auftrag, Lesen der Antwort und der Text für den Assistenten; die Wahl der IDE macht der Aufrufer.
+/// </remarks>
+unit Mcp.IdeQuestions;
 
 interface
 
@@ -48,6 +51,7 @@ type
     /// <summary>Argumente des Werkzeugs prüfen; False mit Grund in AReason.</summary>
     class function FromArguments(const AArguments: TJSONObject; const AOrigin: TAtlasAssistantOrigin;
       out AQuestion: TMcpIdeQuestion; out AReason: string): Boolean; static;
+    /// <summary>Frage AQuestion als JSON-Text für das Plugin.</summary>
     class function RequestText(const AQuestion: TMcpIdeQuestion): string; static;
     /// <summary>So lange wartet der MCP-Server nach der Übernahme auf die Antwort.</summary>
     class function AnswerMs(const AQuestion: TMcpIdeQuestion): Int64; static;
@@ -58,6 +62,7 @@ type
       const AQuestion: TMcpIdeQuestion): string; static;
     /// <summary>Werkzeugbeschreibung und Beschreibungen der Argumente (Sprache der Oberfläche).</summary>
     class function ToolDescription: string; static;
+    /// <summary>JSON-Schema der Argumente von ask_user.</summary>
     class function InputSchema: string; static;
   end;
 

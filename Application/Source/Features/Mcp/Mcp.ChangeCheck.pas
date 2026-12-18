@@ -1,13 +1,14 @@
-﻿unit Mcp.ChangeCheck;
-
-// check_changes (#3923): prüft die geplanten Texte mehrerer Dateien zusammen, ohne zu schreiben. Die geplanten
-// Units liegen als Überlagerung in einer Kopie des Index (der Index selbst bleibt unverändert), und check_code
-// prüft jede geplante Datei gegen diese Kopie: Namen aus den anderen geplanten Dateien sind dort bekannt.
-// Danach vergleicht es die Deklarationen im interface vorher und nachher und sucht in den nicht geänderten Units,
-// die eine geänderte Unit einbinden, Stellen, die nicht mehr passen: entfernte oder umbenannte Deklarationen
-// (nicht mehr auflösbar), Aufrufe, deren Argumentzahl nur zur alten Signatur passt, Overrides mit der alten
-// Parameterzahl, und Verwendungen von Routinen, Feldern und Eigenschaften mit geänderten Typen (zum Prüfen
-// genannt). Die Regelbefunde sehen den gespeicherten Index, nur die Namensprüfung die Überlagerung.
+﻿/// <summary>check_changes: prüft die geplanten Texte mehrerer Dateien zusammen, ohne zu schreiben.</summary>
+/// <remarks>
+/// check_changes (#3923): prüft die geplanten Texte mehrerer Dateien zusammen, ohne zu schreiben. Die geplanten
+/// Units liegen als Überlagerung in einer Kopie des Index (der Index selbst bleibt unverändert), und check_code
+/// prüft jede geplante Datei gegen diese Kopie: Namen aus den anderen geplanten Dateien sind dort bekannt.
+/// Danach vergleicht es die Deklarationen im interface vorher und nachher und sucht in den nicht geänderten Units,
+/// die eine geänderte Unit einbinden, Stellen, die nicht mehr passen: entfernte oder umbenannte Deklarationen
+/// (nicht mehr auflösbar), Aufrufe, deren Argumentzahl nur zur alten Signatur passt, Overrides mit der alten
+/// Parameterzahl, und Verwendungen von Routinen, Feldern und Eigenschaften mit geänderten Typen (zum Prüfen
+/// genannt). Die Regelbefunde sehen den gespeicherten Index, nur die Namensprüfung die Überlagerung.</remarks>
+unit Mcp.ChangeCheck;
 
 interface
 

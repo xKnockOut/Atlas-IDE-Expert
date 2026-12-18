@@ -1,17 +1,18 @@
-﻿unit Mcp.CodeTools;
-
-// MCP-Werkzeuge, die Quelltext auswerten (#48): Verwendungen, Aufrufhierarchie
-// und Befunde der Prüfregeln. Das Symbol wird per Name über den Index gefunden
-// und dann wie im LSP an seiner Deklaration aufgelöst.
-// check_code prüft über AScope.Checks, die der Host mit den Symbolen des
-// Projekts und dessen Include-Dateien (#860) und dem Symbolindex samt
-// Projektdiensten (#1112) gebunden hat; nicht auflösbare Bezeichner sucht es mit
-// den Symbolen aus CheckSource, wie der Editor.
-// Verwendungen und Aufrufer sind nach Treffersicherheit getrennt (#1119):
-// erst die sicheren, dann die erschlossenen mit Grund.
-// get_impact (#1120): Auswirkungen einer Änderung nach Ebenen samt betroffenen
-// Tests, als Text oder als JSON wie atlas/impact.
-// check_changes (#3923) prüft mit OverIndex gegen eine Überlagerung des Index.
+﻿/// <summary>MCP-Werkzeuge, die Quelltext auswerten: Verwendungen, Aufrufhierarchie und Befunde.</summary>
+/// <remarks>
+/// MCP-Werkzeuge, die Quelltext auswerten (#48): Verwendungen, Aufrufhierarchie
+/// und Befunde der Prüfregeln. Das Symbol wird per Name über den Index gefunden
+/// und dann wie im LSP an seiner Deklaration aufgelöst.
+/// check_code prüft über AScope.Checks, die der Host mit den Symbolen des
+/// Projekts und dessen Include-Dateien (#860) und dem Symbolindex samt
+/// Projektdiensten (#1112) gebunden hat; nicht auflösbare Bezeichner sucht es mit
+/// den Symbolen aus CheckSource, wie der Editor.
+/// Verwendungen und Aufrufer sind nach Treffersicherheit getrennt (#1119):
+/// erst die sicheren, dann die erschlossenen mit Grund.
+/// get_impact (#1120): Auswirkungen einer Änderung nach Ebenen samt betroffenen
+/// Tests, als Text oder als JSON wie atlas/impact.
+/// check_changes (#3923) prüft mit OverIndex gegen eine Überlagerung des Index.</remarks>
+unit Mcp.CodeTools;
 
 interface
 
@@ -45,12 +46,20 @@ type
     FCheckSource: TPascalSourceFunc;
     FSettingsFor: TReferenceSettingsProvider;
     FImpactOptionsFor: TImpactOptionsProvider;
+    /// <summary>Fundstelle des Symbols AName in ALocation; False mit Hinweis AHint, wenn es fehlt oder mehrdeutig
+    /// ist.</summary>
     function Locate(const AName: string; out ALocation: TSymbolLocation; out AHint: string): Boolean;
+    /// <summary>Text der Zeile ALine (ab 1) von AFileName; '' ohne.</summary>
     function LineText(const AFileName: string; ALine: Integer): string;
+    /// <summary>Einstellungen der Verweise für AFileName; ohne Quelle die Vorgaben.</summary>
     function SettingsOf(const AFileName: string): TReferenceSettings;
+    /// <summary>Verwendungen des Symbols an ALocation; AText ist der Text seiner Datei.</summary>
     function FindReferences(const ALocation: TSymbolLocation; const AText: string): TArray<TReferenceLocation>;
+    /// <summary>Namen in AFileName, die sich nicht auflösen lassen.</summary>
     function UnresolvedOf(const AFileName, AText: string; const ASource: TPascalSource): TArray<TUnresolvedName>;
   public
+    /// <summary>Werkzeuge über dem Index AIndex mit Leser AReadText, Projektdateien AFiles und Nachladen
+    /// AEnsureUnit.</summary>
     constructor Create(const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
       const AFiles: TReferenceFilesProvider; const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
@@ -72,6 +81,7 @@ type
     /// <summary>qualified_name (#128): voll qualifizierter Name des Symbols an ALine/AColumn (ab 1);
     /// EMcpToolError, wenn dort keins steht.</summary>
     function QualifiedName(const AFileName: string; ALine, AColumn: Integer; AWithParameters: Boolean): string;
+    /// <summary>Richtung der Aufrufhierarchie aus AText (incoming oder outgoing, ohne Groß-/Kleinschreibung).</summary>
     class function ParseDirection(const AText: string): TMcpCallDirection; static;
     /// <summary>
     /// check_code (#178): prüft AText als neuen Inhalt von AFileName, ohne zu schreiben.
@@ -95,6 +105,7 @@ type
     /// <summary>Ersetzt die Zeilen AStartLine..AEndLine (ab 1) von AOriginal durch AText; EMcpToolError bei
     /// ungültigem Bereich.</summary>
     class function ReplaceLines(const AOriginal, AText: string; AStartLine, AEndLine: Integer): string; static;
+    /// <summary>Namespaces des Projekts für die Namensauflösung.</summary>
     property Namespaces: TArray<string> read FNamespaces write FNamespaces;
     /// <summary>Symbole und Include-Dateien für die nicht auflösbaren Bezeichner von check_code (#860); nil =
     /// Vordefinitionen (Win32).</summary>

@@ -1,14 +1,15 @@
-﻿unit Mcp.StatusTools;
-
-// MCP-Werkzeug get_server_status (#1356): dieselben Zahlen wie das Fenster
-// „Atlas-Server“ der IDE, damit der KI-Assistent bei „Atlas ist langsam“ selbst
-// nachsehen kann. Der MCP-Prozess ist nicht der Server der IDE; er liest
-// dessen letzten Status aus der Statusdatei (TServerStatusFile, alle 5 s
-// geschrieben, solange das Plugin den Server abfragt). Gibt es für den
-// Projektordner keinen frischen, zeigt das Werkzeug den Status dieses
-// MCP-Prozesses und sagt das dazu. Nur lesend.
-// Aufrufstatistik (#2611): get_server_status hängt die Zahlen der laufenden MCP-Sitzung an (Markdown: Abschnitt,
-// JSON: Schlüssel mcp); die Ressource atlas://stats zeigt sie mit dem Verlauf der letzten Tage.
+﻿/// <summary>MCP-Werkzeug get_server_status: dieselben Zahlen wie das Fenster „Atlas-Server“ der IDE.</summary>
+/// <remarks>
+/// MCP-Werkzeug get_server_status (#1356): dieselben Zahlen wie das Fenster
+/// „Atlas-Server“ der IDE, damit der KI-Assistent bei „Atlas ist langsam“ selbst
+/// nachsehen kann. Der MCP-Prozess ist nicht der Server der IDE; er liest
+/// dessen letzten Status aus der Statusdatei (TServerStatusFile, alle 5 s
+/// geschrieben, solange das Plugin den Server abfragt). Gibt es für den
+/// Projektordner keinen frischen, zeigt das Werkzeug den Status dieses
+/// MCP-Prozesses und sagt das dazu. Nur lesend.
+/// Aufrufstatistik (#2611): get_server_status hängt die Zahlen der laufenden MCP-Sitzung an (Markdown: Abschnitt,
+/// JSON: Schlüssel mcp); die Ressource atlas://stats zeigt sie mit dem Verlauf der letzten Tage.</remarks>
+unit Mcp.StatusTools;
 
 interface
 

@@ -1,12 +1,13 @@
-﻿unit Mcp.Paths;
-
-// Pfadregeln der MCP-Werkzeuge (#99): Jeder Pfadparameter wird aufgelöst
-// (relativ zum Arbeitsordner), normalisiert ("..", "." und Trenner) und – mit
-// dem hereingereichten Kanonisierer – von Junctions, Symlinks und subst-
-// Laufwerken befreit. Lesen ist erlaubt im Arbeitsordner und in den
-// Include-Pfaden des Arbeitsbereichs (Suchpfade des Projekts, Bibliothekspfade
-// des Compilers). Alles andere ergibt einen Werkzeugfehler mit Begründung.
-// Ohne Windows-Abhängigkeit: den Kanonisierer liefert die Shell.
+﻿/// <summary>Pfadregeln der MCP-Werkzeuge: auflösen, normalisieren und auf erlaubte Ordner prüfen.</summary>
+/// <remarks>
+/// Pfadregeln der MCP-Werkzeuge (#99): Jeder Pfadparameter wird aufgelöst
+/// (relativ zum Arbeitsordner), normalisiert ("..", "." und Trenner) und – mit
+/// dem hereingereichten Kanonisierer – von Junctions, Symlinks und subst-
+/// Laufwerken befreit. Lesen ist erlaubt im Arbeitsordner und in den
+/// Include-Pfaden des Arbeitsbereichs (Suchpfade des Projekts, Bibliothekspfade
+/// des Compilers). Alles andere ergibt einen Werkzeugfehler mit Begründung.
+/// Ohne Windows-Abhängigkeit: den Kanonisierer liefert die Shell.</remarks>
+unit Mcp.Paths;
 
 interface
 
@@ -19,6 +20,7 @@ type
     FRoot: string;
     FExtraRoots: TFunc<TArray<string>>;
     FCanonicalize: TFunc<string, string>;
+    /// <summary>Vollständiger Pfad zu APath ohne abschließenden Trenner.</summary>
     function Normalize(const APath: string): string;
   public
     /// <summary>ARoot: Arbeitsordner; AExtraRoots: weitere erlaubte Ordner (zur Laufzeit, z. B. erst nach dem
@@ -36,6 +38,7 @@ type
     /// <summary>Wie IsInside, aber ARoot und AFileName dürfen relativ oder nicht normalisiert sein (".." zählt
     /// nicht als darin). False, wenn eins leer oder kein gültiger Pfad ist.</summary>
     class function Contains(const ARoot, AFileName: string): Boolean; static;
+    /// <summary>Arbeitsordner.</summary>
     property Root: string read FRoot;
   end;
 

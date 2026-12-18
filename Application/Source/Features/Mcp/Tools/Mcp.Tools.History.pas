@@ -1,10 +1,12 @@
-﻿unit Mcp.Tools.History;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeug get_symbol_history (#2641): Geschichte einer Routine oder
-// eines Typs aus Git bzw. SVN (vcs.provider), über Umbenennen und Verschieben (nur Git). Zeitlimit
-// requestTimeoutMs und Abbruch über notifications/cancelled; ohne Versionsverwaltung ein Hinweis.
-// Werkzeug search_history (#2289): Commits, in denen ein Text dazukam oder verschwand (git log -S/-G), über die
-// Versionsverwaltung der Symbolgeschichte (ITextHistoryVcs); Zeitlimit vcs.timeoutSeconds, ohne Git ein Hinweis.
+﻿/// <summary>MCP-Werkzeug get_symbol_history.</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeug get_symbol_history (#2641): Geschichte einer Routine oder
+/// eines Typs aus Git bzw. SVN (vcs.provider), über Umbenennen und Verschieben (nur Git). Zeitlimit
+/// requestTimeoutMs und Abbruch über notifications/cancelled; ohne Versionsverwaltung ein Hinweis.
+/// Werkzeug search_history (#2289): Commits, in denen ein Text dazukam oder verschwand (git log -S/-G), über die
+/// Versionsverwaltung der Symbolgeschichte (ITextHistoryVcs); Zeitlimit vcs.timeoutSeconds, ohne Git ein Hinweis.
+/// </remarks>
+unit Mcp.Tools.History;
 
 interface
 

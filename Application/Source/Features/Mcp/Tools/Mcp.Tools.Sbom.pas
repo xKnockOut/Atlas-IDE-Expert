@@ -1,7 +1,8 @@
-﻿unit Mcp.Tools.Sbom;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeug get_sbom (#3613): Stückliste (SBOM) eines Projekts als
-// CycloneDX 1.6 oder SPDX 3.0.1; derselbe Dienst wie --sbom.
+﻿/// <summary>MCP-Werkzeug get_sbom.</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeug get_sbom (#3613): Stückliste (SBOM) eines Projekts als
+/// CycloneDX 1.6 oder SPDX 3.0.1; derselbe Dienst wie --sbom.</remarks>
+unit Mcp.Tools.Sbom;
 
 interface
 

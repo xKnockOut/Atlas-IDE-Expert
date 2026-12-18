@@ -1,13 +1,14 @@
-﻿unit Mcp.IdeInbox;
-
-// Austausch des MCP-Servers mit dem IDE-Plugin über einen Auftragsordner, gemeinsam für Builds
-// (Mcp.IdeBuilds, #261) und Debuggen (Mcp.IdeDebug, #1874):
-//   <Eingang>\<id>.json          Auftrag (erst als .tmp geschrieben, dann umbenannt)
-//   <id>.taken                   das Plugin hat übernommen (Umbenennen ist der Zuschlag)
-//   <id>.result.json             Antwort des Plugins
-// Nimmt das Plugin den Auftrag nicht binnen TakeMs an, zieht der Server ihn zurück; antwortet es nach der Übernahme
-// nicht binnen AnswerMs, gilt der Auftrag als abgelaufen. Was im Auftrag und in der Antwort steht, regeln die
-// Aufrufer. Gegenstück im Plugin: TAtlasFileInbox (Atlas.IDE.Assistants.Access.Inbox).
+﻿/// <summary>Austausch des MCP-Servers mit dem IDE-Plugin über einen Auftragsordner.</summary>
+/// <remarks>
+/// Austausch des MCP-Servers mit dem IDE-Plugin über einen Auftragsordner, gemeinsam für Builds
+/// (Mcp.IdeBuilds, #261) und Debuggen (Mcp.IdeDebug, #1874):
+///   &lt;Eingang&gt;\&lt;id&gt;.json          Auftrag (erst als .tmp geschrieben, dann umbenannt)
+///   &lt;id&gt;.taken                   das Plugin hat übernommen (Umbenennen ist der Zuschlag)
+///   &lt;id&gt;.result.json             Antwort des Plugins
+/// Nimmt das Plugin den Auftrag nicht binnen TakeMs an, zieht der Server ihn zurück; antwortet es nach der Übernahme
+/// nicht binnen AnswerMs, gilt der Auftrag als abgelaufen. Was im Auftrag und in der Antwort steht, regeln die
+/// Aufrufer. Gegenstück im Plugin: TAtlasFileInbox (Atlas.IDE.Assistants.Access.Inbox).</remarks>
+unit Mcp.IdeInbox;
 
 interface
 
@@ -26,6 +27,7 @@ type
     Clock: TFunc<Int64>;
     TakeMs: Int64;
     AnswerMs: Int64;
+    /// <summary>Warten mit AWait und der Uhr AClock; ATakeMs bis zur Übernahme, AAnswerMs bis zur Antwort.</summary>
     class function Make(const AWait: TProc; const AClock: TFunc<Int64>; ATakeMs, AAnswerMs: Int64):
       TMcpIdeWaiting; static;
   end;

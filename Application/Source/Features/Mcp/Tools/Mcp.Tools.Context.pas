@@ -1,7 +1,8 @@
-﻿unit Mcp.Tools.Context;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), gemeinsamer Kontext der Werkzeuge (TMcpToolContext) und
-// Hilfen zum Lesen von Quelltext und Projekten.
+﻿/// <summary>Gemeinsamer Kontext der MCP-Werkzeuge und Hilfen zum Lesen von Quelltext und Projekten.</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), gemeinsamer Kontext der Werkzeuge (TMcpToolContext) und
+/// Hilfen zum Lesen von Quelltext und Projekten.</remarks>
+unit Mcp.Tools.Context;
 
 interface
 
@@ -150,7 +151,8 @@ function TextFormatOf(const AArguments: TJSONObject): string;
 /// des Schemas für beide Sprachen derselbe. Weniger Beschreibungen als Platzhalter lassen den Rest stehen
 /// (ungültiges JSON, das die Tests der Werkzeuge melden).</summary>
 function SchemaWith(const ASchema: string; const ADescriptions: array of string): string;
-// Als gewöhnliche Funktion, weil sie als TReadText-Rückruf an mehrere Werkzeuge geht.
+/// <summary>Liest den Text von AFileName; gewöhnliche Funktion, weil sie als TReadText-Rückruf an mehrere Werkzeuge
+/// geht.</summary>
 function ReadSourceText(const AFileName: string; out AText: string): Boolean;
 /// <summary>Projektdatei ohne Ausnahme auswerten; False, wenn sie nicht lesbar ist.</summary>
 function LoadProject(const AFileName, AConfiguration, APlatform: string; out AInfo: TProjectInfo): Boolean;

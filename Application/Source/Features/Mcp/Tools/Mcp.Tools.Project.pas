@@ -1,7 +1,8 @@
-﻿unit Mcp.Tools.Project;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeuge über das ganze Projekt: Status (#1356), Code-Abfragen
-// (#1351), toter Code, betroffene Tests (#1353), Hotspots (#1354) siehe Mcp.Tools.Change.
+﻿/// <summary>MCP-Werkzeuge über das ganze Projekt.</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeuge über das ganze Projekt: Status (#1356), Code-Abfragen
+/// (#1351), toter Code, betroffene Tests (#1353), Hotspots (#1354) siehe Mcp.Tools.Change.</remarks>
+unit Mcp.Tools.Project;
 
 interface
 

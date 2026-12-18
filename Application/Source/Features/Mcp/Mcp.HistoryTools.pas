@@ -1,10 +1,12 @@
-﻿unit Mcp.HistoryTools;
-
-// MCP-Werkzeug get_symbol_history (#2641): Geschichte einer Routine oder eines Typs über Umbenennen und
-// Verschieben. Den Namen löst der Index auf (wie find_symbol); den Bereich bestimmt der übernommene Stand der Datei
-// (Git HEAD, SVN BASE), weil git log -L und svn log in diesem Stand zählen; ohne ihn der Text der Arbeitskopie.
-// Routinen über ihren Rumpf (TSymbolHistoryService.FindRoutine), Typen über ihre Deklaration. Ein mehrdeutiger
-// Name ergibt die Trefferliste, ein unbekannter einen Hinweis.
+﻿/// <summary>MCP-Werkzeug get_symbol_history: Geschichte einer Routine oder eines Typs über Umbenennen und
+/// Verschieben.</summary>
+/// <remarks>
+/// MCP-Werkzeug get_symbol_history (#2641): Geschichte einer Routine oder eines Typs über Umbenennen und
+/// Verschieben. Den Namen löst der Index auf (wie find_symbol); den Bereich bestimmt der übernommene Stand der Datei
+/// (Git HEAD, SVN BASE), weil git log -L und svn log in diesem Stand zählen; ohne ihn der Text der Arbeitskopie.
+/// Routinen über ihren Rumpf (TSymbolHistoryService.FindRoutine), Typen über ihre Deklaration. Ein mehrdeutiger
+/// Name ergibt die Trefferliste, ein unbekannter einen Hinweis.</remarks>
+unit Mcp.HistoryTools;
 
 interface
 
@@ -36,11 +38,16 @@ type
     FIndex: ISymbolIndex;
     FService: ISymbolHistoryService;
     FReadText: TReferenceReadText;
+    /// <summary>Fundstellen zum Namen AName ohne doppelte.</summary>
     function Candidates(const AName: string): TArray<TSymbolLocation>;
+    /// <summary>Text der Datei APath der Fundstelle ALocation aus der Versionsverwaltung, sonst von der
+    /// Platte.</summary>
     function SourceText(const AVcs: ISymbolHistoryVcs; const ALocation: TSymbolLocation; const APath: string): string;
+    /// <summary>Anfrage an die Geschichte zur Fundstelle ALocation in APath mit den Argumenten AArgs.</summary>
     function RequestFor(const AVcs: ISymbolHistoryVcs; const ALocation: TSymbolLocation; const APath: string;
       const AArgs: TMcpHistoryArgs): TSymbolHistoryRequest;
   public
+    /// <summary>Werkzeug über dem Index AIndex mit dem Dienst AService und dem Leser AReadText.</summary>
     constructor Create(const AIndex: ISymbolIndex; const AService: ISymbolHistoryService;
       const AReadText: TReferenceReadText);
     /// <summary>get_symbol_history für AArgs.Name mit der Versionsverwaltung AVcs.</summary>

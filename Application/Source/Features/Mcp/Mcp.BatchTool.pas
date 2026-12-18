@@ -1,13 +1,14 @@
-﻿unit Mcp.BatchTool;
-
-// MCP-Werkzeug batch (#2638): mehrere lesende Werkzeugaufrufe in einem Aufruf, auf einem Indexstand. Den
-// Abgleich der Dateien mit dem Index (OnBeforeToolCall) macht tools/call einmal für batch; die Teilaufrufe
-// laufen über TMcpServer.InvokeTool ohne weiteren Abgleich, nacheinander (nicht alle lesenden Werkzeuge sind
-// sicher nebenläufig), mit den Regeln eines einzelnen Aufrufs (mcp.disabledTools, eingeschränkter Modus,
-// Protokoll). Schreibende und Prozess-Werkzeuge sowie batch selbst werden je Abschnitt abgelehnt; ein Fehler
-// betrifft nur seinen Abschnitt. Zeitlimit (requestTimeoutMs) und Abbruch (notifications/cancelled) gelten für
-// das Ganze: Fertige Abschnitte bleiben, der Rest ist gekennzeichnet. Über cMaxTotal Zeichen wird jeder zu lange
-// Abschnitt gekürzt und gekennzeichnet.
+﻿/// <summary>MCP-Werkzeug batch: mehrere lesende Werkzeugaufrufe in einem Aufruf auf einem Indexstand.</summary>
+/// <remarks>
+/// MCP-Werkzeug batch (#2638): mehrere lesende Werkzeugaufrufe in einem Aufruf, auf einem Indexstand. Den
+/// Abgleich der Dateien mit dem Index (OnBeforeToolCall) macht tools/call einmal für batch; die Teilaufrufe
+/// laufen über TMcpServer.InvokeTool ohne weiteren Abgleich, nacheinander (nicht alle lesenden Werkzeuge sind
+/// sicher nebenläufig), mit den Regeln eines einzelnen Aufrufs (mcp.disabledTools, eingeschränkter Modus,
+/// Protokoll). Schreibende und Prozess-Werkzeuge sowie batch selbst werden je Abschnitt abgelehnt; ein Fehler
+/// betrifft nur seinen Abschnitt. Zeitlimit (requestTimeoutMs) und Abbruch (notifications/cancelled) gelten für
+/// das Ganze: Fertige Abschnitte bleiben, der Rest ist gekennzeichnet. Über cMaxTotal Zeichen wird jeder zu lange
+/// Abschnitt gekürzt und gekennzeichnet.</remarks>
+unit Mcp.BatchTool;
 
 interface
 
@@ -44,11 +45,15 @@ type
   private
     FServer: TMcpServer;
     FLimitsFor: TFunc<TMcpBatchLimits>;
+    /// <summary>Führt den Aufruf ACall aus; nur lesende Werkzeuge, sonst ein Teil mit Fehler.</summary>
     function RunPart(const ACall: TJSONValue): TMcpBatchPart;
+    /// <summary>Grenzen des Laufs aus LimitsFor; ohne die Vorgaben.</summary>
     function Limits: TMcpBatchLimits;
     class function StopReason(const ALimits: TMcpBatchLimits; AElapsedMs: Int64): string; static;
+    /// <summary>Übersprungener Teil zum Aufruf ACall mit dem Grund AReason.</summary>
     class function SkippedPart(const ACall: TJSONValue; const AReason: string): TMcpBatchPart; static;
   public
+    /// <summary>Werkzeug batch über die Werkzeuge des Servers AServer.</summary>
     constructor Create(AServer: TMcpServer);
     /// <summary>Führt die Aufrufe in ACalls aus (Liste aus {tool, args}); EMcpToolError bei leerer oder zu langer
     /// Liste.</summary>
@@ -63,6 +68,7 @@ type
     class procedure Shorten(var AParts: TArray<TMcpBatchPart>; AMaxTotal: Integer); static;
     /// <summary>Meldet batch an AServer an; ALimits liefert Zeitlimit und Abbruch je Aufruf.</summary>
     class procedure Register(AServer: TMcpServer; const ALimits: TFunc<TMcpBatchLimits>); static;
+    /// <summary>Liefert die Grenzen je Lauf (Zahl der Aufrufe, Größe der Antwort).</summary>
     property LimitsFor: TFunc<TMcpBatchLimits> read FLimitsFor write FLimitsFor;
   end;
 

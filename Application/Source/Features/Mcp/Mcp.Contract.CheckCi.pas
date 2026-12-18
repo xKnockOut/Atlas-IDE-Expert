@@ -1,9 +1,10 @@
-﻿unit Mcp.Contract.CheckCi;
-
-// Was check_ci (#3854) vom Host braucht: die CI-Prüfungen der Plugin-Packages lokal ausführen und berichten. Der Host
-// fragt Git und startet je Package einen Prüflauf des Servers (Adapters.Mcp.CheckCi, Core.CheckCi); die
-// MCP-Werkzeuge kennen nur diese Unit. Dazu get_generated_files (#3855): erzeugte Dateien samt Skript und
-// Änderungsstand gegenüber dem Integrationsbranch (Core.GeneratedFiles).
+﻿/// <summary>Was check_ci vom Host braucht: die CI-Prüfungen der Plugin-Packages lokal ausführen.</summary>
+/// <remarks>
+/// Was check_ci (#3854) vom Host braucht: die CI-Prüfungen der Plugin-Packages lokal ausführen und berichten. Der Host
+/// fragt Git und startet je Package einen Prüflauf des Servers (Adapters.Mcp.CheckCi, Core.CheckCi); die
+/// MCP-Werkzeuge kennen nur diese Unit. Dazu get_generated_files (#3855): erzeugte Dateien samt Skript und
+/// Änderungsstand gegenüber dem Integrationsbranch (Core.GeneratedFiles).</remarks>
+unit Mcp.Contract.CheckCi;
 
 interface
 

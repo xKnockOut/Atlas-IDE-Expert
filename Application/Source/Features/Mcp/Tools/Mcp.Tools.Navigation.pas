@@ -1,8 +1,9 @@
-﻿unit Mcp.Tools.Navigation;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeuge zur Navigation im Symbolindex:
-// Symbole, Deklarationen, Hierarchien, Verweise, Umsetzungen (#2635), Auswirkungen, qualifizierte Namen und die
-// Suche nach Bedeutung (#2294).
+﻿/// <summary>MCP-Werkzeuge zur Navigation im Symbolindex.</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeuge zur Navigation im Symbolindex:
+/// Symbole, Deklarationen, Hierarchien, Verweise, Umsetzungen (#2635), Auswirkungen, qualifizierte Namen und die
+/// Suche nach Bedeutung (#2294).</remarks>
+unit Mcp.Tools.Navigation;
 
 interface
 

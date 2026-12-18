@@ -1,8 +1,9 @@
-﻿unit Mcp.Contract.Formatting;
-
-// Was das Werkzeug format_code (#1358) vom Server braucht: die Formatregeln einer Datei, einen Text formatieren und
-// die Abweichungen nennen. Der Host verbindet es mit Editing (Adapters.Mcp.Formatting); die MCP-Werkzeuge kennen
-// nur diese Unit.
+﻿/// <summary>Was format_code vom Server braucht: Formatregeln, Formatieren und Abweichungen.</summary>
+/// <remarks>
+/// Was das Werkzeug format_code (#1358) vom Server braucht: die Formatregeln einer Datei, einen Text formatieren und
+/// die Abweichungen nennen. Der Host verbindet es mit Editing (Adapters.Mcp.Formatting); die MCP-Werkzeuge kennen
+/// nur diese Unit.</remarks>
+unit Mcp.Contract.Formatting;
 
 interface
 
@@ -16,7 +17,9 @@ type
     WholeFile: Boolean;
     FirstLine: Integer;
     LastLine: Integer;
+    /// <summary>Die ganze Datei.</summary>
     class function All: TMcpFormatLines; static;
+    /// <summary>Die Zeilen AFirstLine bis ALastLine.</summary>
     class function Range(AFirstLine, ALastLine: Integer): TMcpFormatLines; static;
   end;
 

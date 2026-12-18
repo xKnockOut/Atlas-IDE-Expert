@@ -1,9 +1,10 @@
-﻿unit Mcp.Tools.Report;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeuge für Laufzeitberichte (#74): resolve_address löst Adressen
-// über die Map-Datei auf, analyze_report wertet einen Leck- oder Absturzbericht aus, ebenso das Diagnosepaket von
-// „Problem melden“ mit Hängern (#3636). Hier nur Dateien (Map, EXE, Bericht, Paket, known-hangs.json) und
-// Projekt; Auswertung und Ausgabe in Mcp.ReportTools.
+﻿/// <summary>MCP-Werkzeuge für Laufzeitberichte.</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeuge für Laufzeitberichte (#74): resolve_address löst Adressen
+/// über die Map-Datei auf, analyze_report wertet einen Leck- oder Absturzbericht aus, ebenso das Diagnosepaket von
+/// „Problem melden“ mit Hängern (#3636). Hier nur Dateien (Map, EXE, Bericht, Paket, known-hangs.json) und
+/// Projekt; Auswertung und Ausgabe in Mcp.ReportTools.</remarks>
+unit Mcp.Tools.Report;
 
 interface
 

@@ -1,9 +1,10 @@
-﻿unit Mcp.ValueReport;
-
-// MCP-Werkzeug find_value (#2607): Fundstellen eines Werts in den Units des Projekts, gleich wie er geschrieben
-// ist (dezimal, $hex, %binär, #Zeichen, RGB(…), benannte Farbe, Konstante, konstanter Ausdruck). Die Suche selbst
-// macht TValueSearch; hier nur Argumente, Auswahl der Units (ohne Bibliotheken, wahlweise nach Dateiname) und der
-// Text je Fundstelle mit Datei:Zeile:Spalte, Schreibweise und Quelltextzeile.
+﻿/// <summary>MCP-Werkzeug find_value: Fundstellen eines Werts in allen Schreibweisen.</summary>
+/// <remarks>
+/// MCP-Werkzeug find_value (#2607): Fundstellen eines Werts in den Units des Projekts, gleich wie er geschrieben
+/// ist (dezimal, $hex, %binär, #Zeichen, RGB(…), benannte Farbe, Konstante, konstanter Ausdruck). Die Suche selbst
+/// macht TValueSearch; hier nur Argumente, Auswahl der Units (ohne Bibliotheken, wahlweise nach Dateiname) und der
+/// Text je Fundstelle mit Datei:Zeile:Spalte, Schreibweise und Quelltextzeile.</remarks>
+unit Mcp.ValueReport;
 
 interface
 

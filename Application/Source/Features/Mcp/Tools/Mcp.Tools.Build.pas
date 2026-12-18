@@ -1,8 +1,9 @@
-﻿unit Mcp.Tools.Build;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeuge für Builds in der IDE (get_last_build, build_project),
-// das Profil aus „Mit Profil ausführen“ (get_profile, #2057) und die Erklärung von Compilermeldungen an ihrer
-// Stelle (explain_compiler_message, #2621).
+﻿/// <summary>MCP-Werkzeuge für Builds in der IDE und das Profil.</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeuge für Builds in der IDE (get_last_build, build_project),
+/// das Profil aus „Mit Profil ausführen“ (get_profile, #2057) und die Erklärung von Compilermeldungen an ihrer
+/// Stelle (explain_compiler_message, #2621).</remarks>
+unit Mcp.Tools.Build;
 
 interface
 

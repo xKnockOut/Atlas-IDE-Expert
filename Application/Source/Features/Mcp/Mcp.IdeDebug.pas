@@ -1,25 +1,26 @@
-﻿unit Mcp.IdeDebug;
-
-// Debuggen für KI-Assistenten (MCP) in der laufenden IDE (#1874): Werkzeuge debug_start, debug_stop,
-// set_breakpoint, remove_breakpoint, debug_continue, debug_step, debug_state und debug_evaluate. Der MCP-Server
-// prüft die Argumente, legt je Aufruf einen Auftrag in den Eingang des Plugins und wartet auf die Antwort
-// (Austausch wie bei build_project, Mcp.IdeInbox):
-//   %LOCALAPPDATA%\Atlas\ide-debug\<pid>\<id>.json
-//   {"command": Werkzeugname, "client": clientInfo.name, …Argumente}
-// Argumente je Befehl (Zeilen ab 1, Dateien mit vollem Pfad):
-//   debug_start        project, configuration, platform, test, arguments, waitSeconds
-//   debug_stop         –
-//   set_breakpoint     file, line, condition, passCount
-//   remove_breakpoint  id oder all
-//   debug_continue     waitSeconds
-//   debug_step         kind (into, over, out, toLine), file und line bei toLine, waitSeconds
-//   debug_state        frames, locals
-//   debug_evaluate     expression, sideEffects
-// Antwort des Plugins: {"ok": true, "result": {…}} bzw. {"ok": false, "reason": "…"}. "result" geht unverändert an
-// den MCP-Client; seinen Aufbau beschreibt docs/MCP.md. Nimmt das Plugin nicht binnen cTakeMs an (abgeschaltet,
-// andere Sitzung, Pause für KI), nennt das Werkzeug den Grund; liegt dann noch ein früherer Auftrag übernommen und
-// unbeantwortet im Eingang (#2895), sagt es das statt „abgeschaltet“.
-// Gegenstück im Plugin: Atlas.IDE.Assistants.Access.DebugInbox.
+﻿/// <summary>Debuggen für KI-Assistenten in der laufenden IDE.</summary>
+/// <remarks>
+/// Debuggen für KI-Assistenten (MCP) in der laufenden IDE (#1874): Werkzeuge debug_start, debug_stop,
+/// set_breakpoint, remove_breakpoint, debug_continue, debug_step, debug_state und debug_evaluate. Der MCP-Server
+/// prüft die Argumente, legt je Aufruf einen Auftrag in den Eingang des Plugins und wartet auf die Antwort
+/// (Austausch wie bei build_project, Mcp.IdeInbox):
+///   %LOCALAPPDATA%\Atlas\ide-debug\&lt;pid&gt;\&lt;id&gt;.json
+///   {"command": Werkzeugname, "client": clientInfo.name, …Argumente}
+/// Argumente je Befehl (Zeilen ab 1, Dateien mit vollem Pfad):
+///   debug_start        project, configuration, platform, test, arguments, waitSeconds
+///   debug_stop         –
+///   set_breakpoint     file, line, condition, passCount
+///   remove_breakpoint  id oder all
+///   debug_continue     waitSeconds
+///   debug_step         kind (into, over, out, toLine), file und line bei toLine, waitSeconds
+///   debug_state        frames, locals
+///   debug_evaluate     expression, sideEffects
+/// Antwort des Plugins: {"ok": true, "result": {…}} bzw. {"ok": false, "reason": "…"}. "result" geht unverändert an
+/// den MCP-Client; seinen Aufbau beschreibt docs/MCP.md. Nimmt das Plugin nicht binnen cTakeMs an (abgeschaltet,
+/// andere Sitzung, Pause für KI), nennt das Werkzeug den Grund; liegt dann noch ein früherer Auftrag übernommen und
+/// unbeantwortet im Eingang (#2895), sagt es das statt „abgeschaltet“.
+/// Gegenstück im Plugin: Atlas.IDE.Assistants.Access.DebugInbox.</remarks>
+unit Mcp.IdeDebug;
 
 interface
 
@@ -44,6 +45,7 @@ type
     Tool: string;
     Origin: TAtlasAssistantOrigin;
     Project: string;
+    /// <summary>Aufruf des Werkzeugs ATool mit Herkunft AOrigin für das Projekt AProject.</summary>
     class function Make(const ATool: string; const AOrigin: TAtlasAssistantOrigin;
       const AProject: string): TMcpIdeDebugCall; static;
   end;

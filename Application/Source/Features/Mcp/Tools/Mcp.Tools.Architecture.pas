@@ -1,8 +1,9 @@
-﻿unit Mcp.Tools.Architecture;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Architekturübersicht (get_architecture, #1118),
-// Pfadsuche zwischen Symbolen (find_path, #1117), Vorschlag zum Aufteilen einer Unit (split_unit, #2154) und
-// Stapel-Aufteilung aller Units über der Grenze (split_units, #3851).
+﻿/// <summary>MCP-Werkzeuge zu Architektur, Pfaden zwischen Symbolen und Aufteilen von Units.</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Architekturübersicht (get_architecture, #1118),
+/// Pfadsuche zwischen Symbolen (find_path, #1117), Vorschlag zum Aufteilen einer Unit (split_unit, #2154) und
+/// Stapel-Aufteilung aller Units über der Grenze (split_units, #3851).</remarks>
+unit Mcp.Tools.Architecture;
 
 interface
 

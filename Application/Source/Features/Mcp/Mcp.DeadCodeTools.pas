@@ -1,19 +1,20 @@
-﻿unit Mcp.DeadCodeTools;
-
-// MCP-Werkzeuge für toten Code und Unit-Abhängigkeiten (#64):
-//
-// - find_unused_code: die Regeln für ungenutzten Code (unused-private-member,
-//   unused-public-member, unused-declaration, unused-unit) für eine Datei oder
-//   alle Projektdateien, mit dem Index und den Projekten der Gruppe wie im
-//   Editor. Es gelten die Einstellungen aus atlas.json (Schweregrad, off,
-//   Optionen, deadCode.keep*). Solange Projekte laden oder der Index läuft,
-//   schweigen die projektweiten Regeln; der Bericht sagt das.
-// - get_unit_dependencies: direkte uses einer Unit und die Units, die sie
-//   verwenden, je mit Abschnitt; auf Wunsch die transitiven Hüllen und die
-//   Zyklen durch die Unit mit vollständigem Pfad (wie uses-cycle). Grundlage
-//   ist der gemeinsame Uses-Graph (#268) ohne Bibliotheks-Units.
-//
-// Beide liefern Markdown oder mit format=json die Daten.
+﻿/// <summary>MCP-Werkzeuge für toten Code und Unit-Abhängigkeiten.</summary>
+/// <remarks>
+/// MCP-Werkzeuge für toten Code und Unit-Abhängigkeiten (#64):
+///
+/// - find_unused_code: die Regeln für ungenutzten Code (unused-private-member,
+///   unused-public-member, unused-declaration, unused-unit) für eine Datei oder
+///   alle Projektdateien, mit dem Index und den Projekten der Gruppe wie im
+///   Editor. Es gelten die Einstellungen aus atlas.json (Schweregrad, off,
+///   Optionen, deadCode.keep*). Solange Projekte laden oder der Index läuft,
+///   schweigen die projektweiten Regeln; der Bericht sagt das.
+/// - get_unit_dependencies: direkte uses einer Unit und die Units, die sie
+///   verwenden, je mit Abschnitt; auf Wunsch die transitiven Hüllen und die
+///   Zyklen durch die Unit mit vollständigem Pfad (wie uses-cycle). Grundlage
+///   ist der gemeinsame Uses-Graph (#268) ohne Bibliotheks-Units.
+///
+/// Beide liefern Markdown oder mit format=json die Daten.</remarks>
+unit Mcp.DeadCodeTools;
 
 interface
 

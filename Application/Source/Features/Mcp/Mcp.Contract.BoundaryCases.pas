@@ -1,7 +1,8 @@
-﻿unit Mcp.Contract.BoundaryCases;
-
-// Was das Werkzeug suggest_test_cases (#2173) vom Server braucht: die Grenzfälle einer Routine als Bericht. Der Host
-// verbindet es mit Editing (Adapters.Mcp.BoundaryCases); die MCP-Werkzeuge kennen nur diese Unit.
+﻿/// <summary>Was suggest_test_cases vom Server braucht: die Grenzfälle einer Routine als Bericht.</summary>
+/// <remarks>
+/// Was das Werkzeug suggest_test_cases (#2173) vom Server braucht: die Grenzfälle einer Routine als Bericht. Der Host
+/// verbindet es mit Editing (Adapters.Mcp.BoundaryCases); die MCP-Werkzeuge kennen nur diese Unit.</remarks>
+unit Mcp.Contract.BoundaryCases;
 
 interface
 

@@ -1,11 +1,13 @@
-﻿unit Mcp.IndexTools;
-
-// Lesende MCP-Werkzeuge auf dem Symbolindex (#48). Die Ergebnisse sind kurzer
-// Text für ein Sprachmodell: Fundstellen mit Datei und Zeile (1-basiert) statt
-// ganzer Quelltexte, damit das Modell Dateien nicht vollständig lesen muss.
-// Begründungen (// WHY: …, #1123) hängt Declaration als Abschnitt an;
-// Rationale listet sie für eine Unit oder ein Symbol (get_rationale).
-// Unter einer Routine nennt Declaration ihre Wirkungen (#3928: blockiert, VCL-Zugriff, Threads) wie der Hover.
+﻿/// <summary>Lesende MCP-Werkzeuge auf dem Symbolindex.</summary>
+/// <remarks>
+/// Lesende MCP-Werkzeuge auf dem Symbolindex (#48). Die Ergebnisse sind kurzer
+/// Text für ein Sprachmodell: Fundstellen mit Datei und Zeile (1-basiert) statt
+/// ganzer Quelltexte, damit das Modell Dateien nicht vollständig lesen muss.
+/// Begründungen (// WHY: …, #1123) hängt Declaration als Abschnitt an;
+/// Rationale listet sie für eine Unit oder ein Symbol (get_rationale).
+/// Unter einer Routine nennt Declaration ihre Wirkungen (#3928: blockiert, VCL-Zugriff, Threads) wie der Hover.
+/// </remarks>
+unit Mcp.IndexTools;
 
 interface
 
@@ -45,21 +47,35 @@ type
     FRationaleOptions: TMcpRationaleOptions;
     FXmlDocAtBody: TMcpXmlDocAtBody;
     FEffects: TMcpEffectsEnabled;
+    /// <summary>Optionen der Begründungen; ohne Quelle die Vorgaben.</summary>
     function RationaleOptions: TRationaleOptions;
+    /// <summary>True, wenn Doku am Rumpf gilt.</summary>
     function XmlDocAtBody: Boolean;
+    /// <summary>True, wenn Wirkungen angezeigt werden.</summary>
     function EffectsEnabled: Boolean;
+    /// <summary>Typen mit dem Namen AName.</summary>
     function TypeMatches(const AName: string): TArray<TSymbolLocation>;
+    /// <summary>Fügt die Nachfahren von ATypeName bis zur Tiefe ADepth an ALines an.</summary>
     procedure AddDescendants(ALines: TStrings; const ATypeName: string; ADepth: Integer;
       AVisited: TDictionary<string, Boolean>);
+    /// <summary>Fügt ähnliche Namen zu AQuery an ALines an; False ohne.</summary>
     function AddSimilar(ALines: TStrings; const AQuery: string): Boolean;
+    /// <summary>Fügt die Deklaration an ALocation mit Begründung an ALines an.</summary>
     procedure AddDeclaration(ALines, ASource: TStrings; const ALocation: TSymbolLocation;
       const AOptions: TRationaleOptions);
+    /// <summary>Begründung des Symbols AName.</summary>
     function SymbolRationale(const AName: string; const AOptions: TRationaleOptions): string;
+    /// <summary>Begründungen der Unit AUnitOrFile.</summary>
     function UnitRationale(const AUnitOrFile: string; const AOptions: TRationaleOptions): string;
+    /// <summary>Zeile mit der Vorfahrenkette des Typs an AFound.</summary>
     function AncestorLine(const AFound: TSymbolLocation): string;
+    /// <summary>Zeile mit der Palettenseite der Komponente an AFound; '' ohne.</summary>
     function PaletteLine(const AFound: TSymbolLocation): string;
+    /// <summary>Zeile mit dem Package der Unit AUnitName.</summary>
     function PackageLine(const AUnitName: string): string;
+    /// <summary>Fügt die published-Mitglieder der Klasse AClassName an ALines an.</summary>
     procedure AddMembers(ALines: TStrings; const AClassName: string);
+    /// <summary>Fügt die Vorfahren des Typs an AFound an ALines an.</summary>
     procedure AddAncestors(ALines: TStrings; const AFound: TSymbolLocation);
   public
     /// <summary>AReadText darf nil sein; dann liefert Declaration nur Fundstellen.</summary>
@@ -98,7 +114,9 @@ type
     property EffectsFunc: TMcpEffectsEnabled read FEffects write FEffects;
     /// <summary>Komponentenbaum mit Typen, Ereignissen und Eigenschaften eines Formulars.</summary>
     class function DfmInfo(const AText: string): string; static;
+    /// <summary>Name der Symbolart AKind für die Ausgabe.</summary>
     class function KindName(AKind: TIndexSymbolKind): string; static;
+    /// <summary>Datei und Zeile (ab 1) der Fundstelle ALocation.</summary>
     class function Location(const ALocation: TSymbolLocation): string; static;
   end;
 

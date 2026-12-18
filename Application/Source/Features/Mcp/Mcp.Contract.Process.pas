@@ -1,8 +1,11 @@
-﻿unit Mcp.Contract.Process;
-
-// Was die MCP-Werkzeuge vom Betriebssystem des Servers brauchen: ob ein Prozess läuft (Dateien laufender IDEs), die
-// eigene Prozessnummer (get_server_status) und das Warten auf Änderungen in einem Ordner (Antworten des Plugins).
-// Der Host verbindet es mit seiner Plattform (Adapters.Mcp.Process); die MCP-Werkzeuge kennen nur diese Unit.
+﻿/// <summary>Was die MCP-Werkzeuge vom Betriebssystem brauchen: Prozesse, eigene Prozessnummer und
+/// Ordnersignale.</summary>
+/// <remarks>
+/// Was die MCP-Werkzeuge vom Betriebssystem des Servers brauchen: ob ein Prozess läuft (Dateien laufender IDEs), die
+/// eigene Prozessnummer (get_server_status) und das Warten auf Änderungen in einem Ordner (Antworten des Plugins).
+/// Der Host verbindet es mit seiner Plattform (Adapters.Mcp.Process); die MCP-Werkzeuge kennen nur diese Unit.
+/// </remarks>
+unit Mcp.Contract.Process;
 
 interface
 

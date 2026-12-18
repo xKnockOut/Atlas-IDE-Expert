@@ -1,10 +1,12 @@
-﻿unit Mcp.Tools.Issue;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), das begonnene Tracker-Issue für KI-Assistenten (#2051):
-// get_current_issue liest <gitdir>/atlas-current-issue.json, die das Plugin neben atlas-commit-prefix schreibt
-// (Format in Atlas.VersionControl.GitDir.CurrentIssue), und gibt sie als Text oder JSON aus. Nur lesend; der Server
-// fragt den Tracker nie selbst (keine Zugangsdaten im Server-Prozess). <gitdir> findet er wie prepare_commit: die
-// Arbeitskopie über dem Projektordner, bei Worktrees deren eigener Ordner.
+﻿/// <summary>Das begonnene Tracker-Issue für KI-Assistenten (get_current_issue).</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), das begonnene Tracker-Issue für KI-Assistenten (#2051):
+/// get_current_issue liest &lt;gitdir&gt;/atlas-current-issue.json, die das Plugin neben atlas-commit-prefix schreibt
+/// (Format in Atlas.VersionControl.GitDir.CurrentIssue), und gibt sie als Text oder JSON aus. Nur lesend; der Server
+/// fragt den Tracker nie selbst (keine Zugangsdaten im Server-Prozess). &lt;gitdir&gt; findet er wie prepare_commit:
+/// die
+/// Arbeitskopie über dem Projektordner, bei Worktrees deren eigener Ordner.</remarks>
+unit Mcp.Tools.Issue;
 
 interface
 

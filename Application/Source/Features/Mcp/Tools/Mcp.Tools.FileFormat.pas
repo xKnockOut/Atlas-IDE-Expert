@@ -1,9 +1,10 @@
-﻿unit Mcp.Tools.FileFormat;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeug check_file_format (#4055): UTF-8-BOM, Zeilenenden und UTF-8
-// der Delphi-Dateien unter einem Pfad; mit fix korrigiert es BOM und Zeilenenden wie AtlasServer
-// --check-file-format=fix (derselbe Lauf, TFileFormatScan). Geschützte Dateien (assistants.protected) lehnt es vor
-// dem Schreiben ab.
+﻿/// <summary>MCP-Werkzeug check_file_format.</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeug check_file_format (#4055): UTF-8-BOM, Zeilenenden und UTF-8
+/// der Delphi-Dateien unter einem Pfad; mit fix korrigiert es BOM und Zeilenenden wie AtlasServer
+/// --check-file-format=fix (derselbe Lauf, TFileFormatScan). Geschützte Dateien (assistants.protected) lehnt es vor
+/// dem Schreiben ab.</remarks>
+unit Mcp.Tools.FileFormat;
 
 interface
 

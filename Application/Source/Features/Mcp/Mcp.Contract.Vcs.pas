@@ -1,9 +1,10 @@
-﻿unit Mcp.Contract.Vcs;
-
-// Was die MCP-Werkzeuge von der Versionsverwaltung des Arbeitsordners brauchen: geänderte Dateien samt Zeilen
-// (prepare_commit), Verlauf für Hotspots (get_hotspots) und Verlauf einzelner Symbole (get_symbol_history). Git oder
-// SVN nach vcs.* in den Einstellungen. Der Host verbindet es mit seinem Zugang zur Versionsverwaltung
-// (Adapters.Mcp.Vcs); die MCP-Werkzeuge kennen nur diese Unit.
+﻿/// <summary>Was die MCP-Werkzeuge von der Versionsverwaltung brauchen: geänderte Dateien, Zeilen und Verlauf.</summary>
+/// <remarks>
+/// Was die MCP-Werkzeuge von der Versionsverwaltung des Arbeitsordners brauchen: geänderte Dateien samt Zeilen
+/// (prepare_commit), Verlauf für Hotspots (get_hotspots) und Verlauf einzelner Symbole (get_symbol_history). Git oder
+/// SVN nach vcs.* in den Einstellungen. Der Host verbindet es mit seinem Zugang zur Versionsverwaltung
+/// (Adapters.Mcp.Vcs); die MCP-Werkzeuge kennen nur diese Unit.</remarks>
+unit Mcp.Contract.Vcs;
 
 interface
 

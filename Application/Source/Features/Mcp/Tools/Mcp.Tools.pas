@@ -1,6 +1,7 @@
-﻿unit Mcp.Tools;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), meldet alle Werkzeuge in der Reihenfolge von tools/list an.
+﻿/// <summary>Meldet alle MCP-Werkzeuge in der Reihenfolge von tools/list an.</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), meldet alle Werkzeuge in der Reihenfolge von tools/list an.</remarks>
+unit Mcp.Tools;
 
 interface
 

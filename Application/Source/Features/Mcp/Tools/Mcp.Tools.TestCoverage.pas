@@ -1,13 +1,15 @@
-﻿unit Mcp.Tools.TestCoverage;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), get_test_coverage (#4054): Testabdeckung aus einem Bericht von
-// Tools/Linux/Measure-Coverage.sh (coverage-lines.json im Ausgabeordner, Standard Output/Linux64/Coverage): je
-// Bereich gemessen, Untergrenze aus Tools/Linux/CoverageBaseline.json und Abstand; mit area die Units des Bereichs;
-// mit unit die fehlenden Zeilen je Routine (Routinen aus dem Symbolindex, sonst frisch aus der Datei). Ohne Bericht
-// sagt die Antwort, wie er entsteht. Nur lesend; dieselbe Antwort wie --coverage.
-// measure_test_coverage (#4052): startet die Teilmessung für einen Bereich oder eine Liste von Testunits im
-// Hintergrund (Measure-Coverage.sh --background mit Zeitgrenze, der Host über IMcpCoverageMeasure) und nennt ihren
-// Stand, nach dem Ende mit der Abdeckung wie get_test_coverage. Nur unter Linux mit Valgrind angeboten (Shell).
+﻿/// <summary>MCP-Werkzeug get_test_coverage.</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), get_test_coverage (#4054): Testabdeckung aus einem Bericht von
+/// Tools/Linux/Measure-Coverage.sh (coverage-lines.json im Ausgabeordner, Standard Output/Linux64/Coverage): je
+/// Bereich gemessen, Untergrenze aus Tools/Linux/CoverageBaseline.json und Abstand; mit area die Units des Bereichs;
+/// mit unit die fehlenden Zeilen je Routine (Routinen aus dem Symbolindex, sonst frisch aus der Datei). Ohne Bericht
+/// sagt die Antwort, wie er entsteht. Nur lesend; dieselbe Antwort wie --coverage.
+/// measure_test_coverage (#4052): startet die Teilmessung für einen Bereich oder eine Liste von Testunits im
+/// Hintergrund (Measure-Coverage.sh --background mit Zeitgrenze, der Host über IMcpCoverageMeasure) und nennt ihren
+/// Stand, nach dem Ende mit der Abdeckung wie get_test_coverage. Nur unter Linux mit Valgrind angeboten (Shell).
+/// </remarks>
+unit Mcp.Tools.TestCoverage;
 
 interface
 

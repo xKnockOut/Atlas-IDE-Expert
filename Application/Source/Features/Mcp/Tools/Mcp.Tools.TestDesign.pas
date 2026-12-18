@@ -1,7 +1,9 @@
-﻿unit Mcp.Tools.TestDesign;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Mutanten einer Unit (get_mutants, #1460) und Grenzfälle einer Routine als
-// Testfälle (suggest_test_cases, #2173).
+﻿/// <summary>MCP-Werkzeuge get_mutants und suggest_test_cases.</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Mutanten einer Unit (get_mutants, #1460) und Grenzfälle einer Routine
+/// als
+/// Testfälle (suggest_test_cases, #2173).</remarks>
+unit Mcp.Tools.TestDesign;
 
 interface
 

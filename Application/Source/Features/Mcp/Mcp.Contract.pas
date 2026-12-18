@@ -1,9 +1,10 @@
-﻿unit Mcp.Contract;
-
-// Gemeinsame Typen der MCP-Werkzeuge, die mit den Prüfregeln arbeiten
-// (find_unused_code, get_diagnostics, check_code, apply_code_action,
-// fix_findings): welche Regeln mit welchen Einstellungen in welchem
-// Arbeitsordner gelten.
+﻿/// <summary>Gemeinsame Typen der MCP-Werkzeuge, die mit den Prüfregeln arbeiten.</summary>
+/// <remarks>
+/// Gemeinsame Typen der MCP-Werkzeuge, die mit den Prüfregeln arbeiten
+/// (find_unused_code, get_diagnostics, check_code, apply_code_action,
+/// fix_findings): welche Regeln mit welchen Einstellungen in welchem
+/// Arbeitsordner gelten.</remarks>
+unit Mcp.Contract;
 
 interface
 

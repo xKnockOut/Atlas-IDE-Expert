@@ -1,9 +1,10 @@
-﻿unit Mcp.Tools.IndexCoverage;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), get_index_coverage (#2993): Welche Units aus uses im Index fehlen, aus
-// welchem Grund, wer sie einbindet und welche Prüfregeln deshalb schweigen. Dazu der Hinweis, den get_diagnostics und
-// check_code anhängen, wenn für die geprüfte Unit etwas fehlt. Mit section=resolution (#3958) die Auflösungsgüte je
-// Unit: wie viele Verwendungen der Namensauflöser eindeutig, unsicher oder gar nicht auflöst, und warum.
+﻿/// <summary>MCP-Werkzeug get_index_coverage.</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), get_index_coverage (#2993): Welche Units aus uses im Index fehlen, aus
+/// welchem Grund, wer sie einbindet und welche Prüfregeln deshalb schweigen. Dazu der Hinweis, den get_diagnostics und
+/// check_code anhängen, wenn für die geprüfte Unit etwas fehlt. Mit section=resolution (#3958) die Auflösungsgüte je
+/// Unit: wie viele Verwendungen der Namensauflöser eindeutig, unsicher oder gar nicht auflöst, und warum.</remarks>
+unit Mcp.Tools.IndexCoverage;
 
 interface
 

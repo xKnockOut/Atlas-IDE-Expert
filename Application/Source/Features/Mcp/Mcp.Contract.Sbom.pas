@@ -1,8 +1,9 @@
-﻿unit Mcp.Contract.Sbom;
-
-// Was get_sbom (#3613) vom Host braucht: die Stückliste eines Projekts bilden und schreiben. Der Host lädt das
-// Projekt, wählt die Delphi-Installation und schreibt die Datei (Adapters.Mcp.Sbom, Core.Sbom); die MCP-Werkzeuge
-// kennen nur diese Unit.
+﻿/// <summary>Was get_sbom vom Host braucht: die Stückliste eines Projekts bilden und schreiben.</summary>
+/// <remarks>
+/// Was get_sbom (#3613) vom Host braucht: die Stückliste eines Projekts bilden und schreiben. Der Host lädt das
+/// Projekt, wählt die Delphi-Installation und schreibt die Datei (Adapters.Mcp.Sbom, Core.Sbom); die MCP-Werkzeuge
+/// kennen nur diese Unit.</remarks>
+unit Mcp.Contract.Sbom;
 
 interface
 

@@ -1,7 +1,8 @@
-﻿unit Mcp.Tools.TestRun;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), DUnitX-Testläufe (run_tests, #69) und der letzte Testlauf der IDE
-// (get_last_tests, #2409).
+﻿/// <summary>MCP-Werkzeuge run_tests und get_last_tests.</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), DUnitX-Testläufe (run_tests, #69) und der letzte Testlauf der IDE
+/// (get_last_tests, #2409).</remarks>
+unit Mcp.Tools.TestRun;
 
 interface
 

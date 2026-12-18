@@ -1,11 +1,12 @@
-﻿unit Mcp.Tools.Debug;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeuge zum Debuggen in der laufenden IDE für KI-Assistenten
-// (#1874): debug_start, debug_stop, set_breakpoint, remove_breakpoint, debug_continue, debug_step, debug_state und
-// debug_evaluate. Argumente prüft Mcp.IdeDebug, den Austausch mit dem Plugin Mcp.Tools.Ide.
-// debug_start mit "test" (#2895): Ohne "project" startet das Testprojekt unter dem Arbeitsordner, das die Fixture
-// enthält, und der Test geht mit vollem Namen (Unit.Fixture.Methode) an --run. Ist das Projekt in keiner IDE
-// offen, öffnet die IDE es nach mcp.openProjects (Mcp.Tools.Question.IdeOpenOf).
+﻿/// <summary>MCP-Werkzeuge zum Debuggen in der laufenden IDE.</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeuge zum Debuggen in der laufenden IDE für KI-Assistenten
+/// (#1874): debug_start, debug_stop, set_breakpoint, remove_breakpoint, debug_continue, debug_step, debug_state und
+/// debug_evaluate. Argumente prüft Mcp.IdeDebug, den Austausch mit dem Plugin Mcp.Tools.Ide.
+/// debug_start mit "test" (#2895): Ohne "project" startet das Testprojekt unter dem Arbeitsordner, das die Fixture
+/// enthält, und der Test geht mit vollem Namen (Unit.Fixture.Methode) an --run. Ist das Projekt in keiner IDE
+/// offen, öffnet die IDE es nach mcp.openProjects (Mcp.Tools.Question.IdeOpenOf).</remarks>
+unit Mcp.Tools.Debug;
 
 interface
 

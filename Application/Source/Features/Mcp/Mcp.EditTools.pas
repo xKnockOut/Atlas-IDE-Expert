@@ -1,46 +1,47 @@
-﻿unit Mcp.EditTools;
-
-// Schreibende MCP-Werkzeuge (#61) nach den Regeln aus #99:
-//   rename_symbol      Symbol an Datei:Zeile:Spalte umbenennen, samt .dfm/.fmx
-//                      und automatisch benannter Ereignis-Handler (#30)
-//   apply_code_action  Korrektur eines Regeltreffers in einer Zeile anwenden
-//   fix_findings       Sammelkorrektur (#1352): sichere Korrekturen ausgewählter
-//                      Regeln in einer Datei oder im ganzen Projekt (BulkFix);
-//                      im Editor ungespeicherte Dateien bleiben unberührt und
-//                      werden genannt, in der IDE offene gehen über das Plugin
-//                      als ein Rückgängig-Schritt je Datei (#397)
-//   format_code        Datei oder geplanten Text nach den Formatregeln des
-//                      Projekts formatieren (#1358), ganz oder einen Zeilenbereich
-// ApplyChanges nimmt außer Edits auch neue und zu löschende Dateien an (refactor,
-// #2150): Neue Dateien entstehen vor den Edits und verschwinden wieder, wenn das
-// Schreiben scheitert; gelöscht wird zuletzt, ein Fehler dabei steht im Bericht.
-// dryRun (Vorgabe true) liefert nur den Diff und schreibt nichts. Mit
-// dryRun=false wird atomar geschrieben: alle neuen Texte werden vorher
-// berechnet; hat sich eine Datei seit dem Lesen geändert oder ist sie im Editor
-// ungespeichert geändert (Liste des IDE-Plugins), bricht der Aufruf ohne
-// Änderung ab; scheitert das Schreiben einer Datei, werden die schon
-// geschriebenen zurückgesetzt. Geänderte Dateien gehen ins Protokoll (Audit).
-// Zurückhalten (#2605): Ist HoldText gesetzt, bricht eine im Editor ungespeichert geänderte Datei den Aufruf nicht
-// mehr ab. Ihre Änderung geht an die IDE, die sie zurückhält, bis der Benutzer entscheidet; der Bericht nennt sie
-// unter „wartet in der IDE“, und der Assistent soll sie nicht erneut senden. Erst werden alle solchen Dateien an die
-// IDE gegeben (lehnt sie die erste ab, ist nichts geändert), dann die übrigen geschrieben. Zu löschende Dateien mit
-// ungespeicherten Änderungen brechen weiter ab.
-// apply_code_action prüft über AScope.Checks mit den Symbolen des Projekts (#860)
-// und mit Symbolindex und Projektdiensten (#1112) wie der Server.
-// rename_symbol ändert nur sichere Stellen (#1119); erschlossene nennt der
-// Bericht unter „Nicht geändert, bitte prüfen“.
-// Rückfragen (#2620, mcp.confirm, Weg über TMcpConfirm): Mit dryRun=false fragt rename_symbol bei erschlossenen
-// Stellen, ob auch sie umbenannt werden sollen, und fix_findings vor dem Schreiben in cConfirmFiles oder mehr
-// Dateien. Ohne Weg zum Menschen wie bisher; ohne Antwort der vorsichtige Ausgang (nur sichere Stellen bzw. nur
-// Vorschau).
-// format_code schreibt über denselben Weg (offene Dateien über das Plugin als
-// ein Rückgängig-Schritt, #397); mit Text statt Datei liefert es nur den
-// formatierten Text. Dateien mit Syntaxfehlern formatiert es nicht. Die
-// Zeilenenden der Datei bleiben dabei; format.endOfLine setzt --format-write um.
-// Geschützte Dateien (assistants.protected, #2608): Trifft eine Änderung eine davon, schreibt der Aufruf nichts und
-// nennt Grund und richtigen Weg; die Vorschau nennt sie schon.
-// Nach dem Schreiben hängt AfterWrite die neuen und behobenen Befunde der geänderten Dateien an (#2603,
-// TMcpEditEvaluation); dryRun und abgelehnte Änderungen bekommen den Abschnitt nicht.
+﻿/// <summary>Schreibende MCP-Werkzeuge: Umbenennen, Code-Aktionen, Sammelkorrektur und Dateien schreiben.</summary>
+/// <remarks>
+/// Schreibende MCP-Werkzeuge (#61) nach den Regeln aus #99:
+///   rename_symbol      Symbol an Datei:Zeile:Spalte umbenennen, samt .dfm/.fmx
+///                      und automatisch benannter Ereignis-Handler (#30)
+///   apply_code_action  Korrektur eines Regeltreffers in einer Zeile anwenden
+///   fix_findings       Sammelkorrektur (#1352): sichere Korrekturen ausgewählter
+///                      Regeln in einer Datei oder im ganzen Projekt (BulkFix);
+///                      im Editor ungespeicherte Dateien bleiben unberührt und
+///                      werden genannt, in der IDE offene gehen über das Plugin
+///                      als ein Rückgängig-Schritt je Datei (#397)
+///   format_code        Datei oder geplanten Text nach den Formatregeln des
+///                      Projekts formatieren (#1358), ganz oder einen Zeilenbereich
+/// ApplyChanges nimmt außer Edits auch neue und zu löschende Dateien an (refactor,
+/// #2150): Neue Dateien entstehen vor den Edits und verschwinden wieder, wenn das
+/// Schreiben scheitert; gelöscht wird zuletzt, ein Fehler dabei steht im Bericht.
+/// dryRun (Vorgabe true) liefert nur den Diff und schreibt nichts. Mit
+/// dryRun=false wird atomar geschrieben: alle neuen Texte werden vorher
+/// berechnet; hat sich eine Datei seit dem Lesen geändert oder ist sie im Editor
+/// ungespeichert geändert (Liste des IDE-Plugins), bricht der Aufruf ohne
+/// Änderung ab; scheitert das Schreiben einer Datei, werden die schon
+/// geschriebenen zurückgesetzt. Geänderte Dateien gehen ins Protokoll (Audit).
+/// Zurückhalten (#2605): Ist HoldText gesetzt, bricht eine im Editor ungespeichert geänderte Datei den Aufruf nicht
+/// mehr ab. Ihre Änderung geht an die IDE, die sie zurückhält, bis der Benutzer entscheidet; der Bericht nennt sie
+/// unter „wartet in der IDE“, und der Assistent soll sie nicht erneut senden. Erst werden alle solchen Dateien an die
+/// IDE gegeben (lehnt sie die erste ab, ist nichts geändert), dann die übrigen geschrieben. Zu löschende Dateien mit
+/// ungespeicherten Änderungen brechen weiter ab.
+/// apply_code_action prüft über AScope.Checks mit den Symbolen des Projekts (#860)
+/// und mit Symbolindex und Projektdiensten (#1112) wie der Server.
+/// rename_symbol ändert nur sichere Stellen (#1119); erschlossene nennt der
+/// Bericht unter „Nicht geändert, bitte prüfen“.
+/// Rückfragen (#2620, mcp.confirm, Weg über TMcpConfirm): Mit dryRun=false fragt rename_symbol bei erschlossenen
+/// Stellen, ob auch sie umbenannt werden sollen, und fix_findings vor dem Schreiben in cConfirmFiles oder mehr
+/// Dateien. Ohne Weg zum Menschen wie bisher; ohne Antwort der vorsichtige Ausgang (nur sichere Stellen bzw. nur
+/// Vorschau).
+/// format_code schreibt über denselben Weg (offene Dateien über das Plugin als
+/// ein Rückgängig-Schritt, #397); mit Text statt Datei liefert es nur den
+/// formatierten Text. Dateien mit Syntaxfehlern formatiert es nicht. Die
+/// Zeilenenden der Datei bleiben dabei; format.endOfLine setzt --format-write um.
+/// Geschützte Dateien (assistants.protected, #2608): Trifft eine Änderung eine davon, schreibt der Aufruf nichts und
+/// nennt Grund und richtigen Weg; die Vorschau nennt sie schon.
+/// Nach dem Schreiben hängt AfterWrite die neuen und behobenen Befunde der geänderten Dateien an (#2603,
+/// TMcpEditEvaluation); dryRun und abgelehnte Änderungen bekommen den Abschnitt nicht.</remarks>
+unit Mcp.EditTools;
 
 interface
 
@@ -64,6 +65,7 @@ type
     FileName: string;
     Range: TTextRange;
     NewText: string;
+    /// <summary>Änderung von AFileName: ARange wird durch ANewText ersetzt.</summary>
     class function Create(const AFileName: string; const ARange: TTextRange;
       const ANewText: string): TMcpFileEdit; static;
   end;
@@ -72,6 +74,7 @@ type
   TMcpNewFile = record
     FileName: string;
     Text: string;
+    /// <summary>Neue Datei AFileName mit dem Text AText.</summary>
     class function Create(const AFileName, AText: string): TMcpNewFile; static;
   end;
 
@@ -149,32 +152,46 @@ type
     FProtectedReport: TMcpProtectedReport;
     FAfterWrite: TMcpAfterWrite;
   protected
+    /// <summary>Bericht über geschützte Dateien unter ANames; '' ohne.</summary>
     function CheckProtected(const ANames: TArray<string>; ADryRun: Boolean): string;
+    /// <summary>Befunde, die das Schreiben von ATool in ANames verändert hat; '' ohne.</summary>
     function FindingsAfterWrite(const ATool: string; const ANames, AOldTexts, ANewTexts: TArray<string>): string;
+    /// <summary>Liest die alten Texte von ANames und rechnet die neuen aus den Änderungen AGroups.</summary>
     procedure ReadAll(const ANames: TArray<string>; const AGroups: TArray<TArray<TMcpFileEdit>>;
       out AOldTexts, ANewTexts: TArray<string>);
+    /// <summary>Schreibt alle neuen Texte oder keinen; scheitert eine Datei, werden die geschriebenen
+    /// zurückgesetzt.</summary>
     procedure WriteAll(const ATool: string; const ANames, AOldTexts, ANewTexts: TArray<string>);
+    /// <summary>Bricht ab, wenn eine Datei ungespeicherte Änderungen im Editor hat und nicht gehalten wird.</summary>
     procedure EnsureWritable(const ANames, AOldTexts, AHeld: TArray<string>);
+    /// <summary>Dateien unter ANames, die in der IDE offen sind und dort geändert werden.</summary>
     function HeldNames(const ANames, ADeleted: TArray<string>): TArray<string>;
+    /// <summary>Übergibt die Dateien von APlan, die in der IDE offen sind, an die IDE.</summary>
     procedure HoldAll(const ATool: string; var APlan: TMcpChangePlan);
+    /// <summary>Text der neuen Datei AFile mit den Änderungen AEdits; bricht ab, wenn es sie schon gibt.</summary>
     function NewFileText(const AFile: TMcpNewFile; const AEdits: TArray<TMcpFileEdit>): string;
+    /// <summary>Schreibt den Plan APlan: neue, geänderte und gelöschte Dateien.</summary>
     procedure WritePlan(const ATool: string; var APlan: TMcpChangePlan);
+    /// <summary>Schreibt die Ergebnisse AResults der Sammelkorrektur.</summary>
     procedure WriteFixes(const AFixRules: TArray<string>; const AResults: TArray<TMcpFixOutput>);
     /// <summary>Liest AFileName wie die Werkzeuge (offene Dateien aus dem Editor).</summary>
     function TryRead(const AFileName: string; out AText: string): Boolean;
     /// <summary>Im Editor ungespeicherte Dateien; leer ohne Editor.</summary>
     function UnsavedFiles: TArray<string>;
   public
+    /// <summary>Schreiben mit dem Leser AReadText und dem Schreiber AWriteText.</summary>
     constructor Create(const AReadText: TReferenceReadText; const AWriteText: TMcpWriteText);
     /// <summary>Wendet Edits einer Datei auf AText an (von hinten nach vorn).</summary>
     class function ApplyToText(const AText: string; const AEdits: TArray<TMcpFileEdit>): string; static;
     /// <summary>Liest Dateien wie die Werkzeuge selbst (extract_method, #2054).</summary>
     property ReadText: TReferenceReadText read FReadText;
+    /// <summary>Liefert die Dateien mit ungespeicherten Änderungen in der IDE.</summary>
     property DirtyFiles: TMcpDirtyFiles read FDirtyFiles write FDirtyFiles;
     /// <summary>Ungespeicherte Dateien über die IDE zurückhalten (#2605); nil = solche Dateien brechen ab.</summary>
     property HoldText: TMcpHoldText read FHoldText write FHoldText;
     /// <summary>Neue Dateien anlegen und Dateien löschen (#2150).</summary>
     property Files: TMcpFileOperations read FFiles write FFiles;
+    /// <summary>Protokoll der schreibenden Aufrufe.</summary>
     property Audit: TMcpAudit read FAudit write FAudit;
     /// <summary>Geschützte Dateien (#2608); nil = keine.</summary>
     property ProtectedReport: TMcpProtectedReport read FProtectedReport write FProtectedReport;
@@ -197,14 +214,21 @@ type
     FExtract: IMcpExtract;
     FFormatting: IMcpFormatting;
     FBulkFix: IMcpBulkFix;
+    /// <summary>Rückfrage, ob auch die erschlossenen Stellen AUnchanged auf ANewName umbenannt werden sollen.</summary>
     function ConfirmInferred(const AUnchanged: TArray<TReferenceLocation>; const ANewName: string): Boolean;
+    /// <summary>Rückfrage vor einer Sammelkorrektur über AFileCount Dateien; ab wenigen Dateien ohne Frage.</summary>
     function ConfirmFixes(AFileCount: Integer): Boolean;
+    /// <summary>Änderungen zum Umbenennen des Symbols an AFileName:ALine:AColumn; nicht sicher geänderte Stellen in
+    /// AUnchanged.</summary>
     function RenameEdits(const AFileName: string; ALine, AColumn: Integer; const ANewName: string;
       out AUnchanged: TArray<TReferenceLocation>): TArray<TMcpFileEdit>;
+    /// <summary>Code-Aktionen der Regeln aus AScope in Zeile ALine von AFileName.</summary>
     function ActionsAt(const AScope: TMcpRuleScope; const AFileName: string; ALine: Integer): TArray<TCodeAction>;
+    /// <summary>Eingaben der Sammelkorrektur für AFiles; Dateien, die liegen bleiben, in AUntouched.</summary>
     function FixInputs(const AScope: TMcpRuleScope; const AFiles: TArray<string>; ADryRun: Boolean;
       out AUntouched: TArray<string>): TArray<TMcpFixInput>;
   public
+    /// <summary>Werkzeuge über dem Index AIndex mit Leser, Schreiber, Projektdateien und Nachladen.</summary>
     constructor Create(const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
       const AWriteText: TMcpWriteText; const AProjectFiles: TFunc<TArray<string>>;
       const AEnsureUnit: TEnsureUnitFunc);
@@ -215,6 +239,7 @@ type
     /// <summary>Wie Apply mit neuen und zu löschenden Dateien (#2150); Edits in neuen Dateien gelten für ihren
     /// Inhalt.</summary>
     function ApplyChanges(const ATool: string; const AChanges: TMcpFileChanges; ADryRun: Boolean): string;
+    /// <summary>Benennt das Symbol an AFileName:ALine:AColumn in ANewName um; mit ADryRun nur die Vorschau.</summary>
     function RenameSymbol(const AFileName: string; ALine, AColumn: Integer; const ANewName: string;
       ADryRun: Boolean): string;
     /// <summary>Ohne ATitle: verfügbare Korrekturen der Zeile auflisten, nichts ändern.</summary>
@@ -232,6 +257,7 @@ type
     /// apply_code_action.</summary>
     function FormatCode(const AStyle: TFormatStyle; const AFileName: string; const ALines: TMcpFormatLines;
       ADryRun: Boolean): string; overload;
+    /// <summary>Namespaces des Projekts für die Namensauflösung.</summary>
     property Namespaces: TArray<string> read FNamespaces write FNamespaces;
     /// <summary>Symbole und Include-Dateien für format_code (#860); nil = Vordefinitionen (Win32).</summary>
     property CheckSource: TPascalSourceFunc read FCheckSource write FCheckSource;

@@ -1,17 +1,18 @@
-﻿unit Mcp.Confirm;
-
-// Rückfragen von Atlas selbst (#2620, Stufe 2): Wo ein schreibendes Werkzeug bisher still nur das Sichere tat
-// (rename_symbol mit erschlossenen Stellen) oder ohne Halt schrieb (fix_findings über viele Dateien), fragt es den
-// Menschen. Der Weg:
-//   1. Client: Hat er bei initialize elicitation gemeldet, geht die Frage als elicitation/create an ihn; er zeigt
-//      sie dem Menschen (Auswahl aus den Antworten).
-//   2. IDE: sonst das Fenster „KI-Assistent fragt“ über den Fragen-Eingang des Plugins (wie ask_user).
-//   3. Keiner (kein Client mit elicitation, keine IDE nimmt die Frage an, mcp.confirm aus): wie bisher, ohne
-//      Rückfrage.
-// Choose liefert die Nummer der gewählten Antwort, cNotAsked ohne Weg und cNoAnswer, wenn gefragt, aber nicht
-// geantwortet wurde (abgelehnt, Zeit abgelaufen); dann wählt das Werkzeug den vorsichtigen Ausgang.
-// Hier stehen Auswahl des Wegs, Aufbau der Anfrage an den Client und Lesen seiner Antwort; das Senden und Warten
-// macht IJsonRpcOutgoing, die IDE fragt der Aufrufer (Mcp.Tools.Ide).
+﻿/// <summary>Rückfragen von Atlas selbst, wo ein schreibendes Werkzeug sonst still nur das Sichere täte.</summary>
+/// <remarks>
+/// Rückfragen von Atlas selbst (#2620, Stufe 2): Wo ein schreibendes Werkzeug bisher still nur das Sichere tat
+/// (rename_symbol mit erschlossenen Stellen) oder ohne Halt schrieb (fix_findings über viele Dateien), fragt es den
+/// Menschen. Der Weg:
+///   1. Client: Hat er bei initialize elicitation gemeldet, geht die Frage als elicitation/create an ihn; er zeigt
+///      sie dem Menschen (Auswahl aus den Antworten).
+///   2. IDE: sonst das Fenster „KI-Assistent fragt“ über den Fragen-Eingang des Plugins (wie ask_user).
+///   3. Keiner (kein Client mit elicitation, keine IDE nimmt die Frage an, mcp.confirm aus): wie bisher, ohne
+///      Rückfrage.
+/// Choose liefert die Nummer der gewählten Antwort, cNotAsked ohne Weg und cNoAnswer, wenn gefragt, aber nicht
+/// geantwortet wurde (abgelehnt, Zeit abgelaufen); dann wählt das Werkzeug den vorsichtigen Ausgang.
+/// Hier stehen Auswahl des Wegs, Aufbau der Anfrage an den Client und Lesen seiner Antwort; das Senden und Warten
+/// macht IJsonRpcOutgoing, die IDE fragt der Aufrufer (Mcp.Tools.Ide).</remarks>
+unit Mcp.Confirm;
 
 interface
 

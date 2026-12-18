@@ -1,9 +1,10 @@
-﻿unit Mcp.DocsIndex;
-
-// Suchindex für das MCP-Werkzeug search_atlas_docs (#2376): Regeln aus dem Regelkatalog, Einstellungen,
-// Tastenkürzel und Abschnitte der Funktionsseiten aus dem eingebetteten Index (Mcp.DocsIndexData,
-// erzeugt von Tools/Update-ConfigDoc.ps1). Die Suche gewichtet Kennung, Name und Überschrift vor dem Fließtext,
-// faltet Groß-/Kleinschreibung und Umlaute und sucht bei Regeln und Einstellungen in beiden Sprachen.
+﻿/// <summary>Suchindex für search_atlas_docs: Regeln, Einstellungen, Tastenkürzel und Funktionsseiten.</summary>
+/// <remarks>
+/// Suchindex für das MCP-Werkzeug search_atlas_docs (#2376): Regeln aus dem Regelkatalog, Einstellungen,
+/// Tastenkürzel und Abschnitte der Funktionsseiten aus dem eingebetteten Index (Mcp.DocsIndexData,
+/// erzeugt von Tools/Update-ConfigDoc.ps1). Die Suche gewichtet Kennung, Name und Überschrift vor dem Fließtext,
+/// faltet Groß-/Kleinschreibung und Umlaute und sucht bei Regeln und Einstellungen in beiden Sprachen.</remarks>
+unit Mcp.DocsIndex;
 
 interface
 
@@ -52,7 +53,9 @@ type
   private
     FItems: TJSONValue;
     FEntries: TArray<TDocsEntry>;
+    /// <summary>Übernimmt die Regeln ARules und die übrigen Katalogeinträge AOther.</summary>
     procedure AddRules(const ARules, AOther: TArray<TFindingRuleInfo>);
+    /// <summary>Übernimmt die eingebetteten Einträge in der Sprache ALanguage.</summary>
     procedure AddItems(ALanguage: TTextLanguage);
   public
     /// <summary>Index aus AJson (Array wie AtlasDocsIndexJson) und ARules (Sprache der Anfrage); AOther liefert die
@@ -63,12 +66,15 @@ type
     function Search(const AQuery: string; AKind: TDocsKind; ALimit: Integer): TArray<TDocsHit>;
     /// <summary>Bis zu ACount Kennungen mit kleinem Editierabstand zur Anfrage.</summary>
     function Similar(const AQuery: string; AKind: TDocsKind; ACount: Integer): TArray<string>;
+    /// <summary>Alle Einträge.</summary>
     function Entries: TArray<TDocsEntry>;
     /// <summary>Klein, Umlaute ausgeschrieben (ä → ae, ß → ss).</summary>
     class function Fold(const AText: string): string; static;
     /// <summary>Suchwörter der Anfrage: gefaltet, ohne Füllwörter und ohne Wörter unter zwei Zeichen.</summary>
     class function Words(const AQuery: string): TArray<string>; static;
+    /// <summary>Name der Art AKind.</summary>
     class function KindName(AKind: TDocsKind): string; static;
+    /// <summary>Art zum Namen AText (ohne Groß-/Kleinschreibung); False bei unbekanntem.</summary>
     class function TryParseKind(const AText: string; out AKind: TDocsKind): Boolean; static;
   end;
 

@@ -1,8 +1,9 @@
-﻿unit Mcp.Contract.Workspace;
-
-// Was die MCP-Werkzeuge vom Arbeitsbereich des Servers brauchen: Einstellungen, Projektdateien, Namensräume,
-// Index, Nachladen von Units, Symbole je Datei, Code-Abfragen und den Stand des Index. Der Host verbindet es mit der
-// Arbeitsbereichsgruppe (Adapters.Mcp.Workspace); die MCP-Werkzeuge kennen nur diese Unit.
+﻿/// <summary>Was die MCP-Werkzeuge vom Arbeitsbereich brauchen: Einstellungen, Dateien, Index und Abfragen.</summary>
+/// <remarks>
+/// Was die MCP-Werkzeuge vom Arbeitsbereich des Servers brauchen: Einstellungen, Projektdateien, Namensräume,
+/// Index, Nachladen von Units, Symbole je Datei, Code-Abfragen und den Stand des Index. Der Host verbindet es mit der
+/// Arbeitsbereichsgruppe (Adapters.Mcp.Workspace); die MCP-Werkzeuge kennen nur diese Unit.</remarks>
+unit Mcp.Contract.Workspace;
 
 interface
 
