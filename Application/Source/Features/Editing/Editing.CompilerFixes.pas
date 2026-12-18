@@ -1,30 +1,32 @@
-﻿unit Editing.CompilerFixes;
-
-// Schnellkorrekturen für Compilermeldungen, Teil 2 (#549), ohne Protokoll-
-// bezug. Grundlage sind Nummer, Zeile und Text der Meldung (deutsche oder
-// englische Ausgabe); Namen stehen in Hochkommas.
-//   - H2443 (Inline-Funktion nicht erweitert): die Unit aus dem Text (letzter
-//     Name in Hochkommas) ins uses des Abschnitts der Zeile eintragen.
-//   - E2003 (Unbekannter Bezeichner): Units anbieten, die den Bezeichner
-//     deklarieren (wie #284); RTL- und VCL-Units zuerst, dann kürzere Namen.
-//   - H2077 (Wert wird nie verwendet): Zuweisung an die genannte Variable
-//     entfernen, wenn die rechte Seite sicher keine Nebenwirkung hat
-//     (Literale, Operatoren, lokale Variablen, Parameter, Konstanten); ist sie
-//     ein Aufruf mit Klammern, bleibt nur der Aufruf. Sonst keine Korrektur:
-//     Ohne Namensauflösung kann ein Name ohne Klammern eine Funktion sein.
-//   - W1035 (Rückgabewert möglicherweise undefiniert): Result :=
-//     Default(<Typ>); direkt hinter das begin der Funktion, Typ aus dem Kopf.
-//   - W1057/W1058 (implizite String-Umwandlung): rechte Seite der Zuweisung
-//     bzw. das Argument an der Spalte der Meldung in <Zieltyp>(…) setzen; der
-//     Zieltyp ist der letzte Name in Hochkommas.
-//   - E2003/E2018 bei TMonitor, wenn Vcl.Forms es verdeckt (#2631): System.TMonitor schreiben; die einzige Korrektur, also
-//     auch sicher für die Sammelkorrektur über Dateien.
-//   - H2443 ohne Unit in der Meldung, aber mit einem bekannten Mitglied (TCollection.Count, TFont.Style, …): die Unit
-//     aus der Tabelle cInlineUnits (#2631).
-//   - W1010 (Methode verbirgt virtuelle Methode des Vorfahren, #2631): override oder reintroduce; zwei Korrekturen,
-//     also eine Wahl im Editor und nie in der Sammelkorrektur.
-// FixAll fasst alle Meldungen einer Nummer in der Datei zu einer Änderung
-// zusammen (überlappende Einfügungen entfallen).
+﻿/// <summary>Schnellkorrekturen für Compilermeldungen ohne Protokollbezug.</summary>
+/// <remarks>
+/// Schnellkorrekturen für Compilermeldungen, Teil 2 (#549), ohne Protokoll-
+/// bezug. Grundlage sind Nummer, Zeile und Text der Meldung (deutsche oder
+/// englische Ausgabe); Namen stehen in Hochkommas.
+///   - H2443 (Inline-Funktion nicht erweitert): die Unit aus dem Text (letzter
+///     Name in Hochkommas) ins uses des Abschnitts der Zeile eintragen.
+///   - E2003 (Unbekannter Bezeichner): Units anbieten, die den Bezeichner
+///     deklarieren (wie #284); RTL- und VCL-Units zuerst, dann kürzere Namen.
+///   - H2077 (Wert wird nie verwendet): Zuweisung an die genannte Variable
+///     entfernen, wenn die rechte Seite sicher keine Nebenwirkung hat
+///     (Literale, Operatoren, lokale Variablen, Parameter, Konstanten); ist sie
+///     ein Aufruf mit Klammern, bleibt nur der Aufruf. Sonst keine Korrektur:
+///     Ohne Namensauflösung kann ein Name ohne Klammern eine Funktion sein.
+///   - W1035 (Rückgabewert möglicherweise undefiniert): Result :=
+///     Default(&lt;Typ&gt;); direkt hinter das begin der Funktion, Typ aus dem Kopf.
+///   - W1057/W1058 (implizite String-Umwandlung): rechte Seite der Zuweisung
+///     bzw. das Argument an der Spalte der Meldung in &lt;Zieltyp&gt;(…) setzen; der
+///     Zieltyp ist der letzte Name in Hochkommas.
+///   - E2003/E2018 bei TMonitor, wenn Vcl.Forms es verdeckt (#2631): System.TMonitor schreiben; die einzige Korrektur,
+///     also
+///     auch sicher für die Sammelkorrektur über Dateien.
+///   - H2443 ohne Unit in der Meldung, aber mit einem bekannten Mitglied (TCollection.Count, TFont.Style, …): die Unit
+///     aus der Tabelle cInlineUnits (#2631).
+///   - W1010 (Methode verbirgt virtuelle Methode des Vorfahren, #2631): override oder reintroduce; zwei Korrekturen,
+///     also eine Wahl im Editor und nie in der Sammelkorrektur.
+/// FixAll fasst alle Meldungen einer Nummer in der Datei zu einer Änderung
+/// zusammen (überlappende Einfügungen entfallen).</remarks>
+unit Editing.CompilerFixes;
 
 interface
 

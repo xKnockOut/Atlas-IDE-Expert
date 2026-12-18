@@ -1,10 +1,11 @@
-﻿unit Editing.Inlining.Types;
-
-// Typen für „Einbetten“ (#103, Teil A): Dateien, Optionen, Namensauflösung
-// und der Aufruf an der Einfügemarke. Die Logik steht in
-// Editing.Inlining (Variable einbetten, Einstieg),
-// Editing.Inlining.Method (Methode einbetten) und
-// Editing.Inlining.Syntax (gemeinsame Hilfen).
+﻿/// <summary>Typen für „Einbetten“: Dateien, Optionen, Namensauflösung und der Aufruf an der Einfügemarke.</summary>
+/// <remarks>
+/// Typen für „Einbetten“ (#103, Teil A): Dateien, Optionen, Namensauflösung
+/// und der Aufruf an der Einfügemarke. Die Logik steht in
+/// Editing.Inlining (Variable einbetten, Einstieg),
+/// Editing.Inlining.Method (Methode einbetten) und
+/// Editing.Inlining.Syntax (gemeinsame Hilfen).</remarks>
+unit Editing.Inlining.Types;
 
 interface
 
@@ -49,6 +50,7 @@ type
     FileName: string;
     Text: string;
     Tree: TSyntaxTree;
+    /// <summary>Quelle AFileName mit Text AText und Syntaxbaum ATree (gehört dem Aufrufer).</summary>
     class function Create(const AFileName, AText: string; ATree: TSyntaxTree): TInlineSource; static;
   end;
 
@@ -56,6 +58,7 @@ type
   TInlineCallee = record
     Source: TInlineSource;
     Routine: TSyntaxNode;
+    /// <summary>Methode ARoutine in der Quelle ASource.</summary>
     class function Create(const ASource: TInlineSource; ARoutine: TSyntaxNode): TInlineCallee; static;
   end;
 
@@ -65,6 +68,7 @@ type
     Style: TFormatStyle;
     /// <summary>Namensauflösung; nil: alle fremden Namen gelten als gleich und nicht als Mitglieder.</summary>
     Lookup: TInlineLookup;
+    /// <summary>Vorgaben: Inline-Variablen, Standardstil, ohne Namensauflösung.</summary>
     class function Default: TInlineOptions; static;
   end;
 

@@ -1,12 +1,13 @@
-﻿unit Editing.CommandSource;
-
-// Gemeinsame Grundlage der Schnellbefehle (#294, #295): Text, Zeilen,
-// Syntaxbaum und Index der Datei mit der Befehlszeile als Leerzeichen, damit
-// der Parser sie nicht als Fehler sieht und alle Positionen gleich bleiben.
-// Dazu Hilfen für Einfügestellen (Routine, Klasse, private, Ende der
-// implementation) und für Argumente. Mit WrapUntil (Markierung im
-// Erzeugen-Menü, #719) endet ein Umschließen vor dieser Zeile statt am
-// Blockende.
+﻿/// <summary>Gemeinsame Grundlage der Schnellbefehle: Text, Zeilen, Syntaxbaum und Index der Datei.</summary>
+/// <remarks>
+/// Gemeinsame Grundlage der Schnellbefehle (#294, #295): Text, Zeilen,
+/// Syntaxbaum und Index der Datei mit der Befehlszeile als Leerzeichen, damit
+/// der Parser sie nicht als Fehler sieht und alle Positionen gleich bleiben.
+/// Dazu Hilfen für Einfügestellen (Routine, Klasse, private, Ende der
+/// implementation) und für Argumente. Mit WrapUntil (Markierung im
+/// Erzeugen-Menü, #719) endet ein Umschließen vor dieser Zeile statt am
+/// Blockende.</remarks>
+unit Editing.CommandSource;
 
 interface
 
@@ -28,9 +29,11 @@ type
     FIndexed: Boolean;
     FCommandIndent: string;
     FWrapUntil: Integer;
+    /// <summary>Lesezugriff von UnitIndex: erzeugt den Index beim ersten Aufruf und merkt ihn sich.</summary>
     function GetUnitIndex: TUnitIndex;
   public
     Line: Integer;
+    /// <summary>Quelle aus dem Kontext AContext; die Befehlszeile steht als Leerzeichen im Text.</summary>
     constructor Create(const AContext: TSlashContext);
     destructor Destroy; override;
     /// <summary>Einrückung der Zeile; bei der Befehlszeile die des Befehls.</summary>
@@ -65,9 +68,13 @@ type
     function Text: string;
     /// <summary>Zeichenoffset des Anfangs von Zeile ALine.</summary>
     function Offset(ALine: Integer): Integer;
+    /// <summary>Zeilen des Texts mit der Befehlszeile als Leerzeichen.</summary>
     property Lines: TArray<string> read FLines;
+    /// <summary>Zeilenumbruch, den der Text verwendet (für neue Zeilen).</summary>
     property LineBreak: string read FLineBreak;
+    /// <summary>Syntaxbaum des Texts ohne die Befehlszeile; gehört der Quelle.</summary>
     property Tree: TSyntaxTree read FTree;
+    /// <summary>Index der Unit, beim ersten Zugriff aus dem Syntaxbaum erzeugt.</summary>
     property UnitIndex: TUnitIndex read GetUnitIndex;
     /// <summary>Umschließen bis vor diese Zeile (TSlashContext.WrapUntil); 0 = bis zum Blockende.</summary>
     property WrapUntil: Integer read FWrapUntil;
@@ -79,6 +86,7 @@ type
     Head: TArray<string>;
     Tail: TArray<string>;
     BodyIndent: string;
+    /// <summary>Rahmen mit den Zeilen AHead davor, ATail dahinter und der Einrückung ABodyIndent.</summary>
     class function Create(const AHead, ATail: array of string; const ABodyIndent: string): TWrapFrame; static;
   end;
 

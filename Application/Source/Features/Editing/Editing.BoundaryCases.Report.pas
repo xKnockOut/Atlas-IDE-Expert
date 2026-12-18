@@ -1,12 +1,13 @@
-﻿unit Editing.BoundaryCases.Report;
-
-// Grenzfälle einer Routine (#2173, Editing.BoundaryCases) als Bericht: JSON für den Befehl
-// atlas.server.boundaryCases und für MCP, Markdown für MCP.
-// JSON: { uri, routine, resultType, line, truncated,
-//         parameters: [{name, type, kind, neutral}],     kind: unknown, text, ordinal, float, logical, enum, reference
-//         cases: [{parameter, value, reason, line, testCase, values: [..]}] }
-// line der Fälle 0-basiert, -1 ohne eigene Bedingung; testCase False, wenn der Wert nicht in ein [TestCase]
-// passt (nil eines Objekts oder Interfaces); values sind die Werte aller Parameter für den Fall.
+﻿/// <summary>Grenzfälle einer Routine als Bericht in JSON und Markdown.</summary>
+/// <remarks>
+/// Grenzfälle einer Routine (#2173, Editing.BoundaryCases) als Bericht: JSON für den Befehl
+/// atlas.server.boundaryCases und für MCP, Markdown für MCP.
+/// JSON: { uri, routine, resultType, line, truncated,
+///         parameters: [{name, type, kind, neutral}],     kind: unknown, text, ordinal, float, logical, enum, reference
+///         cases: [{parameter, value, reason, line, testCase, values: [..]}] }
+/// line der Fälle 0-basiert, -1 ohne eigene Bedingung; testCase False, wenn der Wert nicht in ein [TestCase]
+/// passt (nil eines Objekts oder Interfaces); values sind die Werte aller Parameter für den Fall.</remarks>
+unit Editing.BoundaryCases.Report;
 
 interface
 

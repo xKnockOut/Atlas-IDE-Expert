@@ -1,21 +1,22 @@
-﻿unit Editing.MaintenanceCommands;
-
-// Schnellbefehle für Pflege (#297) im Rahmen aus #293:
-//   /sortuses             uses-Listen der Unit sortieren (doppelte entfernen), per Vorgabe nach
-//                         Herkunft gegliedert (#2794, sortUsesOrder, usesGroupStyle); mit Index
-//                         auch ungenutzte Units streichen, solche mit initialization
-//                         und die aus usesKeep bleiben (#284, sortUsesRemoveUnused)
-//   /cleanuses            nur ungenutzte Units streichen, Reihenfolge bleibt (#297)
-//   /ignore regel [Grund] // lsp-ignore: regel -- Grund für die Zeile darunter; nur
-//                         Regeln, die dort treffen, sonst ein Hinweis
-//   /todo [-oName] [-cKat] Text
-//                         // TODO -oName -cKat : Text im Format der IDE-TODO-Liste;
-//                         Name aus todoOwner bzw. git config user.name, Kategorie aus
-//                         todoCategory
-//   /doc                  XML-Doc-Gerüst für die Routine darunter
-//   /log                  Protokollzeile mit Unit- und Routinennamen (slashCommands.logCall, #304)
-//
-// SortUsesEdits sortiert für das Formatieren (format.sortUses) wie /sortuses, streicht aber nie.
+﻿/// <summary>Schnellbefehle für Pflege wie /sortuses.</summary>
+/// <remarks>
+/// Schnellbefehle für Pflege (#297) im Rahmen aus #293:
+///   /sortuses             uses-Listen der Unit sortieren (doppelte entfernen), per Vorgabe nach
+///                         Herkunft gegliedert (#2794, sortUsesOrder, usesGroupStyle); mit Index
+///                         auch ungenutzte Units streichen, solche mit initialization
+///                         und die aus usesKeep bleiben (#284, sortUsesRemoveUnused)
+///   /cleanuses            nur ungenutzte Units streichen, Reihenfolge bleibt (#297)
+///   /ignore regel [Grund] // lsp-ignore: regel -- Grund für die Zeile darunter; nur
+///                         Regeln, die dort treffen, sonst ein Hinweis
+///   /todo [-oName] [-cKat] Text
+///                         // TODO -oName -cKat : Text im Format der IDE-TODO-Liste;
+///                         Name aus todoOwner bzw. git config user.name, Kategorie aus
+///                         todoCategory
+///   /doc                  XML-Doc-Gerüst für die Routine darunter
+///   /log                  Protokollzeile mit Unit- und Routinennamen (slashCommands.logCall, #304)
+///
+/// SortUsesEdits sortiert für das Formatieren (format.sortUses) wie /sortuses, streicht aber nie.</remarks>
+unit Editing.MaintenanceCommands;
 
 interface
 

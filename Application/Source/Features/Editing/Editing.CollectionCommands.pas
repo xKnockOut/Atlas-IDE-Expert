@@ -1,14 +1,15 @@
-﻿unit Editing.CollectionCommands;
-
-// Schnellbefehle für Sammlungen (#319) im Rahmen aus #293:
-//   /list Name: TTyp            TObjectList<TTyp> für Klassen, sonst TList<TTyp>
-//   /dict Name: TKey, TWert     TDictionary bzw. TObjectDictionary mit doOwnsValues
-//   /dict! Name: string, TWert  dazu Schlüssel ohne Beachtung der Groß-/Kleinschreibung
-//   /sort Liste [-]Mitglied     Sort mit TComparer nach Feld oder Property, "-" absteigend
-//   /filter Liste Bedingung     Treffer in eine neue Liste
-//
-// In einer Klasse entsteht ein privates Feld samt Erzeugen im Konstruktor und
-// Freigeben im Destruktor, in einer Routine eine lokale Variable mit try … finally.
+﻿/// <summary>Schnellbefehle für Sammlungen wie /list und /dict.</summary>
+/// <remarks>
+/// Schnellbefehle für Sammlungen (#319) im Rahmen aus #293:
+///   /list Name: TTyp            TObjectList&lt;TTyp&gt; für Klassen, sonst TList&lt;TTyp&gt;
+///   /dict Name: TKey, TWert     TDictionary bzw. TObjectDictionary mit doOwnsValues
+///   /dict! Name: string, TWert  dazu Schlüssel ohne Beachtung der Groß-/Kleinschreibung
+///   /sort Liste [-]Mitglied     Sort mit TComparer nach Feld oder Property, "-" absteigend
+///   /filter Liste Bedingung     Treffer in eine neue Liste
+///
+/// In einer Klasse entsteht ein privates Feld samt Erzeugen im Konstruktor und
+/// Freigeben im Destruktor, in einer Routine eine lokale Variable mit try … finally.</remarks>
+unit Editing.CollectionCommands;
 
 interface
 

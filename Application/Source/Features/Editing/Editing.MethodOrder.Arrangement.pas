@@ -1,6 +1,7 @@
-﻿unit Editing.MethodOrder.Arrangement;
-
-// Neuordnung der Rümpfe: jeder Platz bekommt den Rumpf, der dort stehen soll (Arrange, #660).
+﻿/// <summary>Neuordnung der Rümpfe: jeder Platz bekommt den Rumpf, der dort stehen soll.</summary>
+/// <remarks>
+/// Neuordnung der Rümpfe: jeder Platz bekommt den Rumpf, der dort stehen soll (Arrange, #660).</remarks>
+unit Editing.MethodOrder.Arrangement;
 
 interface
 

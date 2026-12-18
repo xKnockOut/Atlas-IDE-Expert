@@ -1,9 +1,11 @@
-﻿unit Editing.ChangeSignature.Collector;
-
-// Sammelt für „Signatur ändern“ (#100) Ziel, Überschreibungen in Vor- und
-// Nachfahren, Interface-Deklarationen und -Implementierungen, Ereignistypen
-// gebundener Handler und alle Verwendungen über Index und Referenzsuche.
-// Editing.ChangeSignature.Protocol baut daraus die Änderungen.
+﻿/// <summary>Sammelt für „Signatur ändern“ Ziel, Überschreibungen, Interface-Deklarationen, Ereignistypen und
+/// Aufrufer.</summary>
+/// <remarks>
+/// Sammelt für „Signatur ändern“ (#100) Ziel, Überschreibungen in Vor- und
+/// Nachfahren, Interface-Deklarationen und -Implementierungen, Ereignistypen
+/// gebundener Handler und alle Verwendungen über Index und Referenzsuche.
+/// Editing.ChangeSignature.Protocol baut daraus die Änderungen.</remarks>
+unit Editing.ChangeSignature.Collector;
 
 interface
 
@@ -46,6 +48,7 @@ type
     Tree: TSyntaxTree;
     Symbols: TArray<TIndexSymbol>;
     destructor Destroy; override;
+    /// <summary>Tokens des Syntaxbaums der Datei.</summary>
     function Tokens: TArray<TPascalToken>;
   end;
 
@@ -84,36 +87,63 @@ type
     BoundEvent: string;
     EventFixed: Boolean;
     InterfaceMethod: Boolean;
+    /// <summary>Sammler über die Quelle ASource (Projekt, Index, Lesen); gelesene Dateien gehören dem
+    /// Sammler.</summary>
     constructor Create(const ASource: TSignatureSource);
     destructor Destroy; override;
+    /// <summary>Datei AFileName mit Text und Syntaxbaum, einmal gelesen; nil, wenn sie sich nicht lesen
+    /// lässt.</summary>
     function Source(const AFileName: string): TSourceFile;
+    /// <summary>True, wenn AFileName zum Projekt gehört.</summary>
     function InProject(const AFileName: string): Boolean;
     /// <summary>Sammelt alles zur Routine an FSource.Position; EJsonRpcError in den Abbruchfällen.</summary>
     procedure Collect;
+    /// <summary>Mitglied, mit dem die Kette beginnt; sonst das erste.</summary>
     function Root: TMember;
   private
+    /// <summary>Datei und Stelle der Deklaration des Ziels; False ohne.</summary>
     function TargetPosition(out AFile: string; out APosition: TTextPosition): Boolean;
+    /// <summary>Deklaration an APosition von AFile in ADecl; False ohne.</summary>
     function DeclarationAt(const AFile: string; const APosition: TTextPosition; out ADecl: TIndexSymbol): Boolean;
+    /// <summary>Deklaration von AName mit den Parametertypen AParamTypes im Typ ATypeName; False ohne.</summary>
     function DeclaredIn(const ATypeName: string; const AName: string; const AParamTypes: TArray<string>;
       out AFile: string; out ADecl: TIndexSymbol): Boolean;
+    /// <summary>Erster Vorfahr ab AStart, der die Methode ADecl deklariert; False ohne.</summary>
     function FirstDeclaring(const AStart: string; const ADecl: TIndexSymbol; const AParamTypes: TArray<string>;
       out AFile: string; out AFound: TIndexSymbol): Boolean;
+    /// <summary>Direkter Vorfahr von ATypeName; '' ohne.</summary>
     function NextAncestor(const ATypeName: string): string;
+    /// <summary>Typ ATypeName (auch qualifiziert) im Index; False ohne.</summary>
     function TypeSymbol(const ATypeName: string; out ALocation: TSymbolLocation): Boolean;
+    /// <summary>Nimmt die Deklaration ADecl als Mitglied auf; False, wenn sie schon da ist.</summary>
     function AddMember(AKind: TMemberKind; const AFileName: string; const ADecl: TIndexSymbol;
       AIsRoot: Boolean): Boolean;
+    /// <summary>Datei AFileName zu ADecl; Fehler, wenn sie außerhalb des Projekts liegt oder sich nicht lesen
+    /// lässt.</summary>
     function ReadableSource(const AFileName: string; const ADecl: TIndexSymbol): TSourceFile;
+    /// <summary>Methode, mit der die Kette über override beginnt; AFile wird ihre Datei.</summary>
     function OverriddenRoot(const ADecl: TIndexSymbol; var AFile: string): TIndexSymbol;
+    /// <summary>Nimmt den Anfang der Kette ARoot als Mitglied auf.</summary>
     procedure AddRoot(const AFile: string; const ARoot: TIndexSymbol);
+    /// <summary>Sammelt die Überschreibungen in Vor- und Nachfahren und die Interface-Deklarationen zu ADecl.</summary>
     procedure CollectHierarchy(const AFile: string; const ADecl: TIndexSymbol);
+    /// <summary>Sammelt die Verwendungen aller Mitglieder.</summary>
     procedure CollectUses(const ADecl: TIndexSymbol);
+    /// <summary>Ordnet die Verwendung ALocation ein: Aufruf, Formularbindung oder Ereignistyp.</summary>
     procedure AddUse(const ALocation: TReferenceLocation; AHasRequired: Boolean; const AName: string);
+    /// <summary>Nimmt den Aufruf an AToken in AUnit auf.</summary>
     procedure AddCall(AUnit: TSourceFile; AToken: Integer; const ALocation: TReferenceLocation);
+    /// <summary>Nimmt die Bindung im Formular AFormFile an APosition samt Ereignistyp auf.</summary>
     procedure CollectFormBinding(const AFormFile: string; const APosition: TTextPosition);
+    /// <summary>Nimmt den Ereignistyp AEventType als Mitglied auf; False, wenn er nicht im Projekt steht.</summary>
     function AddEventType(const AEventType: string): Boolean;
+    /// <summary>True, wenn an APosition in AFileName der Name im Kopf eines Mitglieds steht.</summary>
     function IsHeaderName(const AFileName: string; const APosition: TTextPosition): Boolean;
+    /// <summary>True, wenn ATokenIndex in AFileName im Rumpf eines Mitglieds liegt.</summary>
     function InMemberBody(const AFileName: string; ATokenIndex: Integer): Boolean;
+    /// <summary>Ereignistyp der Eigenschaft AProperty der Klasse AClassName oder ihrer Vorfahren; '' ohne.</summary>
     function EventTypeOf(const AClassName, AProperty: string): string;
+    /// <summary>Symbole der Datei des Typs AOwner.</summary>
     function SymbolsOf(const AOwner: TSymbolLocation): TArray<TIndexSymbol>;
   end;
 

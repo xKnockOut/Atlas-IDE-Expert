@@ -1,7 +1,8 @@
-﻿unit Editing.ExtractClass.Shared;
-
-// „Klasse herauslösen“ (#2151): Texte und Hilfen, die Vorauswahl, Prüfung und Aufbau gemeinsam
-// brauchen (#3096: aus Editing.ExtractClass gelöst).
+﻿/// <summary>„Klasse herauslösen“: Texte und Hilfen, die Vorauswahl, Prüfung und Aufbau gemeinsam brauchen.</summary>
+/// <remarks>
+/// „Klasse herauslösen“ (#2151): Texte und Hilfen, die Vorauswahl, Prüfung und Aufbau gemeinsam
+/// brauchen (#3096: aus Editing.ExtractClass gelöst).</remarks>
+unit Editing.ExtractClass.Shared;
 
 interface
 
@@ -59,8 +60,10 @@ const
 
 {$SCOPEDENUMS OFF}
 
+/// <summary>Setzt AOut auf AReason und liefert False, für „Exit(Fail(...))“.</summary>
 function Fail(const AReason: string; out AOut: string): Boolean;
 
+/// <summary>True, wenn AValue in AList steht.</summary>
 function Has(const AList: TArray<Integer>; AValue: Integer): Boolean;
 
 /// <summary>Namen einer Deklaration "A, B" bzw. "A,B".</summary>
@@ -69,14 +72,17 @@ function SplitNames(const ANames: string): TArray<string>;
 /// <summary>Mitglieder, die AIndex benutzt (ohne andere Mitglieder wie Typen).</summary>
 function UsesOf(ALayout: TClassLayout; AIndex: Integer): TArray<Integer>;
 
+/// <summary>True für Felder und Klassenvariablen.</summary>
 function IsFieldKind(const AMember: TClassMember): Boolean;
 
 /// <summary>Methode oder Property, die außerhalb der Klasse zu sehen ist oder in der Unit über „.Name“ benutzt
 /// wird.</summary>
 function SeenFromOutside(ALayout: TClassLayout; AId: Integer): Boolean;
 
+/// <summary>True, wenn AStatement einen inherited-Ausdruck enthält.</summary>
 function IsInheritedStatement(AStatement: TSyntaxNode): Boolean;
 
+/// <summary>True, wenn AMember ein Konstruktor bzw. Destruktor (AKind) der Instanz mit Rumpf ist.</summary>
 function IsLifetimeMember(const AMember: TClassMember; AKind: TClassMemberKind): Boolean;
 
 /// <summary>Name der Property auf das Feld AField: ohne führendes F vor einem Großbuchstaben, sonst mit

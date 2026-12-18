@@ -1,8 +1,10 @@
-﻿unit Editing.Inlining.Method.State;
-
-// „Methode einbetten“ (#103, Teil A): Arbeitsstand von TMethodInliner – Texte der Unit, Felder und der
-// Methodentext mit den Ersetzungen. Die Prüfungen stehen in Editing.Inlining.Method.Checks, die Umformung in
-// Editing.Inlining.Method.Rewrite (#3096).
+﻿/// <summary>„Methode einbetten“: Arbeitsstand von TMethodInliner – Texte der Unit, Felder und Methodentext mit
+/// Ersetzungen.</summary>
+/// <remarks>
+/// „Methode einbetten“ (#103, Teil A): Arbeitsstand von TMethodInliner – Texte der Unit, Felder und der
+/// Methodentext mit den Ersetzungen. Die Prüfungen stehen in Editing.Inlining.Method.Checks, die Umformung in
+/// Editing.Inlining.Method.Rewrite (#3096).</remarks>
+unit Editing.Inlining.Method.State;
 
 interface
 
@@ -149,13 +151,18 @@ type
     VarEntries: TArray<string>;
     ConstEntries: TArray<string>;
     Edits: TArray<TTextEdit>;
+    /// <summary>Arbeitsstand für den Aufruf in ACaller und die Methode ACallee; Syntaxbäume gehören dem
+    /// Aufrufer.</summary>
     constructor Create(const ACaller: TInlineSource; const ACallee: TInlineCallee;
       const AOptions: TInlineOptions);
     destructor Destroy; override;
     { Text }
+    /// <summary>Merkt eine Ersetzung von AStart bis AFinish im Methodentext durch AText vor.</summary>
     procedure Replace(AStart, AFinish: Integer; const AText: string);
     function Unique(const ABase: string): string;
+    /// <summary>Text der Anweisung AStatement mit den Ersetzungen, neu eingerückt.</summary>
     function Normalized(AStatement: TSyntaxNode): string;
+    /// <summary>Text von ANode mit den Ersetzungen und dem Zeilenumbruch der Unit.</summary>
     function RenderNode(ANode: TSyntaxNode): string;
   end;
 

@@ -1,26 +1,28 @@
-﻿unit Editing.ExtractClass.Protocol;
-
-// „Klasse herauslösen“ über das Protokoll (#2151):
-//   - Code-Aktion „Klasse aus TFoo herauslösen …“ auf dem Kopf und jedem
-//     Mitglied einer Klasse mit wählbaren Mitgliedern, nur mit
-//     refactoring.extractClass. Sie trägt den Client-Befehl atlas.extractClass
-//     mit [uri, position].
-//   - atlas.server.extractClass.prepare [uri, position]: Klasse, eigene Unit,
-//     vorgeschlagene Namen von Klasse und Feld, Kandidaten (id, name, kind,
-//     display, visibility, checked, enabled, reason, note, needs) und die
-//     vorgeschlagene neue Unit (units); unit '' = dieselbe Unit.
-//   - atlas.server.extractClass [uri, position, {name, field, unit, members}]:
-//     WorkspaceEdit mit Änderungsanmerkung. unit leer oder der eigene Name:
-//     Die neue Klasse steht über der Klasse. Sonst entsteht sie zuerst dort und
-//     wandert mit „Klasse verschieben“ (#103) in die neue Unit (uses, Eintrag ins
-//     Projekt). Freigabe nach refactoring.freeFieldsStyle.
-//     Mit rewriteCallers (und optional accessor) schreibt der Befehl die
-//     Aufrufer der von außen sichtbaren Mitglieder über die Referenzsuche auf
-//     Objekt.Accessor.Name um, statt Weiterleitungen anzulegen. Hat ein
-//     Mitglied eine erschlossene Stelle (#1119) oder einen Verweis außerhalb
-//     von Pascal-Quelltext, bleibt es Weiterleitung, und eine Warnung nennt die
-//     Stelle.
-// Die Logik liegt in Editing.ExtractClass.
+﻿/// <summary>„Klasse herauslösen“ über das Protokoll: Code-Aktion mit wählbaren Mitgliedern und Befehle zum Vorbereiten
+/// und Ausführen.</summary>
+/// <remarks>
+/// „Klasse herauslösen“ über das Protokoll (#2151):
+///   - Code-Aktion „Klasse aus TFoo herauslösen …“ auf dem Kopf und jedem
+///     Mitglied einer Klasse mit wählbaren Mitgliedern, nur mit
+///     refactoring.extractClass. Sie trägt den Client-Befehl atlas.extractClass
+///     mit [uri, position].
+///   - atlas.server.extractClass.prepare [uri, position]: Klasse, eigene Unit,
+///     vorgeschlagene Namen von Klasse und Feld, Kandidaten (id, name, kind,
+///     display, visibility, checked, enabled, reason, note, needs) und die
+///     vorgeschlagene neue Unit (units); unit '' = dieselbe Unit.
+///   - atlas.server.extractClass [uri, position, {name, field, unit, members}]:
+///     WorkspaceEdit mit Änderungsanmerkung. unit leer oder der eigene Name:
+///     Die neue Klasse steht über der Klasse. Sonst entsteht sie zuerst dort und
+///     wandert mit „Klasse verschieben“ (#103) in die neue Unit (uses, Eintrag ins
+///     Projekt). Freigabe nach refactoring.freeFieldsStyle.
+///     Mit rewriteCallers (und optional accessor) schreibt der Befehl die
+///     Aufrufer der von außen sichtbaren Mitglieder über die Referenzsuche auf
+///     Objekt.Accessor.Name um, statt Weiterleitungen anzulegen. Hat ein
+///     Mitglied eine erschlossene Stelle (#1119) oder einen Verweis außerhalb
+///     von Pascal-Quelltext, bleibt es Weiterleitung, und eine Warnung nennt die
+///     Stelle.
+/// Die Logik liegt in Editing.ExtractClass.</remarks>
+unit Editing.ExtractClass.Protocol;
 
 interface
 

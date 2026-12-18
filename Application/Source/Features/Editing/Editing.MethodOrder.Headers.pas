@@ -1,6 +1,9 @@
-﻿unit Editing.MethodOrder.Headers;
-
-// Kommentare über dem Abschnitt eines Typs beim Ordnen der Rümpfe (#1835) und der neue Text mit Herkunft je Zeile.
+﻿/// <summary>Kommentare über dem Abschnitt eines Typs beim Ordnen der Rümpfe und der neue Text mit Herkunft je
+/// Zeile.</summary>
+/// <remarks>
+/// Kommentare über dem Abschnitt eines Typs beim Ordnen der Rümpfe (#1835) und der neue Text mit Herkunft je Zeile.
+/// </remarks>
+unit Editing.MethodOrder.Headers;
 
 interface
 
@@ -17,12 +20,15 @@ type
     Origins: TArray<Integer>;
     // Belegte Einträge beim Aufbau mit Add; Close kürzt Lines und Origins darauf.
     Count: Integer;
+    /// <summary>Hängt ALine mit der Herkunftszeile AOrigin an (-1 für neue Zeilen).</summary>
     procedure Add(const ALine: string; AOrigin: Integer);
     /// <summary>Beendet den Aufbau mit Add: Lines und Origins haben danach genau Count Einträge.</summary>
     procedure Close;
+    /// <summary>Hängt die Zeilen des Rumpfs ABlock aus ALines mit ihrer Herkunft an.</summary>
     procedure AddBlock(const ALines: TArray<string>; const ABlock: TBlock);
     /// <summary>Stelle der alten Zeile AOrigin; -1 ohne.</summary>
     function IndexOf(AOrigin: Integer): Integer;
+    /// <summary>Fügt ALines als neue Zeilen (Herkunft -1) an AIndex ein.</summary>
     procedure Insert(AIndex: Integer; const ALines: TArray<string>);
   end;
 
@@ -69,6 +75,7 @@ function TypeRange(const ABlocks: TBlocks; const ATypeName: string; out AFirst, 
 procedure FreshHeaders(ATree: TSyntaxTree; const ALines: TArray<string>; const ABlocks, ANews: TBlocks;
   const AOptions: TMethodOrderOptions; var AHeaders: THeaders);
 
+/// <summary>Index des Kommentars zum Typ ATypeName; -1 ohne.</summary>
 function IndexOfHeader(const AHeaders: THeaders; const ATypeName: string): Integer;
 
 /// <summary>Setzt die Zeilen von AHeader auf die Form AOptions.TypeComment.</summary>

@@ -1,20 +1,21 @@
-﻿unit Editing.DisableWarning;
-
-// Compilermeldung gezielt abschalten (#531): Schalter vor und hinter die
-// betroffene Stelle setzen.
-//   - Warnung mit eigenem Bezeichner: {$WARN SYMBOL_DEPRECATED OFF} …
-//     {$WARN SYMBOL_DEPRECATED ON} (Zuordnung in Pascal.WarningCodes).
-//   - Hinweis: {$HINTS OFF} … {$HINTS ON}.
-//   - Warnung ohne eigenen Bezeichner: {$WARNINGS OFF} … {$WARNINGS ON};
-//     das betrifft alle Warnungen dazwischen (AllWarnings).
-// Bereiche:
-//   - Zeile: Schalter in eigenen Zeilen direkt davor und dahinter, mit der
-//     Einrückung der Zeile.
-//   - Routine: um die innerste Routine mit Rumpf, die die Zeile enthält, vom
-//     Kopf bis zu ihrem end;. Ablaufmeldungen (TWarningCodes.IsRoutineWide)
-//     gibt es nur so.
-//   - Unit: nur OFF in einer eigenen Zeile hinter dem Kopf (unit X;).
-// Eine Begründung kommt als Zeilenkommentar hinter den OFF-Schalter.
+﻿/// <summary>Compilermeldung gezielt abschalten: Schalter vor und hinter die Stelle setzen.</summary>
+/// <remarks>
+/// Compilermeldung gezielt abschalten (#531): Schalter vor und hinter die
+/// betroffene Stelle setzen.
+///   - Warnung mit eigenem Bezeichner: {$WARN SYMBOL_DEPRECATED OFF} …
+///     {$WARN SYMBOL_DEPRECATED ON} (Zuordnung in Pascal.WarningCodes).
+///   - Hinweis: {$HINTS OFF} … {$HINTS ON}.
+///   - Warnung ohne eigenen Bezeichner: {$WARNINGS OFF} … {$WARNINGS ON};
+///     das betrifft alle Warnungen dazwischen (AllWarnings).
+/// Bereiche:
+///   - Zeile: Schalter in eigenen Zeilen direkt davor und dahinter, mit der
+///     Einrückung der Zeile.
+///   - Routine: um die innerste Routine mit Rumpf, die die Zeile enthält, vom
+///     Kopf bis zu ihrem end;. Ablaufmeldungen (TWarningCodes.IsRoutineWide)
+///     gibt es nur so.
+///   - Unit: nur OFF in einer eigenen Zeile hinter dem Kopf (unit X;).
+/// Eine Begründung kommt als Zeilenkommentar hinter den OFF-Schalter.</remarks>
+unit Editing.DisableWarning;
 
 interface
 
@@ -38,7 +39,9 @@ type
     AllWarnings: Boolean;
     /// <summary>Nur für die ganze Routine oder Unit wirksam (Ablaufanalyse).</summary>
     RoutineWide: Boolean;
+    /// <summary>Schalter, der die Meldung abschaltet.</summary>
     function OffText: string;
+    /// <summary>Schalter, der die Meldung wieder einschaltet.</summary>
     function OnText: string;
   end;
 
@@ -48,6 +51,7 @@ type
     Scope: TDisableWarningScope;
     /// <summary>Begründung für den Kommentar; '' ohne.</summary>
     Reason: string;
+    /// <summary>Anfrage mit dem Schalter ASwitch, dem Bereich AScope und dem Grund AReason.</summary>
     class function Create(const ASwitch: TDisableWarningSwitch; AScope: TDisableWarningScope;
       const AReason: string): TDisableWarningRequest; static;
   end;

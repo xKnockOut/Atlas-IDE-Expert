@@ -1,9 +1,10 @@
-﻿unit Editing.Contract.ClassCompletion;
-
-// Klassenvervollständigung (#42, #124, #996), die Editing anderen Features anbietet (API): Deklarationen und
-// Rümpfe einer Unit einander zuordnen, Paare mit abweichendem Kopf, fehlende Rümpfe anlegen, fehlende
-// Deklarationen ergänzen, Köpfe angleichen. Abnehmer sind die Prüfregeln zu Deklarationen über den Host-Adapter
-// Adapters.Checks.Refactorings; erzeugt in Editing.Composition.
+﻿/// <summary>Klassenvervollständigung, die Editing anderen Features anbietet.</summary>
+/// <remarks>
+/// Klassenvervollständigung (#42, #124, #996), die Editing anderen Features anbietet (API): Deklarationen und
+/// Rümpfe einer Unit einander zuordnen, Paare mit abweichendem Kopf, fehlende Rümpfe anlegen, fehlende
+/// Deklarationen ergänzen, Köpfe angleichen. Abnehmer sind die Prüfregeln zu Deklarationen über den Host-Adapter
+/// Adapters.Checks.Refactorings; erzeugt in Editing.Composition.</remarks>
+unit Editing.Contract.ClassCompletion;
 
 interface
 

@@ -1,18 +1,19 @@
-﻿unit Editing.Inlining.Method;
-
-// „Methode einbetten“ (#103, Teil A): Der Aufruf an der Einfügemarke wird
-// durch den Rumpf ersetzt. Lokale Namen der Methode bekommen eindeutige
-// Namen; Parameter werden durch die Argumente ersetzt, wenn das die
-// Bedeutung nicht ändert, sonst durch Hilfsvariablen; Mitglieder bekommen
-// den Empfänger des Aufrufs. Ein Ergebnis aus einer einzigen Zuweisung
-// ersetzt den Aufruf direkt, sonst trägt es eine Variable <Name>Result.
-// Erlaubt sind ein Exit als letzte Anweisung und ein „if … then Exit“ auf
-// oberster Ebene; daraus wird ein if mit else.
-//
-// Die Prüfungen und Umformungen laufen als Schritte über den Arbeitsstand
-// TMethodInliner; jede Prüfung liefert einen Grund oder ''.
-//
-// Arbeitsstand in .State, Prüfungen in .Checks, Umformung in .Rewrite (#3096).
+﻿/// <summary>„Methode einbetten“: ersetzt den Aufruf an der Einfügemarke durch den Rumpf der Methode.</summary>
+/// <remarks>
+/// „Methode einbetten“ (#103, Teil A): Der Aufruf an der Einfügemarke wird
+/// durch den Rumpf ersetzt. Lokale Namen der Methode bekommen eindeutige
+/// Namen; Parameter werden durch die Argumente ersetzt, wenn das die
+/// Bedeutung nicht ändert, sonst durch Hilfsvariablen; Mitglieder bekommen
+/// den Empfänger des Aufrufs. Ein Ergebnis aus einer einzigen Zuweisung
+/// ersetzt den Aufruf direkt, sonst trägt es eine Variable &lt;Name&gt;Result.
+/// Erlaubt sind ein Exit als letzte Anweisung und ein „if … then Exit“ auf
+/// oberster Ebene; daraus wird ein if mit else.
+///
+/// Die Prüfungen und Umformungen laufen als Schritte über den Arbeitsstand
+/// TMethodInliner; jede Prüfung liefert einen Grund oder ''.
+///
+/// Arbeitsstand in .State, Prüfungen in .Checks, Umformung in .Rewrite (#3096).</remarks>
+unit Editing.Inlining.Method;
 
 interface
 

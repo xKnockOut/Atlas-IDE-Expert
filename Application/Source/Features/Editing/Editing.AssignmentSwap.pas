@@ -1,16 +1,17 @@
-﻿unit Editing.AssignmentSwap;
-
-// Code-Aktion "Zuweisungen umkehren" (#313): In jeder markierten Zeile der
-// Form "Links := Rechts;" werden die Seiten getauscht, z. B. für Paare aus
-// "Daten ins Formular laden" und "Formular in Daten speichern".
-//
-// Umgedreht wird nur, wenn beide Seiten zuweisbar aussehen (Bezeichnerkette
-// mit Punkten, Indizes und ^) und die neue linke Seite nicht als nur lesbar
-// bekannt ist. Zuweisungen mit Aufruf, Konstante oder Ausdruck rechts bleiben
-// stehen und bekommen den Kommentar "// nicht umkehrbar". Kommentare am
-// Zeilenende und Einrückung bleiben erhalten. Ein am := ausgerichteter Block
-// bleibt ausgerichtet, sonst bleiben die Leerräume um := wie sie sind;
-// zweimal anwenden ergibt den Ausgangstext.
+﻿/// <summary>Code-Aktion „Zuweisungen umkehren“: tauscht die Seiten markierter Zuweisungen.</summary>
+/// <remarks>
+/// Code-Aktion "Zuweisungen umkehren" (#313): In jeder markierten Zeile der
+/// Form "Links := Rechts;" werden die Seiten getauscht, z. B. für Paare aus
+/// "Daten ins Formular laden" und "Formular in Daten speichern".
+///
+/// Umgedreht wird nur, wenn beide Seiten zuweisbar aussehen (Bezeichnerkette
+/// mit Punkten, Indizes und ^) und die neue linke Seite nicht als nur lesbar
+/// bekannt ist. Zuweisungen mit Aufruf, Konstante oder Ausdruck rechts bleiben
+/// stehen und bekommen den Kommentar "// nicht umkehrbar". Kommentare am
+/// Zeilenende und Einrückung bleiben erhalten. Ein am := ausgerichteter Block
+/// bleibt ausgerichtet, sonst bleiben die Leerräume um := wie sie sind;
+/// zweimal anwenden ergibt den Ausgangstext.</remarks>
+unit Editing.AssignmentSwap;
 
 interface
 

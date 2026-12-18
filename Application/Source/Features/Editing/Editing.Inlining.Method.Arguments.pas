@@ -1,7 +1,8 @@
-﻿unit Editing.Inlining.Method.Arguments;
-
-// „Methode einbetten“ (#103, Teil A): Argumente – prüfen, einsetzen oder über Hilfsvariablen übergeben
-// (#3096: aus Editing.Inlining.Method.Rewrite gelöst).
+﻿/// <summary>„Methode einbetten“: Argumente prüfen, einsetzen oder über Hilfsvariablen übergeben.</summary>
+/// <remarks>
+/// „Methode einbetten“ (#103, Teil A): Argumente – prüfen, einsetzen oder über Hilfsvariablen übergeben
+/// (#3096: aus Editing.Inlining.Method.Rewrite gelöst).</remarks>
+unit Editing.Inlining.Method.Arguments;
 
 interface
 
@@ -13,8 +14,13 @@ type
   /// <summary>Argumente von „Methode einbetten“: prüfen und für die Parameter einsetzen.</summary>
   TMethodInlinerArguments = class(TMethodInlinerNames)
   protected
+    /// <summary>Prüft und setzt alle Argumente ein; Grund oder ''.</summary>
     function ArgumentsIssue: string;
+    /// <summary>Merkt sich die ersten Namen der Argumente, die als einfache Kette an var- oder out-Parameter
+    /// gehen.</summary>
     procedure CollectArgumentNames;
+    /// <summary>Prüft das Argument zum Parameter AIndex und setzt es direkt oder über eine Hilfsvariable ein; Grund
+    /// oder ''.</summary>
     function ArgumentIssue(AIndex: Integer): string;
     function ArgumentOf(AIndex: Integer; out AArgument: TSyntaxNode; out AText: string): string;
     function DefaultValueIssue(AIndex: Integer): string;
@@ -22,12 +28,19 @@ type
     function ReferenceArgumentIssue(AIndex: Integer; AArgument: TSyntaxNode; const AText: string;
       const AOccurrences: TArray<TSyntaxNode>): string;
     function CanSubstitute(AIndex: Integer; AArgument: TSyntaxNode; const AOccurrences: TArray<TSyntaxNode>): Boolean;
+    /// <summary>Ob der Parameter an AOccurrences geschrieben (AWritten) oder in einer Schleife benutzt (AInLoop)
+    /// wird.</summary>
     procedure UsageOf(const AOccurrences: TArray<TSyntaxNode>; out AWritten, AInLoop: Boolean);
     function IsStable(AIndex: Integer; AArgument: TSyntaxNode): Boolean;
+    /// <summary>True, wenn AArgument einen Namen enthält, dessen Wert sich im eingebetteten Rumpf ändern
+    /// kann.</summary>
     function UsesUnstableName(AArgument: TSyntaxNode): Boolean;
     function IsUnstableName(ANode: TSyntaxNode): Boolean;
+    /// <summary>Ersetzt die Vorkommen des Parameters AIndex durch AText (geklammert, wo nötig).</summary>
     procedure Substitute(AIndex: Integer; AArgument: TSyntaxNode; const AText: string;
       const AOccurrences: TArray<TSyntaxNode>);
+    /// <summary>Übergibt das Argument AText über eine Hilfsvariable mit freiem Namen; Grund, wenn der Parameter
+    /// untypisiert ist oder sein Typ an der Aufrufstelle etwas anderes bedeutet.</summary>
     function HelperVariableIssue(AIndex: Integer; const AText: string; const AOccurrences: TArray<TSyntaxNode>): string;
   end;
 

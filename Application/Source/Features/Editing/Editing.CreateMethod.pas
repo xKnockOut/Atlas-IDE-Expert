@@ -1,17 +1,18 @@
-﻿unit Editing.CreateMethod;
-
-// Methode aus Aufruf anlegen (#472, ARG-073), Teil ohne Namensauflösung:
-//   - Site: Aufruf eines Namens am Cursor (auf dem Namen oder direkt hinter
-//     seiner "("), mit Qualifizierer, Argumenten und Umgebung: eigene
-//     Anweisung (Prozedur), rechte Seite einer Zuweisung, Bedingung (Boolean)
-//     oder sonst ein Ausdruck. Fehlt die ")" noch (Auslöser "("), zählen die
-//     Argumente bis zum Ende der Zeile bzw. Anweisung.
-//   - Parameternamen aus den Argumenten: Variablen ohne F-, A- bzw. L-Präfix,
-//     Aufrufe ohne Get, Literale nach ihrem Wert (0.1 → Rate) bzw. Typ (#452).
-//   - Literaltypen: Gleitkomma Double, ganze Zahl Integer, String string.
-//   - Kopf, Deklaration in der Klasse und Rumpf bzw. freie Routine davor.
-// Typen der übrigen Argumente, Rückgabetyp und Zielklasse bringt
-// Editing.Refactorings über die Namensauflösung mit.
+﻿/// <summary>Methode aus Aufruf anlegen, Teil ohne Namensauflösung.</summary>
+/// <remarks>
+/// Methode aus Aufruf anlegen (#472, ARG-073), Teil ohne Namensauflösung:
+///   - Site: Aufruf eines Namens am Cursor (auf dem Namen oder direkt hinter
+///     seiner "("), mit Qualifizierer, Argumenten und Umgebung: eigene
+///     Anweisung (Prozedur), rechte Seite einer Zuweisung, Bedingung (Boolean)
+///     oder sonst ein Ausdruck. Fehlt die ")" noch (Auslöser "("), zählen die
+///     Argumente bis zum Ende der Zeile bzw. Anweisung.
+///   - Parameternamen aus den Argumenten: Variablen ohne F-, A- bzw. L-Präfix,
+///     Aufrufe ohne Get, Literale nach ihrem Wert (0.1 → Rate) bzw. Typ (#452).
+///   - Literaltypen: Gleitkomma Double, ganze Zahl Integer, String string.
+///   - Kopf, Deklaration in der Klasse und Rumpf bzw. freie Routine davor.
+/// Typen der übrigen Argumente, Rückgabetyp und Zielklasse bringt
+/// Editing.Refactorings über die Namensauflösung mit.</remarks>
+unit Editing.CreateMethod;
 
 interface
 

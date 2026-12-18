@@ -1,13 +1,14 @@
-﻿unit Editing.DatabaseCommands;
-
-// Schnellbefehle für Datenbankcode (#302) im Rahmen aus #293:
-//   /sql Q select … where Nr = :Nr   SQL.Text und je Parameter eine ParamByName-Zeile
-//   /params Q                        fehlende ParamByName-Zeilen ergänzen, überzählige melden
-//   /loop DS                         Datensatzschleife mit DisableControls und Next
-//   /transaction Con                 Transaktion mit Commit und Rollback
-// Der Typ der Variable wählt die Variante: ADO (Parameters, BeginTrans),
-// dbExpress (TDBXTransaction), IBX (DefaultTransaction), sonst der Weg über
-// TDataSet bzw. FireDAC. SQL steht immer als Text, Werte nur über Parameter.
+﻿/// <summary>Schnellbefehle für Datenbankcode wie /sql und /params.</summary>
+/// <remarks>
+/// Schnellbefehle für Datenbankcode (#302) im Rahmen aus #293:
+///   /sql Q select … where Nr = :Nr   SQL.Text und je Parameter eine ParamByName-Zeile
+///   /params Q                        fehlende ParamByName-Zeilen ergänzen, überzählige melden
+///   /loop DS                         Datensatzschleife mit DisableControls und Next
+///   /transaction Con                 Transaktion mit Commit und Rollback
+/// Der Typ der Variable wählt die Variante: ADO (Parameters, BeginTrans),
+/// dbExpress (TDBXTransaction), IBX (DefaultTransaction), sonst der Weg über
+/// TDataSet bzw. FireDAC. SQL steht immer als Text, Werte nur über Parameter.</remarks>
+unit Editing.DatabaseCommands;
 
 interface
 

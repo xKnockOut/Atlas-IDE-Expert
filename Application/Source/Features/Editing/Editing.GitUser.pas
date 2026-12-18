@@ -1,9 +1,11 @@
-﻿unit Editing.GitUser;
-
-// Name aus git config user.name für /todo -o (#297): sucht vom Ordner der
-// Datei aufwärts nach .git/config, danach die .gitconfig im Benutzerordner.
-// Gelesen wird über eine Funktion, damit der Editorpuffer bzw. Testdaten
-// zählen; git selbst wird nicht gestartet.
+﻿/// <summary>Name aus git config user.name für /todo -o, gesucht vom Ordner der Datei aufwärts, dann in der .gitconfig
+/// des Benutzers.</summary>
+/// <remarks>
+/// Name aus git config user.name für /todo -o (#297): sucht vom Ordner der
+/// Datei aufwärts nach .git/config, danach die .gitconfig im Benutzerordner.
+/// Gelesen wird über eine Funktion, damit der Editorpuffer bzw. Testdaten
+/// zählen; git selbst wird nicht gestartet.</remarks>
+unit Editing.GitUser;
 
 interface
 

@@ -1,7 +1,8 @@
-﻿unit Editing.Inlining.Method.Names;
-
-// „Methode einbetten“ (#103, Teil A): Namen – fremde und verdeckte Namen prüfen, lokale Namen und Result
-// umbenennen (#3096: aus Editing.Inlining.Method.Rewrite gelöst).
+﻿/// <summary>„Methode einbetten“: fremde und verdeckte Namen prüfen, lokale Namen und Result umbenennen.</summary>
+/// <remarks>
+/// „Methode einbetten“ (#103, Teil A): Namen – fremde und verdeckte Namen prüfen, lokale Namen und Result
+/// umbenennen (#3096: aus Editing.Inlining.Method.Rewrite gelöst).</remarks>
+unit Editing.Inlining.Method.Names;
 
 interface
 
@@ -15,23 +16,36 @@ type
   /// <summary>Namen von „Methode einbetten“: fremde Namen prüfen, lokale Namen umbenennen.</summary>
   TMethodInlinerNames = class(TMethodInlinerChecks)
   protected
+    /// <summary>Sammelt die Namen, die in der aufrufenden Routine und ihren äußeren Routinen schon vergeben
+    /// sind.</summary>
     procedure CollectTaken;
     procedure CollectOwnIdentifiers(AList: TList<TSyntaxNode>);
     function LocalIndexOf(ANode: TSyntaxNode): Integer;
+    /// <summary>Index der lokalen Konstante AName; -1 ohne.</summary>
     function ConstantIndex(const AName: string): Integer;
     function ForeignNamesIssue: string;
+    /// <summary>Grund, wenn der Name ANode an der Aufrufstelle etwas anderes bedeutet oder nicht sichtbar ist; ''
+    /// sonst.</summary>
     function ForeignNameIssue(ANode: TSyntaxNode): string;
+    /// <summary>Vermerkt, dass der var- bzw. out-Parameter mit dem Index AIndex an ANode geschrieben wird.</summary>
     procedure NoteParameterWrite(ANode: TSyntaxNode; AIndex: Integer);
     function OutsideNameIssue(ANode: TSyntaxNode): string;
+    /// <summary>Grund, wenn ANode an der Aufrufstelle anders aufgelöst wird als in der Methode (AFound); ''
+    /// sonst.</summary>
     function MeaningIssue(ANode: TSyntaxNode; const AFound: TInlineMeaning): string;
+    /// <summary>Grund, wenn das Mitglied ANode über den Empfänger nicht sichtbar wäre oder verdeckt würde; ''
+    /// sonst.</summary>
     function MemberIssue(ANode: TSyntaxNode; const AFound, AAtCall: TInlineMeaning): string;
+    /// <summary>True, wenn das Mitglied an der Aufrufstelle sichtbar ist; private nur in der eigenen Klasse.</summary>
     function Visible(const AMeaning: TInlineMeaning): Boolean;
     procedure NoteMutations;
     function SameType(ATypeNode: TSyntaxNode): Boolean;
     function TypesIssue: string;
     procedure RenameLocals;
     procedure RenameDeclarations;
+    /// <summary>Benennt die lokale Deklaration mit dem Index AIndex um.</summary>
     procedure RenameInDeclaration(AIndex: Integer);
+    /// <summary>Ersetzt das Token AIndex des Methodentexts durch AText.</summary>
     procedure ReplaceToken(AIndex: Integer; const AText: string);
     procedure RenameResult;
   end;

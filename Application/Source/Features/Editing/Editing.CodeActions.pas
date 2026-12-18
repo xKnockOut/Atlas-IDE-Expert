@@ -1,12 +1,13 @@
-﻿unit Editing.CodeActions;
-
-// Code-Aktionen ohne Protokollbezug (#42, #147):
-//   - Korrekturen der Regeltreffer: Rules.CodeActions
-//   - try/finally ergänzen: Atlas.Common.Pascal.TryFinally
-//   - uses-Aktionen (#284): fehlende Unit ergänzen, ungenutzte entfernen,
-//     ins implementation verschieben (Logik in Semantics.UsesActions)
-//   - Zuweisungen umkehren (#313, Logik in Editing.AssignmentSwap)
-//   - "Als String-Literal" und "Als Klartext kopieren" (#312, Logik in Editing.StringLiterals)
+﻿/// <summary>Code-Aktionen ohne Protokollbezug.</summary>
+/// <remarks>
+/// Code-Aktionen ohne Protokollbezug (#42, #147):
+///   - Korrekturen der Regeltreffer: Rules.CodeActions
+///   - try/finally ergänzen: Atlas.Common.Pascal.TryFinally
+///   - uses-Aktionen (#284): fehlende Unit ergänzen, ungenutzte entfernen,
+///     ins implementation verschieben (Logik in Semantics.UsesActions)
+///   - Zuweisungen umkehren (#313, Logik in Editing.AssignmentSwap)
+///   - "Als String-Literal" und "Als Klartext kopieren" (#312, Logik in Editing.StringLiterals)</remarks>
+unit Editing.CodeActions;
 
 interface
 

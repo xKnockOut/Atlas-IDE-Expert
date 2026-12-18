@@ -1,18 +1,19 @@
-﻿unit Editing.BoundaryTests.Protocol;
-
-// Grenzfälle als [TestCase] in die Testunit übernehmen (#2173). Befehl atlas.server.boundaryTests
-// [uri, zeile, fälle, kommentar?, platzhalter?]:
-//   uri, zeile: die Routine in der Unit (zeile 0-basiert, irgendwo in der Routine);
-//   fälle: [{name, values: [..Werte aller Parameter..], expected}], expected '' bei Prozeduren;
-//   kommentar (optional): Zeile über den Fällen ohne //, etwa „heutiges Verhalten, nicht geprüft“;
-//   platzhalter (optional, true): fehlendes expected bekommt den Platzhalter des Ergebnistyps (für „Heutiges
-//   Ergebnis übernehmen“, das danach die Werte des Laufs einträgt); sonst ist ein fehlendes expected ein Grund.
-// Bei Prozeduren entfällt expected.
-// Gibt es in der Testunit schon die Testmethode Test<Routine>Cases mit [TestCase], kommen die Fälle als neue
-// Zeilen dazu (wie die TestCase-Tabelle, #1879); sonst entsteht sie mit Parametern der Routine und AExpected.
-// Antwort: { uri, method, appended, edit: WorkspaceEdit | null, reason }. Ein Edit für die ganze Testunit: ein
-// Rückgängig-Schritt im Editor. DUnitX kennt in den Werten keine Anführung; das Trennzeichen ist das erste aus
-// , ; | #, das in keinem Wert vorkommt.
+﻿/// <summary>Grenzfälle als [TestCase] in die Testunit übernehmen.</summary>
+/// <remarks>
+/// Grenzfälle als [TestCase] in die Testunit übernehmen (#2173). Befehl atlas.server.boundaryTests
+/// [uri, zeile, fälle, kommentar?, platzhalter?]:
+///   uri, zeile: die Routine in der Unit (zeile 0-basiert, irgendwo in der Routine);
+///   fälle: [{name, values: [..Werte aller Parameter..], expected}], expected '' bei Prozeduren;
+///   kommentar (optional): Zeile über den Fällen ohne //, etwa „heutiges Verhalten, nicht geprüft“;
+///   platzhalter (optional, true): fehlendes expected bekommt den Platzhalter des Ergebnistyps (für „Heutiges
+///   Ergebnis übernehmen“, das danach die Werte des Laufs einträgt); sonst ist ein fehlendes expected ein Grund.
+/// Bei Prozeduren entfällt expected.
+/// Gibt es in der Testunit schon die Testmethode Test&lt;Routine&gt;Cases mit [TestCase], kommen die Fälle als neue
+/// Zeilen dazu (wie die TestCase-Tabelle, #1879); sonst entsteht sie mit Parametern der Routine und AExpected.
+/// Antwort: { uri, method, appended, edit: WorkspaceEdit | null, reason }. Ein Edit für die ganze Testunit: ein
+/// Rückgängig-Schritt im Editor. DUnitX kennt in den Werten keine Anführung; das Trennzeichen ist das erste aus
+/// , ; | #, das in keinem Wert vorkommt.</remarks>
+unit Editing.BoundaryTests.Protocol;
 
 interface
 
@@ -62,6 +63,7 @@ type
       APlaceholders: Boolean; out AReason: string): Boolean; static;
     /// <summary>Fälle aus dem JSON der Anfrage.</summary>
     class function CasesFromJson(AArray: TJSONArray): TArray<TBoundaryTestCase>; static;
+    /// <summary>Befehl atlas.server.boundaryTests: Entwurf der Testfälle in der Testunit.</summary>
     class function Execute(ATestUnits: TTestUnitsProtocol; const AArguments: TJSONArray): TJSONValue; static;
   end;
 

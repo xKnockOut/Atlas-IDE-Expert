@@ -1,7 +1,8 @@
-﻿unit Editing.Composition;
-
-// Erzeugt die Schnittstellen, die Editing anderen Teilen des Servers anbietet (Editing.Contract.*).
-// Die Shell gibt sie an die Host-Adapter (Shell.Composition.Mcp).
+﻿/// <summary>Erzeugt die Schnittstellen, die Editing anderen Teilen des Servers anbietet.</summary>
+/// <remarks>
+/// Erzeugt die Schnittstellen, die Editing anderen Teilen des Servers anbietet (Editing.Contract.*).
+/// Die Shell gibt sie an die Host-Adapter (Shell.Composition.Mcp).</remarks>
+unit Editing.Composition;
 
 interface
 

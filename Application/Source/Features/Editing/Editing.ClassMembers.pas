@@ -1,19 +1,20 @@
-﻿unit Editing.ClassMembers;
-
-// Gemeinsame Bausteine für Klassenmitglieder: Vorfahren, Mitglieder und Rümpfe
-// einer Klasse in der Unit und der Setter mit Änderungsprüfung. Die Schnellbefehle
-// /prop und /changed (#294, #320) und die kontextabhängigen Code-Vorlagen der
-// Vervollständigung (#51) nutzen denselben Erzeuger, damit das Ergebnis gleich
-// aussieht:
-//
-//   if FName <> Value then
-//   begin
-//     FName := Value;
-//     Invalidate;
-//   end;
-//
-// Benachrichtigt wird mit Invalidate bei Controls, sonst mit Changed bzw. DoChange,
-// wenn die Klasse sie deklariert; ohne beides bleibt es bei der Prüfung.
+﻿/// <summary>Gemeinsame Bausteine für Klassenmitglieder: Vorfahren, Mitglieder, Rümpfe und Setter.</summary>
+/// <remarks>
+/// Gemeinsame Bausteine für Klassenmitglieder: Vorfahren, Mitglieder und Rümpfe
+/// einer Klasse in der Unit und der Setter mit Änderungsprüfung. Die Schnellbefehle
+/// /prop und /changed (#294, #320) und die kontextabhängigen Code-Vorlagen der
+/// Vervollständigung (#51) nutzen denselben Erzeuger, damit das Ergebnis gleich
+/// aussieht:
+///
+///   if FName &lt;&gt; Value then
+///   begin
+///     FName := Value;
+///     Invalidate;
+///   end;
+///
+/// Benachrichtigt wird mit Invalidate bei Controls, sonst mit Changed bzw. DoChange,
+/// wenn die Klasse sie deklariert; ohne beides bleibt es bei der Prüfung.</remarks>
+unit Editing.ClassMembers;
 
 interface
 

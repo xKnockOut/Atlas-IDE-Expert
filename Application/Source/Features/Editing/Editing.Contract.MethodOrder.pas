@@ -1,8 +1,9 @@
-﻿unit Editing.Contract.MethodOrder;
-
-// Prüfung der Methodenordnung je Typ (#1840), die Editing anderen Features anbietet (API). Abnehmer ist die
-// Prüfregel method-order über den Host-Adapter Adapters.Checks.Refactorings; erzeugt in
-// Editing.Composition.
+﻿/// <summary>Prüfung der Methodenordnung je Typ für andere Features.</summary>
+/// <remarks>
+/// Prüfung der Methodenordnung je Typ (#1840), die Editing anderen Features anbietet (API). Abnehmer ist die
+/// Prüfregel method-order über den Host-Adapter Adapters.Checks.Refactorings; erzeugt in
+/// Editing.Composition.</remarks>
+unit Editing.Contract.MethodOrder;
 
 interface
 

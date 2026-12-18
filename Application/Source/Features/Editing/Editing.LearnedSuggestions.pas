@@ -1,20 +1,22 @@
-﻿unit Editing.LearnedSuggestions;
-
-// Gelernte Vorschläge aus dem eigenen Code (#1890, ohne KI): Steht die
-// Schreibmarke in einer leeren Zeile nach einem Auslöser (Konstruktor,
-// BeginUpdate, Enter …, siehe Atlas.Common.Index.Extractor.Patterns), sucht
-// Suggest in den Folgemustern der Projekt-Units, was dort meist folgt, und
-// schreibt es mit Subjekt und Argument des Auslösers als fertige Zeilen.
-// - Ein Muster gilt ab MinCount Stellen und einem Anteil von MinShare Prozent
-//   an allen Stellen seines Auslösers. Adjust verschiebt den Anteil je Muster
-//   (Lernen aus der Nutzung im Plugin: oft verworfen sinkt, oft übernommen
-//   steigt); Muster aus atlas.json ("suggestions.patterns") zählen als 100 %.
-// - Der genaueste Schlüssel zuerst: "$S := TFoo.Create" vor "$S := $T.Create".
-// - Vor dem Liefern läuft der Vorschlag durch den Parser (keine neuen
-//   Syntaxfehler) und die Namensprüfung (jeder Bezeichner steht in der Datei
-//   oder im Index); sonst kein Vorschlag.
-// - Folgt auf den Auslöser schon ein try oder while, schlägt Atlas nichts vor.
-// Reine Funktionen über Syntaxbaum und Index-Einträgen, threadsicher.
+﻿/// <summary>Gelernte Vorschläge aus dem eigenen Code ohne KI: nach einem Auslöser wie BeginUpdate die übliche
+/// Folgezeile vorschlagen.</summary>
+/// <remarks>
+/// Gelernte Vorschläge aus dem eigenen Code (#1890, ohne KI): Steht die
+/// Schreibmarke in einer leeren Zeile nach einem Auslöser (Konstruktor,
+/// BeginUpdate, Enter …, siehe Atlas.Common.Index.Extractor.Patterns), sucht
+/// Suggest in den Folgemustern der Projekt-Units, was dort meist folgt, und
+/// schreibt es mit Subjekt und Argument des Auslösers als fertige Zeilen.
+/// - Ein Muster gilt ab MinCount Stellen und einem Anteil von MinShare Prozent
+///   an allen Stellen seines Auslösers. Adjust verschiebt den Anteil je Muster
+///   (Lernen aus der Nutzung im Plugin: oft verworfen sinkt, oft übernommen
+///   steigt); Muster aus atlas.json ("suggestions.patterns") zählen als 100 %.
+/// - Der genaueste Schlüssel zuerst: "$S := TFoo.Create" vor "$S := $T.Create".
+/// - Vor dem Liefern läuft der Vorschlag durch den Parser (keine neuen
+///   Syntaxfehler) und die Namensprüfung (jeder Bezeichner steht in der Datei
+///   oder im Index); sonst kein Vorschlag.
+/// - Folgt auf den Auslöser schon ein try oder while, schlägt Atlas nichts vor.
+/// Reine Funktionen über Syntaxbaum und Index-Einträgen, threadsicher.</remarks>
+unit Editing.LearnedSuggestions;
 
 interface
 
@@ -61,6 +63,8 @@ type
     AdjustBy: TArray<Integer>;
     /// <summary>Eigene Muster aus atlas.json.</summary>
     Team: TArray<TSuggestionPattern>;
+    /// <summary>Vorgaben: mindestens 5 Fundstellen und 70 % Anteil, Einrückung 2 Leerzeichen, ohne
+    /// Anpassungen.</summary>
     class function Default: TLearnedOptions; static;
     /// <summary>Verschiebung für AId; 0 ohne Eintrag.</summary>
     function AdjustOf(const AId: string): Integer;
@@ -83,6 +87,7 @@ type
   TLearnedProject = record
     Units: TArray<TUnitIndex>;
     Known: TLearnedNameCheck;
+    /// <summary>Projekt aus den Unit-Indizes AUnits; AKnown prüft, ob ein Name bekannt ist.</summary>
     class function Create(const AUnits: TArray<TUnitIndex>; const AKnown: TLearnedNameCheck): TLearnedProject;
       static;
   end;
@@ -92,6 +97,8 @@ type
     /// <summary>Muster mit weniger Stellen zeigt die Liste der gelernten Vorschläge nicht.</summary>
     cMinListed = 2;
   public
+    /// <summary>Kennung eines Musters: Auslöser und Folge kleingeschrieben, Zeilenumbrüche der Folge als „ /
+    /// “.</summary>
     class function IdOf(const ATrigger, AFollow: string): string; static;
     /// <summary>Vorlage AFollow in einer Zeile für Listen: Einrückung weg, Rumpf als "…".</summary>
     class function Display(const AFollow: string): string; static;

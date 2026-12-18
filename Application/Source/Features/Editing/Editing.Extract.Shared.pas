@@ -1,9 +1,11 @@
-﻿unit Editing.Extract.Shared;
-
-// Gemeinsame Teile der Extrahieren-Aktionen (#50, #980), die Editing.Extract und
-// Editing.Extract.Method brauchen: Optionen und Typprobe, Auswahl auf Token zuschneiden, Sperren
-// (anonyme Methode, with, asm), Typ eines Ausdrucks, Kopf der neuen Routine samt Deklaration in der Klasse und
-// die Signatur der neuen Routine (Parameter, Argumente, lokale Variablen und Konstanten).
+﻿/// <summary>Gemeinsame Teile der Extrahieren-Aktionen: Optionen, Typprobe, Auswahl auf Token zuschneiden und die
+/// Signatur der neuen Routine.</summary>
+/// <remarks>
+/// Gemeinsame Teile der Extrahieren-Aktionen (#50, #980), die Editing.Extract und
+/// Editing.Extract.Method brauchen: Optionen und Typprobe, Auswahl auf Token zuschneiden, Sperren
+/// (anonyme Methode, with, asm), Typ eines Ausdrucks, Kopf der neuen Routine samt Deklaration in der Klasse und
+/// die Signatur der neuen Routine (Parameter, Argumente, lokale Variablen und Konstanten).</remarks>
+unit Editing.Extract.Shared;
 
 interface
 
@@ -57,6 +59,8 @@ type
     Duplicates: Boolean;
     /// <summary>Wunschname der neuen Methode (MCP extract_method); '' ExtractedMethod.</summary>
     MethodName: string;
+    /// <summary>Vorgaben: Inline-Variablen, Standardstil, ohne Typprobe und Namenspräfixe, ohne Suche nach gleichen
+    /// Stellen.</summary>
     class function Default: TExtractOptions; static;
   end;
 
@@ -91,6 +95,8 @@ type
     FTree: TSyntaxTree;
     FOptions: TExtractOptions;
   public
+    /// <summary>Lauf über den Text AText mit seinem Syntaxbaum ATree (gehört dem Aufrufer) und den Optionen
+    /// AOptions.</summary>
     constructor Create(const AText: string; ATree: TSyntaxTree; const AOptions: TExtractOptions);
   end;
 
@@ -106,6 +112,7 @@ type
     /// <summary>Nicht leere Auswahl ARange, auf Token zugeschnitten.</summary>
     class function Selection(const AText: string; ATree: TSyntaxTree; const ARange: TTextRange;
       out AStart, AEnd: Integer): Boolean; static;
+    /// <summary>True, wenn ANode ganz im Offsetbereich AStart..AEnd liegt.</summary>
     class function InSelection(ANode: TSyntaxNode; AStart, AEnd: Integer): Boolean; static;
     /// <summary>Kommentar, Direktive oder ";": zählt am Rand und zwischen Anweisungen nicht.</summary>
     class function IsFiller(const AToken: TPascalToken): Boolean; static;
@@ -148,8 +155,11 @@ type
     FVarLines: string;
     FConstLines: string;
     FEdits: TArray<TTextEdit>;
+    /// <summary>var- und const-Abschnitt der neuen Routine; '' ohne Einträge.</summary>
     function Declarations: string;
   public
+    /// <summary>Signatur für die Routine ARoutine im Text AText; Einrückung und Zeilenumbruch nach AOptions und
+    /// Text.</summary>
     constructor Create(const AText: string; ATree: TSyntaxTree; ARoutine: TSyntaxNode;
       const AOptions: TExtractOptions);
     /// <summary>Typ von ALocal, notfalls über die Typprobe (uses-Eintrag in Edits); False, wenn unbekannt.
@@ -157,6 +167,7 @@ type
     function LocalType(const ALocal: TRoutineLocal; out AType: string): Boolean;
     /// <summary>Lokale Konstante wörtlich in den const-Abschnitt der neuen Routine.</summary>
     procedure AddConstant(const ALocal: TRoutineLocal);
+    /// <summary>Lokale Variable AName vom Typ AType für den var-Abschnitt der neuen Routine.</summary>
     procedure AddVariable(const AName, AType: string);
     /// <summary>AModifier z. B. 'const ', 'var ' oder ''.</summary>
     procedure AddParameter(const AModifier, AName, AType: string);
@@ -169,6 +180,7 @@ type
     function RoutineText(const AHead, ABody, ABodyIndent: string): string;
     /// <summary>Kopf AHead mit var- und const-Abschnitt: vergleicht neue Routinen ohne Rumpf (#2054).</summary>
     function Key(const AHead: string): string;
+    /// <summary>Zusätzliche Edits (z. B. uses-Eintrag der Typprobe), die mit der Aktion angewendet werden.</summary>
     property Edits: TArray<TTextEdit> read FEdits write FEdits;
   end;
 

@@ -1,19 +1,21 @@
-﻿unit Editing.Extract.Duplicates;
-
-// „Methode extrahieren“ mit gleichen Stellen (#2054): Nach dem Plan für die Auswahl sucht die Unit in allen
-// Routinen der Unit Anweisungsfolgen, die der Auswahl textgleich sind (Normalform: Token ohne Kommentare,
-// Groß-/Kleinschreibung egal, Direktiven zählen mit), nur über ganze Anweisungen derselben Anweisungsliste und
-// ohne Überlappung. Verglichen wird erst das erste Token, dann die Normalform.
-// Eine Fundstelle gilt nur, wenn derselbe Plan an ihr dieselbe neue Methode ergäbe: gleicher Kopf (also dieselbe
-// Klasse bzw. Ebene), gleiche Parameter mit gleicher Art und gleichem Typ, gleiche lokale Variablen und
-// Konstanten. Das deckt die Bedeutung der Namen ab: Ein lokaler Name, der an der Fundstelle ein Feld verdeckt
-// (oder umgekehrt), ändert die Parameterliste; ein with-Rumpf, eine anonyme Methode oder ein Sprung an der
-// Fundstelle lässt den Plan scheitern.
-// Stellen in derselben Routine beeinflussen einander: Nach dem Ersetzen greift dort nur noch der Aufruf zu. Darum
-// rechnet die Unit die Parameterarten so lange neu, bis sie sich nicht mehr ändern (Fixpunkt); weichen Stellen
-// ab, fallen sie heraus.
-// Ergebnis ist eine Code-Aktion mit abwählbaren Teilen (TCodeAction.Choices): je Fundstelle der Aufruf; das
-// Entfernen lokaler Variablen einer Routine gilt nur, wenn alle Fundstellen dieser Routine gewählt sind.
+﻿/// <summary>„Methode extrahieren“ mit gleichen Stellen: sucht in allen Routinen der Unit Anweisungsfolgen wie die
+/// Auswahl und ersetzt sie wahlweise mit.</summary>
+/// <remarks>
+/// „Methode extrahieren“ mit gleichen Stellen (#2054): Nach dem Plan für die Auswahl sucht die Unit in allen
+/// Routinen der Unit Anweisungsfolgen, die der Auswahl textgleich sind (Normalform: Token ohne Kommentare,
+/// Groß-/Kleinschreibung egal, Direktiven zählen mit), nur über ganze Anweisungen derselben Anweisungsliste und
+/// ohne Überlappung. Verglichen wird erst das erste Token, dann die Normalform.
+/// Eine Fundstelle gilt nur, wenn derselbe Plan an ihr dieselbe neue Methode ergäbe: gleicher Kopf (also dieselbe
+/// Klasse bzw. Ebene), gleiche Parameter mit gleicher Art und gleichem Typ, gleiche lokale Variablen und
+/// Konstanten. Das deckt die Bedeutung der Namen ab: Ein lokaler Name, der an der Fundstelle ein Feld verdeckt
+/// (oder umgekehrt), ändert die Parameterliste; ein with-Rumpf, eine anonyme Methode oder ein Sprung an der
+/// Fundstelle lässt den Plan scheitern.
+/// Stellen in derselben Routine beeinflussen einander: Nach dem Ersetzen greift dort nur noch der Aufruf zu. Darum
+/// rechnet die Unit die Parameterarten so lange neu, bis sie sich nicht mehr ändern (Fixpunkt); weichen Stellen
+/// ab, fallen sie heraus.
+/// Ergebnis ist eine Code-Aktion mit abwählbaren Teilen (TCodeAction.Choices): je Fundstelle der Aufruf; das
+/// Entfernen lokaler Variablen einer Routine gilt nur, wenn alle Fundstellen dieser Routine gewählt sind.</remarks>
+unit Editing.Extract.Duplicates;
 
 interface
 
@@ -51,11 +53,16 @@ type
     function PrepareMain: Boolean;
     /// <summary>Normalform von ANode; für die erste Anweisung (AFirst) '' ohne passendes erstes Token.</summary>
     function Normal(ANode: TSyntaxNode; AFirst: Boolean): string;
+    /// <summary>True, wenn AWindow die Auswahl oder eine schon gefundene Stelle überlappt.</summary>
     function Overlaps(const AWindow: TExtractWindow): Boolean;
     /// <summary>Folge ab Kind AFirst von AParent passt zum Muster.</summary>
     function Matches(AParent: TSyntaxNode; AFirst: Integer): Boolean;
+    /// <summary>Nimmt die Folge ab Kind AFirst von AParent als Stelle auf, wenn sie nichts Gefundenes überlappt und in
+    /// einer Routine liegt.</summary>
     procedure AddCandidate(AParent: TSyntaxNode; AFirst: Integer);
+    /// <summary>Prüft jede Folge in den direkten Kindern von AParent gegen das Muster.</summary>
     procedure SearchList(AParent: TSyntaxNode);
+    /// <summary>Sucht rekursiv in ANode und allen Nachfahren nach passenden Folgen.</summary>
     procedure Search(ANode: TSyntaxNode);
     /// <summary>Weitere Stellen in ARoutine außer AWindow (die Auswahl eingeschlossen).</summary>
     function OthersIn(ARoutine: TSyntaxNode; const AWindow: TExtractWindow): TArray<TExtractWindow>;
@@ -65,9 +72,15 @@ type
     /// <summary>Eine Runde: Auswahl mit AAssumed planen, Fundstellen gegen ihren Plan prüfen; True, wenn sich
     /// nichts geändert hat.</summary>
     function Round(var AAssumed: TArray<TExtractParameter>): Boolean;
+    /// <summary>Wiederholt Round, bis sich nichts mehr ändert (höchstens Zahl der Stellen plus Reserve); False, wenn
+    /// keine Stelle bleibt.</summary>
     function Settle: Boolean;
+    /// <summary>Entfernt die Stelle mit dem Index AIndex aus den Funden.</summary>
     procedure Remove(AIndex: Integer);
+    /// <summary>Indizes der Funde, die in ARoutine liegen.</summary>
     function ChoicesIn(ARoutine: TSyntaxNode): TArray<Integer>;
+    /// <summary>Code-Aktion mit einer Wahl je Stelle: Edits der Auswahl, je Stelle der Aufruf und die lokalen
+    /// Änderungen je Routine, Titel mit der Zahl der Stellen.</summary>
     function BuildAction: TCodeAction;
   public
     /// <summary>Plant die Auswahl ARange samt gleichen Stellen; False, wenn es keine gibt (Grund in AReason).

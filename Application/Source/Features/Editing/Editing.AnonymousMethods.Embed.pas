@@ -1,10 +1,11 @@
-﻿unit Editing.AnonymousMethods.Embed;
-
-// Als anonyme Methode einbetten (#680): Eine private Methode, die genau einmal als Wert an ein
-// reference to übergeben oder zugewiesen und nie aufgerufen wird, steht an der Übergabe als anonyme
-// Methode; die Methode entfällt. Nur im Rumpf einer Methode derselben Klasse und nicht für Methoden,
-// die in der Formulardatei stehen. Nicht angeboten, wenn ein Name des Aufrufers einen Namen des Rumpfs
-// verdeckt.
+﻿/// <summary>Als anonyme Methode einbetten: eine private Methode, die genau einmal als Wert übergeben wird.</summary>
+/// <remarks>
+/// Als anonyme Methode einbetten (#680): Eine private Methode, die genau einmal als Wert an ein
+/// reference to übergeben oder zugewiesen und nie aufgerufen wird, steht an der Übergabe als anonyme
+/// Methode; die Methode entfällt. Nur im Rumpf einer Methode derselben Klasse und nicht für Methoden,
+/// die in der Formulardatei stehen. Nicht angeboten, wenn ein Name des Aufrufers einen Namen des Rumpfs
+/// verdeckt.</remarks>
+unit Editing.AnonymousMethods.Embed;
 
 interface
 
@@ -35,24 +36,35 @@ type
     FReference: TSyntaxNode;
     FCaller: TSyntaxNode;
     function RoutineReason: string;
+    /// <summary>Grund, warum sich die Methode nach ihrem Kopf nicht einbetten lässt; '' wenn doch.</summary>
     function HeaderReason: string;
     function FindDeclaration: string;
+    /// <summary>Grund, warum sich die Methode nach ihrer Deklaration nicht einbetten lässt (nicht privat und weitere);
+    /// '' wenn doch.</summary>
     function DeclarationReason: string;
     function BodyReason: string;
+    /// <summary>Grund, warum sich die Methode nach ihren Parametern nicht einbetten lässt; '' wenn doch.</summary>
     function ParameterReason: string;
     function IsIgnoredReference(ANode: TSyntaxNode): Boolean;
     function ReferenceProblem(ANode: TSyntaxNode; var AReferences: TArray<TSyntaxNode>): string;
+    /// <summary>Verweise auf die Methode in AReferences; Grund, wenn es nicht genau einer ist, sonst ''.</summary>
     function CollectReferences(out AReferences: TArray<TSyntaxNode>): string;
     function ReferenceReason: string;
+    /// <summary>Grund, warum das Ziel des Verweises keine anonyme Methode aufnimmt; '' wenn doch.</summary>
     function TargetReason: string;
+    /// <summary>Grund, warum die Routine mit dem Verweis nicht passt; '' wenn doch.</summary>
     function CallerReason: string;
     function ScopeReason(const AName: string): string;
     function ShadowReason: string;
     function MovedText(const ALineBreak: string): string;
+    /// <summary>Code-Aktion, die die Methode an der Stelle des Verweises einbettet und ihre Deklaration und ihren Rumpf
+    /// entfernt.</summary>
     function Action: TCodeAction;
   public
+    /// <summary>Einbetten mit der Eingabe AInput.</summary>
     constructor Create(const AInput: TAnonymousInput);
     destructor Destroy; override;
+    /// <summary>Code-Aktion in AAction; False mit dem Grund in AReason.</summary>
     function Run(out AAction: TCodeAction; out AReason: string): Boolean;
     /// <summary>Einbetten für AInput in einem Zug: anlegen, Run, freigeben.</summary>
     class function Execute(const AInput: TAnonymousInput; out AAction: TCodeAction; out AReason: string): Boolean;

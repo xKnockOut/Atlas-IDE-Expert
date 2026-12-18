@@ -1,8 +1,9 @@
-﻿unit Editing.Contract.CompilerFixes;
-
-// Schnellkorrekturen für Compilermeldungen (#549) als Schnittstelle für andere Teile des Servers: Ein Host-Adapter
-// reicht sie an Konsumenten wie die MCP-Werkzeuge weiter (Adapters.Mcp.CompilerFixes). Erzeugt in
-// Editing.Composition; umgesetzt mit TCompilerFixes (Editing.CompilerFixes).
+﻿/// <summary>Schnellkorrekturen für Compilermeldungen als Schnittstelle für andere Teile des Servers.</summary>
+/// <remarks>
+/// Schnellkorrekturen für Compilermeldungen (#549) als Schnittstelle für andere Teile des Servers: Ein Host-Adapter
+/// reicht sie an Konsumenten wie die MCP-Werkzeuge weiter (Adapters.Mcp.CompilerFixes). Erzeugt in
+/// Editing.Composition; umgesetzt mit TCompilerFixes (Editing.CompilerFixes).</remarks>
+unit Editing.Contract.CompilerFixes;
 
 interface
 
@@ -17,6 +18,7 @@ type
     Line: Integer;
     Column: Integer;
     Text: string;
+    /// <summary>Meldung mit Code ACode an ALine und AColumn mit dem Text AText.</summary>
     class function Create(const ACode: string; ALine, AColumn: Integer; const AText: string): TFixMessage; static;
   end;
 

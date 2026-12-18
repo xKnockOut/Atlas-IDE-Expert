@@ -1,18 +1,20 @@
-﻿unit Editing.Formatting.Protocol;
-
-// textDocument/formatting und textDocument/rangeFormatting (#43). Die
-// Einstellungen kommen in drei Ebenen: die FormattingOptions des Editors,
-// darüber .editorconfig und darüber ausdrücklich gesetzte Werte aus
-// "format" in atlas.json. Die Logik liegt in Editing.Formatter.
-// Mit format.sortUses sortiert das Formatieren der ganzen Datei auch die uses wie
-// /sortuses, streicht aber nichts; Formatierungen innerhalb der neu geschriebenen
-// uses-Listen entfallen dann.
-//
-// textDocument/onTypeFormatting führt nach Enter Schnellbefehle wie "/uses Unit"
-// über das Register aus (#293, "slashCommands"; #254 "usesCommand" bleibt Alias).
-// Den Blockabschluss aus #179 gibt es nicht: Den erledigt die IDE selbst.
-// Nach dem dritten "/" über einer Deklaration entsteht das Gerüst des
-// Dokumentationskommentars (#88, Atlas.Common.Pascal.DocComments).
+﻿/// <summary>textDocument/formatting, rangeFormatting und onTypeFormatting mit Einstellungen aus Editor, .editorconfig
+/// und Server.</summary>
+/// <remarks>
+/// textDocument/formatting und textDocument/rangeFormatting (#43). Die
+/// Einstellungen kommen in drei Ebenen: die FormattingOptions des Editors,
+/// darüber .editorconfig und darüber ausdrücklich gesetzte Werte aus
+/// "format" in atlas.json. Die Logik liegt in Editing.Formatter.
+/// Mit format.sortUses sortiert das Formatieren der ganzen Datei auch die uses wie
+/// /sortuses, streicht aber nichts; Formatierungen innerhalb der neu geschriebenen
+/// uses-Listen entfallen dann.
+///
+/// textDocument/onTypeFormatting führt nach Enter Schnellbefehle wie "/uses Unit"
+/// über das Register aus (#293, "slashCommands"; #254 "usesCommand" bleibt Alias).
+/// Den Blockabschluss aus #179 gibt es nicht: Den erledigt die IDE selbst.
+/// Nach dem dritten "/" über einer Deklaration entsteht das Gerüst des
+/// Dokumentationskommentars (#88, Atlas.Common.Pascal.DocComments).</remarks>
+unit Editing.Formatting.Protocol;
 
 interface
 
@@ -69,15 +71,24 @@ type
     /// <summary>Änderungen für die sortierten uses von ADocument (format.sortUses); False ohne.</summary>
     function SortedUses(const ADocument: ITextDocument; const AUri: string; const AStyle: TFormatStyle;
       out AEdits: TArray<TTextEdit>): Boolean;
+    /// <summary>Beantwortet textDocument/onTypeFormatting nach dem getippten Zeichen; leere Liste ohne Zeichen oder
+    /// offenes Dokument, Fehler ohne textDocument.uri und position.</summary>
     function HandleOnType(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    /// <summary>Formatiert das Dokument, mit AWithRange nur die Zeilen des Bereichs; null ohne offenes Dokument, Fehler
+    /// ohne textDocument.uri.</summary>
     function Handle(const AParams: TJSONValue; AWithRange: Boolean;
       const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    /// <summary>Beantwortet textDocument/formatting für das ganze Dokument.</summary>
     function HandleFormatting(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    /// <summary>Beantwortet textDocument/rangeFormatting für den Bereich aus den Parametern.</summary>
     function HandleRangeFormatting(const AParams: TJSONValue;
       const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   public
+    /// <summary>Protokoll über den Dokumentspeicher AStore, die Stilquelle ASettingsProvider und AReadFile zum Lesen
+    /// von .editorconfig.</summary>
     constructor Create(const AStore: IDocumentStore; const ASettingsProvider: TFormatStyleProvider;
       const AReadFile: TEditorConfigReadFile);
+    /// <summary>Meldet die Formatierungsanfragen bei ADispatcher an; sie laufen nebenläufig.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>documentOnTypeFormattingProvider: ausgelöst durch Enter und "/" (#88).</summary>
     class function OnTypeCapability: TJSONObject; static;

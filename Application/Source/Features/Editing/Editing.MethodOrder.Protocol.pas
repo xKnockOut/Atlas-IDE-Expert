@@ -1,24 +1,25 @@
-﻿unit Editing.MethodOrder.Protocol;
-
-// Befehl atlas.server.methodOrder (#660): Methodenrümpfe im
-// implementation-Teil in Deklarationsreihenfolge.
-// Argumente: [uri, {mode: "grouped"|"declaration"|"alphabetical"|"off",
-//                   scope: "all"|"new", before: "…"}]
-//   - scope "all" ordnet alle Rümpfe der Unit (Befehl im Plugin),
-//   - scope "new" setzt nur die gegenüber "before" neuen Rümpfe an ihre
-//     Stelle (nach der Klassenvervollständigung der IDE oder einer
-//     Atlas-Aktion).
-// Antwort (Zeilen und Zeichen ab 0 wie im Protokoll):
-//   {"edits": [{"range": …, "newText": "…"}],
-//    "moves": [{"type": "TKunde", "name": "Speichern", "line": 40,
-//               "newLine": 22, "size": 4, "delta": -3, "fixed": false,
-//               "reason": ""}, …]}
-// "line"/"newLine" ist die Kopfzeile vorher/nachher (-1 bei stehen
-// bleibenden), "size" die Zahl der Zeilen bis zum end; "delta" zählt Rümpfe
-// (negativ = nach oben); "fixed" mit "reason" region, ifdef oder line
-// markiert Rümpfe, die stehen bleiben.
-// Lebenszyklus zuerst und Form des Typkommentars (classCompletion.*, #1834)
-// liefert die Komposition je Datei.
+﻿/// <summary>Befehl atlas.server.methodOrder: Methodenrümpfe im implementation-Teil ordnen.</summary>
+/// <remarks>
+/// Befehl atlas.server.methodOrder (#660): Methodenrümpfe im
+/// implementation-Teil in Deklarationsreihenfolge.
+/// Argumente: [uri, {mode: "grouped"|"declaration"|"alphabetical"|"off",
+///                   scope: "all"|"new", before: "…"}]
+///   - scope "all" ordnet alle Rümpfe der Unit (Befehl im Plugin),
+///   - scope "new" setzt nur die gegenüber "before" neuen Rümpfe an ihre
+///     Stelle (nach der Klassenvervollständigung der IDE oder einer
+///     Atlas-Aktion).
+/// Antwort (Zeilen und Zeichen ab 0 wie im Protokoll):
+///   {"edits": [{"range": …, "newText": "…"}],
+///    "moves": [{"type": "TKunde", "name": "Speichern", "line": 40,
+///               "newLine": 22, "size": 4, "delta": -3, "fixed": false,
+///               "reason": ""}, …]}
+/// "line"/"newLine" ist die Kopfzeile vorher/nachher (-1 bei stehen
+/// bleibenden), "size" die Zahl der Zeilen bis zum end; "delta" zählt Rümpfe
+/// (negativ = nach oben); "fixed" mit "reason" region, ifdef oder line
+/// markiert Rümpfe, die stehen bleiben.
+/// Lebenszyklus zuerst und Form des Typkommentars (classCompletion.*, #1834)
+/// liefert die Komposition je Datei.</remarks>
+unit Editing.MethodOrder.Protocol;
 
 interface
 

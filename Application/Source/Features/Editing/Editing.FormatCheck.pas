@@ -1,17 +1,19 @@
-﻿unit Editing.FormatCheck;
-
-// Formatieren ohne Editor (#1358): derselbe Formatierer wie „Dokument
-// formatieren“ (TFormatter.Edits, #43), für die ganze Datei oder nur für
-// Zeilenbereiche wie textDocument/rangeFormatting (geänderte Zeilen aus Git
-// bzw. SVN). Dazu:
-//   - Abweichungen je Zeile mit Art und Text („Einrückung 3 statt 2“: erst
-//     der Ist-, dann der Sollwert), aus dem Zeilenvergleich von altem und
-//     formatiertem Text
-//   - Syntaxfehler: Eine Datei, die der Parser nicht fehlerfrei liest, wird
-//     nicht formatiert (Ergebnis = Original)
-//   - Stabilität: Ein zweiter Lauf auf dem Ergebnis darf nichts mehr ändern
-// Zeilen außerhalb der Bereiche bleiben Zeichen für Zeichen gleich; die
-// Zeilenumbrüche des Originals bleiben, außer format.endOfLine verlangt andere.
+﻿/// <summary>Formatieren ohne Editor: derselbe Formatierer wie „Dokument formatieren“ für die ganze Datei oder
+/// Zeilenbereiche, mit Beschreibung der Abweichungen.</summary>
+/// <remarks>
+/// Formatieren ohne Editor (#1358): derselbe Formatierer wie „Dokument
+/// formatieren“ (TFormatter.Edits, #43), für die ganze Datei oder nur für
+/// Zeilenbereiche wie textDocument/rangeFormatting (geänderte Zeilen aus Git
+/// bzw. SVN). Dazu:
+///   - Abweichungen je Zeile mit Art und Text („Einrückung 3 statt 2“: erst
+///     der Ist-, dann der Sollwert), aus dem Zeilenvergleich von altem und
+///     formatiertem Text
+///   - Syntaxfehler: Eine Datei, die der Parser nicht fehlerfrei liest, wird
+///     nicht formatiert (Ergebnis = Original)
+///   - Stabilität: Ein zweiter Lauf auf dem Ergebnis darf nichts mehr ändern
+/// Zeilen außerhalb der Bereiche bleiben Zeichen für Zeichen gleich; die
+/// Zeilenumbrüche des Originals bleiben, außer format.endOfLine verlangt andere.</remarks>
+unit Editing.FormatCheck;
 
 interface
 

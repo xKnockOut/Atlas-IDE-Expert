@@ -1,25 +1,26 @@
-﻿unit Editing.BoundaryCases;
-
-// Grenzfälle als Testfälle aus den Bedingungen einer Routine (#2173), statisch
-// und ohne Namensauflösung:
-//   - Vergleiche, deren eine Seite ein Parameter (oder eine lokale Kopie
-//     m := AParam ohne weitere Zuweisung) und deren andere Seite eine
-//     Konstante ist: =, <>, <, <=, >, >= bei Zahl (Wert davor, darauf,
-//     dahinter), Gleitkomma (Schrittweite aus den Nachkommastellen), String
-//     (Treffer, andere Schreibung, knapp daneben, leer) und Aufzählung;
-//   - SameText/SameStr/AnsiSameText, StartsText/StartsStr, EndsText/EndsStr,
-//     ContainsText/ContainsStr, Pos(K, P) > 0, Length(P) gegen eine Zahl,
-//     Assigned(P) bzw. P = nil;
-//   - case P of und P in [...]: jede Marke, Bereichsgrenzen und ein nicht
-//     genannter Wert für else (Zahl: hinter der größten Marke; Aufzählung nur,
-//     wenn ihr Typ in der Unit steht);
-//   - Boolean-Parameter in einer Bedingung: True und False.
-// Konstante ist ein Literal, True/False, nil, eine Konstante oder ein
-// Aufzählungswert der Unit oder TTyp.Wert zum Typ des Parameters; Felder und
-// Funktionsaufrufe liefern nichts (kein geratener Wert). Kombiniert wird nicht
-// über Kreuz: Je Fall weicht ein Parameter ab, die übrigen stehen auf einem
-// neutralen Wert. Werte stehen in der Schreibweise von DUnitX-[TestCase]
-// (Strings ohne Hochkommas, Aufzählungswerte ohne Typ).
+﻿/// <summary>Grenzfälle als Testfälle aus den Bedingungen einer Routine, statisch und ohne Namensauflösung.</summary>
+/// <remarks>
+/// Grenzfälle als Testfälle aus den Bedingungen einer Routine (#2173), statisch
+/// und ohne Namensauflösung:
+///   - Vergleiche, deren eine Seite ein Parameter (oder eine lokale Kopie
+///     m := AParam ohne weitere Zuweisung) und deren andere Seite eine
+///     Konstante ist: =, &lt;&gt;, &lt;, &lt;=, &gt;, &gt;= bei Zahl (Wert davor, darauf,
+///     dahinter), Gleitkomma (Schrittweite aus den Nachkommastellen), String
+///     (Treffer, andere Schreibung, knapp daneben, leer) und Aufzählung;
+///   - SameText/SameStr/AnsiSameText, StartsText/StartsStr, EndsText/EndsStr,
+///     ContainsText/ContainsStr, Pos(K, P) &gt; 0, Length(P) gegen eine Zahl,
+///     Assigned(P) bzw. P = nil;
+///   - case P of und P in [...]: jede Marke, Bereichsgrenzen und ein nicht
+///     genannter Wert für else (Zahl: hinter der größten Marke; Aufzählung nur,
+///     wenn ihr Typ in der Unit steht);
+///   - Boolean-Parameter in einer Bedingung: True und False.
+/// Konstante ist ein Literal, True/False, nil, eine Konstante oder ein
+/// Aufzählungswert der Unit oder TTyp.Wert zum Typ des Parameters; Felder und
+/// Funktionsaufrufe liefern nichts (kein geratener Wert). Kombiniert wird nicht
+/// über Kreuz: Je Fall weicht ein Parameter ab, die übrigen stehen auf einem
+/// neutralen Wert. Werte stehen in der Schreibweise von DUnitX-[TestCase]
+/// (Strings ohne Hochkommas, Aufzählungswerte ohne Typ).</remarks>
+unit Editing.BoundaryCases;
 
 interface
 
@@ -43,6 +44,7 @@ type
   TBoundaryAssign = record
     Parameter: Integer;
     Value: string;
+    /// <summary>Wert AValue (Quelltext des Literals) für den Parameter mit dem Index AParameter.</summary>
     constructor Create(AParameter: Integer; const AValue: string);
   end;
 

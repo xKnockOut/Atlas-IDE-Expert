@@ -1,7 +1,8 @@
-﻿unit Editing.Contract.SlashCommands;
-
-// API von Editing: Befehlszeilen "/name", die stehen bleiben, weil der Befehl unbekannt ist oder an der Stelle
-// nicht passt (#293).
+﻿/// <summary>Befehlszeilen mit „/“, die stehen bleiben, weil der Befehl unbekannt ist oder nicht passt.</summary>
+/// <remarks>
+/// API von Editing: Befehlszeilen "/name", die stehen bleiben, weil der Befehl unbekannt ist oder an der Stelle
+/// nicht passt (#293).</remarks>
+unit Editing.Contract.SlashCommands;
 
 interface
 

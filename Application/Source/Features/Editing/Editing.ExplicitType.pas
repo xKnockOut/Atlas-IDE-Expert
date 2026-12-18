@@ -1,9 +1,10 @@
-﻿unit Editing.ExplicitType;
-
-// „Typ ausschreiben“ (#453): setzt hinter eine Inline-Variable ohne
-// Typangabe ": Typ" mit dem abgeleiteten Typ (Semantics.InferredTypes) und
-// trägt die Units der Namen im Typ ins uses ein, die dort noch nicht sichtbar
-// sind (#180).
+﻿/// <summary>„Typ ausschreiben“: setzt hinter eine Inline-Variable den abgeleiteten Typ.</summary>
+/// <remarks>
+/// „Typ ausschreiben“ (#453): setzt hinter eine Inline-Variable ohne
+/// Typangabe ": Typ" mit dem abgeleiteten Typ (Semantics.InferredTypes) und
+/// trägt die Units der Namen im Typ ins uses ein, die dort noch nicht sichtbar
+/// sind (#180).</remarks>
+unit Editing.ExplicitType;
 
 interface
 

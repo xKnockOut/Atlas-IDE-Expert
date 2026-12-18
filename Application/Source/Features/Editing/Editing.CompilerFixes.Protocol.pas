@@ -1,13 +1,14 @@
-﻿unit Editing.CompilerFixes.Protocol;
-
-// Schnellkorrekturen für Compilermeldungen über das Protokoll (#549): Code-
-// Aktionen mit Änderung auf den Zeilen der Auswahl, an denen der letzte
-// Compilerlauf (atlas/compilerMessages, #528) eine Meldung mit Korrektur
-// hinterlassen hat, nur mit refactoring.compilerFixes. Gibt es dieselbe
-// Nummer mehrmals in der Datei, dazu „Alle … in der Datei beheben“ als eine
-// Änderung. Die Korrekturen selbst stehen in
-// Editing.CompilerFixes; das Plugin übernimmt jede Aktion als einen Rückgängig-
-// Schritt.
+﻿/// <summary>Schnellkorrekturen für Compilermeldungen über das Protokoll.</summary>
+/// <remarks>
+/// Schnellkorrekturen für Compilermeldungen über das Protokoll (#549): Code-
+/// Aktionen mit Änderung auf den Zeilen der Auswahl, an denen der letzte
+/// Compilerlauf (atlas/compilerMessages, #528) eine Meldung mit Korrektur
+/// hinterlassen hat, nur mit refactoring.compilerFixes. Gibt es dieselbe
+/// Nummer mehrmals in der Datei, dazu „Alle … in der Datei beheben“ als eine
+/// Änderung. Die Korrekturen selbst stehen in
+/// Editing.CompilerFixes; das Plugin übernimmt jede Aktion als einen Rückgängig-
+/// Schritt.</remarks>
+unit Editing.CompilerFixes.Protocol;
 
 interface
 
