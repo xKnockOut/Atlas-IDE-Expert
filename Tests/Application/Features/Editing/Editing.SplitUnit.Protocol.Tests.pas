@@ -201,9 +201,12 @@ begin
     // Nicht auf anderen Zeilen und nicht unter der Grenze.
     Assert.AreEqual(0, Integer(Length(TSplitUnitProtocol.Actions(mTree, 'u', TTextPosition.Create(5, 2), 10))));
     Assert.AreEqual(0, Integer(Length(TSplitUnitProtocol.Actions(mTree, 'u', TTextPosition.Create(0, 0), 1000))));
+    // 24 Zeilen, davon 17 Codezeilen: Leerzeilen zählen wie bei metric-unit-length nicht (#4158).
+    Assert.AreEqual(0, Integer(Length(TSplitUnitProtocol.Actions(mTree, 'u', TTextPosition.Create(0, 0), 17))));
     mActions := TSplitUnitProtocol.Actions(mTree, 'u', TTextPosition.Create(0, 0), 10);
     try
       Assert.AreEqual(1, Integer(Length(mActions)));
+      Assert.AreEqual('Unit aufteilen (17 Codezeilen, Grenze 10) …', mActions[0].GetValue('title').Value);
       Assert.AreEqual(TSplitUnitProtocol.cClientCommand,
         (mActions[0].GetValue('command') as TJSONObject).GetValue('command').Value);
     finally

@@ -22,6 +22,9 @@ type
     procedure ListsAsJsonAndRefusesWrongArguments;
     [Test]
     procedure OffersSplitUnitOverTheLengthLimit;
+    /// <summary>#4158: Kommentarzeilen zählen nicht zur Grenze von metric-unit-length.</summary>
+    [Test]
+    procedure CommentsDoNotCountTowardsTheLengthLimit;
   end;
 
 implementation
@@ -421,10 +424,11 @@ begin
   end;
 end;
 
-procedure TMcpRefactorHostTests.OffersSplitUnitOverTheLengthLimit;
+/// <summary>Angebote von refactor auf Zeile 1 einer Unit mit 2100 Füllzeilen AFiller (%d = Nummer) im
+/// implementation-Teil.</summary>
+function RefactorsOfLongUnit(const AFiller: string): string;
 var
   mFixture: TRefactorFixture;
-  mText: string;
   mIsError: Boolean;
   mLines: TStringList;
   mIndex: Integer;
@@ -438,19 +442,31 @@ begin
     mLines.Add('  TEins = class');
     mLines.Add('  end;');
     mLines.Add('implementation');
+    mLines.Add('const');
     for mIndex := 1 to 2100 do
     begin
-      mLines.Add('// Füllzeile ' + IntToStr(mIndex));
+      mLines.Add(Format(AFiller, [mIndex]));
     end;
     mLines.Add('end.');
     TFile.WriteAllText(TPath.Combine(mFixture.Folder, cUnit), mLines.Text, TEncoding.UTF8);
-    mText := mFixture.Call('"line":1,"column":1', mIsError);
-    Assert.IsFalse(mIsError, mText);
-    Assert.Contains(mText, 'splitUnit', 'über der Grenze von metric-unit-length bietet refactor das Aufteilen an');
+    Result := mFixture.Call('"line":1,"column":1', mIsError);
+    Assert.IsFalse(mIsError, Result);
   finally
     mLines.Free;
     mFixture.Free;
   end;
+end;
+
+procedure TMcpRefactorHostTests.OffersSplitUnitOverTheLengthLimit;
+begin
+  Assert.Contains(RefactorsOfLongUnit('  cWert%0:d = %0:d;'), 'splitUnit',
+    'über der Grenze von metric-unit-length bietet refactor das Aufteilen an');
+end;
+
+procedure TMcpRefactorHostTests.CommentsDoNotCountTowardsTheLengthLimit;
+begin
+  Assert.DoesNotContain(RefactorsOfLongUnit('  /// <summary>Füllzeile %d.</summary>'), 'splitUnit', False,
+    'XML-Doku zählt nicht zur Grenze von metric-unit-length');
 end;
 
 initialization

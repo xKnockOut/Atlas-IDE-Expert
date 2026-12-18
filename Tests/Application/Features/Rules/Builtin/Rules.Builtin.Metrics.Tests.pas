@@ -38,6 +38,9 @@ type
     procedure ClassSizeCountsFreeRoutinesOfUnit;
     [Test]
     procedure UnitLengthAndUsesCount;
+    /// <summary>#4158: metric-unit-length zählt nur Codezeilen; XML-Doku, Kommentare und Leerzeilen nicht.</summary>
+    [Test]
+    procedure UnitLengthCountsOnlyCode;
     [Test]
     procedure StructureLimitsOffAndExclude;
     [Test]
@@ -270,9 +273,9 @@ begin
   TRuleAssert.Silent(TStructureMetricRule.Create(TStructureKind.UnitLength), cSource);
   TRuleAssert.Silent(TStructureMetricRule.Create(TStructureKind.UsesCount), cSource);
   mFindings := TRuleAssert.Findings(TStructureMetricRule.Create(TStructureKind.UnitLength), cSource,
-    '{"rules": {"metric-unit-length": {"max": 8}}}');
+    '{"rules": {"metric-unit-length": {"max": 7}}}');
   Assert.AreEqual(1, Integer(Length(mFindings)));
-  Assert.AreEqual('Unit Kasse.Haupt hat 9 Zeilen (Grenze 8); Klassen lassen sich mit „Klasse in eigene Unit ' +
+  Assert.AreEqual('Unit Kasse.Haupt hat 8 Codezeilen (Grenze 7); Klassen lassen sich mit „Klasse in eigene Unit ' +
     'verschieben“ auslagern.', mFindings[0].Message);
   Assert.AreEqual(0, mFindings[0].Range.StartPos.Line);
   Assert.AreEqual(5, mFindings[0].Range.StartPos.Character);
@@ -288,6 +291,36 @@ begin
     cProgramSource, '{"rules": {"metric-uses-count": {"max": 1}}}'))));
   Assert.AreEqual(0, Integer(Length(TRuleAssert.Findings(TStructureMetricRule.Create(TStructureKind.UnitLength),
     cProgramSource, '{"rules": {"metric-unit-length": {"max": 1}}}'))));
+end;
+
+/// <summary>Unit mit ACode Konstanten, über jeder eine Zeile XML-Doku, ein Kommentar und eine Leerzeile; dazu fünf
+/// Codezeilen (unit, interface, const, implementation, end.).</summary>
+function DocumentedUnit(ACode: Integer): string;
+var
+  mIndex: Integer;
+begin
+  Result := 'unit Kasse.Doku;'#10'interface'#10'const'#10;
+  for mIndex := 1 to ACode do
+  begin
+    Result := Result + '  /// <summary>Wert ' + IntToStr(mIndex) + '.</summary>'#10 + '  { Kommentar }'#10#10 +
+      '  cWert' + IntToStr(mIndex) + ' = ' + IntToStr(mIndex) + ';'#10;
+  end;
+  Result := Result + 'implementation'#10'end.';
+end;
+
+procedure TMetricRulesTests.UnitLengthCountsOnlyCode;
+const
+  cLimit = '{"rules": {"metric-unit-length": {"max": 10}}}';
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  // 5 Konstanten: 10 Codezeilen, aber 25 Zeilen insgesamt.
+  Assert.AreEqual(0, Integer(Length(TRuleAssert.Findings(TStructureMetricRule.Create(TStructureKind.UnitLength),
+    DocumentedUnit(5), cLimit))), 'Doku und Kommentare zählen nicht');
+  mFindings := TRuleAssert.Findings(TStructureMetricRule.Create(TStructureKind.UnitLength), DocumentedUnit(6), cLimit);
+  Assert.AreEqual(1, Integer(Length(mFindings)), 'Code über der Grenze');
+  Assert.AreEqual('Unit Kasse.Doku hat 11 Codezeilen (Grenze 10); Klassen lassen sich mit „Klasse in eigene Unit ' +
+    'verschieben“ auslagern.', mFindings[0].Message);
 end;
 
 procedure TMetricRulesTests.StructureLimitsOffAndExclude;

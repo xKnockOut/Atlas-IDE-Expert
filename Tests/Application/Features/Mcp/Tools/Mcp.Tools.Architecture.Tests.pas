@@ -189,6 +189,8 @@ begin
   Assert.DoesNotContain(mText, '| Wahl |');
   Assert.Contains(FProject.Text('split_units', '{"maxLines":15,"folder":"Unter"}'), '15');
   Assert.Contains(FProject.Text('split_units', '{}'), '2000');
+  // Lager hat 75 Zeilen, aber eine davon ist ein Kommentar: wie metric-unit-length zählen nur Codezeilen (#4158).
+  Assert.Contains(FProject.Text('split_units', '{"maxLines":75}'), 'Keine Unit über 75 Codezeilen.');
 end;
 
 procedure TMcpArchitectureToolTests.SplitUnitsApplyWritesNewUnit;

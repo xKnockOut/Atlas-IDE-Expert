@@ -67,8 +67,8 @@ type
 
 const
   cTexts: array[TBatchText] of TAtlasText = (
-    (De: 'Units über %d Zeilen: %d bearbeitet'; En: 'Units over %d lines: %d processed'),
-    (De: '| Unit | Zeilen | Gruppen | Ergebnis |'; En: '| Unit | Lines | Groups | Result |'),
+    (De: 'Units über %d Codezeilen: %d bearbeitet'; En: 'Units over %d code lines: %d processed'),
+    (De: '| Unit | Codezeilen | Gruppen | Ergebnis |'; En: '| Unit | Code lines | Groups | Result |'),
     (De: 'geplant'; En: 'planned'),
     (De: 'geteilt'; En: 'split'),
     (De: 'nicht teilbar'; En: 'not splittable'),
@@ -76,7 +76,7 @@ const
     (De: '%d geteilt, %d gescheitert, %d nicht teilbar, %d geplant';
     En: '%d split, %d failed, %d not splittable, %d planned'),
     (De: 'Weitere Units über der Grenze: %d (nächster Lauf).'; En: 'More units over the limit: %d (next run).'),
-    (De: 'Keine Unit über %d Zeilen.'; En: 'No unit over %d lines.'));
+    (De: 'Keine Unit über %d Codezeilen.'; En: 'No unit over %d code lines.'));
 
 { TUnitSplitBatch }
 

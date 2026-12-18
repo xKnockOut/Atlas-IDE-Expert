@@ -50,13 +50,13 @@ type
 
 const
   cTexts: array[TUnitSplitText] of TAtlasText = (
-    (De: '%s · %d Zeilen · %d Deklarationen → %d Units (Grenze %d Zeilen)';
-    En: '%s · %d lines · %d declarations → %d units (limit %d lines)'),
+    (De: '%s · %d Codezeilen · %d Deklarationen → %d Units (Grenze %d Codezeilen)';
+    En: '%s · %d code lines · %d declarations → %d units (limit %d code lines)'),
     (De: '%s enthält keine Deklarationen, die sich aufteilen lassen.';
     En: '%s contains no declarations that can be split.'),
     (De: 'Die Unit liegt unter der Grenze; Teilen ist nicht nötig. Der Vorschlag zeigt trotzdem die Gruppen.';
     En: 'The unit is below the limit; splitting is not necessary. The proposal shows the groups anyway.'),
-    (De: '| Unit | | Zeilen | Mitglieder |'; En: '| Unit | | Lines | Members |'),
+    (De: '| Unit | | Codezeilen | Mitglieder |'; En: '| Unit | | Code lines | Members |'),
     (De: 'bleibt'; En: 'keeps'),
     (De: 'neu'; En: 'new'),
     (De: '… und %d weitere'; En: '… and %d more'),
@@ -73,9 +73,9 @@ const
     En: '- %d pairs of groups use each other, only via uses in the implementation section (allowed).'),
     (De: '- %s braucht %d Deklarationen im interface: eine Unit %s.Internals für diese gemeinsamen Teile erwägen.';
     En: '- %s needs %d declarations in the interface: consider a unit %s.Internals for these shared parts.'),
-    (De: '- %s bleibt mit %d Zeilen über der Grenze: dort fehlt ein Schnitt zwischen Deklarationen (Klasse ' +
+    (De: '- %s bleibt mit %d Codezeilen über der Grenze: dort fehlt ein Schnitt zwischen Deklarationen (Klasse ' +
     'eventuell selbst zu groß).';
-    En: '- %s stays above the limit with %d lines: there is no cut between declarations (the class itself may ' +
+    En: '- %s stays above the limit with %d code lines: there is no cut between declarations (the class itself may ' +
     'be too large).'),
     (De: '- Die neuen Units übernehmen die uses der Ausgangsunit (ungenutzte danach entfernen); dazu .dpk/.dpr, ' +
     '.dproj (DCCReference), Testunit und Unit-Zuordnung. Verschieben: refactor mit moveClass bzw. moveMember.';

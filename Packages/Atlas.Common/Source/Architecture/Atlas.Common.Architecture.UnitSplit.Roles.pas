@@ -233,7 +233,7 @@ begin
     mLines := 0;
     if mAt >= 0 then
     begin
-      mLines := AParts[mAt].LineCount;
+      mLines := AParts[mAt].CodeLines;
       if AParts[mAt].Kind = TDeclarationPartKind.TypeDecl then
       begin
         Inc(mLines, cTypeBonus);
