@@ -1,21 +1,23 @@
-﻿unit Atlas.IDE.Tests.Testing.AssertLine;
-
-// Zeile eines fehlgeschlagenen Tests (#1771, tests.failureAtAssert), ohne VCL
-// und Open Tools API, auch unter FPC prüfbar:
-// - FromStackTrace: erster Eintrag des Stacktraces im Bericht, der die
-//   Testunit nennt (Unit-Name oder Dateiname), und seine Zeile. Gelesen werden
-//   die Formate von JclDebug („… (Line 42, "Rechner.Tests.pas" + 3)“),
-//   madExcept („… Rechner.Tests 42 +3 TRechnerTests.Addiert“) und
-//   „Datei.pas:42“ bzw. „Datei.pas(42)“. Die oberen Einträge gehören zu
-//   DUnitX (Assert), der erste in der Testunit ist die auslösende Anweisung.
-// - FromAsserts: Rückfall ohne Zeilen im Stacktrace. Im Rumpf des Tests
-//   (Zeilen ohne Kommentare und Strings) die Aufrufe Assert.Xyz(…); nennt der
-//   Bericht einen erwarteten Wert, gilt der eine Aufruf, dessen erstes
-//   Argument dazu passt (Zahl, String-Literal, Text); bei mehreren passenden
-//   keiner. Ohne passenden Wert gilt ein Fehlschlag (kein Abbruch durch eine
-//   Ausnahme) an der einzigen Assert-Zeile des Rumpfs.
-// - Statement: Zeichenbereich der Anweisung in der Zeile für die Wellenlinie.
-// Zeilen sind 0-basiert; -1 = keine Zeile gefunden (Methodenkopf bleibt).
+﻿/// <summary>Zeile eines fehlgeschlagenen Tests aus dem Stacktrace oder der Meldung, ohne VCL und Open Tools
+/// API.</summary>
+/// <remarks>
+/// Zeile eines fehlgeschlagenen Tests (#1771, tests.failureAtAssert), ohne VCL
+/// und Open Tools API, auch unter FPC prüfbar:
+/// - FromStackTrace: erster Eintrag des Stacktraces im Bericht, der die
+///   Testunit nennt (Unit-Name oder Dateiname), und seine Zeile. Gelesen werden
+///   die Formate von JclDebug („… (Line 42, "Rechner.Tests.pas" + 3)“),
+///   madExcept („… Rechner.Tests 42 +3 TRechnerTests.Addiert“) und
+///   „Datei.pas:42“ bzw. „Datei.pas(42)“. Die oberen Einträge gehören zu
+///   DUnitX (Assert), der erste in der Testunit ist die auslösende Anweisung.
+/// - FromAsserts: Rückfall ohne Zeilen im Stacktrace. Im Rumpf des Tests
+///   (Zeilen ohne Kommentare und Strings) die Aufrufe Assert.Xyz(…); nennt der
+///   Bericht einen erwarteten Wert, gilt der eine Aufruf, dessen erstes
+///   Argument dazu passt (Zahl, String-Literal, Text); bei mehreren passenden
+///   keiner. Ohne passenden Wert gilt ein Fehlschlag (kein Abbruch durch eine
+///   Ausnahme) an der einzigen Assert-Zeile des Rumpfs.
+/// - Statement: Zeichenbereich der Anweisung in der Zeile für die Wellenlinie.
+/// Zeilen sind 0-basiert; -1 = keine Zeile gefunden (Methodenkopf bleibt).</remarks>
+unit Atlas.IDE.Tests.Testing.AssertLine;
 
 interface
 

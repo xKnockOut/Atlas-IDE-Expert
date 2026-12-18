@@ -1,20 +1,22 @@
-﻿unit Atlas.IDE.Tests.Testing.Approval;
-
-// Vergleichsdateien im Plugin (#1881, tests.approvalFiles), ohne VCL und Open
-// Tools API, auch unter FPC prüfbar:
-// - Parse erkennt die Meldung der Hilfs-Unit Atlas.Testing.Approval
-//   (Setup/Vorlagen) in einem fehlgeschlagenen Test: „Approval:“, bei einer
-//   Abweichung die Zeile, dann die received- und die approved-Datei in
-//   Anführungszeichen (deutsch und englisch).
-// - Accept übernimmt die received-Datei als neue Erwartung (approved
-//   ersetzen, received weg); ReadSide liest eine Seite für den Vergleich.
-// - FolderOf: Ordner der Vergleichsdateien eines Testprojekts wie in der
-//   Hilfs-Unit (nächste atlas.json mit tests.approvalFolder, sonst
-//   Tests\Erwartet neben der Projektdatei). Die Hilfs-Unit hängt bewusst an
-//   nichts von Atlas, daher die zweite Fassung hier.
-// - Leftovers: liegengebliebene received-Dateien eines Ordners (rekursiv);
-//   IgnoreFileFrom und HasIgnoreEntry für den Vorschlag, das Muster
-//   *.received.* in die .gitignore aufzunehmen.
+﻿/// <summary>Vergleichsdateien im Plugin: Meldung der Approval-Tests erkennen, received-Datei übernehmen, Ordner
+/// finden.</summary>
+/// <remarks>
+/// Vergleichsdateien im Plugin (#1881, tests.approvalFiles), ohne VCL und Open
+/// Tools API, auch unter FPC prüfbar:
+/// - Parse erkennt die Meldung der Hilfs-Unit Atlas.Testing.Approval
+///   (Setup/Vorlagen) in einem fehlgeschlagenen Test: „Approval:“, bei einer
+///   Abweichung die Zeile, dann die received- und die approved-Datei in
+///   Anführungszeichen (deutsch und englisch).
+/// - Accept übernimmt die received-Datei als neue Erwartung (approved
+///   ersetzen, received weg); ReadSide liest eine Seite für den Vergleich.
+/// - FolderOf: Ordner der Vergleichsdateien eines Testprojekts wie in der
+///   Hilfs-Unit (nächste atlas.json mit tests.approvalFolder, sonst
+///   Tests\Erwartet neben der Projektdatei). Die Hilfs-Unit hängt bewusst an
+///   nichts von Atlas, daher die zweite Fassung hier.
+/// - Leftovers: liegengebliebene received-Dateien eines Ordners (rekursiv);
+///   IgnoreFileFrom und HasIgnoreEntry für den Vorschlag, das Muster
+///   *.received.* in die .gitignore aufzunehmen.</remarks>
+unit Atlas.IDE.Tests.Testing.Approval;
 
 interface
 

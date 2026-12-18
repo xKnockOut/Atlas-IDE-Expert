@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.SlowestDialog;
-
-// Fenster „Langsamste Tests“ (#1772), ohne Open Tools API:
-//   Langsamste Tests
-//   [ ] Nur langsamer gewordene (2)
-//   Dauer           | vorher (Median) | Verlauf             | Setup | Ausführung | TearDown | Test
-//   1,2 s · langsam | 1,1 s           | ▃▃▃█ 1,1× langsamer | 0,9 s | 0,2 s      | 90 ms    | Demo.Tests.….Laden
-//   180 ms          |                 |                     | 10 ms | 160 ms     | 10 ms    | Demo.Tests.…Summe.Gross
-//   Doppelklick springt zum Test. Langsam ab 500 ms.          [Schließen]
-// Die Spalten „vorher (Median)“ und „Verlauf“ und der Filter gehören zum Vergleich mit den Läufen davor (#2398). Die
-// Spalten „Setup“, „Ausführung“ und „TearDown“ (#2619) gibt es nur, wenn der Logger des Testprojekts sie getrennt
-// geschrieben hat (AList.HasPhases); sonst bleibt es bei der Dauer.
-// Die Zeilen kommen fertig aus Atlas.IDE.Tests.Testing.Durations; Doppelklick bzw.
-// Eingabetaste schließt das Fenster und nennt die gewählte Zeile, springen
-// tut der Aufrufer (Editor erst nach dem modalen Fenster).
+﻿/// <summary>Fenster „Langsamste Tests“: Dauer, Vergleich mit früheren Läufen, Verlauf und Phasen je Test.</summary>
+/// <remarks>
+/// Fenster „Langsamste Tests“ (#1772), ohne Open Tools API:
+///   Langsamste Tests
+///   [ ] Nur langsamer gewordene (2)
+///   Dauer           | vorher (Median) | Verlauf             | Setup | Ausführung | TearDown | Test
+///   1,2 s · langsam | 1,1 s           | ▃▃▃█ 1,1× langsamer | 0,9 s | 0,2 s      | 90 ms    | Demo.Tests.….Laden
+///   180 ms          |                 |                     | 10 ms | 160 ms     | 10 ms    | Demo.Tests.…Summe.Gross
+///   Doppelklick springt zum Test. Langsam ab 500 ms.          [Schließen]
+/// Die Spalten „vorher (Median)“ und „Verlauf“ und der Filter gehören zum Vergleich mit den Läufen davor (#2398). Die
+/// Spalten „Setup“, „Ausführung“ und „TearDown“ (#2619) gibt es nur, wenn der Logger des Testprojekts sie getrennt
+/// geschrieben hat (AList.HasPhases); sonst bleibt es bei der Dauer.
+/// Die Zeilen kommen fertig aus Atlas.IDE.Tests.Testing.Durations; Doppelklick bzw.
+/// Eingabetaste schließt das Fenster und nennt die gewählte Zeile, springen
+/// tut der Aufrufer (Editor erst nach dem modalen Fenster).</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.SlowestDialog;
 
 interface
 
@@ -54,10 +55,15 @@ type
     /// <summary>Indizes in FRows der Zeilen, die die Liste zeigt (mit dem Filter nur die langsamer gewordenen).
     /// </summary>
     function ShownRows: TArray<Integer>;
+    /// <summary>Liste mit den gezeigten Zeilen füllen (bei „Nur langsamer gewordene“ gefiltert).</summary>
     procedure Fill;
+    /// <summary>Gewählte Zeile als Ergebnis merken und das Fenster schließen.</summary>
     procedure Choose;
+    /// <summary>„Nur langsamer gewordene“ umgeschaltet: Liste neu füllen.</summary>
     procedure OnlySlowerClick(Sender: TObject);
+    /// <summary>Doppelklick wählt die Zeile.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Enter wählt die Zeile.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
   protected
     procedure DoShow; override;
@@ -69,8 +75,11 @@ type
     /// <summary>Modal zeigen; Ergebnis ist die per Doppelklick bzw. Eingabetaste gewählte Zeile (Index in
     /// AList.Rows), sonst -1.</summary>
     class function Execute(const AList: TAtlasTestSlowList): Integer; static;
+    /// <summary>Liste der Tests (für Tests).</summary>
     property List: TAtlasListView read FList;
+    /// <summary>Kästchen „Nur langsamer gewordene“ (für Tests).</summary>
     property OnlySlower: TCheckBox read FOnlySlower;
+    /// <summary>Index der gewählten Zeile in der Liste der Tests; -1 ohne Wahl.</summary>
     property Chosen: Integer read FChosen;
   end;
 

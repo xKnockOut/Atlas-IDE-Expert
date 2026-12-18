@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.TracesDialog;
-
-// Fenster „Spuren der Tests“ (#2625), ohne Open Tools API:
-//   Spuren der Tests: Lauf je Fixture, 14 Fixtures
-//   Fixture                  | Spur
-//   TTestSettingsTransfer    | + HKCU\Software\Demo\Profile\Test1 (angelegt, nicht gelöscht)
-//   TTestWelcomeProjects     | ~ %APPDATA%\Demo\recent.json (geändert)
-//   TTestExport              | + Projektordner\Export\out.csv (angelegt)
-//   Neue Einträge lassen sich entfernen; … Doppelklick springt zur Fixture.
-//                                    [Zur Fixture] [Spuren entfernen …] [Schließen]
-// Die Zeilen und Hinweise kommen fertig aus Atlas.IDE.Tests.Testing.Traces (TAtlasTraceView); das Fenster zeigt sie
-// nur. „Spuren entfernen …“ ruft den Haken des Aufrufers (er fragt nach, löscht und liefert die neue Sicht) und
-// zeigt die Liste danach neu. Doppelklick, Eingabetaste und „Zur Fixture“ schließen das Fenster und nennen die
-// gewählte Zeile; springen tut der Aufrufer (Editor erst nach dem modalen Fenster).
+﻿/// <summary>Fenster „Spuren der Tests“: Spuren je Fixture, Sprung zur Fixture und Entfernen neuer Einträge.</summary>
+/// <remarks>
+/// Fenster „Spuren der Tests“ (#2625), ohne Open Tools API:
+///   Spuren der Tests: Lauf je Fixture, 14 Fixtures
+///   Fixture                  | Spur
+///   TTestSettingsTransfer    | + HKCU\Software\Demo\Profile\Test1 (angelegt, nicht gelöscht)
+///   TTestWelcomeProjects     | ~ %APPDATA%\Demo\recent.json (geändert)
+///   TTestExport              | + Projektordner\Export\out.csv (angelegt)
+///   Neue Einträge lassen sich entfernen; … Doppelklick springt zur Fixture.
+///                                    [Zur Fixture] [Spuren entfernen …] [Schließen]
+/// Die Zeilen und Hinweise kommen fertig aus Atlas.IDE.Tests.Testing.Traces (TAtlasTraceView); das Fenster zeigt sie
+/// nur. „Spuren entfernen …“ ruft den Haken des Aufrufers (er fragt nach, löscht und liefert die neue Sicht) und
+/// zeigt die Liste danach neu. Doppelklick, Eingabetaste und „Zur Fixture“ schließen das Fenster und nennen die
+/// gewählte Zeile; springen tut der Aufrufer (Editor erst nach dem modalen Fenster).</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.TracesDialog;
 
 interface
 
@@ -45,15 +46,25 @@ type
     FRemove: TButton;
     FClose: TButton;
     FChosen: Integer;
+    /// <summary>Zeilen der Spuren aus FView in die Liste schreiben.</summary>
     procedure Fill;
+    /// <summary>Hinweise unter der Liste setzen.</summary>
     procedure ShowNotes;
+    /// <summary>Knöpfe „Zur Fixture“ und „Spuren entfernen …“ nachführen.</summary>
     procedure UpdateButtons;
+    /// <summary>Lässt sich zur gewählten Zeile springen?</summary>
     function CanJump: Boolean;
+    /// <summary>Gewählte Zeile als Ergebnis merken und das Fenster schließen, wenn sich springen lässt.</summary>
     procedure Choose;
+    /// <summary>Knopf „Zur Fixture“: Zeile wählen.</summary>
     procedure JumpClick(Sender: TObject);
+    /// <summary>Knopf „Spuren entfernen …“: neue Einträge entfernen.</summary>
     procedure RemoveClick(Sender: TObject);
+    /// <summary>Doppelklick wählt die Zeile.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Enter wählt die Zeile.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Auswahl geändert: Knöpfe nachführen.</summary>
     procedure ListSelect(Sender: TObject; Item: TListItem; Selected: Boolean);
   protected
     procedure DoShow; override;
@@ -68,9 +79,13 @@ type
     /// <summary>Modal zeigen; Ergebnis ist die gewählte Zeile (Doppelklick, Eingabetaste, „Zur Fixture“), sonst -1.
     /// </summary>
     class function Execute(const AView: TAtlasTraceView; const ARemove: TAtlasTraceRemoveFunc): Integer; static;
+    /// <summary>Liste der Spuren (für Tests).</summary>
     property List: TAtlasListView read FList;
+    /// <summary>Knopf „Zur Fixture“ (für Tests).</summary>
     property JumpButton: TButton read FJump;
+    /// <summary>Knopf „Spuren entfernen …“ (für Tests).</summary>
     property RemoveButton: TButton read FRemove;
+    /// <summary>Index der gewählten Zeile; -1 ohne Wahl.</summary>
     property Chosen: Integer read FChosen;
   end;
 

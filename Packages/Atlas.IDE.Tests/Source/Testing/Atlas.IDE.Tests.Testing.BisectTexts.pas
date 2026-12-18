@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Tests.Testing.BisectTexts;
-
-// Zeilen und Fenster der Suche nach dem Verursacher (#2400), ohne VCL, Windows und Open Tools API, auch unter FPC
-// prüfbar: Aus dem Stand der Suche (Atlas.IDE.Tests.Testing.Bisect) entstehen die Zeilen der Meldungsansicht (Beginn,
-// je Lauf eine, Ergebnis) und, bei einem Verursacher oder einer Gruppe, die Angaben für das Fenster
-// (Atlas.IDE.Tests.Testing.Contract.Bisect). Der Ablauf in der IDE (Atlas.IDE.Tests.Testing.BisectRun) schreibt sie nur
-// noch hin.
+﻿/// <summary>Zeilen der Meldungsansicht und Angaben für das Fenster der Suche nach dem Verursacher.</summary>
+/// <remarks>
+/// Zeilen und Fenster der Suche nach dem Verursacher (#2400), ohne VCL, Windows und Open Tools API, auch unter FPC
+/// prüfbar: Aus dem Stand der Suche (Atlas.IDE.Tests.Testing.Bisect) entstehen die Zeilen der Meldungsansicht (Beginn,
+/// je Lauf eine, Ergebnis) und, bei einem Verursacher oder einer Gruppe, die Angaben für das Fenster
+/// (Atlas.IDE.Tests.Testing.Contract.Bisect). Der Ablauf in der IDE (Atlas.IDE.Tests.Testing.BisectRun) schreibt sie
+/// nur
+/// noch hin.</remarks>
+unit Atlas.IDE.Tests.Testing.BisectTexts;
 
 interface
 
@@ -27,6 +29,7 @@ type
     /// <summary>So viele Namen stehen in einer Zeile der Meldungsansicht, danach „…“.</summary>
     cLineNames = 8;
   private
+    /// <summary>Namen ANames durch Komma getrennt, höchstens cLineNames, dahinter die Zahl der übrigen.</summary>
     class function NamesText(const ANames: TArray<string>): string; static;
   public
     /// <summary>„3:40 min“.</summary>

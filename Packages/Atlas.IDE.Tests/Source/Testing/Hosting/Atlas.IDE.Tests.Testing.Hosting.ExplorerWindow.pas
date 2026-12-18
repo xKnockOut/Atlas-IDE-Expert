@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.ExplorerWindow;
-
-// Andockbares Fenster „Atlas-Tests“ (#1776): verankerbar wie die Lesezeichen
-// (#622) über TAtlasIdeDockWindow, im Desktop gespeichert und beim Laden
-// wiederhergestellt (#879), Inhalt TAtlasTestsExplorerFrame, IDE-Thema,
-// Atlas-Symbol (#751) im Fenstertitel. OnView meldet einen neuen Frame,
-// damit TAtlasIdeTestExplorer ihn verdrahtet und füllt. Die Abläufe sehen das
-// Fenster nur als IAtlasTestsExplorerWindow (TAtlasTestsExplorerWindowAccess,
-// von der Shell über TAtlasTestsHost gegeben).
+﻿/// <summary>Andockbares Fenster „Atlas-Tests“: im Desktop gespeichert, mit IDE-Thema und Frame als Inhalt.</summary>
+/// <remarks>
+/// Andockbares Fenster „Atlas-Tests“ (#1776): verankerbar wie die Lesezeichen
+/// (#622) über TAtlasIdeDockWindow, im Desktop gespeichert und beim Laden
+/// wiederhergestellt (#879), Inhalt TAtlasTestsExplorerFrame, IDE-Thema,
+/// Atlas-Symbol (#751) im Fenstertitel. OnView meldet einen neuen Frame,
+/// damit TAtlasIdeTestExplorer ihn verdrahtet und füllt. Die Abläufe sehen das
+/// Fenster nur als IAtlasTestsExplorerWindow (TAtlasTestsExplorerWindowAccess,
+/// von der Shell über TAtlasTestsHost gegeben).</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.ExplorerWindow;
 
 interface
 
@@ -28,27 +29,39 @@ type
     class function Show: TAtlasTestsExplorerFrame; static;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
     class function ExistingFrame: TAtlasTestsExplorerFrame; static;
+    /// <summary>Ist das Fenster zu sehen? Angedockt in verstecktem Gastgeber zählt nicht.</summary>
     class function Visible: Boolean; static;
+    /// <summary>Fenster ausblenden, wenn es existiert.</summary>
     class procedure Hide; static;
     /// <summary>Fenster auf der Seite ASide einer Aktivitätsleiste andocken (#3055); nichts ohne Fenster.</summary>
     class procedure DockTo(ASide: TAtlasActivitySide); static;
+    /// <summary>Frame an das aktuelle Thema der IDE anpassen, wenn das Fenster existiert.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
     /// (#879).</summary>
     class procedure Prepare; static;
+    /// <summary>Abmelden und die Form freigeben, sofern die IDE sie nicht schon zerstört hat.</summary>
     class procedure Release; static;
   end;
 
   /// <summary>Das Fenster als IAtlasTestsExplorerWindow.</summary>
   TAtlasTestsExplorerWindowAccess = class(TInterfacedObject, IAtlasTestsExplorerWindow)
   public
+    /// <inheritdoc/>
     procedure Prepare;
+    /// <inheritdoc/>
     procedure Release;
+    /// <inheritdoc/>
     function Show: IAtlasTestsExplorerView;
+    /// <inheritdoc/>
     function View: IAtlasTestsExplorerView;
+    /// <inheritdoc/>
     function Visible: Boolean;
+    /// <inheritdoc/>
     procedure Hide;
+    /// <inheritdoc/>
     procedure ApplyTheme;
+    /// <inheritdoc/>
     procedure SetOnView(const AOnView: TProc<IAtlasTestsExplorerView>);
   end;
 

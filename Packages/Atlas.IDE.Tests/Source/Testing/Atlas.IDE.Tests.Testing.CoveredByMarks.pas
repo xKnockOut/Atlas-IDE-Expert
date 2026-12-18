@@ -1,30 +1,31 @@
-﻿unit Atlas.IDE.Tests.Testing.CoveredByMarks;
-
-// Marke „getestet von“ (#1778) hinter dem Kopf jeder Methode einer normalen
-// Unit: „3 Tests · bestanden“ (IAtlasTestsLensModel; die Ansicht zeichnet sie).
-// - Fragen: Der Takt der Ansicht meldet den oberen Editor. Nach einer Tipp-Pause
-//   fragt der Ablauf den laufenden Server im Hintergrund (atlas/coveredBy mit dem
-//   Text des Editors, Tiefe tests.coveredBy.depth, private Methoden nach
-//   tests.coveredBy.private). Testunits (DUnitX-Fixtures, lokal erkannt)
-//   fragt er nicht. Ohne laufenden Server versucht er es später erneut.
-// - Beschriften: hinter dem Ende der Kopfzeile der Stand wie bei der Test-Lens
-//   (#69, #1762): grün erst, wenn jeder Test bestand, gelb bei Teilstand,
-//   rot bei einem Fehlschlag; ohne Test grau „kein Test · Test anlegen“.
-//   Stößt der Server an eine Grenze, steht „(unvollständig)“ dabei. Wurde
-//   ein Test seit seinem Lauf geändert (tests.stale, #1770), zeigt die Marke
-//   den alten Stand grau und kursiv mit „(veraltet)“ wie die Test-Lens.
-// - Klick: Linksklick führt genau diese Tests aus (--run); ohne Test öffnet
-//   bzw. legt er die Testunit an („Zur Testunit wechseln“ von Base).
-//   Strg+Klick zeigt die Tests als Liste; ein Eintrag springt zum Test.
-// Abschaltbar über codeLens.coveredBy und „Tests ausführen“ (TestRun);
-// Anker für das Ausblenden am Element (#628) ist der Name der Methode.
-// Dieselbe Antwort trägt die Marke „n von m Methoden getestet“ an der
-// unit-Zeile (#1783, TAtlasTestsUntestedMarks, codeLens.untested): gelb unter
-// tests.untested.warnPercent, sonst grau; ein Klick zeigt ein Menü mit den
-// ungetesteten Methoden (Eintrag springt zum Kopf) und „Test anlegen“. Gezählt
-// werden Methoden, die ein Test aufruft; das sagt der Hinweis im Menü, es ist
-// keine Abdeckungsmessung. Anker ist der Name der Unit. Die Anfrage läuft,
-// solange eine der beiden Marken an ist.
+﻿/// <summary>Marke „getestet von“ hinter dem Kopf jeder Methode und „n von m Methoden getestet“ an der Unit.</summary>
+/// <remarks>
+/// Marke „getestet von“ (#1778) hinter dem Kopf jeder Methode einer normalen
+/// Unit: „3 Tests · bestanden“ (IAtlasTestsLensModel; die Ansicht zeichnet sie).
+/// - Fragen: Der Takt der Ansicht meldet den oberen Editor. Nach einer Tipp-Pause
+///   fragt der Ablauf den laufenden Server im Hintergrund (atlas/coveredBy mit dem
+///   Text des Editors, Tiefe tests.coveredBy.depth, private Methoden nach
+///   tests.coveredBy.private). Testunits (DUnitX-Fixtures, lokal erkannt)
+///   fragt er nicht. Ohne laufenden Server versucht er es später erneut.
+/// - Beschriften: hinter dem Ende der Kopfzeile der Stand wie bei der Test-Lens
+///   (#69, #1762): grün erst, wenn jeder Test bestand, gelb bei Teilstand,
+///   rot bei einem Fehlschlag; ohne Test grau „kein Test · Test anlegen“.
+///   Stößt der Server an eine Grenze, steht „(unvollständig)“ dabei. Wurde
+///   ein Test seit seinem Lauf geändert (tests.stale, #1770), zeigt die Marke
+///   den alten Stand grau und kursiv mit „(veraltet)“ wie die Test-Lens.
+/// - Klick: Linksklick führt genau diese Tests aus (--run); ohne Test öffnet
+///   bzw. legt er die Testunit an („Zur Testunit wechseln“ von Base).
+///   Strg+Klick zeigt die Tests als Liste; ein Eintrag springt zum Test.
+/// Abschaltbar über codeLens.coveredBy und „Tests ausführen“ (TestRun);
+/// Anker für das Ausblenden am Element (#628) ist der Name der Methode.
+/// Dieselbe Antwort trägt die Marke „n von m Methoden getestet“ an der
+/// unit-Zeile (#1783, TAtlasTestsUntestedMarks, codeLens.untested): gelb unter
+/// tests.untested.warnPercent, sonst grau; ein Klick zeigt ein Menü mit den
+/// ungetesteten Methoden (Eintrag springt zum Kopf) und „Test anlegen“. Gezählt
+/// werden Methoden, die ein Test aufruft; das sagt der Hinweis im Menü, es ist
+/// keine Abdeckungsmessung. Anker ist der Name der Unit. Die Anfrage läuft,
+/// solange eine der beiden Marken an ist.</remarks>
+unit Atlas.IDE.Tests.Testing.CoveredByMarks;
 
 interface
 
@@ -85,17 +86,25 @@ type
     FListedTests: TArray<TAtlasCoveredTest>;
     /// <summary>Server fragen, wenn sich Datei, Text oder Einstellungen geändert haben.</summary>
     procedure AskIfChanged(const ASettings: TAtlasPluginSettings);
+    /// <summary>Server im Hintergrund nach den Tests der Methoden des gemerkten Texts fragen.</summary>
     procedure Ask(const ASettings: TAtlasPluginSettings);
+    /// <summary>Antwort AJson der Anfrage AGeneration für AFileName und AText übernehmen; veraltete Antworten
+    /// verfallen.</summary>
     procedure Answered(AGeneration: Integer; const AFileName, AText, AJson: string);
+    /// <summary>Gezeigte Marken vergessen und neu zeichnen lassen.</summary>
     procedure Clear;
     /// <summary>Veraltete Ergebnisse (#1770) der Tests aller Marken neu bestimmen; nicht während eines Laufs.
     /// </summary>
     procedure UpdateStale;
+    /// <summary>Beschriftung der Marke von AMethod mit Farbe ATone; AStale: ein Ergebnis ist veraltet.</summary>
     function Caption(const AMethod: TAtlasCoveredMethod; out ATone: TAtlasTestLensTone; out AStale: Boolean): string;
+    /// <summary>Stand der Tests ATests aus den Ergebnissen der Läufe zusammenzählen.</summary>
     function TallyOf(const ATests: TArray<TAtlasCoveredTest>): TAtlasTestTally;
     /// <summary>Klick auf die Marke AMethod (eingereiht, nach dem Mausereignis).</summary>
     procedure Clicked(const AMethod: TAtlasCoveredMethod; AList: Boolean; const AAt: TPoint);
+    /// <summary>Gewählten Test AIndex aus der Liste öffnen; Eintrag 0 ist die Überschrift.</summary>
     procedure TestChosen(AIndex: Integer);
+    /// <summary>Gewählte Methode AIndex aus der Liste der ungetesteten öffnen.</summary>
     procedure UntestedChosen(AIndex: Integer);
     /// <summary>Menü der ungetesteten Methoden an AAt (#1783).</summary>
     procedure ShowUntested(const AAt: TPoint);
@@ -111,13 +120,21 @@ type
     /// <summary>Server fragen? codeLens.coveredBy oder codeLens.untested, TestRun und Code Lens nicht gesperrt.
     /// </summary>
     class function AskWanted(const ASettings: TAtlasPluginSettings): Boolean; static;
+    /// <inheritdoc/>
     procedure Tick(const AFileName, AText: string);
+    /// <inheritdoc/>
     function Wanted: Boolean;
+    /// <inheritdoc/>
     function Showing: Boolean;
+    /// <inheritdoc/>
     function FileName: string;
+    /// <inheritdoc/>
     function Count: Integer;
+    /// <inheritdoc/>
     function ItemAt(ALine: Integer; const ALineText: string): Integer;
+    /// <inheritdoc/>
     function Item(AIndex: Integer): TAtlasTestLensItem;
+    /// <inheritdoc/>
     procedure Click(AIndex: Integer; AButton: TAtlasTestLensButton; AList: Boolean; const AAt: TPoint);
     /// <summary>Marke „n von m Methoden getestet“ (#1783) derselben Antwort.</summary>
     function UntestedModel: IAtlasTestsLensModel;
@@ -129,17 +146,27 @@ type
   private
     FOwner: TAtlasTestsCoveredByMarks;
     FOwnerRef: IAtlasTestsLensModel;
+    /// <summary>Zeile der Marke „n von m Methoden getestet“; -1, wenn sie nicht gezeigt wird.</summary>
     function UnitLine: Integer;
   public
+    /// <summary>Marke an AOwner anlegen; sie hält den Ablauf „getestet von“, solange sie lebt.</summary>
     constructor Create(AOwner: TAtlasTestsCoveredByMarks);
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure Tick(const AFileName, AText: string);
+    /// <inheritdoc/>
     function Wanted: Boolean;
+    /// <inheritdoc/>
     function Showing: Boolean;
+    /// <inheritdoc/>
     function FileName: string;
+    /// <inheritdoc/>
     function Count: Integer;
+    /// <inheritdoc/>
     function ItemAt(ALine: Integer; const ALineText: string): Integer;
+    /// <inheritdoc/>
     function Item(AIndex: Integer): TAtlasTestLensItem;
+    /// <inheritdoc/>
     procedure Click(AIndex: Integer; AButton: TAtlasTestLensButton; AList: Boolean; const AAt: TPoint);
   end;
 

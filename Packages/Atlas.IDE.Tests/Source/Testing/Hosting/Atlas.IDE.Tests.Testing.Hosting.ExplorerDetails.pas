@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.ExplorerDetails;
-
-// Unterer Teil des Fensters „Atlas-Tests“ (#1776, #2168), reine VCL: Reiter
-// „Einzelheiten“ (Meldung, erwartet, erhalten, Stacktrace) und „Protokoll (n)“
-// (Zeilen des Tests aus Atlas.IDE.Tests.Testing.Log) über einer Liste. Zeilen mit
-// Fundstelle öffnen sich per Doppelklick bzw. Enter; „Kopieren“ und Strg+C
-// legen das ganze Protokoll in die Zwischenablage. Ohne tests.log gibt es den
-// Reiter „Protokoll“ nicht. Die Reiter brauchen ein Fenster: gefüllt wird mit
-// Fill, sobald der Frame eins hat.
+﻿/// <summary>Unterer Teil des Fensters „Atlas-Tests“: Reiter „Einzelheiten“ und „Protokoll“ über einer Liste.</summary>
+/// <remarks>
+/// Unterer Teil des Fensters „Atlas-Tests“ (#1776, #2168), reine VCL: Reiter
+/// „Einzelheiten“ (Meldung, erwartet, erhalten, Stacktrace) und „Protokoll (n)“
+/// (Zeilen des Tests aus Atlas.IDE.Tests.Testing.Log) über einer Liste. Zeilen mit
+/// Fundstelle öffnen sich per Doppelklick bzw. Enter; „Kopieren“ und Strg+C
+/// legen das ganze Protokoll in die Zwischenablage. Ohne tests.log gibt es den
+/// Reiter „Protokoll“ nicht. Die Reiter brauchen ein Fenster: gefüllt wird mit
+/// Fill, sobald der Frame eins hat.</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.ExplorerDetails;
 
 interface
 
@@ -37,16 +38,28 @@ type
     FLogEnabled: Boolean;
     FOnOpenLine: TProc<string, Integer>;
     FOnPin: TProc;
+    /// <summary>AValue (bei 96 dpi) auf die aktuelle Auflösung des Frames umrechnen.</summary>
     function Scaled96(AValue: Integer): Integer;
+    /// <summary>Ist der Reiter „Protokoll“ gewählt?</summary>
     function ShowsLog: Boolean;
+    /// <summary>Zeilen des gewählten Reiters.</summary>
     function Shown: TArray<TAtlasTestStackLine>;
+    /// <summary>Reiter „Einzelheiten“ und „Protokoll (n)“ neu setzen; die Wahl bleibt, soweit es den Reiter noch
+    /// gibt.</summary>
     procedure FillTabs;
+    /// <summary>Liste mit den Zeilen des gewählten Reiters füllen.</summary>
     procedure FillList;
+    /// <summary>Wechsel des Reiters: Liste neu füllen.</summary>
     procedure TabChange(Sender: TObject);
+    /// <summary>Doppelklick: Fundstelle der Zeile öffnen.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Enter öffnet die Fundstelle der Zeile; Strg+C kopiert das Protokoll.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Ganzes Protokoll in die Zwischenablage kopieren.</summary>
     procedure CopyClick(Sender: TObject);
+    /// <summary>Knopf „Als [TestCase] übernehmen“: OnPin melden.</summary>
     procedure PinClick(Sender: TObject);
+    /// <summary>Fundstelle der gewählten Zeile über OnOpenLine öffnen; Zeilen ohne Datei nicht.</summary>
     procedure OpenLine;
   public
     /// <summary>Teil unten auf AFrame anlegen (alBottom, AHeight in 96 dpi).</summary>
@@ -63,9 +76,13 @@ type
     procedure Fill;
     /// <summary>Text des Protokolls für die Zwischenablage.</summary>
     function LogText: string;
+    /// <summary>Fläche der Einzelheiten.</summary>
     property Panel: TPanel read FPanel;
+    /// <summary>Liste der Zeilen (für Tests).</summary>
     property List: TListBox read FList;
+    /// <summary>Reiter „Einzelheiten“ und „Protokoll“ (für Tests).</summary>
     property Tabs: TTabControl read FTabs;
+    /// <summary>Fundstelle einer Zeile öffnen (Datei und Zeile).</summary>
     property OnOpenLine: TProc<string, Integer> read FOnOpenLine write FOnOpenLine;
     /// <summary>Knopf „Als [TestCase] übernehmen“ gedrückt (#2629).</summary>
     property OnPin: TProc read FOnPin write FOnPin;

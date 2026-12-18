@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Tests.Testing.Contract.Ide;
-
-// Was das Feature Testing von der IDE braucht (#3093): Projekte der Projektgruppe, Schreibmarke des oberen
-// Editors, Rückfragen, Meldungsansicht und Debugger. Die Abläufe des Features (Root) kennen die Open Tools API und
-// die VCL nicht; dahinter steht die IDE (Atlas.IDE.Tests.Testing.Hosting.Ide), die die Shell erzeugt und über
-// TAtlasTestsHost.UseIde bereitstellt. Projekte heißen hier nach ihrer .dproj.
+﻿/// <summary>Was das Feature Testing von der IDE braucht: Projekte, Schreibmarke, Rückfragen, Meldungen und
+/// Debugger.</summary>
+/// <remarks>
+/// Was das Feature Testing von der IDE braucht (#3093): Projekte der Projektgruppe, Schreibmarke des oberen
+/// Editors, Rückfragen, Meldungsansicht und Debugger. Die Abläufe des Features (Root) kennen die Open Tools API und
+/// die VCL nicht; dahinter steht die IDE (Atlas.IDE.Tests.Testing.Hosting.Ide), die die Shell erzeugt und über
+/// TAtlasTestsHost.UseIde bereitstellt. Projekte heißen hier nach ihrer .dproj.</remarks>
+unit Atlas.IDE.Tests.Testing.Contract.Ide;
 
 interface
 
@@ -22,7 +24,9 @@ type
   /// <summary>Zeitgeber im Hauptthread; lebt, solange jemand ihn hält.</summary>
   IAtlasTestsTicker = interface
     ['{4C7D2A91-6E3B-4F58-A0D4-1B9E5C3F7A62}']
+    /// <summary>Zeitgeber starten.</summary>
     procedure Start;
+    /// <summary>Zeitgeber anhalten.</summary>
     procedure Stop;
   end;
 

@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Tests.Adapters.Values;
-
-// Erwartet und erhalten eines Fehlschlags für Base und die Willkommensseite (#1779): TAtlasTestsValues erfüllt
-// IAtlasTestValues (Atlas.IDE.Base.Foundation.Tests) für „Vergleichen“ im Befund-Hover und auf der Kachel
-// „Testergebnisse“. Den Vergleich des letzten Laufs reicht die Shell (Atlas.IDE.Tests.Shell.Results) als
-// Methodenreferenzen in TAtlasTestsValuesHooks herein; der Adapter kennt keine Unit des Features.
+﻿/// <summary>Erwartet und erhalten eines Fehlschlags für Base und die Willkommensseite (IAtlasTestValues).</summary>
+/// <remarks>
+/// Erwartet und erhalten eines Fehlschlags für Base und die Willkommensseite (#1779): TAtlasTestsValues erfüllt
+/// IAtlasTestValues (Atlas.IDE.Base.Foundation.Tests) für „Vergleichen“ im Befund-Hover und auf der Kachel
+/// „Testergebnisse“. Den Vergleich des letzten Laufs reicht die Shell (Atlas.IDE.Tests.Shell.Results) als
+/// Methodenreferenzen in TAtlasTestsValuesHooks herein; der Adapter kennt keine Unit des Features.</remarks>
+unit Atlas.IDE.Tests.Adapters.Values;
 
 interface
 
@@ -30,10 +31,15 @@ type
   private
     FHooks: TAtlasTestsValuesHooks;
   public
+    /// <summary>Adapter mit den Haken AHooks anlegen, über die er den Vergleich des letzten Laufs erreicht.</summary>
     constructor Create(const AHooks: TAtlasTestsValuesHooks);
+    /// <inheritdoc/>
     function HasValuesAt(ALine: Integer): Boolean;
+    /// <inheritdoc/>
     procedure CompareAt(ALine: Integer);
+    /// <inheritdoc/>
     function HasValues(const AFullName: string): Boolean;
+    /// <inheritdoc/>
     procedure Compare(const AFullName: string);
   end;
 

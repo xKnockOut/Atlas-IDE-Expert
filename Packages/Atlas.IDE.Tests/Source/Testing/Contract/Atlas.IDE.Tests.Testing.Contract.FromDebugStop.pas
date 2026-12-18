@@ -1,6 +1,7 @@
-﻿unit Atlas.IDE.Tests.Testing.Contract.FromDebugStop;
-
-// Datentypen von „Test daraus anlegen …“ (#1873), die Ablauf und Dialog teilen.
+﻿/// <summary>Datentypen von „Test daraus anlegen …“, die Ablauf und Dialog teilen.</summary>
+/// <remarks>
+/// Datentypen von „Test daraus anlegen …“ (#1873), die Ablauf und Dialog teilen.</remarks>
+unit Atlas.IDE.Tests.Testing.Contract.FromDebugStop;
 
 interface
 
@@ -41,6 +42,7 @@ type
     TestUnitExists: Boolean;
     TestName: string;
     Rows: TAtlasStopValueRows;
+    /// <summary>Anzahl der Zeilen, die Parameter sind (ohne Felder).</summary>
     function ParameterCount: Integer;
   end;
 

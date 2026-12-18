@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.Dialogs;
-
-// Fenster hinter IAtlasTestsDialogs (#3093): reicht jeden Dialog an sein Fenster weiter. Die Fall-Tabelle lebt als
-// IAtlasTestCaseTableView, solange der Ablauf sie hält; das Fenster gehört der Ansicht. Die Shell erzeugt die
-// Fenster und gibt sie über TAtlasTestsHost an die Abläufe. Nur im Hauptthread verwenden.
+﻿/// <summary>Fenster hinter IAtlasTestsDialogs: reicht jeden Dialog an sein Fenster weiter.</summary>
+/// <remarks>
+/// Fenster hinter IAtlasTestsDialogs (#3093): reicht jeden Dialog an sein Fenster weiter. Die Fall-Tabelle lebt als
+/// IAtlasTestCaseTableView, solange der Ablauf sie hält; das Fenster gehört der Ansicht. Die Shell erzeugt die
+/// Fenster und gibt sie über TAtlasTestsHost an die Abläufe. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.Dialogs;
 
 interface
 
@@ -29,28 +30,44 @@ type
     /// <summary>Zuletzt gezeigtes Kontextmenü; lebt bis zum nächsten, die VCL meldet den Klick nach Popup.</summary>
     FMenu: TPopupMenu;
     FMenuChosen: TProc<Integer>;
+    /// <summary>Klick auf einen Eintrag des Kontextmenüs: dessen Index an FMenuChosen melden.</summary>
     procedure MenuClicked(Sender: TObject);
   public
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure Compare(const ATest, AActual: string; const AResult: TAtlasCompareResult);
+    /// <inheritdoc/>
     function CompareApproval(const ATest, AReceived: string;
       const AResult: TAtlasCompareResult): TAtlasTestsCompareChoice;
+    /// <inheritdoc/>
     function FromDebugStop(var ADescription: TAtlasStopDescription; var AChoice: TAtlasStopChoice;
       const ALocation: string): Boolean;
+    /// <inheritdoc/>
     function LeakSetup(const AInfo: TAtlasLeakSetupInfo; out AChoice: TAtlasLeakChoice;
       out AFileReport: Boolean): Boolean;
+    /// <inheritdoc/>
     function Slowest(const AList: TAtlasTestSlowList): Integer;
+    /// <inheritdoc/>
     procedure Benchmark(const AView: TAtlasBenchmarkView);
+    /// <inheritdoc/>
     function Traces(const AView: TAtlasTraceView; const ARemove: TAtlasTraceRemoveFunc): Integer;
+    /// <inheritdoc/>
     function Bisect(const AInfo: TAtlasBisectInfo; out ACulprit: Integer): TAtlasBisectChoice;
+    /// <inheritdoc/>
     function BoundaryCases(const ASuggestion: TAtlasBoundarySuggestion; ATodayLocked: Boolean;
       out ACases: TArray<TAtlasBoundaryCase>): TAtlasBoundaryAnswer;
+    /// <inheritdoc/>
     function CaseTable(const ATable: TAtlasTestCaseTable;
       const AHooks: TAtlasTestCaseTableHooks): IAtlasTestCaseTableView;
+    /// <inheritdoc/>
     function EditList(var AList: TAtlasTestList; ANew: Boolean; const ATaken, ACategories: TArray<string>): Boolean;
+    /// <inheritdoc/>
     function AskRepeatCount(ADefault, AMin, AMax: Integer; out AText: string): Boolean;
+    /// <inheritdoc/>
     function ChooseTestUnit(const ANames: TArray<string>; var AIndex: Integer): Boolean;
+    /// <inheritdoc/>
     function ChooseCoverageReport(const ALoaded: string; out APath: string): Boolean;
+    /// <inheritdoc/>
     procedure PopupMenu(const APoint: TPoint; const ACaptions: TArray<string>; const AEnabled: TArray<Boolean>;
       const AChosen: TProc<Integer>);
   end;

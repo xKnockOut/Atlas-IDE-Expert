@@ -1,28 +1,30 @@
-﻿unit Atlas.IDE.Tests.Testing.Benchmark;
-
-// Benchmarks mit Wiederholungen, Median und Streuung (#2622, tests.benchmark.runs), ohne VCL, Windows und Open Tools
-// API, auch unter FPC prüfbar:
-// - Messung: Je Test die Dauern (Millisekunden aus dem Bericht, nicht die Prozesszeit) der Läufe nach dem
-//   Aufwärmlauf. Median ist die Mitte der sortierten Werte (bei gerader Zahl der Mittelwert der beiden mittleren).
-// - Ausreißer: ab vier Läufen gilt ein Wert als Ausreißer, wenn er außerhalb von Q1 − B bis Q3 + B liegt. Die
-//   Quartile sind die Mediane der unteren und der oberen Hälfte (bei ungerader Zahl ohne den mittleren Wert), der
-//   Rand B ist das 1,5-Fache des Quartilsabstands, mindestens 5 % des Medians (ms-genaue Berichte schwanken sonst
-//   schon bei gleichen Werten). Median, Streuung, kleinster und größter Wert zählen ohne Ausreißer.
-// - Streuung: mittlere absolute Abweichung der behaltenen Werte vom Median („±0,05“).
-// - Vergleich zweier Messungen: Der Unterschied ist belastbar, wenn die Bereiche (kleinster bis größter Wert)
-//   nicht überlappen, oder wenn der Rangtest von Mann und Whitney (zweiseitig, Normalnäherung mit Korrektur für
-//   gleiche Werte und für Stetigkeit, je Messung mindestens vier Werte) unter 5 % liegt. Der Unterschied in Prozent
-//   bezieht sich auf die Mediane.
-// - Ablage: je Testprojekt eine JSON-Datei (Format 1, UTF-8 ohne BOM, Zeiten in UTC):
-//     {"format": 1, "project": "C:\\Projekte\\Demo.Tests.dproj",
-//      "tests": [{"test": "demo.tests.tbench.build",
-//                 "entries": [{"at": "…", "commit": "3fa81c2…", "runs": [2310, 2412, …]}, …]}, …]}
-//   Die Einträge stehen älteste zuerst; je Test bleiben die letzten cMaxEntries. „commit“ ist der Commit der
-//   Arbeitskopie, mit „*“ dahinter bei ungespeicherten Änderungen; '' ohne Versionsverwaltung. Gespeichert wird nur
-//   lokal: Ein Vergleich über Rechner hinweg sagt nichts.
-// - Vergleichsstand: Mit bekanntem Commit der letzte Eintrag eines anderen Commits, sonst die letzte Messung.
-// - Auswahl: Ein Benchmark ist ein Test, an dem oder an dessen Fixture die Kategorie aus tests.benchmark.category
-//   steht (Vorgabe „Benchmark“); „Benchmark messen“ erscheint nur, wo die Auswahl mindestens einen enthält.
+﻿/// <summary>Benchmarks mit Wiederholungen, Median, Streuung und Vergleichsständen je Commit, ohne VCL und
+/// Windows.</summary>
+/// <remarks>
+/// Benchmarks mit Wiederholungen, Median und Streuung (#2622, tests.benchmark.runs), ohne VCL, Windows und Open Tools
+/// API, auch unter FPC prüfbar:
+/// - Messung: Je Test die Dauern (Millisekunden aus dem Bericht, nicht die Prozesszeit) der Läufe nach dem
+///   Aufwärmlauf. Median ist die Mitte der sortierten Werte (bei gerader Zahl der Mittelwert der beiden mittleren).
+/// - Ausreißer: ab vier Läufen gilt ein Wert als Ausreißer, wenn er außerhalb von Q1 − B bis Q3 + B liegt. Die
+///   Quartile sind die Mediane der unteren und der oberen Hälfte (bei ungerader Zahl ohne den mittleren Wert), der
+///   Rand B ist das 1,5-Fache des Quartilsabstands, mindestens 5 % des Medians (ms-genaue Berichte schwanken sonst
+///   schon bei gleichen Werten). Median, Streuung, kleinster und größter Wert zählen ohne Ausreißer.
+/// - Streuung: mittlere absolute Abweichung der behaltenen Werte vom Median („±0,05“).
+/// - Vergleich zweier Messungen: Der Unterschied ist belastbar, wenn die Bereiche (kleinster bis größter Wert)
+///   nicht überlappen, oder wenn der Rangtest von Mann und Whitney (zweiseitig, Normalnäherung mit Korrektur für
+///   gleiche Werte und für Stetigkeit, je Messung mindestens vier Werte) unter 5 % liegt. Der Unterschied in Prozent
+///   bezieht sich auf die Mediane.
+/// - Ablage: je Testprojekt eine JSON-Datei (Format 1, UTF-8 ohne BOM, Zeiten in UTC):
+///     {"format": 1, "project": "C:\\Projekte\\Demo.Tests.dproj",
+///      "tests": [{"test": "demo.tests.tbench.build",
+///                 "entries": [{"at": "…", "commit": "3fa81c2…", "runs": [2310, 2412, …]}, …]}, …]}
+///   Die Einträge stehen älteste zuerst; je Test bleiben die letzten cMaxEntries. „commit“ ist der Commit der
+///   Arbeitskopie, mit „*“ dahinter bei ungespeicherten Änderungen; '' ohne Versionsverwaltung. Gespeichert wird nur
+///   lokal: Ein Vergleich über Rechner hinweg sagt nichts.
+/// - Vergleichsstand: Mit bekanntem Commit der letzte Eintrag eines anderen Commits, sonst die letzte Messung.
+/// - Auswahl: Ein Benchmark ist ein Test, an dem oder an dessen Fixture die Kategorie aus tests.benchmark.category
+///   steht (Vorgabe „Benchmark“); „Benchmark messen“ erscheint nur, wo die Auswahl mindestens einen enthält.</remarks>
+unit Atlas.IDE.Tests.Testing.Benchmark;
 
 interface
 
@@ -200,6 +202,7 @@ type
   private
     FEntries: TDictionary<string, TArray<TAtlasBenchmarkEntry>>;
   public
+    /// <summary>Leeren Speicher anlegen.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Messung anhängen; ältere über cMaxEntries fallen weg.</summary>
@@ -210,7 +213,9 @@ type
     /// anderen Commits (ABasis OtherCommit), ohne Commit die letzte Messung (LastMeasurement); False ohne.</summary>
     function BaselineOf(const AKey, ACommit: string; out AEntry: TAtlasBenchmarkEntry;
       out ABasis: TAtlasBenchmarkBasis): Boolean;
+    /// <summary>Anzahl der Tests mit gespeicherten Ständen.</summary>
     function Count: Integer;
+    /// <summary>Alle Stände vergessen.</summary>
     procedure Clear;
     /// <summary>Messungen als JSON (Format oben) für das Testprojekt AProject, Tests nach Schlüssel sortiert.
     /// </summary>

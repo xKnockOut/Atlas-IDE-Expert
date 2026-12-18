@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.LensLayout;
-
-// Lage der Knöpfe einer Marke im Editor (Code Lens „Test ausführen“ #69, „getestet von“ #1778, „n von m“ #1783),
-// ohne VCL und Open Tools API: Rechtecke der Knöpfe, Knopf unter der Maus, rechte Kante, Schrift und Rechteck
-// eines Knopfs.
+﻿/// <summary>Lage der Knöpfe einer Marke im Editor ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Lage der Knöpfe einer Marke im Editor (Code Lens „Test ausführen“ #69, „getestet von“ #1778, „n von m“ #1783),
+/// ohne VCL und Open Tools API: Rechtecke der Knöpfe, Knopf unter der Maus, rechte Kante, Schrift und Rechteck
+/// eines Knopfs.</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.LensLayout;
 
 interface
 

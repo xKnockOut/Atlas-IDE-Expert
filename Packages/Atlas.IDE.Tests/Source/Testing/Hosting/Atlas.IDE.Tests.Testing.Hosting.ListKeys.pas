@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.ListKeys;
-
-// Tasten der Listen in den Dialogen des Moduls Tests, reine VCL: Die Eingabetaste wählt die Zeile, wie ein
-// Doppelklick (Langsamste Tests, Spuren der Tests).
+﻿/// <summary>Tasten der Listen in den Dialogen des Moduls Tests: Die Eingabetaste wählt die Zeile wie ein
+/// Doppelklick.</summary>
+/// <remarks>
+/// Tasten der Listen in den Dialogen des Moduls Tests, reine VCL: Die Eingabetaste wählt die Zeile, wie ein
+/// Doppelklick (Langsamste Tests, Spuren der Tests).</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.ListKeys;
 
 interface
 

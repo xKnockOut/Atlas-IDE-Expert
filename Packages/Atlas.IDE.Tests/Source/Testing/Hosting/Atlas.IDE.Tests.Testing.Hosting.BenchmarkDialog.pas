@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.BenchmarkDialog;
-
-// Fenster „Benchmark“ (#2622), ohne Open Tools API:
-//   Benchmark: TBenchIndex.BuildBase (1 Aufwärmlauf + 7 Läufe)
-//   Messung                  | Median | Streuung | min … max   | Läufe | Unterschied
-//   Demo.Tests.TBenchIndex…  | 2,12 s | ±0,05    | 2,05 … 2,21 | 6 / 7 | 12 % schneller · … · belastbar (…)
-//     letzter Commit 3fa81c2 | 2,41 s | ±0,08    | 2,30 … 2,52 | 7     |
-//   Ausreißer verworfen: Lauf 3 (4,10 s)
-//   Streuung ist die mittlere Abweichung vom Median. …                                      [Schließen]
-// Die Zeilen und Hinweise kommen fertig aus Atlas.IDE.Tests.Testing.Benchmark (TAtlasBenchmarkView); das Fenster
-// zeigt sie nur. Die Zeile des früheren Stands steht eingerückt unter ihrem Test; die Liste lässt sich nicht
-// umsortieren, sonst verlöre sie ihren Platz.
+﻿/// <summary>Fenster „Benchmark“: Messungen eines Benchmarks mit Median, Streuung und Unterschied zum Stand
+/// davor.</summary>
+/// <remarks>
+/// Fenster „Benchmark“ (#2622), ohne Open Tools API:
+///   Benchmark: TBenchIndex.BuildBase (1 Aufwärmlauf + 7 Läufe)
+///   Messung                  | Median | Streuung | min … max   | Läufe | Unterschied
+///   Demo.Tests.TBenchIndex…  | 2,12 s | ±0,05    | 2,05 … 2,21 | 6 / 7 | 12 % schneller · … · belastbar (…)
+///     letzter Commit 3fa81c2 | 2,41 s | ±0,08    | 2,30 … 2,52 | 7     |
+///   Ausreißer verworfen: Lauf 3 (4,10 s)
+///   Streuung ist die mittlere Abweichung vom Median. …                                      [Schließen]
+/// Die Zeilen und Hinweise kommen fertig aus Atlas.IDE.Tests.Testing.Benchmark (TAtlasBenchmarkView); das Fenster
+/// zeigt sie nur. Die Zeile des früheren Stands steht eingerückt unter ihrem Test; die Liste lässt sich nicht
+/// umsortieren, sonst verlöre sie ihren Platz.</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.BenchmarkDialog;
 
 interface
 
@@ -42,13 +44,16 @@ type
     FView: TAtlasBenchmarkView;
     FList: TAtlasListView;
     FClose: TButton;
+    /// <summary>Zeilen der Messung aus FView in die Liste schreiben.</summary>
     procedure Fill;
   protected
     procedure DoShow; override;
   public
+    /// <summary>Fenster für die Messung AView anlegen: Liste der Messungen, Hinweis und „Schließen“.</summary>
     constructor CreateDialog(AOwner: TComponent; const AView: TAtlasBenchmarkView);
     /// <summary>Modal zeigen.</summary>
     class procedure Execute(const AView: TAtlasBenchmarkView); static;
+    /// <summary>Liste der Messungen (für Tests).</summary>
     property List: TAtlasListView read FList;
   end;
 

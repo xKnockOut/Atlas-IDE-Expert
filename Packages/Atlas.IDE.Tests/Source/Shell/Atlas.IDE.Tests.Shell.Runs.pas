@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Tests.Shell.Runs;
-
-// Läufe des Moduls Tests für den Adapter Atlas.IDE.Tests.Adapters.Runs (#69, #1120, #763, #764, #1775): beantwortet
-// Läufe, Build, Debuggen und Speichern mit den Teilen der Composition. Läufer, Debugger-Teil und Tests beim Speichern
-// leben nur, solange der Teil Tests läuft; die Composition reicht sie als TAtlasTestsRunParts herein.
+﻿/// <summary>Läufe des Moduls Tests für den Adapter: beantwortet Läufe, Build, Debuggen und Speichern mit den Teilen der
+/// Composition.</summary>
+/// <remarks>
+/// Läufe des Moduls Tests für den Adapter Atlas.IDE.Tests.Adapters.Runs (#69, #1120, #763, #764, #1775): beantwortet
+/// Läufe, Build, Debuggen und Speichern mit den Teilen der Composition. Läufer, Debugger-Teil und Tests beim Speichern
+/// leben nur, solange der Teil Tests läuft; die Composition reicht sie als TAtlasTestsRunParts herein.</remarks>
+unit Atlas.IDE.Tests.Shell.Runs;
 
 interface
 

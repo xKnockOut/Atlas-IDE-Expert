@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.FromDebugStopModel;
-
-// Dialog „Test aus Haltepunkt“ ohne VCL (#3990): Zeile eines Werts in der Liste, Zeile der Testunit, ob „Soll …
-// werfen“ wählbar ist, die Wahl aus den Feldern und die angehakten Werte. Der Dialog
-// (Atlas.IDE.Tests.Testing.Hosting.FromDebugStopDialog) liest nur seine Steuerelemente und gibt sie hierher.
+﻿/// <summary>Dialog „Test aus Haltepunkt“ ohne VCL: Zeilen der Werte und der Testunit, Wahl und angehakte
+/// Werte.</summary>
+/// <remarks>
+/// Dialog „Test aus Haltepunkt“ ohne VCL (#3990): Zeile eines Werts in der Liste, Zeile der Testunit, ob „Soll …
+/// werfen“ wählbar ist, die Wahl aus den Feldern und die angehakten Werte. Der Dialog
+/// (Atlas.IDE.Tests.Testing.Hosting.FromDebugStopDialog) liest nur seine Steuerelemente und gibt sie hierher.</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.FromDebugStopModel;
 
 interface
 

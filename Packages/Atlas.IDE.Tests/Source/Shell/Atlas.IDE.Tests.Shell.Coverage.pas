@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Tests.Shell.Coverage;
-
-// Testabdeckung (#275) und Mutationslauf (#1460), aus Atlas.IDE.Tests.Shell.Composition gelöst:
-// - Teil „TestCoverage“ der Feature-Tabelle (liest nur einen Bericht, baut und startet nichts; unabhängig von
-//   tests.run) mit den Befehlen „Testabdeckung laden …“ und „Testabdeckung ausblenden“;
-// - Mutationslauf (tests.mutation): Die Composition legt ihn mit dem Läufer an und gibt ihn vor ihm frei; Befehle
-//   für Methode, Unit, geänderte Methoden und Abbruch;
-// - Balken der Testabdeckung und Ergebnisse des Mutationslaufs in der Rinne.
+﻿/// <summary>Testabdeckung und Mutationslauf: Feature-Teil „TestCoverage“, Befehle und Lebensdauer des
+/// Mutationslaufs.</summary>
+/// <remarks>
+/// Testabdeckung (#275) und Mutationslauf (#1460), aus Atlas.IDE.Tests.Shell.Composition gelöst:
+/// - Teil „TestCoverage“ der Feature-Tabelle (liest nur einen Bericht, baut und startet nichts; unabhängig von
+///   tests.run) mit den Befehlen „Testabdeckung laden …“ und „Testabdeckung ausblenden“;
+/// - Mutationslauf (tests.mutation): Die Composition legt ihn mit dem Läufer an und gibt ihn vor ihm frei; Befehle
+///   für Methode, Unit, geänderte Methoden und Abbruch;
+/// - Balken der Testabdeckung und Ergebnisse des Mutationslaufs in der Rinne.</remarks>
+unit Atlas.IDE.Tests.Shell.Coverage;
 
 interface
 
@@ -25,7 +27,9 @@ procedure ProvideGutterMarks(const AScope: IAtlasModuleScope; const AScopeOf: TA
 function CoverageVisible: Boolean;
 /// <summary>„Testabdeckung ausblenden“ sichtbar: zusätzlich ein geladener Bericht.</summary>
 function CoverageClearVisible: Boolean;
+/// <summary>Befehl „Testabdeckung laden …“: Bericht wählen und als Marken in der Rinne zeigen.</summary>
 procedure LoadCoverage;
+/// <summary>Befehl „Testabdeckung ausblenden“: Marken der Testabdeckung entfernen.</summary>
 procedure ClearCoverage;
 /// <summary>Mutationslauf anlegen: Projektwahl und Ausgabe von ATests und AOutput (leben länger), eigener
 /// Prozessläufer aus ANewRunner, Build des Schattenprojekts über die Build-Pipeline.</summary>
@@ -39,9 +43,13 @@ function MutationBusy: Boolean;
 function MutationIdle: Boolean;
 /// <summary>„Mutationslauf abbrechen“ sichtbar: tests.mutation, tests.run und ein Lauf.</summary>
 function MutationRunning: Boolean;
+/// <summary>Mutationslauf für die Methode an der Schreibmarke starten.</summary>
 procedure MutateMethod;
+/// <summary>Mutationslauf für die ganze Unit starten.</summary>
 procedure MutateUnit;
+/// <summary>Mutationslauf nur für Routinen ohne gültiges Ergebnis (neu oder geändert) starten.</summary>
 procedure MutateChanged;
+/// <summary>Laufenden Mutationslauf abbrechen.</summary>
 procedure CancelMutation;
 
 implementation

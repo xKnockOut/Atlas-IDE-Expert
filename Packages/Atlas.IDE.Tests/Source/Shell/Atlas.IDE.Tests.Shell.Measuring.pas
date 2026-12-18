@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Tests.Shell.Measuring;
-
-// Serien (#1782), Benchmarks (#2622) und Spuren der Tests (#2625), aus Atlas.IDE.Tests.Shell.Composition gelöst; die
-// Composition startet und stoppt sie mit dem Läufer:
-// - der Abbruchwunsch der Serien, den der Prozessläufer liest, und die Serien, Messungen und Spuren selbst,
-// - ihre Einträge im Kontextmenü des Fensters „Atlas-Tests“ (Atlas.IDE.Tests.Testing.ExplorerSeries),
-// - die Befehle „Test am Cursor N-mal ausführen“, „Tests der Klasse in zufälliger Reihenfolge ausführen“, „Mit dieser
-//   Reihenfolge erneut ausführen“, „Testserie abbrechen“, „Benchmark messen“, „Tests mit Spurensuche ausführen“ und
-//   „Verursacher des Fehlschlags suchen“ (#2400) mit ihrer Sichtbarkeit; die Suche selbst legt
-//   Atlas.IDE.Tests.Shell.Results an,
-// - ihre Ergebnisse an der Testmarke der Lens (MeasuringCompareHooks).
+﻿/// <summary>Serien, Benchmarks und Spuren der Tests: Lebensdauer, Kontextmenü des Testfensters und Befehle.</summary>
+/// <remarks>
+/// Serien (#1782), Benchmarks (#2622) und Spuren der Tests (#2625), aus Atlas.IDE.Tests.Shell.Composition gelöst; die
+/// Composition startet und stoppt sie mit dem Läufer:
+/// - der Abbruchwunsch der Serien, den der Prozessläufer liest, und die Serien, Messungen und Spuren selbst,
+/// - ihre Einträge im Kontextmenü des Fensters „Atlas-Tests“ (Atlas.IDE.Tests.Testing.ExplorerSeries),
+/// - die Befehle „Test am Cursor N-mal ausführen“, „Tests der Klasse in zufälliger Reihenfolge ausführen“, „Mit dieser
+///   Reihenfolge erneut ausführen“, „Testserie abbrechen“, „Benchmark messen“, „Tests mit Spurensuche ausführen“ und
+///   „Verursacher des Fehlschlags suchen“ (#2400) mit ihrer Sichtbarkeit; die Suche selbst legt
+///   Atlas.IDE.Tests.Shell.Results an,
+/// - ihre Ergebnisse an der Testmarke der Lens (MeasuringCompareHooks).</remarks>
+unit Atlas.IDE.Tests.Shell.Measuring;
 
 interface
 
@@ -34,17 +35,31 @@ function MeasuringMenu: TAtlasIdeExplorerSeries;
 /// <summary>Ergebnis der Serie (#1782) und des Benchmarks (#2622) an der Testmarke und der Knopf „Benchmark
 /// messen“ in AHooks eintragen; nach StartMeasuring.</summary>
 procedure MeasuringCompareHooks(var AHooks: TAtlasTestCompareHooks);
+/// <summary>Sind die Befehle der Serien sichtbar (Tests ausführen an, Serien angelegt)?</summary>
 function SeriesVisible: Boolean;
+/// <summary>Ist „Erneut mischen“ sichtbar (eine gemischte Serie lässt sich wiederholen)?</summary>
 function ShuffleAgainVisible: Boolean;
+/// <summary>Ist „Serie abbrechen“ sichtbar: Serie, Suche nach dem Verursacher oder Rest eines geteilten Laufs
+/// läuft?</summary>
 function CancelSeriesVisible: Boolean;
+/// <summary>Ist „Verursacher suchen“ sichtbar (tests.bisect an)?</summary>
 function FindCulpritVisible: Boolean;
+/// <summary>Test an der Schreibmarke N-mal ausführen.</summary>
 procedure RepeatTest;
+/// <summary>Tests der Unit an der Schreibmarke in gemischter Reihenfolge ausführen.</summary>
 procedure ShuffleTests;
+/// <summary>Letzte gemischte Serie in neuer Reihenfolge wiederholen.</summary>
 procedure ShuffleTestsAgain;
+/// <summary>Abbrechen, was gerade läuft: Rest eines geteilten Laufs, Suche nach dem Verursacher oder die
+/// Serie.</summary>
 procedure CancelSeries;
+/// <summary>Ist „Benchmark messen“ sichtbar (Benchmark an der Schreibmarke, keine Messung im Gange)?</summary>
 function BenchmarkVisible: Boolean;
+/// <summary>Benchmark an der Schreibmarke messen.</summary>
 procedure MeasureBenchmark;
+/// <summary>Ist „Spuren der Tests suchen“ sichtbar (keine Spurensuche im Gange)?</summary>
 function TracesVisible: Boolean;
+/// <summary>Spuren der Tests an der Schreibmarke suchen.</summary>
 procedure TraceTests;
 
 implementation

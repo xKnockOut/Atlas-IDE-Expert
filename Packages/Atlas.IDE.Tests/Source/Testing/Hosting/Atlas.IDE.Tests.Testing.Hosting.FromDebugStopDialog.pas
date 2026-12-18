@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.FromDebugStopDialog;
-
-// Dialog „Test aus dem Debug-Halt“ (#1873), reine VCL:
-//   Test für TGewicht.Parse aus dem Halt in Gewicht.pas:42
-//   Werte aus dem Halt (abgewählte bleiben Platzhalter):
-//   [x] AText = '12.5 kg'
-//   [x] FEinheit (Feld) = 'kg'
-//   [ ] FListe (Feld) = TODO, wird nicht übernommen
-//   (•) Soll funktionieren   ( ) Soll EConvertError werfen
-//   Erwartetes Ergebnis (Double; leer = Platzhalter): [        ]
-//   Name des Tests: [ParseMit12_5Kg]
-//   Testunit: Gewicht.Tests
-//                                        [Test anlegen] [Abbrechen]
-// Zeilen ohne gelesenen Wert sind gesperrt. „Soll … werfen“ gibt es nur,
-// wenn das Programm an einer Exception steht; das erwartete Ergebnis nur bei
-// Funktionen und solange der Test funktionieren soll. Den Server fragt die
-// IDE-Schicht.
+﻿/// <summary>Dialog „Test aus dem Debug-Halt“: Werte, Art des Tests, erwartetes Ergebnis, Name und Testunit.</summary>
+/// <remarks>
+/// Dialog „Test aus dem Debug-Halt“ (#1873), reine VCL:
+///   Test für TGewicht.Parse aus dem Halt in Gewicht.pas:42
+///   Werte aus dem Halt (abgewählte bleiben Platzhalter):
+///   [x] AText = '12.5 kg'
+///   [x] FEinheit (Feld) = 'kg'
+///   [ ] FListe (Feld) = TODO, wird nicht übernommen
+///   (•) Soll funktionieren   ( ) Soll EConvertError werfen
+///   Erwartetes Ergebnis (Double; leer = Platzhalter): [        ]
+///   Name des Tests: [ParseMit12_5Kg]
+///   Testunit: Gewicht.Tests
+///                                        [Test anlegen] [Abbrechen]
+/// Zeilen ohne gelesenen Wert sind gesperrt. „Soll … werfen“ gibt es nur,
+/// wenn das Programm an einer Exception steht; das erwartete Ergebnis nur bei
+/// Funktionen und solange der Test funktionieren soll. Den Server fragt die
+/// IDE-Schicht.</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.FromDebugStopDialog;
 
 interface
 
@@ -36,9 +37,13 @@ type
     FExpected: TEdit;
     FName: TEdit;
     FCreate: TButton;
+    /// <summary>Zeilen mit Ziel, Fundstelle ALocation und der Liste der Werte aus dem Halt anlegen.</summary>
     procedure CreateValues(const ALocation: string);
+    /// <summary>Zeilen „Soll funktionieren“ bzw. „Soll … werfen“ und das erwartete Ergebnis anlegen.</summary>
     procedure CreateKind;
+    /// <summary>Zeilen für Namen des Tests und Testunit anlegen.</summary>
     procedure CreateNameAndUnit;
+    /// <summary>Erwartetes Ergebnis nur bei „Soll funktionieren“ freigeben.</summary>
     procedure KindClick(Sender: TObject);
   protected
     procedure DoShow; override;
@@ -56,11 +61,17 @@ type
     /// <summary>True mit „Test anlegen“; Auswahl dann in ADescription und AChoice.</summary>
     class function Execute(var ADescription: TAtlasStopDescription; var AChoice: TAtlasStopChoice;
       const ALocation: string): Boolean; static;
+    /// <summary>Liste der Werte (für Tests).</summary>
     property ValueList: TCheckListBox read FValues;
+    /// <summary>Auswahl „Soll funktionieren“ (für Tests).</summary>
     property WorksButton: TRadioButton read FWorks;
+    /// <summary>Auswahl „Soll … werfen“ (für Tests).</summary>
     property RaisesButton: TRadioButton read FRaises;
+    /// <summary>Feld für das erwartete Ergebnis (für Tests).</summary>
     property ExpectedEdit: TEdit read FExpected;
+    /// <summary>Feld für den Namen des Tests (für Tests).</summary>
     property NameEdit: TEdit read FName;
+    /// <summary>Knopf „Test anlegen“ (für Tests).</summary>
     property CreateButton: TButton read FCreate;
   end;
 

@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Tests.Testing.CoverageMarks;
-
-// Testabdeckung im Editor (#275), Marken für die gemeinsame Rinne (IAtlasTestsMarks; die Shell zeichnet sie):
-// - „Testabdeckung laden …“ wählt einen Bericht von DelphiCodeCoverage
-//   (CodeCoverage_Summary.xml mit -xmllines oder jacoco.xml, Startordner das
-//   aktive Projekt) und liest ihn ohne neuen Build ein; die Meldungsansicht
-//   nennt Dateien und abgedeckte Zeilen. „Testabdeckung ausblenden“ vergisst
-//   ihn.
-// - Rinne: je Zeile mit Code eine Marke, gut durchlaufen, schlecht nicht
-//   durchlaufen. Der Tooltip nennt Treffer, die Abdeckung der Datei und den
-//   Bericht; ist die Datei nach dem Bericht gespeichert worden, warnt er, dass
-//   die Zeilen verschoben sein können.
-// - Ändert sich der Bericht auf der Platte (neuer Lauf), liest die Schicht
-//   ihn beim nächsten Verankern neu und zeichnet die Rinne neu.
-// Den Zustand hält Atlas.IDE.Tests.Testing.Coverage. Abschaltbar über tests.coverage.
-// Nur im Hauptthread.
+﻿/// <summary>Testabdeckung im Editor als Marken der gemeinsamen Rinne: Bericht laden, ausblenden und neu
+/// lesen.</summary>
+/// <remarks>
+/// Testabdeckung im Editor (#275), Marken für die gemeinsame Rinne (IAtlasTestsMarks; die Shell zeichnet sie):
+/// - „Testabdeckung laden …“ wählt einen Bericht von DelphiCodeCoverage
+///   (CodeCoverage_Summary.xml mit -xmllines oder jacoco.xml, Startordner das
+///   aktive Projekt) und liest ihn ohne neuen Build ein; die Meldungsansicht
+///   nennt Dateien und abgedeckte Zeilen. „Testabdeckung ausblenden“ vergisst
+///   ihn.
+/// - Rinne: je Zeile mit Code eine Marke, gut durchlaufen, schlecht nicht
+///   durchlaufen. Der Tooltip nennt Treffer, die Abdeckung der Datei und den
+///   Bericht; ist die Datei nach dem Bericht gespeichert worden, warnt er, dass
+///   die Zeilen verschoben sein können.
+/// - Ändert sich der Bericht auf der Platte (neuer Lauf), liest die Schicht
+///   ihn beim nächsten Verankern neu und zeichnet die Rinne neu.
+/// Den Zustand hält Atlas.IDE.Tests.Testing.Coverage. Abschaltbar über tests.coverage.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Tests.Testing.CoverageMarks;
 
 interface
 
@@ -27,14 +29,21 @@ type
   private class var
     FState: TAtlasCoverageState;
   public
+    /// <inheritdoc/>
     function Wanted: Boolean;
+    /// <inheritdoc/>
     procedure Track(const AFileName, AText: string; AOpened: Boolean);
+    /// <inheritdoc/>
     function HasMarks(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function MarkAt(const AFileName: string; ALine: Integer; out ATone: TAtlasTestMarkTone): Boolean;
+    /// <inheritdoc/>
     function TipText(const AFileName: string; ALine: Integer; out ATitle, AText: string): Boolean;
     /// <summary>Zustand anlegen (Start des Teils) bzw. freigeben.</summary>
     class procedure Start; static;
+    /// <summary>Zustand freigeben und die Rinne neu zeichnen.</summary>
     class procedure Stop; static;
+    /// <summary>Ist der Zustand angelegt?</summary>
     class function Started: Boolean; static;
     /// <summary>Ist ein Bericht geladen (für „Testabdeckung ausblenden“)?</summary>
     class function Loaded: Boolean; static;
@@ -56,6 +65,7 @@ type
     class procedure Choose; static;
     /// <summary>Bericht AFileName laden; Ergebnis in der Meldungsansicht.</summary>
     class procedure LoadFile(const AFileName: string); static;
+    /// <summary>Bericht vergessen und die Rinne neu zeichnen.</summary>
     class procedure Clear; static;
   end;
 

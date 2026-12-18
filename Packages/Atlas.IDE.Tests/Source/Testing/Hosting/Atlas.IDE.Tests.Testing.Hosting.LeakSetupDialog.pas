@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.LeakSetupDialog;
-
-// Dialog „Leckprüfung einrichten …“ (#1880), reine VCL: oben der Stand des
-// Projekts (✓/✗ je Punkt), darunter die Varianten Einfach, FastMM4 und
-// FastMM5 (nur wählbar, was geht; fehlt FastMM, steht die Bezugsquelle da),
-// „Bericht als Datei“ und die Knöpfe „Einrichten …“ und „Schließen“. Daten
-// und Regeln in Atlas.IDE.Tests.Testing.LeakSetup.
+﻿/// <summary>Dialog „Leckprüfung einrichten …“: Stand des Projekts, Varianten, Bericht als Datei und
+/// Einrichten.</summary>
+/// <remarks>
+/// Dialog „Leckprüfung einrichten …“ (#1880), reine VCL: oben der Stand des
+/// Projekts (✓/✗ je Punkt), darunter die Varianten Einfach, FastMM4 und
+/// FastMM5 (nur wählbar, was geht; fehlt FastMM, steht die Bezugsquelle da),
+/// „Bericht als Datei“ und die Knöpfe „Einrichten …“ und „Schließen“. Daten
+/// und Regeln in Atlas.IDE.Tests.Testing.LeakSetup.</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.LeakSetupDialog;
 
 interface
 
@@ -25,12 +27,18 @@ type
     FChoices: array[TAtlasLeakChoice] of TRadioButton;
     FFileReport: TCheckBox;
     FSetUp: TButton;
+    /// <summary>Zeilen zum Stand des Projekts (Hauptdatei, Plattform, je Punkt ✓ oder ✗) anlegen.</summary>
     procedure AddStatus(const AInfo: TAtlasLeakSetupInfo);
+    /// <summary>Auswahlknöpfe der Varianten in einem gemeinsamen Feld anlegen; nicht verfügbare gesperrt.</summary>
     procedure AddChoices(const AInfo: TAtlasLeakSetupInfo);
+    /// <summary>Wahl geändert: „Bericht als Datei“ und „Einrichten …“ nachführen.</summary>
     procedure ChoiceClick(Sender: TObject);
+    /// <summary>Angehakte Varianten.</summary>
     function Checks: TAtlasLeakChecks;
+    /// <summary>Gewählte Variante.</summary>
     function Chosen: TAtlasLeakChoice;
   public
+    /// <summary>Dialog für den Stand AInfo anlegen.</summary>
     constructor CreateFor(AOwner: TComponent; const AInfo: TAtlasLeakSetupInfo);
     /// <summary>Modal zeigen; True mit Variante und Wunsch „Bericht als Datei“, wenn „Einrichten …“.</summary>
     class function Execute(const AInfo: TAtlasLeakSetupInfo; out AChoice: TAtlasLeakChoice;

@@ -1,6 +1,8 @@
-﻿unit Atlas.IDE.Tests.Testing.Contract.Explorer;
-
-// Fenster „Atlas-Tests“ (#1776): Datentypen, die Ablauf und Fenster teilen (Filter, Zeilen, Stacktrace, Aufteilung).
+﻿/// <summary>Fenster „Atlas-Tests“: Datentypen und Schnittstellen, die Ablauf und Fenster teilen.</summary>
+/// <remarks>
+/// Fenster „Atlas-Tests“ (#1776): Datentypen, die Ablauf und Fenster teilen (Filter, Zeilen, Stacktrace,
+/// Aufteilung).</remarks>
+unit Atlas.IDE.Tests.Testing.Contract.Explorer;
 
 interface
 
@@ -173,9 +175,11 @@ type
     procedure SetPinCase(AOffered: Boolean);
     /// <summary>Knöpfe zum Ausführen sperren, solange ein Lauf im Gange ist.</summary>
     procedure SetBusy(ABusy: Boolean);
+    /// <summary>Angekreuzte Filter.</summary>
     function Filters: TAtlasTestFilters;
     /// <summary>Genau die Filter AFilters ankreuzen; meldet OnFilter einmal.</summary>
     procedure SetFilters(AFilters: TAtlasTestFilters);
+    /// <summary>Text im Suchfeld.</summary>
     function SearchText: string;
     /// <summary>Knoten (Indizes des Modells) der gewählten Zeilen.</summary>
     function SelectedNodes: TArray<Integer>;
@@ -205,7 +209,9 @@ type
     function View: IAtlasTestsExplorerView;
     /// <summary>Ist das Fenster zu sehen?</summary>
     function Visible: Boolean;
+    /// <summary>Fenster ausblenden.</summary>
     procedure Hide;
+    /// <summary>Fenster an das aktuelle Thema der IDE anpassen.</summary>
     procedure ApplyTheme;
     /// <summary>AOnView bekommt jeden neu angelegten Inhalt (auch nach dem Laden des Desktops); nil = keiner.
     /// </summary>

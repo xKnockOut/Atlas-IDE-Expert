@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Tests.Testing.BisectGroup;
-
-// Bausteine der Suche nach dem Verursacher eines reihenfolgeabhängigen Fehlschlags (#2400), ohne VCL, Windows und Open
-// Tools API, auch unter FPC prüfbar:
-// - TAtlasBisectSets: Mengen von Testnamen (eindeutig, in gleich große Teile, ohne Teilmenge, Schlüssel für die
-//   Ergebnisse, Zahl der Halbierungen).
-// - TAtlasBisectGroup: die vollständige Suche nach der kleinsten Gruppe, wenn kein einzelner Test genügt (ddmin: Teile
-//   der Menge und ihre Ergänzungen, immer feiner), mit allen schon bekannten Ergebnissen. Eine Gruppe von mehreren
-//   Tests bestätigt ein weiterer Lauf; fällt er grün aus, gilt die Suche als nicht stabil (Unstable).
-// Der Aufrufer fragt Next, führt den Lauf aus und meldet das Ergebnis mit Report.
+﻿/// <summary>Bausteine der Suche nach dem Verursacher: Mengen von Testnamen und die Suche nach der kleinsten
+/// Gruppe.</summary>
+/// <remarks>
+/// Bausteine der Suche nach dem Verursacher eines reihenfolgeabhängigen Fehlschlags (#2400), ohne VCL, Windows und Open
+/// Tools API, auch unter FPC prüfbar:
+/// - TAtlasBisectSets: Mengen von Testnamen (eindeutig, in gleich große Teile, ohne Teilmenge, Schlüssel für die
+///   Ergebnisse, Zahl der Halbierungen).
+/// - TAtlasBisectGroup: die vollständige Suche nach der kleinsten Gruppe, wenn kein einzelner Test genügt (ddmin: Teile
+///   der Menge und ihre Ergänzungen, immer feiner), mit allen schon bekannten Ergebnissen. Eine Gruppe von mehreren
+///   Tests bestätigt ein weiterer Lauf; fällt er grün aus, gilt die Suche als nicht stabil (Unstable).
+/// Der Aufrufer fragt Next, führt den Lauf aus und meldet das Ergebnis mit Report.</remarks>
+unit Atlas.IDE.Tests.Testing.BisectGroup;
 
 interface
 
@@ -68,10 +70,18 @@ type
     FConfirming: Boolean;
     FGranularity: Integer;
     FTrial: Integer;
+    /// <summary>Anzahl der Versuche bei der aktuellen Feinheit: die Teile und, ab drei Teilen, ihre
+    /// Ergänzungen.</summary>
     function TrialCount: Integer;
+    /// <summary>Tests des Versuchs AIndex: ein Teil oder, ab AIndex = Feinheit, seine Ergänzung.</summary>
     function TrialSet(AIndex: Integer): TArray<string>;
+    /// <summary>Ergebnis ARed des Versuchs übernehmen: rot verkleinert die Kandidaten, grün geht zum nächsten
+    /// Versuch.</summary>
     procedure ApplyTrial(ARed: Boolean);
+    /// <summary>Suche beenden: ein Kandidat ist ein Verursacher, mehrere sind eine Gruppe.</summary>
     procedure Finish;
+    /// <summary>Zum nächsten Versuch weitergehen und bei Bedarf die Feinheit verdoppeln; ohne Versuch die Suche
+    /// beenden.</summary>
     procedure Advance;
   public
     /// <summary>AResults nimmt die Ergebnisse auf und liefert bekannte; ACandidates sind die Kandidaten in ihrer

@@ -1,7 +1,10 @@
-﻿unit Atlas.IDE.Tests.Shell.Services;
-
-// Dienste von Base für das Feature Testing (#3093): Die Shell holt sie aus dem IDE-Teil von Base und reicht sie
-// beim Anmelden als Methodenreferenzen an das Feature (Use); Release nimmt sie beim Abmelden zurück (Modulregel 3).
+﻿/// <summary>Dienste von Base für das Feature Testing: beim Anmelden als Methodenreferenzen übergeben, beim Abmelden
+/// zurückgenommen.</summary>
+/// <remarks>
+/// Dienste von Base für das Feature Testing (#3093): Die Shell holt sie aus dem IDE-Teil von Base und reicht sie
+/// beim Anmelden als Methodenreferenzen an das Feature (Use); Release nimmt sie beim Abmelden zurück (Modulregel
+/// 3).</remarks>
+unit Atlas.IDE.Tests.Shell.Services;
 
 interface
 

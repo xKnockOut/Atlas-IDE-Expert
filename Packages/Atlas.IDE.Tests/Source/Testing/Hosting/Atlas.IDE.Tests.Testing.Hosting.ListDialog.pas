@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.ListDialog;
-
-// Dialog „Neue Testliste“ bzw. „Testliste bearbeiten“ (#2167), reine VCL:
-// Name, Ablage („Im Projekt“ in atlas.json oder „Nur für mich“), bei einer
-// neuen Liste die Art (fest oder dynamisch) und bei einer dynamischen die
-// Regeln: Liste der Regeln, darunter Art (Kategorie, Unit/Fixture, Stand),
-// „ist / passt“ bzw. „ist nicht / passt nicht“ und Wert (bekannte Kategorien
-// bzw. Stände zur Auswahl) mit „Regel hinzufügen“ und „Regel entfernen“.
-// Einwände (Name fehlt oder ist vergeben, keine Regel) zeigt die Hinweiszeile;
-// „OK“ schließt erst ohne Einwand. Prüfung und Beschreibung der Regeln in
-// Atlas.IDE.Tests.Testing.Hosting.ListText.
+﻿/// <summary>Dialog „Neue Testliste“ bzw. „Testliste bearbeiten“: Name, Ablage, Art und Regeln einer Liste.</summary>
+/// <remarks>
+/// Dialog „Neue Testliste“ bzw. „Testliste bearbeiten“ (#2167), reine VCL:
+/// Name, Ablage („Im Projekt“ in atlas.json oder „Nur für mich“), bei einer
+/// neuen Liste die Art (fest oder dynamisch) und bei einer dynamischen die
+/// Regeln: Liste der Regeln, darunter Art (Kategorie, Unit/Fixture, Stand),
+/// „ist / passt“ bzw. „ist nicht / passt nicht“ und Wert (bekannte Kategorien
+/// bzw. Stände zur Auswahl) mit „Regel hinzufügen“ und „Regel entfernen“.
+/// Einwände (Name fehlt oder ist vergeben, keine Regel) zeigt die Hinweiszeile;
+/// „OK“ schließt erst ohne Einwand. Prüfung und Beschreibung der Regeln in
+/// Atlas.IDE.Tests.Testing.Hosting.ListText.</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.ListDialog;
 
 interface
 
@@ -48,16 +49,27 @@ type
     FRemoveRule: TButton;
     FNote: TAtlasNoteLabel;
     FFilled: Boolean;
+    /// <summary>Zeile mit der Beschriftung ACaption anlegen.</summary>
     function AddField(const ACaption: string): TPanel;
+    /// <summary>Auswahl fest oder dynamisch anlegen; ANew: neue Liste, die Art ist wählbar.</summary>
     procedure AddKinds(ANew: Boolean);
+    /// <summary>Liste der Regeln und die Zeile zum Anlegen einer Regel (Art, Modus, Wert, Knöpfe) anlegen.</summary>
     procedure AddRuleRows;
+    /// <summary>Liste der Regeln aus FList füllen.</summary>
     procedure FillRules;
+    /// <summary>Werte zur Auswahl nach der gewählten Art füllen (bekannte Kategorien bzw. Stände).</summary>
     procedure FillValues;
+    /// <summary>Art der Regel geändert: Werte neu füllen.</summary>
     procedure KindChange(Sender: TObject);
+    /// <summary>Art der Liste geändert: Regeln nur bei dynamischen Listen freigeben.</summary>
     procedure KindOfListClick(Sender: TObject);
+    /// <summary>Regel aus Art, Modus und Wert anlegen; ohne Wert ein Hinweis.</summary>
     procedure AddRuleClick(Sender: TObject);
+    /// <summary>Gewählte Regel entfernen.</summary>
     procedure RemoveRuleClick(Sender: TObject);
+    /// <summary>Name, Ablage und Regeln übernehmen und prüfen; bei einem Problem bleibt der Dialog offen.</summary>
     procedure OkClick(Sender: TObject);
+    /// <summary>Ist „dynamisch“ gewählt?</summary>
     function Dynamic: Boolean;
   protected
     /// <summary>Auswahlfelder und Regeln füllen; sie brauchen ein Fenster.</summary>

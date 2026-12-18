@@ -1,14 +1,17 @@
-﻿unit Atlas.IDE.Tests.Testing.BisectRuns;
-
-// Reihenfolge der letzten Testläufe für die Suche nach dem Verursacher (#2400), ohne VCL, Windows und Open Tools API,
-// auch unter FPC prüfbar:
-// - Jeder gemeldete Lauf mit Bericht legt die Namen der Tests in Berichtsreihenfolge ab (ohne übersprungene, die nicht
-//   laufen) und welche davon rot waren; je Testprojekt zählen die letzten cMaxRuns Läufe.
-// - Find liefert zum roten Zieltest die Tests vor und nach ihm in dem gemerkten Lauf, in dem er rot war und die meisten
-//   Tests vor ihm liefen (bei Gleichstand der jüngste): „Fehlgeschlagene erneut ausführen“ oder ein späterer Lauf nur
-//   mit dem Zieltest verdrängen den Gesamtlauf nicht, in dem die Vorgänger standen.
-// Die Reihenfolge im Bericht ist nicht verbürgt die des Laufs (DUnitX schreibt den Bericht fixtureweise); darum nennt
-// Find auch die Tests nach dem Zieltest, mit denen die Suche notfalls verbreitert (Atlas.IDE.Tests.Testing.Bisect).
+﻿/// <summary>Reihenfolge der letzten Testläufe für die Suche nach dem Verursacher, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Reihenfolge der letzten Testläufe für die Suche nach dem Verursacher (#2400), ohne VCL, Windows und Open Tools API,
+/// auch unter FPC prüfbar:
+/// - Jeder gemeldete Lauf mit Bericht legt die Namen der Tests in Berichtsreihenfolge ab (ohne übersprungene, die nicht
+///   laufen) und welche davon rot waren; je Testprojekt zählen die letzten cMaxRuns Läufe.
+/// - Find liefert zum roten Zieltest die Tests vor und nach ihm in dem gemerkten Lauf, in dem er rot war und die
+/// meisten
+///   Tests vor ihm liefen (bei Gleichstand der jüngste): „Fehlgeschlagene erneut ausführen“ oder ein späterer Lauf nur
+///   mit dem Zieltest verdrängen den Gesamtlauf nicht, in dem die Vorgänger standen.
+/// Die Reihenfolge im Bericht ist nicht verbürgt die des Laufs (DUnitX schreibt den Bericht fixtureweise); darum nennt
+/// Find auch die Tests nach dem Zieltest, mit denen die Suche notfalls verbreitert
+/// (Atlas.IDE.Tests.Testing.Bisect).</remarks>
+unit Atlas.IDE.Tests.Testing.BisectRuns;
 
 interface
 
@@ -40,7 +43,9 @@ type
     end;
   private
     FRuns: TArray<TRun>;
+    /// <summary>Kommt AName in ANames vor?</summary>
     class function Listed(const ANames: TArray<string>; const AName: string): Boolean; static;
+    /// <summary>Letzter Index von AName in ANames; -1 ohne.</summary>
     class function IndexOfName(const ANames: TArray<string>; const AName: string): Integer; static;
   public
     /// <summary>Lauf ARun des Testprojekts AProject merken; ein Lauf ohne gültigen Bericht oder ohne Tests nicht.

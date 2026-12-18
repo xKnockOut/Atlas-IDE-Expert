@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Tests.Testing.Hosting.LeakSetupModel;
-
-// Dialog „Leckprüfung einrichten …“ (#1880) ohne VCL (#3990): Zeilen des Stands, Beschriftung der Varianten,
-// Hinweis zum Herunterladen, Vorauswahl und was aus den angehakten Varianten folgt. Der Dialog
-// (Atlas.IDE.Tests.Testing.Hosting.LeakSetupDialog) liest nur seine Auswahlknöpfe und setzt das Ergebnis.
+﻿/// <summary>Dialog „Leckprüfung einrichten …“ ohne VCL: Zeilen des Stands, Varianten, Vorauswahl und Folgen der
+/// Wahl.</summary>
+/// <remarks>
+/// Dialog „Leckprüfung einrichten …“ (#1880) ohne VCL (#3990): Zeilen des Stands, Beschriftung der Varianten,
+/// Hinweis zum Herunterladen, Vorauswahl und was aus den angehakten Varianten folgt. Der Dialog
+/// (Atlas.IDE.Tests.Testing.Hosting.LeakSetupDialog) liest nur seine Auswahlknöpfe und setzt das Ergebnis.</remarks>
+unit Atlas.IDE.Tests.Testing.Hosting.LeakSetupModel;
 
 interface
 

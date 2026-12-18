@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Tests.Testing.BenchmarkEval;
-
-// Auswertung einer Benchmark-Serie (#2622), ohne VCL, Windows und Open Tools API, auch unter FPC prüfbar:
-// - Aus der Serie (Dauern je Test nach dem Aufwärmen, Atlas.IDE.Tests.Testing.Series) und dem Stand im Speicher
-//   (Atlas.IDE.Tests.Testing.Benchmark) entstehen je Test Statistik und Vergleich mit dem Vergleichsstand des
-//   Commits; danach kommt die Messung in den Speicher.
-// - Gespeichert wird nur eine Messung, deren Läufe alle bestanden: Ein roter Test misst etwas anderes (er bricht
-//   früher ab), und ein späterer Vergleich damit wäre falsch. Der Fenstertext nennt die roten Läufe.
-// - Die Marke der Testlinse nach der Messung: bei einem Test „Median 2,12 s ±0,05“, bei mehreren „3 Benchmarks
-//   gemessen“.
-// - Schlüssel im Speicher ist der volle Name des Tests aus dem Bericht in Kleinschreibung.
+﻿/// <summary>Auswertung einer Benchmark-Serie: Statistik je Test und Vergleich mit dem Stand des Commits.</summary>
+/// <remarks>
+/// Auswertung einer Benchmark-Serie (#2622), ohne VCL, Windows und Open Tools API, auch unter FPC prüfbar:
+/// - Aus der Serie (Dauern je Test nach dem Aufwärmen, Atlas.IDE.Tests.Testing.Series) und dem Stand im Speicher
+///   (Atlas.IDE.Tests.Testing.Benchmark) entstehen je Test Statistik und Vergleich mit dem Vergleichsstand des
+///   Commits; danach kommt die Messung in den Speicher.
+/// - Gespeichert wird nur eine Messung, deren Läufe alle bestanden: Ein roter Test misst etwas anderes (er bricht
+///   früher ab), und ein späterer Vergleich damit wäre falsch. Der Fenstertext nennt die roten Läufe.
+/// - Die Marke der Testlinse nach der Messung: bei einem Test „Median 2,12 s ±0,05“, bei mehreren „3 Benchmarks
+///   gemessen“.
+/// - Schlüssel im Speicher ist der volle Name des Tests aus dem Bericht in Kleinschreibung.</remarks>
+unit Atlas.IDE.Tests.Testing.BenchmarkEval;
 
 interface
 

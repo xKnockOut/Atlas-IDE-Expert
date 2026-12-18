@@ -1,6 +1,7 @@
-﻿unit Atlas.IDE.Tests.Testing.Contract.Lists;
-
-// Testlisten (#1641): Datentypen einer Liste und ihrer Regeln, die Ablauf und Fenster teilen.
+﻿/// <summary>Testlisten: Datentypen einer Liste und ihrer Regeln, die Ablauf und Fenster teilen.</summary>
+/// <remarks>
+/// Testlisten (#1641): Datentypen einer Liste und ihrer Regeln, die Ablauf und Fenster teilen.</remarks>
+unit Atlas.IDE.Tests.Testing.Contract.Lists;
 
 interface
 
@@ -21,8 +22,11 @@ type
     State: TAtlasTestListState;
     /// <summary>„ist nicht“ bzw. „passt nicht“.</summary>
     Exclude: Boolean;
+    /// <summary>Regel für die Kategorie AName; AExclude = Tests der Kategorie ausschließen.</summary>
     class function Category(const AName: string; AExclude: Boolean): TAtlasTestListRule; static;
+    /// <summary>Regel für das Namensmuster APattern; AExclude = passende Tests ausschließen.</summary>
     class function Pattern(const APattern: string; AExclude: Boolean): TAtlasTestListRule; static;
+    /// <summary>Regel für den Zustand AState; AExclude = Tests in diesem Zustand ausschließen.</summary>
     class function OfState(AState: TAtlasTestListState; AExclude: Boolean): TAtlasTestListRule; static;
   end;
 
@@ -34,6 +38,7 @@ type
     /// <summary>Namen einer festen Liste: Unit, Unit.Fixture, Unit.Fixture.Methode oder voller Name eines Falls.
     /// </summary>
     Tests: TArray<string>;
+    /// <summary>Ist die Liste dynamisch (durch Regeln bestimmt statt fester Namen)?</summary>
     function IsDynamic: Boolean;
   end;
 

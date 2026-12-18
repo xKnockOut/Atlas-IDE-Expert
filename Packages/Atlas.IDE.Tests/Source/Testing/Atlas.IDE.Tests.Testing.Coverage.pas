@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Tests.Testing.Coverage;
-
-// Testabdeckung in der Rinne (#275), ohne VCL und Open Tools API: Zustand
-// des geladenen Berichts von DelphiCodeCoverage (Atlas.Text.Coverage,
-// CodeCoverage_Summary.xml mit -xmllines oder jacoco.xml).
-// - Load liest den Bericht von der Platte (DelphiCodeCoverage 1.0.15 schreibt
-//   ohne Kopf in der Codepage von Windows, also ANSI; UTF-8 nur mit BOM oder
-//   encoding="UTF-8" im Kopf); Reload liest ihn neu, sobald sich
-//   seine Änderungszeit ändert (neuer Lauf), und vergisst ihn, wenn die Datei
-//   verschwunden ist.
-// - HitsAt nennt die Durchläufe einer Zeile; die Datei im Editor findet der
-//   Zustand über TCoverageReport.IndexOf (voller Pfad, Pfadende oder
-//   eindeutiger Dateiname) und merkt sich die letzte Zuordnung, weil die Rinne
-//   je gezeichneter Zeile fragt.
-// - SourceNewer: Ist die Quelldatei nach dem Bericht gespeichert worden,
-//   passen die Zeilen womöglich nicht mehr; der Tooltip sagt es dazu.
-// Texte baut die IDE-Schicht (Atlas.IDE.Tests.Testing.CoverageMarks).
+﻿/// <summary>Testabdeckung in der Rinne ohne VCL: Zustand des geladenen Berichts von DelphiCodeCoverage.</summary>
+/// <remarks>
+/// Testabdeckung in der Rinne (#275), ohne VCL und Open Tools API: Zustand
+/// des geladenen Berichts von DelphiCodeCoverage (Atlas.Text.Coverage,
+/// CodeCoverage_Summary.xml mit -xmllines oder jacoco.xml).
+/// - Load liest den Bericht von der Platte (DelphiCodeCoverage 1.0.15 schreibt
+///   ohne Kopf in der Codepage von Windows, also ANSI; UTF-8 nur mit BOM oder
+///   encoding="UTF-8" im Kopf); Reload liest ihn neu, sobald sich
+///   seine Änderungszeit ändert (neuer Lauf), und vergisst ihn, wenn die Datei
+///   verschwunden ist.
+/// - HitsAt nennt die Durchläufe einer Zeile; die Datei im Editor findet der
+///   Zustand über TCoverageReport.IndexOf (voller Pfad, Pfadende oder
+///   eindeutiger Dateiname) und merkt sich die letzte Zuordnung, weil die Rinne
+///   je gezeichneter Zeile fragt.
+/// - SourceNewer: Ist die Quelldatei nach dem Bericht gespeichert worden,
+///   passen die Zeilen womöglich nicht mehr; der Tooltip sagt es dazu.
+/// Texte baut die IDE-Schicht (Atlas.IDE.Tests.Testing.CoverageMarks).</remarks>
+unit Atlas.IDE.Tests.Testing.Coverage;
 
 interface
 
@@ -40,11 +41,13 @@ type
     FLastFile: string;
     FLastIndex: Integer;
     FVersion: Integer;
+    /// <summary>Index von AFileName im Bericht; -1 ohne. Die letzte Suche bleibt gemerkt.</summary>
     function IndexFor(const AFileName: string): Integer;
   public
     /// <summary>Text aus den Bytes eines Berichts: nach der Kennung (BOM), sonst UTF-8 mit encoding="UTF-8"
     /// im XML-Kopf, sonst ANSI (Codepage von Windows).</summary>
     class function DecodeReport(const ABytes: TBytes): string; static;
+    /// <summary>Leeren Zustand anlegen.</summary>
     constructor Create;
     /// <summary>Bericht APath lesen. False, wenn die Datei fehlt, nicht lesbar ist oder kein brauchbarer Bericht
     /// ist (AProblem sagt warum; NotAReport auch bei fehlender Datei); der bisherige Bericht bleibt dann.</summary>
@@ -54,7 +57,9 @@ type
     /// <summary>Neu lesen, wenn sich der Bericht auf der Platte geändert hat; ist er weg, ist nichts mehr geladen.
     /// True, wenn sich etwas geändert hat.</summary>
     function Reload: Boolean;
+    /// <summary>Bericht vergessen.</summary>
     procedure Clear;
+    /// <summary>Ist ein Bericht geladen?</summary>
     function Loaded: Boolean;
     /// <summary>Hat AFileName Zeilen im Bericht?</summary>
     function HasFile(const AFileName: string): Boolean;
@@ -66,10 +71,13 @@ type
     function LinesOf(const AFileName: string; out ALines: TArray<TCoverageLine>): Boolean;
     /// <summary>Abgedeckte und alle Zeilen von AFileName; False ohne Datei im Bericht.</summary>
     function FileTotals(const AFileName: string; out ACovered, ALines: Integer): Boolean;
+    /// <summary>Summen über alle Dateien des Berichts.</summary>
     function Totals: TAtlasCoverageTotals;
     /// <summary>Wurde AFileName nach dem Bericht gespeichert?</summary>
     function SourceNewer(const AFileName: string): Boolean;
+    /// <summary>Pfad des geladenen Berichts; '' ohne.</summary>
     property Path: string read FPath;
+    /// <summary>Geladener Bericht.</summary>
     property Report: TCoverageReport read FReport;
     /// <summary>Zählt jeden übernommenen oder vergessenen Bericht; wer aus den Zeilen etwas ableitet (Zweigabdeckung,
     /// #2617), erkennt daran, dass er neu rechnen muss.</summary>

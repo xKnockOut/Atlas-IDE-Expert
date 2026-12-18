@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Tests.Shell.Cases;
-
-// Testfälle bearbeiten und anlegen, aus Atlas.IDE.Tests.Shell.Composition gelöst; die Composition startet und stoppt
-// sie mit dem Läufer:
-// - TestCase-Tabelle (#1879): Befehl „TestCase-Tabelle bearbeiten …“ und Marke „Tabelle“ der Testlinse;
-// - Grenzfälle als Testfälle (#2173): Befehl „Grenzfälle vorschlagen …“; sein Haken Remember steht vorn in
-//   OnReported des Läufers und reicht jeden Lauf an den bisherigen Haken weiter;
-// - Test für eine überlebende Mutante vorschlagen (#2406): nutzt dasselbe Fenster und Anlegen wie die Grenzfälle;
-// - Ungetestete Methoden des Projekts (#1783), Test aus dem Debug-Halt (#1873) und Steckbrief eines Tests (#2627);
-// - Testunits zu Units der Projektgruppe: anlegen (#1821) und aus der Projektverwaltung ausführen (#1817).
+﻿/// <summary>Testfälle bearbeiten und anlegen: TestCase-Tabelle, Grenzfälle, Eigenschaftsfälle und „Test aus dem
+/// Debug-Halt“.</summary>
+/// <remarks>
+/// Testfälle bearbeiten und anlegen, aus Atlas.IDE.Tests.Shell.Composition gelöst; die Composition startet und stoppt
+/// sie mit dem Läufer:
+/// - TestCase-Tabelle (#1879): Befehl „TestCase-Tabelle bearbeiten …“ und Marke „Tabelle“ der Testlinse;
+/// - Grenzfälle als Testfälle (#2173): Befehl „Grenzfälle vorschlagen …“; sein Haken Remember steht vorn in
+///   OnReported des Läufers und reicht jeden Lauf an den bisherigen Haken weiter;
+/// - Test für eine überlebende Mutante vorschlagen (#2406): nutzt dasselbe Fenster und Anlegen wie die Grenzfälle;
+/// - Ungetestete Methoden des Projekts (#1783), Test aus dem Debug-Halt (#1873) und Steckbrief eines Tests (#2627);
+/// - Testunits zu Units der Projektgruppe: anlegen (#1821) und aus der Projektverwaltung ausführen (#1817).</remarks>
+unit Atlas.IDE.Tests.Shell.Cases;
 
 interface
 
@@ -28,9 +30,11 @@ procedure StopCases(ATests: TAtlasIdeTests);
 procedure OpenCaseTable(const AFileName: string; ALine: Integer);
 /// <summary>Befehl „TestCase-Tabelle bearbeiten …“ sichtbar (ohne tests.run-Prüfung des Läufers).</summary>
 function CaseTableWanted: Boolean;
+/// <summary>Befehl „TestCase-Tabelle bearbeiten …“: Tabelle der Testmethode an der Schreibmarke öffnen.</summary>
 procedure EditCaseTable;
 /// <summary>Befehl „Grenzfälle vorschlagen …“ sichtbar.</summary>
 function BoundaryCasesWanted: Boolean;
+/// <summary>Befehl „Grenzfälle vorschlagen …“: Vorschlag für die Methode an der Schreibmarke öffnen.</summary>
 procedure SuggestBoundaryCases;
 /// <summary>Befehl „Ungetestete Methoden des Projekts“ (#1783).</summary>
 procedure ListUntested;
@@ -42,7 +46,9 @@ function PatchCommand: TAtlasModuleCommand;
 function MutantSuggestCommand: TAtlasModuleCommand;
 /// <summary>Kennung, Sichtbarkeit und Aktion von „Test aus dem Debug-Halt anlegen …“ (#1873).</summary>
 function TestFromDebugCommand: string;
+/// <summary>Ist „Test aus dem Debug-Halt anlegen …“ sichtbar (Debugger hält an einer Stelle)?</summary>
 function TestFromDebugVisible: Boolean;
+/// <summary>„Test aus dem Debug-Halt anlegen …“ mit dem Scope AScope des Moduls ausführen.</summary>
 procedure RunTestFromDebug(const AScope: IAtlasModuleScope);
 /// <summary>Sind in der Projektverwaltung Units gewählt, zu denen „Tests dieser Unit ausführen“ passt (#1817)?
 /// </summary>

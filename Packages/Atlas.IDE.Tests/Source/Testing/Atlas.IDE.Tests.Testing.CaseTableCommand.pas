@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Tests.Testing.CaseTableCommand;
-
-// TestCase-Tabelle in der IDE (#1879, tests.testCaseTable):
-// - Öffnen: Befehl „TestCase-Tabelle bearbeiten …“ (Cursor an Attributen oder Deklaration einer Testmethode mit
-//   [TestCase]) bzw. Klick auf „Tabelle“ an der Marke der Testlinse. Atlas fragt den Server
-//   (atlas.server.testCases [uri, zeile], nebenläufig, startet ihn bei Bedarf) und zeigt die Antwort im Fenster der
-//   Tabelle (TAtlasTestsHost.Dialogs.CaseTable).
-// - Prüfen beim Tippen und Übernehmen: dieselbe Anfrage mit den Zeilen des Fensters; der Server antwortet mit
-//   Fehlern je Zelle und einem WorkspaceEdit, das TAtlasIdeWorkspaceEdit in den Puffer schreibt (ein
-//   Rückgängig-Schritt). Danach schließt das Fenster.
-// - Letzter Lauf und Ausführen: Fälle über Atlas.Text.DUnitX im Puffer (gleiche Reihenfolge wie die Zeilen des
-//   Servers), Stand über TAtlasIdeTests.Report.TallyOf, Lauf über TAtlasIdeTestDebugger (Run bzw. nach dem Schließen
-//   Debug), wie die Marke „Fall ausführen“ der Testlinse.
-// Antworten des Servers erreichen das Fenster nur, solange es offen ist; das Modul hält es in FDialog.
+﻿/// <summary>TestCase-Tabelle in der IDE: öffnen, Zeilen prüfen lassen, Fälle ausführen und übernehmen.</summary>
+/// <remarks>
+/// TestCase-Tabelle in der IDE (#1879, tests.testCaseTable):
+/// - Öffnen: Befehl „TestCase-Tabelle bearbeiten …“ (Cursor an Attributen oder Deklaration einer Testmethode mit
+///   [TestCase]) bzw. Klick auf „Tabelle“ an der Marke der Testlinse. Atlas fragt den Server
+///   (atlas.server.testCases [uri, zeile], nebenläufig, startet ihn bei Bedarf) und zeigt die Antwort im Fenster der
+///   Tabelle (TAtlasTestsHost.Dialogs.CaseTable).
+/// - Prüfen beim Tippen und Übernehmen: dieselbe Anfrage mit den Zeilen des Fensters; der Server antwortet mit
+///   Fehlern je Zelle und einem WorkspaceEdit, das TAtlasIdeWorkspaceEdit in den Puffer schreibt (ein
+///   Rückgängig-Schritt). Danach schließt das Fenster.
+/// - Letzter Lauf und Ausführen: Fälle über Atlas.Text.DUnitX im Puffer (gleiche Reihenfolge wie die Zeilen des
+///   Servers), Stand über TAtlasIdeTests.Report.TallyOf, Lauf über TAtlasIdeTestDebugger (Run bzw. nach dem Schließen
+///   Debug), wie die Marke „Fall ausführen“ der Testlinse.
+/// Antworten des Servers erreichen das Fenster nur, solange es offen ist; das Modul hält es in FDialog.</remarks>
+unit Atlas.IDE.Tests.Testing.CaseTableCommand;
 
 interface
 
@@ -39,13 +40,23 @@ type
     FFound: TDUnitXUnit;
     FFixtureIndex: Integer;
     FTestIndex: Integer;
+    /// <summary>Serverbefehl atlas.server.testCases mit AArgumentsJson nebenläufig ausführen; False ohne laufenden
+    /// Server.</summary>
     function Ask(const AArgumentsJson: string; const ADone: TProc<string>): Boolean;
+    /// <summary>Tabelle ATable im Fenster zeigen; nur ein Fenster zugleich.</summary>
     procedure Show(const ATable: TAtlasTestCaseTable);
+    /// <summary>Zeilen ARows beim Server prüfen lassen und die Fehler je Zelle an das Fenster geben.</summary>
     procedure Check(const ARows: TArray<TAtlasTestCaseRow>; AGeneration: Integer);
+    /// <summary>Zeilen ARows über den Server in die Testunit übernehmen.</summary>
     procedure Apply(const ARows: TArray<TAtlasTestCaseRow>; AGeneration: Integer);
+    /// <summary>Antwort AJson der Übernahme anwenden und dem Fenster melden; veraltete Antworten verfallen.</summary>
     procedure Applied(const AJson: string; AGeneration: Integer);
+    /// <summary>Ergebnis des letzten Laufs für den Fall AFrom; '' ohne.</summary>
     function LastRun(AFrom: Integer): string;
+    /// <summary>Fall AFrom ausführen, mit ADebug im Debugger; hat sich die Testunit geändert, nur eine
+    /// Meldung.</summary>
     procedure RunCase(AFrom: Integer; ADebug: Boolean);
+    /// <summary>Haken für das Fenster: prüfen, übernehmen, letzter Lauf und ausführen.</summary>
     function Hooks: TAtlasTestCaseTableHooks;
   public
     /// <summary>AScope, ATests und ADebugger gehören dem Modul und leben länger.</summary>

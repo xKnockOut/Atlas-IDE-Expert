@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Tests.Shell.GutterMarks;
-
-// Marken des Moduls Tests (IAtlasTestsMarks) als Schicht der gemeinsamen Rinne von Base (TAtlasIdeGutterMarks):
-// Testabdeckung (#275) als schmaler Balken, Ergebnisse des Mutationslaufs (#1460) als Punkt, Zweigabdeckung (#2617)
-// als Kreis (halb gefüllt: eine Seite der Bedingung lief nie, hohl: ein case-Zweig lief nie); Farben Add, Error und
-// Muted aus dem Grund der Rinne. Ausblenden am Element (#628), gesichert über TAtlasFeature.Build. Nur im
-// Hauptthread.
+﻿/// <summary>Marken des Moduls Tests als Schicht der gemeinsamen Rinne: Abdeckung, Mutationsergebnisse und
+/// Zweigabdeckung.</summary>
+/// <remarks>
+/// Marken des Moduls Tests (IAtlasTestsMarks) als Schicht der gemeinsamen Rinne von Base (TAtlasIdeGutterMarks):
+/// Testabdeckung (#275) als schmaler Balken, Ergebnisse des Mutationslaufs (#1460) als Punkt, Zweigabdeckung (#2617)
+/// als Kreis (halb gefüllt: eine Seite der Bedingung lief nie, hohl: ein case-Zweig lief nie); Farben Add, Error und
+/// Muted aus dem Grund der Rinne. Ausblenden am Element (#628), gesichert über TAtlasFeature.Build. Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Tests.Shell.GutterMarks;
 
 interface
 
@@ -52,10 +54,12 @@ type
     FLastTone: TAtlasTestMarkTone;
     /// <summary>Form aus dem letzten MarkAt (nur Zweigmarken).</summary>
     FLastGlyph: TAtlasTestBranchGlyph;
+    /// <summary>Farbe zur Bewertung aus dem letzten MarkAt: gut = Add, schlecht = Error, sonst Muted.</summary>
     function ToneColor(const AColors: TAtlasColors): TAtlasColor;
     /// <summary>Zweigmarke: Kreis, halb gefüllt oder hohl, in AIcon.</summary>
     procedure PaintBranch(ACanvas: TCanvas; const AIcon: TRect);
   public
+    /// <summary>Schicht für die Marken AMarks am gezeichneten Element AElement in der Form AShape anlegen.</summary>
     constructor Create(const AMarks: IAtlasTestsMarks; AElement: TAtlasDrawnElement; AShape: TAtlasTestsMarkShape);
     function Feature: TAtlasFeature; override;
     function Element: TAtlasDrawnElement; override;

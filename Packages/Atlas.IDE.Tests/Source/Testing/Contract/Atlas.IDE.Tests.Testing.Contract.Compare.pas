@@ -1,6 +1,7 @@
-﻿unit Atlas.IDE.Tests.Testing.Contract.Compare;
-
-// Ergebnis des Vergleichs erwartet/erhalten (#1871), das Ablauf und Fenster teilen.
+﻿/// <summary>Ergebnis des Vergleichs erwartet/erhalten, das Ablauf und Fenster teilen.</summary>
+/// <remarks>
+/// Ergebnis des Vergleichs erwartet/erhalten (#1871), das Ablauf und Fenster teilen.</remarks>
+unit Atlas.IDE.Tests.Testing.Contract.Compare;
 
 interface
 

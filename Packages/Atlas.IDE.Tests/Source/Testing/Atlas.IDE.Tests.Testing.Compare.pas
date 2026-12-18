@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Tests.Testing.Compare;
-
-// Erwartet und erhalten eines fehlgeschlagenen Tests vergleichen (#1779,
-// tests.compare), ohne VCL und Open Tools API, auch unter FPC prüfbar:
-// - FormatOf, PrettyJson, PrettyXml: Sind beide Werte JSON bzw. XML, rückt
-//   Build sie gleich ein (tests.compare.format), damit der Unterschied in
-//   einer eigenen Zeile steht statt irgendwo in einer langen.
-// - VisibleLines: Zeilen mit sichtbarem Leerraum: Tab „→“, Leerzeichen am
-//   Zeilenende „·“, Zeilenende „↵“ (LF) bzw. „␍↵“ (CRLF) und „␍“ (CR allein).
-//   Ein Unterschied nur im Zeilenende oder in nachgestellten Leerzeichen wird
-//   so zu einem sichtbaren Zeichen.
-// - Build: Zeilen über Atlas.Text.Diff einander zuordnen; geänderte Zeilen
-//   paarweise mit dem abweichenden Zeichenbereich (gleicher Anfang und gleiches
-//   Ende abgezogen), übrige als entfernt bzw. hinzugefügt mit Lücke
-//   gegenüber.
-// - IsTruncated: Werte, die mit „...“ bzw. „…“ enden, gelten als gekürzt.
+﻿/// <summary>Erwartet und erhalten eines fehlgeschlagenen Tests vergleichen: einrücken, Leerraum zeigen, Zeilen
+/// zuordnen.</summary>
+/// <remarks>
+/// Erwartet und erhalten eines fehlgeschlagenen Tests vergleichen (#1779,
+/// tests.compare), ohne VCL und Open Tools API, auch unter FPC prüfbar:
+/// - FormatOf, PrettyJson, PrettyXml: Sind beide Werte JSON bzw. XML, rückt
+///   Build sie gleich ein (tests.compare.format), damit der Unterschied in
+///   einer eigenen Zeile steht statt irgendwo in einer langen.
+/// - VisibleLines: Zeilen mit sichtbarem Leerraum: Tab „→“, Leerzeichen am
+///   Zeilenende „·“, Zeilenende „↵“ (LF) bzw. „␍↵“ (CRLF) und „␍“ (CR allein).
+///   Ein Unterschied nur im Zeilenende oder in nachgestellten Leerzeichen wird
+///   so zu einem sichtbaren Zeichen.
+/// - Build: Zeilen über Atlas.Text.Diff einander zuordnen; geänderte Zeilen
+///   paarweise mit dem abweichenden Zeichenbereich (gleicher Anfang und gleiches
+///   Ende abgezogen), übrige als entfernt bzw. hinzugefügt mit Lücke
+///   gegenüber.
+/// - IsTruncated: Werte, die mit „...“ bzw. „…“ enden, gelten als gekürzt.</remarks>
+unit Atlas.IDE.Tests.Testing.Compare;
 
 interface
 

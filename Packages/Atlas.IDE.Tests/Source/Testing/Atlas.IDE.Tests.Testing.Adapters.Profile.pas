@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Tests.Testing.Adapters.Profile;
-
-// Abschnitt „Tests“ des Reiters „Atlas“ (#2654) als IAtlasUnitProfileSection: fragt atlas/coveredBy über Ask (die
-// Shell reicht den Text des Editors und TAtlasTestsHost.RunRequestAsync mit dem Scope des Moduls herein: Antwort im
-// Hauptthread, nach dem Abmelden keine mehr), zählt den Stand je Methode über TallyOf und führt mit dem Knopf alle
-// Tests der zuletzt gezeigten Unit über Run aus. Ohne Server antwortet der Abschnitt sofort mit Hinweis.
+﻿/// <summary>Abschnitt „Tests“ des Reiters „Atlas“ als IAtlasUnitProfileSection: Stand je Methode und Lauf der
+/// Unit.</summary>
+/// <remarks>
+/// Abschnitt „Tests“ des Reiters „Atlas“ (#2654) als IAtlasUnitProfileSection: fragt atlas/coveredBy über Ask (die
+/// Shell reicht den Text des Editors und TAtlasTestsHost.RunRequestAsync mit dem Scope des Moduls herein: Antwort im
+/// Hauptthread, nach dem Abmelden keine mehr), zählt den Stand je Methode über TallyOf und führt mit dem Knopf alle
+/// Tests der zuletzt gezeigten Unit über Run aus. Ohne Server antwortet der Abschnitt sofort mit Hinweis.</remarks>
+unit Atlas.IDE.Tests.Testing.Adapters.Profile;
 
 interface
 
@@ -32,11 +34,17 @@ type
     FParts: TAtlasTestsProfileParts;
     FShownFile: string;
     FShown: TAtlasCoveredUnit;
+    /// <summary>Antwort AJson von atlas/coveredBy für AFileName lesen und den Block an ADone geben; ohne Antwort ein
+    /// leerer.</summary>
     procedure Answered(const AFileName, AJson: string; const ADone: TAtlasUnitProfileDone);
   public
+    /// <summary>Abschnitt mit den Teilen AParts der Shell anlegen.</summary>
     constructor Create(const AParts: TAtlasTestsProfileParts);
+    /// <inheritdoc/>
     function Info: TAtlasUnitProfileSectionInfo;
+    /// <inheritdoc/>
     procedure Load(const AFileName: string; const ADone: TAtlasUnitProfileDone);
+    /// <inheritdoc/>
     procedure Act(const AFileName: string);
   end;
 

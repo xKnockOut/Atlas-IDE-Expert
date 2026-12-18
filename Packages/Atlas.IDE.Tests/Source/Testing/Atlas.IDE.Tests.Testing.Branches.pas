@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Tests.Testing.Branches;
-
-// Zweigabdeckung (#2617) ohne VCL und Open Tools API:
-// - Zweigziele: Antwort des Serverbefehls atlas.server.branches (Atlas.Common.Testing.Branches) als Records. Je
-//   if, case, while und repeat nennt der Server die Seiten mit der Zeile ihrer ersten Anweisung und ob die Zeile
-//   nur Code dieser Seite enthält (exclusive).
-// - Ableiten: Aus dem Zeilenbericht (HitsAt wie in Atlas.IDE.Tests.Testing.Coverage) folgt nur, was sich sicher
-//   sagen lässt. Eine Seite gilt als nie erreicht, wenn ihre Zeile nur diese Seite enthält und im Bericht null
-//   Durchläufe hat, die Bedingung selbst aber lief. Ziele in derselben Zeile wie die Bedingung (if … then Exit;)
-//   bleiben ohne Marke, statt falsch zu melden. Lief die Bedingung nie, sagt das schon die rote Zeile.
-// - Lage der Marke: halb gefüllt an der Zeile der Bedingung (if, while, repeat), hohl an der Zeile des case-Zweigs.
-// Texte und Zeichnen liegen in der IDE-Schicht (Atlas.IDE.Tests.Testing.BranchMarks).
+﻿/// <summary>Zweigabdeckung ohne VCL und Open Tools API: Zweigziele des Servers und ihre Abdeckung aus dem
+/// Zeilenbericht.</summary>
+/// <remarks>
+/// Zweigabdeckung (#2617) ohne VCL und Open Tools API:
+/// - Zweigziele: Antwort des Serverbefehls atlas.server.branches (Atlas.Common.Testing.Branches) als Records. Je
+///   if, case, while und repeat nennt der Server die Seiten mit der Zeile ihrer ersten Anweisung und ob die Zeile
+///   nur Code dieser Seite enthält (exclusive).
+/// - Ableiten: Aus dem Zeilenbericht (HitsAt wie in Atlas.IDE.Tests.Testing.Coverage) folgt nur, was sich sicher
+///   sagen lässt. Eine Seite gilt als nie erreicht, wenn ihre Zeile nur diese Seite enthält und im Bericht null
+///   Durchläufe hat, die Bedingung selbst aber lief. Ziele in derselben Zeile wie die Bedingung (if … then Exit;)
+///   bleiben ohne Marke, statt falsch zu melden. Lief die Bedingung nie, sagt das schon die rote Zeile.
+/// - Lage der Marke: halb gefüllt an der Zeile der Bedingung (if, while, repeat), hohl an der Zeile des case-Zweigs.
+/// Texte und Zeichnen liegen in der IDE-Schicht (Atlas.IDE.Tests.Testing.BranchMarks).</remarks>
+unit Atlas.IDE.Tests.Testing.Branches;
 
 interface
 

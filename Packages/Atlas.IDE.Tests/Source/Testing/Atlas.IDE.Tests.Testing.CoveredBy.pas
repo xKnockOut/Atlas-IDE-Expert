@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Tests.Testing.CoveredBy;
-
-// Marke „getestet von“ (#1778) ohne VCL und Open Tools API: Anfrage
-// atlas/coveredBy an den Server (Tests je Methode einer normalen Unit),
-// Antwort lesen, Namen der Tests zerlegen (Unit.Fixture.Methode) und den
-// Stand der Marke aus den Ergebnissen der Läufe zusammenzählen wie die
-// Testlinse (#69, #1762): grün erst, wenn jeder Test bestand, gelb bei
-// Teilstand, rot bei einem Fehlschlag.
+﻿/// <summary>Marke „getestet von“ ohne VCL: Anfrage atlas/coveredBy, Antwort lesen und den Stand je Methode
+/// zählen.</summary>
+/// <remarks>
+/// Marke „getestet von“ (#1778) ohne VCL und Open Tools API: Anfrage
+/// atlas/coveredBy an den Server (Tests je Methode einer normalen Unit),
+/// Antwort lesen, Namen der Tests zerlegen (Unit.Fixture.Methode) und den
+/// Stand der Marke aus den Ergebnissen der Läufe zusammenzählen wie die
+/// Testlinse (#69, #1762): grün erst, wenn jeder Test bestand, gelb bei
+/// Teilstand, rot bei einem Fehlschlag.</remarks>
+unit Atlas.IDE.Tests.Testing.CoveredBy;
 
 interface
 

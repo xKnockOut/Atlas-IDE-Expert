@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Tests.Shell.Texts;
-
-// Texte der Shell des Moduls Tests auf Deutsch und Englisch (#1455): Befehlsnamen, Einstellungen und Meldungen der
-// Komposition. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Texte der Shell des Moduls Tests auf Deutsch und Englisch: Befehlsnamen, Einstellungen und
+/// Meldungen.</summary>
+/// <remarks>
+/// Texte der Shell des Moduls Tests auf Deutsch und Englisch (#1455): Befehlsnamen, Einstellungen und Meldungen der
+/// Komposition. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Tests.Shell.Texts;
 
 interface
 
@@ -63,6 +65,7 @@ type
 
   TAtlasTestsShellTexts = class
   public
+    /// <summary>Text AId in der aktuellen Sprache von Base.</summary>
     class function Text(AId: TAtlasTestsShellTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasTestsShellTextId; const AArgs: array of const): string; static;

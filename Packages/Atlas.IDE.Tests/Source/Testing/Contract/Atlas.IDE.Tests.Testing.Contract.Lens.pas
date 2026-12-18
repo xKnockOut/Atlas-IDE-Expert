@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Tests.Testing.Contract.Lens;
-
-// Marken des Moduls Tests hinter dem Zeilenende im Editor (#3093): Code Lens „Test ausführen“ (#69, #585), Marke
-// „getestet von“ (#1778) und „n von m Methoden getestet“ (#1783). Der Ablauf bestimmt Zeilen, Beschriftungen und
-// Farben und führt Klicks aus; die Ansicht zeichnet die Knöpfe, merkt ihre Rechtecke und meldet Klicks.
+﻿/// <summary>Marken des Moduls Tests hinter dem Zeilenende im Editor: Ablauf bestimmt Inhalt, Ansicht
+/// zeichnet.</summary>
+/// <remarks>
+/// Marken des Moduls Tests hinter dem Zeilenende im Editor (#3093): Code Lens „Test ausführen“ (#69, #585), Marke
+/// „getestet von“ (#1778) und „n von m Methoden getestet“ (#1783). Der Ablauf bestimmt Zeilen, Beschriftungen und
+/// Farben und führt Klicks aus; die Ansicht zeichnet die Knöpfe, merkt ihre Rechtecke und meldet Klicks.</remarks>
+unit Atlas.IDE.Tests.Testing.Contract.Lens;
 
 interface
 
