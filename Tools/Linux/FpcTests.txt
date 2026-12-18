@@ -264,6 +264,7 @@ Atlas.IDE.Tests.Testing.UnitMatch.Tests
 Atlas.IDE.Tracker.Issues.Attach.Tests
 Atlas.IDE.Tracker.Issues.Board.Tests
 Atlas.IDE.Tracker.Issues.Checklist.Tests
+Atlas.IDE.Tracker.Issues.ChecklistTestLinks.Tests
 Atlas.IDE.Tracker.Issues.CodeLinks.Tests
 Atlas.IDE.Tracker.Issues.Connections.Tests
 Atlas.IDE.Tracker.Issues.Files.Tests
