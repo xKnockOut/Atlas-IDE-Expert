@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Style.MagicNumber;
-
-// Regel magic-number aus Rules.Builtin.Style (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel magic-number: Zahl ohne Namen im Code.</summary>
+/// <remarks>
+/// Regel magic-number aus Rules.Builtin.Style (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Style.MagicNumber;
 
 interface
 
@@ -16,7 +18,9 @@ type
   public const
     cDefaultAllowed: array[0..5] of Double = (0, 1, -1, 2, 10, 100);
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

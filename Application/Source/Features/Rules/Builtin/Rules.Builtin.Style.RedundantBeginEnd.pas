@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Style.RedundantBeginEnd;
-
-// Regel redundant-begin-end aus Rules.Builtin.Style (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel redundant-begin-end: begin und end um eine einzelne Anweisung.</summary>
+/// <remarks>
+/// Regel redundant-begin-end aus Rules.Builtin.Style (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Style.RedundantBeginEnd;
 
 interface
 
@@ -14,7 +16,9 @@ uses
 type
   TRedundantBeginEndRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

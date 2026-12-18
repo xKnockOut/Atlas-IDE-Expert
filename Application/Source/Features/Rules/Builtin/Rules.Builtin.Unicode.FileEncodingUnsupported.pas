@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Unicode.FileEncodingUnsupported;
-
-// Regel file-encoding-unsupported aus Rules.Builtin.Unicode (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel file-encoding-unsupported: Kodierung oder Zeichen, die der Compiler nicht liest.</summary>
+/// <remarks>
+/// Regel file-encoding-unsupported aus Rules.Builtin.Unicode (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Unicode.FileEncodingUnsupported;
 
 interface
 
@@ -11,7 +13,9 @@ uses
 type
   TFileEncodingUnsupportedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Nimmt der Compiler das Zeichen außerhalb von Strings und Kommentaren sicher nicht an (E2038)?
     /// Satz- und Sonderzeichen, nie Buchstaben, Ziffern oder Verbinder.</summary>

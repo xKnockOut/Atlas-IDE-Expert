@@ -1,67 +1,69 @@
-﻿unit Rules.Builtin.Unused;
-
-// Ungenutzte Variablen und Parameter ohne Compilerlauf (#91):
-//   unused-local        lokale Variable wird nirgends verwendet (wie H2164)
-//   unused-parameter    Parameter wird im Rumpf nicht verwendet
-//   unused-assignment   zugewiesener Wert wird nie gelesen (wie H2077)
-//   duplicate-assignment  Feld oder Property zweimal hintereinander gesetzt (#1051)
-//
-// Verwendung ist jedes Vorkommen des Namens in der Routine, auch in lokalen
-// Routinen und anonymen Methoden, sowie "absolute Name" im var-Abschnitt.
-// Enthält die Routine bedingte Kompilierung ({$IF…}), sieht der Syntaxbaum
-// inaktive Zweige nicht: Kommt der Name dann im Text vor, gibt es keinen
-// Treffer, sonst nur einen mit niedriger Konfidenz; unused-assignment
-// schweigt in solchen Routinen ganz. Routinen mit asm-Rumpf werden übergangen.
-// unused-assignment übergeht Variablen mit Interface-Typ (Referenzzähler: Bereichswächter, X := nil).
-// Ebenso still bleibt das Leeren eines zuvor gesetzten Werts (X := nil, '', Default(T), T.Empty): Es gibt
-// Speicher und Referenzen vorzeitig frei oder schützt nach Free. Leeren ohne vorherigen Wert meldet sie weiter.
-// Den Code H2077 nennt die Meldung nur bei bekanntem, nicht verwaltetem Typ: Für Strings, dynamische
-// Arrays, Variants und Records mit solchen Feldern meldet dcc nichts (#1383, Cm.E2056).
-// Result prüft sie wie eine lokale Variable, aber nur bei angegebenem, nicht verwaltetem Ergebnistyp
-// (#1345): Vorbelegung Result := False vor try, Schleife oder case, nach der jeder Weg neu zuweist oder mit
-// Exit(Wert) endet. Gelesen ist Result am normalen Ende der Routine, nicht beim Verlassen über eine Ausnahme.
-//
-// unused-parameter nimmt aus:
-// - Parameter namens Sender und Routinen mit einem solchen (Ereignis-Handler),
-// - Methoden mit override, virtual, dynamic, abstract oder message,
-//   published-Methoden (DFM-Ereignisse), Methoden von Klassen mit Interfaces
-//   und Methoden, deren Typdeklaration nicht in der Datei steht,
-// - Methoden ohne Sichtbarkeitsangabe in Klassen mit RTTI für published ({$M+}, Nachfahren von TPersistent wie
-//   TForm, TFrame, TDataModule): Sie sind published, dort legt der Designer Ereignis-Handler an
-//   (DataSet1BeforePost(DataSet: TDataSet)); die Signatur gibt der Ereignistyp vor,
-// - Methoden, die die Formulardatei einem Ereignis zuweist (OnBeforePost = DataSet1BeforePost),
-// - Routinen, die als Wert verwendet werden (@P, X := P, X := Obj.P, Aufruf(P)), auch in Tabellen:
-//   typisierte Konstante (array[…] of TFix = (A, B), Record-Konstante (Lauf: A)), Array-Literal [A, B] und
-//   Vorbelegung (X: TFix = A) (#1451).
-// Nicht ausgenommen ist eine Routine, die nur aus einer anonymen Methode oder einem Override aufgerufen wird:
-// Vorgegeben ist dann deren Signatur, die eigene ist frei. Nicht sichtbar ist die Übergabe als Wert in einer
-// anderen Unit (Obj.OnX := TFoo.Handler dort, Handler ohne Sender, nicht published): Der Index kennt keine
-// Verwendungen. Dort hilft nur // lsp-ignore: unused-parameter mit Grund.
-//
-// Option aller drei Regeln: {"ignore": ["Dummy*", "_*"]} nimmt Namen nach
-// Muster aus (* und ? als Platzhalter).
-//
-// duplicate-assignment vergleicht Zuweisungen derselben Anweisungsfolge an
-// Felder, Properties und Mitglieder (Panel.Left, Self.FWert, P^.X, Feld der
-// eigenen Klasse ohne Self); lokale Variablen deckt unused-assignment ab.
-// Dazwischen dürfen nur Zuweisungen an andere Objekte stehen, deren Werte
-// nichts aufrufen und das Ziel nicht nennen; der zweite Wert darf das Ziel
-// nicht lesen und nichts aufrufen. Ziele mit Index oder Aufruf zählen nicht.
-// Still bleibt der Wechsel False/True (stößt bei Active, Open … etwas an),
-// eine zweite Zuweisung, die nur unter einer weiteren Bedingung übersetzt
-// wird ({$IFDEF DEBUG} Caption := …), und Properties aus allowProperties
-// (Muster, Standard Visible, Enabled). Fehlt das Gegenstück (Left/Top,
-// Width/Height …) in der Folge, nennt die Meldung es als Vermutung.
-//
-// empty-routine (#977): Rumpf ohne Anweisung und ohne Kommentar (auch keine
-// Direktive). Ausgenommen sind virtuelle bzw. dynamische Methoden (Ersatz für
-// abstract), Nachrichten-Handler und Ereignis-Handler aus der Formulardatei.
-// Korrekturen: Kommentar zwischen begin und end; "Methode entfernen" nur für
-// private Methoden bzw. Routinen ohne Deklaration im interface, die in der
-// Datei nirgends vorkommen und keine Signatur von außen erfüllen.
-//
-// duplicate-assignment steht in Unused.Duplicates, empty-routine in Unused.EmptyRoutines, gemeinsame Hilfen
-// (MatchesWildcard, Namen, Bereiche, vorgegebene Signaturen) in Unused.Shared; angemeldet werden alle hier.
+﻿/// <summary>Regeln für ungenutzte Variablen und Parameter ohne Compilerlauf.</summary>
+/// <remarks>
+/// Ungenutzte Variablen und Parameter ohne Compilerlauf (#91):
+///   unused-local        lokale Variable wird nirgends verwendet (wie H2164)
+///   unused-parameter    Parameter wird im Rumpf nicht verwendet
+///   unused-assignment   zugewiesener Wert wird nie gelesen (wie H2077)
+///   duplicate-assignment  Feld oder Property zweimal hintereinander gesetzt (#1051)
+///
+/// Verwendung ist jedes Vorkommen des Namens in der Routine, auch in lokalen
+/// Routinen und anonymen Methoden, sowie "absolute Name" im var-Abschnitt.
+/// Enthält die Routine bedingte Kompilierung ({$IF…}), sieht der Syntaxbaum
+/// inaktive Zweige nicht: Kommt der Name dann im Text vor, gibt es keinen
+/// Treffer, sonst nur einen mit niedriger Konfidenz; unused-assignment
+/// schweigt in solchen Routinen ganz. Routinen mit asm-Rumpf werden übergangen.
+/// unused-assignment übergeht Variablen mit Interface-Typ (Referenzzähler: Bereichswächter, X := nil).
+/// Ebenso still bleibt das Leeren eines zuvor gesetzten Werts (X := nil, '', Default(T), T.Empty): Es gibt
+/// Speicher und Referenzen vorzeitig frei oder schützt nach Free. Leeren ohne vorherigen Wert meldet sie weiter.
+/// Den Code H2077 nennt die Meldung nur bei bekanntem, nicht verwaltetem Typ: Für Strings, dynamische
+/// Arrays, Variants und Records mit solchen Feldern meldet dcc nichts (#1383, Cm.E2056).
+/// Result prüft sie wie eine lokale Variable, aber nur bei angegebenem, nicht verwaltetem Ergebnistyp
+/// (#1345): Vorbelegung Result := False vor try, Schleife oder case, nach der jeder Weg neu zuweist oder mit
+/// Exit(Wert) endet. Gelesen ist Result am normalen Ende der Routine, nicht beim Verlassen über eine Ausnahme.
+///
+/// unused-parameter nimmt aus:
+/// - Parameter namens Sender und Routinen mit einem solchen (Ereignis-Handler),
+/// - Methoden mit override, virtual, dynamic, abstract oder message,
+///   published-Methoden (DFM-Ereignisse), Methoden von Klassen mit Interfaces
+///   und Methoden, deren Typdeklaration nicht in der Datei steht,
+/// - Methoden ohne Sichtbarkeitsangabe in Klassen mit RTTI für published ({$M+}, Nachfahren von TPersistent wie
+///   TForm, TFrame, TDataModule): Sie sind published, dort legt der Designer Ereignis-Handler an
+///   (DataSet1BeforePost(DataSet: TDataSet)); die Signatur gibt der Ereignistyp vor,
+/// - Methoden, die die Formulardatei einem Ereignis zuweist (OnBeforePost = DataSet1BeforePost),
+/// - Routinen, die als Wert verwendet werden (@P, X := P, X := Obj.P, Aufruf(P)), auch in Tabellen:
+///   typisierte Konstante (array[…] of TFix = (A, B), Record-Konstante (Lauf: A)), Array-Literal [A, B] und
+///   Vorbelegung (X: TFix = A) (#1451).
+/// Nicht ausgenommen ist eine Routine, die nur aus einer anonymen Methode oder einem Override aufgerufen wird:
+/// Vorgegeben ist dann deren Signatur, die eigene ist frei. Nicht sichtbar ist die Übergabe als Wert in einer
+/// anderen Unit (Obj.OnX := TFoo.Handler dort, Handler ohne Sender, nicht published): Der Index kennt keine
+/// Verwendungen. Dort hilft nur // lsp-ignore: unused-parameter mit Grund.
+///
+/// Option aller drei Regeln: {"ignore": ["Dummy*", "_*"]} nimmt Namen nach
+/// Muster aus (* und ? als Platzhalter).
+///
+/// duplicate-assignment vergleicht Zuweisungen derselben Anweisungsfolge an
+/// Felder, Properties und Mitglieder (Panel.Left, Self.FWert, P^.X, Feld der
+/// eigenen Klasse ohne Self); lokale Variablen deckt unused-assignment ab.
+/// Dazwischen dürfen nur Zuweisungen an andere Objekte stehen, deren Werte
+/// nichts aufrufen und das Ziel nicht nennen; der zweite Wert darf das Ziel
+/// nicht lesen und nichts aufrufen. Ziele mit Index oder Aufruf zählen nicht.
+/// Still bleibt der Wechsel False/True (stößt bei Active, Open … etwas an),
+/// eine zweite Zuweisung, die nur unter einer weiteren Bedingung übersetzt
+/// wird ({$IFDEF DEBUG} Caption := …), und Properties aus allowProperties
+/// (Muster, Standard Visible, Enabled). Fehlt das Gegenstück (Left/Top,
+/// Width/Height …) in der Folge, nennt die Meldung es als Vermutung.
+///
+/// empty-routine (#977): Rumpf ohne Anweisung und ohne Kommentar (auch keine
+/// Direktive). Ausgenommen sind virtuelle bzw. dynamische Methoden (Ersatz für
+/// abstract), Nachrichten-Handler und Ereignis-Handler aus der Formulardatei.
+/// Korrekturen: Kommentar zwischen begin und end; "Methode entfernen" nur für
+/// private Methoden bzw. Routinen ohne Deklaration im interface, die in der
+/// Datei nirgends vorkommen und keine Signatur von außen erfüllen.
+///
+/// duplicate-assignment steht in Unused.Duplicates, empty-routine in Unused.EmptyRoutines, gemeinsame Hilfen
+/// (MatchesWildcard, Namen, Bereiche, vorgegebene Signaturen) in Unused.Shared; angemeldet werden alle hier.
+/// </remarks>
+unit Rules.Builtin.Unused;
 
 interface
 
@@ -73,22 +75,29 @@ uses
 type
   TUnusedLocalRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TUnusedParameterRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TUnusedAssignmentRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die 5 Regeln dieses Bereichs in ARegistry ein.</summary>
 procedure RegisterUnusedRules(const ARegistry: TRuleRegistry);
 
 implementation

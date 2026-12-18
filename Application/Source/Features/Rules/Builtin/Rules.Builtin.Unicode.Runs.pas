@@ -1,6 +1,9 @@
-﻿unit Rules.Builtin.Unicode.Runs;
-
-// Unicode-Auffälligkeiten finden: Läufe auffälliger Zeichen in Quelltext und Formularen, gemeinsam für die Regeln aus Rules.Builtin.Unicode (#3096).
+﻿/// <summary>Läufe auffälliger Unicode-Zeichen in Quelltext und Formularen.</summary>
+/// <remarks>
+/// Unicode-Auffälligkeiten finden: Läufe auffälliger Zeichen in Quelltext und Formularen, gemeinsam für die Regeln aus
+/// Rules.Builtin.Unicode (#3096).
+/// </remarks>
+unit Rules.Builtin.Unicode.Runs;
 
 interface
 
@@ -129,6 +132,7 @@ function RunsOf(ARule: TCharRule; const AContext: TRuleContext): TArray<TRun>;
 /// <summary>Korrektur eines Bereichs in der geprüften Datei; nil ohne passende.</summary>
 function RunFixes(const ARun: TRun): TArray<TRuleFix>;
 
+/// <summary>Bereich des Laufs ARun.</summary>
 function RunRange(const ARun: TRun): TTextRange;
 
 type
@@ -138,12 +142,14 @@ type
     FText: string;
     FDocument: TDfmDocument;
   public
+    /// <summary>Formulardatei mit dem Text AText, gleich zerlegt.</summary>
     constructor Create(const AText: string);
     destructor Destroy; override;
     /// <summary>Bereiche einer Regel; Place StringLiteral innerhalb von Hochkommas und bei #nnnn.</summary>
     function Runs(ARule: TCharRule): TArray<TRun>;
     /// <summary>Innerstes Objekt und Property an APos; '' ohne.</summary>
     procedure Locate(const APos: TTextPosition; out AObject: TDfmObject; out AProperty: string);
+    /// <summary>Zerlegte Formulardatei.</summary>
     property Document: TDfmDocument read FDocument;
   end;
 
@@ -173,8 +179,11 @@ type
     function InFormFile(const AFix: TRuleFix): TArray<TRuleFix>;
     /// <summary>Korrektur in der Formulardatei; nil ohne.</summary>
     function FormFixes(const ARun: TRun): TArray<TRuleFix>;
+    /// <summary>Meldet den Lauf ARun mit Objekt und Property der Formulardatei.</summary>
     procedure ReportRun(const ARun: TRun);
   public
+    /// <summary>Prüfung der Formulardatei aus AContext für die Regel ARule; AWhat nennt die Zeichen in der
+    /// Meldung.</summary>
     constructor Create(ARule: TCharRule; const AContext: TRuleContext; const AReport: IRuleReport;
       const AWhat: string);
     destructor Destroy; override;

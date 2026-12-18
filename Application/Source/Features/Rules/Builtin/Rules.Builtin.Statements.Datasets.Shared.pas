@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Statements.Datasets.Shared;
-
-// Gemeinsame Teile der Regeln aus Rules.Builtin.Statements.Datasets (#3096).
+﻿/// <summary>Gemeinsame Teile der Regeln für Datenmengen und Transaktionen.</summary>
+/// <remarks>
+/// Gemeinsame Teile der Regeln aus Rules.Builtin.Statements.Datasets (#3096).
+/// </remarks>
+unit Rules.Builtin.Statements.Datasets.Shared;
 
 interface
 
@@ -52,6 +54,7 @@ type
     FResolver: TNameResolver;
     function ConstraintType(ARoutine: TSyntaxNode; const ATypeName: string; out AType: TResolvedSymbol): Boolean;
   public
+    /// <summary>Empfänger in der Datei aus AContext; den Resolver legt der erste Zugriff an.</summary>
     constructor Create(const AContext: TRuleContext);
     destructor Destroy; override;
     /// <summary>Nein, wenn der Typ von AReceiver bekannt ist und die Vorfahrenkette ohne TDataSet vollständig endet

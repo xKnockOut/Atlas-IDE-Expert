@@ -1,18 +1,23 @@
-﻿unit Rules.Builtin.Testing.UnitWithoutTest;
-
-// Regel aus Rules.Builtin.Testing (#2748); angemeldet wird sie dort:
-//   unit-without-test  Unit mit Logik ohne Testunit, Testunit nicht im Testprogramm. Nur mit der Option "sources";
-//                      ohne sie schweigt die Regel. Gemeldet am Unit-Kopf.
-//     A. Unit ohne Test: Eine Unit, deren Pfad auf "sources" passt (Muster mit * und ?, relativ zur atlas.json),
-//        hat Logik (eine Routine mit Rumpf, die nicht nur ein Feld liest oder setzt; Verträge aus Interfaces, Records,
-//        Aufzählungen und Konstanten zählen nicht) und weder nennt eine Unit unter "tests" (Vorgabe Tests/**) sie in
-//        ihrer uses-Klausel noch gibt es eine Unit <Unit>.Tests. Gelesen wird der Symbolindex des Projekts; ohne Index
-//        schweigt die Regel (nur projektweit sinnvoll, nicht bei jedem Tastendruck).
-//     B. Testunit läuft nie: Eine Unit unter "tests" mit [TestFixture] steht in keiner der Projektdateien von
-//        "testProject" (.dpr: <Unit> in '…', .dproj: DCCReference …\<Unit>.pas). Ohne testProject schweigt dieser Teil;
-//        eine nicht lesbare Projektdatei zählt nicht.
-//     Ausnahmen: "exceptions" nennt Units mit Begründung ([{"unit": "Shell.Monitor", "reason": "…"}]); eine Ausnahme, die
-//     inzwischen Tests hat, meldet die Regel als überflüssig.
+﻿/// <summary>Regel unit-without-test: Unit mit Logik ohne Testunit.</summary>
+/// <remarks>
+/// Regel aus Rules.Builtin.Testing (#2748); angemeldet wird sie dort:
+///   unit-without-test  Unit mit Logik ohne Testunit, Testunit nicht im Testprogramm. Nur mit der Option "sources";
+///                      ohne sie schweigt die Regel. Gemeldet am Unit-Kopf.
+///     A. Unit ohne Test: Eine Unit, deren Pfad auf "sources" passt (Muster mit * und ?, relativ zur atlas.json),
+///        hat Logik (eine Routine mit Rumpf, die nicht nur ein Feld liest oder setzt; Verträge aus Interfaces, Records,
+///        Aufzählungen und Konstanten zählen nicht) und weder nennt eine Unit unter "tests" (Vorgabe Tests/**) sie in
+///        ihrer uses-Klausel noch gibt es eine Unit &lt;Unit>.Tests. Gelesen wird der Symbolindex des Projekts; ohne
+///        Index
+///        schweigt die Regel (nur projektweit sinnvoll, nicht bei jedem Tastendruck).
+///     B. Testunit läuft nie: Eine Unit unter "tests" mit [TestFixture] steht in keiner der Projektdateien von
+///        "testProject" (.dpr: &lt;Unit> in '…', .dproj: DCCReference …\&lt;Unit>.pas). Ohne testProject schweigt
+///        dieser Teil;
+///        eine nicht lesbare Projektdatei zählt nicht.
+///     Ausnahmen: "exceptions" nennt Units mit Begründung ([{"unit": "Shell.Monitor", "reason": "…"}]); eine Ausnahme,
+///     die
+///     inzwischen Tests hat, meldet die Regel als überflüssig.
+/// </remarks>
+unit Rules.Builtin.Testing.UnitWithoutTest;
 
 interface
 
@@ -25,7 +30,9 @@ const
 type
   TUnitWithoutTestRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

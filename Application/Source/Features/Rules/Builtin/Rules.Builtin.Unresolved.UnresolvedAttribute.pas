@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Unresolved.UnresolvedAttribute;
-
-// Regel unresolved-attribute aus Rules.Builtin.Unresolved (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel unresolved-attribute: Attribut nicht gefunden und still ignoriert.</summary>
+/// <remarks>
+/// Regel unresolved-attribute aus Rules.Builtin.Unresolved (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Unresolved.UnresolvedAttribute;
 
 interface
 
@@ -11,8 +13,11 @@ uses
 type
   TUnresolvedAttributeRule = class(TInterfacedObject, IRule, IRuleIndexDependency)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <inheritdoc/>
     function IndexDependency: TRuleIndexDependency;
     /// <summary>Units, die AName bzw. ANameAttribute als Typ deklarieren, ohne die, die eine andere Kandidaten-Unit
     /// im interface einbindet und weiterreicht; sortiert.</summary>

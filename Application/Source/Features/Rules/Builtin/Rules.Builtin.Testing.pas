@@ -1,42 +1,45 @@
-﻿unit Rules.Builtin.Testing;
-
-// Regeln für DUnitX-Tests:
-//   dunitx-test-without-assert  [Test]- bzw. [TestCase]-Methode, die weder selbst noch über Methoden derselben
-//                               Klasse oder Routinen der Unit eine Prüfung aufruft (#945): Sie ist immer grün.
-//                               Freie Routinen anderer Units (AssertTextPair aus einer gemeinsamen Testunit) löst
-//                               der Symbolindex auf; ihr Rumpf wird gelesen und ebenso durchsucht.
-//                               Als Prüfung zählen Aufrufe nach "assertPatterns" (Vorgabe Assert.*, WillRaise*,
-//                               Check*), System.Assert, TProperty.Check (Atlas.Testing.Properties, #2629) und
-//                               Aufrufe an Klassen mit Assert im Namen (TRuleAssert.Reports). Tests mit
-//                               [WillRaise] oder [Ignore] bleiben still.
-//                               Korrekturen: Assert.Fail('Prüfung fehlt') als Platzhalter (zählt als Prüfung, ist aber
-//                               rot, ein leerer Test gilt so nie als fertig; Assert.Pass zählt der Leckmonitor als
-//                               Leck, #3321) oder Sprung zur Methode.
-//   dunitx-assert-pass          Assert.Pass in einer Testunit (#3321), in Rules.Builtin.Testing.AssertPass.
-//   dunitx-category-required    Testklasse ohne die Kategorie ihres Moduls (#2747), in
-//                               Rules.Builtin.Testing.CategoryRequired.
-//   unit-without-test           Unit mit Logik ohne Testunit, Testunit nicht im Testprogramm (#2748), in
-//                               Rules.Builtin.Testing.UnitWithoutTest.
-//   dunitx-fixed-sleep          Feste Wartezeit (Sleep) in einer Testmethode (#2408), in Rules.Builtin.Testing.FixedSleep.
-//   dunitx-willraise-any        Assert.WillRaise ohne Ausnahmeklasse bzw. WillRaiseAny (#2407), in
-//                               Rules.Builtin.Testing.WillRaise.
-//   dunitx-areequal-length      Assert.AreEqual mit Ganzzahl und Length eines dynamischen Arrays bzw. NativeInt
-//                               (#1937, wie E2532), in Rules.Builtin.Testing.AreEqual.
-//   dunitx-testcase-mismatch    [TestCase] passt nicht zu den Parametern der Methode (#1882), in
-//                               Rules.Builtin.Testing.TestCases.
-//   dunitx-fixture-not-registered  Testklasse nie registriert bzw. Unit in keinem Testprojekt (#1882), in
-//                               Rules.Builtin.Testing.Registration.
-//   dunitx-istrue-equality      Assert.IsTrue(A = B) statt AreEqual bzw. IsNull (#1780), in
-//                               Rules.Builtin.Testing.Asserts.
-//   dunitx-swapped-expected     Erwarteter und erhaltener Wert vertauscht (#1780), ebenda.
-//   dunitx-setup-not-torn-down  Feld im Setup erzeugt, im TearDown nicht freigegeben (#1781), in
-//                               Rules.Builtin.Testing.TearDown.
-//   dunitx-ignore-without-reason  [Ignore] ohne Begründung (#154), in Rules.Builtin.Testing.Attributes.
-//   dunitx-category-empty       [Category] ohne Namen (#154), ebenda.
-//   dunitx-fixture-without-test  [TestFixture] ohne einen einzigen Test (#154), ebenda.
-//   dunitx-duplicate-attribute  Dasselbe DUnitX-Attribut doppelt an einer Methode (#154), ebenda.
-//   dunitx-leak-monitor         Testprogramm ohne Leckmonitor von DUnitX (#1774), in
-//                               Rules.Builtin.Testing.LeakMonitor.
+﻿/// <summary>Regeln für DUnitX-Tests.</summary>
+/// <remarks>
+/// Regeln für DUnitX-Tests:
+///   dunitx-test-without-assert  [Test]- bzw. [TestCase]-Methode, die weder selbst noch über Methoden derselben
+///                               Klasse oder Routinen der Unit eine Prüfung aufruft (#945): Sie ist immer grün.
+///                               Freie Routinen anderer Units (AssertTextPair aus einer gemeinsamen Testunit) löst
+///                               der Symbolindex auf; ihr Rumpf wird gelesen und ebenso durchsucht.
+///                               Als Prüfung zählen Aufrufe nach "assertPatterns" (Vorgabe Assert.*, WillRaise*,
+///                               Check*), System.Assert, TProperty.Check (Atlas.Testing.Properties, #2629) und
+///                               Aufrufe an Klassen mit Assert im Namen (TRuleAssert.Reports). Tests mit
+///                               [WillRaise] oder [Ignore] bleiben still.
+///                               Korrekturen: Assert.Fail('Prüfung fehlt') als Platzhalter (zählt als Prüfung, ist aber
+///                               rot, ein leerer Test gilt so nie als fertig; Assert.Pass zählt der Leckmonitor als
+///                               Leck, #3321) oder Sprung zur Methode.
+///   dunitx-assert-pass          Assert.Pass in einer Testunit (#3321), in Rules.Builtin.Testing.AssertPass.
+///   dunitx-category-required    Testklasse ohne die Kategorie ihres Moduls (#2747), in
+///                               Rules.Builtin.Testing.CategoryRequired.
+///   unit-without-test           Unit mit Logik ohne Testunit, Testunit nicht im Testprogramm (#2748), in
+///                               Rules.Builtin.Testing.UnitWithoutTest.
+///   dunitx-fixed-sleep          Feste Wartezeit (Sleep) in einer Testmethode (#2408), in
+///   Rules.Builtin.Testing.FixedSleep.
+///   dunitx-willraise-any        Assert.WillRaise ohne Ausnahmeklasse bzw. WillRaiseAny (#2407), in
+///                               Rules.Builtin.Testing.WillRaise.
+///   dunitx-areequal-length      Assert.AreEqual mit Ganzzahl und Length eines dynamischen Arrays bzw. NativeInt
+///                               (#1937, wie E2532), in Rules.Builtin.Testing.AreEqual.
+///   dunitx-testcase-mismatch    [TestCase] passt nicht zu den Parametern der Methode (#1882), in
+///                               Rules.Builtin.Testing.TestCases.
+///   dunitx-fixture-not-registered  Testklasse nie registriert bzw. Unit in keinem Testprojekt (#1882), in
+///                               Rules.Builtin.Testing.Registration.
+///   dunitx-istrue-equality      Assert.IsTrue(A = B) statt AreEqual bzw. IsNull (#1780), in
+///                               Rules.Builtin.Testing.Asserts.
+///   dunitx-swapped-expected     Erwarteter und erhaltener Wert vertauscht (#1780), ebenda.
+///   dunitx-setup-not-torn-down  Feld im Setup erzeugt, im TearDown nicht freigegeben (#1781), in
+///                               Rules.Builtin.Testing.TearDown.
+///   dunitx-ignore-without-reason  [Ignore] ohne Begründung (#154), in Rules.Builtin.Testing.Attributes.
+///   dunitx-category-empty       [Category] ohne Namen (#154), ebenda.
+///   dunitx-fixture-without-test  [TestFixture] ohne einen einzigen Test (#154), ebenda.
+///   dunitx-duplicate-attribute  Dasselbe DUnitX-Attribut doppelt an einer Methode (#154), ebenda.
+///   dunitx-leak-monitor         Testprogramm ohne Leckmonitor von DUnitX (#1774), in
+///                               Rules.Builtin.Testing.LeakMonitor.
+/// </remarks>
+unit Rules.Builtin.Testing;
 
 interface
 
@@ -50,12 +53,15 @@ type
   public
     /// <summary>Vorgabe von "assertPatterns": Assert.*, WillRaise*, Check*.</summary>
     class function DefaultPatterns: TArray<string>; static;
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Zählt der Aufruf AChain (z. B. Assert.AreEqual, TRuleAssert.Reports) als Prüfung?</summary>
     class function IsAssertion(const AChain: string; const APatterns: TArray<string>): Boolean; static;
   end;
 
+/// <summary>Trägt die 17 Regeln dieses Bereichs in ARegistry ein.</summary>
 procedure RegisterTestingRules(const ARegistry: TRuleRegistry);
 
 implementation

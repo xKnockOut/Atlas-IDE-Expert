@@ -1,17 +1,19 @@
-﻿unit Rules.Builtin.TrivialAccessor;
-
-// Triviale Zugriffsmethode (#717):
-//   trivial-accessor  Getter, der nur ein Feld liefert, bzw. Setter, der nur
-//                     ein Feld setzt (mit refactoring.inlineAccessorEquality-
-//                     Check auch mit Gleichheitsprüfung). Die Property könnte
-//                     direkt auf das Feld zeigen. Hinweis, nur mit
-//                     refactoring.inlineAccessorDiagnostic (Vorgabe aus) und
-//                     refactoring.inlineAccessor. Keine Korrektur in der
-//                     Regel: Ob die Methode anderswo aufgerufen wird, klärt
-//                     erst die Code-Aktion „Zugriffsmethode durch Feld
-//                     ersetzen“ an derselben Stelle über die Referenzsuche.
-//
-// Erkennung liefert TInlineAccessor (Editing).
+﻿/// <summary>Regel trivial-accessor: Getter oder Setter, der nur ein Feld liest oder setzt.</summary>
+/// <remarks>
+/// Triviale Zugriffsmethode (#717):
+///   trivial-accessor  Getter, der nur ein Feld liefert, bzw. Setter, der nur
+///                     ein Feld setzt (mit refactoring.inlineAccessorEquality-
+///                     Check auch mit Gleichheitsprüfung). Die Property könnte
+///                     direkt auf das Feld zeigen. Hinweis, nur mit
+///                     refactoring.inlineAccessorDiagnostic (Vorgabe aus) und
+///                     refactoring.inlineAccessor. Keine Korrektur in der
+///                     Regel: Ob die Methode anderswo aufgerufen wird, klärt
+///                     erst die Code-Aktion „Zugriffsmethode durch Feld
+///                     ersetzen“ an derselben Stelle über die Referenzsuche.
+///
+/// Erkennung liefert TInlineAccessor (Editing).
+/// </remarks>
+unit Rules.Builtin.TrivialAccessor;
 
 interface
 
@@ -23,10 +25,13 @@ uses
 type
   TTrivialAccessorRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die Regel TTrivialAccessorRule in ARegistry ein.</summary>
 procedure RegisterTrivialAccessorRules(const ARegistry: TRuleRegistry);
 
 implementation

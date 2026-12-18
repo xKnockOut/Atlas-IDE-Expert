@@ -1,37 +1,39 @@
-﻿unit Rules.Builtin.TypeRestrictions.Records;
-
-// Regel aus TypeRestrictions, registriert mit RegisterTypeRestrictionRules:
-//   type-restriction-violated     feste Sprachregeln für Records, Helfer,
-//                                 Klassenkonstruktoren, inline und threadvar
-//                                 (#994): virtuelle und andere verbotene
-//                                 Direktiven in Records (E2379, E2463) und
-//                                 Record-Helfern (E2598, E2475),
-//                                 parameterlose Konstruktoren (E2394, E2471)
-//                                 und Destruktoren (E2465) in Records, class-
-//                                 Methoden ohne static (E2398); Felder in
-//                                 Helfern (E2599), Destruktor (E2295) im
-//                                 Class-Helfer, Vorfahr-Helfer für
-//                                 fremde Typen (E2294), Helfer als Typ
-//                                 (E2527) oder in generischem Kontext
-//                                 (E2589); mehrere oder parametrisierte bzw.
-//                                 virtuelle Klassenkonstruktoren (E2359,
-//                                 E2360, E2534); Methoden, Properties,
-//                                 Klassenmitglieder, Typen und Konstanten in
-//                                 lokalen oder anonymen Records (E2433 bis
-//                                 E2437); inline an virtuellen Methoden
-//                                 (E2425), mit asm (E2426), an Konstruktoren
-//                                 (E2442), mit offenen Arrays (E2439), mit
-//                                 Variablen oder typisierten Konstanten des
-//                                 implementation-Teils (E2441; echte
-//                                 Konstanten, Typen und Routinen übersetzt
-//                                 dcc, #1328),
-//                                 mit Zugriff auf die umgebende Routine
-//                                 (E2449) oder Aufruf eigener lokaler
-//                                 Routinen (E2501); lokale, absolute oder
-//                                 initialisierte threadvar (E2189, E2190,
-//                                 E2194). Option disabledChecks nimmt Codes
-//                                 aus. Korrekturen: Direktive entfernen bzw.
-//                                 static ergänzen.
+﻿/// <summary>Regel type-restriction-violated: Sprachregel für Records, Inline und Helfer verletzt.</summary>
+/// <remarks>
+/// Regel aus TypeRestrictions, registriert mit RegisterTypeRestrictionRules:
+///   type-restriction-violated     feste Sprachregeln für Records, Helfer,
+///                                 Klassenkonstruktoren, inline und threadvar
+///                                 (#994): virtuelle und andere verbotene
+///                                 Direktiven in Records (E2379, E2463) und
+///                                 Record-Helfern (E2598, E2475),
+///                                 parameterlose Konstruktoren (E2394, E2471)
+///                                 und Destruktoren (E2465) in Records, class-
+///                                 Methoden ohne static (E2398); Felder in
+///                                 Helfern (E2599), Destruktor (E2295) im
+///                                 Class-Helfer, Vorfahr-Helfer für
+///                                 fremde Typen (E2294), Helfer als Typ
+///                                 (E2527) oder in generischem Kontext
+///                                 (E2589); mehrere oder parametrisierte bzw.
+///                                 virtuelle Klassenkonstruktoren (E2359,
+///                                 E2360, E2534); Methoden, Properties,
+///                                 Klassenmitglieder, Typen und Konstanten in
+///                                 lokalen oder anonymen Records (E2433 bis
+///                                 E2437); inline an virtuellen Methoden
+///                                 (E2425), mit asm (E2426), an Konstruktoren
+///                                 (E2442), mit offenen Arrays (E2439), mit
+///                                 Variablen oder typisierten Konstanten des
+///                                 implementation-Teils (E2441; echte
+///                                 Konstanten, Typen und Routinen übersetzt
+///                                 dcc, #1328),
+///                                 mit Zugriff auf die umgebende Routine
+///                                 (E2449) oder Aufruf eigener lokaler
+///                                 Routinen (E2501); lokale, absolute oder
+///                                 initialisierte threadvar (E2189, E2190,
+///                                 E2194). Option disabledChecks nimmt Codes
+///                                 aus. Korrekturen: Direktive entfernen bzw.
+///                                 static ergänzen.
+/// </remarks>
+unit Rules.Builtin.TypeRestrictions.Records;
 
 interface
 
@@ -44,7 +46,9 @@ const
 type
   TTypeRestrictionViolatedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

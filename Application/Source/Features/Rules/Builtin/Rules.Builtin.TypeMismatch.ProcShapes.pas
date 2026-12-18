@@ -1,8 +1,11 @@
-﻿unit Rules.Builtin.TypeMismatch.ProcShapes;
-
-// Kopf prozeduraler Typen für type-mismatch (#1369): Text eines Prozedurtyps bzw. einer Routine in eine Gestalt
-// (function/procedure, of object, reference to, Parameter, Ergebnis) lesen und mit Kandidaten einer Zuweisung
-// vergleichen. Die Regel selbst steht in Rules.Builtin.TypeMismatch.
+﻿/// <summary>Kopf prozeduraler Typen für type-mismatch: Text eines Prozedurtyps oder einer Routine als
+/// Gestalt.</summary>
+/// <remarks>
+/// Kopf prozeduraler Typen für type-mismatch (#1369): Text eines Prozedurtyps bzw. einer Routine in eine Gestalt
+/// (function/procedure, of object, reference to, Parameter, Ergebnis) lesen und mit Kandidaten einer Zuweisung
+/// vergleichen. Die Regel selbst steht in Rules.Builtin.TypeMismatch.
+/// </remarks>
+unit Rules.Builtin.TypeMismatch.ProcShapes;
 
 interface
 
@@ -41,6 +44,7 @@ type
     /// "class procedure TKlasse.Machen; static;" (mit Namen, AWithName) zerlegen. False, wenn er nicht lesbar ist.
     /// </summary>
     class function ParseShape(const AText: string; AWithName: Boolean; out AShape: TProcShape): Boolean; static;
+    /// <summary>Letztes Wort eines Parametermodifizierers in Kleinbuchstaben ("[ref] const" wird const).</summary>
     class function NormalizedModifier(const AModifier: string): string; static;
     /// <summary>Rumpf hinter "=" der Alias-Deklaration ASymbol ohne Semikolon; False bei bedingter, fehlender oder
     /// kommentierter.</summary>

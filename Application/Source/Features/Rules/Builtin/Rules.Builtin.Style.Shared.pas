@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Style.Shared;
-
-// Gemeinsame Teile der Regeln aus Rules.Builtin.Style (#3096).
+﻿/// <summary>Gemeinsame Teile der Stilregeln.</summary>
+/// <remarks>
+/// Gemeinsame Teile der Regeln aus Rules.Builtin.Style (#3096).
+/// </remarks>
+unit Rules.Builtin.Style.Shared;
 
 interface
 
@@ -56,6 +58,7 @@ const
 /// <summary>Liegt APosition in einem begin … end?</summary>
 function InStatements(ANode: TSyntaxNode; const APosition: TTextPosition): Boolean;
 
+/// <summary>Index des Tokens, das genau an APosition beginnt; -1 ohne.</summary>
 function TokenIndexAt(const ATokens: TTokens; const APosition: TTextPosition): Integer;
 
 implementation

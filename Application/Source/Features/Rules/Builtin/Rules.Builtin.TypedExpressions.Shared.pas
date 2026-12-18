@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.TypedExpressions.Shared;
-
-// Gemeinsame Teile der Regeln aus Rules.Builtin.TypedExpressions (#3096).
+﻿/// <summary>Gemeinsame Teile der Regeln, die den Typ eines Ausdrucks brauchen.</summary>
+/// <remarks>
+/// Gemeinsame Teile der Regeln aus Rules.Builtin.TypedExpressions (#3096).
+/// </remarks>
+unit Rules.Builtin.TypedExpressions.Shared;
 
 interface
 

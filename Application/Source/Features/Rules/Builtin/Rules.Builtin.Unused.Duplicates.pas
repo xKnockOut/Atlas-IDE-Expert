@@ -1,7 +1,9 @@
-﻿unit Rules.Builtin.Unused.Duplicates;
-
-// duplicate-assignment (#1051), Teil von Rules.Builtin.Unused; angemeldet wird die Regel
-// über RegisterUnusedRules. Beschreibung der Regel siehe dort.
+﻿/// <summary>Regel duplicate-assignment: Feld oder Property wird zweimal gesetzt.</summary>
+/// <remarks>
+/// duplicate-assignment (#1051), Teil von Rules.Builtin.Unused; angemeldet wird die Regel
+/// über RegisterUnusedRules. Beschreibung der Regel siehe dort.
+/// </remarks>
+unit Rules.Builtin.Unused.Duplicates;
 
 interface
 
@@ -12,7 +14,9 @@ uses
 type
   TDuplicateAssignmentRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Ziel als Schlüssel ("Panel.Font.Size", "P^.X", Self. entfällt); '' bei Index, Aufruf und
     /// anderem.</summary>

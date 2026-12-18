@@ -1,48 +1,50 @@
-﻿unit Rules.Builtin.Visibility;
-
-// Regeln zur Sichtbarkeit von Klassenmitgliedern (#909, Gruppe Compiler vorab):
-//   inaccessible-member  Zugriff auf ein Mitglied, das an der Stelle nicht
-//                        sichtbar ist (#1008): A.B mit B private bzw. strict
-//                        private einer anderen Unit oder Klasse (wie E2361),
-//                        protected bzw. strict protected außerhalb der Unit und
-//                        der Nachfahren (wie E2362); Instanzmitglieder in einer
-//                        Klassenmethode oder statischen Methode (wie E2124);
-//                        Properties, die auf ein private-Mitglied eines
-//                        Vorfahren derselben Unit verweisen (wie W1045, als
-//                        Warnung).
-//   unused-private-member
-//                        private bzw. strict private Feld, Methode, Konstante
-//                        oder Property, die in der Unit nirgends vorkommt
-//                        (#1020, wie H2219, aber auch für Felder; Option
-//                        includeFields). Ausnahmen kommen aus dem Dienst „gilt
-//                        als verwendet“ (Semantics.ConsideredUsed, #1102): u. a.
-//                        message, virtual, dynamic, override, abstract,
-//                        Konstruktoren, Operatoren, Mitglieder mit Attributen
-//                        (RTTI), Zugriffsmethoden und Interface-Methoden. Ist
-//                        die Vorfahrenkette nicht bekannt, gelten Methoden von
-//                        Typen mit Interfaces als verwendet. Dazu Namen aus der
-//                        Formulardatei und Units mit Include-Dateien.
-//                        deadCode.keepAttributes und deadCode.keepPatterns
-//                        (#64) gelten auch hier.
-//                        Verwendung ist jedes Vorkommen des Namens als
-//                        Bezeichner außer Deklarationen und Methodenköpfen,
-//                        auch in inaktiven Zweigen. Korrektur: Deklaration
-//                        (samt ///-Doku) und den Rumpf einer Methode entfernen.
-//
-// Grundlage ist die Namensauflösung: Ein Zugriff gilt erst als unsichtbar, wenn
-// die Auflösung den Empfänger und seinen Typ sicher kennt, das Mitglied mit
-// Rücksicht auf die Sichtbarkeit nicht findet und ohne sie (DeclaredMember)
-// schon. Deklarationen in bedingten Zweigen, Methoden von Helfern und
-// verschachtelten Typen (die mehr sehen dürfen) bleiben still.
-//
-// Nicht strenger als dcc (#1328, Minimalfälle in Tests/DccFaelle): Ein class
-// constructor bzw. class destructor ist nie Ziel eines Aufrufs; TX.Create
-// meint dann den geerbten Konstruktor (IM4). In einer Klassenmethode gilt ein
-// Aufruf als erreichbar, sobald eine Überladung eine Klassenmethode ist (IM5).
-// protected-Mitglieder eines generischen Empfängers (TKnoten<T>) übersetzt
-// dcc aus generischem Code fremder Units (Spring4D, IM1, IM2); aus nicht
-// generischem Code (SG3) und bei strict protected meldet es E2362. In der
-// Deklaration einer Klasse (cRand = 2 * TBasis.cAbstand) bleibt protected still.
+﻿/// <summary>Regeln zur Sichtbarkeit von Klassenmitgliedern.</summary>
+/// <remarks>
+/// Regeln zur Sichtbarkeit von Klassenmitgliedern (#909, Gruppe Compiler vorab):
+///   inaccessible-member  Zugriff auf ein Mitglied, das an der Stelle nicht
+///                        sichtbar ist (#1008): A.B mit B private bzw. strict
+///                        private einer anderen Unit oder Klasse (wie E2361),
+///                        protected bzw. strict protected außerhalb der Unit und
+///                        der Nachfahren (wie E2362); Instanzmitglieder in einer
+///                        Klassenmethode oder statischen Methode (wie E2124);
+///                        Properties, die auf ein private-Mitglied eines
+///                        Vorfahren derselben Unit verweisen (wie W1045, als
+///                        Warnung).
+///   unused-private-member
+///                        private bzw. strict private Feld, Methode, Konstante
+///                        oder Property, die in der Unit nirgends vorkommt
+///                        (#1020, wie H2219, aber auch für Felder; Option
+///                        includeFields). Ausnahmen kommen aus dem Dienst „gilt
+///                        als verwendet“ (Semantics.ConsideredUsed, #1102): u. a.
+///                        message, virtual, dynamic, override, abstract,
+///                        Konstruktoren, Operatoren, Mitglieder mit Attributen
+///                        (RTTI), Zugriffsmethoden und Interface-Methoden. Ist
+///                        die Vorfahrenkette nicht bekannt, gelten Methoden von
+///                        Typen mit Interfaces als verwendet. Dazu Namen aus der
+///                        Formulardatei und Units mit Include-Dateien.
+///                        deadCode.keepAttributes und deadCode.keepPatterns
+///                        (#64) gelten auch hier.
+///                        Verwendung ist jedes Vorkommen des Namens als
+///                        Bezeichner außer Deklarationen und Methodenköpfen,
+///                        auch in inaktiven Zweigen. Korrektur: Deklaration
+///                        (samt ///-Doku) und den Rumpf einer Methode entfernen.
+///
+/// Grundlage ist die Namensauflösung: Ein Zugriff gilt erst als unsichtbar, wenn
+/// die Auflösung den Empfänger und seinen Typ sicher kennt, das Mitglied mit
+/// Rücksicht auf die Sichtbarkeit nicht findet und ohne sie (DeclaredMember)
+/// schon. Deklarationen in bedingten Zweigen, Methoden von Helfern und
+/// verschachtelten Typen (die mehr sehen dürfen) bleiben still.
+///
+/// Nicht strenger als dcc (#1328, Minimalfälle in Tests/DccFaelle): Ein class
+/// constructor bzw. class destructor ist nie Ziel eines Aufrufs; TX.Create
+/// meint dann den geerbten Konstruktor (IM4). In einer Klassenmethode gilt ein
+/// Aufruf als erreichbar, sobald eine Überladung eine Klassenmethode ist (IM5).
+/// protected-Mitglieder eines generischen Empfängers (TKnoten&lt;T>) übersetzt
+/// dcc aus generischem Code fremder Units (Spring4D, IM1, IM2); aus nicht
+/// generischem Code (SG3) und bei strict protected meldet es E2362. In der
+/// Deklaration einer Klasse (cRand = 2 * TBasis.cAbstand) bleibt protected still.
+/// </remarks>
+unit Rules.Builtin.Visibility;
 
 interface
 
@@ -57,16 +59,21 @@ const
 type
   TInaccessibleMemberRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TUnusedPrivateMemberRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die Regeln TInaccessibleMemberRule und TUnusedPrivateMemberRule in ARegistry ein.</summary>
 procedure RegisterVisibilityRules(const ARegistry: TRuleRegistry);
 
 implementation

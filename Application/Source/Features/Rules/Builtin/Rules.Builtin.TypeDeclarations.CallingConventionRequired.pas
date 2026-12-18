@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.TypeDeclarations.CallingConventionRequired;
-
-// Regel calling-convention-required aus Rules.Builtin.TypeDeclarations (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel calling-convention-required: Aufrufkonvention passt nicht.</summary>
+/// <remarks>
+/// Regel calling-convention-required aus Rules.Builtin.TypeDeclarations (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.TypeDeclarations.CallingConventionRequired;
 
 interface
 
@@ -14,7 +16,9 @@ const
 type
   TCallingConventionRequiredRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

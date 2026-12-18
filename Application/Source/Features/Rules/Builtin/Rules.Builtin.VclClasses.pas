@@ -1,9 +1,11 @@
-﻿unit Rules.Builtin.VclClasses;
-
-// Vorfahrenketten der Klassen der VCL für die Regeln control-without-parent (#3390) und sender-cast-mismatch (#3401):
-// Die Cloud und die Tests haben keine VCL-Quellen im Index, deshalb steht der Vorfahr bekannter Klassen in einer
-// Tabelle. Aufgenommen sind nur Verknüpfungen, die sicher stimmen; eine Klasse ohne Eintrag bricht die Kette ab und
-// die Regeln schweigen. Klassen aus der Unit und dem Index (eigene Ableitungen) gehen vor.
+﻿/// <summary>Vorfahrenketten der VCL-Klassen für control-without-parent und sender-cast-mismatch.</summary>
+/// <remarks>
+/// Vorfahrenketten der Klassen der VCL für die Regeln control-without-parent (#3390) und sender-cast-mismatch (#3401):
+/// Die Cloud und die Tests haben keine VCL-Quellen im Index, deshalb steht der Vorfahr bekannter Klassen in einer
+/// Tabelle. Aufgenommen sind nur Verknüpfungen, die sicher stimmen; eine Klasse ohne Eintrag bricht die Kette ab und
+/// die Regeln schweigen. Klassen aus der Unit und dem Index (eigene Ableitungen) gehen vor.
+/// </remarks>
+unit Rules.Builtin.VclClasses;
 
 interface
 

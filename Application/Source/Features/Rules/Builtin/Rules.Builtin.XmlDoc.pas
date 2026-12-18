@@ -1,42 +1,45 @@
-﻿unit Rules.Builtin.XmlDoc;
-
-// xmldoc-mismatch (#979, Gruppe Stil und Metriken): ///-Kommentare, die nicht
-// zur Signatur passen oder kein wohlgeformtes XML sind, wie die Compiler-
-// warnungen W1201 bis W1208 mit eingeschalteter XML-Dokumentation.
-//
-// Einen Code nennt die Meldung nur, wo dcc ihn meldet (#1383): nur für
-// Kommentare im interface-Teil einer Unit (nur die dokumentiert dcc) und nur
-// für Formen, die dcc dort beanstandet. Delphi 13 meldet ein fremdes Zeichen
-// hinter dem Tagnamen (W1205), unbekannte cref (W1206) und die Signatur
-// (W1207, W1208); "<" mit Leerzeichen, unbekannte Entitäten, leere
-// Attributwerte und offene Tags übersetzt es still (Tests/Compilermeldungen).
-//
-// Wohlgeformt: "<" oder "&" ohne gültiges Tag bzw. Entität,
-// unbekannte Entität, Attributwert ohne Anführungszeichen, nicht geschlossene
-// und überzählige Endtags. Korrektur: Zeichen maskieren, Anführungszeichen
-// setzen, Endtag ergänzen oder entfernen; ein Tag ohne Attribute und Inhalt
-// mit fremdem Namen (TList<T>) wird zu Text. Nach einem Fehler im Aufbau
-// prüft die Regel den Block nicht weiter, Folgefehler wären Rauschen.
-//
-// Signatur (W1207, W1208): <param> zu einem Parameter, den es nicht gibt;
-// fehlende <param>, wenn der Block überhaupt Parameter beschreibt (wie
-// W1208 „but other parameters do“); <returns> an einer Routine ohne Ergebnis
-// und fehlendes <returns> an einer Funktion, deren Block Parameter beschreibt
-// (beides nur mit checkReturns). Mit <inheritdoc/> fehlt nichts. Korrektur:
-// unbekannte <param> der Reihe nach auf die fehlenden umbenennen, weitere
-// fehlende als leere Zeilen in Signaturreihenfolge ergänzen, überzählige und
-// <returns> an Prozeduren entfernen, <returns> ergänzen.
-//
-// cref (W1206): Ziele über den Index wie der Hover (TNameResolver.LocateCref).
-// Still ohne Index, wenn eine Unit aus uses fehlt, bei generischen Zielen,
-// Unit-Namen und Typen mit unbekannten Vorfahren. Korrektur: das ähnlichste
-// Symbol (TTextFuzzy.Closest), sofern es sich auflösen lässt.
-//
-// requirePublic: public- und published-Methoden und -Properties von Typen im
-// interface ohne ///-Kommentar; override und Properties ohne Typ (geerbte
-// Doku) zählen nicht. Ein ///-Block über dem Rumpf im implementation-Teil
-// zählt, solange hints.xmlDocAtBody an ist (#2426). Korrektur: Gerüst wie
-// nach "///" (#88).
+﻿/// <summary>Regel xmldoc-mismatch: ///-Kommentare, die nicht zur Signatur passen oder kein wohlgeformtes XML
+/// sind.</summary>
+/// <remarks>
+/// xmldoc-mismatch (#979, Gruppe Stil und Metriken): ///-Kommentare, die nicht
+/// zur Signatur passen oder kein wohlgeformtes XML sind, wie die Compiler-
+/// warnungen W1201 bis W1208 mit eingeschalteter XML-Dokumentation.
+///
+/// Einen Code nennt die Meldung nur, wo dcc ihn meldet (#1383): nur für
+/// Kommentare im interface-Teil einer Unit (nur die dokumentiert dcc) und nur
+/// für Formen, die dcc dort beanstandet. Delphi 13 meldet ein fremdes Zeichen
+/// hinter dem Tagnamen (W1205), unbekannte cref (W1206) und die Signatur
+/// (W1207, W1208); "&lt;" mit Leerzeichen, unbekannte Entitäten, leere
+/// Attributwerte und offene Tags übersetzt es still (Tests/Compilermeldungen).
+///
+/// Wohlgeformt: "&lt;" oder "&amp;" ohne gültiges Tag bzw. Entität,
+/// unbekannte Entität, Attributwert ohne Anführungszeichen, nicht geschlossene
+/// und überzählige Endtags. Korrektur: Zeichen maskieren, Anführungszeichen
+/// setzen, Endtag ergänzen oder entfernen; ein Tag ohne Attribute und Inhalt
+/// mit fremdem Namen (TList&lt;T>) wird zu Text. Nach einem Fehler im Aufbau
+/// prüft die Regel den Block nicht weiter, Folgefehler wären Rauschen.
+///
+/// Signatur (W1207, W1208): &lt;param> zu einem Parameter, den es nicht gibt;
+/// fehlende &lt;param>, wenn der Block überhaupt Parameter beschreibt (wie
+/// W1208 „but other parameters do“); &lt;returns> an einer Routine ohne Ergebnis
+/// und fehlendes &lt;returns> an einer Funktion, deren Block Parameter beschreibt
+/// (beides nur mit checkReturns). Mit &lt;inheritdoc/> fehlt nichts. Korrektur:
+/// unbekannte &lt;param> der Reihe nach auf die fehlenden umbenennen, weitere
+/// fehlende als leere Zeilen in Signaturreihenfolge ergänzen, überzählige und
+/// &lt;returns> an Prozeduren entfernen, &lt;returns> ergänzen.
+///
+/// cref (W1206): Ziele über den Index wie der Hover (TNameResolver.LocateCref).
+/// Still ohne Index, wenn eine Unit aus uses fehlt, bei generischen Zielen,
+/// Unit-Namen und Typen mit unbekannten Vorfahren. Korrektur: das ähnlichste
+/// Symbol (TTextFuzzy.Closest), sofern es sich auflösen lässt.
+///
+/// requirePublic: public- und published-Methoden und -Properties von Typen im
+/// interface ohne ///-Kommentar; override und Properties ohne Typ (geerbte
+/// Doku) zählen nicht. Ein ///-Block über dem Rumpf im implementation-Teil
+/// zählt, solange hints.xmlDocAtBody an ist (#2426). Korrektur: Gerüst wie
+/// nach "///" (#88).
+/// </remarks>
+unit Rules.Builtin.XmlDoc;
 
 interface
 
@@ -50,11 +53,15 @@ const
 type
   TXmlDocMismatchRule = class(TInterfacedObject, IRule, IRuleIndexDependency)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <inheritdoc/>
     function IndexDependency: TRuleIndexDependency;
   end;
 
+/// <summary>Trägt die Regel TXmlDocMismatchRule in ARegistry ein.</summary>
 procedure RegisterXmlDocRules(const ARegistry: TRuleRegistry);
 
 implementation

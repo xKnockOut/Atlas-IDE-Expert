@@ -1,6 +1,9 @@
-﻿unit Rules.Builtin.TypedExpressions.TypedConstants;
-
-// Regeln case-selector-not-ordinal und constant-initializer-mismatch aus Rules.Builtin.TypedExpressions (#3096); angemeldet werden sie dort.
+﻿/// <summary>Regeln case-selector-not-ordinal und constant-initializer-mismatch.</summary>
+/// <remarks>
+/// Regeln case-selector-not-ordinal und constant-initializer-mismatch aus Rules.Builtin.TypedExpressions (#3096);
+/// angemeldet werden sie dort.
+/// </remarks>
+unit Rules.Builtin.TypedExpressions.TypedConstants;
 
 interface
 
@@ -15,7 +18,9 @@ const
 type
   TConstantInitializerMismatchRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Platzhalter für ein fehlendes Element vom Typ ATypeName ('' = keiner bekannt): '' für Strings,
     /// 0 für Zahlen, False, #0, nil für Zeiger.</summary>
@@ -26,7 +31,9 @@ type
   end;
   TCaseSelectorNotOrdinalRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Ist der eingebaute Typ ATypeName sicher nicht ordinal (Strings, Gleitkommazahlen)?</summary>
     class function NotOrdinal(const ATypeName: string): Boolean; static;

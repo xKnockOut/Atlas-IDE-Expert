@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.TypedExpressions.ComparisonAlwaysConstant;
-
-// Regel comparison-always-constant aus Rules.Builtin.TypedExpressions (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel comparison-always-constant: Vergleich immer wahr oder immer falsch.</summary>
+/// <remarks>
+/// Regel comparison-always-constant aus Rules.Builtin.TypedExpressions (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.TypedExpressions.ComparisonAlwaysConstant;
 
 interface
 
@@ -15,7 +17,9 @@ const
 type
   TComparisonAlwaysConstantRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Ergebnis von "X AOperator AValue" für X im Bereich ALow..AHigh: 1 immer wahr, 0 immer falsch,
     /// -1 abhängig von X. AOperator ist = &lt;&gt; &lt; &lt;= &gt; &gt;=.</summary>

@@ -1,19 +1,21 @@
-﻿unit Rules.Builtin.XmlDoc.Inherit;
-
-// xmldoc-inheritdoc (#2427, Gruppe Stil und Metriken): Ein ///-Block an einer
-// Überschreibung (override, Property ohne Typ), an einer Methode, die eine
-// Interface-Methode umsetzt, oder an einem Typ mit Vorfahrtyp wiederholt die
-// Doku des Vorfahren. Mit <inheritdoc/> zeigt der Hover denselben Text und
-// bleibt gleich, wenn sich die Vorlage ändert.
-//
-// Den Vorfahren bestimmt TDocLoader.InheritedDoc wie die Auflösung von
-// <inheritdoc/> im Hover: überschriebenes Mitglied im nächsten Vorfahren, sonst
-// implementierte Interfaces; ohne override nur Interfaces. Gemeldet wird, wenn
-// eigener Block und Vorfahr dieselben Abschnitte haben und jeder inhaltlich
-// gleich ist (Leerraum egal). Mit partial auch, wenn nur einige gleich sind;
-// die Korrektur ersetzt dann die gleichen Abschnitte durch <inheritdoc/>.
-// Überladungen, Vorfahren ohne Quelltext und Blöcke mit <inheritdoc/> bleiben
-// still: lieber übersehen als falsch melden.
+﻿/// <summary>Regel xmldoc-inheritdoc: XMLDoc wiederholt die Doku des Vorfahren.</summary>
+/// <remarks>
+/// xmldoc-inheritdoc (#2427, Gruppe Stil und Metriken): Ein ///-Block an einer
+/// Überschreibung (override, Property ohne Typ), an einer Methode, die eine
+/// Interface-Methode umsetzt, oder an einem Typ mit Vorfahrtyp wiederholt die
+/// Doku des Vorfahren. Mit &lt;inheritdoc/> zeigt der Hover denselben Text und
+/// bleibt gleich, wenn sich die Vorlage ändert.
+///
+/// Den Vorfahren bestimmt TDocLoader.InheritedDoc wie die Auflösung von
+/// &lt;inheritdoc/> im Hover: überschriebenes Mitglied im nächsten Vorfahren, sonst
+/// implementierte Interfaces; ohne override nur Interfaces. Gemeldet wird, wenn
+/// eigener Block und Vorfahr dieselben Abschnitte haben und jeder inhaltlich
+/// gleich ist (Leerraum egal). Mit partial auch, wenn nur einige gleich sind;
+/// die Korrektur ersetzt dann die gleichen Abschnitte durch &lt;inheritdoc/>.
+/// Überladungen, Vorfahren ohne Quelltext und Blöcke mit &lt;inheritdoc/> bleiben
+/// still: lieber übersehen als falsch melden.
+/// </remarks>
+unit Rules.Builtin.XmlDoc.Inherit;
 
 interface
 
@@ -27,10 +29,13 @@ const
 type
   TXmlDocInheritRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die Regel TXmlDocInheritRule in ARegistry ein.</summary>
 procedure RegisterXmlDocInheritRules(const ARegistry: TRuleRegistry);
 
 implementation

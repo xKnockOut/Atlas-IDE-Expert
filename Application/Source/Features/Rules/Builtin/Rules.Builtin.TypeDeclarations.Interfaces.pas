@@ -1,6 +1,9 @@
-﻿unit Rules.Builtin.TypeDeclarations.Interfaces;
-
-// Regeln implements-clause-invalid und interface-declaration-invalid aus Rules.Builtin.TypeDeclarations (#3096); angemeldet werden sie dort.
+﻿/// <summary>Regeln implements-clause-invalid und interface-declaration-invalid.</summary>
+/// <remarks>
+/// Regeln implements-clause-invalid und interface-declaration-invalid aus Rules.Builtin.TypeDeclarations (#3096);
+/// angemeldet werden sie dort.
+/// </remarks>
+unit Rules.Builtin.TypeDeclarations.Interfaces;
 
 interface
 
@@ -15,12 +18,16 @@ const
 type
   TInterfaceDeclarationInvalidRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
   TImplementsClauseInvalidRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

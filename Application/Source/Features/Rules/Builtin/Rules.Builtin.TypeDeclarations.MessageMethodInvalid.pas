@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.TypeDeclarations.MessageMethodInvalid;
-
-// Regel message-method-invalid aus Rules.Builtin.TypeDeclarations (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel message-method-invalid: message-Methode falsch deklariert.</summary>
+/// <remarks>
+/// Regel message-method-invalid aus Rules.Builtin.TypeDeclarations (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.TypeDeclarations.MessageMethodInvalid;
 
 interface
 
@@ -14,7 +16,9 @@ const
 type
   TMessageMethodInvalidRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

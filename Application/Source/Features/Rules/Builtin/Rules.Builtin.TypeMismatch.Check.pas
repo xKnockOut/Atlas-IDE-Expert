@@ -1,6 +1,9 @@
-﻿unit Rules.Builtin.TypeMismatch.Check;
-
-// Prüflauf der Regel type-mismatch (TTypeMismatchCheck) aus Rules.Builtin.TypeMismatch (#3096); angemeldet wird die Regel dort.
+﻿/// <summary>Prüflauf der Regel type-mismatch über eine Unit.</summary>
+/// <remarks>
+/// Prüflauf der Regel type-mismatch (TTypeMismatchCheck) aus Rules.Builtin.TypeMismatch (#3096); angemeldet wird die
+/// Regel dort.
+/// </remarks>
+unit Rules.Builtin.TypeMismatch.Check;
 
 interface
 
@@ -27,24 +30,40 @@ type
     FLocal: TUnitIndex;
     FValues: TDictionary<TSyntaxNode, TValueType>;
     FDepth: Integer;
+    /// <summary>Ist ACallee eine eingebaute Routine des Compilers?</summary>
     function IsIntrinsic(ACallee: TSyntaxNode): Boolean;
+    /// <summary>Ist ACallee eine eingebaute Typumwandlung wie Byte(X), auch ohne System im Index? AType ist dann der
+    /// Typ.</summary>
     function BuiltinCast(ACallee: TSyntaxNode; out AType: TResolvedSymbol): Boolean;
+    /// <summary>Kann ANode ein verdecktes Mitglied statt ASymbol meinen?</summary>
     function HiddenMember(ANode: TSyntaxNode; const ASymbol: TResolvedSymbol): Boolean;
+    /// <summary>Haben alle Überladungen von ACallee denselben Ergebnistyp?</summary>
     function SameResultType(ACallee: TSyntaxNode): Boolean;
+    /// <summary>Wert eines Ausdrucks vom Typ AType, über die Alias-Kette verfolgt.</summary>
     function ValueOfType(const AType: TResolvedSymbol): TValueType;
     function DeclaredShort(const ASymbol: TResolvedSymbol): Boolean;
+    /// <summary>Wert eines Ausdrucks mit dem Symbol ASymbol und dem Typ AType.</summary>
     function ValueOfSymbol(const ASymbol, AType: TResolvedSymbol): TValueType;
     /// <summary>Wert des Typs ATypeText, wie er in AUnit gemeint ist; im Typ von AOwner (Methode, Property)
     /// verschachtelte Typen zuerst.</summary>
     function TypeValueFrom(const AUnit: TUnitIndex; const AOwner: TResolvedSymbol;
       const ATypeText: string): TValueType;
+    /// <summary>Wert von ANode aus den Ausdruckstypen der Unit.</summary>
     function DescribedValue(ANode: TSyntaxNode): TValueType;
+    /// <summary>Wert eines einzelnen Ausdrucks ANode ohne Operatoren (Literal, Name, Aufruf).</summary>
     function LeafValue(ANode: TSyntaxNode): TValueType;
+    /// <summary>Wert des Ausdrucks ANode, ohne Zwischenspeicher berechnet.</summary>
     function ComputeValue(ANode: TSyntaxNode): TValueType;
+    /// <summary>Wert des Ausdrucks ANode, je Knoten einmal berechnet und begrenzt in der Tiefe.</summary>
     function ValueOf(ANode: TSyntaxNode): TValueType;
+    /// <summary>Wert des Ziels ANode einer Zuweisung mit Symbol ASymbol und Typ AType.</summary>
     function TargetValue(ANode: TSyntaxNode; out ASymbol, AType: TResolvedSymbol): TValueType;
+    /// <summary>Bezeichnet ANode nur Prozeduren ohne Ergebnis?</summary>
     function IsProcedure(ANode: TSyntaxNode): Boolean;
+    /// <summary>Text des prozeduralen Typs von ASymbol bzw. AType; '' bei anderen Typen.</summary>
     function ProceduralText(const ASymbol, AType: TResolvedSymbol): string;
+    /// <summary>Ist das Ziel ASymbol prozedural? AShape trägt dann die Gestalt, AName den Namen für die
+    /// Meldung.</summary>
     function ProceduralTarget(const ASymbol, AType: TResolvedSymbol; out AShape: TProcShape;
       out AName: string): Boolean;
     /// <summary>ATypeText als Typ aus System.SysUtils (TProc&lt;string&gt;), wenn der Index ihn aus AFrom nicht
@@ -53,28 +72,45 @@ type
     /// <summary>Typ der Variablen, des Felds bzw. der Property ASymbol; aus System.SysUtils, wenn der Index ihn
     /// nicht kennt. AUnit: die Unit, aus der seine Parametertypen aufzulösen sind.</summary>
     function DeclaredType(const ASymbol: TResolvedSymbol; var AType: TResolvedSymbol; out AUnit: TUnitIndex): Boolean;
+    /// <summary>Meldet ASource, wenn eine Routine ohne Klammern dort steht, wo ATargetName ihren Wert
+    /// erwartet.</summary>
     function NotCalled(ASource: TSyntaxNode; const ATargetName: string): Boolean;
     /// <summary>Meldet eine Variable (Parameter, Feld, Property) ASource eines anderen benannten
     /// Methodenreferenztyps als ATargetName (TProc an TThreadProcedure, wie E2010 unter Delphi 12).</summary>
     function OtherReferenceType(ASource: TSyntaxNode; const ATarget: TProcShape; const ATargetName: string): Boolean;
+    /// <summary>Routinen, die ANode bezeichnen kann; False ohne brauchbare Kandidaten.</summary>
     function RoutineCandidates(ANode: TSyntaxNode; out ACandidates: TArray<TResolvedSymbol>): Boolean;
+    /// <summary>Meldet am Knoten ANode, dass ASource nicht zu ATarget passt.</summary>
     procedure Mismatch(ANode: TSyntaxNode; const ATarget, ASource: string);
+    /// <summary>Prüft die Zuweisung ANode.</summary>
     procedure CheckAssignment(ANode: TSyntaxNode);
+    /// <summary>Prüft, ob ASource zum prozeduralen Ziel ATarget namens ATargetName passt.</summary>
     procedure CheckProcedural(ASource: TSyntaxNode; const ATarget: TProcShape; const ATargetName: string);
     /// <summary>Anonyme Methode an eine Methodenreferenz: Zahl, const/var/out und Typen der Parameter müssen
     /// passen (wie E2010, #1345).</summary>
     procedure CheckAnonymous(ASource: TSyntaxNode; const ATarget: TProcShape; const ATargetName: string);
+    /// <summary>Prüft den Standardwert des Parameters ANode gegen seinen Typ.</summary>
     procedure CheckDefault(ANode: TSyntaxNode);
+    /// <summary>Prüft den Aufruf ANode: Argumente, var-Parameter, Typumwandlungen und eingebaute Routinen.</summary>
     procedure CheckCall(ANode: TSyntaxNode);
+    /// <summary>Prüft den Aufruf der eingebauten Routine AName am Knoten ANode, etwa Inc mit
+    /// Gleitkommaschritt.</summary>
     procedure CheckIntrinsic(ANode: TSyntaxNode; const AName: string);
+    /// <summary>Prüft die Typumwandlung ANode in den eingebauten Typ AType.</summary>
     procedure CheckCast(ANode: TSyntaxNode; const AType: TResolvedSymbol);
+    /// <summary>Prüft, ob das Argument AArgument genau den Typ AFormal des var-Parameters hat.</summary>
     procedure CheckVarArgument(AArgument: TSyntaxNode; const AFormal: TValueType);
+    /// <summary>Prüft die Indizes des Zugriffs ANode gegen die Indexparameter.</summary>
     procedure CheckIndexer(ANode: TSyntaxNode);
+    /// <summary>Prüft den binären Operator ANode auf seine Operanden.</summary>
     procedure CheckBinary(ANode: TSyntaxNode);
+    /// <summary>Prüft den unären Operator ANode auf seinen Operanden.</summary>
     procedure CheckUnary(ANode: TSyntaxNode);
   public
+    /// <summary>Lauf über AContext mit Bericht AReport.</summary>
     constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
     destructor Destroy; override;
+    /// <summary>Prüft alle Knoten des Baums.</summary>
     procedure Run;
   end;
 

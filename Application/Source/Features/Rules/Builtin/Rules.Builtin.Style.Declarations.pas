@@ -1,14 +1,16 @@
-﻿unit Rules.Builtin.Style.Declarations;
-
-// Stilregeln zu Deklarationen, registriert mit den übrigen Stilregeln (RegisterStyleRules):
-//   public-field     Feld im public- oder published-Abschnitt einer Klasse (Standard aus, #940); Records nur mit
-//                    includeRecords. Der Abschnitt ohne Sichtbarkeitswort zählt nur bei Klassen ohne Vorfahren bzw.
-//                    mit TObject: sonst stehen dort die Felder des Designers. Korrektur „Feld kapseln“: FName im
-//                    private-Abschnitt am Ende der Klasse, dazu property Name read FName write FName (wie
-//                    /encapsulate, #298). Typen unter einem private-/protected-Abschnitt (protected type
-//                    TEntry = class …) sind Hilfsklassen ihrer Klasse und bleiben still
-//   global-variable  var bzw. threadvar im interface-Teil einer Unit (Standard aus, #941); die Formularvariable des
-//                    Designers (frmHaupt: TfrmHaupt) nur mit includeFormVariables
+﻿/// <summary>Stilregeln zu Deklarationen, etwa öffentliche Felder.</summary>
+/// <remarks>
+/// Stilregeln zu Deklarationen, registriert mit den übrigen Stilregeln (RegisterStyleRules):
+///   public-field     Feld im public- oder published-Abschnitt einer Klasse (Standard aus, #940); Records nur mit
+///                    includeRecords. Der Abschnitt ohne Sichtbarkeitswort zählt nur bei Klassen ohne Vorfahren bzw.
+///                    mit TObject: sonst stehen dort die Felder des Designers. Korrektur „Feld kapseln“: FName im
+///                    private-Abschnitt am Ende der Klasse, dazu property Name read FName write FName (wie
+///                    /encapsulate, #298). Typen unter einem private-/protected-Abschnitt (protected type
+///                    TEntry = class …) sind Hilfsklassen ihrer Klasse und bleiben still
+///   global-variable  var bzw. threadvar im interface-Teil einer Unit (Standard aus, #941); die Formularvariable des
+///                    Designers (frmHaupt: TfrmHaupt) nur mit includeFormVariables
+/// </remarks>
+unit Rules.Builtin.Style.Declarations;
 
 interface
 
@@ -18,13 +20,17 @@ uses
 type
   TPublicFieldRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TGlobalVariableRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

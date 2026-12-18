@@ -1,8 +1,10 @@
-﻿unit Rules.Builtin.TypeRestrictions.Symbols;
-
-// Gemeinsame Hilfen der Regeln generic-declaration-invalid, type-restriction-violated, attribute-usage-invalid und
-// typeinfo-invalid: Namen der Deklarationen eines Abschnitts, Symbole des implementation-Teils
-// (TImplementationSymbols) und Deklarationen der Datei je Name (TDeclarationNames).
+﻿/// <summary>Gemeinsame Hilfen der Typregeln: Namen der Deklarationen eines Bereichs und sichtbare Symbole.</summary>
+/// <remarks>
+/// Gemeinsame Hilfen der Regeln generic-declaration-invalid, type-restriction-violated, attribute-usage-invalid und
+/// typeinfo-invalid: Namen der Deklarationen eines Abschnitts, Symbole des implementation-Teils
+/// (TImplementationSymbols) und Deklarationen der Datei je Name (TDeclarationNames).
+/// </remarks>
+unit Rules.Builtin.TypeRestrictions.Symbols;
 
 interface
 
@@ -32,8 +34,11 @@ type
     FImplementation: TSyntaxNode;
     FLocal: TArray<string>;
     FAncestry: TAncestry;
+    /// <summary>Namen der Mitglieder, die in ADecl sichtbar sind, auch geerbte; False, wenn die Kette nicht vollständig
+    /// bekannt ist.</summary>
     function VisibleMembers(ADecl: TSyntaxNode; out ANames: TArray<string>): Boolean;
   public
+    /// <summary>Symbole für die Datei aus AContext.</summary>
     constructor Create(const AContext: TRuleContext);
     destructor Destroy; override;
     /// <summary>Rümpfe auf oberster Ebene des implementation-Teils; leer ohne Symbole des Teils.</summary>
@@ -45,6 +50,7 @@ type
     /// und Typparameter). ADecl ist der Typ der Methode oder nil; leer, wenn dessen Mitglieder samt Vorfahren
     /// nicht sicher bekannt sind.</summary>
     function UsesIn(ARoutine, ADecl: TSyntaxNode): TArray<TSyntaxNode>;
+    /// <summary>interface-Teil der Datei.</summary>
     property InterfacePart: TSyntaxNode read FInterface;
   end;
 
@@ -54,10 +60,14 @@ type
   private
     FVariables: TObjectDictionary<string, TList<TSyntaxNode>>;
     FOthers: TDictionary<string, Boolean>;
+    /// <summary>Merkt die Variable AName mit ihrer Deklaration ANode.</summary>
     procedure AddVariable(const AName: string; ANode: TSyntaxNode);
+    /// <summary>Merkt den Namen AName einer anderen Deklaration.</summary>
     procedure AddOther(const AName: string);
+    /// <summary>Merkt die Namen aus ANames (durch Kommas getrennt) als Variablen oder andere Deklarationen.</summary>
     procedure AddNames(const ANames: string; ANode: TSyntaxNode; AVariable: Boolean);
   public
+    /// <summary>Namen der Deklarationen unter ARoot.</summary>
     constructor Create(ARoot: TSyntaxNode);
     destructor Destroy; override;
     /// <summary>Variablen- bzw. Routinen-Deklarationen zu AName, die nur so in der Datei stehen; nil sonst.</summary>

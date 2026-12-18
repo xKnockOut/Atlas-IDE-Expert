@@ -1,11 +1,13 @@
-﻿unit Rules.Builtin.TypeChecks.Hresult;
-
-// Typprüfung hresult-integer-mix (#1040), registriert mit den übrigen Typprüfungen (RegisterTypeCheckRules):
-//   Eine Klasse der Datei implementiert eine Interface-Methode mit HRESULT-Ergebnis über eine Methode mit
-//   Integer-Ergebnis oder umgekehrt (wie W1008; die Delphi-Hilfe nennt X1008). Zugeordnet wird über Name und
-//   Parametertypen samt Zuordnungen "IFoo.Bar = Baz"; Interfaces samt ihren Vorfahren kommen aus Datei bzw. Index.
-//   Stehen Varianten in bedingten Zweigen, meldet die Regel nur, wenn jede Variante abweicht. Korrektur: den
-//   Ergebnistyp in Deklaration und Rumpf an das Interface angleichen.
+﻿/// <summary>Regel hresult-integer-mix: Integer und HRESULT vertauscht.</summary>
+/// <remarks>
+/// Typprüfung hresult-integer-mix (#1040), registriert mit den übrigen Typprüfungen (RegisterTypeCheckRules):
+///   Eine Klasse der Datei implementiert eine Interface-Methode mit HRESULT-Ergebnis über eine Methode mit
+///   Integer-Ergebnis oder umgekehrt (wie W1008; die Delphi-Hilfe nennt X1008). Zugeordnet wird über Name und
+///   Parametertypen samt Zuordnungen "IFoo.Bar = Baz"; Interfaces samt ihren Vorfahren kommen aus Datei bzw. Index.
+///   Stehen Varianten in bedingten Zweigen, meldet die Regel nur, wenn jede Variante abweicht. Korrektur: den
+///   Ergebnistyp in Deklaration und Rumpf an das Interface angleichen.
+/// </remarks>
+unit Rules.Builtin.TypeChecks.Hresult;
 
 interface
 
@@ -18,7 +20,9 @@ const
 type
   THresultIntegerMixRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Ist das eine Ergebnis HRESULT und das andere Integer (bzw. LongInt)?</summary>
     class function Interchanged(const AExpected, AActual: string): Boolean; static;

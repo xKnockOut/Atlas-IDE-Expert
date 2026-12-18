@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Unicode.InvisibleChar;
-
-// Regel invisible-char aus Rules.Builtin.Unicode (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel invisible-char: unsichtbare Zeichen im Quelltext.</summary>
+/// <remarks>
+/// Regel invisible-char aus Rules.Builtin.Unicode (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Unicode.InvisibleChar;
 
 interface
 
@@ -11,7 +13,9 @@ uses
 type
   TInvisibleCharRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

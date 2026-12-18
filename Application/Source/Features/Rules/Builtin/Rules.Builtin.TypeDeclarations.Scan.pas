@@ -1,8 +1,11 @@
-﻿unit Rules.Builtin.TypeDeclarations.Scan;
-
-// Gemeinsame Sicht der Regeln zu Typdeklarationen (Rules.Builtin.TypeDeclarations) auf eine Datei:
-// Token, Zweige bedingter Übersetzung, Namensauflösung, Spezifizierer von Properties und Methodenköpfe bzw.
-// -rümpfe einer Klasse.
+﻿/// <summary>Gemeinsame Sicht der Regeln zu Typdeklarationen auf eine Datei: Token, Zweige und
+/// Namensauflösung.</summary>
+/// <remarks>
+/// Gemeinsame Sicht der Regeln zu Typdeklarationen (Rules.Builtin.TypeDeclarations) auf eine Datei:
+/// Token, Zweige bedingter Übersetzung, Namensauflösung, Spezifizierer von Properties und Methodenköpfe bzw.
+/// -rümpfe einer Klasse.
+/// </remarks>
+unit Rules.Builtin.TypeDeclarations.Scan;
 
 interface
 
@@ -24,8 +27,10 @@ type
     FResolver: TNameResolver;
     FOwnUnit: TUnitIndex;
   public
+    /// <summary>Sicht auf die Datei aus AContext mit eigenem Resolver.</summary>
     constructor Create(const AContext: TRuleContext);
     destructor Destroy; override;
+    /// <summary>Index des ersten Tokens von ANode.</summary>
     function FirstToken(ANode: TSyntaxNode): Integer;
     /// <summary>Erstes Token hinter ANode.</summary>
     function StopToken(ANode: TSyntaxNode): Integer;
@@ -36,10 +41,13 @@ type
     function DispKeyword(AType: TSyntaxNode): Integer;
     /// <summary>Steht ANode außerhalb jeder bedingten Übersetzung?</summary>
     function Unconditional(ANode: TSyntaxNode): Boolean;
+    /// <summary>Bereich des Tokens AIndex.</summary>
     function TokenRange(AIndex: Integer): TTextRange;
+    /// <summary>Bereich des ersten Tokens von ANode.</summary>
     function FirstRange(ANode: TSyntaxNode): TTextRange;
     /// <summary>Token des Property-Namens (erster passender Bezeichner); StopToken ohne.</summary>
     function PropertyNameToken(AProperty: TSyntaxNode): Integer;
+    /// <summary>Bereich des Namens der Property AProperty; ohne Namen die ganze Deklaration.</summary>
     function PropertyRange(AProperty: TSyntaxNode): TTextRange;
     /// <summary>Erstes Semikolon der Property auf Klammerebene 0 (Ende der Spezifizierer).</summary>
     function ClauseEnd(AProperty: TSyntaxNode): Integer;
@@ -50,9 +58,14 @@ type
     function ClauseArgument(AProperty: TSyntaxNode; AIndex: Integer): Integer;
     /// <summary>Text des Knotens ohne Leerraum, Groß-/Kleinschreibung und Unit-Präfix (E2208, E2257).</summary>
     function TypeKey(ANode: TSyntaxNode): string; overload;
+    /// <summary>Schlüssel des Typtexts aus den Token AFirst bis vor AStop: Großbuchstaben, Typargumente nur
+    /// gezählt.</summary>
     function TypeKey(AFirst, AStop: Integer): string; overload;
+    /// <summary>Token der Datei.</summary>
     property Tokens: TArray<TPascalToken> read FTokens;
+    /// <summary>Namensauflösung der Datei.</summary>
     property Resolver: TNameResolver read FResolver;
+    /// <summary>Index der eigenen Unit.</summary>
     property OwnUnit: TUnitIndex read FOwnUnit;
   end;
 

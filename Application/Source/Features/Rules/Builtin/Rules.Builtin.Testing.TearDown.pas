@@ -1,19 +1,21 @@
-﻿unit Rules.Builtin.Testing.TearDown;
-
-// Regel aus Rules.Builtin.Testing (#1781); angemeldet wird sie dort. Nur in Testunits:
-//   dunitx-setup-not-torn-down  Feld einer Testklasse, dem die [Setup]-Methode (bzw. [SetupFixture]) ein Objekt
-//                               zuweist (TFake.Create …), das die passende [TearDown]-Methode (bzw.
-//                               [TearDownFixture]) weder mit Free, FreeAndNil, DisposeOf oder Destroy freigibt noch
-//                               auf nil setzt: Jeder Test leckt das Objekt. Methoden derselben Klasse, die TearDown
-//                               direkt aufruft, zählen mit (eine Ebene). Still bleiben Felder vom Interfacetyp
-//                               (Referenzzählung) und Objekte mit Besitzer (TButton.Create(FForm)).
-//                               Mit der Option managedFields (Vorgabe an) auch string- und dynamische Array-Felder,
-//                               die Setup belegt und TearDown nicht leert: Der Leckmonitor von DUnitX zählt sie dem
-//                               Test zu.
-//                               Ohne TearDown-Methode eine Meldung am Setup für alle Felder.
-//                               Korrektur: FreeAndNil(FFeld); (ohne SysUtils FFeld.Free; FFeld := nil;) bzw.
-//                               FFeld := ''; oder FFeld := nil; am Ende von TearDown; ohne TearDown legt sie die
-//                               Methode samt Attribut und Deklaration an.
+﻿/// <summary>Regel dunitx-setup-not-torn-down: Feld im Setup erzeugt, im TearDown nicht freigegeben.</summary>
+/// <remarks>
+/// Regel aus Rules.Builtin.Testing (#1781); angemeldet wird sie dort. Nur in Testunits:
+///   dunitx-setup-not-torn-down  Feld einer Testklasse, dem die [Setup]-Methode (bzw. [SetupFixture]) ein Objekt
+///                               zuweist (TFake.Create …), das die passende [TearDown]-Methode (bzw.
+///                               [TearDownFixture]) weder mit Free, FreeAndNil, DisposeOf oder Destroy freigibt noch
+///                               auf nil setzt: Jeder Test leckt das Objekt. Methoden derselben Klasse, die TearDown
+///                               direkt aufruft, zählen mit (eine Ebene). Still bleiben Felder vom Interfacetyp
+///                               (Referenzzählung) und Objekte mit Besitzer (TButton.Create(FForm)).
+///                               Mit der Option managedFields (Vorgabe an) auch string- und dynamische Array-Felder,
+///                               die Setup belegt und TearDown nicht leert: Der Leckmonitor von DUnitX zählt sie dem
+///                               Test zu.
+///                               Ohne TearDown-Methode eine Meldung am Setup für alle Felder.
+///                               Korrektur: FreeAndNil(FFeld); (ohne SysUtils FFeld.Free; FFeld := nil;) bzw.
+///                               FFeld := ''; oder FFeld := nil; am Ende von TearDown; ohne TearDown legt sie die
+///                               Methode samt Attribut und Deklaration an.
+/// </remarks>
+unit Rules.Builtin.Testing.TearDown;
 
 interface
 
@@ -26,7 +28,9 @@ const
 type
   TDUnitXSetupNotTornDownRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

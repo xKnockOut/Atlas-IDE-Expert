@@ -1,15 +1,17 @@
-﻿unit Rules.Builtin.Testing.WillRaise;
-
-// Regel aus Rules.Builtin.Testing (#2407); angemeldet wird sie dort:
-//   dunitx-willraise-any  Assert.WillRaise ohne Ausnahmeklasse (ein Argument oder Klasse nil) und Assert.WillRaiseAny
-//                         in einer Unit mit DUnitX.TestFramework: Der Test ist auch bei einer Zugriffsverletzung oder
-//                         einem EListError grün, obwohl der Code an ganz anderer Stelle abstürzt. Still bei
-//                         Assert.WillRaise(Proc, EKlasse) und WillRaiseDescendant; bewusst „irgendeine Ausnahme“
-//                         (Fuzz-Tests): // lsp-ignore: dunitx-willraise-any mit Begründung. Benannte Konstanten
-//                         (cAny = nil) erkennt die Regel nicht. Korrektur: Besteht die anonyme Methode aus genau
-//                         einem Aufruf einer Routine, deren Auslösungen die Raise-Analyse vollständig kennt
-//                         (TRaiseAnalysis, auch über mehrere Ebenen), wird die Klasse eingesetzt: sicher bei genau
-//                         einer, sonst je Klasse eine Alternative. Die Klasse muss in der Unit sichtbar sein.
+﻿/// <summary>Regel dunitx-willraise-any: erwartete Ausnahme ohne Klasse.</summary>
+/// <remarks>
+/// Regel aus Rules.Builtin.Testing (#2407); angemeldet wird sie dort:
+///   dunitx-willraise-any  Assert.WillRaise ohne Ausnahmeklasse (ein Argument oder Klasse nil) und Assert.WillRaiseAny
+///                         in einer Unit mit DUnitX.TestFramework: Der Test ist auch bei einer Zugriffsverletzung oder
+///                         einem EListError grün, obwohl der Code an ganz anderer Stelle abstürzt. Still bei
+///                         Assert.WillRaise(Proc, EKlasse) und WillRaiseDescendant; bewusst „irgendeine Ausnahme“
+///                         (Fuzz-Tests): // lsp-ignore: dunitx-willraise-any mit Begründung. Benannte Konstanten
+///                         (cAny = nil) erkennt die Regel nicht. Korrektur: Besteht die anonyme Methode aus genau
+///                         einem Aufruf einer Routine, deren Auslösungen die Raise-Analyse vollständig kennt
+///                         (TRaiseAnalysis, auch über mehrere Ebenen), wird die Klasse eingesetzt: sicher bei genau
+///                         einer, sonst je Klasse eine Alternative. Die Klasse muss in der Unit sichtbar sein.
+/// </remarks>
+unit Rules.Builtin.Testing.WillRaise;
 
 interface
 
@@ -22,7 +24,9 @@ const
 type
   TDUnitXWillRaiseAnyRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

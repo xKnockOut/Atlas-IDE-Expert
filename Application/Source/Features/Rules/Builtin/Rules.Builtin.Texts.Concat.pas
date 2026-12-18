@@ -1,21 +1,23 @@
-﻿unit Rules.Builtin.Texts.Concat;
-
-// Regel für zusammengesetzte Texte (#3042):
-//   text-concat-without-space  Zwei String-Literale mit + verkettet, an der Naht weder Leerzeichen noch Trenner:
-//                              'Bli Bla Blubb' + 'Bla Bla Bla' ergibt „…BlubbBla…“. Gemeldet, wenn Buchstabe oder
-//                              Ziffer auf Buchstabe oder Ziffer trifft oder , ; : ! ? auf einen Großbuchstaben.
-//                              Still, wenn der zusammengesetzte Text nicht nach Text für Menschen aussieht
-//                              (Bezeichner, Klassennamen), wenn das Wort an der Naht ein Pfad, eine URL,
-//                              Markup, ein Name mit Punkt (Unit.Klasse) oder Zahlendaten ('1-1z' + 'M10' aus einem
-//                              SVG-Pfad) ist, wenn die Naht an einem Zeichencode liegt ('ung' + #$00FC'ltig'), wenn
-//                              links ein
-//                              Format-Platzhalter endet (er kann selbst der Trenner sein) und bei maschinell
-//                              umbrochenen langen Texten (linkes Literal ab "wrapLength"
-//                              Zeichen). Mittlere Konfidenz. Option "expressions" (Standard aus, niedrige
-//                              Konfidenz): auch Literal + Ausdruck und Ausdruck + Literal ('Datei' + Name);
-//                              Trenner wie sLineBreak, PathDelim oder QuotedStr bleiben still.
-//                              Korrektur: Leerzeichen ans Ende des linken Literals (beim Ausdruck links an den
-//                              Anfang des rechten).
+﻿/// <summary>Regel text-concat-without-space: Text ohne Leerzeichen zusammengesetzt.</summary>
+/// <remarks>
+/// Regel für zusammengesetzte Texte (#3042):
+///   text-concat-without-space  Zwei String-Literale mit + verkettet, an der Naht weder Leerzeichen noch Trenner:
+///                              'Bli Bla Blubb' + 'Bla Bla Bla' ergibt „…BlubbBla…“. Gemeldet, wenn Buchstabe oder
+///                              Ziffer auf Buchstabe oder Ziffer trifft oder , ; : ! ? auf einen Großbuchstaben.
+///                              Still, wenn der zusammengesetzte Text nicht nach Text für Menschen aussieht
+///                              (Bezeichner, Klassennamen), wenn das Wort an der Naht ein Pfad, eine URL,
+///                              Markup, ein Name mit Punkt (Unit.Klasse) oder Zahlendaten ('1-1z' + 'M10' aus einem
+///                              SVG-Pfad) ist, wenn die Naht an einem Zeichencode liegt ('ung' + #$00FC'ltig'), wenn
+///                              links ein
+///                              Format-Platzhalter endet (er kann selbst der Trenner sein) und bei maschinell
+///                              umbrochenen langen Texten (linkes Literal ab "wrapLength"
+///                              Zeichen). Mittlere Konfidenz. Option "expressions" (Standard aus, niedrige
+///                              Konfidenz): auch Literal + Ausdruck und Ausdruck + Literal ('Datei' + Name);
+///                              Trenner wie sLineBreak, PathDelim oder QuotedStr bleiben still.
+///                              Korrektur: Leerzeichen ans Ende des linken Literals (beim Ausdruck links an den
+///                              Anfang des rechten).
+/// </remarks>
+unit Rules.Builtin.Texts.Concat;
 
 interface
 
@@ -29,7 +31,9 @@ const
 type
   TTextConcatWithoutSpaceRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Fehlt zwischen dem Klartext ALeft und dem Klartext ARight ein Leerzeichen? Nur die Naht zählt:
     /// Buchstabe oder Ziffer gefolgt von Buchstabe oder Ziffer, oder , ; : ! ? gefolgt von einem Großbuchstaben;
@@ -40,6 +44,7 @@ type
     class function SeamIsTechnical(const ALeft, ARight: string): Boolean; static;
   end;
 
+/// <summary>Trägt die Regel TTextConcatWithoutSpaceRule in ARegistry ein.</summary>
 procedure RegisterTextRules(const ARegistry: TRuleRegistry);
 
 implementation

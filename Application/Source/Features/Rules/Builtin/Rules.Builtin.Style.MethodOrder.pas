@@ -1,13 +1,15 @@
-﻿unit Rules.Builtin.Style.MethodOrder;
-
-// Stilregel method-order (#1840), registriert mit den übrigen Stilregeln (RegisterStyleRules), Standard aus:
-//   je Typ ein Befund am Typnamen im ersten Rumpf, wenn seine Rümpfe untereinander nicht in der Ordnung der
-//   Option "placement" stehen (Vorgabe grouped wie editor.methodPlacement; off schaltet die Regel ab), und einer,
-//   wenn classCompletion.typeComment nicht off ist und über den Rümpfen kein Typkommentar steht. Rümpfe, die beim
-//   Ordnen stehen bleiben (Region, {$IF…}, geteilte Zeile), zählen nicht als falsch. Korrekturen: nur diesen Typ
-//   ordnen wie der Befehl „Methodenrümpfe ordnen“ bzw. den Kommentar in der eingestellten Form einfügen. Prüfung
-//   und Änderungen liefert Editing über TCheckRefactorings.Order (Host-Adapter Adapters.Checks.Refactorings); ohne
-//   diesen Eintrag schweigt die Regel.
+﻿/// <summary>Stilregel method-order: Methodenrümpfe nicht in Klassenordnung.</summary>
+/// <remarks>
+/// Stilregel method-order (#1840), registriert mit den übrigen Stilregeln (RegisterStyleRules), Standard aus:
+///   je Typ ein Befund am Typnamen im ersten Rumpf, wenn seine Rümpfe untereinander nicht in der Ordnung der
+///   Option "placement" stehen (Vorgabe grouped wie editor.methodPlacement; off schaltet die Regel ab), und einer,
+///   wenn classCompletion.typeComment nicht off ist und über den Rümpfen kein Typkommentar steht. Rümpfe, die beim
+///   Ordnen stehen bleiben (Region, {$IF…}, geteilte Zeile), zählen nicht als falsch. Korrekturen: nur diesen Typ
+///   ordnen wie der Befehl „Methodenrümpfe ordnen“ bzw. den Kommentar in der eingestellten Form einfügen. Prüfung
+///   und Änderungen liefert Editing über TCheckRefactorings.Order (Host-Adapter Adapters.Checks.Refactorings); ohne
+///   diesen Eintrag schweigt die Regel.
+/// </remarks>
+unit Rules.Builtin.Style.MethodOrder;
 
 interface
 
@@ -17,7 +19,9 @@ uses
 type
   TMethodOrderRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

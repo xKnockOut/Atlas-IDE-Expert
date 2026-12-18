@@ -1,9 +1,11 @@
-﻿unit Rules.Builtin.Style.LineLength;
-
-// Stilregel line-length (#938, #1383), registriert mit den übrigen Stilregeln (RegisterStyleRules):
-//   Zeile über der Grenze "max" (Vorgabe 120, Tabs nach format.indentSize), Strings und Kommentare abschaltbar
-//   ausgenommen (Standard aus); Korrektur bricht hinter Kommas bzw. vor Operatoren um. Über 1023 Zeichen immer eine
-//   Warnung, über 4095 Zeichen ein Error wie F2069.
+﻿/// <summary>Stilregel line-length: Zeile über der Grenze.</summary>
+/// <remarks>
+/// Stilregel line-length (#938, #1383), registriert mit den übrigen Stilregeln (RegisterStyleRules):
+///   Zeile über der Grenze "max" (Vorgabe 120, Tabs nach format.indentSize), Strings und Kommentare abschaltbar
+///   ausgenommen (Standard aus); Korrektur bricht hinter Kommas bzw. vor Operatoren um. Über 1023 Zeichen immer eine
+///   Warnung, über 4095 Zeichen ein Error wie F2069.
+/// </remarks>
+unit Rules.Builtin.Style.LineLength;
 
 interface
 
@@ -21,7 +23,9 @@ type
     /// <summary>Längere Zeilen lehnt auch Delphi 13 ab (F2069, Cm.F2069c).</summary>
     cHardLimit = 4095;
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

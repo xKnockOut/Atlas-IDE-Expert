@@ -1,13 +1,15 @@
-﻿unit Rules.Builtin.Testing.AssertPass;
-
-// Regel aus Rules.Builtin.Testing (#3321); angemeldet wird sie dort:
-//   dunitx-assert-pass  Assert.Pass in einer Unit, die DUnitX.TestFramework einbindet (Testmethoden und ihre
-//                       Hilfsroutinen): Assert.Pass beendet den Test über eine Ausnahme, deren Objekt und Meldung der
-//                       Leckmonitor von DUnitX (DUnitX.MemoryLeakMonitor.FastMM4/5) als Leck des Tests zählt. Eine
-//                       echte Prüfung schreiben oder den Test abtrennen ([Ignore('...')] oder eigene Kategorie);
-//                       „übersprungen, weil ein Werkzeug fehlt“ geht mit Exit. Keine Korrektur: Was an die Stelle
-//                       gehört, entscheidet der Mensch. Still in Units ohne DUnitX.TestFramework (dort ist
-//                       Assert.Pass etwas anderes) und in Kommentaren und Zeichenketten.
+﻿/// <summary>Regel dunitx-assert-pass: Assert.Pass verfälscht die Leckmessung.</summary>
+/// <remarks>
+/// Regel aus Rules.Builtin.Testing (#3321); angemeldet wird sie dort:
+///   dunitx-assert-pass  Assert.Pass in einer Unit, die DUnitX.TestFramework einbindet (Testmethoden und ihre
+///                       Hilfsroutinen): Assert.Pass beendet den Test über eine Ausnahme, deren Objekt und Meldung der
+///                       Leckmonitor von DUnitX (DUnitX.MemoryLeakMonitor.FastMM4/5) als Leck des Tests zählt. Eine
+///                       echte Prüfung schreiben oder den Test abtrennen ([Ignore('...')] oder eigene Kategorie);
+///                       „übersprungen, weil ein Werkzeug fehlt“ geht mit Exit. Keine Korrektur: Was an die Stelle
+///                       gehört, entscheidet der Mensch. Still in Units ohne DUnitX.TestFramework (dort ist
+///                       Assert.Pass etwas anderes) und in Kommentaren und Zeichenketten.
+/// </remarks>
+unit Rules.Builtin.Testing.AssertPass;
 
 interface
 
@@ -20,7 +22,9 @@ const
 type
   TDUnitXAssertPassRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

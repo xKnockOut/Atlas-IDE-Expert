@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Statements.Datasets.DatasetLoopWithoutNext;
-
-// Regel dataset-loop-without-next aus Rules.Builtin.Statements.Datasets (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel dataset-loop-without-next: Schleife über eine Datenmenge ohne Next.</summary>
+/// <remarks>
+/// Regel dataset-loop-without-next aus Rules.Builtin.Statements.Datasets (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Statements.Datasets.DatasetLoopWithoutNext;
 
 interface
 
@@ -10,7 +12,9 @@ uses
 type
   TDatasetLoopWithoutNextRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

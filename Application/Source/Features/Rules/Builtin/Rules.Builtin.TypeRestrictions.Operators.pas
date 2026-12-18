@@ -1,32 +1,34 @@
-﻿unit Rules.Builtin.TypeRestrictions.Operators;
-
-// Regel aus TypeRestrictions, registriert mit RegisterTypeRestrictionRules:
-//   operator-declaration-invalid  class operator mit unbekanntem Namen
-//                                 (#1030, E2393), falscher Parameterzahl
-//                                 (E2517), ohne den eigenen Typ in den
-//                                 Parametern (E2518) bzw. in Parameter oder
-//                                 Ergebnis (E2521), Inc/Dec mit anderem
-//                                 Ergebnis als dem ersten Parameter (E2519)
-//                                 oder Assign ohne var vor dem ersten
-//                                 Parameter (Delphi 13 meldet E2617 statt
-//                                 E2464, Cm.E2464, #1380). Geprüft werden nur
-//                                 Records: Einen class operator in einer
-//                                 Klasse meldet Delphi 13 als E2123 (Regel
-//                                 syntax, #1382), damit entfällt E2522
-//                                 (Umwandlung in einen Vorfahren). Zum Rumpf
-//                                 eines unbekannten Operators bzw. eines class
-//                                 operator in einer Klasse gibt es keine
-//                                 gültige Deklaration (wie E2037, Cm.E2393,
-//                                 Cm.E2522, #1380).
-//
-// Typen gelten als gleich, wenn ihr Name ohne Unit-Präfix und Typargumente
-// übereinstimmt. Steht in der Datei ein Alias auf den eigenen Typ, bleibt die
-// Regel bei E2518, E2519, E2521 still. Operatoren, deren Namen Delphi nicht
-// sicher ablehnt (True, False, OnesComplement), gelten als bekannt.
-//
-// Korrekturen: Name des nächstliegenden Operators (E2393), Ergebnis wie der
-// erste Parameter (E2519), var vor dem ersten Parameter (E2617),
-// Parameterliste nach Vorlage (E2517); jeweils in Deklaration und Rumpf.
+﻿/// <summary>Regel operator-declaration-invalid: Operator falsch deklariert.</summary>
+/// <remarks>
+/// Regel aus TypeRestrictions, registriert mit RegisterTypeRestrictionRules:
+///   operator-declaration-invalid  class operator mit unbekanntem Namen
+///                                 (#1030, E2393), falscher Parameterzahl
+///                                 (E2517), ohne den eigenen Typ in den
+///                                 Parametern (E2518) bzw. in Parameter oder
+///                                 Ergebnis (E2521), Inc/Dec mit anderem
+///                                 Ergebnis als dem ersten Parameter (E2519)
+///                                 oder Assign ohne var vor dem ersten
+///                                 Parameter (Delphi 13 meldet E2617 statt
+///                                 E2464, Cm.E2464, #1380). Geprüft werden nur
+///                                 Records: Einen class operator in einer
+///                                 Klasse meldet Delphi 13 als E2123 (Regel
+///                                 syntax, #1382), damit entfällt E2522
+///                                 (Umwandlung in einen Vorfahren). Zum Rumpf
+///                                 eines unbekannten Operators bzw. eines class
+///                                 operator in einer Klasse gibt es keine
+///                                 gültige Deklaration (wie E2037, Cm.E2393,
+///                                 Cm.E2522, #1380).
+///
+/// Typen gelten als gleich, wenn ihr Name ohne Unit-Präfix und Typargumente
+/// übereinstimmt. Steht in der Datei ein Alias auf den eigenen Typ, bleibt die
+/// Regel bei E2518, E2519, E2521 still. Operatoren, deren Namen Delphi nicht
+/// sicher ablehnt (True, False, OnesComplement), gelten als bekannt.
+///
+/// Korrekturen: Name des nächstliegenden Operators (E2393), Ergebnis wie der
+/// erste Parameter (E2519), var vor dem ersten Parameter (E2617),
+/// Parameterliste nach Vorlage (E2517); jeweils in Deklaration und Rumpf.
+/// </remarks>
+unit Rules.Builtin.TypeRestrictions.Operators;
 
 interface
 
@@ -39,7 +41,9 @@ const
 type
   TOperatorDeclarationInvalidRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

@@ -1,24 +1,26 @@
-﻿unit Rules.Builtin.Testing.Asserts;
-
-// Regeln aus Rules.Builtin.Testing (#1780); angemeldet werden sie dort. Nur in Testunits
-// (uses DUnitX.TestFramework …):
-//   dunitx-istrue-equality   Assert.IsTrue(A = B), Assert.IsFalse(A <> B), Assert.IsTrue(X = nil),
-//                            Assert.IsTrue(Assigned(X)) und dasselbe mit not: Beim Fehlschlag meldet DUnitX nur,
-//                            dass die Bedingung nicht gilt, ohne die Werte. Korrektur zu AreEqual bzw. AreNotEqual
-//                            (Konstante vorn als erwarteter Wert), AreSame bzw. AreNotSame (zwei Objekte oder zwei
-//                            Interfaces) oder IsNull bzw. IsNotNull, die Meldung bleibt
-//                            als weiteres Argument. Angeboten nur, wenn eine Überladung sicher passt: beide Seiten
-//                            string, Boolean oder Ganzzahl bis Integer, bei nil und Assigned eine Klasse, ein
-//                            Interface oder ein Zeiger. Sonst (Gleitkomma braucht ein Delta, Mengen, unbekannte
-//                            Typen) nur der Hinweis. Still bleiben Vergleiche, für die es kein passendes Assert
-//                            gibt (#2197): Records (AreEqual<T> vergleicht binär statt mit ihrem =, die Meldung
-//                            zeigt nur "(record)") sowie nil und Assigned bei Methodenzeigern und -referenzen
-//                            (IsNull und IsNotNull nehmen sie nicht); nil und Assigned melden daher nur bei sicher
-//                            bekannter Klasse, Interface oder Zeiger.
-//   dunitx-swapped-expected  Assert.AreEqual, AreNotEqual, AreSame oder AreNotSame, deren erstes Argument kein
-//                            Literal und keine Konstante ist, das zweite aber schon: erwartet und erhalten sind
-//                            vertauscht, die Meldung beim Fehlschlag führt in die Irre. Korrektur tauscht die beiden
-//                            Argumente.
+﻿/// <summary>Regeln dunitx-istrue-equality und dunitx-swapped-expected für Asserts in Testunits.</summary>
+/// <remarks>
+/// Regeln aus Rules.Builtin.Testing (#1780); angemeldet werden sie dort. Nur in Testunits
+/// (uses DUnitX.TestFramework …):
+///   dunitx-istrue-equality   Assert.IsTrue(A = B), Assert.IsFalse(A &lt;> B), Assert.IsTrue(X = nil),
+///                            Assert.IsTrue(Assigned(X)) und dasselbe mit not: Beim Fehlschlag meldet DUnitX nur,
+///                            dass die Bedingung nicht gilt, ohne die Werte. Korrektur zu AreEqual bzw. AreNotEqual
+///                            (Konstante vorn als erwarteter Wert), AreSame bzw. AreNotSame (zwei Objekte oder zwei
+///                            Interfaces) oder IsNull bzw. IsNotNull, die Meldung bleibt
+///                            als weiteres Argument. Angeboten nur, wenn eine Überladung sicher passt: beide Seiten
+///                            string, Boolean oder Ganzzahl bis Integer, bei nil und Assigned eine Klasse, ein
+///                            Interface oder ein Zeiger. Sonst (Gleitkomma braucht ein Delta, Mengen, unbekannte
+///                            Typen) nur der Hinweis. Still bleiben Vergleiche, für die es kein passendes Assert
+///                            gibt (#2197): Records (AreEqual&lt;T> vergleicht binär statt mit ihrem =, die Meldung
+///                            zeigt nur "(record)") sowie nil und Assigned bei Methodenzeigern und -referenzen
+///                            (IsNull und IsNotNull nehmen sie nicht); nil und Assigned melden daher nur bei sicher
+///                            bekannter Klasse, Interface oder Zeiger.
+///   dunitx-swapped-expected  Assert.AreEqual, AreNotEqual, AreSame oder AreNotSame, deren erstes Argument kein
+///                            Literal und keine Konstante ist, das zweite aber schon: erwartet und erhalten sind
+///                            vertauscht, die Meldung beim Fehlschlag führt in die Irre. Korrektur tauscht die beiden
+///                            Argumente.
+/// </remarks>
+unit Rules.Builtin.Testing.Asserts;
 
 interface
 
@@ -32,13 +34,17 @@ const
 type
   TDUnitXIsTrueEqualityRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TDUnitXSwappedExpectedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

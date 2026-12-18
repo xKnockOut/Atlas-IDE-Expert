@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Unicode.ControlChar;
-
-// Regel control-char aus Rules.Builtin.Unicode (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel control-char: Steuerzeichen im Quelltext.</summary>
+/// <remarks>
+/// Regel control-char aus Rules.Builtin.Unicode (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Unicode.ControlChar;
 
 interface
 
@@ -11,7 +13,9 @@ uses
 type
   TControlCharRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

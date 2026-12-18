@@ -1,12 +1,14 @@
-﻿unit Rules.Builtin.SlashCommands;
-
-// Hinweis auf stehen gebliebene Schnellbefehle (#293):
-//   slash-command   "/name" ist unbekannt oder passt an dieser Stelle nicht
-//
-// Der Befehlsrahmen löscht eine Befehlszeile nur, wenn der Befehl ausgeführt
-// wurde. Bleibt sie stehen, nennt diese Regel den Grund. Nach allen anderen
-// Regeln meldet sie "/ignore regel", wenn die Regel in der Zeile darunter
-// nichts findet (#297); Muster mit * und nicht gelaufene Regeln zählen nicht.
+﻿/// <summary>Regel slash-command: Schnellbefehl "/name" nicht ausgeführt, unbekannt oder an falscher Stelle.</summary>
+/// <remarks>
+/// Hinweis auf stehen gebliebene Schnellbefehle (#293):
+///   slash-command   "/name" ist unbekannt oder passt an dieser Stelle nicht
+///
+/// Der Befehlsrahmen löscht eine Befehlszeile nur, wenn der Befehl ausgeführt
+/// wurde. Bleibt sie stehen, nennt diese Regel den Grund. Nach allen anderen
+/// Regeln meldet sie "/ignore regel", wenn die Regel in der Zeile darunter
+/// nichts findet (#297); Muster mit * und nicht gelaufene Regeln zählen nicht.
+/// </remarks>
+unit Rules.Builtin.SlashCommands;
 
 interface
 
@@ -19,12 +21,16 @@ uses
 type
   TSlashCommandRule = class(TInterfacedObject, IRule, IRuleAfterFindings)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <inheritdoc/>
     procedure CheckFindings(const AContext: TRuleContext; const AFindings: TArray<TRuleFinding>;
       const ARanIds: TArray<string>; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die Regel TSlashCommandRule in ARegistry ein.</summary>
 procedure RegisterSlashCommandRules(const ARegistry: TRuleRegistry);
 
 implementation

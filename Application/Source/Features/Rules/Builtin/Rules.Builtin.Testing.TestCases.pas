@@ -1,12 +1,14 @@
-﻿unit Rules.Builtin.Testing.TestCases;
-
-// Regel aus Rules.Builtin.Testing (#1882); angemeldet wird sie dort:
-//   dunitx-testcase-mismatch  [TestCase] passt nicht zur Methode: Die Zahl der Werte weicht von der Zahl der
-//                             Parameter ab (DUnitX ruft über RTTI auf, Vorgabewerte zählen nicht), ein Wert passt
-//                             nicht zum Typ seines Parameters, oder die Methode hat gar keine Parameter. DUnitX
-//                             meldet das erst beim Lauf. Nur in Testunits (uses DUnitX.TestFramework …).
-//
-// Die Einträge liest Atlas.Common.Testing.TestCases.
+﻿/// <summary>Regel dunitx-testcase-mismatch: TestCase passt nicht zur Methode.</summary>
+/// <remarks>
+/// Regel aus Rules.Builtin.Testing (#1882); angemeldet wird sie dort:
+///   dunitx-testcase-mismatch  [TestCase] passt nicht zur Methode: Die Zahl der Werte weicht von der Zahl der
+///                             Parameter ab (DUnitX ruft über RTTI auf, Vorgabewerte zählen nicht), ein Wert passt
+///                             nicht zum Typ seines Parameters, oder die Methode hat gar keine Parameter. DUnitX
+///                             meldet das erst beim Lauf. Nur in Testunits (uses DUnitX.TestFramework …).
+///
+/// Die Einträge liest Atlas.Common.Testing.TestCases.
+/// </remarks>
+unit Rules.Builtin.Testing.TestCases;
 
 interface
 
@@ -19,7 +21,9 @@ const
 type
   TDUnitXTestCaseMismatchRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

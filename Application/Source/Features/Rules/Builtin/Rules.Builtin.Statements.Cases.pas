@@ -1,24 +1,26 @@
-﻿unit Rules.Builtin.Statements.Cases;
-
-// case-Anweisungen mit fehlenden oder doppelten Werten (#909):
-//   case-missing-enum-value
-//                     case über einen Aufzählungstyp ohne else, dem Werte fehlen
-//                     (#929); mit Option requireElse auch mit else. Fehlen mehr
-//                     als zwei Werte und mehr als die Hälfte, behandelt die
-//                     Anweisung bewusst nur einige Werte: niedrige Konfidenz.
-//                     Den Typ des
-//                     Selektors löst die Namensauflösung, die Werte kommen aus
-//                     dem Index bzw. der Unit selbst; die Korrektur ergänzt die
-//                     fehlenden Zweige über TCaseCompletion (#449).
-//   duplicate-case-label
-//                     Zwei Marken einer case-Anweisung (wie E2030) bzw. eines
-//                     varianten Record-Teils (wie E2027) decken denselben Wert ab,
-//                     auch über Bereiche und Konstanten (#983). Die Werte rechnet
-//                     Semantics.ConstantValues aus, Namen löst TNameResolver auf;
-//                     Unbekanntes vergleicht die Regel nur über den Text. Die
-//                     Korrektur entfernt den späteren Wert bzw. dessen Zweig.
-//                     Bedingte Zweige über Pascal.ConditionalBranches: gemeldet
-//                     wird nur, wenn die frühere Marke immer mit übersetzt wird.
+﻿/// <summary>Regeln für case-Anweisungen mit fehlenden oder doppelten Werten.</summary>
+/// <remarks>
+/// case-Anweisungen mit fehlenden oder doppelten Werten (#909):
+///   case-missing-enum-value
+///                     case über einen Aufzählungstyp ohne else, dem Werte fehlen
+///                     (#929); mit Option requireElse auch mit else. Fehlen mehr
+///                     als zwei Werte und mehr als die Hälfte, behandelt die
+///                     Anweisung bewusst nur einige Werte: niedrige Konfidenz.
+///                     Den Typ des
+///                     Selektors löst die Namensauflösung, die Werte kommen aus
+///                     dem Index bzw. der Unit selbst; die Korrektur ergänzt die
+///                     fehlenden Zweige über TCaseCompletion (#449).
+///   duplicate-case-label
+///                     Zwei Marken einer case-Anweisung (wie E2030) bzw. eines
+///                     varianten Record-Teils (wie E2027) decken denselben Wert ab,
+///                     auch über Bereiche und Konstanten (#983). Die Werte rechnet
+///                     Semantics.ConstantValues aus, Namen löst TNameResolver auf;
+///                     Unbekanntes vergleicht die Regel nur über den Text. Die
+///                     Korrektur entfernt den späteren Wert bzw. dessen Zweig.
+///                     Bedingte Zweige über Pascal.ConditionalBranches: gemeldet
+///                     wird nur, wenn die frühere Marke immer mit übersetzt wird.
+/// </remarks>
+unit Rules.Builtin.Statements.Cases;
 
 interface
 
@@ -32,13 +34,17 @@ const
 type
   TCaseMissingEnumValueRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TDuplicateCaseLabelRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

@@ -1,6 +1,9 @@
-﻿unit Rules.Builtin.TypedExpressions.SuspiciousStringPointerCast;
-
-// Regel suspicious-string-pointer-cast aus Rules.Builtin.TypedExpressions (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel suspicious-string-pointer-cast: Zeiger und Zeichenbreite eines Strings passen nicht
+/// zusammen.</summary>
+/// <remarks>
+/// Regel suspicious-string-pointer-cast aus Rules.Builtin.TypedExpressions (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.TypedExpressions.SuspiciousStringPointerCast;
 
 interface
 
@@ -14,7 +17,9 @@ const
 type
   TSuspiciousStringPointerCastRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Zeichenbreite des eingebauten Stringtyps ATypeName: 1 für AnsiString, RawByteString und
     /// UTF8String, 2 für string, UnicodeString und WideString, 0 für andere.</summary>

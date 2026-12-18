@@ -1,10 +1,12 @@
-﻿unit Rules.Builtin.SenderCasts.Casts;
-
-// Umwandlungen des Sender-Parameters eines Ereignis-Handlers für die Regel sender-cast-mismatch (#3401): Sender as T
-// und T(Sender) mit einem bekannten Klassentyp T. Eine Umwandlung gilt als geprüft, wenn davor oder darum eine
-// Bedingung den Sender nennt (if Sender is T, Sender = Komponente, if not (Sender is T) then Exit, while, case,
-// Assert); die Regel schweigt dann. Ein Aufruf Foo(Sender) mit einem Namen, der keine bekannte Klasse ist, ist keine
-// Umwandlung.
+﻿/// <summary>Umwandlungen des Sender-Parameters eines Ereignis-Handlers für die Regel sender-cast-mismatch.</summary>
+/// <remarks>
+/// Umwandlungen des Sender-Parameters eines Ereignis-Handlers für die Regel sender-cast-mismatch (#3401): Sender as T
+/// und T(Sender) mit einem bekannten Klassentyp T. Eine Umwandlung gilt als geprüft, wenn davor oder darum eine
+/// Bedingung den Sender nennt (if Sender is T, Sender = Komponente, if not (Sender is T) then Exit, while, case,
+/// Assert); die Regel schweigt dann. Ein Aufruf Foo(Sender) mit einem Namen, der keine bekannte Klasse ist, ist keine
+/// Umwandlung.
+/// </remarks>
+unit Rules.Builtin.SenderCasts.Casts;
 
 interface
 
@@ -31,13 +33,23 @@ type
     FText: string;
     FAncestry: TAncestry;
     FParam: string;
+    /// <summary>Quelltext des Typs ANode ohne Leerraum an den Rändern.</summary>
     function TypeText(ANode: TSyntaxNode): string;
+    /// <summary>Ist ANode (auch in Klammern) der Sender-Parameter?</summary>
     function IsParam(ANode: TSyntaxNode): Boolean;
+    /// <summary>Ist ANode eine Umwandlung "Sender as T" oder "T(Sender)"? ACast trägt dann Typ und Stelle.</summary>
     function CastOf(ANode: TSyntaxNode; out ACast: TSenderCast): Boolean;
+    /// <summary>Umwandlungen des Senders in ARoutine ohne verschachtelte und anonyme Routinen.</summary>
     function CastsIn(ARoutine: TSyntaxNode): TArray<TSenderCast>;
+    /// <summary>Bedingung einer Anweisung oder eines Ausdrucks, die den Sender prüfen kann; nil bei anderen
+    /// Knoten.</summary>
     function ConditionOf(ANode: TSyntaxNode): TSyntaxNode;
+    /// <summary>Steht AUse als Operand einer der Umwandlungen ACasts (auch in Klammern)?</summary>
     function IsOperandOf(AUse: TSyntaxNode; const ACasts: TArray<TSenderCast>): Boolean;
+    /// <summary>Nennt die Bedingung ACondition den Sender anders als als Operand einer Umwandlung (is, Vergleich,
+    /// Aufruf)?</summary>
     function ChecksSender(ACondition: TSyntaxNode; const ACasts: TArray<TSenderCast>): Boolean;
+    /// <summary>Anfänge (Offsets) der Anweisungen in ARoutine, deren Bedingung den Sender prüft.</summary>
     function GuardStarts(ARoutine: TSyntaxNode; const ACasts: TArray<TSenderCast>): TArray<Integer>;
   public
     /// <summary>AText ist der Quelltext der Syntaxbäume, die Klassen kennt AAncestry (Unit und Index).</summary>

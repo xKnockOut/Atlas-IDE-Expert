@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Style.CaseInsensitiveCompare;
-
-// Regel case-insensitive-compare aus Rules.Builtin.Style (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel case-insensitive-compare: Vergleich über UpperCase oder LowerCase.</summary>
+/// <remarks>
+/// Regel case-insensitive-compare aus Rules.Builtin.Style (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Style.CaseInsensitiveCompare;
 
 interface
 
@@ -14,7 +16,9 @@ uses
 type
   TCaseInsensitiveCompareRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

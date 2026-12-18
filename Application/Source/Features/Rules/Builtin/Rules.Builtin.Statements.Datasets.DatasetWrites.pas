@@ -1,7 +1,10 @@
-﻿unit Rules.Builtin.Statements.Datasets.DatasetWrites;
-
-// Regel dataset-edit-without-post aus Rules.Builtin.Statements.Datasets (#3096); angemeldet wird sie dort.
-// Regel transaction-without-rollback aus Rules.Builtin.Statements.Datasets (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regeln dataset-edit-without-post und transaction-without-rollback: Edit ohne Post, Transaktion ohne
+/// Rollback.</summary>
+/// <remarks>
+/// Regel dataset-edit-without-post aus Rules.Builtin.Statements.Datasets (#3096); angemeldet wird sie dort.
+/// Regel transaction-without-rollback aus Rules.Builtin.Statements.Datasets (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Statements.Datasets.DatasetWrites;
 
 interface
 
@@ -11,7 +14,9 @@ uses
 type
   TDatasetEditWithoutPostRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
   /// <summary>Methoden einer Transaktion für transaction-without-rollback (#965).</summary>
@@ -22,7 +27,9 @@ type
   end;
   TTransactionWithoutRollbackRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Paare aus "pairs" in AOptions, ohne Option die eingebauten (FireDAC, IBX, dbExpress, ADO).</summary>
     class function Pairs(const AOptions: string): TArray<TTransactionPair>; static;

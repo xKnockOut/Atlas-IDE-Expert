@@ -1,12 +1,14 @@
-﻿unit Rules.Builtin.WindowControls;
-
-// Wissen der Regel control-without-parent (#3390) über fensterpflichtige Mitglieder von VCL-Steuerelementen:
-// - Vorfahrenkette einer Klasse (Rules.Builtin.VclClasses): eine abgebrochene Kette heißt "unbekannt", dann schweigt
-//   die Regel.
-// - Die Mitglieder, die ein Fenster brauchen (Option needsWindow): "Klasse.Mitglied" oder "Klasse.Mitglied:Art" mit
-//   den Arten write (Zuweisung oder verändernder Aufruf), virtual (Style := lbVirtual*), tab (Reiter ohne Fenster
-//   des Seitenreiters) und ownerdata (Items.Count bei OwnerData). Ohne Art zählt jeder Zugriff.
-// - Zugriffsketten Steuerelement.Mitglied.Teil, aus dem Syntaxbaum gelesen (TAccessChain).
+﻿/// <summary>Fensterpflichtige Mitglieder von VCL-Steuerelementen für control-without-parent.</summary>
+/// <remarks>
+/// Wissen der Regel control-without-parent (#3390) über fensterpflichtige Mitglieder von VCL-Steuerelementen:
+/// - Vorfahrenkette einer Klasse (Rules.Builtin.VclClasses): eine abgebrochene Kette heißt "unbekannt", dann schweigt
+///   die Regel.
+/// - Die Mitglieder, die ein Fenster brauchen (Option needsWindow): "Klasse.Mitglied" oder "Klasse.Mitglied:Art" mit
+///   den Arten write (Zuweisung oder verändernder Aufruf), virtual (Style := lbVirtual*), tab (Reiter ohne Fenster
+///   des Seitenreiters) und ownerdata (Items.Count bei OwnerData). Ohne Art zählt jeder Zugriff.
+/// - Zugriffsketten Steuerelement.Mitglied.Teil, aus dem Syntaxbaum gelesen (TAccessChain).
+/// </remarks>
+unit Rules.Builtin.WindowControls;
 
 interface
 
@@ -56,9 +58,11 @@ type
   private
     FAncestry: TAncestry;
     FNeeds: TArray<TWindowNeed>;
+    /// <summary>Passt der Zugriff AAccess auf ein Objekt der Klassenkette AChain zum Bedarf ANeed?</summary>
     function MatchesNeed(const ANeed: TWindowNeed; const AChain: TArray<string>;
       const AAccess: TAccessChain; AOwnerData: Boolean): Boolean;
   public
+    /// <summary>Wissen über die Vorfahren AAncestry und die fensterpflichtigen Mitglieder ANeeds.</summary>
     constructor Create(AAncestry: TAncestry; const ANeeds: TArray<TWindowNeed>);
     /// <summary>Klassen von AClassName aufwärts, klein geschrieben, ohne Unit; leer, wenn die Kette weder TObject noch
     /// eine bekannte VCL-Klasse erreicht.</summary>

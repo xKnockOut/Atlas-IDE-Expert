@@ -1,22 +1,24 @@
-﻿unit Rules.Builtin.Todos;
-
-// Offene TODO-Einträge als Hinweis-Diagnosen (#68), Regel todo-comment.
-// Die Regel ist freiwillig: Sie läuft nur, wenn sie in atlas.json
-// eingeschaltet ist (oder im Profil strict), z. B.
-//   "rules": { "todo-comment": { "severity": "hint", "keywords": ["TODO", "FIXME", "HACK"] } }
-// Der Treffer liegt auf dem ganzen Kommentar; erledigte Einträge ({ DONE … })
-// meldet sie nie. Die Option "keywords" stellt die Marken offener Einträge
-// ein (Vorgabe TODO und FIXME); sie gilt auch, wenn die Regel aus ist, für
-// get_todos, atlas.server.todos und --todos (Atlas.Common.Todos.Keywords).
-//
-// commented-out-code (#942): mindestens "minLines" (Vorgabe 3) aufeinander-
-// folgende Kommentarzeilen (// je Zeile oder ein mehrzeiliger { }-Kommentar),
-// die sich als Anweisungen, Deklarationen oder Klassenmitglieder parsen
-// lassen. Prosa am Anfang und Ende des Blocks bleibt außen vor; mindestens
-// die Hälfte der Zeilen muss nach Code aussehen (;, :=, begin, end, then, do).
-// XMLDoc (///), Beispiele in <code> oder hinter einer Prosazeile mit
-// Doppelpunkt ("so sieht es aus:") und Kommentare vor dem ersten Token
-// (Lizenzköpfe) bleiben stumm. Korrektur: die Zeilen entfernen.
+﻿/// <summary>Regeln todo-comment und commented-out-code: offene TODO-Einträge und auskommentierter Code.</summary>
+/// <remarks>
+/// Offene TODO-Einträge als Hinweis-Diagnosen (#68), Regel todo-comment.
+/// Die Regel ist freiwillig: Sie läuft nur, wenn sie in atlas.json
+/// eingeschaltet ist (oder im Profil strict), z. B.
+///   "rules": { "todo-comment": { "severity": "hint", "keywords": ["TODO", "FIXME", "HACK"] } }
+/// Der Treffer liegt auf dem ganzen Kommentar; erledigte Einträge ({ DONE … })
+/// meldet sie nie. Die Option "keywords" stellt die Marken offener Einträge
+/// ein (Vorgabe TODO und FIXME); sie gilt auch, wenn die Regel aus ist, für
+/// get_todos, atlas.server.todos und --todos (Atlas.Common.Todos.Keywords).
+///
+/// commented-out-code (#942): mindestens "minLines" (Vorgabe 3) aufeinander-
+/// folgende Kommentarzeilen (// je Zeile oder ein mehrzeiliger { }-Kommentar),
+/// die sich als Anweisungen, Deklarationen oder Klassenmitglieder parsen
+/// lassen. Prosa am Anfang und Ende des Blocks bleibt außen vor; mindestens
+/// die Hälfte der Zeilen muss nach Code aussehen (;, :=, begin, end, then, do).
+/// XMLDoc (///), Beispiele in &lt;code> oder hinter einer Prosazeile mit
+/// Doppelpunkt ("so sieht es aus:") und Kommentare vor dem ersten Token
+/// (Lizenzköpfe) bleiben stumm. Korrektur: die Zeilen entfernen.
+/// </remarks>
+unit Rules.Builtin.Todos;
 
 interface
 
@@ -33,7 +35,9 @@ type
   /// <summary>Meldet jeden offenen TODO-Eintrag.</summary>
   TTodoRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
@@ -42,7 +46,9 @@ type
   public const
     cDefaultMinLines = 3;
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Lassen sich ALines (Kommentarinhalt ohne //) als Pascal parsen: Anweisungen, Deklarationen
     /// oder Klassenmitglieder?</summary>
@@ -51,6 +57,7 @@ type
     class function LooksLikeCode(const ALine: string): Boolean; static;
   end;
 
+/// <summary>Trägt die Regeln TTodoRule und TCommentedOutCodeRule in ARegistry ein.</summary>
 procedure RegisterTodoRules(const ARegistry: TRuleRegistry);
 
 implementation

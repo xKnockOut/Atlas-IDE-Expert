@@ -1,12 +1,14 @@
-﻿unit Rules.Builtin.XmlDoc.Scanner;
-
-// Strenger XML-Scanner der Regel xmldoc-mismatch (#979): zerlegt das XML eines
-// ///-Blocks nach XML 1.0 in Elemente und meldet Verstöße mit Korrektur
-// ("<" und "&" ohne gültiges Tag bzw. Entität, unbekannte Entität, Attributwert
-// ohne Anführungszeichen, nicht geschlossene und überzählige Endtags). Nach
-// einem Fehler im Aufbau bricht er ab (Broken), Folgefehler wären Rauschen.
-// Typargumente direkt hinter einem Bezeichner (TList<T>, TDictionary<string,
-// TList<Integer>>) sind Text wie im Hover (TXmlDoc.TypeArgumentsStop).
+﻿/// <summary>Strenger XML-Scanner der Regel xmldoc-mismatch für ///-Blöcke.</summary>
+/// <remarks>
+/// Strenger XML-Scanner der Regel xmldoc-mismatch (#979): zerlegt das XML eines
+/// ///-Blocks nach XML 1.0 in Elemente und meldet Verstöße mit Korrektur
+/// ("&lt;" und "&amp;" ohne gültiges Tag bzw. Entität, unbekannte Entität, Attributwert
+/// ohne Anführungszeichen, nicht geschlossene und überzählige Endtags). Nach
+/// einem Fehler im Aufbau bricht er ab (Broken), Folgefehler wären Rauschen.
+/// Typargumente direkt hinter einem Bezeichner (TList&lt;T>, TDictionary&lt;string,
+/// TList&lt;Integer>>) sind Text wie im Hover (TXmlDoc.TypeArgumentsStop).
+/// </remarks>
+unit Rules.Builtin.XmlDoc.Scanner;
 
 interface
 
@@ -26,6 +28,7 @@ type
     Start: Integer;
     Stop: Integer;
     Text: string;
+    /// <summary>Ersatz des Texts von AStart bis vor AStop durch AText.</summary>
     class function Create(AStart, AStop: Integer; const AText: string): TDocReplacement; static;
   end;
 
@@ -49,6 +52,7 @@ type
     /// <summary>0 = oberste Ebene.</summary>
     Depth: Integer;
     HasChildren: Boolean;
+    /// <summary>Sucht das Attribut AName (Groß- und Kleinschreibung egal).</summary>
     function Attribute(const AName: string; out AAttribute: TDocAttribute): Boolean;
   end;
 
@@ -78,43 +82,69 @@ type
     FStack: TList<Integer>;
     FFlaws: TList<TDocFlaw>;
     FBroken: Boolean;
+    /// <summary>Ist an AIndex Leerraum?</summary>
     function IsSpaceAt(AIndex: Integer): Boolean;
+    /// <summary>Kann an AIndex ein XML-Name beginnen?</summary>
     function IsNameStartAt(AIndex: Integer): Boolean;
+    /// <summary>Kann an AIndex ein XML-Name weitergehen?</summary>
     function IsNameCharAt(AIndex: Integer): Boolean;
+    /// <summary>Position hinter dem Leerraum ab AIndex.</summary>
     function SkipSpaces(AIndex: Integer): Integer;
+    /// <summary>Position hinter dem Namen ab AIndex.</summary>
     function SkipName(AIndex: Integer): Integer;
+    /// <summary>Position hinter den Zeichen aus AChars ab AIndex.</summary>
     function SkipChars(AIndex: Integer; const AChars: TSysCharSet): Integer;
+    /// <summary>Merkt den Verstoß AFlaw; ein Fehler im Aufbau beendet das Scannen.</summary>
     procedure AddFlaw(const AFlaw: TDocFlaw);
+    /// <summary>Meldet das Kleiner-Zeichen an AIndex mit der Korrektur, es zu maskieren; ACode ist der
+    /// Compilercode.</summary>
     procedure EscapeLess(AIndex: Integer; const ACode: string);
     /// <summary>"&lt;" an AIndex ist kein Tag: maskieren und dahinter weiterlesen.</summary>
     procedure RejectTag(var AIndex: Integer; const ACode: string);
+    /// <summary>Meldet das Und-Zeichen an AIndex mit AMessage und der Korrektur, es zu maskieren.</summary>
     procedure EscapeAmpersand(AIndex: Integer; const AMessage: string);
     /// <summary>Hinter dem ";" einer Zeichenreferenz ab AStart (hinter "&amp;#"); 0, wenn keine.</summary>
     function CharRefStop(AStart: Integer): Integer;
     /// <summary>Hinter dem ";" einer Entität mit Namen ab AStart; 0, wenn keine.</summary>
     function EntityRefStop(AStart: Integer): Integer;
+    /// <summary>Liest die Entität ab AIndex und meldet unbekannte oder unvollständige.</summary>
     procedure ScanEntity(var AIndex: Integer);
     /// <summary>Endet an AIndex das Starttag ("&gt;" oder "/&gt;")? Setzt dann die Grenzen von AElement.</summary>
     function TagEndAt(AIndex: Integer; var AElement: TDocElement): Boolean;
+    /// <summary>Liest den Attributwert in Anführungszeichen ab AIndex in AAttribute.</summary>
     function ScanQuotedValue(var AIndex: Integer; var AAttribute: TDocAttribute): TTagOutcome;
+    /// <summary>Liest den Attributwert ohne Anführungszeichen ab AIndex und meldet ihn mit Korrektur.</summary>
     function ScanBareValue(var AIndex: Integer; var AAttribute: TDocAttribute): TTagOutcome;
+    /// <summary>Liest ein Attribut ab AIndex.</summary>
     function ScanAttribute(var AIndex: Integer; out AAttribute: TDocAttribute): TTagOutcome;
     /// <summary>Attribute und Tagende ab AIndex (hinter dem Tagnamen).</summary>
     function ScanAttributes(AIndex: Integer; var AElement: TDocElement): TTagOutcome;
+    /// <summary>Nimmt AElement auf und legt es auf den Stapel der offenen Elemente, solange es kein Ende hat.</summary>
     procedure AddElement(const AElement: TDocElement);
+    /// <summary>Liest ein Starttag ab AIndex; Typargumente hinter einem Bezeichner bleiben Text.</summary>
     procedure ScanStartTag(var AIndex: Integer);
+    /// <summary>Liest ein Endtag ab AIndex und schließt die offenen Elemente bis zu seinem.</summary>
     procedure ScanEndTag(var AIndex: Integer);
+    /// <summary>Liest Markup ab AIndex: Kommentar, CDATA, Verarbeitungsanweisung, End- oder Starttag.</summary>
     procedure ScanMarkup(var AIndex: Integer);
+    /// <summary>Überspringt ab AIndex einen Abschnitt von AOpen bis AClose; meldet ihn, wenn AClose fehlt.</summary>
     procedure Skip(var AIndex: Integer; const AOpen, AClose: string);
+    /// <summary>Meldet das nicht geschlossene Element AElement mit der Korrektur, das Endtag an AInsertAt
+    /// einzufügen.</summary>
     procedure Unclosed(AElement, AInsertAt: Integer);
     /// <summary>Das innerste offene Element am Ende des Blocks.</summary>
     procedure CloseOpen;
   public
+    /// <summary>Scanner über den XML-Text AXml.</summary>
     constructor Create(const AXml: string);
     destructor Destroy; override;
+    /// <summary>Zerlegt den Text in Elemente und Verstöße.</summary>
     procedure Scan;
+    /// <summary>Gefundene Elemente.</summary>
     function Elements: TArray<TDocElement>;
+    /// <summary>Gefundene Verstöße.</summary>
     function Flaws: TArray<TDocFlaw>;
+    /// <summary>Hat ein Fehler im Aufbau das Scannen beendet?</summary>
     property Broken: Boolean read FBroken;
   end;
 

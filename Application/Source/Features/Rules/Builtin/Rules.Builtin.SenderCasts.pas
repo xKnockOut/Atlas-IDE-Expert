@@ -1,14 +1,16 @@
-﻿unit Rules.Builtin.SenderCasts;
-
-// Regel sender-cast-mismatch (#3401, Gruppe Formulare):
-//   Ein Ereignis-Handler hängt laut Formulardatei (auch geerbter Formulare) oder Zuweisung im Code an mehreren
-//   Komponenten, etwa ein Button und ein Menüpunkt teilen sich OnClick. Wandelt er Sender in einen Typ um, den eine
-//   gebundene Komponente nicht hat, löst Sender as T dort EInvalidCast aus, T(Sender) greift auf ein fremdes Objekt zu
-//   (Fehler). Auch ein Handler an TAction.OnExecute bekommt die Aktion als Sender. Gemeldet wird nur nach bekannten
-//   Bindungen und bekannten Klassen (VCL-Tabelle, Unit, Index); eine Umwandlung nach einer Bedingung, die Sender
-//   nennt (if Sender is T), und ein gemeinsamer Vorfahr (TControl, TComponent, TObject) bleiben still.
-//   Korrektur (nicht sicher): die Anweisung in if Sender is T then einschließen. Nur VCL: FMX hat andere Klassen
-//   gleichen Namens.
+﻿/// <summary>Regel sender-cast-mismatch: Umwandlung von Sender passt nicht zu allen gebundenen Komponenten.</summary>
+/// <remarks>
+/// Regel sender-cast-mismatch (#3401, Gruppe Formulare):
+///   Ein Ereignis-Handler hängt laut Formulardatei (auch geerbter Formulare) oder Zuweisung im Code an mehreren
+///   Komponenten, etwa ein Button und ein Menüpunkt teilen sich OnClick. Wandelt er Sender in einen Typ um, den eine
+///   gebundene Komponente nicht hat, löst Sender as T dort EInvalidCast aus, T(Sender) greift auf ein fremdes Objekt zu
+///   (Fehler). Auch ein Handler an TAction.OnExecute bekommt die Aktion als Sender. Gemeldet wird nur nach bekannten
+///   Bindungen und bekannten Klassen (VCL-Tabelle, Unit, Index); eine Umwandlung nach einer Bedingung, die Sender
+///   nennt (if Sender is T), und ein gemeinsamer Vorfahr (TControl, TComponent, TObject) bleiben still.
+///   Korrektur (nicht sicher): die Anweisung in if Sender is T then einschließen. Nur VCL: FMX hat andere Klassen
+///   gleichen Namens.
+/// </remarks>
+unit Rules.Builtin.SenderCasts;
 
 interface
 
@@ -22,7 +24,9 @@ const
 type
   TSenderCastMismatchRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
