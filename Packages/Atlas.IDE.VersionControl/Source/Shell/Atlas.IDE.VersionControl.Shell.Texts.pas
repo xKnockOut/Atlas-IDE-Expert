@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.VersionControl.Shell.Texts;
-
-// Texte der Shell des Moduls Versionsverwaltung auf Deutsch und Englisch (#1905): Seite Versionsverwaltung und
-// Befehlsnamen. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Texte der Shell des Moduls Versionsverwaltung auf Deutsch und Englisch: Seite Versionsverwaltung und
+/// Befehlsnamen.</summary>
+/// <remarks>
+/// Texte der Shell des Moduls Versionsverwaltung auf Deutsch und Englisch (#1905): Seite Versionsverwaltung und
+/// Befehlsnamen. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.VersionControl.Shell.Texts;
 
 interface
 
@@ -44,6 +46,7 @@ type
 
   TAtlasVcsShellTexts = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasVcsShellTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasVcsShellTextId; const AArgs: array of const): string; static;

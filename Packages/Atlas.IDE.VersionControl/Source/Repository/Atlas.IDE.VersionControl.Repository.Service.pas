@@ -1,37 +1,39 @@
-﻿unit Atlas.IDE.VersionControl.Repository.Service;
-
-// Versionsverwaltung in der IDE (#571): Einstieg für alle Funktionen des
-// Plugins, die Branch, Revision, geänderte Dateien, Dateiinhalt einer
-// Revision oder Zeilenherkunft brauchen (Willkommensseite: Projektzustand
-// #592, nicht gesicherte Arbeit #762 …).
-//   - ForFolder: Umsetzung für einen Ordner nach vcs.provider aus
-//     %APPDATA%\Atlas\settings.json (neu gelesen, wenn sich die Datei ändert);
-//     prüft nur Dateien und darf im Hauptthread laufen
-//   - vcs.git.path, vcs.svn.path und vcs.timeoutSeconds (#1285) kommen aus
-//     derselben Datei: Die Pfade gehen an TAtlasVcsTools.Configure (ein neuer
-//     Pfad gilt ohne Neustart), das Zeitlimit gilt für jeden Aufruf ohne
-//     eigenes Limit
-//   - vcs.projects und der Abschnitt vcs der .atlas (#1286): Art und
-//     Hauptbranch je Projekt bzw. Ordner über TAtlasVcsProjects (gemeinsame
-//     Auflösung mit der Tracker-Zuordnung). ForFolder löst je Ordner auf
-//     (.atlas über dem Ordner, längste passende Zeile, sonst vcs.provider);
-//     die .atlas wird je Datei nach Zeitstempel gemerkt. Ob die .atlas gilt
-//     (Einstellung TeamFile), übernimmt der Hauptthread bei Start und Reload,
-//     weil ForFolder auch in Hintergrund-Threads läuft
-//   - Run: Aufruf im Hintergrund, Ergebnis im Hauptthread; der Prozessläufer
-//     lehnt den Hauptthread ab, beendet git bzw. svn nach dem Zeitlimit und
-//     beim Entladen (TAtlasShutdown)
-//   - Serverzugang (#1287): CheckServer prüft auf Klick einmal im
-//     Hintergrund (Atlas.VersionControl.Repository.ServerCheck), das Ergebnis merkt sich die
-//     Sitzung je Ordner (nur im Speicher); OpenServerLogin öffnet eine
-//     sichtbare Konsole mit git fetch bzw. svn info ^/ und meldet ihr Ende
-//     (beobachtet von Repository.Hosting.LoginWatch, den die Shell einsetzt)
-//   - fehlt git bzw. svn bei einer gefundenen Arbeitskopie, steht das einmal
-//     je Sitzung in der Meldungsansicht und im Protokoll (bei eigenem Pfad mit
-//     dem Pfad, nur in der Meldungsansicht); Atlas arbeitet ohne
-//     Versionsangaben weiter
-// Start und Stop ruft die Komposition beim Laden bzw. Entladen; sie setzt
-// dabei auch die Umsetzung des Kerns ein (TAtlasIdeVcsBackend).
+﻿/// <summary>Versionsverwaltung in der IDE: Einstieg für alle Funktionen des Plugins, die Angaben der Arbeitskopie
+/// brauchen.</summary>
+/// <remarks>
+/// Versionsverwaltung in der IDE (#571): Einstieg für alle Funktionen des
+/// Plugins, die Branch, Revision, geänderte Dateien, Dateiinhalt einer
+/// Revision oder Zeilenherkunft brauchen (Willkommensseite: Projektzustand
+/// #592, nicht gesicherte Arbeit #762 …).
+///   - ForFolder: Umsetzung für einen Ordner nach vcs.provider aus
+///     %APPDATA%\Atlas\settings.json (neu gelesen, wenn sich die Datei ändert);
+///     prüft nur Dateien und darf im Hauptthread laufen
+///   - vcs.git.path, vcs.svn.path und vcs.timeoutSeconds (#1285) kommen aus
+///     derselben Datei: Die Pfade gehen an TAtlasVcsTools.Configure (ein neuer
+///     Pfad gilt ohne Neustart), das Zeitlimit gilt für jeden Aufruf ohne
+///     eigenes Limit
+///   - vcs.projects und der Abschnitt vcs der .atlas (#1286): Art und
+///     Hauptbranch je Projekt bzw. Ordner über TAtlasVcsProjects (gemeinsame
+///     Auflösung mit der Tracker-Zuordnung). ForFolder löst je Ordner auf
+///     (.atlas über dem Ordner, längste passende Zeile, sonst vcs.provider);
+///     die .atlas wird je Datei nach Zeitstempel gemerkt. Ob die .atlas gilt
+///     (Einstellung TeamFile), übernimmt der Hauptthread bei Start und Reload,
+///     weil ForFolder auch in Hintergrund-Threads läuft
+///   - Run: Aufruf im Hintergrund, Ergebnis im Hauptthread; der Prozessläufer
+///     lehnt den Hauptthread ab, beendet git bzw. svn nach dem Zeitlimit und
+///     beim Entladen (TAtlasShutdown)
+///   - Serverzugang (#1287): CheckServer prüft auf Klick einmal im
+///     Hintergrund (Atlas.VersionControl.Repository.ServerCheck), das Ergebnis merkt sich die
+///     Sitzung je Ordner (nur im Speicher); OpenServerLogin öffnet eine
+///     sichtbare Konsole mit git fetch bzw. svn info ^/ und meldet ihr Ende
+///     (beobachtet von Repository.Hosting.LoginWatch, den die Shell einsetzt)
+///   - fehlt git bzw. svn bei einer gefundenen Arbeitskopie, steht das einmal
+///     je Sitzung in der Meldungsansicht und im Protokoll (bei eigenem Pfad mit
+///     dem Pfad, nur in der Meldungsansicht); Atlas arbeitet ohne
+///     Versionsangaben weiter
+/// Start und Stop ruft die Komposition beim Laden bzw. Entladen; sie setzt
+/// dabei auch die Umsetzung des Kerns ein (TAtlasIdeVcsBackend).</remarks>
+unit Atlas.IDE.VersionControl.Repository.Service;
 
 interface
 

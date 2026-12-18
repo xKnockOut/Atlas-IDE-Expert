@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.VersionControl.Branching.Hosting.Captions;
-
-// Texte und Vorgaben von „Branch anlegen“ (#1288–#1291) ohne VCL (#3990): Basis und Schritte in der Auswahl,
-// Wahl und Quelle je External, Ablageort aus dem Feld samt Hinweis, Hinweise zum Stand des Servers, Fortschritt
-// und Fehlermeldung. Dialog (Atlas.IDE.VersionControl.Branching.Hosting.Dialog) und Ablauf
-// (Atlas.IDE.VersionControl.Branching.Hosting.Flow) zeigen nur an, was hier entsteht.
+﻿/// <summary>Texte und Vorgaben von „Branch anlegen“ ohne VCL: Basen, Schritte, Externals, Ablageort, Hinweise und
+/// Meldungen.</summary>
+/// <remarks>
+/// Texte und Vorgaben von „Branch anlegen“ (#1288–#1291) ohne VCL (#3990): Basis und Schritte in der Auswahl,
+/// Wahl und Quelle je External, Ablageort aus dem Feld samt Hinweis, Hinweise zum Stand des Servers, Fortschritt
+/// und Fehlermeldung. Dialog (Atlas.IDE.VersionControl.Branching.Hosting.Dialog) und Ablauf
+/// (Atlas.IDE.VersionControl.Branching.Hosting.Flow) zeigen nur an, was hier entsteht.</remarks>
+unit Atlas.IDE.VersionControl.Branching.Hosting.Captions;
 
 interface
 

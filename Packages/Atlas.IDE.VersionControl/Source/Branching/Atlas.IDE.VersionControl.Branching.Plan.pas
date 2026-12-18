@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.VersionControl.Branching.Plan;
-
-// Entscheidungen von „Branch anlegen“ in der IDE (#1288), ohne VCL und Open Tools API: Ort, an dem nach einem
-// SVN-Branch gesucht wird, und was nach dem Lauf im Hintergrund gemeldet wird. Das Hosting erreicht sie über
-// IAtlasVcsBranchingPlan (Contract, Atlas.IDE.VersionControl.Branching.Providers.Plan).
+﻿/// <summary>Entscheidungen von „Branch anlegen“ in der IDE ohne VCL und Open Tools API: Suchort eines SVN-Branchs und
+/// Meldungen nach dem Lauf.</summary>
+/// <remarks>
+/// Entscheidungen von „Branch anlegen“ in der IDE (#1288), ohne VCL und Open Tools API: Ort, an dem nach einem
+/// SVN-Branch gesucht wird, und was nach dem Lauf im Hintergrund gemeldet wird. Das Hosting erreicht sie über
+/// IAtlasVcsBranchingPlan (Contract, Atlas.IDE.VersionControl.Branching.Providers.Plan).</remarks>
+unit Atlas.IDE.VersionControl.Branching.Plan;
 
 interface
 

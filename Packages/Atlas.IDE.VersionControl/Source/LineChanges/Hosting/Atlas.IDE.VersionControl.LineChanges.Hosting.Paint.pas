@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.VersionControl.LineChanges.Hosting.Paint;
-
-// Hilfen der Änderungsmarken (#507) im Editor ohne eigenen Zustand: Balken
-// und Dreieck in der Rinne, Spalte hinter dem Zeilenende, alter Stand einer
-// Änderung für das Fenster, Neuzeichnen des oberen Editors und Sprung zur
-// Zeile einer Änderung. Nur im Hauptthread.
+﻿/// <summary>Zeichenhilfen der Änderungsmarken ohne eigenen Zustand: Balken, Dreieck, Spalte hinter dem Zeilenende und
+/// Neuzeichnen.</summary>
+/// <remarks>
+/// Hilfen der Änderungsmarken (#507) im Editor ohne eigenen Zustand: Balken
+/// und Dreieck in der Rinne, Spalte hinter dem Zeilenende, alter Stand einer
+/// Änderung für das Fenster, Neuzeichnen des oberen Editors und Sprung zur
+/// Zeile einer Änderung. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.VersionControl.LineChanges.Hosting.Paint;
 
 interface
 

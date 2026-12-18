@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.VersionControl.Sessions.Plan;
-
-// Entscheidungen der Arbeitssitzung je Branch (#513), ohne VCL und Open Tools API: Einstellung
-// vcs.sessionPerBranch lesen, beim Branch-Wechsel (#571) die Sitzung des alten Branchs speichern und die des neuen
-// erfragen oder wiederherstellen, im neuen Branch fehlende Dateien überspringen.
-// - Ohne Repository oder mit off ist die Funktion aus: nichts wird gespeichert oder wiederhergestellt.
-// - Losgelöster HEAD (Branch leer): nichts speichern, nichts wiederherstellen.
+﻿/// <summary>Entscheidungen der Arbeitssitzung je Branch ohne VCL und Open Tools API: Sitzung beim Branch-Wechsel
+/// speichern und wiederherstellen.</summary>
+/// <remarks>
+/// Entscheidungen der Arbeitssitzung je Branch (#513), ohne VCL und Open Tools API: Einstellung
+/// vcs.sessionPerBranch lesen, beim Branch-Wechsel (#571) die Sitzung des alten Branchs speichern und die des neuen
+/// erfragen oder wiederherstellen, im neuen Branch fehlende Dateien überspringen.
+/// - Ohne Repository oder mit off ist die Funktion aus: nichts wird gespeichert oder wiederhergestellt.
+/// - Losgelöster HEAD (Branch leer): nichts speichern, nichts wiederherstellen.</remarks>
+unit Atlas.IDE.VersionControl.Sessions.Plan;
 
 interface
 

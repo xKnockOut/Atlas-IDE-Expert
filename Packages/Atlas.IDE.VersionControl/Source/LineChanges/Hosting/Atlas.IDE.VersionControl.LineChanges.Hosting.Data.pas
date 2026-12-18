@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.VersionControl.LineChanges.Hosting.Data;
-
-// Stand der Änderungsmarken und der Zeilenhistorie (#507) für die Datei im
-// oberen Editor: Arbeitskopie (IAtlasVcsService, #571), Stand im Repository
-// (FileAt), Vergleich mit dem Puffer nach einer Tipp-Pause, blame der Datei
-// auf der Platte samt Zuordnung Platte → Puffer und ganzen Nachrichten
-// (#1275, über TAtlasLineChangesHooks). Alles Langsame läuft über
-// IAtlasVcsService.Run im Hintergrund; jede Arbeit merkt sich die Generation,
-// nach Reset oder Freigabe verfällt ihr Ergebnis. Nur im Hauptthread.
+﻿/// <summary>Stand der Änderungsmarken und der Zeilenhistorie für die Datei im oberen Editor: Repository, Vergleich und
+/// blame.</summary>
+/// <remarks>
+/// Stand der Änderungsmarken und der Zeilenhistorie (#507) für die Datei im
+/// oberen Editor: Arbeitskopie (IAtlasVcsService, #571), Stand im Repository
+/// (FileAt), Vergleich mit dem Puffer nach einer Tipp-Pause, blame der Datei
+/// auf der Platte samt Zuordnung Platte → Puffer und ganzen Nachrichten
+/// (#1275, über TAtlasLineChangesHooks). Alles Langsame läuft über
+/// IAtlasVcsService.Run im Hintergrund; jede Arbeit merkt sich die Generation,
+/// nach Reset oder Freigabe verfällt ihr Ergebnis. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.VersionControl.LineChanges.Hosting.Data;
 
 interface
 
@@ -100,21 +102,31 @@ type
     FBlame: TBlame;
     // Ganze Nachrichten je Revision (#1275).
     FMessages: TDictionary<string, string>;
+    /// <summary>Brauchen die Issues in der Zeilenhistorie die ganzen Nachrichten (Haken Wanted des Trackers)?</summary>
     function MessagesWanted: Boolean;
     /// <summary>Arbeitskopie suchen (einmal je PollMs); True, wenn es eine gibt.</summary>
     function Attach: Boolean;
+    /// <summary>Prüft Marke der Arbeitskopie, Alter der Datei und gewünschte Nachrichten und merkt fälliges Laden von
+    /// Stand und blame vor.</summary>
     procedure Poll;
     /// <summary>Fällige Arbeit im Hintergrund starten.</summary>
     procedure Load(ABlameOn: Boolean);
+    /// <summary>Holt den Stand der Datei im Repository (FileAt) im Hintergrund; ein Ergebnis einer alten Generation
+    /// verfällt.</summary>
     procedure LoadHead;
+    /// <summary>Holt blame der Datei auf der Platte im Hintergrund, bei Bedarf samt ganzen Nachrichten; übernimmt es
+    /// mit StoreBlame.</summary>
     procedure LoadBlame;
     /// <summary>Ergebnis von blame übernehmen (Hauptthread).</summary>
     procedure StoreBlame(AOk: Boolean; const ABlame: TArray<TAtlasVcsBlameLine>; const ADisk: TArray<string>;
       AWanted: Boolean; const AMessages: TArray<TAtlasVcsRevisionMessage>);
+    /// <summary>Vergleicht den Puffer im Hintergrund mit dem Stand im Repository und der Platte; ein Ergebnis einer
+    /// alten Generation verfällt.</summary>
     procedure Compare;
     /// <summary>Eintrag von blame für Zeile ADiskLine (0-basiert) der Platte; -1 ohne.</summary>
     function EntryOf(ADiskLine: Integer): Integer;
   public
+    /// <summary>Leerer Stand mit den Haken AHooks; beginnt eine neue Generation.</summary>
     constructor Create(const AHooks: TAtlasLineChangesHooks);
     destructor Destroy; override;
     /// <summary>Generation der Hintergrundarbeit; ändert sich mit Reset und Freigabe.</summary>
@@ -134,17 +146,25 @@ type
     function MessageOf(const AEntry: TAtlasVcsBlameLine): string;
     /// <summary>Text des Hovers zum Commit: Autor, Datum (Ortszeit) und Betreff.</summary>
     class function CommitText(const AEntry: TAtlasVcsBlameLine): string; static;
+    /// <summary>Gibt es den Eintrag AIndex von blame?</summary>
     function HasEntry(AIndex: Integer): Boolean;
+    /// <summary>Eintrag AIndex von blame; vorher mit HasEntry prüfen.</summary>
     function Entry(AIndex: Integer): TAtlasVcsBlameLine;
+    /// <summary>Art der Arbeitskopie; None ohne.</summary>
     function VcsKind: TAtlasVcsKind;
+    /// <summary>Zeilen des Puffers beim letzten Vergleich.</summary>
     function LineCount: Integer;
     /// <summary>Änderung AChange auf den Stand im Repository zurücksetzen (ein Rückgängig-Schritt im Puffer);
     /// AError: fertige Zeile für die Meldungsansicht, wenn das scheitert. False, wenn der Vergleich nicht mehr
     /// gilt.</summary>
     function Revert(AChange: Integer; out AError: string): Boolean;
+    /// <summary>Beobachtete Datei; '' vor Start.</summary>
     property FileName: string read FFileName;
+    /// <summary>Änderungen des letzten Vergleichs.</summary>
     property Changes: TAtlasLineChangeList read FDiff.Changes;
+    /// <summary>Stand im Repository ist geladen.</summary>
     property HeadOk: Boolean read FHead.Ok;
+    /// <summary>blame ist geladen.</summary>
     property BlameOk: Boolean read FBlame.Ok;
   end;
 

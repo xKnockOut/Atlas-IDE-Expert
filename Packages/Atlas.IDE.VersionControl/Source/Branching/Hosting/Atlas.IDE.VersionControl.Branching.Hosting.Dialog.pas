@@ -1,34 +1,36 @@
-﻿unit Atlas.IDE.VersionControl.Branching.Hosting.Dialog;
-
-// Dialog „Branch anlegen“ (#1288): Name, Basis, (SVN) Nachricht und unter
-// „Was passiert“ die Schritte in Klartext, genau so, wie Atlas sie danach
-// ausführt (TAtlasVcsBranchPlan). Jede Änderung baut die Liste neu; Schritte,
-// die den Server ändern, tragen den Zusatz „auf dem Server“. Ein ungültiger
-// Name (TAtlasVcsBranchNames.Valid) sperrt „Anlegen“ mit Hinweis
-// unter dem Feld. Braucht der Plan Werte vom Server (SVN: HEAD-Revision),
-// steht „wird ermittelt …“ und „Anlegen“ bleibt gesperrt, bis die IDE-Schicht
-// ServerLoaded aufruft. „Nicht mehr fragen, Vorgaben verwenden“ nur bei „Beginnen“
-// (vcs.branch.confirm). Ausgeführt wird nicht hier: Der Aufrufer nimmt Request.
-// SVN (#1290): Ablageort (vorbelegt aus vcs.branch.svn.location, folgt dem
-// Namen, bis man ihn selbst ändert; ohne erkennbares Layout leer mit
-// Hinweis), Danach (umschalten, frisch auschecken mit Ordner, nur anlegen)
-// und eine Warnung bei gemischter Arbeitskopie, wenn von ihrer Revision
-// kopiert wird.
-// Gruppe „Git“ (#1289) direkt unter der Basis, vorbelegt aus vcs.branch.git.*:
-// vorher abrufen (nur mit Basis <Remote>/<Hauptbranch>), auf den Server
-// (später/sofort), offene Änderungen (nur mit geänderten Dateien und ohne
-// worktree; „nachfragen“ lässt die Auswahl leer und sperrt „Anlegen“, bis
-// gewählt ist) und Ablage (umschalten/eigener Ordner). Der worktree-Ordner
-// folgt dem Namen, bis er von Hand geändert wird; gibt es ihn schon, sperrt
-// ein Hinweis „Anlegen“.
-// Externals (#1291): Gruppe „Externals (n)“ mit Ordner, Quelle und Auswahl je
-// Zeile (festschreiben auf die Revision der External-Arbeitskopie,
-// unverändert, mitverzweigen). Vorauswahl aus TAtlasVcsBranchPlan.DefaultActions
-// (Regeln, vcs.externals.onBranch, suggestBranch); „mitverzweigen“ nur für
-// Externals aus demselben Repository mit auflösbarem Ablageort, Externals mit
-// fester Revision zeigen „bleibt r<N>“. Ohne Auswahl (onBranch = ask) bleibt
-// „Anlegen“ gesperrt. Konnte Atlas die Externals nicht lesen, steht nur der
-// Hinweis, dass sie unverändert mitgehen.
+﻿/// <summary>Dialog „Branch anlegen“: Name, Basis, Gruppen für Git, SVN und Externals und die Schritte unter „Was
+/// passiert“.</summary>
+/// <remarks>
+/// Dialog „Branch anlegen“ (#1288): Name, Basis, (SVN) Nachricht und unter
+/// „Was passiert“ die Schritte in Klartext, genau so, wie Atlas sie danach
+/// ausführt (TAtlasVcsBranchPlan). Jede Änderung baut die Liste neu; Schritte,
+/// die den Server ändern, tragen den Zusatz „auf dem Server“. Ein ungültiger
+/// Name (TAtlasVcsBranchNames.Valid) sperrt „Anlegen“ mit Hinweis
+/// unter dem Feld. Braucht der Plan Werte vom Server (SVN: HEAD-Revision),
+/// steht „wird ermittelt …“ und „Anlegen“ bleibt gesperrt, bis die IDE-Schicht
+/// ServerLoaded aufruft. „Nicht mehr fragen, Vorgaben verwenden“ nur bei „Beginnen“
+/// (vcs.branch.confirm). Ausgeführt wird nicht hier: Der Aufrufer nimmt Request.
+/// SVN (#1290): Ablageort (vorbelegt aus vcs.branch.svn.location, folgt dem
+/// Namen, bis man ihn selbst ändert; ohne erkennbares Layout leer mit
+/// Hinweis), Danach (umschalten, frisch auschecken mit Ordner, nur anlegen)
+/// und eine Warnung bei gemischter Arbeitskopie, wenn von ihrer Revision
+/// kopiert wird.
+/// Gruppe „Git“ (#1289) direkt unter der Basis, vorbelegt aus vcs.branch.git.*:
+/// vorher abrufen (nur mit Basis &lt;Remote&gt;/&lt;Hauptbranch&gt;), auf den Server
+/// (später/sofort), offene Änderungen (nur mit geänderten Dateien und ohne
+/// worktree; „nachfragen“ lässt die Auswahl leer und sperrt „Anlegen“, bis
+/// gewählt ist) und Ablage (umschalten/eigener Ordner). Der worktree-Ordner
+/// folgt dem Namen, bis er von Hand geändert wird; gibt es ihn schon, sperrt
+/// ein Hinweis „Anlegen“.
+/// Externals (#1291): Gruppe „Externals (n)“ mit Ordner, Quelle und Auswahl je
+/// Zeile (festschreiben auf die Revision der External-Arbeitskopie,
+/// unverändert, mitverzweigen). Vorauswahl aus TAtlasVcsBranchPlan.DefaultActions
+/// (Regeln, vcs.externals.onBranch, suggestBranch); „mitverzweigen“ nur für
+/// Externals aus demselben Repository mit auflösbarem Ablageort, Externals mit
+/// fester Revision zeigen „bleibt r&lt;N&gt;“. Ohne Auswahl (onBranch = ask) bleibt
+/// „Anlegen“ gesperrt. Konnte Atlas die Externals nicht lesen, steht nur der
+/// Hinweis, dass sie unverändert mitgehen.</remarks>
+unit Atlas.IDE.VersionControl.Branching.Hosting.Dialog;
 
 // Aufbau: Der Dialog ordnet nur an; Name und Basis, Git, SVN, Externals und
 // „Was passiert“ sind eigene Teile (TAtlasBranchDialogPart), deren
@@ -70,6 +72,7 @@ type
   protected
     FDialog: TAtlasBranchDialog;
   public
+    /// <summary>Teil des Dialogs ADialog; die Steuerelemente legt Build an.</summary>
     constructor Create(ADialog: TAtlasBranchDialog);
   end;
 
@@ -81,18 +84,26 @@ type
     FBaseBox: TComboBox;
     FBases: TArray<TAtlasVcsBranchBase>;
   public
+    /// <summary>Zeilen „Name“ (vorbelegt mit AName) mit Fehlerzeile und „Basis“; Einträge der Basis folgen mit
+    /// FillBases.</summary>
     procedure Build(const AName: string);
     /// <summary>Basen aus den Fakten des Dialogs; APreferred vorgewählt, sonst die erste.</summary>
     procedure FillBases(APreferred: TAtlasVcsBranchBaseKind);
     /// <summary>Art der gewählten Basis; ADefault ohne Auswahl.</summary>
     function SelectedKind(ADefault: TAtlasVcsBranchBaseKind): TAtlasVcsBranchBaseKind;
+    /// <summary>Gewählte Basis in ABase; False ohne Auswahl (ABase ist dann der aktuelle Stand).</summary>
     function SelectedBase(out ABase: TAtlasVcsBranchBase): Boolean;
+    /// <summary>Hinweis zum Namen in AText (fehlt, ungültig); True und '' bei gültigem Namen.</summary>
     function NameState(out AText: string): Boolean;
     /// <summary>Hinweis unter dem Namen zeigen; True, wenn der Name gültig ist.</summary>
     function Refresh: Boolean;
+    /// <summary>Feld „Name“.</summary>
     property NameEdit: TEdit read FNameEdit;
+    /// <summary>Hinweis unter dem Namen.</summary>
     property NameError: TLabel read FNameError;
+    /// <summary>Auswahl „Basis“.</summary>
     property BaseBox: TComboBox read FBaseBox;
+    /// <summary>Basen in der Reihenfolge der Auswahl.</summary>
     property Bases: TArray<TAtlasVcsBranchBase> read FBases;
   end;
 
@@ -112,36 +123,51 @@ type
     FWorktreeEdit: TEdit;
     FError: TLabel;
     FWorktreeEdited: Boolean;
+    /// <summary>Zeilen „vorher abrufen“ (vorgewählt bei Basis Remote) und „Push“.</summary>
     procedure AddFetchAndPush;
+    /// <summary>Zeile „Offene Änderungen“ mit Auswahl und Zahl der geänderten Dateien.</summary>
     procedure AddUncommitted;
+    /// <summary>Zeilen „Ablage“ und „Ordner“ des worktree.</summary>
     procedure AddPlace;
+    /// <summary>Ordner des worktree geändert: folgt dem Namen nicht mehr, wenn von Hand.</summary>
     procedure WorktreeChanged(Sender: TObject);
     /// <summary>Zeilen nach Basis und Ablage; der worktree-Ordner folgt dem Namen, bis er von Hand geändert ist.
     /// </summary>
     procedure UpdateRows;
+    /// <summary>Höhe der Gruppe nach den sichtbaren Zeilen; unsichtbar nichts.</summary>
     procedure UpdateHeight;
   public
+    /// <summary>Gruppe „Git“ mit den Vorgaben AOptions; AKey: Schlüssel des Projekts für den worktree-Ordner. Nur unter
+    /// Git sichtbar.</summary>
     procedure Build(const AOptions: TAtlasVcsGitBranchOptions; const AKey: string);
     /// <summary>Einträge der Auswahllisten (brauchen ein Fenster); nur leere Listen.</summary>
     procedure FillChoices;
     /// <summary>Zeilen, Hinweis und Höhe nach dem aktuellen Stand.</summary>
     procedure Refresh;
+    /// <summary>Hinweis der Gruppe in AText (offene Änderungen nicht gewählt, Ordner ungültig oder vorhanden); True
+    /// ohne.</summary>
     function State(out AText: string): Boolean;
     /// <summary>Abruf, Push, worktree bzw. offene Änderungen in ARequest.</summary>
     procedure ApplyTo(const ABase: TAtlasVcsBranchBase; var ARequest: TAtlasVcsBranchRequest);
+    /// <summary>Gruppe „Git“.</summary>
     property Box: TGroupBox read FBox;
+    /// <summary>Kästchen „vorher abrufen“.</summary>
     property FetchCheck: TCheckBox read FFetchCheck;
     /// <summary>0 beim ersten Push, 1 sofort.</summary>
     property PushBox: TComboBox read FPushBox;
+    /// <summary>Zeile „Offene Änderungen“; nur mit geänderten Dateien sichtbar.</summary>
     property UncommittedPanel: TPanel read FUncommittedPanel;
     /// <summary>0 mitnehmen, 1 beiseitelegen, -1 noch nicht gewählt.</summary>
     property UncommittedBox: TComboBox read FUncommittedBox;
+    /// <summary>Zahl der geänderten Dateien neben der Auswahl.</summary>
     property UncommittedCount: TLabel read FUncommittedCount;
     /// <summary>0 umschalten, 1 eigener Ordner.</summary>
     property PlaceBox: TComboBox read FPlaceBox;
     /// <summary>Ordner des worktree; FolderPanel der SVN-Gruppe ist der Ordner fürs Auschecken.</summary>
     property WorktreePanel: TPanel read FWorktreePanel;
+    /// <summary>Feld mit dem Ordner des worktree.</summary>
     property WorktreeEdit: TEdit read FWorktreeEdit;
+    /// <summary>Hinweis der Gruppe.</summary>
     property Error: TLabel read FError;
   end;
 
@@ -161,14 +187,23 @@ type
     FFolderEdit: TEdit;
     FFolderEdited: Boolean;
     FMixedLabel: TLabel;
+    /// <summary>Zeile „Nachricht“ (für svn copy), vorbelegt mit AMessage.</summary>
     procedure AddMessage(const AMessage: string);
+    /// <summary>Zeile „Ablageort“ mit Fehlerzeile.</summary>
     procedure AddLocation;
+    /// <summary>Zeilen „Danach“ und „Ordner“ (zum Auschecken).</summary>
     procedure AddAfterAndFolder;
+    /// <summary>Warnung bei gemischter Arbeitskopie mit der höchsten Revision.</summary>
     procedure AddMixed;
+    /// <summary>Ablageort geändert: folgt dem Namen nicht mehr, wenn von Hand.</summary>
     procedure LocationChanged(Sender: TObject);
+    /// <summary>Ordner geändert: folgt dem Namen nicht mehr, wenn von Hand.</summary>
     procedure FolderChanged(Sender: TObject);
   public
+    /// <summary>Zeilen für SVN mit der Nachricht AMessage und den Vorgaben AOptions; Nachricht, Ort und Danach nur
+    /// unter SVN sichtbar.</summary>
     procedure Build(const AMessage: string; const AOptions: TAtlasVcsSvnBranchOptions);
+    /// <summary>Einträge von „Danach“ (umschalten, auschecken, nichts) mit Vorauswahl; nur eine leere Liste.</summary>
     procedure FillChoices;
     /// <summary>Ort und Ordner aus den Mustern für den aktuellen Namen, solange nicht selbst geändert.</summary>
     procedure FollowName;
@@ -176,15 +211,25 @@ type
     procedure Refresh(const ARequest: TAtlasVcsBranchRequest; ANameOk: Boolean);
     /// <summary>Ort, Danach, Ordner und Externals wie im Dialog angezeigt.</summary>
     procedure ApplyTo(var ARequest: TAtlasVcsBranchRequest);
+    /// <summary>Vorgaben für SVN aus dem Aufruf.</summary>
     property Options: TAtlasVcsSvnBranchOptions read FOptions;
+    /// <summary>Zeile „Nachricht“.</summary>
     property MessagePanel: TPanel read FMessagePanel;
+    /// <summary>Feld „Nachricht“.</summary>
     property MessageEdit: TEdit read FMessageEdit;
+    /// <summary>Zeile „Ablageort“.</summary>
     property LocationPanel: TPanel read FLocationPanel;
+    /// <summary>Feld „Ablageort“.</summary>
     property LocationEdit: TEdit read FLocationEdit;
+    /// <summary>Hinweis zum Ablageort.</summary>
     property LocationError: TLabel read FLocationError;
+    /// <summary>Zeile „Danach“.</summary>
     property AfterPanel: TPanel read FAfterPanel;
+    /// <summary>Zeile „Ordner“ zum Auschecken.</summary>
     property FolderPanel: TPanel read FFolderPanel;
+    /// <summary>Feld „Ordner“ zum Auschecken.</summary>
     property FolderEdit: TEdit read FFolderEdit;
+    /// <summary>Warnung bei gemischter Arbeitskopie.</summary>
     property MixedLabel: TLabel read FMixedLabel;
   end;
 
@@ -197,19 +242,29 @@ type
     FBoxes: TArray<TComboBox>;
     FChoices: TArray<TArray<TAtlasVcsExternalAction>>;
     FDefaults: TArray<TAtlasVcsExternalAction>;
+    /// <summary>Kopfzeile der Tabelle (Ordner, Quelle, im Branch) in der Breite AWidth unter AParent.</summary>
     procedure AddHeader(AWidth: Integer);
+    /// <summary>Zeile für External AIndex unter AParent: Ordner, Quelle und Auswahl bzw. „fest“ bei fester
+    /// Revision.</summary>
     procedure AddRow(AParent: TWinControl; AIndex, AWidth: Integer);
   public
+    /// <summary>Gruppe „Externals (n)“ mit einer Zeile je External; nur unter SVN mit Externals sichtbar.</summary>
     procedure Build;
+    /// <summary>Einträge der Auswahl je External mit Vorauswahl; nur leere Listen.</summary>
     procedure FillChoices;
     /// <summary>Wahl je External; Ask, solange eine Auswahl leer ist.</summary>
     function Actions: TArray<TAtlasVcsExternalAction>;
+    /// <summary>Ist für jedes External eine Wahl getroffen?</summary>
     function Chosen: Boolean;
+    /// <summary>Hinweis zeigen, solange eine Auswahl leer ist.</summary>
     procedure Refresh;
+    /// <summary>Gruppe „Externals (n)“.</summary>
     property Box: TGroupBox read FBox;
+    /// <summary>Hinweis über der Tabelle.</summary>
     property Hint: TLabel read FHint;
     /// <summary>Auswahl je External (nil bei fester Revision) und die Wahl hinter jedem Eintrag.</summary>
     property Boxes: TArray<TComboBox> read FBoxes;
+    /// <summary>Wahl hinter jedem Eintrag je External (nil bei fester Revision).</summary>
     property Choices: TArray<TArray<TAtlasVcsExternalAction>> read FChoices;
   end;
 
@@ -220,10 +275,16 @@ type
     FMemo: TMemo;
     FServerHint: TLabel;
   public
+    /// <summary>Gruppe „Was passiert“ mit Hinweis zum Server und der Liste der Schritte.</summary>
     procedure Build;
+    /// <summary>Schritte ASteps für die Art AKind in Klartext zeigen; der Hinweis zum Server nur mit Schritten, die den
+    /// Server ändern.</summary>
     procedure Show(AKind: TAtlasVcsKind; const ASteps: TArray<TAtlasVcsBranchStep>);
+    /// <summary>Zuletzt gezeigte Schritte.</summary>
     property Steps: TArray<TAtlasVcsBranchStep> read FSteps;
+    /// <summary>Liste der Schritte in Klartext.</summary>
     property Memo: TMemo read FMemo;
+    /// <summary>Hinweis, dass Schritte am Server bei einem Fehler nicht zurückgenommen werden.</summary>
     property ServerHint: TLabel read FServerHint;
   end;
 
@@ -241,11 +302,15 @@ type
     FSvn: TAtlasBranchSvnPart;
     FExternals: TAtlasBranchExternalsPart;
     FSteps: TAtlasBranchStepsPart;
+    /// <summary>Titel, Rahmen, Lage und Größe des Fensters.</summary>
     procedure SetupForm;
+    /// <summary>Leiste unten: „Nicht mehr fragen“ (nur mit AOfferNeverAsk), „Anlegen“ und „Abbrechen“.</summary>
     procedure AddButtons(AOfferNeverAsk: Boolean);
     /// <summary>Einträge der Auswahllisten (brauchen ein Fenster); nur leere Listen.</summary>
     procedure FillChoices;
+    /// <summary>Jede Änderung: Hinweise, Zeilen und Schritte neu; während des Füllens nichts.</summary>
     procedure Changed(Sender: TObject);
+    /// <summary>„Anlegen“: schließt mit mrOk, wenn CanCreate.</summary>
     procedure CreateClick(Sender: TObject);
   protected
     procedure CreateWnd; override;
@@ -267,14 +332,24 @@ type
     function Request: TAtlasVcsBranchRequest;
     /// <summary>Name gültig, Basis gewählt, nichts mehr zu ermitteln.</summary>
     function CanCreate: Boolean;
+    /// <summary>Fakten der Arbeitskopie, zuletzt mit ServerLoaded.</summary>
     property Facts: TAtlasVcsBranchFacts read FFacts;
+    /// <summary>Hinweis über den Zeilen: keine Arbeitskopie, Werte vom Server noch offen bzw. nicht ermittelt oder
+    /// keine Basis.</summary>
     property InfoLabel: TLabel read FInfoLabel;
+    /// <summary>Kästchen „Nicht mehr fragen“.</summary>
     property NeverAsk: TCheckBox read FNeverAsk;
+    /// <summary>Knopf „Anlegen“.</summary>
     property CreateButton: TButton read FCreateButton;
+    /// <summary>Teil Name und Basis.</summary>
     property Names: TAtlasBranchNamePart read FNames;
+    /// <summary>Gruppe „Git“.</summary>
     property Git: TAtlasBranchGitPart read FGit;
+    /// <summary>Zeilen für SVN.</summary>
     property Svn: TAtlasBranchSvnPart read FSvn;
+    /// <summary>Gruppe „Externals“.</summary>
     property Externals: TAtlasBranchExternalsPart read FExternals;
+    /// <summary>„Was passiert“.</summary>
     property Steps: TAtlasBranchStepsPart read FSteps;
   end;
 

@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.VersionControl.Shell.SettingsSection;
-
-// Abschnitt des Moduls Versionsverwaltung im Optionsdialog (#1891, #1905; die ganze Seite): Modulschalter
-// vcs.enabled, Art, Programme, Zeitlimit und aktuelles Projekt, Tabellen Projekte und Server, Links, Branches,
-// Externals und Git. Die Teile (Atlas.IDE.VersionControl.Shell.Settings*) entstehen mit dem Abschnitt, damit
-// die IDE-Schicht ihre Haken vor Build setzen kann; ihre Steuerelemente gehören einem Besitzer, den Close freigibt
-// (Regel 3).
-// Show mit dem Schlüssel vcs.projects und einem Ordner zeigt und prüft dessen Zeile in der Tabelle Server
-// („Anmeldung am Server nötig – prüfen …“, #1287). Die Werte liegen in settings.json und bleiben beim Abschalten
-// erhalten.
+﻿/// <summary>Abschnitt des Moduls Versionsverwaltung im Optionsdialog: hält die Teile der Seite zusammen.</summary>
+/// <remarks>
+/// Abschnitt des Moduls Versionsverwaltung im Optionsdialog (#1891, #1905; die ganze Seite): Modulschalter
+/// vcs.enabled, Art, Programme, Zeitlimit und aktuelles Projekt, Tabellen Projekte und Server, Links, Branches,
+/// Externals und Git. Die Teile (Atlas.IDE.VersionControl.Shell.Settings*) entstehen mit dem Abschnitt, damit
+/// die IDE-Schicht ihre Haken vor Build setzen kann; ihre Steuerelemente gehören einem Besitzer, den Close freigibt
+/// (Regel 3).
+/// Show mit dem Schlüssel vcs.projects und einem Ordner zeigt und prüft dessen Zeile in der Tabelle Server
+/// („Anmeldung am Server nötig – prüfen …“, #1287). Die Werte liegen in settings.json und bleiben beim Abschalten
+/// erhalten.</remarks>
+unit Atlas.IDE.VersionControl.Shell.SettingsSection;
 
 interface
 
@@ -30,7 +31,9 @@ type
   private
     FOpen: Boolean;
   public
+    /// <summary>Offen ab dem Anlegen.</summary>
     constructor Create;
+    /// <summary>Der Abschnitt ist noch offen; Close setzt False.</summary>
     property Open: Boolean read FOpen write FOpen;
   end;
 
@@ -50,6 +53,7 @@ type
     FBranch: TAtlasSettingsVcsBranchPart;
     FAlive: TAtlasVcsSectionAlive;
     FAliveRef: IInterface;
+    /// <summary>Nimmt APart in die Teile des Abschnitts auf und liefert ihn zurück.</summary>
     function Add(APart: TAtlasVcsSettingsPart): TAtlasVcsSettingsPart;
   protected
     procedure BuildRows; override;
@@ -65,12 +69,19 @@ type
     procedure Close; override;
     /// <summary>Sagt, ob der Abschnitt noch offen ist; hält ihn nicht fest (kein Ring über die Haken).</summary>
     function Alive: TFunc<Boolean>;
+    /// <summary>Teil „Art“ mit den Links.</summary>
     property Kind: TAtlasSettingsVcsPart read FKind;
+    /// <summary>Teil „Programme“ (git und svn).</summary>
     property Tools: TAtlasSettingsVcsToolsPart read FTools;
+    /// <summary>Teil „Zeitlimit und aktuelles Projekt“.</summary>
     property Project: TAtlasSettingsVcsProjectPart read FProject;
+    /// <summary>Teil mit der Tabelle „Projekte“.</summary>
     property Projects: TAtlasSettingsVcsProjectsPart read FProjects;
+    /// <summary>Knöpfe „Aktuelles Projekt“ und „Hinzufügen …“ der Tabelle Projekte.</summary>
     property ProjectAdd: TAtlasSettingsVcsProjectAddPart read FProjectAdd;
+    /// <summary>Teil mit der Tabelle „Server“.</summary>
     property Servers: TAtlasSettingsVcsServersPart read FServers;
+    /// <summary>Teil „Branches“ mit SVN, Externals und Git.</summary>
     property Branch: TAtlasSettingsVcsBranchPart read FBranch;
   end;
 

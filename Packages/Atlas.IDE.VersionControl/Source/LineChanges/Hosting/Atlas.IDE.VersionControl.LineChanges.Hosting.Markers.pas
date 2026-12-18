@@ -1,43 +1,45 @@
-﻿unit Atlas.IDE.VersionControl.LineChanges.Hosting.Markers;
-
-// Änderungsmarken und Zeilenhistorie (#507) im Editor:
-// - Ein Zeitgeber (150 ms) beobachtet die Datei im oberen Editor. Liegt sie
-//   in einer Arbeitskopie (IAtlasVcsService, #571; Git oder SVN), holt Atlas im
-//   Hintergrund ihren Stand im Repository (FileAt, Git HEAD, SVN BASE) und
-//   vergleicht ihn nach einer Tipp-Pause (QuietMs) ebenfalls im Hintergrund
-//   zeilenweise mit dem Puffer (TAtlasLineChanges). Ein Commit (andere
-//   ChangeMarker) lädt den Stand neu. Ohne Arbeitskopie, ohne git bzw. svn
-//   oder bei einer nicht versionierten Datei bleibt alles still.
-// - Rinne (editor.gitGutter): am rechten Rand ein Balken je Zeile, grün
-//   hinzugefügt, blau geändert, ein rotes Dreieck an der Zeile unter einer
-//   Löschung (am Dateiende an der letzten Zeile). Farben aus dem Grund der
-//   Rinne (TAtlasColors.ForBackground, passt zu hellem und dunklem Thema).
-// - Klick auf eine Marke zeigt den alten Stand in einem kleinen Fenster
-//   (TAtlasTitledTip) mit „Zurücksetzen“: Die Änderung geht über
-//   IAtlasCodeEdits (#397) in den Puffer, Strg+Z nimmt sie zurück.
-// - GoToChange springt reihum zur nächsten bzw. vorigen Änderung
-//   (keys.nextChange, keys.previousChange).
-// - Zeilenhistorie (editor.gitBlame): blame der Datei auf der Platte im
-//   Hintergrund, neu nach dem Speichern und nach einem Commit. Am Ende der
-//   Cursorzeile gedimmt „Autor, vor 3 Tagen · Betreff“; ungespeicherte Zeilen
-//   ordnet der Vergleich Platte → Puffer zu („Noch nicht gespeichert“).
-//   Überfahren zeigt den Commit mit Revision, Autor, Datum und Betreff.
-//   Den Platz hinter dem Zeilenende teilt der Text mit Inlay-Hints,
-//   Blockende-Beschriftungen und Fehlertext (TAtlasLineTail).
-// - Beide Elemente lassen sich je Datei in .atlas ausblenden (#628).
-// - Issues in der Zeilenhistorie (#1275) kommen über TAtlasBlameHooks aus der
-//   Komposition (Atlas.IDE.Tracker.Issues.Hosting.BlameLinks; der Editor kennt den Tracker
-//   nicht): Messages lädt im Hintergrund nach jedem blame die ganzen
-//   Nachrichten, Suffix hängt die Kennungen an die Randanzeige, Describe und
-//   Link ergänzen den Hover. BlameAt sagt, welcher Commit unter der Maus
-//   steht (Strg+Klick und Rechtsklick fängt der Tracker ab). Beim Zeichnen
-//   fragt niemand den Tracker.
-// Seit #1905 im Modul Versionsverwaltung: Der Teil des Moduls installiert die Marken und meldet sie über
-// TAtlasLineChangesAdapter (Atlas.IDE.VersionControl.Shell.LineChanges) bei TAtlasLineChangeMarks
-// (Atlas.IDE.Base.Foundation.LineChanges) an; die Haken des Trackers liegen dort und kommen über BlameHooksChanged.
-// Gezeichnet wird weiter hier (Balken am Rand der Rinne, Dreieck, Text hinter dem Zeilenende): IAtlasGutterLayer
-// zeichnet nur Marken in der Rinne je Zeile.
-// Gesichert über TAtlasFeature.LineChanges. Nur im Hauptthread.
+﻿/// <summary>Änderungsmarken und Zeilenhistorie im Editor: Zeitgeber, Rinne, Randanzeige, Hover und Sprung zur
+/// Änderung.</summary>
+/// <remarks>
+/// Änderungsmarken und Zeilenhistorie (#507) im Editor:
+/// - Ein Zeitgeber (150 ms) beobachtet die Datei im oberen Editor. Liegt sie
+///   in einer Arbeitskopie (IAtlasVcsService, #571; Git oder SVN), holt Atlas im
+///   Hintergrund ihren Stand im Repository (FileAt, Git HEAD, SVN BASE) und
+///   vergleicht ihn nach einer Tipp-Pause (QuietMs) ebenfalls im Hintergrund
+///   zeilenweise mit dem Puffer (TAtlasLineChanges). Ein Commit (andere
+///   ChangeMarker) lädt den Stand neu. Ohne Arbeitskopie, ohne git bzw. svn
+///   oder bei einer nicht versionierten Datei bleibt alles still.
+/// - Rinne (editor.gitGutter): am rechten Rand ein Balken je Zeile, grün
+///   hinzugefügt, blau geändert, ein rotes Dreieck an der Zeile unter einer
+///   Löschung (am Dateiende an der letzten Zeile). Farben aus dem Grund der
+///   Rinne (TAtlasColors.ForBackground, passt zu hellem und dunklem Thema).
+/// - Klick auf eine Marke zeigt den alten Stand in einem kleinen Fenster
+///   (TAtlasTitledTip) mit „Zurücksetzen“: Die Änderung geht über
+///   IAtlasCodeEdits (#397) in den Puffer, Strg+Z nimmt sie zurück.
+/// - GoToChange springt reihum zur nächsten bzw. vorigen Änderung
+///   (keys.nextChange, keys.previousChange).
+/// - Zeilenhistorie (editor.gitBlame): blame der Datei auf der Platte im
+///   Hintergrund, neu nach dem Speichern und nach einem Commit. Am Ende der
+///   Cursorzeile gedimmt „Autor, vor 3 Tagen · Betreff“; ungespeicherte Zeilen
+///   ordnet der Vergleich Platte → Puffer zu („Noch nicht gespeichert“).
+///   Überfahren zeigt den Commit mit Revision, Autor, Datum und Betreff.
+///   Den Platz hinter dem Zeilenende teilt der Text mit Inlay-Hints,
+///   Blockende-Beschriftungen und Fehlertext (TAtlasLineTail).
+/// - Beide Elemente lassen sich je Datei in .atlas ausblenden (#628).
+/// - Issues in der Zeilenhistorie (#1275) kommen über TAtlasBlameHooks aus der
+///   Komposition (Atlas.IDE.Tracker.Issues.Hosting.BlameLinks; der Editor kennt den Tracker
+///   nicht): Messages lädt im Hintergrund nach jedem blame die ganzen
+///   Nachrichten, Suffix hängt die Kennungen an die Randanzeige, Describe und
+///   Link ergänzen den Hover. BlameAt sagt, welcher Commit unter der Maus
+///   steht (Strg+Klick und Rechtsklick fängt der Tracker ab). Beim Zeichnen
+///   fragt niemand den Tracker.
+/// Seit #1905 im Modul Versionsverwaltung: Der Teil des Moduls installiert die Marken und meldet sie über
+/// TAtlasLineChangesAdapter (Atlas.IDE.VersionControl.Shell.LineChanges) bei TAtlasLineChangeMarks
+/// (Atlas.IDE.Base.Foundation.LineChanges) an; die Haken des Trackers liegen dort und kommen über BlameHooksChanged.
+/// Gezeichnet wird weiter hier (Balken am Rand der Rinne, Dreieck, Text hinter dem Zeilenende): IAtlasGutterLayer
+/// zeichnet nur Marken in der Rinne je Zeile.
+/// Gesichert über TAtlasFeature.LineChanges. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.VersionControl.LineChanges.Hosting.Markers;
 
 interface
 
@@ -57,8 +59,12 @@ type
   public
     /// <summary>AServices: Entscheidungen und Dienste von Base (aus der Shell).</summary>
     class procedure Install(const AServices: TAtlasLineChangesServices); static;
+    /// <summary>Gibt den Zustand frei und vergisst Dienste und Haken des Trackers (Entladen des Moduls).</summary>
     class procedure Uninstall; static;
+    /// <summary>Nach dem Speichern der Optionen: beide aus gibt alles frei, sonst neu anlegen bzw. zurücksetzen und neu
+    /// zeichnen.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Thema der IDE gewechselt: oberen Editor neu zeichnen (Farben aus dem Grund der Rinne).</summary>
     class procedure ThemeChanged; static;
     /// <summary>Cursor auf die erste Zeile der nächsten (AForward) bzw. vorigen Änderung, reihum.</summary>
     class procedure GoToChange(AForward: Boolean); static;
@@ -76,6 +82,7 @@ type
     class function BlameAt(AWnd: HWND; AX, AY: Integer; out ACommit: TAtlasBlameCommit): Boolean; static;
     /// <summary>Hover der Zeilenhistorie neu aufbauen, falls er offen ist (Daten nachgeladen).</summary>
     class procedure RefreshBlameTip; static;
+    /// <summary>Hover der Zeilenhistorie schließen; der Hinweis zu einer Änderung bleibt.</summary>
     class procedure HideBlameTip; static;
   end;
 

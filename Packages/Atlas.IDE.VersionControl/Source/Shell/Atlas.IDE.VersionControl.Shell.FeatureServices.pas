@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.VersionControl.Shell.FeatureServices;
-
-// Modul Versionsverwaltung (#3093): setzt zusammen, was die Features von außen bekommen. Für den Dienst der IDE
-// (TAtlasIdeVcsCore) den Prozessläufer, die Auswahl der Umsetzung für Git und SVN, den Schalter der Teamdatei und das
-// Beobachten der Anmeldekonsole; für Branch anlegen, Arbeitskopien und Änderungsmarken die Entscheidungen (Providers)
-// und die Dienste von Base (Versionsverwaltung, Editor-Elemente, Code-Änderungen aus der Registry). Nur die
-// Komposition ruft sie. Nur im Hauptthread.
+﻿/// <summary>Setzt zusammen, was die Features der Versionsverwaltung von außen bekommen.</summary>
+/// <remarks>
+/// Modul Versionsverwaltung (#3093): setzt zusammen, was die Features von außen bekommen. Für den Dienst der IDE
+/// (TAtlasIdeVcsCore) den Prozessläufer, die Auswahl der Umsetzung für Git und SVN, den Schalter der Teamdatei und das
+/// Beobachten der Anmeldekonsole; für Branch anlegen, Arbeitskopien und Änderungsmarken die Entscheidungen (Providers)
+/// und die Dienste von Base (Versionsverwaltung, Editor-Elemente, Code-Änderungen aus der Registry). Nur die
+/// Komposition ruft sie. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.VersionControl.Shell.FeatureServices;
 
 interface
 
@@ -29,6 +30,7 @@ type
     /// <summary>Branch anlegen; ARebuildIndex schickt den Neuaufbau des Index an den Server.</summary>
     class function Branching(const AVcs: IAtlasVcsService;
       const ARebuildIndex: TFunc<Boolean>): TAtlasVcsBranchingServices; static;
+    /// <summary>Arbeitskopien: Dienst AVcs und das Zeitlimit aus den Einstellungen (AtLeast).</summary>
     class function WorkingCopies(const AVcs: IAtlasVcsService): TAtlasVcsWorkingCopiesServices; static;
     /// <summary>Änderungsmarken; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
     class function LineChanges(const AVcs: IAtlasVcsService;

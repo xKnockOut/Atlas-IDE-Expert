@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.VersionControl.LineChanges.Plan;
-
-// Entscheidungen der Änderungsmarken und der Zeilenhistorie im Editor (#507),
-// ohne VCL und Open Tools API; das Hosting erreicht sie über IAtlasLineChangesPlan (Contract,
-// Atlas.IDE.VersionControl.LineChanges.Providers.Plan). Atlas.IDE.VersionControl.LineChanges.Hosting.Markers und
-// Atlas.IDE.VersionControl.LineChanges.Hosting.Data zeichnen, nehmen Maus und
-// Zeitgeber und starten die Arbeit im Hintergrund; was sie dabei
-// entscheiden, steht hier:
-// - Ob die Marken laufen, ob jetzt verglichen wird (Tipp-Pause), ob der
-//   Vergleich zum Puffer gehört, ob blame für die ganzen Nachrichten neu muss
-//   und welcher Eintrag von blame zu einer Zeile der Platte gehört.
-// - Breite des Balkens, Größe des Dreiecks, ob eine Marke noch dort steht,
-//   ob ein Klick den alten Stand öffnet und welche Zeile die Historie zeigt.
-// - Überfahren: Fenster „alter Stand“ und Hover des Commits.
+﻿/// <summary>Entscheidungen der Änderungsmarken und der Zeilenhistorie im Editor, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Entscheidungen der Änderungsmarken und der Zeilenhistorie im Editor (#507),
+/// ohne VCL und Open Tools API; das Hosting erreicht sie über IAtlasLineChangesPlan (Contract,
+/// Atlas.IDE.VersionControl.LineChanges.Providers.Plan). Atlas.IDE.VersionControl.LineChanges.Hosting.Markers und
+/// Atlas.IDE.VersionControl.LineChanges.Hosting.Data zeichnen, nehmen Maus und
+/// Zeitgeber und starten die Arbeit im Hintergrund; was sie dabei
+/// entscheiden, steht hier:
+/// - Ob die Marken laufen, ob jetzt verglichen wird (Tipp-Pause), ob der
+///   Vergleich zum Puffer gehört, ob blame für die ganzen Nachrichten neu muss
+///   und welcher Eintrag von blame zu einer Zeile der Platte gehört.
+/// - Breite des Balkens, Größe des Dreiecks, ob eine Marke noch dort steht,
+///   ob ein Klick den alten Stand öffnet und welche Zeile die Historie zeigt.
+/// - Überfahren: Fenster „alter Stand“ und Hover des Commits.</remarks>
+unit Atlas.IDE.VersionControl.LineChanges.Plan;
 
 {$SCOPEDENUMS ON}
 

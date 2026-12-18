@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.VersionControl.Branching.Providers.Plan;
-
-// Stellt die Entscheidungen von „Branch anlegen“ (Atlas.IDE.VersionControl.Branching.Plan) als
-// IAtlasVcsBranchingPlan für das Hosting bereit; reicht nur weiter.
+﻿/// <summary>Stellt die Entscheidungen von „Branch anlegen“ als IAtlasVcsBranchingPlan für das Hosting bereit.</summary>
+/// <remarks>
+/// Stellt die Entscheidungen von „Branch anlegen“ (Atlas.IDE.VersionControl.Branching.Plan) als
+/// IAtlasVcsBranchingPlan für das Hosting bereit; reicht nur weiter.</remarks>
+unit Atlas.IDE.VersionControl.Branching.Providers.Plan;
 
 interface
 
@@ -11,7 +12,9 @@ uses
 type
   TAtlasVcsBranchingPlanProvider = class(TInterfacedObject, IAtlasVcsBranchingPlan)
   public
+    /// <inheritdoc/>
     function SearchLocation(const ALocation, ADefault: string): string;
+    /// <inheritdoc/>
     function BranchFinish(AExists, ATaken, ACreated, AOfferLocal, AFetchFailed: Boolean): TAtlasVcsBranchFinish;
   end;
 

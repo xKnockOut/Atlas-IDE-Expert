@@ -1,20 +1,22 @@
-﻿unit Atlas.IDE.VersionControl.Shell.Composition;
-
-// Modul Versionsverwaltung (#1891): verbindet über Shell.FeatureServices die
-// Umsetzungen für Git und SVN (Prozessläufer, Auswahl, Anbieter) mit dem Dienst
-// der IDE (TAtlasIdeVcsCore) und den Features. Sie meldet in ihrer Initialisierung das Modul
-// „atlas.vcs“ (Modulschalter vcs) bei der Registry von Base an und stellt über
-// dessen Scope bereit:
-// - den Teil „Vcs“ der Feature-Tabelle: Start setzt IAtlasVcsService und
-//   IAtlasVcsDialogs (Atlas.IDE.Base.Foundation.VersionControl) bei
-//   TAtlasIdeVcs (Base) ein, Stop nimmt beides zurück und hält den
-//   Hintergrundlauf an (Regel 3);
-// - den Abschnitt mit dem Modulschalter vcs.enabled im Optionsdialog.
-// Serverbefehle (Index neu aufbauen nach einem Branch mit geänderten
-// Externals, #1291) laufen über TAtlasIdeHost, die Antwort nur bei offenem Scope.
-// Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
-// Vertragsversion von Base nicht, meldet sich das Modul nicht an (Regel 7). Die Modulklasse
-// (Adapters.Module), den Dienst (Adapters.Service) und die Dialoge (Adapters.Dialogs) erzeugt sie nur.
+﻿/// <summary>Komposition des Moduls Versionsverwaltung: verbindet Umsetzungen, Dienst der IDE und Features und meldet
+/// das Modul an.</summary>
+/// <remarks>
+/// Modul Versionsverwaltung (#1891): verbindet über Shell.FeatureServices die
+/// Umsetzungen für Git und SVN (Prozessläufer, Auswahl, Anbieter) mit dem Dienst
+/// der IDE (TAtlasIdeVcsCore) und den Features. Sie meldet in ihrer Initialisierung das Modul
+/// „atlas.vcs“ (Modulschalter vcs) bei der Registry von Base an und stellt über
+/// dessen Scope bereit:
+/// - den Teil „Vcs“ der Feature-Tabelle: Start setzt IAtlasVcsService und
+///   IAtlasVcsDialogs (Atlas.IDE.Base.Foundation.VersionControl) bei
+///   TAtlasIdeVcs (Base) ein, Stop nimmt beides zurück und hält den
+///   Hintergrundlauf an (Regel 3);
+/// - den Abschnitt mit dem Modulschalter vcs.enabled im Optionsdialog.
+/// Serverbefehle (Index neu aufbauen nach einem Branch mit geänderten
+/// Externals, #1291) laufen über TAtlasIdeHost, die Antwort nur bei offenem Scope.
+/// Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
+/// Vertragsversion von Base nicht, meldet sich das Modul nicht an (Regel 7). Die Modulklasse
+/// (Adapters.Module), den Dienst (Adapters.Service) und die Dialoge (Adapters.Dialogs) erzeugt sie nur.</remarks>
+unit Atlas.IDE.VersionControl.Shell.Composition;
 
 interface
 

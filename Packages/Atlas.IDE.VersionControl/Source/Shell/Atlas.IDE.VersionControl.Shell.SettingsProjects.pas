@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.VersionControl.Shell.SettingsProjects;
-
-// Versionsverwaltung: Tabellen „Projekte“ (#1286, vcs.projects) und „Server“ (#1287). Die
-// Zeilen liest und schreibt der Teil selbst (eigene Zeilen mit dem Schlüssel vcs.projects).
+﻿/// <summary>Tabellen „Projekte“ (vcs.projects) und „Server“ der Seite Versionsverwaltung.</summary>
+/// <remarks>
+/// Versionsverwaltung: Tabellen „Projekte“ (#1286, vcs.projects) und „Server“ (#1287). Die
+/// Zeilen liest und schreibt der Teil selbst (eigene Zeilen mit dem Schlüssel vcs.projects).</remarks>
+unit Atlas.IDE.VersionControl.Shell.SettingsProjects;
 
 interface
 
@@ -62,16 +63,29 @@ type
     FOnVcsContext: TFunc<TAtlasVcsProjectContext>;
     /// <summary>Tabelle Projekte (#1286): Art und Hauptbranch je .dproj, .groupproj oder Ordner.</summary>
     procedure AddVcsProjectsSection;
+    /// <summary>Ist eine persönliche Zeile gewählt? Zeilen aus der Teamdatei sind schreibgeschützt.</summary>
     function VcsProjectEditable: Boolean;
+    /// <summary>Spalten der Zeile AIndex neu schreiben (Pfad, Art, Hauptbranch oder „raten“, Quelle).</summary>
     procedure VcsProjectShowItem(AIndex: Integer);
+    /// <summary>Felder unter der Tabelle aus der gewählten Zeile füllen und nur für persönliche Zeilen
+    /// freigeben.</summary>
     procedure VcsProjectFillFields;
+    /// <summary>Hinweis unter den Feldern für AMapping: schreibgeschützt (Teamdatei), von der .atlas überdeckt oder
+    /// leer.</summary>
     procedure VcsProjectNoteFor(const AMapping: TAtlasVcsProjectMapping);
+    /// <summary>Zeile gewählt: merkt sie und füllt die Felder.</summary>
     procedure VcsProjectSelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
+    /// <summary>Zeichnet eine von der .atlas überdeckte persönliche Zeile grau in den Farben des Stils.</summary>
     procedure VcsProjectDrawItem(Sender: TCustomListView; Item: TListItem; State: TCustomDrawState;
       var DefaultDraw: Boolean);
+    /// <summary>Pfad geändert: übernimmt ihn in die gewählte Zeile; ein Pfad hat höchstens eine persönliche
+    /// Zeile.</summary>
     procedure VcsProjectMatchChange(Sender: TObject);
+    /// <summary>Art geändert: übernimmt sie in die gewählte Zeile.</summary>
     procedure VcsProjectProviderChange(Sender: TObject);
+    /// <summary>Hauptbranch geändert: übernimmt ihn in die gewählte Zeile; mit Leerraum nur ein Hinweis.</summary>
     procedure VcsProjectMainBranchChange(Sender: TObject);
+    /// <summary>Entfernt die gewählte persönliche Zeile und baut die Tabelle neu.</summary>
     procedure VcsProjectRemoveClick(Sender: TObject);
     /// <summary>Zeile für AMatch anlegen (Art AProvider) bzw. wählen.</summary>
     procedure VcsProjectAdd(const AMatch, AProvider: string);
@@ -80,6 +94,7 @@ type
     procedure Load(const AValues: IAtlasSettingsValues); override;
     procedure Save(const AValues: IAtlasSettingsValues); override;
     procedure Attached(APage: TAtlasVcsSettingsOwner); override;
+    /// <summary>Alle Zeilen der Tabelle: persönliche, dann die aus der Teamdatei.</summary>
     function VcsProjectRows: TArray<TAtlasVcsProjectMapping>;
     procedure WindowReady; override;
     /// <summary>Tabelle Projekte der Versionsverwaltung neu aufbauen; ohne Fenster folgt es in CreateWnd.
@@ -90,13 +105,20 @@ type
     property OnVcsContext: TFunc<TAtlasVcsProjectContext> read FOnVcsContext write FOnVcsContext;
     /// <summary>Zum Testen: Art und Hauptbranch je Projekt (#1286).</summary>
     property VcsProjectList: TListView read FVcsProjectList;
+    /// <summary>Feld „Gilt für“ (Pfad der Zeile).</summary>
     property VcsProjectMatch: TEdit read FVcsProjectMatch;
+    /// <summary>Auswahl der Art der Zeile.</summary>
     property VcsProjectProvider: TAtlasChoiceBox read FVcsProjectProvider;
+    /// <summary>Feld „Hauptbranch“ der Zeile ('' = raten).</summary>
     property VcsProjectMainBranch: TEdit read FVcsProjectMainBranch;
+    /// <summary>Hinweis unter den Feldern.</summary>
     property VcsProjectNote: TLabel read FVcsProjectNote;
+    /// <summary>Knopf „Entfernen“.</summary>
     property VcsProjectRemove: TButton read FVcsProjectRemove;
     /// <summary>Persönliche Zeilen, wie die Seite sie gerade zeigt.</summary>
     property VcsProjects: TArray<TAtlasVcsProjectMapping> read FVcsProjects;
+    /// <summary>Aktives Projekt, geöffnete .groupproj und Zeilen aus der .atlas beim letzten Aufbau der
+    /// Tabelle.</summary>
     property VcsContext: TAtlasVcsProjectContext read FVcsContext;
   end;
 
@@ -108,13 +130,20 @@ type
     FAddCurrent: TButton;
     FAdd: TButton;
     FAddMenu: TPopupMenu;
+    /// <summary>Teil mit der Tabelle Projekte im selben Abschnitt.</summary>
     function Projects: TAtlasSettingsVcsProjectsPart;
+    /// <summary>Eintrag mit dem Text AId und Klick AClick im Menü von „Hinzufügen …“.</summary>
     procedure AddMenuItem(AId: TAtlasTextId; AClick: TNotifyEvent);
     /// <summary>„Hinzufügen …“ ohne OnBrowseProject: Datei- bzw. Ordnerauswahl von Windows.</summary>
     function BrowseProject(AFolder: Boolean; out APath: string): Boolean;
+    /// <summary>„Aktuelles Projekt“: Zeile für die geöffnete Gruppe bzw. das aktive Projekt, Art aus der erkannten
+    /// Arbeitskopie.</summary>
     procedure AddCurrentClick(Sender: TObject);
+    /// <summary>„Hinzufügen …“: klappt das Menü unter dem Knopf auf.</summary>
     procedure AddClick(Sender: TObject);
+    /// <summary>„Projektdatei …“: Zeile für die gewählte Datei mit Art „auto“.</summary>
     procedure AddFileClick(Sender: TObject);
+    /// <summary>„Ordner …“: Zeile für den gewählten Ordner mit Art „auto“.</summary>
     procedure AddFolderClick(Sender: TObject);
   public
     /// <summary>Knöpfe links in der Zeile APanel; „Hinzufügen …“ klappt Projektdatei oder Ordner auf (z. B. ein
@@ -128,6 +157,7 @@ type
     property OnBrowseProject: TAtlasProjectBrowseEvent read FOnBrowseProject write FOnBrowseProject;
     /// <summary>Zum Testen.</summary>
     property AddCurrentButton: TButton read FAddCurrent;
+    /// <summary>Menü von „Hinzufügen …“ (Projektdatei oder Ordner).</summary>
     property AddMenu: TPopupMenu read FAddMenu;
   end;
 
@@ -150,14 +180,26 @@ type
     procedure AddVcsServersSection;
     /// <summary>Zeile für AFolder, je Ordner einmal; Zustand aus OnVcsServerState.</summary>
     procedure AddServerRow(const AName, AFolder: string);
+    /// <summary>Zeilen sammeln: aktuelles Projekt, Zeilen der Tabelle Projekte und der Ordner aus „prüfen …“, je Ordner
+    /// einmal.</summary>
     procedure CollectServerRows;
+    /// <summary>Tabelle aus den Zeilen füllen und die Auswahl wiederherstellen; ohne Fenster nichts.</summary>
     procedure FillServerList;
+    /// <summary>Spalten der Zeile AIndex neu schreiben (Projekt, Server, Zustand).</summary>
     procedure VcsServerShowItem(AIndex: Integer);
+    /// <summary>Knöpfe Prüfen, Alle prüfen und Anmelden nach Auswahl, Zustand und gesetzten Ereignissen
+    /// freigeben.</summary>
     procedure VcsServerFillButtons;
+    /// <summary>Prüfung der Zeile AIndex starten, wenn sie nicht schon läuft (OnVcsServerCheck).</summary>
     procedure VcsServerStart(AIndex: Integer);
+    /// <summary>Zeile gewählt: merkt sie und frischt die Knöpfe auf.</summary>
     procedure VcsServerSelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
+    /// <summary>„Prüfen“: prüft die gewählte Zeile.</summary>
     procedure VcsServerCheckClick(Sender: TObject);
+    /// <summary>„Alle prüfen“: prüft jede Zeile.</summary>
     procedure VcsServerCheckAllClick(Sender: TObject);
+    /// <summary>„Anmelden …“: öffnet die Konsole für die gewählte Zeile und zeigt sie als „wird geprüft …“ bis zum
+    /// Ergebnis.</summary>
     procedure VcsServerLoginClick(Sender: TObject);
   public
     procedure Build; override;
@@ -177,12 +219,17 @@ type
     property OnVcsServerState: TFunc<string, TAtlasVcsServerCheck> read FOnVcsServerState write FOnVcsServerState;
     /// <summary>„Prüfen“ im Hintergrund; nil = Knöpfe gesperrt.</summary>
     property OnVcsServerCheck: TAtlasVcsServerCheckEvent read FOnVcsServerCheck write FOnVcsServerCheck;
+    /// <summary>„Anmelden …“ für eine Zeile; nil = Knopf gesperrt.</summary>
     property OnVcsServerLogin: TAtlasVcsServerLoginEvent read FOnVcsServerLogin write FOnVcsServerLogin;
     /// <summary>Zum Testen: Serverzugang (#1287).</summary>
     property VcsServerList: TListView read FVcsServerList;
+    /// <summary>Knopf „Prüfen“.</summary>
     property VcsServerCheck: TButton read FVcsServerCheck;
+    /// <summary>Knopf „Alle prüfen“.</summary>
     property VcsServerCheckAll: TButton read FVcsServerCheckAll;
+    /// <summary>Knopf „Anmelden …“.</summary>
     property VcsServerLogin: TButton read FVcsServerLogin;
+    /// <summary>Hinweis unter der Tabelle (etwa nach dem Öffnen der Anmeldekonsole).</summary>
     property VcsServerNote: TLabel read FVcsServerNote;
   end;
 

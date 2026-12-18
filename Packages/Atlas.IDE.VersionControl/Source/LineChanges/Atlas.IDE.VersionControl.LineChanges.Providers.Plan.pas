@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.VersionControl.LineChanges.Providers.Plan;
-
-// Stellt die Entscheidungen der Änderungsmarken (Atlas.IDE.VersionControl.LineChanges.Plan) als
-// IAtlasLineChangesPlan für das Hosting bereit; reicht nur weiter.
+﻿/// <summary>Stellt die Entscheidungen der Änderungsmarken als IAtlasLineChangesPlan für das Hosting bereit.</summary>
+/// <remarks>
+/// Stellt die Entscheidungen der Änderungsmarken (Atlas.IDE.VersionControl.LineChanges.Plan) als
+/// IAtlasLineChangesPlan für das Hosting bereit; reicht nur weiter.</remarks>
+unit Atlas.IDE.VersionControl.LineChanges.Providers.Plan;
 
 interface
 
@@ -12,19 +13,32 @@ uses
 type
   TAtlasLineChangesPlanProvider = class(TInterfacedObject, IAtlasLineChangesPlan)
   public
+    /// <inheritdoc/>
     function Active(AGutter, ABlame, ADisabled: Boolean): Boolean;
+    /// <inheritdoc/>
     function ComparesNow(AHeadOk, ABusy: Boolean; const AText, ACompared: string; AChangedAt, ANowMs: UInt64): Boolean;
+    /// <inheritdoc/>
     function Fresh(AHeadOk: Boolean; const ACompared, AText: string; AHasLines: Boolean): Boolean;
+    /// <inheritdoc/>
     function ReloadsForMessages(ABlameOk, ALoadedWithMessages, AWanted: Boolean): Boolean;
+    /// <inheritdoc/>
     function EntryOf(const ALines: TArray<TAtlasVcsBlameLine>; ADiskLine: Integer): Integer;
+    /// <inheritdoc/>
     function BarWidth(ARowHeight: Integer): Integer;
+    /// <inheritdoc/>
     function DeletedSize(ARowHeight: Integer): Integer;
+    /// <inheritdoc/>
     function MarkStillThere(const ARowFile, AViewFile: string; ARowTop, AViewTop, AChange,
       AHighChange: Integer): Boolean;
+    /// <inheritdoc/>
     function OpensChange(ALeftButton, AModifier, AGutterOn, AFresh: Boolean): Boolean;
+    /// <inheritdoc/>
     function BlameOnLine(AEnabled, ABlameOk, ASameFile, AFresh: Boolean; ACursorLine, ALine: Integer): Boolean;
+    /// <inheritdoc/>
     function CommitShown(AUnsaved, AHasEntry, AUncommitted: Boolean): Boolean;
+    /// <inheritdoc/>
     function ChangeTipStep(AInside, AEntered: Boolean): TAtlasChangeTipStep;
+    /// <inheritdoc/>
     function BlameHoverStep(AInside, ATipShown: Boolean; ASince, ANowMs: UInt64): TAtlasBlameHoverStep;
   end;
 

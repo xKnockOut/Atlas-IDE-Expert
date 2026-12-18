@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.VersionControl.Shell.SettingsProject;
-
-// Versionsverwaltung: Zeitlimit (vcs.timeoutSeconds) und aktuelles Projekt (#1285). Das Projekt
-// wird erst abgefragt, wenn sein Reiter gewählt und die Zeile sichtbar ist (einmal je Öffnen; ein Zeitgeber fragt
-// CheckShown): Jeder Knoten des Optionsdialogs baut die ganze Seite, ein Prozess soll nur für die gezeigte starten.
+﻿/// <summary>Teil „Zeitlimit und aktuelles Projekt“ der Seite Versionsverwaltung, abgefragt erst beim Zeigen.</summary>
+/// <remarks>
+/// Versionsverwaltung: Zeitlimit (vcs.timeoutSeconds) und aktuelles Projekt (#1285). Das Projekt
+/// wird erst abgefragt, wenn sein Reiter gewählt und die Zeile sichtbar ist (einmal je Öffnen; ein Zeitgeber fragt
+/// CheckShown): Jeder Knoten des Optionsdialogs baut die ganze Seite, ein Prozess soll nur für die gezeigte
+/// starten.</remarks>
+unit Atlas.IDE.VersionControl.Shell.SettingsProject;
 
 interface
 
@@ -27,6 +29,7 @@ type
     /// hinzufügen“); None ohne.</summary>
     FVcsDetectedKind: TAtlasVcsKind;
     FVcsDetectedProject: string;
+    /// <summary>Takt des Zeitgebers: fragt mit CheckShown und hält an, sobald abgefragt ist.</summary>
     procedure WatchTimer(Sender: TObject);
     /// <summary>Reiter der Zeile gewählt und die Zeile samt Eltern sichtbar?</summary>
     function InfoShown: Boolean;
@@ -44,8 +47,12 @@ type
     class function VcsProjectText(const AState: TAtlasVcsProjectState): string; static;
     /// <summary>„Aktuelles Projekt“ im Hintergrund abfragen; das Ergebnis meldet VcsProjectDone.</summary>
     property OnVcsProject: TProc read FOnVcsProject write FOnVcsProject;
+    /// <summary>Mehrzeilige Anzeige „Aktuelles Projekt“.</summary>
     property VcsProjectInfo: TLabel read FVcsProjectInfo;
+    /// <summary>Art der Arbeitskopie aus der letzten Abfrage „Aktuelles Projekt“; None ohne.</summary>
     property VcsDetectedKind: TAtlasVcsKind read FVcsDetectedKind;
+    /// <summary>Projektdatei aus der letzten Abfrage „Aktuelles Projekt“ ('' ohne), für „Aktuelles Projekt
+    /// hinzufügen“.</summary>
     property VcsDetectedProject: string read FVcsDetectedProject;
   end;
 

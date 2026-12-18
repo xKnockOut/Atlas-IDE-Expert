@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.VersionControl.LineChanges.Hosting.Captions;
-
-// Texte der Änderungsmarken und Zeilenhistorie (#507, #1275) ohne VCL und Open Tools API (#3990): Alter einer
-// Zeile, Zeile der Historie hinter dem Code, Commit im Hinweis, Spalte hinter dem Zeilenende und alter Stand einer
-// Änderung. Daten (Atlas.IDE.VersionControl.LineChanges.Hosting.Data) und Marken
-// (Atlas.IDE.VersionControl.LineChanges.Hosting.Markers) zeichnen nur, was hier entsteht.
+﻿/// <summary>Texte der Änderungsmarken und der Zeilenhistorie ohne VCL und Open Tools API: Alter, Historie, Commit und
+/// alter Stand.</summary>
+/// <remarks>
+/// Texte der Änderungsmarken und Zeilenhistorie (#507, #1275) ohne VCL und Open Tools API (#3990): Alter einer
+/// Zeile, Zeile der Historie hinter dem Code, Commit im Hinweis, Spalte hinter dem Zeilenende und alter Stand einer
+/// Änderung. Daten (Atlas.IDE.VersionControl.LineChanges.Hosting.Data) und Marken
+/// (Atlas.IDE.VersionControl.LineChanges.Hosting.Markers) zeichnen nur, was hier entsteht.</remarks>
+unit Atlas.IDE.VersionControl.LineChanges.Hosting.Captions;
 
 interface
 

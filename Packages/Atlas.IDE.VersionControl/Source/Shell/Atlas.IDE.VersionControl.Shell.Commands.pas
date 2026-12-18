@@ -1,9 +1,12 @@
-﻿unit Atlas.IDE.VersionControl.Shell.Commands;
-
-// Befehle des Moduls Versionsverwaltung (#1905): „Branch anlegen …“ (#1288,
-// Atlas.CreateBranch, immer mit Dialog) und „Arbeitskopien“ (#1292, Atlas.WorkingCopies, sichtbar mit
-// vcs.externals.show) für die Arbeitskopie des aktiven Projekts. Base fragt die Befehle bei jedem Öffnen der
-// Palette bzw. des Menüs (IAtlasCommandSource); nach dem Abmelden des Moduls erreicht sie nichts mehr (Regel 3).
+﻿/// <summary>Befehle des Moduls Versionsverwaltung: „Branch anlegen …“ und „Arbeitskopien“ für das aktive
+/// Projekt.</summary>
+/// <remarks>
+/// Befehle des Moduls Versionsverwaltung (#1905): „Branch anlegen …“ (#1288,
+/// Atlas.CreateBranch, immer mit Dialog) und „Arbeitskopien“ (#1292, Atlas.WorkingCopies, sichtbar mit
+/// vcs.externals.show) für die Arbeitskopie des aktiven Projekts. Base fragt die Befehle bei jedem Öffnen der
+/// Palette bzw. des Menüs (IAtlasCommandSource); nach dem Abmelden des Moduls erreicht sie nichts mehr
+/// (Regel 3).</remarks>
+unit Atlas.IDE.VersionControl.Shell.Commands;
 
 interface
 
@@ -17,6 +20,7 @@ type
     cCreateBranch = 'Atlas.CreateBranch';
     cWorkingCopies = 'Atlas.WorkingCopies';
   public
+    /// <inheritdoc/>
     function Commands: TArray<TAtlasModuleCommand>;
   end;
 

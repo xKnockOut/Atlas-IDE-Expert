@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.VersionControl.Shell.LineChanges;
-
-// Die Änderungsmarken und die Zeilenhistorie des Moduls für Base und Tracker (IAtlasLineChanges aus
-// Atlas.IDE.Base.Foundation.LineChanges, #1905). Leitet an TAtlasIdeLineChanges weiter; die Komposition meldet
-// den Adapter bei TAtlasLineChangeMarks an.
+﻿/// <summary>Änderungsmarken und Zeilenhistorie des Moduls für Base und Tracker (IAtlasLineChanges).</summary>
+/// <remarks>
+/// Die Änderungsmarken und die Zeilenhistorie des Moduls für Base und Tracker (IAtlasLineChanges aus
+/// Atlas.IDE.Base.Foundation.LineChanges, #1905). Leitet an TAtlasIdeLineChanges weiter; die Komposition meldet
+/// den Adapter bei TAtlasLineChangeMarks an.</remarks>
+unit Atlas.IDE.VersionControl.Shell.LineChanges;
 
 interface
 
@@ -14,12 +15,19 @@ type
   /// <summary>Die Marken für Base und Tracker (IAtlasLineChanges, #1905).</summary>
   TAtlasLineChangesAdapter = class(TInterfacedObject, IAtlasLineChanges)
   public
+    /// <inheritdoc/>
     function Enabled: Boolean;
+    /// <inheritdoc/>
     procedure GoToChange(AForward: Boolean);
+    /// <inheritdoc/>
     function Snapshot(const AFileName: string; out AChanges: TAtlasLineChangeList; out ALineCount: Integer): Boolean;
+    /// <inheritdoc/>
     function BlameAt(AWnd: THandle; AX, AY: Integer; out ACommit: TAtlasBlameCommit): Boolean;
+    /// <inheritdoc/>
     procedure RefreshBlameTip;
+    /// <inheritdoc/>
     procedure HideBlameTip;
+    /// <inheritdoc/>
     procedure BlameHooksChanged;
   end;
 

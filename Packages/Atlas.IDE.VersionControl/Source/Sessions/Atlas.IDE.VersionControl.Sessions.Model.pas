@@ -1,15 +1,19 @@
-﻿unit Atlas.IDE.VersionControl.Sessions.Model;
-
-// Arbeitssitzung je Branch (#513), ohne VCL, Open Tools API und Plattenzugriff: was Atlas sich je Paar aus
-// Projektgruppe und Branch merkt (offene Dateien in Reihenfolge, aktive Datei, Cursor, oberste sichtbare Zeile und
-// gefaltete Bereiche je Datei), wo es liegt und wie es als JSON aussieht.
-// - Ablage außerhalb des Repositorys unter <Datenordner>/Sessions (Datenordner: %LOCALAPPDATA%\Atlas), eine Datei
-//   je Paar: <Name der Projektgruppe>@<Branch>.json. Beide Teile wie TTextUris.PercentEncode kodiert, "/" als %2F,
-//   damit "a/b", "a_b" und "a%b" verschiedene Dateien ergeben.
-// - Die Datei nennt Projektgruppe (vollständiger Pfad) und Branch; Parse nimmt sie nur für genau dieses Paar
-//   (ohne Groß-/Kleinschreibung). Zwei gleichnamige Projektgruppen in verschiedenen Ordnern teilen sich so die
-//   Datei, stellen aber nie die Sitzung der anderen wieder her.
-// - Zeilen und Spalten ab 1 wie in der Open Tools API; Faltungen als erste Zeile des gefalteten Bereichs.
+﻿/// <summary>Arbeitssitzung je Branch ohne VCL, Open Tools API und Plattenzugriff: was Atlas je Projektgruppe und Branch
+/// merkt.</summary>
+/// <remarks>
+/// Arbeitssitzung je Branch (#513), ohne VCL, Open Tools API und Plattenzugriff: was Atlas sich je Paar aus
+/// Projektgruppe und Branch merkt (offene Dateien in Reihenfolge, aktive Datei, Cursor, oberste sichtbare Zeile und
+/// gefaltete Bereiche je Datei), wo es liegt und wie es als JSON aussieht.
+/// - Ablage außerhalb des Repositorys unter &lt;Datenordner&gt;/Sessions (Datenordner: %LOCALAPPDATA%\Atlas), eine
+/// Datei
+///   je Paar: &lt;Name der Projektgruppe&gt;@&lt;Branch&gt;.json. Beide Teile wie TTextUris.PercentEncode kodiert, "/"
+///   als %2F,
+///   damit "a/b", "a_b" und "a%b" verschiedene Dateien ergeben.
+/// - Die Datei nennt Projektgruppe (vollständiger Pfad) und Branch; Parse nimmt sie nur für genau dieses Paar
+///   (ohne Groß-/Kleinschreibung). Zwei gleichnamige Projektgruppen in verschiedenen Ordnern teilen sich so die
+///   Datei, stellen aber nie die Sitzung der anderen wieder her.
+/// - Zeilen und Spalten ab 1 wie in der Open Tools API; Faltungen als erste Zeile des gefalteten Bereichs.</remarks>
+unit Atlas.IDE.VersionControl.Sessions.Model;
 
 interface
 
@@ -49,6 +53,8 @@ type
   public
     /// <summary>Datei der Sitzung von AProjectGroup und ABranch unter ADataRoot/Sessions (nur Text).</summary>
     class function FileFor(const ADataRoot, AProjectGroup, ABranch: string): string; static;
+    /// <summary>Inhalt der Datei im Format cFormat: Projektgruppe, Branch, aktive Datei und die offenen Dateien mit
+    /// ihrem Stand.</summary>
     class function ToJson(const ASession: TAtlasBranchSession): string; static;
     /// <summary>Liest Format 1. False bei kaputtem JSON, anderem Format oder wenn die Datei zu einer anderen
     /// Projektgruppe oder einem anderen Branch gehört.</summary>
