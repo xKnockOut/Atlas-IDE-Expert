@@ -1,7 +1,8 @@
-﻿unit Shell.Composition.LinterRules;
-
-// Verdrahtung der Prüfregeln für den Linter-Modus: TCoreLinterRules (Core.Linter.Host) mit den eingebauten Regeln,
-// TFileChecker, dem Regelkatalog und den gespeicherten Abfragen.
+﻿/// <summary>Verdrahtung der Prüfregeln für den Linter-Modus.</summary>
+/// <remarks>
+/// Verdrahtung der Prüfregeln für den Linter-Modus: TCoreLinterRules (Core.Linter.Host) mit den eingebauten Regeln,
+/// TFileChecker, dem Regelkatalog und den gespeicherten Abfragen.</remarks>
+unit Shell.Composition.LinterRules;
 
 interface
 

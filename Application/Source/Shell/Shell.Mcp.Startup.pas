@@ -1,7 +1,9 @@
-﻿unit Shell.Mcp.Startup;
-
-// Host-Rolle Shell: MCP-Modus (--mcp, #48), Start eines Laufs: Logger und Logdatei, Projektordner, globale
-// Einstellungen und Absturzfälle (#1355). Werkzeuge, Sicherheit und Prompts richtet Shell.Mcp.ServerSetup ein.
+﻿/// <summary>MCP-Modus: Start eines Laufs mit Logger, Projektordner, Einstellungen und Absturzfällen.</summary>
+/// <remarks>
+/// Host-Rolle Shell: MCP-Modus (--mcp, #48), Start eines Laufs: Logger und Logdatei, Projektordner, globale
+/// Einstellungen und Absturzfälle (#1355). Werkzeuge, Sicherheit und Prompts richtet Shell.Mcp.ServerSetup ein.
+/// </remarks>
+unit Shell.Mcp.Startup;
 
 interface
 

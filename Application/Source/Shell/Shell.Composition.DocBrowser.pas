@@ -1,19 +1,20 @@
-﻿unit Shell.Composition.DocBrowser;
-
-// Anfragen des Doku-Browsers (#2429) über das Doku-Modell (TDocBrowser) der Projektdateien:
-// - atlas/docTree {textDocument?}: Units mit Doku-Abdeckung. Im Server rechnet TShellDocTree im Hintergrund
-//   (TDocTreeJob): Ohne Baum zum Stand kommt sofort {"pending": true}, mit älterem Baum dieser mit "stale": true;
-//   die Abdeckung parst jede Datei und dauert in großen Projektgruppen länger als das Zeitlimit einer Anfrage.
-//   "projects" nennt je Projekt der Gruppe Datei, Name, Abdeckung und Units (TDocTreeProjects); einen älteren Baum
-//   gibt es nur zu denselben Projekten und Dateien, nach einem Projektwechsel kommt "pending".
-// - atlas/docPage {unit, path?}: Seite der Unit, eines Typs ("TTyp"), Mitglieds ("TTyp.Name") oder einer Routine;
-//   null, wenn es sie nicht gibt.
-// - atlas/docSearch {query, limit?}: Namen und Kurzdoku, Vorgabe 50 Treffer.
-// - atlas/docServe {textDocument?}: startet beim ersten Aufruf die Webseiten des Doku-Browsers im Server (wie
-//   --doc-serve, nur 127.0.0.1, freier Port) und liefert {"url": "http://127.0.0.1:<Port>/"} (#2430); null, wenn
-//   sich kein Port öffnen lässt. Die Seiten folgen dem Index (Generation) und enden mit dem Server.
-// textDocument wählt die Einstellungen (hints.xmlDocAtBody); ohne gelten die Vorgaben. "visibility": "all" zeigt
-// auch private Mitglieder (Doku-Fenster, #2430).
+﻿/// <summary>Anfragen des Doku-Browsers über das Doku-Modell der Projektdateien.</summary>
+/// <remarks>
+/// Anfragen des Doku-Browsers (#2429) über das Doku-Modell (TDocBrowser) der Projektdateien:
+/// - atlas/docTree {textDocument?}: Units mit Doku-Abdeckung. Im Server rechnet TShellDocTree im Hintergrund
+///   (TDocTreeJob): Ohne Baum zum Stand kommt sofort {"pending": true}, mit älterem Baum dieser mit "stale": true;
+///   die Abdeckung parst jede Datei und dauert in großen Projektgruppen länger als das Zeitlimit einer Anfrage.
+///   "projects" nennt je Projekt der Gruppe Datei, Name, Abdeckung und Units (TDocTreeProjects); einen älteren Baum
+///   gibt es nur zu denselben Projekten und Dateien, nach einem Projektwechsel kommt "pending".
+/// - atlas/docPage {unit, path?}: Seite der Unit, eines Typs ("TTyp"), Mitglieds ("TTyp.Name") oder einer Routine;
+///   null, wenn es sie nicht gibt.
+/// - atlas/docSearch {query, limit?}: Namen und Kurzdoku, Vorgabe 50 Treffer.
+/// - atlas/docServe {textDocument?}: startet beim ersten Aufruf die Webseiten des Doku-Browsers im Server (wie
+///   --doc-serve, nur 127.0.0.1, freier Port) und liefert {"url": "http://127.0.0.1:&lt;Port&gt;/"} (#2430); null, wenn
+///   sich kein Port öffnen lässt. Die Seiten folgen dem Index (Generation) und enden mit dem Server.
+/// textDocument wählt die Einstellungen (hints.xmlDocAtBody); ohne gelten die Vorgaben. "visibility": "all" zeigt
+/// auch private Mitglieder (Doku-Fenster, #2430).</remarks>
+unit Shell.Composition.DocBrowser;
 
 interface
 
@@ -43,6 +44,7 @@ type
     FSite: TDocServeSite;
     FServer: THttpServer;
     FGeneration: Int64;
+    /// <summary>Quelle für den Doku-Server mit Titel, Modell und Abgleich.</summary>
     function Source: TDocServeSource;
   public
     /// <summary>AListeners öffnet den Socket an 127.0.0.1 (Port 0 = frei); ALogger (darf nil sein) bekommt Fehler
@@ -62,6 +64,7 @@ type
     FServices: TShellAffectedTestsServices;
     FJob: TDocTreeJob;
   public
+    /// <summary>Doku-Browser mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellAffectedTestsServices);
     /// <summary>Bricht eine laufende Rechnung ab.</summary>
     destructor Destroy; override;

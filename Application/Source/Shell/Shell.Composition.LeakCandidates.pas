@@ -1,9 +1,11 @@
-﻿unit Shell.Composition.LeakCandidates;
-
-// Befehl atlas.server.leakCandidates (#1875) der Komposition: Projekt zur URI
-// aus den Arbeitsbereichen wie bei atlas.server.leakSetup, Dateien des
-// Projekts, geöffnete Dokumente vor der Platte. Logik in
-// Atlas.Common.Leaks.Candidates und Lsp.LeakCandidates.
+﻿/// <summary>Befehl atlas.server.leakCandidates der Komposition: Kandidaten für Speicherlecks im Projekt zur
+/// URI.</summary>
+/// <remarks>
+/// Befehl atlas.server.leakCandidates (#1875) der Komposition: Projekt zur URI
+/// aus den Arbeitsbereichen wie bei atlas.server.leakSetup, Dateien des
+/// Projekts, geöffnete Dokumente vor der Platte. Logik in
+/// Atlas.Common.Leaks.Candidates und Lsp.LeakCandidates.</remarks>
+unit Shell.Composition.LeakCandidates;
 
 interface
 

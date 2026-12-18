@@ -1,9 +1,10 @@
-﻿unit Shell.Composition.TestUnits;
-
-// Internals-Rolle Shell: Testunit anlegen und wechseln (#274, #189). Umfeld einer Datei für die Testunits
-// (Einstellungen und Wurzel des Ordners, Testprogramm), gemerktes Testprogramm je Wurzel, Code-Aktionen und
-// Befehl. Die Komposition reicht Dokumente, Index, Quelltext und die Arbeitsbereiche (unter ihrer Sperre) als
-// Dienste herein.
+﻿/// <summary>Testunit anlegen und wechseln.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Testunit anlegen und wechseln (#274, #189). Umfeld einer Datei für die Testunits
+/// (Einstellungen und Wurzel des Ordners, Testprogramm), gemerktes Testprogramm je Wurzel, Code-Aktionen und
+/// Befehl. Die Komposition reicht Dokumente, Index, Quelltext und die Arbeitsbereiche (unter ihrer Sperre) als
+/// Dienste herein.</remarks>
+unit Shell.Composition.TestUnits;
 
 interface
 
@@ -44,15 +45,24 @@ type
     FFromDebug: TTestFromDebugProtocol;
     /// <summary>Gefundenes Testprogramm je Wurzel mit Zeitpunkt (#274); Sperre ist das Objekt selbst.</summary>
     FTestPrograms: TDictionary<string, TPair<string, UInt64>>;
+    /// <summary>Umfeld des Arbeitsbereichs von AFileName in AContext, Testprogramme zur Wahl in ACandidates; False
+    /// ohne.</summary>
     function Workspace(const AFileName: string; var AContext: TTestUnitContext;
       out ACandidates: TArray<string>): Boolean;
+    /// <summary>Text von AFileName; '' ohne.</summary>
     function SourceTextOrEmpty(const AFileName: string): string;
+    /// <summary>True, wenn AFileName auf der Platte oder als offenes Dokument existiert.</summary>
     function DocumentOrFileExists(const AFileName: string): Boolean;
+    /// <summary>Datei der Projekt-Unit AUnitName; '' bei Bibliotheken und unbekannten Units.</summary>
     function ProjectUnitFile(const AUnitName: string): string;
+    /// <summary>Gemerktes Testprogramm unter ARoot; False ohne oder wenn es veraltet ist.</summary>
     function CachedTestProgram(const ARoot: string; out AProgram: string): Boolean;
+    /// <summary>Merkt das Testprogramm AProgram für ARoot.</summary>
     procedure StoreTestProgram(const ARoot, AProgram: string);
+    /// <summary>.dpr-Dateien in ARoot und seinen Unterordnern.</summary>
     function DprFilesNear(const ARoot: string): TArray<string>;
   public
+    /// <summary>Testunits mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellTestUnitServices);
     destructor Destroy; override;
     /// <summary>Umfeld der Testunits für AUri; False ohne Arbeitsbereich.</summary>

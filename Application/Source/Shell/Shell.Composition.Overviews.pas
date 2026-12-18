@@ -1,9 +1,11 @@
-﻿unit Shell.Composition.Overviews;
-
-// Internals-Rolle Shell: Übersichten des Servers. Architektur (#1118), Code-Abfragen (#1351), Hotspots (#1354),
-// Unit-Beziehungen (#593), Weg zwischen Symbolen (#1117), Wertdarstellungen (#854), Ereignisbehandlungen,
-// Aufrufstellen von Datenzugriffen (#870) und Rekursionssymbole (#623). Die Komposition reicht Index, Quelltext, Defines und die Datenquellen der
-// Arbeitsbereiche als Dienste herein.
+﻿/// <summary>Übersichten des Servers: Architektur, Code-Abfragen, Hotspots, Unit-Beziehungen und weitere.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Übersichten des Servers. Architektur (#1118), Code-Abfragen (#1351), Hotspots (#1354),
+/// Unit-Beziehungen (#593), Weg zwischen Symbolen (#1117), Wertdarstellungen (#854), Ereignisbehandlungen,
+/// Aufrufstellen von Datenzugriffen (#870) und Rekursionssymbole (#623). Die Komposition reicht Index, Quelltext,
+/// Defines und die Datenquellen der
+/// Arbeitsbereiche als Dienste herein.</remarks>
+unit Shell.Composition.Overviews;
 
 interface
 
@@ -92,15 +94,23 @@ type
     FInheritedMembers: TLspInheritedMembers;
     /// <summary>Quelltext über den Dienst; als eigene Methode an alle Leser mit ihren eigenen Typen.</summary>
     function ReadText(const AFileName: string; out AText: string): Boolean;
+    /// <summary>Meldet die Befehle für Bau-Schnappschüsse und betroffene Projekte der Gruppe bei ACommands
+    /// an.</summary>
     procedure RegisterGroupAffected(ACommands: TLspCommands);
+    /// <summary>Dateien des Schnappschusses zu Projekt, Konfiguration und Plattform in AFiles; APending, solange der
+    /// Index entsteht.</summary>
     function SnapshotFilesOf(const AProject, AConfig, APlatform: string; out AFiles: TArray<TSnapshotFile>;
       out APending: Boolean): Boolean;
+    /// <summary>Fingerabdruck des Projekts mit Konfiguration, Plattform und Compiler als Objekt.</summary>
     function FingerprintOf(const AProject, AConfig, APlatform, ACompiler: string): TJSONObject;
+    /// <summary>Legt die Architekturübersicht an.</summary>
     procedure CreateArchitecture;
+    /// <summary>Legt die Ansichten der Unit-Beziehungen an.</summary>
     procedure CreateUnitViews;
     /// <summary>Befehle zum Code der Unit: Rekursion, Aufrufe und geerbte Mitglieder (Gliederung).</summary>
     procedure RegisterCodeCommands(ACommands: TLspCommands);
   public
+    /// <summary>Übersichten mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellOverviewServices);
     destructor Destroy; override;
     /// <summary>Anfragen atlas/architecture, atlas/query, atlas/hotspots, atlas/unitRelations und

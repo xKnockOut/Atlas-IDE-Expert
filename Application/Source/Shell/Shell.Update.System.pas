@@ -1,8 +1,9 @@
-﻿unit Shell.Update.System;
-
-// Host-Rolle Shell von AtlasUpdate.exe (#1519): setzt das Update-System aus
-// den Windows-Adaptern zusammen. Ausgaben gehen nach stderr (stdout bleibt
-// frei) und mit Zeitstempel in update.log.
+﻿/// <summary>Setzt das Update-System von AtlasUpdate aus den Windows-Adaptern zusammen.</summary>
+/// <remarks>
+/// Host-Rolle Shell von AtlasUpdate.exe (#1519): setzt das Update-System aus
+/// den Windows-Adaptern zusammen. Ausgaben gehen nach stderr (stdout bleibt
+/// frei) und mit Zeitstempel in update.log.</remarks>
+unit Shell.Update.System;
 
 interface
 

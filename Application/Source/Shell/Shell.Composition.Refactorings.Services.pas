@@ -1,8 +1,10 @@
-﻿unit Shell.Composition.Refactorings.Services;
-
-// Internals-Rolle Shell: Was die Refactorings des Servers von der Komposition brauchen, und die gemeinsame Basis
-// ihrer Teile. Jeder Teil meldet seine Befehle selbst an und liefert seine Code-Aktionen; die Prüfung der
-// Argumente, der Einstellung und des geöffneten Dokuments steht hier einmal.
+﻿/// <summary>Was die Refactorings des Servers von der Komposition brauchen, und die gemeinsame Basis ihrer
+/// Teile.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Was die Refactorings des Servers von der Komposition brauchen, und die gemeinsame Basis
+/// ihrer Teile. Jeder Teil meldet seine Befehle selbst an und liefert seine Code-Aktionen; die Prüfung der
+/// Argumente, der Einstellung und des geöffneten Dokuments steht hier einmal.</remarks>
+unit Shell.Composition.Refactorings.Services;
 
 interface
 
@@ -82,6 +84,7 @@ type
   private
     FServices: TShellRefactoringServices;
   protected
+    /// <summary>Einstellungen der Refactorings für die Datei AUri.</summary>
     function Settings(const AUri: string): TRefactoringSettings;
     /// <summary>Typkommentare mitnehmen (#1838): classCompletion.typeComment nicht off.</summary>
     function TypeComments(const AUri: string): Boolean;
@@ -96,21 +99,30 @@ type
     function Open(const AUri: string; AEnabled: Boolean; const ADisabled: string): ITextDocument; overload;
     /// <summary>Namensauflösung mit den Namensräumen des Projekts; der Aufrufer gibt sie frei.</summary>
     function NewResolver: TNameResolver;
+    /// <summary>Liest den Text von AFileName.</summary>
     function ReadText(const AFileName: string; out AText: string): Boolean;
     /// <summary>Präfixe nach der Konfiguration der Namensregel (NamingFor), ohne Dienst die Vorgaben m, F, A, c.
     /// </summary>
     function Naming(const AUri: string): TPascalNamePrefixes;
+    /// <summary>Lädt die Unit AUnitName in den Index, wenn sie fehlt; True, wenn sie danach da ist.</summary>
     function EnsureUnit(const AUnitName: string): Boolean;
     /// <summary>Die Datei liegt auf der Platte oder ist im Editor geöffnet.</summary>
     function SourceExists(const AFileName: string): Boolean;
+    /// <summary>Dateien der geladenen Projekte.</summary>
     function ProjectFiles: TArray<string>;
     /// <summary>Begleitdateien zu AFileName (siehe TShellRefactoringServices.CompanionFilesFor); leer ohne.</summary>
     function CompanionFiles(const AFileName: string): TArray<string>;
+    /// <summary>Formatierstil für die Datei AUri.</summary>
     function FormatStyle(const AUri: string): TFormatStyle;
+    /// <summary>Sprachstand für die Datei AUri.</summary>
     function LanguageLevel(const AUri: string): string;
+    /// <summary>Delphi-Version für die Datei AUri.</summary>
     function DelphiVersion(const AUri: string): string;
+    /// <summary>uses-Kontext der Datei AUri; False mit leerem Kontext.</summary>
     function UsesContext(const AUri: string; out AContext: TUsesContext): Boolean;
+    /// <summary>Compilermeldungen zu AFileName.</summary>
     function Messages(const AFileName: string): TArray<TCompilerMessage>;
+    /// <summary>Projekt der Datei AFileName; False ohne.</summary>
     function Project(const AFileName: string; out AProject: TProjectInfo): Boolean;
     /// <summary>Nur Zahlen ins Log, keine Namen und Pfade (#647).</summary>
     procedure Log(const AText: string);
@@ -133,12 +145,18 @@ type
     /// <summary>uses-Umfeld einer Datei; als Wert für Kontexte (geerbte Methoden als Methodenreferenz bringen Free
     /// Pascal zum Absturz).</summary>
     property UsesProvider: TUsesContextProvider read FServices.UsesContextFor;
+    /// <summary>Vorgaben für die Suche fehlender Units.</summary>
     property SetupProvider: TShellMissingUnitSetupFunc read FServices.MissingUnitSetupFor;
+    /// <summary>Regelkontext je Datei.</summary>
     property RuleContextProvider: TRuleContextProvider read FServices.RuleContextFor;
+    /// <summary>Fallenkatalog je Datei.</summary>
     property TrapCatalogProvider: TLspTrapCatalogFunc read FServices.TrapCatalogFor;
+    /// <summary>Gemeinsamer Symbolindex.</summary>
     property Index: ISymbolIndex read FServices.Index;
+    /// <summary>Dokumentspeicher.</summary>
     property Documents: IDocumentStore read FServices.Documents;
   public
+    /// <summary>Teil der Refactorings mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellRefactoringServices);
     /// <summary>Meldet die Befehle des Teils an.</summary>
     procedure Register(ACommands: TLspCommands); virtual; abstract;

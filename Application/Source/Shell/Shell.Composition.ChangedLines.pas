@@ -1,9 +1,11 @@
-﻿unit Shell.Composition.ChangedLines;
-
-// Anfrage atlas/changedLines der Komposition (#2405): Arbeitsordner aus der Datei der Anfrage (Arbeitsbereich zu
-// textDocument.uri), Basis, Tage und Nicht-Übertragenes aus den Feldern base, days und includeUncommitted; die
-// geänderten Zeilen ermittelt Core.ChangedLines über git bzw. svn und TChangedLinesReport schreibt die Antwort.
-// Die Ausnahme der Anfrage (kein Arbeitsbereich, keine Arbeitskopie, Fehler von git) kommt als Fehler des Protokolls.
+﻿/// <summary>Anfrage atlas/changedLines der Komposition: geänderte Zeilen gegenüber einer Basis.</summary>
+/// <remarks>
+/// Anfrage atlas/changedLines der Komposition (#2405): Arbeitsordner aus der Datei der Anfrage (Arbeitsbereich zu
+/// textDocument.uri), Basis, Tage und Nicht-Übertragenes aus den Feldern base, days und includeUncommitted; die
+/// geänderten Zeilen ermittelt Core.ChangedLines über git bzw. svn und TChangedLinesReport schreibt die Antwort.
+/// Die Ausnahme der Anfrage (kein Arbeitsbereich, keine Arbeitskopie, Fehler von git) kommt als Fehler des Protokolls.
+/// </remarks>
+unit Shell.Composition.ChangedLines;
 
 interface
 
@@ -22,6 +24,7 @@ type
   public
     /// <summary>Meldet die Anfrage nebenläufig am Verteiler an.</summary>
     class procedure Attach(ADispatcher: TJsonRpcDispatcher; const AServices: TShellAffectedTestsServices); static;
+    /// <summary>Beantwortet atlas/changedLines mit den Parametern AParams; ACancellation bricht ab.</summary>
     class function Handle(const AServices: TShellAffectedTestsServices; const AParams: TJSONValue;
       const ACancellation: IJsonRpcCancellationToken): TJSONValue; static;
     /// <summary>Basis, Tage und Nicht-Übertragenes aus AParams; ohne Angabe der Abzweig, 30 Tage und mit

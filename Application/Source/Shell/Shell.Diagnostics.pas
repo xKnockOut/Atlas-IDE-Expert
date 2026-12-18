@@ -1,15 +1,16 @@
-﻿unit Shell.Diagnostics;
-
-// Host-Rolle Shell: Anbindung des anonymisierten Diagnoselogs (#647).
-// - Beobachter des Dispatchers: je Anfrage Dauer, Wartezeit, Ergebnis mit
-//   Grundcode, Dokument als Kurz-ID mit Version, Länge und Prüfsumme, Position
-//   als Zahlen und Zustand des Index.
-// - Start und Ende des Serverlaufs mit Grund, Speicher und Threads; bei einer
-//   Exception Klasse und Aufrufstapel (Adressen und Atlas-eigene Routinen aus
-//   der Map-Datei, ohne Dateinamen).
-// - Läufe, die ohne Endzeile aufhörten (Prozess von der IDE beendet oder
-//   abgestürzt), meldet der nächste Start; im Server-Log ebenso (#175).
-// Ordner: %LOCALAPPDATA%\Atlas\Logs\Diagnose, eine Datei je Tag und Prozess.
+﻿/// <summary>Anbindung des anonymisierten Diagnoselogs.</summary>
+/// <remarks>
+/// Host-Rolle Shell: Anbindung des anonymisierten Diagnoselogs (#647).
+/// - Beobachter des Dispatchers: je Anfrage Dauer, Wartezeit, Ergebnis mit
+///   Grundcode, Dokument als Kurz-ID mit Version, Länge und Prüfsumme, Position
+///   als Zahlen und Zustand des Index.
+/// - Start und Ende des Serverlaufs mit Grund, Speicher und Threads; bei einer
+///   Exception Klasse und Aufrufstapel (Adressen und Atlas-eigene Routinen aus
+///   der Map-Datei, ohne Dateinamen).
+/// - Läufe, die ohne Endzeile aufhörten (Prozess von der IDE beendet oder
+///   abgestürzt), meldet der nächste Start; im Server-Log ebenso (#175).
+/// Ordner: %LOCALAPPDATA%\Atlas\Logs\Diagnose, eine Datei je Tag und Prozess.</remarks>
+unit Shell.Diagnostics;
 
 interface
 
@@ -48,19 +49,26 @@ type
     FTimeoutMs: TFunc<Cardinal>;
     /// <summary>Endzeile geschrieben; danach keine Zeilen mehr.</summary>
     FEnded: Boolean;
+    /// <summary>Methodenname ohne Schrägstrich, weil der Filter des Diagnoselogs solche Zeilen verwirft.</summary>
     class function ShortMethod(const AMethod: string): string; static;
+    /// <summary>Zahl der Bibliotheks-Units im Index; neu gezählt nur nach einer Änderung des Index.</summary>
     function LibraryCount: Integer;
+    /// <summary>Ergänzt ARequest um Dokument und Stelle aus AParams.</summary>
     procedure DescribeDocument(const AParams: TJSONValue; var ARequest: TDiagnosticRequest);
+    /// <summary>Zahl der Einträge in AResult; 0 ohne.</summary>
     class function CountOf(const AResult: TJSONValue): Integer; static;
     /// <summary>Zählt AName als beendet; liefert, was danach noch läuft.</summary>
     function EndRunning(const AName: string): string;
+    /// <summary>Setzt Ergebnis bzw. Fehler AError der Anfrage mit ANoteCount Notizen.</summary>
     procedure SetOutcome(var ARequest: TDiagnosticRequest; const AResult: TJSONValue; const AError: Exception;
       ANoteCount: Integer);
+    /// <summary>Ergänzt ARequest um den Stand des Index.</summary>
     procedure AddIndexState(var ARequest: TDiagnosticRequest);
   public
     /// <summary>AFolder: Ordner der Tagesdateien; ATag unterscheidet die Prozesse.</summary>
     constructor Create(const AFolder, ATag: string; const ADocuments: IDocumentStore; const AIndex: ISymbolIndex);
     destructor Destroy; override;
+    /// <summary>Standardordner des Diagnoselogs.</summary>
     class function DefaultFolder: string; static;
     /// <summary>Senke für das Server-Log (--log). Anonymisiert (#647), außer mit ANames (--log-names);
     /// AAnonymizer ist dann nil.</summary>
@@ -72,7 +80,9 @@ type
     class function AddLogFile(ALogger: TLogger; const AFileName, AFallbackTag: string; ANames: Boolean;
       ALevel: TLogLevel; out AAnonymizer: ILogAnonymizer): Boolean; static;
     { IJsonRpcRequestObserver }
+    /// <inheritdoc/>
     procedure Started(const AMethod: string);
+    /// <inheritdoc/>
     procedure Finished(const AMethod: string; const AParams, AResult: TJSONValue; const AError: Exception;
       AQueueMs, AElapsedMs: Int64);
     /// <summary>Startzeile und Meldung früherer Läufe ohne Ende; liefert deren Zahl.</summary>
@@ -84,6 +94,7 @@ type
       const AError: Exception); overload;
     /// <summary>Wie oben ohne Exception (AError = nil).</summary>
     procedure EndRun(AReason: TDiagnosticEndReason; AExitCode: Integer; AMemoryBytes: Int64); overload;
+    /// <summary>Übernimmt Karte, Aufbewahrung und Schalter des Diagnoselogs aus ASettings.</summary>
     procedure ApplySettings(const ASettings: TServerSettings);
     /// <summary>Feste Methodennamen, die "/" enthalten dürfen.</summary>
     procedure AllowMethods(const AMethods: TArray<string>);
@@ -92,6 +103,7 @@ type
     /// <summary>Anonymes Kennzeichen einer Quelldatei für das Diagnoselog (#1094): "unit#N", unter einem
     /// Bibliothekspfad der Unit-Name.</summary>
     function FileLabel(const AFileName: string): string;
+    /// <summary>Diagnoselog.</summary>
     property Log: IDiagnosticLog read FLog;
     /// <summary>Fortschritt des Indexaufbaus in Prozent, -1 ohne Aufbau.</summary>
     property IndexLoading: TFunc<Integer> read FIndexLoading write FIndexLoading;

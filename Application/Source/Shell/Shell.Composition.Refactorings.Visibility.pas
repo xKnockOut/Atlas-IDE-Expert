@@ -1,8 +1,9 @@
-﻿unit Shell.Composition.Refactorings.Visibility;
-
-// Internals-Rolle Shell: „Sichtbarkeit anheben“ und „Eigenschaft anlegen“ (#2108). Die Code-Aktion auf der
-// Deklaration gilt mit refactoring.raiseVisibility; der Befehl für die Vervollständigung liest die Datei der
-// Deklaration auch, wenn sie nicht geöffnet ist (offenes Dokument vor der Platte).
+﻿/// <summary>„Sichtbarkeit anheben“ und „Eigenschaft anlegen“.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: „Sichtbarkeit anheben“ und „Eigenschaft anlegen“ (#2108). Die Code-Aktion auf der
+/// Deklaration gilt mit refactoring.raiseVisibility; der Befehl für die Vervollständigung liest die Datei der
+/// Deklaration auch, wenn sie nicht geöffnet ist (offenes Dokument vor der Platte).</remarks>
+unit Shell.Composition.Refactorings.Visibility;
 
 interface
 
@@ -15,6 +16,7 @@ uses
 type
   TShellVisibilityRefactorings = class(TShellRefactoringPart)
   private
+    /// <summary>Befehl Aktionen zu einem Mitglied: Sichtbarkeit anheben bzw. Eigenschaft anlegen.</summary>
     function MemberActions(const AArguments: TJSONArray): TJSONValue;
   public
     procedure Register(ACommands: TLspCommands); override;

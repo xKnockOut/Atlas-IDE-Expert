@@ -1,7 +1,9 @@
-﻿unit Shell.Composition.Refactorings.Conversions;
-
-// Internals-Rolle Shell: Umwandlungen: Boolean umkehren, lokale Variable und Feld umwandeln, anonyme Methode und
-// Methode umwandeln, Methode ohne Self umwandeln, out-Parameter zum Rückgabewert machen und zurück.
+﻿/// <summary>Umwandlungen: Boolean umkehren, Variable, anonyme Methode, Methodenart und out-Parameter
+/// umwandeln.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Umwandlungen: Boolean umkehren, lokale Variable und Feld umwandeln, anonyme Methode und
+/// Methode umwandeln, Methode ohne Self umwandeln, out-Parameter zum Rückgabewert machen und zurück.</remarks>
+unit Shell.Composition.Refactorings.Conversions;
 
 interface
 
@@ -15,15 +17,25 @@ uses
 type
   TShellConversionRefactorings = class(TShellRefactoringPart)
   private
+    /// <summary>Code-Aktionen „Boolean umkehren“ an APosition der Datei AUri.</summary>
     function InvertBooleanActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
+    /// <summary>Befehl „Boolean umkehren“.</summary>
     function InvertBoolean(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Code-Aktionen „lokale Variable bzw. Feld umwandeln“ an APosition der Datei AUri.</summary>
     function PromoteVariableActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
+    /// <summary>Befehl „lokale Variable bzw. Feld umwandeln“.</summary>
     function PromoteVariable(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Code-Aktionen „anonyme Methode umwandeln“ an APosition der Datei AUri.</summary>
     function AnonymousMethodActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
+    /// <summary>Befehl „anonyme Methode umwandeln“.</summary>
     function AnonymousMethod(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Code-Aktionen „Methodenart umwandeln“ an APosition der Datei AUri.</summary>
     function MethodKindActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
+    /// <summary>Befehl „Methodenart umwandeln“.</summary>
     function MethodKind(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Code-Aktionen „out-Parameter zum Rückgabewert“ an APosition der Datei AUri.</summary>
     function OutToResultActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
+    /// <summary>Befehl „out-Parameter zum Rückgabewert“.</summary>
     function OutToResult(const AArguments: TJSONArray): TJSONValue;
   public
     procedure Register(ACommands: TLspCommands); override;

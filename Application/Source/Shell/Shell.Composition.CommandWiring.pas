@@ -1,8 +1,9 @@
-﻿unit Shell.Composition.CommandWiring;
-
-// Verdrahtung von workspace/executeCommand: Teilwurzel Befehle mit Status- und Server-Diensten, die nur
-// die Teile der Komposition kennen. Closures fragen die Teile erst beim Aufruf, weil IDE, Mitschnitt und
-// Anonymisierer später entstehen.
+﻿/// <summary>Verdrahtung von workspace/executeCommand mit den Status- und Server-Diensten.</summary>
+/// <remarks>
+/// Verdrahtung von workspace/executeCommand: Teilwurzel Befehle mit Status- und Server-Diensten, die nur
+/// die Teile der Komposition kennen. Closures fragen die Teile erst beim Aufruf, weil IDE, Mitschnitt und
+/// Anonymisierer später entstehen.</remarks>
+unit Shell.Composition.CommandWiring;
 
 interface
 

@@ -1,11 +1,13 @@
-﻿unit Shell.Composition.EditorCommands;
-
-// Internals-Rolle Shell: Befehle des Plugins am Editor. Austrittspunkte (#698), neu zugewiesene Variablen (#712),
-// Typ des markierten Ausdrucks (#689), Methodenrümpfe in Deklarationsreihenfolge (#660), Überschreibungen (#768),
-// erfüllte Interface-Methoden (#1785), qualifizierte Namen, Aufzählungswerte, resourcestring (#473),
-// Zeichenkettenliterale, die Einrückung beim Tippen (#1827), gelernte Vorschläge (#1890) und Einfügen als
-// Delphi-Typen (#2558). Die Komposition reicht
-// Dokumente, Index, Quelltext, Namensräume und Einstellungen als Dienste herein.
+﻿/// <summary>Befehle des Plugins am Editor: Austrittspunkte, Typ eines Ausdrucks, Reihenfolge, Literale und
+/// weitere.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Befehle des Plugins am Editor. Austrittspunkte (#698), neu zugewiesene Variablen (#712),
+/// Typ des markierten Ausdrucks (#689), Methodenrümpfe in Deklarationsreihenfolge (#660), Überschreibungen (#768),
+/// erfüllte Interface-Methoden (#1785), qualifizierte Namen, Aufzählungswerte, resourcestring (#473),
+/// Zeichenkettenliterale, die Einrückung beim Tippen (#1827), gelernte Vorschläge (#1890) und Einfügen als
+/// Delphi-Typen (#2558). Die Komposition reicht
+/// Dokumente, Index, Quelltext, Namensräume und Einstellungen als Dienste herein.</remarks>
+unit Shell.Composition.EditorCommands;
 
 interface
 
@@ -57,27 +59,48 @@ type
   TShellEditorCommands = class
   private
     FServices: TShellEditorCommandServices;
+    /// <summary>Liest den Text von AFileName.</summary>
     function ReadText(const AFileName: string; out AText: string): Boolean;
+    /// <summary>Befehl Austrittspunkte einer Routine.</summary>
     function RunExitPoints(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl neu zugewiesene Variablen; ACancellation bricht ab.</summary>
     function RunReassigned(const AArguments: TJSONArray; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    /// <summary>Befehl Typ des markierten Ausdrucks.</summary>
     function RunExpressionType(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Methodenrümpfe in Deklarationsreihenfolge.</summary>
     function RunMethodOrder(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Mitglied verschieben.</summary>
     function RunReorderMember(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Marken für überschriebene Methoden.</summary>
     function RunOverrideMarks(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Methoden der Schnittstellen einer Klasse.</summary>
     function RunInterfaceMethods(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl qualifizierte Namen.</summary>
     function RunQualifiedNames(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Werte eines Aufzählungstyps.</summary>
     function RunEnumValue(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Wert bearbeiten.</summary>
     function RunValueEdit(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Ressourcenstring anlegen.</summary>
     function RunAddResourceString(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Literal als einfacher Text.</summary>
     function RunPlainText(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Text als Literal, mehrzeilig nach Argument.</summary>
     function RunToLiteral(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Einrückung nach Enter; ungültige Argumente als Fehler der Anfrage.</summary>
     function RunSmartIndent(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl nächster gelernter Vorschlag.</summary>
     function RunSuggestNext(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl gelernte Muster auflisten.</summary>
     function RunLearnedPatterns(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Kontext eines Vorschlags.</summary>
     function RunSuggestionContext(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Vorschlag prüfen.</summary>
     function RunCheckSuggestion(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Einfügen als.</summary>
     function RunPasteAs(const AArguments: TJSONArray): TJSONValue;
   public
+    /// <summary>Befehle mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellEditorCommandServices);
     /// <summary>Markierungen im Plugin: Austrittspunkte, neu zugewiesene Variablen, Ausdruckstyp,
     /// Methodenreihenfolge, Überschreibungen.</summary>

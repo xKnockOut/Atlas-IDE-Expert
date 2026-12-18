@@ -1,7 +1,8 @@
-﻿unit Shell.Composition.MethodBreakpoints;
-
-// Internals-Rolle Shell: Befehl des Debuggers für Haltepunkte auf Methoden nach Name oder Muster (#855). Liest nur
-// Index und Dateien; Code-Aktionen gibt es hier keine.
+﻿/// <summary>Befehl des Debuggers für Haltepunkte auf Methoden nach Name oder Muster.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Befehl des Debuggers für Haltepunkte auf Methoden nach Name oder Muster (#855). Liest nur
+/// Index und Dateien; Code-Aktionen gibt es hier keine.</remarks>
+unit Shell.Composition.MethodBreakpoints;
 
 interface
 
@@ -15,7 +16,9 @@ uses
 type
   TShellMethodBreakpoints = class(TShellRefactoringPart)
   private
+    /// <summary>Methoden zu Name oder Muster aus AArguments mit ihren Stellen.</summary>
     function MethodBreakpoints(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Methodenrümpfe von AFileName; offenes Dokument vor der Platte.</summary>
     function BodiesOf(const AFileName: string): TArray<TMethodBody>;
   public
     procedure Register(ACommands: TLspCommands); override;

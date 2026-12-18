@@ -1,11 +1,12 @@
-﻿unit Shell.Composition.Refactorings.Explain;
-
-// Internals-Rolle Shell: „Erklären an der Stelle“ (#2618): meldet den Befehl atlas.server.explainCompilerMessage an
-// (Lsp.CompilerExplain), dazu die sicheren Korrekturen über alle Dateien (#2631, atlas.server.fixCompilerMessages,
-// Lsp.CompilerBulkFix). Quelltext, Regelkatalog und Fallenkatalog des Projekts kommen aus den Diensten des Hosts; die
-// Auswertung macht dieselbe Funktion wie das MCP-Werkzeug explain_compiler_message (TCompilerExplainer). Die
-// Korrekturen sind die des Editors (Editing.CompilerFixes) mit dem Index der Datei: E2003 kennt die Units, die den
-// Namen deklarieren, und ist nur mit genau einer Unit sicher.
+﻿/// <summary>„Erklären an der Stelle“: Befehl atlas.server.explainCompilerMessage mit sicheren Korrekturen.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: „Erklären an der Stelle“ (#2618): meldet den Befehl atlas.server.explainCompilerMessage an
+/// (Lsp.CompilerExplain), dazu die sicheren Korrekturen über alle Dateien (#2631, atlas.server.fixCompilerMessages,
+/// Lsp.CompilerBulkFix). Quelltext, Regelkatalog und Fallenkatalog des Projekts kommen aus den Diensten des Hosts; die
+/// Auswertung macht dieselbe Funktion wie das MCP-Werkzeug explain_compiler_message (TCompilerExplainer). Die
+/// Korrekturen sind die des Editors (Editing.CompilerFixes) mit dem Index der Datei: E2003 kennt die Units, die den
+/// Namen deklarieren, und ist nur mit genau einer Unit sicher.</remarks>
+unit Shell.Composition.Refactorings.Explain;
 
 interface
 
@@ -27,6 +28,7 @@ type
     FBulk: TLspCompilerBulkFix;
     /// <summary>Korrekturen des Editors zu einer Meldung, mit den Units des Index der Datei (E2003).</summary>
     function IndexedFixes(const AText: string; const AQuery: TCompilerFixQuery): TArray<TCompilerSafeFix>;
+    /// <summary>Dienste für die Erklärung: Leser, Korrekturen und Regeln.</summary>
     function Services: TLspCompilerExplainServices;
   public
     destructor Destroy; override;

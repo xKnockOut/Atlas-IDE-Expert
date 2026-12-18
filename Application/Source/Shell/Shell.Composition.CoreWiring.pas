@@ -1,8 +1,9 @@
-﻿unit Shell.Composition.CoreWiring;
-
-// Verdrahtung von Kern, Index und Sitzung: Arbeitsbereiche, Indexplanung und Konfiguration mit den
-// Ereignissen des Dokumentspeichers; Teilwurzel Index und Teilwurzel Sitzung mit dem Diagnoselog am Verteiler.
-// Closures fragen die Teile erst beim Aufruf, weil Code, Analyse und IDE später entstehen.
+﻿/// <summary>Verdrahtung von Kern, Index und Sitzung mit den Ereignissen des Dokumentspeichers.</summary>
+/// <remarks>
+/// Verdrahtung von Kern, Index und Sitzung: Arbeitsbereiche, Indexplanung und Konfiguration mit den
+/// Ereignissen des Dokumentspeichers; Teilwurzel Index und Teilwurzel Sitzung mit dem Diagnoselog am Verteiler.
+/// Closures fragen die Teile erst beim Aufruf, weil Code, Analyse und IDE später entstehen.</remarks>
+unit Shell.Composition.CoreWiring;
 
 interface
 

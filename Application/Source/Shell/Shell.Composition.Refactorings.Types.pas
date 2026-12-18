@@ -1,8 +1,9 @@
-﻿unit Shell.Composition.Refactorings.Types;
-
-// Internals-Rolle Shell: Refactorings an Typen und Routinen: Typ-Alias einführen und auflösen, Namenstabellen zu
-// Aufzählungen anlegen und nachziehen, Überladung anlegen, Typ ändern über den Datenfluss (#2153; die Kanten
-// kommen aus Lsp.DataFlow, die Prüfung danach aus den Regeln der Gruppe „Compiler vorab“).
+﻿/// <summary>Refactorings an Typen und Routinen: Typ-Alias, Namenstabellen, Überladung und Typ ändern.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Refactorings an Typen und Routinen: Typ-Alias einführen und auflösen, Namenstabellen zu
+/// Aufzählungen anlegen und nachziehen, Überladung anlegen, Typ ändern über den Datenfluss (#2153; die Kanten
+/// kommen aus Lsp.DataFlow, die Prüfung danach aus den Regeln der Gruppe „Compiler vorab“).</remarks>
+unit Shell.Composition.Refactorings.Types;
 
 interface
 
@@ -18,17 +19,29 @@ uses
 type
   TShellTypeRefactorings = class(TShellRefactoringPart)
   private
+    /// <summary>Code-Aktionen zum Typ-Alias an APosition der Datei AUri.</summary>
     function TypeAliasActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
+    /// <summary>Befehl „Typ-Alias einführen“.</summary>
     function TypeAlias(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl „Typ-Alias auflösen“.</summary>
     function InlineTypeAlias(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Code-Aktionen zu Namenstabellen von Aufzählungen an APosition.</summary>
     function EnumTableActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
+    /// <summary>Befehl „Namenstabelle anlegen“.</summary>
     function EnumTable(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl „Namenstabellen nachziehen“.</summary>
     function EnumTablesSync(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Code-Aktionen „Überladung anlegen“ an APosition.</summary>
     function OverloadActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
+    /// <summary>Befehl „Überladung anlegen“.</summary>
     function CreateOverload(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Code-Aktionen „Typ ändern“ an APosition.</summary>
     function ChangeTypeActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
+    /// <summary>Kontext für „Typ ändern“ in der Datei AUri mit dem Namensauflöser AResolver.</summary>
     function ChangeTypeContext(const AUri: string; AResolver: TNameResolver): TChangeTypeProtocolContext;
+    /// <summary>Befehl „Typ ändern“ vorbereiten.</summary>
     function ChangeTypePrepare(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl „Typ ändern“.</summary>
     function ChangeType(const AArguments: TJSONArray): TJSONValue;
   public
     procedure Register(ACommands: TLspCommands); override;

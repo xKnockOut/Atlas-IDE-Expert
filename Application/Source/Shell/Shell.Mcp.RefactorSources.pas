@@ -1,8 +1,9 @@
-﻿unit Shell.Mcp.RefactorSources;
-
-// Host-Rolle Shell: MCP-Modus (--mcp, #48), Anbindung des Werkzeugs refactor (#2150) an die Projektgruppe: Dienste
-// des TMcpRefactorHost aus Einstellungen, Projekt und Namensregeln der Arbeitsbereiche sowie Anlegen und Löschen von
-// Dateien für die Bearbeitungswerkzeuge.
+﻿/// <summary>MCP-Modus: Anbindung des Werkzeugs refactor an die Projektgruppe.</summary>
+/// <remarks>
+/// Host-Rolle Shell: MCP-Modus (--mcp, #48), Anbindung des Werkzeugs refactor (#2150) an die Projektgruppe: Dienste
+/// des TMcpRefactorHost aus Einstellungen, Projekt und Namensregeln der Arbeitsbereiche sowie Anlegen und Löschen von
+/// Dateien für die Bearbeitungswerkzeuge.</remarks>
+unit Shell.Mcp.RefactorSources;
 
 interface
 

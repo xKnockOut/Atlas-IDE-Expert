@@ -1,8 +1,9 @@
-﻿unit Shell.Composition.Session;
-
-// Teilwurzel Sitzung der Komposition: Diagnoselog als Beobachter des Verteilers (#647), Wächter des
-// Editor-Prozesses (#283), Name des Clients (#62), Grund für das Ende und Zeitlimit der Anfragen. Run führt die
-// Verbindung mit Start- und Endzeile des Diagnoselogs.
+﻿/// <summary>Teilwurzel Sitzung der Komposition: Diagnoselog, Wächter des Editor-Prozesses, Client und Ende.</summary>
+/// <remarks>
+/// Teilwurzel Sitzung der Komposition: Diagnoselog als Beobachter des Verteilers (#647), Wächter des
+/// Editor-Prozesses (#283), Name des Clients (#62), Grund für das Ende und Zeitlimit der Anfragen. Run führt die
+/// Verbindung mit Start- und Endzeile des Diagnoselogs.</remarks>
+unit Shell.Composition.Session;
 
 interface
 
@@ -51,8 +52,11 @@ type
     FEndReason: TDiagnosticEndReason;
     /// <summary>Zuletzt gesetztes Zeitlimit für Anfragen, für die Einordnung als timeout.</summary>
     FRequestTimeout: Cardinal;
+    /// <summary>Zeitlimit je Anfrage in Millisekunden.</summary>
     function CurrentRequestTimeout: Cardinal;
+    /// <summary>Zahl der Projekte, deren Index noch entsteht.</summary>
     function IndexLoading: Integer;
+    /// <summary>Der Editor-Prozess AProcessId ist beendet: ins Log und den Server beenden.</summary>
     procedure ParentExited(AProcessId: Cardinal);
   public
     /// <summary>Legt das Diagnoselog an und meldet es als Beobachter am Verteiler an.</summary>
@@ -71,11 +75,15 @@ type
     procedure ApplySettings(const ASettings: TServerSettings);
     /// <summary>Führt die Verbindung mit Start- und Endzeile im Diagnoselog; liefert den Exit-Code.</summary>
     function Run(AConnection: TJsonRpcConnection; ALifecycle: TLspLifecycle): Integer;
+    /// <summary>Prozess-ID des Editors aus initialize.</summary>
     property ClientProcessId: Cardinal read FClientProcessId write FClientProcessId;
+    /// <summary>Name des Clients aus initialize.</summary>
     property ClientName: string read FClientName write FClientName;
+    /// <summary>Grund für das Ende des Servers.</summary>
     property EndReason: TDiagnosticEndReason read FEndReason write FEndReason;
     /// <summary>Zuletzt gesetztes Zeitlimit für Anfragen.</summary>
     property RequestTimeout: Cardinal read FRequestTimeout;
+    /// <summary>Diagnoselog.</summary>
     property Diagnostics: TShellDiagnostics read FDiagnostics;
   end;
 

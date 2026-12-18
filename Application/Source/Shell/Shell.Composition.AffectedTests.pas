@@ -1,7 +1,8 @@
-﻿unit Shell.Composition.AffectedTests;
-
-// Anfrage atlas/affectedTests der Komposition: Arbeitsordner und Vergleichsbasis aus der Anfrage, Projektdateien,
-// Testprogramme und Optionen wie atlas/impact, Analyse über git bzw. svn.
+﻿/// <summary>Anfrage atlas/affectedTests der Komposition: betroffene Tests einer Änderung über git bzw. svn.</summary>
+/// <remarks>
+/// Anfrage atlas/affectedTests der Komposition: Arbeitsordner und Vergleichsbasis aus der Anfrage, Projektdateien,
+/// Testprogramme und Optionen wie atlas/impact, Analyse über git bzw. svn.</remarks>
+unit Shell.Composition.AffectedTests;
 
 interface
 
@@ -53,6 +54,7 @@ type
   public
     /// <summary>Meldet die Anfrage nebenläufig am Verteiler an.</summary>
     class procedure Attach(ADispatcher: TJsonRpcDispatcher; const AServices: TShellAffectedTestsServices); static;
+    /// <summary>Beantwortet atlas/affectedTests mit den Parametern AParams; ACancellation bricht ab.</summary>
     class function Handle(const AServices: TShellAffectedTestsServices; const AParams: TJSONValue;
       const ACancellation: IJsonRpcCancellationToken): TJSONValue; static;
     /// <summary>Arbeitsordner des Arbeitsbereichs zu AUri und Vergleichsbasis, Ungespeichertes und Tiefe aus der

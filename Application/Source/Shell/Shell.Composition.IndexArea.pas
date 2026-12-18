@@ -1,10 +1,12 @@
-﻿unit Shell.Composition.IndexArea;
-
-// Teilwurzel Index der Komposition: gemeinsamer Symbolindex aller Ordner, Uses-Graph (#64), Declared(X) in {$IF}
-// (#847), die Ordner des Arbeitsbereichs vom Client und die Ereignisse des Indexaufbaus (Projekt geladen,
-// Stufe fertig). Dazu die Ersatz-Units der IDE (atlas/ideMembers) und der Index für Hover, Vervollständigung und
-// Parameterhilfe, der sie zum gemeinsamen Index hinzunimmt. Wer außerhalb auf Namespaces oder Bibliotheksordner hört,
-// bekommt sie über die Dienste.
+﻿/// <summary>Teilwurzel Index der Komposition: Symbolindex, Uses-Graph, Ordner des Arbeitsbereichs und
+/// Indexereignisse.</summary>
+/// <remarks>
+/// Teilwurzel Index der Komposition: gemeinsamer Symbolindex aller Ordner, Uses-Graph (#64), Declared(X) in {$IF}
+/// (#847), die Ordner des Arbeitsbereichs vom Client und die Ereignisse des Indexaufbaus (Projekt geladen,
+/// Stufe fertig). Dazu die Ersatz-Units der IDE (atlas/ideMembers) und der Index für Hover, Vervollständigung und
+/// Parameterhilfe, der sie zum gemeinsamen Index hinzunimmt. Wer außerhalb auf Namespaces oder Bibliotheksordner hört,
+/// bekommt sie über die Dienste.</remarks>
+unit Shell.Composition.IndexArea;
 
 interface
 
@@ -56,10 +58,16 @@ type
     FFolders: TLspWorkspaceFolders;
     FIdeUnits: TIdeUnits;
     FEditorIndex: ISymbolIndex;
+    /// <summary>Übernimmt hinzugefügte und entfernte Ordner des Arbeitsbereichs.</summary>
     procedure FoldersChanged(const AAdded, ARemoved: TArray<TWorkspaceFolder>);
+    /// <summary>Namespaces und Bibliothekswurzeln aller Projekte.</summary>
     procedure CollectNamespaces(out ANamespaces, ALibraryRoots: TArray<string>);
+    /// <summary>Setzt die Namespaces für die Features; der Uses-Graph wird nur bei Änderung neu gebaut.</summary>
     procedure ApplyNamespaces(const ANamespaces: TArray<string>);
+    /// <summary>Verbirgt die Units aus den Suchpfaden im Log.</summary>
     procedure HideIndexedUnits;
+    /// <summary>Prüft die Meldungen in atlas.json, die den Index brauchen, später in der Nachrichtenschleife
+    /// neu.</summary>
     procedure RevalidateLater;
   public
     /// <summary>Legt Index und Uses-Graph an, meldet Declared(X) an und hängt die Ordner an den Verteiler.</summary>
@@ -71,7 +79,9 @@ type
     procedure ProjectLoaded;
     /// <summary>Eine Stufe des Indexaufbaus ist fertig (AProjectStage: die Projektstufe).</summary>
     procedure IndexStageDone(AProjectStage: Boolean);
+    /// <summary>Gemeinsamer Symbolindex.</summary>
     property Index: ISymbolIndex read FIndex;
+    /// <summary>Uses-Graph.</summary>
     property UsesGraph: TUsesGraphService read FUsesGraph;
     /// <summary>Ersatz-Units der IDE für Units ohne Quelltext.</summary>
     property IdeUnits: TIdeUnits read FIdeUnits;

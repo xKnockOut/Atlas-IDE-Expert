@@ -1,10 +1,11 @@
-﻿unit Shell.Composition.CoveredBy;
-
-// Anfrage atlas/coveredBy der Komposition (#1778): Tests je Methode einer Unit. Projektdateien, Testprogramme,
-// Testunits und Optionen wie atlas/affectedTests; Tiefe und private Methoden aus der Anfrage, der Text der Unit aus
-// der Anfrage (Puffer des Editors) oder wie jede andere Datei gelesen.
-// Anfrage atlas/untestedMethods (#1783): ungetestete Methoden aller Units des Projekts der Datei textDocument.
-// Anfrage atlas/testProfile (#2627): Units und Methoden, die eine Testmethode bis zur Tiefe erreicht.
+﻿/// <summary>Anfrage atlas/coveredBy der Komposition: Tests je Methode einer Unit.</summary>
+/// <remarks>
+/// Anfrage atlas/coveredBy der Komposition (#1778): Tests je Methode einer Unit. Projektdateien, Testprogramme,
+/// Testunits und Optionen wie atlas/affectedTests; Tiefe und private Methoden aus der Anfrage, der Text der Unit aus
+/// der Anfrage (Puffer des Editors) oder wie jede andere Datei gelesen.
+/// Anfrage atlas/untestedMethods (#1783): ungetestete Methoden aller Units des Projekts der Datei textDocument.
+/// Anfrage atlas/testProfile (#2627): Units und Methoden, die eine Testmethode bis zur Tiefe erreicht.</remarks>
+unit Shell.Composition.CoveredBy;
 
 interface
 
@@ -22,6 +23,7 @@ type
   public
     /// <summary>Meldet die Anfrage nebenläufig am Verteiler an.</summary>
     class procedure Attach(ADispatcher: TJsonRpcDispatcher; const AServices: TShellAffectedTestsServices); static;
+    /// <summary>Beantwortet atlas/coveredBy mit den Parametern AParams; ACancellation bricht ab.</summary>
     class function Handle(const AServices: TShellAffectedTestsServices; const AParams: TJSONValue;
       const ACancellation: IJsonRpcCancellationToken): TJSONValue; static;
     /// <summary>atlas/untestedMethods: Units des Projekts der Datei textDocument.</summary>

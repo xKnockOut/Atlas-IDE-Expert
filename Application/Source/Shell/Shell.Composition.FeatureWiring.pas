@@ -1,7 +1,9 @@
-﻿unit Shell.Composition.FeatureWiring;
-
-// Verdrahtung der Features: Teilwurzeln Bearbeiten, Code, Analyse und IDE. Closures fragen die Teile
-// erst beim Aufruf, weil Kern, Index und IDE in anderer Reihenfolge entstehen, als die Features sie brauchen.
+﻿/// <summary>Verdrahtung der Features: Teilwurzeln Bearbeiten, Code, Analyse und IDE.</summary>
+/// <remarks>
+/// Verdrahtung der Features: Teilwurzeln Bearbeiten, Code, Analyse und IDE. Closures fragen die Teile
+/// erst beim Aufruf, weil Kern, Index und IDE in anderer Reihenfolge entstehen, als die Features sie brauchen.
+/// </remarks>
+unit Shell.Composition.FeatureWiring;
 
 interface
 

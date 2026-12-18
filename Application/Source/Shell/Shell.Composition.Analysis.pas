@@ -1,9 +1,11 @@
-﻿unit Shell.Composition.Analysis;
-
-// Internals-Rolle Shell: Analysen am Quelltext. Signaturhilfe, Hierarchien, Auswirkungen, Datenfluss (#690),
-// Zugriffsketten (#865), Implementierungen, Inlay-Hinweise, Code-Linsen, Code-Metriken (#66), TODO-Übersicht
-// (#68) und semantische Hervorhebung. Die Komposition reicht Dokumente, Index, Quelltext, Projektdateien und
-// die Einstellungen der Arbeitsbereiche als Dienste herein.
+﻿/// <summary>Analysen am Quelltext: Signaturhilfe, Hierarchien, Auswirkungen, Datenfluss, Inlay-Hinweise, Code-Linsen
+/// und Metriken.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Analysen am Quelltext. Signaturhilfe, Hierarchien, Auswirkungen, Datenfluss (#690),
+/// Zugriffsketten (#865), Implementierungen, Inlay-Hinweise, Code-Linsen, Code-Metriken (#66), TODO-Übersicht
+/// (#68) und semantische Hervorhebung. Die Komposition reicht Dokumente, Index, Quelltext, Projektdateien und
+/// die Einstellungen der Arbeitsbereiche als Dienste herein.</remarks>
+unit Shell.Composition.Analysis;
 
 interface
 
@@ -72,10 +74,15 @@ type
     FSemanticTokens: TLspSemanticTokens;
     /// <summary>Quelltext über den Dienst; als eigene Methode an alle Leser mit ihren eigenen Typen.</summary>
     function ReadText(const AFileName: string; out AText: string): Boolean;
+    /// <summary>Namespaces des Projekts aus der Auswirkungsanalyse.</summary>
     function GetNamespaces: TArray<string>;
+    /// <summary>Legt die Ansichten an, die Verweise auswerten (Signaturhilfe, Hierarchien, Auswirkungen und
+    /// weitere).</summary>
     procedure CreateReferenceViews;
+    /// <summary>Legt die Ansichten im Editor an (Inlay-Hinweise, Code-Linsen, Metriken und weitere).</summary>
     procedure CreateEditorViews;
   public
+    /// <summary>Analysen mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellAnalysisServices);
     destructor Destroy; override;
     /// <summary>Anfragen der Analysen am Dispatcher.</summary>

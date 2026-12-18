@@ -1,17 +1,19 @@
-﻿unit Shell.Update;
-
-// Host-Rolle Shell von AtlasUpdate.exe (#1519): Befehlszeile lesen, das
-// Update-System aus den Windows-Adaptern zusammensetzen und den Befehl
-// ausführen.
-// - prepare: unsichtbar aus der laufenden IDE; Stand in state.json.
-// - apply: sichtbare Konsole nach dem Schließen der IDE; Ergebnis in
-//   result.json. Ist der Atlas-Ordner nicht beschreibbar, wird nicht erhöht
-//   neu gestartet: Ein anderes Administratorkonto hätte ein anderes
-//   HKEY_CURRENT_USER und träfe die Known Packages des Benutzers nicht. Das
-//   Ergebnis ist dann elevation, und das Plugin rät zur Installation unter
-//   %LOCALAPPDATA%\Programs\Atlas.
-// - install: Erstinstallation aus dem entpackten Paket (Update.Install).
-// Die Adapter setzt Shell.Update.System zusammen.
+﻿/// <summary>Einstieg von AtlasUpdate: Befehlszeile lesen, Update-System zusammensetzen und den Befehl
+/// ausführen.</summary>
+/// <remarks>
+/// Host-Rolle Shell von AtlasUpdate.exe (#1519): Befehlszeile lesen, das
+/// Update-System aus den Windows-Adaptern zusammensetzen und den Befehl
+/// ausführen.
+/// - prepare: unsichtbar aus der laufenden IDE; Stand in state.json.
+/// - apply: sichtbare Konsole nach dem Schließen der IDE; Ergebnis in
+///   result.json. Ist der Atlas-Ordner nicht beschreibbar, wird nicht erhöht
+///   neu gestartet: Ein anderes Administratorkonto hätte ein anderes
+///   HKEY_CURRENT_USER und träfe die Known Packages des Benutzers nicht. Das
+///   Ergebnis ist dann elevation, und das Plugin rät zur Installation unter
+///   %LOCALAPPDATA%\Programs\Atlas.
+/// - install: Erstinstallation aus dem entpackten Paket (Update.Install).
+/// Die Adapter setzt Shell.Update.System zusammen.</remarks>
+unit Shell.Update;
 
 interface
 

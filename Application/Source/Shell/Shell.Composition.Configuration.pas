@@ -1,8 +1,9 @@
-﻿unit Shell.Composition.Configuration;
-
-// Internals-Rolle Shell: Einstellungsdateien (#227). Die globale settings.json und die atlas.json der Ordner
-// beobachtet der Server selbst, weil die RAD-Studio-IDE keine Dateiänderungen meldet; Editor-Einstellungen aus
-// didChangeConfiguration und offene Einstellungsdateien ohne Ordner kommen hier an.
+﻿/// <summary>Einstellungsdateien: beobachtet settings.json und die atlas.json der Ordner selbst.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Einstellungsdateien (#227). Die globale settings.json und die atlas.json der Ordner
+/// beobachtet der Server selbst, weil die RAD-Studio-IDE keine Dateiänderungen meldet; Editor-Einstellungen aus
+/// didChangeConfiguration und offene Einstellungsdateien ohne Ordner kommen hier an.</remarks>
+unit Shell.Composition.Configuration;
 
 interface
 
@@ -40,8 +41,11 @@ type
     FLooseConfiguration: TWorkspaceConfiguration;
     /// <summary>Meldungen der globalen Datei ins Log: Projekt-Schlüssel und fehlende Delphi-Version.</summary>
     procedure LogGlobalIssues(const AText: string);
+    /// <summary>Übernimmt die Editor-Einstellungen aus workspace/didChangeConfiguration in alle
+    /// Arbeitsbereiche.</summary>
     procedure DidChangeConfiguration(const AParams: TJSONValue);
   public
+    /// <summary>Einstellungen mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellConfigurationServices);
     destructor Destroy; override;
     /// <summary>Meldet didChangeConfiguration am Dispatcher an.</summary>
@@ -56,11 +60,13 @@ type
     procedure LoadGlobalSettings;
     /// <summary>Beobachtet die globale Datei und die Einstellungsdateien aller Ordner.</summary>
     procedure UpdateWatchedFiles;
+    /// <summary>True, wenn AFileName die globale Einstellungsdatei ist.</summary>
     function IsGlobalSettingsFile(const AFileName: string): Boolean;
     /// <summary>atlas.json von außen geändert (#227, etwa im Dialog des Plugins): ohne Neustart übernehmen.</summary>
     procedure FileChanged(const AFileName: string);
     /// <summary>Offene Einstellungsdatei geändert: an ihren Ordner, sonst an die Einstellungen ohne Ordner.</summary>
     procedure DocumentEvent(AKind: TDocumentEventKind; const ADocument: ITextDocument);
+    /// <summary>Pfad der globalen Einstellungsdatei; '' ohne.</summary>
     property GlobalSettingsFile: string read FGlobalSettingsFile;
   end;
 

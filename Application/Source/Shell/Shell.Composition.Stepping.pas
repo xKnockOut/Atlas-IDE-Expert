@@ -1,9 +1,11 @@
-﻿unit Shell.Composition.Stepping;
-
-// Internals-Rolle Shell: Befehle für den Debugger des Plugins: gezielt hineinspringen (#836), Schrittfilter (#850),
-// „Warum bin ich hier?“ (#1878), Variablen beim Halt samt Klasse und Unit (#853, #2550), kommende Bedingungen
-// (#2169), Haltepunkte, die nicht greifen werden (#577), und die Parameter einer Routine für das Fenster
-// „Aufrufstapel“ (#843). Sie lesen nur; Code-Aktionen gibt es hier keine.
+﻿/// <summary>Befehle für den Debugger des Plugins: Hineinspringen, Schrittfilter, Bedingungen, Variablen und
+/// Haltepunkte.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Befehle für den Debugger des Plugins: gezielt hineinspringen (#836), Schrittfilter (#850),
+/// „Warum bin ich hier?“ (#1878), Variablen beim Halt samt Klasse und Unit (#853, #2550), kommende Bedingungen
+/// (#2169), Haltepunkte, die nicht greifen werden (#577), und die Parameter einer Routine für das Fenster
+/// „Aufrufstapel“ (#843). Sie lesen nur; Code-Aktionen gibt es hier keine.</remarks>
+unit Shell.Composition.Stepping;
 
 interface
 
@@ -24,17 +26,30 @@ type
 
   TShellStepping = class(TShellRefactoringPart)
   private
+    /// <summary>Liest den Text von AFileName.</summary>
     function ReadFile(const AFileName: string; out AText: string): Boolean;
+    /// <summary>Befehl Ziele zum gezielten Hineinspringen in einer Zeile.</summary>
     function StepTargets(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Schrittfilter am Halt.</summary>
     function StepFilter(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Schrittfilter für Zeile ALine der Datei AUri, auch wenn der Editor sie noch nicht geöffnet
+    /// hat.</summary>
     function StepFilterOfFile(const AUri: string; ALine: Integer): TJSONObject;
+    /// <summary>Befehl Zahl der Treffer je Muster des Schrittfilters.</summary>
     function StepFilterCounts(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Antwort mit den Bedingungen aus ABuild zu URI und Zeile aus AArguments.</summary>
     function ConditionAnswer(const AArguments: TJSONArray; const ABuild: TShellConditionBuild): TJSONObject;
+    /// <summary>Befehl „Warum bin ich hier?“: umschließende Bedingungen.</summary>
     function EnclosingConditions(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Variablen beim Halt.</summary>
     function DebugVariables(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Parameter der Routine am Halt.</summary>
     function RoutineParameters(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Bedingungen der nächsten Zeilen.</summary>
     function UpcomingConditions(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Haltepunkte prüfen.</summary>
     function BreakpointCheck(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Prüfung der Haltepunkte in den Zeilen ALines der Datei AUri.</summary>
     function BreakpointCheckFile(const AUri: string; const ALines: TArray<Integer>): TJSONObject;
   public
     procedure Register(ACommands: TLspCommands); override;

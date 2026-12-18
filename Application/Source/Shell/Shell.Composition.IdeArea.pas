@@ -1,7 +1,8 @@
-﻿unit Shell.Composition.IdeArea;
-
-// Teilwurzel IDE der Komposition: Nachrichten aus der IDE (Shell.Composition.Ide), Dateiänderungen von außen
-// und Tipp-Pause (Shell.Composition.FileChanges, #492) und die gemerkte Projektwahl über Neustarts (#46).
+﻿/// <summary>Teilwurzel IDE der Komposition: Nachrichten aus der IDE, Dateiänderungen und Projektwahl.</summary>
+/// <remarks>
+/// Teilwurzel IDE der Komposition: Nachrichten aus der IDE (Shell.Composition.Ide), Dateiänderungen von außen
+/// und Tipp-Pause (Shell.Composition.FileChanges, #492) und die gemerkte Projektwahl über Neustarts (#46).</remarks>
+unit Shell.Composition.IdeArea;
 
 interface
 
@@ -46,10 +47,15 @@ type
     FIde: TShellIde;
     /// <summary>Gemerkte Projektwahl über Neustarts (#46): selectBuild je Projekt, selectProject je Ordner.</summary>
     FSelection: TProjectSelection;
+    /// <summary>Dienste für die Dateiänderungen.</summary>
     function FileChangesServices: TShellFileChangesServices;
+    /// <summary>Dienste für die Nachrichten aus der IDE.</summary>
     function IdeServices: TShellIdeServices;
+    /// <summary>Lässt die Syntaxprüfung später neu laufen.</summary>
     procedure RefreshLater;
+    /// <summary>Meldet der Projektprüfung, dass getippt wurde.</summary>
     procedure Typed;
+    /// <summary>Meldet der Projektprüfung die betroffenen Dateien AFiles.</summary>
     procedure Affected(const AFiles: TArray<string>);
   public
     /// <summary>Legt Dateiänderungen, IDE und Projektwahl an und meldet beide am Verteiler an.</summary>
@@ -59,8 +65,11 @@ type
     /// <summary>Formatfunktionen für format-args: Vorgaben, "formatMethods" aus den Einstellungen und die
     /// des IDE-Projekts der Datei.</summary>
     function FormatRoutinesFor(const AUri: string): TArray<TFormatRoutine>;
+    /// <summary>Dateiänderungen.</summary>
     property FileChanges: TShellFileChanges read FFileChanges;
+    /// <summary>Nachrichten aus der IDE.</summary>
     property Ide: TShellIde read FIde;
+    /// <summary>Gemerkte Projektwahl.</summary>
     property Selection: TProjectSelection read FSelection;
   end;
 

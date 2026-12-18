@@ -1,8 +1,9 @@
-﻿unit Shell.Composition.Settings;
-
-// Internals-Rolle Shell: wirksame Einstellungen je Datei. Die Ebenen globale Datei und Editor stehen
-// hier; ohne Arbeitsbereich gelten sie allein (FLooseSettings), sonst die Einstellungen des Arbeitsbereichs.
-// Liest unter der Sperre des Registers der Arbeitsbereiche, weil Anfrage-Threads fragen.
+﻿/// <summary>Wirksame Einstellungen je Datei aus globaler Datei, Editor und Arbeitsbereich.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: wirksame Einstellungen je Datei. Die Ebenen globale Datei und Editor stehen
+/// hier; ohne Arbeitsbereich gelten sie allein (FLooseSettings), sonst die Einstellungen des Arbeitsbereichs.
+/// Liest unter der Sperre des Registers der Arbeitsbereiche, weil Anfrage-Threads fragen.</remarks>
+unit Shell.Composition.Settings;
 
 interface
 
@@ -32,6 +33,8 @@ type
     FClientLocale: string;
     procedure SetLoose(const ASettings: TServerSettings);
   public
+    /// <summary>Einstellungen über den Arbeitsbereichen AWorkspaces; ALanguageLevelFor liefert den Sprachstand je
+    /// Datei.</summary>
     constructor Create(AWorkspaces: TShellWorkspaceRegistry; const ALanguageLevelFor: TShellSettingsLanguageFunc);
     /// <summary>Einstellungen des Arbeitsbereichs zur Datei, ohne Arbeitsbereich global und Editor. Sperrt
     /// selbst und liefert eine Kopie.</summary>
@@ -52,16 +55,22 @@ type
     /// <summary>Sprache des Clients aus initialize (#1458); gilt ab dem nächsten Berechnen von Loose, daher vor
     /// SetEditorSettings setzen.</summary>
     procedure SetClientLocale(const ALocale: string);
+    /// <summary>Einstellungen der Hervorhebungen für die Datei AUri.</summary>
     function Highlight(const AUri: string): THighlightSettings;
     /// <summary>Inlay-Hinweise; die Marke „braucht kein Self“ (#686) hängt an der Umwandlung, nicht an inlayHints.
     /// </summary>
     function InlayHints(const AUri: string): TInlayHintSettings;
+    /// <summary>Einstellungen der Hinweise für die Datei AUri.</summary>
     function Hints(const AUri: string): THintSettings;
+    /// <summary>Einstellungen der Refactorings für die Datei AUri.</summary>
     function Refactoring(const AUri: string): TRefactoringSettings;
+    /// <summary>Einstellungen der Vervollständigung für die Datei AUri.</summary>
     function Completion(const AUri: string): TCompletionSettings;
+    /// <summary>Einstellungen der Verweise für die Datei AUri.</summary>
     function References(const AUri: string): TReferenceSettings;
     /// <summary>Zeichenketten-Stil; AMultiline, wenn der Sprachstand mehrzeilige Literale kennt.</summary>
     function StringLiteral(const AUri: string; out AMultiline: Boolean): TStringLiteralSettings;
+    /// <summary>Inhalt der globalen Einstellungsdatei.</summary>
     property GlobalSettings: string read FGlobalSettings;
   end;
 

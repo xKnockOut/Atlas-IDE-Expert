@@ -1,9 +1,11 @@
-﻿unit Shell.Composition.Refactorings;
-
-// Internals-Rolle Shell: Fassade der Refactorings des Servers. Legt die Teile an, meldet ihre Befehle an und liefert
-// ihre Code-Aktionen in fester Reihenfolge (so stehen sie im Menü des Editors). Auch die Befehle des Debuggers
-// (Shell.Composition.Stepping, Shell.Composition.MethodBreakpoints) laufen hierüber, sie brauchen dieselben Dienste,
-// ebenso der Profiler (Shell.Composition.Profiler), den StopForeignWork beim Ende des Servers zuerst anhält.
+﻿/// <summary>Fassade der Refactorings des Servers: legt die Teile an, meldet ihre Befehle an und liefert ihre
+/// Code-Aktionen.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Fassade der Refactorings des Servers. Legt die Teile an, meldet ihre Befehle an und liefert
+/// ihre Code-Aktionen in fester Reihenfolge (so stehen sie im Menü des Editors). Auch die Befehle des Debuggers
+/// (Shell.Composition.Stepping, Shell.Composition.MethodBreakpoints) laufen hierüber, sie brauchen dieselben Dienste,
+/// ebenso der Profiler (Shell.Composition.Profiler), den StopForeignWork beim Ende des Servers zuerst anhält.</remarks>
+unit Shell.Composition.Refactorings;
 
 interface
 
@@ -21,6 +23,7 @@ type
     /// <summary>Einer der Teile (nicht besitzend).</summary>
     FProfiler: TShellProfiler;
   public
+    /// <summary>Refactorings mit den Diensten AServices; legt alle Teile an.</summary>
     constructor Create(const AServices: TShellRefactoringServices);
     destructor Destroy; override;
     procedure Register(ACommands: TLspCommands); override;

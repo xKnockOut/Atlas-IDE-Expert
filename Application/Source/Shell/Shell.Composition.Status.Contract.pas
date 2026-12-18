@@ -1,8 +1,9 @@
-﻿unit Shell.Composition.Status.Contract;
-
-// Internals-Rolle Shell: Dienste, die Status, Fehlerbericht und Diagnosepaket (Shell.Composition.Status) von der
-// Komposition bekommen. Eigene Unit, damit die Verdrahtung die Dienste füllen kann, ohne den Statusbericht
-// selbst zu kennen.
+﻿/// <summary>Dienste, die Status, Fehlerbericht und Diagnosepaket von der Komposition bekommen.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Dienste, die Status, Fehlerbericht und Diagnosepaket (Shell.Composition.Status) von der
+/// Komposition bekommen. Eigene Unit, damit die Verdrahtung die Dienste füllen kann, ohne den Statusbericht
+/// selbst zu kennen.</remarks>
+unit Shell.Composition.Status.Contract;
 
 interface
 

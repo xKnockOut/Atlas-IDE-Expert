@@ -1,9 +1,10 @@
-﻿unit Shell.Composition.UnitSearch;
-
-// Internals-Rolle Shell: Daten des Fensters „Units suchen“ im Plugin (#777). Units des Index, Projekte der
-// Arbeitsbereiche, Vorfahren, Text, Änderungszeit, Git-Zustand und uses-Umfeld einer Datei. Die Komposition
-// reicht Index, Arbeitsbereiche (unter ihrer Sperre), Quelltext, uses-Umfeld und Prozessstarter als Dienste
-// herein.
+﻿/// <summary>Daten des Fensters „Units suchen“ im Plugin.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Daten des Fensters „Units suchen“ im Plugin (#777). Units des Index, Projekte der
+/// Arbeitsbereiche, Vorfahren, Text, Änderungszeit, Git-Zustand und uses-Umfeld einer Datei. Die Komposition
+/// reicht Index, Arbeitsbereiche (unter ihrer Sperre), Quelltext, uses-Umfeld und Prozessstarter als Dienste
+/// herein.</remarks>
+unit Shell.Composition.UnitSearch;
 
 interface
 
@@ -39,15 +40,24 @@ type
   private
     FServices: TShellUnitSearchServices;
     FUnitSearch: TUnitSearch;
+    /// <summary>Daten für die Suche in AContext.</summary>
     function Context(out AContext: TUnitSearchContext): Boolean;
+    /// <summary>Projekte der Arbeitsbereiche.</summary>
     function Projects: TArray<TUnitSearchProject>;
+    /// <summary>Vorfahren des Typs AType.</summary>
     function AncestorsOf(AType: string): TArray<string>;
+    /// <summary>Text von AFileName; '' ohne.</summary>
     function SourceText(AFileName: string): string;
+    /// <summary>Zustand von AFileName in Git; '' ohne Datei oder Git.</summary>
     function GitState(AFileName: string): string;
+    /// <summary>uses-Kontext der Datei AUri; leer ohne.</summary>
     function UsesFor(AUri: string): TUsesContext;
+    /// <summary>Datei der Unit AUnitName, wie dcc sie wählt; '' ohne.</summary>
     function UnitFileOf(AUnitName: string): string;
+    /// <summary>True, wenn AFileName zu keinem Arbeitsbereich gehört.</summary>
     function Foreign(AFileName: string): Boolean;
   public
+    /// <summary>Unit-Suche mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellUnitSearchServices);
     destructor Destroy; override;
     /// <summary>Units suchen, Vorschau und uses ergänzen.</summary>

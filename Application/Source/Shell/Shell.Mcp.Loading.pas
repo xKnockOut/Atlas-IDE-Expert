@@ -1,16 +1,17 @@
-﻿unit Shell.Mcp.Loading;
-
-// Host-Rolle Shell: MCP-Modus (--mcp, #48), Laden der Projektgruppe im Hintergrund (#3099). Clients wie Claude Code
-// warten höchstens 30 s auf die Antwort auf initialize; Konfiguration und Projekte einer großen Gruppe zu laden
-// dauert länger. Deshalb beantwortet der Server initialize und die Listen sofort und lädt die Gruppe in einem
-// eigenen Thread, sobald die Verbindung steht.
-//
-// - Ensure wartet vor jedem Werkzeugaufruf, Prompt und jeder Ressource höchstens die Frist auf das Laden und meldet
-//   danach „Projekt wird noch geladen“ als Fehler des Aufrufs (EMcpToolError), statt den Client hängen zu lassen.
-// - Den Namen des Clients aus initialize bekommt die Gruppe erst nach dem Laden: Load legt die übrigen
-//   Arbeitsbereiche an, SetClient geht über sie; beides gleichzeitig wäre ein Wettlauf um dieselbe Liste.
-// - Ein Fehler beim Laden steht im Log; die Werkzeuge laufen danach mit dem, was geladen ist.
-// - Finish wartet auf den Thread, bevor der Aufrufer die Gruppe anhält und freigibt.
+﻿/// <summary>MCP-Modus: Laden der Projektgruppe im Hintergrund, damit initialize sofort antwortet.</summary>
+/// <remarks>
+/// Host-Rolle Shell: MCP-Modus (--mcp, #48), Laden der Projektgruppe im Hintergrund (#3099). Clients wie Claude Code
+/// warten höchstens 30 s auf die Antwort auf initialize; Konfiguration und Projekte einer großen Gruppe zu laden
+/// dauert länger. Deshalb beantwortet der Server initialize und die Listen sofort und lädt die Gruppe in einem
+/// eigenen Thread, sobald die Verbindung steht.
+///
+/// - Ensure wartet vor jedem Werkzeugaufruf, Prompt und jeder Ressource höchstens die Frist auf das Laden und meldet
+///   danach „Projekt wird noch geladen“ als Fehler des Aufrufs (EMcpToolError), statt den Client hängen zu lassen.
+/// - Den Namen des Clients aus initialize bekommt die Gruppe erst nach dem Laden: Load legt die übrigen
+///   Arbeitsbereiche an, SetClient geht über sie; beides gleichzeitig wäre ein Wettlauf um dieselbe Liste.
+/// - Ein Fehler beim Laden steht im Log; die Werkzeuge laufen danach mit dem, was geladen ist.
+/// - Finish wartet auf den Thread, bevor der Aufrufer die Gruppe anhält und freigibt.</remarks>
+unit Shell.Mcp.Loading;
 
 interface
 
@@ -44,6 +45,7 @@ type
     FDone: Boolean;
     FPendingClient: string;
     FMilliseconds: Int64;
+    /// <summary>Lädt im Hintergrund und merkt Dauer bzw. Fehler.</summary>
     procedure Run;
     procedure Completed;
   public
@@ -58,6 +60,8 @@ type
     /// <summary>Wie WaitLoaded mit cToolWaitMs; sonst EMcpToolError mit der Bitte, es gleich erneut zu
     /// versuchen.</summary>
     procedure Ensure; overload;
+    /// <summary>Wie WaitLoaded mit ATimeoutMs; sonst EMcpToolError mit der Bitte, es gleich erneut zu
+    /// versuchen.</summary>
     procedure Ensure(ATimeoutMs: Cardinal); overload;
     /// <summary>Name des Clients aus initialize: sofort an die Gruppe, wenn sie geladen ist, sonst nach dem
     /// Laden.</summary>

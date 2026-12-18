@@ -1,7 +1,9 @@
-﻿unit Shell.Composition.DfmPropertyRules;
-
-// Befehl „Eigenschaftsregeln anwenden“ (#309) der Komposition: Units im Bereich form, project oder group und die
-// Befunde nur der Regel dfm-property, daraus ein WorkspaceEdit über die Formulardateien.
+﻿/// <summary>Befehl „Eigenschaftsregeln anwenden“ der Komposition: Befunde der Regel dfm-property als
+/// WorkspaceEdit.</summary>
+/// <remarks>
+/// Befehl „Eigenschaftsregeln anwenden“ (#309) der Komposition: Units im Bereich form, project oder group und die
+/// Befunde nur der Regel dfm-property, daraus ein WorkspaceEdit über die Formulardateien.</remarks>
+unit Shell.Composition.DfmPropertyRules;
 
 interface
 

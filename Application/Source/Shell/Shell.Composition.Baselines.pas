@@ -1,10 +1,11 @@
-﻿unit Shell.Composition.Baselines;
-
-// Internals-Rolle Shell: Baselines des Servers (#97, #530), die Sammelkorrektur (#1352) und der Auftrag für
-// KI-Assistenten aus markierten Befunden (#2570, prüft wie die Baseline) und der Probelauf einer Regel mit der
-// Baseline nur für diese Regel (#2602) sowie der Vorschlag einer Regel aus dem Code (#2609). Die Komposition reicht
-// Metrikquelle, Prüfkontext, Defines und Include-Suche als Dienste herein; Dateien liest und schreibt die Unit
-// selbst. Die Befehle dazu schreiben nur Zahlen ins Log, keine Pfade.
+﻿/// <summary>Baselines des Servers, Sammelkorrektur, Auftrag für KI-Assistenten und Probelauf einer Regel.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Baselines des Servers (#97, #530), die Sammelkorrektur (#1352) und der Auftrag für
+/// KI-Assistenten aus markierten Befunden (#2570, prüft wie die Baseline) und der Probelauf einer Regel mit der
+/// Baseline nur für diese Regel (#2602) sowie der Vorschlag einer Regel aus dem Code (#2609). Die Komposition reicht
+/// Metrikquelle, Prüfkontext, Defines und Include-Suche als Dienste herein; Dateien liest und schreibt die Unit
+/// selbst. Die Befehle dazu schreiben nur Zahlen ins Log, keine Pfade.</remarks>
+unit Shell.Composition.Baselines;
 
 interface
 
@@ -57,23 +58,40 @@ type
     FMinimalCase: TLspMinimalCase;
     FRuleExample: TLspRuleExample;
     FCompilerBaseline: TLspCompilerBaseline;
+    /// <summary>Quelle für die Metriken von AFileName (mit AProject das ganze Projekt) in ASource.</summary>
     function MetricsSource(const AFileName: string; AProject: Boolean; out ASource: TLspMetricsSource): Boolean;
+    /// <summary>Liest den Text von AFileName.</summary>
     function ReadText(const AFileName: string; out AText: string): Boolean;
+    /// <summary>Prüfung für die Baseline von AFileName in ACheck; False ohne Regelkontext.</summary>
     function CheckFor(const AFileName: string; out ACheck: TLspBaselineCheck): Boolean;
+    /// <summary>Regelkontext für die Sammelkorrektur der Datei AUri.</summary>
     function BulkFixContext(const AUri: string; out AContext: TRuleCheckContext): Boolean;
+    /// <summary>Quelltext von AFileName mit den Symbolen seines Projekts für die Sammelkorrektur.</summary>
     function BulkFixSource(const AFileName: string): TPascalSource;
+    /// <summary>Nach dem Schreiben einer Datei: Stand später auffrischen.</summary>
     procedure Written(AFileName: string);
+    /// <summary>Befehl Baseline anlegen: prüft das ganze Projekt; ins Log nur Zahlen.</summary>
     function RunBaseline(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Auftrag aus markierten Befunden; ins Log nur die Zahl.</summary>
     function RunFindingsPrompt(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Sammelkorrektur: nur die Vorschau, geschrieben wird im Plugin.</summary>
     function RunBulkFix(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Übersicht veralteter Verwendungen; ersetzt wird im Plugin.</summary>
     function RunDeprecatedUsages(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Probelauf einer Regel; ACancellation bricht ab.</summary>
     function RunRulePreview(const AArguments: TJSONArray; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    /// <summary>Befehl Baseline für eine Regel.</summary>
     function RunRuleBaseline(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl minimaler Fall zu einem Befund; der Quelltext steht nur in der Antwort.</summary>
     function RunMinimalCase(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Beispiel zu einer Regel.</summary>
     function RunRuleExample(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Compilermeldung in die Baseline aufnehmen.</summary>
     function RunCompilerBaselineAdd(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Compilermeldungen gegen die Baseline einordnen.</summary>
     function RunCompilerBaselineClassify(const AArguments: TJSONArray): TJSONValue;
   public
+    /// <summary>Baselines mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellBaselineServices);
     destructor Destroy; override;
     /// <summary>Baseline aktualisieren, Sammelkorrektur, veraltete Aufrufe, Compilermeldungen in die Baseline und Auftrag aus Befunden.
@@ -81,7 +99,9 @@ type
     procedure RegisterCommands(ACommands: TLspCommands);
     /// <summary>Compilermeldungen einordnen (Schnellbefehl im Editor).</summary>
     procedure RegisterClassifyCommand(ACommands: TLspCommands);
+    /// <summary>Baseline der Prüfregeln.</summary>
     property Baseline: TLspBaseline read FBaseline;
+    /// <summary>Baseline der Compilermeldungen.</summary>
     property CompilerBaseline: TLspCompilerBaseline read FCompilerBaseline;
   end;
 

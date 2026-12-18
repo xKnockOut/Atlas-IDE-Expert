@@ -1,8 +1,10 @@
-﻿unit Shell.Composition.ProtocolWiring;
-
-// Verdrahtung von Protokoll und Dokumenten: Teilwurzel Protokoll mit Verteiler, Watchdog und
-// Lebenszyklus; Dokumentspeicher, Synchronisation, Absturzfälle, Compilerläufe und die Teilwurzel Diagnosen.
-// Closures fragen die Teile erst beim Aufruf, weil Kern, Index und Sitzung später entstehen.
+﻿/// <summary>Verdrahtung von Protokoll und Dokumenten mit Verteiler, Watchdog, Lebenszyklus und
+/// Dokumentspeicher.</summary>
+/// <remarks>
+/// Verdrahtung von Protokoll und Dokumenten: Teilwurzel Protokoll mit Verteiler, Watchdog und
+/// Lebenszyklus; Dokumentspeicher, Synchronisation, Absturzfälle, Compilerläufe und die Teilwurzel Diagnosen.
+/// Closures fragen die Teile erst beim Aufruf, weil Kern, Index und Sitzung später entstehen.</remarks>
+unit Shell.Composition.ProtocolWiring;
 
 interface
 

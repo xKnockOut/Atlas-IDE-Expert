@@ -1,12 +1,13 @@
-﻿unit Shell.ReplayServer;
-
-// Host-Rolle Shell: der vollständige Server für das Nachstellen eines
-// Absturzfalls (--replay, #1355). Legt TServerComposition gegen den Transport
-// von Replay.Player an, mit settings.json aus dem Fall und ohne eigene
-// Absturzfälle (PrepareReplay), und schreibt das Ergebnis über den Logger auf
-// stderr. Die Logik des Nachstellens (Nachrichten, Warten, Bewertung) liegt in
-// Replay.Player und ist dort getestet; Testunits aus Tools/New-CrashTest.ps1
-// nutzen Run.
+﻿/// <summary>Vollständiger Server für das Nachstellen eines Absturzfalls.</summary>
+/// <remarks>
+/// Host-Rolle Shell: der vollständige Server für das Nachstellen eines
+/// Absturzfalls (--replay, #1355). Legt TServerComposition gegen den Transport
+/// von Replay.Player an, mit settings.json aus dem Fall und ohne eigene
+/// Absturzfälle (PrepareReplay), und schreibt das Ergebnis über den Logger auf
+/// stderr. Die Logik des Nachstellens (Nachrichten, Warten, Bewertung) liegt in
+/// Replay.Player und ist dort getestet; Testunits aus Tools/New-CrashTest.ps1
+/// nutzen Run.</remarks>
+unit Shell.ReplayServer;
 
 interface
 

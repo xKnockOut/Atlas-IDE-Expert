@@ -1,8 +1,9 @@
-﻿unit Shell.Composition.RuleContext;
-
-// Internals-Rolle Shell: Umfeld der Prüfregeln je Datei für Editor, --check und MCP (#896, #1112). Einstellungen,
-// Baseline und Dienste des Arbeitsbereichs, Anwendungsart und Formulare der Projekte, Index und Projekte der
-// Gruppe (#1102), Formulardatei neben der Unit und Dateien im Ordner.
+﻿/// <summary>Umfeld der Prüfregeln je Datei für Editor, --check und MCP.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Umfeld der Prüfregeln je Datei für Editor, --check und MCP (#896, #1112). Einstellungen,
+/// Baseline und Dienste des Arbeitsbereichs, Anwendungsart und Formulare der Projekte, Index und Projekte der
+/// Gruppe (#1102), Formulardatei neben der Unit und Dateien im Ordner.</remarks>
+unit Shell.Composition.RuleContext;
 
 interface
 
@@ -54,16 +55,23 @@ type
     /// <summary>Gedächtnis der Regeln über Prüfläufe hinweg (unused-public-member merkt sich, was in den anderen
     /// Dateien steht): Nach einem Tastendruck rechnet die Prüfung nur die geänderte Datei neu.</summary>
     FRuleMemory: ICheckMemory;
+    /// <summary>Ergänzt AContext um Einstellungen und Baseline des Arbeitsbereichs von AFileName; Projekte in
+    /// AProjects.</summary>
     procedure WorkspaceContext(const AFileName: string; var AContext: TRuleCheckContext;
       out AProjects: TArray<TProjectInfo>; out ALibrary: Boolean);
     /// <summary>Projekt des Arbeitsbereichs und weitere Projekte mit der Datei; Aufrufer hält die Sperre.</summary>
     function ProjectsWithFile(AWorkspace: TCoreWorkspace; const AFileName: string): TArray<TProjectInfo>;
+    /// <summary>Ergänzt den Kontext um das Projekt aus AProjects, zu dem AFileName gehört.</summary>
     procedure ApplyProject(const AProjects: TArray<TProjectInfo>; const AFileName: string;
       var AContext: TRuleCheckContext);
+    /// <summary>Ergänzt AContext um Index und Nachladen über alle Ordner.</summary>
     procedure IndexServices(var AContext: TRuleCheckContext);
+    /// <summary>Liest die Formulardatei neben AFileName in AContext.</summary>
     procedure ReadFormFile(const AFileName: string; var AContext: TRuleCheckContext);
+    /// <summary>Schreibt einen Wechsel des Schalters der Prüfregeln einmal ins Log.</summary>
     procedure LogRuleChecksState(AState: Integer);
   public
+    /// <summary>Umfeld der Prüfregeln mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellRuleContextServices);
     /// <summary>Umfeld für --check, MCP und die Teile der Komposition.</summary>
     function RuleContextFor(const AUri: string; out AContext: TRuleCheckContext): Boolean;

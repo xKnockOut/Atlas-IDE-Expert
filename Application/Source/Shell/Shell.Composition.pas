@@ -1,14 +1,15 @@
-﻿unit Shell.Composition;
-
-// Host-Rolle Shell: Komposition des Servers von Hand (DI-Strategie ohne Container).
-// Verbindet stdin/stdout, Transport, Dispatcher, Lebenszyklus, Dokumentverwaltung,
-// Syntaxdiagnosen, Nachrichtenschleife, Logging, Zeitlimit für Anfragen und
-// Absturzprotokoll mit Stacktrace, Absturzfällen und Sicherheitsnetz
-// (Core.CrashCases, #1355). Jeder Ordner des Arbeitsbereichs hat
-// eigene Konfiguration, eigenes Projekt und eigenen Indexaufbau
-// (TCoreWorkspace); der Symbolindex ist gemeinsam.
-// Die Teile hält TShellParts (Shell.Composition.Parts); verdrahtet werden sie in Shell.Composition.ProtocolWiring,
-// CoreWiring, FeatureWiring und CommandWiring, gestartet nach initialized in Shell.Composition.ClientStart.
+﻿/// <summary>Komposition des Servers von Hand (DI ohne Container).</summary>
+/// <remarks>
+/// Host-Rolle Shell: Komposition des Servers von Hand (DI-Strategie ohne Container).
+/// Verbindet stdin/stdout, Transport, Dispatcher, Lebenszyklus, Dokumentverwaltung,
+/// Syntaxdiagnosen, Nachrichtenschleife, Logging, Zeitlimit für Anfragen und
+/// Absturzprotokoll mit Stacktrace, Absturzfällen und Sicherheitsnetz
+/// (Core.CrashCases, #1355). Jeder Ordner des Arbeitsbereichs hat
+/// eigene Konfiguration, eigenes Projekt und eigenen Indexaufbau
+/// (TCoreWorkspace); der Symbolindex ist gemeinsam.
+/// Die Teile hält TShellParts (Shell.Composition.Parts); verdrahtet werden sie in Shell.Composition.ProtocolWiring,
+/// CoreWiring, FeatureWiring und CommandWiring, gestartet nach initialized in Shell.Composition.ClientStart.</remarks>
+unit Shell.Composition;
 
 interface
 
@@ -26,8 +27,10 @@ type
   private
     /// <summary>Alle Teile der Komposition; gibt sie beim Beenden in der richtigen Reihenfolge frei.</summary>
     FParts: TShellParts;
+    /// <summary>Dokumentspeicher.</summary>
     function GetDocuments: IDocumentStore;
   public
+    /// <summary>Server über ATransport mit dem Logger ALogger; legt alle Teile an und verdrahtet sie.</summary>
     constructor Create(const ATransport: IJsonRpcTransport; const ALogger: ILogger);
     destructor Destroy; override;
     /// <summary>Komposition mit stdin/stdout des Prozesses und Logging nach AOptions.</summary>

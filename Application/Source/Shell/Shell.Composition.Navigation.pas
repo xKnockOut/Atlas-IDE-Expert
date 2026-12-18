@@ -1,9 +1,10 @@
-﻿unit Shell.Composition.Navigation;
-
-// Internals-Rolle Shell: Navigation im Quelltext. Definition, Hover, Symbolsuche mit Lesezeichen (#306),
-// Hervorhebungen, verknüpftes Bearbeiten (#658), Werte beim Debuggen (#508), Compilerschalter, nicht debugbare
-// Stellen, Referenzen und Umbenennen. Die Komposition reicht Dokumente, Index, Quelltext, Projektdateien und die
-// Einstellungen der Arbeitsbereiche als Dienste herein.
+﻿/// <summary>Navigation im Quelltext: Definition, Hover, Symbolsuche, Hervorhebungen und weitere.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Navigation im Quelltext. Definition, Hover, Symbolsuche mit Lesezeichen (#306),
+/// Hervorhebungen, verknüpftes Bearbeiten (#658), Werte beim Debuggen (#508), Compilerschalter, nicht debugbare
+/// Stellen, Referenzen und Umbenennen. Die Komposition reicht Dokumente, Index, Quelltext, Projektdateien und die
+/// Einstellungen der Arbeitsbereiche als Dienste herein.</remarks>
+unit Shell.Composition.Navigation;
 
 interface
 
@@ -71,11 +72,16 @@ type
     FRename: TRenames;
     /// <summary>Quelltext über den Dienst; als eigene Methode an alle Leser mit ihren eigenen Typen.</summary>
     function ReadText(const AFileName: string; out AText: string): Boolean;
+    /// <summary>Dateien der geladenen Projekte.</summary>
     function ProjectFiles: TArray<string>;
+    /// <summary>Namespaces des Projekts.</summary>
     function GetNamespaces: TArray<string>;
+    /// <summary>Legt die Ansichten zu Symbolen an (Definition, Hover, Symbolsuche und weitere).</summary>
     procedure CreateSymbolViews;
+    /// <summary>Legt die Ansichten im Editor an (Hervorhebungen, verknüpftes Bearbeiten und weitere).</summary>
     procedure CreateEditorViews;
   public
+    /// <summary>Navigation mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellNavigationServices);
     destructor Destroy; override;
     /// <summary>Anfragen der Navigation am Dispatcher.</summary>

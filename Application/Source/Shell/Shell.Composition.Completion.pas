@@ -1,8 +1,10 @@
-﻿unit Shell.Composition.Completion;
-
-// Internals-Rolle Shell: Vervollständigung im Editor und in den Debug-Dialogen (#538) samt der Rückfragen, die nur
-// sie stellt: Abgleich, Postfix-Vorlagen (#188), with auflösen (#50) und Methode aus Aufruf anlegen (#472). Die
-// Komposition reicht Dokumente, Index, Quelltext und die Einstellungen der Arbeitsbereiche als Dienste herein.
+﻿/// <summary>Vervollständigung im Editor und in den Debug-Dialogen samt ihren Rückfragen.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Vervollständigung im Editor und in den Debug-Dialogen (#538) samt der Rückfragen, die nur
+/// sie stellt: Abgleich, Postfix-Vorlagen (#188), with auflösen (#50) und Methode aus Aufruf anlegen (#472). Die
+/// Komposition reicht Dokumente, Index, Quelltext und die Einstellungen der Arbeitsbereiche als Dienste herein.
+/// </remarks>
+unit Shell.Composition.Completion;
 
 interface
 
@@ -67,13 +69,19 @@ type
     FServices: TShellCompletionServices;
     FCompletion: TLspCompletion;
     FExpressionCompletion: TLspExpressionCompletion;
+    /// <summary>Abgleich der Vervollständigung für die Datei AUri.</summary>
     function MatchingFor(const AUri: string): TCompletionMatching;
+    /// <summary>Optionen der Postfix-Vorlagen für die Datei AUri nach Einstellung und Sprachversion.</summary>
     function PostfixOptionsFor(const AUri: string): TPostfixOptions;
+    /// <summary>Änderungen für „with auflösen“ zu ARequest in AEdits; False ohne.</summary>
     function WithEdits(ARequest: TCompletionRequest; out AEdits: TArray<TTextEdit>): Boolean;
+    /// <summary>Änderungen für „Methode anlegen“ zu ARequest mit Titel und Detail; False ohne.</summary>
     function CreateMethod(ARequest: TCompletionRequest; out ATitle, ADetail: string;
       out AEdits: TArray<TTextEdit>): Boolean;
+    /// <summary>Setzt die Rückfragen der Vervollständigung.</summary>
     procedure WireCallbacks;
   public
+    /// <summary>Vervollständigung mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellCompletionServices);
     destructor Destroy; override;
     /// <summary>Anfragen der Vervollständigung am Dispatcher.</summary>

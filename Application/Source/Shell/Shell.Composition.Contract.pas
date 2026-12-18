@@ -1,7 +1,8 @@
-﻿unit Shell.Composition.Contract;
-
-// Contract-Rolle Shell: Dienste, die mehrere Teile der Komposition gleich brauchen. Ein gemeinsamer Typ je
-// Dienst, weil Delphi 12 zwei gleich aufgebaute Methodenreferenztypen nicht ineinander umwandelt.
+﻿/// <summary>Dienste, die mehrere Teile der Komposition gleich brauchen.</summary>
+/// <remarks>
+/// Contract-Rolle Shell: Dienste, die mehrere Teile der Komposition gleich brauchen. Ein gemeinsamer Typ je
+/// Dienst, weil Delphi 12 zwei gleich aufgebaute Methodenreferenztypen nicht ineinander umwandelt.</remarks>
+unit Shell.Composition.Contract;
 
 interface
 

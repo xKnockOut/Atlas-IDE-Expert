@@ -1,7 +1,8 @@
-﻿unit Shell.Composition.Refactorings.SplitUnit;
-
-// Internals-Rolle Shell: „Unit aufteilen“ (#2154): Code-Aktion auf der Zeile unit zu langer Units, Befehle zum
-// Durchrechnen einer Zuordnung und zum Anwenden (Editing.SplitUnit.Protocol).
+﻿/// <summary>„Unit aufteilen“: Code-Aktion an zu langen Units und Befehle zum Durchrechnen und Anwenden.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: „Unit aufteilen“ (#2154): Code-Aktion auf der Zeile unit zu langer Units, Befehle zum
+/// Durchrechnen einer Zuordnung und zum Anwenden (Editing.SplitUnit.Protocol).</remarks>
+unit Shell.Composition.Refactorings.SplitUnit;
 
 interface
 
@@ -18,7 +19,9 @@ type
     function Exists(const AFileName: string): Boolean;
     /// <summary>Datei der Testunit &lt;Name&gt;.Tests aus dem Index; '' ohne.</summary>
     function TestUnitOf(const AUnitName: string): string;
+    /// <summary>Befehl Zuordnung durchrechnen.</summary>
     function Analyze(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Aufteilung anwenden.</summary>
     function Apply(const AArguments: TJSONArray): TJSONValue;
   public
     procedure Register(ACommands: TLspCommands); override;

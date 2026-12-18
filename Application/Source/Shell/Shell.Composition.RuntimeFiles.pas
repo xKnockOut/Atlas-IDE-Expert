@@ -1,9 +1,10 @@
-﻿unit Shell.Composition.RuntimeFiles;
-
-// Komposition der Laufzeitdateien (#573): setzt zusammen, was Core.RuntimeFiles von außen braucht, aber nicht selbst
-// erzeugt (Konzept 8.1): die Host-Teile der Stückliste (Delphi-Installation, Dateizugriff) und die Suchordner des
-// Rechners (System, PATH). Meldet den Befehl atlas.server.runtimeFiles an; die Einstellungen kommen vom
-// Arbeitsbereich zur Projektdatei.
+﻿/// <summary>Komposition der Laufzeitdateien: was Core.RuntimeFiles von außen braucht.</summary>
+/// <remarks>
+/// Komposition der Laufzeitdateien (#573): setzt zusammen, was Core.RuntimeFiles von außen braucht, aber nicht selbst
+/// erzeugt (Konzept 8.1): die Host-Teile der Stückliste (Delphi-Installation, Dateizugriff) und die Suchordner des
+/// Rechners (System, PATH). Meldet den Befehl atlas.server.runtimeFiles an; die Einstellungen kommen vom
+/// Arbeitsbereich zur Projektdatei.</remarks>
+unit Shell.Composition.RuntimeFiles;
 
 interface
 
@@ -17,6 +18,7 @@ uses
 type
   TShellRuntimeFiles = class
   public
+    /// <summary>Host-Teile für die Laufzeitdateien: Stückliste und Suche.</summary>
     class function Host: TCoreRuntimeFilesHost; static;
     /// <summary>Einstellungen des Arbeitsbereichs zu AProject; ohne Arbeitsbereich die Vorgaben.</summary>
     class function SettingsOf(AWorkspaces: TShellWorkspaceRegistry; const AProject: string): TServerSettings;
