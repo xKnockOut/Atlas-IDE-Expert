@@ -1,25 +1,27 @@
-﻿unit Lsp.UnitSearch;
-
-// Daten für das Fenster „Units suchen“ des Plugins (#777):
-//   - Befehl atlas.server.units [{captions}]: alle Units aus Index und
-//     Projektmodell mit Datei, Projekten, Herkunft (project, searchPath,
-//     library) und Art (form, frame, dm, unit, test, inc). Kein Dateizugriff
-//     außer der Frage, ob eine Formulardatei neben der Unit liegt; mit
-//     captions: true zusätzlich die Caption der Formulare (#1310) aus dem Kopf
-//     der Formulardatei, je Datei bis zur nächsten Änderung zwischengespeichert.
-//   - Befehl atlas.server.unitPreview [uri, {form, usedBy}]: Vorschau ohne die
-//     Unit im Editor zu öffnen: Kopfkommentar, Typen im interface (mit
-//     Gesamtzahl typeCount), uses beider Abschnitte, Zeilenzahl, letzte
-//     Änderung, Git-Zustand, Formularskizze und „Verwendet von“.
-//   - Befehl atlas.server.addUses [uri, [Units], {"section"}]: „In uses
-//     aufnehmen“; ohne "section" entscheidet der interface-Teil, mit
-//     "interface" bzw. "implementation" gilt der Abschnitt fest („Unit
-//     verwenden“, Alt+F11, #786).
-// Art: Vorfahrenkette der Klassen im interface bis TForm/TCustomForm, TFrame/
-// TCustomFrame oder TDataModule; ohne bekannte Kette, aber mit .dfm/.fmx ein
-// Formular. Test: uses DUnitX.TestFramework bzw. TestFramework, oder die Unit
-// gehört nur zu Testprojekten.
-// Projekte, Index und Dateien liefert TUnitSearchContextProvider (Shell).
+﻿/// <summary>Daten für das Fenster „Units suchen“ des Plugins (#777): alle Units mit Herkunft und Art, Vorschau einer
+/// Unit und uses-Einträge ergänzen.</summary>
+/// <remarks>
+/// Daten für das Fenster „Units suchen“ des Plugins (#777):
+///   - Befehl atlas.server.units [{captions}]: alle Units aus Index und
+///     Projektmodell mit Datei, Projekten, Herkunft (project, searchPath,
+///     library) und Art (form, frame, dm, unit, test, inc). Kein Dateizugriff
+///     außer der Frage, ob eine Formulardatei neben der Unit liegt; mit
+///     captions: true zusätzlich die Caption der Formulare (#1310) aus dem Kopf
+///     der Formulardatei, je Datei bis zur nächsten Änderung zwischengespeichert.
+///   - Befehl atlas.server.unitPreview [uri, {form, usedBy}]: Vorschau ohne die
+///     Unit im Editor zu öffnen: Kopfkommentar, Typen im interface (mit
+///     Gesamtzahl typeCount), uses beider Abschnitte, Zeilenzahl, letzte
+///     Änderung, Git-Zustand, Formularskizze und „Verwendet von“.
+///   - Befehl atlas.server.addUses [uri, [Units], {"section"}]: „In uses
+///     aufnehmen“; ohne "section" entscheidet der interface-Teil, mit
+///     "interface" bzw. "implementation" gilt der Abschnitt fest („Unit
+///     verwenden“, Alt+F11, #786).
+/// Art: Vorfahrenkette der Klassen im interface bis TForm/TCustomForm, TFrame/
+/// TCustomFrame oder TDataModule; ohne bekannte Kette, aber mit .dfm/.fmx ein
+/// Formular. Test: uses DUnitX.TestFramework bzw. TestFramework, oder die Unit
+/// gehört nur zu Testprojekten.
+/// Projekte, Index und Dateien liefert TUnitSearchContextProvider (Shell).</remarks>
+unit Lsp.UnitSearch;
 
 interface
 
@@ -106,9 +108,13 @@ type
     FContextFor: TUnitSearchContextProvider;
     /// <summary>Caption je Formulardatei (Großschrift) mit dem Änderungszeitpunkt beim Lesen.</summary>
     FCaptions: TDictionary<string, TCaptionEntry>;
+    /// <summary>Caption des Formulars AFormFile, zwischengespeichert nach Änderungszeit; '' ohne Datei oder
+    /// Leser.</summary>
     function CachedCaption(const AContext: TUnitSearchContext; const AFormFile: string): string;
+    /// <summary>Funktion, die zu einer Formulardatei die Caption über CachedCaption liefert.</summary>
     function CaptionsFor(const AContext: TUnitSearchContext): TFunc<string, string>;
   public
+    /// <summary>Suche mit AContextFor (Units, Projekte und Dateizugriff); legt den Caption-Speicher an.</summary>
     constructor Create(const AContextFor: TUnitSearchContextProvider);
     destructor Destroy; override;
     /// <summary>Art der Unit: form, frame, dm, test oder unit.</summary>
@@ -149,6 +155,8 @@ type
       const AUses: TUsesContext; ATarget: TUsesAddTarget): TJSONObject; overload; static;
     /// <summary>Argumente: [{captions: Boolean}] (optional, Standard ohne Captions).</summary>
     function ExecuteUnits(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Argumente: [Datei, optional {form, usedBy}]: Vorschau der Unit, standardmäßig mit Formular und
+    /// Verwendern; JSON-null ohne Datei.</summary>
     function ExecutePreview(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Argumente: [uri der Zieldatei, [Unit-Namen], optional {"section": "interface" |
     /// "implementation"}].</summary>

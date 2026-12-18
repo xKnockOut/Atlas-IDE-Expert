@@ -1,9 +1,11 @@
-﻿unit Lsp.FoldingRanges;
-
-// Faltbereiche für textDocument/foldingRange: Klassen und andere strukturierte
-// Typen, Routinen, begin/end- und andere Anweisungsblöcke, Deklarations-
-// abschnitte, uses-Klauseln, {$REGION}/{$ENDREGION} und Kommentarblöcke.
-// Nur Bereiche über mehrere Zeilen; je Startzeile höchstens einer.
+﻿/// <summary>Faltbereiche für textDocument/foldingRange: Klassen und strukturierte Typen, Routinen, Anweisungsblöcke,
+/// Deklarationsabschnitte, uses, Kommentare und Regionen.</summary>
+/// <remarks>
+/// Faltbereiche für textDocument/foldingRange: Klassen und andere strukturierte
+/// Typen, Routinen, begin/end- und andere Anweisungsblöcke, Deklarations-
+/// abschnitte, uses-Klauseln, {$REGION}/{$ENDREGION} und Kommentarblöcke.
+/// Nur Bereiche über mehrere Zeilen; je Startzeile höchstens einer.</remarks>
+unit Lsp.FoldingRanges;
 
 interface
 
@@ -21,6 +23,8 @@ type
     EndLine: Integer;
     /// <summary>FoldingRangeKind des LSP: 'comment', 'imports', 'region' oder leer.</summary>
     Kind: string;
+    /// <summary>Bereich von AStartLine bis AEndLine (0-basiert) mit der LSP-Art AKind ('' ohne Art, sonst comment,
+    /// imports oder region).</summary>
     constructor Create(AStartLine, AEndLine: Integer; const AKind: string);
   end;
 
@@ -29,8 +33,11 @@ type
     cMethod = 'textDocument/foldingRange';
   private
     FStore: IDocumentStore;
+    /// <summary>Beantwortet textDocument/foldingRange: die Bereiche des Dokuments; JSON-null für unbekannte
+    /// Dokumente.</summary>
     function HandleFoldingRange(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   public
+    /// <summary>Anfrage über die geöffneten Dokumente in AStore.</summary>
     constructor Create(const AStore: IDocumentStore);
     /// <summary>Registriert die Anfrage am Dispatcher.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);

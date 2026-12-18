@@ -1,20 +1,22 @@
-﻿unit Lsp.InlayHints;
-
-// Inlay Hints (textDocument/inlayHint):
-//   - Parameternamen vor den Argumenten eines Aufrufs (über die Parameterhilfe, #32), aus der Überladung, die
-//     die Namensauflösung wie im Hover nach den Argumenttypen wählt;
-//     entfällt, wenn das Argument schon so heißt,
-//   - abgeleiteter Typ hinter var X := …, const X = … und for var X in … (Literale, Konstruktoren, Funktionen,
-//     Variablen, Elemente von Arrays und Enumeratoren; #453), dazu die Aktion „Typ ausschreiben“
-//     (Editing.ExplicitType) mit uses-Eintrag für die Unit des Typs; die Ableitung liegt in
-//     Semantics.InferredTypes,
-//   - Endmarkierungen hinter dem end langer Blöcke: Routine, Typ, if/while/for/with/case/try,
-//   - hinter {$I datei.inc} die Symbole, die die Datei dort setzt und die eine Bedingung dieser Unit
-//     prüft: „definiert COMPLIB_VCL“ (#860), aus dem Präprozessor-Lauf des gemeinsamen Baums,
-//   - hinter Steuerzeichen wie ^C im Wert einer Konstanten ihr Code „#3“ (#862),
-//   - hinter dem Kopf einer Methode, die Self nicht braucht, eine Marke (#686); die Stellen liefert Editing über
-//     TInlayHintSource.MethodMarkers, die Komposition setzt sie.
-// Was erscheint, steuert "inlayHints" in atlas.json.
+﻿/// <summary>Inlay Hints (textDocument/inlayHint): Parameternamen vor Argumenten, abgeleitete Typen von Inline-Variablen
+/// und Markierungen hinter dem end langer Blöcke.</summary>
+/// <remarks>
+/// Inlay Hints (textDocument/inlayHint):
+///   - Parameternamen vor den Argumenten eines Aufrufs (über die Parameterhilfe, #32), aus der Überladung, die
+///     die Namensauflösung wie im Hover nach den Argumenttypen wählt;
+///     entfällt, wenn das Argument schon so heißt,
+///   - abgeleiteter Typ hinter var X := …, const X = … und for var X in … (Literale, Konstruktoren, Funktionen,
+///     Variablen, Elemente von Arrays und Enumeratoren; #453), dazu die Aktion „Typ ausschreiben“
+///     (Editing.ExplicitType) mit uses-Eintrag für die Unit des Typs; die Ableitung liegt in
+///     Semantics.InferredTypes,
+///   - Endmarkierungen hinter dem end langer Blöcke: Routine, Typ, if/while/for/with/case/try,
+///   - hinter {$I datei.inc} die Symbole, die die Datei dort setzt und die eine Bedingung dieser Unit
+///     prüft: „definiert COMPLIB_VCL“ (#860), aus dem Präprozessor-Lauf des gemeinsamen Baums,
+///   - hinter Steuerzeichen wie ^C im Wert einer Konstanten ihr Code „#3“ (#862),
+///   - hinter dem Kopf einer Methode, die Self nicht braucht, eine Marke (#686); die Stellen liefert Editing über
+///     TInlayHintSource.MethodMarkers, die Komposition setzt sie.
+/// Was erscheint, steuert "inlayHints" in atlas.json.</remarks>
+unit Lsp.InlayHints;
 
 interface
 
@@ -69,6 +71,8 @@ type
     ReadText: THoverReadText;
     /// <summary>Stellen der Marken „braucht kein Self“; nil: keine Marken.</summary>
     MethodMarkers: TInlayMethodMarkers;
+    /// <summary>Quelle mit Namensauflösung, Index, Baum samt Text und Dateiname und Leser für andere Dateien; nichts
+    /// wird übernommen.</summary>
     class function Create(AResolver: TNameResolver; const AIndex: ISymbolIndex; ATree: TSyntaxTree;
       const ATreeText, AFileName: string; const AReadText: THoverReadText): TInlayHintSource; overload; static;
   end;
@@ -98,23 +102,35 @@ type
     FSettings: TInlayHintSettingsProvider;
     FNamespaces: TArray<string>;
     FMethodMarkers: TInlayMethodMarkers;
+    /// <summary>Beantwortet textDocument/inlayHint (Arbeitsthread): Hinweise im Bereich aus AParams; JSON-null für
+    /// unbekannte Dokumente, EJsonRpcError ohne uri und range.</summary>
     function Handle(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   private
     /// <summary>Unter TSharedNamespaces gelesen und ersetzt: Die Komposition setzt sie
     /// beim Laden eines Projekts, Anfragen lesen sie in Worker-Threads.</summary>
     function GetNamespaces: TArray<string>;
+    /// <summary>Ersetzt die Namespaces unter TSharedNamespaces; laufende Anfragen behalten ihren gelesenen
+    /// Stand.</summary>
     procedure SetNamespaces(const AValue: TArray<string>);
   public
+    /// <summary>Inlay Hints über AStore und AIndex; AReadText liest andere Dateien, ASettings liefert die Einstellungen
+    /// je Dokument, AEnsureUnit lädt fehlende Units nach.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: THoverReadText;
       const ASettings: TInlayHintSettingsProvider; const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: THoverReadText;
       const ASettings: TInlayHintSettingsProvider); overload;
+    /// <summary>Registriert textDocument/inlayHint als nebenläufige Anfrage.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
+    /// <summary>Parameternamen vor den Argumenten der Aufrufe in ARange, nur in Anweisungsblöcken; die Überladung kommt
+    /// aus der Parameterhilfe.</summary>
     class function ParameterNames(const ASource: TInlayHintSource; const ARange: TTextRange): TArray<TInlayHint>;
       static;
+    /// <summary>Abgeleitete Typen (": Typ") hinter Inline-Variablen ohne Typangabe in ARange.</summary>
     class function InferredTypes(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName: string;
       const ARange: TTextRange): TArray<TInlayHint>; static;
+    /// <summary>Markierungen hinter dem end von Routinen, Typen und Steueranweisungen mit mindestens AMinLines Zeilen
+    /// in ARange.</summary>
     class function EndMarkers(ATree: TSyntaxTree; const ARange: TTextRange;
       AMinLines: Integer): TArray<TInlayHint>; static;
     /// <summary>Hinter jedem {$I datei} in ARange die Symbole, die die Include-Datei setzt und die eine
@@ -138,6 +154,7 @@ type
       static;
     /// <summary>InlayHint[] des LSP. Der Aufrufer übernimmt das Objekt.</summary>
     class function ToJson(const AHints: TArray<TInlayHint>): TJSONArray; static;
+    /// <summary>Unit-Namespaces des Projekts (DCC_Namespace) für die Namensauflösung.</summary>
     property Namespaces: TArray<string> read GetNamespaces write SetNamespaces;
     /// <summary>Stellen der Marken „braucht kein Self“ (#686); setzt die Komposition aus Editing.</summary>
     property MethodMarkers: TInlayMethodMarkers read FMethodMarkers write FMethodMarkers;

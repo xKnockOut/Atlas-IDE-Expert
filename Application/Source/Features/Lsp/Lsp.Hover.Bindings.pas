@@ -1,14 +1,16 @@
-﻿unit Lsp.Hover.Bindings;
-
-// Eingesetzte Typargumente im Hover (#2566): Über einem Mitglied eines generischen Typs (FFindings.Add bei
-// FFindings: TObjectList<TFinding>) zeigt der Hover die Deklaration mit den Typargumenten der Instanz
-// ("function Add(const Value: TFinding): Integer;") und darunter die Bindung samt Herkunft
-// ("T = TFinding · aus FFindings: TObjectList<TFinding>").
-//
-// Die Bindungen liefert die Namensauflösung (TResolvedSymbol.Bindings, #263), auch über die Vererbung. Ersetzt
-// wird wie im Parameter-Hint (#450): Typargumente ohne Unit (TResolverQueries.UnqualifyBindings), eingesetzt mit
-// TPascalTypeTexts.SubstituteWords. Bindungen, die nicht sicher sind (das aufgelöste Symbol ist nicht das Ziel
-// der Definition, ein Typargument ist leer oder selbst ein Typparameter), ersetzen nichts.
+﻿/// <summary>Eingesetzte Typargumente im Hover (#2566): über einem Mitglied eines generischen Typs zeigt der Hover die
+/// Deklaration mit den Typargumenten der Variablen.</summary>
+/// <remarks>
+/// Eingesetzte Typargumente im Hover (#2566): Über einem Mitglied eines generischen Typs (FFindings.Add bei
+/// FFindings: TObjectList&lt;TFinding&gt;) zeigt der Hover die Deklaration mit den Typargumenten der Instanz
+/// ("function Add(const Value: TFinding): Integer;") und darunter die Bindung samt Herkunft
+/// ("T = TFinding · aus FFindings: TObjectList&lt;TFinding&gt;").
+///
+/// Die Bindungen liefert die Namensauflösung (TResolvedSymbol.Bindings, #263), auch über die Vererbung. Ersetzt
+/// wird wie im Parameter-Hint (#450): Typargumente ohne Unit (TResolverQueries.UnqualifyBindings), eingesetzt mit
+/// TPascalTypeTexts.SubstituteWords. Bindungen, die nicht sicher sind (das aufgelöste Symbol ist nicht das Ziel
+/// der Definition, ein Typargument ist leer oder selbst ein Typparameter), ersetzen nichts.</remarks>
+unit Lsp.Hover.Bindings;
 
 interface
 
@@ -48,6 +50,7 @@ type
     Generic: string;
     /// <summary>Name und Typ des Ausdrucks vor dem Punkt (FFindings: TObjectList&lt;TFinding&gt;); '' ohne.</summary>
     Origin: string;
+    /// <summary>True ohne eingesetzte Typargumente; dann zeigt der Hover keinen Abschnitt.</summary>
     function IsEmpty: Boolean;
     /// <summary>"K = string, V = TList&lt;TFinding&gt;".</summary>
     function ItemsText: string;

@@ -1,21 +1,23 @@
-﻿unit Lsp.LeakCandidates;
-
-// Befehl atlas.server.leakCandidates [uri, {report?, classes?}] (#1875):
-// Stellen im Projekt hinter uri, die eine geleakte Klasse erzeugen, bewertet
-// und sortiert (Atlas.Common.Leaks.Candidates). Die Klassen kommen aus classes
-// (Namen) oder aus dem Text eines Leckberichts in report (Meldungsfenster oder
-// FastMM-Log, Atlas.Text.LeakReport); Strings und unbekannte Blöcke zählen nicht.
-//
-// Gesucht wird nur die gemeldete Klasse selbst: Der Bericht nennt die Klasse
-// des Objekts zur Laufzeit, „TNachfahre.Create“ erscheint als TNachfahre.
-//
-// Testunits zählen nur zum Programm, wenn das Projekt selbst ein Testprojekt
-// ist; sonst „nicht im Programm“.
-//
-// Antwort:
-//   { project, classes: [{name, count}], hasStacks, truncated,
-//     candidates: [{uri, line, character, className, rating, target, routine}] }
-// rating wie TLeakCandidates.cRatingNames; line und character 0-basiert.
+﻿/// <summary>Befehl atlas.server.leakCandidates (#1875): Stellen im Projekt, die eine geleakte Klasse erzeugen, bewertet
+/// und sortiert; Klassen aus Namen oder einem Leckbericht.</summary>
+/// <remarks>
+/// Befehl atlas.server.leakCandidates [uri, {report?, classes?}] (#1875):
+/// Stellen im Projekt hinter uri, die eine geleakte Klasse erzeugen, bewertet
+/// und sortiert (Atlas.Common.Leaks.Candidates). Die Klassen kommen aus classes
+/// (Namen) oder aus dem Text eines Leckberichts in report (Meldungsfenster oder
+/// FastMM-Log, Atlas.Text.LeakReport); Strings und unbekannte Blöcke zählen nicht.
+///
+/// Gesucht wird nur die gemeldete Klasse selbst: Der Bericht nennt die Klasse
+/// des Objekts zur Laufzeit, „TNachfahre.Create“ erscheint als TNachfahre.
+///
+/// Testunits zählen nur zum Programm, wenn das Projekt selbst ein Testprojekt
+/// ist; sonst „nicht im Programm“.
+///
+/// Antwort:
+///   { project, classes: [{name, count}], hasStacks, truncated,
+///     candidates: [{uri, line, character, className, rating, target, routine}] }
+/// rating wie TLeakCandidates.cRatingNames; line und character 0-basiert.</remarks>
+unit Lsp.LeakCandidates;
 
 interface
 
@@ -34,9 +36,12 @@ type
     cMaxCandidates = 500;
   private
     FFiles: ILeakCandidateFiles;
+    /// <summary>Quelldateien, die einen der Klassennamen AClassNames erwähnen, mit Text; ob das Projekt ein Testprojekt
+    /// ist, liest es aus dem Hauptquelltext AMainSource.</summary>
     function SourcesOf(const AMainSource: string; const AFileNames, AClassNames: TArray<string>):
       TArray<TLeakSourceFile>;
   public
+    /// <summary>Befehl über AFiles (Projekt und Dateien, geöffnete Dokumente vor der Platte).</summary>
     constructor Create(const AFiles: ILeakCandidateFiles);
     /// <summary>Klassen aus classes und den Objekten aus report, ohne doppelte Namen.</summary>
     class function ClassesOf(AOptions: TJSONObject; out AHasStacks: Boolean): TArray<TLeakCount>; static;

@@ -1,49 +1,51 @@
-﻿unit Lsp.UnitRelations;
-
-// Unit-Beziehungen (#593) im LSP-Server.
-//
-// Anfrage atlas/unitRelations (nebenläufig im Arbeitsthread):
-//   params {"uri": Datei der Unit, "depth": 1 (Vorgabe, direkt), n Ebenen
-//           oder 0 (alle Ebenen)}
-//   Antwort TUnitRelationsBuilder.ToJson samt "generation" (Index-Stand, an
-//   dem das Plugin seinen Zwischenspeicher misst): "found", "unit", "file",
-//   "recompileCount", "dependencies", "dependents", "inCycle",
-//   "cyclePath", "uses" und "usedBy" mit je "name", "file", "section"
-//   (interface/implementation), "library", "cycle", "cyclePath", "unused",
-//   "onlyImplementation" (interface-Eintrag, der nur im implementation-Teil
-//   gebraucht wird, #554), "repeated", "location" {file, line, character}
-//   und "children".
-// Befehl atlas.unitRelations: Argumente [uri, {"depth": n}], Antwort wie oben
-//   (für RunCommandAsync des Plugins).
-// Befehl atlas.server.moveUses: Argumente [uri, Unit, "interface" |
-//   "implementation"] verschiebt den Eintrag in die andere Liste
-//   (TUsesActions, #284); Antwort {"edit": WorkspaceEdit}, das der Client
-//   anwendet (#397). Fehler, wenn der Eintrag nicht in der anderen Liste
-//   steht oder eine Liste nicht schlicht ist.
-// Befehl atlas.server.removeUses: Argumente [uri, Unit] streicht einen
-//   ungenutzten Eintrag (dieselbe Analyse wie die abgeblendeten uses, #621);
-//   Antwort {"edit": …}. Benutzte Einträge lehnt er ab.
-// Befehl atlas.interfaceCost (#554): Argumente [uri] liefert die Kosten einer
-//   Änderung im interface-Teil für die Statusleiste: {"found", "unit",
-//   "file", "recompileCount", "units" (die ersten CostUnits Namen),
-//   "generation", "graph"}. Ohne Text, Fundstellen und Bäume, also billig
-//   genug, um beim Tippen nachzufragen. Wartet nie auf den Aufbau des
-//   Graphen (#3075): Fehlt er für das Projekt der Datei oder rechnet gerade
-//   ein anderer, antwortet der Befehl sofort {"pending": true} und der Graph
-//   entsteht im Hintergrund; das Plugin fragt kurz darauf noch einmal.
-//   "graph" (und im Diagnoselog usesGraph=) sagt, wie der Graph vorgefunden
-//   wurde: current, updated, rebuilt, stale (älterer Stand, Abgleich läuft)
-//   oder pending.
-// Befehl atlas.useUnitInfo (#786, „Unit verwenden“, Alt+F11): Argumente
-//   [uri] liefert {"found", "unit", "file", "inUses" (die Einträge beider
-//   uses-Listen, wie geschrieben, nach den aktiven Defines), "cycles" (je
-//   Unit, die die Unit schon verwendet: "name", "file", "path" und, wenn der
-//   Rückweg nur über interface-uses führt, "interfacePath"), "generation"}.
-//
-// Der Graph enthält Bibliotheks-Units (soweit im Index), damit „Verwendet“
-// sie mit Datei zeigt; Namensräume und Wurzel kommen je Datei aus OptionsFor.
-// Je Optionssatz hält der Dienst einen eigenen Graphen (#3075), ein Wechsel
-// zwischen Projekten der Gruppe baut ihn also nicht jedes Mal neu auf.
+﻿/// <summary>Unit-Beziehungen (atlas/unitRelations, #593) im LSP-Server: verwendete und verwendende Units bis zu einer
+/// Tiefe, mit ungenutzten und nur im implementation-Teil gebrauchten Einträgen.</summary>
+/// <remarks>
+/// Unit-Beziehungen (#593) im LSP-Server.
+///
+/// Anfrage atlas/unitRelations (nebenläufig im Arbeitsthread):
+///   params {"uri": Datei der Unit, "depth": 1 (Vorgabe, direkt), n Ebenen
+///           oder 0 (alle Ebenen)}
+///   Antwort TUnitRelationsBuilder.ToJson samt "generation" (Index-Stand, an
+///   dem das Plugin seinen Zwischenspeicher misst): "found", "unit", "file",
+///   "recompileCount", "dependencies", "dependents", "inCycle",
+///   "cyclePath", "uses" und "usedBy" mit je "name", "file", "section"
+///   (interface/implementation), "library", "cycle", "cyclePath", "unused",
+///   "onlyImplementation" (interface-Eintrag, der nur im implementation-Teil
+///   gebraucht wird, #554), "repeated", "location" {file, line, character}
+///   und "children".
+/// Befehl atlas.unitRelations: Argumente [uri, {"depth": n}], Antwort wie oben
+///   (für RunCommandAsync des Plugins).
+/// Befehl atlas.server.moveUses: Argumente [uri, Unit, "interface" |
+///   "implementation"] verschiebt den Eintrag in die andere Liste
+///   (TUsesActions, #284); Antwort {"edit": WorkspaceEdit}, das der Client
+///   anwendet (#397). Fehler, wenn der Eintrag nicht in der anderen Liste
+///   steht oder eine Liste nicht schlicht ist.
+/// Befehl atlas.server.removeUses: Argumente [uri, Unit] streicht einen
+///   ungenutzten Eintrag (dieselbe Analyse wie die abgeblendeten uses, #621);
+///   Antwort {"edit": …}. Benutzte Einträge lehnt er ab.
+/// Befehl atlas.interfaceCost (#554): Argumente [uri] liefert die Kosten einer
+///   Änderung im interface-Teil für die Statusleiste: {"found", "unit",
+///   "file", "recompileCount", "units" (die ersten CostUnits Namen),
+///   "generation", "graph"}. Ohne Text, Fundstellen und Bäume, also billig
+///   genug, um beim Tippen nachzufragen. Wartet nie auf den Aufbau des
+///   Graphen (#3075): Fehlt er für das Projekt der Datei oder rechnet gerade
+///   ein anderer, antwortet der Befehl sofort {"pending": true} und der Graph
+///   entsteht im Hintergrund; das Plugin fragt kurz darauf noch einmal.
+///   "graph" (und im Diagnoselog usesGraph=) sagt, wie der Graph vorgefunden
+///   wurde: current, updated, rebuilt, stale (älterer Stand, Abgleich läuft)
+///   oder pending.
+/// Befehl atlas.useUnitInfo (#786, „Unit verwenden“, Alt+F11): Argumente
+///   [uri] liefert {"found", "unit", "file", "inUses" (die Einträge beider
+///   uses-Listen, wie geschrieben, nach den aktiven Defines), "cycles" (je
+///   Unit, die die Unit schon verwendet: "name", "file", "path" und, wenn der
+///   Rückweg nur über interface-uses führt, "interfacePath"), "generation"}.
+///
+/// Der Graph enthält Bibliotheks-Units (soweit im Index), damit „Verwendet“
+/// sie mit Datei zeigt; Namensräume und Wurzel kommen je Datei aus OptionsFor.
+/// Je Optionssatz hält der Dienst einen eigenen Graphen (#3075), ein Wechsel
+/// zwischen Projekten der Gruppe baut ihn also nicht jedes Mal neu auf.</remarks>
+unit Lsp.UnitRelations;
 
 interface
 
@@ -79,16 +81,23 @@ type
     FDefines: TUsesDefinesFunc;
     FUsesContextFor: TUsesContextProvider;
     FOptionsFor: TLspUnitRelationsOptionsFunc;
+    /// <summary>Text von AFileName über den Leser; '' ohne Leser oder für nicht lesbare Dateien.</summary>
     function TextOf(const AFileName: string): string;
+    /// <summary>Bedingte Symbole zu AFileName; leer ohne Rückruf.</summary>
     function DefinesOf(const AFileName: string): TArray<string>;
+    /// <summary>uses-Einträge von AFileName, die ungenutzt bzw. nur im implementation-Teil nötig sind, wie die
+    /// abgeblendeten uses im Editor; leer ohne uses-Kontext.</summary>
     procedure EntriesOf(const AFileName, AText: string; out AUnused, AOnlyImplementation: TArray<string>);
+    /// <summary>Optionen des uses-Graphen für AFileName, immer mit Bibliotheks-Units.</summary>
     function OptionsOf(const AFileName: string): TUsesGraphOptions;
+    /// <summary>Datei aus dem Argument AIndex (Pfad oder URI); EJsonRpcError (InvalidParams), wenn es fehlt.</summary>
     function FileOf(const AArguments: TJSONArray; AIndex: Integer): string;
   public
     /// <summary>AGraph gehört dem Aufrufer; AUsesContextFor wie bei den Code-Aktionen (für Unused).</summary>
     constructor Create(AGraph: TUsesGraphService; const AReader: TUsesTextReader; const ADefines: TUsesDefinesFunc;
       const AUsesContextFor: TUsesContextProvider; const AOptionsFor: TLspUnitRelationsOptionsFunc);
     destructor Destroy; override;
+    /// <summary>Registriert atlas/unitRelations als nebenläufige Anfrage.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Antwort auf atlas/unitRelations; der Aufrufer übernimmt das Ergebnis.</summary>
     function Request(const AParams: TJSONValue): TJSONValue;

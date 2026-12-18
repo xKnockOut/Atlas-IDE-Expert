@@ -1,37 +1,39 @@
-﻿unit Lsp.StepFilter;
-
-// Schrittfilter beim Hineinspringen (#850), Teil des Servers: Welche Routine
-// steht an einer Zeile, wie heißt sie voll (Unit.Klasse.Methode) und welche
-// filterbaren Arten hat sie. Das Plugin fragt nach jedem F7, dessen Halt in
-// eine neue eigene Routine führt, und entscheidet mit debug.stepFilters.kinds
-// und debug.stepFilters.patterns selbst (Atlas.Text.StepFilter).
-// Befehle:
-//   atlas.server.stepFilter, Argumente [uri, line] (Zeile ab 0). Antwort:
-//     {"format": 1, "found": true, "name": "Kunden.TKunde.GetName",
-//      "container": "TKunde", "routine": "GetName", "startLine": 30,
-//      "endLine": 33, "kinds": ["getters", "trivial"]}
-//     Die Zeile darf im Rumpf oder im Kopf der Implementierung stehen oder auf
-//     der Deklaration im Klassenkopf (Kontextmenü); dann gelten die Arten der
-//     Implementierung in derselben Datei. Ist die Datei nicht geöffnet, liest
-//     der Server sie selbst.
-//   atlas.server.stepFilterCounts, Argumente [[Muster …]]. Antwort:
-//     {"format": 1, "files": 12, "routines": 340, "truncated": false,
-//      "kinds": {"getters": 41, …}, "patterns": [3, 0]}
-//     Treffer über alle Projekt-Units des Index (ohne Bibliotheken) für das
-//     Fenster „Schrittfilter“.
-// Arten (so eng, dass F7 nichts überspringt, worin es um etwas geht):
-//   - getters/setters: read- bzw. write-Methode einer Eigenschaft derselben
-//     Klasse, deren Rumpf aus genau einer einfachen Anweisung besteht
-//     (Zuweisung, Aufruf, Exit); Getter mit mehr Anweisungen oder mit if,
-//     Schleifen, try … bleiben stehen.
-//   - trivial: Rumpf ist genau eine Zuweisung an Result, den Funktionsnamen
-//     oder ein Feld (Bezeichner, der weder Parameter noch lokale Variable ist,
-//     auch Self.X), bzw. Exit(Wert); im Wert steht kein Aufruf mit Klammern
-//     und keine anonyme Methode. Ein Bezeichner ohne Klammern gilt als Wert.
-//   - operators: class operator.
-//   - emptyConstructors: Konstruktor oder Destruktor, dessen Rumpf leer ist
-//     oder nur inherited aufruft (Argumente ohne weitere Aufrufe).
-// Routinen in asm haben nur die Art operators, wenn sie eine sind.
+﻿/// <summary>Schrittfilter beim Hineinspringen (#850): welche Routine an einer Zeile steht, wie sie voll heißt
+/// (Unit.Klasse.Methode) und welche filterbaren Arten sie hat.</summary>
+/// <remarks>
+/// Schrittfilter beim Hineinspringen (#850), Teil des Servers: Welche Routine
+/// steht an einer Zeile, wie heißt sie voll (Unit.Klasse.Methode) und welche
+/// filterbaren Arten hat sie. Das Plugin fragt nach jedem F7, dessen Halt in
+/// eine neue eigene Routine führt, und entscheidet mit debug.stepFilters.kinds
+/// und debug.stepFilters.patterns selbst (Atlas.Text.StepFilter).
+/// Befehle:
+///   atlas.server.stepFilter, Argumente [uri, line] (Zeile ab 0). Antwort:
+///     {"format": 1, "found": true, "name": "Kunden.TKunde.GetName",
+///      "container": "TKunde", "routine": "GetName", "startLine": 30,
+///      "endLine": 33, "kinds": ["getters", "trivial"]}
+///     Die Zeile darf im Rumpf oder im Kopf der Implementierung stehen oder auf
+///     der Deklaration im Klassenkopf (Kontextmenü); dann gelten die Arten der
+///     Implementierung in derselben Datei. Ist die Datei nicht geöffnet, liest
+///     der Server sie selbst.
+///   atlas.server.stepFilterCounts, Argumente [[Muster …]]. Antwort:
+///     {"format": 1, "files": 12, "routines": 340, "truncated": false,
+///      "kinds": {"getters": 41, …}, "patterns": [3, 0]}
+///     Treffer über alle Projekt-Units des Index (ohne Bibliotheken) für das
+///     Fenster „Schrittfilter“.
+/// Arten (so eng, dass F7 nichts überspringt, worin es um etwas geht):
+///   - getters/setters: read- bzw. write-Methode einer Eigenschaft derselben
+///     Klasse, deren Rumpf aus genau einer einfachen Anweisung besteht
+///     (Zuweisung, Aufruf, Exit); Getter mit mehr Anweisungen oder mit if,
+///     Schleifen, try … bleiben stehen.
+///   - trivial: Rumpf ist genau eine Zuweisung an Result, den Funktionsnamen
+///     oder ein Feld (Bezeichner, der weder Parameter noch lokale Variable ist,
+///     auch Self.X), bzw. Exit(Wert); im Wert steht kein Aufruf mit Klammern
+///     und keine anonyme Methode. Ein Bezeichner ohne Klammern gilt als Wert.
+///   - operators: class operator.
+///   - emptyConstructors: Konstruktor oder Destruktor, dessen Rumpf leer ist
+///     oder nur inherited aufruft (Argumente ohne weitere Aufrufe).
+/// Routinen in asm haben nur die Art operators, wenn sie eine sind.</remarks>
+unit Lsp.StepFilter;
 
 interface
 
@@ -69,18 +71,37 @@ type
     /// <summary>Höchstens so viele Dateien zählt CountsCommand.</summary>
     cMaxFiles = 5000;
   private
+    /// <summary>Erstes Schlüsselwort des Kopfs AHeader (class, procedure, function, constructor, operator …) aus dem
+    /// Text; '' ohne Kopf.</summary>
     class function Keyword(AHeader: TSyntaxNode; const AText: string): string; static;
+    /// <summary>Anweisungen des Blocks ABlock ohne leere Anweisungen; leer ohne Block.</summary>
     class function Statements(ABlock: TSyntaxNode): TArray<TSyntaxNode>; static;
+    /// <summary>True, wenn ANode einen Aufruf mit Klammern, eine anonyme Methode oder inherited enthält.</summary>
     class function HasCall(ANode: TSyntaxNode): Boolean; static;
+    /// <summary>True für eine Anweisung, die nur inherited aufruft (auch mit Argumenten, die selbst nichts
+    /// aufrufen).</summary>
     class function IsInherited(AStatement: TSyntaxNode): Boolean; static;
+    /// <summary>True für Zuweisungen und Aufrufanweisungen.</summary>
     class function IsSimple(AStatement: TSyntaxNode): Boolean; static;
+    /// <summary>True, wenn ATarget ein Feld ist: ein Name, der kein lokaler ist, oder Self.Name.</summary>
     class function IsFieldTarget(ATarget: TSyntaxNode; const ALocals: TArray<string>): Boolean; static;
+    /// <summary>True für Routinen aus einer einzigen Anweisung ohne Aufruf, etwa Result := FWert oder FWert :=
+    /// AWert.</summary>
     class function IsTrivial(ARoutine: TSyntaxNode; const AShortName: string): Boolean; static;
+    /// <summary>Namen der Parameter und lokalen Variablen von ARoutine.</summary>
     class function LocalNames(ARoutine: TSyntaxNode): TArray<string>; static;
+    /// <summary>Typdeklaration mit dem Namen AContainer (ohne Typparameter) außerhalb von Rümpfen; nil, wenn sie in der
+    /// Datei fehlt.</summary>
     class function FindType(ARoot: TSyntaxNode; const AContainer: string): TSyntaxNode; static;
+    /// <summary>True, wenn ARoutine hinter read (AWrite False) bzw. write einer Property des Typs AContainer
+    /// steht.</summary>
     class function IsAccessor(ATree: TSyntaxTree; const AText, AContainer, ARoutine: string;
       AWrite: Boolean): Boolean; static;
+    /// <summary>Routine zum Knoten ANode (Rumpf oder Deklaration im Klassenkopf) mit vollem Namen, Container, Zeilen
+    /// und Arten.</summary>
     class function RoutineOf(ATree: TSyntaxTree; const AText: string; ANode: TSyntaxNode): TLspStepRoutine; static;
+    /// <summary>Rumpf der Methode mit dem vollen Namen AQualified (ohne Typparameter); nil, wenn die Datei keinen
+    /// hat.</summary>
     class function FindImplementation(ATree: TSyntaxTree; const AQualified: string): TSyntaxNode; static;
   public
     /// <summary>Name der Unit bzw. des Programms; '' ohne.</summary>
@@ -99,8 +120,13 @@ type
     /// <summary>Zählt die Routinen der Datei zu ACounts (Arten und je Muster aus APatterns).</summary>
     class procedure AddCounts(ATree: TSyntaxTree; const AText: string; const APatterns: TArray<string>;
       var ACounts: TLspStepFilterCounts); static;
+    /// <summary>Leere Zählung mit je einem Zähler für jedes Muster aus APatterns.</summary>
     class function NewCounts(const APatterns: TArray<string>): TLspStepFilterCounts; static;
+    /// <summary>Antwort (format 1) mit found und, wenn gefunden, Name, Container, Unit und Arten der Routine; der
+    /// Aufrufer übernimmt das Objekt.</summary>
     class function ToJson(AFound: Boolean; const ARoutine: TLspStepRoutine): TJSONObject; static;
+    /// <summary>Antwort der Zählung (format 1) mit den Zahlen je Art und je Muster und truncated; der Aufrufer
+    /// übernimmt das Objekt.</summary>
     class function CountsToJson(const ACounts: TLspStepFilterCounts): TJSONObject; static;
     /// <summary>Der Befehl Command für eine Datei: Antwort als JSON (format 1).</summary>
     class function Execute(ATree: TSyntaxTree; const AText: string; ALine: Integer): TJSONObject; static;

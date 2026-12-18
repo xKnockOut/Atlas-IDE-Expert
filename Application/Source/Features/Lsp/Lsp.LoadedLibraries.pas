@@ -1,18 +1,23 @@
-﻿unit Lsp.LoadedLibraries;
-
-// Befehl atlas.server.loadedLibraries (#2659): Bibliotheken, die ein Projekt zur Laufzeit lädt. Die Bereitstellungsprüfung
-// der Build-Pipeline vergleicht sie vor oder nach dem Bauen mit der Bereitstellung der IDE bzw. dem Ausgabeordner.
-// Gelesen werden nur Namen, die als Textliteral im Quelltext stehen; nicht literale Namen rät Atlas nicht:
-//   external 'sqlite3.dll' name '…'          Importdeklaration (Art "external")
-//   LoadLibrary('x.dll'), SafeLoadLibrary(PChar('x.dll'), …), LoadLibraryEx, dlopen   (Art "load")
-//   uses FireDAC.Phys.PG usw.                bekannte Treiber-Units mit ihrer Bibliothek unter Windows (Art "driver")
-// Inaktive Zweige der bedingten Kompilierung gelten nicht ({$IFDEF LINUX} bei Win64); die Symbole der Plattform und
-// die "defines" der Anfrage sind gesetzt. Systembibliotheken je Plattform (kernel32, libc, Frameworks) fehlen in
-// der Antwort, weil das Betriebssystem sie liefert.
-// Argument: [{"platform": "Win64", "project": "<Projektdatei>", "files": ["<Quelltext>", …], "defines": ["A"]}]
-// Antwort: {"platform": "Win64", "libraries": [{"name": "sqlite3.dll", "file": "<Quelltext>", "line": 14,
-//   "kind": "external"}], "required": ["config\app.ini", …]} oder {"error": "…"}. "required" sind die Pflichtdateien
-// der Plattform aus deployment.required der atlas.json des Projekts (Schlüssel "*" gilt für alle Plattformen).
+﻿/// <summary>Befehl atlas.server.loadedLibraries (#2659): Bibliotheken, die ein Projekt zur Laufzeit lädt, für die
+/// Bereitstellungsprüfung der Build-Pipeline.</summary>
+/// <remarks>
+/// Befehl atlas.server.loadedLibraries (#2659): Bibliotheken, die ein Projekt zur Laufzeit lädt. Die
+/// Bereitstellungsprüfung
+/// der Build-Pipeline vergleicht sie vor oder nach dem Bauen mit der Bereitstellung der IDE bzw. dem Ausgabeordner.
+/// Gelesen werden nur Namen, die als Textliteral im Quelltext stehen; nicht literale Namen rät Atlas nicht:
+///   external 'sqlite3.dll' name '…'          Importdeklaration (Art "external")
+///   LoadLibrary('x.dll'), SafeLoadLibrary(PChar('x.dll'), …), LoadLibraryEx, dlopen   (Art "load")
+///   uses FireDAC.Phys.PG usw.                bekannte Treiber-Units mit ihrer Bibliothek unter Windows (Art "driver")
+/// Inaktive Zweige der bedingten Kompilierung gelten nicht ({$IFDEF LINUX} bei Win64); die Symbole der Plattform und
+/// die "defines" der Anfrage sind gesetzt. Systembibliotheken je Plattform (kernel32, libc, Frameworks) fehlen in
+/// der Antwort, weil das Betriebssystem sie liefert.
+/// Argument: [{"platform": "Win64", "project": "&lt;Projektdatei&gt;", "files": ["&lt;Quelltext&gt;", …], "defines":
+/// ["A"]}]
+/// Antwort: {"platform": "Win64", "libraries": [{"name": "sqlite3.dll", "file": "&lt;Quelltext&gt;", "line": 14,
+///   "kind": "external"}], "required": ["config\app.ini", …]} oder {"error": "…"}. "required" sind die Pflichtdateien
+/// der Plattform aus deployment.required der atlas.json des Projekts (Schlüssel "*" gilt für alle Plattformen).
+/// </remarks>
+unit Lsp.LoadedLibraries;
 
 interface
 
@@ -59,6 +64,8 @@ type
   private
     FReadText: TDocumentReadText;
     FRequired: TLspRequiredFiles;
+    /// <summary>Ausdrücklich verlangte Bibliotheken des Projekts für APlatform aus dem Rückruf (JSON-Objekt Plattform →
+    /// Liste, mit Eintrag für alle Plattformen); leer ohne Angabe.</summary>
     function RequiredOf(const AProjectFile, APlatform: string): TArray<string>;
   public
     /// <summary>ARequired darf nil sein (keine Pflichtdateien).</summary>

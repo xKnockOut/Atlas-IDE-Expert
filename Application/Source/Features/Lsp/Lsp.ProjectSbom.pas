@@ -1,16 +1,20 @@
-﻿unit Lsp.ProjectSbom;
-
-// Befehl atlas.server.sbom (#3617): Stückliste eines Projekts (.dproj) für den Release-Build der IDE. Das Plugin ruft
-// ihn vor dem Build ohne Schreiben, um Bibliotheken ohne Version oder Lizenz und Lizenzverstöße zu melden, und nach dem
-// Build mit Schreiben, damit die Stückliste neben der exe liegt. Argument:
-//   [{ "project": Pfad oder URI der .dproj, "config": "Release", "platform": "Win32",
-//      "format": "cyclonedx" | "spdx", "write": true | false }]
-// Antwort:
-//   { format: "CycloneDX 1.6", components: Anzahl, file: Zieldatei, written: true | false,
-//     problems: [{ kind, component, license, licenseId, pattern, file, line }] }
-// kind: versionMissing, licenseMissing, licenseDenied, licenseReview. file und line nennen den ersten Eintrag im uses
-// des Programms (.dpr bzw. .dpk), der eine Unit der Bibliothek nennt; ohne so einen Eintrag (die Bibliothek kommt
-// über eine andere Unit) sind sie leer bzw. 0. Die Stückliste bildet Core.Sbom, die Befunde Atlas.Common.Sbom.Problems.
+﻿/// <summary>Befehl atlas.server.sbom (#3617): Stückliste eines Projekts (CycloneDX oder SPDX) für den Release-Build der
+/// IDE, vor dem Build geprüft, danach neben die exe geschrieben.</summary>
+/// <remarks>
+/// Befehl atlas.server.sbom (#3617): Stückliste eines Projekts (.dproj) für den Release-Build der IDE. Das Plugin ruft
+/// ihn vor dem Build ohne Schreiben, um Bibliotheken ohne Version oder Lizenz und Lizenzverstöße zu melden, und nach
+/// dem
+/// Build mit Schreiben, damit die Stückliste neben der exe liegt. Argument:
+///   [{ "project": Pfad oder URI der .dproj, "config": "Release", "platform": "Win32",
+///      "format": "cyclonedx" | "spdx", "write": true | false }]
+/// Antwort:
+///   { format: "CycloneDX 1.6", components: Anzahl, file: Zieldatei, written: true | false,
+///     problems: [{ kind, component, license, licenseId, pattern, file, line }] }
+/// kind: versionMissing, licenseMissing, licenseDenied, licenseReview. file und line nennen den ersten Eintrag im uses
+/// des Programms (.dpr bzw. .dpk), der eine Unit der Bibliothek nennt; ohne so einen Eintrag (die Bibliothek kommt
+/// über eine andere Unit) sind sie leer bzw. 0. Die Stückliste bildet Core.Sbom, die Befunde
+/// Atlas.Common.Sbom.Problems.</remarks>
+unit Lsp.ProjectSbom;
 
 interface
 

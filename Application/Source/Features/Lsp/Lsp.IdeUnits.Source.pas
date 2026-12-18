@@ -1,18 +1,20 @@
-﻿unit Lsp.IdeUnits.Source;
-
-// Ersatz-Unit aus den Mitgliedern, die die IDE über die RTTI ihrer Packages kennt (atlas/ideMembers). Das
-// Plugin meldet je Unit ohne Quelltext ihre Typen:
-//   {"unit": "Vendor.Grid", "types": [
-//     {"name": "TVendorGrid", "kind": "class", "parent": "Vcl.Controls.TCustomControl",
-//      "interfaces": ["Vendor.Base.IVendor"], "members": [
-//        {"kind": "property", "name": "State", "type": "Vendor.Grid.TGridState", "visibility": "published"},
-//        {"kind": "function", "name": "Find", "type": "System.Integer", "static": true,
-//         "params": [{"name": "AName", "type": "System.string", "flag": "const"}]}]},
-//     {"name": "TGridState", "kind": "enum", "values": ["gsNone", "gsEdit"]}]}
-// Daraus entsteht der interface-Teil einer Unit als Pascal-Text: Typnamen mit Unit-Präfix werden kurz
-// geschrieben und ihre Units in uses aufgenommen. Der Index liest den Text wie jede andere Unit; so kennen
-// Hover, Vervollständigung und Parameterhilfe die Mitglieder, ohne dass es den Quelltext gibt.
-// Arten: class, interface, record, enum; andere Typen (Mengen, Zeiger, Aliase) entfallen.
+﻿/// <summary>Ersatz-Unit aus den Mitgliedern, die die IDE über die RTTI ihrer Packages kennt (atlas/ideMembers):
+/// Quelltext aus den gemeldeten Typen einer Unit ohne Quelle.</summary>
+/// <remarks>
+/// Ersatz-Unit aus den Mitgliedern, die die IDE über die RTTI ihrer Packages kennt (atlas/ideMembers). Das
+/// Plugin meldet je Unit ohne Quelltext ihre Typen:
+///   {"unit": "Vendor.Grid", "types": [
+///     {"name": "TVendorGrid", "kind": "class", "parent": "Vcl.Controls.TCustomControl",
+///      "interfaces": ["Vendor.Base.IVendor"], "members": [
+///        {"kind": "property", "name": "State", "type": "Vendor.Grid.TGridState", "visibility": "published"},
+///        {"kind": "function", "name": "Find", "type": "System.Integer", "static": true,
+///         "params": [{"name": "AName", "type": "System.string", "flag": "const"}]}]},
+///     {"name": "TGridState", "kind": "enum", "values": ["gsNone", "gsEdit"]}]}
+/// Daraus entsteht der interface-Teil einer Unit als Pascal-Text: Typnamen mit Unit-Präfix werden kurz
+/// geschrieben und ihre Units in uses aufgenommen. Der Index liest den Text wie jede andere Unit; so kennen
+/// Hover, Vervollständigung und Parameterhilfe die Mitglieder, ohne dass es den Quelltext gibt.
+/// Arten: class, interface, record, enum; andere Typen (Mengen, Zeiger, Aliase) entfallen.</remarks>
+unit Lsp.IdeUnits.Source;
 
 interface
 

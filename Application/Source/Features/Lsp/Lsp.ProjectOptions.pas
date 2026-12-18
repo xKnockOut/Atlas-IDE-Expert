@@ -1,14 +1,16 @@
-﻿unit Lsp.ProjectOptions;
-
-// Befehl atlas.server.projectOptions (#525): die Optionen einer oder mehrerer Projektdateien (.dproj) nebeneinander,
-// eine Spalte je Konfiguration und Plattform. Das Plugin zeigt die Tabelle im Fenster „Projektoptionen“; es liest
-// die Dateien nicht selbst. Argument: [{"projects": [Pfad oder URI, …], "withBase": Boolean}] (withBase fügt die
-// Spalte „Basis“ je Projekt hinzu). Antwort:
-//   { columns: [{ project, config, platform, caption, base }],
-//     rows: [{ name, group, list, differs,
-//              cells: [{ present, value, origin, differs, onlyHere: [Eintrag] }] }] }
-// group: compiler, linker, searchPaths, defines, output, versionInfo, other. Die Logik liegt in
-// Atlas.Common.Projects.Options.
+﻿/// <summary>Befehl atlas.server.projectOptions (#525): die Optionen einer oder mehrerer Projektdateien nebeneinander,
+/// eine Spalte je Konfiguration und Plattform.</summary>
+/// <remarks>
+/// Befehl atlas.server.projectOptions (#525): die Optionen einer oder mehrerer Projektdateien (.dproj) nebeneinander,
+/// eine Spalte je Konfiguration und Plattform. Das Plugin zeigt die Tabelle im Fenster „Projektoptionen“; es liest
+/// die Dateien nicht selbst. Argument: [{"projects": [Pfad oder URI, …], "withBase": Boolean}] (withBase fügt die
+/// Spalte „Basis“ je Projekt hinzu). Antwort:
+///   { columns: [{ project, config, platform, caption, base }],
+///     rows: [{ name, group, list, differs,
+///              cells: [{ present, value, origin, differs, onlyHere: [Eintrag] }] }] }
+/// group: compiler, linker, searchPaths, defines, output, versionInfo, other. Die Logik liegt in
+/// Atlas.Common.Projects.Options.</remarks>
+unit Lsp.ProjectOptions;
 
 interface
 

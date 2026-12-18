@@ -1,14 +1,16 @@
-﻿unit Lsp.ValueSearch;
-
-// Befehl atlas.server.findValue (#2607): Schalter „Wert“ der Atlas-Suchleiste. Findet einen Wert (Zahl, Zeichen,
-// RGB, Farbe, Konstante, konstanter Ausdruck) in einem Text in allen Schreibweisen; die Suche selbst macht
-// TValueSearch (Semantics.ValueSearch), die Werte der Konstanten kommen aus dem Index.
-// Argument: {"value": "$F0F0F0", "systemColors": false, "text": "…"} oder statt text eine "uri" (der Server
-// liest die Datei). Ohne text und uri prüft der Befehl nur die Eingabe.
-// Antwort: {"value": 15790320, "display": "15790320 ($F0F0F0)", "hits": [{"line", "character", "endLine",
-// "endCharacter", "form", "text"}]} mit Zeilen und Zeichen ab 0; bei nicht lesbarer Eingabe {"error": "…"}.
-// Die Konstanten des Index werden je Stand des Index (Generation) einmal gesammelt: Die Leiste fragt bei jedem
-// Tastendruck.
+﻿/// <summary>Befehl atlas.server.findValue (#2607): findet einen Wert (Zahl, Zeichen, Farbe, Konstante, konstanter
+/// Ausdruck) in einem Text in allen Schreibweisen.</summary>
+/// <remarks>
+/// Befehl atlas.server.findValue (#2607): Schalter „Wert“ der Atlas-Suchleiste. Findet einen Wert (Zahl, Zeichen,
+/// RGB, Farbe, Konstante, konstanter Ausdruck) in einem Text in allen Schreibweisen; die Suche selbst macht
+/// TValueSearch (Semantics.ValueSearch), die Werte der Konstanten kommen aus dem Index.
+/// Argument: {"value": "$F0F0F0", "systemColors": false, "text": "…"} oder statt text eine "uri" (der Server
+/// liest die Datei). Ohne text und uri prüft der Befehl nur die Eingabe.
+/// Antwort: {"value": 15790320, "display": "15790320 ($F0F0F0)", "hits": [{"line", "character", "endLine",
+/// "endCharacter", "form", "text"}]} mit Zeilen und Zeichen ab 0; bei nicht lesbarer Eingabe {"error": "…"}.
+/// Die Konstanten des Index werden je Stand des Index (Generation) einmal gesammelt: Die Leiste fragt bei jedem
+/// Tastendruck.</remarks>
+unit Lsp.ValueSearch;
 
 interface
 

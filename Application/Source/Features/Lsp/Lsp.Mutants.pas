@@ -1,17 +1,19 @@
-﻿unit Lsp.Mutants;
-
-// Mutanten einer Unit für das Plugin (#1460, Mutationslauf in der IDE). Logik in Atlas.Common.Mutation.Generator,
-// Ausgabe wie get_mutants und --mutate --format json (Atlas.Common.Mutation.Report); den Text (offenes Dokument
-// vor der Platte) liefert die Shell.
-//
-// Befehl atlas.server.mutants [uri, optionen?]; optionen ist ein Objekt mit
-//   routine     "TFoo.Bar" oder "Bar"; fehlt bzw. '' = alle Routinen
-//   operators   Kennungen wie "boundary"; fehlt bzw. leer = alle; unbekannte Kennungen sind ein Fehler
-//   defines     Symbole der aktiven Zweige (DCC_Define des Projekts); fehlt = Vordefinitionen
-//   firstLine, lastLine   nur Stellen, die in diesen Zeilen (0-basiert) beginnen; fehlt = keine Grenze
-// Antwort: das JSON von TMutationReport.Json (format 1, file, count, operators, mutants) und dazu uri und
-// routines: je Routine mit Mutanten name, line und endLine (0-basiert, Kopf bis end). Über diese Zeilen bildet
-// das Plugin die Prüfsumme, mit der es ein gemerktes Ergebnis als veraltet erkennt.
+﻿/// <summary>Mutanten einer Unit für den Mutationslauf des Plugins (#1460); Logik in Atlas.Common.Mutation.Generator,
+/// Ausgabe wie get_mutants.</summary>
+/// <remarks>
+/// Mutanten einer Unit für das Plugin (#1460, Mutationslauf in der IDE). Logik in Atlas.Common.Mutation.Generator,
+/// Ausgabe wie get_mutants und --mutate --format json (Atlas.Common.Mutation.Report); den Text (offenes Dokument
+/// vor der Platte) liefert die Shell.
+///
+/// Befehl atlas.server.mutants [uri, optionen?]; optionen ist ein Objekt mit
+///   routine     "TFoo.Bar" oder "Bar"; fehlt bzw. '' = alle Routinen
+///   operators   Kennungen wie "boundary"; fehlt bzw. leer = alle; unbekannte Kennungen sind ein Fehler
+///   defines     Symbole der aktiven Zweige (DCC_Define des Projekts); fehlt = Vordefinitionen
+///   firstLine, lastLine   nur Stellen, die in diesen Zeilen (0-basiert) beginnen; fehlt = keine Grenze
+/// Antwort: das JSON von TMutationReport.Json (format 1, file, count, operators, mutants) und dazu uri und
+/// routines: je Routine mit Mutanten name, line und endLine (0-basiert, Kopf bis end). Über diese Zeilen bildet
+/// das Plugin die Prüfsumme, mit der es ein gemerktes Ergebnis als veraltet erkennt.</remarks>
+unit Lsp.Mutants;
 
 interface
 

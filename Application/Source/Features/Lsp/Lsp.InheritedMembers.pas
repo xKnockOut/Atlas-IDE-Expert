@@ -1,19 +1,21 @@
-﻿unit Lsp.InheritedMembers;
-
-// Befehl atlas.server.inheritedMembers (#2581): geerbte Mitglieder einer Klasse bzw. eines Interfaces je
-// Vorfahr für die Gliederung („Geerbte zeigen“). Das Plugin fragt erst, wenn der Schalter an ist.
-// Argumente: [uri, typeName]
-// Antwort (Zeilen und Zeichen ab 0 wie im Protokoll):
-//   {"found": true, "missing": "",
-//    "ancestors": [{"name": "TAtlasFrame", "unit": "Atlas.Frames", "uri": "file:///…", "depth": 1,
-//                   "library": false,
-//                   "members": [{"name": "SaveState", "kind": "method", "visibility": "protected",
-//                                "signature": "procedure SaveState; virtual; abstract;", "uri": "file:///…",
-//                                "line": 20, "character": 14, "virtual": true, "abstract": true,
-//                                "overridden": false}]}]}
-//   - missing: Vorfahr, an dem die Kette abbrach (ohne Index oder Bibliothekspfad); '' = vollständig.
-// Die Auswertung steht in Atlas.Common.Semantics.InheritedMembers; der Text kommt aus dem offenen Dokument oder
-// von der Platte.
+﻿/// <summary>Befehl atlas.server.inheritedMembers (#2581): geerbte Mitglieder einer Klasse bzw. eines Interfaces je
+/// Vorfahr für „Geerbte zeigen“ in der Gliederung.</summary>
+/// <remarks>
+/// Befehl atlas.server.inheritedMembers (#2581): geerbte Mitglieder einer Klasse bzw. eines Interfaces je
+/// Vorfahr für die Gliederung („Geerbte zeigen“). Das Plugin fragt erst, wenn der Schalter an ist.
+/// Argumente: [uri, typeName]
+/// Antwort (Zeilen und Zeichen ab 0 wie im Protokoll):
+///   {"found": true, "missing": "",
+///    "ancestors": [{"name": "TAtlasFrame", "unit": "Atlas.Frames", "uri": "file:///…", "depth": 1,
+///                   "library": false,
+///                   "members": [{"name": "SaveState", "kind": "method", "visibility": "protected",
+///                                "signature": "procedure SaveState; virtual; abstract;", "uri": "file:///…",
+///                                "line": 20, "character": 14, "virtual": true, "abstract": true,
+///                                "overridden": false}]}]}
+///   - missing: Vorfahr, an dem die Kette abbrach (ohne Index oder Bibliothekspfad); '' = vollständig.
+/// Die Auswertung steht in Atlas.Common.Semantics.InheritedMembers; der Text kommt aus dem offenen Dokument oder
+/// von der Platte.</remarks>
+unit Lsp.InheritedMembers;
 
 interface
 
@@ -35,6 +37,8 @@ type
     FEnsureUnit: TEnsureUnitFunc;
     FNamespaces: TLspDataAccessNamespacesFunc;
   public
+    /// <summary>Befehl über AIndex, AReadText (Dateien), AEnsureUnit (fehlende Units) und ANamespaces (Namespaces des
+    /// Projekts).</summary>
     constructor Create(const AIndex: ISymbolIndex; const AReadText: TMetricsReadText;
       const AEnsureUnit: TEnsureUnitFunc; const ANamespaces: TLspDataAccessNamespacesFunc);
     /// <summary>Führt den Befehl aus; der Aufrufer übernimmt das Ergebnis.</summary>

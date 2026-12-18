@@ -1,8 +1,10 @@
-﻿unit Lsp.HoverValues;
-
-// Zusatzangaben für den Hover (#38): Zahlen in mehreren Schreibweisen, Werte von Konstanten
-// (Zahlen, Mengen, Texte auch aus mehreren Teilen wie bei Resourcestrings), Basistyp von
-// Mengentypen und Hinweise auf veraltete, plattformspezifische oder experimentelle Symbole.
+﻿/// <summary>Zusatzangaben für den Hover (#38): Zahlen in mehreren Schreibweisen, Werte von Konstanten, Basistyp von
+/// Mengen und Hinweise auf veraltete oder plattformspezifische Symbole.</summary>
+/// <remarks>
+/// Zusatzangaben für den Hover (#38): Zahlen in mehreren Schreibweisen, Werte von Konstanten
+/// (Zahlen, Mengen, Texte auch aus mehreren Teilen wie bei Resourcestrings), Basistyp von
+/// Mengentypen und Hinweise auf veraltete, plattformspezifische oder experimentelle Symbole.</remarks>
+unit Lsp.HoverValues;
 
 interface
 

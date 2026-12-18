@@ -1,11 +1,13 @@
-﻿unit Lsp.WinApiDocs;
-
-// Links zur Microsoft-Dokumentation für Funktionen und Strukturen aus Winapi.*
-// im Hover (#120). learn.microsoft.com ordnet Seiten nach Header und
-// A/W-Variante (…/api/winuser/nf-winuser-sendmessagew); Winapi.Windows bündelt
-// viele Header. Deshalb liefert eine gepflegte Tabelle den direkten Link, ohne
-// Eintrag gilt die Such-URL. Dazu die …Ptr-Varianten für 64 Bit, die auch die
-// Win64-Migrationsregeln (#112) nutzen.
+﻿/// <summary>Links zur Microsoft-Dokumentation für Funktionen und Strukturen aus Winapi.* im Hover (#120), aus einer
+/// gepflegten Tabelle nach Header und A/W-Variante.</summary>
+/// <remarks>
+/// Links zur Microsoft-Dokumentation für Funktionen und Strukturen aus Winapi.*
+/// im Hover (#120). learn.microsoft.com ordnet Seiten nach Header und
+/// A/W-Variante (…/api/winuser/nf-winuser-sendmessagew); Winapi.Windows bündelt
+/// viele Header. Deshalb liefert eine gepflegte Tabelle den direkten Link, ohne
+/// Eintrag gilt die Such-URL. Dazu die …Ptr-Varianten für 64 Bit, die auch die
+/// Win64-Migrationsregeln (#112) nutzen.</remarks>
+unit Lsp.WinApiDocs;
 
 interface
 

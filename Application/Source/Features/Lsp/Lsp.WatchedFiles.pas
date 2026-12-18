@@ -1,15 +1,17 @@
-﻿unit Lsp.WatchedFiles;
-
-// Dateiänderungen außerhalb des Editors (workspace/didChangeWatchedFiles).
-//
-// Nach initialized meldet RegisterWatchers per client/registerCapability
-// Dateibeobachter für Quelltexte und Projektdateien an, sofern der Client
-// das dynamisch unterstützt. Eingehende Änderungen werden in Pfade
-// übersetzt und über OnChanged weitergegeben; die Komposition aktualisiert
-// damit den Index oder lädt bei Projektdateien das Projekt neu. Dazu gehören
-// atlas.json und die globale Benutzerdatei (#227); für Clients ohne Beobachter
-// (RAD-Studio-IDE) beobachtet der Server sie selbst und stellt die Änderungen
-// als Notification (Notification) in die eigene Nachrichtenschleife.
+﻿/// <summary>Dateiänderungen außerhalb des Editors (workspace/didChangeWatchedFiles): meldet nach initialized die
+/// Beobachter an und reicht Änderungen weiter.</summary>
+/// <remarks>
+/// Dateiänderungen außerhalb des Editors (workspace/didChangeWatchedFiles).
+///
+/// Nach initialized meldet RegisterWatchers per client/registerCapability
+/// Dateibeobachter für Quelltexte und Projektdateien an, sofern der Client
+/// das dynamisch unterstützt. Eingehende Änderungen werden in Pfade
+/// übersetzt und über OnChanged weitergegeben; die Komposition aktualisiert
+/// damit den Index oder lädt bei Projektdateien das Projekt neu. Dazu gehören
+/// atlas.json und die globale Benutzerdatei (#227); für Clients ohne Beobachter
+/// (RAD-Studio-IDE) beobachtet der Server sie selbst und stellt die Änderungen
+/// als Notification (Notification) in die eigene Nachrichtenschleife.</remarks>
+unit Lsp.WatchedFiles;
 
 interface
 
@@ -31,9 +33,12 @@ type
   private
     FTransport: IJsonRpcTransport;
     FOnChanged: TWatchedFilesEvent;
+    /// <summary>Reicht die Änderungen der Benachrichtigung an OnChanged weiter; ohne Änderungen nichts.</summary>
     procedure HandleChanged(const AParams: TJSONValue);
   public
+    /// <summary>Beobachtung über ATransport (für client/registerCapability).</summary>
     constructor Create(const ATransport: IJsonRpcTransport);
+    /// <summary>Registriert workspace/didChangeWatchedFiles am Dispatcher.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Meldet die Beobachter an, wenn der Client dynamische Registrierung kann.</summary>
     procedure RegisterWatchers(const AInitializeParams: TJSONObject);
@@ -48,6 +53,7 @@ type
     /// <summary>Notification workspace/didChangeWatchedFiles mit AFiles als geändert (Typ 2). Der Aufrufer
     /// übernimmt das Objekt.</summary>
     class function Notification(const AFiles: TArray<string>): TJSONObject; static;
+    /// <summary>Wird mit den geänderten Dateien aufgerufen (Thread des Dispatchers).</summary>
     property OnChanged: TWatchedFilesEvent read FOnChanged write FOnChanged;
   end;
 

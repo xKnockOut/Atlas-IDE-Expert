@@ -1,9 +1,11 @@
-﻿unit Lsp.SignatureValues;
-
-// Erlaubte Werte des aktiven Parameters im Parameter-Hint (#2584): Ist der Parameter eine Aufzählung, eine Menge
-// darüber oder Boolean, liefert signatureHelp in data.values die Werte in Deklarationsreihenfolge (bei
-// {$SCOPEDENUMS ON} mit Typpräfix), höchstens cMaxValues, dazu den Standardwert aus der Deklaration (#441). Die
-// Werte kommen aus derselben Auflösung wie „Werte ändern“ und „case vervollständigen“ (TEnumTypes).
+﻿/// <summary>Erlaubte Werte des aktiven Parameters im Parameter-Hint (#2584): bei Aufzählungen, Mengen darüber und
+/// Boolean die Werte in Deklarationsreihenfolge samt Standardwert.</summary>
+/// <remarks>
+/// Erlaubte Werte des aktiven Parameters im Parameter-Hint (#2584): Ist der Parameter eine Aufzählung, eine Menge
+/// darüber oder Boolean, liefert signatureHelp in data.values die Werte in Deklarationsreihenfolge (bei
+/// {$SCOPEDENUMS ON} mit Typpräfix), höchstens cMaxValues, dazu den Standardwert aus der Deklaration (#441). Die
+/// Werte kommen aus derselben Auflösung wie „Werte ändern“ und „case vervollständigen“ (TEnumTypes).</remarks>
+unit Lsp.SignatureValues;
 
 interface
 
@@ -28,6 +30,7 @@ type
     TypeName: string;
     /// <summary>Standardwert der Deklaration (= acCommand); '' ohne.</summary>
     DefaultValue: string;
+    /// <summary>True, wenn der Parametertyp Werte hat (Aufzählung, Menge darüber oder Boolean).</summary>
     function Found: Boolean;
     /// <summary>Für data.values der Signatur; nil ohne Werte. Der Aufrufer übernimmt das Objekt.</summary>
     function ToJson: TJSONObject;

@@ -1,21 +1,23 @@
-﻿unit Lsp.SymbolPath;
-
-// Weg zwischen zwei Symbolen oder Units (#1117) im LSP-Server.
-//
-// Anfrage atlas/symbolPath (nebenläufig im Arbeitsthread):
-//   params {"uri": Datei oder Projekt (wählt den Arbeitsbereich), "from",
-//           "to": Name wie bei find_symbol oder Unit, "via": ["uses",
-//           "calls", …, "library"] (Vorgabe alle Kantenarten, Bibliothek
-//           kein Durchgang), "maxSteps": 1–16 (Vorgabe 8), "all": bool}
-//   Antwort {"enabled": true, …} mit den Feldern aus TSymbolPathSearch.ToJson
-//   (Zeilen und Spalten ab 0, Dateien als Pfad), {"enabled": false} bei
-//   navigation.symbolPath = false.
-// Befehl atlas.symbolPath (für das Plugin): Argumente [uri, Optionen] mit
-//   denselben Feldern wie params, Antwort wie oben.
-// Zeitlimit: vier Fünftel von requestTimeoutMs, damit die Antwort „abgebrochen“
-// vor dem Watchdog kommt; $/cancelRequest bricht ebenfalls ab.
-// Der Uses-Graph enthält hier auch die Bibliotheks-Units (Ziel oder Start);
-// er gehört diesem Dienst und folgt dem Index.
+﻿/// <summary>Weg zwischen zwei Symbolen oder Units (atlas/symbolPath und Befehl atlas.symbolPath, #1117) über die
+/// gewählten Kantenarten wie uses und Aufrufe.</summary>
+/// <remarks>
+/// Weg zwischen zwei Symbolen oder Units (#1117) im LSP-Server.
+///
+/// Anfrage atlas/symbolPath (nebenläufig im Arbeitsthread):
+///   params {"uri": Datei oder Projekt (wählt den Arbeitsbereich), "from",
+///           "to": Name wie bei find_symbol oder Unit, "via": ["uses",
+///           "calls", …, "library"] (Vorgabe alle Kantenarten, Bibliothek
+///           kein Durchgang), "maxSteps": 1–16 (Vorgabe 8), "all": bool}
+///   Antwort {"enabled": true, …} mit den Feldern aus TSymbolPathSearch.ToJson
+///   (Zeilen und Spalten ab 0, Dateien als Pfad), {"enabled": false} bei
+///   navigation.symbolPath = false.
+/// Befehl atlas.symbolPath (für das Plugin): Argumente [uri, Optionen] mit
+///   denselben Feldern wie params, Antwort wie oben.
+/// Zeitlimit: vier Fünftel von requestTimeoutMs, damit die Antwort „abgebrochen“
+/// vor dem Watchdog kommt; $/cancelRequest bricht ebenfalls ab.
+/// Der Uses-Graph enthält hier auch die Bibliotheks-Units (Ziel oder Start);
+/// er gehört diesem Dienst und folgt dem Index.</remarks>
+unit Lsp.SymbolPath;
 
 interface
 
@@ -48,9 +50,12 @@ type
     FEnsureUnit: TEnsureUnitFunc;
     FSourceFor: TLspSymbolPathSourceFunc;
   public
+    /// <summary>Anfrage über AIndex, AReadText, ADefines (Symbole je Datei), AEnsureUnit und ASourceFor (Arbeitsbereich
+    /// zur URI); legt Graph und Suche der uses an.</summary>
     constructor Create(const AIndex: ISymbolIndex; const AReadText: TSymbolPathReadText;
       const ADefines: TUsesDefinesFunc; const AEnsureUnit: TEnsureUnitFunc; const ASourceFor: TLspSymbolPathSourceFunc);
     destructor Destroy; override;
+    /// <summary>Registriert atlas/symbolPath als nebenläufige Anfrage.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Antwort auf atlas/symbolPath; der Aufrufer übernimmt das Ergebnis.</summary>
     function Request(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;

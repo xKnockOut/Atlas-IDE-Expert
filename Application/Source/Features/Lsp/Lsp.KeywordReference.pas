@@ -1,17 +1,19 @@
-﻿unit Lsp.KeywordReference;
-
-// Hover über Schlüsselwörtern und Direktiven (#187): Kurztext und DocWiki-Link
-// für seltene Sprachelemente wie absolute, reintroduce, strict private,
-// class var, message, implements, stored, default, dispid, inline, overload.
-// Ergänzt die Tabelle der Compiler-Direktiven (#102) und nutzt deren
-// Linkschema (TCompilerDirectives.Url, Release-Name je Delphi-Version, #27).
-//
-// Zweiwortige Elemente (strict private, class var, is not, not in) werden
-// über die Nachbartoken erkannt. Elemente ab Delphi 13 (Bedingungsausdruck
-// if … then … else, is not, not in) tragen die Mindestversion; in Projekten
-// mit älterer Version nennt der Hover, dass das Element dort fehlt.
-// Alltägliche Wörter wie begin, if oder var stehen auf CommonWords und
-// bekommen keinen Hover.
+﻿/// <summary>Hover über Schlüsselwörtern und Direktiven (#187): Kurztext und DocWiki-Link für seltene Sprachelemente wie
+/// absolute, reintroduce, strict private oder message.</summary>
+/// <remarks>
+/// Hover über Schlüsselwörtern und Direktiven (#187): Kurztext und DocWiki-Link
+/// für seltene Sprachelemente wie absolute, reintroduce, strict private,
+/// class var, message, implements, stored, default, dispid, inline, overload.
+/// Ergänzt die Tabelle der Compiler-Direktiven (#102) und nutzt deren
+/// Linkschema (TCompilerDirectives.Url, Release-Name je Delphi-Version, #27).
+///
+/// Zweiwortige Elemente (strict private, class var, is not, not in) werden
+/// über die Nachbartoken erkannt. Elemente ab Delphi 13 (Bedingungsausdruck
+/// if … then … else, is not, not in) tragen die Mindestversion; in Projekten
+/// mit älterer Version nennt der Hover, dass das Element dort fehlt.
+/// Alltägliche Wörter wie begin, if oder var stehen auf CommonWords und
+/// bekommen keinen Hover.</remarks>
+unit Lsp.KeywordReference;
 
 interface
 

@@ -1,22 +1,24 @@
-﻿unit Lsp.Recursion;
-
-// Befehl atlas.server.recursion (#623): Rekursionssymbole im Editorrand des
-// IDE-Plugins.
-// Argumente: [uri, depth]
-//   - depth: höchstens so viele Routinen auf einem Kreis
-//     (editor.recursionMarkers.depth, Vorgabe 4, begrenzt auf 1..16).
-// Antwort (Zeilen und Zeichen ab 0 wie im Protokoll):
-//   {"calls": [{"line": 12, "character": 4, "endCharacter": 11,
-//               "text": "Speichern → Pruefen → Speichern",
-//               "chain": [{"name": "TFoo.Speichern", "line": 30, "character": 15}, …]}]}
-// Befehl atlas.server.unitCalls (#2580): Aufrufe je Methode für die Ordnung
-// „Aufrufe“ der Gliederung, ein Durchgang für die ganze Unit.
-// Argumente: [uri]
-// Antwort: {"methods": [{"owner": "TFoo", "name": "Start", "line": 30,
-//            "character": 15, "calls": ["BuildArguments", "LaunchProcess"]}]}
-//   - calls: Methoden derselben Klasse in der Reihenfolge des ersten Aufrufs.
-// Die Analyse steht in Atlas.Common.Semantics.Recursion; der Text kommt aus
-// dem offenen Dokument oder von der Platte.
+﻿/// <summary>Befehl atlas.server.recursion (#623): Aufrufe auf Rekursionskreisen bis zu einer Tiefe für die
+/// Rekursionssymbole im Editorrand des IDE-Plugins.</summary>
+/// <remarks>
+/// Befehl atlas.server.recursion (#623): Rekursionssymbole im Editorrand des
+/// IDE-Plugins.
+/// Argumente: [uri, depth]
+///   - depth: höchstens so viele Routinen auf einem Kreis
+///     (editor.recursionMarkers.depth, Vorgabe 4, begrenzt auf 1..16).
+/// Antwort (Zeilen und Zeichen ab 0 wie im Protokoll):
+///   {"calls": [{"line": 12, "character": 4, "endCharacter": 11,
+///               "text": "Speichern → Pruefen → Speichern",
+///               "chain": [{"name": "TFoo.Speichern", "line": 30, "character": 15}, …]}]}
+/// Befehl atlas.server.unitCalls (#2580): Aufrufe je Methode für die Ordnung
+/// „Aufrufe“ der Gliederung, ein Durchgang für die ganze Unit.
+/// Argumente: [uri]
+/// Antwort: {"methods": [{"owner": "TFoo", "name": "Start", "line": 30,
+///            "character": 15, "calls": ["BuildArguments", "LaunchProcess"]}]}
+///   - calls: Methoden derselben Klasse in der Reihenfolge des ersten Aufrufs.
+/// Die Analyse steht in Atlas.Common.Semantics.Recursion; der Text kommt aus
+/// dem offenen Dokument oder von der Platte.</remarks>
+unit Lsp.Recursion;
 
 interface
 
@@ -36,6 +38,7 @@ type
   private
     FReadText: TLspRecursionReadText;
   public
+    /// <summary>Befehl mit AReadText (Dateien lesen).</summary>
     constructor Create(const AReadText: TLspRecursionReadText);
     /// <summary>Führt den Befehl aus; der Aufrufer übernimmt das Ergebnis.</summary>
     function Execute(const AArguments: TJSONArray): TJSONValue;

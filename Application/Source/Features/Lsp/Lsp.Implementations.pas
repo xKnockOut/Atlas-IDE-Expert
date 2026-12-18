@@ -1,13 +1,15 @@
-﻿unit Lsp.Implementations;
-
-// Gehe zu Implementierung (textDocument/implementation); die Ziele rechnet
-// Atlas.Common.Semantics.Implementations:
-//   - bei virtuellen, abstrakten und Interface-Methoden alle Rümpfe in den Nachfahren
-//     (bei Klassenmethoden mit Rumpf auch den eigenen), samt Methodenzuordnungen und
-//     Delegation über implements (TImplementationSites, #2635),
-//   - bei Klassen und Interfaces alle Nachfahren bzw. implementierenden Klassen,
-//   - auf "inherited" den Rumpf der aufgerufenen Methode im Vorfahren
-//     (bei "inherited;" ohne Namen die gleichnamige Methode).
+﻿/// <summary>Gehe zu Implementierung (textDocument/implementation): Überschreibungen und Implementierer virtueller,
+/// abstrakter und Interface-Methoden, Nachfahren von Typen.</summary>
+/// <remarks>
+/// Gehe zu Implementierung (textDocument/implementation); die Ziele rechnet
+/// Atlas.Common.Semantics.Implementations:
+///   - bei virtuellen, abstrakten und Interface-Methoden alle Rümpfe in den Nachfahren
+///     (bei Klassenmethoden mit Rumpf auch den eigenen), samt Methodenzuordnungen und
+///     Delegation über implements (TImplementationSites, #2635),
+///   - bei Klassen und Interfaces alle Nachfahren bzw. implementierenden Klassen,
+///   - auf "inherited" den Rumpf der aufgerufenen Methode im Vorfahren
+///     (bei "inherited;" ohne Namen die gleichnamige Methode).</remarks>
+unit Lsp.Implementations;
 
 interface
 
@@ -27,18 +29,25 @@ type
     cMethod = 'textDocument/implementation';
   private
     FNamespaces: TArray<string>;
+    /// <summary>Beantwortet textDocument/implementation (Arbeitsthread): Ziele an der Position aus AParams als
+    /// LocationLink[]; JSON-null ohne Dokument oder Treffer.</summary>
     function Handle(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   private
     /// <summary>Unter TSharedNamespaces gelesen und ersetzt: Die Komposition setzt sie
     /// beim Laden eines Projekts, Anfragen lesen sie in Worker-Threads.</summary>
     function GetNamespaces: TArray<string>;
+    /// <summary>Ersetzt die Namespaces unter TSharedNamespaces; laufende Anfragen behalten ihren gelesenen
+    /// Stand.</summary>
     procedure SetNamespaces(const AValue: TArray<string>);
   public
+    /// <summary>Anfrage über AStore und AIndex; AEnsureUnit lädt fehlende Units nach.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
       const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex); overload;
+    /// <summary>Registriert textDocument/implementation als nebenläufige Anfrage.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
+    /// <summary>Unit-Namespaces des Projekts (DCC_Namespace) für die Namensauflösung.</summary>
     property Namespaces: TArray<string> read GetNamespaces write SetNamespaces;
   end;
 

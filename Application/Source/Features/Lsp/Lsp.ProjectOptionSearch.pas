@@ -1,17 +1,19 @@
-﻿unit Lsp.ProjectOptionSearch;
-
-// Befehl atlas.server.projectOptionSearch (#792): Suche über alle Projektoptionen. Das Plugin zeigt die Treffer im
-// Fenster „Optionen suchen“ und öffnet von dort die Projektoptionen der IDE auf der passenden Seite. Gesucht wird
-// nach Anzeigename (deutsch und englisch), Compilerschalter („$R“, „-$Q“) und Wert; die Logik liegt in
-// Atlas.Common.Projects.OptionSearch, der Katalog in Atlas.Common.Projects.OptionCatalog. Argument:
-//   [{"projects": [Pfad oder URI, …], "query": "range", "withBase": Boolean, "bds": "23.0", "limit": 100}]
-// bds fehlt: Die Version der Delphi-Installation folgt aus der ProjectVersion des ersten Projekts. Antwort:
-//   { columns: [{ project, config, platform, caption, base }], bds, total,
-//     hits: [{ name, known, display, otherDisplay, page, pageLeaf: [Sprache, andere], pageGroup: [Sprache, andere],
-//              kind, switch, longSwitch, match, differs, set,
-//              cells: [{ present, value, origin, differs, onlyHere: [Eintrag] }] }] }
-// total ist die Zahl aller Treffer, hits die ersten limit (Vorgabe 100). Ohne Eintrag im Katalog sind page, pageLeaf,
-// pageGroup, kind, switch und longSwitch leer; display ist dann der Name der Eigenschaft.
+﻿/// <summary>Befehl atlas.server.projectOptionSearch (#792): Suche über alle Projektoptionen für das Fenster „Optionen
+/// suchen“ des Plugins.</summary>
+/// <remarks>
+/// Befehl atlas.server.projectOptionSearch (#792): Suche über alle Projektoptionen. Das Plugin zeigt die Treffer im
+/// Fenster „Optionen suchen“ und öffnet von dort die Projektoptionen der IDE auf der passenden Seite. Gesucht wird
+/// nach Anzeigename (deutsch und englisch), Compilerschalter („$R“, „-$Q“) und Wert; die Logik liegt in
+/// Atlas.Common.Projects.OptionSearch, der Katalog in Atlas.Common.Projects.OptionCatalog. Argument:
+///   [{"projects": [Pfad oder URI, …], "query": "range", "withBase": Boolean, "bds": "23.0", "limit": 100}]
+/// bds fehlt: Die Version der Delphi-Installation folgt aus der ProjectVersion des ersten Projekts. Antwort:
+///   { columns: [{ project, config, platform, caption, base }], bds, total,
+///     hits: [{ name, known, display, otherDisplay, page, pageLeaf: [Sprache, andere], pageGroup: [Sprache, andere],
+///              kind, switch, longSwitch, match, differs, set,
+///              cells: [{ present, value, origin, differs, onlyHere: [Eintrag] }] }] }
+/// total ist die Zahl aller Treffer, hits die ersten limit (Vorgabe 100). Ohne Eintrag im Katalog sind page, pageLeaf,
+/// pageGroup, kind, switch und longSwitch leer; display ist dann der Name der Eigenschaft.</remarks>
+unit Lsp.ProjectOptionSearch;
 
 interface
 

@@ -1,20 +1,22 @@
-﻿unit Lsp.WorkspaceFolders;
-
-// Mehrere Projektordner in einem Editorfenster (Multi-Root-Workspaces).
-//
-// Die Ordner kommen aus workspaceFolders in initialize (sonst rootUri bzw.
-// rootPath als einziger Ordner) und ändern sich über
-// workspace/didChangeWorkspaceFolders. FolderOf ordnet einer Datei den
-// innersten Ordner zu, der sie enthält.
-//
-// Manche Clients melden keinen brauchbaren Ordner: RAD Studio schickt
-// rootUri "file:///" und keine workspaceFolders. Laufwerkswurzeln und "/"
-// gelten deshalb nicht als Ordner; der Server leitet ihn dann aus der
-// geöffneten Datei ab (ProjectFolderFor, #175).
-//
-// Projektgruppen (#648): Das Atlas-Plugin meldet die Projekte der Gruppe als
-// Einträge, deren uri auf die .dproj (oder .groupproj) zeigt. Path ist dann
-// der Ordner der Datei, ProjectFile die Datei selbst.
+﻿/// <summary>Mehrere Projektordner in einem Editorfenster (Multi-Root-Workspaces): Ordner aus initialize und
+/// didChangeWorkspaceFolders, dazu das Projekt je Ordner.</summary>
+/// <remarks>
+/// Mehrere Projektordner in einem Editorfenster (Multi-Root-Workspaces).
+///
+/// Die Ordner kommen aus workspaceFolders in initialize (sonst rootUri bzw.
+/// rootPath als einziger Ordner) und ändern sich über
+/// workspace/didChangeWorkspaceFolders. FolderOf ordnet einer Datei den
+/// innersten Ordner zu, der sie enthält.
+///
+/// Manche Clients melden keinen brauchbaren Ordner: RAD Studio schickt
+/// rootUri "file:///" und keine workspaceFolders. Laufwerkswurzeln und "/"
+/// gelten deshalb nicht als Ordner; der Server leitet ihn dann aus der
+/// geöffneten Datei ab (ProjectFolderFor, #175).
+///
+/// Projektgruppen (#648): Das Atlas-Plugin meldet die Projekte der Gruppe als
+/// Einträge, deren uri auf die .dproj (oder .groupproj) zeigt. Path ist dann
+/// der Ordner der Datei, ProjectFile die Datei selbst.</remarks>
+unit Lsp.WorkspaceFolders;
 
 interface
 
@@ -29,6 +31,7 @@ type
     Name: string;
     /// <summary>Projekt- oder Gruppendatei, wenn der Eintrag eine Datei nennt (#648); sonst ''.</summary>
     ProjectFile: string;
+    /// <summary>Ordner APath mit Anzeigename AName und Projektdatei AProjectFile ('' ohne).</summary>
     constructor Create(const APath, AName, AProjectFile: string); overload;
     /// <summary>Wie oben ohne Projektdatei (AProjectFile = '').</summary>
     constructor Create(const APath, AName: string); overload;
@@ -45,8 +48,11 @@ type
     cDidChangeMethod = 'workspace/didChangeWorkspaceFolders';
   private
     FOnChanged: TWorkspaceFoldersChangedEvent;
+    /// <summary>didChangeWorkspaceFolders: meldet hinzugefügte und entfernte Ordner an OnChanged, wenn sich etwas
+    /// ändert.</summary>
     procedure HandleDidChange(const AParams: TJSONValue);
   public
+    /// <summary>Registriert workspace/didChangeWorkspaceFolders am Dispatcher.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Ordner aus den initialize-Parametern; leer ohne Arbeitsbereich.</summary>
     class function FromInitialize(const AParams: TJSONObject): TArray<TWorkspaceFolder>; static;
@@ -64,6 +70,7 @@ type
       const AHasProjectFile: THasProjectFileFunc): string; static;
     /// <summary>Capability workspace.workspaceFolders. Der Aufrufer übernimmt das Objekt.</summary>
     class function Capability: TJSONObject; static;
+    /// <summary>Wird mit den hinzugefügten und entfernten Ordnern aufgerufen (Thread des Dispatchers).</summary>
     property OnChanged: TWorkspaceFoldersChangedEvent read FOnChanged write FOnChanged;
   end;
 

@@ -1,11 +1,13 @@
-﻿unit Lsp.PullDiagnostics.Cache;
-
-// Gespeicherte Befunde für textDocument/diagnostic (#82, #1237): je Datei die
-// letzte Ergebnis-Id mit den Befunden kompakt als JSON-Text. Fragt der Client
-// dieselbe Datei im selben Stand erneut an, wird nicht neu geprüft. Fragen
-// mehrere Anfragen dieselbe Datei im selben Stand an, rechnet nur die erste;
-// die übrigen warten auf ihr Ergebnis (TMonitor.Wait auf der Sperre, das Ende
-// der Berechnung weckt sofort). Threadsicher.
+﻿/// <summary>Gespeicherte Befunde für textDocument/diagnostic (#82, #1237): je Datei die letzte Ergebnis-Id mit den
+/// Befunden kompakt als JSON-Text.</summary>
+/// <remarks>
+/// Gespeicherte Befunde für textDocument/diagnostic (#82, #1237): je Datei die
+/// letzte Ergebnis-Id mit den Befunden kompakt als JSON-Text. Fragt der Client
+/// dieselbe Datei im selben Stand erneut an, wird nicht neu geprüft. Fragen
+/// mehrere Anfragen dieselbe Datei im selben Stand an, rechnet nur die erste;
+/// die übrigen warten auf ihr Ergebnis (TMonitor.Wait auf der Sperre, das Ende
+/// der Berechnung weckt sofort). Threadsicher.</remarks>
+unit Lsp.PullDiagnostics.Cache;
 
 interface
 
@@ -36,9 +38,13 @@ type
     /// <summary>True: Der Aufrufer rechnet AKey jetzt selbst. False mit ACached: Befunde aus dem
     /// Speicher (gehören dem Aufrufer). False ohne: Eine andere Anfrage rechnet gerade.</summary>
     function Claim(const AUri, AResultId, AKey: string; out ACached: TJSONArray): Boolean;
+    /// <summary>Speichert AItems kompakt mit AResultId für AUri (das Array bleibt beim Aufrufer); bei voller Tabelle
+    /// wird sie zuvor geleert.</summary>
     procedure Store(const AUri, AResultId: string; AItems: TJSONArray);
+    /// <summary>Beendet die laufende Berechnung für AKey und weckt Wartende.</summary>
     procedure Release(const AKey: string);
   public
+    /// <summary>Leerer Speicher mit eigener Sperre.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Befunde zu AUri im Stand AResultId, aus dem Speicher oder mit ACompute neu berechnet. Ohne

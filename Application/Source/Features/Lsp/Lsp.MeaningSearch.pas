@@ -1,12 +1,14 @@
-﻿unit Lsp.MeaningSearch;
-
-// Befehl atlas.server.searchMeaning (#2294): Suche nach Bedeutung aus der Befehlspalette des Plugins („?“). Die
-// Suche selbst macht TMeaningSearchService (Stufe 1 ohne KI, BM25 über Namen, Doku, Kommentare und Strings); der
-// Dienst entsteht erst bei der ersten Frage, weil er alle Projekt-Units liest.
-// Argument: {"query": "Wo wird der Rabatt berechnet?", "limit": 20, "uri": "file:///…"}; uri wählt die
-// Einstellungen (eigene Synonyme navigation.meaningSynonyms).
-// Antwort: {"query", "documents", "units", "words", "hits": [{"name", "kind", "unit", "file", "line", "reason"}]}
-// mit absoluten Dateinamen und Zeilen ab 0; "words" zählt die Wörter mit Inhalt (0: Frage ohne Inhalt).
+﻿/// <summary>Befehl atlas.server.searchMeaning (#2294): Suche nach Bedeutung aus der Befehlspalette des Plugins („?“)
+/// über TMeaningSearchService.</summary>
+/// <remarks>
+/// Befehl atlas.server.searchMeaning (#2294): Suche nach Bedeutung aus der Befehlspalette des Plugins („?“). Die
+/// Suche selbst macht TMeaningSearchService (Stufe 1 ohne KI, BM25 über Namen, Doku, Kommentare und Strings); der
+/// Dienst entsteht erst bei der ersten Frage, weil er alle Projekt-Units liest.
+/// Argument: {"query": "Wo wird der Rabatt berechnet?", "limit": 20, "uri": "file:///…"}; uri wählt die
+/// Einstellungen (eigene Synonyme navigation.meaningSynonyms).
+/// Antwort: {"query", "documents", "units", "words", "hits": [{"name", "kind", "unit", "file", "line", "reason"}]}
+/// mit absoluten Dateinamen und Zeilen ab 0; "words" zählt die Wörter mit Inhalt (0: Frage ohne Inhalt).</remarks>
+unit Lsp.MeaningSearch;
 
 interface
 

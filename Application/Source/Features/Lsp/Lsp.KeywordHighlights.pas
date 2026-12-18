@@ -1,22 +1,24 @@
-﻿unit Lsp.KeywordHighlights;
-
-// Zusammengehörige Schlüsselwörter hervorheben (#307), Ergänzung zu
-// textDocument/documentHighlight (#21):
-// - Blockpaare: begin/end, try/finally/except/end, case/of/else/end,
-//   repeat/until, asm/end, class/record/interface/object … end, if/then/else
-//   (else gehört zum nächsten offenen if derselben Ebene),
-// - Routinen: procedure/function/constructor/destructor mit begin und end,
-// - Direktiven: {$IF…}/{$ELSEIF}/{$ELSE}/{$ENDIF} und {$REGION}/{$ENDREGION},
-// - Ausstiegspunkte: auf Exit, raise, Abort, Halt (einstellbar) oder dem
-//   Routinennamen im Kopf alle Ausstiege der Routine, ohne lokale Routinen und
-//   anonyme Methoden, das end nur, wenn ein Weg dort herausfällt; auf
-//   Break/Continue Kopf und Ende der Schleife samt ihrer Sprünge. Beides
-//   rechnet Atlas.Common.Semantics.ExitPoints (#698), dieselbe Analyse wie
-//   die Hervorhebung im Plugin.
-//
-// Blöcke werden über die Token mit einem Stapel gepaart, damit auch
-// unfertiger Code ohne Fehler bleibt: Fehlt ein Gegenstück, bleibt nur das
-// Schlüsselwort selbst übrig.
+﻿/// <summary>Zusammengehörige Schlüsselwörter hervorheben (#307), Ergänzung zu documentHighlight: Blockpaare, Routinen
+/// samt begin/end und bedingte Direktiven.</summary>
+/// <remarks>
+/// Zusammengehörige Schlüsselwörter hervorheben (#307), Ergänzung zu
+/// textDocument/documentHighlight (#21):
+/// - Blockpaare: begin/end, try/finally/except/end, case/of/else/end,
+///   repeat/until, asm/end, class/record/interface/object … end, if/then/else
+///   (else gehört zum nächsten offenen if derselben Ebene),
+/// - Routinen: procedure/function/constructor/destructor mit begin und end,
+/// - Direktiven: {$IF…}/{$ELSEIF}/{$ELSE}/{$ENDIF} und {$REGION}/{$ENDREGION},
+/// - Ausstiegspunkte: auf Exit, raise, Abort, Halt (einstellbar) oder dem
+///   Routinennamen im Kopf alle Ausstiege der Routine, ohne lokale Routinen und
+///   anonyme Methoden, das end nur, wenn ein Weg dort herausfällt; auf
+///   Break/Continue Kopf und Ende der Schleife samt ihrer Sprünge. Beides
+///   rechnet Atlas.Common.Semantics.ExitPoints (#698), dieselbe Analyse wie
+///   die Hervorhebung im Plugin.
+///
+/// Blöcke werden über die Token mit einem Stapel gepaart, damit auch
+/// unfertiger Code ohne Fehler bleibt: Fehlt ein Gegenstück, bleibt nur das
+/// Schlüsselwort selbst übrig.</remarks>
+unit Lsp.KeywordHighlights;
 
 interface
 

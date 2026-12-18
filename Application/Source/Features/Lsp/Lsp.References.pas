@@ -1,9 +1,11 @@
-﻿unit Lsp.References;
-
-// Referenzsuche (textDocument/references, #29): beantwortet die Anfrage über
-// TReferences (Atlas.Common.Semantics.References) und nennt die Einstufung je
-// Stelle im Feld atlasConfidence, die Art (read, write, call, address, type,
-// unknown; #2994) im Feld atlasAccess.
+﻿/// <summary>Referenzsuche (textDocument/references, #29) über TReferences, mit der Einstufung je Stelle
+/// (atlasConfidence) und der Art des Zugriffs (atlasAccess).</summary>
+/// <remarks>
+/// Referenzsuche (textDocument/references, #29): beantwortet die Anfrage über
+/// TReferences (Atlas.Common.Semantics.References) und nennt die Einstufung je
+/// Stelle im Feld atlasConfidence, die Art (read, write, call, address, type,
+/// unknown; #2994) im Feld atlasAccess.</remarks>
+unit Lsp.References;
 
 interface
 
@@ -29,19 +31,27 @@ type
   private
     FNamespaces: TArray<string>;
     FSettingsFor: TReferenceSettingsProvider;
+    /// <summary>Beantwortet textDocument/references (Arbeitsthread): Stellen zum Symbol an der Position aus AParams,
+    /// mit Deklaration nach includeDeclaration; JSON-null ohne Dokument.</summary>
     function HandleReferences(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   private
     /// <summary>Unter TSharedNamespaces gelesen und ersetzt: Die Komposition setzt sie
     /// beim Laden eines Projekts, Anfragen lesen sie in Worker-Threads.</summary>
     function GetNamespaces: TArray<string>;
+    /// <summary>Ersetzt die Namespaces unter TSharedNamespaces; laufende Anfragen behalten ihren gelesenen
+    /// Stand.</summary>
     procedure SetNamespaces(const AValue: TArray<string>);
   public
+    /// <summary>Referenzsuche über AStore und AIndex; AReadText und AFiles liefern Text und Dateien des Projekts,
+    /// AEnsureUnit lädt fehlende Units nach.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
       const AFiles: TReferenceFilesProvider; const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
       const AFiles: TReferenceFilesProvider); overload;
+    /// <summary>Registriert textDocument/references als nebenläufige Anfrage.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
+    /// <summary>Unit-Namespaces des Projekts (DCC_Namespace) für die Namensauflösung.</summary>
     property Namespaces: TArray<string> read GetNamespaces write SetNamespaces;
     /// <summary>Einstellungen references.* je Datei; nicht gesetzt: Vorgaben.</summary>
     property SettingsFor: TReferenceSettingsProvider read FSettingsFor write FSettingsFor;

@@ -1,12 +1,14 @@
-﻿unit Lsp.HoverTypes;
-
-// Typen im Hover-Tooltip (#588): welche Namen in der Deklaration auf einen Typ
-// verweisen (Links mit Fundort), die Vererbungskette eines Typs bis TObject
-// bzw. IInterface, Art und Herkunft für die Kopfzeile. Das Plugin zeigt damit
-// anklickbare Typen und fragt den gewählten Typ über seinen Fundort ab.
-//
-// Aufgelöst wird über TNameResolver im Scope der Unit, in der die Deklaration
-// steht; die Zieldatei muss dafür nicht geparst werden.
+﻿/// <summary>Typen im Hover-Tooltip (#588): welche Namen der Deklaration auf einen Typ verweisen (Links mit Fundort) und
+/// die Vererbungskette eines Typs.</summary>
+/// <remarks>
+/// Typen im Hover-Tooltip (#588): welche Namen in der Deklaration auf einen Typ
+/// verweisen (Links mit Fundort), die Vererbungskette eines Typs bis TObject
+/// bzw. IInterface, Art und Herkunft für die Kopfzeile. Das Plugin zeigt damit
+/// anklickbare Typen und fragt den gewählten Typ über seinen Fundort ab.
+///
+/// Aufgelöst wird über TNameResolver im Scope der Unit, in der die Deklaration
+/// steht; die Zieldatei muss dafür nicht geparst werden.</remarks>
+unit Lsp.HoverTypes;
 
 interface
 
@@ -48,6 +50,7 @@ type
     class function ClassRefTarget(const ADeclaration: string): string; static;
     /// <summary>VCL, FMX oder RTL bei Bibliotheks-Units; '' bei eigenen.</summary>
     class function Origin(const AUnitName: string): string; static;
+    /// <summary>Verweis aus einem aufgelösten Symbol: Name, Unit, Datei und Position seines Namens.</summary>
     class function FromResolved(const ASymbol: TResolvedSymbol): THoverTypeRef; static;
   end;
 

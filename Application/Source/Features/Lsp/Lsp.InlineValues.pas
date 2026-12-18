@@ -1,22 +1,24 @@
-﻿unit Lsp.InlineValues;
-
-// Werte beim Debuggen am Zeilenende (textDocument/inlineValue, LSP 3.17, #508).
-// Der Client nennt den sichtbaren Bereich und die Stelle, an der der Debugger
-// steht (context.stoppedLocation). Der Server liefert aus dem Syntaxbaum die
-// Bezeichner, deren Wert der Client beim Debugger erfragen darf:
-//   - nur in der Routine mit dem Haltepunkt, von ihrem Anfang bis zur Zeile
-//     des Haltepunkts (weiter unten hat sich noch nichts geändert);
-//   - lokale Variablen, Parameter, Result, Inline- und Schleifenvariablen;
-//     Felder der eigenen Klasse (Self) in Kurzform, nicht in with-Anweisungen
-//     (dort gehört der Name vielleicht zu einem anderen Objekt);
-//   - keine Konstanten, Eigenschaften (Getter könnten etwas ausführen),
-//     Routinen, Typen und globalen Variablen; kein Bezeichner hinter einem
-//     Punkt und keiner vor „(“ (Aufruf, Typumwandlung). So wertet der Client
-//     nie einen Ausdruck mit Funktionsaufruf aus.
-//   - Je Zeile jeder Name einmal, höchstens MaxValues Einträge.
-// Antwort: InlineValueVariableLookup (range, variableName,
-// caseSensitiveLookup = false), sortiert nach Position; dazu "atlasType" mit
-// dem deklarierten Typ, damit der Client etwa TDateTime als Datum zeigt.
+﻿/// <summary>Werte beim Debuggen am Zeilenende (textDocument/inlineValue, LSP 3.17, #508): Bezeichner der haltenden
+/// Routine bis zur Haltezeile, deren Wert der Client erfragen darf.</summary>
+/// <remarks>
+/// Werte beim Debuggen am Zeilenende (textDocument/inlineValue, LSP 3.17, #508).
+/// Der Client nennt den sichtbaren Bereich und die Stelle, an der der Debugger
+/// steht (context.stoppedLocation). Der Server liefert aus dem Syntaxbaum die
+/// Bezeichner, deren Wert der Client beim Debugger erfragen darf:
+///   - nur in der Routine mit dem Haltepunkt, von ihrem Anfang bis zur Zeile
+///     des Haltepunkts (weiter unten hat sich noch nichts geändert);
+///   - lokale Variablen, Parameter, Result, Inline- und Schleifenvariablen;
+///     Felder der eigenen Klasse (Self) in Kurzform, nicht in with-Anweisungen
+///     (dort gehört der Name vielleicht zu einem anderen Objekt);
+///   - keine Konstanten, Eigenschaften (Getter könnten etwas ausführen),
+///     Routinen, Typen und globalen Variablen; kein Bezeichner hinter einem
+///     Punkt und keiner vor „(“ (Aufruf, Typumwandlung). So wertet der Client
+///     nie einen Ausdruck mit Funktionsaufruf aus.
+///   - Je Zeile jeder Name einmal, höchstens MaxValues Einträge.
+/// Antwort: InlineValueVariableLookup (range, variableName,
+/// caseSensitiveLookup = false), sortiert nach Position; dazu "atlasType" mit
+/// dem deklarierten Typ, damit der Client etwa TDateTime als Datum zeigt.</remarks>
+unit Lsp.InlineValues;
 
 interface
 
@@ -52,11 +54,19 @@ type
     cMaxValues = 500;
   private
     FNamespaces: TArray<string>;
+    /// <summary>Beantwortet textDocument/inlineValue (Arbeitsthread): Ausdrücke im Bereich bis zur Haltestelle aus
+    /// AParams; JSON-null für unbekannte Dokumente.</summary>
     function Handle(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    /// <summary>Unter TSharedNamespaces gelesen: Die Komposition setzt die Namespaces beim Laden eines Projekts,
+    /// Anfragen lesen sie in Worker-Threads.</summary>
     function GetNamespaces: TArray<string>;
+    /// <summary>Ersetzt die Namespaces unter TSharedNamespaces; laufende Anfragen behalten ihren gelesenen
+    /// Stand.</summary>
     procedure SetNamespaces(const AValue: TArray<string>);
   public
+    /// <summary>Anfrage über AStore und AIndex; AEnsureUnit lädt fehlende Units nach.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AEnsureUnit: TEnsureUnitFunc);
+    /// <summary>Registriert textDocument/inlineValue als nebenläufige Anfrage.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Bezeichner mit Wert in ARange (Zeilen) für einen Halt in Zeile AStoppedLine (0-basiert); leer
     /// außerhalb einer Routine.</summary>
@@ -64,6 +74,7 @@ type
       const ARange: TTextRange; AStoppedLine: Integer): TArray<TInlineValue>; static;
     /// <summary>InlineValue[] des LSP. Der Aufrufer übernimmt das Objekt.</summary>
     class function ToJson(const AValues: TArray<TInlineValue>): TJSONArray; static;
+    /// <summary>Unit-Namespaces des Projekts (DCC_Namespace) für die Namensauflösung.</summary>
     property Namespaces: TArray<string> read GetNamespaces write SetNamespaces;
   end;
 

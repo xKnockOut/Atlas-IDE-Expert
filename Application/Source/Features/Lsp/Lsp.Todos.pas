@@ -1,24 +1,26 @@
-﻿unit Lsp.Todos;
-
-// Befehl atlas.server.todos (#68): TODO-Übersicht für die Liste des
-// IDE-Plugins und die Projekt-Zusammenfassung der Willkommensseite (#592,
-// Projektverlauf #758).
-// Argumente: [uri, mode, filter]
-//   - uri: Projekt (.dproj, .dpr, .dpk), Ordner, null (einziger
-//     Arbeitsbereich) oder eine Quelltextdatei (nur diese Datei)
-//   - mode:
-//       "summary"  → {"format": 1, "summary": {"files", "open", "done", "keywords"}}
-//                    über alle Einträge samt erledigten (ohne Filter);
-//                    Vorgabe für ein Projekt
-//       "json"     → vollständige Daten (TTodoReport.Json) mit "root";
-//                    Vorgabe für eine Quelltextdatei
-//       "markdown" → Übersicht als Markdown (JSON-String)
-//   - filter (freiwillig, nicht bei summary): {"category", "owner", "unit",
-//     "keyword", "includeDone"}; ohne Angabe sind erledigte Einträge
-//     ausgeblendet.
-// Welche Dateien zum Projekt gehören, bestimmt das Projektmodell (#14) über
-// die Quelle des Arbeitsbereichs (TLspMetricsSource, wie atlas.server.metrics).
-// Die Marken stammen aus der Option "keywords" der Regel todo-comment.
+﻿/// <summary>Befehl atlas.server.todos (#68): TODO-Übersicht für die Liste des IDE-Plugins und die
+/// Projekt-Zusammenfassung der Willkommensseite.</summary>
+/// <remarks>
+/// Befehl atlas.server.todos (#68): TODO-Übersicht für die Liste des
+/// IDE-Plugins und die Projekt-Zusammenfassung der Willkommensseite (#592,
+/// Projektverlauf #758).
+/// Argumente: [uri, mode, filter]
+///   - uri: Projekt (.dproj, .dpr, .dpk), Ordner, null (einziger
+///     Arbeitsbereich) oder eine Quelltextdatei (nur diese Datei)
+///   - mode:
+///       "summary"  → {"format": 1, "summary": {"files", "open", "done", "keywords"}}
+///                    über alle Einträge samt erledigten (ohne Filter);
+///                    Vorgabe für ein Projekt
+///       "json"     → vollständige Daten (TTodoReport.Json) mit "root";
+///                    Vorgabe für eine Quelltextdatei
+///       "markdown" → Übersicht als Markdown (JSON-String)
+///   - filter (freiwillig, nicht bei summary): {"category", "owner", "unit",
+///     "keyword", "includeDone"}; ohne Angabe sind erledigte Einträge
+///     ausgeblendet.
+/// Welche Dateien zum Projekt gehören, bestimmt das Projektmodell (#14) über
+/// die Quelle des Arbeitsbereichs (TLspMetricsSource, wie atlas.server.metrics).
+/// Die Marken stammen aus der Option "keywords" der Regel todo-comment.</remarks>
+unit Lsp.Todos;
 
 interface
 
@@ -39,6 +41,7 @@ type
     FSourceFor: TLspMetricsSourceFunc;
     FReadText: TTodoReadText;
   public
+    /// <summary>Befehl mit ASourceFor (Projekt zur URI) und AReadText (Dateien lesen).</summary>
     constructor Create(const ASourceFor: TLspMetricsSourceFunc; const AReadText: TTodoReadText);
     /// <summary>Führt den Befehl aus; der Aufrufer übernimmt das Ergebnis.</summary>
     function Execute(const AArguments: TJSONArray): TJSONValue;

@@ -1,13 +1,15 @@
-﻿unit Lsp.UnitSummary;
-
-// Befehl atlas.server.unitSummary (#2571): Überblick über die Befunde einer geöffneten Datei für die Leiste im
-// Editor. Die Zahlen der Fehler, Warnungen und Hinweise kennt das Plugin aus der Diagnose; der Server liefert die
-// beiden, die es nicht kennt. Argument: [uri] oder [{ "uri": … }]; Antwort:
-//   { "uri": …, "version": n, "ready": true, "fixable": n, "baselined": n }
-// fixable: wie viele der angezeigten Treffer die Code-Aktion source.fixAll korrigiert (dieselbe Auswahl wie die
-// Aktion, überlappende Korrekturen zählen einmal); baselined: wie viele Treffer die Baseline für diese Datei abzieht.
-// Ohne abgelegte Treffer zum aktuellen Text (die Prüfung läuft noch) oder ohne die Datei steht "ready": false; der
-// Befehl rechnet nie selbst, sondern liest, was die Diagnose abgelegt hat.
+﻿/// <summary>Befehl atlas.server.unitSummary (#2571): korrigierbare und in der Baseline erfasste Befunde einer
+/// geöffneten Datei für die Leiste im Editor.</summary>
+/// <remarks>
+/// Befehl atlas.server.unitSummary (#2571): Überblick über die Befunde einer geöffneten Datei für die Leiste im
+/// Editor. Die Zahlen der Fehler, Warnungen und Hinweise kennt das Plugin aus der Diagnose; der Server liefert die
+/// beiden, die es nicht kennt. Argument: [uri] oder [{ "uri": … }]; Antwort:
+///   { "uri": …, "version": n, "ready": true, "fixable": n, "baselined": n }
+/// fixable: wie viele der angezeigten Treffer die Code-Aktion source.fixAll korrigiert (dieselbe Auswahl wie die
+/// Aktion, überlappende Korrekturen zählen einmal); baselined: wie viele Treffer die Baseline für diese Datei abzieht.
+/// Ohne abgelegte Treffer zum aktuellen Text (die Prüfung läuft noch) oder ohne die Datei steht "ready": false; der
+/// Befehl rechnet nie selbst, sondern liest, was die Diagnose abgelegt hat.</remarks>
+unit Lsp.UnitSummary;
 
 interface
 

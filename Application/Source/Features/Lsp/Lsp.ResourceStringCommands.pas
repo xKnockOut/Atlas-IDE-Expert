@@ -1,14 +1,16 @@
-﻿unit Lsp.ResourceStringCommands;
-
-// Befehl zu „Als resourcestring auslagern“ (#473) für workspace/executeCommand:
-//   atlas.server.addResourceString [datei, name, wert]: trägt "name = wert;"
-//     in den resourcestring-Abschnitt im interface-Teil der Datei ein (legt ihn
-//     vor implementation an, wenn er fehlt). Die Vervollständigung schickt den
-//     Befehl, wenn completion.resourceStringUnit eine andere Unit festlegt;
-//     Bezeichner und uses-Eintrag setzt sie selbst. Gibt es den Namen dort
-//     schon mit demselben Text, ändert sich nichts.
-// Geschrieben wird über den Aufrufer (in der IDE über workspace/applyEdit in
-// den Puffer, #397).
+﻿/// <summary>Befehl zu „Als resourcestring auslagern“ (#473): atlas.server.addResourceString trägt "name = wert;" in den
+/// resourcestring-Abschnitt im interface-Teil einer Datei ein.</summary>
+/// <remarks>
+/// Befehl zu „Als resourcestring auslagern“ (#473) für workspace/executeCommand:
+///   atlas.server.addResourceString [datei, name, wert]: trägt "name = wert;"
+///     in den resourcestring-Abschnitt im interface-Teil der Datei ein (legt ihn
+///     vor implementation an, wenn er fehlt). Die Vervollständigung schickt den
+///     Befehl, wenn completion.resourceStringUnit eine andere Unit festlegt;
+///     Bezeichner und uses-Eintrag setzt sie selbst. Gibt es den Namen dort
+///     schon mit demselben Text, ändert sich nichts.
+/// Geschrieben wird über den Aufrufer (in der IDE über workspace/applyEdit in
+/// den Puffer, #397).</remarks>
+unit Lsp.ResourceStringCommands;
 
 interface
 
@@ -31,6 +33,8 @@ type
     class function AddEdit(const AText, AName, AValue: string; out AEdit: TTextEdit): Boolean; static;
     /// <summary>AEdit auf AText angewandt (Zeilen mit #10, #13 bleibt erhalten).</summary>
     class function Applied(const AText: string; const AEdit: TTextEdit): string; static;
+    /// <summary>Führt atlas.server.addResourceString [datei, name, wert] über ARead und AWrite aus; EJsonRpcError bei
+    /// fehlenden Argumenten, ungültigem Namen, leerem Wert oder nicht lesbarer Datei.</summary>
     class function ExecuteAdd(const ARead: TResourceStringRead; const AWrite: TResourceStringWrite;
       const AArguments: TJSONArray): TJSONValue; static;
   end;

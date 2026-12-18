@@ -1,29 +1,31 @@
-﻿unit Lsp.Reassigned;
-
-// Befehl atlas.server.reassigned (#712): neu zugewiesene Variablen einer Datei
-// für die Unterstreichung im IDE-Plugin.
-// Argumente: [uri, {targets: ["locals", "valueParams", …],
-//                   range: {"start": 120, "end": 220}}]
-//   - targets wie highlight.reassigned.targets im Plugin (locals, loopVars,
-//     valueParams, varParams, fields); fehlt die Angabe, gelten locals und
-//     valueParams.
-//   - range: Zeilen ab 0 (beide eingeschlossen), etwa der sichtbare Teil mit
-//     Rand. Lokale Namen und Parameter kommen dann nur aus Routinen, die in
-//     den Bereich reichen (TReassignedScope); ohne Angabe die ganze Datei.
-//     In großen Units lief die ganze Datei mit Namensauflösung je Aufruf
-//     regelmäßig ins Zeitlimit des Plugins (2 s).
-// Abbruch: Zeitlimit und $/cancelRequest beenden Parsen, Analyse und
-// Namensauflösung; die Anfrage endet mit RequestCancelled.
-// Antwort (Zeilen und Zeichen ab 0 wie im Protokoll):
-//   {"symbols": [{"name": "Total", "kind": "local", "writes": 3,
-//                 "routine": "TFoo.Sum", "writeLines": [12, 14, 17],
-//                 "uses": [{"line": 10, "character": 2, "endCharacter": 7,
-//                           "write": false}, …]}, …]}
-// "uses" enthält die Deklaration und jede Verwendung; "write" steht an den
-// sicheren Schreibstellen und an der Steuerung einer for-Schleife.
-// Die Analyse steht in Atlas.Common.Semantics.Reassigned; die Übergabeart von
-// Argumenten kommt aus der Datei, den Standardroutinen und über die
-// Namensauflösung (Atlas.Common.Semantics.ResolvedSignatures).
+﻿/// <summary>Befehl atlas.server.reassigned (#712): neu zugewiesene Variablen, Parameter und Felder einer Datei für die
+/// Unterstreichung im IDE-Plugin.</summary>
+/// <remarks>
+/// Befehl atlas.server.reassigned (#712): neu zugewiesene Variablen einer Datei
+/// für die Unterstreichung im IDE-Plugin.
+/// Argumente: [uri, {targets: ["locals", "valueParams", …],
+///                   range: {"start": 120, "end": 220}}]
+///   - targets wie highlight.reassigned.targets im Plugin (locals, loopVars,
+///     valueParams, varParams, fields); fehlt die Angabe, gelten locals und
+///     valueParams.
+///   - range: Zeilen ab 0 (beide eingeschlossen), etwa der sichtbare Teil mit
+///     Rand. Lokale Namen und Parameter kommen dann nur aus Routinen, die in
+///     den Bereich reichen (TReassignedScope); ohne Angabe die ganze Datei.
+///     In großen Units lief die ganze Datei mit Namensauflösung je Aufruf
+///     regelmäßig ins Zeitlimit des Plugins (2 s).
+/// Abbruch: Zeitlimit und $/cancelRequest beenden Parsen, Analyse und
+/// Namensauflösung; die Anfrage endet mit RequestCancelled.
+/// Antwort (Zeilen und Zeichen ab 0 wie im Protokoll):
+///   {"symbols": [{"name": "Total", "kind": "local", "writes": 3,
+///                 "routine": "TFoo.Sum", "writeLines": [12, 14, 17],
+///                 "uses": [{"line": 10, "character": 2, "endCharacter": 7,
+///                           "write": false}, …]}, …]}
+/// "uses" enthält die Deklaration und jede Verwendung; "write" steht an den
+/// sicheren Schreibstellen und an der Steuerung einer for-Schleife.
+/// Die Analyse steht in Atlas.Common.Semantics.Reassigned; die Übergabeart von
+/// Argumenten kommt aus der Datei, den Standardroutinen und über die
+/// Namensauflösung (Atlas.Common.Semantics.ResolvedSignatures).</remarks>
+unit Lsp.Reassigned;
 
 interface
 

@@ -1,9 +1,11 @@
-﻿unit Lsp.TextDocumentSync;
-
-// Dokumentsynchronisation des LSP: didOpen, didChange (inkrementell und
-// vollständig), didSave und didClose landen im Dokumentspeicher.
-// Die Benachrichtigungen laufen in der Nachrichtenschleife nacheinander, die
-// Reihenfolge der Änderungen bleibt also erhalten.
+﻿/// <summary>Dokumentsynchronisation des LSP: didOpen, didChange (inkrementell und vollständig), didSave und didClose
+/// landen in Reihenfolge im Dokumentspeicher.</summary>
+/// <remarks>
+/// Dokumentsynchronisation des LSP: didOpen, didChange (inkrementell und
+/// vollständig), didSave und didClose landen im Dokumentspeicher.
+/// Die Benachrichtigungen laufen in der Nachrichtenschleife nacheinander, die
+/// Reihenfolge der Änderungen bleibt also erhalten.</remarks>
+unit Lsp.TextDocumentSync;
 
 interface
 
@@ -17,11 +19,16 @@ type
   TLspTextDocumentSync = class
   private
     FStore: IDocumentStore;
+    /// <summary>didOpen: legt das Dokument mit URI, Sprache, Version und Text im Speicher an.</summary>
     procedure HandleDidOpen(const AParams: TJSONValue);
+    /// <summary>didChange: wendet die Änderungen (inkrementell oder ganzer Text) mit der neuen Version an.</summary>
     procedure HandleDidChange(const AParams: TJSONValue);
+    /// <summary>didSave: meldet das Speichern des Dokuments an den Speicher.</summary>
     procedure HandleDidSave(const AParams: TJSONValue);
+    /// <summary>didClose: entfernt das Dokument aus dem Speicher.</summary>
     procedure HandleDidClose(const AParams: TJSONValue);
   public
+    /// <summary>Synchronisation in den Dokumentspeicher AStore.</summary>
     constructor Create(const AStore: IDocumentStore);
     /// <summary>Registriert die Benachrichtigungen am Dispatcher.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);

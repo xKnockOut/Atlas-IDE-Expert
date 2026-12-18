@@ -1,15 +1,17 @@
-﻿unit Lsp.IndexRefresh;
-
-// Index der aktiven Unit nach der Tipp-Pause (#492): didChange plant das
-// Neueinlesen des ungespeicherten Texts; erst nach ADelayMs ohne weitere
-// Änderung läuft AApply (im Hintergrund-Thread des Debouncers). So steht eine
-// neue Deklaration ohne Speichern in Vervollständigung und Hover bereit.
-// Beim Schließen verwirft Closed eine geplante Aktion; der Aufrufer liest die
-// Datei dann wieder von der Platte ein.
-// TLspUsesChanges (#896) merkt je Datei die uses-Listen des zuletzt
-// übernommenen Texts: Ändern sie sich, prüft der Aufrufer die übrigen offenen
-// Units neu, denn ihr Unit-Zyklus (uses-cycle) kann über die geänderte Unit
-// laufen. Änderungen außerhalb der uses lösen das nicht aus.
+﻿/// <summary>Index der aktiven Unit nach der Tipp-Pause (#492): didChange plant das Neueinlesen des ungespeicherten
+/// Texts, erst nach der Verzögerung ohne weitere Änderung läuft es.</summary>
+/// <remarks>
+/// Index der aktiven Unit nach der Tipp-Pause (#492): didChange plant das
+/// Neueinlesen des ungespeicherten Texts; erst nach ADelayMs ohne weitere
+/// Änderung läuft AApply (im Hintergrund-Thread des Debouncers). So steht eine
+/// neue Deklaration ohne Speichern in Vervollständigung und Hover bereit.
+/// Beim Schließen verwirft Closed eine geplante Aktion; der Aufrufer liest die
+/// Datei dann wieder von der Platte ein.
+/// TLspUsesChanges (#896) merkt je Datei die uses-Listen des zuletzt
+/// übernommenen Texts: Ändern sie sich, prüft der Aufrufer die übrigen offenen
+/// Units neu, denn ihr Unit-Zyklus (uses-cycle) kann über die geänderte Unit
+/// laufen. Änderungen außerhalb der uses lösen das nicht aus.</remarks>
+unit Lsp.IndexRefresh;
 
 interface
 
@@ -28,7 +30,9 @@ type
   private
     FDebouncer: TDebouncer;
     FApply: TIndexTextApply;
+    /// <summary>Fehlerbehandlung des zugrunde liegenden Debouncers.</summary>
     function GetOnError: TProc<Exception>;
+    /// <summary>Setzt die Fehlerbehandlung des zugrunde liegenden Debouncers.</summary>
     procedure SetOnError(const AValue: TProc<Exception>);
   public
     /// <summary>Bei ADelayMs = 0 läuft AApply sofort im aufrufenden Thread (Tests).</summary>
@@ -37,9 +41,12 @@ type
     destructor Destroy; override;
     /// <summary>Text einer Pascal-Quelle hat sich geändert; andere Dateien werden ignoriert.</summary>
     procedure Changed(const AFileName, AText: string);
+    /// <summary>Verwirft ein geplantes Neueinlesen für die geschlossene Datei AFileName.</summary>
     procedure Closed(const AFileName: string);
     /// <summary>Gehört AFileName zu den Units, die beim Tippen neu eingelesen werden?</summary>
     class function Applies(const AFileName: string): Boolean; static;
+    /// <summary>Wird bei Ausnahmen des Neueinlesens im Hintergrund aufgerufen; ohne Zuweisung werden sie
+    /// verschluckt.</summary>
     property OnError: TProc<Exception> read GetOnError write SetOnError;
   end;
 
@@ -50,6 +57,7 @@ type
     /// <summary>Datei (groß) -> Signatur der uses-Listen.</summary>
     FSignatures: TDictionary<string, string>;
   public
+    /// <summary>Leere Tabelle der uses-Signaturen mit eigener Sperre.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Haben sich die uses-Listen von AFileName gegenüber dem letzten Aufruf geändert? Beim ersten

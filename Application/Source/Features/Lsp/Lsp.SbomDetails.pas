@@ -1,16 +1,18 @@
-﻿unit Lsp.SbomDetails;
-
-// Befehl atlas.server.sbomDetails (#3618): Der Dialog „Complete details“ des Fensters „Atlas Components“ trägt
-// Name, Version, Lizenz, Lieferant und Package-URL einer Bibliothek in sbom.components (#3614) einer atlas.json ein.
-// Das Plugin bindet Atlas.Common nicht ein; die Prüfung des SPDX-Ausdrucks und die Textänderung kommen vom Server, die
-// Datei liest und schreibt das Plugin. Argument:
-//   [{ "text": bisheriger Text der atlas.json ('' = es gibt noch keine), "match": Ordner (Maske) der Bibliothek,
-//      "name", "version", "license", "supplier", "purl" }]
-// Antwort bei Erfolg:  { ok: true, text: neuer Text, license: Ausdruck in der Schreibweise der SPDX-Liste }
-// Antwort bei Fehler:  { ok: false, field: match | license | text, message, suggestion }
-// suggestion ist eine Kennung der SPDX-Liste, die der Eingabe bis auf die Schreibweise gleicht ('' ohne). Ein
-// vorhandener Eintrag mit demselben match wird ersetzt, sonst kommt ein neuer ans Ende der Liste; der übrige Text, die
-// Kommentare und die Zeilenumbrüche der Datei bleiben (Atlas.Common.Configuration.SbomEdits).
+﻿/// <summary>Befehl atlas.server.sbomDetails (#3618): prüft die Angaben aus „Complete details“ (Lizenz als
+/// SPDX-Ausdruck) und liefert die Änderung von sbom.components in atlas.json.</summary>
+/// <remarks>
+/// Befehl atlas.server.sbomDetails (#3618): Der Dialog „Complete details“ des Fensters „Atlas Components“ trägt
+/// Name, Version, Lizenz, Lieferant und Package-URL einer Bibliothek in sbom.components (#3614) einer atlas.json ein.
+/// Das Plugin bindet Atlas.Common nicht ein; die Prüfung des SPDX-Ausdrucks und die Textänderung kommen vom Server, die
+/// Datei liest und schreibt das Plugin. Argument:
+///   [{ "text": bisheriger Text der atlas.json ('' = es gibt noch keine), "match": Ordner (Maske) der Bibliothek,
+///      "name", "version", "license", "supplier", "purl" }]
+/// Antwort bei Erfolg:  { ok: true, text: neuer Text, license: Ausdruck in der Schreibweise der SPDX-Liste }
+/// Antwort bei Fehler:  { ok: false, field: match | license | text, message, suggestion }
+/// suggestion ist eine Kennung der SPDX-Liste, die der Eingabe bis auf die Schreibweise gleicht ('' ohne). Ein
+/// vorhandener Eintrag mit demselben match wird ersetzt, sonst kommt ein neuer ans Ende der Liste; der übrige Text, die
+/// Kommentare und die Zeilenumbrüche der Datei bleiben (Atlas.Common.Configuration.SbomEdits).</remarks>
+unit Lsp.SbomDetails;
 
 interface
 
