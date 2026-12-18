@@ -2002,6 +2002,8 @@ uses
   Atlas.IDE.Tracker.Issues.SprintStart.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.SprintStart.Tests.pas',
   Atlas.IDE.Tracker.Issues.MyIssuesPlan in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.MyIssuesPlan.pas',
   Atlas.IDE.Tracker.Issues.MyIssuesPlan.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.MyIssuesPlan.Tests.pas',
+  Atlas.IDE.Tracker.Issues.MyIssuesMerge in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.MyIssuesMerge.pas',
+  Atlas.IDE.Tracker.Issues.MyIssuesMerge.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.MyIssuesMerge.Tests.pas',
   Atlas.IDE.Tracker.Issues.SettingsPlan in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.SettingsPlan.pas',
   Atlas.IDE.Tracker.Issues.SettingsPlan.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.SettingsPlan.Tests.pas',
   Atlas.IDE.Tracker.Issues.NewIssuePlan in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.NewIssuePlan.pas',

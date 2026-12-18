@@ -107,6 +107,7 @@ contains
   Atlas.IDE.Tracker.Issues.IssueState in 'Source\Issues\Atlas.IDE.Tracker.Issues.IssueState.pas',
   Atlas.IDE.Tracker.Issues.SprintStart in 'Source\Issues\Atlas.IDE.Tracker.Issues.SprintStart.pas',
   Atlas.IDE.Tracker.Issues.MyIssuesPlan in 'Source\Issues\Atlas.IDE.Tracker.Issues.MyIssuesPlan.pas',
+  Atlas.IDE.Tracker.Issues.MyIssuesMerge in 'Source\Issues\Atlas.IDE.Tracker.Issues.MyIssuesMerge.pas',
   Atlas.IDE.Tracker.Issues.SettingsPlan in 'Source\Issues\Atlas.IDE.Tracker.Issues.SettingsPlan.pas',
   Atlas.IDE.Tracker.Issues.NewIssuePlan in 'Source\Issues\Atlas.IDE.Tracker.Issues.NewIssuePlan.pas',
   Atlas.IDE.Tracker.Issues.AttachPlan in 'Source\Issues\Atlas.IDE.Tracker.Issues.AttachPlan.pas',
