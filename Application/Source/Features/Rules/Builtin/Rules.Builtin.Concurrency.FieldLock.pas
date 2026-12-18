@@ -1,14 +1,19 @@
-﻿/// <summary>Regel field-lock-inconsistent: Feld mal unter einer Sperre, mal ohne sie geschrieben.</summary>
+﻿/// <summary>Regel field-lock-inconsistent: Feld mal unter einer Sperre, mal ohne sie geschrieben bzw. gelesen.
+/// </summary>
 /// <remarks>
 /// Prüfregel field-lock-inconsistent (#3920; Teil von Rules.Builtin.Concurrency, dort registriert): Ein Feld wird in
 /// Methoden seiner Klasse an mindestens zwei Stellen unter derselben Sperre geschrieben, an einer anderen Stelle aber
-/// ohne Sperre. Gemeldet wird die ungeschützte Stelle.
+/// ohne Sperre. Gemeldet wird die ungeschützte Stelle. Hat das Feld einen Referenztyp, zählt auch eine ungeschützte
+/// Lesestelle: ein anderer Thread kann das Objekt, den String oder das Array dazwischen ersetzen oder freigeben.
+/// Referenztypen sind Strings, Variants, dynamische Arrays, Interfaces (IName), Klassen der Unit und gängige Klassen
+/// der RTL (TList, TStringList, TDictionary&lt;K, V> …); Werttypen und unbekannte Typen zählen nur beim Schreiben.
 ///
 /// Als Sperre gelten TMonitor.Enter/Exit(X), X.Enter/Leave bzw. X.Enter/Exit (TCriticalSection, TSpinLock),
 /// X.Acquire/Release, X.BeginRead/EndRead und X.BeginWrite/EndWrite (TMultiReadExclusiveWriteSynchronizer,
-/// TLightweightMREW), X.Lock/Unlock und EnterCriticalSection/LeaveCriticalSection(X); die Sperre heißt nach X. Ein
-/// mit TAtlasSharedLock.New angelegtes Sperrobjekt wird über TMonitor gesperrt und zählt damit ebenso. Der Bereich
-/// reicht von der Sperre bis zur Freigabe in derselben Anweisungsliste oder im finally eines folgenden try.
+/// TLightweightMREW), X.Lock/Unlock und EnterCriticalSection/LeaveCriticalSection(X) sowie weitere Paare aus der
+/// Option "lockPairs" (als X.M und als Routine M(X)); die Sperre heißt nach X. Ein mit TAtlasSharedLock.New
+/// angelegtes Sperrobjekt wird über TMonitor gesperrt und zählt damit ebenso. Der Bereich reicht von der Sperre bis
+/// zur Freigabe in derselben Anweisungsliste oder im finally eines folgenden try.
 ///
 /// Konstruktoren, Destruktoren, AfterConstruction und BeforeDestruction zählen nicht (noch bzw. kein anderer Thread).
 /// Eine private Methode, die in der Klasse nur unter derselben Sperre aufgerufen wird, gilt als geschützt. Ein Feld mit
@@ -43,13 +48,14 @@ uses
   Rules.Builtin.Concurrency.Syntax,
   Rules.Builtin.Concurrency.Threads.Shared,
   Atlas.Common.Localization.Texts,
+  Rules.ManagedTypes,
   Rules.Trees;
 
 {$SCOPEDENUMS ON}
 
 type
   /// <summary>Texte der Befundmeldungen in beiden Sprachen.</summary>
-  TFieldLockText = (Title, Unguarded);
+  TFieldLockText = (Title, Unguarded, UnguardedRead);
 
 const
   cTexts: array[TFieldLockText] of TAtlasText = (
@@ -57,24 +63,39 @@ const
     (De: '%0:s wird an %1:d Stellen unter %2:s geschrieben (%3:s), hier ohne Sperre. Andere Threads können den ' +
       'Wert gleichzeitig ändern.';
      En: '%0:s is written at %1:d places under %2:s (%3:s), here without a lock. Other threads can change the ' +
-      'value at the same time.'));
+      'value at the same time.'),
+    (De: '%0:s wird an %1:d Stellen unter %2:s geschrieben (%3:s), hier ohne Sperre gelesen. Ein anderer Thread ' +
+      'kann den Wert gleichzeitig ersetzen oder freigeben.';
+     En: '%0:s is written at %1:d places under %2:s (%3:s), here read without a lock. Another thread can replace ' +
+      'or free the value at the same time.'));
 
 {$SCOPEDENUMS OFF}
 
 const
-  /// <summary>Methoden, die eine Sperre setzen bzw. lösen (X.M oder TMonitor.M(X)).</summary>
-  cAcquire: array[0..4] of string = ('Enter', 'Acquire', 'BeginWrite', 'BeginRead', 'Lock');
-  cRelease: array[0..5] of string = ('Leave', 'Exit', 'Release', 'EndWrite', 'EndRead', 'Unlock');
   /// <summary>Methoden, in denen noch bzw. kein anderer Thread auf das Objekt zugreift.</summary>
   cLifetimeMethods: array[0..1] of string = ('AfterConstruction', 'BeforeDestruction');
   cLockFreeMarker = 'lock-free:';
+  /// <summary>Klassen der RTL, deren Felder Referenzen sind (auch generisch: TList&lt;T>).</summary>
+  cReferenceClasses: array[0..16] of string = ('TObject', 'TList', 'TObjectList', 'TStringList', 'TStrings',
+    'TStream', 'TMemoryStream', 'TThread', 'TComponent', 'TDictionary', 'TObjectDictionary', 'TQueue', 'TStack',
+    'TObjectQueue', 'TObjectStack', 'TThreadList', 'TInterfaceList');
 
 type
-  /// <summary>Schreibstelle eines Felds in einer Methode.</summary>
-  TFieldWrite = record
+  /// <summary>Methoden und Routinen, die eine Sperre setzen bzw. lösen: eingebaute und aus "lockPairs".</summary>
+  TLockMethods = record
+    Acquire: TArray<string>;
+    Release: TArray<string>;
+    AcquireRoutines: TArray<string>;
+    ReleaseRoutines: TArray<string>;
+  end;
+
+  /// <summary>Schreib- oder Lesestelle eines Felds in einer Methode; Statement: Anweisung einer Schreibstelle.
+  /// </summary>
+  TFieldAccess = record
     Field: string;
     Method: string;
     Node: TSyntaxNode;
+    Statement: TSyntaxNode;
     Lock: string;
   end;
 
@@ -97,28 +118,45 @@ type
     FContext: TRuleContext;
     FReport: IRuleReport;
     FClassName: string;
+    FLocks: TLockMethods;
+    FClassNames: TArray<string>;
+    FTypes: TManagedTypes;
     FFields: TArray<string>;
+    /// <summary>Felder mit Referenztyp: auch ungeschützte Lesestellen zählen.</summary>
+    FReferenceFields: TArray<string>;
     FPrivate: TArray<string>;
     FMethods: TArray<string>;
-    FWrites: TList<TFieldWrite>;
+    FWrites: TList<TFieldAccess>;
+    FReads: TList<TFieldAccess>;
+    FWriteTargets: TDictionary<TSyntaxNode, Boolean>;
     FCalls: TList<TSelfCall>;
     /// <summary>Sperre, unter der eine private Methode stets aufgerufen wird (Schlüssel in Kleinbuchstaben).</summary>
     FInherited: TDictionary<string, string>;
     procedure ReadClass(AClass: TSyntaxNode);
+    /// <summary>Merkt das Feld AField (ohne "lock-free:"), bei Referenztyp auch für Lesestellen.</summary>
+    procedure AddField(AField: TSyntaxNode);
+    /// <summary>Ist ATypeName ein Referenztyp (String, Variant, dynamisches Array, Interface, Klasse)?</summary>
+    function IsReferenceType(const ATypeName: string): Boolean;
     function MarkedLockFree(AField: TSyntaxNode): Boolean;
     procedure ScanRoutine(ARoutine: TSyntaxNode);
     procedure ScanStatement(ARoutine: TSyntaxNode; const AEntry: TLockedNode);
-    procedure AddWrite(ARoutine, ATarget: TSyntaxNode; const ALock: string);
+    procedure AddWrite(ARoutine, AStatement, ATarget: TSyntaxNode; const ALock: string);
+    /// <summary>Merkt ANode als Lesestelle, wenn es ein Feld mit Referenztyp und kein Schreibziel ist.</summary>
+    procedure AddRead(ARoutine, ANode: TSyntaxNode; const ALock: string);
     procedure AddSelfCall(ARoutine, AStatement: TSyntaxNode; const ALock: string);
     function CallerLock(const ACall: TSelfCall): string;
     function UniformCallLock(const AMethod: string): string;
     procedure InheritLocks;
-    function WriteLock(const AWrite: TFieldWrite): string;
+    /// <summary>Sperre der Stelle AAccess, auch geerbt über den Aufrufer; '' ohne Sperre.</summary>
+    function AccessLock(const AAccess: TFieldAccess): string;
+    /// <summary>Liegt die Lesestelle ARead in einer ungeschützten Schreibstelle desselben Felds?</summary>
+    function InUnguardedWrite(const ARead: TFieldAccess): Boolean;
     function MainLock(const AField: string; out ACount: Integer): string;
     function LockedMethods(const AField, ALock: string): string;
     procedure ReportField(const AField: string);
   public
-    constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
+    constructor Create(const AContext: TRuleContext; const AReport: IRuleReport; const ALocks: TLockMethods;
+      const AClassNames: TArray<string>);
     destructor Destroy; override;
     procedure Run(AClassDecl: TSyntaxNode; const ARoutines: TArray<TSyntaxNode>);
   end;
@@ -139,15 +177,33 @@ begin
   end;
 end;
 
-/// <summary>Sperre, die der Aufruf ACall setzt (AMethods = cAcquire) bzw. löst (cRelease); '' sonst. ARoutine:
-/// Routine ohne Empfänger mit der Sperre als Argument (EnterCriticalSection).</summary>
-function LockOfCall(const AText: string; const ACall: TMethodCall; const AMethods: array of string;
-  const ARoutine: string): string;
+/// <summary>Sperren der eingebauten Paare und der Paare APairs aus "lockPairs".</summary>
+function LockMethods(const APairs: TArray<TArray<string>>): TLockMethods;
+var
+  mPair: TArray<string>;
+begin
+  Result.Acquire := TArray<string>.Create('Enter', 'Acquire', 'BeginWrite', 'BeginRead', 'Lock');
+  Result.Release := TArray<string>.Create('Leave', 'Exit', 'Release', 'EndWrite', 'EndRead', 'Unlock');
+  Result.AcquireRoutines := TArray<string>.Create('EnterCriticalSection');
+  Result.ReleaseRoutines := TArray<string>.Create('LeaveCriticalSection');
+  for mPair in APairs do
+  begin
+    Result.Acquire := Result.Acquire + [mPair[0]];
+    Result.Release := Result.Release + [mPair[1]];
+    Result.AcquireRoutines := Result.AcquireRoutines + [mPair[0]];
+    Result.ReleaseRoutines := Result.ReleaseRoutines + [mPair[1]];
+  end;
+end;
+
+/// <summary>Sperre, die der Aufruf ACall setzt (AMethods: Sperrmethoden) bzw. löst (Freigaben); '' sonst.
+/// ARoutines: Routinen ohne Empfänger mit der Sperre als Argument (EnterCriticalSection).</summary>
+function LockOfCall(const AText: string; const ACall: TMethodCall; const AMethods, ARoutines: array of string):
+  string;
 var
   mReceiver: string;
 begin
   Result := '';
-  if (ACall.Receiver = nil) and SameText(ACall.Method, ARoutine) and (ACall.Call <> nil) and
+  if (ACall.Receiver = nil) and MatchText(ACall.Method, ARoutines) and (ACall.Call <> nil) and
     (ACall.Call.ChildCount = 2) then
   begin
     Exit(LockName(AText, ACall.Call[1]));
@@ -171,26 +227,25 @@ begin
   end;
 end;
 
-function LockOf(const AText: string; AStatement: TSyntaxNode; const AMethods: array of string;
-  const ARoutine: string): string;
+function LockOf(const AText: string; AStatement: TSyntaxNode; const AMethods, ARoutines: array of string): string;
 var
   mCall: TMethodCall;
 begin
   Result := '';
   if TryMethodCall(AStatement, mCall) then
   begin
-    Result := LockOfCall(AText, mCall, AMethods, ARoutine);
+    Result := LockOfCall(AText, mCall, AMethods, ARoutines);
   end;
 end;
 
-function AcquiredLock(const AText: string; AStatement: TSyntaxNode): string;
+function AcquiredLock(const AText: string; AStatement: TSyntaxNode; const ALocks: TLockMethods): string;
 begin
-  Result := LockOf(AText, AStatement, cAcquire, 'EnterCriticalSection');
+  Result := LockOf(AText, AStatement, ALocks.Acquire, ALocks.AcquireRoutines);
 end;
 
-function ReleasedLock(const AText: string; AStatement: TSyntaxNode): string;
+function ReleasedLock(const AText: string; AStatement: TSyntaxNode; const ALocks: TLockMethods): string;
 begin
-  Result := LockOf(AText, AStatement, cRelease, 'LeaveCriticalSection');
+  Result := LockOf(AText, AStatement, ALocks.Release, ALocks.ReleaseRoutines);
 end;
 
 /// <summary>Sperre aus "if not X.TryEnter then Exit;" bzw. TMonitor.TryEnter(X), TryAcquire: Danach ist sie gesetzt.
@@ -223,12 +278,13 @@ begin
   begin
     mCall.Method := mCall.Call[0].Name;
     mCall.Receiver := mCall.Call[0][0];
-    Result := LockOfCall(AText, mCall, ['TryEnter', 'TryAcquire'], '');
+    Result := LockOfCall(AText, mCall, ['TryEnter', 'TryAcquire'], []);
   end;
 end;
 
 /// <summary>Löst der finally-Teil des try ATry die Sperre ALock?</summary>
-function FinallyReleases(const AText: string; ATry: TSyntaxNode; const ALock: string): Boolean;
+function FinallyReleases(const AText: string; ATry: TSyntaxNode; const ALock: string;
+  const ALocks: TLockMethods): Boolean;
 var
   mFinally: TSyntaxNode;
   mIndex: Integer;
@@ -241,17 +297,18 @@ begin
   end;
   for mIndex := 0 to mFinally.ChildCount - 1 do
   begin
-    Result := Result or SameText(ReleasedLock(AText, mFinally[mIndex]), ALock);
+    Result := Result or SameText(ReleasedLock(AText, mFinally[mIndex], ALocks), ALock);
   end;
 end;
 
 /// <summary>Sperre nach der Anweisung AStatement einer Anweisungsliste, wenn vorher ALock galt.</summary>
-function LockAfter(const AText: string; AStatement: TSyntaxNode; const ALock: string): string;
+function LockAfter(const AText: string; AStatement: TSyntaxNode; const ALock: string;
+  const ALocks: TLockMethods): string;
 var
   mLock: string;
 begin
   Result := ALock;
-  mLock := AcquiredLock(AText, AStatement);
+  mLock := AcquiredLock(AText, AStatement, ALocks);
   if mLock = '' then
   begin
     mLock := TryEnterLock(AText, AStatement);
@@ -260,8 +317,8 @@ begin
   begin
     Exit(mLock);
   end;
-  if (ALock <> '') and (SameText(ReleasedLock(AText, AStatement), ALock) or
-    ((AStatement.Kind = TSyntaxKind.TryStatement) and FinallyReleases(AText, AStatement, ALock))) then
+  if (ALock <> '') and (SameText(ReleasedLock(AText, AStatement, ALocks), ALock) or
+    ((AStatement.Kind = TSyntaxKind.TryStatement) and FinallyReleases(AText, AStatement, ALock, ALocks))) then
   begin
     Result := '';
   end;
@@ -280,12 +337,19 @@ end;
 
 { TFieldLockScan }
 
-constructor TFieldLockScan.Create(const AContext: TRuleContext; const AReport: IRuleReport);
+constructor TFieldLockScan.Create(const AContext: TRuleContext; const AReport: IRuleReport;
+  const ALocks: TLockMethods; const AClassNames: TArray<string>);
 begin
   inherited Create;
   FContext := AContext;
   FReport := AReport;
-  FWrites := TList<TFieldWrite>.Create;
+  FLocks := ALocks;
+  FClassNames := AClassNames;
+  // Ohne Index: Ob ein Feld einen Referenztyp hat, liest die Regel nur aus der Unit (sie bleibt unit-lokal).
+  FTypes := TManagedTypes.Create(AContext.Tree, AContext.Text, nil);
+  FWrites := TList<TFieldAccess>.Create;
+  FReads := TList<TFieldAccess>.Create;
+  FWriteTargets := TDictionary<TSyntaxNode, Boolean>.Create;
   FCalls := TList<TSelfCall>.Create;
   FInherited := TDictionary<string, string>.Create;
 end;
@@ -294,8 +358,46 @@ destructor TFieldLockScan.Destroy;
 begin
   FInherited.Free;
   FCalls.Free;
+  FWriteTargets.Free;
+  FReads.Free;
   FWrites.Free;
+  FTypes.Free;
   inherited;
+end;
+
+// Strings, Variants, dynamische Arrays, Interfaces (IName), Klassen der Unit und gängige Klassen der RTL.
+function TFieldLockScan.IsReferenceType(const ATypeName: string): Boolean;
+var
+  mName: string;
+begin
+  mName := Trim(ATypeName);
+  if Pos('<', mName) > 0 then
+  begin
+    mName := Copy(mName, 1, Pos('<', mName) - 1);
+  end;
+  Result := FTypes.IsPrimitive(ATypeName) or MatchText(mName, FClassNames) or MatchText(mName, cReferenceClasses) or
+    ((Length(mName) >= 2) and (mName[1] = 'I') and CharInSet(mName[2], ['A'..'Z']));
+end;
+
+// Ein Feld (auch "A, B: T"), sofern ohne "lock-free:".
+procedure TFieldLockScan.AddField(AField: TSyntaxNode);
+var
+  mName: string;
+  mReference: Boolean;
+begin
+  if MarkedLockFree(AField) then
+  begin
+    Exit;
+  end;
+  mReference := IsReferenceType(FTypes.NodeTypeText(AField));
+  for mName in AField.Name.Split([',']) do
+  begin
+    FFields := FFields + [Trim(mName)];
+    if mReference then
+    begin
+      FReferenceFields := FReferenceFields + [Trim(mName)];
+    end;
+  end;
 end;
 
 // Steht an der Deklaration des Felds ein Kommentar "lock-free:"?
@@ -319,7 +421,6 @@ procedure TFieldLockScan.ReadClass(AClass: TSyntaxNode);
 var
   mIndex: Integer;
   mMember: TSyntaxNode;
-  mName: string;
   mPrivate: Boolean;
 begin
   mPrivate := False;
@@ -330,13 +431,7 @@ begin
       TSyntaxKind.Visibility:
         mPrivate := EndsStr('private', mMember.Name);
       TSyntaxKind.Field:
-        if not MarkedLockFree(mMember) then
-        begin
-          for mName in mMember.Name.Split([',']) do
-          begin
-            FFields := FFields + [Trim(mName)];
-          end;
-        end;
+        AddField(mMember);
       TSyntaxKind.RoutineHeader:
         begin
           FMethods := FMethods + [mMember.Name];
@@ -349,9 +444,9 @@ begin
   end;
 end;
 
-procedure TFieldLockScan.AddWrite(ARoutine, ATarget: TSyntaxNode; const ALock: string);
+procedure TFieldLockScan.AddWrite(ARoutine, AStatement, ATarget: TSyntaxNode; const ALock: string);
 var
-  mWrite: TFieldWrite;
+  mWrite: TFieldAccess;
 begin
   mWrite.Field := VariableName(ATarget);
   if (mWrite.Field = '') or not MatchText(mWrite.Field, FFields) or
@@ -361,8 +456,28 @@ begin
   end;
   mWrite.Method := MethodPart(ARoutine.Name);
   mWrite.Node := ATarget;
+  mWrite.Statement := AStatement;
   mWrite.Lock := ALock;
   FWrites.Add(mWrite);
+  FWriteTargets.AddOrSetValue(ATarget, True);
+end;
+
+// Lesestelle eines Felds mit Referenztyp: FFeld oder Self.FFeld, das nicht Ziel einer Schreibstelle ist.
+procedure TFieldLockScan.AddRead(ARoutine, ANode: TSyntaxNode; const ALock: string);
+var
+  mRead: TFieldAccess;
+begin
+  mRead.Field := VariableName(ANode);
+  if (mRead.Field = '') or not MatchText(mRead.Field, FReferenceFields) or FWriteTargets.ContainsKey(ANode) or
+    DeclaresLocalVariable(ARoutine, mRead.Field) then
+  begin
+    Exit;
+  end;
+  mRead.Method := MethodPart(ARoutine.Name);
+  mRead.Node := ANode;
+  mRead.Statement := nil;
+  mRead.Lock := ALock;
+  FReads.Add(mRead);
 end;
 
 // Aufruf M, M(…) oder Self.M(…) einer Methode der Klasse.
@@ -399,14 +514,19 @@ begin
   mNode := AEntry.Node;
   if (mNode.Kind = TSyntaxKind.AssignStatement) and (mNode.ChildCount > 0) then
   begin
-    AddWrite(ARoutine, mNode[0], AEntry.Lock);
+    AddWrite(ARoutine, mNode, mNode[0], AEntry.Lock);
+  end
+  else if mNode.Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess] then
+  begin
+    // Die Kinder einer Anweisung folgen ihr: Schreibziele sind dann schon bekannt.
+    AddRead(ARoutine, mNode, AEntry.Lock);
   end
   else if mNode.Kind = TSyntaxKind.CallStatement then
   begin
     if TryMethodCall(mNode, mCall) and (mCall.Receiver = nil) and MatchText(mCall.Method, ['Inc', 'Dec']) and
       (mCall.Call <> nil) and (mCall.Call.ChildCount >= 2) then
     begin
-      AddWrite(ARoutine, mCall.Call[1], AEntry.Lock);
+      AddWrite(ARoutine, mNode, mCall.Call[1], AEntry.Lock);
     end;
     AddSelfCall(ARoutine, mNode, AEntry.Lock);
   end;
@@ -437,7 +557,7 @@ begin
         mLocks[mIndex] := mEntry.Lock;
         if IsStatementList(mEntry.Node) and (mIndex > 0) then
         begin
-          mLocks[mIndex] := LockAfter(FContext.Text, mEntry.Node[mIndex - 1], mLocks[mIndex - 1]);
+          mLocks[mIndex] := LockAfter(FContext.Text, mEntry.Node[mIndex - 1], mLocks[mIndex - 1], FLocks);
         end;
       end;
       for mIndex := mEntry.Node.ChildCount - 1 downto 0 do
@@ -509,23 +629,40 @@ begin
   until not mChanged or (mRound > Length(FPrivate));
 end;
 
-function TFieldLockScan.WriteLock(const AWrite: TFieldWrite): string;
+function TFieldLockScan.AccessLock(const AAccess: TFieldAccess): string;
 begin
-  Result := AWrite.Lock;
+  Result := AAccess.Lock;
   if Result = '' then
   begin
-    if not FInherited.TryGetValue(LowerCase(AWrite.Method), Result) then
+    if not FInherited.TryGetValue(LowerCase(AAccess.Method), Result) then
     begin
       Result := '';
     end;
   end;
 end;
 
+// Steht die Lesestelle in einer ungeschützten Schreibstelle desselben Felds (FA := FA + […])? Die meldet schon.
+function TFieldLockScan.InUnguardedWrite(const ARead: TFieldAccess): Boolean;
+var
+  mWrite: TFieldAccess;
+begin
+  for mWrite in FWrites do
+  begin
+    if SameText(mWrite.Field, ARead.Field) and (AccessLock(mWrite) = '') and
+      (ARead.Node.StartOffset >= mWrite.Statement.StartOffset) and
+      (ARead.Node.EndOffset <= mWrite.Statement.EndOffset) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
 // Sperre, unter der AField am häufigsten geschrieben wird, mit der Zahl dieser Stellen in ACount.
 function TFieldLockScan.MainLock(const AField: string; out ACount: Integer): string;
 var
   mCounts: TDictionary<string, Integer>;
-  mWrite: TFieldWrite;
+  mWrite: TFieldAccess;
   mLock: string;
   mCount: Integer;
 begin
@@ -535,7 +672,7 @@ begin
   try
     for mWrite in FWrites do
     begin
-      mLock := WriteLock(mWrite);
+      mLock := AccessLock(mWrite);
       if SameText(mWrite.Field, AField) and (mLock <> '') then
       begin
         if not mCounts.TryGetValue(LowerCase(mLock), mCount) then
@@ -559,7 +696,7 @@ end;
 // Methoden, in denen AField unter ALock geschrieben wird, durch Komma getrennt.
 function TFieldLockScan.LockedMethods(const AField, ALock: string): string;
 var
-  mWrite: TFieldWrite;
+  mWrite: TFieldAccess;
   mMethods: TList<string>;
   mSeen: TDictionary<string, Boolean>;
 begin
@@ -568,7 +705,7 @@ begin
   try
     for mWrite in FWrites do
     begin
-      if SameText(mWrite.Field, AField) and SameText(WriteLock(mWrite), ALock) and
+      if SameText(mWrite.Field, AField) and SameText(AccessLock(mWrite), ALock) and
         not mSeen.ContainsKey(mWrite.Method) then
       begin
         mSeen.Add(mWrite.Method, True);
@@ -582,10 +719,11 @@ begin
   end;
 end;
 
-// Meldet die ungeschützten Schreibstellen von AField, wenn mindestens zwei unter derselben Sperre stehen.
+// Meldet die ungeschützten Schreib- und (bei Referenztypen) Lesestellen von AField, wenn es an mindestens zwei Stellen
+// unter derselben Sperre geschrieben wird.
 procedure TFieldLockScan.ReportField(const AField: string);
 var
-  mWrite: TFieldWrite;
+  mWrite, mRead: TFieldAccess;
   mLock, mMethods: string;
   mCount: Integer;
 begin
@@ -597,10 +735,18 @@ begin
   mMethods := LockedMethods(AField, mLock);
   for mWrite in FWrites do
   begin
-    if SameText(mWrite.Field, AField) and (WriteLock(mWrite) = '') then
+    if SameText(mWrite.Field, AField) and (AccessLock(mWrite) = '') then
     begin
       FReport.Add(NodeRange(mWrite.Node), Format(cTexts[TFieldLockText.Unguarded].Text,
         [mWrite.Field, mCount, mLock, mMethods]), TRuleConfidence.Medium);
+    end;
+  end;
+  for mRead in FReads do
+  begin
+    if SameText(mRead.Field, AField) and (AccessLock(mRead) = '') and not InUnguardedWrite(mRead) then
+    begin
+      FReport.Add(NodeRange(mRead.Node), Format(cTexts[TFieldLockText.UnguardedRead].Text,
+        [mRead.Field, mCount, mLock, mMethods]), TRuleConfidence.Medium);
     end;
   end;
 end;
@@ -643,6 +789,8 @@ var
   mClasses, mRoutines: TArray<TSyntaxNode>;
   mClass: TSyntaxNode;
   mScan: TFieldLockScan;
+  mClassNames: TArray<string>;
+  mLocks: TLockMethods;
 begin
   if AContext.Tree = nil then
   begin
@@ -664,9 +812,16 @@ begin
         mClasses := mClasses + [ANode];
       end;
     end);
+  mClassNames := nil;
   for mClass in mClasses do
   begin
-    mScan := TFieldLockScan.Create(AContext, AReport);
+    // Ohne Typparameter: TStapel<T> -> TStapel, wie der Typname eines Felds verglichen wird.
+    mClassNames := mClassNames + [Trim(Copy(mClass.Name, 1, Pos('<', mClass.Name + '<') - 1))];
+  end;
+  mLocks := LockMethods(ConfiguredLockPairs(AContext.Options));
+  for mClass in mClasses do
+  begin
+    mScan := TFieldLockScan.Create(AContext, AReport, mLocks, mClassNames);
     try
       mScan.Run(mClass, mRoutines);
     finally

@@ -2,7 +2,8 @@
 
 // Tests für field-lock-inconsistent (#3920): Feld an zwei Stellen unter einer Sperre und einmal ohne geschrieben,
 // die Sperrarten samt try/finally, Mindestzahl, Konstruktor und Destruktor, "lock-free:", private Methoden, die nur
-// unter der Sperre aufgerufen werden, sowie Gegenbeispiele.
+// unter der Sperre aufgerufen werden, sowie Gegenbeispiele; weitere Sperrpaare über die Option lockPairs und
+// ungeschützte Lesestellen von Feldern mit Referenztyp.
 
 interface
 
@@ -37,6 +38,22 @@ type
     procedure LocalVariableAndAnonymousMethodAreSilent;
     [Test]
     procedure TryEnterWithExitCountsAsLocked;
+    [Test]
+    procedure ConfiguredLockPairCounts;
+    [Test]
+    procedure ConfiguredLockPairAsRoutine;
+    [Test]
+    procedure InvalidLockPairsAreReported;
+    [Test]
+    procedure UnguardedReadOfReferenceFieldReports;
+    [Test]
+    procedure UnguardedReadOfDeclaredClassReports;
+    [Test]
+    procedure UnguardedReadOfValueFieldIsSilent;
+    [Test]
+    procedure ReadInUnguardedWriteReportsOnce;
+    [Test]
+    procedure GuardedReadAndLockFreeReadAreSilent;
   end;
 
 implementation
@@ -44,6 +61,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Configuration.Parser,
   Rules.Builtin.Concurrency.FieldLock,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract;
@@ -216,6 +234,118 @@ const
     '    TMonitor.Exit(FLock);'#10'  end;'#10'end;'#10;
 begin
   Assert.AreEqual(0, Count(CacheUnit('', GuardedTwice + cTry)));
+end;
+
+procedure TFieldLockInconsistentRuleTests.ConfiguredLockPairCounts;
+const
+  cPairs = '{"rules": {"field-lock-inconsistent": {"severity": "warning", "lockPairs": [["Grab", "Drop"]]}}}';
+var
+  mSource: string;
+begin
+  mSource := CacheUnit('', 'procedure TCache.Add;'#10'begin'#10'  FLock.Grab;'#10'  try'#10'    Inc(FCount);'#10 +
+    '  finally'#10'    FLock.Drop;'#10'  end;'#10'end;'#10 + 'procedure TCache.Remove;'#10'begin'#10 +
+    '  FLock.Grab;'#10'  Dec(FCount);'#10'  FLock.Drop;'#10'end;'#10 + Plain('Reset', 'FCount := 0;'));
+  // Ohne die Option ist Grab keine Sperre: keine zwei geschützten Stellen.
+  Assert.AreEqual(0, Count(mSource));
+  Assert.AreEqual(1, Integer(Length(TRuleAssert.Findings(TFieldLockInconsistentRule.Create, mSource, cPairs))));
+end;
+
+procedure TFieldLockInconsistentRuleTests.ConfiguredLockPairAsRoutine;
+const
+  cPairs = '{"rules": {"field-lock-inconsistent": {"severity": "warning", "lockPairs": [["EnterGuard", ' +
+    '"LeaveGuard"]]}}}';
+var
+  mSource: string;
+  mFindings: TArray<TRuleFinding>;
+begin
+  // Hilfsroutine mit der Sperre als Argument, wie EnterCriticalSection.
+  mSource := CacheUnit('', 'procedure TCache.Add;'#10'begin'#10'  EnterGuard(FLock);'#10'  Inc(FCount);'#10 +
+    '  LeaveGuard(FLock);'#10'end;'#10 + 'procedure TCache.Remove;'#10'begin'#10'  EnterGuard(FLock);'#10 +
+    '  Dec(FCount);'#10'  LeaveGuard(FLock);'#10'end;'#10 + Plain('Reset', 'FCount := 0;'));
+  mFindings := TRuleAssert.Findings(TFieldLockInconsistentRule.Create, mSource, cPairs);
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.Contains(mFindings[0].Message, 'unter FLock');
+end;
+
+procedure TFieldLockInconsistentRuleTests.InvalidLockPairsAreReported;
+var
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  TConfigurationParser.Parse('{"rules": {"field-lock-inconsistent": {"lockPairs": [["Grab"]]}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  Assert.AreEqual('"lockPairs" muss eine Liste von Paaren ["Sperren", "Freigeben"] sein', mIssues[0].Message);
+  TConfigurationParser.Parse('{"rules": {"field-lock-inconsistent": {"lockPairs": "Grab"}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  TConfigurationParser.Parse('{"rules": {"field-lock-inconsistent": {"lockPairs": [["Grab", "Drop"]]}}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+end;
+
+function ItemsUnit(const AFieldType, AMethods: string): string;
+begin
+  Result := CacheUnit('    FItems: ' + AFieldType + ';'#10, Locked('Add', 'FItems := Combine(FItems);') +
+    Locked('Remove', 'FItems := nil;') + AMethods);
+end;
+
+procedure TFieldLockInconsistentRuleTests.UnguardedReadOfReferenceFieldReports;
+var
+  mFindings: TArray<TRuleFinding>;
+  mType: string;
+begin
+  for mType in TArray<string>.Create('TArray<string>', 'IItems', 'string', 'TList<Integer>') do
+  begin
+    mFindings := TRuleAssert.Findings(TFieldLockInconsistentRule.Create,
+      ItemsUnit(mType, Plain('Reset', 'Show(FItems);')), cOn);
+    Assert.AreEqual(1, Integer(Length(mFindings)), mType);
+  end;
+  Assert.AreEqual('FItems wird an 2 Stellen unter FLock geschrieben (Add, Remove), hier ohne Sperre gelesen. Ein ' +
+    'anderer Thread kann den Wert gleichzeitig ersetzen oder freigeben.', mFindings[0].Message);
+  Assert.AreEqual(34, mFindings[0].Range.StartPos.Line);
+  Assert.AreEqual(7, mFindings[0].Range.StartPos.Character);
+  // Auch als Empfänger und über Self.
+  Assert.AreEqual(1, Count(ItemsUnit('TList<Integer>', Plain('Reset', 'Self.FItems.Clear;'))));
+end;
+
+procedure TFieldLockInconsistentRuleTests.UnguardedReadOfDeclaredClassReports;
+const
+  cSource = 'unit U;'#10'interface'#10'type'#10'  TItem = class'#10'  end;'#10'  TRec = record'#10'  end;'#10 +
+    '  TCache = class'#10'  private'#10'    FLock: TObject;'#10'    FCount: Integer;'#10'    FItems: %s;'#10 +
+    '  public'#10'    procedure Add;'#10'    procedure Remove;'#10'    procedure Reset;'#10'  end;'#10 +
+    'implementation'#10;
+var
+  mMethods: string;
+begin
+  mMethods := Locked('Add', 'FItems := Combine(FItems);') + Locked('Remove', 'FItems := Default(TItem);') +
+    Plain('Reset', 'Show(FItems);') + 'end.';
+  Assert.AreEqual(1, Count(Format(cSource, ['TItem']) + mMethods), 'Klasse der Unit');
+  Assert.AreEqual(0, Count(Format(cSource, ['TRec']) + mMethods), 'Record der Unit');
+end;
+
+procedure TFieldLockInconsistentRuleTests.UnguardedReadOfValueFieldIsSilent;
+begin
+  // Werttypen und unbekannte Typen: nur ungeschützte Schreibstellen zählen.
+  Assert.AreEqual(0, Count(CacheUnit('', GuardedTwice + Plain('Reset', 'Show(FCount);'))));
+  Assert.AreEqual(0, Count(ItemsUnit('TPoint', Plain('Reset', 'Show(FItems);'))));
+end;
+
+procedure TFieldLockInconsistentRuleTests.ReadInUnguardedWriteReportsOnce;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := TRuleAssert.Findings(TFieldLockInconsistentRule.Create,
+    ItemsUnit('TArray<string>', Plain('Reset', 'FItems := Combine(FItems);')), cOn);
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.Contains(mFindings[0].Message, 'hier ohne Sperre. Andere');
+end;
+
+procedure TFieldLockInconsistentRuleTests.GuardedReadAndLockFreeReadAreSilent;
+const
+  cSource = 'unit U;'#10'interface'#10'type'#10'  TCache = class'#10'  private'#10'    FLock: TObject;'#10 +
+    '    FCount: Integer;'#10'    FItems: TArray<string>; // lock-free: nur Hauptthread'#10'  public'#10 +
+    '    procedure Add;'#10'    procedure Remove;'#10'    procedure Reset;'#10'  end;'#10'implementation'#10;
+begin
+  Assert.AreEqual(0, Count(ItemsUnit('TArray<string>', Locked('Reset', 'Show(FItems);'))));
+  Assert.AreEqual(0, Count(cSource + Locked('Add', 'FItems := Combine(FItems);') +
+    Locked('Remove', 'FItems := nil;') + Plain('Reset', 'Show(FItems);') + 'end.'));
 end;
 
 initialization

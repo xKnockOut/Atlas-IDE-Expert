@@ -342,8 +342,7 @@ class function TLockWithoutFinallyRule.LockPairs(const AOptions: string): TArray
 var
   mIndex: Integer;
   mPair: TLockPair;
-  mValue, mPairs: TJSONValue;
-  mItem: TJSONValue;
+  mConfigured: TArray<string>;
 begin
   Result := nil;
   for mIndex := Low(cBuiltinLockPairs) to High(cBuiltinLockPairs) do
@@ -352,33 +351,11 @@ begin
     mPair.Release := cBuiltinLockPairs[mIndex, 1];
     Result := Result + [mPair];
   end;
-  if AOptions = '' then
+  for mConfigured in ConfiguredLockPairs(AOptions) do
   begin
-    Exit;
-  end;
-  mValue := TJSONObject.ParseJSONValue(AOptions);
-  try
-    if not (mValue is TJSONObject) then
-    begin
-      Exit;
-    end;
-    mPairs := TJSONObject(mValue).GetValue('lockPairs');
-    if not (mPairs is TJSONArray) then
-    begin
-      Exit;
-    end;
-    for mItem in TJSONArray(mPairs) do
-    begin
-      if (mItem is TJSONArray) and (TJSONArray(mItem).Count = 2) and (TJSONArray(mItem).Items[0] is TJSONString) and
-        (TJSONArray(mItem).Items[1] is TJSONString) then
-      begin
-        mPair.Lock := TJSONArray(mItem).Items[0].Value;
-        mPair.Release := TJSONArray(mItem).Items[1].Value;
-        Result := Result + [mPair];
-      end;
-    end;
-  finally
-    mValue.Free;
+    mPair.Lock := mConfigured[0];
+    mPair.Release := mConfigured[1];
+    Result := Result + [mPair];
   end;
 end;
 

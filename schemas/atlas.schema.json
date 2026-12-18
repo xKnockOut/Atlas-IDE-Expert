@@ -408,8 +408,8 @@
                   "minItems": 2,
                   "maxItems": 2
                 },
-                "description": "Nur lock-without-finally: weitere Paare aus Sperren und Freigeben, z. B. [[\"Lock\", \"Unlock\"]].",
-                "x-description-en": "Only lock-without-finally: further pairs of lock and unlock, e.g. [[\"Lock\", \"Unlock\"]]."
+                "description": "Nur lock-without-finally und field-lock-inconsistent: weitere Paare aus Sperren und Freigeben, z. B. [[\"Lock\", \"Unlock\"]] für eigene Sperrklassen oder Hilfsroutinen (#3920).",
+                "x-description-en": "Only lock-without-finally and field-lock-inconsistent: further pairs of lock and unlock, e.g. [[\"Lock\", \"Unlock\"]] for own lock classes or helper routines (#3920)."
               },
               "template": {
                 "type": "string",

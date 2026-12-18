@@ -77,6 +77,9 @@ function StatementRemoval(const AText: string; AStatement: TSyntaxNode): TTextRa
 /// <summary>Fängt der except-Teil des try ATry alle Ausnahmen (except ohne on, on E: Exception, on TObject oder
 /// else)?</summary>
 function CatchesAll(ATry: TSyntaxNode): Boolean;
+/// <summary>Weitere Sperrpaare [Sperren, Freigeben] aus der Option "lockPairs" der Regeloptionen AOptions
+/// (lock-without-finally, field-lock-inconsistent, #3920); Einträge ohne zwei nicht leere Texte entfallen.</summary>
+function ConfiguredLockPairs(const AOptions: string): TArray<TArray<string>>;
 
 implementation
 
@@ -86,6 +89,7 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Configuration.Contract,
+  Atlas.Text.Json,
   Rules.Derived,
   Rules.Trees;
 
@@ -341,6 +345,40 @@ begin
     begin
       Exit(True);
     end;
+  end;
+end;
+
+function ConfiguredLockPairs(const AOptions: string): TArray<TArray<string>>;
+var
+  mOptions: TJSONObject;
+  mPairs: TJSONArray;
+  mIndex: Integer;
+  mPair: TArray<string>;
+begin
+  Result := nil;
+  mOptions := TJsonRead.ParseObject(AOptions);
+  try
+    if mOptions = nil then
+    begin
+      Exit;
+    end;
+    mPairs := TJsonRead.Items(mOptions, 'lockPairs');
+    if mPairs = nil then
+    begin
+      Exit;
+    end;
+    for mIndex := 0 to mPairs.Count - 1 do
+    begin
+      // TrimmedStrings lässt leere Texte weg: zwei Einträge und zwei Texte heißt zwei nicht leere Namen.
+      mPair := TJsonRead.TrimmedStrings(mPairs.Items[mIndex]);
+      if (mPairs.Items[mIndex] is TJSONArray) and (TJSONArray(mPairs.Items[mIndex]).Count = 2) and
+        (Length(mPair) = 2) then
+      begin
+        Result := Result + [mPair];
+      end;
+    end;
+  finally
+    mOptions.Free;
   end;
 end;
 
