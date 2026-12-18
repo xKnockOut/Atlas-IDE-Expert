@@ -5211,11 +5211,11 @@ type
 
 **Unit zu lang** · Code Smell · Hinweis · Gruppe Stil und Metriken
 
-Die Unit hat mehr Zeilen als der Grenzwert (Vorgabe 2000), gezählt bis zum abschließenden end. Gemessen werden nur Units, keine Programme oder Packages. Erscheint auch in der Metrik-Linse über dem Unit-Namen. Klassen mit „Klasse in eigene Unit verschieben“ (#103) auslagern.
+Die Unit hat mehr Codezeilen als der Grenzwert (Vorgabe 2000), gezählt bis zum abschließenden end; Leerzeilen, Kommentare und XML-Doku zählen nicht (#4158), wie bei metric-method-length. Gemessen werden nur Units, keine Programme oder Packages. Erscheint auch in der Metrik-Linse über dem Unit-Namen. Klassen mit „Klasse in eigene Unit verschieben“ (#103) auslagern.
 
 | Option | Typ | Vorgabe | Bedeutung |
 |---|---|---|---|
-| `max` | integer | `2000` | Höchstzahl der Zeilen je Unit. |
+| `max` | integer | `2000` | Höchstzahl der Codezeilen je Unit. |
 
 Mit Treffer:
 

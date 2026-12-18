@@ -5211,11 +5211,11 @@ type
 
 **Unit too long** · Code smell · Hint · Group Style and metrics
 
-The unit has more lines than the limit (default 2000), counted up to the final end. Only units are measured, not programs or packages. Also shown in the metrics lens above the unit name. Move classes into their own units with Move class to own unit (#103).
+The unit has more code lines than the limit (default 2000), counted up to the final end; blank lines, comments and XML doc do not count (#4158), as with metric-method-length. Only units are measured, not programs or packages. Also shown in the metrics lens above the unit name. Move classes into their own units with Move class to own unit (#103).
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
-| `max` | integer | `2000` | Maximum number of lines per unit. |
+| `max` | integer | `2000` | Maximum number of code lines per unit. |
 
 Flagged:
 
