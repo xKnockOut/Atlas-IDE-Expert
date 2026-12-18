@@ -1,0 +1,76 @@
+﻿/// <summary>Adapter zwischen Mcp und dem Host: suggest_commit_message schlägt eine Commit-Nachricht vor.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Mcp und dem Host: suggest_commit_message (#2587) fragt den Vorschlag über
+/// IMcpCommitMessage, der Host bildet ihn wie TCoreCommitMessage aus den nicht übertragenen Änderungen laut Git oder
+/// SVN nach vcs.* des Arbeitsbereichs. Erzeugt nur in Shell.* und in Tests; kennt nur die Mcp-Contracts und den
+/// Host.</remarks>
+unit Adapters.Mcp.CommitMessage;
+
+interface
+
+uses
+  System.SysUtils,
+  Mcp.Contract.CommitMessage,
+  Mcp.Contract.Workspace,
+  Core.VersionControlChanges;
+
+type
+  /// <summary>Vorschlag einer Commit-Nachricht über TCoreCommitMessage.</summary>
+  TMcpCommitMessageAdapter = class(TInterfacedObject, IMcpCommitMessage)
+  private
+    /// <summary>Arbeitsbereich mit den Einstellungen vcs.*.</summary>
+    FWorkspace: IMcpWorkspace;
+    /// <summary>Neuer Zugang zur Versionsverwaltung je Anfrage.</summary>
+    FAccess: TFunc<TCoreVcsAccess>;
+  public
+    /// <summary>AWorkspace liefert die Einstellungen vcs.*; AAccess für jede Anfrage einen neuen Zugang zur
+    /// Versionsverwaltung.</summary>
+    constructor Create(const AWorkspace: IMcpWorkspace; const AAccess: TFunc<TCoreVcsAccess>);
+    /// <summary>Neuer Adapter als Interface (ohne Leck bei direkter Übergabe).</summary>
+    class function New(const AWorkspace: IMcpWorkspace; const AAccess: TFunc<TCoreVcsAccess>): IMcpCommitMessage;
+      static;
+    /// <inheritdoc/>
+    function Suggest(const AQuery: TMcpCommitMessageQuery; out AText, AError: string): Boolean;
+  end;
+
+implementation
+
+uses
+  Core.CommitMessage;
+
+{ TMcpCommitMessageAdapter }
+
+constructor TMcpCommitMessageAdapter.Create(const AWorkspace: IMcpWorkspace; const AAccess: TFunc<TCoreVcsAccess>);
+begin
+  inherited Create;
+  FWorkspace := AWorkspace;
+  FAccess := AAccess;
+end;
+
+class function TMcpCommitMessageAdapter.New(const AWorkspace: IMcpWorkspace;
+  const AAccess: TFunc<TCoreVcsAccess>): IMcpCommitMessage;
+begin
+  Result := TMcpCommitMessageAdapter.Create(AWorkspace, AAccess);
+end;
+
+function TMcpCommitMessageAdapter.Suggest(const AQuery: TMcpCommitMessageQuery; out AText, AError: string): Boolean;
+var
+  mAccess: TCoreVcsAccess;
+begin
+  AText := '';
+  AError := '';
+  // Über eine Variable halten: als const-Argument würde der Probelauf nie freigegeben.
+  mAccess := FAccess();
+  try
+    AText := TCoreCommitMessage.Suggest(mAccess, FWorkspace.Settings, AQuery.Root, AQuery.Title);
+    Result := True;
+  except
+    on E: EVcsChanges do
+    begin
+      AError := E.Message;
+      Result := False;
+    end;
+  end;
+end;
+
+end.

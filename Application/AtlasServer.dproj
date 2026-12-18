@@ -553,6 +553,7 @@
         <DCCReference Include="Source\Adapters\Adapters.Mcp.Process.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.Vcs.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.AffectedTests.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Mcp.CommitMessage.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.Sbom.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.CheckCi.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.BreakingCommit.pas"/>
@@ -683,6 +684,7 @@
         <DCCReference Include="Source\Adapters\Adapters.Editing.SlashHost.pas"/>
         <DCCReference Include="Source\Core\Core.VersionControlChanges.pas"/>
         <DCCReference Include="Source\Core\Core.AffectedTests.pas"/>
+        <DCCReference Include="Source\Core\Core.CommitMessage.pas"/>
         <DCCReference Include="Source\Core\Core.ChangedLines.pas"/>
         <DCCReference Include="Source\Core\Core.Hotspots.pas"/>
         <DCCReference Include="Source\Core\Core.SymbolHistory.pas"/>
@@ -1110,6 +1112,7 @@
         <DCCReference Include="Source\Features\Mcp\Mcp.CompilerMessageTools.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Confirm.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.AffectedTests.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Mcp.Contract.CommitMessage.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.Sbom.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.CheckCi.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.BreakingCommit.pas"/>
