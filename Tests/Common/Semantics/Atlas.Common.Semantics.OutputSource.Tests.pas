@@ -1,7 +1,8 @@
 ﻿unit Atlas.Common.Semantics.OutputSource.Tests;
 
 // Tests für „Ausgabe zur Stelle“ (#2613): Muster sammeln (Format, CreateFmt, resourcestring, Texttabelle,
-// Verkettung), Abgleich mit eingesetzten Werten, Rangfolge und Tempo.
+// Verkettung), Abgleich mit eingesetzten Werten, Rangfolge und Tempo; Ausgabestellen für das Ereignisprotokoll
+// (#4002): nur Argumente von Ausgabe-Routinen, gleicher Text vor Muster, Aufruf und Routine.
 
 interface
 
@@ -45,11 +46,36 @@ type
     procedure ManyUnitsStayFast;
   end;
 
+  [TestFixture]
+  TOutputSiteTests = class
+  private
+    FSources: TOutputSources;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    [Test]
+    procedure LoggerFormatFindsExactlyItsCall;
+    [Test]
+    procedure EqualTextRanksBeforePattern;
+    [Test]
+    procedure SamePatternTwiceGivesBothSites;
+    [Test]
+    procedure TextOutsideOutputCallsIsNoSite;
+    [Test]
+    procedure LogPrefixBeforeTextIsAllowed;
+    [Test]
+    procedure CustomLoggerNeedsItsEntry;
+  end;
+
 implementation
 
 uses
   System.SysUtils,
-  System.Diagnostics;
+  System.Diagnostics,
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.Index.Contract;
 
 const
   cFile = 'C:\P\Meldungen.pas';
@@ -243,7 +269,107 @@ begin
   end;
 end;
 
+const
+  cDataFile = 'C:\P\Data.Connect.pas';
+  cDataUnit =
+    'unit Data.Connect;'#10 +                                                                           // 0
+    'interface'#10 +                                                                                    // 1
+    'implementation'#10 +                                                                               // 2
+    'procedure TData.Connect;'#10 +                                                                     // 3
+    'begin'#10 +                                                                                        // 4
+    '  FLog.Warn(Format(''Verbindung zu %s getrennt, neuer Versuch in %d s'', [FServer, cRetry]));'#10 + // 5
+    '  OutputDebugString(PChar(''Server bereit nach Start''));'#10 +                                    // 6
+    '  Log(''Server bereit nach '' + mWas);'#10 +                                                       // 7
+    '  S := ''Kein Ausgabetext, nur Zuweisung'';'#10 +                                                 // 8
+    'end;'#10 +                                                                                         // 9
+    'procedure Query;'#10 +                                                                             // 10
+    'begin'#10 +                                                                                        // 11
+    '  Log(Format(''Abfrage %s: %d Zeilen'', [mTable, mCount]));'#10 +                                 // 12
+    '  Log(Format(''Abfrage %s: %d Zeilen'', [mOther, mCount]));'#10 +                                 // 13
+    'end;'#10 +                                                                                         // 14
+    'end.';
+
+function RoutineSymbol(const AName, AContainer: string; AFirst, ALast: Integer): TIndexSymbol;
+begin
+  Result := Default(TIndexSymbol);
+  Result.Name := AName;
+  Result.Container := AContainer;
+  Result.Kind := TIndexSymbolKind.Routine;
+  Result.Range := TTextRange.Create(AFirst, 0, ALast, 4);
+end;
+
+procedure TOutputSiteTests.Setup;
+begin
+  FSources := TOutputSources.Create;
+  FSources.AddFile(cDataUnit, cDataFile, [RoutineSymbol('Connect', 'TData', 3, 9),
+    RoutineSymbol('Query', '', 10, 14)]);
+end;
+
+procedure TOutputSiteTests.TearDown;
+begin
+  FreeAndNil(FSources);
+end;
+
+procedure TOutputSiteTests.LoggerFormatFindsExactlyItsCall;
+var
+  mFound: TArray<TOutputMatch>;
+begin
+  mFound := FSources.FindSites('Verbindung zu FB getrennt, neuer Versuch in 5 s', ['TLogger.Warn']);
+  Assert.AreEqual(1, Integer(Length(mFound)));
+  Assert.AreEqual(5, mFound[0].Pattern.Position.Line);
+  Assert.AreEqual('FLog.Warn', mFound[0].Pattern.Call);
+  Assert.AreEqual('TData.Connect', mFound[0].Pattern.Routine);
+  Assert.IsFalse(mFound[0].Exact);
+  Assert.AreEqual('%s = FB, %d = 5', mFound[0].ValuesText);
+end;
+
+procedure TOutputSiteTests.EqualTextRanksBeforePattern;
+var
+  mFound: TArray<TOutputMatch>;
+begin
+  mFound := FSources.FindSites('  Server bereit nach Start ', ['Log']);
+  Assert.AreEqual(2, Integer(Length(mFound)));
+  Assert.AreEqual(6, mFound[0].Pattern.Position.Line);
+  Assert.IsTrue(mFound[0].Exact);
+  Assert.AreEqual('OutputDebugString', mFound[0].Pattern.Call);
+  Assert.AreEqual(7, mFound[1].Pattern.Position.Line);
+  Assert.IsFalse(mFound[1].Exact);
+end;
+
+procedure TOutputSiteTests.SamePatternTwiceGivesBothSites;
+var
+  mFound: TArray<TOutputMatch>;
+begin
+  mFound := FSources.FindSites('Abfrage KUNDEN: 1204 Zeilen', ['Log']);
+  Assert.AreEqual(2, Integer(Length(mFound)));
+  Assert.AreEqual(12, mFound[0].Pattern.Position.Line);
+  Assert.AreEqual(13, mFound[1].Pattern.Position.Line);
+  Assert.AreEqual('Query', mFound[1].Pattern.Routine);
+end;
+
+procedure TOutputSiteTests.TextOutsideOutputCallsIsNoSite;
+begin
+  Assert.AreEqual(1, Integer(Length(FSources.Find('Kein Ausgabetext, nur Zuweisung'))));
+  Assert.AreEqual(0, Integer(Length(FSources.FindSites('Kein Ausgabetext, nur Zuweisung', ['Log']))));
+end;
+
+procedure TOutputSiteTests.LogPrefixBeforeTextIsAllowed;
+var
+  mFound: TArray<TOutputMatch>;
+begin
+  mFound := FSources.FindSites('2026-12-18 10:00:01.250 [INFO] Server bereit nach Start', nil);
+  Assert.AreEqual(1, Integer(Length(mFound)));
+  Assert.AreEqual(6, mFound[0].Pattern.Position.Line);
+  Assert.IsFalse(mFound[0].Exact, 'mit Präfix nicht gleich');
+end;
+
+procedure TOutputSiteTests.CustomLoggerNeedsItsEntry;
+begin
+  Assert.AreEqual(0, Integer(Length(FSources.FindSites('Verbindung zu FB getrennt, neuer Versuch in 5 s', nil))));
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TOutputSourceTests);
+  TDUnitX.RegisterTestFixture(TOutputSiteTests);
 
 end.
