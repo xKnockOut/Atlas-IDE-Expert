@@ -50,6 +50,8 @@ type
     [Test]
     procedure StatusShowsIndexGaps;
     [Test]
+    procedure StatusShowsIndexResolution;
+    [Test]
     procedure MemoryRestAndBudget;
     [Test]
     procedure CacheHitPercentOverWorkspaces;
@@ -635,6 +637,40 @@ begin
   Assert.AreEqual('<Vcl.Forms>', mMapped.IndexGaps[0].UnitName);
   Assert.AreEqual('Vcl.Forms', mStatus.IndexGaps[0].UnitName, 'Original unverändert');
   Assert.AreEqual(214, mMapped.IndexGaps[0].Users);
+end;
+
+procedure TLspStatusTests.StatusShowsIndexResolution;
+var
+  mStatus: TServerStatus;
+  mJson: TJSONObject;
+  mItem: TJSONObject;
+begin
+  mStatus := Default(TServerStatus);
+  mJson := mStatus.ToJson;
+  try
+    Assert.IsNull(mJson.GetValue('indexResolution'), 'nicht erhoben: kein Schlüssel');
+    Assert.DoesNotContain(mJson.GetValue<string>('markdown'), 'section=resolution');
+  finally
+    mJson.Free;
+  end;
+  mStatus.IndexResolutionKnown := True;
+  mStatus.IndexResolution := TServerIndexResolution.Make(1000, 962, 30, 8, True);
+  Assert.AreEqual(962, mStatus.IndexResolution.SharePermille);
+  mJson := mStatus.ToJson;
+  try
+    mItem := mJson.GetValue<TJSONObject>('indexResolution');
+    Assert.AreEqual(1000, mItem.GetValue<Integer>('usages'));
+    Assert.AreEqual(962, mItem.GetValue<Integer>('sure'));
+    Assert.AreEqual(30, mItem.GetValue<Integer>('uncertain'));
+    Assert.AreEqual(8, mItem.GetValue<Integer>('unresolved'));
+    Assert.AreEqual(962, mItem.GetValue<Integer>('sharePermille'));
+    Assert.IsTrue(mItem.GetValue<Boolean>('stale'));
+    Assert.Contains(mJson.GetValue<string>('markdown'), '96 %');
+    Assert.Contains(mJson.GetValue<string>('markdown'), 'section=resolution');
+  finally
+    mJson.Free;
+  end;
+  Assert.AreEqual(1000, TServerIndexResolution.Make(0, 0, 0, 0, False).SharePermille, 'ohne Verwendungen 100 %');
 end;
 
 procedure TLspStatusTests.CacheHitPercentOverWorkspaces;

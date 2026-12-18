@@ -60,6 +60,8 @@ type
     function Stopping: Boolean;
     /// <summary>Startet den Hintergrund-Thread für AScope und AKey; der Aufrufer hält die Sperre.</summary>
     procedure StartJob(const AScope, AKey: string; const ACompute: TDocTreeCompute);
+    /// <summary>Fertiger, älterer oder kein Baum zu AScope und AKey; der Aufrufer hält die Sperre.</summary>
+    function OutcomeOf(const AScope, AKey: string): TDocTreeOutcome;
   public
     /// <summary>Auftrag ohne Lauf.</summary>
     constructor Create;
@@ -70,6 +72,9 @@ type
     /// Nur ein Baum desselben Umfangs kommt als Stale. EDocTreeJob, wenn die letzte Rechnung scheiterte (einmal).
     /// </summary>
     function Take(const AScope, AKey: string; const ACompute: TDocTreeCompute): TDocTreeOutcome;
+    /// <summary>Wie Take, startet aber nie eine Rechnung und meldet keinen Fehler (der bleibt für Take); für
+    /// Aufrufer, die gerade nicht rechnen lassen wollen (Pause, Indexaufbau).</summary>
+    function Peek(const AScope, AKey: string): TDocTreeOutcome;
     /// <summary>Wartet, bis kein Arbeiter mehr rechnet (Tests).</summary>
     procedure WaitIdle;
     /// <summary>Wie oft gerechnet wurde (Tests).</summary>
@@ -177,6 +182,22 @@ begin
   FWorker.Start;
 end;
 
+function TDocTreeJob.OutcomeOf(const AScope, AKey: string): TDocTreeOutcome;
+begin
+  Result := Default(TDocTreeOutcome);
+  if (FDone <> '') and (FDoneKey = AKey) then
+  begin
+    Result.State := TDocTreeState.Fresh;
+    Result.Json := FDone;
+  end
+  // Nur ein Baum desselben Umfangs: Nach einem Projektwechsel zeigte der alte das vorige Projekt.
+  else if (FDone <> '') and (FDoneScope = AScope) then
+  begin
+    Result.State := TDocTreeState.Stale;
+    Result.Json := FDone;
+  end;
+end;
+
 function TDocTreeJob.Take(const AScope, AKey: string; const ACompute: TDocTreeCompute): TDocTreeOutcome;
 var
   mError: string;
@@ -190,22 +211,12 @@ begin
       mError := FError;
       FError := '';
     end
-    else if (FDone <> '') and (FDoneKey = AKey) then
-    begin
-      Result.State := TDocTreeState.Fresh;
-      Result.Json := FDone;
-    end
     else
     begin
-      if not FRunning and not FStopping then
+      Result := OutcomeOf(AScope, AKey);
+      if (Result.State <> TDocTreeState.Fresh) and not FRunning and not FStopping then
       begin
         StartJob(AScope, AKey, ACompute);
-      end;
-      // Nur ein Baum desselben Umfangs: Nach einem Projektwechsel zeigte der alte das vorige Projekt.
-      if (FDone <> '') and (FDoneScope = AScope) then
-      begin
-        Result.State := TDocTreeState.Stale;
-        Result.Json := FDone;
       end;
     end;
   finally
@@ -214,6 +225,16 @@ begin
   if mError <> '' then
   begin
     raise EDocTreeJob.Create(mError);
+  end;
+end;
+
+function TDocTreeJob.Peek(const AScope, AKey: string): TDocTreeOutcome;
+begin
+  System.TMonitor.Enter(FLock);
+  try
+    Result := OutcomeOf(AScope, AKey);
+  finally
+    System.TMonitor.Exit(FLock);
   end;
 end;
 

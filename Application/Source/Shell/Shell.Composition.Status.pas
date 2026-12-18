@@ -1,7 +1,8 @@
 ﻿/// <summary>Status des Servers, Fehlerbericht, Diagnosepaket und Bericht aller Index-Lücken.</summary>
 /// <remarks>
 /// Internals-Rolle Shell: Status des Servers (#28, #1356), Fehlerbericht (#108), Diagnosepaket (#1356) und der Bericht
-/// aller Index-Lücken für „Ganze Liste“ der Einrichtung (atlas.server.indexCoverage, #2993). Die
+/// aller Index-Lücken für „Ganze Liste“ der Einrichtung (atlas.server.indexCoverage, #2993), mit index.coverage dazu
+/// die Auflösungsgüte (#3958, im Hintergrund gezählt). Die
 /// Komposition reicht Index, Dokumente, Arbeitsbereiche (unter ihrer Sperre), Protokoll, Mitschnitt und die
 /// Zustände von Compiler, Prüflauf und Index-Warteschlange als Dienste herein.</remarks>
 unit Shell.Composition.Status;
@@ -17,6 +18,7 @@ uses
   Atlas.Text.LogMarks,
   Core.Workspace,
   Core.IndexGapStatus,
+  Core.IndexResolutionStatus,
   Shell.Composition.Status.Contract;
 
 type
@@ -28,6 +30,8 @@ type
     FUptime: TStopwatch;
     /// <summary>Lücken im Index für den Status (#2993), nach der Generation des Index gemerkt.</summary>
     FIndexGaps: TCoreIndexGapStatus;
+    /// <summary>Auflösungsgüte für den Status (#3958), im Hintergrund gezählt.</summary>
+    FIndexResolution: TCoreIndexResolutionStatus;
     /// <summary>Alle Arbeitsbereiche.</summary>
     function Workspaces: TArray<TCoreWorkspace>;
     /// <summary>Ordner aller Arbeitsbereiche.</summary>
@@ -197,10 +201,12 @@ begin
   FStartedAt := Now;
   FUptime := TStopwatch.StartNew;
   FIndexGaps := TCoreIndexGapStatus.Create;
+  FIndexResolution := TCoreIndexResolutionStatus.Create;
 end;
 
 destructor TShellStatusReports.Destroy;
 begin
+  FreeAndNil(FIndexResolution);
   FreeAndNil(FIndexGaps);
   inherited Destroy;
 end;
@@ -343,6 +349,7 @@ begin
   if mCoverage then
   begin
     FIndexGaps.Fill(FServices.Index, mNamespaces, mStatus);
+    FIndexResolution.Fill(FServices.Index, mNamespaces, mStatus);
   end;
   mStatus.Requests := FServices.Statistics.Snapshot;
   FServices.CompilerStatus(mStatus);

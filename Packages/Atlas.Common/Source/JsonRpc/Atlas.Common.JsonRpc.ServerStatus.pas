@@ -79,6 +79,24 @@ type
     class function Make(const AUnitName, AReason: string; AUsers: Integer): TServerIndexGap; static;
   end;
 
+  /// <summary>Auflösungsgüte der Projekt-Units (#3958, get_index_coverage section=resolution): wie viele
+  /// Verwendungen der Namensauflöser eindeutig, unsicher oder gar nicht auflöst.</summary>
+  TServerIndexResolution = record
+    Usages: Integer;
+    Sure: Integer;
+    Uncertain: Integer;
+    Unresolved: Integer;
+    /// <summary>Die Zahlen gehören zu einem älteren Stand des Index; die neue Zählung läuft im Hintergrund.
+    /// </summary>
+    Stale: Boolean;
+    /// <summary>Zählung aus AUsages Verwendungen, davon ASure eindeutig, AUncertain unsicher und AUnresolved nicht
+    /// aufgelöst; AStale bei einem älteren Stand des Index.</summary>
+    class function Make(AUsages, ASure, AUncertain, AUnresolved: Integer; AStale: Boolean): TServerIndexResolution;
+      static;
+    /// <summary>Anteil eindeutig aufgelöster Verwendungen in Promille, abgerundet; 1000 ohne Verwendungen.</summary>
+    function SharePermille: Integer;
+  end;
+
   /// <summary>Speicher je Bereich in Byte (#1356), geschätzt außer Total.</summary>
   TServerMemory = record
     /// <summary>Symbole und uses der Projekt-Units.</summary>
@@ -170,6 +188,10 @@ type
     IndexGapCount: Integer;
     /// <summary>Die häufigsten davon, höchstens cMaxIndexGaps, nach Zahl der Nutzer.</summary>
     IndexGaps: TArray<TServerIndexGap>;
+    /// <summary>Auflösungsgüte (#3958): False = nicht erhoben (index.coverage aus, Index noch nicht da oder erste
+    /// Zählung läuft noch). Dann ist IndexResolution leer.</summary>
+    IndexResolutionKnown: Boolean;
+    IndexResolution: TServerIndexResolution;
     /// <summary>Units aus dem Cache in Prozent aller Units der Workspaces; -1 ohne Indexlauf.</summary>
     class function CacheHitPercent(const AWorkspaces: TArray<TWorkspaceStatus>): Integer; static;
     /// <summary>Text zum Zustand: „lädt“, „bereit“, „prüft“.</summary>
@@ -209,7 +231,8 @@ type
     MethodCountMeanMsMax, ProcessVersionRunningFor, IndexBudget, BudgetExceededUsesAreSwapped,
     QueueIndexWaitingRunningCheck, SyntaxTreesInMemory, SyntaxTrees, CachesOnDisk, OfTheseOpenDocuments, CacheHits,
     UsesOfUnitsSwappedOut, Updated, MemoryMB, Symbols, Usages, LibraryUnits, OpenDocuments, Total, IndexUnitsSymbols,
-    Memory, OfThisSymbolIndex, OfText, UnitsCompact, Ready, IndexGapsLine);
+    Memory, OfThisSymbolIndex, OfText, UnitsCompact, Ready, IndexGapsLine, IndexResolutionLine,
+    OlderState);
 
 const
   cTexts: array[TStatusText] of TAtlasText = (
@@ -247,7 +270,10 @@ const
     (De: ', %d Units kompakt'; En: ', %d units compact'),
     (De: 'bereit'; En: 'ready'),
     (De: '- Index-Lücken: %d fehlende Units aus uses (get_index_coverage)';
-     En: '- Index gaps: %d missing units from uses (get_index_coverage)'));
+     En: '- Index gaps: %d missing units from uses (get_index_coverage)'),
+    (De: '- Auflösung: %d %% von %d Verwendungen eindeutig (get_index_coverage section=resolution)';
+     En: '- Resolution: %d %% of %d usages unique (get_index_coverage section=resolution)'),
+    (De: ', älterer Stand'; En: ', older state'));
 
 {$SCOPEDENUMS OFF}
 
@@ -353,6 +379,29 @@ begin
   Result.UnitName := AUnitName;
   Result.Reason := AReason;
   Result.Users := AUsers;
+end;
+
+{ TServerIndexResolution }
+
+class function TServerIndexResolution.Make(AUsages, ASure, AUncertain, AUnresolved: Integer;
+  AStale: Boolean): TServerIndexResolution;
+begin
+  Result.Usages := AUsages;
+  Result.Sure := ASure;
+  Result.Uncertain := AUncertain;
+  Result.Unresolved := AUnresolved;
+  Result.Stale := AStale;
+end;
+
+function TServerIndexResolution.SharePermille: Integer;
+const
+  cWhole = 1000;
+begin
+  if Usages <= 0 then
+  begin
+    Exit(cWhole);
+  end;
+  Result := Integer((Int64(Sure) * cWhole) div Usages);
 end;
 
 { TServerMemory }
@@ -560,6 +609,18 @@ begin
   Result.AddPair('oldestWaitMs', TJSONNumber.Create(AQueue.OldestWaitMs));
 end;
 
+/// <summary>"indexResolution" (#3958): Zählung der Auflösungsgüte.</summary>
+function IndexResolutionJson(const AResolution: TServerIndexResolution): TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  Result.AddPair('usages', TJSONNumber.Create(AResolution.Usages));
+  Result.AddPair('sure', TJSONNumber.Create(AResolution.Sure));
+  Result.AddPair('uncertain', TJSONNumber.Create(AResolution.Uncertain));
+  Result.AddPair('unresolved', TJSONNumber.Create(AResolution.Unresolved));
+  Result.AddPair('sharePermille', TJSONNumber.Create(AResolution.SharePermille));
+  Result.AddPair('stale', TJSONBool.Create(AResolution.Stale));
+end;
+
 /// <summary>"indexGaps" (#2993): Zahl und die häufigsten Lücken.</summary>
 function IndexGapsJson(ACount: Integer; const AGaps: TArray<TServerIndexGap>): TJSONObject;
 var
@@ -601,6 +662,10 @@ begin
   begin
     Result.AddPair('indexGaps', IndexGapsJson(IndexGapCount, IndexGaps));
   end;
+  if IndexResolutionKnown then
+  begin
+    Result.AddPair('indexResolution', IndexResolutionJson(IndexResolution));
+  end;
   if Compiler <> '' then
   begin
     mItem := TJSONObject.Create;
@@ -628,6 +693,20 @@ begin
     Result.AddPair('cacheHits', mItem);
   end;
   Result.AddPair('markdown', ToMarkdown);
+end;
+
+/// <summary>Zeile zur Auflösungsgüte (#3958): ganze Prozent, abgerundet, und Hinweis auf einen älteren Stand.
+/// </summary>
+function IndexResolutionText(const AResolution: TServerIndexResolution): string;
+const
+  cPermillePerPercent = 10;
+begin
+  Result := cTexts[TStatusText.IndexResolutionLine].Fmt([AResolution.SharePermille div cPermillePerPercent,
+    AResolution.Usages]);
+  if AResolution.Stale then
+  begin
+    Result := Result + cTexts[TStatusText.OlderState].Text;
+  end;
 end;
 
 function TServerStatus.ToMarkdown: string;
@@ -661,6 +740,10 @@ begin
     if IndexGapsKnown and (IndexGapCount > 0) then
     begin
       mBuilder.Append(cTexts[TStatusText.IndexGapsLine].Fmt([IndexGapCount])).Append(#10);
+    end;
+    if IndexResolutionKnown then
+    begin
+      mBuilder.Append(IndexResolutionText(IndexResolution)).Append(#10);
     end;
     if Compiler <> '' then
     begin

@@ -28,6 +28,9 @@ type
     /// <summary>Freigeben während der Rechnung: ACancelled meldet True, Free wartet auf den Arbeiter.</summary>
     [Test]
     procedure FreeCancelsRunningJob;
+    /// <summary>Peek liefert dasselbe wie Take, startet aber nie eine Rechnung.</summary>
+    [Test]
+    procedure PeekNeverStarts;
   end;
 
 implementation
@@ -73,6 +76,30 @@ begin
       ASeen^ := True;
       Result := '{}';
     end;
+end;
+
+procedure TDocTreeJobTests.PeekNeverStarts;
+var
+  mJob: TDocTreeJob;
+  mOutcome: TDocTreeOutcome;
+begin
+  mJob := TDocTreeJob.Create;
+  try
+    Assert.AreEqual(Ord(TDocTreeState.Pending), Ord(mJob.Peek('s', 'a').State));
+    Assert.AreEqual(0, mJob.Jobs);
+    mJob.Take('s', 'a', Fixed('{"alt":1}'));
+    mJob.WaitIdle;
+    mOutcome := mJob.Peek('s', 'a');
+    Assert.AreEqual(Ord(TDocTreeState.Fresh), Ord(mOutcome.State));
+    Assert.AreEqual('{"alt":1}', mOutcome.Json);
+    mOutcome := mJob.Peek('s', 'b');
+    Assert.AreEqual(Ord(TDocTreeState.Stale), Ord(mOutcome.State));
+    Assert.AreEqual('{"alt":1}', mOutcome.Json);
+    Assert.AreEqual(Ord(TDocTreeState.Pending), Ord(mJob.Peek('t', 'b').State), 'anderer Umfang');
+    Assert.AreEqual(1, mJob.Jobs);
+  finally
+    mJob.Free;
+  end;
 end;
 
 procedure TDocTreeJobTests.PendingThenFresh;
