@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Expressions.IntegerDivisionToFloat;
-
-// Regel integer-division-to-float aus Rules.Builtin.Expressions (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel integer-division-to-float: Ganzzahldivision, deren Ergebnis an eine Gleitkommazahl geht.</summary>
+/// <remarks>
+/// Regel integer-division-to-float aus Rules.Builtin.Expressions (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Expressions.IntegerDivisionToFloat;
 
 interface
 
@@ -15,7 +17,9 @@ const
 type
   TIntegerDivisionToFloatRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Gleitkommatyp mit Nachkommastellen (Double, Single, Extended, Real, Currency …), ohne
     /// TDateTime.</summary>

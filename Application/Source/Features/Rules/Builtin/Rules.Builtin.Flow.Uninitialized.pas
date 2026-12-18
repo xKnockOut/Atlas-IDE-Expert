@@ -1,11 +1,13 @@
-﻿unit Rules.Builtin.Flow.Uninitialized;
-
-// Regel possibly-uninitialized aus Rules.Builtin.Flow (#269): lokale Variable wird möglicherweise vor
-// der ersten Zuweisung gelesen (wie W1036). Geprüft werden nur Variablen, die Delphi nicht selbst vorbelegt:
-// einfache Typen (Konfidenz hoch) und T…-Typen wie Klassen und Records (Konfidenz mittel). Ein Merker (Found :=
-// True neben der Zuweisung) schützt einen Lesezugriff in if Found then … (#1109). Ein Methodenaufruf auf einem
-// Record oder old-style object legt die Variable an, ebenso Zuweisungen an eine Variable, die mit absolute über
-// ihr liegt. Der Befund trägt den kürzesten Weg vom Anfang der Routine zum Lesezugriff als Schritte (#2574).
+﻿/// <summary>Regel possibly-uninitialized: lokale Variable möglicherweise vor der ersten Zuweisung gelesen.</summary>
+/// <remarks>
+/// Regel possibly-uninitialized aus Rules.Builtin.Flow (#269): lokale Variable wird möglicherweise vor
+/// der ersten Zuweisung gelesen (wie W1036). Geprüft werden nur Variablen, die Delphi nicht selbst vorbelegt:
+/// einfache Typen (Konfidenz hoch) und T…-Typen wie Klassen und Records (Konfidenz mittel). Ein Merker (Found :=
+/// True neben der Zuweisung) schützt einen Lesezugriff in if Found then … (#1109). Ein Methodenaufruf auf einem
+/// Record oder old-style object legt die Variable an, ebenso Zuweisungen an eine Variable, die mit absolute über
+/// ihr liegt. Der Befund trägt den kürzesten Weg vom Anfang der Routine zum Lesezugriff als Schritte (#2574).
+/// </remarks>
+unit Rules.Builtin.Flow.Uninitialized;
 
 interface
 
@@ -15,7 +17,9 @@ uses
 type
   TPossiblyUninitializedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

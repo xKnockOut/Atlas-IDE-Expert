@@ -1,8 +1,10 @@
-﻿unit Rules.Builtin.Forms.Ancestors;
-
-// Formulardateien der Vorfahren einer Formularklasse (#3401; vorher in Rules.Builtin.Forms): Zu einem geerbten
-// Formular (inherited in der Formulardatei) liegt die Formulardatei des Vorfahren neben seiner Unit, oder der Index
-// nennt die Unit der Klasse. Die Kette läuft bis zu einem Formular ohne inherited, höchstens acht Stufen.
+﻿/// <summary>Formulardateien der Vorfahren einer Formularklasse für geerbte Formulare.</summary>
+/// <remarks>
+/// Formulardateien der Vorfahren einer Formularklasse (#3401; vorher in Rules.Builtin.Forms): Zu einem geerbten
+/// Formular (inherited in der Formulardatei) liegt die Formulardatei des Vorfahren neben seiner Unit, oder der Index
+/// nennt die Unit der Klasse. Die Kette läuft bis zu einem Formular ohne inherited, höchstens acht Stufen.
+/// </remarks>
+unit Rules.Builtin.Forms.Ancestors;
 
 interface
 
@@ -21,13 +23,21 @@ type
   TFormAncestors = class
   private
     FContext: TRuleContext;
+    /// <summary>Units, in denen der Index die Klasse AName deklariert, ohne Endung.</summary>
     function IndexedUnits(const AName: string): TArray<string>;
+    /// <summary>Formulardatei ABase mit .dfm bzw. .fmx, deren Wurzel die Klasse AName ist.</summary>
     function FormOf(const ABase, AName: string; out AText, AFileName: string): Boolean;
+    /// <summary>Formulardatei der Klasse AClassName: über den Index, sonst über die Units AUnits neben der
+    /// Unit.</summary>
     function AncestorForm(const AClassName: string; const AUnits: TArray<string>; out AText, AFileName: string):
       Boolean;
+    /// <summary>Vorfahr von AClassName aus dem Quelltext der Unit neben AFormFile ('' ohne); AUnits sind deren
+    /// uses.</summary>
     function ParentInFile(const AClassName, AFormFile: string; out AUnits: TArray<string>): string;
+    /// <summary>Formulardateien der Vorfahren von AClassName, der nächste zuerst.</summary>
     function Walk(const AClassName: string; const AUsedUnits: TArray<string>): TArray<TAncestorForm>;
   public
+    /// <summary>Suche im Umfeld der Prüfung AContext.</summary>
     constructor Create(const AContext: TRuleContext);
     /// <summary>Formulardateien der Vorfahren von AClassName, der nächste zuerst; AUsedUnits sind die Units der
     /// uses-Klausel der geprüften Unit. Leer ohne ReadFile oder ohne gefundene Datei.</summary>

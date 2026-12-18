@@ -1,11 +1,13 @@
-﻿unit Rules.Builtin.Declarations.Includes;
-
-// Include-Dateien für declared-not-implemented (#124): Bindet eine Unit
-// Include-Dateien ein, können dort Methodenrümpfe stehen (mORMot legt sie in
-// mormot.core.rtti.delphi.inc). Bodies liest die Include-Dateien des
-// implementation-Teils über TRuleContext.ReadFile (verschachtelt bis
-// cMaxDepth Ebenen) und sammelt ihre Rümpfe als 'typ.methode'; HasIncludes
-// sagt, ob es überhaupt welche gibt (dann nur mittlere Konfidenz).
+﻿/// <summary>Include-Dateien für declared-not-implemented: Methodenrümpfe in eingebundenen Dateien.</summary>
+/// <remarks>
+/// Include-Dateien für declared-not-implemented (#124): Bindet eine Unit
+/// Include-Dateien ein, können dort Methodenrümpfe stehen (mORMot legt sie in
+/// mormot.core.rtti.delphi.inc). Bodies liest die Include-Dateien des
+/// implementation-Teils über TRuleContext.ReadFile (verschachtelt bis
+/// cMaxDepth Ebenen) und sammelt ihre Rümpfe als 'typ.methode'; HasIncludes
+/// sagt, ob es überhaupt welche gibt (dann nur mittlere Konfidenz).
+/// </remarks>
+unit Rules.Builtin.Declarations.Includes;
 
 interface
 

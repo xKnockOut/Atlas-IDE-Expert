@@ -1,14 +1,17 @@
-﻿unit Rules.Builtin.Database.VariantNull;
-
-// Regel variant-null-to-scalar (#3398): Ein Variant-Wert aus der Datenbank (TField.Value, TParam.Value,
-// TDataSet.FieldValues[], TDataSet.Lookup) wird direkt einer Variablen, einem Feld, Result oder einem Parameter mit
-// skalarem Typ zugewiesen (Ganzzahl, Gleitkomma, Currency, TDateTime, Boolean, string). Ist der Wert Null, löst die
-// Umwandlung EVariantTypeCastError aus. Die Quellen stehen in der Option sources als Typ.Mitglied. Still bei einer
-// Prüfung davor (IsNull, VarIsNull, VarIsClear, VarIsEmpty, = Null) desselben Ausdrucks, bei einer Umwandlung wie
-// VarToStr dazwischen (dann ist die Quelle nicht der ganze Ausdruck), bei einem Variant-Ziel, bei Feldern, die die
-// Formulardatei als Required kennt, innerhalb eines try mit except und bei string-Zielen, wenn die Datei
-// NullStrictConvert abschaltet. Korrektur für .Value: das passende As… (AsInteger, AsFloat, …) liefert bei Null
-// 0, False bzw. leer.
+﻿/// <summary>Regel variant-null-to-scalar: Variant-Wert eines Datenbankfelds ohne Null-Prüfung an einen skalaren
+/// Typ.</summary>
+/// <remarks>
+/// Regel variant-null-to-scalar (#3398): Ein Variant-Wert aus der Datenbank (TField.Value, TParam.Value,
+/// TDataSet.FieldValues[], TDataSet.Lookup) wird direkt einer Variablen, einem Feld, Result oder einem Parameter mit
+/// skalarem Typ zugewiesen (Ganzzahl, Gleitkomma, Currency, TDateTime, Boolean, string). Ist der Wert Null, löst die
+/// Umwandlung EVariantTypeCastError aus. Die Quellen stehen in der Option sources als Typ.Mitglied. Still bei einer
+/// Prüfung davor (IsNull, VarIsNull, VarIsClear, VarIsEmpty, = Null) desselben Ausdrucks, bei einer Umwandlung wie
+/// VarToStr dazwischen (dann ist die Quelle nicht der ganze Ausdruck), bei einem Variant-Ziel, bei Feldern, die die
+/// Formulardatei als Required kennt, innerhalb eines try mit except und bei string-Zielen, wenn die Datei
+/// NullStrictConvert abschaltet. Korrektur für .Value: das passende As… (AsInteger, AsFloat, …) liefert bei Null
+/// 0, False bzw. leer.
+/// </remarks>
+unit Rules.Builtin.Database.VariantNull;
 
 interface
 
@@ -22,7 +25,9 @@ const
 type
   TVariantNullToScalarRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

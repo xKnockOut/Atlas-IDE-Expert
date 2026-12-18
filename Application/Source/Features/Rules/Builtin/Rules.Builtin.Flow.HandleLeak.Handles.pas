@@ -1,8 +1,10 @@
-﻿unit Rules.Builtin.Flow.HandleLeak.Handles;
-
-// Handles für handle-leak (Rules.Builtin.Flow.HandleLeak, #269): Tabelle der Paare aus Öffnen und
-// Schließen, Option pairs, und die Auswertung von Ausdrücken für ein geöffnetes Handle: Schließen, Weitergabe,
-// Erfolg des Öffnens in einer Bedingung.
+﻿/// <summary>Handles für handle-leak: Paare aus Öffnen und Schließen und die Auswertung von Ausdrücken dazu.</summary>
+/// <remarks>
+/// Handles für handle-leak (Rules.Builtin.Flow.HandleLeak, #269): Tabelle der Paare aus Öffnen und
+/// Schließen, Option pairs, und die Auswertung von Ausdrücken für ein geöffnetes Handle: Schließen, Weitergabe,
+/// Erfolg des Öffnens in einer Bedingung.
+/// </remarks>
+unit Rules.Builtin.Flow.HandleLeak.Handles;
 
 interface
 

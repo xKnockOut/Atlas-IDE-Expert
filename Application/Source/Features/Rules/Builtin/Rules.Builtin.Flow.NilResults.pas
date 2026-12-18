@@ -1,14 +1,16 @@
-﻿unit Rules.Builtin.Flow.NilResults;
-
-// Regel nil-result-dereferenced (#3397): Ergebnis einer Routine, die bei „nicht gefunden“ nil liefert
-// (FindComponent, GetValue, FindField, RTTI …), wird ohne Prüfung benutzt: direkt (Mitgliedszugriff, harte
-// Umwandlung oder as mit Zugriff) oder über eine lokale Variable, die als Nächstes dereferenziert wird. Die Quellen
-// stehen in der Option nilSources als Typ.Mitglied (TJSONObject.GetValue) bzw. Routine (FindControl). Aufgelöst wird
-// über den Index: Eine eigene Methode gleichen Namens bleibt still. Ohne Index (Bibliothek nicht im Suchpfad)
-// entscheidet der deklarierte Typ des Empfängers, bei FindComponent ohne Empfänger eine Klasse mit unbekanntem
-// Vorfahren. Still bei GetValue<T> (wirft selbst), bei einer gleichen Abfrage davor (Assigned(J.GetValue('k')) …),
-// innerhalb eines try mit except und bei Free. Korrektur nur für X := J.GetValue('k').Value mit String-Ziel:
-// TryGetValue mit leerem Ersatzwert.
+﻿/// <summary>Regel nil-result-dereferenced: Ergebnis, das nil sein kann, ohne Prüfung benutzt.</summary>
+/// <remarks>
+/// Regel nil-result-dereferenced (#3397): Ergebnis einer Routine, die bei „nicht gefunden“ nil liefert
+/// (FindComponent, GetValue, FindField, RTTI …), wird ohne Prüfung benutzt: direkt (Mitgliedszugriff, harte
+/// Umwandlung oder as mit Zugriff) oder über eine lokale Variable, die als Nächstes dereferenziert wird. Die Quellen
+/// stehen in der Option nilSources als Typ.Mitglied (TJSONObject.GetValue) bzw. Routine (FindControl). Aufgelöst wird
+/// über den Index: Eine eigene Methode gleichen Namens bleibt still. Ohne Index (Bibliothek nicht im Suchpfad)
+/// entscheidet der deklarierte Typ des Empfängers, bei FindComponent ohne Empfänger eine Klasse mit unbekanntem
+/// Vorfahren. Still bei GetValue&lt;T> (wirft selbst), bei einer gleichen Abfrage davor (Assigned(J.GetValue('k')) …),
+/// innerhalb eines try mit except und bei Free. Korrektur nur für X := J.GetValue('k').Value mit String-Ziel:
+/// TryGetValue mit leerem Ersatzwert.
+/// </remarks>
+unit Rules.Builtin.Flow.NilResults;
 
 interface
 
@@ -22,7 +24,9 @@ const
 type
   TNilResultDereferencedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

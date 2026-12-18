@@ -1,8 +1,11 @@
-﻿unit Rules.Builtin.Flow.DestructorNotNilSafe.Constructors;
-
-// Konstruktoren für destructor-not-nil-safe (Rules.Builtin.Flow.DestructorNotNilSafe, #269): Welche
-// Felder können beim Destruktor nach einer Exception im Konstruktor noch nil sein, und welche Felder setzt jeder
-// Konstruktor erst nach anderen (dann schützt die Abfrage des späteren auch die früheren)?
+﻿/// <summary>Konstruktoren für destructor-not-nil-safe: Felder, die nach einer Ausnahme im Konstruktor nil sein
+/// können.</summary>
+/// <remarks>
+/// Konstruktoren für destructor-not-nil-safe (Rules.Builtin.Flow.DestructorNotNilSafe, #269): Welche
+/// Felder können beim Destruktor nach einer Exception im Konstruktor noch nil sein, und welche Felder setzt jeder
+/// Konstruktor erst nach anderen (dann schützt die Abfrage des späteren auch die früheren)?
+/// </remarks>
+unit Rules.Builtin.Flow.DestructorNotNilSafe.Constructors;
 
 interface
 
@@ -41,27 +44,46 @@ type
     FDone: TArray<string>;
     FAlways: TArray<string>;
     FSeen: TArray<string>;
+    /// <summary>Quelltext des Knotens ANode.</summary>
     function Text(ANode: TSyntaxNode): string;
+    /// <summary>Löst das Anlegen der Klasse AName höchstens EOutOfMemory aus (bekannte oder ruhige lokale
+    /// Klasse)?</summary>
     function QuietClass(const AName: string): Boolean;
     function CreatedClassName(ANode: TSyntaxNode): string;
     function QuietCreation(AValue: TSyntaxNode): Boolean;
     function CreationCall(AValue: TSyntaxNode; out ACallee: string): Boolean;
     function CreatesField(AStatement: TSyntaxNode; out AField, ACallee: string): Boolean;
+    /// <summary>Ist der Aufruf ACall mit Ziel ACallee ruhig: inherited, ruhiges Anlegen oder bekannte ruhige
+    /// Routine?</summary>
     function IsQuietCall(ACall, ACallee: TSyntaxNode): Boolean;
     function CallStep(ACall, ACallee: TSyntaxNode; var ARaiser: string): TSyntaxSearchStep;
+    /// <summary>Suchschritt für die erste Stelle unter ANode, die eine Ausnahme auslösen kann; ARaiser nennt
+    /// sie.</summary>
     function RaisingStep(ANode: TSyntaxNode; var ARaiser: string): TSyntaxSearchStep;
     function IsRaisingCreate(ARoutine: TSyntaxNode; const AClass: string): Boolean;
+    /// <summary>Ist die Klasse AName mit Vorfahr AAncestor ruhig, weil kein Konstruktor der Unit für sie etwas
+    /// auslöst?</summary>
     function IsNewQuiet(const AName, AAncestor: string): Boolean;
     procedure CollectQuietLocals(ARoot: TSyntaxNode);
+    /// <summary>Merkt das Feld AField als Risiko mit dem Auslöser ARaiser; AConditional: nur auf manchen Wegen
+    /// gesetzt.</summary>
     procedure AddRisky(const AField, ARaiser: string; AConditional: Boolean);
     procedure AddImplication(const AGuard: string; const AAlways: TArray<string>);
+    /// <summary>Merkt, dass AField zugewiesen ist; die Felder davor sind dann auf jedem Weg gesetzt.</summary>
     procedure NoteSeen(const AField: string);
     function NoteAssignments(AStatement: TSyntaxNode): TArray<string>;
+    /// <summary>Wertet das Anlegen des Felds AField durch ACallee in AStatement aus.</summary>
     procedure ScanCreation(AStatement: TSyntaxNode; const AField, ACallee: string);
+    /// <summary>Merkt das Risiko für AField, wenn die zusammengesetzte Anweisung AStatement es nicht auf jedem Weg
+    /// setzt.</summary>
     procedure NoteCompoundRisk(AStatement: TSyntaxNode; const AField: string);
     procedure ScanCompound(AStatement: TSyntaxNode);
+    /// <summary>Wertet eine Anweisung des Konstruktors aus: Felder, die sie setzt, und Aufrufe, die auslösen
+    /// können.</summary>
     procedure ScanStatement(AStatement: TSyntaxNode);
   public
+    /// <summary>Auswertung über AText und ARoot mit den Routinen ARoutines; AOnlyAfterRaising: nur Felder nach einem
+    /// Auslöser.</summary>
     constructor Create(const AText: string; ARoot: TSyntaxNode; const ARoutines: TArray<TSyntaxNode>;
       AOnlyAfterRaising: Boolean);
     /// <summary>Erster Aufruf unter ARoot, der werfen kann (ohne inherited); '' ohne.</summary>
@@ -70,8 +92,11 @@ type
     procedure Start(const AFields: TArray<string>);
     /// <summary>Felder, die nach einer Exception in AConstructor beim Destruktor noch nil sein können.</summary>
     procedure Scan(AConstructor: TSyntaxNode);
+    /// <summary>Sucht das gemerkte Risiko zum Feld AField.</summary>
     function RiskOf(const AField: string; out AItem: TNilAtDestroy): Boolean;
+    /// <summary>Felder, die beim Destruktor nach einer Ausnahme nil sein können.</summary>
     property Risky: TArray<TNilAtDestroy> read FRisky;
+    /// <summary>Folgerungen: Ist ein Feld gesetzt, sind es auch die davor.</summary>
     property Implications: TArray<TGuardImplication> read FImplications;
   end;
 

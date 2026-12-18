@@ -1,29 +1,31 @@
-﻿unit Rules.Builtin.ForbiddenSymbols;
-
-// Projektverbote für Symbole aus atlas.json (#1133, Gruppe „Architektur“):
-//   forbidden-symbol  Verwendung einer Routine, eines Typs, einer Konstanten,
-//                     eines Felds, einer Property, eines Aufzählungswerts oder
-//                     eines Bezeichners aus der Liste "symbols". Verglichen
-//                     wird der voll qualifizierte Name aus der Namensauflösung
-//                     (Unit.Typ.Mitglied), nicht der Text: FileExists trifft
-//                     System.SysUtils.FileExists, eine eigene Methode gleichen
-//                     Namens nicht. Ein Eintrag darf den Namen auch ab einer
-//                     Punktgrenze kürzen (TThread.Queue) und * enthalten.
-//                     Bezeichner aus System ohne Quelltext (Writeln, Halt …)
-//                     gelten als System.<Name>. Ist der linke Teil eines
-//                     qualifizierten Namens gar nicht auflösbar (Unit nicht
-//                     indexiert), vergleicht die Regel den geschriebenen Namen
-//                     mit dem Ende des Eintrags (TThread.Queue gegen
-//                     System.Classes.TThread.Queue). Ebenso ein einfacher,
-//                     nicht auflösbarer Name aus einer eingebundenen, aber
-//                     nicht indexierten Unit (CreateProcess bei uses
-//                     Winapi.Windows ohne RTL-Quelltext). Ohne Liste ist die Regel
-//                     stumm. Je Eintrag: message, replacement (Korrektur),
-//                     severity, units (Unit-Muster, "!" schließt aus),
-//                     firstArgument (nur mit diesem ersten Argument, z. B. nil)
-//                     und allowFirstArgument (erlaubt mit diesem ersten
-//                     Argument, z. B. ErrOutput); beide vergleichen den Text
-//                     des Arguments oder den Namen seines Typs (TextFile).
+﻿/// <summary>Regel forbidden-symbol: Verwendung eines Symbols, das atlas.json im Projekt verbietet.</summary>
+/// <remarks>
+/// Projektverbote für Symbole aus atlas.json (#1133, Gruppe „Architektur“):
+///   forbidden-symbol  Verwendung einer Routine, eines Typs, einer Konstanten,
+///                     eines Felds, einer Property, eines Aufzählungswerts oder
+///                     eines Bezeichners aus der Liste "symbols". Verglichen
+///                     wird der voll qualifizierte Name aus der Namensauflösung
+///                     (Unit.Typ.Mitglied), nicht der Text: FileExists trifft
+///                     System.SysUtils.FileExists, eine eigene Methode gleichen
+///                     Namens nicht. Ein Eintrag darf den Namen auch ab einer
+///                     Punktgrenze kürzen (TThread.Queue) und * enthalten.
+///                     Bezeichner aus System ohne Quelltext (Writeln, Halt …)
+///                     gelten als System.&lt;Name>. Ist der linke Teil eines
+///                     qualifizierten Namens gar nicht auflösbar (Unit nicht
+///                     indexiert), vergleicht die Regel den geschriebenen Namen
+///                     mit dem Ende des Eintrags (TThread.Queue gegen
+///                     System.Classes.TThread.Queue). Ebenso ein einfacher,
+///                     nicht auflösbarer Name aus einer eingebundenen, aber
+///                     nicht indexierten Unit (CreateProcess bei uses
+///                     Winapi.Windows ohne RTL-Quelltext). Ohne Liste ist die Regel
+///                     stumm. Je Eintrag: message, replacement (Korrektur),
+///                     severity, units (Unit-Muster, "!" schließt aus),
+///                     firstArgument (nur mit diesem ersten Argument, z. B. nil)
+///                     und allowFirstArgument (erlaubt mit diesem ersten
+///                     Argument, z. B. ErrOutput); beide vergleichen den Text
+///                     des Arguments oder den Namen seines Typs (TextFile).
+/// </remarks>
+unit Rules.Builtin.ForbiddenSymbols;
 
 interface
 
@@ -84,7 +86,9 @@ type
 
   TForbiddenSymbolRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Einträge der Option symbols; ungültige Einträge (ohne name) fehlen, der Konfigurationsparser meldet
     /// sie.</summary>
@@ -97,6 +101,7 @@ type
       out ASuggestion: TForbiddenSuggestion): Boolean; static;
   end;
 
+/// <summary>Trägt die Regel TForbiddenSymbolRule in ARegistry ein.</summary>
 procedure RegisterForbiddenSymbolRules(const ARegistry: TRuleRegistry);
 
 implementation

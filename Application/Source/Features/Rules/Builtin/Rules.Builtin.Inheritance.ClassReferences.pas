@@ -1,10 +1,13 @@
-﻿unit Rules.Builtin.Inheritance.ClassReferences;
-
-// Regel class-reference-nonvirtual-constructor aus Rules.Builtin.Inheritance (#1032): Create über
-// eine Klassenreferenz (class of TBasis), deren Konstruktor nicht virtuell ist; es läuft immer der Konstruktor der
-// Basisklasse. dcc meldet das unter Win32 und Win64 nicht (E2391 gab es nur für .NET). Kennt der Index die
-// Klassenreferenz oder ihre Klasse nicht (RTL unter Linux: ExceptClass, Exception), kann die Regel die Zeile nicht
-// entscheiden (IRuleLineCertainty): Ein lsp-ignore dort gilt dann nicht als unused-suppression.
+﻿/// <summary>Regel class-reference-nonvirtual-constructor: Create über eine Klassenreferenz ohne virtuellen
+/// Konstruktor.</summary>
+/// <remarks>
+/// Regel class-reference-nonvirtual-constructor aus Rules.Builtin.Inheritance (#1032): Create über
+/// eine Klassenreferenz (class of TBasis), deren Konstruktor nicht virtuell ist; es läuft immer der Konstruktor der
+/// Basisklasse. dcc meldet das unter Win32 und Win64 nicht (E2391 gab es nur für .NET). Kennt der Index die
+/// Klassenreferenz oder ihre Klasse nicht (RTL unter Linux: ExceptClass, Exception), kann die Regel die Zeile nicht
+/// entscheiden (IRuleLineCertainty): Ein lsp-ignore dort gilt dann nicht als unused-suppression.
+/// </remarks>
+unit Rules.Builtin.Inheritance.ClassReferences;
 
 interface
 
@@ -14,8 +17,11 @@ uses
 type
   TClassReferenceNonvirtualConstructorRule = class(TInterfacedObject, IRule, IRuleLineCertainty)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <inheritdoc/>
     function Decides(const AContext: TRuleContext; ALine: Integer): Boolean;
     /// <summary>Zieltyp aus "TPluginKlasse = class of TPlugin"; '' ohne class of.</summary>
     class function ClassRefTarget(const ASignature: string): string; static;

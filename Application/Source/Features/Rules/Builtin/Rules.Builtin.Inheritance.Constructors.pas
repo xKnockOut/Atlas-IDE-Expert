@@ -1,11 +1,14 @@
-﻿unit Rules.Builtin.Inheritance.Constructors;
-
-// Prüfregel virtual-call-in-constructor (Teil von Rules.Builtin.Inheritance, dort registriert): Ein
-// Konstruktor ruft eine virtuelle oder dynamische Methode von Self auf (direkt, über nicht virtuelle eigene Methoden
-// oder eingebettete Routinen), und ein Nachfahr überschreibt sie so, dass die Überschreibung ein eigenes Feld liest,
-// das sein Konstruktor erst nach inherited setzt. Die Überschreibung läuft dann, bevor das Feld steht. Nachfahren
-// kommen aus der Unit und über den Index aus anderen Units (deren Rümpfe über ReadFile). Ohne Index meldet die Regel
-// nur einen Hinweis mit niedriger Konfidenz, wenn der Aufruf vor inherited steht.
+﻿/// <summary>Regel virtual-call-in-constructor: Konstruktor ruft eine virtuelle Methode von Self auf, die ein später
+/// gesetztes Feld liest.</summary>
+/// <remarks>
+/// Prüfregel virtual-call-in-constructor (Teil von Rules.Builtin.Inheritance, dort registriert): Ein
+/// Konstruktor ruft eine virtuelle oder dynamische Methode von Self auf (direkt, über nicht virtuelle eigene Methoden
+/// oder eingebettete Routinen), und ein Nachfahr überschreibt sie so, dass die Überschreibung ein eigenes Feld liest,
+/// das sein Konstruktor erst nach inherited setzt. Die Überschreibung läuft dann, bevor das Feld steht. Nachfahren
+/// kommen aus der Unit und über den Index aus anderen Units (deren Rümpfe über ReadFile). Ohne Index meldet die Regel
+/// nur einen Hinweis mit niedriger Konfidenz, wenn der Aufruf vor inherited steht.
+/// </remarks>
+unit Rules.Builtin.Inheritance.Constructors;
 
 interface
 
@@ -15,7 +18,9 @@ uses
 type
   TVirtualCallInConstructorRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

@@ -1,80 +1,83 @@
-﻿unit Rules.Builtin.DeadCode;
-
-// Toter Code und zirkuläre Unit-Abhängigkeiten (#64):
-//   uses-cycle          Ein uses-Eintrag, über den ein Weg zurück zur eigenen
-//                       Unit führt (Gruppe Architektur). Liegt jede Kante im
-//                       interface-Teil, ist es ein Fehler wie F2047; Zyklen mit
-//                       mindestens einer implementation-Kante sind erlaubt und
-//                       erscheinen mit dem Schweregrad der Regel (Option
-//                       implementation, Vorgabe an). Die Meldung nennt den
-//                       vollständigen kürzesten Pfad, der Befund-Hover jede
-//                       Kante mit ihrem Abschnitt. Grundlage ist der
-//                       gemeinsame Uses-Graph (#268) über IProjectGroupFiles;
-//                       für die eigene Unit gilt der Editor-Stand, für
-//                       andere offene Units ihr Puffer nach der Tipp-Pause.
-//                       Im Editor (TRuleContext.Live, #896) schaltet
-//                       diagnostics.usesCycleLive die Meldung ab, Zyklen mit
-//                       implementation-Kante erscheinen dort nur mit
-//                       diagnostics.usesCycleImplementation, als Hinweis.
-//                       Jede Unit des Pfads trägt die Stelle ihres
-//                       uses-Eintrags (TRuleRelated, Sprung aus dem Hover).
-//                       Korrekturen am interface-Eintrag: „In
-//                       implementation-uses verschieben“, wenn kein
-//                       Bezeichner der Unit im interface-Teil gebraucht wird
-//                       (sortiert mit sortUses), sonst Sprünge zu diesen
-//                       Bezeichnern und „Graph zeigen“ (Unit-Beziehungen,
-//                       #593). Ein Selbstverweis ist immer ein Fehler.
-//   unused-declaration  Routine, Typ, Konstante oder globale Variable aus dem
-//                       implementation-Teil (bzw. einem Programm), die in der
-//                       Unit nirgends vorkommt. Keine Verwendung sind die
-//                       eigenen Deklarationen, Vorkommen im eigenen Rumpf
-//                       (Rekursion) und bei Typen in der eigenen Deklaration
-//                       und den Rümpfen der eigenen Methoden samt Kopf
-//                       (TTyp.Name). Ausnahmen aus dem Dienst „gilt als
-//                       verwendet“ (exports, Attribute, deadCode.keep*), Namen
-//                       aus der Formulardatei; Units mit Include-Dateien
-//                       schweigen. Die Deklarationen des interface-Teils
-//                       prüft unused-public-member projektweit.
-//   unused-unit         Unit einer Anwendung, die keine andere Unit verwendet:
-//                       Höchstens Programme nennen sie im uses und verwenden
-//                       außerhalb ihres uses keinen ihrer Bezeichner (z. B.
-//                       Application.CreateForm(TForm1, Form1)). Units mit
-//                       initialization- oder finalization-Teil (Registrierung)
-//                       gelten als verwendet, ebenso Units mit einer Klasse
-//                       [TestFixture], die DUnitX per RTTI findet
-//                       ({$STRONGLINKTYPES ON}). Packages und DLLs haben Nutzer
-//                       außerhalb der Gruppe (Option projectKinds).
-//   unused-uses         uses-Eintrag, aus dessen Unit nichts verwendet wird
-//                       (#1352), mit derselben Analyse wie die Hinweise im
-//                       Editor (#621, TUsesActions.Entries) samt
-//                       Namensauflösung (#1925, TUsesUsage): Units, die der
-//                       Index nicht kennt, mit initialization/finalization
-//                       oder aus usesKeep und der Option keep (#1135)
-//                       bleiben; inaktive Zweige zählen
-//                       nicht; nur in Units, denn das uses eines Programms
-//                       oder Packages zählt die Units des Projekts auf.
-//                       Sichere Korrektur „Eintrag entfernen“ für die
-//                       Sammelkorrektur (--fix unused-uses). Im Editor
-//                       (TRuleContext.Live) läuft die Regel nicht
-//                       (IRuleCondition), dort zeigt der Server dieselben
-//                       Einträge abgeblendet, nach ihren Einstellungen
-//                       (TLspSyntaxDiagnostics.AddUnusedUses); ohne Index und
-//                       bei Syntaxfehlern ebenso.
-//   uses-only-in-implementation
-//                       Eintrag im interface-uses, dessen Unit nur der
-//                       implementation-Teil braucht (#1136), mit derselben
-//                       Analyse (TUsesEntryState.OnlyImplementation). Units
-//                       mit initialization/finalization bleiben, denn ihre
-//                       Reihenfolge zählt. Korrektur „In implementation-uses
-//                       verschieben“ (sortiert mit sortUses), nicht sicher:
-//                       Im implementation-uses steht die Unit später und kann
-//                       gleichnamige Bezeichner anderer Units verdecken. Wann
-//                       sie läuft und die Darstellung im Editor wie bei
-//                       unused-uses.
-//
-// uses-cycle und unused-unit schweigen ohne Projekte (Linter, Datei ohne
-// Projekt), solange Projekte laden oder der Index läuft, und für Units, die der
-// Uses-Graph nicht kennt.
+﻿/// <summary>Toter Code und zirkuläre Unit-Abhängigkeiten: ungenutzte uses, Deklarationen und Units,
+/// uses-Zyklen.</summary>
+/// <remarks>
+/// Toter Code und zirkuläre Unit-Abhängigkeiten (#64):
+///   uses-cycle          Ein uses-Eintrag, über den ein Weg zurück zur eigenen
+///                       Unit führt (Gruppe Architektur). Liegt jede Kante im
+///                       interface-Teil, ist es ein Fehler wie F2047; Zyklen mit
+///                       mindestens einer implementation-Kante sind erlaubt und
+///                       erscheinen mit dem Schweregrad der Regel (Option
+///                       implementation, Vorgabe an). Die Meldung nennt den
+///                       vollständigen kürzesten Pfad, der Befund-Hover jede
+///                       Kante mit ihrem Abschnitt. Grundlage ist der
+///                       gemeinsame Uses-Graph (#268) über IProjectGroupFiles;
+///                       für die eigene Unit gilt der Editor-Stand, für
+///                       andere offene Units ihr Puffer nach der Tipp-Pause.
+///                       Im Editor (TRuleContext.Live, #896) schaltet
+///                       diagnostics.usesCycleLive die Meldung ab, Zyklen mit
+///                       implementation-Kante erscheinen dort nur mit
+///                       diagnostics.usesCycleImplementation, als Hinweis.
+///                       Jede Unit des Pfads trägt die Stelle ihres
+///                       uses-Eintrags (TRuleRelated, Sprung aus dem Hover).
+///                       Korrekturen am interface-Eintrag: „In
+///                       implementation-uses verschieben“, wenn kein
+///                       Bezeichner der Unit im interface-Teil gebraucht wird
+///                       (sortiert mit sortUses), sonst Sprünge zu diesen
+///                       Bezeichnern und „Graph zeigen“ (Unit-Beziehungen,
+///                       #593). Ein Selbstverweis ist immer ein Fehler.
+///   unused-declaration  Routine, Typ, Konstante oder globale Variable aus dem
+///                       implementation-Teil (bzw. einem Programm), die in der
+///                       Unit nirgends vorkommt. Keine Verwendung sind die
+///                       eigenen Deklarationen, Vorkommen im eigenen Rumpf
+///                       (Rekursion) und bei Typen in der eigenen Deklaration
+///                       und den Rümpfen der eigenen Methoden samt Kopf
+///                       (TTyp.Name). Ausnahmen aus dem Dienst „gilt als
+///                       verwendet“ (exports, Attribute, deadCode.keep*), Namen
+///                       aus der Formulardatei; Units mit Include-Dateien
+///                       schweigen. Die Deklarationen des interface-Teils
+///                       prüft unused-public-member projektweit.
+///   unused-unit         Unit einer Anwendung, die keine andere Unit verwendet:
+///                       Höchstens Programme nennen sie im uses und verwenden
+///                       außerhalb ihres uses keinen ihrer Bezeichner (z. B.
+///                       Application.CreateForm(TForm1, Form1)). Units mit
+///                       initialization- oder finalization-Teil (Registrierung)
+///                       gelten als verwendet, ebenso Units mit einer Klasse
+///                       [TestFixture], die DUnitX per RTTI findet
+///                       ({$STRONGLINKTYPES ON}). Packages und DLLs haben Nutzer
+///                       außerhalb der Gruppe (Option projectKinds).
+///   unused-uses         uses-Eintrag, aus dessen Unit nichts verwendet wird
+///                       (#1352), mit derselben Analyse wie die Hinweise im
+///                       Editor (#621, TUsesActions.Entries) samt
+///                       Namensauflösung (#1925, TUsesUsage): Units, die der
+///                       Index nicht kennt, mit initialization/finalization
+///                       oder aus usesKeep und der Option keep (#1135)
+///                       bleiben; inaktive Zweige zählen
+///                       nicht; nur in Units, denn das uses eines Programms
+///                       oder Packages zählt die Units des Projekts auf.
+///                       Sichere Korrektur „Eintrag entfernen“ für die
+///                       Sammelkorrektur (--fix unused-uses). Im Editor
+///                       (TRuleContext.Live) läuft die Regel nicht
+///                       (IRuleCondition), dort zeigt der Server dieselben
+///                       Einträge abgeblendet, nach ihren Einstellungen
+///                       (TLspSyntaxDiagnostics.AddUnusedUses); ohne Index und
+///                       bei Syntaxfehlern ebenso.
+///   uses-only-in-implementation
+///                       Eintrag im interface-uses, dessen Unit nur der
+///                       implementation-Teil braucht (#1136), mit derselben
+///                       Analyse (TUsesEntryState.OnlyImplementation). Units
+///                       mit initialization/finalization bleiben, denn ihre
+///                       Reihenfolge zählt. Korrektur „In implementation-uses
+///                       verschieben“ (sortiert mit sortUses), nicht sicher:
+///                       Im implementation-uses steht die Unit später und kann
+///                       gleichnamige Bezeichner anderer Units verdecken. Wann
+///                       sie läuft und die Darstellung im Editor wie bei
+///                       unused-uses.
+///
+/// uses-cycle und unused-unit schweigen ohne Projekte (Linter, Datei ohne
+/// Projekt), solange Projekte laden oder der Index läuft, und für Units, die der
+/// Uses-Graph nicht kennt.
+/// </remarks>
+unit Rules.Builtin.DeadCode;
 
 interface
 
@@ -92,30 +95,38 @@ const
 type
   TUsesCycleRule = class(TInterfacedObject, IRule, IRuleCondition)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
     /// <summary>Nicht beim Tippen mit diagnostics.usesCycleLive aus (#896).</summary>
     function Applies(const AContext: TRuleContext): Boolean;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TUnusedDeclarationRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TUnusedUnitRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TUnusedUsesRule = class(TInterfacedObject, IRule, IRuleCondition)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
     /// <summary>Nicht im Editor (dort blendet der Server dieselben Einträge ab), ohne Index, bei Syntaxfehlern und
     /// außerhalb von Units.</summary>
     function Applies(const AContext: TRuleContext): Boolean;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Units, die bleiben: AUsesKeep (usesKeep) und die Option keep der Regel aus AOptions (#1135).
     /// </summary>
@@ -124,13 +135,16 @@ type
 
   TUsesOnlyInImplementationRule = class(TInterfacedObject, IRule, IRuleCondition)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
     /// <summary>Wie unused-uses: nicht im Editor (dort zeigt der Server denselben Hinweis), ohne Index, bei
     /// Syntaxfehlern und außerhalb von Units.</summary>
     function Applies(const AContext: TRuleContext): Boolean;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die 5 Regeln dieses Bereichs in ARegistry ein.</summary>
 procedure RegisterDeadCodeRules(const ARegistry: TRuleRegistry);
 
 implementation

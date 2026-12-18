@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Expressions.ConditionalExpressionVersion;
-
-// Regel conditional-expression-version aus Rules.Builtin.Expressions (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel conditional-expression-version: Bedingungsausdruck vor Delphi 13.</summary>
+/// <remarks>
+/// Regel conditional-expression-version aus Rules.Builtin.Expressions (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Expressions.ConditionalExpressionVersion;
 
 interface
 
@@ -15,7 +17,9 @@ const
 type
   TConditionalExpressionVersionRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Fragt die Direktive ADirective (Text samt Klammern) nach der Compilerversion?</summary>
     class function IsVersionDirective(const ADirective: string): Boolean; static;

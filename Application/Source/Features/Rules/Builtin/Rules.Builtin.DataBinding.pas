@@ -1,17 +1,19 @@
-﻿unit Rules.Builtin.DataBinding;
-
-// Datenbindungsregeln für Formulardateien (#151) und Zugriff auf fremde Formulare:
-//   dfm-circular-datasource          DataSource/MasterSource-Verknüpfungen bilden einen Kreis
-//   dfm-master-without-fields        MasterSource ohne MasterFields
-//   dfm-required-field-without-control  Pflichtfeld ohne sichtbares Eingabe-Control
-//   dfm-control-field-type-mismatch  Control passt nicht zum Feldtyp (TDBEdit auf TBooleanField)
-//   dfm-duplicate-binding            zwei Controls an demselben DataSource/DataField
-//   foreign-form-control-access      Form2.Edit1.Text aus einer anderen Unit
-//
-// Die DFM-Regeln lesen TRuleContext.FormText (#123) und melden an der
-// Formularklasse. Verweise auf andere Module (DataSource = DM.dsKunden) werden
-// nicht verfolgt; sie ergeben keine Meldung. Feldbezogene Regeln setzen
-// persistente Felder (TStringField … als Objekte im Dataset) voraus.
+﻿/// <summary>Datenbindungsregeln für Formulardateien und Zugriffe auf fremde Formulare.</summary>
+/// <remarks>
+/// Datenbindungsregeln für Formulardateien (#151) und Zugriff auf fremde Formulare:
+///   dfm-circular-datasource          DataSource/MasterSource-Verknüpfungen bilden einen Kreis
+///   dfm-master-without-fields        MasterSource ohne MasterFields
+///   dfm-required-field-without-control  Pflichtfeld ohne sichtbares Eingabe-Control
+///   dfm-control-field-type-mismatch  Control passt nicht zum Feldtyp (TDBEdit auf TBooleanField)
+///   dfm-duplicate-binding            zwei Controls an demselben DataSource/DataField
+///   foreign-form-control-access      Form2.Edit1.Text aus einer anderen Unit
+///
+/// Die DFM-Regeln lesen TRuleContext.FormText (#123) und melden an der
+/// Formularklasse. Verweise auf andere Module (DataSource = DM.dsKunden) werden
+/// nicht verfolgt; sie ergeben keine Meldung. Feldbezogene Regeln setzen
+/// persistente Felder (TStringField … als Objekte im Dataset) voraus.
+/// </remarks>
+unit Rules.Builtin.DataBinding;
 
 interface
 
@@ -23,40 +25,53 @@ uses
 type
   TDfmCircularDataSourceRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TDfmMasterWithoutFieldsRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TDfmRequiredFieldWithoutControlRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TDfmControlFieldTypeMismatchRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TDfmDuplicateBindingRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TForeignFormControlAccessRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die 6 Regeln dieses Bereichs in ARegistry ein.</summary>
 procedure RegisterDataBindingRules(const ARegistry: TRuleRegistry);
 
 implementation

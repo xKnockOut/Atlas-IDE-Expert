@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Exceptions.ReraiseOutsideHandler;
-
-// Regel reraise-outside-handler aus Rules.Builtin.Exceptions (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel reraise-outside-handler: bloßes raise außerhalb eines except-Handlers.</summary>
+/// <remarks>
+/// Regel reraise-outside-handler aus Rules.Builtin.Exceptions (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Exceptions.ReraiseOutsideHandler;
 
 interface
 
@@ -11,7 +13,9 @@ uses
 type
   TReraiseOutsideHandlerRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

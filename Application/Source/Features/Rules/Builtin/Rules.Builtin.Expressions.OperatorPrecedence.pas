@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Expressions.OperatorPrecedence;
-
-// Regel operator-precedence aus Rules.Builtin.Expressions (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel operator-precedence: Vorrang von not übersehen.</summary>
+/// <remarks>
+/// Regel operator-precedence aus Rules.Builtin.Expressions (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Expressions.OperatorPrecedence;
 
 interface
 
@@ -15,7 +17,9 @@ const
 type
   TOperatorPrecedenceRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

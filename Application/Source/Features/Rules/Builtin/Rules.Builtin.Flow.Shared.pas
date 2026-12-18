@@ -1,7 +1,9 @@
-﻿unit Rules.Builtin.Flow.Shared;
-
-// Gemeinsame Hilfen der Flussregeln aus Rules.Builtin.Flow (#269): Bereiche, Namen in Ausdrücken,
-// Verwendungen, die der Kontrollfluss nicht sieht.
+﻿/// <summary>Gemeinsame Hilfen der Flussregeln: Bereiche, Namen in Ausdrücken und unsichtbare Verwendungen.</summary>
+/// <remarks>
+/// Gemeinsame Hilfen der Flussregeln aus Rules.Builtin.Flow (#269): Bereiche, Namen in Ausdrücken,
+/// Verwendungen, die der Kontrollfluss nicht sieht.
+/// </remarks>
+unit Rules.Builtin.Flow.Shared;
 
 interface
 
@@ -36,21 +38,26 @@ type
     FReport: IRuleReport;
     FLineBreak: string;
   public
+    /// <summary>Prüfung der Datei aus AContext mit Bericht AReport.</summary>
     constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Bereich des Knotens ANode.</summary>
 function NodeRange(ANode: TSyntaxNode): TTextRange;
 /// <summary>Kopf von ANode für die weitere Stelle eines Befunds (#2569): bei if, while, for, case und with vom
 /// Schlüsselwort bis zum Ende der Bedingung, sonst ganz ANode.</summary>
 function HeadRange(ANode: TSyntaxNode): TTextRange;
 /// <summary>Bezeichner, an dem eine Kette wie Result.Feld oder Result[I] hängt.</summary>
 function RootName(ANode: TSyntaxNode): string;
+/// <summary>Ist ANode der Bezeichner AName?</summary>
 function IsName(ANode: TSyntaxNode; const AName: string): Boolean;
 /// <summary>ANode ist die Zuweisung "AName := …".</summary>
 function IsAssignTo(ANode: TSyntaxNode; const AName: string): Boolean;
 /// <summary>Wird AName in ABlock so benutzt, dass der Kontrollfluss die Zuweisung nicht sieht?</summary>
 function HasOpaqueUse(ABlock: TSyntaxNode; const AName: string): Boolean;
+/// <summary>Enthält ANode einen Knoten der Art AKind?</summary>
 function ContainsKind(ANode: TSyntaxNode; AKind: TSyntaxKind): Boolean;
+/// <summary>Letzter Teil eines Namens mit Punkten: "Bar" in "TFoo.Bar".</summary>
 function ShortName(const AName: string): string;
 /// <summary>Bereich des Routinennamens im Kopf; sonst der Kopf.</summary>
 function HeaderNameRange(const AContext: TRuleContext; ARoutine: TSyntaxNode): TTextRange;

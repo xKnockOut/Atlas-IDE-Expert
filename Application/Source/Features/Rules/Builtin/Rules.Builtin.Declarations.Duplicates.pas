@@ -1,10 +1,12 @@
-﻿unit Rules.Builtin.Declarations.Duplicates;
-
-// Regel duplicate-declaration aus Rules.Builtin.Declarations (#988, wie E2004): Bezeichner im
-// selben Bereich zweimal deklariert (Parameter und lokale Deklarationen, Mitglieder eines Typs, die Unit über
-// interface und implementation, uses (#1000, wie E2291), Zuordnung IFoo.Bar = Baz für ein nicht genanntes
-// Interface (wie E2265)), Werte eines Aufzählungstyps (#1345, wie E2004). Der Befund trägt die erste Deklaration
-// als weitere Stelle (#2569).
+﻿/// <summary>Regel duplicate-declaration: Bezeichner im selben Bereich doppelt deklariert.</summary>
+/// <remarks>
+/// Regel duplicate-declaration aus Rules.Builtin.Declarations (#988, wie E2004): Bezeichner im
+/// selben Bereich zweimal deklariert (Parameter und lokale Deklarationen, Mitglieder eines Typs, die Unit über
+/// interface und implementation, uses (#1000, wie E2291), Zuordnung IFoo.Bar = Baz für ein nicht genanntes
+/// Interface (wie E2265)), Werte eines Aufzählungstyps (#1345, wie E2004). Der Befund trägt die erste Deklaration
+/// als weitere Stelle (#2569).
+/// </remarks>
+unit Rules.Builtin.Declarations.Duplicates;
 
 interface
 
@@ -14,7 +16,9 @@ uses
 type
   TDuplicateDeclarationRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

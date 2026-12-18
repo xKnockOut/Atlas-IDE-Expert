@@ -1,8 +1,10 @@
-﻿unit Rules.Builtin.Inheritance.OverrideTargets;
-
-// Regel override-target-missing aus Rules.Builtin.Inheritance (#997): override ohne passende
-// virtuelle Methode im Vorfahren (E2137), auf eine statische (E2170) oder finale (E2352), Ableiten von einer
-// sealed-Klasse (E2353).
+﻿/// <summary>Regel override-target-missing: override ohne passende virtuelle Methode im Vorfahren.</summary>
+/// <remarks>
+/// Regel override-target-missing aus Rules.Builtin.Inheritance (#997): override ohne passende
+/// virtuelle Methode im Vorfahren (E2137), auf eine statische (E2170) oder finale (E2352), Ableiten von einer
+/// sealed-Klasse (E2353).
+/// </remarks>
+unit Rules.Builtin.Inheritance.OverrideTargets;
 
 interface
 
@@ -12,7 +14,9 @@ uses
 type
   TOverrideTargetMissingRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

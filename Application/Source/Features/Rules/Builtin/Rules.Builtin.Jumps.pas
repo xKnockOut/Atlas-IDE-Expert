@@ -1,31 +1,34 @@
-﻿unit Rules.Builtin.Jumps;
-
-// Regeln für Sprünge (#909, Gruppe Compiler vorab):
-//   jump-outside-allowed-scope
-//                     Break oder Continue außerhalb einer Schleife (#984, wie
-//                     E2097) bzw. Break, Continue oder Exit, die einen
-//                     finally-Block verlassen (wie E2126). Eine Schleife ganz
-//                     im finally-Block bleibt erlaubt. Routinen und anonyme
-//                     Methoden beginnen neu: Ein Break in einer anonymen
-//                     Methode gehört nicht zur Schleife um sie herum.
-//                     Korrektur außerhalb eines finally: Break durch Exit
-//                     ersetzen.
-//   label-misuse      Sprungmarken (#995): Marke doppelt gesetzt (wie E2073),
-//                     deklariert und angesprungen, aber nie gesetzt (E2074),
-//                     gesetzt oder angesprungen, aber in der Routine nicht
-//                     deklariert (E2093), und goto in einen try-Block hinein
-//                     oder aus ihm heraus, auch zwischen try-Teil und except
-//                     bzw. finally (E2127). Marken gelten je Routine bzw.
-//                     Programmblock; die Deklarationen liest die Regel aus den
-//                     Token der label-Abschnitte. Doppelte Marken in Zweigen,
-//                     die sich ausschließen, bleiben still
-//                     (Pascal.ConditionalBranches); Routinen mit asm-Block
-//                     ebenso, weil der Baum Marken im asm nicht sieht.
-//
-// Grundlage ist der Syntaxbaum. Gemeldet werden nur einfache Aufrufe (Break;
-// nicht TMonitor.Exit(FLock)) und nur, wenn die Datei den Namen nicht selbst
-// deklariert. Meldet der Parser in der Routine einen Fehler, ist die
-// Schachtelung nicht sicher, und die Regel bleibt dort still.
+﻿/// <summary>Regeln für Sprünge: Break, Continue oder Exit an unzulässiger Stelle und falsch verwendete
+/// Marken.</summary>
+/// <remarks>
+/// Regeln für Sprünge (#909, Gruppe Compiler vorab):
+///   jump-outside-allowed-scope
+///                     Break oder Continue außerhalb einer Schleife (#984, wie
+///                     E2097) bzw. Break, Continue oder Exit, die einen
+///                     finally-Block verlassen (wie E2126). Eine Schleife ganz
+///                     im finally-Block bleibt erlaubt. Routinen und anonyme
+///                     Methoden beginnen neu: Ein Break in einer anonymen
+///                     Methode gehört nicht zur Schleife um sie herum.
+///                     Korrektur außerhalb eines finally: Break durch Exit
+///                     ersetzen.
+///   label-misuse      Sprungmarken (#995): Marke doppelt gesetzt (wie E2073),
+///                     deklariert und angesprungen, aber nie gesetzt (E2074),
+///                     gesetzt oder angesprungen, aber in der Routine nicht
+///                     deklariert (E2093), und goto in einen try-Block hinein
+///                     oder aus ihm heraus, auch zwischen try-Teil und except
+///                     bzw. finally (E2127). Marken gelten je Routine bzw.
+///                     Programmblock; die Deklarationen liest die Regel aus den
+///                     Token der label-Abschnitte. Doppelte Marken in Zweigen,
+///                     die sich ausschließen, bleiben still
+///                     (Pascal.ConditionalBranches); Routinen mit asm-Block
+///                     ebenso, weil der Baum Marken im asm nicht sieht.
+///
+/// Grundlage ist der Syntaxbaum. Gemeldet werden nur einfache Aufrufe (Break;
+/// nicht TMonitor.Exit(FLock)) und nur, wenn die Datei den Namen nicht selbst
+/// deklariert. Meldet der Parser in der Routine einen Fehler, ist die
+/// Schachtelung nicht sicher, und die Regel bleibt dort still.
+/// </remarks>
+unit Rules.Builtin.Jumps;
 
 interface
 
@@ -41,7 +44,9 @@ const
 type
   TJumpOutsideAllowedScopeRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Name eines einfachen Aufrufs als Anweisung (Exit, Exit(1), Break) in Kleinbuchstaben;
     /// '' bei Aufrufen über ein Objekt (TMonitor.Exit(FLock)) und anderen Anweisungen.</summary>
@@ -50,12 +55,15 @@ type
 
   TLabelMisuseRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Schlüssel einer Marke zum Vergleichen: Ziffernmarken als Zahl (007 = 7), sonst klein.</summary>
     class function LabelKey(const AName: string): string; static;
   end;
 
+/// <summary>Trägt die Regeln TJumpOutsideAllowedScopeRule und TLabelMisuseRule in ARegistry ein.</summary>
 procedure RegisterJumpRules(const ARegistry: TRuleRegistry);
 
 implementation

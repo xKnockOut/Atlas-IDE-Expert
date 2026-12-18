@@ -1,7 +1,9 @@
-﻿unit Rules.Builtin.Inheritance.Shadowing;
-
-// Regel shadowed-name aus Rules.Builtin.Inheritance (#934): Parameter oder lokale Variable heißt
-// wie ein Feld, eine Property (auch geerbt) oder eine globale Variable der Unit.
+﻿/// <summary>Regel shadowed-name: lokaler Name verdeckt ein Feld, eine Property oder eine globale Variable.</summary>
+/// <remarks>
+/// Regel shadowed-name aus Rules.Builtin.Inheritance (#934): Parameter oder lokale Variable heißt
+/// wie ein Feld, eine Property (auch geerbt) oder eine globale Variable der Unit.
+/// </remarks>
+unit Rules.Builtin.Inheritance.Shadowing;
 
 interface
 
@@ -11,7 +13,9 @@ uses
 type
   TShadowedNameRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

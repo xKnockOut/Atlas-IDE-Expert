@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Expressions.StringIndexBase;
-
-// Regel string-index-base aus Rules.Builtin.Expressions (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel string-index-base: String-Index ab 0 oder Pos-Ergebnis mit -1 verglichen.</summary>
+/// <remarks>
+/// Regel string-index-base aus Rules.Builtin.Expressions (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Expressions.StringIndexBase;
 
 interface
 
@@ -15,7 +17,9 @@ const
 type
   TStringIndexBaseRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Ist AType ein String-Typ (string, AnsiString, ShortString, String[n] …)?</summary>
     class function IsStringType(const AType: string): Boolean; static;

@@ -1,12 +1,14 @@
-﻿unit Rules.Builtin.Declarations.FieldOrder;
-
-// Prüfregel field-after-method (#986, wie E2169): Feld nach Methode oder
-// Property im selben Abschnitt einer Klasse, eines Objekts oder Records.
-// Korrekturen: Feld samt Attributen und Kommentaren an den Anfang des
-// Abschnitts verschieben (nur ohne Bedingungen dazwischen) oder var davor
-// setzen; in Records var zuerst, weil Verschieben das Speicherlayout ändert.
-// Zweige bedingter Übersetzung zählen: Gemeldet wird nur, wenn eine Methode
-// sicher vor dem Feld übersetzt wird.
+﻿/// <summary>Regel field-after-method: Feld nach Methoden im selben Abschnitt.</summary>
+/// <remarks>
+/// Prüfregel field-after-method (#986, wie E2169): Feld nach Methode oder
+/// Property im selben Abschnitt einer Klasse, eines Objekts oder Records.
+/// Korrekturen: Feld samt Attributen und Kommentaren an den Anfang des
+/// Abschnitts verschieben (nur ohne Bedingungen dazwischen) oder var davor
+/// setzen; in Records var zuerst, weil Verschieben das Speicherlayout ändert.
+/// Zweige bedingter Übersetzung zählen: Gemeldet wird nur, wenn eine Methode
+/// sicher vor dem Feld übersetzt wird.
+/// </remarks>
+unit Rules.Builtin.Declarations.FieldOrder;
 
 interface
 
@@ -16,7 +18,9 @@ uses
 type
   TFieldAfterMethodRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

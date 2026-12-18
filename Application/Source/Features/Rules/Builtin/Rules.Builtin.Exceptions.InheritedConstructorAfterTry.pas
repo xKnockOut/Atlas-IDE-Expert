@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Exceptions.InheritedConstructorAfterTry;
-
-// Regel inherited-constructor-after-try aus Rules.Builtin.Exceptions (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel inherited-constructor-after-try: geerbter Konstruktor erst im try-Block.</summary>
+/// <remarks>
+/// Regel inherited-constructor-after-try aus Rules.Builtin.Exceptions (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Exceptions.InheritedConstructorAfterTry;
 
 interface
 
@@ -11,7 +13,9 @@ uses
 type
   TInheritedConstructorAfterTryRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

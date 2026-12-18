@@ -1,27 +1,29 @@
-﻿unit Rules.Builtin.DelphiSemantics;
-
-// Stellen, an denen Delphi zur Laufzeit anders arbeitet als Free Pascal (#2309). Beide übersetzen den Code, die
-// Tests unter FPC sind grün, erst unter Delphi stimmt das Ergebnis nicht:
-//   managed-result-read-before-set  Result vom Typ dynamisches Array oder String wird gelesen, bevor die Funktion
-//                                   es setzt. Delphi übergibt Result als Variable des Aufrufers (A := F(...)):
-//                                   SetLength(Result, N) behält dann dessen alte Werte, Result := Result + ...
-//                                   hängt an dessen Inhalt an.
-//   trygetvalue-out-default         TryGetValue als Anweisung (Ergebnis verworfen), dessen out-Argument vorher
-//                                   einen Wert bekam, der nicht der Vorgabe entspricht. Delphis TryGetValue setzt
-//                                   den out-Wert auch ohne Schlüssel (auf 0, '', False, nil), die Vorbelegung ist
-//                                   verloren; FPC lässt sie stehen.
-//   record-array-shared             B := A kopiert einen Record, danach wird ein Element eines dynamischen Arrays
-//                                   der Kopie (oder des Originals) in place geschrieben. Dynamische Arrays sind
-//                                   Referenzen ohne Copy-on-Write: Die Änderung trifft beide Records.
-//   extractfile-forward-slash       ExtractFileName, ExtractFilePath, ExtractFileDir, ExtractFileExt bzw.
-//                                   ExtractFileDrive auf einem Text mit '/' (Literal, Verkettung, StringReplace
-//                                   bzw. Replace nach '/' oder eine lokale Variable, der die Routine so etwas
-//                                   zuweist). Unter Windows trennen sie nur an '\'.
-//   hash-overflow-checked           Multiplikation mit einer FNV-Primzahl (16777619, 1099511628211), die überläuft,
-//                                   an einer Stelle mit Überlaufprüfung (kein {$Q-}/{$OVERFLOWCHECKS OFF} davor). Im
-//                                   Debug-Build bricht der gewollte Überlauf mit EIntOverflow ab; typisch ist eine
-//                                   {$Q-}-Klammer um die falsche Routine. Ein 32-Bit-Produkt mit UInt64(...) bzw.
-//                                   Int64(...) läuft nicht über und bleibt still.
+﻿/// <summary>Stellen, an denen Delphi zur Laufzeit anders arbeitet als Free Pascal.</summary>
+/// <remarks>
+/// Stellen, an denen Delphi zur Laufzeit anders arbeitet als Free Pascal (#2309). Beide übersetzen den Code, die
+/// Tests unter FPC sind grün, erst unter Delphi stimmt das Ergebnis nicht:
+///   managed-result-read-before-set  Result vom Typ dynamisches Array oder String wird gelesen, bevor die Funktion
+///                                   es setzt. Delphi übergibt Result als Variable des Aufrufers (A := F(...)):
+///                                   SetLength(Result, N) behält dann dessen alte Werte, Result := Result + ...
+///                                   hängt an dessen Inhalt an.
+///   trygetvalue-out-default         TryGetValue als Anweisung (Ergebnis verworfen), dessen out-Argument vorher
+///                                   einen Wert bekam, der nicht der Vorgabe entspricht. Delphis TryGetValue setzt
+///                                   den out-Wert auch ohne Schlüssel (auf 0, '', False, nil), die Vorbelegung ist
+///                                   verloren; FPC lässt sie stehen.
+///   record-array-shared             B := A kopiert einen Record, danach wird ein Element eines dynamischen Arrays
+///                                   der Kopie (oder des Originals) in place geschrieben. Dynamische Arrays sind
+///                                   Referenzen ohne Copy-on-Write: Die Änderung trifft beide Records.
+///   extractfile-forward-slash       ExtractFileName, ExtractFilePath, ExtractFileDir, ExtractFileExt bzw.
+///                                   ExtractFileDrive auf einem Text mit '/' (Literal, Verkettung, StringReplace
+///                                   bzw. Replace nach '/' oder eine lokale Variable, der die Routine so etwas
+///                                   zuweist). Unter Windows trennen sie nur an '\'.
+///   hash-overflow-checked           Multiplikation mit einer FNV-Primzahl (16777619, 1099511628211), die überläuft,
+///                                   an einer Stelle mit Überlaufprüfung (kein {$Q-}/{$OVERFLOWCHECKS OFF} davor). Im
+///                                   Debug-Build bricht der gewollte Überlauf mit EIntOverflow ab; typisch ist eine
+///                                   {$Q-}-Klammer um die falsche Routine. Ein 32-Bit-Produkt mit UInt64(...) bzw.
+///                                   Int64(...) läuft nicht über und bleibt still.
+/// </remarks>
+unit Rules.Builtin.DelphiSemantics;
 
 interface
 
@@ -39,31 +41,41 @@ const
 type
   TManagedResultReadRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TTryGetValueOutDefaultRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TRecordArraySharedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TExtractFileSlashRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   THashOverflowCheckedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

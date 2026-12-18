@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Exceptions.ExceptHandlerOrder;
-
-// Regel except-handler-order aus Rules.Builtin.Exceptions (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel except-handler-order: allgemeiner Exception-Handler vor einem speziellen.</summary>
+/// <remarks>
+/// Regel except-handler-order aus Rules.Builtin.Exceptions (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Exceptions.ExceptHandlerOrder;
 
 interface
 
@@ -11,7 +13,9 @@ uses
 type
   TExceptHandlerOrderRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Vorfahr einer bekannten RTL-, VCL- oder FireDAC-Exception; leer, wenn unbekannt.</summary>
     class function KnownParent(const AName: string): string; static;

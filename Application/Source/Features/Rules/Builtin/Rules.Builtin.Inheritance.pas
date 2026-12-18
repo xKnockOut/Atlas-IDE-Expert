@@ -1,55 +1,57 @@
-﻿unit Rules.Builtin.Inheritance;
-
-// Klassische Deklarationsfehler bei der Vererbung (#125), alles Varianten von
-// W1010, aber schon beim Tippen und mit Korrektur:
-//   destroy-without-override            destructor Destroy ohne override
-//   component-create-without-override   constructor Create(AOwner: TComponent)
-//                                       ohne override in TComponent-Nachfahren
-//   hides-virtual                       Methode verdeckt eine virtuelle des Vorfahren
-//   virtual-instead-of-override         virtual statt override bei gleicher Signatur; die Meldung nennt den
-//                                       Vorfahren mit der virtuellen Methode (Destroy ohne Index: TObject)
-//   shadowed-name                       Parameter oder lokale Variable heißt wie ein Feld, eine
-//                                       Property (auch geerbt) oder eine globale Variable der Unit (#934)
-//   override-target-missing             override ohne passende virtuelle Methode im Vorfahren (E2137),
-//                                       auf eine statische (E2170) oder finale (E2352), Ableiten von
-//                                       einer sealed-Klasse (E2353) (#997)
-//   abstract-class-instantiated         Create auf einer Klasse mit offenen abstrakten Methoden (W1020)
-//                                       (#999); "class abstract" allein erzwingt dcc nicht (E2402 gibt es
-//                                       nur unter .NET, #1383)
-//   inherited-abstract-call             inherited Name(…) auf eine im Vorfahren abstrakte Methode (#1026):
-//                                       läuft in EAbstractError; Delphi 13 übersetzt das ohne E2373
-//                                       (#1383). Die Methode löst TNameResolver samt Überladungen auf
-//   class-reference-nonvirtual-constructor  Create über eine Klassenreferenz (class of TBasis), deren
-//                                       Konstruktor nicht virtuell ist (#1032); läuft immer der
-//                                       Konstruktor der Basisklasse
-//   member-hides-ancestor               Property heißt wie ein Feld des Vorfahren (W1009), Feld wie ein
-//                                       Feld oder eine Property, nicht virtuelle Methode wie eine gleich
-//                                       aufgebaute nicht virtuelle des Vorfahren (#1003, ohne Code: dcc
-//                                       schweigt dort, #1383); strict private des Vorfahren nur mit
-//                                       ignoreStrictPrivate = false
-//   override-case-mismatch              Schreibweise oder Sichtbarkeit weicht ab (#1021, aus): override
-//                                       anders geschrieben als der Vorfahr (H2365) oder weniger sichtbar
-//                                       (H2269, nur Klassen im interface-Teil), Getter/Setter Get<Name>
-//                                       bzw. Set<Name> anders geschrieben, inline-Methode greift auf ein
-//                                       weniger sichtbares Mitglied zu (beide ohne Code: H2367 und H2440
-//                                       meldet Delphi 13 dort nicht, #1383)
-//   override-only-inherited             override, dessen Rumpf nur inherited mit unveränderten Parametern
-//                                       aufruft (#1143); still bei geänderter Sichtbarkeit, Attributen,
-//                                       Kommentaren oder Direktiven im Rumpf, final, deprecated, Standardwerten
-//                                       und lokalen Deklarationen. Korrektur entfernt Deklaration und Rumpf
-//                                       samt XMLDoc
-//   inherited-without-ancestor          bloßes inherited; in einer neuen Methode, die kein Vorfahr kennt
-//                                       (#1144): tut nichts, meist fehlt override. Nicht in Konstruktoren,
-//                                       Destruktoren und Message-Handlern; unbekannter Vorfahr: still.
-//                                       Korrektur entfernt das inherited
-//   virtual-call-in-constructor         Konstruktor ruft eine virtuelle Methode, deren Überschreibung in
-//                                       einem Nachfahren ein Feld liest, das erst nach inherited gesetzt
-//                                       wird (#2623, Unit Inheritance.Constructors)
-//
-// Vorfahren werden zuerst in der Datei, dann im Symbolindex gesucht (auch RTL
-// und VCL, soweit eingelesen). Ist ein Vorfahr nicht auflösbar oder mehrdeutig,
-// endet die Suche ohne Treffer. Mit reintroduce oder override schweigen alle
-// Regeln; eine Überladung (overload) mit anderer Signatur ebenso.
+﻿/// <summary>Regeln für klassische Deklarationsfehler bei der Vererbung.</summary>
+/// <remarks>
+/// Klassische Deklarationsfehler bei der Vererbung (#125), alles Varianten von
+/// W1010, aber schon beim Tippen und mit Korrektur:
+///   destroy-without-override            destructor Destroy ohne override
+///   component-create-without-override   constructor Create(AOwner: TComponent)
+///                                       ohne override in TComponent-Nachfahren
+///   hides-virtual                       Methode verdeckt eine virtuelle des Vorfahren
+///   virtual-instead-of-override         virtual statt override bei gleicher Signatur; die Meldung nennt den
+///                                       Vorfahren mit der virtuellen Methode (Destroy ohne Index: TObject)
+///   shadowed-name                       Parameter oder lokale Variable heißt wie ein Feld, eine
+///                                       Property (auch geerbt) oder eine globale Variable der Unit (#934)
+///   override-target-missing             override ohne passende virtuelle Methode im Vorfahren (E2137),
+///                                       auf eine statische (E2170) oder finale (E2352), Ableiten von
+///                                       einer sealed-Klasse (E2353) (#997)
+///   abstract-class-instantiated         Create auf einer Klasse mit offenen abstrakten Methoden (W1020)
+///                                       (#999); "class abstract" allein erzwingt dcc nicht (E2402 gibt es
+///                                       nur unter .NET, #1383)
+///   inherited-abstract-call             inherited Name(…) auf eine im Vorfahren abstrakte Methode (#1026):
+///                                       läuft in EAbstractError; Delphi 13 übersetzt das ohne E2373
+///                                       (#1383). Die Methode löst TNameResolver samt Überladungen auf
+///   class-reference-nonvirtual-constructor  Create über eine Klassenreferenz (class of TBasis), deren
+///                                       Konstruktor nicht virtuell ist (#1032); läuft immer der
+///                                       Konstruktor der Basisklasse
+///   member-hides-ancestor               Property heißt wie ein Feld des Vorfahren (W1009), Feld wie ein
+///                                       Feld oder eine Property, nicht virtuelle Methode wie eine gleich
+///                                       aufgebaute nicht virtuelle des Vorfahren (#1003, ohne Code: dcc
+///                                       schweigt dort, #1383); strict private des Vorfahren nur mit
+///                                       ignoreStrictPrivate = false
+///   override-case-mismatch              Schreibweise oder Sichtbarkeit weicht ab (#1021, aus): override
+///                                       anders geschrieben als der Vorfahr (H2365) oder weniger sichtbar
+///                                       (H2269, nur Klassen im interface-Teil), Getter/Setter Get&lt;Name>
+///                                       bzw. Set&lt;Name> anders geschrieben, inline-Methode greift auf ein
+///                                       weniger sichtbares Mitglied zu (beide ohne Code: H2367 und H2440
+///                                       meldet Delphi 13 dort nicht, #1383)
+///   override-only-inherited             override, dessen Rumpf nur inherited mit unveränderten Parametern
+///                                       aufruft (#1143); still bei geänderter Sichtbarkeit, Attributen,
+///                                       Kommentaren oder Direktiven im Rumpf, final, deprecated, Standardwerten
+///                                       und lokalen Deklarationen. Korrektur entfernt Deklaration und Rumpf
+///                                       samt XMLDoc
+///   inherited-without-ancestor          bloßes inherited; in einer neuen Methode, die kein Vorfahr kennt
+///                                       (#1144): tut nichts, meist fehlt override. Nicht in Konstruktoren,
+///                                       Destruktoren und Message-Handlern; unbekannter Vorfahr: still.
+///                                       Korrektur entfernt das inherited
+///   virtual-call-in-constructor         Konstruktor ruft eine virtuelle Methode, deren Überschreibung in
+///                                       einem Nachfahren ein Feld liest, das erst nach inherited gesetzt
+///                                       wird (#2623, Unit Inheritance.Constructors)
+///
+/// Vorfahren werden zuerst in der Datei, dann im Symbolindex gesucht (auch RTL
+/// und VCL, soweit eingelesen). Ist ein Vorfahr nicht auflösbar oder mehrdeutig,
+/// endet die Suche ohne Treffer. Mit reintroduce oder override schweigen alle
+/// Regeln; eine Überladung (overload) mit anderer Signatur ebenso.
+/// </remarks>
+unit Rules.Builtin.Inheritance;
 
 interface
 
@@ -71,25 +73,33 @@ uses
 type
   TDestroyWithoutOverrideRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TComponentCreateWithoutOverrideRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   THidesVirtualRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TVirtualInsteadOfOverrideRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
@@ -124,6 +134,7 @@ type
   /// <summary>Liegt in Rules.Builtin.Inheritance.Constructors.</summary>
   TVirtualCallInConstructorRule = Rules.Builtin.Inheritance.Constructors.TVirtualCallInConstructorRule;
 
+/// <summary>Trägt die 14 Regeln dieses Bereichs in ARegistry ein.</summary>
 procedure RegisterInheritanceRules(const ARegistry: TRuleRegistry);
 
 implementation

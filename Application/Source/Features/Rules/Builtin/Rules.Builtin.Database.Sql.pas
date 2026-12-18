@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Database.Sql;
-
-// SQL-Texte aus Quelltext zusammensetzen und scannen, gemeinsam für die Regeln aus Rules.Builtin.Database (#3096).
+﻿/// <summary>SQL-Texte aus Quelltext zusammensetzen und scannen, gemeinsam für die Datenbankregeln.</summary>
+/// <remarks>
+/// SQL-Texte aus Quelltext zusammensetzen und scannen, gemeinsam für die Regeln aus Rules.Builtin.Database (#3096).
+/// </remarks>
+unit Rules.Builtin.Database.Sql;
 
 interface
 
@@ -59,14 +61,20 @@ type
     SqlContext: Boolean;
     /// <summary>Weitergegeben oder anders verändert: nicht prüfen.</summary>
     Unknown: Boolean;
+    /// <summary>Leerer SQL-Text; ASqlContext: aus einer SQL-Eigenschaft oder einem SQL-Aufruf.</summary>
     constructor Create(ASqlContext: Boolean);
+    /// <summary>Hängt AText an und merkt, dass er ab hier aus dem Token AToken stammt; leerer Text ändert
+    /// nichts.</summary>
     procedure AddText(const AText: string; AToken: Integer);
     /// <summary>Text eines String-Literals, das an der Stelle AToken steht.</summary>
     procedure AddLiteral(const AText: string; AToken: Integer);
+    /// <summary>Hängt für das Token AToken einen unbekannten Teil an.</summary>
     procedure AddHole(AToken: Integer);
     /// <summary>Text von ABuild anhängen; AToken &lt; 0 übernimmt dessen Stücke, sonst zählt alles zu AToken.</summary>
     procedure AddBuild(ABuild: TSqlBuild; AToken: Integer);
+    /// <summary>Beginnt eine neue Zeile, sofern schon Text da ist.</summary>
     procedure NewLine;
+    /// <summary>Token, aus dem die Stelle AOffset des Texts stammt; -1 ohne Stücke.</summary>
     function TokenAt(AOffset: Integer): Integer;
     /// <summary>Stück, aus dem AOffset stammt; False ohne.</summary>
     function PieceAt(AOffset: Integer; out APiece: TSqlPiece): Boolean;
@@ -79,8 +87,10 @@ type
     Definitions: TList<Integer>;
     /// <summary>Aktueller Wert; nil nach einer Zuweisung, die kein Literal ist.</summary>
     Current: TSqlBuild;
+    /// <summary>Name ohne Werte.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Merkt ABuild als neuen Wert, zugewiesen am Token ADefinition.</summary>
     procedure Assign(ABuild: TSqlBuild; ADefinition: Integer);
   end;
   /// <summary>Stelle in einem SQL-Text, die eine Regel meldet.</summary>
@@ -118,19 +128,28 @@ type
     FLocals: TObjectDictionary<string, TNamedValue>;
     FReceivers: TObjectDictionary<string, TSqlBuild>;
     FReceiverRead: string;
+    /// <summary>Beginnt am Token AIndex eine Bezeichnerkette (Bezeichner ohne Punkt davor)?</summary>
     function IsChainStart(AIndex: Integer): Boolean;
+    /// <summary>Bezeichnerkette ab AIndex wie "Query1.SQL.Text"; ALast ist ihr letztes Token.</summary>
     function Chain(AIndex: Integer; out ALast: Integer): string;
+    /// <summary>Token der schließenden Klammer zur öffnenden am Token AOpen.</summary>
     function MatchingClose(AOpen: Integer): Integer;
+    /// <summary>Letztes Token des Ausdrucks ab AFirst, verschachtelte Klammern übersprungen.</summary>
     function ExpressionEnd(AFirst: Integer): Integer;
+    /// <summary>Beginnt am Token AIndex ein String-Literal oder ein Aufruf von Format bzw. Concat?</summary>
     function StartsLiteral(AIndex: Integer): Boolean;
+    /// <summary>Wertet die Token AFirst bis ALast als SQL-Ausdruck aus und hängt das Ergebnis an ABuild.</summary>
     procedure Evaluate(AFirst, ALast: Integer; ABuild: TSqlBuild);
   private
+    /// <summary>Hängt den Klartext des Literals am Token AIndex an ABuild; unbekannter Teil, wenn er sich nicht lesen
+    /// lässt.</summary>
     procedure AddLiteral(AIndex: Integer; ABuild: TSqlBuild);
     function EvaluateCall(const AName: string; ALast: Integer; ABuild: TSqlBuild): Integer;
     function AddReceiver(const AName: string; ABuild: TSqlBuild): Boolean;
     procedure EvaluateName(const AName: string; AIndex, ALast: Integer; ABuild: TSqlBuild);
     function EvaluateIdentifier(AIndex, ALast: Integer; ABuild: TSqlBuild): Integer;
   public
+    /// <summary>Auswertung über die Token ATokens.</summary>
     constructor Create(const ATokens: TArray<TPascalToken>);
     destructor Destroy; override;
   end;
@@ -145,17 +164,30 @@ type
     FTouched: TObjectDictionary<string, TList<Integer>>;
     FFound: TList<TSqlFound>;
     FSegment: Integer;
+    /// <summary>Was die Kette ab AIndex mit dem SQL eines Empfängers macht (zuweisen, ergänzen, leeren, ausführen);
+    /// AKey nennt ihn.</summary>
     function Carrier(AIndex: Integer; out AKey: string; out ALast: Integer): TCarrier;
+    /// <summary>Ändert die Kette AChain den Empfänger AKey oder gibt sie ihn weiter?</summary>
     function ChangesReceiver(const AChain, AKey: string): Boolean;
+    /// <summary>Markiert die Token AFirst bis ALast als verarbeitet.</summary>
     procedure Consume(AFirst, ALast: Integer);
+    /// <summary>Prüft den fertigen SQL-Text ABuild des Empfängers AKey und merkt die Funde.</summary>
     procedure Finish(ABuild: TSqlBuild; const AKey: string);
+    /// <summary>Prüft die Werte der Namen AValues, die zwischen den Token AFirst und ALast verwendet werden.</summary>
     procedure FinishNamed(AValues: TObjectDictionary<string, TNamedValue>; AFirst, ALast: Integer);
+    /// <summary>Schließt das Segment der Token AFirst bis ALast ab: Empfänger und lokale Werte prüfen und
+    /// vergessen.</summary>
     procedure FinishSegment(AFirst, ALast: Integer);
+    /// <summary>Merkt, dass das Segment ASegment den Empfänger AKey ergänzt oder weitergibt.</summary>
     procedure Touch(const AKey: string; ASegment: Integer);
+    /// <summary>Teilt die Token in Segmente: jede Routine und jeder Abschnitt wie implementation, anonyme Methoden
+    /// nicht.</summary>
     procedure ComputeSegments;
     function CollectConstant(AIndex: Integer): Integer;
+    /// <summary>Sammelt die Konstanten der Unit mit ihrem SQL-Wert.</summary>
     procedure CollectConstants;
     procedure TouchReceivers(AIndex: Integer);
+    /// <summary>Sammelt die Empfänger, deren SQL die Unit zuweist, ergänzt oder leert.</summary>
     procedure CollectKeys;
     function ScanAssign(const AKey: string; ALast: Integer): Integer;
     function ScanAppend(const AKey: string; ALast: Integer): Integer;
@@ -166,11 +198,14 @@ type
     function ScanChain(AIndex: Integer): Integer;
     function StartsLooseLiteral(AIndex: Integer): Boolean;
     function ScanLiteral(AIndex: Integer): Integer;
+    /// <summary>Geht die Token Segment für Segment durch und baut die SQL-Texte der Empfänger und Namen.</summary>
     procedure Scan;
     function TouchedElsewhere(const AFound: TSqlFound): Boolean;
   public
+    /// <summary>Lauf über ATokens; AFinder meldet die Stellen eines SQL-Texts.</summary>
     constructor Create(const ATokens: TArray<TPascalToken>; const AFinder: TSqlFinder);
     destructor Destroy; override;
+    /// <summary>Sucht die Funde der Unit; Report meldet sie danach.</summary>
     procedure Run;
     /// <summary>Meldet die Funde; AFixer liefert ihre Korrekturen (nil: keine).</summary>
     procedure Report(const AReport: IRuleReport; const AFixer: TSqlFixer);

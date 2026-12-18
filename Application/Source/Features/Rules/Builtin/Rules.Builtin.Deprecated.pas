@@ -1,35 +1,37 @@
-﻿unit Rules.Builtin.Deprecated;
-
-// Verwendung veralteter oder gebundener Symbole und Units (#38, #1018, Gruppe
-// Compiler vorab), wie die Compilerwarnungen W1000–W1007:
-//   Symbol  deprecated W1000, library W1001, platform W1002, experimental W1003
-//   Unit    library W1004, platform W1005, deprecated W1006, experimental W1007
-// Dazu der veraltete Abschnitt automated einer Klasse (W1000, #1373).
-// Ein Bezeichner, der sich sicher auf eine Deklaration mit einem dieser
-// Hinweise auflöst, bekommt einen Treffer, bei Überladungen nur die vom
-// Aufruf gewählte; eine Unit im uses, deren Kopf einen
-// trägt, ebenso. Die LSP-Schicht streicht deprecated durch. Der Grund aus
-// deprecated 'Grund' steht in der Meldung. Nicht gemeldet werden die
-// Deklaration selbst und der Name im Kopf einer Implementierung.
-//
-// Ob eine Art gemeldet wird, entscheidet wie bei dcc der Stand der Warnung
-// (Rules.WarnSwitches, #1378): ab Werk alle acht an, dann die Projektoption
-// der .dproj (DCC_SYMBOL_PLATFORM = false …), dann die Schalter
-// {$WARN SYMBOL_PLATFORM OFF|ON|ERROR|DEFAULT}, {$WARN UNIT_…} und
-// {$WARNINGS OFF} in der Datei ab ihrer Stelle. Steht ein Schalter in einem
-// {$IF}-Zweig, der nicht sicher mit der Stelle übersetzt wird, schweigt die
-// Regel dort. Die Option kinds schränkt die Arten zusätzlich ein (Standard
-// alle vier).
-//
-// Die .NET-Direktive {$UNSAFECODE ON|OFF} meldet dcc für Windows als
-// plattformspezifisches Symbol (W1002, Fall CmE2406); die Regel meldet sie
-// ebenso, solange SYMBOL_PLATFORM an ist.
-//
-// Korrektur: Ersatz aus dem deprecated-Text (deprecated 'Use Neu'), bzw. für
-// platform-Routinen der RTL ohne Text aus einer kleinen Tabelle, wenn genau
-// ein Name passt, an der Stelle sichtbar ist und dieselbe Art hat (Routine
-// für Routine, Typ für Typ). Ohne Projektindex prüft die Regel nur die
-// Symbole der Datei selbst.
+﻿/// <summary>Regel deprecated-symbol: veraltete oder gebundene Symbole und Units wie W1000 bis W1007.</summary>
+/// <remarks>
+/// Verwendung veralteter oder gebundener Symbole und Units (#38, #1018, Gruppe
+/// Compiler vorab), wie die Compilerwarnungen W1000–W1007:
+///   Symbol  deprecated W1000, library W1001, platform W1002, experimental W1003
+///   Unit    library W1004, platform W1005, deprecated W1006, experimental W1007
+/// Dazu der veraltete Abschnitt automated einer Klasse (W1000, #1373).
+/// Ein Bezeichner, der sich sicher auf eine Deklaration mit einem dieser
+/// Hinweise auflöst, bekommt einen Treffer, bei Überladungen nur die vom
+/// Aufruf gewählte; eine Unit im uses, deren Kopf einen
+/// trägt, ebenso. Die LSP-Schicht streicht deprecated durch. Der Grund aus
+/// deprecated 'Grund' steht in der Meldung. Nicht gemeldet werden die
+/// Deklaration selbst und der Name im Kopf einer Implementierung.
+///
+/// Ob eine Art gemeldet wird, entscheidet wie bei dcc der Stand der Warnung
+/// (Rules.WarnSwitches, #1378): ab Werk alle acht an, dann die Projektoption
+/// der .dproj (DCC_SYMBOL_PLATFORM = false …), dann die Schalter
+/// {$WARN SYMBOL_PLATFORM OFF|ON|ERROR|DEFAULT}, {$WARN UNIT_…} und
+/// {$WARNINGS OFF} in der Datei ab ihrer Stelle. Steht ein Schalter in einem
+/// {$IF}-Zweig, der nicht sicher mit der Stelle übersetzt wird, schweigt die
+/// Regel dort. Die Option kinds schränkt die Arten zusätzlich ein (Standard
+/// alle vier).
+///
+/// Die .NET-Direktive {$UNSAFECODE ON|OFF} meldet dcc für Windows als
+/// plattformspezifisches Symbol (W1002, Fall CmE2406); die Regel meldet sie
+/// ebenso, solange SYMBOL_PLATFORM an ist.
+///
+/// Korrektur: Ersatz aus dem deprecated-Text (deprecated 'Use Neu'), bzw. für
+/// platform-Routinen der RTL ohne Text aus einer kleinen Tabelle, wenn genau
+/// ein Name passt, an der Stelle sichtbar ist und dieselbe Art hat (Routine
+/// für Routine, Typ für Typ). Ohne Projektindex prüft die Regel nur die
+/// Symbole der Datei selbst.
+/// </remarks>
+unit Rules.Builtin.Deprecated;
 
 interface
 
@@ -43,12 +45,15 @@ const
 type
   TDeprecatedSymbolRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Meldung der Regel zu deprecated (W1000, W1006)? Nur solche streicht der Editor durch.</summary>
     class function IsDeprecation(const AMessage: string): Boolean; static;
   end;
 
+/// <summary>Trägt die Regel TDeprecatedSymbolRule in ARegistry ein.</summary>
 procedure RegisterDeprecatedRules(ARegistry: TRuleRegistry);
 
 implementation

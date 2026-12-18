@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Generics.Shared;
-
-// Gemeinsame Teile der Regeln aus Rules.Builtin.Generics (#3096).
+﻿/// <summary>Gemeinsame Teile der Regeln für Generics.</summary>
+/// <remarks>
+/// Gemeinsame Teile der Regeln aus Rules.Builtin.Generics (#3096).
+/// </remarks>
+unit Rules.Builtin.Generics.Shared;
 
 interface
 
@@ -19,6 +21,7 @@ type
     /// <summary>Offset (ab 0, relativ zum Anfang des gelesenen Texts) hinter dem letzten Zeichen der Gruppe.
     /// </summary>
     GroupEnd: Integer;
+    /// <summary>Hat der Typparameter die Einschränkung AConstraint (Groß- und Kleinschreibung egal)?</summary>
     function Has(const AConstraint: string): Boolean;
     /// <summary>Einschränkungen, die Typen nennen (weder class noch record noch constructor).</summary>
     function TypeConstraints: TArray<string>;

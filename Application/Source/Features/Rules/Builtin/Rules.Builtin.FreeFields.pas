@@ -1,23 +1,25 @@
-﻿unit Rules.Builtin.FreeFields;
-
-// Felder im Destruktor freigeben (#666):
-//   field-not-freed           im Konstruktor erzeugtes Objektfeld, das die
-//                             Klasse nirgends freigibt; Korrektur „Im
-//                             Destruktor freigeben“. Der alte Name
-//                             owned-field-not-freed gilt als Alias (#918). Komponenten mit
-//                             Owner, Interfaces und Klassen aus ignoreTypes
-//                             bleiben stumm.
-//   owned-field-free-unclear  erzeugtes Feld, das zurückgegeben oder
-//                             weitergereicht wird; ob die Klasse es freigeben
-//                             muss, entscheidet der Entwickler (ohne Aktion)
-//   initialization-not-finalized  (#971) in initialization bzw. class
-//                             constructor erzeugtes Objekt einer Unit- bzw.
-//                             class-Variablen, das die Unit nirgends freigibt;
-//                             Korrektur FreeAndNil in finalization bzw. class
-//                             destructor (legt beide bei Bedarf an)
-//
-// Erkennung liefert TOwnedFields (Semantics), die Änderungen TPascalDestructors. Mit
-// refactoring.freeFields aus schweigen die ersten beiden Regeln.
+﻿/// <summary>Regeln zum Freigeben von Feldern im Destruktor und von Objekten aus initialization.</summary>
+/// <remarks>
+/// Felder im Destruktor freigeben (#666):
+///   field-not-freed           im Konstruktor erzeugtes Objektfeld, das die
+///                             Klasse nirgends freigibt; Korrektur „Im
+///                             Destruktor freigeben“. Der alte Name
+///                             owned-field-not-freed gilt als Alias (#918). Komponenten mit
+///                             Owner, Interfaces und Klassen aus ignoreTypes
+///                             bleiben stumm.
+///   owned-field-free-unclear  erzeugtes Feld, das zurückgegeben oder
+///                             weitergereicht wird; ob die Klasse es freigeben
+///                             muss, entscheidet der Entwickler (ohne Aktion)
+///   initialization-not-finalized  (#971) in initialization bzw. class
+///                             constructor erzeugtes Objekt einer Unit- bzw.
+///                             class-Variablen, das die Unit nirgends freigibt;
+///                             Korrektur FreeAndNil in finalization bzw. class
+///                             destructor (legt beide bei Bedarf an)
+///
+/// Erkennung liefert TOwnedFields (Semantics), die Änderungen TPascalDestructors. Mit
+/// refactoring.freeFields aus schweigen die ersten beiden Regeln.
+/// </remarks>
+unit Rules.Builtin.FreeFields;
 
 interface
 
@@ -30,7 +32,9 @@ uses
 type
   TOwnedFieldNotFreedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>True, wenn AField eine Klasse aus AIgnoreTypes erzeugt oder so deklariert ist (#918).</summary>
     class function Ignored(const AField: TOwnedField; const AIgnoreTypes: TArray<string>): Boolean; static;
@@ -38,16 +42,22 @@ type
 
   TOwnedFieldFreeUnclearRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TInitializationNotFinalizedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die Regeln TOwnedFieldNotFreedRule, TOwnedFieldFreeUnclearRule und TInitializationNotFinalizedRule in
+/// ARegistry ein.</summary>
 procedure RegisterFreeFieldRules(const ARegistry: TRuleRegistry);
 
 implementation

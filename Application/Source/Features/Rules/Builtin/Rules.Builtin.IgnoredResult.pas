@@ -1,19 +1,21 @@
-﻿unit Rules.Builtin.IgnoredResult;
-
-// ignored-result (#624): Ergebnis einer Funktion ohne Seiteneffekte als eigene Anweisung verworfen. Trim(S); ändert
-// S nicht, S.Replace('a', 'b'); auch nicht. Gemeldet werden
-//   - Standardroutinen aus Atlas.Common.Pascal.PureRoutines (Trim, Format, StringReplace, TPath.Combine …), auch
-//     mit Unit davor (SysUtils.Trim). Löst die Namensauflösung den Namen auf eine Routine außerhalb der RTL auf
-//     oder deklariert die Datei selbst eine Routine dieses Namens, schweigt die Regel (eigenes Trim mit
-//     var-Parameter).
-//   - Methoden von TStringHelper ohne Seiteneffekte (S.Trim, S.ToUpper, S.Replace(…)), nur wenn der Empfänger
-//     sicher vom Typ string ist.
-//   - Funktionen aus der Option pureFunctions (Name, Klasse.Name oder Unit.Name), ohne weitere Prüfung.
-// In with-Blöcken schweigt die Regel: Dort kann der Name ein Mitglied des with-Objekts sein.
-// Korrektur „Ergebnis zuweisen“: Liefert die Funktion denselben Typ wie ihr erstes Argument bzw. der Empfänger
-// (Trim, StringReplace, Copy, S.Replace …) und ist dieses zuweisbar, wird daraus S := Trim(S). Sonst eine neue
-// Inline-Variable (var Ergebnis := …), wenn die Anweisung direkt in einem Block steht und die eingestellte
-// Delphi-Version Inline-Variablen kennt (ab 10.3, #109).
+﻿/// <summary>Regel ignored-result: Ergebnis einer Funktion ohne Seiteneffekte verworfen.</summary>
+/// <remarks>
+/// ignored-result (#624): Ergebnis einer Funktion ohne Seiteneffekte als eigene Anweisung verworfen. Trim(S); ändert
+/// S nicht, S.Replace('a', 'b'); auch nicht. Gemeldet werden
+///   - Standardroutinen aus Atlas.Common.Pascal.PureRoutines (Trim, Format, StringReplace, TPath.Combine …), auch
+///     mit Unit davor (SysUtils.Trim). Löst die Namensauflösung den Namen auf eine Routine außerhalb der RTL auf
+///     oder deklariert die Datei selbst eine Routine dieses Namens, schweigt die Regel (eigenes Trim mit
+///     var-Parameter).
+///   - Methoden von TStringHelper ohne Seiteneffekte (S.Trim, S.ToUpper, S.Replace(…)), nur wenn der Empfänger
+///     sicher vom Typ string ist.
+///   - Funktionen aus der Option pureFunctions (Name, Klasse.Name oder Unit.Name), ohne weitere Prüfung.
+/// In with-Blöcken schweigt die Regel: Dort kann der Name ein Mitglied des with-Objekts sein.
+/// Korrektur „Ergebnis zuweisen“: Liefert die Funktion denselben Typ wie ihr erstes Argument bzw. der Empfänger
+/// (Trim, StringReplace, Copy, S.Replace …) und ist dieses zuweisbar, wird daraus S := Trim(S). Sonst eine neue
+/// Inline-Variable (var Ergebnis := …), wenn die Anweisung direkt in einem Block steht und die eingestellte
+/// Delphi-Version Inline-Variablen kennt (ab 10.3, #109).
+/// </remarks>
+unit Rules.Builtin.IgnoredResult;
 
 interface
 
@@ -27,7 +29,9 @@ const
 type
   TIgnoredResultRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

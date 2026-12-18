@@ -1,8 +1,10 @@
-﻿unit Rules.Builtin.Declarations.TypeSizes;
-
-// Regel type-too-large aus Rules.Builtin.Declarations (#1083): statisches Array oder Record ab
-// 2 GB (wie E2100), Instanz eines generischen Typs der Datei ab 2 GB (wie E2543). Die Größe ist eine untere
-// Grenze aus den Deklarationen; Unbekanntes zählt 0. Gemeldet wird nur der innerste Typ über der Grenze.
+﻿/// <summary>Regel type-too-large: statisches Array, Record oder generische Instanz ab 2 GB.</summary>
+/// <remarks>
+/// Regel type-too-large aus Rules.Builtin.Declarations (#1083): statisches Array oder Record ab
+/// 2 GB (wie E2100), Instanz eines generischen Typs der Datei ab 2 GB (wie E2543). Die Größe ist eine untere
+/// Grenze aus den Deklarationen; Unbekanntes zählt 0. Gemeldet wird nur der innerste Typ über der Grenze.
+/// </remarks>
+unit Rules.Builtin.Declarations.TypeSizes;
 
 interface
 
@@ -12,7 +14,9 @@ uses
 type
   TTypeTooLargeRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

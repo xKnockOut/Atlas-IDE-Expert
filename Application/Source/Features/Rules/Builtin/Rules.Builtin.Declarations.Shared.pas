@@ -1,7 +1,10 @@
-﻿unit Rules.Builtin.Declarations.Shared;
-
-// Gemeinsame Hilfen der Deklarationsregeln (Rules.Builtin.Declarations und ihre Teilunits):
-// Leerraum vor und hinter einer Stelle, Aufzählung "A, B und C", Name ohne Vorsatz.
+﻿/// <summary>Gemeinsame Hilfen der Deklarationsregeln: Leerraum um eine Stelle, Aufzählungen und Namen ohne
+/// Vorsatz.</summary>
+/// <remarks>
+/// Gemeinsame Hilfen der Deklarationsregeln (Rules.Builtin.Declarations und ihre Teilunits):
+/// Leerraum vor und hinter einer Stelle, Aufzählung "A, B und C", Name ohne Vorsatz.
+/// </remarks>
+unit Rules.Builtin.Declarations.Shared;
 
 interface
 

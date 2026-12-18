@@ -1,43 +1,45 @@
-﻿unit Rules.Builtin.Idioms;
-
-// Regeln für das passendere Sprachmittel (#909):
-//   money-as-float   Feld, Variable, Parameter oder Property mit einem Geldnamen
-//                    vom Typ Double, Single, Extended oder Real (#1064). Die
-//                    Namensteile nennt die Option namePatterns (Vorgabe Betrag,
-//                    Preis, Summe, Netto, Brutto, Steuer, Amount, Price);
-//                    maßgeblich ist der letzte Teil des Namens in CamelCase
-//                    (GesamtPreis, Nettobetrag, FNetto, Preise; nicht
-//                    NettoGewicht). Sätze, Faktoren, Raten, Quoten und Anteile
-//                    (Steuersatz, PriceFactor) bleiben still, ebenso Prüfsummen.
-//                    Mehrdeutige Wörter (Amount, Summe, Sum, Total: Menge bzw.
-//                    Summe von irgendetwas) zählen nur mit Geldbezug in Typ bzw.
-//                    Routine: ein anderer Geldname, Currency oder Wörter wie Cent,
-//                    Euro, Rabatt, Rechnung, Zahlung, Kosten (Lighten(AColor,
-//                    AAmount: Double) bleibt still).
-//                    Standard aus, niedrige Konfidenz. Korrektur: Typ Currency,
-//                    wenn alle Namen der Deklaration Geldbeträge sind; bei
-//                    Parametern auch im Kopf der Implementierung, bei Feldern
-//                    und Properties auch die Property bzw. das Feld hinter read
-//                    und write (sonst E2010). Mit checkRound zusätzlich Round
-//                    mit einem Geldbetrag im Argument (Banker's Rounding).
-//   string-if-chain  if … else if-Kette, die denselben String (Bezeichner oder
-//                    A.B) mit mindestens min Literalen vergleicht (#1066, Vorgabe
-//                    4): S = 'x', 'x' = S, SameText(S, 'x'), auch mit or
-//                    verknüpft, in mindestens zwei Zweigen. Gezählt werden nur
-//                    Vergleiche, die immer mit dem Kopf übersetzt werden
-//                    (Pascal.ConditionalBranches).
-//                    Standard aus. Korrektur wie #646: case IndexStr(S, [...]) of
-//                    bzw. IndexText bei SameText, der Rest der Kette als else,
-//                    System.StrUtils im uses; keine Korrektur bei Kommentaren oder
-//                    Direktiven in der Kette, doppelten Literalen oder gemischter
-//                    Groß-/Kleinschreibung.
-//   prefer-case      if … else if-Kette mit mindestens min Zweigen (Vorgabe 4,
-//                    der else-Zweig zählt mit), die denselben ordinalen Ausdruck
-//                    ohne Seiteneffekte mit Konstanten vergleicht und sich ohne
-//                    Bedeutungsänderung als case schreiben lässt (#646; Erkennung
-//                    und Korrektur aus Semantics.IfCase, Typen über die
-//                    Namensauflösung). Standard aus. Keine Meldung bei Direktiven
-//                    in der Kette.
+﻿/// <summary>Regeln für das passendere Sprachmittel: Geldbeträge, case statt if-Ketten.</summary>
+/// <remarks>
+/// Regeln für das passendere Sprachmittel (#909):
+///   money-as-float   Feld, Variable, Parameter oder Property mit einem Geldnamen
+///                    vom Typ Double, Single, Extended oder Real (#1064). Die
+///                    Namensteile nennt die Option namePatterns (Vorgabe Betrag,
+///                    Preis, Summe, Netto, Brutto, Steuer, Amount, Price);
+///                    maßgeblich ist der letzte Teil des Namens in CamelCase
+///                    (GesamtPreis, Nettobetrag, FNetto, Preise; nicht
+///                    NettoGewicht). Sätze, Faktoren, Raten, Quoten und Anteile
+///                    (Steuersatz, PriceFactor) bleiben still, ebenso Prüfsummen.
+///                    Mehrdeutige Wörter (Amount, Summe, Sum, Total: Menge bzw.
+///                    Summe von irgendetwas) zählen nur mit Geldbezug in Typ bzw.
+///                    Routine: ein anderer Geldname, Currency oder Wörter wie Cent,
+///                    Euro, Rabatt, Rechnung, Zahlung, Kosten (Lighten(AColor,
+///                    AAmount: Double) bleibt still).
+///                    Standard aus, niedrige Konfidenz. Korrektur: Typ Currency,
+///                    wenn alle Namen der Deklaration Geldbeträge sind; bei
+///                    Parametern auch im Kopf der Implementierung, bei Feldern
+///                    und Properties auch die Property bzw. das Feld hinter read
+///                    und write (sonst E2010). Mit checkRound zusätzlich Round
+///                    mit einem Geldbetrag im Argument (Banker's Rounding).
+///   string-if-chain  if … else if-Kette, die denselben String (Bezeichner oder
+///                    A.B) mit mindestens min Literalen vergleicht (#1066, Vorgabe
+///                    4): S = 'x', 'x' = S, SameText(S, 'x'), auch mit or
+///                    verknüpft, in mindestens zwei Zweigen. Gezählt werden nur
+///                    Vergleiche, die immer mit dem Kopf übersetzt werden
+///                    (Pascal.ConditionalBranches).
+///                    Standard aus. Korrektur wie #646: case IndexStr(S, [...]) of
+///                    bzw. IndexText bei SameText, der Rest der Kette als else,
+///                    System.StrUtils im uses; keine Korrektur bei Kommentaren oder
+///                    Direktiven in der Kette, doppelten Literalen oder gemischter
+///                    Groß-/Kleinschreibung.
+///   prefer-case      if … else if-Kette mit mindestens min Zweigen (Vorgabe 4,
+///                    der else-Zweig zählt mit), die denselben ordinalen Ausdruck
+///                    ohne Seiteneffekte mit Konstanten vergleicht und sich ohne
+///                    Bedeutungsänderung als case schreiben lässt (#646; Erkennung
+///                    und Korrektur aus Semantics.IfCase, Typen über die
+///                    Namensauflösung). Standard aus. Keine Meldung bei Direktiven
+///                    in der Kette.
+/// </remarks>
+unit Rules.Builtin.Idioms;
 
 interface
 
@@ -56,7 +58,9 @@ type
     cDefaultPatterns: array[0..7] of string = ('Betrag', 'Preis', 'Summe', 'Netto', 'Brutto', 'Steuer', 'Amount',
       'Price');
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Letzter Namensteil in CamelCase bzw. nach _: GesamtPreis → Preis, ABetrag → Betrag.</summary>
     class function HeadOf(const AName: string): string; static;
@@ -71,7 +75,9 @@ type
   public const
     cDefaultMin = 4;
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Zahlwort mit großem Anfangsbuchstaben bis zwölf, darüber Ziffern.</summary>
     class function CountWord(ACount: Integer): string; static;
@@ -81,7 +87,9 @@ type
   public const
     cDefaultMin = 4;
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

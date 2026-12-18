@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Database.SqlWriteWithoutWhere;
-
-// Regel sql-write-without-where aus Rules.Builtin.Database (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel sql-write-without-where: UPDATE oder DELETE ohne WHERE.</summary>
+/// <remarks>
+/// Regel sql-write-without-where aus Rules.Builtin.Database (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Database.SqlWriteWithoutWhere;
 
 interface
 
@@ -17,7 +19,9 @@ type
   TSqlWrite = Rules.Builtin.Database.Statements.TSqlWrite;
   TSqlWriteWithoutWhereRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>UPDATE- und DELETE-Anweisungen in ASql ohne WHERE, JOIN, TOP, LIMIT und ROWS auf oberster
     /// Ebene. #1 steht für einen unbekannten Teil. AStrictCase: Schlüsselwort nur in Großbuchstaben.</summary>

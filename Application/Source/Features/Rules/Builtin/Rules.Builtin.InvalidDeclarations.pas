@@ -1,22 +1,24 @@
-﻿unit Rules.Builtin.InvalidDeclarations;
-
-// Deklarationen, die der Compiler ablehnt und die keine andere Regel abdeckt
-// (#1380, Gruppe Compiler vorab, aus dem dcc-Abgleich Tests/Compilermeldungen):
-//   declaration-invalid  packed vor einem Typnamen statt vor array, record,
-//                        object, class, set oder file (wie E2006), eine
-//                        Funktion mit dem Ergebnistyp file (wie E2024), ein
-//                        virtueller Konstruktor in einem object-Typ (wie
-//                        E2062), eine Property ohne read und write in einem
-//                        Interface oder im Abschnitt automated (wie E2128)
-//                        und zwei Konstruktoren einer Klasse mit denselben
-//                        Parametertypen, wenn das Projekt C++-Dateien erzeugt
-//                        (wie W1029).
-//
-// Die Regel liest den Syntaxbaum aus den aktiven Zweigen und die Token davor.
-// W1029 meldet dcc nur mit C++-Ausgabe (-J…, DCC_CBuilderOutput in der .dproj,
-// Cm.W1029 mit -JPHNE); ohne Projekt oder ohne diese Einstellung bleibt die
-// Prüfung still. dispinterface-Properties brauchen kein read und write. Hinter
-// packed bleiben string und file still (packed string[n], packed file of).
+﻿/// <summary>Regel declaration-invalid: Deklaration, die der Compiler ablehnt.</summary>
+/// <remarks>
+/// Deklarationen, die der Compiler ablehnt und die keine andere Regel abdeckt
+/// (#1380, Gruppe Compiler vorab, aus dem dcc-Abgleich Tests/Compilermeldungen):
+///   declaration-invalid  packed vor einem Typnamen statt vor array, record,
+///                        object, class, set oder file (wie E2006), eine
+///                        Funktion mit dem Ergebnistyp file (wie E2024), ein
+///                        virtueller Konstruktor in einem object-Typ (wie
+///                        E2062), eine Property ohne read und write in einem
+///                        Interface oder im Abschnitt automated (wie E2128)
+///                        und zwei Konstruktoren einer Klasse mit denselben
+///                        Parametertypen, wenn das Projekt C++-Dateien erzeugt
+///                        (wie W1029).
+///
+/// Die Regel liest den Syntaxbaum aus den aktiven Zweigen und die Token davor.
+/// W1029 meldet dcc nur mit C++-Ausgabe (-J…, DCC_CBuilderOutput in der .dproj,
+/// Cm.W1029 mit -JPHNE); ohne Projekt oder ohne diese Einstellung bleibt die
+/// Prüfung still. dispinterface-Properties brauchen kein read und write. Hinter
+/// packed bleiben string und file still (packed string[n], packed file of).
+/// </remarks>
+unit Rules.Builtin.InvalidDeclarations;
 
 interface
 
@@ -30,13 +32,16 @@ const
 type
   TDeclarationInvalidRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Erzeugt das Projekt mit dem Text ADproj C++-Dateien (DCC_CBuilderOutput außer None, -J… in
     /// DCC_AdditionalSwitches)? Dann meldet dcc W1029.</summary>
     class function CppOutput(const ADproj: string): Boolean; static;
   end;
 
+/// <summary>Trägt die Regel TDeclarationInvalidRule in ARegistry ein.</summary>
 procedure RegisterInvalidDeclarationRules(const ARegistry: TRuleRegistry);
 
 implementation

@@ -1,9 +1,12 @@
-﻿unit Rules.Builtin.Database.Statements;
-
-// SQL-Anweisungen in einem SQL-Text für die Regeln der Gruppe Datenbank
-// (Rules.Builtin.Database): Zerlegung in Token, UPDATE bzw.
-// DELETE ohne Einschränkung (sql-write-without-where) und Sterne in
-// Spaltenlisten (sql-select-star). Unbekannte Teile stehen als cSqlHole.
+﻿/// <summary>SQL-Anweisungen in einem SQL-Text: Token, UPDATE bzw. DELETE ohne Einschränkung und Sterne in
+/// Spaltenlisten.</summary>
+/// <remarks>
+/// SQL-Anweisungen in einem SQL-Text für die Regeln der Gruppe Datenbank
+/// (Rules.Builtin.Database): Zerlegung in Token, UPDATE bzw.
+/// DELETE ohne Einschränkung (sql-write-without-where) und Sterne in
+/// Spaltenlisten (sql-select-star). Unbekannte Teile stehen als cSqlHole.
+/// </remarks>
+unit Rules.Builtin.Database.Statements;
 
 interface
 

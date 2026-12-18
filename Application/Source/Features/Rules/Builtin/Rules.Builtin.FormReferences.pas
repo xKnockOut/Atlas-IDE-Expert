@@ -1,21 +1,24 @@
-﻿unit Rules.Builtin.FormReferences;
-
-// Verweise der Formulardatei auf andere Module:
-//   dfm-reference-unit-missing  Eine Property der Formulardatei zeigt auf eine Komponente eines anderen
-//                           Formulars, Rahmens oder Datenmoduls (Connection = Form1.Connection), dessen Unit
-//                           weder im interface- noch im implementation-uses steht. Die IDE öffnet beim Laden
-//                           des Formulars nur Module aus den uses mit; sonst bleibt der Verweis leer und geht
-//                           beim Speichern verloren, zur Laufzeit löst die VCL ihn nur auf, solange das Modul
-//                           existiert.
-//
-// Das Modul ist der Name der Wurzelkomponente (Form1, nicht TForm1). Seine Unit kommt aus der .dpr des
-// Projekts (Unit1 in 'Unit1.pas' {Form1}, Sicherheit hoch), sonst aus dem Index: globale Variable dieses
-// Namens im interface einer Unit, deren Typ dieselbe Unit als Klasse deklariert (Sicherheit mittel).
-// Still bei Verweisen auf das eigene Formular, auf eigene Komponenten (eingebettete Rahmen: Frame11.Button1)
-// und auf Module, deren Unit weder .dpr noch Index kennen. Gemeldet wird in der Unit am Feld der
-// Komponente, die den Verweis hält, sonst an der Formularklasse; die Zeile der Formulardatei steht als
-// weitere Stelle dabei. Korrektur: die Unit ins implementation-uses aufnehmen, wie es die IDE anbietet.
-// Angemeldet wird die Regel mit den übrigen Formularregeln in RegisterFormRules (Builtin.Forms).
+﻿/// <summary>Regel dfm-reference-unit-missing: Formulardatei verweist auf ein Modul, dessen Unit nicht in uses
+/// steht.</summary>
+/// <remarks>
+/// Verweise der Formulardatei auf andere Module:
+///   dfm-reference-unit-missing  Eine Property der Formulardatei zeigt auf eine Komponente eines anderen
+///                           Formulars, Rahmens oder Datenmoduls (Connection = Form1.Connection), dessen Unit
+///                           weder im interface- noch im implementation-uses steht. Die IDE öffnet beim Laden
+///                           des Formulars nur Module aus den uses mit; sonst bleibt der Verweis leer und geht
+///                           beim Speichern verloren, zur Laufzeit löst die VCL ihn nur auf, solange das Modul
+///                           existiert.
+///
+/// Das Modul ist der Name der Wurzelkomponente (Form1, nicht TForm1). Seine Unit kommt aus der .dpr des
+/// Projekts (Unit1 in 'Unit1.pas' {Form1}, Sicherheit hoch), sonst aus dem Index: globale Variable dieses
+/// Namens im interface einer Unit, deren Typ dieselbe Unit als Klasse deklariert (Sicherheit mittel).
+/// Still bei Verweisen auf das eigene Formular, auf eigene Komponenten (eingebettete Rahmen: Frame11.Button1)
+/// und auf Module, deren Unit weder .dpr noch Index kennen. Gemeldet wird in der Unit am Feld der
+/// Komponente, die den Verweis hält, sonst an der Formularklasse; die Zeile der Formulardatei steht als
+/// weitere Stelle dabei. Korrektur: die Unit ins implementation-uses aufnehmen, wie es die IDE anbietet.
+/// Angemeldet wird die Regel mit den übrigen Formularregeln in RegisterFormRules (Builtin.Forms).
+/// </remarks>
+unit Rules.Builtin.FormReferences;
 
 interface
 
@@ -34,7 +37,9 @@ type
 
   TDfmReferenceUnitMissingRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Module aus den uses einer .dpr: Kommentar hinter "in '…'" wie {Form1} oder
     /// {DM: TDataModule}, dazu der Unit-Name vor in.</summary>

@@ -1,48 +1,50 @@
-﻿unit Rules.Builtin.Inlining;
-
-// Regel inline-not-expanded (#1017, Gruppe Compiler vorab): Aufruf einer
-// inline-Routine, die der Compiler hier nicht einbettet.
-//   H2443  Der Rumpf braucht eine Unit, die hier nicht in uses steht (typisch
-//          System.Generics.Collections bei TJSONObject.Count).
-//   (H2444 nicht: Auf strict private- und private-Mitglieder aus einer
-//          anderen Unit bettet Delphi 13 ohne Meldung ein, #1383.)
-//   Alle Fälle gibt es nur unitübergreifend.
-//   H2445  Die aufrufende Routine ist selbst inline, und die Unit der
-//          gerufenen steht nur im uses des implementation-Teils.
-//   H2456  Die Unit der Routine verwendet die übersetzte Unit (Zyklus).
-//   H2457  Ebenso über andere Units (indirekter Zyklus).
-//          Beide nur, wenn der Rumpf auf etwas außerhalb seiner Unit
-//          verweist: Sonst schweigt Delphi 13 je nach Reihenfolge der
-//          Übersetzung (Cm.H2456, Cm.H2457; #1381, #1383).
-//
-// Gehört die Datei zu einem Package, meldet dcc H2443 nur für Routinen aus
-// Units desselben Packages. Kommt die Routine aus einem Package in requires
-// (rtl, vcl, ein eigenes), bleibt es still (gemessen mit Delphi 13, Win32 und
-// Win64): Dann schweigt auch die Regel zu fehlenden Units.
-//
-// Was der Rumpf braucht, merkt sich der Index je inline-Routine
-// (TIndexSymbol.InlineRefs); die Regel löst die Verweise im Bereich der
-// deklarierenden Unit auf (TInlineCallees, geteilt mit unused-uses: Eine Unit,
-// die nur ein solcher Rumpf braucht, gilt dort als benutzt). Gemeldet wird nur, was sicher aufgelöst ist:
-// Verweise, die der Index nicht kennt, und geerbte Mitglieder aus fremden
-// Units bleiben stumm. Erfasst werden Aufrufe, Properties mit inline-Getter
-// bzw. -Setter, auch die default-Property hinter Liste[0] ohne ihren Namen
-// (#1345), und for-in über einen Typ mit inline-GetEnumerator, MoveNext
-// oder Current. Mit {$INLINE OFF} in der Datei schweigt die Regel, ebenso
-// ohne Projektindex (inline-Routinen der Datei selbst meldet sie nicht).
-//
-// Ein Verweis auf einen Alias einer Deklaration aus System (System.TypInfo:
-// TTypeKind = System.TTypeKind, tkRecord = System.TTypeKind.tkRecord) braucht
-// die Unit des Alias nicht: dcc löst ihn auf System auf. Sonst meldete die
-// Regel bei jedem TList<T>.Add und TStack<T>.Push „System.TypInfo fehlt“.
-// Für H2456/H2457 zählen eingebaute Typen, Intrinsics und System nicht als
-// Verweis (THashFNV1a32.GetHashValue mit Integer(...) in
-// System.Generics.Defaults).
-//
-// Kennt der Index einen Namen einer Zeile nicht (RTL unter Linux ohne
-// Delphi), kann die Regel dort nicht entscheiden (IRuleLineCertainty): Ein
-// lsp-ignore für sie in dieser Zeile gilt dann nicht als unused-suppression
-// (RenameFile braucht unter Windows Winapi.Windows, H2443).
+﻿/// <summary>Regel inline-not-expanded: Aufruf einer inline-Routine, die der Compiler hier nicht einbettet.</summary>
+/// <remarks>
+/// Regel inline-not-expanded (#1017, Gruppe Compiler vorab): Aufruf einer
+/// inline-Routine, die der Compiler hier nicht einbettet.
+///   H2443  Der Rumpf braucht eine Unit, die hier nicht in uses steht (typisch
+///          System.Generics.Collections bei TJSONObject.Count).
+///   (H2444 nicht: Auf strict private- und private-Mitglieder aus einer
+///          anderen Unit bettet Delphi 13 ohne Meldung ein, #1383.)
+///   Alle Fälle gibt es nur unitübergreifend.
+///   H2445  Die aufrufende Routine ist selbst inline, und die Unit der
+///          gerufenen steht nur im uses des implementation-Teils.
+///   H2456  Die Unit der Routine verwendet die übersetzte Unit (Zyklus).
+///   H2457  Ebenso über andere Units (indirekter Zyklus).
+///          Beide nur, wenn der Rumpf auf etwas außerhalb seiner Unit
+///          verweist: Sonst schweigt Delphi 13 je nach Reihenfolge der
+///          Übersetzung (Cm.H2456, Cm.H2457; #1381, #1383).
+///
+/// Gehört die Datei zu einem Package, meldet dcc H2443 nur für Routinen aus
+/// Units desselben Packages. Kommt die Routine aus einem Package in requires
+/// (rtl, vcl, ein eigenes), bleibt es still (gemessen mit Delphi 13, Win32 und
+/// Win64): Dann schweigt auch die Regel zu fehlenden Units.
+///
+/// Was der Rumpf braucht, merkt sich der Index je inline-Routine
+/// (TIndexSymbol.InlineRefs); die Regel löst die Verweise im Bereich der
+/// deklarierenden Unit auf (TInlineCallees, geteilt mit unused-uses: Eine Unit,
+/// die nur ein solcher Rumpf braucht, gilt dort als benutzt). Gemeldet wird nur, was sicher aufgelöst ist:
+/// Verweise, die der Index nicht kennt, und geerbte Mitglieder aus fremden
+/// Units bleiben stumm. Erfasst werden Aufrufe, Properties mit inline-Getter
+/// bzw. -Setter, auch die default-Property hinter Liste[0] ohne ihren Namen
+/// (#1345), und for-in über einen Typ mit inline-GetEnumerator, MoveNext
+/// oder Current. Mit {$INLINE OFF} in der Datei schweigt die Regel, ebenso
+/// ohne Projektindex (inline-Routinen der Datei selbst meldet sie nicht).
+///
+/// Ein Verweis auf einen Alias einer Deklaration aus System (System.TypInfo:
+/// TTypeKind = System.TTypeKind, tkRecord = System.TTypeKind.tkRecord) braucht
+/// die Unit des Alias nicht: dcc löst ihn auf System auf. Sonst meldete die
+/// Regel bei jedem TList&lt;T>.Add und TStack&lt;T>.Push „System.TypInfo fehlt“.
+/// Für H2456/H2457 zählen eingebaute Typen, Intrinsics und System nicht als
+/// Verweis (THashFNV1a32.GetHashValue mit Integer(...) in
+/// System.Generics.Defaults).
+///
+/// Kennt der Index einen Namen einer Zeile nicht (RTL unter Linux ohne
+/// Delphi), kann die Regel dort nicht entscheiden (IRuleLineCertainty): Ein
+/// lsp-ignore für sie in dieser Zeile gilt dann nicht als unused-suppression
+/// (RenameFile braucht unter Windows Winapi.Windows, H2443).
+/// </remarks>
+unit Rules.Builtin.Inlining;
 
 interface
 
@@ -56,12 +58,15 @@ const
 type
   TInlineNotExpandedRule = class(TInterfacedObject, IRule, IRuleLineCertainty)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>False, wenn ein Bezeichner in ALine (-1 = in der Datei) sich nicht auflösen lässt.</summary>
     function Decides(const AContext: TRuleContext; ALine: Integer): Boolean;
   end;
 
+/// <summary>Trägt die Regel TInlineNotExpandedRule in ARegistry ein.</summary>
 procedure RegisterInliningRules(ARegistry: TRuleRegistry);
 
 implementation

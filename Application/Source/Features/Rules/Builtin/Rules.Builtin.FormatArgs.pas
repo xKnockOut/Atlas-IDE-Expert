@@ -1,27 +1,29 @@
-﻿unit Rules.Builtin.FormatArgs;
-
-// Formatstrings gegen ihre Argumente (#56, Gruppe „Fehler finden“):
-//   format-args       Format, FmtStr, FormatBuf, StrFmt, StrLFmt, WideFormat,
-//                     WideFmtStr, Exception.CreateFmt bzw. CreateFmtHelp,
-//                     TStringBuilder.AppendFormat (Liste in Pascal.FormatRoutines,
-//                     gemeinsam mit dem Parameter-Hint, #451) und die
-//                     Methoden der Option formatMethods (der Formatstring steht
-//                     vor der Argumentliste [...]). Geprüft wird nur ein
-//                     bekannter Formatstring: Literal, Verkettung von
-//                     Literalen, const oder resourcestring aus der Datei oder
-//                     dem Index (Pascal.FormatStrings zerlegt ihn). Gemeldet
-//                     werden ungültige Platzhalter (%q, '%5' am Ende, %0: ohne
-//                     Typ), zu wenige Argumente, ein Argument hinter dem
-//                     letzten verwendeten (mittlere Konfidenz, nur ohne Index
-//                     im Formatstring) und Argumente vom falschen Typ: %d %u %x
-//                     nur Ganzzahlen, %e %f %g %n %m nur Gleitkommazahlen, %s
-//                     Strings, Zeichen und Variants, %p Zeiger, "*" eine
-//                     Ganzzahl; Variants passen überall. Boolean,
-//                     Aufzählungswerte und Objekte passen zu keinem Typ außer
-//                     (Objekte) %p. Typen nur, wenn sie sicher bekannt sind
-//                     (TTypedScope), sonst keine Aussage. Alles davon löst zur
-//                     Laufzeit EConvertError aus. Eigene Routinen mit dem Namen
-//                     Format bleiben still, wenn die Namensauflösung sie findet.
+﻿/// <summary>Regel format-args: Formatstring passt nicht zu den Argumenten.</summary>
+/// <remarks>
+/// Formatstrings gegen ihre Argumente (#56, Gruppe „Fehler finden“):
+///   format-args       Format, FmtStr, FormatBuf, StrFmt, StrLFmt, WideFormat,
+///                     WideFmtStr, Exception.CreateFmt bzw. CreateFmtHelp,
+///                     TStringBuilder.AppendFormat (Liste in Pascal.FormatRoutines,
+///                     gemeinsam mit dem Parameter-Hint, #451) und die
+///                     Methoden der Option formatMethods (der Formatstring steht
+///                     vor der Argumentliste [...]). Geprüft wird nur ein
+///                     bekannter Formatstring: Literal, Verkettung von
+///                     Literalen, const oder resourcestring aus der Datei oder
+///                     dem Index (Pascal.FormatStrings zerlegt ihn). Gemeldet
+///                     werden ungültige Platzhalter (%q, '%5' am Ende, %0: ohne
+///                     Typ), zu wenige Argumente, ein Argument hinter dem
+///                     letzten verwendeten (mittlere Konfidenz, nur ohne Index
+///                     im Formatstring) und Argumente vom falschen Typ: %d %u %x
+///                     nur Ganzzahlen, %e %f %g %n %m nur Gleitkommazahlen, %s
+///                     Strings, Zeichen und Variants, %p Zeiger, "*" eine
+///                     Ganzzahl; Variants passen überall. Boolean,
+///                     Aufzählungswerte und Objekte passen zu keinem Typ außer
+///                     (Objekte) %p. Typen nur, wenn sie sicher bekannt sind
+///                     (TTypedScope), sonst keine Aussage. Alles davon löst zur
+///                     Laufzeit EConvertError aus. Eigene Routinen mit dem Namen
+///                     Format bleiben still, wenn die Namensauflösung sie findet.
+/// </remarks>
+unit Rules.Builtin.FormatArgs;
 
 interface
 
@@ -35,10 +37,13 @@ const
 type
   TFormatArgsRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die Regel TFormatArgsRule in ARegistry ein.</summary>
 procedure RegisterFormatArgsRules(const ARegistry: TRuleRegistry);
 
 implementation

@@ -1,34 +1,37 @@
-﻿unit Rules.Builtin.ForwardDeclarations;
-
-// Forward-Deklarationen (#685):
-//   type-used-before-declaration   Typ in einer Typdeklaration benutzt, bevor er
-//                                  deklariert ist (sonst erst E2003)
-//   unneeded-forward-declaration   Forward-Deklaration, die niemand braucht
-//   unsatisfied-forward            Vorwärtsdeklaration nie aufgelöst (#1002, Gruppe
-//                                  Compiler vorab): Routine im interface-Teil
-//                                  oder mit forward ohne Rumpf (E2065),
-//                                  TFoo = class; bzw. IFoo = interface; ohne
-//                                  vollständige Deklaration im selben
-//                                  type-Abschnitt (E2086, E2420); Typ, der
-//                                  noch nicht vollständig ist (#1380, wie
-//                                  E2086): vorwärts deklarierte Klasse oder
-//                                  vorwärts deklariertes Interface als Vorfahr
-//                                  oder in der Interface-Liste vor der
-//                                  vollständigen Deklaration (Cm.E2420), ein
-//                                  Record mit einem Feld seines eigenen Typs
-//                                  (Cm.E2086)
-//
-// Erkennung und Korrekturen liefert TForwardDeclarations (Editing). Mit
-// refactoring.forwardDeclaration aus schweigen die ersten beiden Regeln.
-//
-// unsatisfied-forward liest nur den Syntaxbaum; Methoden prüft
-// declared-not-implemented. Ein Rumpf passt, wenn er gleich heißt; bei
-// overload muss auch die Zahl der Parameter stimmen. Ein external im
-// implementation-Teil zählt als Rumpf. Deklarationen in einem {$IFDEF}-Zweig
-// bleiben unbeachtet, ein Rumpf im ausschließenden Zweig zählt nicht
-// (TConditionalBranches). Bindet die Datei Include-Dateien ein, schweigt die
-// Regel für Routinen. Korrektur: leeren Rumpf vor initialization bzw. dem
-// abschließenden end. anlegen.
+﻿/// <summary>Regeln für Forward-Deklarationen: Typ vor seiner Deklaration benutzt, unnötige oder nie aufgelöste
+/// Forwards.</summary>
+/// <remarks>
+/// Forward-Deklarationen (#685):
+///   type-used-before-declaration   Typ in einer Typdeklaration benutzt, bevor er
+///                                  deklariert ist (sonst erst E2003)
+///   unneeded-forward-declaration   Forward-Deklaration, die niemand braucht
+///   unsatisfied-forward            Vorwärtsdeklaration nie aufgelöst (#1002, Gruppe
+///                                  Compiler vorab): Routine im interface-Teil
+///                                  oder mit forward ohne Rumpf (E2065),
+///                                  TFoo = class; bzw. IFoo = interface; ohne
+///                                  vollständige Deklaration im selben
+///                                  type-Abschnitt (E2086, E2420); Typ, der
+///                                  noch nicht vollständig ist (#1380, wie
+///                                  E2086): vorwärts deklarierte Klasse oder
+///                                  vorwärts deklariertes Interface als Vorfahr
+///                                  oder in der Interface-Liste vor der
+///                                  vollständigen Deklaration (Cm.E2420), ein
+///                                  Record mit einem Feld seines eigenen Typs
+///                                  (Cm.E2086)
+///
+/// Erkennung und Korrekturen liefert TForwardDeclarations (Editing). Mit
+/// refactoring.forwardDeclaration aus schweigen die ersten beiden Regeln.
+///
+/// unsatisfied-forward liest nur den Syntaxbaum; Methoden prüft
+/// declared-not-implemented. Ein Rumpf passt, wenn er gleich heißt; bei
+/// overload muss auch die Zahl der Parameter stimmen. Ein external im
+/// implementation-Teil zählt als Rumpf. Deklarationen in einem {$IFDEF}-Zweig
+/// bleiben unbeachtet, ein Rumpf im ausschließenden Zweig zählt nicht
+/// (TConditionalBranches). Bindet die Datei Include-Dateien ein, schweigt die
+/// Regel für Routinen. Korrektur: leeren Rumpf vor initialization bzw. dem
+/// abschließenden end. anlegen.
+/// </remarks>
+unit Rules.Builtin.ForwardDeclarations;
 
 interface
 
@@ -40,25 +43,33 @@ uses
 type
   TTypeUsedBeforeDeclarationRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TUnneededForwardDeclarationRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TUnsatisfiedForwardRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
 const
   cUnsatisfiedForwardRuleId = 'unsatisfied-forward';
 
+/// <summary>Trägt die Regeln TTypeUsedBeforeDeclarationRule, TUnneededForwardDeclarationRule und
+/// TUnsatisfiedForwardRule in ARegistry ein.</summary>
 procedure RegisterForwardDeclarationRules(const ARegistry: TRuleRegistry);
 
 implementation

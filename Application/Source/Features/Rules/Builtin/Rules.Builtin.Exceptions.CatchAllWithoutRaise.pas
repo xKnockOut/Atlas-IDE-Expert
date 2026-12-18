@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Exceptions.CatchAllWithoutRaise;
-
-// Regel catch-all-without-raise aus Rules.Builtin.Exceptions (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel catch-all-without-raise: Handler für alle Ausnahmen ohne erneutes raise.</summary>
+/// <remarks>
+/// Regel catch-all-without-raise aus Rules.Builtin.Exceptions (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Exceptions.CatchAllWithoutRaise;
 
 interface
 
@@ -11,7 +13,9 @@ uses
 type
   TCatchAllWithoutRaiseRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

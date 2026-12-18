@@ -1,10 +1,12 @@
-﻿unit Rules.Builtin.LineBreaks;
-
-// Regel line-break-split-replace (#2095): Eine Routine ersetzt #13 und #10 in zwei getrennten Aufrufen
-// (StringReplace, ReplaceStr, ReplaceText, .Replace), ohne vorher #13#10 bzw. sLineBreak zu ersetzen. Aus einem
-// Windows-Zeilenende #13#10 werden so zwei Zeichen (zwei Leerzeichen statt einem). Unter Linux mit #10 als
-// sLineBreak fällt das in Tests nicht auf. Still, wenn das erste Ersetzen #13 entfernt oder durch #10 ersetzt bzw.
-// wenn das zweite #13 entfernt: Dann bleibt aus #13#10 genau ein Zeichen.
+﻿/// <summary>Regel line-break-split-replace: #13 und #10 getrennt ersetzt.</summary>
+/// <remarks>
+/// Regel line-break-split-replace (#2095): Eine Routine ersetzt #13 und #10 in zwei getrennten Aufrufen
+/// (StringReplace, ReplaceStr, ReplaceText, .Replace), ohne vorher #13#10 bzw. sLineBreak zu ersetzen. Aus einem
+/// Windows-Zeilenende #13#10 werden so zwei Zeichen (zwei Leerzeichen statt einem). Unter Linux mit #10 als
+/// sLineBreak fällt das in Tests nicht auf. Still, wenn das erste Ersetzen #13 entfernt oder durch #10 ersetzt bzw.
+/// wenn das zweite #13 entfernt: Dann bleibt aus #13#10 genau ein Zeichen.
+/// </remarks>
+unit Rules.Builtin.LineBreaks;
 
 interface
 
@@ -18,7 +20,9 @@ const
 type
   TLineBreakSplitReplaceRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

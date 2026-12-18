@@ -1,8 +1,10 @@
-﻿unit Rules.Builtin.Inheritance.OverrideCase;
-
-// Regel override-case-mismatch aus Rules.Builtin.Inheritance (#1021, Standard aus): override anders
-// geschrieben als der Vorfahr (H2365) oder weniger sichtbar (H2269), Getter/Setter anders geschrieben, inline-Methode
-// greift auf ein weniger sichtbares Mitglied zu.
+﻿/// <summary>Regel override-case-mismatch: Schreibweise oder Sichtbarkeit weicht vom Vorfahren ab.</summary>
+/// <remarks>
+/// Regel override-case-mismatch aus Rules.Builtin.Inheritance (#1021, Standard aus): override anders
+/// geschrieben als der Vorfahr (H2365) oder weniger sichtbar (H2269), Getter/Setter anders geschrieben, inline-Methode
+/// greift auf ein weniger sichtbares Mitglied zu.
+/// </remarks>
+unit Rules.Builtin.Inheritance.OverrideCase;
 
 interface
 
@@ -12,7 +14,9 @@ uses
 type
   TOverrideCaseMismatchRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

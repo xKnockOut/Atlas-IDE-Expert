@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Generics.GenericConstraintViolated;
-
-// Regel generic-constraint-violated aus Rules.Builtin.Generics (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel generic-constraint-violated: Typargument verletzt eine Einschränkung.</summary>
+/// <remarks>
+/// Regel generic-constraint-violated aus Rules.Builtin.Generics (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Generics.GenericConstraintViolated;
 
 interface
 
@@ -16,7 +18,9 @@ const
 type
   TGenericConstraintViolatedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Typparameter aus dem Text ab dem ersten "&lt;" bis zum passenden "&gt;"; leer ohne "&lt;".
     /// </summary>

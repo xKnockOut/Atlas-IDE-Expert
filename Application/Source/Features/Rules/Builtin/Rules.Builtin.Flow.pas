@@ -1,94 +1,96 @@
-﻿unit Rules.Builtin.Flow;
-
-// Flussregeln (#269) auf dem Kontrollflussgraphen (#143):
-//   result-not-set            Funktion kann enden, ohne Result zu setzen (wie W1035)
-//   possibly-uninitialized    lokale Variable wird möglicherweise vor der ersten
-//                             Zuweisung gelesen (wie W1036)
-//   unreachable-code          Anweisung nach Exit, raise, Abort, goto … wird nie
-//                             ausgeführt (#94); gemeldet wird nur die erste
-//                             Anweisung eines unerreichbaren Abschnitts
-//   use-after-free            nach X.Free, X.Destroy, X.DisposeOf, FreeAndNil(X)
-//                             oder Dispose(X) wird X ohne neue Zuweisung wieder
-//                             benutzt (#915): X.Methode, X.Feld, X[…], X^, with X,
-//                             nach Free auch Assigned(X) und ein zweites Free.
-//                             Vom Freigabeknoten aus folgt die Regel dem Graphen;
-//                             eine Zuweisung an X, die Übergabe von X an eine
-//                             Routine, @X und nach FreeAndNil eine Abfrage auf nil
-//                             (Assigned(X), X <> nil) beenden den Weg. Konfidenz
-//                             hoch, wenn Freigabe und Zugriff im selben Block
-//                             nacheinander stehen, sonst mittel. Die Aktion
-//                             springt zur Freigabe.
-//   deref-before-nil-check    X wird benutzt (X.Feld, X.Methode, X[…], X^) und
-//                             erst danach mit Assigned(X), X <> nil oder X = nil
-//                             geprüft (#916). Still, wenn vor dem Zugriff schon
-//                             geprüft wurde, wenn X dazwischen neu gesetzt oder
-//                             übergeben wird und bei Feldern und globalen
-//                             Variablen nach jedem Aufruf dazwischen (er kann
-//                             sie ändern). Steht die Prüfung als if ohne else
-//                             direkt nach dem Zugriff im selben Block, zieht die
-//                             Korrektur sie vor den Zugriff.
-//   field-free-without-nil    FFeld.Free in einer Methode außerhalb des
-//                             Destruktors, und ein Weg zum Ende der Methode
-//                             setzt das Feld nicht neu (#917). Neu setzt eine
-//                             Zuweisung oder der Aufruf einer Methode derselben
-//                             Klasse, die das Feld zuweist. Felder sind die der
-//                             Klassendeklaration in der Unit. Ausgenommen sind
-//                             die Methoden aus ignoreMethods (Vorgabe Destroy,
-//                             BeforeDestruction); Korrektur FreeAndNil(FFeld).
-//   destructor-not-nil-safe   Der Destruktor (oder eine Methode, die nur er
-//                             aufruft) benutzt ein Feld (FFeld.Clear), das ein
-//                             Konstruktor erst nach Code anlegt, der eine
-//                             Exception werfen kann, oder nur bedingt (#1087).
-//                             Wirft der Konstruktor, ruft Delphi den Destruktor
-//                             mit dem noch leeren Feld auf. Free, FreeAndNil,
-//                             DisposeOf und Zugriffe nach Assigned(FFeld) bzw.
-//                             FFeld <> nil sind sicher; BeforeDestruction läuft
-//                             auf diesem Weg nicht. Mit onlyAfterRaisingCode
-//                             aus zählt jedes im Konstruktor angelegte Feld.
-//                             Korrektur: if Assigned(FFeld) then davor.
-//   handle-leak               Ein Windows-Handle aus CreateFile, CreateEvent,
-//                             OpenProcess, CreateProcess (hProcess, hThread),
-//                             FindFirstFile, RegOpenKeyEx, LoadLibrary, GetDC,
-//                             GDI-Objekten … in einer lokalen Variablen wird
-//                             auf einem Weg zum Ende der Routine nicht mit dem
-//                             passenden Gegenstück geschlossen (#1088). Die
-//                             Paare stehen in BuiltinHandlePairs, eigene über
-//                             die Option pairs. Zurückgeben, Speichern und
-//                             Übergabe an unbekannte Routinen gelten als
-//                             Weitergabe, ebenso [H] in einem Array-Ausdruck;
-//                             Zweige, in denen das Öffnen laut if-Prüfung
-//                             misslang, und Ausnahmewege
-//                             (pair-without-finally) zählen nicht. Korrektur:
-//                             die Anweisungen danach in try … finally mit dem
-//                             Schließen einschließen.
-//   out-param-read            out-Parameter wird gelesen, bevor die Routine ihn
-//                             setzt (#924); bei verwalteten Typen hat ihn der
-//                             Aufrufer schon geleert. Korrektur out -> var in
-//                             Implementierung und Deklaration.
-//   noreturn-returns          Eine noreturn-Routine (ab Delphi 13) kann normal
-//                             zurückkehren (#1132): Ein Weg erreicht das Ende des
-//                             Rumpfs oder ein Exit, ohne über raise, Abort, Halt,
-//                             RunError oder den Aufruf einer anderen noreturn-
-//                             Routine zu gehen. Die Direktive zählt an der
-//                             Implementierung und an der Deklaration (interface,
-//                             Klasse). Aufrufe, deren Ziel weder die Datei, die
-//                             Standardroutinen noch der Symbolindex kennt, könnten
-//                             selbst noreturn sein und beenden den Weg ebenfalls;
-//                             gemeldet wird also nur ein Weg ganz aus bekannten
-//                             Anweisungen. Exit wird an der Anweisung gemeldet,
-//                             das Ende des Rumpfs am Routinennamen.
-//
-// Was der Graph nicht sieht, macht die Variable "unbekannt" und erzeugt keinen
-// Treffer: Übergabe als Argument (var/out-Parameter, SetLength, FillChar,
-// TryGetValue …), @X, Zuweisung an ein Feld oder Element (Result.Feld := …,
-// Result[I] := …), with X do, inherited in Funktionen und die alte Zuweisung
-// an den Funktionsnamen. Ist der Graph unvollständig (asm, Syntaxfehler),
-// gibt es ebenfalls keinen Treffer.
-//
-// possibly-uninitialized prüft nur Variablen, die Delphi nicht selbst
-// vorbelegt: einfache Typen (Konfidenz hoch) und T…-Typen wie Klassen und
-// Records (Konfidenz mittel). string, Variant, Interfaces und dynamische
-// Arrays sind verwaltet und werden übergangen.
+﻿/// <summary>Flussregeln auf dem Kontrollflussgraphen.</summary>
+/// <remarks>
+/// Flussregeln (#269) auf dem Kontrollflussgraphen (#143):
+///   result-not-set            Funktion kann enden, ohne Result zu setzen (wie W1035)
+///   possibly-uninitialized    lokale Variable wird möglicherweise vor der ersten
+///                             Zuweisung gelesen (wie W1036)
+///   unreachable-code          Anweisung nach Exit, raise, Abort, goto … wird nie
+///                             ausgeführt (#94); gemeldet wird nur die erste
+///                             Anweisung eines unerreichbaren Abschnitts
+///   use-after-free            nach X.Free, X.Destroy, X.DisposeOf, FreeAndNil(X)
+///                             oder Dispose(X) wird X ohne neue Zuweisung wieder
+///                             benutzt (#915): X.Methode, X.Feld, X[…], X^, with X,
+///                             nach Free auch Assigned(X) und ein zweites Free.
+///                             Vom Freigabeknoten aus folgt die Regel dem Graphen;
+///                             eine Zuweisung an X, die Übergabe von X an eine
+///                             Routine, @X und nach FreeAndNil eine Abfrage auf nil
+///                             (Assigned(X), X &lt;> nil) beenden den Weg. Konfidenz
+///                             hoch, wenn Freigabe und Zugriff im selben Block
+///                             nacheinander stehen, sonst mittel. Die Aktion
+///                             springt zur Freigabe.
+///   deref-before-nil-check    X wird benutzt (X.Feld, X.Methode, X[…], X^) und
+///                             erst danach mit Assigned(X), X &lt;> nil oder X = nil
+///                             geprüft (#916). Still, wenn vor dem Zugriff schon
+///                             geprüft wurde, wenn X dazwischen neu gesetzt oder
+///                             übergeben wird und bei Feldern und globalen
+///                             Variablen nach jedem Aufruf dazwischen (er kann
+///                             sie ändern). Steht die Prüfung als if ohne else
+///                             direkt nach dem Zugriff im selben Block, zieht die
+///                             Korrektur sie vor den Zugriff.
+///   field-free-without-nil    FFeld.Free in einer Methode außerhalb des
+///                             Destruktors, und ein Weg zum Ende der Methode
+///                             setzt das Feld nicht neu (#917). Neu setzt eine
+///                             Zuweisung oder der Aufruf einer Methode derselben
+///                             Klasse, die das Feld zuweist. Felder sind die der
+///                             Klassendeklaration in der Unit. Ausgenommen sind
+///                             die Methoden aus ignoreMethods (Vorgabe Destroy,
+///                             BeforeDestruction); Korrektur FreeAndNil(FFeld).
+///   destructor-not-nil-safe   Der Destruktor (oder eine Methode, die nur er
+///                             aufruft) benutzt ein Feld (FFeld.Clear), das ein
+///                             Konstruktor erst nach Code anlegt, der eine
+///                             Exception werfen kann, oder nur bedingt (#1087).
+///                             Wirft der Konstruktor, ruft Delphi den Destruktor
+///                             mit dem noch leeren Feld auf. Free, FreeAndNil,
+///                             DisposeOf und Zugriffe nach Assigned(FFeld) bzw.
+///                             FFeld &lt;> nil sind sicher; BeforeDestruction läuft
+///                             auf diesem Weg nicht. Mit onlyAfterRaisingCode
+///                             aus zählt jedes im Konstruktor angelegte Feld.
+///                             Korrektur: if Assigned(FFeld) then davor.
+///   handle-leak               Ein Windows-Handle aus CreateFile, CreateEvent,
+///                             OpenProcess, CreateProcess (hProcess, hThread),
+///                             FindFirstFile, RegOpenKeyEx, LoadLibrary, GetDC,
+///                             GDI-Objekten … in einer lokalen Variablen wird
+///                             auf einem Weg zum Ende der Routine nicht mit dem
+///                             passenden Gegenstück geschlossen (#1088). Die
+///                             Paare stehen in BuiltinHandlePairs, eigene über
+///                             die Option pairs. Zurückgeben, Speichern und
+///                             Übergabe an unbekannte Routinen gelten als
+///                             Weitergabe, ebenso [H] in einem Array-Ausdruck;
+///                             Zweige, in denen das Öffnen laut if-Prüfung
+///                             misslang, und Ausnahmewege
+///                             (pair-without-finally) zählen nicht. Korrektur:
+///                             die Anweisungen danach in try … finally mit dem
+///                             Schließen einschließen.
+///   out-param-read            out-Parameter wird gelesen, bevor die Routine ihn
+///                             setzt (#924); bei verwalteten Typen hat ihn der
+///                             Aufrufer schon geleert. Korrektur out -> var in
+///                             Implementierung und Deklaration.
+///   noreturn-returns          Eine noreturn-Routine (ab Delphi 13) kann normal
+///                             zurückkehren (#1132): Ein Weg erreicht das Ende des
+///                             Rumpfs oder ein Exit, ohne über raise, Abort, Halt,
+///                             RunError oder den Aufruf einer anderen noreturn-
+///                             Routine zu gehen. Die Direktive zählt an der
+///                             Implementierung und an der Deklaration (interface,
+///                             Klasse). Aufrufe, deren Ziel weder die Datei, die
+///                             Standardroutinen noch der Symbolindex kennt, könnten
+///                             selbst noreturn sein und beenden den Weg ebenfalls;
+///                             gemeldet wird also nur ein Weg ganz aus bekannten
+///                             Anweisungen. Exit wird an der Anweisung gemeldet,
+///                             das Ende des Rumpfs am Routinennamen.
+///
+/// Was der Graph nicht sieht, macht die Variable "unbekannt" und erzeugt keinen
+/// Treffer: Übergabe als Argument (var/out-Parameter, SetLength, FillChar,
+/// TryGetValue …), @X, Zuweisung an ein Feld oder Element (Result.Feld := …,
+/// Result[I] := …), with X do, inherited in Funktionen und die alte Zuweisung
+/// an den Funktionsnamen. Ist der Graph unvollständig (asm, Syntaxfehler),
+/// gibt es ebenfalls keinen Treffer.
+///
+/// possibly-uninitialized prüft nur Variablen, die Delphi nicht selbst
+/// vorbelegt: einfache Typen (Konfidenz hoch) und T…-Typen wie Klassen und
+/// Records (Konfidenz mittel). string, Variant, Interfaces und dynamische
+/// Arrays sind verwaltet und werden übergangen.
+/// </remarks>
+unit Rules.Builtin.Flow;
 
 interface
 
@@ -108,7 +110,9 @@ uses
 type
   TResultNotSetRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
@@ -117,7 +121,9 @@ type
 
   TUnreachableCodeRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
@@ -141,7 +147,9 @@ type
 
   TNoreturnReturnsRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
@@ -156,6 +164,7 @@ const
 /// <summary>Wird AName in ABlock so benutzt, dass der Kontrollfluss die Zuweisung nicht sieht?</summary>
 function HasOpaqueUse(ABlock: TSyntaxNode; const AName: string): Boolean;
 
+/// <summary>Trägt die 10 Regeln dieses Bereichs in ARegistry ein.</summary>
 procedure RegisterFlowRules(const ARegistry: TRuleRegistry);
 
 implementation

@@ -1,10 +1,12 @@
-﻿unit Rules.Builtin.Flow.DestructorNotNilSafe;
-
-// Regel destructor-not-nil-safe aus Rules.Builtin.Flow (#269): Wirft der Konstruktor, ruft Delphi den
-// Destruktor mit den Feldern auf, die bis dahin gesetzt sind. Ein Zugriff FFeld.X, FFeld[…] oder FFeld^ im
-// Destruktor (oder in einer privaten Methode, die nur er aufruft) auf ein Feld, das dann noch nil sein kann,
-// stürzt ab und verdeckt die eigentliche Exception. Assigned(FFeld) und FFeld &lt;&gt; nil davor schützen.
-// Korrektur: die Anweisung in if Assigned(FFeld) then einschließen.
+﻿/// <summary>Regel destructor-not-nil-safe: Destruktor benutzt Felder, die nil sein können.</summary>
+/// <remarks>
+/// Regel destructor-not-nil-safe aus Rules.Builtin.Flow (#269): Wirft der Konstruktor, ruft Delphi den
+/// Destruktor mit den Feldern auf, die bis dahin gesetzt sind. Ein Zugriff FFeld.X, FFeld[…] oder FFeld^ im
+/// Destruktor (oder in einer privaten Methode, die nur er aufruft) auf ein Feld, das dann noch nil sein kann,
+/// stürzt ab und verdeckt die eigentliche Exception. Assigned(FFeld) und FFeld &amp;lt;&amp;gt; nil davor schützen.
+/// Korrektur: die Anweisung in if Assigned(FFeld) then einschließen.
+/// </remarks>
+unit Rules.Builtin.Flow.DestructorNotNilSafe;
 
 interface
 
@@ -14,7 +16,9 @@ uses
 type
   TDestructorNotNilSafeRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

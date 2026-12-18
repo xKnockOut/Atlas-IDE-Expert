@@ -1,12 +1,14 @@
-﻿unit Rules.Builtin.Database.FieldNames;
-
-// Regel fieldbyname-not-selected (#3399): FieldByName('X'), Fields.FieldByName('X') und FieldValues['X'] auf einer
-// Datenmenge, deren SQL der Code sicher kennt und deren SELECT-Liste X nicht liefert, lösen EDatabaseError
-// "Field 'X' not found" aus. Das SQL kommt aus dem Code der Routine (TSqlTracking: SQL.Text := …, SQL.Clear und
-// SQL.Add, Open('…') mit Literalen, Konstanten und +) oder, wenn der Code es nirgends ändert, aus der Formulardatei
-// (SQL.Strings, CommandText). Persistente Felder der Formulardatei, auch berechnete und Lookup-Felder, zählen als
-// vorhanden. Still bei *, Ausdrücken ohne Namen, Makros, mehreren Anweisungen, SQL, das sich ändern kann, und
-// FindField (liefert nil).
+﻿/// <summary>Regel fieldbyname-not-selected: Feldname steht nicht in der SELECT-Liste der Datenmenge.</summary>
+/// <remarks>
+/// Regel fieldbyname-not-selected (#3399): FieldByName('X'), Fields.FieldByName('X') und FieldValues['X'] auf einer
+/// Datenmenge, deren SQL der Code sicher kennt und deren SELECT-Liste X nicht liefert, lösen EDatabaseError
+/// "Field 'X' not found" aus. Das SQL kommt aus dem Code der Routine (TSqlTracking: SQL.Text := …, SQL.Clear und
+/// SQL.Add, Open('…') mit Literalen, Konstanten und +) oder, wenn der Code es nirgends ändert, aus der Formulardatei
+/// (SQL.Strings, CommandText). Persistente Felder der Formulardatei, auch berechnete und Lookup-Felder, zählen als
+/// vorhanden. Still bei *, Ausdrücken ohne Namen, Makros, mehreren Anweisungen, SQL, das sich ändern kann, und
+/// FindField (liefert nil).
+/// </remarks>
+unit Rules.Builtin.Database.FieldNames;
 
 interface
 
@@ -20,7 +22,9 @@ const
 type
   TFieldByNameNotSelectedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
