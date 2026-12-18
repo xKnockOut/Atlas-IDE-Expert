@@ -1,30 +1,31 @@
-﻿unit Atlas.IDE.Base.Setup.Hosting.Checklist;
-
-// Einrichtung mit Prüfliste (#625) in der IDE:
-// - Sammelt im Hauptthread, was die Prüfungen brauchen (TAtlasSetupInput):
-//   Pfad und Phase des Servers, Version der IDE aus ihrem Registry-Schlüssel,
-//   Plattform des aktiven Projekts, Projekte der Gruppe, Error Insight und
-//   Atlas-Probleme, Belegung der Atlas-Tasten aus der Tastenkürzel-Übersicht
-//   (#520: alle Atlas-Tasten gegen Aktionen, Editor-Belegungen und andere
-//   Erweiterungen). Index je Projekt und
-//   Bibliotheks-Cache kommen aus der letzten Antwort von atlas.server.status,
-//   die das Statusfeld ohnehin alle 5 s im Hintergrund holt; die Prüfliste
-//   fragt den Server nie selbst und startet ihn nur auf Knopfdruck. Prozent
-//   je Projekt kommt live aus den $/progress-Meldungen (#2142).
-// - Fenster „Atlas-Einrichtung“ (nicht modal) aus Menü Atlas › „Einrichtung
-//   prüfen…“, Befehlspalette und Klick auf die Zeile im Statusfeld; es prüft
-//   alle 2 s neu, solange es offen ist. Die Knöpfe gehen über den Controller
-//   (Server-Pfad wählen und speichern, Server (neu) starten, Index neu
-//   aufbauen, Error Insight schalten, Tastenkonflikte öffnen).
-// - Beim IDE-Start (ui.setupChecklist): erster Start immer, sonst nur, solange
-//   ein Punkt fest gelb oder rot ist; Punkte im Gange (Server startet, Index
-//   wird aufgebaut) wartet der Start höchstens 2 Minuten ab.
-// - Zeile atlas.setup im Atlas-Statusfeld (#591): „Einrichtung: 5 von 6
-//   erledigt“, gelb solange unvollständig, Klick öffnet die Prüfliste. Die
-//   Zustandskachel (#754) liest dieselbe Zeile oder Progress/ShowWindow.
-// - Zeile atlas.indexGaps im Atlas-Statusfeld (#2993): „Index: 3 Units fehlen“, nur solange Units fehlen, die
-//   Projekt-Units einbinden; neutral (kein Fehler des Plugins), Klick öffnet die Prüfliste mit der Liste samt Gründen.
-// - „Bericht kopieren“ (#108): Ergebnis als Text ohne Pfade und Namen.
+﻿/// <summary>Einrichtung mit Prüfliste in der IDE: Eingaben sammeln, prüfen, Fenster und Zeile im Statusfeld.</summary>
+/// <remarks>
+/// Einrichtung mit Prüfliste (#625) in der IDE:
+/// - Sammelt im Hauptthread, was die Prüfungen brauchen (TAtlasSetupInput):
+///   Pfad und Phase des Servers, Version der IDE aus ihrem Registry-Schlüssel,
+///   Plattform des aktiven Projekts, Projekte der Gruppe, Error Insight und
+///   Atlas-Probleme, Belegung der Atlas-Tasten aus der Tastenkürzel-Übersicht
+///   (#520: alle Atlas-Tasten gegen Aktionen, Editor-Belegungen und andere
+///   Erweiterungen). Index je Projekt und
+///   Bibliotheks-Cache kommen aus der letzten Antwort von atlas.server.status,
+///   die das Statusfeld ohnehin alle 5 s im Hintergrund holt; die Prüfliste
+///   fragt den Server nie selbst und startet ihn nur auf Knopfdruck. Prozent
+///   je Projekt kommt live aus den $/progress-Meldungen (#2142).
+/// - Fenster „Atlas-Einrichtung“ (nicht modal) aus Menü Atlas › „Einrichtung
+///   prüfen…“, Befehlspalette und Klick auf die Zeile im Statusfeld; es prüft
+///   alle 2 s neu, solange es offen ist. Die Knöpfe gehen über den Controller
+///   (Server-Pfad wählen und speichern, Server (neu) starten, Index neu
+///   aufbauen, Error Insight schalten, Tastenkonflikte öffnen).
+/// - Beim IDE-Start (ui.setupChecklist): erster Start immer, sonst nur, solange
+///   ein Punkt fest gelb oder rot ist; Punkte im Gange (Server startet, Index
+///   wird aufgebaut) wartet der Start höchstens 2 Minuten ab.
+/// - Zeile atlas.setup im Atlas-Statusfeld (#591): „Einrichtung: 5 von 6
+///   erledigt“, gelb solange unvollständig, Klick öffnet die Prüfliste. Die
+///   Zustandskachel (#754) liest dieselbe Zeile oder Progress/ShowWindow.
+/// - Zeile atlas.indexGaps im Atlas-Statusfeld (#2993): „Index: 3 Units fehlen“, nur solange Units fehlen, die
+///   Projekt-Units einbinden; neutral (kein Fehler des Plugins), Klick öffnet die Prüfliste mit der Liste samt Gründen.
+/// - „Bericht kopieren“ (#108): Ergebnis als Text ohne Pfade und Namen.</remarks>
+unit Atlas.IDE.Base.Setup.Hosting.Checklist;
 
 interface
 
@@ -107,18 +108,31 @@ type
     FIdle: Integer;
     FLineAdded: Boolean;
     FShownVersion: Integer;
+    /// <summary>Takt: prüft bei offenem Fenster oder kurz nach dem Start öfter, sonst nur gelegentlich.</summary>
     procedure TimerTick(Sender: TObject);
+    /// <summary>Prüft neu und frischt Zeile und Fenster auf.</summary>
     procedure Refresh;
+    /// <summary>Frischt die Zeile im Statusfeld auf.</summary>
     procedure UpdateLine;
+    /// <summary>Frischt die Zeile mit der Zahl offener Punkte auf.</summary>
     procedure UpdateGapsLine;
+    /// <summary>Entfernt die Zeile mit der Zahl offener Punkte.</summary>
     procedure DropGapsLine;
+    /// <summary>Zeigt die Ergebnisse im Fenster; ohne AForce nur bei neuem Stand.</summary>
     procedure UpdateWindow(AForce: Boolean);
+    /// <summary>Führt die Behebung zu AResult aus und prüft danach neu.</summary>
     procedure Fix(const AResult: TAtlasSetupResult);
+    /// <summary>Kopiert den Bericht in die Zwischenablage.</summary>
     procedure CopyReport;
+    /// <summary>Speichert, ob das Fenster beim Start erscheint.</summary>
     class procedure SaveShowAtStart(AValue: Boolean); static;
+    /// <summary>Merkt, dass die Prüfliste gesehen wurde.</summary>
     class procedure MarkSeen; static;
+    /// <summary>Entscheidet nach dem Start, ob das Fenster erscheint.</summary>
     procedure DecideAtStart;
+    /// <summary>True, wenn das Fenster zu sehen ist.</summary>
     function WindowVisible: Boolean;
+    /// <summary>Taste zum Ausprobieren der Vervollständigung als Text.</summary>
     class function TryKey: string; static;
   public
     /// <summary>AEnvironment: Knöpfe in der IDE, ASnapshot: Zustand für die Prüfungen (beide aus
@@ -135,6 +149,7 @@ type
     class procedure RegisterCommands(const ARegistry: IAtlasCommandRegistry); static;
     /// <summary>Für die Zustandskachel (#754): grüne Punkte und alle; False vor der ersten Prüfung.</summary>
     function Progress(out ADone, ATotal: Integer): Boolean;
+    /// <summary>Ergebnisse der letzten Prüfung.</summary>
     function Results: TArray<TAtlasSetupResult>;
     /// <summary>Text von „Bericht kopieren“.</summary>
     function Report: string;

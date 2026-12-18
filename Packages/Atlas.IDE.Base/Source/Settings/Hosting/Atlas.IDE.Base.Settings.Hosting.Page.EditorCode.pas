@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Page.EditorCode;
-
-// Reiter „Editor“, zweiter Teil von Base: Austrittspunkte (#698), Fehlertext am Zeilenende (#509), Marken folgen der
-// Zeile (#1818), Kennzahlen und Aufgabenliste. Diese Einstellungen liest Base selbst; was nur die Editor-Funktionen
-// lesen (neu zugewiesene Variablen, Methodenreihenfolge, Übersichtsleiste, Kommentare, Anweisungen, Einfügemarken,
-// Code Lens), bringt das Modul Atlas.IDE.Editor als Abschnitt mit (#1455).
+﻿/// <summary>Reiter „Editor“, zweiter Teil von Base: Austrittspunkte, Fehlertext am Zeilenende, Kennzahlen und
+/// Aufgaben.</summary>
+/// <remarks>
+/// Reiter „Editor“, zweiter Teil von Base: Austrittspunkte (#698), Fehlertext am Zeilenende (#509), Marken folgen der
+/// Zeile (#1818), Kennzahlen und Aufgabenliste. Diese Einstellungen liest Base selbst; was nur die Editor-Funktionen
+/// lesen (neu zugewiesene Variablen, Methodenreihenfolge, Übersichtsleiste, Kommentare, Anweisungen, Einfügemarken,
+/// Code Lens), bringt das Modul Atlas.IDE.Editor als Abschnitt mit (#1455).</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Page.EditorCode;
 
 interface
 
@@ -20,6 +22,7 @@ type
     /// <summary>Fehlertext am Zeilenende (#509): aus, nur Fehler, Fehler und Warnungen, alle.</summary>
     FInlineDiagnostics: TAtlasChoiceBox;
   public
+    /// <summary>Baut den Teil des Reiters.</summary>
     procedure Build;
     procedure Load(const ASettings: TAtlasPluginSettings); override;
     procedure Save(var ASettings: TAtlasPluginSettings); override;

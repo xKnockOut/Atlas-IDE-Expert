@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Base.Setup.Hosting.Window;
-
-// Fenster „Atlas-Einrichtung“ (#625), reine VCL: oben
-// Titel und „5 von 6 erledigt“, darunter je Prüfung ein farbiger Punkt
-// (grün, gelb, rot), der Text, gedämpft die Einzelheit (z. B. „AtlasServer
-// 0.1.0“) und rechts der Knopf, der das Problem behebt oder erklärt. Unter
-// dem Index steht je Projekt der Gruppe eine Unterzeile mit ihrem Stand
-// (#619): Name, ein schmaler Balken und rechts Prozent und Stufe bzw.
-// „wartet“ (#2142). „Warum?“ zeigt die Erklärung im Fenster, „Ganze Liste“ zeigt sie und öffnet über OnFix den
-// Bericht aller Index-Lücken (#2993), die übrigen Knöpfe rufen
-// OnFix. Unten der Einstieg „Probier es aus: Strg+Leertaste in einer
-// Methode“, „Beim Start zeigen …“ (ui.setupChecklist), „Bericht kopieren“,
-// „Erneut prüfen“ und „Schließen“. Das Fenster ist nicht modal; es zeigt, was
-// SetResults bekommt, und schließt mit Esc. Texte in der Sprache der IDE aus
-// Befund und Werten der Prüfung (TAtlasSetupResult).
-// Basis ist TAtlasDialog: Dialogschrift, IDE-Thema an Knöpfen und Häkchen,
-// neue Farben bei jedem Themenwechsel. Die Breite lässt sich ziehen (Knöpfe
-// rechts, Hinweis bricht neu um), die Höhe folgt dem Inhalt; nach einem
-// Wechsel der Bildschirmauflösung ordnet das Fenster sich neu an.
+﻿/// <summary>Fenster „Atlas-Einrichtung“: je Prüfung Punkt, Text, Einzelheit und Knopf zum Beheben.</summary>
+/// <remarks>
+/// Fenster „Atlas-Einrichtung“ (#625), reine VCL: oben
+/// Titel und „5 von 6 erledigt“, darunter je Prüfung ein farbiger Punkt
+/// (grün, gelb, rot), der Text, gedämpft die Einzelheit (z. B. „AtlasServer
+/// 0.1.0“) und rechts der Knopf, der das Problem behebt oder erklärt. Unter
+/// dem Index steht je Projekt der Gruppe eine Unterzeile mit ihrem Stand
+/// (#619): Name, ein schmaler Balken und rechts Prozent und Stufe bzw.
+/// „wartet“ (#2142). „Warum?“ zeigt die Erklärung im Fenster, „Ganze Liste“ zeigt sie und öffnet über OnFix den
+/// Bericht aller Index-Lücken (#2993), die übrigen Knöpfe rufen
+/// OnFix. Unten der Einstieg „Probier es aus: Strg+Leertaste in einer
+/// Methode“, „Beim Start zeigen …“ (ui.setupChecklist), „Bericht kopieren“,
+/// „Erneut prüfen“ und „Schließen“. Das Fenster ist nicht modal; es zeigt, was
+/// SetResults bekommt, und schließt mit Esc. Texte in der Sprache der IDE aus
+/// Befund und Werten der Prüfung (TAtlasSetupResult).
+/// Basis ist TAtlasDialog: Dialogschrift, IDE-Thema an Knöpfen und Häkchen,
+/// neue Farben bei jedem Themenwechsel. Die Breite lässt sich ziehen (Knöpfe
+/// rechts, Hinweis bricht neu um), die Höhe folgt dem Inhalt; nach einem
+/// Wechsel der Bildschirmauflösung ordnet das Fenster sich neu an.</remarks>
+unit Atlas.IDE.Base.Setup.Hosting.Window;
 
 interface
 
@@ -49,6 +50,7 @@ type
     class function ProjectStatus(const AProject: TAtlasSetupProject): string; static;
     /// <summary>Füllung des Balkens in Prozent: fertig 100, im Aufbau sein Prozent, sonst -1 (kein Balken).</summary>
     class function ProjectBar(const AProject: TAtlasSetupProject): Integer; static;
+    /// <summary>Farbe des Punkts zum Stand des Projekts AProject.</summary>
     class function ProjectState(const AProject: TAtlasSetupProject): TAtlasStatusState; static;
     /// <summary>Beschriftung des Knopfs; '' für None.</summary>
     class function FixCaption(AFix: TAtlasSetupFix): string; static;
@@ -104,13 +106,19 @@ type
     /// <summary>Layout läuft; die Größenänderungen darin ordnen nicht erneut an.</summary>
     FArranging: Boolean;
     FEvents: TAtlasSetupEvents;
+    /// <summary>Knopf zum Beheben der Prüfung AIndex; nil ohne.</summary>
     function FixButton(AIndex: Integer): TButton;
+    /// <summary>Neuer Knopf ACaption in der Fußleiste.</summary>
     function NewButton(const ACaption: string): TButton;
+    /// <summary>Ordnet Zeilen und Knöpfe an.</summary>
     procedure Layout;
+    /// <summary>Knopf zum Beheben geklickt: meldet die Prüfung.</summary>
     procedure FixClick(Sender: TObject);
     /// <summary>Kopieren, Erneut prüfen und Schließen.</summary>
     procedure FooterClick(Sender: TObject);
+    /// <summary>Kästchen, ob das Fenster beim Start erscheint, geklickt.</summary>
     procedure ShowAtStartClick(Sender: TObject);
+    /// <summary>Schließen versteckt das Fenster nur.</summary>
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
   protected
     procedure Paint; override;
@@ -119,9 +127,11 @@ type
     /// <summary>Farben des neuen Themas holen und neu zeichnen.</summary>
     procedure ThemeChanged; override;
   public
+    /// <summary>Fenster in den Farben AColors.</summary>
     constructor CreateSetup(AOwner: TComponent; const AColors: TAtlasColors);
     /// <summary>Prüfungen setzen (auch bei offenem Fenster); Knöpfe und Höhe folgen.</summary>
     procedure SetResults(const AResults: TArray<TAtlasSetupResult>);
+    /// <summary>Übernimmt die Farben AColors.</summary>
     procedure SetColors(const AColors: TAtlasColors);
     /// <summary>Taste für den Einstieg „Probier es aus“, z. B. „Strg+Leertaste“.</summary>
     procedure SetTryKey(const AKey: string);
@@ -129,19 +139,29 @@ type
     procedure SetShowAtStart(AValue: Boolean);
     /// <summary>Hinweis über der Fußzeile (Erklärung, „Bericht in der Zwischenablage“); '' blendet ihn aus.</summary>
     procedure ShowNote(const AText: string);
+    /// <summary>Gezeigte Ergebnisse.</summary>
     property Results: TArray<TAtlasSetupResult> read FResults;
+    /// <summary>Hinweis unten.</summary>
     property Note: string read FNote;
+    /// <summary>Taste zum Ausprobieren der Vervollständigung.</summary>
     property TryKey: string read FTryKey;
     /// <summary>Zum Testen: Knopf der Prüfung AIndex (unsichtbar ohne Knopf).</summary>
     property FixButtons[AIndex: Integer]: TButton read FixButton;
+    /// <summary>Knopf zum Kopieren des Berichts.</summary>
     property CopyButton: TButton read FParts.CopyButton;
+    /// <summary>Knopf zum erneuten Prüfen.</summary>
     property RecheckButton: TButton read FParts.RecheckButton;
+    /// <summary>Knopf zum Schließen.</summary>
     property CloseButton: TButton read FParts.CloseButton;
+    /// <summary>Kästchen, ob das Fenster beim Start erscheint.</summary>
     property ShowAtStartBox: TCheckBox read FParts.ShowAtStart;
     /// <summary>Knopf einer Prüfung außer „Warum?“ (das erklärt das Fenster selbst).</summary>
     property OnFix: TProc<TAtlasSetupResult> read FEvents.Fix write FEvents.Fix;
+    /// <summary>Kopiert den Bericht.</summary>
     property OnCopy: TProc read FEvents.Copy write FEvents.Copy;
+    /// <summary>Prüft erneut.</summary>
     property OnRecheck: TProc read FEvents.Recheck write FEvents.Recheck;
+    /// <summary>Wahl geändert, ob das Fenster beim Start erscheint.</summary>
     property OnShowAtStart: TProc<Boolean> read FEvents.ShowAtStart write FEvents.ShowAtStart;
   end;
 

@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Overview;
-
-// Übersicht „Atlas“ unter Tools › Optionen (#1903): oben der Stand der Packages (installiert, eingeschaltet),
-// darunter eine Suche über alle Einstellungen. Einen Hauptschalter für ganz Atlas gibt es nicht; die Code Insight
-// von Atlas schaltet Base › Allgemein, jedes Modul seinen Modulschalter. Ein Treffer nennt den Knoten, in dem die
-// Einstellung steht (Module › <Package> › <Bereich>). Die Einstellungen selbst stehen in den Knoten unter „Module“.
-// Reine VCL; den Namen eines Moduls zu seinem Schalter liefert die IDE-Schicht (OnModuleName).
-// Suche (#1884, settings.search): Rangfolge, Synonyme, Tippfehler und Zustand je Treffer aus
-// Atlas.Plugin.Settings.Search; nur installierte Packages (OnInstalled), Zustand nach OnSettings. Enter im Feld öffnet
-// den ersten Treffer. Treffer unter den globalen Server-Einstellungen (Dialog „Weitere globale Einstellungen“)
-// nennen Server und Seite und öffnen über OnOpenGlobal diesen Dialog.
+﻿/// <summary>Übersicht „Atlas“ unter Tools › Optionen: Stand der Packages und Suche über alle Einstellungen.</summary>
+/// <remarks>
+/// Übersicht „Atlas“ unter Tools › Optionen (#1903): oben der Stand der Packages (installiert, eingeschaltet),
+/// darunter eine Suche über alle Einstellungen. Einen Hauptschalter für ganz Atlas gibt es nicht; die Code Insight
+/// von Atlas schaltet Base › Allgemein, jedes Modul seinen Modulschalter. Ein Treffer nennt den Knoten, in dem die
+/// Einstellung steht (Module › &lt;Package&gt; › &lt;Bereich&gt;). Die Einstellungen selbst stehen in den Knoten unter
+/// „Module“. Reine VCL; den Namen eines Moduls zu seinem Schalter liefert die IDE-Schicht (OnModuleName).
+/// Suche (#1884, settings.search): Rangfolge, Synonyme, Tippfehler und Zustand je Treffer aus
+/// Atlas.Plugin.Settings.Search; nur installierte Packages (OnInstalled), Zustand nach OnSettings. Enter im Feld öffnet
+/// den ersten Treffer. Treffer unter den globalen Server-Einstellungen (Dialog „Weitere globale Einstellungen“)
+/// nennen Server und Seite und öffnen über OnOpenGlobal diesen Dialog.</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Overview;
 
 interface
 
@@ -43,13 +44,21 @@ type
     FSearchCaption: TLabel;
     FOnInstalled: TAtlasModuleInstalled;
     FOnSettings: TFunc<TAtlasPluginSettings>;
+    /// <summary>Enter in der Suche: öffnet den ersten Treffer.</summary>
     procedure SearchKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Text des Treffers AHit mit Pfad.</summary>
     function HitText(const AHit: TAtlasSettingHit): string;
+    /// <summary>Treffer geklickt: öffnet seine Seite.</summary>
     procedure HitClick(Sender: TObject);
+    /// <summary>Verweis geklickt: öffnet die Übersicht der Packages.</summary>
     procedure PackagesClick(Sender: TObject);
+    /// <summary>Macht ALabel zum Verweis.</summary>
     class procedure MakeLink(ALabel: TLabel); static;
+    /// <summary>Setzt AControl mit der Höhe AHeight an ATop und rückt ATop weiter.</summary>
     procedure AddRow(var ATop: Integer; AControl: TControl; AHeight: Integer);
+    /// <summary>Suchtext geändert: zeigt die Treffer neu.</summary>
     procedure SearchChange(Sender: TObject);
+    /// <summary>Anzeigename des Moduls zum Schalter ASwitch.</summary>
     function ModuleName(const ASwitch: string): string;
   public
     constructor Create(AOwner: TComponent); override;
@@ -64,9 +73,11 @@ type
     function HitTexts: TArray<string>;
     /// <summary>Zum Testen: Klick auf den Treffer AIndex bzw. auf die Zeile der Packages.</summary>
     procedure ClickHit(AIndex: Integer);
+    /// <summary>Wie ein Klick auf den Verweis der Packages.</summary>
     procedure ClickPackages;
     /// <summary>Suche zeigen bzw. verbergen (settings.search, #1884).</summary>
     procedure SetSearchAvailable(AValue: Boolean);
+    /// <summary>Anzeigename eines Moduls zu seinem Schalter.</summary>
     property OnModuleName: TFunc<string, string> read FOnModuleName write FOnModuleName;
     /// <summary>Ist das Package mit diesem Modulschalter installiert? nil = alle.</summary>
     property OnInstalled: TAtlasModuleInstalled read FOnInstalled write FOnInstalled;

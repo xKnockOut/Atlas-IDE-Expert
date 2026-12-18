@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Base.UnitProfile.Hosting.Service;
-
-// Reiter „Atlas“ unter dem Editor (#2654), Gastgeber:
-// - Unteransicht: meldet beim Start mit editor.unitTab eine INTACustomEditorSubView bei IOTAEditorViewServices an
-//   (Reiter neben Code, Design und Verlauf) und beim Abbau wieder ab. Handles nimmt nur Pascal-Dateien
-//   (TAtlasUnitProfileLayout.ProfileFile, auch die .dpr/.dpk, für die die IDE die .dproj nennt) und nur mit
-//   editor.unitTab; die IDE legt je Editorfenster einen TAtlasUnitProfileFrame an.
-// - Abschnitte: alle IAtlasUnitProfileSection aus der Registry, geordnet und gefiltert nach editor.unitTab.sections.
-//   Display (Reiter gezeigt) lädt sie in den Frame; Hide und ViewClosed leeren ihn, späte Antworten fallen weg.
-// - Ändert sich die Registry (Abschnitt dazu oder weg, Modul entladen), vergisst jeder Frame sofort seine
-//   Abschnitte (Modulregel 3) und lädt mit der neuen Liste; danach ruft nichts mehr ein zurückgezogenes Modul.
-// - Doppelklick springt über TAtlasIdeNavigation.GoToLocation; der Knopf eines Blocks ruft Act des Abschnitts.
-// - Fehler zählt die Sicherung TAtlasFeature.UnitProfile; löst sie aus, zeigt der Reiter nichts mehr.
-// Nur im Hauptthread.
+﻿/// <summary>Reiter „Atlas“ unter dem Editor, Gastgeber: Unteransicht anmelden und Abschnitte der Module
+/// laden.</summary>
+/// <remarks>
+/// Reiter „Atlas“ unter dem Editor (#2654), Gastgeber:
+/// - Unteransicht: meldet beim Start mit editor.unitTab eine INTACustomEditorSubView bei IOTAEditorViewServices an
+///   (Reiter neben Code, Design und Verlauf) und beim Abbau wieder ab. Handles nimmt nur Pascal-Dateien
+///   (TAtlasUnitProfileLayout.ProfileFile, auch die .dpr/.dpk, für die die IDE die .dproj nennt) und nur mit
+///   editor.unitTab; die IDE legt je Editorfenster einen TAtlasUnitProfileFrame an.
+/// - Abschnitte: alle IAtlasUnitProfileSection aus der Registry, geordnet und gefiltert nach editor.unitTab.sections.
+///   Display (Reiter gezeigt) lädt sie in den Frame; Hide und ViewClosed leeren ihn, späte Antworten fallen weg.
+/// - Ändert sich die Registry (Abschnitt dazu oder weg, Modul entladen), vergisst jeder Frame sofort seine
+///   Abschnitte (Modulregel 3) und lädt mit der neuen Liste; danach ruft nichts mehr ein zurückgezogenes Modul.
+/// - Doppelklick springt über TAtlasIdeNavigation.GoToLocation; der Knopf eines Blocks ruft Act des Abschnitts.
+/// - Fehler zählt die Sicherung TAtlasFeature.UnitProfile; löst sie aus, zeigt der Reiter nichts mehr.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.UnitProfile.Hosting.Service;
 
 interface
 
@@ -45,13 +47,18 @@ type
     FView: IInterface;
     FViewHandle: Pointer;
     FWatch: IAtlasRegistration;
+    /// <summary>Meldet die Unteransicht bei der IDE an, wenn der Reiter eingeschaltet ist.</summary>
     procedure RegisterView;
+    /// <summary>Meldet die Unteransicht ab.</summary>
     procedure UnregisterView;
+    /// <summary>Abschnitte geändert: jeden Frame leeren und neu laden.</summary>
     procedure SectionsChanged;
+    /// <summary>„Aktualisieren“ im Frame ASender: lädt seine Datei neu.</summary>
     procedure FrameRefresh(ASender: TObject);
   protected
     procedure Notification(AComponent: TComponent; AOperation: TOperation); override;
   public
+    /// <summary>Gastgeber mit den Haken AHooks.</summary>
     constructor Create(const AHooks: TAtlasUnitProfileHooks); reintroduce;
     destructor Destroy; override;
     /// <summary>Gezeigte Abschnitte in ihrer Reihenfolge; leer ohne Module oder mit abgewählten.</summary>
@@ -60,8 +67,11 @@ type
     procedure Adopt(AFrame: TAtlasUnitProfileFrame);
     /// <summary>AFrame zeigt die Unit AFileName.</summary>
     procedure Display(AFrame: TAtlasUnitProfileFrame; const AFileName: string);
+    /// <summary>Legt den Gastgeber an, falls noch keiner läuft.</summary>
     class procedure Start(const AHooks: TAtlasUnitProfileHooks); static;
+    /// <summary>Gibt den Gastgeber frei.</summary>
     class procedure Stop; static;
+    /// <summary>True, solange der Gastgeber läuft.</summary>
     class function Started: Boolean; static;
     /// <summary>Laufender Dienst; nil vor Start und nach Stop.</summary>
     class function Instance: TAtlasIdeUnitProfile; static;

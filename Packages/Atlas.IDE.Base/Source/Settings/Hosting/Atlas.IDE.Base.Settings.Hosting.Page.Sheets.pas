@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Page.Sheets;
-
-// Bausteine der Optionsseite „Atlas“ (#227): Reiter je Bereich mit rollbarem Inhalt und die Zeilen darin
-// (Kontrollkästchen, Zahl, Auswahl, Taste, Textzeile, Überschrift, Hinweis, Feldzeile mit Knöpfen). Unterste Stufe
-// der Klassenkette der Seite; die Teile der Seite bauen ihre Elemente über diese Methoden.
+﻿/// <summary>Bausteine der Optionsseite „Atlas“: Reiter mit rollbarem Inhalt und die Zeilen darin.</summary>
+/// <remarks>
+/// Bausteine der Optionsseite „Atlas“ (#227): Reiter je Bereich mit rollbarem Inhalt und die Zeilen darin
+/// (Kontrollkästchen, Zahl, Auswahl, Taste, Textzeile, Überschrift, Hinweis, Feldzeile mit Knöpfen). Unterste Stufe
+/// der Klassenkette der Seite; die Teile der Seite bauen ihre Elemente über diese Methoden.</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Page.Sheets;
 
 interface
 
@@ -64,17 +65,22 @@ type
     function ListReady(AControl: TWinControl): Boolean;
     /// <summary>Neuer Reiter; die folgenden Add… setzen ihre Elemente darauf.</summary>
     procedure AddSheet(AId: TAtlasSettingsTextId);
+    /// <summary>Neuer Reiter ACaption mit rollbarem Inhalt.</summary>
     procedure AddSheetCaption(const ACaption: string);
     /// <summary>Weitere Elemente auf den vorhandenen Reiter AIndex, unter die vorhandenen (Abschnitte der Module).
     /// </summary>
     procedure ContinueSheet(AIndex: Integer);
+    /// <summary>Neues Kästchen ACaption; langer Text bricht um.</summary>
     function AddCheck(const ACaption: string): TCheckBox;
     /// <summary>Zeile der Höhe AHeight in logischen Pixeln (96 dpi); skaliert wird hier.</summary>
     function AddPanel(AHeight: Integer): TWinControl;
+    /// <summary>Neues Zahlenfeld ACaption.</summary>
     function AddNumber(const ACaption: string): TEdit;
+    /// <summary>Neue Auswahl ACaption mit AItems.</summary>
     function AddChoice(const ACaption: string; const AItems: array of string): TAtlasChoiceBox;
     /// <summary>Fett gesetzte Überschrift eines Abschnitts.</summary>
     procedure AddTitle(AId: TAtlasSettingsTextId);
+    /// <summary>Neue Überschrift ACaption.</summary>
     procedure AddTitleText(const ACaption: string);
     /// <summary>Kürzel ohne eigenen Vorrang; der gilt für die Gruppe (#399). Palette und Prüfung stehen auf der
     /// Seite „Tastenkonflikte“ (#494).</summary>
@@ -106,6 +112,7 @@ type
     function AddTextLine(const ACaption: string): TEdit;
     /// <summary>Reiter und ihr Inhalt in der Reihenfolge des Aufbaus.</summary>
     property Sheets: TArray<TTabSheet> read FSheets;
+    /// <summary>Rollbare Inhalte der Reiter.</summary>
     property Boxes: TArray<TScrollBox> read FBoxes;
   end;
 

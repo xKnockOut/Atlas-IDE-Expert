@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.OptionsDialog;
-
-// Tools › Optionen der IDE aus Atlas heraus öffnen und darin springen (#628,
-// #1903): Dialog über IOTAEnvironmentOptions140.EditOptions auf einer Seite
-// öffnen, sonst über Aktion bzw. Menüpunkt „Optionen…“; im offenen Dialog den
-// Knoten Atlas › … wählen. Der sichtbare Baum des Dialogs ist in Delphi 13 kein
-// TCustomTreeView, sondern ein Virtual Tree (#3501), und legt Unterknoten erst beim
-// Aufklappen an. Gesucht wird in sichtbaren TCustomTreeView, dann in sichtbaren
-// Virtual Trees, zuletzt in verdeckten Bäumen. Nur im Hauptthread.
+﻿/// <summary>Tools › Optionen der IDE aus Atlas heraus öffnen und darin zu einem Knoten springen.</summary>
+/// <remarks>
+/// Tools › Optionen der IDE aus Atlas heraus öffnen und darin springen (#628,
+/// #1903): Dialog über IOTAEnvironmentOptions140.EditOptions auf einer Seite
+/// öffnen, sonst über Aktion bzw. Menüpunkt „Optionen…“; im offenen Dialog den
+/// Knoten Atlas › … wählen. Der sichtbare Baum des Dialogs ist in Delphi 13 kein
+/// TCustomTreeView, sondern ein Virtual Tree (#3501), und legt Unterknoten erst beim
+/// Aufklappen an. Gesucht wird in sichtbaren TCustomTreeView, dann in sichtbaren
+/// Virtual Trees, zuletzt in verdeckten Bäumen. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.OptionsDialog;
 
 interface
 
@@ -26,12 +27,15 @@ type
     FTimer: TTimer;
     FTries: Integer;
     FPending: TFunc<Boolean>;
+    /// <summary>Takt: versucht den Knoten zu wählen, bis es klappt oder die Versuche aufgebraucht sind.</summary>
     procedure Tick(Sender: TObject);
   public
     /// <summary>APending: Ist noch eine Einstellung zum Zeigen vorgemerkt? Sonst hört die Suche auf.</summary>
     constructor Create(const APending: TFunc<Boolean>);
     destructor Destroy; override;
+    /// <summary>Startet die Versuche.</summary>
     procedure Start;
+    /// <summary>Hält die Versuche an.</summary>
     procedure Stop;
     /// <summary>Navigationsbaum des Dialogs unter AParent (nicht der einer Seite); nil ohne.</summary>
     class function FindTree(AParent: TWinControl): TCustomTreeView; static;

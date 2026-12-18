@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Page.Build;
-
-// Reiter „Compiler“: Probleme im Editor und Aktion nach dem Speichern (#398, #548). Module bauen ihre Einstellungen
-// zum Compiler als Abschnitte in diesen Reiter (#1455).
+﻿/// <summary>Reiter „Compiler“: Probleme im Editor und Aktion nach dem Speichern.</summary>
+/// <remarks>
+/// Reiter „Compiler“: Probleme im Editor und Aktion nach dem Speichern (#398, #548). Module bauen ihre Einstellungen
+/// zum Compiler als Abschnitte in diesen Reiter (#1455).</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Page.Build;
 
 interface
 
@@ -17,6 +18,7 @@ type
   private
     FAfterSave: TAtlasChoiceBox;
   public
+    /// <summary>Baut den Reiter.</summary>
     procedure Build;
     procedure Load(const ASettings: TAtlasPluginSettings); override;
     procedure Save(var ASettings: TAtlasPluginSettings); override;

@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.RuleChecksNotice;
-
-// Hinweis „Prüfregeln sind aus“ (#1454) in der IDE: Ein IDE-Notifier meldet
-// geöffnete Projekte und Projektgruppen; legt die nächste atlas.json darüber
-// Prüfregeln fest, ist das Modul Prüfregeln (ruleChecks.enabled) aber aus,
-// kommt einmal je atlas.json und Sitzung ein Hinweis mit „Prüfregeln
-// einschalten“ (Quelle ruleChecks der Benachrichtigungszentrale). Der Knopf
-// schaltet wie der Schnellschalter um (TAtlasIdeQuickToggles). Gehört zum
-// Kern, nicht zum Modul Prüfregeln: Er meldet sich gerade, wenn das Modul aus
-// ist. Beim Start gilt ein schon geladenes Projekt als eben geöffnet.
+﻿/// <summary>Hinweis „Prüfregeln sind aus“: geöffnete Projekte prüfen und das Modul Prüfregeln anbieten.</summary>
+/// <remarks>
+/// Hinweis „Prüfregeln sind aus“ (#1454) in der IDE: Ein IDE-Notifier meldet
+/// geöffnete Projekte und Projektgruppen; legt die nächste atlas.json darüber
+/// Prüfregeln fest, ist das Modul Prüfregeln (ruleChecks.enabled) aber aus,
+/// kommt einmal je atlas.json und Sitzung ein Hinweis mit „Prüfregeln
+/// einschalten“ (Quelle ruleChecks der Benachrichtigungszentrale). Der Knopf
+/// schaltet wie der Schnellschalter um (TAtlasIdeQuickToggles). Gehört zum
+/// Kern, nicht zum Modul Prüfregeln: Er meldet sich gerade, wenn das Modul aus
+/// ist. Beim Start gilt ein schon geladenes Projekt als eben geöffnet.</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.RuleChecksNotice;
 
 interface
 
@@ -24,8 +25,11 @@ type
     private
       FOwner: TAtlasIdeRuleChecksNotice;
     public
+      /// <summary>IOTAIDENotifier: Bei einem geöffneten Projekt nachsehen, ob es Prüfregeln festlegt.</summary>
       procedure FileNotification(NotifyCode: TOTAFileNotification; const FileName: string; var Cancel: Boolean);
+      /// <summary>IOTAIDENotifier: vor dem Compilieren; hier nichts zu tun.</summary>
       procedure BeforeCompile(const Project: IOTAProject; var Cancel: Boolean); overload;
+      /// <summary>IOTAIDENotifier: nach dem Compilieren; hier nichts zu tun.</summary>
       procedure AfterCompile(Succeeded: Boolean); overload;
     end;
   private
@@ -34,12 +38,19 @@ type
     FNotifierRef: IOTAIDENotifier;
     FNotifierIndex: Integer;
     FToast: TAtlasNoticeWindow;
+    /// <summary>Projekt AFileName geöffnet: zeigt den Hinweis, wenn es Prüfregeln festlegt und das Modul aus
+    /// ist.</summary>
     procedure Opened(const AFileName: string);
+    /// <summary>Zeigt den Hinweis zum Projekt AProjectFile.</summary>
     procedure Show(const AProjectFile: string);
+    /// <summary>True für Projekt- und Gruppendateien.</summary>
     class function IsProjectFile(const AFileName: string): Boolean; static;
+    /// <summary>True, wenn die Datei AFileName existiert.</summary>
     class function ConfigExists(const AFileName: string): Boolean; static;
+    /// <summary>Schaltet das Modul Prüfregeln ein, falls es noch aus ist.</summary>
     class procedure TurnOn; static;
   public
+    /// <summary>Meldet den Notifier bei der IDE an.</summary>
     constructor Create;
     destructor Destroy; override;
   end;

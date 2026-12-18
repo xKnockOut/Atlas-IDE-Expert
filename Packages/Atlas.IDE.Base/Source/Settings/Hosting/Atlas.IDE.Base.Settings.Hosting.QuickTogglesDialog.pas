@@ -1,28 +1,29 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.QuickTogglesDialog;
-
-// Fenster der Schnellschalter (#604) im Stil der Atlas-Popups (#411), wie das
-// Fenster des Statusfelds (#591): oben „Atlas · Schnellschalter“, darunter
-// die Schalter nach Seiten gruppiert, je Zeile ein Kästchen, die Beschriftung
-// und rechts „Projekt“ (atlas.json setzt den Wert) bzw. „Sitzung“ (gilt nur
-// für diese Sitzung). Unten „Alles aus für diese Sitzung“ bzw. „Alles wieder
-// an“. Ein Klick oder Leertaste schaltet; das Fenster bleibt offen und zeigt
-// danach, was SetItems bekommt. Schalter mit Projektwert schließen vorher das
-// Fenster, weil die IDE-Schicht nachfragt, wo die Änderung gelten soll. Esc
-// oder ein Klick daneben schließt. Das Fenster kennt keine Einstellung selbst:
-// neue Schalter im Katalog erscheinen ohne Änderung hier.
-// Gruppen lassen sich ein- und ausklappen: Klick, Leertaste oder Enter auf der
-// Überschrift. Eingeklappt zeigt sie die Zahl ihrer Schalter. Der Zustand gilt
-// für die IDE-Sitzung (class var), das Fenster öffnet wie zuletzt verlassen.
-// Damit das Fenster handlich bleibt: beim ersten Öffnen nur die erste Seite
-// offen, Aufklappen schließt die anderen (Akkordeon), höchstens 80 % der
-// Arbeitsfläche hoch; darüber Bildlauf mit Mausrad und Pfeiltasten, rechts ein
-// schmaler Balken.
-// Basis ist TAtlasPopupForm: ohne Rahmen, mit Schatten und Dialogschrift,
-// IDE-Thema am Knopf (ThemedControls) und neue Farben bei jedem
-// Themenwechsel, solange das Fenster offen ist.
-// Aufbau: Zeilen und Ein-/Ausklappen in TAtlasQuickToggleRows, Bildlauf in
-// TAtlasQuickToggleScroll, Maße und Zeichnen in Hilfsrecords im
-// Implementationsteil (TToggleGeometry, TTogglePainter).
+﻿/// <summary>Fenster der Schnellschalter im Stil der Atlas-Popups, nach Seiten gruppiert.</summary>
+/// <remarks>
+/// Fenster der Schnellschalter (#604) im Stil der Atlas-Popups (#411), wie das
+/// Fenster des Statusfelds (#591): oben „Atlas · Schnellschalter“, darunter
+/// die Schalter nach Seiten gruppiert, je Zeile ein Kästchen, die Beschriftung
+/// und rechts „Projekt“ (atlas.json setzt den Wert) bzw. „Sitzung“ (gilt nur
+/// für diese Sitzung). Unten „Alles aus für diese Sitzung“ bzw. „Alles wieder
+/// an“. Ein Klick oder Leertaste schaltet; das Fenster bleibt offen und zeigt
+/// danach, was SetItems bekommt. Schalter mit Projektwert schließen vorher das
+/// Fenster, weil die IDE-Schicht nachfragt, wo die Änderung gelten soll. Esc
+/// oder ein Klick daneben schließt. Das Fenster kennt keine Einstellung selbst:
+/// neue Schalter im Katalog erscheinen ohne Änderung hier.
+/// Gruppen lassen sich ein- und ausklappen: Klick, Leertaste oder Enter auf der
+/// Überschrift. Eingeklappt zeigt sie die Zahl ihrer Schalter. Der Zustand gilt
+/// für die IDE-Sitzung (class var), das Fenster öffnet wie zuletzt verlassen.
+/// Damit das Fenster handlich bleibt: beim ersten Öffnen nur die erste Seite
+/// offen, Aufklappen schließt die anderen (Akkordeon), höchstens 80 % der
+/// Arbeitsfläche hoch; darüber Bildlauf mit Mausrad und Pfeiltasten, rechts ein
+/// schmaler Balken.
+/// Basis ist TAtlasPopupForm: ohne Rahmen, mit Schatten und Dialogschrift,
+/// IDE-Thema am Knopf (ThemedControls) und neue Farben bei jedem
+/// Themenwechsel, solange das Fenster offen ist.
+/// Aufbau: Zeilen und Ein-/Ausklappen in TAtlasQuickToggleRows, Bildlauf in
+/// TAtlasQuickToggleScroll, Maße und Zeichnen in Hilfsrecords im
+/// Implementationsteil (TToggleGeometry, TTogglePainter).</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.QuickTogglesDialog;
 
 interface
 
@@ -55,7 +56,9 @@ type
   private
     FItems: TArray<TAtlasQuickToggleItem>;
     FRows: TArray<TAtlasQuickToggleRow>;
+    /// <summary>Hängt die Überschrift der Seite APage an.</summary>
     procedure AddPage(const APage: string);
+    /// <summary>Hängt die Zeile des Schalters AIndex an.</summary>
     procedure AddToggle(AIndex: Integer);
   public
     /// <summary>Zeilen aus AItems bilden; beim ersten Mal in der Sitzung ist nur die erste Seite offen.</summary>
@@ -63,15 +66,19 @@ type
     /// <summary>Seite APage ein- bzw. ausklappen (Aufklappen schließt die anderen) und die Zeilen neu bilden;
     /// Ergebnis ist die Zeile ihrer Überschrift, -1 ohne.</summary>
     function ToggleGroup(const APage: string): Integer;
+    /// <summary>Zahl der Zeilen.</summary>
     function Count: Integer;
+    /// <summary>Text der Zeile ARow.</summary>
     function Text(ARow: Integer): string;
     /// <summary>Index des Schalters der Zeile; -1 bei einer Überschrift.</summary>
     function Item(ARow: Integer): Integer;
+    /// <summary>Zeile ARow.</summary>
     function Row(ARow: Integer): TAtlasQuickToggleRow;
     /// <summary>ARow ist eine Zeile mit Schalter.</summary>
     function IsToggle(ARow: Integer): Boolean;
     /// <summary>Schalter der Zeile ARow (nur bei IsToggle).</summary>
     function ToggleOf(ARow: Integer): TAtlasQuickToggleItem;
+    /// <summary>True, wenn die Seite APage zugeklappt ist.</summary>
     class function IsCollapsed(const APage: string): Boolean; static;
     /// <summary>Alle Gruppen ausklappen (Tests).</summary>
     class procedure ExpandAll; static;
@@ -109,15 +116,23 @@ type
     /// <summary>Maus über dem Symbol „Einstellung öffnen“ dieser Zeile; -1 ohne.</summary>
     FHotOpen: Integer;
     FAnchor: TPoint;
+    /// <summary>Öffnet die Einstellung der Zeile ARow und schließt das Fenster.</summary>
     procedure OpenRow(ARow: Integer);
+    /// <summary>Rechnet Breite und Höhe nach den Zeilen.</summary>
     procedure Layout;
+    /// <summary>Bewegt die Auswahl um ADelta Zeilen.</summary>
     procedure MoveHot(ADelta: Integer);
     /// <summary>Unterkante am Anker, aber nie über den oberen Rand der Arbeitsfläche hinaus.</summary>
     procedure PlaceAboveAnchor;
+    /// <summary>Schaltet die Zeile ARow um; eine Überschrift klappt ihre Gruppe.</summary>
     procedure ToggleRow(ARow: Integer);
+    /// <summary>Klappt die Gruppe APage und rollt sie nach oben.</summary>
     procedure ToggleGroup(const APage: string);
+    /// <summary>Knopf: schaltet alles aus.</summary>
     procedure AllClick(Sender: TObject);
+    /// <summary>Maus hat das Fenster verlassen.</summary>
     procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
+    /// <summary>Pfeiltasten und Tab bewegen die Auswahl statt des Fokus.</summary>
     procedure CMDialogKey(var Message: TCMDialogKey); message CM_DIALOGKEY;
   protected
     procedure Deactivate; override;
@@ -127,6 +142,7 @@ type
     procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
     function DoMouseWheel(Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint): Boolean; override;
   public
+    /// <summary>Fenster in den Farben AColors.</summary>
     constructor CreateToggles(AOwner: TComponent; const AColors: TAtlasColors);
     /// <summary>Schalter und „Alles aus“ neu setzen (auch bei offenem Fenster).</summary>
     procedure SetItems(const AItems: TArray<TAtlasQuickToggleItem>; AAllOff: Boolean);
@@ -138,7 +154,9 @@ type
     procedure ClickOpen(ARow: Integer);
     /// <summary>Zeilen samt Überschriften (Tests).</summary>
     property Rows: TAtlasQuickToggleRows read FRows;
+    /// <summary>Knopf, der alles ausschaltet.</summary>
     property AllButton: TButton read FAllButton;
+    /// <summary>Hervorgehobene Zeile.</summary>
     property HotRow: Integer read FHot;
     /// <summary>Schalter umschalten; bei Projektwerten erst nach dem Schließen.</summary>
     property OnToggle: TProc<TAtlasQuickToggleItem> read FEvents.Toggle write FEvents.Toggle;

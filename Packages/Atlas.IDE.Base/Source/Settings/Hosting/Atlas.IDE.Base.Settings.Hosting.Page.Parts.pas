@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Page.Parts;
-
-// Teile der Optionsseite „Atlas“ (#227) je Bereich: legt sie in der Reihenfolge der Reiter an und baut ihre
-// Elemente. Die Seite selbst kennt nur den Ablauf (Bindung, Abschnitte der Module, Baum). Base baut nur seine
-// eigenen Einstellungen; die der Module (Debugger, Tests, Suche …) bringen die Module als Abschnitte mit (#1456).
+﻿/// <summary>Teile der Optionsseite „Atlas“ je Bereich, in der Reihenfolge der Reiter.</summary>
+/// <remarks>
+/// Teile der Optionsseite „Atlas“ (#227) je Bereich: legt sie in der Reihenfolge der Reiter an und baut ihre
+/// Elemente. Die Seite selbst kennt nur den Ablauf (Bindung, Abschnitte der Module, Baum). Base baut nur seine
+/// eigenen Einstellungen; die der Module (Debugger, Tests, Suche …) bringen die Module als Abschnitte mit (#1456).
+/// </remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Page.Parts;
 
 interface
 
@@ -12,6 +14,7 @@ uses
 type
   TAtlasSettingsPageParts = class
   private
+    /// <summary>Legt die Teile von Base auf APage an.</summary>
     class procedure CreateParts(APage: TAtlasSettingsPageHost); static;
   public
     /// <summary>Legt die Teile der Bereiche auf APage an und baut ihre Reiter in der Reihenfolge der Seite.</summary>
