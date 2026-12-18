@@ -1,4 +1,7 @@
-﻿unit Atlas.Debug.Attributes;
+﻿/// <summary>Attribute AtlasDebugDisplay und AtlasDebugChildren für die eigene Wertdarstellung beim Debuggen mit
+/// Atlas (#854). Vorlage zum Kopieren ins eigene Projekt; Atlas liest die Attribute aus dem Quelltext, zur Laufzeit
+/// tun sie nichts.</summary>
+unit Atlas.Debug.Attributes;
 
 // Attribute für die eigene Wertdarstellung beim Debuggen mit Atlas (#854).
 // Diese Unit ins eigene Projekt kopieren (oder ihren Ordner in den Suchpfad
@@ -26,7 +29,10 @@ type
   private
     FTemplate: string;
   public
+    /// <summary>Attribut mit der Vorlage ATemplate, etwa '{Name}, {Ort} (Nr {Nr})'.</summary>
     constructor Create(const ATemplate: string);
+    /// <summary>Vorlage wie im Konstruktor übergeben; die Platzhalter in geschweiften Klammern setzt Atlas beim
+    /// Debuggen ein.</summary>
     property Template: string read FTemplate;
   end;
 
@@ -35,7 +41,9 @@ type
   private
     FNames: string;
   public
+    /// <summary>Attribut mit den Namen der Unterelemente, kommagetrennt wie 'Name, Ort, Saldo'.</summary>
     constructor Create(const ANames: string);
+    /// <summary>Namen der Unterelemente wie im Konstruktor übergeben, kommagetrennt und nicht zerlegt.</summary>
     property Names: string read FNames;
   end;
 

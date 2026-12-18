@@ -1,4 +1,7 @@
-﻿unit Atlas.Testing.Approval;
+﻿/// <summary>Vergleichsdateien für DUnitX-Tests („Approval“, #1881): TApproval.Verify prüft ein Ergebnis gegen eine
+/// gespeicherte approved-Datei und legt bei Abweichung eine received-Datei daneben. Vorlage zum Kopieren ins
+/// Testprojekt, frei verwendbar unter der MIT-Lizenz.</summary>
+unit Atlas.Testing.Approval;
 
 // Vergleichsdateien für DUnitX-Tests („Approval“, #1881). Für Exporte, Berichte,
 // erzeugten Code oder JSON: das Ergebnis gegen eine gespeicherte Datei prüfen

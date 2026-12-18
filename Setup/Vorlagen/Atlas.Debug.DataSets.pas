@@ -1,4 +1,7 @@
-﻿unit Atlas.Debug.DataSets;
+﻿/// <summary>Hilfsfunktionen, mit denen Atlas beim Debuggen die Tabelle einer Datenmenge liest (AtlasDataSetRows,
+/// eine Seite in einer Auswertung) und Werte ändert (AtlasDataSetSetValue), #3024. Vorlage zum Kopieren ins eigene
+/// Projekt, am besten nur in Debug-Builds; ohne sie liest Atlas langsamer über einzelne Auswertungen.</summary>
+unit Atlas.Debug.DataSets;
 
 // Hilfsfunktionen für die Tabelle einer Datenmenge beim Debuggen mit Atlas
 // (#3024, Knopf „Table“ im Fenster „Atlas: Auswerten“). Freiwillig: Ohne

@@ -1,4 +1,7 @@
-﻿unit Atlas.Testing.Properties;
+﻿/// <summary>Eigenschaftsbasierte Tests für DUnitX (#2629): Erzeuger (Gen), Prüfen mit Verkleinern auf den
+/// kleinsten fehlschlagenden Fall (TProperty.Check) und festgehaltene Fälle (TProperty.Pin). Vorlage zum Kopieren
+/// ins Testprojekt, frei verwendbar unter der MIT-Lizenz.</summary>
+unit Atlas.Testing.Properties;
 
 // Eigenschaftsbasierte Tests für DUnitX (#2629), nach dem Vorbild von QuickCheck, Hypothesis und FsCheck: Statt fester
 // Beispiele beschreibt ein Test eine Eigenschaft, die für alle Eingaben gelten soll, und diese Unit erzeugt viele
@@ -54,6 +57,8 @@ type
   private
     FState: UInt64;
   public
+    /// <summary>Beginnt die Folge zum Startwert ASeed; derselbe Startwert ergibt dieselbe Folge. Negative Werte
+    /// gelten bitweise als UInt64.</summary>
     constructor Create(ASeed: Int64);
     /// <summary>Nächste 64 Bit.</summary>
     function Next: UInt64;
@@ -91,11 +96,17 @@ type
     FShrink: TShrinkFunc<T>;
     FShow: TShowFunc<T>;
   public
+    /// <summary>Erzeuger mit dem Typnamen ATypeName (für Meldung und [TestCase]) und den drei Methodenreferenzen;
+    /// AShrink und AShow dürfen nil sein.</summary>
     constructor Create(const ATypeName: string; const AGenerate: TGenerateFunc<T>; const AShrink: TShrinkFunc<T>;
       const AShow: TShowFunc<T>);
+    /// <inheritdoc/>
     function Generate(ARandom: TPropertyRandom; ASize: Integer): T;
+    /// <summary>Kleinere Werte aus AShrink; ohne AShrink (nil) keine, dann verkleinert Check nicht.</summary>
     function Shrink(const AValue: T): TArray<T>;
+    /// <summary>AValue als Pascal-Ausdruck aus AShow; ohne AShow (nil) ''.</summary>
     function Show(const AValue: T): string;
+    /// <inheritdoc/>
     function TypeName: string;
   end;
 
@@ -105,11 +116,17 @@ type
     FElement: IGen<T>;
     FMaxLen: Integer;
   public
+    /// <summary>Erzeuger für Felder mit höchstens AMaxLen Elementen, die AElement erzeugt.</summary>
     constructor Create(const AElement: IGen<T>; AMaxLen: Integer);
+    /// <summary>Neues Feld: Länge zufällig von 0 bis AMaxLen * ASize div 100 (mindestens bis 1), die Elemente
+    /// erzeugt der Elementerzeuger mit demselben ASize.</summary>
     function Generate(ARandom: TPropertyRandom; ASize: Integer): TArray<T>;
     /// <summary>Leer, ohne Teilstücke, dann je ein Element kleiner.</summary>
     function Shrink(const AValue: TArray<T>): TArray<TArray<T>>;
+    /// <summary>AValue als Pascal-Ausdruck: 'nil' für ein leeres Feld, sonst Create des Feldtyps (siehe TypeName)
+    /// mit den Elementen, wie der Elementerzeuger sie zeigt.</summary>
     function Show(const AValue: TArray<T>): string;
+    /// <inheritdoc/>
     function TypeName: string;
   end;
 
@@ -119,6 +136,8 @@ type
     class var FValue: T;
     class var FHas: Boolean;
   public
+    /// <summary>Hält AValue als Fall für den Typ T fest und ersetzt einen schon festgehaltenen; Take gibt ihn
+    /// einmal heraus. Klassenvariablen, nicht threadsicher.</summary>
     class procedure Put(const AValue: T); static;
     /// <summary>Gibt den Fall und hält ihn danach nicht mehr fest.</summary>
     class function Take(out AValue: T): Boolean; static;
@@ -164,6 +183,7 @@ type
     class function Int(AMin, AMax: Integer): IGen<Integer>; overload; static;
     /// <summary>Ganzzahlen von -1000 bis 1000.</summary>
     class function Int: IGen<Integer>; overload; static;
+    /// <summary>Wahrheitswerte, je zur Hälfte True und False; True verkleinert zu False.</summary>
     class function Bool: IGen<Boolean>; static;
     /// <summary>Eine der Zeichenketten aus AValues; verkleinert wird zur ersten hin.</summary>
     class function OneOf(const AValues: array of string): IGen<string>; overload; static;
@@ -224,11 +244,19 @@ type
     /// <summary>Obergrenze für die Zeit beim Verkleinern in Millisekunden.</summary>
     class var ShrinkLimitMs: Integer;
   private
+    /// <summary>Startwert des Laufs: ASeed, sonst Seed, sonst die Umgebungsvariable ATLAS_PROPERTY_SEED, sonst
+    /// zufällig von 1 bis 999999999. Nie 0.</summary>
     class function SeedFor(ASeed: Int64): Int64; static;
+    /// <summary>True, wenn die Eigenschaft für AValue False liefert oder eine Ausnahme auslöst; AProblem nennt dann
+    /// Klasse und Text der Ausnahme, sonst ''.</summary>
     class function Fails<T>(const AProperty: TPropertyFunc<T>; const AValue: T; out AProblem: string): Boolean; static;
+    /// <summary>Verkleinert AOutcome.Original: nimmt je Schritt den ersten kleineren Kandidaten, der noch fehlschlägt,
+    /// bis keiner mehr fehlschlägt oder MaxShrinkTries bzw. ShrinkLimitMs erreicht ist. Schreibt Smallest, Problem
+    /// und Shrinks in AOutcome.</summary>
     class procedure Smaller<T>(const AGen: IGen<T>; const AProperty: TPropertyFunc<T>;
       var AOutcome: TPropertyOutcome<T>); static;
   public
+    /// <summary>Vorgaben der Grenzen: TimeLimitMs 30000, MaxShrinkTries 5000, ShrinkLimitMs 15000.</summary>
     class constructor Create;
     /// <summary>Prüft die Eigenschaft ARuns-mal und liefert das Ergebnis, ohne Assert.Fail aufzurufen.</summary>
     class function Run<T>(const AGen: IGen<T>; ARuns: Integer; const AProperty: TPropertyFunc<T>;
