@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Tests.Testing.Host;
-
-// Dienste von Base für das Feature Testing (#3093): Meldungsansicht, Warnung, laufende Sitzung, Serverbefehle und
-// -anfragen, Compile-Ereignisse, Popup-Fläche und Befehle. Das Feature sieht den IDE-Teil von Base nicht; die Shell
-// des Moduls setzt die Dienste beim Anmelden (Use) und nimmt sie beim Abmelden zurück (Default, Modulregel 3). Ohne
-// Dienste tut jeder Aufruf nichts bzw. liefert nil, False oder eine leere Fläche.
+﻿/// <summary>Dienste von Base für das Feature Testing: Meldungen, Sitzung, Serverbefehle, Ereignisse und
+/// Befehle.</summary>
+/// <remarks>
+/// Dienste von Base für das Feature Testing (#3093): Meldungsansicht, Warnung, laufende Sitzung, Serverbefehle und
+/// -anfragen, Compile-Ereignisse, Popup-Fläche und Befehle. Das Feature sieht den IDE-Teil von Base nicht; die Shell
+/// des Moduls setzt die Dienste beim Anmelden (Use) und nimmt sie beim Abmelden zurück (Default, Modulregel 3). Ohne
+/// Dienste tut jeder Aufruf nichts bzw. liefert nil, False oder eine leere Fläche.</remarks>
+unit Atlas.IDE.Tests.Testing.Host;
 
 interface
 
@@ -34,6 +36,7 @@ type
     ParamsJson: string;
     TimeoutMs: Cardinal;
     Cancelled: TFunc<Boolean>;
+    /// <summary>Anfrage AMethod mit AParamsJson, Zeitgrenze ATimeoutMs und Abbruchfrage ACancelled.</summary>
     class function Create(const AMethod, AParamsJson: string; ATimeoutMs: Cardinal;
       const ACancelled: TFunc<Boolean>): TAtlasTestsServerRequest; static;
   end;
@@ -114,6 +117,7 @@ type
   private
     /// <summary>Ergebnis von AFunc; ADefault, wenn nicht gesetzt.</summary>
     class function Ask<T>(const AFunc: TFunc<T>; const ADefault: T): T; static;
+    /// <summary>Ergebnis von AFunc für AArg; ADefault, wenn nicht gesetzt.</summary>
     class function AskWith<T>(const AFunc: TFunc<string, T>; const AArg: string; const ADefault: T): T; static;
   public
     /// <summary>Dienste setzen (Shell beim Anmelden); Default(TAtlasTestsHostServices) beim Abmelden.</summary>

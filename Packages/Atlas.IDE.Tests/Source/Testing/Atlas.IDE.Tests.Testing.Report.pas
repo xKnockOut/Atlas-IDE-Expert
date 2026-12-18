@@ -1,28 +1,30 @@
-﻿unit Atlas.IDE.Tests.Testing.Report;
-
-// Das Ende eines Testlaufs (#69), aus Atlas.IDE.Tests.Testing.Runner gelöst: Was nach dem Lauf der Test-EXE geschieht.
-// - Ergebnis: fehlgeschlagene Tests als Probleme an der Testmethode bzw. an der fehlgeschlagenen Anweisung
-//   (tests.failureAtAssert, #1771; Haken OnProblems → Problem-Speicher, Quelle DUnitX), Zusammenfassung und je
-//   Fehlschlag eine anklickbare Zeile in der Meldungsansicht (Gruppe Atlas), Abschnitt "tests" der Projekt-
-//   Zusammenfassung (Haken OnFinished, #592, #763, mit den langsamsten Tests #1772) und der Stand je Test für die Code
-//   Lens (Atlas.IDE.Tests.Testing.ResultBook).
-// - Nach jedem gemeldeten Lauf ruft der Bericht den Haken OnReported (Stand der Tests für veraltete Ergebnisse, #1770,
-//   Atlas.IDE.Tests.Testing.StaleTracker).
-// - Das Ende jedes Laufs mit Bericht, ohne Bericht oder nach der Zeitgrenze geht an die Ausgabe (Ended, #2467: Fenster
-//   „Atlas-Tests“ bei Fehlschlägen).
-// - Lecks je Test (tests.leaks, #1774): Ein Test, den der Bericht nur wegen eines Lecks als fehlgeschlagen nennt, gilt
-//   als bestanden mit Leck (Atlas.IDE.Tests.Testing.Leaks); Warnung am Methodenkopf und eine Zeile mit Anzahl und
-//   Bytes in der Meldungsansicht. Lecks am Programmende aus dem Bericht von FastMM bzw. der Ausgabe des Programms:
-//   eine Zeile mit Namen und Anzahl.
-// - Zeitgrenze je Test (#2397): Ein Lauf, in dem ein Test die Grenze überschritt, meldet die Ergebnisse vor dem Hänger
-//   wie einen Bericht (Teilbericht aus der Seitendatei des Atlas-Loggers) und merkt den Hänger je Testprojekt.
-// - Zuletzt rote Tests zuerst (tests.failedFirst, #2401): Bei „Alle Tests“ plant BeginAll einen kurzen ersten Lauf nur
-//   mit den zuletzt roten Tests (--run wie „Fehlgeschlagene erneut ausführen“); sein Ergebnis erscheint sofort, danach
-//   läuft der Rest ohne sie (Finish meldet, dass der Rest zu starten ist). Beide Teile ergeben einen Stand
-//   (Atlas.IDE.Tests.Testing.FailedFirst): Marken, Statusleiste, Zusammenfassung und Verlauf der wackelnden Tests
-//   zählen jeden Test einmal. Der Umweg lohnt sich erst, wenn der letzte Lauf aller Tests (in dieser Sitzung
-//   gemessen) lange genug dauerte. CancelRest beendet den Rest; die Ergebnisse des ersten Teils bleiben.
-// Haken statt Imports: Probleme, Zusammenfassung und Teststand sind andere Features; die Composition verbindet sie.
+﻿/// <summary>Das Ende eines Testlaufs: Probleme, Zusammenfassung, Meldungen und Haken nach dem Lauf.</summary>
+/// <remarks>
+/// Das Ende eines Testlaufs (#69), aus Atlas.IDE.Tests.Testing.Runner gelöst: Was nach dem Lauf der Test-EXE geschieht.
+/// - Ergebnis: fehlgeschlagene Tests als Probleme an der Testmethode bzw. an der fehlgeschlagenen Anweisung
+///   (tests.failureAtAssert, #1771; Haken OnProblems → Problem-Speicher, Quelle DUnitX), Zusammenfassung und je
+///   Fehlschlag eine anklickbare Zeile in der Meldungsansicht (Gruppe Atlas), Abschnitt "tests" der Projekt-
+///   Zusammenfassung (Haken OnFinished, #592, #763, mit den langsamsten Tests #1772) und der Stand je Test für die Code
+///   Lens (Atlas.IDE.Tests.Testing.ResultBook).
+/// - Nach jedem gemeldeten Lauf ruft der Bericht den Haken OnReported (Stand der Tests für veraltete Ergebnisse, #1770,
+///   Atlas.IDE.Tests.Testing.StaleTracker).
+/// - Das Ende jedes Laufs mit Bericht, ohne Bericht oder nach der Zeitgrenze geht an die Ausgabe (Ended, #2467: Fenster
+///   „Atlas-Tests“ bei Fehlschlägen).
+/// - Lecks je Test (tests.leaks, #1774): Ein Test, den der Bericht nur wegen eines Lecks als fehlgeschlagen nennt, gilt
+///   als bestanden mit Leck (Atlas.IDE.Tests.Testing.Leaks); Warnung am Methodenkopf und eine Zeile mit Anzahl und
+///   Bytes in der Meldungsansicht. Lecks am Programmende aus dem Bericht von FastMM bzw. der Ausgabe des Programms:
+///   eine Zeile mit Namen und Anzahl.
+/// - Zeitgrenze je Test (#2397): Ein Lauf, in dem ein Test die Grenze überschritt, meldet die Ergebnisse vor dem Hänger
+///   wie einen Bericht (Teilbericht aus der Seitendatei des Atlas-Loggers) und merkt den Hänger je Testprojekt.
+/// - Zuletzt rote Tests zuerst (tests.failedFirst, #2401): Bei „Alle Tests“ plant BeginAll einen kurzen ersten Lauf nur
+///   mit den zuletzt roten Tests (--run wie „Fehlgeschlagene erneut ausführen“); sein Ergebnis erscheint sofort, danach
+///   läuft der Rest ohne sie (Finish meldet, dass der Rest zu starten ist). Beide Teile ergeben einen Stand
+///   (Atlas.IDE.Tests.Testing.FailedFirst): Marken, Statusleiste, Zusammenfassung und Verlauf der wackelnden Tests
+///   zählen jeden Test einmal. Der Umweg lohnt sich erst, wenn der letzte Lauf aller Tests (in dieser Sitzung
+///   gemessen) lange genug dauerte. CancelRest beendet den Rest; die Ergebnisse des ersten Teils bleiben.
+/// Haken statt Imports: Probleme, Zusammenfassung und Teststand sind andere Features; die Composition verbindet
+/// sie.</remarks>
+unit Atlas.IDE.Tests.Testing.Report;
 
 interface
 
@@ -121,9 +123,13 @@ type
     /// <summary>Ergebnisse je Test (voller Name) aller Läufe dieser Sitzung (#2403: Ziel von „Debuggen bis zum
     /// Fehlschlag“).</summary>
     function Cases: TArray<TTestCaseResult>;
+    /// <summary>Fehlschläge als Probleme übergeben.</summary>
     property OnProblems: TAtlasTestsProblemsProc read FOnProblems write FOnProblems;
+    /// <summary>Lauf ist beendet (Zusammenfassung).</summary>
     property OnFinished: TAtlasTestsFinishedProc read FOnFinished write FOnFinished;
+    /// <summary>Namen der im letzten Lauf des Projekts fehlgeschlagenen Tests.</summary>
     property OnLastFailed: TFunc<string, TArray<string>> read FOnLastFailed write FOnLastFailed;
+    /// <summary>Lauf mit Bericht ist gemeldet.</summary>
     property OnReported: TAtlasTestsReportedProc read FOnReported write FOnReported;
   end;
 

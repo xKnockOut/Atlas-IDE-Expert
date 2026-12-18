@@ -1,27 +1,28 @@
-﻿unit Atlas.IDE.Tests.Testing.Series;
-
-// Tests mehrfach oder in zufälliger Reihenfolge ausführen (#1782), ohne VCL,
-// Windows und Open Tools API:
-// - DUnitX hält sich bei --run weder an wiederholte Namen noch an deren
-//   Reihenfolge: Der Filter wählt nur aus, die Fixtures laufen sortiert, die
-//   Tests einer Fixture in der Reihenfolge ihrer Deklaration. Eine Serie
-//   besteht darum aus mehreren Starts des Testprogramms nacheinander:
-//   - Mehrfach: N Starts mit denselben Namen.
-//   - Zufällige Reihenfolge: die Tests der Fixture einzeln (je Test bzw. Fall
-//     ein Start) in der Reihenfolge, die der Startwert ergibt. So fällt ein
-//     Test auf, der nur nach einem anderen besteht, und einer, der an
-//     Zuständen außerhalb des Prozesses (Dateien, Datenbank, Registry) hängt,
-//     die ein anderer hinterlässt.
-// - Mischen: Fisher-Yates mit dem Generator von Park und Miller (minstd,
-//   Faktor 48271); dieselben Namen und derselbe Startwert ergeben unter
-//   Delphi und FPC dieselbe Reihenfolge („Mit dieser Reihenfolge erneut“).
-// - Auswertung: Ein Start gilt als bestanden, wenn keiner seiner Tests
-//   fehlschlug; dazu je Test bestanden und rot über alle Starts und die
-//   Beschriftung der Marke („20× ausgeführt · 18 bestanden, 2 rot“).
-// - Benchmark (#2622): Aufwärmläufe und Läufe mit denselben Namen, je Test zusätzlich die Dauer aus dem Bericht
-//   (Millisekunden) der Läufe nach dem Aufwärmen; Median und Vergleich in Atlas.IDE.Tests.Testing.Benchmark.
-// - Spuren (#2625): je Schritt eine Gruppe von Namen (eine Fixture bzw. alle des Laufs); zwischen den Starten nimmt
-//   Atlas.IDE.Tests.Testing.TracesRun den Stand der überwachten Orte (Atlas.IDE.Tests.Testing.Traces).
+﻿/// <summary>Tests mehrfach oder in zufälliger Reihenfolge ausführen ohne VCL: Starts der Serie und Zählung.</summary>
+/// <remarks>
+/// Tests mehrfach oder in zufälliger Reihenfolge ausführen (#1782), ohne VCL,
+/// Windows und Open Tools API:
+/// - DUnitX hält sich bei --run weder an wiederholte Namen noch an deren
+///   Reihenfolge: Der Filter wählt nur aus, die Fixtures laufen sortiert, die
+///   Tests einer Fixture in der Reihenfolge ihrer Deklaration. Eine Serie
+///   besteht darum aus mehreren Starts des Testprogramms nacheinander:
+///   - Mehrfach: N Starts mit denselben Namen.
+///   - Zufällige Reihenfolge: die Tests der Fixture einzeln (je Test bzw. Fall
+///     ein Start) in der Reihenfolge, die der Startwert ergibt. So fällt ein
+///     Test auf, der nur nach einem anderen besteht, und einer, der an
+///     Zuständen außerhalb des Prozesses (Dateien, Datenbank, Registry) hängt,
+///     die ein anderer hinterlässt.
+/// - Mischen: Fisher-Yates mit dem Generator von Park und Miller (minstd,
+///   Faktor 48271); dieselben Namen und derselbe Startwert ergeben unter
+///   Delphi und FPC dieselbe Reihenfolge („Mit dieser Reihenfolge erneut“).
+/// - Auswertung: Ein Start gilt als bestanden, wenn keiner seiner Tests
+///   fehlschlug; dazu je Test bestanden und rot über alle Starts und die
+///   Beschriftung der Marke („20× ausgeführt · 18 bestanden, 2 rot“).
+/// - Benchmark (#2622): Aufwärmläufe und Läufe mit denselben Namen, je Test zusätzlich die Dauer aus dem Bericht
+///   (Millisekunden) der Läufe nach dem Aufwärmen; Median und Vergleich in Atlas.IDE.Tests.Testing.Benchmark.
+/// - Spuren (#2625): je Schritt eine Gruppe von Namen (eine Fixture bzw. alle des Laufs); zwischen den Starten nimmt
+///   Atlas.IDE.Tests.Testing.TracesRun den Stand der überwachten Orte (Atlas.IDE.Tests.Testing.Traces).</remarks>
+unit Atlas.IDE.Tests.Testing.Series;
 
 interface
 
@@ -45,6 +46,7 @@ type
     Method: string;
     /// <summary>'' = alle Fälle bzw. kein [TestCase].</summary>
     CaseName: string;
+    /// <summary>Gegenstand der Serie aus Unit, Fixture, Methode und Fall (leer = alle Fälle).</summary>
     class function Make(const AUnitName, AFixture, AMethod, ACaseName: string): TAtlasTestSeriesSubject; static;
     /// <summary>Dieselbe Marke (ohne Groß- und Kleinschreibung)?</summary>
     function Matches(const AOther: TAtlasTestSeriesSubject): Boolean;
@@ -77,8 +79,11 @@ type
   /// <summary>Eine Serie von Starts des Testprogramms.</summary>
   TAtlasTestSeries = record
   private
+    /// <summary>Index des Tests AFullName in der Zählung; -1 ohne.</summary>
     function IndexOfTest(const AFullName: string): Integer;
+    /// <summary>Index des Tests AFullName; fehlt er, wird er angelegt.</summary>
     function TallyOf(const AFullName: string): Integer;
+    /// <summary>Ergebnis ACase mitzählen; AMeasured: Dauer in die Messung aufnehmen.</summary>
     procedure CountCase(const ACase: TTestCaseResult; AMeasured: Boolean);
   public
     Kind: TAtlasTestSeriesKind;

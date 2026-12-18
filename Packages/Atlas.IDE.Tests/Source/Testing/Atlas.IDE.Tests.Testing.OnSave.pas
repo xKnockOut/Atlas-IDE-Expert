@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Tests.Testing.OnSave;
-
-// Betroffene Tests nach dem Speichern im Hintergrund (#1775, tests.onSave),
-// ohne VCL und Open Tools API:
-// - Welche Dateien zählen: Units, Formulare und Include-Dateien (dieselben,
-//   die der Server für betroffene Tests zuordnet, #1353).
-// - Warteschlange: Speichern während eines Laufs (Ermitteln, Bauen, Testen)
-//   sammelt die Dateien; nach dem Lauf folgt höchstens ein weiterer mit allen
-//   bis dahin gespeicherten. Ein Lauf wird nie abgebrochen.
-// - Sperrgründe: Schalter aus, Debug-Sitzung, Build, anderer Testlauf.
-// - Entscheidung nach dem Ermitteln: keine Tests, zu viele (über
-//   tests.onSave.max) bzw. alle nötig, sonst laufen sie.
+﻿/// <summary>Betroffene Tests nach dem Speichern ohne VCL: welche Dateien zählen, Warteschlange und Sperren.</summary>
+/// <remarks>
+/// Betroffene Tests nach dem Speichern im Hintergrund (#1775, tests.onSave),
+/// ohne VCL und Open Tools API:
+/// - Welche Dateien zählen: Units, Formulare und Include-Dateien (dieselben,
+///   die der Server für betroffene Tests zuordnet, #1353).
+/// - Warteschlange: Speichern während eines Laufs (Ermitteln, Bauen, Testen)
+///   sammelt die Dateien; nach dem Lauf folgt höchstens ein weiterer mit allen
+///   bis dahin gespeicherten. Ein Lauf wird nie abgebrochen.
+/// - Sperrgründe: Schalter aus, Debug-Sitzung, Build, anderer Testlauf.
+/// - Entscheidung nach dem Ermitteln: keine Tests, zu viele (über
+///   tests.onSave.max) bzw. alle nötig, sonst laufen sie.</remarks>
+unit Atlas.IDE.Tests.Testing.OnSave;
 
 interface
 
@@ -49,7 +50,9 @@ type
     function Finish: Boolean;
     /// <summary>Wartende Dateien verwerfen (Schalter aus); ein Lauf im Gange bleibt.</summary>
     procedure Clear;
+    /// <summary>Läuft gerade ein Lauf?</summary>
     property Active: Boolean read FActive;
+    /// <summary>Gespeicherte Dateien, die auf den nächsten Lauf warten.</summary>
     property Pending: TArray<string> read FPending;
   end;
 

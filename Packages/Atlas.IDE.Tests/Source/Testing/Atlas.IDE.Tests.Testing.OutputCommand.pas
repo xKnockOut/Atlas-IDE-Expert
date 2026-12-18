@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Tests.Testing.OutputCommand;
-
-// Gemeinsamer Unterbau der Befehle, die den Server im Hintergrund fragen und die Antwort in die Meldungsansicht
-// schreiben („Ungetestete Methoden des Projekts“, #1783, „Was läuft durch diesen Test?“, #2627): die Ausgabe, den
-// Scope des Moduls und der Stand, an dem eine späte Antwort erkennt, dass der Befehl gegangen ist (Regel 3: nach dem
-// Abmelden erreicht nichts mehr das Modul).
+﻿/// <summary>Unterbau der Befehle, die den Server im Hintergrund fragen und in die Meldungsansicht schreiben.</summary>
+/// <remarks>
+/// Gemeinsamer Unterbau der Befehle, die den Server im Hintergrund fragen und die Antwort in die Meldungsansicht
+/// schreiben („Ungetestete Methoden des Projekts“, #1783, „Was läuft durch diesen Test?“, #2627): die Ausgabe, den
+/// Scope des Moduls und der Stand, an dem eine späte Antwort erkennt, dass der Befehl gegangen ist (Regel 3: nach dem
+/// Abmelden erreicht nichts mehr das Modul).</remarks>
+unit Atlas.IDE.Tests.Testing.OutputCommand;
 
 interface
 
@@ -19,7 +20,9 @@ type
     FAlive: Boolean;
     FBusy: Boolean;
   public
+    /// <summary>Lebt der Befehl noch (Modul angemeldet)?</summary>
     property Alive: Boolean read FAlive write FAlive;
+    /// <summary>Wartet der Befehl auf eine Antwort?</summary>
     property Busy: Boolean read FBusy write FBusy;
   end;
 

@@ -1,32 +1,33 @@
-﻿unit Atlas.IDE.Tests.Testing.SeriesRun;
-
-// Tests mehrfach oder in zufälliger Reihenfolge ausführen (#1782) in der IDE:
-// - Befehle „Test am Cursor N-mal ausführen …“ (Anzahl vorbelegt mit
-//   tests.repeat.count), „Tests der Klasse in zufälliger Reihenfolge
-//   ausführen“, „Mit dieser Reihenfolge erneut ausführen“ und „Testserie
-//   abbrechen“ (Kontextmenü einer Testunit, Palette); dieselben Einträge im
-//   Kontextmenü des Fensters „Atlas-Tests“ (Atlas.IDE.Tests.Testing.ExplorerController).
-// - Ablauf: Testprojekt wie beim Ausführen (ResolveProject, fragt bei
-//   mehreren einmal), dann die Starts der Serie (Atlas.IDE.Tests.Testing.Series)
-//   nacheinander als Läufe im Hintergrund (TAtlasIdeTests.RunQuiet): Der
-//   erste baut wie mit „Vor den Tests bauen“, die übrigen nehmen die
-//   vorhandene EXE. Jeder Lauf meldet sich wie sonst (Probleme, Code Lens,
-//   Fenster, Verlauf über OnReported); sein Ende kommt über SendNextEndTo der
-//   Ausgabe.
-// - Abbrechen: TAtlasIdeTestStop, den der Prozessläufer der Composition
-//   abfragt; der laufende Prozess endet sofort.
-// - Ergebnis: Zeilen in der Meldungsansicht (Gruppe Atlas) mit den Zahlen,
-//   bei zufälliger Reihenfolge mit Startwert und Reihenfolge, je Test mit
-//   Fehlschlag Anzahl und letzte Meldung; an der Marke der Serie (Haken
-//   Series der Lens) bis zum nächsten Lauf.
-// - Benchmark (#2622): Measure startet eine Serie mit Aufwärmlauf (TAtlasTestSeries.Benchmarking) auf demselben
-//   Weg; am Ende übergibt der Ablauf die Serie an den Aufrufer (Atlas.IDE.Tests.Testing.BenchmarkRun), der die
-//   Dauern auswertet. Die Marke zeigt er selbst; „Testserie abbrechen“ gilt auch hier.
-// - Spuren (#2625): Trace startet eine Serie mit einem Start je Fixture (oder einem für den ganzen Lauf) und ruft vor
-//   dem ersten und nach jedem Start den Haken ABetween (Atlas.IDE.Tests.Testing.TracesRun): Er nimmt den Stand der
-//   überwachten Orte und setzt die Serie über AProceed fort, auch später im Hauptthread; „Testserie abbrechen“ gilt
-//   auch hier. Am Ende bekommt der Aufrufer die Serie wie beim Benchmark.
-// Nur im Hauptthread.
+﻿/// <summary>Tests mehrfach oder in zufälliger Reihenfolge in der IDE ausführen: Befehle, Starts und Ergebnis.</summary>
+/// <remarks>
+/// Tests mehrfach oder in zufälliger Reihenfolge ausführen (#1782) in der IDE:
+/// - Befehle „Test am Cursor N-mal ausführen …“ (Anzahl vorbelegt mit
+///   tests.repeat.count), „Tests der Klasse in zufälliger Reihenfolge
+///   ausführen“, „Mit dieser Reihenfolge erneut ausführen“ und „Testserie
+///   abbrechen“ (Kontextmenü einer Testunit, Palette); dieselben Einträge im
+///   Kontextmenü des Fensters „Atlas-Tests“ (Atlas.IDE.Tests.Testing.ExplorerController).
+/// - Ablauf: Testprojekt wie beim Ausführen (ResolveProject, fragt bei
+///   mehreren einmal), dann die Starts der Serie (Atlas.IDE.Tests.Testing.Series)
+///   nacheinander als Läufe im Hintergrund (TAtlasIdeTests.RunQuiet): Der
+///   erste baut wie mit „Vor den Tests bauen“, die übrigen nehmen die
+///   vorhandene EXE. Jeder Lauf meldet sich wie sonst (Probleme, Code Lens,
+///   Fenster, Verlauf über OnReported); sein Ende kommt über SendNextEndTo der
+///   Ausgabe.
+/// - Abbrechen: TAtlasIdeTestStop, den der Prozessläufer der Composition
+///   abfragt; der laufende Prozess endet sofort.
+/// - Ergebnis: Zeilen in der Meldungsansicht (Gruppe Atlas) mit den Zahlen,
+///   bei zufälliger Reihenfolge mit Startwert und Reihenfolge, je Test mit
+///   Fehlschlag Anzahl und letzte Meldung; an der Marke der Serie (Haken
+///   Series der Lens) bis zum nächsten Lauf.
+/// - Benchmark (#2622): Measure startet eine Serie mit Aufwärmlauf (TAtlasTestSeries.Benchmarking) auf demselben
+///   Weg; am Ende übergibt der Ablauf die Serie an den Aufrufer (Atlas.IDE.Tests.Testing.BenchmarkRun), der die
+///   Dauern auswertet. Die Marke zeigt er selbst; „Testserie abbrechen“ gilt auch hier.
+/// - Spuren (#2625): Trace startet eine Serie mit einem Start je Fixture (oder einem für den ganzen Lauf) und ruft vor
+///   dem ersten und nach jedem Start den Haken ABetween (Atlas.IDE.Tests.Testing.TracesRun): Er nimmt den Stand der
+///   überwachten Orte und setzt die Serie über AProceed fort, auch später im Hauptthread; „Testserie abbrechen“ gilt
+///   auch hier. Am Ende bekommt der Aufrufer die Serie wie beim Benchmark.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Tests.Testing.SeriesRun;
 
 interface
 
@@ -55,6 +56,7 @@ type
     /// <summary>Den Abbruch wünschen, wenn ARunning (etwas läuft); sonst meldet ATests, dass nichts zu beenden ist.
     /// </summary>
     procedure Cancel(ARunning: Boolean; ATests: TAtlasIdeTests);
+    /// <summary>Wurde das Abbrechen gewünscht?</summary>
     property Requested: Boolean read FRequested write FRequested;
   end;
 
@@ -85,16 +87,23 @@ type
     FOnFinished: TAtlasTestSeriesFinished;
     /// <summary>Spuren: bekommt das Wort vor dem ersten und nach jedem Start; nil für alle anderen.</summary>
     FBetween: TAtlasTestSeriesBetween;
+    /// <summary>Serie ASeries für AFileName starten; AOnFinished bekommt das Ergebnis, ABetween läuft zwischen den
+    /// Starts.</summary>
     procedure Launch(const AFileName: string; const ASeries: TAtlasTestSeries;
       const AOnFinished: TAtlasTestSeriesFinished; const ABetween: TAtlasTestSeriesBetween);
+    /// <summary>Beginn der Serie in der Meldungsansicht melden (Spuren melden ihn selbst).</summary>
     procedure Started;
     /// <summary>Nächster Schritt: bei Spuren erst der Haken, sonst gleich Proceed.</summary>
     procedure Advance;
     /// <summary>Nächster Start bzw. Ende der Serie.</summary>
     procedure Proceed;
+    /// <summary>Nächsten Start der Serie still ausführen; nur der erste baut.</summary>
     procedure Step;
+    /// <summary>Ende AEnd eines Starts zählen und den nächsten starten bzw. die Serie beenden.</summary>
     procedure Ended(const AEnd: TAtlasTestsQuietEnd);
+    /// <summary>Serie beenden und das Ergebnis melden.</summary>
     procedure Finish;
+    /// <summary>Ergebnis der Serie ausgeben oder an Benchmark bzw. Spuren übergeben.</summary>
     procedure Report;
     /// <summary>Zeilen für Abbruch bzw. vorzeitiges Ende.</summary>
     procedure ReportInterruption;
@@ -139,7 +148,9 @@ type
     /// <summary>Haken Series der Lens: Ergebnis der Serie an der Marke ASelection (nicht Benchmark: die Marke
     /// zeigt der Benchmark-Ablauf).</summary>
     function MarkOf(const ASelection: TAtlasTestSelection; out AMark: TAtlasTestSeriesMark): Boolean;
+    /// <summary>Läuft gerade eine Serie?</summary>
     function Running: Boolean;
+    /// <summary>Lässt sich die letzte gemischte Serie wiederholen?</summary>
     function CanShuffleAgain: Boolean;
   end;
 

@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Tests.Testing.MutantSuggest;
-
-// Testvorschlag zu einer überlebenden Mutante (#2406) ohne IDE und VCL:
-// - Die Mutante wählen: Aus den Marken der Rinne (TAtlasMutationResults.MarksOf) die erste, die in der Zeile
-//   überlebt hat; sonst die erste ohne Abdeckung (kein Test erreicht die Routine).
-// - Anfrage an atlas.server.mutantCases [uri, mutante] bauen: Operator, Original, Ersatz und Zeile (ab 0) der Stelle.
-// - Antwort lesen: dieselbe Form wie bei den Grenzfällen (#2173) mit Fällen, die die Mutante entlarven, dazu
-//   mutant (Stelle vor und nach der Änderung), kind (values oder scaffold) und hint (Erklärung beim Gerüst). Der
-//   Vorschlag trägt den Titel des Fensters und den Hinweis; Vorschau und Anlegen übernimmt der Ablauf der Grenzfälle
-//   (Atlas.IDE.Tests.Testing.BoundaryCasesCommand).
+﻿/// <summary>Testvorschlag zu einer überlebenden Mutante ohne IDE und VCL: Mutante wählen, Anfrage bauen, Antwort
+/// lesen.</summary>
+/// <remarks>
+/// Testvorschlag zu einer überlebenden Mutante (#2406) ohne IDE und VCL:
+/// - Die Mutante wählen: Aus den Marken der Rinne (TAtlasMutationResults.MarksOf) die erste, die in der Zeile
+///   überlebt hat; sonst die erste ohne Abdeckung (kein Test erreicht die Routine).
+/// - Anfrage an atlas.server.mutantCases [uri, mutante] bauen: Operator, Original, Ersatz und Zeile (ab 0) der Stelle.
+/// - Antwort lesen: dieselbe Form wie bei den Grenzfällen (#2173) mit Fällen, die die Mutante entlarven, dazu
+///   mutant (Stelle vor und nach der Änderung), kind (values oder scaffold) und hint (Erklärung beim Gerüst). Der
+///   Vorschlag trägt den Titel des Fensters und den Hinweis; Vorschau und Anlegen übernimmt der Ablauf der Grenzfälle
+///   (Atlas.IDE.Tests.Testing.BoundaryCasesCommand).</remarks>
+unit Atlas.IDE.Tests.Testing.MutantSuggest;
 
 interface
 

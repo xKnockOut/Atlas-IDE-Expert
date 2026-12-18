@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Tests.Testing.MutationPlan;
-
-// Was ein Mutationslauf prüft (#1460), ohne VCL und Open Tools API:
-// - Anfrage an den Server (atlas.server.mutants): URI und Operatoren aus
-//   tests.mutation.operators (Kennungen, getrennt durch Komma, Semikolon
-//   oder Leerraum; leer = alle).
-// - Auswahl der Mutanten: die Methode an einer Zeile (die innerste Routine,
-//   deren Zeilen sie enthalten), die ganze Unit oder nur Routinen ohne
-//   gültiges Ergebnis (neu oder seit dem letzten Lauf geändert).
-// - Ausgang eines Testlaufs gegen einen Mutanten: Zeitüberschreitung,
-//   sonst der XML-Bericht (ein fehlgeschlagener Test erkennt den Mutanten,
-//   alle grün heißt überlebt); ohne Bericht zählt ein Exitcode ungleich 0 als
-//   erkannt (Absturz), sonst ist der Lauf nicht bewertbar.
-// - Ergebnisse gelten, solange die Routine unverändert ist; die ohne Abdeckung
-//   (#2399) nicht: Ein neuer Test kann sie erreichen, ohne dass die Routine
-//   sich ändert, darum prüft „geänderte Methoden“ sie wieder.
+﻿/// <summary>Was ein Mutationslauf prüft: Anfrage an den Server, Auswahl der Mutanten und Ausgang eines
+/// Testlaufs.</summary>
+/// <remarks>
+/// Was ein Mutationslauf prüft (#1460), ohne VCL und Open Tools API:
+/// - Anfrage an den Server (atlas.server.mutants): URI und Operatoren aus
+///   tests.mutation.operators (Kennungen, getrennt durch Komma, Semikolon
+///   oder Leerraum; leer = alle).
+/// - Auswahl der Mutanten: die Methode an einer Zeile (die innerste Routine,
+///   deren Zeilen sie enthalten), die ganze Unit oder nur Routinen ohne
+///   gültiges Ergebnis (neu oder seit dem letzten Lauf geändert).
+/// - Ausgang eines Testlaufs gegen einen Mutanten: Zeitüberschreitung,
+///   sonst der XML-Bericht (ein fehlgeschlagener Test erkennt den Mutanten,
+///   alle grün heißt überlebt); ohne Bericht zählt ein Exitcode ungleich 0 als
+///   erkannt (Absturz), sonst ist der Lauf nicht bewertbar.
+/// - Ergebnisse gelten, solange die Routine unverändert ist; die ohne Abdeckung
+///   (#2399) nicht: Ein neuer Test kann sie erreichen, ohne dass die Routine
+///   sich ändert, darum prüft „geänderte Methoden“ sie wieder.</remarks>
+unit Atlas.IDE.Tests.Testing.MutationPlan;
 
 interface
 

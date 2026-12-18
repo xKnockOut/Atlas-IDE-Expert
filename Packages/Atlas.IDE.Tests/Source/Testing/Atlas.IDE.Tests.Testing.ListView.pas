@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Tests.Testing.ListView;
-
-// Testlisten (#2167) im Baum des Fensters „Atlas-Tests“, ohne VCL und Open
-// Tools API: verbindet das Baummodell (Atlas.IDE.Tests.Testing.Explorer) mit den
-// Listen (Atlas.IDE.Tests.Testing.Lists).
-// - Items: die Blätter des Baums als Einträge der Listen, mit dem Stand aus
-//   den Läufen dieser Sitzung (fehlgeschlagen, nicht gelaufen, veraltet) und
-//   dem Knoten.
-// - Visible: Sichtbarkeit im Reiter einer Liste; ein Blatt ist sichtbar, wenn
-//   es zur Liste gehört und zu Filter und Suche passt, ein innerer Knoten,
-//   wenn ein Kind sichtbar ist.
-// - Names: Namen gewählter Knoten für eine feste Liste (Unit, Unit.Fixture,
-//   Test oder Fall); ein Knoten unter einem ebenfalls gewählten zählt nicht.
-// - Categories: Kategorien des Testprojekts zur Auswahl im Dialog.
+﻿/// <summary>Testlisten im Baum des Fensters „Atlas-Tests“ ohne VCL: Einträge, Sichtbarkeit und Zahlen.</summary>
+/// <remarks>
+/// Testlisten (#2167) im Baum des Fensters „Atlas-Tests“, ohne VCL und Open
+/// Tools API: verbindet das Baummodell (Atlas.IDE.Tests.Testing.Explorer) mit den
+/// Listen (Atlas.IDE.Tests.Testing.Lists).
+/// - Items: die Blätter des Baums als Einträge der Listen, mit dem Stand aus
+///   den Läufen dieser Sitzung (fehlgeschlagen, nicht gelaufen, veraltet) und
+///   dem Knoten.
+/// - Visible: Sichtbarkeit im Reiter einer Liste; ein Blatt ist sichtbar, wenn
+///   es zur Liste gehört und zu Filter und Suche passt, ein innerer Knoten,
+///   wenn ein Kind sichtbar ist.
+/// - Names: Namen gewählter Knoten für eine feste Liste (Unit, Unit.Fixture,
+///   Test oder Fall); ein Knoten unter einem ebenfalls gewählten zählt nicht.
+/// - Categories: Kategorien des Testprojekts zur Auswahl im Dialog.</remarks>
+unit Atlas.IDE.Tests.Testing.ListView;
 
 interface
 

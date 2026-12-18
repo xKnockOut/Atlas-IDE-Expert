@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Tests.Testing.TestNavigation;
-
-// Zum Test im Editor springen (Fenster „Langsamste Tests“, „Vergleichen“, Suche nach dem Verursacher): Datei und Zeile
-// des Tests über den Namen suchen (Atlas.IDE.Tests.Testing.Debugger, LocateByName) und dorthin gehen. Nur im
-// Hauptthread.
+﻿/// <summary>Zum Test im Editor springen: Datei und Zeile über den Namen suchen und dorthin gehen.</summary>
+/// <remarks>
+/// Zum Test im Editor springen (Fenster „Langsamste Tests“, „Vergleichen“, Suche nach dem Verursacher): Datei und Zeile
+/// des Tests über den Namen suchen (Atlas.IDE.Tests.Testing.Debugger, LocateByName) und dorthin gehen. Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Tests.Testing.TestNavigation;
 
 interface
 

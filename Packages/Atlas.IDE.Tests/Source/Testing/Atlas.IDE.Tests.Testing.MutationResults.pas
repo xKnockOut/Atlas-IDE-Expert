@@ -1,26 +1,28 @@
-﻿unit Atlas.IDE.Tests.Testing.MutationResults;
-
-// Ergebnisse des Mutationslaufs (#1460), ohne VCL und Open Tools API:
-// - Je Routine einer Unit merkt sich das Modul die Prüfsumme ihres Texts
-//   (TAtlasMutants.RoutineBody) und je Mutant den Ausgang. Ein Mutant ist
-//   bestimmt durch Routine, Nummer in der Routine, Operator und Ersatz; die
-//   Zeile steht relativ zum Kopf der Routine, damit Symbole in der Rinne
-//   mitwandern, wenn darüber Code dazukommt.
-// - Marken für die Rinne (MarksOf): je Zeile die Ausgänge der Mutanten, nur
-//   für Routinen, deren Prüfsumme an den gemerkten Zeilen noch stimmt.
-// - Ändert sich die Prüfsumme, ist das Ergebnis der Routine veraltet: Die
-//   Rinne zeigt es nicht mehr, der Befehl „geänderte Routinen“ nimmt sie neu.
-// - Ausgang: erkannt (ein Test schlug fehl), überlebt (alle grün), Zeit
-//   überschritten (zählt als erkannt), ohne Abdeckung (#2399: kein Test
-//   erreicht die Routine, der Mutant ist nie gebaut worden; zählt als nicht
-//   erkannt), nicht übersetzbar und nicht anwendbar (beide zählen nicht mit).
-// - Ablage: je Testprojekt .atlas-local\mutation\results.json (Format 1,
-//   UTF-8 ohne BOM, Zeiten in UTC):
-//     {"format": 1, "project": "C:\\P\\Demo.Tests.dproj",
-//      "files": [{"file": "C:\\P\\Preise.pas", "routines": [{"routine": "Satz",
-//        "body": "…", "line": 3, "endLine": 9, "at": "…", "mutants": [{"index": 0,
-//        "operator": "boundary", "original": ">=", "replacement": ">", "line": 2,
-//        "description": "…", "status": "survived", "by": "", "ms": 120}]}]}]}
+﻿/// <summary>Ergebnisse des Mutationslaufs ohne VCL: Ausgänge je Routine, gültig, solange die Routine unverändert
+/// ist.</summary>
+/// <remarks>
+/// Ergebnisse des Mutationslaufs (#1460), ohne VCL und Open Tools API:
+/// - Je Routine einer Unit merkt sich das Modul die Prüfsumme ihres Texts
+///   (TAtlasMutants.RoutineBody) und je Mutant den Ausgang. Ein Mutant ist
+///   bestimmt durch Routine, Nummer in der Routine, Operator und Ersatz; die
+///   Zeile steht relativ zum Kopf der Routine, damit Symbole in der Rinne
+///   mitwandern, wenn darüber Code dazukommt.
+/// - Marken für die Rinne (MarksOf): je Zeile die Ausgänge der Mutanten, nur
+///   für Routinen, deren Prüfsumme an den gemerkten Zeilen noch stimmt.
+/// - Ändert sich die Prüfsumme, ist das Ergebnis der Routine veraltet: Die
+///   Rinne zeigt es nicht mehr, der Befehl „geänderte Routinen“ nimmt sie neu.
+/// - Ausgang: erkannt (ein Test schlug fehl), überlebt (alle grün), Zeit
+///   überschritten (zählt als erkannt), ohne Abdeckung (#2399: kein Test
+///   erreicht die Routine, der Mutant ist nie gebaut worden; zählt als nicht
+///   erkannt), nicht übersetzbar und nicht anwendbar (beide zählen nicht mit).
+/// - Ablage: je Testprojekt .atlas-local\mutation\results.json (Format 1,
+///   UTF-8 ohne BOM, Zeiten in UTC):
+///     {"format": 1, "project": "C:\\P\\Demo.Tests.dproj",
+///      "files": [{"file": "C:\\P\\Preise.pas", "routines": [{"routine": "Satz",
+///        "body": "…", "line": 3, "endLine": 9, "at": "…", "mutants": [{"index": 0,
+///        "operator": "boundary", "original": "&gt;=", "replacement": "&gt;", "line": 2,
+///        "description": "…", "status": "survived", "by": "", "ms": 120}]}]}]}</remarks>
+unit Atlas.IDE.Tests.Testing.MutationResults;
 
 interface
 
@@ -85,6 +87,7 @@ type
     Invalid: Integer;
     /// <summary>Mutanten, die kein Test erreicht (nie gebaut).</summary>
     NoCoverage: Integer;
+    /// <summary>Ausgang AStatus mitzählen.</summary>
     procedure Add(AStatus: TAtlasMutationStatus);
     /// <summary>Erkannte (auch Zeitüberschreitung) unter den bewerteten Mutanten in Prozent, abgerundet; -1 ohne
     /// bewertete. Mutanten ohne Abdeckung zählen als nicht erkannt.</summary>
@@ -97,12 +100,15 @@ type
     cFileName = 'results.json';
   private
     FRoutines: TDictionary<string, TAtlasMutationRoutineResult>;
+    /// <summary>Schlüssel der Routine ARoutine in AFileName.</summary>
     class function KeyOf(const AFileName, ARoutine: string): string; static;
   public
+    /// <summary>Leere Ergebnisse anlegen.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Kennung des Ausgangs im JSON ("killed", …).</summary>
     class function StatusId(AStatus: TAtlasMutationStatus): string; static;
+    /// <summary>Ausgang zur Kennung AId; False bei unbekannter.</summary>
     class function TryParseStatus(const AId: string; out AStatus: TAtlasMutationStatus): Boolean; static;
     /// <summary>Ergebnisse einer Routine merken; ersetzt frühere derselben Routine.</summary>
     procedure Put(const AResult: TAtlasMutationRoutineResult);
@@ -120,6 +126,7 @@ type
     function Totals(const AFileName: string): TAtlasMutationTotals;
     /// <summary>Ergebnisse von AFileName vergessen ('' = alle).</summary>
     procedure Forget(const AFileName: string);
+    /// <summary>Anzahl der Routinen mit Ergebnissen.</summary>
     function Count: Integer;
     /// <summary>Ergebnisse als JSON (Format oben), Dateien und Routinen sortiert.</summary>
     function ToJson(const AProject: string): string;

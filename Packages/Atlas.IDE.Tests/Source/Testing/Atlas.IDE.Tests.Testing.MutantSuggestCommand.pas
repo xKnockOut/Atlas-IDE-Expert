@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Tests.Testing.MutantSuggestCommand;
-
-// Befehl „Test für überlebende Mutante vorschlagen …“ (#2406, tests.mutation.suggest):
-// - Mutante: die erste überlebende (sonst die erste ohne Abdeckung) in der zuletzt rechts geklickten Zeile der Rinne
-//   bzw. an der Schreibmarke, aus den Ergebnissen des Mutationslaufs (TAtlasIdeMutationRun.Current).
-// - Vorschlag, Vorschau und Anlegen: der Ablauf der Grenzfälle (TAtlasIdeBoundaryCases.OpenForMutant) mit
-//   atlas.server.mutantCases statt der Grenzfälle; das Anlegen ist ein Rückgängig-Schritt im Editor.
-// - Danach speichert Atlas die Testunit (der Mutationslauf baut aus den Dateien auf der Platte) und prüft die
-//   Routine der Mutante erneut (TAtlasIdeMutationRun.StartAt); mit tests.mutation.tests = reaching läuft nur, was die
-//   Routine erreicht, der neue Test gehört dazu. Ist ein Lauf aktiv oder lässt sich die Unit nicht speichern, sagt
-//   die Meldungsansicht, wie man die Prüfung selbst startet.
-// Nur im Hauptthread.
+﻿/// <summary>Befehl „Test für überlebende Mutante vorschlagen …“ über den Ablauf der Grenzfälle.</summary>
+/// <remarks>
+/// Befehl „Test für überlebende Mutante vorschlagen …“ (#2406, tests.mutation.suggest):
+/// - Mutante: die erste überlebende (sonst die erste ohne Abdeckung) in der zuletzt rechts geklickten Zeile der Rinne
+///   bzw. an der Schreibmarke, aus den Ergebnissen des Mutationslaufs (TAtlasIdeMutationRun.Current).
+/// - Vorschlag, Vorschau und Anlegen: der Ablauf der Grenzfälle (TAtlasIdeBoundaryCases.OpenForMutant) mit
+///   atlas.server.mutantCases statt der Grenzfälle; das Anlegen ist ein Rückgängig-Schritt im Editor.
+/// - Danach speichert Atlas die Testunit (der Mutationslauf baut aus den Dateien auf der Platte) und prüft die
+///   Routine der Mutante erneut (TAtlasIdeMutationRun.StartAt); mit tests.mutation.tests = reaching läuft nur, was die
+///   Routine erreicht, der neue Test gehört dazu. Ist ein Lauf aktiv oder lässt sich die Unit nicht speichern, sagt
+///   die Meldungsansicht, wie man die Prüfung selbst startet.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Tests.Testing.MutantSuggestCommand;
 
 interface
 
@@ -27,6 +28,8 @@ type
     /// </summary>
     class function Chosen(out AFileName: string; out ALine: Integer; out AOutcome: TAtlasMutationOutcome): Boolean;
       static;
+    /// <summary>Nach dem Anlegen: Testunit ATestFile speichern und die Mutante an ALine in AFileName neu
+    /// prüfen.</summary>
     procedure Recheck(const AFileName: string; ALine: Integer; const ATestFile: string);
   public
     /// <summary>ABoundary gehört dem Aufrufer und lebt länger.</summary>

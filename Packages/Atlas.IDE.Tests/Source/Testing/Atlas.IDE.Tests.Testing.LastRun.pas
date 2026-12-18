@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Tests.Testing.LastRun;
-
-// Letzten Testlauf für KI-Assistenten ablegen (#2409, tests.lastRun), ohne VCL und Open Tools API, auch unter FPC
-// prüfbar: Aus Ziel, Bericht, Fundstellen, Protokoll je Test (#2168) und dem Verlauf der wackelnden Tests (#1773)
-// entsteht der Lauf im Format von Atlas.Text.TestRunFile; neu rot bzw. wieder grün kommt aus dem Vergleich mit der
-// Datei des Laufs davor. Schreiben und die Daten der IDE holt Atlas.IDE.Tests.Testing.LastRunStore.
+﻿/// <summary>Letzten Testlauf für KI-Assistenten im Format von Atlas.Text.TestRunFile zusammensetzen.</summary>
+/// <remarks>
+/// Letzten Testlauf für KI-Assistenten ablegen (#2409, tests.lastRun), ohne VCL und Open Tools API, auch unter FPC
+/// prüfbar: Aus Ziel, Bericht, Fundstellen, Protokoll je Test (#2168) und dem Verlauf der wackelnden Tests (#1773)
+/// entsteht der Lauf im Format von Atlas.Text.TestRunFile; neu rot bzw. wieder grün kommt aus dem Vergleich mit der
+/// Datei des Laufs davor. Schreiben und die Daten der IDE holt Atlas.IDE.Tests.Testing.LastRunStore.</remarks>
+unit Atlas.IDE.Tests.Testing.LastRun;
 
 interface
 
@@ -18,6 +19,7 @@ type
     Name: string;
     FileName: string;
     Line: Integer;
+    /// <summary>Fundstelle des Tests AName in AFileName an ALine.</summary>
     class function Make(const AName, AFileName: string; ALine: Integer): TAtlasTestPlace; static;
   end;
 

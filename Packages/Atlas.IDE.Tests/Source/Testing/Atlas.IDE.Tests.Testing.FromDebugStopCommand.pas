@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Tests.Testing.FromDebugStopCommand;
-
-// „Test aus dem Debug-Halt anlegen …“ (#1873) in der IDE: Ablauf vom Halt bis
-// zum eingetragenen Test.
-//   1. Rahmen des Halts von IAtlasDebugStopSource (Modul Debugger, über die
-//      Registry; ohne Debugger eine Meldung).
-//   2. atlas.server.testFromDebugStop "describe": Methode, Parameter, Felder.
-//   3. Werte: Im aktuellen Rahmen wertet der Debugger Parameter und Felder
-//      (Self.FName, mit tests.fromDebugStop.fields) aus, mit Gettern nur bei
-//      tests.fromDebugStop.properties; in einem tieferen Rahmen kommen nur die
-//      Parameter aus der Kopfzeile des Aufrufstacks.
-//   4. "describe" mit den Werten: Literale, TODO, vorgeschlagener Name.
-//   5. Dialog (TAtlasTestsHost.Dialogs.FromDebugStop), dann "create": WorkspaceEdit in
-//      einem Schritt anwenden (auch neue Testunit samt .dpr/.dproj) und zum
-//      Test springen.
-// Den Server fragt das Modul nebenläufig über TAtlasIdeHost; Antworten kommen
-// nur, solange der Scope des Moduls offen ist (Regel 3).
+﻿/// <summary>„Test aus dem Debug-Halt anlegen …“ in der IDE: Ablauf vom Halt bis zum eingetragenen Test.</summary>
+/// <remarks>
+/// „Test aus dem Debug-Halt anlegen …“ (#1873) in der IDE: Ablauf vom Halt bis
+/// zum eingetragenen Test.
+///   1. Rahmen des Halts von IAtlasDebugStopSource (Modul Debugger, über die
+///      Registry; ohne Debugger eine Meldung).
+///   2. atlas.server.testFromDebugStop "describe": Methode, Parameter, Felder.
+///   3. Werte: Im aktuellen Rahmen wertet der Debugger Parameter und Felder
+///      (Self.FName, mit tests.fromDebugStop.fields) aus, mit Gettern nur bei
+///      tests.fromDebugStop.properties; in einem tieferen Rahmen kommen nur die
+///      Parameter aus der Kopfzeile des Aufrufstacks.
+///   4. "describe" mit den Werten: Literale, TODO, vorgeschlagener Name.
+///   5. Dialog (TAtlasTestsHost.Dialogs.FromDebugStop), dann "create": WorkspaceEdit in
+///      einem Schritt anwenden (auch neue Testunit samt .dpr/.dproj) und zum
+///      Test springen.
+/// Den Server fragt das Modul nebenläufig über TAtlasIdeHost; Antworten kommen
+/// nur, solange der Scope des Moduls offen ist (Regel 3).</remarks>
+unit Atlas.IDE.Tests.Testing.FromDebugStopCommand;
 
 interface
 

@@ -1,26 +1,28 @@
-﻿unit Atlas.IDE.Tests.Testing.Run;
-
-// DUnitX-Tests aus der IDE ausführen (#69), ohne VCL und Open Tools API:
-// - Testprogramm erkennen (Hauptdatei verwendet DUnitX.TestFramework) und
-//   entscheiden, ob die Tests nach einem Build laufen (Einstellungen
-//   TestRun und TestsAfterBuild, nur nach einem Build, der nach der Bewertung
-//   von #530 als erfolgreich gilt (build.zeroHints, build.warningsAsErrors,
-//   Basislinie; Atlas.Plugin.Build.Verdict); nie nach der Hintergrundprüfung und
-//   nie nach einem Build, den Atlas oder ein KI-Assistent angestoßen hat).
-// - Ergebnis aus dem XML-Bericht (Atlas.Text.TestResults) den Testmethoden
-//   zuordnen: Unit der Fixture über das Projekt, darin der Methodenkopf im
-//   implementation-Teil (Atlas.Text.DUnitX, gemeinsam mit dem MCP-Werkzeug
-//   run_tests und #154).
-// - Daraus Probleme im Editor (Quelle "DUnitX", erwarteter und tatsächlicher
-//   Wert; mit tests.failureAtAssert an der Assert-Zeile, #1771,
-//   Atlas.IDE.Tests.Testing.AssertLine, und mit tests.failureInline dahinter kurz
-//   „erwartet 4, erhalten 3“ in Details), den Abschnitt "tests" der
-//   Projekt-Zusammenfassung (#592, Karte
-//   Tests #763, mit den langsamsten Tests #1772) und den Stand je Test für die
-//   Code Lens samt Dauer (#1772); veraltete Ergebnisse (#1770,
-//   Atlas.IDE.Tests.Testing.Stale) zählt die Marke nicht als bestanden.
-// Dateien liest der Aufrufer (Puffer der IDE oder Platte); Zeilen sind hier
-// 0-basiert, in der Zusammenfassung 1-basiert.
+﻿/// <summary>DUnitX-Tests aus der IDE ausführen, Teil ohne VCL: Testprogramm erkennen, Ziel, Bericht und
+/// Stand.</summary>
+/// <remarks>
+/// DUnitX-Tests aus der IDE ausführen (#69), ohne VCL und Open Tools API:
+/// - Testprogramm erkennen (Hauptdatei verwendet DUnitX.TestFramework) und
+///   entscheiden, ob die Tests nach einem Build laufen (Einstellungen
+///   TestRun und TestsAfterBuild, nur nach einem Build, der nach der Bewertung
+///   von #530 als erfolgreich gilt (build.zeroHints, build.warningsAsErrors,
+///   Basislinie; Atlas.Plugin.Build.Verdict); nie nach der Hintergrundprüfung und
+///   nie nach einem Build, den Atlas oder ein KI-Assistent angestoßen hat).
+/// - Ergebnis aus dem XML-Bericht (Atlas.Text.TestResults) den Testmethoden
+///   zuordnen: Unit der Fixture über das Projekt, darin der Methodenkopf im
+///   implementation-Teil (Atlas.Text.DUnitX, gemeinsam mit dem MCP-Werkzeug
+///   run_tests und #154).
+/// - Daraus Probleme im Editor (Quelle "DUnitX", erwarteter und tatsächlicher
+///   Wert; mit tests.failureAtAssert an der Assert-Zeile, #1771,
+///   Atlas.IDE.Tests.Testing.AssertLine, und mit tests.failureInline dahinter kurz
+///   „erwartet 4, erhalten 3“ in Details), den Abschnitt "tests" der
+///   Projekt-Zusammenfassung (#592, Karte
+///   Tests #763, mit den langsamsten Tests #1772) und den Stand je Test für die
+///   Code Lens samt Dauer (#1772); veraltete Ergebnisse (#1770,
+///   Atlas.IDE.Tests.Testing.Stale) zählt die Marke nicht als bestanden.
+/// Dateien liest der Aufrufer (Puffer der IDE oder Platte); Zeilen sind hier
+/// 0-basiert, in der Zusammenfassung 1-basiert.</remarks>
+unit Atlas.IDE.Tests.Testing.Run;
 
 interface
 

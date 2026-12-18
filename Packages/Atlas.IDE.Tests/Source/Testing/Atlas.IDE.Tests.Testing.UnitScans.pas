@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Tests.Testing.UnitScans;
-
-// Gelesene Units eines Testprojekts für das Fenster „Atlas-Tests“ (#1776): liest
-// eine Datei nur neu, wenn sich ihre Änderungszeit geändert hat oder sie als
-// gespeichert gemeldet wurde; nur Testunits (DUnitX mit mindestens einer
-// Fixture) behalten ihren Text, den die Suche nach veralteten Tests (#1770)
-// braucht. Ohne IDE: Text und Änderungszeit kommen über die beiden
-// Funktionen des Konstruktors (in der IDE Puffer bzw. Platte). Nur im
-// Hauptthread.
+﻿/// <summary>Gelesene Units eines Testprojekts für das Fenster „Atlas-Tests“, nur bei Änderung neu gelesen.</summary>
+/// <remarks>
+/// Gelesene Units eines Testprojekts für das Fenster „Atlas-Tests“ (#1776): liest
+/// eine Datei nur neu, wenn sich ihre Änderungszeit geändert hat oder sie als
+/// gespeichert gemeldet wurde; nur Testunits (DUnitX mit mindestens einer
+/// Fixture) behalten ihren Text, den die Suche nach veralteten Tests (#1770)
+/// braucht. Ohne IDE: Text und Änderungszeit kommen über die beiden
+/// Funktionen des Konstruktors (in der IDE Puffer bzw. Platte). Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Tests.Testing.UnitScans;
 
 interface
 

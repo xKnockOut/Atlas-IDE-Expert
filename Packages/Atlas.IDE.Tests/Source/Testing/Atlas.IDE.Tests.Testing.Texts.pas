@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Tests.Testing.Texts;
-
-// Texte der Root des Moduls Tests (Meldungen, Linsen, Listen) auf Deutsch und Englisch (#1455). Die Sprache
-// bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
-// daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Texte der Root des Moduls Tests (Meldungen, Linsen, Listen) auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte der Root des Moduls Tests (Meldungen, Linsen, Listen) auf Deutsch und Englisch (#1455). Die Sprache
+/// bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
+/// daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Tests.Testing.Texts;
 
 interface
 
@@ -120,6 +121,7 @@ type
 
   TAtlasTestsStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache von Base.</summary>
     class function Text(AId: TAtlasTestsTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasTestsTextId; const AArgs: array of const): string; static;

@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Tests.Testing.MutationReachTexts;
-
-// Texte des Mutationslaufs mit ausgewählten Tests (#2399) auf Deutsch und Englisch: Zeilen der Meldungsansicht je
-// Mutant (mit der Zahl der gelaufenen Tests), „ohne Abdeckung“, die Schlusszeilen mit der gesparten Zeit und die
-// Beschriftungen der Einstellung tests.mutation.tests. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder
-// Aufruf liest sie neu.
+﻿/// <summary>Texte des Mutationslaufs mit ausgewählten Tests auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte des Mutationslaufs mit ausgewählten Tests (#2399) auf Deutsch und Englisch: Zeilen der Meldungsansicht je
+/// Mutant (mit der Zahl der gelaufenen Tests), „ohne Abdeckung“, die Schlusszeilen mit der gesparten Zeit und die
+/// Beschriftungen der Einstellung tests.mutation.tests. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder
+/// Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Tests.Testing.MutationReachTexts;
 
 interface
 
@@ -29,7 +30,9 @@ type
 
   TAtlasMutationReachStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache von Base.</summary>
     class function Text(AId: TAtlasMutationReachTextId): string; static;
+    /// <summary>Text AId in der aktuellen Sprache, mit AArgs formatiert.</summary>
     class function Fmt(AId: TAtlasMutationReachTextId; const AArgs: array of const): string; static;
     /// <summary>Dauer als „48 s“ bzw. „2:12 min“.</summary>
     class function Duration(AMilliseconds: Integer): string; static;

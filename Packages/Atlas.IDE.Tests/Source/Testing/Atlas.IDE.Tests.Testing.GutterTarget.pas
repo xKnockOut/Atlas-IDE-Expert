@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Tests.Testing.GutterTarget;
-
-// Datei und Zeile, auf die sich ein Befehl der Rinne bezieht (Mutationslauf #1460, Testvorschlag zur Mutante #2406):
-// die zuletzt rechts geklickte Zeile der Rinne, sonst die Schreibmarke im oberen Editor.
+﻿/// <summary>Datei und Zeile eines Befehls der Rinne: zuletzt rechts geklickte Zeile, sonst die Schreibmarke.</summary>
+/// <remarks>
+/// Datei und Zeile, auf die sich ein Befehl der Rinne bezieht (Mutationslauf #1460, Testvorschlag zur Mutante #2406):
+/// die zuletzt rechts geklickte Zeile der Rinne, sonst die Schreibmarke im oberen Editor.</remarks>
+unit Atlas.IDE.Tests.Testing.GutterTarget;
 
 interface
 

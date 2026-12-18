@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Tests.Testing.LeakSetup;
-
-// Dialog „Leckprüfung einrichten …“ (#1880) ohne VCL und Open Tools API: die
-// Antwort von atlas.server.leakSetup lesen, daraus die Zeilen des Stands
-// (✓/✗ je Punkt) und die möglichen Varianten bestimmen, den Plan lesen und
-// die fehlenden Symbole in DCC_Define der Konfiguration Debug einfügen.
-// Texte setzt die Oberfläche je Zeilenart ein.
+﻿/// <summary>Dialog „Leckprüfung einrichten …“ ohne VCL: Antwort lesen, Stand und Varianten bestimmen, Symbole
+/// einfügen.</summary>
+/// <remarks>
+/// Dialog „Leckprüfung einrichten …“ (#1880) ohne VCL und Open Tools API: die
+/// Antwort von atlas.server.leakSetup lesen, daraus die Zeilen des Stands
+/// (✓/✗ je Punkt) und die möglichen Varianten bestimmen, den Plan lesen und
+/// die fehlenden Symbole in DCC_Define der Konfiguration Debug einfügen.
+/// Texte setzt die Oberfläche je Zeilenart ein.</remarks>
+unit Atlas.IDE.Tests.Testing.LeakSetup;
 
 interface
 
@@ -34,6 +36,7 @@ type
     cDefineOption = 'DCC_Define';
     cChoiceNames: array[TAtlasLeakChoice] of string = ('none', 'fastmm4', 'fastmm5');
   private
+    /// <summary>Stand der Leckprüfung aus dem JSON-Objekt AObject der Antwort.</summary>
     class function InfoFromObject(AObject: TJSONObject): TAtlasLeakSetupInfo; static;
   public
     /// <summary>Stand aus der Antwort AJson; False ohne „mainSource“.</summary>

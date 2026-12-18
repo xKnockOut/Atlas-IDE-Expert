@@ -1,59 +1,60 @@
-﻿unit Atlas.IDE.Tests.Testing.LensMarks;
-
-// Code Lens „Test ausführen“ und „Debuggen“ an [TestFixture], [Test] und
-// [TestCase] (#69, #585), Stand der Marken (IAtlasTestsLensModel; die Ansicht zeichnet sie):
-// - Erkennen: Der Takt der Ansicht meldet den oberen Editor. Nach einer Tipp-Pause
-//   liest der Ablauf Fixtures und Tests der Unit mit Atlas.Text.DUnitX (lokal, ohne
-//   Server; dieselbe Erkennung wie das MCP-Werkzeug run_tests und #154).
-// - Beschriften: hinter dem Ende der Attributzeile ([TestFixture], [Test];
-//   ohne Attribut hinter der Deklaration) eine Marke „Test ausführen“ bzw.
-//   „Tests der Klasse ausführen“, nach einem Lauf mit dem Stand (bestanden
-//   grün, fehlgeschlagen in der Fehlerfarbe). Eine Marke über mehrere Tests
-//   (Fixture, alle Fälle einer [TestCase]-Methode) gilt erst als bestanden,
-//   wenn jeder ihrer Tests ein Ergebnis hat; lief erst ein Teil, steht dort
-//   „1/4 bestanden“ in der Warnfarbe (gelb, TAtlasTestTally); während eines Laufs (auch im
-//   Debugger) „Tests laufen …“. Wurde ein Test seit dem Lauf geändert
-//   (tests.stale, #1770), zeigt die Marke den alten Stand grau und kursiv mit
-//   „(veraltet)“; die Zählung nimmt veraltete Ergebnisse nicht als bestanden.
-//   Mit tests.showDuration (#1772) folgt nach einem Lauf die Dauer („· 12 ms“,
-//   an der Klassenmarke die Summe); liegt der langsamste Test der Marke über
-//   tests.slowMs, steht „· langsam“ dahinter und die Marke ist gelb, auch wenn
-//   er bestand (fehlgeschlagen bleibt rot, veraltet grau).
-//   Bestanden mit Leck (tests.leaks, #1774): „· Leck: 40 Bytes“ und gelb wie
-//   langsam (Atlas.IDE.Tests.Testing.Leaks).
-//   Nach „N-mal ausführen“ bzw. „In zufälliger Reihenfolge ausführen“
-//   (#1782, Atlas.IDE.Tests.Testing.SeriesRun) steht an der Marke der Serie ihr Ergebnis
-//   („20× ausgeführt · 18 bestanden, 2 rot“, gemischt gelb), während der Serie
-//   „Tests laufen … 7/20“, bis zum nächsten Lauf.
-//   Wackelt ein Test bei unverändertem Rumpf (tests.flaky, #1773),
-//   folgt „· wackelt (3 von 10 rot)“ und die Marke ist gelb; die
-//   Klassenmarke nennt die Zahl ihrer wackelnden Tests.
-//   Hat eine [TestCase]-Methode je Fall eine
-//   eigene Zeile, steht an jedem [TestCase] „Fall ausführen“ und die Marke
-//   der Methode (alle Fälle) an der Deklaration. Mit „Test debuggen“
-//   (TestDebug, #585) folgt je Marke ein zweiter Knopf: „Debuggen“. An einer roten Marke folgt
-//   „Debuggen bis zum Fehlschlag (Zeile N)“ (#2403): Haltepunkt an der Zeile des Fehlschlags statt an der ersten
-//   Anweisung (bei veraltetem Ergebnis ohne Zeile). Ist der Test
-//   mit erwartetem und erhaltenem Wert fehlgeschlagen (tests.compare, #1779),
-//   folgt „Vergleichen“. An einem Test oder einer Fixture mit der Kategorie aus tests.benchmark.category
-//   (#2622, Atlas.IDE.Tests.Testing.BenchmarkRun) folgt „Benchmark messen“; nach der Messung steht an der Marke
-//   „Median 2,12 s ±0,05“, während sie läuft „Benchmark läuft … 3/8“, bis zum nächsten Lauf.
-// - Klick: „Test ausführen“ startet den Test, den Fall bzw. alle
-//   Tests der Fixture im Testprojekt der Unit (--run mit den Namen aus
-//   Atlas.Text.DUnitX, [TestCase] je Fall); „Debuggen“ startet ihn im
-//   Debugger (Atlas.IDE.Tests.Testing.Debugger); „Debuggen bis zum Fehlschlag“ startet nur diesen Test bzw. Fall
-//   (Atlas.IDE.Tests.Testing.FailureDebug); „Vergleichen“ zeigt erwartet und
-//   erhalten (Atlas.IDE.Tests.Testing.CompareCommand über TAtlasTestCompareHooks), bei
-//   Vergleichsdateien als „Abweichung · Vergleich“ (#1881). Strg+Klick tut nichts.
-// - Ändert sich der Stand der Läufe (TAtlasIdeTests.Version), lässt der
-//   Takt den Editor neu zeichnen.
-// Abschaltbar über „Code Lens „Test ausführen““ (codeLens.tests, Schlüssel
-// gemeinsam mit #585) und über „Tests ausführen“ (TestRun); ohne sie
-// gibt es keine Marke und keinen Klick. Der Knopf „Debuggen“
-// zusätzlich über „Test debuggen“ (TestDebug). An einer Methode mit [TestCase]
-// folgt „4 Fälle · 1 rot · Tabelle“ (#1879, tests.testCaseTable); der Klick ruft
-// OnTable (TestCase-Tabelle, Atlas.IDE.Tests.Testing.CaseTableCommand). Anker für das Ausblenden am Element
-// (#628) ist Fixture.Methode[.Fall].
+﻿/// <summary>Code Lens „Test ausführen“ und „Debuggen“ an Fixtures, Tests und Fällen: Stand der Marken.</summary>
+/// <remarks>
+/// Code Lens „Test ausführen“ und „Debuggen“ an [TestFixture], [Test] und
+/// [TestCase] (#69, #585), Stand der Marken (IAtlasTestsLensModel; die Ansicht zeichnet sie):
+/// - Erkennen: Der Takt der Ansicht meldet den oberen Editor. Nach einer Tipp-Pause
+///   liest der Ablauf Fixtures und Tests der Unit mit Atlas.Text.DUnitX (lokal, ohne
+///   Server; dieselbe Erkennung wie das MCP-Werkzeug run_tests und #154).
+/// - Beschriften: hinter dem Ende der Attributzeile ([TestFixture], [Test];
+///   ohne Attribut hinter der Deklaration) eine Marke „Test ausführen“ bzw.
+///   „Tests der Klasse ausführen“, nach einem Lauf mit dem Stand (bestanden
+///   grün, fehlgeschlagen in der Fehlerfarbe). Eine Marke über mehrere Tests
+///   (Fixture, alle Fälle einer [TestCase]-Methode) gilt erst als bestanden,
+///   wenn jeder ihrer Tests ein Ergebnis hat; lief erst ein Teil, steht dort
+///   „1/4 bestanden“ in der Warnfarbe (gelb, TAtlasTestTally); während eines Laufs (auch im
+///   Debugger) „Tests laufen …“. Wurde ein Test seit dem Lauf geändert
+///   (tests.stale, #1770), zeigt die Marke den alten Stand grau und kursiv mit
+///   „(veraltet)“; die Zählung nimmt veraltete Ergebnisse nicht als bestanden.
+///   Mit tests.showDuration (#1772) folgt nach einem Lauf die Dauer („· 12 ms“,
+///   an der Klassenmarke die Summe); liegt der langsamste Test der Marke über
+///   tests.slowMs, steht „· langsam“ dahinter und die Marke ist gelb, auch wenn
+///   er bestand (fehlgeschlagen bleibt rot, veraltet grau).
+///   Bestanden mit Leck (tests.leaks, #1774): „· Leck: 40 Bytes“ und gelb wie
+///   langsam (Atlas.IDE.Tests.Testing.Leaks).
+///   Nach „N-mal ausführen“ bzw. „In zufälliger Reihenfolge ausführen“
+///   (#1782, Atlas.IDE.Tests.Testing.SeriesRun) steht an der Marke der Serie ihr Ergebnis
+///   („20× ausgeführt · 18 bestanden, 2 rot“, gemischt gelb), während der Serie
+///   „Tests laufen … 7/20“, bis zum nächsten Lauf.
+///   Wackelt ein Test bei unverändertem Rumpf (tests.flaky, #1773),
+///   folgt „· wackelt (3 von 10 rot)“ und die Marke ist gelb; die
+///   Klassenmarke nennt die Zahl ihrer wackelnden Tests.
+///   Hat eine [TestCase]-Methode je Fall eine
+///   eigene Zeile, steht an jedem [TestCase] „Fall ausführen“ und die Marke
+///   der Methode (alle Fälle) an der Deklaration. Mit „Test debuggen“
+///   (TestDebug, #585) folgt je Marke ein zweiter Knopf: „Debuggen“. An einer roten Marke folgt
+///   „Debuggen bis zum Fehlschlag (Zeile N)“ (#2403): Haltepunkt an der Zeile des Fehlschlags statt an der ersten
+///   Anweisung (bei veraltetem Ergebnis ohne Zeile). Ist der Test
+///   mit erwartetem und erhaltenem Wert fehlgeschlagen (tests.compare, #1779),
+///   folgt „Vergleichen“. An einem Test oder einer Fixture mit der Kategorie aus tests.benchmark.category
+///   (#2622, Atlas.IDE.Tests.Testing.BenchmarkRun) folgt „Benchmark messen“; nach der Messung steht an der Marke
+///   „Median 2,12 s ±0,05“, während sie läuft „Benchmark läuft … 3/8“, bis zum nächsten Lauf.
+/// - Klick: „Test ausführen“ startet den Test, den Fall bzw. alle
+///   Tests der Fixture im Testprojekt der Unit (--run mit den Namen aus
+///   Atlas.Text.DUnitX, [TestCase] je Fall); „Debuggen“ startet ihn im
+///   Debugger (Atlas.IDE.Tests.Testing.Debugger); „Debuggen bis zum Fehlschlag“ startet nur diesen Test bzw. Fall
+///   (Atlas.IDE.Tests.Testing.FailureDebug); „Vergleichen“ zeigt erwartet und
+///   erhalten (Atlas.IDE.Tests.Testing.CompareCommand über TAtlasTestCompareHooks), bei
+///   Vergleichsdateien als „Abweichung · Vergleich“ (#1881). Strg+Klick tut nichts.
+/// - Ändert sich der Stand der Läufe (TAtlasIdeTests.Version), lässt der
+///   Takt den Editor neu zeichnen.
+/// Abschaltbar über „Code Lens „Test ausführen““ (codeLens.tests, Schlüssel
+/// gemeinsam mit #585) und über „Tests ausführen“ (TestRun); ohne sie
+/// gibt es keine Marke und keinen Klick. Der Knopf „Debuggen“
+/// zusätzlich über „Test debuggen“ (TestDebug). An einer Methode mit [TestCase]
+/// folgt „4 Fälle · 1 rot · Tabelle“ (#1879, tests.testCaseTable); der Klick ruft
+/// OnTable (TestCase-Tabelle, Atlas.IDE.Tests.Testing.CaseTableCommand). Anker für das Ausblenden am Element
+/// (#628) ist Fixture.Methode[.Fall].</remarks>
+unit Atlas.IDE.Tests.Testing.LensMarks;
 
 interface
 
@@ -112,6 +113,7 @@ type
     FPlans: TArray<TAtlasFailureBreak>;
     FVersion: Integer;
     FShowing: Boolean;
+    /// <summary>Fixtures und Tests des gemerkten Texts lesen und die Marken daraus bilden.</summary>
     procedure Scan;
     /// <summary>Veraltete (#1770) und wackelnde Tests (#1773) des gelesenen Stands neu bestimmen.</summary>
     procedure UpdateStale;
@@ -120,6 +122,7 @@ type
     procedure FindBenchmarks(const AFound: TDUnitXUnit);
     /// <summary>Plan je Marke (FPlans) aus den Ergebnissen der Läufe; ALines: Zeilen der Unit.</summary>
     procedure UpdatePlans(const ALines: TArray<string>);
+    /// <summary>Marken und gelesene Unit vergessen.</summary>
     procedure Clear;
     /// <summary>Beschriftung der Marke und Stand ihrer Tests (Farbe); AWarn: gelb (langsam oder Leck).</summary>
     function Caption(const AMark: TAtlasTestLensMark; out AStatus: TAtlasTestStatus; out AStale,
@@ -136,13 +139,21 @@ type
     constructor Create(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger; const AQueries: TAtlasTestStateQueries;
       const ACompare: TAtlasTestCompareHooks; const AOnTable: TAtlasTestsLensTableProc; const ARepaint: TProc);
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure Tick(const AFileName, AText: string);
+    /// <inheritdoc/>
     function Wanted: Boolean;
+    /// <inheritdoc/>
     function Showing: Boolean;
+    /// <inheritdoc/>
     function FileName: string;
+    /// <inheritdoc/>
     function Count: Integer;
+    /// <inheritdoc/>
     function ItemAt(ALine: Integer; const ALineText: string): Integer;
+    /// <inheritdoc/>
     function Item(AIndex: Integer): TAtlasTestLensItem;
+    /// <inheritdoc/>
     procedure Click(AIndex: Integer; AButton: TAtlasTestLensButton; AList: Boolean; const AAt: TPoint);
   end;
 

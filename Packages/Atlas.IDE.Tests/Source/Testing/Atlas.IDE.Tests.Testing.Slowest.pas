@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Tests.Testing.Slowest;
-
-// Befehl „Langsamste Tests zeigen“ (#1772, tests.showDuration):
-// - Nach jedem gemeldeten Lauf (Haken OnReported des Läufers) merkt sich das
-//   Modul die Ergebnisse des Testprojekts dieser Sitzung; ein neuer Lauf
-//   ersetzt die Tests gleichen Namens, ein anderes Testprojekt beginnt neu.
-//   Den Lauf reicht es danach an ANext weiter.
-// - Der Befehl zeigt das Fenster TAtlasTestsHost.Dialogs.Slowest mit allen Tests mit
-//   Dauer, der langsamste zuerst; die gewählte Zeile öffnet den Methodenkopf
-//   des Tests im Editor. Mit tests.slowdown (#2398) stehen dazu der Median der Läufe davor, die Verlaufsreihe und die
-//   Marke „langsamer geworden“ in der Liste; den Vergleich liefert der Verlauf der Läufe (ATrendOf). Schreibt der
-//   Logger des Testprojekts Setup und TearDown getrennt (Format 3, #2619), zeigt die Liste dazu die Spalten Setup,
-//   Ausführung und TearDown je Test; ohne sie bleibt es bei der Dauer.
-// - Ohne Ergebnisse mit Dauer eine Zeile in der Meldungsansicht.
+﻿/// <summary>Befehl „Langsamste Tests zeigen“: Ergebnisse der Sitzung merken und im Fenster zeigen.</summary>
+/// <remarks>
+/// Befehl „Langsamste Tests zeigen“ (#1772, tests.showDuration):
+/// - Nach jedem gemeldeten Lauf (Haken OnReported des Läufers) merkt sich das
+///   Modul die Ergebnisse des Testprojekts dieser Sitzung; ein neuer Lauf
+///   ersetzt die Tests gleichen Namens, ein anderes Testprojekt beginnt neu.
+///   Den Lauf reicht es danach an ANext weiter.
+/// - Der Befehl zeigt das Fenster TAtlasTestsHost.Dialogs.Slowest mit allen Tests mit
+///   Dauer, der langsamste zuerst; die gewählte Zeile öffnet den Methodenkopf
+///   des Tests im Editor. Mit tests.slowdown (#2398) stehen dazu der Median der Läufe davor, die Verlaufsreihe und die
+///   Marke „langsamer geworden“ in der Liste; den Vergleich liefert der Verlauf der Läufe (ATrendOf). Schreibt der
+///   Logger des Testprojekts Setup und TearDown getrennt (Format 3, #2619), zeigt die Liste dazu die Spalten Setup,
+///   Ausführung und TearDown je Test; ohne sie bleibt es bei der Dauer.
+/// - Ohne Ergebnisse mit Dauer eine Zeile in der Meldungsansicht.</remarks>
+unit Atlas.IDE.Tests.Testing.Slowest;
 
 interface
 
@@ -48,6 +49,7 @@ type
     procedure Remember(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult);
     /// <summary>Befehl „Langsamste Tests zeigen“.</summary>
     procedure Run;
+    /// <summary>Ergebnisse der Tests des Testprojekts in dieser Sitzung.</summary>
     property Cases: TArray<TTestCaseResult> read FCases;
   end;
 

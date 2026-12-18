@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Tests.Testing.RestRun;
-
-// Lauf ohne den hängenden Test (#2397), ohne VCL und Open Tools API, auch unter FPC prüfbar.
-// DUnitX kennt kein „alle außer“: --run (TNameFilter) trifft einen Test, wenn ein Name ein Anfang des vollen Namens
-// seiner Fixture oder genau sein voller Name ist. Names bildet darum Namen, die jeden Test treffen außer dem
-// hängenden bzw. der Fixture, deren Setup hängt:
-// - Kurze Liste: ganze Fixtures (Atlas.Text.DUnitX.CommandLine.RunNames), die Fixture des Hängers mit den Namen ihrer
-//   übrigen Tests. Die Liste ist im Protokoll lesbar.
-// - Passt sie nicht in die Befehlszeile (Arguments ließe sonst --run weg, und die Hänger liefen mit), nennt die Liste
-//   Anfänge statt jeder Fixture: Der Baum der Fixture-Namen wird so weit aufgeteilt, bis ein Zweig keine Fixture mit
-//   Hänger mehr enthält; sein Anfang („Atlas.Modul1“) trifft dann alle darunter. Fixtures, die ein Anfang nicht allein
-//   erfasst (ihr Name ist selbst der Anfang), stehen einzeln da.
-// Hängt nichts in einer Unit der Liste, laufen alle Tests.
+﻿/// <summary>Lauf ohne den hängenden Test: Namen für --run, die jeden Test außer ihm treffen, ohne VCL.</summary>
+/// <remarks>
+/// Lauf ohne den hängenden Test (#2397), ohne VCL und Open Tools API, auch unter FPC prüfbar.
+/// DUnitX kennt kein „alle außer“: --run (TNameFilter) trifft einen Test, wenn ein Name ein Anfang des vollen Namens
+/// seiner Fixture oder genau sein voller Name ist. Names bildet darum Namen, die jeden Test treffen außer dem
+/// hängenden bzw. der Fixture, deren Setup hängt:
+/// - Kurze Liste: ganze Fixtures (Atlas.Text.DUnitX.CommandLine.RunNames), die Fixture des Hängers mit den Namen ihrer
+///   übrigen Tests. Die Liste ist im Protokoll lesbar.
+/// - Passt sie nicht in die Befehlszeile (Arguments ließe sonst --run weg, und die Hänger liefen mit), nennt die Liste
+///   Anfänge statt jeder Fixture: Der Baum der Fixture-Namen wird so weit aufgeteilt, bis ein Zweig keine Fixture mit
+///   Hänger mehr enthält; sein Anfang („Atlas.Modul1“) trifft dann alle darunter. Fixtures, die ein Anfang nicht allein
+///   erfasst (ihr Name ist selbst der Anfang), stehen einzeln da.
+/// Hängt nichts in einer Unit der Liste, laufen alle Tests.</remarks>
+unit Atlas.IDE.Tests.Testing.RestRun;
 
 interface
 

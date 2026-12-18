@@ -1,27 +1,28 @@
-﻿unit Atlas.IDE.Tests.Testing.Flaky;
-
-// Wackelnde Tests (#1773, tests.flaky), ohne VCL und Open Tools API, auch
-// unter FPC prüfbar:
-// - Verlauf: Je Test (Schlüssel Unit.Fixture.Methode klein, wie
-//   TAtlasTestStamps.KeyOf) merkt sich das Modul die letzten
-//   tests.flaky.runs Ergebnisse (bestanden oder fehlgeschlagen) mit der
-//   Prüfsumme des Methodenrumpfs (#1770), der Dauer und Konfiguration des Laufs (#2398) und der ersten
-//   Fehlermeldung. Ein
-//   Test mit [TestCase] gilt in einem Lauf als fehlgeschlagen, wenn einer
-//   seiner Fälle fehlschlug; nur übersprungen zählt nicht.
-// - Wackelt: Unter den Ergebnissen mit der Prüfsumme des Rumpfs von jetzt
-//   gibt es grün, danach rot, danach wieder grün (Wobbles). Ein Test, der rot
-//   war und nach einer Änderung am Rumpf grün ist, wackelt also nicht.
-// - Ablage: je Testprojekt eine JSON-Datei (Format 2, UTF-8 ohne BOM, Zeiten
-//   in UTC wie die Projekt-Zusammenfassung):
-//     {"format": 2, "project": "C:\\Projekte\\Demo.Tests.dproj",
-//      "tests": [{"test": "demo.tests.trechner.summe",
-//                 "runs": [{"at": "…", "body": "…", "passed": false,
-//                           "ms": 12, "config": "Debug|Win32",
-//                           "message": "…"}, …]}, …]}
-//   Die Runden stehen älteste zuerst; die Meldung nur bei rot. Seit Format 2 (#2398) gehören die Dauer in
-//   Millisekunden (ms) und die Konfiguration (config, Debug|Win32) dazu; Format 1 wird weiter gelesen, die Dauer ist
-//   dann unbekannt (-1).
+﻿/// <summary>Wackelnde Tests ohne VCL: Verlauf der letzten Ergebnisse je Test und Erkennung des Wackelns.</summary>
+/// <remarks>
+/// Wackelnde Tests (#1773, tests.flaky), ohne VCL und Open Tools API, auch
+/// unter FPC prüfbar:
+/// - Verlauf: Je Test (Schlüssel Unit.Fixture.Methode klein, wie
+///   TAtlasTestStamps.KeyOf) merkt sich das Modul die letzten
+///   tests.flaky.runs Ergebnisse (bestanden oder fehlgeschlagen) mit der
+///   Prüfsumme des Methodenrumpfs (#1770), der Dauer und Konfiguration des Laufs (#2398) und der ersten
+///   Fehlermeldung. Ein
+///   Test mit [TestCase] gilt in einem Lauf als fehlgeschlagen, wenn einer
+///   seiner Fälle fehlschlug; nur übersprungen zählt nicht.
+/// - Wackelt: Unter den Ergebnissen mit der Prüfsumme des Rumpfs von jetzt
+///   gibt es grün, danach rot, danach wieder grün (Wobbles). Ein Test, der rot
+///   war und nach einer Änderung am Rumpf grün ist, wackelt also nicht.
+/// - Ablage: je Testprojekt eine JSON-Datei (Format 2, UTF-8 ohne BOM, Zeiten
+///   in UTC wie die Projekt-Zusammenfassung):
+///     {"format": 2, "project": "C:\\Projekte\\Demo.Tests.dproj",
+///      "tests": [{"test": "demo.tests.trechner.summe",
+///                 "runs": [{"at": "…", "body": "…", "passed": false,
+///                           "ms": 12, "config": "Debug|Win32",
+///                           "message": "…"}, …]}, …]}
+///   Die Runden stehen älteste zuerst; die Meldung nur bei rot. Seit Format 2 (#2398) gehören die Dauer in
+///   Millisekunden (ms) und die Konfiguration (config, Debug|Win32) dazu; Format 1 wird weiter gelesen, die Dauer ist
+///   dann unbekannt (-1).</remarks>
+unit Atlas.IDE.Tests.Testing.Flaky;
 
 interface
 
@@ -62,6 +63,7 @@ type
     SinceUtc: TDateTime;
     /// <summary>Meldung des letzten roten Laufs.</summary>
     LastMessage: string;
+    /// <summary>Anzahl der gemerkten Läufe.</summary>
     function Runs: Integer;
   end;
 
@@ -117,9 +119,12 @@ type
   private
     FMarks: TDictionary<string, TArray<TAtlasTestRunMark>>;
     FMaxRuns: Integer;
+    /// <summary>Höchstzahl der Läufe je Test setzen (begrenzt) und längere Verläufe kürzen.</summary>
     procedure SetMaxRuns(AValue: Integer);
+    /// <summary>Die letzten FMaxRuns Einträge von AMarks.</summary>
     function Trimmed(const AMarks: TArray<TAtlasTestRunMark>): TArray<TAtlasTestRunMark>;
   public
+    /// <summary>Leeren Verlauf mit der Vorgabe für die Zahl der Läufe anlegen.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Wechselt AResults (älteste zuerst) grün → rot → grün?</summary>
@@ -150,7 +155,9 @@ type
     function PassedButFlaky(const AKey: string; out ATest: TAtlasFlakyTest): Boolean;
     /// <summary>Gemerkte Ergebnisse von AKey, älteste zuerst.</summary>
     function MarksOf(const AKey: string): TArray<TAtlasTestRunMark>;
+    /// <summary>Anzahl der Tests im Verlauf.</summary>
     function Count: Integer;
+    /// <summary>Verlauf leeren.</summary>
     procedure Clear;
     /// <summary>Verlauf als JSON (Format oben) für das Testprojekt AProject, Tests nach Schlüssel sortiert.
     /// </summary>

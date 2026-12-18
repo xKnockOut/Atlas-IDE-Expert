@@ -1,41 +1,42 @@
-﻿unit Atlas.IDE.Tests.Testing.MutationShadow;
-
-// Schattenprojekt für den Mutationslauf (#1460), ohne VCL und Open Tools API.
-// Die Probe in der IDE hat gezeigt: Ein Testprojekt mit anderem Namen, das die
-// mutierte Kopie einer Unit über „in 'Src\X.pas'“ einbindet, lässt sich in der
-// Projektgruppe des Benutzers bauen, ohne das Original oder seine DCUs zu
-// berühren. Diese Unit baut die Texte dafür, das Plugin schreibt sie:
-//   <Projektordner>\.atlas-local\mutation\<Projekt>\
-//     <Projekt>Mutation.dpr / .dproj
-//     Src\<Unit>.pas          mutierte Kopie (dazu .dfm/.fmx der Unit)
-//     Out\, Out\Dcu\          Ausgaben, getrennt vom Original
-// dpr: Programmname ersetzt; alle „in '…'“-Pfade und die Argumente von
-// {$R}/{$I} absolut zum Ordner des Originals, die mutierte Unit nach Src\ (mit
-// oder ohne „in“ in der dpr; fehlt sie, wird sie an die uses-Klausel
-// angehängt); {$R *.res} zeigt auf die .res des Originals oder fällt weg, wenn
-// es keine gibt; andere Masken ({$R *.tlb}) meinen im Schattenprojekt einen
-// anderen Namen und zeigen darum auf die Datei des Originals, nur {$R *.dres}
-// bleibt (der Build erzeugt sie aus den Ressourcen der dproj neu). Bei
-// {$R 'X.res' 'X.rc'} übersetzt der Build die .rc: Die .rc bleibt beim Original,
-// die .res entsteht im Ordner des Schattenprojekts. Eine Form, die das Umschreiben
-// nicht kennt, meldet Build als Problem samt Textstelle, statt eine dpr zu
-// liefern, die erst beim Bauen scheitert.
-// dproj: MainSource, Projektname und GUID neu; relative Pfade (Suchpfade auch
-// des Ressourcen-Compilers, Include= der Einträge, Symbol, Manifest) absolut; der Ordner des Originals
-// und der der Unit stehen vorn im Such- und Include-Pfad (die Kopie liegt
-// woanders, die Nachbarn sollen sich weiter finden); Ausgaben nach Out\,
-// auch wenn das Original keine nennt (sonst legte der Compiler die DCUs neben
-// die Quelltexte des Originals); die aus .rc übersetzten .res (Form der
-// RcCompile-Einträge, ohne BRCC_OutputDir) in den Ordner des Schattenprojekts,
-// passend zum ersten Argument von {$R 'X.res' 'X.rc'}; Ereignisse vor und nach dem Bauen geleert,
-// weil sie Dateien des Originals überschreiben könnten.
-// Das Original bleibt unverändert, weil drei Bedingungen zusammen gelten:
-// Jede Ausgabe des Builds (Compiler, Ressourcen-Compiler) liegt im Ordner des
-// Schattenprojekts, der Lauf schreibt nur in den Ordner des Schattenprojekts (IsShadowFile vor
-// jedem Schreiben), und keine Datei des Originals liegt in diesem Ordner
-// (Separate vor dem Anlegen). Wer eine Unit aus dem Schattenprojekt selbst
-// mutieren will, wird abgewiesen.
-// Pfade sind Windows-Pfade; die Funktionen arbeiten nur auf Zeichenketten.
+﻿/// <summary>Schattenprojekt für den Mutationslauf ohne VCL: Texte der Kopie neben dem Testprojekt.</summary>
+/// <remarks>
+/// Schattenprojekt für den Mutationslauf (#1460), ohne VCL und Open Tools API.
+/// Die Probe in der IDE hat gezeigt: Ein Testprojekt mit anderem Namen, das die
+/// mutierte Kopie einer Unit über „in 'Src\X.pas'“ einbindet, lässt sich in der
+/// Projektgruppe des Benutzers bauen, ohne das Original oder seine DCUs zu
+/// berühren. Diese Unit baut die Texte dafür, das Plugin schreibt sie:
+///   &lt;Projektordner&gt;\.atlas-local\mutation\&lt;Projekt&gt;\
+///     &lt;Projekt&gt;Mutation.dpr / .dproj
+///     Src\&lt;Unit&gt;.pas          mutierte Kopie (dazu .dfm/.fmx der Unit)
+///     Out\, Out\Dcu\          Ausgaben, getrennt vom Original
+/// dpr: Programmname ersetzt; alle „in '…'“-Pfade und die Argumente von
+/// {$R}/{$I} absolut zum Ordner des Originals, die mutierte Unit nach Src\ (mit
+/// oder ohne „in“ in der dpr; fehlt sie, wird sie an die uses-Klausel
+/// angehängt); {$R *.res} zeigt auf die .res des Originals oder fällt weg, wenn
+/// es keine gibt; andere Masken ({$R *.tlb}) meinen im Schattenprojekt einen
+/// anderen Namen und zeigen darum auf die Datei des Originals, nur {$R *.dres}
+/// bleibt (der Build erzeugt sie aus den Ressourcen der dproj neu). Bei
+/// {$R 'X.res' 'X.rc'} übersetzt der Build die .rc: Die .rc bleibt beim Original,
+/// die .res entsteht im Ordner des Schattenprojekts. Eine Form, die das Umschreiben
+/// nicht kennt, meldet Build als Problem samt Textstelle, statt eine dpr zu
+/// liefern, die erst beim Bauen scheitert.
+/// dproj: MainSource, Projektname und GUID neu; relative Pfade (Suchpfade auch
+/// des Ressourcen-Compilers, Include= der Einträge, Symbol, Manifest) absolut; der Ordner des Originals
+/// und der der Unit stehen vorn im Such- und Include-Pfad (die Kopie liegt
+/// woanders, die Nachbarn sollen sich weiter finden); Ausgaben nach Out\,
+/// auch wenn das Original keine nennt (sonst legte der Compiler die DCUs neben
+/// die Quelltexte des Originals); die aus .rc übersetzten .res (Form der
+/// RcCompile-Einträge, ohne BRCC_OutputDir) in den Ordner des Schattenprojekts,
+/// passend zum ersten Argument von {$R 'X.res' 'X.rc'}; Ereignisse vor und nach dem Bauen geleert,
+/// weil sie Dateien des Originals überschreiben könnten.
+/// Das Original bleibt unverändert, weil drei Bedingungen zusammen gelten:
+/// Jede Ausgabe des Builds (Compiler, Ressourcen-Compiler) liegt im Ordner des
+/// Schattenprojekts, der Lauf schreibt nur in den Ordner des Schattenprojekts (IsShadowFile vor
+/// jedem Schreiben), und keine Datei des Originals liegt in diesem Ordner
+/// (Separate vor dem Anlegen). Wer eine Unit aus dem Schattenprojekt selbst
+/// mutieren will, wird abgewiesen.
+/// Pfade sind Windows-Pfade; die Funktionen arbeiten nur auf Zeichenketten.</remarks>
+unit Atlas.IDE.Tests.Testing.MutationShadow;
 
 interface
 

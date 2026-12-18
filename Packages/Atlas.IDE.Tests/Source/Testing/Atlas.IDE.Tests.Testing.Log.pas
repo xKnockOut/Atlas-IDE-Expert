@@ -1,31 +1,33 @@
-﻿unit Atlas.IDE.Tests.Testing.Log;
-
-// Protokoll je Test (#2168), ohne VCL und Open Tools API, auch unter FPC
-// prüfbar. Der NUnit-Bericht von DUnitX enthält keine Log-Zeilen; die liefert
-// der Atlas-Logger im Testprojekt (Vorlage Setup/Vorlagen/Atlas.Testing.Log.pas):
-// - Atlas legt vor dem Lauf die leere Seitendatei neben dem XML-Bericht an
-//   (SideFileOf). Nur dann schreibt der Logger hinein, je Zeile
-//   „Millisekunden<Tab>Art<Tab>Text“: A (Kopf, Formatversion), F+/F- (Fixture
-//   beginnt bzw. endet, voller Name), S+/S- (Setup bzw. TearDown der Fixture;
-//   ab Format 3 nur SetupFixture, TearDownFixture steht unter G+/G-),
-//   T+/T- (Test beginnt bzw. endet, voller Name wie im Bericht), ab Format 3 U+/U-
-//   (Setup) und D+/D- (TearDown) je Test mit dem Namen des Tests (#2619; die Zeiten
-//   wertet Atlas.IDE.Tests.Testing.Phases aus), I/W/E
-//   (Log-Meldung mit Stufe). Mehrzeilige Meldungen stehen als mehrere Zeilen.
-// - In die Konsole schreibt der Logger dann Marken: cConsoleBegin + Name und
-//   cConsoleEnd um jeden Test, cConsoleLog bei jeder Log-Meldung. Konsolenzeilen
-//   (WriteLn außerhalb der Fixture) zwischen den Marken gehören zum Test und
-//   stehen hinter der Log-Meldung, deren Marke ihnen vorausgeht. Eine Zeile,
-//   die nur eine Log-Meldung wiederholt (Konsolen-Logger von DUnitX), entfällt.
-// - Parse ordnet die Zeilen zu: in einem Test zum Test (Zeit ab Teststart);
-//   im Setup bzw. TearDown der Fixture zu einem eigenen Eintrag der Fixture;
-//   zwischen zwei Tests zum vorigen Test, markiert „nach Testende“ (Threads,
-//   die den Test überdauern). Je Eintrag höchstens AMaxLines Zeilen, der Rest
-//   wird gezählt.
-// - Rows: Zeilen für die Anzeige mit Zeit, Stufe und Herkunft; Verweise
-//   (Datei.pas:42, Datei.pas(42), Formate des Stacktraces, Unit.Klasse.Methode)
-//   werden zu Sprungzielen in Units des Testprojekts.
-// Zeilen sind 0-basiert.
+﻿/// <summary>Protokoll je Test ohne VCL: Seitendatei des Atlas-Loggers lesen und die Zeilen den Tests
+/// zuordnen.</summary>
+/// <remarks>
+/// Protokoll je Test (#2168), ohne VCL und Open Tools API, auch unter FPC
+/// prüfbar. Der NUnit-Bericht von DUnitX enthält keine Log-Zeilen; die liefert
+/// der Atlas-Logger im Testprojekt (Vorlage Setup/Vorlagen/Atlas.Testing.Log.pas):
+/// - Atlas legt vor dem Lauf die leere Seitendatei neben dem XML-Bericht an
+///   (SideFileOf). Nur dann schreibt der Logger hinein, je Zeile
+///   „Millisekunden&lt;Tab&gt;Art&lt;Tab&gt;Text“: A (Kopf, Formatversion), F+/F- (Fixture
+///   beginnt bzw. endet, voller Name), S+/S- (Setup bzw. TearDown der Fixture;
+///   ab Format 3 nur SetupFixture, TearDownFixture steht unter G+/G-),
+///   T+/T- (Test beginnt bzw. endet, voller Name wie im Bericht), ab Format 3 U+/U-
+///   (Setup) und D+/D- (TearDown) je Test mit dem Namen des Tests (#2619; die Zeiten
+///   wertet Atlas.IDE.Tests.Testing.Phases aus), I/W/E
+///   (Log-Meldung mit Stufe). Mehrzeilige Meldungen stehen als mehrere Zeilen.
+/// - In die Konsole schreibt der Logger dann Marken: cConsoleBegin + Name und
+///   cConsoleEnd um jeden Test, cConsoleLog bei jeder Log-Meldung. Konsolenzeilen
+///   (WriteLn außerhalb der Fixture) zwischen den Marken gehören zum Test und
+///   stehen hinter der Log-Meldung, deren Marke ihnen vorausgeht. Eine Zeile,
+///   die nur eine Log-Meldung wiederholt (Konsolen-Logger von DUnitX), entfällt.
+/// - Parse ordnet die Zeilen zu: in einem Test zum Test (Zeit ab Teststart);
+///   im Setup bzw. TearDown der Fixture zu einem eigenen Eintrag der Fixture;
+///   zwischen zwei Tests zum vorigen Test, markiert „nach Testende“ (Threads,
+///   die den Test überdauern). Je Eintrag höchstens AMaxLines Zeilen, der Rest
+///   wird gezählt.
+/// - Rows: Zeilen für die Anzeige mit Zeit, Stufe und Herkunft; Verweise
+///   (Datei.pas:42, Datei.pas(42), Formate des Stacktraces, Unit.Klasse.Methode)
+///   werden zu Sprungzielen in Units des Testprojekts.
+/// Zeilen sind 0-basiert.</remarks>
+unit Atlas.IDE.Tests.Testing.Log;
 
 interface
 

@@ -1,36 +1,38 @@
-﻿unit Atlas.IDE.Tests.Testing.Lists;
-
-// Testlisten des Fensters „Atlas-Tests“ (#2167), ohne VCL und Open Tools API,
-// auch unter FPC prüfbar:
-// - Eine Liste ist fest (Namen von Testunits, Fixtures, Tests oder Fällen wie
-//   in DUnitX: Unit[.Fixture[.Methode[.Fall]]]) oder dynamisch (Regeln, mit
-//   „und“ verknüpft): Kategorie ist bzw. ist nicht (an Fixture oder Test),
-//   Unit bzw. Fixture passt bzw. passt nicht auf ein Muster mit * und ?
-//   (verglichen mit dem Unitnamen und mit Unit.Fixture), Stand fehlgeschlagen,
-//   nicht gelaufen oder veraltet (#1770). Neue Tests, die passen, gehören ohne
-//   Zutun dazu.
-// - Ausgewertet wird je Blatt des Baums (Test ohne Fälle, ignorierter Test
-//   oder Fall, TAtlasTestListItem). Ignorierte Tests zählen nicht mit.
-// - RunArguments bildet die Argumente eines Laufs: Kategorie-Regeln, deren
-//   Kategorie an keiner Fixture des Projekts steht, gehen als --include bzw.
-//   --exclude an DUnitX (ältere DUnitX-Fassungen geben Kategorien einer
-//   Fixture nicht an ihre Tests weiter, darum nur diese); alle übrigen Regeln
-//   wertet Atlas aus und nennt die Tests über --run. Die Namen fasst es so weit
-//   zusammen, wie es geht: eine Fixture, deren Tests alle dazugehören, über
-//   ihren Namen, viele Fixtures über einen gemeinsamen Anfang ihres Namens
-//   (Namensraum wie „Atlas.Core“), wenn jede Fixture mit diesem Anfang ganz
-//   dazugehört. DUnitX vergleicht in älteren Fassungen nur den Textanfang, in
-//   neueren den Anfang bis zu einem Punkt; die Bedingung gilt für beide.
-// - Ablage: Listen „im Projekt“ stehen in atlas.json unter "testLists", Listen
-//   „nur für mich“ in einer Datei des Plugins (Atlas.IDE.Tests.Testing.ListCommands). Parse
-//   und ToJson lesen bzw. schreiben das Array der Listen einer Ablage:
-//     [{"name": "Vor dem Commit",
-//       "rules": [{"category": "Benchmark", "exclude": true},
-//                 {"unit": "*.Slow.*", "exclude": true},
-//                 {"state": "failed"}]},
-//      {"name": "Parser", "tests": ["Atlas.Common.Pascal.Tests.TLexerTests"]}]
-//   Ungültige Einträge (ohne Namen, doppelter Name, unbekannte Regel) fallen
-//   weg; die genaue Prüfung von atlas.json macht der Server.
+﻿/// <summary>Testlisten des Fensters „Atlas-Tests“ ohne VCL: feste und dynamische Listen, Regeln und Lesen der
+/// Ablage.</summary>
+/// <remarks>
+/// Testlisten des Fensters „Atlas-Tests“ (#2167), ohne VCL und Open Tools API,
+/// auch unter FPC prüfbar:
+/// - Eine Liste ist fest (Namen von Testunits, Fixtures, Tests oder Fällen wie
+///   in DUnitX: Unit[.Fixture[.Methode[.Fall]]]) oder dynamisch (Regeln, mit
+///   „und“ verknüpft): Kategorie ist bzw. ist nicht (an Fixture oder Test),
+///   Unit bzw. Fixture passt bzw. passt nicht auf ein Muster mit * und ?
+///   (verglichen mit dem Unitnamen und mit Unit.Fixture), Stand fehlgeschlagen,
+///   nicht gelaufen oder veraltet (#1770). Neue Tests, die passen, gehören ohne
+///   Zutun dazu.
+/// - Ausgewertet wird je Blatt des Baums (Test ohne Fälle, ignorierter Test
+///   oder Fall, TAtlasTestListItem). Ignorierte Tests zählen nicht mit.
+/// - RunArguments bildet die Argumente eines Laufs: Kategorie-Regeln, deren
+///   Kategorie an keiner Fixture des Projekts steht, gehen als --include bzw.
+///   --exclude an DUnitX (ältere DUnitX-Fassungen geben Kategorien einer
+///   Fixture nicht an ihre Tests weiter, darum nur diese); alle übrigen Regeln
+///   wertet Atlas aus und nennt die Tests über --run. Die Namen fasst es so weit
+///   zusammen, wie es geht: eine Fixture, deren Tests alle dazugehören, über
+///   ihren Namen, viele Fixtures über einen gemeinsamen Anfang ihres Namens
+///   (Namensraum wie „Atlas.Core“), wenn jede Fixture mit diesem Anfang ganz
+///   dazugehört. DUnitX vergleicht in älteren Fassungen nur den Textanfang, in
+///   neueren den Anfang bis zu einem Punkt; die Bedingung gilt für beide.
+/// - Ablage: Listen „im Projekt“ stehen in atlas.json unter "testLists", Listen
+///   „nur für mich“ in einer Datei des Plugins (Atlas.IDE.Tests.Testing.ListCommands). Parse
+///   und ToJson lesen bzw. schreiben das Array der Listen einer Ablage:
+///     [{"name": "Vor dem Commit",
+///       "rules": [{"category": "Benchmark", "exclude": true},
+///                 {"unit": "*.Slow.*", "exclude": true},
+///                 {"state": "failed"}]},
+///      {"name": "Parser", "tests": ["Atlas.Common.Pascal.Tests.TLexerTests"]}]
+///   Ungültige Einträge (ohne Namen, doppelter Name, unbekannte Regel) fallen
+///   weg; die genaue Prüfung von atlas.json macht der Server.</remarks>
+unit Atlas.IDE.Tests.Testing.Lists;
 
 interface
 

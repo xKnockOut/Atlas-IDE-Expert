@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Tests.Testing.TracesRun;
-
-// Spuren der Tests außerhalb des Testordners in der IDE (#2625, tests.traces.*):
-// - „Mit Spurensuche ausführen“ steht im Kontextmenü des Fensters „Atlas-Tests“ (je Fixture ein Lauf bzw. ein Lauf
-//   für die ganze Auswahl) und in der Palette (die Fixtures der Testunit am Cursor, je Fixture ein Lauf). Der Lauf
-//   geht über den Weg der Serien (Atlas.IDE.Tests.Testing.SeriesRun: der erste Start baut, die übrigen nehmen
-//   dieselbe EXE; „Testserie abbrechen“ gilt auch hier).
-// - Vor dem ersten, zwischen den Starts und nach dem letzten nimmt ein Arbeiter den Stand der überwachten Orte
-//   (Atlas.IDE.Tests.Testing.Traces über die Quellen für Dateien und Registry, mit Obergrenze für Zahl und Zeit):
-//   Dateien lesen und die Registry durchlaufen kann dauern.
-// - Am Ende vergleicht der Ablauf je Schritt zwei Stände und zeigt die Liste im Fenster „Spuren der Tests“ (je
-//   Fixture neue, geänderte und gelöschte Einträge; „Zur Fixture“ springt). „Spuren entfernen …“ löscht nach
-//   Rückfrage mit der Liste die neu angelegten Einträge.
-// Nur im Hauptthread (die Arbeiter lesen nichts davon außer ihrem Auftrag).
+﻿/// <summary>Spuren der Tests in der IDE: Läufe mit Stand davor und danach, Fenster und Entfernen.</summary>
+/// <remarks>
+/// Spuren der Tests außerhalb des Testordners in der IDE (#2625, tests.traces.*):
+/// - „Mit Spurensuche ausführen“ steht im Kontextmenü des Fensters „Atlas-Tests“ (je Fixture ein Lauf bzw. ein Lauf
+///   für die ganze Auswahl) und in der Palette (die Fixtures der Testunit am Cursor, je Fixture ein Lauf). Der Lauf
+///   geht über den Weg der Serien (Atlas.IDE.Tests.Testing.SeriesRun: der erste Start baut, die übrigen nehmen
+///   dieselbe EXE; „Testserie abbrechen“ gilt auch hier).
+/// - Vor dem ersten, zwischen den Starts und nach dem letzten nimmt ein Arbeiter den Stand der überwachten Orte
+///   (Atlas.IDE.Tests.Testing.Traces über die Quellen für Dateien und Registry, mit Obergrenze für Zahl und Zeit):
+///   Dateien lesen und die Registry durchlaufen kann dauern.
+/// - Am Ende vergleicht der Ablauf je Schritt zwei Stände und zeigt die Liste im Fenster „Spuren der Tests“ (je
+///   Fixture neue, geänderte und gelöschte Einträge; „Zur Fixture“ springt). „Spuren entfernen …“ löscht nach
+///   Rückfrage mit der Liste die neu angelegten Einträge.
+/// Nur im Hauptthread (die Arbeiter lesen nichts davon außer ihrem Auftrag).</remarks>
+unit Atlas.IDE.Tests.Testing.TracesRun;
 
 interface
 
@@ -54,15 +55,23 @@ type
     procedure Between(const ASeries: TAtlasTestSeries; const AProceed: TProc);
     /// <summary>Ort des Laufs aus Projekt und atlas.json; False (mit Meldung) ohne überwachte Orte.</summary>
     function BeginRun(const AProject: string): Boolean;
+    /// <summary>Stand AIndex der Orte im Hintergrund aufnehmen und danach AProceed ausführen.</summary>
     procedure TakeSnapshot(AIndex: Integer; const AProceed: TProc);
+    /// <summary>Aufgenommenen Stand ASnapshot unter AIndex merken und AProceed ausführen.</summary>
     procedure Taken(AIndex: Integer; const ASnapshot: TAtlasTraceSnapshot; const AProceed: TProc);
     /// <summary>Die Serie ist vollständig gelaufen: vergleichen und anzeigen.</summary>
     procedure Finished(const ASeries: TAtlasTestSeries);
+    /// <summary>Stände der ersten AStarts Läufe vergleichen und die Änderungen sammeln.</summary>
     procedure Compare(AStarts: Integer);
+    /// <summary>Fenster nach dem Ende der Serie zeigen (es ist modal).</summary>
     procedure ShowLater;
+    /// <summary>Fenster mit den Spuren zeigen.</summary>
     procedure ShowView;
+    /// <summary>Neue Einträge nach Rückfrage entfernen; liefert die neue Ansicht.</summary>
     function RemoveTraces: TAtlasTraceView;
+    /// <summary>Rückfrage mit den ersten Pfaden der Einträge AEntries.</summary>
     function ConfirmText(const AEntries: TArray<TAtlasTraceEntry>): string;
+    /// <summary>Anzahl der Änderungen der Art AKind.</summary>
     function Counted(AKind: TAtlasTraceChangeKind): Integer;
   public
     /// <summary>ATests und ASeries gehören dem Aufrufer und leben länger; ASources sind die Quellen der Einträge

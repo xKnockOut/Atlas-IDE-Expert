@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Tests.Testing.ExplorerSeries;
-
-// Serien, Benchmarks und Spurensuche im Kontextmenü des Baums im Fenster „Atlas-Tests“, aus
-// Atlas.IDE.Tests.Testing.ExplorerController gelöst:
-// - „N-mal ausführen“, „In zufälliger Reihenfolge“, „Mit dieser Reihenfolge erneut“ und „Abbrechen“ (#1782,
-//   Atlas.IDE.Tests.Testing.SeriesRun),
-// - „Benchmark messen“ (#2622, Atlas.IDE.Tests.Testing.BenchmarkRun; nur mit einem Benchmark in der Auswahl frei),
-// - „Mit Spurensuche ausführen“ (#2625, Atlas.IDE.Tests.Testing.TracesRun): je Fixture ein Lauf bzw. ein Lauf für
-//   die ganze Auswahl,
-// - „Zuletzt rote zuerst“ (#2401, tests.failedFirst) und das Abbrechen des Rests eines geteilten Laufs im Eintrag
-//   „Testserie oder Rest abbrechen“ (Atlas.IDE.Tests.Testing.Report),
-// - „Verursacher suchen“ (#2400, Atlas.IDE.Tests.Testing.BisectRun, tests.bisect); Abbrechen beendet zuerst den
-//   Rest, dann die Suche, sonst die Serie.
-// Die Auswahl im Baum liefert das Fenster über TAtlasTestSelectionSource; Serien, Benchmark und Spuren gehören dem
-// Aufrufer (Atlas.IDE.Tests.Shell.Measuring) und leben länger als die Einträge.
-// Nur im Hauptthread.
+﻿/// <summary>Serien, Benchmarks und Spurensuche im Kontextmenü des Baums im Fenster „Atlas-Tests“.</summary>
+/// <remarks>
+/// Serien, Benchmarks und Spurensuche im Kontextmenü des Baums im Fenster „Atlas-Tests“, aus
+/// Atlas.IDE.Tests.Testing.ExplorerController gelöst:
+/// - „N-mal ausführen“, „In zufälliger Reihenfolge“, „Mit dieser Reihenfolge erneut“ und „Abbrechen“ (#1782,
+///   Atlas.IDE.Tests.Testing.SeriesRun),
+/// - „Benchmark messen“ (#2622, Atlas.IDE.Tests.Testing.BenchmarkRun; nur mit einem Benchmark in der Auswahl frei),
+/// - „Mit Spurensuche ausführen“ (#2625, Atlas.IDE.Tests.Testing.TracesRun): je Fixture ein Lauf bzw. ein Lauf für
+///   die ganze Auswahl,
+/// - „Zuletzt rote zuerst“ (#2401, tests.failedFirst) und das Abbrechen des Rests eines geteilten Laufs im Eintrag
+///   „Testserie oder Rest abbrechen“ (Atlas.IDE.Tests.Testing.Report),
+/// - „Verursacher suchen“ (#2400, Atlas.IDE.Tests.Testing.BisectRun, tests.bisect); Abbrechen beendet zuerst den
+///   Rest, dann die Suche, sonst die Serie.
+/// Die Auswahl im Baum liefert das Fenster über TAtlasTestSelectionSource; Serien, Benchmark und Spuren gehören dem
+/// Aufrufer (Atlas.IDE.Tests.Shell.Measuring) und leben länger als die Einträge.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Tests.Testing.ExplorerSeries;
 
 interface
 

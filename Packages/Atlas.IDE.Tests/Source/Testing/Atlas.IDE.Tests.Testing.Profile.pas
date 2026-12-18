@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Tests.Testing.Profile;
-
-// Abschnitt „Tests“ des Reiters „Atlas“ (#2654), ohne VCL und OTA: aus der Antwort von atlas/coveredBy (#1778) je
-// Methode eine Zeile mit Zahl und Stand ihrer Tests (Zeichen wie an der Marke: bestanden, fehlgeschlagen, ohne Test
-// ein Hinweis); Titel „Tests (n von m Methoden getestet)“. Doppelklick springt an den Kopf der Methode, der Knopf
-// führt alle Tests der Unit aus. Testunits und fehlende Antworten bekommen einen Hinweis.
+﻿/// <summary>Abschnitt „Tests“ des Reiters „Atlas“ ohne VCL: je Methode Zahl und Stand ihrer Tests.</summary>
+/// <remarks>
+/// Abschnitt „Tests“ des Reiters „Atlas“ (#2654), ohne VCL und OTA: aus der Antwort von atlas/coveredBy (#1778) je
+/// Methode eine Zeile mit Zahl und Stand ihrer Tests (Zeichen wie an der Marke: bestanden, fehlgeschlagen, ohne Test
+/// ein Hinweis); Titel „Tests (n von m Methoden getestet)“. Doppelklick springt an den Kopf der Methode, der Knopf
+/// führt alle Tests der Unit aus. Testunits und fehlende Antworten bekommen einen Hinweis.</remarks>
+unit Atlas.IDE.Tests.Testing.Profile;
 
 interface
 

@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Tests.Testing.FailureBreak;
-
-// Zielzeile von „Debuggen bis zum Fehlschlag“ (#2403), ohne VCL und Open Tools API, auch unter FPC prüfbar:
-// - Plan: Was Atlas für ein rotes Ergebnis startet. Die Auswahl (Atlas.IDE.Tests.Testing.Debug) enthält nur den
-//   betroffenen Test bzw. Fall (--run mit seinem Namen), den einmaligen Haltepunkt (BreakLine, BreakFile) und
-//   BreakForced: Der Benutzer hat „bis zum Fehlschlag“ gewählt, debug.testBreakAtStart gilt dafür nicht.
-// - Zielzeile: bei einem Fehlschlag die Assert-Zeile (Atlas.IDE.Tests.Testing.AssertLine, #1771), bei einer
-//   Ausnahme die oberste Stapelzeile in einer Unit des Testprojekts, auch außerhalb der Testunit (BreakFile).
-//   Läuft die Zeile mehrmals (Schleife), hält der Haltepunkt beim ersten Mal.
-// - Rückfall an die erste Anweisung der Methode: Ist das Ergebnis veraltet (der Test wurde seit dem Lauf geändert,
-//   #1770), stimmt die Zeile nicht mehr (Stale); nennen weder Stacktrace noch Assert-Aufrufe eine Zeile (NoLine).
-//   Why sagt dem Aufrufer, was er dem Benutzer dazu mitteilt.
-// - ForResults, ForMarks und ForNode bilden den Plan zu den Ergebnissen einer Marke der Code Lens bzw. eines Knotens
-//   im Fenster „Atlas-Tests“: Es gilt das erste rote Ergebnis.
-// Zeilen sind 0-basiert; -1 = keine Zeile.
+﻿/// <summary>Zielzeile von „Debuggen bis zum Fehlschlag“ ohne VCL: Plan für ein rotes Ergebnis und die Zeile des
+/// Halts.</summary>
+/// <remarks>
+/// Zielzeile von „Debuggen bis zum Fehlschlag“ (#2403), ohne VCL und Open Tools API, auch unter FPC prüfbar:
+/// - Plan: Was Atlas für ein rotes Ergebnis startet. Die Auswahl (Atlas.IDE.Tests.Testing.Debug) enthält nur den
+///   betroffenen Test bzw. Fall (--run mit seinem Namen), den einmaligen Haltepunkt (BreakLine, BreakFile) und
+///   BreakForced: Der Benutzer hat „bis zum Fehlschlag“ gewählt, debug.testBreakAtStart gilt dafür nicht.
+/// - Zielzeile: bei einem Fehlschlag die Assert-Zeile (Atlas.IDE.Tests.Testing.AssertLine, #1771), bei einer
+///   Ausnahme die oberste Stapelzeile in einer Unit des Testprojekts, auch außerhalb der Testunit (BreakFile).
+///   Läuft die Zeile mehrmals (Schleife), hält der Haltepunkt beim ersten Mal.
+/// - Rückfall an die erste Anweisung der Methode: Ist das Ergebnis veraltet (der Test wurde seit dem Lauf geändert,
+///   #1770), stimmt die Zeile nicht mehr (Stale); nennen weder Stacktrace noch Assert-Aufrufe eine Zeile (NoLine).
+///   Why sagt dem Aufrufer, was er dem Benutzer dazu mitteilt.
+/// - ForResults, ForMarks und ForNode bilden den Plan zu den Ergebnissen einer Marke der Code Lens bzw. eines Knotens
+///   im Fenster „Atlas-Tests“: Es gilt das erste rote Ergebnis.
+/// Zeilen sind 0-basiert; -1 = keine Zeile.</remarks>
+unit Atlas.IDE.Tests.Testing.FailureBreak;
 
 interface
 

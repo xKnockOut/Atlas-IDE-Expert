@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Tests.Testing.UntestedProject;
-
-// Befehl „Ungetestete Methoden des Projekts“ (#1783): fragt den laufenden
-// Server im Hintergrund (atlas/untestedMethods für das Projekt der Unit im
-// oberen Editor, Tiefe und private Methoden wie die Marke „getestet von“)
-// und schreibt je Unit eine Zeile und je ungetesteter Methode eine
-// anklickbare Zeile in die Meldungsansicht; die Units mit den meisten
-// ungetesteten Methoden zuerst. Gezählt werden Methoden, die ein Test
-// aufruft; das ist keine Abdeckungsmessung.
+﻿/// <summary>Befehl „Ungetestete Methoden des Projekts“: je Unit eine Zeile und je Methode eine anklickbare.</summary>
+/// <remarks>
+/// Befehl „Ungetestete Methoden des Projekts“ (#1783): fragt den laufenden
+/// Server im Hintergrund (atlas/untestedMethods für das Projekt der Unit im
+/// oberen Editor, Tiefe und private Methoden wie die Marke „getestet von“)
+/// und schreibt je Unit eine Zeile und je ungetesteter Methode eine
+/// anklickbare Zeile in die Meldungsansicht; die Units mit den meisten
+/// ungetesteten Methoden zuerst. Gezählt werden Methoden, die ein Test
+/// aufruft; das ist keine Abdeckungsmessung.</remarks>
+unit Atlas.IDE.Tests.Testing.UntestedProject;
 
 interface
 
@@ -18,7 +19,9 @@ type
   /// <summary>Unterbau (Ausgabe, Scope, Stand der späten Antwort) in TAtlasIdeOutputCommand.</summary>
   TAtlasIdeUntestedProject = class(TAtlasIdeOutputCommand)
   private
+    /// <summary>Antwort AJson lesen und ausgeben; ohne Antwort eine Meldung.</summary>
     procedure Answered(const AJson: string);
+    /// <summary>Je Unit eine Zeile und je ungetesteter Methode eine anklickbare Zeile ausgeben.</summary>
     procedure Report(const AProject: TAtlasUntestedProject);
   public
     /// <summary>Befehl „Ungetestete Methoden des Projekts“.</summary>

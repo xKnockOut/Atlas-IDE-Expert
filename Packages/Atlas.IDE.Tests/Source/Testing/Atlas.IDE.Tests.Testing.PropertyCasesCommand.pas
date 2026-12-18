@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Tests.Testing.PropertyCasesCommand;
-
-// Verkleinerten Fall einer Eigenschaftsprüfung als festen Test übernehmen (#2629):
-// - Schlägt ein Test mit der Vorlage Atlas.Testing.Properties fehl, endet seine Meldung mit der Zeile
-//   „##atlas-property …“ (Atlas.IDE.Tests.Testing.PropertyCases). Wählt der Benutzer im Fenster „Atlas-Tests“ einen
-//   solchen Test, bietet das Fenster „Als [TestCase] übernehmen“ an (Offer); ein Fall, den TProperty.Pin schon
-//   festhält, ist kein neuer.
-// - Übernehmen (Pin): atlas.server.propertyCase [uri, zeile, typ, fall] legt neben der Testmethode der Eigenschaft
-//   die Methode <Name>Pinned an, die den Fall mit TProperty.Pin festhält und die Eigenschaft noch einmal nur mit ihm
-//   aufruft; TAtlasTestsHost.ApplyEdit legt das Edit in den Puffer (ein Rückgängig-Schritt).
-// Antworten des Servers erreichen das Objekt nur, solange es lebt und das Modul es hält (Scope von
-// RunServerCommandAsync).
+﻿/// <summary>Verkleinerten Fall einer Eigenschaftsprüfung als festen Test übernehmen.</summary>
+/// <remarks>
+/// Verkleinerten Fall einer Eigenschaftsprüfung als festen Test übernehmen (#2629):
+/// - Schlägt ein Test mit der Vorlage Atlas.Testing.Properties fehl, endet seine Meldung mit der Zeile
+///   „##atlas-property …“ (Atlas.IDE.Tests.Testing.PropertyCases). Wählt der Benutzer im Fenster „Atlas-Tests“ einen
+///   solchen Test, bietet das Fenster „Als [TestCase] übernehmen“ an (Offer); ein Fall, den TProperty.Pin schon
+///   festhält, ist kein neuer.
+/// - Übernehmen (Pin): atlas.server.propertyCase [uri, zeile, typ, fall] legt neben der Testmethode der Eigenschaft
+///   die Methode &lt;Name&gt;Pinned an, die den Fall mit TProperty.Pin festhält und die Eigenschaft noch einmal nur mit
+///   ihm
+///   aufruft; TAtlasTestsHost.ApplyEdit legt das Edit in den Puffer (ein Rückgängig-Schritt).
+/// Antworten des Servers erreichen das Objekt nur, solange es lebt und das Modul es hält (Scope von
+/// RunServerCommandAsync).</remarks>
+unit Atlas.IDE.Tests.Testing.PropertyCasesCommand;
 
 interface
 
@@ -37,6 +39,7 @@ type
     FFileName: string;
     FLine: Integer;
     FCase: TAtlasPropertyCase;
+    /// <summary>Antwort AJson der Übernahme in die Testunit schreiben; ohne Antwort eine Meldung.</summary>
     procedure Applied(const AJson: string);
   public
     /// <summary>AScope und ATests gehören dem Modul und leben länger.</summary>

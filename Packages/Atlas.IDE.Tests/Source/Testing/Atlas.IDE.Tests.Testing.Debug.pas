@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Tests.Testing.Debug;
-
-// Einzelnen DUnitX-Test im Debugger starten (#585), Teil ohne VCL und Open
-// Tools API:
-// - Auswahl: welcher Test an einer Zeile steht (Code Lens, Befehl am Cursor,
-//   Kontextmenü) bzw. zu einem vollen Namen gehört (Willkommensseite #763),
-//   mit den Namen für --run (Atlas.Text.DUnitX: [TestCase]-Fälle einzeln)
-//   und der Zeile der ersten Anweisung für den einmaligen Haltepunkt.
-// - Startparameter: Die vorhandenen Parameter des Testprojekts bleiben,
-//   Optionen, die den Filter oder das Ende stören (--run, --runlist,
-//   --include, --exclude, --xmlfile, --exitbehavior, Hilfe), fallen weg;
-//   dazu kommen --run:<Namen>, --exitbehavior:Continue (sonst wartet das
-//   Programm am Ende auf Enter und die Sitzung endet nicht) und der
-//   XML-Bericht für das Ergebnis wie in #69. Atlas setzt sie über die
-//   Startprofile (#575) vorübergehend und stellt danach die alten wieder her.
-// - Schalter: Lens, Befehle und Haltepunkt nach den Einstellungen.
+﻿/// <summary>Einzelnen DUnitX-Test im Debugger starten, Teil ohne VCL: Auswahl, Startparameter und Haltepunkt.</summary>
+/// <remarks>
+/// Einzelnen DUnitX-Test im Debugger starten (#585), Teil ohne VCL und Open
+/// Tools API:
+/// - Auswahl: welcher Test an einer Zeile steht (Code Lens, Befehl am Cursor,
+///   Kontextmenü) bzw. zu einem vollen Namen gehört (Willkommensseite #763),
+///   mit den Namen für --run (Atlas.Text.DUnitX: [TestCase]-Fälle einzeln)
+///   und der Zeile der ersten Anweisung für den einmaligen Haltepunkt.
+/// - Startparameter: Die vorhandenen Parameter des Testprojekts bleiben,
+///   Optionen, die den Filter oder das Ende stören (--run, --runlist,
+///   --include, --exclude, --xmlfile, --exitbehavior, Hilfe), fallen weg;
+///   dazu kommen --run:&lt;Namen&gt;, --exitbehavior:Continue (sonst wartet das
+///   Programm am Ende auf Enter und die Sitzung endet nicht) und der
+///   XML-Bericht für das Ergebnis wie in #69. Atlas setzt sie über die
+///   Startprofile (#575) vorübergehend und stellt danach die alten wieder her.
+/// - Schalter: Lens, Befehle und Haltepunkt nach den Einstellungen.</remarks>
+unit Atlas.IDE.Tests.Testing.Debug;
 
 interface
 

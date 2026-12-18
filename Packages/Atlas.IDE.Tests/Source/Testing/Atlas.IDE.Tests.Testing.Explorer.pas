@@ -1,24 +1,26 @@
-﻿unit Atlas.IDE.Tests.Testing.Explorer;
-
-// Baummodell des Fensters „Atlas-Tests“ (#1776), ohne VCL und Open Tools API,
-// auch unter FPC prüfbar:
-// - Build: Testunits eines Testprojekts (Atlas.Text.DUnitX) und die
-//   Ergebnisse der Läufe dieser Sitzung werden zu Knoten Testunit → Fixture →
-//   Test → Fall, je Knoten der Stand über alle Tests darunter
-//   (TAtlasTestTally aus Atlas.IDE.Tests.Testing.Run, mit veralteten Ergebnissen
-//   #1770 und Dauer #1772). Tests mit [Ignore] stehen im Baum, zählen aber
-//   nicht.
-// - Visible: Filter (fehlgeschlagen, nicht gelaufen, veraltet, langsam,
-//   wackelt #1773; mehrere gelten mit „oder“) und Suche im vollen Namen; ein Knoten ist
-//   sichtbar, wenn er selbst passt oder ein Kind darunter, damit der Weg zu
-//   jedem Treffer bleibt.
-// - RunNames: Namen für --run einer Mehrfachauswahl; ein Knoten, dessen
-//   Vorfahr mit ausgewählt ist, kommt nicht doppelt.
-// - StackLines: Zeilen eines Stacktraces mit Datei und Zeile, wenn sie eine
-//   Unit des Testprojekts nennen (Formate wie Atlas.IDE.Tests.Testing.AssertLine).
-// - FlakyOf, FlakyLines: Verlauf eines wackelnden Tests (#1773,
-//   Atlas.IDE.Tests.Testing.Flaky) in den Einzelheiten.
-// Zeilen sind 0-basiert.
+﻿/// <summary>Baummodell des Fensters „Atlas-Tests“ ohne VCL: Knoten, Stand, Filter, Suche und Namen für den
+/// Lauf.</summary>
+/// <remarks>
+/// Baummodell des Fensters „Atlas-Tests“ (#1776), ohne VCL und Open Tools API,
+/// auch unter FPC prüfbar:
+/// - Build: Testunits eines Testprojekts (Atlas.Text.DUnitX) und die
+///   Ergebnisse der Läufe dieser Sitzung werden zu Knoten Testunit → Fixture →
+///   Test → Fall, je Knoten der Stand über alle Tests darunter
+///   (TAtlasTestTally aus Atlas.IDE.Tests.Testing.Run, mit veralteten Ergebnissen
+///   #1770 und Dauer #1772). Tests mit [Ignore] stehen im Baum, zählen aber
+///   nicht.
+/// - Visible: Filter (fehlgeschlagen, nicht gelaufen, veraltet, langsam,
+///   wackelt #1773; mehrere gelten mit „oder“) und Suche im vollen Namen; ein Knoten ist
+///   sichtbar, wenn er selbst passt oder ein Kind darunter, damit der Weg zu
+///   jedem Treffer bleibt.
+/// - RunNames: Namen für --run einer Mehrfachauswahl; ein Knoten, dessen
+///   Vorfahr mit ausgewählt ist, kommt nicht doppelt.
+/// - StackLines: Zeilen eines Stacktraces mit Datei und Zeile, wenn sie eine
+///   Unit des Testprojekts nennen (Formate wie Atlas.IDE.Tests.Testing.AssertLine).
+/// - FlakyOf, FlakyLines: Verlauf eines wackelnden Tests (#1773,
+///   Atlas.IDE.Tests.Testing.Flaky) in den Einzelheiten.
+/// Zeilen sind 0-basiert.</remarks>
+unit Atlas.IDE.Tests.Testing.Explorer;
 
 interface
 

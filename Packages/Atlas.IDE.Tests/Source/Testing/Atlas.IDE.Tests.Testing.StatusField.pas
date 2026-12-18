@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Tests.Testing.StatusField;
-
-// Teststand als Feld der Atlas-Statusleiste (#1777), ohne VCL und Open Tools
-// API:
-// - Text: „Tests 41/42“ (bestanden/gelaufen ohne übersprungene) für das
-//   Testprojekt der aktuellen Datei; während eines Laufs „Tests laufen …“,
-//   vor dem ersten Lauf der Sitzung „Tests –“. Ohne Testprojekt kein Feld.
-// - Ampel: rot mit Fehlschlägen, gelb während eines Laufs oder mit veralteten
-//   Ergebnissen, grün, wenn alles bestand; ohne Lauf neutral.
-// - Tooltip: Projekt, letzter Lauf (Uhrzeit, Dauer), Zahl der übersprungenen
-//   und veralteten Tests, was ein Klick tut (fehlgeschlagene erneut bzw. alle
-//   ausführen) und der Hinweis auf das Rechtsklick-Menü.
-// - Neu rot (#2404): Sind Tests seit dem Lauf davor neu rot, steht „· 1 neu rot“ hinter dem Text und eine Zeile im
-//   Tooltip.
+﻿/// <summary>Teststand als Feld der Atlas-Statusleiste ohne VCL: Text, Ampel und Hinweis.</summary>
+/// <remarks>
+/// Teststand als Feld der Atlas-Statusleiste (#1777), ohne VCL und Open Tools
+/// API:
+/// - Text: „Tests 41/42“ (bestanden/gelaufen ohne übersprungene) für das
+///   Testprojekt der aktuellen Datei; während eines Laufs „Tests laufen …“,
+///   vor dem ersten Lauf der Sitzung „Tests –“. Ohne Testprojekt kein Feld.
+/// - Ampel: rot mit Fehlschlägen, gelb während eines Laufs oder mit veralteten
+///   Ergebnissen, grün, wenn alles bestand; ohne Lauf neutral.
+/// - Tooltip: Projekt, letzter Lauf (Uhrzeit, Dauer), Zahl der übersprungenen
+///   und veralteten Tests, was ein Klick tut (fehlgeschlagene erneut bzw. alle
+///   ausführen) und der Hinweis auf das Rechtsklick-Menü.
+/// - Neu rot (#2404): Sind Tests seit dem Lauf davor neu rot, steht „· 1 neu rot“ hinter dem Text und eine Zeile im
+///   Tooltip.</remarks>
+unit Atlas.IDE.Tests.Testing.StatusField;
 
 interface
 
