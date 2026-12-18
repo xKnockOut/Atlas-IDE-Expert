@@ -1,11 +1,13 @@
-﻿unit Core.Linter.IndexVerify;
-
-// Host-Rolle Core: --index-verify <Ordner> [--index-verify-report <Datei>] (#2996). Nach der Prüfung vergleicht der
-// Lauf den Symbolindex mit der XML-Ausgabe von dcc (--doc, DCC_OutputXMLDocumentation): je .xml-Datei im Ordner und
-// seinen Unterordnern die Unit gleichen Namens im Index. Die XML-Dateien entstehen unter Windows mit Delphi
-// (Tools/Probe-CompilerXml.ps1 zeigt den Weg über die Bau-IDE); der Vergleich selbst läuft überall. Bericht als
-// Markdown, mit Endung .json JSON; ohne Datei auf stderr. Exit-Code: 1 bei Abweichungen (wenn die Prüfung selbst
-// sauber war), 3 ohne Index oder ohne Ordner.
+﻿/// <summary>--index-verify: vergleicht den Symbolindex mit der XML-Ausgabe von dcc.</summary>
+/// <remarks>
+/// Host-Rolle Core: --index-verify &lt;Ordner&gt; [--index-verify-report &lt;Datei&gt;] (#2996). Nach der Prüfung
+/// vergleicht der
+/// Lauf den Symbolindex mit der XML-Ausgabe von dcc (--doc, DCC_OutputXMLDocumentation): je .xml-Datei im Ordner und
+/// seinen Unterordnern die Unit gleichen Namens im Index. Die XML-Dateien entstehen unter Windows mit Delphi
+/// (Tools/Probe-CompilerXml.ps1 zeigt den Weg über die Bau-IDE); der Vergleich selbst läuft überall. Bericht als
+/// Markdown, mit Endung .json JSON; ohne Datei auf stderr. Exit-Code: 1 bei Abweichungen (wenn die Prüfung selbst
+/// sauber war), 3 ohne Index oder ohne Ordner.</remarks>
+unit Core.Linter.IndexVerify;
 
 interface
 

@@ -1,8 +1,10 @@
-﻿unit Adapters.Lsp.RuleDiagnostics;
-
-// Host-Adapter zwischen Rules und Lsp: Die Diagnose im Editor fragt je Dokument ILspDocumentRules; Syntaxfehler,
-// Sprachmerkmale und Treffer rechnen die Prüfregeln über IRuleDocumentCheck. Erzeugt nur in Shell.Composition.*;
-// kennt nur die beiden Contracts.
+﻿/// <summary>Adapter zwischen Rules und Lsp: Syntaxfehler, Sprachmerkmale und Treffer der Prüfregeln für die
+/// Diagnose.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Rules und Lsp: Die Diagnose im Editor fragt je Dokument ILspDocumentRules; Syntaxfehler,
+/// Sprachmerkmale und Treffer rechnen die Prüfregeln über IRuleDocumentCheck. Erzeugt nur in Shell.Composition.*;
+/// kennt nur die beiden Contracts.</remarks>
+unit Adapters.Lsp.RuleDiagnostics;
 
 interface
 
@@ -18,7 +20,9 @@ type
   private
     FChecks: IRuleDocumentChecks;
   public
+    /// <summary>Adapter um die Prüfungen AChecks der Prüfregeln.</summary>
     constructor Create(const AChecks: IRuleDocumentChecks);
+    /// <inheritdoc/>
     function ForDocument(const AUri: string; const ACancelled: TRuleCancelled): ILspDocumentRules;
     /// <summary>Adapter über AChecks; nil ohne.</summary>
     class function Wrap(const AChecks: IRuleDocumentChecks): ILspRuleDiagnostics; static;
@@ -30,14 +34,21 @@ type
     FCheck: IRuleDocumentCheck;
     FCatalog: ILspRuleCatalog;
   public
+    /// <summary>Adapter um die Prüfung ACheck eines Dokuments, mit ihrem Katalog als ILspRuleCatalog.</summary>
     constructor Create(const ACheck: IRuleDocumentCheck);
+    /// <inheritdoc/>
     function SyntaxFindings(const ADocument: ITextDocument; const ADefines: TArray<string>): TArray<TRuleFinding>;
+    /// <inheritdoc/>
     function LanguageFeatureFindings(const ADocument: ITextDocument; const ADefines: TArray<string>;
       const ADelphiVersion: string; const AInactive: TArray<TTextRange>): TArray<TRuleFinding>;
+    /// <inheritdoc/>
     function RuleFindings(const ADocument: ITextDocument; const ADefines: TArray<string>;
       const AInterim: TRuleInterim): TArray<TRuleFinding>;
+    /// <inheritdoc/>
     function UnusedUsesShown: Boolean;
+    /// <inheritdoc/>
     function OnlyImplementationShown: Boolean;
+    /// <inheritdoc/>
     function Catalog: ILspRuleCatalog;
   end;
 

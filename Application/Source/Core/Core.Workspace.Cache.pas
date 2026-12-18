@@ -1,7 +1,8 @@
-﻿unit Core.Workspace.Cache;
-
-// Host-Rolle Core: Index-Cache eines Arbeitsbereichs. Sperre des eigenen Caches (#184), Anmeldung des
-// Prozesses daran (#62), Aufräumen des Cache-Ordners (#905, #616) und Verwerfen beim Neuaufbau (#49).
+﻿/// <summary>Index-Cache eines Arbeitsbereichs: Sperre, Anmeldung, Aufräumen und Verwerfen.</summary>
+/// <remarks>
+/// Host-Rolle Core: Index-Cache eines Arbeitsbereichs. Sperre des eigenen Caches (#184), Anmeldung des
+/// Prozesses daran (#62), Aufräumen des Cache-Ordners (#905, #616) und Verwerfen beim Neuaufbau (#49).</remarks>
+unit Core.Workspace.Cache;
 
 interface
 
@@ -22,6 +23,7 @@ type
     LibraryFile: string;
     SearchFile: string;
     LibraryPathFile: string;
+    /// <summary>Cache-Dateien für Projekt, Bibliothek, Suchpfade und Bibliothekspfade.</summary>
     class function Create(const AProject, ALibrary, ASearch, ALibraryPath: string): TCoreCacheFiles; static;
   end;
 
@@ -42,8 +44,10 @@ type
     FProcessEntry: TIndexProcessEntry;
     /// <summary>Löscht verwaiste, ungenutzte und zu viele Caches; AKeep bleibt stehen (#616).</summary>
     procedure Housekeep(const AKeep: TArray<string>; const ASettings: TServerSettings);
+    /// <summary>Schreibt AText mit ARemoved ins Protokoll, wenn etwas entfernt wurde.</summary>
     procedure LogRemoved(ARemoved: Integer; const AText: string);
   public
+    /// <summary>Cache für den Arbeitsbereich AName mit den Vorgaben ASetup und den Ereignissen AEvents.</summary>
     constructor Create(const AName: string; const ALogger: ILogger; ASetup: TCoreWorkspaceSetup;
       AEvents: TCoreWorkspaceEvents);
     destructor Destroy; override;
@@ -63,6 +67,7 @@ type
     function Writes: Boolean;
     /// <summary>Cache-Dateien des laufenden Aufbaus. Threadsicher.</summary>
     function Files: TCoreCacheFiles;
+    /// <summary>Setzt die Cache-Dateien des Arbeitsbereichs.</summary>
     procedure SetFiles(const AFiles: TCoreCacheFiles);
     /// <summary>Eigener Index-Cache und die daran angemeldeten Prozesse (#62); False ohne Cache. Threadsicher.
     /// </summary>

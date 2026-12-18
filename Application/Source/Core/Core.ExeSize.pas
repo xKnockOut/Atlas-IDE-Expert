@@ -1,10 +1,11 @@
-﻿unit Core.ExeSize;
-
-// Host-Rolle Core: Größe der exe nach Units (#559) für das Plugin (Serverbefehl atlas.server.exeSize). Bildet die
-// Stückliste des Projekts im Speicher (TCoreSbom mit DryRun: Units mit Herkunft, Pfad der Map-Datei), liest die
-// Segmentliste der detaillierten Map-Datei zeilenweise und macht daraus die Größen je Unit, gruppiert nach Herkunft
-// (Projekt, Bibliothek, Delphi-Installation). Der Host liefert den Dateizugriff; Core erzeugt ihn nicht selbst
-// (Konzept 8.1).
+﻿/// <summary>Größe der exe nach Units für den Serverbefehl atlas.server.exeSize.</summary>
+/// <remarks>
+/// Host-Rolle Core: Größe der exe nach Units (#559) für das Plugin (Serverbefehl atlas.server.exeSize). Bildet die
+/// Stückliste des Projekts im Speicher (TCoreSbom mit DryRun: Units mit Herkunft, Pfad der Map-Datei), liest die
+/// Segmentliste der detaillierten Map-Datei zeilenweise und macht daraus die Größen je Unit, gruppiert nach Herkunft
+/// (Projekt, Bibliothek, Delphi-Installation). Der Host liefert den Dateizugriff; Core erzeugt ihn nicht selbst
+/// (Konzept 8.1).</remarks>
+unit Core.ExeSize;
 
 interface
 

@@ -1,19 +1,20 @@
-﻿unit Core.BreakingCommit;
-
-// Host-Rolle Core: MCP-Werkzeug find_breaking_commit (#3932). Sucht den Commit, der einen Test rot gemacht hat, durch
-// Halbierung (Core.BreakingCommit.Search) über die Commits zwischen einem guten und einem schlechten Stand, in einem
-// eigenen Worktree: Der Arbeitsstand des Benutzers bleibt unberührt, der Worktree wird am Ende und nach einem Abbruch
-// entfernt. Nur Commits, die Quelltext ändern (.pas, .inc, .dpr, .dpk, .dproj, .dfm, .fmx, .res, .rc), kommen als
-// Verursacher in Frage; die übrigen werden übersprungen, ohne zu bauen. Vorab läuft der Test auf dem guten Stand;
-// ist er dort schon rot, ist die Suche nicht nachstellbar. Bauen und Testen je Stand übernimmt der Host (Probe).
-// Git über denselben Zugang wie check_ci (TCheckCiGit):
-//   git rev-parse --show-toplevel                                  Wurzel
-//   git describe --tags --abbrev=0 <bad>                           Vorgabe für good: letztes Tag
-//   git log --first-parent --reverse --format=%H%x09%s <good>..<bad>   alle Commits mit Titel
-//   git log --first-parent --format=%H <good>..<bad> -- <Muster>   Commits mit Quelltext
-//   git worktree add --detach <Ordner> <good>                      eigener Worktree
-//   git checkout --detach --force <Commit>                         Stand im Worktree
-//   git worktree remove --force <Ordner>                           aufräumen
+﻿/// <summary>MCP-Werkzeug find_breaking_commit: sucht den Commit, der einen Test rot gemacht hat.</summary>
+/// <remarks>
+/// Host-Rolle Core: MCP-Werkzeug find_breaking_commit (#3932). Sucht den Commit, der einen Test rot gemacht hat, durch
+/// Halbierung (Core.BreakingCommit.Search) über die Commits zwischen einem guten und einem schlechten Stand, in einem
+/// eigenen Worktree: Der Arbeitsstand des Benutzers bleibt unberührt, der Worktree wird am Ende und nach einem Abbruch
+/// entfernt. Nur Commits, die Quelltext ändern (.pas, .inc, .dpr, .dpk, .dproj, .dfm, .fmx, .res, .rc), kommen als
+/// Verursacher in Frage; die übrigen werden übersprungen, ohne zu bauen. Vorab läuft der Test auf dem guten Stand;
+/// ist er dort schon rot, ist die Suche nicht nachstellbar. Bauen und Testen je Stand übernimmt der Host (Probe).
+/// Git über denselben Zugang wie check_ci (TCheckCiGit):
+///   git rev-parse --show-toplevel                                  Wurzel
+///   git describe --tags --abbrev=0 &lt;bad&gt;                           Vorgabe für good: letztes Tag
+///   git log --first-parent --reverse --format=%H%x09%s &lt;good&gt;..&lt;bad&gt;   alle Commits mit Titel
+///   git log --first-parent --format=%H &lt;good&gt;..&lt;bad&gt; -- &lt;Muster&gt;   Commits mit Quelltext
+///   git worktree add --detach &lt;Ordner&gt; &lt;good&gt;                      eigener Worktree
+///   git checkout --detach --force &lt;Commit&gt;                         Stand im Worktree
+///   git worktree remove --force &lt;Ordner&gt;                           aufräumen</remarks>
+unit Core.BreakingCommit;
 
 interface
 

@@ -1,7 +1,9 @@
-﻿unit Adapters.Lsp.RuleExample;
-
-// Host-Adapter zwischen Rules und Lsp: atlas.server.ruleExample fragt ILspRuleExample; den Vorschlag liefern die
-// Prüfregeln über IRuleWorkspaceExample (#2609). Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts.
+﻿/// <summary>Adapter zwischen Rules und Lsp: atlas.server.ruleExample holt den Vorschlag von den Prüfregeln.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Rules und Lsp: atlas.server.ruleExample fragt ILspRuleExample; den Vorschlag liefern die
+/// Prüfregeln über IRuleWorkspaceExample (#2609). Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts.
+/// </remarks>
+unit Adapters.Lsp.RuleExample;
 
 interface
 
@@ -15,7 +17,9 @@ type
   private
     FExample: IRuleWorkspaceExample;
   public
+    /// <summary>Adapter um die Vorschläge AExample der Prüfregeln.</summary>
     constructor Create(const AExample: IRuleWorkspaceExample);
+    /// <inheritdoc/>
     function Suggest(const AFileName: string; ALine, ACharacter: Integer;
       out ASuggestion: TLspRuleExampleSuggestion): Boolean;
     /// <summary>Adapter über AExample; nil ohne.</summary>

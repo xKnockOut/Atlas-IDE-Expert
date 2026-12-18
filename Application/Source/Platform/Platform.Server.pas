@@ -1,11 +1,13 @@
-﻿unit Platform.Server;
-
-// Host-Rolle Platform: Plattformdienste des Servers an einer Stelle (#1109). Unter Windows die
-// Units aus Atlas.Windows, unter Linux (Free Pascal, Tools/Linux) die aus Atlas.Linux. Die übrigen
-// Host-Units binden nur diese Unit ein und kennen keine Plattform. Typen mit gleicher Form heißen auf
-// beiden Plattformen gleich; was es nur unter einer Plattform gibt, kapselt TServerPlatform.
-// Adapter und Provider (Prozessläufer, Delphi-Installation, Log-Senke, Prober) erzeugt nur die Shell
-// (Shell.Composition.Platform): Platform importiert von Platform-Features nur Contract und Root.
+﻿/// <summary>Plattformdienste des Servers an einer Stelle: unter Windows aus Atlas.Windows, unter Linux aus
+/// Atlas.Linux.</summary>
+/// <remarks>
+/// Host-Rolle Platform: Plattformdienste des Servers an einer Stelle (#1109). Unter Windows die
+/// Units aus Atlas.Windows, unter Linux (Free Pascal, Tools/Linux) die aus Atlas.Linux. Die übrigen
+/// Host-Units binden nur diese Unit ein und kennen keine Plattform. Typen mit gleicher Form heißen auf
+/// beiden Plattformen gleich; was es nur unter einer Plattform gibt, kapselt TServerPlatform.
+/// Adapter und Provider (Prozessläufer, Delphi-Installation, Log-Senke, Prober) erzeugt nur die Shell
+/// (Shell.Composition.Platform): Platform importiert von Platform-Features nur Contract und Root.</remarks>
+unit Platform.Server;
 
 interface
 

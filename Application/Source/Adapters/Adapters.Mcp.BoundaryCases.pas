@@ -1,7 +1,9 @@
-﻿unit Adapters.Mcp.BoundaryCases;
-
-// Host-Adapter zwischen Mcp und Editing: suggest_test_cases fragt über IMcpBoundaryCases, Editing bietet den
-// Bericht über IEditingBoundaryCases an. Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts.
+﻿/// <summary>Adapter zwischen Mcp und Editing: suggest_test_cases holt den Bericht über Grenzfälle von
+/// Editing.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Mcp und Editing: suggest_test_cases fragt über IMcpBoundaryCases, Editing bietet den
+/// Bericht über IEditingBoundaryCases an. Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts.</remarks>
+unit Adapters.Mcp.BoundaryCases;
 
 interface
 
@@ -14,7 +16,9 @@ type
   private
     FBoundaryCases: IEditingBoundaryCases;
   public
+    /// <summary>Adapter um die Grenzfälle ABoundaryCases von Editing.</summary>
     constructor Create(const ABoundaryCases: IEditingBoundaryCases);
+    /// <inheritdoc/>
     function Report(const AText: string; const ARequest: TMcpBoundaryRequest; out AReport: string): Boolean;
   end;
 

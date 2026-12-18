@@ -1,7 +1,9 @@
-﻿unit Core.Linter.Files;
-
-// Host-Rolle Core: Dateien des Linter-Modus (#95). Ziel ist eine .dproj (Hauptdatei und Units des Projekts,
-// mit deren Symbolen und Suchpfaden für $I, #860), ein Ordner (alle .pas, .dpr, .dpk darunter) oder eine Datei.
+﻿/// <summary>Dateien des Linter-Modus: .dproj, Ordner oder einzelne Datei als Ziel.</summary>
+/// <remarks>
+/// Host-Rolle Core: Dateien des Linter-Modus (#95). Ziel ist eine .dproj (Hauptdatei und Units des Projekts,
+/// mit deren Symbolen und Suchpfaden für $I, #860), ein Ordner (alle .pas, .dpr, .dpk darunter) oder eine Datei.
+/// </remarks>
+unit Core.Linter.Files;
 
 interface
 

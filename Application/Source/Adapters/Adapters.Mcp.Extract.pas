@@ -1,7 +1,8 @@
-﻿unit Adapters.Mcp.Extract;
-
-// Host-Adapter zwischen Mcp und Editing: extract_method plant über IMcpExtract, Editing bietet „Methode
-// extrahieren“ über IEditingExtract an. Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts.
+﻿/// <summary>Adapter zwischen Mcp und Editing: extract_method plant über „Methode extrahieren“ von Editing.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Mcp und Editing: extract_method plant über IMcpExtract, Editing bietet „Methode
+/// extrahieren“ über IEditingExtract an. Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts.</remarks>
+unit Adapters.Mcp.Extract;
 
 interface
 
@@ -15,7 +16,9 @@ type
   private
     FExtract: IEditingExtract;
   public
+    /// <summary>Adapter um „Methode extrahieren“ AExtract von Editing.</summary>
     constructor Create(const AExtract: IEditingExtract);
+    /// <inheritdoc/>
     function ExtractMethod(const AText: string; const ARange: TTextRange; const AWish: TMcpExtractWish):
       TMcpExtractPlan;
   end;

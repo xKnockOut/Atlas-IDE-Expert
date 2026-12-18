@@ -1,7 +1,9 @@
-﻿unit Adapters.Mcp.Formatting;
-
-// Host-Adapter zwischen Mcp und Editing: format_code formatiert über IMcpFormatting, Editing bietet den
-// Formatierer über IEditingFormatting an. Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts.
+﻿/// <summary>Adapter zwischen Mcp und Editing: format_code formatiert mit dem Formatierer von Editing.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Mcp und Editing: format_code formatiert über IMcpFormatting, Editing bietet den
+/// Formatierer über IEditingFormatting an. Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts.
+/// </remarks>
+unit Adapters.Mcp.Formatting;
 
 interface
 
@@ -16,9 +18,12 @@ type
   private
     FFormatting: IEditingFormatting;
   public
+    /// <summary>Adapter um den Formatierer AFormatting von Editing.</summary>
     constructor Create(const AFormatting: IEditingFormatting);
+    /// <inheritdoc/>
     function Format(const AText: string; const AStyle: TFormatStyle; const ALines: TMcpFormatLines;
       const ASource: TPascalSource): TMcpFormatOutcome;
+    /// <inheritdoc/>
     function StyleOf(const AFileName: string; const AConfigured: TFormatStyle): TFormatStyle;
   end;
 

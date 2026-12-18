@@ -1,10 +1,11 @@
-﻿unit Core.Sbom.Libraries;
-
-// Host-Rolle Core: die Bibliotheken eines Projekts für die Regeln sbom-component-incomplete (#3614) und
-// license-not-allowed/license-review (#3615). Sie bildet die Stückliste wie --sbom (TCoreSbom.Run ohne zu schreiben);
-// Incomplete nimmt daraus die Bibliotheken, deren Version oder Lizenz weder erkannt noch in sbom.components
-// eingetragen ist, Used alle, je mit der Stufe, die sbom.licenses ihrer Lizenz gibt. Die Regeln selbst kennen weder
-// Dateien noch Git: Der Arbeitsbereich reicht den Dienst über TCheckServices.Libraries an sie weiter.
+﻿/// <summary>Bibliotheken eines Projekts für die Regeln zu Stückliste und Lizenzen.</summary>
+/// <remarks>
+/// Host-Rolle Core: die Bibliotheken eines Projekts für die Regeln sbom-component-incomplete (#3614) und
+/// license-not-allowed/license-review (#3615). Sie bildet die Stückliste wie --sbom (TCoreSbom.Run ohne zu schreiben);
+/// Incomplete nimmt daraus die Bibliotheken, deren Version oder Lizenz weder erkannt noch in sbom.components
+/// eingetragen ist, Used alle, je mit der Stufe, die sbom.licenses ihrer Lizenz gibt. Die Regeln selbst kennen weder
+/// Dateien noch Git: Der Arbeitsbereich reicht den Dienst über TCheckServices.Libraries an sie weiter.</remarks>
+unit Core.Sbom.Libraries;
 
 interface
 
@@ -20,9 +21,13 @@ type
     FSettings: TServerSettings;
     FHost: TCoreSbomHost;
   public
+    /// <summary>Bibliotheken mit den Einstellungen ASettings über den Zugang AHost.</summary>
     constructor Create(const ASettings: TServerSettings; const AHost: TCoreSbomHost);
+    /// <inheritdoc/>
     function Incomplete(const AMainSource: string): TArray<TCheckLibrary>;
+    /// <inheritdoc/>
     function Used(const AMainSource: string): TArray<TCheckLibrary>;
+    /// <inheritdoc/>
     function Fingerprint: string;
   end;
 

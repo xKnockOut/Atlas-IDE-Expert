@@ -1,8 +1,9 @@
-﻿unit Core.Linter.Index;
-
-// Host-Rolle Core: Symbolindex des Linter-Modus (#1112). Wie im Server und im MCP-Modus baut --check den
-// Index des Projekts (Ordner, .dproj oder Ordner der Datei, mit index.projectGroup die ganze Gruppe) und liest
-// dabei den gemeinsamen Index-Cache (--index-cache, sonst der Ordner des Servers).
+﻿/// <summary>Symbolindex des Linter-Modus wie im Server und im MCP-Modus.</summary>
+/// <remarks>
+/// Host-Rolle Core: Symbolindex des Linter-Modus (#1112). Wie im Server und im MCP-Modus baut --check den
+/// Index des Projekts (Ordner, .dproj oder Ordner der Datei, mit index.projectGroup die ganze Gruppe) und liest
+/// dabei den gemeinsamen Index-Cache (--index-cache, sonst der Ordner des Servers).</remarks>
+unit Core.Linter.Index;
 
 interface
 

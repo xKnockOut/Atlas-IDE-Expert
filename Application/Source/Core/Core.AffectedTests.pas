@@ -1,16 +1,17 @@
-﻿unit Core.AffectedTests;
-
-// Host-Rolle Core: betroffene Tests einer Änderung (#1353) für
-// --affected-tests, das MCP-Werkzeug get_affected_tests und die LSP-Anfrage
-// atlas/affectedTests. Holt den Unterschied wie --changed über TVcsChanges
-// (Git oder SVN nach vcs.provider, mit geänderten Zeilen) und übergibt ihn an
-// TAffectedTests.Determine.
-//
-// Basis: '' = Vorgabe, bei Git die Merge-Base mit main, bei SVN BASE. Eine
-// eigene Basis vergleicht bei Git mit der Merge-Base dieser Basis und HEAD,
-// bei SVN mit der Revision. Mit IncludeUncommitted zählen Index,
-// Arbeitsverzeichnis und neue Dateien mit (bei SVN die unversionierten).
-// tests.affected = false: EAffectedTestsOff.
+﻿/// <summary>Betroffene Tests einer Änderung für --affected-tests, get_affected_tests und atlas/affectedTests.</summary>
+/// <remarks>
+/// Host-Rolle Core: betroffene Tests einer Änderung (#1353) für
+/// --affected-tests, das MCP-Werkzeug get_affected_tests und die LSP-Anfrage
+/// atlas/affectedTests. Holt den Unterschied wie --changed über TVcsChanges
+/// (Git oder SVN nach vcs.provider, mit geänderten Zeilen) und übergibt ihn an
+/// TAffectedTests.Determine.
+///
+/// Basis: '' = Vorgabe, bei Git die Merge-Base mit main, bei SVN BASE. Eine
+/// eigene Basis vergleicht bei Git mit der Merge-Base dieser Basis und HEAD,
+/// bei SVN mit der Revision. Mit IncludeUncommitted zählen Index,
+/// Arbeitsverzeichnis und neue Dateien mit (bei SVN die unversionierten).
+/// tests.affected = false: EAffectedTestsOff.</remarks>
+unit Core.AffectedTests;
 
 interface
 
@@ -52,6 +53,7 @@ type
     Resolver: TNameResolver;
     Index: ISymbolIndex;
     ReadText: TReferenceReadText;
+    /// <summary>Quellen mit dem Namensauflöser AResolver, dem Index AIndex und dem Leser AReadText.</summary>
     class function New(AResolver: TNameResolver; const AIndex: ISymbolIndex;
       const AReadText: TReferenceReadText): TCoreAffectedSources; static;
   end;

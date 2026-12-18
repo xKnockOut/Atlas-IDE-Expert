@@ -1,8 +1,10 @@
-﻿unit Adapters.Lsp.RuleActions;
-
-// Host-Adapter zwischen Rules und Lsp: Die Code-Aktionen im Editor fragen je Dokument ILspDocumentRuleActions;
-// Treffer, Korrekturen und Auftrag für KI-Assistenten liefern die Prüfregeln über IRuleDocumentActions. Erzeugt nur
-// in Shell.Composition.* und im MCP-Lauf (Shell.Mcp.RefactorHost); kennt nur die beiden Contracts.
+﻿/// <summary>Adapter zwischen Rules und Lsp: Treffer, Korrekturen und Aufträge der Prüfregeln für die Code-Aktionen im
+/// Editor.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Rules und Lsp: Die Code-Aktionen im Editor fragen je Dokument ILspDocumentRuleActions;
+/// Treffer, Korrekturen und Auftrag für KI-Assistenten liefern die Prüfregeln über IRuleDocumentActions. Erzeugt nur
+/// in Shell.Composition.* und im MCP-Lauf (Shell.Mcp.RefactorHost); kennt nur die beiden Contracts.</remarks>
+unit Adapters.Lsp.RuleActions;
 
 interface
 
@@ -21,7 +23,9 @@ type
   private
     FActions: IRuleCodeActions;
   public
+    /// <summary>Adapter um die Code-Aktionen AActions der Prüfregeln.</summary>
     constructor Create(const AActions: IRuleCodeActions);
+    /// <inheritdoc/>
     function ForDocument(const AUri: string; const ACancelled: TRuleCancelled): ILspDocumentRuleActions;
     /// <summary>Adapter über AActions; nil ohne.</summary>
     class function Wrap(const AActions: IRuleCodeActions): ILspRuleActions; static;
@@ -32,15 +36,24 @@ type
   private
     FActions: IRuleDocumentActions;
   public
+    /// <summary>Adapter um die Aktionen AActions der Prüfregeln für ein Dokument.</summary>
     constructor Create(const AActions: IRuleDocumentActions);
+    /// <inheritdoc/>
     function SyntaxFindings(const ADocument: ITextDocument): TArray<TRuleFinding>;
+    /// <inheritdoc/>
     function SharedRuleFindings(const ADocument: ITextDocument): TArray<TRuleFinding>;
+    /// <inheritdoc/>
     function CachedRuleFindings(const ADocument: ITextDocument; out AFindings: TArray<TRuleFinding>): Boolean;
+    /// <inheritdoc/>
     function Fixes(const AFindings: TArray<TRuleFinding>; const ADocument: ITextDocument; const ARange: TTextRange;
       const AStyle: TFormatStyle; ATryFinally: Boolean): TArray<TCodeAction>;
+    /// <inheritdoc/>
     function FixAll(const AFindings: TArray<TRuleFinding>; out AAction: TCodeAction): Boolean;
+    /// <inheritdoc/>
     function UnitSummary(const ADocument: ITextDocument; out AFixable, ABaselined: Integer): Boolean;
+    /// <inheritdoc/>
     function Prompt(const AFinding: TRuleFinding; const AFileName, AText: string): string;
+    /// <inheritdoc/>
     function Index: ISymbolIndex;
   end;
 

@@ -1,15 +1,18 @@
-﻿unit Core.Linter.TestCoverage;
-
-// Host-Rolle Core: --coverage <Ausgabeordner> [--area <Bereich>] [--unit <Unit>] (#4054). Dieselbe Antwort wie
-// get_test_coverage aus einem Bericht von Tools/Linux/Measure-Coverage.sh: je Bereich gemessen, Untergrenze aus
-// Tools/Linux/CoverageBaseline.json und Abstand; mit --area die Units des Bereichs; mit --unit die fehlenden Zeilen je
-// Routine (Routinen frisch aus der Datei). Repository ist --root, sonst der aktuelle Ordner. Ausgabe als Markdown
-// (--format text, Standard) oder JSON auf stdout bzw. in --output. Exit-Code 0; 3 ohne Bericht (dann der Hinweis, wie
-// er entsteht), bei unbekanntem Bereich oder unbekannter Unit und bei Aufruffehlern. Nur lesend.
-// --measure-coverage --area <Bereich> (#4052): misst den Bereich mit Tools/Linux/Measure-Coverage.sh im Vordergrund
-// (Ausgabeordner Output/Linux64/Coverage-Teil, Fortschritt auf stderr) und gibt danach die Units des Bereichs aus wie
-// --coverage. Exit-Code 0; 1, wenn der Bereich unter seiner Untergrenze liegt; 3 ohne --area oder wenn die Messung
-// scheitert (dann der Exit-Code des Skripts auf stderr).
+﻿/// <summary>--coverage: Testabdeckung aus einem Bericht der Abdeckungsmessung wie get_test_coverage.</summary>
+/// <remarks>
+/// Host-Rolle Core: --coverage &lt;Ausgabeordner&gt; [--area &lt;Bereich&gt;] [--unit &lt;Unit&gt;] (#4054). Dieselbe
+/// Antwort wie
+/// get_test_coverage aus einem Bericht von Tools/Linux/Measure-Coverage.sh: je Bereich gemessen, Untergrenze aus
+/// Tools/Linux/CoverageBaseline.json und Abstand; mit --area die Units des Bereichs; mit --unit die fehlenden Zeilen je
+/// Routine (Routinen frisch aus der Datei). Repository ist --root, sonst der aktuelle Ordner. Ausgabe als Markdown
+/// (--format text, Standard) oder JSON auf stdout bzw. in --output. Exit-Code 0; 3 ohne Bericht (dann der Hinweis, wie
+/// er entsteht), bei unbekanntem Bereich oder unbekannter Unit und bei Aufruffehlern. Nur lesend.
+/// --measure-coverage --area &lt;Bereich&gt; (#4052): misst den Bereich mit Tools/Linux/Measure-Coverage.sh im
+/// Vordergrund
+/// (Ausgabeordner Output/Linux64/Coverage-Teil, Fortschritt auf stderr) und gibt danach die Units des Bereichs aus wie
+/// --coverage. Exit-Code 0; 1, wenn der Bereich unter seiner Untergrenze liegt; 3 ohne --area oder wenn die Messung
+/// scheitert (dann der Exit-Code des Skripts auf stderr).</remarks>
+unit Core.Linter.TestCoverage;
 
 interface
 

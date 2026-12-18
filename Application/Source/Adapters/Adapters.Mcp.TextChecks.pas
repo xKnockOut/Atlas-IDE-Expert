@@ -1,7 +1,8 @@
-﻿unit Adapters.Mcp.TextChecks;
-
-// Host-Adapter zwischen Mcp und Rules: Die MCP-Werkzeuge prüfen Texte über IMcpTextChecks, Rules bietet die
-// Prüfung über IRuleTextChecks an. Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts.
+﻿/// <summary>Adapter zwischen Mcp und Rules: Textprüfungen der Prüfregeln für die MCP-Werkzeuge.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Mcp und Rules: Die MCP-Werkzeuge prüfen Texte über IMcpTextChecks, Rules bietet die
+/// Prüfung über IRuleTextChecks an. Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts.</remarks>
+unit Adapters.Mcp.TextChecks;
 
 interface
 
@@ -18,9 +19,12 @@ type
   private
     FChecks: IRuleTextChecks;
   public
+    /// <summary>Adapter um die Textprüfungen AChecks der Prüfregeln.</summary>
     constructor Create(const AChecks: IRuleTextChecks);
+    /// <inheritdoc/>
     function Check(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings):
       TArray<TRuleFinding>;
+    /// <inheritdoc/>
     function Actions(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings;
       const ARange: TTextRange): TArray<TCodeAction>;
   end;

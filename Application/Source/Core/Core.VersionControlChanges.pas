@@ -1,32 +1,33 @@
-﻿unit Core.VersionControlChanges;
-
-// Host-Rolle Core: geänderte Dateien und Zeilen aus der Versionsverwaltung für
-// --changed und --diff. Startet git bzw. svn über ICompilerProcess und wertet
-// die Ausgabe mit TChangedFiles aus. TVcsChanges.Detect wählt wie das Plugin
-// über die gemeinsame Schnittstelle der Versionsverwaltung (#571,
-// Atlas.Core.VersionControl.*): die nächstliegende Arbeitskopie (.git oder .svn, bei
-// Gleichstand Git) nach vcs.provider (auto/git/svn/off).
-// vcs.git.path und vcs.svn.path (#1285): derselbe eigene Pfad wie im Plugin
-// (TAtlasVcsTools.Probe); fehlt die Datei dort, bricht --changed mit dieser
-// Ursache ab, statt ein anderes Programm zu nehmen. vcs.timeoutSeconds gilt
-// für die Abfragen über die gemeinsame Umsetzung (SVN-Status), mal vier wie
-// bisher, weil die Kommandozeile warten darf.
-//
-// Git (#157):
-//   git rev-parse --show-toplevel              Wurzel des Repositorys
-//   git merge-base <Basis> HEAD                bei --changed
-//   git diff --name-status -M <Ref> [HEAD]     geänderte Dateien; ohne HEAD mit
-//                                              Index und Arbeitsverzeichnis
-//   git ls-files --others --exclude-standard   neue Dateien bei --include-uncommitted
-//   git diff -U0 <Ref> [HEAD]                  geänderte Zeilen
-//
-// SVN (#276): Änderungen liegen immer in der Arbeitskopie. Wurzel, geänderte
-// und neue Dateien kommen aus derselben Umsetzung wie im Plugin
-// (TAtlasSvnVersionControl: svn status --xml); nur die Vergleiche mit einer
-// Revision laufen hier:
-//   svn diff --summarize -r <Rev>              --diff <Rev> bzw. --changed <Rev>
-//   svn diff [-r <Rev>]                        geänderte Zeilen
-// --include-uncommitted nimmt bei SVN die unversionierten Dateien ("?") dazu.
+﻿/// <summary>Geänderte Dateien und Zeilen aus der Versionsverwaltung für --changed und --diff.</summary>
+/// <remarks>
+/// Host-Rolle Core: geänderte Dateien und Zeilen aus der Versionsverwaltung für
+/// --changed und --diff. Startet git bzw. svn über ICompilerProcess und wertet
+/// die Ausgabe mit TChangedFiles aus. TVcsChanges.Detect wählt wie das Plugin
+/// über die gemeinsame Schnittstelle der Versionsverwaltung (#571,
+/// Atlas.Core.VersionControl.*): die nächstliegende Arbeitskopie (.git oder .svn, bei
+/// Gleichstand Git) nach vcs.provider (auto/git/svn/off).
+/// vcs.git.path und vcs.svn.path (#1285): derselbe eigene Pfad wie im Plugin
+/// (TAtlasVcsTools.Probe); fehlt die Datei dort, bricht --changed mit dieser
+/// Ursache ab, statt ein anderes Programm zu nehmen. vcs.timeoutSeconds gilt
+/// für die Abfragen über die gemeinsame Umsetzung (SVN-Status), mal vier wie
+/// bisher, weil die Kommandozeile warten darf.
+///
+/// Git (#157):
+///   git rev-parse --show-toplevel              Wurzel des Repositorys
+///   git merge-base &lt;Basis&gt; HEAD                bei --changed
+///   git diff --name-status -M &lt;Ref&gt; [HEAD]     geänderte Dateien; ohne HEAD mit
+///                                              Index und Arbeitsverzeichnis
+///   git ls-files --others --exclude-standard   neue Dateien bei --include-uncommitted
+///   git diff -U0 &lt;Ref&gt; [HEAD]                  geänderte Zeilen
+///
+/// SVN (#276): Änderungen liegen immer in der Arbeitskopie. Wurzel, geänderte
+/// und neue Dateien kommen aus derselben Umsetzung wie im Plugin
+/// (TAtlasSvnVersionControl: svn status --xml); nur die Vergleiche mit einer
+/// Revision laufen hier:
+///   svn diff --summarize -r &lt;Rev&gt;              --diff &lt;Rev&gt; bzw. --changed &lt;Rev&gt;
+///   svn diff [-r &lt;Rev&gt;]                        geänderte Zeilen
+/// --include-uncommitted nimmt bei SVN die unversionierten Dateien ("?") dazu.</remarks>
+unit Core.VersionControlChanges;
 
 interface
 
@@ -67,6 +68,7 @@ type
     /// <summary>Neue Dateien gelten als vollständig geändert.</summary>
     procedure AddWholeFile(const APath: string);
   public
+    /// <summary>Prozessläufer AProcess im Arbeitsordner AWorkingDir.</summary>
     constructor Create(const AProcess: ICompilerProcess; const AWorkingDir: string);
     /// <summary>Git oder SVN für AWorkingDir nach vcs.provider (AProvider: auto, git, svn, off); Ausnahme,
     /// wenn keins passt, die Versionsverwaltung abgeschaltet ist oder svn fehlt.</summary>
@@ -98,15 +100,18 @@ type
     function HeadRef: string; virtual; abstract;
     /// <summary>Gibt es einen Abzweig vom Hauptzweig (Merge-Base)? Git ja, SVN nicht.</summary>
     function HasMergeBase: Boolean; virtual; abstract;
+    /// <summary>Wurzel der Arbeitskopie.</summary>
     property RepoRoot: string read FRepoRoot;
     /// <summary>Geänderte Dateien als vollständige Pfade.</summary>
     property Files: TArray<string> read FFiles;
+    /// <summary>Geänderte Zeilen je Datei.</summary>
     property Lines: TArray<TChangedLines> read FLines;
   end;
 
   TGitChanges = class(TVcsChanges)
   private
     FGit: string;
+    /// <summary>Führt git mit AArguments aus; Ausgabezeilen.</summary>
     function Git(const AArguments: TArray<string>): TArray<string>;
   public const
     /// <summary>Der leere Baum von Git: wer damit vergleicht, sieht jede Zeile als neu.</summary>
@@ -125,6 +130,7 @@ type
   private
     FVcs: IAtlasVersionControl;
     FSvn: string;
+    /// <summary>Führt svn mit AArguments (nicht interaktiv) aus; Ausgabezeilen.</summary>
     function Svn(const AArguments: TArray<string>): TArray<string>;
   public
     /// <summary>AWorkingCopy: gefundene SVN-Arbeitskopie; ASvn: vollständiger Pfad von svn; ATimeoutMs: Zeitlimit

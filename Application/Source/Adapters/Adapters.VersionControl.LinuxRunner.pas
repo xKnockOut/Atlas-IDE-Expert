@@ -1,12 +1,14 @@
-﻿unit Adapters.VersionControl.LinuxRunner;
-
-// Prozessläufer für git und svn unter Linux (#1109): Gegenstück zu
-// Atlas.VersionControl.Repository.Providers.ProcessRunner, das Windows-Pipes nutzt und im
-// Windows-Bau bleibt. Gleiches Verhalten: stdout und stderr getrennt, im Takt
-// von SliceMs gelesen, damit keine volle Pipe den Prozess anhält; Zeitlimit und
-// Abbruch beenden den Prozess; stdin ist leer, git und svn fragen nie nach
-// (dazu GIT_TERMINAL_PROMPT=0 und GCM_INTERACTIVE=never in der Umgebung, #1287).
-// Nur im Linux-Bau (Platform.Server), deshalb nicht in AtlasServer.dproj.
+﻿/// <summary>Prozessläufer für git und svn unter Linux, Gegenstück zum Windows-Prozessläufer der
+/// Versionsverwaltung.</summary>
+/// <remarks>
+/// Prozessläufer für git und svn unter Linux (#1109): Gegenstück zu
+/// Atlas.VersionControl.Repository.Providers.ProcessRunner, das Windows-Pipes nutzt und im
+/// Windows-Bau bleibt. Gleiches Verhalten: stdout und stderr getrennt, im Takt
+/// von SliceMs gelesen, damit keine volle Pipe den Prozess anhält; Zeitlimit und
+/// Abbruch beenden den Prozess; stdin ist leer, git und svn fragen nie nach
+/// (dazu GIT_TERMINAL_PROMPT=0 und GCM_INTERACTIVE=never in der Umgebung, #1287).
+/// Nur im Linux-Bau (Platform.Server), deshalb nicht in AtlasServer.dproj.</remarks>
+unit Adapters.VersionControl.LinuxRunner;
 
 interface
 
@@ -28,6 +30,7 @@ type
     /// <summary>AAllowMainThread: Hauptthread erlauben (Kommandozeile). ACancelled: zusätzlicher Abbruch; nil =
     /// keiner.</summary>
     constructor Create(AAllowMainThread: Boolean; const ACancelled: TFunc<Boolean>);
+    /// <inheritdoc/>
     function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
       ATimeoutMs: Cardinal): TAtlasVcsRunResult;
   end;

@@ -1,12 +1,13 @@
-﻿unit Core.Workspace.IndexGaps;
-
-// Host-Rolle Core: Gründe fehlender Units im Symbolindex (#2993). Der Index-Builder fragt die Unit-Suche des Projekts
-// nach jeder Unit aus einer uses-Liste; findet sie nichts, ordnet die Probe von ProbeOf der Lücke ihren Grund zu
-// (Atlas.Common.Index.Gaps): nur als .dcu vorhanden, durch index.exclude ausgeschlossen oder auf keinem Pfad.
-//
-// index.exclude gilt damit auch für Units, die nur eine uses-Liste erreicht: Eine Datei außerhalb der Projektdateien,
-// die ein Muster trifft, gilt für den Aufbau als nicht gefunden (ResolverOf) und steht als Lücke „ausgeschlossen“ in
-// get_index_coverage. Ohne Muster ändert sich nichts.
+﻿/// <summary>Gründe fehlender Units im Symbolindex aus der Unit-Suche des Projekts.</summary>
+/// <remarks>
+/// Host-Rolle Core: Gründe fehlender Units im Symbolindex (#2993). Der Index-Builder fragt die Unit-Suche des Projekts
+/// nach jeder Unit aus einer uses-Liste; findet sie nichts, ordnet die Probe von ProbeOf der Lücke ihren Grund zu
+/// (Atlas.Common.Index.Gaps): nur als .dcu vorhanden, durch index.exclude ausgeschlossen oder auf keinem Pfad.
+///
+/// index.exclude gilt damit auch für Units, die nur eine uses-Liste erreicht: Eine Datei außerhalb der Projektdateien,
+/// die ein Muster trifft, gilt für den Aufbau als nicht gefunden (ResolverOf) und steht als Lücke „ausgeschlossen“ in
+/// get_index_coverage. Ohne Muster ändert sich nichts.</remarks>
+unit Core.Workspace.IndexGaps;
 
 interface
 

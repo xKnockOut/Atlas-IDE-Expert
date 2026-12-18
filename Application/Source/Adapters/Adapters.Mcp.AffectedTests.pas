@@ -1,10 +1,12 @@
-﻿unit Adapters.Mcp.AffectedTests;
-
-// Host-Adapter zwischen Mcp und dem Host: get_affected_tests (#1353) fragt den Bericht über IMcpAffectedTests, der
-// Host bestimmt die betroffenen Tests wie --affected-tests (TCoreAffectedTests) aus dem Unterschied laut Git oder SVN,
-// dem Index des Arbeitsbereichs und den Optionen der Auswirkungsanalyse; mit units (#4053) die Testunits, die diese
-// Units einbinden, über den Uses-Graphen der Gruppe. Erzeugt nur in Shell.* und in Tests; kennt nur die
-// Mcp-Contracts und den Host.
+﻿/// <summary>Adapter zwischen Mcp und dem Host: get_affected_tests bestimmt die betroffenen Tests wie
+/// --affected-tests.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Mcp und dem Host: get_affected_tests (#1353) fragt den Bericht über IMcpAffectedTests, der
+/// Host bestimmt die betroffenen Tests wie --affected-tests (TCoreAffectedTests) aus dem Unterschied laut Git oder SVN,
+/// dem Index des Arbeitsbereichs und den Optionen der Auswirkungsanalyse; mit units (#4053) die Testunits, die diese
+/// Units einbinden, über den Uses-Graphen der Gruppe. Erzeugt nur in Shell.* und in Tests; kennt nur die
+/// Mcp-Contracts und den Host.</remarks>
+unit Adapters.Mcp.AffectedTests;
 
 interface
 
@@ -24,6 +26,8 @@ type
     FAccess: TFunc<TCoreVcsAccess>;
     FImpactOptions: TImpactOptionsProvider;
     FUsesGraph: TUsesGraphService;
+    /// <summary>Betroffene Tests zu AQuery und ARequest in AFound; False mit AError, wenn die Versionsverwaltung
+    /// scheitert.</summary>
     function Changed(const AQuery: TMcpAffectedQuery; const ARequest: TAffectedRequest; out AFound: TAffectedResult;
       out AError: string): Boolean;
   public
@@ -35,6 +39,7 @@ type
     /// <summary>Neuer Adapter als Interface (ohne Leck bei direkter Übergabe).</summary>
     class function New(const AWorkspace: IMcpWorkspace; const AAccess: TFunc<TCoreVcsAccess>;
       const AImpactOptions: TImpactOptionsProvider; AUsesGraph: TUsesGraphService): IMcpAffectedTests; static;
+    /// <inheritdoc/>
     function Report(const AQuery: TMcpAffectedQuery; out AText, AError: string): Boolean;
   end;
 

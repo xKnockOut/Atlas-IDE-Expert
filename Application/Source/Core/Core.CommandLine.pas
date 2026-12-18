@@ -1,203 +1,214 @@
-﻿unit Core.CommandLine;
-
-// Host-Rolle Core: Kommandozeilenparameter des Servers.
-//
-//   --log <Datei>         Logdatei (wird fortgeschrieben)
-//   --log-level <Stufe>   debug, info, warning, error (Standard: info)
-//   --locale <Sprache>    de oder en (#1458): Sprache der Befunde und Meldungen ohne Client
-//                         (--check und die übrigen Befehle, --mcp); sonst language aus
-//                         settings.json, sonst Englisch. Der LSP-Server nimmt die Sprache aus initialize.
-//   --trace <Datei>       Mitschnitt aller JSON-Nachrichten
-//
-// Linter-Modus ohne Editor (#95):
-//   --check <Ziel>        .dproj, Ordner oder einzelne Datei prüfen
-//   --format <Art>        text (Standard), json, sarif, github (Workflow-Anmerkungen, #1432), gitlab
-//                         (Code Quality), checkstyle, junit (#1433)
-//   --output <Datei>      Ergebnis in Datei statt auf stdout
-//   --rules <a,b>         nur diese Regeln
-//   --units <a,b>         nur diese Units (Name oder Glob-Muster für Pfade)
-//   --min-severity <S>    hint, info, warning, error
-//   --fail-on <S>         error (Standard), warning, never: ab welchem Treffer Exit-Code 1;
-//                         mit --compare die Abweichungen (#1121, siehe unten)
-//   --source-root <Ordner> Wurzel der SARIF-Pfade (Standard: Git-Wurzel, sonst Ordner des Ziels)
-//   --profile <Name>      Regelprofil (#146), vor "profile" aus atlas.json
-//   --changed [<Basis>]   nur Dateien, die sich gegenüber der Merge-Base mit <Basis>
-//                         (Standard main) geändert haben (Git, #157)
-//   --diff <Ref>          nur Dateien, die sich gegenüber <Ref> geändert haben
-//   --include-uncommitted mit --changed/--diff auch Index und Arbeitsverzeichnis
-//   --changed-lines       nur Treffer in geänderten Zeilen
-//   --baseline-report    statt der Treffer die Baseline (#2606): Einträge je Regel und Datei, davon automatisch
-//                         behebbar (wie --fix) und ohne Treffer; --format text oder json
-//   --prune-baseline      entfernt die Einträge der Baseline ohne Treffer, alles andere bleibt (#2606)
-//   --metrics             statt der Treffer die Code-Metriken (#66): Markdown-Bericht
-//                         (--format text) oder Metrikdaten (--format json)
-//   --todos               statt der Treffer die offenen TODO-Einträge (#68): Markdown-Übersicht
-//                         (--format text) oder TODO-Daten (--format json)
-//   --no-index            ohne Symbolindex prüfen (#1112); Regeln, die Typen anderer Units
-//                         oder der RTL brauchen, schweigen dann
-//   --index-cache <Ordner> Ordner der Index-Caches (Standard wie der Server, %LOCALAPPDATA%\Atlas)
-//   --no-findings-cache   ohne Befund-Cache prüfen (#3957); sonst übernimmt der Lauf die Befunde aus dem letzten
-//                         Lauf, solange Server, Einstellungen und Projekt gleich sind (Einstellung check.cache)
-//   --verify-findings-cache[=<N>] prüft N Dateien (Vorgabe 20), deren Befunde aus dem Cache kommen, trotzdem
-//                         und meldet jede Abweichung mit Datei und Regel auf stderr; Exit-Code dann mindestens 1
-//   --threads <N>         Arbeitsthreads der Prüfung (#2952): 1 = ein Thread, 0 = automatisch (Kerne minus 1),
-//                         höchstens 64; übersteuert die Einstellung checkThreads. Das Ergebnis ist von der Zahl
-//                         unabhängig (Reihenfolge, SARIF, Baseline, --metrics, --todos, --suppression-stats)
-//   --fix <a,b|all>       Sammelkorrektur (#1352): sichere Korrekturen dieser Regeln anwenden (fix.minConfidence)
-//   --fix-dry-run         mit --fix nur den vereinigten Diff ausgeben (stdout bzw. --output), nichts schreiben
-//   --timings [<Datei>]   nach dem Lauf das Zeitprofil (#1356): langsamste Units und Regeln,
-//                         Indexzeit, Speicher (Heap bei bereitem Zielprojekt, wenn alle Projekte
-//                         fertig sind, Gipfel und am Ende, #1480); als Markdown, mit Endung .json als JSON; ohne
-//                         Datei auf stderr. Die Treffer bleiben unverändert auf stdout bzw. --output.
-//                         (Nicht --profile: Das wählt seit #146 das Regelprofil.) Unit-Namen anonym
-//                         (name#N, #1478); mit --log-names im Klartext.
-//   --index-coverage [<Datei>] nach dem Lauf die Lücken im Symbolindex (#2993): welche Units aus uses
-//                         fehlen, aus welchem Grund, wer sie einbindet und welche Regeln deshalb schweigen;
-//                         als Markdown, mit Endung .json als JSON; ohne Datei auf stderr. Treffer und
-//                         Exit-Code bleiben unverändert.
-//   --section <s>         Abschnitt von --index-coverage: gaps (Standard) oder resolution (#3958, Auflösungsgüte
-//                         je Unit: eindeutig, unsicher und unaufgelöst aufgelöste Verwendungen mit Gründen).
-//   --index-verify <Ordner> nach der Prüfung den Symbolindex gegen die XML-Ausgabe von dcc vergleichen (#2996):
-//                         je .xml-Datei im Ordner (Delphi mit --doc bzw. DCC_OutputXMLDocumentation, siehe
-//                         Tools/Probe-CompilerXml.ps1) die Unit gleichen Namens im Index: fehlende, überzählige
-//                         Symbole, andere Art, Sichtbarkeit, Parameter, Hinweise (deprecated, platform,
-//                         experimental). Exit-Code 1 bei Abweichungen
-//   --index-verify-report <Datei> Bericht dazu; Endung .json = JSON, sonst Markdown, ohne Datei auf stderr
-//
-// Formatieren ohne IDE (#1358), Ziel wie bei --check:
-//   --format-check        prüft, ob die Dateien den Formatregeln (format.*, .editorconfig) entsprechen;
-//                         mit --format json alle Abweichungen, mit --format diff der vereinigte Diff;
-//                         Exit-Code 1 bei einer Abweichung
-//   --format-write        schreibt die formatierten Dateien (atomar, Kodierung bleibt)
-//                         Beide mit --changed/--diff, --changed-lines (nur geänderte Zeilen) und --units.
-//
-// Wortgleiche Rümpfe (Kopien-Prüfung), Ziel wie bei --check:
-//   --check-duplicates    Routinen mit wortgleichem Rumpf in verschiedenen Units (Regel duplicate-routine-body,
-//                         Optionen minLines und exclude aus atlas.json); bekannte Gruppen aus --baseline,
-//                         sonst atlas-duplicates.json neben atlas.json. Exit-Code 1 bei einer neuen Kopie oder
-//                         einem toten Eintrag der Baseline; --update-baseline schreibt sie neu.
-//                         --format text oder json, --output
-//   --check-duplicates=structure
-//                         zusätzlich strukturgleiche Rümpfe (#3922): Kopien mit umbenannten lokalen Namen und
-//                         Parametern oder anderen Literalen, ab minTokens Token (Vorgabe 60); Ausgabe mit der
-//                         Zuordnung der Namen, dieselbe Baseline. --check-duplicates=identical ist die Vorgabe.
-//
-// Dateiformat (#4055), Ziel ein Ordner oder eine Datei:
-//   --check-file-format   .pas/.dpr/.dpk/.dproj ohne UTF-8-BOM, .inc/.dfm und diese mit anderen als CRLF oder
-//                         gemischten Zeilenenden, ungültiges UTF-8; .editorconfig (charset, end_of_line) geht vor,
-//                         Ausschlüsse aus atlas.json. --format text oder json, --output; Exit-Code 1 bei Befunden
-//   --check-file-format=fix
-//                         ergänzt den BOM und setzt die Zeilenenden, sonst bleibt jedes Byte; ungültiges UTF-8
-//                         wird nur gemeldet (Exit-Code 1, solange es bleibt)
-//
-// CI-Prüfungen lokal (#3854), im Git-Repository des aktuellen Ordners:
-//   --check-ci            was die CI-Jobs "pruefen (k/3)" melden würden: je betroffenem Plugin-Package nur die
-//                         Treffer außerhalb der Package-Baseline (wie Tools/Linux/Check-PluginPackages.sh --seit),
-//                         nach Regel gruppiert, dazu die noch auszuführenden Prüfskripte aus Tools/CI/check-ci.json.
-//                         --format text oder json, --output; Exit-Code 0, 1 mit neuen Treffern, 3 bei Fehlern
-//   --since <Stand>       mit --check-ci: Vergleichsstand (Standard: Abzweig von origin/main-merging)
-//   --packages <a,b>      mit --check-ci: nur diese Plugin-Packages (Standard: alle geänderten)
-//
-// Betroffene Tests (#1353):
-//   --affected-tests [<Basis>] statt der Prüfung die DUnitX-Tests, die eine Änderung gegenüber
-//                         der Basis betrifft (Git: Merge-Base mit <Basis>, Standard main;
-//                         SVN: Revision, Standard BASE); Ziel aus --check ist das Testprojekt
-//                         oder die Projektgruppe. --format text, json oder dunitx (fertiges
-//                         --run:… für die Test-exe), --output, --include-uncommitted.
-//                         Mit --units <A,B> (Unit-Namen oder Pfade) statt der Änderung die
-//                         Testunits, die diese Units direkt oder über uses einbinden (#4053);
-//                         --format fpclist gibt sie als Zeilen für Tools/Linux/FpcTests.txt aus.
-//                         Exit-Code 0; 2, wenn alle Tests nötig sind; 3 bei Fehlern oder mit
-//                         tests.affected = false
-//
-// Architekturbericht (#1118):
-//   --architecture <Datei> Architekturübersicht des Ziels aus --check (Standard: aktueller Ordner)
-//                         als Markdown (.md) oder interaktive HTML-Seite (.html) schreiben,
-//                         als .json den Stand für einen späteren Vergleich (#1121)
-//   --compare <alt.json>  mit einem gespeicherten Stand vergleichen (#1121): Text des Vergleichs
-//                         auf stdout (bzw. --output), Exit-Code 1 bei einer Abweichung aus
-//                         --fail-on newCycle,newCrossLink,subsystemChange,centralGrowth
-//                         (Standard architecture.failOn, sonst newCycle)
-//
-// Absturzfall nachstellen (#1355):
-//   --replay <anfrage.json> Fall aus %LOCALAPPDATA%\Atlas\crash nachspielen: Exit-Code 1 =
-//                         reproduziert, 0 = nicht reproduziert, 2 = Fall nicht lesbar
-// Code-Abfragen (#1351):
-//   --query "<Abfrage>"   statt der Treffer das Ergebnis einer Abfrage über das Ziel aus --check,
-//                         z. B. "classes where methods > 40"; "@name" führt eine gespeicherte Abfrage
-//                         aus atlas.json (queries) aus. --format text (Standard), json oder csv;
-//                         Exit-Code 0, Fehler in der Abfrage 3, query.enabled aus 3
-//   --fail-on-match       mit --query Exit-Code 1, sobald die Abfrage etwas findet
-// Doku-Abdeckung (#2428):
-//   --doc-coverage <Pfad> Doku-Abdeckung des Ziels (Package, Ordner oder Unit wie bei --check) mit Symbolindex:
-//                         gesamt, je Ordner bzw. Unit und die wichtigsten Lücken nach Verwendungen;
-//                         --format text (Markdown, Standard) oder json, --output
-//   --fail-on <Prozent>   mit --doc-coverage Untergrenze (z. B. 80): darunter Exit-Code 1
-//   --doc-visibility <S>  mit --doc-coverage gezählte Sichtbarkeit: published, public (Standard), protected
-//                         (jeweils mit den sichtbareren) oder all (jede Sichtbarkeit, #4023)
-// Leck-Rückspiel (#3840):
-//   --leak-gaps <Bericht> Leckbericht eines Testlaufs (ATLAS_LEAK_TRACE=1): ordnet die Stapel den Create-Stellen im
-//                         Quelltext des Ziels aus --check zu und nennt die Stellen, an denen keine Prüfregel meldet;
-//                         --map <Datei> löst Rahmen ohne aufgelöste Stelle über die Map-Datei auf; --format text
-//                         (Standard) oder json, --output; Exit-Code 0, 1 bei Stellen ohne Befund mit --fail-on-match
-// Regellücken (#3933):
-//   --rule-gaps <Ausgabe> Compilerausgabe eines Delphi-Baus: nennt die Meldungen, zu denen das Ziel aus --check keinen
-//                         passenden Befund hat (Code → Regel wie explain_compiler_message); --rule-gaps-store <Datei>
-//                         führt sie in den lokalen Speicher zusammen (90 Tage); --format text (Standard), json oder
-//                         markdown (Issue-Entwurf je Code), --output; Exit-Code 0, 1 bei Lücken mit --fail-on-match
-// Absturzadresse (#3856):
-//   --resolve-address "<Meldung oder Adresse>" ordnet die Adresse einer Delphi-Meldung („Exception ERangeError in
-//                         Modul X.bpl bei 0089CDC2“) über --map <Datei> Segment, Offset, Routine und Zeile zu und
-//                         nennt bei ERangeError/EIntOverflow die Laufzeitprüfung; --base <Ladeadresse> (hex) für
-//                         BPLs und Win64, sonst Vorzugsbasis der Map bzw. $400000; --output; Exit-Code 0, 3 bei Fehlern
-// Testabdeckung (#4054):
-//   --coverage <Ordner>   Testabdeckung aus einem Bericht von Tools/Linux/Measure-Coverage.sh (coverage-lines.json im
-//                         Ordner): je Bereich gemessen, Untergrenze aus Tools/Linux/CoverageBaseline.json und Abstand;
-//                         Repository ist --root, sonst der aktuelle Ordner. --format text (Standard) oder json,
-//                         --output; Exit-Code 0, 3 ohne Bericht oder bei unbekanntem Namen (wie get_test_coverage)
-//   --area <Bereich>      mit --coverage: die Units des Bereichs, schwächste zuerst
-//   --unit <Unit>         mit --coverage: fehlende Zeilen der Unit (Name oder Datei) je Routine
-// Teilmessung der Testabdeckung (#4052, Linux mit FPC und Valgrind):
-//   --measure-coverage    mit --area <Bereich>: misst nur die Testunits des Bereichs mit
-//                         Tools/Linux/Measure-Coverage.sh im Vordergrund (Ausgabeordner Output/Linux64/Coverage-Teil)
-//                         und gibt danach seine Units aus wie --coverage; Repository ist --root, sonst der aktuelle
-//                         Ordner. Exit-Code 0, 1 unter der Untergrenze, 3 ohne --area oder wenn die Messung scheitert
-// Doku-Server (#2429):
-//   --doc-serve <Pfad>    Doku des Ziels (Package, Ordner oder Unit wie bei --check) als Webseiten unter
-//                         http://127.0.0.1:<Port>/ bis Strg+C; nach dem Speichern neu aufgebaut
-//   --doc-port <Port>     mit --doc-serve fester Port (1 bis 65535); 0 oder ohne: ein freier
-// Hotspots (#1354):
-//   --hotspots <Datei>    Hotspots des Ziels aus --check (Standard: aktueller Ordner) aus
-//                         Änderungshäufigkeit und Komplexität samt Methoden und
-//                         Änderungskopplung als Markdown (.md), HTML-Seite mit Blasendiagramm
-//                         (.html) oder Daten (.json) schreiben; Exit-Code 3 ohne
-//                         Versionsverwaltung oder mit hotspots.enabled = false
-//
-// Stückliste (#3613):
-//   --sbom <Projekt>      Stückliste (Software Bill of Materials) des Projekts (.dproj) bzw. je Projekt einer
-//                         Projektgruppe (.groupproj): Delphi-Installation je Bibliotheksgruppe, Bibliotheken,
-//                         Projektgruppen-Packages und Laufzeitdateien mit Version, Lizenz und SHA-256; aus der
-//                         uses-Hülle des Projekts, ohne Build. Standard CycloneDX 1.6 JSON nach
-//                         <Ausgabeordner>\<Projekt>.cdx.json, mit --output eine Datei (bei einer Gruppe ein Ordner)
-//   --sbom-format <f>     cyclonedx (Standard) oder spdx (SPDX 3.0.1 JSON, <Projekt>.spdx.json)
-//   --config <Name>       Konfiguration (Standard Release), --platform <Name> Plattform (Standard Win32)
-//   --map <Datei>         detaillierte Map-Datei des Linkers: gelinkte Units abgleichen (Standard: <Projekt>.map
-//                         neben der exe, wenn sie jünger ist als die Quellen)
-//                         Auf stdout steht die Zusammenfassung (--format text) oder JSON (--format json).
-//   --vulnerabilities osv bekannte Sicherheitslücken der Komponenten mit Paketkennung bei OSV.dev abfragen (#3616,
-//                         nur --format text); hinaus gehen nur Paketkennung und Version
-//
-// Anweisungsdateien für KI-Assistenten (#2615), Ordner aus --check (Standard: aktueller Ordner):
-//   --write-instructions  Abschnitt aus atlas.json in jede Datei aus assistants.instructions.file schreiben
-//   --check-instructions  nur prüfen: Exit-Code 1, wenn ein Abschnitt fehlt oder veraltet ist
-//
-// MCP-Modus (#48):
-//   --mcp                 Symbolindex über das Model Context Protocol anbieten
-//   --root <Ordner>       Projektordner (Standard: aktuelles Verzeichnis)
-//
-// Werte können auch mit "=" angegeben werden (--log=server.log). --stdio, das
-// Editoren anhängen, wird ignoriert; --clientProcessId=<PID> nennt den Editor-
-// Prozess, dessen Ende auch den Server beendet (#283).
+﻿/// <summary>Kommandozeilenparameter des Servers.</summary>
+/// <remarks>
+/// Host-Rolle Core: Kommandozeilenparameter des Servers.
+///
+///   --log &lt;Datei&gt;         Logdatei (wird fortgeschrieben)
+///   --log-level &lt;Stufe&gt;   debug, info, warning, error (Standard: info)
+///   --locale &lt;Sprache&gt;    de oder en (#1458): Sprache der Befunde und Meldungen ohne Client
+///                         (--check und die übrigen Befehle, --mcp); sonst language aus
+///                         settings.json, sonst Englisch. Der LSP-Server nimmt die Sprache aus initialize.
+///   --trace &lt;Datei&gt;       Mitschnitt aller JSON-Nachrichten
+///
+/// Linter-Modus ohne Editor (#95):
+///   --check &lt;Ziel&gt;        .dproj, Ordner oder einzelne Datei prüfen
+///   --format &lt;Art&gt;        text (Standard), json, sarif, github (Workflow-Anmerkungen, #1432), gitlab
+///                         (Code Quality), checkstyle, junit (#1433)
+///   --output &lt;Datei&gt;      Ergebnis in Datei statt auf stdout
+///   --rules &lt;a,b&gt;         nur diese Regeln
+///   --units &lt;a,b&gt;         nur diese Units (Name oder Glob-Muster für Pfade)
+///   --min-severity &lt;S&gt;    hint, info, warning, error
+///   --fail-on &lt;S&gt;         error (Standard), warning, never: ab welchem Treffer Exit-Code 1;
+///                         mit --compare die Abweichungen (#1121, siehe unten)
+///   --source-root &lt;Ordner&gt; Wurzel der SARIF-Pfade (Standard: Git-Wurzel, sonst Ordner des Ziels)
+///   --profile &lt;Name&gt;      Regelprofil (#146), vor "profile" aus atlas.json
+///   --changed [&lt;Basis&gt;]   nur Dateien, die sich gegenüber der Merge-Base mit &lt;Basis&gt;
+///                         (Standard main) geändert haben (Git, #157)
+///   --diff &lt;Ref&gt;          nur Dateien, die sich gegenüber &lt;Ref&gt; geändert haben
+///   --include-uncommitted mit --changed/--diff auch Index und Arbeitsverzeichnis
+///   --changed-lines       nur Treffer in geänderten Zeilen
+///   --baseline-report    statt der Treffer die Baseline (#2606): Einträge je Regel und Datei, davon automatisch
+///                         behebbar (wie --fix) und ohne Treffer; --format text oder json
+///   --prune-baseline      entfernt die Einträge der Baseline ohne Treffer, alles andere bleibt (#2606)
+///   --metrics             statt der Treffer die Code-Metriken (#66): Markdown-Bericht
+///                         (--format text) oder Metrikdaten (--format json)
+///   --todos               statt der Treffer die offenen TODO-Einträge (#68): Markdown-Übersicht
+///                         (--format text) oder TODO-Daten (--format json)
+///   --no-index            ohne Symbolindex prüfen (#1112); Regeln, die Typen anderer Units
+///                         oder der RTL brauchen, schweigen dann
+///   --index-cache &lt;Ordner&gt; Ordner der Index-Caches (Standard wie der Server, %LOCALAPPDATA%\Atlas)
+///   --no-findings-cache   ohne Befund-Cache prüfen (#3957); sonst übernimmt der Lauf die Befunde aus dem letzten
+///                         Lauf, solange Server, Einstellungen und Projekt gleich sind (Einstellung check.cache)
+///   --verify-findings-cache[=&lt;N&gt;] prüft N Dateien (Vorgabe 20), deren Befunde aus dem Cache kommen, trotzdem
+///                         und meldet jede Abweichung mit Datei und Regel auf stderr; Exit-Code dann mindestens 1
+///   --threads &lt;N&gt;         Arbeitsthreads der Prüfung (#2952): 1 = ein Thread, 0 = automatisch (Kerne minus 1),
+///                         höchstens 64; übersteuert die Einstellung checkThreads. Das Ergebnis ist von der Zahl
+///                         unabhängig (Reihenfolge, SARIF, Baseline, --metrics, --todos, --suppression-stats)
+///   --fix &lt;a,b|all&gt;       Sammelkorrektur (#1352): sichere Korrekturen dieser Regeln anwenden
+///   (fix.minConfidence)
+///   --fix-dry-run         mit --fix nur den vereinigten Diff ausgeben (stdout bzw. --output), nichts schreiben
+///   --timings [&lt;Datei&gt;]   nach dem Lauf das Zeitprofil (#1356): langsamste Units und Regeln,
+///                         Indexzeit, Speicher (Heap bei bereitem Zielprojekt, wenn alle Projekte
+///                         fertig sind, Gipfel und am Ende, #1480); als Markdown, mit Endung .json als JSON; ohne
+///                         Datei auf stderr. Die Treffer bleiben unverändert auf stdout bzw. --output.
+///                         (Nicht --profile: Das wählt seit #146 das Regelprofil.) Unit-Namen anonym
+///                         (name#N, #1478); mit --log-names im Klartext.
+///   --index-coverage [&lt;Datei&gt;] nach dem Lauf die Lücken im Symbolindex (#2993): welche Units aus uses
+///                         fehlen, aus welchem Grund, wer sie einbindet und welche Regeln deshalb schweigen;
+///                         als Markdown, mit Endung .json als JSON; ohne Datei auf stderr. Treffer und
+///                         Exit-Code bleiben unverändert.
+///   --section &lt;s&gt;         Abschnitt von --index-coverage: gaps (Standard) oder resolution (#3958, Auflösungsgüte
+///                         je Unit: eindeutig, unsicher und unaufgelöst aufgelöste Verwendungen mit Gründen).
+///   --index-verify &lt;Ordner&gt; nach der Prüfung den Symbolindex gegen die XML-Ausgabe von dcc vergleichen (#2996):
+///                         je .xml-Datei im Ordner (Delphi mit --doc bzw. DCC_OutputXMLDocumentation, siehe
+///                         Tools/Probe-CompilerXml.ps1) die Unit gleichen Namens im Index: fehlende, überzählige
+///                         Symbole, andere Art, Sichtbarkeit, Parameter, Hinweise (deprecated, platform,
+///                         experimental). Exit-Code 1 bei Abweichungen
+///   --index-verify-report &lt;Datei&gt; Bericht dazu; Endung .json = JSON, sonst Markdown, ohne Datei auf stderr
+///
+/// Formatieren ohne IDE (#1358), Ziel wie bei --check:
+///   --format-check        prüft, ob die Dateien den Formatregeln (format.*, .editorconfig) entsprechen;
+///                         mit --format json alle Abweichungen, mit --format diff der vereinigte Diff;
+///                         Exit-Code 1 bei einer Abweichung
+///   --format-write        schreibt die formatierten Dateien (atomar, Kodierung bleibt)
+///                         Beide mit --changed/--diff, --changed-lines (nur geänderte Zeilen) und --units.
+///
+/// Wortgleiche Rümpfe (Kopien-Prüfung), Ziel wie bei --check:
+///   --check-duplicates    Routinen mit wortgleichem Rumpf in verschiedenen Units (Regel duplicate-routine-body,
+///                         Optionen minLines und exclude aus atlas.json); bekannte Gruppen aus --baseline,
+///                         sonst atlas-duplicates.json neben atlas.json. Exit-Code 1 bei einer neuen Kopie oder
+///                         einem toten Eintrag der Baseline; --update-baseline schreibt sie neu.
+///                         --format text oder json, --output
+///   --check-duplicates=structure
+///                         zusätzlich strukturgleiche Rümpfe (#3922): Kopien mit umbenannten lokalen Namen und
+///                         Parametern oder anderen Literalen, ab minTokens Token (Vorgabe 60); Ausgabe mit der
+///                         Zuordnung der Namen, dieselbe Baseline. --check-duplicates=identical ist die Vorgabe.
+///
+/// Dateiformat (#4055), Ziel ein Ordner oder eine Datei:
+///   --check-file-format   .pas/.dpr/.dpk/.dproj ohne UTF-8-BOM, .inc/.dfm und diese mit anderen als CRLF oder
+///                         gemischten Zeilenenden, ungültiges UTF-8; .editorconfig (charset, end_of_line) geht vor,
+///                         Ausschlüsse aus atlas.json. --format text oder json, --output; Exit-Code 1 bei Befunden
+///   --check-file-format=fix
+///                         ergänzt den BOM und setzt die Zeilenenden, sonst bleibt jedes Byte; ungültiges UTF-8
+///                         wird nur gemeldet (Exit-Code 1, solange es bleibt)
+///
+/// CI-Prüfungen lokal (#3854), im Git-Repository des aktuellen Ordners:
+///   --check-ci            was die CI-Jobs "pruefen (k/3)" melden würden: je betroffenem Plugin-Package nur die
+///                         Treffer außerhalb der Package-Baseline (wie Tools/Linux/Check-PluginPackages.sh --seit),
+///                         nach Regel gruppiert, dazu die noch auszuführenden Prüfskripte aus Tools/CI/check-ci.json.
+///                         --format text oder json, --output; Exit-Code 0, 1 mit neuen Treffern, 3 bei Fehlern
+///   --since &lt;Stand&gt;       mit --check-ci: Vergleichsstand (Standard: Abzweig von origin/main-merging)
+///   --packages &lt;a,b&gt;      mit --check-ci: nur diese Plugin-Packages (Standard: alle geänderten)
+///
+/// Betroffene Tests (#1353):
+///   --affected-tests [&lt;Basis&gt;] statt der Prüfung die DUnitX-Tests, die eine Änderung gegenüber
+///                         der Basis betrifft (Git: Merge-Base mit &lt;Basis&gt;, Standard main;
+///                         SVN: Revision, Standard BASE); Ziel aus --check ist das Testprojekt
+///                         oder die Projektgruppe. --format text, json oder dunitx (fertiges
+///                         --run:… für die Test-exe), --output, --include-uncommitted.
+///                         Mit --units &lt;A,B&gt; (Unit-Namen oder Pfade) statt der Änderung die
+///                         Testunits, die diese Units direkt oder über uses einbinden (#4053);
+///                         --format fpclist gibt sie als Zeilen für Tools/Linux/FpcTests.txt aus.
+///                         Exit-Code 0; 2, wenn alle Tests nötig sind; 3 bei Fehlern oder mit
+///                         tests.affected = false
+///
+/// Architekturbericht (#1118):
+///   --architecture &lt;Datei&gt; Architekturübersicht des Ziels aus --check (Standard: aktueller Ordner)
+///                         als Markdown (.md) oder interaktive HTML-Seite (.html) schreiben,
+///                         als .json den Stand für einen späteren Vergleich (#1121)
+///   --compare &lt;alt.json&gt;  mit einem gespeicherten Stand vergleichen (#1121): Text des Vergleichs
+///                         auf stdout (bzw. --output), Exit-Code 1 bei einer Abweichung aus
+///                         --fail-on newCycle,newCrossLink,subsystemChange,centralGrowth
+///                         (Standard architecture.failOn, sonst newCycle)
+///
+/// Absturzfall nachstellen (#1355):
+///   --replay &lt;anfrage.json&gt; Fall aus %LOCALAPPDATA%\Atlas\crash nachspielen: Exit-Code 1 =
+///                         reproduziert, 0 = nicht reproduziert, 2 = Fall nicht lesbar
+/// Code-Abfragen (#1351):
+///   --query "&lt;Abfrage&gt;"   statt der Treffer das Ergebnis einer Abfrage über das Ziel aus --check,
+///                         z. B. "classes where methods &gt; 40"; "@name" führt eine gespeicherte Abfrage
+///                         aus atlas.json (queries) aus. --format text (Standard), json oder csv;
+///                         Exit-Code 0, Fehler in der Abfrage 3, query.enabled aus 3
+///   --fail-on-match       mit --query Exit-Code 1, sobald die Abfrage etwas findet
+/// Doku-Abdeckung (#2428):
+///   --doc-coverage &lt;Pfad&gt; Doku-Abdeckung des Ziels (Package, Ordner oder Unit wie bei --check) mit Symbolindex:
+///                         gesamt, je Ordner bzw. Unit und die wichtigsten Lücken nach Verwendungen;
+///                         --format text (Markdown, Standard) oder json, --output
+///   --fail-on &lt;Prozent&gt;   mit --doc-coverage Untergrenze (z. B. 80): darunter Exit-Code 1
+///   --doc-visibility &lt;S&gt;  mit --doc-coverage gezählte Sichtbarkeit: published, public (Standard), protected
+///                         (jeweils mit den sichtbareren) oder all (jede Sichtbarkeit, #4023)
+/// Leck-Rückspiel (#3840):
+///   --leak-gaps &lt;Bericht&gt; Leckbericht eines Testlaufs (ATLAS_LEAK_TRACE=1): ordnet die Stapel den Create-Stellen
+///   im
+///                         Quelltext des Ziels aus --check zu und nennt die Stellen, an denen keine Prüfregel meldet;
+///                         --map &lt;Datei&gt; löst Rahmen ohne aufgelöste Stelle über die Map-Datei auf; --format text
+///                         (Standard) oder json, --output; Exit-Code 0, 1 bei Stellen ohne Befund mit --fail-on-match
+/// Regellücken (#3933):
+///   --rule-gaps &lt;Ausgabe&gt; Compilerausgabe eines Delphi-Baus: nennt die Meldungen, zu denen das Ziel aus --check
+///   keinen
+///                         passenden Befund hat (Code → Regel wie explain_compiler_message); --rule-gaps-store
+///                         &lt;Datei&gt;
+///                         führt sie in den lokalen Speicher zusammen (90 Tage); --format text (Standard), json oder
+///                         markdown (Issue-Entwurf je Code), --output; Exit-Code 0, 1 bei Lücken mit --fail-on-match
+/// Absturzadresse (#3856):
+///   --resolve-address "&lt;Meldung oder Adresse&gt;" ordnet die Adresse einer Delphi-Meldung („Exception ERangeError
+///   in
+///                         Modul X.bpl bei 0089CDC2“) über --map &lt;Datei&gt; Segment, Offset, Routine und Zeile zu
+///                         und
+///                         nennt bei ERangeError/EIntOverflow die Laufzeitprüfung; --base &lt;Ladeadresse&gt; (hex) für
+///                         BPLs und Win64, sonst Vorzugsbasis der Map bzw. $400000; --output; Exit-Code 0, 3 bei
+///                         Fehlern
+/// Testabdeckung (#4054):
+///   --coverage &lt;Ordner&gt;   Testabdeckung aus einem Bericht von Tools/Linux/Measure-Coverage.sh
+///   (coverage-lines.json im
+///                         Ordner): je Bereich gemessen, Untergrenze aus Tools/Linux/CoverageBaseline.json und Abstand;
+///                         Repository ist --root, sonst der aktuelle Ordner. --format text (Standard) oder json,
+///                         --output; Exit-Code 0, 3 ohne Bericht oder bei unbekanntem Namen (wie get_test_coverage)
+///   --area &lt;Bereich&gt;      mit --coverage: die Units des Bereichs, schwächste zuerst
+///   --unit &lt;Unit&gt;         mit --coverage: fehlende Zeilen der Unit (Name oder Datei) je Routine
+/// Teilmessung der Testabdeckung (#4052, Linux mit FPC und Valgrind):
+///   --measure-coverage    mit --area &lt;Bereich&gt;: misst nur die Testunits des Bereichs mit
+///                         Tools/Linux/Measure-Coverage.sh im Vordergrund (Ausgabeordner Output/Linux64/Coverage-Teil)
+///                         und gibt danach seine Units aus wie --coverage; Repository ist --root, sonst der aktuelle
+///                         Ordner. Exit-Code 0, 1 unter der Untergrenze, 3 ohne --area oder wenn die Messung scheitert
+/// Doku-Server (#2429):
+///   --doc-serve &lt;Pfad&gt;    Doku des Ziels (Package, Ordner oder Unit wie bei --check) als Webseiten unter
+///                         http://127.0.0.1:&lt;Port&gt;/ bis Strg+C; nach dem Speichern neu aufgebaut
+///   --doc-port &lt;Port&gt;     mit --doc-serve fester Port (1 bis 65535); 0 oder ohne: ein freier
+/// Hotspots (#1354):
+///   --hotspots &lt;Datei&gt;    Hotspots des Ziels aus --check (Standard: aktueller Ordner) aus
+///                         Änderungshäufigkeit und Komplexität samt Methoden und
+///                         Änderungskopplung als Markdown (.md), HTML-Seite mit Blasendiagramm
+///                         (.html) oder Daten (.json) schreiben; Exit-Code 3 ohne
+///                         Versionsverwaltung oder mit hotspots.enabled = false
+///
+/// Stückliste (#3613):
+///   --sbom &lt;Projekt&gt;      Stückliste (Software Bill of Materials) des Projekts (.dproj) bzw. je Projekt einer
+///                         Projektgruppe (.groupproj): Delphi-Installation je Bibliotheksgruppe, Bibliotheken,
+///                         Projektgruppen-Packages und Laufzeitdateien mit Version, Lizenz und SHA-256; aus der
+///                         uses-Hülle des Projekts, ohne Build. Standard CycloneDX 1.6 JSON nach
+///                         &lt;Ausgabeordner&gt;\&lt;Projekt&gt;.cdx.json, mit --output eine Datei (bei einer Gruppe
+///                         ein Ordner)
+///   --sbom-format &lt;f&gt;     cyclonedx (Standard) oder spdx (SPDX 3.0.1 JSON, &lt;Projekt&gt;.spdx.json)
+///   --config &lt;Name&gt;       Konfiguration (Standard Release), --platform &lt;Name&gt; Plattform (Standard Win32)
+///   --map &lt;Datei&gt;         detaillierte Map-Datei des Linkers: gelinkte Units abgleichen (Standard:
+///   &lt;Projekt&gt;.map
+///                         neben der exe, wenn sie jünger ist als die Quellen)
+///                         Auf stdout steht die Zusammenfassung (--format text) oder JSON (--format json).
+///   --vulnerabilities osv bekannte Sicherheitslücken der Komponenten mit Paketkennung bei OSV.dev abfragen (#3616,
+///                         nur --format text); hinaus gehen nur Paketkennung und Version
+///
+/// Anweisungsdateien für KI-Assistenten (#2615), Ordner aus --check (Standard: aktueller Ordner):
+///   --write-instructions  Abschnitt aus atlas.json in jede Datei aus assistants.instructions.file schreiben
+///   --check-instructions  nur prüfen: Exit-Code 1, wenn ein Abschnitt fehlt oder veraltet ist
+///
+/// MCP-Modus (#48):
+///   --mcp                 Symbolindex über das Model Context Protocol anbieten
+///   --root &lt;Ordner&gt;       Projektordner (Standard: aktuelles Verzeichnis)
+///
+/// Werte können auch mit "=" angegeben werden (--log=server.log). --stdio, das
+/// Editoren anhängen, wird ignoriert; --clientProcessId=&lt;PID&gt; nennt den Editor-
+/// Prozess, dessen Ende auch den Server beendet (#283).</remarks>
+unit Core.CommandLine;
 
 interface
 
@@ -411,9 +422,13 @@ type
     FixDryRun: Boolean;
     /// <summary>Hinweise zu ungültigen oder unbekannten Parametern, für das Log.</summary>
     Warnings: TArray<TCommandLineWarning>;
+    /// <summary>Liest die Optionen aus AArgs; ungültige oder unbekannte Parameter stehen als Hinweise in
+    /// Warnings.</summary>
     class function Parse(const AArgs: TArray<string>): TCommandLineOptions; static;
     /// <summary>Parameter des laufenden Prozesses.</summary>
     class function FromProcess: TCommandLineOptions; static;
+    /// <summary>Protokollstufe aus AText (debug, info, warning, error; ohne Groß-/Kleinschreibung); False bei anderem
+    /// Text.</summary>
     class function TryParseLogLevel(const AText: string; out ALevel: TLogLevel): Boolean; static;
     /// <summary>Befehl eines Laufs ohne Editor für die Statusdatei (#1901): check, fix, format-check, format-write,
     /// check-duplicates, metrics, todos, architecture, affected-tests, query, sbom, hotspots, write-instructions,

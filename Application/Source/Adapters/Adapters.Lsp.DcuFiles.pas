@@ -1,8 +1,10 @@
-﻿unit Adapters.Lsp.DcuFiles;
-
-// Host-Adapter für atlas.server.dcuCheck (#552): die Dateizugriffe der Prüfung auf der Platte, nämlich die .dcu- und
-// .pas-Dateien eines Ordners mit ihrem Änderungsdatum und die ersten Bytes einer Datei (Kopf der .dcu). Erzeugt nur in
-// Shell.Composition.*; kennt nur Atlas.Common.
+﻿/// <summary>Adapter für atlas.server.dcuCheck: .dcu- und .pas-Dateien eines Ordners und der Kopf einer .dcu auf der
+/// Platte.</summary>
+/// <remarks>
+/// Host-Adapter für atlas.server.dcuCheck (#552): die Dateizugriffe der Prüfung auf der Platte, nämlich die .dcu- und
+/// .pas-Dateien eines Ordners mit ihrem Änderungsdatum und die ersten Bytes einer Datei (Kopf der .dcu). Erzeugt nur in
+/// Shell.Composition.*; kennt nur Atlas.Common.</remarks>
+unit Adapters.Lsp.DcuFiles;
 
 interface
 

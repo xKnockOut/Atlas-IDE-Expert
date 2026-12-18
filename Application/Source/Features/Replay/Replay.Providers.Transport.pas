@@ -1,8 +1,10 @@
-﻿unit Replay.Providers.Transport;
-
-// Hosted-Feature Replay: Transport des Nachstellens (#1355). Spielt die Nachrichten eines Absturzfalls in den
-// Server ein, wartet vor der Anfrage auf die Ruhe der Indizierung ($/progress ohne offene Vorgänge) und fängt die
-// Antwort auf die Anfrage ab.
+﻿/// <summary>Transport des Nachstellens: spielt die Nachrichten eines Absturzfalls ein und fängt die Antwort
+/// ab.</summary>
+/// <remarks>
+/// Hosted-Feature Replay: Transport des Nachstellens (#1355). Spielt die Nachrichten eines Absturzfalls in den
+/// Server ein, wartet vor der Anfrage auf die Ruhe der Indizierung ($/progress ohne offene Vorgänge) und fängt die
+/// Antwort auf die Anfrage ab.</remarks>
+unit Replay.Providers.Transport;
 
 interface
 
@@ -28,12 +30,19 @@ type
     FAnswer: TJSONObject;
     FOpenProgress: Integer;
     FLastProgress: UInt64;
+    /// <summary>Wartet höchstens TReplayPlayer.cSettleMaxMs, bis die Indizierung ruht ($/progress ohne offene
+    /// Vorgänge).</summary>
     procedure Settle;
   public
+    /// <summary>Transport mit den Nachrichten AMessages (übernimmt sie); vor AMessages[ARequestIndex] wartet er auf die
+    /// Ruhe der Indizierung, danach höchstens AAnswerMs auf die Antwort.</summary>
     constructor Create(const AMessages: TArray<TJSONObject>; ARequestIndex: Integer; AAnswerMs: Cardinal);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function ReadMessage: TJSONObject;
+    /// <inheritdoc/>
     procedure WriteMessage(const AMessage: TJSONObject);
+    /// <inheritdoc/>
     function TakeAnswer: TJSONObject;
     /// <summary>Erzeuger für TReplayPlayer.Run.</summary>
     class function Factory: TReplayTransportFactory; static;

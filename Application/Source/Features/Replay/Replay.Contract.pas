@@ -1,7 +1,8 @@
-﻿unit Replay.Contract;
-
-// Hosted-Feature Replay: Vertrag des Transports, gegen den ein nachgestellter Fall läuft (#1355). TReplayPlayer
-// legt ihn über TReplayTransportFactory an; die Umsetzung liegt in Replay.Providers.Transport.
+﻿/// <summary>Vertrag des Transports, gegen den ein nachgestellter Absturzfall läuft.</summary>
+/// <remarks>
+/// Hosted-Feature Replay: Vertrag des Transports, gegen den ein nachgestellter Fall läuft (#1355). TReplayPlayer
+/// legt ihn über TReplayTransportFactory an; die Umsetzung liegt in Replay.Providers.Transport.</remarks>
+unit Replay.Contract;
 
 interface
 

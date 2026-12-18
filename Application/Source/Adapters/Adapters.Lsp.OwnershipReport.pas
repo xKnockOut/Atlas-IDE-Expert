@@ -1,8 +1,9 @@
-﻿unit Adapters.Lsp.OwnershipReport;
-
-// Host-Adapter zwischen Rules und Lsp: Der Befehl atlas.server.ownership (#1877) fragt ILspOwnershipReport; die
-// Antwort rechnen die Prüfregeln über IRuleOwnershipReport. Erzeugt nur in Shell.Composition.*; kennt nur die
-// beiden Contracts.
+﻿/// <summary>Adapter zwischen Rules und Lsp: atlas.server.ownership holt die Antwort von den Prüfregeln.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Rules und Lsp: Der Befehl atlas.server.ownership (#1877) fragt ILspOwnershipReport; die
+/// Antwort rechnen die Prüfregeln über IRuleOwnershipReport. Erzeugt nur in Shell.Composition.*; kennt nur die
+/// beiden Contracts.</remarks>
+unit Adapters.Lsp.OwnershipReport;
 
 interface
 
@@ -17,7 +18,9 @@ type
   private
     FReport: IRuleOwnershipReport;
   public
+    /// <summary>Adapter um den Bericht AReport der Prüfregeln.</summary>
     constructor Create(const AReport: IRuleOwnershipReport);
+    /// <inheritdoc/>
     function Report(const AUri: string): TJSONObject;
     /// <summary>Adapter über AReport; nil ohne.</summary>
     class function Wrap(const AReport: IRuleOwnershipReport): ILspOwnershipReport; static;

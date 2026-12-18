@@ -1,8 +1,9 @@
-﻿unit Adapters.Sbom.Files;
-
-// Host-Adapter für den Dateizugriff der Stückliste (#3613): ISbomFiles auf der Platte. Das Platform-Feature Sbom
-// kennt nur den Contract; die Dateien lesen, auflisten und hashen geschieht hier. Erzeugt nur in Shell.* und in
-// Tests; nicht lesbare Dateien und Ordner tragen nichts bei, sie lösen keine Ausnahme aus.
+﻿/// <summary>Dateizugriff der Stückliste auf der Platte (ISbomFiles): lesen, auflisten und hashen.</summary>
+/// <remarks>
+/// Host-Adapter für den Dateizugriff der Stückliste (#3613): ISbomFiles auf der Platte. Das Platform-Feature Sbom
+/// kennt nur den Contract; die Dateien lesen, auflisten und hashen geschieht hier. Erzeugt nur in Shell.* und in
+/// Tests; nicht lesbare Dateien und Ordner tragen nichts bei, sie lösen keine Ausnahme aus.</remarks>
+unit Adapters.Sbom.Files;
 
 interface
 
@@ -16,13 +17,21 @@ type
   public
     /// <summary>Neuer Zugriff als Interface (ohne Leck bei direkter Übergabe).</summary>
     class function New: ISbomFiles; static;
+    /// <inheritdoc/>
     function FileExists(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function ListFiles(const AFolder, AMask: string): TArray<string>;
+    /// <inheritdoc/>
     function ReadBytes(const AFileName: string; out ABytes: TBytes): Boolean;
+    /// <inheritdoc/>
     function Sha256(const AFileName: string): string;
+    /// <inheritdoc/>
     function FolderExists(const AFolder: string): Boolean;
+    /// <inheritdoc/>
     function ReadText(const AFileName: string; out AText: string): Boolean;
+    /// <inheritdoc/>
     function ReadLines(const AFileName: string; const AVisitor: TSbomLineVisitor): Boolean;
+    /// <inheritdoc/>
     function FileStamp(const AFileName: string; out AStamp: TDateTime): Boolean;
   end;
 

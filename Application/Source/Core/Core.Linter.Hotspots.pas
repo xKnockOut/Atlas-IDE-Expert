@@ -1,7 +1,8 @@
-﻿unit Core.Linter.Hotspots;
-
-// Host-Rolle Core: --hotspots (#1354). Hotspots des Ziels aus --check (sonst des aktuellen Ordners) samt
-// Methoden und Änderungskopplung als Markdown, HTML oder JSON nach der Endung der Datei.
+﻿/// <summary>--hotspots: Hotspots des Ziels samt Methoden und Änderungskopplung.</summary>
+/// <remarks>
+/// Host-Rolle Core: --hotspots (#1354). Hotspots des Ziels aus --check (sonst des aktuellen Ordners) samt
+/// Methoden und Änderungskopplung als Markdown, HTML oder JSON nach der Endung der Datei.</remarks>
+unit Core.Linter.Hotspots;
 
 interface
 

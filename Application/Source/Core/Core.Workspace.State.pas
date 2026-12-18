@@ -1,8 +1,9 @@
-﻿unit Core.Workspace.State;
-
-// Host-Rolle Core: Stand des zuletzt geladenen Projekts eines Arbeitsbereichs, den Anfrage-Threads lesen:
-// Projekt und Installation (#40, #47), Symbole, Namespaces und Dateien des Index (#648), Unit-Suche (#1016) und
-// Packages (#46, #1220) und der letzte Indexlauf (#28, #492). Alles threadsicher.
+﻿/// <summary>Stand des zuletzt geladenen Projekts eines Arbeitsbereichs, den Anfrage-Threads lesen.</summary>
+/// <remarks>
+/// Host-Rolle Core: Stand des zuletzt geladenen Projekts eines Arbeitsbereichs, den Anfrage-Threads lesen:
+/// Projekt und Installation (#40, #47), Symbole, Namespaces und Dateien des Index (#648), Unit-Suche (#1016) und
+/// Packages (#46, #1220) und der letzte Indexlauf (#28, #492). Alles threadsicher.</remarks>
+unit Core.Workspace.State;
 
 interface
 
@@ -70,18 +71,24 @@ type
     FProjectPending: Boolean;
     FWithoutProject: Boolean;
   public
+    /// <summary>Leerer Stand mit den Vorgaben ASetup.</summary>
     constructor Create(ASetup: TCoreWorkspaceSetup);
     destructor Destroy; override;
+    /// <summary>Setzt Projekt AProject und Installation AInstall.</summary>
     procedure SetProject(const AProject: TProjectInfo; const AInstall: TCoreInstallInfo);
+    /// <summary>Setzt Package-Halter und Unit-Suche; der vorige Halter bleibt bis zur Freigabe erhalten.</summary>
     procedure SetLookups(const APackages: IPackageLocatorHold; const AUnitLookup: IUnitLookup);
+    /// <summary>Setzt die Dateien des Index und merkt die eigenen Dateien.</summary>
     procedure SetIndexedFiles(const AFiles: TCoreIndexedFiles);
     /// <summary>Vollständiger Indexlauf (nicht abgebrochen) nach AElapsedMs.</summary>
     procedure Finished(const AResult: TIndexBuildResult; AElapsedMs: Int64);
     /// <summary>Änderung am Index (Speichern, Tipp-Pause).</summary>
     procedure Touch;
+    /// <summary>Zahlen des letzten Aufbaus.</summary>
     function Stats: TCoreIndexStats;
     /// <summary>Geladenes Projekt; False ohne Projekt.</summary>
     function Project(out AProject: TProjectInfo): Boolean;
+    /// <summary>Installation des Projekts.</summary>
     function Install: TCoreInstallInfo;
     /// <summary>Symbole des Projekts für das Abblenden; False ohne Projekt.</summary>
     function Defines(out ADefines: TArray<string>): Boolean;
@@ -110,6 +117,7 @@ type
     /// False ohne geladenes Projekt. Liest keine Dateien; Art, Test-Projekt und Formulare ergänzt
     /// TGroupProjects.ProjectOf außerhalb von Sperren.</summary>
     function RuleProject(out AProject: TGroupProject; out AMainSource: string): Boolean;
+    /// <summary>Namensangaben des Index.</summary>
     property NameFacts: IIndexNameFacts read FNameFacts;
     /// <summary>True, solange ein Aufbau die Projektstufe noch nicht hinter sich hat.</summary>
     property ProjectPending: Boolean read FProjectPending write FProjectPending;

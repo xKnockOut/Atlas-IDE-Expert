@@ -1,11 +1,12 @@
-﻿unit Core.BreakingCommit.Search;
-
-// Host-Rolle Core: Halbierung von find_breaking_commit (#3932) wie git bisect, ohne Git und ohne Bau. Die Kandidaten
-// sind die Commits zwischen dem guten und dem schlechten Stand, die Quelltext ändern, ältester zuerst; der gute Stand
-// (Index -1) gilt als grün, der letzte Kandidat als rot und wird nicht gebaut. Jeder Schritt baut die Mitte des
-// offenen Bereichs und lässt die Tests laufen (Probe). Baut ein Stand nicht, ist er übersprungen, nicht schlecht:
-// Dann kommt der nächstgelegene nicht übersprungene Stand im Bereich dran. Bleiben nur übersprungene Stände, ist das
-// Ergebnis ein Bereich (nicht eindeutig).
+﻿/// <summary>Halbierung von find_breaking_commit wie git bisect über die Commits, die Quelltext ändern.</summary>
+/// <remarks>
+/// Host-Rolle Core: Halbierung von find_breaking_commit (#3932) wie git bisect, ohne Git und ohne Bau. Die Kandidaten
+/// sind die Commits zwischen dem guten und dem schlechten Stand, die Quelltext ändern, ältester zuerst; der gute Stand
+/// (Index -1) gilt als grün, der letzte Kandidat als rot und wird nicht gebaut. Jeder Schritt baut die Mitte des
+/// offenen Bereichs und lässt die Tests laufen (Probe). Baut ein Stand nicht, ist er übersprungen, nicht schlecht:
+/// Dann kommt der nächstgelegene nicht übersprungene Stand im Bereich dran. Bleiben nur übersprungene Stände, ist das
+/// Ergebnis ein Bereich (nicht eindeutig).</remarks>
+unit Core.BreakingCommit.Search;
 
 interface
 

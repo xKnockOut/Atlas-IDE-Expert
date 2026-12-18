@@ -1,13 +1,16 @@
-﻿unit Core.DocServe.Site;
-
-// Host-Rolle Core: Adressen des Doku-Servers (--doc-serve, #2429). Vor jeder Anfrage gleicht Refresh den Index mit den
-// Dateien ab; hat sich etwas geändert, baut die Seite das Doku-Modell neu. Alle Anfragen kommen aus dem einen Thread
-// des HTTP-Servers.
-//   /                     Übersicht mit Abdeckung
-//   /doc/<Unit>           Unit
-//   /doc/<Unit>/<Typ>[/<Mitglied>]  Typ, Mitglied oder freie Routine
-//   /search?q=<Text>      Suche über Namen und Kurzdoku
-// Der Baum links gruppiert nach Projekten wie das Doku-Fenster (Source.Projects, #3701); "?p=<Projekt>" öffnet eines.
+﻿/// <summary>Adressen des Doku-Servers (--doc-serve): gleicht vor jeder Anfrage den Index ab und liefert die
+/// Seiten.</summary>
+/// <remarks>
+/// Host-Rolle Core: Adressen des Doku-Servers (--doc-serve, #2429). Vor jeder Anfrage gleicht Refresh den Index mit den
+/// Dateien ab; hat sich etwas geändert, baut die Seite das Doku-Modell neu. Alle Anfragen kommen aus dem einen Thread
+/// des HTTP-Servers.
+///   /                     Übersicht mit Abdeckung
+///   /doc/&lt;Unit&gt;           Unit
+///   /doc/&lt;Unit&gt;/&lt;Typ&gt;[/&lt;Mitglied&gt;]  Typ, Mitglied oder freie Routine
+///   /search?q=&lt;Text&gt;      Suche über Namen und Kurzdoku
+/// Der Baum links gruppiert nach Projekten wie das Doku-Fenster (Source.Projects, #3701); "?p=&lt;Projekt&gt;" öffnet
+/// eines.</remarks>
+unit Core.DocServe.Site;
 
 interface
 
@@ -42,11 +45,17 @@ type
     FScope: string;
     FCurrentUnit: string;
     FOpenProject: string;
+    /// <summary>Baut Baum und Doku-Modell neu, wenn sich Dateien geändert haben oder es sie noch nicht gibt.</summary>
     procedure EnsureModel;
+    /// <summary>HTML-Antwort mit Status AStatus: Seite mit Titel ATitle, Inhalt ABody und Suchtext AQuery im
+    /// Rahmen.</summary>
     function Respond(AStatus: Integer; const ATitle, ABody, AQuery: string): THttpResponse;
+    /// <summary>Seite zu Unit bzw. Symbol aus der Adresse APath.</summary>
     function DocPage(const APath: string): THttpResponse;
+    /// <summary>Seite mit den Suchtreffern zu AQuery.</summary>
     function SearchPage(const AQuery: string): THttpResponse;
   public
+    /// <summary>Seiten zur Quelle ASource.</summary>
     constructor Create(const ASource: TDocServeSource);
     destructor Destroy; override;
     /// <summary>Antwort auf ARequest (HTML).</summary>

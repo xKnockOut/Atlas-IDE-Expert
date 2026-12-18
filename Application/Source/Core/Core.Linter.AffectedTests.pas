@@ -1,8 +1,9 @@
-﻿unit Core.Linter.AffectedTests;
-
-// Host-Rolle Core: --affected-tests (#1353). Statt der Prüfung die DUnitX-Tests, die eine Änderung gegenüber
-// der Basis betrifft, mit --units die Testunits, die diese Units einbinden (#4053); Ziel ist das Testprojekt
-// (.dproj), die Projektgruppe (.groupproj) oder ein Ordner.
+﻿/// <summary>--affected-tests: statt der Prüfung die Tests, die eine Änderung gegenüber der Basis betrifft.</summary>
+/// <remarks>
+/// Host-Rolle Core: --affected-tests (#1353). Statt der Prüfung die DUnitX-Tests, die eine Änderung gegenüber
+/// der Basis betrifft, mit --units die Testunits, die diese Units einbinden (#4053); Ziel ist das Testprojekt
+/// (.dproj), die Projektgruppe (.groupproj) oder ein Ordner.</remarks>
+unit Core.Linter.AffectedTests;
 
 interface
 

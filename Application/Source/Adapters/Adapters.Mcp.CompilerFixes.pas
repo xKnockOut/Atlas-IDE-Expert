@@ -1,7 +1,9 @@
-﻿unit Adapters.Mcp.CompilerFixes;
-
-// Host-Adapter zwischen Mcp und Editing: explain_compiler_message holt Korrekturen über IMcpCompilerFixes, Editing
-// bietet sie über IEditingCompilerFixes an. Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts.
+﻿/// <summary>Adapter zwischen Mcp und Editing: explain_compiler_message holt Korrekturen von Editing.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Mcp und Editing: explain_compiler_message holt Korrekturen über IMcpCompilerFixes, Editing
+/// bietet sie über IEditingCompilerFixes an. Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts.
+/// </remarks>
+unit Adapters.Mcp.CompilerFixes;
 
 interface
 
@@ -14,7 +16,9 @@ type
   private
     FFixes: IEditingCompilerFixes;
   public
+    /// <summary>Adapter um die Korrekturen AFixes von Editing.</summary>
     constructor Create(const AFixes: IEditingCompilerFixes);
+    /// <inheritdoc/>
     function Fixes(const AText: string; const AMessage: TMcpFixMessage): TArray<TMcpCompilerFix>;
   end;
 

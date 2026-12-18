@@ -1,12 +1,14 @@
-﻿unit Monitor.Hosting.CheckPage;
-
-// Hosted-Feature Monitor: Reiter „Prüfen“ für Läufe von AtlasServer ohne IDE über mehrere Ziele.
-// Oben die Zielliste (an/aus, Art, Stand je Ziel), links die Optionen (Monitor.Hosting.CheckOptions), rechts das
-// Ergebnis: Befundliste mit Filter (Doppelklick öffnet die Stelle im Editor bzw. im zugeordneten Programm) oder der
-// Text des Befehls; HTML-Seiten zeigt der Reiter „Bericht“. Je Ziel startet ein unsichtbarer Kindprozess
-// (TMonitorChildProcess), einer nach dem anderen; Abbrechen beendet ihn, beim Schließen läuft keiner weiter. Den
-// Fortschritt liest der Reiter aus der Statusdatei des Kindprozesses (#1901). Regeln, Aufrufe und Ergebnisse stehen
-// in Atlas.Common.Monitor.*.
+﻿/// <summary>Reiter „Prüfen“ von AtlasMonitor: Läufe von AtlasServer ohne IDE über mehrere Ziele mit Optionen und
+/// Ergebnis.</summary>
+/// <remarks>
+/// Hosted-Feature Monitor: Reiter „Prüfen“ für Läufe von AtlasServer ohne IDE über mehrere Ziele.
+/// Oben die Zielliste (an/aus, Art, Stand je Ziel), links die Optionen (Monitor.Hosting.CheckOptions), rechts das
+/// Ergebnis: Befundliste mit Filter (Doppelklick öffnet die Stelle im Editor bzw. im zugeordneten Programm) oder der
+/// Text des Befehls; HTML-Seiten zeigt der Reiter „Bericht“. Je Ziel startet ein unsichtbarer Kindprozess
+/// (TMonitorChildProcess), einer nach dem anderen; Abbrechen beendet ihn, beim Schließen läuft keiner weiter. Den
+/// Fortschritt liest der Reiter aus der Statusdatei des Kindprozesses (#1901). Regeln, Aufrufe und Ergebnisse stehen
+/// in Atlas.Common.Monitor.*.</remarks>
+unit Monitor.Hosting.CheckPage;
 
 interface
 
@@ -43,12 +45,19 @@ type
     FIsBusy: TFunc<Boolean>;
     FOnSelect: TProc;
     FOnInform: TProc<string>;
+    /// <summary>Fügt einen gewählten Ordner als Ziel hinzu.</summary>
     procedure AddFolderClick(ASender: TObject);
+    /// <summary>Fügt die gewählten Dateien als Ziele hinzu.</summary>
     procedure AddFileClick(ASender: TObject);
+    /// <summary>Entfernt das gewählte Ziel, solange kein Lauf läuft.</summary>
     procedure RemoveClick(ASender: TObject);
+    /// <summary>Speichert die Zielliste in eine gewählte Datei.</summary>
     procedure SaveListClick(ASender: TObject);
+    /// <summary>Lädt die Zielliste aus einer gewählten Datei, solange kein Lauf läuft.</summary>
     procedure LoadListClick(ASender: TObject);
+    /// <summary>Übernimmt das Häkchen eines Ziels in die Liste (nicht beim Füllen).</summary>
     procedure TargetChecked(ASender: TObject; AItem: TListItem);
+    /// <summary>Meldet die Auswahl eines Ziels über OnSelect.</summary>
     procedure TargetSelected(ASender: TObject; AItem: TListItem; ASelected: Boolean);
   public
     /// <summary>Legt Liste und Knöpfe in AParent an. AIsBusy sperrt Entfernen und Laden während eines Laufs;
@@ -57,11 +66,13 @@ type
       const AIsBusy: TFunc<Boolean>; const AOnSelect: TProc; const AOnInform: TProc<string>); reintroduce;
     /// <summary>Erst mit Fenster: Liste füllen.</summary>
     procedure Activate;
+    /// <summary>Füllt die Liste neu aus den Zielen, sobald sie ein Fenster hat.</summary>
     procedure Fill;
     /// <summary>Stand je Ziel aus AQueue in die dritte Spalte.</summary>
     procedure ShowStates(const AQueue: TMonitorRunQueue);
     /// <summary>Pfad des gewählten Ziels; '' ohne Wahl.</summary>
     function SelectedPath: string;
+    /// <summary>Liste der Ziele mit an/aus.</summary>
     property Targets: TMonitorTargetList read FTargets;
   end;
 
@@ -76,11 +87,17 @@ type
     FShown: TArray<TMonitorFinding>;
     FAll: TMonitorFindingsFunc;
     FOnOpen: TMonitorFindingProc;
+    /// <summary>Setzt die Zeilenzahl der virtuellen Liste auf die gezeigten Befunde und zeichnet neu.</summary>
     procedure Fill;
+    /// <summary>Filtert neu, wenn sich der Filtertext ändert.</summary>
     procedure FilterChange(ASender: TObject);
+    /// <summary>Liefert die Zellen der virtuellen Zeile AItem aus dem gezeigten Befund.</summary>
     procedure FindingData(ASender: TObject; AItem: TListItem);
+    /// <summary>Öffnet den gewählten Befund über OnOpen.</summary>
     procedure FindingDblClick(ASender: TObject);
   public
+    /// <summary>Befundliste mit Filter in AParent; AAll liefert alle Befunde, AOnOpen öffnet einen beim
+    /// Doppelklick.</summary>
     constructor Create(AOwner: TComponent; AParent: TWinControl; const AAll: TMonitorFindingsFunc;
       const AOnOpen: TMonitorFindingProc); reintroduce;
     destructor Destroy; override;
@@ -90,8 +107,11 @@ type
     procedure Clear;
     /// <summary>Befunde neu filtern und zeigen.</summary>
     procedure Refilter;
+    /// <summary>Zeigt die Befundliste statt des Texts.</summary>
     procedure ShowList;
+    /// <summary>Zeigt AText statt der Befundliste.</summary>
     procedure ShowText(const AText: string);
+    /// <summary>Gezeigter Text des Befehls.</summary>
     function Text: string;
   end;
 
@@ -106,14 +126,20 @@ type
     FFile: string;
     FOnInform: TProc<string>;
   public
+    /// <summary>Export mit dem Server AServer und dem Arbeitsordner AWorkFolder; AOnInform meldet Fehler und
+    /// Ende.</summary>
     constructor Create(const AServer, AWorkFolder: string; const AOnInform: TProc<string>);
     destructor Destroy; override;
+    /// <summary>Speichert die Befunde aller Läufe in eine gewählte Datei: SARIF zusammengeführt, sonst als
+    /// HTML-Seite.</summary>
     procedure Findings(const AQueue: TMonitorRunQueue);
+    /// <summary>Speichert den Text AText in eine gewählte Datei mit der Endung des Befehls.</summary>
     procedure Text(const AQueue: TMonitorRunQueue; const AText: string);
     /// <summary>Bericht von Lauf AIndex; True, wenn ein Export im Hintergrund gestartet ist.</summary>
     function Report(const AQueue: TMonitorRunQueue; AIndex: Integer; const AOptions: TMonitorOptions): Boolean;
     /// <summary>Stand des Exports im Hintergrund; meldet sein Ende. True, solange er läuft.</summary>
     function Poll: Boolean;
+    /// <summary>Bricht den Export im Hintergrund ab.</summary>
     procedure Cancel;
   end;
 
@@ -138,20 +164,35 @@ type
     FExport: TMonitorCheckExport;
     FOnInform: TProc<string>;
     FOnConfirm: TMonitorConfirm;
+    /// <summary>Legt den Ergebnisbereich mit Werkzeugleiste, Befundliste und Textansicht in AParent an.</summary>
     procedure BuildResults(AParent: TWinControl);
+    /// <summary>Legt die Werkzeugleiste (Starten, Abbrechen, Aufruf kopieren, Export, Zusammenfassung) in AParent
+    /// an.</summary>
     procedure BuildToolbar(AParent: TWinControl);
+    /// <summary>Zeigt den Stand je Ziel und die Zusammenfassung der Läufe.</summary>
     procedure UpdateTargetStates;
     procedure ShowRun(AIndex: Integer);
+    /// <summary>True, wenn Server und Pflichtangaben des Befehls vorhanden sind; sonst Hinweis über OnInform.</summary>
     function Validate: Boolean;
+    /// <summary>Startet den nächsten wartenden Lauf; ohne weiteren schließt RunsDone ab.</summary>
     procedure StartNext;
+    /// <summary>Schließt Lauf AIndex mit AExitCode ab und liest seine Ausgabe.</summary>
     procedure FinishRun(AIndex, AExitCode: Integer);
+    /// <summary>Nach allen Läufen: Knöpfe zurücksetzen, Stände zeigen und das Ergebnis des gewählten bzw. ersten Ziels
+    /// zeigen.</summary>
     procedure RunsDone;
+    /// <summary>Index des Laufs zum gewählten Ziel; -1 ohne.</summary>
     function SelectedRun: Integer;
     procedure OpenFinding(const AFinding: TMonitorFinding);
+    /// <summary>Fragt laufenden Lauf und Export ab; der Takt endet, wenn beides fertig ist.</summary>
     procedure TimerTick(ASender: TObject);
+    /// <summary>Startet die Läufe über die eingeschalteten Ziele, wenn die Angaben gültig sind.</summary>
     procedure RunClick(ASender: TObject);
+    /// <summary>Bricht die Läufe ab.</summary>
     procedure CancelClick(ASender: TObject);
+    /// <summary>Kopiert die Kommandozeilen der Läufe in die Zwischenablage.</summary>
     procedure CopyCallClick(ASender: TObject);
+    /// <summary>Exportiert das Ergebnis passend zur Ausgabe des Befehls (Befunde, HTML-Seite oder Text).</summary>
     procedure ExportClick(ASender: TObject);
   public
     /// <summary>Legt den Reiter in APages an. AStatusRoot: Ordner der Statusdateien (Fortschritt); AOnInform zeigt

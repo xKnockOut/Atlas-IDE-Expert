@@ -1,10 +1,11 @@
-﻿unit Core.Linter.FileFormat;
-
-// Host-Rolle Core: --check-file-format[=fix] (#4055). Prüft unter dem Ziel (Ordner oder Datei) UTF-8-BOM,
-// Zeilenenden und UTF-8 der Delphi-Dateien mit TFileFormatScan, demselben Lauf wie das MCP-Werkzeug
-// check_file_format; Ausschlüsse ("exclude") aus der atlas.json, die für das Ziel gilt, relativ zu ihrem Ordner. Mit
-// =fix werden BOM und Zeilenenden korrigiert. Ausgabe als Text oder JSON (--format, --output); Exit-Code 1, solange
-// ein Befund bleibt, 3 bei Fehlern.
+﻿/// <summary>--check-file-format: prüft und korrigiert UTF-8-BOM, Zeilenenden und UTF-8 der Delphi-Dateien.</summary>
+/// <remarks>
+/// Host-Rolle Core: --check-file-format[=fix] (#4055). Prüft unter dem Ziel (Ordner oder Datei) UTF-8-BOM,
+/// Zeilenenden und UTF-8 der Delphi-Dateien mit TFileFormatScan, demselben Lauf wie das MCP-Werkzeug
+/// check_file_format; Ausschlüsse ("exclude") aus der atlas.json, die für das Ziel gilt, relativ zu ihrem Ordner. Mit
+/// =fix werden BOM und Zeilenenden korrigiert. Ausgabe als Text oder JSON (--format, --output); Exit-Code 1, solange
+/// ein Befund bleibt, 3 bei Fehlern.</remarks>
+unit Core.Linter.FileFormat;
 
 interface
 
@@ -14,6 +15,7 @@ uses
 type
   TLinterFileFormat = class
   public
+    /// <summary>Prüft (oder korrigiert mit =fix) das Ziel aus AOptions; Exit-Code.</summary>
     class function Run(const AOptions: TCommandLineOptions): Integer; static;
   end;
 

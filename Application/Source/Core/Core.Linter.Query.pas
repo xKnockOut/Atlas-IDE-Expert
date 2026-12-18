@@ -1,8 +1,9 @@
-﻿unit Core.Linter.Query;
-
-// Host-Rolle Core: --query (#1351). Code-Abfrage über das Ziel aus --check (sonst den aktuellen Ordner) mit
-// Symbolindex wie --check; Ergebnis als Text, JSON oder CSV (--format) auf stdout bzw. in --output. "@name" führt
-// eine gespeicherte Abfrage aus.
+﻿/// <summary>--query: Code-Abfrage über das Ziel als Text, JSON oder CSV.</summary>
+/// <remarks>
+/// Host-Rolle Core: --query (#1351). Code-Abfrage über das Ziel aus --check (sonst den aktuellen Ordner) mit
+/// Symbolindex wie --check; Ergebnis als Text, JSON oder CSV (--format) auf stdout bzw. in --output. "@name" führt
+/// eine gespeicherte Abfrage aus.</remarks>
+unit Core.Linter.Query;
 
 interface
 

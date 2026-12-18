@@ -1,7 +1,8 @@
-﻿unit Core.Workspace.Setup;
-
-// Host-Rolle Core: Vorgaben eines Arbeitsbereichs, die der Aufrufer vor Load setzt (Projektgruppe #648,
-// Index-Caches #1112, IDE-Projekte #396, Projektwahl #46, Prozessanmeldung #62), und seine Ereignisse.
+﻿/// <summary>Vorgaben eines Arbeitsbereichs, die der Aufrufer vor Load setzt, und seine Ereignisse.</summary>
+/// <remarks>
+/// Host-Rolle Core: Vorgaben eines Arbeitsbereichs, die der Aufrufer vor Load setzt (Projektgruppe #648,
+/// Index-Caches #1112, IDE-Projekte #396, Projektwahl #46, Prozessanmeldung #62), und seine Ereignisse.</remarks>
+unit Core.Workspace.Setup;
 
 interface
 
@@ -80,6 +81,7 @@ type
     Index: ISymbolIndex;
     ProgressToken: string;
     Factories: TCoreWorkspaceFactories;
+    /// <summary>Dienste aus Dokumentspeicher, Transport, Protokoll, Index, Fortschrittskennung und Fabriken.</summary>
     class function Create(const AStore: IDocumentStore; const ATransport: IJsonRpcTransport; const ALogger: ILogger;
       const AIndex: ISymbolIndex; const AProgressToken: string; const AFactories: TCoreWorkspaceFactories):
       TCoreWorkspaceServices; static;
@@ -106,6 +108,7 @@ type
     FProcessIdentity: TIndexProcessInfo;
     FFactories: TCoreWorkspaceFactories;
   public
+    /// <summary>Vorgaben mit dem Standardordner der Index-Caches.</summary>
     constructor Create;
     /// <summary>Ordner aus OnPackageFolders; nil ohne Rückruf.</summary>
     function PackageFolders: TArray<string>;
@@ -118,6 +121,7 @@ type
     property CacheRoot: string read FCacheRoot write FCacheRoot;
     /// <summary>Reihenfolge im gemeinsamen Scheduler; auch die Nummer im Diagnoselog.</summary>
     property Priority: Integer read FPriority write FPriority;
+    /// <summary>Planer des Indexaufbaus.</summary>
     property Scheduler: TIndexScheduler read FScheduler write FScheduler;
     /// <summary>Aus der Projektgruppe: Mit index.projectGroup = false erst indizieren, wenn eine Datei des
     /// Projekts geöffnet wird (TCoreWorkspace.Activate).</summary>
@@ -165,11 +169,17 @@ type
     FOnNames: TProc<TArray<string>>;
     FOnSettingsChanged: TProc<TServerSettings>;
   public
+    /// <summary>Löst OnProjectLoaded aus, wenn gesetzt.</summary>
     procedure ProjectLoaded;
+    /// <summary>Löst OnIndexFinished aus, wenn gesetzt.</summary>
     procedure IndexFinished;
+    /// <summary>Löst OnProjectReady aus, wenn gesetzt.</summary>
     procedure ProjectReady;
+    /// <summary>Löst OnIndexEvent mit AText aus, wenn gesetzt.</summary>
     procedure IndexEvent(const AText: string);
+    /// <summary>Löst OnNames mit ANames aus, wenn gesetzt.</summary>
     procedure Names(const ANames: TArray<string>);
+    /// <summary>Löst OnSettingsChanged mit ASettings aus, wenn gesetzt.</summary>
     procedure SettingsChanged(const ASettings: TServerSettings);
     /// <summary>Nach dem Laden eines Projekts (Defines und Namespaces neu).</summary>
     property OnProjectLoaded: TProc read FOnProjectLoaded write FOnProjectLoaded;

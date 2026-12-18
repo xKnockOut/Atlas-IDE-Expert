@@ -1,28 +1,29 @@
-﻿unit Core.CrashCases;
-
-// Host-Rolle Core: Absturzfälle des Servers (#1355).
-// - Fall sichern (server.crashCases): Bei einer unerwarteten Ausnahme in einer
-//   Anfrage (Dispatcher, OnRequestFailed) und beim Abbruch durch den Watchdog
-//   (OnExpired) legt RequestFailed bzw. TimedOut einen Fall unter
-//   %LOCALAPPDATA%\Atlas\crash an (TCrashCases): Anfrage mit Parametern, die
-//   letzten Nachrichten, Schnappschuss des Puffers bzw. der Datei, die
-//   Einstellungen ohne Zugangsdaten, Aufrufstapel und wiederholen.cmd. Bei
-//   EStackOverflow schreibt der vorher reservierte Thread (TCrashReserve).
-//   Danach geht atlas/crashCase an den Client (Meldung im Plugin).
-// - Sicherheitsnetz (server.crashSkip), zusätzlich zur Behebung, nicht statt
-//   ihr: Der zweite Absturz derselben Anfrage an derselben unveränderten Datei
-//   (TCrashSkips) lässt Guard diese Anfrage für diese Datei mit
-//   „Übersprungen nach Absturz“ beantworten, bis sich die Datei ändert
-//   (DocumentChanged) oder der Benutzer „Erneut versuchen“ wählt (Befehl
-//   atlas.crash.retry). Beginn und Ende gehen als atlas/crashSkip an den Client
-//   (Statusleiste, Prüffenster) und als Warnung mit Verweis auf den Fall ins
-//   Log. Der Merker liegt als uebersprungen.json neben den Fällen und gilt
-//   über einen Neustart hinweg; Announce meldet ihn dem neuen Client.
-// - Kein Netzzugriff: Fälle bleiben lokal, bis der Benutzer sie weitergibt.
-// - Testschalter ATLAS_CRASH_TEST (Umgebung): lässt eine Methode künstlich
-//   abstürzen (mit „:overflow“ als echter Stapelüberlauf), für Handtests und
-//   --replay.
-// Fehler beim Sichern landen im Log und verhindern nie die Antwort.
+﻿/// <summary>Absturzfälle des Servers: Fall sichern, wiederholte Fälle überspringen und melden.</summary>
+/// <remarks>
+/// Host-Rolle Core: Absturzfälle des Servers (#1355).
+/// - Fall sichern (server.crashCases): Bei einer unerwarteten Ausnahme in einer
+///   Anfrage (Dispatcher, OnRequestFailed) und beim Abbruch durch den Watchdog
+///   (OnExpired) legt RequestFailed bzw. TimedOut einen Fall unter
+///   %LOCALAPPDATA%\Atlas\crash an (TCrashCases): Anfrage mit Parametern, die
+///   letzten Nachrichten, Schnappschuss des Puffers bzw. der Datei, die
+///   Einstellungen ohne Zugangsdaten, Aufrufstapel und wiederholen.cmd. Bei
+///   EStackOverflow schreibt der vorher reservierte Thread (TCrashReserve).
+///   Danach geht atlas/crashCase an den Client (Meldung im Plugin).
+/// - Sicherheitsnetz (server.crashSkip), zusätzlich zur Behebung, nicht statt
+///   ihr: Der zweite Absturz derselben Anfrage an derselben unveränderten Datei
+///   (TCrashSkips) lässt Guard diese Anfrage für diese Datei mit
+///   „Übersprungen nach Absturz“ beantworten, bis sich die Datei ändert
+///   (DocumentChanged) oder der Benutzer „Erneut versuchen“ wählt (Befehl
+///   atlas.crash.retry). Beginn und Ende gehen als atlas/crashSkip an den Client
+///   (Statusleiste, Prüffenster) und als Warnung mit Verweis auf den Fall ins
+///   Log. Der Merker liegt als uebersprungen.json neben den Fällen und gilt
+///   über einen Neustart hinweg; Announce meldet ihn dem neuen Client.
+/// - Kein Netzzugriff: Fälle bleiben lokal, bis der Benutzer sie weitergibt.
+/// - Testschalter ATLAS_CRASH_TEST (Umgebung): lässt eine Methode künstlich
+///   abstürzen (mit „:overflow“ als echter Stapelüberlauf), für Handtests und
+///   --replay.
+/// Fehler beim Sichern landen im Log und verhindern nie die Antwort.</remarks>
+unit Core.CrashCases;
 
 interface
 
@@ -87,11 +88,19 @@ type
     FTest: TCoreCrashTest;
     /// <summary>Überspringen nach Absturz für AMethod an AUri (Guard).</summary>
     procedure CheckSkip(const AMethod, AUri: string);
+    /// <summary>Neuer Fall der Art AKind zur Anfrage AMethod mit Kennung AId und Parametern AParams, mit Zeit und
+    /// Prozess.</summary>
     function NewCase(AKind: TCrashCaseKind; const AMethod, AId, AParams: string): TCrashCase;
     /// <summary>Schreibt den Fall (bei AOverflow im reservierten Thread); '' bei einem Fehler.</summary>
     function Store(const ACase: TCrashCase; AOverflow: Boolean): string;
+    /// <summary>Schreibt die Liste der übersprungenen Anfragen; ohne Einträge und ohne Datei nichts. Fehler bleiben
+    /// ohne Folgen.</summary>
     procedure SaveSkips;
+    /// <summary>Meldet den gesicherten Fall ACase im Ordner AFolder an den Client; ASkipping: die Anfrage wird künftig
+    /// übersprungen.</summary>
     procedure SendCase(const ACase: TCrashCase; const AFolder: string; ASkipping: Boolean);
+    /// <summary>Meldet an den Client, dass die Anfrage aus AEntry übersprungen wird (AActive) oder nicht
+    /// mehr.</summary>
     procedure SendSkip(const AEntry: TCrashSkipEntry; AActive: Boolean);
   public
     /// <summary>ARoot: Ordner der Fälle ('' = DefaultRoot). ARecent: die letzten Nachrichten des Dispatchers.
@@ -119,16 +128,21 @@ type
     class function DefaultRoot: string; static;
     /// <summary>Text der Fehlerantwort beim Überspringen.</summary>
     class function SkipText(const AEntry: TCrashSkipEntry): string; static;
+    /// <summary>Ordner der gesicherten Fälle.</summary>
     property Root: string read FRoot;
     /// <summary>server.crashCases: Fälle sichern und melden.</summary>
     property Enabled: Boolean read FEnabled write FEnabled;
     /// <summary>server.crashSkip: Sicherheitsnetz Überspringen.</summary>
     property SkipEnabled: Boolean read FSkipEnabled write FSkipEnabled;
+    /// <summary>Liefert die Einstellungsdateien, die in einen Fall gehören.</summary>
     property SettingsFiles: TCoreCrashSettingsFunc read FSettingsFiles write FSettingsFiles;
     /// <summary>Parameter von initialize als JSON-Text.</summary>
     property Initialize: TFunc<string> read FInfo.Initialize write FInfo.Initialize;
+    /// <summary>Meldung an den Client; nicht gesetzt meldet nichts.</summary>
     property Notify: TCoreCrashNotify read FNotify write FNotify;
+    /// <summary>Pfad des Servers für die Angaben im Fall.</summary>
     property ServerPath: string read FInfo.ServerPath write FInfo.ServerPath;
+    /// <summary>Atlas-Version für die Angaben im Fall.</summary>
     property AtlasVersion: string read FInfo.AtlasVersion write FInfo.AtlasVersion;
     /// <summary>clientInfo aus initialize, etwa „RAD Studio 37.0“.</summary>
     property Client: string read FInfo.Client write FInfo.Client;

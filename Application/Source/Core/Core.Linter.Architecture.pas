@@ -1,8 +1,9 @@
-﻿unit Core.Linter.Architecture;
-
-// Host-Rolle Core: --architecture (#1118). Architekturbericht des Ziels aus --check (sonst des aktuellen
-// Ordners) als Markdown oder HTML nach der Endung der Datei, als .json der Stand für den Vergleich (#1121).
-// Berichte vergleichen mit --compare, sonst mit architecture.baseline.
+﻿/// <summary>--architecture: Architekturbericht des Ziels als Markdown, HTML oder JSON-Stand.</summary>
+/// <remarks>
+/// Host-Rolle Core: --architecture (#1118). Architekturbericht des Ziels aus --check (sonst des aktuellen
+/// Ordners) als Markdown oder HTML nach der Endung der Datei, als .json der Stand für den Vergleich (#1121).
+/// Berichte vergleichen mit --compare, sonst mit architecture.baseline.</remarks>
+unit Core.Linter.Architecture;
 
 interface
 

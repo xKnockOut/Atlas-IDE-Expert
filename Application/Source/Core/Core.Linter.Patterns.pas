@@ -1,9 +1,11 @@
-﻿unit Core.Linter.Patterns;
-
-// Host-Rolle Core: --suppression-patterns (#2614), die Muster in Unterdrückungen und Baseline statt der Treffer.
-// Je Datei zählt der Lauf die Unterdrückungskommentare und, mit Baseline, die Treffer, die sie verbirgt; der Bericht
-// gruppiert sie je Regel (SuppressionPatterns). Ob eine Regel eine Einstellung hat, die der Vorschlag nutzen
-// könnte, sagt der Regelkatalog des Laufs. Mit --min-pattern-size N erscheinen nur Gruppen ab N Fällen (Vorgabe 10).
+﻿/// <summary>--suppression-patterns: die Muster in Unterdrückungen und Baseline statt der Treffer.</summary>
+/// <remarks>
+/// Host-Rolle Core: --suppression-patterns (#2614), die Muster in Unterdrückungen und Baseline statt der Treffer.
+/// Je Datei zählt der Lauf die Unterdrückungskommentare und, mit Baseline, die Treffer, die sie verbirgt; der Bericht
+/// gruppiert sie je Regel (SuppressionPatterns). Ob eine Regel eine Einstellung hat, die der Vorschlag nutzen
+/// könnte, sagt der Regelkatalog des Laufs. Mit --min-pattern-size N erscheinen nur Gruppen ab N Fällen (Vorgabe 10).
+/// </remarks>
+unit Core.Linter.Patterns;
 
 interface
 
@@ -19,6 +21,8 @@ type
   private
     FPatterns: TSuppressionPatterns;
     FRules: TArray<TFindingRuleInfo>;
+    /// <summary>Angaben zur Option AOption der Regel ARule aus dem Regelkatalog; „exclude“ gilt für jede
+    /// Regel.</summary>
     function Lookup(const ARule, AOption: string): TPatternOption;
   public
     /// <summary>Sammler mit der Mindestgröße aus AOptions; ARules ist der Regelkatalog des Laufs.</summary>

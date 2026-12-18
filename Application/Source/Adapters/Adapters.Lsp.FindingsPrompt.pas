@@ -1,7 +1,8 @@
-﻿unit Adapters.Lsp.FindingsPrompt;
-
-// Host-Adapter zwischen Rules und Lsp: atlas.server.findingsPrompt fragt ILspFindingsPrompt; den Text liefern die
-// Prüfregeln über IRuleFindingPrompts. Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts.
+﻿/// <summary>Adapter zwischen Rules und Lsp: atlas.server.findingsPrompt holt den Auftragstext der Prüfregeln.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Rules und Lsp: atlas.server.findingsPrompt fragt ILspFindingsPrompt; den Text liefern die
+/// Prüfregeln über IRuleFindingPrompts. Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts.</remarks>
+unit Adapters.Lsp.FindingsPrompt;
 
 interface
 
@@ -16,8 +17,11 @@ type
   private
     FPrompts: IRuleFindingPrompts;
   public
+    /// <summary>Adapter um die Auftragstexte APrompts der Prüfregeln.</summary>
     constructor Create(const APrompts: IRuleFindingPrompts);
+    /// <inheritdoc/>
     function Markdown(const AItems: TArray<TFindingPromptItem>; ALimit: Integer): string;
+    /// <inheritdoc/>
     function DefaultLimit: Integer;
     /// <summary>Adapter über APrompts; nil ohne.</summary>
     class function Wrap(const APrompts: IRuleFindingPrompts): ILspFindingsPrompt; static;

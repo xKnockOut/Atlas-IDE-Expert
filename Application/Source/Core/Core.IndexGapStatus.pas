@@ -1,10 +1,11 @@
-﻿unit Core.IndexGapStatus;
-
-// Host-Rolle Core: Lücken im Index für den Status des Servers (#2993): wie viele fehlende Units Projekt-Units
-// einbinden und welche davon am häufigsten. Die Auswertung liest die uses-Listen aller Projekt-Units und läuft deshalb
-// nur, wenn sich der Index seit der letzten Auswertung geändert hat (ISymbolIndex.Generation); der Status wird alle
-// paar Sekunden geholt. Report liefert für „Ganze Liste“ der Einrichtung den Bericht von get_index_coverage mit
-// allen Lücken.
+﻿/// <summary>Lücken im Index für den Status des Servers: wie viele fehlende Units Projekt-Units einbinden.</summary>
+/// <remarks>
+/// Host-Rolle Core: Lücken im Index für den Status des Servers (#2993): wie viele fehlende Units Projekt-Units
+/// einbinden und welche davon am häufigsten. Die Auswertung liest die uses-Listen aller Projekt-Units und läuft deshalb
+/// nur, wenn sich der Index seit der letzten Auswertung geändert hat (ISymbolIndex.Generation); der Status wird alle
+/// paar Sekunden geholt. Report liefert für „Ganze Liste“ der Einrichtung den Bericht von get_index_coverage mit
+/// allen Lücken.</remarks>
+unit Core.IndexGapStatus;
 
 interface
 
@@ -21,11 +22,15 @@ type
     FNamespaces: string;
     FCount: Integer;
     FGaps: TArray<TServerIndexGap>;
+    /// <summary>Gemerkte Auswertung in ACount und AGaps; False, wenn Generation AGeneration oder ANamespaces
+    /// abweichen.</summary>
     function Cached(AGeneration: Int64; const ANamespaces: string; out ACount: Integer;
       out AGaps: TArray<TServerIndexGap>): Boolean;
+    /// <summary>Merkt die Auswertung ACount und AGaps zu AGeneration und ANamespaces.</summary>
     procedure Store(AGeneration: Int64; const ANamespaces: string; ACount: Integer;
       const AGaps: TArray<TServerIndexGap>);
   public
+    /// <summary>Leerer Zwischenspeicher.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Trägt die Lücken des Index in AStatus ein und setzt IndexGapsKnown; ohne Index (nil) bleibt der

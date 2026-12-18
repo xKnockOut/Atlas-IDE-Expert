@@ -1,21 +1,22 @@
-﻿unit Core.CoverageMeasure;
-
-// Host-Rolle Core: Teilmessung der Testabdeckung (#4052) für measure_test_coverage und --measure-coverage. Startet
-// Tools/Linux/Measure-Coverage.sh für einen Bereich (--area) oder eine Liste von Testunits (--list) mit dem
-// Ausgabeordner Output/Linux64/Coverage-Teil.
-//
-// MCP (Run): Die Messung dauert Minuten bis Stunden (Valgrind); das Werkzeug blockiert deshalb nicht, sondern startet
-// das Skript mit --background und einer Zeitgrenze (--timeout) und kehrt sofort zurück. Den Stand liest es aus den
-// Dateien des Skripts im Ausgabeordner: measure.pid (Prozess), measure.info (Anfrage), measure.exit (Exit-Code am
-// Ende), measure.log (Protokoll). Läuft schon eine Messung, startet es keine zweite (Läufe schließen sich aus, das
-// Skript sperrt zusätzlich mit flock und endet mit Exit-Code 5). Nach dem Ende nennt die Antwort den Exit-Code und die
-// Abdeckung des Bereichs wie get_test_coverage.
-//
-// Kommandozeile (Foreground): dasselbe Skript im Vordergrund, ohne Zeitgrenze, wenn keine angegeben ist.
-//
-// JSON (Format 1): {"format": 1, "state": "started|running|done|aborted|none|busy", "folder": "…", "pid": 4711,
-//   "area": "…", "tests": 3, "timeout": "30m", "started": "…", "exitCode": 0, "log": ["…"], "coverage": {…}}
-//   (Felder fehlen, wenn sie unbekannt sind; coverage nur bei done, wie get_test_coverage mit area).
+﻿/// <summary>Teilmessung der Testabdeckung für measure_test_coverage und --measure-coverage.</summary>
+/// <remarks>
+/// Host-Rolle Core: Teilmessung der Testabdeckung (#4052) für measure_test_coverage und --measure-coverage. Startet
+/// Tools/Linux/Measure-Coverage.sh für einen Bereich (--area) oder eine Liste von Testunits (--list) mit dem
+/// Ausgabeordner Output/Linux64/Coverage-Teil.
+///
+/// MCP (Run): Die Messung dauert Minuten bis Stunden (Valgrind); das Werkzeug blockiert deshalb nicht, sondern startet
+/// das Skript mit --background und einer Zeitgrenze (--timeout) und kehrt sofort zurück. Den Stand liest es aus den
+/// Dateien des Skripts im Ausgabeordner: measure.pid (Prozess), measure.info (Anfrage), measure.exit (Exit-Code am
+/// Ende), measure.log (Protokoll). Läuft schon eine Messung, startet es keine zweite (Läufe schließen sich aus, das
+/// Skript sperrt zusätzlich mit flock und endet mit Exit-Code 5). Nach dem Ende nennt die Antwort den Exit-Code und die
+/// Abdeckung des Bereichs wie get_test_coverage.
+///
+/// Kommandozeile (Foreground): dasselbe Skript im Vordergrund, ohne Zeitgrenze, wenn keine angegeben ist.
+///
+/// JSON (Format 1): {"format": 1, "state": "started|running|done|aborted|none|busy", "folder": "…", "pid": 4711,
+///   "area": "…", "tests": 3, "timeout": "30m", "started": "…", "exitCode": 0, "log": ["…"], "coverage": {…}}
+///   (Felder fehlen, wenn sie unbekannt sind; coverage nur bei done, wie get_test_coverage mit area).</remarks>
+unit Core.CoverageMeasure;
 
 interface
 

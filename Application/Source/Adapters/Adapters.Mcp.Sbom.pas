@@ -1,8 +1,9 @@
-﻿unit Adapters.Mcp.Sbom;
-
-// Host-Adapter zwischen Mcp und dem Host: get_sbom (#3613) fragt die Stückliste über IMcpSbom, der Host bildet sie wie
-// --sbom (TCoreSbom) mit den Einstellungen des Arbeitsbereichs. Erzeugt nur in Shell.* und in Tests; kennt nur die
-// Mcp-Contracts und den Host.
+﻿/// <summary>Adapter zwischen Mcp und dem Host: get_sbom bildet die Stückliste wie --sbom.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Mcp und dem Host: get_sbom (#3613) fragt die Stückliste über IMcpSbom, der Host bildet sie wie
+/// --sbom (TCoreSbom) mit den Einstellungen des Arbeitsbereichs. Erzeugt nur in Shell.* und in Tests; kennt nur die
+/// Mcp-Contracts und den Host.</remarks>
+unit Adapters.Mcp.Sbom;
 
 interface
 
@@ -22,6 +23,7 @@ type
     constructor Create(const AWorkspace: IMcpWorkspace; const AHost: TFunc<TCoreSbomHost>);
     /// <summary>Neuer Adapter als Interface (ohne Leck bei direkter Übergabe).</summary>
     class function New(const AWorkspace: IMcpWorkspace; const AHost: TFunc<TCoreSbomHost>): IMcpSbom; static;
+    /// <inheritdoc/>
     function Build(const AQuery: TMcpSbomQuery; out AText, AError: string): Boolean;
   end;
 

@@ -1,11 +1,12 @@
-﻿unit Core.Linter.Formatting;
-
-// Host-Rolle Core: Formatieren ohne IDE (#1358). --format-check bzw. --format-write statt der Regeln.
-// Dieselben Dateien wie --check (Ziel, --units, --changed/--diff, Ausschlüsse aus atlas.json), mit
-// --changed-lines nur die geänderten Zeilen. Formatregeln wie „Dokument formatieren“: format.* aus atlas.json über
-// .editorconfig über den Vorgaben (ohne die Einrückung der IDE-Optionen). Geschrieben wird atomar über eine
-// Nachbardatei; Kodierung und Zeilenenden bleiben, außer format.endOfLine verlangt andere. Exit-Codes in
-// Atlas.Common.Formatting.Output.
+﻿/// <summary>Formatieren ohne IDE: --format-check bzw. --format-write statt der Regeln.</summary>
+/// <remarks>
+/// Host-Rolle Core: Formatieren ohne IDE (#1358). --format-check bzw. --format-write statt der Regeln.
+/// Dieselben Dateien wie --check (Ziel, --units, --changed/--diff, Ausschlüsse aus atlas.json), mit
+/// --changed-lines nur die geänderten Zeilen. Formatregeln wie „Dokument formatieren“: format.* aus atlas.json über
+/// .editorconfig über den Vorgaben (ohne die Einrückung der IDE-Optionen). Geschrieben wird atomar über eine
+/// Nachbardatei; Kodierung und Zeilenenden bleiben, außer format.endOfLine verlangt andere. Exit-Codes in
+/// Atlas.Common.Formatting.Output.</remarks>
+unit Core.Linter.Formatting;
 
 interface
 

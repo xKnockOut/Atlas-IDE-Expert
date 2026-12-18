@@ -1,20 +1,21 @@
-﻿unit Core.Linter.Duplicates;
-
-// Host-Rolle Core: --check-duplicates, die Kopien-Prüfung im Build. Routinen mit wortgleichem Rumpf in
-// verschiedenen Units (TDuplicateBodies) über alle Dateien des Ziels wie bei --check (Ausschlüsse aus atlas.json,
-// --units). Mindestlänge und weitere Ausschlüsse aus den Optionen der Regel duplicate-routine-body (minLines,
-// exclude). Bekannte Gruppen stehen in der Baseline (--baseline, sonst atlas-duplicates.json neben atlas.json);
-// --update-baseline schreibt sie neu.
-//
-// Exit-Code 1, wenn eine Gruppe neu ist, eine bekannte Gruppe eine weitere Kopie bekommen hat oder die Baseline
-// Einträge enthält, die es nicht mehr gibt (dann ließe sie eine entfernte Kopie unbemerkt wiederkommen). Die
-// Baseline kann so nur schrumpfen; dass sie zwischen zwei Ständen nicht wächst, prüft Tools/Check-Baselines.ps1.
-// 0 ohne Abweichung und nach --update-baseline, 3 bei Aufruf- und Lesefehlern.
-//
-// --check-duplicates=structure (#3922) meldet zusätzlich strukturgleiche Rümpfe (TDuplicateBodies.FindStructure:
-// umbenannte lokale Namen und Parameter, andere Literale) ab der Option minTokens (Vorgabe 60), mit der Zuordnung der
-// Namen je Fassung. Ihre Gruppen stehen in derselben Baseline; der wortgleiche Lauf vergleicht nur seinen Teil und
-// übernimmt die strukturgleichen Einträge beim Neuschreiben unverändert.
+﻿/// <summary>--check-duplicates: Routinen mit wortgleichem Rumpf in verschiedenen Units.</summary>
+/// <remarks>
+/// Host-Rolle Core: --check-duplicates, die Kopien-Prüfung im Build. Routinen mit wortgleichem Rumpf in
+/// verschiedenen Units (TDuplicateBodies) über alle Dateien des Ziels wie bei --check (Ausschlüsse aus atlas.json,
+/// --units). Mindestlänge und weitere Ausschlüsse aus den Optionen der Regel duplicate-routine-body (minLines,
+/// exclude). Bekannte Gruppen stehen in der Baseline (--baseline, sonst atlas-duplicates.json neben atlas.json);
+/// --update-baseline schreibt sie neu.
+///
+/// Exit-Code 1, wenn eine Gruppe neu ist, eine bekannte Gruppe eine weitere Kopie bekommen hat oder die Baseline
+/// Einträge enthält, die es nicht mehr gibt (dann ließe sie eine entfernte Kopie unbemerkt wiederkommen). Die
+/// Baseline kann so nur schrumpfen; dass sie zwischen zwei Ständen nicht wächst, prüft Tools/Check-Baselines.ps1.
+/// 0 ohne Abweichung und nach --update-baseline, 3 bei Aufruf- und Lesefehlern.
+///
+/// --check-duplicates=structure (#3922) meldet zusätzlich strukturgleiche Rümpfe (TDuplicateBodies.FindStructure:
+/// umbenannte lokale Namen und Parameter, andere Literale) ab der Option minTokens (Vorgabe 60), mit der Zuordnung der
+/// Namen je Fassung. Ihre Gruppen stehen in derselben Baseline; der wortgleiche Lauf vergleicht nur seinen Teil und
+/// übernimmt die strukturgleichen Einträge beim Neuschreiben unverändert.</remarks>
+unit Core.Linter.Duplicates;
 
 interface
 

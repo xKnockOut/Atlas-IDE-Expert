@@ -1,9 +1,10 @@
-﻿unit Adapters.RuntimeFiles.Environment;
-
-// Host-Adapter: Suchordner für Laufzeitdateien (#573) aus der Umgebung des Rechners. Windows sucht eine DLL im
-// Ordner des Programms, im Systemordner und in den Ordnern aus PATH; hier stehen die beiden letzten. Ein
-// 32-Bit-Programm sieht auf einem 64-Bit-Windows SysWOW64 statt System32. Unter Linux gibt es keine; die Listen
-// sind dann leer.
+﻿/// <summary>Suchordner für Laufzeitdateien aus der Umgebung des Rechners.</summary>
+/// <remarks>
+/// Host-Adapter: Suchordner für Laufzeitdateien (#573) aus der Umgebung des Rechners. Windows sucht eine DLL im
+/// Ordner des Programms, im Systemordner und in den Ordnern aus PATH; hier stehen die beiden letzten. Ein
+/// 32-Bit-Programm sieht auf einem 64-Bit-Windows SysWOW64 statt System32. Unter Linux gibt es keine; die Listen
+/// sind dann leer.</remarks>
+unit Adapters.RuntimeFiles.Environment;
 
 interface
 

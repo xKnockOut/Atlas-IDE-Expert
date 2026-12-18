@@ -1,8 +1,10 @@
-﻿unit Adapters.Lsp.RulePreview;
-
-// Host-Adapter zwischen Rules und Lsp: atlas.server.rulePreview und atlas.baselineRule fragen ILspRulePreview; den
-// Probelauf liefern die Prüfregeln über IRuleWorkspacePreview (#2602). Erzeugt nur in Shell.Composition.*; kennt nur
-// die beiden Contracts.
+﻿/// <summary>Adapter zwischen Rules und Lsp: Probelauf einer Regel für atlas.server.rulePreview und
+/// atlas.baselineRule.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Rules und Lsp: atlas.server.rulePreview und atlas.baselineRule fragen ILspRulePreview; den
+/// Probelauf liefern die Prüfregeln über IRuleWorkspacePreview (#2602). Erzeugt nur in Shell.Composition.*; kennt nur
+/// die beiden Contracts.</remarks>
+unit Adapters.Lsp.RulePreview;
 
 interface
 
@@ -16,9 +18,12 @@ type
   private
     FPreview: IRuleWorkspacePreview;
   public
+    /// <summary>Adapter um den Probelauf APreview der Prüfregeln.</summary>
     constructor Create(const APreview: IRuleWorkspacePreview);
+    /// <inheritdoc/>
     function Preview(const AFileName, ARuleId, AEntryJson: string; out AFile: TLspRulePreviewFile;
       out AError: string): Boolean;
+    /// <inheritdoc/>
     function Findings(const AFileName, ARuleId, AEntryJson: string; out AResult: TLspRuleOverlayFindings;
       out AError: string): Boolean;
     /// <summary>Adapter über APreview; nil ohne.</summary>

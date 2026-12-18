@@ -1,8 +1,9 @@
-﻿unit Core.Workspace.Requests;
-
-// Host-Rolle Core: Dateien und Indexauftrag eines geladenen Projekts. Projektdateien, alle Units der Such-
-// und Bibliothekspfade (#648), Packages aus contains und requires (#46), Symbole, Include-Pfade (#264) und die
-// Cache-Dateien je Projekt, Bibliothek und Suchpfaden (#492, #647).
+﻿/// <summary>Dateien und Indexauftrag eines geladenen Projekts.</summary>
+/// <remarks>
+/// Host-Rolle Core: Dateien und Indexauftrag eines geladenen Projekts. Projektdateien, alle Units der Such-
+/// und Bibliothekspfade (#648), Packages aus contains und requires (#46), Symbole, Include-Pfade (#264) und die
+/// Cache-Dateien je Projekt, Bibliothek und Suchpfaden (#492, #647).</remarks>
+unit Core.Workspace.Requests;
 
 interface
 

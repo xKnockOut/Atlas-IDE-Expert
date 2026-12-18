@@ -1,9 +1,12 @@
-﻿unit Monitor.Hosting.ReportPage;
-
-// Hosted-Feature Monitor: Reiter „Bericht“ mit eingebettetem Browser (TEdgeBrowser, WebView2) für
-// die interaktiven HTML-Seiten von Architektur und Hotspots. Der Reiter erscheint erst mit der ersten Seite. Fehlt
-// WebView2 (Laufzeit oder WebView2Loader.dll), öffnet sich die Seite einmal mit Hinweis im Standardbrowser. Die Daten
-// des Browsers liegen unter %LOCALAPPDATA%\Atlas\WebView2, weil der Programmordner schreibgeschützt sein kann.
+﻿/// <summary>Reiter „Bericht“ von AtlasMonitor: eingebetteter Browser (WebView2) für die HTML-Seiten von Architektur und
+/// Hotspots.</summary>
+/// <remarks>
+/// Hosted-Feature Monitor: Reiter „Bericht“ mit eingebettetem Browser (TEdgeBrowser, WebView2) für
+/// die interaktiven HTML-Seiten von Architektur und Hotspots. Der Reiter erscheint erst mit der ersten Seite. Fehlt
+/// WebView2 (Laufzeit oder WebView2Loader.dll), öffnet sich die Seite einmal mit Hinweis im Standardbrowser. Die Daten
+/// des Browsers liegen unter %LOCALAPPDATA%\Atlas\WebView2, weil der Programmordner schreibgeschützt sein kann.
+/// </remarks>
+unit Monitor.Hosting.ReportPage;
 
 interface
 
@@ -24,7 +27,10 @@ type
     FFileName: string;
     FFailed: Boolean;
     FOnInform: TProc<string>;
+    /// <summary>Bei Fehlschlag des Browsers: Reiter verbergen, Hinweis melden und die Seite im Standardbrowser
+    /// öffnen.</summary>
     procedure BrowserCreated(ASender: TCustomEdgeBrowser; AResult: HResult);
+    /// <summary>Öffnet die Seite im Standardbrowser.</summary>
     procedure OpenOutside;
   public
     /// <summary>Legt den (noch unsichtbaren) Reiter in APages an; AOnInform zeigt Hinweise.</summary>
