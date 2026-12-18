@@ -37,15 +37,8 @@ uses
   System.SysUtils,
   Atlas.Text.Json,
   Atlas.Common.Findings.Corpus,
+  Atlas.Common.Findings.Corpus.TestSupport,
   Atlas.Common.Findings.CorpusRun;
-
-function Finding(const AProject, AFile, ARule: string; ALine: Integer): TCorpusFinding;
-begin
-  Result.Project := AProject;
-  Result.FileName := AFile;
-  Result.RuleId := ARule;
-  Result.Line := ALine;
-end;
 
 function Project(const AName: string; AUnits: Integer; const AFindings: TArray<TCorpusFinding>): TCorpusProjectRun;
 begin
@@ -62,9 +55,10 @@ begin
   Result.Date := 46000.5;
   Result.Parallel := 2;
   Result.Milliseconds := 4000;
-  Result.Projects := [Project('jvcl', 10, [Finding('jvcl', 'run/JvA.pas', 'unused-variable', 3),
-    Finding('jvcl', 'run/JvB.pas', 'unused-variable', 8), Finding('jvcl', 'run/JvB.pas', 'empty-except', 9)]),
-    Project('Indy', 4, [Finding('Indy', 'Lib/IdTCP.pas', 'unused-variable', 12)])];
+  Result.Projects := [Project('jvcl', 10, [CorpusFinding('jvcl', 'run/JvA.pas', 'unused-variable', 3),
+    CorpusFinding('jvcl', 'run/JvB.pas', 'unused-variable', 8),
+    CorpusFinding('jvcl', 'run/JvB.pas', 'empty-except', 9)]),
+    Project('Indy', 4, [CorpusFinding('Indy', 'Lib/IdTCP.pas', 'unused-variable', 12)])];
   Result.Projects[1].Error := 'git clone: 128';
 end;
 
@@ -117,8 +111,8 @@ var
   mComparison: TCorpusComparison;
 begin
   mPrevious := SampleRun;
-  mPrevious.Projects[0].Findings := [Finding('jvcl', 'a.pas', 'unused-variable', 1),
-    Finding('jvcl', 'a.pas', 'old-rule', 2)];
+  mPrevious.Projects[0].Findings := [CorpusFinding('jvcl', 'a.pas', 'unused-variable', 1),
+    CorpusFinding('jvcl', 'a.pas', 'old-rule', 2)];
   mNow := SampleRun;
   mComparison := TCorpusRuns.Compare(mNow, mPrevious, True);
   Assert.IsTrue(mComparison.HasPrevious);

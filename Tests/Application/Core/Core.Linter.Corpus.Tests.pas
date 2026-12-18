@@ -90,10 +90,7 @@ end;
 
 procedure TLinterCorpusTests.TearDown;
 begin
-  if TDirectory.Exists(FFolder) then
-  begin
-    TDirectory.Delete(FFolder, True);
-  end;
+  TTestData.DeleteFolder(FFolder);
   FFolder := '';
 end;
 

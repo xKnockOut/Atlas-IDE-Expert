@@ -39,6 +39,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Findings.Corpus,
+  Atlas.Common.Findings.Corpus.TestSupport,
   Atlas.Common.Findings.CorpusRatings;
 
 const
@@ -55,14 +56,6 @@ begin
   Result.Line := ALine;
   Result.Verdict := AVerdict;
   Result.Date := '2026-12-18';
-end;
-
-function Finding(const AProject, AFile, ARule: string; ALine: Integer): TCorpusFinding;
-begin
-  Result.Project := AProject;
-  Result.FileName := AFile;
-  Result.RuleId := ARule;
-  Result.Line := ALine;
 end;
 
 { TCorpusRatingsTests }
@@ -99,9 +92,10 @@ procedure TCorpusRatingsTests.SampleSkipsRatedFindings;
 var
   mSample: TArray<TCorpusRating>;
 begin
-  mSample := TCorpusRatings.Sample([Finding('jvcl', 'run/JvA.pas', 'unused-variable', 3),
-    Finding('jvcl', 'run/JvC.pas', 'unused-variable', 5), Finding('jvcl', 'run/JvD.pas', 'unused-variable', 6),
-    Finding('Indy', 'Lib/IdTCP.pas', 'empty-except', 12), Finding('Indy', 'Lib/IdX.pas', 'new-rule', 1)],
+  mSample := TCorpusRatings.Sample([CorpusFinding('jvcl', 'run/JvA.pas', 'unused-variable', 3),
+    CorpusFinding('jvcl', 'run/JvC.pas', 'unused-variable', 5),
+    CorpusFinding('jvcl', 'run/JvD.pas', 'unused-variable', 6),
+    CorpusFinding('Indy', 'Lib/IdTCP.pas', 'empty-except', 12), CorpusFinding('Indy', 'Lib/IdX.pas', 'new-rule', 1)],
     [Rating('unused-variable', 'jvcl/run/JvA.pas', 3, 'richtig'),
     Rating('empty-except', 'Indy/Lib/IdTCP.pas', 12, 'offen')], 2, '2026-12-18');
   Assert.AreEqual(NativeInt(2), NativeInt(Length(mSample)), 'je eine neue Stelle für unused-variable und new-rule');
@@ -122,7 +116,7 @@ begin
   mFindings := nil;
   for mIndex := 1 to 10 do
   begin
-    mFindings := mFindings + [Finding('p', Format('f%.2d.pas', [mIndex]), 'r', 1)];
+    mFindings := mFindings + [CorpusFinding('p', Format('f%.2d.pas', [mIndex]), 'r', 1)];
   end;
   mSample := TCorpusRatings.Sample(mFindings, nil, 2, '2026-12-18');
   Assert.AreEqual(NativeInt(2), NativeInt(Length(mSample)));

@@ -897,6 +897,7 @@ uses
   Atlas.Common.Findings.CorpusRun.Tests in 'Common\Findings\Atlas.Common.Findings.CorpusRun.Tests.pas',
   Atlas.Common.Findings.CorpusRatings.Tests in 'Common\Findings\Atlas.Common.Findings.CorpusRatings.Tests.pas',
   Atlas.Common.Findings.CorpusReport.Tests in 'Common\Findings\Atlas.Common.Findings.CorpusReport.Tests.pas',
+  Atlas.Common.Findings.Corpus.TestSupport in 'Common\Findings\Atlas.Common.Findings.Corpus.TestSupport.pas',
   Rules.Catalog.Tests in 'Application\Features\Rules\Rules.Catalog.Tests.pas',
   Atlas.Common.Compiler.MessageCatalog.Tests in 'Common\Compiler\Atlas.Common.Compiler.MessageCatalog.Tests.pas',
   Atlas.Common.Compiler.Releases.Tests in 'Common\Compiler\Atlas.Common.Compiler.Releases.Tests.pas',
