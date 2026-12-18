@@ -4,7 +4,7 @@
 /// (#2428) und --doc-serve (#2429). Der Index der Gruppe wie bei --check und --query, sonst (ohne Projekt) ein eigener
 /// aus den Dateien. Refresh gleicht ihn mit den Dateien ab (Zeitstempel wie im MCP-Modus, #48). TargetUnits nimmt
 /// Dateien des Ziels, die in keinem Projekt der Gruppe stehen (etwa nur für den Linux-Server übersetzte Units), aus
-/// einem eigenen Index dazu (#4023).</remarks>
+/// einem eigenen Index dazu (#4023). IndexReady und NewResolver dienen --export-scip (#3959).</remarks>
 unit Core.Linter.ProjectIndex;
 
 interface
@@ -13,6 +13,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
+  Atlas.Common.Semantics.NameResolver,
   Core.CommandLine,
   Core.WorkspaceGroup,
   Core.Linter.Host,
@@ -43,6 +44,12 @@ type
     function Refresh: Boolean;
     /// <summary>Symbolindex des Ziels.</summary>
     property Index: ISymbolIndex read FIndex;
+    /// <summary>Ist der Index fertig? Ohne Projekt immer; mit Projekt, wenn alle Arbeitsbereiche ihn gebaut haben
+    /// (der Aufbau wartet höchstens TLinterIndex.cTimeoutMs).</summary>
+    function IndexReady: Boolean;
+    /// <summary>Namensauflösung über Index, Nachladen von Bibliotheks-Units und Namensräume des Projekts; gehört
+    /// dem Aufrufer.</summary>
+    function NewResolver: TNameResolver;
     /// <summary>Units der Dateien des Ziels (keine Bibliotheken): aus dem Index, die ihm unbekannten aus einem
     /// eigenen Index nur dieser Dateien (#4023).</summary>
     function TargetUnits: TArray<TUnitIndex>;
@@ -170,6 +177,21 @@ begin
   FIndex := nil;
   TLinterIndex.Release(FGroup);
   inherited;
+end;
+
+function TLinterProjectIndex.IndexReady: Boolean;
+begin
+  Result := (FGroup = nil) or FGroup.WaitForIndex(0);
+end;
+
+function TLinterProjectIndex.NewResolver: TNameResolver;
+begin
+  if FGroup = nil then
+  begin
+    Exit(TNameResolver.Create(FIndex));
+  end;
+  Result := TNameResolver.Create(FIndex, FGroup.UnitLoader());
+  Result.Namespaces := FGroup.Main.State.Namespaces;
 end;
 
 function TLinterProjectIndex.Refresh: Boolean;

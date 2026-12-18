@@ -1,0 +1,5 @@
+﻿### Experimentell
+- `field-lock-inconsistent` (#3920): meldet bei Feldern mit Referenztyp (String, dynamisches Array, Interface, Klasse der Unit, gängige RTL-Klassen wie `TList` oder `TDictionary<K, V>`) auch ungeschützte Lesestellen; weitere Sperrklassen und Hilfsroutinen über die Option `lockPairs` (`[["Sperren", "Freigeben"]]`, wie bei `lock-without-finally`), die der Konfigurationsparser jetzt für beide Regeln prüft. Zugriffe in privaten und geschützten Methoden, die nur – auch über weitere Methoden der Klasse – unter der Sperre aufgerufen werden, gelten als geschützt, auch wenn der Aufruf im Ausdruck steht (`mFehler := AppendLine(…)`, so in `TAtlasRotatingLog`). Ein Aufruf aus einer anonymen Methode oder lokalen Routine zählt als Aufruf ohne Sperre.
+
+### Tests
+- Tests für `lockPairs` (Methode und Routine, ungültige Werte) und für ungeschützte Lesestellen (Referenz- und Werttypen, Lesen in ungeschützter Schreibstelle, `lock-free:`) und für Methoden, die über eine Kette nur unter der Sperre aufgerufen werden (mit Gegenproben: Aufruf ohne Sperre, aus anonymer Methode, öffentliche Methode).

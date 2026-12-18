@@ -44,7 +44,7 @@ type
     OverridesMustBeAList, APathRuleIsAn, ExcludeMustBeAList, AllowedAreLowMediumAnd, AllowedAreMediumAndHigh,
     UnknownSettingFix, MustBeAText, EntryOfSymbolsWithoutName, MustBeAnObjectRule, ProfilesMustBeAnObject,
     UnknownSeverityAllowedOffHint, UnknownSeverityAllowedOffHint2, PathRuleWithoutFiles, EntryPointsMayOnlyContain,
-    CategoriesMustBeAList, ExceptionsMustBeAList);
+    CategoriesMustBeAList, ExceptionsMustBeAList, LockPairsMustBeAList);
 
 const
   cTexts: array[TRuleOptionsText] of TAtlasText = (
@@ -116,7 +116,9 @@ const
     (De: '"categories" muss eine Liste von Objekten mit "units" und "category" sein';
      En: '"categories" must be a list of objects with "units" and "category"'),
     (De: '"exceptions" muss eine Liste von Objekten mit "unit" und "reason" sein';
-     En: '"exceptions" must be a list of objects with "unit" and "reason"'));
+     En: '"exceptions" must be a list of objects with "unit" and "reason"'),
+    (De: '"lockPairs" muss eine Liste von Paaren ["Sperren", "Freigeben"] sein';
+     En: '"lockPairs" must be a list of pairs ["Lock", "Unlock"]'));
 
 {$SCOPEDENUMS OFF}
 
@@ -275,6 +277,25 @@ end;
 function IsStringList(ANode: TJsonNode): Boolean;
 begin
   Result := IsListOf(ANode, TJsonKind.String_);
+end;
+
+/// <summary>Liste von Paaren aus zwei Texten: [["Lock", "Unlock"]] (lockPairs, #3920).</summary>
+function IsLockPairList(ANode: TJsonNode): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := IsListOf(ANode, TJsonKind.Array_);
+  if not Result then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to ANode.Count - 1 do
+  begin
+    if (ANode[mIndex].Count <> 2) or not IsStringList(ANode[mIndex]) then
+    begin
+      Exit(False);
+    end;
+  end;
 end;
 
 /// <summary>Liste von Texten, jeder aus AAllowed.</summary>
@@ -639,13 +660,23 @@ begin
   end;
 end;
 
+/// <summary>Sperrpaare von lock-without-finally und field-lock-inconsistent (#3920).</summary>
+function CheckLockPairs(AReader: TConfigurationReader; const ARuleId, AKey: string; AValue: TJsonNode): Boolean;
+begin
+  Result := (AKey = 'lockPairs') and not IsLockPairList(AValue);
+  if Result then
+  begin
+    AReader.ReportNode(AValue, cTexts[TRuleOptionsText.LockPairsMustBeAList].Text);
+  end;
+end;
+
 const
   /// <summary>Reihenfolge zählt: Die Typprüfung der Listen kommt vor den Werten (kinds, entryPoints, searchPaths,
   /// defaultEncoding), allowed von inherited-wrong-method vor der Zahlenliste.</summary>
-  cRuleOptionChecks: array[0..16] of TRuleOptionCheck = (CheckLimit, CheckKeywords, CheckBooleanOption,
+  cRuleOptionChecks: array[0..17] of TRuleOptionCheck = (CheckLimit, CheckKeywords, CheckBooleanOption,
     CheckStringListOption, CheckInheritedAllowed, CheckNumberListOption, CheckStringOption, CheckTypeLevel,
     CheckDeprecationKinds, CheckEntryPoints, CheckSymbols, CheckSearchPaths, CheckDefaultEncoding, CheckPairs,
-    CheckRegisterPairs, CheckCategories, CheckExceptions);
+    CheckRegisterPairs, CheckCategories, CheckExceptions, CheckLockPairs);
 
 procedure CheckRuleOption(AReader: TConfigurationReader; const ARuleId, AKey: string; AValue: TJsonNode);
 var

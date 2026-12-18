@@ -1,0 +1,162 @@
+﻿/// <summary>Symbolnamen und Arten von SCIP für Symbole des Index.</summary>
+/// <remarks>
+/// Platform-Feature Scip (#3959): Symbolnamen nach der Grammatik von scip.proto aus dem voll qualifizierten Namen.
+/// Schema atlas, Paket "delphi . ." (ohne Name und Version); dann die Unit als Namensraum, die umgebenden Typen,
+/// zuletzt das Symbol: Typen mit #, Routinen mit (…)., alles andere mit Punkt. Namen mit anderen Zeichen als
+/// Buchstaben, Ziffern, _ + - $ stehen in Backticks (Unit-Namen mit Punkt). Überladungen (Direktive overload)
+/// unterscheiden sich über die Parametertypen; die Unterscheidung darf nur aus diesen Zeichen bestehen, darum
+/// trennt - die Parameter und $ steht für jedes andere Zeichen. So bleibt der Name über Läufe gleich.</remarks>
+unit Atlas.Common.Scip.Symbols;
+
+interface
+
+uses
+  Atlas.Common.Index.Contract;
+
+type
+  TScipSymbols = class
+  public
+    /// <summary>Globaler Symbolname von ASymbol aus der Unit AUnitName.</summary>
+    class function Global(const AUnitName: string; const ASymbol: TIndexSymbol): string; static;
+    /// <summary>Lokales Symbol (nur im eigenen Dokument) mit der Nummer AId.</summary>
+    class function Local(AId: Integer): string; static;
+    /// <summary>SymbolInformation.Kind zu AKind.</summary>
+    class function KindOf(AKind: TIndexSymbolKind): Integer; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils;
+
+const
+  /// <summary>Schema und Paket (Manager delphi, Name und Version leer) vor den Deskriptoren.</summary>
+  cPrefix = 'atlas delphi . . ';
+  /// <summary>Trennt die Parametertypen in der Unterscheidung von Überladungen.</summary>
+  cParameterSeparator = '-';
+  /// <summary>Steht in der Unterscheidung für jedes nicht erlaubte Zeichen eines Parametertyps.</summary>
+  cOtherChar = '$';
+  /// <summary>SymbolInformation.Kind je Symbolart.</summary>
+  cKinds: array[TIndexSymbolKind] of Integer = (
+    7, // ClassType: Class
+    33, // ObjectType: Object
+    49, // RecordType: Struct
+    21, // InterfaceType: Interface
+    84, // HelperType: Extension
+    11, // EnumType: Enum
+    55, // TypeAlias: TypeAlias
+    12, // EnumMember: EnumMember
+    8, // Constant: Constant
+    61, // Variable: Variable
+    15, // Field: Field
+    41, // Property_: Property
+    26, // Method: Method
+    9, // Constructor_: Constructor
+    17); // Routine: Function
+
+/// <summary>Zeichen eines einfachen Bezeichners von SCIP: Buchstabe, Ziffer, _ + - $ (nur ASCII).</summary>
+function IsSimpleChar(AChar: Char): Boolean;
+begin
+  Result := CharInSet(AChar, ['A'..'Z', 'a'..'z', '0'..'9', '_', '+', '-', '$']);
+end;
+
+/// <summary>AName als Name eines Deskriptors: einfach, sonst in Backticks (Backticks verdoppelt).</summary>
+function Escaped(const AName: string): string;
+var
+  mChar: Char;
+begin
+  for mChar in AName do
+  begin
+    if not IsSimpleChar(mChar) then
+    begin
+      Exit('`' + StringReplace(AName, '`', '``', [rfReplaceAll]) + '`');
+    end;
+  end;
+  Result := AName;
+end;
+
+/// <summary>Parametertyp für die Unterscheidung: Buchstaben, Ziffern und _ bleiben, alles andere wird $; ein
+/// untypisierter Parameter ('') ist $.</summary>
+function ParameterPart(const AType: string): string;
+var
+  mChar: Char;
+begin
+  if AType = '' then
+  begin
+    Exit(cOtherChar);
+  end;
+  Result := '';
+  for mChar in AType do
+  begin
+    if CharInSet(mChar, ['A'..'Z', 'a'..'z', '0'..'9', '_']) then
+    begin
+      Result := Result + mChar;
+    end
+    else
+    begin
+      Result := Result + cOtherChar;
+    end;
+  end;
+end;
+
+/// <summary>Unterscheidung einer Überladung aus ihren Parametertypen; '' ohne Direktive overload.</summary>
+function Disambiguator(const ASymbol: TIndexSymbol): string;
+var
+  mIndex: Integer;
+begin
+  Result := '';
+  if not ASymbol.HasDirective('overload') then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to High(ASymbol.ParamTypes) do
+  begin
+    if mIndex > 0 then
+    begin
+      Result := Result + cParameterSeparator;
+    end;
+    Result := Result + ParameterPart(ASymbol.ParamTypes[mIndex]);
+  end;
+end;
+
+/// <summary>Deskriptor des Symbols selbst: Typ mit #, Routine mit (…)., sonst Term mit Punkt.</summary>
+function OwnDescriptor(const ASymbol: TIndexSymbol): string;
+begin
+  case ASymbol.Kind of
+    TIndexSymbolKind.ClassType, TIndexSymbolKind.ObjectType, TIndexSymbolKind.RecordType,
+    TIndexSymbolKind.InterfaceType, TIndexSymbolKind.HelperType, TIndexSymbolKind.EnumType,
+    TIndexSymbolKind.TypeAlias:
+      Result := Escaped(ASymbol.Name) + '#';
+    TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_, TIndexSymbolKind.Routine:
+      Result := Escaped(ASymbol.Name) + '(' + Disambiguator(ASymbol) + ').';
+  else
+    Result := Escaped(ASymbol.Name) + '.';
+  end;
+end;
+
+class function TScipSymbols.Global(const AUnitName: string; const ASymbol: TIndexSymbol): string;
+var
+  mPart: string;
+begin
+  Result := cPrefix + Escaped(AUnitName) + '/';
+  if ASymbol.Container <> '' then
+  begin
+    for mPart in ASymbol.Container.Split(['.']) do
+    begin
+      Result := Result + Escaped(mPart) + '#';
+    end;
+  end;
+  Result := Result + OwnDescriptor(ASymbol);
+end;
+
+class function TScipSymbols.Local(AId: Integer): string;
+begin
+  Result := 'local ' + IntToStr(AId);
+end;
+
+class function TScipSymbols.KindOf(AKind: TIndexSymbolKind): Integer;
+begin
+  Result := cKinds[AKind];
+end;
+
+end.

@@ -26,6 +26,9 @@ type
     function NewServices: TShellStatusServices;
     procedure Logged(const AText: string);
     procedure VisitNone(const AVisit: TShellWorkspacesProc);
+    /// <summary>Arbeitsbereich über Dokumente und Index aus AServices; AServices.VisitWorkspaces zeigt nur ihn.
+    /// </summary>
+    function AddWorkspace(var AServices: TShellStatusServices): TCoreWorkspace;
     procedure CompilerStatus(var AStatus: TServerStatus);
     procedure CheckStatus(var AStatus: TServerStatus; out AQueue: TWorkspaceCheckQueue);
     function IndexQueue: TIndexSchedulerQueue;
@@ -48,6 +51,10 @@ type
     /// dem Namespace Fehlt keine Lücke.</summary>
     [Test]
     procedure IndexCoverageUsesWorkspaceNamespaces;
+    /// <summary>Mit index.coverage (Vorgabe) zählt der Status die Auflösungsgüte im Hintergrund (#3958): erst ohne
+    /// "indexResolution", nach der Zählung mit.</summary>
+    [Test]
+    procedure StatusCountsResolutionInTheBackground;
   end;
 
 implementation
@@ -296,6 +303,21 @@ begin
   Assert.IsTrue(Pos('`Fehlt.Ganz`', mText) > 0, mText);
 end;
 
+function TShellStatusReportsTests.AddWorkspace(var AServices: TShellStatusServices): TCoreWorkspace;
+var
+  mWorkspace: TCoreWorkspace;
+begin
+  mWorkspace := TCoreWorkspace.Create('', 'Ordner', TCoreWorkspaceServices.Create(AServices.Documents,
+    TJsonRpcStreamTransport.Create(nil, TBytesStream.Create, True), TLogger.Create, AServices.Index,
+    'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories));
+  AServices.VisitWorkspaces :=
+    procedure(const AVisit: TShellWorkspacesProc)
+    begin
+      AVisit(TArray<TCoreWorkspace>.Create(mWorkspace));
+    end;
+  Result := mWorkspace;
+end;
+
 procedure TShellStatusReportsTests.IndexCoverageUsesWorkspaceNamespaces;
 var
   mServices: TShellStatusServices;
@@ -315,19 +337,12 @@ begin
   mUnit.UnitName := 'Fehlt.Ganz';
   mUnit.FileName := 'C:\X\Fehlt.Ganz.pas';
   mServices.Index.AddUnit(mUnit);
-  mWorkspace := TCoreWorkspace.Create('', 'Ordner', TCoreWorkspaceServices.Create(mServices.Documents,
-    TJsonRpcStreamTransport.Create(nil, TBytesStream.Create, True), TLogger.Create, mServices.Index,
-    'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories));
+  mWorkspace := AddWorkspace(mServices);
   mReports := nil;
   try
     mFiles := Default(TCoreIndexedFiles);
     mFiles.Namespaces := TArray<string>.Create('Fehlt');
     mWorkspace.State.SetIndexedFiles(mFiles);
-    mServices.VisitWorkspaces :=
-      procedure(const AVisit: TShellWorkspacesProc)
-      begin
-        AVisit(TArray<TCoreWorkspace>.Create(mWorkspace));
-      end;
     mReports := TShellStatusReports.Create(mServices);
     mText := ReportOf(mReports);
   finally
@@ -335,6 +350,58 @@ begin
     mWorkspace.Free;
   end;
   Assert.IsFalse(Pos('`Ganz`', mText) > 0, mText);
+end;
+
+/// <summary>Hat der Status von AReports den Schlüssel "indexResolution"?</summary>
+function HasResolution(AReports: TShellStatusReports): Boolean;
+var
+  mStatus: TJSONObject;
+begin
+  mStatus := AReports.StatusJson(True);
+  try
+    Result := mStatus.GetValue('indexResolution') <> nil;
+  finally
+    mStatus.Free;
+  end;
+end;
+
+procedure TShellStatusReportsTests.StatusCountsResolutionInTheBackground;
+const
+  cMaxWaitMs = 30000;
+  cStepMs = 20;
+var
+  mServices: TShellStatusServices;
+  mWorkspace: TCoreWorkspace;
+  mReports: TShellStatusReports;
+  mWaited: Integer;
+begin
+  mServices := NewServices;
+  mWorkspace := AddWorkspace(mServices);
+  mServices.ActiveProject :=
+    function: string
+    begin
+      Result := '';
+    end;
+  mServices.IsSelectedProject :=
+    function(AWorkspace: TCoreWorkspace): Boolean
+    begin
+      Result := False;
+    end;
+  mReports := nil;
+  try
+    mReports := TShellStatusReports.Create(mServices);
+    Assert.IsFalse(HasResolution(mReports), 'erste Zählung läuft noch');
+    mWaited := 0;
+    while not HasResolution(mReports) and (mWaited < cMaxWaitMs) do
+    begin
+      Sleep(cStepMs);
+      Inc(mWaited, cStepMs);
+    end;
+    Assert.IsTrue(HasResolution(mReports), 'nach der Zählung im Status');
+  finally
+    mReports.Free;
+    mWorkspace.Free;
+  end;
 end;
 
 initialization

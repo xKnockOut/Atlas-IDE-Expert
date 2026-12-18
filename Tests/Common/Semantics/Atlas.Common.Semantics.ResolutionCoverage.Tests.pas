@@ -81,6 +81,8 @@ type
     procedure LibraryUnitsOnlyWithScope;
     [Test]
     procedure UnreadableFileIsSkipped;
+    [Test]
+    procedure CancelStopsBeforeNextUnit;
     /// <summary>2000 Units mit je zehn Verwendungen: ein Durchlauf, jede Unit einmal gelesen und geparst.</summary>
     [Test]
     [Category('Benchmark')]
@@ -547,6 +549,33 @@ begin
   mResult := TResolutionCoverageAnalysis.Analyze(FIndex, mOptions);
   Assert.AreEqual(3, Integer(Length(mResult.Units)));
   Assert.AreEqual(1, mResult.Unreadable);
+end;
+
+procedure TResolutionCoverageAnalysisTests.CancelStopsBeforeNextUnit;
+var
+  mOptions: TResolutionCoverageOptions;
+  mResult: TResolutionCoverage;
+  mReads: Integer;
+begin
+  mReads := 0;
+  mOptions := Options;
+  mOptions.ReadText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Inc(mReads);
+      Result := ReadText(AFileName, AText);
+    end;
+  mOptions.Cancelled :=
+    function: Boolean
+    begin
+      Result := mReads >= 1;
+    end;
+  mResult := TResolutionCoverageAnalysis.Analyze(FIndex, mOptions);
+  Assert.IsTrue(mResult.Cancelled);
+  Assert.AreEqual(1, mReads, 'nach dem Abbruch keine weitere Unit gelesen');
+  Assert.AreEqual(1, Integer(Length(mResult.Units)));
+  mOptions.Cancelled := nil;
+  Assert.IsFalse(TResolutionCoverageAnalysis.Analyze(FIndex, mOptions).Cancelled);
 end;
 
 procedure TResolutionCoverageAnalysisTests.TwoThousandUnitsStayFast;

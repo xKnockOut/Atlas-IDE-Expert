@@ -306,6 +306,11 @@
         <DCCReference Include="Source\Http\Atlas.Common.Http.Contract.pas"/>
         <DCCReference Include="Source\Http\Atlas.Common.Http.Messages.pas"/>
         <DCCReference Include="Source\Http\Atlas.Common.Http.Server.pas"/>
+        <DCCReference Include="Source\Protobuf\Atlas.Common.Protobuf.Writer.pas"/>
+        <DCCReference Include="Source\Scip\Atlas.Common.Scip.Contract.pas"/>
+        <DCCReference Include="Source\Scip\Atlas.Common.Scip.Encoder.pas"/>
+        <DCCReference Include="Source\Scip\Atlas.Common.Scip.Export.pas"/>
+        <DCCReference Include="Source\Scip\Atlas.Common.Scip.Symbols.pas"/>
         <DCCReference Include="Source\Todos\Atlas.Common.Todos.Keywords.pas"/>
         <DCCReference Include="Source\RuntimeFiles\Atlas.Common.RuntimeFiles.Contract.pas"/>
         <DCCReference Include="Source\RuntimeFiles\Atlas.Common.RuntimeFiles.Hashes.pas"/>

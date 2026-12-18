@@ -862,6 +862,7 @@ contains
   Atlas.VersionControl.Repository.ToolCheck in '..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.ToolCheck.pas',
   Atlas.VersionControl.Repository.ServerCheck in '..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.ServerCheck.pas',
   Atlas.VersionControl.Repository.BranchPlan in '..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.BranchPlan.pas',
+  Atlas.VersionControl.Repository.BranchCleanup in '..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.BranchCleanup.pas',
   Atlas.VersionControl.Repository.ExternalRules in '..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.ExternalRules.pas',
   Atlas.VersionControl.Repository.BranchNames in '..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.BranchNames.pas',
   Atlas.VersionControl.Repository.Pull in '..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Pull.pas',

@@ -9,7 +9,7 @@ interface
 
 const
   /// <summary>JSON-Zeilen der Regeln des Teils Threads, Regeln durch Komma getrennt.</summary>
-  cCatalogLinesDeThreads: array[0..144] of string = (
+  cCatalogLinesDeThreads: array[0..150] of string = (
     '{',
     '      "id": "thread-vcl-access",',
     '      "name": "VCL-Zugriff aus einem Thread",',
@@ -103,12 +103,20 @@ const
     '      "id": "field-lock-inconsistent",',
     '      "name": "Feld meist unter Sperre geschrieben, hier ohne",',
     '      "description": "Ein Feld wird in Methoden seiner Klasse mindestens zweimal unter derselben Sperre geschrieben, an anderer Stelle aber ohne Sperre; der Befund steht an der ungeschützten Schreibst' +
-    'elle. Andere Threads können den Wert gleichzeitig ändern: verlorene Zählungen, beschädigte Listen, Zugriffsverletzungen. Schreibstellen sind Zuweisungen und Inc/Dec. Sperren sind TMonitor.Enter/Exit(X' +
-    ') (auch auf einem Objekt aus TAtlasSharedLock.New), X.Enter/Leave bzw. Enter/Exit (TCriticalSection, TSpinLock), X.Acquire/Release, X.BeginRead/EndRead und X.BeginWrite/EndWrite (TMultiReadExclusiveWr' +
-    'iteSynchronizer, TLightweightMREW), X.Lock/Unlock sowie EnterCriticalSection/LeaveCriticalSection(X), auch if not TryEnter(X) then Exit; der Bereich reicht von der Sperre bis zur Freigabe in derselben' +
-    ' Anweisungsliste oder im finally-Teil eines folgenden try. Konstruktoren, Destruktoren, Klassenmethoden, AfterConstruction und BeforeDestruction zählen nicht (noch bzw. kein anderer Thread sieht das O' +
-    'bjekt). Eine private Methode, die die Klasse nur unter derselben Sperre aufruft, gilt als geschützt. Ein Feld mit dem Kommentar // lock-free: <Grund> an seiner Deklaration bleibt still. Anonyme Method' +
-    'en, lokale Routinen, Sperren in Basisklassen und über Hilfsobjekte werden nicht betrachtet. Sicherheit mittel."',
+    'elle. Andere Threads können den Wert gleichzeitig ändern: verlorene Zählungen, beschädigte Listen, Zugriffsverletzungen. Schreibstellen sind Zuweisungen und Inc/Dec. Hat das Feld einen Referenztyp (St' +
+    'ring, Variant, dynamisches Array, Interface IName, Klasse der Unit oder gängige Klasse der RTL wie TList, TStringList, TDictionary<K, V>), meldet die Regel auch ungeschützte Lesestellen: ein anderer T' +
+    'hread kann den Wert dazwischen ersetzen oder freigeben. Sperren sind TMonitor.Enter/Exit(X) (auch auf einem Objekt aus TAtlasSharedLock.New), X.Enter/Leave bzw. Enter/Exit (TCriticalSection, TSpinLock' +
+    '), X.Acquire/Release, X.BeginRead/EndRead und X.BeginWrite/EndWrite (TMultiReadExclusiveWriteSynchronizer, TLightweightMREW), X.Lock/Unlock, EnterCriticalSection/LeaveCriticalSection(X) und Paare aus ' +
+    'der Option lockPairs (als X.M und als Routine M(X)), auch if not TryEnter(X) then Exit; der Bereich reicht von der Sperre bis zur Freigabe in derselben Anweisungsliste oder im finally-Teil eines folge' +
+    'nden try. Konstruktoren, Destruktoren, Klassenmethoden, AfterConstruction und BeforeDestruction zählen nicht (noch bzw. kein anderer Thread sieht das Objekt). Eine private Methode, die die Klasse nur ' +
+    'unter derselben Sperre aufruft, gilt als geschützt. Ein Feld mit dem Kommentar // lock-free: <Grund> an seiner Deklaration bleibt still. Anonyme Methoden, lokale Routinen, Sperren in Basisklassen und ' +
+    'über Hilfsobjekte werden nicht betrachtet. Sicherheit mittel.",',
+    '      "options": [',
+    '        {',
+    '          "name": "lockPairs",',
+    '          "description": "Weitere Sperrpaare als [[\"Sperren\", \"Freigeben\"]], etwa für eigene Sperrklassen oder Hilfsroutinen."',
+    '        }',
+    '      ]',
     '    },',
     '{',
     '      "id": "blocking-call-in-main-thread",',
