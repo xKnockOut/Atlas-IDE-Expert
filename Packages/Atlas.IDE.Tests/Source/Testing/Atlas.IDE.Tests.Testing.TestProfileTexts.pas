@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Tests.Testing.TestProfileTexts;
-
-// Texte des Steckbriefs eines Tests (#2627) auf Deutsch und Englisch: Befehl, Zeilen der Meldungsansicht und
-// Hinweise. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Texte des Steckbriefs eines Tests auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte des Steckbriefs eines Tests (#2627) auf Deutsch und Englisch: Befehl, Zeilen der Meldungsansicht und
+/// Hinweise. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Tests.Testing.TestProfileTexts;
 
 interface
 
@@ -26,7 +27,9 @@ type
 
   TAtlasTestProfileStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache von Base.</summary>
     class function Text(AId: TAtlasTestProfileTextId): string; static;
+    /// <summary>Text AId in der aktuellen Sprache, mit AArgs formatiert.</summary>
     class function Fmt(AId: TAtlasTestProfileTextId; const AArgs: array of const): string; static;
     /// <summary>Zeile der Unit: Name und Zahl der Methoden.</summary>
     class function UnitLine(const AUnit: TAtlasTestProfileUnit): string; static;

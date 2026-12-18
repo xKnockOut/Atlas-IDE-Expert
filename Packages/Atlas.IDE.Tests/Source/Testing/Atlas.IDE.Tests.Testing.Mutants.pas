@@ -1,20 +1,22 @@
-﻿unit Atlas.IDE.Tests.Testing.Mutants;
-
-// Mutanten einer Unit für den Mutationslauf im Plugin (#1460), ohne VCL und
-// Open Tools API:
-// - Liste: Antwort des Serverbefehls atlas.server.mutants (Format 1 von
-//   TMutationReport.Json mit uri und routines) als Records.
-// - Anwenden: Der Mutant ersetzt den Bereich Zeile/Spalte bis Endzeile/
-//   Endspalte (ab 1, Ende ausschließlich) in den Zeilen der Unit. Steht dort
-//   nicht mehr der Originaltext (Datei inzwischen geändert), wird nichts
-//   ersetzt. Über Zeilen statt Offsets, damit CRLF oder LF im Puffer keine
-//   Rolle spielt.
-// - Prüfsumme je Routine: TDUnitXSource.Fingerprint über die Zeilen der
-//   Routine (Kopf bis end). Ändert sich nur Einrückung oder ein Kommentar,
-//   bleibt sie gleich; dann gelten gemerkte Ergebnisse weiter.
-// - Nummer in der Routine: der wievielte Mutant seiner Routine (ab 0) ein
-//   Mutant ist. Mit Routine und Prüfsumme bestimmt sie einen Mutanten auch
-//   dann, wenn Code über der Routine dazukommt.
+﻿/// <summary>Mutanten einer Unit für den Mutationslauf ohne VCL: Liste lesen und Mutanten auf die Zeilen
+/// anwenden.</summary>
+/// <remarks>
+/// Mutanten einer Unit für den Mutationslauf im Plugin (#1460), ohne VCL und
+/// Open Tools API:
+/// - Liste: Antwort des Serverbefehls atlas.server.mutants (Format 1 von
+///   TMutationReport.Json mit uri und routines) als Records.
+/// - Anwenden: Der Mutant ersetzt den Bereich Zeile/Spalte bis Endzeile/
+///   Endspalte (ab 1, Ende ausschließlich) in den Zeilen der Unit. Steht dort
+///   nicht mehr der Originaltext (Datei inzwischen geändert), wird nichts
+///   ersetzt. Über Zeilen statt Offsets, damit CRLF oder LF im Puffer keine
+///   Rolle spielt.
+/// - Prüfsumme je Routine: TDUnitXSource.Fingerprint über die Zeilen der
+///   Routine (Kopf bis end). Ändert sich nur Einrückung oder ein Kommentar,
+///   bleibt sie gleich; dann gelten gemerkte Ergebnisse weiter.
+/// - Nummer in der Routine: der wievielte Mutant seiner Routine (ab 0) ein
+///   Mutant ist. Mit Routine und Prüfsumme bestimmt sie einen Mutanten auch
+///   dann, wenn Code über der Routine dazukommt.</remarks>
+unit Atlas.IDE.Tests.Testing.Mutants;
 
 interface
 

@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Tests.Testing.Phases;
-
-// Zeit von Setup, Test und TearDown getrennt (#2619), ohne VCL und Open Tools API, auch unter FPC prüfbar. Die Dauer,
-// die DUnitX je Test meldet, verbirgt, wo die Zeit bleibt: Oft ist nicht der Test langsam, sondern [Setup], das vor
-// jedem Test der Fixture läuft, oder [SetupFixture], das einmal läuft und in keiner Testdauer erscheint.
-// - Quelle ist die Seitendatei des Atlas-Loggers im Format 3 (Atlas.IDE.Tests.Testing.Log): U+/U- und D+/D- mit dem
-//   Namen des Tests um Setup und TearDown, S+/S- um SetupFixture, G+/G- um TearDownFixture, T+/T- um den ganzen Test.
-//   Ältere Formate teilen sich S+/S- für beide Fixture-Teile und kennen U und D nicht: Dort bleibt es bei der
-//   Gesamtzeit.
-// - Parse liest je Test Setup, Test und TearDown. „Test“ ist die Zeit von T+ bis T- ohne das Setup und TearDown darin;
-//   liegt eines davor oder dahinter (je nachdem, wann DUnitX den Test beginnen lässt), wird nichts abgezogen. Die Zeit
-//   jeder Phase ordnet der Name im Text dem Test zu, nicht die Reihenfolge: Läuft ein Test in einem eigenen Thread,
-//   überlappen sich die Marken. Ein Setup ohne Ende (der Test hing) zählt nicht.
-// - OfFixture und OfTest summieren (Test mit seinen Fällen), Hint nennt den Fall, dass Setup oder TearDown mehr als die
-//   Hälfte der Zeit einer Fixture mit mehreren Tests ausmachen, Lines liefert die Zeilen der Einzelheiten und AddTo
-//   die Spalten der Liste „Langsamste Tests“.
+﻿/// <summary>Zeit von Setup, Test und TearDown getrennt, aus der Seitendatei des Atlas-Loggers, ohne VCL.</summary>
+/// <remarks>
+/// Zeit von Setup, Test und TearDown getrennt (#2619), ohne VCL und Open Tools API, auch unter FPC prüfbar. Die Dauer,
+/// die DUnitX je Test meldet, verbirgt, wo die Zeit bleibt: Oft ist nicht der Test langsam, sondern [Setup], das vor
+/// jedem Test der Fixture läuft, oder [SetupFixture], das einmal läuft und in keiner Testdauer erscheint.
+/// - Quelle ist die Seitendatei des Atlas-Loggers im Format 3 (Atlas.IDE.Tests.Testing.Log): U+/U- und D+/D- mit dem
+///   Namen des Tests um Setup und TearDown, S+/S- um SetupFixture, G+/G- um TearDownFixture, T+/T- um den ganzen Test.
+///   Ältere Formate teilen sich S+/S- für beide Fixture-Teile und kennen U und D nicht: Dort bleibt es bei der
+///   Gesamtzeit.
+/// - Parse liest je Test Setup, Test und TearDown. „Test“ ist die Zeit von T+ bis T- ohne das Setup und TearDown darin;
+///   liegt eines davor oder dahinter (je nachdem, wann DUnitX den Test beginnen lässt), wird nichts abgezogen. Die Zeit
+///   jeder Phase ordnet der Name im Text dem Test zu, nicht die Reihenfolge: Läuft ein Test in einem eigenen Thread,
+///   überlappen sich die Marken. Ein Setup ohne Ende (der Test hing) zählt nicht.
+/// - OfFixture und OfTest summieren (Test mit seinen Fällen), Hint nennt den Fall, dass Setup oder TearDown mehr als
+/// die
+///   Hälfte der Zeit einer Fixture mit mehreren Tests ausmachen, Lines liefert die Zeilen der Einzelheiten und AddTo
+///   die Spalten der Liste „Langsamste Tests“.</remarks>
+unit Atlas.IDE.Tests.Testing.Phases;
 
 interface
 

@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Tests.Testing.PropertyCases;
-
-// Verkleinerte Fälle von Eigenschaftsprüfungen (#2629) ohne IDE und VCL:
-// - Meldung lesen: Schlägt eine Prüfung der Vorlage Atlas.Testing.Properties fehl, endet die Meldung des Tests mit der
-//   Zeile „##atlas-property seed=… runs=… shrinks=… pinned=… type=… case=…“: Startwert, Läufe, Schritte beim
-//   Verkleinern, ob der Fall mit TProperty.Pin festgehalten war, Typname des Erzeugers und der kleinste Fall als
-//   Pascal-Ausdruck. Ein Fall, der schon festgehalten war (pinned=1), ist kein neuer.
-// - Übernehmen: Anfrage an atlas.server.propertyCase [uri, zeile, typ, fall] bauen und die Antwort
-//   ({uri, method, edit, reason}) lesen; der Server legt neben der Testmethode der Eigenschaft eine Methode an, die
-//   den Fall mit TProperty.Pin festhält.
+﻿/// <summary>Verkleinerte Fälle von Eigenschaftsprüfungen ohne IDE und VCL: Meldung lesen und Fall übernehmen.</summary>
+/// <remarks>
+/// Verkleinerte Fälle von Eigenschaftsprüfungen (#2629) ohne IDE und VCL:
+/// - Meldung lesen: Schlägt eine Prüfung der Vorlage Atlas.Testing.Properties fehl, endet die Meldung des Tests mit der
+///   Zeile „##atlas-property seed=… runs=… shrinks=… pinned=… type=… case=…“: Startwert, Läufe, Schritte beim
+///   Verkleinern, ob der Fall mit TProperty.Pin festgehalten war, Typname des Erzeugers und der kleinste Fall als
+///   Pascal-Ausdruck. Ein Fall, der schon festgehalten war (pinned=1), ist kein neuer.
+/// - Übernehmen: Anfrage an atlas.server.propertyCase [uri, zeile, typ, fall] bauen und die Antwort
+///   ({uri, method, edit, reason}) lesen; der Server legt neben der Testmethode der Eigenschaft eine Methode an, die
+///   den Fall mit TProperty.Pin festhält.</remarks>
+unit Atlas.IDE.Tests.Testing.PropertyCases;
 
 interface
 

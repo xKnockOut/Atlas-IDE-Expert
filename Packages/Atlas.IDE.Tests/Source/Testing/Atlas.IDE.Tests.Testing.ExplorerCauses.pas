@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Tests.Testing.ExplorerCauses;
-
-// Ansicht „Nach Ursache“ im Fenster „Atlas-Tests“ (#2402, tests.groupByCause): verbindet die Kernfunktionen
-// (Atlas.IDE.Tests.Testing.Causes und .CauseView) mit der Einstellung, den Texten des Moduls und dem Ziel eines
-// Doppelklicks auf die Kopfzeile. Ohne Fehlschlag, bei der Einstellung aus oder ohne Lauf zeigt das Fenster die
-// Ansicht nach Unit. Nur im Hauptthread.
+﻿/// <summary>Ansicht „Nach Ursache“ im Fenster „Atlas-Tests“: Kernfunktionen mit Einstellung, Texten und Sprungziel
+/// verbunden.</summary>
+/// <remarks>
+/// Ansicht „Nach Ursache“ im Fenster „Atlas-Tests“ (#2402, tests.groupByCause): verbindet die Kernfunktionen
+/// (Atlas.IDE.Tests.Testing.Causes und .CauseView) mit der Einstellung, den Texten des Moduls und dem Ziel eines
+/// Doppelklicks auf die Kopfzeile. Ohne Fehlschlag, bei der Einstellung aus oder ohne Lauf zeigt das Fenster die
+/// Ansicht nach Unit. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Tests.Testing.ExplorerCauses;
 
 interface
 

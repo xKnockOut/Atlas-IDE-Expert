@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Tests.Testing.Untested;
-
-// Ungetestete Methoden (#1783) ohne VCL und Open Tools API:
-// - Marke „7 von 12 Methoden getestet“ an der unit-Zeile: Zeile des
-//   unit-Kopfs, gezeigt nur mit Testunit und Methoden; gelb unter
-//   tests.untested.warnPercent, sonst grau.
-// - Befehl „Ungetestete Methoden des Projekts“: Anfrage
-//   atlas/untestedMethods, Antwort lesen und die Units nach der Zahl der
-//   ungetesteten Methoden ordnen (die meisten zuerst).
-// Gezählt werden Methoden, die mindestens ein Test aufruft; das ist keine
-// Abdeckungsmessung.
+﻿/// <summary>Ungetestete Methoden ohne VCL: Marke „n von m Methoden getestet“ und Liste des Projekts.</summary>
+/// <remarks>
+/// Ungetestete Methoden (#1783) ohne VCL und Open Tools API:
+/// - Marke „7 von 12 Methoden getestet“ an der unit-Zeile: Zeile des
+///   unit-Kopfs, gezeigt nur mit Testunit und Methoden; gelb unter
+///   tests.untested.warnPercent, sonst grau.
+/// - Befehl „Ungetestete Methoden des Projekts“: Anfrage
+///   atlas/untestedMethods, Antwort lesen und die Units nach der Zahl der
+///   ungetesteten Methoden ordnen (die meisten zuerst).
+/// Gezählt werden Methoden, die mindestens ein Test aufruft; das ist keine
+/// Abdeckungsmessung.</remarks>
+unit Atlas.IDE.Tests.Testing.Untested;
 
 interface
 

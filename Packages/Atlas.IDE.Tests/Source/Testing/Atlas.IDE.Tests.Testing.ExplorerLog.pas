@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Tests.Testing.ExplorerLog;
-
-// Protokoll je Test im Fenster „Atlas-Tests“ (#2168, tests.log): merkt sich
-// je Testprojekt das Protokoll der Läufe dieser Sitzung (Seitendatei des
-// Atlas-Loggers und Konsolenausgabe, gelesen mit Atlas.IDE.Tests.Testing.Log; ein
-// neuer Lauf ersetzt die Einträge der Tests, die er enthält) und liefert die
-// Zeilen zum gewählten Knoten mit Sprungzielen. Ein Verweis „Unit.Klasse.
-// Methode“ ohne Zeile springt an den Methodenkopf (Puffer der IDE, sonst
-// Platte). Aus derselben Seitendatei kommen die Zeiten von Setup, Test und TearDown (#2619,
-// Atlas.IDE.Tests.Testing.Phases): PhaseLines liefert die Zeilen der Einzelheiten zu einer Fixture bzw. einem Test.
-// Nur im Hauptthread.
+﻿/// <summary>Protokoll je Test im Fenster „Atlas-Tests“: Protokolle der Läufe dieser Sitzung je Testprojekt.</summary>
+/// <remarks>
+/// Protokoll je Test im Fenster „Atlas-Tests“ (#2168, tests.log): merkt sich
+/// je Testprojekt das Protokoll der Läufe dieser Sitzung (Seitendatei des
+/// Atlas-Loggers und Konsolenausgabe, gelesen mit Atlas.IDE.Tests.Testing.Log; ein
+/// neuer Lauf ersetzt die Einträge der Tests, die er enthält) und liefert die
+/// Zeilen zum gewählten Knoten mit Sprungzielen. Ein Verweis „Unit.Klasse.
+/// Methode“ ohne Zeile springt an den Methodenkopf (Puffer der IDE, sonst
+/// Platte). Aus derselben Seitendatei kommen die Zeiten von Setup, Test und TearDown (#2619,
+/// Atlas.IDE.Tests.Testing.Phases): PhaseLines liefert die Zeilen der Einzelheiten zu einer Fixture bzw. einem Test.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Tests.Testing.ExplorerLog;
 
 interface
 
@@ -28,6 +29,7 @@ type
     /// <summary>Zeiten von Setup, Test und TearDown je Testprojekt (Schlüssel klein, #2619).</summary>
     FPhases: TDictionary<string, TAtlasTestPhaseRun>;
   public
+    /// <summary>Leeren Speicher der Protokolle und Phasen anlegen.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Protokoll aus ARun merken (Lauf aus dem Läufer mit Output bzw. LogFile); ohne beide nichts.

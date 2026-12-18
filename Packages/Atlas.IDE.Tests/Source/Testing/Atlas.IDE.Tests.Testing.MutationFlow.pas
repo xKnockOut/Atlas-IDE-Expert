@@ -1,33 +1,35 @@
-﻿unit Atlas.IDE.Tests.Testing.MutationFlow;
-
-// Ablauf des Mutationslaufs (#1460) ohne VCL und Open Tools API:
-// - Erst laufen die Tests gegen die unveränderte Kopie (sonst ist jedes
-//   Ergebnis wertlos), dann je Mutant: Kopie schreiben, Schattenprojekt bauen,
-//   Test-EXE ausführen, Ausgang festhalten.
-// - Öffnen, Schreiben, Bauen, Ausführen und Schließen des Schattenprojekts
-//   übernimmt IAtlasMutationShadowProject (Atlas.IDE.Tests.Testing.Contract): in der
-//   IDE das echte Schattenprojekt, in den Tests eine Fälschung.
-// - Ein Ende mitten im Lauf (Kopie nicht schreibbar, Build abgelehnt, keine
-//   oder nicht startbare Test-EXE) behält wie „Abbrechen“ alles bis dahin
-//   Bewertete: Grund, Überlebende, Schlusszeile, Ende Cancelled. Nur vor dem
-//   ersten Mutanten (Öffnen, Lauf ohne Mutation) endet er mit Stopped.
-// - Wirft das Schattenprojekt beim Öffnen, Schreiben, Bauen oder Starten der
-//   Test-EXE, endet der Lauf genauso mit dem Fehlertext (OpenFailed,
-//   WriteFailed, BuildRefused, NotStarted); er bleibt nie als aktiv stehen.
-// - Eine Test-EXE, die nicht gestartet ist, sagt nichts über den Mutanten;
-//   sie zählt nie als „erkannt“, sondern beendet den Lauf.
-// - Was zu melden ist, geht als TAtlasMutationNote an OnNote (den Text macht
-//   der Aufrufer), das Ende an OnEnded. Bei Finished und Cancelled stehen
-//   Jobs, Outcomes und DoneCount in beiden noch bereit (Ergebnisse merken).
-// - Rückrufe des Schattenprojekts zählen nur für den Lauf, der sie angestoßen
-//   hat; spätere (nach Abbruch oder Ende) verfallen.
-// - Je Mutant nur die Tests, die seine Routine erreichen (#2399, Source.Reaches
-//   aus Atlas.IDE.Tests.Testing.MutationReach): Die Test-EXE bekommt sie als
-//   Filter; erreicht keiner die Routine, wird der Mutant weder geschrieben noch
-//   gebaut, sondern gleich als „ohne Abdeckung“ geführt. Der Lauf ohne Mutation
-//   nimmt immer alle Tests; ist kein Mutant zu bauen, entfällt er mit dem
-//   Schattenprojekt. Die Meldung am Ende nennt die geschätzte gesparte Zeit.
-// Nur im Hauptthread verwenden; das Schattenprojekt ruft dort zurück.
+﻿/// <summary>Ablauf des Mutationslaufs ohne VCL: erst unverändert, dann je Mutant schreiben, bauen, ausführen,
+/// bewerten.</summary>
+/// <remarks>
+/// Ablauf des Mutationslaufs (#1460) ohne VCL und Open Tools API:
+/// - Erst laufen die Tests gegen die unveränderte Kopie (sonst ist jedes
+///   Ergebnis wertlos), dann je Mutant: Kopie schreiben, Schattenprojekt bauen,
+///   Test-EXE ausführen, Ausgang festhalten.
+/// - Öffnen, Schreiben, Bauen, Ausführen und Schließen des Schattenprojekts
+///   übernimmt IAtlasMutationShadowProject (Atlas.IDE.Tests.Testing.Contract): in der
+///   IDE das echte Schattenprojekt, in den Tests eine Fälschung.
+/// - Ein Ende mitten im Lauf (Kopie nicht schreibbar, Build abgelehnt, keine
+///   oder nicht startbare Test-EXE) behält wie „Abbrechen“ alles bis dahin
+///   Bewertete: Grund, Überlebende, Schlusszeile, Ende Cancelled. Nur vor dem
+///   ersten Mutanten (Öffnen, Lauf ohne Mutation) endet er mit Stopped.
+/// - Wirft das Schattenprojekt beim Öffnen, Schreiben, Bauen oder Starten der
+///   Test-EXE, endet der Lauf genauso mit dem Fehlertext (OpenFailed,
+///   WriteFailed, BuildRefused, NotStarted); er bleibt nie als aktiv stehen.
+/// - Eine Test-EXE, die nicht gestartet ist, sagt nichts über den Mutanten;
+///   sie zählt nie als „erkannt“, sondern beendet den Lauf.
+/// - Was zu melden ist, geht als TAtlasMutationNote an OnNote (den Text macht
+///   der Aufrufer), das Ende an OnEnded. Bei Finished und Cancelled stehen
+///   Jobs, Outcomes und DoneCount in beiden noch bereit (Ergebnisse merken).
+/// - Rückrufe des Schattenprojekts zählen nur für den Lauf, der sie angestoßen
+///   hat; spätere (nach Abbruch oder Ende) verfallen.
+/// - Je Mutant nur die Tests, die seine Routine erreichen (#2399, Source.Reaches
+///   aus Atlas.IDE.Tests.Testing.MutationReach): Die Test-EXE bekommt sie als
+///   Filter; erreicht keiner die Routine, wird der Mutant weder geschrieben noch
+///   gebaut, sondern gleich als „ohne Abdeckung“ geführt. Der Lauf ohne Mutation
+///   nimmt immer alle Tests; ist kein Mutant zu bauen, entfällt er mit dem
+///   Schattenprojekt. Die Meldung am Ende nennt die geschätzte gesparte Zeit.
+/// Nur im Hauptthread verwenden; das Schattenprojekt ruft dort zurück.</remarks>
+unit Atlas.IDE.Tests.Testing.MutationFlow;
 
 interface
 
@@ -116,11 +118,16 @@ type
     FRun: Integer;
     FOnNote: TAtlasMutationNoted;
     FOnEnded: TAtlasMutationEnded;
+    /// <summary>Hinweis ANote mit Gesamtzahl und Schattenprojekt an OnNote melden.</summary>
     procedure Note(const ANote: TAtlasMutationNote);
+    /// <summary>Hinweis der Art AKind mit AText melden.</summary>
     procedure NoteText(AKind: TAtlasMutationNoteKind; const AText: string);
     /// <summary>Schattenprojekt öffnen; scheitert das, ist der Lauf beendet (False).</summary>
     function OpenShadow: Boolean;
+    /// <summary>Schattenprojekt schließen, wenn es offen ist.</summary>
     procedure CloseProject;
+    /// <summary>Nächsten Schritt ausführen: Mutant schreiben und bauen; bei Abbruch oder ohne Mutant den Lauf
+    /// beenden.</summary>
     procedure Step;
     /// <summary>Stand ALines ins Schattenprojekt schreiben; False, wenn das scheiterte (Lauf dann beendet).</summary>
     function WriteMutant(const ALines: TArray<string>): Boolean;
@@ -128,16 +135,24 @@ type
     procedure BuildMutant;
     /// <summary>Test-EXE AExecutable zum Lauf ARun starten; wirft das, endet der Lauf.</summary>
     procedure RunTests(ARun: Integer; const AExecutable: string);
+    /// <summary>Ausgang AStatus (erkannt durch ABy) des aktuellen Schritts festhalten und melden.</summary>
     procedure Rate(AStatus: TAtlasMutationStatus; const ABy: string);
     /// <summary>Hat der Mutant FPosition keinen Test, der ihn erreicht? Dann ist er bewertet (ohne Abdeckung).
     /// </summary>
     function SkipUncovered: Boolean;
+    /// <summary>Zum nächsten Mutanten gehen; Mutanten ohne Abdeckung überspringen.</summary>
     procedure Advance;
+    /// <summary>Lauf beenden: Schattenprojekt schließen und das Ende melden; ACancelled: abgebrochen.</summary>
     procedure Finish(ACancelled: Boolean);
+    /// <summary>Lauf mit Hinweis der Art AKind und AText beenden.</summary>
     procedure StopWith(AKind: TAtlasMutationNoteKind; const AText: string);
+    /// <summary>Lauf ARun wegen eines Fehlers beenden; False, wenn er schon vorbei ist.</summary>
     function StopOnError(ARun: Integer; AKind: TAtlasMutationNoteKind; const AText: string): Boolean;
+    /// <summary>Lauf als beendet markieren, späte Rückrufe verfallen lassen und AEnd an OnEnded melden.</summary>
     procedure Ended(AEnd: TAtlasMutationEnd);
+    /// <summary>Zustand des Laufs vergessen.</summary>
     procedure Clear;
+    /// <summary>Anzahl der erledigten Mutanten.</summary>
     function Done: Integer;
   public
     /// <summary>Lauf über ASource mit dem Schattenprojekt AProject; ohne Jobs nichts.</summary>
@@ -148,13 +163,20 @@ type
     procedure Abandon;
     /// <summary>Rückrufe des Schattenprojekts zum Lauf ARun.</summary>
     procedure Built(ARun: Integer; ASucceeded: Boolean; const AExecutable, AError: string);
+    /// <summary>Ende ARun der Test-EXE mit Zustand AState, Exitcode und Bericht AXml auswerten; veraltete Läufe
+    /// verfallen.</summary>
     procedure Ran(ARun: Integer; AState: TAtlasMutationRunState; AExitCode: Integer; const AXml: string);
+    /// <summary>Läuft ein Mutationslauf?</summary>
     property Active: Boolean read FActive;
+    /// <summary>Mutanten des Laufs.</summary>
     property Jobs: TArray<TAtlasMutationJob> read FSource.Jobs;
+    /// <summary>Ausgänge der bisher geprüften Mutanten.</summary>
     property Outcomes: TArray<TAtlasMutationOutcome> read FOutcomes;
     /// <summary>Anzahl fertig geprüfter Mutanten.</summary>
     property DoneCount: Integer read Done;
+    /// <summary>Hinweis zum Fortschritt.</summary>
     property OnNote: TAtlasMutationNoted read FOnNote write FOnNote;
+    /// <summary>Ende des Laufs.</summary>
     property OnEnded: TAtlasMutationEnded read FOnEnded write FOnEnded;
   end;
 

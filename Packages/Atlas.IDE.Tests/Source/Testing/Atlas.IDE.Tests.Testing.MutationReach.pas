@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Tests.Testing.MutationReach;
-
-// Welche Tests ein Mutant braucht (#2399), ohne VCL und Open Tools API:
-// - Der Mutationslauf startet je Mutant die Test-EXE. Statt aller Tests bekommt sie nur die, die die mutierte
-//   Routine erreichen („getestet von“, #1778: Antwort von atlas/coveredBy, Tiefe mindestens cMinDepth, auch private
-//   Methoden); erreicht sie keiner, wird der Mutant gar nicht gebaut und gilt als „ohne Abdeckung“.
-// - Im Zweifel laufen alle Tests (lieber zu viele als zu wenige): Routine nicht in der Antwort (lokale Routinen
-//   zählen zur äußeren, Destruktoren und Testunits stehen nicht darin), Antwort mit Grenze (Zeit, Zahl der
-//   Stellen), zu viele Namen für --run (TDUnitXCommandLine.cMaxRunLength). Findet die Zuordnung keinen Test, der
-//   Abdeckungsbericht (#275) aber Durchläufe in der Routine, laufen ebenfalls alle: Der Aufrufweg war dann nur
-//   nicht zu sehen (virtuelle Aufrufe, Ereignisse, RTTI).
-// - Eine Entscheidung gilt je Routine, nicht je Mutant: Alle Mutanten einer Routine brauchen dieselben Tests.
+﻿/// <summary>Welche Tests ein Mutant braucht: nur die, die die mutierte Routine erreichen, ohne VCL.</summary>
+/// <remarks>
+/// Welche Tests ein Mutant braucht (#2399), ohne VCL und Open Tools API:
+/// - Der Mutationslauf startet je Mutant die Test-EXE. Statt aller Tests bekommt sie nur die, die die mutierte
+///   Routine erreichen („getestet von“, #1778: Antwort von atlas/coveredBy, Tiefe mindestens cMinDepth, auch private
+///   Methoden); erreicht sie keiner, wird der Mutant gar nicht gebaut und gilt als „ohne Abdeckung“.
+/// - Im Zweifel laufen alle Tests (lieber zu viele als zu wenige): Routine nicht in der Antwort (lokale Routinen
+///   zählen zur äußeren, Destruktoren und Testunits stehen nicht darin), Antwort mit Grenze (Zeit, Zahl der
+///   Stellen), zu viele Namen für --run (TDUnitXCommandLine.cMaxRunLength). Findet die Zuordnung keinen Test, der
+///   Abdeckungsbericht (#275) aber Durchläufe in der Routine, laufen ebenfalls alle: Der Aufrufweg war dann nur
+///   nicht zu sehen (virtuelle Aufrufe, Ereignisse, RTTI).
+/// - Eine Entscheidung gilt je Routine, nicht je Mutant: Alle Mutanten einer Routine brauchen dieselben
+/// Tests.</remarks>
+unit Atlas.IDE.Tests.Testing.MutationReach;
 
 interface
 

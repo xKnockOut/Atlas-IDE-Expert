@@ -1,28 +1,29 @@
-﻿unit Atlas.IDE.Tests.Testing.FlakyRuns;
-
-// Wackelnde Tests in der IDE (#1773, tests.flaky, tests.flaky.runs):
-// - Nach jedem gemeldeten Lauf (Haken OnReported des Läufers) hängt das Modul
-//   je Test das Ergebnis mit der Prüfsumme des Rumpfs aus dem Text der
-//   Testunit (Puffer der IDE, sonst Platte) an den Verlauf des Testprojekts
-//   (Atlas.IDE.Tests.Testing.Flaky) und schreibt ihn in
-//   %LOCALAPPDATA%\Atlas\projects\tests-history\<Schlüssel>.json (Schlüssel
-//   wie die Projekt-Zusammenfassung, TAtlasTestsHost.ProjectKey). Den Lauf
-//   reicht es danach an ANext weiter.
-// - Ist ein Test, der beim Lauf davor rot war, jetzt grün, wackelt aber
-//   (etwa nach „Fehlgeschlagene erneut ausführen“), steht in der
-//   Meldungsansicht „bestanden, wackelt aber“.
-// - Testlinse und Fenster „Atlas-Tests“ fragen über FlakyIn, welche Tests
-//   einer Unit wackeln. Die Verläufe der Testprojekte der Projektgruppe lädt
-//   das Modul beim ersten Bedarf, damit sie einen Neustart überstehen.
-// - Vergleich zum letzten Lauf (#2404, tests.runChanges): Vor dem Merken teilt das Modul die Tests des Laufs ein (neu
-//   rot, wieder grün … , Atlas.IDE.Tests.Testing.RunChanges) und behält die Einteilung je Testprojekt für Fenster,
-//   Testlinse und Statusleiste (ChangesIn). Das gilt auch mit tests.flaky aus; der Verlauf wird mit einer der beiden
-//   Einstellungen geschrieben.
-// - Langsamer gewordene Tests (#2398, tests.slowdown): Der Verlauf hält auch die Dauer und die Konfiguration je Lauf;
-//   Testlinse, Fenster und die Liste „Langsamste Tests“ fragen den Vergleich mit den Läufen davor (SlowdownsIn,
-//   TrendOf, Atlas.IDE.Tests.Testing.Slowdown). Das gilt auch mit tests.flaky und tests.runChanges aus.
-// Mit tests.flaky, tests.runChanges und tests.slowdown aus wird nichts geschrieben und nichts gemeldet.
-// Nur im Hauptthread.
+﻿/// <summary>Wackelnde Tests in der IDE: Verlauf je Testprojekt nach jedem Lauf ergänzen und speichern.</summary>
+/// <remarks>
+/// Wackelnde Tests in der IDE (#1773, tests.flaky, tests.flaky.runs):
+/// - Nach jedem gemeldeten Lauf (Haken OnReported des Läufers) hängt das Modul
+///   je Test das Ergebnis mit der Prüfsumme des Rumpfs aus dem Text der
+///   Testunit (Puffer der IDE, sonst Platte) an den Verlauf des Testprojekts
+///   (Atlas.IDE.Tests.Testing.Flaky) und schreibt ihn in
+///   %LOCALAPPDATA%\Atlas\projects\tests-history\&lt;Schlüssel&gt;.json (Schlüssel
+///   wie die Projekt-Zusammenfassung, TAtlasTestsHost.ProjectKey). Den Lauf
+///   reicht es danach an ANext weiter.
+/// - Ist ein Test, der beim Lauf davor rot war, jetzt grün, wackelt aber
+///   (etwa nach „Fehlgeschlagene erneut ausführen“), steht in der
+///   Meldungsansicht „bestanden, wackelt aber“.
+/// - Testlinse und Fenster „Atlas-Tests“ fragen über FlakyIn, welche Tests
+///   einer Unit wackeln. Die Verläufe der Testprojekte der Projektgruppe lädt
+///   das Modul beim ersten Bedarf, damit sie einen Neustart überstehen.
+/// - Vergleich zum letzten Lauf (#2404, tests.runChanges): Vor dem Merken teilt das Modul die Tests des Laufs ein (neu
+///   rot, wieder grün … , Atlas.IDE.Tests.Testing.RunChanges) und behält die Einteilung je Testprojekt für Fenster,
+///   Testlinse und Statusleiste (ChangesIn). Das gilt auch mit tests.flaky aus; der Verlauf wird mit einer der beiden
+///   Einstellungen geschrieben.
+/// - Langsamer gewordene Tests (#2398, tests.slowdown): Der Verlauf hält auch die Dauer und die Konfiguration je Lauf;
+///   Testlinse, Fenster und die Liste „Langsamste Tests“ fragen den Vergleich mit den Läufen davor (SlowdownsIn,
+///   TrendOf, Atlas.IDE.Tests.Testing.Slowdown). Das gilt auch mit tests.flaky und tests.runChanges aus.
+/// Mit tests.flaky, tests.runChanges und tests.slowdown aus wird nichts geschrieben und nichts gemeldet.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Tests.Testing.FlakyRuns;
 
 interface
 
@@ -60,6 +61,8 @@ type
     FProjectsReadAt: UInt64;
     /// <summary>Verlauf von AProject; beim ersten Mal aus der Datei.</summary>
     function HistoryOf(const AProject: string): TAtlasTestHistory;
+    /// <summary>Verlauf AHistory des Projekts AProject in seine Datei schreiben, außer er ist als nicht lesbar
+    /// gesperrt.</summary>
     procedure Save(const AProject: string; AHistory: TAtlasTestHistory);
     /// <summary>Einteilung der Tests von AProject.</summary>
     function BookOf(const AProject: string): TAtlasTestChangeBook;

@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Tests.Testing.RunChanges;
-
-// Vergleich zum letzten Lauf (#2404, tests.runChanges), ohne VCL und Open Tools API, auch unter FPC prüfbar:
-// - Einteilung: Je Test des Laufs steht, wie sein Ergebnis zum Lauf davor steht, in dem er lief (auch ein Teillauf):
-//   neu rot, wieder grün, weiter rot, unverändert grün. Ändert sich der Rumpf (Prüfsumme, #1770), heißt der Test
-//   „geändert“; ein Test ohne früheren Lauf „neu“; ein wackelnder (#1773) „wackelig“, damit er nicht ständig „neu
-//   rot“ meldet. Übersprungene Tests fehlen. Ohne jeden Verlauf (erster Lauf) gibt es nichts zu vergleichen.
-// - Compare liest den Verlauf (TAtlasTestHistory) VOR dem Merken des Laufs.
-// - Stand: TAtlasTestChangeBook behält je Test die letzte Einteilung des Testprojekts in dieser Sitzung; Tests,
-//   die ein späterer Lauf nicht enthielt, behalten ihre Einteilung.
+﻿/// <summary>Vergleich zum letzten Lauf ohne VCL: Einteilung je Test in neu rot, wieder grün, geändert und
+/// neu.</summary>
+/// <remarks>
+/// Vergleich zum letzten Lauf (#2404, tests.runChanges), ohne VCL und Open Tools API, auch unter FPC prüfbar:
+/// - Einteilung: Je Test des Laufs steht, wie sein Ergebnis zum Lauf davor steht, in dem er lief (auch ein Teillauf):
+///   neu rot, wieder grün, weiter rot, unverändert grün. Ändert sich der Rumpf (Prüfsumme, #1770), heißt der Test
+///   „geändert“; ein Test ohne früheren Lauf „neu“; ein wackelnder (#1773) „wackelig“, damit er nicht ständig „neu
+///   rot“ meldet. Übersprungene Tests fehlen. Ohne jeden Verlauf (erster Lauf) gibt es nichts zu vergleichen.
+/// - Compare liest den Verlauf (TAtlasTestHistory) VOR dem Merken des Laufs.
+/// - Stand: TAtlasTestChangeBook behält je Test die letzte Einteilung des Testprojekts in dieser Sitzung; Tests,
+///   die ein späterer Lauf nicht enthielt, behalten ihre Einteilung.</remarks>
+unit Atlas.IDE.Tests.Testing.RunChanges;
 
 interface
 
@@ -43,15 +45,19 @@ type
   private
     FEntries: TDictionary<string, TAtlasTestChangeEntry>;
   public
+    /// <summary>Leeres Buch der Vergleiche anlegen.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Einteilungen AEntries übernehmen; sie ersetzen die früheren der Tests.</summary>
     procedure Apply(const AEntries: TArray<TAtlasTestChangeEntry>);
+    /// <summary>Eintrag zum Schlüssel AKey; False ohne.</summary>
     function Find(const AKey: string; out AEntry: TAtlasTestChangeEntry): Boolean;
     /// <summary>Einteilungen der Tests der Unit AUnit in ihrer Reihenfolge (Fixtures, Tests); ohne Einteilung fehlt
     /// der Test.</summary>
     function ForUnit(const AUnit: TDUnitXUnit): TArray<TAtlasTestChangeEntry>;
+    /// <summary>Anzahl der Einträge.</summary>
     function Count: Integer;
+    /// <summary>Alle Einträge vergessen.</summary>
     procedure Clear;
   end;
 

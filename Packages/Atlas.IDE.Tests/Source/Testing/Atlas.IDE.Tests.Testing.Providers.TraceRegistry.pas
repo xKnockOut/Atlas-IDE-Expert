@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Tests.Testing.Providers.TraceRegistry;
-
-// Die Registry als Quelle der Spurensuche (#2625), nur Windows: Jeder Schlüssel unter einer Wurzel
-// („HKCU\Software“) ist ein Eintrag; sein Stempel ist die Prüfsumme aller Werte (Name, Typ, Inhalt), so fällt ein
-// geänderter Wert auf, ein neuer oder gelöschter Schlüssel als eigener Eintrag. Erlaubte Orte (Allowed) werden samt
-// ihren Unterschlüsseln nicht gelesen. „Spuren entfernen“ löscht nur Schlüssel, die der Lauf neu angelegt hat und die
-// mindestens eine Ebene unter der Wurzel liegen („HKCU\Software“ selbst nie). Gelesen wird in der Sicht des
-// IDE-Prozesses (HKLM\Software ist für eine 32-Bit-IDE die 32-Bit-Sicht).
+﻿/// <summary>Die Registry als Quelle der Spurensuche, nur Windows: Schlüssel als Einträge mit Prüfsumme der
+/// Werte.</summary>
+/// <remarks>
+/// Die Registry als Quelle der Spurensuche (#2625), nur Windows: Jeder Schlüssel unter einer Wurzel
+/// („HKCU\Software“) ist ein Eintrag; sein Stempel ist die Prüfsumme aller Werte (Name, Typ, Inhalt), so fällt ein
+/// geänderter Wert auf, ein neuer oder gelöschter Schlüssel als eigener Eintrag. Erlaubte Orte (Allowed) werden samt
+/// ihren Unterschlüsseln nicht gelesen. „Spuren entfernen“ löscht nur Schlüssel, die der Lauf neu angelegt hat und die
+/// mindestens eine Ebene unter der Wurzel liegen („HKCU\Software“ selbst nie). Gelesen wird in der Sicht des
+/// IDE-Prozesses (HKLM\Software ist für eine 32-Bit-IDE die 32-Bit-Sicht).</remarks>
+unit Atlas.IDE.Tests.Testing.Providers.TraceRegistry;
 
 interface
 
@@ -16,8 +18,11 @@ uses
 type
   TAtlasTraceRegistry = class(TInterfacedObject, IAtlasTraceSource)
   public
+    /// <inheritdoc/>
     function Handles(const ARoot: string): Boolean;
+    /// <inheritdoc/>
     procedure Collect(const ARoot: string; const ACollector: IAtlasTraceCollector);
+    /// <inheritdoc/>
     function Remove(const AEntry: TAtlasTraceEntry): Boolean;
   end;
 

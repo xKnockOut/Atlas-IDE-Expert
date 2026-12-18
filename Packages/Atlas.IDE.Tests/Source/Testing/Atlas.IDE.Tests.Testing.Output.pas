@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Tests.Testing.Output;
-
-// Ausgabe des Testläufers (#69) in der Meldungsansicht (Gruppe Atlas), aus
-// Atlas.IDE.Tests.Testing.Runner gelöst:
-// - Say schreibt eine Zeile, Failures je Fehlschlag eine anklickbare Zeile,
-//   die zur Testmethode springt.
-// - Lauf im Hintergrund (#1775, tests.onSave): Zwischen BeginQuiet und
-//   EndQuiet schreibt Tell nichts in die Meldungsansicht, damit kein Fenster
-//   aufspringt; Zeilen und Fehlschläge bleiben stehen, bis ShowLast sie auf
-//   Klick im Statusfeld zeigt. EndQuiet meldet das Ende über OnQuietEnded,
-//   bzw. einmal an den Empfänger aus SendNextEndTo (Serie von Läufen, #1782).
-// - Jump schreibt eine anklickbare Zeile zu einer Stelle (ungetestete
-//   Methoden des Projekts, #1783), ShowView zeigt die Meldungsansicht.
-// - Ended meldet das Ende jedes Laufs, ob im Hintergrund oder nicht, mit Testprojekt, Art des Endes und Bericht an
-//   OnEnded (Fenster „Atlas-Tests“ bei Fehlschlägen öffnen, #2467).
+﻿/// <summary>Ausgabe des Testläufers in der Meldungsansicht, auch still für Läufe im Hintergrund.</summary>
+/// <remarks>
+/// Ausgabe des Testläufers (#69) in der Meldungsansicht (Gruppe Atlas), aus
+/// Atlas.IDE.Tests.Testing.Runner gelöst:
+/// - Say schreibt eine Zeile, Failures je Fehlschlag eine anklickbare Zeile,
+///   die zur Testmethode springt.
+/// - Lauf im Hintergrund (#1775, tests.onSave): Zwischen BeginQuiet und
+///   EndQuiet schreibt Tell nichts in die Meldungsansicht, damit kein Fenster
+///   aufspringt; Zeilen und Fehlschläge bleiben stehen, bis ShowLast sie auf
+///   Klick im Statusfeld zeigt. EndQuiet meldet das Ende über OnQuietEnded,
+///   bzw. einmal an den Empfänger aus SendNextEndTo (Serie von Läufen, #1782).
+/// - Jump schreibt eine anklickbare Zeile zu einer Stelle (ungetestete
+///   Methoden des Projekts, #1783), ShowView zeigt die Meldungsansicht.
+/// - Ended meldet das Ende jedes Laufs, ob im Hintergrund oder nicht, mit Testprojekt, Art des Endes und Bericht an
+///   OnEnded (Fenster „Atlas-Tests“ bei Fehlschlägen öffnen, #2467).</remarks>
+unit Atlas.IDE.Tests.Testing.Output;
 
 interface
 
@@ -77,7 +78,9 @@ type
     procedure Ended(const AProject: string; AFinish: TAtlasTestFinish; const ARun: TTestRunResult);
     /// <summary>Läuft gerade ein Lauf im Hintergrund?</summary>
     property Quiet: Boolean read FQuiet;
+    /// <summary>Ende eines stillen Laufs.</summary>
     property OnQuietEnded: TAtlasTestsQuietEndProc read FOnQuietEnded write FOnQuietEnded;
+    /// <summary>Ende eines Laufs mit Ausgabe.</summary>
     property OnEnded: TAtlasTestsEndedProc read FOnEnded write FOnEnded;
   end;
 

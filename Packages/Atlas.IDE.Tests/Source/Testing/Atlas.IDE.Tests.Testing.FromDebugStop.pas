@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Tests.Testing.FromDebugStop;
-
-// „Test daraus anlegen …“ (#1873) ohne IDE: Was das Modul Tests zwischen dem
-// Halt des Debuggers und dem Befehl atlas.server.testFromDebugStop braucht.
-//   - Argumente der Kopfzeile des Aufrufstacks („Unit1.TGewicht.Parse('12,5
-//     kg', 3)“) für Rahmen, in denen der Debugger nicht auswerten kann.
-//   - Antwort von "describe" lesen: Ziel, Parameter und Felder als Zeilen,
-//     vorgeschlagener Name; Werte aus dem Debugger bleiben über die zweite
-//     Antwort erhalten.
-//   - Argumente für "describe" und "create" bauen: nur gewählte Zeilen mit
-//     Wert, Art (funktioniert bzw. wirft), erwarteter Wert, Name.
-//   - Antwort von "create" lesen (Datei, Name, Grund) und die Zeile des neuen
-//     Tests finden.
-// Felder wertet der Debugger als Self.FName aus.
+﻿/// <summary>„Test daraus anlegen …“ ohne IDE: was zwischen dem Halt des Debuggers und dem Serverbefehl gebraucht
+/// wird.</summary>
+/// <remarks>
+/// „Test daraus anlegen …“ (#1873) ohne IDE: Was das Modul Tests zwischen dem
+/// Halt des Debuggers und dem Befehl atlas.server.testFromDebugStop braucht.
+///   - Argumente der Kopfzeile des Aufrufstacks („Unit1.TGewicht.Parse('12,5
+///     kg', 3)“) für Rahmen, in denen der Debugger nicht auswerten kann.
+///   - Antwort von "describe" lesen: Ziel, Parameter und Felder als Zeilen,
+///     vorgeschlagener Name; Werte aus dem Debugger bleiben über die zweite
+///     Antwort erhalten.
+///   - Argumente für "describe" und "create" bauen: nur gewählte Zeilen mit
+///     Wert, Art (funktioniert bzw. wirft), erwarteter Wert, Name.
+///   - Antwort von "create" lesen (Datei, Name, Grund) und die Zeile des neuen
+///     Tests finden.
+/// Felder wertet der Debugger als Self.FName aus.</remarks>
+unit Atlas.IDE.Tests.Testing.FromDebugStop;
 
 interface
 

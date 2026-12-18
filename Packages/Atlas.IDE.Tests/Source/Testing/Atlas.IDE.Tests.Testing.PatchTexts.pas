@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Tests.Testing.PatchTexts;
-
-// Texte der Abdeckung des geänderten Codes (#2405) auf Deutsch und Englisch: Befehl, Zeilen der Meldungsansicht,
-// Hinweise und Beschriftungen der Einstellungen. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf
-// liest sie neu.
+﻿/// <summary>Texte der Abdeckung des geänderten Codes auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte der Abdeckung des geänderten Codes (#2405) auf Deutsch und Englisch: Befehl, Zeilen der Meldungsansicht,
+/// Hinweise und Beschriftungen der Einstellungen. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf
+/// liest sie neu.</remarks>
+unit Atlas.IDE.Tests.Testing.PatchTexts;
 
 interface
 
@@ -32,7 +33,9 @@ type
     /// <summary>So viele Bereiche nennt eine Zeile höchstens; der Rest als „…“.</summary>
     cMaxRanges = 6;
   public
+    /// <summary>Text AId in der aktuellen Sprache von Base.</summary>
     class function Text(AId: TAtlasPatchTextId): string; static;
+    /// <summary>Text AId in der aktuellen Sprache, mit AArgs formatiert.</summary>
     class function Fmt(AId: TAtlasPatchTextId; const AArgs: array of const): string; static;
     /// <summary>Bereiche als Zeilennummern ab 1: „88–91, 95“; ab cMaxRanges mit „…“.</summary>
     class function RangesText(const AMissing: TArray<TAtlasPatchSpan>): string; static;

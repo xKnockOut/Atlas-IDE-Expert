@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Tests.Testing.FailedFirst;
-
-// „Zuletzt rote Tests zuerst“ (#2401, tests.failedFirst), ohne VCL und Open Tools API, auch unter FPC prüfbar.
-// Bei „Alle Tests“ läuft erst ein kurzer Lauf nur mit den zuletzt roten Tests, danach der Rest ohne sie; Atlas führt
-// die Ergebnisse beider Läufe zu einem Stand zusammen.
-// - Wanted fragt billig, ob der Umweg überhaupt lohnt (Funktion an, rote Tests, gemessene Dauer).
-// - Plan bildet die Namen für --run beider Läufe: Der Rest trifft jeden anderen Test und keinen der ersten
-//   (Atlas.IDE.Tests.Testing.RestRun). Es bleibt bei einem einzigen Lauf, wenn Wanted nein sagt, keiner der roten
-//   Tests mehr existiert, alle Tests rot waren (für den Rest bliebe nichts) oder die Namen der roten Tests nicht in
-//   die Befehlszeile passen (DUnitX liefe sonst ohne --run alle Tests).
-// - Combine macht aus beiden Läufen einen Bericht für die Zusammenfassung des Testprojekts (Zahlen, Dauer).
+﻿/// <summary>„Zuletzt rote Tests zuerst“: erst die zuletzt roten Tests, dann der Rest, beide Läufe zu einem Stand
+/// vereint.</summary>
+/// <remarks>
+/// „Zuletzt rote Tests zuerst“ (#2401, tests.failedFirst), ohne VCL und Open Tools API, auch unter FPC prüfbar.
+/// Bei „Alle Tests“ läuft erst ein kurzer Lauf nur mit den zuletzt roten Tests, danach der Rest ohne sie; Atlas führt
+/// die Ergebnisse beider Läufe zu einem Stand zusammen.
+/// - Wanted fragt billig, ob der Umweg überhaupt lohnt (Funktion an, rote Tests, gemessene Dauer).
+/// - Plan bildet die Namen für --run beider Läufe: Der Rest trifft jeden anderen Test und keinen der ersten
+///   (Atlas.IDE.Tests.Testing.RestRun). Es bleibt bei einem einzigen Lauf, wenn Wanted nein sagt, keiner der roten
+///   Tests mehr existiert, alle Tests rot waren (für den Rest bliebe nichts) oder die Namen der roten Tests nicht in
+///   die Befehlszeile passen (DUnitX liefe sonst ohne --run alle Tests).
+/// - Combine macht aus beiden Läufen einen Bericht für die Zusammenfassung des Testprojekts (Zahlen, Dauer).</remarks>
+unit Atlas.IDE.Tests.Testing.FailedFirst;
 
 interface
 
@@ -81,8 +83,11 @@ type
     /// Tests, dessen Dauer sich für den nächsten Plan lohnt zu merken? Nicht: der erste Teil, ein Lauf einzelner Tests,
     /// ein Lauf ohne Bericht. Der Rest ist einer, auch mit Namen.</summary>
     function IsWholeRun(const ATests: TArray<string>; AReported: Boolean): Boolean;
+    /// <summary>Teil des geteilten Laufs, der gerade läuft.</summary>
     property Stage: TAtlasTestSplitStage read FStage;
+    /// <summary>Namen für den Rest nach dem ersten Teil.</summary>
     property RestNames: TArray<string> read FRestNames;
+    /// <summary>Wurde der Rest abgebrochen?</summary>
     property Cancelled: Boolean read FCancelled;
   end;
 

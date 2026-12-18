@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Tests.Testing.Slowdown;
-
-// Langsamer gewordene Tests (#2398, tests.slowdown), ohne VCL und Open Tools API, auch unter FPC prüfbar:
-// - Grundlage ist der Verlauf der Läufe je Test (Atlas.IDE.Tests.Testing.Flaky) mit Dauer, Prüfsumme des Rumpfs und
-//   Konfiguration (Debug/Release, Plattform).
-// - Verglichen wird der letzte Lauf mit dem Median der Läufe davor, die dieselbe Prüfsumme und Konfiguration haben,
-//   bestanden und mit bekannter Dauer sind. Ein geänderter Rumpf oder eine andere Konfiguration beginnt von vorn;
-//   rote Läufe zählen nicht (sie enden oft früh); der letzte Lauf muss grün sein.
-// - Erst ab drei Läufen (der letzte eingeschlossen) gibt es einen Vergleich. Langsamer geworden ist ein Test, wenn
-//   seine Dauer den Median um mindestens den Faktor (tests.slowdown.factor) und um mindestens tests.slowdown.minMs
-//   übersteigt. „Langsamer“ ist keine Fehlermeldung und ändert den Stand nicht.
-// - Verlaufsreihe als Balken: höchstens cSeriesLength Läufe, die Höhe im Verhältnis zum längsten.
+﻿/// <summary>Langsamer gewordene Tests ohne VCL: letzter Lauf gegen den Median vergleichbarer Läufe davor.</summary>
+/// <remarks>
+/// Langsamer gewordene Tests (#2398, tests.slowdown), ohne VCL und Open Tools API, auch unter FPC prüfbar:
+/// - Grundlage ist der Verlauf der Läufe je Test (Atlas.IDE.Tests.Testing.Flaky) mit Dauer, Prüfsumme des Rumpfs und
+///   Konfiguration (Debug/Release, Plattform).
+/// - Verglichen wird der letzte Lauf mit dem Median der Läufe davor, die dieselbe Prüfsumme und Konfiguration haben,
+///   bestanden und mit bekannter Dauer sind. Ein geänderter Rumpf oder eine andere Konfiguration beginnt von vorn;
+///   rote Läufe zählen nicht (sie enden oft früh); der letzte Lauf muss grün sein.
+/// - Erst ab drei Läufen (der letzte eingeschlossen) gibt es einen Vergleich. Langsamer geworden ist ein Test, wenn
+///   seine Dauer den Median um mindestens den Faktor (tests.slowdown.factor) und um mindestens tests.slowdown.minMs
+///   übersteigt. „Langsamer“ ist keine Fehlermeldung und ändert den Stand nicht.
+/// - Verlaufsreihe als Balken: höchstens cSeriesLength Läufe, die Höhe im Verhältnis zum längsten.</remarks>
+unit Atlas.IDE.Tests.Testing.Slowdown;
 
 interface
 

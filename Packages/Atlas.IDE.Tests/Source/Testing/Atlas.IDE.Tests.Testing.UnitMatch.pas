@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Tests.Testing.UnitMatch;
-
-// Testunits zu einer Unit („Tests dieser Unit ausführen“ in der
-// Projektverwaltung, #1817), ohne VCL und Open Tools API. Kandidaten sind die
-// Unit selbst (sie kann eine Testunit sein) und Dateien der Projektgruppe mit
-// den üblichen Namen: Unit.Tests, UnitTests, Unit.Test, UnitTest, TestUnit,
-// Test.Unit (.pas, ohne Rücksicht auf Groß- und Kleinschreibung). Ob ein
-// Kandidat Tests enthält, entscheidet der Aufrufer (TDUnitXSource.Scan);
-// Names baut daraus die vollen Namen der Fixtures für --run.
-// Units und IndexOf liefern die Liste des Assistenten „DUnitX-Testunit zu
-// Unit …“ in der Objektgalerie (#1821).
+﻿/// <summary>Testunits zu einer Unit über die üblichen Namen finden, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Testunits zu einer Unit („Tests dieser Unit ausführen“ in der
+/// Projektverwaltung, #1817), ohne VCL und Open Tools API. Kandidaten sind die
+/// Unit selbst (sie kann eine Testunit sein) und Dateien der Projektgruppe mit
+/// den üblichen Namen: Unit.Tests, UnitTests, Unit.Test, UnitTest, TestUnit,
+/// Test.Unit (.pas, ohne Rücksicht auf Groß- und Kleinschreibung). Ob ein
+/// Kandidat Tests enthält, entscheidet der Aufrufer (TDUnitXSource.Scan);
+/// Names baut daraus die vollen Namen der Fixtures für --run.
+/// Units und IndexOf liefern die Liste des Assistenten „DUnitX-Testunit zu
+/// Unit …“ in der Objektgalerie (#1821).</remarks>
+unit Atlas.IDE.Tests.Testing.UnitMatch;
 
 interface
 

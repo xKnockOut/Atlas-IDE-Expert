@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Tests.Testing.Durations;
-
-// Dauer der Tests an der Testlinse und langsame Tests (#1772), ohne VCL und
-// Open Tools API:
-// - Marke: nach einem Lauf „Test ausführen · bestanden · 12 ms“ (unter einer
-//   Sekunde in ms, darüber in s mit einer Nachkommastelle,
-//   TTestResults.DurationText); die Klassenmarke zeigt die Summe ihrer Tests.
-// - Langsam: Liegt der langsamste Test der Marke über tests.slowMs, folgt
-//   „· langsam“ und die Marke wird gelb, auch wenn er bestand. Fehlgeschlagen
-//   bleibt rot: Der Aufrufer gibt dann keine Grenze mit.
-// - Liste „Langsamste Tests zeigen“: alle Tests mit Dauer, der langsamste
-//   zuerst (TTestResults.Slowest), höchstens cMaxListed.
-// - Vergleich mit den Läufen davor (#2398): je Test (nicht je Fall; der Verlauf gilt je Methode) der Median davor, die
-//   Verlaufsreihe und, wenn der Test langsamer geworden ist, „3,1× langsamer“; der Filter „Langsamer geworden“.
+﻿/// <summary>Dauer der Tests an der Testlinse und langsame Tests, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Dauer der Tests an der Testlinse und langsame Tests (#1772), ohne VCL und
+/// Open Tools API:
+/// - Marke: nach einem Lauf „Test ausführen · bestanden · 12 ms“ (unter einer
+///   Sekunde in ms, darüber in s mit einer Nachkommastelle,
+///   TTestResults.DurationText); die Klassenmarke zeigt die Summe ihrer Tests.
+/// - Langsam: Liegt der langsamste Test der Marke über tests.slowMs, folgt
+///   „· langsam“ und die Marke wird gelb, auch wenn er bestand. Fehlgeschlagen
+///   bleibt rot: Der Aufrufer gibt dann keine Grenze mit.
+/// - Liste „Langsamste Tests zeigen“: alle Tests mit Dauer, der langsamste
+///   zuerst (TTestResults.Slowest), höchstens cMaxListed.
+/// - Vergleich mit den Läufen davor (#2398): je Test (nicht je Fall; der Verlauf gilt je Methode) der Median davor, die
+///   Verlaufsreihe und, wenn der Test langsamer geworden ist, „3,1× langsamer“; der Filter „Langsamer
+/// geworden“.</remarks>
+unit Atlas.IDE.Tests.Testing.Durations;
 
 interface
 

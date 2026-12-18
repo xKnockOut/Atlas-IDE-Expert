@@ -1,49 +1,50 @@
-﻿unit Atlas.IDE.Tests.Testing.ExplorerController;
-
-// Fenster „Atlas-Tests“ (#1776, tests.window) in der IDE:
-// - Testprojekte der Projektgruppe (Hauptdatei mit DUnitX.TestFramework); bei
-//   mehreren wählt der Benutzer oben, vorgewählt ist das aktive Testprojekt.
-// - Testunits: die .pas-Dateien des Testprojekts, die DUnitX verwenden, mit
-//   Atlas.Text.DUnitX gelesen (Puffer der IDE, sonst Platte; ohne Server).
-//   Gelesen wird beim Öffnen, nach jedem Lauf, nach dem Speichern einer
-//   Unit des Testprojekts und mit „Neu einlesen“; ungeänderte Dateien kommen
-//   aus dem Zwischenspeicher (Änderungszeit, Atlas.IDE.Tests.Testing.UnitScans).
-// - Ergebnisse: Nach jedem gemeldeten Lauf (Haken OnReported des Läufers)
-//   merkt sich das Fenster die Ergebnisse je Testprojekt dieser Sitzung und
-//   reicht den Lauf an ANext weiter; veraltete (#1770) und wackelnde Tests
-//   (#1773) über AQueries. Die Einzelheiten eines wackelnden Tests zeigen
-//   seinen Verlauf; „Wackelnde Tests zeigen“ öffnet das Fenster mit genau dem
-//   Filter „wackelt“ (Show mit AFlakyOnly).
-//   Der Teststand in der Statusleiste (#1777) liest die Ergebnisse über
-//   StatusInput.
-// - Baum, Filter, Suche und Auswahl: Atlas.IDE.Tests.Testing.Explorer; Darstellung: das Dockfenster
-//   (IAtlasTestsExplorerWindow über TAtlasTestsHost) mit seinem Inhalt IAtlasTestsExplorerView.
-// - Ausführen über den Läufer (#69): „Alle ausführen“ baut das Testprojekt
-//   und startet alle Tests, „Ausgewählte ausführen“ genau die gewählten
-//   (--run mit ihren Namen), „Ausgewählte debuggen“ startet sie im Debugger
-//   (#585; Haltepunkt am Anfang nur bei einem einzelnen Test). Das
-//   Kontextmenü des Baums führt die Auswahl N-mal bzw. einzeln in zufälliger
-//   Reihenfolge aus (#1782), misst die Benchmarks der Auswahl (#2622) und führt die Auswahl mit Spurensuche aus
-//   (#2625); die Einträge liefert Atlas.IDE.Tests.Testing.ExplorerSeries.
-// - Meldet ein gewählter Test einen neuen verkleinerten Fall einer Eigenschaftsprüfung (#2629), zeigen die
-//   Einzelheiten den Knopf „Als [TestCase] übernehmen“ (Atlas.IDE.Tests.Testing.PropertyCasesCommand).
-// - Testlisten (#2167): Reiter, Kopfzeile und Ausführen in
-//   Atlas.IDE.Tests.Testing.ListCommands (TAtlasIdeTestLists.Instance); das Fenster liefert
-//   ihnen den Stand (Connect) und zeigt im Reiter einer Liste nur deren Tests.
-// - Protokoll je Test (#2168, tests.log): Atlas.IDE.Tests.Testing.ExplorerLog merkt
-//   sich das Protokoll der Läufe; der Reiter „Protokoll (n)“ zeigt es zum
-//   gewählten Test, Fall bzw. zur Fixture.
-// - Hängender Test (#2397): Der Läufer merkt ihn je Testprojekt (Report.HungOf); der Baum zeigt ihn als „hängt“, die
-//   Statuszeile nennt ihn, im Kontextmenü führt „Rest ohne den hängenden Test“ alle anderen aus
-//   (Atlas.IDE.Tests.Testing.HangActions, RestRun) und „Hängenden Test mit Debugger“ startet ihn erneut im Debugger,
-//   der ihn nach der Zeitgrenze anhält.
-// - Nach einem Lauf, der schiefging (Fehlschläge, kein Bericht, Zeitgrenze),
-//   zeigt ShowFailedRun das Fenster mit dem Testprojekt des Laufs und holt
-//   es nach vorn (#2467, tests.window.openOnFailure).
-// - Ein Zeitgeber folgt dem Läufer (Lauf beginnt bzw. endet), solange das
-//   Fenster zu sehen ist (Atlas.IDE.Tests.Testing.ExplorerTicker); er lebt nur so
-//   lange wie dieses Objekt.
-// Nur im Hauptthread.
+﻿/// <summary>Fenster „Atlas-Tests“ in der IDE: Testprojekte, Testunits, Baum, Auswahl und Läufe.</summary>
+/// <remarks>
+/// Fenster „Atlas-Tests“ (#1776, tests.window) in der IDE:
+/// - Testprojekte der Projektgruppe (Hauptdatei mit DUnitX.TestFramework); bei
+///   mehreren wählt der Benutzer oben, vorgewählt ist das aktive Testprojekt.
+/// - Testunits: die .pas-Dateien des Testprojekts, die DUnitX verwenden, mit
+///   Atlas.Text.DUnitX gelesen (Puffer der IDE, sonst Platte; ohne Server).
+///   Gelesen wird beim Öffnen, nach jedem Lauf, nach dem Speichern einer
+///   Unit des Testprojekts und mit „Neu einlesen“; ungeänderte Dateien kommen
+///   aus dem Zwischenspeicher (Änderungszeit, Atlas.IDE.Tests.Testing.UnitScans).
+/// - Ergebnisse: Nach jedem gemeldeten Lauf (Haken OnReported des Läufers)
+///   merkt sich das Fenster die Ergebnisse je Testprojekt dieser Sitzung und
+///   reicht den Lauf an ANext weiter; veraltete (#1770) und wackelnde Tests
+///   (#1773) über AQueries. Die Einzelheiten eines wackelnden Tests zeigen
+///   seinen Verlauf; „Wackelnde Tests zeigen“ öffnet das Fenster mit genau dem
+///   Filter „wackelt“ (Show mit AFlakyOnly).
+///   Der Teststand in der Statusleiste (#1777) liest die Ergebnisse über
+///   StatusInput.
+/// - Baum, Filter, Suche und Auswahl: Atlas.IDE.Tests.Testing.Explorer; Darstellung: das Dockfenster
+///   (IAtlasTestsExplorerWindow über TAtlasTestsHost) mit seinem Inhalt IAtlasTestsExplorerView.
+/// - Ausführen über den Läufer (#69): „Alle ausführen“ baut das Testprojekt
+///   und startet alle Tests, „Ausgewählte ausführen“ genau die gewählten
+///   (--run mit ihren Namen), „Ausgewählte debuggen“ startet sie im Debugger
+///   (#585; Haltepunkt am Anfang nur bei einem einzelnen Test). Das
+///   Kontextmenü des Baums führt die Auswahl N-mal bzw. einzeln in zufälliger
+///   Reihenfolge aus (#1782), misst die Benchmarks der Auswahl (#2622) und führt die Auswahl mit Spurensuche aus
+///   (#2625); die Einträge liefert Atlas.IDE.Tests.Testing.ExplorerSeries.
+/// - Meldet ein gewählter Test einen neuen verkleinerten Fall einer Eigenschaftsprüfung (#2629), zeigen die
+///   Einzelheiten den Knopf „Als [TestCase] übernehmen“ (Atlas.IDE.Tests.Testing.PropertyCasesCommand).
+/// - Testlisten (#2167): Reiter, Kopfzeile und Ausführen in
+///   Atlas.IDE.Tests.Testing.ListCommands (TAtlasIdeTestLists.Instance); das Fenster liefert
+///   ihnen den Stand (Connect) und zeigt im Reiter einer Liste nur deren Tests.
+/// - Protokoll je Test (#2168, tests.log): Atlas.IDE.Tests.Testing.ExplorerLog merkt
+///   sich das Protokoll der Läufe; der Reiter „Protokoll (n)“ zeigt es zum
+///   gewählten Test, Fall bzw. zur Fixture.
+/// - Hängender Test (#2397): Der Läufer merkt ihn je Testprojekt (Report.HungOf); der Baum zeigt ihn als „hängt“, die
+///   Statuszeile nennt ihn, im Kontextmenü führt „Rest ohne den hängenden Test“ alle anderen aus
+///   (Atlas.IDE.Tests.Testing.HangActions, RestRun) und „Hängenden Test mit Debugger“ startet ihn erneut im Debugger,
+///   der ihn nach der Zeitgrenze anhält.
+/// - Nach einem Lauf, der schiefging (Fehlschläge, kein Bericht, Zeitgrenze),
+///   zeigt ShowFailedRun das Fenster mit dem Testprojekt des Laufs und holt
+///   es nach vorn (#2467, tests.window.openOnFailure).
+/// - Ein Zeitgeber folgt dem Läufer (Lauf beginnt bzw. endet), solange das
+///   Fenster zu sehen ist (Atlas.IDE.Tests.Testing.ExplorerTicker); er lebt nur so
+///   lange wie dieses Objekt.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Tests.Testing.ExplorerController;
 
 interface
 
@@ -99,10 +100,13 @@ type
     FNodes: TArray<TAtlasTestNode>;
     /// <summary>Aktionen zum hängenden Test (#2397).</summary>
     FHang: TAtlasIdeTestHangActions;
+    /// <summary>Ansicht AView mit den Handlern des Fensters verbinden.</summary>
     procedure Wire(AView: IAtlasTestsExplorerView);
     /// <summary>Testprojekte und Testunits neu lesen, Baum neu bauen und zeigen.</summary>
     procedure Reload;
+    /// <summary>Testprojekte der Projektgruppe lesen und das gewählte bestimmen.</summary>
     procedure ReadProjects;
+    /// <summary>Testunits des gewählten Testprojekts lesen.</summary>
     procedure ReadUnits;
     /// <summary>Statuszeile des Fensters.</summary>
     function StatusText: string;
@@ -110,11 +114,17 @@ type
     procedure ShowBusy(ABusy: Boolean);
     /// <summary>Baum mit den aktuellen Filtern zeigen.</summary>
     procedure ShowRows;
+    /// <summary>Testprojekt AIndex wählen und das Fenster neu füllen.</summary>
     procedure ChooseProject(AIndex: Integer);
+    /// <summary>Gewählter Knoten ANode: Einzelheiten und Protokoll des Tests zeigen.</summary>
     procedure Selected(ANode: Integer);
+    /// <summary>Knoten ANode im Editor öffnen; die Kopfzeile einer Ursache springt an ihre Stelle.</summary>
     procedure OpenNode(ANode: Integer);
+    /// <summary>Knopf „Alle ausführen“: alle Tests des gewählten Testprojekts ausführen.</summary>
     procedure RunAll;
+    /// <summary>Knopf „Ausgewählte ausführen“: Tests der gewählten Knoten ausführen.</summary>
     procedure RunSelected;
+    /// <summary>Knopf „Ausgewählte debuggen“: ersten gewählten Test im Debugger starten.</summary>
     procedure DebugSelected;
     /// <summary>Auswahl im Baum für die Einträge der Serien, Benchmarks und Spuren (ExplorerSeries); AWithMessage:
     /// ohne Auswahl eine Meldung.</summary>
@@ -137,6 +147,7 @@ type
     procedure Show(AFlakyOnly: Boolean);
     /// <summary>tests.window aus: Fenster verstecken.</summary>
     procedure ApplySettings;
+    /// <summary>Fenster an das geänderte Thema der IDE anpassen.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Stand für den Teststand in der Statusleiste (#1777): Ergebnisse, letzter Lauf und, wenn das
     /// Fenster gerade dieses Testprojekt zeigt, die Zahl der veralteten Tests (sonst -1). Project bleibt leer;

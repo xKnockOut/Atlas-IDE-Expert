@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Tests.Testing.TestProfileCommand;
-
-// Befehl „Was läuft durch diesen Test?“ (#2627, statische Fassung): fragt den laufenden Server im Hintergrund
-// (atlas/testProfile für die Testmethode an der Schreibmarke im oberen Editor, Tiefe wie „getestet von“) und
-// schreibt die berührten Units je mit einer Zeile und ihre Methoden als anklickbare Zeilen in die Meldungsansicht;
-// ab tests.profile.wideUnits Units meldet sie „breit“. Die Analyse ist statisch und sagt es.
+﻿/// <summary>Befehl „Was läuft durch diesen Test?“: berührte Units und Methoden in der Meldungsansicht.</summary>
+/// <remarks>
+/// Befehl „Was läuft durch diesen Test?“ (#2627, statische Fassung): fragt den laufenden Server im Hintergrund
+/// (atlas/testProfile für die Testmethode an der Schreibmarke im oberen Editor, Tiefe wie „getestet von“) und
+/// schreibt die berührten Units je mit einer Zeile und ihre Methoden als anklickbare Zeilen in die Meldungsansicht;
+/// ab tests.profile.wideUnits Units meldet sie „breit“. Die Analyse ist statisch und sagt es.</remarks>
+unit Atlas.IDE.Tests.Testing.TestProfileCommand;
 
 interface
 
@@ -16,7 +17,9 @@ type
   /// <summary>Unterbau (Ausgabe, Scope, Stand der späten Antwort) in TAtlasIdeOutputCommand.</summary>
   TAtlasIdeTestProfile = class(TAtlasIdeOutputCommand)
   private
+    /// <summary>Antwort AJson lesen und ausgeben; ohne Antwort eine Meldung.</summary>
     procedure Answered(const AJson: string; ADepth, AThreshold: Integer);
+    /// <summary>Units und Methoden der Antwort AAnswer ausgeben; ab AThreshold Units „breit“.</summary>
     procedure Report(const AAnswer: TAtlasTestProfileAnswer; ADepth, AThreshold: Integer);
   public
     /// <summary>Befehl sichtbar: „Tests ausführen“ (tests.run) an.</summary>

@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Tests.Testing.ListFile;
-
-// Ablage „nur für mich“ der Testlisten (#2167), ohne VCL und Open Tools API:
-// je Testprojekt die eigenen Listen und die zuletzt ausgeführte Liste (für
-// die Taste tests.lists.runKey, auch bei einer Liste aus atlas.json).
-// - Datei %LOCALAPPDATA%\Atlas\test-lists.json, Format 1 (UTF-8):
-//     {"format": 1, "projects": [
-//       {"project": "C:\\Projekt\\Tests.dproj", "lastRun": "Vor dem Commit",
-//        "lists": [{"name": "Parser", "tests": ["Parser.Tests"]}]}]}
-//   Zuletzt benutztes Projekt zuerst, höchstens cMaxProjects; ein höheres
-//   Format bleibt unangetastet. Die Listen liest und schreibt
-//   TAtlasTestListModel (Parse, ToJson); Lesen und Schreiben der Datei macht
-//   die IDE-Schicht über TAtlasDataFile (Atlas.IDE.Tests.Testing.ListCommands).
+﻿/// <summary>Ablage „nur für mich“ der Testlisten ohne VCL: eigene Listen und zuletzt ausgeführte Liste je
+/// Testprojekt.</summary>
+/// <remarks>
+/// Ablage „nur für mich“ der Testlisten (#2167), ohne VCL und Open Tools API:
+/// je Testprojekt die eigenen Listen und die zuletzt ausgeführte Liste (für
+/// die Taste tests.lists.runKey, auch bei einer Liste aus atlas.json).
+/// - Datei %LOCALAPPDATA%\Atlas\test-lists.json, Format 1 (UTF-8):
+///     {"format": 1, "projects": [
+///       {"project": "C:\\Projekt\\Tests.dproj", "lastRun": "Vor dem Commit",
+///        "lists": [{"name": "Parser", "tests": ["Parser.Tests"]}]}]}
+///   Zuletzt benutztes Projekt zuerst, höchstens cMaxProjects; ein höheres
+///   Format bleibt unangetastet. Die Listen liest und schreibt
+///   TAtlasTestListModel (Parse, ToJson); Lesen und Schreiben der Datei macht
+///   die IDE-Schicht über TAtlasDataFile (Atlas.IDE.Tests.Testing.ListCommands).</remarks>
+unit Atlas.IDE.Tests.Testing.ListFile;
 
 interface
 
@@ -26,6 +28,7 @@ type
     LastRun: string;
     /// <summary>Listen „nur für mich“.</summary>
     Lists: TAtlasTestLists;
+    /// <summary>Hat das Projekt weder Listen noch eine zuletzt ausgeführte?</summary>
     function IsEmpty: Boolean;
   end;
 

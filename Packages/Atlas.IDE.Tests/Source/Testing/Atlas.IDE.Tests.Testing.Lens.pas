@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Tests.Testing.Lens;
-
-// Code Lens „Test ausführen“ (#69, #585) und Marke „getestet von“ (#1778),
-// Teil ohne VCL und Open Tools API:
-// - Marken einer Testunit: je Fixture, je Test (alle Fälle) und je Fall mit
-//   eigener Zeile, mit Auswahl und den Tests, die ihr Lauf ergibt.
-// - Beschriftung: Art der Marke, Stand einer Serie (#1782), Zahl der Fälle
-//   (#1879), Grenze für „langsam“ (#1772) und Leck (#1774).
-// - Farbe nach dem Stand: grün, rot, gelb (Teilstand, langsam, Leck,
-//   wackelt), grau bei veraltetem Ergebnis (#1770).
-// Lage und Größe der Knöpfe bestimmt die Ansicht (Atlas.IDE.Tests.Testing.Hosting.LensLayout).
-// Zeilen sind 0-basiert.
+﻿/// <summary>Code Lens „Test ausführen“ und Marke „getestet von“, Teil ohne VCL: Marken, Beschriftung und
+/// Farbe.</summary>
+/// <remarks>
+/// Code Lens „Test ausführen“ (#69, #585) und Marke „getestet von“ (#1778),
+/// Teil ohne VCL und Open Tools API:
+/// - Marken einer Testunit: je Fixture, je Test (alle Fälle) und je Fall mit
+///   eigener Zeile, mit Auswahl und den Tests, die ihr Lauf ergibt.
+/// - Beschriftung: Art der Marke, Stand einer Serie (#1782), Zahl der Fälle
+///   (#1879), Grenze für „langsam“ (#1772) und Leck (#1774).
+/// - Farbe nach dem Stand: grün, rot, gelb (Teilstand, langsam, Leck,
+///   wackelt), grau bei veraltetem Ergebnis (#1770).
+/// Lage und Größe der Knöpfe bestimmt die Ansicht (Atlas.IDE.Tests.Testing.Hosting.LensLayout).
+/// Zeilen sind 0-basiert.</remarks>
+unit Atlas.IDE.Tests.Testing.Lens;
 
 interface
 

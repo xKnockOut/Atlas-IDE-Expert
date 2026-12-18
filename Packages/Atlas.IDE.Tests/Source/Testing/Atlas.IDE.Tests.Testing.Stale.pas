@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Tests.Testing.Stale;
-
-// Veraltete Testergebnisse (#1770), ohne VCL und Open Tools API:
-// - Nach einem Lauf merkt sich das Modul je Test (Unit.Fixture.Methode) die
-//   Prüfsumme seines Methodenrumpfs (Methodenkopf im implementation-Teil bis
-//   zum abschließenden end, Atlas.Text.DUnitX, ohne Leerraum und
-//   Kommentare); mit tests.stale.units zusätzlich die Prüfsummen der Units,
-//   die die Testunit verwendet und die das Testprojekt kennt.
-// - Weicht eine Prüfsumme vom aktuellen Text ab, ist das Ergebnis veraltet:
-//   Die Code Lens zeigt den alten Stand grau mit „(veraltet)“, die Zählung
-//   einer Marke über mehrere Tests nimmt es nicht als bestanden
-//   (TAtlasTestTally), „Veraltete Tests ausführen“ führt genau diese aus.
-// Dateien liest der Aufrufer (Puffer der IDE oder Platte) über
-// TAtlasTestReadLines, Units findet er über TAtlasTestUnitFile.
+﻿/// <summary>Veraltete Testergebnisse ohne VCL: Prüfsummen der Methodenrümpfe und der verwendeten Units.</summary>
+/// <remarks>
+/// Veraltete Testergebnisse (#1770), ohne VCL und Open Tools API:
+/// - Nach einem Lauf merkt sich das Modul je Test (Unit.Fixture.Methode) die
+///   Prüfsumme seines Methodenrumpfs (Methodenkopf im implementation-Teil bis
+///   zum abschließenden end, Atlas.Text.DUnitX, ohne Leerraum und
+///   Kommentare); mit tests.stale.units zusätzlich die Prüfsummen der Units,
+///   die die Testunit verwendet und die das Testprojekt kennt.
+/// - Weicht eine Prüfsumme vom aktuellen Text ab, ist das Ergebnis veraltet:
+///   Die Code Lens zeigt den alten Stand grau mit „(veraltet)“, die Zählung
+///   einer Marke über mehrere Tests nimmt es nicht als bestanden
+///   (TAtlasTestTally), „Veraltete Tests ausführen“ führt genau diese aus.
+/// Dateien liest der Aufrufer (Puffer der IDE oder Platte) über
+/// TAtlasTestReadLines, Units findet er über TAtlasTestUnitFile.</remarks>
+unit Atlas.IDE.Tests.Testing.Stale;
 
 interface
 
@@ -68,9 +69,12 @@ type
     /// <summary>Hat sich eine der Units AUnits geändert? Liest jede Datei höchstens einmal je ACache.</summary>
     class function UnitsChanged(const AUnits: TArray<TAtlasUnitStamp>; const AReadLines: TAtlasTestReadLines;
       ACache: TDictionary<string, string>): Boolean; static;
+    /// <summary>Schlüssel der Tests in AUnit, deren Rumpf oder verwendete Units sich seit dem Lauf geändert
+    /// haben.</summary>
     function StaleKeys(const AUnit: TDUnitXUnit; const ALines: TArray<string>; AWithUnits: Boolean;
       const AReadLines: TAtlasTestReadLines; ACache: TDictionary<string, string>): TArray<string>;
   public
+    /// <summary>Leeren Speicher der Stände anlegen.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Schlüssel eines Tests: Unit.Fixture.Methode in Kleinbuchstaben (alle Fälle eines [TestCase]
@@ -89,6 +93,7 @@ type
     /// hat, bekommt den Stand von jetzt.</summary>
     procedure Remember(const AProject, AFileName: string; const AUnit: TDUnitXUnit; const ALines: TArray<string>;
       const ACases: TArray<TTestCaseResult>; const AUnits: TArray<TAtlasUnitStamp>);
+    /// <summary>Stand zum Schlüssel AKey; False ohne.</summary>
     function TryGet(const AKey: string; out AStamp: TAtlasTestStamp): Boolean;
     /// <summary>Schlüssel (KeyOf) der Tests von AUnit, deren Ergebnis im Text ALines veraltet ist; mit AWithUnits
     /// auch wegen geänderter verwendeter Units (gelesen über AReadLines).</summary>

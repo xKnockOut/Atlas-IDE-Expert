@@ -1,34 +1,36 @@
-﻿unit Atlas.IDE.Tests.Testing.MutationRun;
-
-// Mutationslauf in der IDE (#1460, tests.mutation, experimentell):
-// - Befehle „Mutationen der Methode prüfen“ (Methode am Cursor bzw. an der
-//   zuletzt rechts geklickten Zeile der Rinne), „… der Unit“ und
-//   „… geänderter Methoden“ (Routinen ohne gültiges Ergebnis).
-// - Ablauf im Hauptthread: Testprojekt wie „Tests ausführen“ wählen,
-//   Mutanten beim Server erfragen (atlas.server.mutants mit den Operatoren
-//   aus tests.mutation.operators), auswählen (Atlas.IDE.Tests.Testing.MutationPlan),
-//   Schattenprojekt neben dem Testprojekt anlegen (Atlas.Core.Tests.
-//   MutationShadow) und in der Projektgruppe öffnen
-//   (Atlas.IDE.Tests.Testing.ShadowProject). Den Ablauf (erst unverändert,
-//   dann je Mutant schreiben, bauen, Test-EXE mit Zeitlimit
-//   tests.mutation.timeoutSec ausführen, Ausgang festhalten) führt
-//   TAtlasMutationFlow (Atlas.IDE.Tests.Testing.MutationFlow).
-// - Je Mutant nur die Tests, die seine Routine erreichen (#2399, tests.mutation.tests = reaching): Nach der Wahl
-//   der Mutanten fragt der Lauf den Server (atlas/coveredBy, Tiefe mindestens
-//   TAtlasMutationReaches.cMinDepth, auch private Methoden); Atlas.IDE.Tests.Testing.MutationReach bestimmt
-//   daraus je Routine die Tests. Mutanten ohne erreichenden Test werden nicht gebaut („ohne Abdeckung“); im
-//   Zweifel oder bei tests.mutation.tests = all laufen alle Tests wie zuvor.
-// - Original und seine DCUs bleiben unberührt.
-// - Abbrechen setzt TAtlasMutationAlive.Cancelled; der Prozessläufer prüft das
-//   alle 10 ms und beendet die Test-EXE. Destroy wartet mit der üblichen
-//   Zeitgrenze, was dann noch läuft, übernimmt TAtlasOverdueThreads.
-// - Am Ende (oder nach „Mutationslauf abbrechen“) schließt der Lauf das
-//   Schattenprojekt, merkt die Ergebnisse vollständig geprüfter Routinen in
-//   .atlas-local\mutation\results.json des Testprojekts und meldet in der
-//   Meldungsansicht Zahlen, Mutation-Score und je überlebendem Mutanten eine
-//   anklickbare Zeile. Die Rinne (Atlas.IDE.Tests.Testing.MutationMarks) zeigt die
-//   Ergebnisse, solange die Routine unverändert ist.
-// Rückrufe (Server, Build, Thread) prüfen über TAtlasMutationAlive, ob der Lauf noch lebt.
+﻿/// <summary>Mutationslauf in der IDE: Befehle, Mutanten beim Server erfragen, Ablauf starten und Ergebnisse
+/// speichern.</summary>
+/// <remarks>
+/// Mutationslauf in der IDE (#1460, tests.mutation, experimentell):
+/// - Befehle „Mutationen der Methode prüfen“ (Methode am Cursor bzw. an der
+///   zuletzt rechts geklickten Zeile der Rinne), „… der Unit“ und
+///   „… geänderter Methoden“ (Routinen ohne gültiges Ergebnis).
+/// - Ablauf im Hauptthread: Testprojekt wie „Tests ausführen“ wählen,
+///   Mutanten beim Server erfragen (atlas.server.mutants mit den Operatoren
+///   aus tests.mutation.operators), auswählen (Atlas.IDE.Tests.Testing.MutationPlan),
+///   Schattenprojekt neben dem Testprojekt anlegen (Atlas.Core.Tests.
+///   MutationShadow) und in der Projektgruppe öffnen
+///   (Atlas.IDE.Tests.Testing.ShadowProject). Den Ablauf (erst unverändert,
+///   dann je Mutant schreiben, bauen, Test-EXE mit Zeitlimit
+///   tests.mutation.timeoutSec ausführen, Ausgang festhalten) führt
+///   TAtlasMutationFlow (Atlas.IDE.Tests.Testing.MutationFlow).
+/// - Je Mutant nur die Tests, die seine Routine erreichen (#2399, tests.mutation.tests = reaching): Nach der Wahl
+///   der Mutanten fragt der Lauf den Server (atlas/coveredBy, Tiefe mindestens
+///   TAtlasMutationReaches.cMinDepth, auch private Methoden); Atlas.IDE.Tests.Testing.MutationReach bestimmt
+///   daraus je Routine die Tests. Mutanten ohne erreichenden Test werden nicht gebaut („ohne Abdeckung“); im
+///   Zweifel oder bei tests.mutation.tests = all laufen alle Tests wie zuvor.
+/// - Original und seine DCUs bleiben unberührt.
+/// - Abbrechen setzt TAtlasMutationAlive.Cancelled; der Prozessläufer prüft das
+///   alle 10 ms und beendet die Test-EXE. Destroy wartet mit der üblichen
+///   Zeitgrenze, was dann noch läuft, übernimmt TAtlasOverdueThreads.
+/// - Am Ende (oder nach „Mutationslauf abbrechen“) schließt der Lauf das
+///   Schattenprojekt, merkt die Ergebnisse vollständig geprüfter Routinen in
+///   .atlas-local\mutation\results.json des Testprojekts und meldet in der
+///   Meldungsansicht Zahlen, Mutation-Score und je überlebendem Mutanten eine
+///   anklickbare Zeile. Die Rinne (Atlas.IDE.Tests.Testing.MutationMarks) zeigt die
+///   Ergebnisse, solange die Routine unverändert ist.
+/// Rückrufe (Server, Build, Thread) prüfen über TAtlasMutationAlive, ob der Lauf noch lebt.</remarks>
+unit Atlas.IDE.Tests.Testing.MutationRun;
 
 interface
 
@@ -78,7 +80,10 @@ type
     FResultsProject: string;
     FVersion: Integer;
     FState: TState;
+    /// <summary>Testprojekt AProject gewählt: Mutanten beim Server erfragen; läuft schon etwas, nur eine
+    /// Meldung.</summary>
     procedure ProjectChosen(const AProject: string);
+    /// <summary>Antwort AJson des Servers lesen und den Ablauf starten.</summary>
     procedure Answered(const AJson: string);
     /// <summary>Tests der Routinen von AJobs beim Server erfragen (tests.mutation.tests = reaching) und den Ablauf
     /// starten.</summary>
@@ -88,12 +93,19 @@ type
     procedure Reached(const AJobs: TArray<TAtlasMutationJob>; const AJson: string);
     /// <summary>Schattenprojekt für den Lauf in FState.</summary>
     function NewShadowProject: IAtlasMutationShadowProject;
+    /// <summary>Ablauf mit den Mutanten AJobs und den erreichenden Tests AReaches starten.</summary>
     procedure StartFlow(const AJobs: TArray<TAtlasMutationJob>; const AReaches: TArray<TAtlasMutationReach>);
+    /// <summary>Hinweis ANote des Ablaufs in der Meldungsansicht ausgeben.</summary>
     procedure FlowNote(const ANote: TAtlasMutationNote);
+    /// <summary>Ende AEnd des Ablaufs: Ergebnisse merken und den Lauf beenden.</summary>
     procedure FlowEnded(AEnd: TAtlasMutationEnd);
+    /// <summary>Lauf mit der Meldung AText beenden.</summary>
     procedure StopWith(const AText: string);
+    /// <summary>Ausgänge des Ablaufs je Routine in die Ergebnisse übernehmen.</summary>
     procedure Remember;
+    /// <summary>Ergebnisse des Projekts AProject laden, wenn sie nicht schon geladen sind.</summary>
     procedure LoadResults(const AProject: string);
+    /// <summary>Ergebnisse des geladenen Projekts in seine Datei schreiben.</summary>
     procedure SaveResults;
   public
     /// <summary>ATests und AOutput gehören dem Aufrufer und leben länger; ANewShadow legt das Schattenprojekt an
@@ -109,6 +121,7 @@ type
     procedure StartAt(AScope: TAtlasMutationScope; const AFileName: string; ALine: Integer);
     /// <summary>Laufenden Mutationslauf nach dem aktuellen Schritt beenden.</summary>
     procedure Cancel;
+    /// <summary>Läuft ein Mutationslauf?</summary>
     function Running: Boolean;
     /// <summary>Marken der Rinne für AFileName mit dem Text ALines; liest ohne Ergebnisse die des aktiven
     /// Testprojekts.</summary>

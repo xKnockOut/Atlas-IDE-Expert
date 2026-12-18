@@ -1,22 +1,24 @@
-﻿unit Atlas.IDE.Tests.Testing.OnSaveRuns;
-
-// Betroffene Tests nach dem Speichern im Hintergrund (#1775, tests.onSave):
-// - Base meldet jede gespeicherte Datei (IAtlasFollowsSaves); Units,
-//   Formulare und Include-Dateien kommen in die Warteschlange
-//   (Atlas.IDE.Tests.Testing.OnSave).
-// - Ein Lauf: Der Server ermittelt die betroffenen Tests nur der
-//   gespeicherten Dateien seit dem letzten Commit (Tiefe tests.affectedDepth,
-//   Atlas.IDE.Tests.Testing.Affected.Determine); dann laufen sie über den Testläufer
-//   im Hintergrund (RunQuiet, gebaut wie mit „Vor den Tests bauen“).
-// - Kein Fenster springt auf: Fortschritt und Ergebnis stehen in der Zeile
-//   atlas.tests.onSave des Atlas-Statusfelds; ein Klick zeigt die Ausgabe des
-//   letzten Laufs in der Meldungsansicht. Marken der Code Lens und Atlas-
-//   Probleme folgen dem Lauf wie nach „Tests ausführen“.
-// - Speichern während eines Laufs: höchstens ein Folgelauf mit allen bis dahin
-//   gespeicherten Dateien. Nicht während einer Debug-Sitzung, eines Builds
-//   oder eines anderen Testlaufs; mehr als tests.onSave.max Tests oder alle
-//   nötig: kein Lauf, Hinweis im Statusfeld. Im abgesicherten Start läuft das
-//   Modul nicht (MinLevel Normal).
+﻿/// <summary>Betroffene Tests nach dem Speichern im Hintergrund: Warteschlange, Lauf und Feld in der
+/// Statusleiste.</summary>
+/// <remarks>
+/// Betroffene Tests nach dem Speichern im Hintergrund (#1775, tests.onSave):
+/// - Base meldet jede gespeicherte Datei (IAtlasFollowsSaves); Units,
+///   Formulare und Include-Dateien kommen in die Warteschlange
+///   (Atlas.IDE.Tests.Testing.OnSave).
+/// - Ein Lauf: Der Server ermittelt die betroffenen Tests nur der
+///   gespeicherten Dateien seit dem letzten Commit (Tiefe tests.affectedDepth,
+///   Atlas.IDE.Tests.Testing.Affected.Determine); dann laufen sie über den Testläufer
+///   im Hintergrund (RunQuiet, gebaut wie mit „Vor den Tests bauen“).
+/// - Kein Fenster springt auf: Fortschritt und Ergebnis stehen in der Zeile
+///   atlas.tests.onSave des Atlas-Statusfelds; ein Klick zeigt die Ausgabe des
+///   letzten Laufs in der Meldungsansicht. Marken der Code Lens und Atlas-
+///   Probleme folgen dem Lauf wie nach „Tests ausführen“.
+/// - Speichern während eines Laufs: höchstens ein Folgelauf mit allen bis dahin
+///   gespeicherten Dateien. Nicht während einer Debug-Sitzung, eines Builds
+///   oder eines anderen Testlaufs; mehr als tests.onSave.max Tests oder alle
+///   nötig: kein Lauf, Hinweis im Statusfeld. Im abgesicherten Start läuft das
+///   Modul nicht (MinLevel Normal).</remarks>
+unit Atlas.IDE.Tests.Testing.OnSaveRuns;
 
 interface
 
@@ -42,11 +44,18 @@ type
     FLineRef: IAtlasStatusItem;
     /// <summary>Tests des laufenden Laufs (für „3/3 bestanden“).</summary>
     FCount: Integer;
+    /// <summary>Nächsten Lauf mit den wartenden Dateien starten, wenn nichts sperrt.</summary>
     procedure Kick;
+    /// <summary>Gefundene Tests AFound bzw. Fehler AError zu den Dateien AFiles: Tests still ausführen oder
+    /// beenden.</summary>
     procedure Resolved(const AFiles: TArray<string>; const AFound: TAtlasAffectedTests; const AError: string);
+    /// <summary>Ende des stillen Laufs AEnd im Feld der Statusleiste zeigen.</summary>
     procedure Ended(const AEnd: TAtlasTestsQuietEnd);
+    /// <summary>Lauf beenden; warten weitere Dateien, gleich den nächsten starten.</summary>
     procedure Done;
+    /// <summary>AText mit Ampel AState und Zusammenfassung ASummary im Feld der Statusleiste zeigen.</summary>
     procedure Show(const AText: string; AState: TAtlasStatusState; const ASummary: string);
+    /// <summary>Aktuelle Lage: Debugger, Build und Läufer.</summary>
     function Situation: TAtlasOnSaveSituation;
   public
     /// <summary>ATests und AOutput gehören dem Aufrufer und leben länger; setzt AOutput.OnQuietEnded.</summary>

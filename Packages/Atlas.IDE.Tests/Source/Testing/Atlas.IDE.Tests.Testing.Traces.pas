@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Tests.Testing.Traces;
-
-// Spuren der Tests außerhalb des Testordners (#2625, tests.traces.*), ohne VCL, Windows und Open Tools API, auch
-// unter FPC prüfbar:
-// - Orte: Überwacht werden Ordner (Vorgabe %APPDATA%, %LOCALAPPDATA%, Benutzerprofil, Projektordner) und
-//   Registry-Pfade (Vorgabe HKCU\Software); tests.traces.folders und tests.traces.registry ersetzen die Vorgabe.
-//   Erlaubt sind immer Temp, der Ordner der Vergleichsdateien (tests.approvalFolder), die Ausgabeordner des
-//   Projekts (Win32, Win64, __history), die Ordner von Atlas und der IDE (der Lauf schreibt selbst dorthin);
-//   tests.traces.allow ergänzt eigene Muster. Ein Muster mit * und ? gilt für den Ort und alles darunter.
-//   Liegt eine Wurzel in einer anderen, entfällt sie. Erlaubte Orte werden gar nicht erst gelesen.
-// - Stand: TAtlasTraceMonitor.Take sammelt die Einträge aller Wurzeln über die Quellen (IAtlasTraceSource) mit einer
-//   Obergrenze für Zahl und Zeit; Truncated sagt, dass sie erreicht wurde. Das Dateisystem ist hier
-//   (TAtlasTraceFiles), die Registry in Atlas.IDE.Tests.Testing.Providers.TraceRegistry.
-// - Vergleich: Compare findet neue, geänderte und gelöschte Einträge zwischen zwei Ständen und ordnet sie einem
-//   Schritt zu (je Fixture einer, -1 = der Lauf).
-// - Ergebnis: TAtlasTraceReports baut daraus die Sicht des Fensters und löscht auf Wunsch die neuen Einträge.
+﻿/// <summary>Spuren der Tests außerhalb des Testordners ohne VCL: Orte, Stände, Vergleich und Entfernen.</summary>
+/// <remarks>
+/// Spuren der Tests außerhalb des Testordners (#2625, tests.traces.*), ohne VCL, Windows und Open Tools API, auch
+/// unter FPC prüfbar:
+/// - Orte: Überwacht werden Ordner (Vorgabe %APPDATA%, %LOCALAPPDATA%, Benutzerprofil, Projektordner) und
+///   Registry-Pfade (Vorgabe HKCU\Software); tests.traces.folders und tests.traces.registry ersetzen die Vorgabe.
+///   Erlaubt sind immer Temp, der Ordner der Vergleichsdateien (tests.approvalFolder), die Ausgabeordner des
+///   Projekts (Win32, Win64, __history), die Ordner von Atlas und der IDE (der Lauf schreibt selbst dorthin);
+///   tests.traces.allow ergänzt eigene Muster. Ein Muster mit * und ? gilt für den Ort und alles darunter.
+///   Liegt eine Wurzel in einer anderen, entfällt sie. Erlaubte Orte werden gar nicht erst gelesen.
+/// - Stand: TAtlasTraceMonitor.Take sammelt die Einträge aller Wurzeln über die Quellen (IAtlasTraceSource) mit einer
+///   Obergrenze für Zahl und Zeit; Truncated sagt, dass sie erreicht wurde. Das Dateisystem ist hier
+///   (TAtlasTraceFiles), die Registry in Atlas.IDE.Tests.Testing.Providers.TraceRegistry.
+/// - Vergleich: Compare findet neue, geänderte und gelöschte Einträge zwischen zwei Ständen und ordnet sie einem
+///   Schritt zu (je Fixture einer, -1 = der Lauf).
+/// - Ergebnis: TAtlasTraceReports baut daraus die Sicht des Fensters und löscht auf Wunsch die neuen
+/// Einträge.</remarks>
+unit Atlas.IDE.Tests.Testing.Traces;
 
 interface
 
@@ -79,12 +81,16 @@ type
     FCalls: Integer;
     FTruncated: Boolean;
     FEntries: TDictionary<string, TAtlasTraceEntry>;
+    /// <summary>Ist die Zeit- oder Mengengrenze erreicht? Die Uhr wird nur bei jedem cClockEvery-ten Aufruf
+    /// gefragt.</summary>
     function Expired: Boolean;
   public
     /// <summary>AClock liefert Millisekunden (nur Differenzen zählen).</summary>
     constructor Create(const AAllow: TArray<string>; const ALimits: TAtlasTraceLimits; const AClock: TFunc<Int64>);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Add(const AEntry: TAtlasTraceEntry): Boolean;
+    /// <inheritdoc/>
     function Allowed(const APath: string): Boolean;
     /// <summary>Gesammelter Stand, nach Pfad sortiert.</summary>
     function Snapshot: TAtlasTraceSnapshot;
@@ -93,8 +99,11 @@ type
   /// <summary>Quelle der Dateien: Name, Größe und Änderungszeit unter einem Ordner.</summary>
   TAtlasTraceFiles = class(TInterfacedObject, IAtlasTraceSource)
   public
+    /// <inheritdoc/>
     function Handles(const ARoot: string): Boolean;
+    /// <inheritdoc/>
     procedure Collect(const ARoot: string; const ACollector: IAtlasTraceCollector);
+    /// <inheritdoc/>
     function Remove(const AEntry: TAtlasTraceEntry): Boolean;
   end;
 

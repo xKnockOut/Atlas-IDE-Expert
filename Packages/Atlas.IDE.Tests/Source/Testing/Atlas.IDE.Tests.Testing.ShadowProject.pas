@@ -1,23 +1,24 @@
-﻿unit Atlas.IDE.Tests.Testing.ShadowProject;
-
-// Das Schattenprojekt des Mutationslaufs (#1460) in der IDE, als
-// IAtlasMutationShadowProject (Atlas.IDE.Tests.Testing.Contract) für den Ablauf
-// (Atlas.IDE.Tests.Testing.MutationFlow); erzeugt nur die Komposition des Moduls, der
-// Lauf bekommt es über TAtlasIdeMutationShadowFactory:
-// - Open legt die Kopie neben dem Testprojekt an (Atlas.Core.Tests.
-//   MutationShadow) und öffnet sie in der Projektgruppe; das aktive Projekt
-//   bleibt das des Benutzers. Der Text der Unit kommt aus dem Editor (auch
-//   ungespeichert), die übrigen Units von der Platte.
-// - Geschrieben wird nur über WriteShadowFile/SaveLines, und die schreiben nur
-//   in den Ordner des Schattenprojekts (TAtlasMutationShadows.IsShadowFile);
-//   vor dem Anlegen prüft TAtlasMutationShadows.Separate, dass keine Datei des
-//   Originals dort liegt.
-// - Build baut vollständig über die Build-Pipeline (Haken OnBuild).
-// - Run startet die Test-EXE in einem Thread des TAtlasWorkerSlot (Package des
-//   Testmoduls). Abbrechen setzt TAtlasMutationAlive.Cancelled; der
-//   Prozessläufer prüft das alle 10 ms und beendet die Test-EXE.
-// - Rückrufe (Build, Thread) kommen nur, solange TAtlasMutationAlive.Alive gilt.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Das Schattenprojekt des Mutationslaufs in der IDE als IAtlasMutationShadowProject.</summary>
+/// <remarks>
+/// Das Schattenprojekt des Mutationslaufs (#1460) in der IDE, als
+/// IAtlasMutationShadowProject (Atlas.IDE.Tests.Testing.Contract) für den Ablauf
+/// (Atlas.IDE.Tests.Testing.MutationFlow); erzeugt nur die Komposition des Moduls, der
+/// Lauf bekommt es über TAtlasIdeMutationShadowFactory:
+/// - Open legt die Kopie neben dem Testprojekt an (Atlas.Core.Tests.
+///   MutationShadow) und öffnet sie in der Projektgruppe; das aktive Projekt
+///   bleibt das des Benutzers. Der Text der Unit kommt aus dem Editor (auch
+///   ungespeichert), die übrigen Units von der Platte.
+/// - Geschrieben wird nur über WriteShadowFile/SaveLines, und die schreiben nur
+///   in den Ordner des Schattenprojekts (TAtlasMutationShadows.IsShadowFile);
+///   vor dem Anlegen prüft TAtlasMutationShadows.Separate, dass keine Datei des
+///   Originals dort liegt.
+/// - Build baut vollständig über die Build-Pipeline (Haken OnBuild).
+/// - Run startet die Test-EXE in einem Thread des TAtlasWorkerSlot (Package des
+///   Testmoduls). Abbrechen setzt TAtlasMutationAlive.Cancelled; der
+///   Prozessläufer prüft das alle 10 ms und beendet die Test-EXE.
+/// - Rückrufe (Build, Thread) kommen nur, solange TAtlasMutationAlive.Alive gilt.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Tests.Testing.ShadowProject;
 
 interface
 
@@ -37,16 +38,25 @@ type
     FShadow: TAtlasMutationShadow;
     FShadowTarget: TAtlasTestTarget;
     FContent: TAtlasTextFileContent;
+    /// <summary>Kopie der Unit und des Testprojekts schreiben; False mit AProblem bei Fehler.</summary>
     function Prepare(out AProblem: string): Boolean;
+    /// <summary>Schattenprojekt in der Projektgruppe öffnen und das vorher aktive Projekt wieder aktivieren.</summary>
     function OpenInGroup(out AProblem: string): Boolean;
   public
+    /// <summary>Schattenprojekt für ASetup anlegen.</summary>
     constructor Create(const ASetup: TAtlasIdeMutationShadowSetup);
     { IAtlasMutationShadowProject }
+    /// <inheritdoc/>
     function Open(out AProblem: string): Boolean;
+    /// <inheritdoc/>
     function Name: string;
+    /// <inheritdoc/>
     procedure Write(const ALines: TArray<string>);
+    /// <inheritdoc/>
     function Build(const ADone: TAtlasMutationBuilt; out AReason: string): Boolean;
+    /// <inheritdoc/>
     procedure Run(const AExecutable: string; const ATests: TArray<string>; const ADone: TAtlasMutationRan);
+    /// <inheritdoc/>
     procedure Close;
   end;
 

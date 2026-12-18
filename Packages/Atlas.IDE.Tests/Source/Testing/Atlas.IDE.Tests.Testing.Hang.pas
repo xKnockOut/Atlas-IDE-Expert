@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Tests.Testing.Hang;
-
-// Zeitgrenze je Test (#2397, tests.testTimeoutSec), ohne VCL und Open Tools API, auch unter FPC prüfbar.
-// DUnitX kennt keine Zeitgrenze je Test, und die Test-EXE schreibt ihren Bericht erst am Ende. Atlas erkennt von
-// außen, was gerade läuft: aus der Seitendatei des Atlas-Loggers (#2168, Atlas.IDE.Tests.Testing.Log), die der Logger
-// Zeile für Zeile schreibt, „Millisekunden<Tab>Art<Tab>Text“:
-// - Running liest die Datei und nennt, was offen ist: ein Test (T+ ohne T-), das Setup bzw. TearDown der Fixture
-//   (S+ ohne S-) oder nur die begonnene Fixture (F+ ohne weitere Marke). Eine unvollständige letzte Zeile zählt
-//   nicht.
-// - TAtlasTestWatch fragt die Datei im Takt des Prozessläufers ab und merkt sich, seit wann derselbe Test offen ist
-//   (eigene Uhr des Aufrufers, weil die Zeiten der Datei von der Uhr des Testprogramms stammen). Ist die Grenze
-//   erreicht, steht der hängende Test in Hung.
-// - Partial macht aus den Marken der beendeten Tests einen Teilbericht, wenn die XML-Datei fehlt, weil die EXE
-//   beendet wurde. Ergebnisse kennt nur der Logger ab Format 2 (R, RM, RS vor T-); mit Format 1 ist nur die Zahl der
-//   beendeten Tests bekannt.
-// Zeilen und Zeiten sind die der Seitendatei.
+﻿/// <summary>Zeitgrenze je Test ohne VCL: erkennt aus der Seitendatei des Loggers, welcher Test zu lange
+/// läuft.</summary>
+/// <remarks>
+/// Zeitgrenze je Test (#2397, tests.testTimeoutSec), ohne VCL und Open Tools API, auch unter FPC prüfbar.
+/// DUnitX kennt keine Zeitgrenze je Test, und die Test-EXE schreibt ihren Bericht erst am Ende. Atlas erkennt von
+/// außen, was gerade läuft: aus der Seitendatei des Atlas-Loggers (#2168, Atlas.IDE.Tests.Testing.Log), die der Logger
+/// Zeile für Zeile schreibt, „Millisekunden&lt;Tab&gt;Art&lt;Tab&gt;Text“:
+/// - Running liest die Datei und nennt, was offen ist: ein Test (T+ ohne T-), das Setup bzw. TearDown der Fixture
+///   (S+ ohne S-) oder nur die begonnene Fixture (F+ ohne weitere Marke). Eine unvollständige letzte Zeile zählt
+///   nicht.
+/// - TAtlasTestWatch fragt die Datei im Takt des Prozessläufers ab und merkt sich, seit wann derselbe Test offen ist
+///   (eigene Uhr des Aufrufers, weil die Zeiten der Datei von der Uhr des Testprogramms stammen). Ist die Grenze
+///   erreicht, steht der hängende Test in Hung.
+/// - Partial macht aus den Marken der beendeten Tests einen Teilbericht, wenn die XML-Datei fehlt, weil die EXE
+///   beendet wurde. Ergebnisse kennt nur der Logger ab Format 2 (R, RM, RS vor T-); mit Format 1 ist nur die Zahl der
+///   beendeten Tests bekannt.
+/// Zeilen und Zeiten sind die der Seitendatei.</remarks>
+unit Atlas.IDE.Tests.Testing.Hang;
 
 interface
 
@@ -101,6 +103,7 @@ type
     property Hung: TAtlasTestRunning read FHung;
     /// <summary>So lange war er offen, als Update True meldete.</summary>
     property ElapsedMs: Int64 read FElapsedMs;
+    /// <summary>Zeitgrenze je Test in Millisekunden.</summary>
     property LimitMs: Int64 read FLimitMs;
   end;
 

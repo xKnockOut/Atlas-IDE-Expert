@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Tests.Testing.LeakSetupCommand;
-
-// Befehl „Leckprüfung einrichten …“ (#1880) des Moduls Tests: Projekt aus der
-// Auswahl der Projektverwaltung, sonst das aktive. Ablauf:
-//   1. atlas.server.leakSetup [uri] → Stand, Dialog (TAtlasTestsHost.Dialogs.LeakSetup)
-//   2. mit der gewählten Variante noch einmal → Plan
-//   3. Einfügungen in den Hauptquelltext mit Vorschau wie beim Umbenennen
-//      (rückgängig im Editor), Symbole über die Projektoptionen der IDE in die
-//      Konfiguration Debug (nie in Release), DLL nur nach Rückfrage kopieren.
-// Nur im Hauptthread; die Antworten des Servers kommen über TAtlasTestsHost. Fehler darin meldet die Sicherung
-// wie bei jedem Befehl des Benutzers sofort in der Meldungsansicht (die Antwort läuft als dieser Befehl).
+﻿/// <summary>Befehl „Leckprüfung einrichten …“: Stand erfragen, Variante wählen und den Plan anwenden.</summary>
+/// <remarks>
+/// Befehl „Leckprüfung einrichten …“ (#1880) des Moduls Tests: Projekt aus der
+/// Auswahl der Projektverwaltung, sonst das aktive. Ablauf:
+///   1. atlas.server.leakSetup [uri] → Stand, Dialog (TAtlasTestsHost.Dialogs.LeakSetup)
+///   2. mit der gewählten Variante noch einmal → Plan
+///   3. Einfügungen in den Hauptquelltext mit Vorschau wie beim Umbenennen
+///      (rückgängig im Editor), Symbole über die Projektoptionen der IDE in die
+///      Konfiguration Debug (nie in Release), DLL nur nach Rückfrage kopieren.
+/// Nur im Hauptthread; die Antworten des Servers kommen über TAtlasTestsHost. Fehler darin meldet die Sicherung
+/// wie bei jedem Befehl des Benutzers sofort in der Meldungsansicht (die Antwort läuft als dieser Befehl).</remarks>
+unit Atlas.IDE.Tests.Testing.LeakSetupCommand;
 
 interface
 

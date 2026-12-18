@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Tests.Testing.LastRunStore;
-
-// Letzten Testlauf für KI-Assistenten ablegen (#2409, tests.lastRun; MCP-Werkzeug get_last_tests):
-// - Nach jedem gemeldeten Lauf (Haken OnReported des Läufers, nach den wackelnden Tests, damit deren Verlauf den
-//   Lauf schon kennt) schreibt das Modul den Lauf je Testprojekt nach
-//   %LOCALAPPDATA%\Atlas\last-tests\<Schlüssel>.json (Format Atlas.Text.TestRunFile, atomar ersetzt), auch nach
-//   Teilläufen, Serien und Läufen beim Speichern. Den Lauf reicht es danach an ANext weiter.
-// - Dazu gehören die Fundstellen der roten Tests (an der fehlgeschlagenen Anweisung mit tests.failureAtAssert,
-//   #1771), die Dateien der Testunits (veraltete Ergebnisse erkennt der Server an späteren Änderungen), der
-//   Auszug aus dem Protokoll je Test (tests.log, #2168) und die Zahlen der wackelnden Tests (#1773). Neu rot und
-//   wieder grün kommen aus dem Vergleich mit der Datei davor.
-// - Mit tests.lastRun aus wird nichts geschrieben; die zuletzt abgelegte Datei bleibt.
-// Nur im Hauptthread.
+﻿/// <summary>Letzten Testlauf für KI-Assistenten nach jedem gemeldeten Lauf je Testprojekt ablegen.</summary>
+/// <remarks>
+/// Letzten Testlauf für KI-Assistenten ablegen (#2409, tests.lastRun; MCP-Werkzeug get_last_tests):
+/// - Nach jedem gemeldeten Lauf (Haken OnReported des Läufers, nach den wackelnden Tests, damit deren Verlauf den
+///   Lauf schon kennt) schreibt das Modul den Lauf je Testprojekt nach
+///   %LOCALAPPDATA%\Atlas\last-tests\&lt;Schlüssel&gt;.json (Format Atlas.Text.TestRunFile, atomar ersetzt), auch nach
+///   Teilläufen, Serien und Läufen beim Speichern. Den Lauf reicht es danach an ANext weiter.
+/// - Dazu gehören die Fundstellen der roten Tests (an der fehlgeschlagenen Anweisung mit tests.failureAtAssert,
+///   #1771), die Dateien der Testunits (veraltete Ergebnisse erkennt der Server an späteren Änderungen), der
+///   Auszug aus dem Protokoll je Test (tests.log, #2168) und die Zahlen der wackelnden Tests (#1773). Neu rot und
+///   wieder grün kommen aus dem Vergleich mit der Datei davor.
+/// - Mit tests.lastRun aus wird nichts geschrieben; die zuletzt abgelegte Datei bleibt.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Tests.Testing.LastRunStore;
 
 interface
 
@@ -30,6 +31,7 @@ type
   private
     FNext: TAtlasTestsReportedProc;
     FFlakyFor: TAtlasTestFlakyFor;
+    /// <summary>Lauf ARun mit dem Ziel ATarget als letzten Lauf des Projekts schreiben.</summary>
     procedure Save(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult);
   public
     /// <summary>ANext bekommt jeden Lauf danach (nil = keiner); AFlakyFor fragt die wackelnden Tests ab.</summary>

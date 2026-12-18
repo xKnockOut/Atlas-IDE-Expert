@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Tests.Testing.Projects;
-
-// Testprojekte der Projektgruppe finden und bei mehreren wählen (#69, #585):
-// Ein Projekt ist ein Testprojekt, wenn seine Hauptdatei DUnitX.TestFramework
-// verwendet. Bei mehreren Kandidaten fragt Atlas einmal in einem
-// Palettenfenster und merkt sich die Wahl für genau diese Kandidaten
-// (Atlas.IDE.Tests.Testing.ProjectChoice). Aus Atlas.IDE.Tests.Testing.Runner gelöst; der
-// Läufer hält nur den Zustand der Läufe. Nur im Hauptthread verwenden.
+﻿/// <summary>Testprojekte der Projektgruppe finden und bei mehreren eines wählen.</summary>
+/// <remarks>
+/// Testprojekte der Projektgruppe finden und bei mehreren wählen (#69, #585):
+/// Ein Projekt ist ein Testprojekt, wenn seine Hauptdatei DUnitX.TestFramework
+/// verwendet. Bei mehreren Kandidaten fragt Atlas einmal in einem
+/// Palettenfenster und merkt sich die Wahl für genau diese Kandidaten
+/// (Atlas.IDE.Tests.Testing.ProjectChoice). Aus Atlas.IDE.Tests.Testing.Runner gelöst; der
+/// Läufer hält nur den Zustand der Läufe. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Tests.Testing.Projects;
 
 interface
 
@@ -21,6 +22,7 @@ type
 
   TAtlasIdeTestProjects = class
   private
+    /// <summary>Datei der gemerkten Wahl unter %LOCALAPPDATA%\Atlas.</summary>
     class function ChoiceFile: string; static;
     /// <summary>Wahl AChosen aus AFiles merken und AThen mit dem Projekt rufen; ohne offenes Projekt eine Meldung.
     /// </summary>

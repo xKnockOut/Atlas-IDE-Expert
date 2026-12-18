@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Tests.Testing.ExplorerTicker;
-
-// Zeitgeber des Fensters „Atlas-Tests“ (#1776): folgt dem Läufer (Lauf beginnt
-// bzw. endet, neuer Bericht), solange das Fenster zu sehen ist, und liest das
-// Fenster beim nächsten Takt neu, wenn es dazu aufgefordert wurde (Lauf
-// gemeldet, Unit gespeichert). Ohne Fenster hält er an. Er lebt nur so lange
-// wie dieses Objekt; danach erreicht kein Takt mehr den Besitzer. Takt und
-// Fenster kommen über TAtlasTestsHost (IAtlasTestsIde.NewTicker,
-// IAtlasTestsExplorerWindow). Nur im Hauptthread.
+﻿/// <summary>Zeitgeber des Fensters „Atlas-Tests“: folgt dem Läufer und liest das Fenster bei Bedarf neu.</summary>
+/// <remarks>
+/// Zeitgeber des Fensters „Atlas-Tests“ (#1776): folgt dem Läufer (Lauf beginnt
+/// bzw. endet, neuer Bericht), solange das Fenster zu sehen ist, und liest das
+/// Fenster beim nächsten Takt neu, wenn es dazu aufgefordert wurde (Lauf
+/// gemeldet, Unit gespeichert). Ohne Fenster hält er an. Er lebt nur so lange
+/// wie dieses Objekt; danach erreicht kein Takt mehr den Besitzer. Takt und
+/// Fenster kommen über TAtlasTestsHost (IAtlasTestsIde.NewTicker,
+/// IAtlasTestsExplorerWindow). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Tests.Testing.ExplorerTicker;
 
 interface
 
@@ -27,6 +28,8 @@ type
     FVersion: Integer;
     FOnReload: TProc;
     FOnBusy: TProc<Boolean>;
+    /// <summary>Takt: ohne Fenster nichts; sonst bei neuem Stand des Läufers bzw. Aufforderung das Fenster neu
+    /// lesen.</summary>
     procedure Tick;
   public
     /// <summary>ATests gehört dem Aufrufer und lebt länger. AOnReload liest das Fenster neu, AOnBusy zeigt einen
@@ -38,7 +41,9 @@ type
     /// <summary>Das Fenster wurde gerade neu gelesen: nicht mehr veraltet, Stand des Läufers gesehen. Liefert, ob
     /// der Läufer gerade läuft.</summary>
     function Synced: Boolean;
+    /// <summary>Zeitgeber starten.</summary>
     procedure Start;
+    /// <summary>Zeitgeber anhalten.</summary>
     procedure Stop;
   end;
 

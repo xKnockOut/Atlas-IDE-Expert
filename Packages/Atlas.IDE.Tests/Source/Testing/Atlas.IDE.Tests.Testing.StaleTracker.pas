@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Tests.Testing.StaleTracker;
-
-// Veraltete Testergebnisse in der IDE (#1770, tests.stale):
-// - Nach jedem gemeldeten Lauf (Haken OnReported des Läufers) merkt sich das
-//   Modul je Test den Stand des Rumpfs aus dem Text der Testunit (Puffer der
-//   IDE, sonst Platte), mit tests.stale.units auch die Prüfsummen der Units,
-//   die die Testunit verwendet und die das Testprojekt kennt
-//   (Atlas.IDE.Tests.Testing.Stale).
-// - Die Code Lens fragt nach jedem Lesen ihrer Unit, welche Tests veraltet
-//   sind (StaleIn).
-// - „Veraltete Tests ausführen“ (Run) führt die Tests aus, deren Stand
-//   abweicht; haben mehrere Testprojekte veraltete Tests, zuerst das aktive.
+﻿/// <summary>Veraltete Testergebnisse in der IDE: Stände nach jedem Lauf merken und für die Code Lens prüfen.</summary>
+/// <remarks>
+/// Veraltete Testergebnisse in der IDE (#1770, tests.stale):
+/// - Nach jedem gemeldeten Lauf (Haken OnReported des Läufers) merkt sich das
+///   Modul je Test den Stand des Rumpfs aus dem Text der Testunit (Puffer der
+///   IDE, sonst Platte), mit tests.stale.units auch die Prüfsummen der Units,
+///   die die Testunit verwendet und die das Testprojekt kennt
+///   (Atlas.IDE.Tests.Testing.Stale).
+/// - Die Code Lens fragt nach jedem Lesen ihrer Unit, welche Tests veraltet
+///   sind (StaleIn).
+/// - „Veraltete Tests ausführen“ (Run) führt die Tests aus, deren Stand
+///   abweicht; haben mehrere Testprojekte veraltete Tests, zuerst das aktive.</remarks>
+unit Atlas.IDE.Tests.Testing.StaleTracker;
 
 interface
 

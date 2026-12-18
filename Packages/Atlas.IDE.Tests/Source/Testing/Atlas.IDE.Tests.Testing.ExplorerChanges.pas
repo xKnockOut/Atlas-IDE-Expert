@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Tests.Testing.ExplorerChanges;
-
-// Vergleich zum letzten Lauf im Fenster „Atlas-Tests“ (#2404, tests.runChanges):
-// - Marken der Zeilen („neu rot“, „wieder grün“, „geändert“, „neu“) und Texte der Zeile in den Einzelheiten
-//   („neu rot, war grün um 11:02“) aus den Texten des Moduls.
-// - Kopfzeile mit den Zahlen je Einteilung und ihren Filtern; ohne Vergleich (erster Lauf, Einstellung aus) gibt es
-//   sie nicht.
-// - Zahl der neu roten Tests für die Statusleiste.
-// Nur im Hauptthread.
+﻿/// <summary>Vergleich zum letzten Lauf im Fenster „Atlas-Tests“: Marken, Texte und Kopfzeile mit den Zahlen.</summary>
+/// <remarks>
+/// Vergleich zum letzten Lauf im Fenster „Atlas-Tests“ (#2404, tests.runChanges):
+/// - Marken der Zeilen („neu rot“, „wieder grün“, „geändert“, „neu“) und Texte der Zeile in den Einzelheiten
+///   („neu rot, war grün um 11:02“) aus den Texten des Moduls.
+/// - Kopfzeile mit den Zahlen je Einteilung und ihren Filtern; ohne Vergleich (erster Lauf, Einstellung aus) gibt es
+///   sie nicht.
+/// - Zahl der neu roten Tests für die Statusleiste.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Tests.Testing.ExplorerChanges;
 
 interface
 

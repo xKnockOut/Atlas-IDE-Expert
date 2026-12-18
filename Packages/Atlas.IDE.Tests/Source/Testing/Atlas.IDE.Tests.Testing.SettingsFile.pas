@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Tests.Testing.SettingsFile;
-
-// Die atlas.json eines Testprojekts oder einer Testunit, ohne VCL und Open Tools API, auch unter FPC prüfbar:
-// Die Einstellungen des Projekts (tests.benchmark.category, tests.traces.*) liest das Plugin selbst aus der
-// nächsten atlas.json über der Datei, so wie es der Server tut.
+﻿/// <summary>Die atlas.json eines Testprojekts oder einer Testunit, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Die atlas.json eines Testprojekts oder einer Testunit, ohne VCL und Open Tools API, auch unter FPC prüfbar:
+/// Die Einstellungen des Projekts (tests.benchmark.category, tests.traces.*) liest das Plugin selbst aus der
+/// nächsten atlas.json über der Datei, so wie es der Server tut.</remarks>
+unit Atlas.IDE.Tests.Testing.SettingsFile;
 
 interface
 

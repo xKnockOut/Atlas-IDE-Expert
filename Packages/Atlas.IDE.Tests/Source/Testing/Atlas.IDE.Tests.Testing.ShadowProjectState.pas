@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Tests.Testing.ShadowProjectState;
-
-// Was das Schattenprojekt des Mutationslaufs (#1460) vom Lauf braucht
-// (TAtlasIdeMutationShadowSetup), und die Fabrik, über die der Lauf
-// (Atlas.IDE.Tests.Testing.MutationRun) es bekommt. Das Schattenprojekt selbst steht in
-// Atlas.IDE.Tests.Testing.ShadowProject; die Komposition des Moduls
-// gibt die Fabrik an den Lauf. Nur im Hauptthread verwenden.
+﻿/// <summary>Was das Schattenprojekt vom Mutationslauf braucht, und die Fabrik, über die der Lauf es bekommt.</summary>
+/// <remarks>
+/// Was das Schattenprojekt des Mutationslaufs (#1460) vom Lauf braucht
+/// (TAtlasIdeMutationShadowSetup), und die Fabrik, über die der Lauf
+/// (Atlas.IDE.Tests.Testing.MutationRun) es bekommt. Das Schattenprojekt selbst steht in
+/// Atlas.IDE.Tests.Testing.ShadowProject; die Komposition des Moduls
+/// gibt die Fabrik an den Lauf. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Tests.Testing.ShadowProjectState;
 
 interface
 
@@ -26,7 +27,9 @@ type
     FAlive: Boolean;
     FCancelled: Boolean;
   public
+    /// <summary>Lebt der Lauf noch?</summary>
     property Alive: Boolean read FAlive write FAlive;
+    /// <summary>Wurde der Lauf abgebrochen?</summary>
     property Cancelled: Boolean read FCancelled write FCancelled;
   end;
 

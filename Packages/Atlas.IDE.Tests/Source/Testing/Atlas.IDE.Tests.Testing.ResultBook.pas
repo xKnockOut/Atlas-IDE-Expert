@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Tests.Testing.ResultBook;
-
-// Das Ergebnisbuch der Testläufe einer Sitzung (#69, #2397), ohne VCL und Open Tools API, auch unter FPC prüfbar:
-// - Die Ergebnisse je Test (voller Name) aller Läufe, für Code Lens, Fenster „Atlas-Tests“ und Probleme: Ein Lauf
-//   einzelner Tests lässt die übrigen stehen, ein neues Ergebnis ersetzt das alte.
-// - Die hängenden Tests je Testprojekt (Atlas.IDE.Tests.Testing.Hang): Ein Test hängt, bis er ein Ergebnis hat; ein
-//   Lauf ohne ihn (Rest-Lauf) lässt die Marke stehen.
-// - Die zuletzt fehlgeschlagenen Tests je Testprojekt für „Fehlgeschlagene erneut ausführen“.
-// - Die Dauer des letzten Laufs aller Tests je Testprojekt: Daran misst „Zuletzt rote zuerst“ (#2401), ob sich ein
-//   kurzer Lauf vorab lohnt.
-// Der Läufer (Atlas.IDE.Tests.Testing.Runner) und der Bericht (Atlas.IDE.Tests.Testing.Report) schreiben hinein, die
-// Fenster lesen. Testprojekte unterscheiden sich im Pfad ohne Beachtung der Schreibweise.
+﻿/// <summary>Das Ergebnisbuch der Testläufe einer Sitzung: Ergebnisse je Test und hängende Tests je
+/// Testprojekt.</summary>
+/// <remarks>
+/// Das Ergebnisbuch der Testläufe einer Sitzung (#69, #2397), ohne VCL und Open Tools API, auch unter FPC prüfbar:
+/// - Die Ergebnisse je Test (voller Name) aller Läufe, für Code Lens, Fenster „Atlas-Tests“ und Probleme: Ein Lauf
+///   einzelner Tests lässt die übrigen stehen, ein neues Ergebnis ersetzt das alte.
+/// - Die hängenden Tests je Testprojekt (Atlas.IDE.Tests.Testing.Hang): Ein Test hängt, bis er ein Ergebnis hat; ein
+///   Lauf ohne ihn (Rest-Lauf) lässt die Marke stehen.
+/// - Die zuletzt fehlgeschlagenen Tests je Testprojekt für „Fehlgeschlagene erneut ausführen“.
+/// - Die Dauer des letzten Laufs aller Tests je Testprojekt: Daran misst „Zuletzt rote zuerst“ (#2401), ob sich ein
+///   kurzer Lauf vorab lohnt.
+/// Der Läufer (Atlas.IDE.Tests.Testing.Runner) und der Bericht (Atlas.IDE.Tests.Testing.Report) schreiben hinein, die
+/// Fenster lesen. Testprojekte unterscheiden sich im Pfad ohne Beachtung der Schreibweise.</remarks>
+unit Atlas.IDE.Tests.Testing.ResultBook;
 
 interface
 
@@ -34,6 +36,7 @@ type
     /// <summary>Tests aus ACases haben ein Ergebnis: Sie hängen nicht mehr.</summary>
     procedure ForgetAnswered(const AKey: string; const ACases: TArray<TTestCaseResult>);
   public
+    /// <summary>Leeres Ergebnisbuch anlegen.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Ergebnisse ACases eines Laufs im Testprojekt AProject übernehmen; ein Test mit Ergebnis hängt nicht

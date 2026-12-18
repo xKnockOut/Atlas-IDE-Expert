@@ -1,19 +1,22 @@
-﻿unit Atlas.IDE.Tests.Testing.ExeRun;
-
-// Die Test-EXE eines Testprojekts ausführen und einsammeln, was sie hinterlässt (#69), aus
-// Atlas.IDE.Tests.Testing.Runner gelöst; läuft im Thread des Laufs:
-// - Mit --exitbehavior:Continue --xmlfile:<temp> [--run:…] über den Prozessläufer der Versionsverwaltung (Zeitlimit des
-//   Laufs, Abbruch beim Entladen); passen die Namen nicht in --run (zu lang, ein Komma im Namen, #2400), stehen sie in
-//   einer Datei neben dem Bericht (--runlist, ein Name je Zeile). Danach liest der Lauf den Bericht, die letzten
-//   Zeilen der Ausgabe und den Leckbericht am Programmende (FastMM, Datei neben der EXE, bzw. die Ausgabe) und löscht
-//   die Temp-Dateien.
-// - Protokoll je Test (tests.log, #2168): Die leere Seitendatei neben dem Bericht legt der Lauf vor dem Start an
-//   (Atlas.IDE.Tests.Testing.Log); ist der Atlas-Logger im Testprojekt eingetragen, schreibt er hinein.
-// - Zeitgrenze je Test (tests.testTimeoutSec, #2397): Während die EXE läuft, fragt eine Wache die Seitendatei im Takt
-//   ab (Atlas.IDE.Tests.Testing.Hang). Ist derselbe Test länger offen als die Grenze, beendet der Lauf die EXE; der
-//   Hänger steht in der Ausgabe.
-// - Abbruch von außen (ACancel, z. B. „Rest abbrechen“ bei „Zuletzt rote zuerst“, #2401): Der Lauf beendet die EXE,
-//   sobald ACancel True liefert; Hung bleibt False.
+﻿/// <summary>Die Test-EXE eines Testprojekts ausführen und einsammeln, was sie hinterlässt; läuft im Thread des
+/// Laufs.</summary>
+/// <remarks>
+/// Die Test-EXE eines Testprojekts ausführen und einsammeln, was sie hinterlässt (#69), aus
+/// Atlas.IDE.Tests.Testing.Runner gelöst; läuft im Thread des Laufs:
+/// - Mit --exitbehavior:Continue --xmlfile:&lt;temp&gt; [--run:…] über den Prozessläufer der Versionsverwaltung
+/// (Zeitlimit des
+///   Laufs, Abbruch beim Entladen); passen die Namen nicht in --run (zu lang, ein Komma im Namen, #2400), stehen sie in
+///   einer Datei neben dem Bericht (--runlist, ein Name je Zeile). Danach liest der Lauf den Bericht, die letzten
+///   Zeilen der Ausgabe und den Leckbericht am Programmende (FastMM, Datei neben der EXE, bzw. die Ausgabe) und löscht
+///   die Temp-Dateien.
+/// - Protokoll je Test (tests.log, #2168): Die leere Seitendatei neben dem Bericht legt der Lauf vor dem Start an
+///   (Atlas.IDE.Tests.Testing.Log); ist der Atlas-Logger im Testprojekt eingetragen, schreibt er hinein.
+/// - Zeitgrenze je Test (tests.testTimeoutSec, #2397): Während die EXE läuft, fragt eine Wache die Seitendatei im Takt
+///   ab (Atlas.IDE.Tests.Testing.Hang). Ist derselbe Test länger offen als die Grenze, beendet der Lauf die EXE; der
+///   Hänger steht in der Ausgabe.
+/// - Abbruch von außen (ACancel, z. B. „Rest abbrechen“ bei „Zuletzt rote zuerst“, #2401): Der Lauf beendet die EXE,
+///   sobald ACancel True liefert; Hung bleibt False.</remarks>
+unit Atlas.IDE.Tests.Testing.ExeRun;
 
 interface
 

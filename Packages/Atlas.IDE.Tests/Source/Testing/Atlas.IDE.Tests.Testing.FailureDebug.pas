@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Tests.Testing.FailureDebug;
-
-// „Debuggen bis zum Fehlschlag“ (#2403) in der IDE, der Teil nach der Zielzeile (Atlas.IDE.Tests.Testing.FailureBreak):
-// - Start: Atlas sagt, wenn der Haltepunkt an der ersten Anweisung steht (Ergebnis veraltet bzw. ohne Zeile), und
-//   startet nur diesen Test bzw. Fall im Debugger (Atlas.IDE.Tests.Testing.Debugger); der einmalige Haltepunkt
-//   liegt auf der Zielzeile, bei einer Ausnahme in der Datei der obersten eigenen Stapelzeile. Er setzt keinen
-//   zweiten, wo schon einer des Benutzers steht, und verschwindet nach dem Halt, am Ende und beim Abbruch.
-// - OwnUnits: die Units des Testprojekts einer Testunit, für den Stapel einer Ausnahme; die Marke der Code Lens
-//   fragt erst danach, wenn ein Test mit einer Ausnahme rot ist.
-// - Wire: der Eintrag „Debuggen bis zum Fehlschlag (Zeile N)“ im Kontextmenü des Baums im Fenster „Atlas-Tests“ zum
-//   gewählten roten Test; er fehlt, wenn „Test debuggen“ aus ist.
-// Nur im Hauptthread.
+﻿/// <summary>„Debuggen bis zum Fehlschlag“ in der IDE: Start des Tests mit dem Haltepunkt an der Zielzeile.</summary>
+/// <remarks>
+/// „Debuggen bis zum Fehlschlag“ (#2403) in der IDE, der Teil nach der Zielzeile
+/// (Atlas.IDE.Tests.Testing.FailureBreak):
+/// - Start: Atlas sagt, wenn der Haltepunkt an der ersten Anweisung steht (Ergebnis veraltet bzw. ohne Zeile), und
+///   startet nur diesen Test bzw. Fall im Debugger (Atlas.IDE.Tests.Testing.Debugger); der einmalige Haltepunkt
+///   liegt auf der Zielzeile, bei einer Ausnahme in der Datei der obersten eigenen Stapelzeile. Er setzt keinen
+///   zweiten, wo schon einer des Benutzers steht, und verschwindet nach dem Halt, am Ende und beim Abbruch.
+/// - OwnUnits: die Units des Testprojekts einer Testunit, für den Stapel einer Ausnahme; die Marke der Code Lens
+///   fragt erst danach, wenn ein Test mit einer Ausnahme rot ist.
+/// - Wire: der Eintrag „Debuggen bis zum Fehlschlag (Zeile N)“ im Kontextmenü des Baums im Fenster „Atlas-Tests“ zum
+///   gewählten roten Test; er fehlt, wenn „Test debuggen“ aus ist.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Tests.Testing.FailureDebug;
 
 interface
 

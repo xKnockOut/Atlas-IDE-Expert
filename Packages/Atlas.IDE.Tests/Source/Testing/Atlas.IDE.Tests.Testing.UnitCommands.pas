@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Tests.Testing.UnitCommands;
-
-// Befehle des Moduls Tests rund um Testunits:
-// - „Tests dieser Unit ausführen“ im Kontextmenü der Projektverwaltung
-//   (#1817): Testunits der gewählten Units nach Namen in der Projektgruppe,
-//   nur solche mit Fixtures; ohne eine meldet das Modul es in der
-//   Meldungsansicht.
-// - Assistent „DUnitX-Testunit zu Unit …“ in Datei › Neu › Weitere (#1821):
-//   Unit der Projektgruppe wählen, die Unit im Editor vorgewählt; angelegt wie
-//   „Zur Testunit wechseln“ von Base.
-// Anmeldung und Sichtbarkeit regelt Atlas.IDE.Tests.Shell.Composition. Nur im
-// Hauptthread.
+﻿/// <summary>Befehle des Moduls Tests rund um Testunits: Tests einer Unit ausführen und Testunit anlegen.</summary>
+/// <remarks>
+/// Befehle des Moduls Tests rund um Testunits:
+/// - „Tests dieser Unit ausführen“ im Kontextmenü der Projektverwaltung
+///   (#1817): Testunits der gewählten Units nach Namen in der Projektgruppe,
+///   nur solche mit Fixtures; ohne eine meldet das Modul es in der
+///   Meldungsansicht.
+/// - Assistent „DUnitX-Testunit zu Unit …“ in Datei › Neu › Weitere (#1821):
+///   Unit der Projektgruppe wählen, die Unit im Editor vorgewählt; angelegt wie
+///   „Zur Testunit wechseln“ von Base.
+/// Anmeldung und Sichtbarkeit regelt Atlas.IDE.Tests.Shell.Composition. Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Tests.Testing.UnitCommands;
 
 interface
 

@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Tests.Testing.ProjectChoice;
-
-// Gemerkte Wahl des Testprojekts (#585): Gehört eine Testunit zu mehreren
-// Testprojekten der Projektgruppe (oder gibt es ohne Testunit mehrere),
-// fragt Atlas einmal und merkt sich die Wahl für genau diese Kandidaten.
-// Ohne VCL und Open Tools API; das Fragen macht die IDE-Schicht.
-// - Schlüssel: die Dateien der Kandidaten klein, sortiert, mit „|“ verbunden;
-//   dieselbe Auswahl fragt nicht wieder, eine andere (neues Testprojekt in
-//   der Gruppe) schon.
-// - Datei %LOCALAPPDATA%\Atlas\test-projects.json, Format 1 (UTF-8):
-//     {"format": 1, "choices": [{"candidates": "c:\\a.dproj|c:\\b.dproj",
-//       "project": "C:\\b.dproj"}]}
-//   Neueste Wahl zuerst, höchstens cMaxEntries; ein höheres Format bleibt
-//   unangetastet. Lesen und Schreiben über TAtlasDataFile:
-//   atomar ersetzt (kein Löschen und Umbenennen), eine unbrauchbare Datei
-//   liegt danach als .defekt daneben, eine gesperrte wird nicht überschrieben.
+﻿/// <summary>Gemerkte Wahl des Testprojekts bei mehreren Kandidaten, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Gemerkte Wahl des Testprojekts (#585): Gehört eine Testunit zu mehreren
+/// Testprojekten der Projektgruppe (oder gibt es ohne Testunit mehrere),
+/// fragt Atlas einmal und merkt sich die Wahl für genau diese Kandidaten.
+/// Ohne VCL und Open Tools API; das Fragen macht die IDE-Schicht.
+/// - Schlüssel: die Dateien der Kandidaten klein, sortiert, mit „|“ verbunden;
+///   dieselbe Auswahl fragt nicht wieder, eine andere (neues Testprojekt in
+///   der Gruppe) schon.
+/// - Datei %LOCALAPPDATA%\Atlas\test-projects.json, Format 1 (UTF-8):
+///     {"format": 1, "choices": [{"candidates": "c:\\a.dproj|c:\\b.dproj",
+///       "project": "C:\\b.dproj"}]}
+///   Neueste Wahl zuerst, höchstens cMaxEntries; ein höheres Format bleibt
+///   unangetastet. Lesen und Schreiben über TAtlasDataFile:
+///   atomar ersetzt (kein Löschen und Umbenennen), eine unbrauchbare Datei
+///   liegt danach als .defekt daneben, eine gesperrte wird nicht überschrieben.</remarks>
+unit Atlas.IDE.Tests.Testing.ProjectChoice;
 
 interface
 
@@ -47,6 +48,7 @@ type
     /// gesperrter. Ergebnis Kept: vorhanden, aber nicht gelesen; dann nicht speichern.</summary>
     class function Load(const AFile: string; out AChoices: TArray<TAtlasTestProjectChoice>): TAtlasDataLoad;
       overload; static;
+    /// <summary>Gemerkte Wahl aus AFile; leer ohne Datei oder bei unbrauchbarer.</summary>
     class function Load(const AFile: string): TArray<TAtlasTestProjectChoice>; overload; static;
     /// <summary>Ersetzt die Datei atomar; False bei Fehler (einmal protokolliert), bei höherem Format der
     /// vorhandenen oder wenn sie gerade nicht lesbar ist.</summary>

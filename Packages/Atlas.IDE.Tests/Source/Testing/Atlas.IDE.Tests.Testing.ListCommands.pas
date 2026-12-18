@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Tests.Testing.ListCommands;
-
-// Testlisten im Fenster „Atlas-Tests“ (#2167, tests.lists) in der IDE:
-// - Listen des gewählten Testprojekts: „im Projekt“ aus atlas.json neben der
-//   .dproj (Schlüssel testLists, für das Team unter Versionsverwaltung) und
-//   „nur für mich“ aus %LOCALAPPDATA%\Atlas\test-lists.json
-//   (Atlas.IDE.Tests.Testing.ListFile), dort auch die zuletzt ausgeführte Liste.
-//   atlas.json wird gezielt geändert (TAtlasJsonText): Kommentare, Reihenfolge
-//   und Kodierung bleiben.
-// - Reiter, Kopfzeile und Menüs (IAtlasTestsExplorerView des Fensters); im Reiter einer
-//   Liste zeigt der Baum nur ihre Tests (Atlas.IDE.Tests.Testing.ListView), Filter
-//   und Suche gelten weiter.
-// - Ausführen: Kategorie-Regeln als --include/--exclude, sonst die Namen
-//   (TAtlasTestListModel.RunArguments) über den Läufer; aus dem Reiter, der
-//   Palette („Testliste ausführen: <Name>“) und mit tests.lists.runKey die
-//   zuletzt benutzte Liste.
-// Den Stand des Fensters (Testprojekt, Units, Knoten) liefert
-// Atlas.IDE.Tests.Testing.ExplorerController über Connect; es findet die Listen über Instance.
-// Nur im Hauptthread.
+﻿/// <summary>Testlisten im Fenster „Atlas-Tests“ in der IDE: laden, speichern, bearbeiten und ausführen.</summary>
+/// <remarks>
+/// Testlisten im Fenster „Atlas-Tests“ (#2167, tests.lists) in der IDE:
+/// - Listen des gewählten Testprojekts: „im Projekt“ aus atlas.json neben der
+///   .dproj (Schlüssel testLists, für das Team unter Versionsverwaltung) und
+///   „nur für mich“ aus %LOCALAPPDATA%\Atlas\test-lists.json
+///   (Atlas.IDE.Tests.Testing.ListFile), dort auch die zuletzt ausgeführte Liste.
+///   atlas.json wird gezielt geändert (TAtlasJsonText): Kommentare, Reihenfolge
+///   und Kodierung bleiben.
+/// - Reiter, Kopfzeile und Menüs (IAtlasTestsExplorerView des Fensters); im Reiter einer
+///   Liste zeigt der Baum nur ihre Tests (Atlas.IDE.Tests.Testing.ListView), Filter
+///   und Suche gelten weiter.
+/// - Ausführen: Kategorie-Regeln als --include/--exclude, sonst die Namen
+///   (TAtlasTestListModel.RunArguments) über den Läufer; aus dem Reiter, der
+///   Palette („Testliste ausführen: &lt;Name&gt;“) und mit tests.lists.runKey die
+///   zuletzt benutzte Liste.
+/// Den Stand des Fensters (Testprojekt, Units, Knoten) liefert
+/// Atlas.IDE.Tests.Testing.ExplorerController über Connect; es findet die Listen über Instance.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Tests.Testing.ListCommands;
 
 interface
 
@@ -53,23 +54,42 @@ type
     FLastRun: string;
     FCurrent: Integer;
     FLoadedAt: UInt64;
+    /// <summary>Listen des Testprojekts AProject laden; der gewählte Reiter bleibt über den Namen.</summary>
     procedure Load(const AProject: string);
+    /// <summary>Eigene Listen ALists und die zuletzt ausgeführte ALastRun des Projekts aus der Ablage „nur für
+    /// mich“.</summary>
     procedure LoadPersonal(out ALists: TAtlasTestLists; out ALastRun: string);
+    /// <summary>Listen „im Projekt“ in die atlas.json des Projekts schreiben; False bei Fehler.</summary>
     function SaveProject: Boolean;
+    /// <summary>Listen „nur für mich“ in die eigene Ablage schreiben; False bei Fehler.</summary>
     function SavePersonal: Boolean;
+    /// <summary>Listen der Ablage AStore schreiben; False ohne Projekt oder bei Fehler.</summary>
     function Save(AStore: TAtlasTestListStore): Boolean;
+    /// <summary>Listen neu zeigen und OnChanged melden.</summary>
     procedure Changed;
+    /// <summary>Reiter und Kopfzeile der Listen im Fenster setzen, wenn es angelegt ist.</summary>
     procedure ShowLists;
+    /// <summary>Vergebene Namen außer dem der Liste AExcept.</summary>
     function Taken(AExcept: Integer): TArray<string>;
+    /// <summary>Liste AList im Dialog bearbeiten; ANew: neue Liste. False bei Abbruch.</summary>
     function Edit(var AList: TAtlasTestList; ANew: Boolean; AExcept: Integer): Boolean;
+    /// <summary>Namen der gewählten Knoten und ihre Quelle ASource.</summary>
     function SelectedNames(out ASource: TAtlasTestListSource): TArray<string>;
+    /// <summary>Reiter AIndex gewählt: merken und OnChanged melden.</summary>
     procedure TabChosen(AIndex: Integer);
+    /// <summary>Neue Liste im Dialog anlegen und speichern.</summary>
     procedure NewList;
+    /// <summary>Liste AIndex im Dialog bearbeiten und speichern.</summary>
     procedure EditList(AIndex: Integer);
+    /// <summary>Kopie der Liste AIndex anlegen und speichern.</summary>
     procedure Duplicate(AIndex: Integer);
+    /// <summary>Liste AIndex nach Rückfrage löschen.</summary>
     procedure DeleteList(AIndex: Integer);
+    /// <summary>Gewählte Knoten zur festen Liste AIndex hinzufügen.</summary>
     procedure AddTo(AIndex: Integer);
+    /// <summary>Gewählte Knoten aus der aktuellen festen Liste entfernen.</summary>
     procedure RemoveSelected;
+    /// <summary>Tests der Liste AIndex ausführen und sie als zuletzt ausgeführte merken.</summary>
     procedure Run(AIndex: Integer);
   public
     /// <summary>ATests gehört dem Aufrufer und lebt länger. Das Objekt ist bis zu seiner Freigabe Instance.

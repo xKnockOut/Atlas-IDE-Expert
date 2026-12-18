@@ -1,41 +1,42 @@
-﻿unit Atlas.IDE.Tests.Testing.Runner;
-
-// DUnitX-Tests aus der IDE ausführen (#69).
-// - Testprojekt: das Projekt einer Testunit (Code Lens), sonst das aktive,
-//   wenn seine Hauptdatei DUnitX.TestFramework verwendet, sonst das einzige
-//   solche Projekt der Projektgruppe. Gibt es mehrere Kandidaten (die
-//   Testunit steht in mehreren Testprojekten, oder die Gruppe hat mehrere),
-//   fragt Atlas einmal in einem Palettenfenster und merkt sich die Wahl für
-//   genau diese Kandidaten (Atlas.IDE.Tests.Testing.ProjectChoice, #585).
-//   Konfiguration, Plattform und Test-EXE (Zielname) kommen aus dem
-//   Testprojekt; Atlas nimmt nicht Win32 an.
-// - Mit „Vor den Tests bauen“ (TestsBuildFirst) baut der Haken OnBuild das
-//   Testprojekt vorher (make über IOTAProjectBuilder, #261); ohne ihn oder
-//   ohne Einstellung läuft die vorhandene EXE ohne Compiler.
-// - Die EXE läuft unsichtbar in einem eigenen Thread (Atlas.IDE.Tests.Testing.ExeRun: Prozessläufer der
-//   Versionsverwaltung mit Zeitlimit und Abbruch beim Entladen, Protokoll je Test #2168, Zeitgrenze je Test #2397)
-//   mit --exitbehavior:Continue --xmlfile:<temp> [--run:…]; das Ergebnis kommt über TAtlasMainThread zurück.
-// - Das Ende des Laufs meldet der Bericht (Report, Atlas.IDE.Tests.Testing.Report): fehlgeschlagene Tests als
-//   Probleme (Haken Report.OnProblems), Zusammenfassung und Zeilen in der Meldungsansicht, Projekt-Zusammenfassung
-//   (Report.OnFinished), Stand je Test für die Code Lens (Report.TallyOf), Lecks (#1774) und der Hänger nach der
-//   Zeitgrenze je Test (Report.HungOf, #2397). Nach jedem gemeldeten Lauf ruft er Report.OnReported (Stand der Tests
-//   für veraltete Ergebnisse, #1770, Atlas.IDE.Tests.Testing.StaleTracker); das Ende geht an die Ausgabe (Ended,
-//   #2467: Fenster „Atlas-Tests“ bei Fehlschlägen).
-// - Nach einem Build des Benutzers ruft die Composition BuildFinished mit der
-//   Bewertung aus #530 (Atlas.Plugin.Build.Verdict); mit „Tests nach dem Build“
-//   laufen dann die Tests des gebauten Testprojekts (ohne erneut zu bauen).
-// - Für „Test debuggen“ (#585, Atlas.IDE.Tests.Testing.Debugger): Projektwahl, Ziel,
-//   Build vorab, Sperre während der Sitzung (Debugging) und das Ergebnis aus
-//   dem XML-Bericht des Laufs im Debugger (ReportRun).
-// - Zuletzt rote Tests zuerst (tests.failedFirst, #2401): Bei „Alle Tests“ läuft erst ein kurzer Lauf nur mit den
-//   zuletzt roten Tests, danach der Rest (Report.BeginAll, Report.RestNames, Atlas.IDE.Tests.Testing.FailedFirst);
-//   Report.CancelRest beendet den Rest. Läufe einzelner Tests, Serien und Tests beim Speichern bleiben ein Lauf.
-// - Hängt ein Test (#2397), führt RunRest alle Tests ohne ihn aus. Das gilt auch für Läufe aus Serie, Testlisten
-//   und Tests beim Speichern.
-// - RunQuiet (#1775, Tests beim Speichern): Lauf im Hintergrund ohne Frage
-//   nach dem Testprojekt und ohne Zeilen in der Meldungsansicht; die Ausgabe
-//   (Atlas.IDE.Tests.Testing.Output) merkt sie und meldet das Ende.
-// Haken statt Imports: Der Build ist ein anderes Feature; die Composition verbindet es.
+﻿/// <summary>DUnitX-Tests aus der IDE ausführen: Testprojekt wählen, bauen, ausführen und das Ergebnis melden.</summary>
+/// <remarks>
+/// DUnitX-Tests aus der IDE ausführen (#69).
+/// - Testprojekt: das Projekt einer Testunit (Code Lens), sonst das aktive,
+///   wenn seine Hauptdatei DUnitX.TestFramework verwendet, sonst das einzige
+///   solche Projekt der Projektgruppe. Gibt es mehrere Kandidaten (die
+///   Testunit steht in mehreren Testprojekten, oder die Gruppe hat mehrere),
+///   fragt Atlas einmal in einem Palettenfenster und merkt sich die Wahl für
+///   genau diese Kandidaten (Atlas.IDE.Tests.Testing.ProjectChoice, #585).
+///   Konfiguration, Plattform und Test-EXE (Zielname) kommen aus dem
+///   Testprojekt; Atlas nimmt nicht Win32 an.
+/// - Mit „Vor den Tests bauen“ (TestsBuildFirst) baut der Haken OnBuild das
+///   Testprojekt vorher (make über IOTAProjectBuilder, #261); ohne ihn oder
+///   ohne Einstellung läuft die vorhandene EXE ohne Compiler.
+/// - Die EXE läuft unsichtbar in einem eigenen Thread (Atlas.IDE.Tests.Testing.ExeRun: Prozessläufer der
+///   Versionsverwaltung mit Zeitlimit und Abbruch beim Entladen, Protokoll je Test #2168, Zeitgrenze je Test #2397)
+///   mit --exitbehavior:Continue --xmlfile:&lt;temp&gt; [--run:…]; das Ergebnis kommt über TAtlasMainThread zurück.
+/// - Das Ende des Laufs meldet der Bericht (Report, Atlas.IDE.Tests.Testing.Report): fehlgeschlagene Tests als
+///   Probleme (Haken Report.OnProblems), Zusammenfassung und Zeilen in der Meldungsansicht, Projekt-Zusammenfassung
+///   (Report.OnFinished), Stand je Test für die Code Lens (Report.TallyOf), Lecks (#1774) und der Hänger nach der
+///   Zeitgrenze je Test (Report.HungOf, #2397). Nach jedem gemeldeten Lauf ruft er Report.OnReported (Stand der Tests
+///   für veraltete Ergebnisse, #1770, Atlas.IDE.Tests.Testing.StaleTracker); das Ende geht an die Ausgabe (Ended,
+///   #2467: Fenster „Atlas-Tests“ bei Fehlschlägen).
+/// - Nach einem Build des Benutzers ruft die Composition BuildFinished mit der
+///   Bewertung aus #530 (Atlas.Plugin.Build.Verdict); mit „Tests nach dem Build“
+///   laufen dann die Tests des gebauten Testprojekts (ohne erneut zu bauen).
+/// - Für „Test debuggen“ (#585, Atlas.IDE.Tests.Testing.Debugger): Projektwahl, Ziel,
+///   Build vorab, Sperre während der Sitzung (Debugging) und das Ergebnis aus
+///   dem XML-Bericht des Laufs im Debugger (ReportRun).
+/// - Zuletzt rote Tests zuerst (tests.failedFirst, #2401): Bei „Alle Tests“ läuft erst ein kurzer Lauf nur mit den
+///   zuletzt roten Tests, danach der Rest (Report.BeginAll, Report.RestNames, Atlas.IDE.Tests.Testing.FailedFirst);
+///   Report.CancelRest beendet den Rest. Läufe einzelner Tests, Serien und Tests beim Speichern bleiben ein Lauf.
+/// - Hängt ein Test (#2397), führt RunRest alle Tests ohne ihn aus. Das gilt auch für Läufe aus Serie, Testlisten
+///   und Tests beim Speichern.
+/// - RunQuiet (#1775, Tests beim Speichern): Lauf im Hintergrund ohne Frage
+///   nach dem Testprojekt und ohne Zeilen in der Meldungsansicht; die Ausgabe
+///   (Atlas.IDE.Tests.Testing.Output) merkt sie und meldet das Ende.
+/// Haken statt Imports: Der Build ist ein anderes Feature; die Composition verbindet es.</remarks>
+unit Atlas.IDE.Tests.Testing.Runner;
 
 interface
 
@@ -81,7 +82,9 @@ type
     FOutput: TAtlasIdeTestsOutput;
     /// <summary>Der Bericht der Läufe und ihr Stand in dieser Sitzung.</summary>
     FReport: TAtlasIdeTestReport;
+    /// <summary>Debugger-Lauf an- bzw. abmelden; eine Änderung erhöht die Version des Stands.</summary>
     procedure SetDebugging(AValue: Boolean);
+    /// <summary>Lauf der Tests ATests im Projekt AProject starten; ABuildFirst: vorher bauen.</summary>
     procedure Start(const AProject: string; const ATests: TArray<string>; ABuildFirst: Boolean);
     /// <summary>Start; mit ASilent ohne Spuren (TAtlasTestTarget.Silent, #2400).</summary>
     procedure StartRun(const AProject: string; const ATests: TArray<string>; ABuildFirst, ASilent: Boolean);
@@ -91,7 +94,10 @@ type
     /// <summary>Alle Tests von AProject: mit tests.failedFirst erst die zuletzt roten, danach der Rest (#2401).
     /// </summary>
     procedure StartAll(const AProject: string; ABuildFirst: Boolean);
+    /// <summary>Test-EXE von ATarget ausführen; fehlt sie, wird der Lauf abgelehnt.</summary>
     procedure Execute(const ATarget: TAtlasTestTarget);
+    /// <summary>Lauf beenden und den Bericht auswerten; beim ersten Teil eines geteilten Laufs folgt der
+    /// Rest.</summary>
     procedure Finish(const ATarget: TAtlasTestTarget; AOutcome: TAtlasVcsOutcome; AExitCode: Integer;
       const AExe: TAtlasTestsExeOutput);
   public
@@ -154,6 +160,7 @@ type
     function Busy: Boolean;
     /// <summary>Zählt jede Änderung von Busy und Ergebnissen (Neuzeichnen der Code Lens).</summary>
     property Version: Integer read FVersion;
+    /// <summary>Haken: vor dem Lauf bauen.</summary>
     property OnBuild: TAtlasTestsBuildFunc read FOnBuild write FOnBuild;
     /// <summary>Der Bericht der Läufe: Haken zu Problemen, Zusammenfassung und Teststand sowie Stand der Läufe dieser
     /// Sitzung (Atlas.IDE.Tests.Testing.Report).</summary>

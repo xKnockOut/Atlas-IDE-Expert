@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Tests.Testing.Leaks;
-
-// Lecks je Test (#1774), ohne VCL und Open Tools API:
-// - Mit Leckmonitor (DUnitX.MemoryLeakMonitor.FastMM4/FastMM5) meldet DUnitX
-//   einen Test, der Speicher nicht freigibt, als Fehlschlag mit
-//   „40 bytes were leaked in the test method“ (TTestResults.LeakBytesOf).
-// - Mit tests.leaks gilt er als bestanden mit Leck: Shown setzt das Ergebnis
-//   auf bestanden und behält LeakBytes. Die Marke wird gelb, Atlas-Probleme
-//   bekommt eine Warnung am Methodenkopf (TAtlasTestRun.LeakProblems).
-// - Ohne tests.leaks bleibt es beim Fehlschlag aus dem Bericht.
-// - Lecks am Programmende (keinem Test zuzuordnen): FastMM4 und FastMM5
-//   schreiben ihren Bericht ohne Meldungsfenster in
-//   <Programm>_MemoryManager_EventLog.txt neben die EXE (LogFileOf). Der
-//   Läufer liest die Datei, wenn der Lauf sie geschrieben hat, sonst die
-//   Ausgabe des Programms; ShutdownSummary fasst den Bericht
-//   (Atlas.Text.LeakReport) zu „TStringList x 2, UnicodeString x 1“
-//   zusammen.
+﻿/// <summary>Lecks je Test ohne VCL: Fehlschlag durch Leck als bestanden mit Leck zeigen.</summary>
+/// <remarks>
+/// Lecks je Test (#1774), ohne VCL und Open Tools API:
+/// - Mit Leckmonitor (DUnitX.MemoryLeakMonitor.FastMM4/FastMM5) meldet DUnitX
+///   einen Test, der Speicher nicht freigibt, als Fehlschlag mit
+///   „40 bytes were leaked in the test method“ (TTestResults.LeakBytesOf).
+/// - Mit tests.leaks gilt er als bestanden mit Leck: Shown setzt das Ergebnis
+///   auf bestanden und behält LeakBytes. Die Marke wird gelb, Atlas-Probleme
+///   bekommt eine Warnung am Methodenkopf (TAtlasTestRun.LeakProblems).
+/// - Ohne tests.leaks bleibt es beim Fehlschlag aus dem Bericht.
+/// - Lecks am Programmende (keinem Test zuzuordnen): FastMM4 und FastMM5
+///   schreiben ihren Bericht ohne Meldungsfenster in
+///   &lt;Programm&gt;_MemoryManager_EventLog.txt neben die EXE (LogFileOf). Der
+///   Läufer liest die Datei, wenn der Lauf sie geschrieben hat, sonst die
+///   Ausgabe des Programms; ShutdownSummary fasst den Bericht
+///   (Atlas.Text.LeakReport) zu „TStringList x 2, UnicodeString x 1“
+///   zusammen.</remarks>
+unit Atlas.IDE.Tests.Testing.Leaks;
 
 interface
 

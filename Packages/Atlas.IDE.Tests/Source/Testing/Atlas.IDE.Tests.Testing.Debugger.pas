@@ -1,26 +1,27 @@
-﻿unit Atlas.IDE.Tests.Testing.Debugger;
-
-// Einzelnen DUnitX-Test im Debugger starten bzw. ohne Debugger ausführen
-// (#585). Auswahl, Filter und Startparameter in Atlas.IDE.Tests.Testing.Debug.
-// Ablauf von „Test debuggen“ (Code Lens, Befehl „Test am Cursor debuggen“,
-// Kontextmenü, Willkommensseite #763):
-// 1. Testprojekt über den Läufer (#69): das Projekt der Testunit, sonst das
-//    aktive bzw. das der Gruppe; bei mehreren fragt Atlas einmal und merkt
-//    sich die Wahl.
-// 2. Bauen (make über den Build-Dienst #261; das Ende meldet der
-//    Ereignisdienst #527). Ohne Build-Dienst baut „Start“ der IDE selbst.
-// 3. Aktives Projekt merken; Startparameter vorübergehend auf
-//    --run:<Namen> --exitbehavior:Continue --xmlfile:<temp> setzen und „Start“
-//    auslösen, beides über die Startprofile (#575, RunTemporary).
-// 4. Mit debug.testBreakAtStart: einmaliger Haltepunkt an der ersten
-//    Anweisung der Methode (nur wenn dort noch keiner steht); beim ersten Halt
-//    entfernt Atlas ihn wieder.
-// 5. Ein Zeitgeber wartet auf den Prozess und auf sein Ende; dann stellt Atlas
-//    Startparameter und aktives Projekt wieder her und meldet das Ergebnis aus
-//    dem XML-Bericht wie „Tests ausführen“. Startet kein Prozess innerhalb von
-//    60 s, stellt Atlas ebenfalls zurück.
-// „Test ausführen“ läuft ohne Debugger über den Läufer (#69).
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Einzelnen DUnitX-Test im Debugger starten bzw. ohne Debugger ausführen: Ablauf in der IDE.</summary>
+/// <remarks>
+/// Einzelnen DUnitX-Test im Debugger starten bzw. ohne Debugger ausführen
+/// (#585). Auswahl, Filter und Startparameter in Atlas.IDE.Tests.Testing.Debug.
+/// Ablauf von „Test debuggen“ (Code Lens, Befehl „Test am Cursor debuggen“,
+/// Kontextmenü, Willkommensseite #763):
+/// 1. Testprojekt über den Läufer (#69): das Projekt der Testunit, sonst das
+///    aktive bzw. das der Gruppe; bei mehreren fragt Atlas einmal und merkt
+///    sich die Wahl.
+/// 2. Bauen (make über den Build-Dienst #261; das Ende meldet der
+///    Ereignisdienst #527). Ohne Build-Dienst baut „Start“ der IDE selbst.
+/// 3. Aktives Projekt merken; Startparameter vorübergehend auf
+///    --run:&lt;Namen&gt; --exitbehavior:Continue --xmlfile:&lt;temp&gt; setzen und „Start“
+///    auslösen, beides über die Startprofile (#575, RunTemporary).
+/// 4. Mit debug.testBreakAtStart: einmaliger Haltepunkt an der ersten
+///    Anweisung der Methode (nur wenn dort noch keiner steht); beim ersten Halt
+///    entfernt Atlas ihn wieder.
+/// 5. Ein Zeitgeber wartet auf den Prozess und auf sein Ende; dann stellt Atlas
+///    Startparameter und aktives Projekt wieder her und meldet das Ergebnis aus
+///    dem XML-Bericht wie „Tests ausführen“. Startet kein Prozess innerhalb von
+///    60 s, stellt Atlas ebenfalls zurück.
+/// „Test ausführen“ läuft ohne Debugger über den Läufer (#69).
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Tests.Testing.Debugger;
 
 interface
 
@@ -63,21 +64,34 @@ type
     FRunningAt: UInt64;
     FPauseAfterMs: UInt64;
     FPaused: Boolean;
+    /// <summary>Takt: je nach Phase den Start oder den laufenden Prozess verfolgen.</summary>
     procedure Tick;
+    /// <summary>Takt beim Start: Prozess läuft im Debugger, ist schon fertig (Bericht da) oder die Wartezeit ist
+    /// um.</summary>
     procedure TickStarting;
+    /// <summary>Takt im Lauf: Endet der Prozess, ist der Lauf beendet.</summary>
     procedure TickRunning;
     /// <summary>Bauen bzw. starten; False mit Grund, wenn es nicht geht (beschäftigt, Plattform, Build abgelehnt).
     /// </summary>
     function Prepare(const AProject: string; out AReason: string): Boolean;
     /// <summary>Build anstossen; False mit Grund, wenn der Build-Dienst ablehnt.</summary>
     function StartBuild(out AReason: string): Boolean;
+    /// <summary>Ende des Builds: bei Erfolg die EXE AOutputFile starten, sonst den Grund AError melden.</summary>
     procedure BuildDone(ASucceeded: Boolean; const AOutputFile, AError: string);
+    /// <summary>Test-EXE AExecutable (leer = die bekannte) mit den Startparametern im Debugger starten.</summary>
     procedure Launch(const AExecutable: string);
+    /// <summary>Lauf beenden: Haltepunkt entfernen, vorübergehende Parameter zurücksetzen und das aktive Projekt
+    /// wiederherstellen.</summary>
     procedure Finish(AStarted: Boolean);
+    /// <summary>Einmaligen Haltepunkt an der Zielzeile setzen (bei einer Ausnahme in deren Datei).</summary>
     procedure SetBreakpoint;
+    /// <summary>Einmaligen Haltepunkt entfernen, wenn er gesetzt ist.</summary>
     procedure RemoveBreakpoint;
+    /// <summary>Vorher aktives Projekt wieder aktivieren.</summary>
     procedure RestoreActiveProject;
+    /// <summary>AText melden; liefert immer False (für Exit mit Meldung).</summary>
     function Say(const AText: string): Boolean;
+    /// <summary>Läuft ein Prozess im Debugger?</summary>
     class function Debugging: Boolean; static;
   public
     /// <summary>ATests gehört dem Aufrufer und lebt länger als dieses Objekt.</summary>

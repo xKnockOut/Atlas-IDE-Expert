@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Tests.Testing.StatusItem;
-
-// Teststand als Feld der Atlas-Statusleiste (#1777, editor.statusBar.tests):
-// - Ein Takt (500 ms, nur mit geladenem Projekt laut TAtlasIdeOpenWatch)
-//   bestimmt das Testprojekt der aktuellen Datei
-//   (Testunit: ihr Testprojekt; sonst wie „Tests ausführen“ das aktive bzw.
-//   das erste der Projektgruppe, ohne Rückfrage) und setzt das Zusatzfeld
-//   „Tests 41/42“ mit Ampelpunkt über TAtlasTestsHost.SetStatusItem; Text,
-//   Ampel und Tooltip aus Atlas.IDE.Tests.Testing.StatusField, die Ergebnisse aus dem
-//   Fenster „Atlas-Tests“ (TAtlasIdeTestExplorer.StatusInput). Ohne
-//   Testprojekt kein Feld.
-// - Klick: fehlgeschlagene Tests dieses Testprojekts erneut ausführen, sind
-//   alle grün bzw. ist noch nichts gelaufen, alle.
-// - Rechtsklick: Menü Alle ausführen, Fehlgeschlagene erneut ausführen,
-//   Betroffene ausführen (#1353), Fenster „Atlas-Tests“ (#1776), Ergebnisse
-//   auf der Willkommensseite (#763), jeweils über die Befehle.
-// - Das Feld wird nur neu gesetzt, wenn sich etwas geändert hat; beim Abbau
-//   entfernt dieses Objekt sein Feld (danach hält Base keinen Klick mehr).
-// Nur im Hauptthread.
+﻿/// <summary>Teststand als Feld der Atlas-Statusleiste in der IDE: Takt, Testprojekt, Klick und Kontextmenü.</summary>
+/// <remarks>
+/// Teststand als Feld der Atlas-Statusleiste (#1777, editor.statusBar.tests):
+/// - Ein Takt (500 ms, nur mit geladenem Projekt laut TAtlasIdeOpenWatch)
+///   bestimmt das Testprojekt der aktuellen Datei
+///   (Testunit: ihr Testprojekt; sonst wie „Tests ausführen“ das aktive bzw.
+///   das erste der Projektgruppe, ohne Rückfrage) und setzt das Zusatzfeld
+///   „Tests 41/42“ mit Ampelpunkt über TAtlasTestsHost.SetStatusItem; Text,
+///   Ampel und Tooltip aus Atlas.IDE.Tests.Testing.StatusField, die Ergebnisse aus dem
+///   Fenster „Atlas-Tests“ (TAtlasIdeTestExplorer.StatusInput). Ohne
+///   Testprojekt kein Feld.
+/// - Klick: fehlgeschlagene Tests dieses Testprojekts erneut ausführen, sind
+///   alle grün bzw. ist noch nichts gelaufen, alle.
+/// - Rechtsklick: Menü Alle ausführen, Fehlgeschlagene erneut ausführen,
+///   Betroffene ausführen (#1353), Fenster „Atlas-Tests“ (#1776), Ergebnisse
+///   auf der Willkommensseite (#763), jeweils über die Befehle.
+/// - Das Feld wird nur neu gesetzt, wenn sich etwas geändert hat; beim Abbau
+///   entfernt dieses Objekt sein Feld (danach hält Base keinen Klick mehr).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Tests.Testing.StatusItem;
 
 interface
 
@@ -46,17 +47,29 @@ type
     FRerunFailed: Boolean;
     /// <summary>Anmeldung bei TAtlasIdeOpenWatch: ohne Projekt ruht der Takt.</summary>
     FOpenHandle: Integer;
+    /// <summary>Takt: Feld neu bestimmen.</summary>
     procedure Tick;
+    /// <summary>Geladenes Projekt geändert: Einstellungen neu anwenden.</summary>
     procedure OpenChanged;
+    /// <summary>Testprojekt bestimmen und das Feld setzen; ohne Testprojekt entfernen.</summary>
     procedure Refresh;
+    /// <summary>Testprojekt der Datei im oberen Editor bestimmen; gleiche Lage wie beim letzten Mal fragt nicht
+    /// neu.</summary>
     procedure ResolveProject;
+    /// <summary>Stand AStatus im Feld zeigen, wenn er sich geändert hat.</summary>
     procedure Show(const AStatus: TAtlasTestStatus);
+    /// <summary>Feld entfernen, wenn es gezeigt wird.</summary>
     procedure Clear;
     // Ohne const: TProc<TPoint> nimmt keine Methode mit const-Parameter (E2010).
+    /// <summary>Klick auf das Feld: fehlgeschlagene Tests erneut ausführen, sonst alle Tests.</summary>
     procedure Clicked(APoint: TPoint);
+    /// <summary>Rechtsklick auf das Feld: Kontextmenü an APoint zeigen.</summary>
     procedure ContextClicked(APoint: TPoint);
+    /// <summary>Eintrag AIndex des Kontextmenüs ausführen.</summary>
     procedure MenuClicked(AIndex: Integer);
+    /// <summary>Alle Tests des Testprojekts ausführen.</summary>
     procedure RunAll;
+    /// <summary>Fehlgeschlagene Tests des Testprojekts erneut ausführen.</summary>
     procedure RunFailed;
   public
     /// <summary>ATests und AExplorer gehören dem Aufrufer und leben länger als dieses Objekt.</summary>

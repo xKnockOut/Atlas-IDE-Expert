@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Tests.Testing.PatchCoverage;
-
-// Abdeckung des geänderten Codes (#2405) ohne VCL und Open Tools API: Hat ein Test die Zeilen ausgeführt, die ich
-// gerade geändert habe? (Vorbild: „patch coverage“ von Codecov.)
-// - Anfrage atlas/changedLines an den Server (geänderte Zeilen je Quelltext gegenüber der Basis der Einstellung
-//   problems.newCode.base) und die Antwort liest Atlas.Plugin.Problems.NewCode, das auch „Nur neuer Code“ (#2374)
-//   der Atlas-Prüfung nutzt.
-// - Intersect schneidet die geänderten Zeilen einer Datei mit den Zeilen mit Code im Abdeckungsbericht: Nur
-//   ausführbare Zeilen zählen (Kommentare, Leerzeilen und `end;` ohne Code stehen nicht im Bericht). Zeilen zählen
-//   in der neuen Fassung der Datei, die der Server meldet: ein verschobener Block steht an seiner neuen Stelle, die
-//   alte Stelle und gelöschte Zeilen zählen nicht.
-// - Measure fasst alle geänderten Dateien zusammen; Dateien, die der Bericht nicht kennt (nie gelaufen, nicht im
-//   Lauf), zählen nicht in die Prozent, werden aber genannt. Ist eine Quelldatei nach dem Bericht gespeichert worden,
-//   ist die Abdeckung veraltet: Die Zeilen des Berichts passen womöglich nicht mehr.
+﻿/// <summary>Abdeckung des geänderten Codes ohne VCL: Hat ein Test die gerade geänderten Zeilen ausgeführt?</summary>
+/// <remarks>
+/// Abdeckung des geänderten Codes (#2405) ohne VCL und Open Tools API: Hat ein Test die Zeilen ausgeführt, die ich
+/// gerade geändert habe? (Vorbild: „patch coverage“ von Codecov.)
+/// - Anfrage atlas/changedLines an den Server (geänderte Zeilen je Quelltext gegenüber der Basis der Einstellung
+///   problems.newCode.base) und die Antwort liest Atlas.Plugin.Problems.NewCode, das auch „Nur neuer Code“ (#2374)
+///   der Atlas-Prüfung nutzt.
+/// - Intersect schneidet die geänderten Zeilen einer Datei mit den Zeilen mit Code im Abdeckungsbericht: Nur
+///   ausführbare Zeilen zählen (Kommentare, Leerzeilen und `end;` ohne Code stehen nicht im Bericht). Zeilen zählen
+///   in der neuen Fassung der Datei, die der Server meldet: ein verschobener Block steht an seiner neuen Stelle, die
+///   alte Stelle und gelöschte Zeilen zählen nicht.
+/// - Measure fasst alle geänderten Dateien zusammen; Dateien, die der Bericht nicht kennt (nie gelaufen, nicht im
+///   Lauf), zählen nicht in die Prozent, werden aber genannt. Ist eine Quelldatei nach dem Bericht gespeichert worden,
+///   ist die Abdeckung veraltet: Die Zeilen des Berichts passen womöglich nicht mehr.</remarks>
+unit Atlas.IDE.Tests.Testing.PatchCoverage;
 
 interface
 
@@ -48,6 +49,7 @@ type
     Covered: Integer;
     /// <summary>Mindestens eine geänderte Datei ist neuer als der Bericht.</summary>
     Stale: Boolean;
+    /// <summary>Anteil der abgedeckten Zeilen in Prozent; 0 ohne Zeilen.</summary>
     function Percent: Integer;
   end;
 

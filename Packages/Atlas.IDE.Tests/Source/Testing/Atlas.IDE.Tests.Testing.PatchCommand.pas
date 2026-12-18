@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Tests.Testing.PatchCommand;
-
-// Befehl „Geänderter Code ohne Test“ (#2405): fragt den laufenden Server im Hintergrund (atlas/changedLines für den
-// Arbeitsbereich der Datei im oberen Editor, Basis und Tage nach problems.newCode.base und problems.newCode.days),
-// schneidet die geänderten Zeilen mit dem geladenen Abdeckungsbericht und schreibt die Zusammenfassung („Geänderter
-// Code gegenüber main: 41 Zeilen in 3 Units, 33 abgedeckt (80 %)“) und je Unit eine Zeile in die Meldungsansicht;
-// bei Lücken springt die Zeile zur ersten nicht abgedeckten Zeile. Ist ein Bericht älter als die Änderung, steht
-// „Abdeckung veraltet“ dabei: Atlas führt selbst keinen Abdeckungslauf aus, die Meldung sagt, wie der Bericht
-// neu entsteht und geladen wird.
+﻿/// <summary>Befehl „Geänderter Code ohne Test“: geänderte Zeilen mit dem Abdeckungsbericht schneiden.</summary>
+/// <remarks>
+/// Befehl „Geänderter Code ohne Test“ (#2405): fragt den laufenden Server im Hintergrund (atlas/changedLines für den
+/// Arbeitsbereich der Datei im oberen Editor, Basis und Tage nach problems.newCode.base und problems.newCode.days),
+/// schneidet die geänderten Zeilen mit dem geladenen Abdeckungsbericht und schreibt die Zusammenfassung („Geänderter
+/// Code gegenüber main: 41 Zeilen in 3 Units, 33 abgedeckt (80 %)“) und je Unit eine Zeile in die Meldungsansicht;
+/// bei Lücken springt die Zeile zur ersten nicht abgedeckten Zeile. Ist ein Bericht älter als die Änderung, steht
+/// „Abdeckung veraltet“ dabei: Atlas führt selbst keinen Abdeckungslauf aus, die Meldung sagt, wie der Bericht
+/// neu entsteht und geladen wird.</remarks>
+unit Atlas.IDE.Tests.Testing.PatchCommand;
 
 interface
 
@@ -19,8 +20,11 @@ type
   /// <summary>Unterbau (Ausgabe, Scope, Stand der späten Antwort) in TAtlasIdeOutputCommand.</summary>
   TAtlasIdePatchCoverage = class(TAtlasIdeOutputCommand)
   private
+    /// <summary>Antwort AJson von atlas/changedLines lesen und auswerten; ohne Antwort eine Meldung.</summary>
     procedure Answered(const AJson: string);
+    /// <summary>Abdeckung der geänderten Zeilen AChanges messen und die Zusammenfassung ausgeben.</summary>
     procedure Report(const AChanges: TAtlasPatchChanges);
+    /// <summary>Je Unit eine Zeile und je Lücke eine anklickbare Zeile ausgeben.</summary>
     procedure ReportUnits(const AResult: TAtlasPatchResult);
   public
     /// <summary>Befehl sichtbar: „Testabdeckung“ (tests.coverage) an.</summary>

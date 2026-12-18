@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Tests.Testing.TestProfile;
-
-// Steckbrief eines Tests (#2627, statische Fassung) ohne VCL und Open Tools API: Anfrage atlas/testProfile an den
-// Server („Was läuft durch diesen Test?“: Units und Methoden, die die Testmethode an der Schreibmarke bis zur Tiefe
-// erreicht, die umgekehrte Richtung zu „getestet von“, #1778), Antwort lesen und die Marke „breit“ nach der
-// Schwelle tests.profile.wideUnits. Die Analyse ist statisch: Über virtuelle Methoden und Interfaces überschätzt sie,
-// was läuft; die Ausgabe sagt das.
+﻿/// <summary>Steckbrief eines Tests ohne VCL: Anfrage atlas/testProfile, Antwort lesen und Marke „breit“.</summary>
+/// <remarks>
+/// Steckbrief eines Tests (#2627, statische Fassung) ohne VCL und Open Tools API: Anfrage atlas/testProfile an den
+/// Server („Was läuft durch diesen Test?“: Units und Methoden, die die Testmethode an der Schreibmarke bis zur Tiefe
+/// erreicht, die umgekehrte Richtung zu „getestet von“, #1778), Antwort lesen und die Marke „breit“ nach der
+/// Schwelle tests.profile.wideUnits. Die Analyse ist statisch: Über virtuelle Methoden und Interfaces überschätzt sie,
+/// was läuft; die Ausgabe sagt das.</remarks>
+unit Atlas.IDE.Tests.Testing.TestProfile;
 
 interface
 
