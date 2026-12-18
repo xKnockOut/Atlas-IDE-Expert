@@ -3230,13 +3230,21 @@
           "default": true,
           "description": "Jeder Server (IDE, MCP, Kommandozeile) schreibt alle 5 s seinen Zustand nach %LOCALAPPDATA%\\Atlas\\Status\\server-<pid>.json (Art, Ziel, Version, Speicher, laufende Anfrage, Fortschritt, Zeitüberschreitungen, Fehler) und löscht die Datei beim Beenden. AtlasMonitor und das MCP-Werkzeug get_server_status lesen sie. Nur lokal, kein Netzzugriff.",
           "x-description-en": "Every server (IDE, MCP, command line) writes its state every 5 s to %LOCALAPPDATA%\\Atlas\\Status\\server-<pid>.json (kind, target, version, memory, running request, progress, timeouts, errors) and deletes the file on exit. AtlasMonitor and the MCP tool get_server_status read it. Local only, no network access."
+        },
+        "statusPort": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535,
+          "default": 0,
+          "description": "Statusseite aller laufenden Atlas-Server im Browser unter http://127.0.0.1:<Port>/ (0 = aus): Zahl der Server, Speicher gesamt, je Server Art, Ziel, Zustand und Stand; lädt sich selbst neu, Daten auch als /status.json. Für Rechner ohne Bildschirm (Linux, WSL, Build-Rechner); nur an 127.0.0.1 gebunden, nur lesend, ohne Protokollpfade. Ist der Port belegt, steht das einmal im Protokoll. AtlasServer --status-port <Port> hat Vorrang.",
+          "x-description-en": "Status page of all running Atlas servers in the browser at http://127.0.0.1:<port>/ (0 = off): number of servers, total memory, per server kind, target, state and progress; reloads itself, data also as /status.json. For machines without a screen (Linux, WSL, build machines); bound to 127.0.0.1 only, read-only, without log paths. If the port is in use, the log says so once. AtlasServer --status-port <port> takes precedence."
         }
       },
       "x-scope": "global",
       "x-area": "general",
       "x-page": "Robustheit",
       "x-control": "Kontrollkästchen",
-      "x-issue": "#1355, #1901"
+      "x-issue": "#1355, #1901, #1902"
     },
     "diagnostics": {
       "type": "object",

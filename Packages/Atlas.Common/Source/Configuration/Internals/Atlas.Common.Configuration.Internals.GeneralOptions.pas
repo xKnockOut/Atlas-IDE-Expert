@@ -35,7 +35,7 @@ type
     UnknownEncodingExpectedUtf8, MemoryBudgetMbMustBeAWhole, RequestTimeoutMsMustBeAWhole, AllowedAreDebugInfoWarning,
     DiagnosticsLogDaysMustBeA, AllowedAreTrueFalseAlphabetic, UsesKeepMustBeAList, DeadCodeMustBeAList,
     SlashCommandsDisabledMustBeA, AllowedAreCommentsLines, AllowedAreOriginAlphabetic, CheckThreadsMustBeAWhole,
-    ConditionalsMustBeAList, UnknownVersionExpectedExample);
+    ConditionalsMustBeAList, UnknownVersionExpectedExample, StatusPortMustBeA);
 
 const
   cTexts: array[TGeneralOptionsText] of TAtlasText = (
@@ -67,7 +67,9 @@ const
     (De: '"conditionals.external" muss eine Liste von Symbolen sein';
      En: '"conditionals.external" must be a list of symbols'),
     (De: 'Unbekannte Delphi-Version in "versions.minimum"; erwartet z. B. "12", "10.4", "XE7" oder "23.0" für Delphi 12';
-     En: 'Unknown Delphi version in "versions.minimum"; expected e.g. "12", "10.4", "XE7" or "23.0" for Delphi 12'));
+     En: 'Unknown Delphi version in "versions.minimum"; expected e.g. "12", "10.4", "XE7" or "23.0" for Delphi 12'),
+    (De: '"server.statusPort" muss eine ganze Zahl von 0 (aus) bis 65535 sein';
+     En: '"server.statusPort" must be a whole number from 0 (off) to 65535'));
 
 {$SCOPEDENUMS OFF}
 
@@ -326,11 +328,22 @@ end;
 
 { server, diagnostics, experimental }
 
+/// <summary>server.statusPort (#1902): Port der Statusseite, 0 = aus.</summary>
+procedure ReadStatusPort(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
+  var ASettings: TServerSettings);
+begin
+  AReader.ExpectInteger(AValue, 0, 65535, cTexts[TGeneralOptionsText.StatusPortMustBeA].Text,
+    ASettings.ServerStatusPort);
+end;
+
+const
+  cServerMembers: array[0..0] of TMemberOption = ((Key: 'statusPort'; Read: ReadStatusPort));
+
 procedure ReadServer(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
 begin
   AReader.ReadObject(ANode, 'server', [TFlagOption.Create('crashCases', ASettings.ServerCrashCases),
     TFlagOption.Create('crashSkip', ASettings.ServerCrashSkip),
-    TFlagOption.Create('statusFile', ASettings.ServerStatusFile)], [], ASettings);
+    TFlagOption.Create('statusFile', ASettings.ServerStatusFile)], cServerMembers, ASettings);
 end;
 
 procedure TakeServer(const ASource: TServerSettings; const AFileText: string; var ATarget: TServerSettings);
@@ -338,6 +351,7 @@ begin
   ATarget.ServerCrashCases := ASource.ServerCrashCases;
   ATarget.ServerCrashSkip := ASource.ServerCrashSkip;
   ATarget.ServerStatusFile := ASource.ServerStatusFile;
+  ATarget.ServerStatusPort := ASource.ServerStatusPort;
 end;
 
 procedure ReadLogDays(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;

@@ -535,6 +535,7 @@ uses
   Shell.Composition.CoveredBy in 'Source\Shell\Shell.Composition.CoveredBy.pas',
   Shell.Composition.ChangedLines in 'Source\Shell\Shell.Composition.ChangedLines.pas',
   Shell.Composition.DocBrowser in 'Source\Shell\Shell.Composition.DocBrowser.pas',
+  Shell.Composition.StatusPage in 'Source\Shell\Shell.Composition.StatusPage.pas',
   Shell.Composition.DfmPropertyRules in 'Source\Shell\Shell.Composition.DfmPropertyRules.pas',
   Shell.Composition.LeakSetup in 'Source\Shell\Shell.Composition.LeakSetup.pas',
   Shell.Composition.Instructions in 'Source\Shell\Shell.Composition.Instructions.pas',

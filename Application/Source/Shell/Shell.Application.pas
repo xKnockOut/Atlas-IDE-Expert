@@ -3,7 +3,9 @@
 /// Host-Rolle Shell: Einstiegspunkt der Anwendung. stdout gehört ausschließlich
 /// dem LSP-Protokoll; Diagnosemeldungen laufen über das Logging der Komposition.
 /// LSP-Server, MCP-Server und Läufe ohne Editor schreiben ihre Statusdatei für
-/// AtlasMonitor (#1901, TServerStatusHeartbeat); --clear-cache und --replay nicht.</remarks>
+/// AtlasMonitor (#1901, TServerStatusHeartbeat); --clear-cache und --replay nicht.
+/// --status-port (#1902) öffnet die Statusseite aller Server neben dem Modus; allein läuft nur die Seite bis Strg+C.
+/// </remarks>
 unit Shell.Application;
 
 interface
@@ -20,7 +22,9 @@ implementation
 
 uses
   System.SysUtils,
+  System.SyncObjs,
   Atlas.Common.Diagnostics.ShutdownLeaks,
+  Atlas.Common.Findings.Output,
   Atlas.Common.Index.PublishedMembers,
   Atlas.Common.Diagnostics.ServerActivity,
   Atlas.Common.Diagnostics.StatusFile,
@@ -29,7 +33,9 @@ uses
   Platform.Server,
   Core.CommandLine,
   Core.Bootstrap,
+  Core.Linter.Output,
   Shell.Composition,
+  Shell.Composition.StatusPage,
   Shell.Mcp,
   Shell.ReplayServer,
   Shell.Linter;
@@ -44,6 +50,20 @@ begin
   finally
     mComposition.Free;
   end;
+end;
+
+/// <summary>--status-port allein (#1902): nur die Statusseite, bis Strg+C den Prozess beendet.</summary>
+function ServeStatusPage: Integer;
+var
+  mForever: TEvent;
+begin
+  mForever := TEvent.Create(nil, True, False, '');
+  try
+    mForever.WaitFor(INFINITE);
+  finally
+    mForever.Free;
+  end;
+  Result := TFindingsOutput.cExitClean;
 end;
 
 /// <summary>Berichtsmodi, deren Ziel aus --check nur das Projekt nennt (Architektur, Tests, Abfrage, Doku, Lecks,
@@ -148,6 +168,11 @@ begin
   begin
     Result := TMcpShell.Run(AOptions);
   end
+  // Statusseite (#1902) ohne anderen Modus: Rechner ohne Bildschirm, kein Sprachserver über stdio.
+  else if AOptions.StatusPortText <> '' then
+  begin
+    Result := ServeStatusPage;
+  end
   else
   begin
     Result := RunServer(AOptions);
@@ -202,6 +227,18 @@ begin
     TServerActivity.Shared, TServerStatusHeartbeat.cIntervalMs);
 end;
 
+/// <summary>Statusseite des Prozesses (#1902): legt sie an (der Sprachserver schaltet sie später aus seinem Thread über
+/// server.statusPort) und öffnet sie bei --status-port; False bei ungültigem oder belegtem Port (Meldung auf stderr).
+/// </summary>
+function StartStatusPage(const AOptions: TCommandLineOptions): Boolean;
+begin
+  Result := TShellStatusPage.Shared.StartPinned(AOptions.StatusPortText,
+    procedure(const AText: string)
+    begin
+      TLinterOutput.Error(AText);
+    end);
+end;
+
 { TApplicationShell }
 
 class function TApplicationShell.Run: Integer;
@@ -219,8 +256,13 @@ begin
     TPublishedMembers.UseCache(True);
     mHeartbeat := StartHeartbeat(mOptions);
     try
-      Result := RunMode(mOptions);
+      Result := TFindingsOutput.cExitFailure;
+      if StartStatusPage(mOptions) then
+      begin
+        Result := RunMode(mOptions);
+      end;
     finally
+      TShellStatusPage.ReleaseShared;
       mHeartbeat.Free;
     end;
   except

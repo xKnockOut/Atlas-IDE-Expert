@@ -1314,6 +1314,7 @@ Atlas.Common.Metrics.DuplicateShapes.Tests
 Atlas.Common.Metrics.DuplicateBaseline.Tests
 Rules.Builtin.DuplicateBodies.Tests
 Atlas.Common.Monitor.Servers.Tests
+Atlas.Common.Monitor.StatusPage.Tests
 Atlas.Common.Monitor.Assistants.Tests
 Atlas.Text.Profile.Tests
 Atlas.Text.Profile.Contract.Tests
@@ -2364,6 +2365,7 @@ Shell.Mcp.RefactorSources.Tests
 Shell.Composition.Refactorings.Explain.Tests
 Shell.Composition.Refactorings.Types.Tests
 Shell.Composition.DocBrowser.Tests
+Shell.Composition.StatusPage.Tests
 Shell.Composition.SearchCommands.Tests
 Shell.Composition.Sbom.Tests
 Atlas.Plugin.Editor.SnapshotPolicy.Tests
