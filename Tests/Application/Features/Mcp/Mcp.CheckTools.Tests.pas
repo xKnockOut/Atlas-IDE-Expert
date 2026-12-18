@@ -11,6 +11,10 @@ type
   public
     [Test]
     procedure ListsDiagnosticsWithLocation;
+    /// <summary>#3921: Befunde ohne Quelltext (co-change-missing) stehen mit vollem Pfad in der Liste und zählen
+    /// mit; ihre Datei zählt als geprüft.</summary>
+    [Test]
+    procedure ListsExtraFindings;
     [Test]
     procedure HookDiagnosticsReportsWarningsAsHookOutput;
     [Test]
@@ -34,6 +38,8 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.References, // TReferenceReadText (E2003)
   Atlas.Common.Todos.Contract,
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Findings.Output,
   Mcp.Server,
   Mcp.Contract,
   Shell.Composition.Mcp,
@@ -52,9 +58,36 @@ begin
     begin
       AText := 'unit Kaputt;'#10'interface'#10'implementation'#10'procedure X;'#10'begin'#10'  if then'#10'end;'#10'end.';
       Result := True;
-    end);
+    end, nil);
   Assert.Contains(mText, 'C:\P\Kaputt.pas:6:');
   Assert.Contains(mText, 'in 1 Dateien');
+end;
+
+procedure TMcpCheckToolsTests.ListsExtraFindings;
+var
+  mExtra: TArray<TCheckedFile>;
+  mFinding: TRuleFinding;
+  mText: string;
+begin
+  mFinding := Default(TRuleFinding);
+  mFinding.RuleId := 'co-change-missing';
+  mFinding.Message := 'README.md geändert, README_DE.md nicht (coChange[0])';
+  mFinding.Severity := TRuleSeverity.Warning;
+  SetLength(mExtra, 1);
+  mExtra[0].Path := 'README.md';
+  mExtra[0].FullPath := 'C:\P\README.md';
+  mExtra[0].Findings := [mFinding];
+  mText := TMcpCheckTools.Diagnostics(TMcpRuleScope.Checking(TMcpComposition.TextChecks(nil, nil),
+    TServerSettings.Default, 'C:\P'),
+    ['C:\P\Kaputt.pas'],
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := 'unit Kaputt;'#10'interface'#10'implementation'#10'procedure X;'#10'begin'#10'  if then'#10'end;'#10'end.';
+      Result := True;
+    end, mExtra);
+  Assert.Contains(mText, 'C:\P\README.md:1:1: ');
+  Assert.Contains(mText, '[co-change-missing]');
+  Assert.Contains(mText, 'in 2 Dateien');
 end;
 
 procedure TMcpCheckToolsTests.HookDiagnosticsReportsWarningsAsHookOutput;

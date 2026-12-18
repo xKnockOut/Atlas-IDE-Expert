@@ -299,9 +299,9 @@ begin
   Assert.Contains(TMcpCheckTools.Diagnostics(TMcpRuleScope.Checking(TMcpComposition.TextChecks(nil, nil),
     TServerSettings.Default, 'C:\P'),
     [cZielFile],
-    mReadWin64), '[syntax]');
+    mReadWin64, nil), '[syntax]');
   mAnswer := TMcpCheckTools.Diagnostics(TMcpRuleScope.Checking(TMcpComposition.TextChecks(nil, mWin64),
-    TServerSettings.Default, 'C:\P'), [cZielFile], mReadWin64);
+    TServerSettings.Default, 'C:\P'), [cZielFile], mReadWin64, nil);
   Assert.DoesNotContain(mAnswer, '[syntax]');
   Assert.Contains(mAnswer, '[inactive-branch-syntax]');
 end;

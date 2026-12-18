@@ -14,6 +14,7 @@ uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
+  Atlas.Common.Findings.Output,
   Atlas.Common.Todos.Contract,
   Mcp.Contract,
   Atlas.Common.Semantics.References;
@@ -24,9 +25,10 @@ type
     cMaxFindings = 200;
   public
     /// <summary>Befunde der Prüfregeln aus AScope.Checks und Syntaxfehler je Datei; AScope.Root für relative
-    /// Pfade.</summary>
+    /// Pfade. Dazu die Befunde aus AExtra, die keinen Quelltext brauchen (co-change-missing, #3921), mit ihrem
+    /// vollen Pfad.</summary>
     class function Diagnostics(const AScope: TMcpRuleScope; const AFiles: TArray<string>;
-      const AReadText: TReferenceReadText): string; static;
+      const AReadText: TReferenceReadText; const AExtra: TArray<TCheckedFile>): string; static;
     /// <summary>hook_check: Befunde ab ASeverity (Warning: Warnungen und Fehler) einer gerade bearbeiteten
     /// Datei als Ausgabe eines PostToolUse-Hooks von Claude Code: JSON mit
     /// hookSpecificOutput.additionalContext, damit Claude die Befunde sofort sieht. Leer, wenn die Datei
@@ -171,12 +173,29 @@ begin
   Result := AScope.Checks.Check(AFileName, TTextNames.RelativeTo(AScope.Root, AFileName), AText, AScope.Settings);
 end;
 
+/// <summary>Befunde AFindings von AFileName als Zeilen in ALines, solange ACount (mitgezählt) unter MaxFindings
+/// bleibt.</summary>
+procedure AddFindings(ALines: TStringList; const AFileName: string; const AFindings: TArray<TRuleFinding>;
+  var ACount: Integer);
+var
+  mFinding: TRuleFinding;
+begin
+  for mFinding in AFindings do
+  begin
+    Inc(ACount);
+    if ACount <= TMcpCheckTools.cMaxFindings then
+    begin
+      ALines.Add(AFileName + ':' + TMcpCheckTools.FindingLine(mFinding));
+    end;
+  end;
+end;
+
 class function TMcpCheckTools.Diagnostics(const AScope: TMcpRuleScope; const AFiles: TArray<string>;
-  const AReadText: TReferenceReadText): string;
+  const AReadText: TReferenceReadText; const AExtra: TArray<TCheckedFile>): string;
 var
   mLines: TStringList;
   mFileName, mText: string;
-  mFinding: TRuleFinding;
+  mExtra: TCheckedFile;
   mCount, mChecked: Integer;
 begin
   mLines := TStringList.Create;
@@ -191,14 +210,15 @@ begin
         Continue;
       end;
       Inc(mChecked);
-      for mFinding in FileFindings(AScope, mFileName, mText) do
+      AddFindings(mLines, mFileName, FileFindings(AScope, mFileName, mText), mCount);
+    end;
+    for mExtra in AExtra do
+    begin
+      if IndexText(mExtra.FullPath, AFiles) < 0 then
       begin
-        Inc(mCount);
-        if mCount <= cMaxFindings then
-        begin
-          mLines.Add(mFileName + ':' + FindingLine(mFinding));
-        end;
+        Inc(mChecked);
       end;
+      AddFindings(mLines, mExtra.FullPath, mExtra.Findings, mCount);
     end;
     if mCount > cMaxFindings then
     begin

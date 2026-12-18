@@ -1205,6 +1205,7 @@ Mcp.OutputReport.Tests
 Mcp.IndexTools.Tests
 Mcp.CodeTools.Tests
 Mcp.ChangeCheck.Tests
+Mcp.CoChange.Tests
 Mcp.MergeRiskCheck.Tests
 Mcp.ExtractTools.Tests
 Editing.Providers.Extract.Tests

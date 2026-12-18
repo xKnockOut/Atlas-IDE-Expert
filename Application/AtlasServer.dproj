@@ -1108,6 +1108,7 @@
         <DCCReference Include="Source\Features\Mcp\Mcp.BatchTool.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.BuildTools.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.ChangeCheck.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Mcp.CoChange.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.MergeRiskCheck.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.CheckTools.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.CodeTools.pas"/>

@@ -33,6 +33,8 @@ uses
   Atlas.VersionControl.GitDir.CommitPrefix,
   Mcp.Contract.Vcs,
   Atlas.Common.Findings.Contract,
+  Atlas.Common.History.CoChange,
+  Mcp.CoChange,
   Mcp.Contract.TextChecks,
   Atlas.Common.Localization.Texts;
 
@@ -103,7 +105,8 @@ begin
   end;
 end;
 
-/// <summary>Änderungen unter ARoot gegenüber ABase samt Befunden und Commit-Präfix.</summary>
+/// <summary>Änderungen unter ARoot gegenüber ABase samt Befunden, fehlenden Begleitänderungen (coChange, #3921) und
+/// Commit-Präfix.</summary>
 function ChangeSetOf(const AAdapters: TMcpHostAdapters; const AWorkspace: IMcpWorkspace; const ARoot, ABase: string):
   TMcpChangeSet;
 var
@@ -125,6 +128,9 @@ begin
       Result.Files := Result.Files + [ChangedFileOf(AWorkspace, mVcs, ARoot, mFile, AAdapters.TextChecks)];
     end;
   end;
+  // Fehlende Begleitänderungen (#3921) an der geänderten Datei A, unabhängig von geänderten Zeilen.
+  Result.Files := TMcpCoChange.Merged(Result.Files, ARoot, TCoChange.CheckedFiles(AWorkspace.Settings,
+    TMcpCoChange.ConfigRootOf(AWorkspace.SettingsFile, ARoot), mVcs.Files));
   if mVcs.Git then
   begin
     Result.CommitPrefix := TAtlasGitDirFiles.Read(AAdapters.GitDir(mVcs.RepoRoot), TAtlasCommitPrefix.cFileName,
