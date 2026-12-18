@@ -1,4 +1,4 @@
-﻿unit Atlas.Plugin.Editor.Contract.Anchors.Tests;
+﻿unit Atlas.Text.Anchors.Contract.Tests;
 
 interface
 
@@ -18,7 +18,7 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Editor.Contract.Anchors;
+  Atlas.Text.Anchors.Contract;
 
 function Anchor(ALine: Integer; const AText, ABefore: string): TAtlasLineAnchor;
 begin

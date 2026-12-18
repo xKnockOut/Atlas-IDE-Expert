@@ -32,7 +32,7 @@ uses
   System.Math,
   ToolsAPI,
   Atlas.Text.Lines,
-  Atlas.Plugin.Editor.MethodToggle,
+  Atlas.Text.PascalScan.MethodToggle,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot;
 

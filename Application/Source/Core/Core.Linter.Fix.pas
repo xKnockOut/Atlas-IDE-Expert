@@ -16,6 +16,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Projects.PackageReader,
+  Atlas.Common.Projects.Facts,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Findings.Filter,
   Atlas.Common.Findings.Output,
@@ -63,7 +64,8 @@ type
     /// <summary>Ordner der geltenden atlas.json; Regeln bekommen Pfade relativ dazu.</summary>
     FRulesRoot: string;
     FPackages: TArray<TPackageSource>;
-    FPrograms: TArray<string>;
+    /// <summary>Programme des Ziels, einmal je Lauf gelesen (ProjectOf je Unit, #3957).</summary>
+    FPrograms: TArray<TProgramFacts>;
     FFormats: TDictionary<string, TFileFormat>;
     FRelative: TDictionary<string, string>;
     FResults: TArray<TBulkFixFile>;
@@ -237,7 +239,7 @@ begin
   end;
   Result := TLinterFiles.Collect(FOptions.CheckTarget, FSettings, FHost.InstalledVersions, FRoot, ASources);
   FPackages := TLinterFiles.Packages(Result);
-  FPrograms := TLinterFiles.Programs(Result);
+  FPrograms := TProjectFacts.ProgramsOf(TLinterFiles.Programs(Result));
   if FOptions.ChangedRef <> '' then
   begin
     FGit := TLinterChanges.Detect(AConfigRoot, FSettings, FHost);

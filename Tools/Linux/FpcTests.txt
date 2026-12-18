@@ -346,15 +346,15 @@ Atlas.Plugin.Diagnostics.StartTimes.Tests
 Atlas.Plugin.Diagnostics.Teardown.Tests
 Atlas.Plugin.Diagnostics.Timing.Tests
 # Atlas.Plugin.Editor
-Atlas.Plugin.Editor.Conditionals.Tests
+Atlas.Text.PascalScan.Conditionals.Tests
 Atlas.Plugin.Editor.Elements.Tests
-Atlas.Plugin.Editor.LineAnchor.Tests
+Atlas.Text.Anchors.Line.Tests
 Atlas.Plugin.Editor.LineChanges.Tests
 Atlas.Plugin.Editor.LineChanges.Shelf.Tests
-Atlas.Plugin.Editor.MethodAnchor.Tests
+Atlas.Text.Anchors.Method.Tests
 Atlas.Plugin.Editor.Sections.Tests
 Atlas.Plugin.Editor.TestUnit.Tests
-Atlas.Plugin.Editor.MethodToggle.Tests
+Atlas.Text.PascalScan.MethodToggle.Tests
 Atlas.Plugin.Editor.WorkspacePlan.Tests
 # Atlas.Plugin.EditorLines
 Atlas.Plugin.EditorLines.Ask.Tests
@@ -788,6 +788,7 @@ Atlas.Text.PeImage.Tests
 Atlas.Text.LeakReport.Tests
 Atlas.Text.LeakReport.Contract.Tests
 Atlas.Text.CrashReport.Tests
+Atlas.Text.IssueDraft.Tests
 Atlas.Text.ZipRead.Tests
 Atlas.Text.HangReport.Log.Tests
 Atlas.Text.HangReport.Known.Tests
@@ -1649,6 +1650,8 @@ Atlas.Common.Semantics.TypeKinds.Tests
 Atlas.Common.Semantics.InferredTypes.Tests
 Atlas.Common.Semantics.UnresolvedNames.Tests
 Atlas.Common.Todos.Report.Tests
+Atlas.Common.Notes.Files.Tests
+Atlas.Common.Notes.Report.Tests
 Atlas.Common.DocCoverage.Analysis.Tests
 Atlas.Common.DocCoverage.Report.Tests
 Atlas.Common.DocBrowser.Model.Tests
@@ -2367,6 +2370,7 @@ Adapters.Lsp.RulePreview.Tests
 Adapters.Lsp.MinimalCase.Tests
 Adapters.Lsp.RuleExample.Tests
 Mcp.Tools.Issue.Tests
+Mcp.Tools.Notes.Tests
 Mcp.Tools.IssueText.Tests
 Atlas.IDE.Designer.Forms.Names.Tests
 Atlas.IDE.Designer.Forms.FormStore.Tests
@@ -2397,7 +2401,7 @@ Atlas.Plugin.Editor.RoutineNesting.Tests
 Atlas.Plugin.Editor.Settings.Tests
 Atlas.Plugin.Settings.Access.Tests
 Atlas.Plugin.Settings.Contract.Tests
-Atlas.Plugin.Editor.Contract.Anchors.Tests
+Atlas.Text.Anchors.Contract.Tests
 Atlas.Plugin.Editor.Contract.Pairs.Tests
 Atlas.Plugin.Lsp.Contract.WorkspaceEdits.Tests
 Atlas.Plugin.Outline.Contract.Tests

@@ -18,6 +18,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Text.IssueDraft,
   Atlas.Common.Diagnostics.RuntimeReport,
   Atlas.Common.Diagnostics.Contract;
 
@@ -67,6 +68,12 @@ type
     /// sich nichts auswerten lässt. Rahmen löst es über ASymbols.Map auf, wenn die Map zum Modul gehört.</summary>
     class function AnalyzeHangPackage(const ABytes: TBytes; const ASymbols: TReportSymbols;
       const AHangs: THangRequest): string; static;
+    /// <summary>Abschnitt „issueDraft“ von analyze_report (#2643): Titel und Markdown eines Fehler-Issues zum
+    /// Absturz- oder Leckbericht in AText, Stapel über ASymbols aufgelöst, eigene Rahmen sind die mit Datei im
+    /// Projekt (AFileOf). Umgebung, Arbeitsbereiche, Identität und Sprache aus ABase; '' bei anderem Text.
+    /// </summary>
+    class function IssueDraftSection(const AText: string; const ASymbols: TReportSymbols;
+      const AFileOf: TReportUnitFileFunc; const ABase: TIssueDraftInput): string; static;
     /// <summary>Zeile zur Map: Pfad und ob sie zur EXE passt; '' ohne Map.</summary>
     class function MapStatus(const ASymbols: TReportSymbols): string; static;
   end;
@@ -647,6 +654,103 @@ begin
     raise EMcpToolError.Create(cTexts[TReportToolsText.HangProblem].Fmt([mPackage.Problem]));
   end;
   Result := HangText(mPackage, ASymbols, AHangs);
+end;
+
+{ Issue-Entwurf }
+
+/// <summary>Je Rahmen: liegt seine Unit im Projekt (AFileOf)? nil ohne AFileOf oder wenn keiner dazu gehört; dann
+/// wählt TIssueDrafts die eigenen Rahmen nach den Bibliotheken.</summary>
+function ProjectFlags(const AFrames: TArray<TCrashFrame>; const AFileOf: TReportUnitFileFunc): TArray<Boolean>;
+var
+  mIndex: Integer;
+  mAny: Boolean;
+begin
+  Result := nil;
+  if not Assigned(AFileOf) then
+  begin
+    Exit;
+  end;
+  SetLength(Result, Length(AFrames));
+  mAny := False;
+  for mIndex := 0 to High(AFrames) do
+  begin
+    Result[mIndex] := AFileOf(AFrames[mIndex].UnitName, AFrames[mIndex].FileName) <> '';
+    mAny := mAny or Result[mIndex];
+  end;
+  if not mAny then
+  begin
+    Result := nil;
+  end;
+end;
+
+/// <summary>Eingabe des Entwurfs zu einem Absturz: Stapel des Absturz-Threads über die Map aufgelöst.</summary>
+function CrashDraftInput(const AReport: TCrashReport; const ASymbols: TReportSymbols;
+  const AFileOf: TReportUnitFileFunc; const ABase: TIssueDraftInput): TIssueDraftInput;
+var
+  mFrames: TArray<TCrashFrame>;
+begin
+  mFrames := TRuntimeReports.CrashFramesOf(AReport);
+  TRuntimeReports.Symbolize(mFrames, AReport, ASymbols);
+  Result := ABase;
+  Result.ExceptionClass := AReport.ExceptionClass;
+  Result.ExceptionMessage := AReport.ExceptionMessage;
+  Result.Frames := mFrames;
+  Result.Own := ProjectFlags(mFrames, AFileOf);
+end;
+
+/// <summary>Eingabe des Entwurfs zu einem Leckbericht: die häufigste Gruppe mit Stapel, ohne Stapel die häufigste
+/// Art.</summary>
+function LeakDraftInput(const AReport: TLeakReport; const AFileOf: TReportUnitFileFunc;
+  const ABase: TIssueDraftInput): TIssueDraftInput;
+var
+  mGroups: TArray<TLeakGroup>;
+  mLeak: TIssueDraftInput;
+begin
+  mLeak := Default(TIssueDraftInput);
+  mGroups := AReport.Groups;
+  if Length(mGroups) > 0 then
+  begin
+    mLeak := TIssueDraftInput.FromLeak(mGroups[0]);
+  end
+  else if Length(AReport.Counts) > 0 then
+  begin
+    mLeak.LeakName := AReport.Counts[0].Name;
+    mLeak.LeakCount := AReport.Counts[0].Count;
+  end;
+  Result := ABase;
+  Result.LeakName := mLeak.LeakName;
+  Result.LeakCount := mLeak.LeakCount;
+  Result.Frames := mLeak.Frames;
+  Result.Own := ProjectFlags(mLeak.Frames, AFileOf);
+end;
+
+/// <summary>Abschnitt mit Titel und Markdown; das Markdown in einem Block mit vier Backticks, weil es selbst
+/// Codeblöcke enthält.</summary>
+function DraftSection(const ADraft: TIssueDraft): string;
+const
+  cOuterFence = '````';
+begin
+  Result := '### issueDraft' + sLineBreak + 'title: ' + ADraft.Title + sLineBreak + 'markdown:' + sLineBreak +
+    cOuterFence + 'markdown' + sLineBreak + ADraft.Markdown.TrimRight + sLineBreak + cOuterFence;
+end;
+
+class function TMcpReportTools.IssueDraftSection(const AText: string; const ASymbols: TReportSymbols;
+  const AFileOf: TReportUnitFileFunc; const ABase: TIssueDraftInput): string;
+var
+  mLeaks: TLeakReport;
+  mCrash: TCrashReport;
+begin
+  mLeaks := TLeakReports.Parse(AText);
+  if not mLeaks.IsEmpty then
+  begin
+    Exit(DraftSection(TIssueDrafts.Build(LeakDraftInput(mLeaks, AFileOf, ABase))));
+  end;
+  mCrash := TCrashReports.Parse(AText);
+  if not mCrash.IsEmpty then
+  begin
+    Exit(DraftSection(TIssueDrafts.Build(CrashDraftInput(mCrash, ASymbols, AFileOf, ABase))));
+  end;
+  Result := '';
 end;
 
 initialization

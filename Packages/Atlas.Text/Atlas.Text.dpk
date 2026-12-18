@@ -96,6 +96,7 @@ contains
   Atlas.Text.Profile.Contract in 'Source\Profile\Atlas.Text.Profile.Contract.pas',
   Atlas.Text.ProfileReport in 'Source\Profile\Atlas.Text.ProfileReport.pas',
   Atlas.Text.CrashReport in 'Source\CrashReport\Atlas.Text.CrashReport.pas',
+  Atlas.Text.IssueDraft in 'Source\IssueDraft\Atlas.Text.IssueDraft.pas',
   Atlas.Text.Inflate in 'Source\Zip\Atlas.Text.Inflate.pas',
   Atlas.Text.ZipRead in 'Source\Zip\Atlas.Text.ZipRead.pas',
   Atlas.Text.HangReport.Contract in 'Source\HangReport\Atlas.Text.HangReport.Contract.pas',
@@ -109,6 +110,11 @@ contains
   Atlas.Text.Wildcards in 'Source\Wildcards\Atlas.Text.Wildcards.pas',
   Atlas.Text.Updates in 'Source\Updates\Atlas.Text.Updates.pas',
   Atlas.Text.UpdateRun in 'Source\UpdateRun\Atlas.Text.UpdateRun.pas',
-  Atlas.Text.PascalScan in 'Source\PascalScan\Atlas.Text.PascalScan.pas';
+  Atlas.Text.PascalScan in 'Source\PascalScan\Atlas.Text.PascalScan.pas',
+  Atlas.Text.PascalScan.Conditionals in 'Source\PascalScan\Atlas.Text.PascalScan.Conditionals.pas',
+  Atlas.Text.PascalScan.MethodToggle in 'Source\PascalScan\Atlas.Text.PascalScan.MethodToggle.pas',
+  Atlas.Text.Anchors.Contract in 'Source\Anchors\Atlas.Text.Anchors.Contract.pas',
+  Atlas.Text.Anchors.Line in 'Source\Anchors\Atlas.Text.Anchors.Line.pas',
+  Atlas.Text.Anchors.Method in 'Source\Anchors\Atlas.Text.Anchors.Method.pas';
 
 end.

@@ -112,7 +112,7 @@ implementation
 uses
   Atlas.IDE.Bookmarks.Marks.Texts,
   System.DateUtils,
-  Atlas.Plugin.Editor.LineAnchor,
+  Atlas.Text.Anchors.Line,
   Atlas.IDE.Bookmarks.Marks.NoteList,
   Atlas.IDE.Bookmarks.Marks.NoteRemind,
   Atlas.IDE.Bookmarks.Marks.NoteReminderService,

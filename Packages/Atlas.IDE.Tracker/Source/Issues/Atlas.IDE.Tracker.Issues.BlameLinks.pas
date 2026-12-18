@@ -119,7 +119,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Editor.LineChanges,
-  Atlas.Plugin.Editor.MethodToggle,
+  Atlas.Text.PascalScan.MethodToggle,
   Atlas.IDE.Tracker.Issues.CodeLinks,
   Atlas.IDE.Tracker.Issues.BlamePlan,
   Atlas.IDE.Tracker.Issues.Vcs;

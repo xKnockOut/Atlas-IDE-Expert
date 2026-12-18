@@ -49,7 +49,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Editor.MethodAnchor;
+  Atlas.Text.Anchors.Method;
 
 const
   cSource =

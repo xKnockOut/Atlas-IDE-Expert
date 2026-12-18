@@ -41,6 +41,10 @@ type
     procedure CheckRunReadsExistingCacheWithoutWaiting;
     [Test]
     procedure RuleProjectsMembersAndWarnings;
+    /// <summary>Was RuleProjectOf aus der .dpr liest, gilt mit TCoreMainSourceFacts, bis sich ihr Text ändert
+    /// (#3957).</summary>
+    [Test]
+    procedure RuleProjectsMainFactsFollowText;
     /// <summary>Präfixe aus dem Projektkontext der IDE für die Prüfregeln (#1111), mit Konstanten.</summary>
     [Test]
     procedure RuleProjectsNamingFromIdeContext;
@@ -93,6 +97,7 @@ uses
   Core.Workspace.Packages,
   Core.Workspace.Loader,
   Atlas.Common.Projects.Contract.Group,
+  Atlas.Common.Checks.Contract,
   Atlas.Common.Index.Service;
 
 type
@@ -394,6 +399,45 @@ begin
   Assert.IsFalse(TCoreRuleProjects.IsMember(mProject, 'V.pas'));
   Assert.AreEqual('true', TCoreRuleProjects.ConsoleTargetOf(mProject));
   Assert.AreEqual('WARNINGS=true', string.Join(';', TCoreRuleProjects.ProjectWarningsOf(mProject)));
+end;
+
+procedure TCoreWorkspacePartsTests.RuleProjectsMainFactsFollowText;
+var
+  mProject: TProjectInfo;
+  mUnit: TProjectUnit;
+  mFacts: TCoreMainSourceFacts;
+  mText: string;
+  mRead: TProjectReadText;
+  mWithout, mWith: TCheckProject;
+begin
+  mProject := ProjectWith(nil, nil);
+  mUnit.Name := 'U';
+  mUnit.FileName := 'U.pas';
+  mProject.Units := [mUnit];
+  mText := 'program P;'#10'uses Vcl.Forms, U;'#10'begin'#10'  Application.CreateForm(TfrmA, frmA);'#10'end.';
+  mRead :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := mText;
+      Result := True;
+    end;
+  mFacts := TCoreMainSourceFacts.Create;
+  try
+    mWithout := TCoreRuleProjects.RuleProjectOf(mProject, 'U.pas', mRead, nil);
+    mWith := TCoreRuleProjects.RuleProjectOf(mProject, 'U.pas', mRead, mFacts);
+    Assert.AreEqual('frmA', string.Join(',', mWith.AutoCreateForms));
+    Assert.AreEqual(Ord(mWithout.Application), Ord(mWith.Application));
+    Assert.AreEqual('P', mWith.Name);
+    Assert.AreEqual('P.dpr', mWith.ProjectMainSource);
+    // Geänderte .dpr: neu gelesen, nicht der gemerkte Stand.
+    mText := 'program P;'#10'uses Vcl.Forms, U;'#10'begin'#10'  Application.CreateForm(TfrmB, frmB);'#10'end.';
+    Assert.AreEqual('frmB', string.Join(',',
+      TCoreRuleProjects.RuleProjectOf(mProject, 'U.pas', mRead, mFacts).AutoCreateForms));
+    Assert.AreEqual(0, Integer(Length(TCoreRuleProjects.RuleProjectOf(mProject, 'V.pas', mRead,
+      mFacts).AutoCreateForms)), 'keine Unit des Projekts');
+  finally
+    mFacts.Free;
+  end;
 end;
 
 procedure TCoreWorkspacePartsTests.RuleProjectsNamingFromIdeContext;

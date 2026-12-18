@@ -1,0 +1,282 @@
+﻿unit Atlas.Text.IssueDraft.Tests;
+
+// Tests des Issue-Entwurfs aus einer Exception, einem Absturz- oder einem Leckbericht (#2643): Meldung und Titel
+// bereinigen, eigene Rahmen wählen, Pfade und Namen anonymisieren, Markdown mit Stapel, Umgebung und Schritten.
+
+interface
+
+uses
+  DUnitX.TestFramework;
+
+type
+  [TestFixture]
+  TIssueDraftTests = class
+  public
+    /// <summary>Adressen, Zahlen und Pfade werden zu „…“, Wörter mit Ziffern (Win32, TForm1, 12a) bleiben.</summary>
+    [Test]
+    procedure CleanMessageReplacesAddressesNumbersAndPaths;
+    [Test]
+    procedure TitleNamesClassOwnRoutineAndMessage;
+    [Test]
+    procedure TitleWithoutOwnFrameNamesClassAndMessage;
+    [Test]
+    procedure TitleIsShortened;
+    /// <summary>Ohne Klasse (JclDebug nennt sie nur in der Meldung) beginnt der Titel mit der Routine.</summary>
+    [Test]
+    procedure TitleWithoutClassStartsWithRoutine;
+    /// <summary>Über die Map aufgelöste Routinen tragen die Unit davor; im Entwurf steht sie nur einmal.</summary>
+    [Test]
+    procedure RoutineDropsUnitPrefix;
+    [Test]
+    procedure OwnFramesSkipLibrariesAndAddressOnlyFrames;
+    [Test]
+    procedure OwnFramesFollowGivenFlags;
+    [Test]
+    procedure MarkdownListsOwnFramesAndFoldsFullStack;
+    /// <summary>Ohne eigene Rahmen steht der volle Stapel offen da, nicht eingeklappt.</summary>
+    [Test]
+    procedure MarkdownWithoutOwnFramesShowsFullStack;
+    [Test]
+    procedure MarkdownAnonymizesPathsAndIdentity;
+    [Test]
+    procedure MarkdownNamesEnvironmentAndSteps;
+    [Test]
+    procedure MarkdownSkipsEmptyEnvironment;
+    [Test]
+    procedure MarkdownInEnglish;
+    [Test]
+    procedure LeakDraftNamesBlockCountAndCreator;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Text.CrashReport,
+  Atlas.Text.LeakReport.Contract,
+  Atlas.Text.IssueDraft,
+  Atlas.Tests.Files;
+
+const
+  cEllipsis = #$2026;
+
+/// <summary>Eingabe aus dem eingecheckten madExcept-Bericht (Kunden.Liste, Main, Vcl.Forms, System, KERNEL32).
+/// </summary>
+function MadExceptInput: TIssueDraftInput;
+begin
+  Result := TIssueDraftInput.FromCrash(TCrashReports.Parse(TTestData.Fixture('CrashReports', 'madexcept.txt')));
+end;
+
+function Frame(const AUnitName, ARoutine: string; ALine: Integer): TCrashFrame;
+begin
+  Result := Default(TCrashFrame);
+  Result.Address := $45A1B2;
+  Result.Module := 'Kunden.exe';
+  Result.UnitName := AUnitName;
+  Result.Routine := ARoutine;
+  Result.Line := ALine;
+end;
+
+procedure TIssueDraftTests.CleanMessageReplacesAddressesNumbersAndPaths;
+begin
+  Assert.AreEqual('Access violation at address ' + cEllipsis + ' in module ''Kunden.exe''. Read of address ' +
+    cEllipsis + '.', TIssueDrafts.CleanMessage(
+    'Access violation at address 0045A1B2 in module ''Kunden.exe''. Read of address 00000000.'));
+  Assert.AreEqual('File ' + cEllipsis + ' not found (error ' + cEllipsis + ', ' + cEllipsis + ')',
+    TIssueDrafts.CleanMessage('File C:\Users\anna\data.txt not found (error 32, $FF)'));
+  Assert.AreEqual('Win32 TForm1 failed at ' + cEllipsis,
+    TIssueDrafts.CleanMessage('Win32 TForm1 failed at 0x7FFE0000'));
+end;
+
+procedure TIssueDraftTests.TitleNamesClassOwnRoutineAndMessage;
+begin
+  Assert.AreEqual('EAccessViolation in TKundenListe.Lade: Access violation at address ' + cEllipsis +
+    ' in module ''Kunden.exe''. Read of address ' + cEllipsis, TIssueDrafts.Title(MadExceptInput));
+end;
+
+procedure TIssueDraftTests.TitleWithoutOwnFrameNamesClassAndMessage;
+var
+  mInput: TIssueDraftInput;
+begin
+  mInput := Default(TIssueDraftInput);
+  mInput.ExceptionClass := 'EConvertError';
+  mInput.ExceptionMessage := '''12a'' is not a valid integer value';
+  mInput.Frames := [Frame('System.SysUtils', 'StrToInt', 0)];
+  Assert.AreEqual('EConvertError: ''12a'' is not a valid integer value', TIssueDrafts.Title(mInput));
+end;
+
+procedure TIssueDraftTests.TitleIsShortened;
+var
+  mInput: TIssueDraftInput;
+  mTitle: string;
+begin
+  mInput := Default(TIssueDraftInput);
+  mInput.ExceptionClass := 'EKunde';
+  mInput.ExceptionMessage := StringOfChar('x', 300);
+  mTitle := TIssueDrafts.Title(mInput);
+  Assert.AreEqual(TIssueDrafts.cMaxTitleLength, Length(mTitle));
+  Assert.IsTrue(mTitle.EndsWith(cEllipsis), mTitle);
+end;
+
+procedure TIssueDraftTests.TitleWithoutClassStartsWithRoutine;
+var
+  mInput: TIssueDraftInput;
+begin
+  mInput := Default(TIssueDraftInput);
+  mInput.ExceptionMessage := 'Exception EAccessViolation in module Kunden.exe';
+  mInput.Frames := [Frame('Kunden.Liste', 'TKundenListe.Lade', 42)];
+  Assert.AreEqual('TKundenListe.Lade: Exception EAccessViolation in module Kunden.exe', TIssueDrafts.Title(mInput));
+end;
+
+procedure TIssueDraftTests.RoutineDropsUnitPrefix;
+var
+  mInput: TIssueDraftInput;
+  mDraft: TIssueDraft;
+begin
+  mInput := Default(TIssueDraftInput);
+  mInput.ExceptionClass := 'EKunde';
+  mInput.Frames := [Frame('Kunden.Liste', 'Kunden.Liste.TKundenListe.Lade', 42)];
+  mDraft := TIssueDrafts.Build(mInput);
+  Assert.AreEqual('EKunde in TKundenListe.Lade', mDraft.Title);
+  Assert.Contains(mDraft.Markdown, '- `Kunden.Liste.pas:42` TKundenListe.Lade');
+  Assert.Contains(mDraft.Markdown, '0045A1B2 Kunden.exe Kunden.Liste.pas:42 TKundenListe.Lade');
+end;
+
+procedure TIssueDraftTests.OwnFramesSkipLibrariesAndAddressOnlyFrames;
+var
+  mFrames: TArray<TCrashFrame>;
+begin
+  mFrames := TIssueDrafts.OwnFrames(MadExceptInput);
+  Assert.AreEqual(2, Integer(Length(mFrames)));
+  Assert.AreEqual('TKundenListe.Lade', mFrames[0].Routine);
+  Assert.AreEqual('TMainForm.FormCreate', mFrames[1].Routine);
+end;
+
+procedure TIssueDraftTests.OwnFramesFollowGivenFlags;
+var
+  mInput: TIssueDraftInput;
+  mFrames: TArray<TCrashFrame>;
+begin
+  mInput := MadExceptInput;
+  mInput.Own := [False, True, False, False, False];
+  mFrames := TIssueDrafts.OwnFrames(mInput);
+  Assert.AreEqual(1, Integer(Length(mFrames)));
+  Assert.AreEqual('TMainForm.FormCreate', mFrames[0].Routine);
+end;
+
+procedure TIssueDraftTests.MarkdownListsOwnFramesAndFoldsFullStack;
+var
+  mText: string;
+begin
+  mText := TIssueDrafts.Build(MadExceptInput).Markdown;
+  Assert.Contains(mText, '**EAccessViolation**');
+  Assert.Contains(mText, '- `Kunden.Liste.pas:42` TKundenListe.Lade');
+  Assert.Contains(mText, '- `Main.pas:17` TMainForm.FormCreate');
+  Assert.Contains(mText, '<details><summary>Voller Stapel (5 Rahmen)</summary>');
+  Assert.Contains(mText, '0045A1B2 Kunden.exe Kunden.Liste.pas:42 TKundenListe.Lade');
+  Assert.Contains(mText, '76B0F989 KERNEL32.DLL BaseThreadInitThunk');
+end;
+
+procedure TIssueDraftTests.MarkdownWithoutOwnFramesShowsFullStack;
+var
+  mInput: TIssueDraftInput;
+  mText: string;
+begin
+  mInput := MadExceptInput;
+  mInput.Own := [False, False, False, False, False];
+  mText := TIssueDrafts.Build(mInput).Markdown;
+  Assert.DoesNotContain(mText, '<details>');
+  Assert.Contains(mText, '### Stapel');
+  Assert.Contains(mText, '0045A1B2 Kunden.exe Kunden.Liste.pas:42 TKundenListe.Lade');
+end;
+
+procedure TIssueDraftTests.MarkdownAnonymizesPathsAndIdentity;
+var
+  mInput: TIssueDraftInput;
+  mText: string;
+begin
+  mInput := Default(TIssueDraftInput);
+  mInput.ExceptionClass := 'EFOpenError';
+  mInput.ExceptionMessage := 'Cannot open file "C:\Users\anna\Kunden\daten.txt" on ANNA-PC';
+  mInput.Frames := [Frame('Kunden.Daten', 'TDaten.Lade', 12)];
+  mInput.Frames[0].FileName := 'C:\Users\anna\Kunden\Kunden.Daten.pas';
+  mInput.Frames[0].Module := 'C:\Users\anna\Kunden\Kunden.exe';
+  mInput.Identity := ['anna', 'ANNA-PC'];
+  mText := TIssueDrafts.Build(mInput).Markdown;
+  Assert.DoesNotContain(mText.ToLower, 'anna');
+  Assert.DoesNotContain(mText, 'C:\');
+  Assert.Contains(mText, '`Kunden.Daten.pas:12` TDaten.Lade');
+  Assert.Contains(mText, '0045A1B2 Kunden.exe Kunden.Daten.pas:12 TDaten.Lade');
+end;
+
+procedure TIssueDraftTests.MarkdownNamesEnvironmentAndSteps;
+var
+  mInput: TIssueDraftInput;
+  mText: string;
+begin
+  mInput := MadExceptInput;
+  mInput.AtlasVersion := '2.6.0';
+  mInput.DelphiVersion := 'Delphi 13.0';
+  mInput.Platform := 'Win32';
+  mInput.Branch := 'main';
+  mInput.Commit := '1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b';
+  mText := TIssueDrafts.Build(mInput).Markdown;
+  Assert.Contains(mText, 'Atlas 2.6.0 ' + #$00B7 + ' Delphi 13.0 Win32 ' + #$00B7 + ' main ' + #$00B7 + ' 1a2b3c4d' +
+    sLineBreak);
+  Assert.Contains(mText, '## Schritte' + sLineBreak + '1. ' + cEllipsis);
+  Assert.Contains(mText, '## Erwartet');
+  Assert.Contains(mText, '## Tats' + #$00E4 + 'chlich');
+end;
+
+procedure TIssueDraftTests.MarkdownSkipsEmptyEnvironment;
+var
+  mInput: TIssueDraftInput;
+  mText: string;
+begin
+  mInput := MadExceptInput;
+  mInput.Branch := 'main';
+  mText := TIssueDrafts.Build(mInput).Markdown;
+  Assert.Contains(mText, sLineBreak + 'main' + sLineBreak);
+  Assert.DoesNotContain(mText, 'Atlas ');
+end;
+
+procedure TIssueDraftTests.MarkdownInEnglish;
+var
+  mInput: TIssueDraftInput;
+  mText: string;
+begin
+  mInput := MadExceptInput;
+  mInput.English := True;
+  mText := TIssueDrafts.Build(mInput).Markdown;
+  Assert.Contains(mText, '<details><summary>Full stack (5 frames)</summary>');
+  Assert.Contains(mText, '## Steps');
+  Assert.Contains(mText, '## Expected');
+  Assert.Contains(mText, '## Actual');
+end;
+
+procedure TIssueDraftTests.LeakDraftNamesBlockCountAndCreator;
+var
+  mGroup: TLeakGroup;
+  mFrame: TLeakFrame;
+  mDraft: TIssueDraft;
+begin
+  mGroup := Default(TLeakGroup);
+  mGroup.Name := 'TKunde';
+  mGroup.Count := 3;
+  mFrame := Default(TLeakFrame);
+  mFrame.UnitName := 'System';
+  mFrame.Routine := '@GetMem';
+  mGroup.Frames := [mFrame];
+  mFrame.UnitName := 'Kunden.Modul';
+  mFrame.Routine := 'TKundenModul.Start';
+  mFrame.Line := 88;
+  mGroup.Frames := mGroup.Frames + [mFrame];
+  mDraft := TIssueDrafts.Build(TIssueDraftInput.FromLeak(mGroup));
+  Assert.AreEqual('Speicherleck: TKunde (3' + #$00D7 + ') in TKundenModul.Start', mDraft.Title);
+  Assert.Contains(mDraft.Markdown, '- `Kunden.Modul.pas:88` TKundenModul.Start');
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TIssueDraftTests);
+
+end.

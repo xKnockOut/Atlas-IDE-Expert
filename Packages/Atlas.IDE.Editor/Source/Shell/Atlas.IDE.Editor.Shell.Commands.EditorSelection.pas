@@ -59,7 +59,7 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Editor.Selection.Steps,
-  Atlas.Plugin.Editor.MethodToggle,
+  Atlas.Text.PascalScan.MethodToggle,
   Atlas.IDE.Editor.Selection.JumpToMatch,
   Atlas.Plugin.Editor.SelectionMatches,
   Atlas.IDE.Editor.Refactoring.SafeDelete,

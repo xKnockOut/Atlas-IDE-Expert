@@ -39,7 +39,11 @@ type
     [Test]
     procedure UnchangedCacheIsNotWritten;
     [Test]
-    procedure FormatOneIsDiscarded;
+    procedure OlderFormatIsDiscarded;
+    [Test]
+    procedure OlderFormatFilesAreRemoved;
+    [Test]
+    procedure LongTextsAreStoredOnce;
   end;
 
 implementation
@@ -229,17 +233,82 @@ begin
   end;
 end;
 
-procedure TFindingsCacheTests.FormatOneIsDiscarded;
+procedure TFindingsCacheTests.OlderFormatIsDiscarded;
 var
   mCache: TFindingsCache;
 begin
-  // Teil 1 schrieb Format 1 ohne Stand des Projekts; solche Einträge taugen nicht mehr.
-  TFile.WriteAllText(CacheFile, '{"format": 1, "run": "lauf", "units": [{"path": "u.pas", "key": "k", ' +
-    '"scopes": {}, "findings": []}]}');
+  // Teil 2 schrieb Format 2 ohne Texttabelle; solche Einträge taugen nicht mehr.
+  TFile.WriteAllText(CacheFile, '{"format": 2, "run": "lauf", "units": [{"path": "u.pas", "key": "k", ' +
+    '"project": "p", "scopes": {}, "findings": []}]}');
   mCache := TFindingsCache.Create('lauf');
   try
     Assert.IsFalse(mCache.Load(CacheFile));
     Assert.AreEqual(0, mCache.Count);
+  finally
+    mCache.Free;
+  end;
+end;
+
+procedure TFindingsCacheTests.OlderFormatFilesAreRemoved;
+var
+  mCache: TFindingsCache;
+  mOld: string;
+begin
+  // Dateien älterer Formate neben dem Index-Cache liest kein Server dieser Version mehr: Schreiben räumt sie weg.
+  mOld := TPath.Combine(FFolder, 'findings-2.atlasidx');
+  TFile.WriteAllText(mOld, '{"format": 2}');
+  TFile.WriteAllText(TPath.Combine(FFolder, 'index-43.atlasidx'), 'Index');
+  mCache := TFindingsCache.Create('lauf');
+  try
+    mCache.Put('U.pas', TFindingsCache.KeyOf(cUnit), 'projekt', nil, TFindingScopes.FromText(cUnit));
+    Assert.IsTrue(mCache.Save(CacheFile));
+  finally
+    mCache.Free;
+  end;
+  Assert.IsFalse(TFile.Exists(mOld), 'Format 2');
+  Assert.IsTrue(TFile.Exists(CacheFile));
+  Assert.IsTrue(TFile.Exists(TPath.Combine(FFolder, 'index-43.atlasidx')), 'Index-Cache bleibt');
+end;
+
+procedure TFindingsCacheTests.LongTextsAreStoredOnce;
+const
+  cUnits = 40;
+var
+  mCache: TFindingsCache;
+  mFinding: TRuleFinding;
+  mFix: TRuleFix;
+  mOther: TRuleFileEdits;
+  mBase: string;
+  mIndex: Integer;
+  mFindings: TArray<TRuleFinding>;
+  mScopes: TFindingScopes;
+  mProject: string;
+begin
+  // Korrekturen an der .dproj tragen ihren ganzen Text (project-form-comment); im Cache steht er nur einmal.
+  mBase := StringOfChar('x', 20000);
+  mOther := Default(TRuleFileEdits);
+  mOther.FileName := 'P.dproj';
+  mOther.BaseText := mBase;
+  mFix := TRuleFix.Create('Kommentar', nil);
+  mFix.OtherFiles := [mOther];
+  mFinding := Finding('project-form-comment', 1);
+  mFinding.Fixes := [mFix];
+  mCache := TFindingsCache.Create('lauf');
+  try
+    for mIndex := 1 to cUnits do
+    begin
+      mCache.Put(Format('U%d.pas', [mIndex]), 'k', 'projekt', [mFinding], TFindingScopes.FromText(cUnit));
+    end;
+    Assert.IsTrue(mCache.Save(CacheFile));
+  finally
+    mCache.Free;
+  end;
+  Assert.IsTrue(TFile.GetSize(CacheFile) < 2 * Length(mBase), 'Größe ' + IntToStr(TFile.GetSize(CacheFile)));
+  mCache := TFindingsCache.Create('lauf');
+  try
+    Assert.IsTrue(mCache.Load(CacheFile));
+    Assert.IsTrue(mCache.TryGet('U7.pas', 'k', mFindings, mScopes, mProject));
+    Assert.AreEqual(mBase, mFindings[0].Fixes[0].OtherFiles[0].BaseText);
   finally
     mCache.Free;
   end;

@@ -13,7 +13,7 @@ unit Atlas.IDE.Bookmarks.Marks.PlaceStack;
 interface
 
 uses
-  Atlas.Plugin.Editor.LineAnchor;
+  Atlas.Text.Anchors.Line;
 
 type
   /// <summary>Gemerkte Stelle: Datei, Zeile und Spalte (0-basiert), Beschriftung (umgebendes Symbol) und Anker.

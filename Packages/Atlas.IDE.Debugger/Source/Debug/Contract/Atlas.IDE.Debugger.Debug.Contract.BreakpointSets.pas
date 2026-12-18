@@ -12,7 +12,7 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  Atlas.Plugin.Editor.Contract.Anchors;
+  Atlas.Text.Anchors.Contract;
 
 type
   /// <summary>Eigenschaften eines Quelltext-Haltepunkts, wie die IDE sie kennt.</summary>

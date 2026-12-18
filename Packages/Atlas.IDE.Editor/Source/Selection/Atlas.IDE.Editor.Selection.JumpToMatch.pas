@@ -68,7 +68,7 @@ uses
   System.StrUtils,
   Atlas.Text.Lines,
   Atlas.Plugin.Editor.Pairs,
-  Atlas.Plugin.Editor.MethodToggle,
+  Atlas.Text.PascalScan.MethodToggle,
   Atlas.Text.Chars;
 
 type

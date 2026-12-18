@@ -40,7 +40,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Editor.LineAnchor,
+  Atlas.Text.Anchors.Line,
   Atlas.Plugin.Editor.CodeSnippet;
 
 function Numbered(ACount: Integer): string;

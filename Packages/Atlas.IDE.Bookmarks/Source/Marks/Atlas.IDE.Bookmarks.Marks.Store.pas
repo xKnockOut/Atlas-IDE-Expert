@@ -10,7 +10,7 @@
 /// TKunde.Laden, dazu die Parametertypen für Überladungen), den Abstand der
 /// Zeile zum Methodenanfang (Kopfzeile) und den Zeilentext samt je zwei
 /// Nachbarzeilen; Erfassen und Wiederfinden teilt es mit den Haltepunkten
-/// (Atlas.Plugin.Editor.MethodAnchor). Find sucht es im aktuellen Text wieder:
+/// (Atlas.Text.Anchors.Method). Find sucht es im aktuellen Text wieder:
 ///   1. Mit Methode: zuerst die Methode (Rümpfe aus Atlas.Core.Editor.
 ///      MethodToggle, gleicher Name; bei Überladungen zuerst gleiche
 ///      Parametertypen), dann den Zeilentext in ihrem Rumpf, am nächsten zur
@@ -82,7 +82,7 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Plugin.Editor.LineAnchor,
+  Atlas.Text.Anchors.Line,
   Atlas.IDE.Bookmarks.Marks.Contract;
 
 type
@@ -262,7 +262,7 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Editor.MethodAnchor,
+  Atlas.Text.Anchors.Method,
 {$IFDEF MSWINDOWS}
   Winapi.Windows,
 {$ENDIF}
@@ -585,7 +585,7 @@ begin
   ABookmark.Offset := mAnchor.Offset;
 end;
 
-/// <summary>Zuerst die Methode, dann der Zeilentext in ihrem Rumpf (Atlas.Plugin.Editor.MethodAnchor).</summary>
+/// <summary>Zuerst die Methode, dann der Zeilentext in ihrem Rumpf (Atlas.Text.Anchors.Method).</summary>
 function FindIn(const AText: TParsedText; const ABookmark: TAtlasBookmark; out ALine: Integer): TAtlasLineMatch;
 begin
   Result := TAtlasMethodAnchors.Find(AText, AnchorOf(ABookmark), ALine);
@@ -767,37 +767,11 @@ begin
   end;
 end;
 
-/// <summary>Absoluter Pfad (Laufwerk, UNC oder Wurzel)?</summary>
-function IsAbsolute(const APath: string): Boolean;
-begin
-  Result := (APath <> '') and (CharInSet(APath[1], ['\', '/']) or ((Length(APath) >= 2) and (APath[2] = ':')));
-end;
-
-/// <summary>Pfad aus der Datei: "/" als Trenner, relativ zu AFolder, $(Name) aufgelöst. AUnknown: eine
-/// Variable ist unbekannt, der Pfad bleibt dann mit ihr stehen.</summary>
+/// <summary>Pfad aus der Datei: "/" als Trenner, relativ zu AFolder, $(Name) aufgelöst (TPortablePaths.Resolve).
+/// AUnknown: eine Variable ist unbekannt, der Pfad bleibt dann mit ihr stehen.</summary>
 function FromStored(const AStored, AFolder: string; out AUnknown: Boolean): string;
-var
-  mStored, mPath: string;
 begin
-  mStored := AStored;
-  AUnknown := False;
-  if Pos(cVariableStart, mStored) > 0 then
-  begin
-    AUnknown := TPortablePaths.UnknownVariable(mStored, TAtlasBookmarks.PathVariables) <> '';
-    if not AUnknown then
-    begin
-      mStored := TPortablePaths.Expand(mStored, TAtlasBookmarks.PathVariables);
-    end;
-  end;
-  mPath := mStored.Replace('\', PathDelim).Replace('/', PathDelim);
-  if AUnknown or IsAbsolute(mStored) or (AFolder = '') then
-  begin
-    Result := mPath;
-  end
-  else
-  begin
-    Result := ExpandFileName(IncludeTrailingPathDelimiter(AFolder) + mPath);
-  end;
+  Result := TPortablePaths.Resolve(AStored, AFolder, TAtlasBookmarks.PathVariables, AUnknown);
 end;
 
 /// <summary>Pfad für die Datei mit "/": unter AFolder relativ dazu, sonst unter einer Wurzel der IDE mit $(Name)
@@ -815,7 +789,7 @@ begin
       mRelative := ExtractRelativePath(IncludeTrailingPathDelimiter(AFolder), AFileName);
     end;
     // Unter dem Projektordner bleibt der Pfad relativ wie bisher.
-    if IsAbsolute(mRelative) or mRelative.StartsWith('..') then
+    if TPortablePaths.IsAbsolute(mRelative) or mRelative.StartsWith('..') then
     begin
       Result := TPortablePaths.Collapse(AFileName, TAtlasBookmarks.PathVariables);
     end;
@@ -1305,7 +1279,7 @@ begin
     Exit;
   end;
   Result := Trim(Copy(mLine, Length('gitdir:') + 1, MaxInt)).Replace('/', PathDelim).Replace('\', PathDelim);
-  if not IsAbsolute(Result) then
+  if not TPortablePaths.IsAbsolute(Result) then
   begin
     Result := ExpandFileName(IncludeTrailingPathDelimiter(ADir) + Result);
   end;
@@ -1313,7 +1287,7 @@ begin
   if FileExists(mCommon) then
   begin
     mLine := Trim(ReadText(mCommon)).Replace('/', PathDelim).Replace('\', PathDelim);
-    if IsAbsolute(mLine) then
+    if TPortablePaths.IsAbsolute(mLine) then
     begin
       Result := mLine;
     end

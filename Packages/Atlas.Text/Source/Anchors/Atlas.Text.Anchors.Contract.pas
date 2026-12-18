@@ -2,10 +2,10 @@
 /// dürfen.</summary>
 /// <remarks>
 /// Anker von Codezeilen (#1104) und Methoden als Contract, damit Contracts anderer Features sie führen dürfen
-/// (#3093): Atlas.Plugin.Editor.LineAnchor (Suchen) und Atlas.Plugin.Editor.MethodAnchor (Erfassen) führen
+/// (#3093): Atlas.Text.Anchors.Line (Suchen) und Atlas.Text.Anchors.Method (Erfassen) führen
 /// die Typen als Alias weiter.
 /// </remarks>
-unit Atlas.Plugin.Editor.Contract.Anchors;
+unit Atlas.Text.Anchors.Contract;
 
 interface
 

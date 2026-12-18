@@ -2,7 +2,8 @@
 
 // Tests der Menge usages (#3924): Verwendungsstellen eines Symbols mit Art, Muster, umgebender Routine und
 // Beispiel; Deklarationen und Routinenköpfe zählen nicht; Beispiele höchstens acht Zeilen. Dazu group by über
-// usages und bestehende Mengen und die Kurzform @examples.
+// usages und bestehende Mengen und die Kurzform @examples; Felder tested und findings und die Wahl des Beispiels
+// (getestet, ohne Befunde).
 
 interface
 
@@ -35,12 +36,19 @@ type
     procedure ExamplesShortFormMatchesLongForm;
     [Test]
     procedure QueryWithoutSymbolFails;
+    [Test]
+    procedure TestedMeansCallerInTestUnit;
+    [Test]
+    procedure FindingsCountsFindingsOnTheLine;
+    [Test]
+    procedure ExamplePrefersTestedWithoutFindings;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Query.Contract,
@@ -165,6 +173,50 @@ begin
     end;
     Result := Result + Format('%d %s', [mUsage.Range.StartPos.Line + 1, mUsage.KindName]);
   end;
+end;
+
+const
+  cDemoTests =
+    'unit Demo.Tests;' + sLineBreak +
+    'interface' + sLineBreak +
+    'uses DUnitX.TestFramework, Demo.Use;' + sLineBreak +
+    'implementation' + sLineBreak +
+    'end.';
+
+/// <summary>DemoSource mit der Testunit Demo.Tests im Index; einziger Aufrufer: Arbeite aus der Unit ACaller.
+/// </summary>
+function TestedSource(const ACaller: string): TQuerySource;
+begin
+  Result := DemoSource;
+  Result.Index.AddUnit(TIndexExtractor.ExtractText(cDemoTests, 'C:\P\Demo.Tests.pas', nil));
+  Result.Calls :=
+    function(const ALocation: TSymbolLocation; AIncoming: Boolean): TArray<TQueryCall>
+    var
+      mCall: TQueryCall;
+    begin
+      Result := nil;
+      if AIncoming and SameText(ALocation.Symbol.Name, 'Arbeite') then
+      begin
+        mCall := Default(TQueryCall);
+        mCall.Name := 'Teste';
+        mCall.UnitName := ACaller;
+        Result := [mCall];
+      end;
+    end;
+end;
+
+/// <summary>Befunde (Zeilen ab 0) je Datei für TQuerySource.Findings.</summary>
+function FindingLines(const ALines: TArray<Integer>): TQueryFindingsFunc;
+begin
+  Result :=
+    function(const AFileName: string): TArray<Integer>
+    begin
+      Result := nil;
+      if SameText(AFileName, 'C:\P\Demo.Use.pas') then
+      begin
+        Result := ALines;
+      end;
+    end;
 end;
 
 function Query(const AText: string): TQueryResult;
@@ -334,6 +386,77 @@ begin
   mResult := Query('usages where symbol = TGibtEsNicht');
   Assert.IsFalse(mResult.Failed, mResult.Error);
   Assert.AreEqual(0, mResult.Total);
+end;
+
+procedure TQueryUsagesTests.TestedMeansCallerInTestUnit;
+var
+  mResult: TQueryResult;
+begin
+  // Arbeite (Zeilen 19, 21, 23, 24, 25) hat einen Aufrufer in der Testunit Demo.Tests.
+  mResult := TCodeQueryEngine.Run(TestedSource('Demo.Tests'), TQueryRequest.Create(
+    'usages where symbol = TBasis and tested = true', 0), nil);
+  Assert.IsFalse(mResult.Failed, mResult.Error);
+  Assert.AreEqual(5, mResult.Total);
+  Assert.AreEqual('ja', Cell(mResult, 0, 'tested'));
+  // Außerhalb einer Routine und in Routinen ohne Aufrufer aus Tests: nein.
+  mResult := TCodeQueryEngine.Run(TestedSource('Demo.Tests'), TQueryRequest.Create(
+    'usages where symbol = TBasis and tested = false', 0), nil);
+  Assert.AreEqual(3, mResult.Total);
+  mResult := TCodeQueryEngine.Run(TestedSource('Demo.Tests'), TQueryRequest.Create(
+    'usages where symbol = Melde and tested = true', 0), nil);
+  Assert.AreEqual(1, mResult.Total);
+  // Aufrufer nur aus einer Unit ohne Testframework: nicht getestet.
+  mResult := TCodeQueryEngine.Run(TestedSource('Demo.Use'), TQueryRequest.Create(
+    'usages where symbol = TBasis and tested = true', 0), nil);
+  Assert.AreEqual(0, mResult.Total);
+  // Ohne Aufrufhierarchie hat das Feld keinen Wert.
+  mResult := Query('usages where symbol = TBasis and kind = member order by tested');
+  Assert.AreEqual('', Cell(mResult, 0, 'tested'));
+end;
+
+procedure TQueryUsagesTests.FindingsCountsFindingsOnTheLine;
+var
+  mSource: TQuerySource;
+  mResult: TQueryResult;
+begin
+  mSource := DemoSource;
+  // Zwei Befunde in Zeile 23, einer in Zeile 3 (ohne Verwendung).
+  mSource.Findings := FindingLines([22, 2, 22]);
+  mResult := TCodeQueryEngine.Run(mSource, TQueryRequest.Create('usages where symbol = TBasis and findings > 0', 0),
+    nil);
+  Assert.IsFalse(mResult.Failed, mResult.Error);
+  Assert.AreEqual(1, mResult.Total);
+  Assert.AreEqual('23', Cell(mResult, 0, 'line'));
+  Assert.AreEqual('2', Cell(mResult, 0, 'findings'));
+  mResult := TCodeQueryEngine.Run(mSource, TQueryRequest.Create('usages where symbol = TBasis and findings = 0', 0),
+    nil);
+  Assert.AreEqual(7, mResult.Total);
+  // Ohne Befundquelle hat das Feld keinen Wert.
+  mResult := Query('usages where symbol = TBasis and kind = member order by findings');
+  Assert.AreEqual('', Cell(mResult, 0, 'findings'));
+end;
+
+procedure TQueryUsagesTests.ExamplePrefersTestedWithoutFindings;
+var
+  mSource: TQuerySource;
+  mResult: TQueryResult;
+begin
+  // Gruppe type: Zeile 11 (außerhalb einer Routine), 19, 21, 25 (in Arbeite, getestet).
+  mSource := TestedSource('Demo.Tests');
+  mResult := TCodeQueryEngine.Run(mSource, TQueryRequest.Create(
+    'usages where symbol = TBasis and kind = type group by kind', 0), nil);
+  Assert.IsFalse(mResult.Failed, mResult.Error);
+  Assert.AreEqual('4', Cell(mResult, 0, 'count'));
+  Assert.AreEqual(18, mResult.Rows[0].Range.StartPos.Line);
+  // Ein Befund in Zeile 19: das nächste getestete Beispiel ohne Befund.
+  mSource.Findings := FindingLines([18]);
+  mResult := TCodeQueryEngine.Run(mSource, TQueryRequest.Create(
+    'usages where symbol = TBasis and kind = type group by kind', 0), nil);
+  Assert.AreEqual(20, mResult.Rows[0].Range.StartPos.Line);
+  Assert.AreEqual('mBasis: TBasis;', Cell(mResult, 0, 'example'));
+  // Ohne Aufrufhierarchie und Befunde bleibt es bei der ersten Stelle.
+  mResult := Query('usages where symbol = TBasis and kind = type group by kind');
+  Assert.AreEqual(10, mResult.Rows[0].Range.StartPos.Line);
 end;
 
 end.

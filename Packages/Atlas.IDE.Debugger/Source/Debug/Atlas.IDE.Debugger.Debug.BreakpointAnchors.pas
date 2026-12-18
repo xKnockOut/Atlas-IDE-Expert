@@ -22,7 +22,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Plugin.Editor.MethodAnchor,
+  Atlas.Text.Anchors.Method,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointAnchors;
 
 type
@@ -78,8 +78,8 @@ uses
   System.Math,
   System.Generics.Collections,
   System.Generics.Defaults,
-  Atlas.Plugin.Editor.LineAnchor,
-  Atlas.Plugin.Editor.MethodToggle,
+  Atlas.Text.Anchors.Line,
+  Atlas.Text.PascalScan.MethodToggle,
   Atlas.Text.Json;
 
 { TAtlasBreakpointAnchors }

@@ -1368,8 +1368,14 @@ procedure TPublicMemberScan.Recall;
 var
   mKept: TObject;
 begin
+  // Ohne Gedächtnis (Linter) braucht niemand den Fingerabdruck; er liest den Index-Eintrag jeder Datei des
+  // Suchbereichs, je Unit also alle Dateien (#3957: Sekunden bei 800 Units).
+  if FContext.Memory = nil then
+  begin
+    Exit;
+  end;
   FFingerprint := Fingerprint;
-  if (FContext.Memory = nil) or (FFingerprint = '') then
+  if FFingerprint = '' then
   begin
     Exit;
   end;

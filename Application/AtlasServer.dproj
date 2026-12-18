@@ -1201,6 +1201,7 @@
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.MergeRisks.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.TestCoverage.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Issue.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Notes.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.IssueText.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.History.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Changes.pas"/>

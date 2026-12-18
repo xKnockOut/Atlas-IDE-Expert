@@ -26,7 +26,6 @@ uses
   System.SysUtils,
   Mcp.Server,
   Atlas.Common.Index.Contract,
-  Mcp.Contract.Workspace,
   System.DateUtils,
   System.JSON,
   Atlas.Common.Product.Version,
@@ -51,6 +50,9 @@ uses
   Atlas.Common.Projects.Contract,
   Atlas.Common.DocCoverage.Analysis,
   Atlas.Common.DocCoverage.Report,
+  Atlas.Common.Findings.Contract,
+  Mcp.Contract.TextChecks,
+  Atlas.Text.Names,
   Atlas.Text.Json;
 
 type
@@ -253,16 +255,46 @@ begin
   end;
 end;
 
-/// <summary>Führt die Abfrage AText mit höchstens limit Zeilen (Vorgabe 200) aus.</summary>
-function RunQuery(const AWorkspace: IMcpWorkspace; const AText: string; const AArguments: TJSONObject): TQueryResult;
+/// <summary>Befunde je Datei für das Feld findings der Menge usages (#3924): Zeilen der Befunde wie bei
+/// get_diagnostics, geprüft mit AChecks und den Einstellungen ASettings; Pfade relativ zu ARoot.</summary>
+function FindingLines(const AChecks: IMcpTextChecks; const ASettings: TServerSettings;
+  const ARoot: string): TQueryFindingsFunc;
+begin
+  Result :=
+    function(const AFileName: string): TArray<Integer>
+    var
+      mText: string;
+      mFinding: TRuleFinding;
+    begin
+      Result := nil;
+      if not ReadSourceText(AFileName, mText) then
+      begin
+        Exit;
+      end;
+      for mFinding in AChecks.Check(AFileName, TTextNames.RelativeTo(ARoot, AFileName), mText, ASettings) do
+      begin
+        Result := Result + [mFinding.Range.StartPos.Line];
+      end;
+    end;
+end;
+
+/// <summary>Führt die Abfrage AText mit höchstens limit Zeilen (Vorgabe 200) aus; Befunde für das Feld findings über
+/// die Prüfung von get_diagnostics.</summary>
+function RunQuery(const AContext: TMcpToolContext; const AText: string; const AArguments: TJSONObject): TQueryResult;
 var
   mLimit: Integer;
+  mRequest: TQueryRequest;
 begin
   if not AArguments.TryGetValue<Integer>('limit', mLimit) or (mLimit < 1) then
   begin
     mLimit := 200;
   end;
-  Result := AWorkspace.Queries.Execute(TQueryRequest.Create(AText, mLimit));
+  mRequest := TQueryRequest.Create(AText, mLimit);
+  if AContext.Adapters.TextChecks <> nil then
+  begin
+    mRequest.Findings := FindingLines(AContext.Adapters.TextChecks, AContext.Workspace.Settings, AContext.Root);
+  end;
+  Result := AContext.Workspace.Queries.Execute(mRequest);
   if Result.Failed then
   begin
     raise EMcpToolError.Create(TQueryOutput.ErrorText(Result));
@@ -286,7 +318,7 @@ begin
   begin
     Exit(TQueryCatalog.Help);
   end;
-  mResult := RunQuery(AContext.Workspace, QueryTextOf(mSettings, mText), AArguments);
+  mResult := RunQuery(AContext, QueryTextOf(mSettings, mText), AArguments);
   if SameText(mFormat, 'json') then
   begin
     Result := TQueryOutput.Json(mResult);

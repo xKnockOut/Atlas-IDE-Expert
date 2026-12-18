@@ -1434,6 +1434,7 @@ Einstellungen: `debug.closeOpenedFiles`, `debug.previewTab`
 - Stapelzeilen ohne Debug-Informationen löst Atlas über die Map-Datei neben der EXE der Konfiguration Debug auf (Linker-Option „Map-Datei: Detailliert“); passt die Map nicht zur EXE (anderer Einsprungpunkt oder andere Codelänge), sagt Atlas es
 - „Markierungen des Laufzeitberichts entfernen“ nimmt die Diagnosen wieder weg; ein neuer Bericht ersetzt den alten
 - Für KI-Assistenten gibt es dieselbe Auswertung als MCP-Werkzeuge `analyze_report` und `resolve_address`
+- Issue-Entwurf (#2643): `analyze_report` mit `issueDraft: true` liefert zusätzlich Titel und Markdown eines Fehler-Issues – Exception-Klasse, oberste eigene Routine und Meldung ohne Adressen und Pfade im Titel, die eigenen Rahmen als `Datei.pas:Zeile`, der volle Stapel eingeklappt, Atlas-Version und eine Vorlage für Schritte, Erwartet und Tatsächlich; Pfade, Benutzer- und Rechnernamen stehen nicht darin
 
 ### Erneut an Prozess anhängen
 

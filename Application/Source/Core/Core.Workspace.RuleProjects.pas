@@ -7,6 +7,7 @@ unit Core.Workspace.RuleProjects;
 interface
 
 uses
+  System.Generics.Collections,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Projects.Contract.Group,
@@ -16,16 +17,39 @@ uses
   Atlas.Common.Checks.Contract;
 
 type
+  /// <summary>Was RuleProjectOf aus einer .dpr liest (Anwendungsart, automatisch erzeugte Formulare), je
+  /// Hauptquelltext gemerkt, solange Text und DCC_ConsoleTarget gleich sind: Die Projektprüfung fragt je Unit, und
+  /// bei 800 Units kostete das Lesen je Unit Sekunden (#3957). Threadsicher.</summary>
+  TCoreMainSourceFacts = class
+  private type
+    TEntry = record
+      Text: string;
+      ConsoleTarget: string;
+      Application: TApplicationKind;
+      Forms: TArray<string>;
+    end;
+  private
+    FEntries: TDictionary<string, TEntry>;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    /// <summary>Anwendungsart und Formulare des Hauptquelltexts AMainSource mit dem Text AText; gemerkt oder neu
+    /// gelesen.</summary>
+    procedure Read(const AMainSource, AConsoleTarget, AText: string; out AApplication: TApplicationKind;
+      out AForms: TArray<string>);
+  end;
+
   TCoreRuleProjects = class
   public
     /// <summary>Anwendungsart, Projektname und automatisch erzeugte Formulare für AFileName aus AProject
-    /// (#926, #943, #956, #1055); sonst nur der Dateiname. Liest die .dpr über AReadText.</summary>
+    /// (#926, #943, #956, #1055); sonst nur der Dateiname. Liest die .dpr über AReadText; mit AFacts gilt, was
+    /// dort zum selben Text gemerkt ist (nil: jedes Mal lesen).</summary>
     class function RuleProjectOf(const AProject: TProjectInfo; const AFileName: string;
-      const AReadText: TProjectReadText): TCheckProject; overload; static;
+      const AReadText: TProjectReadText; AFacts: TCoreMainSourceFacts): TCheckProject; overload; static;
     /// <summary>RuleProjectOf über alle Projekte, die AFileName enthalten (#1112), das bevorzugte zuerst;
     /// zusammengeführt mit MergeRuleProjects.</summary>
     class function RuleProjectOf(const AProjects: TArray<TProjectInfo>; const AFileName: string;
-      const AReadText: TProjectReadText): TCheckProject; overload; static;
+      const AReadText: TProjectReadText; AFacts: TCoreMainSourceFacts): TCheckProject; overload; static;
     /// <summary>Projektkontext einer Datei aus mehreren Projekten (#1112): Das erste Projekt, das die Datei
     /// enthält, liefert Name, Formulare und .dpr. Widersprechen sich die Anwendungsarten (eine Unit im
     /// Konsolen-Testprogramm und im IDE-Package), bleibt die Art Unknown: Art-abhängige Regeln dürfen nicht
@@ -54,15 +78,59 @@ implementation
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
   Core.Workspace.Packages,
   Atlas.Common.Projects.Facts,
   Atlas.Common.Projects.Paths;
 
+{ TCoreMainSourceFacts }
+
+constructor TCoreMainSourceFacts.Create;
+begin
+  inherited Create;
+  FEntries := TDictionary<string, TEntry>.Create;
+end;
+
+destructor TCoreMainSourceFacts.Destroy;
+begin
+  FEntries.Free;
+  inherited Destroy;
+end;
+
+procedure TCoreMainSourceFacts.Read(const AMainSource, AConsoleTarget, AText: string;
+  out AApplication: TApplicationKind; out AForms: TArray<string>);
+var
+  mEntry: TEntry;
+  mFound: Boolean;
+begin
+  TMonitor.Enter(FEntries);
+  try
+    mFound := FEntries.TryGetValue(UpperCase(AMainSource), mEntry) and (mEntry.Text = AText) and
+      (mEntry.ConsoleTarget = AConsoleTarget);
+  finally
+    TMonitor.Exit(FEntries);
+  end;
+  if not mFound then
+  begin
+    // Außerhalb der Sperre lesen; liest ein zweiter Thread gleichzeitig, gewinnt der letzte (gleiches Ergebnis).
+    mEntry.Text := AText;
+    mEntry.ConsoleTarget := AConsoleTarget;
+    mEntry.Application := TProjectFacts.ApplicationKind(AConsoleTarget, AText);
+    mEntry.Forms := TProjectFacts.AutoCreatedForms(AText);
+    TMonitor.Enter(FEntries);
+    try
+      FEntries.AddOrSetValue(UpperCase(AMainSource), mEntry);
+    finally
+      TMonitor.Exit(FEntries);
+    end;
+  end;
+  AApplication := mEntry.Application;
+  AForms := mEntry.Forms;
+end;
+
 { TCoreRuleProjects }
 
 class function TCoreRuleProjects.RuleProjectOf(const AProject: TProjectInfo; const AFileName: string;
-  const AReadText: TProjectReadText): TCheckProject;
+  const AReadText: TProjectReadText; AFacts: TCoreMainSourceFacts): TCheckProject;
 var
   mMainText: string;
 begin
@@ -74,16 +142,24 @@ begin
   begin
     Exit;
   end;
-  Result.Application := TProjectFacts.ApplicationKind(ConsoleTargetOf(AProject), mMainText);
-  Result.Name := ChangeFileExt(ExtractFileName(AProject.MainSource), '');
   // Reihenfolge von Application.CreateForm für form-access-before-create (#956).
-  Result.AutoCreateForms := TProjectFacts.AutoCreatedForms(mMainText);
+  if AFacts <> nil then
+  begin
+    AFacts.Read(AProject.MainSource, ConsoleTargetOf(AProject), mMainText, Result.Application,
+      Result.AutoCreateForms);
+  end
+  else
+  begin
+    Result.Application := TProjectFacts.ApplicationKind(ConsoleTargetOf(AProject), mMainText);
+    Result.AutoCreateForms := TProjectFacts.AutoCreatedForms(mMainText);
+  end;
+  Result.Name := ChangeFileExt(ExtractFileName(AProject.MainSource), '');
   // .dpr für die Korrektur von form-autocreate-and-manual (#1055).
   Result.ProjectMainSource := AProject.MainSource;
 end;
 
 class function TCoreRuleProjects.RuleProjectOf(const AProjects: TArray<TProjectInfo>; const AFileName: string;
-  const AReadText: TProjectReadText): TCheckProject;
+  const AReadText: TProjectReadText; AFacts: TCoreMainSourceFacts): TCheckProject;
 var
   mProjects: TArray<TCheckProject>;
   mProject: TProjectInfo;
@@ -91,7 +167,7 @@ begin
   mProjects := nil;
   for mProject in AProjects do
   begin
-    mProjects := mProjects + [RuleProjectOf(mProject, AFileName, AReadText)];
+    mProjects := mProjects + [RuleProjectOf(mProject, AFileName, AReadText, AFacts)];
   end;
   Result := MergeRuleProjects(mProjects, AFileName);
 end;

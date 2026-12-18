@@ -30,9 +30,9 @@
 ///   }
 /// "line" zählt ab 1 (wie im Editor). "lineText", "before" und "after" sind
 /// die normierte Zeile und ihre Nachbarn (die nächste zuerst) für die
-/// Verankerung (Atlas.Plugin.Editor.LineAnchor). "orphaned" steht nur bei verwaisten
+/// Verankerung (Atlas.Text.Anchors.Line). "orphaned" steht nur bei verwaisten
 /// Notizen. "method", "signature" und "offset" (#3334) stehen nur bei einer
-/// Notiz im Rumpf einer Methode, wie bei Lesezeichen (Atlas.Plugin.Editor.MethodAnchor):
+/// Notiz im Rumpf einer Methode, wie bei Lesezeichen (Atlas.Text.Anchors.Method):
 /// Relocate sucht zuerst die Methode, dann die Zeile darin; fehlt die Zeile,
 /// bleibt die Notiz an Kopfzeile plus Abstand und trägt "lineChanged" („Zeile
 /// geändert“), bis die Zeile wieder da ist oder ConfirmLine sie übernimmt.
@@ -56,8 +56,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Editor.LineAnchor,
-  Atlas.Plugin.Editor.MethodAnchor,
+  Atlas.Text.Anchors.Line,
+  Atlas.Text.Anchors.Method,
   Atlas.IDE.Bookmarks.Marks.Contract;
 
 type

@@ -1,0 +1,485 @@
+﻿/// <summary>Entwurf eines Fehler-Issues aus einer Exception, einem Absturz- oder einem Leckbericht (#2643): Titel,
+/// eigene Rahmen, voller Stapel, Umgebung und Schritte als Markdown.</summary>
+/// <remarks>
+/// Gemeinsam für Server (MCP analyze_report mit issueDraft) und Plugin (Dialog „Neues Issue“), rein auf
+/// Zeichenketten, ohne VCL und ohne Dateisystem:
+/// - Titel aus Exception-Klasse, oberster eigener Routine und Meldung; in der Meldung werden Adressen, Zahlen und
+///   Pfade zu „…“ (CleanMessage), damit gleiche Fehler gleiche Titel haben und nichts Fremdes im Titel steht.
+/// - Eigene Rahmen: nach den Kennzeichen in TIssueDraftInput.Own (der Aufrufer weiß, welche Units zum Projekt
+///   gehören), sonst jeder Rahmen mit Unit oder Datei außerhalb der Bibliotheken
+///   (TCrashReports.IsLibraryUnit). Ohne eigene Rahmen steht der volle Stapel offen da, sonst eingeklappt darunter.
+/// - Datenschutz: Dateien und Module nur mit Namen (ohne Ordner); die Meldung läuft durch
+///   TTextAnonymizer.AnonymizePaths mit den Arbeitsbereichen und Benutzer- und Rechnernamen des Aufrufers,
+///   dieselben Regeln wie für Fehlerberichte (#108).
+/// - Umgebung (Atlas-Version, Delphi, Plattform, Branch, Commit) füllt der Aufrufer; leere Teile entfallen.</remarks>
+unit Atlas.Text.IssueDraft;
+
+interface
+
+uses
+  Atlas.Text.CrashReport,
+  Atlas.Text.LeakReport.Contract;
+
+type
+  /// <summary>Fertiger Entwurf: Titel und Beschreibung als Markdown.</summary>
+  TIssueDraft = record
+    Title: string;
+    Markdown: string;
+  end;
+
+  /// <summary>Alles, was in den Entwurf eingeht.</summary>
+  TIssueDraftInput = record
+    ExceptionClass: string;
+    ExceptionMessage: string;
+    /// <summary>Name des geleakten Blocks (Klasse, String, Größe); '' bei einer Exception.</summary>
+    LeakName: string;
+    /// <summary>Anzahl gleichartiger Lecks; 0 bei einer Exception.</summary>
+    LeakCount: Integer;
+    /// <summary>Voller Stapel, oberster Rahmen zuerst, möglichst schon über die Map aufgelöst.</summary>
+    Frames: TArray<TCrashFrame>;
+    /// <summary>Je Rahmen: gehört er zum Projekt? Leer, wenn der Aufrufer das nicht weiß; dann gilt jeder Rahmen
+    /// mit Ort außerhalb der Bibliotheken als eigener.</summary>
+    Own: TArray<Boolean>;
+    AtlasVersion: string;
+    DelphiVersion: string;
+    Platform: string;
+    Branch: string;
+    Commit: string;
+    /// <summary>Arbeitsbereiche; Pfade darunter werden &lt;ws&gt;/&lt;datei&gt;.</summary>
+    Roots: TArray<string>;
+    /// <summary>Benutzer- und Rechnernamen, die nicht im Entwurf stehen dürfen.</summary>
+    Identity: TArray<string>;
+    /// <summary>Überschriften und feste Texte englisch statt deutsch.</summary>
+    English: Boolean;
+    /// <summary>Exception und Stapel des Absturz-Threads aus einem gelesenen Bericht; Umgebung leer.</summary>
+    class function FromCrash(const AReport: TCrashReport): TIssueDraftInput; static;
+    /// <summary>Name, Anzahl und Stapel einer Leckgruppe; Umgebung leer.</summary>
+    class function FromLeak(const AGroup: TLeakGroup): TIssueDraftInput; static;
+  end;
+
+  TIssueDrafts = class
+  public const
+    /// <summary>Längster Titel; längere enden mit „…“.</summary>
+    cMaxTitleLength = 120;
+    /// <summary>Höchstzahl der Rahmen im vollen Stapel.</summary>
+    cMaxFrames = 60;
+  public
+    /// <summary>AMessage mit „…“ statt Adressen (6 und mehr Hexziffern, $… oder 0x…), Zahlen und absoluten Pfaden;
+    /// Wörter mit Ziffern wie Win32 oder TForm1 bleiben.</summary>
+    class function CleanMessage(const AMessage: string): string; static;
+    /// <summary>Die eigenen Rahmen von AInput in Stapelreihenfolge (siehe TIssueDraftInput.Own).</summary>
+    class function OwnFrames(const AInput: TIssueDraftInput): TArray<TCrashFrame>; static;
+    /// <summary>Titel: Klasse (bzw. Leck mit Anzahl), „in“ oberste eigene Routine (ohne Klasse sie allein), „:“
+    /// bereinigte Meldung;
+    /// höchstens cMaxTitleLength Zeichen.</summary>
+    class function Title(const AInput: TIssueDraftInput): string; static;
+    /// <summary>Titel und Markdown des Entwurfs.</summary>
+    class function Build(const AInput: TIssueDraftInput): TIssueDraft; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Text.Chars,
+  Atlas.Text.Anonymize;
+
+const
+  cEllipsis = #$2026;
+  cMiddleDot = #$00B7;
+  /// <summary>Kurzform des Commits im Entwurf.</summary>
+  cShortCommitLength = 8;
+  /// <summary>Kürzere Hexzahlen ohne Präfix sind eher Wörter (Face, Add) als Adressen.</summary>
+  cMinBareHexDigits = 6;
+  cHexPrefix = '0x';
+  cPascalExtension = '.pas';
+  cFence = '```';
+
+type
+  /// <summary>Ein fester Text des Entwurfs in beiden Sprachen (Atlas.Text kennt Atlas.Common nicht).</summary>
+  TIssueDraftText = record
+    De: string;
+    En: string;
+  end;
+
+{$SCOPEDENUMS ON}
+  TIssueDraftTextId = (Leak, OwnStack, Stack, FullStack, MoreFrames, Steps, Expected, Actual);
+{$SCOPEDENUMS OFF}
+
+const
+  cTexts: array[TIssueDraftTextId] of TIssueDraftText = (
+    (De: 'Speicherleck: %s (%d×)'; En: 'Memory leak: %s (%d×)'),
+    (De: '### Stapel (eigene Rahmen)'; En: '### Stack (own frames)'),
+    (De: '### Stapel'; En: '### Stack'),
+    (De: '<details><summary>Voller Stapel (%d Rahmen)</summary>'; En: '<details><summary>Full stack (%d frames)</summary>'),
+    (De: '… %d weitere Rahmen'; En: '… %d more frames'),
+    (De: '## Schritte'; En: '## Steps'),
+    (De: '## Erwartet'; En: '## Expected'),
+    (De: '## Tatsächlich'; En: '## Actual'));
+
+/// <summary>Text AId in der Sprache von AInput.</summary>
+function Say(const AInput: TIssueDraftInput; AId: TIssueDraftTextId): string;
+begin
+  if AInput.English then
+  begin
+    Exit(cTexts[AId].En);
+  end;
+  Result := cTexts[AId].De;
+end;
+
+{ TIssueDraftInput }
+
+class function TIssueDraftInput.FromCrash(const AReport: TCrashReport): TIssueDraftInput;
+begin
+  Result := Default(TIssueDraftInput);
+  Result.ExceptionClass := AReport.ExceptionClass;
+  Result.ExceptionMessage := AReport.ExceptionMessage;
+  Result.Frames := AReport.CrashFrames;
+end;
+
+class function TIssueDraftInput.FromLeak(const AGroup: TLeakGroup): TIssueDraftInput;
+var
+  mLeak: TLeakFrame;
+  mFrame: TCrashFrame;
+begin
+  Result := Default(TIssueDraftInput);
+  Result.LeakName := AGroup.Name;
+  Result.LeakCount := AGroup.Count;
+  for mLeak in AGroup.Frames do
+  begin
+    mFrame := Default(TCrashFrame);
+    mFrame.Address := mLeak.Address;
+    mFrame.FileName := mLeak.FileName;
+    mFrame.UnitName := mLeak.UnitName;
+    mFrame.Routine := mLeak.Routine;
+    mFrame.Line := mLeak.Line;
+    Result.Frames := Result.Frames + [mFrame];
+  end;
+end;
+
+{ Hilfen }
+
+/// <summary>Besteht AText nur aus Hexziffern und ist nicht leer?</summary>
+function IsHex(const AText: string): Boolean;
+var
+  mChar: Char;
+begin
+  for mChar in AText do
+  begin
+    if TTextChars.HexDigitValue(mChar) < 0 then
+    begin
+      Exit(False);
+    end;
+  end;
+  Result := AText <> '';
+end;
+
+/// <summary>Ist das Wort AToken eine Zahl oder Adresse: Ziffern, 0x… oder mindestens sechs Hexziffern mit einer
+/// Ziffer darunter?</summary>
+function IsNumberToken(const AToken: string): Boolean;
+begin
+  if TTextChars.IsDigits(AToken) then
+  begin
+    Exit(True);
+  end;
+  if SameText(Copy(AToken, 1, Length(cHexPrefix)), cHexPrefix) and IsHex(Copy(AToken, Length(cHexPrefix) + 1,
+    MaxInt)) then
+  begin
+    Exit(True);
+  end;
+  Result := (Length(AToken) >= cMinBareHexDigits) and IsHex(AToken) and (LastDelimiter('0123456789', AToken) > 0);
+end;
+
+/// <summary>Dateiname ohne Ordner, "\" und "/" als Trenner.</summary>
+function BaseName(const APath: string): string;
+begin
+  Result := Copy(APath, LastDelimiter('\/', APath) + 1, MaxInt);
+end;
+
+/// <summary>Unit des Rahmens: Unit-Name, sonst der Dateiname ohne Endung.</summary>
+function UnitOf(const AFrame: TCrashFrame): string;
+begin
+  Result := AFrame.UnitName;
+  if Result = '' then
+  begin
+    Result := ChangeFileExt(BaseName(AFrame.FileName), '');
+  end;
+end;
+
+/// <summary>„Datei.pas:Zeile“ ohne Ordner; ohne Datei aus der Unit, '' ohne beides.</summary>
+function FileLineOf(const AFrame: TCrashFrame): string;
+begin
+  Result := BaseName(AFrame.FileName);
+  if (Result = '') and (AFrame.UnitName <> '') then
+  begin
+    Result := AFrame.UnitName + cPascalExtension;
+  end;
+  if (Result <> '') and (AFrame.Line > 0) then
+  begin
+    Result := Result + ':' + IntToStr(AFrame.Line);
+  end;
+end;
+
+/// <summary>Routine des Rahmens ohne die Unit davor (über die Map aufgelöste Rahmen tragen sie).</summary>
+function RoutineOf(const AFrame: TCrashFrame): string;
+begin
+  Result := AFrame.Routine;
+  if (AFrame.UnitName <> '') and Result.StartsWith(AFrame.UnitName + '.', True) then
+  begin
+    Result := Copy(Result, Length(AFrame.UnitName) + 2, MaxInt);
+  end;
+end;
+
+/// <summary>Gilt Rahmen AIndex als eigener (siehe TIssueDraftInput.Own)?</summary>
+function IsOwnFrame(const AInput: TIssueDraftInput; AIndex: Integer): Boolean;
+begin
+  if Length(AInput.Own) > 0 then
+  begin
+    Exit((AIndex < Length(AInput.Own)) and AInput.Own[AIndex]);
+  end;
+  Result := (UnitOf(AInput.Frames[AIndex]) <> '') and not TCrashReports.IsLibraryUnit(UnitOf(AInput.Frames[AIndex]));
+end;
+
+/// <summary>Meldung ohne Pfade, Benutzer- und Rechnernamen nach den Regeln der Fehlerberichte.</summary>
+function SafeMessage(const AInput: TIssueDraftInput): string;
+begin
+  Result := TTextAnonymizer.AnonymizePaths(AInput.ExceptionMessage, AInput.Roots, AInput.Identity).Trim;
+end;
+
+/// <summary>Klasse der Exception bzw. Leck mit Anzahl.</summary>
+function HeadOf(const AInput: TIssueDraftInput): string;
+begin
+  Result := AInput.ExceptionClass;
+  if AInput.LeakName <> '' then
+  begin
+    Result := Format(Say(AInput, TIssueDraftTextId.Leak), [AInput.LeakName, AInput.LeakCount]);
+  end;
+end;
+
+{ TIssueDrafts }
+
+class function TIssueDrafts.CleanMessage(const AMessage: string): string;
+var
+  mText, mToken: string;
+  mIndex, mEnd: Integer;
+begin
+  mText := StringReplace(TTextAnonymizer.AnonymizePaths(AMessage, nil, nil), TTextAnonymizer.cPathLabel, cEllipsis,
+    [rfReplaceAll]);
+  Result := '';
+  mIndex := 1;
+  while mIndex <= Length(mText) do
+  begin
+    if not TTextChars.IsIdentChar(mText[mIndex]) then
+    begin
+      Result := Result + mText[mIndex];
+      Inc(mIndex);
+      Continue;
+    end;
+    mEnd := TTextChars.IdentEnd(mText, mIndex);
+    mToken := Copy(mText, mIndex, mEnd - mIndex);
+    if (mIndex > 1) and (mText[mIndex - 1] = '$') and IsHex(mToken) then
+    begin
+      Result := Copy(Result, 1, Length(Result) - 1) + cEllipsis;
+    end
+    else if IsNumberToken(mToken) then
+    begin
+      Result := Result + cEllipsis;
+    end
+    else
+    begin
+      Result := Result + mToken;
+    end;
+    mIndex := mEnd;
+  end;
+end;
+
+class function TIssueDrafts.OwnFrames(const AInput: TIssueDraftInput): TArray<TCrashFrame>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  for mIndex := 0 to High(AInput.Frames) do
+  begin
+    if IsOwnFrame(AInput, mIndex) then
+    begin
+      Result := Result + [AInput.Frames[mIndex]];
+    end;
+  end;
+end;
+
+class function TIssueDrafts.Title(const AInput: TIssueDraftInput): string;
+var
+  mOwn: TArray<TCrashFrame>;
+  mMessage: string;
+begin
+  Result := HeadOf(AInput);
+  mOwn := OwnFrames(AInput);
+  if (Length(mOwn) > 0) and (RoutineOf(mOwn[0]) <> '') then
+  begin
+    if Result <> '' then
+    begin
+      Result := Result + ' in ';
+    end;
+    Result := Result + RoutineOf(mOwn[0]);
+  end;
+  mMessage := CleanMessage(SafeMessage(AInput)).TrimRight([' ', '.']);
+  if (Result <> '') and (mMessage <> '') then
+  begin
+    Result := Result + ': ';
+  end;
+  Result := (Result + mMessage).Trim;
+  if Length(Result) > cMaxTitleLength then
+  begin
+    Result := Copy(Result, 1, cMaxTitleLength - 1) + cEllipsis;
+  end;
+end;
+
+/// <summary>Erste Zeile: Klasse bzw. Leck fett, dahinter die anonymisierte Meldung.</summary>
+procedure AppendHead(ABuilder: TStringBuilder; const AInput: TIssueDraftInput);
+var
+  mLine: string;
+begin
+  mLine := '';
+  if HeadOf(AInput) <> '' then
+  begin
+    mLine := '**' + HeadOf(AInput) + '**';
+  end;
+  if (mLine <> '') and (SafeMessage(AInput) <> '') then
+  begin
+    mLine := mLine + ': ';
+  end;
+  ABuilder.AppendLine(mLine + SafeMessage(AInput)).AppendLine;
+end;
+
+/// <summary>Zeile des vollen Stapels: Adresse, Modul, Datei:Zeile, Routine; leere Teile entfallen.</summary>
+function FullStackLine(const AFrame: TCrashFrame): string;
+begin
+  Result := '';
+  if AFrame.Address <> 0 then
+  begin
+    Result := IntToHex(Int64(AFrame.Address), cShortCommitLength);
+  end;
+  Result := (Result + ' ' + BaseName(AFrame.Module)).Trim;
+  Result := (Result + ' ' + FileLineOf(AFrame)).Trim;
+  Result := TTextAnonymizer.FenceSafe((Result + ' ' + RoutineOf(AFrame)).Trim);
+end;
+
+/// <summary>Voller Stapel als Codeblock, höchstens TIssueDrafts.cMaxFrames Zeilen.</summary>
+procedure AppendFullStack(ABuilder: TStringBuilder; const AInput: TIssueDraftInput);
+var
+  mIndex: Integer;
+begin
+  ABuilder.AppendLine(cFence + 'text');
+  for mIndex := 0 to High(AInput.Frames) do
+  begin
+    if mIndex >= TIssueDrafts.cMaxFrames then
+    begin
+      ABuilder.AppendLine(Format(Say(AInput, TIssueDraftTextId.MoreFrames), [Length(AInput.Frames) - mIndex]));
+      Break;
+    end;
+    ABuilder.AppendLine(FullStackLine(AInput.Frames[mIndex]));
+  end;
+  ABuilder.AppendLine(cFence);
+end;
+
+/// <summary>Listenpunkt eines eigenen Rahmens: Datei:Zeile als Code, dahinter die Routine.</summary>
+function OwnLine(const AFrame: TCrashFrame): string;
+begin
+  Result := '- ';
+  if FileLineOf(AFrame) <> '' then
+  begin
+    Result := Result + '`' + FileLineOf(AFrame) + '` ';
+  end;
+  Result := (Result + RoutineOf(AFrame)).TrimRight;
+end;
+
+/// <summary>Eigene Rahmen als Liste und der volle Stapel eingeklappt; ohne eigene Rahmen der volle Stapel offen.
+/// </summary>
+procedure AppendStacks(ABuilder: TStringBuilder; const AInput: TIssueDraftInput);
+var
+  mFrame: TCrashFrame;
+  mOwn: TArray<TCrashFrame>;
+begin
+  if Length(AInput.Frames) = 0 then
+  begin
+    Exit;
+  end;
+  mOwn := TIssueDrafts.OwnFrames(AInput);
+  if Length(mOwn) = 0 then
+  begin
+    ABuilder.AppendLine(Say(AInput, TIssueDraftTextId.Stack));
+    AppendFullStack(ABuilder, AInput);
+    ABuilder.AppendLine;
+    Exit;
+  end;
+  ABuilder.AppendLine(Say(AInput, TIssueDraftTextId.OwnStack));
+  for mFrame in mOwn do
+  begin
+    ABuilder.AppendLine(OwnLine(mFrame));
+  end;
+  ABuilder.AppendLine;
+  ABuilder.AppendLine(Format(Say(AInput, TIssueDraftTextId.FullStack), [Length(AInput.Frames)])).AppendLine;
+  AppendFullStack(ABuilder, AInput);
+  ABuilder.AppendLine('</details>').AppendLine;
+end;
+
+/// <summary>Die nicht leeren Teile aus AParts.</summary>
+function NonEmpty(const AParts: array of string): TArray<string>;
+var
+  mPart: string;
+begin
+  Result := nil;
+  for mPart in AParts do
+  begin
+    if mPart <> '' then
+    begin
+      Result := Result + [mPart];
+    end;
+  end;
+end;
+
+/// <summary>Zeile mit Atlas-Version, Delphi und Plattform, Branch und Commit; leere Teile entfallen.</summary>
+function EnvironmentLine(const AInput: TIssueDraftInput): string;
+var
+  mAtlas: string;
+begin
+  mAtlas := '';
+  if AInput.AtlasVersion <> '' then
+  begin
+    mAtlas := 'Atlas ' + AInput.AtlasVersion;
+  end;
+  Result := string.Join(' ' + cMiddleDot + ' ', NonEmpty([mAtlas, (AInput.DelphiVersion + ' ' + AInput.Platform).Trim,
+    AInput.Branch, Copy(AInput.Commit, 1, cShortCommitLength)]));
+end;
+
+/// <summary>Vorlage für Schritte, Erwartet und Tatsächlich.</summary>
+procedure AppendSteps(ABuilder: TStringBuilder; const AInput: TIssueDraftInput);
+begin
+  ABuilder.AppendLine(Say(AInput, TIssueDraftTextId.Steps));
+  ABuilder.AppendLine('1. ' + cEllipsis);
+  ABuilder.AppendLine('2. ' + cEllipsis).AppendLine;
+  ABuilder.AppendLine(Say(AInput, TIssueDraftTextId.Expected)).AppendLine;
+  ABuilder.AppendLine(Say(AInput, TIssueDraftTextId.Actual));
+end;
+
+class function TIssueDrafts.Build(const AInput: TIssueDraftInput): TIssueDraft;
+var
+  mBuilder: TStringBuilder;
+begin
+  Result.Title := Title(AInput);
+  mBuilder := TStringBuilder.Create;
+  try
+    AppendHead(mBuilder, AInput);
+    AppendStacks(mBuilder, AInput);
+    if EnvironmentLine(AInput) <> '' then
+    begin
+      mBuilder.AppendLine(EnvironmentLine(AInput)).AppendLine;
+    end;
+    AppendSteps(mBuilder, AInput);
+    Result.Markdown := mBuilder.ToString;
+  finally
+    mBuilder.Free;
+  end;
+end;
+
+end.

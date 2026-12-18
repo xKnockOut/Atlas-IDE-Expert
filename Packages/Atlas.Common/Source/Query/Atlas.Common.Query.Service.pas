@@ -124,7 +124,8 @@ begin
     Result.Error := cTexts[TQueryServiceText.NoProjectLoaded].Text;
     Exit;
   end;
-  mKey := ARequest.Query + #1 + string.Join(#2, ARequest.Fields) + #1 + IntToStr(ARequest.Limit);
+  mKey := ARequest.Query + #1 + string.Join(#2, ARequest.Fields) + #1 + IntToStr(ARequest.Limit) + #1 +
+    BoolToStr(Assigned(ARequest.Findings), True);
   mScope := ScopeKey(mSource);
   mGeneration := mSource.Index.Generation;
   System.TMonitor.Enter(FLock);
@@ -139,6 +140,10 @@ begin
   if Assigned(ARequest.Cancelled) then
   begin
     mSource.Cancelled := CombinedCancel(mSource.Cancelled, ARequest.Cancelled);
+  end;
+  if Assigned(ARequest.Findings) then
+  begin
+    mSource.Findings := ARequest.Findings;
   end;
   Result := TCodeQueryEngine.Run(mSource, ARequest, FCollector);
   // Abgebrochene Läufe nicht merken: Der nächste Aufruf soll rechnen.

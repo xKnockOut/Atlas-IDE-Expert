@@ -30,6 +30,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Projects.PackageReader,
+  Atlas.Common.Projects.Facts,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Findings.Output,
@@ -84,7 +85,8 @@ type
     FBaseline: IRuleBaseline;
     FRoot: string;
     FPackages: TArray<TPackageSource>;
-    FPrograms: TArray<string>;
+    /// <summary>Programme des Ziels, einmal je Lauf gelesen (ProjectOf je Unit, #3957).</summary>
+    FPrograms: TArray<TProgramFacts>;
     FGit: TVcsChanges;
     FGroup: TCoreWorkspaceGroup;
     FTimings: TCheckTimings;
@@ -262,7 +264,7 @@ function TLinterCheck.Candidates(out ASources: TPascalSourceFunc): TArray<string
 begin
   Result := TLinterFiles.Collect(FOptions.CheckTarget, FSettings, FHost.InstalledVersions, FRoot, ASources);
   FPackages := TLinterFiles.Packages(Result);
-  FPrograms := TLinterFiles.Programs(Result);
+  FPrograms := TProjectFacts.ProgramsOf(TLinterFiles.Programs(Result));
   // Die Baseline gilt immer für alle Dateien; den Hinweis dazu gibt TLinterSettings.Validate.
   if (FOptions.ChangedRef <> '') and not FOptions.UpdateBaseline and (FBaselineRun = nil) then
   begin

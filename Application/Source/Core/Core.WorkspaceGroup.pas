@@ -29,6 +29,7 @@ uses
   Atlas.Common.Query.Contract,
   Core.Workspace.Setup,
   Core.Workspace,
+  Core.Workspace.RuleProjects,
   Atlas.Common.Checks.Contract;
 
 type
@@ -57,6 +58,8 @@ type
     FIndex: ISymbolIndex;
     FProgressToken: string;
     FReadText: TProjectReadText;
+    /// <summary>Was RuleProject je .dpr gelesen hat (#3957).</summary>
+    FMainFacts: TCoreMainSourceFacts;
     FFactories: TCoreWorkspaceFactories;
     FMain: TCoreWorkspace;
     FOthers: TObjectList<TCoreWorkspace>;
@@ -150,8 +153,7 @@ uses
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Query.Service,
   Atlas.Common.Query.Requests,
-  Core.Bootstrap,
-  Core.Workspace.RuleProjects;
+  Core.Bootstrap;
 
 type
   /// <summary>Nimmt die LSP-Benachrichtigungen der Arbeitsbereiche (Fortschritt, logMessage) auf und verwirft
@@ -210,6 +212,7 @@ begin
   FIndex := AIndex;
   FProgressToken := AProgressToken;
   FReadText := AReadText;
+  FMainFacts := TCoreMainSourceFacts.Create;
   FFactories := AFactories;
   FTransport := TSilentTransport.Create;
   FLock := TObject.Create;
@@ -235,6 +238,7 @@ begin
   FIndexWait.Event.Free;
   FIndexWait.Finished.Free;
   FLock.Free;
+  FMainFacts.Free;
   inherited;
 end;
 
@@ -512,7 +516,7 @@ begin
       mProjects := mProjects + [mInfo];
     end;
   end;
-  Result := TCoreRuleProjects.RuleProjectOf(mProjects, AFileName, FReadText);
+  Result := TCoreRuleProjects.RuleProjectOf(mProjects, AFileName, FReadText, FMainFacts);
   Result.Services := mWorkspace.CheckServices;
   // Nachladen über alle Projekte der Gruppe und projektweite Regeln (#1102) wie im Server.
   Result.Services.EnsureUnit := UnitLoader();
