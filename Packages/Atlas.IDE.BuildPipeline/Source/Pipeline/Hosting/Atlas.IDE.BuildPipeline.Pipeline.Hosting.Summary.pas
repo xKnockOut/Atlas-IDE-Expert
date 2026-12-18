@@ -1,24 +1,19 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary;
-
-// Schranke für Hinweise und Warnungen in der IDE (#530); die Bewertung steht
-// in Atlas.Plugin.Build.Verdict.
-// - Zusammenfassung nach einem Build des Benutzers in der Atlas-Gruppe des
-//   Meldungsfensters: „Build Kasse erfolgreich, aber 2 Warnungen, 1 Hinweis“
-//   und darunter die maßgebliche Meldung als Zeile mit Datei und Position
-//   (Doppelklick springt hin). Mit build.summary aus nur dann, wenn
-//   build.zeroHints oder build.warningsAsErrors den Build scheitern lassen;
-//   dann holt Atlas die Gruppe auch nach vorn, sonst bleibt der Reiter „Build“
-//   der IDE vorn.
-// - Vergleich (#2637): zwischen Meldung und Schrittübersicht Zeilen zu neuen und weggefallenen Meldungen, Dauer und
-//   Größe der Ausgabe gegenüber dem letzten erfolgreichen Build (Atlas.IDE.BuildPipeline.Pipeline.Hosting.Compare);
-//   neue Meldungen springen zur Fundstelle.
-// - Schrittübersicht (#2302): darunter eine Zeile je Schritt des Ablaufs (Zeichen, Name, Kurztext, Dauer), bei
-//   Befund oder Abbruch offen, sonst eingeklappt unter einer Kopfzeile; Zeilen mit Fundstelle springen dorthin.
-//   Bricht ein Teilnehmer den Build vor dem Compile ab, hängt der Wächter (TAtlasIdeBuildStepsWatcher) die Zeilen
-//   unter die Meldung von Base („Compile abgebrochen – …“, nennt den Teilnehmer).
-// Die Meldungen des letzten Builds je Projekt merkt sich Base
-// (Atlas.Plugin.Build.LastMessages, #1455).
-// Nur im Hauptthread.
+﻿/// <summary>Schranke für Hinweise und Warnungen in der IDE und Zusammenfassung nach einem Build.</summary>
+/// <remarks>
+/// Schranke für Hinweise und Warnungen in der IDE (#530); die Bewertung steht in Atlas.Plugin.Build.Verdict.
+/// - Zusammenfassung nach einem Build des Benutzers in der Atlas-Gruppe des Meldungsfensters: „Build Kasse erfolgreich,
+///   aber 2 Warnungen, 1 Hinweis“ und darunter die maßgebliche Meldung als Zeile mit Datei und Position (Doppelklick
+///   springt hin). Mit build.summary aus nur dann, wenn build.zeroHints oder build.warningsAsErrors den Build scheitern
+///   lassen; dann holt Atlas die Gruppe auch nach vorn, sonst bleibt der Reiter „Build“ der IDE vorn.
+/// - Vergleich (#2637): zwischen Meldung und Schrittübersicht Zeilen zu neuen und weggefallenen Meldungen, Dauer und
+///   Größe der Ausgabe gegenüber dem letzten erfolgreichen Build (Atlas.IDE.BuildPipeline.Pipeline.Hosting.Compare);
+///   neue Meldungen springen zur Fundstelle.
+/// - Schrittübersicht (#2302): darunter eine Zeile je Schritt des Ablaufs (Zeichen, Name, Kurztext, Dauer), bei Befund
+///   oder Abbruch offen, sonst eingeklappt unter einer Kopfzeile; Zeilen mit Fundstelle springen dorthin. Bricht ein
+///   Teilnehmer den Build vor dem Compile ab, hängt der Wächter (TAtlasIdeBuildStepsWatcher) die Zeilen unter die
+///   Meldung von Base („Compile abgebrochen – …“, nennt den Teilnehmer). Die Meldungen des letzten Builds je Projekt
+///   merkt sich Base (Atlas.Plugin.Build.LastMessages, #1455). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary;
 
 interface
 
@@ -57,6 +52,7 @@ type
   private
     FViewOf: TAtlasStepViewOfFunc;
   public
+    /// <summary>AViewOf liefert die Ansicht der Schritte zu einem Projekt.</summary>
     constructor Create(const AViewOf: TAtlasStepViewOfFunc);
     procedure CompileCancelled(const AProject: TAtlasCompileProject; const AReason: string); override;
   end;

@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.BuildPipeline.Shell.Texts;
-
-// Texte der Shell des Moduls Build-Pipeline auf Deutsch und Englisch (#1455): Optionsseite und Befehlsnamen.
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Texte der Shell des Moduls Build-Pipeline auf Deutsch und Englisch (Optionsseite und
+/// Befehlsnamen).</summary>
+/// <remarks>
+/// Texte der Shell des Moduls Build-Pipeline auf Deutsch und Englisch (#1455): Optionsseite und Befehlsnamen. Die
+/// Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.BuildPipeline.Shell.Texts;
 
 interface
 
@@ -29,6 +31,7 @@ type
 
   TAtlasBuildPipelineShellTexts = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche (bei jedem Aufruf neu gelesen).</summary>
     class function Text(AId: TAtlasBuildPipelineShellTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasBuildPipelineShellTextId; const AArgs: array of const): string; static;

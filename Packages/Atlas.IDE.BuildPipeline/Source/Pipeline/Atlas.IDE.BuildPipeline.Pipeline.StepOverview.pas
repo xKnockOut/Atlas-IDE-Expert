@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.StepOverview;
-
-// Zeilen der Schrittübersicht eines Builds (#2302), die Entscheidungen ohne IDE: Aus den Schritten der Teilnehmer
-// (Atlas.Plugin.Build.Steps) werden die Zeilen der Zusammenfassung und die Ansicht (Atlas.IDE.BuildPipeline.
-// Pipeline.Contract.StepOverview). Nicht gelaufene Schritte nach einem Abbruch stehen in einer Zeile; wann der Ablauf
-// gezeigt wird und ob offen oder eingeklappt, entscheidet View. Texte und die Ausgabe ins Meldungsfenster liegen im
-// Hosting (Hosting.Steps, Hosting.Summary).
+﻿/// <summary>Zeilen der Schrittübersicht eines Builds: die Entscheidungen ohne IDE.</summary>
+/// <remarks>
+/// Zeilen der Schrittübersicht eines Builds (#2302), die Entscheidungen ohne IDE: Aus den Schritten der Teilnehmer
+/// (Atlas.Plugin.Build.Steps) werden die Zeilen der Zusammenfassung und die Ansicht (Atlas.IDE.BuildPipeline.
+/// Pipeline.Contract.StepOverview). Nicht gelaufene Schritte nach einem Abbruch stehen in einer Zeile; wann der Ablauf
+/// gezeigt wird und ob offen oder eingeklappt, entscheidet View. Texte und die Ausgabe ins Meldungsfenster liegen im
+/// Hosting (Hosting.Steps, Hosting.Summary).</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.StepOverview;
 
 interface
 

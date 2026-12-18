@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Compare;
-
-// Zeilen des Vergleichs mit dem letzten erfolgreichen Build in der Zusammenfassung (#2637) in der Sprache der
-// Oberfläche, ohne Open Tools API: neue und weggefallene Meldungen, Dauer und Größe der Ausgabe mit Hervorhebung ab
-// der Schwelle. Was verglichen wird, entscheidet Atlas.IDE.BuildPipeline.Pipeline.Compare; die Ausgabe ins
-// Meldungsfenster liegt in Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary.
+﻿/// <summary>Zeilen des Vergleichs mit dem letzten erfolgreichen Build in der Sprache der Oberfläche.</summary>
+/// <remarks>
+/// Zeilen des Vergleichs mit dem letzten erfolgreichen Build in der Zusammenfassung (#2637) in der Sprache der
+/// Oberfläche, ohne Open Tools API: neue und weggefallene Meldungen, Dauer und Größe der Ausgabe mit Hervorhebung ab
+/// der Schwelle. Was verglichen wird, entscheidet Atlas.IDE.BuildPipeline.Pipeline.Compare; die Ausgabe ins
+/// Meldungsfenster liegt in Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary.</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Compare;
 
 interface
 
@@ -24,13 +25,23 @@ type
 
   TAtlasBuildCompareLines = class
   strict private
+    /// <summary>Zeile mit dem Text AText (ohne Hervorhebung).</summary>
     class function Row(const AText: string): TAtlasCompareRow; static;
+    /// <summary>Zehntel als Zahl mit einer Nachkommastelle und dem Dezimaltrenner der Sprache.</summary>
     class function Tenths(AValueTimesTen: Int64): string; static;
+    /// <summary>Größenunterschied mit Vorzeichen („+1,2 KB“, „±0 B“).</summary>
     class function Delta(ANow, ABefore: Int64): string; static;
+    /// <summary>Zunahme von ABefore auf ANow in Prozent, gerundet und mit Pluszeichen.</summary>
     class function Percent(ANow, ABefore: Int64): string; static;
+    /// <summary>Dauer AMs: unterhalb der Schwelle in Sekunden mit Zehnteln, sonst auf ganze Sekunden
+    /// gerundet.</summary>
     class function Duration(AMs: Int64): string; static;
+    /// <summary>Zeile zur Dauer (jetzt und zuvor), ab der Schwelle mit Zunahme in Prozent.</summary>
     class function DurationRow(const AView: TAtlasCompareView): TAtlasCompareRow; static;
+    /// <summary>Zeile zur Größe der Ausgabe mit Unterschied, ab der Schwelle mit Zunahme in Prozent.</summary>
     class function SizeRow(const AView: TAtlasCompareView): TAtlasCompareRow; static;
+    /// <summary>Zeilen der neuen Meldungen und der weggefallenen; leer, wenn die Meldungen nicht verglichen
+    /// wurden.</summary>
     class function MessageRows(const AView: TAtlasCompareView): TArray<TAtlasCompareRow>; static;
   public
     /// <summary>Größe als „32,8 MB“ (B, KB, MB, GB; Komma in der deutschen Oberfläche, sonst Punkt).</summary>

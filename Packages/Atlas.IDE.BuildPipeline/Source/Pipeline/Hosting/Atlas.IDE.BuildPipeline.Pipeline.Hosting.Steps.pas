@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps;
-
-// Schritte der Schrittübersicht eines Builds (#2302) mit Texten in der Sprache der Oberfläche, ohne Open Tools API:
-// Der Schritt der Prüfung vor dem Compile und des Release-Wächters aus dem Ergebnis ihres Laufs, die Namen für den
-// Compile und für Teilnehmer ohne eigenen Namen sowie Zeilen und Kopfzeilen der Zusammenfassung. Die Ausgabe ins
-// Meldungsfenster liegt in Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary.
+﻿/// <summary>Schritte der Schrittübersicht eines Builds mit Texten in der Sprache der Oberfläche.</summary>
+/// <remarks>
+/// Schritte der Schrittübersicht eines Builds (#2302) mit Texten in der Sprache der Oberfläche, ohne Open Tools API:
+/// Der Schritt der Prüfung vor dem Compile und des Release-Wächters aus dem Ergebnis ihres Laufs, die Namen für den
+/// Compile und für Teilnehmer ohne eigenen Namen sowie Zeilen und Kopfzeilen der Zusammenfassung. Die Ausgabe ins
+/// Meldungsfenster liegt in Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary.</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps;
 
 interface
 

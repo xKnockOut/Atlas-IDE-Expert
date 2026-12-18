@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Delivery;
-
-// Prüfung von SDK und Bereitstellung in der IDE (#2659); Entscheidung und Prüfungen in
-// Atlas.IDE.BuildPipeline.Pipeline.Delivery.
-// - SDK: Auskunft der IDE über die Plattform-SDKs (PlatformAPI, IOTAPlatformSDKServices): wie viele eingerichtet sind,
-//   welches für die Plattform als Standard gilt und ob dessen Stammordner (GetSystemRoot) besteht. Die Schnittstelle
-//   ist in der Starter-Edition und in älteren IDEs nicht oder anders belegt; dann weiß die Prüfung nichts (Known =
-//   False) und meldet nichts. Die Namen der Aufrufe sind nur in der laufenden IDE zu belegen (Handtest).
-// - Bereitstellung: die Dateien des Deployment Managers aus der .dproj auf der Platte (Atlas.IDE.BuildPipeline.
-//   Pipeline.Hosting.DeliveryProject); die Deployment-Schnittstelle der IDE ist nicht gesichert. Nicht gespeicherte
-//   Änderungen im Deployment Manager sieht die Prüfung erst nach dem Speichern.
-// - Meldungen: Atlas-Gruppe des Meldungsfensters, eine Kopfzeile, je Befund eine Zeile „[Regel-ID] Text mit Hinweis,
-//   wo es zu ändern ist“; Fundstellen im Quelltext mit Datei und Zeile (Doppelklick springt hin). Bei block bricht
-//   TAtlasIdeCompileEvents den Build ab und schreibt den Grund dazu.
-// Den Teilnehmer setzt die Shell zusammen (Atlas.IDE.BuildPipeline.Shell.Delivery).
-// Nur im Hauptthread.
+﻿/// <summary>Prüfung von SDK und Bereitstellung in der IDE: liest ein, was die IDE weiß; entschieden wird in der
+/// Root.</summary>
+/// <remarks>
+/// Prüfung von SDK und Bereitstellung in der IDE (#2659); Entscheidung und Prüfungen in
+/// Atlas.IDE.BuildPipeline.Pipeline.Delivery.
+/// - SDK: Auskunft der IDE über die Plattform-SDKs (PlatformAPI, IOTAPlatformSDKServices): wie viele eingerichtet sind,
+///   welches für die Plattform als Standard gilt und ob dessen Stammordner (GetSystemRoot) besteht. Die Schnittstelle
+///   ist in der Starter-Edition und in älteren IDEs nicht oder anders belegt; dann weiß die Prüfung nichts (Known =
+///   False) und meldet nichts. Die Namen der Aufrufe sind nur in der laufenden IDE zu belegen (Handtest).
+/// - Bereitstellung: die Dateien des Deployment Managers aus der .dproj auf der Platte (Atlas.IDE.BuildPipeline.
+///   Pipeline.Hosting.DeliveryProject); die Deployment-Schnittstelle der IDE ist nicht gesichert. Nicht gespeicherte
+///   Änderungen im Deployment Manager sieht die Prüfung erst nach dem Speichern.
+/// - Meldungen: Atlas-Gruppe des Meldungsfensters, eine Kopfzeile, je Befund eine Zeile „[Regel-ID] Text mit Hinweis,
+///   wo es zu ändern ist“; Fundstellen im Quelltext mit Datei und Zeile (Doppelklick springt hin). Bei block bricht
+///   TAtlasIdeCompileEvents den Build ab und schreibt den Grund dazu. Den Teilnehmer setzt die Shell zusammen
+///   (Atlas.IDE.BuildPipeline.Shell.Delivery). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Delivery;
 
 interface
 

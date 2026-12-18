@@ -1,11 +1,14 @@
-﻿unit Atlas.IDE.BuildPipeline.Shell.Sbom;
-
-// Stückliste (SBOM) im Release-Wächter (#3617): Vor dem Build holt die Shell die Befunde (Bibliothek ohne Version oder
-// Lizenz, Lizenz nach sbom.licenses.deny/review) beim Server und trägt sie in die Optionen des Projekts ein; die
-// Prüfung sbom (Regel release-sbom) entscheidet im Wächter. Nach einem erfolgreichen Release-Build schreibt der Server
-// die Stückliste neben die exe, im Hintergrund, und die Projekt-Zusammenfassung merkt Datei, Format und Zahl der
-// Komponenten. Die Abfrage und die Texte liegen im Hosting (Pipeline.Hosting.Sbom, .ReleaseGuard). Ohne laufenden
-// Server entfällt beides mit einem Hinweis je Sitzung (Atlas startet ihn dafür nicht, #874). Nur im Hauptthread.
+﻿/// <summary>Stückliste (SBOM) im Release-Wächter: Befunde vor dem Build, Schreiben nach einem erfolgreichen
+/// Release-Build.</summary>
+/// <remarks>
+/// Stückliste (SBOM) im Release-Wächter (#3617): Vor dem Build holt die Shell die Befunde (Bibliothek ohne Version oder
+/// Lizenz, Lizenz nach sbom.licenses.deny/review) beim Server und trägt sie in die Optionen des Projekts ein; die
+/// Prüfung sbom (Regel release-sbom) entscheidet im Wächter. Nach einem erfolgreichen Release-Build schreibt der Server
+/// die Stückliste neben die exe, im Hintergrund, und die Projekt-Zusammenfassung merkt Datei, Format und Zahl der
+/// Komponenten. Die Abfrage und die Texte liegen im Hosting (Pipeline.Hosting.Sbom, .ReleaseGuard). Ohne laufenden
+/// Server entfällt beides mit einem Hinweis je Sitzung (Atlas startet ihn dafür nicht, #874). Nur im Hauptthread.
+/// </remarks>
+unit Atlas.IDE.BuildPipeline.Shell.Sbom;
 
 interface
 
@@ -18,6 +21,7 @@ type
   public
     /// <summary>Merkt das Modul, dessen Bereich die Antwort des Servers im Hintergrund sichert.</summary>
     class procedure Start(const AScope: IAtlasModuleScope); static;
+    /// <summary>Vergisst den Bereich des Moduls; danach sichert keine Antwort des Servers mehr etwas.</summary>
     class procedure Stop; static;
     /// <summary>Trägt die Befunde der Stückliste in AOptions ein, wenn build.sbom an und die Prüfung sbom an ist;
     /// AOptions nennt Projekt (.dproj), Konfiguration und Plattform.</summary>

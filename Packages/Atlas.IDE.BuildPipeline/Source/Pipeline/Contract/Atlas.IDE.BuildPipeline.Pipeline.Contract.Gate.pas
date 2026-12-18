@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate;
-
-// Daten der Prüfung vor dem Kompilieren (#529), die Root (Atlas.IDE.BuildPipeline.Pipeline.Gate) und Hosting
-// (Atlas.IDE.BuildPipeline.Pipeline.Hosting.Gate) teilen: Units mit ihrem Stand, Treffer und Ergebnis.
+﻿/// <summary>Daten der Prüfung vor dem Kompilieren, die Root und Hosting teilen: Units, Treffer und Ergebnis.</summary>
+/// <remarks>
+/// Daten der Prüfung vor dem Kompilieren (#529), die Root (Atlas.IDE.BuildPipeline.Pipeline.Gate) und Hosting
+/// (Atlas.IDE.BuildPipeline.Pipeline.Hosting.Gate) teilen: Units mit ihrem Stand, Treffer und Ergebnis.</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate;
 
 interface
 

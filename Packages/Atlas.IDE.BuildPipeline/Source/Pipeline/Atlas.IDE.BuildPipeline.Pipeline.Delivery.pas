@@ -1,26 +1,27 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Delivery;
-
-// SDK und Bereitstellung vor dem Bauen prüfen (#2659), ohne VCL und Open Tools API: zwei Schritte der Build-Pipeline,
-// die vor dem Compile laufen (Teilnehmer der Compile-Ereignisse #527). Was die IDE über SDKs, Bereitstellung und
-// Ausgabeordner sagt und was der Server an Bibliotheken liest, reicht die IDE-Schicht herein (Hosting:
-// Atlas.IDE.BuildPipeline.Pipeline.Hosting.Delivery); hier liegen Entscheidung und Prüfungen, testbar mit gefälschten
-// Angaben.
-// - SDK (buildPipeline.sdkCheck): Für Plattformen außer Win32 und Win64 meldet die Prüfung ein fehlendes SDK, ein dem
-//   Profil nicht zugeordnetes und Pfade des SDKs, die es nicht gibt. Weiß die IDE nichts (Starter-Edition), gibt es
-//   keinen Befund. Mit build.gate = block bricht ein Befund den Build ab.
-// - Bereitstellung (buildPipeline.deploymentCheck = off, warn, block): Bibliotheken, die der Quelltext zur Laufzeit
-//   lädt,
-//   und Pflichtdateien aus deployment.required (der Server liest sie, nur Literale) gegen die Bereitstellung des
-//   Projekts. Plattformen mit Bereitstellung (alle außer Windows) prüft der Schritt vor dem Bauen gegen deren Liste
-//   (Dateiname, Groß-/Kleinschreibung egal; "sqlite3" passt auf "sqlite3.dll", "libfoo.so.1" auf "libfoo.so"); unter
-//   Windows prüft er nach erfolgreichem Bauen den Ordner neben der EXE, wo es nichts mehr abzubrechen gibt (nur
-//   Meldung).
-// - Wie der Release-Wächter (#533): Mit block bricht ein Befund den Build ab; einmal übersteuern (#2639) über
-//   Erlaubnis (Grants) und Frage nach dem Abbruch (OnBlocked, Quelle Delivery), ohne build.gateOverride läuft ein
-//   zweiter Build mit denselben Befunden binnen 10 s (TAtlasGateRepeat). Aufträge ohne Benutzer werden blockiert,
-//   ohne dass gefragt wird.
-// - Läuft nie für Hintergrundprüfungen (#548), Syntaxprüfung und Clean.
-// - Regel-IDs: delivery-sdk, delivery-files (cRules).
+﻿/// <summary>SDK und Bereitstellung vor dem Bauen prüfen: zwei Schritte der Build-Pipeline vor dem Compile, ohne VCL und
+/// Open Tools API.</summary>
+/// <remarks>
+/// SDK und Bereitstellung vor dem Bauen prüfen (#2659), ohne VCL und Open Tools API: zwei Schritte der Build-Pipeline,
+/// die vor dem Compile laufen (Teilnehmer der Compile-Ereignisse #527). Was die IDE über SDKs, Bereitstellung und
+/// Ausgabeordner sagt und was der Server an Bibliotheken liest, reicht die IDE-Schicht herein (Hosting:
+/// Atlas.IDE.BuildPipeline.Pipeline.Hosting.Delivery); hier liegen Entscheidung und Prüfungen, testbar mit gefälschten
+/// Angaben.
+/// - SDK (buildPipeline.sdkCheck): Für Plattformen außer Win32 und Win64 meldet die Prüfung ein fehlendes SDK, ein dem
+///   Profil nicht zugeordnetes und Pfade des SDKs, die es nicht gibt. Weiß die IDE nichts (Starter-Edition), gibt es
+///   keinen Befund. Mit build.gate = block bricht ein Befund den Build ab.
+/// - Bereitstellung (buildPipeline.deploymentCheck = off, warn, block): Bibliotheken, die der Quelltext zur Laufzeit
+///   lädt, und Pflichtdateien aus deployment.required (der Server liest sie, nur Literale) gegen die Bereitstellung des
+///   Projekts. Plattformen mit Bereitstellung (alle außer Windows) prüft der Schritt vor dem Bauen gegen deren Liste
+///   (Dateiname, Groß-/Kleinschreibung egal; "sqlite3" passt auf "sqlite3.dll", "libfoo.so.1" auf "libfoo.so"); unter
+///   Windows prüft er nach erfolgreichem Bauen den Ordner neben der EXE, wo es nichts mehr abzubrechen gibt (nur
+///   Meldung).
+/// - Wie der Release-Wächter (#533): Mit block bricht ein Befund den Build ab; einmal übersteuern (#2639) über
+///   Erlaubnis (Grants) und Frage nach dem Abbruch (OnBlocked, Quelle Delivery), ohne build.gateOverride läuft ein
+///   zweiter Build mit denselben Befunden binnen 10 s (TAtlasGateRepeat). Aufträge ohne Benutzer werden blockiert, ohne
+///   dass gefragt wird.
+/// - Läuft nie für Hintergrundprüfungen (#548), Syntaxprüfung und Clean.
+/// - Regel-IDs: delivery-sdk, delivery-files (cRules).</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Delivery;
 
 interface
 
@@ -64,6 +65,7 @@ type
     cLibraryExtension = '.dll';
     cWindowsSeparator = '\';
   public
+    /// <summary>Ist APlatform eine Windows-Plattform (Win32, Win64 …)?</summary>
     class function IsWindows(const APlatform: string): Boolean; static;
     /// <summary>Braucht die Plattform ein SDK? Jede außer Windows; ohne Plattform nein.</summary>
     class function NeedsSdk(const APlatform: string): Boolean; static;
@@ -78,11 +80,14 @@ type
       static;
     /// <summary>Steht die Datei AName (Name oder Pfad) in der Liste der Bereitstellung?</summary>
     class function IsDeployed(const AName: string; const ADeployed: TArray<string>): Boolean; static;
+    /// <summary>Befunde zum SDK: fehlt, ist dem Projekt nicht zugeordnet oder sein Pfad fehlt; leer, wenn die Plattform
+    /// keins braucht oder die IDE nichts darüber weiß.</summary>
     class function EvaluateSdk(const AInput: TAtlasDeliveryInput): TAtlasDeliveryFindings; static;
     /// <summary>Fehlende Dateien: bei HasDeployment gegen die Liste der Bereitstellung, sonst mit OutputFolder gegen
     /// den Ordner (AExists nil: nicht bestimmbar). Jede Datei höchstens einmal, mit ihrer ersten Fundstelle.</summary>
     class function EvaluateFiles(const AInput: TAtlasDeliveryInput; const AExists: TAtlasDeliveryExistsFunc):
       TAtlasDeliveryFindings; static;
+    /// <summary>Befunde des Teils APart: SDK (EvaluateSdk) oder Dateien der Bereitstellung (EvaluateFiles).</summary>
     class function Evaluate(APart: TAtlasDeliveryPart; const AInput: TAtlasDeliveryInput;
       const AExists: TAtlasDeliveryExistsFunc): TAtlasDeliveryFindings; static;
     /// <summary>Schlüssel der Befunde: derselbe Befund zweimal ergibt denselben Schlüssel.</summary>
@@ -127,6 +132,8 @@ type
     FTicket: TAtlasGateOverrideTicket;
     function OutcomeOf(const AProject: TAtlasCompileProject; const ASettings: TAtlasDeliverySettings;
       const AInput: TAtlasDeliveryInput; const AFindings: TAtlasDeliveryFindings): TAtlasDeliveryOutcome;
+    /// <summary>Erlaubnis zum einmaligen Übersteuern für AProject zurücknehmen (nach Abbruch oder Ende des
+    /// Builds).</summary>
     procedure Revoke(const AProject: TAtlasCompileProject);
     procedure CheckAfterBuild(const AProject: TAtlasCompileProject);
   public

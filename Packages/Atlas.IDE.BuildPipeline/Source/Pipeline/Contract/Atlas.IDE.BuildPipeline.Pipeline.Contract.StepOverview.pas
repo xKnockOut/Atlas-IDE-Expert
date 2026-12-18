@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview;
-
-// Zeilen der Schrittübersicht eines Builds (#2302), die Root (Atlas.IDE.BuildPipeline.Pipeline.StepOverview, die
-// Entscheidungen) und Hosting (Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps und .Summary, Texte und Ausgabe)
-// teilen: die Zeilen mit ihrem Zeichen und die Ansicht, die die Shell aus den Schritten eines Builds baut.
+﻿/// <summary>Zeilen der Schrittübersicht eines Builds, die Root und Hosting teilen: Zeilen mit Zeichen und die
+/// Ansicht.</summary>
+/// <remarks>
+/// Zeilen der Schrittübersicht eines Builds (#2302), die Root (Atlas.IDE.BuildPipeline.Pipeline.StepOverview, die
+/// Entscheidungen) und Hosting (Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps und .Summary, Texte und Ausgabe)
+/// teilen: die Zeilen mit ihrem Zeichen und die Ansicht, die die Shell aus den Schritten eines Builds baut.</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview;
 
 interface
 

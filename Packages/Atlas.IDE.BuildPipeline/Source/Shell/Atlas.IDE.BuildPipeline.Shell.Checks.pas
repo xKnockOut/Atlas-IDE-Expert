@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.BuildPipeline.Shell.Checks;
-
-// Prüfung vor dem Kompilieren (#529), Release-Build-Wächter (#533) und Prüfung von SDK und Bereitstellung (#2659,
-// Atlas.IDE.BuildPipeline.Shell.Delivery) des Moduls Build-Pipeline: setzt die
-// Teilnehmer an den Compile-Ereignissen aus der Root des Features (Atlas.IDE.BuildPipeline.Pipeline.Gate,
-// .ReleaseGuard) und dem Hosting (….Pipeline.Hosting.Gate, .ReleaseGuard) zusammen und reicht hinein, was nur
-// Base kennt: laufende Sitzung, Projekte und Projektoptionen der IDE, Projekt-Zusammenfassungen (#592),
-// Einstellungen. Dazu der Befehl „Release-Build prüfen“ (Atlas.CheckRelease) und der Wächter, der nach einem
-// Abbruch vor dem Compile den Ablauf zeigt (#2302).
-// Nur im Hauptthread.
+﻿/// <summary>Prüfung vor dem Kompilieren, Release-Build-Wächter und Prüfung von SDK und Bereitstellung als Teilnehmer
+/// der Compile-Ereignisse.</summary>
+/// <remarks>
+/// Prüfung vor dem Kompilieren (#529), Release-Build-Wächter (#533) und Prüfung von SDK und Bereitstellung (#2659,
+/// Atlas.IDE.BuildPipeline.Shell.Delivery) des Moduls Build-Pipeline: setzt die Teilnehmer an den Compile-Ereignissen
+/// aus der Root des Features (Atlas.IDE.BuildPipeline.Pipeline.Gate, .ReleaseGuard) und dem Hosting
+/// (….Pipeline.Hosting.Gate, .ReleaseGuard) zusammen und reicht hinein, was nur Base kennt: laufende Sitzung, Projekte
+/// und Projektoptionen der IDE, Projekt-Zusammenfassungen (#592), Einstellungen. Dazu der Befehl „Release-Build prüfen“
+/// (Atlas.CheckRelease) und der Wächter, der nach einem Abbruch vor dem Compile den Ablauf zeigt (#2302). Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.BuildPipeline.Shell.Checks;
 
 interface
 

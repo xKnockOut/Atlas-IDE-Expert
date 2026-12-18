@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryServer;
-
-// Abfrage der Bibliotheken und Pflichtdateien beim Server (#2659); die Entscheidung trifft
-// Atlas.IDE.BuildPipeline.Pipeline.Delivery.
-// - Serverbefehl atlas.server.loadedLibraries über die laufende Sitzung. Argument: [{"platform", "project", "files":
-//   [Quelltexte des Projekts], "defines": [DCC_Define]}]. Antwort: {"libraries": [{"name", "file", "line", "kind":
-//   "external"|"load"|"driver"}], "required": [Pflichtdateien aus deployment.required]} oder {"error": …}. Nur Namen,
-//   die als Literal im Quelltext stehen; Systembibliotheken der Plattform fehlen in der Antwort.
-// - Ohne Sitzung gibt es keine Abfrage; Atlas startet den Server dafür nicht (#874). Zeitlimit cTimeoutMs, danach gilt
-//   die Prüfung als nicht möglich (der Build wartet nicht länger).
+﻿/// <summary>Abfrage der Bibliotheken und Pflichtdateien beim Server für die Prüfung der Bereitstellung.</summary>
+/// <remarks>
+/// Abfrage der Bibliotheken und Pflichtdateien beim Server (#2659); die Entscheidung trifft
+/// Atlas.IDE.BuildPipeline.Pipeline.Delivery.
+/// - Serverbefehl atlas.server.loadedLibraries über die laufende Sitzung. Argument: [{"platform", "project", "files":
+///   [Quelltexte des Projekts], "defines": [DCC_Define]}]. Antwort: {"libraries": [{"name", "file", "line", "kind":
+///   "external"|"load"|"driver"}], "required": [Pflichtdateien aus deployment.required]} oder {"error": …}. Nur Namen,
+///   die als Literal im Quelltext stehen; Systembibliotheken der Plattform fehlen in der Antwort.
+/// - Ohne Sitzung gibt es keine Abfrage; Atlas startet den Server dafür nicht (#874). Zeitlimit cTimeoutMs, danach gilt
+///   die Prüfung als nicht möglich (der Build wartet nicht länger).</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryServer;
 
 interface
 

@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.BuildPipeline.Adapters.Module;
-
-// Modulklasse der Build-Pipeline (#1455): erfüllt IAtlasModule und die Beiträge, die die Shell
-// (Atlas.IDE.BuildPipeline.Shell.Composition) über den Scope des Moduls bereitstellt:
-// - den Befehl „Release-Build prüfen“ (#533, Palette),
-// - für Base die Hörer der gelesenen Compilermeldungen und die Bewertung eines Builds des Benutzers (#530,
-//   Atlas.Plugin.Build.Contract); die Folgen gehen über TAtlasBuildPipeline.Announce an jeden
-//   IAtlasBuildVerdictListener,
-// - für andere Module und die Willkommensseite die Builds auf Auftrag (IAtlasBuildJobs), für das Modul
-//   KI-Assistenten dieselben Builds samt Compilermeldungen (IAtlasBuildRequests, #1888).
-// Was dahinter steht (Läufer, Bewertung, Befehl), reicht die Shell als Methodenreferenzen in
-// TAtlasBuildPipelineModuleHooks herein; die Modulklasse kennt keine Unit des Features.
+﻿/// <summary>Modulklasse der Build-Pipeline: erfüllt IAtlasModule und reicht Befehle, Builds auf Auftrag,
+/// Compilermeldungen und Bewertung an die Shell weiter.</summary>
+/// <remarks>
+/// Modulklasse der Build-Pipeline (#1455): erfüllt IAtlasModule und die Beiträge, die die Shell
+/// (Atlas.IDE.BuildPipeline.Shell.Composition) über den Scope des Moduls bereitstellt:
+/// - den Befehl „Release-Build prüfen“ (#533, Palette),
+/// - für Base die Hörer der gelesenen Compilermeldungen und die Bewertung eines Builds des Benutzers (#530,
+///   Atlas.Plugin.Build.Contract); die Folgen gehen über TAtlasBuildPipeline.Announce an jeden
+///   IAtlasBuildVerdictListener,
+/// - für andere Module und die Willkommensseite die Builds auf Auftrag (IAtlasBuildJobs), für das Modul KI-Assistenten
+///   dieselben Builds samt Compilermeldungen (IAtlasBuildRequests, #1888). Was dahinter steht (Läufer, Bewertung,
+///   Befehl), reicht die Shell als Methodenreferenzen in TAtlasBuildPipelineModuleHooks herein; die Modulklasse kennt
+///   keine Unit des Features.</remarks>
+unit Atlas.IDE.BuildPipeline.Adapters.Module;
 
 interface
 
@@ -73,11 +75,17 @@ type
     FActive: Boolean;
     FHooks: TAtlasBuildPipelineModuleHooks;
   public
+    /// <summary>AHooks: Beiträge der Shell, an die das Modul alle Aufrufe weiterreicht.</summary>
     constructor Create(const AHooks: TAtlasBuildPipelineModuleHooks);
+    /// <inheritdoc/>
     function Info: TAtlasModuleInfo;
+    /// <inheritdoc/>
     procedure Start;
+    /// <inheritdoc/>
     procedure Stop;
+    /// <inheritdoc/>
     function IsActive: Boolean;
+    /// <inheritdoc/>
     function Commands: TArray<TAtlasModuleCommand>;
     /// <summary>IAtlasBuildJobs.Start (Name wie IAtlasModule.Start, daher umgeleitet).</summary>
     function StartJob(const AJob: TAtlasBuildJob; const ADone: TAtlasBuildJobDone; out AReason: string): Boolean;
@@ -88,8 +96,12 @@ type
     function IAtlasBuildRequests.Start = StartRequest;
     /// <summary>IAtlasBuildRequests.Forget: Rückruf eines gehenden Auftraggebers verwerfen (#1906).</summary>
     procedure Forget(const ARequestedBy: string);
+    /// <inheritdoc/>
     function Busy: Boolean;
+    /// <summary>IAtlasCompilerMessagesListener: Compilermeldungen eines Builds an den Läufer der Builds auf Auftrag
+    /// weiterreichen.</summary>
     procedure MessagesRead(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject);
+    /// <inheritdoc/>
     function Evaluate(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
       ASucceeded: Boolean): Boolean;
   end;

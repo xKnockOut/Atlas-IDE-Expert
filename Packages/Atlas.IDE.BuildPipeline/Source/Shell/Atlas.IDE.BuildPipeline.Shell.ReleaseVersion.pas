@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.BuildPipeline.Shell.ReleaseVersion;
-
-// Version laut build.releaseVersionSource für den Release-Wächter (#2642) in der IDE: Die Shell fragt die Quelle ab
-// (Konstante beim Server, Tag aus der Projekt-Zusammenfassung) und trägt das Ergebnis in die Optionen des Projekts
-// ein. Die Entscheidung liegt in Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion, Abfrage und Texte im Hosting.
-// Ohne Quelle oder bei abgeschalteter Prüfung versionMatches fragt sie nichts. Lässt sich die Version nicht
-// bestimmen, prüft versionMatches nichts und ein Hinweis steht einmal je Sitzung und Grund im Meldungsfenster. Nur im
-// Hauptthread.
+﻿/// <summary>Version laut build.releaseVersionSource für den Release-Wächter in der IDE abfragen und
+/// eintragen.</summary>
+/// <remarks>
+/// Version laut build.releaseVersionSource für den Release-Wächter (#2642) in der IDE: Die Shell fragt die Quelle ab
+/// (Konstante beim Server, Tag aus der Projekt-Zusammenfassung) und trägt das Ergebnis in die Optionen des Projekts
+/// ein. Die Entscheidung liegt in Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion, Abfrage und Texte im Hosting. Ohne
+/// Quelle oder bei abgeschalteter Prüfung versionMatches fragt sie nichts. Lässt sich die Version nicht bestimmen,
+/// prüft versionMatches nichts und ein Hinweis steht einmal je Sitzung und Grund im Meldungsfenster. Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.BuildPipeline.Shell.ReleaseVersion;
 
 interface
 

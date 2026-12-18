@@ -1,75 +1,70 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard;
-
-// Release-Build-Wächter (#533), ohne VCL und Open Tools API: Vor einem Build
-// in einer Release-Konfiguration prüft Atlas typische Fehlgriffe in den
-// Projektoptionen und meldet sie im Meldungsfenster; mit build.gate = block
-// (#529) bricht ein Verstoß den Build ab. Die Optionen liest die IDE-Schicht
-// aus der laufenden IDE (#396), nicht aus der .dproj auf der Platte; hier
-// liegen nur Entscheidung und Prüfungen, testbar mit gefälschten Optionen.
-//
-// - Release gilt: Konfiguration „Release“ oder in build.releaseConfigs
-//   gelistet (Groß-/Kleinschreibung egal). Geprüft wird vor make und build,
-//   auch für Aufträge (KI-Assistenten #261, Schnellaktion „Öffnen und bauen“
-//   #764), nie bei der Hintergrundprüfung (#548), Syntaxprüfung, Clean oder
-//   Code Insight.
-// - Prüfungen (build.releaseChecks), je an/aus, die Compileroptionen mit
-//   Sollwert; fehlt eine Option, gilt die Vorgabe des Compilers ($D+, $C+,
-//   $W-, $R-, $Q-):
-//     debugDefine     Symbol DEBUG in den bedingten Symbolen (DCC_Define)
-//     debugInfo       Debug-Informationen (DCC_DebugInformation) und, mit
-//                     Sollwert aus, „Mit Debug-Informationen linken“
-//                     (DCC_DebugInfoInExe)
-//     stackFrames     Stack-Frames (DCC_GenerateStackFrames)
-//     assertions      Assertions (DCC_AssertionsAtRuntime)
-//     rangeChecks     Bereichsprüfung (DCC_RangeChecking)
-//     overflowChecks  Überlaufprüfung (DCC_IntegerOverflowCheck)
-//     optimization    Optimierung (DCC_Optimize), Sollwert an (#2301)
-//     debugDcus       „Debug-DCUs verwenden“ (DCC_DebugDCUs), Sollwert aus
-//     runtimePackages „Mit Laufzeit-Packages linken“ (UsePackages): Sollwert
-//                     asDebug (Vorgabe) meldet jeden Unterschied zur
-//                     Konfiguration Debug, off und on gelten fest
-//     memoryLeaks     ReportMemoryLeaksOnShutdown := True im Projektquelltext
-//                     außerhalb von {$IFDEF DEBUG} bzw. {$IF DEFINED(DEBUG)}
-//                     (Klammern siehe Atlas.IDE.BuildPipeline.Pipeline.ReleaseSource)
-//     debugUnits      Units nur zum Entwickeln in der uses der .dpr außerhalb
-//                     von {$IFDEF DEBUG}: die Masken von build.releaseDebugUnits
-//                     (Vorgabe TestInsight.*) und FastMM4, wenn FullDebugMode in
-//                     DCC_Define steht (#2301)
-//     versionInfo     keine Versionsinformationen oder dieselbe Version wie
-//                     beim letzten erfolgreichen Release-Build derselben
-//                     Konfiguration und Plattform (nicht mit automatisch
-//                     erhöhter Build-Nummer)
-//     versionMatches  Version der Projektoptionen gleich der Version aus
-//                     build.releaseVersionSource (Konstante oder Tag, #2642);
-//                     verglichen werden die Stellen, die beide haben. Ohne
-//                     Quelle oder aufgelöste Version keine Prüfung.
-//     outputFolder    Ausgabeordner (DCC_ExeOutput, $(Platform) und $(Config)
-//                     eingesetzt) gleich dem der Konfiguration Debug
-//     dpiAware        Anwendung mit Manifest, deren DPI-Modus nicht Per-Monitor
-//                     v2 ist (AppDPIAwarenessMode bei der Vorlage der IDE, sonst
-//                     der Text des eigenen Manifests); Packages und Programme
-//                     ohne Manifest nicht (#2642)
-//     mapFile         DCC_MapFile unter „detailliert“ (Sollwert detailed) bzw.
-//                     „Publics“ (Sollwert publics): Absturzberichte und
-//                     resolve_address brauchen die Namen (#2642)
-//   Packages prüft der Wächter ohne memoryLeaks, debugUnits, runtimePackages und outputFolder.
-// - Textform von build.releaseChecks: durch Komma getrennt „name“ (an),
-//   „-name“ (aus), mit Sollwert „name=off“ bzw. „name=on“ (auch „-name=on“).
-//   Fehlende Namen gelten mit ihrer Vorgabe (alle an, Sollwerte aus);
-//   unbekannte entfallen. Normalized schreibt alle in fester Reihenfolge.
-// - Bewusst übergehen (wie #529): Ein zweiter Build desselben Projekts mit
-//   denselben Verstößen binnen cOverrideMs läuft trotz block; die Meldung sagt
-//   das.
-// - Regel-IDs (gemeinsam mit dem Prüfregel-Framework #41, soweit sinnvoll):
-//   release-debug-define, release-debug-info, … (cRuleIds).
-// - Die Version jedes erfolgreichen Release-Builds merkt sich die IDE-Schicht
-//   in der Projekt-Zusammenfassung (#592, Abschnitt "release").
-// - Stufe je Branch (#2634): build.gate kommt in den Einstellungen als ermittelte Stufe des Branchs der
-//   Arbeitskopie (Level, Atlas.Plugin.Build.GateBranches), dieselbe wie bei der Prüfung vor dem Compile.
-// - Einmal übersteuern (#2639, Atlas.IDE.BuildPipeline.Pipeline.GateOverride): wie bei der Prüfung vor dem Compile.
-//   Mit build.gateOverride entfällt das stille Übergehen; ein blockierter Build des Benutzers stellt die Frage
-//   über OnBlocked, sobald die IDE den Abbruch gemeldet hat. Aufträge ohne Benutzer werden blockiert, ohne dass
-//   gefragt wird. Eine Erlaubnis (Grants) lässt den nächsten Build des Projekts als Overridden laufen.
+﻿/// <summary>Release-Build-Wächter: prüft vor einem Release-Build typische Fehlgriffe in den Projektoptionen, ohne VCL
+/// und Open Tools API.</summary>
+/// <remarks>
+/// Release-Build-Wächter (#533), ohne VCL und Open Tools API: Vor einem Build in einer Release-Konfiguration prüft
+/// Atlas typische Fehlgriffe in den Projektoptionen und meldet sie im Meldungsfenster; mit build.gate = block (#529)
+/// bricht ein Verstoß den Build ab. Die Optionen liest die IDE-Schicht aus der laufenden IDE (#396), nicht aus der
+/// .dproj auf der Platte; hier liegen nur Entscheidung und Prüfungen, testbar mit gefälschten Optionen.
+///
+/// - Release gilt: Konfiguration „Release“ oder in build.releaseConfigs gelistet (Groß-/Kleinschreibung egal). Geprüft
+///   wird vor make und build, auch für Aufträge (KI-Assistenten #261, Schnellaktion „Öffnen und bauen“ #764), nie bei
+///   der Hintergrundprüfung (#548), Syntaxprüfung, Clean oder Code Insight.
+/// - Prüfungen (build.releaseChecks), je an/aus, die Compileroptionen mit Sollwert; fehlt eine Option, gilt die Vorgabe
+///   des Compilers ($D+, $C+, $W-, $R-, $Q-):
+///     debugDefine     Symbol DEBUG in den bedingten Symbolen (DCC_Define)
+///     debugInfo       Debug-Informationen (DCC_DebugInformation) und, mit
+///                     Sollwert aus, „Mit Debug-Informationen linken“
+///                     (DCC_DebugInfoInExe)
+///     stackFrames     Stack-Frames (DCC_GenerateStackFrames)
+///     assertions      Assertions (DCC_AssertionsAtRuntime)
+///     rangeChecks     Bereichsprüfung (DCC_RangeChecking)
+///     overflowChecks  Überlaufprüfung (DCC_IntegerOverflowCheck)
+///     optimization    Optimierung (DCC_Optimize), Sollwert an (#2301)
+///     debugDcus       „Debug-DCUs verwenden“ (DCC_DebugDCUs), Sollwert aus
+///     runtimePackages „Mit Laufzeit-Packages linken“ (UsePackages): Sollwert
+///                     asDebug (Vorgabe) meldet jeden Unterschied zur
+///                     Konfiguration Debug, off und on gelten fest
+///     memoryLeaks     ReportMemoryLeaksOnShutdown := True im Projektquelltext
+///                     außerhalb von {$IFDEF DEBUG} bzw. {$IF DEFINED(DEBUG)}
+///                     (Klammern siehe Atlas.IDE.BuildPipeline.Pipeline.ReleaseSource)
+///     debugUnits      Units nur zum Entwickeln in der uses der .dpr außerhalb
+///                     von {$IFDEF DEBUG}: die Masken von build.releaseDebugUnits
+///                     (Vorgabe TestInsight.*) und FastMM4, wenn FullDebugMode in
+///                     DCC_Define steht (#2301)
+///     versionInfo     keine Versionsinformationen oder dieselbe Version wie
+///                     beim letzten erfolgreichen Release-Build derselben
+///                     Konfiguration und Plattform (nicht mit automatisch
+///                     erhöhter Build-Nummer)
+///     versionMatches  Version der Projektoptionen gleich der Version aus
+///                     build.releaseVersionSource (Konstante oder Tag, #2642);
+///                     verglichen werden die Stellen, die beide haben. Ohne
+///                     Quelle oder aufgelöste Version keine Prüfung.
+///     outputFolder    Ausgabeordner (DCC_ExeOutput, $(Platform) und $(Config)
+///                     eingesetzt) gleich dem der Konfiguration Debug
+///     dpiAware        Anwendung mit Manifest, deren DPI-Modus nicht Per-Monitor
+///                     v2 ist (AppDPIAwarenessMode bei der Vorlage der IDE, sonst
+///                     der Text des eigenen Manifests); Packages und Programme
+///                     ohne Manifest nicht (#2642)
+///     mapFile         DCC_MapFile unter „detailliert“ (Sollwert detailed) bzw.
+///                     „Publics“ (Sollwert publics): Absturzberichte und
+///                     resolve_address brauchen die Namen (#2642)
+///   Packages prüft der Wächter ohne memoryLeaks, debugUnits, runtimePackages und outputFolder.
+/// - Textform von build.releaseChecks: durch Komma getrennt „name“ (an), „-name“ (aus), mit Sollwert „name=off“ bzw.
+///   „name=on“ (auch „-name=on“). Fehlende Namen gelten mit ihrer Vorgabe (alle an, Sollwerte aus); unbekannte
+///   entfallen. Normalized schreibt alle in fester Reihenfolge.
+/// - Bewusst übergehen (wie #529): Ein zweiter Build desselben Projekts mit denselben Verstößen binnen cOverrideMs
+///   läuft trotz block; die Meldung sagt das.
+/// - Regel-IDs (gemeinsam mit dem Prüfregel-Framework #41, soweit sinnvoll): release-debug-define, release-debug-info,
+///   … (cRuleIds).
+/// - Die Version jedes erfolgreichen Release-Builds merkt sich die IDE-Schicht in der Projekt-Zusammenfassung (#592,
+///   Abschnitt "release").
+/// - Stufe je Branch (#2634): build.gate kommt in den Einstellungen als ermittelte Stufe des Branchs der Arbeitskopie
+///   (Level, Atlas.Plugin.Build.GateBranches), dieselbe wie bei der Prüfung vor dem Compile.
+/// - Einmal übersteuern (#2639, Atlas.IDE.BuildPipeline.Pipeline.GateOverride): wie bei der Prüfung vor dem Compile.
+///   Mit build.gateOverride entfällt das stille Übergehen; ein blockierter Build des Benutzers stellt die Frage über
+///   OnBlocked, sobald die IDE den Abbruch gemeldet hat. Aufträge ohne Benutzer werden blockiert, ohne dass gefragt
+///   wird. Eine Erlaubnis (Grants) lässt den nächsten Build des Projekts als Overridden laufen.</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard;
 
 interface
 
@@ -99,6 +94,8 @@ type
     /// <summary>build.gateOverride (#2639): Ein blockierter Build wird nach dem Abbruch zur Frage, das stille
     /// Übergehen entfällt.</summary>
     OverrideOffered: Boolean;
+    /// <summary>Einstellungen aus build.releaseGuard (AEnabled), build.gate, den Release-Konfigurationen und den
+    /// Prüfungen (Texte der Einstellungen); Debug-Units und Stufe nach Vorgabe.</summary>
     class function Create(AEnabled: Boolean; const AGate, AConfigurations, AChecks: string): TAtlasReleaseSettings;
       static;
     /// <summary>Dieselben Einstellungen mit den Masken aus build.releaseDebugUnits (#2301).</summary>
@@ -211,11 +208,16 @@ type
     FGrants: TAtlasGateOverrideGrants;
     FOnBlocked: TAtlasGateOverrideAskProc;
     FTicket: TAtlasGateOverrideTicket;
+    /// <summary>Jetzt in Millisekunden nach der Uhr des Teilnehmers (in Tests ersetzbar).</summary>
     function Now_: Int64;
+    /// <summary>Index des vorgemerkten Builds zum Projekt AFileName; -1 ohne.</summary>
     function PendingIndex(const AFileName: string): Integer;
     function OutcomeOf(const AProject: TAtlasCompileProject; const ASettings: TAtlasReleaseSettings;
       const AOptions: TAtlasReleaseOptions; const AFindings: TAtlasReleaseFindings): TAtlasReleaseOutcome;
+    /// <summary>Vorgemerkten Build zum Projekt AFileName verwerfen, falls es einen gibt.</summary>
     procedure DropPending(const AFileName: string);
+    /// <summary>Build mit den Optionen AOptions vormerken, damit nach dem Erfolg die Version gemerkt wird; ohne Version
+    /// nichts.</summary>
     procedure AddPending(const AOptions: TAtlasReleaseOptions);
   public
     /// <summary>AClock nil = Uhr des Systems (ms).</summary>

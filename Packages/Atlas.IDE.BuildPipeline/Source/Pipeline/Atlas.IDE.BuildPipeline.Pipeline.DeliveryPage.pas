@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.DeliveryPage;
-
-// Seite „Auslieferung“ (#2661) ohne IDE: fasst Release-Wächter (#533, #2301, #2642), Bereitstellung (#2659), Symbol
-// und Ressourcen zu einer Ampel je Punkt zusammen. Was die IDE liefert (Optionen, Dateien), reicht das Hosting
-// herein; hier liegen nur die Entscheidungen, testbar ohne IDE.
-// - Release, Version und Manifest teilen sich die Verstöße des Release-Wächters; die Version prüft versionMatches
-//   (Fehlt, Unverändert, Abweichung), das Manifest die DPI-Einstellung.
-// - Symbol: Die .ico soll 16, 32, 48 und 256 Pixel enthalten; fehlt eine Größe, ist der Punkt gelb, ist die Datei
-//   keine .ico, rot.
-// - Ressourcen: Namen in .rc-Dateien, die mit gleichem Typ doppelt vorkommen, sind rot. Ob das Skript sich
-//   übersetzen lässt (brcc32/cgrc), prüft nur der Compiler.
+﻿/// <summary>Seite „Auslieferung“ ohne IDE: Release-Wächter, Bereitstellung, Symbol und Ressourcen als Ampel je
+/// Punkt.</summary>
+/// <remarks>
+/// Seite „Auslieferung“ (#2661) ohne IDE: fasst Release-Wächter (#533, #2301, #2642), Bereitstellung (#2659), Symbol
+/// und Ressourcen zu einer Ampel je Punkt zusammen. Was die IDE liefert (Optionen, Dateien), reicht das Hosting herein;
+/// hier liegen nur die Entscheidungen, testbar ohne IDE.
+/// - Release, Version und Manifest teilen sich die Verstöße des Release-Wächters; die Version prüft versionMatches
+///   (Fehlt, Unverändert, Abweichung), das Manifest die DPI-Einstellung.
+/// - Symbol: Die .ico soll 16, 32, 48 und 256 Pixel enthalten; fehlt eine Größe, ist der Punkt gelb, ist die Datei
+///   keine .ico, rot.
+/// - Ressourcen: Namen in .rc-Dateien, die mit gleichem Typ doppelt vorkommen, sind rot. Ob das Skript sich übersetzen
+///   lässt (brcc32/cgrc), prüft nur der Compiler.</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.DeliveryPage;
 
 interface
 

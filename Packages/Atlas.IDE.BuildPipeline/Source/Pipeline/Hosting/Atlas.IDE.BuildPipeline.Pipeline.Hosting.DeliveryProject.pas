@@ -1,13 +1,16 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryProject;
-
-// Bereitstellung eines Projekts aus der .dproj (#2659), ohne Open Tools API: Der Abschnitt <Deployment> nennt je
-// <DeployFile LocalName="…" Configuration="…"> mit <Platform Name="…"> die Dateien des Deployment Managers. Die
-// Schnittstelle der IDE dafür (DeploymentAPI) ist nicht gesichert; die .dproj liest die IDE vor jedem Build ohnehin von
-// der Platte. Nicht gespeicherte Änderungen im Deployment Manager sieht die Prüfung deshalb erst nach dem Speichern.
-// - Eine Datei gilt für Konfiguration und Plattform, wenn ihre Configuration (leer = alle) passt, die Plattform
-//   aufgeführt und nicht mit <Enabled>false</Enabled> abgeschaltet ist und die Datei selbst nicht Enabled="false"
-//   trägt. Groß-/Kleinschreibung egal.
-// - Ohne Abschnitt <Deployment> weiß die Prüfung nichts (False), mit leerer Bereitstellung ist sie leer (True).
+﻿/// <summary>Bereitstellung eines Projekts aus dem Abschnitt Deployment der .dproj, ohne Open Tools API.</summary>
+/// <remarks>
+/// Bereitstellung eines Projekts aus der .dproj (#2659), ohne Open Tools API: Der Abschnitt &lt;Deployment&gt; nennt je
+/// &lt;DeployFile LocalName="…" Configuration="…"&gt; mit &lt;Platform Name="…"&gt; die Dateien des Deployment
+/// Managers. Die Schnittstelle der IDE dafür (DeploymentAPI) ist nicht gesichert; die .dproj liest die IDE vor jedem
+/// Build ohnehin von der Platte. Nicht gespeicherte Änderungen im Deployment Manager sieht die Prüfung deshalb erst
+/// nach dem Speichern.
+/// - Eine Datei gilt für Konfiguration und Plattform, wenn ihre Configuration (leer = alle) passt, die Plattform
+///   aufgeführt und nicht mit &lt;Enabled&gt;false&lt;/Enabled&gt; abgeschaltet ist und die Datei selbst nicht
+///   Enabled="false" trägt. Groß-/Kleinschreibung egal.
+/// - Ohne Abschnitt &lt;Deployment&gt; weiß die Prüfung nichts (False), mit leerer Bereitstellung ist sie leer (True).
+/// </remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryProject;
 
 interface
 

@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Contract.DeliveryPage;
-
-// Daten der Seite „Auslieferung“ (#2661), die Root (Atlas.IDE.BuildPipeline.Pipeline.DeliveryPage) und Hosting
-// teilen: die Punkte der Seite, ihre Ampel und was die IDE-Schicht dafür einliest.
+﻿/// <summary>Daten der Seite „Auslieferung“, die Root und Hosting teilen: Punkte, Ampel und Eingaben.</summary>
+/// <remarks>
+/// Daten der Seite „Auslieferung“ (#2661), die Root (Atlas.IDE.BuildPipeline.Pipeline.DeliveryPage) und Hosting
+/// teilen: die Punkte der Seite, ihre Ampel und was die IDE-Schicht dafür einliest.</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Contract.DeliveryPage;
 
 interface
 

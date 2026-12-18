@@ -1,30 +1,26 @@
-﻿unit Atlas.IDE.BuildPipeline.Shell.Composition;
-
-// Modul Build-Pipeline (#1455):
-// einzige Unit, die den Läufer der Builds auf Auftrag (#261), die Prüfung vor dem Kompilieren (#529), den
-// Release-Build-Wächter (#533) und die Bewertung mit Zusammenfassung (#530)
-// erzeugt. Sie meldet in ihrer Initialisierung das Modul
-// „atlas.buildpipeline“ (Modulschalter buildPipeline) bei der Registry von
-// Base an und stellt über dessen Scope bereit:
-// - die Teile der Feature-Tabelle (BuildPipeline: Läufer, Wächter und
-//   Prüfung an den Compile-Ereignissen),
-// - den Befehl „Release-Build prüfen“ (Palette),
-// - für Base die Hörer der gelesenen Compilermeldungen und die Bewertung
-//   eines Builds des Benutzers (Atlas.IDE.Base.Core.BuildPipeline); die Folgen gehen
-//   über TAtlasBuildPipeline.Announce an jeden IAtlasBuildVerdictListener,
-// - für andere Module und die Willkommensseite die Builds auf Auftrag
-//   (IAtlasBuildJobs, Atlas.IDE.Base.Foundation.BuildPipeline), für das Modul KI-Assistenten
-//   dieselben Builds samt Compilermeldungen (IAtlasBuildRequests, #1888).
-// Compile-Ereignisse und Server erreicht das Modul nur über TAtlasIdeHost;
-// seine Teilnehmer meldet es beim Stoppen ab, Antworten des Servers kommen
-// nach dem Abmelden nicht mehr an (Regel 3). Abmelden in der Finalisierung,
-// solange Base läuft (Regel 5); passt die Vertragsversion von Base nicht,
-// meldet sich das Modul nicht an (Regel 7).
-// - für die Projekt-Zusammenfassungen einen Hörer, der das Statusfeld mit der Stufe der Prüfung je Branch
-//   nachführt (#2634, Atlas.IDE.BuildPipeline.Shell.GateLevel).
-// Die Modulklasse (Atlas.IDE.BuildPipeline.Adapters.Module) bekommt ihre Teile als Methodenreferenzen:
-// Prüfung und Wächter aus Atlas.IDE.BuildPipeline.Shell.Checks, Builds auf Auftrag und Bewertung aus
-// Atlas.IDE.BuildPipeline.Shell.Builds.
+﻿/// <summary>Modul Build-Pipeline: setzt Läufer, Prüfung, Wächter und Bewertung zusammen und meldet das Modul
+/// an.</summary>
+/// <remarks>
+/// Modul Build-Pipeline (#1455): einzige Unit, die den Läufer der Builds auf Auftrag (#261), die Prüfung vor dem
+/// Kompilieren (#529), den Release-Build-Wächter (#533) und die Bewertung mit Zusammenfassung (#530) erzeugt. Sie
+/// meldet in ihrer Initialisierung das Modul „atlas.buildpipeline“ (Modulschalter buildPipeline) bei der Registry von
+/// Base an und stellt über dessen Scope bereit:
+/// - die Teile der Feature-Tabelle (BuildPipeline: Läufer, Wächter und Prüfung an den Compile-Ereignissen),
+/// - den Befehl „Release-Build prüfen“ (Palette),
+/// - für Base die Hörer der gelesenen Compilermeldungen und die Bewertung eines Builds des Benutzers
+///   (Atlas.IDE.Base.Core.BuildPipeline); die Folgen gehen über TAtlasBuildPipeline.Announce an jeden
+///   IAtlasBuildVerdictListener,
+/// - für andere Module und die Willkommensseite die Builds auf Auftrag (IAtlasBuildJobs,
+///   Atlas.IDE.Base.Foundation.BuildPipeline), für das Modul KI-Assistenten dieselben Builds samt Compilermeldungen
+///   (IAtlasBuildRequests, #1888). Compile-Ereignisse und Server erreicht das Modul nur über TAtlasIdeHost; seine
+///   Teilnehmer meldet es beim Stoppen ab, Antworten des Servers kommen nach dem Abmelden nicht mehr an (Regel 3).
+///   Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die Vertragsversion von Base nicht, meldet sich
+///   das Modul nicht an (Regel 7).
+/// - für die Projekt-Zusammenfassungen einen Hörer, der das Statusfeld mit der Stufe der Prüfung je Branch nachführt
+///   (#2634, Atlas.IDE.BuildPipeline.Shell.GateLevel). Die Modulklasse (Atlas.IDE.BuildPipeline.Adapters.Module)
+///   bekommt ihre Teile als Methodenreferenzen: Prüfung und Wächter aus Atlas.IDE.BuildPipeline.Shell.Checks, Builds
+///   auf Auftrag und Bewertung aus Atlas.IDE.BuildPipeline.Shell.Builds.</remarks>
+unit Atlas.IDE.BuildPipeline.Shell.Composition;
 
 interface
 

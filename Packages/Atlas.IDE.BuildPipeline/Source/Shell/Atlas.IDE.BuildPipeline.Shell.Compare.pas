@@ -1,8 +1,11 @@
-﻿unit Atlas.IDE.BuildPipeline.Shell.Compare;
-
-// Vergleich eines Builds mit dem letzten erfolgreichen (#2637) im Modul Build-Pipeline: liest den gemerkten Stand
-// aus der Projekt-Zusammenfassung (Abschnitt „build“, Vergleichsstände), bestimmt die Größe der Ausgabe, lässt Root
-// (Atlas.IDE.BuildPipeline.Pipeline.Compare) die Ansicht bauen und merkt den Stand dieses Builds. Nur im Hauptthread.
+﻿/// <summary>Vergleich eines Builds mit dem letzten erfolgreichen im Modul Build-Pipeline (Stand lesen, vergleichen,
+/// merken).</summary>
+/// <remarks>
+/// Vergleich eines Builds mit dem letzten erfolgreichen (#2637) im Modul Build-Pipeline: liest den gemerkten Stand aus
+/// der Projekt-Zusammenfassung (Abschnitt „build“, Vergleichsstände), bestimmt die Größe der Ausgabe, lässt Root
+/// (Atlas.IDE.BuildPipeline.Pipeline.Compare) die Ansicht bauen und merkt den Stand dieses Builds. Nur im Hauptthread.
+/// </remarks>
+unit Atlas.IDE.BuildPipeline.Shell.Compare;
 
 interface
 

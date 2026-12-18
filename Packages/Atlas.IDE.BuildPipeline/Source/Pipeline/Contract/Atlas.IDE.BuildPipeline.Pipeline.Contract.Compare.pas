@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Contract.Compare;
-
-// Vergleich eines Builds mit dem letzten erfolgreichen derselben Konfiguration und Plattform (#2637): was die
-// Zusammenfassung zeigt. Root (Atlas.IDE.BuildPipeline.Pipeline.Compare) entscheidet und baut die Ansicht,
-// Hosting (Atlas.IDE.BuildPipeline.Pipeline.Hosting.Compare und .Summary) formuliert und schreibt sie.
+﻿/// <summary>Vergleich eines Builds mit dem letzten erfolgreichen: was die Zusammenfassung zeigt.</summary>
+/// <remarks>
+/// Vergleich eines Builds mit dem letzten erfolgreichen derselben Konfiguration und Plattform (#2637): was die
+/// Zusammenfassung zeigt. Root (Atlas.IDE.BuildPipeline.Pipeline.Compare) entscheidet und baut die Ansicht, Hosting
+/// (Atlas.IDE.BuildPipeline.Pipeline.Hosting.Compare und .Summary) formuliert und schreibt sie.</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Contract.Compare;
 
 interface
 

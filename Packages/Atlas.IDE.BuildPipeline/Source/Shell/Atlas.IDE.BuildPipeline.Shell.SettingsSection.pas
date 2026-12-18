@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.BuildPipeline.Shell.SettingsSection;
-
-// Abschnitte des Moduls Build-Pipeline im Optionsdialog (#1456) auf der Seite
-// „Compiler“ und im Reiter „Release-Build“.
-// - „Compiler“: Modulschalter, Build für KI-Assistenten (MCP) (#261), Schranke für Hinweise und Warnungen (#530) und
-//   Prüfung vor dem Compile (#529). Warnungen als Fehler bindet die Seite; der Abschnitt bringt sie beim Speichern
-//   in die einheitliche Form. Die Grenzen des Zeitlimits setzt TAtlasPluginSettings.Normalize.
-// - „Release-Build“: Release-Build-Wächter (#533) mit je Prüfung einem Haken (ohne Sollwert) bzw. einer Auswahl
-//   „nicht prüfen / Soll aus / Soll an“, bei den Laufzeit-Packages mit „Soll wie Debug“ vor Soll aus (#2301); alle
-//   Prüfungen stehen in build.releaseChecks, die Masken der Entwickler-Units in build.releaseDebugUnits.
+﻿/// <summary>Abschnitte des Moduls Build-Pipeline im Optionsdialog: Seite „Compiler“ und Reiter
+/// „Release-Build“.</summary>
+/// <remarks>
+/// Abschnitte des Moduls Build-Pipeline im Optionsdialog (#1456) auf der Seite „Compiler“ und im Reiter
+/// „Release-Build“.
+/// - „Compiler“: Modulschalter, Build für KI-Assistenten (MCP) (#261), Schranke für Hinweise und Warnungen (#530) und
+///   Prüfung vor dem Compile (#529). Warnungen als Fehler bindet die Seite; der Abschnitt bringt sie beim Speichern in
+///   die einheitliche Form. Die Grenzen des Zeitlimits setzt TAtlasPluginSettings.Normalize.
+/// - „Release-Build“: Release-Build-Wächter (#533) mit je Prüfung einem Haken (ohne Sollwert) bzw. einer Auswahl „nicht
+///   prüfen / Soll aus / Soll an“, bei den Laufzeit-Packages mit „Soll wie Debug“ vor Soll aus (#2301); alle Prüfungen
+///   stehen in build.releaseChecks, die Masken der Entwickler-Units in build.releaseDebugUnits.</remarks>
+unit Atlas.IDE.BuildPipeline.Shell.SettingsSection;
 
 interface
 
@@ -36,7 +38,9 @@ type
     procedure Load(const AValues: IAtlasSettingsValues); override;
     procedure Save(const AValues: IAtlasSettingsValues); override;
     procedure Close; override;
+    /// <summary>Eingabe der Warnungen, die als Fehler gelten (für Tests).</summary>
     property WarningsAsErrorsEdit: TEdit read FWarningsAsErrors;
+    /// <summary>Eingabe der Stufe je Branch (für Tests).</summary>
     property GateByBranchEdit: TEdit read FGateByBranch;
   end;
 
@@ -47,7 +51,9 @@ type
     FVersionSource: TEdit;
     FCheckBoxes: array[TAtlasReleaseCheck] of TCheckBox;
     FCheckChoices: array[TAtlasReleaseCheck] of TAtlasChoiceBox;
+    /// <summary>Prüfung ACheck aus AItem ins Kästchen bzw. in die Auswahl laden (0 = nicht prüfen).</summary>
     procedure LoadCheck(ACheck: TAtlasReleaseCheck; const AItem: TAtlasReleaseCheckSetting);
+    /// <summary>Prüfung ACheck aus Kästchen bzw. Auswahl nach AItem übernehmen.</summary>
     procedure SaveCheck(ACheck: TAtlasReleaseCheck; var AItem: TAtlasReleaseCheckSetting);
   protected
     procedure BuildRows; override;
@@ -63,8 +69,11 @@ type
     /// Laufzeit-Packages 1 = Soll wie Debug, 2 = aus, 3 = an; bei der Map-Datei 1 = Publics, 2 = detailliert);
     /// sonst nil.</summary>
     function CheckChoice(ACheck: TAtlasReleaseCheck): TAtlasChoiceBox;
+    /// <summary>Eingabe der Release-Konfigurationen (für Tests).</summary>
     property ConfigsEdit: TEdit read FConfigs;
+    /// <summary>Eingabe der Debug-Units (für Tests).</summary>
     property DebugUnitsEdit: TEdit read FDebugUnits;
+    /// <summary>Eingabe der Versionsquelle (für Tests).</summary>
     property VersionSourceEdit: TEdit read FVersionSource;
   end;
 

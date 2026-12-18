@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.BuildPipeline.Shell.Delivery;
-
-// Prüfung von SDK und Bereitstellung (#2659) des Moduls Build-Pipeline: setzt die beiden Teilnehmer an den
-// Compile-Ereignissen aus der Root (Atlas.IDE.BuildPipeline.Pipeline.Delivery) und dem Hosting (….Pipeline.Hosting.
-// Delivery, .DeliveryServer, .Steps) zusammen und reicht hinein, was nur Base kennt: laufende Sitzung, Projekte und
-// Projektoptionen der IDE, Einstellungen, die geteilten Erlaubnisse zum einmaligen Übersteuern (#2639).
-// - SDK-Schritt (buildPipeline.sdkCheck): Stufe wie die Prüfung vor dem Compile (build.gate, nach Branch #2634).
-// - Bereitstellungsschritt (buildPipeline.deploymentCheck): eigene Stufe; die Bibliotheken liest der Server aus den
-//   Quelltexten des Projekts (nur bei laufender Sitzung, Atlas startet ihn dafür nicht).
-// Nur im Hauptthread.
+﻿/// <summary>Prüfung von SDK und Bereitstellung des Moduls Build-Pipeline: setzt die beiden Teilnehmer
+/// zusammen.</summary>
+/// <remarks>
+/// Prüfung von SDK und Bereitstellung (#2659) des Moduls Build-Pipeline: setzt die beiden Teilnehmer an den
+/// Compile-Ereignissen aus der Root (Atlas.IDE.BuildPipeline.Pipeline.Delivery) und dem Hosting (….Pipeline.Hosting.
+/// Delivery, .DeliveryServer, .Steps) zusammen und reicht hinein, was nur Base kennt: laufende Sitzung, Projekte und
+/// Projektoptionen der IDE, Einstellungen, die geteilten Erlaubnisse zum einmaligen Übersteuern (#2639).
+/// - SDK-Schritt (buildPipeline.sdkCheck): Stufe wie die Prüfung vor dem Compile (build.gate, nach Branch #2634).
+/// - Bereitstellungsschritt (buildPipeline.deploymentCheck): eigene Stufe; die Bibliotheken liest der Server aus den
+///   Quelltexten des Projekts (nur bei laufender Sitzung, Atlas startet ihn dafür nicht). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.BuildPipeline.Shell.Delivery;
 
 interface
 

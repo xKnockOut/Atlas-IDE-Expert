@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Compare;
-
-// Vergleich eines Builds mit dem letzten erfolgreichen derselben Konfiguration und Plattform (#2637), ohne IDE und
-// Dateisystem: Die Shell liest den gemerkten Stand aus der Projektzusammenfassung und die Größe der Ausgabe, hier
-// wird entschieden, was neu ist, was wegfiel und was ab der Schwelle auffällt (Contract.Compare). Formuliert und
-// ausgegeben wird in Hosting.Compare und Hosting.Summary.
-// - Meldungen: nur build gegen build (make meldet nur die neu übersetzten Units); verglichen werden Warnungen und
-//   Hinweise über einen Schlüssel aus Art, Code, Dateiname und Text, nicht über die Zeile.
-// - Dauer: gegen den letzten Stand gleicher Art (make oder build).
-// - Größe: gegen den neuesten Stand gleicher Konfiguration, Plattform und Dateiname der Ausgabe.
+﻿/// <summary>Vergleich eines Builds mit dem letzten erfolgreichen derselben Konfiguration und Plattform, ohne IDE und
+/// Dateisystem.</summary>
+/// <remarks>
+/// Vergleich eines Builds mit dem letzten erfolgreichen derselben Konfiguration und Plattform (#2637), ohne IDE und
+/// Dateisystem: Die Shell liest den gemerkten Stand aus der Projektzusammenfassung und die Größe der Ausgabe, hier wird
+/// entschieden, was neu ist, was wegfiel und was ab der Schwelle auffällt (Contract.Compare). Formuliert und ausgegeben
+/// wird in Hosting.Compare und Hosting.Summary.
+/// - Meldungen: nur build gegen build (make meldet nur die neu übersetzten Units); verglichen werden Warnungen und
+///   Hinweise über einen Schlüssel aus Art, Code, Dateiname und Text, nicht über die Zeile.
+/// - Dauer: gegen den letzten Stand gleicher Art (make oder build).
+/// - Größe: gegen den neuesten Stand gleicher Konfiguration, Plattform und Dateiname der Ausgabe.</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Compare;
 
 {$SCOPEDENUMS ON}
 
@@ -45,21 +47,36 @@ type
     cKindMake = 'make';
     cKindBuild = 'build';
   strict private
+    /// <summary>Neue und weggefallene Meldungen gegenüber AReference; ohne Vergleich, wenn der gemerkte Stand
+    /// abgeschnitten ist.</summary>
     class procedure CompareMessages(const AReference: TAtlasProjectBuildReference; const ACurrent: TAtlasCompareCurrent;
       var AView: TAtlasCompareView); static;
+    /// <summary>Meldungen aus AMessages, deren Schlüssel nicht in ABefore steht, je Schlüssel einmal in AView
+    /// eintragen.</summary>
     class procedure AddNewMessages(const AMessages: TArray<TAtlasCompilerMessage>;
       const ABefore: TDictionary<string, Boolean>; var AView: TAtlasCompareView); static;
+    /// <summary>Zählt die Schlüssel aus ABefore, die in ANow fehlen, nach Warnungen und Hinweisen in AView.</summary>
     class procedure CountGone(const ABefore, ANow: TDictionary<string, Boolean>; var AView: TAtlasCompareView);
       static;
+    /// <summary>Menge der Schlüssel AKeys; der Aufrufer gibt sie frei.</summary>
     class function KeySet(const AKeys: TArray<string>): TDictionary<string, Boolean>; static;
+    /// <summary>Gehört AReference zur selben Ausgabe (Konfiguration, Plattform, Dateiname) und kennt ihre
+    /// Größe?</summary>
     class function SameOutput(const AReference: TAtlasProjectBuildReference;
       const ACurrent: TAtlasCompareCurrent): Boolean; static;
+    /// <summary>Dauer mit der von AReference vergleichen (nur wenn beide bekannt sind) und ab der Schwelle
+    /// hervorheben.</summary>
     class procedure CompareDuration(const AReference: TAtlasProjectBuildReference;
       const ACurrent: TAtlasCompareCurrent; const ALimits: TAtlasCompareLimits; var AView: TAtlasCompareView); static;
+    /// <summary>Größe der Ausgabe mit dem jüngsten Stand derselben Ausgabe vergleichen und ab der Schwelle
+    /// hervorheben.</summary>
     class procedure CompareSize(const ABuild: TAtlasProjectBuild; const ACurrent: TAtlasCompareCurrent;
       const ALimits: TAtlasCompareLimits; var AView: TAtlasCompareView); static;
+    /// <summary>Jüngster gemerkter Stand derselben Ausgabe wie ACurrent; False, wenn es keinen gibt.</summary>
     class function NewestWithOutput(const ABuild: TAtlasProjectBuild; const ACurrent: TAtlasCompareCurrent;
       out AReference: TAtlasProjectBuildReference): Boolean; static;
+    /// <summary>Schlüssel der Meldungen ohne leere und ohne doppelte, in der Reihenfolge des ersten
+    /// Auftretens.</summary>
     class function UniqueKeys(const AMessages: TArray<TAtlasCompilerMessage>): TArray<string>; static;
   public
     /// <summary>make oder build; '' für alles andere (Prüfen, Aufräumen, Linken, einzelne Unit).</summary>

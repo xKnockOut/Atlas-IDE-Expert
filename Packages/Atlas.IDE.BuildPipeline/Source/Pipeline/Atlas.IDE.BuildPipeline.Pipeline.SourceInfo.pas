@@ -1,21 +1,24 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.SourceInfo;
-
-// Angaben zum Quelltextstand als Include-Datei (#2628, #532), ohne VCL und Open Tools API: Vor dem Bauen schreibt
-// die Build-Pipeline eine Datei mit Konstanten (Commit, Branch, geänderte Dateien, Datum, Konfiguration, Plattform),
-// die das Programm mit {$I Projekt.BuildInfo.inc} einbindet, etwa für „Über“-Dialog und Absturzbericht. Wie die Werte
-// zum Stand kommen und wo die Datei liegt, reicht die IDE-Schicht herein (Hosting:
-// Atlas.IDE.BuildPipeline.Pipeline.Hosting.SourceInfo); hier liegen Text, Entscheidung und Ablauf, testbar mit
-// gefälschter Platte.
-// - Schalter build.sourceInfo (aus), Datei build.sourceInfo.file (Vorgabe <Projekt>.BuildInfo.inc neben der .dproj).
-// - Make schreibt nur bei geändertem Stand (die Datei ändert sich sonst nicht, der Compiler übersetzt nicht
-//   unnötig neu), Build immer, damit das Datum stimmt.
-// - Nur eigene Builds des Benutzers: nicht für Hintergrundprüfungen (#548), Syntaxprüfung, Clean und nicht für
-//   Aufträge (RequestedBy <> '').
-// - build.sourceInfo.versionKey: Name eines Schlüssels der Versionsinformationen (etwa Comments); er trägt für den
-//   Build „Branch Commit“ und wird nach dem Build wieder auf den alten Wert gesetzt.
-// - build.sourceInfo.incrementBuild: Die Build-Nummer der Versionsinformationen (VerInfo_Build) steigt vor jedem
-//   Build um eins; sie bleibt (die Projektdatei muss gespeichert werden).
-// - Der Teilnehmer bricht nie ab.
+﻿/// <summary>Angaben zum Quelltextstand als Include-Datei (Commit, Branch, Datum, Konfiguration …), ohne VCL und Open
+/// Tools API.</summary>
+/// <remarks>
+/// Angaben zum Quelltextstand als Include-Datei (#2628, #532), ohne VCL und Open Tools API: Vor dem Bauen schreibt die
+/// Build-Pipeline eine Datei mit Konstanten (Commit, Branch, geänderte Dateien, Datum, Konfiguration, Plattform), die
+/// das Programm mit {$I Projekt.BuildInfo.inc} einbindet, etwa für „Über“-Dialog und Absturzbericht. Wie die Werte zum
+/// Stand kommen und wo die Datei liegt, reicht die IDE-Schicht herein (Hosting:
+/// Atlas.IDE.BuildPipeline.Pipeline.Hosting.SourceInfo); hier liegen Text, Entscheidung und Ablauf, testbar mit
+/// gefälschter Platte.
+/// - Schalter build.sourceInfo (aus), Datei build.sourceInfo.file (Vorgabe &lt;Projekt&gt;.BuildInfo.inc neben der
+///   .dproj).
+/// - Make schreibt nur bei geändertem Stand (die Datei ändert sich sonst nicht, der Compiler übersetzt nicht unnötig
+///   neu), Build immer, damit das Datum stimmt.
+/// - Nur eigene Builds des Benutzers: nicht für Hintergrundprüfungen (#548), Syntaxprüfung, Clean und nicht für
+///   Aufträge (RequestedBy &lt;&gt; '').
+/// - build.sourceInfo.versionKey: Name eines Schlüssels der Versionsinformationen (etwa Comments); er trägt für den
+///   Build „Branch Commit“ und wird nach dem Build wieder auf den alten Wert gesetzt.
+/// - build.sourceInfo.incrementBuild: Die Build-Nummer der Versionsinformationen (VerInfo_Build) steigt vor jedem Build
+///   um eins; sie bleibt (die Projektdatei muss gespeichert werden).
+/// - Der Teilnehmer bricht nie ab.</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.SourceInfo;
 
 interface
 
@@ -106,12 +109,18 @@ type
     FIo: TAtlasSourceInfoIo;
     /// <summary>Alter Wert von VerInfo_Keys je Projekt, solange der Versionsschlüssel gesetzt ist.</summary>
     FSavedKeys: TDictionary<string, string>;
+    /// <summary>Schreibt die Include-Datei mit AValues, aber nur, wenn sich ihr Inhalt ändern muss.</summary>
     procedure WriteFile(const AProject: TAtlasCompileProject; const ASettings: TAtlasSourceInfoSettings;
       const AValues: TAtlasSourceInfoValues);
+    /// <summary>Trägt den Stand unter dem Versionsschlüssel in VerInfo_Keys ein und merkt den alten Wert; ohne
+    /// Schlüssel oder Wert nichts.</summary>
     procedure SetKey(const AProject: TAtlasCompileProject; const ASettings: TAtlasSourceInfoSettings;
       const AValues: TAtlasSourceInfoValues);
+    /// <summary>Erhöht die Build-Nummer in den Projektoptionen von AProject um eins.</summary>
     procedure RaiseBuild(const AProject: TAtlasCompileProject);
   public
+    /// <summary>ASettings und AValues liefern Einstellungen und Werte je Build, AIo liest und schreibt Datei und
+    /// Projektoptionen.</summary>
     constructor Create(const ASettings: TAtlasSourceInfoSettingsFunc; const AValues: TAtlasSourceInfoValuesFunc;
       const AIo: TAtlasSourceInfoIo);
     destructor Destroy; override;

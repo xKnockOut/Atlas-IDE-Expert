@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.BuildPipeline.Shell.DeliveryPage;
-
-// Seite „Auslieferung“ (#2661) des Moduls Build-Pipeline als Befehl „Auslieferung prüfen“: fasst für das aktive
-// Projekt Release-Optionen, Version, Manifest, Symbol, Ressourcen und Bereitstellung mit einer Ampel je Punkt im
-// Meldungsfenster zusammen, ohne zu bauen. Die Entscheidungen liegen in der Root
-// (Atlas.IDE.BuildPipeline.Pipeline.DeliveryPage), die Texte im Hosting (….Hosting.DeliveryPageTexts); die Shell
-// liest, was nur Base kennt: aktives Projekt, Einstellungen und die Befunde des Release-Wächters und der
-// Bereitstellung.
-// Nur im Hauptthread.
+﻿/// <summary>Befehl „Auslieferung prüfen“: Ampel je Punkt für das aktive Projekt im Meldungsfenster, ohne zu
+/// bauen.</summary>
+/// <remarks>
+/// Seite „Auslieferung“ (#2661) des Moduls Build-Pipeline als Befehl „Auslieferung prüfen“: fasst für das aktive
+/// Projekt Release-Optionen, Version, Manifest, Symbol, Ressourcen und Bereitstellung mit einer Ampel je Punkt im
+/// Meldungsfenster zusammen, ohne zu bauen. Die Entscheidungen liegen in der Root
+/// (Atlas.IDE.BuildPipeline.Pipeline.DeliveryPage), die Texte im Hosting (….Hosting.DeliveryPageTexts); die Shell
+/// liest, was nur Base kennt: aktives Projekt, Einstellungen und die Befunde des Release-Wächters und der
+/// Bereitstellung. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.BuildPipeline.Shell.DeliveryPage;
 
 interface
 
