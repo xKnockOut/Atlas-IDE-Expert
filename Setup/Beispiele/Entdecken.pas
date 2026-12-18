@@ -1,4 +1,6 @@
-﻿unit Entdecken;
+﻿/// <summary>Beispieldatei zur Karte „Atlas entdecken“ (#757): „Ausprobieren“ öffnet sie an der Stelle aus tips.json,
+/// an der sich die gezeigte Funktion ausprobieren lässt. Übersetzt absichtlich nicht (Rabatt fehlt).</summary>
+unit Entdecken;
 
 // Beispiel zur Karte „Atlas entdecken“ (#757). „Ausprobieren“ setzt den
 // Cursor an die passende Stelle; dann das angezeigte Tastenkürzel drücken:
@@ -22,6 +24,7 @@ interface
 
 type
   IPreisliste = interface
+    /// <summary>Preis des Artikels AArtikel.</summary>
     function Preis(const AArtikel: string): Currency;
   end;
 
@@ -29,12 +32,15 @@ type
   private
     FName: string;
   public
+    /// <summary>Kunde mit dem Namen AName.</summary>
     constructor Create(const AName: string);
+    /// <summary>Name des Kunden, wie im Konstruktor übergeben.</summary>
     property Name: string read FName;
   end;
 
   TStandardpreise = class(TInterfacedObject, IPreisliste)
   public
+    /// <summary>1,5 je Zeichen des Artikelnamens; TStaffelpreise gewährt darauf 10 % Nachlass.</summary>
     function Preis(const AArtikel: string): Currency; virtual;
   end;
 
@@ -43,7 +49,10 @@ type
     function Preis(const AArtikel: string): Currency; override;
   end;
 
+/// <summary>Summe der Preise aus APreise für alle AArtikel, abzüglich Rabatt in Prozent. Rabatt ist absichtlich
+/// nicht deklariert (Beispiel für Code-Aktionen); AKunde bleibt ungenutzt.</summary>
 function Gesamtpreis(AKunde: TKunde; const APreise: IPreisliste; const AArtikel: array of string): Currency;
+/// <summary>Name des Kunden und Gesamtpreis von Tee und Kaffee zu Staffelpreisen.</summary>
 function Beschriftung(AKunde: TKunde): string;
 
 implementation
