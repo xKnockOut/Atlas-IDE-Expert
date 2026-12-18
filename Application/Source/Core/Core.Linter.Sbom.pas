@@ -1,10 +1,12 @@
-﻿unit Core.Linter.Sbom;
-
-// Host-Rolle Core: --sbom <Projekt> (#3613). Schreibt die Stückliste (Software Bill of Materials) des Projekts bzw.
-// je Projekt einer Projektgruppe als CycloneDX 1.6 (Vorgabe) oder SPDX 3.0.1 (--sbom-format spdx) neben die exe oder
-// nach --output; --config, --platform und --map wählen Konfiguration, Plattform und Map-Datei. Auf stdout steht die
-// Zusammenfassung (--format text, Vorgabe) bzw. dieselben Angaben als JSON (--format json). --vulnerabilities osv
-// (#3616) gleicht die Komponenten mit Paketkennung danach mit OSV.dev ab, nur als Text.
+﻿/// <summary>--sbom: Stückliste eines Projekts als CycloneDX oder SPDX.</summary>
+/// <remarks>
+/// Host-Rolle Core: --sbom &lt;Projekt&gt; (#3613). Schreibt die Stückliste (Software Bill of Materials) des Projekts
+/// bzw.
+/// je Projekt einer Projektgruppe als CycloneDX 1.6 (Vorgabe) oder SPDX 3.0.1 (--sbom-format spdx) neben die exe oder
+/// nach --output; --config, --platform und --map wählen Konfiguration, Plattform und Map-Datei. Auf stdout steht die
+/// Zusammenfassung (--format text, Vorgabe) bzw. dieselben Angaben als JSON (--format json). --vulnerabilities osv
+/// (#3616) gleicht die Komponenten mit Paketkennung danach mit OSV.dev ab, nur als Text.</remarks>
+unit Core.Linter.Sbom;
 
 interface
 

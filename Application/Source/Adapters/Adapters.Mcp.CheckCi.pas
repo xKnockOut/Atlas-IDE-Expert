@@ -1,7 +1,9 @@
-﻿unit Adapters.Mcp.CheckCi;
-
-// Host-Adapter zwischen Mcp und dem Host: check_ci (#3854) fragt die CI-Prüfungen über IMcpCheckCi, der Host führt
-// sie wie --check-ci aus (TCheckCi). Erzeugt nur in Shell.* und in Tests; kennt nur den Mcp-Contract und den Host.
+﻿/// <summary>Adapter zwischen Mcp und dem Host: check_ci führt die CI-Prüfungen wie --check-ci aus.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Mcp und dem Host: check_ci (#3854) fragt die CI-Prüfungen über IMcpCheckCi, der Host führt
+/// sie wie --check-ci aus (TCheckCi). Erzeugt nur in Shell.* und in Tests; kennt nur den Mcp-Contract und den Host.
+/// </remarks>
+unit Adapters.Mcp.CheckCi;
 
 interface
 
@@ -14,10 +16,13 @@ type
   private
     FHost: TCheckCiHost;
   public
+    /// <summary>Adapter um den Zugang AHost für die CI-Prüfungen.</summary>
     constructor Create(const AHost: TCheckCiHost);
     /// <summary>Neuer Adapter als Interface (ohne Leck bei direkter Übergabe).</summary>
     class function New(const AHost: TCheckCiHost): IMcpCheckCi; static;
+    /// <inheritdoc/>
     function Run(const AQuery: TMcpCheckCiQuery; out AFailed: Boolean): string;
+    /// <inheritdoc/>
     function GeneratedFiles(const AQuery: TMcpCheckCiQuery; out AFailed: Boolean): string;
   end;
 

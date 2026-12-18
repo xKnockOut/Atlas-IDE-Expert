@@ -1,9 +1,11 @@
-﻿unit Adapters.Lsp.SourceActions;
-
-// Host-Adapter zwischen Editing und Lsp: textDocument/codeAction zeigt die Aktionen an Klasse, Anweisung, uses und
-// Deklarationen (#42) über ILspSourceActions; erzeugt werden sie über IEditingCodeActions. Erzeugt nur in
-// Shell.Composition.*; kennt nur die beiden Contracts und die gemeinsame Stelle
-// TCodeActionSite (Semantics.Contract).
+﻿/// <summary>Adapter zwischen Editing und Lsp: Aktionen an Klasse, Anweisung, uses und Deklarationen für
+/// textDocument/codeAction.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Editing und Lsp: textDocument/codeAction zeigt die Aktionen an Klasse, Anweisung, uses und
+/// Deklarationen (#42) über ILspSourceActions; erzeugt werden sie über IEditingCodeActions. Erzeugt nur in
+/// Shell.Composition.*; kennt nur die beiden Contracts und die gemeinsame Stelle
+/// TCodeActionSite (Semantics.Contract).</remarks>
+unit Adapters.Lsp.SourceActions;
 
 interface
 
@@ -19,13 +21,21 @@ type
   private
     FActions: IEditingCodeActions;
   public
+    /// <summary>Adapter um die Code-Aktionen AActions von Editing.</summary>
     constructor Create(const AActions: IEditingCodeActions);
+    /// <inheritdoc/>
     function Structure(const ASite: TCodeActionSite): TArray<TCodeAction>;
+    /// <inheritdoc/>
     function MissingBodies(const ASite: TCodeActionSite; out AAction: TCodeAction): Boolean;
+    /// <inheritdoc/>
     function Statements(const ASite: TCodeActionSite): TArray<TCodeAction>;
+    /// <inheritdoc/>
     function UsesActions(const ASite: TCodeActionSite): TArray<TCodeAction>;
+    /// <inheritdoc/>
     function Declarations(const ASite: TCodeActionSite): TArray<TCodeAction>;
+    /// <inheritdoc/>
     function OrganizeImports(const ASite: TCodeActionSite; out AAction: TCodeAction): Boolean;
+    /// <inheritdoc/>
     function Unknowns(const ASite: TCodeActionSite): TArray<TCodeAction>;
     /// <summary>Adapter über AActions; nil ohne.</summary>
     class function Wrap(const AActions: IEditingCodeActions): ILspSourceActions; static;

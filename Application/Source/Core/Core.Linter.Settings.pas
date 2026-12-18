@@ -1,7 +1,8 @@
-﻿unit Core.Linter.Settings;
-
-// Host-Rolle Core: Ziel und Einstellungen des Linter-Modus (#95). atlas.json im Ordner des Ziels oder
-// darüber gilt wie im Editor; globale Schlüssel aus der globalen Datei (TConfigurationScopes).
+﻿/// <summary>Ziel und Einstellungen des Linter-Modus aus atlas.json und der globalen Datei.</summary>
+/// <remarks>
+/// Host-Rolle Core: Ziel und Einstellungen des Linter-Modus (#95). atlas.json im Ordner des Ziels oder
+/// darüber gilt wie im Editor; globale Schlüssel aus der globalen Datei (TConfigurationScopes).</remarks>
+unit Core.Linter.Settings;
 
 interface
 

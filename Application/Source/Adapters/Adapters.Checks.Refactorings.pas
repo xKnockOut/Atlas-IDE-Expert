@@ -1,8 +1,10 @@
-﻿unit Adapters.Checks.Refactorings;
-
-// Host-Adapter zwischen Rules und Editing: Prüfregeln bieten Korrekturen aus Refactorings über
-// TCheckRefactorings an (SPI im Rules-Contract), Editing bietet die Refactorings über seinen Contract an (API).
-// Erzeugt nur in Shell.Composition.*; kennt nur die Contracts.
+﻿/// <summary>Adapter zwischen Rules und Editing: Prüfregeln bieten Korrekturen aus den Refactorings von Editing
+/// an.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Rules und Editing: Prüfregeln bieten Korrekturen aus Refactorings über
+/// TCheckRefactorings an (SPI im Rules-Contract), Editing bietet die Refactorings über seinen Contract an (API).
+/// Erzeugt nur in Shell.Composition.*; kennt nur die Contracts.</remarks>
+unit Adapters.Checks.Refactorings;
 
 interface
 
@@ -27,11 +29,15 @@ type
   private
     FActions: IEditingClassActions;
   public
+    /// <summary>Adapter um die Klassenaktionen AActions von Editing.</summary>
     constructor Create(const AActions: IEditingClassActions);
+    /// <inheritdoc/>
     function OverrideMethod(const ARequest: TClassEditRequest; const AName: string;
       out AAction: TCodeAction): Boolean;
+    /// <inheritdoc/>
     function ImplementInterface(const ARequest: TClassEditRequest; const AInterface: string;
       out AAction: TCodeAction): Boolean;
+    /// <inheritdoc/>
     function CreateAccessor(const ARequest: TClassEditRequest; const APlan: TAccessorPlan;
       out AAction: TCodeAction): Boolean;
   end;
@@ -41,9 +47,12 @@ type
   private
     FExtract: IEditingExtractFixes;
   public
+    /// <summary>Adapter um die Extraktionen AExtract von Editing.</summary>
     constructor Create(const AExtract: IEditingExtractFixes);
+    /// <inheritdoc/>
     function ExtractCondition(const AText: string; const ATree: IPascalSyntaxTree; const ARange: TTextRange;
       const AStyle: TFormatStyle; out AAction: TCodeAction): Boolean;
+    /// <inheritdoc/>
     function ConstantExtraction(const AText: string; const ATree: IPascalSyntaxTree;
       const ANames: TPascalNamePrefixes): ICheckConstantExtraction;
   end;
@@ -53,7 +62,9 @@ type
   private
     FMethods: IEditingMethodsWithoutSelf;
   public
+    /// <summary>Adapter um die Suche AMethods nach Methoden ohne Self von Editing.</summary>
     constructor Create(const AMethods: IEditingMethodsWithoutSelf);
+    /// <inheritdoc/>
     function WithoutSelf(const AScan: TCheckMethodScan): TArray<TCheckMethodWithoutSelf>;
   end;
 
@@ -62,7 +73,9 @@ type
   private
     FOrder: IEditingMethodOrderReview;
   public
+    /// <summary>Adapter um die Prüfung AOrder der Methodenreihenfolge von Editing.</summary>
     constructor Create(const AOrder: IEditingMethodOrderReview);
+    /// <inheritdoc/>
     function Review(const AText: string; const ATree: IPascalSyntaxTree;
       const ARequest: TCheckMethodOrderRequest): TCheckMethodOrderReview;
   end;
@@ -72,7 +85,9 @@ type
   private
     FCompletion: IEditingClassCompletion;
   public
+    /// <summary>Adapter um die Klassenvervollständigung ACompletion von Editing.</summary>
     constructor Create(const ACompletion: IEditingClassCompletion);
+    /// <inheritdoc/>
     function Scan(const AText: string; const ATree: IPascalSyntaxTree; const AUnit: TUnitIndex;
       const ASettings: TClassCompletionSettings; const AStyle: TFormatStyle): ICheckClassCompletionScan;
   end;
@@ -82,9 +97,12 @@ type
   private
     FChecks: IEditingSlashChecks;
   public
+    /// <summary>Adapter um die Prüfungen AChecks der Schnellbefehle von Editing.</summary>
     constructor Create(const AChecks: IEditingSlashChecks);
+    /// <inheritdoc/>
     function Problems(const AText: string; const AIndex: ISymbolIndex;
       const ADelphiVersion: string): TArray<TCheckSlashProblem>;
+    /// <inheritdoc/>
     function IgnoreWithoutHit(const ARuleId: string): string;
   end;
 

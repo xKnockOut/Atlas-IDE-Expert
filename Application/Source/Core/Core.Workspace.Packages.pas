@@ -1,8 +1,9 @@
-﻿unit Core.Workspace.Packages;
-
-// Host-Rolle Core: Packages und Unit-Suche eines Arbeitsbereichs. Der Package-Locator lebt in einem Halter
-// (#1220), damit Prüfungen in Anfrage-Threads ihn über einen Projektwechsel hinaus nutzen können; die Unit-Suche
-// wie beim Compiler (#1016) bekommt Packages, Gruppe, Bibliothek und Index als Rückrufe.
+﻿/// <summary>Packages und Unit-Suche eines Arbeitsbereichs.</summary>
+/// <remarks>
+/// Host-Rolle Core: Packages und Unit-Suche eines Arbeitsbereichs. Der Package-Locator lebt in einem Halter
+/// (#1220), damit Prüfungen in Anfrage-Threads ihn über einen Projektwechsel hinaus nutzen können; die Unit-Suche
+/// wie beim Compiler (#1016) bekommt Packages, Gruppe, Bibliothek und Index als Rückrufe.</remarks>
+unit Core.Workspace.Packages;
 
 interface
 
@@ -18,6 +19,7 @@ uses
 type
   /// <summary>Hält einen TPackageLocator (#1220); der Locator wird mit dem letzten Halter frei.</summary>
   IPackageLocatorHold = interface
+    /// <summary>Gehaltener Package-Locator.</summary>
     ['{5B6F7C1E-2A9D-4E83-9F04-3C1D8A7B6E21}']
     function Locator: TPackageLocator;
   end;
@@ -29,6 +31,7 @@ type
     /// <summary>Übernimmt ALocator.</summary>
     constructor Create(ALocator: TPackageLocator);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Locator: TPackageLocator;
   end;
 
@@ -61,6 +64,7 @@ type
     class function Requires(const AHold: IPackageLocatorHold): TFunc<string, TArray<string>>; static;
     /// <summary>Wie Requires, als Typ der Prüfregeln.</summary>
     class function RuleRequires(const AHold: IPackageLocatorHold): TPackageRequires; static;
+    /// <summary>True für ein Package, das der Locator des Halters AHold kennt.</summary>
     class function Exists(const AHold: IPackageLocatorHold): TFunc<string, Boolean>; static;
     /// <summary>DCU-Ausgabe und Units der anderen Projekte der Gruppe (uses-unit-not-found, 3a): bei jeder Anfrage
     /// die aktuelle Liste AFiles, gelesen werden die .dproj nur, wenn sie sich geändert hat. Die IDE meldet die

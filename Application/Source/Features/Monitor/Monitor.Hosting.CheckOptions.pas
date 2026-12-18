@@ -1,9 +1,11 @@
-﻿unit Monitor.Hosting.CheckOptions;
-
-// Hosted-Feature Monitor: Spalte „Optionen“ des Reiters „Prüfen“ mit Befehl, Schwere, Regeln,
-// Profil, Auswahl der Dateien, Baseline und den Werten einzelner Befehle (Sammelkorrektur, Abfrage, Architektur-
-// Stand, Absturzfall) sowie dem Editor für Doppelklick. Liest und schreibt TMonitorCheckState; die Befehle und ihre
-// Schalter stehen in TMonitorCommands.
+﻿/// <summary>Spalte „Optionen“ des Reiters „Prüfen“: Befehl, Schwere, Regeln, Profil, Dateien, Baseline und Werte
+/// einzelner Befehle.</summary>
+/// <remarks>
+/// Hosted-Feature Monitor: Spalte „Optionen“ des Reiters „Prüfen“ mit Befehl, Schwere, Regeln,
+/// Profil, Auswahl der Dateien, Baseline und den Werten einzelner Befehle (Sammelkorrektur, Abfrage, Architektur-
+/// Stand, Absturzfall) sowie dem Editor für Doppelklick. Liest und schreibt TMonitorCheckState; die Befehle und ihre
+/// Schalter stehen in TMonitorCommands.</remarks>
+unit Monitor.Hosting.CheckOptions;
 
 interface
 
@@ -33,12 +35,21 @@ type
     FEdits: array[TMonitorField] of TEdit;
     FChecks: array[TMonitorFlag] of TCheckBox;
     FActive: Boolean;
+    /// <summary>Neue Beschriftung ACaption an der nächsten freien Stelle der Spalte.</summary>
     function AddLabel(const ACaption: string): TLabel;
+    /// <summary>Neue Auswahlliste (nur Auswahl) mit Beschriftung ACaption an der nächsten freien Stelle.</summary>
     function AddCombo(const ACaption: string): TComboBox;
+    /// <summary>Neues Eingabefeld für AField, mit Beschriftung ACaption (ohne bei '').</summary>
     procedure AddEdit(AField: TMonitorField; const ACaption: string);
+    /// <summary>Neues Kontrollkästchen für AFlag mit Beschriftung ACaption.</summary>
     procedure AddCheck(AFlag: TMonitorFlag; const ACaption: string);
+    /// <summary>Legt alle Auswahllisten, Eingabefelder und Kontrollkästchen der Spalte von oben nach unten
+    /// an.</summary>
     procedure BuildFields;
+    /// <summary>Füllt die Auswahllisten (Befehl, Schwere und weitere) mit ihren Einträgen.</summary>
     procedure FillCombos;
+    /// <summary>Wert der Thread-Zahl zum Eintrag AIndex; ein gespeicherter Wert außerhalb der Auswahl bleibt
+    /// erhalten.</summary>
     function ThreadsValueOf(AIndex: Integer): string;
   public
     /// <summary>Legt die Spalte links in AParent an.</summary>

@@ -1,7 +1,8 @@
-﻿unit Core.Linter.Changes;
-
-// Host-Rolle Core: Änderungen laut Versionsverwaltung für den Linter-Modus. Mit --changed bzw. --diff nur die
-// geänderten Dateien laut Git (#157) bzw. SVN (#276), mit --changed-lines nur Treffer in geänderten Zeilen.
+﻿/// <summary>Änderungen laut Versionsverwaltung für den Linter-Modus (--changed, --diff, --changed-lines).</summary>
+/// <remarks>
+/// Host-Rolle Core: Änderungen laut Versionsverwaltung für den Linter-Modus. Mit --changed bzw. --diff nur die
+/// geänderten Dateien laut Git (#157) bzw. SVN (#276), mit --changed-lines nur Treffer in geänderten Zeilen.</remarks>
+unit Core.Linter.Changes;
 
 interface
 

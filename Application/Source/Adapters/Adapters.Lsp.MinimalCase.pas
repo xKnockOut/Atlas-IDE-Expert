@@ -1,7 +1,8 @@
-﻿unit Adapters.Lsp.MinimalCase;
-
-// Host-Adapter zwischen Rules und Lsp: atlas.server.minimalCase fragt ILspMinimalCase; den Fall bauen die
-// Prüfregeln über IRuleMinimalCase. Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts.
+﻿/// <summary>Adapter zwischen Rules und Lsp: atlas.server.minimalCase lässt den Fall von den Prüfregeln bauen.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Rules und Lsp: atlas.server.minimalCase fragt ILspMinimalCase; den Fall bauen die
+/// Prüfregeln über IRuleMinimalCase. Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts.</remarks>
+unit Adapters.Lsp.MinimalCase;
 
 interface
 
@@ -15,7 +16,9 @@ type
   private
     FCases: IRuleMinimalCase;
   public
+    /// <summary>Adapter um den Bau minimaler Fälle ACases der Prüfregeln.</summary>
     constructor Create(const ACases: IRuleMinimalCase);
+    /// <inheritdoc/>
     function Build(const ARequest: TLspMinimalCaseRequest; out AAnswer: TLspMinimalCaseAnswer;
       out AError: string): Boolean;
     /// <summary>Adapter über ACases; nil ohne.</summary>

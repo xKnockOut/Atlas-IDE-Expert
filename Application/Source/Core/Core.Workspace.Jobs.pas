@@ -1,7 +1,9 @@
-﻿unit Core.Workspace.Jobs;
-
-// Host-Rolle Core: Aufträge aus dem geladenen Projekt eines Arbeitsbereichs. Compilerlauf (#40, #261), Suche
-// nach einer Unit, die der Compiler nicht fand (#550), und die atlas-baseline.json des Ordners (#97).
+﻿/// <summary>Aufträge aus dem geladenen Projekt: Compilerlauf, Suche fehlender Units und die Baseline des
+/// Ordners.</summary>
+/// <remarks>
+/// Host-Rolle Core: Aufträge aus dem geladenen Projekt eines Arbeitsbereichs. Compilerlauf (#40, #261), Suche
+/// nach einer Unit, die der Compiler nicht fand (#550), und die atlas-baseline.json des Ordners (#97).</remarks>
+unit Core.Workspace.Jobs;
 
 interface
 
@@ -40,8 +42,10 @@ type
     FLock: TObject;
     FBaseline: IRuleBaseline;
     FTime: TDateTime;
+    /// <summary>Liest die Baseline aus AFileName; ein Fehler kommt ins Protokoll.</summary>
     procedure Read(const AFileName: string);
   public
+    /// <summary>Baseline des Arbeitsbereichs AName unter ARoot.</summary>
     constructor Create(const ARoot, AName: string; const ALogger: ILogger);
     destructor Destroy; override;
     /// <summary>nil ohne oder bei ungültiger Datei.</summary>

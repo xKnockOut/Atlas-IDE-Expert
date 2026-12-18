@@ -1,11 +1,13 @@
-﻿unit Core.Linter.LeakGaps;
-
-// Host-Rolle Core: --leak-gaps <Bericht> (#3840). Liest den Leckbericht eines Testlaufs (ATLAS_LEAK_TRACE=1), prüft
-// das Ziel aus --check mit allen Regeln (wie --check, ohne Ausgabe) und gibt aus, an welchen Create-Stellen im
-// Quelltext des Ziels ein Leck übrig blieb und keine Regel meldet. Das Ziel sollte das Testprojekt sein, damit die
-// Units mit Create-Stellen darin liegen. --map löst Rahmen auf, die der Bericht nicht aufgelöst hat. Ausgabe als
-// Text (Standard) oder JSON (--format json) auf stdout bzw. in --output; mit --fail-on-match Exit-Code 1, wenn es
-// Stellen ohne Befund gibt. Nur lesend.
+﻿/// <summary>--leak-gaps: an welchen Stellen eines Leckberichts keine Regel anschlägt.</summary>
+/// <remarks>
+/// Host-Rolle Core: --leak-gaps &lt;Bericht&gt; (#3840). Liest den Leckbericht eines Testlaufs (ATLAS_LEAK_TRACE=1),
+/// prüft
+/// das Ziel aus --check mit allen Regeln (wie --check, ohne Ausgabe) und gibt aus, an welchen Create-Stellen im
+/// Quelltext des Ziels ein Leck übrig blieb und keine Regel meldet. Das Ziel sollte das Testprojekt sein, damit die
+/// Units mit Create-Stellen darin liegen. --map löst Rahmen auf, die der Bericht nicht aufgelöst hat. Ausgabe als
+/// Text (Standard) oder JSON (--format json) auf stdout bzw. in --output; mit --fail-on-match Exit-Code 1, wenn es
+/// Stellen ohne Befund gibt. Nur lesend.</remarks>
+unit Core.Linter.LeakGaps;
 
 interface
 

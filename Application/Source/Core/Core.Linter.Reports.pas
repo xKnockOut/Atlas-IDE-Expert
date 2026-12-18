@@ -1,8 +1,9 @@
-﻿unit Core.Linter.Reports;
-
-// Host-Rolle Core: Berichte des Linter-Modus statt der Treffer: Code-Metriken (#66) mit Grenzwerten aus
-// atlas.json (Regeln metric-*, Option "max") und offene TODO-Einträge (#68) mit Marken aus atlas.json (Regel
-// todo-comment, Option "keywords"), jeweils als Markdown oder JSON.
+﻿/// <summary>Berichte des Linter-Modus statt der Treffer: Code-Metriken und offene TODO-Einträge.</summary>
+/// <remarks>
+/// Host-Rolle Core: Berichte des Linter-Modus statt der Treffer: Code-Metriken (#66) mit Grenzwerten aus
+/// atlas.json (Regeln metric-*, Option "max") und offene TODO-Einträge (#68) mit Marken aus atlas.json (Regel
+/// todo-comment, Option "keywords"), jeweils als Markdown oder JSON.</remarks>
+unit Core.Linter.Reports;
 
 interface
 

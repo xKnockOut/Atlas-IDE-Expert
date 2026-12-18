@@ -1,21 +1,24 @@
-﻿unit Core.Linter.FindingsCache;
-
-// Host-Rolle Core: Befund-Cache für --check (#3957, Teil 1). Der Lauf übernimmt die Befunde einer Datei aus dem
-// letzten Lauf, wenn ihr Inhalt und der Laufschlüssel gleich sind (Atlas.Common.Checks.FindingsCache).
-//
-// Laufschlüssel: alles, was eine Regel außerhalb der geprüften Datei lesen kann:
-// - Server: Version, Größe und Zeitstempel des Programms (ein neuer Bau mit gleicher Version zählt als anderer
-//   Server), Sprache der Meldungen, installierte Delphi-Versionen;
-// - Einstellungen: Text der globalen settings.json und der geltenden atlas.json, Regelprofil des Laufs;
-// - Projekt: je Unit des Symbolindex Datei, Inhalts-Hash, Schlüssel der bedingten Symbole und Include-Dateien
-//   mit Zeitstempel; dazu Größe und Zeitstempel aller Delphi-Dateien unter dem Ziel (.pas, .inc, .dpr, .dpk,
-//   .dproj, .groupproj, .dfm, .fmx, .optset) sowie atlas.json und .editorconfig.
-// Bewusst grob (Teil 1): Ändert sich eine Datei des Projekts, prüft der Lauf alles neu. Die Baseline steht nicht
-// im Schlüssel, weil der Cache die Befunde vor der Baseline hält.
-// An nur ohne --no-findings-cache, mit check.cache und mit Index (der Cache liegt neben dem Index-Cache).
-// Schreiben nur, wenn dieser Prozess die Sperre des Index-Caches hält; die anderen lesen nur.
-// --verify-findings-cache: eine gleichmäßig verteilte Stichprobe der Dateien prüft trotz Treffer neu; jede
-// Abweichung (Regel und Zeile) steht auf stderr, der Lauf nimmt das frische Ergebnis und endet mit mindestens 1.
+﻿/// <summary>Befund-Cache für --check: übernimmt die Befunde einer Datei aus dem letzten Lauf bei gleichem
+/// Inhalt.</summary>
+/// <remarks>
+/// Host-Rolle Core: Befund-Cache für --check (#3957, Teil 1). Der Lauf übernimmt die Befunde einer Datei aus dem
+/// letzten Lauf, wenn ihr Inhalt und der Laufschlüssel gleich sind (Atlas.Common.Checks.FindingsCache).
+///
+/// Laufschlüssel: alles, was eine Regel außerhalb der geprüften Datei lesen kann:
+/// - Server: Version, Größe und Zeitstempel des Programms (ein neuer Bau mit gleicher Version zählt als anderer
+///   Server), Sprache der Meldungen, installierte Delphi-Versionen;
+/// - Einstellungen: Text der globalen settings.json und der geltenden atlas.json, Regelprofil des Laufs;
+/// - Projekt: je Unit des Symbolindex Datei, Inhalts-Hash, Schlüssel der bedingten Symbole und Include-Dateien
+///   mit Zeitstempel; dazu Größe und Zeitstempel aller Delphi-Dateien unter dem Ziel (.pas, .inc, .dpr, .dpk,
+///   .dproj, .groupproj, .dfm, .fmx, .optset) sowie atlas.json und .editorconfig.
+/// Bewusst grob (Teil 1): Ändert sich eine Datei des Projekts, prüft der Lauf alles neu. Die Baseline steht nicht
+/// im Schlüssel, weil der Cache die Befunde vor der Baseline hält.
+/// An nur ohne --no-findings-cache, mit check.cache und mit Index (der Cache liegt neben dem Index-Cache).
+/// Schreiben nur, wenn dieser Prozess die Sperre des Index-Caches hält; die anderen lesen nur.
+/// --verify-findings-cache: eine gleichmäßig verteilte Stichprobe der Dateien prüft trotz Treffer neu; jede
+/// Abweichung (Regel und Zeile) steht auf stderr, der Lauf nimmt das frische Ergebnis und endet mit mindestens 1.
+/// </remarks>
+unit Core.Linter.FindingsCache;
 
 interface
 
@@ -50,7 +53,10 @@ type
     FVerifyStep: Integer;
     FVerifyLeft: Integer;
     FDeviations: TList<string>;
+    /// <summary>Cache zum Laufschlüssel ARunKey aus der Datei AFileName; AWrites: am Ende zurückschreiben.</summary>
     constructor Create(const ARunKey, AFileName: string; AWrites: Boolean);
+    /// <summary>Stichprobe: ASample der AFileCount Dateien werden trotz Treffer im Cache geprüft und
+    /// verglichen.</summary>
     procedure SetSample(ASample, AFileCount: Integer);
     /// <summary>Laufschlüssel aus Server, Einstellungen, Index von AGroup und den Dateien unter ARun.Root.
     /// </summary>

@@ -1,10 +1,13 @@
-﻿unit Core.Linter.DocCoverage;
-
-// Host-Rolle Core: --doc-coverage <Pfad> (#2428). Doku-Abdeckung der Dateien des Ziels (Package, Ordner oder Unit
-// wie bei --check) mit dem Symbolindex wie --check und --query; Bericht als Markdown (--format text, Vorgabe) oder
-// JSON (--format json) auf stdout bzw. in --output. --fail-on <Prozent> setzt eine Untergrenze: darunter Exit-Code 1.
-// Sichtbarkeit nach --doc-visibility (published, public, protected oder all; Vorgabe public, #4023), jede Unit mit
-// ihrem Kopf als eigenes Mitglied, Doku am Rumpf nach hints.xmlDocAtBody, 20 Lücken im Bericht.
+﻿/// <summary>--doc-coverage: Doku-Abdeckung der Dateien des Ziels als Markdown oder JSON.</summary>
+/// <remarks>
+/// Host-Rolle Core: --doc-coverage &lt;Pfad&gt; (#2428). Doku-Abdeckung der Dateien des Ziels (Package, Ordner oder
+/// Unit
+/// wie bei --check) mit dem Symbolindex wie --check und --query; Bericht als Markdown (--format text, Vorgabe) oder
+/// JSON (--format json) auf stdout bzw. in --output. --fail-on &lt;Prozent&gt; setzt eine Untergrenze: darunter
+/// Exit-Code 1.
+/// Sichtbarkeit nach --doc-visibility (published, public, protected oder all; Vorgabe public, #4023), jede Unit mit
+/// ihrem Kopf als eigenes Mitglied, Doku am Rumpf nach hints.xmlDocAtBody, 20 Lücken im Bericht.</remarks>
+unit Core.Linter.DocCoverage;
 
 interface
 

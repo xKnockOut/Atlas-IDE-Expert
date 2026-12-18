@@ -1,24 +1,26 @@
-﻿unit Adapters.Editing.SlashHost;
-
-// Host-Adapter für Editing: implementiert ISlashHost (Projekt- und Editorzugriff für Schnellbefehle wie
-// /define, /config und /dfm, #301) aus dem Vertrag von Editing. Erzeugt nur in Shell.Composition.Slash.
-//
-// Projekt- und Editorzugriff für Schnellbefehle wie
-// /define, /config und /dfm (#301). Schreibt die .dproj in ihrer Kodierung
-// zurück, lädt den Ordner neu und schickt window/showDocument an den Editor.
-// Kann der Client workspace/applyEdit (das Plugin, #397), geht die Änderung
-// an ihn statt auf die Platte, damit die IDE sie nicht beim Speichern des
-// Projekts überschreibt; neu geladen wird nach seiner Antwort. Lehnt er ab,
-// bleibt die Datei unverändert und der Editor zeigt den Grund.
-//
-// Schnellbefehle laufen in einem Worker-Thread (onTypeFormatting). Neu geladen
-// wird nur im Thread der Nachrichtenschleife: WriteProject
-// und SelectBuild stellen das über RunInLoop dorthin.
-//
-// WriteFiles (/unit, #297) legt mehrere Dateien in einem WorkspaceEdit an
-// bzw. ersetzt sie und öffnet danach die neue Unit; ohne Editor auf der Platte
-// (neue Dateien in der Kodierung der Datei des Befehls, sonst UTF-8 mit BOM,
-// Zeilenende wie im Text, #299/#121; vorhandene in ihrer Kodierung).
+﻿/// <summary>Adapter für Editing: Projekt- und Editorzugriff für Schnellbefehle wie /define, /config und /dfm
+/// (ISlashHost).</summary>
+/// <remarks>
+/// Host-Adapter für Editing: implementiert ISlashHost (Projekt- und Editorzugriff für Schnellbefehle wie
+/// /define, /config und /dfm, #301) aus dem Vertrag von Editing. Erzeugt nur in Shell.Composition.Slash.
+///
+/// Projekt- und Editorzugriff für Schnellbefehle wie
+/// /define, /config und /dfm (#301). Schreibt die .dproj in ihrer Kodierung
+/// zurück, lädt den Ordner neu und schickt window/showDocument an den Editor.
+/// Kann der Client workspace/applyEdit (das Plugin, #397), geht die Änderung
+/// an ihn statt auf die Platte, damit die IDE sie nicht beim Speichern des
+/// Projekts überschreibt; neu geladen wird nach seiner Antwort. Lehnt er ab,
+/// bleibt die Datei unverändert und der Editor zeigt den Grund.
+///
+/// Schnellbefehle laufen in einem Worker-Thread (onTypeFormatting). Neu geladen
+/// wird nur im Thread der Nachrichtenschleife: WriteProject
+/// und SelectBuild stellen das über RunInLoop dorthin.
+///
+/// WriteFiles (/unit, #297) legt mehrere Dateien in einem WorkspaceEdit an
+/// bzw. ersetzt sie und öffnet danach die neue Unit; ohne Editor auf der Platte
+/// (neue Dateien in der Kodierung der Datei des Befehls, sonst UTF-8 mit BOM,
+/// Zeilenende wie im Text, #299/#121; vorhandene in ihrer Kodierung).</remarks>
+unit Adapters.Editing.SlashHost;
 
 interface
 
@@ -69,12 +71,15 @@ type
     FDispatcher: TJsonRpcDispatcher;
     FClientAppliesEdits: TFunc<Boolean>;
     FRunInLoop: TJsonRpcScheduler;
+    /// <summary>True, wenn das Plugin die Änderungen selbst anwendet (in der IDE über den Client).</summary>
     function ClientWrites: Boolean;
     /// <summary>Schickt AEdit (wird übernommen) an den Client; nach Erfolg Reload und AAfter.</summary>
     procedure SendEdit(const AUri, ADescription: string; AEdit: TJSONObject; const AAfter: TProc); overload;
     /// <summary>Wie oben; AReload: Ordner nach Erfolg neu laden (Projektdateien), sonst nur protokollieren.</summary>
     procedure SendEdit(const AUri, ADescription: string; AEdit: TJSONObject; const AAfter: TProc;
       AReload: Boolean); overload;
+    /// <summary>Schreibt AText über den Client in die Datei AFileName (URI AUri); False, wenn der Client nicht
+    /// schreibt.</summary>
     function WriteThroughClient(const AUri, AFileName, AText: string): Boolean;
     /// <summary>Führt AWork im Thread der Nachrichtenschleife aus (über RunInLoop), sonst sofort.</summary>
     procedure InLoop(const AWork: TProc);
@@ -88,20 +93,35 @@ type
     /// <summary>Wie oben mit ADispatcher = nil und AClientAppliesEdits = nil.</summary>
     constructor Create(const ASources: TSlashHostSources; const ATransport: IJsonRpcTransport;
       const ALogger: ILogger); overload;
+    /// <inheritdoc/>
     function Project(const AUri: string; out AProject: TProjectInfo): Boolean;
+    /// <inheritdoc/>
     function ReadFile(const AFileName: string; out AText: string): Boolean;
+    /// <inheritdoc/>
     function DirectoryExists(const APath: string): Boolean;
+    /// <inheritdoc/>
     procedure WriteProject(const AUri, AText: string);
+    /// <inheritdoc/>
     procedure SelectBuild(const AUri, AConfig, APlatform: string);
+    /// <inheritdoc/>
     procedure ShowDocument(const AFileName: string; const ASelection: TTextRange);
+    /// <inheritdoc/>
     function HeaderTemplate(const AUri: string): string;
+    /// <inheritdoc/>
     procedure WriteFiles(const AUri: string; const AFiles: TArray<TSlashFile>; const AShow: string);
+    /// <inheritdoc/>
     function Setting(const AUri, AName: string): string;
+    /// <inheritdoc/>
     function TestUnit(const AUri, AText: string; out ATarget: TSlashTestUnit): Boolean;
+    /// <inheritdoc/>
     procedure Notify(const AUri, AMessage: string);
+    /// <inheritdoc/>
     procedure MoveCursor(const AUri: string; const APosition: TTextPosition);
+    /// <inheritdoc/>
     function RuleIdsAt(const AUri, AText: string; ALine: Integer; out AIds: TArray<string>): Boolean;
+    /// <inheritdoc/>
     function UsesContext(const AUri: string; out AContext: TUsesContext): Boolean;
+    /// <inheritdoc/>
     function FindingsAt(const AUri, AText: string; ALine: Integer; out AFindings: TArray<TSlashFinding>): Boolean;
     /// <summary>Eine Änderung an einer Quelldatei (resourcestring in eine andere Unit, #473): im Editor über
     /// workspace/applyEdit in deren Puffer, ohne neu zu laden; ohne Editor ANewText auf die Platte in der

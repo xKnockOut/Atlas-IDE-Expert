@@ -1,10 +1,12 @@
-﻿unit Core.Linter.IndexCoverage;
-
-// Host-Rolle Core: --index-coverage [<Datei>] (#2993). Nach der Prüfung die Lücken im Symbolindex des Laufs: welche
-// Units aus uses-Listen fehlen, aus welchem Grund, wer sie einbindet und welche Regeln deshalb schweigen oder nur
-// teilweise prüfen. Markdown, mit Endung .json JSON; ohne Datei auf stderr, die Treffer bleiben unverändert auf
-// stdout bzw. --output und der Exit-Code ist derselbe wie ohne die Option. Mit --section resolution (#3958) statt der
-// Lücken die Auflösungsgüte je Projekt-Unit; die Units werden dafür von der Platte gelesen.
+﻿/// <summary>--index-coverage: Lücken im Symbolindex des Laufs mit Grund und betroffenen Regeln.</summary>
+/// <remarks>
+/// Host-Rolle Core: --index-coverage [&lt;Datei&gt;] (#2993). Nach der Prüfung die Lücken im Symbolindex des Laufs:
+/// welche
+/// Units aus uses-Listen fehlen, aus welchem Grund, wer sie einbindet und welche Regeln deshalb schweigen oder nur
+/// teilweise prüfen. Markdown, mit Endung .json JSON; ohne Datei auf stderr, die Treffer bleiben unverändert auf
+/// stdout bzw. --output und der Exit-Code ist derselbe wie ohne die Option. Mit --section resolution (#3958) statt der
+/// Lücken die Auflösungsgüte je Projekt-Unit; die Units werden dafür von der Platte gelesen.</remarks>
+unit Core.Linter.IndexCoverage;
 
 interface
 

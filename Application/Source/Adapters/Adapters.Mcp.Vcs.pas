@@ -1,8 +1,10 @@
-﻿unit Adapters.Mcp.Vcs;
-
-// Host-Adapter zwischen Mcp und dem Host: Die MCP-Werkzeuge lesen Änderungen und Verlauf über IMcpVcs, der Host
-// erkennt Git oder SVN über seinen Zugang zur Versionsverwaltung (TCoreVcsAccess, Core.VersionControlChanges,
-// Core.Hotspots, Core.SymbolHistory). Erzeugt nur in Shell.* und in Tests; kennt nur den Contract und den Host.
+﻿/// <summary>Adapter zwischen Mcp und dem Host: Änderungen und Verlauf aus Git oder SVN für die MCP-Werkzeuge.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Mcp und dem Host: Die MCP-Werkzeuge lesen Änderungen und Verlauf über IMcpVcs, der Host
+/// erkennt Git oder SVN über seinen Zugang zur Versionsverwaltung (TCoreVcsAccess, Core.VersionControlChanges,
+/// Core.Hotspots, Core.SymbolHistory). Erzeugt nur in Shell.* und in Tests; kennt nur den Contract und den Host.
+/// </remarks>
+unit Adapters.Mcp.Vcs;
 
 interface
 
@@ -23,10 +25,15 @@ type
     /// <summary>Übernimmt AChanges.</summary>
     constructor Create(AChanges: TVcsChanges);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Name: string;
+    /// <inheritdoc/>
     function Git: Boolean;
+    /// <inheritdoc/>
     function RepoRoot: string;
+    /// <inheritdoc/>
     function Files: TArray<string>;
+    /// <inheritdoc/>
     function LineChanged(const AFileName: string; ALine: Integer): Boolean;
   end;
 
@@ -38,10 +45,13 @@ type
     constructor Create(const AAccess: TFunc<TCoreVcsAccess>);
     /// <summary>Neuer Adapter als Interface (ohne Leck bei direkter Übergabe).</summary>
     class function New(const AAccess: TFunc<TCoreVcsAccess>): IMcpVcs; static;
+    /// <inheritdoc/>
     function Changes(const ARoot, ABase: string; const ASettings: TServerSettings; out AChanges: IMcpVcsChanges;
       out AError: string): Boolean;
+    /// <inheritdoc/>
     function Hotspots(const AFolder: string; const ASettings: TServerSettings; out AVcs: IHotspotVcs;
       out AError: string): Boolean;
+    /// <inheritdoc/>
     function SymbolHistory(const AFolder: string; const ASettings: TServerSettings; out AVcs: ISymbolHistoryVcs;
       out AError: string): Boolean;
   end;

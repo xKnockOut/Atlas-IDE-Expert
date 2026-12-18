@@ -1,27 +1,29 @@
-﻿unit Replay.Player;
-
-// Hosted-Feature Replay: Absturzfall nachstellen (AtlasServer --replay
-// <anfrage.json>, #1355). Ein Server läuft im eigenen Prozess gegen einen
-// Transport, der die Nachrichten des Falls einspielt (den vollständigen Server
-// TServerComposition legt Shell.ReplayServer an, Tests einen eigenen):
-//   initialize, initialized, didOpen mit dem Schnappschuss, die Anfrage des
-//   Falls, nach ihrer Antwort shutdown und exit.
-// Ort der Datei:
-// - Original (Vorgabe, wenn die Datei des Falls noch existiert): dieselbe Uri
-//   und dieselben Parameter von initialize wie beim Absturz (Projekte und
-//   Ordner auf diesem Rechner); der Puffer kommt aus dem Schnappschuss.
-// - Isoliert (sonst, und immer für die Testunits aus Tools/New-CrashTest.ps1):
-//   Schnappschuss und atlas.json in einem eigenen Ordner unter %TEMP%, die
-//   Uri der Anfrage zeigt dorthin, initialize nennt nur diesen Ordner.
-// settings.json kommt in beiden Fällen aus dem Fall (Zugangsdaten sind dort
-// schon entfernt), nicht vom Benutzer. Vor der Anfrage wartet der Transport,
-// bis die Indizierung ruht ($/progress ohne offene Vorgänge für cSettleQuietMs,
-// höchstens cSettleMaxMs).
-// Ergebnis: „reproduziert“, wenn die Antwort wieder ein interner Fehler mit
-// derselben Ausnahmeklasse ist (beim Watchdog-Fall: wieder RequestCancelled
-// wegen des Zeitlimits), sonst „nicht reproduziert“. Der Server sichert beim
-// Nachstellen keine eigenen Fälle und überspringt nichts.
-// Ausgabe nur über den Logger (stderr, Shell.ReplayServer), nie auf stdout.
+﻿/// <summary>Absturzfall nachstellen (AtlasServer --replay): spielt die Nachrichten eines Falls in einen eigenen Server
+/// ein.</summary>
+/// <remarks>
+/// Hosted-Feature Replay: Absturzfall nachstellen (AtlasServer --replay
+/// &lt;anfrage.json&gt;, #1355). Ein Server läuft im eigenen Prozess gegen einen
+/// Transport, der die Nachrichten des Falls einspielt (den vollständigen Server
+/// TServerComposition legt Shell.ReplayServer an, Tests einen eigenen):
+///   initialize, initialized, didOpen mit dem Schnappschuss, die Anfrage des
+///   Falls, nach ihrer Antwort shutdown und exit.
+/// Ort der Datei:
+/// - Original (Vorgabe, wenn die Datei des Falls noch existiert): dieselbe Uri
+///   und dieselben Parameter von initialize wie beim Absturz (Projekte und
+///   Ordner auf diesem Rechner); der Puffer kommt aus dem Schnappschuss.
+/// - Isoliert (sonst, und immer für die Testunits aus Tools/New-CrashTest.ps1):
+///   Schnappschuss und atlas.json in einem eigenen Ordner unter %TEMP%, die
+///   Uri der Anfrage zeigt dorthin, initialize nennt nur diesen Ordner.
+/// settings.json kommt in beiden Fällen aus dem Fall (Zugangsdaten sind dort
+/// schon entfernt), nicht vom Benutzer. Vor der Anfrage wartet der Transport,
+/// bis die Indizierung ruht ($/progress ohne offene Vorgänge für cSettleQuietMs,
+/// höchstens cSettleMaxMs).
+/// Ergebnis: „reproduziert“, wenn die Antwort wieder ein interner Fehler mit
+/// derselben Ausnahmeklasse ist (beim Watchdog-Fall: wieder RequestCancelled
+/// wegen des Zeitlimits), sonst „nicht reproduziert“. Der Server sichert beim
+/// Nachstellen keine eigenen Fälle und überspringt nichts.
+/// Ausgabe nur über den Logger (stderr, Shell.ReplayServer), nie auf stdout.</remarks>
+unit Replay.Player;
 
 interface
 

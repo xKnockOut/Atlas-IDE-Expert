@@ -1,7 +1,9 @@
-﻿unit Core.Workspace.Build;
-
-// Host-Rolle Core: per Befehl gewählte Konfiguration und Plattform eines Arbeitsbereichs (#46), gemerkt
-// über Neustarts, und die Symbole aus den Projektoptionen der IDE (#615), auch ungespeichert.
+﻿/// <summary>Per Befehl gewählte Konfiguration und Plattform eines Arbeitsbereichs und die Symbole aus der
+/// IDE.</summary>
+/// <remarks>
+/// Host-Rolle Core: per Befehl gewählte Konfiguration und Plattform eines Arbeitsbereichs (#46), gemerkt
+/// über Neustarts, und die Symbole aus den Projektoptionen der IDE (#615), auch ungespeichert.</remarks>
+unit Core.Workspace.Build;
 
 interface
 
@@ -28,8 +30,11 @@ type
     FHasDefines: Boolean;
     /// <summary>Gemerkte Konfiguration und Plattform schon übernommen; danach gilt nur noch Select.</summary>
     FRestored: Boolean;
+    /// <summary>True beim ersten Aufruf: die gemerkte Konfiguration AConfig und Plattform APlatform
+    /// wiederherstellen.</summary>
     function TakeRestore(const AConfig, APlatform: string): Boolean;
   public
+    /// <summary>Wahl für den Arbeitsbereich AName mit den Vorgaben ASetup.</summary>
     constructor Create(const AName: string; const ALogger: ILogger; ASetup: TCoreWorkspaceSetup);
     destructor Destroy; override;
     /// <summary>Übernimmt einmal die gemerkte Konfiguration und Plattform von AProjectFile (#46).</summary>

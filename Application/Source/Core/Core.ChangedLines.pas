@@ -1,13 +1,15 @@
-﻿unit Core.ChangedLines;
-
-// Host-Rolle Core: geänderte Zeilen der Quelltexte eines Arbeitsbereichs gegenüber einer Basis für den Serverbefehl
-// atlas/changedLines (#2405; dieselbe Basiswahl braucht „Nur neuer Code“, #2374). Wählt, wie TVcsChanges.Load
-// aufgerufen wird:
-//   uncommitted   Arbeitsverzeichnis gegen den letzten Stand (Git: HEAD, SVN: BASE), neue Dateien eingeschlossen
-//   branch        Abzweig vom Hauptzweig (Git: Merge-Base mit main); SVN kennt keinen, dort gilt uncommitted und die
-//                 Antwort sagt es (Substituted)
-//   days          Stand vor N Tagen (TVcsChanges.RefBefore), N von 1 bis 365
-// Bei branch und days zählt Nicht-Übertragenes mit, solange die Anfrage es nicht ausschließt.
+﻿/// <summary>Geänderte Zeilen der Quelltexte eines Arbeitsbereichs gegenüber einer Basis für
+/// atlas/changedLines.</summary>
+/// <remarks>
+/// Host-Rolle Core: geänderte Zeilen der Quelltexte eines Arbeitsbereichs gegenüber einer Basis für den Serverbefehl
+/// atlas/changedLines (#2405; dieselbe Basiswahl braucht „Nur neuer Code“, #2374). Wählt, wie TVcsChanges.Load
+/// aufgerufen wird:
+///   uncommitted   Arbeitsverzeichnis gegen den letzten Stand (Git: HEAD, SVN: BASE), neue Dateien eingeschlossen
+///   branch        Abzweig vom Hauptzweig (Git: Merge-Base mit main); SVN kennt keinen, dort gilt uncommitted und die
+///                 Antwort sagt es (Substituted)
+///   days          Stand vor N Tagen (TVcsChanges.RefBefore), N von 1 bis 365
+/// Bei branch und days zählt Nicht-Übertragenes mit, solange die Anfrage es nicht ausschließt.</remarks>
+unit Core.ChangedLines;
 
 interface
 

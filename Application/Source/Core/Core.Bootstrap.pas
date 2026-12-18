@@ -1,13 +1,15 @@
-﻿unit Core.Bootstrap;
-
-// Host-Rolle Core: gemeinsamer Aufbau für LSP-Server, MCP-Modus und Linter
-//. Bisher hatte jeder Modus eigene Kopien:
-// - Dateien lesen wie der Server (Kodierung erkennen),
-// - Projekte einer Projektgruppe im Ordner,
-// - globale Einstellungen aus %APPDATA%\Atlas\settings.json,
-// - atlas.json eines Ordners ohne Editor.
-// Die Logdatei (--log) richtet TShellDiagnostics.AddLogFile ein.
-// Bewusst ohne Windows-Units, damit die Tests auch ohne Windows laufen.
+﻿/// <summary>Gemeinsamer Aufbau für LSP-Server, MCP-Modus und Linter: Dateien lesen, Projekte, Einstellungen und
+/// Index.</summary>
+/// <remarks>
+/// Host-Rolle Core: gemeinsamer Aufbau für LSP-Server, MCP-Modus und Linter
+/// . Bisher hatte jeder Modus eigene Kopien:
+/// - Dateien lesen wie der Server (Kodierung erkennen),
+/// - Projekte einer Projektgruppe im Ordner,
+/// - globale Einstellungen aus %APPDATA%\Atlas\settings.json,
+/// - atlas.json eines Ordners ohne Editor.
+/// Die Logdatei (--log) richtet TShellDiagnostics.AddLogFile ein.
+/// Bewusst ohne Windows-Units, damit die Tests auch ohne Windows laufen.</remarks>
+unit Core.Bootstrap;
 
 interface
 
@@ -49,6 +51,7 @@ type
     /// <summary>Text der globalen settings.json oder ''. Ist sie nicht lesbar, steht eine Warnung in
     /// ALogger; ohne ALogger geht die Ausnahme an den Aufrufer.</summary>
     class function LoadGlobalSettings(const ALogger: ILogger): string; overload; static;
+    /// <summary>Liest die globale Einstellungsdatei an ihrem Standardort; ALogger meldet Fehler.</summary>
     class function LoadGlobalSettings(const AFileName: string; const ALogger: ILogger): string; overload; static;
     /// <summary>Einstellungen aus atlas.json (oder der früheren Datei) in ARoot, ohne globale Datei und
     /// Editor; ohne Datei die Vorgaben.</summary>

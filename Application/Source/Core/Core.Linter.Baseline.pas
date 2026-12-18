@@ -1,8 +1,9 @@
-﻿unit Core.Linter.Baseline;
-
-// Host-Rolle Core: Baseline des Linter-Modus (#97). Bekannte Treffer aus --baseline, sonst
-// atlas-baseline.json neben atlas.json, werden ausgeblendet; --update-baseline schreibt sie neu und nennt auf
-// stderr die Zähler und, bevor sie herausfallen, die Einträge ohne Datei.
+﻿/// <summary>Baseline des Linter-Modus: bekannte Treffer ausblenden und mit --update-baseline neu schreiben.</summary>
+/// <remarks>
+/// Host-Rolle Core: Baseline des Linter-Modus (#97). Bekannte Treffer aus --baseline, sonst
+/// atlas-baseline.json neben atlas.json, werden ausgeblendet; --update-baseline schreibt sie neu und nennt auf
+/// stderr die Zähler und, bevor sie herausfallen, die Einträge ohne Datei.</remarks>
+unit Core.Linter.Baseline;
 
 interface
 

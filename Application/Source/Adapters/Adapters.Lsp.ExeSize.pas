@@ -1,8 +1,9 @@
-﻿unit Adapters.Lsp.ExeSize;
-
-// Host-Adapter zwischen Core und Lsp: atlas.server.exeSize (#559) fragt ILspExeSize; die Größen ermittelt
-// Core.ExeSize mit den Einstellungen des Arbeitsbereichs, zu dem das Projekt gehört. Erzeugt nur in
-// Shell.Composition.*; kennt nur Lsp.Contract und Core.
+﻿/// <summary>Adapter zwischen Core und Lsp: atlas.server.exeSize ermittelt die Größen über Core.ExeSize.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Core und Lsp: atlas.server.exeSize (#559) fragt ILspExeSize; die Größen ermittelt
+/// Core.ExeSize mit den Einstellungen des Arbeitsbereichs, zu dem das Projekt gehört. Erzeugt nur in
+/// Shell.Composition.*; kennt nur Lsp.Contract und Core.</remarks>
+unit Adapters.Lsp.ExeSize;
 
 interface
 
@@ -21,10 +22,12 @@ type
     FSettings: TLspExeSizeSettings;
     FHost: TFunc<TCoreSbomHost>;
   public
+    /// <summary>Adapter mit den Einstellungen ASettings; AHost liefert je Anfrage den Zugang zum Host.</summary>
     constructor Create(const ASettings: TLspExeSizeSettings; const AHost: TFunc<TCoreSbomHost>);
     /// <summary>Neuer Adapter als Interface (ohne Leck bei direkter Übergabe).</summary>
     class function New(const ASettings: TLspExeSizeSettings; const AHost: TFunc<TCoreSbomHost>): ILspExeSize;
       static;
+    /// <inheritdoc/>
     function Run(const ARequest: TLspExeSizeRequest; out AJson, AError: string): Boolean;
   end;
 

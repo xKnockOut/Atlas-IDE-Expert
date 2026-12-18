@@ -1,8 +1,9 @@
-﻿unit Core.Workspace.Indexing;
-
-// Host-Rolle Core: Indexaufbau eines Arbeitsbereichs. Startet den Aufbau eines geladenen Projekts in den
-// gemeinsamen Symbolindex (#648), mit Unit-Suche (#1016), Packages (#46), Cache-Sperre (#62, #184) und
-// Fortschritt, und meldet Ende, Fehler und Cache-Ereignisse an Protokoll, Diagnoselog (#647) und Zustand.
+﻿/// <summary>Indexaufbau eines Arbeitsbereichs in den gemeinsamen Symbolindex.</summary>
+/// <remarks>
+/// Host-Rolle Core: Indexaufbau eines Arbeitsbereichs. Startet den Aufbau eines geladenen Projekts in den
+/// gemeinsamen Symbolindex (#648), mit Unit-Suche (#1016), Packages (#46), Cache-Sperre (#62, #184) und
+/// Fortschritt, und meldet Ende, Fehler und Cache-Ereignisse an Protokoll, Diagnoselog (#647) und Zustand.</remarks>
+unit Core.Workspace.Indexing;
 
 interface
 
@@ -54,22 +55,33 @@ type
     FSignature: string;
     /// <summary>Beim nächsten Aufbau den Cache verwerfen (#49).</summary>
     FDiscardCache: Boolean;
+    /// <summary>Hängt Fortschritt und Ereignisse an den Indexdienst.</summary>
     procedure Attach;
+    /// <summary>Projekt-Stufe fertig: Stand setzen und Zeiten ins Protokoll.</summary>
     procedure ProjectReady(const AResult: TIndexBuildResult; AElapsedMs: Int64);
+    /// <summary>Aufbau fertig (auch abgebrochen): Stand setzen, Ergebnis ins Protokoll und melden.</summary>
     procedure Finished(const AResult: TIndexBuildResult; AElapsedMs: Int64);
+    /// <summary>Schreibt Zahl der Units, Größe und Dauer eines geschriebenen Caches ins Protokoll.</summary>
     procedure CacheWritten(ALibrary: Boolean; AUnits: Integer; ABytes, AElapsedMs: Int64);
+    /// <summary>Verworfener Cache: nur ins Protokoll, ohne Pfad; der Aufbau liest neu.</summary>
     procedure CacheRejected(const AFileName, AReason: string);
+    /// <summary>Nicht geschriebener Cache: ins Protokoll, ohne Pfad.</summary>
     procedure CacheNotWritten(const AFileName, AReason: string);
+    /// <summary>Fehlgeschlagener Aufbau: Stand zurücksetzen und den Fehler melden.</summary>
     procedure Failed(const AError: Exception);
+    /// <summary>Reicht AText an die Ereignisse des Arbeitsbereichs.</summary>
     procedure IndexEvent(const AText: string);
     /// <summary>Package-Locator und Unit-Suche des Projekts in den Zustand (#46, #1016).</summary>
     function PublishLookups(const ALoaded: TCoreLoadedProject): TPackageLocator;
+    /// <summary>Unit-Suche für das geladene Projekt ALoaded.</summary>
     function NewResolver(const ALoaded: TCoreLoadedProject): TUnitResolver;
     /// <summary>Sperre, Warten auf den Schreiber (#62) und Verwerfen (#49) des Caches.</summary>
     procedure PrepareCache(const ALoaded: TCoreLoadedProject; const ASettings: TServerSettings;
       var ARequest: TIndexRequest);
+    /// <summary>Übernimmt Dateien und Symbole des Auftrags ARequest in den Stand des Arbeitsbereichs.</summary>
     procedure Publish(const ALoaded: TCoreLoadedProject; const ARequest: TIndexRequest);
   public
+    /// <summary>Indexaufbau mit den Teilen AParts des Arbeitsbereichs.</summary>
     constructor Create(const AParts: TCoreIndexingParts);
     destructor Destroy; override;
     /// <summary>Startet den Aufbau für ALoaded; False, wenn sich Schlüssel und Unit-Listen seit dem letzten nicht
@@ -79,9 +91,13 @@ type
     procedure Forget;
     /// <summary>Nächster Start verwirft den Cache (#49).</summary>
     procedure DiscardNext;
+    /// <summary>Hält den laufenden Aufbau an.</summary>
     procedure Stop;
+    /// <summary>Lädt die Unit AUnitName in den Index, wenn sie fehlt; True, wenn sie danach da ist.</summary>
     function EnsureUnit(const AUnitName: string): Boolean;
+    /// <summary>Übernimmt Dateiänderungen in den Index; Zahl der übernommenen.</summary>
     function ApplyChanges(const AChanges: TArray<TFileChange>): Integer;
+    /// <summary>Übernimmt den Text AText von AFileName in den Index; True bei Änderung.</summary>
     function ApplyText(const AFileName, AText: string): Boolean;
     /// <summary>Fortschritt des laufenden Aufbaus in Prozent; -1, wenn keiner läuft (#647).</summary>
     function Loading: Integer;

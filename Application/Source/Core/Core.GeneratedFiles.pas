@@ -1,13 +1,15 @@
-﻿unit Core.GeneratedFiles;
-
-// Host-Rolle Core: MCP-Werkzeug get_generated_files (#3855). Nennt die Dateien, die die CI erzeugt (Regelkatalog,
-// Einstellungs- und Konfigurationsdoku, Schema-Units), samt erzeugendem Skript und ob der aktuelle Branch sie
-// gegenüber dem Integrationsbranch geändert hat. Die Liste steht in Tools/CI/generated-files.json, dieselbe Quelle
-// liest Tools/Check-GeneratedUntouched.ps1. Git über den Host von check_ci (Core.CheckCi):
-//   git rev-parse --show-toplevel                  Wurzel
-//   git ls-files -- <Pfadangabe>                   Dateien je Eintrag (Platzhalter * erlaubt)
-//   git merge-base HEAD <Integrationsbranch>       Vergleichsstand wie check_ci (TCheckCi.Base)
-//   git diff --name-only <Stand> -- <Pfade>        geänderte erzeugte Dateien samt Arbeitsverzeichnis
+﻿/// <summary>MCP-Werkzeug get_generated_files: Dateien, die die CI erzeugt, mit Skript und Stand.</summary>
+/// <remarks>
+/// Host-Rolle Core: MCP-Werkzeug get_generated_files (#3855). Nennt die Dateien, die die CI erzeugt (Regelkatalog,
+/// Einstellungs- und Konfigurationsdoku, Schema-Units), samt erzeugendem Skript und ob der aktuelle Branch sie
+/// gegenüber dem Integrationsbranch geändert hat. Die Liste steht in Tools/CI/generated-files.json, dieselbe Quelle
+/// liest Tools/Check-GeneratedUntouched.ps1. Git über den Host von check_ci (Core.CheckCi):
+///   git rev-parse --show-toplevel                  Wurzel
+///   git ls-files -- &lt;Pfadangabe&gt;                   Dateien je Eintrag (Platzhalter * erlaubt)
+///   git merge-base HEAD &lt;Integrationsbranch&gt;       Vergleichsstand wie check_ci (TCheckCi.Base)
+///   git diff --name-only &lt;Stand&gt; -- &lt;Pfade&gt;        geänderte erzeugte Dateien samt Arbeitsverzeichnis
+/// </remarks>
+unit Core.GeneratedFiles;
 
 interface
 

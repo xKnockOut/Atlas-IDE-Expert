@@ -1,7 +1,9 @@
-﻿unit Core.Workspace.Encodings;
-
-// Host-Rolle Core: Hinweis auf gemischte Kodierungen der Projektdateien (#121), ins Protokoll und einmal je
-// Sitzung als Meldung im Editor.
+﻿/// <summary>Hinweis auf gemischte Kodierungen der Projektdateien, ins Protokoll und einmal je Sitzung im
+/// Editor.</summary>
+/// <remarks>
+/// Host-Rolle Core: Hinweis auf gemischte Kodierungen der Projektdateien (#121), ins Protokoll und einmal je
+/// Sitzung als Meldung im Editor.</remarks>
+unit Core.Workspace.Encodings;
 
 interface
 
@@ -22,9 +24,13 @@ type
     FIndex: ISymbolIndex;
     /// <summary>Hinweis schon im Editor gezeigt; einmal je Sitzung.</summary>
     FShown: Boolean;
+    /// <summary>Kodierungen der Dateien AFiles samt Include-Dateien.</summary>
     function Survey(const AFiles: TArray<string>): TEncodingSurvey;
+    /// <summary>Zeigt AText einmal je Sitzung als Meldung im Editor.</summary>
     procedure Show(const AText: string);
   public
+    /// <summary>Hinweis für den Arbeitsbereich AName unter ARoot; Meldungen über ATransport, Include-Dateien aus
+    /// AIndex.</summary>
     constructor Create(const AName, ARoot: string; const ALogger: ILogger; const ATransport: IJsonRpcTransport;
       const AIndex: ISymbolIndex);
     /// <summary>Erhebt die Kodierungen von AFiles, ihren Formularen und Include-Dateien; binäre Formulare zählt

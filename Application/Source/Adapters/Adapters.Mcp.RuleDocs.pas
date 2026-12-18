@@ -1,8 +1,9 @@
-﻿unit Adapters.Mcp.RuleDocs;
-
-// Host-Adapter zwischen Mcp und Rules: search_atlas_docs und explain_compiler_message lesen den Regelkatalog über
-// IMcpRuleDocs, Rules bietet ihn über IRuleDocs an. Erzeugt nur in Shell.Composition.*; kennt nur die beiden
-// Contracts.
+﻿/// <summary>Adapter zwischen Mcp und Rules: Regelkatalog für search_atlas_docs und explain_compiler_message.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Mcp und Rules: search_atlas_docs und explain_compiler_message lesen den Regelkatalog über
+/// IMcpRuleDocs, Rules bietet ihn über IRuleDocs an. Erzeugt nur in Shell.Composition.*; kennt nur die beiden
+/// Contracts.</remarks>
+unit Adapters.Mcp.RuleDocs;
 
 interface
 
@@ -17,8 +18,11 @@ type
   private
     FDocs: IRuleDocs;
   public
+    /// <summary>Adapter um den Regelkatalog ADocs.</summary>
     constructor Create(const ADocs: IRuleDocs);
+    /// <inheritdoc/>
     function Rules(const ALanguage: string): TArray<TFindingRuleInfo>;
+    /// <inheritdoc/>
     function State(const ARuleId: string; const ASettings: TServerSettings): TFindingRuleState;
   end;
 

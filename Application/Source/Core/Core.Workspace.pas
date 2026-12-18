@@ -1,15 +1,16 @@
-﻿unit Core.Workspace;
-
-// Host-Rolle Core: ein Ordner des Arbeitsbereichs mit eigener
-// atlas.json, eigenem Projekt und eigenem Indexaufbau. Alle Ordner
-// schreiben in denselben Symbolindex, damit Navigation und Suche über
-// Ordnergrenzen funktionieren.
-// Projektgruppe (#648): Je Projekt der Gruppe ein Arbeitsbereich mit fest
-// vorgegebener Projektdatei (Setup.ProjectFile); mehrere können denselben Ordner
-// haben. Der gemeinsame Scheduler ordnet ihre Aufbauten.
-// Die Teile stehen in eigenen Units: Vorgaben und Ereignisse (Setup), Stand des
-// geladenen Projekts (State), Projektwahl (Build), Index-Cache (Cache), Laden
-// (Loader), Indexauftrag (Requests) und Aufbau (Indexing).
+﻿/// <summary>Ein Ordner des Arbeitsbereichs mit eigener atlas.json, eigenem Projekt und eigenem Indexaufbau.</summary>
+/// <remarks>
+/// Host-Rolle Core: ein Ordner des Arbeitsbereichs mit eigener
+/// atlas.json, eigenem Projekt und eigenem Indexaufbau. Alle Ordner
+/// schreiben in denselben Symbolindex, damit Navigation und Suche über
+/// Ordnergrenzen funktionieren.
+/// Projektgruppe (#648): Je Projekt der Gruppe ein Arbeitsbereich mit fest
+/// vorgegebener Projektdatei (Setup.ProjectFile); mehrere können denselben Ordner
+/// haben. Der gemeinsame Scheduler ordnet ihre Aufbauten.
+/// Die Teile stehen in eigenen Units: Vorgaben und Ereignisse (Setup), Stand des
+/// geladenen Projekts (State), Projektwahl (Build), Index-Cache (Cache), Laden
+/// (Loader), Indexauftrag (Requests) und Aufbau (Indexing).</remarks>
+unit Core.Workspace;
 
 interface
 
@@ -45,11 +46,14 @@ type
     FCache: TCoreWorkspaceCache;
     FIndexing: TCoreWorkspaceIndexing;
     FBaseline: TCoreBaselineFile;
+    /// <summary>Übernimmt geänderte Einstellungen und schreibt sie ins Protokoll.</summary>
     procedure SettingsChanged(const ASettings: TServerSettings);
+    /// <summary>Lädt das Projekt mit den Einstellungen ASettings und startet den Indexaufbau.</summary>
     procedure StartIndex(const ASettings: TServerSettings);
     /// <summary>Token und laufender Aufbau für den Status (#2142).</summary>
     procedure AddIndexing(var AStatus: TWorkspaceStatus);
   public
+    /// <summary>Arbeitsbereich unter ARoot mit Namen AName und den Diensten AServices.</summary>
     constructor Create(const ARoot, AName: string; const AServices: TCoreWorkspaceServices);
     destructor Destroy; override;
     /// <summary>Liest atlas.json des Ordners und startet den Indexaufbau.</summary>
@@ -65,8 +69,11 @@ type
     /// <summary>Hält den Aufbau an und gibt die Sperre des eigenen Caches frei, damit „Index löschen“ (#492)
     /// ihn entfernen kann; Rebuild sperrt ihn wieder.</summary>
     procedure ReleaseCache;
+    /// <summary>Lädt die Unit AUnitName in den Index, wenn sie fehlt; True, wenn sie danach da ist.</summary>
     function EnsureUnit(const AUnitName: string): Boolean;
+    /// <summary>Übernimmt Dateiänderungen in den Index; Zahl der übernommenen.</summary>
     function ApplyChanges(const AChanges: TArray<TFileChange>): Integer;
+    /// <summary>Übernimmt den Text AText von AFileName in den Index; True bei Änderung.</summary>
     function ApplyText(const AFileName, AText: string): Boolean;
     /// <summary>atlas-baseline.json des Ordners (#97), neu gelesen, sobald sich die Datei ändert; nil ohne oder
     /// bei ungültiger Datei. Threadsicher.</summary>
@@ -96,11 +103,15 @@ type
     /// dessen Projekt noch lädt, kann Verwendungen enthalten, die keiner kennt. Ein Arbeitsbereich ohne Projekt ist
     /// bereit, sobald der Aufbau das festgestellt hat (#1220). Threadsicher.</summary>
     function RuleReady(out AReason: string): Boolean;
+    /// <summary>Ordner des Arbeitsbereichs.</summary>
     property Root: string read FRoot;
+    /// <summary>Name für Protokoll und Meldungen.</summary>
     property Name: string read FName;
+    /// <summary>Konfiguration aus atlas.json.</summary>
     property Configuration: TWorkspaceConfiguration read FConfiguration;
     /// <summary>Vorgaben, vor Load zu setzen (Projektgruppe, Cache-Ordner, IDE-Projekte, Projektwahl …).</summary>
     property Setup: TCoreWorkspaceSetup read FSetup;
+    /// <summary>Ereignisse des Arbeitsbereichs.</summary>
     property Events: TCoreWorkspaceEvents read FEvents;
     /// <summary>Stand des geladenen Projekts: Projekt, Symbole, Namespaces, Dateien, Unit-Suche. Threadsicher.
     /// </summary>

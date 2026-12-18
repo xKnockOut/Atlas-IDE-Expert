@@ -1,9 +1,10 @@
-﻿unit Core.Sbom;
-
-// Host-Rolle Core: Stückliste eines Projekts (#3613) für --sbom und get_sbom. Lädt das Projekt (.dproj) oder die
-// Projekte einer Gruppe (.groupproj) mit Konfiguration und Plattform, wählt die Delphi-Installation wie der Index
-// (delphiVersion, ProjectVersion, neueste), lässt das Platform-Feature Sbom die Stückliste bilden und schreibt sie
-// in die Zieldatei. Der Dateizugriff kommt von der Shell (TCoreSbomHost.Files, Adapters.Sbom.Files).
+﻿/// <summary>Stückliste eines Projekts für --sbom und get_sbom.</summary>
+/// <remarks>
+/// Host-Rolle Core: Stückliste eines Projekts (#3613) für --sbom und get_sbom. Lädt das Projekt (.dproj) oder die
+/// Projekte einer Gruppe (.groupproj) mit Konfiguration und Plattform, wählt die Delphi-Installation wie der Index
+/// (delphiVersion, ProjectVersion, neueste), lässt das Platform-Feature Sbom die Stückliste bilden und schreibt sie
+/// in die Zieldatei. Der Dateizugriff kommt von der Shell (TCoreSbomHost.Files, Adapters.Sbom.Files).</remarks>
+unit Core.Sbom;
 
 interface
 

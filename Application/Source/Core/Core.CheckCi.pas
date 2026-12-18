@@ -1,23 +1,25 @@
-﻿unit Core.CheckCi;
-
-// Host-Rolle Core: --check-ci und das MCP-Werkzeug check_ci (#3854). Meldet lokal in einem Aufruf, was die CI-Jobs
-// "pruefen (k/3)" melden würden: je betroffenem Plugin-Package (Plan in Core.CheckCi.Plan) nur die Treffer außerhalb
-// der Package-Baseline, nach Regel gruppiert mit Datei:Zeile und Lösungshinweis, dazu die Prüfskripte
-// (Tools/Check-*.ps1), die der Aufrufer für die Art der Änderungen noch ausführen soll. Atlas führt die Skripte
-// nicht aus und setzt PowerShell nicht voraus.
-//
-// Jedes Package prüft ein eigener Prozess desselben Servers wie Tools/Linux/Check-PluginPackages.sh:
-//   AtlasServer --check Packages/<P>/<P>.dproj --format json --fail-on never [--index-cache <Ordner>]
-// Die Packages laufen nacheinander (ein Lauf braucht viel Speicher). Die Änderungen kommen aus Git:
-//   git rev-parse --show-toplevel                  Wurzel
-//   git merge-base HEAD <Integrationsbranch>       Vorgabe für --since (origin/main-merging, main-merging, main)
-//   git diff --name-status <Stand>                 geänderte Dateien samt Arbeitsverzeichnis
-//   git ls-files --others --exclude-standard       neue, nicht versionierte Dateien
-//   git show <Stand>:<Pfad>                        alte Fassung geänderter Quelldateien (uses-Klausel)
-// Dazu die geänderten erzeugten Dateien (#3855) aus Tools/CI/generated-files.json, die die CI auf Prepare/**
-// selbst schreibt und an denen Tools/Check-GeneratedUntouched.ps1 einen Pull Request scheitern lässt.
-// Exit-Code: 0 ohne neue Treffer, 1 mit neuen Treffern oder geänderten erzeugten Dateien (die CI würde scheitern),
-// 3 bei Fehlern.
+﻿/// <summary>--check-ci und check_ci: meldet lokal in einem Aufruf, was die Prüf-Jobs der CI melden würden.</summary>
+/// <remarks>
+/// Host-Rolle Core: --check-ci und das MCP-Werkzeug check_ci (#3854). Meldet lokal in einem Aufruf, was die CI-Jobs
+/// "pruefen (k/3)" melden würden: je betroffenem Plugin-Package (Plan in Core.CheckCi.Plan) nur die Treffer außerhalb
+/// der Package-Baseline, nach Regel gruppiert mit Datei:Zeile und Lösungshinweis, dazu die Prüfskripte
+/// (Tools/Check-*.ps1), die der Aufrufer für die Art der Änderungen noch ausführen soll. Atlas führt die Skripte
+/// nicht aus und setzt PowerShell nicht voraus.
+///
+/// Jedes Package prüft ein eigener Prozess desselben Servers wie Tools/Linux/Check-PluginPackages.sh:
+///   AtlasServer --check Packages/&lt;P&gt;/&lt;P&gt;.dproj --format json --fail-on never [--index-cache
+///   &lt;Ordner&gt;]
+/// Die Packages laufen nacheinander (ein Lauf braucht viel Speicher). Die Änderungen kommen aus Git:
+///   git rev-parse --show-toplevel                  Wurzel
+///   git merge-base HEAD &lt;Integrationsbranch&gt;       Vorgabe für --since (origin/main-merging, main-merging, main)
+///   git diff --name-status &lt;Stand&gt;                 geänderte Dateien samt Arbeitsverzeichnis
+///   git ls-files --others --exclude-standard       neue, nicht versionierte Dateien
+///   git show &lt;Stand&gt;:&lt;Pfad&gt;                        alte Fassung geänderter Quelldateien (uses-Klausel)
+/// Dazu die geänderten erzeugten Dateien (#3855) aus Tools/CI/generated-files.json, die die CI auf Prepare/**
+/// selbst schreibt und an denen Tools/Check-GeneratedUntouched.ps1 einen Pull Request scheitern lässt.
+/// Exit-Code: 0 ohne neue Treffer, 1 mit neuen Treffern oder geänderten erzeugten Dateien (die CI würde scheitern),
+/// 3 bei Fehlern.</remarks>
+unit Core.CheckCi;
 
 interface
 

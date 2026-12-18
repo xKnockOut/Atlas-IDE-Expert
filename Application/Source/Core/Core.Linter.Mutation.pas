@@ -1,16 +1,17 @@
-﻿unit Core.Linter.Mutation;
-
-// Host-Rolle Core: --mutate (#1460). Erzeugt die Mutanten einer Unit
-// ohne zu bauen (Atlas.Common.Mutation.Generator) und gibt sie als Markdown
-// (Standard), JSON oder Patch (--format text, json, diff) auf stdout bzw. in
-// --output aus. Dieselben Mutanten liefert das MCP-Werkzeug get_mutants.
-//   --routine <Name>        nur diese Routine ("TFoo.Bar" oder "Bar")
-//   --operators a,b         nur diese Operatoren (Kennungen wie boundary, not)
-//   --check <Projekt.dproj> Symbole des Projekts für die aktiven Zweige der
-//                           bedingten Kompilierung; ohne gelten die
-//                           Vordefinitionen (Win32, Delphi 13)
-// Exit-Code 0; 3 bei Aufruffehlern (Datei fehlt, unbekanntes Format oder
-// unbekannter Operator).
+﻿/// <summary>--mutate: Mutanten einer Unit ohne Bau als Markdown, JSON oder Patch.</summary>
+/// <remarks>
+/// Host-Rolle Core: --mutate (#1460). Erzeugt die Mutanten einer Unit
+/// ohne zu bauen (Atlas.Common.Mutation.Generator) und gibt sie als Markdown
+/// (Standard), JSON oder Patch (--format text, json, diff) auf stdout bzw. in
+/// --output aus. Dieselben Mutanten liefert das MCP-Werkzeug get_mutants.
+///   --routine &lt;Name&gt;        nur diese Routine ("TFoo.Bar" oder "Bar")
+///   --operators a,b         nur diese Operatoren (Kennungen wie boundary, not)
+///   --check &lt;Projekt.dproj&gt; Symbole des Projekts für die aktiven Zweige der
+///                           bedingten Kompilierung; ohne gelten die
+///                           Vordefinitionen (Win32, Delphi 13)
+/// Exit-Code 0; 3 bei Aufruffehlern (Datei fehlt, unbekanntes Format oder
+/// unbekannter Operator).</remarks>
+unit Core.Linter.Mutation;
 
 interface
 
@@ -22,6 +23,7 @@ uses
 type
   TLinterMutation = class
   public
+    /// <summary>Erzeugt die Mutanten der Unit aus AOptions und gibt sie aus; Exit-Code.</summary>
     class function Run(const AOptions: TCommandLineOptions; const AHost: TCoreLinterHost): Integer; static;
     /// <summary>Auswahl aus --routine und --operators; False mit Fehlertext bei unbekannten Operatoren.</summary>
     class function OptionsOf(const AOptions: TCommandLineOptions; out AMutation: TMutationOptions;

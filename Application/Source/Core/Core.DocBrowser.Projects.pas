@@ -1,13 +1,14 @@
-﻿unit Core.DocBrowser.Projects;
-
-// Host-Rolle Core: Projekte im Baum des Doku-Fensters (atlas/docTree, #2430).
-// - Scope: Umfang eines Baums aus den Projekten und ihren Dateien. Nur ein älterer Baum desselben Umfangs darf als
-//   "stale" kommen (TDocTreeJob); nach einem Projektwechsel zeigte er sonst die Units des vorigen Projekts.
-// - Contains prüft, ob das Projekt, das die IDE erwartet ("expectedProject"), schon geladen ist.
-// - AddTo hängt an den Baum "projects": je Projekt der Gruppe Datei, Name, Abdeckung und die Namen seiner Units in
-//   der Reihenfolge des Baums. Das Fenster gruppiert danach (Projekte oben, Units darunter; eine Unit mehrerer
-//   Projekte steht unter jedem) und erkennt, ob der Baum schon zum Projekt der IDE passt.
-// Eine Unit gehört zu einem Projekt, wenn eine seiner Dateien so heißt (Unit-Name = Dateiname ohne Endung).
+﻿/// <summary>Projekte im Baum des Doku-Fensters (atlas/docTree): Umfang und Projekte eines Baums.</summary>
+/// <remarks>
+/// Host-Rolle Core: Projekte im Baum des Doku-Fensters (atlas/docTree, #2430).
+/// - Scope: Umfang eines Baums aus den Projekten und ihren Dateien. Nur ein älterer Baum desselben Umfangs darf als
+///   "stale" kommen (TDocTreeJob); nach einem Projektwechsel zeigte er sonst die Units des vorigen Projekts.
+/// - Contains prüft, ob das Projekt, das die IDE erwartet ("expectedProject"), schon geladen ist.
+/// - AddTo hängt an den Baum "projects": je Projekt der Gruppe Datei, Name, Abdeckung und die Namen seiner Units in
+///   der Reihenfolge des Baums. Das Fenster gruppiert danach (Projekte oben, Units darunter; eine Unit mehrerer
+///   Projekte steht unter jedem) und erkennt, ob der Baum schon zum Projekt der IDE passt.
+/// Eine Unit gehört zu einem Projekt, wenn eine seiner Dateien so heißt (Unit-Name = Dateiname ohne Endung).</remarks>
+unit Core.DocBrowser.Projects;
 
 interface
 

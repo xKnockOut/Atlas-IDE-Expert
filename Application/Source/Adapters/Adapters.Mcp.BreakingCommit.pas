@@ -1,8 +1,9 @@
-﻿unit Adapters.Mcp.BreakingCommit;
-
-// Host-Adapter zwischen Mcp und dem Host: find_breaking_commit (#3932) sucht über IMcpBreakingCommits, der Host führt
-// die Suche mit Git und seiner Probe aus (TBreakingCommits). Erzeugt nur in Shell.* und in Tests; kennt nur den
-// Mcp-Contract und den Host.
+﻿/// <summary>Adapter zwischen Mcp und dem Host: find_breaking_commit sucht mit Git und der Probe des Hosts.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Mcp und dem Host: find_breaking_commit (#3932) sucht über IMcpBreakingCommits, der Host führt
+/// die Suche mit Git und seiner Probe aus (TBreakingCommits). Erzeugt nur in Shell.* und in Tests; kennt nur den
+/// Mcp-Contract und den Host.</remarks>
+unit Adapters.Mcp.BreakingCommit;
 
 interface
 
@@ -16,12 +17,14 @@ type
   private
     FHost: TBreakingCommitHost;
   public
+    /// <summary>Adapter um den Zugang AHost zu Git und Probe.</summary>
     constructor Create(const AHost: TBreakingCommitHost);
     /// <summary>Neuer Adapter als Interface (ohne Leck bei direkter Übergabe).</summary>
     class function New(const AHost: TBreakingCommitHost): IMcpBreakingCommits; static;
     /// <summary>Host mit AGit und einem neuen Worktree-Ordner im temporären Verzeichnis je Lauf; ohne Probe (Bauen
     /// und Testen je Stand), also nur dryRun.</summary>
     class function GitHost(const AGit: TCheckCiGit): TBreakingCommitHost; static;
+    /// <inheritdoc/>
     function Run(const AQuery: TMcpBreakingCommitQuery; out AFailed: Boolean): string;
   end;
 

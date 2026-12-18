@@ -1,7 +1,8 @@
-﻿unit Core.Workspace.RuleProjects;
-
-// Host-Rolle Core: Projektkontext einer Datei für die Prüfregeln (#926, #943, #956, #1055, #1112), aus
-// einem oder mehreren geladenen Projekten, und die Dienste eines Arbeitsbereichs für die Prüfregeln (#1112).
+﻿/// <summary>Projektkontext einer Datei und Dienste eines Arbeitsbereichs für die Prüfregeln.</summary>
+/// <remarks>
+/// Host-Rolle Core: Projektkontext einer Datei für die Prüfregeln (#926, #943, #956, #1055, #1112), aus
+/// einem oder mehreren geladenen Projekten, und die Dienste eines Arbeitsbereichs für die Prüfregeln (#1112).</remarks>
+unit Core.Workspace.RuleProjects;
 
 interface
 

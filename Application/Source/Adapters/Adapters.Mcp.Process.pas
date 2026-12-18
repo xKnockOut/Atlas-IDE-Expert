@@ -1,8 +1,10 @@
-﻿unit Adapters.Mcp.Process;
-
-// Host-Adapter zwischen Mcp und dem Host: Die MCP-Werkzeuge fragen Prozesse und Ordnersignale über IMcpProcessHost,
-// der Host beantwortet sie mit seiner Plattform (Platform.Server). Erzeugt nur in Shell.* und in Tests; kennt nur den
-// Contract und die Plattform.
+﻿/// <summary>Adapter zwischen Mcp und dem Host: Prozesse und Ordnersignale für die MCP-Werkzeuge aus der Plattform des
+/// Servers.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Mcp und dem Host: Die MCP-Werkzeuge fragen Prozesse und Ordnersignale über IMcpProcessHost,
+/// der Host beantwortet sie mit seiner Plattform (Platform.Server). Erzeugt nur in Shell.* und in Tests; kennt nur den
+/// Contract und die Plattform.</remarks>
+unit Adapters.Mcp.Process;
 
 interface
 
@@ -15,8 +17,11 @@ type
   public
     /// <summary>Neuer Adapter als Interface (ohne Leck bei direkter Übergabe).</summary>
     class function New: IMcpProcessHost; static;
+    /// <inheritdoc/>
     function Running(APid: Cardinal): Boolean;
+    /// <inheritdoc/>
     function CurrentProcessId: Cardinal;
+    /// <inheritdoc/>
     function FolderWait(const AFolder: string; APollMs, ASafetyMs: Cardinal): TProc;
   end;
 

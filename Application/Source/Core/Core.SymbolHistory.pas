@@ -1,15 +1,17 @@
-﻿unit Core.SymbolHistory;
-
-// Host-Rolle Core: Versionsverwaltung der Symbolgeschichte (#2641). Setzt ISymbolHistoryVcs mit git bzw. svn um,
-// auf derselben Grundlage wie die Hotspots (TCoreHotspotVcs: Wahl der Arbeitskopie, Programm, Zeitlimit).
-//
-//   Zeilen:   git log --format=… --max-count=N --no-ext-diff -L<a>,<b>:<Pfad> <Stand>; SVN nur im heutigen Stand
-//             über IAtlasVcsLineHistory.LineHistory (svn log --diff)
-//   Commit:   git show --format= --name-status -M <Commit>
-//   Text:     git show <Stand>[^]:<Pfad> bzw. svn cat -r BASE <Pfad>
-//   Verlauf:  git log -S bzw. -G mit Unterschied (#2289, TTextHistory.GitArguments); nur Git
-//
-// Umbenennen und Verschieben über ältere Stände gibt es nur mit Git.
+﻿/// <summary>Versionsverwaltung der Symbolgeschichte: ISymbolHistoryVcs mit git bzw. svn.</summary>
+/// <remarks>
+/// Host-Rolle Core: Versionsverwaltung der Symbolgeschichte (#2641). Setzt ISymbolHistoryVcs mit git bzw. svn um,
+/// auf derselben Grundlage wie die Hotspots (TCoreHotspotVcs: Wahl der Arbeitskopie, Programm, Zeitlimit).
+///
+///   Zeilen:   git log --format=… --max-count=N --no-ext-diff -L&lt;a&gt;,&lt;b&gt;:&lt;Pfad&gt; &lt;Stand&gt;; SVN nur
+///   im heutigen Stand
+///             über IAtlasVcsLineHistory.LineHistory (svn log --diff)
+///   Commit:   git show --format= --name-status -M &lt;Commit&gt;
+///   Text:     git show &lt;Stand&gt;[^]:&lt;Pfad&gt; bzw. svn cat -r BASE &lt;Pfad&gt;
+///   Verlauf:  git log -S bzw. -G mit Unterschied (#2289, TTextHistory.GitArguments); nur Git
+///
+/// Umbenennen und Verschieben über ältere Stände gibt es nur mit Git.</remarks>
+unit Core.SymbolHistory;
 
 interface
 
@@ -24,17 +26,26 @@ uses
 type
   TCoreSymbolHistoryVcs = class(TCoreHotspotVcs, ISymbolHistoryVcs, ITextHistoryVcs)
   private
+    /// <summary>Commits, die die Zeilen AFirstLine bis ALastLine von APath bis ARevision ändern, aus git log
+    /// -L.</summary>
     function GitLineLog(const APath, ARevision: string; AFirstLine, ALastLine, AMaxCount: Integer;
       out ACommits: TArray<TSymbolLineCommit>): Boolean;
+    /// <summary>Commits, die die Zeilen AFirstLine bis ALastLine von APath ändern, aus der Zeilenhistorie von
+    /// SVN.</summary>
     function SvnLineLog(const APath: string; AFirstLine, ALastLine, AMaxCount: Integer;
       out ACommits: TArray<TSymbolLineCommit>): Boolean;
+    /// <summary>Vollständiger Pfad zum Pfad APath relativ zur Arbeitskopie.</summary>
     function FullPath(const APath: string): string;
   public
     function ISymbolHistoryVcs.LineLog = SymbolLineLog;
     function ISymbolHistoryVcs.TextAt = SymbolTextAt;
+    /// <summary>ISymbolHistoryVcs.LineLog: höchstens AMaxCount Commits, die die Zeilen AFirstLine bis ALastLine von
+    /// APath ändern; mit Git bis ARevision, mit SVN aus der Zeilenhistorie.</summary>
     function SymbolLineLog(const APath, ARevision: string; AFirstLine, ALastLine, AMaxCount: Integer;
       out ACommits: TArray<TSymbolLineCommit>): Boolean;
+    /// <inheritdoc/>
     function CommitFiles(const ARevision: string; out AFiles: TArray<THotspotFileChange>): Boolean;
+    /// <summary>ISymbolHistoryVcs.TextAt: Text von APath in Revision ARevision, mit ABefore im Stand davor.</summary>
     function SymbolTextAt(const APath, ARevision: string; ABefore: Boolean; out AText: string): THotspotTextState;
     /// <summary>Suche im Verlauf (#2289); False mit SVN.</summary>
     function TextLog(const AQuery: TTextHistoryQuery; out ACommits: TArray<TTextHistoryCommit>): Boolean;

@@ -1,8 +1,10 @@
-﻿unit Adapters.Mcp.Conventions;
-
-// Host-Adapter zwischen Mcp und Rules: atlas://conventions holt die Konventionen über IMcpConventions,
-// explain_finding den Auftrag zu einem Befund über IMcpFindingPrompts; Rules bietet sie über IRuleConventions und
-// IRuleFindingPrompts an. Erzeugt nur in Shell.Composition.*; kennt nur die Contracts.
+﻿/// <summary>Adapter zwischen Mcp und Rules: Konventionen für atlas://conventions und Aufträge zu Befunden für
+/// explain_finding.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Mcp und Rules: atlas://conventions holt die Konventionen über IMcpConventions,
+/// explain_finding den Auftrag zu einem Befund über IMcpFindingPrompts; Rules bietet sie über IRuleConventions und
+/// IRuleFindingPrompts an. Erzeugt nur in Shell.Composition.*; kennt nur die Contracts.</remarks>
+unit Adapters.Mcp.Conventions;
 
 interface
 
@@ -17,7 +19,9 @@ type
   private
     FConventions: IRuleConventions;
   public
+    /// <summary>Adapter um die Konventionen AConventions der Prüfregeln.</summary>
     constructor Create(const AConventions: IRuleConventions);
+    /// <inheritdoc/>
     function Markdown(const ASettings: TServerSettings): string;
   end;
 
@@ -25,7 +29,9 @@ type
   private
     FPrompts: IRuleFindingPrompts;
   public
+    /// <summary>Adapter um die Auftragstexte APrompts der Prüfregeln.</summary>
     constructor Create(const APrompts: IRuleFindingPrompts);
+    /// <inheritdoc/>
     function Markdown(const AFinding: TRuleFinding; const AFileName, AText: string): string;
   end;
 

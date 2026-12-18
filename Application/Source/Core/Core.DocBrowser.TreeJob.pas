@@ -1,15 +1,17 @@
-﻿unit Core.DocBrowser.TreeJob;
-
-// Host-Rolle Core: Baum des Doku-Fensters (atlas/docTree, #2430) im Hintergrund. Die Abdeckung je Unit liest und
-// parst jede Datei des Projekts (Doku am Rumpf); in einer Projektgruppe mit Tausenden Units dauert das länger als
-// das Zeitlimit einer Anfrage (requestTimeoutMs). Wie bei den Hotspots antwortet die Anfrage deshalb sofort:
-// - Fresh: Ergebnis zum Schlüssel (Index-Generation, Einstellungen, Dateien) ist da.
-// - Stale: Es gibt nur ein älteres Ergebnis zum selben Umfang (Projekte, Dateien, Einstellungen); es kommt mit, die
-//   neue Rechnung läuft. Einen Baum eines anderen Umfangs (anderes Projekt geöffnet) gibt es nie als Stale: Er
-//   zeigte die Units des vorigen Projekts.
-// - Pending: Noch kein Ergebnis; die Rechnung läuft.
-// Es rechnet höchstens ein Arbeiter; ein Fehler kommt einmal als Ausnahme. Beim Freigeben bricht die laufende
-// Rechnung ab (ACancelled) und der Arbeiter wird abgewartet.
+﻿/// <summary>Baum des Doku-Fensters (atlas/docTree) im Hintergrund, weil die Abdeckung jede Datei des Projekts
+/// liest.</summary>
+/// <remarks>
+/// Host-Rolle Core: Baum des Doku-Fensters (atlas/docTree, #2430) im Hintergrund. Die Abdeckung je Unit liest und
+/// parst jede Datei des Projekts (Doku am Rumpf); in einer Projektgruppe mit Tausenden Units dauert das länger als
+/// das Zeitlimit einer Anfrage (requestTimeoutMs). Wie bei den Hotspots antwortet die Anfrage deshalb sofort:
+/// - Fresh: Ergebnis zum Schlüssel (Index-Generation, Einstellungen, Dateien) ist da.
+/// - Stale: Es gibt nur ein älteres Ergebnis zum selben Umfang (Projekte, Dateien, Einstellungen); es kommt mit, die
+///   neue Rechnung läuft. Einen Baum eines anderen Umfangs (anderes Projekt geöffnet) gibt es nie als Stale: Er
+///   zeigte die Units des vorigen Projekts.
+/// - Pending: Noch kein Ergebnis; die Rechnung läuft.
+/// Es rechnet höchstens ein Arbeiter; ein Fehler kommt einmal als Ausnahme. Beim Freigeben bricht die laufende
+/// Rechnung ab (ACancelled) und der Arbeiter wird abgewartet.</remarks>
+unit Core.DocBrowser.TreeJob;
 
 interface
 
@@ -47,12 +49,19 @@ type
     FDone: string;
     FError: string;
     FJobs: Integer;
+    /// <summary>Arbeit des Hintergrund-Threads: rechnet mit ACompute den Baum zu AScope und AKey und meldet ihn an
+    /// Finish.</summary>
     function JobProc(const AScope, AKey: string; const ACompute: TDocTreeCompute): TProc;
+    /// <summary>Abbruchabfrage für die Berechnung: True, sobald der Auftrag anhält.</summary>
     function CancelProc: TFunc<Boolean>;
+    /// <summary>Übernimmt Ergebnis AJson bzw. Fehler AError des Laufs zu AScope und AKey.</summary>
     procedure Finish(const AScope, AKey, AJson, AError: string);
+    /// <summary>True, sobald der Auftrag anhält.</summary>
     function Stopping: Boolean;
+    /// <summary>Startet den Hintergrund-Thread für AScope und AKey; der Aufrufer hält die Sperre.</summary>
     procedure StartJob(const AScope, AKey: string; const ACompute: TDocTreeCompute);
   public
+    /// <summary>Auftrag ohne Lauf.</summary>
     constructor Create;
     /// <summary>Bricht eine laufende Rechnung ab und wartet auf sie.</summary>
     destructor Destroy; override;

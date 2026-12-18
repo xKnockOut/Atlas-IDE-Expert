@@ -1,11 +1,13 @@
-﻿unit Monitor.Hosting.AssistantsPage;
-
-// Reiter „KI-Assistenten“ (AI assistants) von AtlasMonitor (#2611): oben je laufendem MCP-Prozess eine Zeile mit
-// Client, Beginn und Summen, darunter die Tabelle der Werkzeuge, Ressourcen und Prompts aller Sitzungen (Aufrufe,
-// Fehler, Dauer, Antwortgröße, letzter fehlgeschlagener Aufruf), rechts die Einzelheiten der gewählten Zeile.
-// Auffällige Fehlerquoten stehen rot. Die Einträge liest das Fenster mit dem Reiter „Server“ (TServerStatusFile
-// .List); Regeln und Texte stehen in TMonitorAssistants. Mit mcp.statistics aus zählt ein Prozess nicht und
-// erscheint nur als Zeile oben.
+﻿/// <summary>Reiter „KI-Assistenten“ von AtlasMonitor: Aufrufstatistik der laufenden MCP-Prozesse mit
+/// Einzelheiten.</summary>
+/// <remarks>
+/// Reiter „KI-Assistenten“ (AI assistants) von AtlasMonitor (#2611): oben je laufendem MCP-Prozess eine Zeile mit
+/// Client, Beginn und Summen, darunter die Tabelle der Werkzeuge, Ressourcen und Prompts aller Sitzungen (Aufrufe,
+/// Fehler, Dauer, Antwortgröße, letzter fehlgeschlagener Aufruf), rechts die Einzelheiten der gewählten Zeile.
+/// Auffällige Fehlerquoten stehen rot. Die Einträge liest das Fenster mit dem Reiter „Server“ (TServerStatusFile
+/// .List); Regeln und Texte stehen in TMonitorAssistants. Mit mcp.statistics aus zählt ein Prozess nicht und
+/// erscheint nur als Zeile oben.</remarks>
+unit Monitor.Hosting.AssistantsPage;
 
 interface
 
@@ -28,8 +30,11 @@ type
     FDetails: TMemo;
     FSessions: TArray<TMcpAssistantSession>;
     FRows: TArray<TMcpAssistantRow>;
+    /// <summary>Gewählte Zeile in ARow; False ohne Auswahl.</summary>
     function SelectedRow(out ARow: TMcpAssistantRow): Boolean;
+    /// <summary>Zeigt die Einzelheiten der neu gewählten Zeile.</summary>
     procedure ListSelectItem(ASender: TObject; AItem: TListItem; ASelected: Boolean);
+    /// <summary>Zeichnet auffällige Zeilen (hohe Fehlerquote) in Rot.</summary>
     procedure ListCustomDrawItem(ASender: TCustomListView; AItem: TListItem; AState: TCustomDrawState;
       var ADefaultDraw: Boolean);
   public
@@ -38,6 +43,7 @@ type
     destructor Destroy; override;
     /// <summary>Sitzungen aus AEntries zeigen (Auswahl bleibt nach Zeilenname); erst mit Fenster.</summary>
     procedure Fill(const AEntries: TArray<TServerStatusEntry>);
+    /// <summary>Füllt die Einzelheiten zur gewählten Zeile, ohne Auswahl den Hinweis zum Wählen.</summary>
     procedure ShowDetails;
     /// <summary>Ohne Fenster scheitert ein sichtbarer Reiter; das Formular zeigt ihn in CreateWnd.</summary>
     property Tab: TTabSheet read FTab;

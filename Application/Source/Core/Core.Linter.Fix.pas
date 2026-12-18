@@ -1,12 +1,13 @@
-﻿unit Core.Linter.Fix;
-
-// Host-Rolle Core: Sammelkorrektur (#1352). --fix <Regeln|all> wendet je Datei die sicheren Korrekturen
-// dieser Regeln an (TBulkFix: Konfidenz ab fix.minConfidence, Katalogfeld safeFix, bis zu drei Durchgänge, keine
-// neuen Syntaxfehler) und schreibt alle geänderten Dateien oder keine, in ihrer Kodierung und mit ihren
-// Zeilenenden; --fix-dry-run gibt stattdessen den vereinigten Diff aus. Es gelten --units, --changed, --diff,
-// --changed-lines (nur Treffer in geänderten Zeilen), --baseline (deren Treffer bleiben) und --profile. Die
-// Zusammenfassung (Regeln, Dateien, Korrekturen je Regel, übersprungene Treffer) steht auf stderr. Für den
-// Exit-Code zählen die Treffer, die nach der Korrektur bleiben.
+﻿/// <summary>Sammelkorrektur (--fix): wendet je Datei die sicheren Korrekturen der gewählten Regeln an.</summary>
+/// <remarks>
+/// Host-Rolle Core: Sammelkorrektur (#1352). --fix &lt;Regeln|all&gt; wendet je Datei die sicheren Korrekturen
+/// dieser Regeln an (TBulkFix: Konfidenz ab fix.minConfidence, Katalogfeld safeFix, bis zu drei Durchgänge, keine
+/// neuen Syntaxfehler) und schreibt alle geänderten Dateien oder keine, in ihrer Kodierung und mit ihren
+/// Zeilenenden; --fix-dry-run gibt stattdessen den vereinigten Diff aus. Es gelten --units, --changed, --diff,
+/// --changed-lines (nur Treffer in geänderten Zeilen), --baseline (deren Treffer bleiben) und --profile. Die
+/// Zusammenfassung (Regeln, Dateien, Korrekturen je Regel, übersprungene Treffer) steht auf stderr. Für den
+/// Exit-Code zählen die Treffer, die nach der Korrektur bleiben.</remarks>
+unit Core.Linter.Fix;
 
 interface
 
@@ -69,12 +70,19 @@ type
     FRemaining: TArray<TCheckedFile>;
     /// <summary>Andere Dateien, die Korrekturen mit ändern (.dproj zur .dpr); legt Execute an.</summary>
     FOthers: TBulkFixOtherReader;
+    /// <summary>Lädt Einstellungen, Regeln und Baseline unter AConfigRoot; False mit Meldung bei einem
+    /// Fehler.</summary>
     function Prepare(const AConfigRoot: string): Boolean;
+    /// <summary>Dateien des Ziels, mit dem Leser der Quelltexte in ASources.</summary>
     function Candidates(const AConfigRoot: string; out ASources: TPascalSourceFunc): TArray<string>;
+    /// <summary>Angaben für die Sammelkorrektur einer Datei.</summary>
     function CheckOf(const AFileName, ARelativePath: string; const ASource: TPascalSource): TLinterFixCheck;
+    /// <summary>Korrigiert eine Datei und merkt Ergebnis und verbleibende Treffer.</summary>
     procedure FixFile(const AFileName: string; const ASource: TPascalSource);
+    /// <summary>Gibt die geänderten Dateien und die verbleibenden Treffer aus.</summary>
     procedure Report;
   public
+    /// <summary>Lauf mit den Optionen AOptions; AHost liefert die äußeren Dienste.</summary>
     constructor Create(const AOptions: TCommandLineOptions; const AHost: TCoreLinterHost);
     destructor Destroy; override;
     /// <summary>Korrigiert das Ziel; Exit-Code nach den verbliebenen Treffern, 3 bei Fehlern.</summary>

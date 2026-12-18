@@ -1,8 +1,10 @@
-﻿unit Adapters.Mcp.Workspace;
-
-// Host-Adapter zwischen Mcp und dem Host: Die MCP-Werkzeuge lesen den Arbeitsbereich über IMcpWorkspace, der Host
-// hält ihn in der Arbeitsbereichsgruppe (TCoreWorkspaceGroup). Erzeugt nur in Shell.*; kennt nur den Contract und
-// die Gruppe.
+﻿/// <summary>Adapter zwischen Mcp und dem Host: Arbeitsbereich aus der Arbeitsbereichsgruppe für die
+/// MCP-Werkzeuge.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Mcp und dem Host: Die MCP-Werkzeuge lesen den Arbeitsbereich über IMcpWorkspace, der Host
+/// hält ihn in der Arbeitsbereichsgruppe (TCoreWorkspaceGroup). Erzeugt nur in Shell.*; kennt nur den Contract und
+/// die Gruppe.</remarks>
+unit Adapters.Mcp.Workspace;
 
 interface
 
@@ -24,21 +26,37 @@ type
     constructor Create(AGroup: TCoreWorkspaceGroup);
     /// <summary>Neuer Adapter über AGroup als Interface (ohne Leck bei direkter Übergabe).</summary>
     class function ForGroup(AGroup: TCoreWorkspaceGroup): IMcpWorkspace; static;
+    /// <inheritdoc/>
     function Settings: TServerSettings;
+    /// <inheritdoc/>
     function SettingsOf(const AFileName: string): TServerSettings;
+    /// <inheritdoc/>
     function SettingsFile: string;
+    /// <inheritdoc/>
     function GlobalSettingsFile: string;
+    /// <inheritdoc/>
     function Namespaces: TArray<string>;
+    /// <inheritdoc/>
     function ProjectFiles: TArray<string>;
+    /// <inheritdoc/>
     function AllFiles: TArray<string>;
+    /// <inheritdoc/>
     function Ready(out AReason: string): Boolean;
+    /// <inheritdoc/>
     function Client: string;
+    /// <inheritdoc/>
     function Session: string;
+    /// <inheritdoc/>
     function Index: ISymbolIndex;
+    /// <inheritdoc/>
     function UnitLookup: IUnitLookup;
+    /// <inheritdoc/>
     function EnsureUnit(const AUnitName: string): Boolean;
+    /// <inheritdoc/>
     function UnitLoader: TEnsureUnitFunc;
+    /// <inheritdoc/>
     function CheckSource(const AFileName: string): TPascalSource;
+    /// <inheritdoc/>
     function Queries: ICodeQueries;
   end;
 

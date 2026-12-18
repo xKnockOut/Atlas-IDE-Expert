@@ -1,8 +1,10 @@
-﻿unit Core.Workspace.Loader;
-
-// Host-Rolle Core: Projekt eines Arbeitsbereichs laden. Projektdatei finden (#648), Delphi-Version und
-// Installation wählen (#47, #1321), die .dproj mit Konfiguration und Plattform lesen (#46) und den
-// Projektkontext der IDE anwenden (#396, #615).
+﻿/// <summary>Projekt eines Arbeitsbereichs laden: Projektdatei, Delphi-Version und Installation, Optionen der
+/// .dproj.</summary>
+/// <remarks>
+/// Host-Rolle Core: Projekt eines Arbeitsbereichs laden. Projektdatei finden (#648), Delphi-Version und
+/// Installation wählen (#47, #1321), die .dproj mit Konfiguration und Plattform lesen (#46) und den
+/// Projektkontext der IDE anwenden (#396, #615).</remarks>
+unit Core.Workspace.Loader;
 
 interface
 
@@ -53,15 +55,22 @@ type
     FLogger: ILogger;
     FSetup: TCoreWorkspaceSetup;
     FBuild: TCoreBuildChoice;
+    /// <summary>Projektdatei aus der Einstellung project (relativ zur atlas.json); '' ohne.</summary>
     function ConfiguredProjectFile(const ASettings: TServerSettings): string;
+    /// <summary>Die einzige .dproj im Ordner; '' ohne oder bei mehreren.</summary>
     function SingleProjectFile: string;
+    /// <summary>Delphi-Version für das Projekt aus Einstellung, Projektdatei und installierten Versionen
+    /// AInstalled.</summary>
     function ChosenVersion(const ASettings: TServerSettings; const ALoaded: TCoreLoadedProject;
       const AInstalled: TArray<string>): string;
+    /// <summary>Wählt die Installation für das Projekt.</summary>
     procedure ChooseInstallation(const ASettings: TServerSettings; var ALoaded: TCoreLoadedProject);
     /// <summary>Konfiguration und Plattform: Einstellung, dann mit AWithChoice die gewählte (#46), dann die der
     /// IDE (#396).</summary>
     procedure SetTarget(const ASettings: TServerSettings; AWithChoice: Boolean; var ALoaded: TCoreLoadedProject);
+    /// <summary>Liest die .dproj mit Konfiguration und Plattform; False, wenn sie sich nicht lesen lässt.</summary>
     function ReadProject(const ASettings: TServerSettings; var ALoaded: TCoreLoadedProject): Boolean;
+    /// <summary>Ergänzt Bibliothekspfade und weitere Angaben der Installation.</summary>
     procedure ApplyContext(var ALoaded: TCoreLoadedProject);
   public
     /// <summary>AConfigRoot ist der Ordner der geltenden atlas.json (kann über ARoot liegen); '' gilt als ARoot.

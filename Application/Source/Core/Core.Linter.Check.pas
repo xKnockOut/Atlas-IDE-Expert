@@ -1,24 +1,26 @@
-﻿unit Core.Linter.Check;
-
-// Host-Rolle Core: --check (#95), die Prüfung ohne Editor. Mit --suppression-stats statt der Treffer die
-// Auswertung der Unterdrückungskommentare, mit --suppression-patterns (#2614) die Muster darin und in der Baseline,
-// mit --metrics die Code-Metriken (#66), mit --todos die offenen TODO-Einträge (#68). Bekannte Treffer aus der
-// Baseline werden ausgeblendet; --update-baseline schreibt sie neu (#97), --baseline-report berichtet über sie und
-// --prune-baseline entfernt ihre Einträge ohne Treffer (#2606, Core.Linter.BaselineRun). Mit --format sarif trägt
-// jedes Ergebnis partialFingerprints und mit Baseline baselineState, --format gitlab nimmt denselben Fingerabdruck
-// (#1433). Mit --format github (#1432) hängt der Lauf an $GITHUB_STEP_SUMMARY eine Zusammenfassung an. Mit --timings (#1356) misst der Lauf die
-// Prüfung je Unit und je Regel, mit --index-coverage (#2993) folgen danach die Lücken im Index. Exit-Code: 1, wenn
-// ein Treffer --fail-on erreicht, sonst 0; 3 Aufruf- oder Lesefehler.
-//
-// Threads (#2952): Mit checkThreads bzw. --threads verteilt der Lauf die Dateien auf Arbeitsthreads (TOrderedRun).
-// Jeder Thread liest und prüft eine Datei und legt das Ergebnis im Platz der Datei ab (TCheckSlot); übernommen
-// werden die Plätze im Thread des Aufrufers in Dateireihenfolge. Ergebnislisten, Baseline, Unterdrückungsauswertung,
-// Fehlermeldungen und Fortschritt entstehen damit genau wie mit einem Thread; die Ausgabe hängt nicht von der Zahl
-// der Threads ab.
-//
-// Befund-Cache (#3957, Core.Linter.FindingsCache): Beim reinen Prüflauf (auch mit --update-baseline und
-// --suppression-stats) übernimmt CheckFile die Befunde einer unveränderten Datei aus dem letzten Lauf;
-// --verify-findings-cache prüft eine Stichprobe trotzdem und endet bei einer Abweichung mit mindestens 1.
+﻿/// <summary>--check: die Prüfung ohne Editor, auch mit Auswertung der Unterdrückungen statt der Treffer.</summary>
+/// <remarks>
+/// Host-Rolle Core: --check (#95), die Prüfung ohne Editor. Mit --suppression-stats statt der Treffer die
+/// Auswertung der Unterdrückungskommentare, mit --suppression-patterns (#2614) die Muster darin und in der Baseline,
+/// mit --metrics die Code-Metriken (#66), mit --todos die offenen TODO-Einträge (#68). Bekannte Treffer aus der
+/// Baseline werden ausgeblendet; --update-baseline schreibt sie neu (#97), --baseline-report berichtet über sie und
+/// --prune-baseline entfernt ihre Einträge ohne Treffer (#2606, Core.Linter.BaselineRun). Mit --format sarif trägt
+/// jedes Ergebnis partialFingerprints und mit Baseline baselineState, --format gitlab nimmt denselben Fingerabdruck
+/// (#1433). Mit --format github (#1432) hängt der Lauf an $GITHUB_STEP_SUMMARY eine Zusammenfassung an. Mit --timings
+/// (#1356) misst der Lauf die
+/// Prüfung je Unit und je Regel, mit --index-coverage (#2993) folgen danach die Lücken im Index. Exit-Code: 1, wenn
+/// ein Treffer --fail-on erreicht, sonst 0; 3 Aufruf- oder Lesefehler.
+///
+/// Threads (#2952): Mit checkThreads bzw. --threads verteilt der Lauf die Dateien auf Arbeitsthreads (TOrderedRun).
+/// Jeder Thread liest und prüft eine Datei und legt das Ergebnis im Platz der Datei ab (TCheckSlot); übernommen
+/// werden die Plätze im Thread des Aufrufers in Dateireihenfolge. Ergebnislisten, Baseline, Unterdrückungsauswertung,
+/// Fehlermeldungen und Fortschritt entstehen damit genau wie mit einem Thread; die Ausgabe hängt nicht von der Zahl
+/// der Threads ab.
+///
+/// Befund-Cache (#3957, Core.Linter.FindingsCache): Beim reinen Prüflauf (auch mit --update-baseline und
+/// --suppression-stats) übernimmt CheckFile die Befunde einer unveränderten Datei aus dem letzten Lauf;
+/// --verify-findings-cache prüft eine Stichprobe trotzdem und endet bei einer Abweichung mit mindestens 1.</remarks>
+unit Core.Linter.Check;
 
 interface
 
@@ -102,13 +104,21 @@ type
     FFindingsCache: TLinterFindingsCache;
     /// <summary>Abweichungen der Stichprobe von --verify-findings-cache.</summary>
     FCacheDeviations: Integer;
+    /// <summary>Lädt Einstellungen, Regeln, Profil und Baseline; False mit Meldung bei einem Fehler.</summary>
     function Prepare: Boolean;
+    /// <summary>Dateien des Ziels, mit dem Leser der Quelltexte in ASources.</summary>
     function Candidates(out ASources: TPascalSourceFunc): TArray<string>;
+    /// <summary>Filter für die Treffer mit den Änderungen AGit; AChangedLines nur Treffer in geänderten
+    /// Zeilen.</summary>
     function MarkFilter(AGit: TVcsChanges; AChangedLines: Boolean): TLinterMarkFilter;
+    /// <summary>Prüft die Dateien AFiles in mehreren Threads, in fester Reihenfolge übernommen.</summary>
     procedure CheckFiles(const AFiles: TArray<string>; const ASources: TPascalSourceFunc);
+    /// <summary>Zahl der Threads für AFiles Dateien aus Einstellung bzw. --threads.</summary>
     function ThreadCount(AFiles: Integer): Integer;
     procedure CheckFile(AIndex: Integer; const AFileName: string; const ASources: TPascalSourceFunc);
     procedure TakeFile(AIndex, ATotal: Integer);
+    /// <summary>Treffer der Regeln in einer Datei, mit den Gültigkeitsbereichen der Unterdrückungen in
+    /// AScopes.</summary>
     function RunRules(const AFileName, ARelativePath, AText: string; const ASource: TPascalSource;
       out AScopes: TFindingScopes): TArray<TRuleFinding>;
     /// <summary>Wie RunRules, aber mit dem Befund-Cache: Treffer ohne Prüfung, sonst prüfen und aufnehmen; die
@@ -119,8 +129,10 @@ type
     procedure OpenFindingsCache(const AFiles: TArray<string>);
     /// <summary>Exit-Code nach der Stichprobe von --verify-findings-cache: bei Abweichungen mindestens 1.</summary>
     function ApplyCacheVerify(AResult: Integer): Integer;
+    /// <summary>Übernimmt die Treffer einer Datei, gegen die Baseline abgeglichen.</summary>
     procedure AddFindings(const AFileName, ARelativePath, AText: string; const AScopes: TFindingScopes;
       const AFindings: TArray<TRuleFinding>);
+    /// <summary>Übernimmt die Muster der Unterdrückungen aus dem Ergebnis einer Datei.</summary>
     procedure TakePatterns(const ASlot: TCheckSlot);
     /// <summary>--suppression-patterns zählt Baseline-Treffer, braucht also einen Lauf der Regeln (und den Index).
     /// </summary>
@@ -128,20 +140,28 @@ type
     /// <summary>Der Lauf lädt den Index: nicht bei --no-index, Metriken und TODOs, die Muster nur mit Baseline.
     /// </summary>
     function NeedsIndex: Boolean;
+    /// <summary>SARIF: Baseline-Einträge von Dateien, die es nicht mehr gibt, als „absent“ (nur bei vollem
+    /// Lauf).</summary>
     procedure AddAbsentFiles;
     /// <summary>Befunde co-change-missing (#3921) aus coChange gegen die geänderten Dateien von --changed/--diff;
     /// ohne Basis nur ein Hinweis.</summary>
     procedure AddCoChange;
+    /// <summary>Schreibt die Baseline mit den Treffern des Laufs neu; Exit-Code.</summary>
     function WriteBaseline: Integer;
+    /// <summary>Ausgabe des Laufs im gewählten Format (Treffer, Metriken oder TODO-Bericht).</summary>
     function Render: string;
+    /// <summary>Schließt Zeitprofil und Speichermessung des Laufs nach AElapsedMs ab.</summary>
     procedure FinishTimings(AElapsedMs: Int64);
     /// <summary>--format github: Zusammenfassung an $GITHUB_STEP_SUMMARY anhängen, wenn gesetzt (#1432).</summary>
     procedure WriteStepSummary;
+    /// <summary>Schreibt mit --index-coverage die Lücken im Symbolindex des Laufs.</summary>
     procedure WriteIndexCoverage;
     /// <summary>--index-verify (#2996): Exit-Code nach dem Vergleich des Index mit der XML-Ausgabe von dcc: 3 ohne
     /// Index oder Ordner, 1 bei Abweichungen, sonst AResult.</summary>
     function ApplyIndexVerify(AResult: Integer): Integer;
   public
+    /// <summary>Lauf mit den Optionen AOptions und der atlas.json unter AConfigRoot; AHost liefert die äußeren
+    /// Dienste.</summary>
     constructor Create(const AOptions: TCommandLineOptions; const AConfigRoot: string; const AHost: TCoreLinterHost);
     destructor Destroy; override;
     /// <summary>Prüft das Ziel ohne Ausgabe (--leak-gaps, #3840): AChecked sind die Dateien mit ihren Befunden,

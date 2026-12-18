@@ -1,9 +1,10 @@
-﻿unit Core.Linter.DocServe;
-
-// Host-Rolle Core: --doc-serve <Pfad> (#2429). Doku des Ziels (Package, Ordner oder Unit wie bei --check) als
-// Webseiten unter http://127.0.0.1:<Port>/ (--doc-port, sonst ein freier Port). Index und Doku-Modell wie bei
-// --doc-coverage; vor jeder Seite gleicht der Server den Index mit den Dateien ab und baut das Modell nach
-// Änderungen neu. Läuft bis Strg+C; die Adresse steht auf stderr.
+﻿/// <summary>--doc-serve: Doku des Ziels als Webseiten auf einem lokalen Port.</summary>
+/// <remarks>
+/// Host-Rolle Core: --doc-serve &lt;Pfad&gt; (#2429). Doku des Ziels (Package, Ordner oder Unit wie bei --check) als
+/// Webseiten unter http://127.0.0.1:&lt;Port&gt;/ (--doc-port, sonst ein freier Port). Index und Doku-Modell wie bei
+/// --doc-coverage; vor jeder Seite gleicht der Server den Index mit den Dateien ab und baut das Modell nach
+/// Änderungen neu. Läuft bis Strg+C; die Adresse steht auf stderr.</remarks>
+unit Core.Linter.DocServe;
 
 interface
 
@@ -27,6 +28,7 @@ type
     constructor Create(AProject: TLinterProjectIndex; const ATitle: string; ABodyDocs: Boolean;
       const AListener: IHttpListener);
     destructor Destroy; override;
+    /// <summary>Port, an dem der Server lauscht.</summary>
     function Port: Integer;
     /// <summary>http://127.0.0.1:Port/</summary>
     function Url: string;

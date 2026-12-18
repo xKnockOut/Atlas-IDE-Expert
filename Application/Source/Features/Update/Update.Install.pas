@@ -1,18 +1,20 @@
-﻿unit Update.Install;
-
-// Hosted-Feature Update von AtlasUpdate.exe (#1519), Befehl install: Erstinstallation
-// aus dem entpackten Release-Paket im Dialog auf der Konsole.
-// 1. IDE und Profil wählen (alle installierten Delphi-Versionen, eigene
-//    Profile aus bds -r, klassische oder 64-Bit-IDE).
-// 2. Zielordner wählen; vorgeschlagen ist %LOCALAPPDATA%\Programs\Atlas,
-//    weil dort keine Adminrechte nötig sind.
-// 3. Hat das Paket keine BPLs für die gewählte IDE (Delphi 12), wird die
-//    eigene Version aus dem Quelltext gebaut wie beim Update, nur nach
-//    ausdrücklichem Ja (Vorgabe nein; --allow-source yes fragt nicht): Die
-//    gebauten Packages sind nicht an den Herausgeber gebunden.
-// 4. Module wählen, dann tauschen wie apply (mit Rückfall).
-// Was schon als Argument kommt (--ide, --platform, --registry-key, --target,
-// --select), wird nicht erfragt.
+﻿/// <summary>Befehl install von AtlasUpdate: Erstinstallation aus dem entpackten Release-Paket im Dialog auf der
+/// Konsole.</summary>
+/// <remarks>
+/// Hosted-Feature Update von AtlasUpdate.exe (#1519), Befehl install: Erstinstallation
+/// aus dem entpackten Release-Paket im Dialog auf der Konsole.
+/// 1. IDE und Profil wählen (alle installierten Delphi-Versionen, eigene
+///    Profile aus bds -r, klassische oder 64-Bit-IDE).
+/// 2. Zielordner wählen; vorgeschlagen ist %LOCALAPPDATA%\Programs\Atlas,
+///    weil dort keine Adminrechte nötig sind.
+/// 3. Hat das Paket keine BPLs für die gewählte IDE (Delphi 12), wird die
+///    eigene Version aus dem Quelltext gebaut wie beim Update, nur nach
+///    ausdrücklichem Ja (Vorgabe nein; --allow-source yes fragt nicht): Die
+///    gebauten Packages sind nicht an den Herausgeber gebunden.
+/// 4. Module wählen, dann tauschen wie apply (mit Rückfall).
+/// Was schon als Argument kommt (--ide, --platform, --registry-key, --target,
+/// --select), wird nicht erfragt.</remarks>
+unit Update.Install;
 
 interface
 

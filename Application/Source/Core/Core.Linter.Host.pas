@@ -1,8 +1,10 @@
-﻿unit Core.Linter.Host;
-
-// Host-Rolle Core: was der Linter-Modus (--check und verwandte Befehle) von außen braucht, als Host-Core aber nicht
-// selbst erzeugt (Konzept 8.1): installierte Delphi-Versionen, Zugriff auf git und svn, die Gruppe der Arbeitsbereiche
-// samt Dokumenten und Protokoll sowie das Schreiben der Anweisungsdateien. Die Shell setzt es zusammen (TLinterShell).
+﻿/// <summary>Was der Linter-Modus von außen braucht: Delphi-Versionen, git und svn und weitere Dienste.</summary>
+/// <remarks>
+/// Host-Rolle Core: was der Linter-Modus (--check und verwandte Befehle) von außen braucht, als Host-Core aber nicht
+/// selbst erzeugt (Konzept 8.1): installierte Delphi-Versionen, Zugriff auf git und svn, die Gruppe der Arbeitsbereiche
+/// samt Dokumenten und Protokoll sowie das Schreiben der Anweisungsdateien. Die Shell setzt es zusammen (TLinterShell).
+/// </remarks>
+unit Core.Linter.Host;
 
 interface
 

@@ -1,10 +1,11 @@
-﻿unit Core.Linter.ProjectIndex;
-
-// Host-Rolle Core: Index der Dateien eines Ziels (Package, Ordner oder Unit wie bei --check) für --doc-coverage
-// (#2428) und --doc-serve (#2429). Der Index der Gruppe wie bei --check und --query, sonst (ohne Projekt) ein eigener
-// aus den Dateien. Refresh gleicht ihn mit den Dateien ab (Zeitstempel wie im MCP-Modus, #48). TargetUnits nimmt
-// Dateien des Ziels, die in keinem Projekt der Gruppe stehen (etwa nur für den Linux-Server übersetzte Units), aus
-// einem eigenen Index dazu (#4023).
+﻿/// <summary>Index der Dateien eines Ziels für --doc-coverage und --doc-serve.</summary>
+/// <remarks>
+/// Host-Rolle Core: Index der Dateien eines Ziels (Package, Ordner oder Unit wie bei --check) für --doc-coverage
+/// (#2428) und --doc-serve (#2429). Der Index der Gruppe wie bei --check und --query, sonst (ohne Projekt) ein eigener
+/// aus den Dateien. Refresh gleicht ihn mit den Dateien ab (Zeitstempel wie im MCP-Modus, #48). TargetUnits nimmt
+/// Dateien des Ziels, die in keinem Projekt der Gruppe stehen (etwa nur für den Linux-Server übersetzte Units), aus
+/// einem eigenen Index dazu (#4023).</remarks>
+unit Core.Linter.ProjectIndex;
 
 interface
 
@@ -28,7 +29,9 @@ type
     FFileSystem: IIndexFileSystem;
     /// <summary>Stände der Dateien beim Aufbau des eigenen Index (ohne Gruppe).</summary>
     FStamps: TArray<Int64>;
+    /// <summary>Änderungsstempel der eigenen Dateien; -1 für eine fehlende.</summary>
     function Stamps: TArray<Int64>;
+    /// <summary>True, wenn sich eine der eigenen Dateien seit dem Aufbau geändert hat.</summary>
     function OwnIndexChanged: Boolean;
   public
     /// <summary>Lädt den Index zu ATarget mit ASettings; wartet, bis er steht.</summary>
@@ -38,6 +41,7 @@ type
     /// <summary>Übernimmt geänderte, neue und gelöschte Dateien des Ziels in den Index; True, wenn es welche gab.
     /// </summary>
     function Refresh: Boolean;
+    /// <summary>Symbolindex des Ziels.</summary>
     property Index: ISymbolIndex read FIndex;
     /// <summary>Units der Dateien des Ziels (keine Bibliotheken): aus dem Index, die ihm unbekannten aus einem
     /// eigenen Index nur dieser Dateien (#4023).</summary>

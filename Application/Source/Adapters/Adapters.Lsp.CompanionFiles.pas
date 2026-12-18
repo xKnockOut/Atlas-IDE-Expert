@@ -1,9 +1,10 @@
-﻿unit Adapters.Lsp.CompanionFiles;
-
-// Host-Adapter für „Unit aufteilen“ (#3851): Dateien neben der Ausgangsunit, die sie namentlich führen können
-// (andere Projektdateien, Listen, Doku). Gesucht wird unter der Wurzel des Repositories (nächster Ordner nach
-// oben mit .git, sonst der Ordner der Datei), ohne Build-Ausgaben, Werkzeugordner und Changelogs. Erzeugt nur in
-// Shell.Composition.*; kennt nur die RTL.
+﻿/// <summary>Adapter für „Unit aufteilen“: Dateien neben der Ausgangsunit, die sie namentlich führen können.</summary>
+/// <remarks>
+/// Host-Adapter für „Unit aufteilen“ (#3851): Dateien neben der Ausgangsunit, die sie namentlich führen können
+/// (andere Projektdateien, Listen, Doku). Gesucht wird unter der Wurzel des Repositories (nächster Ordner nach
+/// oben mit .git, sonst der Ordner der Datei), ohne Build-Ausgaben, Werkzeugordner und Changelogs. Erzeugt nur in
+/// Shell.Composition.*; kennt nur die RTL.</remarks>
+unit Adapters.Lsp.CompanionFiles;
 
 interface
 

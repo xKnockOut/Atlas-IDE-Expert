@@ -1,10 +1,11 @@
-﻿unit Core.RuntimeFiles;
-
-// Host-Rolle Core: Laufzeitdateien eines Projekts (#573) für das Plugin (Serverbefehl atlas.server.runtimeFiles).
-// Bildet die Stückliste des Projekts im Speicher (TCoreSbom mit DryRun: uses-Hülle, DLL-Deklarationen,
-// Laufzeit-Packages), ergänzt die Begleitdateien bekannter Units (Tabelle und atlas-runtimefiles.json) und sucht
-// jede Datei wie Windows auf diesem Rechner (Programmordner, System, PATH, Delphi-Installation). Der Host liefert
-// den Dateizugriff und die Suchordner (System, PATH); Core erzeugt sie nicht selbst (Konzept 8.1).
+﻿/// <summary>Laufzeitdateien eines Projekts für den Serverbefehl atlas.server.runtimeFiles.</summary>
+/// <remarks>
+/// Host-Rolle Core: Laufzeitdateien eines Projekts (#573) für das Plugin (Serverbefehl atlas.server.runtimeFiles).
+/// Bildet die Stückliste des Projekts im Speicher (TCoreSbom mit DryRun: uses-Hülle, DLL-Deklarationen,
+/// Laufzeit-Packages), ergänzt die Begleitdateien bekannter Units (Tabelle und atlas-runtimefiles.json) und sucht
+/// jede Datei wie Windows auf diesem Rechner (Programmordner, System, PATH, Delphi-Installation). Der Host liefert
+/// den Dateizugriff und die Suchordner (System, PATH); Core erzeugt sie nicht selbst (Konzept 8.1).</remarks>
+unit Core.RuntimeFiles;
 
 interface
 

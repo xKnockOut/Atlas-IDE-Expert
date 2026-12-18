@@ -1,10 +1,11 @@
-﻿unit Core.Commands.Index;
-
-// Host-Rolle Core: Fachlogik des Befehls "Index löschen" (#492) ohne Bezug auf
-// TServerComposition. Löscht alle Index-Caches unter einem Ordner (auch
-// anderer Projekte und IDE-Versionen; gesperrte Caches anderer Serverinstanzen
-// bleiben) und baut die Antwort. Arbeitsbereiche gibt die Komposition vorher
-// frei und indiziert sie danach neu.
+﻿/// <summary>Fachlogik des Befehls „Index löschen“: löscht alle Index-Caches unter einem Ordner.</summary>
+/// <remarks>
+/// Host-Rolle Core: Fachlogik des Befehls "Index löschen" (#492) ohne Bezug auf
+/// TServerComposition. Löscht alle Index-Caches unter einem Ordner (auch
+/// anderer Projekte und IDE-Versionen; gesperrte Caches anderer Serverinstanzen
+/// bleiben) und baut die Antwort. Arbeitsbereiche gibt die Komposition vorher
+/// frei und indiziert sie danach neu.</remarks>
+unit Core.Commands.Index;
 
 interface
 

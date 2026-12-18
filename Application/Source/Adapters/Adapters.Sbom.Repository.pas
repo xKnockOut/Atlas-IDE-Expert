@@ -1,12 +1,13 @@
-﻿unit Adapters.Sbom.Repository;
-
-// Host-Adapter für die Version der Bibliotheken der Stückliste (#3614): ISbomRepository über git. Das
-// Platform-Feature Sbom kennt nur den Contract; hier laufen die Aufrufe von git (über den Prozessläufer der
-// Versionsverwaltung, mit eigenem Zeitlimit). Erzeugt nur in Shell.* und in Tests.
-//
-// Eine Bibliothek zählt nur, wenn ihr Ordner selbst die Wurzel einer Arbeitskopie ist: Liegt sie als Ordner
-// in einem anderen Repository (mitgelieferter Quelltext im eigenen Projekt), wäre dessen Stand falsch. Nicht
-// lesbare Arbeitskopien, fehlendes git und Zeitüberschreitung ergeben "keine Version", nie eine Ausnahme.
+﻿/// <summary>Version der Bibliotheken der Stückliste über git (ISbomRepository).</summary>
+/// <remarks>
+/// Host-Adapter für die Version der Bibliotheken der Stückliste (#3614): ISbomRepository über git. Das
+/// Platform-Feature Sbom kennt nur den Contract; hier laufen die Aufrufe von git (über den Prozessläufer der
+/// Versionsverwaltung, mit eigenem Zeitlimit). Erzeugt nur in Shell.* und in Tests.
+///
+/// Eine Bibliothek zählt nur, wenn ihr Ordner selbst die Wurzel einer Arbeitskopie ist: Liegt sie als Ordner
+/// in einem anderen Repository (mitgelieferter Quelltext im eigenen Projekt), wäre dessen Stand falsch. Nicht
+/// lesbare Arbeitskopien, fehlendes git und Zeitüberschreitung ergeben "keine Version", nie eine Ausnahme.</remarks>
+unit Adapters.Sbom.Repository;
 
 interface
 
@@ -21,6 +22,8 @@ type
     FRunner: IAtlasVcsRunner;
     FGit: string;
     FTimeoutMs: Cardinal;
+    /// <summary>Führt git mit AArguments im Ordner AFolder aus; True mit der ersten Zeile der Ausgabe in AText bei
+    /// Exit-Code 0.</summary>
     function Run(const AFolder: string; const AArguments: array of string; out AText: string): Boolean;
   public
     /// <summary>AGit: vollständiger Pfad von git; '' = keine Version aus Git. ATimeoutSeconds je Aufruf.</summary>
@@ -29,6 +32,7 @@ type
     /// '' = git aus PATH und bekannten Ordnern.</summary>
     class function New(const ARunner: IAtlasVcsRunner; const AConfiguredGit: string;
       ATimeoutSeconds: Integer): ISbomRepository; static;
+    /// <inheritdoc/>
     function StateOf(const AFolder: string; out AState: TSbomRepositoryState): Boolean;
   end;
 

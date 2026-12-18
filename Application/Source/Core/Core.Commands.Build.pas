@@ -1,10 +1,12 @@
-﻿unit Core.Commands.Build;
-
-// Host-Rolle Core: Fachlogik der Befehle atlas.selectBuild (#46, #615) und
-// "Formulare in Text umwandeln" ohne Bezug auf TServerComposition. Die
-// Komposition reicht Projekte und Dateien herein; hier stehen Auswertung der
-// Argumente, Auswahl der Formulardateien und der Aufbau der Antwort.
-// Ohne Windows-Units, damit die Tests auch ohne Windows laufen.
+﻿/// <summary>Fachlogik der Befehle atlas.selectBuild und „Formulare in Text umwandeln“ ohne Bezug auf die
+/// Komposition.</summary>
+/// <remarks>
+/// Host-Rolle Core: Fachlogik der Befehle atlas.selectBuild (#46, #615) und
+/// "Formulare in Text umwandeln" ohne Bezug auf TServerComposition. Die
+/// Komposition reicht Projekte und Dateien herein; hier stehen Auswertung der
+/// Argumente, Auswahl der Formulardateien und der Aufbau der Antwort.
+/// Ohne Windows-Units, damit die Tests auch ohne Windows laufen.</remarks>
+unit Core.Commands.Build;
 
 interface
 
@@ -34,6 +36,7 @@ type
   TSelectProjectArgs = record
     Project: string;
     HasProject: Boolean;
+    /// <summary>Argumente aus dem ersten Objekt in AArguments; ohne Objekt leer.</summary>
     class function Parse(const AArguments: TJSONArray): TSelectProjectArgs; static;
   end;
 

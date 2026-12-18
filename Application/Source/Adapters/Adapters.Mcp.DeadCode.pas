@@ -1,7 +1,8 @@
-﻿unit Adapters.Mcp.DeadCode;
-
-// Host-Adapter zwischen Mcp und Rules: find_unused_code holt die Regeln für ungenutzten Code über IMcpDeadCode, Rules
-// bietet sie über IRuleDeadCode an. Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts.
+﻿/// <summary>Adapter zwischen Mcp und Rules: find_unused_code holt die Regeln für ungenutzten Code.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Mcp und Rules: find_unused_code holt die Regeln für ungenutzten Code über IMcpDeadCode, Rules
+/// bietet sie über IRuleDeadCode an. Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts.</remarks>
+unit Adapters.Mcp.DeadCode;
 
 interface
 
@@ -16,11 +17,17 @@ type
   private
     FDeadCode: IRuleDeadCode;
   public
+    /// <summary>Adapter um die Regeln ADeadCode für ungenutzten Code.</summary>
     constructor Create(const ADeadCode: IRuleDeadCode);
+    /// <inheritdoc/>
     function RuleIds: TArray<string>;
+    /// <inheritdoc/>
     function Available: Boolean;
+    /// <inheritdoc/>
     function Complete(out AReason: string): Boolean;
+    /// <inheritdoc/>
     function ReadText(const AFileName: string; out AText: string): Boolean;
+    /// <inheritdoc/>
     function Check(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings):
       TArray<TRuleFinding>;
   end;

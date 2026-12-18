@@ -1,23 +1,26 @@
-﻿unit Core.MergeRisks;
-
-// Host-Rolle Core: MCP-Werkzeug get_merge_risks (#3637). Findet Fehler, die erst beim Zusammenführen zweier Branches
-// entstehen, ohne Textkonflikt: Probe-Zusammenführung mit git merge-tree --write-tree (Git ab 2.38), ohne Arbeitskopie,
-// Index oder Branches anzufassen. Geprüft werden die Units, die eine der beiden Seiten seit dem Abzweig geändert hat,
-// und ihre Nutzer bis zur Tiefe depth, je auf beiden Spitzen und im zusammengeführten Stand; gemeldet wird nur, was
-// auf keiner Spitze allein auftritt, mit dem jüngsten Commit der Gegenseite, der den Namen geändert hat. Units mit
-// Textkonflikt werden genannt und nicht geprüft, ihre Nutzer auch nicht (ohne die Unit sagt die Prüfung nichts).
-// Die Prüfung je Stand übernimmt der Host (TMergeRiskCheck). Git über denselben Runner wie check_ci (TCheckCiGit,
-// ProcessGit nimmt auch Exit-Code 1 an), nur lesende Befehle:
-//   git version                                                Version (ab 2.38)
-//   git rev-parse --show-toplevel                              Wurzel
-//   git rev-parse --verify --quiet <Stand>^{commit}            Branch und Ziel
-//   git merge-base <Branch> <Ziel>                             Abzweig
-//   git merge-tree --write-tree --name-only --no-messages <Branch> <Ziel>   Baum und Textkonflikte
-//   git diff --name-only --no-renames --diff-filter=d <Abzweig> <Seite> -- *.pas   geänderte Units
-//   git grep -l -i -w -F -e <Unit> … <Baum> -- *.pas           Nutzer
-//   git show <Stand>:<Pfad>                                    Text einer Unit
-//   git log -n 1 --format=%h%x09%s --pickaxe-regex -S\b<Name>\b <Abzweig>..<Seite>   Commit der Gegenseite
-// (Wortsuche wie search_history, TTextHistory.WordArguments)
+﻿/// <summary>MCP-Werkzeug get_merge_risks: Fehler, die erst beim Zusammenführen zweier Branches entstehen.</summary>
+/// <remarks>
+/// Host-Rolle Core: MCP-Werkzeug get_merge_risks (#3637). Findet Fehler, die erst beim Zusammenführen zweier Branches
+/// entstehen, ohne Textkonflikt: Probe-Zusammenführung mit git merge-tree --write-tree (Git ab 2.38), ohne
+/// Arbeitskopie,
+/// Index oder Branches anzufassen. Geprüft werden die Units, die eine der beiden Seiten seit dem Abzweig geändert hat,
+/// und ihre Nutzer bis zur Tiefe depth, je auf beiden Spitzen und im zusammengeführten Stand; gemeldet wird nur, was
+/// auf keiner Spitze allein auftritt, mit dem jüngsten Commit der Gegenseite, der den Namen geändert hat. Units mit
+/// Textkonflikt werden genannt und nicht geprüft, ihre Nutzer auch nicht (ohne die Unit sagt die Prüfung nichts).
+/// Die Prüfung je Stand übernimmt der Host (TMergeRiskCheck). Git über denselben Runner wie check_ci (TCheckCiGit,
+/// ProcessGit nimmt auch Exit-Code 1 an), nur lesende Befehle:
+///   git version                                                Version (ab 2.38)
+///   git rev-parse --show-toplevel                              Wurzel
+///   git rev-parse --verify --quiet &lt;Stand&gt;^{commit}            Branch und Ziel
+///   git merge-base &lt;Branch&gt; &lt;Ziel&gt;                             Abzweig
+///   git merge-tree --write-tree --name-only --no-messages &lt;Branch&gt; &lt;Ziel&gt;   Baum und Textkonflikte
+///   git diff --name-only --no-renames --diff-filter=d &lt;Abzweig&gt; &lt;Seite&gt; -- *.pas   geänderte Units
+///   git grep -l -i -w -F -e &lt;Unit&gt; … &lt;Baum&gt; -- *.pas           Nutzer
+///   git show &lt;Stand&gt;:&lt;Pfad&gt;                                    Text einer Unit
+///   git log -n 1 --format=%h%x09%s --pickaxe-regex -S\b&lt;Name&gt;\b &lt;Abzweig&gt;..&lt;Seite&gt;   Commit der
+///   Gegenseite
+/// (Wortsuche wie search_history, TTextHistory.WordArguments)</remarks>
+unit Core.MergeRisks;
 
 interface
 

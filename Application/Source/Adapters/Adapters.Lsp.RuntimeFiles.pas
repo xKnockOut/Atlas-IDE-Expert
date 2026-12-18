@@ -1,8 +1,10 @@
-﻿unit Adapters.Lsp.RuntimeFiles;
-
-// Host-Adapter zwischen Core und Lsp: atlas.server.runtimeFiles (#573) fragt ILspRuntimeFiles; die Laufzeitdateien
-// ermittelt Core.RuntimeFiles mit den Einstellungen des Arbeitsbereichs, zu dem das Projekt gehört. Erzeugt nur in
-// Shell.Composition.*; kennt nur Lsp.Contract und Core.
+﻿/// <summary>Adapter zwischen Core und Lsp: atlas.server.runtimeFiles ermittelt die Laufzeitdateien über
+/// Core.RuntimeFiles.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Core und Lsp: atlas.server.runtimeFiles (#573) fragt ILspRuntimeFiles; die Laufzeitdateien
+/// ermittelt Core.RuntimeFiles mit den Einstellungen des Arbeitsbereichs, zu dem das Projekt gehört. Erzeugt nur in
+/// Shell.Composition.*; kennt nur Lsp.Contract und Core.</remarks>
+unit Adapters.Lsp.RuntimeFiles;
 
 interface
 
@@ -21,10 +23,12 @@ type
     FSettings: TLspRuntimeFilesSettings;
     FHost: TFunc<TCoreRuntimeFilesHost>;
   public
+    /// <summary>Adapter mit den Einstellungen ASettings; AHost liefert je Anfrage den Zugang zum Host.</summary>
     constructor Create(const ASettings: TLspRuntimeFilesSettings; const AHost: TFunc<TCoreRuntimeFilesHost>);
     /// <summary>Neuer Adapter als Interface (ohne Leck bei direkter Übergabe).</summary>
     class function New(const ASettings: TLspRuntimeFilesSettings;
       const AHost: TFunc<TCoreRuntimeFilesHost>): ILspRuntimeFiles; static;
+    /// <inheritdoc/>
     function Run(const ARequest: TLspRuntimeFilesRequest; out AJson, AError: string): Boolean;
   end;
 

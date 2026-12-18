@@ -1,13 +1,15 @@
-﻿unit Monitor.Hosting.MainForm;
-
-// Hosted-Feature Monitor: Fenster mit dem Reiter „Prüfen“ (Läufe ohne IDE über mehrere
-// Ziele, Monitor.Hosting.CheckPage), dem Reiter „Server“ (alle laufenden Atlas-Server aus ihren Statusdateien,
-// Einzelheiten, Beenden mit Warnung bei laufendem Profil-Lauf, Protokoll öffnen), dem Reiter „KI-Assistenten“
-// (Aufrufstatistik der MCP-Prozesse, Monitor.Hosting.AssistantsPage, #2611) und Symbol im Infobereich mit
-// Zustandspunkt (ruht, arbeitet, hängt) und Kontextmenü. Die Liste kommt alle 2 s neu aus TServerStatusFile.List;
-// Regeln und Texte stehen in Atlas.Common.Monitor.*, Systemzugriffe in TMonitorSystem. Mit Symbol im Infobereich
-// schließt das Kreuz nur das Fenster (Knopf in der Taskleiste nur bei offenem oder minimiertem Fenster); „Beenden“
-// beendet das Programm. Ohne Symbol beendet das Schließen das Programm.
+﻿/// <summary>Hauptfenster von AtlasMonitor mit den Reitern „Prüfen“, „Server“, „KI-Assistenten“ und „Bericht“ und Symbol
+/// im Infobereich.</summary>
+/// <remarks>
+/// Hosted-Feature Monitor: Fenster mit dem Reiter „Prüfen“ (Läufe ohne IDE über mehrere
+/// Ziele, Monitor.Hosting.CheckPage), dem Reiter „Server“ (alle laufenden Atlas-Server aus ihren Statusdateien,
+/// Einzelheiten, Beenden mit Warnung bei laufendem Profil-Lauf, Protokoll öffnen), dem Reiter „KI-Assistenten“
+/// (Aufrufstatistik der MCP-Prozesse, Monitor.Hosting.AssistantsPage, #2611) und Symbol im Infobereich mit
+/// Zustandspunkt (ruht, arbeitet, hängt) und Kontextmenü. Die Liste kommt alle 2 s neu aus TServerStatusFile.List;
+/// Regeln und Texte stehen in Atlas.Common.Monitor.*, Systemzugriffe in TMonitorSystem. Mit Symbol im Infobereich
+/// schließt das Kreuz nur das Fenster (Knopf in der Taskleiste nur bei offenem oder minimiertem Fenster); „Beenden“
+/// beendet das Programm. Ohne Symbol beendet das Schließen das Programm.</remarks>
+unit Monitor.Hosting.MainForm;
 
 interface
 
@@ -50,10 +52,15 @@ type
     FList: TListView;
     FDetails: TMemo;
     FActions: TMonitorServerActions;
+    /// <summary>Legt die Knöpfe unter der Serverliste an.</summary>
     procedure BuildButtons;
+    /// <summary>Gewählter Server in AEntry; False ohne Auswahl.</summary>
     function SelectedEntry(out AEntry: TServerStatusEntry): Boolean;
+    /// <summary>Beendet den gewählten Server nach Rückfrage (mit Warnung bei laufendem Profil-Lauf).</summary>
     procedure StopSelectedClick(ASender: TObject);
+    /// <summary>Öffnet das Protokoll des gewählten Servers, ohne eigene Datei den Protokollordner.</summary>
     procedure OpenLogClick(ASender: TObject);
+    /// <summary>Zeigt die Einzelheiten des neu gewählten Servers.</summary>
     procedure ListSelectItem(ASender: TObject; AItem: TListItem; ASelected: Boolean);
   public
     /// <summary>Legt den Reiter in APages an (noch verborgen, siehe Tab).</summary>
@@ -64,8 +71,11 @@ type
     procedure ReadEntries;
     /// <summary>Liste füllen (Auswahl bleibt) und Einzelheiten zeigen; erst mit Fenster.</summary>
     procedure Fill;
+    /// <summary>Füllt die Einzelheiten zum gewählten Server, ohne Server bzw. Auswahl einen Hinweis.</summary>
     procedure ShowDetails;
+    /// <summary>Wählt den Server mit der Prozess-ID APid und rollt zu ihm.</summary>
     procedure SelectPid(APid: Cardinal);
+    /// <summary>Zuletzt gelesene Statuseinträge der laufenden Server.</summary>
     property Entries: TArray<TServerStatusEntry> read FEntries;
     /// <summary>Ohne Fenster scheitert ein sichtbarer Reiter; das Formular zeigt ihn in CreateWnd.</summary>
     property Tab: TTabSheet read FTab;
@@ -89,23 +99,43 @@ type
     FIcons: array[TMonitorHealth] of TIcon;
     FQuitting: Boolean;
     FTrayHintShown: Boolean;
+    /// <summary>Legt das Hauptmenü (Datei, Einstellungen) an.</summary>
     procedure BuildMenus;
+    /// <summary>Legt das Symbol im Infobereich mit Kontextmenü an.</summary>
     procedure BuildTray;
+    /// <summary>Liest die Statusdateien neu und aktualisiert Symbol und, wenn sichtbar, Server- und
+    /// Assistentenliste.</summary>
     procedure RefreshServers(ASender: TObject);
+    /// <summary>Setzt Bild und Hinweis des Symbols im Infobereich nach dem Gesamtzustand der Server.</summary>
     procedure UpdateTray;
+    /// <summary>Füllt das Kontextmenü des Symbols mit je einem Eintrag pro laufendem Server.</summary>
     procedure FillTrayMenu(ASender: TObject);
+    /// <summary>Beendet nach Rückfrage alle laufenden Server.</summary>
     procedure StopAllClick(ASender: TObject);
+    /// <summary>Öffnet den Protokollordner (legt ihn bei Bedarf an).</summary>
     procedure OpenLogFolderClick(ASender: TObject);
+    /// <summary>Leert den Index-Cache und meldet, wie viel entfernt wurde.</summary>
     procedure ClearCacheClick(ASender: TObject);
+    /// <summary>Zeigt das Fenster aus dem Infobereich.</summary>
     procedure OpenWindowClick(ASender: TObject);
+    /// <summary>Zeigt das Fenster und wählt den Server des Menüeintrags.</summary>
     procedure ServerItemClick(ASender: TObject);
+    /// <summary>Schaltet das Symbol im Infobereich ein oder aus und speichert die Einstellung.</summary>
     procedure ToggleTrayIconClick(ASender: TObject);
+    /// <summary>Schaltet den Start mit Windows ein oder aus und speichert die Einstellung.</summary>
     procedure ToggleAutostartClick(ASender: TObject);
+    /// <summary>Beendet das Programm statt es in den Infobereich zu legen.</summary>
     procedure QuitClick(ASender: TObject);
+    /// <summary>Beim Beenden nach Rückfrage, solange Läufe laufen; mit Symbol im Infobereich verbirgt Schließen das
+    /// Fenster nur.</summary>
     procedure FormCloseQuery(ASender: TObject; var ACanClose: Boolean);
+    /// <summary>Speichert die Einstellungen samt Stand des Reiters „Prüfen“; meldet einen Fehler.</summary>
     procedure SaveSettings;
+    /// <summary>Trägt den Start mit Windows ein oder aus; meldet einen Fehler.</summary>
     procedure ApplyAutostart(AEnabled: Boolean);
+    /// <summary>Ja/Nein-Rückfrage mit AText; True bei Ja.</summary>
     function Confirm(const AText: string): Boolean;
+    /// <summary>Hinweis AText in einem Meldungsfenster.</summary>
     procedure Inform(const AText: string);
   protected
     procedure CreateParams(var AParams: TCreateParams); override;

@@ -1,9 +1,11 @@
-﻿unit Adapters.Lsp.Sbom;
-
-// Host-Adapter zwischen dem Befehl atlas.server.sbom (Lsp.ProjectSbom, #3617) und dem Host: bildet die Stückliste wie
-// --sbom (TCoreSbom) mit den Einstellungen des geladenen Projekts und sucht die Befunde an den Bibliotheken
-// (Atlas.Common.Sbom.Problems) nach sbom.licenses.deny und .review. Erzeugt nur in Shell.* und in Tests; kennt nur den
-// Befehl und den Host.
+﻿/// <summary>Adapter zwischen atlas.server.sbom und dem Host: Stückliste wie --sbom mit den Befunden an den
+/// Bibliotheken.</summary>
+/// <remarks>
+/// Host-Adapter zwischen dem Befehl atlas.server.sbom (Lsp.ProjectSbom, #3617) und dem Host: bildet die Stückliste wie
+/// --sbom (TCoreSbom) mit den Einstellungen des geladenen Projekts und sucht die Befunde an den Bibliotheken
+/// (Atlas.Common.Sbom.Problems) nach sbom.licenses.deny und .review. Erzeugt nur in Shell.* und in Tests; kennt nur den
+/// Befehl und den Host.</remarks>
+unit Adapters.Lsp.Sbom;
 
 interface
 

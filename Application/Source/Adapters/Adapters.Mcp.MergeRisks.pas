@@ -1,8 +1,10 @@
-﻿unit Adapters.Mcp.MergeRisks;
-
-// Host-Adapter zwischen Mcp und dem Host: get_merge_risks (#3637) fragt über IMcpMergeRisks, der Host führt probeweise
-// mit Git zusammen (TMergeRisks) und prüft jeden Stand mit der Prüfung aus Mcp. Erzeugt nur in Shell.* und in Tests;
-// kennt nur den Mcp-Contract und den Host.
+﻿/// <summary>Adapter zwischen Mcp und dem Host: get_merge_risks führt probeweise mit Git zusammen und prüft jeden
+/// Stand.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Mcp und dem Host: get_merge_risks (#3637) fragt über IMcpMergeRisks, der Host führt probeweise
+/// mit Git zusammen (TMergeRisks) und prüft jeden Stand mit der Prüfung aus Mcp. Erzeugt nur in Shell.* und in Tests;
+/// kennt nur den Mcp-Contract und den Host.</remarks>
+unit Adapters.Mcp.MergeRisks;
 
 interface
 
@@ -15,9 +17,11 @@ type
   private
     FGit: TCheckCiGit;
   public
+    /// <summary>Adapter um den Git-Zugang AGit.</summary>
     constructor Create(const AGit: TCheckCiGit);
     /// <summary>Neuer Adapter als Interface (ohne Leck bei direkter Übergabe).</summary>
     class function New(const AGit: TCheckCiGit): IMcpMergeRisks; static;
+    /// <inheritdoc/>
     function Run(const AQuery: TMcpMergeRiskQuery; const ACheck: TMcpMergeRiskCheck; out AFailed: Boolean): string;
   end;
 

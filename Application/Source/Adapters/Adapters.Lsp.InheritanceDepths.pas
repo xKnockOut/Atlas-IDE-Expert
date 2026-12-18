@@ -1,8 +1,10 @@
-﻿unit Adapters.Lsp.InheritanceDepths;
-
-// Host-Adapter zwischen Rules und Lsp: Code Lens und atlas.server.metrics zeigen die Vererbungstiefe (#980) über
-// ILspInheritanceDepths; gerechnet wird sie wie bei der Regel metric-inheritance-depth über IRuleInheritanceDepths.
-// Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts.
+﻿/// <summary>Adapter zwischen Rules und Lsp: Vererbungstiefe für Code Lens und atlas.server.metrics aus den
+/// Prüfregeln.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Rules und Lsp: Code Lens und atlas.server.metrics zeigen die Vererbungstiefe (#980) über
+/// ILspInheritanceDepths; gerechnet wird sie wie bei der Regel metric-inheritance-depth über IRuleInheritanceDepths.
+/// Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts.</remarks>
+unit Adapters.Lsp.InheritanceDepths;
 
 interface
 
@@ -18,7 +20,9 @@ type
   private
     FDepths: IRuleInheritanceDepths;
   public
+    /// <summary>Adapter um die Berechnung ADepths der Prüfregeln; nil liefert keine Tiefen.</summary>
     constructor Create(const ADepths: IRuleInheritanceDepths);
+    /// <inheritdoc/>
     function Depths(const AFileName, AText: string; const AIndex: ISymbolIndex): TArray<TStructureMetrics>;
     /// <summary>Adapter über ADepths; nil ohne.</summary>
     class function Wrap(const ADepths: IRuleInheritanceDepths): ILspInheritanceDepths; static;

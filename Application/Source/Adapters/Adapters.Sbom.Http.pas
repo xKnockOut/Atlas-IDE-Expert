@@ -1,9 +1,10 @@
-﻿unit Adapters.Sbom.Http;
-
-// Host-Adapter für den Netzzugriff des Abgleichs mit OSV.dev (#3616): ISbomHttp über curl, gestartet mit dem
-// Prozessläufer der Versionsverwaltung. curl liegt unter Windows 10 und neuer in System32 und unter Linux fast immer
-// bereit, beachtet HTTPS_PROXY und die Zertifikate des Systems; der Server braucht so keinen eigenen HTTP-Stapel
-// (auch nicht unter Free Pascal). Erzeugt nur in Shell.* und in Tests.
+﻿/// <summary>Netzzugriff des Abgleichs mit OSV.dev (ISbomHttp) über curl.</summary>
+/// <remarks>
+/// Host-Adapter für den Netzzugriff des Abgleichs mit OSV.dev (#3616): ISbomHttp über curl, gestartet mit dem
+/// Prozessläufer der Versionsverwaltung. curl liegt unter Windows 10 und neuer in System32 und unter Linux fast immer
+/// bereit, beachtet HTTPS_PROXY und die Zertifikate des Systems; der Server braucht so keinen eigenen HTTP-Stapel
+/// (auch nicht unter Free Pascal). Erzeugt nur in Shell.* und in Tests.</remarks>
+unit Adapters.Sbom.Http;
 
 interface
 
@@ -22,6 +23,7 @@ type
     constructor Create(const ARunner: IAtlasVcsRunner; const ACurl: string; ATimeoutSeconds: Integer);
     /// <summary>Neuer Zugriff als Interface; curl aus PATH (unter Windows auch aus System32).</summary>
     class function New(const ARunner: IAtlasVcsRunner; ATimeoutSeconds: Integer): ISbomHttp; static;
+    /// <inheritdoc/>
     function Post(const AUrl, ABody: string; out AResponse, AError: string): Boolean;
   end;
 

@@ -1,18 +1,20 @@
-﻿unit Core.CheckCi.Plan;
-
-// Host-Rolle Core: Plan von --check-ci und check_ci (#3854) aus den Änderungen seit einem Stand, ohne Prozesse.
-//
-// Welche Plugin-Packages geprüft werden und welche Treffer zählen, folgt Tools/Linux/Check-PluginPackages.sh
-// (betroffene_packages), damit das Ergebnis dem der CI-Jobs "pruefen (k/3)" gleicht:
-//  - Dateien unter Packages/Atlas.IDE.<Package>/: das Package wird geprüft, es zählen nur Treffer in geänderten
-//    Dateien; ändert sich atlas.json oder atlas-baseline.json des Packages, zählen dort alle Treffer.
-//  - Doku, Changelog-Fragmente, Workflows, Markdown im Wurzelordner, Tools/ außer Tools/Linux/, die gemeinsamen
-//    Quellen (Atlas.Common, Atlas.Text, Atlas.Windows, Atlas.Linux), Application und Tests: kein Plugin-Package.
-//  - Alles andere: alle Packages, alle Treffer.
-// Welche Prüfskripte (Tools/Check-*.ps1) der Aufrufer danach noch ausführen soll, steht in der Tabelle
-// Tools/CI/check-ci.json: je Skript die Arten von Änderungen, nach denen es nötig ist (TCheckCiKind), dazu
-// Lösungshinweise je Regel. Erzeugte Dateien (#3855), die ein Pull Request nicht ändern darf, nennt
-// Tools/CI/generated-files.json (dieselbe Quelle wie Tools/Check-GeneratedUntouched.ps1 und get_generated_files).
+﻿/// <summary>Plan von --check-ci und check_ci aus den Änderungen seit einem Stand, ohne Prozesse.</summary>
+/// <remarks>
+/// Host-Rolle Core: Plan von --check-ci und check_ci (#3854) aus den Änderungen seit einem Stand, ohne Prozesse.
+///
+/// Welche Plugin-Packages geprüft werden und welche Treffer zählen, folgt Tools/Linux/Check-PluginPackages.sh
+/// (betroffene_packages), damit das Ergebnis dem der CI-Jobs "pruefen (k/3)" gleicht:
+///  - Dateien unter Packages/Atlas.IDE.&lt;Package&gt;/: das Package wird geprüft, es zählen nur Treffer in geänderten
+///    Dateien; ändert sich atlas.json oder atlas-baseline.json des Packages, zählen dort alle Treffer.
+///  - Doku, Changelog-Fragmente, Workflows, Markdown im Wurzelordner, Tools/ außer Tools/Linux/, die gemeinsamen
+///    Quellen (Atlas.Common, Atlas.Text, Atlas.Windows, Atlas.Linux), Application und Tests: kein Plugin-Package.
+///  - Alles andere: alle Packages, alle Treffer.
+/// Welche Prüfskripte (Tools/Check-*.ps1) der Aufrufer danach noch ausführen soll, steht in der Tabelle
+/// Tools/CI/check-ci.json: je Skript die Arten von Änderungen, nach denen es nötig ist (TCheckCiKind), dazu
+/// Lösungshinweise je Regel. Erzeugte Dateien (#3855), die ein Pull Request nicht ändern darf, nennt
+/// Tools/CI/generated-files.json (dieselbe Quelle wie Tools/Check-GeneratedUntouched.ps1 und get_generated_files).
+/// </remarks>
+unit Core.CheckCi.Plan;
 
 interface
 

@@ -1,7 +1,9 @@
-﻿unit Core.Workspace.Listings;
-
-// Host-Rolle Core: Ordnerlisten und Dateizugriffe für Unit-Suche und Indexaufbau der Arbeitsbereiche.
-// Die Listen der .pas- und .dcu-Dateien je Ordner teilen sich alle Projekte des Servers.
+﻿/// <summary>Ordnerlisten und Dateizugriffe für Unit-Suche und Indexaufbau, geteilt von allen Projekten des
+/// Servers.</summary>
+/// <remarks>
+/// Host-Rolle Core: Ordnerlisten und Dateizugriffe für Unit-Suche und Indexaufbau der Arbeitsbereiche.
+/// Die Listen der .pas- und .dcu-Dateien je Ordner teilen sich alle Projekte des Servers.</remarks>
+unit Core.Workspace.Listings;
 
 interface
 
@@ -23,14 +25,20 @@ type
   private
     class var FLock: TObject;
     class var FListings: TDictionary<string, TListing>;
+    /// <summary>Gemerkte Liste zu AKey in AFiles; False, wenn es keine gibt oder der Ordner den Stand AStamp nicht mehr
+    /// hat.</summary>
     class function Cached(const AKey: string; AStamp: TDateTime; out AFiles: TArray<string>): Boolean; static;
   public
+    /// <summary>Legt Sperre und Zwischenspeicher an.</summary>
     class constructor Create;
+    /// <summary>Gibt Sperre und Zwischenspeicher frei.</summary>
     class destructor Destroy;
     /// <summary>.pas-Dateien des Ordners.</summary>
     class function List(AFolder: string): TArray<string>; static;
     /// <summary>.pas- und .dcu-Dateien des Ordners.</summary>
     class function ListUnitFiles(AFolder: string): TArray<string>; static;
+    /// <summary>Dateien in AFolder nach APattern, gemerkt bis zur nächsten Änderung des Ordners; leer ohne
+    /// Ordner.</summary>
     class function Listed(const AFolder, APattern: string): TArray<string>; static;
     /// <summary>Leert die Listen. Für Tests: Je Testordner bliebe sonst ein Eintrag bis Programmende.</summary>
     class procedure Clear; static;
@@ -48,18 +56,23 @@ type
     class function Folders(AFolder: string): TArray<string>; static;
     /// <summary>.pas-Dateien von AFolder, ungeteilt (#648: alle Units der Such- und Bibliothekspfade).</summary>
     class function PasFiles(const AFolder: string): TArray<string>; static;
+    /// <summary>True, wenn die Datei AFileName existiert.</summary>
     class function Exists(AFileName: string): Boolean; static;
     /// <summary>Änderungszeit (UTC) und Größe der Datei (#2624); False, wenn sie fehlt oder nicht lesbar ist.
     /// </summary>
     class function Stat(const AFileName: string; out AStamp: TDateTime; out ASize: Int64): Boolean; static;
     /// <summary>Text der Datei in ihrer Kodierung; False, wenn sie fehlt oder nicht lesbar ist.</summary>
     class function ReadText(const AFileName: string; out AText: string): Boolean; static;
-    // Als Rückrufe: Free Pascal bricht beim Zuweisen statischer Klassenmethoden einer anderen Unit an
-    // Methodenreferenzen intern ab (EListError); eine anonyme Methode je Rückruf umgeht das.
+    /// <summary>Unterordner eines Ordners als Funktion; eine anonyme Methode je Rückruf statt einer Methodenreferenz,
+    /// weil der Compiler diese intern abbricht (EListError).</summary>
     class function FoldersFunc: TFunc<string, TArray<string>>; static;
+    /// <summary>.pas-Dateien eines Ordners als Funktion.</summary>
     class function PasFilesFunc: TIndexListUnits; static;
+    /// <summary>Exists als Funktion.</summary>
     class function ExistsFunc: TFunc<string, Boolean>; static;
+    /// <summary>ReadText als Funktion.</summary>
     class function ReadTextFunc: TUnitLookupReadText; static;
+    /// <summary>Stat als Funktion.</summary>
     class function StatFunc: TUnitLookupFileStat; static;
   end;
 

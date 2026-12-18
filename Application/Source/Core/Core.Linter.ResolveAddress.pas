@@ -1,10 +1,13 @@
-﻿unit Core.Linter.ResolveAddress;
-
-// Host-Rolle Core: --resolve-address "<Meldung oder Adresse>" --map <Datei> [--base <Ladeadresse>] (#3856). Ordnet
-// die Absturzadresse einer Delphi-Meldung („Exception ERangeError in Modul X.bpl bei 0089CDC2“) über die Map-Datei
-// Segment, Offset, Routine und Zeile zu und nennt bei ERangeError/EIntOverflow die Laufzeitprüfung
-// (Atlas.Common.Diagnostics.CrashAddress). Ausgabe auf stdout bzw. in --output; Exit-Code 0, 3 bei Aufruffehlern.
-// Nur lesend.
+﻿/// <summary>--resolve-address: ordnet die Absturzadresse einer Delphi-Meldung mit der Map-Datei einer Quelltextzeile
+/// zu.</summary>
+/// <remarks>
+/// Host-Rolle Core: --resolve-address "&lt;Meldung oder Adresse&gt;" --map &lt;Datei&gt; [--base &lt;Ladeadresse&gt;]
+/// (#3856). Ordnet
+/// die Absturzadresse einer Delphi-Meldung („Exception ERangeError in Modul X.bpl bei 0089CDC2“) über die Map-Datei
+/// Segment, Offset, Routine und Zeile zu und nennt bei ERangeError/EIntOverflow die Laufzeitprüfung
+/// (Atlas.Common.Diagnostics.CrashAddress). Ausgabe auf stdout bzw. in --output; Exit-Code 0, 3 bei Aufruffehlern.
+/// Nur lesend.</remarks>
+unit Core.Linter.ResolveAddress;
 
 interface
 

@@ -1,8 +1,9 @@
-﻿unit Core.Linter.Output;
-
-// Host-Rolle Core: Ausgabe des Linter-Modus (#95). Das Ergebnis geht nach --output oder auf stdout,
-// Meldungen zum Ablauf auf stderr; das Zeitprofil (#1356) in seine Datei oder auf stderr, anonym mit name#N
-// statt Unit-Namen (#1478), mit --log-names im Klartext; die erste Zeile bzw. "anonymized" sagt, welches.
+﻿/// <summary>Ausgabe des Linter-Modus: Ergebnis nach --output oder stdout, Meldungen auf stderr.</summary>
+/// <remarks>
+/// Host-Rolle Core: Ausgabe des Linter-Modus (#95). Das Ergebnis geht nach --output oder auf stdout,
+/// Meldungen zum Ablauf auf stderr; das Zeitprofil (#1356) in seine Datei oder auf stderr, anonym mit name#N
+/// statt Unit-Namen (#1478), mit --log-names im Klartext; die erste Zeile bzw. "anonymized" sagt, welches.</remarks>
+unit Core.Linter.Output;
 
 interface
 

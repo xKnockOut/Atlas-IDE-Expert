@@ -1,21 +1,22 @@
-﻿unit Core.Hotspots;
-
-// Host-Rolle Core: Versionsverwaltung für die Hotspots (#1354). Setzt
-// IHotspotVcs mit git bzw. svn über IAtlasVcsRunner um (wie die
-// Zeilenhistorie im Plugin, Atlas.Core.VersionControl.*); die Ausgaben zerlegt
-// THotspotHistory.
-//
-//   Wahl:     nächstliegende Arbeitskopie nach vcs.provider, Programme aus
-//             vcs.git.path bzw. vcs.svn.path (#1285, wie --changed).
-//   Stand:    git rev-parse HEAD bzw. svn info --show-item revision -r HEAD
-//   Verlauf:  git log --numstat … bzw. svn log -v --xml -r HEAD:{Datum}
-//   Methode:  IAtlasVcsLineHistory.LineHistory (git log -L bzw. svn log
-//             --diff, rückwärts verfolgt), gefiltert auf den Zeitraum
-//   Damals:   git rev-list -1 --before=… HEAD und git show <Commit>:<Pfad>
-//             bzw. svn cat ^/<Pfad>@{Datum}
-//
-// Alle Aufrufe ohne Rückfrage (Prozessläufer), mit Zeitlimit; der Server ist
-// kein Fenster und darf auch im Hauptthread warten.
+﻿/// <summary>Versionsverwaltung für die Hotspots: IHotspotVcs mit git bzw. svn.</summary>
+/// <remarks>
+/// Host-Rolle Core: Versionsverwaltung für die Hotspots (#1354). Setzt
+/// IHotspotVcs mit git bzw. svn über IAtlasVcsRunner um (wie die
+/// Zeilenhistorie im Plugin, Atlas.Core.VersionControl.*); die Ausgaben zerlegt
+/// THotspotHistory.
+///
+///   Wahl:     nächstliegende Arbeitskopie nach vcs.provider, Programme aus
+///             vcs.git.path bzw. vcs.svn.path (#1285, wie --changed).
+///   Stand:    git rev-parse HEAD bzw. svn info --show-item revision -r HEAD
+///   Verlauf:  git log --numstat … bzw. svn log -v --xml -r HEAD:{Datum}
+///   Methode:  IAtlasVcsLineHistory.LineHistory (git log -L bzw. svn log
+///             --diff, rückwärts verfolgt), gefiltert auf den Zeitraum
+///   Damals:   git rev-list -1 --before=… HEAD und git show &lt;Commit&gt;:&lt;Pfad&gt;
+///             bzw. svn cat ^/&lt;Pfad&gt;@{Datum}
+///
+/// Alle Aufrufe ohne Rückfrage (Prozessläufer), mit Zeitlimit; der Server ist
+/// kein Fenster und darf auch im Hauptthread warten.</remarks>
+unit Core.Hotspots;
 
 interface
 
@@ -40,17 +41,24 @@ type
     FTimeoutMs: Cardinal;
     /// <summary>SVN: Pfad der Arbeitskopie im Repository wie "/trunk" ('' bis zur ersten Abfrage).</summary>
     FPrefix: string;
+    /// <summary>Führt das Programm der Versionsverwaltung mit AArguments aus; True mit der Ausgabe in AText, sonst
+    /// AError.</summary>
     function Run(const AArguments: TArray<string>; ATimeoutMs: Cardinal; out AText, AError: string): Boolean;
       overload;
     /// <summary>Wie oben mit dem Exit-Code (-1, wenn der Prozess nicht regulär endete) und stderr. stderr nennt
     /// Pfade und gehört weder in AError noch ins Protokoll; nur zum Erkennen fester Fehlerkennungen.</summary>
     function Run(const AArguments: TArray<string>; ATimeoutMs: Cardinal; out AText, AError: string;
       out AExitCode: Integer; out AErrorText: string): Boolean; overload;
+    /// <summary>Pfad der Arbeitskopie im SVN-Repository in APrefix (einmal ermittelt); False mit AError.</summary>
     function SvnPrefix(out APrefix, AError: string): Boolean;
   private
+    /// <summary>Text von AFileName im letzten Commit vor ADate aus Git.</summary>
     function GitTextAt(const AFileName: string; ADate: TDateTime; out AText: string): THotspotTextState;
+    /// <summary>Text von AFileName in der letzten Revision vor ADate aus SVN.</summary>
     function SvnTextAt(const AFileName: string; ADate: TDateTime; out AText: string): THotspotTextState;
   public
+    /// <summary>Zugang der Art AKind zur Arbeitskopie ARoot mit dem Programm AExecutable über ARunner, Zeilenhistorie
+    /// aus ALines, Zeitlimit ATimeoutMs je Aufruf.</summary>
     constructor Create(AKind: THotspotVcsKind; const ARoot, AExecutable: string; const ARunner: IAtlasVcsRunner;
       const ALines: IAtlasVcsLineHistory; ATimeoutMs: Cardinal);
     /// <summary>Versionsverwaltung für AFolder nach vcs.* in ASettings; False mit AError ohne Arbeitskopie, bei
@@ -58,12 +66,18 @@ type
     /// </summary>
     class function Detect(const AAccess: TCoreVcsAccess; const AFolder: string; const ASettings: TServerSettings;
       out AVcs: IHotspotVcs; out AError: string): Boolean;
+    /// <inheritdoc/>
     function Kind: THotspotVcsKind;
+    /// <inheritdoc/>
     function Root: string;
+    /// <inheritdoc/>
     function Head: string;
+    /// <inheritdoc/>
     function Log(ASince: TDateTime; out ACommits: TArray<THotspotCommit>; out AError: string): Boolean;
+    /// <inheritdoc/>
     function LineLog(const AFileName: string; AFirstLine, ALastLine: Integer; ASince: TDateTime;
       out ACommits: TArray<THotspotLineCommit>): Boolean;
+    /// <inheritdoc/>
     function TextAt(const AFileName: string; ADate: TDateTime; out AText: string): THotspotTextState;
   end;
 

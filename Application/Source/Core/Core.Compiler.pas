@@ -1,14 +1,15 @@
-﻿unit Core.Compiler;
-
-// Host-Rolle Core: Kompilieren ohne Kommandozeilen-Compiler (#261).
-// - TCoreCompilerEditions erkennt je BDS-Wurzel und Version vorher, ob
-//   dcc32/dcc64 da und nutzbar ist (Probelauf ohne Argumente, Lizenztext der
-//   Starter bzw. Community Edition), und merkt sich das in
-//   %LOCALAPPDATA%\Atlas\compiler-editions.json (Atlas.Common.Compiler.Edition).
-// Ohne nutzbaren Kommandozeilen-Compiler baut eine laufende RAD Studio mit
-// Atlas (Werkzeug build_project), keine eigene Bau-IDE (#1904).
-// Der Prozess kommt von außen, damit die Tests ohne
-// Windows laufen.
+﻿/// <summary>Kompilieren ohne Kommandozeilen-Compiler: Edition je Installation erkennen und Compilerläufe.</summary>
+/// <remarks>
+/// Host-Rolle Core: Kompilieren ohne Kommandozeilen-Compiler (#261).
+/// - TCoreCompilerEditions erkennt je BDS-Wurzel und Version vorher, ob
+///   dcc32/dcc64 da und nutzbar ist (Probelauf ohne Argumente, Lizenztext der
+///   Starter bzw. Community Edition), und merkt sich das in
+///   %LOCALAPPDATA%\Atlas\compiler-editions.json (Atlas.Common.Compiler.Edition).
+/// Ohne nutzbaren Kommandozeilen-Compiler baut eine laufende RAD Studio mit
+/// Atlas (Werkzeug build_project), keine eigene Bau-IDE (#1904).
+/// Der Prozess kommt von außen, damit die Tests ohne
+/// Windows laufen.</remarks>
+unit Core.Compiler;
 
 interface
 
@@ -45,8 +46,12 @@ type
     FLock: TObject;
     FCache: TCompilerEditionCache;
     FLoaded: Boolean;
+    /// <summary>Liest den Cache beim ersten Zugriff aus seiner Datei, wenn es sie gibt.</summary>
     procedure EnsureLoaded;
+    /// <summary>Schreibt den Cache in seine Datei; ein Fehler beim Schreiben bleibt ohne Folgen.</summary>
     procedure Save;
+    /// <summary>Merkt die Edition AEdition für die BDS-Wurzel ABdsRoot in Version AVersion mit dem Stand
+    /// AStamp.</summary>
     procedure Store(const ABdsRoot, AVersion, AStamp: string; AEdition: TCompilerEdition);
   public
     /// <summary>AFileName: Ablage des Zwischenspeichers ('' = nur im Speicher).</summary>

@@ -1,8 +1,9 @@
-﻿unit Adapters.Lsp.RuleCatalog;
-
-// Host-Adapter zwischen Rules und Lsp: Befunde und Vervollständigung des Sprachservers fragen ILspRuleCatalog; die
-// Angaben liefert der Regelkatalog über IRuleCatalogInfo. Erzeugt nur in Shell.Composition.*; kennt nur die beiden
-// Contracts.
+﻿/// <summary>Adapter zwischen Rules und Lsp: Angaben aus dem Regelkatalog für Befunde und Vervollständigung.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Rules und Lsp: Befunde und Vervollständigung des Sprachservers fragen ILspRuleCatalog; die
+/// Angaben liefert der Regelkatalog über IRuleCatalogInfo. Erzeugt nur in Shell.Composition.*; kennt nur die beiden
+/// Contracts.</remarks>
+unit Adapters.Lsp.RuleCatalog;
 
 interface
 
@@ -17,10 +18,15 @@ type
   private
     FCatalog: IRuleCatalogInfo;
   public
+    /// <summary>Adapter um die Katalogangaben ACatalog der Prüfregeln.</summary>
     constructor Create(const ACatalog: IRuleCatalogInfo);
+    /// <inheritdoc/>
     function RuleIds: TArray<string>;
+    /// <inheritdoc/>
     function TryDescribe(const ARuleId: string; out AFacts: TLspRuleFacts): Boolean;
+    /// <inheritdoc/>
     function HelpUri(const ARuleId: string): string;
+    /// <inheritdoc/>
     function StruckThrough(const AFinding: TRuleFinding): Boolean;
     /// <summary>Adapter über ACatalog; nil ohne.</summary>
     class function Wrap(const ACatalog: IRuleCatalogInfo): ILspRuleCatalog; static;

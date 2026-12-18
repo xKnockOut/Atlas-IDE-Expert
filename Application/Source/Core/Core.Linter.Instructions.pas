@@ -1,9 +1,10 @@
-﻿unit Core.Linter.Instructions;
-
-// Host-Rolle Core: --write-instructions und --check-instructions (#2615), Anweisungsdateien für KI-Assistenten
-// ohne Editor. Ordner aus --check (Standard: aktueller Ordner), atlas.json darin oder darüber wie bei --check. Je
-// Datei eine Zeile auf stderr. Exit-Code: --check-instructions 1, wenn ein Abschnitt fehlt oder veraltet ist;
-// --write-instructions 3, wenn eine Datei nicht geschrieben werden konnte; sonst 0.
+﻿/// <summary>--write-instructions und --check-instructions: Anweisungsdateien für KI-Assistenten ohne Editor.</summary>
+/// <remarks>
+/// Host-Rolle Core: --write-instructions und --check-instructions (#2615), Anweisungsdateien für KI-Assistenten
+/// ohne Editor. Ordner aus --check (Standard: aktueller Ordner), atlas.json darin oder darüber wie bei --check. Je
+/// Datei eine Zeile auf stderr. Exit-Code: --check-instructions 1, wenn ein Abschnitt fehlt oder veraltet ist;
+/// --write-instructions 3, wenn eine Datei nicht geschrieben werden konnte; sonst 0.</remarks>
+unit Core.Linter.Instructions;
 
 interface
 
@@ -14,6 +15,7 @@ uses
 type
   TLinterInstructions = class
   public
+    /// <summary>Schreibt bzw. prüft die Anweisungsdateien im Ordner aus AOptions; Exit-Code.</summary>
     class function Run(const AOptions: TCommandLineOptions; const AHost: TCoreLinterHost): Integer; static;
   end;
 

@@ -1,11 +1,12 @@
-﻿unit Core.Linter.BaselineRun;
-
-// Host-Rolle Core: --baseline-report und --prune-baseline (#2606), die Baseline statt der Treffer. Der Lauf prüft
-// nur die Dateien mit Einträgen und ordnet deren Treffer der Baseline zu (IRuleBaseline.Classify): Unchanged ist ein
-// Eintrag mit Treffer, Absent ein Eintrag ohne Treffer (Code geändert, Regel abgeschaltet, Datei weg). Daraus macht
-// --baseline-report den Bericht (TBaselineReport: je Regel, Datei und Routine, davon automatisch behebbar wie bei
-// --fix, ohne etwas zu ändern); --prune-baseline entfernt genau die Einträge ohne Treffer und lässt alles andere
-// unverändert (TRuleBaseline.Prune). Ohne Baseline scheitern beide mit einer Meldung.
+﻿/// <summary>--baseline-report und --prune-baseline: die Baseline statt der Treffer.</summary>
+/// <remarks>
+/// Host-Rolle Core: --baseline-report und --prune-baseline (#2606), die Baseline statt der Treffer. Der Lauf prüft
+/// nur die Dateien mit Einträgen und ordnet deren Treffer der Baseline zu (IRuleBaseline.Classify): Unchanged ist ein
+/// Eintrag mit Treffer, Absent ein Eintrag ohne Treffer (Code geändert, Regel abgeschaltet, Datei weg). Daraus macht
+/// --baseline-report den Bericht (TBaselineReport: je Regel, Datei und Routine, davon automatisch behebbar wie bei
+/// --fix, ohne etwas zu ändern); --prune-baseline entfernt genau die Einträge ohne Treffer und lässt alles andere
+/// unverändert (TRuleBaseline.Prune). Ohne Baseline scheitern beide mit einer Meldung.</remarks>
+unit Core.Linter.BaselineRun;
 
 interface
 
@@ -31,11 +32,18 @@ type
     FRemove: TList<TBaselineEntry>;
     /// <summary>Dateien, die der Lauf geprüft hat (klein, mit "/").</summary>
     FChecked: TDictionary<string, Boolean>;
+    /// <summary>Lauf mit den Optionen AOptions über die Baseline ABaseline aus ABaselinePath, gefiltert mit
+    /// AFilter.</summary>
     constructor Create(const AOptions: TCommandLineOptions; const ABaseline: IRuleBaseline;
       const ABaselinePath: string; const AFilter: TFindingFilter; const AFixOptions: TBulkFixOptions);
+    /// <summary>Übernimmt die Zuordnung AMarks der Datei APath in Bericht und Liste der zu entfernenden
+    /// Einträge.</summary>
     procedure Take(const APath: string; const AMarks: TArray<TBaselineMark>);
+    /// <summary>Übernimmt die Einträge von Dateien unter ARoot, die es nicht mehr gibt, als zu entfernen.</summary>
     procedure AddMissingFiles(const ARoot: string);
+    /// <summary>Entfernt die überholten Einträge aus der Baseline-Datei; Exit-Code.</summary>
     function Prune: Integer;
+    /// <summary>Schreibt den Bericht über die Baseline; Exit-Code.</summary>
     function Report: Integer;
   public
     destructor Destroy; override;

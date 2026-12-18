@@ -1,9 +1,10 @@
-﻿unit Adapters.Mcp.BulkFix;
-
-// Host-Adapter zwischen Mcp und Rules: fix_findings holt die Sammelkorrektur über IMcpBulkFix, Rules bietet sie über
-// IRuleBulkFix an. Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts. Andere Dateien, die eine Datei
-// mit ändert (.dproj zur .dpr), werden eigene Einträge vor ihr (ohne Diff, der steht bei der Datei): Die
-// Projektdatei kommt so vor der .dpr an die Reihe, wie beim Anwenden im Plugin.
+﻿/// <summary>Adapter zwischen Mcp und Rules: fix_findings holt die Sammelkorrektur der Prüfregeln.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Mcp und Rules: fix_findings holt die Sammelkorrektur über IMcpBulkFix, Rules bietet sie über
+/// IRuleBulkFix an. Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts. Andere Dateien, die eine Datei
+/// mit ändert (.dproj zur .dpr), werden eigene Einträge vor ihr (ohne Diff, der steht bei der Datei): Die
+/// Projektdatei kommt so vor der .dpr an die Reihe, wie beim Anwenden im Plugin.</remarks>
+unit Adapters.Mcp.BulkFix;
 
 interface
 
@@ -17,7 +18,9 @@ type
   private
     FBulkFix: IRuleBulkFix;
   public
+    /// <summary>Adapter um die Sammelkorrektur ABulkFix der Prüfregeln.</summary>
     constructor Create(const ABulkFix: IRuleBulkFix);
+    /// <inheritdoc/>
     function Run(const AFiles: TArray<TMcpFixInput>; const AFixRules: TArray<string>; const AMinConfidence: string;
       const ASettings: TServerSettings; out ARun: TMcpFixRun; out AError: string): Boolean;
   end;

@@ -1,11 +1,13 @@
-﻿unit Core.DocServe.Pages;
-
-// Host-Rolle Core: HTML-Seiten des Doku-Servers (--doc-serve, #2429) aus dem JSON des Doku-Modells
-// (Atlas.Common.DocBrowser.Model). Rahmen mit Suchfeld und Units links, Übersicht, Seiten zu Unit, Typ und Mitglied,
-// Suche. Helles und dunkles Farbschema nach dem System. Adressen: /doc/<Unit>[/<Typ>[/<Mitglied>]].
-// Der Baum links steht flach (nach Projekt) und nach Ordnern (#3885, TDocFolders wie im Fenster „Atlas-Doku“) in der
-// Seite; zwei Schalter über dem Baum wählen die Ordneransicht und „Nur undokumentiert“ (Vollständiges trägt die Klasse
-// "done") und merken die Wahl im localStorage. Das ist das einzige Skript; ohne Skript bleibt der Baum flach.
+﻿/// <summary>HTML-Seiten des Doku-Servers (--doc-serve) aus dem JSON des Doku-Modells.</summary>
+/// <remarks>
+/// Host-Rolle Core: HTML-Seiten des Doku-Servers (--doc-serve, #2429) aus dem JSON des Doku-Modells
+/// (Atlas.Common.DocBrowser.Model). Rahmen mit Suchfeld und Units links, Übersicht, Seiten zu Unit, Typ und Mitglied,
+/// Suche. Helles und dunkles Farbschema nach dem System. Adressen: /doc/&lt;Unit&gt;[/&lt;Typ&gt;[/&lt;Mitglied&gt;]].
+/// Der Baum links steht flach (nach Projekt) und nach Ordnern (#3885, TDocFolders wie im Fenster „Atlas-Doku“) in der
+/// Seite; zwei Schalter über dem Baum wählen die Ordneransicht und „Nur undokumentiert“ (Vollständiges trägt die Klasse
+/// "done") und merken die Wahl im localStorage. Das ist das einzige Skript; ohne Skript bleibt der Baum flach.
+/// </remarks>
+unit Core.DocServe.Pages;
 
 interface
 

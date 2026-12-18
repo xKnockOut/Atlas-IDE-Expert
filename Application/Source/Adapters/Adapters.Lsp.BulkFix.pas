@@ -1,7 +1,8 @@
-﻿unit Adapters.Lsp.BulkFix;
-
-// Host-Adapter zwischen Rules und Lsp: atlas.server.fixFindings fragt ILspBulkFix; die Sammelkorrektur liefern die
-// Prüfregeln über IRuleWorkspaceBulkFix. Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts.
+﻿/// <summary>Adapter zwischen Rules und Lsp: atlas.server.fixFindings holt die Sammelkorrektur der Prüfregeln.</summary>
+/// <remarks>
+/// Host-Adapter zwischen Rules und Lsp: atlas.server.fixFindings fragt ILspBulkFix; die Sammelkorrektur liefern die
+/// Prüfregeln über IRuleWorkspaceBulkFix. Erzeugt nur in Shell.Composition.*; kennt nur die beiden Contracts.</remarks>
+unit Adapters.Lsp.BulkFix;
 
 interface
 
@@ -15,7 +16,9 @@ type
   private
     FBulkFix: IRuleWorkspaceBulkFix;
   public
+    /// <summary>Adapter um die Sammelkorrektur ABulkFix der Prüfregeln.</summary>
     constructor Create(const ABulkFix: IRuleWorkspaceBulkFix);
+    /// <inheritdoc/>
     function Run(const AFileNames: TArray<string>; const AFixRules: TArray<string>; const AMinConfidence: string;
       AIgnoreBaseline: Boolean; out ARun: TLspBulkFixRun; out AError: string): Boolean;
     /// <summary>Adapter über ABulkFix; nil ohne.</summary>
