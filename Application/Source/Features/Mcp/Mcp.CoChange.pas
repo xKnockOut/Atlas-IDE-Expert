@@ -37,7 +37,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Findings.Contract,
   Atlas.Common.History.CoChange,
   Atlas.Common.Localization.Texts;
 
