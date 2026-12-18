@@ -678,6 +678,7 @@
         <DCCReference Include="Source\Core\Core.BreakingCommit.pas"/>
         <DCCReference Include="Source\Core\Core.BreakingChange.Blocks.pas"/>
         <DCCReference Include="Source\Core\Core.BreakingChange.Search.pas"/>
+        <DCCReference Include="Source\Core\Core.CommitSplit.pas"/>
         <DCCReference Include="Source\Core\Core.MergeRisks.pas"/>
         <DCCReference Include="Source\Core\Core.CoverageMeasure.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.LeakGaps.pas"/>
