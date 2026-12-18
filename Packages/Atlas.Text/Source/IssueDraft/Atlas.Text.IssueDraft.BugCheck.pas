@@ -110,8 +110,11 @@ type
   end;
 
 const
-  cEllipsis = #$2026;
   cMinStepsWithoutHeading = 2;
+  /// <summary>Länge der Auszeichnung einer fett gesetzten Zeile (** vorn und hinten).</summary>
+  cBoldMarkupLength = 4;
+  /// <summary>Erste Stelle hinter „c:“ in einem Pfad ab dem Laufwerk.</summary>
+  cAfterDrive = 3;
   cLibraryMarker = '\embarcadero\studio\';
   cPrivateMarkers: array[0..1] of string = ('\users\', '\documents\');
   cPathEnd: TSysCharSet = [#0..' ', '"', '''', '|', '`', '(', ')', '[', ']', '{', '}', ',', ';', '<', '>', '*',
@@ -250,7 +253,7 @@ begin
     Exit((AName = '') or (AName[1] = ' '));
   end;
   AName := mLine;
-  Result := (Length(mLine) > 4) and ((mLine.StartsWith('**') and mLine.EndsWith('**')) or
+  Result := (Length(mLine) > cBoldMarkupLength) and ((mLine.StartsWith('**') and mLine.EndsWith('**')) or
     (mLine.StartsWith('__') and mLine.EndsWith('__')));
 end;
 
@@ -531,7 +534,7 @@ var
   mMarker: string;
   mIndex: Integer;
 begin
-  for mIndex := 3 to Pos(cLibraryMarker, APath) do
+  for mIndex := cAfterDrive to Pos(cLibraryMarker, APath) do
   begin
     if CharInSet(APath[mIndex], cNotInLibraryPath) then
     begin
@@ -609,7 +612,7 @@ end;
 { Hinweise }
 
 /// <summary>Hinweis der Art AKind an Zeile ALine (ab 1).</summary>
-function Finding(AKind: TBugCheckKind; ALine: Integer; const ADetail: string = ''): TBugCheckFinding;
+function Finding(AKind: TBugCheckKind; ALine: Integer; const ADetail: string): TBugCheckFinding;
 begin
   Result.Kind := AKind;
   Result.Line := ALine;
@@ -626,17 +629,17 @@ begin
   begin
     if NumberedLineCount(AReport) < cMinStepsWithoutHeading then
     begin
-      AFindings := AFindings + [Finding(TBugCheckKind.MissingSteps, 0)];
+      AFindings := AFindings + [Finding(TBugCheckKind.MissingSteps, 0, '')];
     end;
     Exit;
   end;
   if not IsFilled(AReport, AReport.Sections[mIndex]) then
   begin
-    AFindings := AFindings + [Finding(TBugCheckKind.MissingSteps, AReport.Sections[mIndex].Head + 1)];
+    AFindings := AFindings + [Finding(TBugCheckKind.MissingSteps, AReport.Sections[mIndex].Head + 1, '')];
   end
   else if not HasNumberedLine(AReport, AReport.Sections[mIndex]) then
   begin
-    AFindings := AFindings + [Finding(TBugCheckKind.UnnumberedSteps, AReport.Sections[mIndex].Head + 1)];
+    AFindings := AFindings + [Finding(TBugCheckKind.UnnumberedSteps, AReport.Sections[mIndex].Head + 1, '')];
   end;
 end;
 
@@ -649,11 +652,11 @@ begin
   mIndex := SectionIndex(AReport, AKind);
   if mIndex < 0 then
   begin
-    AFindings := AFindings + [Finding(AMissing, 0)];
+    AFindings := AFindings + [Finding(AMissing, 0, '')];
   end
   else if not IsFilled(AReport, AReport.Sections[mIndex]) then
   begin
-    AFindings := AFindings + [Finding(AMissing, AReport.Sections[mIndex].Head + 1)];
+    AFindings := AFindings + [Finding(AMissing, AReport.Sections[mIndex].Head + 1, '')];
   end;
 end;
 
@@ -712,7 +715,7 @@ begin
 end;
 
 /// <summary>Kopfzeile des ersten Abschnitts aus AKinds; -1 ohne.</summary>
-function FirstHeadOf(const AReport: TReport; AKinds: TArray<TSectionKind>): Integer;
+function FirstHeadOf(const AReport: TReport; const AKinds: TArray<TSectionKind>): Integer;
 var
   mSpan: TSectionSpan;
   mKind: TSectionKind;
@@ -731,7 +734,7 @@ begin
 end;
 
 /// <summary>ABlock vor die Überschrift des ersten Abschnitts aus AKinds, ohne einen solchen ans Ende.</summary>
-function Inserted(const AText: string; const ABlock: TArray<string>; AKinds: TArray<TSectionKind>): string;
+function Inserted(const AText: string; const ABlock: TArray<string>; const AKinds: TArray<TSectionKind>): string;
 var
   mReport: TReport;
   mAt: Integer;
@@ -780,7 +783,7 @@ begin
   mReport := ReportOf(AText);
   if not ReportHasVersion(mReport) then
   begin
-    Result := Result + [Finding(TBugCheckKind.MissingVersion, 0)];
+    Result := Result + [Finding(TBugCheckKind.MissingVersion, 0, '')];
   end;
   CheckSteps(mReport, Result);
   CheckSection(mReport, TSectionKind.Expected, TBugCheckKind.MissingExpected, Result);
