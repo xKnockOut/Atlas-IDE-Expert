@@ -17,6 +17,7 @@ uses
   Atlas.Common.Index.Contract,
   Editing.Contract,
   Atlas.Common.Projects.Contract,
+  Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.Projects.MissingUnit,
   Atlas.Common.Index.IdeProject,
   Lsp.Completion,
@@ -117,6 +118,9 @@ type
     function GroupMembersOf(AWorkspace: TCoreWorkspace): TArray<TMissingUnitProject>;
     /// <summary>Datei der Unit AName laut Index; '' = unbekannt.</summary>
     function IndexUnitFile(AName: string): string;
+    /// <summary>Katalog der Unit-Dateien der Unit-Suche des Arbeitsbereichs zu AUri (#4019); leer ohne Projekt.
+    /// </summary>
+    function UnitFilesFor(const AUri: string): TArray<TUnitFileEntry>;
   public
     /// <summary>Legt Testunits, Navigation, Refactorings, Vervollständigung und Code-Aktionen an und meldet sie an
     /// AServices.Dispatcher an; ACore und AServices.Editing müssen bestehen.</summary>
@@ -415,6 +419,7 @@ begin
   Result.RuleIdsFor := FServices.RuleIdsFor;
   Result.NamingFor := NamingPrefixFor;
   Result.IdeTypesFor := FServices.IdeTypesFor;
+  Result.UnitFilesFor := UnitFilesFor;
   Result.FormatRoutinesFor := FServices.FormatRoutinesFor;
   Result.HintsFor :=
     function(const AUri: string): THintSettings
@@ -610,6 +615,35 @@ begin
   if FServices.Index.FindUnit(AName, mUnit) then
   begin
     Result := mUnit.FileName;
+  end;
+end;
+
+function TShellCodeArea.UnitFilesFor(const AUri: string): TArray<TUnitFileEntry>;
+var
+  mWorkspace: TCoreWorkspace;
+  mCatalog: IUnitFileCatalog;
+begin
+  Result := nil;
+  // Arbeitsbereich festhalten, den Katalog aber außerhalb von FCore.Workspaces.Lock lesen: Beim ersten Abruf listet
+  // er die Ordner auf (#647).
+  System.TMonitor.Enter(FCore.Workspaces.Lock);
+  try
+    mWorkspace := FCore.Workspaces.Pick(TDocumentUris.ToPath(AUri));
+    if mWorkspace = nil then
+    begin
+      Exit;
+    end;
+    FCore.Workspaces.Hold(TArray<TCoreWorkspace>.Create(mWorkspace));
+  finally
+    System.TMonitor.Exit(FCore.Workspaces.Lock);
+  end;
+  try
+    if Supports(mWorkspace.State.UnitLookup, IUnitFileCatalog, mCatalog) then
+    begin
+      Result := mCatalog.UnitFiles;
+    end;
+  finally
+    FCore.Workspaces.Release(TArray<TCoreWorkspace>.Create(mWorkspace));
   end;
 end;
 

@@ -12,7 +12,12 @@
 ///   interface-Teil“ bzw. „… implementation-Teil“. Welche fehlen, steht für die Fußzeile an jedem Eintrag.
 /// - Im interface-Teil einer Unit: Bindet eine Projekt-Unit die eigene Unit über ihre interface-uses ein
 ///   (direkt oder über weitere Units, soweit im Index), trägt sie den Zirkelbezug mit der Kette.
-/// - Detailpanel: Pfad (unter RAD Studio als $(BDS)\…) und die ersten exportierten Typen.</remarks>
+/// - Detailpanel: Pfad (unter RAD Studio als $(BDS)\…) und die ersten exportierten Typen.
+/// - Zweite Quelle (#4019): Units aus den Dateinamen von Projektordner, Suchpfaden, Bibliotheks- und Browsing-Pfaden
+///   (TCompletionRequest.UnitFiles, Katalog der Unit-Suche im Speicher). Steht eine Unit auch im Index, gilt der
+///   Index-Eintrag; Datei-Einträge tragen dieselbe Gruppe, aber nur den Pfad (bei .dcu ohne Quelltext keinen).
+///   Wird eine solche Unit übernommen, lädt die Namensauflösung sie bei der nächsten Anfrage über die Pfade in den
+///   Index nach (EnsureUnit, #178).</remarks>
 unit Lsp.CompletionUses;
 
 interface
@@ -26,6 +31,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.Completion.Request,
   Lsp.CompletionCollector,
   Atlas.Common.Completion.Contract;
@@ -52,6 +58,9 @@ type
     Filter: string;
   end;
 
+  /// <summary>Soll die Unit AUnitName erscheinen? Filter der Datei-Einträge (#4019).</summary>
+  TUsesNameFilter = reference to function(const AUnitName: string): Boolean;
+
   TCompletionUses = class
   public const
     cGroupNames: array[TUsesGroup] of string = ('project', 'rtl', 'library');
@@ -66,6 +75,8 @@ type
     cNamespacePenalty = 5;
     cPartPenalty = 20;
     cMaxTypes = 6;
+    /// <summary>Endung übersetzter Units aus dem Katalog der Unit-Dateien (#4019).</summary>
+    cCompiledExtension = '.dcu';
   public
     /// <summary>Gruppe der Unit: Project für Nicht-Bibliotheks-Units, Rtl für Units unter Embarcadero\Studio oder mit
     /// bekanntem RTL-Namespace, sonst Library_.</summary>
@@ -90,6 +101,11 @@ type
     /// <summary>Eingebundene Units für die Fußzeile: die zum Getippten passenden, sonst alle der Liste.</summary>
     class function Hidden(const ASite: TUsesSite; const APrefix: string; const ANamespaces: TArray<string>;
       AMatching: TCompletionMatching): TArray<string>; static;
+    /// <summary>Units aus AFiles, die nicht in AUnits (Index) stehen und deren Name AWanted annimmt, als Einträge
+    /// ohne Symbole; jede einmal, nach Namen sortiert (#4019). Gefiltert wird vor dem Anlegen der Einträge: Große
+    /// Browsing-Pfade haben Tausende Units.</summary>
+    class function FileOnlyUnits(const AFiles: TArray<TUnitFileEntry>; const AUnits: TArray<TUnitIndex>;
+      const AWanted: TUsesNameFilter): TArray<TUnitIndex>; static;
     /// <summary>Einträge für den uses-Abschnitt an ACollector.</summary>
     class procedure Collect(ARequest: TCompletionRequest; const AContext: TCompletionContext;
       ACollector: TCompletionCollector); static;
@@ -103,6 +119,7 @@ uses
   System.Generics.Defaults,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Completion.FuzzyMatch,
+  Atlas.Text.Fuzzy,
   Atlas.Common.Pascal.TokenCursor;
 
 /// <summary>A liegt vor B.</summary>
@@ -642,6 +659,8 @@ type
     Range: TTextRange;
     /// <summary>Soll AUnitInfo erscheinen (nicht die eigene, nicht schon hier, passend)?</summary>
     function Wanted(const AUnitInfo: TUnitIndex; out AFound: TUsesMatch): Boolean;
+    /// <summary>Wie Wanted für den Namen allein.</summary>
+    function WantedName(const AUnitName: string; out AFound: TUsesMatch): Boolean;
     function Item(const AUnitInfo: TUnitIndex; const AFound: TUsesMatch; AGroup: TUsesGroup): TCompletionItem;
     /// <summary>Hinweis „bereits im … -Teil“, wenn der andere Abschnitt AUnitName einbindet.</summary>
     function Elsewhere(const AUnitName: string): string;
@@ -651,8 +670,13 @@ type
 
 function TUsesItems.Wanted(const AUnitInfo: TUnitIndex; out AFound: TUsesMatch): Boolean;
 begin
-  Result := not SameText(AUnitInfo.UnitName, Own) and not TPascalUses.IsUsed(Site.Here, AUnitInfo.UnitName,
-    Namespaces) and TCompletionUses.Match(AUnitInfo.UnitName, Prefix, Namespaces, Request.Matching, AFound);
+  Result := WantedName(AUnitInfo.UnitName, AFound);
+end;
+
+function TUsesItems.WantedName(const AUnitName: string; out AFound: TUsesMatch): Boolean;
+begin
+  Result := not SameText(AUnitName, Own) and not TPascalUses.IsUsed(Site.Here, AUnitName, Namespaces) and
+    TCompletionUses.Match(AUnitName, Prefix, Namespaces, Request.Matching, AFound);
 end;
 
 function TUsesItems.Item(const AUnitInfo: TUnitIndex; const AFound: TUsesMatch;
@@ -665,6 +689,11 @@ begin
   Result.Name := AUnitInfo.UnitName;
   Result.Kind := cKindModule;
   Result.Detail := TCompletionUses.ShortPath(AUnitInfo.FileName);
+  // Nur übersetzt (#4019): Der Inhalt bleibt unbekannt, kein Pfad im Detail.
+  if AUnitInfo.FileName.EndsWith(TCompletionUses.cCompiledExtension, True) then
+  begin
+    Result.Detail := '';
+  end;
   Result.HasTextEdit := True;
   Result.TextEdit := TTextEdit.Create(Range, AUnitInfo.UnitName);
   if (Request.Matching = TCompletionMatching.Fuzzy) and not AUnitInfo.UnitName.StartsWith(Prefix, True) then
@@ -714,10 +743,10 @@ begin
     ARequest.Position.Line, mStop);
 end;
 
-/// <summary>Units des Index nach Namen sortiert.</summary>
-function SortedUnits(const AIndex: ISymbolIndex): TArray<TUnitIndex>;
+/// <summary>AUnits nach Namen sortiert.</summary>
+function SortedUnits(const AUnits: TArray<TUnitIndex>): TArray<TUnitIndex>;
 begin
-  Result := AIndex.Units;
+  Result := AUnits;
   TArray.Sort<TUnitIndex>(Result, TComparer<TUnitIndex>.Construct(
     function(const ALeft, ARight: TUnitIndex): Integer
     begin
@@ -745,34 +774,120 @@ begin
   Result.Range := NameRange(ARequest, AContext.Prefix);
 end;
 
+/// <summary>Namen aus AUnits in Großschreibung.</summary>
+function NameSet(const AUnits: TArray<TUnitIndex>): TDictionary<string, Boolean>;
+var
+  mUnitInfo: TUnitIndex;
+begin
+  Result := TDictionary<string, Boolean>.Create;
+  for mUnitInfo in AUnits do
+  begin
+    Result.AddOrSetValue(UpperCase(mUnitInfo.UnitName), True);
+  end;
+end;
+
+class function TCompletionUses.FileOnlyUnits(const AFiles: TArray<TUnitFileEntry>; const AUnits: TArray<TUnitIndex>;
+  const AWanted: TUsesNameFilter): TArray<TUnitIndex>;
+var
+  mKnown: TDictionary<string, Boolean>;
+  mResult: TList<TUnitIndex>;
+  mUnitInfo: TUnitIndex;
+  mEntry: TUnitFileEntry;
+begin
+  mKnown := NameSet(AUnits);
+  mResult := TList<TUnitIndex>.Create;
+  try
+    for mEntry in AFiles do
+    begin
+      if mKnown.ContainsKey(UpperCase(mEntry.UnitName)) or not AWanted(mEntry.UnitName) then
+      begin
+        Continue;
+      end;
+      mKnown.Add(UpperCase(mEntry.UnitName), True);
+      mUnitInfo := Default(TUnitIndex);
+      mUnitInfo.UnitName := mEntry.UnitName;
+      mUnitInfo.FileName := mEntry.FileName;
+      mUnitInfo.Library_ := mEntry.Library_;
+      mResult.Add(mUnitInfo);
+    end;
+    Result := SortedUnits(mResult.ToArray);
+  finally
+    mResult.Free;
+    mKnown.Free;
+  end;
+end;
+
+/// <summary>Die nach Namen sortierten Listen A und B zu einer sortierten Liste.</summary>
+function MergeSorted(const A, B: TArray<TUnitIndex>): TArray<TUnitIndex>;
+var
+  mLeft, mRight, mTarget: Integer;
+begin
+  SetLength(Result, Length(A) + Length(B));
+  mLeft := 0;
+  mRight := 0;
+  for mTarget := 0 to High(Result) do
+  begin
+    if (mRight > High(B)) or (mLeft <= High(A)) and (CompareText(A[mLeft].UnitName, B[mRight].UnitName) <= 0) then
+    begin
+      Result[mTarget] := A[mLeft];
+      Inc(mLeft);
+    end
+    else
+    begin
+      Result[mTarget] := B[mRight];
+      Inc(mRight);
+    end;
+  end;
+end;
+
+/// <summary>Die Units aus AUnits, die AItems verlangt, mit Gruppe an ACollector.</summary>
+procedure AddWanted(const AItems: TUsesItems; const AUnits: TArray<TUnitIndex>; ACollector: TCompletionCollector);
+var
+  mUnitInfo: TUnitIndex;
+  mFound: TUsesMatch;
+  mGroup: TUsesGroup;
+begin
+  for mUnitInfo in AUnits do
+  begin
+    if AItems.Wanted(mUnitInfo, mFound) then
+    begin
+      mGroup := TCompletionUses.GroupOf(mUnitInfo);
+      ACollector.AddItem(AItems.Item(mUnitInfo, mFound, mGroup), mFound.Score - Ord(mGroup) *
+        TCompletionUses.cGroupPenalty);
+    end;
+  end;
+end;
+
 class procedure TCompletionUses.Collect(ARequest: TCompletionRequest; const AContext: TCompletionContext;
   ACollector: TCompletionCollector);
 var
   mItems: TUsesItems;
   mUnits: TArray<TUnitIndex>;
-  mUnitInfo: TUnitIndex;
-  mFound: TUsesMatch;
-  mGroup: TUsesGroup;
 begin
   if ARequest.Index = nil then
   begin
     Exit;
   end;
   mItems := UsesItemsFor(ARequest, AContext);
-  mUnits := SortedUnits(ARequest.Index);
+  mUnits := SortedUnits(ARequest.Index.Units);
   if mItems.Site.Section = TUsesSection.Interface_ then
   begin
     mItems.Cycles := Cycles(mUnits, mItems.Own, mItems.Namespaces);
   end;
   try
-    for mUnitInfo in mUnits do
+    if Assigned(ARequest.UnitFiles) then
     begin
-      if mItems.Wanted(mUnitInfo, mFound) then
-      begin
-        mGroup := GroupOf(mUnitInfo);
-        ACollector.AddItem(mItems.Item(mUnitInfo, mFound, mGroup), mFound.Score - Ord(mGroup) * cGroupPenalty);
-      end;
+      // Datei-Einträge zwischen die des Index: bei gleichem Treffer bleibt es alphabetisch.
+      mUnits := MergeSorted(mUnits, FileOnlyUnits(ARequest.UnitFiles(), mUnits,
+        function(const AUnitName: string): Boolean
+        var
+          mFound: TUsesMatch;
+        begin
+          // Jeder Treffer ist eine Teilfolge des Namens: billige Vorprüfung vor dem Rangwert.
+          Result := TTextFuzzy.IsSubsequence(mItems.Prefix, AUnitName) and mItems.WantedName(AUnitName, mFound);
+        end));
     end;
+    AddWanted(mItems, mUnits, ACollector);
   finally
     mItems.Cycles.Free;
   end;

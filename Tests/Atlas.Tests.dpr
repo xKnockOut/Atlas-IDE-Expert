@@ -530,6 +530,7 @@ uses
   Atlas.Common.Projects.UnitLookup.Tests in 'Common\Projects\Atlas.Common.Projects.UnitLookup.Tests.pas',
   Atlas.Common.Projects.UnitSources.Tests in 'Common\Projects\Atlas.Common.Projects.UnitSources.Tests.pas',
   Atlas.Common.Projects.UnitListings.Tests in 'Common\Projects\Atlas.Common.Projects.UnitListings.Tests.pas',
+  Atlas.Common.Projects.UnitFileCatalog.Tests in 'Common\Projects\Atlas.Common.Projects.UnitFileCatalog.Tests.pas',
   Atlas.Common.Projects.UnitSearchOrder.Tests in 'Common\Projects\Atlas.Common.Projects.UnitSearchOrder.Tests.pas',
   Atlas.Common.Projects.Facts.Tests in 'Common\Projects\Atlas.Common.Projects.Facts.Tests.pas',
   Atlas.Common.Projects.Options.Tests in 'Common\Projects\Atlas.Common.Projects.Options.Tests.pas',

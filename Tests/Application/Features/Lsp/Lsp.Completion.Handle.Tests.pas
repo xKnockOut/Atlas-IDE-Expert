@@ -110,6 +110,10 @@ type
     /// directives.completion aus lässt die Liste leer.</summary>
     [Test]
     procedure DirectiveSymbolsWithOrigin;
+    /// <summary>#4019: Im uses-Abschnitt kommen die Unit-Dateien des Dokuments aus Hooks.UnitFilesFor dazu.
+    /// </summary>
+    [Test]
+    procedure UsesOffersUnitFilesOfDocument;
   end;
 
 implementation
@@ -122,6 +126,7 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Completion.Contract,
+  Atlas.Common.Projects.Contract.UnitLookup,
   Editing.Completion.Slash,
   Editing.Completion.Declare,
   Editing.Completion.Properties,
@@ -1287,6 +1292,30 @@ begin
   mAnswer := Complete('unit Haupt;'#13#10'{$IFDEF |'#13#10'implementation'#13#10'end.');
   try
     Assert.AreEqual(0, ItemCount(mAnswer), Labels(mAnswer));
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TLspCompletionHandleTests.UsesOffersUnitFilesOfDocument;
+var
+  mAnswer: TJSONObject;
+  mAskedUri: string;
+begin
+  mAskedUri := '';
+  FCompletion.Hooks.UnitFilesFor :=
+    function(const AUri: string): TArray<TUnitFileEntry>
+    begin
+      mAskedUri := AUri;
+      SetLength(Result, 1);
+      Result[0].UnitName := 'System.Net.HttpClient';
+      Result[0].FileName := 'C:\Lib\System.Net.HttpClient.pas';
+      Result[0].Library_ := True;
+    end;
+  mAnswer := Complete('unit Haupt;'#10'interface'#10'uses System.Net.Ht|'#10'implementation'#10'end.');
+  try
+    Assert.IsTrue(Labels(mAnswer).Contains('System.Net.HttpClient'), mAnswer.ToJSON);
+    Assert.AreEqual(TDocumentUris.FromPath(cHauptFile), mAskedUri);
   finally
     mAnswer.Free;
   end;
