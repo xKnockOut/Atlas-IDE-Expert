@@ -629,6 +629,8 @@ uses
   Core.GeneratedFiles in 'Source\Core\Core.GeneratedFiles.pas',
   Core.BreakingCommit.Search in 'Source\Core\Core.BreakingCommit.Search.pas',
   Core.BreakingCommit in 'Source\Core\Core.BreakingCommit.pas',
+  Core.BreakingChange.Blocks in 'Source\Core\Core.BreakingChange.Blocks.pas',
+  Core.BreakingChange.Search in 'Source\Core\Core.BreakingChange.Search.pas',
   Core.MergeRisks in 'Source\Core\Core.MergeRisks.pas',
   Core.CoverageMeasure in 'Source\Core\Core.CoverageMeasure.pas',
   Core.Linter.LeakGaps in 'Source\Core\Core.Linter.LeakGaps.pas',
