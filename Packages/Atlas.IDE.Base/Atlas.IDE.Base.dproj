@@ -950,6 +950,7 @@
         <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.ToolCheck.pas"/>
         <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.ServerCheck.pas"/>
         <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.BranchPlan.pas"/>
+        <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.BranchCleanup.pas"/>
         <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.ExternalRules.pas"/>
         <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.BranchNames.pas"/>
         <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Pull.pas"/>
