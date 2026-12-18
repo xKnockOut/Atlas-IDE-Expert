@@ -253,6 +253,7 @@ uses
   Atlas.Common.Semantics.SignatureSearch.Tests in 'Common\Semantics\Atlas.Common.Semantics.SignatureSearch.Tests.pas',
   Atlas.Common.Semantics.ValueSearch.Tests in 'Common\Semantics\Atlas.Common.Semantics.ValueSearch.Tests.pas',
   Atlas.Common.Semantics.OutputSource.Tests in 'Common\Semantics\Atlas.Common.Semantics.OutputSource.Tests.pas',
+  Atlas.Common.Semantics.OutputCalls.Tests in 'Common\Semantics\Atlas.Common.Semantics.OutputCalls.Tests.pas',
   Atlas.Common.Semantics.ParameterHeaders.Tests in 'Common\Semantics\Atlas.Common.Semantics.ParameterHeaders.Tests.pas',
   Atlas.Common.Semantics.Renames.Tests in 'Common\Semantics\Atlas.Common.Semantics.Renames.Tests.pas',
   Atlas.Common.Semantics.RenameDocs.Tests in 'Common\Semantics\Atlas.Common.Semantics.RenameDocs.Tests.pas',

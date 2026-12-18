@@ -1150,6 +1150,7 @@ Atlas.Common.Semantics.ResolutionCoverage.Report.Tests
 Atlas.Common.Semantics.SignatureSearch.Tests
 Atlas.Common.Semantics.ValueSearch.Tests
 Atlas.Common.Semantics.OutputSource.Tests
+Atlas.Common.Semantics.OutputCalls.Tests
 Atlas.Common.Semantics.References.Tests
 Atlas.Common.Semantics.SymbolPath.Request.Tests
 Atlas.Common.Semantics.Implementations.Tests
