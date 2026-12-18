@@ -424,7 +424,7 @@ begin
   mIndex := 0;
   while Result and (mIndex < Length(A)) do
   begin
-    Result := (A[mIndex].FileName = B[mIndex].FileName) and SameEdits(A[mIndex].Edits, B[mIndex].Edits) and
+    Result := SameStr(A[mIndex].FileName, B[mIndex].FileName) and SameEdits(A[mIndex].Edits, B[mIndex].Edits) and
       (A[mIndex].BaseText = B[mIndex].BaseText);
     Inc(mIndex);
   end;
@@ -432,8 +432,9 @@ end;
 
 function SameFix(const A, B: TRuleFix): Boolean;
 begin
+  // Wie der JSON-Vergleich exakt, auch Groß-/Kleinschreibung: Der Cache soll genau das Gespeicherte wiedergeben.
   Result := (A.Title = B.Title) and SameEdits(A.Edits, B.Edits) and (A.Safe = B.Safe) and
-    (A.Alternative = B.Alternative) and (A.FileName = B.FileName) and (A.HasJump = B.HasJump) and
+    (A.Alternative = B.Alternative) and SameStr(A.FileName, B.FileName) and (A.HasJump = B.HasJump) and
     (A.JumpTo.Line = B.JumpTo.Line) and (A.JumpTo.Character = B.JumpTo.Character) and
     (A.OpensSignature = B.OpensSignature) and SameOtherFiles(A.OtherFiles, B.OtherFiles) and
     (A.FileBaseText = B.FileBaseText) and (A.ShowsUnitRelations = B.ShowsUnitRelations);
