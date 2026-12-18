@@ -51,6 +51,8 @@ type
     [Test]
     procedure AnalyzesDiagnosticPackageInEnglish;
     [Test]
+    procedure PackageWithStabilityBookNamesVersions;
+    [Test]
     procedure AnalyzesHangLogText;
     [Test]
     procedure VersionArgumentOverridesPackage;
@@ -416,6 +418,19 @@ begin
   Assert.IsTrue(mText.Contains('fixed in version 2.4.0'), mText);
   Assert.IsTrue(mText.Contains('Not solvable in Atlas'), mText);
   Assert.IsTrue(mText.Contains('Open IDE menu'), mText);
+end;
+
+procedure TMcpReportToolsTests.PackageWithStabilityBookNamesVersions;
+var
+  mText: string;
+begin
+  mText := TMcpReportTools.AnalyzeHangPackage(THangSamples.Zip(['plugin/atlas.log', 'stability.jsonl'],
+    [THangSamples.AtlasLog, '{"t":"2026-12-15T10:00:00Z","kind":"crash","atlas":"2.5.0-rc.3","delphi":"Delphi 12"}' +
+    #10]), Default(TReportSymbols), HangRequest);
+  Assert.IsTrue(mText.Contains('Stabilität je Version'), mText);
+  Assert.IsTrue(mText.Contains('| 2.5.0-rc.3 · Delphi 12 | 1 | 1 |'), mText);
+  mText := TMcpReportTools.AnalyzeHangPackage(THangSamples.Package, Default(TReportSymbols), HangRequest);
+  Assert.IsFalse(mText.Contains('Stabilität je Version'), mText);
 end;
 
 procedure TMcpReportToolsTests.AnalyzesHangLogText;

@@ -1,0 +1,389 @@
+﻿/// <summary>Stabilitätsbuch (#4016): eine Zeile JSON je Ereignis in stability.jsonl, Lesen mit Überspringen
+/// beschädigter Zeilen, Aufbewahrung, Anhängen und Aufräumen der Datei.</summary>
+/// <remarks>
+/// Format: je Zeile ein JSON-Objekt mit t (UTC, ISO 8601), kind (crash, hang, trip, serverCrash, compilerInternal),
+/// atlas, delphi und je nach Art feature, detail, ms, thresholdMs, count, addressMb; Zeilenende LF. Unbekannte Felder
+/// werden überlesen, Zeilen ohne gültige Zeit oder Art zählen als beschädigt.
+///
+/// Datenschutz (#3373): Was LineOf schreibt, enthält keine gekennzeichneten Namen, Pfade oder fremden Texte
+/// (Atlas.Text.LogMarks); von einem internen Compilerfehler bleiben nur die Codes (CompilerCode).
+///
+/// Mehrere IDE-Instanzen: Append öffnet die Datei kurz exklusiv (TTextFiles.OpenExclusive, wartet bis 2 s) und
+/// schreibt die ganze Zeile in einem Schreibvorgang; fehlt am Dateiende der Zeilenumbruch (abgebrochenes Schreiben),
+/// beginnt die neue Zeile auf einer eigenen Zeile. Compact schreibt unter derselben Sperre nur, wenn sich etwas
+/// ändert (alte oder beschädigte Zeilen). Atlas.Common.Documents.AtomicFile steht dem Plugin nicht zur Verfügung;
+/// bricht Compact mitten im Schreiben ab, überspringt das nächste Lesen die halbe Zeile.</remarks>
+unit Atlas.Text.Stability.Book;
+
+interface
+
+uses
+  Atlas.Text.Stability.Contract;
+
+type
+  TStabilityBook = class
+  public const
+    /// <summary>Name der Datei unter %LOCALAPPDATA%\Atlas.</summary>
+    cFileName = 'stability.jsonl';
+  public
+    /// <summary>AEvent als eine Zeile JSON ohne Zeilenumbruch, ohne gekennzeichnete Namen und Pfade; bei einem
+    /// Compilerfehler nur die Codes.</summary>
+    class function LineOf(const AEvent: TStabilityEvent): string; static;
+    /// <summary>Liest eine Zeile; False bei ungültigem JSON, unbekannter Art oder fehlender Zeit.</summary>
+    class function TryParseLine(const ALine: string; out AEvent: TStabilityEvent): Boolean; static;
+    /// <summary>Alle gültigen Zeilen von AText; beschädigte zählen in Skipped.</summary>
+    class function Parse(const AText: string): TStabilityRead; static;
+    /// <summary>Die gültigen Zeilen von AText, die jünger als ADays Tage vor ANowUtc sind, je mit LF; für das
+    /// Aufräumen und das Diagnosepaket (letzte 30 Tage).</summary>
+    class function Recent(const AText: string; ANowUtc: TDateTime; ADays: Integer): string; static;
+    /// <summary>Codes eines internen Compilerfehlers aus AMessage (z. B. „F2084 URW1147“), ohne Unit- und
+    /// Dateinamen; '' ohne Code.</summary>
+    class function CompilerCode(const AMessage: string): string; static;
+    /// <summary>Hängt AEvent als eine Zeile an AFileName an (Ordner wird angelegt). False mit Grund in AError, wenn
+    /// die Datei nicht zu öffnen oder zu schreiben war.</summary>
+    class function Append(const AFileName: string; const AEvent: TStabilityEvent; out AError: string): Boolean;
+      static;
+    /// <summary>Liest AFileName; fehlt die Datei oder ist sie nicht lesbar, ist das Ergebnis leer.</summary>
+    class function Load(const AFileName: string): TStabilityRead; static;
+    /// <summary>Entfernt Ereignisse, die älter als ADays Tage sind, und beschädigte Zeilen. True, wenn die Datei
+    /// neu geschrieben wurde.</summary>
+    class function Compact(const AFileName: string; ANowUtc: TDateTime; ADays: Integer): Boolean; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.Classes,
+  System.JSON,
+  Atlas.Text.Json,
+  Atlas.Text.Files,
+  Atlas.Text.LogMarks;
+
+const
+  cKindNames: array[TStabilityKind] of string = ('crash', 'hang', 'trip', 'serverCrash', 'compilerInternal');
+  cTime = 't';
+  cKind = 'kind';
+  cAtlas = 'atlas';
+  cDelphi = 'delphi';
+  cFeature = 'feature';
+  cDetail = 'detail';
+  cDuration = 'ms';
+  cThreshold = 'thresholdMs';
+  cCount = 'count';
+  cAddress = 'addressMb';
+  cLineFeed = #10;
+  cWaitMs = 2000;
+  cStepMs = 20;
+  cMaxCodes = 3;
+  cMaxLetters = 4;
+  cMinDigits = 3;
+  cMaxDigits = 5;
+  cLockedError = 'the stability book is locked by another process';
+
+/// <summary>AText ohne gekennzeichnete Werte (Namen, Pfade, fremde Texte), Leerraum zusammengefasst.</summary>
+function Clean(const AText: string): string;
+begin
+  Result := TLogMarks.Resolve(AText,
+    function(AKind: TLogMarkKind; const AValue: string): string
+    begin
+      Result := '';
+    end);
+  while Result.Contains('  ') do
+  begin
+    Result := Result.Replace('  ', ' ');
+  end;
+  Result := Trim(Result);
+end;
+
+function TryKindOf(const AName: string; out AKind: TStabilityKind): Boolean;
+var
+  mKind: TStabilityKind;
+begin
+  for mKind := Low(TStabilityKind) to High(TStabilityKind) do
+  begin
+    if cKindNames[mKind] = AName then
+    begin
+      AKind := mKind;
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>Ein Wort aus 1 bis 4 Großbuchstaben und 3 bis 5 Ziffern (F2084, URW1147, C1234).</summary>
+function IsCode(const AWord: string): Boolean;
+var
+  mIndex, mLetters: Integer;
+begin
+  mLetters := 0;
+  while (mLetters < Length(AWord)) and CharInSet(AWord[mLetters + 1], ['A'..'Z']) do
+  begin
+    Inc(mLetters);
+  end;
+  Result := (mLetters >= 1) and (mLetters <= cMaxLetters) and (Length(AWord) - mLetters >= cMinDigits) and
+    (Length(AWord) - mLetters <= cMaxDigits);
+  for mIndex := mLetters + 1 to Length(AWord) do
+  begin
+    Result := Result and CharInSet(AWord[mIndex], ['0'..'9']);
+  end;
+end;
+
+procedure AddNumber(AObject: TJSONObject; const AName: string; AValue: Int64);
+begin
+  if AValue <> 0 then
+  begin
+    TJsonBuild.AddNumber(AObject, AName, AValue);
+  end;
+end;
+
+procedure AddText(AObject: TJSONObject; const AName, AValue: string);
+begin
+  if AValue <> '' then
+  begin
+    TJsonBuild.AddText(AObject, AName, AValue);
+  end;
+end;
+
+function DetailOf(const AEvent: TStabilityEvent): string;
+begin
+  if AEvent.Kind = TStabilityKind.CompilerInternal then
+  begin
+    Result := TStabilityBook.CompilerCode(Clean(AEvent.Detail));
+  end
+  else
+  begin
+    Result := Clean(AEvent.Detail);
+  end;
+end;
+
+/// <summary>Letztes Byte von AStream; #0 bei leerer Datei.</summary>
+function LastByte(AStream: TStream): Byte;
+begin
+  Result := 0;
+  if AStream.Size > 0 then
+  begin
+    AStream.Position := AStream.Size - 1;
+    AStream.ReadBuffer(Result, 1);
+  end;
+end;
+
+procedure WriteText(AStream: TStream; const AText: string);
+var
+  mBytes: TBytes;
+begin
+  mBytes := TEncoding.UTF8.GetBytes(AText);
+  if Length(mBytes) > 0 then
+  begin
+    AStream.WriteBuffer(mBytes[0], Length(mBytes));
+  end;
+end;
+
+function ReadText(AStream: TStream): string;
+var
+  mBytes: TBytes;
+begin
+  SetLength(mBytes, AStream.Size);
+  AStream.Position := 0;
+  if Length(mBytes) > 0 then
+  begin
+    AStream.ReadBuffer(mBytes[0], Length(mBytes));
+  end;
+  Result := TEncoding.UTF8.GetString(mBytes);
+end;
+
+{ TStabilityBook }
+
+class function TStabilityBook.LineOf(const AEvent: TStabilityEvent): string;
+var
+  mObject: TJSONObject;
+begin
+  mObject := TJSONObject.Create;
+  TJsonBuild.AddText(mObject, cTime, TJsonBuild.IsoTime(AEvent.TimeUtc));
+  TJsonBuild.AddText(mObject, cKind, cKindNames[AEvent.Kind]);
+  AddText(mObject, cAtlas, Clean(AEvent.AtlasVersion));
+  AddText(mObject, cDelphi, Clean(AEvent.DelphiVersion));
+  AddText(mObject, cFeature, Clean(AEvent.Feature));
+  AddText(mObject, cDetail, DetailOf(AEvent));
+  AddNumber(mObject, cDuration, AEvent.DurationMs);
+  AddNumber(mObject, cThreshold, AEvent.ThresholdMs);
+  AddNumber(mObject, cCount, AEvent.Count);
+  AddNumber(mObject, cAddress, AEvent.AddressSpaceMb);
+  Result := TJsonBuild.TextAndFree(mObject);
+end;
+
+class function TStabilityBook.TryParseLine(const ALine: string; out AEvent: TStabilityEvent): Boolean;
+var
+  mObject: TJSONObject;
+begin
+  AEvent := Default(TStabilityEvent);
+  mObject := TJsonRead.ParseObject(ALine);
+  if mObject = nil then
+  begin
+    Exit(False);
+  end;
+  try
+    AEvent.TimeUtc := TJsonRead.IsoTime(mObject, cTime, True);
+    Result := (AEvent.TimeUtc > 0) and TryKindOf(TJsonRead.Text(mObject, cKind), AEvent.Kind);
+    AEvent.AtlasVersion := TJsonRead.Text(mObject, cAtlas);
+    AEvent.DelphiVersion := TJsonRead.Text(mObject, cDelphi);
+    AEvent.Feature := TJsonRead.Text(mObject, cFeature);
+    AEvent.Detail := TJsonRead.Text(mObject, cDetail);
+    AEvent.DurationMs := TJsonRead.Int64Or(mObject, cDuration, 0);
+    AEvent.ThresholdMs := TJsonRead.IntOr(mObject, cThreshold, 0);
+    AEvent.Count := TJsonRead.IntOr(mObject, cCount, 0);
+    AEvent.AddressSpaceMb := TJsonRead.IntOr(mObject, cAddress, 0);
+  finally
+    mObject.Free;
+  end;
+end;
+
+class function TStabilityBook.Parse(const AText: string): TStabilityRead;
+var
+  mLine: string;
+  mEvent: TStabilityEvent;
+  mCount: Integer;
+begin
+  Result := Default(TStabilityRead);
+  mCount := 0;
+  for mLine in AText.Split([cLineFeed]) do
+  begin
+    if Trim(mLine) = '' then
+    begin
+      Continue;
+    end;
+    if TryParseLine(Trim(mLine), mEvent) then
+    begin
+      if mCount = Length(Result.Events) then
+      begin
+        SetLength(Result.Events, mCount * 2 + 8);
+      end;
+      Result.Events[mCount] := mEvent;
+      Inc(mCount);
+    end
+    else
+    begin
+      Inc(Result.Skipped);
+    end;
+  end;
+  SetLength(Result.Events, mCount);
+end;
+
+class function TStabilityBook.Recent(const AText: string; ANowUtc: TDateTime; ADays: Integer): string;
+var
+  mBuilder: TStringBuilder;
+  mEvent: TStabilityEvent;
+begin
+  mBuilder := TStringBuilder.Create;
+  try
+    for mEvent in Parse(AText).Events do
+    begin
+      if mEvent.TimeUtc >= ANowUtc - ADays then
+      begin
+        mBuilder.Append(LineOf(mEvent)).Append(cLineFeed);
+      end;
+    end;
+    Result := mBuilder.ToString;
+  finally
+    mBuilder.Free;
+  end;
+end;
+
+class function TStabilityBook.CompilerCode(const AMessage: string): string;
+var
+  mWord: string;
+  mCount: Integer;
+begin
+  Result := '';
+  mCount := 0;
+  for mWord in AMessage.Split([' ', ':', ',', ';', '(', ')', '[', ']', '.', '"', '''', #9, #10, #13]) do
+  begin
+    if (mCount < cMaxCodes) and IsCode(mWord) and ((' ' + Result + ' ').IndexOf(' ' + mWord + ' ') < 0) then
+    begin
+      Result := Trim(Result + ' ' + mWord);
+      Inc(mCount);
+    end;
+  end;
+end;
+
+class function TStabilityBook.Append(const AFileName: string; const AEvent: TStabilityEvent;
+  out AError: string): Boolean;
+var
+  mStream: TStream;
+  mLine: string;
+begin
+  AError := '';
+  mLine := LineOf(AEvent) + cLineFeed;
+  try
+    ForceDirectories(ExtractFileDir(AFileName));
+    case TTextFiles.OpenExclusive(AFileName, True, cWaitMs, cStepMs, mStream, AError) of
+      TTextExclusiveOpen.Opened:
+        try
+          if not (LastByte(mStream) in [0, Ord(cLineFeed)]) then
+          begin
+            mLine := cLineFeed + mLine;
+          end;
+          mStream.Position := mStream.Size;
+          WriteText(mStream, mLine);
+        finally
+          mStream.Free;
+        end;
+      TTextExclusiveOpen.Locked:
+        AError := cLockedError;
+    end;
+  except
+    on E: Exception do
+    begin
+      if not TTextFiles.IsFileError(E) then
+      begin
+        raise;
+      end;
+      AError := E.Message;
+    end;
+  end;
+  Result := AError = '';
+end;
+
+class function TStabilityBook.Load(const AFileName: string): TStabilityRead;
+begin
+  Result := Parse(TTextFiles.ReadQuietly(AFileName));
+end;
+
+class function TStabilityBook.Compact(const AFileName: string; ANowUtc: TDateTime; ADays: Integer): Boolean;
+var
+  mStream: TStream;
+  mError, mText, mKept: string;
+begin
+  Result := False;
+  if not FileExists(AFileName) or
+    (TTextFiles.OpenExclusive(AFileName, False, cWaitMs, cStepMs, mStream, mError) <> TTextExclusiveOpen.Opened) then
+  begin
+    Exit;
+  end;
+  try
+    try
+      mText := ReadText(mStream);
+      mKept := Recent(mText, ANowUtc, ADays);
+      if mKept <> mText then
+      begin
+        mStream.Size := 0;
+        WriteText(mStream, mKept);
+        Result := True;
+      end;
+    finally
+      mStream.Free;
+    end;
+  except
+    // Aufräumen nach Kräften: Ein Dateifehler lässt das Buch, wie es ist; eine halb geschriebene letzte Zeile
+    // überspringt das nächste Lesen.
+    on E: Exception do
+    begin
+      if not TTextFiles.IsFileError(E) then
+      begin
+        raise;
+      end;
+    end;
+  end;
+end;
+
+end.

@@ -800,6 +800,9 @@ Atlas.Text.HangReport.Known.Tests
 Atlas.Text.HangReport.Analysis.Tests
 Atlas.Text.HangReport.Render.Tests
 Atlas.Text.HangReport.Package.Tests
+Atlas.Text.Stability.Book.Tests
+Atlas.Text.Stability.Summary.Tests
+Atlas.Text.Stability.Render.Tests
 Atlas.Text.StepFilter.Tests
 Atlas.Text.StepFilter.Contract.Tests
 Atlas.Text.Wildcards.Tests
