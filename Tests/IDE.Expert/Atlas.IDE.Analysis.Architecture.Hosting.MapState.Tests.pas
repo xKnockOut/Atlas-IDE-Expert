@@ -24,6 +24,15 @@ type
     procedure NewModelKeepsSelectionByName;
     [Test]
     procedure FilterAndFlags;
+    /// <summary>Wird das Teilsystem der gewählten Unit ausgeblendet, ist keine Unit mehr gewählt.</summary>
+    [Test]
+    procedure HidingSelectedSubsystemClearsSelection;
+    /// <summary>Hover meldet OnChange nur mit Schalter „Zuordnung“ und mitgeschickter Zuordnung.</summary>
+    [Test]
+    procedure HoverChangesOnlyWithAssignment;
+    /// <summary>Eine Kante ist sichtbar, solange beide Enden sichtbar sind.</summary>
+    [Test]
+    procedure EdgeVisibleNeedsBothEnds;
   end;
 
 implementation
@@ -279,6 +288,89 @@ begin
     Assert.AreEqual(0, mState.Hover);
   finally
     mCounter.Free;
+    mState.Free;
+  end;
+end;
+
+procedure TAtlasArchitectureMapStateTests.HidingSelectedSubsystemClearsSelection;
+var
+  mState: TAtlasArchitectureMapState;
+  mModel: TAtlasArchitectureModel;
+  mMain: Integer;
+begin
+  mState := TAtlasArchitectureMapState.Create;
+  try
+    mModel := SampleModel;
+    mState.SetModel(mModel);
+    mMain := mModel.IndexOf('App.Main');
+    mState.SelectUnit(mMain);
+    mState.SubsystemVisible[mModel.Units[mMain].Subsystem] := False;
+    Assert.AreEqual(-1, mState.Selected);
+    // Wieder einblenden wählt nicht von selbst.
+    mState.ShowAllSubsystems;
+    Assert.AreEqual(-1, mState.Selected);
+  finally
+    mState.Free;
+  end;
+end;
+
+procedure TAtlasArchitectureMapStateTests.HoverChangesOnlyWithAssignment;
+var
+  mState: TAtlasArchitectureMapState;
+  mCounter: TCounter;
+  mModel: TAtlasArchitectureModel;
+  mEnabled: Boolean;
+begin
+  mState := nil;
+  mCounter := nil;
+  try
+    mState := TAtlasArchitectureMapState.Create;
+    mCounter := TCounter.Create;
+    mState.SetModel(SampleModel);
+    Watch(mState, mCounter);
+    Assert.IsTrue(mState.Has(TAtlasArchMapFlag.ShowAssignment), 'Schalter von Anfang an');
+    mState.SetHover(1);
+    Assert.AreEqual(0, mCounter.Changes, 'ohne Zuordnung kein Hinweis');
+    Assert.IsTrue(TAtlasArchitectureAnswer.Parse(SampleAssignmentAnswer, mModel, mEnabled));
+    Assert.IsTrue(mModel.HasAssignment);
+    mState.SetModel(mModel);
+    mCounter.Changes := 0;
+    mState.SetHover(0);
+    Assert.AreEqual(1, mCounter.Changes, 'Hinweis zur Zuordnung');
+    mState.SetHover(0);
+    Assert.AreEqual(1, mCounter.Changes, 'gleiche Unit: keine Meldung');
+    mState.SetFlag(TAtlasArchMapFlag.ShowAssignment, False);
+    mCounter.Changes := 0;
+    mState.SetHover(-1);
+    Assert.AreEqual(-1, mState.Hover);
+    Assert.AreEqual(0, mCounter.Changes, 'Schalter aus: kein Hinweis');
+  finally
+    mCounter.Free;
+    mState.Free;
+  end;
+end;
+
+procedure TAtlasArchitectureMapStateTests.EdgeVisibleNeedsBothEnds;
+var
+  mState: TAtlasArchitectureMapState;
+  mModel: TAtlasArchitectureModel;
+  mEdge: TAtlasArchEdge;
+begin
+  mState := TAtlasArchitectureMapState.Create;
+  try
+    mModel := SampleModel;
+    mState.SetModel(mModel);
+    mEdge := Default(TAtlasArchEdge);
+    mEdge.Source := mModel.IndexOf('App.Main');
+    mEdge.Target := mModel.IndexOf('App.Data.Cache');
+    Assert.AreNotEqual(mModel.Units[mEdge.Source].Subsystem, mModel.Units[mEdge.Target].Subsystem);
+    Assert.IsTrue(mState.EdgeVisible(mEdge));
+    mState.SubsystemVisible[mModel.Units[mEdge.Target].Subsystem] := False;
+    Assert.IsFalse(mState.EdgeVisible(mEdge), 'Ziel ausgeblendet');
+    mState.ShowAllSubsystems;
+    mState.SubsystemVisible[mModel.Units[mEdge.Source].Subsystem] := False;
+    Assert.IsFalse(mState.EdgeVisible(mEdge), 'Quelle ausgeblendet');
+  finally
     mState.Free;
   end;
 end;

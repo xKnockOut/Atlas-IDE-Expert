@@ -62,6 +62,12 @@ type
     /// <summary>Angleichung (#1367): "aligned" lesen, "renameSubsystems" schicken.</summary>
     [Test]
     procedure ParsesAlignmentAndSendsRename;
+    /// <summary>Sortieren nach jeder Spalte; Gleichstand nach Name, bei gleichem Namen nach Nummer.</summary>
+    [Test]
+    procedure SortsByEveryColumn;
+    /// <summary>Ausreißer finden; ungültige Nummern ergeben '', den kleinsten Radius und die Farbe nach Nummer.</summary>
+    [Test]
+    procedure OutliersAndInvalidNumbers;
   end;
 
 /// <summary>Antwort von atlas.architecture zu einem kleinen Projekt mit Zyklus (für Kern- und UI-Tests).</summary>
@@ -113,7 +119,8 @@ uses
   Atlas.IDE.Analysis.Architecture.Grouping,
   Atlas.IDE.Analysis.Architecture.Hosting.Palette,
   Atlas.IDE.Analysis.Architecture.Commands,
-  Atlas.IDE.Analysis.Architecture.Hosting.View;
+  Atlas.IDE.Analysis.Architecture.Hosting.View,
+  Atlas.Tests.RecordText;
 
 /// <summary>Kleines Projekt; AOlder: der frühere Stand (siehe SampleComparisonAnswer).</summary>
 function SampleOverview(AOlder: Boolean): TArchitectureOverview; overload; forward;
@@ -261,6 +268,31 @@ begin
   mGrouping.MaxShare := 0;
   mGrouping.MinCohesion := 0;
   Result := AssignmentAnswerOf(FoundationProject, mGrouping);
+end;
+
+/// <summary>Vier Units von Hand: A und a heißen bis auf die Schreibung gleich; Teilsystem 0 „Zeta“, 1 „Alpha“.
+/// </summary>
+function HandModel: TAtlasArchitectureModel;
+
+  function MakeUnit(const AName: string; ASubsystem: Integer; const ANumbers: array of Integer;
+    const ARole: string): TAtlasArchUnit;
+  begin
+    Result := Default(TAtlasArchUnit);
+    Result.Name := AName;
+    Result.Subsystem := ASubsystem;
+    Result.Direct := ANumbers[0];
+    Result.Total := ANumbers[1];
+    Result.Uses_ := ANumbers[2];
+    Result.Role := ARole;
+  end;
+
+begin
+  Result := Default(TAtlasArchitectureModel);
+  Result.Units := [MakeUnit('B', 1, [2, 5, 1], 'hub'), MakeUnit('A', 0, [3, 5, 0], 'foundation'),
+    MakeUnit('C', 1, [1, 9, 4], ''), MakeUnit('a', 0, [3, 0, 2], 'foundation')];
+  SetLength(Result.Subsystems, 2);
+  Result.Subsystems[0].Name := 'Zeta';
+  Result.Subsystems[1].Name := 'Alpha';
 end;
 
 { TAtlasArchitectureModelTests }
@@ -931,6 +963,53 @@ begin
   finally
     mValue.Free;
   end;
+end;
+
+procedure TAtlasArchitectureModelTests.SortsByEveryColumn;
+var
+  mModel: TAtlasArchitectureModel;
+  mAll: TArray<Integer>;
+
+  function Order(AColumn: TAtlasArchColumn; ADescending: Boolean): string;
+  begin
+    Result := TRecordText.Ints(mModel.Sorted(mAll, AColumn, ADescending));
+  end;
+
+begin
+  mModel := HandModel;
+  mAll := [0, 1, 2, 3];
+  Assert.AreEqual('2,0,1,3', Order(TAtlasArchColumn.Direct, False), 'Direct; A und a nach Nummer');
+  Assert.AreEqual('1,3,0,2', Order(TAtlasArchColumn.Direct, True), 'Direct absteigend; A und a nach Nummer');
+  Assert.AreEqual('3,1,0,2', Order(TAtlasArchColumn.Total, False), 'Total; B und A nach Name');
+  Assert.AreEqual('1,0,3,2', Order(TAtlasArchColumn.Uses_, False), 'Uses');
+  Assert.AreEqual('2,1,3,0', Order(TAtlasArchColumn.Role, False), 'Rolle');
+  Assert.AreEqual('0,2,1,3', Order(TAtlasArchColumn.Subsystem, False), 'nach Name des Teilsystems');
+  Assert.AreEqual('1,3,0,2', Order(TAtlasArchColumn.Name, False), 'Name');
+  Assert.AreEqual('2,0,1,3', Order(TAtlasArchColumn.Name, True), 'Name absteigend; A und a nach Nummer');
+  mAll := nil;
+  Assert.AreEqual('', Order(TAtlasArchColumn.Name, False), 'leer bleibt leer');
+end;
+
+procedure TAtlasArchitectureModelTests.OutliersAndInvalidNumbers;
+var
+  mModel: TAtlasArchitectureModel;
+begin
+  mModel := HandModel;
+  SetLength(mModel.Outliers, 2);
+  mModel.Outliers[0].Unit_ := 2;
+  mModel.Outliers[1].Unit_ := 0;
+  Assert.AreEqual(0, mModel.OutlierOf(2));
+  Assert.AreEqual(1, mModel.OutlierOf(0));
+  Assert.AreEqual(-1, mModel.OutlierOf(1));
+  Assert.AreEqual('Alpha', mModel.SubsystemName(1));
+  Assert.AreEqual('', mModel.SubsystemName(-1));
+  Assert.AreEqual('', mModel.SubsystemName(2));
+  // Ungültige Unit: kleinster Radius wie eine Unit ohne Abhängige.
+  Assert.AreEqual(mModel.NodeRadius(3), mModel.NodeRadius(-1), 1e-9);
+  Assert.AreEqual(mModel.NodeRadius(3), mModel.NodeRadius(4), 1e-9);
+  Assert.IsTrue(mModel.NodeRadius(2) > mModel.NodeRadius(0), 'wächst mit Total');
+  // Unbekanntes Teilsystem: Farbe nach Nummer (ältere Daten ohne Farbfeld).
+  Assert.AreEqual(TAtlasArchitecturePalette.Color(5, False), mModel.SubsystemColor(5, False));
 end;
 
 initialization

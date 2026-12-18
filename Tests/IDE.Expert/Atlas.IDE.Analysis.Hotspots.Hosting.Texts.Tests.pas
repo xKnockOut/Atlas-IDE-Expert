@@ -16,6 +16,9 @@ type
     procedure EveryTextExistsInBothLanguages;
     [Test]
     procedure FollowsLanguageOfBase;
+    /// <summary>Fmt setzt die Werte in den Text der aktuellen Sprache ein.</summary>
+    [Test]
+    procedure FmtInsertsValues;
   end;
 
 implementation
@@ -72,6 +75,15 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasHotspotsStringsTests.FmtInsertsValues;
+begin
+  AssertInBothLanguages('Verlauf von Kern: 12 Commits im Zeitraum', 'History of Kern: 12 commits in the period',
+    function: string
+    begin
+      Result := TAtlasHotspotsStrings.Fmt(TAtlasHotspotsTextId.HotspotsHistoryOf, ['Kern', 12]);
+    end);
 end;
 
 initialization
