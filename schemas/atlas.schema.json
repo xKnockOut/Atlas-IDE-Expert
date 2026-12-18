@@ -150,8 +150,8 @@
               "max": {
                 "type": "integer",
                 "minimum": 1,
-                "description": "Nur metric-* (#66) und line-length: Grenzwert der Kennzahl; darüber meldet die Regel die Methode. Vorgaben: Länge 60, Tiefe 4, zyklomatisch 15, kognitiv 15, Parameter 6; metric-class-size 40 Member, metric-unit-length 2000 Zeilen, metric-uses-count 30 Units (#939); metric-boolean-operands 5 Operanden, metric-local-count 12 lokale Variablen, metric-exit-points 4 Ausstiege, metric-inheritance-depth 5 Vorfahren (#980). Bei line-length (#938) die Höchstlänge einer Zeile, Vorgabe 120.",
-                "x-description-en": "Only metric-* (#66) and line-length: limit of the metric; above it the rule reports the method. Defaults: length 60, depth 4, cyclomatic 15, cognitive 15, parameters 6; metric-class-size 40 members, metric-unit-length 2000 lines, metric-uses-count 30 units (#939); metric-boolean-operands 5 operands, metric-local-count 12 local variables, metric-exit-points 4 exits, metric-inheritance-depth 5 ancestors (#980). For line-length (#938) the maximum length of a line, default 120."
+                "description": "Nur metric-* (#66) und line-length: Grenzwert der Kennzahl; darüber meldet die Regel die Methode. Vorgaben: Länge 60, Tiefe 4, zyklomatisch 15, kognitiv 15, Parameter 6; metric-class-size 40 Member, metric-unit-length 2000 Codezeilen ohne Leerzeilen, Kommentare und XML-Doku (#4158), metric-uses-count 30 Units (#939); metric-boolean-operands 5 Operanden, metric-local-count 12 lokale Variablen, metric-exit-points 4 Ausstiege, metric-inheritance-depth 5 Vorfahren (#980). Bei line-length (#938) die Höchstlänge einer Zeile, Vorgabe 120.",
+                "x-description-en": "Only metric-* (#66) and line-length: limit of the metric; above it the rule reports the method. Defaults: length 60, depth 4, cyclomatic 15, cognitive 15, parameters 6; metric-class-size 40 members, metric-unit-length 2000 code lines without blank lines, comments and XML doc (#4158), metric-uses-count 30 units (#939); metric-boolean-operands 5 operands, metric-local-count 12 local variables, metric-exit-points 4 exits, metric-inheritance-depth 5 ancestors (#980). For line-length (#938) the maximum length of a line, default 120."
               },
               "minLines": {
                 "type": "integer",
@@ -586,6 +586,33 @@
                 "description": "Nur ota-entry-without-guard (#2751): Interfaces, deren Methoden die IDE aufruft (Einstiegspunkte), Muster mit * und ?.",
                 "x-description-en": "Only ota-entry-without-guard (#2751): interfaces whose methods the IDE calls (entry points), patterns with * and ?."
               },
+              "callbacks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": ["IOTAIDENotifier*.BeforeCompile", "IOTAIDENotifier*.AfterCompile", "IOTAIDENotifier*.FileNotification", "IOTACompileNotifier*", "IOTADebuggerNotifier*", "IOTAModuleNotifier*", "IOTAEditorNotifier*"],
+                "description": "Nur modal-in-ide-callback (#4012): Einstiegspunkte als Interface.Methode (Muster mit * und ?); ohne Methodenteil zählt jede public- und published-Methode einer Klasse, die das Interface umsetzt.",
+                "x-description-en": "Only modal-in-ide-callback (#4012): entry points as Interface.Method (patterns with * and ?); without a method part every public and published method of a class that implements the interface counts."
+              },
+              "modalCalls": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": ["ShowModal", "MessageDlg*", "ShowMessage*", "TTaskDialog.Execute", "Application.MessageBox", "Application.ProcessMessages", "InputQuery", "InputBox"],
+                "description": "Nur modal-in-ide-callback (#4012): Aufrufe, die eine Nachrichtenschleife öffnen; mit Punkt Empfänger oder sein Typ und Name (TTaskDialog.Execute), sonst der Name; Muster mit * und ?.",
+                "x-description-en": "Only modal-in-ide-callback (#4012): calls that open a message loop; with a dot the receiver or its type and the name (TTaskDialog.Execute), otherwise the name; patterns with * and ?."
+              },
+              "deferrers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": ["TAtlasMainThread.Queue", "TAtlasMainThread.ForceQueue", "TAtlasMainThread.Post", "TThread.Queue", "TThread.ForceQueue", "TThread.CreateAnonymousThread", "TTask.Run", "*Timer*.*"],
+                "description": "Nur modal-in-ide-callback (#4012): Routinen, die Übergebenes nach dem Ereignis ausführen; ihre Aufrufe samt Argumenten verfolgt die Regel nicht. Mit Punkt die letzten zwei Namensteile des Aufrufs, sonst der letzte; Muster mit * und ?.",
+                "x-description-en": "Only modal-in-ide-callback (#4012): routines that run what they get after the event; their calls including the arguments are not followed. With a dot the last two name parts of the call, otherwise the last one; patterns with * and ?."
+              },
               "workCalls": {
                 "type": "array",
                 "items": {
@@ -624,8 +651,8 @@
                 "type": "integer",
                 "minimum": 0,
                 "default": 3,
-                "description": "Nur blocking-call-in-main-thread: Aufrufebenen ab dem Einstiegspunkt des Hauptthreads (entryPoints), in denen blockierende Aufrufe von Hilfsroutinen gemeldet werden; der Befund steht an der blockierenden Stelle und nennt die Kette. 0 meldet nur Aufrufe im Einstiegspunkt selbst und kennt ioCalls nicht (Verhalten bis 2.4).",
-                "x-description-en": "Only blocking-call-in-main-thread: call levels from the entry point of the main thread (entryPoints) in which blocking calls of helper routines are reported; the finding stands at the blocking call and names the chain. 0 reports only calls in the entry point itself and ignores ioCalls (behavior up to 2.4)."
+                "description": "blocking-call-in-main-thread: Aufrufebenen ab dem Einstiegspunkt des Hauptthreads (entryPoints), in denen blockierende Aufrufe von Hilfsroutinen gemeldet werden; der Befund steht an der blockierenden Stelle und nennt die Kette. 0 meldet nur Aufrufe im Einstiegspunkt selbst und kennt ioCalls nicht (Verhalten bis 2.4). Bei modal-in-ide-callback (#4012, Vorgabe 5): Aufrufebenen ab dem IDE-Ereignis, denen die Regel folgt; 0 prüft nur das Ereignis selbst.",
+                "x-description-en": "blocking-call-in-main-thread: call levels from the entry point of the main thread (entryPoints) in which blocking calls of helper routines are reported; the finding stands at the blocking call and names the chain. 0 reports only calls in the entry point itself and ignores ioCalls (behavior up to 2.4). For modal-in-ide-callback (#4012, default 5): call levels from the IDE event that the rule follows; 0 checks only the event itself."
               },
               "ioCalls": {
                 "type": "array",
@@ -3230,13 +3257,21 @@
           "default": true,
           "description": "Jeder Server (IDE, MCP, Kommandozeile) schreibt alle 5 s seinen Zustand nach %LOCALAPPDATA%\\Atlas\\Status\\server-<pid>.json (Art, Ziel, Version, Speicher, laufende Anfrage, Fortschritt, Zeitüberschreitungen, Fehler) und löscht die Datei beim Beenden. AtlasMonitor und das MCP-Werkzeug get_server_status lesen sie. Nur lokal, kein Netzzugriff.",
           "x-description-en": "Every server (IDE, MCP, command line) writes its state every 5 s to %LOCALAPPDATA%\\Atlas\\Status\\server-<pid>.json (kind, target, version, memory, running request, progress, timeouts, errors) and deletes the file on exit. AtlasMonitor and the MCP tool get_server_status read it. Local only, no network access."
+        },
+        "statusPort": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535,
+          "default": 0,
+          "description": "Statusseite aller laufenden Atlas-Server im Browser unter http://127.0.0.1:<Port>/ (0 = aus): Zahl der Server, Speicher gesamt, je Server Art, Ziel, Zustand und Stand; lädt sich selbst neu, Daten auch als /status.json. Für Rechner ohne Bildschirm (Linux, WSL, Build-Rechner); nur an 127.0.0.1 gebunden, nur lesend, ohne Protokollpfade. Ist der Port belegt, steht das einmal im Protokoll. AtlasServer --status-port <Port> hat Vorrang.",
+          "x-description-en": "Status page of all running Atlas servers in the browser at http://127.0.0.1:<port>/ (0 = off): number of servers, total memory, per server kind, target, state and progress; reloads itself, data also as /status.json. For machines without a screen (Linux, WSL, build machines); bound to 127.0.0.1 only, read-only, without log paths. If the port is in use, the log says so once. AtlasServer --status-port <port> takes precedence."
         }
       },
       "x-scope": "global",
       "x-area": "general",
       "x-page": "Robustheit",
       "x-control": "Kontrollkästchen",
-      "x-issue": "#1355, #1901"
+      "x-issue": "#1355, #1901, #1902"
     },
     "diagnostics": {
       "type": "object",

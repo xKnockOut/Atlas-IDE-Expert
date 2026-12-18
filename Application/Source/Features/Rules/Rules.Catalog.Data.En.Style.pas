@@ -610,8 +610,8 @@ const
     '      "category": "code-smell",',
     '      "severity": "hint",',
     '      "group": "style",',
-    '      "description": "The unit has more lines than the limit (default 2000), counted up to the final end. Only units are measured, not programs or packages. Also shown in the metrics lens above the un' +
-    'it name. Move classes into their own units with Move class to own unit (#103).",',
+    '      "description": "The unit has more code lines than the limit (default 2000), counted up to the final end; blank lines, comments and XML doc do not count (#4158), as with metric-method-length. Onl' +
+    'y units are measured, not programs or packages. Also shown in the metrics lens above the unit name. Move classes into their own units with Move class to own unit (#103).",',
     '      "bad": "unit Kasse.Haupt;  { 2140 lines }",',
     '      "good": "unit Kasse.Haupt;  { 900 lines; TBeleg in Kasse.Beleg }",',
     '      "options": [',
@@ -619,7 +619,7 @@ const
     '          "name": "max",',
     '          "type": "integer",',
     '          "default": 2000,',
-    '          "description": "Maximum number of lines per unit."',
+    '          "description": "Maximum number of code lines per unit."',
     '        }',
     '      ],',
     '      "safeFix": false',

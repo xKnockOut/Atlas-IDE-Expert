@@ -129,7 +129,7 @@ const
     'checkReturns', 'checkFree', 'allowFirstElement', 'implementation', 'managedFields', 'frameworkMembers',
     'ignoreStrictPrivate', 'allowExceptionUse', 'expressions', 'partial');
   /// <summary>Optionen von Prüfregeln, die eine Liste von Texten sein müssen (#909).</summary>
-  cStringListRuleOptions: array[0..68] of string = ('countNames', 'mutatingMethods', 'ignoreMethods', 'ignoreTypes',
+  cStringListRuleOptions: array[0..71] of string = ('countNames', 'mutatingMethods', 'ignoreMethods', 'ignoreTypes',
     'methods', 'allowIn', 'functions', 'sources', 'ignore', 'assertPatterns', 'selfRegistering', 'swallow', 'calls',
     'allowTables', 'types', 'allowProperties', 'threadSafeTypes', 'switchConstants', 'namePatterns', 'kinds',
     'statements', 'disabledChecks', 'componentClasses', 'visibilities', 'memberKinds', 'projectKinds',
@@ -138,7 +138,8 @@ const
     'registrationCalls', 'prefixes', 'hostRoles', 'hostedFeatures', 'deferredApis', 'patterns', 'ignoreCalls', 'guards',
     'interfaces', 'workCalls', 'workClasses', 'entries', 'reporters', 'domainPackages', 'frameworks', 'known',
     'directions', 'knownEdges', 'paths', 'cases', 'units', 'packages', 'configurations', 'settings',
-    'needsWindow', 'ioCalls', 'entryPoints', 'nilSources', 'ignoreSymbols', 'tests', 'testProject', 'wrapperClasses');
+    'needsWindow', 'ioCalls', 'entryPoints', 'nilSources', 'ignoreSymbols', 'tests', 'testProject', 'wrapperClasses',
+    'callbacks', 'modalCalls', 'deferrers');
   /// <summary>Erlaubte Einträge von entryPoints bei blocking-call-in-main-thread (#3635).</summary>
   cEntryPointKinds: array[0..4] of string = ('handlers', 'forms', 'timers', 'paint', 'notifiers');
   /// <summary>Erlaubte Einträge von kinds bei deprecated-symbol (#1018).</summary>
@@ -169,7 +170,8 @@ const
   /// (#1066) und prefer-case (#646); minRecordSize: managed-param-without-const (#975); maxSleepMs:
   /// blocking-call-in-main-thread (#959); maxLiteralLength: pos-arguments-swapped (#1045); ansiCodePage:
   /// string-conversion (0 schaltet die Prüfung ab); wrapLength: text-concat-without-space (#3042, 0 schaltet die
-  /// Ausnahme ab); maxDepth: blocking-call-in-main-thread (#3635, 0 meldet nur Aufrufe im Einstiegspunkt selbst);
+  /// Ausnahme ab); maxDepth: blocking-call-in-main-thread (#3635, 0 meldet nur Aufrufe im Einstiegspunkt selbst) und
+  /// modal-in-ide-callback (#4012);
   /// minTokens: duplicate-routine-body (#3922, --check-duplicates=structure).</summary>
   cLimitOptions: array[0..9] of TLimitOption = ((Key: 'max'; Min: 1), (Key: 'minLines'; Min: 1),
     (Key: 'min'; Min: 2), (Key: 'minRecordSize'; Min: 1), (Key: 'maxSleepMs'; Min: 0),

@@ -862,53 +862,12 @@ begin
   end;
 end;
 
-/// <summary>AToken zählt als Code der Routine: kein Kommentar, keine Direktive, nicht in einer der ASkips.
-/// </summary>
-function IsOwnCode(const AToken: TPascalToken; const ASkips: TArray<TSyntaxNode>): Boolean;
-var
-  mSkip: TSyntaxNode;
-begin
-  Result := (AToken.Kind <> TPascalTokenKind.Comment) and (AToken.Kind <> TPascalTokenKind.Directive);
-  for mSkip in ASkips do
-  begin
-    if (AToken.Offset >= mSkip.StartOffset) and (AToken.Offset < mSkip.EndOffset) then
-    begin
-      Result := False;
-    end;
-  end;
-end;
-
 class function TMetricsCalculator.CodeLines(ATree: TSyntaxTree; ARoutine: TSyntaxNode): Integer;
-var
-  mTokens: TArray<TPascalToken>;
-  mLines: TDictionary<Integer, Boolean>;
-  mSkips: TArray<TSyntaxNode>;
-  mIndex, mLine: Integer;
 begin
   Result := 0;
-  if ARoutine = nil then
+  if ARoutine <> nil then
   begin
-    Exit;
-  end;
-  mTokens := ATree.Tokens;
-  mSkips := LocalRoutinesOf(ARoutine);
-  mLines := TDictionary<Integer, Boolean>.Create;
-  try
-    mIndex := TokenFrom(mTokens, ARoutine.StartOffset);
-    while (mIndex < Length(mTokens)) and (mTokens[mIndex].Offset < ARoutine.EndOffset) do
-    begin
-      if IsOwnCode(mTokens[mIndex], mSkips) then
-      begin
-        for mLine := mTokens[mIndex].StartPos.Line to mTokens[mIndex].EndPos.Line do
-        begin
-          mLines.AddOrSetValue(mLine, True);
-        end;
-      end;
-      Inc(mIndex);
-    end;
-    Result := mLines.Count;
-  finally
-    mLines.Free;
+    Result := ATree.CodeLines(ARoutine.StartOffset, ARoutine.EndOffset, LocalRoutinesOf(ARoutine));
   end;
 end;
 
@@ -1185,7 +1144,7 @@ begin
   end;
 end;
 
-/// <summary>Länge der Unit und Zahl ihrer Units im uses.</summary>
+/// <summary>Codezeilen der Unit und Zahl ihrer Units im uses.</summary>
 function UnitStructure(ATree: TSyntaxTree; const AScan: TStructureScan): TArray<TStructureMetrics>;
 var
   mTokens: TArray<TPascalToken>;
@@ -1197,11 +1156,8 @@ begin
   mItem.Kind := TStructureKind.UnitLength;
   mItem.Name := ATree.Root.Name;
   mItem.NameRange := NameRangeOf(mTokens, ATree.Root);
-  mItem.Value := 1;
-  if mTokens <> nil then
-  begin
-    mItem.Value := mTokens[High(mTokens)].EndPos.Line + 1;
-  end;
+  // Nur Codezeilen wie bei metric-method-length: XML-Doku, Kommentare und Leerzeilen zählen nicht (#4158).
+  mItem.Value := ATree.UnitCodeLines;
   Result := [mItem];
   if AScan.UsesNode <> nil then
   begin

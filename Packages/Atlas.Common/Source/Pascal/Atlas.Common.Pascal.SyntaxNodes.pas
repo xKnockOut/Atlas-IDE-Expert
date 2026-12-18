@@ -35,6 +35,8 @@ type
     /// <summary>Innerster Knoten unter ANode, dessen Bereich AOffset enthält (Ende ausgeschlossen); ANode selbst,
     /// wenn kein Kind passt.</summary>
     class function DeepestAt(ANode: TSyntaxNode; AOffset: Integer): TSyntaxNode; static;
+    /// <summary>Liegt AOffset im Bereich eines der Knoten ANodes (Ende ausgeschlossen)?</summary>
+    class function AnyAt(const ANodes: TArray<TSyntaxNode>; AOffset: Integer): Boolean; static;
     /// <summary>Stelle von AChild unter den Kindern von AParent; -1 ohne.</summary>
     class function IndexOf(AParent, AChild: TSyntaxNode): Integer; static;
     /// <summary>Gibt es unter ANode (samt ANode) einen Knoten der Art AKind?</summary>
@@ -187,6 +189,20 @@ begin
       end;
     end;
   until not mFound;
+end;
+
+class function TSyntaxNodes.AnyAt(const ANodes: TArray<TSyntaxNode>; AOffset: Integer): Boolean;
+var
+  mNode: TSyntaxNode;
+begin
+  for mNode in ANodes do
+  begin
+    if (AOffset >= mNode.StartOffset) and (AOffset < mNode.EndOffset) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
 end;
 
 class function TSyntaxNodes.IndexOf(AParent, AChild: TSyntaxNode): Integer;

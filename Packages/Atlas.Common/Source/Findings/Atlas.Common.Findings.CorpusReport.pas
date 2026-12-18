@@ -1,0 +1,213 @@
+﻿/// <summary>Textausgabe eines Korpuslaufs (#3857): Zusammenfassung, Zeit je Projekt, Tabelle je Regel mit Vorlauf und
+/// Stichprobe, neue und weggefallene Regeln, Fehlalarm-Spitzen und offene Bewertungen.</summary>
+unit Atlas.Common.Findings.CorpusReport;
+
+interface
+
+uses
+  Atlas.Common.Findings.CorpusRun,
+  Atlas.Common.Findings.CorpusRatings;
+
+type
+  /// <summary>Alles, was der Bericht zeigt.</summary>
+  TCorpusReportInput = record
+    Run: TCorpusRun;
+    Comparison: TCorpusComparison;
+    Rates: TArray<TCorpusRuleRate>;
+    Peaks: TArray<TCorpusPeak>;
+    /// <summary>Offene Zeilen in der Bewertungsdatei.</summary>
+    OpenRatings: Integer;
+    RatingsFile: string;
+  end;
+
+  TCorpusReport = class
+  public
+    /// <summary>Bericht für die Kommandozeile.</summary>
+    class function Text(const AInput: TCorpusReportInput): string; static;
+    /// <summary>Dauer als "6 min 48 s" bzw. "12 s".</summary>
+    class function Duration(AMilliseconds: Int64): string; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Common.Localization.Texts;
+
+{$SCOPEDENUMS ON}
+
+type
+  TCorpusReportText = (Summary, ProjectLine, ProjectError, Rule, Current, Before, Change, Sample, SampleWrong,
+    SampleRight, Changes, NoPrevious, Peaks, Ratings);
+
+{$SCOPEDENUMS OFF}
+
+const
+  cTexts: array[TCorpusReportText] of TAtlasText = (
+    (De: '%d Projekte · %d Units · %s (%d parallel)'; En: '%d projects · %d units · %s (%d parallel)'),
+    (De: '  %s: %d Units, %s'; En: '  %s: %d units, %s'),
+    (De: '  %s: Fehler: %s'; En: '  %s: error: %s'),
+    (De: 'Regel'; En: 'Rule'),
+    (De: 'jetzt'; En: 'now'),
+    (De: 'vorher'; En: 'before'),
+    (De: 'Veränderung'; En: 'change'),
+    (De: 'Stichprobe'; En: 'sample'),
+    (De: '%d von %d falsch'; En: '%d of %d false'),
+    (De: '%d von %d echt'; En: '%d of %d true'),
+    (De: 'Neu in diesem Lauf: %d Regeln%s · Wegfall: %d%s'; En: 'New in this run: %d rules%s · dropped: %d%s'),
+    (De: 'Kein Vorlauf zum Vergleich'; En: 'No previous run to compare with'),
+    (De: 'Fehlalarm-Spitzen: %s'; En: 'False alarm peaks: %s'),
+    (De: 'Bewertungen: %d offen → %s'; En: 'Ratings: %d open → %s'));
+  cNumberWidth = 8;
+  cChangeWidth = 13;
+  cNoSample = '–';
+
+function ProjectsText(const ARun: TCorpusRun): string;
+var
+  mProject: TCorpusProjectRun;
+begin
+  Result := cTexts[TCorpusReportText.Summary].Fmt([Length(ARun.Projects), TCorpusRuns.Units(ARun),
+    TCorpusReport.Duration(ARun.Milliseconds), ARun.Parallel]) + sLineBreak;
+  for mProject in ARun.Projects do
+  begin
+    if mProject.Error <> '' then
+    begin
+      Result := Result + cTexts[TCorpusReportText.ProjectError].Fmt([mProject.Name, mProject.Error]) + sLineBreak;
+    end
+    else
+    begin
+      Result := Result + cTexts[TCorpusReportText.ProjectLine].Fmt([mProject.Name, mProject.Units,
+        TCorpusReport.Duration(mProject.Milliseconds)]) + sLineBreak;
+    end;
+  end;
+end;
+
+function SampleText(const ARates: TArray<TCorpusRuleRate>; const ARuleId: string): string;
+var
+  mRate: TCorpusRuleRate;
+begin
+  Result := cNoSample;
+  for mRate in ARates do
+  begin
+    if SameText(mRate.RuleId, ARuleId) and (mRate.Wrong > 0) then
+    begin
+      Result := cTexts[TCorpusReportText.SampleWrong].Fmt([mRate.Wrong, mRate.Rated]);
+    end
+    else if SameText(mRate.RuleId, ARuleId) and (mRate.Rated > 0) then
+    begin
+      Result := cTexts[TCorpusReportText.SampleRight].Fmt([mRate.Correct, mRate.Rated]);
+    end;
+  end;
+end;
+
+function ChangeText(ADelta: Integer): string;
+begin
+  Result := IntToStr(ADelta);
+  if ADelta > 0 then
+  begin
+    Result := '+' + Result;
+  end;
+end;
+
+function RuleWidth(const ARules: TArray<TCorpusRuleCount>): Integer;
+var
+  mCount: TCorpusRuleCount;
+begin
+  Result := Length(cTexts[TCorpusReportText.Rule].Text);
+  for mCount in ARules do
+  begin
+    if Length(mCount.RuleId) > Result then
+    begin
+      Result := Length(mCount.RuleId);
+    end;
+  end;
+  Inc(Result, 2);
+end;
+
+function Row(AWidth: Integer; const ARule, ACurrent, ABefore, AChange, ASample: string): string;
+begin
+  Result := ARule.PadRight(AWidth) + ACurrent.PadLeft(cNumberWidth) + ABefore.PadLeft(cNumberWidth) +
+    AChange.PadLeft(cChangeWidth) + '   ' + ASample + sLineBreak;
+end;
+
+function TableText(const AInput: TCorpusReportInput): string;
+var
+  mWidth: Integer;
+  mCount: TCorpusRuleCount;
+begin
+  mWidth := RuleWidth(AInput.Comparison.Rules);
+  Result := Row(mWidth, cTexts[TCorpusReportText.Rule].Text, cTexts[TCorpusReportText.Current].Text,
+    cTexts[TCorpusReportText.Before].Text, cTexts[TCorpusReportText.Change].Text,
+    cTexts[TCorpusReportText.Sample].Text);
+  for mCount in AInput.Comparison.Rules do
+  begin
+    Result := Result + Row(mWidth, mCount.RuleId, IntToStr(mCount.Current), IntToStr(mCount.Before),
+      ChangeText(mCount.Delta), SampleText(AInput.Rates, mCount.RuleId));
+  end;
+end;
+
+function NamesText(const ANames: TArray<string>): string;
+begin
+  Result := '';
+  if ANames <> nil then
+  begin
+    Result := ' (' + string.Join(', ', ANames) + ')';
+  end;
+end;
+
+function ChangesText(const AComparison: TCorpusComparison): string;
+begin
+  if not AComparison.HasPrevious then
+  begin
+    Exit(cTexts[TCorpusReportText.NoPrevious].Text + sLineBreak);
+  end;
+  Result := cTexts[TCorpusReportText.Changes].Fmt([Length(AComparison.NewRules), NamesText(AComparison.NewRules),
+    Length(AComparison.DroppedRules), NamesText(AComparison.DroppedRules)]) + sLineBreak;
+end;
+
+function PeaksText(const APeaks: TArray<TCorpusPeak>): string;
+var
+  mParts: TArray<string>;
+  mPeak: TCorpusPeak;
+begin
+  Result := '';
+  if APeaks = nil then
+  begin
+    Exit;
+  end;
+  mParts := nil;
+  for mPeak in APeaks do
+  begin
+    mParts := mParts + [Format('%s (%d)', [mPeak.Project, mPeak.Wrong])];
+  end;
+  Result := cTexts[TCorpusReportText.Peaks].Fmt([string.Join(', ', mParts)]) + sLineBreak;
+end;
+
+{ TCorpusReport }
+
+class function TCorpusReport.Text(const AInput: TCorpusReportInput): string;
+begin
+  Result := ProjectsText(AInput.Run) + sLineBreak + TableText(AInput) + ChangesText(AInput.Comparison) +
+    sLineBreak + PeaksText(AInput.Peaks) +
+    cTexts[TCorpusReportText.Ratings].Fmt([AInput.OpenRatings, AInput.RatingsFile]) + sLineBreak;
+end;
+
+class function TCorpusReport.Duration(AMilliseconds: Int64): string;
+var
+  mSeconds: Int64;
+begin
+  mSeconds := AMilliseconds div 1000;
+  if mSeconds < 60 then
+  begin
+    Result := Format('%d s', [mSeconds]);
+  end
+  else
+  begin
+    Result := Format('%d min %d s', [mSeconds div 60, mSeconds mod 60]);
+  end;
+end;
+
+initialization
+  TAtlasTextTables.Add('Atlas.Common.Findings.CorpusReport', cTexts);
+
+end.

@@ -476,6 +476,7 @@ Atlas.VersionControl.Repository.ToolCheck.Tests
 Atlas.VersionControl.Repository.WorkingCopies.Tests
 # Core
 Core.AffectedTests.Tests
+Core.CommitMessage.Tests
 Core.Bootstrap.Tests
 Core.CommandLine.Tests
 Core.Commands.Tests
@@ -1010,6 +1011,8 @@ Atlas.Common.Hotspots.Report.Tests
 Atlas.Common.History.Similarity.Tests
 Atlas.Common.History.StructuredDiff.Tests
 Atlas.Common.History.StructuredChanges.Tests
+Atlas.Common.CommitMessage.Symbols.Tests
+Atlas.Common.CommitMessage.Text.Tests
 Atlas.Common.History.CoChange.Tests
 Atlas.Common.History.Commits.Tests
 Atlas.Common.History.Service.Tests
@@ -1222,6 +1225,7 @@ Adapters.Mcp.Workspace.Tests
 Adapters.Mcp.Process.Tests
 Adapters.Mcp.Vcs.Tests
 Adapters.Mcp.AffectedTests.Tests
+Adapters.Mcp.CommitMessage.Tests
 Adapters.Sbom.Files.Tests
 Adapters.Sbom.Repository.Tests
 Adapters.Sbom.Http.Tests
@@ -1284,6 +1288,7 @@ Core.MergeRisks.Tests
 Core.CoverageMeasure.Tests
 Core.Linter.LeakGaps.Tests
 Core.Linter.RuleGaps.Tests
+Core.Linter.Corpus.Tests
 Core.Linter.ResolveAddress.Tests
 Core.Linter.TestCoverage.Tests
 Core.Linter.IndexCoverage.Tests
@@ -1314,6 +1319,7 @@ Atlas.Common.Metrics.DuplicateShapes.Tests
 Atlas.Common.Metrics.DuplicateBaseline.Tests
 Rules.Builtin.DuplicateBodies.Tests
 Atlas.Common.Monitor.Servers.Tests
+Atlas.Common.Monitor.StatusPage.Tests
 Atlas.Common.Monitor.Assistants.Tests
 Atlas.Text.Profile.Tests
 Atlas.Text.Profile.Contract.Tests
@@ -1492,6 +1498,7 @@ Rules.Builtin.Migration.Win64.Tests
 Rules.Builtin.Naming.Tests
 Rules.Builtin.OpenTools.Tests
 Rules.Builtin.OpenTools.EntryGuard.Tests
+Rules.Builtin.OpenTools.ModalInCallback.Tests
 Rules.Builtin.OpenTools.Register.Tests
 Rules.Builtin.OverrideCase.Tests
 Rules.Builtin.Ownership.LocalObjects.Tests
@@ -1610,6 +1617,11 @@ Rules.Related.Tests
 Rules.Profiles.Tests
 Atlas.Common.Findings.Scopes.Tests
 Atlas.Common.Findings.SuppressionStats.Tests
+Atlas.Common.Findings.Corpus.Tests
+Atlas.Common.Findings.CorpusGate.Tests
+Atlas.Common.Findings.CorpusRun.Tests
+Atlas.Common.Findings.CorpusRatings.Tests
+Atlas.Common.Findings.CorpusReport.Tests
 Rules.TypedScope.Tests
 Rules.WarnSwitches.Tests
 Atlas.Common.Semantics.ControlFlow.Tests
@@ -2364,6 +2376,7 @@ Shell.Mcp.RefactorSources.Tests
 Shell.Composition.Refactorings.Explain.Tests
 Shell.Composition.Refactorings.Types.Tests
 Shell.Composition.DocBrowser.Tests
+Shell.Composition.StatusPage.Tests
 Shell.Composition.SearchCommands.Tests
 Shell.Composition.Sbom.Tests
 Atlas.Plugin.Editor.SnapshotPolicy.Tests

@@ -129,8 +129,10 @@ const
     'members that would have to become public, and notes. Changes nothing; moving is done afterwards with ' +
     'refactor (moveClass, moveMember).'),
     (De: 'Unit-Name oder Pfad der .pas-Datei'; En: 'Unit name or path of the .pas file'),
-    (De: 'Zielgröße je Unit in Zeilen; Vorgabe die Grenze der Regel metric-unit-length';
-    En: 'Target size per unit in lines; default the limit of the rule metric-unit-length'),
+    (De: 'Zielgröße je Unit in Codezeilen (ohne Kommentare, XML-Doku und Leerzeilen); Vorgabe die Grenze der Regel ' +
+    'metric-unit-length';
+    En: 'Target size per unit in code lines (without comments, XML doc and blank lines); default the limit of the ' +
+    'rule metric-unit-length'),
     (De: 'markdown (Vorgabe) oder json'; En: 'markdown (default) or json'),
     (De: 'false lässt den Rollenvorschlag weg (Rolle je Gruppe nach dem Rollenkonzept, Name nach ' +
     'Ausgabeartefakt.Feature.Rolle.Sache, verbotene Importe als Warnung); Vorgabe true';
@@ -466,22 +468,20 @@ begin
   Result := SplitUnitAnswer(mProposal, mRoles, mWithRoles, mFormat = 'json');
 end;
 
-/// <summary>Zeilen von AText (Zeilenenden gezählt, ohne Zeichenkette).</summary>
-function CountLines(const AText: string): Integer;
+/// <summary>Codezeilen von AText wie bei metric-unit-length (#4158).</summary>
+function CountCodeLines(const AText: string): Integer;
 var
-  mIndex: Integer;
+  mTree: TSyntaxTree;
 begin
-  Result := 1;
-  for mIndex := 1 to Length(AText) do
-  begin
-    if AText[mIndex] = #10 then
-    begin
-      Inc(Result);
-    end;
+  mTree := TSyntaxTreeCache.Parse(AText);
+  try
+    Result := mTree.UnitCodeLines;
+  finally
+    mTree.Free;
   end;
 end;
 
-/// <summary>Alle Units des Projekts (ohne Bibliotheken) mit Zeilenzahl; AFolder schränkt ein ('' = alle).
+/// <summary>Alle Units des Projekts (ohne Bibliotheken) mit Codezeilen; AFolder schränkt ein ('' = alle).
 /// </summary>
 function SplitUnitsOf(const AContext: TMcpToolContext; const AFolder: string): TArray<TUnitSplitBatchUnit>;
 var
@@ -499,7 +499,7 @@ begin
     end;
     mItem.UnitName := mUnit.UnitName;
     mItem.FileName := mUnit.FileName;
-    mItem.Lines := CountLines(mText);
+    mItem.Lines := CountCodeLines(mText);
     Result := Result + [mItem];
   end;
 end;

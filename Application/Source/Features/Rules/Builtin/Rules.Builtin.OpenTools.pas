@@ -15,6 +15,8 @@
 ///   ota-entry-without-guard   Methode, die die IDE aufruft (Notifier, Wizard, Tastaturbindung, Menüeintrag),
 ///                             lässt eine Ausnahme in die IDE durch (#2751; Unit OpenTools.EntryGuard).
 ///   register-does-work        Register startet Arbeit statt nur anzumelden (#2752; Unit OpenTools.Register).
+///   modal-in-ide-callback     modaler Dialog oder ProcessMessages mitten in einem IDE-Ereignis, auch über
+///                             Aufrufketten in andere Units (#4012; Unit OpenTools.ModalInCallback, dort registriert).
 /// </remarks>
 unit Rules.Builtin.OpenTools;
 

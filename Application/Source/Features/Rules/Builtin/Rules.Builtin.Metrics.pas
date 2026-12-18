@@ -9,7 +9,8 @@
 ///   metric-class-size             Member je Klasse (Vorgabe 40, #939), Treffer auf dem Klassennamen
 ///                                 samt freien Routinen der Unit mit Zugriff auf private oder geschützte
 ///                                 Mitglieder (Atlas.Common.Metrics.UnitRoutines)
-///   metric-unit-length            Zeilen je Unit (Vorgabe 2000, #939), Treffer auf dem Unit-Namen
+///   metric-unit-length            Codezeilen je Unit ohne Leerzeilen, Kommentare und XML-Doku (Vorgabe 2000,
+///                                 #939, #4158), Treffer auf dem Unit-Namen
 ///   metric-uses-count             Units im uses (Vorgabe 30, #939), Treffer auf dem ersten uses
 ///   metric-boolean-operands       Operanden einer Bedingung (Vorgabe 5, #980), Treffer auf der Bedingung,
 ///                                 Korrektur „Bedingung in Funktion auslagern“ (TCheckRefactorings.Extract)
@@ -132,14 +133,15 @@ const
     (De: '; Klassen lassen sich mit „Klasse in eigene Unit verschieben“ auslagern.';
      En: '; classes can be moved out with “Move class to own unit”.'),
     (De: '%s hat %d Member (Grenze %d).'; En: '%s has %d members (limit %d).'),
-    (De: 'Unit %s hat %d Zeilen (Grenze %d)'; En: 'Unit %s has %d lines (limit %d)'),
+    (De: 'Unit %s hat %d Codezeilen (Grenze %d)'; En: 'Unit %s has %d code lines (limit %d)'),
     (De: 'Unit %s hat %d Units im uses (Grenze %d)'; En: 'Unit %s has %d units in uses (limit %d)'),
     (De: '%s hat Vererbungstiefe %d ohne RTL und VCL (Grenze %d).';
      En: '%s has inheritance depth %d without RTL and VCL (limit %d).'),
     (De: '%s hat Vererbungstiefe mindestens %d ohne RTL und VCL (Grenze %d).';
      En: '%s has inheritance depth of at least %d without RTL and VCL (limit %d).'),
     (De: 'Klasse mit mehr Membern als der Grenzwert'; En: 'Class with more members than the limit'),
-    (De: 'Unit länger als der Grenzwert'; En: 'Unit longer than the limit'),
+    (De: 'Unit länger als der Grenzwert (Codezeilen ohne Leerzeilen, Kommentare und XML-Doku)';
+     En: 'Unit longer than the limit (code lines without blank lines, comments and XML doc)'),
     (De: 'Mehr Units im uses als der Grenzwert'; En: 'More units in uses than the limit'),
     (De: 'Klasse mit mehr eigenen Vorfahren (ohne RTL und VCL) als der Grenzwert';
      En: 'Class with more own ancestors (without RTL and VCL) than the limit'),

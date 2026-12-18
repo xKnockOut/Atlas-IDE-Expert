@@ -173,7 +173,8 @@ begin
   Assert.IsTrue(mBase.StartOffset < mBase.DeclOffset);
   mHelper := PartNamed('Helper');
   Assert.AreEqual(24, mHelper.StartLine, 'beginnt beim Kommentar nach der Leerzeile');
-  Assert.AreEqual(4, mHelper.LineCount);
+  Assert.AreEqual(27, mHelper.EndLine);
+  Assert.AreEqual(3, mHelper.CodeLines, 'nur Codezeilen, ohne den Kommentar darüber (#4158)');
 end;
 
 procedure TDeclarationPartsTests.SectionsAndBodies;

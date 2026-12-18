@@ -35,6 +35,7 @@ type
 implementation
 
 uses
+  Atlas.Tests.Files,
   System.SysUtils,
   System.IOUtils,
   Atlas.Common.Configuration.Contract,
@@ -57,10 +58,7 @@ end;
 
 procedure TShellInstructionsTests.TearDown;
 begin
-  if TDirectory.Exists(FFolder) then
-  begin
-    TDirectory.Delete(FFolder, True);
-  end;
+  TTestData.DeleteFolder(FFolder);
   FFolder := '';
 end;
 

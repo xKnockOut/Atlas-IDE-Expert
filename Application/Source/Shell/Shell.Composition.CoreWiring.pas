@@ -54,6 +54,7 @@ uses
   Shell.Composition.DiagnosticsArea,
   Shell.Composition.DocumentEvents,
   Shell.Composition.Session,
+  Shell.Composition.StatusPage,
   Atlas.Common.Checks.Contract;
 
 { TShellCoreWiring }
@@ -129,6 +130,9 @@ begin
       end;
       // server.statusFile (#1901) gilt serverweit.
       TServerActivity.Shared.Enabled := ASettings.ServerStatusFile;
+      // server.statusPort (#1902) gilt serverweit, ohne --status-port; ein belegter Port steht einmal im Protokoll.
+      TShellStatusPage.Shared.ApplySetting(ASettings.ServerStatusPort,
+        TShellStatusPage.LogReport(AParts.Channel.Logger));
       // server.crashCases und server.crashSkip (#1355) gelten serverweit; beim Nachstellen bleiben beide aus.
       if not AParts.Replay then
       begin
