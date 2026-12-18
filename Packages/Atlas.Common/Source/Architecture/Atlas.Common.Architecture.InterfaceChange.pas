@@ -79,6 +79,11 @@ type
     /// <summary>Fingerabdruck der Unit in AText; '' für Programme, Packages, Bibliotheken und Text ohne Teile.
     /// </summary>
     class function Signature(const AText: string): string; static;
+    /// <summary>Schlüssel dessen, was andere Units von einer Unit sehen (#3957, Befund-Cache): SHA-256 über den Text
+    /// bis vor implementation samt Kopf, Kommentaren und Leerraum (XML-Doku und Begründungen liest der Index). Enthält
+    /// die Schnittstelle inline-Routinen oder generische Typen (deren Rümpfe andere Units sehen), oder fehlen
+    /// interface/implementation (Programm, Package, unvollständiger Text), über den ganzen Text.</summary>
+    class function VisibleKey(const AText: string): string; static;
     /// <summary>Art der Änderung zwischen zwei Fingerabdrücken aus Signature: Unknown, wenn einer leer oder nicht
     /// dreiteilig ist; InterfaceChanged bei anderem interface-Teil, ImplementationOnly bei nur anderer implementation,
     /// sonst Unchanged.</summary>
@@ -107,6 +112,7 @@ implementation
 
 uses
   System.Math,
+  System.Hash,
   System.StrUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
@@ -257,6 +263,20 @@ begin
   end;
   Result := HashRange(mTokens, mInterface, mImplementation - 1) + '.' + mBodies + '.' +
     HashRange(mTokens, mImplementation + 1, High(mTokens));
+end;
+
+class function TInterfaceChanges.VisibleKey(const AText: string): string;
+var
+  mTokens: TArray<TPascalToken>;
+  mInterface, mImplementation: Integer;
+begin
+  mTokens := TPascalLexer.Tokenize(AText);
+  FindParts(mTokens, mInterface, mImplementation);
+  if (mInterface < 0) or (mImplementation < 0) or HasEmbeddedBodies(mTokens, mInterface, mImplementation) then
+  begin
+    Exit(THashSHA2.GetHashString(AText));
+  end;
+  Result := THashSHA2.GetHashString(Copy(AText, 1, mTokens[mImplementation].Offset));
 end;
 
 class function TInterfaceChanges.Compare(const ABaseline, ACurrent: string): TInterfaceChangeKind;

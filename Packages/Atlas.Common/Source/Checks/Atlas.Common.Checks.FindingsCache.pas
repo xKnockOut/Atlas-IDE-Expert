@@ -8,8 +8,11 @@
 ///   „Index löschen“ bzw. --clear-cache auch für ihn. Schreiben darf nur, wer die Sperre des Index-Caches hält.
 /// - Laufschlüssel: Alles, was für alle Dateien gleich ist (Server, Einstellungen, Stand des Projekts), bildet der
 ///   Aufrufer zu einem Text. Passt er nicht zu dem der Datei, gilt der ganze Cache als leer.
-/// - Schlüssel je Datei: SHA-256 des Inhalts (KeyOf). Ein Eintrag gilt nur mit gleichem Pfad und Schlüssel.
-/// - Format: JSON {"format", "run", "units": [{"path", "key", "scopes", "findings"}]}, Befunde wie
+/// - Schlüssel je Datei: bildet der Aufrufer (Teil 1: SHA-256 des Inhalts, KeyOf; Teil 2 dazu Formulardatei und
+///   interface-Teil der uses-Hülle). Ein Eintrag gilt nur mit gleichem Pfad und Schlüssel.
+/// - Stand des Projekts je Eintrag (Teil 2): der Schlüssel, unter dem die Befunde der projektweiten Regeln galten;
+///   der Aufrufer entscheidet, ob sie neu rechnen.
+/// - Format: JSON {"format", "run", "units": [{"path", "key", "project", "scopes", "findings"}]}, Befunde wie
 ///   TFindingsJson. Eine beschädigte oder fremde Datei ergibt einen leeren Cache, ohne Meldung.
 /// Threadsicher: TryGet und Put rufen die Arbeitsthreads der Prüfung (#2952).</remarks>
 unit Atlas.Common.Checks.FindingsCache;
@@ -25,10 +28,11 @@ uses
 type
   TFindingsCache = class
   public const
-    cFormatVersion = 1;
+    cFormatVersion = 2;
   private type
     TEntry = record
       Key: string;
+      ProjectKey: string;
       Findings: TArray<TRuleFinding>;
       Scopes: TFindingScopes;
     end;
@@ -58,11 +62,14 @@ type
     /// <summary>Schreibt den Cache nach AFileName, wenn Put ihn seit dem Laden geändert hat; False, wenn das
     /// Schreiben scheitert.</summary>
     function Save(const AFileName: string): Boolean;
-    /// <summary>Befunde und Bereiche der Datei APath, wenn ein Eintrag mit dem Schlüssel AKey besteht.</summary>
-    function TryGet(const APath, AKey: string; out AFindings: TArray<TRuleFinding>;
-      out AScopes: TFindingScopes): Boolean;
-    /// <summary>Nimmt das Ergebnis der Datei APath mit dem Schlüssel AKey auf oder ersetzt es.</summary>
-    procedure Put(const APath, AKey: string; const AFindings: TArray<TRuleFinding>; const AScopes: TFindingScopes);
+    /// <summary>Befunde, Bereiche und Stand des Projekts (AProjectKey) der Datei APath, wenn ein Eintrag mit dem
+    /// Schlüssel AKey besteht.</summary>
+    function TryGet(const APath, AKey: string; out AFindings: TArray<TRuleFinding>; out AScopes: TFindingScopes;
+      out AProjectKey: string): Boolean;
+    /// <summary>Nimmt das Ergebnis der Datei APath mit dem Schlüssel AKey und dem Stand des Projekts AProjectKey auf
+    /// oder ersetzt es.</summary>
+    procedure Put(const APath, AKey, AProjectKey: string; const AFindings: TArray<TRuleFinding>;
+      const AScopes: TFindingScopes);
     /// <summary>Zahl der Einträge.</summary>
     function Count: Integer;
   end;
@@ -127,6 +134,7 @@ begin
     for mItem in TJsonRead.Objects(mRoot, cUnits) do
     begin
       mEntry.Key := TJsonRead.Text(mItem, 'key');
+      mEntry.ProjectKey := TJsonRead.Text(mItem, 'project');
       mEntry.Findings := TFindingsJson.FindingsOf(TJsonRead.Items(mItem, 'findings'));
       mEntry.Scopes := TFindingsJson.ScopesOf(TJsonRead.Obj(mItem, 'scopes'));
       FEntries.AddOrSetValue(PathKey(TJsonRead.Text(mItem, 'path')), mEntry);
@@ -185,6 +193,7 @@ begin
     mItem := TJSONObject.Create;
     TJsonBuild.AddText(mItem, 'path', mPair.Key);
     TJsonBuild.AddText(mItem, 'key', mPair.Value.Key);
+    TJsonBuild.AddText(mItem, 'project', mPair.Value.ProjectKey);
     mItem.AddPair('scopes', TFindingsJson.ScopesToJson(mPair.Value.Scopes));
     mItem.AddPair('findings', TFindingsJson.FindingsToJson(mPair.Value.Findings));
     mUnits.AddElement(mItem);
@@ -217,11 +226,12 @@ begin
 end;
 
 function TFindingsCache.TryGet(const APath, AKey: string; out AFindings: TArray<TRuleFinding>;
-  out AScopes: TFindingScopes): Boolean;
+  out AScopes: TFindingScopes; out AProjectKey: string): Boolean;
 var
   mEntry: TEntry;
 begin
   AFindings := nil;
+  AProjectKey := '';
   AScopes := TFindingScopes.FromTree(nil);
   TMonitor.Enter(FEntries);
   try
@@ -233,15 +243,17 @@ begin
   begin
     AFindings := mEntry.Findings;
     AScopes := mEntry.Scopes;
+    AProjectKey := mEntry.ProjectKey;
   end;
 end;
 
-procedure TFindingsCache.Put(const APath, AKey: string; const AFindings: TArray<TRuleFinding>;
+procedure TFindingsCache.Put(const APath, AKey, AProjectKey: string; const AFindings: TArray<TRuleFinding>;
   const AScopes: TFindingScopes);
 var
   mEntry: TEntry;
 begin
   mEntry.Key := AKey;
+  mEntry.ProjectKey := AProjectKey;
   mEntry.Findings := AFindings;
   mEntry.Scopes := AScopes;
   TMonitor.Enter(FEntries);

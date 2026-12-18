@@ -179,6 +179,10 @@ type
     /// Verwender und, über interface-uses weitergereicht, deren Verwender (#554, #593, #1118 „gesamt
     /// abhängig“). Ohne ANode, nach Name sortiert.</summary>
     function RecompileSet(ANode: Integer): TArray<Integer>;
+    /// <summary>Units, deren interface-Teil ANode sieht: alle direkten Abhängigkeiten und, über deren interface-uses
+    /// weitergereicht, deren Abhängigkeiten. Die Umkehrung von RecompileSet: A sieht B genau dann, wenn A zu
+    /// RecompileSet(B) gehört (#3957, Befund-Cache). Ohne ANode, nach Name sortiert.</summary>
+    function VisibleInterfaces(ANode: Integer): TArray<Integer>;
     /// <summary>Länge von RecompileSet, ohne die Liste zu bauen.</summary>
     function RecompileCount(ANode: Integer): Integer;
     /// <summary>Kürzester Weg von AFrom nach ATo als Kanten (Breitensuche, bei Gleichstand die Kante, die im
@@ -1012,6 +1016,50 @@ begin
       Result[mCount] := mNode_;
       Inc(mCount);
     end;
+  end;
+  SortByName(Self, Result);
+end;
+
+function TUsesGraph.VisibleInterfaces(ANode: Integer): TArray<Integer>;
+var
+  mSeen: TArray<Boolean>;
+  mFound: TList<Integer>;
+  mQueue: TQueue<Integer>;
+  mCurrent: Integer;
+  mEdge: TUsesEdge;
+begin
+  // Umkehrung von RecompileMarks: Die Units aus uses sieht ANode direkt; deren interface-uses reichen weiter.
+  SetLength(mSeen, FNodes.Count);
+  mSeen[ANode] := True;
+  mFound := TList<Integer>.Create;
+  mQueue := TQueue<Integer>.Create;
+  try
+    for mEdge in FNodes[ANode].Outgoing do
+    begin
+      if not mSeen[mEdge.Target] and FNodes[mEdge.Target].Active then
+      begin
+        mSeen[mEdge.Target] := True;
+        mFound.Add(mEdge.Target);
+        mQueue.Enqueue(mEdge.Target);
+      end;
+    end;
+    while mQueue.Count > 0 do
+    begin
+      mCurrent := mQueue.Dequeue;
+      for mEdge in FNodes[mCurrent].Outgoing do
+      begin
+        if (mEdge.Section = TUsesSection.Interface_) and not mSeen[mEdge.Target] and FNodes[mEdge.Target].Active then
+        begin
+          mSeen[mEdge.Target] := True;
+          mFound.Add(mEdge.Target);
+          mQueue.Enqueue(mEdge.Target);
+        end;
+      end;
+    end;
+    Result := mFound.ToArray;
+  finally
+    mQueue.Free;
+    mFound.Free;
   end;
   SortByName(Self, Result);
 end;
