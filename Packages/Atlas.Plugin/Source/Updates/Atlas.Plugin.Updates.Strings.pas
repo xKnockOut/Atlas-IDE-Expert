@@ -119,7 +119,7 @@ const
      'Atlas-Update-Prüfung fehlgeschlagen (%s). Ob es eine neuere Version gibt, ist unbekannt; Atlas versucht ' +
      'es beim nächsten Start der IDE wieder, frühestens in einer Stunde. Releases: %s',
      'Atlas: Updates',
-     'Soll Atlas einmal täglich nachsehen, ob eine neue Version vorliegt? Übertragen werden nur die Atlas-Version und die IDE-Version, keine Projektdaten. Atlas lädt nichts herunter und installiert nichts; ändern lässt sich das unter Tools › Optionen › Atlas.',
+     'Soll Atlas alle zwölf Stunden nachsehen, ob eine neue Version vorliegt? Übertragen werden nur die Atlas-Version und die IDE-Version, keine Projektdaten. Atlas lädt nichts herunter und installiert nichts; ändern lässt sich das unter Tools › Optionen › Atlas.',
      'Ja, prüfen',
      'Nein',
      'Atlas %s ist verfügbar (installiert: %s). Änderungen: %s',
@@ -207,7 +207,7 @@ const
      'Atlas update check failed (%s). Whether a newer version exists is unknown; Atlas tries again at the ' +
      'next IDE start, after one hour at the earliest. Releases: %s',
      'Atlas: updates',
-     'Should Atlas check once a day whether a new version is available? Only the Atlas version and the IDE version are sent, no project data. Atlas downloads and installs nothing; change this under Tools › Options › Atlas.',
+     'Should Atlas check every twelve hours whether a new version is available? Only the Atlas version and the IDE version are sent, no project data. Atlas downloads and installs nothing; change this under Tools › Options › Atlas.',
      'Yes, check',
      'No',
      'Atlas %s is available (installed: %s). Changes: %s',
