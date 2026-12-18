@@ -25,6 +25,14 @@ type
     procedure SameFindingsHaveNoDifferences;
     [Test]
     procedure DifferencesNameRuleAndLine;
+    [Test]
+    procedure RoundTripIsSameInOrder;
+    [Test]
+    procedure OtherBaseTextIsNotSame;
+    [Test]
+    procedure OtherOrderIsNotSameInOrder;
+    [Test]
+    procedure BaseTextsGoIntoTable;
   end;
 
 implementation
@@ -68,15 +76,31 @@ begin
   Result.Path := [mStep];
 end;
 
+/// <summary>SampleFinding mit einer Korrektur, die eine weitere Datei ändert.</summary>
+function FindingWithFix(const ABaseText: string): TRuleFinding;
+var
+  mFix: TRuleFix;
+  mOther: TRuleFileEdits;
+begin
+  Result := SampleFinding;
+  mFix := TRuleFix.Create('Entfernen', [TTextEdit.Create(TTextRange.Create(3, 0, 4, 0), '')], True);
+  mOther := Default(TRuleFileEdits);
+  mOther.FileName := 'C.dproj';
+  mOther.Edits := [TTextEdit.Create(TTextRange.Create(7, 1, 7, 3), 'Neu')];
+  mOther.BaseText := ABaseText;
+  mFix.OtherFiles := [mOther];
+  Result.Fixes := [mFix];
+end;
+
 function RoundTrip(const AFindings: TArray<TRuleFinding>): TArray<TRuleFinding>;
 var
   mArray, mParsed: TJSONArray;
 begin
-  mArray := TFindingsJson.FindingsToJson(AFindings);
+  mArray := TFindingsJson.FindingsToJson(AFindings, nil);
   try
     mParsed := TJsonRead.ParseArray(mArray.ToJSON);
     try
-      Result := TFindingsJson.FindingsOf(mParsed);
+      Result := TFindingsJson.FindingsOf(mParsed, nil);
     finally
       mParsed.Free;
     end;
@@ -184,6 +208,65 @@ begin
   Assert.AreEqual(2, Integer(Length(mDifferences)));
   Assert.AreEqual('-unused-variable:4', mDifferences[0]);
   Assert.AreEqual('+empty-block:6', mDifferences[1]);
+end;
+
+procedure TFindingsJsonTests.RoundTripIsSameInOrder;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := [FindingWithFix('<Project/>'), SampleFinding];
+  Assert.IsTrue(TFindingsJson.SameInOrder(mFindings, RoundTrip(mFindings)));
+  Assert.IsTrue(TFindingsJson.SameInOrder(nil, nil));
+end;
+
+procedure TFindingsJsonTests.OtherBaseTextIsNotSame;
+begin
+  Assert.IsFalse(TFindingsJson.SameInOrder([FindingWithFix('<Project/>')], [FindingWithFix('<Project />')]));
+  Assert.IsFalse(TFindingsJson.SameInOrder([SampleFinding], [SampleFinding, SampleFinding]));
+end;
+
+procedure TFindingsJsonTests.OtherOrderIsNotSameInOrder;
+var
+  mOther: TRuleFinding;
+begin
+  mOther := SampleFinding;
+  mOther.Range := TTextRange.Create(5, 0, 5, 3);
+  Assert.IsFalse(TFindingsJson.SameInOrder([SampleFinding, mOther], [mOther, SampleFinding]));
+  // Differences zählt die Reihenfolge nicht.
+  Assert.AreEqual(0, Integer(Length(TFindingsJson.Differences([SampleFinding, mOther], [mOther, SampleFinding]))));
+end;
+
+procedure TFindingsJsonTests.BaseTextsGoIntoTable;
+var
+  mTexts: TFindingsTexts;
+  mArray, mParsed: TJSONArray;
+  mBack: TArray<TRuleFinding>;
+  mJson: string;
+begin
+  // Ganze Dateitexte (Basis einer Korrektur) stehen einmal in der Tabelle, die Befunde verweisen darauf (#3957).
+  mTexts := TFindingsTexts.Create;
+  try
+    mArray := TFindingsJson.FindingsToJson([FindingWithFix('<Project>Basis</Project>'),
+      FindingWithFix('<Project>Basis</Project>')], mTexts);
+    try
+      mJson := mArray.ToJSON;
+    finally
+      mArray.Free;
+    end;
+    Assert.AreEqual(0, Pos('Basis', mJson), 'Text nicht im Befund');
+    Assert.AreEqual(2, Integer(Length(mTexts.Items)), 'leerer Text und Basis je einmal');
+    mParsed := TJsonRead.ParseArray(mJson);
+    try
+      mBack := TFindingsJson.FindingsOf(mParsed, mTexts.Items);
+    finally
+      mParsed.Free;
+    end;
+  finally
+    mTexts.Free;
+  end;
+  Assert.AreEqual('<Project>Basis</Project>', mBack[1].Fixes[0].OtherFiles[0].BaseText);
+  Assert.IsTrue(TFindingsJson.SameInOrder([FindingWithFix('<Project>Basis</Project>'),
+    FindingWithFix('<Project>Basis</Project>')], mBack));
 end;
 
 end.
