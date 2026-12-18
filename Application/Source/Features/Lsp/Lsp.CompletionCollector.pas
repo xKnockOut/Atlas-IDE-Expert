@@ -837,30 +837,20 @@ end;
 procedure TCompletionCollector.AddDescendantImports;
 var
   mTarget: TResolvedSymbol;
-  mWanted: TDictionary<string, Boolean>;
-  mKey: string;
+  mTypeFit: TCompletionTypeFit;
 begin
   if (FRequest.Index = nil) or (FRequest.Tree = nil) or not FTypeFit.ExpectedTarget(mTarget) then
   begin
     Exit;
   end;
-  mWanted := TDictionary<string, Boolean>.Create;
-  try
-    // Nur die Namensschlüssel (ohne "UNIT|"); Add prüft die Passung je Unit.
-    for mKey in FTypeFit.DescendantKeys.Keys do
+  // Je Kandidat dessen Vorfahren prüfen statt vorab alle Nachfahren zu sammeln: Bei breitem Typ (TPersistent) sind
+  // das Zehntausende, die Liste hört aber nach cCompletionMaxImportItems auf (#4103).
+  mTypeFit := FTypeFit;
+  AddImports(Self, nil,
+    function(const ASymbol: TIndexSymbol): Boolean
     begin
-      if Pos('|', mKey) = 0 then
-      begin
-        mWanted.Add(mKey, True);
-      end;
-    end;
-    if mWanted.Count > 0 then
-    begin
-      AddImports(Self, mWanted);
-    end;
-  finally
-    mWanted.Free;
-  end;
+      Result := mTypeFit.SymbolDescends(ASymbol);
+    end);
 end;
 
 procedure TCompletionCollector.AddFromOtherUnits(const ANames: TArray<string>);

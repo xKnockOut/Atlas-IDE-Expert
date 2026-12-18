@@ -13,6 +13,7 @@ interface
 
 uses
   System.Generics.Collections,
+  Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.Ancestry,
   Atlas.Common.Completion.Request,
@@ -40,9 +41,14 @@ type
     FCreateChecks: Integer;
     FValueState: Integer;
     FAncestry: TAncestry;
-    // Nachfahren bzw. Implementierer des erwarteten Typs aus dem Index: "UNIT|NAME" und "NAME", einmal je Liste
-    // ermittelt; nil = noch offen.
-    FDescendantKeys: TDictionary<string, Boolean>;
+    // Je Typname (groß, ohne Unit und Typargumente): Erbt eine Klasse bzw. ein Interface dieses Namens im Index vom
+    // erwarteten Typ? Nur für die Vorfahren der geprüften Typen gefüllt, nie für alle Nachfahren (#4103).
+    FDescendingNames: TDictionary<string, Boolean>;
+    // Dasselbe je Vorfahr, wie er im Index steht (Unit.TFoo, TFoo<T>): Die Importsuche fragt es für jede Klasse
+    // des Index, ohne Umwandlung je Eintrag (#4103).
+    FDescendingAncestors: TDictionary<string, Boolean>;
+    // Name des erwarteten Typs in Großbuchstaben, gesetzt mit FTarget.
+    FTargetKey: string;
     // Ziel der Zuweisung schon belegt (0 offen, 1 nein, 2 ja).
     FAssignedState: Integer;
     // Funktion, deren Ergebnis zugewiesen wird (0 offen, 1 keine, 2 FOwnRoutine).
@@ -61,6 +67,16 @@ type
     /// <summary>Klassen- oder Interfacetyp, der passen kann (bei Metaklasse nur Klassen); ATarget der erwartete.
     /// </summary>
     function IsTypeCandidate(const AType: TResolvedSymbol; out ATarget: TResolvedSymbol): Boolean;
+    /// <summary>Erbt eine Klasse bzw. ein Interface namens AName (groß, ohne Unit) im Index vom erwarteten Typ
+    /// ATargetName? Gemerkt je Name; ADepth begrenzt die Tiefe.</summary>
+    function NameDescends(const AName, ATargetName: string; ADepth: Integer): Boolean;
+    /// <summary>Führt einer der Vorfahren AAncestors (wie TIndexSymbol.Ancestors) zum erwarteten Typ ATargetName?
+    /// </summary>
+    function AncestorsDescend(const AAncestors: TArray<string>; const ATargetName: string; ADepth: Integer): Boolean;
+    /// <summary>Gibt es einen erwarteten Klassen- bzw. Interfacetyp (FTarget, FTargetKey)?</summary>
+    function HasTarget: Boolean;
+    /// <summary>Ermittelt den erwarteten Typ einmal (wie ExpectedTarget).</summary>
+    procedure ResolveTarget;
     /// <summary>Passung ohne Merkliste; AKnown False, wenn die Obergrenze der Prüfungen erreicht ist.</summary>
     function CheckTypeFit(const AType, ATarget: TResolvedSymbol; out AKnown: Boolean): Boolean;
     /// <summary>Einziger Klassen- oder Interfacetyp AName im Index (oberste Ebene); leer, wenn keiner oder mehrere.
@@ -87,9 +103,10 @@ type
     /// <summary>ASymbol passt nicht, obwohl sein Typ passt: Ziel der Zuweisung, eigene Funktion, Mitglied von
     /// TObject bei erwartetem TObject.</summary>
     function ExcludesValue(const ASymbol: TResolvedSymbol): Boolean;
-    /// <summary>Nachfahren bzw. Implementierer des erwarteten Typs aus dem Index ("UNIT|NAME" und "NAME").
-    /// </summary>
-    function DescendantKeys: TDictionary<string, Boolean>;
+    /// <summary>Indexsymbol ASymbol ist der erwartete Klassen- bzw. Interfacetyp (gleicher Name) oder erbt von ihm
+    /// bzw. implementiert ihn; False ohne erwarteten Typ. Folgt nur den Vorfahren von ASymbol, liest also nicht alle
+    /// Nachfahren des erwarteten Typs (bei TPersistent Zehntausende, #3504, #4103).</summary>
+    function SymbolDescends(const ASymbol: TIndexSymbol): Boolean;
     /// <summary>Passender Klassentyp: abstrakt markieren; an Wertpositionen als TTyp.Create übernehmen, bei
     /// erwarteter Metaklasse nur den Namen.</summary>
     procedure MarkTypeEntry(const AType: TResolvedSymbol; var AItem: TCompletionItem);
@@ -102,7 +119,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  Atlas.Common.Index.Contract,
+  Atlas.Text.Names,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TokenCursor,
@@ -118,9 +135,9 @@ const
   /// <summary>Höchstzahl der Konstruktor-Auflösungen (Klammer bei .Create) je Liste; darüber ohne Klammer. Bei
   /// breiten Typen (TPersistent) passten sonst Tausende Typen mit je einer Auflösung (#3504).</summary>
   cMaxCreateChecks = 100;
-  /// <summary>Höchstzahl der Nachfahren aus dem Index je Liste; darüber prüft TypeAssignable die übrigen Typen
-  /// einzeln (bis cMaxTypeFitChecks). Bei TPersistent wären es sonst Zehntausende (#3504).</summary>
-  cMaxDescendantKeys = 4000;
+  /// <summary>Höchste Tiefe der Vererbungskette, der SymbolDescends über den Index folgt (Schutz vor Zyklen in
+  /// fehlerhaftem Quelltext; gemerkte Namen gelten dabei als nicht passend).</summary>
+  cMaxAncestorDepth = 64;
 
 { TCompletionTypeFit }
 
@@ -132,13 +149,16 @@ begin
   FContext := AContext;
   FExpected := AExpected;
   FTypeFits := TDictionary<string, Boolean>.Create;
+  FDescendingNames := TDictionary<string, Boolean>.Create;
+  FDescendingAncestors := TDictionary<string, Boolean>.Create;
   FFlow := TCompletionFlow.Create(ARequest, AContext, AExpected);
 end;
 
 destructor TCompletionTypeFit.Destroy;
 begin
   FTypeFits.Free;
-  FDescendantKeys.Free;
+  FDescendingNames.Free;
+  FDescendingAncestors.Free;
   FAncestry.Free;
   FFlow.Free;
   inherited;
@@ -217,6 +237,7 @@ begin
         not MatchText(mSymbol.Name, ['TObject', 'IInterface', 'IUnknown']) then
       begin
         FTarget := mSymbol;
+        FTargetKey := UpperCase(mSymbol.Name);
         FTargetState := 2;
       end;
     end;
@@ -312,64 +333,81 @@ begin
   Result := mCreate.Found and ((mCreate.MaxArgs > 0) or (Length(mCreate.Overloads) > 0));
 end;
 
-/// <summary>Direkte Nachfahren (Klassen und Interfaces) von AName aus AIndex in AKeys ("UNIT|NAME" und "NAME");
-/// neue Namen kommen an APending.</summary>
-procedure AddDirectDescendants(const AIndex: ISymbolIndex; const AName: string; AKeys: TDictionary<string, Boolean>;
-  APending: TList<string>);
+function TCompletionTypeFit.NameDescends(const AName, ATargetName: string; ADepth: Integer): Boolean;
 var
   mLocation: TSymbolLocation;
-  mName: string;
 begin
-  for mLocation in AIndex.Descendants(AName) do
+  if AName = ATargetName then
   begin
-    if mLocation.Symbol.Kind in [TIndexSymbolKind.ClassType, TIndexSymbolKind.InterfaceType] then
+    Exit(True);
+  end;
+  if FDescendingNames.TryGetValue(AName, Result) then
+  begin
+    Exit;
+  end;
+  // Vorläufig nein: Ein Zyklus in fehlerhaftem Quelltext endet hier.
+  FDescendingNames.Add(AName, False);
+  Result := False;
+  if ADepth < cMaxAncestorDepth then
+  begin
+    for mLocation in FRequest.Index.FindSymbols(AName) do
     begin
-      mName := UpperCase(mLocation.Symbol.Name);
-      AKeys.AddOrSetValue(UpperCase(mLocation.UnitName) + '|' + mName, True);
-      if not AKeys.ContainsKey(mName) then
+      if (mLocation.Symbol.Kind in [TIndexSymbolKind.ClassType, TIndexSymbolKind.InterfaceType]) and
+        AncestorsDescend(mLocation.Symbol.Ancestors, ATargetName, ADepth + 1) then
       begin
-        AKeys.Add(mName, True);
-        APending.Add(mName);
+        Result := True;
+        Break;
       end;
     end;
   end;
+  FDescendingNames[AName] := Result;
 end;
 
-/// <summary>Alle Nachfahren von ATarget aus AIndex, transitiv über die direkten, höchstens cMaxDescendantKeys
-/// Schlüssel; die Namensliste verhindert Schleifen.</summary>
-procedure CollectDescendants(const AIndex: ISymbolIndex; const ATarget: string; AKeys: TDictionary<string, Boolean>);
+function TCompletionTypeFit.AncestorsDescend(const AAncestors: TArray<string>; const ATargetName: string;
+  ADepth: Integer): Boolean;
 var
-  mPending: TList<string>;
-  mPosition: Integer;
+  mAncestor: string;
 begin
-  mPending := TList<string>.Create;
-  try
-    mPending.Add(UpperCase(ATarget));
-    AKeys.AddOrSetValue(UpperCase(ATarget), True);
-    mPosition := 0;
-    while (mPosition < mPending.Count) and (AKeys.Count < cMaxDescendantKeys) do
+  for mAncestor in AAncestors do
+  begin
+    if not FDescendingAncestors.TryGetValue(mAncestor, Result) then
     begin
-      AddDirectDescendants(AIndex, mPending[mPosition], AKeys, mPending);
-      Inc(mPosition);
+      // Wie der Index (Descendants): Unit.TFoo und TFoo<T> zählen als TFoo.
+      Result := NameDescends(UpperCase(TTextNames.BareTypeName(mAncestor)), ATargetName, ADepth);
+      FDescendingAncestors.AddOrSetValue(mAncestor, Result);
     end;
-  finally
-    mPending.Free;
+    if Result then
+    begin
+      Exit;
+    end;
   end;
+  Result := False;
 end;
 
-function TCompletionTypeFit.DescendantKeys: TDictionary<string, Boolean>;
+procedure TCompletionTypeFit.ResolveTarget;
 var
   mTarget: TResolvedSymbol;
 begin
-  if FDescendantKeys = nil then
+  ExpectedTarget(mTarget);
+end;
+
+function TCompletionTypeFit.HasTarget: Boolean;
+begin
+  // Ohne lokales TResolvedSymbol: HasTarget läuft für jede Klasse des Index.
+  if FTargetState = 0 then
   begin
-    FDescendantKeys := TDictionary<string, Boolean>.Create;
-    if (FRequest.Index <> nil) and ExpectedTarget(mTarget) then
-    begin
-      CollectDescendants(FRequest.Index, mTarget.Name, FDescendantKeys);
-    end;
+    ResolveTarget;
   end;
-  Result := FDescendantKeys;
+  Result := FTargetState = 2;
+end;
+
+function TCompletionTypeFit.SymbolDescends(const ASymbol: TIndexSymbol): Boolean;
+begin
+  // Für jede Klasse des Index gefragt (Importsuche): nur Vergleiche und gemerkte Antworten.
+  Result := (ASymbol.Kind in [TIndexSymbolKind.ClassType, TIndexSymbolKind.InterfaceType]) and
+    (FRequest.Index <> nil) and HasTarget and
+    (((Length(ASymbol.Name) = Length(FTargetKey)) and SameText(ASymbol.Name, FTargetKey)) or
+    AncestorsDescend(ASymbol.Ancestors, FTargetKey, 0));
 end;
 
 function TCompletionTypeFit.IsTypeCandidate(const AType: TResolvedSymbol; out ATarget: TResolvedSymbol): Boolean;
@@ -382,9 +420,10 @@ end;
 function TCompletionTypeFit.CheckTypeFit(const AType, ATarget: TResolvedSymbol; out AKnown: Boolean): Boolean;
 begin
   AKnown := True;
-  // Nachfahren aus dem Index ohne Obergrenze (Handtest 2.3.1: bei leerem Präfix verbrauchten andere Typen die
-  // Prüfungen, bevor TStringList drankam); die Einzelprüfung bleibt für Typen, die der Index so nicht kennt.
-  Result := DescendantKeys.ContainsKey(UpperCase(AType.UnitName + '|' + AType.Name));
+  // Nachfahren über die Vorfahren aus dem Index ohne Obergrenze (Handtest 2.3.1: bei leerem Präfix verbrauchten
+  // andere Typen die Prüfungen, bevor TStringList drankam); die Einzelprüfung bleibt für Typen, die der Index so
+  // nicht kennt. Gefragt wird nur die Kette von AType, nicht die Menge aller Nachfahren (#4103).
+  Result := (FRequest.Index <> nil) and AncestorsDescend(AType.Ancestors, UpperCase(ATarget.Name), 0);
   if Result then
   begin
     Exit;
