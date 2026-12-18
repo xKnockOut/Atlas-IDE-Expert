@@ -1587,6 +1587,21 @@
       ]
     },
     {
+      "id": "windows-hook-unsafe",
+      "name": "Hook- oder Fensterprozedur ohne Grenze, Weiterleitung oder Abbau",
+      "description": "Eine Hook-Prozedur (SetWindowsHookEx) oder eine ersetzte Fensterprozedur (SetWindowLong(Ptr) mit GWL(P)_WNDPROC, auch über MakeObjectInstance, oder WindowProc := eines fremden Steuerelements) läuft in einem IDE-Plugin für jede passende Nachricht der IDE. Drei Befunde: 1. Ohne Grenze: Die Hook- bzw. rohe Fensterprozedur enthält etwas, das werfen kann (gleiche Bewertung wie ota-entry-without-guard: Aufrufe, raise, Umwandlungen mit as), außerhalb eines try … except, das alles fängt, und außerhalb einer Schutzroutine aus der Option guards; die Ausnahme läuft durch Windows-Code zurück und beendet die IDE oder hinterlässt sie in einem kaputten Zustand. Methoden, die WindowProc zugewiesen werden, prüft die Regel darauf nicht, ihre Ausnahmen fängt die VCL in TWinControl.MainWndProc. 2. Kette unterbrochen: Die Prozedur gibt die Nachricht auf keinem Weg weiter: Eine Hook-Prozedur ruft nie CallNextHookEx, eine Fensterprozedur weder die gemerkte alte Prozedur (CallWindowProc, FOldWndProc(Message)) noch DefWindowProc, DefaultHandler, Dispatch oder inherited und gibt ihren var-Nachrichtenparameter auch nicht an eine andere Routine weiter; anderen Plugins und der IDE fehlen Nachrichten. Eine absichtlich verschluckte Nachricht (Exit(1) in einem Zweig) bleibt still, solange ein anderer Weg weiterleitet. 3. Nicht gelöst: Das Handle aus SetWindowsHookEx landet in einem Feld oder einer Unit-Variablen, und weder Destruktor, BeforeDestruction, der finalization-Abschnitt, ein finally-Block noch eine Routine aus der Option teardown ruft damit UnhookWindowsHookEx auf; ebenso eine Fensterprozedur, die nicht auf die gemerkte zurückgesetzt wird. Routinen der Unit, die diese aufrufen, zählen mit (bis vier Ebenen: Destroy → Cancel → Unhook). Still bleiben ein Hook, der in derselben Routine wieder gelöst wird (try … finally UnhookWindowsHookEx), Handles und Steuerelemente in lokalen Variablen und Fensterprozeduren eigener Steuerelemente (WndProc überschrieben, WindowProc := am eigenen Objekt). Sicherheit mittel. Korrektur für 1: Rumpf über die erste Schutzroutine laufen lassen oder in try … except mit Meldung über ein ILogger-Feld legen; für 2 und 3 keine Korrektur.",
+      "options": [
+        {
+          "name": "guards",
+          "description": "Schutzroutinen, die den Rumpf einer Hook- oder Fensterprozedur absichern, z. B. TAtlasGuard.Run; es zählt der Text vor einer Klammer. Die Korrektur nimmt den ersten Eintrag, mit Klammer als Anfang des Aufrufs."
+        },
+        {
+          "name": "teardown",
+          "description": "Weitere Abbau-Routinen neben Destroy, BeforeDestruction, finalization und finally-Blöcken, als Klasse.Methode oder Name (Muster mit * und ?)."
+        }
+      ]
+    },
+    {
       "id": "register-does-work",
       "name": "Register startet Arbeit statt nur anzumelden",
       "description": "Die Prozedur Register eines Packages (bzw. eine andere Einstiegsroutine aus der Option entries) startet Arbeit, statt nur anzumelden: einen Aufruf aus workCalls (Vorgabe Sleep, WaitFor…, CreateProcess, ShellExecute…, Application.CreateForm, ShowModal, ShowMessage, MessageDlg, TTask.Run, TThread.CreateAnonymousThread) oder das Erzeugen einer Klasse aus workClasses bzw. eines Nachfahren (Vorgabe TTimer, TThread, TForm, THTTPClient, TIdHTTP). Register läuft beim Start der IDE in nicht garantierter Reihenfolge der Packages; Arbeit dort verlängert den Start und greift womöglich auf noch nicht geladene Packages zu. Geprüft werden auch Routinen der Unit, die nur von der Einstiegsroutine aus erreicht werden (freie Routinen des implementation-Teils, private Methoden derselben Klasse); anonyme Methoden und als Argument übergebene Routinen laufen später und zählen nicht. Anmelden bleibt erlaubt (RegisterPackageWizard, RegisterComponents, AddNotifier …). Ein Eintrag mit Punkt passt auf den ganzen Routinennamen (*.RegisterModule), ohne Punkt nur auf freie Routinen. Sicherheit hoch in der Einstiegsroutine, mittel in einer Hilfsroutine. Keine Korrektur: den Start in einen Wizard, einen Notifier oder die Feature-Tabelle verlegen.",

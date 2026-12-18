@@ -174,7 +174,7 @@ Two things can contradict each other without anyone noticing: a rule option and 
 
 ## Check rules
 
-**418 check rules** in four categories: 274 bugs, 133 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
+**419 check rules** in four categories: 275 bugs, 133 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
 
 ### Correctness
 
@@ -600,6 +600,7 @@ Compiler errors while typing, without a build.
 
 - Package `Register` routines that start work (timers, threads, forms, `Sleep`, also through helpers called only from there) instead of only registering (`register-does-work`)
 - Public methods of notifiers, wizards and key bindings through which an exception reaches the IDE without a guard routine or `try … except` (`ota-entry-without-guard`, guard routines configurable, with a fix)
+- Hook procedures (`SetWindowsHookEx`) and replaced window procedures (`SetWindowLongPtr` with `GWLP_WNDPROC`, `WindowProc :=` of a foreign control) without an exception boundary, without forwarding (`CallNextHookEx`, old window procedure) or without `UnhookWindowsHookEx` or restoring on teardown (`windows-hook-unsafe`, #4011, options `guards` and `teardown`, with a fix for the boundary)
 - Threads that queue with `Queue` on their own thread while nobody removes the entries with `RemoveQueuedEvents` (`queue-without-remove`, with a fix)
 
 ### Security

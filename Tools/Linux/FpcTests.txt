@@ -1511,6 +1511,7 @@ Rules.Builtin.Naming.Tests
 Rules.Builtin.OpenTools.Tests
 Rules.Builtin.OpenTools.EntryGuard.Tests
 Rules.Builtin.OpenTools.ModalInCallback.Tests
+Rules.Builtin.OpenTools.WindowsHook.Tests
 Rules.Builtin.OpenTools.Register.Tests
 Rules.Builtin.OverrideCase.Tests
 Rules.Builtin.Ownership.LocalObjects.Tests
