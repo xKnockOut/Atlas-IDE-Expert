@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Analysis.Shell.EditorServices;
-
-// Dienste von Base für die Features des Moduls Analyse am Editor (#3093): Abruf der Metriken und gezeichnete
-// Elemente für die Code Lens mit Code-Metriken (#66, #1756), Änderungen am Code für die Unit-Beziehungen (#593) und
-// die Dienste des Assistenten „Unit nach Architekturrolle“ (#1821) und des Dialogs „Unit aufteilen“ (#2154). Die
-// Komposition reicht sie beim Start herein und löst sie beim Abmelden.
+﻿/// <summary>Dienste von Base für die Features des Moduls Analyse am Editor, hereingereicht von der
+/// Komposition.</summary>
+/// <remarks>
+/// Dienste von Base für die Features des Moduls Analyse am Editor (#3093): Abruf der Metriken und gezeichnete
+/// Elemente für die Code Lens mit Code-Metriken (#66, #1756), Änderungen am Code für die Unit-Beziehungen (#593) und
+/// die Dienste des Assistenten „Unit nach Architekturrolle“ (#1821) und des Dialogs „Unit aufteilen“ (#2154). Die
+/// Komposition reicht sie beim Start herein und löst sie beim Abmelden.</remarks>
+unit Atlas.IDE.Analysis.Shell.EditorServices;
 
 interface
 
@@ -31,6 +33,7 @@ procedure StartUnitSplit(const AScope: IAtlasModuleScope);
 /// <summary>Dialog „Unit aufteilen“ stoppen; danach erreicht keine Antwort mehr das Feature (Regel 3).</summary>
 procedure StopUnitSplit;
 
+/// <summary>True, solange der Dialog „Unit aufteilen“ angemeldet ist (Scope gesetzt).</summary>
 function UnitSplitStarted: Boolean;
 
 implementation

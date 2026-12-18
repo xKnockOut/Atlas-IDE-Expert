@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Analysis.UnitRelations.Contract;
-
-// Vertrag des Fensters „Unit-Beziehungen“ (#593) und der Kosten einer interface-Änderung (#554, #3093): die Daten
-// der Antworten von atlas.unitRelations und atlas.interfaceCost, der Schritt des Takts und
-// IAtlasUnitRelationsRules, das Argumente baut, Antworten liest und entscheidet (Takt, Kosten, Sprungziel). Das
-// Fenster sieht nur diese Unit; IAtlasUnitRelationsRules stellt die Shell bereit
-// (Atlas.IDE.Analysis.UnitRelations.Providers.Rules).
+﻿/// <summary>Vertrag des Fensters „Unit-Beziehungen“ und der Kosten einer interface-Änderung, mit
+/// IAtlasUnitRelationsRules.</summary>
+/// <remarks>
+/// Vertrag des Fensters „Unit-Beziehungen“ (#593) und der Kosten einer interface-Änderung (#554, #3093): die Daten
+/// der Antworten von atlas.unitRelations und atlas.interfaceCost, der Schritt des Takts und
+/// IAtlasUnitRelationsRules, das Argumente baut, Antworten liest und entscheidet (Takt, Kosten, Sprungziel). Das
+/// Fenster sieht nur diese Unit; IAtlasUnitRelationsRules stellt die Shell bereit
+/// (Atlas.IDE.Analysis.UnitRelations.Providers.Rules).</remarks>
+unit Atlas.IDE.Analysis.UnitRelations.Contract;
 
 {$SCOPEDENUMS ON}
 
@@ -92,10 +94,14 @@ type
 
   /// <summary>Letzte Antworten je Datei und Tiefe.</summary>
   IAtlasUnitRelationsCache = interface
+    /// <summary>Merkt die Antwort AJson zu Datei und Tiefe; die älteste fällt bei vollem Speicher weg.</summary>
     ['{0B7E4C21-5A3D-4F96-9C1E-8D2A6B3F7E40}']
     procedure Put(const AFileName: string; AAllLevels: Boolean; const AJson: string);
+    /// <summary>Gemerkte Antwort zu Datei und Tiefe; False ohne.</summary>
     function TryGet(const AFileName: string; AAllLevels: Boolean; out AJson: string): Boolean;
+    /// <summary>Vergisst alle Antworten.</summary>
     procedure Clear;
+    /// <summary>Anzahl der gemerkten Antworten.</summary>
     function Count: Integer;
   end;
 

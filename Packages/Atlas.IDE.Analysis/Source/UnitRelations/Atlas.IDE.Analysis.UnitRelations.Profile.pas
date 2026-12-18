@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Analysis.UnitRelations.Profile;
-
-// Abschnitt „Abhängigkeiten“ des Reiters „Atlas“ (#2654), ohne VCL und OTA: „bindet n ein · eingebunden von m“,
-// Zyklus mit Pfad; Zeilen für die eingebundenen Units (Zyklus, ungenutzt, sonst ohne Zeichen; Sprung an den
-// uses-Eintrag) und die verwendenden (Sprung an deren uses-Eintrag, ohne Fundstelle an den Anfang der Unit).
-// Ohne Antwort ein Block mit Hinweis.
+﻿/// <summary>Abschnitt „Abhängigkeiten“ des Reiters „Atlas“ ohne VCL und OTA: Zusammenfassung, Zyklus, Zeilen je
+/// Unit.</summary>
+/// <remarks>
+/// Abschnitt „Abhängigkeiten“ des Reiters „Atlas“ (#2654), ohne VCL und OTA: „bindet n ein · eingebunden von m“,
+/// Zyklus mit Pfad; Zeilen für die eingebundenen Units (Zyklus, ungenutzt, sonst ohne Zeichen; Sprung an den
+/// uses-Eintrag) und die verwendenden (Sprung an deren uses-Eintrag, ohne Fundstelle an den Anfang der Unit).
+/// Ohne Antwort ein Block mit Hinweis.</remarks>
+unit Atlas.IDE.Analysis.UnitRelations.Profile;
 
 interface
 
@@ -17,6 +19,7 @@ type
     cSectionId = 'dependencies';
     cOrder = 40;
   public
+    /// <summary>Block „Abhängigkeiten“ aus ARelations; ohne Antwort (AAnswered False) ein Block mit Hinweis.</summary>
     class function Block(const ARelations: TAtlasUnitRelations; AAnswered: Boolean): TAtlasUnitProfileBlock; static;
   end;
 

@@ -1,42 +1,44 @@
-﻿unit Atlas.IDE.Analysis.Shell.Composition;
-
-// Modul Analyse (#1455): einzige Unit, die die Fenster
-// „Atlas-Architektur“ (#1118, teuerste Units #554), „Unit-Beziehungen“ (#593,
-// Kosten einer interface-Änderung #554), „Atlas-Hotspots“ (#1354) und den Weg
-// zwischen Symbolen (#1117), den Dialog „Unit aufteilen“ (#2154) und die Code Lens mit Code-Metriken (#66, #1756)
-// einbindet. Sie meldet in ihrer Initialisierung das
-// Modul „atlas.analysis“ (Modulschalter analysis, #1454) bei der Registry von
-// Base an und stellt über dessen Scope bereit:
-// - die Teile Architecture, UnitRelations, Hotspots, SymbolPath, UnitSplit
-//   und MetricsLens der Feature-Tabelle,
-// - Befehle (Palette), Einträge im Atlas-Menü, unter Ansicht › Atlas,
-//   „Weg von hier nach …“ im Kontextmenü des Editors sowie „Unit-Beziehungen“
-//   und „Abhängige Units (n)“ im Kontextmenü der Projektverwaltung (#1817; nur
-//   für genau eine Unit, n aus dem gemerkten Stand) und den Assistenten
-//   „Unit nach Architekturrolle“ in Datei › Neu › Weitere (#1821,
-//   Atlas.IDE.Analysis.RoleUnit.Hosting.Command),
-// - Hörer für Einstellungen und Thema,
-// - die Abschnitte „Kopf“, „Metriken“ und „Abhängigkeiten“ des Reiters „Atlas“ unter dem Editor (#2654,
-//   IAtlasUnitProfileSection, Atlas.IDE.Analysis.Shell.UnitProfile).
-// Das Feld „interface-Änderung“ im Atlas-Statusfeld setzt das Modul über
-// TAtlasIdeHost und nimmt es beim Stoppen zurück. Befehle an den Server
-// gehen über TAtlasIdeHost: Antworten erreichen das Modul nur, solange es
-// angemeldet ist (Regel 3). Die Darstellung eines Wegs im Ergebnisfenster
-// (Atlas.IDE.Base.Platform.Results.PathChain) liegt in Base, weil das Ergebnisfenster sie
-// zeigt; das Modell dazu in Platform (Atlas.Plugin.SymbolPath.Model). Die Werte der Metrik-Lens holt Base
-// (Atlas.IDE.Base.Platform.MetricsSource), weil die Atlas-Statusleiste sie ebenfalls
-// liest. „Graph zeigen“ an einem Unit-Zyklus (#896) ruft
-// Base über die Befehls-Id Atlas.UnitDependencies.
-// Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
-// Vertragsversion von Base nicht, meldet sich das Modul nicht an (Regel 7).
-// Die Modulklasse steht in Atlas.IDE.Analysis.Adapters.Module, Befehle und
-// Menüeinträge in Atlas.IDE.Analysis.Shell.Commands, die Dienste am Editor
-// (Metrik-Lens, Änderungen am Code, Assistent) in
-// Atlas.IDE.Analysis.Shell.EditorServices. Die Features sehen Base
-// nur über Foundation und Platform; was sie sonst von Base brauchen
-// (Ergebnisfenster, Statusfeld, Abruf der Metriken, settings.json, neue
-// Units), reicht diese Unit als Dienste herein und löst es beim Abmelden
-// (#3093).
+﻿/// <summary>Modul Analyse: einzige Unit, die die Fenster und Dialoge der Analyse einbindet und das Modul
+/// anmeldet.</summary>
+/// <remarks>
+/// Modul Analyse (#1455): einzige Unit, die die Fenster
+/// „Atlas-Architektur“ (#1118, teuerste Units #554), „Unit-Beziehungen“ (#593,
+/// Kosten einer interface-Änderung #554), „Atlas-Hotspots“ (#1354) und den Weg
+/// zwischen Symbolen (#1117), den Dialog „Unit aufteilen“ (#2154) und die Code Lens mit Code-Metriken (#66, #1756)
+/// einbindet. Sie meldet in ihrer Initialisierung das
+/// Modul „atlas.analysis“ (Modulschalter analysis, #1454) bei der Registry von
+/// Base an und stellt über dessen Scope bereit:
+/// - die Teile Architecture, UnitRelations, Hotspots, SymbolPath, UnitSplit
+///   und MetricsLens der Feature-Tabelle,
+/// - Befehle (Palette), Einträge im Atlas-Menü, unter Ansicht › Atlas,
+///   „Weg von hier nach …“ im Kontextmenü des Editors sowie „Unit-Beziehungen“
+///   und „Abhängige Units (n)“ im Kontextmenü der Projektverwaltung (#1817; nur
+///   für genau eine Unit, n aus dem gemerkten Stand) und den Assistenten
+///   „Unit nach Architekturrolle“ in Datei › Neu › Weitere (#1821,
+///   Atlas.IDE.Analysis.RoleUnit.Hosting.Command),
+/// - Hörer für Einstellungen und Thema,
+/// - die Abschnitte „Kopf“, „Metriken“ und „Abhängigkeiten“ des Reiters „Atlas“ unter dem Editor (#2654,
+///   IAtlasUnitProfileSection, Atlas.IDE.Analysis.Shell.UnitProfile).
+/// Das Feld „interface-Änderung“ im Atlas-Statusfeld setzt das Modul über
+/// TAtlasIdeHost und nimmt es beim Stoppen zurück. Befehle an den Server
+/// gehen über TAtlasIdeHost: Antworten erreichen das Modul nur, solange es
+/// angemeldet ist (Regel 3). Die Darstellung eines Wegs im Ergebnisfenster
+/// (Atlas.IDE.Base.Platform.Results.PathChain) liegt in Base, weil das Ergebnisfenster sie
+/// zeigt; das Modell dazu in Platform (Atlas.Plugin.SymbolPath.Model). Die Werte der Metrik-Lens holt Base
+/// (Atlas.IDE.Base.Platform.MetricsSource), weil die Atlas-Statusleiste sie ebenfalls
+/// liest. „Graph zeigen“ an einem Unit-Zyklus (#896) ruft
+/// Base über die Befehls-Id Atlas.UnitDependencies.
+/// Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
+/// Vertragsversion von Base nicht, meldet sich das Modul nicht an (Regel 7).
+/// Die Modulklasse steht in Atlas.IDE.Analysis.Adapters.Module, Befehle und
+/// Menüeinträge in Atlas.IDE.Analysis.Shell.Commands, die Dienste am Editor
+/// (Metrik-Lens, Änderungen am Code, Assistent) in
+/// Atlas.IDE.Analysis.Shell.EditorServices. Die Features sehen Base
+/// nur über Foundation und Platform; was sie sonst von Base brauchen
+/// (Ergebnisfenster, Statusfeld, Abruf der Metriken, settings.json, neue
+/// Units), reicht diese Unit als Dienste herein und löst es beim Abmelden
+/// (#3093).</remarks>
+unit Atlas.IDE.Analysis.Shell.Composition;
 
 interface
 

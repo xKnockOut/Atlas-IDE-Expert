@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Analysis.Architecture.Hosting.MapMarks;
-
-// Aus den Daten der Architekturkarte (#1118) abgeleitete Markierungen, ohne
-// VCL: zentrale Units, Kanten auf einem Zyklus und Kanten, die gegenüber dem
-// gespeicherten Stand neu sind (#1121). Read rechnet sie bei neuen Daten
-// einmal; die Karte fragt sie je Unit bzw. Kante beim Zeichnen ab. Ob sie
-// gezeigt werden (Schalter), entscheidet TAtlasArchitectureMapState.
+﻿/// <summary>Aus den Daten der Architekturkarte abgeleitete Markierungen (zentral, Zyklus, neu), ohne VCL.</summary>
+/// <remarks>
+/// Aus den Daten der Architekturkarte (#1118) abgeleitete Markierungen, ohne
+/// VCL: zentrale Units, Kanten auf einem Zyklus und Kanten, die gegenüber dem
+/// gespeicherten Stand neu sind (#1121). Read rechnet sie bei neuen Daten
+/// einmal; die Karte fragt sie je Unit bzw. Kante beim Zeichnen ab. Ob sie
+/// gezeigt werden (Schalter), entscheidet TAtlasArchitectureMapState.</remarks>
+unit Atlas.IDE.Analysis.Architecture.Hosting.MapMarks;
 
 interface
 
@@ -22,10 +23,12 @@ type
     /// <summary>Kanten der Zyklen nach Quelle und Ziel (EdgeKey).</summary>
     FCycleEdges: TDictionary<Int64, Boolean>;
   public
+    /// <summary>Legt die leere Menge der Zykluskanten an.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Markierungen aus AModel neu rechnen.</summary>
     procedure Read(const AModel: TAtlasArchitectureModel);
+    /// <summary>True, wenn die Unit AUnit zu den zentralen Units zählt; False bei ungültigem Index.</summary>
     function IsCentral(AUnit: Integer): Boolean;
     /// <summary>Kante AEdge (Nummer in Model.Edges) ist neu gegenüber dem gespeicherten Stand.</summary>
     function IsAdded(AEdge: Integer): Boolean;

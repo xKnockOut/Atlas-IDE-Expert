@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Analysis.RoleUnit.Providers.Rules;
-
-// Regeln des Assistenten „Unit nach Architekturrolle“ (#1821) als IAtlasRoleUnitRules für Dialog und Befehl;
-// rechnet über TAtlasRoleUnit (Atlas.IDE.Analysis.RoleUnit.Template).
+﻿/// <summary>Regeln des Assistenten „Unit nach Architekturrolle“ als IAtlasRoleUnitRules über TAtlasRoleUnit.</summary>
+/// <remarks>
+/// Regeln des Assistenten „Unit nach Architekturrolle“ (#1821) als IAtlasRoleUnitRules für Dialog und Befehl;
+/// rechnet über TAtlasRoleUnit (Atlas.IDE.Analysis.RoleUnit.Template).</remarks>
+unit Atlas.IDE.Analysis.RoleUnit.Providers.Rules;
 
 interface
 
@@ -11,16 +12,28 @@ uses
 type
   TAtlasRoleUnitRules = class(TInterfacedObject, IAtlasRoleUnitRules)
   public
+    /// <summary>Bezeichner der Rolle ARole im Unit-Namen; '' für Root.</summary>
     function RoleName(ARole: TAtlasArchitectureRole): string;
+    /// <summary>Name der Unit aus den Angaben AInput.</summary>
     function UnitName(const AInput: TAtlasRoleUnitInput): string;
+    /// <summary>Erster Fehler der Angaben AInput; None, wenn alles stimmt.</summary>
     function Check(const AInput: TAtlasRoleUnitInput): TAtlasRoleUnitProblem;
+    /// <summary>Rollen, die ARole im eigenen Feature (AOwn) und in fremden Features (AForeign) importieren
+    /// darf.</summary>
     procedure Imports(ARole: TAtlasArchitectureRole; out AOwn, AForeign: TArray<TAtlasArchitectureRole>);
+    /// <summary>Name der Contract-Unit des Features (Präfix.Feature.Contract).</summary>
     function ContractUnit(const AInput: TAtlasRoleUnitInput): string;
+    /// <summary>Text der neuen Unit mit Kopfkommentar, Importregeln und uses des Contracts, falls
+    /// AContractExists.</summary>
     function UnitText(const AInput: TAtlasRoleUnitInput; AContractExists: Boolean; const AOwnText, AForeignText,
       ALineBreak: string): string;
+    /// <inheritdoc/>
     function RoleList(const ARoles: TArray<TAtlasArchitectureRole>; const ARootName: string): string;
+    /// <summary>Präfixe aus architecture-role-import im JSON-Text von "rules"; leer ohne.</summary>
     function Prefixes(const ARulesJson: string): TArray<string>;
+    /// <inheritdoc/>
     function PrefixOf(const AUnitName: string; const APrefixes: TArray<string>): string;
+    /// <summary>Ordner der neuen Unit aus den Dateien AFiles des Projekts; AFallback ohne passende Datei.</summary>
     function FolderFor(const AInput: TAtlasRoleUnitInput; const AFiles: TArray<string>;
       const AFallback: string): string;
   end;

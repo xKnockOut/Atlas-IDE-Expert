@@ -1,13 +1,16 @@
-﻿unit Atlas.IDE.Analysis.UnitSplit.Hosting.Dialog;
-
-// Modaler Dialog „Unit aufteilen“ (#2154, Stufe 2), reine VCL, im Code gebaut:
-// - Kopfzeile: Unit, Zeilen und Grenze der Längenmetrik.
-// - Links ein Baum der Gruppen (Unit-Namen) mit ihren Deklarationen; Deklarationen per Ziehen in eine andere Gruppe,
-//   F2 benennt eine Gruppe um, „Neue Gruppe“ legt eine leere an.
-// - Rechts die Gruppen mit Zeilen und uses auf die anderen Gruppen, darunter die Warnungen (Zyklus im interface,
-//   viel genutzte Deklarationen, private Mitglieder, Deklarationen, die ins interface kommen).
-// - Nach jeder Änderung rechnet der Server neu (OnRecalculate, Antwort über ShowModel); solange ist „Vorschau …“
-//   gesperrt. „Vorschau …“ schließt nur mit einer Zuordnung, die sich anwenden lässt (IAtlasUnitSplitProtocol).
+﻿/// <summary>Modaler Dialog „Unit aufteilen“, reine VCL: Gruppen mit Deklarationen, uses, Warnungen und
+/// Vorschau.</summary>
+/// <remarks>
+/// Modaler Dialog „Unit aufteilen“ (#2154, Stufe 2), reine VCL, im Code gebaut:
+/// - Kopfzeile: Unit, Zeilen und Grenze der Längenmetrik.
+/// - Links ein Baum der Gruppen (Unit-Namen) mit ihren Deklarationen; Deklarationen per Ziehen in eine andere Gruppe,
+///   F2 benennt eine Gruppe um, „Neue Gruppe“ legt eine leere an.
+/// - Rechts die Gruppen mit Zeilen und uses auf die anderen Gruppen, darunter die Warnungen (Zyklus im interface,
+///   viel genutzte Deklarationen, private Mitglieder, Deklarationen, die ins interface kommen).
+/// - Nach jeder Änderung rechnet der Server neu (OnRecalculate, Antwort über ShowModel); solange ist „Vorschau …“
+///   gesperrt. „Vorschau …“ schließt nur mit einer Zuordnung, die sich anwenden lässt (IAtlasUnitSplitProtocol).
+/// </remarks>
+unit Atlas.IDE.Analysis.UnitSplit.Hosting.Dialog;
 
 interface
 
@@ -40,22 +43,37 @@ type
     FWarnings: TAtlasListBox;
     FNote: TAtlasNoteLabel;
     FPreview: TButton;
+    /// <summary>Baut die Hauptzeile: links der Baum der Gruppen, rechts Gruppen und Warnungen.</summary>
     procedure BuildMain(ARow: TPanel);
+    /// <summary>Baut die Knopfzeile: „Neue Gruppe“, „Vorschau …“ und „Abbrechen“.</summary>
     procedure BuildButtons;
+    /// <summary>Füllt den Baum der Gruppen mit ihren Deklarationen; aufgeklappte Gruppen bleiben offen.</summary>
     procedure FillTree;
+    /// <summary>Füllt die Liste der Gruppen mit Zeilen und uses auf die anderen Gruppen.</summary>
     procedure FillGroups;
+    /// <summary>Füllt die Liste der Warnungen.</summary>
     procedure FillWarnings;
+    /// <summary>Zeigt Kopfzeile und Hinweis: „rechnet …“ oder den ersten Grund gegen das Anwenden.</summary>
     procedure ShowState;
     /// <summary>Nach einer Änderung des Benutzers: zeigen und neu rechnen lassen.</summary>
     procedure Changed;
+    /// <summary>Gruppe des Knotens ANode (bei einer Deklaration die ihrer Gruppe); -1 ohne Knoten.</summary>
     function GroupOfNode(ANode: TTreeNode): Integer;
+    /// <summary>Ziehen im Baum: nur Deklarationen und nur auf eine Gruppe.</summary>
     procedure TreeDragOver(Sender, Source: TObject; X, Y: Integer; State: TDragState; var Accept: Boolean);
+    /// <summary>Ablegen im Baum: verschiebt die Deklaration in die Gruppe und lässt den Server neu rechnen.</summary>
     procedure TreeDragDrop(Sender, Source: TObject; X, Y: Integer);
+    /// <summary>Umbenennen nur für Gruppen, nicht für Deklarationen.</summary>
     procedure TreeEditing(Sender: TObject; Node: TTreeNode; var AllowEdit: Boolean);
+    /// <summary>Gruppe umbenannt: übernimmt den getrimmten Namen und lässt den Server neu rechnen.</summary>
     procedure TreeEdited(Sender: TObject; Node: TTreeNode; var S: string);
+    /// <summary>„Neue Gruppe“: legt eine leere Gruppe an und beginnt das Umbenennen.</summary>
     procedure NewGroupClick(Sender: TObject);
+    /// <summary>„Vorschau …“: schließt mit mrOk, wenn nichts dagegen spricht, sonst nennt der Hinweis den
+    /// Grund.</summary>
     procedure PreviewClick(Sender: TObject);
   public
+    /// <summary>Baut den Dialog im Code mit Protokoll AProtocol und Vorschlag AModel.</summary>
     constructor CreateDialog(AOwner: TComponent; const AProtocol: IAtlasUnitSplitProtocol;
       const AModel: TAtlasUnitSplitModel);
     /// <summary>Antwort des Servers zur letzten Änderung zeigen.</summary>
@@ -69,8 +87,11 @@ type
       AGroup: Integer): string; static;
     /// <summary>Zeilen der Warnungsliste.</summary>
     class function WarningLines(const AModel: TAtlasUnitSplitModel): TArray<string>; static;
+    /// <summary>Aktuelle Zuordnung im Dialog.</summary>
     property Model: TAtlasUnitSplitModel read FModel;
+    /// <summary>True, solange der Server neu rechnet.</summary>
     property Pending: Boolean read FPending;
+    /// <summary>Nach einer Änderung neu rechnen lassen; die Antwort kommt über ShowModel.</summary>
     property OnRecalculate: TAtlasUnitSplitRecalculate read FOnRecalculate write FOnRecalculate;
   end;
 

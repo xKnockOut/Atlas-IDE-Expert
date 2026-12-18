@@ -1,8 +1,11 @@
-﻿unit Atlas.IDE.Analysis.Shell.UnitProfile;
-
-// Abschnitte „Kopf“, „Metriken“ und „Abhängigkeiten“ des Reiters „Atlas“ unter dem Editor (#2654) zusammensetzen und
-// über den Scope des Moduls anmelden: Anfragen gehen über TAtlasIdeHost.RunServerCommandAsync mit diesem Scope
-// (Antwort im Hauptthread, nach dem Abmelden keine mehr, Regel 3); die Abschnitte löst der Scope beim Abmelden.
+﻿/// <summary>Abschnitte „Kopf“, „Metriken“ und „Abhängigkeiten“ des Reiters „Atlas“ zusammensetzen und
+/// anmelden.</summary>
+/// <remarks>
+/// Abschnitte „Kopf“, „Metriken“ und „Abhängigkeiten“ des Reiters „Atlas“ unter dem Editor (#2654) zusammensetzen und
+/// über den Scope des Moduls anmelden: Anfragen gehen über TAtlasIdeHost.RunServerCommandAsync mit diesem Scope
+/// (Antwort im Hauptthread, nach dem Abmelden keine mehr, Regel 3); die Abschnitte löst der Scope beim Abmelden.
+/// </remarks>
+unit Atlas.IDE.Analysis.Shell.UnitProfile;
 
 interface
 

@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Analysis.SymbolPath.Hosting.Dialog;
-
-// Eingabedialog „Weg zwischen Symbolen“ (#1117), reine VCL: zwei Felder
-// „Von“ und „Nach“ mit Vervollständigung, „Höchstens Schritte“ (1–16) und
-// „Alle gleich kurzen Wege“. Die Vorschläge beim Tippen (Symbole des
-// Projekts, setzt die IDE-Schicht) zeigt TAtlasSymbolPathSuggestions in einer
-// Liste unter dem Feld; Esc schließt erst die Liste, dann den Dialog. Ohne
-// beide Angaben bleibt der Dialog offen und sagt, was fehlt. Aufgebaut wird
-// im Code (keine DFM), damit der Dialog ohne Ressource entsteht.
+﻿/// <summary>Eingabedialog „Weg zwischen Symbolen“, reine VCL: „Von“, „Nach“ mit Vorschlägen, Schritte, alle kürzesten
+/// Wege.</summary>
+/// <remarks>
+/// Eingabedialog „Weg zwischen Symbolen“ (#1117), reine VCL: zwei Felder
+/// „Von“ und „Nach“ mit Vervollständigung, „Höchstens Schritte“ (1–16) und
+/// „Alle gleich kurzen Wege“. Die Vorschläge beim Tippen (Symbole des
+/// Projekts, setzt die IDE-Schicht) zeigt TAtlasSymbolPathSuggestions in einer
+/// Liste unter dem Feld; Esc schließt erst die Liste, dann den Dialog. Ohne
+/// beide Angaben bleibt der Dialog offen und sagt, was fehlt. Aufgebaut wird
+/// im Code (keine DFM), damit der Dialog ohne Ressource entsteht.</remarks>
+unit Atlas.IDE.Analysis.SymbolPath.Hosting.Dialog;
 
 interface
 
@@ -42,16 +44,23 @@ type
     FCancel: TButton;
     /// <summary>Vorschlagsliste der Felder „Von“ und „Nach“.</summary>
     FSuggestions: TAtlasSymbolPathSuggestions;
+    /// <summary>Beim Tippen: Hinweis auf fehlende Angaben löschen.</summary>
     procedure Typing(Sender: TObject);
+    /// <summary>„Suchen“: wie Accept.</summary>
     procedure SearchClick(Sender: TObject);
     /// <summary>Enter und Esc bei offener Vorschlagsliste: übernehmen bzw. Liste schließen, statt „Suchen“
     /// oder „Abbrechen“ auszulösen (die VCL fragt Standard- und Abbrechen-Knopf vor OnKeyDown).</summary>
     procedure CMDialogKey(var Message: TCMDialogKey); message CM_DIALOGKEY;
+    /// <summary>Schließt die Vorschläge und den Dialog mit mrOk, wenn beide Angaben da sind.</summary>
     procedure Accept;
+    /// <summary>Angaben aus den Feldern; Schritte auf 1 bis cMaxSteps begrenzt.</summary>
     function GetInput: TAtlasSymbolPathRequestInput;
+    /// <summary>Setzt die Felder auf AValue; ungültige Schrittzahlen werden zur Vorgabe.</summary>
     procedure SetInput(const AValue: TAtlasSymbolPathRequestInput);
+    /// <summary>Liste der Vorschläge.</summary>
     function GetSuggestionList: TListBox;
   public
+    /// <summary>Baut den Dialog im Code; ASuggest liefert die Vorschläge beim Tippen.</summary>
     constructor CreateDialog(AOwner: TComponent; const ASuggest: TAtlasSymbolPathSuggest);
     /// <summary>Vorschläge für AEdit sofort holen und zeigen (ohne Pause; auch für Tests).</summary>
     procedure Suggest(AEdit: TEdit);
@@ -62,12 +71,19 @@ type
     /// <summary>Modal zeigen; True mit AInput, wenn „Suchen“ gewählt wurde.</summary>
     class function Execute(const ASuggest: TAtlasSymbolPathSuggest; var AInput: TAtlasSymbolPathRequestInput): Boolean;
       static;
+    /// <summary>Angaben im Dialog.</summary>
     property Input: TAtlasSymbolPathRequestInput read GetInput write SetInput;
+    /// <summary>Feld „Von“.</summary>
     property FromEdit: TEdit read FFrom;
+    /// <summary>Feld „Nach“.</summary>
     property ToEdit: TEdit read FTo;
+    /// <summary>Feld „Höchstens Schritte“.</summary>
     property StepsEdit: TEdit read FSteps;
+    /// <summary>Schalter „Alle gleich kurzen Wege“.</summary>
     property AllCheck: TCheckBox read FAll;
+    /// <summary>Hinweis, welche Angabe fehlt.</summary>
     property MessageLabel: TLabel read FMessage;
+    /// <summary>Liste der Vorschläge unter dem Feld.</summary>
     property SuggestionList: TListBox read GetSuggestionList;
   end;
 

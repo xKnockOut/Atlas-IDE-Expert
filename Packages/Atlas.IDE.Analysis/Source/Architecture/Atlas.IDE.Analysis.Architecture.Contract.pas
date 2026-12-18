@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Analysis.Architecture.Contract;
-
-// Vertrag des Fensters „Atlas-Architektur“ (#1118, #3093): die Daten der Antwort von atlas.architecture (Units,
-// Kanten, Teilsysteme, Ausreißer, Zyklen, Zuordnung, Vergleich), die Feinheit der Teilsysteme als Wert (#1366),
-// die Optionen der Befehle und IAtlasArchitectureProtocol, das Argumente baut und Antworten liest. Das Fenster
-// sieht nur diese Unit; IAtlasArchitectureProtocol stellt die Shell bereit
-// (Atlas.IDE.Analysis.Architecture.Providers.Protocol). Abfragen für die Ansicht (Sortieren, Filtern, Wege,
-// Farben) stehen in Atlas.IDE.Analysis.Architecture.Hosting.ModelView.
+﻿/// <summary>Vertrag des Fensters „Atlas-Architektur“: Daten der Antwort, Feinheit, Optionen und
+/// IAtlasArchitectureProtocol.</summary>
+/// <remarks>
+/// Vertrag des Fensters „Atlas-Architektur“ (#1118, #3093): die Daten der Antwort von atlas.architecture (Units,
+/// Kanten, Teilsysteme, Ausreißer, Zyklen, Zuordnung, Vergleich), die Feinheit der Teilsysteme als Wert (#1366),
+/// die Optionen der Befehle und IAtlasArchitectureProtocol, das Argumente baut und Antworten liest. Das Fenster
+/// sieht nur diese Unit; IAtlasArchitectureProtocol stellt die Shell bereit
+/// (Atlas.IDE.Analysis.Architecture.Providers.Protocol). Abfragen für die Ansicht (Sortieren, Filtern, Wege,
+/// Farben) stehen in Atlas.IDE.Analysis.Architecture.Hosting.ModelView.</remarks>
+unit Atlas.IDE.Analysis.Architecture.Contract;
 
 interface
 
@@ -207,6 +209,7 @@ type
     function Present: Boolean;
     /// <summary>Einträge aller Abschnitte.</summary>
     function Count: Integer;
+    /// <summary>Änderungen der Art AKind aus Sections; nil, wenn es keinen Abschnitt dieser Art gibt.</summary>
     function Section(AKind: TAtlasArchChangeKind): TArray<TAtlasArchChange>;
     /// <summary>Beide Stände mit verschiedener Feinheit gerechnet (#1366).</summary>
     function ResolutionDiffers: Boolean;

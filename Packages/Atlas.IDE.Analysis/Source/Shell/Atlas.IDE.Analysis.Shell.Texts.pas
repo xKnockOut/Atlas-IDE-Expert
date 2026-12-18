@@ -1,8 +1,11 @@
-﻿unit Atlas.IDE.Analysis.Shell.Texts;
-
-// Oberflächentexte des Moduls Analyse auf Deutsch und Englisch (#1455): Befehle, Menüeinträge und
-// Einstellungsabschnitte. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein
-// Sprachwechsel braucht daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Oberflächentexte des Moduls Analyse auf Deutsch und Englisch: Befehle, Menüeinträge,
+/// Einstellungsabschnitte.</summary>
+/// <remarks>
+/// Oberflächentexte des Moduls Analyse auf Deutsch und Englisch (#1455): Befehle, Menüeinträge und
+/// Einstellungsabschnitte. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein
+/// Sprachwechsel braucht daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+/// </remarks>
+unit Atlas.IDE.Analysis.Shell.Texts;
 
 interface
 
@@ -18,6 +21,7 @@ type
 
   TAtlasAnalysisStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasAnalysisTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasAnalysisTextId; const AArgs: array of const): string; static;

@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Analysis.UnitRelations.Plan;
-
-// Entscheidungen des Fensters „Unit-Beziehungen“ und der Kosten einer
-// interface-Änderung (#593, #554, #1118, #1817), ohne VCL und Open Tools API.
-// Atlas.IDE.Analysis.UnitRelations.Hosting.Service fragt hier:
-// - Welche Dateien das Fenster zeigt (Pascal-Quelltext) und welche Kosten
-//   haben (nur .pas), ob eine mit Strg+Doppelklick gewählte Unit noch gilt.
-// - Was der Takt tut: Meldung „keine Datei“, neue Datei, nachfragen oder
-//   nichts; wann die Kosten nachgefragt werden.
-// - Wohin ein Eintrag „Abhängige Units“ im Ergebnisfenster springt.
+﻿/// <summary>Entscheidungen des Fensters „Unit-Beziehungen“ und der Kosten einer interface-Änderung, ohne VCL und
+/// OTA.</summary>
+/// <remarks>
+/// Entscheidungen des Fensters „Unit-Beziehungen“ und der Kosten einer
+/// interface-Änderung (#593, #554, #1118, #1817), ohne VCL und Open Tools API.
+/// Atlas.IDE.Analysis.UnitRelations.Hosting.Service fragt hier:
+/// - Welche Dateien das Fenster zeigt (Pascal-Quelltext) und welche Kosten
+///   haben (nur .pas), ob eine mit Strg+Doppelklick gewählte Unit noch gilt.
+/// - Was der Takt tut: Meldung „keine Datei“, neue Datei, nachfragen oder
+///   nichts; wann die Kosten nachgefragt werden.
+/// - Wohin ein Eintrag „Abhängige Units“ im Ergebnisfenster springt.</remarks>
+unit Atlas.IDE.Analysis.UnitRelations.Plan;
 
 {$SCOPEDENUMS ON}
 

@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Analysis.Architecture.Hosting.View;
-
-// Fenster „Atlas-Architektur“ (#1118): TAtlasArchitectureView rechnet die
-// Karte zwischen Lage (Koordinaten des Servers, TAtlasArchitectureModel) und
-// Bildpunkten um: Einpassen, Zoomen um einen Punkt, Verschieben, Treffer
-// einer Unit. Ohne VCL und OTA.
+﻿/// <summary>Umrechnung der Architekturkarte zwischen Lage und Bildpunkten: Einpassen, Zoomen, Verschieben,
+/// Treffer.</summary>
+/// <remarks>
+/// Fenster „Atlas-Architektur“ (#1118): TAtlasArchitectureView rechnet die
+/// Karte zwischen Lage (Koordinaten des Servers, TAtlasArchitectureModel) und
+/// Bildpunkten um: Einpassen, Zoomen um einen Punkt, Verschieben, Treffer
+/// einer Unit. Ohne VCL und OTA.</remarks>
+unit Atlas.IDE.Analysis.Architecture.Hosting.View;
 
 interface
 
@@ -26,12 +28,17 @@ type
     OffsetY: Double;
     /// <summary>Alle Teilsysteme in AWidth × AHeight einpassen, höchstens doppelt vergrößert.</summary>
     procedure Fit(const AModel: TAtlasArchitectureModel; AWidth, AHeight: Integer);
+    /// <summary>Waagrechte Bildposition zur Lage AX.</summary>
     function ScreenX(AX: Double): Double;
+    /// <summary>Senkrechte Bildposition zur Lage AY.</summary>
     function ScreenY(AY: Double): Double;
+    /// <summary>Waagrechte Lage zur Bildposition AX.</summary>
     function WorldX(AX: Double): Double;
+    /// <summary>Senkrechte Lage zur Bildposition AY.</summary>
     function WorldY(AY: Double): Double;
     /// <summary>Um AFactor zoomen; der Punkt unter (AX, AY) bleibt stehen.</summary>
     procedure ZoomAt(AFactor: Double; AX, AY: Double);
+    /// <summary>Verschiebt die Ansicht um ADX und ADY Bildpunkte.</summary>
     procedure Pan(ADX, ADY: Double);
     /// <summary>Unit unter dem Bildpunkt (AX, AY), bei Überlappung die zuletzt gezeichnete; -1 ohne.</summary>
     function UnitAt(const AModel: TAtlasArchitectureModel; AX, AY: Double): Integer; overload;

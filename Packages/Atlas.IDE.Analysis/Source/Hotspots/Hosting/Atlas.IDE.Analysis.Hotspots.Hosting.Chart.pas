@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Analysis.Hotspots.Hosting.Chart;
-
-// Blasendiagramm des Fensters „Atlas-Hotspots“ (#1354), reine VCL: x =
-// Änderungen im Zeitraum, y = kognitive Komplexität, Größe nach Zeilen, Farbe
-// nach Wert (grün → rot wie im HTML-Bericht). Lage und Treffer rechnet
-// TAtlasHotspotChart (Hosting.ChartLayout, getestet). Der Mauszeiger über einer Blase
-// zeigt Name und Zahlen als Hinweis, Klick wählt die Zeile (OnSelect),
-// Doppelklick oder Enter springt (OnOpen), Rechtsklick wählt und öffnet das
-// Kontextmenü (PopupMenu des Frames). Farben der Fläche aus dem IDE-Thema.
+﻿/// <summary>Blasendiagramm des Fensters „Atlas-Hotspots“, reine VCL: Änderungen gegen Komplexität, Größe nach
+/// Zeilen.</summary>
+/// <remarks>
+/// Blasendiagramm des Fensters „Atlas-Hotspots“ (#1354), reine VCL: x =
+/// Änderungen im Zeitraum, y = kognitive Komplexität, Größe nach Zeilen, Farbe
+/// nach Wert (grün → rot wie im HTML-Bericht). Lage und Treffer rechnet
+/// TAtlasHotspotChart (Hosting.ChartLayout, getestet). Der Mauszeiger über einer Blase
+/// zeigt Name und Zahlen als Hinweis, Klick wählt die Zeile (OnSelect),
+/// Doppelklick oder Enter springt (OnOpen), Rechtsklick wählt und öffnet das
+/// Kontextmenü (PopupMenu des Frames). Farben der Fläche aus dem IDE-Thema.</remarks>
+unit Atlas.IDE.Analysis.Hotspots.Hosting.Chart;
 
 interface
 
@@ -31,8 +33,11 @@ type
     FEmptyText: string;
     FOnSelect: TProc<Integer>;
     FOnOpen: TProc<Integer>;
+    /// <summary>Faktor der aktuellen DPI gegenüber 96.</summary>
     function Scale: Double;
+    /// <summary>Rechnet die Lage der Blasen für die aktuelle Größe neu.</summary>
     procedure Relayout;
+    /// <summary>Wählt die Blase an AX, AY (keine: -1) und meldet sie an OnSelect.</summary>
     procedure SelectAt(AX, AY: Integer);
     /// <summary>Achsen mit Teilstrichen und Beschriftung.</summary>
     procedure PaintAxes(const AColors: TAtlasColors);
@@ -55,11 +60,15 @@ type
     procedure SelectEntry(AEntry: Integer);
     /// <summary>Hinweis der Blase (Name und Zahlen).</summary>
     function BubbleText(AEntry: Integer): string;
+    /// <summary>Gezeichnete Blasen mit Lage und Radius.</summary>
     property Bubbles: TArray<TAtlasHotspotBubble> read FBubbles;
+    /// <summary>Gewählter Eintrag (Index, -1 = keiner).</summary>
     property Selected: Integer read FSelected;
     /// <summary>Text mitten in der Fläche, solange keine Blase da ist.</summary>
     property EmptyText: string read FEmptyText write FEmptyText;
+    /// <summary>Eintrag gewählt (Index, -1 = keiner).</summary>
     property OnSelect: TProc<Integer> read FOnSelect write FOnSelect;
+    /// <summary>Eintrag öffnen (Doppelklick oder Enter).</summary>
     property OnOpen: TProc<Integer> read FOnOpen write FOnOpen;
     property PopupMenu;
   end;

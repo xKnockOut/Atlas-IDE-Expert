@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Analysis.Architecture.Grouping;
-
-// Feinheit der Teilsysteme im Fenster „Atlas-Architektur“ (#1366), ohne VCL und OTA:
-// TAtlasArchitectureGroupingSettings liest und schreibt architecture.grouping in settings.json. Den Wert
-// (TAtlasArchResolution) beschreibt Atlas.IDE.Analysis.Architecture.Contract, den Wert der Antwort liest
-// Atlas.IDE.Analysis.Architecture.Model.
+﻿/// <summary>Feinheit der Teilsysteme (architecture.grouping) in settings.json lesen und schreiben, ohne VCL und
+/// OTA.</summary>
+/// <remarks>
+/// Feinheit der Teilsysteme im Fenster „Atlas-Architektur“ (#1366), ohne VCL und OTA:
+/// TAtlasArchitectureGroupingSettings liest und schreibt architecture.grouping in settings.json. Den Wert
+/// (TAtlasArchResolution) beschreibt Atlas.IDE.Analysis.Architecture.Contract, den Wert der Antwort liest
+/// Atlas.IDE.Analysis.Architecture.Model.</remarks>
+unit Atlas.IDE.Analysis.Architecture.Grouping;
 
 interface
 

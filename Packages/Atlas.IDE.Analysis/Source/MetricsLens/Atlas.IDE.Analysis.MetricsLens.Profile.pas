@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Analysis.MetricsLens.Profile;
-
-// Abschnitte „Kopf“ und „Metriken“ des Reiters „Atlas“ (#2654), ohne VCL und OTA:
-// - Head: Unit-Name als Titel, darunter Zeilen, Klassen, Methoden und größte zyklomatische Komplexität aus der
-//   Antwort von atlas.server.metrics.
-// - Metrics: die längsten und die komplexesten Methoden (je cTopCount, ohne Doppelte), daneben Länge und
-//   Komplexität; über einem Grenzwert mit Warnzeichen. Doppelklick springt an den Kopf der Methode.
-// Ohne Antwort ein Block mit Hinweis.
+﻿/// <summary>Abschnitte „Kopf“ und „Metriken“ des Reiters „Atlas“ ohne VCL und OTA aus der Antwort von
+/// atlas.server.metrics.</summary>
+/// <remarks>
+/// Abschnitte „Kopf“ und „Metriken“ des Reiters „Atlas“ (#2654), ohne VCL und OTA:
+/// - Head: Unit-Name als Titel, darunter Zeilen, Klassen, Methoden und größte zyklomatische Komplexität aus der
+///   Antwort von atlas.server.metrics.
+/// - Metrics: die längsten und die komplexesten Methoden (je cTopCount, ohne Doppelte), daneben Länge und
+///   Komplexität; über einem Grenzwert mit Warnzeichen. Doppelklick springt an den Kopf der Methode.
+/// Ohne Antwort ein Block mit Hinweis.</remarks>
+unit Atlas.IDE.Analysis.MetricsLens.Profile;
 
 interface
 
@@ -23,8 +25,12 @@ type
     /// <summary>Höchstens so viele längste bzw. komplexeste Methoden.</summary>
     cTopCount = 5;
   public
+    /// <summary>Block „Kopf“: Unit-Name als Titel mit Zeilen, Klassen, Methoden und größter Komplexität; ohne Antwort
+    /// ein Hinweis.</summary>
     class function Head(const AMetrics: TAtlasFileMetrics; AAnswered: Boolean;
       const AFileName: string): TAtlasUnitProfileBlock; static;
+    /// <summary>Block „Metriken“: längste und komplexeste Methoden mit Warnzeichen über Grenzwerten; ohne Antwort ein
+    /// Hinweis.</summary>
     class function Metrics(const AMetrics: TAtlasFileMetrics; AAnswered: Boolean): TAtlasUnitProfileBlock; static;
     /// <summary>Indizes der Methoden: erst die cTopCount längsten, dann die komplexesten, die noch fehlen.</summary>
     class function TopMethods(const AMetrics: TAtlasFileMetrics): TArray<Integer>; static;

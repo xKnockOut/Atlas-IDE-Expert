@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Analysis.Architecture.Hosting.Frame.Fill;
-
-// Füllen des Frames „Atlas-Architektur“ (#1118, #3096): Umfang, Tabellen,
-// Bäume (Teilsysteme, Zyklen, Querverbindungen, Vergleich) nach Filter und
-// Sortierung, Statuszeile, Angaben zur gewählten Unit, Zuordnung (#1368) und
-// die Angabe neben dem Regler „Feinheit“. Listen und Bäume brauchen ein
-// Fenster; ohne bleibt es beim nächsten Füllen.
+﻿/// <summary>Füllen des Frames „Atlas-Architektur“: Umfang, Tabellen, Bäume, Statuszeile, gewählte Unit und
+/// Feinheit.</summary>
+/// <remarks>
+/// Füllen des Frames „Atlas-Architektur“ (#1118, #3096): Umfang, Tabellen,
+/// Bäume (Teilsysteme, Zyklen, Querverbindungen, Vergleich) nach Filter und
+/// Sortierung, Statuszeile, Angaben zur gewählten Unit, Zuordnung (#1368) und
+/// die Angabe neben dem Regler „Feinheit“. Listen und Bäume brauchen ein
+/// Fenster; ohne bleibt es beim nächsten Füllen.</remarks>
+unit Atlas.IDE.Analysis.Architecture.Hosting.Frame.Fill;
 
 interface
 
@@ -24,6 +26,7 @@ type
     class procedure Central(AFrame: TAtlasArchFrameData); static;
     /// <summary>Alle Listen und Bäume nach dem Filter.</summary>
     class procedure Lists(AFrame: TAtlasArchFrameData); static;
+    /// <summary>Aktualisiert die Statuszeile.</summary>
     class procedure Status(AFrame: TAtlasArchFrameData); static;
     /// <summary>Angaben und Zuordnung der gewählten Unit.</summary>
     class procedure Info(AFrame: TAtlasArchFrameData); static;

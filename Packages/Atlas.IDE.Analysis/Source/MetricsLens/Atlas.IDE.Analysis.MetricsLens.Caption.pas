@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Analysis.MetricsLens.Caption;
-
-// Beschriftung der Code Lens mit Code-Metriken (#66) im Modul Analyse (#1756), ohne VCL und OTA. Die Werte liest Base
-// (Atlas.Plugin.Metrics.Values); hier entsteht der Text je Methode bzw. Aufbau, die Prüfung auf Grenzwerte und
-// die Prüfung, ob die Zeile noch zur Methode passt. Stehen mehrere Kennzahlen des Aufbaus in einer Zeile (Member und
-// Vererbungstiefe, #980), zeigt die Lens beide.
+﻿/// <summary>Beschriftung der Code Lens mit Code-Metriken ohne VCL und OTA: Text, Grenzwerte, Zeilenprüfung.</summary>
+/// <remarks>
+/// Beschriftung der Code Lens mit Code-Metriken (#66) im Modul Analyse (#1756), ohne VCL und OTA. Die Werte liest Base
+/// (Atlas.Plugin.Metrics.Values); hier entsteht der Text je Methode bzw. Aufbau, die Prüfung auf Grenzwerte und
+/// die Prüfung, ob die Zeile noch zur Methode passt. Stehen mehrere Kennzahlen des Aufbaus in einer Zeile (Member und
+/// Vererbungstiefe, #980), zeigt die Lens beide.</remarks>
+unit Atlas.IDE.Analysis.MetricsLens.Caption;
 
 interface
 
@@ -38,6 +39,8 @@ type
     class function LineMatches(const ALine, AName: string): Boolean; static;
     /// <summary>Formate in der Sprache der IDE (TAtlasMetricsLensStrings).</summary>
     class function Formats: TAtlasMetricFormats; static;
+    /// <summary>Formate der Kennzahlen des Aufbaus (Member, Zeilen, uses, Vererbungstiefe) in der Sprache der
+    /// Oberfläche.</summary>
     class function StructureFormats: TAtlasStructureFormats; static;
     /// <summary>Lens in Zeile ALine (0-basiert): die Methode, deren Kopf dort steht, sonst die Kennzahlen des
     /// Aufbaus (#939; Member und Vererbungstiefe über der Klasse, Zeilen über dem Unit-Namen, Units im uses über

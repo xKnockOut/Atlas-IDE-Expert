@@ -1,42 +1,44 @@
-﻿unit Atlas.IDE.Analysis.Architecture.Hosting.Service;
-
-// Fenster „Atlas-Architektur“ (#1118) in der IDE:
-// - ShowWindow zeigt das Fenster (Ansicht › Atlas › Architektur,
-//   Befehlspalette Atlas.Architecture) und rechnet beim ersten Öffnen.
-// - Refresh fragt den Server mit atlas.architecture für das aktive Projekt
-//   (Umfang und Bibliotheks-Units aus den Einstellungen) im Hintergrund; die
-//   Antwort liest TAtlasArchitectureModel noch im Hintergrund, gezeigt wird im
-//   Hauptthread. Eine ältere Antwort, die nach einer neueren Anfrage kommt,
-//   fällt weg.
-// - Umfang und „Bibliotheks-Units“ im Fenster schreiben architecture.scope
-//   bzw. architecture.includeLibraryUnits (settings.json, wie der Server) und
-//   rechnen neu.
-// - Regler „Feinheit“ (#1366): Wert und Sichtbarkeit aus architecture.grouping
-//   in settings.json (TAtlasArchitectureGroupingSettings); Loslassen schreibt
-//   den Wert dorthin und rechnet neu (Anfrage mit "resolution", die alte
-//   Karte bleibt bis zur Antwort stehen). Berichte nehmen denselben Wert mit.
-// - „Bericht speichern …“ geht an atlas.architecture.saveReport; der Server
-//   schreibt HTML oder Markdown nach der Endung, „Stand speichern …“ (#1121)
-//   ebenso den Stand als .json.
-// - Vergleich (#1121): Ohne Wahl vergleicht der Server mit
-//   architecture.baseline; „Vergleichen mit …“ setzt den Stand für diese
-//   Sitzung ("compareWith"), „Vergleich aufheben“ schaltet ihn ab ("compare":
-//   false). Beides gilt auch für gespeicherte Berichte.
-// - „Teilsysteme neu benennen“ (#1367, Menü „Teilsysteme ▾“) schickt einmal
-//   "renameSubsystems": Der Server rechnet ohne Angleichung an den vorigen
-//   Stand.
-// - Doppelklick öffnet die Unit bzw. springt zum uses-Eintrag; Strg+Doppelklick
-//   auf eine Unit zeigt sie im Fenster „Unit-Beziehungen“ (#593) über
-//   OnUnitRelations, das die Zusammensetzung setzt.
-// - ShowRanking (Befehl „Teuerste Units bei interface-Änderungen“, #554)
-//   zeigt das Fenster auf „Zentrale Units“, sortiert nach „gesamt abhängig“
-//   (RecompileCount des Uses-Graphen).
-// - architecture.enabled aus schließt das Fenster.
-// - ShowRoute (#1117) zeigt das Fenster mit einem Weg aus „Weg zwischen
-//   Symbolen“ auf der Karte; fehlen die Daten noch, wird erst gerechnet und
-//   der Weg danach markiert.
-// Den Server erreicht der Dienst über ARun (Install), damit er die
-// Zusammensetzung des Plugins nicht kennen muss. Nur im Hauptthread.
+﻿/// <summary>Fenster „Atlas-Architektur“ in der IDE: zeigen, beim Server rechnen lassen und Einstellungen
+/// übernehmen.</summary>
+/// <remarks>
+/// Fenster „Atlas-Architektur“ (#1118) in der IDE:
+/// - ShowWindow zeigt das Fenster (Ansicht › Atlas › Architektur,
+///   Befehlspalette Atlas.Architecture) und rechnet beim ersten Öffnen.
+/// - Refresh fragt den Server mit atlas.architecture für das aktive Projekt
+///   (Umfang und Bibliotheks-Units aus den Einstellungen) im Hintergrund; die
+///   Antwort liest TAtlasArchitectureModel noch im Hintergrund, gezeigt wird im
+///   Hauptthread. Eine ältere Antwort, die nach einer neueren Anfrage kommt,
+///   fällt weg.
+/// - Umfang und „Bibliotheks-Units“ im Fenster schreiben architecture.scope
+///   bzw. architecture.includeLibraryUnits (settings.json, wie der Server) und
+///   rechnen neu.
+/// - Regler „Feinheit“ (#1366): Wert und Sichtbarkeit aus architecture.grouping
+///   in settings.json (TAtlasArchitectureGroupingSettings); Loslassen schreibt
+///   den Wert dorthin und rechnet neu (Anfrage mit "resolution", die alte
+///   Karte bleibt bis zur Antwort stehen). Berichte nehmen denselben Wert mit.
+/// - „Bericht speichern …“ geht an atlas.architecture.saveReport; der Server
+///   schreibt HTML oder Markdown nach der Endung, „Stand speichern …“ (#1121)
+///   ebenso den Stand als .json.
+/// - Vergleich (#1121): Ohne Wahl vergleicht der Server mit
+///   architecture.baseline; „Vergleichen mit …“ setzt den Stand für diese
+///   Sitzung ("compareWith"), „Vergleich aufheben“ schaltet ihn ab ("compare":
+///   false). Beides gilt auch für gespeicherte Berichte.
+/// - „Teilsysteme neu benennen“ (#1367, Menü „Teilsysteme ▾“) schickt einmal
+///   "renameSubsystems": Der Server rechnet ohne Angleichung an den vorigen
+///   Stand.
+/// - Doppelklick öffnet die Unit bzw. springt zum uses-Eintrag; Strg+Doppelklick
+///   auf eine Unit zeigt sie im Fenster „Unit-Beziehungen“ (#593) über
+///   OnUnitRelations, das die Zusammensetzung setzt.
+/// - ShowRanking (Befehl „Teuerste Units bei interface-Änderungen“, #554)
+///   zeigt das Fenster auf „Zentrale Units“, sortiert nach „gesamt abhängig“
+///   (RecompileCount des Uses-Graphen).
+/// - architecture.enabled aus schließt das Fenster.
+/// - ShowRoute (#1117) zeigt das Fenster mit einem Weg aus „Weg zwischen
+///   Symbolen“ auf der Karte; fehlen die Daten noch, wird erst gerechnet und
+///   der Weg danach markiert.
+/// Den Server erreicht der Dienst über ARun (Install), damit er die
+/// Zusammensetzung des Plugins nicht kennen muss. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Analysis.Architecture.Hosting.Service;
 
 interface
 
@@ -69,7 +71,9 @@ type
     /// <summary>Strg+Doppelklick auf eine Unit (#593); setzt die Zusammensetzung des Plugins.</summary>
     OnUnitRelations: TProc<string>;
   public
+    /// <summary>Richtet den Dienst mit den Diensten AServices ein (ein früherer Stand wird freigegeben).</summary>
     class procedure Install(const AServices: TAtlasArchitectureServices); static;
+    /// <summary>Gibt Zustand und Fenster frei und löst den Rückruf OnUnitRelations.</summary>
     class procedure Uninstall; static;
     /// <summary>Fenster zeigen; nichts, solange architecture.enabled aus ist.</summary>
     class procedure ShowWindow; static;
@@ -78,8 +82,11 @@ type
     /// <summary>Fenster zeigen und die Units AUnits (Reihenfolge des Wegs) als Weg markieren (#1117); False,
     /// solange architecture.enabled aus ist.</summary>
     class function ShowRoute(const AUnits: TArray<string>): Boolean; static;
+    /// <summary>Übernimmt geänderte Einstellungen; ist die Funktion aus, wird das Fenster versteckt.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Wendet das IDE-Thema auf Fenster und Karte an.</summary>
     class procedure ThemeChanged; static;
+    /// <summary>True, wenn die Funktion in den Einstellungen an ist.</summary>
     class function Enabled: Boolean; static;
   end;
 

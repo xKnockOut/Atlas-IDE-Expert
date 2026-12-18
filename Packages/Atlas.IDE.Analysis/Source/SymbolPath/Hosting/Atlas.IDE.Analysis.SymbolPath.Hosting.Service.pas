@@ -1,25 +1,27 @@
-﻿unit Atlas.IDE.Analysis.SymbolPath.Hosting.Service;
-
-// Weg zwischen Symbolen (#1117) in der IDE:
-// - ShowDialog öffnet den Eingabedialog (Menü Atlas › Weg zwischen Symbolen …,
-//   Befehlspalette Atlas.SymbolPath), ShowDialogFrom mit vorbelegtem „Von“
-//   (Kontextmenü „Weg von hier nach …“ mit dem qualifizierten Namen am
-//   Cursor). Die letzte Eingabe bleibt für den nächsten Aufruf stehen.
-// - Vorschläge im Dialog aus der Symbolsuche des Servers (workspace/symbol
-//   mit kurzem Zeitlimit, wie „Symbol suchen“), als „Container.Name“.
-// - Die Suche geht als Befehl atlas.symbolPath für das aktive Projekt im
-//   Hintergrund an den Server (ARun wie beim Fenster „Atlas-Architektur“);
-//   die Antwort liest TAtlasSymbolPathAnswer noch im Hintergrund, gezeigt wird
-//   im Hauptthread im Ergebnisfenster als gezeichnete Kette. Eine ältere
-//   Antwort nach einer neueren Anfrage fällt weg.
-// - „In Architekturkarte zeigen“ öffnet das Fenster „Atlas-Architektur“
-//   (#1118) mit den Units des Wegs markiert; das verbindet die Shell.
-// - Befehl, Sitzung, Ergebnisfenster und ob die Architekturkarte läuft,
-//   reicht die Shell als TAtlasSymbolPathServices herein (#3093).
-// - navigation.symbolPath aus (oder die Absturzsicherung „Weg zwischen
-//   Symbolen“): Enabled = False, Menü, Palette und Kontextmenü blenden den
-//   Befehl aus; ein Aufruf tut nichts.
-// Nur im Hauptthread.
+﻿/// <summary>Weg zwischen Symbolen in der IDE: Dialog, Vorschläge aus der Symbolsuche und Suche über
+/// atlas.symbolPath.</summary>
+/// <remarks>
+/// Weg zwischen Symbolen (#1117) in der IDE:
+/// - ShowDialog öffnet den Eingabedialog (Menü Atlas › Weg zwischen Symbolen …,
+///   Befehlspalette Atlas.SymbolPath), ShowDialogFrom mit vorbelegtem „Von“
+///   (Kontextmenü „Weg von hier nach …“ mit dem qualifizierten Namen am
+///   Cursor). Die letzte Eingabe bleibt für den nächsten Aufruf stehen.
+/// - Vorschläge im Dialog aus der Symbolsuche des Servers (workspace/symbol
+///   mit kurzem Zeitlimit, wie „Symbol suchen“), als „Container.Name“.
+/// - Die Suche geht als Befehl atlas.symbolPath für das aktive Projekt im
+///   Hintergrund an den Server (ARun wie beim Fenster „Atlas-Architektur“);
+///   die Antwort liest TAtlasSymbolPathAnswer noch im Hintergrund, gezeigt wird
+///   im Hauptthread im Ergebnisfenster als gezeichnete Kette. Eine ältere
+///   Antwort nach einer neueren Anfrage fällt weg.
+/// - „In Architekturkarte zeigen“ öffnet das Fenster „Atlas-Architektur“
+///   (#1118) mit den Units des Wegs markiert; das verbindet die Shell.
+/// - Befehl, Sitzung, Ergebnisfenster und ob die Architekturkarte läuft,
+///   reicht die Shell als TAtlasSymbolPathServices herein (#3093).
+/// - navigation.symbolPath aus (oder die Absturzsicherung „Weg zwischen
+///   Symbolen“): Enabled = False, Menü, Palette und Kontextmenü blenden den
+///   Befehl aus; ein Aufruf tut nichts.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Analysis.SymbolPath.Hosting.Service;
 
 interface
 
@@ -59,16 +61,23 @@ type
     FRequest: Integer;
     FInstalled: Boolean;
   private
+    /// <summary>Schickt die Suche für das aktive Projekt an den Server; ohne Projekt nur eine Meldung.</summary>
     class procedure Search(const AInput: TAtlasSymbolPathRequestInput); static;
+    /// <summary>Vorschläge zum Muster APattern aus der Symbolsuche des Servers als „Container.Name“; nil ohne
+    /// Sitzung.</summary>
     class function Suggestions(const APattern: string): TArray<string>; static;
+    /// <summary>Zeigt eine Meldung mit Titel ATitle über den Dienst ShowMessage, falls gesetzt.</summary>
     class procedure ShowMessage(const ATitle, AText: string); static;
     /// <summary>Antwort der Suche zeigen: Weg, Fehler oder abgeschaltet.</summary>
     class procedure ShowAnswer(const ATitle: string; AParsed: Boolean; const AAnswer: TAtlasSymbolPathAnswer); static;
   public
+    /// <summary>Richtet den Dienst mit den Diensten AServices ein und setzt die letzte Eingabe zurück.</summary>
     class procedure Install(const AServices: TAtlasSymbolPathServices); static;
+    /// <summary>Löst die Dienste; noch laufende Antworten werden verworfen.</summary>
     class procedure Uninstall; static;
     /// <summary>navigation.symbolPath an und die Sicherung nicht ausgelöst.</summary>
     class function Enabled: Boolean; static;
+    /// <summary>Öffnet den Dialog mit der letzten Eingabe.</summary>
     class procedure ShowDialog; static;
     /// <summary>Dialog mit „Von“ = AFrom; der Fokus steht in „Nach“.</summary>
     class procedure ShowDialogFrom(const AFrom: string); static;

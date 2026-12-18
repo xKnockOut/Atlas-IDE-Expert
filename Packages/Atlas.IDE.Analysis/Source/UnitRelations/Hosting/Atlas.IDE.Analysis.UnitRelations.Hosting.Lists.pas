@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Analysis.UnitRelations.Hosting.Lists;
-
-// Ansichtsmodell der Listen im Fenster „Unit-Beziehungen“ (#593) ohne Steuerelemente:
-// - Filter behält Einträge, deren Name den Text enthält, und die Vorfahren
-//   solcher Einträge (im Baum über alle Ebenen); Groß-/Kleinschreibung zählt
-//   nicht.
-// - SplitLibrary trennt „Verwendet“ in Projekt- und Bibliotheks-Units (RTL,
-//   VCL, Fremdkomponenten): Das Fenster zeigt die Bibliothek abgeblendet in
-//   einer eingeklappten Gruppe.
-// - SplitUsedBy trennt „Wird verwendet von“ nach dem Abschnitt des Eintrags
-//   in der verwendenden Unit (#554): Verwender über interface-uses geben
-//   eine Änderung weiter, solche über implementation-uses nicht.
-// - Movable zählt die interface-Einträge, die nur im implementation-Teil
-//   gebraucht werden (#554, „ins implementation-uses verschieben“).
+﻿/// <summary>Ansichtsmodell der Listen im Fenster „Unit-Beziehungen“ ohne Steuerelemente: filtern und
+/// aufteilen.</summary>
+/// <remarks>
+/// Ansichtsmodell der Listen im Fenster „Unit-Beziehungen“ (#593) ohne Steuerelemente:
+/// - Filter behält Einträge, deren Name den Text enthält, und die Vorfahren
+///   solcher Einträge (im Baum über alle Ebenen); Groß-/Kleinschreibung zählt
+///   nicht.
+/// - SplitLibrary trennt „Verwendet“ in Projekt- und Bibliotheks-Units (RTL,
+///   VCL, Fremdkomponenten): Das Fenster zeigt die Bibliothek abgeblendet in
+///   einer eingeklappten Gruppe.
+/// - SplitUsedBy trennt „Wird verwendet von“ nach dem Abschnitt des Eintrags
+///   in der verwendenden Unit (#554): Verwender über interface-uses geben
+///   eine Änderung weiter, solche über implementation-uses nicht.
+/// - Movable zählt die interface-Einträge, die nur im implementation-Teil
+///   gebraucht werden (#554, „ins implementation-uses verschieben“).</remarks>
+unit Atlas.IDE.Analysis.UnitRelations.Hosting.Lists;
 
 interface
 

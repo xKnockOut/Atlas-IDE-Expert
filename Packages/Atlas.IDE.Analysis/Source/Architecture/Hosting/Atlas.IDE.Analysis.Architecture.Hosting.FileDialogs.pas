@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Analysis.Architecture.Hosting.FileDialogs;
-
-// Dateidialoge des Fensters „Atlas-Architektur“: Ziel zum Speichern (HTML-Bericht, Stand als JSON) und Stand zum
-// Vergleichen öffnen.
+﻿/// <summary>Dateidialoge des Fensters „Atlas-Architektur“: Ziel zum Speichern und Stand zum Vergleichen
+/// wählen.</summary>
+/// <remarks>
+/// Dateidialoge des Fensters „Atlas-Architektur“: Ziel zum Speichern (HTML-Bericht, Stand als JSON) und Stand zum
+/// Vergleichen öffnen.</remarks>
+unit Atlas.IDE.Analysis.Architecture.Hosting.FileDialogs;
 
 interface
 

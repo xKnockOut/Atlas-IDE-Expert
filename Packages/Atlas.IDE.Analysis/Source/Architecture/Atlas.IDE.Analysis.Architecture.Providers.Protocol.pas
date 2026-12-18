@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Analysis.Architecture.Providers.Protocol;
-
-// IAtlasArchitectureProtocol (#3093) über TAtlasArchitectureAnswer und TAtlasArchitectureCommands: So baut das
-// Fenster „Atlas-Architektur“ Argumente und liest Antworten, ohne die Logik selbst einzubinden. Erzeugt von der
-// Shell.
+﻿/// <summary>IAtlasArchitectureProtocol über TAtlasArchitectureAnswer und TAtlasArchitectureCommands, erzeugt von der
+/// Shell.</summary>
+/// <remarks>
+/// IAtlasArchitectureProtocol (#3093) über TAtlasArchitectureAnswer und TAtlasArchitectureCommands: So baut das
+/// Fenster „Atlas-Architektur“ Argumente und liest Antworten, ohne die Logik selbst einzubinden. Erzeugt von der
+/// Shell.</remarks>
+unit Atlas.IDE.Analysis.Architecture.Providers.Protocol;
 
 interface
 
@@ -12,9 +14,16 @@ uses
 type
   TAtlasArchitectureProtocol = class(TInterfacedObject, IAtlasArchitectureProtocol)
   public
+    /// <summary>Liest die Antwort von atlas.architecture (TAtlasArchitectureAnswer.Parse); AEnabled False bei
+    /// ausgeschalteter Funktion.</summary>
     function Parse(const AAnswer: string; out AModel: TAtlasArchitectureModel; out AEnabled: Boolean): Boolean;
+    /// <summary>Argumente für atlas.architecture zum Projekt AProjectUri mit den Optionen AOptions.</summary>
     function Arguments(const AProjectUri: string; const AOptions: TAtlasArchitectureOptions): string;
+    /// <summary>Argumente für atlas.architecture.saveReport: Bericht bzw. Stand in die Datei AFileName
+    /// schreiben.</summary>
     function SaveArguments(const AProjectUri, AFileName: string; const AOptions: TAtlasArchitectureOptions): string;
+    /// <summary>Datei, die der Server laut Antwort von atlas.architecture.saveReport geschrieben hat; '' ohne
+    /// Angabe.</summary>
     function SavedFile(const AAnswer: string): string;
   end;
 

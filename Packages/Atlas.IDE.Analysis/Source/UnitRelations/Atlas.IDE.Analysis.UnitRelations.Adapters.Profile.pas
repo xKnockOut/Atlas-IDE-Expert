@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Analysis.UnitRelations.Adapters.Profile;
-
-// Abschnitt „Abhängigkeiten“ des Reiters „Atlas“ (#2654) als IAtlasUnitProfileSection: fragt atlas.unitRelations mit
-// Tiefe 1 über Run (die Composition reicht TAtlasIdeHost.RunServerCommandAsync herein: Antwort im Hauptthread, nach
-// dem Abmelden des Moduls keine mehr). Läuft kein Server, antwortet der Abschnitt sofort mit Hinweis.
+﻿/// <summary>Abschnitt „Abhängigkeiten“ des Reiters „Atlas“ als IAtlasUnitProfileSection über
+/// atlas.unitRelations.</summary>
+/// <remarks>
+/// Abschnitt „Abhängigkeiten“ des Reiters „Atlas“ (#2654) als IAtlasUnitProfileSection: fragt atlas.unitRelations mit
+/// Tiefe 1 über Run (die Composition reicht TAtlasIdeHost.RunServerCommandAsync herein: Antwort im Hauptthread, nach
+/// dem Abmelden des Moduls keine mehr). Läuft kein Server, antwortet der Abschnitt sofort mit Hinweis.</remarks>
+unit Atlas.IDE.Analysis.UnitRelations.Adapters.Profile;
 
 interface
 
@@ -23,13 +25,18 @@ type
     FRun: TAtlasRelationsProfileRun;
     FUriOf: TFunc<string, string>;
     FRules: IAtlasUnitRelationsRules;
+    /// <summary>Schickt atlas.unitRelations (Tiefe 1) für AFileName; False, wenn Server, Regeln oder Dienste
+    /// fehlen.</summary>
     function Send(const AFileName: string; const ADone: TAtlasUnitProfileDone): Boolean;
   public
     /// <summary>AUriOf: Datei → URI des Servers.</summary>
     constructor Create(const ARun: TAtlasRelationsProfileRun; const AUriOf: TFunc<string, string>;
       const ARules: IAtlasUnitRelationsRules);
+    /// <summary>Kennung und Reihenfolge des Abschnitts.</summary>
     function Info: TAtlasUnitProfileSectionInfo;
+    /// <summary>Lädt den Abschnitt für AFileName; ohne Server sofort ein Block mit Hinweis.</summary>
     procedure Load(const AFileName: string; const ADone: TAtlasUnitProfileDone);
+    /// <summary>Ohne Wirkung: Der Abschnitt hat keine eigene Aktion.</summary>
     procedure Act(const AFileName: string);
   end;
 

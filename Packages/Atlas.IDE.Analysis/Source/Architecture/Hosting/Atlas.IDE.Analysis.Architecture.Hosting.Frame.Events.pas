@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Analysis.Architecture.Hosting.Frame.Events;
-
-// Ereignisse des Frames „Atlas-Architektur“ (#1118, #3096): Knöpfe,
-// Umfang, Filter, Schalter der Karte, Sortieren, Doppelklick und Enter
-// (OpenUnit, OpenLink), die Zuordnung (#1368) und das Menü „Teilsysteme ▾“
-// (#1364, #1367). Bind hängt die Methoden in TAtlasArchFrameData.Events ein;
-// der Aufbau setzt sie an die Steuerelemente.
+﻿/// <summary>Ereignisse des Frames „Atlas-Architektur“: Knöpfe, Umfang, Filter, Karte, Sortieren, Öffnen und Menü
+/// „Teilsysteme“.</summary>
+/// <remarks>
+/// Ereignisse des Frames „Atlas-Architektur“ (#1118, #3096): Knöpfe,
+/// Umfang, Filter, Schalter der Karte, Sortieren, Doppelklick und Enter
+/// (OpenUnit, OpenLink), die Zuordnung (#1368) und das Menü „Teilsysteme ▾“
+/// (#1364, #1367). Bind hängt die Methoden in TAtlasArchFrameData.Events ein;
+/// der Aufbau setzt sie an die Steuerelemente.</remarks>
+unit Atlas.IDE.Analysis.Architecture.Hosting.Frame.Events;
 
 interface
 
@@ -19,34 +21,64 @@ type
   TAtlasArchFrameEvents = class(TComponent)
   private
     FData: TAtlasArchFrameData;
+    /// <summary>Fügt dem Menü „Teilsysteme ▾“ einen Eintrag für die Familie AFamily (nachgeteiltes Teilsystem) mit
+    /// Anzahl der Teile hinzu.</summary>
     procedure AddFamilyItem(const AFamily: string);
     procedure AddSubsystemItems;
+    /// <summary>Hängt die Befehle unter die Teilsysteme im Menü: Fundament-Kanten, alle zeigen, Teilsysteme neu
+    /// benennen.</summary>
     procedure AddMenuCommands;
+      /// <summary>„Neu berechnen“: ruft OnRefresh.</summary>
       procedure RefreshClick(Sender: TObject);
+    /// <summary>„Bericht speichern …“: fragt nach einer HTML-Datei und reicht sie an OnSave.</summary>
     procedure SaveClick(Sender: TObject);
+    /// <summary>„Stand speichern …“: fragt nach einer JSON-Datei und reicht sie an OnSaveState.</summary>
     procedure SaveStateClick(Sender: TObject);
+    /// <summary>„Vergleichen mit …“: fragt nach einem gespeicherten Stand und reicht ihn an OnCompare.</summary>
     procedure CompareClick(Sender: TObject);
+    /// <summary>Vergleich aufheben: ruft OnClearComparison.</summary>
     procedure ClearCompareClick(Sender: TObject);
+    /// <summary>Umfang gewechselt: merkt den Wert und meldet ihn (nicht während des Füllens).</summary>
     procedure ScopeChange(Sender: TObject);
+    /// <summary>„Bibliotheks-Units“ umgeschaltet: merkt den Wert und meldet ihn an OnLibraryChanged (nicht während des
+    /// Füllens).</summary>
     procedure LibraryClick(Sender: TObject);
+    /// <summary>Filter geändert: gibt ihn an die Karte und füllt die Listen neu.</summary>
     procedure FilterChange(Sender: TObject);
+    /// <summary>„Einpassen“: passt die Karte in den sichtbaren Bereich ein.</summary>
     procedure FitClick(Sender: TObject);
     /// <summary>Schalter der Karte; Tag des Kästchens = Ord(TAtlasArchMapFlag).</summary>
     procedure FlagClick(Sender: TObject);
+    /// <summary>Knopf „Teilsysteme ▾“: füllt das Menü und öffnet es unter dem Knopf.</summary>
     procedure SubsystemsClick(Sender: TObject);
+    /// <summary>Menüeintrag eines Teilsystems: blendet es auf der Karte ein bzw. aus und aktualisiert die
+    /// Angaben.</summary>
     procedure SubsystemItemClick(Sender: TObject);
+    /// <summary>Schalter „Kanten zum Fundament“ im Menü umschalten.</summary>
     procedure FoundationEdgesClick(Sender: TObject);
+    /// <summary>„Alle Teilsysteme zeigen“: blendet alle wieder ein und aktualisiert die Angaben.</summary>
     procedure ShowAllClick(Sender: TObject);
+    /// <summary>„Teilsysteme neu benennen“: ruft OnRenameSubsystems.</summary>
     procedure RenameSubsystemsClick(Sender: TObject);
+    /// <summary>Klick auf eine Spalte der Tabelle „Zentrale Units“: sortiert danach, ein zweiter Klick kehrt die
+    /// Richtung um.</summary>
     procedure CentralColumnClick(Sender: TObject; Column: TListColumn);
+    /// <summary>Doppelklick in „Zentrale Units“: öffnet die gewählte Unit.</summary>
     procedure CentralDblClick(Sender: TObject);
+    /// <summary>Doppelklick in „Querverbindungen“: springt an die Fundstelle der gewählten Kante.</summary>
     procedure CrossDblClick(Sender: TObject);
+    /// <summary>Doppelklick in einem Baum: öffnet die Unit bzw. Kante des gewählten Knotens.</summary>
     procedure TreeDblClick(Sender: TObject);
+    /// <summary>Enter in einer Tabelle wirkt wie ein Doppelklick.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Enter in einem Baum wirkt wie ein Doppelklick.</summary>
     procedure TreeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Zeichnet die Zuordnung der gewählten Unit in die Zeichenfläche des Steckbriefs.</summary>
     procedure AssignmentPaint(Sender: TObject);
+    /// <summary>„Warum?“: schaltet zwischen Hinweis und Erklärung der Zuordnung um.</summary>
     procedure ExplainClick(Sender: TObject);
   public
+    /// <summary>Erzeugt die Ereignisse für den Stand AData; AOwner gibt sie frei.</summary>
     constructor Create(AOwner: TComponent; AData: TAtlasArchFrameData); reintroduce;
     /// <summary>Ereignisse in AData.Events eintragen (vor dem Aufbau).</summary>
     procedure Bind;

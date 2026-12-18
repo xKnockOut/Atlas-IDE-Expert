@@ -1,24 +1,26 @@
-﻿unit Atlas.IDE.Analysis.Architecture.Hosting.Map;
-
-// Karte des Fensters „Atlas-Architektur“ (#1118), reine VCL: Teilsysteme als
-// Kreise mit Namen, Units als Punkte in der Farbe ihres Teilsystems (Größe
-// nach „gesamt abhängig“), uses-Kanten als Linien (implementation
-// gestrichelt), Ausreißer mit Ring in Warnfarbe. Lage aus den Daten des
-// Servers (TArchitectureLayouter), Farben aus dem IDE-Thema (TAtlasColors) und
-// der Palette der HTML-Karte. Was die Karte zeigt, steht in State
-// (TAtlasArchitectureMapState, getestet im Kern): Schalter (TAtlasArchMapFlag:
-// Namen, implementation-uses, Zyklen markieren, Änderungen zum Stand #1121,
-// Fundament-Kanten, Zuordnung #1368), ausgeblendete Teilsysteme, Filter,
-// Auswahl und der Weg (Umschalt+Klick: kürzester Weg über uses von der
-// gewählten Unit zur angeklickten; ShowRoute: fester Weg aus „Weg zwischen
-// Symbolen“ #1117; Esc hebt ihn auf). Die Karte zeichnet nur und setzt
-// Maus und Tasten in Aufrufe an State und View um.
-// Bedienung sonst: Mausrad zoomt um den Mauszeiger, Ziehen verschiebt, Klick
-// wählt eine Unit (OnSelect; ihre Kanten werden hervorgehoben), Doppelklick
-// oder Enter öffnet sie (OnOpen), + und − zoomen, 0 passt ein. Namen
-// erscheinen erst ab einer lesbaren Größe, zentrale, gewählte, gefilterte und
-// die des Wegs immer. Umrechnung und Treffer: TAtlasArchitectureView
-// (getestet im Kern).
+﻿/// <summary>Karte des Fensters „Atlas-Architektur“, reine VCL: Teilsysteme, Units und uses-Kanten mit Schaltern aus
+/// State.</summary>
+/// <remarks>
+/// Karte des Fensters „Atlas-Architektur“ (#1118), reine VCL: Teilsysteme als
+/// Kreise mit Namen, Units als Punkte in der Farbe ihres Teilsystems (Größe
+/// nach „gesamt abhängig“), uses-Kanten als Linien (implementation
+/// gestrichelt), Ausreißer mit Ring in Warnfarbe. Lage aus den Daten des
+/// Servers (TArchitectureLayouter), Farben aus dem IDE-Thema (TAtlasColors) und
+/// der Palette der HTML-Karte. Was die Karte zeigt, steht in State
+/// (TAtlasArchitectureMapState, getestet im Kern): Schalter (TAtlasArchMapFlag:
+/// Namen, implementation-uses, Zyklen markieren, Änderungen zum Stand #1121,
+/// Fundament-Kanten, Zuordnung #1368), ausgeblendete Teilsysteme, Filter,
+/// Auswahl und der Weg (Umschalt+Klick: kürzester Weg über uses von der
+/// gewählten Unit zur angeklickten; ShowRoute: fester Weg aus „Weg zwischen
+/// Symbolen“ #1117; Esc hebt ihn auf). Die Karte zeichnet nur und setzt
+/// Maus und Tasten in Aufrufe an State und View um.
+/// Bedienung sonst: Mausrad zoomt um den Mauszeiger, Ziehen verschiebt, Klick
+/// wählt eine Unit (OnSelect; ihre Kanten werden hervorgehoben), Doppelklick
+/// oder Enter öffnet sie (OnOpen), + und − zoomen, 0 passt ein. Namen
+/// erscheinen erst ab einer lesbaren Größe, zentrale, gewählte, gefilterte und
+/// die des Wegs immer. Umrechnung und Treffer: TAtlasArchitectureView
+/// (getestet im Kern).</remarks>
+unit Atlas.IDE.Analysis.Architecture.Hosting.Map;
 
 interface
 
@@ -55,6 +57,7 @@ type
     FFitted: Boolean;
     FDrag: TDrag;
     FHandlers: THandlers;
+    /// <summary>Maus hat die Karte verlassen: keine Unit mehr unter dem Mauszeiger.</summary>
     procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
   protected
     procedure Paint; override;
@@ -72,14 +75,18 @@ type
     procedure SetModel(const AModel: TAtlasArchitectureModel);
     /// <summary>Alle Teilsysteme einpassen.</summary>
     procedure FitView;
+    /// <summary>Zoomt um den Faktor AFactor um die Mitte der Karte und zeichnet neu.</summary>
     procedure ZoomBy(AFactor: Double);
     /// <summary>Unit wählen (-1 = keine); ACenter verschiebt die Karte zu ihr.</summary>
     procedure SelectUnit(AUnit: Integer; ACenter: Boolean);
     /// <summary>Daten, Auswahl, Filter, Schalter, ausgeblendete Teilsysteme und Weg; Änderungen zeichnen die
     /// Karte neu.</summary>
     property State: TAtlasArchitectureMapState read FState;
+    /// <summary>Umrechnung zwischen Lage und Bildpunkten.</summary>
     property View: TAtlasArchitectureView read FView;
+    /// <summary>Unit gewählt (Index, -1 = keine).</summary>
     property OnSelect: TProc<Integer> read FHandlers.OnSelect write FHandlers.OnSelect;
+    /// <summary>Unit öffnen (Doppelklick oder Enter; Index der Unit).</summary>
     property OnOpen: TProc<Integer> read FHandlers.OnOpen write FHandlers.OnOpen;
   end;
 

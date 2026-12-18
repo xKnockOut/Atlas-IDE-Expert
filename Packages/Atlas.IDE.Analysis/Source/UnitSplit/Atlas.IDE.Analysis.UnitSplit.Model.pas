@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Analysis.UnitSplit.Model;
-
-// Logik des Fensters „Unit aufteilen“ (#2154, Stufe 2): Antwort von atlas.server.splitUnit lesen, Argumente bauen,
-// Mitglieder verschieben, Gruppen anlegen und umbenennen und prüfen, ob sich die Zuordnung anwenden lässt. Ohne VCL;
-// das Fenster erreicht sie über IAtlasUnitSplitProtocol (Atlas.IDE.Analysis.UnitSplit.Providers.Protocol).
+﻿/// <summary>Logik des Fensters „Unit aufteilen“ ohne VCL: Antwort lesen, Argumente bauen, Zuordnung ändern und
+/// prüfen.</summary>
+/// <remarks>
+/// Logik des Fensters „Unit aufteilen“ (#2154, Stufe 2): Antwort von atlas.server.splitUnit lesen, Argumente bauen,
+/// Mitglieder verschieben, Gruppen anlegen und umbenennen und prüfen, ob sich die Zuordnung anwenden lässt. Ohne VCL;
+/// das Fenster erreicht sie über IAtlasUnitSplitProtocol (Atlas.IDE.Analysis.UnitSplit.Providers.Protocol).</remarks>
+unit Atlas.IDE.Analysis.UnitSplit.Model;
 
 interface
 
@@ -12,12 +14,18 @@ uses
 type
   TAtlasUnitSplitRules = class
   public
+    /// <summary>Argumente für atlas.server.splitUnit zu AUri; mit AWithGroups samt der Gruppen aus AModel.</summary>
     class function Arguments(const AUri: string; const AModel: TAtlasUnitSplitModel; AWithGroups: Boolean): string;
       static;
+    /// <summary>Liest die Antwort von atlas.server.splitUnit; False ohne Liste "groups".</summary>
     class function Parse(const AAnswer: string; out AModel: TAtlasUnitSplitModel): Boolean; static;
+    /// <summary>Verschiebt das Mitglied AName in die Gruppe AGroup; ungültige Angaben ändern nichts.</summary>
     class procedure MoveMember(var AModel: TAtlasUnitSplitModel; const AName: string; AGroup: Integer); static;
+    /// <summary>Legt eine leere Gruppe mit freiem Namen an und liefert ihren Index.</summary>
     class function AddGroup(var AModel: TAtlasUnitSplitModel): Integer; static;
+    /// <summary>Benennt die Gruppe AGroup um (getrimmt); ungültige Indizes ändern nichts.</summary>
     class procedure RenameGroup(var AModel: TAtlasUnitSplitModel; AGroup: Integer; const AUnitName: string); static;
+    /// <summary>Erster Grund gegen das Anwenden; AGroup = betroffene Gruppe oder -1.</summary>
     class function Problem(const AModel: TAtlasUnitSplitModel; out AGroup: Integer): TAtlasUnitSplitProblem; static;
     /// <summary>Gültiger Unit-Name: Bezeichner, durch Punkte getrennt.</summary>
     class function IsUnitName(const AName: string): Boolean; static;

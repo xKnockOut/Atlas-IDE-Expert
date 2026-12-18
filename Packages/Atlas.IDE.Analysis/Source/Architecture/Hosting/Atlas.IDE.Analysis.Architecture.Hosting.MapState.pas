@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Analysis.Architecture.Hosting.MapState;
-
-// Zustand der Karte im Fenster „Atlas-Architektur“ (#1118) ohne VCL: Daten,
-// gewählte Unit und Unit unter dem Mauszeiger, Filter, Schalter (Namen,
-// implementation-uses, Zyklen, Änderungen zum Stand, Kanten zum Fundament,
-// Zuordnung), ausgeblendete Teilsysteme und der markierte Weg.
-// - TAtlasArchitectureMapPath hält den Weg: kürzester Weg über uses
-//   (TAtlasArchitectureModel.ShortestPath, ohne ausgeblendete Teilsysteme und
-//   je nach Schalter ohne implementation-uses) oder ein fester Weg aus „Weg
-//   zwischen Symbolen“ (#1117), der auch ohne implementation-uses bleibt.
-// - TAtlasArchitectureMapState meldet über OnChange, wenn die Karte neu
-//   gezeichnet werden muss, und über OnPathChanged, wenn sich der Weg
-//   geändert hat. Ein ausgeblendetes Teilsystem oder der Schalter
-//   implementation-uses lässt einen bestehenden Weg neu suchen; neue Daten
-//   heben ihn auf.
-// Gezeichnet wird in Atlas.IDE.Analysis.Architecture.Hosting.Map.
+﻿/// <summary>Zustand der Karte im Fenster „Atlas-Architektur“ ohne VCL: Auswahl, Filter, Schalter, Teilsysteme,
+/// Weg.</summary>
+/// <remarks>
+/// Zustand der Karte im Fenster „Atlas-Architektur“ (#1118) ohne VCL: Daten,
+/// gewählte Unit und Unit unter dem Mauszeiger, Filter, Schalter (Namen,
+/// implementation-uses, Zyklen, Änderungen zum Stand, Kanten zum Fundament,
+/// Zuordnung), ausgeblendete Teilsysteme und der markierte Weg.
+/// - TAtlasArchitectureMapPath hält den Weg: kürzester Weg über uses
+///   (TAtlasArchitectureModel.ShortestPath, ohne ausgeblendete Teilsysteme und
+///   je nach Schalter ohne implementation-uses) oder ein fester Weg aus „Weg
+///   zwischen Symbolen“ (#1117), der auch ohne implementation-uses bleibt.
+/// - TAtlasArchitectureMapState meldet über OnChange, wenn die Karte neu
+///   gezeichnet werden muss, und über OnPathChanged, wenn sich der Weg
+///   geändert hat. Ein ausgeblendetes Teilsystem oder der Schalter
+///   implementation-uses lässt einen bestehenden Weg neu suchen; neue Daten
+///   heben ihn auf.
+/// Gezeichnet wird in Atlas.IDE.Analysis.Architecture.Hosting.Map.</remarks>
+unit Atlas.IDE.Analysis.Architecture.Hosting.MapState;
 
 interface
 
@@ -41,6 +43,7 @@ type
     FEdgeMarks: TArray<Boolean>;
     FNodeMarks: TArray<Boolean>;
   public
+    /// <summary>Legt einen leeren Weg an.</summary>
     constructor Create;
     /// <summary>Kein Weg.</summary>
     procedure Clear;
@@ -57,13 +60,19 @@ type
       const AHidden: TArray<Boolean>): Boolean;
     /// <summary>Ein Weg ist markiert; ein fester Weg kann aus einer einzigen Unit bestehen.</summary>
     function Shown: Boolean;
+    /// <summary>True, wenn die Kante AEdge auf dem markierten Weg liegt.</summary>
     function IsEdge(AEdge: Integer): Boolean;
+    /// <summary>True, wenn die Unit AUnit auf dem markierten Weg liegt.</summary>
     function IsNode(AUnit: Integer): Boolean;
     /// <summary>Start und Ziel, -1 ohne Weg.</summary>
     property From: Integer read FFrom;
+    /// <summary>Ziel des Wegs (Index der Unit, -1 = keins).</summary>
     property To_: Integer read FTo;
+    /// <summary>True, wenn ein Weg gefunden wurde.</summary>
     property Found: Boolean read FFound;
+    /// <summary>Kanten des Wegs in Reihenfolge.</summary>
     property Edges: TArray<Integer> read FEdges;
+    /// <summary>Units des Wegs vom Start zum Ziel.</summary>
     property Route: TArray<Integer> read FRoute;
   end;
 
@@ -85,10 +94,17 @@ type
     FMarks: TAtlasArchitectureMapMarks;
     FPath: TAtlasArchitectureMapPath;
     FHandlers: THandlers;
+    /// <summary>False, wenn das Teilsystem ASubsystem ausgeblendet ist; unbekannte Indizes gelten als
+    /// sichtbar.</summary>
     function GetSubsystemVisible(ASubsystem: Integer): Boolean;
+    /// <summary>Blendet ein Teilsystem ein bzw. aus; liegt die gewählte Unit dann verborgen, wird die Auswahl
+    /// aufgehoben.</summary>
     procedure SetSubsystemVisible(ASubsystem: Integer; AValue: Boolean);
+    /// <summary>Setzt den Filter nach Unit-Namen und meldet die Änderung.</summary>
     procedure SetFilter(const AValue: string);
   public
+    /// <summary>Legt den Zustand mit den Vorgabeschaltern an, ohne Auswahl und ohne Unit unter dem
+    /// Mauszeiger.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Neue Daten; die Auswahl bleibt, wenn die Unit noch da ist (nach Name), sonst keine. Ein Weg wird
@@ -98,7 +114,9 @@ type
     procedure SelectUnit(AUnit: Integer);
     /// <summary>Unit unter dem Mauszeiger (-1 ohne); OnChange nur, wenn ein Hinweis zu zeigen ist.</summary>
     procedure SetHover(AUnit: Integer);
+    /// <summary>True, wenn der Schalter AFlag an ist.</summary>
     function Has(AFlag: TAtlasArchMapFlag): Boolean;
+    /// <summary>Schaltet AFlag an bzw. aus und meldet die Änderung.</summary>
     procedure SetFlag(AFlag: TAtlasArchMapFlag; AValue: Boolean);
     /// <summary>Kürzesten Weg über uses von AFrom nach ATo zeigen; False ohne Weg (Start und Ziel stehen
     /// trotzdem). Meldet OnPathChanged.</summary>
@@ -107,21 +125,29 @@ type
     procedure ClearPath;
     /// <summary>Festen Weg markieren (#1117); blendet ausgeblendete Teilsysteme der Units ein.</summary>
     procedure ShowRoute(const AUnits, AEdges: TArray<Integer>);
+    /// <summary>Blendet alle Teilsysteme wieder ein.</summary>
     procedure ShowAllSubsystems;
     /// <summary>Änderungen zum Stand zeigen: Schalter an und ein Vergleich da.</summary>
     function HasChanges: Boolean;
+    /// <summary>True, wenn die Unit AUnit nicht in einem ausgeblendeten Teilsystem liegt.</summary>
     function UnitVisible(AUnit: Integer): Boolean;
+    /// <summary>True, wenn beide Enden der Kante sichtbar sind.</summary>
     function EdgeVisible(const AEdge: TAtlasArchEdge): Boolean;
     /// <summary>Kante liegt auf einem Zyklus und Zyklen werden markiert.</summary>
     function MarksCycle(const AEdge: TAtlasArchEdge): Boolean;
     /// <summary>Unit tritt nicht zurück: auf dem Weg bzw. ohne Weg vom Filter getroffen (oder kein Filter).</summary>
     function Highlighted(AUnit: Integer): Boolean;
+    /// <summary>Gezeigte Daten.</summary>
     property Model: TAtlasArchitectureModel read FModel;
+    /// <summary>Gewählte Unit (Index, -1 = keine).</summary>
     property Selected: Integer read FSelected;
+    /// <summary>Unit unter dem Mauszeiger (Index, -1 = keine).</summary>
     property Hover: Integer read FHover;
     /// <summary>Units, deren Name nicht passt (TAtlasArchitectureModel.Matches), treten zurück.</summary>
     property Filter: string read FFilter write SetFilter;
+    /// <summary>Sichtbarkeit des Teilsystems ASubsystem.</summary>
     property SubsystemVisible[ASubsystem: Integer]: Boolean read GetSubsystemVisible write SetSubsystemVisible;
+    /// <summary>Markierter Weg.</summary>
     property Path: TAtlasArchitectureMapPath read FPath;
     /// <summary>Zentrale Units und neue Kanten (unabhängig von den Schaltern).</summary>
     property Marks: TAtlasArchitectureMapMarks read FMarks;
@@ -129,6 +155,7 @@ type
     property Hidden: TArray<Boolean> read FHidden;
     /// <summary>Die Karte muss neu gezeichnet werden.</summary>
     property OnChange: TProc read FHandlers.OnChange write FHandlers.OnChange;
+    /// <summary>Der markierte Weg hat sich geändert.</summary>
     property OnPathChanged: TProc read FHandlers.OnPathChanged write FHandlers.OnPathChanged;
   end;
 

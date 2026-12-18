@@ -1,41 +1,43 @@
-﻿unit Atlas.IDE.Analysis.UnitRelations.Hosting.Service;
-
-// Fenster „Unit-Beziehungen“ (#593) in der IDE:
-// - ShowWindow zeigt das Fenster (Ansicht › Atlas › Unit-Beziehungen,
-//   Befehlspalette Atlas.UnitRelations). Solange es sichtbar ist, folgt ein
-//   Zeitgeber der aktiven Quelltextdatei wie die Gliederung (#537).
-// - Beim Dateiwechsel zeigt das Fenster sofort den gemerkten Stand
-//   (TAtlasUnitRelationsCache, je Datei und Tiefe) und fragt den Server im
-//   Hintergrund mit atlas.unitRelations; danach fragt es alle RefreshMs nach
-//   (Index und Text ändern sich beim Tippen) und baut den Baum nur neu, wenn
-//   sich die Antwort geändert hat. Ältere Antworten fallen weg.
-// - ShowFor (Strg+Doppelklick in der Architekturkarte, #1118) zeigt eine
-//   bestimmte Unit, bis der Editor eine andere Datei zeigt.
-// - „In implementation/interface verschieben“ und „Eintrag entfernen“ gehen
-//   an atlas.server.moveUses bzw. atlas.server.removeUses; das WorkspaceEdit
-//   des Servers übernimmt IAtlasCodeEdits von Base (ein Rückgängig-Schritt).
-// - Doppelklick öffnet die Unit, Strg+Doppelklick springt zum uses-Eintrag.
-// - ShowDependents (#1817, „Abhängige Units“ in der Projektverwaltung) zeigt
-//   die Verwender einer Unit im Ergebnisfenster; CachedDependents liefert ihre
-//   Zahl aus dem gemerkten Stand, ohne den Server zu fragen.
-// - ShowCurrent (Befehl „Abhängigkeiten dieser Unit“, #554, und Klick auf das
-//   Feld in der Statusleiste) zeigt die Unit im Editor, auch wenn vorher eine
-//   aus der Architekturkarte gewählt war.
-// - Kosten einer interface-Änderung (#554, build.showInterfaceCost): Steht
-//   die Einfügemarke im interface-Teil einer .pas-Unit, zeigt die
-//   Statusleiste über SetCostHandler „interface-Änderung: N Units werden neu
-//   kompiliert“, der Hinweis nennt die ersten Units. Der Wert kommt im
-//   Hintergrund von atlas.interfaceCost, beim Dateiwechsel sofort und dann
-//   alle CostRefreshMs, solange die Marke im interface steht (so folgen
-//   geänderte uses); die Abschnitte liest TAtlasSectionScanner aus dem
-//   Editortext, nur wenn er sich geändert hat. Im implementation-Teil, bei
-//   0 Units und außerhalb von Units kein Feld. Baut der Server den
-//   Uses-Graphen des Projekts noch auf (#3075), steht „wird berechnet …“ (ein
-//   bekannter Wert derselben Datei bleibt stehen), und nach CostPendingMs
-//   kommt die nächste Frage.
-// - Abschaltbar mit architecture.enabled (derselbe Uses-Graph); aus schließt
-//   das Fenster und nimmt das Feld weg.
-// Den Server erreicht der Dienst über ARun (Install). Nur im Hauptthread.
+﻿/// <summary>Fenster „Unit-Beziehungen“ in der IDE: folgt der aktiven Datei, fragt den Server und ändert
+/// uses-Einträge.</summary>
+/// <remarks>
+/// Fenster „Unit-Beziehungen“ (#593) in der IDE:
+/// - ShowWindow zeigt das Fenster (Ansicht › Atlas › Unit-Beziehungen,
+///   Befehlspalette Atlas.UnitRelations). Solange es sichtbar ist, folgt ein
+///   Zeitgeber der aktiven Quelltextdatei wie die Gliederung (#537).
+/// - Beim Dateiwechsel zeigt das Fenster sofort den gemerkten Stand
+///   (TAtlasUnitRelationsCache, je Datei und Tiefe) und fragt den Server im
+///   Hintergrund mit atlas.unitRelations; danach fragt es alle RefreshMs nach
+///   (Index und Text ändern sich beim Tippen) und baut den Baum nur neu, wenn
+///   sich die Antwort geändert hat. Ältere Antworten fallen weg.
+/// - ShowFor (Strg+Doppelklick in der Architekturkarte, #1118) zeigt eine
+///   bestimmte Unit, bis der Editor eine andere Datei zeigt.
+/// - „In implementation/interface verschieben“ und „Eintrag entfernen“ gehen
+///   an atlas.server.moveUses bzw. atlas.server.removeUses; das WorkspaceEdit
+///   des Servers übernimmt IAtlasCodeEdits von Base (ein Rückgängig-Schritt).
+/// - Doppelklick öffnet die Unit, Strg+Doppelklick springt zum uses-Eintrag.
+/// - ShowDependents (#1817, „Abhängige Units“ in der Projektverwaltung) zeigt
+///   die Verwender einer Unit im Ergebnisfenster; CachedDependents liefert ihre
+///   Zahl aus dem gemerkten Stand, ohne den Server zu fragen.
+/// - ShowCurrent (Befehl „Abhängigkeiten dieser Unit“, #554, und Klick auf das
+///   Feld in der Statusleiste) zeigt die Unit im Editor, auch wenn vorher eine
+///   aus der Architekturkarte gewählt war.
+/// - Kosten einer interface-Änderung (#554, build.showInterfaceCost): Steht
+///   die Einfügemarke im interface-Teil einer .pas-Unit, zeigt die
+///   Statusleiste über SetCostHandler „interface-Änderung: N Units werden neu
+///   kompiliert“, der Hinweis nennt die ersten Units. Der Wert kommt im
+///   Hintergrund von atlas.interfaceCost, beim Dateiwechsel sofort und dann
+///   alle CostRefreshMs, solange die Marke im interface steht (so folgen
+///   geänderte uses); die Abschnitte liest TAtlasSectionScanner aus dem
+///   Editortext, nur wenn er sich geändert hat. Im implementation-Teil, bei
+///   0 Units und außerhalb von Units kein Feld. Baut der Server den
+///   Uses-Graphen des Projekts noch auf (#3075), steht „wird berechnet …“ (ein
+///   bekannter Wert derselben Datei bleibt stehen), und nach CostPendingMs
+///   kommt die nächste Frage.
+/// - Abschaltbar mit architecture.enabled (derselbe Uses-Graph); aus schließt
+///   das Fenster und nimmt das Feld weg.
+/// Den Server erreicht der Dienst über ARun (Install). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Analysis.UnitRelations.Hosting.Service;
 
 interface
 
@@ -74,7 +76,9 @@ type
     FState: TObject;
     FServices: TAtlasUnitRelationsServices;
   public
+    /// <summary>Richtet den Dienst mit den Diensten AServices ein (ein früherer Stand wird freigegeben).</summary>
     class procedure Install(const AServices: TAtlasUnitRelationsServices); static;
+    /// <summary>Gibt Zustand und Fenster frei und löst die Dienste.</summary>
     class procedure Uninstall; static;
     /// <summary>Fenster zeigen; nichts, solange architecture.enabled aus ist.</summary>
     class procedure ShowWindow; static;
@@ -91,8 +95,11 @@ type
     class procedure ShowDependents(const AFileName: string); static;
     /// <summary>Wohin die Kosten einer interface-Änderung gehen (#554); nil = nirgends.</summary>
     class procedure SetCostHandler(const AShow: TAtlasInterfaceCostShow); static;
+    /// <summary>Übernimmt geänderte Einstellungen; ist die Funktion aus, wird das Fenster versteckt.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Wendet das IDE-Thema auf Fenster und Baum an.</summary>
     class procedure ThemeChanged; static;
+    /// <summary>True, wenn die Funktion in den Einstellungen an ist.</summary>
     class function Enabled: Boolean; static;
   end;
 
