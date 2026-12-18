@@ -16,6 +16,9 @@ type
     procedure EveryTextExistsInBothLanguages;
     [Test]
     procedure FollowsLanguageOfBase;
+    /// <summary>Fmt setzt die Werte in den Text der aktuellen Sprache ein.</summary>
+    [Test]
+    procedure FmtInsertsValues;
   end;
 
 implementation
@@ -76,6 +79,15 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasGutterTextsTests.FmtInsertsValues;
+begin
+  AssertInBothLanguages('Rekursion über 3 Methoden', 'Recursion over 3 methods',
+    function: string
+    begin
+      Result := TAtlasGutterTexts.Fmt(TAtlasGutterTextId.RecursionTipChain, [3]);
+    end);
 end;
 
 initialization

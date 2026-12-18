@@ -47,6 +47,18 @@ type
     procedure NormalizeNestedFolds;
     [Test]
     procedure NoticeOnlyOnce;
+    /// <summary>Ohne Zeilen oder ohne Höhe rechnet die Karte überall mit 0 statt mit ungültigen Bereichen.</summary>
+    [Test]
+    procedure EmptyMapAnswersZero;
+    /// <summary>Am unteren Rand rücken Schieber und Marke mit Mindesthöhe nach oben, statt über die Karte zu ragen.</summary>
+    [Test]
+    procedure MinimumHeightStaysInsideMap;
+    /// <summary>Überschriften stehen nach Anfangszeile, auch wenn die Gliederung sie anders liefert.</summary>
+    [Test]
+    procedure SectionHeadersSortedByLine;
+    /// <summary>Zwei Routinen mit gleichem Anfang: die mit dem kürzeren Ende ist die aktuelle.</summary>
+    [Test]
+    procedure CurrentMethodWithSameStartIsShorter;
   end;
 
 implementation
@@ -517,6 +529,88 @@ begin
   Assert.IsFalse(TAtlasMinimap.ShouldNotice(True, True, True));
   Assert.IsFalse(TAtlasMinimap.ShouldNotice(True, False, False));
   Assert.IsFalse(TAtlasMinimap.ShouldNotice(False, True, False));
+end;
+
+procedure TAtlasMinimapTests.EmptyMapAnswersZero;
+var
+  mMap: TAtlasMinimapMap;
+  mSpan: TAtlasMinimapSpan;
+begin
+  mMap := TAtlasMinimapMap.Create(0, nil, 2, 500);
+  Assert.AreEqual(0, mMap.RowOf(5), 'Zeile ohne Zeilen');
+  Assert.AreEqual(0, mMap.LineOf(3), 'Minimap-Zeile ohne Zeilen');
+  Assert.AreEqual(0, mMap.PixelOfRow(4), 'Pixel ohne Zeilen');
+  Assert.AreEqual(0, mMap.RowAt(40), 'Mausposition ohne Zeilen');
+  Assert.AreEqual(0, mMap.DragTop(100, 10, 20), 'Ziehen ohne Zeilen');
+  Assert.AreEqual(0, mMap.ClickTop(100, 20), 'Klick ohne Zeilen');
+  mSpan := mMap.Slider(0, 10, 8);
+  Assert.AreEqual(0, mSpan.Top, 'Schieber ohne Zeilen');
+  Assert.AreEqual(0, mSpan.Bottom, 'Schieber ohne Zeilen');
+  mMap := TAtlasMinimapMap.Create(100, nil, 2, 0);
+  Assert.AreEqual(0, mMap.PixelOfRow(4), 'Pixel ohne Höhe');
+  Assert.AreEqual(0, mMap.RowAt(40), 'Mausposition ohne Höhe');
+  mSpan := mMap.Slider(10, 20, 8);
+  Assert.AreEqual(0, mSpan.Bottom, 'Schieber ohne Höhe');
+  Assert.AreEqual(0, Integer(Length(TAtlasMinimap.MarkerBars(
+    [TAtlasOverviewMark.Create(TAtlasOverviewMarkKind.Error, 5, 1)], mMap, 2))), 'Marken ohne Höhe');
+end;
+
+procedure TAtlasMinimapTests.MinimumHeightStaysInsideMap;
+var
+  mMap: TAtlasMinimapMap;
+  mSpan: TAtlasMinimapSpan;
+  mBars: TAtlasOverviewBars;
+begin
+  // 250 Zeilen zu 2 Pixeln füllen die 500 Pixel genau.
+  mMap := TAtlasMinimapMap.Create(250, nil, 2, 500);
+  mSpan := mMap.Slider(240, 249, 40);
+  Assert.AreEqual(500, mSpan.Bottom, 'Schieber endet am unteren Rand');
+  Assert.AreEqual(460, mSpan.Top, 'Schieber behält die Mindesthöhe');
+  mSpan := mMap.Slider(240, 249, 1000);
+  Assert.AreEqual(0, mSpan.Top, 'Mindesthöhe höchstens die Karte');
+  Assert.AreEqual(500, mSpan.Bottom, 'Mindesthöhe höchstens die Karte');
+  mBars := TAtlasMinimap.MarkerBars([TAtlasOverviewMark.Create(TAtlasOverviewMarkKind.Error, 249, 1)], mMap, 6);
+  Assert.AreEqual(1, Integer(Length(mBars)), 'eine Marke');
+  Assert.AreEqual(500, mBars[0].Bottom, 'Marke endet am unteren Rand');
+  Assert.AreEqual(494, mBars[0].Top, 'Marke behält die Mindesthöhe');
+  mBars := TAtlasMinimap.MarkerBars([TAtlasOverviewMark.Create(TAtlasOverviewMarkKind.Error, 249, 1)], mMap, 1000);
+  Assert.AreEqual(0, mBars[0].Top, 'Mindesthöhe über der Karte: ab oben');
+  Assert.AreEqual(500, mBars[0].Bottom, 'Mindesthöhe über der Karte: bis unten');
+end;
+
+procedure TAtlasMinimapTests.SectionHeadersSortedByLine;
+var
+  mHeaders: TAtlasMinimapHeaders;
+begin
+  mHeaders := TAtlasMinimap.Headers([
+    Node('Free', 12, TAtlasOutlineCategory.Routine, 50, 60, -1),
+    Node('Load', 12, TAtlasOutlineCategory.Routine, 30, 40, -1),
+    Node('TFoo', 5, TAtlasOutlineCategory.TypeDecl, 5, 20, -1)], TAtlasMinimapMap.Create(100, nil, 2, 500), 8);
+  Assert.AreEqual(3, Integer(Length(mHeaders)));
+  Assert.AreEqual('TFoo', mHeaders[0].Text, 'erste Zeile zuerst');
+  Assert.AreEqual(2, mHeaders[0].Node, 'Knoten der Gliederung bleibt erhalten');
+  Assert.AreEqual('Load', mHeaders[1].Text);
+  Assert.AreEqual(1, mHeaders[1].Node);
+  Assert.AreEqual('Free', mHeaders[2].Text);
+  Assert.AreEqual(0, mHeaders[2].Node);
+  // Gleiche Anfangszeile: Die Reihenfolge der Gliederung bleibt, die erste Überschrift gewinnt.
+  mHeaders := TAtlasMinimap.Headers([
+    Node('Load', 12, TAtlasOutlineCategory.Routine, 30, 40, -1),
+    Node('Save', 12, TAtlasOutlineCategory.Routine, 30, 35, -1)], TAtlasMinimapMap.Create(100, nil, 2, 500), 8);
+  Assert.AreEqual(1, Integer(Length(mHeaders)), 'die zweite überdeckt die erste');
+  Assert.AreEqual('Load', mHeaders[0].Text, 'stabil sortiert');
+end;
+
+procedure TAtlasMinimapTests.CurrentMethodWithSameStartIsShorter;
+var
+  mFirst, mLast: Integer;
+begin
+  Assert.IsTrue(TAtlasMinimap.MethodAt([
+    Node('Outer', 12, TAtlasOutlineCategory.Routine, 30, 40, -1),
+    Node('Inner', 12, TAtlasOutlineCategory.Routine, 30, 35, -1),
+    Node('Late', 12, TAtlasOutlineCategory.Routine, 30, 38, -1)], 33, mFirst, mLast));
+  Assert.AreEqual(30, mFirst);
+  Assert.AreEqual(35, mLast, 'kürzestes Ende, unabhängig von der Reihenfolge');
 end;
 
 end.

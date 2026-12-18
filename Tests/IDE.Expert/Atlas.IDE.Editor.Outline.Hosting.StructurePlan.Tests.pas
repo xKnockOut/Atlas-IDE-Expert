@@ -23,6 +23,18 @@ type
     procedure SelectsInnermostItemByLine;
     [Test]
     procedure ModeDecidesWhetherAtlasProvides;
+    /// <summary>Kommentare über mehrere Zeilen, Zeilenkommentare und Dateinamen hinter in sind keine Units.</summary>
+    [Test]
+    procedure UsesUnitsSkipCommentsAndStrings;
+    /// <summary>Ein uses ohne Semikolon (beim Tippen) reicht bis ans Dateiende und zeigt die Units bis dahin.</summary>
+    [Test]
+    procedure UnfinishedUsesRunsToEnd;
+    /// <summary>Ein nicht geschlossener Kommentar reicht bis ans Dateiende; dahinter stehen keine Units.</summary>
+    [Test]
+    procedure UnclosedCommentEndsUnits;
+    /// <summary>Konstanten und Variablen stehen als sonstige Einträge im Baum, nicht als Mitglieder.</summary>
+    [Test]
+    procedure ConstantsAndVariablesAreOther;
   end;
 
 implementation
@@ -179,6 +191,70 @@ begin
   Assert.IsFalse(TAtlasStructurePlan.Provide(TAtlasStructureMode.Fallback, True, 0, 0));
   Assert.IsFalse(TAtlasStructurePlan.Provide(TAtlasStructureMode.Fallback, True, 3, cWaited));
   Assert.IsFalse(TAtlasStructurePlan.Provide(TAtlasStructureMode.Off, True, 0, cWaited));
+end;
+
+function TreeOf(const ALines: array of string): TAtlasStructureTree;
+var
+  mInput: TAtlasStructureInput;
+  mIndex: Integer;
+begin
+  mInput := Default(TAtlasStructureInput);
+  SetLength(mInput.Lines, Length(ALines));
+  for mIndex := 0 to High(ALines) do
+  begin
+    mInput.Lines[mIndex] := ALines[mIndex];
+  end;
+  mInput.Nodes := TOutlineTest.NodesOf(string.Join(#13#10, mInput.Lines));
+  Result := TAtlasStructurePlan.Build(mInput);
+end;
+
+procedure TAtlasStructurePlanTests.UsesUnitsSkipCommentsAndStrings;
+var
+  mTree: TAtlasStructureTree;
+  mUses: Integer;
+begin
+  mTree := TreeOf(['unit V;', 'interface', 'uses', '  Alpha, // Beta', '  { Gamma,', '    Delta', '} Epsilon,',
+    '  (* Zeta, *) &Begin in ''Eta,Theta.pas'';', 'implementation', 'end.']);
+  mUses := ItemNamed(mTree, 'uses');
+  Assert.IsTrue(mUses >= 0, 'uses im Baum');
+  Assert.AreEqual('Alpha, Epsilon, Begin', CaptionsOf(mTree, mTree.Items[mUses].Children));
+  Assert.AreEqual(6, mTree.Items[ItemNamed(mTree, 'Epsilon')].Line, 'nach dem Kommentar über drei Zeilen');
+  Assert.AreEqual(7, mTree.Items[mUses].EndLine, 'uses endet am Semikolon');
+end;
+
+procedure TAtlasStructurePlanTests.UnfinishedUsesRunsToEnd;
+var
+  mTree: TAtlasStructureTree;
+  mUses: Integer;
+begin
+  mTree := TreeOf(['unit W;', 'interface', 'uses', '  Alpha,', '  Beta']);
+  mUses := ItemNamed(mTree, 'uses');
+  Assert.IsTrue(mUses >= 0, 'uses im Baum');
+  Assert.AreEqual('Alpha, Beta', CaptionsOf(mTree, mTree.Items[mUses].Children));
+  Assert.AreEqual(5, mTree.Items[mUses].EndLine, 'bis hinter die letzte Zeile');
+  Assert.AreEqual(0, mTree.Items[mUses].EndCharacter, 'bis hinter die letzte Zeile');
+end;
+
+procedure TAtlasStructurePlanTests.UnclosedCommentEndsUnits;
+var
+  mTree: TAtlasStructureTree;
+begin
+  mTree := TreeOf(['unit W;', 'interface', 'uses', '  Alpha, { offen', '  Beta, Gamma, Delta, Epsilon']);
+  Assert.AreEqual('Alpha', CaptionsOf(mTree, mTree.Items[ItemNamed(mTree, 'uses')].Children),
+    'im offenen Kommentar bis zum Dateiende keine Units');
+end;
+
+procedure TAtlasStructurePlanTests.ConstantsAndVariablesAreOther;
+var
+  mTree: TAtlasStructureTree;
+begin
+  mTree := TreeOf(['unit X;', 'interface', 'const', '  cMax = 3;', 'var', '  GCount: Integer;', 'implementation',
+    'end.']);
+  Assert.IsTrue(ItemNamed(mTree, 'cMax') >= 0, 'Konstante im Baum');
+  Assert.AreEqual(Integer(Ord(TAtlasStructureKind.Other)), Integer(Ord(mTree.Items[ItemNamed(mTree, 'cMax')].Kind)),
+    'Konstante');
+  Assert.AreEqual(Integer(Ord(TAtlasStructureKind.Other)),
+    Integer(Ord(mTree.Items[ItemNamed(mTree, 'GCount')].Kind)), 'Variable');
 end;
 
 end.

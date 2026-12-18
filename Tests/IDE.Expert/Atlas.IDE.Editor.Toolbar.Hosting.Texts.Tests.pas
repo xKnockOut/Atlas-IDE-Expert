@@ -16,6 +16,9 @@ type
     procedure EveryTextExistsInBothLanguages;
     [Test]
     procedure FollowsLanguageOfBase;
+    /// <summary>Fmt setzt die Werte in den Text der aktuellen Sprache ein.</summary>
+    [Test]
+    procedure FmtInsertsValues;
   end;
 
 implementation
@@ -76,6 +79,15 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasEditorToolbarTextsTests.FmtInsertsValues;
+begin
+  AssertInBothLanguages('Methode in Main.pas', 'Method in Main.pas',
+    function: string
+    begin
+      Result := TAtlasEditorToolbarTexts.Fmt(TAtlasEditorToolbarTextId.FindMethodPrompt, ['Main.pas']);
+    end);
 end;
 
 initialization

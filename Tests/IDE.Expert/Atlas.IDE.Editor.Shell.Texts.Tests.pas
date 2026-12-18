@@ -23,6 +23,9 @@ type
     procedure FeatureTextsFollowLanguageOfBase;
     [Test]
     procedure RefactoringFmtInsertsArguments;
+    /// <summary>Fmt der Tabellen der Editorteile setzt die Werte in den Text der aktuellen Sprache ein.</summary>
+    [Test]
+    procedure FeatureFmtInsertsValues;
   end;
 
 implementation
@@ -155,6 +158,42 @@ begin
   finally
     TAtlasStrings.Language := mSaved;
   end;
+end;
+
+procedure TAtlasEditorStringsTests.FeatureFmtInsertsValues;
+begin
+  AssertInBothLanguages('i: Byte wird zu Integer erweitert', 'i: Byte is widened to Integer',
+    function: string
+    begin
+      Result := TAtlasExpressionTypeUiTexts.Fmt(TAtlasExpressionTypeUiTextId.ExpressionTypeWiden,
+        ['i', 'Byte', 'Integer']);
+    end);
+  AssertInBothLanguages('3 Vorkommen', '3 occurrences',
+    function: string
+    begin
+      Result := TAtlasLinkedEditingUiTexts.Fmt(TAtlasLinkedEditingUiTextId.LinkedEditingCount, [3]);
+    end);
+  AssertInBothLanguages('4 Einfügemarken', '4 cursors',
+    function: string
+    begin
+      Result := TAtlasMultiCursorUiTexts.Fmt(TAtlasMultiCursorUiTextId.MultiCursorStatus, [4]);
+    end);
+  AssertInBothLanguages('7 Treffer', '7 matches',
+    function: string
+    begin
+      Result := TAtlasSelectionUiTexts.Fmt(TAtlasSelectionUiTextId.SelectionMatchesCount, [7]);
+    end);
+  AssertInBothLanguages('Unit ergänzen: System.Math', 'Add unit: System.Math',
+    function: string
+    begin
+      Result := TAtlasTypingUiTexts.Fmt(TAtlasTypingUiTextId.SmartPasteOne, ['System.Math']);
+    end);
+  AssertInBothLanguages('Umschließung entfernen fehlgeschlagen: Body',
+    'Remove surrounding construct failed: Body',
+    function: string
+    begin
+      Result := TAtlasUnwrapUiTexts.Fmt(TAtlasUnwrapUiTextId.UnwrapFailed, ['Body']);
+    end);
 end;
 
 initialization
