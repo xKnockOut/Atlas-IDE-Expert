@@ -517,6 +517,11 @@ begin
     finally
       FIgnoreCalls := False;
     end;
+    if Result = nil then
+    begin
+      FRisk := TThrowRisk.None;
+      FRiskText := '';
+    end;
   end;
 end;
 

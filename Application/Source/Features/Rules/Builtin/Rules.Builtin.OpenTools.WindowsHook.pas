@@ -207,21 +207,6 @@ begin
     MatchText(mTarget.Name, ANames);
 end;
 
-/// <summary>Steht ANode in ANodes?</summary>
-function HasNode(const ANodes: TArray<TSyntaxNode>; ANode: TSyntaxNode): Boolean;
-var
-  mNode: TSyntaxNode;
-begin
-  for mNode in ANodes do
-  begin
-    if mNode = ANode then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
-end;
-
 type
   /// <summary>Ein Lauf der Regel über eine Unit.</summary>
   TWindowsHookScan = class
@@ -242,8 +227,6 @@ type
     FTeardownReady: Boolean;
     /// <summary>Quelltext von ANode ohne Leerzeichen.</summary>
     function TargetText(ANode: TSyntaxNode): string;
-    /// <summary>Oberste Routine um ANode; nil außerhalb einer Routine.</summary>
-    function TopRoutine(ANode: TSyntaxNode): TSyntaxNode;
     /// <summary>SetWindowLong(Ptr) bzw. GetWindowLong(Ptr) mit dem Index GWL(P)_WNDPROC?</summary>
     function IsWndProcCall(ANode: TSyntaxNode): Boolean;
     /// <summary>Sammelt die Variablen, in denen eine alte Fensterprozedur liegt (FOldNames).</summary>
@@ -255,6 +238,11 @@ type
     /// <summary>Erkennt an ANode SetWindowsHookEx, SetWindowLong(Ptr) mit GWL(P)_WNDPROC oder X.WindowProc := ….
     /// </summary>
     procedure CollectInstall(ANode: TSyntaxNode);
+    /// <summary>Merkt ANode, wenn es SetWindowsHookEx aufruft; das Handle ist das Ziel der Zuweisung darum.
+    /// </summary>
+    function TryHookInstall(ANode: TSyntaxNode): Boolean;
+    /// <summary>Merkt ANode, wenn es X.WindowProc := … für ein fremdes Steuerelement ist.</summary>
+    function TryWindowProcInstall(ANode: TSyntaxNode): Boolean;
     /// <summary>Routine der Unit AClass.AName, sonst die freie Routine AName; nil ohne.</summary>
     function FindRoutine(const AClass, AName: string): TSyntaxNode;
     /// <summary>Destroy, BeforeDestruction oder eine Routine aus der Option teardown?</summary>
@@ -324,23 +312,6 @@ begin
   Result := StringReplace(SourceText(FContext.Text, ANode), ' ', '', [rfReplaceAll]);
 end;
 
-// Oberste Routine um ANode (verschachtelte Routinen zählen zu ihr); nil außerhalb einer Routine.
-function TWindowsHookScan.TopRoutine(ANode: TSyntaxNode): TSyntaxNode;
-var
-  mNode: TSyntaxNode;
-begin
-  Result := nil;
-  mNode := ANode;
-  while mNode <> nil do
-  begin
-    if mNode.Kind = TSyntaxKind.RoutineDecl then
-    begin
-      Result := mNode;
-    end;
-    mNode := mNode.Parent;
-  end;
-end;
-
 // SetWindowLong(Ptr)/GetWindowLong(Ptr) mit dem Index GWL(P)_WNDPROC.
 function TWindowsHookScan.IsWndProcCall(ANode: TSyntaxNode): Boolean;
 begin
@@ -386,7 +357,7 @@ var
   mInstall: TWindowsHookInstall;
 begin
   mInstall.Kind := AKind;
-  mInstall.Routine := TopRoutine(ANode);
+  mInstall.Routine := TSyntaxNodes.OutermostRoutine(ANode);
   mInstall.Node := ANode;
   mInstall.Handle := AHandle;
   mInstall.Window := AWindow;
@@ -399,36 +370,52 @@ begin
   end;
 end;
 
-procedure TWindowsHookScan.CollectInstall(ANode: TSyntaxNode);
+// SetWindowsHookEx; das Handle: FHook := SetWindowsHookEx(…), auch hinter Klammern und Umwandlungen.
+function TWindowsHookScan.TryHookInstall(ANode: TSyntaxNode): Boolean;
 var
   mAssign: TSyntaxNode;
   mHandle: string;
 begin
-  if (ANode.Kind = TSyntaxKind.Call) and (ANode.ChildCount >= 3) and CallsAny(ANode, cHookInstalls) then
+  Result := (ANode.Kind = TSyntaxKind.Call) and (ANode.ChildCount >= 3) and CallsAny(ANode, cHookInstalls);
+  if not Result then
   begin
-    // Das Handle: FHook := SetWindowsHookEx(…), auch hinter Klammern und Umwandlungen.
-    mAssign := ANode.Parent;
-    while (mAssign <> nil) and (mAssign.Kind in [TSyntaxKind.Call, TSyntaxKind.ParenExpr]) do
-    begin
-      mAssign := mAssign.Parent;
-    end;
-    mHandle := '';
-    if (mAssign <> nil) and (mAssign.Kind = TSyntaxKind.AssignStatement) and (mAssign.ChildCount = 2) then
-    begin
-      mHandle := LastName(mAssign[0]);
-    end;
-    AddInstall(TWindowsHookKind.Hook, ANode, ANode[2], nil, mHandle, TargetText(ANode[1]));
-  end
-  else if IsWndProcCall(ANode) and (ANode.ChildCount >= 4) and StartsText('Set', ANode[0].Name) then
+    Exit;
+  end;
+  mAssign := ANode.Parent;
+  while (mAssign <> nil) and (mAssign.Kind in [TSyntaxKind.Call, TSyntaxKind.ParenExpr]) do
+  begin
+    mAssign := mAssign.Parent;
+  end;
+  mHandle := '';
+  if (mAssign <> nil) and (mAssign.Kind = TSyntaxKind.AssignStatement) and (mAssign.ChildCount = 2) then
+  begin
+    mHandle := LastName(mAssign[0]);
+  end;
+  AddInstall(TWindowsHookKind.Hook, ANode, ANode[2], nil, mHandle, TargetText(ANode[1]));
+end;
+
+// X.WindowProc := … mit X <> Self.
+function TWindowsHookScan.TryWindowProcInstall(ANode: TSyntaxNode): Boolean;
+begin
+  Result := (ANode.Kind = TSyntaxKind.AssignStatement) and (ANode.ChildCount = 2) and
+    (ANode[0].Kind = TSyntaxKind.MemberAccess) and SameText(ANode[0].Name, cWindowProc) and
+    (ANode[0].ChildCount = 1) and not SameText(VariableName(ANode[0][0]), 'Self');
+  if Result then
+  begin
+    AddInstall(TWindowsHookKind.VclWindow, ANode, ANode[1], ANode[0][0], TargetText(ANode[0][0]), cWindowProc);
+  end;
+end;
+
+procedure TWindowsHookScan.CollectInstall(ANode: TSyntaxNode);
+begin
+  if TryHookInstall(ANode) or TryWindowProcInstall(ANode) then
+  begin
+    Exit;
+  end;
+  if IsWndProcCall(ANode) and (ANode.ChildCount >= 4) and StartsText('Set', ANode[0].Name) then
   begin
     AddInstall(TWindowsHookKind.RawWindow, ANode, ANode[3], ANode[1], TargetText(ANode[1]),
       ShortName(TargetText(ANode[2])));
-  end
-  else if (ANode.Kind = TSyntaxKind.AssignStatement) and (ANode.ChildCount = 2) and
-    (ANode[0].Kind = TSyntaxKind.MemberAccess) and SameText(ANode[0].Name, cWindowProc) and
-    (ANode[0].ChildCount = 1) and not SameText(VariableName(ANode[0][0]), 'Self') then
-  begin
-    AddInstall(TWindowsHookKind.VclWindow, ANode, ANode[1], ANode[0][0], TargetText(ANode[0][0]), cWindowProc);
   end;
 end;
 
@@ -481,9 +468,9 @@ var
 begin
   mFound := nil;
   mClass := '';
-  if TopRoutine(ANode) <> nil then
+  if TSyntaxNodes.OutermostRoutine(ANode) <> nil then
   begin
-    mClass := ClassPart(TopRoutine(ANode).Name);
+    mClass := ClassPart(TSyntaxNodes.OutermostRoutine(ANode).Name);
   end;
   ANode.Walk(
     function(AItem: TSyntaxNode): Boolean
@@ -534,7 +521,7 @@ begin
     begin
       for mCalled in CalledRoutines(FTeardown[mIndex]) do
       begin
-        if not HasNode(FTeardown, mCalled) then
+        if not TSyntaxNodes.Contains(FTeardown, mCalled) then
         begin
           FTeardown := FTeardown + [mCalled];
         end;
@@ -714,7 +701,7 @@ begin
     mClass := ClassPart(AInstall.Routine.Name);
   end;
   mProc := FindRoutine(mClass, AInstall.ProcName);
-  if (mProc = nil) or HasNode(FChecked, mProc) then
+  if (mProc = nil) or TSyntaxNodes.Contains(FChecked, mProc) then
   begin
     Exit;
   end;

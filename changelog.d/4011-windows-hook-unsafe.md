@@ -6,3 +6,4 @@
 
 ### Tests
 - DUnitX-Tests für `windows-hook-unsafe`: Beispiel aus dem Issue mit allen drei Befunden, berichtigte Fassung, Hook in derselben Routine gelöst, `try … except` und Schutzroutine, gezielt verschluckte Nachricht, Abbau über aufgerufene Routinen, `finalization`, `finally`-Blöcke und Option `teardown`, lokale Steuerelemente, Zeigerumwandlungen wie `PCWPStruct(…)`, `SetWindowLongPtr`, `WindowProc :=` eines fremden und des eigenen Steuerelements sowie die Korrektur (#4011)
+- DUnitX-Tests für die gemeinsame Bewertung „kann werfen“ (Aufruf mit Ziel, `raise`, `as`, sichere Aufrufe und Umwandlungen, `try … except`, erneutes Auslösen, Schutzroutine, Routinen der Unit, Rümpfe nur aus Zuweisungen) sowie für `TSyntaxNodes.OutermostRoutine` und `TSyntaxNodes.Contains`, die doppelte Hilfsroutinen in `Editing.PromoteVariable` und `ClassLayout.Edits` ersetzen (#4011)

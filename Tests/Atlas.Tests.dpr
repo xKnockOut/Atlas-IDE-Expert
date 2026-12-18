@@ -562,6 +562,7 @@ uses
   Rules.Builtin.OpenTools.EntryGuard.Tests in 'Application\Features\Rules\Builtin\Rules.Builtin.OpenTools.EntryGuard.Tests.pas',
   Rules.Builtin.OpenTools.ModalInCallback.Tests in 'Application\Features\Rules\Builtin\Rules.Builtin.OpenTools.ModalInCallback.Tests.pas',
   Rules.Builtin.OpenTools.WindowsHook.Tests in 'Application\Features\Rules\Builtin\Rules.Builtin.OpenTools.WindowsHook.Tests.pas',
+  Rules.Builtin.OpenTools.ThrowRisk.Tests in 'Application\Features\Rules\Builtin\Rules.Builtin.OpenTools.ThrowRisk.Tests.pas',
   Rules.Builtin.OpenTools.Register.Tests in 'Application\Features\Rules\Builtin\Rules.Builtin.OpenTools.Register.Tests.pas',
   Rules.Builtin.Testing.Tests in 'Application\Features\Rules\Builtin\Rules.Builtin.Testing.Tests.pas',
   Rules.Builtin.Testing.AreEqual.Tests in 'Application\Features\Rules\Builtin\Rules.Builtin.Testing.AreEqual.Tests.pas',
