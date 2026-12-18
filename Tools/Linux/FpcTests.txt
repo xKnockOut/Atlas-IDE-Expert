@@ -1303,6 +1303,7 @@ Core.IndexGapStatus.Tests
 Core.IndexResolutionStatus.Tests
 Core.Linter.ProjectIndex.Tests
 Core.Linter.DocServe.Tests
+Core.Linter.ExportScip.Tests
 Core.DocServe.Pages.Tests
 Core.DocServe.Site.Tests
 Core.DocBrowser.TreeJob.Tests
@@ -1660,6 +1661,10 @@ Atlas.Common.DocCoverage.Report.Tests
 Atlas.Common.DocBrowser.Model.Tests
 Atlas.Common.Http.Messages.Tests
 Atlas.Common.Http.Server.Tests
+Atlas.Common.Protobuf.Writer.Tests
+Atlas.Common.Scip.Encoder.Tests
+Atlas.Common.Scip.Export.Tests
+Atlas.Common.Scip.Symbols.Tests
 Atlas.Common.Index.Freshness.Tests
 Atlas.Common.Todos.Keywords.Tests
 Atlas.Common.RuntimeFiles.Tests

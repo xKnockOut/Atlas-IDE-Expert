@@ -656,6 +656,7 @@
         <DCCReference Include="Source\Core\Core.Linter.DocCoverage.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.ProjectIndex.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.DocServe.pas"/>
+        <DCCReference Include="Source\Core\Core.Linter.ExportScip.pas"/>
         <DCCReference Include="Source\Core\Core.DocServe.Pages.pas"/>
         <DCCReference Include="Source\Core\Core.DocServe.Site.pas"/>
         <DCCReference Include="Source\Core\Core.DocBrowser.TreeJob.pas"/>

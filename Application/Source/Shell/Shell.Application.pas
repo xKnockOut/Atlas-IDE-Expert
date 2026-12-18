@@ -150,6 +150,11 @@ begin
   begin
     Result := TLinterShell.Hotspots(AOptions);
   end
+  // SCIP-Export (#3959): Ziel aus --check, sonst der aktuelle Ordner.
+  else if AOptions.ExportScipFile <> '' then
+  begin
+    Result := TLinterShell.ExportScip(AOptions);
+  end
   // Mutanten (#1460): das Ziel aus --check ist hier nur das Projekt der Symbole.
   else if AOptions.MutateFile <> '' then
   begin

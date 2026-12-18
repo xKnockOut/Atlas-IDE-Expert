@@ -136,6 +136,10 @@ type
     /// Änderungskopplung als Markdown, HTML oder JSON nach der Endung der Datei. Exit-Code 0; 3 ohne
     /// Versionsverwaltung, mit hotspots.enabled = false und bei Fehlern.</summary>
     class function Hotspots(const AOptions: TCommandLineOptions): Integer; static;
+    /// <summary>--export-scip (#3959): Symbolindex des Ziels aus --check (sonst des aktuellen Ordners) als
+    /// SCIP-Datei. Exit-Code 0; 3, wenn der Index nicht fertig wird oder die Datei nicht geschrieben werden kann.
+    /// </summary>
+    class function ExportScip(const AOptions: TCommandLineOptions): Integer; static;
     /// <summary>--mutate (#1460): Mutanten einer Unit als Markdown, JSON oder Patch (--format text, json, diff),
     /// ohne zu bauen; Auswahl mit --routine und --operators, Symbole aus dem Projekt in --check. Exit-Code 0; 3 bei
     /// Aufruffehlern.</summary>
@@ -185,6 +189,7 @@ uses
   Core.Linter.TestCoverage,
   Core.CoverageMeasure,
   Core.Linter.Hotspots,
+  Core.Linter.ExportScip,
   Core.Linter.Mutation,
   Core.Linter.Formatting,
   Core.Linter.Duplicates,
@@ -395,6 +400,11 @@ end;
 class function TLinterShell.Hotspots(const AOptions: TCommandLineOptions): Integer;
 begin
   Result := TLinterHotspots.Run(AOptions, Host);
+end;
+
+class function TLinterShell.ExportScip(const AOptions: TCommandLineOptions): Integer;
+begin
+  Result := TLinterExportScip.Run(AOptions, Host);
 end;
 
 class function TLinterShell.Mutate(const AOptions: TCommandLineOptions): Integer;
