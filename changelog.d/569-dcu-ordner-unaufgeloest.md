@@ -1,2 +1,0 @@
-### Behoben
-- Sauber neu bauen (`build.autoRebuild`, #569): Kann Atlas den DCU-Ausgabeordner eines Projekts nicht auflösen (etwa wegen eines Makros, das es nicht kennt), zählt eine geänderte Unit jetzt weiter als Grund für die Rückfrage. Bisher galt sie dann als „vom Make ohnehin übersetzt“, und die Rückfrage blieb still aus. Eine Unit ohne .dcu gilt nur noch als neu, wenn andere Units des Projekts ihre .dcu am erwarteten Ort haben.
