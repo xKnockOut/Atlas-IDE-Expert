@@ -1,37 +1,39 @@
-﻿unit Atlas.IDE.Analysis.UnitRelations.Hosting.Frame;
-
-// Inhalt des Fensters „Unit-Beziehungen“ (#593), reine VCL, aufgebaut im Code
-// wie das Ergebnisfenster (#400; die DFM ist leer):
-// - Titelzeile mit Atlas-Symbol (#751) und Unit-Name, darunter eine Zeile mit
-//   den Kosten („N Units neu übersetzen“), dem Zyklus der Unit und wie viele
-//   interface-Einträge sich ins implementation-uses verschieben lassen
-//   (#554).
-// - Leiste mit Filterfeld und dem Umschalter „direkt“ / „alle Ebenen“
-//   (OnDepthChanged; der Dienst fragt dann den Server neu).
-// - Baum mit „Verwendet (n)“ und „Wird verwendet von (n)“. „Verwendet“ teilt
-//   sich in „Interface“ und „Implementation“ (je mit der Bibliothek in einer
-//   eingeklappten Gruppe), „Wird verwendet von“ in „über interface-uses“ und
-//   „über implementation-uses“ (#554, „Abhängigkeiten dieser Unit“): Nur die
-//   ersten geben eine interface-Änderung weiter. Die direkten Einträge stehen
-//   damit schon unter ihrem Abschnitt; erst tiefere Ebenen tragen intf bzw.
-//   impl. Zyklen rot mit „Zyklus“ (Rundweg im Hinweis unter der Maus),
-//   ungenutzte Einträge und Bibliotheks-Units (RTL, VCL) abgeblendet. Mit
-//   „alle Ebenen“ hängen die weiteren Ebenen darunter; eine Unit, die weiter
-//   oben schon aufgeklappt ist, trägt „siehe oben“. Die Knoten einer tieferen
-//   Ebene entstehen erst beim Aufklappen (OnExpanding): Alle Ebenen eines
-//   großen Projekts als Knoten anzulegen hielt die IDE bis 30 s an.
-//   interface-Einträge, die nur im implementation-Teil gebraucht werden,
-//   tragen „nur in implementation gebraucht“.
-// - Doppelklick oder Enter öffnet die Unit, Strg+Doppelklick bzw. Strg+Enter
-//   springt zum uses-Eintrag (bei „Verwendet“ in der Unit selbst, bei „Wird
-//   verwendet von“ in der verwendenden Unit), beides über OnOpen.
-// - Kontextmenü auf den direkten Einträgen von „Verwendet“: „In
-//   implementation verschieben“ bzw. „In interface verschieben“ (OnMove),
-//   „Eintrag entfernen“ nur bei ungenutzten (OnRemove); „Pfad kopieren“ bei
-//   allen Einträgen mit Datei.
-// - Neue Daten (SetRelations) behalten aufgeklappte Knoten und die Auswahl,
-//   solange es dieselbe Unit ist: Der Dienst fragt im Hintergrund regelmäßig
-//   nach.
+﻿/// <summary>Inhalt des Fensters „Unit-Beziehungen“, reine VCL: Titel, Kosten, Filter, Tiefe und Baum der
+/// uses-Beziehungen.</summary>
+/// <remarks>
+/// Inhalt des Fensters „Unit-Beziehungen“ (#593), reine VCL, aufgebaut im Code
+/// wie das Ergebnisfenster (#400; die DFM ist leer):
+/// - Titelzeile mit Atlas-Symbol (#751) und Unit-Name, darunter eine Zeile mit
+///   den Kosten („N Units neu übersetzen“), dem Zyklus der Unit und wie viele
+///   interface-Einträge sich ins implementation-uses verschieben lassen
+///   (#554).
+/// - Leiste mit Filterfeld und dem Umschalter „direkt“ / „alle Ebenen“
+///   (OnDepthChanged; der Dienst fragt dann den Server neu).
+/// - Baum mit „Verwendet (n)“ und „Wird verwendet von (n)“. „Verwendet“ teilt
+///   sich in „Interface“ und „Implementation“ (je mit der Bibliothek in einer
+///   eingeklappten Gruppe), „Wird verwendet von“ in „über interface-uses“ und
+///   „über implementation-uses“ (#554, „Abhängigkeiten dieser Unit“): Nur die
+///   ersten geben eine interface-Änderung weiter. Die direkten Einträge stehen
+///   damit schon unter ihrem Abschnitt; erst tiefere Ebenen tragen intf bzw.
+///   impl. Zyklen rot mit „Zyklus“ (Rundweg im Hinweis unter der Maus),
+///   ungenutzte Einträge und Bibliotheks-Units (RTL, VCL) abgeblendet. Mit
+///   „alle Ebenen“ hängen die weiteren Ebenen darunter; eine Unit, die weiter
+///   oben schon aufgeklappt ist, trägt „siehe oben“. Die Knoten einer tieferen
+///   Ebene entstehen erst beim Aufklappen (OnExpanding): Alle Ebenen eines
+///   großen Projekts als Knoten anzulegen hielt die IDE bis 30 s an.
+///   interface-Einträge, die nur im implementation-Teil gebraucht werden,
+///   tragen „nur in implementation gebraucht“.
+/// - Doppelklick oder Enter öffnet die Unit, Strg+Doppelklick bzw. Strg+Enter
+///   springt zum uses-Eintrag (bei „Verwendet“ in der Unit selbst, bei „Wird
+///   verwendet von“ in der verwendenden Unit), beides über OnOpen.
+/// - Kontextmenü auf den direkten Einträgen von „Verwendet“: „In
+///   implementation verschieben“ bzw. „In interface verschieben“ (OnMove),
+///   „Eintrag entfernen“ nur bei ungenutzten (OnRemove); „Pfad kopieren“ bei
+///   allen Einträgen mit Datei.
+/// - Neue Daten (SetRelations) behalten aufgeklappte Knoten und die Auswahl,
+///   solange es dieselbe Unit ist: Der Dienst fragt im Hintergrund regelmäßig
+///   nach.</remarks>
+unit Atlas.IDE.Analysis.UnitRelations.Hosting.Frame;
 
 interface
 
@@ -109,19 +111,35 @@ type
     private
       FFrame: TAtlasUnitRelationsFrame;
     public
+      /// <summary>Erzeugt die Ereignisse des Frames AFrame; der Frame ist Besitzer.</summary>
       constructor Create(AFrame: TAtlasUnitRelationsFrame); reintroduce;
+      /// <summary>Filter geändert: baut den Baum neu, sofern Daten da sind.</summary>
       procedure FilterChange(Sender: TObject);
+      /// <summary>Tiefe umgeschaltet: meldet „alle Ebenen“ an OnDepthChanged (nicht beim Setzen aus dem
+      /// Code).</summary>
       procedure DepthClick(Sender: TObject);
+      /// <summary>Doppelklick im Baum: öffnet die Unit des Eintrags, mit Strg die Fundstelle des
+      /// uses-Eintrags.</summary>
       procedure TreeDblClick(Sender: TObject);
+      /// <summary>Enter im Baum wirkt wie ein Doppelklick (mit Strg an den uses-Eintrag).</summary>
       procedure TreeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+      /// <summary>Maus über dem Baum: setzt den Hinweis zum Knoten unter dem Mauszeiger, wenn der Knoten
+      /// wechselt.</summary>
       procedure TreeMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+      /// <summary>Zeichnet Abschnitte, Bibliotheks-Units und Einträge mit Farben des IDE-Themas.</summary>
       procedure TreeCustomDrawItem(Sender: TCustomTreeView; Node: TTreeNode; State: TCustomDrawState;
         var DefaultDraw: Boolean);
+      /// <summary>Vor dem Aufklappen: hängt die Einträge unter dem Knoten an.</summary>
       procedure TreeExpanding(Sender: TObject; Node: TTreeNode; var AllowExpansion: Boolean);
+      /// <summary>Kontextmenü: aktiviert die Einträge passend zum gewählten Knoten.</summary>
       procedure MenuPopup(Sender: TObject);
+      /// <summary>Kontextmenü „Ins implementation-uses verschieben“: ruft OnMove.</summary>
       procedure MoveImplementationClick(Sender: TObject);
+      /// <summary>Kontextmenü „Ins interface-uses verschieben“: ruft OnMove.</summary>
       procedure MoveInterfaceClick(Sender: TObject);
+      /// <summary>Kontextmenü „Entfernen“ (nur ungenutzte Einträge): ruft OnRemove.</summary>
       procedure RemoveClick(Sender: TObject);
+      /// <summary>Kontextmenü „Pfad kopieren“: legt den Dateipfad des Eintrags in die Zwischenablage.</summary>
       procedure CopyPathClick(Sender: TObject);
     end;
   private
@@ -129,8 +147,12 @@ type
     FHandlers: THandlers;
     FState: TState;
     FData: TList<TNodeData>;
+    /// <summary>Baut den Baum aus Relations neu; bei derselben Unit bleiben aufgeklappte Knoten und Auswahl
+    /// erhalten.</summary>
     procedure Render;
+    /// <summary>True, wenn „alle Ebenen“ gewählt ist.</summary>
     function GetAllLevels: Boolean;
+    /// <summary>Setzt die Tiefe ohne Ereignis OnDepthChanged.</summary>
     procedure SetAllLevels(AValue: Boolean);
   public
     constructor Create(AOwner: TComponent); override;
@@ -149,25 +171,42 @@ type
     function FindEntry(const AName: string; AUsesSide: Boolean): TTreeNode;
     /// <summary>Hinweis unter der Maus für ANode: Rundweg bei Zyklen, sonst die Datei.</summary>
     function HintOf(ANode: TTreeNode): string;
+    /// <summary>True, wenn ANode die Gruppe der Bibliotheks-Units ist.</summary>
     function IsLibraryGroup(ANode: TTreeNode): Boolean;
     /// <summary>Gruppe nach dem uses-Abschnitt: „Interface“/„Implementation“ unter „Verwendet“, „über
     /// interface-uses“/„über implementation-uses“ unter „Wird verwendet von“.</summary>
     function IsSectionGroup(ANode: TTreeNode): Boolean;
+    /// <summary>Gezeigte Beziehungen der letzten Antwort.</summary>
     property Relations: TAtlasUnitRelations read FState.Relations;
+    /// <summary>True, sobald Beziehungen gezeigt werden.</summary>
     property HasRelations: Boolean read FState.HasRelations;
+    /// <summary>Tiefe: alle Ebenen statt nur direkt; Setzen löst kein OnDepthChanged aus.</summary>
     property AllLevels: Boolean read GetAllLevels write SetAllLevels;
+    /// <summary>Baum der Beziehungen.</summary>
     property Tree: TTreeView read FParts.Tree;
+    /// <summary>Filterfeld.</summary>
     property Filter: TEdit read FParts.Filter;
+    /// <summary>Titelzeile mit dem Unit-Namen.</summary>
     property Title: TLabel read FParts.Title;
+    /// <summary>Zeile mit Kosten, Zyklus und verschiebbaren Einträgen.</summary>
     property Info: TLabel read FParts.Info;
+    /// <summary>Umschalter „direkt“.</summary>
     property DirectButton: TRadioButton read FParts.Direct;
+    /// <summary>Umschalter „alle Ebenen“.</summary>
     property AllLevelsButton: TRadioButton read FParts.AllLevels;
+    /// <summary>Kontextmenü „Ins implementation-uses verschieben“.</summary>
     property MoveImplementationItem: TMenuItem read FParts.MoveImplementationItem;
+    /// <summary>Kontextmenü „Ins interface-uses verschieben“.</summary>
     property MoveInterfaceItem: TMenuItem read FParts.MoveInterfaceItem;
+    /// <summary>Kontextmenü „Entfernen“.</summary>
     property RemoveItem: TMenuItem read FParts.RemoveItem;
+    /// <summary>Kontextmenü „Pfad kopieren“.</summary>
     property CopyPathItem: TMenuItem read FParts.CopyPathItem;
+    /// <summary>Eintrag öffnen (Datei und Fundstelle).</summary>
     property OnOpen: TAtlasUnitRelationsOpen read FHandlers.OnOpen write FHandlers.OnOpen;
+    /// <summary>uses-Eintrag verschieben (Unit und Ziel interface oder implementation).</summary>
     property OnMove: TAtlasUnitRelationsMove read FHandlers.OnMove write FHandlers.OnMove;
+    /// <summary>Ungenutzten uses-Eintrag entfernen.</summary>
     property OnRemove: TAtlasUnitRelationsRemove read FHandlers.OnRemove write FHandlers.OnRemove;
     /// <summary>Umschalter „direkt“ / „alle Ebenen“ betätigt; True = alle Ebenen.</summary>
     property OnDepthChanged: TProc<Boolean> read FHandlers.OnDepthChanged write FHandlers.OnDepthChanged;

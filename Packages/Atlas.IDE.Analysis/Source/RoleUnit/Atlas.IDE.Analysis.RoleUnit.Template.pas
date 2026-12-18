@@ -1,20 +1,22 @@
-﻿unit Atlas.IDE.Analysis.RoleUnit.Template;
-
-// Assistent „Unit nach Architekturrolle“ in Datei › Neu › Weitere (#1821),
-// ohne VCL und Open Tools API. Units heißen Ausgabeartefakt.Feature.Rolle.Sache
-// (docs/Architektur.md, Benennung): Root ohne Rollenbezeichner, die Sache darf
-// fehlen und Punkte enthalten. Rollenbezeichner sind reserviert und stehen
-// weder als Feature noch in der Sache.
-// - Check prüft die Angaben und nennt den ersten Fehler.
-// - Imports nennt, was die Rolle laut Importregeln (Platform-Features) darf.
-// - UnitText baut das Gerüst: Kopfkommentar mit Rolle und Importregel, uses mit
-//   dem Contract des eigenen Features, wenn es ihn gibt und die Rolle ihn darf
-//   (alle Rollen; nicht die Contract-Unit selbst).
-// - Prefixes liest die Ausgabeartefakte aus "rules" der Projektdatei
-//   (architecture-role-import.prefixes), PrefixOf wählt das längste passende
-//   für die Unit im Editor, FolderFor den Ordner der neuen Unit: neben einer
-//   Unit gleicher Rolle im Feature, sonst neben einer Unit des Features, sonst
-//   AFallback.
+﻿/// <summary>Regeln des Assistenten „Unit nach Architekturrolle“ ohne VCL und Open Tools API: Name, Prüfung, Importe,
+/// Gerüst.</summary>
+/// <remarks>
+/// Assistent „Unit nach Architekturrolle“ in Datei › Neu › Weitere (#1821),
+/// ohne VCL und Open Tools API. Units heißen Ausgabeartefakt.Feature.Rolle.Sache
+/// (docs/Architektur.md, Benennung): Root ohne Rollenbezeichner, die Sache darf
+/// fehlen und Punkte enthalten. Rollenbezeichner sind reserviert und stehen
+/// weder als Feature noch in der Sache.
+/// - Check prüft die Angaben und nennt den ersten Fehler.
+/// - Imports nennt, was die Rolle laut Importregeln (Platform-Features) darf.
+/// - UnitText baut das Gerüst: Kopfkommentar mit Rolle und Importregel, uses mit
+///   dem Contract des eigenen Features, wenn es ihn gibt und die Rolle ihn darf
+///   (alle Rollen; nicht die Contract-Unit selbst).
+/// - Prefixes liest die Ausgabeartefakte aus "rules" der Projektdatei
+///   (architecture-role-import.prefixes), PrefixOf wählt das längste passende
+///   für die Unit im Editor, FolderFor den Ordner der neuen Unit: neben einer
+///   Unit gleicher Rolle im Feature, sonst neben einer Unit des Features, sonst
+///   AFallback.</remarks>
+unit Atlas.IDE.Analysis.RoleUnit.Template;
 
 interface
 

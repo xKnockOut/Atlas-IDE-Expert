@@ -1,29 +1,31 @@
-﻿unit Atlas.IDE.Analysis.Hotspots.Hosting.Service;
-
-// Fenster „Atlas-Hotspots“ (#1354) in der IDE:
-// - ShowWindow zeigt das Fenster (Ansicht › Atlas › Hotspots, Befehlspalette
-//   Atlas.Hotspots) und rechnet beim ersten Öffnen.
-// - Request fragt den Server mit atlas.hotspots für das aktive Projekt im
-//   Hintergrund, immer auf Methodenebene (die Antwort enthält dann Units und
-//   Methoden; die Ebene im Fenster schaltet nur die Anzeige um). Der Server
-//   liest den Verlauf über vcs.provider und die Werkzeugpfade (#1285) in
-//   einem eigenen Thread und behält das Ergebnis bis zum nächsten Commit;
-//   solange er rechnet, antwortet er "pending" und der Dienst fragt nach
-//   cPollMs wieder (Zeitgeber im Hauptthread). „Neu berechnen“ verlangt eine
-//   neue Rechnung ("refresh"). Die Antwort liest TAtlasHotspotModel, gezeigt
-//   wird über TAtlasMainThread. Eine ältere Antwort, die nach einer neueren
-//   Anfrage kommt, fällt weg.
-// - Ohne Versionsverwaltung zeigt das Fenster den Grund statt einer leeren
-//   Liste.
-// - „Bericht speichern …“ geht an atlas.hotspots.saveReport; der Server
-//   schreibt HTML, Markdown oder JSON nach der Endung, auf der Ebene des
-//   Fensters.
-// - Doppelklick springt zur Methode bzw. Unit; „Auswirkungen anzeigen“ setzt
-//   den Cursor auf den Namen der Methode und ruft OnImpact (#1120), das die
-//   Zusammensetzung setzt.
-// - hotspots.enabled aus schließt das Fenster.
-// Den Server erreicht der Dienst über ARun (Install), damit er die
-// Zusammensetzung des Plugins nicht kennen muss. Nur im Hauptthread.
+﻿/// <summary>Fenster „Atlas-Hotspots“ in der IDE: zeigen, beim Server rechnen lassen, Rückfragen bei
+/// "pending".</summary>
+/// <remarks>
+/// Fenster „Atlas-Hotspots“ (#1354) in der IDE:
+/// - ShowWindow zeigt das Fenster (Ansicht › Atlas › Hotspots, Befehlspalette
+///   Atlas.Hotspots) und rechnet beim ersten Öffnen.
+/// - Request fragt den Server mit atlas.hotspots für das aktive Projekt im
+///   Hintergrund, immer auf Methodenebene (die Antwort enthält dann Units und
+///   Methoden; die Ebene im Fenster schaltet nur die Anzeige um). Der Server
+///   liest den Verlauf über vcs.provider und die Werkzeugpfade (#1285) in
+///   einem eigenen Thread und behält das Ergebnis bis zum nächsten Commit;
+///   solange er rechnet, antwortet er "pending" und der Dienst fragt nach
+///   cPollMs wieder (Zeitgeber im Hauptthread). „Neu berechnen“ verlangt eine
+///   neue Rechnung ("refresh"). Die Antwort liest TAtlasHotspotModel, gezeigt
+///   wird über TAtlasMainThread. Eine ältere Antwort, die nach einer neueren
+///   Anfrage kommt, fällt weg.
+/// - Ohne Versionsverwaltung zeigt das Fenster den Grund statt einer leeren
+///   Liste.
+/// - „Bericht speichern …“ geht an atlas.hotspots.saveReport; der Server
+///   schreibt HTML, Markdown oder JSON nach der Endung, auf der Ebene des
+///   Fensters.
+/// - Doppelklick springt zur Methode bzw. Unit; „Auswirkungen anzeigen“ setzt
+///   den Cursor auf den Namen der Methode und ruft OnImpact (#1120), das die
+///   Zusammensetzung setzt.
+/// - hotspots.enabled aus schließt das Fenster.
+/// Den Server erreicht der Dienst über ARun (Install), damit er die
+/// Zusammensetzung des Plugins nicht kennen muss. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Analysis.Hotspots.Hosting.Service;
 
 interface
 
@@ -46,11 +48,15 @@ type
   public
     /// <summary>AProtocol: Argumente und Antworten der Befehle (stellt die Shell bereit).</summary>
     class procedure Install(const ARun: TAtlasHotspotsRun; const AProtocol: IAtlasHotspotsProtocol); static;
+    /// <summary>Gibt Zustand und Fenster frei und löst den Rückruf OnImpact.</summary>
     class procedure Uninstall; static;
     /// <summary>Fenster zeigen; nichts, solange hotspots.enabled aus ist.</summary>
     class procedure ShowWindow; static;
+    /// <summary>Übernimmt geänderte Einstellungen; ist die Funktion aus, wird das Fenster versteckt.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Wendet das IDE-Thema auf Fenster und Diagramm an.</summary>
     class procedure ThemeChanged; static;
+    /// <summary>True, wenn die Funktion in den Einstellungen an ist.</summary>
     class function Enabled: Boolean; static;
   end;
 

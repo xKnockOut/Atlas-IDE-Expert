@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Analysis.Shell.SettingsSection;
-
-// Abschnitt „Allgemein“ des Moduls Analyse im Optionsdialog (#1456):
-// Modulschalter, Architekturübersicht (#1118) und Hotspots (#1354). Die Unterpunkte
-// „Architektur“ und „Hotspots“ entstehen über x-node. Auf der Seite „Editor“ (Unterpunkt Code Lens) steht die
-// Code Lens mit Code-Metriken (#66, #1756), darum eine zweite Klasse.
+﻿/// <summary>Einstellungsabschnitte des Moduls Analyse im Optionsdialog: „Allgemein“ und die Code Lens mit
+/// Code-Metriken.</summary>
+/// <remarks>
+/// Abschnitt „Allgemein“ des Moduls Analyse im Optionsdialog (#1456):
+/// Modulschalter, Architekturübersicht (#1118) und Hotspots (#1354). Die Unterpunkte
+/// „Architektur“ und „Hotspots“ entstehen über x-node. Auf der Seite „Editor“ (Unterpunkt Code Lens) steht die
+/// Code Lens mit Code-Metriken (#66, #1756), darum eine zweite Klasse.</remarks>
+unit Atlas.IDE.Analysis.Shell.SettingsSection;
 
 interface
 

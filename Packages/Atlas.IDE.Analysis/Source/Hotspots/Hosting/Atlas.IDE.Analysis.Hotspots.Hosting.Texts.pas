@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Analysis.Hotspots.Hosting.Texts;
-
-// Oberflächentexte des Moduls Analyse auf Deutsch und Englisch (#1455): Hotspots (#1354). Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher keine eigene Meldung.
-// Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Oberflächentexte des Fensters „Atlas-Hotspots“ auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Moduls Analyse auf Deutsch und Englisch (#1455): Hotspots (#1354). Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher keine eigene Meldung.
+/// Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Analysis.Hotspots.Hosting.Texts;
 
 interface
 
@@ -23,6 +24,7 @@ type
 
   TAtlasHotspotsStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasHotspotsTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasHotspotsTextId; const AArgs: array of const): string; static;

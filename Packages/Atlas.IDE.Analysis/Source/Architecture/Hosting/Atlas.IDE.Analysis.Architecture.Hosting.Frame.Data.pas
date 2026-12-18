@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Analysis.Architecture.Hosting.Frame.Data;
-
-// Gemeinsamer Stand des Frames „Atlas-Architektur“ (#1118, #3096): die
-// Steuerelemente (TAtlasArchParts), die Rückrufe an die IDE-Schicht, die
-// gezeigten Daten und die Ereignisse der Steuerelemente. Die Records gehören
-// TAtlasArchitectureFrame; TAtlasArchFrameData reicht sie an Aufbau
-// (Frame.Build), Füllen (Frame.Fill) und Ereignisse (Frame.Events) weiter.
+﻿/// <summary>Gemeinsamer Stand des Frames „Atlas-Architektur“ für Aufbau, Füllen und Ereignisse.</summary>
+/// <remarks>
+/// Gemeinsamer Stand des Frames „Atlas-Architektur“ (#1118, #3096): die
+/// Steuerelemente (TAtlasArchParts), die Rückrufe an die IDE-Schicht, die
+/// gezeigten Daten und die Ereignisse der Steuerelemente. Die Records gehören
+/// TAtlasArchitectureFrame; TAtlasArchFrameData reicht sie an Aufbau
+/// (Frame.Build), Füllen (Frame.Fill) und Ereignisse (Frame.Events) weiter.</remarks>
+unit Atlas.IDE.Analysis.Architecture.Hosting.Frame.Data;
 
 interface
 
@@ -155,12 +156,19 @@ type
     FState: PAtlasArchState;
     FEvents: TAtlasArchEventHandlers;
   public
+    /// <summary>Merkt sich Frame und die Zeiger auf Steuerelemente, Rückrufe und Zustand; der Frame ist
+    /// Besitzer.</summary>
     constructor Create(AFrame: TFrame; AParts: PAtlasArchParts; AHandlers: PAtlasArchHandlers;
       AState: PAtlasArchState); reintroduce;
+    /// <summary>Frame, zu dem der Stand gehört.</summary>
     property Frame: TFrame read FFrame;
+    /// <summary>Steuerelemente des Frames (Record von TAtlasArchitectureFrame).</summary>
     property Parts: PAtlasArchParts read FParts;
+    /// <summary>Rückrufe an die IDE-Schicht (Record von TAtlasArchitectureFrame).</summary>
     property Handlers: PAtlasArchHandlers read FHandlers;
+    /// <summary>Gezeigte Daten und Zustand der Ansicht (Record von TAtlasArchitectureFrame).</summary>
     property State: PAtlasArchState read FState;
+    /// <summary>Ereignismethoden für die Steuerelemente; TAtlasArchFrameEvents.Bind setzt sie.</summary>
     property Events: TAtlasArchEventHandlers read FEvents write FEvents;
   end;
 

@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Analysis.Architecture.Commands;
-
-// Fenster „Atlas-Architektur“ (#1118): TAtlasArchitectureCommands baut die
-// Argumente der Befehle atlas.architecture (mit "compareWith" bzw.
-// "compare": false, #1121) und atlas.architecture.saveReport (.json: Stand
-// speichern); TAtlasArchitectureOptions trägt Umfang, Vergleich, Feinheit
-// (#1366) und „Teilsysteme neu benennen“ (#1367). Ohne VCL und OTA.
+﻿/// <summary>Argumente der Befehle des Fensters „Atlas-Architektur“ und die Optionen dazu, ohne VCL und OTA.</summary>
+/// <remarks>
+/// Fenster „Atlas-Architektur“ (#1118): TAtlasArchitectureCommands baut die
+/// Argumente der Befehle atlas.architecture (mit "compareWith" bzw.
+/// "compare": false, #1121) und atlas.architecture.saveReport (.json: Stand
+/// speichern); TAtlasArchitectureOptions trägt Umfang, Vergleich, Feinheit
+/// (#1366) und „Teilsysteme neu benennen“ (#1367). Ohne VCL und OTA.</remarks>
+unit Atlas.IDE.Analysis.Architecture.Commands;
 
 interface
 

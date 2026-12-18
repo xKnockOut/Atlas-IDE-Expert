@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Analysis.SymbolPath.Hosting.Suggestions;
-
-// Vervollständigung der Felder „Von“ und „Nach“ im Dialog „Weg zwischen
-// Symbolen“ (#1117), reine VCL: Beim Tippen fragt sie nach kurzer Pause
-// ASuggest (Symbole des Projekts) und zeigt die Vorschläge in einer Liste
-// unter dem Feld: ↓ geht in die Liste, ↑ in der ersten Zeile zurück ins Feld,
-// Enter oder Doppelklick übernimmt, Esc schließt die Liste (HandleDialogKey,
-// der Dialog fragt Standard- und Abbrechen-Knopf vor OnKeyDown). Betritt der
-// Benutzer ein anderes Steuerelement, geht die Liste zu. Abgetrennt vom
-// Dialog (TAtlasSymbolPathDialog), der Eingabe, Prüfung und Knöpfe hält.
+﻿/// <summary>Vervollständigung der Felder „Von“ und „Nach“ im Dialog „Weg zwischen Symbolen“, reine VCL.</summary>
+/// <remarks>
+/// Vervollständigung der Felder „Von“ und „Nach“ im Dialog „Weg zwischen
+/// Symbolen“ (#1117), reine VCL: Beim Tippen fragt sie nach kurzer Pause
+/// ASuggest (Symbole des Projekts) und zeigt die Vorschläge in einer Liste
+/// unter dem Feld: ↓ geht in die Liste, ↑ in der ersten Zeile zurück ins Feld,
+/// Enter oder Doppelklick übernimmt, Esc schließt die Liste (HandleDialogKey,
+/// der Dialog fragt Standard- und Abbrechen-Knopf vor OnKeyDown). Betritt der
+/// Benutzer ein anderes Steuerelement, geht die Liste zu. Abgetrennt vom
+/// Dialog (TAtlasSymbolPathDialog), der Eingabe, Prüfung und Knöpfe hält.</remarks>
+unit Atlas.IDE.Analysis.SymbolPath.Hosting.Suggestions;
 
 interface
 
@@ -34,11 +35,19 @@ type
     FOnTyping: TNotifyEvent;
     /// <summary>Angehängte Felder; beim Freigeben lösen sie ihre Ereignisse von hier.</summary>
     FEdits: TArray<TEdit>;
+    /// <summary>Text eines Felds geändert: merkt das Feld, meldet das Tippen und startet die Pause bis zu den
+    /// Vorschlägen neu.</summary>
     procedure EditChange(Sender: TObject);
+    /// <summary>↓ im Feld bei offener Liste setzt den Fokus in die Liste (Enter und Esc behandelt
+    /// HandleDialogKey).</summary>
     procedure EditKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>↑ in der ersten Zeile der Liste setzt den Fokus zurück ins Feld.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Doppelklick in der Liste übernimmt den Vorschlag.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Pause abgelaufen: zeigt die Vorschläge zum gemerkten Feld.</summary>
     procedure TimerTick(Sender: TObject);
+    /// <summary>Setzt den Fokus zurück ins gemerkte Feld, sofern möglich.</summary>
     procedure FocusTarget;
   protected
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;
@@ -54,11 +63,13 @@ type
     procedure Show(AEdit: TEdit);
     /// <summary>Gewählten Vorschlag ins Feld übernehmen.</summary>
     procedure Take;
+    /// <summary>Schließt die Liste der Vorschläge.</summary>
     procedure Hide;
     /// <summary>AText in AEdit setzen, ohne dass es als Tippen gilt.</summary>
     procedure Fill(AEdit: TEdit; const AText: string);
     /// <summary>Enter bzw. Esc bei offener Liste: übernehmen bzw. Liste schließen. True, wenn verarbeitet.</summary>
     function HandleDialogKey(ACharCode: Word): Boolean;
+    /// <summary>Liste der Vorschläge.</summary>
     property List: TListBox read FList;
     /// <summary>Der Benutzer tippt in ein angehängtes Feld.</summary>
     property OnTyping: TNotifyEvent read FOnTyping write FOnTyping;

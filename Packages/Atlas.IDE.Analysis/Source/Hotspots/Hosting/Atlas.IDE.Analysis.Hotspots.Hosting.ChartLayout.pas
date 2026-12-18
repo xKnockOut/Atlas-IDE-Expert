@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Analysis.Hotspots.Hosting.ChartLayout;
-
-// Ansichtsmodell des Blasendiagramms im Fenster „Atlas-Hotspots“ (#1354) ohne Steuerelemente: Lage der Blasen
-// (x = Änderungen, y = Komplexität, Radius nach Zeilen), die Blase unter der Maus (die kleinste, die den Punkt
-// enthält) und die Farbe nach Wert. Gezeichnet wird in Atlas.IDE.Analysis.Hotspots.Hosting.Chart.
+﻿/// <summary>Ansichtsmodell des Blasendiagramms „Atlas-Hotspots“ ohne Steuerelemente: Lage, Treffer und Farbe der
+/// Blasen.</summary>
+/// <remarks>
+/// Ansichtsmodell des Blasendiagramms im Fenster „Atlas-Hotspots“ (#1354) ohne Steuerelemente: Lage der Blasen
+/// (x = Änderungen, y = Komplexität, Radius nach Zeilen), die Blase unter der Maus (die kleinste, die den Punkt
+/// enthält) und die Farbe nach Wert. Gezeichnet wird in Atlas.IDE.Analysis.Hotspots.Hosting.Chart.</remarks>
+unit Atlas.IDE.Analysis.Hotspots.Hosting.ChartLayout;
 
 interface
 

@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Analysis.Architecture.Hosting.Palette;
-
-// Farben der Teilsysteme im Fenster „Atlas-Architektur“ wie in der HTML-Karte, je für helle und dunkle Themen,
-// ohne VCL und OTA: die Teile eines nachgeteilten Teilsystems (#1364) teilen eine Farbe in helleren und dunkleren
-// Tönen, das Teilsystem „Fundament“ (#1365) ist neutral wie --muted der HTML-Karte.
+﻿/// <summary>Farben der Teilsysteme im Fenster „Atlas-Architektur“ wie in der HTML-Karte, für helle und dunkle
+/// Themen.</summary>
+/// <remarks>
+/// Farben der Teilsysteme im Fenster „Atlas-Architektur“ wie in der HTML-Karte, je für helle und dunkle Themen,
+/// ohne VCL und OTA: die Teile eines nachgeteilten Teilsystems (#1364) teilen eine Farbe in helleren und dunkleren
+/// Tönen, das Teilsystem „Fundament“ (#1365) ist neutral wie --muted der HTML-Karte.</remarks>
+unit Atlas.IDE.Analysis.Architecture.Hosting.Palette;
 
 interface
 

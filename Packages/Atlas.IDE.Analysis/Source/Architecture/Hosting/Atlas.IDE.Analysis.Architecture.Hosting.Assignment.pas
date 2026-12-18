@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Analysis.Architecture.Hosting.Assignment;
-
-// Zuordnung einer Unit im Fenster „Atlas-Architektur“ (#1368), reine VCL:
-// Kopf („Teilsystem X, weil die meisten Kanten dorthin gehen:“), je
-// Teilsystem eine Zeile mit Farbpunkt, „n × interface“, „n × impl.“ und
-// Summe bzw. „zählt nicht“ (Kanten zum Fundament), darunter die Knapp-Zeile
-// in Warnfarbe, wie im Steckbrief des HTML-Berichts. Dieselbe Zeichnung
-// dient dem Hinweis auf der Karte (TAtlasArchitectureMap) und dem Steckbrief
-// unter der Karte. Texte aus TAtlasStrings, Daten aus
-// TAtlasArchitectureModel (ohne architecture.explainAssignment leer, dann
-// zeichnet nichts). Dazu die Markierung „knapp“ für den Reiter „Teilsysteme“
-// und die Erklärung hinter dessen Fragezeichen.
+﻿/// <summary>Zuordnung einer Unit im Fenster „Atlas-Architektur“ zeichnen (Kopf, Zeilen je Teilsystem, Knapp-Zeile),
+/// reine VCL.</summary>
+/// <remarks>
+/// Zuordnung einer Unit im Fenster „Atlas-Architektur“ (#1368), reine VCL:
+/// Kopf („Teilsystem X, weil die meisten Kanten dorthin gehen:“), je
+/// Teilsystem eine Zeile mit Farbpunkt, „n × interface“, „n × impl.“ und
+/// Summe bzw. „zählt nicht“ (Kanten zum Fundament), darunter die Knapp-Zeile
+/// in Warnfarbe, wie im Steckbrief des HTML-Berichts. Dieselbe Zeichnung
+/// dient dem Hinweis auf der Karte (TAtlasArchitectureMap) und dem Steckbrief
+/// unter der Karte. Texte aus TAtlasStrings, Daten aus
+/// TAtlasArchitectureModel (ohne architecture.explainAssignment leer, dann
+/// zeichnet nichts). Dazu die Markierung „knapp“ für den Reiter „Teilsysteme“
+/// und die Erklärung hinter dessen Fragezeichen.</remarks>
+unit Atlas.IDE.Analysis.Architecture.Hosting.Assignment;
 
 interface
 
@@ -34,6 +36,8 @@ type
   public
     /// <summary>Die Unit hat eine Zuordnung zum Zeigen.</summary>
     class function Available(const AModel: TAtlasArchitectureModel; AUnit: Integer): Boolean; static;
+    /// <summary>Kopfzeile der Zuordnung der Unit AUnit (Teilsystem und Begründung, bei Gleichstand eigener Text); ''
+    /// ohne Zuordnung.</summary>
     class function Head(const AModel: TAtlasArchitectureModel; AUnit: Integer): string; static;
     /// <summary>Vier Zellen der Zeile ARow: Teilsystem, interface, implementation, Summe bzw. „zählt nicht“.
     /// </summary>

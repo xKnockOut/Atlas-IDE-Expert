@@ -1,30 +1,31 @@
-﻿unit Atlas.IDE.Analysis.MetricsLens.Hosting.Lens;
-
-// Code Lens mit Code-Metriken (#66) im Modul Analyse (#1756; bis dahin in
-// Base): Länge, Verschachtelungstiefe, zyklomatische und kognitive
-// Komplexität und Parameteranzahl je Methode, dazu die Kennzahlen des Aufbaus
-// (#939, #980).
-// - Werte: Base holt sie je Datei und Textstand für alle Leser (die
-//   Atlas-Statusleiste liest denselben Abruf). Die Lens meldet über
-//   TAtlasMetricsLensParts.Want Bedarf „zeigen“ an, solange sie läuft und
-//   codeLens.metrics an ist; dann zeichnet der Abruf nach jeder Antwort den
-//   Editor neu. Ändert sich der Stand (Version), liest die Lens die Werte neu.
-// - Abruf, Beschriftung und gezeichnete Elemente reicht die Shell als
-//   TAtlasMetricsLensParts herein (#3093); die Unit selbst kennt nur das
-//   Zeichnen.
-// - Zeichnen: hinter dem Ende der Kopfzeile jeder implementierten Methode
-//   (plsEndPaint) eine Marke mit den Werten; ein Wert über dem Grenzwert ist
-//   markiert und die Marke in der Warnfarbe. Die IDE kann keine eigene Zeile
-//   über der Methode einfügen, darum steht die Lens hinter dem Kopf. Den Platz
-//   hinter dem Zeilenende teilt sie über TAtlasLineEndSlot mit Inlay-Hints und
-//   dem Fehlertext am Zeilenende (#509).
-// - Kein Klickziel: Die Werte sind Information; die Regeln metric-* melden
-//   Überschreitungen als Problem.
-// Abschaltbar über „Code Lens mit Code-Metriken“ (codeLens.metrics, auch als
-// Schnellschalter, gehört zum Modulschalter analysis.enabled); die
-// Server-Einstellung codeLens.metrics in settings.json schaltet sie ebenfalls
-// ab. Ausblenden am Element (#628): je Methode („Nur hier“, Anker = Name der
-// Methode) oder je Datei über .atlas.
+﻿/// <summary>Code Lens mit Code-Metriken im Editor: Werte je Methode und Aufbau als Pille am Zeilenende.</summary>
+/// <remarks>
+/// Code Lens mit Code-Metriken (#66) im Modul Analyse (#1756; bis dahin in
+/// Base): Länge, Verschachtelungstiefe, zyklomatische und kognitive
+/// Komplexität und Parameteranzahl je Methode, dazu die Kennzahlen des Aufbaus
+/// (#939, #980).
+/// - Werte: Base holt sie je Datei und Textstand für alle Leser (die
+///   Atlas-Statusleiste liest denselben Abruf). Die Lens meldet über
+///   TAtlasMetricsLensParts.Want Bedarf „zeigen“ an, solange sie läuft und
+///   codeLens.metrics an ist; dann zeichnet der Abruf nach jeder Antwort den
+///   Editor neu. Ändert sich der Stand (Version), liest die Lens die Werte neu.
+/// - Abruf, Beschriftung und gezeichnete Elemente reicht die Shell als
+///   TAtlasMetricsLensParts herein (#3093); die Unit selbst kennt nur das
+///   Zeichnen.
+/// - Zeichnen: hinter dem Ende der Kopfzeile jeder implementierten Methode
+///   (plsEndPaint) eine Marke mit den Werten; ein Wert über dem Grenzwert ist
+///   markiert und die Marke in der Warnfarbe. Die IDE kann keine eigene Zeile
+///   über der Methode einfügen, darum steht die Lens hinter dem Kopf. Den Platz
+///   hinter dem Zeilenende teilt sie über TAtlasLineEndSlot mit Inlay-Hints und
+///   dem Fehlertext am Zeilenende (#509).
+/// - Kein Klickziel: Die Werte sind Information; die Regeln metric-* melden
+///   Überschreitungen als Problem.
+/// Abschaltbar über „Code Lens mit Code-Metriken“ (codeLens.metrics, auch als
+/// Schnellschalter, gehört zum Modulschalter analysis.enabled); die
+/// Server-Einstellung codeLens.metrics in settings.json schaltet sie ebenfalls
+/// ab. Ausblenden am Element (#628): je Methode („Nur hier“, Anker = Name der
+/// Methode) oder je Datei über .atlas.</remarks>
+unit Atlas.IDE.Analysis.MetricsLens.Hosting.Lens;
 
 interface
 
@@ -75,13 +76,19 @@ type
     FFileName: string;
     FMetrics: TAtlasFileMetrics;
     procedure Refresh;
+    /// <summary>True, wenn die Lens zeigen soll: gewünscht, Datei bekannt, Metriken an und Werte vorhanden.</summary>
     function Showing: Boolean;
+    /// <summary>True, wenn der Benutzer die Lens für AName in AFileName ausgeblendet hat.</summary>
     function Hidden(const AFileName, AName: string): Boolean;
+    /// <summary>Zeichnet nach dem Text einer Zeile die Pille der Methode bzw. des Aufbaus, sofern die Zeile dazu
+    /// passt.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
+    /// <summary>Zeichnet die Pille mit Text AText am Zeilenende, hervorgehoben bei AOver (Maus darüber).</summary>
     procedure PaintPill(const ARect: TRect; const AContext: INTACodeEditorPaintContext; const ALine, AName,
       AText: string; AOver: Boolean);
   public
+    /// <summary>Meldet sich bei den Editordiensten für das Zeichnen an.</summary>
     constructor Create(const AParts: TAtlasMetricsLensParts);
     destructor Destroy; override;
     /// <summary>Bedarf beim Abruf nach codeLens.metrics; beim Ausschalten verschwinden die Marken sofort.</summary>

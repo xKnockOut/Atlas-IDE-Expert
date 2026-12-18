@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Analysis.UnitSplit.Hosting.Texts;
-
-// Oberflächentexte des Fensters „Unit aufteilen“ (#2154) auf Deutsch und Englisch. Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte des Fensters „Unit aufteilen“ auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Fensters „Unit aufteilen“ (#2154) auf Deutsch und Englisch. Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Analysis.UnitSplit.Hosting.Texts;
 
 interface
 
@@ -20,6 +21,7 @@ type
 
   TAtlasUnitSplitStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasUnitSplitTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasUnitSplitTextId; const AArgs: array of const): string; static;

@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Analysis.Architecture.Hosting.Frame.Build;
-
-// Aufbau des Frames „Atlas-Architektur“ (#1118, #3096) im Code: obere
-// Leiste, Regler „Feinheit“ (#1366), Filter und Statuszeile, die Reiter
-// (Übersicht mit Karte und Zuordnung, Zentrale Units, Teilsysteme, Zyklen,
-// Querverbindungen, Vergleich) und „Leiste anpassen“ (#3546). Die Ereignisse
-// kommen aus TAtlasArchFrameData.Events (TAtlasArchFrameEvents.Bind).
+﻿/// <summary>Aufbau des Frames „Atlas-Architektur“ im Code: Leisten, Regler, Filter, Statuszeile und Reiter.</summary>
+/// <remarks>
+/// Aufbau des Frames „Atlas-Architektur“ (#1118, #3096) im Code: obere
+/// Leiste, Regler „Feinheit“ (#1366), Filter und Statuszeile, die Reiter
+/// (Übersicht mit Karte und Zuordnung, Zentrale Units, Teilsysteme, Zyklen,
+/// Querverbindungen, Vergleich) und „Leiste anpassen“ (#3546). Die Ereignisse
+/// kommen aus TAtlasArchFrameData.Events (TAtlasArchFrameEvents.Bind).</remarks>
+unit Atlas.IDE.Analysis.Architecture.Hosting.Frame.Build;
 
 interface
 

@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Analysis.RoleUnit.Hosting.Dialog;
-
-// Dialog des Assistenten „Unit nach Architekturrolle“ (#1821), reine VCL:
-// Ausgabeartefakt (Auswahl aus den Präfixen der Projektdatei oder frei),
-// Feature, Rolle, Sache; darunter laufend der Name der Unit, was die Rolle
-// importieren darf, und bei falschen Angaben der Grund
-// (IAtlasRoleUnitRules). „Anlegen“ schließt nur mit gültigen
-// Angaben. Aufgebaut im Code (keine DFM).
+﻿/// <summary>Dialog des Assistenten „Unit nach Architekturrolle“, reine VCL: Angaben, Vorschau des Namens, Importe,
+/// Fehler.</summary>
+/// <remarks>
+/// Dialog des Assistenten „Unit nach Architekturrolle“ (#1821), reine VCL:
+/// Ausgabeartefakt (Auswahl aus den Präfixen der Projektdatei oder frei),
+/// Feature, Rolle, Sache; darunter laufend der Name der Unit, was die Rolle
+/// importieren darf, und bei falschen Angaben der Grund
+/// (IAtlasRoleUnitRules). „Anlegen“ schließt nur mit gültigen
+/// Angaben. Aufgebaut im Code (keine DFM).</remarks>
+unit Atlas.IDE.Analysis.RoleUnit.Hosting.Dialog;
 
 interface
 
@@ -32,12 +34,19 @@ type
     FMessage: TLabel;
     FCreate: TButton;
     FCancel: TButton;
+    /// <summary>Eine Angabe wurde geändert: Vorschau, Importe und Fehler neu zeigen.</summary>
     procedure InputChange(Sender: TObject);
+    /// <summary>„Anlegen“: schließt nur mit gültigen Angaben, sonst bleibt der Dialog offen und nennt den
+    /// Fehler.</summary>
     procedure CreateClick(Sender: TObject);
+    /// <summary>Angaben aus den Feldern (getrimmt).</summary>
     function GetInput: TAtlasRoleUnitInput;
+    /// <summary>Setzt die Felder auf AValue und zeigt den Stand.</summary>
     procedure SetInput(const AValue: TAtlasRoleUnitInput);
+    /// <summary>Zeigt Name der Unit, erlaubte Importe und den ersten Fehler der Angaben.</summary>
     procedure ShowState;
   public
+    /// <summary>Baut den Dialog im Code mit den Regeln ARules und den Präfixen APrefixes der Projektdatei.</summary>
     constructor CreateDialog(AOwner: TComponent; const ARules: IAtlasRoleUnitRules; const APrefixes: TArray<string>);
     /// <summary>Text zu AProblem; '' für None.</summary>
     class function ProblemText(AProblem: TAtlasRoleUnitProblem): string; static;
@@ -47,6 +56,7 @@ type
     /// <summary>Modal zeigen; True mit AInput, wenn „Anlegen“ mit gültigen Angaben gewählt wurde.</summary>
     class function Execute(const ARules: IAtlasRoleUnitRules; const APrefixes: TArray<string>;
       var AInput: TAtlasRoleUnitInput): Boolean; static;
+    /// <summary>Angaben im Dialog.</summary>
     property Input: TAtlasRoleUnitInput read GetInput write SetInput;
   end;
 

@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Analysis.Architecture.Hosting.Texts;
-
-// Oberflächentexte des Moduls Analyse auf Deutsch und Englisch (#1455): Architekturübersicht (#1118) und teuerste
-// Units (#554). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel
-// braucht daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Oberflächentexte der Analyse (Architektur, teuerste Units) auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Moduls Analyse auf Deutsch und Englisch (#1455): Architekturübersicht (#1118) und teuerste
+/// Units (#554). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel
+/// braucht daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Analysis.Architecture.Hosting.Texts;
 
 interface
 
@@ -43,6 +44,7 @@ type
 
   TAtlasArchitectureStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasArchitectureTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasArchitectureTextId; const AArgs: array of const): string; static;

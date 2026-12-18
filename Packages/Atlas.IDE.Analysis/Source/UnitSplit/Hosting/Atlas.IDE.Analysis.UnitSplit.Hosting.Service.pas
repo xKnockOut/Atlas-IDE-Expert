@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Analysis.UnitSplit.Hosting.Service;
-
-// „Unit aufteilen …“ (#2154, Stufe 2) in der IDE:
-// - Execute (Kontextmenü des Editors, Befehlspalette Atlas.SplitUnit, Code-Aktion „Unit aufteilen …“ des Servers):
-//   offene Puffer an den Server, Vorschlag über atlas.server.splitUnit im Hintergrund, danach der modale Dialog
-//   (Atlas.IDE.Analysis.UnitSplit.Hosting.Dialog).
-// - Jede Änderung im Dialog rechnet der Server neu (dieselbe Anfrage mit den Gruppen); eine ältere Antwort nach einer
-//   neueren Änderung fällt weg, ebenso jede Antwort nach dem Schließen.
-// - „Vorschau …“: atlas.server.splitUnit.apply liefert den WorkspaceEdit (neue Units, Ausgangsunit, uses der
-//   Verwender, .dpk/.dpr und .dproj); die Vorschau von IAtlasCodeEdits zeigt ihn, übernommen wird er als eine Aktion
-//   (ein Rückgängig-Schritt).
-// - refactoring.splitUnit aus: Der Server lehnt ab, die Meldungsansicht nennt die Einstellung.
-// - Dienste (Befehl im Hintergrund, Protokoll, Änderungen am Code, Datei im Editor, Meldungen) reicht die Shell als
-//   TAtlasUnitSplitServices herein und nimmt sie beim Abmelden zurück (Regel 3).
-// Nur im Hauptthread.
+﻿/// <summary>„Unit aufteilen …“ in der IDE: Vorschlag beim Server holen, Dialog zeigen, neu rechnen und Änderung
+/// anwenden.</summary>
+/// <remarks>
+/// „Unit aufteilen …“ (#2154, Stufe 2) in der IDE:
+/// - Execute (Kontextmenü des Editors, Befehlspalette Atlas.SplitUnit, Code-Aktion „Unit aufteilen …“ des Servers):
+///   offene Puffer an den Server, Vorschlag über atlas.server.splitUnit im Hintergrund, danach der modale Dialog
+///   (Atlas.IDE.Analysis.UnitSplit.Hosting.Dialog).
+/// - Jede Änderung im Dialog rechnet der Server neu (dieselbe Anfrage mit den Gruppen); eine ältere Antwort nach einer
+///   neueren Änderung fällt weg, ebenso jede Antwort nach dem Schließen.
+/// - „Vorschau …“: atlas.server.splitUnit.apply liefert den WorkspaceEdit (neue Units, Ausgangsunit, uses der
+///   Verwender, .dpk/.dpr und .dproj); die Vorschau von IAtlasCodeEdits zeigt ihn, übernommen wird er als eine Aktion
+///   (ein Rückgängig-Schritt).
+/// - refactoring.splitUnit aus: Der Server lehnt ab, die Meldungsansicht nennt die Einstellung.
+/// - Dienste (Befehl im Hintergrund, Protokoll, Änderungen am Code, Datei im Editor, Meldungen) reicht die Shell als
+///   TAtlasUnitSplitServices herein und nimmt sie beim Abmelden zurück (Regel 3).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Analysis.UnitSplit.Hosting.Service;
 
 interface
 
@@ -34,16 +36,29 @@ type
     FUri: string;
     FFileName: string;
   private
+    /// <summary>Zeigt AText über den Dienst Message, solange der Dienst eingerichtet ist.</summary>
     class procedure Message(const AText: string); static;
+    /// <summary>Schickt ACommand mit AArguments an den Server; False, wenn nicht eingerichtet oder nicht
+    /// gesendet.</summary>
     class function Run(const ACommand, AArguments: string; const ADone: TProc<string>): Boolean; static;
+    /// <summary>Vorschlag angekommen: zeigt den Dialog (über die Warteschlange) oder meldet „keine Antwort“; veraltete
+    /// fallen weg.</summary>
     class procedure ProposalArrived(ARequest: Integer; const AAnswer: string); static;
+    /// <summary>Zeigt den modalen Dialog zum Vorschlag AModel und wendet bei mrOk die Gruppen an.</summary>
     class procedure ShowDialog(const AModel: TAtlasUnitSplitModel); static;
+    /// <summary>Lässt den Server die Zuordnung AModel neu rechnen; ältere Antworten fallen dann weg.</summary>
     class procedure Recalculate(const AModel: TAtlasUnitSplitModel); static;
+    /// <summary>Neu gerechnete Zuordnung angekommen: reicht sie an den offenen Dialog; veraltete fallen weg.</summary>
     class procedure RecalculationArrived(ARequest: Integer; const AAnswer: string); static;
+    /// <summary>Fragt atlas.server.splitUnit.apply nach der Änderung für die Gruppen aus AModel.</summary>
     class procedure ApplyGroups(const AModel: TAtlasUnitSplitModel); static;
+    /// <summary>Änderung angekommen: wendet den WorkspaceEdit an und meldet Warnungen und Ergebnis; veraltete fallen
+    /// weg.</summary>
     class procedure EditArrived(ARequest: Integer; const AModel: TAtlasUnitSplitModel; const AAnswer: string); static;
   public
+    /// <summary>Richtet den Dienst mit den Diensten AServices ein.</summary>
     class procedure Install(const AServices: TAtlasUnitSplitServices); static;
+    /// <summary>Löst die Dienste, verwirft laufende Antworten und schließt einen offenen Dialog.</summary>
     class procedure Uninstall; static;
     /// <summary>Die Absicherung „Unit aufteilen“ hat nicht ausgelöst.</summary>
     class function Enabled: Boolean; static;

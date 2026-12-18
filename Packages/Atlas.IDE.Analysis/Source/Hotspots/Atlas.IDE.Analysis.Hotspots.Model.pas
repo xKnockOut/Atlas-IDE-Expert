@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Analysis.Hotspots.Model;
-
-// Antworten und Befehle des Fensters „Atlas-Hotspots“ (#1354), ohne VCL und Open Tools API:
-// - TAtlasHotspotAnswer.Parse liest die Antwort von atlas.hotspots (Format 1
-//   aus THotspotReport.Json des Servers) samt „keine Versionsverwaltung“ und
-//   „ausgeschaltet“; Pfade werden mit "root" zu vollständigen Pfaden.
-// - TAtlasHotspotCommands baut die Argumente von atlas.hotspots und
-//   atlas.hotspots.saveReport.
-// Die Daten stehen in Atlas.IDE.Analysis.Hotspots.Contract, das Blasendiagramm in
-// Atlas.IDE.Analysis.Hotspots.Hosting.ChartLayout.
+﻿/// <summary>Antworten und Befehle des Fensters „Atlas-Hotspots“, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Antworten und Befehle des Fensters „Atlas-Hotspots“ (#1354), ohne VCL und Open Tools API:
+/// - TAtlasHotspotAnswer.Parse liest die Antwort von atlas.hotspots (Format 1
+///   aus THotspotReport.Json des Servers) samt „keine Versionsverwaltung“ und
+///   „ausgeschaltet“; Pfade werden mit "root" zu vollständigen Pfaden.
+/// - TAtlasHotspotCommands baut die Argumente von atlas.hotspots und
+///   atlas.hotspots.saveReport.
+/// Die Daten stehen in Atlas.IDE.Analysis.Hotspots.Contract, das Blasendiagramm in
+/// Atlas.IDE.Analysis.Hotspots.Hosting.ChartLayout.</remarks>
+unit Atlas.IDE.Analysis.Hotspots.Model;
 
 interface
 

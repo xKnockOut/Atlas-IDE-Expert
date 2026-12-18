@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Analysis.Shell.Commands;
-
-// Beiträge des Moduls Analyse (#1455) für die Modulklasse (Atlas.IDE.Analysis.Adapters.Module, #3093): Befehle
-// (Palette), Einträge im Atlas-Menü, unter Ansicht › Atlas, „Weg von hier nach …“ und „Unit aufteilen …“ (#2154) im
-// Kontextmenü des Editors sowie „Unit-Beziehungen“ und „Abhängige Units (n)“ im Kontextmenü der Projektverwaltung
-// (#1817), den Assistenten „Unit nach Architekturrolle“ (#1821) und Einstellungen und Thema an die Fenster. Die Shell
-// kennt die Fenster der Features; die Modulklasse bekommt nur die Methoden.
+﻿/// <summary>Beiträge des Moduls Analyse für die Modulklasse: Befehle, Menüeinträge, Assistent, Einstellungen und
+/// Thema.</summary>
+/// <remarks>
+/// Beiträge des Moduls Analyse (#1455) für die Modulklasse (Atlas.IDE.Analysis.Adapters.Module, #3093): Befehle
+/// (Palette), Einträge im Atlas-Menü, unter Ansicht › Atlas, „Weg von hier nach …“ und „Unit aufteilen …“ (#2154) im
+/// Kontextmenü des Editors sowie „Unit-Beziehungen“ und „Abhängige Units (n)“ im Kontextmenü der Projektverwaltung
+/// (#1817), den Assistenten „Unit nach Architekturrolle“ (#1821) und Einstellungen und Thema an die Fenster. Die Shell
+/// kennt die Fenster der Features; die Modulklasse bekommt nur die Methoden.</remarks>
+unit Atlas.IDE.Analysis.Shell.Commands;
 
 interface
 

@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Analysis.RoleUnit.Hosting.Command;
-
-// Assistent „Unit nach Architekturrolle“ in Datei › Neu › Weitere (#1821):
-// liest die Ausgabeartefakte aus "rules" der Projektdatei
-// (architecture-role-import.prefixes), schlägt Ausgabeartefakt und Feature
-// der Unit im Editor vor, zeigt den Dialog und legt die Unit im aktiven
-// Projekt an: neben Units derselben Rolle bzw. desselben Features, sonst im
-// Ordner des Projekts; mit dem Contract des Features in uses, wenn es ihn in
-// der Projektgruppe gibt. Die Regeln (IAtlasRoleUnitRules) und die Dienste von
-// Base (Projektdatei, Dateien der Gruppe, Meldungsansicht, Anlegen) setzt die
-// Shell über Use und nimmt sie beim Abmelden zurück. Ohne Projekt eine Zeile
-// in der Meldungsansicht. Hauptthread.
+﻿/// <summary>Assistent „Unit nach Architekturrolle“ in der IDE: schlägt Angaben vor, zeigt den Dialog und legt die Unit
+/// an.</summary>
+/// <remarks>
+/// Assistent „Unit nach Architekturrolle“ in Datei › Neu › Weitere (#1821):
+/// liest die Ausgabeartefakte aus "rules" der Projektdatei
+/// (architecture-role-import.prefixes), schlägt Ausgabeartefakt und Feature
+/// der Unit im Editor vor, zeigt den Dialog und legt die Unit im aktiven
+/// Projekt an: neben Units derselben Rolle bzw. desselben Features, sonst im
+/// Ordner des Projekts; mit dem Contract des Features in uses, wenn es ihn in
+/// der Projektgruppe gibt. Die Regeln (IAtlasRoleUnitRules) und die Dienste von
+/// Base (Projektdatei, Dateien der Gruppe, Meldungsansicht, Anlegen) setzt die
+/// Shell über Use und nimmt sie beim Abmelden zurück. Ohne Projekt eine Zeile
+/// in der Meldungsansicht. Hauptthread.</remarks>
+unit Atlas.IDE.Analysis.RoleUnit.Hosting.Command;
 
 interface
 

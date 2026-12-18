@@ -1,20 +1,22 @@
-﻿unit Atlas.IDE.Analysis.UnitRelations.InterfaceCost;
-
-// Kosten einer Änderung im interface-Teil (#554), Kern ohne VCL und OTA:
-// - Parse liest die Antwort von atlas.interfaceCost ({"found", "unit",
-//   "file", "recompileCount", "units", "generation"}). {"pending": true}
-//   heißt: Der Server baut den Uses-Graphen für das Projekt noch auf
-//   (#3075); Parse liefert dann True mit Pending.
-// - InInterfacePart sagt, ob die Einfügemarke im interface-Teil einer Unit
-//   steht (vom Schlüsselwort interface bis vor implementation, die
-//   interface-uses eingeschlossen). Programme, Packages, Bibliotheken und
-//   Include-Dateien haben keinen. Die Abschnitte liest
-//   TAtlasSectionScanner (#1101) direkt aus dem Editortext.
-// - Visible: Feld in der Statusleiste nur mit build.showInterfaceCost, im
-//   interface-Teil und wenn mindestens eine Unit neu übersetzt wird oder der
-//   Wert noch berechnet wird.
-// - UnitList nennt die ersten Units („A, B, C“) und wie viele es außerdem
-//   sind; die Wörter dazu setzt der Aufrufer (Atlas.Plugin.Localization.Strings).
+﻿/// <summary>Kosten einer Änderung im interface-Teil, Kern ohne VCL und OTA: Antwort lesen, Stelle im interface-Teil
+/// prüfen.</summary>
+/// <remarks>
+/// Kosten einer Änderung im interface-Teil (#554), Kern ohne VCL und OTA:
+/// - Parse liest die Antwort von atlas.interfaceCost ({"found", "unit",
+///   "file", "recompileCount", "units", "generation"}). {"pending": true}
+///   heißt: Der Server baut den Uses-Graphen für das Projekt noch auf
+///   (#3075); Parse liefert dann True mit Pending.
+/// - InInterfacePart sagt, ob die Einfügemarke im interface-Teil einer Unit
+///   steht (vom Schlüsselwort interface bis vor implementation, die
+///   interface-uses eingeschlossen). Programme, Packages, Bibliotheken und
+///   Include-Dateien haben keinen. Die Abschnitte liest
+///   TAtlasSectionScanner (#1101) direkt aus dem Editortext.
+/// - Visible: Feld in der Statusleiste nur mit build.showInterfaceCost, im
+///   interface-Teil und wenn mindestens eine Unit neu übersetzt wird oder der
+///   Wert noch berechnet wird.
+/// - UnitList nennt die ersten Units („A, B, C“) und wie viele es außerdem
+///   sind; die Wörter dazu setzt der Aufrufer (Atlas.Plugin.Localization.Strings).</remarks>
+unit Atlas.IDE.Analysis.UnitRelations.InterfaceCost;
 
 interface
 

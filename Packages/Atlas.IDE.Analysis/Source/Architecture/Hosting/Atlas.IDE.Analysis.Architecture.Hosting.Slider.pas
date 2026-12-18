@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Analysis.Architecture.Hosting.Slider;
-
-// Regler „Feinheit“ des Fensters „Atlas-Architektur“ (#1366), reine VCL:
-// waagrechte Schiene von grob (links, γ 0,2) bis fein (rechts, γ 5,0),
-// logarithmisch (TAtlasArchResolution), Marke in der Mitte bei 1,0.
-// - Ziehen oder Klicken setzt die Stellung; OnTracking meldet sie laufend
-//   (Anzeige des Werts), OnChange erst beim Loslassen (neu rechnen).
-// - Doppelklick setzt 1,0 (OnChange).
-// - Tasten: Pfeile ±1 Schritt, Bild auf/ab ±10, Pos1/Ende an die Enden;
-//   jede Taste gilt sofort (OnChange).
-// Farben aus dem IDE-Thema (TAtlasColors), hell und dunkel.
+﻿/// <summary>Regler „Feinheit“ des Fensters „Atlas-Architektur“, reine VCL: logarithmische Schiene von grob bis
+/// fein.</summary>
+/// <remarks>
+/// Regler „Feinheit“ des Fensters „Atlas-Architektur“ (#1366), reine VCL:
+/// waagrechte Schiene von grob (links, γ 0,2) bis fein (rechts, γ 5,0),
+/// logarithmisch (TAtlasArchResolution), Marke in der Mitte bei 1,0.
+/// - Ziehen oder Klicken setzt die Stellung; OnTracking meldet sie laufend
+///   (Anzeige des Werts), OnChange erst beim Loslassen (neu rechnen).
+/// - Doppelklick setzt 1,0 (OnChange).
+/// - Tasten: Pfeile ±1 Schritt, Bild auf/ab ±10, Pos1/Ende an die Enden;
+///   jede Taste gilt sofort (OnChange).
+/// Farben aus dem IDE-Thema (TAtlasColors), hell und dunkel.</remarks>
+unit Atlas.IDE.Analysis.Architecture.Hosting.Slider;
 
 interface
 
@@ -28,12 +30,19 @@ type
     FDragging: Boolean;
     FOnChange: TProc<Double>;
     FOnTracking: TProc<Double>;
+    /// <summary>Feinheit (γ) der aktuellen Stellung.</summary>
     function GetValue: Double;
+    /// <summary>Setzt die Stellung auf den Wert AValue (auch als übernommene Stellung) und zeichnet neu.</summary>
     procedure SetValue(AValue: Double);
+    /// <summary>Linkes Ende der Schiene in Bildpunkten (Platz für den Griff, nach DPI).</summary>
     function TrackLeft: Integer;
+    /// <summary>Rechtes Ende der Schiene in Bildpunkten.</summary>
     function TrackRight: Integer;
+    /// <summary>Stellung (0 bis cSteps) an der waagrechten Position AX.</summary>
     function PositionAt(AX: Integer): Integer;
+    /// <summary>Waagrechte Position des Griffs in Bildpunkten.</summary>
     function ThumbX: Integer;
+    /// <summary>Meldet Windows, dass der Regler die Pfeiltasten selbst braucht.</summary>
     procedure WMGetDlgCode(var AMessage: TWMGetDlgCode); message WM_GETDLGCODE;
   protected
     procedure Paint; override;

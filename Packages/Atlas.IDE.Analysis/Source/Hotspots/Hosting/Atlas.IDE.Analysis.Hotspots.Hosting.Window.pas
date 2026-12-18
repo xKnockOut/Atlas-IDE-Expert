@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Analysis.Hotspots.Hosting.Window;
-
-// Andockbares Fenster „Atlas-Hotspots“ (#1354): verankerbar wie die
-// Lesezeichen (#622) über INTAServices.CreateDockableForm, Inhalt
-// TAtlasHotspotsFrame, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel.
-// OnFrame meldet einen neuen Frame, damit TAtlasIdeHotspots ihn
-// verdrahtet und füllt. Vorgabeplatz ist rechts: Beim allerersten Anlegen
-// dockt das Fenster als Reiter neben der Projektverwaltung an (Entscheidung in
-// TAtlasIdeDockWindow.PresentBesideProjectManager, gemerkt in HotspotsWindowPlaced); danach
-// stellt die IDE die Lage aus ihrem Desktop wieder her.
+﻿/// <summary>Andockbares Fenster „Atlas-Hotspots“ mit TAtlasHotspotsFrame, IDE-Thema und Atlas-Symbol.</summary>
+/// <remarks>
+/// Andockbares Fenster „Atlas-Hotspots“ (#1354): verankerbar wie die
+/// Lesezeichen (#622) über INTAServices.CreateDockableForm, Inhalt
+/// TAtlasHotspotsFrame, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel.
+/// OnFrame meldet einen neuen Frame, damit TAtlasIdeHotspots ihn
+/// verdrahtet und füllt. Vorgabeplatz ist rechts: Beim allerersten Anlegen
+/// dockt das Fenster als Reiter neben der Projektverwaltung an (Entscheidung in
+/// TAtlasIdeDockWindow.PresentBesideProjectManager, gemerkt in HotspotsWindowPlaced); danach
+/// stellt die IDE die Lage aus ihrem Desktop wieder her.</remarks>
+unit Atlas.IDE.Analysis.Hotspots.Hosting.Window;
 
 interface
 
@@ -27,12 +28,16 @@ type
     class function Show: TAtlasHotspotsFrame; static;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
     class function ExistingFrame: TAtlasHotspotsFrame; static;
+    /// <summary>True, wenn das Fenster angelegt und sichtbar ist.</summary>
     class function Visible: Boolean; static;
+    /// <summary>Versteckt das Fenster, falls es angelegt ist.</summary>
     class procedure Hide; static;
+    /// <summary>Wendet das IDE-Thema auf den Frame an und erneuert das Symbol im Fenstertitel.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
     /// (#879).</summary>
     class procedure Prepare; static;
+    /// <summary>Löst OnFrame und gibt das Fenster frei.</summary>
     class procedure Release; static;
   end;
 

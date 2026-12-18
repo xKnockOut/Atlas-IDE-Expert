@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Analysis.Hotspots.Contract;
-
-// Vertrag des Fensters „Atlas-Hotspots“ (#1354, #3093): die Daten der Antwort von atlas.hotspots (Units, Methoden,
-// Kopplung, Verlauf) mit Auswahl nach Namen und IAtlasHotspotsProtocol, das Argumente baut und Antworten liest.
-// Das Fenster sieht nur diese Unit; IAtlasHotspotsProtocol stellt die Shell bereit
-// (Atlas.IDE.Analysis.Hotspots.Providers.Protocol).
+﻿/// <summary>Vertrag des Fensters „Atlas-Hotspots“: Daten der Antwort von atlas.hotspots und
+/// IAtlasHotspotsProtocol.</summary>
+/// <remarks>
+/// Vertrag des Fensters „Atlas-Hotspots“ (#1354, #3093): die Daten der Antwort von atlas.hotspots (Units, Methoden,
+/// Kopplung, Verlauf) mit Auswahl nach Namen und IAtlasHotspotsProtocol, das Argumente baut und Antworten liest.
+/// Das Fenster sieht nur diese Unit; IAtlasHotspotsProtocol stellt die Shell bereit
+/// (Atlas.IDE.Analysis.Hotspots.Providers.Protocol).</remarks>
+unit Atlas.IDE.Analysis.Hotspots.Contract;
 
 interface
 

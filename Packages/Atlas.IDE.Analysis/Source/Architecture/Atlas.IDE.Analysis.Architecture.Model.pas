@@ -1,33 +1,35 @@
-﻿unit Atlas.IDE.Analysis.Architecture.Model;
-
-// Fenster „Atlas-Architektur“ (#1118), Kern ohne VCL und OTA:
-// - Parse liest die Antwort des Befehls atlas.architecture ({"enabled",
-//   "root", "format": "json", "data"} mit den Daten aus
-//   TArchitectureReport.Json, Format 1) in Datensätze. Pfade bleiben relativ
-//   zu Root; FullPath macht sie absolut, Zeilen und Spalten sind 1-basiert
-//   (0 = keine Fundstelle).
-// - Sorted sortiert die Tabellen stabil (bei Gleichstand nach Name), Matches
-//   filtert nach Teilen des Unit-Namens, ShortestPath sucht den kürzesten Weg
-//   über uses wie die HTML-Karte.
-// - SubsystemColor: Farbe aus Atlas.IDE.Analysis.Architecture.Hosting.Palette; die Teile
-//   eines nachgeteilten Teilsystems (#1364, "parent") teilen eine Farbe
-//   ("color") in helleren und dunkleren Tönen ("shade"), das Teilsystem
-//   „Fundament“ (#1365, "foundation") ist neutral.
-// - Comparison: Vergleich mit einem gespeicherten Stand (#1121) aus
-//   "comparison" (Daten aus TArchitectureComparer.Json), "baseline" und
-//   "comparisonError" der Antwort: Abschnitte mit Einträgen (Namen statt
-//   Nummern, je mit der Unit des aktuellen Stands zum Springen), dazu die
-//   geänderten Kanten für die Karte (neue als Nummern in Edges, entfernte
-//   zwischen Units, die es noch gibt).
-// - Feinheit der Teilsysteme (#1366): Resolution aus "grouping" der Daten;
-//   Regler und settings.json in Atlas.IDE.Analysis.Architecture.Grouping. Die
-//   Befehle (Atlas.IDE.Analysis.Architecture.Commands) nehmen "resolution" mit.
-// - Zuordnung (#1368): je Unit "assignment" (Kanten je Teilsystem) und
-//   "close" (knapp, fehlende Kanten), dazu "explanation"; fehlen mit
-//   architecture.explainAssignment = false, dann HasAssignment False.
-// - Angleichung (#1367): "aligned" (Herkunft, Zeitpunkt, behaltene
-//   Teilsysteme) für die Statuszeile; RenameSubsystems in den Optionen
-//   schickt "renameSubsystems" (einmal ohne Angleichung rechnen).
+﻿/// <summary>Kern des Fensters „Atlas-Architektur“ ohne VCL und OTA: liest die Antwort von atlas.architecture in
+/// Datensätze.</summary>
+/// <remarks>
+/// Fenster „Atlas-Architektur“ (#1118), Kern ohne VCL und OTA:
+/// - Parse liest die Antwort des Befehls atlas.architecture ({"enabled",
+///   "root", "format": "json", "data"} mit den Daten aus
+///   TArchitectureReport.Json, Format 1) in Datensätze. Pfade bleiben relativ
+///   zu Root; FullPath macht sie absolut, Zeilen und Spalten sind 1-basiert
+///   (0 = keine Fundstelle).
+/// - Sorted sortiert die Tabellen stabil (bei Gleichstand nach Name), Matches
+///   filtert nach Teilen des Unit-Namens, ShortestPath sucht den kürzesten Weg
+///   über uses wie die HTML-Karte.
+/// - SubsystemColor: Farbe aus Atlas.IDE.Analysis.Architecture.Hosting.Palette; die Teile
+///   eines nachgeteilten Teilsystems (#1364, "parent") teilen eine Farbe
+///   ("color") in helleren und dunkleren Tönen ("shade"), das Teilsystem
+///   „Fundament“ (#1365, "foundation") ist neutral.
+/// - Comparison: Vergleich mit einem gespeicherten Stand (#1121) aus
+///   "comparison" (Daten aus TArchitectureComparer.Json), "baseline" und
+///   "comparisonError" der Antwort: Abschnitte mit Einträgen (Namen statt
+///   Nummern, je mit der Unit des aktuellen Stands zum Springen), dazu die
+///   geänderten Kanten für die Karte (neue als Nummern in Edges, entfernte
+///   zwischen Units, die es noch gibt).
+/// - Feinheit der Teilsysteme (#1366): Resolution aus "grouping" der Daten;
+///   Regler und settings.json in Atlas.IDE.Analysis.Architecture.Grouping. Die
+///   Befehle (Atlas.IDE.Analysis.Architecture.Commands) nehmen "resolution" mit.
+/// - Zuordnung (#1368): je Unit "assignment" (Kanten je Teilsystem) und
+///   "close" (knapp, fehlende Kanten), dazu "explanation"; fehlen mit
+///   architecture.explainAssignment = false, dann HasAssignment False.
+/// - Angleichung (#1367): "aligned" (Herkunft, Zeitpunkt, behaltene
+///   Teilsysteme) für die Statuszeile; RenameSubsystems in den Optionen
+///   schickt "renameSubsystems" (einmal ohne Angleichung rechnen).</remarks>
+unit Atlas.IDE.Analysis.Architecture.Model;
 
 interface
 

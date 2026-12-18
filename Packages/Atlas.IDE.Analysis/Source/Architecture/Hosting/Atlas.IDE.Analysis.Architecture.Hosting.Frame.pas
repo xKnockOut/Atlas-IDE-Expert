@@ -1,46 +1,48 @@
-﻿unit Atlas.IDE.Analysis.Architecture.Hosting.Frame;
-
-// Inhalt des Seitenfensters „Atlas-Architektur“ (#1118), reine VCL: oben
-// „Neu berechnen“, „Bericht speichern …“, „Stand speichern …“ und
-// „Vergleichen mit …“ (#1121, Datei .json), Umfang (Projektgruppe, Projekt),
-// „Bibliotheks-Units“, der Regler „Feinheit“ (#1366, TAtlasResolutionSlider,
-// daneben „γ = 1,0 · 6 Teilsysteme“; OnResolutionChanged beim Loslassen,
-// ShowResolution blendet ihn aus) und ein Filter nach Unit-Namen; darunter
-// sechs Reiter:
-// - Übersicht: „Einpassen“, „Namen“, „implementation-uses“, „Zyklen
-//   markieren“, „Änderungen zum Stand“ (nur mit Vergleich) und „Teilsysteme ▾“
-//   (ein- und ausblenden), die Karte (TAtlasArchitectureMap), darunter Angaben
-//   zur gewählten Unit bzw. der Weg nach Umschalt+Klick; mit
-//   architecture.explainAssignment (#1368) dazu die Zuordnung der gewählten
-//   Unit als Tabelle (Steckbrief) und als Hinweis über der Karte,
-// - Zentrale Units: Tabelle, Klick auf eine Spalte sortiert (nochmals:
-//   umgekehrt); ShowCostRanking zeigt sie nach „gesamt abhängig“ absteigend,
-//   also die Units, deren interface-Änderung am meisten neu übersetzt
-//   (#554),
-// - Teilsysteme: Baum mit Zusammenhalt und Units, Ausreißer mit Grund und
-//   knapp zugeordnete Units (#1368); das Fragezeichen darüber erklärt, wie
-//   die Teilsysteme entstehen,
-// - Zyklen: je Zyklus der Weg und die uses-Einträge mit Fundstelle,
-// - Querverbindungen: seltene Kanten und Kanten gegen die Hauptrichtung,
-// - Vergleich (#1121): gegen welchen Stand, „Vergleich aufheben“ und je
-//   Abschnitt (neue Zyklen, Querverbindungen, Kanten zwischen Teilsystemen,
-//   Wechsel, Wachstum, Units) die Einträge; ohne Vergleich ein Hinweis, bei
-//   unlesbarem Stand die Meldung.
-// Unten die Statuszeile (Zahlen, Index-Stand, Rechendauer und Ausschlüsse,
-// „Teilsysteme an Stand vom … angeglichen“ (#1367) bzw. ein Hinweis). Das Menü
-// „Teilsysteme ▾“ bietet mit OnRenameSubsystems „Teilsysteme neu benennen“.
-// Doppelklick oder Enter öffnet die Unit (OnOpenUnit) bzw. springt zum
-// uses-Eintrag (OnOpenLocation, Zeile und Spalte ab 1); Strg+Doppelklick auf
-// eine Unit zeigt sie im Fenster „Unit-Beziehungen“ (OnUnitRelations, #593).
-// Der Filter wirkt auf
-// Karte und alle Listen. Die IDE-Schicht bettet den Frame in ein andockbares
-// Fenster ein, fragt den Server und ruft SetModel bzw. SetMessage. Die DFM
-// ist leer, weil TCustomFrame.Create für abgeleitete Frames eine Ressource
-// verlangt; aufgebaut wird im Code. Listen, Bäume und die Auswahl des Umfangs
-// brauchen ein Fenster: gefüllt wird erst mit Fenster (CreateWnd).
-// Die Steuerelemente stehen in Parts, der Text der Listen kommt über ListText.
-// Aufgebaut wird in Frame.Build, gefüllt in Frame.Fill, die Ereignisse fängt
-// Frame.Events; den gemeinsamen Stand reicht Frame.Data weiter (#3096).
+﻿/// <summary>Inhalt des Seitenfensters „Atlas-Architektur“, reine VCL: Leiste, Regler „Feinheit“, Filter und sechs
+/// Reiter.</summary>
+/// <remarks>
+/// Inhalt des Seitenfensters „Atlas-Architektur“ (#1118), reine VCL: oben
+/// „Neu berechnen“, „Bericht speichern …“, „Stand speichern …“ und
+/// „Vergleichen mit …“ (#1121, Datei .json), Umfang (Projektgruppe, Projekt),
+/// „Bibliotheks-Units“, der Regler „Feinheit“ (#1366, TAtlasResolutionSlider,
+/// daneben „γ = 1,0 · 6 Teilsysteme“; OnResolutionChanged beim Loslassen,
+/// ShowResolution blendet ihn aus) und ein Filter nach Unit-Namen; darunter
+/// sechs Reiter:
+/// - Übersicht: „Einpassen“, „Namen“, „implementation-uses“, „Zyklen
+///   markieren“, „Änderungen zum Stand“ (nur mit Vergleich) und „Teilsysteme ▾“
+///   (ein- und ausblenden), die Karte (TAtlasArchitectureMap), darunter Angaben
+///   zur gewählten Unit bzw. der Weg nach Umschalt+Klick; mit
+///   architecture.explainAssignment (#1368) dazu die Zuordnung der gewählten
+///   Unit als Tabelle (Steckbrief) und als Hinweis über der Karte,
+/// - Zentrale Units: Tabelle, Klick auf eine Spalte sortiert (nochmals:
+///   umgekehrt); ShowCostRanking zeigt sie nach „gesamt abhängig“ absteigend,
+///   also die Units, deren interface-Änderung am meisten neu übersetzt
+///   (#554),
+/// - Teilsysteme: Baum mit Zusammenhalt und Units, Ausreißer mit Grund und
+///   knapp zugeordnete Units (#1368); das Fragezeichen darüber erklärt, wie
+///   die Teilsysteme entstehen,
+/// - Zyklen: je Zyklus der Weg und die uses-Einträge mit Fundstelle,
+/// - Querverbindungen: seltene Kanten und Kanten gegen die Hauptrichtung,
+/// - Vergleich (#1121): gegen welchen Stand, „Vergleich aufheben“ und je
+///   Abschnitt (neue Zyklen, Querverbindungen, Kanten zwischen Teilsystemen,
+///   Wechsel, Wachstum, Units) die Einträge; ohne Vergleich ein Hinweis, bei
+///   unlesbarem Stand die Meldung.
+/// Unten die Statuszeile (Zahlen, Index-Stand, Rechendauer und Ausschlüsse,
+/// „Teilsysteme an Stand vom … angeglichen“ (#1367) bzw. ein Hinweis). Das Menü
+/// „Teilsysteme ▾“ bietet mit OnRenameSubsystems „Teilsysteme neu benennen“.
+/// Doppelklick oder Enter öffnet die Unit (OnOpenUnit) bzw. springt zum
+/// uses-Eintrag (OnOpenLocation, Zeile und Spalte ab 1); Strg+Doppelklick auf
+/// eine Unit zeigt sie im Fenster „Unit-Beziehungen“ (OnUnitRelations, #593).
+/// Der Filter wirkt auf
+/// Karte und alle Listen. Die IDE-Schicht bettet den Frame in ein andockbares
+/// Fenster ein, fragt den Server und ruft SetModel bzw. SetMessage. Die DFM
+/// ist leer, weil TCustomFrame.Create für abgeleitete Frames eine Ressource
+/// verlangt; aufgebaut wird im Code. Listen, Bäume und die Auswahl des Umfangs
+/// brauchen ein Fenster: gefüllt wird erst mit Fenster (CreateWnd).
+/// Die Steuerelemente stehen in Parts, der Text der Listen kommt über ListText.
+/// Aufgebaut wird in Frame.Build, gefüllt in Frame.Fill, die Ereignisse fängt
+/// Frame.Events; den gemeinsamen Stand reicht Frame.Data weiter (#3096).</remarks>
+unit Atlas.IDE.Analysis.Architecture.Hosting.Frame;
 
 interface
 
@@ -67,10 +69,16 @@ type
     FState: TAtlasArchState;
     FData: TAtlasArchFrameData;
     FEvents: TAtlasArchFrameEvents;
+    /// <summary>Setzt den Umfang (Projektgruppe oder Projekt) und zeigt ihn in der Auswahl.</summary>
     procedure SetScopeValue(const AValue: string);
+    /// <summary>Setzt „Bibliotheks-Units“ ohne Ereignis OnLibraryChanged.</summary>
     procedure SetIncludeLibrary(AValue: Boolean);
+    /// <summary>Feinheit (γ) des Reglers.</summary>
     function GetResolutionValue: Double;
+    /// <summary>Setzt die Feinheit des Reglers und die Angabe daneben.</summary>
     procedure SetResolutionValue(AValue: Double);
+    /// <summary>Blendet Regler „Feinheit“ samt Beschriftung und Angabe ein bzw. aus und ordnet die Leiste
+    /// neu.</summary>
     procedure SetShowResolution(AValue: Boolean);
   protected
     procedure CreateWnd; override;
@@ -92,17 +100,25 @@ type
     procedure FillSubsystemsMenu;
     /// <summary>Zeile für Zeile der Text einer Liste bzw. eines Baums (für Tests und Bildschirmleser).</summary>
     function ListText(AList: TAtlasArchFrameList): TArray<string>;
+    /// <summary>Gezeigte Daten der letzten Antwort.</summary>
     property Model: TAtlasArchitectureModel read FState.Model;
+    /// <summary>True, sobald Daten gezeigt werden.</summary>
     property HasModel: Boolean read FState.HasModel;
+    /// <summary>Karte im Reiter „Übersicht“.</summary>
     property Map: TAtlasArchitectureMap read FParts.Map;
+    /// <summary>Steuerelemente des Frames (für Tests und die IDE-Schicht).</summary>
     property Parts: TParts read FParts;
+    /// <summary>Umfang: Projektgruppe oder Projekt.</summary>
     property ScopeValue: string read FState.ScopeValue write SetScopeValue;
+    /// <summary>Bibliotheks-Units mitzählen; Setzen löst kein OnLibraryChanged aus.</summary>
     property IncludeLibrary: Boolean read FState.IncludeLibrary write SetIncludeLibrary;
     /// <summary>Feinheit γ des Reglers (#1366); Setzen meldet nichts.</summary>
     property ResolutionValue: Double read GetResolutionValue write SetResolutionValue;
     /// <summary>Regler „Feinheit“ zeigen (architecture.grouping.showResolutionSlider).</summary>
     property ShowResolution: Boolean read FState.ShowResolution write SetShowResolution;
+    /// <summary>Sortierung der Tabelle „Zentrale Units“.</summary>
     property Sort: TAtlasArchSort read FState.Sort;
+    /// <summary>„Neu berechnen“ gedrückt.</summary>
     property OnRefresh: TProc read FHandlers.OnRefresh write FHandlers.OnRefresh;
     /// <summary>Gewählte Zieldatei (.html oder .md).</summary>
     property OnSave: TProc<string> read FHandlers.OnSave write FHandlers.OnSave;
@@ -112,7 +128,9 @@ type
     property OnCompare: TProc<string> read FHandlers.OnCompare write FHandlers.OnCompare;
     /// <summary>Vergleich aufheben (auch den mit architecture.baseline).</summary>
     property OnClearComparison: TProc read FHandlers.OnClearComparison write FHandlers.OnClearComparison;
+    /// <summary>Umfang im Fenster gewechselt; Argument ist der neue Wert.</summary>
     property OnScopeChanged: TProc<string> read FHandlers.OnScopeChanged write FHandlers.OnScopeChanged;
+    /// <summary>„Bibliotheks-Units“ im Fenster umgeschaltet.</summary>
     property OnLibraryChanged: TProc<Boolean> read FHandlers.OnLibraryChanged write FHandlers.OnLibraryChanged;
     /// <summary>Regler losgelassen, Doppelklick oder Taste: neue Feinheit (#1366).</summary>
     property OnResolutionChanged: TProc<Double> read FHandlers.OnResolutionChanged
@@ -120,6 +138,7 @@ type
     /// <summary>„Teilsysteme neu benennen“ im Menü „Teilsysteme ▾“ (#1367): einmal ohne Angleichung rechnen.
     /// </summary>
     property OnRenameSubsystems: TProc read FHandlers.OnRenameSubsystems write FHandlers.OnRenameSubsystems;
+    /// <summary>Unit öffnen; Argument ist der vollständige Pfad.</summary>
     property OnOpenUnit: TProc<string> read FHandlers.OnOpenUnit write FHandlers.OnOpenUnit;
     /// <summary>Absoluter Pfad, Zeile und Spalte ab 1.</summary>
     property OnOpenLocation: TProc<string, Integer, Integer> read FHandlers.OnOpenLocation

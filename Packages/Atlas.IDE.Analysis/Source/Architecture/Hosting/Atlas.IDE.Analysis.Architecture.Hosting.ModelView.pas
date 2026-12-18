@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Analysis.Architecture.Hosting.ModelView;
-
-// Ansichtsmodell des Fensters „Atlas-Architektur“ (#1118) ohne Steuerelemente, als Helfer am Datenmodell aus
-// Atlas.IDE.Analysis.Architecture.Contract:
-// - FullPath macht Pfade relativ zu Root absolut.
-// - Sorted sortiert die Tabellen stabil (bei Gleichstand nach Name), Matches
-//   filtert nach Teilen des Unit-Namens, ShortestPath sucht den kürzesten Weg
-//   über uses wie die HTML-Karte.
-// - SubsystemColor: Farbe aus Atlas.IDE.Analysis.Architecture.Hosting.Palette; die Teile
-//   eines nachgeteilten Teilsystems (#1364, "parent") teilen eine Farbe
-//   ("color") in helleren und dunkleren Tönen ("shade"), das Teilsystem
-//   „Fundament“ (#1365, "foundation") ist neutral.
-// - Zuordnung (#1368), Angleichung (#1367) und Legende für Statuszeile und Karte.
+﻿/// <summary>Ansichtsmodell des Fensters „Atlas-Architektur“ ohne Steuerelemente: Pfade, Sortieren, Filtern, Wege und
+/// Farben.</summary>
+/// <remarks>
+/// Ansichtsmodell des Fensters „Atlas-Architektur“ (#1118) ohne Steuerelemente, als Helfer am Datenmodell aus
+/// Atlas.IDE.Analysis.Architecture.Contract:
+/// - FullPath macht Pfade relativ zu Root absolut.
+/// - Sorted sortiert die Tabellen stabil (bei Gleichstand nach Name), Matches
+///   filtert nach Teilen des Unit-Namens, ShortestPath sucht den kürzesten Weg
+///   über uses wie die HTML-Karte.
+/// - SubsystemColor: Farbe aus Atlas.IDE.Analysis.Architecture.Hosting.Palette; die Teile
+///   eines nachgeteilten Teilsystems (#1364, "parent") teilen eine Farbe
+///   ("color") in helleren und dunkleren Tönen ("shade"), das Teilsystem
+///   „Fundament“ (#1365, "foundation") ist neutral.
+/// - Zuordnung (#1368), Angleichung (#1367) und Legende für Statuszeile und Karte.</remarks>
+unit Atlas.IDE.Analysis.Architecture.Hosting.ModelView;
 
 interface
 
@@ -66,6 +68,7 @@ type
     /// <summary>Zeile des eigenen bzw. des stärksten anderen zählenden Teilsystems in Units[AUnit].Assignment;
     /// -1 ohne.</summary>
     function OwnRow(AUnit: Integer): Integer;
+    /// <summary>Erste Zeile der Zuordnung von AUnit zu einem anderen Teilsystem, die zählt (Rivale); -1 ohne.</summary>
     function RivalRow(AUnit: Integer): Integer;
     /// <summary>Reihenfolge der Legende: wie Subsystems, die Teile eines nachgeteilten Teilsystems (gleicher
     /// Parent) zusammen an der Stelle des ersten Teils.</summary>

@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Analysis.Architecture.Hosting.Captions;
-
-// Texte der Architekturansicht (#1360) ohne Steuerelemente: Namen von Units und Teilsystemen, Rollen,
-// Abhängigkeiten mit Fundstelle, Zeilen im Baum der Teilsysteme, Zyklen, Änderungen des Vergleichs und Hinweise
-// der Statuszeile. Aufbau und Füllen der Listen stehen in Atlas.IDE.Analysis.Architecture.Hosting.Frame.
+﻿/// <summary>Texte der Architekturansicht ohne Steuerelemente: Namen, Rollen, Abhängigkeiten, Zyklen, Änderungen,
+/// Hinweise.</summary>
+/// <remarks>
+/// Texte der Architekturansicht (#1360) ohne Steuerelemente: Namen von Units und Teilsystemen, Rollen,
+/// Abhängigkeiten mit Fundstelle, Zeilen im Baum der Teilsysteme, Zyklen, Änderungen des Vergleichs und Hinweise
+/// der Statuszeile. Aufbau und Füllen der Listen stehen in Atlas.IDE.Analysis.Architecture.Hosting.Frame.</remarks>
+unit Atlas.IDE.Analysis.Architecture.Hosting.Captions;
 
 interface
 
@@ -13,18 +15,27 @@ type
   /// <summary>Texte der Architekturansicht aus dem Modell, ohne Steuerelemente.</summary>
   TAtlasArchitectureTexts = class
   public
+    /// <summary>Name der Unit AUnit; '' bei ungültigem Index.</summary>
     class function UnitCaption(const AModel: TAtlasArchitectureModel; AUnit: Integer): string; static;
+    /// <summary>Anzeigename der Rolle ARole (foundation, hub usw.) in der Sprache der Oberfläche; '' bei unbekannter
+    /// Rolle.</summary>
     class function RoleCaption(const ARole: string): string; static;
+    /// <summary>Fundstelle der Kante als „Datei:Zeile“; '' ohne Datei oder Zeile.</summary>
     class function LocationCaption(const ALink: TAtlasArchLink): string; static;
+    /// <summary>Zeile einer Abhängigkeit: Quelle, Ziel, Abschnitt (interface bzw. implementation) und Fundstelle, falls
+    /// bekannt.</summary>
     class function LinkCaption(const AModel: TAtlasArchitectureModel; const ALink: TAtlasArchLink): string; static;
     /// <summary>Zeile eines Teilsystems in Menü und Reiter: Name, Units, Zusammenhalt (Fundament ohne, #1365).
     /// </summary>
     class function SubsystemCaption(const AModel: TAtlasArchitectureModel; ASubsystem: Integer): string; static;
     /// <summary>Unit im Baum der Teilsysteme: Name, Grund des Ausreißers, knapp zugeordnet (#1368).</summary>
     class function MemberLine(const AModel: TAtlasArchitectureModel; AMember: Integer): string; static;
+    /// <summary>Titel eines Zyklus: über interface-uses oder über implementation-uses.</summary>
     class function CycleTitle(const ACycle: TAtlasArchCycle): string; static;
     /// <summary>Angaben einer Kante im Vergleich: von → nach, Abschnitt, Grund.</summary>
     class function EdgeDetail(const AChange: TAtlasArchChange): string; static;
+    /// <summary>Text einer Änderung des Vergleichs; bei neuen oder entfallenen Zyklen mit vorangestelltem
+    /// Abschnitt.</summary>
     class function ChangeCaption(AKind: TAtlasArchChangeKind; const AChange: TAtlasArchChange): string; static;
     /// <summary>Zeile über dem Baum „Vergleich“: gegen welchen Stand, Fehler oder Hinweis.</summary>
     class function ComparisonInfo(const AComparison: TAtlasArchComparison): string; static;

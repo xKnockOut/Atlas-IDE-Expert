@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Analysis.Hotspots.Providers.Protocol;
-
-// IAtlasHotspotsProtocol (#3093) über TAtlasHotspotCommands und TAtlasHotspotAnswer: So baut das Fenster
-// „Atlas-Hotspots“ Argumente und liest Antworten, ohne die Logik selbst einzubinden. Erzeugt von der Shell.
+﻿/// <summary>IAtlasHotspotsProtocol über TAtlasHotspotCommands und TAtlasHotspotAnswer, erzeugt von der Shell.</summary>
+/// <remarks>
+/// IAtlasHotspotsProtocol (#3093) über TAtlasHotspotCommands und TAtlasHotspotAnswer: So baut das Fenster
+/// „Atlas-Hotspots“ Argumente und liest Antworten, ohne die Logik selbst einzubinden. Erzeugt von der Shell.</remarks>
+unit Atlas.IDE.Analysis.Hotspots.Providers.Protocol;
 
 interface
 
@@ -11,11 +12,19 @@ uses
 type
   TAtlasHotspotsProtocol = class(TInterfacedObject, IAtlasHotspotsProtocol)
   public
+    /// <summary>Argumente für atlas.hotspots zum Projekt AProjectUri auf der Ebene ALevel; ARefresh rechnet
+    /// neu.</summary>
     function Arguments(const AProjectUri, ALevel: string; ARefresh: Boolean): string;
+    /// <summary>Argumente für atlas.hotspots.saveReport: Bericht in die Datei AFileName schreiben.</summary>
     function SaveArguments(const AProjectUri, AFileName, ALevel: string): string;
+    /// <summary>Datei, die der Server laut Antwort von atlas.hotspots.saveReport geschrieben hat; '' ohne
+    /// Angabe.</summary>
     function SavedFile(const AAnswer: string): string;
+    /// <summary>True, wenn der Server noch rechnet ("pending").</summary>
     function IsPending(const AAnswer: string): Boolean;
+    /// <summary>Spalte (1-basiert) des Namens AName in der Zeile ALineText; zum Springen an die Methode.</summary>
     function NameColumn(const ALineText, AName: string): Integer;
+    /// <summary>Liest die Antwort von atlas.hotspots samt ausgeschaltet, ohne Versionsverwaltung und Meldung.</summary>
     function Parse(const AAnswer: string; out AModel: TAtlasHotspotModel; out AEnabled, AHasVcs: Boolean;
       out AMessage: string): Boolean;
   end;

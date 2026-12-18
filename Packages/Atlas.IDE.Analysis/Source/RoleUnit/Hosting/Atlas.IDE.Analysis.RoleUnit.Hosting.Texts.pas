@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Analysis.RoleUnit.Hosting.Texts;
-
-// Oberflächentexte des Moduls Analyse auf Deutsch und Englisch (#1455): Assistent „Unit nach Architekturrolle“
-// (#1821). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel
-// braucht daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Oberflächentexte des Assistenten „Unit nach Architekturrolle“ auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Moduls Analyse auf Deutsch und Englisch (#1455): Assistent „Unit nach Architekturrolle“
+/// (#1821). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel
+/// braucht daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Analysis.RoleUnit.Hosting.Texts;
 
 interface
 
@@ -17,6 +18,7 @@ type
 
   TAtlasRoleUnitStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasRoleUnitTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasRoleUnitTextId; const AArgs: array of const): string; static;

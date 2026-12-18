@@ -1,27 +1,28 @@
-﻿unit Atlas.IDE.Analysis.Hotspots.Hosting.Frame;
-
-// Inhalt des Seitenfensters „Atlas-Hotspots“ (#1354), reine VCL: oben
-// „Neu berechnen“, „Bericht speichern …“ (HTML, Markdown oder JSON), die
-// Ebene (Units, Methoden) und ein Filter nach Unit- oder Methodennamen;
-// darunter das Blasendiagramm (TAtlasHotspotChartView), ein Teiler und drei
-// Reiter:
-// - Hotspots: Rangliste mit Unit bzw. Methode, Wert, Änderungen, Autoren,
-//   Komplexität, Zeilen, Trend und letzter Änderung,
-// - Änderungskopplung: Paare ohne uses-Kante, die oft zusammen geändert
-//   werden (gemeinsame Commits, Anteil),
-// - Verlauf: Commits der gewählten Zeile im Zeitraum (Revision, Datum, Autor,
-//   Betreff, Zeilen).
-// Unten die Statuszeile (Stand der Versionsverwaltung bzw. ein Hinweis, etwa
-// „Keine Versionsverwaltung“ statt einer leeren Liste).
-// Klick in Diagramm oder Liste wählt die Zeile in beiden; Doppelklick oder
-// Enter springt zur Methode bzw. Unit (OnOpen, Zeile ab 1). Kontextmenü:
-// „Springen“, „Verlauf zeigen“ (Reiter Verlauf und Sprung, dort zeigt die
-// Zeilenhistorie des Editors den Rest) und „Auswirkungen anzeigen“ (OnImpact,
-// #1120). Doppelklick auf ein Kopplungspaar öffnet die erste Unit,
-// Strg+Doppelklick die zweite. Die DFM ist leer, weil TCustomFrame.Create für
-// abgeleitete Frames eine Ressource verlangt; aufgebaut wird im Code. Listen
-// und Auswahl der Ebene brauchen ein Fenster: gefüllt wird erst mit Fenster
-// (CreateWnd).
+﻿/// <summary>Inhalt des Seitenfensters „Atlas-Hotspots“, reine VCL: Leiste, Blasendiagramm und drei Reiter.</summary>
+/// <remarks>
+/// Inhalt des Seitenfensters „Atlas-Hotspots“ (#1354), reine VCL: oben
+/// „Neu berechnen“, „Bericht speichern …“ (HTML, Markdown oder JSON), die
+/// Ebene (Units, Methoden) und ein Filter nach Unit- oder Methodennamen;
+/// darunter das Blasendiagramm (TAtlasHotspotChartView), ein Teiler und drei
+/// Reiter:
+/// - Hotspots: Rangliste mit Unit bzw. Methode, Wert, Änderungen, Autoren,
+///   Komplexität, Zeilen, Trend und letzter Änderung,
+/// - Änderungskopplung: Paare ohne uses-Kante, die oft zusammen geändert
+///   werden (gemeinsame Commits, Anteil),
+/// - Verlauf: Commits der gewählten Zeile im Zeitraum (Revision, Datum, Autor,
+///   Betreff, Zeilen).
+/// Unten die Statuszeile (Stand der Versionsverwaltung bzw. ein Hinweis, etwa
+/// „Keine Versionsverwaltung“ statt einer leeren Liste).
+/// Klick in Diagramm oder Liste wählt die Zeile in beiden; Doppelklick oder
+/// Enter springt zur Methode bzw. Unit (OnOpen, Zeile ab 1). Kontextmenü:
+/// „Springen“, „Verlauf zeigen“ (Reiter Verlauf und Sprung, dort zeigt die
+/// Zeilenhistorie des Editors den Rest) und „Auswirkungen anzeigen“ (OnImpact,
+/// #1120). Doppelklick auf ein Kopplungspaar öffnet die erste Unit,
+/// Strg+Doppelklick die zweite. Die DFM ist leer, weil TCustomFrame.Create für
+/// abgeleitete Frames eine Ressource verlangt; aufgebaut wird im Code. Listen
+/// und Auswahl der Ebene brauchen ein Fenster: gefüllt wird erst mit Fenster
+/// (CreateWnd).</remarks>
+unit Atlas.IDE.Analysis.Hotspots.Hosting.Frame;
 
 interface
 
@@ -98,24 +99,39 @@ type
     private
       FFrame: TAtlasHotspotsFrame;
     public
+      /// <summary>Erzeugt die Ereignisse des Frames AFrame; der Frame ist Besitzer.</summary>
       constructor Create(AFrame: TAtlasHotspotsFrame); reintroduce;
+      /// <summary>„Neu berechnen“: ruft OnRefresh.</summary>
       procedure RefreshClick(Sender: TObject);
+      /// <summary>„Bericht speichern …“: fragt nach einer Datei (HTML, Markdown oder JSON) und reicht sie an
+      /// OnSave.</summary>
       procedure SaveClick(Sender: TObject);
+      /// <summary>Ebene (Units, Methoden) gewechselt: übernimmt sie und meldet sie an OnLevelChanged.</summary>
       procedure LevelChange(Sender: TObject);
+      /// <summary>Filter geändert: füllt die Listen neu und stellt die Auswahl wieder her.</summary>
       procedure FilterChange(Sender: TObject);
+      /// <summary>Zeile der Rangliste gewählt: merkt den Eintrag und wählt die Blase im Diagramm.</summary>
       procedure HotspotsSelect(Sender: TObject; Item: TListItem; Selected: Boolean);
+      /// <summary>Doppelklick in der Rangliste: öffnet den gewählten Eintrag.</summary>
       procedure HotspotsDblClick(Sender: TObject);
+      /// <summary>Doppelklick in „Änderungskopplung“: öffnet die erste Datei des Paars, mit Strg die zweite.</summary>
       procedure CouplingDblClick(Sender: TObject);
+      /// <summary>Enter in einer Liste wirkt wie ein Doppelklick.</summary>
       procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+      /// <summary>Kontextmenü: Einträge nur mit gültiger Auswahl, „Auswirkung“ nur mit Rückruf OnImpact.</summary>
       procedure MenuPopup(Sender: TObject);
+      /// <summary>Kontextmenü „Öffnen“.</summary>
       procedure MenuOpenClick(Sender: TObject);
+      /// <summary>Kontextmenü „Verlauf“: zeigt die Commits des gewählten Eintrags.</summary>
       procedure MenuHistoryClick(Sender: TObject);
+      /// <summary>Kontextmenü „Auswirkung“: reicht den gewählten Eintrag an OnImpact.</summary>
       procedure MenuImpactClick(Sender: TObject);
     end;
   private
     FParts: TParts;
     FHandlers: THandlers;
     FState: TState;
+    /// <summary>Setzt die Ebene (units oder methods), füllt die Listen und behält die Auswahl nach Namen.</summary>
     procedure SetLevelValue(const AValue: string);
   protected
     procedure CreateWnd; override;
@@ -136,22 +152,37 @@ type
     procedure ShowImpact(AEntry: Integer);
     /// <summary>Zeile für Zeile der Text einer Liste (für Tests und Bildschirmleser).</summary>
     function HotspotText: TArray<string>;
+    /// <summary>Zeilen der Liste „Änderungskopplung“ als Text (für Tests).</summary>
     function CouplingText: TArray<string>;
+    /// <summary>Zeilen der Liste „Verlauf“ als Text (für Tests).</summary>
     function HistoryText: TArray<string>;
+    /// <summary>Gezeigte Daten der letzten Antwort.</summary>
     property Model: TAtlasHotspotModel read FState.Model;
+    /// <summary>True, sobald Daten gezeigt werden.</summary>
     property HasModel: Boolean read FState.HasModel;
+    /// <summary>Blasendiagramm.</summary>
     property Chart: TAtlasHotspotChartView read FParts.Chart;
+    /// <summary>Reiter unter dem Diagramm.</summary>
     property Pages: TPageControl read FParts.Pages;
+    /// <summary>Knopf „Neu berechnen“.</summary>
     property RefreshButton: TButton read FParts.Refresh;
+    /// <summary>Knopf „Bericht speichern …“.</summary>
     property SaveButton: TButton read FParts.Save;
+    /// <summary>Filter nach Unit- oder Methodennamen.</summary>
     property Filter: TEdit read FParts.Filter;
+    /// <summary>Rangliste der Hotspots.</summary>
     property HotspotList: TListView read FParts.Hotspots;
+    /// <summary>Angabe über dem Verlauf.</summary>
     property HistoryInfo: TLabel read FParts.HistoryInfo;
+    /// <summary>Statuszeile.</summary>
     property StatusLabel: TLabel read FParts.Status;
+    /// <summary>Kontextmenü der Rangliste und des Diagramms.</summary>
     property Menu: TPopupMenu read FParts.Menu;
+    /// <summary>Gewählter Eintrag (Index, -1 = keiner).</summary>
     property Selected: Integer read FState.Selected;
     /// <summary>'unit' oder 'method'.</summary>
     property LevelValue: string read FState.LevelValue write SetLevelValue;
+    /// <summary>„Neu berechnen“ gedrückt.</summary>
     property OnRefresh: TProc read FHandlers.OnRefresh write FHandlers.OnRefresh;
     /// <summary>Gewählte Zieldatei (.html, .md oder .json).</summary>
     property OnSave: TProc<string> read FHandlers.OnSave write FHandlers.OnSave;

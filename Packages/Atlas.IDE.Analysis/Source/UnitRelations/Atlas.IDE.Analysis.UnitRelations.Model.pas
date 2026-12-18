@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Analysis.UnitRelations.Model;
-
-// Fenster „Unit-Beziehungen“ (#593), Kern ohne VCL und OTA:
-// - Parse liest die Antwort von atlas.unitRelations (Server:
-//   TUnitRelationsBuilder.ToJson samt "generation" und "depth") in
-//   Datensätze. Zeilen und Spalten bleiben 0-basiert wie im LSP, -1 = keine
-//   Fundstelle.
-// Die Daten stehen in Atlas.IDE.Analysis.UnitRelations.Contract, Filter und
-// Aufteilen der Listen in Atlas.IDE.Analysis.UnitRelations.Hosting.Lists.
-// - TAtlasUnitRelationsCommands baut die Argumente von atlas.unitRelations,
-//   atlas.server.moveUses und atlas.server.removeUses.
-// - TAtlasUnitRelationsCache merkt sich die letzten Antworten je Datei und
-//   Tiefe, damit ein Wechsel zurück sofort etwas zeigt; die Antwort des
-//   Servers folgt im Hintergrund.
+﻿/// <summary>Kern des Fensters „Unit-Beziehungen“ ohne VCL und OTA: Antwort lesen, Argumente bauen, Antworten
+/// merken.</summary>
+/// <remarks>
+/// Fenster „Unit-Beziehungen“ (#593), Kern ohne VCL und OTA:
+/// - Parse liest die Antwort von atlas.unitRelations (Server:
+///   TUnitRelationsBuilder.ToJson samt "generation" und "depth") in
+///   Datensätze. Zeilen und Spalten bleiben 0-basiert wie im LSP, -1 = keine
+///   Fundstelle.
+/// Die Daten stehen in Atlas.IDE.Analysis.UnitRelations.Contract, Filter und
+/// Aufteilen der Listen in Atlas.IDE.Analysis.UnitRelations.Hosting.Lists.
+/// - TAtlasUnitRelationsCommands baut die Argumente von atlas.unitRelations,
+///   atlas.server.moveUses und atlas.server.removeUses.
+/// - TAtlasUnitRelationsCache merkt sich die letzten Antworten je Datei und
+///   Tiefe, damit ein Wechsel zurück sofort etwas zeigt; die Antwort des
+///   Servers folgt im Hintergrund.</remarks>
+unit Atlas.IDE.Analysis.UnitRelations.Model;
 
 interface
 
@@ -47,13 +49,20 @@ type
   private
     FKeys: TList<string>;
     FAnswers: TDictionary<string, string>;
+    /// <summary>Schlüssel aus Dateiname (klein geschrieben) und Tiefe.</summary>
     class function KeyOf(const AFileName: string; AAllLevels: Boolean): string; static;
   public
+    /// <summary>Legt den leeren Speicher an.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Merkt die Antwort AJson zu Datei und Tiefe; über cCapacity fällt die älteste weg. Leere Angaben zählen
+    /// nicht.</summary>
     procedure Put(const AFileName: string; AAllLevels: Boolean; const AJson: string);
+    /// <summary>Gemerkte Antwort zu Datei und Tiefe; False ohne.</summary>
     function TryGet(const AFileName: string; AAllLevels: Boolean; out AJson: string): Boolean;
+    /// <summary>Vergisst alle Antworten.</summary>
     procedure Clear;
+    /// <summary>Anzahl der gemerkten Antworten.</summary>
     function Count: Integer;
   end;
 

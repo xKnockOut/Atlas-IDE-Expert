@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Analysis.UnitSplit.Contract;
-
-// Vertrag des Fensters „Unit aufteilen“ (#2154, Stufe 2): Gruppen, Deklarationen und uses aus der Antwort von
-// atlas.server.splitUnit, die Regeln für Änderungen des Benutzers (IAtlasUnitSplitProtocol) und die Dienste, die die
-// Shell hereinreicht. Das Fenster sieht nur diese Unit; IAtlasUnitSplitProtocol stellt die Shell bereit
-// (Atlas.IDE.Analysis.UnitSplit.Providers.Protocol).
+﻿/// <summary>Vertrag des Fensters „Unit aufteilen“: Gruppen, Deklarationen, uses, IAtlasUnitSplitProtocol und
+/// Dienste.</summary>
+/// <remarks>
+/// Vertrag des Fensters „Unit aufteilen“ (#2154, Stufe 2): Gruppen, Deklarationen und uses aus der Antwort von
+/// atlas.server.splitUnit, die Regeln für Änderungen des Benutzers (IAtlasUnitSplitProtocol) und die Dienste, die die
+/// Shell hereinreicht. Das Fenster sieht nur diese Unit; IAtlasUnitSplitProtocol stellt die Shell bereit
+/// (Atlas.IDE.Analysis.UnitSplit.Providers.Protocol).</remarks>
+unit Atlas.IDE.Analysis.UnitSplit.Contract;
 
 interface
 

@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Analysis.SymbolPath.Hosting.Texts;
-
-// Oberflächentexte des Moduls Analyse auf Deutsch und Englisch (#1455): Weg zwischen Symbolen (#1117). Die Sprache
-// bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher keine eigene
-// Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Oberflächentexte zum Weg zwischen Symbolen auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Moduls Analyse auf Deutsch und Englisch (#1455): Weg zwischen Symbolen (#1117). Die Sprache
+/// bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher keine eigene
+/// Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Analysis.SymbolPath.Hosting.Texts;
 
 interface
 
@@ -16,6 +17,7 @@ type
 
   TAtlasSymbolPathSearchTexts = class
   public
+    /// <summary>Text AId in der aktuellen Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasSymbolPathSearchTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasSymbolPathSearchTextId; const AArgs: array of const): string; static;
