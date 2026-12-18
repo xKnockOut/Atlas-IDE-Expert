@@ -1,10 +1,12 @@
-﻿unit Atlas.VersionControl.Repository.Internals.Text;
-
-// Hilfen für die Parser der Versionsverwaltung (#571): Pfade relativ zur
-// Wurzel der Arbeitskopie, Zeitangaben aus Git (Unix-Sekunden) und SVN
-// (ISO 8601) sowie ein kleiner XML-Leser für die Ausgabe von svn --xml.
-// Der XML-Leser kennt nur, was svn schreibt: Elemente mit Attributen, Text,
-// Entitäten, Kommentare und die XML-Deklaration; keine DTD, keine Namensräume.
+﻿/// <summary>Hilfen für die Parser der Versionsverwaltung: relative Pfade, Zeitangaben und ein kleiner XML-Leser für svn
+/// --xml.</summary>
+/// <remarks>
+/// Hilfen für die Parser der Versionsverwaltung (#571): Pfade relativ zur
+/// Wurzel der Arbeitskopie, Zeitangaben aus Git (Unix-Sekunden) und SVN
+/// (ISO 8601) sowie ein kleiner XML-Leser für die Ausgabe von svn --xml.
+/// Der XML-Leser kennt nur, was svn schreibt: Elemente mit Attributen, Text,
+/// Entitäten, Kommentare und die XML-Deklaration; keine DTD, keine Namensräume.</remarks>
+unit Atlas.VersionControl.Repository.Internals.Text;
 
 interface
 
@@ -28,28 +30,44 @@ type
     FEmpty: Boolean;
     FAttrNames: TArray<string>;
     FAttrValues: TArray<string>;
+    /// <summary>Überspringt Leerraum ab der aktuellen Stelle.</summary>
     procedure SkipSpaces;
+    /// <summary>Steht an der aktuellen Stelle das Zeichen AChar?</summary>
     function AtChar(AChar: Char): Boolean;
+    /// <summary>Liest den Namen eines Start- oder End-Tags; löst EAtlasVcsParse ohne Namen aus.</summary>
     procedure ReadTagName;
+    /// <summary>Liest den Namen eines Attributs bis Leerraum, "=" oder "&gt;".</summary>
     function ReadAttrName: string;
+    /// <summary>Liest "=" und den Wert in Anführungszeichen mit aufgelösten Entitäten; EAtlasVcsParse bei kaputtem
+    /// Wert.</summary>
     function ReadAttrValue(const AAttrName: string): string;
+    /// <summary>Liest ein Attribut samt Wert und merkt es für Attr.</summary>
     procedure ReadAttribute;
+    /// <summary>Liest ein Tag hinter "&lt;" samt Attributen und Kennzeichen für ein leeres Element.</summary>
     procedure ReadTag;
+    /// <summary>Setzt den aktuellen Knoten auf Text mit dem Wert AValue.</summary>
     procedure SetText(const AValue: string);
+    /// <summary>Liest Text bis zum nächsten "&lt;"; True, wenn er nicht nur aus Leerraum besteht.</summary>
     function ReadText: Boolean;
+    /// <summary>Stelle von AClose hinter AOpen; löst EAtlasVcsParse aus, wenn AWhat nicht geschlossen ist.</summary>
     function EndOf(const AOpen, AClose, AWhat: string): Integer;
+    /// <summary>Liest Markup ab "&lt;": überspringt Deklaration, Kommentar und DOCTYPE; True bei Tag oder CDATA als
+    /// Knoten.</summary>
     function ReadMarkup: Boolean;
   public
+    /// <summary>Leser für den XML-Text AText, vor dem ersten Knoten.</summary>
     constructor Create(const AText: string);
     /// <summary>Nächster Knoten; False am Ende. Löst EAtlasVcsParse bei kaputtem XML aus.</summary>
     function Next: Boolean;
     /// <summary>Attribut des aktuellen StartTag; '' ohne.</summary>
     function Attr(const AName: string): string;
+    /// <summary>Art des aktuellen Knotens.</summary>
     property Node: TAtlasVcsXmlNode read FNode;
     /// <summary>Name des Elements bei StartTag und EndTag.</summary>
     property Name: string read FName;
     /// <summary>Text mit aufgelösten Entitäten bei Text.</summary>
     property Value: string read FValue;
+    /// <summary>Aktueller StartTag ist ein leeres Element (&lt;a/&gt;); es folgt kein EndTag.</summary>
     property EmptyElement: Boolean read FEmpty;
   end;
 

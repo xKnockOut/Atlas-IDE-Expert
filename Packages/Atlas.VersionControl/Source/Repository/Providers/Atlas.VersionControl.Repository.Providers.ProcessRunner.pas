@@ -1,20 +1,21 @@
-﻿unit Atlas.VersionControl.Repository.Providers.ProcessRunner;
-
-// Startet git bzw. svn für die Versionsverwaltung (#571):
-//   - unsichtbar: CREATE_NO_WINDOW und SW_HIDE, kein Konsolenfenster blitzt auf
-//   - stdout und stderr über getrennte Pipes, gelesen mit PeekNamedPipe im
-//     Takt von 10 ms; so blockiert weder eine volle Pipe noch ein Enkelprozess,
-//     der die Pipe offen hält
-//   - Zeitlimit: danach wird der Prozess beendet (Outcome TimedOut)
-//   - Abbruch: endet der aufrufende Thread (TThread.Terminate, z. B.
-//     TAtlasBackgroundJobs.Stop) oder meldet ACancelled True (Entladen der IDE), wird
-//     der Prozess sofort beendet (Outcome Cancelled)
-//   - im Hauptthread abgelehnt (Outcome MainThread), außer der Aufrufer erlaubt
-//     es ausdrücklich (Server auf der Kommandozeile, Tests)
-// stdin ist NUL: svn und git fragen nie nach. Dazu bekommt jeder Prozess die
-// Umgebung der IDE mit GIT_TERMINAL_PROMPT=0 und GCM_INTERACTIVE=never
-// (#1287): Auch Git Credential Manager öffnet kein Fenster; fehlt die
-// Anmeldung, erkennt Atlas das am Fehler (Atlas.VersionControl.Repository.ServerAccess).
+﻿/// <summary>Startet git bzw. svn unter Windows unsichtbar mit getrennten Pipes, Zeitgrenze und Abbruch.</summary>
+/// <remarks>
+/// Startet git bzw. svn für die Versionsverwaltung (#571):
+///   - unsichtbar: CREATE_NO_WINDOW und SW_HIDE, kein Konsolenfenster blitzt auf
+///   - stdout und stderr über getrennte Pipes, gelesen mit PeekNamedPipe im
+///     Takt von 10 ms; so blockiert weder eine volle Pipe noch ein Enkelprozess,
+///     der die Pipe offen hält
+///   - Zeitlimit: danach wird der Prozess beendet (Outcome TimedOut)
+///   - Abbruch: endet der aufrufende Thread (TThread.Terminate, z. B.
+///     TAtlasBackgroundJobs.Stop) oder meldet ACancelled True (Entladen der IDE), wird
+///     der Prozess sofort beendet (Outcome Cancelled)
+///   - im Hauptthread abgelehnt (Outcome MainThread), außer der Aufrufer erlaubt
+///     es ausdrücklich (Server auf der Kommandozeile, Tests)
+/// stdin ist NUL: svn und git fragen nie nach. Dazu bekommt jeder Prozess die
+/// Umgebung der IDE mit GIT_TERMINAL_PROMPT=0 und GCM_INTERACTIVE=never
+/// (#1287): Auch Git Credential Manager öffnet kein Fenster; fehlt die
+/// Anmeldung, erkennt Atlas das am Fehler (Atlas.VersionControl.Repository.ServerAccess).</remarks>
+unit Atlas.VersionControl.Repository.Providers.ProcessRunner;
 
 interface
 
@@ -39,6 +40,7 @@ type
     /// <summary>AAllowMainThread: Hauptthread erlauben (Kommandozeile, Tests). ACancelled: zusätzlicher
     /// Abbruch, z. B. TAtlasShutdown.Signalled; nil = keiner.</summary>
     constructor Create(AAllowMainThread: Boolean; const ACancelled: TFunc<Boolean>); overload;
+    /// <inheritdoc/>
     function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
       ATimeoutMs: Cardinal): TAtlasVcsRunResult;
   end;

@@ -1,35 +1,36 @@
-﻿unit Atlas.VersionControl.Repository.Internals.GitParser;
-
-// Liest die Ausgaben von git für die Versionsverwaltung (#571):
-//   git status --porcelain=v2 --branch -z      Branch, Commit, verfolgter Branch,
-//                                              Vorsprung/Rückstand, Änderungen
-//   git blame --porcelain                      Zeilenherkunft
-// Für nicht gesicherte Arbeit (#762), Felder durch NUL, Einträge durch LF:
-//   git for-each-ref --format=<BranchFormat> refs/heads    lokale Branches
-//   git stash list --format=<StashFormat>                  Stashes
-//   git log --format=<LogFormat> …                         Commits
-//   git diff --name-status -z <a> <b>                      geänderte Dateien
-//   git remote                                             Remotes
-// Für eingehende Commits (#755):
-//   git log --format=<IncomingFormat> --name-only -z …     Commits mit Dateien
-//   Jeder Commit beginnt mit RS (#$1E), danach Hash, Zeit, Autor und Betreff
-//   je mit NUL abgeschlossen, dann LF und die Dateien je mit NUL.
-// Für die Issues der Zeilenhistorie (#1275), Felder durch US (#$1F), weil
-// Nachrichten Zeilenenden enthalten:
-//   git log --format=<LineLogFormat> -L<a>,<b>:<Pfad>   Commits eines Bereichs
-//   Jeder Commit beginnt mit RS, danach Hash, Autor, Zeit und ganze Nachricht
-//   je mit US abgeschlossen, dann der Unterschied des Bereichs.
-//   git log --no-walk=unsorted --format=<MessageFormat> <Commits>
-//   Jeder Commit beginnt mit RS, danach Hash, US und die ganze Nachricht.
-// Für die Entwicklung zu einem Issue (#1269):
-//   git log --all --format=<HistoryFormat> --name-status -z …   Commits mit
-//   ganzer Nachricht und Dateien: RS, Hash, Zeit, Autor, Nachricht je mit NUL,
-//   dann Paare aus Art und Pfad je mit NUL (vor der ersten Art ein LF).
-//   git for-each-ref --format=<RefFormat> refs/heads refs/remotes   Branches
-//   git rev-list --left-right --count <Basis>...<Branch>   "Rückstand TAB Vorsprung"
-// Mit -z trennt git die Einträge durch NUL und schreibt Pfade unverändert
-// (UTF-8, ohne Anführungszeichen); bei Umbenennungen folgt der alte Pfad als
-// eigener Eintrag. Pfade sind relativ zur Wurzel, weil git dort läuft.
+﻿/// <summary>Liest die Ausgaben von git (status, blame, log, branch und weitere) für die Versionsverwaltung.</summary>
+/// <remarks>
+/// Liest die Ausgaben von git für die Versionsverwaltung (#571):
+///   git status --porcelain=v2 --branch -z      Branch, Commit, verfolgter Branch,
+///                                              Vorsprung/Rückstand, Änderungen
+///   git blame --porcelain                      Zeilenherkunft
+/// Für nicht gesicherte Arbeit (#762), Felder durch NUL, Einträge durch LF:
+///   git for-each-ref --format=&lt;BranchFormat&gt; refs/heads    lokale Branches
+///   git stash list --format=&lt;StashFormat&gt;                  Stashes
+///   git log --format=&lt;LogFormat&gt; …                         Commits
+///   git diff --name-status -z &lt;a&gt; &lt;b&gt;                      geänderte Dateien
+///   git remote                                             Remotes
+/// Für eingehende Commits (#755):
+///   git log --format=&lt;IncomingFormat&gt; --name-only -z …     Commits mit Dateien
+///   Jeder Commit beginnt mit RS (#$1E), danach Hash, Zeit, Autor und Betreff
+///   je mit NUL abgeschlossen, dann LF und die Dateien je mit NUL.
+/// Für die Issues der Zeilenhistorie (#1275), Felder durch US (#$1F), weil
+/// Nachrichten Zeilenenden enthalten:
+///   git log --format=&lt;LineLogFormat&gt; -L&lt;a&gt;,&lt;b&gt;:&lt;Pfad&gt;   Commits eines Bereichs
+///   Jeder Commit beginnt mit RS, danach Hash, Autor, Zeit und ganze Nachricht
+///   je mit US abgeschlossen, dann der Unterschied des Bereichs.
+///   git log --no-walk=unsorted --format=&lt;MessageFormat&gt; &lt;Commits&gt;
+///   Jeder Commit beginnt mit RS, danach Hash, US und die ganze Nachricht.
+/// Für die Entwicklung zu einem Issue (#1269):
+///   git log --all --format=&lt;HistoryFormat&gt; --name-status -z …   Commits mit
+///   ganzer Nachricht und Dateien: RS, Hash, Zeit, Autor, Nachricht je mit NUL,
+///   dann Paare aus Art und Pfad je mit NUL (vor der ersten Art ein LF).
+///   git for-each-ref --format=&lt;RefFormat&gt; refs/heads refs/remotes   Branches
+///   git rev-list --left-right --count &lt;Basis&gt;...&lt;Branch&gt;   "Rückstand TAB Vorsprung"
+/// Mit -z trennt git die Einträge durch NUL und schreibt Pfade unverändert
+/// (UTF-8, ohne Anführungszeichen); bei Umbenennungen folgt der alte Pfad als
+/// eigener Eintrag. Pfade sind relativ zur Wurzel, weil git dort läuft.</remarks>
+unit Atlas.VersionControl.Repository.Internals.GitParser;
 
 interface
 

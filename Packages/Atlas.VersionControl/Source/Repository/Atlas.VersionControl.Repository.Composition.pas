@@ -1,15 +1,17 @@
-﻿unit Atlas.VersionControl.Repository.Composition;
-
-// Auswahl der Umsetzung (#571): automatisch nach gefundener Arbeitskopie und
-// nach vcs.provider (auto/git/svn/off).
-//   - off: leere Umsetzung (Disabled)
-//   - keine Arbeitskopie: leere Umsetzung (NoWorkingCopy)
-//   - Arbeitskopie, aber git bzw. svn fehlt: leere Umsetzung (ToolMissing);
-//     TAtlasVcsNotices meldet das einmal je Sitzung und Art, Atlas arbeitet
-//     ohne diese Versionsverwaltung weiter
-//   - sonst Git bzw. SVN über die Kommandozeile
-// Open selbst startet keinen Prozess; es prüft nur Dateien (Arbeitskopie,
-// Programm in PATH) und darf deshalb auch im Hauptthread laufen.
+﻿/// <summary>Auswahl der Umsetzung der Versionsverwaltung nach gefundener Arbeitskopie und vcs.provider, samt einmaliger
+/// Meldungen.</summary>
+/// <remarks>
+/// Auswahl der Umsetzung (#571): automatisch nach gefundener Arbeitskopie und
+/// nach vcs.provider (auto/git/svn/off).
+///   - off: leere Umsetzung (Disabled)
+///   - keine Arbeitskopie: leere Umsetzung (NoWorkingCopy)
+///   - Arbeitskopie, aber git bzw. svn fehlt: leere Umsetzung (ToolMissing);
+///     TAtlasVcsNotices meldet das einmal je Sitzung und Art, Atlas arbeitet
+///     ohne diese Versionsverwaltung weiter
+///   - sonst Git bzw. SVN über die Kommandozeile
+/// Open selbst startet keinen Prozess; es prüft nur Dateien (Arbeitskopie,
+/// Programm in PATH) und darf deshalb auch im Hauptthread laufen.</remarks>
+unit Atlas.VersionControl.Repository.Composition;
 
 interface
 
@@ -28,13 +30,16 @@ type
     FReported: array[TAtlasVcsKind] of Boolean;
     FOnToolMissing: TProc<TAtlasVcsKind>;
   public
+    /// <summary>Legt die Sperre für die Meldungen an.</summary>
     class constructor Create;
+    /// <summary>Vergisst OnToolMissing und gibt die Sperre frei.</summary>
     class destructor Destroy;
     /// <summary>git bzw. svn fehlt: ruft OnToolMissing beim ersten Mal je Art, aus dem aufrufenden Thread;
     /// True, wenn es diesmal gemeldet wurde.</summary>
     class function ToolMissing(AKind: TAtlasVcsKind): Boolean; static;
     /// <summary>Für Tests und nach dem Entladen: wieder melden.</summary>
     class procedure Reset; static;
+    /// <summary>Meldung „git bzw. svn fehlt“; ToolMissing ruft sie einmal je Art; nil = keine.</summary>
     class property OnToolMissing: TProc<TAtlasVcsKind> read FOnToolMissing write FOnToolMissing;
   end;
 

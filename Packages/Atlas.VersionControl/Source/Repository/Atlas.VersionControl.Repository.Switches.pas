@@ -1,11 +1,13 @@
-﻿unit Atlas.VersionControl.Repository.Switches;
-
-// Wechsel erkennen (#571): Branch-Wechsel (git checkout/switch, svn switch)
-// und neue Revision (Commit, Pull, svn update). TAtlasVcsWatch merkt sich den
-// letzten Stand einer Arbeitskopie; Check fragt git bzw. svn nur, wenn sich
-// die billige Marke aus den Verwaltungsdateien (ChangeMarker) geändert hat.
-// Check startet dann einen Prozess und gehört in einen Hintergrund-Thread;
-// eine Instanz ist nicht für mehrere Threads gleichzeitig gedacht.
+﻿/// <summary>Wechsel erkennen: Branch-Wechsel und neue Revision einer Arbeitskopie, mit billiger Marke vor der
+/// Abfrage.</summary>
+/// <remarks>
+/// Wechsel erkennen (#571): Branch-Wechsel (git checkout/switch, svn switch)
+/// und neue Revision (Commit, Pull, svn update). TAtlasVcsWatch merkt sich den
+/// letzten Stand einer Arbeitskopie; Check fragt git bzw. svn nur, wenn sich
+/// die billige Marke aus den Verwaltungsdateien (ChangeMarker) geändert hat.
+/// Check startet dann einen Prozess und gehört in einen Hintergrund-Thread;
+/// eine Instanz ist nicht für mehrere Threads gleichzeitig gedacht.</remarks>
+unit Atlas.VersionControl.Repository.Switches;
 
 interface
 
@@ -27,13 +29,16 @@ type
     FHead: TAtlasVcsHead;
     FKnown: Boolean;
   public
+    /// <summary>Beobachtet die Arbeitskopie hinter AVcs; der Stand ist bis zum ersten Check unbekannt.</summary>
     constructor Create(const AVcs: IAtlasVersionControl);
     /// <summary>Erster Aufruf merkt den Stand und liefert None. Danach: None ohne Wechsel oder wenn git bzw.
     /// svn nicht antwortet (der alte Stand bleibt), sonst die Art des Wechsels.</summary>
     function Check: TAtlasVcsSwitch;
     /// <summary>Zuletzt bekannter Stand; leer vor dem ersten erfolgreichen Check.</summary>
     property Head: TAtlasVcsHead read FHead;
+    /// <summary>Ein Stand ist bekannt: Check hat schon einmal erfolgreich gefragt.</summary>
     property Known: Boolean read FKnown;
+    /// <summary>Die beobachtete Versionsverwaltung.</summary>
     property Vcs: IAtlasVersionControl read FVcs;
   end;
 

@@ -1,22 +1,24 @@
-﻿unit Atlas.VersionControl.Repository.WorkingCopies;
-
-// Arbeitskopien eines Projekts samt Externals bzw. Submodulen (#1292), ohne
-// VCL. Kommen die Packages einer Gruppe über svn:externals, ist jeder
-// External-Ordner eine eigene Arbeitskopie mit eigenem Pfad und eigener
-// Revision; die Tabelle „Arbeitskopien“ zeigt sie zusammen:
-//   Kasse              ^/Kasse/branches/KASSE-42   r48231          2
-//   └ Packages\Basis   ^/Packages/Basis/trunk      r48190 · fest   0
-// Collect liest ohne Server: Kopf der Wurzel, svn:externals (Parser aus
-// #1291) und svn status --xml (je External ein eigener target-Abschnitt,
-// Einträge mit item="external" nennen auch verschachtelte Externals); Git
-// liest git submodule status. FillRevision holt danach je Zeile die Revision
-// (svnversion), damit sich die Tabelle zeilenweise füllt. „Neu auf dem
-// Server“ zählt CheckServer nur auf Klick (svn log). Pin schreibt die Zeile
-// eines Externals im definierenden Ordner auf die Revision der
-// External-Arbeitskopie fest (propset, ohne Commit). Folders liefert nur die
-// Ordner (ohne svn:externals) und Split teilt Änderungen der Wurzel auf sie
-// auf („Nicht gesichert“, #762).
-// Nur im Plugin (nicht im Server), wie BranchPlan.
+﻿/// <summary>Arbeitskopien eines Projekts samt Externals bzw. Submodulen als Zeilen der Tabelle „Arbeitskopien“, ohne
+/// VCL.</summary>
+/// <remarks>
+/// Arbeitskopien eines Projekts samt Externals bzw. Submodulen (#1292), ohne
+/// VCL. Kommen die Packages einer Gruppe über svn:externals, ist jeder
+/// External-Ordner eine eigene Arbeitskopie mit eigenem Pfad und eigener
+/// Revision; die Tabelle „Arbeitskopien“ zeigt sie zusammen:
+///   Kasse              ^/Kasse/branches/KASSE-42   r48231          2
+///   └ Packages\Basis   ^/Packages/Basis/trunk      r48190 · fest   0
+/// Collect liest ohne Server: Kopf der Wurzel, svn:externals (Parser aus
+/// #1291) und svn status --xml (je External ein eigener target-Abschnitt,
+/// Einträge mit item="external" nennen auch verschachtelte Externals); Git
+/// liest git submodule status. FillRevision holt danach je Zeile die Revision
+/// (svnversion), damit sich die Tabelle zeilenweise füllt. „Neu auf dem
+/// Server“ zählt CheckServer nur auf Klick (svn log). Pin schreibt die Zeile
+/// eines Externals im definierenden Ordner auf die Revision der
+/// External-Arbeitskopie fest (propset, ohne Commit). Folders liefert nur die
+/// Ordner (ohne svn:externals) und Split teilt Änderungen der Wurzel auf sie
+/// auf („Nicht gesichert“, #762).
+/// Nur im Plugin (nicht im Server), wie BranchPlan.</remarks>
+unit Atlas.VersionControl.Repository.WorkingCopies;
 
 interface
 
@@ -60,6 +62,8 @@ type
     Outcome: TAtlasVcsOutcome;
     /// <summary>Revision schon abgefragt (FillRevision).</summary>
     Loaded: Boolean;
+    /// <summary>Zeile der Art AKind für APath relativ zu ARoot ('' = Wurzel); Zählungen und ExternalIndex -1, Outcome
+    /// Ok.</summary>
     class function Make(AKind: TAtlasVcsWorkingCopyKind; const ARoot, APath: string): TAtlasVcsWorkingCopyRow;
       static;
     /// <summary>Ordner mit "\" ("Packages\Basis"); bei der Wurzel AName.</summary>
@@ -76,6 +80,7 @@ type
     /// <summary>SVN: Zeilen und Definitionen aus svn:externals (für Pin).</summary>
     Externals: TArray<TAtlasVcsSvnExternal>;
     Definitions: TArray<TAtlasVcsSvnExternalDefinition>;
+    /// <summary>Leere Liste ohne Zeilen, Outcome NoWorkingCopy.</summary>
     class function Empty: TAtlasVcsWorkingCopyList; static;
     /// <summary>Mehr als eine Arbeitskopie: die Tabelle lohnt sich.</summary>
     function Several: Boolean;

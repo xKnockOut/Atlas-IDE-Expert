@@ -1,13 +1,15 @@
-﻿unit Atlas.VersionControl.Repository.BranchNames;
-
-// Branch-Namen ohne VCL, Open Tools API und Netz (#1455):
-// Gültigkeit nach git check-ref-format und die
-// Basen eines neuen Branchs. Liegt in Base, weil „Branch anlegen“ (#1288,
-// Versionsverwaltung) beides braucht, auch ohne das Modul Tracker; „Beginnen“
-// (#765) im Tracker nutzt dieselben Regeln.
-// - Basen (#1286): issues.branchBase, sonst der Hauptbranch des Projekts
-//   (vcs.projects bzw. Abschnitt vcs der .atlas), sonst geraten (Git main,
-//   dann master; SVN trunk).
+﻿/// <summary>Branch-Namen ohne VCL, Open Tools API und Netz: Gültigkeit nach git check-ref-format und Basen eines neuen
+/// Branchs.</summary>
+/// <remarks>
+/// Branch-Namen ohne VCL, Open Tools API und Netz (#1455):
+/// Gültigkeit nach git check-ref-format und die
+/// Basen eines neuen Branchs. Liegt in Base, weil „Branch anlegen“ (#1288,
+/// Versionsverwaltung) beides braucht, auch ohne das Modul Tracker; „Beginnen“
+/// (#765) im Tracker nutzt dieselben Regeln.
+/// - Basen (#1286): issues.branchBase, sonst der Hauptbranch des Projekts
+///   (vcs.projects bzw. Abschnitt vcs der .atlas), sonst geraten (Git main,
+///   dann master; SVN trunk).</remarks>
+unit Atlas.VersionControl.Repository.BranchNames;
 
 interface
 

@@ -1,14 +1,16 @@
-﻿unit Atlas.VersionControl.GitDir.Files;
-
-// Dateien, die Atlas im Git-Verzeichnis einer Arbeitskopie ablegt (#3092), ohne VCL und Open Tools API: der
-// Commit-Präfix für den Hook (Atlas.VersionControl.GitDir.CommitPrefix) und das begonnene Issue für
-// KI-Assistenten (Atlas.VersionControl.GitDir.CurrentIssue). Das Plugin schreibt sie (Modul Tracker), der Server
-// liest sie (prepare_commit, get_current_issue). Beide Seiten bilden den Pfad und lesen den Text hier, damit eine
-// Änderung am Format beide erreicht. <gitdir> ist bei Worktrees der eigene Ordner des Worktrees.
-// - Gelesen wird UTF-8 mit übergangenem BOM (TTextEncodingProbe.DecodeUtf8). Das Plugin liest die Bytes über
-//   den Dateizugriff seines Moduls, der nach dem Abmelden nichts mehr erreicht.
-// - Read liest direkt von der Platte, für Hosts ohne eigenen Dateizugriff (Server). Eine fehlende, gesperrte, zu
-//   große oder nicht als UTF-8 lesbare Datei gilt als leer.
+﻿/// <summary>Dateien, die Atlas im Git-Verzeichnis einer Arbeitskopie ablegt: Commit-Präfix und begonnenes
+/// Issue.</summary>
+/// <remarks>
+/// Dateien, die Atlas im Git-Verzeichnis einer Arbeitskopie ablegt (#3092), ohne VCL und Open Tools API: der
+/// Commit-Präfix für den Hook (Atlas.VersionControl.GitDir.CommitPrefix) und das begonnene Issue für
+/// KI-Assistenten (Atlas.VersionControl.GitDir.CurrentIssue). Das Plugin schreibt sie (Modul Tracker), der Server
+/// liest sie (prepare_commit, get_current_issue). Beide Seiten bilden den Pfad und lesen den Text hier, damit eine
+/// Änderung am Format beide erreicht. &lt;gitdir&gt; ist bei Worktrees der eigene Ordner des Worktrees.
+/// - Gelesen wird UTF-8 mit übergangenem BOM (TTextEncodingProbe.DecodeUtf8). Das Plugin liest die Bytes über
+///   den Dateizugriff seines Moduls, der nach dem Abmelden nichts mehr erreicht.
+/// - Read liest direkt von der Platte, für Hosts ohne eigenen Dateizugriff (Server). Eine fehlende, gesperrte, zu
+///   große oder nicht als UTF-8 lesbare Datei gilt als leer.</remarks>
+unit Atlas.VersionControl.GitDir.Files;
 
 interface
 

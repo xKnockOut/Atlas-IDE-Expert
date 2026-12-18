@@ -1,69 +1,70 @@
-﻿unit Atlas.VersionControl.Repository.Providers.Svn;
-
-// SVN über die Kommandozeile svn (#571; TortoiseSVN mit
-// Kommandozeilenwerkzeugen genügt). Dieselbe Umsetzung nutzt der Server für
-// --changed mit SVN (#276, Core.VersionControlChanges). Jeder Aufruf läuft in der Wurzel
-// der Arbeitskopie mit --non-interactive (nie eine Rückfrage nach Kennwort
-// oder Zertifikat) und, wo möglich, --xml (UTF-8 unabhängig von der Konsole).
-// Befehle; alle lesen nur die Arbeitskopie, keiner spricht mit dem Server:
-//   Head      info --xml
-//   Changes   status --xml
-//   FileAt    cat -r <Revision> <Pfad>      (Revision '' = BASE)
-//   Blame     blame --xml <Pfad>            (Blame spricht mit dem Server)
-// Nicht gesicherte Arbeit (IAtlasVcsLocalWork, #762): SVN kennt weder lokale
-// Commits noch Stashes oder lokale Branches; was nicht übertragen ist, sind
-// die geänderten Dateien (Changes). Branches, Stashes, Remotes und Outgoing
-// liefern deshalb ohne Prozess Ok mit leerer Liste, ChangesIn und Push Failed.
-// Eingehende Commits (IAtlasVcsIncoming, #755): SVN hält keinen lokalen
-// Stand des Servers; Resolve liefert '', Incoming eine leere Liste, Fetch tut
-// nichts (alle Ok ohne Prozess).
-// Holen (IAtlasVcsUpdate, #764): Pull = update . (spricht mit dem Server).
-// Branch für ein Issue (IAtlasVcsBranching, #765), alle mit dem Server:
-//   BranchExists   info ^/branches/<Name>@
-//   ServerRevision info --show-item revision --non-interactive ^/<Pfad>@
-//   RunStep        Schritte aus Atlas.VersionControl.Repository.BranchPlan (#1288), z. B.
-//                  copy ^/<Basis>@<Revision> ^/branches/<Name>@ --parents -m <Nachricht>
-//                  und switch ^/branches/<Name>@ .
-//   SwitchBranch   switch ^/branches/<Name>@ .
-// Gesamt-Checkout (#3410, Wurzel ohne Layout wie ^/ oder ^/Kasse mit trunk
-// und branches darunter): Mit dem gefragten Ordner (Scope) gelten Ort,
-// RepositoryPath und die Schritte dem Branch-Ordner, in dem er liegt
-// (info --show-item relative-url <Scope>, z. B. ^/trunk/Src → …\trunk);
-// switch läuft dann dort, nie an der Wurzel.
-// Seit #1290 mit Optionen (vcs.branch.svn.*): BranchExists und SwitchBranch
-// suchen am selben Ort, an dem der Plan anlegt (TAtlasSvnLayout, Vorgabe
-// {projektwurzel}/branches/<Name>); die Projektwurzel kommt aus
-// info --show-item relative-url (ohne Server). Schritte mit Long (switch,
-// checkout) laufen mit dem langen Zeitlimit.
-// IAtlasVcsSvnWorkingCopy: WorkingRevisions = svnversion . bzw. svnversion
-// <Ordner> (Programm neben svn, ohne Server); ExternalsXml (#1291) =
-// propget svn:externals --xml -R ., RepositoryRoot = info --show-item
-// repos-root-url ., ToolVersion = --version --quiet. RunStep schreibt vor
-// einem Schritt mit InputFile dessen Inhalt (UTF-8 ohne BOM, LF), etwa für
-// propset svn:externals -F.
-// IAtlasVcsSvnExternals (#1292): StatusXml = status --xml . (samt Externals),
-// Update = update . [--ignore-externals] (Pull = Update(False)),
-// CommitsSince = log -q --xml -r HEAD:<Rev> ^/<Pfad>@HEAD (Server; gezählt
-// werden Einträge nach <Rev>), SetExternals = propset svn:externals -F
-// <Temp-Datei> <Ordner> (nur Arbeitskopie).
-// Ohne Server: HasExternals propget svn:externals -R . (nicht leer = ja),
-// RepositoryPath info --show-item relative-url . (ohne "^/"),
-// RemoteBranchExists und HookFolders ohne Prozess (Ok mit False bzw. '').
-// Issues der Zeilenhistorie (IAtlasVcsLineHistory, #1275), mit dem Server:
-//   Messages     log --xml -c <r1,r2,…> <Pfad>@        (je 100 Revisionen ein Aufruf)
-//   LineHistory  log --xml -l N <Pfad>@ und log --diff -l N <Pfad>@, dann
-//                rückwärts verfolgt (Atlas.VersionControl.Repository.Internals.LineTrace). Statt
-//                je Revision „svn blame -r“ reichen so zwei Aufrufe für N
-//                Revisionen; 200 Revisionen bleiben weit unter 5 s.
-// Entwicklung zu einem Issue (IAtlasVcsHistory, #1269), alle mit dem Server:
-//   SearchLog    info --xml . (Pfad der Arbeitskopie), dann
-//                log --xml -v --search <Text> -l N ^/ (ganzes Repository,
-//                damit auch Commits in Branches gefunden werden)
-//   AllBranches  info --xml . (aktueller Branch), list --xml ^/branches
-//   Distance     ohne Prozess Ok mit -1 (SVN kennt keinen Vorsprung)
-//   ContentOf    cat ^/<Pfad>@<Revision> bzw. @<Revision − 1>
-// ChangeMarker: Zeitstempel und Größe von .svn/wc.db; svn update und
-// svn switch schreiben die Datenbank.
+﻿/// <summary>Umsetzung der Versionsverwaltung für SVN über die Kommandozeile svn.</summary>
+/// <remarks>
+/// SVN über die Kommandozeile svn (#571; TortoiseSVN mit
+/// Kommandozeilenwerkzeugen genügt). Dieselbe Umsetzung nutzt der Server für
+/// --changed mit SVN (#276, Core.VersionControlChanges). Jeder Aufruf läuft in der Wurzel
+/// der Arbeitskopie mit --non-interactive (nie eine Rückfrage nach Kennwort
+/// oder Zertifikat) und, wo möglich, --xml (UTF-8 unabhängig von der Konsole).
+/// Befehle; alle lesen nur die Arbeitskopie, keiner spricht mit dem Server:
+///   Head      info --xml
+///   Changes   status --xml
+///   FileAt    cat -r &lt;Revision&gt; &lt;Pfad&gt;      (Revision '' = BASE)
+///   Blame     blame --xml &lt;Pfad&gt;            (Blame spricht mit dem Server)
+/// Nicht gesicherte Arbeit (IAtlasVcsLocalWork, #762): SVN kennt weder lokale
+/// Commits noch Stashes oder lokale Branches; was nicht übertragen ist, sind
+/// die geänderten Dateien (Changes). Branches, Stashes, Remotes und Outgoing
+/// liefern deshalb ohne Prozess Ok mit leerer Liste, ChangesIn und Push Failed.
+/// Eingehende Commits (IAtlasVcsIncoming, #755): SVN hält keinen lokalen
+/// Stand des Servers; Resolve liefert '', Incoming eine leere Liste, Fetch tut
+/// nichts (alle Ok ohne Prozess).
+/// Holen (IAtlasVcsUpdate, #764): Pull = update . (spricht mit dem Server).
+/// Branch für ein Issue (IAtlasVcsBranching, #765), alle mit dem Server:
+///   BranchExists   info ^/branches/&lt;Name&gt;@
+///   ServerRevision info --show-item revision --non-interactive ^/&lt;Pfad&gt;@
+///   RunStep        Schritte aus Atlas.VersionControl.Repository.BranchPlan (#1288), z. B.
+///                  copy ^/&lt;Basis&gt;@&lt;Revision&gt; ^/branches/&lt;Name&gt;@ --parents -m &lt;Nachricht&gt;
+///                  und switch ^/branches/&lt;Name&gt;@ .
+///   SwitchBranch   switch ^/branches/&lt;Name&gt;@ .
+/// Gesamt-Checkout (#3410, Wurzel ohne Layout wie ^/ oder ^/Kasse mit trunk
+/// und branches darunter): Mit dem gefragten Ordner (Scope) gelten Ort,
+/// RepositoryPath und die Schritte dem Branch-Ordner, in dem er liegt
+/// (info --show-item relative-url &lt;Scope&gt;, z. B. ^/trunk/Src → …\trunk);
+/// switch läuft dann dort, nie an der Wurzel.
+/// Seit #1290 mit Optionen (vcs.branch.svn.*): BranchExists und SwitchBranch
+/// suchen am selben Ort, an dem der Plan anlegt (TAtlasSvnLayout, Vorgabe
+/// {projektwurzel}/branches/&lt;Name&gt;); die Projektwurzel kommt aus
+/// info --show-item relative-url (ohne Server). Schritte mit Long (switch,
+/// checkout) laufen mit dem langen Zeitlimit.
+/// IAtlasVcsSvnWorkingCopy: WorkingRevisions = svnversion . bzw. svnversion
+/// &lt;Ordner&gt; (Programm neben svn, ohne Server); ExternalsXml (#1291) =
+/// propget svn:externals --xml -R ., RepositoryRoot = info --show-item
+/// repos-root-url ., ToolVersion = --version --quiet. RunStep schreibt vor
+/// einem Schritt mit InputFile dessen Inhalt (UTF-8 ohne BOM, LF), etwa für
+/// propset svn:externals -F.
+/// IAtlasVcsSvnExternals (#1292): StatusXml = status --xml . (samt Externals),
+/// Update = update . [--ignore-externals] (Pull = Update(False)),
+/// CommitsSince = log -q --xml -r HEAD:&lt;Rev&gt; ^/&lt;Pfad&gt;@HEAD (Server; gezählt
+/// werden Einträge nach &lt;Rev&gt;), SetExternals = propset svn:externals -F
+/// &lt;Temp-Datei&gt; &lt;Ordner&gt; (nur Arbeitskopie).
+/// Ohne Server: HasExternals propget svn:externals -R . (nicht leer = ja),
+/// RepositoryPath info --show-item relative-url . (ohne "^/"),
+/// RemoteBranchExists und HookFolders ohne Prozess (Ok mit False bzw. '').
+/// Issues der Zeilenhistorie (IAtlasVcsLineHistory, #1275), mit dem Server:
+///   Messages     log --xml -c &lt;r1,r2,…&gt; &lt;Pfad&gt;@        (je 100 Revisionen ein Aufruf)
+///   LineHistory  log --xml -l N &lt;Pfad&gt;@ und log --diff -l N &lt;Pfad&gt;@, dann
+///                rückwärts verfolgt (Atlas.VersionControl.Repository.Internals.LineTrace). Statt
+///                je Revision „svn blame -r“ reichen so zwei Aufrufe für N
+///                Revisionen; 200 Revisionen bleiben weit unter 5 s.
+/// Entwicklung zu einem Issue (IAtlasVcsHistory, #1269), alle mit dem Server:
+///   SearchLog    info --xml . (Pfad der Arbeitskopie), dann
+///                log --xml -v --search &lt;Text&gt; -l N ^/ (ganzes Repository,
+///                damit auch Commits in Branches gefunden werden)
+///   AllBranches  info --xml . (aktueller Branch), list --xml ^/branches
+///   Distance     ohne Prozess Ok mit -1 (SVN kennt keinen Vorsprung)
+///   ContentOf    cat ^/&lt;Pfad&gt;@&lt;Revision&gt; bzw. @&lt;Revision − 1&gt;
+/// ChangeMarker: Zeitstempel und Größe von .svn/wc.db; svn update und
+/// svn switch schreiben die Datenbank.</remarks>
+unit Atlas.VersionControl.Repository.Providers.Svn;
 
 interface
 
@@ -81,8 +82,10 @@ type
     FRoot: string;
     FRunner: IAtlasVcsRunner;
     FCommand: TAtlasVcsCommand;
+    /// <summary>svn mit --non-interactive in der Wurzel.</summary>
     function Svn(const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
   public
+    /// <summary>Teil des Ganzen AController mit dessen Wurzel, Aufrufer und Befehl (gehört dem Ganzen).</summary>
     constructor Create(const AController: IInterface; const ARoot: string; const ARunner: IAtlasVcsRunner;
       ACommand: TAtlasVcsCommand);
     /// <summary>Schritt eines Plans ausführen (IAtlasVcsBranching.RunStep).</summary>
@@ -95,15 +98,24 @@ type
   TAtlasSvnWorkingCopyPart = class(TAtlasSvnPart, IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals)
   public
     { IAtlasVcsSvnWorkingCopy }
+    /// <inheritdoc/>
     function WorkingRevisions(out AText: string): TAtlasVcsOutcome; overload;
+    /// <inheritdoc/>
     function WorkingRevisions(const AFolder: string; out AText: string): TAtlasVcsOutcome; overload;
+    /// <inheritdoc/>
     function ExternalsXml(out AText: string): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function RepositoryRoot(out AUrl: string): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function ToolVersion(out AVersion: string): TAtlasVcsOutcome;
     { IAtlasVcsSvnExternals }
+    /// <inheritdoc/>
     function StatusXml(out AText: string): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Update(AIgnoreExternals: Boolean): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function CommitsSince(const APath, ARevision: string; out ACount: Integer): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function SetExternals(const AOwner, AText: string): TAtlasVcsOutcome;
   end;
 
@@ -113,20 +125,28 @@ type
     /// <summary>Höchstens so viele Revisionen je Aufruf von Messages.</summary>
     cMessageBatch = 100;
   private
+    /// <summary>Relative URL der Arbeitskopie im Repository (svn info --xml, etwa "^/trunk"); Failed bei unlesbarer
+    /// Ausgabe.</summary>
     function Info(out ARelativeUrl: string): TAtlasVcsOutcome;
     /// <summary>svn log --xml und svn log --diff für den Zeilenverlauf.</summary>
     function ReadLineLog(const ARelative, ALimit: string; out ALog: TArray<TAtlasVcsLineCommit>;
       out ADiffs: TArray<TAtlasSvnLogDiff>): TAtlasVcsOutcome;
   public
     { IAtlasVcsLineHistory }
+    /// <inheritdoc/>
     function Messages(const AFileName: string; const ARevisions: TArray<string>;
       out AMessages: TArray<TAtlasVcsRevisionMessage>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function LineHistory(const AFileName: string; AFirstLine, ALastLine, AMaxRevisions: Integer;
       out ACommits: TArray<TAtlasVcsLineCommit>): TAtlasVcsOutcome;
     { IAtlasVcsHistory }
+    /// <inheritdoc/>
     function SearchLog(const AText: string; AMax: Integer; out AEntries: TArray<TAtlasVcsLogEntry>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function AllBranches(out ABranches: TArray<TAtlasVcsRef>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Distance(const ABranch, ABase: string; out AAhead, ABehind: Integer): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function ContentOf(const ARevision: string; const AFile: TAtlasVcsLogFile; ABefore: Boolean;
       out AContent: TBytes): TAtlasVcsOutcome;
   end;
@@ -147,6 +167,7 @@ type
     /// <summary>Gefragter Ordner unter der Wurzel ('' = Wurzel, #3410). Branch-Ordner und Pfad werden je Aufruf
     /// neu gelesen: switch ändert sie.</summary>
     FScope: string;
+    /// <summary>svn mit --non-interactive in der Wurzel.</summary>
     function Svn(const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
     /// <summary>Ort für AName nach AOptions (#1290); Failed ohne auflösbaren Ort.</summary>
     function BranchLocation(const AName: string; const AOptions: TAtlasVcsSvnBranchOptions;
@@ -156,42 +177,71 @@ type
     /// AScope: gefragter Ordner unter ARoot (#3410, '' = Wurzel).</summary>
     constructor Create(const ARoot: string; const ARunner: IAtlasVcsRunner; const AExecutable: string;
       ATimeoutMs: Cardinal; const AScope: string); overload;
+    /// <summary>Wie oben mit dem Zeitlimit TAtlasVcsCommand.cDefaultTimeoutMs, für die ganze Arbeitskopie (AScope
+    /// '').</summary>
     constructor Create(const ARoot: string; const ARunner: IAtlasVcsRunner; const AExecutable: string); overload;
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Kind: TAtlasVcsKind;
+    /// <inheritdoc/>
     function WorkingCopy: TAtlasVcsWorkingCopy;
+    /// <inheritdoc/>
     function Head(out AHead: TAtlasVcsHead): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Changes(out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function FileAt(const AFileName, ARevision: string; out AContent: TBytes): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Blame(const AFileName: string; out ALines: TArray<TAtlasVcsBlameLine>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function ChangeMarker: string;
     { IAtlasVcsLocalWork }
+    /// <inheritdoc/>
     function Branches(out ABranches: TArray<TAtlasVcsBranch>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Stashes(out AStashes: TArray<TAtlasVcsStash>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Remotes(out ANames: TArray<string>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Outgoing(const ABranch, AUpstream: string; AMax: Integer;
       out ACommits: TArray<TAtlasVcsCommit>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function ChangesIn(const ARevision: string; out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Push(const ABranch, ARemote, ARemoteRef: string; ASetUpstream: Boolean): TAtlasVcsOutcome;
     { IAtlasVcsIncoming }
+    /// <inheritdoc/>
     function Resolve(const ARef: string; out ARevision: string): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Incoming(const AUpstream: string; const AExclude: TArray<string>; AMax: Integer;
       out ACommits: TArray<TAtlasVcsIncomingCommit>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Fetch(const ARemote: string): TAtlasVcsOutcome;
     { IAtlasVcsUpdate }
+    /// <inheritdoc/>
     function Pull: TAtlasVcsOutcome;
     { IAtlasVcsBranching }
+    /// <inheritdoc/>
     function BranchExists(const AName: string; out AExists: Boolean): TAtlasVcsOutcome; overload;
+    /// <inheritdoc/>
     function BranchExists(const AName: string; const AOptions: TAtlasVcsSvnBranchOptions;
       out AExists: Boolean): TAtlasVcsOutcome; overload;
+    /// <inheritdoc/>
     function RemoteBranchExists(const AName: string; out AExists: Boolean): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function ServerRevision(const APath: string; out ARevision: string): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function HasExternals(out AHas: Boolean): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function RepositoryPath(out APath: string): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function RunStep(const AStep: TAtlasVcsBranchStep): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function SwitchBranch(const AName: string): TAtlasVcsOutcome; overload;
+    /// <inheritdoc/>
     function SwitchBranch(const AName: string; const AOptions: TAtlasVcsSvnBranchOptions): TAtlasVcsOutcome;
       overload;
+    /// <inheritdoc/>
     function HookFolders(out AHooks, AGitDir: string): TAtlasVcsOutcome;
     /// <summary>IAtlasVcsSvnWorkingCopy und IAtlasVcsSvnExternals.</summary>
     property WorkingCopyPart: TAtlasSvnWorkingCopyPart read FWorkingCopyPart

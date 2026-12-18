@@ -1,59 +1,61 @@
-﻿unit Atlas.VersionControl.Repository.BranchPlan;
-
-// Plan für „Branch anlegen“ (#1288), ohne VCL: was Atlas über die
-// Arbeitskopie weiß (TAtlasVcsBranchFacts), welche Basen zur Wahl stehen, und
-// die Schritte, die genau so im Dialog unter „Was passiert“ stehen und danach
-// über IAtlasVcsBranching.RunStep laufen. Anzeige und Ausführung kommen so aus
-// derselben Liste.
-// Git (lokal, ohne Server):
-//   checkout --quiet --no-track -b <Name> <Basis> --
-//   Basis: refs/remotes/origin/<Hauptbranch>, refs/heads/<Hauptbranch> oder
-//   der aktuelle Branch (losgelöst: HEAD). Vorgabe wie bisher bei „Beginnen“
-//   (#765): der lokale Hauptbranch, sonst origin/<Hauptbranch>; ohne
-//   Hauptbranch keine Vorgabe (der aktuelle Branch nur, wenn ihn der Dialog
-//   ausdrücklich wählt).
-// SVN (mit dem Server):
-//   copy ^/<Basis>@<Revision> ^/<Ort>@ --parents -m <Nachricht>
-//   danach (#1290, vcs.branch.svn.after) switch ^/<Ort>@ . (Vorgabe),
-//   checkout ^/<Ort>@ <Ordner> oder nichts.
-//   Ort (#1290, vcs.branch.svn.location): Vorgabe {projektwurzel}/branches/
-//   <Name>, die Projektwurzel aus dem Pfad der Arbeitskopie (^/Kasse/trunk →
-//   ^/Kasse, TAtlasSvnLayout); ohne erkennbares Layout fragt der Dialog.
-//   Der Hauptbranch liegt ebenso unter der Projektwurzel ("trunk" →
-//   "Kasse/trunk").
-//   Basis: Hauptbranch @ HEAD (mit der Revision, die der Dialog vom Server
-//   geholt hat; ohne sie zum Zeitpunkt des Kopierens) oder der Pfad der
-//   Arbeitskopie @ ihrer Revision (gemischt: die höchste aus svnversion,
-//   der Dialog warnt); die Vorgabe wählt vcs.branch.svn.source. Die Kopie
-//   ändert den Server und wird bei einem späteren Fehler nicht
-//   zurückgenommen. switch und checkout laufen mit dem langen Zeitlimit.
-// Externals (#1291): Inspect liest svn:externals samt Zustand jeder
-// External-Arbeitskopie (svnversion: Revision, lokale Änderungen); je
-// External wählt die Anfrage festschreiben, lassen oder mitverzweigen
-// (Vorgabe aus Regeln und vcs.externals.*). Reihenfolge der Schritte:
-//   1. je mitverzweigtem Package copy ^/<Quelle>@<Rev> ^/<Ort des Packages>@
-//      (Ort nach vcs.branch.svn.location unter der Projektwurzel des Packages)
-//   2. copy des Projekts; sind alle Externals ohne Revision festzuschreiben
-//      und kennt svn --pin-externals (ab 1.9), mit --pin-externals
-//   3. sonst je Ordner mit geänderten Zeilen: checkout --depth empty des
-//      Ordners im neuen Branch in einen Arbeitsordner unter %TEMP%, propset
-//      svn:externals -F <Datei> (nur die betroffenen Zeilen geändert, Pin mit
-//      -r <Revision der External-Arbeitskopie>) und commit
-//   4. danach (switch, checkout oder nichts).
-// Der Arbeitsordner wird vor und nach dem Ausführen gelöscht (Execute mit
-// Anfrage).
-// Git-Optionen (#1289, vcs.branch.git.*) als Felder der Anfrage und weitere
-// Schritte, in dieser Reihenfolge:
-//   fetch --quiet --no-tags <Remote> <Hauptbranch>      (Basis vom Server)
-//   stash push --include-untracked --quiet -m "Atlas: vor <Name>"
-//   checkout … bzw. worktree add --quiet --no-track -b <Name> <Ordner> <Basis>
-//   push --set-upstream <Remote> refs/heads/<Name>:refs/heads/<Name>
-//   Remote = verfolgter Remote des lokalen Hauptbranchs, sonst origin. Mit
-//   worktree bleibt die Arbeitskopie unberührt: kein stash. Scheitert der
-//   Abruf, ist noch nichts geändert (LocalFallback baut die Anfrage für den
-//   lokalen Stand); scheitert nur der Push, bleibt der lokale Branch
-//   (OnlyPushFailed).
-// Inspect und InspectServer starten Prozesse: nur aus einem Hintergrund-Thread.
+﻿/// <summary>Plan für „Branch anlegen“ ohne VCL: bekannte Fakten der Arbeitskopie, wählbare Basen und die Schritte des
+/// Dialogs.</summary>
+/// <remarks>
+/// Plan für „Branch anlegen“ (#1288), ohne VCL: was Atlas über die
+/// Arbeitskopie weiß (TAtlasVcsBranchFacts), welche Basen zur Wahl stehen, und
+/// die Schritte, die genau so im Dialog unter „Was passiert“ stehen und danach
+/// über IAtlasVcsBranching.RunStep laufen. Anzeige und Ausführung kommen so aus
+/// derselben Liste.
+/// Git (lokal, ohne Server):
+///   checkout --quiet --no-track -b &lt;Name&gt; &lt;Basis&gt; --
+///   Basis: refs/remotes/origin/&lt;Hauptbranch&gt;, refs/heads/&lt;Hauptbranch&gt; oder
+///   der aktuelle Branch (losgelöst: HEAD). Vorgabe wie bisher bei „Beginnen“
+///   (#765): der lokale Hauptbranch, sonst origin/&lt;Hauptbranch&gt;; ohne
+///   Hauptbranch keine Vorgabe (der aktuelle Branch nur, wenn ihn der Dialog
+///   ausdrücklich wählt).
+/// SVN (mit dem Server):
+///   copy ^/&lt;Basis&gt;@&lt;Revision&gt; ^/&lt;Ort&gt;@ --parents -m &lt;Nachricht&gt;
+///   danach (#1290, vcs.branch.svn.after) switch ^/&lt;Ort&gt;@ . (Vorgabe),
+///   checkout ^/&lt;Ort&gt;@ &lt;Ordner&gt; oder nichts.
+///   Ort (#1290, vcs.branch.svn.location): Vorgabe {projektwurzel}/branches/
+///   &lt;Name&gt;, die Projektwurzel aus dem Pfad der Arbeitskopie (^/Kasse/trunk →
+///   ^/Kasse, TAtlasSvnLayout); ohne erkennbares Layout fragt der Dialog.
+///   Der Hauptbranch liegt ebenso unter der Projektwurzel ("trunk" →
+///   "Kasse/trunk").
+///   Basis: Hauptbranch @ HEAD (mit der Revision, die der Dialog vom Server
+///   geholt hat; ohne sie zum Zeitpunkt des Kopierens) oder der Pfad der
+///   Arbeitskopie @ ihrer Revision (gemischt: die höchste aus svnversion,
+///   der Dialog warnt); die Vorgabe wählt vcs.branch.svn.source. Die Kopie
+///   ändert den Server und wird bei einem späteren Fehler nicht
+///   zurückgenommen. switch und checkout laufen mit dem langen Zeitlimit.
+/// Externals (#1291): Inspect liest svn:externals samt Zustand jeder
+/// External-Arbeitskopie (svnversion: Revision, lokale Änderungen); je
+/// External wählt die Anfrage festschreiben, lassen oder mitverzweigen
+/// (Vorgabe aus Regeln und vcs.externals.*). Reihenfolge der Schritte:
+///   1. je mitverzweigtem Package copy ^/&lt;Quelle&gt;@&lt;Rev&gt; ^/&lt;Ort des Packages&gt;@
+///      (Ort nach vcs.branch.svn.location unter der Projektwurzel des Packages)
+///   2. copy des Projekts; sind alle Externals ohne Revision festzuschreiben
+///      und kennt svn --pin-externals (ab 1.9), mit --pin-externals
+///   3. sonst je Ordner mit geänderten Zeilen: checkout --depth empty des
+///      Ordners im neuen Branch in einen Arbeitsordner unter %TEMP%, propset
+///      svn:externals -F &lt;Datei&gt; (nur die betroffenen Zeilen geändert, Pin mit
+///      -r &lt;Revision der External-Arbeitskopie&gt;) und commit
+///   4. danach (switch, checkout oder nichts).
+/// Der Arbeitsordner wird vor und nach dem Ausführen gelöscht (Execute mit
+/// Anfrage).
+/// Git-Optionen (#1289, vcs.branch.git.*) als Felder der Anfrage und weitere
+/// Schritte, in dieser Reihenfolge:
+///   fetch --quiet --no-tags &lt;Remote&gt; &lt;Hauptbranch&gt;      (Basis vom Server)
+///   stash push --include-untracked --quiet -m "Atlas: vor &lt;Name&gt;"
+///   checkout … bzw. worktree add --quiet --no-track -b &lt;Name&gt; &lt;Ordner&gt; &lt;Basis&gt;
+///   push --set-upstream &lt;Remote&gt; refs/heads/&lt;Name&gt;:refs/heads/&lt;Name&gt;
+///   Remote = verfolgter Remote des lokalen Hauptbranchs, sonst origin. Mit
+///   worktree bleibt die Arbeitskopie unberührt: kein stash. Scheitert der
+///   Abruf, ist noch nichts geändert (LocalFallback baut die Anfrage für den
+///   lokalen Stand); scheitert nur der Push, bleibt der lokale Branch
+///   (OnlyPushFailed).
+/// Inspect und InspectServer starten Prozesse: nur aus einem Hintergrund-Thread.</remarks>
+unit Atlas.VersionControl.Repository.BranchPlan;
 
 interface
 

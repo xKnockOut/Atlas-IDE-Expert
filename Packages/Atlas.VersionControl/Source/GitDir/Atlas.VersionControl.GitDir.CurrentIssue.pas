@@ -1,22 +1,24 @@
-﻿unit Atlas.VersionControl.GitDir.CurrentIssue;
-
-// Das begonnene Issue für KI-Assistenten (#2051, #3092), ohne VCL, Open Tools
-// API und Plattenzugriff:
-// - Das Plugin (Modul Tracker, Atlas.IDE.Tracker.Issues.CurrentIssuePlan) schreibt
-//   <gitdir>/atlas-current-issue.json neben atlas-commit-prefix (bei Worktrees
-//   der eigene Ordner des Worktrees), beim Beginnen, beim Wechsel des aktiven
-//   Issues und sobald der Zwischenspeicher der Issue-Vorschau einen neueren
-//   Stand hat. Ohne aktives Issue oder mit issues.shareWithAssistants aus
-//   fehlt die Datei.
-// - Inhalt: Kennung, Titel, Tracker und Projekt, Zustand, Meilenstein, Seite,
-//   Branch, begonnen am, Beschreibung (Markdown), Checkliste mit Erledigt-Stand,
-//   Codeverweise (Datei, Zeile, Symbol), die letzten cMaxComments Kommentare
-//   und der Stand der Abfrage. Nie ein Token: Die Daten kommen aus den Details
-//   des Trackers, die keins haben; Anhänge und ihre (signierten) Adressen
-//   kommen nicht hinein.
-// - Der MCP-Server liest die Datei für get_current_issue und gibt sie als Text
-//   oder JSON aus (Mcp.Tools.IssueText). Das Format liegt deshalb hier im
-//   Platform-Package und nicht im Modul.
+﻿/// <summary>Das begonnene Issue für KI-Assistenten als JSON-Datei im Git-Verzeichnis: Inhalt, Lesen und Schreiben als
+/// Text.</summary>
+/// <remarks>
+/// Das begonnene Issue für KI-Assistenten (#2051, #3092), ohne VCL, Open Tools
+/// API und Plattenzugriff:
+/// - Das Plugin (Modul Tracker, Atlas.IDE.Tracker.Issues.CurrentIssuePlan) schreibt
+///   &lt;gitdir&gt;/atlas-current-issue.json neben atlas-commit-prefix (bei Worktrees
+///   der eigene Ordner des Worktrees), beim Beginnen, beim Wechsel des aktiven
+///   Issues und sobald der Zwischenspeicher der Issue-Vorschau einen neueren
+///   Stand hat. Ohne aktives Issue oder mit issues.shareWithAssistants aus
+///   fehlt die Datei.
+/// - Inhalt: Kennung, Titel, Tracker und Projekt, Zustand, Meilenstein, Seite,
+///   Branch, begonnen am, Beschreibung (Markdown), Checkliste mit Erledigt-Stand,
+///   Codeverweise (Datei, Zeile, Symbol), die letzten cMaxComments Kommentare
+///   und der Stand der Abfrage. Nie ein Token: Die Daten kommen aus den Details
+///   des Trackers, die keins haben; Anhänge und ihre (signierten) Adressen
+///   kommen nicht hinein.
+/// - Der MCP-Server liest die Datei für get_current_issue und gibt sie als Text
+///   oder JSON aus (Mcp.Tools.IssueText). Das Format liegt deshalb hier im
+///   Platform-Package und nicht im Modul.</remarks>
+unit Atlas.VersionControl.GitDir.CurrentIssue;
 
 interface
 
@@ -89,6 +91,7 @@ type
     CommentCount: Integer;
     /// <summary>Stand der Abfrage im Tracker (UTC); 0 = nur Kennung und Titel aus „Meine Issues“.</summary>
     Fetched: TDateTime;
+    /// <summary>Leerer Stand ohne Kennung; CommentCount -1 (nicht abgefragt).</summary>
     class function Empty: TAtlasCurrentIssue; static;
     /// <summary>Erledigte Punkte der Checkliste.</summary>
     function DoneCount: Integer;

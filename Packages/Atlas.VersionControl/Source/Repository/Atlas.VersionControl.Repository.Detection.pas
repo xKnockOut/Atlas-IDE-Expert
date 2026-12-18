@@ -1,10 +1,12 @@
-﻿unit Atlas.VersionControl.Repository.Detection;
-
-// Arbeitskopie erkennen (#571), ohne Prozess: Vom Ordner aufwärts gilt die
-// nächstliegende Verwaltungsablage, .git (Ordner, in Worktrees und Submodulen
-// eine Datei) oder .svn (Ordner, seit SVN 1.7 nur in der Wurzel). Liegen
-// beide im selben Ordner, gewinnt Git. vcs.provider = git bzw. svn sucht nur
-// diese Art, off sucht nicht.
+﻿/// <summary>Arbeitskopie erkennen ohne Prozess: nächstliegende Verwaltungsablage .git oder .svn vom Ordner
+/// aufwärts.</summary>
+/// <remarks>
+/// Arbeitskopie erkennen (#571), ohne Prozess: Vom Ordner aufwärts gilt die
+/// nächstliegende Verwaltungsablage, .git (Ordner, in Worktrees und Submodulen
+/// eine Datei) oder .svn (Ordner, seit SVN 1.7 nur in der Wurzel). Liegen
+/// beide im selben Ordner, gewinnt Git. vcs.provider = git bzw. svn sucht nur
+/// diese Art, off sucht nicht.</remarks>
+unit Atlas.VersionControl.Repository.Detection;
 
 interface
 

@@ -1,31 +1,33 @@
-﻿unit Atlas.VersionControl.Repository.Internals.SvnParser;
-
-// Liest die Ausgaben von svn für die Versionsverwaltung (#571, Weg aus #276).
-// Alle Aufrufe mit --xml: Die Ausgabe ist dann UTF-8, unabhängig von Sprache
-// und Codepage der Konsole.
-//   svn info --xml        Wurzel der Arbeitskopie, Pfad im Repository, Revision
-//   svn status --xml      geänderte, neue und unversionierte Dateien
-//   svn blame --xml       Zeilenherkunft
-//   svn log --xml         Revisionen mit Autor, Zeit und Nachricht (#1275)
-// Nur „svn log --diff“ (#1275) gibt es nicht als XML: Je Revision eine Zeile
-// aus 72 „-“, der Kopf „r12 | autor | zeit | 3 lines“ (die Anzahl der
-// Nachrichtenzeilen steht vorn im letzten Feld, das Wort ist übersetzt), eine
-// Leerzeile, die Nachricht und der Unterschied. Den Unterschied liest der
-// Parser nach seinen Blockgrößen; eine gelöschte Zeile aus lauter „-“ beendet
-// die Revision deshalb nicht. Der Text kommt in der Kodierung der Konsole;
-// gebraucht werden nur Revision und Unterschied.
-// Der Branch ist der Pfad im Repository: "^/trunk" wird "trunk",
-// "^/projekt/branches/x/src" wird "branches/x"; ohne übliche Ablage
-// (trunk, branches, tags) der ganze Pfad ohne "^/".
-// Für die Entwicklung zu einem Issue (#1269):
-//   svn log --xml -v --search <Text> -l <N> ^/   Commits mit Dateien im ganzen
-//                                                Repository; Pfade im Repository
-//                                                ("/branches/x/src/A.pas")
-//   svn list --xml ^/branches                     Branches mit letztem Commit
-// Ein Pfad im Repository gehört zur Arbeitskopie, wenn er im selben Projekt
-// liegt (Teil vor trunk/branches/tags) und hinter dem Branch mit dem Unterordner
-// der Arbeitskopie beginnt: "/branches/x/src/A.pas" ist bei einer Arbeitskopie von
-// "^/trunk" die Datei "src\A.pas" unter der Wurzel.
+﻿/// <summary>Liest die Ausgaben von svn --xml (info, status, blame, log und weitere) für die
+/// Versionsverwaltung.</summary>
+/// <remarks>
+/// Liest die Ausgaben von svn für die Versionsverwaltung (#571, Weg aus #276).
+/// Alle Aufrufe mit --xml: Die Ausgabe ist dann UTF-8, unabhängig von Sprache
+/// und Codepage der Konsole.
+///   svn info --xml        Wurzel der Arbeitskopie, Pfad im Repository, Revision
+///   svn status --xml      geänderte, neue und unversionierte Dateien
+///   svn blame --xml       Zeilenherkunft
+///   svn log --xml         Revisionen mit Autor, Zeit und Nachricht (#1275)
+/// Nur „svn log --diff“ (#1275) gibt es nicht als XML: Je Revision eine Zeile
+/// aus 72 „-“, der Kopf „r12 | autor | zeit | 3 lines“ (die Anzahl der
+/// Nachrichtenzeilen steht vorn im letzten Feld, das Wort ist übersetzt), eine
+/// Leerzeile, die Nachricht und der Unterschied. Den Unterschied liest der
+/// Parser nach seinen Blockgrößen; eine gelöschte Zeile aus lauter „-“ beendet
+/// die Revision deshalb nicht. Der Text kommt in der Kodierung der Konsole;
+/// gebraucht werden nur Revision und Unterschied.
+/// Der Branch ist der Pfad im Repository: "^/trunk" wird "trunk",
+/// "^/projekt/branches/x/src" wird "branches/x"; ohne übliche Ablage
+/// (trunk, branches, tags) der ganze Pfad ohne "^/".
+/// Für die Entwicklung zu einem Issue (#1269):
+///   svn log --xml -v --search &lt;Text&gt; -l &lt;N&gt; ^/   Commits mit Dateien im ganzen
+///                                                Repository; Pfade im Repository
+///                                                ("/branches/x/src/A.pas")
+///   svn list --xml ^/branches                     Branches mit letztem Commit
+/// Ein Pfad im Repository gehört zur Arbeitskopie, wenn er im selben Projekt
+/// liegt (Teil vor trunk/branches/tags) und hinter dem Branch mit dem Unterordner
+/// der Arbeitskopie beginnt: "/branches/x/src/A.pas" ist bei einer Arbeitskopie von
+/// "^/trunk" die Datei "src\A.pas" unter der Wurzel.</remarks>
+unit Atlas.VersionControl.Repository.Internals.SvnParser;
 
 interface
 

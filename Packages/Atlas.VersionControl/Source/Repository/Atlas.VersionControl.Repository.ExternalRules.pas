@@ -1,8 +1,10 @@
-﻿unit Atlas.VersionControl.Repository.ExternalRules;
-
-// Regeln für SVN-Externals beim Anlegen eines Branchs (#1291): vcs.externals.rules als JSON-Liste (source,
-// onBranch = pin, keep, branch) und als Text der Einstellungsseite („Quelle = Behandlung“ je Zeile). Den Plan, der
-// die Regeln anwendet, rechnet Atlas.VersionControl.Repository.BranchPlan.
+﻿/// <summary>Regeln für SVN-Externals beim Anlegen eines Branchs: vcs.externals.rules als JSON-Liste und als Text der
+/// Einstellungsseite.</summary>
+/// <remarks>
+/// Regeln für SVN-Externals beim Anlegen eines Branchs (#1291): vcs.externals.rules als JSON-Liste (source,
+/// onBranch = pin, keep, branch) und als Text der Einstellungsseite („Quelle = Behandlung“ je Zeile). Den Plan, der
+/// die Regeln anwendet, rechnet Atlas.VersionControl.Repository.BranchPlan.</remarks>
+unit Atlas.VersionControl.Repository.ExternalRules;
 
 interface
 
