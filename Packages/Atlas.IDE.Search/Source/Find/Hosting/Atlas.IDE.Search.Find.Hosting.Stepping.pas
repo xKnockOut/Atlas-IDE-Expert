@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Search.Find.Hosting.Stepping;
-
-// Atlas-Suche im Editor (#877, #878, #893, #1242):
-// - Sync übernimmt die Suche der Leiste: Treffer hervorheben, auf Wunsch zum nächsten ab dem Ursprung springen,
-//   bei Bereichen über Dateien die Suche im Hintergrund planen. Ungültiger Regex färbt das Feld rot. Findet der
-//   Suchtext beim Tippen nichts, geht der Cursor ohne Markierung zurück an den Ursprung; die Markierung eines
-//   kürzeren Suchtexts bliebe sonst stehen und sähe aus wie ein Treffer.
-// - TryNext (F3/Umschalt+F3) springt mit Umlauf, über Dateien mit den Ergebnissen im Hintergrund. Ist ein anderer
-//   Text einzeilig markiert als zuletzt gesucht, sucht F3 im Editor nach der Markierung. Aus der Leiste (Enter,
-//   F3, Pfeile, Ersetzen) gilt immer der Text der Leiste: Die Markierung stammt dort meist vom Springen beim
-//   Tippen, etwa „acMem“ beim Tippen von „acmemmo“, und Enter suchte sonst nach ihr statt nach dem Feld.
-// - SelectAll (#2284, „Alle markieren“, keys.searchSelectAll, Palette) setzt an jeden Treffer im Bereich eine
-//   Mehrfachmarke mit Markierung, über IAtlasMultiCarets eines anderen Moduls (Editor). Nur Unit, Methode, Auswahl;
-//   über Dateien, ohne Mehrfachmarken oder über der Grenze ein Hinweis statt Marken.
-// - List (Enter bzw. „In Meldungen“) listet alle Treffer im Reiter „Atlas-Suche“; dieselbe Suche wird nicht
-//   erneut aufgebaut.
-// Nur im Hauptthread.
+﻿/// <summary>Treffer hervorheben und mit F3 springen, in einer Datei und über Dateien.</summary>
+/// <remarks>
+/// Atlas-Suche im Editor (#877, #878, #893, #1242):
+/// - Sync übernimmt die Suche der Leiste: Treffer hervorheben, auf Wunsch zum nächsten ab dem Ursprung springen,
+///   bei Bereichen über Dateien die Suche im Hintergrund planen. Ungültiger Regex färbt das Feld rot. Findet der
+///   Suchtext beim Tippen nichts, geht der Cursor ohne Markierung zurück an den Ursprung; die Markierung eines
+///   kürzeren Suchtexts bliebe sonst stehen und sähe aus wie ein Treffer.
+/// - TryNext (F3/Umschalt+F3) springt mit Umlauf, über Dateien mit den Ergebnissen im Hintergrund. Ist ein anderer
+///   Text einzeilig markiert als zuletzt gesucht, sucht F3 im Editor nach der Markierung. Aus der Leiste (Enter,
+///   F3, Pfeile, Ersetzen) gilt immer der Text der Leiste: Die Markierung stammt dort meist vom Springen beim
+///   Tippen, etwa „acMem“ beim Tippen von „acmemmo“, und Enter suchte sonst nach ihr statt nach dem Feld.
+/// - SelectAll (#2284, „Alle markieren“, keys.searchSelectAll, Palette) setzt an jeden Treffer im Bereich eine
+///   Mehrfachmarke mit Markierung, über IAtlasMultiCarets eines anderen Moduls (Editor). Nur Unit, Methode, Auswahl;
+///   über Dateien, ohne Mehrfachmarken oder über der Grenze ein Hinweis statt Marken.
+/// - List (Enter bzw. „In Meldungen“) listet alle Treffer im Reiter „Atlas-Suche“; dieselbe Suche wird nicht
+///   erneut aufgebaut.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Search.Find.Hosting.Stepping;
 
 interface
 

@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Editor.Outline.Hosting.StructureView;
-
-// Atlas-Gliederung in der Strukturansicht der IDE (#2655), Anbindung über StructureViewAPI:
-// - Ein Takt prüft die Strukturansicht. Zeigt sie den Kontext der IDE für eine Pascal-Unit (SourceCode), entscheidet
-//   TAtlasStructurePlan.Provide nach outline.structureView: replace setzt immer den eigenen Kontext, fallback erst,
-//   wenn der Kontext der IDE eine Weile leer bleibt (DelphiLSP aus oder Fehler). Formulare im Designer (Designer-
-//   Kontext) bleiben unberührt.
-// - Der eigene Kontext entsteht aus dem gemeinsamen Gliederungsstand (TAtlasIdeOutlineCache) und den Befunden
-//   (IAtlasProblemStore); neu gesetzt wird er nur, wenn sich Stand, Datei oder Befunde ändern. Die Auswahl folgt
-//   der Einfügemarke nur bei einem Wechsel des Eintrags, damit nichts flackert.
-// - Klick und Eingabe auf einem Knoten springen an seine Stelle; die eigene Auswahl beim Folgen springt nicht.
-// - Füllt die IDE ihren ersetzten Kontext bei fallback doch noch, bei off und beim Entladen kommt ihr Kontext zurück.
-// Einstellungen liest jeder Takt neu; geänderte Befundzahlen ändern den Schlüssel des Kontexts. Nur im Hauptthread.
+﻿/// <summary>Atlas-Gliederung in der Strukturansicht der IDE, angebunden über StructureViewAPI.</summary>
+/// <remarks>
+/// Atlas-Gliederung in der Strukturansicht der IDE (#2655), Anbindung über StructureViewAPI:
+/// - Ein Takt prüft die Strukturansicht. Zeigt sie den Kontext der IDE für eine Pascal-Unit (SourceCode), entscheidet
+///   TAtlasStructurePlan.Provide nach outline.structureView: replace setzt immer den eigenen Kontext, fallback erst,
+///   wenn der Kontext der IDE eine Weile leer bleibt (DelphiLSP aus oder Fehler). Formulare im Designer (Designer-
+///   Kontext) bleiben unberührt.
+/// - Der eigene Kontext entsteht aus dem gemeinsamen Gliederungsstand (TAtlasIdeOutlineCache) und den Befunden
+///   (IAtlasProblemStore); neu gesetzt wird er nur, wenn sich Stand, Datei oder Befunde ändern. Die Auswahl folgt
+///   der Einfügemarke nur bei einem Wechsel des Eintrags, damit nichts flackert.
+/// - Klick und Eingabe auf einem Knoten springen an seine Stelle; die eigene Auswahl beim Folgen springt nicht.
+/// - Füllt die IDE ihren ersetzten Kontext bei fallback doch noch, bei off und beim Entladen kommt ihr Kontext zurück.
+/// Einstellungen liest jeder Takt neu; geänderte Befundzahlen ändern den Schlüssel des Kontexts. Nur im Hauptthread.
+/// </remarks>
+unit Atlas.IDE.Editor.Outline.Hosting.StructureView;
 
 interface
 

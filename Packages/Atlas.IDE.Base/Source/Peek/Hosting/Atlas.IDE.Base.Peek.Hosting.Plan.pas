@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Base.Peek.Hosting.Plan;
-
-// Definition und Referenzen einblenden (#505), Entscheidungen des Fensters ohne
-// IDE und VCL (#1967):
-// - Tasten ohne Umschalter: Escape schließt, Enter öffnet die Stelle, Pfeile
-//   wechseln das Ziel (bei nur einem scrollen sie), Bild auf/ab scrollt.
-// - Platz: unter der Cursorzeile, so breit wie der Editor; passt es nicht
-//   darunter und ist oben mehr Platz, darüber; nie größer als der Arbeitsbereich.
+﻿/// <summary>Entscheidungen des Fensters „Definition und Referenzen einblenden“ ohne IDE und VCL, etwa zu
+/// Tasten.</summary>
+/// <remarks>
+/// Definition und Referenzen einblenden (#505), Entscheidungen des Fensters ohne
+/// IDE und VCL (#1967):
+/// - Tasten ohne Umschalter: Escape schließt, Enter öffnet die Stelle, Pfeile
+///   wechseln das Ziel (bei nur einem scrollen sie), Bild auf/ab scrollt.
+/// - Platz: unter der Cursorzeile, so breit wie der Editor; passt es nicht
+///   darunter und ist oben mehr Platz, darüber; nie größer als der Arbeitsbereich.</remarks>
+unit Atlas.IDE.Base.Peek.Hosting.Plan;
 
 interface
 

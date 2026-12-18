@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Welcome.Page.ContinueWork;
-
-// Ablauf von „Weiterarbeiten“ (#755) ohne IDE: Änderungsstellen dieser
-// Sitzung mitschreiben, beim Schließen eines Projekts (und beim Beenden der
-// IDE) den Arbeitsstand in die Projekt-Zusammenfassung schreiben, HEAD und
-// eingehende Commits im Hintergrund abfragen (#1286) und einen Arbeitsstand
-// fortsetzen. Alles, was die IDE betrifft, läuft über IAtlasContinueHost;
-// die IDE-Seite (Atlas.IDE.Welcome.Shell.Continue) meldet nur die
-// Ereignisse des Editors und zeigt den Bereich.
-// - Gruppe und Projekte melden ihr Schließen einzeln: Die Reiter werden beim
-//   ersten Schließen einer Datei festgehalten und einmal je Schließen
-//   geschrieben (TAtlasContinueSession).
-// - Nach dem Schreiben trägt die HEAD-Abfrage ihren Stand nur nach, wenn in
-//   der Zusammenfassung noch derselbe Stand steht.
-// - Nach Stop kommt keine Antwort mehr an (Regel 3); ein Objekt hält sich
-//   selbst über seine Schnittstelle, solange eine Abfrage läuft.
+﻿/// <summary>Ablauf von „Weiterarbeiten“ ohne IDE: mitschreiben, Arbeitsstand schreiben, HEAD abfragen und
+/// fortsetzen.</summary>
+/// <remarks>
+/// Ablauf von „Weiterarbeiten“ (#755) ohne IDE: Änderungsstellen dieser
+/// Sitzung mitschreiben, beim Schließen eines Projekts (und beim Beenden der
+/// IDE) den Arbeitsstand in die Projekt-Zusammenfassung schreiben, HEAD und
+/// eingehende Commits im Hintergrund abfragen (#1286) und einen Arbeitsstand
+/// fortsetzen. Alles, was die IDE betrifft, läuft über IAtlasContinueHost;
+/// die IDE-Seite (Atlas.IDE.Welcome.Shell.Continue) meldet nur die
+/// Ereignisse des Editors und zeigt den Bereich.
+/// - Gruppe und Projekte melden ihr Schließen einzeln: Die Reiter werden beim
+///   ersten Schließen einer Datei festgehalten und einmal je Schließen
+///   geschrieben (TAtlasContinueSession).
+/// - Nach dem Schreiben trägt die HEAD-Abfrage ihren Stand nur nach, wenn in
+///   der Zusammenfassung noch derselbe Stand steht.
+/// - Nach Stop kommt keine Antwort mehr an (Regel 3); ein Objekt hält sich
+///   selbst über seine Schnittstelle, solange eine Abfrage läuft.</remarks>
+unit Atlas.IDE.Welcome.Page.ContinueWork;
 
 interface
 
@@ -44,16 +46,29 @@ type
     FIncoming: TAtlasContinueIncomingQueries;
     FNotice: string;
     FOnWritten: TProc<string, TAtlasContinueSnapshot>;
+    /// <summary>Oberster Eintrag der Liste; leer ohne Einträge.</summary>
     function Top: TAtlasContinueEntry;
+    /// <summary>Ist eine Abfrage der eingehenden Commits fällig? AEntry: der oberste Eintrag, für den sie
+    /// gilt.</summary>
     function IncomingDue(AForce: Boolean; out AEntry: TAtlasContinueEntry): Boolean;
+    /// <summary>Gespeicherter Arbeitsstand von AProject zum Fortsetzen; False mit Meldung, wenn es keinen
+    /// gibt.</summary>
     function ResumeState(const AProject: string; out AState: TAtlasWorkState): Boolean;
+    /// <summary>Schreibt den abgefragten HEAD in den Arbeitsstand, wenn dieser noch der von AStamp ist.</summary>
     procedure StoreHead(const ATarget: string; AStamp: TDateTime; const AHead: TAtlasWorkState);
+    /// <summary>Schreibt den Arbeitsstand ASnapshot in die Zusammenfassung von ATarget; AProbe: HEAD danach
+    /// abfragen.</summary>
     procedure WriteState(const ATarget: string; const ASnapshot: TAtlasContinueSnapshot; AProbe: Boolean);
+    /// <summary>Fragt den HEAD von ATarget im Hintergrund ab, höchstens eine Abfrage je Ziel gleichzeitig.</summary>
     procedure QueryHead(const ATarget: string; AStamp: TDateTime);
+    /// <summary>Antwort einer HEAD-Abfrage: Stand merken, bei AOk in den Arbeitsstand schreiben und neu
+    /// zeichnen.</summary>
     procedure HeadArrived(const AKey, ATarget: string; AStarted: UInt64; AStamp: TDateTime; AOk: Boolean;
       const AHead: TAtlasWorkState);
+    /// <summary>Lässt den Bereich neu zeichnen, solange nicht angehalten.</summary>
     procedure Changed;
   public
+    /// <summary>Legt den Ablauf für die Dienste von AHost an.</summary>
     constructor Create(const AHost: IAtlasContinueHost);
     destructor Destroy; override;
     /// <summary>welcomePage.continue an und nicht angehalten.</summary>
@@ -66,15 +81,21 @@ type
     procedure Activated;
     /// <summary>Eine Quelltextdatei wird geschlossen.</summary>
     procedure SourceClosing;
+    /// <summary>Projekt geöffnet: HEAD des Ziels im Hintergrund abfragen.</summary>
     procedure ProjectOpened(const AFileName: string);
+    /// <summary>Projekt wird geschlossen: Arbeitsstand einmal je Schließen schreiben.</summary>
     procedure ProjectClosing(const AFileName: string);
     /// <summary>Plugin nach dem Öffnen eines Projekts geladen: HEAD trotzdem kennen.</summary>
     procedure Started;
     /// <summary>Stand des offenen Projekts schreiben (Beenden der IDE), danach wirkungslos.</summary>
     procedure Stop;
+    /// <summary>Arbeitsstände der zuletzt geschlossenen Projekte; leer, wenn ausgeschaltet.</summary>
     function Entries: TAtlasContinueEntries;
+    /// <summary>Eingehende Commits zum obersten Eintrag; leer, wenn ausgeschaltet.</summary>
     function Incoming: TAtlasContinueIncoming;
+    /// <summary>Läuft gerade die Abfrage der eingehenden Commits zum obersten Eintrag?</summary>
     function IncomingQuerying: Boolean;
+    /// <summary>Hinweis für den Bereich; leer, wenn ausgeschaltet.</summary>
     function Notice: string;
     /// <summary>Arbeitsstand von AProject fortsetzen: Projekt, Reiter in ihrer Reihenfolge, der aktive zuletzt.
     /// </summary>
@@ -83,6 +104,7 @@ type
     procedure ResumeLatest;
     /// <summary>Eingehende Commits abfragen, wenn fällig (AForce: auch bei frischem Ergebnis).</summary>
     procedure RefreshIncoming(AForce: Boolean);
+    /// <summary>Angehalten (nach Stop)?</summary>
     property Stopped: Boolean read FStopped;
     /// <summary>Änderungsstellen dieser Sitzung (für den Reiter „Issues“, #2052).</summary>
     property Changes: TDictionary<string, TAtlasWorkTab> read FChanges;

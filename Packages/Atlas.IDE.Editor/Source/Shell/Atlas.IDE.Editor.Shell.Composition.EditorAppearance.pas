@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Editor.Shell.Composition.EditorAppearance;
-
-// Thema und Einstellungen der Fenster und Leisten der Editor-Funktionen (#2935), die Base über
-// IAtlasFollowsTheme und IAtlasAppliesSettings ruft: Gliederung (#537), Kontextmenü (#1117, #1120),
-// Editorleiste (#1101), mitlaufender Kopf (#506), Übersichtsleiste (#519) und Minimap (#873). Nur im Hauptthread.
+﻿/// <summary>Thema und Einstellungen der Fenster und Leisten der Editor-Funktionen.</summary>
+/// <remarks>
+/// Thema und Einstellungen der Fenster und Leisten der Editor-Funktionen (#2935), die Base über
+/// IAtlasFollowsTheme und IAtlasAppliesSettings ruft: Gliederung (#537), Kontextmenü (#1117, #1120),
+/// Editorleiste (#1101), mitlaufender Kopf (#506), Übersichtsleiste (#519) und Minimap (#873). Nur im Hauptthread.
+/// </remarks>
+unit Atlas.IDE.Editor.Shell.Composition.EditorAppearance;
 
 interface
 

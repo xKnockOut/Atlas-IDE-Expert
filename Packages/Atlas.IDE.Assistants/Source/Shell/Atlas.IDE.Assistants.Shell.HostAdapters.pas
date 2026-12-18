@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Assistants.Shell.HostAdapters;
-
-// Teil der Komposition des Moduls KI-Assistenten, der Adapter erzeugt: HTTP für
-// die KI-Anbieter (#1922; Schlüssel und Proben in Atlas.IDE.Assistants.Shell.AiKeys),
-// die Anbieter der IDE über ToolsAPI.AI als Quelle für einfache Aufgaben (#2744) und
-// den Eintrag „Atlas (…)“ bei Smart CodeInsight der IDE (#2745).
-// Nur Atlas.IDE.Assistants.Shell.Composition bindet diese Unit ein.
+﻿/// <summary>Teil der Komposition, der Adapter erzeugt: HTTP für die KI-Anbieter, Anbieter der IDE und Eintrag bei Smart
+/// CodeInsight.</summary>
+/// <remarks>
+/// Teil der Komposition des Moduls KI-Assistenten, der Adapter erzeugt: HTTP für
+/// die KI-Anbieter (#1922; Schlüssel und Proben in Atlas.IDE.Assistants.Shell.AiKeys),
+/// die Anbieter der IDE über ToolsAPI.AI als Quelle für einfache Aufgaben (#2744) und
+/// den Eintrag „Atlas (…)“ bei Smart CodeInsight der IDE (#2745).
+/// Nur Atlas.IDE.Assistants.Shell.Composition bindet diese Unit ein.</remarks>
+unit Atlas.IDE.Assistants.Shell.HostAdapters;
 
 interface
 
@@ -29,6 +31,7 @@ function AiIdePluginWanted: Boolean;
 procedure StartAiIdePlugin(const ASwitch: string);
 /// <summary>Bei der IDE abmelden, laufende Anfragen abbrechen (Regel 3).</summary>
 procedure StopAiIdePlugin;
+/// <summary>Ist der Eintrag bei Smart CodeInsight angelegt?</summary>
 function AiIdePluginStarted: Boolean;
 
 implementation

@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Editor.Refactoring.SafeDeleteAction;
-
-// „Sicher löschen“ (#716) im Editor: Alt+Entf (keys.safeDelete) und die
-// Code-Aktion des Servers (Client-Befehl atlas.safeDelete mit URI und
-// Position) landen hier. Atlas schickt die offenen Puffer, lässt den Server
-// prüfen (atlas.server.safeDelete.prepare) und fragt nach den Einstellungen
-// refactoring.safeDeleteIncludeOverrides und refactoring.safeDeleteCascade
-// (ask: Rückfrage, always, never), ob Überschreibungen und Freigewordenes
-// mitgehen. Bleiben Verwendungen, wählt der Benutzer Abbrechen, Anzeigen
-// (Fundstellen im Ergebnisfenster) oder Trotzdem löschen. Dann holt Atlas das
-// WorkspaceEdit (atlas.server.safeDelete) und übernimmt es sofort oder nach
-// der Vorschau (mit Verwendungen, bei einer Unit oder mit
-// refactoring.safeDeletePreviewWhenUnused), je Datei ein Rückgängig-Schritt;
-// eine gelöschte Unit wandert in den Papierkorb und aus dem Projekt. Nur im
-// Hauptthread.
+﻿/// <summary>„Sicher löschen“ im Editor: Alt+Entf und die Code-Aktion des Servers.</summary>
+/// <remarks>
+/// „Sicher löschen“ (#716) im Editor: Alt+Entf (keys.safeDelete) und die
+/// Code-Aktion des Servers (Client-Befehl atlas.safeDelete mit URI und
+/// Position) landen hier. Atlas schickt die offenen Puffer, lässt den Server
+/// prüfen (atlas.server.safeDelete.prepare) und fragt nach den Einstellungen
+/// refactoring.safeDeleteIncludeOverrides und refactoring.safeDeleteCascade
+/// (ask: Rückfrage, always, never), ob Überschreibungen und Freigewordenes
+/// mitgehen. Bleiben Verwendungen, wählt der Benutzer Abbrechen, Anzeigen
+/// (Fundstellen im Ergebnisfenster) oder Trotzdem löschen. Dann holt Atlas das
+/// WorkspaceEdit (atlas.server.safeDelete) und übernimmt es sofort oder nach
+/// der Vorschau (mit Verwendungen, bei einer Unit oder mit
+/// refactoring.safeDeletePreviewWhenUnused), je Datei ein Rückgängig-Schritt;
+/// eine gelöschte Unit wandert in den Papierkorb und aus dem Projekt. Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Refactoring.SafeDeleteAction;
 
 interface
 

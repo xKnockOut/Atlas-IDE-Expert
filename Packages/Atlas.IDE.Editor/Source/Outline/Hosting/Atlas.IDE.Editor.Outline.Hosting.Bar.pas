@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Editor.Outline.Hosting.Bar;
-
-// Leiste anpassen im Fenster „Atlas-Gliederung“ (#3546): Suchfeld, Sichtbarkeit, Art und Sortierung einzeln
-// ausblenden; das Untermenü steht auch im Kontextmenü der Liste. Sichtbarkeit, Art und Sortierung behalten ihre
-// Wahl, das ausgeblendete Suchfeld wird geleert. Eigene Unit, weil der Frame an seiner Längengrenze steht.
+﻿/// <summary>Leiste anpassen im Fenster „Atlas-Gliederung“: Suchfeld, Sichtbarkeit, Art und Sortierung einzeln
+/// ausblenden.</summary>
+/// <remarks>
+/// Leiste anpassen im Fenster „Atlas-Gliederung“ (#3546): Suchfeld, Sichtbarkeit, Art und Sortierung einzeln
+/// ausblenden; das Untermenü steht auch im Kontextmenü der Liste. Sichtbarkeit, Art und Sortierung behalten ihre
+/// Wahl, das ausgeblendete Suchfeld wird geleert. Eigene Unit, weil der Frame an seiner Längengrenze steht.</remarks>
+unit Atlas.IDE.Editor.Outline.Hosting.Bar;
 
 interface
 

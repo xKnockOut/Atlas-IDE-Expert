@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Editor.Outline.Hosting.Frame.Members;
-
-// Mehrfachauswahl von Mitgliedern und ihre Umbauten (#2578) sowie Umordnen
-// durch Ziehen (#2373) in der Gliederung (#3096).
+﻿/// <summary>Mehrfachauswahl von Mitgliedern, ihre Umbauten und Umordnen durch Ziehen im Seitenfenster
+/// „Gliederung“.</summary>
+/// <remarks>
+/// Mehrfachauswahl von Mitgliedern und ihre Umbauten (#2578) sowie Umordnen
+/// durch Ziehen (#2373) in der Gliederung (#3096).</remarks>
+unit Atlas.IDE.Editor.Outline.Hosting.Frame.Members;
 
 interface
 
@@ -31,13 +33,19 @@ type
     FDrag: TAtlasOutlineDragGesture;
     FCanDragMembers: Boolean;
     FOnReorder: TAtlasOutlineReorderProc;
+    /// <summary>Einträge der Umbauten aus dem Kontextmenü entfernen.</summary>
     procedure ClearRefactorItems;
+    /// <summary>Eintrag der Umbauten im Kontextmenü; ATag ist der Index der Aktion, negativ ohne Klick.</summary>
     function AddRefactorItem(const ACaption: string; ATag: Integer): TMenuItem;
+    /// <summary>Klick auf einen Umbau: ihn auf die gewählten Mitglieder anwenden.</summary>
     procedure RefactorItemClick(Sender: TObject);
     /// <summary>Ist Zeile AIndex gewählt (braucht das Fenster der Liste)?</summary>
     function RowSelected(AIndex: Integer): Boolean;
+    /// <summary>Stand für das Ziehen: Knoten, Zeilen und ob Umordnen gerade erlaubt ist.</summary>
     function DragState: TAtlasOutlineDragState;
+    /// <summary>Maus bewegt: ein vorbereitetes Ziehen nachführen.</summary>
     procedure ListMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Maus losgelassen: Ziehen beenden und gegebenenfalls umordnen.</summary>
     procedure ListMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
   protected
     procedure NodesChanged; override;

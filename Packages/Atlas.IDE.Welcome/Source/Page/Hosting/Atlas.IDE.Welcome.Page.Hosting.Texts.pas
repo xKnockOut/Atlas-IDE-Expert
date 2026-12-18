@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.Texts;
-
-// Texte der Ansichten der Willkommensseite auf Deutsch und Englisch (#1455); Texte der Shell (Befehle,
-// Meldungen, Einstellungsseite) stehen in Atlas.IDE.Welcome.Shell.Texts. Die Sprache
-// bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
-// daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Texte der Ansichten der Willkommensseite auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte der Ansichten der Willkommensseite auf Deutsch und Englisch (#1455); Texte der Shell (Befehle,
+/// Meldungen, Einstellungsseite) stehen in Atlas.IDE.Welcome.Shell.Texts. Die Sprache
+/// bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
+/// daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.Texts;
 
 interface
 
@@ -85,6 +86,7 @@ type
 
   TAtlasWelcomeStrings = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasWelcomeTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasWelcomeTextId; const AArgs: array of const): string; static;

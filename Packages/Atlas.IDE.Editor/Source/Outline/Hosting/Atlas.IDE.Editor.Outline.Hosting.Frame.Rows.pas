@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.Outline.Hosting.Frame.Rows;
-
-// Gliederung im Seitenfenster (#537, #3096): Knoten, Filter, Zugeklapptes,
-// die gezeigten Zeilen und ihr Zeichnen.
+﻿/// <summary>Gliederung im Seitenfenster: Knoten, Filter, Zugeklapptes, die gezeigten Zeilen und ihr Zeichnen.</summary>
+/// <remarks>
+/// Gliederung im Seitenfenster (#537, #3096): Knoten, Filter, Zugeklapptes,
+/// die gezeigten Zeilen und ihr Zeichnen.</remarks>
+unit Atlas.IDE.Editor.Outline.Hosting.Frame.Rows;
 
 interface
 
@@ -24,11 +25,14 @@ type
   private
     /// <summary>Alle Zeilen nach Filter und Sortierung, ohne Rücksicht auf Zugeklapptes.</summary>
     FAllRows: TArray<TAtlasOutlineRow>;
+    /// <summary>Pfad des gewählten Knotens; '' ohne Auswahl.</summary>
     function SelectedPath: string;
     /// <summary>Zeichen, Name und Marken der Zeile ARow ab AX (Verweis und Kopfzeile „Daten“ eigens).</summary>
     procedure DrawRowText(ACanvas: TCanvas; AX: Integer; const ARect: TRect; const ARow: TAtlasOutlineRow;
       const AColors: TAtlasColors);
+    /// <summary>Bedingungen der Einträge zeigen?</summary>
     procedure SetShowConditions(AValue: Boolean);
+    /// <summary>Ordnung der Liste; füllt sie neu.</summary>
     procedure SetSort(AValue: TAtlasOutlineSort);
   protected
     FNodes: TAtlasOutlineNodes;
@@ -42,14 +46,21 @@ type
     /// <summary>Pfade zugeklappter Knoten ("interface/TForm1"); bleiben über SetNodes erhalten.</summary>
     FCollapsed: TStringList;
     FMessageText: string;
+    /// <summary>Hat die Zeile AIndex Kinder, also einen Knopf zum Auf- und Zuklappen?</summary>
     function RowHasChildren(AIndex: Integer): Boolean;
     /// <summary>Ist die gezeigte Zeile AIndex zugeklappt?</summary>
     function IsCollapsed(AIndex: Integer): Boolean;
+    /// <summary>Rechteck des Knopfs zum Auf- und Zuklappen in der Zeile AIndex mit dem Rechteck ARect.</summary>
     function ExpanderRect(AIndex: Integer; const ARect: TRect): TRect;
+    /// <summary>Liste neu füllen; die Auswahl bleibt beim selben Knoten.</summary>
     procedure Refill; overload;
+    /// <summary>Liste neu füllen und den Knoten mit dem Pfad ASelectedPath wählen.</summary>
     procedure Refill(const ASelectedPath: string); overload;
+    /// <summary>Beschriftung des Ordnungsknopfs und die Häkchen der Menüs nachziehen.</summary>
     procedure UpdateButtons;
+    /// <summary>Hinweis zeigen, wenn die Liste leer ist.</summary>
     procedure UpdateMessage;
+    /// <summary>Zeile AIndex der Liste zeichnen.</summary>
     procedure ListDrawItem(AControl: TWinControl; AIndex: Integer; ARect: TRect; AState: TOwnerDrawState);
     /// <summary>Ist Zeile AIndex ein Verweis, deren Ziel wählen; False sonst.</summary>
     function SelectReferenced(AIndex: Integer): Boolean;
@@ -79,11 +90,15 @@ type
     procedure SetCategories(const ACategories: TAtlasOutlineCategories);
     /// <summary>Text der Zeile, wie gezeichnet: Zeichen, Name und Marken (für Tests und Bildschirmleser).</summary>
     function RowText(AIndex: Integer): string;
+    /// <summary>Knoten der Gliederung.</summary>
     property Nodes: TAtlasOutlineNodes read FNodes;
+    /// <summary>Gezeigte Zeilen.</summary>
     property Rows: TArray<TAtlasOutlineRow> read FRows;
+    /// <summary>Filter aus Suchtext, Sichtbarkeiten und Arten.</summary>
     property Filter: TAtlasOutlineFilter read FFilter;
     /// <summary>Bedingung des aktiven {$IFDEF}-Zweigs hinter dem Eintrag zeigen (#845).</summary>
     property ShowConditions: Boolean read FShowConditions write SetShowConditions;
+    /// <summary>Ordnung der Liste.</summary>
     property Sort: TAtlasOutlineSort read FSort write SetSort;
   end;
 

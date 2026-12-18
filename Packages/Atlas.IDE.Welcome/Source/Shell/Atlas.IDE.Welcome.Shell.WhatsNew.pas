@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Welcome.Shell.WhatsNew;
-
-// Karte „Neu in Atlas“ in der IDE (#756): Quelle der Karte
-// (IAtlasWhatsNewSource) und Bereich atlas.news der Willkommensseite.
-// - whatsnew.json liegt neben den BPLs oder eine Ebene darüber (Release-Paket:
-//   <Ziel>\Win32\…bpl, <Ziel>\whatsnew.json); Beispieldateien relativ dazu.
-// - Gesehene Version: WhatsNewSeen in den Plugin-Einstellungen (Registry).
-//   Beim ersten Start wird die aktuelle Version gemerkt, es gibt dann nichts
-//   Ungelesenes. „Gelesen“ merkt die aktuelle Version.
-// - welcomePage.whatsNew: off zeigt nichts (auch kein Kontextmenü), afterUpdate
-//   zeigt nach einem Versionswechsel die übersprungenen Versionen, always
-//   zusätzlich danach die Neuerungen der aktuellen Version.
-// - „Neuigkeiten dieser Version zeigen“ und „Alle Versionen“ (Kontextmenü,
-//   Befehlspalette) gelten bis „Schließen“ oder zum Neustart.
-// - Der Schalter einer Zeile setzt die Einstellung über die gespeicherten
-//   Werte (wie die Optionsseite, #227), das Tastenkürzel kommt aus der
-//   Tasten-Einstellung der Zeile.
+﻿/// <summary>Karte „Neu in Atlas“ in der IDE: Quelle der Karte und Bereich atlas.news.</summary>
+/// <remarks>
+/// Karte „Neu in Atlas“ in der IDE (#756): Quelle der Karte
+/// (IAtlasWhatsNewSource) und Bereich atlas.news der Willkommensseite.
+/// - whatsnew.json liegt neben den BPLs oder eine Ebene darüber (Release-Paket:
+///   &lt;Ziel&gt;\Win32\…bpl, &lt;Ziel&gt;\whatsnew.json); Beispieldateien relativ dazu.
+/// - Gesehene Version: WhatsNewSeen in den Plugin-Einstellungen (Registry).
+///   Beim ersten Start wird die aktuelle Version gemerkt, es gibt dann nichts
+///   Ungelesenes. „Gelesen“ merkt die aktuelle Version.
+/// - welcomePage.whatsNew: off zeigt nichts (auch kein Kontextmenü), afterUpdate
+///   zeigt nach einem Versionswechsel die übersprungenen Versionen, always
+///   zusätzlich danach die Neuerungen der aktuellen Version.
+/// - „Neuigkeiten dieser Version zeigen“ und „Alle Versionen“ (Kontextmenü,
+///   Befehlspalette) gelten bis „Schließen“ oder zum Neustart.
+/// - Der Schalter einer Zeile setzt die Einstellung über die gespeicherten
+///   Werte (wie die Optionsseite, #227), das Tastenkürzel kommt aus der
+///   Tasten-Einstellung der Zeile.</remarks>
+unit Atlas.IDE.Welcome.Shell.WhatsNew;
 
 interface
 
@@ -43,7 +44,9 @@ type
     FCommandExists: TFunc<string, Boolean>;
     FRun: TProc<string>;
     FMessage: TAtlasMessageSink;
+    /// <summary>Liest die Karte neu und lässt Auswahl und Inhalt neu zeichnen.</summary>
     procedure Changed;
+    /// <summary>Modus aus der Einstellung welcomePage.whatsNew.</summary>
     function Mode: TAtlasWhatsNewMode;
   public
     /// <summary>ACommandExists/ARun: Atlas-Befehle der Palette; AMessage: Zeile in die Meldungsansicht.</summary>
@@ -62,16 +65,26 @@ type
     function OnTop: Boolean;
     /// <summary>Kontextmenü und Befehle: nur, wenn welcomePage.whatsNew nicht off ist.</summary>
     function Active: Boolean;
+    /// <summary>Anmeldung der Karte mit Titel, Spalte und Schalter; nach einem Update oben.</summary>
     function Section: TAtlasWelcomeSection;
     { IAtlasWhatsNewSource }
+    /// <inheritdoc/>
     function View: TAtlasWhatsNewView;
+    /// <inheritdoc/>
     function Versions: TAtlasWhatsNewVersions;
+    /// <inheritdoc/>
     function SwitchOf(const ASetting: string): TAtlasWhatsNewSwitch;
+    /// <inheritdoc/>
     function KeyText(const AKey: string): string;
+    /// <inheritdoc/>
     function CanTry(const AItem: TAtlasWhatsNewItem): Boolean;
+    /// <inheritdoc/>
     procedure SetSwitch(const ASetting: string; AOn: Boolean);
+    /// <inheritdoc/>
     procedure TryItem(const AItem: TAtlasWhatsNewItem);
+    /// <inheritdoc/>
     procedure Dismiss;
+    /// <inheritdoc/>
     procedure Show(AView: TAtlasWhatsNewView);
     /// <summary>Ordner mit whatsnew.json: neben dem Plugin oder eine Ebene darüber; '' ohne Datei.</summary>
     class function FindFolder(const APluginDir: string): string; static;

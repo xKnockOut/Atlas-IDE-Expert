@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Editor.Refactoring.MethodPlacement;
-
-// Methodenrümpfe in Deklarationsreihenfolge (#660), Kern im Plugin ohne VCL
-// und ToolsAPI: Argumente für atlas.server.methodOrder, die Antwort als
-// Datensatz, die Zeilen der Vorschau und was das Plugin nach einer
-// Klassenvervollständigung braucht:
-// - NewHeaders prüft billig, ob seit dem letzten Stand ein Methodenkopf
-//   (procedure TFoo.Bar …) dazugekommen ist; nur dann fragt das Plugin den
-//   Server.
-// - Difference liefert die eine Änderung vom Stand vor der
-//   Klassenvervollständigung zum Ergebnis; so bleibt beides ein
-//   Rückgängig-Schritt.
-// - CaretLine nimmt die Schreibmarke im verschobenen Rumpf mit.
-// Vorschau: je verschobenem Rumpf "↑ 3  TKunde.Speichern", je stehen
-// bleibendem "bleibt: in einer Region  TKunde.Laden".
+﻿/// <summary>Methodenrümpfe in Deklarationsreihenfolge: Argumente, Antwort und Vorschau, ohne VCL und Open Tools
+/// API.</summary>
+/// <remarks>
+/// Methodenrümpfe in Deklarationsreihenfolge (#660), Kern im Plugin ohne VCL
+/// und ToolsAPI: Argumente für atlas.server.methodOrder, die Antwort als
+/// Datensatz, die Zeilen der Vorschau und was das Plugin nach einer
+/// Klassenvervollständigung braucht:
+/// - NewHeaders prüft billig, ob seit dem letzten Stand ein Methodenkopf
+///   (procedure TFoo.Bar …) dazugekommen ist; nur dann fragt das Plugin den
+///   Server.
+/// - Difference liefert die eine Änderung vom Stand vor der
+///   Klassenvervollständigung zum Ergebnis; so bleibt beides ein
+///   Rückgängig-Schritt.
+/// - CaretLine nimmt die Schreibmarke im verschobenen Rumpf mit.
+/// Vorschau: je verschobenem Rumpf "↑ 3  TKunde.Speichern", je stehen
+/// bleibendem "bleibt: in einer Region  TKunde.Laden".</remarks>
+unit Atlas.IDE.Editor.Refactoring.MethodPlacement;
 
 interface
 

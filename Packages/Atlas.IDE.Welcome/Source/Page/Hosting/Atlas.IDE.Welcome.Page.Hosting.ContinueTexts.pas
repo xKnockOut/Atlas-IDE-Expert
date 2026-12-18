@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.ContinueTexts;
-
-// Texte des Bereichs „Weiterarbeiten“ der Willkommensseite (#755) ohne Steuerelement: Kopf- und Detailzeile eines
-// Arbeitsstands, Alter, Commits samt Tooltip, Tooltip eines Arbeitsstands und die Spalten der Liste „Gemerkt“.
-// Gezeichnet wird in Atlas.IDE.Welcome.Page.Hosting.Continue.
+﻿/// <summary>Texte des Bereichs „Weiterarbeiten“: Zeilen, Alter, Commits, Tooltips und Spalten der Liste
+/// „Gemerkt“.</summary>
+/// <remarks>
+/// Texte des Bereichs „Weiterarbeiten“ der Willkommensseite (#755) ohne Steuerelement: Kopf- und Detailzeile eines
+/// Arbeitsstands, Alter, Commits samt Tooltip, Tooltip eines Arbeitsstands und die Spalten der Liste „Gemerkt“.
+/// Gezeichnet wird in Atlas.IDE.Welcome.Page.Hosting.Continue.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.ContinueTexts;
 
 interface
 
@@ -28,12 +30,17 @@ type
     class function AgeText(AAtUtc, ANowUtc: TDateTime): string; static;
     /// <summary>Zeile eines Commits: „abc1234 Betreff — Autor · Kunde.pas“.</summary>
     class function CommitText(const ACommit: TAtlasContinueCommit): string; static;
+    /// <summary>Tooltip eines Commits: Kurz-Hash, Betreff, Autor, Datum und Dateien.</summary>
     class function CommitHint(const ACommit: TAtlasContinueCommit): string; static;
+    /// <summary>Tooltip eines Arbeitsstands: Projekt, Reiter, Zeitpunkt und letzte Stelle.</summary>
     class function HintFor(const AEntry: TAtlasContinueEntry): string; static;
     /// <summary>Spalten einer Zeile der Liste „Gemerkt“: Art, Text, Datei und Zeile, Projekt.</summary>
     class function SavedCells(const AItem: TAtlasSavedItem): TArray<string>; static;
+    /// <summary>Text zur Art einer gemerkten Stelle (Notiz, Lesezeichen, Favorit).</summary>
     class function KindText(AKind: TAtlasSavedKind): string; static;
+    /// <summary>Aktuelle Zeit in UTC.</summary>
     class function NowUtc: TDateTime; static;
+    /// <summary>Zeitpunkt AUtc als Ortszeit-Text.</summary>
     class function LocalText(AUtc: TDateTime): string; static;
   end;
 

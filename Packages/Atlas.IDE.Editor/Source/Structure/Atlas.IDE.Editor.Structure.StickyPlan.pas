@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Editor.Structure.StickyPlan;
-
-// Entscheidungen des mitlaufenden Kopfs (#506) ohne VCL und Open Tools API:
-// welche Arten nach den Einstellungen eine eigene Kopfzeile bekommen, welche
-// Anweisungsblöcke der Paaranalyse dazu zählen (#1230), welche Kopfzeile am
-// Mauspunkt liegt, wann der Kopf nach einem Bildlauf ganz neu zu zeichnen ist,
-// welcher Klick was auslöst und wohin eine Blocklinie im Kopf rückt.
-// Zeichnen, Zeitgeber und Ereignisse bleiben in Atlas.IDE.Editor.Structure.Hosting.StickyScroll.
+﻿/// <summary>Entscheidungen des mitlaufenden Kopfs ohne VCL und Open Tools API: Arten, Mauspunkt, Bildlauf und
+/// Klick.</summary>
+/// <remarks>
+/// Entscheidungen des mitlaufenden Kopfs (#506) ohne VCL und Open Tools API:
+/// welche Arten nach den Einstellungen eine eigene Kopfzeile bekommen, welche
+/// Anweisungsblöcke der Paaranalyse dazu zählen (#1230), welche Kopfzeile am
+/// Mauspunkt liegt, wann der Kopf nach einem Bildlauf ganz neu zu zeichnen ist,
+/// welcher Klick was auslöst und wohin eine Blocklinie im Kopf rückt.
+/// Zeichnen, Zeitgeber und Ereignisse bleiben in Atlas.IDE.Editor.Structure.Hosting.StickyScroll.</remarks>
+unit Atlas.IDE.Editor.Structure.StickyPlan;
 
 {$SCOPEDENUMS ON}
 

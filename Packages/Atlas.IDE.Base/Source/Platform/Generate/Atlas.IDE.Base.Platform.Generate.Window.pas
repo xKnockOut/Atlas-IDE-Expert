@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Base.Platform.Generate.Window;
-
-// Fenster des Erzeugen-Menüs (#719) im Stil der Befehlspalette, am Cursor:
-// oben der Titel „Erzeugen“, darunter Gruppenköpfe (Zuletzt gewählt,
-// Erzeugen, Umschließen, Vorlagen) und Einträge mit Ziffer 1–9, Beschriftung
-// und gedimmtem /name rechts (keys.generateMenu.showCommandNames); unten der
-// Hinweis bzw. der getippte Filter. Wie die Palette nimmt das Fenster den
-// Fokus; Escape oder ein Klick daneben schließt es.
-// Tasten in der Liste: Ziffer wählt, Tippen filtert unscharf (#229), Pfeile,
-// Bild auf/ab, Pos1/Ende, Enter, Rücktaste, Entf blendet den Eintrag aus
-// (OnHide speichert keys.generateMenu.hidden).
-// Braucht ein Eintrag ein Argument oder bietet er eine Auswahl (Felder für
-// /ctor, Methoden für /override, Interface-Methoden …), folgt ein zweiter
-// Schritt: Tippen filtert die Auswahl, bei Mehrfachauswahl schaltet die
-// Leertaste (vorab alle gewählt, außer das Argument ist Pflicht), eine
-// eigene Eingabe steht als letzte Zeile „„…“ verwenden“ bereit, Escape bzw.
-// Rücktaste im leeren Feld führt zurück zur Liste.
-// Ausgeführt wird über OnExecute erst nach dem Schließen (TAtlasMainThread).
+﻿/// <summary>Fenster des Erzeugen-Menüs im Stil der Befehlspalette, am Cursor.</summary>
+/// <remarks>
+/// Fenster des Erzeugen-Menüs (#719) im Stil der Befehlspalette, am Cursor:
+/// oben der Titel „Erzeugen“, darunter Gruppenköpfe (Zuletzt gewählt,
+/// Erzeugen, Umschließen, Vorlagen) und Einträge mit Ziffer 1–9, Beschriftung
+/// und gedimmtem /name rechts (keys.generateMenu.showCommandNames); unten der
+/// Hinweis bzw. der getippte Filter. Wie die Palette nimmt das Fenster den
+/// Fokus; Escape oder ein Klick daneben schließt es.
+/// Tasten in der Liste: Ziffer wählt, Tippen filtert unscharf (#229), Pfeile,
+/// Bild auf/ab, Pos1/Ende, Enter, Rücktaste, Entf blendet den Eintrag aus
+/// (OnHide speichert keys.generateMenu.hidden).
+/// Braucht ein Eintrag ein Argument oder bietet er eine Auswahl (Felder für
+/// /ctor, Methoden für /override, Interface-Methoden …), folgt ein zweiter
+/// Schritt: Tippen filtert die Auswahl, bei Mehrfachauswahl schaltet die
+/// Leertaste (vorab alle gewählt, außer das Argument ist Pflicht), eine
+/// eigene Eingabe steht als letzte Zeile „„…“ verwenden“ bereit, Escape bzw.
+/// Rücktaste im leeren Feld führt zurück zur Liste.
+/// Ausgeführt wird über OnExecute erst nach dem Schließen (TAtlasMainThread).</remarks>
+unit Atlas.IDE.Base.Platform.Generate.Window;
 
 interface
 
@@ -43,6 +44,7 @@ type
     /// die Beschriftung des Eintrags (Kurzbeschreibung des Servers, Name der Vorlage, Titel der Code-Aktion).
     /// </summary>
     class function EntryCaption(const AEntry: TAtlasGenerateEntry): string; static;
+    /// <summary>Überschrift der Gruppe AGroup.</summary>
     class function GroupCaption(AGroup: TAtlasGenerateGroup): string; static;
   end;
 
@@ -58,6 +60,7 @@ type
     Text: string;
     /// <summary>Eigene Eingabe als letzte Zeile „„…“ verwenden“: getippt und nicht schon in der Auswahl.</summary>
     function HasFreeTextRow: Boolean;
+    /// <summary>Zahl der Zeilen im Schritt, mit der Zeile für freien Text.</summary>
     function RowCount: Integer;
     /// <summary>Häkchen der Zeile ARow umschalten (nur Mehrfachauswahl); True, wenn sich etwas geändert hat.
     /// </summary>
@@ -87,21 +90,36 @@ type
     FStep: TAtlasGenerateStep;
     FDone: Boolean;
     FEvents: TAtlasGenerateEvents;
+    /// <summary>Zahl der gezeigten Zeilen: im Schritt die des Schritts, sonst die des Menüs.</summary>
     function RowCount: Integer;
+    /// <summary>Baut die Zeilen aus Einträgen, Filter und zuletzt Gewähltem neu und wählt den ersten Eintrag.</summary>
     procedure Rebuild;
+    /// <summary>Filtert die Auswahl des Schritts nach dem getippten Text.</summary>
     procedure RefilterChoices;
+    /// <summary>Wählt die Zeile ARow, innerhalb der vorhandenen Zeilen.</summary>
     procedure SelectRow(ARow: Integer);
+    /// <summary>Bewegt die Auswahl um ADelta Zeilen.</summary>
     procedure Step(ADelta: Integer);
+    /// <summary>Führt den Eintrag der Zeile ARow aus oder beginnt seinen Schritt; Gruppenköpfe nicht.</summary>
     procedure ChooseRow(ARow: Integer);
+    /// <summary>Beginnt den Schritt für AEntry mit seiner Auswahl; ohne Auswahl und Pflicht-Argument gleich
+    /// ausführen.</summary>
     procedure EnterStep(const AEntry: TAtlasGenerateEntry);
+    /// <summary>Verlässt den Schritt und zeigt wieder das Menü.</summary>
     procedure LeaveStep;
+    /// <summary>Führt den Schritt mit dem gewählten Argument aus; fehlt ein Pflicht-Argument, nur ein
+    /// Signalton.</summary>
     procedure ConfirmStep;
+    /// <summary>Schließt das Fenster und führt danach AEntry mit AArgument aus; nur einmal.</summary>
     procedure Finish(const AEntry: TAtlasGenerateEntry; const AArgument: string);
+    /// <summary>Blendet den gewählten Eintrag aus und meldet das über das Ereignis Hide.</summary>
     procedure HideSelected;
     /// <summary>Rücktaste: im Schritt Eingabe kürzen bzw. zurück zur Liste, sonst Filter kürzen (Strg: leeren).
     /// </summary>
     procedure Backspace(AShift: TShiftState);
+    /// <summary>Passt die Höhe an die Zahl der Zeilen an.</summary>
     procedure UpdateHeight;
+    /// <summary>Fenster verliert den Fokus: schließen.</summary>
     procedure FormDeactivate(Sender: TObject);
   protected
     procedure Paint; override;
@@ -125,7 +143,9 @@ type
     property OnHide: TAtlasGenerateHideProc read FEvents.Hide write FEvents.Hide;
     /// <summary>Zum Testen: Zeilen der Liste und gewählte Zeile.</summary>
     property Rows: TArray<TAtlasGenerateRow> read FRows;
+    /// <summary>Gewählte Zeile.</summary>
     property Selected: Integer read FSelected;
+    /// <summary>True, solange ein Schritt läuft.</summary>
     property InStep: Boolean read FStep.Active;
   end;
 

@@ -1,24 +1,25 @@
-﻿unit Atlas.IDE.Base.Core.Diagnostics.KnownPackages;
-
-// Module unter „Known Packages“ der IDE (es kam vor, dass dort über Nacht nur
-// noch Base stand und alle Module fehlten; Ursache offen):
-// - Start: Die Liste der IDE (HKCU\<GetBaseRegistryKey>\Known Packages, die
-//   64-Bit-IDE „… x64“) wird mit den Modul-BPLs im Ordner von Base verglichen
-//   (TAtlasKnownPackages.Check). Das Ergebnis steht im Protokoll, dazu die Zahl
-//   der übrigen laufenden bds.exe. Fehlen Module, meldet die
-//   Benachrichtigungszentrale das mit „Wieder eintragen“ (Quelle packages).
-//   Von selbst trägt Atlas nichts ein: Ein Modul kann absichtlich entfernt
-//   sein (Komponente › Packages installieren, Auswahl im Updater).
-// - Wieder eintragen schreibt die fehlenden Werte (Pfad, „Atlas <Name>“);
-//   die IDE lädt die Module beim nächsten Start.
-// - Beobachtung: Ein Thread wartet mit RegNotifyChangeKeyValue auf Änderungen
-//   der Liste und protokolliert, welche Atlas-Einträge wegfallen oder
-//   dazukommen, mit der Zahl der in dieser IDE angemeldeten Module und der
-//   übrigen bds.exe. Fallen Einträge weg, während hier alle Module angemeldet
-//   bleiben, hat ein anderer Prozess die Liste geschrieben.
-// - Stop: Stand der Liste beim Entladen ins Protokoll. Fehlt beim nächsten
-//   Start etwas, das hier noch stand, hat danach jemand geschrieben.
-// Nur Modulnamen ins Protokoll, keine Pfade.
+﻿/// <summary>Überwacht die Module unter „Known Packages“ der IDE und trägt fehlende auf Wunsch wieder ein.</summary>
+/// <remarks>
+/// Module unter „Known Packages“ der IDE (es kam vor, dass dort über Nacht nur
+/// noch Base stand und alle Module fehlten; Ursache offen):
+/// - Start: Die Liste der IDE (HKCU\&lt;GetBaseRegistryKey&gt;\Known Packages, die
+///   64-Bit-IDE „… x64“) wird mit den Modul-BPLs im Ordner von Base verglichen
+///   (TAtlasKnownPackages.Check). Das Ergebnis steht im Protokoll, dazu die Zahl
+///   der übrigen laufenden bds.exe. Fehlen Module, meldet die
+///   Benachrichtigungszentrale das mit „Wieder eintragen“ (Quelle packages).
+///   Von selbst trägt Atlas nichts ein: Ein Modul kann absichtlich entfernt
+///   sein (Komponente › Packages installieren, Auswahl im Updater).
+/// - Wieder eintragen schreibt die fehlenden Werte (Pfad, „Atlas &lt;Name&gt;“);
+///   die IDE lädt die Module beim nächsten Start.
+/// - Beobachtung: Ein Thread wartet mit RegNotifyChangeKeyValue auf Änderungen
+///   der Liste und protokolliert, welche Atlas-Einträge wegfallen oder
+///   dazukommen, mit der Zahl der in dieser IDE angemeldeten Module und der
+///   übrigen bds.exe. Fallen Einträge weg, während hier alle Module angemeldet
+///   bleiben, hat ein anderer Prozess die Liste geschrieben.
+/// - Stop: Stand der Liste beim Entladen ins Protokoll. Fehlt beim nächsten
+///   Start etwas, das hier noch stand, hat danach jemand geschrieben.
+/// Nur Modulnamen ins Protokoll, keine Pfade.</remarks>
+unit Atlas.IDE.Base.Core.Diagnostics.KnownPackages;
 
 interface
 
@@ -37,12 +38,15 @@ type
       FKey: string;
       FStop: TEvent;
       FLast: TArray<string>;
+      /// <summary>Liest die Liste neu und meldet eine Änderung gegenüber dem letzten Stand im Hauptthread.</summary>
       procedure Changed;
     protected
       procedure Execute; override;
     public
+      /// <summary>Thread, der den Schlüssel AKey beobachtet; AInitial ist der Stand beim Start.</summary>
       constructor Create(const AKey: string; const AInitial: TArray<string>);
       destructor Destroy; override;
+      /// <summary>Hält den Thread an und wartet auf sein Ende.</summary>
       procedure Shutdown;
     end;
   private
@@ -50,14 +54,21 @@ type
     FBaseFile: string;
     FState: TAtlasKnownPackagesState;
     FWatcher: TWatcher;
+    /// <summary>Eingabe der Prüfung: Datei von Base, Modul-BPLs in ihrem Ordner und die Liste der IDE.</summary>
     function Input: TAtlasKnownPackagesInput;
+    /// <summary>Meldet fehlende Module als Warnung in der Benachrichtigungszentrale, mit der Aktion zum
+    /// Wiederherstellen.</summary>
     procedure Notify;
     /// <summary>Knopf „Wieder eintragen“: hängt nicht an dieser Instanz, der Eintrag der Zentrale kann sie
     /// überleben.</summary>
     class function RestoreAction(const AKey: string; const AMissing: TArray<string>): TProc; static;
+    /// <summary>Trägt die fehlenden Module AMissing unter AKey wieder ein und meldet Erfolg oder Fehler.</summary>
     class procedure Restore(const AKey: string; const AMissing: TArray<string>); static;
+    /// <summary>Schreibt AMissing unter AKey in die Registry; False, wenn der Schlüssel nicht aufgeht.</summary>
     class function WriteMissing(const AKey: string; const AMissing: TArray<string>): Boolean; static;
+    /// <summary>Zahl der anderen laufenden IDE-Prozesse.</summary>
     class function OtherIdes: Integer; static;
+    /// <summary>Zahl der angemeldeten Module; 0 ohne Registry.</summary>
     class function ModuleCount: Integer; static;
   public
     /// <summary>ARegistryKey: TAtlasIdeHost.BaseRegistryKey; ABaseFile: Pfad der BPL von Base.</summary>
@@ -67,16 +78,21 @@ type
     procedure Start;
     /// <summary>„Known Packages“ bzw. „Known Packages x64“ unter ARegistryKey, je nach IDE.</summary>
     class function KnownKey(const ARegistryKey: string): string; static;
+    /// <summary>Schlüssel der abgeschalteten Packages zum Registrierungsschlüssel ARegistryKey, für die 64-Bit-IDE mit
+    /// Zusatz.</summary>
     class function DisabledKey(const ARegistryKey: string): string; static;
     /// <summary>Wertnamen eines Schlüssels unter HKCU, Makros über die Umgebung aufgelöst; leer ohne Schlüssel.
     /// </summary>
     class function ValuesOf(const AKey: string): TArray<string>; static;
+    /// <summary>Ergebnis der letzten Prüfung.</summary>
     property State: TAtlasKnownPackagesState read FState;
   end;
 
 /// <summary>Für die Feature-Tabelle: Prüfung und Beobachtung starten bzw. beenden.</summary>
 procedure StartKnownPackages;
+/// <summary>Beendet die Prüfung und Beobachtung.</summary>
 procedure StopKnownPackages;
+/// <summary>True, solange die Prüfung läuft.</summary>
 function KnownPackagesStarted: Boolean;
 
 implementation

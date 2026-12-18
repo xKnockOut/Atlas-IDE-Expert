@@ -1,23 +1,24 @@
-﻿unit Atlas.IDE.Base.Platform.MetricsSource;
-
-// Code-Metriken des oberen Editors (#66) für alle Leser: die Atlas-Statusleiste
-// von Base (#1155), die Kennzahlen-Karte der Brotkrumen (#1787) und die Code Lens mit Code-Metriken im Modul Analyse
-// (Atlas.IDE.Analysis.MetricsLens.Hosting.Lens, #1756). Eine Anfrage je Stand, nicht eine
-// je Leser.
-// - Abruf: Ein Zeitgeber prüft den oberen Editor. Nach einer Tipp-Pause fragt
-//   er atlas.server.metrics für die Datei (nur, wenn der Server ohnehin läuft)
-//   und merkt sich die Antwort je Datei und Textstand. Ohne Änderung fragt er
-//   alle RefreshMs neu (geänderte Grenzwerte in atlas.json). Der Befehl läuft
-//   im Hintergrund (TAtlasLensPoll.AskAsync); sonst wartete der Hauptthread
-//   bis zu TimeoutMs, im Diagnose-Fenster einzeln bis 8,6 s.
-// - Bedarf: Jeder Leser meldet über Want, ob er die Werte liest (Read) oder
-//   im Editor zeigt (Paint). Ohne Bedarf, ohne metrics oder bei gesperrter
-//   Code Lens fragt der Zeitgeber nicht und vergisst die letzte Antwort.
-//   Zeigt ein Leser die Werte, zeichnet der Abruf danach den Editor neu.
-// - Version zählt jede neue Antwort und jedes Vergessen; ein Leser mit Paint
-//   holt sich damit die Werte nur bei Änderung (Fetched).
-// Base kennt das Modul nicht (Regel 9): Leser melden sich nur mit einer
-// Kennung an und holen die Werte selbst ab.
+﻿/// <summary>Code-Metriken des oberen Editors für alle Leser, mit einer Anfrage je Stand statt je Leser.</summary>
+/// <remarks>
+/// Code-Metriken des oberen Editors (#66) für alle Leser: die Atlas-Statusleiste
+/// von Base (#1155), die Kennzahlen-Karte der Brotkrumen (#1787) und die Code Lens mit Code-Metriken im Modul Analyse
+/// (Atlas.IDE.Analysis.MetricsLens.Hosting.Lens, #1756). Eine Anfrage je Stand, nicht eine
+/// je Leser.
+/// - Abruf: Ein Zeitgeber prüft den oberen Editor. Nach einer Tipp-Pause fragt
+///   er atlas.server.metrics für die Datei (nur, wenn der Server ohnehin läuft)
+///   und merkt sich die Antwort je Datei und Textstand. Ohne Änderung fragt er
+///   alle RefreshMs neu (geänderte Grenzwerte in atlas.json). Der Befehl läuft
+///   im Hintergrund (TAtlasLensPoll.AskAsync); sonst wartete der Hauptthread
+///   bis zu TimeoutMs, im Diagnose-Fenster einzeln bis 8,6 s.
+/// - Bedarf: Jeder Leser meldet über Want, ob er die Werte liest (Read) oder
+///   im Editor zeigt (Paint). Ohne Bedarf, ohne metrics oder bei gesperrter
+///   Code Lens fragt der Zeitgeber nicht und vergisst die letzte Antwort.
+///   Zeigt ein Leser die Werte, zeichnet der Abruf danach den Editor neu.
+/// - Version zählt jede neue Antwort und jedes Vergessen; ein Leser mit Paint
+///   holt sich damit die Werte nur bei Änderung (Fetched).
+/// Base kennt das Modul nicht (Regel 9): Leser melden sich nur mit einer
+/// Kennung an und holen die Werte selbst ab.</remarks>
+unit Atlas.IDE.Base.Platform.MetricsSource;
 
 interface
 
@@ -60,12 +61,19 @@ type
     class var FCurrent: TAtlasEditorMetricsSource;
     class var FClients: TArray<TClient>;
     class var FVersion: Cardinal;
+    /// <summary>Takt des Zeitgebers: holt Metriken, wenn ein Leser sie will; sonst wird der Stand verworfen.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Fragt den Server im Hintergrund nach den Metriken der Datei vorn.</summary>
     procedure Fetch;
+    /// <summary>Methodenreferenz, die die Antwort an Take gibt.</summary>
     function Answer: TProc<TJSONValue>;
+    /// <summary>Übernimmt die Antwort AAnswer, wenn sie noch zur Anfrage passt.</summary>
     procedure Take(AAnswer: TJSONValue);
+    /// <summary>Verwirft den geholten Stand und eine ausstehende Antwort.</summary>
     procedure Clear;
+    /// <summary>Höchster Bedarf der angemeldeten Leser.</summary>
     class function Demand: TAtlasMetricsDemand; static;
+    /// <summary>Index des Lesers AName oder -1.</summary>
     class function IndexOfClient(const AName: string): Integer; static;
   public
     /// <summary>ASession für den Textstand, ARun für den Befehl im Hintergrund.</summary>

@@ -1,23 +1,25 @@
-﻿unit Atlas.IDE.Welcome.Page.IndexFiles;
-
-// Dateien der zuletzt geöffneten Projekte für das Suchfeld der
-// Willkommensseite (#760), aus dem Index-Cache des Servers (#16) auf der
-// Platte, ohne laufenden Server. Das Plugin bindet Atlas.Common nicht ein;
-// Kopf, Prüfsumme und Grundwerte des Formats liest es wie der Server über
-// Atlas.Text.IndexCache. Gelesen werden Kopf mit Prüfsumme, Texttabelle und
-// die Köpfe der Units; Symbol- und Verwendungsblöcke werden übersprungen. Andere Version,
-// falsche Prüfsumme oder fremder Inhalt ergeben eine leere Liste statt
-// Unsinn.
-// Ablage: <Cache>\Atlas\Index\<IDE-Version>\<Schlüssel>\index-<Format>.atlasidx
-// (Formatversion im Namen wie TIndexCacheDirectory.CacheFileName). Der
-// Schlüssel ist ein Hash über Projekt, Konfiguration, Suchpfade usw.
-// (TIndexProjectFiles.Signature) und lässt sich ohne das Projekt nicht
-// nachrechnen. Welches Projekt ein Cache beschreibt, steht deshalb in ihm
-// selbst: Die Hauptdatei (.dpr/.dpk) ist eine seiner Units. Der gemeinsame
-// Bibliotheks-Cache (Ordner „Bibliothek\<Schlüssel>“) gehört keinem Projekt.
-// Der Reiter „Gemerkt“ (#755) sucht die Unit eines Favoriten auch unter den
-// Bibliotheks-Units (ReadAll, LibraryCacheFiles, LoadUnits).
-// Nur SysUtils und Classes: läuft ohne Windows-Unit und in den Tests.
+﻿/// <summary>Dateien der zuletzt geöffneten Projekte für das Suchfeld, gelesen aus dem Index-Cache des
+/// Servers.</summary>
+/// <remarks>
+/// Dateien der zuletzt geöffneten Projekte für das Suchfeld der
+/// Willkommensseite (#760), aus dem Index-Cache des Servers (#16) auf der
+/// Platte, ohne laufenden Server. Das Plugin bindet Atlas.Common nicht ein;
+/// Kopf, Prüfsumme und Grundwerte des Formats liest es wie der Server über
+/// Atlas.Text.IndexCache. Gelesen werden Kopf mit Prüfsumme, Texttabelle und
+/// die Köpfe der Units; Symbol- und Verwendungsblöcke werden übersprungen. Andere Version,
+/// falsche Prüfsumme oder fremder Inhalt ergeben eine leere Liste statt
+/// Unsinn.
+/// Ablage: &lt;Cache&gt;\Atlas\Index\&lt;IDE-Version&gt;\&lt;Schlüssel&gt;\index-&lt;Format&gt;.atlasidx
+/// (Formatversion im Namen wie TIndexCacheDirectory.CacheFileName). Der
+/// Schlüssel ist ein Hash über Projekt, Konfiguration, Suchpfade usw.
+/// (TIndexProjectFiles.Signature) und lässt sich ohne das Projekt nicht
+/// nachrechnen. Welches Projekt ein Cache beschreibt, steht deshalb in ihm
+/// selbst: Die Hauptdatei (.dpr/.dpk) ist eine seiner Units. Der gemeinsame
+/// Bibliotheks-Cache (Ordner „Bibliothek\&lt;Schlüssel&gt;“) gehört keinem Projekt.
+/// Der Reiter „Gemerkt“ (#755) sucht die Unit eines Favoriten auch unter den
+/// Bibliotheks-Units (ReadAll, LibraryCacheFiles, LoadUnits).
+/// Nur SysUtils und Classes: läuft ohne Windows-Unit und in den Tests.</remarks>
+unit Atlas.IDE.Welcome.Page.IndexFiles;
 
 interface
 
@@ -59,6 +61,8 @@ type
     cIndexFolder = 'Index';
     cLibraryFolder = 'Bibliothek';
   private
+    /// <summary>Dateien aus dem Inhalt einer Cache-Datei; AWithLibrary: auch Bibliotheksdateien; AReason: Grund ohne
+    /// Dateien.</summary>
     class function ReadEntries(const AData: TBytes; AWithLibrary: Boolean;
       out AReason: string): TArray<TAtlasIndexFile>; static;
   public
@@ -93,6 +97,7 @@ type
     FRoot: string;
     FProjects: TDictionary<string, TAtlasIndexProject>;
   public
+    /// <summary>Leere Liste der Projekte für den Cache-Ordner ARoot.</summary>
     constructor Create(const ARoot: string);
     destructor Destroy; override;
     /// <summary>Ordner neu durchsuchen; nicht lesbare oder ungültige Caches fallen weg.</summary>
@@ -101,6 +106,7 @@ type
     function Projects: TArray<TAtlasIndexProject>;
     /// <summary>Units des neuesten Caches zu AProjectFile; leer ohne Cache.</summary>
     function FilesOf(const AProjectFile: string): TArray<TAtlasIndexFile>;
+    /// <summary>Cache-Ordner, in dem die Projekte gesucht werden.</summary>
     property Root: string read FRoot;
   end;
 

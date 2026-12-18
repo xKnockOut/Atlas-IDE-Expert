@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Editor.Overview.Hosting.MinimapFolds;
-
-// Faltung für die Minimap (#873): Die Open Tools API meldet gefaltete
-// Bereiche nicht. PaintLine (plsEndPaint) merkt sich je gemalter
-// Bildschirmzeile die Editorzeile; TAtlasMinimap.Folds erkennt daraus
-// gefaltete und wieder aufgeklappte Bereiche. Ändert sich die Zeilenzahl,
-// gelten die Bereiche als unbekannt. Nur im Hauptthread.
+﻿/// <summary>Faltung für die Minimap: gefaltete Bereiche aus den gemalten Zeilen des Editors ableiten.</summary>
+/// <remarks>
+/// Faltung für die Minimap (#873): Die Open Tools API meldet gefaltete
+/// Bereiche nicht. PaintLine (plsEndPaint) merkt sich je gemalter
+/// Bildschirmzeile die Editorzeile; TAtlasMinimap.Folds erkennt daraus
+/// gefaltete und wieder aufgeklappte Bereiche. Ändert sich die Zeilenzahl,
+/// gelten die Bereiche als unbekannt. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Overview.Hosting.MinimapFolds;
 
 interface
 
@@ -31,9 +32,11 @@ type
     FPaintedTop: Integer;
     FPaintedFile: string;
     FRowHeight: Integer;
+    /// <summary>Nach dem Malen einer Zeile ihre Editorzeile merken, um Faltungen zu erkennen.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
   public
+    /// <summary>Meldet die Ereignisse des Editors an.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Bekannte Bereiche vergessen (andere Datei).</summary>

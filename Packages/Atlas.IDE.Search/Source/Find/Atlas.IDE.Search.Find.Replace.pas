@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Search.Find.Replace;
-
-// Ersetzen in der Atlas-Suche (#893), ohne VCL und Open Tools API:
-// - Replacement: neuer Text für einen Treffer. Im Textmodus der Ersatztext
-//   wie eingegeben; mit Regex gelten $0 (ganzer Treffer), $1 … $9, ${name}
-//   und ${12} für Gruppen sowie $$ für ein Dollarzeichen. Eine Gruppe, die es
-//   nicht gibt oder die nicht passte, ergibt nichts; ein anderes $ bleibt.
-// - Preview: alter und neuer Text des Treffers für die Vorschau in der Leiste
-//   und in der Liste über Dateien („vorher → nachher“).
-// - Edits: Textänderungen (LSP, 0-basiert in UTF-16) für alle Treffer einer
-//   Datei. Die IDE-Schicht wendet sie über TAtlasIdeWorkspaceEdit an: eine
-//   Datei = ein Rückgängig-Schritt, mehrere Dateien = ein Satz im
-//   mehrdateiigen Rückgängig (#721). Zeilenenden bleiben, weil nur innerhalb
-//   der Zeilen ersetzt wird.
-// Mit PreserveCase (#2285, ohne CaseSensitive) übernimmt der Ersatz nach dem
-// Einsetzen der Gruppen die Schreibweise des Treffers (TAtlasPreserveCase).
-// Die Treffer kommen aus TAtlasTextSearch.FindAll mit derselben Suche; für
-// Regex wird der Ausdruck auf der Zeile erneut ausgewertet, um die Gruppen zu
-// bekommen.
+﻿/// <summary>Ersetzen in der Atlas-Suche: Ersatztext, Vorschau und Textänderungen je Datei.</summary>
+/// <remarks>
+/// Ersetzen in der Atlas-Suche (#893), ohne VCL und Open Tools API:
+/// - Replacement: neuer Text für einen Treffer. Im Textmodus der Ersatztext
+///   wie eingegeben; mit Regex gelten $0 (ganzer Treffer), $1 … $9, ${name}
+///   und ${12} für Gruppen sowie $$ für ein Dollarzeichen. Eine Gruppe, die es
+///   nicht gibt oder die nicht passte, ergibt nichts; ein anderes $ bleibt.
+/// - Preview: alter und neuer Text des Treffers für die Vorschau in der Leiste
+///   und in der Liste über Dateien („vorher → nachher“).
+/// - Edits: Textänderungen (LSP, 0-basiert in UTF-16) für alle Treffer einer
+///   Datei. Die IDE-Schicht wendet sie über TAtlasIdeWorkspaceEdit an: eine
+///   Datei = ein Rückgängig-Schritt, mehrere Dateien = ein Satz im
+///   mehrdateiigen Rückgängig (#721). Zeilenenden bleiben, weil nur innerhalb
+///   der Zeilen ersetzt wird.
+/// Mit PreserveCase (#2285, ohne CaseSensitive) übernimmt der Ersatz nach dem
+/// Einsetzen der Gruppen die Schreibweise des Treffers (TAtlasPreserveCase).
+/// Die Treffer kommen aus TAtlasTextSearch.FindAll mit derselben Suche; für
+/// Regex wird der Ausdruck auf der Zeile erneut ausgewertet, um die Gruppen zu
+/// bekommen.</remarks>
+unit Atlas.IDE.Search.Find.Replace;
 
 interface
 
@@ -35,6 +36,7 @@ type
     /// <summary>Neuer Text für AHit in ALines nach AQuery; AReplace wie eingegeben.</summary>
     class function Replacement(const ALines: TArray<string>; const AHit: TAtlasSearchHit;
       const AQuery: TAtlasSearchQuery; const AReplace: string): string; static;
+    /// <summary>Alter und neuer Text des Treffers AHit für die Vorschau.</summary>
     class function Preview(const ALines: TArray<string>; const AHit: TAtlasSearchHit;
       const AQuery: TAtlasSearchQuery; const AReplace: string): TAtlasReplacePreview; static;
     /// <summary>Textänderungen für AHits (aus FindAll mit AQuery), in Textreihenfolge.</summary>

@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Editor.Refactoring.InlineAccessorAction;
-
-// Code-Aktionen „Zugriffsmethode durch Feld ersetzen“ und die Sammelaktionen
-// für Unit und Projekt (#717): Der Server bietet sie als Client-Befehl
-// atlas.inlineAccessor mit URI, Position und Bereich. Atlas schickt die
-// offenen Puffer, holt das WorkspaceEdit (atlas.server.inlineAccessor), zeigt
-// die Vorschau wie beim Umbenennen mit den Hinweisen des Servers (Methoden,
-// die wegen Aufrufen bleiben) und übernimmt erst nach Bestätigung, je Datei
-// ein Rückgängig-Schritt. Abschaltbar über refactoring.inlineAccessor (und
-// refactoring.inlineAccessorBulk für die Sammelaktionen): Dann bietet der
-// Server die Aktionen nicht an. Nur im Hauptthread.
+﻿/// <summary>Code-Aktionen „Zugriffsmethode durch Feld ersetzen“ für eine Stelle, die Unit und das Projekt.</summary>
+/// <remarks>
+/// Code-Aktionen „Zugriffsmethode durch Feld ersetzen“ und die Sammelaktionen
+/// für Unit und Projekt (#717): Der Server bietet sie als Client-Befehl
+/// atlas.inlineAccessor mit URI, Position und Bereich. Atlas schickt die
+/// offenen Puffer, holt das WorkspaceEdit (atlas.server.inlineAccessor), zeigt
+/// die Vorschau wie beim Umbenennen mit den Hinweisen des Servers (Methoden,
+/// die wegen Aufrufen bleiben) und übernimmt erst nach Bestätigung, je Datei
+/// ein Rückgängig-Schritt. Abschaltbar über refactoring.inlineAccessor (und
+/// refactoring.inlineAccessorBulk für die Sammelaktionen): Dann bietet der
+/// Server die Aktionen nicht an. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Refactoring.InlineAccessorAction;
 
 interface
 

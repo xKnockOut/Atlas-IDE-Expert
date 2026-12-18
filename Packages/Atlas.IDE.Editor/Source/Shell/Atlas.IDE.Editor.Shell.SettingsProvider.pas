@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.Shell.SettingsProvider;
-
-// Anbieter des Abschnitts „Editor“, Anzeige (#1455): Für jede Optionsseite entsteht ein TAtlasEditorViewSection,
-// dessen Knopf „Leiste anpassen …“ (#1101) den Dialog der Editorleiste öffnet. Den Dialog reicht die Composition
-// herein, damit der Abschnitt das Hosting der Leiste nicht kennt.
+﻿/// <summary>Anbieter des Abschnitts „Editor“, Anzeige, mit dem Knopf „Leiste anpassen …“.</summary>
+/// <remarks>
+/// Anbieter des Abschnitts „Editor“, Anzeige (#1455): Für jede Optionsseite entsteht ein TAtlasEditorViewSection,
+/// dessen Knopf „Leiste anpassen …“ (#1101) den Dialog der Editorleiste öffnet. Den Dialog reicht die Composition
+/// herein, damit der Abschnitt das Hosting der Leiste nicht kennt.</remarks>
+unit Atlas.IDE.Editor.Shell.SettingsProvider;
 
 interface
 
@@ -17,6 +18,7 @@ type
   public
     /// <summary>ACustomize öffnet „Leiste anpassen …“; nil = der Knopf tut nichts.</summary>
     constructor Create(const ACustomize: TAtlasToolbarCustomizeFunc);
+    /// <inheritdoc/>
     function CreateSection: IAtlasSettingsSection;
   end;
 

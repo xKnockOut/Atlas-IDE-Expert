@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Assistants.Access.Hosting.QuestionDialog;
-
-// Fenster „KI-Assistent fragt“ (#2620), reine VCL und nicht modal: Frage, Antworten zur Auswahl als
-// Optionsfelder, bei erlaubter freier Antwort „Eigene Antwort:“ mit Eingabefeld (ohne Optionen nur das Feld),
-// darunter, wie viele Fragen danach noch warten, und „Antworten“, „Später“, „Abbrechen“. Das Fenster zeigt immer eine
-// Frage; ShowQuestion baut den Inhalt für die nächste neu, die Knöpfe bleiben. Schließen über das Kreuz zählt wie
-// „Später“. Was mit der Antwort geschieht, entscheidet der Eingang (OnAnswer, OnLater, OnCancel); welche Antwort
-// gewählt ist, sagt TAtlasQuestionChoice (Atlas.IDE.Assistants.Access.Hosting.QuestionModel) über
-// TAtlasQuestion.Chosen. Den Titel bildet der Eingang. TAtlasQuestionWindow stellt das Fenster
-// dem Eingang als IAtlasQuestionView bereit und gibt es mit der letzten Referenz frei.
+﻿/// <summary>Fenster „KI-Assistent fragt“, reine VCL und nicht modal.</summary>
+/// <remarks>
+/// Fenster „KI-Assistent fragt“ (#2620), reine VCL und nicht modal: Frage, Antworten zur Auswahl als
+/// Optionsfelder, bei erlaubter freier Antwort „Eigene Antwort:“ mit Eingabefeld (ohne Optionen nur das Feld),
+/// darunter, wie viele Fragen danach noch warten, und „Antworten“, „Später“, „Abbrechen“. Das Fenster zeigt immer eine
+/// Frage; ShowQuestion baut den Inhalt für die nächste neu, die Knöpfe bleiben. Schließen über das Kreuz zählt wie
+/// „Später“. Was mit der Antwort geschieht, entscheidet der Eingang (OnAnswer, OnLater, OnCancel); welche Antwort
+/// gewählt ist, sagt TAtlasQuestionChoice (Atlas.IDE.Assistants.Access.Hosting.QuestionModel) über
+/// TAtlasQuestion.Chosen. Den Titel bildet der Eingang. TAtlasQuestionWindow stellt das Fenster
+/// dem Eingang als IAtlasQuestionView bereit und gibt es mit der letzten Referenz frei.</remarks>
+unit Atlas.IDE.Assistants.Access.Hosting.QuestionDialog;
 
 interface
 
@@ -42,17 +43,26 @@ type
     FOnAnswer: TAtlasQuestionAnswerProc;
     FOnLater: TAtlasQuestionIdProc;
     FOnCancel: TAtlasQuestionIdProc;
+    /// <summary>Inhalt für die aktuelle Frage neu aufbauen; AWaiting Fragen warten danach.</summary>
     procedure BuildBody(AWaiting: Integer);
     /// <summary>Stand der Optionsfelder und des Eingabefelds.</summary>
     function Choice: TAtlasQuestionChoice;
+    /// <summary>Optionsfeld mit ACaption an ATop anlegen; ATop rückt weiter.</summary>
     function AddRadio(const ACaption: string; var ATop: Integer): TRadioButton;
+    /// <summary>Auswahl geändert: Eingabefeld und „Antworten“ freigeben.</summary>
     procedure ChoiceChanged(Sender: TObject);
+    /// <summary>Text getippt: eigene Antwort wählen.</summary>
     procedure EditChanged(Sender: TObject);
+    /// <summary>Knopf „Antworten“: gewählte Antwort melden.</summary>
     procedure AnswerClick(Sender: TObject);
+    /// <summary>Knopf „Später“: Frage zurückstellen.</summary>
     procedure LaterClick(Sender: TObject);
+    /// <summary>Knopf „Abbrechen“: Frage ablehnen.</summary>
     procedure CancelClick(Sender: TObject);
+    /// <summary>Schließen: nur verbergen und die Frage zurückstellen.</summary>
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
   public
+    /// <summary>Fenster mit seinen Knöpfen; den Inhalt baut ShowQuestion.</summary>
     constructor CreateQuestion(AOwner: TComponent);
     /// <summary>AQuestion mit dem Titel ACaption zeigen (Inhalt neu); AWaiting: so viele Fragen warten danach noch.
     /// </summary>
@@ -63,17 +73,29 @@ type
     function SelectedOption: Integer;
     /// <summary>Gewählte Antwort; False, wenn nichts gewählt ist.</summary>
     function TryAnswer(out AAnswer: string): Boolean;
+    /// <summary>Angezeigte Frage.</summary>
     property Question: TAtlasQuestion read FQuestion;
+    /// <summary>Text der Frage.</summary>
     property TextLabel: TLabel read FText;
+    /// <summary>Optionsfelder der Antworten.</summary>
     property Options: TArray<TRadioButton> read FOptions;
+    /// <summary>Optionsfeld „Eigene Antwort“; nil ohne freie Antwort.</summary>
     property OwnAnswer: TRadioButton read FOwn;
+    /// <summary>Eingabefeld der eigenen Antwort; nil ohne freie Antwort.</summary>
     property AnswerEdit: TEdit read FEdit;
+    /// <summary>Zeile der wartenden Fragen; nil, wenn keine wartet.</summary>
     property MoreLabel: TLabel read FMore;
+    /// <summary>Knopf „Antworten“.</summary>
     property AnswerButton: TButton read FAnswer;
+    /// <summary>Knopf „Später“.</summary>
     property LaterButton: TButton read FLater;
+    /// <summary>Knopf „Abbrechen“.</summary>
     property CancelButton: TButton read FCancel;
+    /// <summary>Antwort gewählt.</summary>
     property OnAnswer: TAtlasQuestionAnswerProc read FOnAnswer write FOnAnswer;
+    /// <summary>Frage zurückgestellt.</summary>
     property OnLater: TAtlasQuestionIdProc read FOnLater write FOnLater;
+    /// <summary>Frage abgelehnt.</summary>
     property OnCancel: TAtlasQuestionIdProc read FOnCancel write FOnCancel;
   end;
 
@@ -82,12 +104,18 @@ type
   private
     FDialog: TAtlasQuestionDialog;
   public
+    /// <summary>Fenster mit den Rückmeldungen für Antwort, „Später“ und „Abbrechen“.</summary>
     constructor Create(const AOnAnswer: TAtlasQuestionAnswerProc; const AOnLater, AOnCancel: TAtlasQuestionIdProc);
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure ShowQuestion(const AQuestion: TAtlasQuestion; const ACaption: string; AWaiting: Integer);
+    /// <inheritdoc/>
     procedure SetWaiting(AWaiting: Integer);
+    /// <inheritdoc/>
     procedure Hide;
+    /// <inheritdoc/>
     function Visible: Boolean;
+    /// <inheritdoc/>
     function ShownId: string;
     /// <summary>Fabrik für die Shell.</summary>
     class function Factory: TAtlasQuestionViewFactory; static;

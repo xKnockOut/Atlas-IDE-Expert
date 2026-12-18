@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Base.Foundation.Tests;
-
-// Vertrag zwischen Modulen (#1455, Modulregel 6): Das Modul Tests stellt
-// über seinen Scope eine IAtlasTestsSource bereit (Testprojekt ausführen,
-// einzelnen Test debuggen oder finden, #69, #585); die Willkommensseite
-// (Karte Tests #763, Schnellaktionen #764) fragt sie über die Registry und
-// kommt ohne das Modul aus. Tests ausführen geht über IAtlasTestRunner von
-// Base, weil auch Base (Auswirkungsanalyse #1120) Tests startet. Wer das
-// Ergebnis eines Laufs wissen will, stellt einen IAtlasTestsListener bereit;
-// den ganzen Lauf schreibt das Modul in die Projekt-Zusammenfassung (Base).
-// Erwartet und erhalten eines Fehlschlags (#1779) vergleicht das Modul
-// (IAtlasTestValues): Befund-Hover (Base) und Kachel „Testergebnisse“ der
-// Willkommensseite fragen, ob es zu einem Test Werte gibt, und zeigen dann
-// „Vergleichen“. Ohne Modul fehlt der Eintrag.
-// Nur Interfaces, kein Code. Liegt in Base (Source/Foundation, #1456).
+﻿/// <summary>Vertrag zwischen Modulen: Testprojekt ausführen, einzelnen Test debuggen oder finden.</summary>
+/// <remarks>
+/// Vertrag zwischen Modulen (#1455, Modulregel 6): Das Modul Tests stellt
+/// über seinen Scope eine IAtlasTestsSource bereit (Testprojekt ausführen,
+/// einzelnen Test debuggen oder finden, #69, #585); die Willkommensseite
+/// (Karte Tests #763, Schnellaktionen #764) fragt sie über die Registry und
+/// kommt ohne das Modul aus. Tests ausführen geht über IAtlasTestRunner von
+/// Base, weil auch Base (Auswirkungsanalyse #1120) Tests startet. Wer das
+/// Ergebnis eines Laufs wissen will, stellt einen IAtlasTestsListener bereit;
+/// den ganzen Lauf schreibt das Modul in die Projekt-Zusammenfassung (Base).
+/// Erwartet und erhalten eines Fehlschlags (#1779) vergleicht das Modul
+/// (IAtlasTestValues): Befund-Hover (Base) und Kachel „Testergebnisse“ der
+/// Willkommensseite fragen, ob es zu einem Test Werte gibt, und zeigen dann
+/// „Vergleichen“. Ohne Modul fehlt der Eintrag.
+/// Nur Interfaces, kein Code. Liegt in Base (Source/Foundation, #1456).</remarks>
+unit Atlas.IDE.Base.Foundation.Tests;
 
 interface
 

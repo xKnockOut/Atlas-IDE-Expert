@@ -1,66 +1,67 @@
-﻿unit Atlas.IDE.Editor.Structure.Hosting.StickyScroll;
-
-// Mitlaufender Kopf (#506, experimentell) im Editor. Welche Kopfzeilen oben
-// stehen, rechnet Atlas.IDE.Editor.Structure.StickyBlocks; hier bleiben Gliederung,
-// Zeichnen und Klick.
-// - Ein Zeitgeber (100 ms) holt für die aktive Ansicht den Stand von
-//   TAtlasIdeOutlineCache (gemeinsam mit Gliederungsfenster und
-//   Brotkrumenleiste, keine eigene Serveranfrage). Ändern sich Datei oder
-//   Stand, zeichnet der Editor neu.
-// - Zeichnen per PaintLine (plsEndPaint): Die ersten Bildschirmzeilen des
-//   Codebereichs werden mit der Hintergrundfarbe des Editors übermalt, darauf
-//   die Köpfe in seiner Schrift mit ihrer Einrückung; unter der letzten Zeile
-//   eine Trennlinie.
-// - Farben (#1229): Klammern und Blockwörter des Kopfs wie im Editor in der
-//   Farbe ihrer Tiefe (PairColors, eigene Paarfarben je Hell/Dunkel), Besitzer
-//   wie procedure/function nur mit PairOwners; unpaarige in der Fehlerfarbe.
-//   Die Paaranalyse läuft je neuem Stand der Gliederung einmal.
-// - Blocklinien: Jede beginnt mit ihrem Haken in der Kopfzeile ihres
-//   Elements. Hat das Element keine Kopfzeile (Art aus, zu kurz,
-//   zusammengefasst), blendet die Linie in der letzten Kopfzeile von oben ein
-//   (TAtlasStickyScroll.GuideStart, FadeWeight), statt ohne Anfang unter der
-//   Trennlinie aufzutauchen.
-// - Was der Kopf zeigt, ist je Art einstellbar: Klassen/Records
-//   (editor.stickyScrollTypes) und Routinen (editor.stickyScrollRoutines) aus
-//   der Gliederung; Anweisungsblöcke der Paaranalyse ab
-//   editor.stickyScrollBlockMinLines Zeilen nach ihrem ersten Besitzerwort:
-//   if/else (#1230, editor.stickyScrollBlocks), for/while/repeat
-//   (editor.stickyScrollLoops), try, case, with (editor.stickyScrollTry,
-//   …Case, …With). Jeder steht als eigene Zeile im Kopf.
-// - Bildlauf (#1228): Der Editor verschiebt beim Bildlauf die schon gemalten
-//   Pixel (ScrollDC) und malt nur die neuen Zeilen; der alte Kopf wanderte so
-//   als Rest mit. Solange der Kopf an ist, schaltet UIOptions das Verschieben
-//   ab (ceoDisableScrollDC), und EditorScrolled zeichnet sofort ganz neu.
-//   Zeitgeber und PaintLine fangen Bildläufe ohne Ereignis weiter ab.
-// - Andere Zeichner: Die IDE ruft die Zeichner von plsEndPaint in der
-//   Reihenfolge ihrer Anmeldung auf, Module nach Base. Was sie hinter dem Kopf
-//   malten (Werte beim Debuggen, Inlay-Hints, Code Lens …), lag über ihm. Der
-//   Kopf meldet sich deshalb bei TAtlasIdeEditorCover an
-//   (Atlas.ToolsApi.Editor.Refresh); jeder Zeichner lässt überdeckte Zeilen
-//   aus. Gerechnet wird zur obersten Zeile der gerade gezeichneten Ansicht,
-//   nicht aus dem letzten Bild: Nach einem Bildlauf stimmt die Zahl der
-//   Kopfzeilen so schon mit der ersten neu gemalten Zeile, gleich ob der Kopf
-//   vor oder nach dem fragenden Zeichner an der Reihe ist.
-// - Klick (links, ohne Umschalttasten) auf eine Kopfzeile springt nach dem
-//   Loslassen der Maustaste zum Namen im Kopf und verwirft die Markierung, die
-//   der Editor ab der verdeckten Zeile begonnen hat (ein Sprung bei noch
-//   gedrückter Taste markierte den ganzen Bereich dazwischen).
-// - Strg+Klick auf einen Bezeichner im Kopf springt über SetDefinitionJump zu
-//   dessen Definition; wo der Kopf keinen Quelltext zeigt, wie ein Klick zum
-//   Namen im Kopf. Gehe zu Definition der IDE, die der Klick ebenfalls
-//   auslöst, bricht danach ab (TakeCtrlClick), sonst spränge sie zum
-//   verdeckten Bezeichner.
-// - Hover und Tooltip der IDE: SourceAt bzw. MouseSourceAt nennen den
-//   Quelltext im Kopf unter der Maus (TAtlasStickyScroll.SourceIndex); der
-//   Tooltip gilt ihm und nie der verdeckten Zeile darunter.
-// - Die oberste Zeile ist View.TopRow; zugeklappte Bereiche darunter zählt
-//   der Kopf wie offene.
-// - Thema (Hell/Dunkel): Die IDE schreibt beim Wechsel das Farbschema des
-//   Editors neu. ThemeChanged liest es beim nächsten Takt neu, vergisst den
-//   abgetasteten Hintergrund und zeichnet den Kopf neu; sonst bliebe er in den
-//   Farben des alten Themas, bis sich der Stand der Gliederung ändert.
-// editor.stickyScroll aus: nichts wird gezeichnet, kein Klick abgefangen.
-// Nur im Hauptthread.
+﻿/// <summary>Mitlaufender Kopf im Editor: Gliederung, Zeichnen, Maus und Sprünge.</summary>
+/// <remarks>
+/// Mitlaufender Kopf (#506, experimentell) im Editor. Welche Kopfzeilen oben
+/// stehen, rechnet Atlas.IDE.Editor.Structure.StickyBlocks; hier bleiben Gliederung,
+/// Zeichnen und Klick.
+/// - Ein Zeitgeber (100 ms) holt für die aktive Ansicht den Stand von
+///   TAtlasIdeOutlineCache (gemeinsam mit Gliederungsfenster und
+///   Brotkrumenleiste, keine eigene Serveranfrage). Ändern sich Datei oder
+///   Stand, zeichnet der Editor neu.
+/// - Zeichnen per PaintLine (plsEndPaint): Die ersten Bildschirmzeilen des
+///   Codebereichs werden mit der Hintergrundfarbe des Editors übermalt, darauf
+///   die Köpfe in seiner Schrift mit ihrer Einrückung; unter der letzten Zeile
+///   eine Trennlinie.
+/// - Farben (#1229): Klammern und Blockwörter des Kopfs wie im Editor in der
+///   Farbe ihrer Tiefe (PairColors, eigene Paarfarben je Hell/Dunkel), Besitzer
+///   wie procedure/function nur mit PairOwners; unpaarige in der Fehlerfarbe.
+///   Die Paaranalyse läuft je neuem Stand der Gliederung einmal.
+/// - Blocklinien: Jede beginnt mit ihrem Haken in der Kopfzeile ihres
+///   Elements. Hat das Element keine Kopfzeile (Art aus, zu kurz,
+///   zusammengefasst), blendet die Linie in der letzten Kopfzeile von oben ein
+///   (TAtlasStickyScroll.GuideStart, FadeWeight), statt ohne Anfang unter der
+///   Trennlinie aufzutauchen.
+/// - Was der Kopf zeigt, ist je Art einstellbar: Klassen/Records
+///   (editor.stickyScrollTypes) und Routinen (editor.stickyScrollRoutines) aus
+///   der Gliederung; Anweisungsblöcke der Paaranalyse ab
+///   editor.stickyScrollBlockMinLines Zeilen nach ihrem ersten Besitzerwort:
+///   if/else (#1230, editor.stickyScrollBlocks), for/while/repeat
+///   (editor.stickyScrollLoops), try, case, with (editor.stickyScrollTry,
+///   …Case, …With). Jeder steht als eigene Zeile im Kopf.
+/// - Bildlauf (#1228): Der Editor verschiebt beim Bildlauf die schon gemalten
+///   Pixel (ScrollDC) und malt nur die neuen Zeilen; der alte Kopf wanderte so
+///   als Rest mit. Solange der Kopf an ist, schaltet UIOptions das Verschieben
+///   ab (ceoDisableScrollDC), und EditorScrolled zeichnet sofort ganz neu.
+///   Zeitgeber und PaintLine fangen Bildläufe ohne Ereignis weiter ab.
+/// - Andere Zeichner: Die IDE ruft die Zeichner von plsEndPaint in der
+///   Reihenfolge ihrer Anmeldung auf, Module nach Base. Was sie hinter dem Kopf
+///   malten (Werte beim Debuggen, Inlay-Hints, Code Lens …), lag über ihm. Der
+///   Kopf meldet sich deshalb bei TAtlasIdeEditorCover an
+///   (Atlas.ToolsApi.Editor.Refresh); jeder Zeichner lässt überdeckte Zeilen
+///   aus. Gerechnet wird zur obersten Zeile der gerade gezeichneten Ansicht,
+///   nicht aus dem letzten Bild: Nach einem Bildlauf stimmt die Zahl der
+///   Kopfzeilen so schon mit der ersten neu gemalten Zeile, gleich ob der Kopf
+///   vor oder nach dem fragenden Zeichner an der Reihe ist.
+/// - Klick (links, ohne Umschalttasten) auf eine Kopfzeile springt nach dem
+///   Loslassen der Maustaste zum Namen im Kopf und verwirft die Markierung, die
+///   der Editor ab der verdeckten Zeile begonnen hat (ein Sprung bei noch
+///   gedrückter Taste markierte den ganzen Bereich dazwischen).
+/// - Strg+Klick auf einen Bezeichner im Kopf springt über SetDefinitionJump zu
+///   dessen Definition; wo der Kopf keinen Quelltext zeigt, wie ein Klick zum
+///   Namen im Kopf. Gehe zu Definition der IDE, die der Klick ebenfalls
+///   auslöst, bricht danach ab (TakeCtrlClick), sonst spränge sie zum
+///   verdeckten Bezeichner.
+/// - Hover und Tooltip der IDE: SourceAt bzw. MouseSourceAt nennen den
+///   Quelltext im Kopf unter der Maus (TAtlasStickyScroll.SourceIndex); der
+///   Tooltip gilt ihm und nie der verdeckten Zeile darunter.
+/// - Die oberste Zeile ist View.TopRow; zugeklappte Bereiche darunter zählt
+///   der Kopf wie offene.
+/// - Thema (Hell/Dunkel): Die IDE schreibt beim Wechsel das Farbschema des
+///   Editors neu. ThemeChanged liest es beim nächsten Takt neu, vergisst den
+///   abgetasteten Hintergrund und zeichnet den Kopf neu; sonst bliebe er in den
+///   Farben des alten Themas, bis sich der Stand der Gliederung ändert.
+/// editor.stickyScroll aus: nichts wird gezeichnet, kein Klick abgefangen.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Structure.Hosting.StickyScroll;
 
 interface
 
@@ -82,11 +83,13 @@ type
     /// <summary>Den Server fragt TAtlasIdeOutlineCache (vorher installieren); die Entscheidungen trifft APlan,
     /// AElements kennt die in .atlas ausgeblendeten Elemente (#628).</summary>
     class procedure Install(const APlan: IAtlasStickyPlan; const AElements: IAtlasEditorElements); static;
+    /// <summary>Meldet den Kopf ab und gibt den Zustand frei.</summary>
     class procedure Uninstall; static;
     /// <summary>Einstellung geändert: Editor neu zeichnen.</summary>
     class procedure ApplySettings; static;
     /// <summary>IDE-Thema gewechselt: Farbschema und Hintergrund neu bestimmen, Editor neu zeichnen.</summary>
     class procedure ThemeChanged; static;
+    /// <summary>editor.stickyScroll an und Atlas an?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Kopfzeilen, die der Kopf in der Ansicht von AContext zu ihrer obersten Zeile zeichnet; 0 ohne Kopf.
     /// Die Blocklinien des Editors bleiben dort weg, der Kopf zeichnet sie selbst.</summary>

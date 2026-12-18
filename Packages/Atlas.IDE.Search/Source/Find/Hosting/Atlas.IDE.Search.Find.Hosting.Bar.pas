@@ -1,46 +1,47 @@
-﻿unit Atlas.IDE.Search.Find.Hosting.Bar;
-
-// Suchleiste der Atlas-Suche (#877, #878, #893): Zeilen am unteren Rand des
-// Editors (statt des früheren Suchdialogs).
-// - Suchzeile in Gruppen, die als Ganzes umbrechen, wenn der Editor schmal ist (#3552; Umbruch über
-//   IAtlasFindLogic.BarPlaces, Trennstrich zwischen Gruppen derselben Zeile), von links: Knopf zum Auf- und
-//   Zuklappen der Ersetzen-Zeile (nur mit search.replace), Suchfeld mit Verlauf und Hinweistext „Suchen“,
-//   voriger/nächster Treffer, Zähler „n von m“ (ohne Treffer „0 von 0“ und das Suchfeld rot umrandet);
-//   Optionen als Umschalter (Text im Tooltip) Aa Groß-/Kleinschreibung, ab ganzes Wort, Id Bezeichner statt Text,
-//   „.*“ (Regex, nur mit search.regex) und „Wert“ (#2607, nur mit search.value); Bereich Unit, Methode, Auswahl
-//   (nur mit Auswahl) und mit search.multiFile „Offene Dateien“, „Projekt“, „Projektgruppe“; bei Methode
-//   die Stufe (innerste … äußerste umgebende Routine); bei Bereichen über Dateien
-//   und mit search.fileMasks das Feld „Dateien: *.dfm; !Tests\*“ (#2287); „Alle markieren“ (#2284, mit
-//   search.selectAll); „In Meldungen“; „Abbrechen“ während der Suche über Dateien; oben rechts Schließen.
-// - Ersetzen-Zeile: Feld mit Hinweistext „Ersetzen durch“ und Verlauf, Schalter „AB“ (Schreibweise
-//   erhalten, #2285, nur mit search.preserveCase), „Ersetzen“ (aktuellen
-//   Treffer ersetzen, zum nächsten springen), „Alle ersetzen“ und „Auswahl …“
-//   (Treffer einzeln wählen, Fenster „Atlas-Suche: Ersetzen“).
-// - Hinweiszeile, nur wenn es etwas zu sagen gibt: Fehlertext eines
-//   ungültigen Ausdrucks (das Suchfeld ist dann rot umrandet) bzw. einer
-//   ungültigen Dateimaske (das Maskenfeld), die Vorschau
-//   des aktuellen Treffers (alter Text durchgestrichen → neuer Text) und
-//   Meldungen wie „12 Ersetzungen in 3 Dateien“.
-// Tasten in allen Feldern: Enter nächster Treffer und Liste in den Meldungen
-// (OnNext, dann OnList), Umschalt+Enter voriger Treffer, F3 bzw. Umschalt+F3
-// wie im Editor, Esc schließt (OnClose), keys.searchSelectAll (Alt+Enter) markiert alle Treffer
-// (OnSelectAll), keys.searchKeepResults hält die Liste fest (OnKeep). Im Ersetzen-Feld ersetzt Enter den
-// aktuellen Treffer, Strg+Enter alle. Pfeil hoch/runter im Such-, Ersetzen- und
-// Maskenfeld blättert im Verlauf (TAtlasSearchHistory), Alt+↓ öffnet die
-// Liste. Bearbeitungstasten wie Strg+V behalten Such- und Ersetzen-Feld
-// selbst (TAtlasSearchCombo, #1243). Jede Änderung an Text, Optionen oder
-// Bereich meldet OnQueryChanged.
-// Bekommt ein Feld der Leiste den Fokus, meldet OnControlEnter es (der
-// Aufrufer prüft, ob die IDE ihn gleich wieder in den Editor holt). Reine
-// VCL; gesucht, markiert, ersetzt und gesprungen wird vom Aufrufer
-// (Atlas.IDE.Search.Find.Hosting.Commands). Die Listen brauchen ein Fenster: gefüllt wird
-// in CreateWnd bzw. sofort, wenn es schon eins gibt; die Verlaufsliste beim
-// Aufklappen. Ohne Fenster liest die Leiste Bereich und Stufe aus der
-// vorbereiteten Suche statt aus den Listen (Features vor dem Einhängen,
-// Delphi 12).
-// Aufbau: Die Steuerelemente stehen in TAtlasSearchBarParts (Aufbau TAtlasSearchBarBuilder), die Ereignisse für
-// den Aufrufer in TAtlasSearchBarEvents, die Hinweiszeile zeichnet TAtlasSearchInfoLine (alle
-// Atlas.IDE.Search.Find.Hosting.BarParts); was die Felder zeigen, hält TAtlasSearchBarFields.
+﻿/// <summary>Suchleiste der Atlas-Suche am unteren Rand des Editors mit Such- und Ersetzen-Zeile.</summary>
+/// <remarks>
+/// Suchleiste der Atlas-Suche (#877, #878, #893): Zeilen am unteren Rand des
+/// Editors (statt des früheren Suchdialogs).
+/// - Suchzeile in Gruppen, die als Ganzes umbrechen, wenn der Editor schmal ist (#3552; Umbruch über
+///   IAtlasFindLogic.BarPlaces, Trennstrich zwischen Gruppen derselben Zeile), von links: Knopf zum Auf- und
+///   Zuklappen der Ersetzen-Zeile (nur mit search.replace), Suchfeld mit Verlauf und Hinweistext „Suchen“,
+///   voriger/nächster Treffer, Zähler „n von m“ (ohne Treffer „0 von 0“ und das Suchfeld rot umrandet);
+///   Optionen als Umschalter (Text im Tooltip) Aa Groß-/Kleinschreibung, ab ganzes Wort, Id Bezeichner statt Text,
+///   „.*“ (Regex, nur mit search.regex) und „Wert“ (#2607, nur mit search.value); Bereich Unit, Methode, Auswahl
+///   (nur mit Auswahl) und mit search.multiFile „Offene Dateien“, „Projekt“, „Projektgruppe“; bei Methode
+///   die Stufe (innerste … äußerste umgebende Routine); bei Bereichen über Dateien
+///   und mit search.fileMasks das Feld „Dateien: *.dfm; !Tests\*“ (#2287); „Alle markieren“ (#2284, mit
+///   search.selectAll); „In Meldungen“; „Abbrechen“ während der Suche über Dateien; oben rechts Schließen.
+/// - Ersetzen-Zeile: Feld mit Hinweistext „Ersetzen durch“ und Verlauf, Schalter „AB“ (Schreibweise
+///   erhalten, #2285, nur mit search.preserveCase), „Ersetzen“ (aktuellen
+///   Treffer ersetzen, zum nächsten springen), „Alle ersetzen“ und „Auswahl …“
+///   (Treffer einzeln wählen, Fenster „Atlas-Suche: Ersetzen“).
+/// - Hinweiszeile, nur wenn es etwas zu sagen gibt: Fehlertext eines
+///   ungültigen Ausdrucks (das Suchfeld ist dann rot umrandet) bzw. einer
+///   ungültigen Dateimaske (das Maskenfeld), die Vorschau
+///   des aktuellen Treffers (alter Text durchgestrichen → neuer Text) und
+///   Meldungen wie „12 Ersetzungen in 3 Dateien“.
+/// Tasten in allen Feldern: Enter nächster Treffer und Liste in den Meldungen
+/// (OnNext, dann OnList), Umschalt+Enter voriger Treffer, F3 bzw. Umschalt+F3
+/// wie im Editor, Esc schließt (OnClose), keys.searchSelectAll (Alt+Enter) markiert alle Treffer
+/// (OnSelectAll), keys.searchKeepResults hält die Liste fest (OnKeep). Im Ersetzen-Feld ersetzt Enter den
+/// aktuellen Treffer, Strg+Enter alle. Pfeil hoch/runter im Such-, Ersetzen- und
+/// Maskenfeld blättert im Verlauf (TAtlasSearchHistory), Alt+↓ öffnet die
+/// Liste. Bearbeitungstasten wie Strg+V behalten Such- und Ersetzen-Feld
+/// selbst (TAtlasSearchCombo, #1243). Jede Änderung an Text, Optionen oder
+/// Bereich meldet OnQueryChanged.
+/// Bekommt ein Feld der Leiste den Fokus, meldet OnControlEnter es (der
+/// Aufrufer prüft, ob die IDE ihn gleich wieder in den Editor holt). Reine
+/// VCL; gesucht, markiert, ersetzt und gesprungen wird vom Aufrufer
+/// (Atlas.IDE.Search.Find.Hosting.Commands). Die Listen brauchen ein Fenster: gefüllt wird
+/// in CreateWnd bzw. sofort, wenn es schon eins gibt; die Verlaufsliste beim
+/// Aufklappen. Ohne Fenster liest die Leiste Bereich und Stufe aus der
+/// vorbereiteten Suche statt aus den Listen (Features vor dem Einhängen,
+/// Delphi 12).
+/// Aufbau: Die Steuerelemente stehen in TAtlasSearchBarParts (Aufbau TAtlasSearchBarBuilder), die Ereignisse für
+/// den Aufrufer in TAtlasSearchBarEvents, die Hinweiszeile zeichnet TAtlasSearchInfoLine (alle
+/// Atlas.IDE.Search.Find.Hosting.BarParts); was die Felder zeigen, hält TAtlasSearchBarFields.</remarks>
+unit Atlas.IDE.Search.Find.Hosting.Bar;
 
 interface
 
@@ -69,11 +70,19 @@ type
     FFields: TAtlasSearchBarFields;
     /// <summary>Umbruch der Suchzeile und roter Rahmen des Suchfelds (#3552); gehört der Leiste.</summary>
     FArrange: TAtlasSearchBarArrange;
+    /// <summary>Tasten in Such-, Ersetzen- und Maskenfeld: Enter, Umschalt+Enter, Esc, Festhalten und Alle
+    /// markieren.</summary>
     procedure ControlKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Klick auf einen Knopf der Leiste: löst das passende Ereignis aus oder klappt die
+    /// Ersetzen-Zeile.</summary>
     procedure ButtonClick(Sender: TObject);
+    /// <summary>Liefert die Freigaben der Leiste (Ersetzen, Regex, Dateien, Masken, Wert).</summary>
     function GetFeatures: TAtlasSearchBarFeatures;
+    /// <summary>Setzt die Freigaben und schaltet Optionen ab, die nicht mehr erlaubt sind.</summary>
     procedure SetFeatures(const AValue: TAtlasSearchBarFeatures);
+    /// <summary>Liefert, ob die Ersetzen-Zeile offen ist.</summary>
     function GetReplaceShown: Boolean;
+    /// <summary>Öffnet oder schließt die Ersetzen-Zeile; ohne Freigabe für Ersetzen bleibt sie zu.</summary>
     procedure SetReplaceShown(AValue: Boolean);
     /// <summary>Zeilen ein- bzw. ausblenden und die Höhe danach.</summary>
     procedure UpdateLayout;
@@ -103,11 +112,13 @@ type
     procedure SetMaskError(AError: TAtlasFileMaskError; const ADetail: string);
     /// <summary>Vorschau des aktuellen Treffers (alter Text durchgestrichen → neuer Text).</summary>
     procedure SetPreview(const ABefore, AAfter: string);
+    /// <summary>Entfernt die Vorschau der Ersetzung aus der Hinweiszeile und richtet die Leiste neu aus.</summary>
     procedure ClearPreview;
     /// <summary>Meldung in der Hinweiszeile ('' = keine), etwa „12 Ersetzungen in 3 Dateien“.</summary>
     procedure SetNotice(const AText: string);
     /// <summary>Text der Hinweiszeile, wie er gezeichnet wird (für Tests und das Protokoll).</summary>
     function InfoText: string;
+    /// <summary>Zeigt die Hinweiszeile einen Fehler (ungültiger Ausdruck)?</summary>
     function HasError: Boolean;
     /// <summary>Suche über Dateien läuft: „Abbrechen“ zeigen.</summary>
     procedure SetSearching(AValue: Boolean);
@@ -123,13 +134,17 @@ type
     procedure FocusText;
     /// <summary>Hat ein Feld der Leiste den Fokus?</summary>
     function HasFocus: Boolean;
+    /// <summary>Text im Ersetzen-Feld.</summary>
     function ReplaceText: string;
     /// <summary>Name des Bereichs in der Auswahlliste („Unit“, „Projekt“ …).</summary>
     class function ScopeCaption(AScope: TAtlasSearchScope): string; static;
+    /// <summary>Freigaben der Leiste: welche Optionen, Bereiche und Zeilen sie anbietet.</summary>
     property Features: TAtlasSearchBarFeatures read GetFeatures write SetFeatures;
     /// <summary>Ersetzen-Zeile offen (nur mit Features.Replace).</summary>
     property ReplaceShown: Boolean read GetReplaceShown write SetReplaceShown;
+    /// <summary>Ereignisse der Leiste an den Aufrufer.</summary>
     property Events: TAtlasSearchBarEvents read FEvents;
+    /// <summary>Steuerelemente der Leiste.</summary>
     property Parts: TAtlasSearchBarParts read FParts;
   end;
 

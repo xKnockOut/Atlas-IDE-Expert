@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.Shell.Composition.EditorHiding;
-
-// Ausblenden am Element (#628) als Teil der Feature-Tabelle (Composition.EditorDrawing): startet das Feature mit der
-// Teamdatei des aktiven Projekts und der Optionsseite, setzt seine Befehle und meldet IAtlasElementHiding über den
-// Scope des Moduls an; beim Stoppen rückwärts.
+﻿/// <summary>Ausblenden am Element als Teil der Feature-Tabelle: starten, Befehle setzen und anmelden.</summary>
+/// <remarks>
+/// Ausblenden am Element (#628) als Teil der Feature-Tabelle (Composition.EditorDrawing): startet das Feature mit der
+/// Teamdatei des aktiven Projekts und der Optionsseite, setzt seine Befehle und meldet IAtlasElementHiding über den
+/// Scope des Moduls an; beim Stoppen rückwärts.</remarks>
+unit Atlas.IDE.Editor.Shell.Composition.EditorHiding;
 
 interface
 

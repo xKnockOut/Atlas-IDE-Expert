@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Editor.Refactoring.SafeDelete;
-
-// „Sicher löschen“ (#716), Kern im Plugin ohne VCL und ToolsAPI: Argumente
-// für die Befehle des Servers (Alt+Entf baut [uri, position] selbst, die
-// Code-Aktion liefert sie), die Antwort der Prüfung
-// (atlas.server.safeDelete.prepare) und welche Rückfragen nötig sind:
-// Überschreibungen und Folgeschritte nach der Einstellung ask, always oder
-// never; Verwendungen (samt nicht mitgelöschter Überschreibungen) brauchen
-// die Wahl Abbrechen, Anzeigen oder Trotzdem löschen; die Vorschau erscheint
-// mit Verwendungen, bei einer ganzen Unit oder mit
-// refactoring.safeDeletePreviewWhenUnused, sonst wird sofort gelöscht.
+﻿/// <summary>„Sicher löschen“ ohne VCL und Open Tools API: Argumente, Antwort der Prüfung und Rückfragen.</summary>
+/// <remarks>
+/// „Sicher löschen“ (#716), Kern im Plugin ohne VCL und ToolsAPI: Argumente
+/// für die Befehle des Servers (Alt+Entf baut [uri, position] selbst, die
+/// Code-Aktion liefert sie), die Antwort der Prüfung
+/// (atlas.server.safeDelete.prepare) und welche Rückfragen nötig sind:
+/// Überschreibungen und Folgeschritte nach der Einstellung ask, always oder
+/// never; Verwendungen (samt nicht mitgelöschter Überschreibungen) brauchen
+/// die Wahl Abbrechen, Anzeigen oder Trotzdem löschen; die Vorschau erscheint
+/// mit Verwendungen, bei einer ganzen Unit oder mit
+/// refactoring.safeDeletePreviewWhenUnused, sonst wird sofort gelöscht.</remarks>
+unit Atlas.IDE.Editor.Refactoring.SafeDelete;
 
 interface
 
@@ -42,7 +43,9 @@ type
     /// <summary>ask, always oder never.</summary>
     CascadeMode: string;
     OverridesMode: string;
+    /// <summary>Antwort der Prüfung aus AValue; ohne Objekt leer, Rückfragen auf „fragen“.</summary>
     class function FromJson(const AValue: TJSONValue): TAtlasSafeDeleteInfo; static;
+    /// <summary>Wird eine ganze Unit gelöscht?</summary>
     function IsUnit: Boolean;
     /// <summary>Verwendungen, die gegen das Löschen sprechen; Überschreibungen nur, wenn sie bleiben.</summary>
     function Blocking(AIncludeOverrides: Boolean): TArray<TAtlasSafeDeleteUsage>;

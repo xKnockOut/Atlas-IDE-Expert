@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Base.Foundation.CodeInsight;
-
-// Verträge zwischen dem CodeInsight-Manager und den Features, die im Editor Vorschläge zeigen (Modulregel 6): Der
-// Manager bleibt in Base, weil die IDE ihn hält, und fragt Vervollständigung und Parameter-Hint über die Registry.
-// Fehlt eine Quelle, ist er für diesen Aufruf nicht zuständig und die IDE zeigt ihr eigenes CodeInsight. Die Quelle
-// arbeitet im oberen Editor; sie holt ihn selbst. Features, die die Sitzung des Managers nutzen, hören über
-// IAtlasCodeInsightSessionClient auf ihr Ende. Nur Interfaces, kein Code, keine Open Tools API.
+﻿/// <summary>Verträge zwischen dem Code-Insight-Manager und den Features, die im Editor Vorschläge zeigen.</summary>
+/// <remarks>
+/// Verträge zwischen dem CodeInsight-Manager und den Features, die im Editor Vorschläge zeigen (Modulregel 6): Der
+/// Manager bleibt in Base, weil die IDE ihn hält, und fragt Vervollständigung und Parameter-Hint über die Registry.
+/// Fehlt eine Quelle, ist er für diesen Aufruf nicht zuständig und die IDE zeigt ihr eigenes CodeInsight. Die Quelle
+/// arbeitet im oberen Editor; sie holt ihn selbst. Features, die die Sitzung des Managers nutzen, hören über
+/// IAtlasCodeInsightSessionClient auf ihr Ende. Nur Interfaces, kein Code, keine Open Tools API.</remarks>
+unit Atlas.IDE.Base.Foundation.CodeInsight;
 
 interface
 

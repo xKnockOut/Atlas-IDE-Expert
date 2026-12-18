@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Welcome.Page.AccountName;
-
-// Anzeigename des Windows-Kontos für den Gruß im Kopf der Willkommensseite (2.0-stable, abgebrochene Anfragen):
-// GetUserNameEx(NameDisplay) fragt bei einem Domänenkonto den Domänencontroller. Im Firmennetz dauert das einige
-// 10 ms, ohne Verbindung zum Controller (VPN, Netz weg) Sekunden. Der Kopf füllt sich bei jeder Änderung im
-// Statusfeld neu, also mindestens alle 5 s, und fragte jedes Mal im Hauptthread: im Diagnose-Fenster 20 bis 90 ms
-// alle 5 s und einmal 8,3 s.
-// - Der Name ändert sich während der Sitzung nicht: Er wird beim ersten Bedarf einmal im Hintergrund
-//   nachgeschlagen und dann behalten.
-// - Bis die Antwort da ist, und wenn sie scheitert, ist Name leer; der Gruß nimmt dann den Kontonamen.
-// - Kommt ein Name, meldet AChanged im Hauptthread, damit der Kopf ihn zeigt.
-// - Freigeben wartet eine laufende Abfrage ab (TAtlasBackgroundRequest); danach meldet nichts mehr.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Anzeigename des Windows-Kontos für den Gruß, einmal im Hintergrund nachgeschlagen und dann
+/// behalten.</summary>
+/// <remarks>
+/// Anzeigename des Windows-Kontos für den Gruß im Kopf der Willkommensseite (2.0-stable, abgebrochene Anfragen):
+/// GetUserNameEx(NameDisplay) fragt bei einem Domänenkonto den Domänencontroller. Im Firmennetz dauert das einige
+/// 10 ms, ohne Verbindung zum Controller (VPN, Netz weg) Sekunden. Der Kopf füllt sich bei jeder Änderung im
+/// Statusfeld neu, also mindestens alle 5 s, und fragte jedes Mal im Hauptthread: im Diagnose-Fenster 20 bis 90 ms
+/// alle 5 s und einmal 8,3 s.
+/// - Der Name ändert sich während der Sitzung nicht: Er wird beim ersten Bedarf einmal im Hintergrund
+///   nachgeschlagen und dann behalten.
+/// - Bis die Antwort da ist, und wenn sie scheitert, ist Name leer; der Gruß nimmt dann den Kontonamen.
+/// - Kommt ein Name, meldet AChanged im Hauptthread, damit der Kopf ihn zeigt.
+/// - Freigeben wartet eine laufende Abfrage ab (TAtlasBackgroundRequest); danach meldet nichts mehr.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Welcome.Page.AccountName;
 
 interface
 
@@ -26,6 +28,8 @@ type
     FRequest: TAtlasBackgroundRequest;
     FName: string;
     FAsked: Boolean;
+    /// <summary>Startet die einmalige Abfrage des Namens im Hintergrund; das Ergebnis übernimmt der
+    /// Hauptthread.</summary>
     procedure Ask;
   public
     /// <summary>ALookup: liefert den Anzeigenamen ('' = keiner), läuft im Hintergrund; AChanged: ein Name ist

@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Base.Commands.Hosting.Services;
-
-// Dienste anderer Bereiche von Base für die Befehle, Menüs, Palette und Tasten (#3093): Hosted-Features binden
-// weder die Host-Rollen (Registry und Beiträge der Module, Meldungsansicht, Palette des Hosts) noch andere Features
-// ein. Die Shell setzt die Dienste beim Start über Use und nimmt sie beim Abbau mit Default(TAtlasCommandsHost)
-// zurück; ohne gesetzten Dienst tun die Zugriffe nichts bzw. liefern leere Werte.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Dienste anderer Bereiche von Base für Befehle, Menüs, Palette und Tasten, gesetzt von der Shell.</summary>
+/// <remarks>
+/// Dienste anderer Bereiche von Base für die Befehle, Menüs, Palette und Tasten (#3093): Hosted-Features binden
+/// weder die Host-Rollen (Registry und Beiträge der Module, Meldungsansicht, Palette des Hosts) noch andere Features
+/// ein. Die Shell setzt die Dienste beim Start über Use und nimmt sie beim Abbau mit Default(TAtlasCommandsHost)
+/// zurück; ohne gesetzten Dienst tun die Zugriffe nichts bzw. liefern leere Werte.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Base.Commands.Hosting.Services;
 
 interface
 
@@ -54,19 +55,32 @@ type
   public
     /// <summary>Dienste setzen; Default(TAtlasCommandsHost) nimmt sie zurück.</summary>
     class procedure Use(const AHost: TAtlasCommandsHost); static;
+    /// <summary>Registry der Module; nil ohne gesetzten Dienst.</summary>
     class function Registry: IAtlasModuleRegistry; static;
-    // Beiträge der Module (IAtlasModuleContributions); ohne gesetzten Dienst leer bzw. False.
+    /// <summary>Aktive Beiträge der Module zur Schnittstelle AIID; ohne gesetzten Dienst leer.</summary>
+    /// <remarks>
+    /// Beiträge der Module (IAtlasModuleContributions); ohne gesetzten Dienst leer bzw. False.</remarks>
     class function Active(const AIID: TGUID): TArray<IInterface>; static;
+    /// <summary>Erster aktiver Beitrag zu AIID in AItem; False ohne Beitrag oder Dienst.</summary>
     class function First(const AIID: TGUID; out AItem): Boolean; static;
+    /// <summary>Befehle aller Module; ohne gesetzten Dienst leer.</summary>
     class function Commands: TArray<TAtlasModuleCommand>; static;
+    /// <summary>Befehl AId eines Moduls in ACommand; False, wenn es ihn nicht gibt.</summary>
     class function FindCommand(const AId: string; out ACommand: TAtlasModuleCommand): Boolean; static;
+    /// <summary>True, wenn der Befehl ACommand gerade gezeigt werden soll.</summary>
     class function IsVisible(const ACommand: TAtlasModuleCommand): Boolean; static;
+    /// <summary>Menüeinträge der Module am Ort APlace.</summary>
     class function MenuEntries(APlace: TAtlasMenuPlace): TArray<TAtlasMenuEntry>; static;
+    /// <summary>Menüeintrag AId am Ort APlace in AEntry; False, wenn es ihn nicht gibt.</summary>
     class function FindMenuEntry(APlace: TAtlasMenuPlace; const AId: string; out AEntry: TAtlasMenuEntry): Boolean;
       static;
+    /// <summary>Tasten der Module.</summary>
     class function Keys: TArray<TAtlasModuleKey>; static;
+    /// <summary>Schreibt AText in die Meldungsansicht der IDE.</summary>
     class procedure Message(const AText: string); static;
+    /// <summary>Befehle der Palette des Hosts; ohne gesetzten Dienst leer.</summary>
     class function PaletteCommands: TArray<TAtlasCommand>; static;
+    /// <summary>Führt den Palettenbefehl AId aus; ohne gesetzten Dienst nichts.</summary>
     class procedure ExecuteCommand(const AId: string); static;
     /// <summary>Fläche für Popups; ohne Dienst die leere Fläche.</summary>
     class function PopupArea: TRect; static;

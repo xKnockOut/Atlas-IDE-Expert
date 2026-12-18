@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Editor.Shell.Commands.EditorMenu;
-
-// Einträge des Untermenüs Atlas im Kontextmenü des Editors (#399) für
-// TAtlasIdeEditorCommands.Install (Atlas.IDE.Editor.Shell.Commands.Editor, Beschreibung dort),
-// in der Reihenfolge des Menüs. Oben die häufigsten Befehle
-// (Code-Aktionen, Erzeugen), danach Untermenüs Navigation, Bearbeiten, Suchen
-// und analysieren, Befunde (mit der Zahl der Befunde der Datei), dann die
-// Einträge der Module (eigene Untermenüs nach Section) und „Element
-// ausblenden“. Alles in einer Ebene war höher als der Bildschirm. Regionen
-// zu-/aufklappen nur in Units mit Regionen (IAtlasEditorMenuState).
+﻿/// <summary>Einträge des Untermenüs Atlas im Kontextmenü des Editors für TAtlasIdeEditorCommands.Install.</summary>
+/// <remarks>
+/// Einträge des Untermenüs Atlas im Kontextmenü des Editors (#399) für
+/// TAtlasIdeEditorCommands.Install (Atlas.IDE.Editor.Shell.Commands.Editor, Beschreibung dort),
+/// in der Reihenfolge des Menüs. Oben die häufigsten Befehle
+/// (Code-Aktionen, Erzeugen), danach Untermenüs Navigation, Bearbeiten, Suchen
+/// und analysieren, Befunde (mit der Zahl der Befunde der Datei), dann die
+/// Einträge der Module (eigene Untermenüs nach Section) und „Element
+/// ausblenden“. Alles in einer Ebene war höher als der Bildschirm. Regionen
+/// zu-/aufklappen nur in Units mit Regionen (IAtlasEditorMenuState).</remarks>
+unit Atlas.IDE.Editor.Shell.Commands.EditorMenu;
 
 interface
 

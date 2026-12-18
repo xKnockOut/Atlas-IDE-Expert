@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Editor.Refactoring.PropertyFromAccessorsAction;
-
-// Code-Aktionen „Property X anlegen“ und „Fehlende Properties anlegen (n)“
-// (#682): Der Server bietet sie als Client-Befehl atlas.propertyFromAccessors
-// mit URI, Position und der Angabe, ob Aufrufe umgestellt werden. Atlas
-// schickt die offenen Puffer, holt das WorkspaceEdit
-// (atlas.server.propertyFromAccessors), zeigt die Vorschau wie beim
-// Umbenennen mit den Hinweisen des Servers (Methodenzeiger, sichtbar
-// gebliebene Zugriffsmethoden) und übernimmt erst nach Bestätigung, je Datei
-// ein Rückgängig-Schritt. Abschaltbar über refactoring.propertyFromAccessors:
-// Dann bietet der Server die Aktionen nicht an. Nur im Hauptthread.
+﻿/// <summary>Code-Aktionen „Property X anlegen“ und „Fehlende Properties anlegen“ aus Zugriffsmethoden.</summary>
+/// <remarks>
+/// Code-Aktionen „Property X anlegen“ und „Fehlende Properties anlegen (n)“
+/// (#682): Der Server bietet sie als Client-Befehl atlas.propertyFromAccessors
+/// mit URI, Position und der Angabe, ob Aufrufe umgestellt werden. Atlas
+/// schickt die offenen Puffer, holt das WorkspaceEdit
+/// (atlas.server.propertyFromAccessors), zeigt die Vorschau wie beim
+/// Umbenennen mit den Hinweisen des Servers (Methodenzeiger, sichtbar
+/// gebliebene Zugriffsmethoden) und übernimmt erst nach Bestätigung, je Datei
+/// ein Rückgängig-Schritt. Abschaltbar über refactoring.propertyFromAccessors:
+/// Dann bietet der Server die Aktionen nicht an. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Refactoring.PropertyFromAccessorsAction;
 
 interface
 

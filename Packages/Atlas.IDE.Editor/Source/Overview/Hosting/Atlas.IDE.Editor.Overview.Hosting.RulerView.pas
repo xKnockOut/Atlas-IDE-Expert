@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Editor.Overview.Hosting.RulerView;
-
-// Übersichtsleiste (#519), Darstellung: ein schmaler Streifen rechts neben
-// der Scrollleiste des Editors. Er zeigt die ganze Datei: der sichtbare
-// Bereich als heller Block, die Marken aus TAtlasOverview.Layout in drei
-// Spuren (links Änderungen, Mitte Treffer, Lesezeichen und Haltepunkte,
-// rechts Diagnosen), der Cursor als Linie quer. Farben nach Art aus den
-// Farben des Themas (#411).
-// - Klick springt (OnJump) zur getroffenen Marke, sonst zur Zeile an der
-//   Stelle.
-// - Überfahren meldet Zeile und Marke (OnHover) für die Vorschau; Verlassen
-//   meldet OnHoverEnd.
-// Gleiche Marken zeichnen nicht neu.
+﻿/// <summary>Darstellung der Übersichtsleiste: ein schmaler Streifen neben der Scrollleiste mit den Marken der ganzen
+/// Datei.</summary>
+/// <remarks>
+/// Übersichtsleiste (#519), Darstellung: ein schmaler Streifen rechts neben
+/// der Scrollleiste des Editors. Er zeigt die ganze Datei: der sichtbare
+/// Bereich als heller Block, die Marken aus TAtlasOverview.Layout in drei
+/// Spuren (links Änderungen, Mitte Treffer, Lesezeichen und Haltepunkte,
+/// rechts Diagnosen), der Cursor als Linie quer. Farben nach Art aus den
+/// Farben des Themas (#411).
+/// - Klick springt (OnJump) zur getroffenen Marke, sonst zur Zeile an der
+///   Stelle.
+/// - Überfahren meldet Zeile und Marke (OnHover) für die Vorschau; Verlassen
+///   meldet OnHoverEnd.
+/// Gleiche Marken zeichnen nicht neu.</remarks>
+unit Atlas.IDE.Editor.Overview.Hosting.RulerView;
 
 interface
 
@@ -45,8 +47,11 @@ type
     FOnJump: TProc<Integer>;
     FOnHover: TAtlasOverviewHoverEvent;
     FOnHoverEnd: TProc;
+    /// <summary>AValue von 96 DPI auf die aktuelle Auflösung umgerechnet.</summary>
     function Scale(AValue: Integer): Integer;
+    /// <summary>Balken der Marken für die aktuelle Höhe rechnen, falls noch nicht geschehen.</summary>
     procedure Layout;
+    /// <summary>Maus verlässt den Streifen: Hervorhebung aus, OnHoverEnd melden.</summary>
     procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
   protected
     procedure Paint; override;
@@ -59,6 +64,7 @@ type
     /// <summary>Marken der Datei mit ALineCount Zeilen; sichtbar sind AFirstVisible bis ALastVisible (0-basiert).
     /// Gleicher Stand zeichnet nicht neu.</summary>
     procedure SetMarks(const AMarks: TAtlasOverviewMarks; ALineCount, AFirstVisible, ALastVisible: Integer);
+    /// <summary>Farben übernehmen und neu zeichnen.</summary>
     procedure SetColors(const AColors: TAtlasColors);
     /// <summary>Zeile an AY (Client).</summary>
     function LineAtY(AY: Integer): Integer;
@@ -70,10 +76,15 @@ type
     class function ColorOf(const AColors: TAtlasColors; AKind: TAtlasOverviewMarkKind): TAtlasColor; static;
     /// <summary>Breite des Streifens bei APPI.</summary>
     class function RulerWidth(APPI: Integer): Integer; static;
+    /// <summary>Marken der Datei.</summary>
     property Marks: TAtlasOverviewMarks read FMarks;
+    /// <summary>Zeilen der Datei.</summary>
     property LineCount: Integer read FLineCount;
+    /// <summary>Klick auf eine Stelle: Sprung zur Zeile.</summary>
     property OnJump: TProc<Integer> read FOnJump write FOnJump;
+    /// <summary>Maus über einer Marke bzw. Zeile.</summary>
     property OnHover: TAtlasOverviewHoverEvent read FOnHover write FOnHover;
+    /// <summary>Maus hat den Streifen verlassen.</summary>
     property OnHoverEnd: TProc read FOnHoverEnd write FOnHoverEnd;
   end;
 

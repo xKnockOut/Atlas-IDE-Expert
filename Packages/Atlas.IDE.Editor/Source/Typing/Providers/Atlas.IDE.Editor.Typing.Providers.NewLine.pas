@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.Typing.Providers.NewLine;
-
-// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.NewLine als IAtlasNewLineRules für den Editorteil bereit (#700);
-// die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Typing.Hosting.NewLine.
+﻿/// <summary>Stellt die Rechnungen von „Neue Zeile ober- oder unterhalb“ als IAtlasNewLineRules bereit.</summary>
+/// <remarks>
+/// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.NewLine als IAtlasNewLineRules für den Editorteil bereit (#700);
+/// die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Typing.Hosting.NewLine.</remarks>
+unit Atlas.IDE.Editor.Typing.Providers.NewLine;
 
 interface
 
@@ -12,6 +13,7 @@ uses
 type
   TAtlasNewLineRules = class(TInterfacedObject, IAtlasNewLineRules)
   public
+    /// <inheritdoc/>
     function Insert(const ALines: TArray<string>; ALine: Integer; ADirection: TAtlasNewLineDirection;
       const AOptions: TAtlasNewLineOptions): TAtlasNewLineResult;
     /// <summary>Neue Instanz als Vertrag.</summary>

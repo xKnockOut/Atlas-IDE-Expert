@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Editor.Reassigned.Marks;
-
-// Neu zugewiesene Variablen unterstreichen (#712) ohne VCL und OTA: Argumente
-// für atlas.server.reassigned bauen, die Antwort lesen, Stellen je Zeile und
-// die Linie (gepunktet, durchgezogen, Welle) als Strecken. Welche Namen
-// zählen, rechnet der Server (Atlas.Common.Semantics.Reassigned); Abruf und
-// Zeichnen stehen in Atlas.IDE.Editor.Reassigned.Hosting.Painter.
-// Antwort: {"symbols": [{"name", "kind", "writes", "routine", "writeLines",
-//           "uses": [{"line", "character", "endCharacter", "write"}]}]}
-// Gefragt wird nur der sichtbare Teil mit einer Bildschirmhöhe Rand oben und
-// unten (TAtlasReassignedRange); der Server rechnet dann nur die Routinen, die
-// hineinreichen. Verlässt die Ansicht den Bereich, fragt das Plugin neu.
+﻿/// <summary>Neu zugewiesene Variablen unterstreichen: Argumente, Antwort, Stellen je Zeile und Linie
+/// berechnen.</summary>
+/// <remarks>
+/// Neu zugewiesene Variablen unterstreichen (#712) ohne VCL und OTA: Argumente
+/// für atlas.server.reassigned bauen, die Antwort lesen, Stellen je Zeile und
+/// die Linie (gepunktet, durchgezogen, Welle) als Strecken. Welche Namen
+/// zählen, rechnet der Server (Atlas.Common.Semantics.Reassigned); Abruf und
+/// Zeichnen stehen in Atlas.IDE.Editor.Reassigned.Hosting.Painter.
+/// Antwort: {"symbols": [{"name", "kind", "writes", "routine", "writeLines",
+///           "uses": [{"line", "character", "endCharacter", "write"}]}]}
+/// Gefragt wird nur der sichtbare Teil mit einer Bildschirmhöhe Rand oben und
+/// unten (TAtlasReassignedRange); der Server rechnet dann nur die Routinen, die
+/// hineinreichen. Verlässt die Ansicht den Bereich, fragt das Plugin neu.</remarks>
+unit Atlas.IDE.Editor.Reassigned.Marks;
 
 interface
 

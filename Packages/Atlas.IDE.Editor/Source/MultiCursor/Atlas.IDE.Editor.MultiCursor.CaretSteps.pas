@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Editor.MultiCursor.CaretSteps;
-
-// Eigene Schritte bei mehreren Einfügemarken (#589) für Rückgängig und Wiederholen der IDE, ohne Open Tools API.
-// Jeder Schritt merkt sich Text und Marken davor und danach. Steht der Text nach Rückgängig bzw. Wiederholen der
-// IDE auf dem Stand vor bzw. nach einem eigenen Schritt, kehren dessen Marken zurück. Ein neuer Schritt verwirft,
-// was danach wiederholt werden könnte; gemerkt werden höchstens cLimit Schritte.
-// Dazu die Umrechnung der Marken in Bereiche (Umschließen, #672) und zurück.
+﻿/// <summary>Eigene Schritte bei mehreren Einfügemarken für Rückgängig und Wiederholen der IDE.</summary>
+/// <remarks>
+/// Eigene Schritte bei mehreren Einfügemarken (#589) für Rückgängig und Wiederholen der IDE, ohne Open Tools API.
+/// Jeder Schritt merkt sich Text und Marken davor und danach. Steht der Text nach Rückgängig bzw. Wiederholen der
+/// IDE auf dem Stand vor bzw. nach einem eigenen Schritt, kehren dessen Marken zurück. Ein neuer Schritt verwirft,
+/// was danach wiederholt werden könnte; gemerkt werden höchstens cLimit Schritte.
+/// Dazu die Umrechnung der Marken in Bereiche (Umschließen, #672) und zurück.</remarks>
+unit Atlas.IDE.Editor.MultiCursor.CaretSteps;
 
 interface
 

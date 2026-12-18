@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Welcome.Shell.Help;
-
-// Bereich „Hilfe und Rückmeldung“ in der IDE (#766): Quelle des Bereichs
-// (IAtlasHelpSource) und Bereich atlas.help der Willkommensseite.
-// - „Atlas-Doku“ öffnet Doku\index.html aus dem Installationsordner im
-//   Browser, ohne Installation die Doku-Seite des Repositorys.
-// - „Tastenkürzel“ öffnet die Übersicht aus #520 (alle Kürzel); ausgegraut
-//   mit keys.overview aus.
-// - „Problem melden …“ zeigt den Dialog mit dem Diagnosepaket: Logs von
-//   Plugin (atlas.log) und Server (Diagnoselogs der letzten 7 Tage, #647),
-//   Versionen, Einstellungen ohne Pfade und optional die letzten
-//   Diagnosedaten (#479). Ziel der ZIP ist welcomePage.help.reportFolder
-//   (leer: Desktop), Ziel der Issue-Seite welcomePage.help.reportUrl.
-//   Explorer, Zwischenablage und Browser öffnet nur ein Klick des Nutzers;
-//   Atlas selbst greift nicht aufs Netz zu und sendet nichts. „Auswerten …“
-//   zeigt die Hänger des Pakets nach Ursache (#3636, diagnostics.hangAnalysis).
-// - welcomePage.help aus: kein Bereich.
-// Protokoll anonym: nur, dass der Dialog geöffnet wurde.
+﻿/// <summary>Bereich „Hilfe und Rückmeldung“ in der IDE: Quelle des Bereichs und Bereich atlas.help.</summary>
+/// <remarks>
+/// Bereich „Hilfe und Rückmeldung“ in der IDE (#766): Quelle des Bereichs
+/// (IAtlasHelpSource) und Bereich atlas.help der Willkommensseite.
+/// - „Atlas-Doku“ öffnet Doku\index.html aus dem Installationsordner im
+///   Browser, ohne Installation die Doku-Seite des Repositorys.
+/// - „Tastenkürzel“ öffnet die Übersicht aus #520 (alle Kürzel); ausgegraut
+///   mit keys.overview aus.
+/// - „Problem melden …“ zeigt den Dialog mit dem Diagnosepaket: Logs von
+///   Plugin (atlas.log) und Server (Diagnoselogs der letzten 7 Tage, #647),
+///   Versionen, Einstellungen ohne Pfade und optional die letzten
+///   Diagnosedaten (#479). Ziel der ZIP ist welcomePage.help.reportFolder
+///   (leer: Desktop), Ziel der Issue-Seite welcomePage.help.reportUrl.
+///   Explorer, Zwischenablage und Browser öffnet nur ein Klick des Nutzers;
+///   Atlas selbst greift nicht aufs Netz zu und sendet nichts. „Auswerten …“
+///   zeigt die Hänger des Pakets nach Ursache (#3636, diagnostics.hangAnalysis).
+/// - welcomePage.help aus: kein Bereich.
+/// Protokoll anonym: nur, dass der Dialog geöffnet wurde.</remarks>
+unit Atlas.IDE.Welcome.Shell.Help;
 
 interface
 
@@ -43,6 +44,7 @@ type
     procedure Stop;
     /// <summary>Nach geänderten Einstellungen: Sichtbarkeit und Knöpfe neu.</summary>
     procedure Refresh;
+    /// <summary>Anmeldung des Bereichs „Hilfe und Rückmeldung“ mit Titel, Spalte und Schalter.</summary>
     function Section: TAtlasWelcomeSection;
     /// <summary>welcomePage.enabled und welcomePage.help an?</summary>
     class function Active: Boolean; static;
@@ -51,10 +53,15 @@ type
     /// <summary>Ordner für die ZIP: welcomePage.help.reportFolder, sonst der Desktop.</summary>
     class function ReportFolder: string; static;
     { IAtlasHelpSource }
+    /// <inheritdoc/>
     function KeysAvailable: Boolean;
+    /// <inheritdoc/>
     procedure OpenDocs;
+    /// <inheritdoc/>
     procedure ShowKeys;
+    /// <inheritdoc/>
     procedure ReportProblem;
+    /// <inheritdoc/>
     procedure Donate;
   end;
 

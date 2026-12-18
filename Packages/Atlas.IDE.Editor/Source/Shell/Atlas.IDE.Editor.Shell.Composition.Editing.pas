@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Editor.Shell.Composition.Editing;
-
-// Bearbeitungshilfen im Editor: Änderungsmarken (#507), Zeilen verschieben (#634), Blockkommentar (#703),
-// Anweisung vervollständigen (#697), Kommentar und Muster fortsetzen (#696, #671), Einrückung beim Tippen (#1827),
-// gelernte Vorschläge (#1890),
-// mehrere Einfügemarken (#589, für andere Module auch #2284), Bezeichner mitziehen (#658), Markierung umschließen
-// (#672), Einfügen mit uses
-// (#515), Umschließung entfernen (#657), Ausdruckstyp (#689) und Methodenrümpfe in Deklarationsreihenfolge (#660),
-// Mausrad im Editor und Strg+Z nur für Textänderungen (#3412),
-// dazu die Tasten und Menüeinträge der Editorbefehle (Composition.EditorCommands, #2935).
-// Teil „Commands“.
+﻿/// <summary>Bearbeitungshilfen im Editor als Teil der Feature-Tabelle: Änderungsmarken, Zeilen verschieben, Tipphilfen
+/// und mehr.</summary>
+/// <remarks>
+/// Bearbeitungshilfen im Editor: Änderungsmarken (#507), Zeilen verschieben (#634), Blockkommentar (#703),
+/// Anweisung vervollständigen (#697), Kommentar und Muster fortsetzen (#696, #671), Einrückung beim Tippen (#1827),
+/// gelernte Vorschläge (#1890),
+/// mehrere Einfügemarken (#589, für andere Module auch #2284), Bezeichner mitziehen (#658), Markierung umschließen
+/// (#672), Einfügen mit uses
+/// (#515), Umschließung entfernen (#657), Ausdruckstyp (#689) und Methodenrümpfe in Deklarationsreihenfolge (#660),
+/// Mausrad im Editor und Strg+Z nur für Textänderungen (#3412),
+/// dazu die Tasten und Menüeinträge der Editorbefehle (Composition.EditorCommands, #2935).
+/// Teil „Commands“.</remarks>
+unit Atlas.IDE.Editor.Shell.Composition.Editing;
 
 interface
 

@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Assistants.Shell.SettingsSection;
-
-// Abschnitt des Moduls KI-Assistenten im Optionsdialog (#1888, Muster #1456): eigene Seite „KI-Assistenten“
-// (#1906) mit dem Modulschalter assistants.enabled, Schreiben in offene Dateien (assistants.edit), Builds für
-// KI-Assistenten (compiler.mcpBuild; der Schlüssel bleibt, gebaut wird über das Modul Build-Pipeline), Debuggen
-// durch KI-Assistenten (debug.mcp mit Rechten und Leiste, #1874; ausgeführt im Modul Debugger), IDE-Zustand für
-// get_ide_context (assistants.context, #2050) und Hinweis auf veraltete Anweisungsdateien
-// (assistants.instructionsHint, #2615); verbundene IDE für Kommandozeilen-Assistenten (assistants.link mit Auswahl,
-// Vergleich und Taste, #2377).
-// KI-Schattentext (#1922): Schalter, Anbieter, Modell, Zeilen, Ausnahmen, Tagesgrenze und der Schlüssel des
-// gewählten Anbieters. Der Schlüssel wird nie angezeigt; hinterlegen und entfernen gehen über KeyHooks, die die
-// Komposition setzt (Anmeldespeicher von Windows).
-// OpenAI-kompatibler Anbieter (#2056): Adresse, Modell mit „Modelle abrufen“ (Auswahl aus /models), Zeitlimit und
-// „Verbindung testen“ für jeden Anbieter. Beides läuft über die Haken im Hintergrund und nimmt die Werte, wie sie
-// gerade auf der Seite stehen; eine Antwort nach dem Schließen der Seite verfällt.
-// Anbieter der IDE (Smart CodeInsight, #2744, #2745): Quelle für einfache Aufgaben (assistants.textSource),
-// Mitbenutzen eines Anbieters der IDE samt Name (Auswahl über „Anbieter der IDE …“), Liste der Anbieter mit Status
-// und Funktionen, „Smart CodeInsight öffnen“ und das Anmelden des eigenen Anbieters bei der IDE. Die Liste kommt
-// über den Haken IdeProviders; ohne ToolsAPI.AI (älteres Delphi 12) bleibt sie leer.
+﻿/// <summary>Abschnitt des Moduls KI-Assistenten im Optionsdialog: eigene Seite „KI-Assistenten“.</summary>
+/// <remarks>
+/// Abschnitt des Moduls KI-Assistenten im Optionsdialog (#1888, Muster #1456): eigene Seite „KI-Assistenten“
+/// (#1906) mit dem Modulschalter assistants.enabled, Schreiben in offene Dateien (assistants.edit), Builds für
+/// KI-Assistenten (compiler.mcpBuild; der Schlüssel bleibt, gebaut wird über das Modul Build-Pipeline), Debuggen
+/// durch KI-Assistenten (debug.mcp mit Rechten und Leiste, #1874; ausgeführt im Modul Debugger), IDE-Zustand für
+/// get_ide_context (assistants.context, #2050) und Hinweis auf veraltete Anweisungsdateien
+/// (assistants.instructionsHint, #2615); verbundene IDE für Kommandozeilen-Assistenten (assistants.link mit Auswahl,
+/// Vergleich und Taste, #2377).
+/// KI-Schattentext (#1922): Schalter, Anbieter, Modell, Zeilen, Ausnahmen, Tagesgrenze und der Schlüssel des
+/// gewählten Anbieters. Der Schlüssel wird nie angezeigt; hinterlegen und entfernen gehen über KeyHooks, die die
+/// Komposition setzt (Anmeldespeicher von Windows).
+/// OpenAI-kompatibler Anbieter (#2056): Adresse, Modell mit „Modelle abrufen“ (Auswahl aus /models), Zeitlimit und
+/// „Verbindung testen“ für jeden Anbieter. Beides läuft über die Haken im Hintergrund und nimmt die Werte, wie sie
+/// gerade auf der Seite stehen; eine Antwort nach dem Schließen der Seite verfällt.
+/// Anbieter der IDE (Smart CodeInsight, #2744, #2745): Quelle für einfache Aufgaben (assistants.textSource),
+/// Mitbenutzen eines Anbieters der IDE samt Name (Auswahl über „Anbieter der IDE …“), Liste der Anbieter mit Status
+/// und Funktionen, „Smart CodeInsight öffnen“ und das Anmelden des eigenen Anbieters bei der IDE. Die Liste kommt
+/// über den Haken IdeProviders; ohne ToolsAPI.AI (älteres Delphi 12) bleibt sie leer.</remarks>
+unit Atlas.IDE.Assistants.Shell.SettingsSection;
 
 interface
 
@@ -58,7 +59,9 @@ type
   /// <summary>Verbindung einer Antwort aus dem Hintergrund zum Abschnitt; nil nach Close.</summary>
   IAtlasAssistantsSectionLink = interface
     ['{4F2B8D61-9C3E-4A75-B0D2-7E1F6A3C9B54}']
+    /// <summary>Abschnitt hinter der Verbindung; nil, wenn er schon freigegeben ist.</summary>
     function Section: TObject;
+    /// <summary>Verbindung lösen; danach erreichen späte Rückmeldungen den Abschnitt nicht mehr.</summary>
     procedure Cut;
   end;
 
@@ -74,10 +77,16 @@ type
     FButton: TButton;
     FMenu: TPopupMenu;
     FList: TLabel;
+    /// <summary>Zeile mit den Knöpfen für die Liste der Anbieter der IDE und die Optionen der IDE anlegen; ACanList
+    /// gibt den ersten frei.</summary>
     procedure AddButtons(ACanList: Boolean);
+    /// <summary>Zeile mit der Liste der Anbieter der IDE anlegen.</summary>
     procedure AddList(ASource: TControl);
+    /// <summary>Menü mit den Anbietern der IDE zeigen; der eigene Eintrag steht nie zur Wahl.</summary>
     procedure ButtonClick(Sender: TObject);
+    /// <summary>Anbieter aus dem Menü gewählt: Name übernehmen.</summary>
     procedure Picked(Sender: TObject);
+    /// <summary>Seite „Smart CodeInsight“ der IDE-Optionen öffnen; sonst einen Hinweis zeigen.</summary>
     procedure OptionsClick(Sender: TObject);
   public
     /// <summary>Zeilen anlegen. AProviders: Anbieter der IDE (nil = keine Liste); AOpenOptions: Smart CodeInsight
@@ -90,7 +99,9 @@ type
     class function FeaturesText(AFeatures: TAtlasIdeAiFeatures): string; static;
     /// <summary>Eine Zeile je Anbieter der IDE: Name, Status, Funktionen; ohne Anbieter ein Hinweis.</summary>
     class function ProviderLines(const AProviders: TArray<TAtlasIdeAiProvider>): string; static;
+    /// <summary>Liste der Anbieter der IDE.</summary>
     property ListLabel: TLabel read FList;
+    /// <summary>Eingabe des gewünschten Anbieters der IDE.</summary>
     property NameEdit: TEdit read FName;
   end;
 
@@ -104,7 +115,9 @@ type
     FState: TLabel;
     FStore: TButton;
     FDelete: TButton;
+    /// <summary>Knopf zum Hinterlegen: Schlüssel abfragen und im Anmeldespeicher ablegen.</summary>
     procedure StoreClick(Sender: TObject);
+    /// <summary>Knopf zum Löschen: Schlüssel entfernen und den Stand zeigen.</summary>
     procedure DeleteClick(Sender: TObject);
   public
     /// <summary>Zwei Zeilen unter AProvider anlegen. AProviderId: gewählter Anbieter (Wert von
@@ -114,8 +127,11 @@ type
       const AHooks: TAtlasAssistantsKeyHooks);
     /// <summary>Stand und Freigabe der Knöpfe für den gewählten Anbieter.</summary>
     procedure Show;
+    /// <summary>Stand des Schlüssels.</summary>
     property StateLabel: TLabel read FState;
+    /// <summary>Knopf zum Hinterlegen des Schlüssels.</summary>
     property StoreButton: TButton read FStore;
+    /// <summary>Knopf zum Löschen des Schlüssels.</summary>
     property DeleteButton: TButton read FDelete;
   end;
 
@@ -142,17 +158,27 @@ type
     FLink: IAtlasAssistantsSectionLink;
     /// <summary>OnChange der Anbieterauswahl vor dem eigenen (Punkte und Zurücksetzen der Seite).</summary>
     FProviderChanged: TNotifyEvent;
+    /// <summary>Kennung des gewählten Anbieters; ohne Wahl der erste (none).</summary>
     function ProviderId: string;
+    /// <summary>Anbieter gewechselt: weitermelden und den Stand des Schlüssels zeigen.</summary>
     procedure ProviderChange(Sender: TObject);
     /// <summary>Felder nur des einen Anbieters (Modell, OpenAI-kompatibler Server) nach der Auswahl frei.</summary>
     procedure ShowProviderRows;
+    /// <summary>Werte der Seite für Probe und Modellabfrage.</summary>
     function ProbeInput: TAtlasAssistantsProbeInput;
+    /// <summary>Zeilen für den OpenAI-kompatiblen Anbieter mit Knopf „Modelle abrufen“ anlegen.</summary>
     procedure AddOpenAiRows;
+    /// <summary>Zeile mit „Verbindung testen“ und ihrem Ergebnis anlegen.</summary>
     procedure AddProbeRow;
+    /// <summary>Knopf „Verbindung testen“: Probe im Hintergrund starten.</summary>
     procedure ProbeClick(Sender: TObject);
+    /// <summary>Knopf „Modelle abrufen“: Modelle im Hintergrund abrufen.</summary>
     procedure ModelsClick(Sender: TObject);
+    /// <summary>Modell aus dem Menü gewählt: übernehmen.</summary>
     procedure ModelPicked(Sender: TObject);
+    /// <summary>Ergebnis der Modellabfrage zeigen und die Modelle zur Wahl anbieten.</summary>
     procedure ShowModels(const AModels: TArray<string>; const AText: string);
+    /// <summary>Ergebnis der Probe zeigen und den Knopf wieder freigeben.</summary>
     procedure ShowProbe(const AText: string);
     /// <summary>Schlüsselzeilen und Felder des gewählten Anbieters.</summary>
     procedure ShowKeyState;
@@ -166,7 +192,9 @@ type
     procedure Close; override;
     /// <summary>Setzt die Komposition beim Anmelden und löst sie beim Abmelden (Default).</summary>
     class property KeyHooks: TAtlasAssistantsKeyHooks read FKeyHooks write FKeyHooks;
+    /// <summary>Zeilen des Schlüssels.</summary>
     property KeyRows: TAtlasAssistantsKeyRows read FKeys;
+    /// <summary>Auswahl des Anbieters.</summary>
     property ProviderBox: TAtlasChoiceBox read FProvider;
   end;
 

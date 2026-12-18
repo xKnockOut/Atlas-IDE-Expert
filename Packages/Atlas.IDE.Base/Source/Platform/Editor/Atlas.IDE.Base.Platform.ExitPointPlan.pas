@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Base.Platform.ExitPointPlan;
-
-// Austrittspunkte hervorheben (#698), ohne VCL und Open Tools API:
-// - FromJson liest die Antwort von atlas.server.exitPoints (siehe
-//   Lsp.ExitPoints; Zeilen und Zeichen ab 0).
-// - Triggers: Lohnt eine Anfrage an der Cursorstelle? Auf Exit, raise, Abort,
-//   Halt, RunError, Result, except, on, Break, Continue, auf einem Namen vor
-//   := (Funktionsname als Ergebnis) und auf dem Namen im Routinenkopf. Was der
-//   Server daraus macht, entscheidet er; der Filter spart nur Anfragen.
-// - Holds: Steht der Cursor auf einer der markierten Stellen oder auf dem
-//   Routinennamen, gilt die Antwort weiter (F3 springt von Stelle zu Stelle,
-//   auch auf das end, das selbst keine Anfrage auslöst).
-// - Next: nächste bzw. vorherige Stelle reihum (F3/Umschalt+F3).
-// - Role: Farbe je Stelle (Austritt, Zuweisung, Ergebnis fehlt, Quelle einer
-//   Exception, Schleife).
-// - BadgeText: „1 Austritt“, „3 Austritte“, mit fehlendem Ergebnis
-//   „… · Result fehlt auf einem Weg“.
+﻿/// <summary>Austrittspunkte hervorheben ohne VCL und Open Tools API: Antwort lesen, Auslöser und Sprünge.</summary>
+/// <remarks>
+/// Austrittspunkte hervorheben (#698), ohne VCL und Open Tools API:
+/// - FromJson liest die Antwort von atlas.server.exitPoints (siehe
+///   Lsp.ExitPoints; Zeilen und Zeichen ab 0).
+/// - Triggers: Lohnt eine Anfrage an der Cursorstelle? Auf Exit, raise, Abort,
+///   Halt, RunError, Result, except, on, Break, Continue, auf einem Namen vor
+///   := (Funktionsname als Ergebnis) und auf dem Namen im Routinenkopf. Was der
+///   Server daraus macht, entscheidet er; der Filter spart nur Anfragen.
+/// - Holds: Steht der Cursor auf einer der markierten Stellen oder auf dem
+///   Routinennamen, gilt die Antwort weiter (F3 springt von Stelle zu Stelle,
+///   auch auf das end, das selbst keine Anfrage auslöst).
+/// - Next: nächste bzw. vorherige Stelle reihum (F3/Umschalt+F3).
+/// - Role: Farbe je Stelle (Austritt, Zuweisung, Ergebnis fehlt, Quelle einer
+///   Exception, Schleife).
+/// - BadgeText: „1 Austritt“, „3 Austritte“, mit fehlendem Ergebnis
+///   „… · Result fehlt auf einem Weg“.</remarks>
+unit Atlas.IDE.Base.Platform.ExitPointPlan;
 
 interface
 
@@ -48,6 +49,7 @@ type
     Detail: string;
     /// <summary>Exception-Klasse laut XMLDoc bzw. raise.</summary>
     ExceptionClass: string;
+    /// <summary>Rolle der Stelle für die Darstellung, etwa Zuweisung an Result oder Quelle einer Exception.</summary>
     function Role: TAtlasExitPointRole;
     /// <summary>Liegt ALine/ACharacter auf der Stelle (Ende eingeschlossen)?</summary>
     function Contains(ALine, ACharacter: Integer): Boolean;
@@ -68,6 +70,7 @@ type
     Points: TArray<TAtlasExitPoint>;
     /// <summary>Antwort von atlas.server.exitPoints; leer bei unbekanntem Format.</summary>
     class function FromJson(AValue: TJSONValue): TAtlasExitPointSet; static;
+    /// <summary>True, wenn es zur Anfrage Stellen gibt.</summary>
     function Found: Boolean;
     /// <summary>Stellen in ALine (0-basiert), von links nach rechts.</summary>
     function PointsAt(ALine: Integer): TArray<TAtlasExitPoint>;

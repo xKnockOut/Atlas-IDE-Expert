@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Assistants.Ai.Ghost;
-
-// Schattentext vom KI-Anbieter (#1922), reine Logik ohne IDE:
-// - Prompt: Ausschnitt um die leere Zeile (assistants.contextLines Zeilen
-//   davor, wenige danach) mit einer Marke an der Schreibmarke, dazu die Köpfe
-//   der Klasse aus dem Index (atlas.server.suggestionContext). Nur Name der
-//   Datei, kein Pfad.
-// - Antwort → Zeilen: Codezäune und leere Ränder weg, höchstens cMaxLines
-//   Zeilen, Einrückung der leeren Zeile vorn, relative Einrückung bleibt,
-//   Tabulatoren nach den Einstellungen des Editors.
-// - Ausnahmen (assistants.exclude): Masken mit * und ?, getrennt durch ; oder
-//   Zeilenumbruch, gegen den Namen und den ganzen Pfad der Datei.
-// - Tageszähler (assistants.dailyLimit): Anfragen je Kalendertag; gespeichert
-//   als {"day":"JJJJ-MM-TT","count":N}.
+﻿/// <summary>Schattentext vom KI-Anbieter, reine Logik ohne IDE: Prompt, Antwort als Zeilen und Tagesgrenze.</summary>
+/// <remarks>
+/// Schattentext vom KI-Anbieter (#1922), reine Logik ohne IDE:
+/// - Prompt: Ausschnitt um die leere Zeile (assistants.contextLines Zeilen
+///   davor, wenige danach) mit einer Marke an der Schreibmarke, dazu die Köpfe
+///   der Klasse aus dem Index (atlas.server.suggestionContext). Nur Name der
+///   Datei, kein Pfad.
+/// - Antwort → Zeilen: Codezäune und leere Ränder weg, höchstens cMaxLines
+///   Zeilen, Einrückung der leeren Zeile vorn, relative Einrückung bleibt,
+///   Tabulatoren nach den Einstellungen des Editors.
+/// - Ausnahmen (assistants.exclude): Masken mit * und ?, getrennt durch ; oder
+///   Zeilenumbruch, gegen den Namen und den ganzen Pfad der Datei.
+/// - Tageszähler (assistants.dailyLimit): Anfragen je Kalendertag; gespeichert
+///   als {"day":"JJJJ-MM-TT","count":N}.</remarks>
+unit Atlas.IDE.Assistants.Ai.Ghost;
 
 interface
 
@@ -40,6 +41,8 @@ type
     cMarker = '<|cursor|>';
     cMaxTokens = 400;
   public
+    /// <summary>Aufgabe für den Anbieter: Ausschnitt um die leere Zeile mit Marke an der Schreibmarke und Köpfen der
+    /// Klasse.</summary>
     class function Prompt(const ARequest: TAtlasAiGhostRequest; ATimeoutMs: Integer): TAtlasAiPrompt; static;
     /// <summary>Zeilen für die leere Zeile ALine von AText aus der Antwort AAnswer; leer = kein Vorschlag.</summary>
     class function LinesOf(const AAnswer, AText: string; ALine, ATabSize: Integer; AInsertSpaces: Boolean):
@@ -64,10 +67,13 @@ type
     function TryTake(const ADay: string; ALimit: Integer): Boolean;
     /// <summary>Anfragen am Tag ADay.</summary>
     function CountOn(const ADay: string): Integer;
+    /// <summary>Stand als JSON (day, count).</summary>
     function ToJson: string;
     /// <summary>False, wenn AText kein gültiger Stand ist (dann bleibt der alte).</summary>
     function FromJson(const AText: string): Boolean;
+    /// <summary>Hat sich der Stand seit dem letzten Speichern geändert?</summary>
     property Changed: Boolean read FChanged;
+    /// <summary>Stand als gespeichert markieren.</summary>
     procedure MarkSaved;
   end;
 

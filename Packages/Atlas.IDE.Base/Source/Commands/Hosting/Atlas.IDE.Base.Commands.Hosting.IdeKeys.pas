@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Base.Commands.Hosting.IdeKeys;
-
-// Tastenkürzel von Atlas in der IDE (#494): vor dem Belegen prüfen, ob die
-// IDE oder eine andere Erweiterung die Taste schon nutzt (Aktionen aus
-// INTAServices.ActionList, bekannte Editor-Belegungen). Ohne Vorrang bleibt die
-// fremde Belegung aktiv und Atlas meldet den Konflikt in der Meldungsansicht.
-// Beim Start außerdem Hinweis auf Erweiterungen mit eigener Vervollständigung.
-// Nach dem Installieren oder Entfernen von Packages prüft Atlas erneut
-// (WatchPackages), aber erst über einen Zeitgeber aus der Nachrichtenschleife:
-// Ein eingereihter Eintrag (TAtlasMainThread) liefe auch in einem
-// verschachtelten CheckSynchronize, etwa wenn eine Erweiterung beim Entladen
-// mit TThread.WaitFor auf ihren Thread wartet. Die IDE ist dann mitten im
-// Laden bzw. Entladen, und IOTAKeyboardServices greift beim Neubelegen auf
-// Belegungen zu, deren Daten schon weg sind (Zugriffsverletzung in coreide).
-// TAtlasIdeKeyBinding belegt eine einzelne Taste für eine
-// Aktion, etwa die eigenen Tasten für Vervollständigung und Parameter-Hint.
-// Gemeldete Tasten merkt sich Reported, damit die Prüfung beim Start (#520)
-// denselben Konflikt nicht ein zweites Mal meldet.
+﻿/// <summary>Tastenkürzel von Atlas in der IDE: belegt Tasten nur, wenn sie frei sind, und meldet Konflikte.</summary>
+/// <remarks>
+/// Tastenkürzel von Atlas in der IDE (#494): vor dem Belegen prüfen, ob die
+/// IDE oder eine andere Erweiterung die Taste schon nutzt (Aktionen aus
+/// INTAServices.ActionList, bekannte Editor-Belegungen). Ohne Vorrang bleibt die
+/// fremde Belegung aktiv und Atlas meldet den Konflikt in der Meldungsansicht.
+/// Beim Start außerdem Hinweis auf Erweiterungen mit eigener Vervollständigung.
+/// Nach dem Installieren oder Entfernen von Packages prüft Atlas erneut
+/// (WatchPackages), aber erst über einen Zeitgeber aus der Nachrichtenschleife:
+/// Ein eingereihter Eintrag (TAtlasMainThread) liefe auch in einem
+/// verschachtelten CheckSynchronize, etwa wenn eine Erweiterung beim Entladen
+/// mit TThread.WaitFor auf ihren Thread wartet. Die IDE ist dann mitten im
+/// Laden bzw. Entladen, und IOTAKeyboardServices greift beim Neubelegen auf
+/// Belegungen zu, deren Daten schon weg sind (Zugriffsverletzung in coreide).
+/// TAtlasIdeKeyBinding belegt eine einzelne Taste für eine
+/// Aktion, etwa die eigenen Tasten für Vervollständigung und Parameter-Hint.
+/// Gemeldete Tasten merkt sich Reported, damit die Prüfung beim Start (#520)
+/// denselben Konflikt nicht ein zweites Mal meldet.</remarks>
+unit Atlas.IDE.Base.Commands.Hosting.IdeKeys;
 
 interface
 
@@ -34,11 +35,16 @@ type
     TBinding = class(TNotifierObject, IOTAKeyboardBinding)
     private
       FOwner: TAtlasIdeKeyBinding;
+      /// <summary>Tastendruck AKeyCode: führt die Aktion der Bindung einmal aus.</summary>
       procedure Execute(const AContext: IOTAKeyContext; AKeyCode: TShortCut; var AResult: TKeyBindingResult);
     public
+      /// <summary>Art der Bindung für die IDE: teilweise, sie ergänzt die bestehende Belegung.</summary>
       function GetBindingType: TBindingType;
+      /// <summary>Anzeigename der Bindung in der IDE.</summary>
       function GetDisplayName: string;
+      /// <summary>Eindeutiger Name der Bindung in der IDE.</summary>
       function GetName: string;
+      /// <summary>Meldet die Taste der Bindung bei der IDE an; ohne Taste nichts.</summary>
       procedure BindKeyboard(const BindingServices: IOTAKeyBindingServices);
     end;
   private
@@ -76,10 +82,14 @@ type
       FChanged: TProc;
       // Startet jede Paketmeldung neu; läuft nur aus der Nachrichtenschleife, nie in CheckSynchronize.
       FTimer: TTimer;
+      /// <summary>Zeitgeber abgelaufen: meldet die geänderten Packages einmal weiter.</summary>
       procedure TimerTick(Sender: TObject);
     public
+      /// <summary>Ein Package wurde installiert oder entfernt: startet den Zeitgeber für die Meldung.</summary>
       procedure FileNotification(NotifyCode: TOTAFileNotification; const FileName: string; var Cancel: Boolean);
+      /// <summary>Vor dem Übersetzen: nichts zu tun.</summary>
       procedure BeforeCompile(const Project: IOTAProject; var Cancel: Boolean);
+      /// <summary>Nach dem Übersetzen: nichts zu tun.</summary>
       procedure AfterCompile(Succeeded: Boolean);
     end;
   private class var
@@ -103,6 +113,7 @@ type
     class function Decide(AShortCut: Word; APriority: Boolean; const AWhat: string): Boolean; static;
     /// <summary>ABinding (neu) anmelden bzw. abmelden; AIndex -1 = nicht angemeldet.</summary>
     class procedure Bind(const ABinding: IOTAKeyboardBinding; var AIndex: Integer); static;
+    /// <summary>Entfernt die Tastaturbindung AIndex aus der IDE.</summary>
     class procedure Unbind(var AIndex: Integer); static;
     /// <summary>Geladene Erweiterungen mit eigener Vervollständigung (für die Seite „Tastenkonflikte“).</summary>
     class function ForeignCompletions: TArray<string>; static;
@@ -110,11 +121,13 @@ type
     class procedure ReportForeignCompletion; static;
     /// <summary>Zu AShortCut ist in dieser Sitzung schon ein Konflikt gemeldet (#494, #520).</summary>
     class function Reported(AShortCut: Word): Boolean; static;
+    /// <summary>Merkt die Taste AShortCut als gemeldet, damit ein Konflikt nur einmal erscheint.</summary>
     class procedure MarkReported(AShortCut: Word); static;
     /// <summary>AChanged im Hauptthread aufrufen, nachdem Packages installiert oder entfernt wurden: einmal nach
     /// der letzten von mehreren Meldungen und erst aus der Nachrichtenschleife, nie verschachtelt in einem
     /// CheckSynchronize mitten im Laden oder Entladen.</summary>
     class procedure WatchPackages(const AChanged: TProc); static;
+    /// <summary>Beendet die Beobachtung installierter Packages.</summary>
     class procedure UnwatchPackages; static;
   end;
 

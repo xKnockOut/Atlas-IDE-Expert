@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.Unwrap.Providers.Answer;
-
-// Stellt die Rechnungen von Atlas.IDE.Editor.Unwrap.Answer als IAtlasUnwrapAnswers für den Editorteil bereit
-// (#657); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Unwrap.Hosting.Command.
+﻿/// <summary>Stellt die Rechnungen von Atlas.IDE.Editor.Unwrap.Answer als IAtlasUnwrapAnswers bereit.</summary>
+/// <remarks>
+/// Stellt die Rechnungen von Atlas.IDE.Editor.Unwrap.Answer als IAtlasUnwrapAnswers für den Editorteil bereit
+/// (#657); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Unwrap.Hosting.Command.</remarks>
+unit Atlas.IDE.Editor.Unwrap.Providers.Answer;
 
 interface
 
@@ -13,13 +14,21 @@ uses
 type
   TAtlasUnwrapAnswers = class(TInterfacedObject, IAtlasUnwrapAnswers)
   public
+    /// <inheritdoc/>
     function Arguments(const AUri: string; ALine, ACharacter, AIndentWidth: Integer): string;
+    /// <inheritdoc/>
     function ReadEntries(const AAnswer: TJSONValue): TArray<TAtlasUnwrapEntry>;
+    /// <inheritdoc/>
     function SingleEntry(const AEntries: TArray<TAtlasUnwrapEntry>): Boolean;
+    /// <inheritdoc/>
     function NextAvailable(const AEntries: TArray<TAtlasUnwrapEntry>; AFrom, ADelta: Integer): Integer;
+    /// <inheritdoc/>
     function SpansOnLine(const AEntry: TAtlasUnwrapEntry; ALine: Integer): TArray<TAtlasUnwrapSpan>;
+    /// <inheritdoc/>
     function LineSpan(const AEntry: TAtlasUnwrapEntry; out AFirst, ALast: Integer): Boolean;
+    /// <inheritdoc/>
     function EditOf(const AEntry: TAtlasUnwrapEntry; const AFileName: string): TLspWorkspaceEdit;
+    /// <inheritdoc/>
     function Handles(const AFileName: string): Boolean;
     /// <summary>Neue Instanz als Vertrag.</summary>
     class function New: IAtlasUnwrapAnswers; static;

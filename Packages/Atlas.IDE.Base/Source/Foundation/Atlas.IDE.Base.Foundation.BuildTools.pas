@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Base.Foundation.BuildTools;
-
-// Vertrag zwischen Modulen (#1455, Modulregel 6): Das Modul Build
-// stellt über seinen Scope eine IAtlasBuildToolsSource bereit
-// (Startprofile #575, Projektaufgaben #900); die Schnellaktionen der
-// Willkommensseite (#764) fragen sie über die Registry und kommen ohne das
-// Modul aus. Wer das Ende einer Projektaufgabe wissen will, stellt einen
-// IAtlasTaskListener bereit. Nur Interfaces und Records, kein Code. Liegt in
-// Base (Source/Foundation, #1456).
+﻿/// <summary>Vertrag zwischen Modulen: Startprofile und Projektaufgaben des Moduls Build.</summary>
+/// <remarks>
+/// Vertrag zwischen Modulen (#1455, Modulregel 6): Das Modul Build
+/// stellt über seinen Scope eine IAtlasBuildToolsSource bereit
+/// (Startprofile #575, Projektaufgaben #900); die Schnellaktionen der
+/// Willkommensseite (#764) fragen sie über die Registry und kommen ohne das
+/// Modul aus. Wer das Ende einer Projektaufgabe wissen will, stellt einen
+/// IAtlasTaskListener bereit. Nur Interfaces und Records, kein Code. Liegt in
+/// Base (Source/Foundation, #1456).</remarks>
+unit Atlas.IDE.Base.Foundation.BuildTools;
 
 interface
 
@@ -40,6 +41,7 @@ type
 
   /// <summary>Hört auf das Ende von Projektaufgaben (Hauptthread).</summary>
   IAtlasTaskListener = interface
+    /// <summary>Die Projektaufgabe des Projekts AProject ist mit dem Ergebnis AResult fertig.</summary>
     ['{0A20ACCE-78EA-4ABC-AC46-64342696B5AB}']
     procedure TaskFinished(const AProject: string; const AResult: TAtlasTaskResult);
   end;

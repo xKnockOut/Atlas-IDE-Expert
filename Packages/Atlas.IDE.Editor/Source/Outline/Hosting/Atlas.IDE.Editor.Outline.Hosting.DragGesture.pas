@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Editor.Outline.Hosting.DragGesture;
-
-// Ziehen eines Mitglieds in der Liste der Gliederung (#2373): Start merkt sich
-// den Eintrag unter der Maus, Move zeigt nach der Schwelle der Maus eine Linie
-// an der Einfügestelle (obere Hälfte einer Zeile: davor, untere: dahinter)
-// und als Hinweis, was geschieht (TAtlasOutlineReorderPlan.HintOf); ist das
-// Umordnen gesperrt, nennt der Hinweis den Grund. Finish liefert beim
-// Loslassen die Ablage (Strg: nur die Deklaration), Stop bricht ab. Die Liste
-// wählt beim Ziehen keine Zeilen dazu: Ihre Mausverfolgung endet an der
-// Schwelle. Den Stand (Knoten, Zeilen, ob umgeordnet werden darf) reicht die
-// Gliederung bei jedem Aufruf herein.
+﻿/// <summary>Ziehen eines Mitglieds in der Liste der Gliederung: Einfügelinie, Hinweis und Umordnen beim
+/// Loslassen.</summary>
+/// <remarks>
+/// Ziehen eines Mitglieds in der Liste der Gliederung (#2373): Start merkt sich
+/// den Eintrag unter der Maus, Move zeigt nach der Schwelle der Maus eine Linie
+/// an der Einfügestelle (obere Hälfte einer Zeile: davor, untere: dahinter)
+/// und als Hinweis, was geschieht (TAtlasOutlineReorderPlan.HintOf); ist das
+/// Umordnen gesperrt, nennt der Hinweis den Grund. Finish liefert beim
+/// Loslassen die Ablage (Strg: nur die Deklaration), Stop bricht ab. Die Liste
+/// wählt beim Ziehen keine Zeilen dazu: Ihre Mausverfolgung endet an der
+/// Schwelle. Den Stand (Knoten, Zeilen, ob umgeordnet werden darf) reicht die
+/// Gliederung bei jedem Aufruf herein.</remarks>
+unit Atlas.IDE.Editor.Outline.Hosting.DragGesture;
 
 interface
 
@@ -43,9 +45,13 @@ type
     FOrigin: TPoint;
     /// <summary>Die Maus ist über die Schwelle: Linie und Hinweis sind zu sehen.</summary>
     FActive: Boolean;
+    /// <summary>Umordnen beim Loslassen an AX/AY und die Höhe der Einfügelinie; False, wenn dort nichts umzuordnen
+    /// ist.</summary>
     function DropAt(const AState: TAtlasOutlineDragState; AX, AY: Integer; ADeclarationOnly: Boolean;
       out AReorder: TAtlasOutlineReorder; out ALineY: Integer): Boolean;
+    /// <summary>Einfügelinie auf Höhe ALineY zeigen; negativ blendet sie aus.</summary>
     procedure ShowLine(ALineY: Integer);
+    /// <summary>AText als Hinweis der Liste zeigen; '' blendet ihn aus.</summary>
     procedure ShowHintText(const AText: string);
   public
     /// <summary>Ziehen in AList; ALinePx: Dicke der Linie in Pixeln.</summary>
@@ -57,6 +63,7 @@ type
     /// <summary>Maustaste losgelassen; True mit der Ablage, wenn umgeordnet werden soll.</summary>
     function Finish(const AState: TAtlasOutlineDragState; AButton: TMouseButton; AShift: TShiftState;
       const APoint: TPoint; out AReorder: TAtlasOutlineReorder): Boolean;
+    /// <summary>Ziehen beenden: Linie und Hinweis ausblenden.</summary>
     procedure Stop;
     /// <summary>Die linke Maustaste liegt auf einem Mitglied (Esc bricht ab).</summary>
     property Armed: Boolean read FArmed;

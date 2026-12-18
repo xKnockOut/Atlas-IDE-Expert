@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Editor.Typing.Hosting.LearnedList;
-
-// Gelernte Vorschläge (#1890): Texte für Befehl und die Liste
-// „Gelernte Vorschläge“, deutsch und englisch (eigene Tabelle, weil
-// Atlas.Plugin.Localization.Strings über der Grenze der Unitlänge liegt), und die Liste selbst,
-// reine VCL: je Muster Auslöser, Folge, Anteil, Stellen, Herkunft (Projekt
-// oder atlas.json) und wie oft es übernommen bzw. verworfen wurde. Das
-// Kästchen schaltet ein Muster ab, „Vergessen“ löscht seine Lernzähler,
-// Doppelklick bzw. „Zum Beleg“ zeigt die erste Stelle. Die Liste kennt die
-// Ablage nicht; die IDE-Schicht reicht Zustand und Rückrufe herein.
-// Das Fenster ist ein TAtlasDialog (Dialogschrift, IDE-Thema), ziehbar; die
-// Liste füllt den Platz zwischen Einleitung und Knopfleiste, Spalten passen
-// sich dem Inhalt an („Folge“ nimmt den Rest), Klick auf den Kopf sortiert.
+﻿/// <summary>Gelernte Vorschläge: Texte und die Liste „Gelernte Vorschläge“ als Fenster (reine VCL).</summary>
+/// <remarks>
+/// Gelernte Vorschläge (#1890): Texte für Befehl und die Liste
+/// „Gelernte Vorschläge“, deutsch und englisch (eigene Tabelle, weil
+/// Atlas.Plugin.Localization.Strings über der Grenze der Unitlänge liegt), und die Liste selbst,
+/// reine VCL: je Muster Auslöser, Folge, Anteil, Stellen, Herkunft (Projekt
+/// oder atlas.json) und wie oft es übernommen bzw. verworfen wurde. Das
+/// Kästchen schaltet ein Muster ab, „Vergessen“ löscht seine Lernzähler,
+/// Doppelklick bzw. „Zum Beleg“ zeigt die erste Stelle. Die Liste kennt die
+/// Ablage nicht; die IDE-Schicht reicht Zustand und Rückrufe herein.
+/// Das Fenster ist ein TAtlasDialog (Dialogschrift, IDE-Thema), ziehbar; die
+/// Liste füllt den Platz zwischen Einleitung und Knopfleiste, Spalten passen
+/// sich dem Inhalt an („Folge“ nimmt den Rest), Klick auf den Kopf sortiert.</remarks>
+unit Atlas.IDE.Editor.Typing.Hosting.LearnedList;
 
 interface
 
@@ -35,6 +36,7 @@ type
 
   TAtlasLearnedTexts = class
   public
+    /// <summary>Text AId in der Sprache von Atlas.</summary>
     class function Text(AId: TAtlasLearnedText): string; static;
   end;
 
@@ -69,18 +71,31 @@ type
     FGoTo: TButton;
     /// <summary>Beim Füllen keine Rückrufe für die Kästchen.</summary>
     FFilling: Boolean;
+    /// <summary>Spalten von AItem aus ARow füllen.</summary>
     procedure Fill(AItem: TListItem; const ARow: TAtlasLearnedListItem);
+    /// <summary>Fenster aufbauen: Leiste, Einleitung, Liste, Größe.</summary>
     procedure Build;
+    /// <summary>Einleitung oben; ohne Zeilen mit dem Hinweis auf die leere Liste.</summary>
     procedure BuildIntro;
+    /// <summary>Leiste unten mit den Knöpfen.</summary>
     procedure BuildButtons;
+    /// <summary>Liste mit Kästchen und Spalten.</summary>
     procedure BuildList;
+    /// <summary>Zeilen aus FItems eintragen, ohne Rückrufe.</summary>
     procedure FillList;
+    /// <summary>Größe nach dem Inhalt, begrenzt auf die Arbeitsfläche.</summary>
     procedure FitToContent;
+    /// <summary>Knopf ACaption in der Leiste, breit genug für die Beschriftung.</summary>
     function AddButton(const ACaption: string; AAlign: TAlign): TButton;
+    /// <summary>Kästchen umgeschaltet: Muster an- bzw. abschalten.</summary>
     procedure ItemChecked(Sender: TObject; Item: TListItem);
+    /// <summary>Auswahl geändert: Knöpfe anpassen.</summary>
     procedure ItemSelected(Sender: TObject; Item: TListItem; Selected: Boolean);
+    /// <summary>Lernzähler der gewählten Zeile vergessen und die Zeile neu füllen.</summary>
     procedure ForgetClick(Sender: TObject);
+    /// <summary>Zum ersten Beleg der gewählten Zeile springen.</summary>
     procedure GoToClick(Sender: TObject);
+    /// <summary>Knöpfe nur mit Auswahl; der Sprung zum Beispiel nur mit Beleg.</summary>
     procedure UpdateButtons;
   public
     /// <summary>Liste mit den Zeilen AItems (kopiert) und den Rückrufen AEvents bauen und füllen.</summary>

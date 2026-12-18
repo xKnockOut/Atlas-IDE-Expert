@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Base.Outline.Hosting.CrumbPlan;
-
-// Entscheidungen der Brotkrumenleiste (#590) ohne VCL und Open Tools API:
-// welche zusätzlichen Glieder die Einstellungen verlangen, wovon der gezeigte
-// Pfad abhängt (neu bilden, wenn sich Stand oder Einstellungen ändern) und
-// wohin ein Sprung auf ein Glied führt; im Menü der Sprungziele (#1764, #1768)
-// Text, Pfadart und Wirkung eines Eintrags. Leisten, Takt, Menüs und Karte
-// bleiben in Atlas.IDE.Base.Outline.Hosting.Breadcrumbs.
+﻿/// <summary>Entscheidungen der Brotkrumenleiste ohne VCL und Open Tools API: Glieder, Neubildung und
+/// Sprungziele.</summary>
+/// <remarks>
+/// Entscheidungen der Brotkrumenleiste (#590) ohne VCL und Open Tools API:
+/// welche zusätzlichen Glieder die Einstellungen verlangen, wovon der gezeigte
+/// Pfad abhängt (neu bilden, wenn sich Stand oder Einstellungen ändern) und
+/// wohin ein Sprung auf ein Glied führt; im Menü der Sprungziele (#1764, #1768)
+/// Text, Pfadart und Wirkung eines Eintrags. Leisten, Takt, Menüs und Karte
+/// bleiben in Atlas.IDE.Base.Outline.Hosting.Breadcrumbs.</remarks>
+unit Atlas.IDE.Base.Outline.Hosting.CrumbPlan;
 
 {$SCOPEDENUMS ON}
 
@@ -79,6 +81,8 @@ type
     /// </summary>
     class function PlaceCaption(const APlace: TAtlasCrumbPlace; const AText: string; ACounts: Boolean): string;
       static;
+    /// <summary>Art der zweiten Spalte des Sprungziels APlace: Abschnitt mit einem oder mehreren Mitgliedern, Gruppe
+    /// oder Zeile.</summary>
     class function PlacePath(const APlace: TAtlasCrumbPlace; ACounts: Boolean): TAtlasCrumbPlacePath; static;
     /// <summary>Wirkung des Eintrags AId bei ACount Sprungzielen.</summary>
     class function PlaceChoice(const AId: string; ACount: Integer): TAtlasCrumbPlaceChoice; static;

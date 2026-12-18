@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Assistants.Access.Contract.Log;
-
-// KI-Protokoll (#2049) zwischen Protokoll und Fenster: Einträge, Zahlen, Gründe gegen das Zurücknehmen und der
-// geänderte Zeilenblock als Datensätze, dazu der Zugang, über den das Fenster „Atlas-KI-Protokoll“ liest und handelt
-// (Atlas.IDE.Assistants.Access.LogActions). Den Assistenten eines Eintrags nennen Client und Session.
+﻿/// <summary>KI-Protokoll zwischen Protokoll und Fenster: Einträge, Zahlen und der Zugang des Fensters.</summary>
+/// <remarks>
+/// KI-Protokoll (#2049) zwischen Protokoll und Fenster: Einträge, Zahlen, Gründe gegen das Zurücknehmen und der
+/// geänderte Zeilenblock als Datensätze, dazu der Zugang, über den das Fenster „Atlas-KI-Protokoll“ liest und handelt
+/// (Atlas.IDE.Assistants.Access.LogActions). Den Assistenten eines Eintrags nennen Client und Session.</remarks>
+unit Atlas.IDE.Assistants.Access.Contract.Log;
 
 interface
 
@@ -86,7 +87,9 @@ type
     ['{A8617E87-0B55-49B7-9F83-8549E65ABF4F}']
     /// <summary>Zählt jede Änderung des Protokolls.</summary>
     function Version: Integer;
+    /// <summary>Einträge des Protokolls, älteste zuerst.</summary>
     function Entries: TArray<TAtlasAssistantsLogEntry>;
+    /// <summary>Anzahl der Einträge je Art.</summary>
     function Counts: TAtlasAssistantsLogCounts;
     /// <summary>Zeit des ersten Eintrags seit dem letzten Leeren; 0 ohne.</summary>
     function Since: TDateTime;
@@ -94,6 +97,7 @@ type
     function EntryDiffLines(const AEntry: TAtlasAssistantsLogEntry): TArray<string>;
     /// <summary>Zeilen für den Unterschied aller Änderungen dieser Sitzung.</summary>
     function SessionDiffLines: TArray<string>;
+    /// <summary>Protokoll leeren.</summary>
     procedure Clear;
     /// <summary>Lässt sich AEntry gegen den Text, den die IDE kennt, zurücknehmen? None, wenn ja.</summary>
     function RevertBlock(const AEntry: TAtlasAssistantsLogEntry): TAtlasLogRevertBlock;

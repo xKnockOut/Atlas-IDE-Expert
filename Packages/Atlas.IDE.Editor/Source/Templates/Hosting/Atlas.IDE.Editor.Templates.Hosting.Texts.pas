@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.Templates.Hosting.Texts;
-
-// Texte der Code-Vorlagen mit Atlas-Platzhaltern im Editor (#2656) auf Deutsch und Englisch. Die Sprache bestimmt
-// `TAtlasStrings.Language`; jeder Aufruf liest sie neu.
+﻿/// <summary>Texte der Code-Vorlagen mit Atlas-Platzhaltern auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte der Code-Vorlagen mit Atlas-Platzhaltern im Editor (#2656) auf Deutsch und Englisch. Die Sprache bestimmt
+/// `TAtlasStrings.Language`; jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Editor.Templates.Hosting.Texts;
 
 interface
 
@@ -12,6 +13,7 @@ type
 
   TAtlasTemplateUiTexts = class
   public
+    /// <summary>Text AId in der Sprache von Atlas.</summary>
     class function Text(AId: TAtlasTemplateUiTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasTemplateUiTextId; const AArgs: array of const): string; static;

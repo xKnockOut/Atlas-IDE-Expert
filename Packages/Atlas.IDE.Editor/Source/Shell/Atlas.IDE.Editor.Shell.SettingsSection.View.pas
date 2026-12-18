@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Editor.Shell.SettingsSection.View;
-
-// Reiter „Editor“, Anzeige der Editor-Funktionen: Tooltip und XMLDoc, Paarfarben und Blocklinien, lokale Routinen,
-// Inlay Hints, Blockende, uses abblenden, Editorleiste (#1101) mit „Leiste anpassen …“, mitlaufender Kopf (#506),
-// Minimap (#873), Atlas-Spalte (#768) und gleiche Stellen (#709). Die Einstellungen liest nur das Modul; fehlt es,
-// fehlen die Zeilen, die Werte bleiben gespeichert (#1455). Brotkrumen, Statusleiste, Aufrufdiagramm und
-// Maustasten stehen weiter bei Base, Änderungsmarken bei der Versionsverwaltung.
+﻿/// <summary>Reiter „Editor“, Anzeige der Editor-Funktionen im Optionsdialog.</summary>
+/// <remarks>
+/// Reiter „Editor“, Anzeige der Editor-Funktionen: Tooltip und XMLDoc, Paarfarben und Blocklinien, lokale Routinen,
+/// Inlay Hints, Blockende, uses abblenden, Editorleiste (#1101) mit „Leiste anpassen …“, mitlaufender Kopf (#506),
+/// Minimap (#873), Atlas-Spalte (#768) und gleiche Stellen (#709). Die Einstellungen liest nur das Modul; fehlt es,
+/// fehlen die Zeilen, die Werte bleiben gespeichert (#1455). Brotkrumen, Statusleiste, Aufrufdiagramm und
+/// Maustasten stehen weiter bei Base, Änderungsmarken bei der Versionsverwaltung.</remarks>
+unit Atlas.IDE.Editor.Shell.SettingsSection.View;
 
 interface
 
@@ -32,12 +33,18 @@ type
     FToolbarCustomize: TButton;
     FMinimapRender: TAtlasChoiceBox;
     FOnCustomizeToolbar: TAtlasToolbarCustomizeFunc;
+    /// <summary>Tooltip, Aktionen und Erklärungen im Hover und XMLDoc.</summary>
     procedure BuildHover;
+    /// <summary>Paarfarben, Blocklinien, lokale Routinen und inaktive Zweige.</summary>
     procedure BuildPairs;
+    /// <summary>Inlay Hints, Blockende und uses abblenden.</summary>
     procedure BuildHints;
     procedure BuildToolbar;
+    /// <summary>Mitlaufender Kopf mit Zeilenzahl und Arten der Blöcke.</summary>
     procedure BuildStickyScroll;
+    /// <summary>Minimap: Darstellung, Maße, Seite, Schieber, Überschriften und Marken.</summary>
     procedure BuildMinimap;
+    /// <summary>Atlas-Spalte in der Zeilenleiste und gleicher Text wie die Markierung.</summary>
     procedure BuildGutter;
     procedure ToolbarCustomizeClick(Sender: TObject);
   protected
@@ -53,9 +60,13 @@ type
     property OnCustomizeToolbar: TAtlasToolbarCustomizeFunc read FOnCustomizeToolbar write FOnCustomizeToolbar;
     /// <summary>Zum Testen.</summary>
     property ToolbarItemsEdit: TEdit read FToolbarItems;
+    /// <summary>Auswahl der Position der Editorleiste.</summary>
     property ToolbarPositionBox: TAtlasChoiceBox read FToolbarPosition;
+    /// <summary>Häkchen für Beschriftungen der Editorleiste.</summary>
     property ToolbarLabelsCheck: TCheckBox read FToolbarLabels;
+    /// <summary>Knopf „Leiste anpassen …“.</summary>
     property ToolbarCustomizeButton: TButton read FToolbarCustomize;
+    /// <summary>Auswahl der Darstellung der Minimap.</summary>
     property MinimapRender: TAtlasChoiceBox read FMinimapRender;
   end;
 

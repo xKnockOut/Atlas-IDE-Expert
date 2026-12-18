@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Editor.Reassigned.Contract;
-
-// Vertrag von „neu zugewiesene Variablen unterstreichen“ (#712): Daten der Antwort von atlas.server.reassigned,
-// gefragter Bereich, Strecken der Linie und die Rechnungen, die der Editorteil
-// (Atlas.IDE.Editor.Reassigned.Hosting.Painter) braucht. Gerechnet wird in Atlas.IDE.Editor.Reassigned.Marks;
-// Atlas.IDE.Editor.Reassigned.Providers.Marks stellt das als IAtlasReassignedMarks bereit.
+﻿/// <summary>Vertrag von „neu zugewiesene Variablen unterstreichen“: Antwort des Servers, Bereich und Linie.</summary>
+/// <remarks>
+/// Vertrag von „neu zugewiesene Variablen unterstreichen“ (#712): Daten der Antwort von atlas.server.reassigned,
+/// gefragter Bereich, Strecken der Linie und die Rechnungen, die der Editorteil
+/// (Atlas.IDE.Editor.Reassigned.Hosting.Painter) braucht. Gerechnet wird in Atlas.IDE.Editor.Reassigned.Marks;
+/// Atlas.IDE.Editor.Reassigned.Providers.Marks stellt das als IAtlasReassignedMarks bereit.</remarks>
+unit Atlas.IDE.Editor.Reassigned.Contract;
 
 interface
 
@@ -35,6 +36,7 @@ type
     ByLine: TArray<TArray<TAtlasReassignedUse>>;
     /// <summary>Die Antwort war lesbar (auch ohne Namen).</summary>
     Valid: Boolean;
+    /// <summary>Gibt es Stellen zum Unterstreichen?</summary>
     function HasUses: Boolean;
     /// <summary>Stellen in Zeile ALine (ab 0), nach Zeichen sortiert.</summary>
     function UsesAt(ALine: Integer): TArray<TAtlasReassignedUse>;

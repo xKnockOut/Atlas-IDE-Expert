@@ -1,27 +1,28 @@
-﻿unit Atlas.IDE.Editor.Typing.Hosting.SmartPaste;
-
-// Einfügen mit uses-Ergänzung (#515, experimentell) im Editor. Erkennen,
-// Einrücken und die Antwort lesen rechnet Atlas.IDE.Editor.Typing.SmartPaste, das
-// Fenster zeichnet Atlas.IDE.Editor.Typing.Hosting.SmartPasteWindow; hier bleiben Puffer, Tasten
-// und die Anfrage an den Server.
-// - Nach jeder Änderung im Editor (EditorViewModified) prüft ein kurzer
-//   Zeitgeber, ob der Text der Zwischenablage direkt vor dem Cursor steht.
-//   So zählt jedes Einfügen: Strg+V, Umschalt+Einfg, Kontextmenü. Nach einem
-//   behandelten Einfügen prüft Atlas erst wieder nach einer Taste oder einem
-//   Klick im Editor, damit eigene Änderungen kein zweites Mal zählen.
-// - Einrücken (indent, both): ein eigener Schreiber, also ein eigener
-//   Rückgängig-Schritt; der Cursor bleibt am Ende des Blocks.
-//   Die Spalte der ersten Zeile kommt vom Server (Blockstruktur wie nach
-//   Enter, #1832, kurz im Hauptthread); ohne Antwort gilt die Heuristik.
-// - uses ergänzen (uses, both): Der Server (atlas.server.pasteUses) nennt
-//   fehlende Units und mehrdeutige Bezeichner. Gibt es welche, zeigt Atlas
-//   das Fenster an der Einfügestelle: Enter übernimmt, Esc verwirft, ↑/↓ und
-//   ←/→ wählen bei mehrdeutigen Bezeichnern. Jede andere Taste, ein Klick
-//   daneben oder eine Änderung schließt es. Übernehmen ist ein zweiter
-//   Rückgängig-Schritt und steht in der Meldungsansicht.
-// - Nie bei offener Vervollständigung, im Platzhalter-Modus, mit mehreren
-//   Einfügemarken oder beim Mitziehen von Bezeichnern.
-// Nur im Hauptthread.
+﻿/// <summary>Einfügen mit uses-Ergänzung im Editor: Puffer, Tasten und die Anfrage an den Server.</summary>
+/// <remarks>
+/// Einfügen mit uses-Ergänzung (#515, experimentell) im Editor. Erkennen,
+/// Einrücken und die Antwort lesen rechnet Atlas.IDE.Editor.Typing.SmartPaste, das
+/// Fenster zeichnet Atlas.IDE.Editor.Typing.Hosting.SmartPasteWindow; hier bleiben Puffer, Tasten
+/// und die Anfrage an den Server.
+/// - Nach jeder Änderung im Editor (EditorViewModified) prüft ein kurzer
+///   Zeitgeber, ob der Text der Zwischenablage direkt vor dem Cursor steht.
+///   So zählt jedes Einfügen: Strg+V, Umschalt+Einfg, Kontextmenü. Nach einem
+///   behandelten Einfügen prüft Atlas erst wieder nach einer Taste oder einem
+///   Klick im Editor, damit eigene Änderungen kein zweites Mal zählen.
+/// - Einrücken (indent, both): ein eigener Schreiber, also ein eigener
+///   Rückgängig-Schritt; der Cursor bleibt am Ende des Blocks.
+///   Die Spalte der ersten Zeile kommt vom Server (Blockstruktur wie nach
+///   Enter, #1832, kurz im Hauptthread); ohne Antwort gilt die Heuristik.
+/// - uses ergänzen (uses, both): Der Server (atlas.server.pasteUses) nennt
+///   fehlende Units und mehrdeutige Bezeichner. Gibt es welche, zeigt Atlas
+///   das Fenster an der Einfügestelle: Enter übernimmt, Esc verwirft, ↑/↓ und
+///   ←/→ wählen bei mehrdeutigen Bezeichnern. Jede andere Taste, ein Klick
+///   daneben oder eine Änderung schließt es. Übernehmen ist ein zweiter
+///   Rückgängig-Schritt und steht in der Meldungsansicht.
+/// - Nie bei offener Vervollständigung, im Platzhalter-Modus, mit mehreren
+///   Einfügemarken oder beim Mitziehen von Bezeichnern.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Typing.Hosting.SmartPaste;
 
 interface
 
@@ -80,21 +81,33 @@ type
     FStartCharacter: Integer;
     FEndLine: Integer;
     FEndCharacter: Integer;
+    /// <summary>Meldet der Aufrufer etwas Laufendes (Vervollständigung, Platzhalter …)?</summary>
     function IsBusy: Boolean;
+    /// <summary>Nachrichten der Anwendung: Tasten im Editor an KeyDown; ein Klick außerhalb schließt das
+    /// Fenster.</summary>
     procedure AppMessage(var Msg: TMsg; var Handled: Boolean);
+    /// <summary>Taste bei offenem Fenster: dem Fenster; jede andere schließt es und erlaubt das nächste
+    /// Einfügen.</summary>
     procedure KeyDown(const AMsg: TMsg; var AHandled: Boolean);
+    /// <summary>Wartezeit nach der Änderung abgelaufen: prüfen.</summary>
     procedure TimerTick(Sender: TObject);
     /// <summary>Zwischenablage lesen, wenn sie sich geändert hat; False ohne Text.</summary>
     function ReadClipboard: Boolean;
+    /// <summary>War die Änderung ein Einfügen? Dann einrücken und nach den uses fragen, je nach Modus.</summary>
     procedure Check;
     /// <summary>Block in den Zeilen ab AStartLine einrücken (ein Schreiber); setzt den Cursor ans Ende.</summary>
     procedure Indent(const AView: IOTAEditView; AStartLine: Integer; var AStartCharacter, AEndCharacter: Integer);
+    /// <summary>Server im Hintergrund nach den fehlenden Units des Blocks fragen.</summary>
     procedure Ask(const AView: IOTAEditView);
+    /// <summary>Jüngste Antwort: Fenster an der Einfügestelle zeigen, wenn Units fehlen.</summary>
     procedure Answered(ARequest: Integer; const AAnalysis: TAtlasPasteAnalysis);
+    /// <summary>Gewählte Units ergänzen, wenn der Text noch dem gefragten Stand entspricht, und das Ergebnis
+    /// melden.</summary>
     procedure Accept;
     function FetchUses(ASession: TLspSession; const AUnits: TArray<string>; out AEdit: TLspWorkspaceEdit;
       out AAdded, AMoved: TArray<string>): Boolean;
   public
+    /// <summary>Dienste aus Install; das erste Einfügen ist sofort scharf.</summary>
     constructor Create(const ABusy: TFunc<Boolean>; const ASession: TAtlasSmartPasteSessionFunc;
       const AMessage: TProc<string>; const ARules: IAtlasSmartPasteRules; const ACodeEdits: IAtlasCodeEdits);
     destructor Destroy; override;
@@ -103,6 +116,7 @@ type
     /// und Antworten, ACodeEdits wendet die uses-Ergänzung an.</summary>
     class procedure Install(const ABusy: TFunc<Boolean>; const ASession: TAtlasSmartPasteSessionFunc;
       const AMessage: TProc<string>; const ARules: IAtlasSmartPasteRules; const ACodeEdits: IAtlasCodeEdits); static;
+    /// <summary>Meldet ab und gibt die Instanz frei.</summary>
     class procedure Uninstall; static;
     /// <summary>editor.smartPaste nicht off (experimentell, also nur mit experimental.enabled) und Atlas an?</summary>
     class function Enabled: Boolean; static;

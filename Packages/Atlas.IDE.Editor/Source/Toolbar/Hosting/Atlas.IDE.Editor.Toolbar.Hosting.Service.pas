@@ -1,39 +1,40 @@
-﻿unit Atlas.IDE.Editor.Toolbar.Hosting.Service;
-
-// Atlas-Editorleiste (#1101) in der IDE:
-// - Über dem Editor jedes Editorfensters steht eine Leiste
-//   (TAtlasEditorToolbar) mit den Befehlen aus editor.toolbar.items; Fenster,
-//   die später aufgehen, bekommen sie beim nächsten Takt. Position nach
-//   editor.toolbar.position: unter bzw. über der Brotkrumenleiste (alTop im
-//   Eltern-Steuerelement des Editors) oder rechts in der Brotkrumenzeile
-//   (alRight in TAtlasBreadcrumbBar); ohne Brotkrumen steht sie oben.
-// - Ein Zeitgeber (150 ms) setzt für die aktive Ansicht den hervorgehobenen
-//   Abschnitt, gesperrte Abschnittsknöpfe (Datei ohne interface/
-//   implementation), den Punkt an „Probleme“ (Befunde der Datei), „Vor“ nur
-//   mit Vorwärts-Verlauf und den Rücksprung-Knopf „↩ 214“. Abschnitte liest
-//   TAtlasSectionScanner direkt aus dem Editortext (ohne Server).
-// - Abschnittssprünge (GotoInterface, GotoImplementation, GotoUses,
-//   GotoInitialization) setzen die Zielzeile ins obere Drittel und merken die
-//   Ausgangszeile (IAtlasReturnPoints, erster Ausgangspunkt bleibt); Zeilen
-//   darüber verschieben sie, Rückkehr auf die Zeile (Knopf, Alt+← oder
-//   von Hand) erledigt sie. Die Befehle arbeiten auch ohne Leiste (Palette,
-//   Menü, Tasten).
-// - FindMethod: Atlas-Popup mit den Routinen der Datei aus der Gliederung
-//   (TAtlasIdeOutlineCache), Enter zur Implementierung, Umschalt+Enter zur
-//   Deklaration.
-// - Customize: Dialog „Leiste anpassen“; übernimmt Belegung, Text neben den
-//   Symbolen und Position in die Einstellungen.
-// - Alles, was anderen Features gehört (Palette, Befunde, Verlauf,
-//   Meldungsansicht), kommt über TAtlasToolbarHooks von der Composition; so entsteht kein
-//   Feature-Zyklus.
-// - Eigene Sicherung TAtlasFeature.EditorToolbar: Löst sie aus, verschwinden
-//   die Leisten, bis „Abgeschaltete Funktionen einschalten“.
-// - Anlegen je Editorfenster, Wächter, Freigabe nach der Sperre durch die
-//   IDE, Protokoll des Sperrenden und Abbau übernimmt TAtlasEditorBarHost
-//   (#1248); hier stehen nur Einordnen (Place) und Inhalt.
-// - editor.toolbar aus: Leisten weg, der Editor bekommt seine Höhe zurück;
-//   Position, Text neben den Symbolen und Belegung gelten ohne Neustart.
-// Nur im Hauptthread.
+﻿/// <summary>Atlas-Editorleiste in der IDE: je Editorfenster eine Leiste über dem Editor.</summary>
+/// <remarks>
+/// Atlas-Editorleiste (#1101) in der IDE:
+/// - Über dem Editor jedes Editorfensters steht eine Leiste
+///   (TAtlasEditorToolbar) mit den Befehlen aus editor.toolbar.items; Fenster,
+///   die später aufgehen, bekommen sie beim nächsten Takt. Position nach
+///   editor.toolbar.position: unter bzw. über der Brotkrumenleiste (alTop im
+///   Eltern-Steuerelement des Editors) oder rechts in der Brotkrumenzeile
+///   (alRight in TAtlasBreadcrumbBar); ohne Brotkrumen steht sie oben.
+/// - Ein Zeitgeber (150 ms) setzt für die aktive Ansicht den hervorgehobenen
+///   Abschnitt, gesperrte Abschnittsknöpfe (Datei ohne interface/
+///   implementation), den Punkt an „Probleme“ (Befunde der Datei), „Vor“ nur
+///   mit Vorwärts-Verlauf und den Rücksprung-Knopf „↩ 214“. Abschnitte liest
+///   TAtlasSectionScanner direkt aus dem Editortext (ohne Server).
+/// - Abschnittssprünge (GotoInterface, GotoImplementation, GotoUses,
+///   GotoInitialization) setzen die Zielzeile ins obere Drittel und merken die
+///   Ausgangszeile (IAtlasReturnPoints, erster Ausgangspunkt bleibt); Zeilen
+///   darüber verschieben sie, Rückkehr auf die Zeile (Knopf, Alt+← oder
+///   von Hand) erledigt sie. Die Befehle arbeiten auch ohne Leiste (Palette,
+///   Menü, Tasten).
+/// - FindMethod: Atlas-Popup mit den Routinen der Datei aus der Gliederung
+///   (TAtlasIdeOutlineCache), Enter zur Implementierung, Umschalt+Enter zur
+///   Deklaration.
+/// - Customize: Dialog „Leiste anpassen“; übernimmt Belegung, Text neben den
+///   Symbolen und Position in die Einstellungen.
+/// - Alles, was anderen Features gehört (Palette, Befunde, Verlauf,
+///   Meldungsansicht), kommt über TAtlasToolbarHooks von der Composition; so entsteht kein
+///   Feature-Zyklus.
+/// - Eigene Sicherung TAtlasFeature.EditorToolbar: Löst sie aus, verschwinden
+///   die Leisten, bis „Abgeschaltete Funktionen einschalten“.
+/// - Anlegen je Editorfenster, Wächter, Freigabe nach der Sperre durch die
+///   IDE, Protokoll des Sperrenden und Abbau übernimmt TAtlasEditorBarHost
+///   (#1248); hier stehen nur Einordnen (Place) und Inhalt.
+/// - editor.toolbar aus: Leisten weg, der Editor bekommt seine Höhe zurück;
+///   Position, Text neben den Symbolen und Belegung gelten ohne Neustart.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Toolbar.Hosting.Service;
 
 interface
 
@@ -51,25 +52,37 @@ type
     FHooks: TAtlasToolbarHooks;
     FPlan: IAtlasToolbarPlan;
     FPoints: IAtlasReturnPoints;
+    /// <summary>AText in die Meldungsansicht schreiben, wenn der Dienst gesetzt ist.</summary>
     class procedure Say(const AText: string); static;
   public
     /// <summary>Leiste mit den Diensten des Moduls, der Rechnung und den Rücksprungpunkten anlegen; aus der
     /// Composition des Features.</summary>
     class procedure Install(const AHooks: TAtlasToolbarHooks; const APlan: IAtlasToolbarPlan;
       const APoints: IAtlasReturnPoints); static;
+    /// <summary>Meldet die Leiste ab und vergisst Dienste, Rechnung und Rücksprungpunkte.</summary>
     class procedure Uninstall; static;
+    /// <summary>Einstellungen übernehmen: die Leisten zurücksetzen.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Thema der IDE geändert: Leisten neu einfärben.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Ist die Leiste eingeschaltet?</summary>
     class function Enabled: Boolean; static;
+    /// <summary>Zum Abschnitt ATarget der aktiven Datei springen und den Ausgangspunkt merken; ohne Abschnitt eine
+    /// Meldung.</summary>
     class procedure GoToSection(ATarget: TAtlasSectionTarget); static;
+    /// <summary>Zum interface springen.</summary>
     class procedure GotoInterface; static;
+    /// <summary>Zur implementation springen.</summary>
     class procedure GotoImplementation; static;
+    /// <summary>Zur uses-Klausel springen.</summary>
     class procedure GotoUses; static;
+    /// <summary>Zur initialization springen.</summary>
     class procedure GotoInitialization; static;
     /// <summary>Zurück zum Ausgangspunkt des letzten Abschnittssprungs in der aktiven Datei.</summary>
     class procedure ReturnFromSection; static;
+    /// <summary>„Methode suchen“ öffnen.</summary>
     class procedure FindMethod; static;
+    /// <summary>Dialog „Leiste anpassen“ auf den gespeicherten Einstellungen; bei OK übernehmen.</summary>
     class procedure Customize; static;
     /// <summary>Befehle, die in die Leiste können: Atlas-Befehle der Palette und die Palette selbst.</summary>
     class function CommandInfos: TArray<TAtlasToolbarCommandInfo>; static;

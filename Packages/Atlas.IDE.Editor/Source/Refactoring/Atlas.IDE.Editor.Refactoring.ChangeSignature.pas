@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Editor.Refactoring.ChangeSignature;
-
-// Eingabemaske „Signatur ändern“ (#100) ohne VCL: Zeilen der neuen
-// Parameterliste mit ihrer Herkunft in der alten, Hinzufügen, Entfernen,
-// Verschieben und Umbenennen, die Vorschau der neuen Signatur, die Prüfung
-// vor dem Absenden und das JSON für atlas.server.changeSignature. Die
-// Prüfung ist dieselbe wie im Server (Atlas.Common.Pascal.SignatureChanges),
-// damit der Dialog Fehler schon vor dem Absenden zeigt; sie liefert die Art
-// des Fehlers, den Text wählt die Oberfläche in ihrer Sprache.
+﻿/// <summary>Eingabemaske „Signatur ändern“ ohne VCL: neue Parameterliste, Vorschau, Prüfung und Argument für den
+/// Server.</summary>
+/// <remarks>
+/// Eingabemaske „Signatur ändern“ (#100) ohne VCL: Zeilen der neuen
+/// Parameterliste mit ihrer Herkunft in der alten, Hinzufügen, Entfernen,
+/// Verschieben und Umbenennen, die Vorschau der neuen Signatur, die Prüfung
+/// vor dem Absenden und das JSON für atlas.server.changeSignature. Die
+/// Prüfung ist dieselbe wie im Server (Atlas.Common.Pascal.SignatureChanges),
+/// damit der Dialog Fehler schon vor dem Absenden zeigt; sie liefert die Art
+/// des Fehlers, den Text wählt die Oberfläche in ihrer Sprache.</remarks>
+unit Atlas.IDE.Editor.Refactoring.ChangeSignature;
 
 interface
 
@@ -31,22 +33,32 @@ type
     FEventFixed: Boolean;
     FMembers: Integer;
     FWarnings: TArray<string>;
+    /// <inheritdoc/>
     function GetName: string;
+    /// <inheritdoc/>
     function GetRow(AIndex: Integer): TAtlasSignatureRow;
+    /// <inheritdoc/>
     function GetCount: Integer;
+    /// <inheritdoc/>
     function GetUseOverload: Boolean;
+    /// <inheritdoc/>
     procedure SetUseOverload(AValue: Boolean);
+    /// <inheritdoc/>
     function GetOverloadPossible: Boolean;
+    /// <inheritdoc/>
     function GetVirtualOverload: Boolean;
+    /// <inheritdoc/>
     procedure SetVirtualOverload(AValue: Boolean);
   public
     /// <summary>Aus der Antwort von atlas.server.changeSignature.prepare.</summary>
     constructor Create(const APrepared: TJSONObject);
     /// <inheritdoc/>
     function Add(AIndex: Integer; const AName, ATypeName, AModifier, AValue: string): Integer;
+    /// <inheritdoc/>
     procedure Remove(AIndex: Integer);
     /// <inheritdoc/>
     function MoveRow(AIndex, ADelta: Integer): Boolean;
+    /// <inheritdoc/>
     procedure Rename(AIndex: Integer; const AName: string);
     /// <inheritdoc/>
     procedure Change(AIndex: Integer; const ATypeName, AModifier, AValue: string);
@@ -55,6 +67,7 @@ type
     /// <summary>Erster Fehler (Namen, Typen, Werte, Standardwerte, fester Ereignistyp); AName: betroffener
     /// Parameter.</summary>
     function Validate(out AName: string): TAtlasSignatureProblem; overload;
+    /// <inheritdoc/>
     function Validate: TAtlasSignatureProblem; overload;
     /// <inheritdoc/>
     function Changed: Boolean;
@@ -64,10 +77,13 @@ type
     function AddsParameters: Boolean;
     /// <summary>Argument für atlas.server.changeSignature. Der Aufrufer übernimmt das Objekt.</summary>
     function RequestJson: TJSONObject;
+    /// <summary>Ereignistyp, an den eine Formulardatei die Methode bindet; '' ohne.</summary>
     property BoundEvent: string read FBoundEvent;
     /// <summary>Ereignistyp aus einer Bibliothek: nur Umbenennen.</summary>
     property EventFixed: Boolean read FEventFixed;
+    /// <summary>Zahl der Deklarationen und Rümpfe, die sich mitändern (Vorfahren, Nachfahren, Interfaces).</summary>
     property Members: Integer read FMembers;
+    /// <summary>Warnungen des Servers zur Routine.</summary>
     property Warnings: TArray<string> read FWarnings;
   end;
 

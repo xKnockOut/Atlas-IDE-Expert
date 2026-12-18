@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Base.Peek.Hosting.Strings;
-
-// Oberflächentexte des Features „Definition und Referenzen einblenden“ (#505) und des Gegenstücks (#2564) auf
-// Deutsch und Englisch. Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte von „Definition und Referenzen einblenden“ und des Gegenstücks auf Deutsch und
+/// Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Features „Definition und Referenzen einblenden“ (#505) und des Gegenstücks (#2564) auf
+/// Deutsch und Englisch. Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Base.Peek.Hosting.Strings;
 
 interface
 
@@ -15,6 +17,7 @@ type
 
   TAtlasPeekStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasPeekTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasPeekTextId; const AArgs: array of const): string; static;

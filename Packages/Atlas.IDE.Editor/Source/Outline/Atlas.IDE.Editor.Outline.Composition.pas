@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Editor.Outline.Composition;
-
-// Setzt das Feature Gliederungsfenster (#537) zusammen: die Befehle des Hostings als TAtlasOutlineActions und die
-// Gliederung in der Strukturansicht der IDE (#2655) mit den Befunden für ihre Zahlen.
+﻿/// <summary>Setzt das Feature Gliederungsfenster zusammen: Befehle des Hostings und Gliederung in der
+/// Strukturansicht.</summary>
+/// <remarks>
+/// Setzt das Feature Gliederungsfenster (#537) zusammen: die Befehle des Hostings als TAtlasOutlineActions und die
+/// Gliederung in der Strukturansicht der IDE (#2655) mit den Befunden für ihre Zahlen.</remarks>
+unit Atlas.IDE.Editor.Outline.Composition;
 
 interface
 

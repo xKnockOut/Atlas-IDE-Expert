@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.Structure.Providers.Plan;
-
-// IAtlasStickyPlan über Atlas.IDE.Editor.Structure.StickyBlocks (Köpfe, Hervorhebung, Blocklinien) und
-// Atlas.IDE.Editor.Structure.StickyPlan (Arten, Mauspunkt, Bildlauf, Klick); die Composition des Features reicht die
-// Instanz dem Hosting.
+﻿/// <summary>Stellt die Rechnungen des mitlaufenden Kopfs als IAtlasStickyPlan bereit.</summary>
+/// <remarks>
+/// IAtlasStickyPlan über Atlas.IDE.Editor.Structure.StickyBlocks (Köpfe, Hervorhebung, Blocklinien) und
+/// Atlas.IDE.Editor.Structure.StickyPlan (Arten, Mauspunkt, Bildlauf, Klick); die Composition des Features reicht die
+/// Instanz dem Hosting.</remarks>
+unit Atlas.IDE.Editor.Structure.Providers.Plan;
 
 interface
 
@@ -13,25 +14,42 @@ uses
 type
   TAtlasStickyPlanProvider = class(TInterfacedObject, IAtlasStickyPlan)
   public
+    /// <inheritdoc/>
     function Kinds: TAtlasStickyKinds;
+    /// <inheritdoc/>
     function Rows(const ASource: TAtlasStickySource; ATopLine, AMaxLines, ATabWidth: Integer): TAtlasStickyRows;
+    /// <inheritdoc/>
     function ClampLines(AMaxLines: Integer): Integer;
+    /// <inheritdoc/>
     function SourceIndex(const ARow: TAtlasStickyRow; const ALine: string; AOffset: Integer;
       out AIndex: Integer): Boolean;
+    /// <inheritdoc/>
     function Syntax(const AText: string): TArray<TAtlasStickyToken>;
+    /// <inheritdoc/>
     function GuideStart(const ARows: TAtlasStickyRows; AFirstLine: Integer): TAtlasStickyGuideStart;
+    /// <inheritdoc/>
     function FadeWeight(AOffset, AHeight: Integer): Double;
+    /// <inheritdoc/>
     function PairsPerLine(const ATokens: TArray<TAtlasPairToken>;
       ALineCount: Integer): TArray<TArray<TAtlasPairToken>>;
+    /// <inheritdoc/>
     function BranchesOf(const ABlocks: TArray<TAtlasPairBlock>; const ALines: TArray<string>;
       AKinds: TAtlasStickyKinds): TArray<TAtlasStickyBlock>;
+    /// <inheritdoc/>
     function LongBranches(const ABranches: TArray<TAtlasStickyBlock>; AMinLines: Integer): TArray<TAtlasStickyBlock>;
+    /// <inheritdoc/>
     function HasColumn(const AColumns: TArray<Integer>; AColumn: Integer): Boolean;
+    /// <inheritdoc/>
     function RowAt(const AGrid: TAtlasStickyGrid; AX, AY: Integer; out ARow: Integer): Boolean;
+    /// <inheritdoc/>
     function Scrolled(APaintedTop, ATop, APaintedRows, ARowCount: Integer): Boolean;
+    /// <inheritdoc/>
     function Refresh(ANoSource, AWaiting, AChanged, ATopMoved, AHasContent: Boolean): TAtlasStickyRefresh;
+    /// <inheritdoc/>
     function Click(ALeft, AShift, ACtrl, AAlt: Boolean): TAtlasStickyClick;
+    /// <inheritdoc/>
     function CtrlClickFresh(const ACtrlFile, AFileName: string; ACtrlTick, ANow: UInt64): Boolean;
+    /// <inheritdoc/>
     function GuideX(ACellLeft, ACellWidth, APenWidth, ACodeLeft, ACodeRight: Integer): Integer;
   end;
 

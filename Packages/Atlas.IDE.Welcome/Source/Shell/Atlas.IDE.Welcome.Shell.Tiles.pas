@@ -1,26 +1,27 @@
-﻿unit Atlas.IDE.Welcome.Shell.Tiles;
-
-// Kacheln anderer Module auf der Willkommensseite (#1455, Modulregel 2,
-// 3 und 4; Vertrag Atlas.IDE.Base.Foundation.WelcomeTiles): TAtlasIdeWelcomeTiles
-// beobachtet die Registry auf IAtlasWelcomeTile und meldet jede Kachel als
-// Bereich (TAtlasWelcomeSections) mit Fabrik (TAtlasWelcomeViews) an. Die
-// Fabrik baut einen Bereichsrahmen mit Titelzeile; in dessen Inhaltsfläche
-// liegt eine Fläche (TArea), deren Fenster die Ansicht der Kachel bekommt
-// (Place mit Lage und Skalierung, beim Anlegen, bei jeder Größenänderung und
-// vor dem Abbau des Fensters mit 0). Zieht ein Modul seine Kachel zurück, gibt
-// TAtlasIdeWelcomeTiles sofort alle Steuerelemente der Kachel frei und meldet
-// den Bereich ab: Danach ruft die Seite keinen Code des Moduls mehr auf
-// (Regel 3), auch wenn sie ihre Rahmen erst später neu ordnet. Der Bereich
-// erreicht die Kachel nur über eine Verbindung (IAtlasWelcomeTileLink), die
-// das Zurückziehen kappt: Kopien des Bereichs (etwa in der Tafel bis zum
-// nächsten Rebuild) halten danach nichts mehr vom Modul und geben beim
-// Freigeben keinen Code des entladenen Moduls frei.
-// Umgekehrt stellt es IAtlasWelcomeBoard und IAtlasWelcomeProjects bereit.
-// Jeder Aufruf in die Ansicht einer Kachel ist Code eines anderen Moduls: Wirft
-// er, meldet die Seite den Fehler als Quelle der Kachel und ruft diese Ansicht
-// nicht mehr. Die Kachel bleibt leer, Tafel und übrige Bereiche stehen (früher
-// riss eine werfende Kachel den Aufbau der ganzen Tafel ab).
-// Alles im Hauptthread.
+﻿/// <summary>Kacheln anderer Module auf der Willkommensseite: Anmelden, Zeigen und Zurückziehen.</summary>
+/// <remarks>
+/// Kacheln anderer Module auf der Willkommensseite (#1455, Modulregel 2,
+/// 3 und 4; Vertrag Atlas.IDE.Base.Foundation.WelcomeTiles): TAtlasIdeWelcomeTiles
+/// beobachtet die Registry auf IAtlasWelcomeTile und meldet jede Kachel als
+/// Bereich (TAtlasWelcomeSections) mit Fabrik (TAtlasWelcomeViews) an. Die
+/// Fabrik baut einen Bereichsrahmen mit Titelzeile; in dessen Inhaltsfläche
+/// liegt eine Fläche (TArea), deren Fenster die Ansicht der Kachel bekommt
+/// (Place mit Lage und Skalierung, beim Anlegen, bei jeder Größenänderung und
+/// vor dem Abbau des Fensters mit 0). Zieht ein Modul seine Kachel zurück, gibt
+/// TAtlasIdeWelcomeTiles sofort alle Steuerelemente der Kachel frei und meldet
+/// den Bereich ab: Danach ruft die Seite keinen Code des Moduls mehr auf
+/// (Regel 3), auch wenn sie ihre Rahmen erst später neu ordnet. Der Bereich
+/// erreicht die Kachel nur über eine Verbindung (IAtlasWelcomeTileLink), die
+/// das Zurückziehen kappt: Kopien des Bereichs (etwa in der Tafel bis zum
+/// nächsten Rebuild) halten danach nichts mehr vom Modul und geben beim
+/// Freigeben keinen Code des entladenen Moduls frei.
+/// Umgekehrt stellt es IAtlasWelcomeBoard und IAtlasWelcomeProjects bereit.
+/// Jeder Aufruf in die Ansicht einer Kachel ist Code eines anderen Moduls: Wirft
+/// er, meldet die Seite den Fehler als Quelle der Kachel und ruft diese Ansicht
+/// nicht mehr. Die Kachel bleibt leer, Tafel und übrige Bereiche stehen (früher
+/// riss eine werfende Kachel den Aufbau der ganzen Tafel ab).
+/// Alles im Hauptthread.</remarks>
+unit Atlas.IDE.Welcome.Shell.Tiles;
 
 interface
 
@@ -69,6 +70,7 @@ type
     private
       FFrame: TAtlasWelcomeTileFrame;
     public
+      /// <inheritdoc/>
       procedure HeightChanged;
     end;
 
@@ -89,6 +91,7 @@ type
     FView: IAtlasWelcomeTileView;
     // Ein Aufruf in die Ansicht hat geworfen: keiner mehr bis zum Detach.
     FFailed: Boolean;
+    /// <summary>Hängt die Ansicht AView der Kachel in den Frame.</summary>
     procedure Attach(const AView: IAtlasWelcomeTileView);
     /// <summary>AStep ruft die Ansicht der Kachel; ohne Ansicht oder nach einem Fehler nicht.</summary>
     procedure ViewCall(const AStep: TProc);
@@ -107,6 +110,7 @@ type
     procedure UpdateContent; override;
     /// <summary>Steuerelement der Kachel freigeben und die Ansicht vergessen; der Rahmen bleibt leer.</summary>
     procedure Detach;
+    /// <summary>Hängt eine Ansicht im Frame?</summary>
     function HasView: Boolean;
     /// <summary>Fläche der Ansicht; nil ohne Ansicht.</summary>
     function Area: TWinControl;
@@ -118,7 +122,9 @@ type
     private
       FOwner: TAtlasIdeWelcomeTiles;
     public
+      /// <inheritdoc/>
       procedure TileChanged(const AId: string);
+      /// <inheritdoc/>
       procedure TileInfoChanged(const AId: string);
     end;
 
@@ -127,9 +133,13 @@ type
       FAccess: TAtlasWelcomeProjectsAccess;
       FStopped: Boolean;
     public
+      /// <inheritdoc/>
       function Projects: TArray<TAtlasWelcomeProject>;
+      /// <inheritdoc/>
       function Selected: string;
+      /// <inheritdoc/>
       procedure Open(const AProject: string);
+      /// <inheritdoc/>
       procedure Refresh(const AProject: string);
     end;
   private
@@ -145,13 +155,21 @@ type
     FProjects: TProjects;
     FProjectsRef: IAtlasWelcomeProjects;
     FProvided: TArray<IAtlasRegistration>;
+    /// <summary>Gleicht die angemeldeten Kacheln ab: neue anmelden, weggefallene zurückziehen.</summary>
     procedure Sync;
+    /// <summary>Neue Tabelle der gerade angemeldeten Kacheln nach Kennung.</summary>
     function Current: TDictionary<string, IAtlasWelcomeTile>;
+    /// <summary>Zieht die Kachel AId zurück: erst ihre Steuerelemente, dann die Anmeldung.</summary>
     procedure Withdraw(const AId: string);
+    /// <summary>Meldet die Kachel ATile unter AId als Bereich an.</summary>
     procedure Announce(const AId: string; const ATile: IAtlasWelcomeTile);
+    /// <summary>Frame für die Kachel AId; nil ohne Kachel.</summary>
     function CreateFrame(const AId: string; AOwner: TComponent): TAtlasWelcomeSectionFrame;
+    /// <summary>Frame wurde freigegeben: aus der Liste nehmen.</summary>
     procedure FrameGone(AFrame: TAtlasWelcomeTileFrame);
+    /// <summary>Stellt Tafel und Projekte für die Kacheln bereit.</summary>
     procedure ProvideServices(const AProjects: TAtlasWelcomeProjectsAccess);
+    /// <summary>Nimmt Tafel und Projekte zurück; wer sie noch hält, erreicht nichts mehr.</summary>
     procedure RevokeServices;
   public
     /// <summary>ARegistry darf nil sein (dann keine Kacheln); ASections: Bereiche, in Tests eigene.</summary>

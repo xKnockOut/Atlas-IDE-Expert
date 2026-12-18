@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.SetupPreview;
-
-// Vorschau vor „atlas.json anlegen“ in der Einrichtungskarte der
-// Willkommensseite (#759), ohne Open Tools API: zeigt Ziel, Vorlage und den
-// vollständigen Inhalt der Datei. Geschrieben wird nur nach „Anlegen“; Esc
-// und „Abbrechen“ schreiben nichts. Der Inhalt ist nur lesbar: Wer ihn ändern
-// will, legt die Datei an und öffnet sie danach in den Projekteinstellungen.
+﻿/// <summary>Vorschau vor „atlas.json anlegen“: Ziel, Vorlage und Inhalt, geschrieben wird nur mit „Anlegen“.</summary>
+/// <remarks>
+/// Vorschau vor „atlas.json anlegen“ in der Einrichtungskarte der
+/// Willkommensseite (#759), ohne Open Tools API: zeigt Ziel, Vorlage und den
+/// vollständigen Inhalt der Datei. Geschrieben wird nur nach „Anlegen“; Esc
+/// und „Abbrechen“ schreiben nichts. Der Inhalt ist nur lesbar: Wer ihn ändern
+/// will, legt die Datei an und öffnet sie danach in den Projekteinstellungen.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.SetupPreview;
 
 interface
 
@@ -35,9 +36,13 @@ type
     /// Thema der IDE anpassen.</summary>
     class function Confirm(const AConfigName, AProjectName, ATemplate, AText: string;
       const APrepare: TProc<TForm>): Boolean; static;
+    /// <summary>Einleitung mit Ziel und Vorlage.</summary>
     property Intro: TLabel read FIntro;
+    /// <summary>Inhalt der Datei, nur lesbar.</summary>
     property Content: TMemo read FContent;
+    /// <summary>Knopf „Anlegen“.</summary>
     property CreateButton: TButton read FCreate;
+    /// <summary>Knopf „Abbrechen“.</summary>
     property CancelButton: TButton read FCancel;
   end;
 

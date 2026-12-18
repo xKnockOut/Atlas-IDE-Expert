@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Welcome.Page.Layout;
-
-// Atlas-Layout der Willkommensseite (#753, frei anordnen #767), ohne VCL und
-// Open Tools API: welche Bereiche in welcher Spalte, in welcher Reihenfolge
-// und wie breit stehen.
-// TAtlasWelcomeLayout.Atlas ist die Standardanordnung (links
-// Weiterarbeiten, Projekte, Projektverlauf, Testergebnisse; rechts
-// Zustandskachel, Nicht gesichert, Neu in Atlas, Atlas entdecken, Projekt
-// einrichten, Meine Issues, Hilfe). Arrange verteilt die eingeschalteten
-// Bereiche auf eine gewünschte Spaltenzahl: Bereiche, die das Layout nicht
-// kennt, kommen ans Ende ihrer Vorgabespalte; bei weniger Spalten rücken die
-// rechten Spalten unter die linken (schmales Fenster „Atlas-Start“).
-// Für eigene Layouts (#767) gibt es je Platz Breite (eine oder zwei Spalten)
-// und Sichtbarkeit sowie Bearbeitungen als reine Funktionen: Verschieben an
-// eine Stelle (Ziehen), um einen Schritt (Strg+Pfeiltasten), Breite,
-// Spaltenzahl und neue Bereiche ans Ende der Spalte mit dem meisten Platz.
-// TAtlasWelcomeFlow (Atlas.IDE.Welcome.Page.Hosting.Flow) rechnet daraus die Lage der Bereiche auf der Fläche
-// (zweispaltige Bereiche über zwei Spalten) und das Ziel beim Ziehen.
+﻿/// <summary>Atlas-Layout der Willkommensseite: Bereiche je Spalte, ihre Reihenfolge und Breite.</summary>
+/// <remarks>
+/// Atlas-Layout der Willkommensseite (#753, frei anordnen #767), ohne VCL und
+/// Open Tools API: welche Bereiche in welcher Spalte, in welcher Reihenfolge
+/// und wie breit stehen.
+/// TAtlasWelcomeLayout.Atlas ist die Standardanordnung (links
+/// Weiterarbeiten, Projekte, Projektverlauf, Testergebnisse; rechts
+/// Zustandskachel, Nicht gesichert, Neu in Atlas, Atlas entdecken, Projekt
+/// einrichten, Meine Issues, Hilfe). Arrange verteilt die eingeschalteten
+/// Bereiche auf eine gewünschte Spaltenzahl: Bereiche, die das Layout nicht
+/// kennt, kommen ans Ende ihrer Vorgabespalte; bei weniger Spalten rücken die
+/// rechten Spalten unter die linken (schmales Fenster „Atlas-Start“).
+/// Für eigene Layouts (#767) gibt es je Platz Breite (eine oder zwei Spalten)
+/// und Sichtbarkeit sowie Bearbeitungen als reine Funktionen: Verschieben an
+/// eine Stelle (Ziehen), um einen Schritt (Strg+Pfeiltasten), Breite,
+/// Spaltenzahl und neue Bereiche ans Ende der Spalte mit dem meisten Platz.
+/// TAtlasWelcomeFlow (Atlas.IDE.Welcome.Page.Hosting.Flow) rechnet daraus die Lage der Bereiche auf der Fläche
+/// (zweispaltige Bereiche über zwei Spalten) und das Ziel beim Ziehen.</remarks>
+unit Atlas.IDE.Welcome.Page.Layout;
 
 interface
 
@@ -37,6 +38,7 @@ type
     class function Atlas: TAtlasWelcomeLayout; static;
     /// <summary>Platz von AId; False, wenn das Layout den Bereich nicht kennt.</summary>
     function SlotOf(const AId: string; out ASlot: TAtlasWelcomeSlot): Boolean;
+    /// <summary>Stelle des Platzes für AId (Groß/klein egal); -1 ohne.</summary>
     function IndexOf(const AId: string): Integer;
     /// <summary>Dasselbe Layout mit AId ganz oben in der ersten Spalte (Karte „Neu in Atlas“ nach einem
     /// Update, #756); die übrigen Plätze behalten Spalte und Reihenfolge.</summary>
@@ -68,9 +70,11 @@ type
       out AAdded: TArray<string>): TAtlasWelcomeLayout;
     /// <summary>Spalte mit dem meisten Platz (siehe Adopted).</summary>
     function RoomiestColumn(const AWeight: TAtlasWelcomeWeight): Integer;
+    /// <summary>Layout als JSON mit Name, Spaltenzahl und Plätzen.</summary>
     function ToJson: string;
     /// <summary>False bei ungültigem Text; ALayout ist dann Atlas.</summary>
     class function FromJson(const AText: string; out ALayout: TAtlasWelcomeLayout): Boolean; static;
+    /// <summary>Gleicher Name, gleiche Spaltenzahl und gleiche Plätze in derselben Reihenfolge?</summary>
     class function Same(const ALeft, ARight: TAtlasWelcomeLayout): Boolean; static;
   end;
 

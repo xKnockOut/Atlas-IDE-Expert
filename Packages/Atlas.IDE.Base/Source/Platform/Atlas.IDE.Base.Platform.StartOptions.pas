@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Base.Platform.StartOptions;
-
-// Startoptionen eines Projekts in der IDE (#575, #585, #1455): Base kapselt
-// das Lesen und Schreiben von Parametern, Arbeitsordner, Host-Anwendung und
-// Umgebung der aktiven Konfiguration für die aktive Plattform (wie Start ›
-// Parameter, #396) und das Auslösen von „Start“ bzw. „Ohne Debugger
-// starten“. Zwei Module nutzen das: die Startprofile (Modul Build, #575) und
-// „Test debuggen“ (Modul Tests, #585). Deshalb liegt es in Base und nicht in
-// einem der beiden; ein Modul kennt das andere nicht (Modulregel 9).
-// - Vorübergehende Startparameter (Test debuggen, #585): RunTemporary merkt
-//   die Startoptionen in der lokalen Datei der Startprofile ("temporary"),
-//   schreibt die neuen Parameter, macht das Projekt aktiv und löst „Start“
-//   aus; EndTemporary stellt sie zurück. Solange sie gelten
-//   (TemporaryProject), setzen die Startprofile das aktive Profil nicht
-//   wieder. Bleibt ein Eintrag nach einem Absturz stehen, stellt
-//   RecoverTemporary ihn zurück. Das geht auch ohne Startprofile.
-// - Meldungen in der Meldungsansicht (Gruppe Atlas, über TAtlasIdeMessages), nie als Dialog; das
-//   Protokoll bekommt keine Parameter oder Pfade.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Startoptionen eines Projekts in der IDE: Parameter, Arbeitsordner, Host-Anwendung und Umgebung.</summary>
+/// <remarks>
+/// Startoptionen eines Projekts in der IDE (#575, #585, #1455): Base kapselt
+/// das Lesen und Schreiben von Parametern, Arbeitsordner, Host-Anwendung und
+/// Umgebung der aktiven Konfiguration für die aktive Plattform (wie Start ›
+/// Parameter, #396) und das Auslösen von „Start“ bzw. „Ohne Debugger
+/// starten“. Zwei Module nutzen das: die Startprofile (Modul Build, #575) und
+/// „Test debuggen“ (Modul Tests, #585). Deshalb liegt es in Base und nicht in
+/// einem der beiden; ein Modul kennt das andere nicht (Modulregel 9).
+/// - Vorübergehende Startparameter (Test debuggen, #585): RunTemporary merkt
+///   die Startoptionen in der lokalen Datei der Startprofile ("temporary"),
+///   schreibt die neuen Parameter, macht das Projekt aktiv und löst „Start“
+///   aus; EndTemporary stellt sie zurück. Solange sie gelten
+///   (TemporaryProject), setzen die Startprofile das aktive Profil nicht
+///   wieder. Bleibt ein Eintrag nach einem Absturz stehen, stellt
+///   RecoverTemporary ihn zurück. Das geht auch ohne Startprofile.
+/// - Meldungen in der Meldungsansicht (Gruppe Atlas, über TAtlasIdeMessages), nie als Dialog; das
+///   Protokoll bekommt keine Parameter oder Pfade.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Base.Platform.StartOptions;
 
 interface
 
@@ -32,6 +33,7 @@ type
     /// <summary>Projekt mit vorübergehenden Startparametern (#585); '' ohne.</summary>
     FTemporary: string;
   private
+    /// <summary>Aktive Konfiguration des Projekts AProject; nil ohne Projekt oder Konfigurationen.</summary>
     class function BuildConfiguration(const AProject: IOTAProject): IOTABuildConfiguration; static;
   public
     /// <summary>Ordner der lokalen Datei der Startprofile (je Projekt eine).</summary>

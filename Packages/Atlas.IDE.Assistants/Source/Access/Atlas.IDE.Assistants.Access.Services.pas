@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Assistants.Access.Services;
-
-// Dienste der IDE für die Eingänge, das KI-Protokoll und die Kopplung der KI-Assistenten (#3093): Die Shell füllt
-// den Record mit Methodenreferenzen auf Base (Meldungsansicht, Statusfeld, Editorpuffer, Änderungen, Projekte) und
-// gibt ihn den Teilen beim Erzeugen mit; die Teile leben nicht länger als das Modul. So kennt das Feature Base
-// nicht, und die Abläufe bleiben ohne IDE testbar.
+﻿/// <summary>Dienste der IDE für die Eingänge, das KI-Protokoll und die Kopplung als Record mit
+/// Methodenreferenzen.</summary>
+/// <remarks>
+/// Dienste der IDE für die Eingänge, das KI-Protokoll und die Kopplung der KI-Assistenten (#3093): Die Shell füllt
+/// den Record mit Methodenreferenzen auf Base (Meldungsansicht, Statusfeld, Editorpuffer, Änderungen, Projekte) und
+/// gibt ihn den Teilen beim Erzeugen mit; die Teile leben nicht länger als das Modul. So kennt das Feature Base
+/// nicht, und die Abläufe bleiben ohne IDE testbar.</remarks>
+unit Atlas.IDE.Assistants.Access.Services;
 
 interface
 

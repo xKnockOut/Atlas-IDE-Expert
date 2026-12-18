@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.Flow;
-
-// Lage der Bereiche auf der Fläche der Willkommensseite (#753, #767), ohne VCL: Spalten, Plätze, Ziel und
-// Einfügelinie beim Ziehen. Ansichtsmodell der Tafel (Atlas.IDE.Welcome.Page.Hosting.Board); die Anordnung selbst
-// (welcher Bereich in welcher Spalte) rechnet Atlas.IDE.Welcome.Page.Layout.
+﻿/// <summary>Lage der Bereiche auf der Fläche der Willkommensseite: Spalten, Plätze, Ziel und Einfügelinie.</summary>
+/// <remarks>
+/// Lage der Bereiche auf der Fläche der Willkommensseite (#753, #767), ohne VCL: Spalten, Plätze, Ziel und
+/// Einfügelinie beim Ziehen. Ansichtsmodell der Tafel (Atlas.IDE.Welcome.Page.Hosting.Board); die Anordnung selbst
+/// (welcher Bereich in welcher Spalte) rechnet Atlas.IDE.Welcome.Page.Layout.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.Flow;
 
 interface
 
@@ -26,6 +27,7 @@ type
     ClientWidth: Integer;
     Gap: Integer;
     MinWidth: Integer;
+    /// <summary>Fläche mit Breite, Abstand und Mindestbreite einer Spalte.</summary>
     class function Create(AClientWidth, AGap, AMinWidth: Integer): TAtlasWelcomeArea; static;
   end;
 
@@ -58,6 +60,8 @@ type
     class function ColumnLeft(AColumn, ACount, AClientWidth, AGap, AMinWidth: Integer): Integer; static;
     /// <summary>Spalte unter AX (begrenzt auf 0..ACount-1).</summary>
     class function ColumnAt(AX, ACount, AClientWidth, AGap, AMinWidth: Integer): Integer; static;
+    /// <summary>Lage der Zellen ACells in Spalten der Breite aus AClientWidth; AHeight liefert die Höhe eines
+    /// Bereichs.</summary>
     class function Place(const ACells: TAtlasWelcomeCells; AClientWidth, AGap, AMinWidth: Integer;
       const AHeight: TAtlasWelcomeHeight): TArray<TAtlasWelcomePlaced>; static;
     /// <summary>Ziel beim Ziehen an (AX, AY): Spalte unter AX, davor der erste Bereich dieser Spalte (außer

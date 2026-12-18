@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.Refactoring.Hosting.ActionChoices;
-
-// Auswahl der abwählbaren Teile einer Code-Aktion (#2054), etwa der weiteren gleichen Stellen bei „Methode
-// extrahieren“: oben die Vorschau des Servers (neue Methode), darunter je Teil ein Häkchen (Vorgabe: an), dann
-// „Weiter“ zur gewohnten Vorschau der Änderungen bzw. „Abbrechen“.
+﻿/// <summary>Auswahl der abwählbaren Teile einer Code-Aktion: Vorschau des Servers und je Teil ein Häkchen.</summary>
+/// <remarks>
+/// Auswahl der abwählbaren Teile einer Code-Aktion (#2054), etwa der weiteren gleichen Stellen bei „Methode
+/// extrahieren“: oben die Vorschau des Servers (neue Methode), darunter je Teil ein Häkchen (Vorgabe: an), dann
+/// „Weiter“ zur gewohnten Vorschau der Änderungen bzw. „Abbrechen“.</remarks>
+unit Atlas.IDE.Editor.Refactoring.Hosting.ActionChoices;
 
 interface
 
@@ -22,13 +23,17 @@ type
     FCancel: TButton;
     FTitles: TArray<string>;
   public
+    /// <summary>Dialog mit dem Titel ATitle, dem Hinweis AHint und je Eintrag von ATitles einem Häkchen.</summary>
     constructor CreateChoices(AOwner: TComponent; const ATitle, AHint: string; const ATitles: TArray<string>);
     /// <summary>Liste füllen, alle gewählt (braucht ein Fenster); Choose ruft es vor dem Zeigen.</summary>
     procedure Fill;
     /// <summary>Je Teil gewählt oder nicht, in der Reihenfolge von ATitles.</summary>
     function Chosen: TArray<Boolean>;
+    /// <summary>Liste der Teile mit Häkchen.</summary>
     property List: TCheckListBox read FList;
+    /// <summary>Knopf „Weiter“.</summary>
     property ApplyButton: TButton read FApply;
+    /// <summary>Knopf „Abbrechen“.</summary>
     property CancelButton: TButton read FCancel;
     /// <summary>Modal fragen; False bei Abbrechen.</summary>
     class function Choose(const ATitle, AHint: string; const ATitles: TArray<string>;

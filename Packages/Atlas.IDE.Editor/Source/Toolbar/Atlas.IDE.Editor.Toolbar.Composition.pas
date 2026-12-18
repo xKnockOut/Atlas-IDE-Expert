@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Editor.Toolbar.Composition;
-
-// Setzt das Feature Editorleiste zusammen: Rechnung und Rücksprungpunkte (Providers) und die Dienste des Moduls
-// (TAtlasToolbarHooks) gehen ins Hosting; die Befehle des Hostings (TAtlasToolbarActions) setzt die Shell für Menü,
-// Tasten und Befehlspalette. Den Dialog „Leiste anpassen“
-// öffnet Customize für den Reiter „Editor“ des Moduls.
+﻿/// <summary>Setzt das Feature Editorleiste zusammen: Rechnung, Rücksprungpunkte und Dienste gehen ins
+/// Hosting.</summary>
+/// <remarks>
+/// Setzt das Feature Editorleiste zusammen: Rechnung und Rücksprungpunkte (Providers) und die Dienste des Moduls
+/// (TAtlasToolbarHooks) gehen ins Hosting; die Befehle des Hostings (TAtlasToolbarActions) setzt die Shell für Menü,
+/// Tasten und Befehlspalette. Den Dialog „Leiste anpassen“
+/// öffnet Customize für den Reiter „Editor“ des Moduls.</remarks>
+unit Atlas.IDE.Editor.Toolbar.Composition;
 
 interface
 
@@ -15,9 +17,11 @@ type
   public
     /// <summary>Leiste anlegen (auch ohne sichtbare Leiste: Abschnittssprünge und Rücksprung).</summary>
     class procedure Install(const AHooks: TAtlasToolbarHooks); static;
+    /// <summary>Meldet die Editorleiste ab.</summary>
     class procedure Uninstall; static;
     /// <summary>editor.toolbar* neu lesen.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Thema der IDE geändert: Leisten neu einfärben.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Befehle des Hostings für Menü, Tasten und Befehlspalette.</summary>
     class function Actions: TAtlasToolbarActions; static;

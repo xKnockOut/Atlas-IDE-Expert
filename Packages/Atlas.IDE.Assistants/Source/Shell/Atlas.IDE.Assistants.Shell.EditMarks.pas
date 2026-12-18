@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Assistants.Shell.EditMarks;
-
-// Randmarken an Zeilen, die KI-Assistenten geändert haben (#2616, Stufe 2), als Schicht der gemeinsamen
-// Zeichenschicht der Rinne (TAtlasIdeGutterMarks von Base, deshalb in der Shell):
-// - je geänderter Zeile ein senkrechter Balken in der Farbe der Sitzung des Assistenten
-//   (TAtlasAssistantColors.ColorOf; dieselbe Farbe wie die Spalte im KI-Protokoll), unbekannte Herkunft grau;
-// - Tooltip: Assistent (Client · Sitzung) und Uhrzeit, bei einer Löschung die Zahl der entfernten Zeilen;
-// - die Marken wandern beim Tippen mit (Track) und verschwinden, sobald die Datei gespeichert ist
-//   (IAtlasFollowsSaves; das eigene Speichern des Eingangs zählt nicht) und mit dem Modul.
-// Die Marken selbst hält Atlas.IDE.Assistants.Access.EditMarks; sie gehören der Composition. Abschaltbar über
-// assistants.editMarks (und assistants.edit) und am Element (#628); gesichert über TAtlasFeature.Files.
-// Nur im Hauptthread.
+﻿/// <summary>Randmarken an Zeilen, die KI-Assistenten geändert haben, als Schicht der Rinne.</summary>
+/// <remarks>
+/// Randmarken an Zeilen, die KI-Assistenten geändert haben (#2616, Stufe 2), als Schicht der gemeinsamen
+/// Zeichenschicht der Rinne (TAtlasIdeGutterMarks von Base, deshalb in der Shell):
+/// - je geänderter Zeile ein senkrechter Balken in der Farbe der Sitzung des Assistenten
+///   (TAtlasAssistantColors.ColorOf; dieselbe Farbe wie die Spalte im KI-Protokoll), unbekannte Herkunft grau;
+/// - Tooltip: Assistent (Client · Sitzung) und Uhrzeit, bei einer Löschung die Zahl der entfernten Zeilen;
+/// - die Marken wandern beim Tippen mit (Track) und verschwinden, sobald die Datei gespeichert ist
+///   (IAtlasFollowsSaves; das eigene Speichern des Eingangs zählt nicht) und mit dem Modul.
+/// Die Marken selbst hält Atlas.IDE.Assistants.Access.EditMarks; sie gehören der Composition. Abschaltbar über
+/// assistants.editMarks (und assistants.edit) und am Element (#628); gesichert über TAtlasFeature.Files.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Assistants.Shell.EditMarks;
 
 interface
 
@@ -38,6 +39,7 @@ type
     /// <summary>Marke aus dem letzten MarkAt; TAtlasIdeGutterMarks zeichnet direkt danach.</summary>
     FLast: TAtlasEditMark;
   public
+    /// <summary>Schicht für die Marken aus AMarks.</summary>
     constructor Create(const AMarks: TAtlasEditMarksSource);
     function Feature: TAtlasFeature; override;
     function Element: TAtlasDrawnElement; override;
@@ -49,6 +51,7 @@ type
     procedure PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
       ABack: TAtlasColor); override;
     function TipText(const AFileName: string; ALine: Integer; out ATitle, AText: string): Boolean; override;
+    /// <inheritdoc/>
     procedure FileSaved(const AFileName: string);
     /// <summary>Überschrift und Text des Tooltips einer Marke.</summary>
     class procedure TipOf(const AMark: TAtlasEditMark; out ATitle, AText: string); static;

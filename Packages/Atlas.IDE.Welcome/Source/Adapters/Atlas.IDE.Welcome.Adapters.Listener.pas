@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Welcome.Adapters.Listener;
-
-// Ereignisse anderer Module für die Willkommensseite (#1455): Ende einer
-// Projektaufgabe (#900, Modul Build-Werkzeuge) und eines Testlaufs (#69,
-// Modul Tests) an die Schnellaktionen (#764), zurückgesetzte Befehlsnutzung
-// an „Atlas entdecken“ (#757); entsperrte Tipps meldet der eigene Abschnitt
-// der Einstellungen direkt (Atlas.IDE.Welcome.Shell.SettingsSection.Provider). Das Modul stellt den
-// Hörer über seinen Scope bereit. Wohin die Ereignisse gehen, gibt die Composition mit; sie fragt die laufende
-// Seite bei jedem Aufruf neu und tut ohne sie nichts.
+﻿/// <summary>Hörer der Willkommensseite für Ereignisse anderer Module (Projektaufgaben, Testläufe,
+/// Befehlsnutzung).</summary>
+/// <remarks>
+/// Ereignisse anderer Module für die Willkommensseite (#1455): Ende einer
+/// Projektaufgabe (#900, Modul Build-Werkzeuge) und eines Testlaufs (#69,
+/// Modul Tests) an die Schnellaktionen (#764), zurückgesetzte Befehlsnutzung
+/// an „Atlas entdecken“ (#757); entsperrte Tipps meldet der eigene Abschnitt
+/// der Einstellungen direkt (Atlas.IDE.Welcome.Shell.SettingsSection.Provider). Das Modul stellt den
+/// Hörer über seinen Scope bereit. Wohin die Ereignisse gehen, gibt die Composition mit; sie fragt die laufende
+/// Seite bei jedem Aufruf neu und tut ohne sie nichts.</remarks>
+unit Atlas.IDE.Welcome.Adapters.Listener;
 
 interface
 
@@ -32,9 +34,13 @@ type
   private
     FHooks: TAtlasWelcomeListenerHooks;
   public
+    /// <summary>Merkt sich die Ziele der Ereignisse.</summary>
     constructor Create(const AHooks: TAtlasWelcomeListenerHooks);
+    /// <inheritdoc/>
     procedure TaskFinished(const AProject: string; const AResult: TAtlasTaskResult);
+    /// <inheritdoc/>
     procedure TestsFinished(const ATestProject: string; APassed, AFailed: Integer);
+    /// <inheritdoc/>
     procedure UsageReset;
   end;
 

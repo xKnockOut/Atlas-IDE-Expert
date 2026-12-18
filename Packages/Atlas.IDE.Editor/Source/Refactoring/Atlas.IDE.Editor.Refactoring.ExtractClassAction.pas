@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Editor.Refactoring.ExtractClassAction;
-
-// Code-Aktion „Klasse aus … herauslösen …“ (#2151) auf dem Kopf oder einem
-// Mitglied einer Klasse: Der Server bietet sie als Client-Befehl
-// atlas.extractClass mit URI und Position an. Atlas schickt die offenen Puffer,
-// holt die Kandidaten samt Vorauswahl (atlas.server.extractClass.prepare),
-// zeigt den Dialog „Mitglieder herauslösen“ mit Name der neuen Klasse, Ziel-Unit,
-// Feld der alten Klasse und „Aufrufer umschreiben statt weiterleiten“, holt das
-// WorkspaceEdit (atlas.server.extractClass), zeigt die Vorschau wie beim
-// Umbenennen mit den Hinweisen des Servers (bleibende Weiterleitungen,
-// unbekannte Herkunft), übernimmt erst nach Bestätigung und öffnet danach die
-// neue Klasse. Abschaltbar über refactoring.extractClass: Dann bietet der
-// Server die Aktion nicht an. Nur im Hauptthread.
+﻿/// <summary>Code-Aktion „Klasse aus … herauslösen …“: Kandidaten holen, Dialog zeigen und die Änderung
+/// übernehmen.</summary>
+/// <remarks>
+/// Code-Aktion „Klasse aus … herauslösen …“ (#2151) auf dem Kopf oder einem
+/// Mitglied einer Klasse: Der Server bietet sie als Client-Befehl
+/// atlas.extractClass mit URI und Position an. Atlas schickt die offenen Puffer,
+/// holt die Kandidaten samt Vorauswahl (atlas.server.extractClass.prepare),
+/// zeigt den Dialog „Mitglieder herauslösen“ mit Name der neuen Klasse, Ziel-Unit,
+/// Feld der alten Klasse und „Aufrufer umschreiben statt weiterleiten“, holt das
+/// WorkspaceEdit (atlas.server.extractClass), zeigt die Vorschau wie beim
+/// Umbenennen mit den Hinweisen des Servers (bleibende Weiterleitungen,
+/// unbekannte Herkunft), übernimmt erst nach Bestätigung und öffnet danach die
+/// neue Klasse. Abschaltbar über refactoring.extractClass: Dann bietet der
+/// Server die Aktion nicht an. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Refactoring.ExtractClassAction;
 
 interface
 

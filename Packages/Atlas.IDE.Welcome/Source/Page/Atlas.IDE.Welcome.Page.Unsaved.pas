@@ -1,48 +1,50 @@
-﻿unit Atlas.IDE.Welcome.Page.Unsaved;
-
-// Bereich „Nicht gesichert“ der Willkommensseite (#762), Teil ohne VCL und
-// Open Tools API: was in den zuletzt geöffneten Projekten noch nicht im
-// Repository bzw. auf dem Server liegt, wie alt es ist und in welcher
-// Reihenfolge und Farbe es erscheint.
-// - Arten je Projekt (je Art eine Zeile): nicht übernommene Änderungen
-//   (geändert, neu, gelöscht; nur im Projektordner), Dateien im Konflikt,
-//   nicht gepushte Commits (Git, Branches mit Upstream), lokale Branches ohne
-//   Upstream mit Commits, die auf keinem Remote liegen (Git), Stashes (Git).
-//   SVN kennt nur Änderungen und Konflikte.
-// - Alter: Änderungen und Konflikte nach der ältesten Änderungszeit der
-//   Dateien, Commits nach dem ältesten nicht gepushten Commit, Branches ohne
-//   Upstream nach ihrem ältesten nur lokalen Commit, Stashes nach dem ältesten
-//   Stash. Ist es unbekannt (z. B. nur gelöschte Dateien), gilt der Zeitpunkt,
-//   an dem Atlas die Art zuerst sah (Merge).
-// - Ampel: grün, gelb ab welcomePage.unsaved.warnHours, rot ab
-//   welcomePage.unsaved.alertHours; Zeilen jünger als
-//   welcomePage.unsaved.minAgeHours und „bis morgen ignorierte“ entfallen.
-//   Sortiert wird älteste zuerst.
-// - Abfrage (Probe): nur im Hintergrund, über IAtlasVersionControl und
-//   IAtlasVcsLocalWork (#571), ohne fetch und ohne Netzzugriff; nach
-//   TimeLimitMs je Projekt startet sie keinen weiteren Aufruf. Was nicht mehr
-//   abgefragt wurde, übernimmt Merge aus dem gespeicherten Stand.
-// - Gespeichert wird im Abschnitt "unsaved" der Projekt-Zusammenfassung
-//   (#592), damit die Seite sofort den letzten Stand zeigt:
-//     "unsaved": {"at": "…", "kind": "git|svn|none", "root": "C:\\Repo",
-//                 "branch": "main",
-//                 "items": [{"kind": "changes", "count": 4, "modified": 3,
-//                            "added": 1, "deleted": 0, "since": "…"},
-//                           {"kind": "commits", "count": 3, "since": "…",
-//                            "branches": ["main"]},
-//                           {"kind": "noUpstream", "count": 1, "commits": 2,
-//                            "since": "…", "branches": ["feature/x"]},
-//                           {"kind": "stashes", "count": 1, "since": "…",
-//                            "name": "WIP Hover-Cache", "ref": "<hash>"}],
-//                 "ignore": {"changes": "…"}}
-//   Unbekannte Felder im Abschnitt gehen beim Schreiben verloren; die übrige
-//   Datei bleibt unverändert (Format 1).
-// - Arten, die das ganze Repository betreffen (Commits, Branches, Stashes),
-//   erscheinen nur einmal je Arbeitskopie, beim zuletzt geöffneten Projekt.
-// - Externals und Submodule (#1292, vcs.externals.show): svn status der
-//   Wurzel enthält die Änderungen der Externals schon (die Summe bleibt);
-//   verteilen sie sich auf mehrere Arbeitskopien, nennt "places" die Anteile
-//   ([{"path": "Packages/Drucken", "count": 5}, …], Wurzel mit "path": "").
+﻿/// <summary>Bereich „Nicht gesichert“: was in den Projekten noch nicht gesichert ist, wie alt es ist und wie es
+/// erscheint.</summary>
+/// <remarks>
+/// Bereich „Nicht gesichert“ der Willkommensseite (#762), Teil ohne VCL und
+/// Open Tools API: was in den zuletzt geöffneten Projekten noch nicht im
+/// Repository bzw. auf dem Server liegt, wie alt es ist und in welcher
+/// Reihenfolge und Farbe es erscheint.
+/// - Arten je Projekt (je Art eine Zeile): nicht übernommene Änderungen
+///   (geändert, neu, gelöscht; nur im Projektordner), Dateien im Konflikt,
+///   nicht gepushte Commits (Git, Branches mit Upstream), lokale Branches ohne
+///   Upstream mit Commits, die auf keinem Remote liegen (Git), Stashes (Git).
+///   SVN kennt nur Änderungen und Konflikte.
+/// - Alter: Änderungen und Konflikte nach der ältesten Änderungszeit der
+///   Dateien, Commits nach dem ältesten nicht gepushten Commit, Branches ohne
+///   Upstream nach ihrem ältesten nur lokalen Commit, Stashes nach dem ältesten
+///   Stash. Ist es unbekannt (z. B. nur gelöschte Dateien), gilt der Zeitpunkt,
+///   an dem Atlas die Art zuerst sah (Merge).
+/// - Ampel: grün, gelb ab welcomePage.unsaved.warnHours, rot ab
+///   welcomePage.unsaved.alertHours; Zeilen jünger als
+///   welcomePage.unsaved.minAgeHours und „bis morgen ignorierte“ entfallen.
+///   Sortiert wird älteste zuerst.
+/// - Abfrage (Probe): nur im Hintergrund, über IAtlasVersionControl und
+///   IAtlasVcsLocalWork (#571), ohne fetch und ohne Netzzugriff; nach
+///   TimeLimitMs je Projekt startet sie keinen weiteren Aufruf. Was nicht mehr
+///   abgefragt wurde, übernimmt Merge aus dem gespeicherten Stand.
+/// - Gespeichert wird im Abschnitt "unsaved" der Projekt-Zusammenfassung
+///   (#592), damit die Seite sofort den letzten Stand zeigt:
+///     "unsaved": {"at": "…", "kind": "git|svn|none", "root": "C:\\Repo",
+///                 "branch": "main",
+///                 "items": [{"kind": "changes", "count": 4, "modified": 3,
+///                            "added": 1, "deleted": 0, "since": "…"},
+///                           {"kind": "commits", "count": 3, "since": "…",
+///                            "branches": ["main"]},
+///                           {"kind": "noUpstream", "count": 1, "commits": 2,
+///                            "since": "…", "branches": ["feature/x"]},
+///                           {"kind": "stashes", "count": 1, "since": "…",
+///                            "name": "WIP Hover-Cache", "ref": "&lt;hash&gt;"}],
+///                 "ignore": {"changes": "…"}}
+///   Unbekannte Felder im Abschnitt gehen beim Schreiben verloren; die übrige
+///   Datei bleibt unverändert (Format 1).
+/// - Arten, die das ganze Repository betreffen (Commits, Branches, Stashes),
+///   erscheinen nur einmal je Arbeitskopie, beim zuletzt geöffneten Projekt.
+/// - Externals und Submodule (#1292, vcs.externals.show): svn status der
+///   Wurzel enthält die Änderungen der Externals schon (die Summe bleibt);
+///   verteilen sie sich auf mehrere Arbeitskopien, nennt "places" die Anteile
+///   ([{"path": "Packages/Drucken", "count": 5}, …], Wurzel mit "path": "").</remarks>
+unit Atlas.IDE.Welcome.Page.Unsaved;
 
 interface
 
@@ -86,8 +88,11 @@ type
     Ignored: TArray<TAtlasUnsavedIgnore>;
     /// <summary>Arten, die die Abfrage vollständig geliefert hat (wird nicht gespeichert).</summary>
     Queried: TAtlasUnsavedKinds;
+    /// <summary>Leerer, unbekannter Stand.</summary>
     class function Empty: TAtlasUnsavedState; static;
+    /// <summary>Bekannter Stand einer Git- oder SVN-Arbeitskopie?</summary>
     function InWorkingCopy: Boolean;
+    /// <summary>Eintrag der Art AKind; False und ein leerer Eintrag, wenn es keinen gibt.</summary>
     function Find(AKind: TAtlasUnsavedKind; out AItem: TAtlasUnsavedItem): Boolean;
     /// <summary>Ausgeblendet bis (UTC); 0 = nicht ausgeblendet.</summary>
     function IgnoredUntil(AKind: TAtlasUnsavedKind): TDateTime;
@@ -107,6 +112,7 @@ type
     MinAgeHours: Integer;
     WarnHours: Integer;
     AlertHours: Integer;
+    /// <summary>Schwellen: Mindestalter, Warnung und Alarm in Stunden.</summary>
     class function Create(AMinAgeHours, AWarnHours, AAlertHours: Integer): TAtlasUnsavedOptions; static;
   end;
 
@@ -130,6 +136,8 @@ type
     /// <summary>Änderungen und Konflikte je Arbeitskopie aufteilen (Places), mit einer weiteren lokalen Abfrage
     /// (svn status bzw. git submodule status).</summary>
     WorkingCopies: Boolean;
+    /// <summary>Abfrage für den Ordner AFolder zur Zeit ANowUtc mit Dateizeit und Ablaufprüfung; ohne
+    /// Arbeitskopien.</summary>
     class function Create(const AFolder: string; ANowUtc: TDateTime; const AFileTime: TAtlasUnsavedFileTime;
       const AExpired: TAtlasUnsavedExpired): TAtlasUnsavedQuery; static;
   end;
@@ -159,6 +167,7 @@ type
   public
     /// <summary>Art als Text für die Datei: "changes", "conflicts", "commits", "noUpstream", "stashes".</summary>
     class function KindName(AKind: TAtlasUnsavedKind): string; static;
+    /// <summary>Art zum Namen AText (getrimmt, Groß/klein egal); False bei unbekanntem Namen.</summary>
     class function KindOf(const AText: string; out AKind: TAtlasUnsavedKind): Boolean; static;
     /// <summary>Betrifft das ganze Repository (nicht nur den Projektordner).</summary>
     class function RepositoryWide(AKind: TAtlasUnsavedKind): Boolean; static;
@@ -204,7 +213,9 @@ type
     /// <summary>Abschnitt "unsaved" in die Zusammenfassung (über Raw; TAtlasProjectSummaries.ToJson behält
     /// ihn).</summary>
     class procedure Write(var ASummary: TAtlasProjectSummary; const AState: TAtlasUnsavedState); static;
+    /// <summary>Stand AState als JSON-Abschnitt.</summary>
     class function ToJson(const AState: TAtlasUnsavedState): string; static;
+    /// <summary>Liest einen Stand aus dem JSON-Abschnitt; False bei ungültigem Text.</summary>
     class function FromJson(const AJson: string; out AState: TAtlasUnsavedState): Boolean; static;
     /// <summary>Was „Push …“ für AItem pushen würde (startet Prozesse: nur im Hintergrund). Commits: Branches
     /// mit Upstream und Vorsprung auf ihren Upstream. NoUpstream: auf das Remote des Branchs, sonst das
@@ -235,6 +246,7 @@ type
     /// <summary>Ergebnis von Push AIndex; fehlt es, gilt er als misslungen.</summary>
     class function OutcomeAt(const AOutcomes: TArray<TAtlasVcsOutcome>; AIndex: Integer): TAtlasVcsOutcome;
       static;
+    /// <summary>Text zur Art der Änderung AKind (neu, unversioniert, gelöscht, geändert …).</summary>
     class function ChangeText(AKind: TAtlasVcsChangeKind): TAtlasUnsavedChangeText; static;
   end;
 

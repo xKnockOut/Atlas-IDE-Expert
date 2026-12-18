@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Editor.Typing.Hosting.PasteAs;
-
-// „Einfügen als Delphi-Typen …“ (#2558) im Editor: liest die Zwischenablage, fragt nach dem Namen des Wurzeltyps
-// (vorbelegt TRoot bzw. der zuletzt gewählte), lässt den Server JSON oder Tabelle in Typen übersetzen und setzt den
-// Code an den Anfang der Zeile der Einfügemarke, als einen Rückgängig-Schritt. Nichts erkannt, zu groß oder kein
-// Server: eine Meldung, kein Einfügen. Gerechnet wird in Atlas.IDE.Editor.Typing.PasteAs. Nur im Hauptthread.
+﻿/// <summary>„Einfügen als Delphi-Typen …“ im Editor: Zwischenablage, Name des Wurzeltyps und Einfügen.</summary>
+/// <remarks>
+/// „Einfügen als Delphi-Typen …“ (#2558) im Editor: liest die Zwischenablage, fragt nach dem Namen des Wurzeltyps
+/// (vorbelegt TRoot bzw. der zuletzt gewählte), lässt den Server JSON oder Tabelle in Typen übersetzen und setzt den
+/// Code an den Anfang der Zeile der Einfügemarke, als einen Rückgängig-Schritt. Nichts erkannt, zu groß oder kein
+/// Server: eine Meldung, kein Einfügen. Gerechnet wird in Atlas.IDE.Editor.Typing.PasteAs. Nur im Hauptthread.
+/// </remarks>
+unit Atlas.IDE.Editor.Typing.Hosting.PasteAs;
 
 interface
 
@@ -22,6 +24,7 @@ type
     /// <summary>Zuletzt gewählter Wurzelname, solange das Feature läuft.</summary>
     FRootName: string;
   private
+    /// <summary>AText als Warnung melden.</summary>
     class procedure Say(const AText: string); static;
     /// <summary>Zwischenablage und Wurzelname für AView; False, wenn es nichts zu tun gibt (Meldung schon gezeigt).
     /// </summary>
@@ -33,6 +36,7 @@ type
     /// <summary>ASessionOf: Sitzung, bei Bedarf gestartet; AWarning zeigt eine Meldung; ARules rechnet.</summary>
     class procedure Install(const ASessionOf: TFunc<TLspSession>; const AWarning: TProc<string>;
       const ARules: IAtlasPasteAsRules); static;
+    /// <summary>Vergisst Sitzung, Meldung, Regeln und den zuletzt gewählten Namen.</summary>
     class procedure Uninstall; static;
     /// <summary>Angemeldet?</summary>
     class function Enabled: Boolean; static;

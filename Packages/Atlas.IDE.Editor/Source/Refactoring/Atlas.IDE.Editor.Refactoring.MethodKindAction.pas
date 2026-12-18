@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Editor.Refactoring.MethodKindAction;
-
-// Code-Aktionen für Methoden ohne Self (#686): Der Server bietet „In
-// class-Methode umwandeln“, „In freie Routine umwandeln“ und „In Record-Helper
-// verschieben“ als Client-Befehl atlas.methodKind mit URI, Position und Art
-// der Umwandlung an. Atlas holt das WorkspaceEdit (atlas.server.methodKind;
-// ein Grund gegen die Umwandlung kommt als Fehler zurück), zeigt die Vorschau
-// mit der Erklärung (geänderte Aufrufe) und den Warnungen und übernimmt erst
-// nach Bestätigung, je Datei ein Rückgängig-Schritt; der Ablauf liegt in
-// TAtlasIdeNamedRefactoring, hier ohne Namensabfrage. Abschaltbar über
-// refactoring.methodKind. Nur im Hauptthread.
+﻿/// <summary>Code-Aktionen für Methoden ohne Self: in class-Methode, freie Routine oder Record-Helper
+/// umwandeln.</summary>
+/// <remarks>
+/// Code-Aktionen für Methoden ohne Self (#686): Der Server bietet „In
+/// class-Methode umwandeln“, „In freie Routine umwandeln“ und „In Record-Helper
+/// verschieben“ als Client-Befehl atlas.methodKind mit URI, Position und Art
+/// der Umwandlung an. Atlas holt das WorkspaceEdit (atlas.server.methodKind;
+/// ein Grund gegen die Umwandlung kommt als Fehler zurück), zeigt die Vorschau
+/// mit der Erklärung (geänderte Aufrufe) und den Warnungen und übernimmt erst
+/// nach Bestätigung, je Datei ein Rückgängig-Schritt; der Ablauf liegt in
+/// TAtlasIdeNamedRefactoring, hier ohne Namensabfrage. Abschaltbar über
+/// refactoring.methodKind. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Refactoring.MethodKindAction;
 
 interface
 

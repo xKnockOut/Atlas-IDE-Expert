@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Editor.Outline.Hosting.StructurePlan;
-
-// Atlas-Gliederung in der Strukturansicht der IDE (#2655), ohne VCL und Open Tools API:
-// - Build bildet die Knoten des Gliederungsfensters (Abschnitte, Typen mit Mitgliedern, Routinen) samt den
-//   uses-Klauseln mit ihren Units und den {$REGION}-Blöcken auf einen Baum ab. Eine Region nimmt die Knoten auf,
-//   deren Anfang in ihr liegt, solange sie selbst im Elternknoten liegt; lokale Routinen bleiben unter ihrer
-//   Methode. Kinder stehen in Quelltextreihenfolge.
-// - Je Routine bzw. Methode zählt Build die Befunde in Deklaration und Rumpf und merkt die schwerste Stufe;
-//   inaktive Bereiche ({$IFDEF}) zählen nicht. Ohne AFindings bleibt es bei null.
-// - ItemAt sucht für die Einfügemarke den innersten Eintrag; im Rumpf einer Methode ist es ihre Deklaration.
-// - Provide entscheidet nach outline.structureView (replace, fallback, off), ob Atlas den Kontext setzt.
+﻿/// <summary>Atlas-Gliederung in der Strukturansicht der IDE: der Baum aus Abschnitten, Typen, Routinen, uses und
+/// Regionen.</summary>
+/// <remarks>
+/// Atlas-Gliederung in der Strukturansicht der IDE (#2655), ohne VCL und Open Tools API:
+/// - Build bildet die Knoten des Gliederungsfensters (Abschnitte, Typen mit Mitgliedern, Routinen) samt den
+///   uses-Klauseln mit ihren Units und den {$REGION}-Blöcken auf einen Baum ab. Eine Region nimmt die Knoten auf,
+///   deren Anfang in ihr liegt, solange sie selbst im Elternknoten liegt; lokale Routinen bleiben unter ihrer
+///   Methode. Kinder stehen in Quelltextreihenfolge.
+/// - Je Routine bzw. Methode zählt Build die Befunde in Deklaration und Rumpf und merkt die schwerste Stufe;
+///   inaktive Bereiche ({$IFDEF}) zählen nicht. Ohne AFindings bleibt es bei null.
+/// - ItemAt sucht für die Einfügemarke den innersten Eintrag; im Rumpf einer Methode ist es ihre Deklaration.
+/// - Provide entscheidet nach outline.structureView (replace, fallback, off), ob Atlas den Kontext setzt.</remarks>
+unit Atlas.IDE.Editor.Outline.Hosting.StructurePlan;
 
 interface
 
@@ -82,6 +84,7 @@ type
     /// lange ist er schon leer.</summary>
     class function Provide(AMode: TAtlasStructureMode; AIsPascal: Boolean; AIdeRoots: Integer; AEmptyMs: UInt64):
       Boolean; static;
+    /// <summary>Baum der Strukturansicht aus AInput.</summary>
     class function Build(const AInput: TAtlasStructureInput): TAtlasStructureTree; static;
     /// <summary>Innerster Eintrag an der Stelle (0-basiert); -1 außerhalb.</summary>
     class function ItemAt(const ATree: TAtlasStructureTree; ALine, ACharacter: Integer): Integer; static;

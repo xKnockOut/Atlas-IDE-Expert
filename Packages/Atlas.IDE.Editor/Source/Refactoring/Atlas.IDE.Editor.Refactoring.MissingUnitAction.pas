@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Editor.Refactoring.MissingUnitAction;
-
-// „Unit nicht gefunden“: Suchpfad ergänzen (#550). Der Server bietet die Code-
-// Aktionen auf F2613 und F1026 des letzten Compilerlaufs an
-// (refactoring.missingUnit); die Projektoptionen ändert das Plugin in der
-// IDE (IAtlasRefactoringProjects), damit sie sie gleich kennt (#396):
-//   - atlas.addSearchPath: Ordner vorn in DCC_UnitSearchPath der genannten
-//     Konfiguration bzw. der Basis; das Projekt gilt danach als geändert.
-//   - atlas.addUnitToProject: Datei ins Projekt aufnehmen.
-//   - atlas.showInfo: Hinweis im Dialog und in der Meldungsansicht.
-// Argumente und neue Liste in Atlas.IDE.Editor.Refactoring.MissingUnit. Nur im
-// Hauptthread.
+﻿/// <summary>„Unit nicht gefunden“: Suchpfad ergänzen oder die Datei ins Projekt aufnehmen.</summary>
+/// <remarks>
+/// „Unit nicht gefunden“: Suchpfad ergänzen (#550). Der Server bietet die Code-
+/// Aktionen auf F2613 und F1026 des letzten Compilerlaufs an
+/// (refactoring.missingUnit); die Projektoptionen ändert das Plugin in der
+/// IDE (IAtlasRefactoringProjects), damit sie sie gleich kennt (#396):
+///   - atlas.addSearchPath: Ordner vorn in DCC_UnitSearchPath der genannten
+///     Konfiguration bzw. der Basis; das Projekt gilt danach als geändert.
+///   - atlas.addUnitToProject: Datei ins Projekt aufnehmen.
+///   - atlas.showInfo: Hinweis im Dialog und in der Meldungsansicht.
+/// Argumente und neue Liste in Atlas.IDE.Editor.Refactoring.MissingUnit. Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Refactoring.MissingUnitAction;
 
 interface
 

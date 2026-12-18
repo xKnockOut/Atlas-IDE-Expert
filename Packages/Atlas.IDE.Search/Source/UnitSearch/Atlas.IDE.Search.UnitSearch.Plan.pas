@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Search.UnitSearch.Plan;
-
-// Entscheidungen des Fensters „Units suchen“ (#777, #786), ohne VCL und Open
-// Tools API. Atlas.IDE.Search.UnitSearch.Hosting.Commands und Atlas.IDE.Search.UnitSearch.Hosting.Actions
-// hängen sich an die Aktionen der IDE, öffnen das Fenster und rufen den
-// Server; was sie dabei entscheiden, steht hier:
-// - Aktion der IDE je Modus (Name und Ersatztaste), ob Atlas sie übernimmt
-//   und ob ein Tastendruck zum Atlas-Fenster oder zum Dialog der IDE geht.
-// - Ob ein offenes Fenster bleibt, Gruppe, aktives Projekt und Wurzel, die
-//   Zielunit für „Unit verwenden“.
-// - Ziele für „In uses aufnehmen“, Namen ohne Include-Dateien, Liste der
-//   Namen, geöffnete Einträge, Argumente der Vorschau und von addUses.
+﻿/// <summary>Entscheidungen des Fensters „Units suchen“ ohne VCL und OTA: Aktionen der IDE, Ziele und
+/// Argumente.</summary>
+/// <remarks>
+/// Entscheidungen des Fensters „Units suchen“ (#777, #786), ohne VCL und Open
+/// Tools API. Atlas.IDE.Search.UnitSearch.Hosting.Commands und Atlas.IDE.Search.UnitSearch.Hosting.Actions
+/// hängen sich an die Aktionen der IDE, öffnen das Fenster und rufen den
+/// Server; was sie dabei entscheiden, steht hier:
+/// - Aktion der IDE je Modus (Name und Ersatztaste), ob Atlas sie übernimmt
+///   und ob ein Tastendruck zum Atlas-Fenster oder zum Dialog der IDE geht.
+/// - Ob ein offenes Fenster bleibt, Gruppe, aktives Projekt und Wurzel, die
+///   Zielunit für „Unit verwenden“.
+/// - Ziele für „In uses aufnehmen“, Namen ohne Include-Dateien, Liste der
+///   Namen, geöffnete Einträge, Argumente der Vorschau und von addUses.</remarks>
+unit Atlas.IDE.Search.UnitSearch.Plan;
 
 {$SCOPEDENUMS ON}
 

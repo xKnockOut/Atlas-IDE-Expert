@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Search.Shell.Meaning;
-
-// Suche nach Bedeutung im Modul Suche (#2294), Teil der Komposition: Die Palette fragt mit „?“ (Zusatzquelle
-// TAtlasMeaningPaletteSource), Enter schickt die Frage an atlas.server.searchMeaning (startet den Server bei Bedarf),
-// die Stellen zeigt das Ergebnisfenster von Base (IAtlasResultsItems), Hinweise ohne Treffer die Meldungszeile. Die
-// Antwort erreicht das Modul nur, solange sein Scope offen ist (Regel 3); beim Stopp gibt die Liste ihre Aktionen
-// frei.
+﻿/// <summary>Suche nach Bedeutung im Modul Suche: Frage aus der Palette, Antwort im Ergebnisfenster.</summary>
+/// <remarks>
+/// Suche nach Bedeutung im Modul Suche (#2294), Teil der Komposition: Die Palette fragt mit „?“ (Zusatzquelle
+/// TAtlasMeaningPaletteSource), Enter schickt die Frage an atlas.server.searchMeaning (startet den Server bei Bedarf),
+/// die Stellen zeigt das Ergebnisfenster von Base (IAtlasResultsItems), Hinweise ohne Treffer die Meldungszeile. Die
+/// Antwort erreicht das Modul nur, solange sein Scope offen ist (Regel 3); beim Stopp gibt die Liste ihre Aktionen
+/// frei.</remarks>
+unit Atlas.IDE.Search.Shell.Meaning;
 
 interface
 

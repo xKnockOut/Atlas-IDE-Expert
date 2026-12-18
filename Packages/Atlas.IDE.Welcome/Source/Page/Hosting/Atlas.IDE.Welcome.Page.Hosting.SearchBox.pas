@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.SearchBox;
-
-// Suchfeld im Kopf der Willkommensseite (#760): ein Eingabefeld, darunter
-// beim Tippen eine Liste in Gruppen (Projekte, Dateien, Symbole, Befehle)
-// im Stil der Atlas-Popups. Die Liste nimmt nie den Fokus (WS_EX_NOACTIVATE),
-// der bleibt im Eingabefeld: Pfeiltasten wählen, Enter öffnet, Esc leert das
-// Feld, Klick öffnet direkt. OnQuery liefert die Gruppen 150 ms nach der
-// letzten Eingabe (Muster wie die Palette, #502), OnOpen öffnet den Treffer.
-// Die Liste hängt am Fenster des Felds und verschwindet, sobald das Feld den
-// Fokus verliert.
+﻿/// <summary>Suchfeld im Kopf der Willkommensseite mit einer Liste der Treffer in Gruppen.</summary>
+/// <remarks>
+/// Suchfeld im Kopf der Willkommensseite (#760): ein Eingabefeld, darunter
+/// beim Tippen eine Liste in Gruppen (Projekte, Dateien, Symbole, Befehle)
+/// im Stil der Atlas-Popups. Die Liste nimmt nie den Fokus (WS_EX_NOACTIVATE),
+/// der bleibt im Eingabefeld: Pfeiltasten wählen, Enter öffnet, Esc leert das
+/// Feld, Klick öffnet direkt. OnQuery liefert die Gruppen 150 ms nach der
+/// letzten Eingabe (Muster wie die Palette, #502), OnOpen öffnet den Treffer.
+/// Die Liste hängt am Fenster des Felds und verschwindet, sobald das Feld den
+/// Fokus verliert.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.SearchBox;
 
 interface
 
@@ -34,6 +35,7 @@ type
   /// <summary>Eingabefeld, das Enter, Esc und Pfeiltasten selbst behandelt (nicht der Dialog der IDE).</summary>
   TAtlasWelcomeSearchEdit = class(TEdit)
   private
+    /// <summary>Will alle Tasten und Pfeiltasten selbst bekommen.</summary>
     procedure WMGetDlgCode(var Message: TWMGetDlgCode); message WM_GETDLGCODE;
   end;
 
@@ -42,15 +44,20 @@ type
   private
     FBox: TAtlasWelcomeSearchBox;
     FOwnerWindow: HWND;
+    /// <summary>Die Liste wird beim Klick nicht aktiv; der Fokus bleibt im Eingabefeld.</summary>
     procedure WMMouseActivate(var Message: TWMMouseActivate); message WM_MOUSEACTIVATE;
+    /// <summary>Zeichnet die Zeile ARow: Gruppenkopf oder Treffer.</summary>
     procedure DrawRow(ARow: Integer; const ARect: TRect);
+    /// <summary>Zeichnet den Treffer AIndex; der gewählte ist hinterlegt.</summary>
     procedure DrawHit(AIndex: Integer; const ARect: TRect; APart: TRect);
   protected
     procedure CreateParams(var Params: TCreateParams); override;
     procedure Paint; override;
     procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
   public
+    /// <summary>Höhe einer Zeile.</summary>
     function RowHeight: Integer;
+    /// <summary>Zeile unter der Lage AY; -1 außerhalb.</summary>
     function RowAt(AY: Integer): Integer;
   end;
 
@@ -66,13 +73,21 @@ type
     FSelected: Integer;
     FOnQuery: TAtlasWelcomeSearchQuery;
     FOnOpen: TAtlasWelcomeSearchOpen;
+    /// <summary>Eingabe geändert: nach einer Tipppause neu fragen; leeres Feld leert die Liste.</summary>
     procedure EditChange(Sender: TObject);
+    /// <summary>Feld verliert den Fokus: Liste verbergen.</summary>
     procedure EditExit(Sender: TObject);
+    /// <summary>Pfeiltasten wählen, Enter öffnet, Esc leert das Feld.</summary>
     procedure EditKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Unterdrückt den Signalton bei Enter und Esc.</summary>
     procedure EditKeyPress(Sender: TObject; var Key: Char);
+    /// <summary>Tipppause vorbei: Treffer abfragen.</summary>
     procedure TimerTick(Sender: TObject);
+    /// <summary>Zeigt die Liste unter dem Feld; legt sie beim ersten Mal an.</summary>
     procedure ShowList;
+    /// <summary>Verbirgt die Liste und gibt sie frei.</summary>
     procedure HideList;
+    /// <summary>Setzt die Farben und zeichnet die Liste neu.</summary>
     procedure SetColors(const AValue: TAtlasColors);
   public
     constructor Create(AOwner: TComponent); override;
@@ -89,14 +104,21 @@ type
     procedure OpenSelected;
     /// <summary>Überschrift einer Gruppe in der Sprache der IDE.</summary>
     class function GroupCaption(AGroup: TAtlasWelcomeSearchGroup): string; static;
+    /// <summary>Eingabefeld.</summary>
     property Edit: TAtlasWelcomeSearchEdit read FEdit;
+    /// <summary>Gruppen der letzten Abfrage.</summary>
     property Results: TArray<TAtlasWelcomeSearchResult> read FResults;
+    /// <summary>Alle Treffer in Anzeigereihenfolge.</summary>
     property Hits: TArray<TAtlasWelcomeHit> read FHits;
+    /// <summary>Zeilen der Liste.</summary>
     property Rows: TArray<TAtlasWelcomeSearchRow> read FRows;
     /// <summary>Index in Hits; -1 ohne Treffer.</summary>
     property Selected: Integer read FSelected;
+    /// <summary>Farben der Liste.</summary>
     property Colors: TAtlasColors read FColors write SetColors;
+    /// <summary>Liefert die Gruppen zum Suchtext.</summary>
     property OnQuery: TAtlasWelcomeSearchQuery read FOnQuery write FOnQuery;
+    /// <summary>Öffnet einen Treffer.</summary>
     property OnOpen: TAtlasWelcomeSearchOpen read FOnOpen write FOnOpen;
   end;
 

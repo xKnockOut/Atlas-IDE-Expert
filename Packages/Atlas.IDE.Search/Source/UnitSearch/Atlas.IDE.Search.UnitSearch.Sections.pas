@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Search.UnitSearch.Sections;
-
-// Einklappbare Abschnitte im Detail-Panel der Unitsuche (#876), Teil ohne VCL:
-//   - Abschnitte in fester Reihenfolge: Pfad, Kopfkommentar, Formular,
-//     exportierte Typen, uses, „Verwendet von“;
-//   - von Hand auf- oder zugeklappte Abschnitte behalten ihren Zustand;
-//   - passt nicht alles, klappen die übrigen von unten nach Wichtigkeit
-//     automatisch ein (Typen am wichtigsten, Pfad am wenigsten), bis es passt
-//     oder nur noch ein Abschnitt offen ist;
-//   - mit genug Platz bleibt alles offen.
+﻿/// <summary>Einklappbare Abschnitte in der Vorschau von „Units suchen“, ohne VCL.</summary>
+/// <remarks>
+/// Einklappbare Abschnitte im Detail-Panel der Unitsuche (#876), Teil ohne VCL:
+///   - Abschnitte in fester Reihenfolge: Pfad, Kopfkommentar, Formular,
+///     exportierte Typen, uses, „Verwendet von“;
+///   - von Hand auf- oder zugeklappte Abschnitte behalten ihren Zustand;
+///   - passt nicht alles, klappen die übrigen von unten nach Wichtigkeit
+///     automatisch ein (Typen am wichtigsten, Pfad am wenigsten), bis es passt
+///     oder nur noch ein Abschnitt offen ist;
+///   - mit genug Platz bleibt alles offen.</remarks>
+unit Atlas.IDE.Search.UnitSearch.Sections;
 
 interface
 

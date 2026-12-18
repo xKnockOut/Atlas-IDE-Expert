@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Search.Find.Hosting.ReplaceWindow;
-
-// Andockbares Fenster „Atlas-Suche: Ersetzen“ (#893): die Treffer einer Suche
-// über Dateien mit Häkchen und „Ausgewählte ersetzen“ (Inhalt
-// TAtlasSearchReplaceFrame). Das Register „Atlas-Suche“ der Meldungen kann
-// keine Häkchen zeigen; deshalb dieses Fenster, verankerbar wie das
-// Diagnosefenster (#479) über INTAServices.CreateDockableForm, mit IDE-Thema
-// und Atlas-Symbol (#751). Die Suchleiste öffnet es mit „Auswählen …“; im
-// Desktop angemeldet, damit es angedockt seinen Platz behält. OnFrame meldet
-// einen neuen Frame, damit die Suche ihn füllt.
+﻿/// <summary>Andockbares Fenster „Atlas-Suche: Ersetzen“ mit IDE-Thema.</summary>
+/// <remarks>
+/// Andockbares Fenster „Atlas-Suche: Ersetzen“ (#893): die Treffer einer Suche
+/// über Dateien mit Häkchen und „Ausgewählte ersetzen“ (Inhalt
+/// TAtlasSearchReplaceFrame). Das Register „Atlas-Suche“ der Meldungen kann
+/// keine Häkchen zeigen; deshalb dieses Fenster, verankerbar wie das
+/// Diagnosefenster (#479) über INTAServices.CreateDockableForm, mit IDE-Thema
+/// und Atlas-Symbol (#751). Die Suchleiste öffnet es mit „Auswählen …“; im
+/// Desktop angemeldet, damit es angedockt seinen Platz behält. OnFrame meldet
+/// einen neuen Frame, damit die Suche ihn füllt.</remarks>
+unit Atlas.IDE.Search.Find.Hosting.ReplaceWindow;
 
 interface
 
@@ -27,12 +28,16 @@ type
     class function Show: TAtlasSearchReplaceFrame; static;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
     class function ExistingFrame: TAtlasSearchReplaceFrame; static;
+    /// <summary>Ist das Fenster gerade sichtbar?</summary>
     class function Visible: Boolean; static;
+    /// <summary>Blendet das Fenster aus, falls es eines gibt.</summary>
     class procedure Hide; static;
+    /// <summary>Gibt dem Inhalt und dem Symbol des Fensters das aktuelle Thema.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Start): bei der IDE anmelden, damit der Desktop das Fenster samt Andockplatz speichert und
     /// beim Laden wiederherstellt (#879).</summary>
     class procedure Prepare; static;
+    /// <summary>Gibt das Fenster frei und vergisst OnFrame.</summary>
     class procedure Release; static;
   end;
 

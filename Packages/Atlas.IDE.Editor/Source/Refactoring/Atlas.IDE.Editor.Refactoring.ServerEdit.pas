@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Editor.Refactoring.ServerEdit;
-
-// Gemeinsamer Ablauf der Code-Aktionen, die ein WorkspaceEdit vom Server
-// holen (Umwandlungen, Verschieben, Extrahieren, Zugriffsmethoden …): offene
-// Puffer schicken, Server-Befehl ausführen und {"edit", "warnings", …} lesen,
-// Vorschau wie beim Umbenennen, nach Bestätigung übernehmen (je Datei ein
-// Rückgängig-Schritt) und das Ergebnis melden, einmal für alle Aktionen; die Aktionen
-// behalten nur ihre Texte und die Werte, die nur sie lesen. Puffer, Vorschau und Übernehmen über
-// IAtlasCodeEdits, die Frage nach dem Namen über IAtlasRefactoringDialogs (beide aus TAtlasRefactoringHost),
-// Befehl und Antwort über TAtlasServerEdits (Atlas.Plugin). Ohne Dienste geschieht nichts. Nur im Hauptthread.
+﻿/// <summary>Gemeinsamer Ablauf der Code-Aktionen, die eine Änderung vom Server holen, zeigen und übernehmen.</summary>
+/// <remarks>
+/// Gemeinsamer Ablauf der Code-Aktionen, die ein WorkspaceEdit vom Server
+/// holen (Umwandlungen, Verschieben, Extrahieren, Zugriffsmethoden …): offene
+/// Puffer schicken, Server-Befehl ausführen und {"edit", "warnings", …} lesen,
+/// Vorschau wie beim Umbenennen, nach Bestätigung übernehmen (je Datei ein
+/// Rückgängig-Schritt) und das Ergebnis melden, einmal für alle Aktionen; die Aktionen
+/// behalten nur ihre Texte und die Werte, die nur sie lesen. Puffer, Vorschau und Übernehmen über
+/// IAtlasCodeEdits, die Frage nach dem Namen über IAtlasRefactoringDialogs (beide aus TAtlasRefactoringHost),
+/// Befehl und Antwort über TAtlasServerEdits (Atlas.Plugin). Ohne Dienste geschieht nichts. Nur im Hauptthread.
+/// </remarks>
+unit Atlas.IDE.Editor.Refactoring.ServerEdit;
 
 interface
 
@@ -29,6 +31,8 @@ type
     Arguments: string;
     TimeoutMs: Integer;
     Failed: TAtlasRefactoringTextId;
+    /// <summary>Befehl ACommand mit den Argumenten AArguments, der Wartezeit ATimeoutMs und dem Text AFailed bei
+    /// Fehlschlag.</summary>
     class function Create(const ACommand, AArguments: string; ATimeoutMs: Integer; AFailed: TAtlasRefactoringTextId):
       TAtlasServerEditCommand; static;
   end;

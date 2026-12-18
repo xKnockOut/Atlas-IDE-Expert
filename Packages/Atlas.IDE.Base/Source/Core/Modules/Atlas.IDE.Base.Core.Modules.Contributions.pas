@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Base.Core.Modules.Contributions;
-
-// Beiträge der Module einsammeln (#1455, Regel 2 und 4): Base fragt die
-// Registry bei Bedarf nach allen bereitgestellten Quellen, statt sie einmal
-// beim Start zu lesen. So erscheinen und verschwinden Befehle, Menüeinträge
-// und Hörer mit ihrem Modul. Ein Fehler in einem Beitrag hält die übrigen nicht
-// an; ApplySettings, ThemeChanged und FileSaved liefern die Fehler als
-// „Interface: Klasse: Meldung“.
-// Es zählen nur Beiträge laufender Module (IsActive): Ein über seinen
-// Schalter gestopptes Modul (#1454) bleibt angemeldet, zeigt aber keine
-// Befehle, Menüeinträge und Tasten mehr und hört nichts. Beiträge ohne
-// angemeldetes Modul als Besitzer (Base selbst) zählen immer.
+﻿/// <summary>Beiträge der Module bei Bedarf aus der Registry einsammeln: Befehle, Menüeinträge, Tasten und
+/// Hörer.</summary>
+/// <remarks>
+/// Beiträge der Module einsammeln (#1455, Regel 2 und 4): Base fragt die
+/// Registry bei Bedarf nach allen bereitgestellten Quellen, statt sie einmal
+/// beim Start zu lesen. So erscheinen und verschwinden Befehle, Menüeinträge
+/// und Hörer mit ihrem Modul. Ein Fehler in einem Beitrag hält die übrigen nicht
+/// an; ApplySettings, ThemeChanged und FileSaved liefern die Fehler als
+/// „Interface: Klasse: Meldung“.
+/// Es zählen nur Beiträge laufender Module (IsActive): Ein über seinen
+/// Schalter gestopptes Modul (#1454) bleibt angemeldet, zeigt aber keine
+/// Befehle, Menüeinträge und Tasten mehr und hört nichts. Beiträge ohne
+/// angemeldetes Modul als Besitzer (Base selbst) zählen immer.</remarks>
+unit Atlas.IDE.Base.Core.Modules.Contributions;
 
 interface
 
@@ -46,8 +48,11 @@ type
       out AEntry: TAtlasMenuEntry): Boolean; static;
     /// <summary>Tastenkürzel aller Module; Einträge ohne Taste (0) oder ohne Attempt und Run fehlen.</summary>
     class function Keys(const ARegistry: IAtlasModuleRegistry): TArray<TAtlasModuleKey>; static;
+    /// <summary>Meldet die aktivierte Editoransicht an alle Hörer aus ARegistry; Fehler stehen im Ergebnis.</summary>
     class function EditorViewActivated(const ARegistry: IAtlasModuleRegistry): TArray<string>; static;
+    /// <summary>Meldet geänderte Einstellungen an alle Hörer aus ARegistry; Fehler stehen im Ergebnis.</summary>
     class function ApplySettings(const ARegistry: IAtlasModuleRegistry): TArray<string>; static;
+    /// <summary>Meldet ein geändertes IDE-Thema an alle Hörer aus ARegistry; Fehler stehen im Ergebnis.</summary>
     class function ThemeChanged(const ARegistry: IAtlasModuleRegistry): TArray<string>; static;
     /// <summary>Jedem IAtlasFollowsSaves die gespeicherte Datei melden (#1775); Fehler wie ApplySettings.</summary>
     class function FileSaved(const ARegistry: IAtlasModuleRegistry; const AFileName: string): TArray<string>; static;

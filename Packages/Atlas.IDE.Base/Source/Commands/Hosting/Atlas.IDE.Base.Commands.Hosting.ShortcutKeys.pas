@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Base.Commands.Hosting.ShortcutKeys;
-
-// Tabelle Kürzel → Befehle der Tastenkürzel-Tipps (#600) und was die Tipps über
-// Aktionen und Tasten wissen müssen (Kürzel und Beschriftung einer Aktion, Taste
-// einer Atlas-Funktion). Ausgelagert aus Atlas.IDE.Base.Commands.Hosting.ShortcutTips, das den
-// Ablauf beschreibt: Die Tabelle entsteht aus den Atlas-Tasten, die Atlas
-// tatsächlich hält, den beim Aufruf gelernten Kürzeln, den Aktionen der IDE mit
-// Haupt- und Zweittasten und den Kürzeln mit zwei Schritten aus den
-// Menübeschriftungen; sie wird nach KeysMaxAgeMs oder nach ResetKeys neu gebaut.
-// Tabelle und Tastenfolgen entscheidet Atlas.Plugin.Commands.ShortcutTable (#1967).
+﻿/// <summary>Tabelle Kürzel zu Befehlen für die Tastenkürzel-Tipps, mit Kürzel und Beschriftung der Aktionen.</summary>
+/// <remarks>
+/// Tabelle Kürzel → Befehle der Tastenkürzel-Tipps (#600) und was die Tipps über
+/// Aktionen und Tasten wissen müssen (Kürzel und Beschriftung einer Aktion, Taste
+/// einer Atlas-Funktion). Ausgelagert aus Atlas.IDE.Base.Commands.Hosting.ShortcutTips, das den
+/// Ablauf beschreibt: Die Tabelle entsteht aus den Atlas-Tasten, die Atlas
+/// tatsächlich hält, den beim Aufruf gelernten Kürzeln, den Aktionen der IDE mit
+/// Haupt- und Zweittasten und den Kürzeln mit zwei Schritten aus den
+/// Menübeschriftungen; sie wird nach KeysMaxAgeMs oder nach ResetKeys neu gebaut.
+/// Tabelle und Tastenfolgen entscheidet Atlas.Plugin.Commands.ShortcutTable (#1967).</remarks>
+unit Atlas.IDE.Base.Commands.Hosting.ShortcutKeys;
 
 interface
 
@@ -22,6 +23,7 @@ type
   /// <summary>Kürzel und Beschriftungen von Aktionen der IDE und Tasten von Atlas.</summary>
   TAtlasIdeActionKeys = record
   public
+    /// <summary>Aktuelle Millisekunden seit Systemstart, für die Zeitfenster der Tipps.</summary>
     class function Ticks: UInt64; static;
     /// <summary>Umschalttasten, die gerade gedrückt sind, als Bits wie in TShortCut.</summary>
     class function CurrentModifiers: Word; static;
@@ -83,6 +85,7 @@ type
     /// gemeldet, nicht über ihr Kürzel und mit einer Eingabe des Benutzers kurz zuvor.</summary>
     function CountsAsMouseUse(AAction: TCustomAction): Boolean;
   public
+    /// <summary>Tabelle der Kürzel, die beim ersten Bedarf gebaut wird.</summary>
     constructor Create;
     destructor Destroy; override;
   end;

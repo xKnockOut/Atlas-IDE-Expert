@@ -1,10 +1,13 @@
-﻿unit Atlas.IDE.Assistants.Access.LogActions;
-
-// Zugang des Fensters „Atlas-KI-Protokoll“ (#2049) zum Protokoll: lesen, Unterschiede bilden, leeren und
-// „Zurücknehmen“. Zurückgenommen wird genau der geänderte Block, als ein Rückgängig-Schritt im Editorpuffer und nur,
-// wenn er dort noch unverändert steht (Plan in TAtlasAssistantsLog.RevertPlan); nicht offene Dateien öffnet erst das
-// Zurücknehmen, bis dahin gilt der Plan gegen den Text, den die IDE kennt. War der Puffer vorher gespeichert, wird
-// danach gespeichert (wie der Bearbeitungseingang). Die IDE erreicht diese Unit nur über TAtlasAccessServices.
+﻿/// <summary>Zugang des Fensters „Atlas-KI-Protokoll“ zum Protokoll: lesen, Unterschiede bilden, leeren und
+/// zurücknehmen.</summary>
+/// <remarks>
+/// Zugang des Fensters „Atlas-KI-Protokoll“ (#2049) zum Protokoll: lesen, Unterschiede bilden, leeren und
+/// „Zurücknehmen“. Zurückgenommen wird genau der geänderte Block, als ein Rückgängig-Schritt im Editorpuffer und nur,
+/// wenn er dort noch unverändert steht (Plan in TAtlasAssistantsLog.RevertPlan); nicht offene Dateien öffnet erst das
+/// Zurücknehmen, bis dahin gilt der Plan gegen den Text, den die IDE kennt. War der Puffer vorher gespeichert, wird
+/// danach gespeichert (wie der Bearbeitungseingang). Die IDE erreicht diese Unit nur über
+/// TAtlasAccessServices.</remarks>
+unit Atlas.IDE.Assistants.Access.LogActions;
 
 interface
 
@@ -20,20 +23,31 @@ type
     FServices: TAtlasAccessServices;
     FRevertName: string;
     FRevertDone: string;
+    /// <summary>Text der Datei AFileName im Editorpuffer; False, wenn sie nicht offen ist. AModified = ungespeichert
+    /// geändert.</summary>
     function CurrentText(const AFileName: string; out AText: string; out AModified: Boolean): Boolean;
   public
     /// <summary>ALog gehört der Composition und lebt länger; ARevertName: Name des Rückgängig-Schritts; ARevertDone:
     /// Meldung nach dem Zurücknehmen mit %s für den Dateinamen.</summary>
     constructor Create(ALog: TAtlasAssistantsLog; const AServices: TAtlasAccessServices;
       const ARevertName, ARevertDone: string);
+    /// <inheritdoc/>
     function Version: Integer;
+    /// <inheritdoc/>
     function Entries: TArray<TAtlasAssistantsLogEntry>;
+    /// <inheritdoc/>
     function Counts: TAtlasAssistantsLogCounts;
+    /// <inheritdoc/>
     function Since: TDateTime;
+    /// <inheritdoc/>
     function EntryDiffLines(const AEntry: TAtlasAssistantsLogEntry): TArray<string>;
+    /// <inheritdoc/>
     function SessionDiffLines: TArray<string>;
+    /// <inheritdoc/>
     procedure Clear;
+    /// <inheritdoc/>
     function RevertBlock(const AEntry: TAtlasAssistantsLogEntry): TAtlasLogRevertBlock;
+    /// <inheritdoc/>
     function Revert(const AEntry: TAtlasAssistantsLogEntry; out ABlock: TAtlasLogRevertBlock): Boolean;
   end;
 

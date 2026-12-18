@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Search.Query.Hosting.Parts;
-
-// Teile des Fensters „Atlas-Abfrage“ (#1351), reine VCL; TAtlasCodeQueryFrame
-// setzt sie zusammen:
-// - TAtlasCodeQueryEvents: die Ereignisse, die die IDE-Schicht setzt.
-// - TAtlasQueryToolbar: gespeicherte Abfragen, „Ausführen“, „Abbrechen“,
-//   „Als Regel speichern …“, „Als CSV kopieren“ und „Hilfe“.
-// - TAtlasQueryInput: Eingabezeile mit Vervollständigung (Katalog und
-//   Symbolnamen über OnSymbols) und der Fehlerzeile darunter. Die Liste
-//   erscheint beim Tippen und mit Strg+Leer; Pfeile wählen, Enter oder Tab
-//   übernimmt, Esc schließt. Enter ohne Liste meldet OnSubmit.
-// - TAtlasQueryResults: virtuelle Ergebnisliste (OwnerData) mit einer Spalte
-//   je Feld und „Datei“, Sortieren per Spaltenklick, Doppelklick oder Enter
-//   öffnet die Zeile (OnOpenLocation).
+﻿/// <summary>Teile des Fensters „Atlas-Abfrage“: Ereignisse, Werkzeugleiste, Eingabe und Ergebnisliste.</summary>
+/// <remarks>
+/// Teile des Fensters „Atlas-Abfrage“ (#1351), reine VCL; TAtlasCodeQueryFrame
+/// setzt sie zusammen:
+/// - TAtlasCodeQueryEvents: die Ereignisse, die die IDE-Schicht setzt.
+/// - TAtlasQueryToolbar: gespeicherte Abfragen, „Ausführen“, „Abbrechen“,
+///   „Als Regel speichern …“, „Als CSV kopieren“ und „Hilfe“.
+/// - TAtlasQueryInput: Eingabezeile mit Vervollständigung (Katalog und
+///   Symbolnamen über OnSymbols) und der Fehlerzeile darunter. Die Liste
+///   erscheint beim Tippen und mit Strg+Leer; Pfeile wählen, Enter oder Tab
+///   übernimmt, Esc schließt. Enter ohne Liste meldet OnSubmit.
+/// - TAtlasQueryResults: virtuelle Ergebnisliste (OwnerData) mit einer Spalte
+///   je Feld und „Datei“, Sortieren per Spaltenklick, Doppelklick oder Enter
+///   öffnet die Zeile (OnOpenLocation).</remarks>
+unit Atlas.IDE.Search.Query.Hosting.Parts;
 
 interface
 
@@ -43,6 +44,7 @@ type
   public
     /// <summary>Text der Eingabezeile.</summary>
     property OnRun: TProc<string> read FOnRun write FOnRun;
+    /// <summary>Abbrechen der laufenden Abfrage.</summary>
     property OnCancel: TProc read FOnCancel write FOnCancel;
     /// <summary>„Als Regel speichern …“ mit dem Text der Eingabezeile.</summary>
     property OnSaveRule: TProc<string> read FOnSaveRule write FOnSaveRule;
@@ -50,6 +52,8 @@ type
     property OnCopied: TProc<Integer> read FOnCopied write FOnCopied;
     /// <summary>Absoluter Pfad, Zeile und Spalte ab 1.</summary>
     property OnOpenLocation: TProc<string, Integer, Integer> read FOnOpenLocation write FOnOpenLocation;
+    /// <summary>Liefert Symbolnamen für die Vervollständigung hinter inherits, implements, uses, calls und has
+    /// attribute.</summary>
     property OnSymbols: TAtlasCodeQuerySymbols read FOnSymbols write FOnSymbols;
     /// <summary>Logik der Abfrage (Vervollständigung, Sortieren, CSV); setzt die IDE-Schicht. Ohne sie bleiben
     /// Vorschläge leer und die Reihenfolge die des Servers.</summary>
@@ -68,14 +72,21 @@ type
     /// <summary>Knopf der Leiste; AWidth in logischen Pixeln (96 dpi).</summary>
     function NewButton(const ACaption: string; AWidth: Integer): TButton;
   public
+    /// <summary>Legt die Werkzeugleiste oben in AParent an.</summary>
     constructor Create(AParent: TWinControl); reintroduce;
     /// <summary>Gespeicherte Abfragen aus dem Katalog; vorn ein Hinweis. Nichts ohne Fenster.</summary>
     procedure FillSaved(const ACatalog: TAtlasQueryCatalog);
+    /// <summary>Auswahl der gespeicherten Abfragen.</summary>
     property SavedCombo: TComboBox read FSaved;
+    /// <summary>Knopf „Ausführen“.</summary>
     property RunButton: TButton read FRun;
+    /// <summary>Knopf „Abbrechen“.</summary>
     property CancelButton: TButton read FCancel;
+    /// <summary>Knopf „Als Regel speichern …“.</summary>
     property SaveRuleButton: TButton read FSaveRule;
+    /// <summary>Knopf „Als CSV kopieren“.</summary>
     property CopyCsvButton: TButton read FCopyCsv;
+    /// <summary>Knopf „Hilfe“.</summary>
     property HelpButton: TButton read FHelpButton;
   end;
 
@@ -94,30 +105,45 @@ type
     FUpdating: Boolean;
     FOnSubmit: TNotifyEvent;
     FOnEdited: TNotifyEvent;
+    /// <summary>Setzt die Vorschlagsliste unter das Eingabefeld, höchstens einige Zeilen hoch.</summary>
     procedure PlaceSuggest;
+    /// <summary>Verschiebt die Auswahl in der Vorschlagsliste um ADelta, begrenzt auf die Liste.</summary>
     procedure MoveSuggestion(ADelta: Integer);
+    /// <summary>Der Text hat sich geändert: meldet OnEdited und zeigt Vorschläge, solange das Feld den Fokus
+    /// hat.</summary>
     procedure EditChange(Sender: TObject);
+    /// <summary>Tasten im Eingabefeld: Strg+Leer, Pfeile, Enter, Tab und Esc für Liste und Absenden.</summary>
     procedure EditKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Schluckt Enter, Esc und Strg+Leer, damit weder Piepen noch Leerzeichen entstehen.</summary>
     procedure EditKeyPress(Sender: TObject; var Key: Char);
+    /// <summary>Verlässt der Fokus das Feld, schließt die Vorschlagsliste, außer sie hat ihn.</summary>
     procedure EditExit(Sender: TObject);
+    /// <summary>Klick auf einen Vorschlag: übernimmt ihn und gibt dem Feld den Fokus zurück.</summary>
     procedure SuggestClick(Sender: TObject);
   public
+    /// <summary>Legt die Eingabezeile oben in AHost an; AEvents liefern Modell und Symbolnamen.</summary>
     constructor Create(AHost: TWinControl; AEvents: TAtlasCodeQueryEvents); reintroduce;
     /// <summary>Vorschläge an der Schreibmarke neu bestimmen und zeigen (wie Strg+Leer).</summary>
     procedure ShowSuggestions;
     /// <summary>Vorschlag AIndex übernehmen: ersetzt das Wort an der Schreibmarke, dahinter ein Leerzeichen.
     /// </summary>
     procedure AcceptSuggestion(AIndex: Integer);
+    /// <summary>Blendet die Vorschlagsliste aus.</summary>
     procedure HideSuggest;
     /// <summary>Text setzen, ohne Vorschläge zu zeigen; Schreibmarke ans Ende.</summary>
     procedure ReplaceText(const AText: string);
     /// <summary>Fehler der Antwort mit Spalte und Vorschlag zeigen, Schreibmarke an die Spalte; sonst verbergen.
     /// </summary>
     procedure ShowError(const AAnswer: TAtlasQueryAnswer; AHasAnswer: Boolean);
+    /// <summary>Eingabefeld.</summary>
     property Edit: TEdit read FEdit;
+    /// <summary>Fehlerzeile unter dem Feld.</summary>
     property ErrorLabel: TLabel read FError;
+    /// <summary>Vorschlagsliste.</summary>
     property SuggestList: TListBox read FSuggest;
+    /// <summary>Aktuelle Vorschläge.</summary>
     property Suggestions: TArray<string> read FSuggestions;
+    /// <summary>Katalog des Servers für die Vervollständigung.</summary>
     property Catalog: TAtlasQueryCatalog read FCatalog write FCatalog;
     /// <summary>Enter ohne Vorschlagsliste.</summary>
     property OnSubmit: TNotifyEvent read FOnSubmit write FOnSubmit;
@@ -134,6 +160,7 @@ type
     /// <summary>Spalte der Sortierung; -1 = Reihenfolge des Servers.</summary>
     FSortColumn: Integer;
     FSortDescending: Boolean;
+    /// <summary>Füllt eine Zeile der virtuellen Liste mit den Werten und der Datei.</summary>
     procedure ListData(Sender: TObject; Item: TListItem);
     /// <summary>Antwort nach der gewählten Spalte sortieren (über das Modell der Ereignisse).</summary>
     procedure SortAnswer;
@@ -142,6 +169,7 @@ type
     procedure DblClick; override;
     procedure KeyDown(var Key: Word; Shift: TShiftState); override;
   public
+    /// <summary>Legt die Ergebnisliste in AParent an; Sortierung zu Beginn die des Servers.</summary>
     constructor Create(AParent: TWinControl; AEvents: TAtlasCodeQueryEvents); reintroduce;
     /// <summary>Spalten je Feld der Antwort und „Datei“.</summary>
     procedure FillColumns;
@@ -149,6 +177,7 @@ type
     procedure FillRows;
     /// <summary>Antwort zeigen; die gewählte Sortierung bleibt.</summary>
     procedure SetAnswer(const AAnswer: TAtlasQueryAnswer);
+    /// <summary>Entfernt die Antwort und leert Spalten und Zeilen.</summary>
     procedure ClearAnswer;
     /// <summary>Nach Spalte AColumn sortieren (Spaltenklick); dieselbe Spalte nochmals kehrt um.</summary>
     procedure SortBy(AColumn: Integer);
@@ -158,9 +187,13 @@ type
     function CsvText: string;
     /// <summary>Zeile für Zeile der Text der Liste, Zellen mit " | " (für Tests und Bildschirmleser).</summary>
     function RowText: TArray<string>;
+    /// <summary>Die gezeigte Antwort.</summary>
     property Answer: TAtlasQueryAnswer read FAnswer;
+    /// <summary>Gibt es eine Antwort?</summary>
     property HasAnswer: Boolean read FHasAnswer;
+    /// <summary>Spalte der Sortierung; -1 = Reihenfolge des Servers.</summary>
     property SortColumn: Integer read FSortColumn;
+    /// <summary>Absteigend sortiert?</summary>
     property SortDescending: Boolean read FSortDescending;
   end;
 

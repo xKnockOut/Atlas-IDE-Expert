@@ -1,45 +1,46 @@
-﻿unit Atlas.IDE.Editor.MultiCursor.Hosting.Editor;
-
-// Mehrere Einfügemarken (#589, experimentell) im Editor. Was sich an den
-// Marken ändert, rechnet Atlas.IDE.Editor.MultiCursor.Carets aus; den Ablauf im
-// Puffer führt Atlas.IDE.Editor.MultiCursor.Session über
-// Atlas.ToolsApi.Editor.Surfaces. Hier bleiben Tasten, Maus, Zwischenablage,
-// Takt, Zeichnen und Statusfeld.
-// - Marken setzen: Strg+D, Alt+Umschalt+I und Strg+Alt+↑/↓ sind Editorbefehle
-//   (Atlas.IDE.Base.Commands.Hosting.Bindings) mit Rückfall: Ohne Treffer geht die Taste an
-//   die IDE, Strg+D ohne Wort am Cursor also an „Quelltext formatieren“.
-//   Alt+Klick (bzw. Strg+Klick, editor.multiCursorModifier) und Alt+Ziehen
-//   (Rahmen, #2290) fängt Application.OnMessage ab, bevor der Editor sie sieht
-//   (sonst Spaltenblock bzw. Gehe zu Deklaration); Maus und Rahmen führt
-//   Atlas.IDE.Editor.MultiCursor.Hosting.Box.
-// - Solange Zusatzmarken bestehen, fängt Application.OnMessage im Editor
-//   Zeichen (WM_CHAR, also auch tote Tasten und AltGr), Rücktaste, Entf,
-//   Enter, Pfeile, Pos1/Ende (mit Umschalt bzw. Strg), Kopieren, Ausschneiden,
-//   Einfügen, Esc und Strg+K mit der Taste fürs Überspringen ab und führt sie
-//   an allen Marken aus: ein Schreiber je Tastendruck, also ein
-//   Rückgängig-Schritt. Derselbe Weg in Delphi 12 und 13, denn EditorKeyDown
-//   (nur Delphi 13) liefert keine Zeichen.
-// - Ein öffnendes Zeichen bei Markierungen umschließt sie an allen Marken
-//   (#672, Atlas.IDE.Editor.MultiCursor.Wrap), solange editor.wrapSelection an
-//   ist; Marken ohne Markierung bekommen das Zeichen.
-// - Andere Änderungen an der Hauptmarke (Übernahme eines Vorschlags, Tab,
-//   Vorlagen der IDE) laufen in der IDE; danach führt Mirror sie an den
-//   Zusatzmarken aus (eigener Rückgängig-Schritt). Änderungen anderswo
-//   verschieben die Marken (Shift).
-// - Rückgängig und Wiederholen der IDE: Steht der Text danach auf dem Stand
-//   vor bzw. nach einem eigenen Schritt, kehren dessen Marken zurück.
-// - Die Hauptmarke ist der Cursor der IDE samt Markierung; Atlas liest sie
-//   vor jedem Schritt und setzt sie danach.
-// - Während die Vervollständigung offen ist oder ein Platzhalter-Modus läuft,
-//   fängt Atlas keine Taste ab und Strg+D wirkt nicht.
-// - Beenden: Esc, Klick ohne Taste, Speichern, Datei- oder Formularwechsel,
-//   Einstellung aus.
-// - Zeichnen per PaintLine (plsEndPaint): Markierungen der Zusatzmarken halb
-//   durchsichtig in der Akzentfarbe, die Marken als 2 Pixel breite Striche,
-//   blinkend im Takt des System-Carets; bei abgeschalteten Animationen von
-//   Windows statisch.
-// - Statusfeld „3 Einfügemarken“, solange mehr als eine Marke aktiv ist.
-// Nur im Hauptthread.
+﻿/// <summary>Mehrere Einfügemarken im Editor: Tasten, Maus, Zwischenablage, Zeichnen und Statusfeld.</summary>
+/// <remarks>
+/// Mehrere Einfügemarken (#589, experimentell) im Editor. Was sich an den
+/// Marken ändert, rechnet Atlas.IDE.Editor.MultiCursor.Carets aus; den Ablauf im
+/// Puffer führt Atlas.IDE.Editor.MultiCursor.Session über
+/// Atlas.ToolsApi.Editor.Surfaces. Hier bleiben Tasten, Maus, Zwischenablage,
+/// Takt, Zeichnen und Statusfeld.
+/// - Marken setzen: Strg+D, Alt+Umschalt+I und Strg+Alt+↑/↓ sind Editorbefehle
+///   (Atlas.IDE.Base.Commands.Hosting.Bindings) mit Rückfall: Ohne Treffer geht die Taste an
+///   die IDE, Strg+D ohne Wort am Cursor also an „Quelltext formatieren“.
+///   Alt+Klick (bzw. Strg+Klick, editor.multiCursorModifier) und Alt+Ziehen
+///   (Rahmen, #2290) fängt Application.OnMessage ab, bevor der Editor sie sieht
+///   (sonst Spaltenblock bzw. Gehe zu Deklaration); Maus und Rahmen führt
+///   Atlas.IDE.Editor.MultiCursor.Hosting.Box.
+/// - Solange Zusatzmarken bestehen, fängt Application.OnMessage im Editor
+///   Zeichen (WM_CHAR, also auch tote Tasten und AltGr), Rücktaste, Entf,
+///   Enter, Pfeile, Pos1/Ende (mit Umschalt bzw. Strg), Kopieren, Ausschneiden,
+///   Einfügen, Esc und Strg+K mit der Taste fürs Überspringen ab und führt sie
+///   an allen Marken aus: ein Schreiber je Tastendruck, also ein
+///   Rückgängig-Schritt. Derselbe Weg in Delphi 12 und 13, denn EditorKeyDown
+///   (nur Delphi 13) liefert keine Zeichen.
+/// - Ein öffnendes Zeichen bei Markierungen umschließt sie an allen Marken
+///   (#672, Atlas.IDE.Editor.MultiCursor.Wrap), solange editor.wrapSelection an
+///   ist; Marken ohne Markierung bekommen das Zeichen.
+/// - Andere Änderungen an der Hauptmarke (Übernahme eines Vorschlags, Tab,
+///   Vorlagen der IDE) laufen in der IDE; danach führt Mirror sie an den
+///   Zusatzmarken aus (eigener Rückgängig-Schritt). Änderungen anderswo
+///   verschieben die Marken (Shift).
+/// - Rückgängig und Wiederholen der IDE: Steht der Text danach auf dem Stand
+///   vor bzw. nach einem eigenen Schritt, kehren dessen Marken zurück.
+/// - Die Hauptmarke ist der Cursor der IDE samt Markierung; Atlas liest sie
+///   vor jedem Schritt und setzt sie danach.
+/// - Während die Vervollständigung offen ist oder ein Platzhalter-Modus läuft,
+///   fängt Atlas keine Taste ab und Strg+D wirkt nicht.
+/// - Beenden: Esc, Klick ohne Taste, Speichern, Datei- oder Formularwechsel,
+///   Einstellung aus.
+/// - Zeichnen per PaintLine (plsEndPaint): Markierungen der Zusatzmarken halb
+///   durchsichtig in der Akzentfarbe, die Marken als 2 Pixel breite Striche,
+///   blinkend im Takt des System-Carets; bei abgeschalteten Animationen von
+///   Windows statisch.
+/// - Statusfeld „3 Einfügemarken“, solange mehr als eine Marke aktiv ist.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.MultiCursor.Hosting.Editor;
 
 interface
 
@@ -99,24 +100,36 @@ type
     FSession: IAtlasMultiCursorSession;
     FBox: TAtlasIdeCaretBox;
     FSequence: TAtlasIdeCaretSequence;
+    /// <summary>Vervollständigung offen oder Platzhalter-Modus aktiv?</summary>
     function IsBusy: Boolean;
     /// <summary>Puffer der aktiven Ansicht; nil ohne.</summary>
     class function ActiveSurface: IAtlasEditSurface; static;
+    /// <summary>Nachrichten der Anwendung: Maus an den Rahmen, bei Zusatzmarken Tasten an KeyDown und Zeichen an
+    /// CharTyped.</summary>
     procedure AppMessage(var Msg: TMsg; var Handled: Boolean);
+    /// <summary>Taste im Editor bei Zusatzmarken: an allen Marken ausführen; Esc beendet die Zusatzmarken.</summary>
     procedure KeyDown(const AMsg: TMsg; var AHandled: Boolean);
+    /// <summary>Getipptes Zeichen an allen Marken einfügen oder die Markierungen umschließen.</summary>
     procedure CharTyped(const AMsg: TMsg; var AHandled: Boolean);
+    /// <summary>Takt: Marken blinken lassen und dem Zustand der IDE folgen; endet die Sitzung, Takt aus.</summary>
     procedure TimerTick(Sender: TObject);
     /// <summary>Hauptmarke und Zustand der IDE nachziehen; False, wenn die Zusatzmarken enden (Datei gewechselt,
     /// Formular angezeigt, gespeichert, abgeschaltet).</summary>
     function Follow: Boolean;
+    /// <summary>Am Ende einer Zeile Marken und Markierungen bzw. den Rahmen darüberzeichnen.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
+    /// <summary>Zusatzmarken und ihre Markierungen in der Zeile von AContext zeichnen.</summary>
     procedure PaintCarets(const AContext: INTACodeEditorPaintContext; const ARect: TRect);
+    /// <summary>Nach einem Schritt: Statusfeld setzen, Marken sichtbar zeigen und den Takt neu starten.</summary>
     procedure Refresh;
     /// <summary>Die Zusatzmarken sind zu Ende: Eingabe vergessen, Takt aus, Statusfeld leeren.</summary>
     procedure Finished;
+    /// <summary>Zusatzmarken beenden: Sitzung schließen, Eingabe vergessen, Takt aus.</summary>
     procedure Finish;
   public
+    /// <summary>ABusy: Vervollständigung offen oder Platzhalter-Modus aktiv? AStatus setzt das Statusfeld; ARules
+    /// rechnet Tasten und Marken.</summary>
     constructor Create(const ABusy: TFunc<Boolean>; const AStatus: TAtlasMultiCursorStatusProc;
       const ARules: IAtlasMultiCursorRules);
     destructor Destroy; override;
@@ -124,6 +137,7 @@ type
     /// rechnet Tasten und Marken.</summary>
     class procedure Install(const ABusy: TFunc<Boolean>; const AStatus: TAtlasMultiCursorStatusProc;
       const ARules: IAtlasMultiCursorRules); static;
+    /// <summary>Meldet das Feature ab und gibt die Instanz frei.</summary>
     class procedure Uninstall; static;
     /// <summary>editor.multiCursor an (experimentell, also nur mit experimental.enabled) und Atlas an?</summary>
     class function Enabled: Boolean; static;

@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Assistants.Access.Queue;
-
-// Warteschlange von Aufträgen der KI-Assistenten mit Kennung, ohne Windows und VCL: wartende Änderungen (#2605) und
-// offene Fragen (#2620). Die Einträge stehen in der Reihenfolge ihres Eingangs; die Ableitung sagt mit KeyOf, welche
-// Kennung ein Eintrag hat, und ergänzt, was nur sie braucht (nächste Frage, Änderungen je Datei). Nicht threadsicher:
-// Beide Besitzer leben im Hauptthread des Plugins.
+﻿/// <summary>Warteschlange von Aufträgen der KI-Assistenten mit Kennung, ohne Windows und VCL.</summary>
+/// <remarks>
+/// Warteschlange von Aufträgen der KI-Assistenten mit Kennung, ohne Windows und VCL: wartende Änderungen (#2605) und
+/// offene Fragen (#2620). Die Einträge stehen in der Reihenfolge ihres Eingangs; die Ableitung sagt mit KeyOf, welche
+/// Kennung ein Eintrag hat, und ergänzt, was nur sie braucht (nächste Frage, Änderungen je Datei). Nicht threadsicher:
+/// Beide Besitzer leben im Hauptthread des Plugins.</remarks>
+unit Atlas.IDE.Assistants.Access.Queue;
 
 interface
 
@@ -15,12 +16,15 @@ type
   TAtlasAssistantsQueue<TItem, TKey> = class
   protected
     FItems: TList<TItem>;
+    /// <summary>Kennung des Eintrags AItem; legt die Ableitung fest.</summary>
     function KeyOf(const AItem: TItem): TKey; virtual; abstract;
     /// <summary>Stelle des Eintrags mit der Kennung AKey; -1 ohne.</summary>
     function IndexOf(const AKey: TKey): Integer;
   public
+    /// <summary>Leere Warteschlange.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Anzahl der Einträge.</summary>
     function Count: Integer;
     /// <summary>Eintrag mit der Kennung AKey; ohne ihn False und AItem = Default(TItem).</summary>
     function TryGet(const AKey: TKey; out AItem: TItem): Boolean;

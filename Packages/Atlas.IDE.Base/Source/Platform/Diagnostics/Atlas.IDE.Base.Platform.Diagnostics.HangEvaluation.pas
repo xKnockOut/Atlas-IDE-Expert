@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.HangEvaluation;
-
-// „Auswerten“ (#3636) für die Knöpfe im Dialog „Problem melden“ und im Fenster „Atlas-Diagnose“: wertet die Dateien
-// des Diagnosepakets im Hintergrund aus (TAtlasIdeHangAnalysis.Run) und zeigt danach das Ergebnis im Hauptthread. Die
-// IDE bleibt bedienbar; solange die Auswertung läuft, meldet BusyChanged dem Knopf „läuft“.
-// - Der Besitzer (Dialog, Diagnosemodus) hält die Auswertung und gibt sie mit sich frei; danach erreicht kein
-//   Ergebnis mehr ihn oder seine Fenster (TAtlasBackgroundJobs verwirft es).
-// - Eine zweite Auswertung während der ersten wird abgelehnt (Start liefert False).
+﻿/// <summary>„Auswerten“ für die Knöpfe in „Problem melden“ und „Atlas-Diagnose“: im Hintergrund auswerten und
+/// zeigen.</summary>
+/// <remarks>
+/// „Auswerten“ (#3636) für die Knöpfe im Dialog „Problem melden“ und im Fenster „Atlas-Diagnose“: wertet die Dateien
+/// des Diagnosepakets im Hintergrund aus (TAtlasIdeHangAnalysis.Run) und zeigt danach das Ergebnis im Hauptthread. Die
+/// IDE bleibt bedienbar; solange die Auswertung läuft, meldet BusyChanged dem Knopf „läuft“.
+/// - Der Besitzer (Dialog, Diagnosemodus) hält die Auswertung und gibt sie mit sich frei; danach erreicht kein
+///   Ergebnis mehr ihn oder seine Fenster (TAtlasBackgroundJobs verwirft es).
+/// - Eine zweite Auswertung während der ersten wird abgelehnt (Start liefert False).</remarks>
+unit Atlas.IDE.Base.Platform.Diagnostics.HangEvaluation;
 
 interface
 
@@ -39,7 +41,9 @@ type
     FBusyChanged: TProc<Boolean>;
     FWorker: TAtlasBackgroundJobs;
     FBusy: Boolean;
+    /// <summary>Setzt den Zustand „läuft“ und meldet die Änderung.</summary>
     procedure SetBusy(AValue: Boolean);
+    /// <summary>Ergebnis AOutcome im Hauptthread: Zustand zurücksetzen und das Ergebnis zeigen.</summary>
     procedure Deliver(const AOutcome: TAtlasHangOutcome);
     /// <summary>AWork im Hintergrund (oder sofort, mit Synchronous), danach das Ergebnis zeigen.</summary>
     function Launch(const AWork: TFunc<TAtlasHangOutcome>): Boolean;
@@ -53,7 +57,9 @@ type
     /// <summary>Baut die Dateien der Teile AParts aus AInput erst im Hintergrund und wertet sie aus (Fenster
     /// „Atlas-Diagnose“). False, wenn schon eine Auswertung läuft.</summary>
     function StartPackage(const AInput: TAtlasPackageInput; AParts: TAtlasPackageParts): Boolean;
+    /// <summary>True, solange eine Auswertung läuft.</summary>
     property Busy: Boolean read FBusy;
+    /// <summary>Rückrufe und Einstellungen der Auswertung.</summary>
     property Setup: TAtlasHangSetup read FSetup;
   end;
 
@@ -67,8 +73,12 @@ type
     FButton: TButton;
     FStatus: TLabel;
     FFiles: TFunc<TAtlasPackageFiles>;
+    /// <summary>Klick auf den Knopf: startet die Auswertung.</summary>
     procedure ButtonClick(Sender: TObject);
+    /// <summary>Zustand geändert: Knopf sperren bzw. freigeben; im Status „läuft“ zeigen bzw. wieder
+    /// wegnehmen.</summary>
     procedure BusyChanged(ABusy: Boolean);
+    /// <summary>True, wenn es Dateien zum Auswerten gibt.</summary>
     function HasFiles: Boolean;
   public
     /// <summary>AButton gehört dem Besitzer AOwner; AStatus (darf nil sein) zeigt „läuft“; AFiles liefert die Dateien
@@ -80,7 +90,9 @@ type
     function Evaluate: Boolean;
     /// <summary>Knopf nach den Dateien freigeben oder sperren (nach jeder Änderung der Dateien).</summary>
     procedure Refresh;
+    /// <summary>Der Knopf „Auswerten“.</summary>
     property Button: TButton read FButton;
+    /// <summary>Die Auswertung hinter dem Knopf.</summary>
     property Evaluation: TAtlasHangEvaluation read FEvaluation;
   end;
 

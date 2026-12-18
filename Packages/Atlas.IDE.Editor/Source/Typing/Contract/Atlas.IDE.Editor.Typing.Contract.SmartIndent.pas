@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Editor.Typing.Contract.SmartIndent;
-
-// Vertrag von „Einrückung beim Tippen“ (#1827): Stand, Antwort und die Rechnungen, die der Editorteil
-// (Atlas.IDE.Editor.Typing.Hosting.SmartIndent, .Hosting.Ghost) braucht. Gerechnet wird in
-// Atlas.IDE.Editor.Typing.SmartIndent; Atlas.IDE.Editor.Typing.Providers.SmartIndent stellt das als
-// IAtlasSmartIndentRules bereit.
+﻿/// <summary>Vertrag von „Einrückung beim Tippen“: gefragter Stand, Antwort und Rechnungen für den Editorteil.</summary>
+/// <remarks>
+/// Vertrag von „Einrückung beim Tippen“ (#1827): Stand, Antwort und die Rechnungen, die der Editorteil
+/// (Atlas.IDE.Editor.Typing.Hosting.SmartIndent, .Hosting.Ghost) braucht. Gerechnet wird in
+/// Atlas.IDE.Editor.Typing.SmartIndent; Atlas.IDE.Editor.Typing.Providers.SmartIndent stellt das als
+/// IAtlasSmartIndentRules bereit.</remarks>
+unit Atlas.IDE.Editor.Typing.Contract.SmartIndent;
 
 interface
 
@@ -29,6 +30,7 @@ type
     /// <summary>Text der neuen Zeile und der Zeile darüber.</summary>
     LineText: string;
     PreviousText: string;
+    /// <summary>Stand aus Datei, neuer Zeile (0-basiert), ihrem Text und dem Text der Zeile darüber.</summary>
     class function Create(const AFileName: string; ALine: Integer; const ALineText, APreviousText: string):
       TAtlasSmartIndentAsked; static;
   end;

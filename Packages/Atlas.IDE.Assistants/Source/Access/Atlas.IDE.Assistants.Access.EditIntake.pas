@@ -1,20 +1,22 @@
-﻿unit Atlas.IDE.Assistants.Access.EditIntake;
-
-// Eingang für schreibende MCP-Werkzeuge (#397, Protokoll in
-// Atlas.IDE.Assistants.Access.EditInbox): Das Plugin übernimmt wartende Aufträge,
-// sobald der Ordner sich ändert (Signal bei jedem Takt der Shell alle 100 ms abgefragt, aufgelistet nur
-// nach einem Signal oder alle zwei Sekunden, #1984), ändert den Puffer der
-// offenen Datei als einen Rückgängig-Schritt (nur der geänderte Bereich) und
-// speichert sie, wenn sie vorher gespeichert war. So erscheint die Änderung
-// sofort im Editor, und die Platte stimmt für den MCP-Server wieder. Ob
-// angewendet, abgelehnt oder vom MCP-Server selbst geschrieben wird, und den
-// ganzen Ablauf eines Auftrags führt Atlas.IDE.Assistants.Access.EditPlan.Run aus
-// (getestet); diese Unit stellt nur den Takt, das Anwenden über die Dienste der Shell und die Antwort.
-// Ist die Datei ungespeichert geändert, bittet der MCP-Server um Zurückhalten und ist
-// assistants.editHoldModified an (#2605), wartet die Änderung in TAtlasIdeHeldEdits
-// auf den Menschen; die Antwort lautet „held“. Jeder Auftrag landet im KI-Protokoll
-// (#2049): angewendet, zurückgehalten oder abgelehnt, mit dem Assistenten (Client und Sitzung, #2616); die Meldung
-// nennt ihn („KI (Assistent A · 3f2a): Run.pas geändert“), OnEdited meldet die Änderung für die Randmarken.
+﻿/// <summary>Eingang für schreibende MCP-Werkzeuge: ändert offene Dateien als einen Rückgängig-Schritt oder hält
+/// Änderungen zurück.</summary>
+/// <remarks>
+/// Eingang für schreibende MCP-Werkzeuge (#397, Protokoll in
+/// Atlas.IDE.Assistants.Access.EditInbox): Das Plugin übernimmt wartende Aufträge,
+/// sobald der Ordner sich ändert (Signal bei jedem Takt der Shell alle 100 ms abgefragt, aufgelistet nur
+/// nach einem Signal oder alle zwei Sekunden, #1984), ändert den Puffer der
+/// offenen Datei als einen Rückgängig-Schritt (nur der geänderte Bereich) und
+/// speichert sie, wenn sie vorher gespeichert war. So erscheint die Änderung
+/// sofort im Editor, und die Platte stimmt für den MCP-Server wieder. Ob
+/// angewendet, abgelehnt oder vom MCP-Server selbst geschrieben wird, und den
+/// ganzen Ablauf eines Auftrags führt Atlas.IDE.Assistants.Access.EditPlan.Run aus
+/// (getestet); diese Unit stellt nur den Takt, das Anwenden über die Dienste der Shell und die Antwort.
+/// Ist die Datei ungespeichert geändert, bittet der MCP-Server um Zurückhalten und ist
+/// assistants.editHoldModified an (#2605), wartet die Änderung in TAtlasIdeHeldEdits
+/// auf den Menschen; die Antwort lautet „held“. Jeder Auftrag landet im KI-Protokoll
+/// (#2049): angewendet, zurückgehalten oder abgelehnt, mit dem Assistenten (Client und Sitzung, #2616); die Meldung
+/// nennt ihn („KI (Assistent A · 3f2a): Run.pas geändert“), OnEdited meldet die Änderung für die Randmarken.</remarks>
+unit Atlas.IDE.Assistants.Access.EditIntake;
 
 interface
 
@@ -49,8 +51,13 @@ type
     FLog: TAtlasAssistantsLog;
     FHeld: TAtlasIdeHeldEdits;
     FOnEdited: TAtlasEditedProc;
+    /// <summary>Rückmeldung nach einer angewendeten Änderung setzen, auch für die zurückgehaltenen
+    /// Änderungen.</summary>
     procedure SetOnEdited(const AValue: TAtlasEditedProc);
+    /// <summary>Auftrag aus ARequestFile übernehmen und anwenden; bei Pause für KI ablehnen.</summary>
     procedure Process(const ARequestFile: string);
+    /// <summary>Eingangsordner samt Resten eines früheren Prozesses löschen; gesperrte Dateien bleiben
+    /// liegen.</summary>
     procedure Clean;
   public
     /// <summary>AServices: Dienste der IDE (offene Dateien, Anwenden, Meldungsansicht, Statusfeld); AActivity: Pause
@@ -61,6 +68,7 @@ type
     destructor Destroy; override;
     /// <summary>Takt der Shell alle cTickMs.</summary>
     procedure Tick;
+    /// <summary>Eingangsordner dieses Prozesses.</summary>
     property Folder: string read FFolder;
     /// <summary>Zurückgehaltene Änderungen (#2605); leben mit dem Eingang.</summary>
     property Held: TAtlasIdeHeldEdits read FHeld;

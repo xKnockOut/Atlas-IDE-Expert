@@ -1,26 +1,28 @@
-﻿unit Atlas.IDE.Editor.Reassigned.Hosting.Painter;
-
-// Neu zugewiesene Variablen unterstreichen (#712) im Editor. Welche Namen
-// zählen, rechnet der Server (atlas.server.reassigned,
-// Atlas.Common.Semantics.Reassigned); Antwort lesen und Linien rechnen
-// Atlas.IDE.Editor.Reassigned.Marks. Hier bleiben Zeitgeber, Anfrage und Zeichnen.
-// - Ein Zeitgeber (250 ms) liest die Ansicht vorn. Ruht der Text 700 ms, fragt
-//   Atlas den laufenden Server im Hintergrund nach den Stellen im sichtbaren
-//   Teil mit einer Bildschirmhöhe Rand (Arten aus
-//   highlight.reassigned.targets); nur die jüngste Antwort zählt und je Datei,
-//   Textstand, Arten und Bereich nur einmal. Verlässt die Ansicht den Bereich,
-//   fragt Atlas neu. Scheitert die Anfrage, wartet Atlas 5 s; der Server bricht
-//   die Rechnung beim Zeitlimit ab.
-// - PaintLine (plsEndPaint) zieht unter jede Stelle eines neu zugewiesenen
-//   Namens eine dünne Linie (highlight.reassigned.style: gepunktet,
-//   durchgezogen, Welle) in der Akzentfarbe des Themas oder der eigenen Farbe
-//   (highlight.reassigned.color); nur, solange die Zeile noch den Text vom
-//   Abruf hat. Die Linie sitzt eine Einheit über der Wellenlinie der Probleme.
-// - Den Hover („Neu zugewiesen: 3 Zuweisungen“) liefert der Server mit der
-//   Hover-Antwort; Atlas.IDE.Editor.Hover.Hosting.Editor blendet ihn mit der Einstellung aus.
-// - highlight.reassigned aus oder Atlas aus: nichts. Je Datei oder überall
-//   ausblenden über das Element Reassigned (#628) an der Linie.
-// Gesichert über TAtlasFeature.Reassigned (#493). Nur im Hauptthread.
+﻿/// <summary>Neu zugewiesene Variablen im Editor unterstreichen: Server fragen und Linien unter die Stellen
+/// zeichnen.</summary>
+/// <remarks>
+/// Neu zugewiesene Variablen unterstreichen (#712) im Editor. Welche Namen
+/// zählen, rechnet der Server (atlas.server.reassigned,
+/// Atlas.Common.Semantics.Reassigned); Antwort lesen und Linien rechnen
+/// Atlas.IDE.Editor.Reassigned.Marks. Hier bleiben Zeitgeber, Anfrage und Zeichnen.
+/// - Ein Zeitgeber (250 ms) liest die Ansicht vorn. Ruht der Text 700 ms, fragt
+///   Atlas den laufenden Server im Hintergrund nach den Stellen im sichtbaren
+///   Teil mit einer Bildschirmhöhe Rand (Arten aus
+///   highlight.reassigned.targets); nur die jüngste Antwort zählt und je Datei,
+///   Textstand, Arten und Bereich nur einmal. Verlässt die Ansicht den Bereich,
+///   fragt Atlas neu. Scheitert die Anfrage, wartet Atlas 5 s; der Server bricht
+///   die Rechnung beim Zeitlimit ab.
+/// - PaintLine (plsEndPaint) zieht unter jede Stelle eines neu zugewiesenen
+///   Namens eine dünne Linie (highlight.reassigned.style: gepunktet,
+///   durchgezogen, Welle) in der Akzentfarbe des Themas oder der eigenen Farbe
+///   (highlight.reassigned.color); nur, solange die Zeile noch den Text vom
+///   Abruf hat. Die Linie sitzt eine Einheit über der Wellenlinie der Probleme.
+/// - Den Hover („Neu zugewiesen: 3 Zuweisungen“) liefert der Server mit der
+///   Hover-Antwort; Atlas.IDE.Editor.Hover.Hosting.Editor blendet ihn mit der Einstellung aus.
+/// - highlight.reassigned aus oder Atlas aus: nichts. Je Datei oder überall
+///   ausblenden über das Element Reassigned (#628) an der Linie.
+/// Gesichert über TAtlasFeature.Reassigned (#493). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Reassigned.Hosting.Painter;
 
 interface
 
@@ -90,23 +92,37 @@ type
     FSet: TAtlasReassignedSet;
     FStyle: TAtlasReassignedStyle;
     FColor: string;
+    /// <summary>Takt: Update, Fehler gehen an den Wächter.</summary>
     procedure TimerTick(Sender: TObject);
+    /// <summary>Einstellungen lesen und nach der Tipp-Pause den Server für die aktive Datei fragen.</summary>
     procedure Update;
     procedure Forget;
     procedure ApplyStyle(const AStyleText, AColorText: string);
     function Settled(const ASnapshot: TAtlasEditorSnapshot): Boolean;
+    /// <summary>Stand der Antwort und der Frage vergessen.</summary>
     procedure Clear;
+    /// <summary>Server nach den Stellen in AText für ATargets im Bereich ARange fragen; ohne Server später noch
+    /// einmal.</summary>
     procedure Ask(const AText: string; ATargets: TAtlasReassignedTargets; const ARange: TAtlasReassignedRange);
+    /// <summary>Antwort ASet auf Frage ARequest übernehmen, wenn sie noch aktuell ist; nach einem Fehler später noch
+    /// einmal.</summary>
     procedure Accept(ARequest: Integer; const AFileName, AText: string;
       const ASet: TAtlasReassignedSet; AFailed: Boolean);
+    /// <summary>Farbe der Linie: die eingestellte oder aus dem Thema zu ABack.</summary>
     function LineColor(ABack: TAtlasColor): TAtlasColor;
+    /// <summary>Linien unter die Stellen AUses der Zeile AText zeichnen.</summary>
     procedure PaintUses(const ARect: TRect; const AContext: INTACodeEditorPaintContext; const AText: string;
       const AUses: TArray<TAtlasReassignedUse>; ABack: TAtlasColor);
+    /// <summary>Am Ende einer Zeile die Linien unter ihre Stellen zeichnen.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
+    /// <summary>Ist AFileName eine Pascal-Quelle (.pas, .dpr, .dpk)?</summary>
     class function IsSource(const AFileName: string): Boolean; static;
+    /// <summary>Aktuellen Editor neu zeichnen.</summary>
     class procedure Invalidate; static;
   public
+    /// <summary>ASession liefert die Sitzung des Servers, AMarks rechnet Antwort und Linie, AElements:
+    /// Ausblenden.</summary>
     constructor Create(const ASession: TAtlasReassignedSessionFunc; const AMarks: IAtlasReassignedMarks;
       const AElements: IAtlasEditorElements);
     destructor Destroy; override;
@@ -114,7 +130,9 @@ type
     /// Ausblenden (#628).</summary>
     class procedure Install(const ASession: TAtlasReassignedSessionFunc; const AMarks: IAtlasReassignedMarks;
       const AElements: IAtlasEditorElements); static;
+    /// <summary>Meldet das Feature ab und gibt die Instanz frei.</summary>
     class procedure Uninstall; static;
+    /// <summary>Ist das Feature angemeldet?</summary>
     class function Installed: Boolean; static;
   end;
 

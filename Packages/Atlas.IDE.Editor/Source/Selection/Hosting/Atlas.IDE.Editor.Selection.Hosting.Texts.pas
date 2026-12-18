@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.Selection.Hosting.Texts;
-
-// Texte von „Gleiche Markierungen“ im Editor (#3093) auf Deutsch und Englisch. Die Sprache bestimmt
-// `TAtlasStrings.Language`; jeder Aufruf liest sie neu.
+﻿/// <summary>Texte von „Gleiche Markierungen“ im Editor auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte von „Gleiche Markierungen“ im Editor (#3093) auf Deutsch und Englisch. Die Sprache bestimmt
+/// `TAtlasStrings.Language`; jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Editor.Selection.Hosting.Texts;
 
 interface
 
@@ -13,6 +14,7 @@ type
 
   TAtlasSelectionUiTexts = class
   public
+    /// <summary>Text AId in der Sprache von Atlas.</summary>
     class function Text(AId: TAtlasSelectionUiTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasSelectionUiTextId; const AArgs: array of const): string; static;

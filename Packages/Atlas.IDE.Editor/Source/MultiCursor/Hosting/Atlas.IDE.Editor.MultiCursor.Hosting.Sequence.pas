@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Editor.MultiCursor.Hosting.Sequence;
-
-// „Fortlaufende Werte einfügen“ an allen Einfügemarken (#2559): Die Taste keys.multiCursorSequence öffnet über dem
-// Editor die Leiste (Atlas.IDE.Editor.MultiCursor.Hosting.SequenceBar). Startwert ist die Zahl, die an der ersten
-// Marke markiert ist, sonst 0. Jede Änderung zeigt die Werte in der Leiste; Enter bzw. „Übernehmen“ fügt sie wie aus
-// der Zwischenablage ein (je Marke ein Wert, ein Rückgängig-Schritt), Esc schließt ohne Änderung. Die Werte rechnen
-// die Regeln des Features (IAtlasMultiCursorRules.Sequence). Nur im Hauptthread.
+﻿/// <summary>„Fortlaufende Werte einfügen“ an allen Einfügemarken über eine Leiste über dem Editor.</summary>
+/// <remarks>
+/// „Fortlaufende Werte einfügen“ an allen Einfügemarken (#2559): Die Taste keys.multiCursorSequence öffnet über dem
+/// Editor die Leiste (Atlas.IDE.Editor.MultiCursor.Hosting.SequenceBar). Startwert ist die Zahl, die an der ersten
+/// Marke markiert ist, sonst 0. Jede Änderung zeigt die Werte in der Leiste; Enter bzw. „Übernehmen“ fügt sie wie aus
+/// der Zwischenablage ein (je Marke ein Wert, ein Rückgängig-Schritt), Esc schließt ohne Änderung. Die Werte rechnen
+/// die Regeln des Features (IAtlasMultiCursorRules.Sequence). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.MultiCursor.Hosting.Sequence;
 
 interface
 
@@ -30,12 +31,19 @@ type
     FHost: TAtlasEditorBarHost;
     /// <summary>Die offene Leiste; nil, solange keine offen ist.</summary>
     FBar: TAtlasCaretSequenceBar;
+    /// <summary>Leiste über dem Editor anlegen, verborgen, in den Farben der IDE.</summary>
     function CreateBar: TControl;
     /// <summary>Werte zu den Feldern der Leiste; False bei ungültiger Eingabe oder ohne Zusatzmarken.</summary>
     function Values(out AValues: TArray<string>; out APasteText: string): Boolean;
+    /// <summary>Eingaben geändert: Vorschau der Werte bzw. den Hinweis in der Leiste zeigen.</summary>
     procedure Changed;
+    /// <summary>Werte an allen Marken einfügen, als ein Rückgängig-Schritt; bei ungültigen Eingaben nur die
+    /// Vorschau.</summary>
     procedure Apply;
+    /// <summary>Leiste schließen, ohne etwas einzufügen.</summary>
     procedure Close;
+    /// <summary>Leiste öffnen; False, wenn die Mehrfachmarken aus sind, die IDE beschäftigt ist oder kein Editor offen
+    /// ist.</summary>
     function Open: Boolean;
   public
     /// <summary>ARules rechnet die Werte, ASession fügt ein, ABusy: Vervollständigung offen oder Platzhalter-Modus

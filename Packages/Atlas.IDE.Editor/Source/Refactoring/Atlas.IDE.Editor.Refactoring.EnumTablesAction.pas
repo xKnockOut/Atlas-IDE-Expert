@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Editor.Refactoring.EnumTablesAction;
-
-// Aufzählung mit Namenstabelle (#667): Der Server bietet „Namenstabelle
-// anlegen (TTyp)“ als Client-Befehl atlas.enumTable mit URI, Position,
-// vorgeschlagenem Namen und Stelle an; Atlas fragt den Namen ab und holt das
-// WorkspaceEdit (atlas.server.enumTable). „Tabellen von TTyp nachziehen“ kommt
-// als atlas.enumTablesSync mit URI und Position und geht ohne Namensabfrage an
-// atlas.server.enumTablesSync. Ein Grund dagegen kommt als Fehler zurück.
-// Vorschau mit allen Stellen und den Warnungen (geschätzte Stellen), erst
-// nach Bestätigung übernommen, je Datei ein Rückgängig-Schritt; der Ablauf
-// liegt in TAtlasIdeNamedRefactoring. Die Korrektur an einer einzelnen
-// Tabelle trägt ihr Edit selbst und braucht diese Unit nicht. Abschaltbar
-// über refactoring.enumTables. Nur im Hauptthread.
+﻿/// <summary>Code-Aktion „Namenstabelle anlegen“ für Aufzählungen: Namen abfragen und die Änderung übernehmen.</summary>
+/// <remarks>
+/// Aufzählung mit Namenstabelle (#667): Der Server bietet „Namenstabelle
+/// anlegen (TTyp)“ als Client-Befehl atlas.enumTable mit URI, Position,
+/// vorgeschlagenem Namen und Stelle an; Atlas fragt den Namen ab und holt das
+/// WorkspaceEdit (atlas.server.enumTable). „Tabellen von TTyp nachziehen“ kommt
+/// als atlas.enumTablesSync mit URI und Position und geht ohne Namensabfrage an
+/// atlas.server.enumTablesSync. Ein Grund dagegen kommt als Fehler zurück.
+/// Vorschau mit allen Stellen und den Warnungen (geschätzte Stellen), erst
+/// nach Bestätigung übernommen, je Datei ein Rückgängig-Schritt; der Ablauf
+/// liegt in TAtlasIdeNamedRefactoring. Die Korrektur an einer einzelnen
+/// Tabelle trägt ihr Edit selbst und braucht diese Unit nicht. Abschaltbar
+/// über refactoring.enumTables. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Refactoring.EnumTablesAction;
 
 interface
 

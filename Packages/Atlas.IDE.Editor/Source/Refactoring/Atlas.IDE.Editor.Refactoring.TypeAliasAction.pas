@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Editor.Refactoring.TypeAliasAction;
-
-// Typ-Alias einführen und auflösen (#681): Der Server bietet „Typ-Alias
-// einführen (Ausdruck)“ als Client-Befehl atlas.typeAlias mit URI, Position,
-// vorgeschlagenem Namen und Reichweite an; Atlas fragt den Namen ab und holt
-// das WorkspaceEdit (atlas.server.typeAlias). „Alias auflösen (X)“ kommt als
-// atlas.inlineTypeAlias mit URI und Position und geht ohne Namensabfrage an
-// atlas.server.inlineTypeAlias. Ein Grund dagegen kommt als Fehler zurück.
-// Vorschau mit allen Stellen und den Warnungen, erst nach Bestätigung
-// übernommen, je Datei ein Rückgängig-Schritt; der Ablauf liegt in
-// TAtlasIdeNamedRefactoring. Abschaltbar über refactoring.typeAlias. Nur im
-// Hauptthread.
+﻿/// <summary>Typ-Alias einführen und auflösen: Namen abfragen und die Änderung übernehmen.</summary>
+/// <remarks>
+/// Typ-Alias einführen und auflösen (#681): Der Server bietet „Typ-Alias
+/// einführen (Ausdruck)“ als Client-Befehl atlas.typeAlias mit URI, Position,
+/// vorgeschlagenem Namen und Reichweite an; Atlas fragt den Namen ab und holt
+/// das WorkspaceEdit (atlas.server.typeAlias). „Alias auflösen (X)“ kommt als
+/// atlas.inlineTypeAlias mit URI und Position und geht ohne Namensabfrage an
+/// atlas.server.inlineTypeAlias. Ein Grund dagegen kommt als Fehler zurück.
+/// Vorschau mit allen Stellen und den Warnungen, erst nach Bestätigung
+/// übernommen, je Datei ein Rückgängig-Schritt; der Ablauf liegt in
+/// TAtlasIdeNamedRefactoring. Abschaltbar über refactoring.typeAlias. Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Refactoring.TypeAliasAction;
 
 interface
 

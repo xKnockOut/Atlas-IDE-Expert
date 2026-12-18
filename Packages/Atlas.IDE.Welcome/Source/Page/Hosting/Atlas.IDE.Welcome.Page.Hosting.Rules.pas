@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.Rules;
-
-// Die Regeln, nach denen die Ansichten der Willkommensseite entscheiden und formatieren
-// (Atlas.IDE.Welcome.Page.Contract.Rules). Die Shell setzt sie beim Anmelden des Moduls mit Use und nimmt sie
-// beim Abmelden mit Release zurück; die Ansichten fragen nur hier.
+﻿/// <summary>Ablage der Regeln, nach denen die Ansichten der Willkommensseite entscheiden und formatieren.</summary>
+/// <remarks>
+/// Die Regeln, nach denen die Ansichten der Willkommensseite entscheiden und formatieren
+/// (Atlas.IDE.Welcome.Page.Contract.Rules). Die Shell setzt sie beim Anmelden des Moduls mit Use und nimmt sie
+/// beim Abmelden mit Release zurück; die Ansichten fragen nur hier.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.Rules;
 
 interface
 
@@ -14,15 +15,25 @@ type
   strict private
     class var FSet: TAtlasWelcomeRuleSet;
   public
+    /// <summary>Übernimmt die Regeln ASet beim Anmelden des Moduls.</summary>
     class procedure Use(const ASet: TAtlasWelcomeRuleSet); static;
+    /// <summary>Gibt die Regeln beim Abmelden des Moduls frei.</summary>
     class procedure Release; static;
+    /// <summary>Regeln der Tafel.</summary>
     class function Board: IAtlasWelcomeBoardRules; static;
+    /// <summary>Regeln des Bereichs „Weiterarbeiten“.</summary>
     class function Work: IAtlasWelcomeContinueRules; static;
+    /// <summary>Regeln von Kopf, Hilfe und Tipps.</summary>
     class function Header: IAtlasWelcomeHeaderRules; static;
+    /// <summary>Regeln des Bereichs „Projekte“.</summary>
     class function Projects: IAtlasWelcomeProjectRules; static;
+    /// <summary>Regeln der Schnellaktionen.</summary>
     class function QuickActions: IAtlasWelcomeQuickActionRules; static;
+    /// <summary>Regeln des Suchfelds.</summary>
     class function Search: IAtlasWelcomeSearchRules; static;
+    /// <summary>Regeln der Karte „Projekt einrichten“.</summary>
     class function Setup: IAtlasWelcomeSetupRules; static;
+    /// <summary>Regeln der Bereiche „Zustand“, „Trends“, „Ungesichert“ und „Neu in Atlas“.</summary>
     class function Status: IAtlasWelcomeStatusRules; static;
   end;
 

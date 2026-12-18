@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Editor.Typing.Hosting.EnterWatch;
-
-// Zeilenumbruch im Editor erkennen (#696, #671), ohne Enter zu binden: Die
-// Taste gehört der IDE (Vervollständigung, Vorlagen, Einzug).
-// Application.OnMessage sieht das WM_KEYDOWN, bevor die IDE es verarbeitet,
-// lässt es durch und merkt sich Datei und Zeilenzahl. Kommt die nächste
-// Änderung derselben Datei kurz danach mit genau einer Zeile mehr und steht der
-// Cursor am Zeilenanfang (davor nur Leerraum), war es ein Zeilenumbruch.
-// Einfügen aus der Zwischenablage zählt so nicht.
-// Danach (in der Warteschlange des Hauptthreads, nie im Notifier) laufen die
-// angemeldeten Handler in der Reihenfolge der Anmeldung; der erste, der die
-// Zeile übernimmt (True), beendet die Runde: Kommentar fortsetzen vor Muster
-// fortsetzen. Shift+Enter (#3327) läuft wie Enter, Shifted sagt den Handlern
-// aber, dass Atlas nicht einrücken soll. Nur im Hauptthread.
+﻿/// <summary>Zeilenumbruch im Editor erkennen, ohne Enter zu binden, und die angemeldeten Handler laufen
+/// lassen.</summary>
+/// <remarks>
+/// Zeilenumbruch im Editor erkennen (#696, #671), ohne Enter zu binden: Die
+/// Taste gehört der IDE (Vervollständigung, Vorlagen, Einzug).
+/// Application.OnMessage sieht das WM_KEYDOWN, bevor die IDE es verarbeitet,
+/// lässt es durch und merkt sich Datei und Zeilenzahl. Kommt die nächste
+/// Änderung derselben Datei kurz danach mit genau einer Zeile mehr und steht der
+/// Cursor am Zeilenanfang (davor nur Leerraum), war es ein Zeilenumbruch.
+/// Einfügen aus der Zwischenablage zählt so nicht.
+/// Danach (in der Warteschlange des Hauptthreads, nie im Notifier) laufen die
+/// angemeldeten Handler in der Reihenfolge der Anmeldung; der erste, der die
+/// Zeile übernimmt (True), beendet die Runde: Kommentar fortsetzen vor Muster
+/// fortsetzen. Shift+Enter (#3327) läuft wie Enter, Shifted sagt den Handlern
+/// aber, dass Atlas nicht einrücken soll. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Typing.Hosting.EnterWatch;
 
 interface
 
@@ -45,10 +47,15 @@ type
     FPendingLines: Integer;
     FPendingAt: UInt64;
     FPendingShift: Boolean;
+    /// <summary>Enter im Editor (ohne Strg und Alt): Datei und Zeilenzahl merken; die Taste geht weiter an die
+    /// IDE.</summary>
     procedure AppMessage(var Msg: TMsg; var Handled: Boolean);
+    /// <summary>Ist mindestens ein Handler eingeschaltet?</summary>
     class function AnyEnabled: Boolean; static;
+    /// <summary>Lässt die eingeschalteten Handler nacheinander laufen, bis einer True liefert.</summary>
     class procedure Run(const AView: IOTAEditView); static;
   public
+    /// <summary>Hängt sich an die Nachrichten der Anwendung.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Meldet AHandler unter AName an (ein zweites Add mit demselben Namen ersetzt ihn); AEnabled wird

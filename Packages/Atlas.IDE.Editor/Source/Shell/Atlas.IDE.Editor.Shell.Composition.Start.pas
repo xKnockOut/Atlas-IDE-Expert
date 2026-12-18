@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Editor.Shell.Composition.Start;
-
-// Startpunkt der Editor-Funktionen im Modul Atlas.IDE.Editor (#2935, #2929): Hier melden sich seine Teile über den
-// Scope des Moduls bei Base an; die Editor-Features des CodeInsight-Managers über IAtlasEditorFeatureSource. Die
-// Anmeldung des Moduls (Atlas.IDE.Editor.Shell.Composition) ruft StartEditorComposition, sein Abmelden
-// StopEditorComposition; Base kennt keine Editor-Unit. Das Fenster „Gliederung“ ist ein Eintrag der
-// Aktivitätsleisten (#3055).
+﻿/// <summary>Startpunkt der Editor-Funktionen im Modul Atlas.IDE.Editor: meldet seine Teile bei Base an.</summary>
+/// <remarks>
+/// Startpunkt der Editor-Funktionen im Modul Atlas.IDE.Editor (#2935, #2929): Hier melden sich seine Teile über den
+/// Scope des Moduls bei Base an; die Editor-Features des CodeInsight-Managers über IAtlasEditorFeatureSource. Die
+/// Anmeldung des Moduls (Atlas.IDE.Editor.Shell.Composition) ruft StartEditorComposition, sein Abmelden
+/// StopEditorComposition; Base kennt keine Editor-Unit. Das Fenster „Gliederung“ ist ein Eintrag der
+/// Aktivitätsleisten (#3055).</remarks>
+unit Atlas.IDE.Editor.Shell.Composition.Start;
 
 interface
 

@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Welcome.Page.Discover;
-
-// Karte „Atlas entdecken“ der Willkommensseite (#757), Teil ohne VCL und Open
-// Tools API: welcher Tipp aus tips.json (Atlas.Plugin.Commands.Tips) als
-// Nächstes kommt, „Zuletzt vor 3 Wochen“ und der Zustand der Karte.
-// - Auswahl (Order): nur Tipps, deren Funktion eingeschaltet ist (AAllowed:
-//   Einstellung an, Befehl vorhanden) und die nicht gesperrt sind. Mit
-//   Nutzungszählung (tips.usageTracking) zuerst die noch nie benutzten, in
-//   der Reihenfolge von tips.json, beginnend nach dem zuletzt gezeigten
-//   Tipp (so kommt je Start ein anderer); dann die benutzten, am längsten
-//   nicht benutzte zuerst. Ohne Zählung alle der Reihe nach, ebenfalls nach
-//   dem zuletzt gezeigten. Genutzt heißt: ein Befehl aus TAtlasTip.UsageIds
-//   hat Aufrufe oder einen letzten Aufruf in der Zählung (usage.json).
-// - Je IDE-Start legt die IDE-Schicht die Reihenfolge einmal fest (Queue);
-//   Effective, Pick und NextAfter halten sie gegen Änderungen der
-//   Einstellungen und „Nicht mehr zeigen“ aktuell, ohne neu zu mischen.
-// - Zustand (TAtlasDiscoverState) im Abschnitt "discover" von
-//   %LOCALAPPDATA%\Atlas\shortcut-tips.json: gesperrte Tipps und der zuletzt
-//   gezeigte; {"blocked": ["rename"], "last": "codeActions"}.
+﻿/// <summary>Karte „Atlas entdecken“: Auswahl des nächsten Tipps, Zeitangabe und Zustand der Karte.</summary>
+/// <remarks>
+/// Karte „Atlas entdecken“ der Willkommensseite (#757), Teil ohne VCL und Open
+/// Tools API: welcher Tipp aus tips.json (Atlas.Plugin.Commands.Tips) als
+/// Nächstes kommt, „Zuletzt vor 3 Wochen“ und der Zustand der Karte.
+/// - Auswahl (Order): nur Tipps, deren Funktion eingeschaltet ist (AAllowed:
+///   Einstellung an, Befehl vorhanden) und die nicht gesperrt sind. Mit
+///   Nutzungszählung (tips.usageTracking) zuerst die noch nie benutzten, in
+///   der Reihenfolge von tips.json, beginnend nach dem zuletzt gezeigten
+///   Tipp (so kommt je Start ein anderer); dann die benutzten, am längsten
+///   nicht benutzte zuerst. Ohne Zählung alle der Reihe nach, ebenfalls nach
+///   dem zuletzt gezeigten. Genutzt heißt: ein Befehl aus TAtlasTip.UsageIds
+///   hat Aufrufe oder einen letzten Aufruf in der Zählung (usage.json).
+/// - Je IDE-Start legt die IDE-Schicht die Reihenfolge einmal fest (Queue);
+///   Effective, Pick und NextAfter halten sie gegen Änderungen der
+///   Einstellungen und „Nicht mehr zeigen“ aktuell, ohne neu zu mischen.
+/// - Zustand (TAtlasDiscoverState) im Abschnitt "discover" von
+///   %LOCALAPPDATA%\Atlas\shortcut-tips.json: gesperrte Tipps und der zuletzt
+///   gezeigte; {"blocked": ["rename"], "last": "codeActions"}.</remarks>
+unit Atlas.IDE.Welcome.Page.Discover;
 
 interface
 
@@ -35,7 +36,9 @@ type
   TAtlasDiscoverState = record
     Blocked: TArray<string>;
     Last: string;
+    /// <summary>Ist der Tipp AId gesperrt?</summary>
     function IsBlocked(const AId: string): Boolean;
+    /// <summary>Sperrt den Tipp AId (getrimmt), wenn er noch nicht gesperrt ist.</summary>
     procedure Block(const AId: string);
     /// <summary>JSON-Text des Abschnitts "discover".</summary>
     function ToJson: string;

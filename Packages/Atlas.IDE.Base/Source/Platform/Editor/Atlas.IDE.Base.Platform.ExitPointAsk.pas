@@ -1,8 +1,11 @@
-﻿unit Atlas.IDE.Base.Platform.ExitPointAsk;
-
-// Wann Atlas den Server nach Austrittspunkten fragt (#698), ohne Open Tools API: je Wort eine Anfrage, erst wenn
-// der Cursor einige Takte auf demselben Wort ruht. Cursorbewegungen innerhalb des Worts ändern den Schlüssel
-// nicht; eine neue Fassung des Texts oder andere Schalter schon. Dazu die Argumente von atlas.server.exitPoints.
+﻿/// <summary>Wann Atlas den Server nach Austrittspunkten fragt: je Wort eine Anfrage, erst wenn der Cursor
+/// ruht.</summary>
+/// <remarks>
+/// Wann Atlas den Server nach Austrittspunkten fragt (#698), ohne Open Tools API: je Wort eine Anfrage, erst wenn
+/// der Cursor einige Takte auf demselben Wort ruht. Cursorbewegungen innerhalb des Worts ändern den Schlüssel
+/// nicht; eine neue Fassung des Texts oder andere Schalter schon. Dazu die Argumente von atlas.server.exitPoints.
+/// </remarks>
+unit Atlas.IDE.Base.Platform.ExitPointAsk;
 
 interface
 

@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.Overview.Hosting.Texts;
-
-// Texte der Übersichtsleiste (#519) und der Minimap (#873) Die Sprache bestimmt `TAtlasStrings.Language`; jeder
-// Aufruf liest sie neu. Gemeinsame Texte bleiben in `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Texte der Übersichtsleiste und der Minimap auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte der Übersichtsleiste (#519) und der Minimap (#873) Die Sprache bestimmt `TAtlasStrings.Language`; jeder
+/// Aufruf liest sie neu. Gemeinsame Texte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Editor.Overview.Hosting.Texts;
 
 interface
 
@@ -14,6 +15,7 @@ type
 
   TAtlasOverviewTexts = class
   public
+    /// <summary>Text AId in der Sprache von Atlas.</summary>
     class function Text(AId: TAtlasOverviewTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasOverviewTextId; const AArgs: array of const): string; static;

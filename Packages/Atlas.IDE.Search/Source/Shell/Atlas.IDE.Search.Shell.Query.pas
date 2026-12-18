@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Search.Shell.Query;
-
-// Fenster „Atlas-Abfrage“ (#1351) im Modul Suche, Teil der Komposition: verbindet TAtlasIdeCodeQuery mit dem Server
-// (abbrechbare Anfragen über den Scope des Moduls, Symbolnamen für die Vervollständigung) und mit der atlas.json des
-// Projekts („Als Regel speichern …“). Antworten erreichen das Modul nur, solange es angemeldet ist (Regel 3).
+﻿/// <summary>Fenster „Atlas-Abfrage“ im Modul Suche: verbindet es mit Server und Projekteinstellungen.</summary>
+/// <remarks>
+/// Fenster „Atlas-Abfrage“ (#1351) im Modul Suche, Teil der Komposition: verbindet TAtlasIdeCodeQuery mit dem Server
+/// (abbrechbare Anfragen über den Scope des Moduls, Symbolnamen für die Vervollständigung) und mit der atlas.json des
+/// Projekts („Als Regel speichern …“). Antworten erreichen das Modul nur, solange es angemeldet ist (Regel
+/// 3).</remarks>
+unit Atlas.IDE.Search.Shell.Query;
 
 interface
 
@@ -14,12 +16,17 @@ type
   public
     /// <summary>Teil Query der Feature-Tabelle starten; Anfragen laufen über AScope.</summary>
     class procedure Start(const AScope: IAtlasModuleScope); static;
+    /// <summary>Baut das Fenster ab und merkt sich, dass der Teil nicht mehr läuft.</summary>
     class procedure Stop; static;
+    /// <summary>Läuft der Teil?</summary>
     class function Started: Boolean; static;
+    /// <summary>Zeigt das Fenster „Atlas-Abfrage“.</summary>
     class procedure Show; static;
     /// <summary>query.enabled an?</summary>
     class function Enabled: Boolean; static;
+    /// <summary>Übernimmt geänderte Einstellungen.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Gibt dem Fenster das aktuelle Thema.</summary>
     class procedure ThemeChanged; static;
   end;
 

@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Welcome.Shell.Continue.Commit;
-
-// Klick auf einen eingehenden Commit im Bereich „Weiterarbeiten“ (#571):
-// listet seine Dateien im Fenster „Atlas-Ergebnisse“ (#400), die eigenen
-// zuerst. Ohne Dateiliste (etwa bei einem Merge) fragt es den Anbieter der
-// Versionsverwaltung im Ordner des Projekts im Hintergrund (TAtlasIdeVcs.Run)
-// und meldet einen Fehler in der Meldungsansicht.
+﻿/// <summary>Klick auf einen eingehenden Commit: Dateien des Commits im Fenster „Atlas-Ergebnisse“.</summary>
+/// <remarks>
+/// Klick auf einen eingehenden Commit im Bereich „Weiterarbeiten“ (#571):
+/// listet seine Dateien im Fenster „Atlas-Ergebnisse“ (#400), die eigenen
+/// zuerst. Ohne Dateiliste (etwa bei einem Merge) fragt es den Anbieter der
+/// Versionsverwaltung im Ordner des Projekts im Hintergrund (TAtlasIdeVcs.Run)
+/// und meldet einen Fehler in der Meldungsansicht.</remarks>
+unit Atlas.IDE.Welcome.Shell.Continue.Commit;
 
 interface
 

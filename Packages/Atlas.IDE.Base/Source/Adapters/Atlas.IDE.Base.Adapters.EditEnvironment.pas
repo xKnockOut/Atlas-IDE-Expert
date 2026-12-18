@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Base.Adapters.EditEnvironment;
-
-// IAtlasEditEnvironment über die Open Tools API (#397, #721): Dateien, offene Puffer und Projekte für den Planer
-// der Textänderungen des Servers (Atlas.Plugin.Editor.WorkspacePlan); gelesen wird über das Ziel des
-// Änderungsprotokolls. Erzeugt nur die Kompositionswurzel (TAtlasIdeWorkspaceEdit.EnvironmentFactory). Nur im
-// Hauptthread.
+﻿/// <summary>IAtlasEditEnvironment über die Open Tools API: Dateien, offene Puffer und Projekte für den Planer der
+/// Textänderungen.</summary>
+/// <remarks>
+/// IAtlasEditEnvironment über die Open Tools API (#397, #721): Dateien, offene Puffer und Projekte für den Planer
+/// der Textänderungen des Servers (Atlas.Plugin.Editor.WorkspacePlan); gelesen wird über das Ziel des
+/// Änderungsprotokolls. Erzeugt nur die Kompositionswurzel (TAtlasIdeWorkspaceEdit.EnvironmentFactory). Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Base.Adapters.EditEnvironment;
 
 interface
 
@@ -19,13 +21,21 @@ type
   private
     FTarget: IAtlasUndoTarget;
   public
+    /// <summary>Umgebung, die Dateiinhalte über das Ziel ATarget des Änderungsprotokolls liest.</summary>
     constructor Create(const ATarget: IAtlasUndoTarget);
+    /// <inheritdoc/>
     function Exists(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function IsDirectory(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function Read(const AFileName: string; out AContent: TAtlasTextFileContent): Boolean;
+    /// <inheritdoc/>
     function DiskEncoding(const AFileName: string): TAtlasTextFileContent;
+    /// <inheritdoc/>
     function ProjectOfFile(const AFileName: string): string;
+    /// <inheritdoc/>
     function ProjectForNewFile(const AFileName: string): string;
+    /// <inheritdoc/>
     function ProjectLoaded(const AProjectFile: string): Boolean;
   end;
 

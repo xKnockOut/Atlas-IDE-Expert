@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Search.Find.Hosting.BarFields;
-
-// Was die Felder der Suchleiste (#877, #878, #893) zeigen, reine VCL: Stand
-// der Leiste (vorbereitete Suche, Stufen, angebotene Bereiche,
-// Einstellungen), die vorbereitete Suche in die Felder (Apply) und die Suche
-// aus den Feldern (Query), Freigaben der Optionen, sichtbare Zeilen
-// (Arrange), Blättern im Verlauf und die Änderungsmeldungen der Felder an den
-// Aufrufer (TAtlasSearchBarEvents). Abgetrennt von der Leiste
-// (TAtlasSearchBar), die Tasten, Knöpfe, Fokus und Hinweiszeile bedient.
-// ItemIndex und Items.Count einer TComboBox fragen ihr Fenster ab (CB_GETCURSEL, CB_GETCOUNT) und legen es dafür
-// an. Ohne übergeordnetes Fenster scheitert das mit EInvalidOperation: Unter Delphi 12 legt die Suche ihre Leiste
-// vor dem Einhängen an (CreateBar setzt Features, dann ordnet Place sie ein); jedes Strg+F scheiterte so, und nach
-// dem dritten Versuch schaltete die Sicherung die Atlas-Suche ab. Ohne Fenster gilt darum der
-// Stand der vorbereiteten Suche; Apply schreibt ihn in die Listen, sobald es eins gibt.
+﻿/// <summary>Inhalt der Felder der Suchleiste: vorbereitete Suche hinein, Suche aus den Feldern heraus.</summary>
+/// <remarks>
+/// Was die Felder der Suchleiste (#877, #878, #893) zeigen, reine VCL: Stand
+/// der Leiste (vorbereitete Suche, Stufen, angebotene Bereiche,
+/// Einstellungen), die vorbereitete Suche in die Felder (Apply) und die Suche
+/// aus den Feldern (Query), Freigaben der Optionen, sichtbare Zeilen
+/// (Arrange), Blättern im Verlauf und die Änderungsmeldungen der Felder an den
+/// Aufrufer (TAtlasSearchBarEvents). Abgetrennt von der Leiste
+/// (TAtlasSearchBar), die Tasten, Knöpfe, Fokus und Hinweiszeile bedient.
+/// ItemIndex und Items.Count einer TComboBox fragen ihr Fenster ab (CB_GETCURSEL, CB_GETCOUNT) und legen es dafür
+/// an. Ohne übergeordnetes Fenster scheitert das mit EInvalidOperation: Unter Delphi 12 legt die Suche ihre Leiste
+/// vor dem Einhängen an (CreateBar setzt Features, dann ordnet Place sie ein); jedes Strg+F scheiterte so, und nach
+/// dem dritten Versuch schaltete die Sicherung die Atlas-Suche ab. Ohne Fenster gilt darum der
+/// Stand der vorbereiteten Suche; Apply schreibt ihn in die Listen, sobald es eins gibt.</remarks>
+unit Atlas.IDE.Search.Find.Hosting.BarFields;
 
 interface
 
@@ -33,9 +34,12 @@ type
     function SelectedScope: TAtlasSearchScope;
     /// <summary>Gewählte Stufe: aus der Liste, ohne Fenster aus der vorbereiteten Suche.</summary>
     function SelectedLevel: Integer;
+    /// <summary>Füllt die Auswahl der Bereiche nach Markierung und Freigaben.</summary>
     procedure FillScopes;
+    /// <summary>Füllt die Auswahl der Stufen (Routinen um den Cursor) für den Bereich Methode.</summary>
     procedure FillLevels;
   public
+    /// <summary>Legt die Felder mit den Ereignissen AEvents an; Bereich zu Beginn ist die Unit.</summary>
     constructor Create(AEvents: TAtlasSearchBarEvents);
     /// <summary>AQuery merken; in die Felder erst mit Apply (braucht ein Fenster).</summary>
     procedure Prepare(const AQuery: TAtlasSearchQuery; const ALevels: TArray<string>; AHasSelection: Boolean);
@@ -74,7 +78,9 @@ type
     procedure HistoryDropDown(Sender: TObject);
     /// <summary>Name des Bereichs in der Auswahlliste („Unit“, „Projekt“ …).</summary>
     class function ScopeCaption(AScope: TAtlasSearchScope): string; static;
+    /// <summary>Freigaben der Leiste.</summary>
     property Features: TAtlasSearchBarFeatures read FState.Features write FState.Features;
+    /// <summary>Ist die Ersetzen-Zeile offen?</summary>
     property ReplaceShown: Boolean read FState.ReplaceShown write FState.ReplaceShown;
     /// <summary>Prepare ohne Fenster: Apply folgt in CreateWnd.</summary>
     property Pending: Boolean read FState.Pending;

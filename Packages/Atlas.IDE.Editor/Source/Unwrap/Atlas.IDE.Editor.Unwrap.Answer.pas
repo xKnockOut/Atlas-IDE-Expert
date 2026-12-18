@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Editor.Unwrap.Answer;
-
-// Umschließung entfernen (#657), Kern im Plugin ohne VCL und ToolsAPI:
-// Argumente für atlas.server.unwrap, die Antwort als Einträge der Liste (je
-// Konstrukt und Variante einer, das innerste Konstrukt zuerst), die Stücke
-// einer Zeile für die Vorschau (bleibt grün, entfällt rot) und das
-// WorkspaceEdit des gewählten Eintrags. Ein Konstrukt ohne Variante (with
-// nicht auflösbar) bleibt als Eintrag mit Hinweis stehen, lässt sich aber
-// nicht übernehmen.
+﻿/// <summary>Umschließung entfernen ohne VCL und Open Tools API: Argumente, Einträge der Antwort, Vorschau und
+/// Änderung.</summary>
+/// <remarks>
+/// Umschließung entfernen (#657), Kern im Plugin ohne VCL und ToolsAPI:
+/// Argumente für atlas.server.unwrap, die Antwort als Einträge der Liste (je
+/// Konstrukt und Variante einer, das innerste Konstrukt zuerst), die Stücke
+/// einer Zeile für die Vorschau (bleibt grün, entfällt rot) und das
+/// WorkspaceEdit des gewählten Eintrags. Ein Konstrukt ohne Variante (with
+/// nicht auflösbar) bleibt als Eintrag mit Hinweis stehen, lässt sich aber
+/// nicht übernehmen.</remarks>
+unit Atlas.IDE.Editor.Unwrap.Answer;
 
 interface
 

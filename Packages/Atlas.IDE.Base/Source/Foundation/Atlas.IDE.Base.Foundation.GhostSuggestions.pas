@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Base.Foundation.GhostSuggestions;
-
-// Vertrag für Anbieter von Schattentext-Vorschlägen nach Enter (#1890): Base
-// zeigt den Vorschlag (eine Zeile grauer Text an der Schreibmarke, Tab, Strg+→,
-// Esc, Feld im Statusfeld) in Atlas.IDE.Editor.Typing.Hosting.Ghost; woher er
-// kommt, entscheidet der Anbieter. Erster Anbieter sind die gelernten
-// Vorschläge aus dem Projekt; ein späterer (etwa ein KI-Anbieter) meldet sich
-// bei TAtlasGhostProviders (Atlas.IDE.Base.Core.GhostSuggestions) mit Add an
-// und beim Stoppen mit Remove ab.
-// - Nach der Tipp-Pause fragt Base die Anbieter in der Reihenfolge der
-//   Anmeldung: Prepare im Hauptthread (Puffer an den Server o. Ä.), dann die
-//   gelieferte Arbeit im Hintergrund; der erste Vorschlag gewinnt.
-// - Accepted und Rejected kommen im Hauptthread, wenn der Block ganz
-//   geschrieben bzw. mit Esc verworfen ist.
-// - Remove ist das Ende des Anbieters (Regel 3, #1922): Base verwirft seinen
-//   sichtbaren Vorschlag und wartet, bis keine seiner Arbeiten mehr läuft;
-//   danach hält Base keinen Verweis mehr auf ihn oder seine Arbeit. Ein Anbieter
-//   aus einem Modul bricht vorher seine eigenen Anfragen ab.
-// Nur Interfaces und Records; außer der Arbeit alles im Hauptthread.
+﻿/// <summary>Vertrag für Anbieter von Schattentext-Vorschlägen nach Enter.</summary>
+/// <remarks>
+/// Vertrag für Anbieter von Schattentext-Vorschlägen nach Enter (#1890): Base
+/// zeigt den Vorschlag (eine Zeile grauer Text an der Schreibmarke, Tab, Strg+→,
+/// Esc, Feld im Statusfeld) in Atlas.IDE.Editor.Typing.Hosting.Ghost; woher er
+/// kommt, entscheidet der Anbieter. Erster Anbieter sind die gelernten
+/// Vorschläge aus dem Projekt; ein späterer (etwa ein KI-Anbieter) meldet sich
+/// bei TAtlasGhostProviders (Atlas.IDE.Base.Core.GhostSuggestions) mit Add an
+/// und beim Stoppen mit Remove ab.
+/// - Nach der Tipp-Pause fragt Base die Anbieter in der Reihenfolge der
+///   Anmeldung: Prepare im Hauptthread (Puffer an den Server o. Ä.), dann die
+///   gelieferte Arbeit im Hintergrund; der erste Vorschlag gewinnt.
+/// - Accepted und Rejected kommen im Hauptthread, wenn der Block ganz
+///   geschrieben bzw. mit Esc verworfen ist.
+/// - Remove ist das Ende des Anbieters (Regel 3, #1922): Base verwirft seinen
+///   sichtbaren Vorschlag und wartet, bis keine seiner Arbeiten mehr läuft;
+///   danach hält Base keinen Verweis mehr auf ihn oder seine Arbeit. Ein Anbieter
+///   aus einem Modul bricht vorher seine eigenen Anfragen ab.
+/// Nur Interfaces und Records; außer der Arbeit alles im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Foundation.GhostSuggestions;
 
 interface
 
@@ -66,7 +67,9 @@ type
     function Enabled: Boolean;
     /// <summary>Bereitet die Anfrage für AContext vor; nil = kein Vorschlag.</summary>
     function Prepare(const AContext: TAtlasGhostContext): TAtlasGhostWork;
+    /// <summary>Der Benutzer hat den Vorschlag AProposal übernommen.</summary>
     procedure Accepted(const AProposal: TAtlasGhostProposal);
+    /// <summary>Der Benutzer hat den Vorschlag AProposal verworfen.</summary>
     procedure Rejected(const AProposal: TAtlasGhostProposal);
   end;
 

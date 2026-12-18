@@ -1,10 +1,13 @@
-﻿unit Atlas.IDE.Base.Foundation.DebugValues;
-
-// Vertrag zwischen Modulen (Modulregel 6): Das Modul, das den Debugger der IDE kennt (der Debugger), stellt über
-// seinen Scope eine IAtlasDebugValueSource bereit: Werte von Ausdrücken im angehaltenen Prozess für den Hover und
-// den Tooltip der IDE (#891). Base fragt sie bei jedem Aufruf über die Registry und hält keinen Verweis; ohne Modul
-// zeigt der Hover keinen Debugwert. Dazu IAtlasDebugValueDetails mit den Ergänzungen des Debuggers im Hover
-// (#2929) und IAtlasDebugValueLookup, über das Base beide den Editor-Funktionen nennt. Nur Interfaces, kein Code.
+﻿/// <summary>Vertrag zwischen Modulen: Werte von Ausdrücken im angehaltenen Programm und Ergänzungen des
+/// Debuggers.</summary>
+/// <remarks>
+/// Vertrag zwischen Modulen (Modulregel 6): Das Modul, das den Debugger der IDE kennt (der Debugger), stellt über
+/// seinen Scope eine IAtlasDebugValueSource bereit: Werte von Ausdrücken im angehaltenen Prozess für den Hover und
+/// den Tooltip der IDE (#891). Base fragt sie bei jedem Aufruf über die Registry und hält keinen Verweis; ohne Modul
+/// zeigt der Hover keinen Debugwert. Dazu IAtlasDebugValueDetails mit den Ergänzungen des Debuggers im Hover
+/// (#2929) und IAtlasDebugValueLookup, über das Base beide den Editor-Funktionen nennt. Nur Interfaces, kein Code.
+/// </remarks>
+unit Atlas.IDE.Base.Foundation.DebugValues;
 
 interface
 

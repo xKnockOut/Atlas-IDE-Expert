@@ -1,29 +1,30 @@
-﻿unit Atlas.IDE.Welcome.Shell.Discover;
-
-// Karte „Atlas entdecken“ in der IDE (#757): Quelle der Karte
-// (IAtlasDiscoverSource) und Bereich atlas.discover der Willkommensseite.
-// - Tipps aus tips.json im Installationsordner, Zählung und Zustand aus der
-//   gemeinsamen Zählung TAtlasIdeCommandUsage (#600): usage.json und der
-//   Abschnitt "discover" von shortcut-tips.json (gesperrte Tipps, zuletzt
-//   gezeigter).
-// - Je IDE-Start legt die erste Anfrage die Reihenfolge fest
-//   (TAtlasDiscover.Order): noch nie benutzte zuerst, dann die am längsten
-//   nicht benutzten; mit tips.usageTracking aus der Reihe nach. Der zuletzt
-//   gezeigte Tipp wird gemerkt, der nächste Start beginnt danach.
-// - Eingeschaltet heißt: Einstellung des Tipps an (Registry-Name wie bei den
-//   Schnellschaltern, #227; eine Auswahl wie WelcomePageWhatsNew gilt außer
-//   bei „off“ als an) und Befehl in der Befehlspalette sichtbar (#502 koppelt
-//   die Befehle an ihre Einstellungen). Atlas-Tasten ohne Befehl der Palette
-//   (Befehlspalette, Vervollständigung, Parameter-Hint) gelten als Befehl mit
-//   der Taste aus den Einstellungen. Abgeschaltete Funktionen kommen nie, auch
-//   nicht nach „Nächster Tipp“.
-// - „Ausprobieren“: Beispieldatei an der Stelle aus tips.json öffnen (mit
-//   Hinweis auf das Kürzel in der Meldungsansicht), sonst den Befehl aus
-//   "try" bzw. "command" über die Befehlspalette ausführen (zählt dann als
-//   Aufruf); der Tipp zur Befehlspalette öffnet sie.
-// - „Nicht mehr zeigen“ sperrt den Tipp dauerhaft und speichert sofort.
-// - welcomePage.discover aus: kein Bereich, keine Auswahl.
-// Protokoll anonym: nur Zahlen, keine Befehle, keine Pfade.
+﻿/// <summary>Karte „Atlas entdecken“ in der IDE: Quelle der Karte und Bereich atlas.discover.</summary>
+/// <remarks>
+/// Karte „Atlas entdecken“ in der IDE (#757): Quelle der Karte
+/// (IAtlasDiscoverSource) und Bereich atlas.discover der Willkommensseite.
+/// - Tipps aus tips.json im Installationsordner, Zählung und Zustand aus der
+///   gemeinsamen Zählung TAtlasIdeCommandUsage (#600): usage.json und der
+///   Abschnitt "discover" von shortcut-tips.json (gesperrte Tipps, zuletzt
+///   gezeigter).
+/// - Je IDE-Start legt die erste Anfrage die Reihenfolge fest
+///   (TAtlasDiscover.Order): noch nie benutzte zuerst, dann die am längsten
+///   nicht benutzten; mit tips.usageTracking aus der Reihe nach. Der zuletzt
+///   gezeigte Tipp wird gemerkt, der nächste Start beginnt danach.
+/// - Eingeschaltet heißt: Einstellung des Tipps an (Registry-Name wie bei den
+///   Schnellschaltern, #227; eine Auswahl wie WelcomePageWhatsNew gilt außer
+///   bei „off“ als an) und Befehl in der Befehlspalette sichtbar (#502 koppelt
+///   die Befehle an ihre Einstellungen). Atlas-Tasten ohne Befehl der Palette
+///   (Befehlspalette, Vervollständigung, Parameter-Hint) gelten als Befehl mit
+///   der Taste aus den Einstellungen. Abgeschaltete Funktionen kommen nie, auch
+///   nicht nach „Nächster Tipp“.
+/// - „Ausprobieren“: Beispieldatei an der Stelle aus tips.json öffnen (mit
+///   Hinweis auf das Kürzel in der Meldungsansicht), sonst den Befehl aus
+///   "try" bzw. "command" über die Befehlspalette ausführen (zählt dann als
+///   Aufruf); der Tipp zur Befehlspalette öffnet sie.
+/// - „Nicht mehr zeigen“ sperrt den Tipp dauerhaft und speichert sofort.
+/// - welcomePage.discover aus: kein Bereich, keine Auswahl.
+/// Protokoll anonym: nur Zahlen, keine Befehle, keine Pfade.</remarks>
+unit Atlas.IDE.Welcome.Shell.Discover;
 
 interface
 
@@ -61,21 +62,29 @@ type
     function Commands: TArray<TAtlasCommand>;
     /// <summary>„Ausprobieren“ für ATip: Beispiel öffnen, sonst den Befehl über die Palette ausführen.</summary>
     procedure TryFound(const ATip: TAtlasTip);
+    /// <summary>Lässt Sichtbarkeit und Inhalt der Karte neu bestimmen.</summary>
     procedure Changed;
+    /// <summary>Alle Tipps aus tips.json; leer ohne Zählung.</summary>
     function Tips: TAtlasTips;
+    /// <summary>Nutzungszählung an und verfügbar?</summary>
     function Tracking: Boolean;
+    /// <summary>Befehl AId der Palette oder Atlas-Taste aus den Einstellungen; False ohne.</summary>
     function FindCommand(const AId: string; out ACommand: TAtlasCommand): Boolean;
     /// <summary>„Ausprobieren“ kann AId ausführen: Befehl der Palette oder die Befehlspalette selbst.</summary>
     function CanRun(const AId: string): Boolean;
+    /// <summary>Ist die Funktion des Tipps ATip eingeschaltet und ihr Befehl vorhanden?</summary>
     function IsEnabled(const ATip: TAtlasTip): Boolean;
     /// <summary>Kennungen der Tipps, die gerade in Frage kommen (eingeschaltet, nicht gesperrt).</summary>
     function AllowedIds: TArray<string>;
+    /// <summary>Legt beim ersten Bedarf je IDE-Start die Reihenfolge der Tipps fest.</summary>
     procedure EnsureQueue;
+    /// <summary>Liest gesperrte und zuletzt gezeigte Tipps aus der Zählung.</summary>
     procedure LoadState;
     /// <summary>Zustand in shortcut-tips.json; ANow = sofort speichern.</summary>
     procedure StoreState(ANow: Boolean);
     /// <summary>Den zu zeigenden Tipp bestimmen und als zuletzt gezeigt merken; '' ohne.</summary>
     function Current: string;
+    /// <summary>Pfad der Beispieldatei des Tipps ATip; leer, wenn es sie nicht gibt.</summary>
     function SamplePath(const ATip: TAtlasTip): string;
   public
     /// <summary>ACommands: sichtbare Atlas-Befehle der Palette mit Taste; ARun: Befehl ausführen;
@@ -89,6 +98,7 @@ type
     procedure Stop;
     /// <summary>Nach geänderten Einstellungen: Auswahl und Karte neu (die Reihenfolge des Starts bleibt).</summary>
     procedure Refresh;
+    /// <summary>Anmeldung des Bereichs „Atlas entdecken“ mit Titel, Spalte und Schalter.</summary>
     function Section: TAtlasWelcomeSection;
     /// <summary>Gibt es gerade einen Tipp (welcomePage.discover an, eingeschaltete Funktion, nicht gesperrt)?
     /// </summary>
@@ -100,9 +110,13 @@ type
     /// Befehlspalette diese öffnen.</summary>
     class procedure TryCommand(AId: string); static;
     { IAtlasDiscoverSource }
+    /// <inheritdoc/>
     function Card(out ACard: TAtlasDiscoverCard): Boolean;
+    /// <inheritdoc/>
     procedure TryTip(const AId: string);
+    /// <inheritdoc/>
     procedure NextTip(const AId: string);
+    /// <inheritdoc/>
     procedure BlockTip(const AId: string);
   end;
 

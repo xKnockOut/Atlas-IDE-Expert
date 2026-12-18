@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Welcome.Page.QuickActionRuns;
-
-// Stand der Schnellaktionen je Projekt in dieser Sitzung (#764), ohne VCL und
-// Open Tools API: letzter Stand je Projekt (läuft seit, Ergebnis, Grund),
-// laufende Testläufe (Testprojekt → Projekt der Zeile) und gestartete
-// Projektaufgaben (#900). Die Schlüssel bildet die Funktion des Konstruktors
-// (in der IDE der normierte Pfad); Testläufe merken sich die Zeile, wie sie
-// übergeben wurde. Nur im Hauptthread.
+﻿/// <summary>Stand der Schnellaktionen je Projekt in dieser Sitzung, dazu laufende Testläufe und
+/// Projektaufgaben.</summary>
+/// <remarks>
+/// Stand der Schnellaktionen je Projekt in dieser Sitzung (#764), ohne VCL und
+/// Open Tools API: letzter Stand je Projekt (läuft seit, Ergebnis, Grund),
+/// laufende Testläufe (Testprojekt → Projekt der Zeile) und gestartete
+/// Projektaufgaben (#900). Die Schlüssel bildet die Funktion des Konstruktors
+/// (in der IDE der normierte Pfad); Testläufe merken sich die Zeile, wie sie
+/// übergeben wurde. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Welcome.Page.QuickActionRuns;
 
 interface
 
@@ -28,10 +30,12 @@ type
     /// <summary>Schlüssel des Projekts → Name der gestarteten Projektaufgabe.</summary>
     FTasks: TDictionary<string, string>;
   public
+    /// <summary>Leere Stände; AKeyOf bildet den Schlüssel eines Projekts.</summary>
     constructor Create(const AKeyOf: TAtlasQuickActionKeyOf);
     destructor Destroy; override;
     /// <summary>Stand von AProject; ohne Aktion Idle.</summary>
     function State(const AProject: string): TAtlasQuickActionState;
+    /// <summary>Setzt den Stand von AProject auf AState.</summary>
     procedure SetState(const AProject: string; const AState: TAtlasQuickActionState);
     /// <summary>Aktion AAction von AProject endet mit APhase und ADetail (Zeitpunkt des Starts bleibt).</summary>
     procedure Finish(const AProject: string; AAction: TAtlasQuickAction; APhase: TAtlasQuickActionPhase;

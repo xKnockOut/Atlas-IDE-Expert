@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Search.Query.Hosting.Window;
-
-// Andockbares Fenster „Atlas-Abfrage“ (#1351): verankerbar wie die
-// Lesezeichen (#622) über INTAServices.CreateDockableForm, Inhalt
-// TAtlasCodeQueryFrame, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel.
-// OnFrame meldet einen neuen Frame, damit TAtlasIdeCodeQuery ihn verdrahtet.
-// Beim ersten Öffnen schwebt das Fenster; danach stellt die IDE die Lage aus
-// ihrem Desktop wieder her.
+﻿/// <summary>Andockbares Fenster „Atlas-Abfrage“ mit IDE-Thema.</summary>
+/// <remarks>
+/// Andockbares Fenster „Atlas-Abfrage“ (#1351): verankerbar wie die
+/// Lesezeichen (#622) über INTAServices.CreateDockableForm, Inhalt
+/// TAtlasCodeQueryFrame, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel.
+/// OnFrame meldet einen neuen Frame, damit TAtlasIdeCodeQuery ihn verdrahtet.
+/// Beim ersten Öffnen schwebt das Fenster; danach stellt die IDE die Lage aus
+/// ihrem Desktop wieder her.</remarks>
+unit Atlas.IDE.Search.Query.Hosting.Window;
 
 interface
 
@@ -25,12 +26,16 @@ type
     class function Show: TAtlasCodeQueryFrame; static;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
     class function ExistingFrame: TAtlasCodeQueryFrame; static;
+    /// <summary>Ist das Fenster gerade sichtbar?</summary>
     class function Visible: Boolean; static;
+    /// <summary>Blendet das Fenster aus, falls es eines gibt.</summary>
     class procedure Hide; static;
+    /// <summary>Gibt dem Inhalt und dem Symbol des Fensters das aktuelle Thema.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
     /// (#879).</summary>
     class procedure Prepare; static;
+    /// <summary>Gibt das Fenster frei und vergisst OnFrame.</summary>
     class procedure Release; static;
   end;
 

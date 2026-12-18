@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Editor.Shell.SettingsSection.Completion;
-
-// Reiter „Vervollständigung“ des Moduls Editor im Optionsdialog: Zeilen und Breite der Liste, Detailpanel,
-// Filter-Chips, Lernen, Listenmodus (#497), Vorschau, gelernte Vorschläge (#1890), „Verlauf zurücksetzen“ (#418)
-// und angeheftete Favoriten (#458) mit Liste. Die Einstellungen liest nur die Vervollständigung des Moduls; fehlt
-// das Modul, fehlt der Reiter, die Werte bleiben gespeichert (#1455).
-// Listenbreiten (completion.listWidth, .panelWidth) zieht man an der Liste selbst; der Reiter setzt sie nur auf
-// „automatisch“ bzw. zurück. Favoriten und Verlauf liegen in Dateien neben den Einstellungen und wirken sofort,
-// nicht erst mit OK.
+﻿/// <summary>Reiter „Vervollständigung“ des Moduls Editor im Optionsdialog.</summary>
+/// <remarks>
+/// Reiter „Vervollständigung“ des Moduls Editor im Optionsdialog: Zeilen und Breite der Liste, Detailpanel,
+/// Filter-Chips, Lernen, Listenmodus (#497), Vorschau, gelernte Vorschläge (#1890), „Verlauf zurücksetzen“ (#418)
+/// und angeheftete Favoriten (#458) mit Liste. Die Einstellungen liest nur die Vervollständigung des Moduls; fehlt
+/// das Modul, fehlt der Reiter, die Werte bleiben gespeichert (#1455).
+/// Listenbreiten (completion.listWidth, .panelWidth) zieht man an der Liste selbst; der Reiter setzt sie nur auf
+/// „automatisch“ bzw. zurück. Favoriten und Verlauf liegen in Dateien neben den Einstellungen und wirken sofort,
+/// nicht erst mit OK.</remarks>
+unit Atlas.IDE.Editor.Shell.SettingsSection.Completion;
 
 interface
 
@@ -33,7 +34,9 @@ type
     FKeys: TArray<string>;
     FOnFavorites: TFunc<TArray<TAtlasFavorite>>;
     FOnRemove: TProc<TArray<string>>;
+    /// <summary>Gewählte Favoriten entfernen.</summary>
     procedure RemoveClick(Sender: TObject);
+    /// <summary>Alle Favoriten entfernen.</summary>
     procedure RemoveAllClick(Sender: TObject);
   public
     /// <summary>Favoriten aus TAtlasIdeFavorites; Tests ersetzen OnFavorites und OnRemove.</summary>
@@ -51,7 +54,9 @@ type
     property OnRemove: TProc<TArray<string>> read FOnRemove write FOnRemove;
     /// <summary>Zum Testen.</summary>
     property List: TListBox read FList;
+    /// <summary>Knopf „Entfernen“.</summary>
     property Remove: TButton read FRemove;
+    /// <summary>Knopf „Alle entfernen“.</summary>
     property RemoveAll: TButton read FRemoveAll;
   end;
 
@@ -78,14 +83,25 @@ type
     FListWidth: Integer;
     FPanelWidth: Integer;
     FOnResetHistory: TProc;
+    /// <summary>Pfeile neben der Zahl der Zeilen; das Feld bleibt an completion.visibleRows gebunden.</summary>
     procedure AddRowsUpDown;
+    /// <summary>Liste: Zeilen, Breite, Detailpanel, Filter-Chips, Lernen, Favoriten, Listenmodus und
+    /// Vorschau.</summary>
     procedure BuildList;
+    /// <summary>Gelernte Vorschläge: Schalter, Pause, Mindestanteil und Mindestzahl.</summary>
     procedure BuildSuggestions;
+    /// <summary>Knöpfe „Verlauf zurücksetzen“ und „Breiten zurücksetzen“.</summary>
     procedure BuildButtons;
+    /// <summary>Liste der Favoriten unter ihrer Überschrift.</summary>
     procedure BuildFavorites;
+    /// <summary>„Automatische Breite“ umgeschaltet: gezogene Breite vergessen bzw. die letzte oder die Vorgabe
+    /// nehmen.</summary>
     procedure AutoWidthClick(Sender: TObject);
+    /// <summary>„Verlauf zurücksetzen“: Verlauf löschen und den Knopf sperren.</summary>
     procedure ResetHistoryClick(Sender: TObject);
+    /// <summary>„Breiten zurücksetzen“: Vorgaben für Liste und Detailpanel.</summary>
     procedure ResetWidthsClick(Sender: TObject);
+    /// <summary>Häkchen „Automatische Breite“ nach der Breite setzen, ohne den Klick auszulösen.</summary>
     procedure ShowAutoWidth;
   protected
     procedure BuildRows; override;
@@ -105,11 +121,17 @@ type
     property OnResetHistory: TProc read FOnResetHistory write FOnResetHistory;
     /// <summary>Zum Testen.</summary>
     property AutoWidth: TCheckBox read FAutoWidth;
+    /// <summary>Häkchen für Favoriten.</summary>
     property FavoritesCheck: TCheckBox read FFavorites;
+    /// <summary>Knopf „Verlauf zurücksetzen“.</summary>
     property ResetHistoryButton: TButton read FResetHistory;
+    /// <summary>Auswahl des Listenmodus.</summary>
     property ListModeChoice: TAtlasChoiceBox read FListMode;
+    /// <summary>Auswahl des Bereichs des Listenmodus.</summary>
     property ListScopeChoice: TAtlasChoiceBox read FListScope;
+    /// <summary>Breite der Liste; 0 = automatisch.</summary>
     property ListWidth: Integer read FListWidth;
+    /// <summary>Breite des Detailpanels.</summary>
     property PanelWidth: Integer read FPanelWidth;
   end;
 

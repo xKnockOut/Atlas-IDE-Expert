@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Editor.Refactoring.ReorderMemberAction;
-
-// Mitglied in seiner Klasse umordnen (#2373), aus der Gliederung per Ziehen
-// oder Strg+Alt+↑/↓: Atlas schickt die offenen Puffer und holt die Änderung
-// (atlas.server.reorderMember) mit editor.methodPlacement für den Rumpf.
-// Wechselt die Sichtbarkeit, kommt vorher die Vorschau wie beim Umbenennen,
-// weil sich die Schnittstelle ändert; sonst wird direkt übernommen (ein
-// Rückgängig-Schritt). Liegt das Ziel in einem Vorfahr bzw. Nachfahr, öffnet
-// sich „Mitglied verschieben“ (#675) mit dem Mitglied angehakt. Was der Server
-// ablehnt (anderer Typ, geteilte Zeile, schon dort), steht mit Grund in der
-// Meldungsansicht. Nur im Hauptthread.
+﻿/// <summary>Mitglied in seiner Klasse umordnen, aus der Gliederung per Ziehen oder Strg+Alt+↑/↓.</summary>
+/// <remarks>
+/// Mitglied in seiner Klasse umordnen (#2373), aus der Gliederung per Ziehen
+/// oder Strg+Alt+↑/↓: Atlas schickt die offenen Puffer und holt die Änderung
+/// (atlas.server.reorderMember) mit editor.methodPlacement für den Rumpf.
+/// Wechselt die Sichtbarkeit, kommt vorher die Vorschau wie beim Umbenennen,
+/// weil sich die Schnittstelle ändert; sonst wird direkt übernommen (ein
+/// Rückgängig-Schritt). Liegt das Ziel in einem Vorfahr bzw. Nachfahr, öffnet
+/// sich „Mitglied verschieben“ (#675) mit dem Mitglied angehakt. Was der Server
+/// ablehnt (anderer Typ, geteilte Zeile, schon dort), steht mit Grund in der
+/// Meldungsansicht. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Refactoring.ReorderMemberAction;
 
 interface
 

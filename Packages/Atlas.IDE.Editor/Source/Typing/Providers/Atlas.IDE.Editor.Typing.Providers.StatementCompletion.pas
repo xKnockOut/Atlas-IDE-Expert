@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.Typing.Providers.StatementCompletion;
-
-// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.StatementCompletion als IAtlasStatementCompletionRules für den
-// Editorteil bereit (#697); die Composition reicht sie beim Anmelden an
-// Atlas.IDE.Editor.Typing.Hosting.StatementCompletion.
+﻿/// <summary>Stellt die Rechnungen von „Anweisung vervollständigen“ als IAtlasStatementCompletionRules bereit.</summary>
+/// <remarks>
+/// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.StatementCompletion als IAtlasStatementCompletionRules für den
+/// Editorteil bereit (#697); die Composition reicht sie beim Anmelden an
+/// Atlas.IDE.Editor.Typing.Hosting.StatementCompletion.</remarks>
+unit Atlas.IDE.Editor.Typing.Providers.StatementCompletion;
 
 interface
 
@@ -13,10 +14,14 @@ uses
 type
   TAtlasStatementCompletionRules = class(TInterfacedObject, IAtlasStatementCompletionRules)
   public
+    /// <inheritdoc/>
     function Complete(const AText: string; ALine: Integer; const AOptions: TAtlasStatementOptions;
       out AEdit: TAtlasStatementEdit): Boolean;
+    /// <inheritdoc/>
     function NeedsTryKind(const AText: string; ALine: Integer): Boolean;
+    /// <inheritdoc/>
     function Apply(const ALines: TArray<string>; const AEdit: TAtlasStatementEdit): TArray<string>;
+    /// <inheritdoc/>
     function AfterCaseBranches(var ALines: TArray<string>; var ACursorLine, ACursorCharacter: Integer): Boolean;
     /// <summary>Neue Instanz als Vertrag.</summary>
     class function New: IAtlasStatementCompletionRules; static;

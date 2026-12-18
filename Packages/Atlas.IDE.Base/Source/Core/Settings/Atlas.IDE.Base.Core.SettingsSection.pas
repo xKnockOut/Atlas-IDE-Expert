@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Base.Core.SettingsSection;
-
-// Grundlage für Abschnitte der Module im Optionsdialog (#1455): TAtlasSettingsSection
-// setzt IAtlasSettingsSection mit leeren Vorgaben um und reicht die Bausteine der Seite typisiert weiter
-// (Schalter, Zahl, Text, Tastenkürzel, Auswahl, eigene Elemente). Ein Modul leitet je Reiter eine Klasse ab,
-// überschreibt OwnerId, AreaId und BuildRows und, wenn es eigene Elemente hat, Load und Save.
-// TAtlasSettingsSectionFactory ist der Anbieter dazu: Er legt für jede Optionsseite einen neuen Abschnitt der
-// Klasse an. Die Elemente gehören der Seite; nach Close greift der Abschnitt nicht mehr auf sie zu.
+﻿/// <summary>Grundlage für Abschnitte der Module im Optionsdialog mit leeren Vorgaben und typisierten
+/// Bausteinen.</summary>
+/// <remarks>
+/// Grundlage für Abschnitte der Module im Optionsdialog (#1455): TAtlasSettingsSection
+/// setzt IAtlasSettingsSection mit leeren Vorgaben um und reicht die Bausteine der Seite typisiert weiter
+/// (Schalter, Zahl, Text, Tastenkürzel, Auswahl, eigene Elemente). Ein Modul leitet je Reiter eine Klasse ab,
+/// überschreibt OwnerId, AreaId und BuildRows und, wenn es eigene Elemente hat, Load und Save.
+/// TAtlasSettingsSectionFactory ist der Anbieter dazu: Er legt für jede Optionsseite einen neuen Abschnitt der
+/// Klasse an. Die Elemente gehören der Seite; nach Close greift der Abschnitt nicht mehr auf sie zu.</remarks>
+unit Atlas.IDE.Base.Core.SettingsSection;
 
 interface
 
@@ -24,33 +26,56 @@ type
   protected
     /// <summary>Elemente des Abschnitts über die Bausteine unten anlegen; Host ist gesetzt.</summary>
     procedure BuildRows; virtual; abstract;
+    /// <summary>Zwischenüberschrift ACaption.</summary>
     procedure Title(const ACaption: string);
+    /// <summary>Schalter für die Einstellung AKey mit Beschriftung ACaption.</summary>
     function Switch(const AKey, ACaption: string): TCheckBox;
     /// <summary>Schalter des Moduls mit der Beschriftung aus dem Katalog.</summary>
     function ModuleSwitch(const AKey: string): TCheckBox;
+    /// <summary>Zahlenfeld für die Einstellung AKey.</summary>
     function Number(const AKey, ACaption: string): TEdit;
+    /// <summary>Textfeld für die Einstellung AKey.</summary>
     function Line(const AKey, ACaption: string): TEdit;
+    /// <summary>Feld für ein Tastenkürzel der Einstellung AKey.</summary>
     function Key(const AKey, ACaption: string): TEdit;
+    /// <summary>Auswahl für die Einstellung AKey mit den Texten ACaptions und den Werten AValues.</summary>
     function Choice(const AKey, ACaption: string; const ACaptions, AValues: TArray<string>): TAtlasChoiceBox;
+    /// <summary>Haken, den der Abschnitt selbst liest und schreibt; nach AKeys richten sich Punkt, Zurücksetzen und
+    /// Sperre.</summary>
     function OwnCheck(const ACaption: string; const AKeys: TArray<string>): TCheckBox;
+    /// <summary>Zahlenfeld, das der Abschnitt selbst liest und schreibt; AKeys wie bei OwnCheck.</summary>
     function OwnNumber(const ACaption: string; const AKeys: TArray<string>): TEdit;
+    /// <summary>Textfeld, das der Abschnitt selbst liest und schreibt; AKeys wie bei OwnCheck.</summary>
     function OwnText(const ACaption: string; const AKeys: TArray<string>): TEdit;
+    /// <summary>Auswahl, die der Abschnitt selbst liest und schreibt; ACaptions sind die Texte, AKeys wie bei
+    /// OwnCheck.</summary>
     function OwnChoice(const ACaption: string; const ACaptions, AKeys: TArray<string>): TAtlasChoiceBox;
+    /// <summary>Gastgeber der Seite, gesetzt ab Build.</summary>
     property Host: IAtlasSettingsSectionHost read FHost;
   public
+    /// <summary>Abschnitt ohne Gastgeber.</summary>
     constructor Create; virtual;
     /// <summary>Meldet in der Composition eines Moduls über AScope eine Fabrik dieser Klasse an: je Optionsseite
     /// ein neuer Abschnitt, bis zum Abmelden des Moduls.</summary>
     class procedure ProvideIn(const AScope: IAtlasModuleScope);
     { IAtlasSettingsSection }
+    /// <inheritdoc/>
     function OwnerId: string; virtual; abstract;
+    /// <inheritdoc/>
     function AreaId: string; virtual; abstract;
+    /// <inheritdoc/>
     procedure Build(const AHost: IAtlasSettingsSectionHost);
+    /// <inheritdoc/>
     procedure Load(const AValues: IAtlasSettingsValues); virtual;
+    /// <inheritdoc/>
     procedure Save(const AValues: IAtlasSettingsValues); virtual;
+    /// <inheritdoc/>
     procedure WindowReady; virtual;
+    /// <inheritdoc/>
     function Show(const AKey, AArgument: string): Boolean; virtual;
+    /// <inheritdoc/>
     procedure Close; virtual;
+    /// <summary>True nach Close; danach baut der Abschnitt nichts mehr.</summary>
     property Closed: Boolean read FClosed;
   end;
 
@@ -62,7 +87,9 @@ type
   private
     FSectionClass: TAtlasSettingsSectionClass;
   public
+    /// <summary>Fabrik, die Abschnitte der Klasse ASectionClass anlegt.</summary>
     constructor Create(ASectionClass: TAtlasSettingsSectionClass);
+    /// <inheritdoc/>
     function CreateSection: IAtlasSettingsSection;
   end;
 

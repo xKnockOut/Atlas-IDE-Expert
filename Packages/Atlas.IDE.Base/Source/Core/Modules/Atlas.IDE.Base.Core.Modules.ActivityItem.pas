@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Base.Core.Modules.ActivityItem;
-
-// Eintrag einer Aktivitätsleiste (#3055) aus Methodenreferenzen: Base und Module bauen damit ihre IAtlasActivityItem
-// (Fenster „Atlas-Prüfung“, Gliederung, Suche, Tests …), ohne je Fenster eine eigene Klasse. Die Composition des
-// Moduls setzt die Teile und meldet den Eintrag über ihren Scope an; nach dem Abmelden ruft die Leiste nichts mehr
-// (Modulregel 3). Fehlt eine Referenz, gilt das Fenster als ausgeblendet, hat keinen Zähler bzw. der Aufruf tut
-// nichts. Newable. Nur im Hauptthread.
+﻿/// <summary>Eintrag einer Aktivitätsleiste aus Methodenreferenzen, ohne eigene Klasse je Fenster.</summary>
+/// <remarks>
+/// Eintrag einer Aktivitätsleiste (#3055) aus Methodenreferenzen: Base und Module bauen damit ihre IAtlasActivityItem
+/// (Fenster „Atlas-Prüfung“, Gliederung, Suche, Tests …), ohne je Fenster eine eigene Klasse. Die Composition des
+/// Moduls setzt die Teile und meldet den Eintrag über ihren Scope an; nach dem Abmelden ruft die Leiste nichts mehr
+/// (Modulregel 3). Fehlt eine Referenz, gilt das Fenster als ausgeblendet, hat keinen Zähler bzw. der Aufruf tut
+/// nichts. Newable. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Core.Modules.ActivityItem;
 
 interface
 
@@ -28,12 +29,19 @@ type
   private
     FParts: TAtlasActivityItemParts;
   public
+    /// <summary>Eintrag aus den Teilen AParts; fehlende Teile wirken nicht.</summary>
     constructor Create(const AParts: TAtlasActivityItemParts);
+    /// <inheritdoc/>
     function Info: TAtlasActivityItemInfo;
+    /// <inheritdoc/>
     function IsShown: Boolean;
+    /// <inheritdoc/>
     procedure Show;
+    /// <inheritdoc/>
     procedure Hide;
+    /// <inheritdoc/>
     procedure DockTo(ASide: TAtlasActivitySide);
+    /// <inheritdoc/>
     function Badge: Integer;
     /// <summary>Info mit Kennung, Text, Glyph, Vorgabe-Seite und Reihenfolge, ohne Tastenkürzel.</summary>
     class function NewInfo(const AId, ACaption: string; AGlyph: Integer; ASide: TAtlasActivitySide;

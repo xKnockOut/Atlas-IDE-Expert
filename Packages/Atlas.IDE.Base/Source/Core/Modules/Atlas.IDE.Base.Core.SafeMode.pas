@@ -1,29 +1,31 @@
-﻿unit Atlas.IDE.Base.Core.SafeMode;
-
-// Abgesicherter Start nach einem Absturz (#722), Teil ohne Windows und ohne
-// Open Tools API:
-// - Startmarke: Beim Laden schreibt Atlas je IDE-Prozess eine Marke „Sitzung
-//   läuft“ (Prozess, Atlas-Version, Startzeit, aktive Funktionen, Fehler je
-//   Feature aus #493) und löscht sie beim sauberen Beenden. Eine Marke, deren
-//   Prozess nicht mehr läuft, heißt: Die Sitzung ist abgestürzt.
-// - Zustand zwischen den Sitzungen: Anzahl der Abstürze hintereinander, Zeit
-//   des letzten und Marke der abgestürzten Sitzung (für „Details“).
-// - Ein langsamer Start ist kein Absturz: Er schaltet beim
-//   nächsten Start nichts ab. Atlas misst stattdessen seine Startanteile
-//   (TAtlasStartTimes) und nennt sie, damit sich die Ursache beheben lässt.
-// - Entscheidung beim Start: Umschalt/Strg beim Laden, Kommandozeile
-//   -AtlasSafeMode oder ATLAS_SAFE_MODE=1 → nur Einstellungsseite und
-//   Statusfeld (Minimal); zwei Abstürze innerhalb von RepeatWindowMinutes →
-//   abgesichert ohne Rückfrage; ein Absturz → abgesichert, bis die Rückfrage
-//   beantwortet ist; sonst normal.
-// - Abgesichert heißt: alle Schnellschalter (#604) für diese Sitzung aus;
-//   Suggest nennt, womit man beim Wiedereinschalten anfängt (zuletzt
-//   geänderte Einstellungen, dann Funktionen mit Fehlern).
-// - Sitzungen ohne Marke: Ein Prozess mit ATLAS_NO_SESSION_MARKER=1 (z. B.
-//   die Bau-IDE von Tools/Build-Ide.ps1, die abgewürgt werden darf) schreibt keine Marke,
-//   wertet keine fremden aus und lässt den Zustand unberührt
-//   (TAtlasSessionBook). Sonst zählte jede abgewürgte Bau-IDE als Absturz
-//   und brachte die nächste echte Sitzung in Stufe Safe.
+﻿/// <summary>Abgesicherter Start nach einem Absturz, ohne Windows und Open Tools API: Marken, Zustand und
+/// Entscheidung.</summary>
+/// <remarks>
+/// Abgesicherter Start nach einem Absturz (#722), Teil ohne Windows und ohne
+/// Open Tools API:
+/// - Startmarke: Beim Laden schreibt Atlas je IDE-Prozess eine Marke „Sitzung
+///   läuft“ (Prozess, Atlas-Version, Startzeit, aktive Funktionen, Fehler je
+///   Feature aus #493) und löscht sie beim sauberen Beenden. Eine Marke, deren
+///   Prozess nicht mehr läuft, heißt: Die Sitzung ist abgestürzt.
+/// - Zustand zwischen den Sitzungen: Anzahl der Abstürze hintereinander, Zeit
+///   des letzten und Marke der abgestürzten Sitzung (für „Details“).
+/// - Ein langsamer Start ist kein Absturz: Er schaltet beim
+///   nächsten Start nichts ab. Atlas misst stattdessen seine Startanteile
+///   (TAtlasStartTimes) und nennt sie, damit sich die Ursache beheben lässt.
+/// - Entscheidung beim Start: Umschalt/Strg beim Laden, Kommandozeile
+///   -AtlasSafeMode oder ATLAS_SAFE_MODE=1 → nur Einstellungsseite und
+///   Statusfeld (Minimal); zwei Abstürze innerhalb von RepeatWindowMinutes →
+///   abgesichert ohne Rückfrage; ein Absturz → abgesichert, bis die Rückfrage
+///   beantwortet ist; sonst normal.
+/// - Abgesichert heißt: alle Schnellschalter (#604) für diese Sitzung aus;
+///   Suggest nennt, womit man beim Wiedereinschalten anfängt (zuletzt
+///   geänderte Einstellungen, dann Funktionen mit Fehlern).
+/// - Sitzungen ohne Marke: Ein Prozess mit ATLAS_NO_SESSION_MARKER=1 (z. B.
+///   die Bau-IDE von Tools/Build-Ide.ps1, die abgewürgt werden darf) schreibt keine Marke,
+///   wertet keine fremden aus und lässt den Zustand unberührt
+///   (TAtlasSessionBook). Sonst zählte jede abgewürgte Bau-IDE als Absturz
+///   und brachte die nächste echte Sitzung in Stufe Safe.</remarks>
+unit Atlas.IDE.Base.Core.SafeMode;
 
 interface
 
@@ -55,10 +57,14 @@ type
     Features: TArray<string>;
     /// <summary>Fehler je Feature (#493) in dieser Sitzung.</summary>
     Failures: TArray<TPair<string, Integer>>;
+    /// <summary>Marke für den Prozess AProcessId mit Version AVersion und Startzeit AStartedAt.</summary>
     class function Create(AProcessId: Cardinal; const AVersion: string; AStartedAt: TDateTime): TAtlasSessionMarker;
       static;
+    /// <summary>Zählt einen Fehler des Features AFeature.</summary>
     procedure AddFailure(const AFeature: string);
+    /// <summary>Zahl der Fehler des Features AFeature; 0 ohne.</summary>
     function FailureCount(const AFeature: string): Integer;
+    /// <summary>Marke als JSON-Text.</summary>
     function ToJson: string;
     /// <summary>False bei ungültigem Text.</summary>
     class function FromJson(const AText: string; out AMarker: TAtlasSessionMarker): Boolean; static;
@@ -68,6 +74,8 @@ type
     AskAfterCrash: Boolean;
     AutoAfterRepeatedCrash: Boolean;
     StartupKey: TAtlasStartupKey;
+    /// <summary>Optionen: nach Absturz fragen (AAsk), nach wiederholtem Absturz selbst entscheiden (AAuto), Starttaste
+    /// AKey.</summary>
     class function Create(AAsk, AAuto: Boolean; AKey: TAtlasStartupKey): TAtlasSafeOptions; static;
   end;
 
@@ -79,7 +87,9 @@ type
     LastCrashAt: TDateTime;
     /// <summary>Marke der zuletzt abgestürzten Sitzung als JSON; '' ohne.</summary>
     CrashedMarker: string;
+    /// <summary>Zustand als JSON-Text.</summary>
     function ToJson: string;
+    /// <summary>Zustand aus dem JSON-Text AText; Vorgabe bei leerem oder ungültigem Text.</summary>
     class function FromJson(const AText: string): TAtlasSafeState; static;
   end;
 
@@ -116,6 +126,7 @@ type
     class function IsSwitchOn(const AEnvironment: string): Boolean; static;
     /// <summary>Taste aus safeMode.startupKey ("shift", "ctrl", "none").</summary>
     class function KeyOf(const AText: string): TAtlasStartupKey; static;
+    /// <summary>Name der Starttaste AKey für die Einstellungen, etwa „ctrl“.</summary>
     class function KeyText(AKey: TAtlasStartupKey): string; static;
     /// <summary>Text der Details: Version, Start, Ladezeit, aktive Funktionen, Fehler je Feature.</summary>
     class function Details(const AMarker: TAtlasSessionMarker): TArray<string>; static;
@@ -134,15 +145,21 @@ type
   /// ein Absturz mitten im Schreiben keine halbe Marke hinterlässt.</summary>
   TAtlasSessionFiles = class
   public
+    /// <summary>Datei der Marke des Prozesses AProcessId im Ordner AFolder.</summary>
     class function MarkerFile(const AFolder: string; AProcessId: Cardinal): string; static;
+    /// <summary>Datei des Zustands im Ordner AFolder.</summary>
     class function StateFile(const AFolder: string): string; static;
+    /// <summary>Schreibt die Marke AMarker in den Ordner AFolder.</summary>
     class procedure WriteMarker(const AFolder: string; const AMarker: TAtlasSessionMarker); static;
+    /// <summary>Löscht die Marke des Prozesses AProcessId, falls da.</summary>
     class procedure DeleteMarker(const AFolder: string; AProcessId: Cardinal); static;
     /// <summary>Marken früherer Sitzungen, deren Prozess nicht mehr läuft; ihre Dateien werden gelöscht.
     /// Die eigene Marke (AOwnProcessId) und Marken laufender IDEs bleiben; unlesbare Marken fallen weg.</summary>
     class function TakeCrashed(const AFolder: string; AOwnProcessId: Cardinal;
       const AAlive: TAtlasProcessAlive): TArray<TAtlasSessionMarker>; static;
+    /// <summary>Liest den Zustand aus dem Ordner AFolder; Vorgabe ohne oder bei unlesbarer Datei.</summary>
     class function ReadState(const AFolder: string): TAtlasSafeState; static;
+    /// <summary>Schreibt den Zustand AState in den Ordner AFolder.</summary>
     class procedure WriteState(const AFolder: string; const AState: TAtlasSafeState); static;
   end;
 
@@ -161,7 +178,9 @@ type
     /// leer.</summary>
     procedure Open(const AAlive: TAtlasProcessAlive; out AState: TAtlasSafeState;
       out ACrashed: TArray<TAtlasSessionMarker>);
+    /// <summary>Schreibt den Zustand AState, wenn Sitzungen verfolgt werden.</summary>
     procedure SaveState(const AState: TAtlasSafeState);
+    /// <summary>Schreibt die Marke AMarker, wenn Sitzungen verfolgt werden.</summary>
     procedure SaveMarker(const AMarker: TAtlasSessionMarker);
     /// <summary>Sauberes Ende: eigene Marke löschen, Absturzzähler zurücksetzen.</summary>
     procedure Close;

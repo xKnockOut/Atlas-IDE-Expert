@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.Header;
-
-// Kopf der Atlas-Willkommensseite (#753): links das Atlas-Symbol G1a (#751,
-// Variante nach dem Hintergrund, bei jedem Zeichnen neu bestimmt, damit ein
-// Themenwechsel ohne Neustart wirkt), daneben die Grußzeile („Guten Abend,
-// Marco“) und darunter Version und Kurzstatus („Atlas 1.0.0 · Server läuft ·
-// 1.284 Units im Index“). Rechts steht das Suchfeld (#760, ShowSearch;
-// welcomePage.search). Ohne Grußzeile (welcomePage.greeting aus) steht
-// „Atlas“ dort.
+﻿/// <summary>Kopf der Atlas-Willkommensseite: Symbol, Grußzeile, Kurzstatus und Suchfeld.</summary>
+/// <remarks>
+/// Kopf der Atlas-Willkommensseite (#753): links das Atlas-Symbol G1a (#751,
+/// Variante nach dem Hintergrund, bei jedem Zeichnen neu bestimmt, damit ein
+/// Themenwechsel ohne Neustart wirkt), daneben die Grußzeile („Guten Abend,
+/// Marco“) und darunter Version und Kurzstatus („Atlas 1.0.0 · Server läuft ·
+/// 1.284 Units im Index“). Rechts steht das Suchfeld (#760, ShowSearch;
+/// welcomePage.search). Ohne Grußzeile (welcomePage.greeting aus) steht
+/// „Atlas“ dort.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.Header;
 
 interface
 
@@ -57,6 +58,7 @@ type
     // ShowInfo lief schon einmal: Danach zählt nur, was sich geändert hat.
     FFilled: Boolean;
     FArranging: Boolean;
+    /// <summary>Ordnet Gruß und Suchfeld an; reicht die Breite nicht, steht das Feld in einer eigenen Zeile.</summary>
     procedure Arrange;
   protected
     procedure Resize; override;
@@ -81,8 +83,11 @@ type
     class function InfoText(const AInfo: TAtlasWelcomeHeaderInfo): string; static;
     /// <summary>Zahl mit Tausendertrennzeichen der Sprache (1.284 bzw. 1,284).</summary>
     class function Thousands(AValue: Integer): string; static;
+    /// <summary>Atlas-Symbol links.</summary>
     property Symbol: TAtlasSymbolImage read FSymbol;
+    /// <summary>Grußzeile.</summary>
     property GreetingLabel: TLabel read FGreeting;
+    /// <summary>Version und Kurzstatus.</summary>
     property InfoLabel: TLabel read FInfo;
     /// <summary>Platz rechts im Kopf für das Suchfeld (#760).</summary>
     property SearchHost: TPanel read FSearchHost;

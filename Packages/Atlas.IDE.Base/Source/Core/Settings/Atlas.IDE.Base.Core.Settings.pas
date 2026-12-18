@@ -1,36 +1,38 @@
-﻿unit Atlas.IDE.Base.Core.Settings;
-
-// Einstellungen des Plugins in der Registry (HKCU\Software\Atlas\IdePlugin,
-// #227) und der aktuelle Stand für alle Teile des Plugins. Gelesen wird
-// einmal beim ersten Zugriff, geschrieben über Update (Optionsseite, gezogene
-// Breiten, eingeklapptes Panel). Die Ablage in der Registry setzt die
-// Kompositionswurzel ein (StoreFactory, Atlas.IDE.Base.Adapters.RegistryStore).
-// Schnellschalter (#604): Current liefert die wirksamen Werte, also die
-// gespeicherten mit den Sitzungswerten darüber (nur für diese Sitzung, „Alles
-// aus“); Stored die gespeicherten für Optionsseite und Update. Sitzungswerte
-// landen nie in der Registry.
-// Ort der Einstellungen: Index, Speicher, XMLDoc, Inlay-Hints, Schnellbefehle
-// und Kompilieren nach dem Speichern gelten auch für den Server und liegen in
-// %APPDATA%\Atlas\settings.json (TAtlasRoutedSettingsStore); der Server liest
-// die Datei selbst und beobachtet sie. Alte Werte aus der Registry übernimmt
-// das erste Lesen einmal in die Datei.
-// Abgesicherter Start (#722): Vor jeder gespeicherten Änderung kommt der alte
-// Stand in die Einstellungsstände (%APPDATA%\Atlas\settings-history.json),
-// höchstens safeMode.keepSettingsHistory; Restore setzt auf einen davon zurück.
-// Experimentelle Funktionen (#834): Ohne Hauptschalter experimental.enabled
-// liefert Current für jede Einstellung mit x-experimental die Vorgabe; Stored
-// behält den gespeicherten Wert.
-// Modul-Schalter (#1454): Ist ein Modul aus, liefert Current für jede
-// Einstellung des Moduls „aus“ (TAtlasModuleSwitches); Stored behält die
-// gespeicherten Werte.
-// Umbenannte Einstellungen (#1280, x-renamedFrom): Vor dem ersten Lesen
-// übernimmt TAtlasSettingsRenames frühere Registry-Namen (z. B.
-// WelcomePageIssuesTracker → IssuesTracker) und entfernt sie; jede Übernahme
-// steht einmal im Protokoll.
-// Abfragen (#1262): Ein früheres issues.query (Registry IssuesQuery bzw.
-// WelcomePageIssuesQuery) wird einmal zur Abfrage „Standard“ in
-// issues.queries (settings.json); der Registry-Name geht erst, wenn die Datei
-// geschrieben ist.
+﻿/// <summary>Einstellungen des Plugins aus Registry und settings.json und der aktuelle Stand für alle Teile des
+/// Plugins.</summary>
+/// <remarks>
+/// Einstellungen des Plugins in der Registry (HKCU\Software\Atlas\IdePlugin,
+/// #227) und der aktuelle Stand für alle Teile des Plugins. Gelesen wird
+/// einmal beim ersten Zugriff, geschrieben über Update (Optionsseite, gezogene
+/// Breiten, eingeklapptes Panel). Die Ablage in der Registry setzt die
+/// Kompositionswurzel ein (StoreFactory, Atlas.IDE.Base.Adapters.RegistryStore).
+/// Schnellschalter (#604): Current liefert die wirksamen Werte, also die
+/// gespeicherten mit den Sitzungswerten darüber (nur für diese Sitzung, „Alles
+/// aus“); Stored die gespeicherten für Optionsseite und Update. Sitzungswerte
+/// landen nie in der Registry.
+/// Ort der Einstellungen: Index, Speicher, XMLDoc, Inlay-Hints, Schnellbefehle
+/// und Kompilieren nach dem Speichern gelten auch für den Server und liegen in
+/// %APPDATA%\Atlas\settings.json (TAtlasRoutedSettingsStore); der Server liest
+/// die Datei selbst und beobachtet sie. Alte Werte aus der Registry übernimmt
+/// das erste Lesen einmal in die Datei.
+/// Abgesicherter Start (#722): Vor jeder gespeicherten Änderung kommt der alte
+/// Stand in die Einstellungsstände (%APPDATA%\Atlas\settings-history.json),
+/// höchstens safeMode.keepSettingsHistory; Restore setzt auf einen davon zurück.
+/// Experimentelle Funktionen (#834): Ohne Hauptschalter experimental.enabled
+/// liefert Current für jede Einstellung mit x-experimental die Vorgabe; Stored
+/// behält den gespeicherten Wert.
+/// Modul-Schalter (#1454): Ist ein Modul aus, liefert Current für jede
+/// Einstellung des Moduls „aus“ (TAtlasModuleSwitches); Stored behält die
+/// gespeicherten Werte.
+/// Umbenannte Einstellungen (#1280, x-renamedFrom): Vor dem ersten Lesen
+/// übernimmt TAtlasSettingsRenames frühere Registry-Namen (z. B.
+/// WelcomePageIssuesTracker → IssuesTracker) und entfernt sie; jede Übernahme
+/// steht einmal im Protokoll.
+/// Abfragen (#1262): Ein früheres issues.query (Registry IssuesQuery bzw.
+/// WelcomePageIssuesQuery) wird einmal zur Abfrage „Standard“ in
+/// issues.queries (settings.json); der Registry-Name geht erst, wenn die Datei
+/// geschrieben ist.</remarks>
+unit Atlas.IDE.Base.Core.Settings;
 
 interface
 
@@ -56,7 +58,10 @@ type
     FOnChanged: TProc;
     FStoreFactory: TAtlasSettingsStoreFactory;
   private
+    /// <summary>Liest die Einstellungen beim ersten Zugriff einmal ein und übernimmt alte Werte nach
+    /// settings.json.</summary>
     class procedure EnsureLoaded; static;
+    /// <summary>Berechnet die wirksamen Werte neu und meldet die Änderung.</summary>
     class procedure Changed; static;
     /// <summary>Ablage in der Registry (AWrite: zum Schreiben); ohne StoreFactory eine leere Ablage im Speicher.
     /// </summary>
@@ -68,6 +73,8 @@ type
     /// <summary>False, wenn die Datei da, aber nicht lesbar ist; dann wird sie auch nicht geschrieben.
     /// Öffentlich für die gezielten Änderungen der Prüfregeln (#909).</summary>
     class function LoadGlobal(out AContent: TAtlasTextFileContent): Boolean; static;
+    /// <summary>Schreibt AText nach settings.json, wenn er sich von AContent unterscheidet; ohne Schreibrecht nur für
+    /// die Sitzung.</summary>
     class procedure SaveGlobal(const AContent: TAtlasTextFileContent; const AText: string); static;
     /// <summary>Wirksame Werte: gespeichert, darüber die Sitzungswerte der Schnellschalter (#604).</summary>
     class function Current: TAtlasPluginSettings; static;
@@ -88,6 +95,7 @@ type
     class function SaveGlobalText(const AText: string): Boolean; static;
     /// <summary>Sitzungswerte der Schnellschalter (#604).</summary>
     class function Session: TAtlasToggleSession; static;
+    /// <summary>Setzt die Sitzungswerte der Schnellschalter und meldet die Änderung.</summary>
     class procedure SetSession(const ASession: TAtlasToggleSession); static;
     /// <summary>Schnellschalter aus Plugin-Katalog und atlas.schema.json in der Sprache der Oberfläche.</summary>
     class function QuickToggles: TArray<TAtlasQuickToggle>; static;

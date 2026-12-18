@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Editor.Typing.IndentUndo;
-
-// „Strg+Z nimmt zuerst nur die Einrückung zurück“ (#3325), ohne Fenster und ohne Open Tools API.
-// - Remember: Atlas hat nach Enter den Text ABefore (mit dem Zeilenumbruch der IDE) zu AAfter geändert.
-// - Das erste Strg+Z danach (Text noch AAfter) nimmt Schritte der IDE zurück, bis sich der Text ändert; reine
-//   Cursorsprünge davor überspringt es. Steht danach ABefore da, ist es fertig.
-// - Hat die IDE die Einrückung mit dem Zeilenumbruch zu einem Schritt zusammengelegt („Gruppiertes Rückgängig“),
-//   steht danach der Text vor Enter da. Dann stellt Atlas den Schritt wieder her und schreibt selbst ABefore als
-//   eigenen Schritt. Das nächste Strg+Z (Text noch ABefore) nimmt diesen und den zusammengelegten Schritt zurück:
-//   Danach steht wieder der Text vor Enter da, wie ohne Atlas.
-// - Jede andere Änderung dazwischen beendet das; die Taste geht dann an die IDE.
+﻿/// <summary>„Strg+Z nimmt zuerst nur die Einrückung zurück“, ohne Fenster und ohne Open Tools API.</summary>
+/// <remarks>
+/// „Strg+Z nimmt zuerst nur die Einrückung zurück“ (#3325), ohne Fenster und ohne Open Tools API.
+/// - Remember: Atlas hat nach Enter den Text ABefore (mit dem Zeilenumbruch der IDE) zu AAfter geändert.
+/// - Das erste Strg+Z danach (Text noch AAfter) nimmt Schritte der IDE zurück, bis sich der Text ändert; reine
+///   Cursorsprünge davor überspringt es. Steht danach ABefore da, ist es fertig.
+/// - Hat die IDE die Einrückung mit dem Zeilenumbruch zu einem Schritt zusammengelegt („Gruppiertes Rückgängig“),
+///   steht danach der Text vor Enter da. Dann stellt Atlas den Schritt wieder her und schreibt selbst ABefore als
+///   eigenen Schritt. Das nächste Strg+Z (Text noch ABefore) nimmt diesen und den zusammengelegten Schritt zurück:
+///   Danach steht wieder der Text vor Enter da, wie ohne Atlas.
+/// - Jede andere Änderung dazwischen beendet das; die Taste geht dann an die IDE.</remarks>
+unit Atlas.IDE.Editor.Typing.IndentUndo;
 
 interface
 
@@ -33,9 +34,13 @@ type
     /// <summary>Zweites Strg+Z nach dem Trennen: zurück bis zum Text vor Enter.</summary>
     function UndoSplit(const ASurface: IAtlasIndentUndoSurface): Boolean;
   public
+    /// <inheritdoc/>
     procedure Remember(const AFileName, ABefore, AAfter: string);
+    /// <inheritdoc/>
     procedure Forget;
+    /// <inheritdoc/>
     function Pending(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function Undo(const AFileName: string; const ASurface: IAtlasIndentUndoSurface): Boolean;
     /// <summary>Schritte an ASurface (ARedo: wiederherstellen), bis der Text ATarget ist (AUntilChange False) bzw.
     /// sich gegenüber ATarget geändert hat (AUntilChange True); höchstens cMaxSteps. Zahl der Schritte.</summary>

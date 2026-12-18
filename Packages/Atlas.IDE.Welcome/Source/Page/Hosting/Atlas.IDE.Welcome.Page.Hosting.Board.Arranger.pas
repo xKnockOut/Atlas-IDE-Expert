@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.Board.Arranger;
-
-// „Seite anpassen“ der Tafel (#767, #3096 aus Board gelöst): Leiste unter dem
-// Kopf (Stift, Layout, Spalten, „Bereich hinzufügen“, „Zurücksetzen“), Leiste
-// „Ausgeblendet“, Einfügelinie, Griffe und Werkzeuge der Bereiche und das
-// Ziehen. Die Ziele rechnet TAtlasWelcomeFlow.
+﻿/// <summary>„Seite anpassen“ der Tafel: Leisten, Einfügelinie, Griffe und Werkzeuge der Bereiche und das
+/// Ziehen.</summary>
+/// <remarks>
+/// „Seite anpassen“ der Tafel (#767, #3096 aus Board gelöst): Leiste unter dem
+/// Kopf (Stift, Layout, Spalten, „Bereich hinzufügen“, „Zurücksetzen“), Leiste
+/// „Ausgeblendet“, Einfügelinie, Griffe und Werkzeuge der Bereiche und das
+/// Ziehen. Die Ziele rechnet TAtlasWelcomeFlow.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.Board.Arranger;
 
 interface
 
@@ -36,27 +38,40 @@ type
     FHiddenBar: TAtlasArrangeStrip;
     FInsertLine: TPanel;
     FDrag: TDrag;
+    /// <summary>Klick auf die Leiste im Kopf: Stift, Spalten, Layout, Bereich hinzufügen oder Zurücksetzen.</summary>
     procedure BarClick(const APart: TAtlasArrangePart);
+    /// <summary>Klick auf einen ausgeblendeten Bereich: an der Einfügelinie zeigen.</summary>
     procedure HiddenClick(const APart: TAtlasArrangePart);
+    /// <summary>Beginn des Ziehens von AId; AHidden: aus der Leiste „Ausgeblendet“.</summary>
     procedure DragStart(const AId: string; AHidden: Boolean);
+    /// <summary>Ende des Ziehens: bei ADrop und gültigem Ziel den Bereich dorthin setzen.</summary>
     procedure DragEnd(ADrop: Boolean);
+    /// <summary>Verschiebt den Bereich AId mit der Tastatur; False am Rand oder außerhalb des
+    /// Bearbeitungsmodus.</summary>
     function GripMove(const AId: string; ADirection: TAtlasWelcomeMove): Boolean;
+    /// <summary>Klick auf ein Werkzeug des Bereichs AId: Breite umschalten oder ausblenden.</summary>
     procedure ToolClick(const AId: string; ATool: TAtlasWelcomeTool);
+    /// <summary>Griff im Titel von AFrame; legt ihn beim ersten Bedarf an.</summary>
     function EnsureGrip(AFrame: TAtlasWelcomeSectionFrame): TAtlasWelcomeGrip;
+    /// <summary>Werkzeuge im Titel von AFrame; legt sie beim ersten Bedarf an.</summary>
     function EnsureTools(AFrame: TAtlasWelcomeSectionFrame): TAtlasWelcomeSectionTools;
     /// <summary>Teile der Leiste unter dem Kopf: Stift bzw. „Fertig“, Layout, im Bearbeitungsmodus Spalten,
     /// „Bereich hinzufügen“ und „Zurücksetzen“.</summary>
     function BarParts: TArray<TAtlasArrangePart>;
+    /// <summary>Teile der Leiste im Bearbeitungsmodus: Spalten, Bereich hinzufügen, Zurücksetzen.</summary>
     function EditingParts: TArray<TAtlasArrangePart>;
     /// <summary>Ausgeblendet: angemeldete Bereiche, deren Einstellung aus ist.</summary>
     function HiddenParts: TArray<TAtlasArrangePart>;
   public
+    /// <summary>Legt Leisten und Einfügelinie auf der Tafel ABoard an.</summary>
     constructor Create(ABoard: TAtlasWelcomeBoardBase); reintroduce;
     /// <summary>Griffe und Werkzeuge der Bereiche nach dem Bearbeitungsmodus, Kontextmenü der Bereiche.</summary>
     procedure ApplyEditing;
+    /// <summary>Füllt die Leisten neu und zeigt sie je nach Bearbeitungsmodus.</summary>
     procedure UpdateBars;
     /// <summary>Höhe der sichtbaren Leisten an ihren Inhalt anpassen.</summary>
     procedure FitBars;
+    /// <summary>Setzt die Einfügelinie an das aktuelle Ziel; außerhalb des Bearbeitungsmodus verborgen.</summary>
     procedure UpdateInsertLine;
     /// <summary>Klick auf freie Fläche (Koordinaten der Scrollbox) setzt die Einfügelinie.</summary>
     procedure ClickAt(AX, AY: Integer);
@@ -71,8 +86,11 @@ type
     function DraggedId: string;
     /// <summary>Ziel der EinfÃ¼gelinie zurÃ¼ck auf die Vorgabe, wenn sein Bereich verschwunden ist.</summary>
     procedure ForgetVanishedTarget;
+    /// <summary>Leiste unter dem Kopf.</summary>
     property Bar: TAtlasArrangeStrip read FBar;
+    /// <summary>Leiste „Ausgeblendet“ am Ende der Seite.</summary>
     property HiddenBar: TAtlasArrangeStrip read FHiddenBar;
+    /// <summary>Einfügelinie für das Ziel beim Ziehen und Hinzufügen.</summary>
     property InsertLine: TPanel read FInsertLine;
   end;
 

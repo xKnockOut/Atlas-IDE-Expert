@@ -1,30 +1,31 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.Projects;
-
-// Bereich „Projekte“ der Willkommensseite (#592), ohne Open Tools API.
-// Je Projekt eine Zeile, selbst gezeichnet (eigene Marken sind mit den
-// Listen der IDE nicht möglich):
-//   ● Name  Branch                        [Build 0/0/0] [3 geändert] [↑1 ↓0]
-//     C:\…\Projekte\Demo.dproj · geöffnet 14.10.2026 17:45 · Stand vom …
-// Der Punkt vorn trägt die schlimmste Stufe der Marken (grün/gelb/rot). Der
-// Tooltip nennt Build, Prüfung, Versionsverwaltung und Regeltreffer im
-// Einzelnen. Klick auf die Zeile öffnet das Projekt, Klick auf eine rote
-// Marke öffnet es und springt zur ersten Meldung; das Kontextmenü bietet
-// „Öffnen“, „Ordner öffnen“ und „Aus Liste entfernen“ (nur dieser Bereich),
-// mit Arbeitskopie „Branch anlegen …“ (#1288) und mit vcs.externals.show
-// „Arbeitskopien …“ (#1292: Tabelle mit Externals bzw. Submodulen).
-// Mit Projektverlauf (#758, Selectable) wählt ein Klick die Zeile für den
-// Verlauf (hinterlegt), Doppelklick öffnet; rote Marken springen weiter.
-// Schnellaktionen (#764, Atlas.IDE.Welcome.Page.Hosting.QuickActions): In der Zeile unter
-// der Maus bzw. in der mit der Tastatur gewählten Zeile (hinterlegt) stehen
-// statt der Marken die Knöpfe „Öffnen und bauen“, „Tests“, „Startprofil ▾“,
-// „Pull“, „Ordner“, „Konsole“; ein laufender oder beendeter Lauf steht als
-// Marke links der übrigen („baut … 12 s“, „Tests: 57 ok“). Das Kontextmenü
-// bietet dieselben Aktionen samt „Bauen mit“ und „Starten mit“. Tastatur:
-// ↑/↓ Zeile (mit Projektverlauf zugleich die Auswahl), ←/→ Knopf, Enter
-// führt aus bzw. öffnet, Strg+B baut, Strg+T testet.
-// Daten und Aktionen kommen über IAtlasProjectsSource aus der IDE-Schicht;
-// Klicks gehen über die Nachrichtenschleife, weil die Quelle den Bereich
-// daraufhin neu füllt.
+﻿/// <summary>Bereich „Projekte“: je Projekt eine gezeichnete Zeile mit Marken, Tooltip und Kontextmenü.</summary>
+/// <remarks>
+/// Bereich „Projekte“ der Willkommensseite (#592), ohne Open Tools API.
+/// Je Projekt eine Zeile, selbst gezeichnet (eigene Marken sind mit den
+/// Listen der IDE nicht möglich):
+///   ● Name  Branch                        [Build 0/0/0] [3 geändert] [↑1 ↓0]
+///     C:\…\Projekte\Demo.dproj · geöffnet 14.10.2026 17:45 · Stand vom …
+/// Der Punkt vorn trägt die schlimmste Stufe der Marken (grün/gelb/rot). Der
+/// Tooltip nennt Build, Prüfung, Versionsverwaltung und Regeltreffer im
+/// Einzelnen. Klick auf die Zeile öffnet das Projekt, Klick auf eine rote
+/// Marke öffnet es und springt zur ersten Meldung; das Kontextmenü bietet
+/// „Öffnen“, „Ordner öffnen“ und „Aus Liste entfernen“ (nur dieser Bereich),
+/// mit Arbeitskopie „Branch anlegen …“ (#1288) und mit vcs.externals.show
+/// „Arbeitskopien …“ (#1292: Tabelle mit Externals bzw. Submodulen).
+/// Mit Projektverlauf (#758, Selectable) wählt ein Klick die Zeile für den
+/// Verlauf (hinterlegt), Doppelklick öffnet; rote Marken springen weiter.
+/// Schnellaktionen (#764, Atlas.IDE.Welcome.Page.Hosting.QuickActions): In der Zeile unter
+/// der Maus bzw. in der mit der Tastatur gewählten Zeile (hinterlegt) stehen
+/// statt der Marken die Knöpfe „Öffnen und bauen“, „Tests“, „Startprofil ▾“,
+/// „Pull“, „Ordner“, „Konsole“; ein laufender oder beendeter Lauf steht als
+/// Marke links der übrigen („baut … 12 s“, „Tests: 57 ok“). Das Kontextmenü
+/// bietet dieselben Aktionen samt „Bauen mit“ und „Starten mit“. Tastatur:
+/// ↑/↓ Zeile (mit Projektverlauf zugleich die Auswahl), ←/→ Knopf, Enter
+/// führt aus bzw. öffnet, Strg+B baut, Strg+T testet.
+/// Daten und Aktionen kommen über IAtlasProjectsSource aus der IDE-Schicht;
+/// Klicks gehen über die Nachrichtenschleife, weil die Quelle den Bereich
+/// daraufhin neu füllt.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.Projects;
 
 interface
 
@@ -57,12 +58,14 @@ type
   public
     /// <summary>Text einer Marke, z. B. „Build 0/0/0“ oder „2 Fehler“.</summary>
     class function PillText(const APill: TAtlasProjectPill): string; static;
+    /// <summary>Farbe der Marken der Stufe ALevel.</summary>
     class function PillColor(ALevel: TAtlasProjectPillLevel): TColor; static;
     /// <summary>Zweite Zeile: gekürzter Pfad, letztes Öffnen und „Stand vom …“.</summary>
     class function DetailText(const AEntry: TAtlasProjectEntry): string; static;
     /// <summary>Tooltip mit allen Angaben; letzte Zeile nennt den Klick (öffnet bzw. mit ASelectable wählt).
     /// </summary>
     class function HintFor(const AEntry: TAtlasProjectEntry): string; overload; static;
+    /// <summary>Tooltip eines Projekts mit Build, Prüfung, Versionsverwaltung und Regeltreffern.</summary>
     class function HintFor(const AEntry: TAtlasProjectEntry; ASelectable: Boolean): string; overload; static;
     /// <summary>UTC-Zeit als lokale Kurzform; '' für 0.</summary>
     class function LocalText(AUtc: TDateTime): string; static;
@@ -86,14 +89,21 @@ type
     FRemoveItem: TMenuItem;
     FRow: Integer;
     FOnAction: TAtlasProjectsMenuEvent;
+    /// <summary>Fügt einen Eintrag für die Aktion AAction hinzu.</summary>
     function NewItem(AAction: TAtlasProjectsMenuAction; const ACaption: string): TMenuItem;
+    /// <summary>Klick auf einen Eintrag: Aktion melden.</summary>
     procedure ItemClick(Sender: TObject);
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>„Öffnen“.</summary>
     property OpenItem: TMenuItem read FOpenItem;
+    /// <summary>„Ordner öffnen“.</summary>
     property OpenFolderItem: TMenuItem read FOpenFolderItem;
+    /// <summary>„Branch anlegen …“.</summary>
     property CreateBranchItem: TMenuItem read FCreateBranchItem;
+    /// <summary>„Arbeitskopien …“.</summary>
     property WorkingCopiesItem: TMenuItem read FWorkingCopiesItem;
+    /// <summary>„Aus Liste entfernen“.</summary>
     property RemoveItem: TMenuItem read FRemoveItem;
     /// <summary>Zeile des zuletzt geöffneten Kontextmenüs; -1 = keine.</summary>
     property Row: Integer read FRow write FRow;
@@ -123,21 +133,38 @@ type
     // Lage des letzten Drückens für den Doppelklick (#758) und ob es der zweite Klick eines Doppelklicks war.
     FLastMouse: TPoint;
     FDoubleDown: Boolean;
+    /// <summary>Setzt die Quelle der Projekte und füllt den Bereich neu.</summary>
     procedure SetSource(const AValue: IAtlasProjectsSource);
+    /// <summary>Zeichnet die Zeilen; ohne Projekte einen Hinweis.</summary>
     procedure BoxPaint(Sender: TObject);
+    /// <summary>Maus über der Liste: Zeiger, Hervorhebung und Tooltip nachführen.</summary>
     procedure BoxMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Klick: Knöpfe der Schnellaktionen, sonst Zeile oder Marke; nicht beim zweiten Klick eines
+    /// Doppelklicks.</summary>
     procedure BoxMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Maus gedrückt: Lage und Doppelklick merken; die Tastatur der Schnellaktionen übernimmt.</summary>
     procedure BoxMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Doppelklick auf eine Zeile öffnet das Projekt, nicht auf einem Knopf.</summary>
     procedure BoxDblClick(Sender: TObject);
+    /// <summary>Maus verlässt die Liste: Hervorhebung und Tooltip zurücksetzen.</summary>
     procedure BoxMouseLeave(Sender: TObject);
+    /// <summary>Kontextmenü geht auf: Zeile unter dem Klick merken und Einträge freigeben oder sperren.</summary>
     procedure MenuPopup(Sender: TObject);
+    /// <summary>Führt die Aktion AAction des Kontextmenüs für die gemerkte Zeile aus.</summary>
     procedure MenuAction(AAction: TAtlasProjectsMenuAction);
+    /// <summary>Legt die Marken rechtsbündig in die erste Zeile; die Rechtecke dienen auch dem Treffertest.</summary>
     procedure LayoutPills;
+    /// <summary>Obere Kante der Zeile ARow.</summary>
     function RowTop(ARow: Integer): Integer;
+    /// <summary>Quelle der Schnellaktionen.</summary>
     function GetQuickActions: IAtlasQuickActionsSource;
+    /// <summary>Setzt die Quelle der Schnellaktionen und füllt den Bereich neu.</summary>
     procedure SetQuickActions(const AValue: IAtlasQuickActionsSource);
+    /// <summary>Öffnet das Projekt der Zeile ARow (Enter ohne Knopf).</summary>
     procedure QuickOpenRow(ARow: Integer);
+    /// <summary>Wählt mit den Pfeiltasten das Projekt der Zeile ARow auch für den Projektverlauf.</summary>
     procedure QuickSelectRow(ARow: Integer);
+    /// <summary>Öffnet das Kontextmenü an der Zeile ARow (Tastatur).</summary>
     procedure QuickRowMenu(ARow: Integer);
   protected
     function BodyHeight: Integer; override;
@@ -152,12 +179,15 @@ type
     procedure DoubleClickAt(const AHit: TAtlasProjectsHit);
     /// <summary>Zeile des gewählten Projekts (#758); -1 = keine.</summary>
     function SelectedRow: Integer;
+    /// <summary>Quelle der Projekte.</summary>
     property Source: IAtlasProjectsSource read FSource write SetSource;
     /// <summary>Schnellaktionen (#764); nil = keine Knöpfe.</summary>
     property QuickActions: IAtlasQuickActionsSource read GetQuickActions write SetQuickActions;
     /// <summary>Knopfleiste, Stand und Tastatur der Schnellaktionen (auch für Tests).</summary>
     property Quick: TAtlasQuickActionsBar read FQuick;
+    /// <summary>Gezeigte Projekte.</summary>
     property Entries: TAtlasProjectEntries read FEntries;
+    /// <summary>Kontextmenü der Zeilen.</summary>
     property Menu: TAtlasProjectsMenu read FMenu;
   end;
 
