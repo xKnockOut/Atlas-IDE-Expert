@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Base.Shell.Composition.SettingsServices;
-
-// Dienste von Base für die Optionsseiten und Einstellungsbefehle (#3093): Registry der Module, Schnellschalter,
-// globale Einstellungsdatei, Projektdatei .atlas und Anker für Popups setzt diese Unit in TAtlasSettingsHost
-// (Atlas.IDE.Base.Settings.Hosting.Services) ein. Atlas.IDE.Base.Shell.Composition.IdeAdapters ruft
-// ProvideSettingsServices ab der Unit-Initialisierung und RevokeSettingsServices beim Abbau.
+﻿/// <summary>Dienste von Base für die Optionsseiten und Einstellungsbefehle (#3093).</summary>
+/// <remarks>
+/// Dienste von Base für die Optionsseiten und Einstellungsbefehle (#3093): Registry der Module, Schnellschalter,
+/// globale Einstellungsdatei, Projektdatei .atlas und Anker für Popups setzt diese Unit in TAtlasSettingsHost
+/// (Atlas.IDE.Base.Settings.Hosting.Services) ein. Atlas.IDE.Base.Shell.Composition.IdeAdapters ruft
+/// ProvideSettingsServices ab der Unit-Initialisierung und RevokeSettingsServices beim Abbau.</remarks>
+unit Atlas.IDE.Base.Shell.Composition.SettingsServices;
 
 interface
 

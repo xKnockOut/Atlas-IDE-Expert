@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Base.Shell.Adapters.HostServices;
-
-// IAtlasHostServices (#3093) über TAtlasIdeHost und TAtlasIdeFiles: So erreichen die Features der Module die
-// Dienste des Hosts, ohne Atlas.IDE.Base.Core.Host einzubinden. Antworten des Servers laufen gesichert über
-// TAtlasFeature.Server; die Features sichern ihre Antwort selbst. Erzeugt nur die Kompositionswurzel
-// (Atlas.IDE.Base.Shell.Composition.BaseContracts).
+﻿/// <summary>Dienste des Hosts für die Features der Module: Meldungen, Sitzung, Befehle und Statusfeld.</summary>
+/// <remarks>
+/// IAtlasHostServices (#3093) über TAtlasIdeHost und TAtlasIdeFiles: So erreichen die Features der Module die
+/// Dienste des Hosts, ohne Atlas.IDE.Base.Core.Host einzubinden. Antworten des Servers laufen gesichert über
+/// TAtlasFeature.Server; die Features sichern ihre Antwort selbst. Erzeugt nur die Kompositionswurzel
+/// (Atlas.IDE.Base.Shell.Composition.BaseContracts).</remarks>
+unit Atlas.IDE.Base.Shell.Adapters.HostServices;
 
 interface
 
@@ -16,18 +17,28 @@ uses
 type
   TAtlasIdeHostServices = class(TInterfacedObject, IAtlasHostServices)
   public
+    /// <inheritdoc/>
     procedure Message(const AText: string);
+    /// <inheritdoc/>
     procedure Warning(const AText: string);
+    /// <inheritdoc/>
     procedure Log(const AText: string);
+    /// <inheritdoc/>
     function SessionRunning: Boolean;
+    /// <inheritdoc/>
     function StartSession: Boolean;
+    /// <inheritdoc/>
     function RunCommandAsync(const AScope: IAtlasModuleScope; const ACommand, AArgumentsJson: string;
       ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean;
+    /// <inheritdoc/>
     function RunServerCommandAsync(const AScope: IAtlasModuleScope; const ACommand, AArgumentsJson: string;
       ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean;
+    /// <inheritdoc/>
     function RunRequestAsync(const AScope: IAtlasModuleScope; const AMethod, AParamsJson: string;
       ATimeoutMs: Cardinal; const ACancelled: TFunc<Boolean>; const ADone: TProc<string>): Boolean;
+    /// <inheritdoc/>
     procedure SetStatusField(const AId, AText, AHint: string; const AOnClick: TProc<TPoint>);
+    /// <inheritdoc/>
     function CurrentProjectFile: string;
   end;
 

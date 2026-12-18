@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Base.Shell.Composition.Services;
-
-// Dienste von Base für die Module (#1455) über TAtlasIdeHost: Sitzungen und Anfragen an den Server, Protokoll und
-// Meldungen, Statusfeld, Compile-Ereignisse, Palette, Tastenübersicht, Ausblenden (#628), Snippets und die Knöpfe
-// der Zustandskachel (#754). Die Dienste fragen ihre Quellen bei jedem Aufruf neu.
+﻿/// <summary>Dienste von Base für die Module (#1455) über TAtlasIdeHost.</summary>
+/// <remarks>
+/// Dienste von Base für die Module (#1455) über TAtlasIdeHost: Sitzungen und Anfragen an den Server, Protokoll und
+/// Meldungen, Statusfeld, Compile-Ereignisse, Palette, Tastenübersicht, Ausblenden (#628), Snippets und die Knöpfe
+/// der Zustandskachel (#754). Die Dienste fragen ihre Quellen bei jedem Aufruf neu.</remarks>
+unit Atlas.IDE.Base.Shell.Composition.Services;
 
 interface
 

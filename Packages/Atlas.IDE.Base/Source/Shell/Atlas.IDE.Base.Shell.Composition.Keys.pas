@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Base.Shell.Composition.Keys;
-
-// Tasten von Atlas: Tastenkürzel der Editorbefehle (#399), eigene Tasten für Vervollständigung und Parameter-Hint
-// (#494), Neubelegung nach den Einstellungen und die Beobachtung neuer Packages (#494, #520, #600).
+﻿/// <summary>Teil der Kompositionswurzel für die Tasten von Atlas (#399, #494, #520, #600).</summary>
+/// <remarks>
+/// Tasten von Atlas: Tastenkürzel der Editorbefehle (#399), eigene Tasten für Vervollständigung und Parameter-Hint
+/// (#494), Neubelegung nach den Einstellungen und die Beobachtung neuer Packages (#494, #520, #600).</remarks>
+unit Atlas.IDE.Base.Shell.Composition.Keys;
 
 interface
 
@@ -10,20 +11,31 @@ uses
 
 /// <summary>Alle Tasten von Atlas nach den Einstellungen neu belegen; bei Konflikt nur mit Vorrang (#494).</summary>
 procedure RebindKeys;
+/// <summary>Tastenkürzel der Editorbefehle (#399) anlegen und Änderungen der Registry beobachten.</summary>
 procedure StartEditorKeys;
+/// <summary>Beobachtung der Registry lösen und die Tastenkürzel der Editorbefehle freigeben.</summary>
 procedure StopEditorKeys;
+/// <summary>Laufen die Tastenkürzel der Editorbefehle (#399)?</summary>
 function EditorKeysStarted: Boolean;
+/// <summary>Eigene Taste für die Vervollständigung (#494) anmelden.</summary>
 procedure StartCompletionKey;
+/// <summary>Eigene Taste für die Vervollständigung (#494) freigeben.</summary>
 procedure StopCompletionKey;
+/// <summary>Ist die eigene Taste für die Vervollständigung (#494) angemeldet?</summary>
 function CompletionKeyStarted: Boolean;
+/// <summary>Eigene Taste für den Parameter-Hint (#494) anmelden.</summary>
 procedure StartSignatureKey;
+/// <summary>Eigene Taste für den Parameter-Hint (#494) freigeben.</summary>
 procedure StopSignatureKey;
+/// <summary>Ist die eigene Taste für den Parameter-Hint (#494) angemeldet?</summary>
 function SignatureKeyStarted: Boolean;
 /// <summary>Tastenbelegung der IDE für die Prüfung beim Speichern (Core.Compile.CheckOnSave).</summary>
 function CheckOnSaveKeys: TAtlasCheckOnSaveKeys;
 /// <summary>Paketbeobachtung und Meldung fremder Vervollständigung (#494).</summary>
 procedure WatchKeys;
+/// <summary>Paketbeobachtung (#494) beenden.</summary>
 procedure UnwatchKeys;
+/// <summary>Läuft die Paketbeobachtung (#494)?</summary>
 function KeysWatched: Boolean;
 
 implementation

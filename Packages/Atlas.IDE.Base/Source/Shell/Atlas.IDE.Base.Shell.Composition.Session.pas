@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Base.Shell.Composition.Session;
-
-// Code Insight-Manager der Kompositionswurzel und was alle Teile über ihn brauchen: Sitzungen, Serverbefehle,
-// Zeilen in der Meldungsansicht und im Protokoll, Fehlerbericht (#108), „Issue anlegen“ über das Modul Tracker
-// (#1268, #1355) und Befehle anderer Module (#1455). Die übrigen Teile der Wurzel fragen den Manager nur hier.
+﻿/// <summary>Code Insight-Manager der Kompositionswurzel und was alle Teile über ihn brauchen.</summary>
+/// <remarks>
+/// Code Insight-Manager der Kompositionswurzel und was alle Teile über ihn brauchen: Sitzungen, Serverbefehle,
+/// Zeilen in der Meldungsansicht und im Protokoll, Fehlerbericht (#108), „Issue anlegen“ über das Modul Tracker
+/// (#1268, #1355) und Befehle anderer Module (#1455). Die übrigen Teile der Wurzel fragen den Manager nur hier.
+/// </remarks>
+unit Atlas.IDE.Base.Shell.Composition.Session;
 
 interface
 

@@ -1,13 +1,16 @@
-﻿unit Atlas.IDE.Base.Shell.Session.Server;
-
-// Sitzung des Code Insight-Managers, zweite Stufe der Klassenkette: Server starten und stoppen, Neustart
-// nach Absturz (#393), Projektgruppe (#648): Die Sitzung meldet dem Server alle Projekte der Gruppe, das aktive
-// zuerst; Änderungen der Gruppe prüft sie höchstens alle zwei Sekunden. Änderungen außerhalb der IDE (#395): Die
-// Ordner der Projekte (Git-Arbeitsverzeichnis, sonst Projektordner) werden beobachtet; gesammelte Änderungen gehen
-// bei der nächsten Anfrage als workspace/didChangeWatchedFiles an den Server. Projektkontext (#396): Konfiguration,
-// Plattform und Optionen der Projekte gehen in initialize mit; Änderungen prüft die Sitzung höchstens einmal je
-// Sekunde. workspace/applyEdit (#397) und window/showMessage (#121) übernimmt der Hauptthread. Typen der IDE: Beim
-// Start jeder Sitzung gehen die Typen der geladenen Packages als atlas/ideTypes an den Server (auch ohne .pas).
+﻿/// <summary>Sitzung des Code Insight-Managers, zweite Stufe der Klassenkette: Server starten und stoppen, Neustart,
+/// Projektgruppe.</summary>
+/// <remarks>
+/// Sitzung des Code Insight-Managers, zweite Stufe der Klassenkette: Server starten und stoppen, Neustart
+/// nach Absturz (#393), Projektgruppe (#648): Die Sitzung meldet dem Server alle Projekte der Gruppe, das aktive
+/// zuerst; Änderungen der Gruppe prüft sie höchstens alle zwei Sekunden. Änderungen außerhalb der IDE (#395): Die
+/// Ordner der Projekte (Git-Arbeitsverzeichnis, sonst Projektordner) werden beobachtet; gesammelte Änderungen gehen
+/// bei der nächsten Anfrage als workspace/didChangeWatchedFiles an den Server. Projektkontext (#396): Konfiguration,
+/// Plattform und Optionen der Projekte gehen in initialize mit; Änderungen prüft die Sitzung höchstens einmal je
+/// Sekunde. workspace/applyEdit (#397) und window/showMessage (#121) übernimmt der Hauptthread. Typen der IDE: Beim
+/// Start jeder Sitzung gehen die Typen der geladenen Packages als atlas/ideTypes an den Server (auch ohne .pas).
+/// </remarks>
+unit Atlas.IDE.Base.Shell.Session.Server;
 
 interface
 
@@ -53,6 +56,8 @@ type
     procedure NotifyRestart(ACrashed: Boolean; APreviousStart: TDateTime; AReopened: Integer);
     /// <summary>Projekte der geöffneten Gruppe, aktives zuerst; leer ohne Gruppe (#648).</summary>
     class function GroupProjects: TArray<string>; static;
+    /// <summary>Projekte der Gruppe (#648) an die Sitzung melden und beobachten; nur im Hauptthread, höchstens alle 2
+    /// s.</summary>
     procedure RefreshProjects;
     /// <summary>Meldet geänderte Projektkontexte (#396); höchstens einmal je Sekunde (Hauptthread).</summary>
     procedure RefreshContexts;
@@ -67,7 +72,10 @@ type
     procedure WatchProjects(const AProjects: TArray<string>);
     /// <summary>Gesammelte Änderungen außerhalb der IDE an den Server (Hauptthread, #395).</summary>
     procedure FlushFileChanges;
+    /// <summary>Sitzung beenden; nur im Hauptthread und nicht verschachtelt während des Wartens.</summary>
     procedure StopSession;
+    /// <summary>Sitzung sofort beenden: Editor-Anbindungen anhalten, Server schließen, auf Abfragen und Befehle
+    /// warten.</summary>
     procedure StopSessionNow;
     /// <summary>Meldungen der neuen Sitzung annehmen: workspace/applyEdit und window/showMessage.</summary>
     procedure AcceptNotifications(ASession: TLspSession); virtual;
@@ -77,12 +85,15 @@ type
     procedure AcceptShowMessage(ASession: TLspSession);
     /// <summary>Der Server endete von selbst (Lese-Thread).</summary>
     procedure ServerEnded(const AInfo: TLspCloseInfo); virtual;
+    /// <summary>Laufende Sitzung oder nil; startet den Server im Hauptthread bei Bedarf (EnsureSession).</summary>
     function SessionOrNil: TLspSession;
     /// <summary>Gibt es den Server? Ohne ihn übernimmt die eingebaute Code Insight.</summary>
     function ServerAvailable: Boolean;
     /// <summary>Bedient Atlas diese Datei? Wie HandlesFile, aber ohne Diagnosezeile.</summary>
     function Handles(const AFileName: string): Boolean;
   public
+    /// <summary>Ereignisse für laufende Abfragen und Befehle sowie die Beobachtung der Projektordner (#395)
+    /// anlegen.</summary>
     constructor Create(const AAdapters: TAtlasCodeInsightAdapters);
     destructor Destroy; override;
     /// <summary>Laufende Sitzung, Server bei Bedarf gestartet; nil, wenn er nicht startet (Hauptthread).</summary>

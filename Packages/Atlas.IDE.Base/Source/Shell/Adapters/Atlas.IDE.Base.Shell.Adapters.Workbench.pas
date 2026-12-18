@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Base.Shell.Adapters.Workbench;
-
-// Befehle von Base für die Editor-Funktionen (#2929): IAtlasUndoCommands über TAtlasIdeUndo,
-// IAtlasResultsCommands über TAtlasIdeResults und TAtlasIdeImpact,
-// IAtlasProblemsCommands über TAtlasIdeProblems.
-// IAtlasProblemStore über den Problemspeicher von TAtlasProblemsController.Current, IAtlasNavigationCommands über
-// TAtlasIdeNavHistory und TAtlasIdeExitPoints, IAtlasNavigationWindows über Schnellöffnen, Vorschau, Meldungen und
-// Brotkrumenleiste, IAtlasEditorMenuState über TAtlasIdeMenuContext, TAtlasIdeShortcutTips und TAtlasIdeGenerate,
-// IAtlasLineChangesLookup über TAtlasLineChangeMarks, IAtlasDebugValueLookup über
-// TAtlasHoverDebugSource. So rufen
-// Editormenü, Tasten, Hover und Zeichnungen diese Abläufe, ohne ihre Units einzubinden. Erzeugt nur die
-// Kompositionswurzel (Atlas.IDE.Base.Shell.Composition.BaseContracts).
+﻿/// <summary>Befehle von Base für die Editor-Funktionen: Rückgängig, Ergebnisse, Probleme, Navigation und
+/// Menü.</summary>
+/// <remarks>
+/// Befehle von Base für die Editor-Funktionen (#2929): IAtlasUndoCommands über TAtlasIdeUndo,
+/// IAtlasResultsCommands über TAtlasIdeResults und TAtlasIdeImpact,
+/// IAtlasProblemsCommands über TAtlasIdeProblems.
+/// IAtlasProblemStore über den Problemspeicher von TAtlasProblemsController.Current, IAtlasNavigationCommands über
+/// TAtlasIdeNavHistory und TAtlasIdeExitPoints, IAtlasNavigationWindows über Schnellöffnen, Vorschau, Meldungen und
+/// Brotkrumenleiste, IAtlasEditorMenuState über TAtlasIdeMenuContext, TAtlasIdeShortcutTips und TAtlasIdeGenerate,
+/// IAtlasLineChangesLookup über TAtlasLineChangeMarks, IAtlasDebugValueLookup über
+/// TAtlasHoverDebugSource. So rufen
+/// Editormenü, Tasten, Hover und Zeichnungen diese Abläufe, ohne ihre Units einzubinden. Erzeugt nur die
+/// Kompositionswurzel (Atlas.IDE.Base.Shell.Composition.BaseContracts).</remarks>
+unit Atlas.IDE.Base.Shell.Adapters.Workbench;
 
 interface
 
@@ -28,82 +30,126 @@ uses
 type
   TAtlasIdeUndoCommands = class(TInterfacedObject, IAtlasUndoCommands)
   public
+    /// <inheritdoc/>
     procedure UndoLast;
+    /// <inheritdoc/>
     procedure RedoLast;
   end;
 
   TAtlasIdeResultsCommands = class(TInterfacedObject, IAtlasResultsCommands)
   public
+    /// <inheritdoc/>
     procedure FindReferences;
+    /// <inheritdoc/>
     procedure FindImplementations;
+    /// <inheritdoc/>
     function CallDiagramAllowed: Boolean;
+    /// <inheritdoc/>
     procedure ShowCallDiagram;
+    /// <inheritdoc/>
     function ImpactAllowed: Boolean;
+    /// <inheritdoc/>
     procedure ShowImpact;
+    /// <inheritdoc/>
     procedure ShowReferences(const AFileName: string; ALine, ACharacter: Integer; const AName: string;
       const ADone: TProc<Integer>);
   end;
 
   TAtlasIdeProblemsCommands = class(TInterfacedObject, IAtlasProblemsCommands)
   public
+    /// <inheritdoc/>
     procedure ShowWindow;
+    /// <inheritdoc/>
     function StepWindow(AForward: Boolean): Boolean;
+    /// <inheritdoc/>
     procedure CheckFileNow;
   end;
 
   TAtlasIdeProblemStore = class(TInterfacedObject, IAtlasProblemStore)
   public
+    /// <inheritdoc/>
     function Available: Boolean;
+    /// <inheritdoc/>
     function Version: Integer;
+    /// <inheritdoc/>
     function ForFile(const AFileName: string): TArray<TAtlasProblem>;
+    /// <inheritdoc/>
     function Stamp(const AFileName: string): Integer;
+    /// <inheritdoc/>
     function LineText(const AFileName: string; ALine: Integer; out AText: string): Boolean;
+    /// <inheritdoc/>
     function Inactive(const AFileName: string): TArray<TAtlasProblem>;
+    /// <inheritdoc/>
     function UnusedUses(const AFileName: string): TArray<TAtlasProblem>;
+    /// <inheritdoc/>
     function InactiveSpans(const AFileName: string; ALine, ATabWidth: Integer): TArray<TAtlasColumnSpan>;
+    /// <inheritdoc/>
     function UsesSpans(const AFileName: string; ALine, ATabWidth: Integer): TArray<TAtlasColumnSpan>;
+    /// <inheritdoc/>
     function MovableSpans(const AFileName: string; ALine, ATabWidth: Integer): TArray<TAtlasColumnSpan>;
   end;
 
   TAtlasIdeNavigationCommands = class(TInterfacedObject, IAtlasNavigationCommands)
   public
+    /// <inheritdoc/>
     procedure GoBack;
+    /// <inheritdoc/>
     procedure GoForward;
+    /// <inheritdoc/>
     procedure GoLastEdit;
+    /// <inheritdoc/>
     function CanGoBack: Boolean;
+    /// <inheritdoc/>
     function CanGoForward: Boolean;
+    /// <inheritdoc/>
     function TryExitPointJump(ABackward: Boolean): Boolean;
   end;
 
   TAtlasIdeNavigationWindows = class(TInterfacedObject, IAtlasNavigationWindows)
   public
+    /// <inheritdoc/>
     procedure ShowQuickOpen;
+    /// <inheritdoc/>
     procedure PeekDefinition;
+    /// <inheritdoc/>
     procedure PeekReferences;
+    /// <inheritdoc/>
     procedure ShowNotifications;
+    /// <inheritdoc/>
     procedure FocusBreadcrumbs;
+    /// <inheritdoc/>
     procedure AppendSectionLine;
+    /// <inheritdoc/>
     procedure ToggleCounterpart;
   end;
 
   TAtlasIdeEditorMenuState = class(TInterfacedObject, IAtlasEditorMenuState)
   public
+    /// <inheritdoc/>
     procedure Refresh;
+    /// <inheritdoc/>
     function Applies(const AWhen: TAtlasMenuWhen): Boolean;
+    /// <inheritdoc/>
     function GroupShown(const AKey: string): Boolean;
+    /// <inheritdoc/>
     function ProblemCount: Integer;
+    /// <inheritdoc/>
     procedure CommandInvoked(const AId: string);
+    /// <inheritdoc/>
     procedure ShowGenerate;
   end;
 
   TAtlasIdeLineChangesLookup = class(TInterfacedObject, IAtlasLineChangesLookup)
   public
+    /// <inheritdoc/>
     function Current: IAtlasLineChanges;
   end;
 
   TAtlasIdeDebugValueLookup = class(TInterfacedObject, IAtlasDebugValueLookup)
   public
+    /// <inheritdoc/>
     function Source: IAtlasDebugValueSource;
+    /// <inheritdoc/>
     function Details(out ADetails: IAtlasDebugValueDetails): Boolean;
   end;
 

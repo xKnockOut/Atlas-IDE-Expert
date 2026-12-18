@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Base.Shell.Composition.Drawing;
-
-// Was Base in den Editor zeichnet: gezeichnete Elemente (#628), Rinne mit den Schichten der Module und der
-// Editor-Funktionen (#623), Austrittspunkte (#698) und das Fenster „Atlas-Prüfung“ (#909). Klammerpaare, Ausblenden,
-// Atlas-Spalte, gleicher Text und neu zugewiesene Variablen melden die Editor-Funktionen als eigene Teile an
-// (Composition.EditorDrawing, #2935).
+﻿/// <summary>Teil der Kompositionswurzel für alles, was Base in den Editor zeichnet (#628, #623, #698, #909).</summary>
+/// <remarks>
+/// Was Base in den Editor zeichnet: gezeichnete Elemente (#628), Rinne mit den Schichten der Module und der
+/// Editor-Funktionen (#623), Austrittspunkte (#698) und das Fenster „Atlas-Prüfung“ (#909). Klammerpaare, Ausblenden,
+/// Atlas-Spalte, gleicher Text und neu zugewiesene Variablen melden die Editor-Funktionen als eigene Teile an
+/// (Composition.EditorDrawing, #2935).</remarks>
+unit Atlas.IDE.Base.Shell.Composition.Drawing;
 
 interface
 
@@ -12,7 +13,9 @@ uses
 
 /// <summary>Gezeichnete Elemente (#628): vor den Zeichnern, Abbau nach ihnen.</summary>
 procedure StartElements;
+/// <summary>Gezeichnete Elemente (#628) beenden.</summary>
 procedure StopElements;
+/// <summary>Laufen die gezeichneten Elemente (#628)?</summary>
 function ElementsStarted: Boolean;
 /// <summary>Einstellung AKey am Punkt APoint ausblenden (Kontextmenü #628): über IAtlasElementHiding der
 /// Editor-Funktionen; False, solange das Ausblenden nicht läuft.</summary>
@@ -20,14 +23,21 @@ function HideSetting(const AKey: string; APoint: TPoint): Boolean;
 /// <summary>Fenster „Atlas-Prüfung“ (#909): Code-Aktionen, Optionsseite, Serverbefehle und Meldungen über Haken;
 /// F8/Umschalt+F8 gehen bei sichtbarem Fenster durch dessen Liste.</summary>
 procedure StartProblemsWindow;
+/// <summary>Fenster „Atlas-Prüfung“ (#909) und die Anzeige neuen Codes freigeben.</summary>
 procedure StopProblemsWindow;
+/// <summary>Läuft das Fenster „Atlas-Prüfung“ (#909)?</summary>
 function ProblemsWindowStarted: Boolean;
+/// <summary>Rinne (#623) anlegen und die Schichten der Module aus der Registry beobachten.</summary>
 procedure StartGutterMarks;
+/// <summary>Beobachtung der Schichten lösen, dann die Rinne (#623) freigeben.</summary>
 procedure StopGutterMarks;
 /// <summary>Will eine der Schichten der Module zeichnen (für den abgesicherten Start, #722)?</summary>
 function ModuleGutterLayersWanted: Boolean;
+/// <summary>Läuft die Rinne (#623)?</summary>
 function GutterMarksStarted: Boolean;
+/// <summary>Austrittspunkte (#698) anmelden; sie fragen den Server nur, wenn er ohnehin läuft.</summary>
 procedure StartExitPoints;
+/// <summary>Austrittspunkte (#698) abmelden.</summary>
 procedure StopExitPoints;
 
 implementation

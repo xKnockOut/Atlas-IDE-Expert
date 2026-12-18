@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Base.Shell.Composition.IdeAdapters;
-
-// Adapter der IDE-Features von Base für die Kompositionswurzel: Einstellungsspeicher in der Registry, aktiver
-// Editor und offene Puffer, Sicht des Planers, Puffer der Editoransicht, Palette als Befehlsziel,
-// Schattentext aus dem Index und Statuszeilen des Atlas-Felds. Nur diese Unit erzeugt sie; die Features bekommen
-// sie über Fabriken an ihrer Wurzel, über TAtlasIdeHost oder als Parameter. Server und IDE für den Ablauf der
-// Probleme setzt Atlas.IDE.Base.Shell.Composition.ProblemsAdapters ein; die Adapter der Editor-Funktionen
-// Atlas.IDE.Editor.Shell.Composition.EditorAdapters, die der Einrichtung
-// Atlas.IDE.Base.Shell.Composition.SetupAdapters.
+﻿/// <summary>Adapter der IDE-Features von Base für die Kompositionswurzel.</summary>
+/// <remarks>
+/// Adapter der IDE-Features von Base für die Kompositionswurzel: Einstellungsspeicher in der Registry, aktiver
+/// Editor und offene Puffer, Sicht des Planers, Puffer der Editoransicht, Palette als Befehlsziel,
+/// Schattentext aus dem Index und Statuszeilen des Atlas-Felds. Nur diese Unit erzeugt sie; die Features bekommen
+/// sie über Fabriken an ihrer Wurzel, über TAtlasIdeHost oder als Parameter. Server und IDE für den Ablauf der
+/// Probleme setzt Atlas.IDE.Base.Shell.Composition.ProblemsAdapters ein; die Adapter der Editor-Funktionen
+/// Atlas.IDE.Editor.Shell.Composition.EditorAdapters, die der Einrichtung
+/// Atlas.IDE.Base.Shell.Composition.SetupAdapters.</remarks>
+unit Atlas.IDE.Base.Shell.Composition.IdeAdapters;
 
 interface
 
@@ -38,6 +39,7 @@ function PaletteRegistry(APalette: TAtlasIdePalette): IAtlasCommandRegistry;
 function NewStatusField(const ARegistry: IAtlasStatusRegistry): TAtlasStatusFieldFlow;
 /// <summary>Kategorie Atlas in der Galerie der IDE (Datei › Neu › Weitere, #1821) anlegen bzw. lösen.</summary>
 procedure StartGallery;
+/// <summary>Kategorie Atlas in der Galerie der IDE (#1821) lösen.</summary>
 procedure StopGallery;
 /// <summary>Kategorie Atlas angelegt.</summary>
 function GalleryStarted: Boolean;

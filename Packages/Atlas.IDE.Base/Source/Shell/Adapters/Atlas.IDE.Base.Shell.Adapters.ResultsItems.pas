@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Base.Shell.Adapters.ResultsItems;
-
-// IAtlasResultsItems (#3093) über TAtlasIdeResultsWindow: Module zeigen Listen mit Kennung im Ergebnisfenster,
-// ohne dessen Units einzubinden. Erzeugt nur die Kompositionswurzel (Atlas.IDE.Base.Shell.Composition.BaseContracts).
+﻿/// <summary>Listen mit Kennung im Ergebnisfenster für die Module.</summary>
+/// <remarks>
+/// IAtlasResultsItems (#3093) über TAtlasIdeResultsWindow: Module zeigen Listen mit Kennung im Ergebnisfenster,
+/// ohne dessen Units einzubinden. Erzeugt nur die Kompositionswurzel (Atlas.IDE.Base.Shell.Composition.BaseContracts).
+/// </remarks>
+unit Atlas.IDE.Base.Shell.Adapters.ResultsItems;
 
 interface
 
@@ -11,8 +13,11 @@ uses
 type
   TAtlasIdeResultsItems = class(TInterfacedObject, IAtlasResultsItems)
   public
+    /// <inheritdoc/>
     procedure ShowItems(const AList: TAtlasResultsItemList);
+    /// <inheritdoc/>
     function RefreshItems(const AList: TAtlasResultsItemList): Boolean;
+    /// <inheritdoc/>
     procedure ReleaseItems(const AOwner: string);
   end;
 

@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Base.Shell.Composition.Settings;
-
-// Einstellungen und Thema: Optionsseiten (#227) mit ihren Haken, Prüfung und Regelkatalog des
-// Einstellungsdialogs, geänderte Einstellungen an alle Teile und Module (#1455) und das Thema der IDE (#751).
+﻿/// <summary>Teil der Kompositionswurzel für Einstellungen und Thema (#227, #751).</summary>
+/// <remarks>
+/// Einstellungen und Thema: Optionsseiten (#227) mit ihren Haken, Prüfung und Regelkatalog des
+/// Einstellungsdialogs, geänderte Einstellungen an alle Teile und Module (#1455) und das Thema der IDE (#751).
+/// </remarks>
+unit Atlas.IDE.Base.Shell.Composition.Settings;
 
 interface
 

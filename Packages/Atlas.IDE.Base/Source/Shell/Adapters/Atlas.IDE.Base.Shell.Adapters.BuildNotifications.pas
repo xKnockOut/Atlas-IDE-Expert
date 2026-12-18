@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Base.Shell.Adapters.BuildNotifications;
-
-// Bewertung eines Builds (#530) an die Benachrichtigungszentrale (#601): TAtlasNotificationsVerdictListener erfüllt
-// IAtlasBuildVerdictListener (Atlas.Plugin.Build.Contract) für das Modul Build-Pipeline bzw. die Bewertung nur nach
-// dem Compiler (Modul aus). Die Benachrichtigungszentrale lebt kürzer als die Compile-Ereignisse; die
-// Kompositionswurzel (Atlas.IDE.Base.Shell.Composition.Build) reicht sie über ANotifications herein.
+﻿/// <summary>Bewertung eines Builds an die Benachrichtigungszentrale.</summary>
+/// <remarks>
+/// Bewertung eines Builds (#530) an die Benachrichtigungszentrale (#601): TAtlasNotificationsVerdictListener erfüllt
+/// IAtlasBuildVerdictListener (Atlas.Plugin.Build.Contract) für das Modul Build-Pipeline bzw. die Bewertung nur nach
+/// dem Compiler (Modul aus). Die Benachrichtigungszentrale lebt kürzer als die Compile-Ereignisse; die
+/// Kompositionswurzel (Atlas.IDE.Base.Shell.Composition.Build) reicht sie über ANotifications herein.</remarks>
+unit Atlas.IDE.Base.Shell.Adapters.BuildNotifications;
 
 interface
 
@@ -17,7 +18,9 @@ type
   private
     FNotifications: TFunc<TAtlasIdeNotifications>;
   public
+    /// <summary>Hörer, der die Zentrale über ANotifications erreicht.</summary>
     constructor Create(const ANotifications: TFunc<TAtlasIdeNotifications>);
+    /// <inheritdoc/>
     procedure BuildEvaluated(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
       const AVerdict: TAtlasBuildVerdict);
   end;

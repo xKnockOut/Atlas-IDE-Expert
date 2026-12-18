@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Base.Shell.Composition.DiagnosticsAccess;
-
-// Zugänge der Diagnose (#3093) zu Diensten anderer Teile von Base, die sie selbst nicht einbinden darf: die
-// Einstellungen samt Schnellschaltern (#604) und Verlauf für den abgesicherten Start (#722), die
-// experimentellen Funktionen für den Fehlerbericht (#108), das Umschalten, die Taste und das Warten auf das Ende
-// eines Compiles für den Diagnosemodus (#479) und Ordner
-// und Registrierungsschlüssel der IDE für das Update.
-// Auch die Eingabe des Diagnosepakets für „Auswerten“ (#3636) kommt von hier: Sie liest Projekte der IDE (ToolsAPI),
-// was der Diagnosemodus nicht einbinden darf.
-// Fehlerbericht und Diagnosemodus bekommen ihre Zugänge ab der Unit-Initialisierung bis zur Finalisierung.
+﻿/// <summary>Zugänge der Diagnose (#3093) zu Diensten anderer Teile von Base.</summary>
+/// <remarks>
+/// Zugänge der Diagnose (#3093) zu Diensten anderer Teile von Base, die sie selbst nicht einbinden darf: die
+/// Einstellungen samt Schnellschaltern (#604) und Verlauf für den abgesicherten Start (#722), die
+/// experimentellen Funktionen für den Fehlerbericht (#108), das Umschalten, die Taste und das Warten auf das Ende
+/// eines Compiles für den Diagnosemodus (#479) und Ordner
+/// und Registrierungsschlüssel der IDE für das Update.
+/// Auch die Eingabe des Diagnosepakets für „Auswerten“ (#3636) kommt von hier: Sie liest Projekte der IDE (ToolsAPI),
+/// was der Diagnosemodus nicht einbinden darf.
+/// Fehlerbericht und Diagnosemodus bekommen ihre Zugänge ab der Unit-Initialisierung bis zur Finalisierung.</remarks>
+unit Atlas.IDE.Base.Shell.Composition.DiagnosticsAccess;
 
 interface
 

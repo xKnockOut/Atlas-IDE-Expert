@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Base.Shell.Composition.SetupAdapters;
-
-// Umgebung der Einrichtung für die Kompositionswurzel: Was die Knöpfe der Einrichtung tun, ergänzt um die Haken
-// anderer Features von Base (Tastenbelegung aus Commands, Error Insight aus der Strukturansicht).
+﻿/// <summary>Umgebung der Einrichtung für die Kompositionswurzel.</summary>
+/// <remarks>
+/// Umgebung der Einrichtung für die Kompositionswurzel: Was die Knöpfe der Einrichtung tun, ergänzt um die Haken
+/// anderer Features von Base (Tastenbelegung aus Commands, Error Insight aus der Strukturansicht).</remarks>
+unit Atlas.IDE.Base.Shell.Composition.SetupAdapters;
 
 interface
 

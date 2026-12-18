@@ -1,19 +1,25 @@
-﻿unit Atlas.IDE.Base.Shell.Composition.ActivityBar;
-
-// Aktivitätsleisten (#3055) als Teil „ActivityBar“ der Feature-Tabelle, auch abgesichert (die Leisten sind ohne
-// ui.activityBar.enabled aus und lesen dann nichts):
-// - legt die Leisten an (TAtlasActivityBars) mit den Beiträgen der Registry, dem Atlas-Server aus dem Statusfeld und
-//   den Atlas-Optionen,
-// - stellt die Fenster der IDE (Objektinspektor, Struktur, Projekte, Tool-Palette) und „Atlas-Prüfung“ als Einträge
-//   bereit, wie ein Modul seine,
-// - meldet Befehl „Toggle Activity Bars“, Eintrag unter Ansicht › Atlas, Einstellungen und Thema über die Registry
-//   an (TAtlasActivityBarSources).
-// Abbau rückwärts: erst alle Beiträge zurückziehen, dann die Leisten freigeben.
+﻿/// <summary>Teil „ActivityBar“ der Kompositionswurzel: Aktivitätsleisten (#3055) mit den Beiträgen von Base anlegen und
+/// abbauen.</summary>
+/// <remarks>
+/// Aktivitätsleisten (#3055) als Teil „ActivityBar“ der Feature-Tabelle, auch abgesichert (die Leisten sind ohne
+/// ui.activityBar.enabled aus und lesen dann nichts):
+/// - legt die Leisten an (TAtlasActivityBars) mit den Beiträgen der Registry, dem Atlas-Server aus dem Statusfeld und
+///   den Atlas-Optionen,
+/// - stellt die Fenster der IDE (Objektinspektor, Struktur, Projekte, Tool-Palette) und „Atlas-Prüfung“ als Einträge
+///   bereit, wie ein Modul seine,
+/// - meldet Befehl „Toggle Activity Bars“, Eintrag unter Ansicht › Atlas, Einstellungen und Thema über die Registry
+///   an (TAtlasActivityBarSources).
+/// Abbau rückwärts: erst alle Beiträge zurückziehen, dann die Leisten freigeben.</remarks>
+unit Atlas.IDE.Base.Shell.Composition.ActivityBar;
 
 interface
 
+/// <summary>Aktivitätsleisten anlegen und die Fenster von Base als Einträge anmelden; nichts, wenn sie schon
+/// laufen.</summary>
 procedure StartActivityBars;
+/// <summary>Anmeldungen der Leisten in umgekehrter Reihenfolge zurücknehmen und die Leisten freigeben.</summary>
 procedure StopActivityBars;
+/// <summary>Laufen die Aktivitätsleisten (zwischen StartActivityBars und StopActivityBars)?</summary>
 function ActivityBarsStarted: Boolean;
 
 implementation

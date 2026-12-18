@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Base.Shell.Composition.Palette;
-
-// Befehlspalette (#502) mit allen Atlas-Befehlen in Startreihenfolge, ihren Tasten (#520) und der Zusatzquelle
-// der Module (#1270, #1455). Hier stehen die Befehle für Erzeugen (#719), Einstellungen (#723), Projekt (#66,
-// #486), Diagnose (#108, #1356) und Versionsverwaltung (#1288, #1292); Suchen und Springen meldet
-// PaletteNavigation an. Die Befehle der Editor-Funktionen (Composition.EditorPalette) fragt die Palette wie die
-// der Module über IAtlasCommandSource.
+﻿/// <summary>Teil der Kompositionswurzel für die Befehlspalette (#502) mit allen Atlas-Befehlen und ihren Tasten
+/// (#520).</summary>
+/// <remarks>
+/// Befehlspalette (#502) mit allen Atlas-Befehlen in Startreihenfolge, ihren Tasten (#520) und der Zusatzquelle
+/// der Module (#1270, #1455). Hier stehen die Befehle für Erzeugen (#719), Einstellungen (#723), Projekt (#66,
+/// #486), Diagnose (#108, #1356) und Versionsverwaltung (#1288, #1292); Suchen und Springen meldet
+/// PaletteNavigation an. Die Befehle der Editor-Funktionen (Composition.EditorPalette) fragt die Palette wie die
+/// der Module über IAtlasCommandSource.</remarks>
+unit Atlas.IDE.Base.Shell.Composition.Palette;
 
 interface
 
@@ -22,7 +24,9 @@ procedure ExecutePaletteCommand(const AId: string);
 procedure ShowPalette;
 /// <summary>Palette anlegen, alle Befehle anmelden und die Tasten zeigen.</summary>
 procedure StartPalette;
+/// <summary>Befehlspalette (#502) freigeben.</summary>
 procedure StopPalette;
+/// <summary>Läuft die Befehlspalette (#502)?</summary>
 function PaletteStarted: Boolean;
 
 implementation

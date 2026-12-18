@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Base.Shell.Composition.HostAdapters;
-
-// Adapters, Providers und Compositions der Core-Features für die Kompositionswurzel: Serverprozess,
-// Ordnerbeobachter, Ziel und Sicherung des Änderungsprotokolls und die Update-Quelle. Die Quellen der
-// Editor-Funktionen legt Composition.EditorAdapters an. Nur diese
-// Unit erzeugt sie; die Features bekommen sie über
-// Schnittstellen und Fabriken. Die Adapter der IDE- und UI-Features legt
-// Atlas.IDE.Base.Shell.Composition.IdeAdapters an.
+﻿/// <summary>Adapter, Anbieter und Kompositionen der Core-Features für die Kompositionswurzel.</summary>
+/// <remarks>
+/// Adapters, Providers und Compositions der Core-Features für die Kompositionswurzel: Serverprozess,
+/// Ordnerbeobachter, Ziel und Sicherung des Änderungsprotokolls und die Update-Quelle. Die Quellen der
+/// Editor-Funktionen legt Composition.EditorAdapters an. Nur diese
+/// Unit erzeugt sie; die Features bekommen sie über
+/// Schnittstellen und Fabriken. Die Adapter der IDE- und UI-Features legt
+/// Atlas.IDE.Base.Shell.Composition.IdeAdapters an.</remarks>
+unit Atlas.IDE.Base.Shell.Composition.HostAdapters;
 
 interface
 

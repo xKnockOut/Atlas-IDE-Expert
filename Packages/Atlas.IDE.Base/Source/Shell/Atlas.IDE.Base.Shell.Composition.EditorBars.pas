@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Base.Shell.Composition.EditorBars;
-
-// Leisten und Fenster am Editor, die Base gehören: Navigationsverlauf (#504), Maustasten (#1889), Einblenden (#505) und
-// Gegenstück (#2564), gemeinsamer Stand der Gliederung, Brotkrumen (#590), Atlas-Statusleiste (#1155) und Schnell
-// öffnen (#503), als Teil „Commands“ der Feature-Tabelle in seiner Start- und Abbaureihenfolge. Editorbefehle,
-// Gliederungsfenster, Editorleiste, mitlaufender Kopf, Bearbeitungshilfen, Übersichtsleiste und Minimap melden die
-// Editor-Funktionen als Teil „EditorTools“ an (Composition.EditorTools, #2935).
+﻿/// <summary>Teil der Kompositionswurzel für Leisten und Fenster am Editor, die Base gehören (#504, #590,
+/// #1155).</summary>
+/// <remarks>
+/// Leisten und Fenster am Editor, die Base gehören: Navigationsverlauf (#504), Maustasten (#1889), Einblenden (#505)
+/// und Gegenstück (#2564), gemeinsamer Stand der Gliederung, Brotkrumen (#590), Atlas-Statusleiste (#1155) und Schnell
+/// öffnen (#503), als Teil „Commands“ der Feature-Tabelle in seiner Start- und Abbaureihenfolge. Editorbefehle,
+/// Gliederungsfenster, Editorleiste, mitlaufender Kopf, Bearbeitungshilfen, Übersichtsleiste und Minimap melden die
+/// Editor-Funktionen als Teil „EditorTools“ an (Composition.EditorTools, #2935).</remarks>
+unit Atlas.IDE.Base.Shell.Composition.EditorBars;
 
 interface
 
@@ -13,6 +15,7 @@ interface
 procedure StartCommands;
 /// <summary>Teil „Commands“ in umgekehrter Reihenfolge abmelden.</summary>
 procedure StopCommands;
+/// <summary>Ist der Teil „Commands“ angemeldet (zwischen StartCommands und StopCommands)?</summary>
 function CommandsStarted: Boolean;
 
 implementation
