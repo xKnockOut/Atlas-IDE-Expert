@@ -1,9 +1,11 @@
-﻿unit Rules.Builtin.Style.BeginEnd;
-
-// Stilregel missing-begin-end (#1025), registriert mit den übrigen Stilregeln (RegisterStyleRules):
-//   Rumpf von if, else, for, while, with (Option statements, auch case-Zweige) ohne begin … end; else if, repeat,
-//   case, try und asm sind schon Blöcke. Korrektur für die Stelle, die Methode oder die Datei, ; vor else richtig.
-//   Ist die Regel an, schweigt redundant-begin-end (Katalog overriddenBy, Rules.Engine).
+﻿/// <summary>Stilregel missing-begin-end: Rumpf von if, else oder Schleife ohne begin und end.</summary>
+/// <remarks>
+/// Stilregel missing-begin-end (#1025), registriert mit den übrigen Stilregeln (RegisterStyleRules):
+///   Rumpf von if, else, for, while, with (Option statements, auch case-Zweige) ohne begin … end; else if, repeat,
+///   case, try und asm sind schon Blöcke. Korrektur für die Stelle, die Methode oder die Datei, ; vor else richtig.
+///   Ist die Regel an, schweigt redundant-begin-end (Katalog overriddenBy, Rules.Engine).
+/// </remarks>
+unit Rules.Builtin.Style.BeginEnd;
 
 interface
 
@@ -15,7 +17,9 @@ type
   public const
     cDefaultStatements: array[0..4] of string = ('if', 'else', 'for', 'while', 'with');
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

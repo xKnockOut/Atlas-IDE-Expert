@@ -1,19 +1,21 @@
-﻿unit Rules.Builtin.Testing.Registration;
-
-// Regel aus Rules.Builtin.Testing (#1882); angemeldet wird sie dort:
-//   dunitx-fixture-not-registered  Testklasse, die DUnitX nie zu sehen bekommt: Ihre Tests fehlen still.
-//     1. Nicht registriert: DUnitX findet Testklassen über RegisterTestFixture oder, wenn der Runner der .dpr
-//        UseRTTI := True setzt (Vorlage von DUnitX), über das Attribut [TestFixture]. Gemeldet wird eine Klasse
-//        mit [Test]-/[TestCase]-Methoden, die weder initialization der Unit noch eine Routine der Unit, die von
-//        dort aufgerufen wird, nennt (TDUnitX.RegisterTestFixture(TKlasse), eigene Helfer wie Registriere([TA,
-//        TB])) und keine andere Unit ihrer Projekte nennt, und die außerdem kein [TestFixture] hat oder in einem
-//        Projekt steht, dessen .dpr einen Runner ohne UseRTTI := True anlegt. Ein Aufruf aus der Option
-//        registrationCalls in initialization zählt für alle Klassen der Unit. Generische und abstrakte Klassen
-//        sowie Vorfahren anderer Klassen der Datei bleiben still. Korrekturen: TDUnitX.RegisterTestFixture(TKlasse);
-//        in initialization ergänzen bzw. den Abschnitt anlegen; bei Projekten mit RTTI auch [TestFixture] davor.
-//     2. Unit in keinem Testprojekt: Die Gruppe hat Testprojekte, aber keines enthält die Unit. Korrektur bei
-//        genau einem Testprojekt: Unit in uses der .dpr und als DCCReference in die .dproj eintragen.
-//   Nur in Testunits und nur mit den Projekten der Gruppe; ohne sie schweigt die Regel.
+﻿/// <summary>Regel dunitx-fixture-not-registered: DUnitX-Testklasse nie registriert.</summary>
+/// <remarks>
+/// Regel aus Rules.Builtin.Testing (#1882); angemeldet wird sie dort:
+///   dunitx-fixture-not-registered  Testklasse, die DUnitX nie zu sehen bekommt: Ihre Tests fehlen still.
+///     1. Nicht registriert: DUnitX findet Testklassen über RegisterTestFixture oder, wenn der Runner der .dpr
+///        UseRTTI := True setzt (Vorlage von DUnitX), über das Attribut [TestFixture]. Gemeldet wird eine Klasse
+///        mit [Test]-/[TestCase]-Methoden, die weder initialization der Unit noch eine Routine der Unit, die von
+///        dort aufgerufen wird, nennt (TDUnitX.RegisterTestFixture(TKlasse), eigene Helfer wie Registriere([TA,
+///        TB])) und keine andere Unit ihrer Projekte nennt, und die außerdem kein [TestFixture] hat oder in einem
+///        Projekt steht, dessen .dpr einen Runner ohne UseRTTI := True anlegt. Ein Aufruf aus der Option
+///        registrationCalls in initialization zählt für alle Klassen der Unit. Generische und abstrakte Klassen
+///        sowie Vorfahren anderer Klassen der Datei bleiben still. Korrekturen: TDUnitX.RegisterTestFixture(TKlasse);
+///        in initialization ergänzen bzw. den Abschnitt anlegen; bei Projekten mit RTTI auch [TestFixture] davor.
+///     2. Unit in keinem Testprojekt: Die Gruppe hat Testprojekte, aber keines enthält die Unit. Korrektur bei
+///        genau einem Testprojekt: Unit in uses der .dpr und als DCCReference in die .dproj eintragen.
+///   Nur in Testunits und nur mit den Projekten der Gruppe; ohne sie schweigt die Regel.
+/// </remarks>
+unit Rules.Builtin.Testing.Registration;
 
 interface
 
@@ -26,7 +28,9 @@ const
 type
   TDUnitXFixtureNotRegisteredRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

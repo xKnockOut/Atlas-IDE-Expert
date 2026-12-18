@@ -1,13 +1,15 @@
-﻿unit Rules.Builtin.Testing.LeakMonitor;
-
-// Regel aus Rules.Builtin.Testing (#1774); angemeldet wird sie dort:
-//   dunitx-leak-monitor  Testprogramm (.dpr mit DUnitX.TestFramework im uses) ohne Leckmonitor von DUnitX: Ohne
-//                        DUnitX.MemoryLeakMonitor.FastMM4 bzw. .FastMM5 misst DUnitX keine Lecks je Test, die
-//                        Testmarken im Editor zeigen sie dann nie. DUnitX.MemoryLeakMonitor.Default zählt nicht,
-//                        er misst nichts. Gemeldet am Eintrag DUnitX.TestFramework. Korrektur: den Monitor ins uses
-//                        eintragen; FastMM5, wenn das Programm FastMM5 verwendet, sonst FastMM4 (er arbeitet auch
-//                        mit dem Speichermanager der RTL, FastMM4.pas ist dafür nicht nötig). Still, wenn eine Unit
-//                        des Projekts einen eigenen Monitor anmeldet (IMemoryLeakMonitor laut Index verwendet).
+﻿/// <summary>Regel dunitx-leak-monitor: DUnitX-Testprogramm ohne Leckmonitor.</summary>
+/// <remarks>
+/// Regel aus Rules.Builtin.Testing (#1774); angemeldet wird sie dort:
+///   dunitx-leak-monitor  Testprogramm (.dpr mit DUnitX.TestFramework im uses) ohne Leckmonitor von DUnitX: Ohne
+///                        DUnitX.MemoryLeakMonitor.FastMM4 bzw. .FastMM5 misst DUnitX keine Lecks je Test, die
+///                        Testmarken im Editor zeigen sie dann nie. DUnitX.MemoryLeakMonitor.Default zählt nicht,
+///                        er misst nichts. Gemeldet am Eintrag DUnitX.TestFramework. Korrektur: den Monitor ins uses
+///                        eintragen; FastMM5, wenn das Programm FastMM5 verwendet, sonst FastMM4 (er arbeitet auch
+///                        mit dem Speichermanager der RTL, FastMM4.pas ist dafür nicht nötig). Still, wenn eine Unit
+///                        des Projekts einen eigenen Monitor anmeldet (IMemoryLeakMonitor laut Index verwendet).
+/// </remarks>
+unit Rules.Builtin.Testing.LeakMonitor;
 
 interface
 
@@ -20,7 +22,9 @@ const
 type
   TDUnitXLeakMonitorRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Monitor für ein Programm mit den Units AUsed: .FastMM5 bei FastMM5, sonst .FastMM4.</summary>
     class function MonitorFor(const AUsed: TArray<string>): string; static;

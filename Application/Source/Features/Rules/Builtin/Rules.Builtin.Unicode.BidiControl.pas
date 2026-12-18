@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Unicode.BidiControl;
-
-// Regel bidi-control aus Rules.Builtin.Unicode (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel bidi-control: bidirektionale Steuerzeichen im Quelltext.</summary>
+/// <remarks>
+/// Regel bidi-control aus Rules.Builtin.Unicode (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Unicode.BidiControl;
 
 interface
 
@@ -11,7 +13,9 @@ uses
 type
   TBidiControlRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

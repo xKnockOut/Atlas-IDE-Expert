@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Style.BoolCompare;
-
-// Regel bool-compare aus Rules.Builtin.Style (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel bool-compare: Boolean mit True oder False verglichen.</summary>
+/// <remarks>
+/// Regel bool-compare aus Rules.Builtin.Style (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Style.BoolCompare;
 
 interface
 
@@ -14,7 +16,9 @@ uses
 type
   TBoolCompareRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

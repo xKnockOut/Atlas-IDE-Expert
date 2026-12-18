@@ -1,16 +1,19 @@
-﻿unit Rules.Builtin.Testing.CategoryRequired;
-
-// Regel aus Rules.Builtin.Testing (#2747); angemeldet wird sie dort:
-//   dunitx-category-required  Testklasse ([TestFixture]) ohne die Kategorie ihres Moduls oder mit der Kategorie
-//                             eines anderen Bereichs. Ohne Kategorie lassen sich die Tests eines Moduls nicht allein
-//                             starten (--include:Atlas.IDE.Debugger). Getestete Unit ist der Name der Testunit ohne
-//                             ".Tests"; hat die Testunit keinen solchen Namen, zählen die Units ihrer uses-Klausel.
-//                             Die Kategorie je Unit steht in der Option "categories" ([{"units": "Atlas.IDE.Debugger.*",
-//                             "category": "Atlas.IDE.Debugger"}], erste passende Zeile gewinnt). Ohne Option ist die
-//                             Regel stumm, ebenso für Units, auf die keine Zeile passt. Treffer: Kategorie fehlt
-//                             (Korrektur: [Category('…')] einfügen) bzw. Kategorie eines anderen Bereichs der Tabelle
-//                             (Korrektur: durch die richtige ersetzen). Mehrere [Category] und kommagetrennte Namen
-//                             in einer Klammer zählen zusammen.
+﻿/// <summary>Regel dunitx-category-required: Testklasse ohne Kategorie ihres Moduls.</summary>
+/// <remarks>
+/// Regel aus Rules.Builtin.Testing (#2747); angemeldet wird sie dort:
+///   dunitx-category-required  Testklasse ([TestFixture]) ohne die Kategorie ihres Moduls oder mit der Kategorie
+///                             eines anderen Bereichs. Ohne Kategorie lassen sich die Tests eines Moduls nicht allein
+///                             starten (--include:Atlas.IDE.Debugger). Getestete Unit ist der Name der Testunit ohne
+///                             ".Tests"; hat die Testunit keinen solchen Namen, zählen die Units ihrer uses-Klausel.
+///                             Die Kategorie je Unit steht in der Option "categories" ([{"units":
+///                             "Atlas.IDE.Debugger.*",
+///                             "category": "Atlas.IDE.Debugger"}], erste passende Zeile gewinnt). Ohne Option ist die
+///                             Regel stumm, ebenso für Units, auf die keine Zeile passt. Treffer: Kategorie fehlt
+///                             (Korrektur: [Category('…')] einfügen) bzw. Kategorie eines anderen Bereichs der Tabelle
+///                             (Korrektur: durch die richtige ersetzen). Mehrere [Category] und kommagetrennte Namen
+///                             in einer Klammer zählen zusammen.
+/// </remarks>
+unit Rules.Builtin.Testing.CategoryRequired;
 
 interface
 
@@ -23,7 +26,9 @@ const
 type
   TDUnitXCategoryRequiredRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

@@ -1,7 +1,9 @@
-﻿unit Rules.Builtin.Style.Tokens;
-
-// Gemeinsame Tokenhilfen der Stilregeln (Style, Style.BeginEnd): Bereich einer Tokenfolge. Code-Token und
-// Klammern sucht Atlas.Common.Pascal.TokenCursor.
+﻿/// <summary>Gemeinsame Tokenhilfen der Stilregeln: Bereich einer Tokenfolge.</summary>
+/// <remarks>
+/// Gemeinsame Tokenhilfen der Stilregeln (Style, Style.BeginEnd): Bereich einer Tokenfolge. Code-Token und
+/// Klammern sucht Atlas.Common.Pascal.TokenCursor.
+/// </remarks>
+unit Rules.Builtin.Style.Tokens;
 
 interface
 

@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Style.RaiseInFinally;
-
-// Regel raise-in-finally aus Rules.Builtin.Style (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel raise-in-finally: raise im finally-Block.</summary>
+/// <remarks>
+/// Regel raise-in-finally aus Rules.Builtin.Style (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Style.RaiseInFinally;
 
 interface
 
@@ -14,7 +16,9 @@ uses
 type
   TRaiseInFinallyRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

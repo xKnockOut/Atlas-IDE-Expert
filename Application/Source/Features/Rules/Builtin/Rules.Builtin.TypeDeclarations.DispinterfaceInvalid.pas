@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.TypeDeclarations.DispinterfaceInvalid;
-
-// Regel dispinterface-invalid aus Rules.Builtin.TypeDeclarations (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel dispinterface-invalid: dispinterface-Deklaration unzulässig.</summary>
+/// <remarks>
+/// Regel dispinterface-invalid aus Rules.Builtin.TypeDeclarations (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.TypeDeclarations.DispinterfaceInvalid;
 
 interface
 
@@ -14,7 +16,9 @@ const
 type
   TDispinterfaceInvalidRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

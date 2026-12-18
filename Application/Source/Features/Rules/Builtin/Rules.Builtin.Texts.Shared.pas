@@ -1,7 +1,10 @@
-﻿unit Rules.Builtin.Texts.Shared;
-
-// Gemeinsame Hilfen der Regeln für Texte in String-Literalen: Format-Platzhalter erkennen und entscheiden, ob ein
-// Literal nach Text für Menschen aussieht (hardcoded-string, text-concat-without-space #3042).
+﻿/// <summary>Gemeinsame Hilfen der Textregeln: Format-Platzhalter und Literale, die nach Text für Menschen
+/// aussehen.</summary>
+/// <remarks>
+/// Gemeinsame Hilfen der Regeln für Texte in String-Literalen: Format-Platzhalter erkennen und entscheiden, ob ein
+/// Literal nach Text für Menschen aussieht (hardcoded-string, text-concat-without-space #3042).
+/// </remarks>
+unit Rules.Builtin.Texts.Shared;
 
 interface
 

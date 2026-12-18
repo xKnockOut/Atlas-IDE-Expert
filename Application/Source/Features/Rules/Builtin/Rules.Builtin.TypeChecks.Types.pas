@@ -1,8 +1,10 @@
-﻿unit Rules.Builtin.TypeChecks.Types;
-
-// Gemeinsame Hilfen der Typprüfungen (TypeChecks, TypeChecks.Hresult, TypeChecks.VarArguments, StringConversions):
-// deklarierte Typen als Text, dynamische Arrays und prozedurale Typen über Aliase, Parameter einer Routine aus Index
-// oder Baum, Knoten in Pre-Order.
+﻿/// <summary>Gemeinsame Hilfen der Typprüfungen: deklarierte Typen als Text und dynamische Arrays.</summary>
+/// <remarks>
+/// Gemeinsame Hilfen der Typprüfungen (TypeChecks, TypeChecks.Hresult, TypeChecks.VarArguments, StringConversions):
+/// deklarierte Typen als Text, dynamische Arrays und prozedurale Typen über Aliase, Parameter einer Routine aus Index
+/// oder Baum, Knoten in Pre-Order.
+/// </remarks>
+unit Rules.Builtin.TypeChecks.Types;
 
 interface
 

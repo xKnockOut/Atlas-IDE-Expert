@@ -1,21 +1,23 @@
-﻿unit Rules.Builtin.SharedState;
-
-// Ungeschützte Schreibzugriffe auf gemeinsame Variablen aus mehreren Threads:
-//   parallel-for-shared-write  Der Rumpf von TParallel.For bzw. ein TTask, der in einer Schleife entsteht, schreibt
-//                              eine Variable von außerhalb (Summe := Summe + …, Inc/Dec) oder verändert eine
-//                              Sammlung von außerhalb (Liste.Add, Delete, Clear …) ohne Sperre (#1058). Typen aus
-//                              "threadSafeTypes" (Vorgabe TThreadList, TThreadedQueue) gelten als threadsicher.
-//   thread-unsafe-increment    Inc, Dec, X := X + 1 bzw. X := X - 1 auf einer globalen Variablen in TThread.Execute,
-//                              auf einem Feld oder einer globalen Variablen im Rumpf von TTask.Run/Create/Future
-//                              außerhalb von Schleifen und von TThread.CreateAnonymousThread (#1059).
-//
-// Von außerhalb heißt: kein Parameter, keine lokale Variable und keine Inline-Variable der anonymen Methode
-// selbst. Gemeldet wird nur, wenn der Name sicher aufgelöst ist (Variable oder Parameter der umgebenden Routine,
-// Feld ihrer Klasse, globale Variable der Unit). Still bleiben Rümpfe mit Sperren (TMonitor, Enter, Acquire,
-// Lock, LockList, BeginWrite, TInterlocked), Zugriffe über Index (Werte[I] := …) und verschachtelte anonyme
-// Methoden (Synchronize, Queue).
-// Korrekturen: TInterlocked.Add/Increment/Decrement für Variablen vom Typ Integer, Int64 bzw. Cardinal (mit
-// System.SyncObjs in den uses), System.TMonitor.Enter/Exit in try … finally um den Sammlungsaufruf.
+﻿/// <summary>Ungeschützte Schreibzugriffe auf gemeinsame Variablen aus mehreren Threads.</summary>
+/// <remarks>
+/// Ungeschützte Schreibzugriffe auf gemeinsame Variablen aus mehreren Threads:
+///   parallel-for-shared-write  Der Rumpf von TParallel.For bzw. ein TTask, der in einer Schleife entsteht, schreibt
+///                              eine Variable von außerhalb (Summe := Summe + …, Inc/Dec) oder verändert eine
+///                              Sammlung von außerhalb (Liste.Add, Delete, Clear …) ohne Sperre (#1058). Typen aus
+///                              "threadSafeTypes" (Vorgabe TThreadList, TThreadedQueue) gelten als threadsicher.
+///   thread-unsafe-increment    Inc, Dec, X := X + 1 bzw. X := X - 1 auf einer globalen Variablen in TThread.Execute,
+///                              auf einem Feld oder einer globalen Variablen im Rumpf von TTask.Run/Create/Future
+///                              außerhalb von Schleifen und von TThread.CreateAnonymousThread (#1059).
+///
+/// Von außerhalb heißt: kein Parameter, keine lokale Variable und keine Inline-Variable der anonymen Methode
+/// selbst. Gemeldet wird nur, wenn der Name sicher aufgelöst ist (Variable oder Parameter der umgebenden Routine,
+/// Feld ihrer Klasse, globale Variable der Unit). Still bleiben Rümpfe mit Sperren (TMonitor, Enter, Acquire,
+/// Lock, LockList, BeginWrite, TInterlocked), Zugriffe über Index (Werte[I] := …) und verschachtelte anonyme
+/// Methoden (Synchronize, Queue).
+/// Korrekturen: TInterlocked.Add/Increment/Decrement für Variablen vom Typ Integer, Int64 bzw. Cardinal (mit
+/// System.SyncObjs in den uses), System.TMonitor.Enter/Exit in try … finally um den Sammlungsaufruf.
+/// </remarks>
+unit Rules.Builtin.SharedState;
 
 interface
 
@@ -27,7 +29,9 @@ uses
 type
   TParallelForSharedWriteRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Vorgabe der Option threadSafeTypes.</summary>
     class function DefaultThreadSafeTypes: TArray<string>; static;
@@ -35,10 +39,13 @@ type
 
   TThreadUnsafeIncrementRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die Regeln TParallelForSharedWriteRule und TThreadUnsafeIncrementRule in ARegistry ein.</summary>
 procedure RegisterSharedStateRules(const ARegistry: TRuleRegistry);
 
 implementation

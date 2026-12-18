@@ -1,35 +1,37 @@
-﻿unit Rules.Builtin.TypeKinds;
-
-// Ausdruck oder Deklaration hat nicht die geforderte Typart (Gruppe „Compiler
-// vorab“, #1024, #1370). Regel type-kind-required, Stufe T; die Typart kommt
-// aus TResolvedTypeKinds (Semantics.TypeKinds). Gemeldet wird nur, was dcc 13
-// in den Fällen aus Tests/Compilermeldungen meldet (#1328: nie strenger als
-// dcc):
-//   - Index auf einer Variablen, einem Feld oder einer Konstante einfacher Art
-//     (Zahl, Boolean, Zeichen, Aufzählung) (wie E2016).
-//   - ^ auf einem Wert einfacher Art, einer Klasse, einem Record oder einem
-//     Interface (wie E2017). Korrektur bei Klasse, Record und Interface vor
-//     einem Punkt: ^ entfernen.
-//   - Punkt bzw. with auf einem Wert einfacher Art (wie E2018).
-//   - object mit Vorfahr, der kein object-Typ ist; TypeOf und Dispose mit
-//     Destruktor auf einem Wert bzw. Zeiger einfacher Art (wie E2019).
-//   - Klasse mit Vorfahr, der keine Klasse und kein Interface ist (Record,
-//     Klassenreferenz, Aufzählung, einfacher Typ) (wie E2021).
-//   - Class-Helper mit Vorfahr, der kein Helfer ist (wie E2022).
-//   - New mit Konstruktor auf einem Zeiger einfacher Art (wie E2467).
-//   - Record-Helper für eine Klasse oder ein Interface (wie E2474).
-//   - Methode ohne class über den Klassentyp aufgerufen (TBasis.Machen)
-//     außerhalb von Methoden der Klasse und ihrer Nachfahren (wie E2076).
-//   - Slice außerhalb eines Arguments bzw. an einen Parameter mit einfachem
-//     Typ (wie E2193).
-//   - Record als Element eines Arrays an array of const (wie E2150).
-//   - Write/Writeln bzw. Read/Readln mit Klasse, Record oder Interface (wie
-//     E2054 bzw. E2055). Korrektur bei Klassen in Write/Writeln: ToString.
-// Still bleibt die Regel bei unbekanntem Typ, bei Aliasen ohne bekannten Text,
-// in bedingten Deklarationen, wenn ein Helfer für den Typ sichtbar ist oder
-// eine Unit aus uses nicht im Index steht (sie könnte einen Helfer bzw. eine
-// eigene Routine gleichen Namens deklarieren), bei Records mit Implicit-
-// Operator und bei unbekannten Vorfahren.
+﻿/// <summary>Regel type-kind-required: Ausdruck oder Deklaration hat nicht die geforderte Typart.</summary>
+/// <remarks>
+/// Ausdruck oder Deklaration hat nicht die geforderte Typart (Gruppe „Compiler
+/// vorab“, #1024, #1370). Regel type-kind-required, Stufe T; die Typart kommt
+/// aus TResolvedTypeKinds (Semantics.TypeKinds). Gemeldet wird nur, was dcc 13
+/// in den Fällen aus Tests/Compilermeldungen meldet (#1328: nie strenger als
+/// dcc):
+///   - Index auf einer Variablen, einem Feld oder einer Konstante einfacher Art
+///     (Zahl, Boolean, Zeichen, Aufzählung) (wie E2016).
+///   - ^ auf einem Wert einfacher Art, einer Klasse, einem Record oder einem
+///     Interface (wie E2017). Korrektur bei Klasse, Record und Interface vor
+///     einem Punkt: ^ entfernen.
+///   - Punkt bzw. with auf einem Wert einfacher Art (wie E2018).
+///   - object mit Vorfahr, der kein object-Typ ist; TypeOf und Dispose mit
+///     Destruktor auf einem Wert bzw. Zeiger einfacher Art (wie E2019).
+///   - Klasse mit Vorfahr, der keine Klasse und kein Interface ist (Record,
+///     Klassenreferenz, Aufzählung, einfacher Typ) (wie E2021).
+///   - Class-Helper mit Vorfahr, der kein Helfer ist (wie E2022).
+///   - New mit Konstruktor auf einem Zeiger einfacher Art (wie E2467).
+///   - Record-Helper für eine Klasse oder ein Interface (wie E2474).
+///   - Methode ohne class über den Klassentyp aufgerufen (TBasis.Machen)
+///     außerhalb von Methoden der Klasse und ihrer Nachfahren (wie E2076).
+///   - Slice außerhalb eines Arguments bzw. an einen Parameter mit einfachem
+///     Typ (wie E2193).
+///   - Record als Element eines Arrays an array of const (wie E2150).
+///   - Write/Writeln bzw. Read/Readln mit Klasse, Record oder Interface (wie
+///     E2054 bzw. E2055). Korrektur bei Klassen in Write/Writeln: ToString.
+/// Still bleibt die Regel bei unbekanntem Typ, bei Aliasen ohne bekannten Text,
+/// in bedingten Deklarationen, wenn ein Helfer für den Typ sichtbar ist oder
+/// eine Unit aus uses nicht im Index steht (sie könnte einen Helfer bzw. eine
+/// eigene Routine gleichen Namens deklarieren), bei Records mit Implicit-
+/// Operator und bei unbekannten Vorfahren.
+/// </remarks>
+unit Rules.Builtin.TypeKinds;
 
 interface
 
@@ -43,11 +45,15 @@ const
 type
   TTypeKindRequiredRule = class(TInterfacedObject, IRule, IRuleIndexDependency)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <inheritdoc/>
     function IndexDependency: TRuleIndexDependency;
   end;
 
+/// <summary>Trägt die Regel TTypeKindRequiredRule in ARegistry ein.</summary>
 procedure RegisterTypeKindRules(const ARegistry: TRuleRegistry);
 
 implementation

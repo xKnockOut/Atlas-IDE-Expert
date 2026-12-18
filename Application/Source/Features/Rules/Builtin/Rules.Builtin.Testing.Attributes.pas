@@ -1,17 +1,20 @@
-﻿unit Rules.Builtin.Testing.Attributes;
-
-// Regeln aus Rules.Builtin.Testing (#154); angemeldet werden sie dort. Nur in Testunits, Attribute
-// über ihren Namen erkannt (mit oder ohne Unit und Endung Attribute), damit sie auch ohne DUnitX im Suchpfad gehen:
-//   dunitx-ignore-without-reason  [Ignore] ohne Begründung (auch [Ignore('')]): Im Testbericht steht nicht, warum
-//                                 der Test nicht läuft, und niemand weiß später, ob er wieder an darf.
-//   dunitx-category-empty         [Category] ohne Namen ([Category('')], [Category(' , ')]): Der Test landet in
-//                                 keiner Kategorie, ein Filter --include findet ihn nie.
-//   dunitx-fixture-without-test   [TestFixture]-Klasse ohne [Test]-, [TestCase]- oder published-Methode (DUnitX
-//                                 nimmt published-Methoden als Tests): Sie läuft leer. Still bei einem Vorfahren
-//                                 außer TObject, der nicht in der Datei steht oder selbst Tests hat (geerbte Tests).
-//   dunitx-duplicate-attribute    Dasselbe Attribut zweimal am selben Element: [Test] [Test], [Ignore] zweimal …;
-//                                 TestCase, NamedTestCase und Category nur bei gleichen Argumenten. Korrektur
-//                                 (sicher): das zweite entfernen.
+﻿/// <summary>Regeln für DUnitX-Attribute: leere Kategorie, doppelte Attribute, Fixture ohne Test, Ignore ohne
+/// Grund.</summary>
+/// <remarks>
+/// Regeln aus Rules.Builtin.Testing (#154); angemeldet werden sie dort. Nur in Testunits, Attribute
+/// über ihren Namen erkannt (mit oder ohne Unit und Endung Attribute), damit sie auch ohne DUnitX im Suchpfad gehen:
+///   dunitx-ignore-without-reason  [Ignore] ohne Begründung (auch [Ignore('')]): Im Testbericht steht nicht, warum
+///                                 der Test nicht läuft, und niemand weiß später, ob er wieder an darf.
+///   dunitx-category-empty         [Category] ohne Namen ([Category('')], [Category(' , ')]): Der Test landet in
+///                                 keiner Kategorie, ein Filter --include findet ihn nie.
+///   dunitx-fixture-without-test   [TestFixture]-Klasse ohne [Test]-, [TestCase]- oder published-Methode (DUnitX
+///                                 nimmt published-Methoden als Tests): Sie läuft leer. Still bei einem Vorfahren
+///                                 außer TObject, der nicht in der Datei steht oder selbst Tests hat (geerbte Tests).
+///   dunitx-duplicate-attribute    Dasselbe Attribut zweimal am selben Element: [Test] [Test], [Ignore] zweimal …;
+///                                 TestCase, NamedTestCase und Category nur bei gleichen Argumenten. Korrektur
+///                                 (sicher): das zweite entfernen.
+/// </remarks>
+unit Rules.Builtin.Testing.Attributes;
 
 interface
 
@@ -27,25 +30,33 @@ const
 type
   TDUnitXIgnoreWithoutReasonRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TDUnitXCategoryEmptyRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TDUnitXFixtureWithoutTestRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TDUnitXDuplicateAttributeRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

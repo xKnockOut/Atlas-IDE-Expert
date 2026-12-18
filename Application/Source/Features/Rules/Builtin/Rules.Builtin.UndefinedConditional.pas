@@ -1,16 +1,18 @@
-﻿unit Rules.Builtin.UndefinedConditional;
-
-// Unbekannte bedingte Symbole (undefined-conditional, #572): {$IFDEF DEBGU} ist für den Compiler kein Fehler, der
-// Zweig ist einfach nie aktiv. Die Regel meldet jede Abfrage ({$IFDEF}, {$IFNDEF}, Defined(…) in {$IF} und
-// {$ELSEIF}), deren Symbol in keiner Quelle vorkommt, aus der der Compiler es nimmt:
-//   - Vorgabe des Compilers für irgendeine Plattform oder Version (MSWINDOWS, WIN64, VER370 …),
-//   - DCC_Define der .dproj in irgendeiner Konfiguration oder Plattform des Projekts (nur in Release gesetzt genügt),
-//   - {$DEFINE} in der Datei oder in ihren Include-Dateien,
-//   - conditionals.external (Symbole, die der Build von außen setzt).
-// Die Meldung schlägt das ähnlichste bekannte Symbol vor („meinten Sie DEBUG?“); die Korrektur ersetzt es.
-// Still ohne Projekt (Projektgruppe unbekannt, keine lesbare .dproj) und in Dateien mit {$I}-Dateien, die sich nicht
-// lesen lassen: Was sie definieren, ist unbekannt. Die Übersicht über alle Symbole eines Projekts liefert der Befehl
-// atlas.server.conditionalSymbols (Lsp.ConditionalOverview).
+﻿/// <summary>Regel undefined-conditional: unbekanntes bedingtes Symbol.</summary>
+/// <remarks>
+/// Unbekannte bedingte Symbole (undefined-conditional, #572): {$IFDEF DEBGU} ist für den Compiler kein Fehler, der
+/// Zweig ist einfach nie aktiv. Die Regel meldet jede Abfrage ({$IFDEF}, {$IFNDEF}, Defined(…) in {$IF} und
+/// {$ELSEIF}), deren Symbol in keiner Quelle vorkommt, aus der der Compiler es nimmt:
+///   - Vorgabe des Compilers für irgendeine Plattform oder Version (MSWINDOWS, WIN64, VER370 …),
+///   - DCC_Define der .dproj in irgendeiner Konfiguration oder Plattform des Projekts (nur in Release gesetzt genügt),
+///   - {$DEFINE} in der Datei oder in ihren Include-Dateien,
+///   - conditionals.external (Symbole, die der Build von außen setzt).
+/// Die Meldung schlägt das ähnlichste bekannte Symbol vor („meinten Sie DEBUG?“); die Korrektur ersetzt es.
+/// Still ohne Projekt (Projektgruppe unbekannt, keine lesbare .dproj) und in Dateien mit {$I}-Dateien, die sich nicht
+/// lesen lassen: Was sie definieren, ist unbekannt. Die Übersicht über alle Symbole eines Projekts liefert der Befehl
+/// atlas.server.conditionalSymbols (Lsp.ConditionalOverview).
+/// </remarks>
+unit Rules.Builtin.UndefinedConditional;
 
 interface
 
@@ -24,7 +26,9 @@ const
 type
   TUndefinedConditionalRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

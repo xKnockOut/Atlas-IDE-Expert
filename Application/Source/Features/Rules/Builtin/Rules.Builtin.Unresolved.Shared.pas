@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Unresolved.Shared;
-
-// Gemeinsame Teile der Regeln aus Rules.Builtin.Unresolved (#3096).
+﻿/// <summary>Gemeinsame Teile der Regeln für nicht auflösbare Bezeichner.</summary>
+/// <remarks>
+/// Gemeinsame Teile der Regeln aus Rules.Builtin.Unresolved (#3096).
+/// </remarks>
+unit Rules.Builtin.Unresolved.Shared;
 
 interface
 
@@ -72,8 +74,11 @@ const
 type
   TUnresolvedIdentifierRule = class(TInterfacedObject, IRule, IRuleIndexDependency)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <inheritdoc/>
     function IndexDependency: TRuleIndexDependency;
   end;
 

@@ -1,9 +1,11 @@
-﻿unit Rules.Builtin.XmlDoc.Blocks;
-
-// ///-Blöcke einer Unit und die Deklarationen dahinter, gemeinsam für die
-// Regeln xmldoc-mismatch (#979) und xmldoc-inheritdoc (#2427): Blöcke aus den
-// Token, erstes Token der Deklaration hinter einem Block, Deklarationen nach
-// Anfangsoffset, umgebender Typ und Name einer Deklaration.
+﻿/// <summary>///-Blöcke einer Unit und die Deklarationen dahinter für die XMLDoc-Regeln.</summary>
+/// <remarks>
+/// ///-Blöcke einer Unit und die Deklarationen dahinter, gemeinsam für die
+/// Regeln xmldoc-mismatch (#979) und xmldoc-inheritdoc (#2427): Blöcke aus den
+/// Token, erstes Token der Deklaration hinter einem Block, Deklarationen nach
+/// Anfangsoffset, umgebender Typ und Name einer Deklaration.
+/// </remarks>
+unit Rules.Builtin.XmlDoc.Blocks;
 
 interface
 

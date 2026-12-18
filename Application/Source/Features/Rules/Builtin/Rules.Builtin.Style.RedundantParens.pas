@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Style.RedundantParens;
-
-// Regel redundant-parens aus Rules.Builtin.Style (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel redundant-parens: überflüssige Klammern.</summary>
+/// <remarks>
+/// Regel redundant-parens aus Rules.Builtin.Style (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Style.RedundantParens;
 
 interface
 
@@ -14,7 +16,9 @@ uses
 type
   TRedundantParensRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

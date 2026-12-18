@@ -1,21 +1,23 @@
-﻿unit Rules.Builtin.UnsafeCode;
-
-// unsafe-code (#1378, Gruppe „Compiler vorab“): Code, den dcc aus der Zeit von
-// Delphi für .NET als unsicher meldet. dcc schaltet diese Warnungen ab Werk
-// ab; die Regel meldet nur, wo sie wie bei dcc an sind
-// ({$WARN UNSAFE_CODE ON}, DCC_UNSAFE_CODE = true in der .dproj usw., siehe
-// Rules.WarnSwitches):
-//   @-Operator        @mWert auf eine Variable, ein Feld oder einen Parameter
-//                     mit bekanntem Typ (wie W1047, UNSAFE_CODE). @ auf
-//                     Routinen und Methoden bleibt still.
-//   Umwandlung        TObject(mZeiger) bzw. TKunde(mZeiger) von einem
-//                     untypisierten Pointer in eine Klasse (wie W1048,
-//                     UNSAFE_CAST). TObject gilt auch ohne System im Index,
-//                     solange der Name sich auf nichts anderes auflöst.
-//                     Typisierte Zeiger, Umwandlungen als Argument
-//                     (TObject(Pointer(I))) und Interfaces bleiben still.
-// Gemeldet wird nur, wenn der Typ sicher bekannt ist und seine Deklaration
-// immer mit der Stelle übersetzt wird (TTypedScope).
+﻿/// <summary>Regel unsafe-code: Code, den dcc als unsicher meldet.</summary>
+/// <remarks>
+/// unsafe-code (#1378, Gruppe „Compiler vorab“): Code, den dcc aus der Zeit von
+/// Delphi für .NET als unsicher meldet. dcc schaltet diese Warnungen ab Werk
+/// ab; die Regel meldet nur, wo sie wie bei dcc an sind
+/// ({$WARN UNSAFE_CODE ON}, DCC_UNSAFE_CODE = true in der .dproj usw., siehe
+/// Rules.WarnSwitches):
+///   @-Operator        @mWert auf eine Variable, ein Feld oder einen Parameter
+///                     mit bekanntem Typ (wie W1047, UNSAFE_CODE). @ auf
+///                     Routinen und Methoden bleibt still.
+///   Umwandlung        TObject(mZeiger) bzw. TKunde(mZeiger) von einem
+///                     untypisierten Pointer in eine Klasse (wie W1048,
+///                     UNSAFE_CAST). TObject gilt auch ohne System im Index,
+///                     solange der Name sich auf nichts anderes auflöst.
+///                     Typisierte Zeiger, Umwandlungen als Argument
+///                     (TObject(Pointer(I))) und Interfaces bleiben still.
+/// Gemeldet wird nur, wenn der Typ sicher bekannt ist und seine Deklaration
+/// immer mit der Stelle übersetzt wird (TTypedScope).
+/// </remarks>
+unit Rules.Builtin.UnsafeCode;
 
 interface
 
@@ -29,10 +31,13 @@ const
 type
   TUnsafeCodeRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die Regel TUnsafeCodeRule in ARegistry ein.</summary>
 procedure RegisterUnsafeCodeRules(const ARegistry: TRuleRegistry);
 
 implementation

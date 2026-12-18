@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Unresolved.UnresolvedType;
-
-// Regel unresolved-type aus Rules.Builtin.Unresolved (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel unresolved-type: Typ in einer Deklaration nicht gefunden.</summary>
+/// <remarks>
+/// Regel unresolved-type aus Rules.Builtin.Unresolved (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Unresolved.UnresolvedType;
 
 interface
 
@@ -11,8 +13,11 @@ uses
 type
   TUnresolvedTypeRule = class(TInterfacedObject, IRule, IRuleIndexDependency)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <inheritdoc/>
     function IndexDependency: TRuleIndexDependency;
     /// <summary>Units, die den Typ AName auf oberster Ebene deklarieren (bei AArity &gt; 0 mit so vielen
     /// Typparametern), ohne AOwnUnit und ohne Units, die eine andere Kandidatin im interface weiterreichen;

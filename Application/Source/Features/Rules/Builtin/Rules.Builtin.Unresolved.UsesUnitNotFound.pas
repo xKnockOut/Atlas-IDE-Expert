@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Unresolved.UsesUnitNotFound;
-
-// Regel uses-unit-not-found aus Rules.Builtin.Unresolved (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel uses-unit-not-found: Unit aus uses nicht gefunden.</summary>
+/// <remarks>
+/// Regel uses-unit-not-found aus Rules.Builtin.Unresolved (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Unresolved.UsesUnitNotFound;
 
 interface
 
@@ -29,7 +31,9 @@ type
   end;
   TUsesUnitNotFoundRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Alle Einträge aus uses, contains und requires in Quelltextreihenfolge.</summary>
     class function Entries(const ATokens: TArray<TPascalToken>): TArray<TUsesListEntry>; static;

@@ -1,46 +1,48 @@
-﻿unit Rules.Builtin.StringConversions;
-
-// Umwandlungen zwischen String- und Zeichentypen (#1377, Gruppe „Compiler
-// vorab“, Stufe T), wie die Compilerwarnungen W1050–W1068:
-//   W1057  implizit von AnsiString, RawByteString oder UTF8String in string,
-//          UnicodeString oder WideString bzw. von diesen in UTF8String
-//   W1058  implizit von string, UnicodeString oder WideString in AnsiString
-//          bzw. RawByteString (Zeichen können verloren gehen)
-//   W1059  ausdrücklich verlustfrei (string(A) mit A: AnsiString)
-//   W1060  ausdrücklich mit möglichem Verlust (AnsiString(S) mit S: string)
-//   W1062  Stringkonstante mit Zeichen, die die ANSI-Codepage nicht kennt, an
-//          AnsiString (dcc meldet dazu W1058; beides steht in einer Meldung)
-//   W1050  WideChar in einem Mengenausdruck aus Zeichenliteralen
-//          (C in ['0'..'9']) oder ein Zeichen bzw. Zeichenliteral in einer
-//          Menge vom Typ TSysCharSet (set of AnsiChar, '}' in AStops, #2309);
-//          Korrektur CharInSet samt System.SysUtils
-//   W1068  Zeichen eines string direkt geändert (S[1] := 'x')
-//
-// Implizit heißt: Zuweisung, Inline-Variable mit Typ und Argument an einen
-// Wert- oder const-Parameter einer Routine ohne Überladungen. Gemeldet wird
-// nur, wenn beide Typen sicher bekannt sind (Variablen, Felder, Properties,
-// Funktionsergebnisse und typisierte Konstanten mit eingebautem Stringtyp aus
-// System, deren Deklaration immer mit der Stelle übersetzt wird). Ausdrücke
-// mit + und Umwandlungen als Quelle meldet die Regel nicht; zwischen zwei
-// Ansi-Typen (AnsiString, RawByteString, UTF8String) wandelt dcc je nach
-// Codepage um, auch das bleibt still. Einfache Aliase (TText = AnsiString)
-// sind derselbe Typ und zählen mit; eigene Typen (type AnsiString(28591)) und
-// ShortString nicht.
-//
-// Wie dcc: W1059, W1060 und W1068 meldet der Compiler nur nach
-// {$WARN EXPLICIT_STRING_CAST ON}, {$WARN EXPLICIT_STRING_CAST_LOSS ON} bzw.
-// {$WARN IMMUTABLE_STRINGS ON}; die übrigen sind an. {$WARN … OFF} und
-// {$WARNINGS OFF} schalten ab, {$WARN … ERROR} meldet als Fehler
-// (Rules.WarnSwitches), ebenso DCC_<Bezeichner> der .dproj.
-// Mit {$H-} bzw. {$LONGSTRINGS OFF} in der Datei (string = ShortString) und
-// vor Delphi 2009 (BDS 6.0, Char = AnsiChar) schweigt sie ganz.
-//
-// W1062 hängt von der ANSI-Codepage des Rechners ab, auf dem übersetzt wird
-// (Option ansiCodePage, Vorgabe 1252; 0 schaltet die Prüfung ab). Gemeldet
-// werden nur Zeichen, die Windows für 1252 auch nicht ersatzweise abbildet
-// (best fit): Hebräisch bis Thai, Hangul, Kana und CJK, Symbole und Dingbats
-// U+2600–U+27BF und Zeichen außerhalb der BMP (Emoji). Andere Codepages kennt
-// die Regel nicht und schweigt dort.
+﻿/// <summary>Regel string-conversion: Umwandlung zwischen Unicode- und ANSI-Strings wie W1050 bis W1068.</summary>
+/// <remarks>
+/// Umwandlungen zwischen String- und Zeichentypen (#1377, Gruppe „Compiler
+/// vorab“, Stufe T), wie die Compilerwarnungen W1050–W1068:
+///   W1057  implizit von AnsiString, RawByteString oder UTF8String in string,
+///          UnicodeString oder WideString bzw. von diesen in UTF8String
+///   W1058  implizit von string, UnicodeString oder WideString in AnsiString
+///          bzw. RawByteString (Zeichen können verloren gehen)
+///   W1059  ausdrücklich verlustfrei (string(A) mit A: AnsiString)
+///   W1060  ausdrücklich mit möglichem Verlust (AnsiString(S) mit S: string)
+///   W1062  Stringkonstante mit Zeichen, die die ANSI-Codepage nicht kennt, an
+///          AnsiString (dcc meldet dazu W1058; beides steht in einer Meldung)
+///   W1050  WideChar in einem Mengenausdruck aus Zeichenliteralen
+///          (C in ['0'..'9']) oder ein Zeichen bzw. Zeichenliteral in einer
+///          Menge vom Typ TSysCharSet (set of AnsiChar, '}' in AStops, #2309);
+///          Korrektur CharInSet samt System.SysUtils
+///   W1068  Zeichen eines string direkt geändert (S[1] := 'x')
+///
+/// Implizit heißt: Zuweisung, Inline-Variable mit Typ und Argument an einen
+/// Wert- oder const-Parameter einer Routine ohne Überladungen. Gemeldet wird
+/// nur, wenn beide Typen sicher bekannt sind (Variablen, Felder, Properties,
+/// Funktionsergebnisse und typisierte Konstanten mit eingebautem Stringtyp aus
+/// System, deren Deklaration immer mit der Stelle übersetzt wird). Ausdrücke
+/// mit + und Umwandlungen als Quelle meldet die Regel nicht; zwischen zwei
+/// Ansi-Typen (AnsiString, RawByteString, UTF8String) wandelt dcc je nach
+/// Codepage um, auch das bleibt still. Einfache Aliase (TText = AnsiString)
+/// sind derselbe Typ und zählen mit; eigene Typen (type AnsiString(28591)) und
+/// ShortString nicht.
+///
+/// Wie dcc: W1059, W1060 und W1068 meldet der Compiler nur nach
+/// {$WARN EXPLICIT_STRING_CAST ON}, {$WARN EXPLICIT_STRING_CAST_LOSS ON} bzw.
+/// {$WARN IMMUTABLE_STRINGS ON}; die übrigen sind an. {$WARN … OFF} und
+/// {$WARNINGS OFF} schalten ab, {$WARN … ERROR} meldet als Fehler
+/// (Rules.WarnSwitches), ebenso DCC_&lt;Bezeichner> der .dproj.
+/// Mit {$H-} bzw. {$LONGSTRINGS OFF} in der Datei (string = ShortString) und
+/// vor Delphi 2009 (BDS 6.0, Char = AnsiChar) schweigt sie ganz.
+///
+/// W1062 hängt von der ANSI-Codepage des Rechners ab, auf dem übersetzt wird
+/// (Option ansiCodePage, Vorgabe 1252; 0 schaltet die Prüfung ab). Gemeldet
+/// werden nur Zeichen, die Windows für 1252 auch nicht ersatzweise abbildet
+/// (best fit): Hebräisch bis Thai, Hangul, Kana und CJK, Symbole und Dingbats
+/// U+2600–U+27BF und Zeichen außerhalb der BMP (Emoji). Andere Codepages kennt
+/// die Regel nicht und schweigt dort.
+/// </remarks>
+unit Rules.Builtin.StringConversions;
 
 interface
 
@@ -60,7 +62,9 @@ type
 
   TStringConversionRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Art des eingebauten Stringtyps ATypeName (auch mit "System."); None für andere.</summary>
     class function KindOf(const ATypeName: string): TStringTypeKind; static;
@@ -72,6 +76,7 @@ type
     class function LostIn1252(AChar: Char): Boolean; static;
   end;
 
+/// <summary>Trägt die Regel TStringConversionRule in ARegistry ein.</summary>
 procedure RegisterStringConversionRules(const ARegistry: TRuleRegistry);
 
 implementation

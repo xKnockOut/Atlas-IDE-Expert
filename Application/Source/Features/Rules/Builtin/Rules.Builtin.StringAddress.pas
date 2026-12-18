@@ -1,26 +1,28 @@
-﻿unit Rules.Builtin.StringAddress;
-
-// Adresse der Zeichen eines Strings (#1130, Gruppe „Fehler finden“):
-//   first-char-address
-//                     @S[1] bzw. @S[Low(S)] mit S vom Typ string,
-//                     UnicodeString, WideString, AnsiString, RawByteString oder
-//                     UTF8String (sicher aufgelöst, wie bei
-//                     suspicious-string-pointer-cast). Bei leerem S löst der
-//                     Index mit {$R+} einen Bereichsfehler aus, ohne Prüfung
-//                     ergibt sich ein Zeiger ins Leere; außerdem erzwingt der
-//                     Indexzugriff eine eigene Kopie (UniqueString). PChar(S)
-//                     bzw. PAnsiChar(S) zeigen auch bei leerem S auf ein #0.
-//                     Steht der Ausdruck in PChar(…), PAnsiChar(…),
-//                     PWideChar(…), PByte(…) oder Pointer(…), ersetzt die
-//                     Korrektur die ganze Umwandlung. Korrektur nur bei
-//                     const-Parametern: Bei anderen Strings kann der Zeiger
-//                     zum Schreiben dienen, dann ist die eigene Kopie gewollt
-//                     (die Meldung nennt dafür UniqueString). Still bleibt die
-//                     Regel, wenn eine Bedingung S als nicht leer sichert
-//                     (if S <> '' then, if Length(S) > 0 then, if N > 0 then
-//                     nach SetLength(S, N), if S = '' then Exit davor, SetLength(S, 2) davor).
-//                     string[N] und Aliase darauf sind ShortStrings: Dort
-//                     ist @S[1] immer gültig, die Regel schweigt.
+﻿/// <summary>Regel first-char-address: Adresse des ersten Zeichens über S[1].</summary>
+/// <remarks>
+/// Adresse der Zeichen eines Strings (#1130, Gruppe „Fehler finden“):
+///   first-char-address
+///                     @S[1] bzw. @S[Low(S)] mit S vom Typ string,
+///                     UnicodeString, WideString, AnsiString, RawByteString oder
+///                     UTF8String (sicher aufgelöst, wie bei
+///                     suspicious-string-pointer-cast). Bei leerem S löst der
+///                     Index mit {$R+} einen Bereichsfehler aus, ohne Prüfung
+///                     ergibt sich ein Zeiger ins Leere; außerdem erzwingt der
+///                     Indexzugriff eine eigene Kopie (UniqueString). PChar(S)
+///                     bzw. PAnsiChar(S) zeigen auch bei leerem S auf ein #0.
+///                     Steht der Ausdruck in PChar(…), PAnsiChar(…),
+///                     PWideChar(…), PByte(…) oder Pointer(…), ersetzt die
+///                     Korrektur die ganze Umwandlung. Korrektur nur bei
+///                     const-Parametern: Bei anderen Strings kann der Zeiger
+///                     zum Schreiben dienen, dann ist die eigene Kopie gewollt
+///                     (die Meldung nennt dafür UniqueString). Still bleibt die
+///                     Regel, wenn eine Bedingung S als nicht leer sichert
+///                     (if S &lt;> '' then, if Length(S) > 0 then, if N > 0 then
+///                     nach SetLength(S, N), if S = '' then Exit davor, SetLength(S, 2) davor).
+///                     string[N] und Aliase darauf sind ShortStrings: Dort
+///                     ist @S[1] immer gültig, die Regel schweigt.
+/// </remarks>
+unit Rules.Builtin.StringAddress;
 
 
 interface
@@ -35,10 +37,13 @@ const
 type
   TFirstCharAddressRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die Regel TFirstCharAddressRule in ARegistry ein.</summary>
 procedure RegisterStringAddressRules(const ARegistry: TRuleRegistry);
 
 implementation

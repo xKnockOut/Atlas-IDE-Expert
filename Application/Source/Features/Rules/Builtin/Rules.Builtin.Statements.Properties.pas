@@ -1,37 +1,39 @@
-﻿unit Rules.Builtin.Statements.Properties;
-
-// Zuweisungen an Properties und Zeiger, die anders wirken als geschrieben (#909):
-//   assign-to-property-member
-//                     Zuweisung an ein Feld eines Records, den eine Property mit
-//                     Getter, eine Default- bzw. Array-Property oder ein
-//                     Funktionsergebnis nur als Kopie liefert (#1005, wie E2064),
-//                     und an eine untypisierte Konstante. Typen kommen aus
-//                     TNameResolver.NodeType; gemeldet wird nur bei sicher
-//                     bekanntem Record-Typ. Liest die Property direkt ein Feld,
-//                     schreibt Delphi in das Feld: still. Korrektur bei Properties
-//                     mit write: über eine lokale Variable zuweisen und
-//                     zurückschreiben (Variable über TRoutineBody.AddVariable, Unit
-//                     des Typs über TPascalUsesEdits.AddUnit).
-//   untyped-pointer-refcount
-//                     Pointer(X) := … mit einem Interface X (#1081, wie W1070):
-//                     die Zuweisung umgeht die Referenzzählung. Typ über
-//                     TNameResolver.NodeType, gemeldet wird nur bei sicher
-//                     bekanntem Interface-Typ. Strings (string, AnsiString …)
-//                     meldet Atlas mit „(dcc meldet das nicht)“, weil Delphi
-//                     dort nur unter NEXTGEN warnt. Felder mit
-//                     [weak] oder [unsafe] bleiben still. Korrekturen für Felder
-//                     dieser Datei mit Pointer(Y) oder nil rechts: [weak] bzw.
-//                     [unsafe] ans Feld, Zuweisung ohne Pointer.
-//   readonly-property-assigned
-//                     Zuweisung an eine Property ohne write (#1006, wie E2129) und
-//                     Lesen einer Property ohne read (wie E2130), nur bei sicher
-//                     aufgelöster Property; eine ohne Typ neu deklarierte, deren
-//                     Vorfahr nicht im Index steht, gilt nicht als sicher (#1326). Vorab gefiltert über die Namen
-//                     solcher
-//                     Properties in Datei und Index. Korrekturen: Count := 0 wird
-//                     Clear, wenn der Typ Clear hat; in einer Methode der eigenen
-//                     Klasse direkt das Feld hinter read; für eine Property dieser
-//                     Datei den Setter anlegen und write ergänzen.
+﻿/// <summary>Regeln für Zuweisungen an Properties, die anders wirken als geschrieben.</summary>
+/// <remarks>
+/// Zuweisungen an Properties und Zeiger, die anders wirken als geschrieben (#909):
+///   assign-to-property-member
+///                     Zuweisung an ein Feld eines Records, den eine Property mit
+///                     Getter, eine Default- bzw. Array-Property oder ein
+///                     Funktionsergebnis nur als Kopie liefert (#1005, wie E2064),
+///                     und an eine untypisierte Konstante. Typen kommen aus
+///                     TNameResolver.NodeType; gemeldet wird nur bei sicher
+///                     bekanntem Record-Typ. Liest die Property direkt ein Feld,
+///                     schreibt Delphi in das Feld: still. Korrektur bei Properties
+///                     mit write: über eine lokale Variable zuweisen und
+///                     zurückschreiben (Variable über TRoutineBody.AddVariable, Unit
+///                     des Typs über TPascalUsesEdits.AddUnit).
+///   untyped-pointer-refcount
+///                     Pointer(X) := … mit einem Interface X (#1081, wie W1070):
+///                     die Zuweisung umgeht die Referenzzählung. Typ über
+///                     TNameResolver.NodeType, gemeldet wird nur bei sicher
+///                     bekanntem Interface-Typ. Strings (string, AnsiString …)
+///                     meldet Atlas mit „(dcc meldet das nicht)“, weil Delphi
+///                     dort nur unter NEXTGEN warnt. Felder mit
+///                     [weak] oder [unsafe] bleiben still. Korrekturen für Felder
+///                     dieser Datei mit Pointer(Y) oder nil rechts: [weak] bzw.
+///                     [unsafe] ans Feld, Zuweisung ohne Pointer.
+///   readonly-property-assigned
+///                     Zuweisung an eine Property ohne write (#1006, wie E2129) und
+///                     Lesen einer Property ohne read (wie E2130), nur bei sicher
+///                     aufgelöster Property; eine ohne Typ neu deklarierte, deren
+///                     Vorfahr nicht im Index steht, gilt nicht als sicher (#1326). Vorab gefiltert über die Namen
+///                     solcher
+///                     Properties in Datei und Index. Korrekturen: Count := 0 wird
+///                     Clear, wenn der Typ Clear hat; in einer Methode der eigenen
+///                     Klasse direkt das Feld hinter read; für eine Property dieser
+///                     Datei den Setter anlegen und write ergänzen.
+/// </remarks>
+unit Rules.Builtin.Statements.Properties;
 
 interface
 
@@ -45,19 +47,25 @@ const
 type
   TAssignToPropertyMemberRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TUntypedPointerRefcountRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TReadonlyPropertyAssignedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Hat die Property-Signatur ASignature read bzw. write? Ohne beides ist es eine Neudeklaration
     /// (property Caption;), dann False.</summary>

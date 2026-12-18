@@ -1,7 +1,9 @@
-﻿unit Rules.Builtin.Unused.EmptyRoutines;
-
-// empty-routine (#977), Teil von Rules.Builtin.Unused; angemeldet wird die Regel
-// über RegisterUnusedRules. Beschreibung der Regel siehe dort.
+﻿/// <summary>Regel empty-routine: leere Methode.</summary>
+/// <remarks>
+/// empty-routine (#977), Teil von Rules.Builtin.Unused; angemeldet wird die Regel
+/// über RegisterUnusedRules. Beschreibung der Regel siehe dort.
+/// </remarks>
+unit Rules.Builtin.Unused.EmptyRoutines;
 
 interface
 
@@ -11,7 +13,9 @@ uses
 type
   TEmptyRoutineRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

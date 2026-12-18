@@ -1,16 +1,18 @@
-﻿unit Rules.Builtin.Testing.AreEqual;
-
-// Regel aus Rules.Builtin.Testing (Gruppe Compiler vorab, #1937); angemeldet wird sie dort:
-//   dunitx-areequal-length  Assert.AreEqual bzw. Assert.AreNotEqual mit einer Ganzzahl auf der einen und einem
-//                           NativeInt auf der anderen Seite: Length, High oder Low eines dynamischen Arrays (ab
-//                           Delphi 12 NativeInt) oder ein Ausdruck, dessen Typ sicher NativeInt bzw. NativeUInt ist
-//                           (TList<T>.Count mit der RTL im Index), auch in Rechnungen wie Length(..) - 1 (#2309).
-//                           Keine der Überladungen Integer, Int64, Double …
-//                           passt eindeutig, Delphi fällt auf AreEqual<T> zurück und kann T nicht ableiten (E2532).
-//                           FPC übersetzt den Aufruf, deshalb fällt der Fehler erst beim Bau mit Delphi auf.
-//                           Strings (Length gibt Integer), statische Arrays und Ausdrücke unbekannten Typs bleiben
-//                           still, ebenso eine bekannte Delphi-Version vor 12. Korrektur: Integer(...) um die
-//                           NativeInt-Seite, sicher (auch „alle in der Datei“).
+﻿/// <summary>Regel dunitx-areequal-length: Assert.AreEqual mit Ganzzahl und NativeInt.</summary>
+/// <remarks>
+/// Regel aus Rules.Builtin.Testing (Gruppe Compiler vorab, #1937); angemeldet wird sie dort:
+///   dunitx-areequal-length  Assert.AreEqual bzw. Assert.AreNotEqual mit einer Ganzzahl auf der einen und einem
+///                           NativeInt auf der anderen Seite: Length, High oder Low eines dynamischen Arrays (ab
+///                           Delphi 12 NativeInt) oder ein Ausdruck, dessen Typ sicher NativeInt bzw. NativeUInt ist
+///                           (TList&lt;T>.Count mit der RTL im Index), auch in Rechnungen wie Length(..) - 1 (#2309).
+///                           Keine der Überladungen Integer, Int64, Double …
+///                           passt eindeutig, Delphi fällt auf AreEqual&lt;T> zurück und kann T nicht ableiten (E2532).
+///                           FPC übersetzt den Aufruf, deshalb fällt der Fehler erst beim Bau mit Delphi auf.
+///                           Strings (Length gibt Integer), statische Arrays und Ausdrücke unbekannten Typs bleiben
+///                           still, ebenso eine bekannte Delphi-Version vor 12. Korrektur: Integer(...) um die
+///                           NativeInt-Seite, sicher (auch „alle in der Datei“).
+/// </remarks>
+unit Rules.Builtin.Testing.AreEqual;
 
 interface
 
@@ -23,7 +25,9 @@ const
 type
   TDUnitXAreEqualLengthRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

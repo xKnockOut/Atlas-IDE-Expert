@@ -1,52 +1,54 @@
-﻿unit Rules.Builtin.Units;
-
-// Regeln für Unit-Kopf, uses und Dateiende (#909, Gruppe Compiler vorab):
-//   unit-name-mismatch  Der Name hinter unit weicht vom Dateinamen ab (#990,
-//                       wie E1038, W1038), oder die Datei aus "uses X in
-//                       '…'" deklariert eine andere Unit als X (wie E2085).
-//                       Passt dort auch der Name der Unit nicht zu ihrer
-//                       Datei, meldet Delphi 13 nur E1038 in der Unit
-//                       (#1382); dann schweigt die Regel in der uses-Klausel.
-//   text-after-final-end  Code nach dem abschließenden end. (#991, wie W1011);
-//                       Kommentare und Direktiven nur mit allowComments =
-//                       false.
-//   exports-invalid     exports in einer Routine (#1077, wie E2191), Export
-//                       einer threadvar, einer Routine mit local, einer
-//                       Konstanten oder eines Typs (wie E2276) und derselbe
-//                       Exportname zweimal über name '…' (wie E2287).
-//                       Variablen und derselbe Eintrag zweimal ohne name
-//                       übersetzt Delphi 13 still (#1383).
-//   unit-name-conflict  Eine Unit heißt System oder SysInit (#1079, wie
-//                       E2272), oder {$NOINCLUDE X} nennt eine Unit, die die
-//                       Unit-Suche sicher nicht findet (wie E2242). Ein Teil
-//                       des Namens im Kopf oder in uses/contains ist ein
-//                       reserviertes Wort wie inline oder object (wie E2029);
-//                       mit & davor bleibt er still.
-//   implicit-variants-unit  Variant oder OleVariant als Typ ohne System.Variants
-//                       in uses (#1082; dcc 13 meldet kein W1040); experimentell, also nur
-//                       eingeschaltet aktiv.
-//
-// Die Regeln lesen nur den Text der Datei und, für "in '…'", die genannte
-// Datei über TRuleContext.ReadFile. Ohne Dateinamen, ohne lesbare Datei und
-// für Einträge in {$IF…}-Zweigen schweigen sie. text-after-final-end sucht
-// das abschließende end. hinter dem letzten Abschnitt des Syntaxbaums und
-// schweigt, wenn der Parser Fehler meldet oder end. in einem {$IF…}-Zweig
-// steht. exports-invalid löst Namen nur gegen globale Deklarationen der
-// Datei auf; Namen aus anderen Units und Namen mit Punkt bleiben still,
-// ebenso zwei Einträge in sich ausschließenden {$IF…}-Zweigen.
-// unit-name-conflict schweigt in den Quellen der RTL (source/rtl), wo System
-// und SysInit zu Hause sind. Die Codes E2399, E2447, W1051 und X2421 aus #1079
-// meldet sie nicht: E2447, W1051 und X2421 gehören zu den Namensräumen der
-// .NET-Metadaten, die dcc32/dcc64 nicht erzeugt; für E2399 nennt die
-// docwiki keine Bedingung, und eine Unit Kunden neben Kunden.Daten übersetzt
-// Delphi ohne Fehler (Spring.pas neben Spring.Collections.pas, Atlas selbst).
-// implicit-variants-unit zählt Typangaben im Syntaxbaum (Variablen, Felder,
-// Parameter, Ergebnisse, Typargumente); Variants im uses gilt auch in einem
-// {$IF…}-Zweig und ohne Namespace. Schweigt in System, SysInit und Variants
-// selbst, wenn die Datei einen eigenen Typ Variant deklariert und nach
-// {$WARN IMPLICIT_VARIANTS OFF}. {$WARN UNIT_NAME_MISMATCH
-// OFF} und {$WARNINGS OFF} vor dem Unit-Namen schalten W1038 wie beim
-// Compiler ab.
+﻿/// <summary>Regeln für Unit-Kopf, uses und Dateiende.</summary>
+/// <remarks>
+/// Regeln für Unit-Kopf, uses und Dateiende (#909, Gruppe Compiler vorab):
+///   unit-name-mismatch  Der Name hinter unit weicht vom Dateinamen ab (#990,
+///                       wie E1038, W1038), oder die Datei aus "uses X in
+///                       '…'" deklariert eine andere Unit als X (wie E2085).
+///                       Passt dort auch der Name der Unit nicht zu ihrer
+///                       Datei, meldet Delphi 13 nur E1038 in der Unit
+///                       (#1382); dann schweigt die Regel in der uses-Klausel.
+///   text-after-final-end  Code nach dem abschließenden end. (#991, wie W1011);
+///                       Kommentare und Direktiven nur mit allowComments =
+///                       false.
+///   exports-invalid     exports in einer Routine (#1077, wie E2191), Export
+///                       einer threadvar, einer Routine mit local, einer
+///                       Konstanten oder eines Typs (wie E2276) und derselbe
+///                       Exportname zweimal über name '…' (wie E2287).
+///                       Variablen und derselbe Eintrag zweimal ohne name
+///                       übersetzt Delphi 13 still (#1383).
+///   unit-name-conflict  Eine Unit heißt System oder SysInit (#1079, wie
+///                       E2272), oder {$NOINCLUDE X} nennt eine Unit, die die
+///                       Unit-Suche sicher nicht findet (wie E2242). Ein Teil
+///                       des Namens im Kopf oder in uses/contains ist ein
+///                       reserviertes Wort wie inline oder object (wie E2029);
+///                       mit &amp; davor bleibt er still.
+///   implicit-variants-unit  Variant oder OleVariant als Typ ohne System.Variants
+///                       in uses (#1082; dcc 13 meldet kein W1040); experimentell, also nur
+///                       eingeschaltet aktiv.
+///
+/// Die Regeln lesen nur den Text der Datei und, für "in '…'", die genannte
+/// Datei über TRuleContext.ReadFile. Ohne Dateinamen, ohne lesbare Datei und
+/// für Einträge in {$IF…}-Zweigen schweigen sie. text-after-final-end sucht
+/// das abschließende end. hinter dem letzten Abschnitt des Syntaxbaums und
+/// schweigt, wenn der Parser Fehler meldet oder end. in einem {$IF…}-Zweig
+/// steht. exports-invalid löst Namen nur gegen globale Deklarationen der
+/// Datei auf; Namen aus anderen Units und Namen mit Punkt bleiben still,
+/// ebenso zwei Einträge in sich ausschließenden {$IF…}-Zweigen.
+/// unit-name-conflict schweigt in den Quellen der RTL (source/rtl), wo System
+/// und SysInit zu Hause sind. Die Codes E2399, E2447, W1051 und X2421 aus #1079
+/// meldet sie nicht: E2447, W1051 und X2421 gehören zu den Namensräumen der
+/// .NET-Metadaten, die dcc32/dcc64 nicht erzeugt; für E2399 nennt die
+/// docwiki keine Bedingung, und eine Unit Kunden neben Kunden.Daten übersetzt
+/// Delphi ohne Fehler (Spring.pas neben Spring.Collections.pas, Atlas selbst).
+/// implicit-variants-unit zählt Typangaben im Syntaxbaum (Variablen, Felder,
+/// Parameter, Ergebnisse, Typargumente); Variants im uses gilt auch in einem
+/// {$IF…}-Zweig und ohne Namespace. Schweigt in System, SysInit und Variants
+/// selbst, wenn die Datei einen eigenen Typ Variant deklariert und nach
+/// {$WARN IMPLICIT_VARIANTS OFF}. {$WARN UNIT_NAME_MISMATCH
+/// OFF} und {$WARNINGS OFF} vor dem Unit-Namen schalten W1038 wie beim
+/// Compiler ab.
+/// </remarks>
+unit Rules.Builtin.Units;
 
 interface
 
@@ -83,7 +85,9 @@ type
 
   TUnitNameMismatchRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Unit-Name, den der Compiler für ein Dateiname erwartet (ohne Ordner und .pas); '' für andere
     /// Endungen oder ohne Namen.</summary>
@@ -92,7 +96,9 @@ type
 
   TTextAfterFinalEndRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Token-Index des Punkts im abschließenden end. bzw. im end. des Programms; -1, wenn der Baum ihn
     /// nicht sicher bestimmt.</summary>
@@ -117,7 +123,9 @@ type
 
   TExportsInvalidRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Einträge der Klausel zwischen den Token-Indizes AFirst (exports) und ALast (Semikolon).</summary>
     class function Entries(const ATokens: TArray<TPascalToken>; AFirst, ALast: Integer): TArray<TExportEntry>;
@@ -126,13 +134,17 @@ type
 
   TUnitNameConflictRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TImplicitVariantsUnitRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
@@ -143,6 +155,7 @@ function WarningEnabled(const ATokens: TArray<TPascalToken>; const AName: string
 /// <summary>Text der Datei AFileName neben der geprüften Unit über TRuleContext.ReadFile; False ohne.</summary>
 function ReadNeighbour(const AContext: TRuleContext; const AFileName: string; out AText: string): Boolean;
 
+/// <summary>Trägt die 5 Regeln dieses Bereichs in ARegistry ein.</summary>
 procedure RegisterUnitRules(const ARegistry: TRuleRegistry);
 
 implementation

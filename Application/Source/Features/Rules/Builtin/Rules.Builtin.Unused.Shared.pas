@@ -1,9 +1,11 @@
-﻿unit Rules.Builtin.Unused.Shared;
-
-// Gemeinsame Hilfen der Regeln aus Rules.Builtin.Unused und ihrer Teil-Units Unused.Duplicates
-// (duplicate-assignment) und Unused.EmptyRoutines (empty-routine): Namenslisten und Muster, Bereiche von
-// Namen und ganzen Zeilen, Inline-Variablen und die Frage, ob die Signatur einer Methode von außen vorgegeben
-// ist.
+﻿/// <summary>Gemeinsame Hilfen der Regeln für Ungenutztes.</summary>
+/// <remarks>
+/// Gemeinsame Hilfen der Regeln aus Rules.Builtin.Unused und ihrer Teil-Units Unused.Duplicates
+/// (duplicate-assignment) und Unused.EmptyRoutines (empty-routine): Namenslisten und Muster, Bereiche von
+/// Namen und ganzen Zeilen, Inline-Variablen und die Frage, ob die Signatur einer Methode von außen vorgegeben
+/// ist.
+/// </remarks>
+unit Rules.Builtin.Unused.Shared;
 
 interface
 

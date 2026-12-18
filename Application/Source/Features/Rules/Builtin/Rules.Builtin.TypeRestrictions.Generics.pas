@@ -1,38 +1,40 @@
-﻿unit Rules.Builtin.TypeRestrictions.Generics;
-
-// Regel aus TypeRestrictions, registriert mit RegisterTypeRestrictionRules:
-//   generic-declaration-invalid   Generics, die Delphi ablehnt (#1029):
-//                                 Einschränkungen class und record zugleich
-//                                 (E2507), doppelt (E2603), widersprüchlich
-//                                 (record und constructor, E2516), Klasse
-//                                 neben class/record (E2552), zwei Klassen
-//                                 (E2553), ungültiger Typ (E2510);
-//                                 Typparameter an Aufzählung, Menge, Zeiger,
-//                                 Alias, Helfer (E2508), Konstruktor,
-//                                 Destruktor oder Klassenkonstruktor
-//                                 (E2528, Konstruktoren nur in Klassen),
-//                                 Operator
-//                                 (E2529), globaler Routine (E2530),
-//                                 virtueller Methode (E2533), Interface-
-//                                 Methode (E2535); class of eines
-//                                 parametrisierten Typs (E2548), generische
-//                                 Attributklasse (E2549) und parametrisierter
-//                                 Typ als Attribut (E2565); Typparameter, der
-//                                 einen des umgebenden Typs verdeckt (H2509);
-//                                 Aufruf mit einer Zahl Typargumente, die
-//                                 keine Variante hat (E2551); Methoden
-//                                 generischer Typen aus dem interface-Teil,
-//                                 die Symbole des implementation-Teils
-//                                 verwenden (E2506, still bei Vorfahren
-//                                 außerhalb von Datei und Index und in with);
-//                                 lokale Routinen in generischen Methoden und
-//                                 Methoden generischer Typen (E2570, #1376);
-//                                 type vor einem instanziierten Typ (type
-//                                 TListe<Integer>, E2574, Korrektur: type
-//                                 entfernen). Klassen als Einschränkung
-//                                 (E2552, E2553) erkennt die Regel in der
-//                                 Datei, eingebaut (TObject) und über den
-//                                 Index (TStream aus System.Classes, #1376).
+﻿/// <summary>Regel generic-declaration-invalid: generische Deklaration unzulässig.</summary>
+/// <remarks>
+/// Regel aus TypeRestrictions, registriert mit RegisterTypeRestrictionRules:
+///   generic-declaration-invalid   Generics, die Delphi ablehnt (#1029):
+///                                 Einschränkungen class und record zugleich
+///                                 (E2507), doppelt (E2603), widersprüchlich
+///                                 (record und constructor, E2516), Klasse
+///                                 neben class/record (E2552), zwei Klassen
+///                                 (E2553), ungültiger Typ (E2510);
+///                                 Typparameter an Aufzählung, Menge, Zeiger,
+///                                 Alias, Helfer (E2508), Konstruktor,
+///                                 Destruktor oder Klassenkonstruktor
+///                                 (E2528, Konstruktoren nur in Klassen),
+///                                 Operator
+///                                 (E2529), globaler Routine (E2530),
+///                                 virtueller Methode (E2533), Interface-
+///                                 Methode (E2535); class of eines
+///                                 parametrisierten Typs (E2548), generische
+///                                 Attributklasse (E2549) und parametrisierter
+///                                 Typ als Attribut (E2565); Typparameter, der
+///                                 einen des umgebenden Typs verdeckt (H2509);
+///                                 Aufruf mit einer Zahl Typargumente, die
+///                                 keine Variante hat (E2551); Methoden
+///                                 generischer Typen aus dem interface-Teil,
+///                                 die Symbole des implementation-Teils
+///                                 verwenden (E2506, still bei Vorfahren
+///                                 außerhalb von Datei und Index und in with);
+///                                 lokale Routinen in generischen Methoden und
+///                                 Methoden generischer Typen (E2570, #1376);
+///                                 type vor einem instanziierten Typ (type
+///                                 TListe&lt;Integer>, E2574, Korrektur: type
+///                                 entfernen). Klassen als Einschränkung
+///                                 (E2552, E2553) erkennt die Regel in der
+///                                 Datei, eingebaut (TObject) und über den
+///                                 Index (TStream aus System.Classes, #1376).
+/// </remarks>
+unit Rules.Builtin.TypeRestrictions.Generics;
 
 interface
 
@@ -45,7 +47,9 @@ const
 type
   TGenericDeclarationInvalidRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

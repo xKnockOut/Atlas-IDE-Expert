@@ -1,7 +1,9 @@
-﻿unit Rules.Builtin.TypeDeclarations.Texts;
-
-// Texte der Regeln zu Typdeklarationen in beiden Sprachen (#1458). Eigene Unit, damit
-// Rules.Builtin.TypeDeclarations unter der Grenze von metric-unit-length bleibt.
+﻿/// <summary>Texte der Regeln zu Typdeklarationen in beiden Sprachen.</summary>
+/// <remarks>
+/// Texte der Regeln zu Typdeklarationen in beiden Sprachen (#1458). Eigene Unit, damit
+/// Rules.Builtin.TypeDeclarations unter der Grenze von metric-unit-length bleibt.
+/// </remarks>
+unit Rules.Builtin.TypeDeclarations.Texts;
 
 interface
 

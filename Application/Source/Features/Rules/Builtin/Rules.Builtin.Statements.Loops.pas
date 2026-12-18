@@ -1,19 +1,21 @@
-﻿unit Rules.Builtin.Statements.Loops;
-
-// Schleifen, die anders laufen als geschrieben (#909):
-//   loop-off-by-one   for I := 0 to X.Count bzw. to Length(A) über nullbasierte
-//                     Listen und Arrays, 0 to Length(S) und S[0] bei einsbasierten
-//                     Strings (#913, S[0] wie E2157); {$ZEROBASEDSTRINGS ON} macht Strings
-//                     nullbasiert. Gemeldet wird eine Schleife nur, wenn ihr
-//                     Rumpf X[I] bzw. A[I] liest; die Anzahl erkennt die Option
-//                     countNames (Vorgabe Count und Length).
-//   collection-modified-in-loop
-//                     Delete, Remove, Add … auf der Liste, über die die Schleife
-//                     gerade vorwärts per Index oder mit for … in läuft (#914).
-//                     Ein Break oder Exit ohne Bedingung danach im selben Block
-//                     (Break nicht aus einer inneren Schleife) beendet die
-//                     Schleife und bleibt still; die Methoden nennt die Option
-//                     mutatingMethods.
+﻿/// <summary>Regeln für Schleifen, die anders laufen als geschrieben.</summary>
+/// <remarks>
+/// Schleifen, die anders laufen als geschrieben (#909):
+///   loop-off-by-one   for I := 0 to X.Count bzw. to Length(A) über nullbasierte
+///                     Listen und Arrays, 0 to Length(S) und S[0] bei einsbasierten
+///                     Strings (#913, S[0] wie E2157); {$ZEROBASEDSTRINGS ON} macht Strings
+///                     nullbasiert. Gemeldet wird eine Schleife nur, wenn ihr
+///                     Rumpf X[I] bzw. A[I] liest; die Anzahl erkennt die Option
+///                     countNames (Vorgabe Count und Length).
+///   collection-modified-in-loop
+///                     Delete, Remove, Add … auf der Liste, über die die Schleife
+///                     gerade vorwärts per Index oder mit for … in läuft (#914).
+///                     Ein Break oder Exit ohne Bedingung danach im selben Block
+///                     (Break nicht aus einer inneren Schleife) beendet die
+///                     Schleife und bleibt still; die Methoden nennt die Option
+///                     mutatingMethods.
+/// </remarks>
+unit Rules.Builtin.Statements.Loops;
 
 interface
 
@@ -28,7 +30,9 @@ const
 type
   TLoopOffByOneRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Stehen Strings in AText nullbasiert ({$ZEROBASEDSTRINGS ON} bzw. {$ZEROBASEDSTRINGS+})?</summary>
     class function ZeroBasedStrings(const ATokens: TArray<TPascalToken>): Boolean; static;
@@ -36,7 +40,9 @@ type
 
   TCollectionModifiedInLoopRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Vorgabe der Option mutatingMethods.</summary>
     class function DefaultMutatingMethods: TArray<string>; static;

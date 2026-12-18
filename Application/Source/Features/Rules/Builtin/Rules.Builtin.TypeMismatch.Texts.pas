@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.TypeMismatch.Texts;
-
-// Texte der Regel type-mismatch aus Rules.Builtin.TypeMismatch (#3096).
+﻿/// <summary>Texte der Regel type-mismatch.</summary>
+/// <remarks>
+/// Texte der Regel type-mismatch aus Rules.Builtin.TypeMismatch (#3096).
+/// </remarks>
+unit Rules.Builtin.TypeMismatch.Texts;
 
 interface
 

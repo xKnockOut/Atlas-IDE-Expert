@@ -1,7 +1,9 @@
-﻿unit Rules.Builtin.TypeRestrictions.Heads;
-
-// Gemeinsame Hilfen der Regeln aus TypeRestrictions (Operators, Generics, Records, Attributes, TypeInfo): Kopf einer
-// Routine (TRoutineHead), Typdeklarationen der Datei (TFileTypes), Bereiche und Text von Knoten und Token.
+﻿/// <summary>Gemeinsame Hilfen der Typregeln: Kopf einer Routine und Typdeklarationen der Datei.</summary>
+/// <remarks>
+/// Gemeinsame Hilfen der Regeln aus TypeRestrictions (Operators, Generics, Records, Attributes, TypeInfo): Kopf einer
+/// Routine (TRoutineHead), Typdeklarationen der Datei (TFileTypes), Bereiche und Text von Knoten und Token.
+/// </remarks>
+unit Rules.Builtin.TypeRestrictions.Heads;
 
 interface
 
@@ -49,6 +51,7 @@ type
     Types: TArray<TSyntaxNode>;
     /// <summary>Ziel bei type A = B (ohne type), sonst ''.</summary>
     AliasOf: TArray<string>;
+    /// <summary>Typdeklarationen unter ARoot.</summary>
     class function Collect(ARoot: TSyntaxNode): TFileTypes; static;
     /// <summary>Eintrag zu AName; eine vollständige Deklaration vor einer Vorwärtsdeklaration, -1 ohne.</summary>
     function IndexOf(const AName: string): Integer;
@@ -70,7 +73,9 @@ function BareTypeName(const AName: string): string;
 function ContainerName(AHeader: TSyntaxNode): string;
 /// <summary>Token des Namens im Kopf (bei TFoo.Bar das von Bar); -1 ohne.</summary>
 function NameToken(const ATokens: TArray<TPascalToken>; AHeader: TSyntaxNode): Integer;
+/// <summary>Bereich des Tokens AToken.</summary>
 function TokenRange(const AToken: TPascalToken): TTextRange;
+/// <summary>Bereich des Knotens ANode.</summary>
 function NodeRange(ANode: TSyntaxNode): TTextRange;
 /// <summary>Bereich des Namens im Kopf AHeader (NameToken), ohne Namen der ganze Knoten.</summary>
 function HeaderNameRange(const ATokens: TArray<TPascalToken>; AHeader: TSyntaxNode): TTextRange;

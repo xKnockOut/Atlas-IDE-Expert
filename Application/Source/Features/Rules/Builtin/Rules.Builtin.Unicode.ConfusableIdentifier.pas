@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Unicode.ConfusableIdentifier;
-
-// Regel confusable-identifier aus Rules.Builtin.Unicode (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel confusable-identifier: Bezeichner mit verwechselbaren Zeichen.</summary>
+/// <remarks>
+/// Regel confusable-identifier aus Rules.Builtin.Unicode (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Unicode.ConfusableIdentifier;
 
 interface
 
@@ -11,7 +13,9 @@ uses
 type
   TConfusableIdentifierRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Lateinisches Gegenstück eines verwechselbaren Zeichens (kyrillisch "а" → "a"); #0 ohne.</summary>
     class function LatinOf(AChar: Char): Char; static;

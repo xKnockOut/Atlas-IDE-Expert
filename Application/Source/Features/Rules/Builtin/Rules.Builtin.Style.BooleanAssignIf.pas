@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Style.BooleanAssignIf;
-
-// Regel boolean-assign-if aus Rules.Builtin.Style (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel boolean-assign-if: if, das nur True oder False zuweist.</summary>
+/// <remarks>
+/// Regel boolean-assign-if aus Rules.Builtin.Style (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Style.BooleanAssignIf;
 
 interface
 
@@ -14,7 +16,9 @@ uses
 type
   TBooleanAssignIfRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

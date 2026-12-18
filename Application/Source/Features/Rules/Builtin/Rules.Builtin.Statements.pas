@@ -1,24 +1,25 @@
-﻿unit Rules.Builtin.Statements;
-
-
-//   empty-statement   Semikolon direkt nach then, do oder else (#912): die
-//                     folgende Zeile läuft immer bzw. die Schleife dreht leer.
-//                     Leere Blöcke begin … end nach then, do oder else ebenso,
-//                     außer mit Kommentar darin (Option allowCommented) oder
-//                     mit bedingtem Code darin ({$IF …}: Zweige anderer
-//                     Plattformen, Alcinoe-FMX).
-//   destroy-called-directly
-//                     Obj.Destroy als Anweisung statt Obj.Free (#920): bei nil
-//                     knallt es. inherited Destroy und Destroy mit Argumenten
-//                     (eigener Destruktor) bleiben still; Korrektur Free.
-//   comparison-as-statement
-//                     Result = 0; als eigene Anweisung (#982, wie E2014): gemeint
-//                     war :=. Bei = mit zuweisbarer linker Seite ersetzt die
-//                     Korrektur = durch :=; andere Vergleiche und Ausdrücke wie
-//                     A + B; oder not A; meldet die Regel ohne Korrektur.
-// Weitere Anweisungsregeln: Statements.Loops, Statements.Cases, Statements.Datasets, Statements.Properties.
-// Grundlage ist der Syntaxbaum: if, while, for, for-in und with ohne Rumpf
-// bzw. mit leerem Block; das Schlüsselwort davor sucht die Regel in den Token.
+﻿/// <summary>Regeln für Anweisungen: leere Anweisungen, Vergleich als Anweisung und Destroy statt Free.</summary>
+/// <remarks>
+///   empty-statement   Semikolon direkt nach then, do oder else (#912): die
+///                     folgende Zeile läuft immer bzw. die Schleife dreht leer.
+///                     Leere Blöcke begin … end nach then, do oder else ebenso,
+///                     außer mit Kommentar darin (Option allowCommented) oder
+///                     mit bedingtem Code darin ({$IF …}: Zweige anderer
+///                     Plattformen, Alcinoe-FMX).
+///   destroy-called-directly
+///                     Obj.Destroy als Anweisung statt Obj.Free (#920): bei nil
+///                     knallt es. inherited Destroy und Destroy mit Argumenten
+///                     (eigener Destruktor) bleiben still; Korrektur Free.
+///   comparison-as-statement
+///                     Result = 0; als eigene Anweisung (#982, wie E2014): gemeint
+///                     war :=. Bei = mit zuweisbarer linker Seite ersetzt die
+///                     Korrektur = durch :=; andere Vergleiche und Ausdrücke wie
+///                     A + B; oder not A; meldet die Regel ohne Korrektur.
+/// Weitere Anweisungsregeln: Statements.Loops, Statements.Cases, Statements.Datasets, Statements.Properties.
+/// Grundlage ist der Syntaxbaum: if, while, for, for-in und with ohne Rumpf
+/// bzw. mit leerem Block; das Schlüsselwort davor sucht die Regel in den Token.
+/// </remarks>
+unit Rules.Builtin.Statements;
 
 interface
 
@@ -35,25 +36,32 @@ const
 type
   TEmptyStatementRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TDestroyCalledDirectlyRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TComparisonAsStatementRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Ausdruck, den die Aufrufanweisung AStatement als Anweisung stehen lässt (Vergleich, Operator, Literal);
     /// nil sonst.</summary>
     class function ExpressionOf(AStatement: TSyntaxNode): TSyntaxNode; static;
   end;
 
+/// <summary>Trägt die 13 Regeln dieses Bereichs in ARegistry ein.</summary>
 procedure RegisterStatementRules(const ARegistry: TRuleRegistry);
 
 implementation

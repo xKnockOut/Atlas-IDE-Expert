@@ -1,18 +1,20 @@
-﻿unit Rules.Builtin.TypeRestrictions.TypeInfo;
-
-// Regel aus TypeRestrictions, registriert mit RegisterTypeRestrictionRules:
-//   typeinfo-invalid              TypeInfo bzw. Default mit einer Variablen
-//                                 statt eines Typs (#1084, E2133, E2537;
-//                                 Parameter, lokale, Inline- und Unit-
-//                                 Variablen, Felder, Properties, Result;
-//                                 Korrektur: Typ der Variablen einsetzen),
-//                                 TypeInfo eines Typs ohne RTTI (Aufzählung
-//                                 mit festen Werten, Dateityp, Text; E2134)
-//                                 und Default eines Dateityps (E2538). Namen
-//                                 werden von innen nach außen aufgelöst; in
-//                                 with, in Helfern, in Methoden fremder Typen
-//                                 und bei eigenen Routinen TypeInfo bzw.
-//                                 Default bleibt die Regel still.
+﻿/// <summary>Regel typeinfo-invalid: TypeInfo oder Default mit unzulässigem Argument.</summary>
+/// <remarks>
+/// Regel aus TypeRestrictions, registriert mit RegisterTypeRestrictionRules:
+///   typeinfo-invalid              TypeInfo bzw. Default mit einer Variablen
+///                                 statt eines Typs (#1084, E2133, E2537;
+///                                 Parameter, lokale, Inline- und Unit-
+///                                 Variablen, Felder, Properties, Result;
+///                                 Korrektur: Typ der Variablen einsetzen),
+///                                 TypeInfo eines Typs ohne RTTI (Aufzählung
+///                                 mit festen Werten, Dateityp, Text; E2134)
+///                                 und Default eines Dateityps (E2538). Namen
+///                                 werden von innen nach außen aufgelöst; in
+///                                 with, in Helfern, in Methoden fremder Typen
+///                                 und bei eigenen Routinen TypeInfo bzw.
+///                                 Default bleibt die Regel still.
+/// </remarks>
+unit Rules.Builtin.TypeRestrictions.TypeInfo;
 
 interface
 
@@ -25,7 +27,9 @@ const
 type
   TTypeInfoInvalidRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Style.WithStatement;
-
-// Regel with-statement aus Rules.Builtin.Style (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel with-statement: Anweisung with.</summary>
+/// <remarks>
+/// Regel with-statement aus Rules.Builtin.Style (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Style.WithStatement;
 
 interface
 
@@ -14,7 +16,9 @@ uses
 type
   TWithStatementRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

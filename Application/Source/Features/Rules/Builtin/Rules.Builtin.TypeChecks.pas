@@ -1,42 +1,44 @@
-﻿unit Rules.Builtin.TypeChecks;
-
-// Compilerfehler aus Typen von Ausdrücken schon beim Tippen (Gruppe „Compiler
-// vorab“, #1024). Gemeldet wird nur, was die Namensauflösung sicher findet:
-//   dynamic-array-misuse
-//                     New (wie E2255) oder Dispose (wie E2008; Doku: E2256)
-//                     auf einem dynamischen Array, SetLength ohne Länge (wie
-//                     E2246), New mit Länge auf einem Typ, der kein dynamisches
-//                     Array ist (wie E2008; Doku: E2307), und New(TArrayTyp)
-//                     ohne Länge (wie E2308) (#1038). Delphi 13 meldet Dispose
-//                     und New mit Länge als E2008 (#1369).
-//                     Korrekturen: Dispose(A) wird A := nil, New(A)
-//                     wird SetLength(A, 1).
-//   local-routine-as-callback
-//                     Eine lokale (verschachtelte) Routine wird einer Variablen
-//                     bzw. einem Parameter eines prozeduralen Typs ohne of object
-//                     zugewiesen (wie E2094), oder ihre bzw. die Adresse einer
-//                     lokalen Variablen steht in einer typisierten Konstante der
-//                     Routine (wie E2278) (#1039). Gemeldet nur, wenn der Zieltyp
-//                     sicher ein solcher Typ ist (Methodenzeiger und anonyme
-//                     Methoden meldet der Compiler anders). Korrektur: die Routine
-//                     als Routine der Unit vor die umgebende Routine verschieben,
-//                     wenn sie nichts aus ihr nutzt.
-//   hresult-integer-mix und invalid-var-argument stehen in TypeChecks.Hresult bzw. TypeChecks.VarArguments;
-//                     RegisterTypeCheckRules meldet auch sie an.
-//   condition-not-boolean
-//                     Die Bedingung von if, while, until bzw. eines bedingten
-//                     Ausdrucks hat sicher einen Typ, der kein Boolean ist: Zahl,
-//                     Zeiger, Klasse, Interface, String oder Zeichen (wie E2012,
-//                     #1069). Korrektur: "<> 0" (Alternative "> 0"), "<> nil"
-//                     (Alternative Assigned), "<> ''" bzw. "<> #0" ergänzen.
-//   for-in-not-enumerable
-//                     for-in über einen Typ ohne Enumerator: Zahl, Zeiger,
-//                     Zeichen, Boolean oder Klasse, Record bzw. Interface ohne
-//                     GetEnumerator (wie E2430), bzw. ein Enumerator ohne MoveNext
-//                     oder Current (wie E2431) (#1034). Gemeldet nur, wenn alle
-//                     Vorfahren bekannt sind; generische Typen bleiben still.
-//                     Keine Korrektur; bei Count der Hinweis auf eine Schleife
-//                     mit Index.
+﻿/// <summary>Compilerfehler aus Typen von Ausdrücken schon beim Tippen.</summary>
+/// <remarks>
+/// Compilerfehler aus Typen von Ausdrücken schon beim Tippen (Gruppe „Compiler
+/// vorab“, #1024). Gemeldet wird nur, was die Namensauflösung sicher findet:
+///   dynamic-array-misuse
+///                     New (wie E2255) oder Dispose (wie E2008; Doku: E2256)
+///                     auf einem dynamischen Array, SetLength ohne Länge (wie
+///                     E2246), New mit Länge auf einem Typ, der kein dynamisches
+///                     Array ist (wie E2008; Doku: E2307), und New(TArrayTyp)
+///                     ohne Länge (wie E2308) (#1038). Delphi 13 meldet Dispose
+///                     und New mit Länge als E2008 (#1369).
+///                     Korrekturen: Dispose(A) wird A := nil, New(A)
+///                     wird SetLength(A, 1).
+///   local-routine-as-callback
+///                     Eine lokale (verschachtelte) Routine wird einer Variablen
+///                     bzw. einem Parameter eines prozeduralen Typs ohne of object
+///                     zugewiesen (wie E2094), oder ihre bzw. die Adresse einer
+///                     lokalen Variablen steht in einer typisierten Konstante der
+///                     Routine (wie E2278) (#1039). Gemeldet nur, wenn der Zieltyp
+///                     sicher ein solcher Typ ist (Methodenzeiger und anonyme
+///                     Methoden meldet der Compiler anders). Korrektur: die Routine
+///                     als Routine der Unit vor die umgebende Routine verschieben,
+///                     wenn sie nichts aus ihr nutzt.
+///   hresult-integer-mix und invalid-var-argument stehen in TypeChecks.Hresult bzw. TypeChecks.VarArguments;
+///                     RegisterTypeCheckRules meldet auch sie an.
+///   condition-not-boolean
+///                     Die Bedingung von if, while, until bzw. eines bedingten
+///                     Ausdrucks hat sicher einen Typ, der kein Boolean ist: Zahl,
+///                     Zeiger, Klasse, Interface, String oder Zeichen (wie E2012,
+///                     #1069). Korrektur: "&lt;> 0" (Alternative "> 0"), "&lt;> nil"
+///                     (Alternative Assigned), "&lt;> ''" bzw. "&lt;> #0" ergänzen.
+///   for-in-not-enumerable
+///                     for-in über einen Typ ohne Enumerator: Zahl, Zeiger,
+///                     Zeichen, Boolean oder Klasse, Record bzw. Interface ohne
+///                     GetEnumerator (wie E2430), bzw. ein Enumerator ohne MoveNext
+///                     oder Current (wie E2431) (#1034). Gemeldet nur, wenn alle
+///                     Vorfahren bekannt sind; generische Typen bleiben still.
+///                     Keine Korrektur; bei Count der Hinweis auf eine Schleife
+///                     mit Index.
+/// </remarks>
+unit Rules.Builtin.TypeChecks;
 
 interface
 
@@ -54,28 +56,37 @@ const
 type
   TDynamicArrayMisuseRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TLocalRoutineAsCallbackRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TConditionNotBooleanRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TForInNotEnumerableRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die 6 Regeln dieses Bereichs in ARegistry ein.</summary>
 procedure RegisterTypeCheckRules(const ARegistry: TRuleRegistry);
 
 implementation

@@ -1,14 +1,17 @@
-﻿unit Rules.Builtin.Testing.FixedSleep;
-
-// Regel aus Rules.Builtin.Testing (#2408); angemeldet wird sie dort:
-//   dunitx-fixed-sleep  Sleep/SleepEx/TThread.Sleep als Anweisung einer Testmethode ([Test], [TestCase], [Setup],
-//                       [TearDown] …) außerhalb einer Schleife und einer anonymen Methode: Eine feste Wartezeit
-//                       („bis der Hintergrund fertig ist“) ist auf einem belasteten Rechner zu kurz und auf einem
-//                       schnellen verschenkt. Auf eine Bedingung warten (TWait.ForCondition aus Atlas.Testing.Wait, Setup/
-//                       Vorlagen). Still: Sleep in einer Schleife mit Abbruchbedingung, in einer anonymen Methode
-//                       (Arbeit eines Hilfsthreads) und in Hilfsroutinen, die keine Testmethode sind. Bewusstes
-//                       Warten (Zeitgeber, Fristen) mit // lsp-ignore: dunitx-fixed-sleep und Begründung. Keine
-//                       Korrektur: Welche Bedingung gilt, kennt nur der Test.
+﻿/// <summary>Regel dunitx-fixed-sleep: feste Wartezeit im Test.</summary>
+/// <remarks>
+/// Regel aus Rules.Builtin.Testing (#2408); angemeldet wird sie dort:
+///   dunitx-fixed-sleep  Sleep/SleepEx/TThread.Sleep als Anweisung einer Testmethode ([Test], [TestCase], [Setup],
+///                       [TearDown] …) außerhalb einer Schleife und einer anonymen Methode: Eine feste Wartezeit
+///                       („bis der Hintergrund fertig ist“) ist auf einem belasteten Rechner zu kurz und auf einem
+///                       schnellen verschenkt. Auf eine Bedingung warten (TWait.ForCondition aus Atlas.Testing.Wait,
+///                       Setup/
+///                       Vorlagen). Still: Sleep in einer Schleife mit Abbruchbedingung, in einer anonymen Methode
+///                       (Arbeit eines Hilfsthreads) und in Hilfsroutinen, die keine Testmethode sind. Bewusstes
+///                       Warten (Zeitgeber, Fristen) mit // lsp-ignore: dunitx-fixed-sleep und Begründung. Keine
+///                       Korrektur: Welche Bedingung gilt, kennt nur der Test.
+/// </remarks>
+unit Rules.Builtin.Testing.FixedSleep;
 
 interface
 
@@ -21,7 +24,9 @@ const
 type
   TDUnitXFixedSleepRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

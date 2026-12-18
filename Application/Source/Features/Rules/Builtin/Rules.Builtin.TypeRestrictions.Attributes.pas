@@ -1,19 +1,21 @@
-﻿unit Rules.Builtin.TypeRestrictions.Attributes;
-
-// Regel aus TypeRestrictions, registriert mit RegisterTypeRestrictionRules:
-//   attribute-usage-invalid       Attribute des Compilers am falschen Ziel
-//                                 (#1033): [Weak] an Feldern und Variablen,
-//                                 deren Typ sicher weder Klasse noch
-//                                 Interface ist (E2584), [Volatile] an Typ,
-//                                 Routine oder Property (E2325), Weak,
-//                                 Unsafe, Volatile oder Ref doppelt am
-//                                 selben Ziel (E2326, nicht in sich
-//                                 ausschließenden Zweigen); Argument eines
-//                                 Attributs, das sicher eine Variable oder
-//                                 Routine der Datei ist (E2448). Eigene
-//                                 Attribute dürfen mehrfach stehen; ein Typ
-//                                 Weak bzw. WeakAttribute in der Datei macht
-//                                 die Regel für diesen Namen still.
+﻿/// <summary>Regel attribute-usage-invalid: Attribut falsch verwendet.</summary>
+/// <remarks>
+/// Regel aus TypeRestrictions, registriert mit RegisterTypeRestrictionRules:
+///   attribute-usage-invalid       Attribute des Compilers am falschen Ziel
+///                                 (#1033): [Weak] an Feldern und Variablen,
+///                                 deren Typ sicher weder Klasse noch
+///                                 Interface ist (E2584), [Volatile] an Typ,
+///                                 Routine oder Property (E2325), Weak,
+///                                 Unsafe, Volatile oder Ref doppelt am
+///                                 selben Ziel (E2326, nicht in sich
+///                                 ausschließenden Zweigen); Argument eines
+///                                 Attributs, das sicher eine Variable oder
+///                                 Routine der Datei ist (E2448). Eigene
+///                                 Attribute dürfen mehrfach stehen; ein Typ
+///                                 Weak bzw. WeakAttribute in der Datei macht
+///                                 die Regel für diesen Namen still.
+/// </remarks>
+unit Rules.Builtin.TypeRestrictions.Attributes;
 
 interface
 
@@ -26,7 +28,9 @@ const
 type
   TAttributeUsageInvalidRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
