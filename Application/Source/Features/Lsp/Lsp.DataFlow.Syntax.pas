@@ -1,6 +1,9 @@
-﻿unit Lsp.DataFlow.Syntax;
-
-// Datenfluss (#690): Hilfen am Syntaxbaum und an den Tokens, ohne Zustand. Gemeinsam für die Teile des Laufs.
+﻿/// <summary>Datenfluss (#690): Hilfen am Syntaxbaum und an den Tokens ohne Zustand, gemeinsam für die Teile des
+/// Laufs.</summary>
+/// <remarks>
+/// Datenfluss (#690): Hilfen am Syntaxbaum und an den Tokens, ohne Zustand. Gemeinsam für die Teile des Laufs.
+/// </remarks>
+unit Lsp.DataFlow.Syntax;
 
 interface
 
@@ -14,6 +17,7 @@ type
     /// <summary>Innerster Knoten, der APosition enthält. Überlappen sich Geschwister (ein Sichtbarkeitsabschnitt
     /// reicht über die Mitglieder dahinter), gewinnt das später beginnende.</summary>
     class function NodeAt(ARoot: TSyntaxNode; const APosition: TTextPosition): TSyntaxNode; static;
+    /// <summary>Index von AChild unter den Kindern von AParent; -1, wenn es kein direktes Kind ist.</summary>
     class function ChildIndex(AParent, AChild: TSyntaxNode): Integer; static;
     /// <summary>Token, das an APosition beginnt oder sie enthält; -1 sonst.</summary>
     class function TokenIndexAt(ATree: TSyntaxTree; const APosition: TTextPosition): Integer; static;
@@ -39,6 +43,8 @@ type
     /// <summary>Bezeichner hinter dem Schlüsselwort AKeyword (read, write) in der Property.</summary>
     class function Accessor(ATree: TSyntaxTree; AProperty: TSyntaxNode; const AKeyword: string;
       out APosition: TTextPosition): Boolean; static;
+    /// <summary>Position des Namens der Property-Deklaration AProperty (ohne &amp;); False, wenn der Name nicht im
+    /// Knoten steht.</summary>
     class function PropertyName(ATree: TSyntaxTree; AProperty: TSyntaxNode; out APosition: TTextPosition): Boolean;
       static;
     /// <summary>ANode (auch als Liste[I] oder P^) ist das Ziel einer Zuweisung AStatement; AUnsafeReason wird

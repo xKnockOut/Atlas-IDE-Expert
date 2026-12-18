@@ -1,16 +1,18 @@
-﻿unit Lsp.CompletionExceptions;
-
-// Exception-Klassen (#483, ARG-085): Nach "raise " und nach "on Name: " bleiben nur Exception-Klassen
-// (TNameResolver.Queries.ExceptionClassOf).
-// - Nach raise: Projektklassen vor denen der Bibliotheken; Übernahme als "EFoo.Create('')" mit dem Cursor
-//   zwischen den Anführungszeichen, dazu je Klasse ein eigener Eintrag "EFoo.CreateFmt('', [])".
-// - Nach "on E: ": zuerst die Gruppe „Aus dem try-Block“ mit den Klassen, die die dort aufgerufenen Routinen laut
-//   <exception cref> ihrer XMLDoc auslösen (#427), dazu bekannte Fälle der RTL ohne XMLDoc (StrToInt löst
-//   EConvertError aus); darunter „Allgemein“. Klassen, die dasselbe except schon behandelt, fehlen. Stammt eine
-//   Klasse von einer ab, die ein früherer Zweig behandelt, trägt sie die Warnung: Dieser Zweig würde nie erreicht.
-// - Gesucht wird über die Tokens, damit es auch in noch unfertigem Code gilt; begin, try, case und asm öffnen
-//   einen Block, end schließt ihn.
-// - Abschaltbar mit completion.exceptionClasses; dann gilt die gewöhnliche Liste.
+﻿/// <summary>Exception-Klassen (#483): nach "raise " und nach "on Name: " bleiben nur Exception-Klassen, nach raise mit
+/// Konstruktoraufruf.</summary>
+/// <remarks>
+/// Exception-Klassen (#483, ARG-085): Nach "raise " und nach "on Name: " bleiben nur Exception-Klassen
+/// (TNameResolver.Queries.ExceptionClassOf).
+/// - Nach raise: Projektklassen vor denen der Bibliotheken; Übernahme als "EFoo.Create('')" mit dem Cursor
+///   zwischen den Anführungszeichen, dazu je Klasse ein eigener Eintrag "EFoo.CreateFmt('', [])".
+/// - Nach "on E: ": zuerst die Gruppe „Aus dem try-Block“ mit den Klassen, die die dort aufgerufenen Routinen laut
+///   &lt;exception cref&gt; ihrer XMLDoc auslösen (#427), dazu bekannte Fälle der RTL ohne XMLDoc (StrToInt löst
+///   EConvertError aus); darunter „Allgemein“. Klassen, die dasselbe except schon behandelt, fehlen. Stammt eine
+///   Klasse von einer ab, die ein früherer Zweig behandelt, trägt sie die Warnung: Dieser Zweig würde nie erreicht.
+/// - Gesucht wird über die Tokens, damit es auch in noch unfertigem Code gilt; begin, try, case und asm öffnen
+///   einen Block, end schließt ihn.
+/// - Abschaltbar mit completion.exceptionClasses; dann gilt die gewöhnliche Liste.</remarks>
+unit Lsp.CompletionExceptions;
 
 interface
 

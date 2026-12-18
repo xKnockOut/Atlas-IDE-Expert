@@ -1,14 +1,17 @@
-﻿unit Lsp.DebugScope;
-
-// Ort eines Debug-Halts für überwachte Ausdrücke je Klasse oder Unit (#2550), Teil der Antwort von
-// atlas.server.debugVariables:
-//   - unit: Name der Unit aus dem Syntaxbaum.
-//   - class: Klasse der Methode, in der die Zeile steht. Verschachtelte Routinen und anonyme Methoden zählen zur
-//     Methode, die sie umgibt; verschachtelte Typen mit Punkt („TAussen.TInnen“), generische ohne Typparameter
-//     („TListe<T>.Add“ → „TListe“). Freie Routinen haben keine Klasse.
-//   - ancestors: Vorfahren der Klasse aus dem Index über die jeweils erste Basisklasse, nächster zuerst, höchstens
-//     cMaxDepth; ohne Index oder unbekannte Klasse leer.
-// Antwort: {"unit": "Auftrag.Lauf", "class": "TAuftragsLauf", "ancestors": ["TBasisLauf"]}; leere Felder fehlen.
+﻿/// <summary>Ort eines Debug-Halts für überwachte Ausdrücke je Klasse oder Unit (#2550), Teil der Antwort von
+/// atlas.server.debugVariables: Unit, Klasse der Methode und deren Vorfahren.</summary>
+/// <remarks>
+/// Ort eines Debug-Halts für überwachte Ausdrücke je Klasse oder Unit (#2550), Teil der Antwort von
+/// atlas.server.debugVariables:
+///   - unit: Name der Unit aus dem Syntaxbaum.
+///   - class: Klasse der Methode, in der die Zeile steht. Verschachtelte Routinen und anonyme Methoden zählen zur
+///     Methode, die sie umgibt; verschachtelte Typen mit Punkt („TAussen.TInnen“), generische ohne Typparameter
+///     („TListe&lt;T&gt;.Add“ → „TListe“). Freie Routinen haben keine Klasse.
+///   - ancestors: Vorfahren der Klasse aus dem Index über die jeweils erste Basisklasse, nächster zuerst, höchstens
+///     cMaxDepth; ohne Index oder unbekannte Klasse leer.
+/// Antwort: {"unit": "Auftrag.Lauf", "class": "TAuftragsLauf", "ancestors": ["TBasisLauf"]}; leere Felder fehlen.
+/// </remarks>
+unit Lsp.DebugScope;
 
 interface
 

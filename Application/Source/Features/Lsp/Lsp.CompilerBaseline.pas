@@ -1,29 +1,31 @@
-﻿unit Lsp.CompilerBaseline;
-
-// Compilermeldungen in der Baseline (#530) über workspace/executeCommand.
-// Bekannte Warnungen und Hinweise eines Altprojekts kommen in dieselbe
-// atlas-baseline.json wie die Regeltreffer (#97); danach zählt das Plugin nur
-// neue Meldungen. Zuordnung wie bei den Regeln: Datei, Code, umgebende
-// Routine und Fingerabdrücke der Zeile und ihres Kontexts, nicht die
-// Zeilennummer (TRuleBaseline, "rule" = Code in Kleinbuchstaben).
-//
-// atlas.baselineCompilerMessages [uri, meldungen]
-//   Übernimmt die Meldungen in die Baseline. Je Datei unter den Meldungen
-//   ersetzen sie deren bisherige Compiler-Einträge; Regeltreffer und Einträge
-//   anderer Dateien bleiben (ein Make meldet nur neu übersetzte Units).
-//   Antwort: {"format": 1, "file": "<voller Pfad>", "previous": "none|valid|invalid",
-//     "total": 5, "files": 2, "added": 1, "removed": 0, "unchanged": 4, "skipped": 0}
-//   "total" zählt alle Compiler-Einträge der neuen Datei, "skipped" Meldungen,
-//   deren Datei nicht lesbar ist oder außerhalb des Arbeitsbereichs liegt.
-// atlas.classifyCompilerMessages [uri, meldungen]
-//   Antwort: {"format": 1, "baseline": "none|valid|invalid", "baselined": [0, 3]}
-//   mit den Positionen der Meldungen, die in der Baseline stehen.
-//
-// uri: Projekt (.dproj, .dpr, .dpk), Ordner, Datei oder null wie bei
-// atlas.updateBaseline. meldungen: [{"file": "<voller Pfad>", "line": 12,
-// "code": "W1035"}], Zeile 1-basiert wie in der IDE. Nur Warnungen und
-// Hinweise (W…, H…) kommen in die Baseline; Fehler lassen den Build ohnehin
-// scheitern. Dateizugriffe kommen von außen (Tests ohne Platte und Server).
+﻿/// <summary>Compilermeldungen in der Baseline (#530): bekannte Warnungen und Hinweise eines Altprojekts kommen über
+/// workspace/executeCommand in dieselbe atlas-baseline.json wie die Regeltreffer.</summary>
+/// <remarks>
+/// Compilermeldungen in der Baseline (#530) über workspace/executeCommand.
+/// Bekannte Warnungen und Hinweise eines Altprojekts kommen in dieselbe
+/// atlas-baseline.json wie die Regeltreffer (#97); danach zählt das Plugin nur
+/// neue Meldungen. Zuordnung wie bei den Regeln: Datei, Code, umgebende
+/// Routine und Fingerabdrücke der Zeile und ihres Kontexts, nicht die
+/// Zeilennummer (TRuleBaseline, "rule" = Code in Kleinbuchstaben).
+///
+/// atlas.baselineCompilerMessages [uri, meldungen]
+///   Übernimmt die Meldungen in die Baseline. Je Datei unter den Meldungen
+///   ersetzen sie deren bisherige Compiler-Einträge; Regeltreffer und Einträge
+///   anderer Dateien bleiben (ein Make meldet nur neu übersetzte Units).
+///   Antwort: {"format": 1, "file": "&lt;voller Pfad&gt;", "previous": "none|valid|invalid",
+///     "total": 5, "files": 2, "added": 1, "removed": 0, "unchanged": 4, "skipped": 0}
+///   "total" zählt alle Compiler-Einträge der neuen Datei, "skipped" Meldungen,
+///   deren Datei nicht lesbar ist oder außerhalb des Arbeitsbereichs liegt.
+/// atlas.classifyCompilerMessages [uri, meldungen]
+///   Antwort: {"format": 1, "baseline": "none|valid|invalid", "baselined": [0, 3]}
+///   mit den Positionen der Meldungen, die in der Baseline stehen.
+///
+/// uri: Projekt (.dproj, .dpr, .dpk), Ordner, Datei oder null wie bei
+/// atlas.updateBaseline. meldungen: [{"file": "&lt;voller Pfad&gt;", "line": 12,
+/// "code": "W1035"}], Zeile 1-basiert wie in der IDE. Nur Warnungen und
+/// Hinweise (W…, H…) kommen in die Baseline; Fehler lassen den Build ohnehin
+/// scheitern. Dateizugriffe kommen von außen (Tests ohne Platte und Server).</remarks>
+unit Lsp.CompilerBaseline;
 
 interface
 
@@ -53,12 +55,17 @@ type
     FReadText: TLspBaselineRead;
     FFiles: TLspBaselineFiles;
     FOnWritten: TProc<string>;
+    /// <summary>Pfad von AName im Ordner ARoot (Pfadtrenner wird ergänzt).</summary>
     function FileIn(const ARoot, AName: string): string;
+    /// <summary>Baseline unter ARoot (neuer Dateiname, sonst der frühere wie bei atlas.updateBaseline); nil ohne Datei.
+    /// APrevious nennt die gefundene Fassung oder none.</summary>
     function Load(const ARoot: string; out APrevious: string): IRuleBaseline;
     /// <summary>Meldungen je Datei als Baseline-Quellen; AOwner[i] = Quelle der Meldung i bzw. -1, ASlot[i] =
     /// Position unter deren Treffern.</summary>
     function SourcesOf(const ARoot: string; const AMessages: TArray<TLspCompilerMessage>;
       out AOwner, ASlot: TArray<Integer>): TArray<TBaselineSource>;
+    /// <summary>Projekt zur Datei im ersten Argument (URI, sonst ''); EJsonRpcError (InvalidParams), wenn kein
+    /// Arbeitsbereich passt.</summary>
     function SourceOf(const AArguments: TJSONArray): TLspMetricsSource;
   public
     /// <summary>AReadText liest eine Quelltextdatei (offenes Dokument vor Platte).</summary>
@@ -75,6 +82,8 @@ type
       out APrevious: string): TArray<Boolean>;
     /// <summary>Befehle; der Aufrufer übernimmt das Ergebnis.</summary>
     function ExecuteAdd(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Ordnet die Meldungen aus den Argumenten ein: Antwort mit format, baseline (gefundene Fassung) und
+    /// baselined (Indizes der schon erfassten Meldungen).</summary>
     function ExecuteClassify(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Nach dem Schreiben mit dem vollen Pfad der Datei.</summary>
     property OnWritten: TProc<string> read FOnWritten write FOnWritten;

@@ -1,11 +1,13 @@
-﻿unit Lsp.CompletionDebugDisplay;
-
-// Vervollständigung in Wertdarstellungen (#854): Steht der Cursor in einer
-// Regel über einer Typdeklaration (// atlas-debug: '…', [AtlasDebugDisplay('…')])
-// hinter einer offenen geschweiften Klammer, bzw. in der Namensliste von
-// // atlas-debug-children: oder [AtlasDebugChildren('…')], bietet Atlas die
-// Felder, Eigenschaften und Methoden des Typs und seiner Vorfahren an (der
-// eigene Typ zuerst). Die Antwort ist dann ausschließlich, auch ohne Einträge.
+﻿/// <summary>Vervollständigung in Wertdarstellungen (#854): in einer Regel über einer Typdeklaration (atlas-debug bzw.
+/// AtlasDebugDisplay) die Mitglieder des Typs hinter "{".</summary>
+/// <remarks>
+/// Vervollständigung in Wertdarstellungen (#854): Steht der Cursor in einer
+/// Regel über einer Typdeklaration (// atlas-debug: '…', [AtlasDebugDisplay('…')])
+/// hinter einer offenen geschweiften Klammer, bzw. in der Namensliste von
+/// // atlas-debug-children: oder [AtlasDebugChildren('…')], bietet Atlas die
+/// Felder, Eigenschaften und Methoden des Typs und seiner Vorfahren an (der
+/// eigene Typ zuerst). Die Antwort ist dann ausschließlich, auch ohne Einträge.</remarks>
+unit Lsp.CompletionDebugDisplay;
 
 interface
 

@@ -1,9 +1,11 @@
-﻿unit Lsp.Completion.TypeFit;
-
-// Passung zum erwarteten Typ für Typ-Einträge der Vervollständigung (#3233): erwarteter Klassen-, Interface- oder
-// Metaklassentyp, Nachfahren bzw. Implementierer aus dem Index, abstrakte Klassen, Übernahme als TTyp.Create an
-// Wertpositionen, das Ziel der Zuweisung und ob es schon belegt ist. Teil der Vervollständigung
-// (Lsp.CompletionCollector); je Liste ein Objekt, alles einmal ermittelt und gemerkt.
+﻿/// <summary>Passung zum erwarteten Typ für Typ-Einträge der Vervollständigung (#3233): erwarteter Klassen-, Interface-
+/// oder Metaklassentyp, Nachfahren bzw. Implementierer aus dem Index.</summary>
+/// <remarks>
+/// Passung zum erwarteten Typ für Typ-Einträge der Vervollständigung (#3233): erwarteter Klassen-, Interface- oder
+/// Metaklassentyp, Nachfahren bzw. Implementierer aus dem Index, abstrakte Klassen, Übernahme als TTyp.Create an
+/// Wertpositionen, das Ziel der Zuweisung und ob es schon belegt ist. Teil der Vervollständigung
+/// (Lsp.CompletionCollector); je Liste ein Objekt, alles einmal ermittelt und gemerkt.</remarks>
+unit Lsp.Completion.TypeFit;
 
 interface
 
@@ -47,8 +49,14 @@ type
     FOwnRoutineState: Integer;
     FOwnRoutine: string;
     FFlow: TCompletionFlow;
+    /// <summary>True, wenn die Routine dem Ziel der Zuweisung vor dem Cursor schon einen Wert gegeben hat; einmal je
+    /// Liste über den Verlauf ermittelt.</summary>
     function TargetAlreadyAssigned: Boolean;
+    /// <summary>True, wenn das getippte Wort an einer Wertposition steht (nicht im reinen Typkontext, kein "." oder "("
+    /// dahinter); einmal je Liste ermittelt.</summary>
     function AtValuePosition: Boolean;
+    /// <summary>True für abstrakte Typen: abstract in der Signatur oder offene abstrakte Methoden über die Vorfahren;
+    /// zwischengespeichert und je Liste begrenzt.</summary>
     function IsAbstractType(const AType: TResolvedSymbol): Boolean;
     /// <summary>Klassen- oder Interfacetyp, der passen kann (bei Metaklasse nur Klassen); ATarget der erwartete.
     /// </summary>

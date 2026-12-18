@@ -1,9 +1,11 @@
-﻿unit Lsp.DataFlow.Targets;
-
-// Datenfluss (#690), Wohin: Zuweisungen, Argumente (an den Parameter des Aufgerufenen), Rückgaben (Result,
-// Exit), Initialisierungen, Schleifen und Properties, die das Feld lesen; sonst eine Verwendung (Bedingung,
-// Index, verworfenes Ergebnis) als Blatt. Über Routinen außerhalb des Projekts und Typumwandlungen
-// (IntToStr(X), Integer(X)) geht der Wert weiter nach außen. TDataFlowRun ist die oberste Stufe eines Laufs.
+﻿/// <summary>Datenfluss (#690), Wohin: Zuweisungen, Argumente an Parameter, Rückgaben, Initialisierungen, Schleifen und
+/// Properties, die den Wert eines Symbols weitertragen.</summary>
+/// <remarks>
+/// Datenfluss (#690), Wohin: Zuweisungen, Argumente (an den Parameter des Aufgerufenen), Rückgaben (Result,
+/// Exit), Initialisierungen, Schleifen und Properties, die das Feld lesen; sonst eine Verwendung (Bedingung,
+/// Index, verworfenes Ergebnis) als Blatt. Über Routinen außerhalb des Projekts und Typumwandlungen
+/// (IntToStr(X), Integer(X)) geht der Wert weiter nach außen. TDataFlowRun ist die oberste Stufe eines Laufs.</remarks>
+unit Lsp.DataFlow.Targets;
 
 interface
 
@@ -30,31 +32,51 @@ type
     Parent: TSyntaxNode;
     Reason: string;
     Via: string;
+    /// <summary>Stelle des Wegs (Datei und Position) mit der Art AKind.</summary>
     function Spot(AKind: TDataFlowKind): TDataFlowSpot;
   end;
 
   TDataFlowRun = class(TDataFlowSources)
   protected
+    /// <summary>Sammelt alle Ziele von ASymbol: jedes Vorkommen außerhalb von Formulardateien; prüft dabei den
+    /// Abbruch.</summary>
     procedure TargetsOf(const ASymbol: TDataFlowSymbol);
+    /// <summary>Ziel am Vorkommen ALocation: Feld bzw. Getter hinter read, sonst der Weg des gelesenen Werts nach oben;
+    /// Köpfe und Ziele von Zuweisungen zählen nicht.</summary>
     procedure TargetAt(const ALocation: TReferenceLocation);
     /// <summary>Feld bzw. Getter hinter read: Der Wert geht in die Property.</summary>
     procedure PropertyTarget(ATree: TSyntaxTree; const ALocation: TReferenceLocation; AProperty: TSyntaxNode);
+    /// <summary>Steigt vom Vorkommen AStart im Baum auf, bis der Wert ein Ziel erreicht; endet er als Verwendung
+    /// (Bedingung, Index …), entsteht ein Blatt.</summary>
     procedure FlowUp(ATree: TSyntaxTree; const AFileName: string; const APosition: TTextPosition;
       AStart: TSyntaxNode);
+    /// <summary>Ein Schritt nach oben je nach Elternknoten: Ausdrücke weiter, Aufruf, Zuweisung, Deklaration und
+    /// Schleife eigens, Zeiger und Adressen unsicher, sonst Verwendung.</summary>
     function StepAt(var AWalk: TDataFlowWalk): TDataFlowClimb;
+    /// <summary>Wert im Aufruf: als Aufgerufener fließt sein Ergebnis weiter, als Argument geht er an Exit,
+    /// Kopierroutinen oder den Parameter der Routine.</summary>
     function CallStep(var AWalk: TDataFlowWalk): TDataFlowClimb;
+    /// <summary>Exit(Wert): Der Wert wird Rückgabe der umgebenden Funktion.</summary>
     function ExitStep(var AWalk: TDataFlowWalk): TDataFlowClimb;
     /// <summary>Move(X, Ziel, …), Str(X, Ziel), Val(X, Ziel, …): Der Wert geht ins zweite Argument.</summary>
     function CopyStep(var AWalk: TDataFlowWalk): TDataFlowClimb;
     /// <summary>Argument einer Routine: an ihren Parameter; Typumwandlungen und Routinen von außen reichen den
     /// Wert im Ergebnis weiter.</summary>
     function RoutineStep(var AWalk: TDataFlowWalk; AArgument: Integer): TDataFlowClimb;
+    /// <summary>Rechte Seite einer Zuweisung: Der Wert geht in das Ziel (bzw. wird bei Result Rückgabe); als linke
+    /// Seite eine Verwendung.</summary>
     function AssignStep(var AWalk: TDataFlowWalk): TDataFlowClimb;
     /// <summary>Result := … bzw. Funktionsname := … gibt den Wert zurück.</summary>
     function IsReturnAssignment(const AWalk: TDataFlowWalk; out ATarget: TDataFlowSymbol): Boolean;
+    /// <summary>Wert einer Deklaration (var X := …, const): Der Wert geht in das deklarierte Symbol; Typen und absolute
+    /// zählen als Verwendung.</summary>
     function DeclarationStep(var AWalk: TDataFlowWalk): TDataFlowClimb;
+    /// <summary>Start, Ende oder Sammlung einer Schleife: Der Wert geht in die Schleifenvariable; der Rumpf zählt als
+    /// Verwendung.</summary>
     function LoopStep(var AWalk: TDataFlowWalk): TDataFlowClimb;
   public
+    /// <summary>Ein Lauf für ARequest: löst das Symbol an der Position auf und sammelt je nach Richtung Quellen oder
+    /// Ziele; Found False, wenn dort kein Symbol steht.</summary>
     function Run(const ARequest: TDataFlowRequest): TDataFlowResult;
   end;
 

@@ -1,7 +1,9 @@
-﻿unit Lsp.Completion.Guard;
-
-// Freigabe absichern (#489): Nach "Liste := TStringList.Create;" schlägt die Vervollständigung try…finally vor.
-// Teil der Vervollständigung (Lsp.Completion).
+﻿/// <summary>Freigabe absichern (#489): nach "Liste := TStringList.Create;" schlägt die Vervollständigung try…finally
+/// mit Free vor.</summary>
+/// <remarks>
+/// Freigabe absichern (#489): Nach "Liste := TStringList.Create;" schlägt die Vervollständigung try…finally vor.
+/// Teil der Vervollständigung (Lsp.Completion).</remarks>
+unit Lsp.Completion.Guard;
 
 interface
 

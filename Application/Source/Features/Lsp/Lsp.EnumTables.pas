@@ -1,21 +1,23 @@
-﻿unit Lsp.EnumTables;
-
-// Aufzählung mit Namenstabelle über das Protokoll (#667), nur mit
-// refactoring.enumTables:
-//   - Auf einem Aufzählungstyp: „Namenstabelle anlegen (TTyp)“ (hinter dem
-//     Typ) und im interface-Teil zusätzlich „…, im implementation-Teil“, je
-//     als Client-Befehl atlas.enumTable [uri, position, vorgeschlagener Name,
-//     afterType|implementation]; das Plugin fragt den Namen ab. Dazu
-//     „Tabellen von TTyp nachziehen“ als atlas.enumTablesSync [uri, position].
-//   - Auf einer Tabelle array[TTyp] of …, deren Einträge nicht zum Typ passen:
-//     „Fehlenden Eintrag ergänzen (osX)“ bzw. „Überzähligen Eintrag entfernen“
-//     mit den Änderungen direkt in der Aktion.
-//   - Befehle atlas.server.enumTable und atlas.server.enumTablesSync: {"edit",
-//     "warnings", "places", "files", "preview"}. Nachziehen ändert alle
-//     Tabellen über den Typ im Projekt und ergänzt in case-Anweisungen ohne
-//     else die fehlenden Zweige (wie „case vervollständigen“, #449).
-// Der Typ einer Tabelle kommt aus der Namensauflösung: gleichnamige Typen
-// anderer Units zählen nicht.
+﻿/// <summary>Aufzählung mit Namenstabelle über das Protokoll (#667), nur mit refactoring.enumTables: Namenstabelle zu
+/// einem Aufzählungstyp anlegen und Tabellen an geänderte Werte anpassen.</summary>
+/// <remarks>
+/// Aufzählung mit Namenstabelle über das Protokoll (#667), nur mit
+/// refactoring.enumTables:
+///   - Auf einem Aufzählungstyp: „Namenstabelle anlegen (TTyp)“ (hinter dem
+///     Typ) und im interface-Teil zusätzlich „…, im implementation-Teil“, je
+///     als Client-Befehl atlas.enumTable [uri, position, vorgeschlagener Name,
+///     afterType|implementation]; das Plugin fragt den Namen ab. Dazu
+///     „Tabellen von TTyp nachziehen“ als atlas.enumTablesSync [uri, position].
+///   - Auf einer Tabelle array[TTyp] of …, deren Einträge nicht zum Typ passen:
+///     „Fehlenden Eintrag ergänzen (osX)“ bzw. „Überzähligen Eintrag entfernen“
+///     mit den Änderungen direkt in der Aktion.
+///   - Befehle atlas.server.enumTable und atlas.server.enumTablesSync: {"edit",
+///     "warnings", "places", "files", "preview"}. Nachziehen ändert alle
+///     Tabellen über den Typ im Projekt und ergänzt in case-Anweisungen ohne
+///     else die fehlenden Zweige (wie „case vervollständigen“, #449).
+/// Der Typ einer Tabelle kommt aus der Namensauflösung: gleichnamige Typen
+/// anderer Units zählen nicht.</remarks>
+unit Lsp.EnumTables;
 
 interface
 
@@ -46,6 +48,7 @@ type
     Text: string;
     /// <summary>Stelle des Typnamens.</summary>
     Position: TTextPosition;
+    /// <summary>Dokument der Anfrage: Baum ATree (nicht übernommen), Dateiname, Text und Cursorposition.</summary>
     class function Create(ATree: TSyntaxTree; const AFileName, AText: string;
       const APosition: TTextPosition): TEnumTablesDocument; static;
   end;

@@ -1,7 +1,9 @@
-﻿unit Lsp.DataFlow.Types;
-
-// Datenfluss (#690): Typen der Anfrage und der Antwort, gemeinsam für die Teile des Laufs (Base, Sources,
-// Targets) und für TLspDataFlow, das sie als Aliase weitergibt.
+﻿/// <summary>Datenfluss (#690): Typen der Anfrage und der Antwort, gemeinsam für Base, Sources, Targets und
+/// TLspDataFlow.</summary>
+/// <remarks>
+/// Datenfluss (#690): Typen der Anfrage und der Antwort, gemeinsam für die Teile des Laufs (Base, Sources,
+/// Targets) und für TLspDataFlow, das sie als Aliase weitergibt.</remarks>
+unit Lsp.DataFlow.Types;
 
 interface
 
@@ -105,6 +107,7 @@ type
     Kind: TDataFlowKind;
     FileName: string;
     Position: TTextPosition;
+    /// <summary>Stelle der Art AKind in AFileName an APosition.</summary>
     class function Create(AKind: TDataFlowKind; const AFileName: string;
       const APosition: TTextPosition): TDataFlowSpot; static;
   end;
@@ -115,6 +118,8 @@ type
     Detail: string;
     Via: string;
     UnsafeReason: string;
+    /// <summary>Kante mit Detail (Ausdruck), Weg (AVia, etwa Name der Routine) und Grund der Unsicherheit ('' =
+    /// sicher).</summary>
     class function Create(const ADetail, AVia, AUnsafeReason: string): TDataFlowEdge; static;
   end;
 
@@ -127,8 +132,11 @@ type
     Argument: Integer;
     Position: TTextPosition;
     UnsafeReason: string;
+    /// <summary>Aufrufstelle: Aufruf ACall in ATree, Argumentindex AArgument (ab 0), Position des Vorkommens und Grund
+    /// der Unsicherheit.</summary>
     class function Create(ATree: TSyntaxTree; const AFileName: string; ACall: TSyntaxNode; AArgument: Integer;
       const APosition: TTextPosition; const AUnsafeReason: string): TDataFlowCallSite; static;
+    /// <summary>Stelle dieser Aufrufstelle (Datei und Position) mit der Art AKind.</summary>
     function Spot(AKind: TDataFlowKind): TDataFlowSpot;
     /// <summary>Kleingeschriebener Name des Aufgerufenen ("inc", "move").</summary>
     function Callee: string;

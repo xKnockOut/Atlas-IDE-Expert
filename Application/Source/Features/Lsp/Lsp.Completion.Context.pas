@@ -1,8 +1,10 @@
-﻿unit Lsp.Completion.Context;
-
-// Was an der Cursorstelle vervollständigt wird (#31, #188, #450, #465, #483) und welcher Typ dort erwartet
-// wird (#417, #468). Teil der Vervollständigung (Lsp.Completion); die Fälle der Vervollständigung bauen
-// darauf auf.
+﻿/// <summary>Was an der Cursorstelle vervollständigt wird und welcher Typ dort erwartet wird (#31, #188, #417, #450,
+/// #465, #468, #483); Teil der Vervollständigung.</summary>
+/// <remarks>
+/// Was an der Cursorstelle vervollständigt wird (#31, #188, #450, #465, #483) und welcher Typ dort erwartet
+/// wird (#417, #468). Teil der Vervollständigung (Lsp.Completion); die Fälle der Vervollständigung bauen
+/// darauf auf.</remarks>
+unit Lsp.Completion.Context;
 
 interface
 

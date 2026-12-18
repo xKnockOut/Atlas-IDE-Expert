@@ -1,7 +1,9 @@
-﻿unit Lsp.Completion.Names;
-
-// Namensvorschläge an der Namensposition einer Deklaration (#452) und das Präfix dafür (Vorgabe des Projekts
-// oder Zählung im Index). Teil der Vervollständigung (Lsp.Completion).
+﻿/// <summary>Namensvorschläge an der Namensposition einer Deklaration (#452) samt Präfix (Vorgabe des Projekts oder
+/// Zählung im Index).</summary>
+/// <remarks>
+/// Namensvorschläge an der Namensposition einer Deklaration (#452) und das Präfix dafür (Vorgabe des Projekts
+/// oder Zählung im Index). Teil der Vervollständigung (Lsp.Completion).</remarks>
+unit Lsp.Completion.Names;
 
 interface
 

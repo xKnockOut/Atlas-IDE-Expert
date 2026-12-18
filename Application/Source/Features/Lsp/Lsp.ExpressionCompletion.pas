@@ -1,19 +1,21 @@
-﻿unit Lsp.ExpressionCompletion;
-
-// Vervollständigung für Ausdrücke in den Debug-Dialogen (#538): Anfrage
-// atlas/expressionCompletion mit textDocument, position (Zeile 0-basiert:
-// Ausführungspunkt oder Zeile des Haltepunkts), expression (Text des Felds)
-// und character (Schreibmarke im Feld, 0-basiert). Der Server fügt den
-// Ausdruck als eigene Anweisung "Ausdruck;" in eine Momentaufnahme des
-// Dokuments ein, vor der Zeile oder, wenn sie mit begin, else, then, do,
-// repeat oder try beginnt, dahinter. So gelten dieselben Namen wie im Editor:
-// lokale Variablen und Parameter der Routine, Felder von Self, Units aus uses,
-// nach "." die Elemente. Die Vervollständigung des Editors (TLspCompletion)
-// liefert die Einträge; Schlüsselwörter, Vorlagen und Einträge mit weiteren
-// Änderungen (uses ergänzen, Befehle) fallen weg, weil sie im Feld nichts
-// bedeuten. Antwort:
-//   { prefix, items: [{ label, kind, detail, insertText }] }
-// prefix ist der Bezeichner vor der Schreibmarke, den insertText ersetzt.
+﻿/// <summary>Vervollständigung für Ausdrücke in den Debug-Dialogen (atlas/expressionCompletion, #538): Vorschläge an der
+/// Halteposition für den Text eines Ausdrucks.</summary>
+/// <remarks>
+/// Vervollständigung für Ausdrücke in den Debug-Dialogen (#538): Anfrage
+/// atlas/expressionCompletion mit textDocument, position (Zeile 0-basiert:
+/// Ausführungspunkt oder Zeile des Haltepunkts), expression (Text des Felds)
+/// und character (Schreibmarke im Feld, 0-basiert). Der Server fügt den
+/// Ausdruck als eigene Anweisung "Ausdruck;" in eine Momentaufnahme des
+/// Dokuments ein, vor der Zeile oder, wenn sie mit begin, else, then, do,
+/// repeat oder try beginnt, dahinter. So gelten dieselben Namen wie im Editor:
+/// lokale Variablen und Parameter der Routine, Felder von Self, Units aus uses,
+/// nach "." die Elemente. Die Vervollständigung des Editors (TLspCompletion)
+/// liefert die Einträge; Schlüsselwörter, Vorlagen und Einträge mit weiteren
+/// Änderungen (uses ergänzen, Befehle) fallen weg, weil sie im Feld nichts
+/// bedeuten. Antwort:
+///   { prefix, items: [{ label, kind, detail, insertText }] }
+/// prefix ist der Bezeichner vor der Schreibmarke, den insertText ersetzt.</remarks>
+unit Lsp.ExpressionCompletion;
 
 interface
 
@@ -44,10 +46,13 @@ type
   private
     FStore: IDocumentStore;
     FCompletion: TLspCompletion;
+    /// <summary>Beantwortet atlas/expressionCompletion (Arbeitsthread): Vorschläge für expression an der Position aus
+    /// AParams; JSON-null für unbekannte Dokumente.</summary>
     function Handle(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   public
     /// <summary>ACompletion gehört dem Aufrufer und muss länger leben.</summary>
     constructor Create(const AStore: IDocumentStore; ACompletion: TLspCompletion);
+    /// <summary>Registriert atlas/expressionCompletion als nebenläufige Anfrage.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Wohin AExpression für die Bezugszeile AScopeLine von ADocument kommt.</summary>
     class function Place(const ADocument: ITextDocument; AScopeLine: Integer;

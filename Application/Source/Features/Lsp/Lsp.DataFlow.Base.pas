@@ -1,8 +1,10 @@
-﻿unit Lsp.DataFlow.Base;
-
-// Datenfluss (#690): Grundstufe eines Laufs. Löst Symbole auf, findet Vorkommen und Parameter, sammelt die
-// Quellen eines Werts und fasst gleiche Stellen zu einem Knoten zusammen. Woher steht in .Sources, Wohin in
-// .Targets.
+﻿/// <summary>Datenfluss (#690), Grundstufe eines Laufs: löst Symbole auf, findet Vorkommen und Parameter, sammelt die
+/// Quellen eines Werts und fasst gleiche Stellen zu einem Knoten zusammen.</summary>
+/// <remarks>
+/// Datenfluss (#690): Grundstufe eines Laufs. Löst Symbole auf, findet Vorkommen und Parameter, sammelt die
+/// Quellen eines Werts und fasst gleiche Stellen zu einem Knoten zusammen. Woher steht in .Sources, Wohin in
+/// .Targets.</remarks>
+unit Lsp.DataFlow.Base;
 
 interface
 
@@ -29,26 +31,44 @@ type
     FGroups: TDictionary<string, Integer>;
     /// <summary>Schlüssel des gefragten Symbols (Zyklus).</summary>
     FCurrentKey: string;
+    /// <summary>Bricht den Lauf mit der Ausnahme des Abbruchsignals ab, wenn die Anfrage abgebrochen wurde; ohne
+    /// Abbruchsignal nichts.</summary>
     procedure CheckCancelled;
     /// <summary>Stellen dieser Datei fallen weg (Tests, außerhalb des Projekts).</summary>
     function Excluded(const AFileName: string): Boolean;
+    /// <summary>Warum ASymbol nicht weiter verfolgt wird: Constant, Outside (außerhalb des Projekts), Cycle (schon auf
+    /// dem Weg) oder None.</summary>
     function LeafOf(const ASymbol: TDataFlowSymbol): TDataFlowLeaf;
+    /// <summary>Auflösung an APosition; True nur für Symbole mit Deklaration (keine Schlüsselwörter, Units oder
+    /// unbekannten Namen).</summary>
     function ResolvedAt(ATree: TSyntaxTree; const AFileName: string; const APosition: TTextPosition;
       out AResolved: TResolvedSymbol): Boolean;
     /// <summary>Symbol an APosition; Result steht für die umgebende Funktion.</summary>
     function ResolveSymbol(ATree: TSyntaxTree; const AFileName: string; const APosition: TTextPosition;
       out ASymbol: TDataFlowSymbol): Boolean;
+    /// <summary>Symbol der Funktion zur Routine ARoutine über den Namen in ihrem Kopf; False für Prozeduren und nicht
+    /// auflösbare Köpfe.</summary>
     function FunctionOf(ATree: TSyntaxTree; const AFileName: string; ARoutine: TSyntaxNode;
       out ASymbol: TDataFlowSymbol): Boolean;
+    /// <summary>Funktion, zu der ANode gehört; in einer anonymen Methode diese selbst, nicht die äußere Routine. False
+    /// außerhalb einer Funktion.</summary>
     function EnclosingFunction(ATree: TSyntaxTree; const AFileName: string; ANode: TSyntaxNode;
       out ASymbol: TDataFlowSymbol): Boolean;
+    /// <summary>Parameter der Routine, deren Kopf an APosition in AFileName steht, mit Modifizierer und Symbol; leer
+    /// ohne Baum oder Kopf.</summary>
     function ParamsOf(const AFileName: string; const APosition: TTextPosition): TArray<TDataFlowParam>;
+    /// <summary>Alle Vorkommen von ASymbol im Projekt über die Referenzsuche; leer, wenn seine Datei nicht lesbar
+    /// ist.</summary>
     function Occurrences(const ASymbol: TDataFlowSymbol): TArray<TReferenceLocation>;
+    /// <summary>Fügt ASymbol den Quellen von ANode hinzu, wenn es dort noch nicht steht.</summary>
     procedure AddSource(var ANode: TDataFlowNode; const ASymbol: TDataFlowSymbol);
     /// <summary>Symbole, Literale und unsichere Teile des Ausdrucks AExpr in ANode.</summary>
     procedure CollectValue(ATree: TSyntaxTree; const AFileName: string; AExpr: TSyntaxNode;
       var ANode: TDataFlowNode);
+    /// <summary>Nimmt ANode auf: Stellen mit gleicher Art, gleichem Detail und gleichen Quellen kommen in einen Knoten;
+    /// ohne Stellen und über cMaxDataFlowNodes hinaus nichts.</summary>
     procedure AddNode(const ANode: TDataFlowNode);
+    /// <summary>Neuer Knoten an ASpot mit Detail, Weg und Unsicherheit aus AEdge, noch ohne Quellen.</summary>
     function NewNode(const ASpot: TDataFlowSpot; const AEdge: TDataFlowEdge): TDataFlowNode;
     /// <summary>Stelle mit dem Wert AValue; seine Symbole werden die Quellen.</summary>
     procedure AddValueNode(const ASpot: TDataFlowSpot; ATree: TSyntaxTree; AValue: TSyntaxNode;
@@ -61,6 +81,8 @@ type
     function TargetRoot(ATree: TSyntaxTree; const AFileName: string; AExpr: TSyntaxNode;
       var AUnsafeReason: string; out ASymbol: TDataFlowSymbol): Boolean;
   public
+    /// <summary>Lauf für ARequest: übernimmt Auflösung, Index, Optionen und Abbruchsignal (nicht ihren Besitz) und legt
+    /// Dateien und Knotenliste an.</summary>
     constructor Create(const ARequest: TDataFlowRequest);
     destructor Destroy; override;
   end;

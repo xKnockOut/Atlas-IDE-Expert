@@ -1,23 +1,25 @@
-﻿unit Lsp.DebugVariables;
-
-// Befehl atlas.server.debugVariables (#853): Ausdrücke für das Fenster
-// „Variablen“ beim Debug-Halt, aus dem Syntaxbaum.
-//   - autos: Variablen, Felder und einfache Ausdrücke (Bezeichner, Punktketten,
-//     Indizes, ^) der Anweisung in der Zeile des Halts, danach die der zuletzt
-//     ausgeführten Anweisung (APreviousLine, nur in derselben Routine). Von
-//     einer Steueranweisung zählt nur ihr Kopf (Bedingung, Grenzen,
-//     Selektor), nicht ihr Rumpf. Ausdrücke mit Aufruf bleiben weg: bei einer
-//     Kette die längste Kette ohne Aufruf davor, bei einem Aufruf seine
-//     Argumente und das Objekt vor dem Punkt. Aufrufe mit Klammern erkennt die
-//     Unit selbst, Getter und Aufrufe ohne Klammern meldet ACallsAt
-//     (Namensauflösung über Lsp.StepTargets). AIsValue sagt, ob
-//     der Bezeichner am Anfang eines Ausdrucks einen Wert hat (Variable, Feld,
-//     Parameter); Typen, Konstanten und Unit-Namen bleiben so weg.
-//   - locals: Self (in Methoden), Parameter, Result, lokale Variablen der
-//     innersten benannten Routine, dazu Inline- und Schleifenvariablen, deren
-//     Gültigkeit die Zeile des Halts umfasst. Reihenfolge wie im Quelltext.
-// Argumente: [uri, line, previousLine] (Zeilen ab 0, previousLine -1 ohne).
-// Antwort: {"format": 1, "autos": ["Betrag", "S"], "locals": ["Self", "S", "Betrag"]}
+﻿/// <summary>Befehl atlas.server.debugVariables (#853): Ausdrücke für das Fenster „Variablen“ beim Debug-Halt aus dem
+/// Syntaxbaum (Autos und lokale Variablen).</summary>
+/// <remarks>
+/// Befehl atlas.server.debugVariables (#853): Ausdrücke für das Fenster
+/// „Variablen“ beim Debug-Halt, aus dem Syntaxbaum.
+///   - autos: Variablen, Felder und einfache Ausdrücke (Bezeichner, Punktketten,
+///     Indizes, ^) der Anweisung in der Zeile des Halts, danach die der zuletzt
+///     ausgeführten Anweisung (APreviousLine, nur in derselben Routine). Von
+///     einer Steueranweisung zählt nur ihr Kopf (Bedingung, Grenzen,
+///     Selektor), nicht ihr Rumpf. Ausdrücke mit Aufruf bleiben weg: bei einer
+///     Kette die längste Kette ohne Aufruf davor, bei einem Aufruf seine
+///     Argumente und das Objekt vor dem Punkt. Aufrufe mit Klammern erkennt die
+///     Unit selbst, Getter und Aufrufe ohne Klammern meldet ACallsAt
+///     (Namensauflösung über Lsp.StepTargets). AIsValue sagt, ob
+///     der Bezeichner am Anfang eines Ausdrucks einen Wert hat (Variable, Feld,
+///     Parameter); Typen, Konstanten und Unit-Namen bleiben so weg.
+///   - locals: Self (in Methoden), Parameter, Result, lokale Variablen der
+///     innersten benannten Routine, dazu Inline- und Schleifenvariablen, deren
+///     Gültigkeit die Zeile des Halts umfasst. Reihenfolge wie im Quelltext.
+/// Argumente: [uri, line, previousLine] (Zeilen ab 0, previousLine -1 ohne).
+/// Antwort: {"format": 1, "autos": ["Betrag", "S"], "locals": ["Self", "S", "Betrag"]}</remarks>
+unit Lsp.DebugVariables;
 
 interface
 
@@ -47,20 +49,40 @@ type
     FCalls: TArray<TTextPosition>;
     FFound: TList<string>;
     FSeen: TDictionary<string, Boolean>;
+    /// <summary>Quelltext des Knotens ANode; '' ohne Knoten oder bei ungültigem Bereich.</summary>
     function TextOf(ANode: TSyntaxNode): string;
+    /// <summary>True, wenn ANode einen Aufruf enthält: mit Klammern aus dem Baum, ohne Klammern und Getter über die
+    /// Aufrufstellen der Zeile; anonyme Methoden zählen nicht.</summary>
     function HasCall(ANode: TSyntaxNode): Boolean;
+    /// <summary>True, wenn der Anfang der Kette ANode ein Wert ist (kein Typ, keine Unit, keine Routine).</summary>
     function RootIsValue(ANode: TSyntaxNode): Boolean;
+    /// <summary>Nimmt AText auf; leere, zu lange (über cMaxText) und schon gesehene Ausdrücke sowie alles über
+    /// cMaxAutos fallen weg.</summary>
     procedure Add(const AText: string);
+    /// <summary>Nimmt jeden Text aus ATexts mit Add auf.</summary>
     procedure AddAll(const ATexts: TArray<string>);
     procedure AddHeaderNames(AHeader: TSyntaxNode);
     procedure AddVarNames(ASection: TSyntaxNode);
+    /// <summary>Nimmt die Kette ANode als Ausdruck auf, wenn sie keinen Aufruf enthält und mit einem Wert beginnt;
+    /// sonst False.</summary>
     function TryAddChain(ANode: TSyntaxNode): Boolean;
+    /// <summary>Aufruf ANode: der Empfänger (Obj in Obj.Methode) und die Argumente, nicht der Aufruf selbst.</summary>
     procedure CollectCall(ANode: TSyntaxNode);
+    /// <summary>Sammelt die Ausdrücke unter ANode: Ketten ohne Aufruf, bei Aufrufen deren Teile; Literale fallen
+    /// weg.</summary>
     procedure Collect(ANode: TSyntaxNode);
+    /// <summary>Sammelt die Ausdrücke der Anweisung AStatement selbst (ohne Rümpfe und Zweige) samt Schleifen- und
+    /// Inline-Variablen.</summary>
     procedure CollectStatement(AStatement: TSyntaxNode);
+    /// <summary>Innerste Anweisung in ALine (0-basiert) und die Routine darum in ARoutine; nil außerhalb einer Routine
+    /// oder für negative Zeilen.</summary>
     function StatementAt(ALine: Integer; out ARoutine: TSyntaxNode): TSyntaxNode;
+    /// <summary>Self (bei Methoden), Parameter, Result und die var-Abschnitte der Routine ARoutine.</summary>
     procedure AddLocalsOf(ARoutine: TSyntaxNode);
+    /// <summary>Inline-Variablen, die an ALine schon gelten, und Schleifenvariablen der Schleifen um ALine;
+    /// verschachtelte Routinen zählen nicht.</summary>
     procedure AddScopedLocals(ARoutine: TSyntaxNode; ALine: Integer);
+    /// <summary>Leert die gefundenen und gesehenen Ausdrücke und die Aufrufstellen für die nächste Sammlung.</summary>
     procedure Reset;
   public
     /// <summary>ACallsAt und AIsValue dürfen nil sein: Dann zählen nur Aufrufe mit Klammern, und jeder Bezeichner
@@ -74,6 +96,7 @@ type
     function Locals(ALine: Integer): TArray<string>;
     /// <summary>Der Befehl: Antwort als JSON (format 1).</summary>
     function Execute(ALine, APreviousLine: Integer): TJSONObject;
+    /// <summary>Antwort (format 1) mit autos und locals; der Aufrufer übernimmt das Objekt.</summary>
     class function ToJson(const AAutos, ALocals: TArray<string>): TJSONObject; static;
   end;
 

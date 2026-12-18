@@ -1,29 +1,31 @@
-﻿unit Lsp.BulkFix;
-
-// Sammelkorrektur für das IDE-Plugin (#1352), Fenster Atlas-Prüfung „Alle
-// sicheren Treffer korrigieren …“.
-//
-// Befehl atlas.server.fixFindings über workspace/executeCommand:
-//   Argumente [{"rules": ["unused-uses"] oder ["all"], "files": [Pfad oder
-//   URI, …], "minConfidence": "high" | "medium" (optional; nie unter
-//   fix.minConfidence der Datei), "ignoreBaseline": true (optional, #2606)}].
-//   Korrigiert jede Datei wie AtlasServer --check --fix (TBulkFix: Konfidenz,
-//   Katalogfeld safeFix, bis zu drei Durchgänge, keine neuen Syntaxfehler, Kreise werden erkannt)
-//   mit dem Text des Editors (offene Dokumente vor der Platte) und schreibt
-//   nichts. Treffer der Baseline (#97) bleiben, wie im Editor ausgeblendet; mit
-//   "ignoreBaseline" werden auch sie korrigiert (Ansicht „Baseline“: alles
-//   automatisch Behebbare, danach schrumpft die Baseline um diese Einträge).
-//   Antwort {"summary": Text wie auf stderr des Linters, "files": [{"file":
-//   Pfad, "fixes": n, "rules": [{"rule", "count"}], "rejected": false,
-//   "cycle": "a ↔ b" (nur bei einem Kreis, #2612), "diff": vereinigter Diff,
-//   "edit": WorkspaceEdit}]} nur mit Dateien, die sich ändern, verworfen
-//   wurden oder kreisen (dann ohne "diff" und "edit"). Das
-//   Plugin zeigt die Vorschau und wendet die gewählten Edits an, ein
-//   Rückgängig-Schritt je Datei (#397). Ändern die Korrekturen eine andere
-//   Datei mit (.dproj zum Formular-Kommentar der .dpr), stehen deren Änderungen
-//   im "edit" und "diff" derselben Datei: Wer sie wählt, bekommt beide.
-// Die Korrektur selbst rechnen die Prüfregeln über ILspBulkFix (der Host verbindet die Sammelkorrektur der Regeln,
-// Text, Regeln, Einstellungen, Projekt und Baseline je Datei wie im Editor); Tests ohne Platte und Server.
+﻿/// <summary>Sammelkorrektur für das IDE-Plugin (atlas.server.fixFindings, #1352): wendet alle sicheren Korrekturen der
+/// Regeltreffer in den gewählten Dateien an („Alle sicheren Treffer korrigieren …“).</summary>
+/// <remarks>
+/// Sammelkorrektur für das IDE-Plugin (#1352), Fenster Atlas-Prüfung „Alle
+/// sicheren Treffer korrigieren …“.
+///
+/// Befehl atlas.server.fixFindings über workspace/executeCommand:
+///   Argumente [{"rules": ["unused-uses"] oder ["all"], "files": [Pfad oder
+///   URI, …], "minConfidence": "high" | "medium" (optional; nie unter
+///   fix.minConfidence der Datei), "ignoreBaseline": true (optional, #2606)}].
+///   Korrigiert jede Datei wie AtlasServer --check --fix (TBulkFix: Konfidenz,
+///   Katalogfeld safeFix, bis zu drei Durchgänge, keine neuen Syntaxfehler, Kreise werden erkannt)
+///   mit dem Text des Editors (offene Dokumente vor der Platte) und schreibt
+///   nichts. Treffer der Baseline (#97) bleiben, wie im Editor ausgeblendet; mit
+///   "ignoreBaseline" werden auch sie korrigiert (Ansicht „Baseline“: alles
+///   automatisch Behebbare, danach schrumpft die Baseline um diese Einträge).
+///   Antwort {"summary": Text wie auf stderr des Linters, "files": [{"file":
+///   Pfad, "fixes": n, "rules": [{"rule", "count"}], "rejected": false,
+///   "cycle": "a ↔ b" (nur bei einem Kreis, #2612), "diff": vereinigter Diff,
+///   "edit": WorkspaceEdit}]} nur mit Dateien, die sich ändern, verworfen
+///   wurden oder kreisen (dann ohne "diff" und "edit"). Das
+///   Plugin zeigt die Vorschau und wendet die gewählten Edits an, ein
+///   Rückgängig-Schritt je Datei (#397). Ändern die Korrekturen eine andere
+///   Datei mit (.dproj zum Formular-Kommentar der .dpr), stehen deren Änderungen
+///   im "edit" und "diff" derselben Datei: Wer sie wählt, bekommt beide.
+/// Die Korrektur selbst rechnen die Prüfregeln über ILspBulkFix (der Host verbindet die Sammelkorrektur der Regeln,
+/// Text, Regeln, Einstellungen, Projekt und Baseline je Datei wie im Editor); Tests ohne Platte und Server.</remarks>
+unit Lsp.BulkFix;
 
 interface
 

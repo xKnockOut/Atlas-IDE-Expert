@@ -1,10 +1,12 @@
-﻿unit Lsp.Completion.HiddenMembers;
-
-// Mitglieder, die nach "X.Pr" nur wegen ihrer Sichtbarkeit fehlen (#2108): Die Namensauflösung merkt sie beim
-// Sammeln der Mitglieder (TResolverCandidates.KeepHidden), diese Unit macht daraus den Zusatz "hiddenMembers"
-// der CompletionList. Er steht neben den Einträgen, nicht in ihnen: Andere Editoren zeigen ihn nicht, Atlas nennt
-// ihn in der Fußzeile und zeigt ihn erst auf Wunsch ausgegraut. Mit "uri", "line" und "character" der
-// Deklaration holt das Plugin über atlas.server.memberActions die Aktionen für einen gewählten Eintrag.
+﻿/// <summary>Mitglieder, die nach "X.Pr" nur wegen ihrer Sichtbarkeit fehlen (#2108): als ausgegrauter Hinweis mit
+/// Grund, ohne Übernahme.</summary>
+/// <remarks>
+/// Mitglieder, die nach "X.Pr" nur wegen ihrer Sichtbarkeit fehlen (#2108): Die Namensauflösung merkt sie beim
+/// Sammeln der Mitglieder (TResolverCandidates.KeepHidden), diese Unit macht daraus den Zusatz "hiddenMembers"
+/// der CompletionList. Er steht neben den Einträgen, nicht in ihnen: Andere Editoren zeigen ihn nicht, Atlas nennt
+/// ihn in der Fußzeile und zeigt ihn erst auf Wunsch ausgegraut. Mit "uri", "line" und "character" der
+/// Deklaration holt das Plugin über atlas.server.memberActions die Aktionen für einen gewählten Eintrag.</remarks>
+unit Lsp.Completion.HiddenMembers;
 
 interface
 

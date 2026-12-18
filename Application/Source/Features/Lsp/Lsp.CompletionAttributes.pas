@@ -1,16 +1,18 @@
-﻿unit Lsp.CompletionAttributes;
-
-// Attribute nach "[" (#465, ARG-066): Steht der Cursor auf dem Namen in einer Attributklammer vor einer
-// Deklaration (TAttributes.InBracket), bleiben nur Attributklassen (Nachfahren von TCustomAttribute,
-// TNameResolver.Queries.AttributeClassOf), gezeigt ohne die Endung Attribute.
-// - Bekannte Attribute zuerst, in dieser Reihenfolge: DUnitX (Test, TestCase, TestFixture, Setup, TearDown),
-//   JSONName, JSONMarshalled und die Compiler-Attribute weak, unsafe, volatile, Ref; die übrigen danach wie
-//   gesammelt. Die Compiler-Attribute haben keine Klasse und kommen immer dazu, wenn sie zum Getippten passen.
-// - Detail: Parameter des Konstruktors ("(const AName: string)"), ohne eigenen Konstruktor die Unit.
-// - Aus einer nicht eingebundenen Unit mit uses-Eintrag (#180); dieselbe Klasse über mehrere Units (DUnitX
-//   reicht TestAttribute aus DUnitX.Attributes über einen Alias in DUnitX.TestFramework weiter) nur einmal:
-//   eingebunden vor Alias vor Original.
-// - Abschaltbar mit completion.attributes; dann gilt die gewöhnliche Liste.
+﻿/// <summary>Attribute nach "[" (#465): auf dem Namen in einer Attributklammer vor einer Deklaration bleiben nur
+/// Attributklassen, ohne Endung Attribute.</summary>
+/// <remarks>
+/// Attribute nach "[" (#465, ARG-066): Steht der Cursor auf dem Namen in einer Attributklammer vor einer
+/// Deklaration (TAttributes.InBracket), bleiben nur Attributklassen (Nachfahren von TCustomAttribute,
+/// TNameResolver.Queries.AttributeClassOf), gezeigt ohne die Endung Attribute.
+/// - Bekannte Attribute zuerst, in dieser Reihenfolge: DUnitX (Test, TestCase, TestFixture, Setup, TearDown),
+///   JSONName, JSONMarshalled und die Compiler-Attribute weak, unsafe, volatile, Ref; die übrigen danach wie
+///   gesammelt. Die Compiler-Attribute haben keine Klasse und kommen immer dazu, wenn sie zum Getippten passen.
+/// - Detail: Parameter des Konstruktors ("(const AName: string)"), ohne eigenen Konstruktor die Unit.
+/// - Aus einer nicht eingebundenen Unit mit uses-Eintrag (#180); dieselbe Klasse über mehrere Units (DUnitX
+///   reicht TestAttribute aus DUnitX.Attributes über einen Alias in DUnitX.TestFramework weiter) nur einmal:
+///   eingebunden vor Alias vor Original.
+/// - Abschaltbar mit completion.attributes; dann gilt die gewöhnliche Liste.</remarks>
+unit Lsp.CompletionAttributes;
 
 interface
 

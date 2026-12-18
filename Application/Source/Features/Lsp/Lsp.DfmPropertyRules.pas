@@ -1,13 +1,15 @@
-﻿unit Lsp.DfmPropertyRules;
-
-// Befehl „Eigenschaftsregeln anwenden“ (#309) für das aktuelle Formular, das
-// Projekt oder die Projektgruppe: Je Unit mit Formulardatei prüft der Aufrufer
-// nur die Regel dfm-property; ihre Korrekturen in den Formulardateien kommen
-// als ein WorkspaceEdit mit Änderungsanmerkung (needsConfirmation) zurück.
-// Der Client zeigt die Vorschau und übernimmt erst nach Bestätigung. Sonst
-// ändert der Befehl nichts, auch nicht die Units. Überlappende Korrekturen
-// derselben Stelle (zwei Regeln auf eine gespeicherte Property) entfallen bis
-// auf die erste; der nächste Lauf holt den Rest.
+﻿/// <summary>Befehl „Eigenschaftsregeln anwenden“ (#309) für Formular, Projekt oder Projektgruppe: prüft je Unit mit
+/// Formulardatei die Regeln für Komponenteneigenschaften.</summary>
+/// <remarks>
+/// Befehl „Eigenschaftsregeln anwenden“ (#309) für das aktuelle Formular, das
+/// Projekt oder die Projektgruppe: Je Unit mit Formulardatei prüft der Aufrufer
+/// nur die Regel dfm-property; ihre Korrekturen in den Formulardateien kommen
+/// als ein WorkspaceEdit mit Änderungsanmerkung (needsConfirmation) zurück.
+/// Der Client zeigt die Vorschau und übernimmt erst nach Bestätigung. Sonst
+/// ändert der Befehl nichts, auch nicht die Units. Überlappende Korrekturen
+/// derselben Stelle (zwei Regeln auf eine gespeicherte Property) entfallen bis
+/// auf die erste; der nächste Lauf holt den Rest.</remarks>
+unit Lsp.DfmPropertyRules;
 
 interface
 

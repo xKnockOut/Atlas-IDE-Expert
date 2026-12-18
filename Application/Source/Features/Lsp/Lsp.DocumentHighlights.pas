@@ -1,14 +1,16 @@
-﻿unit Lsp.DocumentHighlights;
-
-// Vorkommen hervorheben (textDocument/documentHighlight): alle Stellen der
-// aktuellen Datei, die zur selben Deklaration auflösen wie der Bezeichner
-// unter dem Cursor.
-//
-// Art je Stelle: Text bei der Deklaration selbst, Write bei schreibendem
-// Zugriff nach TIndexAccesses (Zuweisung, Laufvariable, Inc/Dec, write-Angabe
-// einer Property; dieselbe Erkennung wie im Index, #2994), sonst Read. Geprüft werden nur Bezeichner mit
-// gleichem Namen; jeder wird einzeln aufgelöst, damit gleichnamige
-// Symbole aus anderen Gültigkeitsbereichen nicht mitmarkiert werden.
+﻿/// <summary>Vorkommen hervorheben (textDocument/documentHighlight): alle Stellen der Datei, die zur selben Deklaration
+/// auflösen wie der Bezeichner unter dem Cursor.</summary>
+/// <remarks>
+/// Vorkommen hervorheben (textDocument/documentHighlight): alle Stellen der
+/// aktuellen Datei, die zur selben Deklaration auflösen wie der Bezeichner
+/// unter dem Cursor.
+///
+/// Art je Stelle: Text bei der Deklaration selbst, Write bei schreibendem
+/// Zugriff nach TIndexAccesses (Zuweisung, Laufvariable, Inc/Dec, write-Angabe
+/// einer Property; dieselbe Erkennung wie im Index, #2994), sonst Read. Geprüft werden nur Bezeichner mit
+/// gleichem Namen; jeder wird einzeln aufgelöst, damit gleichnamige
+/// Symbole aus anderen Gültigkeitsbereichen nicht mitmarkiert werden.</remarks>
+unit Lsp.DocumentHighlights;
 
 interface
 
@@ -44,6 +46,8 @@ type
   private
     FNamespaces: TArray<string>;
     FSettingsFor: THighlightSettingsProvider;
+    /// <summary>Beantwortet textDocument/documentHighlight (Arbeitsthread): Stellen mit Art Lesen bzw. Schreiben;
+    /// JSON-null ohne Dokument oder Symbol.</summary>
     function HandleHighlight(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
     /// <summary>Vorkommen des Bezeichners an APosition in ATree der Datei AUri.</summary>
     function IdentifierHighlights(ATree: TSyntaxTree; const AUri: string; const APosition: TTextPosition;
@@ -52,12 +56,16 @@ type
     /// <summary>Unter TSharedNamespaces gelesen und ersetzt: Die Komposition setzt sie
     /// beim Laden eines Projekts, Anfragen lesen sie in Worker-Threads.</summary>
     function GetNamespaces: TArray<string>;
+    /// <summary>Ersetzt die Namespaces unter TSharedNamespaces; laufende Anfragen behalten ihren gelesenen
+    /// Stand.</summary>
     procedure SetNamespaces(const AValue: TArray<string>);
   public
+    /// <summary>Anfrage über AStore und AIndex; AEnsureUnit lädt fehlende Units nach.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
       const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex); overload;
+    /// <summary>Registriert textDocument/documentHighlight als nebenläufige Anfrage.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Vorkommen des Symbols an APosition in ATree, in Textreihenfolge.</summary>
     class function Highlights(AResolver: TNameResolver; const AIndex: ISymbolIndex; ATree: TSyntaxTree;
@@ -66,6 +74,7 @@ type
     /// <summary>Wie oben ohne Abbruch (ACancellation = nil).</summary>
     class function Highlights(AResolver: TNameResolver; const AIndex: ISymbolIndex; ATree: TSyntaxTree;
       const AFileName: string; const APosition: TTextPosition): TArray<TDocumentHighlight>; overload; static;
+    /// <summary>Unit-Namespaces des Projekts (DCC_Namespace) für die Namensauflösung.</summary>
     property Namespaces: TArray<string> read GetNamespaces write SetNamespaces;
     /// <summary>Ohne Zuweisung gelten die Vorgaben.</summary>
     property SettingsFor: THighlightSettingsProvider read FSettingsFor write FSettingsFor;

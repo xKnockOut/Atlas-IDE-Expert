@@ -1,40 +1,42 @@
-﻿unit Lsp.Architecture;
-
-// Architekturübersicht (#1118) im LSP-Server.
-//
-// Anfrage atlas/architecture (nebenläufig im Arbeitsthread):
-//   params {"uri": Projekt, Ordner, Datei oder null (Arbeitsbereich der
-//           Datei bzw. der einzige), "scope": "project"|"projectGroup"
-//           (Vorgabe architecture.scope), "includeLibraryUnits": bool
-//           (Vorgabe aus den Einstellungen), "format": "json" (Vorgabe),
-//           "markdown", "html" oder "text", "section": overview, central,
-//           subsystems, cycles, crossLinks (nur "text"), "unit": Name
-//           (nur "text": Steckbrief), "compareWith": gespeicherter Stand
-//           (#1121, Pfad oder file-URI, relativ zum Projekt), "compare":
-//           false schaltet den Vergleich mit architecture.baseline ab,
-//           "resolution": Feinheit γ der Teilsysteme 0,2–5,0 (#1366;
-//           Vorgabe architecture.grouping.resolution, nur für diesen Aufruf),
-//           "renameSubsystems": true rechnet einmal ohne Angleichung an den
-//           vorigen Stand (#1367, Befehl „Teilsysteme neu benennen“)}
-//   Antwort {"enabled": true, "root": Projektordner, "format": "json",
-//   "data": {…}} mit den Daten aus TArchitectureReport.Json (samt Lage der
-//   Karte; Pfade relativ zu "root"), sonst {"enabled": true, "root": …,
-//   "format": …, "text": "…"}; {"enabled": false} bei
-//   architecture.enabled = false.
-//   Vergleich (#1121) mit "compareWith", sonst mit architecture.baseline
-//   (außer "compare": false): "json" bekommt "comparison" (Daten aus
-//   TArchitectureComparer.Json) und "baseline" (Pfad des Stands),
-//   "markdown"/"html" den Abschnitt „Vergleich“, "text" den Text des
-//   Vergleichs statt eines Abschnitts. Fehlt der Stand oder ist er nicht
-//   lesbar, steht die Meldung in "comparisonError" (die Übersicht kommt
-//   trotzdem).
-// Befehl atlas.architecture (für das IDE-Fenster): Argumente [uri, Optionen]
-//   mit denselben Optionen wie params der Anfrage, Antwort wie oben.
-// Befehl atlas.architecture.saveReport: Argumente [uri, Datei, Optionen]
-//   schreibt den Bericht nach der Endung (.md Markdown, .html/.htm HTML,
-//   .json den Stand für den Vergleich, #1121) und liefert {"file": …,
-//   "units": n}; Optionen wie bei der Anfrage (scope, includeLibraryUnits,
-//   compareWith, compare, resolution). Berichte vergleichen wie atlas.architecture.
+﻿/// <summary>Architekturübersicht im LSP-Server (atlas/architecture, #1118): Units, Schichten und Abhängigkeiten eines
+/// Projekts, Ordners oder einer Datei als JSON oder Markdown.</summary>
+/// <remarks>
+/// Architekturübersicht (#1118) im LSP-Server.
+///
+/// Anfrage atlas/architecture (nebenläufig im Arbeitsthread):
+///   params {"uri": Projekt, Ordner, Datei oder null (Arbeitsbereich der
+///           Datei bzw. der einzige), "scope": "project"|"projectGroup"
+///           (Vorgabe architecture.scope), "includeLibraryUnits": bool
+///           (Vorgabe aus den Einstellungen), "format": "json" (Vorgabe),
+///           "markdown", "html" oder "text", "section": overview, central,
+///           subsystems, cycles, crossLinks (nur "text"), "unit": Name
+///           (nur "text": Steckbrief), "compareWith": gespeicherter Stand
+///           (#1121, Pfad oder file-URI, relativ zum Projekt), "compare":
+///           false schaltet den Vergleich mit architecture.baseline ab,
+///           "resolution": Feinheit γ der Teilsysteme 0,2–5,0 (#1366;
+///           Vorgabe architecture.grouping.resolution, nur für diesen Aufruf),
+///           "renameSubsystems": true rechnet einmal ohne Angleichung an den
+///           vorigen Stand (#1367, Befehl „Teilsysteme neu benennen“)}
+///   Antwort {"enabled": true, "root": Projektordner, "format": "json",
+///   "data": {…}} mit den Daten aus TArchitectureReport.Json (samt Lage der
+///   Karte; Pfade relativ zu "root"), sonst {"enabled": true, "root": …,
+///   "format": …, "text": "…"}; {"enabled": false} bei
+///   architecture.enabled = false.
+///   Vergleich (#1121) mit "compareWith", sonst mit architecture.baseline
+///   (außer "compare": false): "json" bekommt "comparison" (Daten aus
+///   TArchitectureComparer.Json) und "baseline" (Pfad des Stands),
+///   "markdown"/"html" den Abschnitt „Vergleich“, "text" den Text des
+///   Vergleichs statt eines Abschnitts. Fehlt der Stand oder ist er nicht
+///   lesbar, steht die Meldung in "comparisonError" (die Übersicht kommt
+///   trotzdem).
+/// Befehl atlas.architecture (für das IDE-Fenster): Argumente [uri, Optionen]
+///   mit denselben Optionen wie params der Anfrage, Antwort wie oben.
+/// Befehl atlas.architecture.saveReport: Argumente [uri, Datei, Optionen]
+///   schreibt den Bericht nach der Endung (.md Markdown, .html/.htm HTML,
+///   .json den Stand für den Vergleich, #1121) und liefert {"file": …,
+///   "units": n}; Optionen wie bei der Anfrage (scope, includeLibraryUnits,
+///   compareWith, compare, resolution). Berichte vergleichen wie atlas.architecture.</remarks>
+unit Lsp.Architecture;
 
 interface
 
@@ -63,11 +65,15 @@ type
   private
     FService: TArchitectureService;
     FSourceFor: TLspArchitectureSourceFunc;
+    /// <summary>Rechnet die Übersicht für die Anfrage AParams; AEnabled False, wenn die Einstellung sie abschaltet,
+    /// ARoot ist der Wurzelordner und ASettings die Einstellungen dort.</summary>
     function OverviewFor(const AParams: TJSONObject; out AEnabled: Boolean; out ARoot: string;
       out ASettings: TServerSettings): TArchitectureOverview;
   public
     /// <summary>AService gehört dem Aufrufer.</summary>
     constructor Create(AService: TArchitectureService; const ASourceFor: TLspArchitectureSourceFunc);
+    /// <summary>Registriert atlas/architecture als nebenläufige Anfrage: Bei einigen tausend Units dauert die Rechnung,
+    /// Editoranfragen sollen nicht warten.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Antwort auf atlas/architecture; der Aufrufer übernimmt das Ergebnis.</summary>
     function Request(const AParams: TJSONValue): TJSONValue;
@@ -76,6 +82,8 @@ type
     function Execute(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Befehl atlas.architecture.saveReport; der Aufrufer übernimmt das Ergebnis.</summary>
     function SaveReport(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Liest das Antwortformat aus AText (Groß-/Kleinschreibung egal): '' und json, markdown, html oder text;
+    /// False bei anderem Text.</summary>
     class function TryParseFormat(const AText: string; out AFormat: TLspArchitectureFormat): Boolean; static;
   end;
 

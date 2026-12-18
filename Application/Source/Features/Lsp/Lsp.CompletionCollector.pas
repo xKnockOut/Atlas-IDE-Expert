@@ -1,15 +1,17 @@
-﻿unit Lsp.CompletionCollector;
-
-// Sammler der allgemeinen Vervollständigung: vorher 13
-// verschachtelte Routinen in TCompletionLists.Collect mit 18 geteilten Variablen. Jeder Eintrag entsteht aus
-// Name, Detail, Art, Strafpunkten und dem aufgelösten Symbol; Quelle und Merkmale kommen aus dem Symbol,
-// nicht aus geteiltem Zustand. Bewertet wird nach Treffer (unscharf oder Anfang), Strafpunkten für die
-// Gruppen (eingebunden, Schlüsselwörter, Projekt-Import, Bibliotheks-Import, nicht verfügbar), dann nach
-// Reihenfolge der Gültigkeitsbereiche; passende Einträge zum erwarteten Typ (#417) kommen zuerst.
-// Gestaffelt (#616) gibt SendStage den bisherigen Stand an den Aufrufer weiter.
-//
-// Root-Unit statt Internals: Der Sammler braucht TCompletionItem aus Atlas.Common.Completion.Request,
-// und Internals dürfen das eigene Root nicht importieren (docs/Architektur.md, Importregeln).
+﻿/// <summary>Sammler der allgemeinen Vervollständigung: jeder Eintrag entsteht aus Namen, Symbol und Bewertung; zerlegt
+/// die früheren verschachtelten Routinen von TCompletionLists.Collect.</summary>
+/// <remarks>
+/// Sammler der allgemeinen Vervollständigung: vorher 13
+/// verschachtelte Routinen in TCompletionLists.Collect mit 18 geteilten Variablen. Jeder Eintrag entsteht aus
+/// Name, Detail, Art, Strafpunkten und dem aufgelösten Symbol; Quelle und Merkmale kommen aus dem Symbol,
+/// nicht aus geteiltem Zustand. Bewertet wird nach Treffer (unscharf oder Anfang), Strafpunkten für die
+/// Gruppen (eingebunden, Schlüsselwörter, Projekt-Import, Bibliotheks-Import, nicht verfügbar), dann nach
+/// Reihenfolge der Gültigkeitsbereiche; passende Einträge zum erwarteten Typ (#417) kommen zuerst.
+/// Gestaffelt (#616) gibt SendStage den bisherigen Stand an den Aufrufer weiter.
+///
+/// Root-Unit statt Internals: Der Sammler braucht TCompletionItem aus Atlas.Common.Completion.Request,
+/// und Internals dürfen das eigene Root nicht importieren (docs/Architektur.md, Importregeln).</remarks>
+unit Lsp.CompletionCollector;
 
 interface
 
@@ -57,9 +59,16 @@ type
     FForeign: Boolean;
     // Typ-Einträge zum erwarteten Typ (#3233); Indexsymbol des gerade geprüften Imports.
     FTypeFit: TCompletionTypeFit;
+    /// <summary>True, wenn der Typ des Werts von AMember (Variable, Feld, Property, Funktionsergebnis) zum erwarteten
+    /// Typ passt; AExact bei gleichem Typ, sonst Nachfahre bzw. kompatibler Grundtyp.</summary>
     function MemberFits(const AMember: TResolvedSymbol; out AExact: Boolean): Boolean; overload;
+    /// <summary>Wie oben ohne die Angabe, ob der Typ genau passt.</summary>
     function MemberFits(const AMember: TResolvedSymbol): Boolean; overload;
+    /// <summary>Merkt die Getter und Setter der Properties in ACandidates, damit MarkRank sie hinter ihre Property
+    /// stellt.</summary>
     procedure NoteAccessors(const ACandidates: TArray<TResolvedSymbol>);
+    /// <summary>Stuft AItem herab, wenn ASymbol nur Getter oder Setter einer Property ist, die ebenfalls in der Liste
+    /// steht.</summary>
     procedure MarkRank(const ASymbol: TResolvedSymbol; var AItem: TCompletionItem);
     function TakeStage(AStaged: Boolean): TArray<TCompletionItem>;
   public

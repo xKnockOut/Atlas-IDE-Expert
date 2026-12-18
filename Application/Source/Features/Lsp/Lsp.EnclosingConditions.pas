@@ -1,29 +1,31 @@
-﻿unit Lsp.EnclosingConditions;
-
-// Befehl atlas.server.enclosingConditions (#1878): „Warum bin ich hier?“ beim
-// Debug-Halt. Die Steueranweisungen, die die Zeile des Halts umgeben, von innen
-// nach außen bis zur Routine, höchstens ADepth Stück:
-//   if (Zweig then oder else), while, repeat … until, for (Variable, Grenzen),
-//   for … in (Variable, Sammlung), case (Selektor und gewählter Zweig) und with
-//   (nur als Hinweis).
-// Argumente: [uri, line, depth] (Zeile ab 0, depth 1–10, Vorgabe 3).
-// Antwort: {"format": 1, "blocks": [{"kind": "if", "line": 12, "character": 2,
-//   "branch": "else", "parts": [{"kind": "and", "operator": "and", "text": "A and B",
-//   "parent": -1, "call": false, "line": 12, "character": 5}, …]}]}
-// line ist die Zeile, an deren Ende das Plugin die Werte zeigt: das Ende der
-// Bedingung (bei repeat die until-Zeile, bei for die Zeile mit do).
-// parts ist der Baum der Bedingung in Vorordnung (parent -1 = Wurzel):
-//   and, or, xor (Glieder gleicher Art zusammengefasst), not, compare
-//   (=, <>, <, >, <=, >=, in, is; die beiden Seiten als Kinder der Art value)
-//   und value (alles andere, als Ganzes ausgewertet). Klammern fallen weg.
-// call: Der Teil enthält einen Aufruf (Funktion, Methode, Property mit
-// Getter); das Plugin wertet ihn nur auf Klick aus. Syntaktische Aufrufe mit
-// Klammern erkennt die Unit selbst, die übrigen meldet ACallsAt (Namensauflösung
-// über Lsp.StepTargets, für die Zeile, in der die Bedingung beginnt).
-// Bei for stehen in parts die Schleifenvariable und die Endgrenze (bzw. die
-// Sammlung), bei case der Selektor, jeweils als value; with nennt seine
-// Ausdrücke als value. Eine Anweisung, die in der Zeile des Halts beginnt, zählt
-// nicht: Ihr Kopf ist noch nicht ausgewertet.
+﻿/// <summary>Befehl atlas.server.enclosingConditions (#1878): „Warum bin ich hier?“ beim Debug-Halt; die umgebenden
+/// Steueranweisungen von innen nach außen mit ihren Bedingungen.</summary>
+/// <remarks>
+/// Befehl atlas.server.enclosingConditions (#1878): „Warum bin ich hier?“ beim
+/// Debug-Halt. Die Steueranweisungen, die die Zeile des Halts umgeben, von innen
+/// nach außen bis zur Routine, höchstens ADepth Stück:
+///   if (Zweig then oder else), while, repeat … until, for (Variable, Grenzen),
+///   for … in (Variable, Sammlung), case (Selektor und gewählter Zweig) und with
+///   (nur als Hinweis).
+/// Argumente: [uri, line, depth] (Zeile ab 0, depth 1–10, Vorgabe 3).
+/// Antwort: {"format": 1, "blocks": [{"kind": "if", "line": 12, "character": 2,
+///   "branch": "else", "parts": [{"kind": "and", "operator": "and", "text": "A and B",
+///   "parent": -1, "call": false, "line": 12, "character": 5}, …]}]}
+/// line ist die Zeile, an deren Ende das Plugin die Werte zeigt: das Ende der
+/// Bedingung (bei repeat die until-Zeile, bei for die Zeile mit do).
+/// parts ist der Baum der Bedingung in Vorordnung (parent -1 = Wurzel):
+///   and, or, xor (Glieder gleicher Art zusammengefasst), not, compare
+///   (=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=, in, is; die beiden Seiten als Kinder der Art value)
+///   und value (alles andere, als Ganzes ausgewertet). Klammern fallen weg.
+/// call: Der Teil enthält einen Aufruf (Funktion, Methode, Property mit
+/// Getter); das Plugin wertet ihn nur auf Klick aus. Syntaktische Aufrufe mit
+/// Klammern erkennt die Unit selbst, die übrigen meldet ACallsAt (Namensauflösung
+/// über Lsp.StepTargets, für die Zeile, in der die Bedingung beginnt).
+/// Bei for stehen in parts die Schleifenvariable und die Endgrenze (bzw. die
+/// Sammlung), bei case der Selektor, jeweils als value; with nennt seine
+/// Ausdrücke als value. Eine Anweisung, die in der Zeile des Halts beginnt, zählt
+/// nicht: Ihr Kopf ist noch nicht ausgewertet.</remarks>
+unit Lsp.EnclosingConditions;
 
 interface
 
@@ -78,19 +80,40 @@ type
     FText: string;
     FCallsAt: TLspCallsAt;
     FCalls: TArray<TTextPosition>;
+    /// <summary>True, wenn ANode einen Aufruf enthält: mit Klammern aus dem Baum, sonst über die Aufrufstellen der
+    /// Zeile; anonyme Methoden rufen nichts auf.</summary>
     function HasCall(ANode: TSyntaxNode): Boolean;
+    /// <summary>Teil der Art AKind mit Operator, Text (gekürzt auf cMaxText), Elternteil AParent und Angabe, ob ein
+    /// Aufruf darin steckt.</summary>
     function NewPart(ANode: TSyntaxNode; const AKind, AOperator: string; AParent: Integer): TLspConditionPart;
+    /// <summary>Hängt ANode als Teil der Art value unter AParent an AParts an.</summary>
     procedure AddValue(var AParts: TLspConditionParts; ANode: TSyntaxNode; AParent: Integer);
+    /// <summary>Hängt die Glieder einer Kette desselben Operators (A and B and C, links geschachtelt) als Geschwister
+    /// unter AParent an.</summary>
     procedure AddChain(var AParts: TLspConditionParts; ANode: TSyntaxNode; const AOperator: string;
       AParent: Integer);
+    /// <summary>Zerlegt ANode (ohne Klammern) rekursiv in Teile: and/or/xor-Ketten, not, Vergleiche und sonst
+    /// Werte.</summary>
     procedure AddPart(var AParts: TLspConditionParts; ANode: TSyntaxNode; AParent: Integer);
+    /// <summary>Lädt die Aufrufstellen der Zeile von ANode über den Rückruf; ohne Rückruf oder Knoten keine.</summary>
     procedure LoadCalls(ANode: TSyntaxNode);
+    /// <summary>Teile der Bedingung ANode, Wurzel ohne Elternteil (-1).</summary>
     function Condition(ANode: TSyntaxNode): TLspConditionParts;
+    /// <summary>Block der Steueranweisung ANode, durch deren Kind AThrough der Halt erreicht wird (ANext: nächstes Kind
+    /// auf dem Weg); False für andere Anweisungen oder Bedingungsteile.</summary>
     function BlockOf(ANode, AThrough, ANext: TSyntaxNode; out ABlock: TLspEnclosingBlock): Boolean;
+    /// <summary>if: then- oder else-Zweig mit der Bedingung; False, wenn der Halt in der Bedingung selbst
+    /// liegt.</summary>
     function IfBlock(ANode, AThrough: TSyntaxNode; var ABlock: TLspEnclosingBlock): Boolean;
+    /// <summary>while bzw. repeat: Rumpf mit der Schleifenbedingung; False, wenn der Halt in der Bedingung
+    /// liegt.</summary>
     function LoopBlock(ANode, AThrough: TSyntaxNode; var ABlock: TLspEnclosingBlock): Boolean;
+    /// <summary>for bzw. for-in: nur der Rumpf zählt; als Bedingung dient die Grenze bzw. die Sammlung.</summary>
     function ForBlock(ANode, AThrough: TSyntaxNode; var ABlock: TLspEnclosingBlock): Boolean;
+    /// <summary>case: im Zweig nur die Anweisung, mit dem Selektor und den Marken des Zweigs (else ohne
+    /// Marken).</summary>
     function CaseBlock(ANode, AThrough, ANext: TSyntaxNode; var ABlock: TLspEnclosingBlock): Boolean;
+    /// <summary>with: nur der Rumpf (letztes Kind) zählt, mit den Ausdrücken als Teilen.</summary>
     function WithBlock(ANode, AThrough: TSyntaxNode; var ABlock: TLspEnclosingBlock): Boolean;
   public
     /// <summary>ACallsAt darf nil sein: Dann zählen nur Aufrufe mit Klammern.</summary>
@@ -104,7 +127,10 @@ type
     function ConditionParts(ANode: TSyntaxNode): TLspConditionParts;
     /// <summary>ANode als Teil der Art value an AParts anhängen, Aufrufe aus der Zeile von ANode.</summary>
     procedure AppendValue(var AParts: TLspConditionParts; ANode: TSyntaxNode);
+    /// <summary>Ein Teil als JSON-Objekt (kind, operator, text, parent, call, position); der Aufrufer übernimmt das
+    /// Objekt.</summary>
     class function PartToJson(const APart: TLspConditionPart): TJSONObject; static;
+    /// <summary>Antwort (format 1) mit den Blöcken und ihren Teilen; der Aufrufer übernimmt das Objekt.</summary>
     class function ToJson(const ABlocks: TLspEnclosingBlocks): TJSONObject; static;
     /// <summary>ADepth auf 1–MaxDepth begrenzt; 0 und weniger = DefaultDepth.</summary>
     class function ClampDepth(ADepth: Integer): Integer; static;

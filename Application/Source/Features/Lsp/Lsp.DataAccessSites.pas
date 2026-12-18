@@ -1,29 +1,31 @@
-﻿unit Lsp.DataAccessSites;
-
-// Befehl atlas.server.dataAccessSites (#870): eigene Aufrufstellen von
-// Datenbank- und HTTP-Klassen für „Anhalten bei Datenzugriff“ im IDE-Plugin.
-// Argumente: [uri, classes]
-//   - uri: Projekt (.dproj, .dpr, .dpk), Ordner oder null (einziger
-//     Arbeitsbereich); welche Dateien dazugehören, bestimmt das Projektmodell
-//     wie bei atlas.server.eventHandlers.
-//   - classes: beobachtete Klassen, [{"name": "TFDQuery", "kind": "sql",
-//     "methods": ["Open", "ExecSQL", "Execute"]}, …]. Welche Klassen es gibt
-//     und welche Methoden zählen, entscheidet das Plugin (Einstellung
-//     debug.dataBreaks.classes); der Server kennt keine eigene Liste.
-// Antwort: {"format": 1,
-//   "sites": [{"file": "…\Kunde.pas", "line": 41, "character": 10,
-//              "breakLine": 41, "class": "TFDQuery", "kind": "sql",
-//              "method": "ExecSQL", "receiver": "qryKunde",
-//              "receiverType": "TKundenQuery", "arguments": ["'…'"],
-//              "routine": "TfrmKunde.Speichern"}],
-//   "unresolved": 3}
-// line/character: Stelle des Methodennamens (ab 0); breakLine: Zeile der
-// Anweisung, an der der Haltepunkt steht. class ist der Eintrag aus classes,
-// der zum Typ des Empfängers oder seinem nächsten Vorfahren passt, kind und
-// methods kommen von dort. unresolved zählt Aufrufe mit passendem
-// Methodennamen, deren Empfängertyp sich nicht bestimmen ließ. arguments
-// enthält den Quelltext jedes Arguments in einer Zeile; zu lange Argumente
-// stehen leer darin (das Plugin wertet sie dann nicht aus).
+﻿/// <summary>Befehl atlas.server.dataAccessSites (#870): eigene Aufrufstellen von Datenbank- und HTTP-Klassen für
+/// „Anhalten bei Datenzugriff“ im IDE-Plugin.</summary>
+/// <remarks>
+/// Befehl atlas.server.dataAccessSites (#870): eigene Aufrufstellen von
+/// Datenbank- und HTTP-Klassen für „Anhalten bei Datenzugriff“ im IDE-Plugin.
+/// Argumente: [uri, classes]
+///   - uri: Projekt (.dproj, .dpr, .dpk), Ordner oder null (einziger
+///     Arbeitsbereich); welche Dateien dazugehören, bestimmt das Projektmodell
+///     wie bei atlas.server.eventHandlers.
+///   - classes: beobachtete Klassen, [{"name": "TFDQuery", "kind": "sql",
+///     "methods": ["Open", "ExecSQL", "Execute"]}, …]. Welche Klassen es gibt
+///     und welche Methoden zählen, entscheidet das Plugin (Einstellung
+///     debug.dataBreaks.classes); der Server kennt keine eigene Liste.
+/// Antwort: {"format": 1,
+///   "sites": [{"file": "…\Kunde.pas", "line": 41, "character": 10,
+///              "breakLine": 41, "class": "TFDQuery", "kind": "sql",
+///              "method": "ExecSQL", "receiver": "qryKunde",
+///              "receiverType": "TKundenQuery", "arguments": ["'…'"],
+///              "routine": "TfrmKunde.Speichern"}],
+///   "unresolved": 3}
+/// line/character: Stelle des Methodennamens (ab 0); breakLine: Zeile der
+/// Anweisung, an der der Haltepunkt steht. class ist der Eintrag aus classes,
+/// der zum Typ des Empfängers oder seinem nächsten Vorfahren passt, kind und
+/// methods kommen von dort. unresolved zählt Aufrufe mit passendem
+/// Methodennamen, deren Empfängertyp sich nicht bestimmen ließ. arguments
+/// enthält den Quelltext jedes Arguments in einer Zeile; zu lange Argumente
+/// stehen leer darin (das Plugin wertet sie dann nicht aus).</remarks>
+unit Lsp.DataAccessSites;
 
 interface
 
@@ -79,21 +81,36 @@ type
     FIndex: ISymbolIndex;
     FEnsureUnit: TEnsureUnitFunc;
     FNamespaces: TLspDataAccessNamespacesFunc;
+    /// <summary>Namen aller beobachteten Methoden der Klassen AClasses, jeder nur einmal (ohne Rücksicht auf
+    /// Groß-/Kleinschreibung).</summary>
     class function MethodsOf(const AClasses: TArray<TDataAccessClass>): TArray<string>; static;
+    /// <summary>True, wenn AClass die Methode AMethod beobachtet (ohne Rücksicht auf Groß-/Kleinschreibung).</summary>
     class function HasMethod(const AClass: TDataAccessClass; const AMethod: string): Boolean; static;
+    /// <summary>True, wenn der Typname ATypeName die Klasse AClassName meint; ein Unit-Präfix
+    /// (FireDAC.Comp.Client.TFDQuery) zählt nicht.</summary>
     class function SameTypeName(const ATypeName, AClassName: string): Boolean; static;
+    /// <summary>Text des Knotens ANode auf einer Zeile (Zeilenumbrüche als Leerzeichen); '' ohne Knoten oder wenn der
+    /// Text länger als AMax ist.</summary>
     class function OneLine(const AText: string; ANode: TSyntaxNode; AMax: Integer): string; static;
     /// <summary>Typ des Empfängers und seine Vorfahren, der eigene zuerst; False, wenn er nicht feststeht.
     /// </summary>
     function TypeChain(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName: string;
       AReceiver: TSyntaxNode; out AChain: TArray<string>): Boolean;
+    /// <summary>Beobachtete Klasse für die Typkette AChain des Empfängers (der nächste Vorfahr gewinnt); True nur, wenn
+    /// sie AMethod beobachtet. AClass ist ohne Treffer leer.</summary>
     function Match(const AChain: TArray<string>; const AClasses: TArray<TDataAccessClass>; const AMethod: string;
       out AClass: TDataAccessClass): Boolean;
+    /// <summary>Fundstelle zum Aufruf ACall: Position, Haltezeile, Klasse, Methode, Empfänger und Argumente als
+    /// einzeiliger Text, Routine.</summary>
     function SiteOf(const AFileName, AText: string; const ACall: TDataAccessCall; const AClass: TDataAccessClass;
       const AReceiverType: string): TDataAccessSite;
+    /// <summary>Parst AText, löst die Empfänger der Aufrufe beobachteter Methoden auf und hängt die Treffer an ASites
+    /// an; nicht auflösbare Empfänger zählen in AUnresolved.</summary>
     procedure CollectFile(AResolver: TNameResolver; const AFileName, AText: string;
       const AClasses: TArray<TDataAccessClass>; var ASites: TArray<TDataAccessSite>; var AUnresolved: Integer);
   public
+    /// <summary>Befehl mit ASourceFor (Projekt zur URI), AReadText (Dateien lesen), AIndex und AEnsureUnit
+    /// (Namensauflösung) und ANamespaces (Namespaces des Projekts).</summary>
     constructor Create(const ASourceFor: TLspMetricsSourceFunc; const AReadText: TMetricsReadText;
       const AIndex: ISymbolIndex; const AEnsureUnit: TEnsureUnitFunc; const ANamespaces: TLspDataAccessNamespacesFunc);
     /// <summary>Führt den Befehl aus; der Aufrufer übernimmt das Ergebnis.</summary>
@@ -103,6 +120,7 @@ type
       out AUnresolved: Integer): TArray<TDataAccessSite>;
     /// <summary>classes aus den Argumenten; Einträge ohne Namen oder Methoden fallen weg.</summary>
     class function ParseClasses(AValue: TJSONValue): TArray<TDataAccessClass>; static;
+    /// <summary>Antwort als JSON-Text (format 1) mit den Fundstellen und der Zahl nicht aufgelöster Aufrufe.</summary>
     class function ToJson(const ASites: TArray<TDataAccessSite>; AUnresolved: Integer): string; static;
   end;
 

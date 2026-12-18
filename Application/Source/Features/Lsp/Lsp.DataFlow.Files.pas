@@ -1,7 +1,9 @@
-﻿unit Lsp.DataFlow.Files;
-
-// Datenfluss (#690): Dateien eines Laufs. Liest und parst jede Datei höchstens einmal, merkt sich Zeilen und
-// Test-Units und weiß, welche Dateien zum Projekt gehören.
+﻿/// <summary>Datenfluss (#690), Dateien eines Laufs: liest und parst jede Datei höchstens einmal, merkt sich Zeilen und
+/// Test-Units und weiß, welche Dateien zum Projekt gehören.</summary>
+/// <remarks>
+/// Datenfluss (#690): Dateien eines Laufs. Liest und parst jede Datei höchstens einmal, merkt sich Zeilen und
+/// Test-Units und weiß, welche Dateien zum Projekt gehören.</remarks>
+unit Lsp.DataFlow.Files;
 
 interface
 
@@ -30,15 +32,21 @@ type
     destructor Destroy; override;
     /// <summary>Geparster Baum der Datei; nil, wenn sie sich nicht lesen lässt.</summary>
     function TreeOf(const AFileName: string): TSyntaxTree;
+    /// <summary>Text von AFileName über ReadText, je Lauf zwischengespeichert; '' für nicht lesbare Dateien.</summary>
     function TextOf(const AFileName: string): string;
+    /// <summary>Text der Zeile ALine (0-basiert) von AFileName ohne Rand-Leerzeichen; '' außerhalb der Datei.</summary>
     function LineText(const AFileName: string; ALine: Integer): string;
     /// <summary>Text des Knotens, einzeilig; leer ohne Knoten.</summary>
     function ExprText(const AFileName: string; ANode: TSyntaxNode): string;
+    /// <summary>True für Dateien des Projekts; ohne Projektliste zählt jede lesbare Datei dazu.</summary>
     function InProject(const AFileName: string): Boolean;
+    /// <summary>True für Test-Units (erkannt an ihren uses); das Ergebnis wird je Datei gemerkt.</summary>
     function IsTestFile(const AFileName: string): Boolean;
+    /// <summary>Stelle in AFileName an APosition samt Text ihrer Zeile.</summary>
     function Place(const AFileName: string; const APosition: TTextPosition): TDataFlowPlace;
     /// <summary>Projektdateien der Anfrage (leer = alles zählt zum Projekt).</summary>
     property Files: TArray<string> read FFiles;
+    /// <summary>Liest Dateien, die nicht im Editor offen sind; darf nil sein.</summary>
     property ReadText: TReferenceReadText read FReadText;
   end;
 

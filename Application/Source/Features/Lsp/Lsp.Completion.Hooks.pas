@@ -1,8 +1,10 @@
-﻿unit Lsp.Completion.Hooks;
-
-// Rückrufe und Schalter der Vervollständigung, die die Komposition setzt (Einstellungen je Dokument, Lesen von
-// Dateien, Benachrichtigungen, Angebote aus anderen Teilen des Servers). Teil der Vervollständigung
-// (Lsp.Completion); die Fälle der Vervollständigung lesen sie über TCompletionAnswer.Hooks.
+﻿/// <summary>Rückrufe und Schalter der Vervollständigung, die die Komposition setzt (Einstellungen je Dokument, Dateien
+/// lesen, Benachrichtigungen, Angebote anderer Features).</summary>
+/// <remarks>
+/// Rückrufe und Schalter der Vervollständigung, die die Komposition setzt (Einstellungen je Dokument, Lesen von
+/// Dateien, Benachrichtigungen, Angebote aus anderen Teilen des Servers). Teil der Vervollständigung
+/// (Lsp.Completion); die Fälle der Vervollständigung lesen sie über TCompletionAnswer.Hooks.</remarks>
+unit Lsp.Completion.Hooks;
 
 interface
 
@@ -55,6 +57,8 @@ type
     /// <summary>Unter TSharedNamespaces gelesen und ersetzt: Die Komposition setzt sie beim Laden
     /// eines Projekts, Anfragen lesen sie in Worker-Threads.</summary>
     function GetNamespaces: TArray<string>;
+    /// <summary>Ersetzt die Namespaces unter TSharedNamespaces; laufende Anfragen behalten ihren gelesenen
+    /// Stand.</summary>
     procedure SetNamespaces(const AValue: TArray<string>);
   public
     /// <summary>Liest Dateien für completionItem/resolve; ohne Zuweisung keine Details.</summary>
@@ -90,6 +94,8 @@ type
     SnippetSupport: Boolean;
     /// <summary>Client zeigt Markdown in documentation (#31); sonst Klartext. Aus initialize.</summary>
     DocumentationMarkdown: Boolean;
+    /// <summary>Hooks ohne zugewiesene Rückrufe (jede Abfrage liefert dann die Vorgabe); legt das Sperrobjekt an, das
+    /// der Destruktor freigibt.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Eigene Postfix-Vorlagen vom Plugin (#188) ersetzen.</summary>
@@ -103,6 +109,7 @@ type
     /// <summary>Postfix-Optionen für AUri über PostfixFor (ohne Zuweisung die Vorgabe), mit Snippets und den
     /// eigenen Vorlagen.</summary>
     function PostfixOf(const AUri: string): TPostfixOptions;
+    /// <summary>Unit-Namespaces des Projekts (DCC_Namespace) für die Namensauflösung der Vervollständigung.</summary>
     property Namespaces: TArray<string> read GetNamespaces write SetNamespaces;
   end;
 

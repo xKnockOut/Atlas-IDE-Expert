@@ -1,17 +1,19 @@
-﻿unit Lsp.CompilerSwitches;
-
-// Wirksame Compiler-Schalter an der Cursorposition (#558), Anfrage
-// atlas/compilerSwitches mit textDocument und position. Der Präprozessor (#15)
-// läuft mit den Symbolen und Schalterständen des Projekts und den
-// Include-Dateien über die ganze Datei; TCompilerSwitches spielt die
-// Direktiven bis zur Position nach. Antwort:
-//   { configuration, platform, hasProject, summary,
-//     switches: [{ name, longName, value, projectValue, deviates, origin }],
-//     hints, warnings: { … wie oben },
-//     warns: [{ name, value, projectValue, deviates, origin }],
-//     defines: [{ name, origin }] }
-// origin: { kind: "default" | "project" | "directive" | "include", text,
-// file, line } (file und line nur bei Direktiven).
+﻿/// <summary>Wirksame Compiler-Schalter an der Cursorposition (atlas/compilerSwitches, #558): Präprozessor mit den
+/// Symbolen und Optionen des Projekts, Ergebnis je Schalter mit Herkunft.</summary>
+/// <remarks>
+/// Wirksame Compiler-Schalter an der Cursorposition (#558), Anfrage
+/// atlas/compilerSwitches mit textDocument und position. Der Präprozessor (#15)
+/// läuft mit den Symbolen und Schalterständen des Projekts und den
+/// Include-Dateien über die ganze Datei; TCompilerSwitches spielt die
+/// Direktiven bis zur Position nach. Antwort:
+///   { configuration, platform, hasProject, summary,
+///     switches: [{ name, longName, value, projectValue, deviates, origin }],
+///     hints, warnings: { … wie oben },
+///     warns: [{ name, value, projectValue, deviates, origin }],
+///     defines: [{ name, origin }] }
+/// origin: { kind: "default" | "project" | "directive" | "include", text,
+/// file, line } (file und line nur bei Direktiven).</remarks>
+unit Lsp.CompilerSwitches;
 
 interface
 
@@ -43,9 +45,14 @@ type
   private
     FStore: IDocumentStore;
     FContextFor: TCompilerSwitchContextFunc;
+    /// <summary>Beantwortet atlas/compilerSwitches (Arbeitsthread): die Schalter an der Position aus AParams; JSON-null
+    /// für unbekannte Dokumente.</summary>
     function Handle(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   public
+    /// <summary>Anfrage über AStore; AContextFor liefert Symbole und Projektoptionen zur Datei, darf nil sein (dann nur
+    /// die Vorgaben des Compilers).</summary>
     constructor Create(const AStore: IDocumentStore; const AContextFor: TCompilerSwitchContextFunc);
+    /// <summary>Registriert atlas/compilerSwitches als nebenläufige Anfrage.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Stand an APosition von AText.</summary>
     class function StateAt(const AText: string; const APosition: TTextPosition;

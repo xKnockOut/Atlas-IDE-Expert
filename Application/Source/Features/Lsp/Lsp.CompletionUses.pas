@@ -1,17 +1,19 @@
-﻿unit Lsp.CompletionUses;
-
-// Vervollständigung im uses-Abschnitt (#469, ARG-070), mit completion.usesDetails:
-// - Quelle ist der Unit-Index (#180). Reihenfolge nach Gruppen: Projekt-Units, RTL/VCL (Bibliotheks-Units mit
-//   Embarcadero-Namespace oder aus dem Installationsordner von RAD Studio), Drittanbieter (übrige
-//   Bibliotheks-Units); innerhalb der Gruppe nach Treffer, dann alphabetisch.
-// - Das Getippte passt auch ab einem späteren Namensteil: "Gener" findet System.Generics.Collections,
-//   "Classes" findet System.Classes. Teile, die einer der Unit-Namespaces des Projekts sind, gehen vor
-//   anderen Namensteilen. Übernommen wird immer der volle Name (textEdit vom Anfang des getippten Namens).
-// - Units der Liste am Cursor fehlen; die des anderen Abschnitts tragen den Hinweis „bereits im
-//   interface-Teil“ bzw. „… implementation-Teil“. Welche fehlen, steht für die Fußzeile an jedem Eintrag.
-// - Im interface-Teil einer Unit: Bindet eine Projekt-Unit die eigene Unit über ihre interface-uses ein
-//   (direkt oder über weitere Units, soweit im Index), trägt sie den Zirkelbezug mit der Kette.
-// - Detailpanel: Pfad (unter RAD Studio als $(BDS)\…) und die ersten exportierten Typen.
+﻿/// <summary>Vervollständigung im uses-Abschnitt (#469): Units aus dem Index nach Gruppen (Projekt, RTL/VCL/FMX,
+/// Bibliotheken), mit Pfad und Namespace im Detail.</summary>
+/// <remarks>
+/// Vervollständigung im uses-Abschnitt (#469, ARG-070), mit completion.usesDetails:
+/// - Quelle ist der Unit-Index (#180). Reihenfolge nach Gruppen: Projekt-Units, RTL/VCL (Bibliotheks-Units mit
+///   Embarcadero-Namespace oder aus dem Installationsordner von RAD Studio), Drittanbieter (übrige
+///   Bibliotheks-Units); innerhalb der Gruppe nach Treffer, dann alphabetisch.
+/// - Das Getippte passt auch ab einem späteren Namensteil: "Gener" findet System.Generics.Collections,
+///   "Classes" findet System.Classes. Teile, die einer der Unit-Namespaces des Projekts sind, gehen vor
+///   anderen Namensteilen. Übernommen wird immer der volle Name (textEdit vom Anfang des getippten Namens).
+/// - Units der Liste am Cursor fehlen; die des anderen Abschnitts tragen den Hinweis „bereits im
+///   interface-Teil“ bzw. „… implementation-Teil“. Welche fehlen, steht für die Fußzeile an jedem Eintrag.
+/// - Im interface-Teil einer Unit: Bindet eine Projekt-Unit die eigene Unit über ihre interface-uses ein
+///   (direkt oder über weitere Units, soweit im Index), trägt sie den Zirkelbezug mit der Kette.
+/// - Detailpanel: Pfad (unter RAD Studio als $(BDS)\…) und die ersten exportierten Typen.</remarks>
+unit Lsp.CompletionUses;
 
 interface
 
@@ -65,6 +67,8 @@ type
     cPartPenalty = 20;
     cMaxTypes = 6;
   public
+    /// <summary>Gruppe der Unit: Project für Nicht-Bibliotheks-Units, Rtl für Units unter Embarcadero\Studio oder mit
+    /// bekanntem RTL-Namespace, sonst Library_.</summary>
     class function GroupOf(const AUnit: TUnitIndex): TUsesGroup; static;
     /// <summary>uses-Listen um APosition: Abschnitt, eingebundene Units hier und im anderen Abschnitt. Liest auch
     /// unvollständige Listen (ohne Semikolon) bis zum nächsten Schlüsselwort.</summary>

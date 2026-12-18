@@ -1,10 +1,12 @@
-﻿unit Lsp.Completion.Flow;
-
-// Verlauf der Routine für die Vervollständigung (#3248): was die aktuelle Routine vor dem Cursor mit Werten getan
-// hat (angelegt, zugewiesen, freigegeben, verwendet; TRoutineFlow), je Deklaration statt je Name. Daraus folgen
-// „schon belegt“ für das Ziel der Zuweisung (#3249, #3251, #3255), „freigegeben“, die angelegte lokale Variable
-// bei "Result := " (#3250) und der Rang der letzten Verwendung (#3253). Teil der Vervollständigung
-// (Lsp.Completion.TypeFit); je Liste ein Objekt, alles einmal ermittelt.
+﻿/// <summary>Verlauf der Routine für die Vervollständigung (#3248): was die aktuelle Routine vor dem Cursor mit Werten
+/// getan hat (angelegt, zugewiesen, freigegeben, verwendet).</summary>
+/// <remarks>
+/// Verlauf der Routine für die Vervollständigung (#3248): was die aktuelle Routine vor dem Cursor mit Werten getan
+/// hat (angelegt, zugewiesen, freigegeben, verwendet; TRoutineFlow), je Deklaration statt je Name. Daraus folgen
+/// „schon belegt“ für das Ziel der Zuweisung (#3249, #3251, #3255), „freigegeben“, die angelegte lokale Variable
+/// bei "Result := " (#3250) und der Rang der letzten Verwendung (#3253). Teil der Vervollständigung
+/// (Lsp.Completion.TypeFit); je Liste ein Objekt, alles einmal ermittelt.</remarks>
+unit Lsp.Completion.Flow;
 
 interface
 
@@ -46,10 +48,18 @@ type
     FInfos: TDictionary<string, TFlowInfo>;
     // Deklaration je Name (Großschreibung), am Cursor aufgelöst.
     FKeys: TDictionary<string, string>;
+    /// <summary>Schlüssel der Deklaration zum Namen AName am Ziel (zwischengespeichert, Groß-/Kleinschreibung egal); ''
+    /// wenn der Name nicht auflöst.</summary>
     function KeyOfName(const AName: string): string;
+    /// <summary>Rechnet beim ersten Aufruf den Verlauf der Routine bis zum Cursor und merkt je Deklaration das
+    /// Ergebnis; spätere Aufrufe tun nichts.</summary>
     procedure Build;
+    /// <summary>Verlauf zu ASymbol; False, wenn die Routine nichts mit ihm getan hat.</summary>
     function InfoOf(const ASymbol: TResolvedSymbol; out AInfo: TFlowInfo): Boolean;
+    /// <summary>True, wenn das Feld mit dem Schlüssel AKey im Konstruktor der Klasse angelegt wird.</summary>
     function CreatedInConstructor(const AKey: string): Boolean;
+    /// <summary>True, wenn der Cursor in einem Zweig steht, der das Symbol mit dem Schlüssel AKey auf nil prüft (if X =
+    /// nil bzw. not Assigned(X)).</summary>
     function NilGuarded(const AKey: string): Boolean;
   public
     /// <summary>AExpected ist der erwartete Typ am Cursor, '' ohne.</summary>

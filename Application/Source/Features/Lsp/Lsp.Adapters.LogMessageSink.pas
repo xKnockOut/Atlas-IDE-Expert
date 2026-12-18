@@ -1,7 +1,9 @@
-﻿unit Lsp.Adapters.LogMessageSink;
-
-// Log-Senke, die Einträge als Benachrichtigung window/logMessage an den Editor
-// schickt. VS Code zeigt sie im Ausgabefenster der Erweiterung an.
+﻿/// <summary>Log-Senke, die Einträge als Benachrichtigung window/logMessage an den Editor schickt (in VS Code im
+/// Ausgabefenster der Erweiterung).</summary>
+/// <remarks>
+/// Log-Senke, die Einträge als Benachrichtigung window/logMessage an den Editor
+/// schickt. VS Code zeigt sie im Ausgabefenster der Erweiterung an.</remarks>
+unit Lsp.Adapters.LogMessageSink;
 
 interface
 
@@ -16,10 +18,12 @@ type
   private
     FTransport: IJsonRpcTransport;
   public
+    /// <summary>Senke über ATransport; die Senke hält nur die Referenz, den Transport gibt sie nicht frei.</summary>
     constructor Create(const ATransport: IJsonRpcTransport);
     /// <summary>MessageType des LSP: Error = 1, Warning = 2, Info = 3, Log = 4.</summary>
     class function MessageTypeOf(ALevel: TLogLevel): Integer; static;
     { ILogSink }
+    /// <inheritdoc/>
     procedure Write(const AEntry: TLogEntry);
   end;
 

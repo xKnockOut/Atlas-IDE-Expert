@@ -1,8 +1,10 @@
-﻿unit Lsp.Completion.InheritedCalls;
-
-// Vollständige inherited-Aufrufe (#482) nach "inherited " vor den Namen der Vorfahrmethoden. Die Teile ohne
-// Namensauflösung stehen in Lsp.CompletionInherited. Teil der Vervollständigung
-// (Lsp.Completion).
+﻿/// <summary>Vollständige inherited-Aufrufe (#482) nach "inherited " vor den Namen der Vorfahrmethoden; die Teile ohne
+/// Namensauflösung stehen in Lsp.CompletionInherited.</summary>
+/// <remarks>
+/// Vollständige inherited-Aufrufe (#482) nach "inherited " vor den Namen der Vorfahrmethoden. Die Teile ohne
+/// Namensauflösung stehen in Lsp.CompletionInherited. Teil der Vervollständigung
+/// (Lsp.Completion).</remarks>
+unit Lsp.Completion.InheritedCalls;
 
 interface
 

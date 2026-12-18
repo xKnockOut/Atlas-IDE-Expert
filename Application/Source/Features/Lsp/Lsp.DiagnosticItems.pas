@@ -1,10 +1,12 @@
-﻿unit Lsp.DiagnosticItems;
-
-// Einzelne LSP-Diagnosen für textDocument/publishDiagnostics und die
-// Projektprüfung: Regeltreffer, Compilermeldungen, inaktive Bereiche,
-// Präprozessor-Befunde und auffällige uses-Einträge, dazu die Meldungen
-// von Formulardateien. TLspSyntaxDiagnostics setzt sie zu den Parametern
-// eines Dokuments zusammen.
+﻿/// <summary>Einzelne LSP-Diagnosen für publishDiagnostics und die Projektprüfung: Regeltreffer, Compilermeldungen,
+/// inaktive Bereiche, Präprozessor-Befunde und uses-Hinweise.</summary>
+/// <remarks>
+/// Einzelne LSP-Diagnosen für textDocument/publishDiagnostics und die
+/// Projektprüfung: Regeltreffer, Compilermeldungen, inaktive Bereiche,
+/// Präprozessor-Befunde und auffällige uses-Einträge, dazu die Meldungen
+/// von Formulardateien. TLspSyntaxDiagnostics setzt sie zu den Parametern
+/// eines Dokuments zusammen.</remarks>
+unit Lsp.DiagnosticItems;
 
 interface
 
@@ -32,13 +34,20 @@ type
     /// <summary>DiagnosticTag.Deprecated: Der Editor streicht durch.</summary>
     cTagDeprecated = 2;
   public
+    /// <summary>Meldung für inaktive Bereiche: „Inaktiver Bereich (bedingte Kompilierung)“ in der Sprache der
+    /// Oberfläche.</summary>
     class function InactiveMessage: string; static;
+    /// <summary>Formatvorlage für inaktive Bereiche mit Bedingung: „Inaktiv: Bedingung %s nicht erfüllt“.</summary>
     class function InactiveConditionMessage: string; static;
+    /// <summary>Formatvorlage des Zusatzes zur Zielplattform: „ (Zielplattform %s · %s)“.</summary>
     class function InactiveTargetSuffix: string; static;
     /// <summary>Meldungen zu uses-Einträgen (#621).</summary>
     class function UsesUnusedMessage: string; static;
+    /// <summary>Formatvorlage: Unit %s gilt wegen ihres initialization-Abschnitts nicht als ungenutzt.</summary>
     class function UsesInitializationMessage: string; static;
+    /// <summary>Formatvorlage: Unit %s steht in usesKeep und gilt nicht als ungenutzt.</summary>
     class function UsesAllowlistMessage: string; static;
+    /// <summary>Formatvorlage: Unit %s wird nur im implementation-Teil gebraucht.</summary>
     class function UsesImplementationMessage: string; static;
     /// <summary>Ein Regeltreffer als LSP-Diagnostic (code = Regelkennung); Hilfeseite, Kategorie, Gruppe und
     /// Durchstreichen aus ACatalog (nil = ohne). Der Aufrufer übernimmt das Objekt.</summary>

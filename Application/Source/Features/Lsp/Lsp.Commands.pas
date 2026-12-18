@@ -1,18 +1,20 @@
-﻿unit Lsp.Commands;
-
-// Befehle des Servers über workspace/executeCommand (#28). Features melden
-// ihre Befehle vor Attach an; die Capability nennt alle Namen.
-// Befehle aus RegisterConcurrent (#874) lesen nur und sind threadsicher: Sie
-// laufen nebenläufig und warten nicht hinter einem Neuladen oder Indexstart
-// in der Nachrichtenschleife. Alle anderen laufen weiter in der Reihenfolge
-// der Nachrichten.
-// Abbruch: Läuft eine Anfrage in ihr Zeitlimit oder bricht der Client sie mit
-// $/cancelRequest ab, signalisiert der Dispatcher ihr Token. Befehle, die lange
-// rechnen (etwa ganze Dateien), melden sich mit RegisterCancellable bzw.
-// RegisterConcurrentCancellable an und bekommen das Token als Parameter; sie
-// prüfen es regelmäßig und enden mit RequestCancelled, statt nach der Antwort
-// des Watchdogs weiter CPU zu belegen. Ohne laufende Anfrage (Execute direkt)
-// ist das Token nil.
+﻿/// <summary>Befehle des Servers über workspace/executeCommand (#28): Features melden ihre Befehle vor Attach an, die
+/// Capability nennt alle Namen.</summary>
+/// <remarks>
+/// Befehle des Servers über workspace/executeCommand (#28). Features melden
+/// ihre Befehle vor Attach an; die Capability nennt alle Namen.
+/// Befehle aus RegisterConcurrent (#874) lesen nur und sind threadsicher: Sie
+/// laufen nebenläufig und warten nicht hinter einem Neuladen oder Indexstart
+/// in der Nachrichtenschleife. Alle anderen laufen weiter in der Reihenfolge
+/// der Nachrichten.
+/// Abbruch: Läuft eine Anfrage in ihr Zeitlimit oder bricht der Client sie mit
+/// $/cancelRequest ab, signalisiert der Dispatcher ihr Token. Befehle, die lange
+/// rechnen (etwa ganze Dateien), melden sich mit RegisterCancellable bzw.
+/// RegisterConcurrentCancellable an und bekommen das Token als Parameter; sie
+/// prüfen es regelmäßig und enden mit RequestCancelled, statt nach der Antwort
+/// des Watchdogs weiter CPU zu belegen. Ohne laufende Anfrage (Execute direkt)
+/// ist das Token nil.</remarks>
+unit Lsp.Commands;
 
 interface
 
@@ -38,10 +40,15 @@ type
     FHandlers: TDictionary<string, TLspCancellableCommandHandler>;
     FNames: TList<string>;
     FConcurrent: TDictionary<string, Boolean>;
+    /// <summary>Beantwortet workspace/executeCommand: führt command mit arguments aus (nil, wenn kein Array); ohne
+    /// command EJsonRpcError (InvalidParams).</summary>
     function HandleExecute(const AParams: TJSONValue): TJSONValue;
   public
+    /// <summary>Leere Befehlstabelle; der Destruktor gibt sie frei.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Meldet ACommand mit einem Handler ohne Abbruchsignal an, nicht nebenläufig; ein schon gemeldeter Name
+    /// bekommt den neuen Handler.</summary>
     procedure Register(const ACommand: string; const AHandler: TLspCommandHandler);
     /// <summary>Wie Register für einen threadsicheren Befehl, der nur liest; er läuft nebenläufig (#874).</summary>
     procedure RegisterConcurrent(const ACommand: string; const AHandler: TLspCommandHandler);
@@ -53,6 +60,8 @@ type
     function IsConcurrent(const AParams: TJSONValue): Boolean;
     /// <summary>Ist ACommand mit RegisterConcurrent angemeldet?</summary>
     function IsConcurrentCommand(const ACommand: string): Boolean;
+    /// <summary>Registriert workspace/executeCommand; danach ändern sich die nebenläufigen Befehle nicht
+    /// mehr.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>executeCommandProvider mit allen Befehlen. Der Aufrufer übernimmt das Objekt.</summary>
     function Capability: TJSONObject;

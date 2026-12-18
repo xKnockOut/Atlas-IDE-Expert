@@ -1,11 +1,13 @@
-﻿unit Lsp.EnumValueCommands;
-
-// Befehl zu „Muster fortsetzen“ (#671) für workspace/executeCommand:
-//   atlas.server.enumValues [uri, position]: alle Werte des Aufzählungstyps,
-//     zu dem der Wert an der Stelle gehört, in Deklarationsreihenfolge, als
-//     Array von Strings; leer, wenn dort kein Aufzählungswert steht. Das Plugin
-//     fragt so nach Typen, die nicht in der offenen Datei deklariert sind
-//     (TAlign aus Vcl.Controls).
+﻿/// <summary>Befehl zu „Muster fortsetzen“ (#671) über workspace/executeCommand: atlas.server.enumValues liefert alle
+/// Werte des Aufzählungstyps eines Werts an der Position.</summary>
+/// <remarks>
+/// Befehl zu „Muster fortsetzen“ (#671) für workspace/executeCommand:
+///   atlas.server.enumValues [uri, position]: alle Werte des Aufzählungstyps,
+///     zu dem der Wert an der Stelle gehört, in Deklarationsreihenfolge, als
+///     Array von Strings; leer, wenn dort kein Aufzählungswert steht. Das Plugin
+///     fragt so nach Typen, die nicht in der offenen Datei deklariert sind
+///     (TAlign aus Vcl.Controls).</remarks>
+unit Lsp.EnumValueCommands;
 
 interface
 

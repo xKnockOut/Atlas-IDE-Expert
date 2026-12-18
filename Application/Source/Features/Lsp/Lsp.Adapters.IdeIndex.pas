@@ -1,8 +1,10 @@
-﻿unit Lsp.Adapters.IdeIndex;
-
-// Index für Hover, Vervollständigung und Parameterhilfe: der gemeinsame Index, ergänzt um die Ersatz-Units der
-// IDE (Lsp.IdeUnits). Gefragt wird immer zuerst der gemeinsame Index; eine Ersatz-Unit zählt nur,
-// wenn er die Unit nicht kennt. Ändern (AddUnit, RemoveFile, Budget) geht nur an den gemeinsamen Index.
+﻿/// <summary>Index für Hover, Vervollständigung und Parameterhilfe: der gemeinsame Symbolindex, ergänzt um die
+/// Ersatz-Units der IDE (Lsp.IdeUnits) als Rückfall.</summary>
+/// <remarks>
+/// Index für Hover, Vervollständigung und Parameterhilfe: der gemeinsame Index, ergänzt um die Ersatz-Units der
+/// IDE (Lsp.IdeUnits). Gefragt wird immer zuerst der gemeinsame Index; eine Ersatz-Unit zählt nur,
+/// wenn er die Unit nicht kennt. Ändern (AddUnit, RemoveFile, Budget) geht nur an den gemeinsamen Index.</remarks>
+unit Lsp.Adapters.IdeIndex;
 
 interface
 
@@ -21,28 +23,51 @@ type
     /// <summary>Verwirft den Namensindex der Import-Vorschläge zu diesem Index; er hielte sonst die
     /// Ersatz-Units über das Ende hinaus fest.</summary>
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure AddUnit(const AUnit: TUnitIndex);
+    /// <inheritdoc/>
     function AddUnitUnless(const AUnit: TUnitIndex; const AKeep: TUnitKeep): Boolean;
+    /// <inheritdoc/>
     procedure RemoveFile(const AFileName: string);
+    /// <inheritdoc/>
     function FindUnit(const AUnitName: string; out AUnit: TUnitIndex): Boolean;
+    /// <inheritdoc/>
     procedure AddUnitAliases(const AAliases: TArray<TPair<string, string>>);
+    /// <inheritdoc/>
     function FindFile(const AFileName: string; out AUnit: TUnitIndex): Boolean;
+    /// <inheritdoc/>
     function FindSymbols(const AName: string): TArray<TSymbolLocation>;
+    /// <inheritdoc/>
     function HasSymbol(const AName: string; const AMatch: TSymbolMatch): Boolean;
+    /// <inheritdoc/>
     function Descendants(const ATypeName: string): TArray<TSymbolLocation>;
+    /// <inheritdoc/>
     function Units: TArray<TUnitIndex>;
+    /// <inheritdoc/>
     function UnavailableUnits: TArray<TUnitIndex>;
+    /// <inheritdoc/>
     function UnitCount: Integer;
+    /// <inheritdoc/>
     function SymbolCount: Integer;
+    /// <inheritdoc/>
     function MemoryBytes: Int64;
+    /// <inheritdoc/>
     function MemoryParts: TIndexMemoryParts;
+    /// <inheritdoc/>
     function CompactCount: Integer;
+    /// <inheritdoc/>
     function OffloadedCount: Integer;
+    /// <inheritdoc/>
     procedure SetBudget(ABytes: Int64);
+    /// <inheritdoc/>
     function Budget: Int64;
+    /// <inheritdoc/>
     function Generation: Int64;
+    /// <inheritdoc/>
     function UsageCount(const AName: string): Integer;
+    /// <inheritdoc/>
     function UsageFiles(const AName: string): TArray<string>;
+    /// <inheritdoc/>
     function UsagesCounted(const AFileName: string): Boolean;
   end;
 

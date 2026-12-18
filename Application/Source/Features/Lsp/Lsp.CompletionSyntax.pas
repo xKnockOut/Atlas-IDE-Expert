@@ -1,17 +1,19 @@
-﻿unit Lsp.CompletionSyntax;
-
-// Hinweis bei unvollständigem Code (#457, ARG-059): Wie sicher ist der Kontext der Vervollständigung?
-// - Sicher, wenn vor dem Cursor in der aktuellen Routine bzw. Klassendeklaration kein Syntaxfehler steht.
-//   Eingeschränkt sonst, mit Zeile und Text des ersten Fehlers; unbekannt, wenn es dann keine Einträge gibt.
-// - Die Routine bzw. Klasse bestimmen die Tokens, nicht der Baum: Fehlt in einer früheren Methode ein end, hängt
-//   der fehlertolerante Parser die folgenden Methoden in sie hinein, und ihre Fehlermeldung steht in der nächsten.
-//   Grenzen sind deshalb Zeilen, die mit dem Routinenkopf in Spalte 0 beginnen (procedure, function, constructor,
-//   destructor, operator, auch nach class) bzw. mit einer Typdeklaration "TFoo = class|record|interface|object"
-//   in Spalte 0 bis 2, dazu die Abschnitte (interface, implementation, initialization, finalization, end.).
-//   In einer Klasse beenden auch type, var, const, resourcestring, threadvar und uses den Bereich.
-// - Der Bereich wird für sich geparst (in eine leere Unit gestellt, Zeilen bleiben an ihrer Stelle). Nur Fehler
-//   davon zählen, und nur die vor dem getippten Wort: Was gerade entsteht, ist immer unvollständig.
-// - Meldungen der Prüfungen am fertigen Baum (TreeIntact) zählen nicht; der Baum ist dort heil.
+﻿/// <summary>Hinweis bei unvollständigem Code (#457): wie sicher der Kontext der Vervollständigung ist, gemessen an
+/// Syntaxfehlern vor dem Cursor in Routine bzw. Klasse.</summary>
+/// <remarks>
+/// Hinweis bei unvollständigem Code (#457, ARG-059): Wie sicher ist der Kontext der Vervollständigung?
+/// - Sicher, wenn vor dem Cursor in der aktuellen Routine bzw. Klassendeklaration kein Syntaxfehler steht.
+///   Eingeschränkt sonst, mit Zeile und Text des ersten Fehlers; unbekannt, wenn es dann keine Einträge gibt.
+/// - Die Routine bzw. Klasse bestimmen die Tokens, nicht der Baum: Fehlt in einer früheren Methode ein end, hängt
+///   der fehlertolerante Parser die folgenden Methoden in sie hinein, und ihre Fehlermeldung steht in der nächsten.
+///   Grenzen sind deshalb Zeilen, die mit dem Routinenkopf in Spalte 0 beginnen (procedure, function, constructor,
+///   destructor, operator, auch nach class) bzw. mit einer Typdeklaration "TFoo = class|record|interface|object"
+///   in Spalte 0 bis 2, dazu die Abschnitte (interface, implementation, initialization, finalization, end.).
+///   In einer Klasse beenden auch type, var, const, resourcestring, threadvar und uses den Bereich.
+/// - Der Bereich wird für sich geparst (in eine leere Unit gestellt, Zeilen bleiben an ihrer Stelle). Nur Fehler
+///   davon zählen, und nur die vor dem getippten Wort: Was gerade entsteht, ist immer unvollständig.
+/// - Meldungen der Prüfungen am fertigen Baum (TreeIntact) zählen nicht; der Baum ist dort heil.</remarks>
+unit Lsp.CompletionSyntax;
 
 interface
 

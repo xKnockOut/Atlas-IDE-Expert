@@ -1,10 +1,12 @@
-﻿unit Lsp.DataFlow.Sources;
-
-// Datenfluss (#690), Woher: Zuweisungen (:=), var- und out-Argumente, Read/ReadLn (externe Eingabe),
-// Initialisierungen, Schleifenvariablen, Schreiben über eine Property (write FFeld bzw. Setter), Inc/Dec und
-// Verwandte. Ein Parameter führt zu den Argumenten aller Aufrufer (auch über eine Property mit diesem
-// Setter), eine Funktion zu den Zuweisungen an Result bzw. ihren Namen und zu Exit(Wert), eine Property
-// zusätzlich zum gelesenen Feld bzw. Getter.
+﻿/// <summary>Datenfluss (#690), Woher: Zuweisungen, var- und out-Argumente, Read/ReadLn, Initialisierungen,
+/// Schleifenvariablen, Schreiben über Properties und Aufrufer von Parametern.</summary>
+/// <remarks>
+/// Datenfluss (#690), Woher: Zuweisungen (:=), var- und out-Argumente, Read/ReadLn (externe Eingabe),
+/// Initialisierungen, Schleifenvariablen, Schreiben über eine Property (write FFeld bzw. Setter), Inc/Dec und
+/// Verwandte. Ein Parameter führt zu den Argumenten aller Aufrufer (auch über eine Property mit diesem
+/// Setter), eine Funktion zu den Zuweisungen an Result bzw. ihren Namen und zu Exit(Wert), eine Property
+/// zusätzlich zum gelesenen Feld bzw. Getter.</remarks>
+unit Lsp.DataFlow.Sources;
 
 interface
 
@@ -18,14 +20,20 @@ uses
 type
   TDataFlowSources = class(TDataFlowBase)
   protected
+    /// <summary>Sammelt alle Quellen von ASymbol: Wert einer Konstanten, Rückgaben einer Funktion, Lesen einer
+    /// Property, sonst die schreibenden Vorkommen.</summary>
     procedure SourcesOf(const ASymbol: TDataFlowSymbol);
     /// <summary>Konstante: ein Blatt mit ihrem Wert.</summary>
     procedure ConstantSource(const ASymbol: TDataFlowSymbol; ATree: TSyntaxTree);
     /// <summary>Alle schreibenden Vorkommen des Symbols, dazu Aufrufer (Parameter) und Getter (Property).</summary>
     procedure WriteSources(const ASymbol: TDataFlowSymbol; ATree: TSyntaxTree);
+    /// <summary>Ordnet das Vorkommen ALocation nach seinem Knoten ein: Initialisierung, Schleife, Feld hinter write
+    /// einer Property oder Verwendung als Bezeichner.</summary>
     procedure ClassifyWrite(const ASymbol: TDataFlowSymbol; const ALocation: TReferenceLocation);
     /// <summary>Deklaration mit Wert: var X := …, X: T = …; X: T absolute Y ist eine unsichere Kante.</summary>
     procedure InitializerWrite(ATree: TSyntaxTree; const ALocation: TReferenceLocation; ANode: TSyntaxNode);
+    /// <summary>Schleifenvariable ASymbol: ein Knoten mit Start- und Endwert bzw. der Sammlung (for-in) als
+    /// Quellen.</summary>
     procedure LoopWrite(const ASymbol: TDataFlowSymbol; ATree: TSyntaxTree; const ALocation: TReferenceLocation;
       ANode: TSyntaxNode);
     /// <summary>Vorkommen als Bezeichner: Ziel einer Zuweisung, sonst Argument, absolute oder Adresse.</summary>
@@ -41,28 +49,43 @@ type
     /// <summary>Gleichnamige Property der Vorfahren zur Neudeklaration ADeclaration der Property ASymbol.</summary>
     function InheritedProperty(ATree: TSyntaxTree; ADeclaration: TSyntaxNode; const ASymbol: TDataFlowSymbol;
       out AInherited: TDataFlowSymbol): Boolean;
+    /// <summary>Schreiben, das nicht über eine Zuweisung geht: absolute-Deklaration, Argument eines Aufrufs oder
+    /// Adresse (@X, Blatt mit Grund address).</summary>
     procedure IndirectWrite(const ASymbol: TDataFlowSymbol; ATree: TSyntaxTree; const ALocation: TReferenceLocation;
       ANode: TSyntaxNode; const AUnsafeReason: string);
     /// <summary>X: T absolute Y: Jede Zuweisung an X ändert Y.</summary>
     procedure AbsoluteWrite(ATree: TSyntaxTree; const ALocation: TReferenceLocation; ADeclaration: TSyntaxNode);
+    /// <summary>ASymbol als Argument an ASite: eingebaute schreibende Routinen, sonst var- und out-Parameter der
+    /// aufgerufenen Routine.</summary>
     procedure ArgumentWrite(const ASymbol: TDataFlowSymbol; const ASite: TDataFlowCallSite);
     /// <summary>Eingebaute Routinen, die ein Argument schreiben; False, wenn ASite keine ist.</summary>
     function BuiltinWrite(const ASymbol: TDataFlowSymbol; const ASite: TDataFlowCallSite): Boolean;
+    /// <summary>Routine, die ihr Argument ändert (Inc, Delete …): Der neue Wert kommt aus ASymbol und den übrigen
+    /// Argumenten.</summary>
     procedure ModifyWrite(const ASymbol: TDataFlowSymbol; const ASite: TDataFlowCallSite);
+    /// <summary>FillChar: Der Wert kommt aus dem Füllwert (drittes Argument), ohne ihn ein Blatt.</summary>
     procedure FillCharWrite(const ASite: TDataFlowCallSite);
     /// <summary>Routine mit var- bzw. out-Parameter an dieser Stelle: Der Wert kommt aus ihrem Rumpf.</summary>
     procedure RoutineArgumentWrite(const ASite: TDataFlowCallSite);
+    /// <summary>Parameter ASymbol der Routine mit Kopf ADeclaration: Der Wert kommt aus den Argumenten aller
+    /// Aufrufer.</summary>
     procedure CallerArguments(const ASymbol: TDataFlowSymbol; ADeclaration: TSyntaxNode);
+    /// <summary>Argument an Position AParamIndex des Aufrufs ALocation von ARoutine; ist ALocation der Setter einer
+    /// Property (AIsLast), die Zuweisungen an die Property.</summary>
     procedure CallerArgument(const ARoutine: TDataFlowSymbol; const ALocation: TReferenceLocation;
       AParamIndex: Integer; AIsLast: Boolean);
+    /// <summary>Rückgaben der Funktion ASymbol: Zuweisungen an Result bzw. den Funktionsnamen und Exit(Wert) in ihrem
+    /// Rumpf; ohne Rumpf im Projekt ein Blatt.</summary>
     procedure FunctionSources(const ASymbol: TDataFlowSymbol);
     /// <summary>Routine mit Rumpf im Projekt; nil ohne (Bibliothek, abstract, external).</summary>
     function FunctionBody(const ASymbol: TDataFlowSymbol; out ABodyFile: string): TSyntaxNode;
+    /// <summary>Gelesener Wert einer Property: kommt aus dem Feld bzw. Getter hinter read.</summary>
     procedure PropertyReads(const ASymbol: TDataFlowSymbol);
     /// <summary>Zuweisungen an die Property AProperty. Indizierte Properties: Der Wert ist der letzte Parameter
     /// des Setters, davor stehen die Indizes.</summary>
     procedure PropertyWrites(ATree: TSyntaxTree; const AFileName: string; AProperty: TSyntaxNode;
       AParamIndex: Integer);
+    /// <summary>Zuweisung an die Property AProperty an ALocation: Der zugewiesene Wert wird Quelle.</summary>
     procedure PropertyWriteAt(const AProperty: TDataFlowSymbol; const ALocation: TReferenceLocation);
   end;
 

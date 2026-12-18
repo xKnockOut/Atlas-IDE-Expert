@@ -1,9 +1,11 @@
-﻿unit Lsp.Colors;
-
-// Farbvorschau und Farbwähler (textDocument/documentColor und
-// textDocument/colorPresentation, #26). Die Suche liegt in Editing.Colors.
-// colorPresentation sucht die Fundstelle im aktuellen Text erneut, damit die
-// neue Farbe im Ausgangsformat zurückgeschrieben wird.
+﻿/// <summary>Farbvorschau und Farbwähler (textDocument/documentColor und textDocument/colorPresentation, #26); die Suche
+/// nach Farben liegt in Editing.Colors.</summary>
+/// <remarks>
+/// Farbvorschau und Farbwähler (textDocument/documentColor und
+/// textDocument/colorPresentation, #26). Die Suche liegt in Editing.Colors.
+/// colorPresentation sucht die Fundstelle im aktuellen Text erneut, damit die
+/// neue Farbe im Ausgangsformat zurückgeschrieben wird.</remarks>
+unit Lsp.Colors;
 
 interface
 
@@ -23,12 +25,19 @@ type
   private
     FStore: IDocumentStore;
     FSystemColors: TSystemColorProvider;
+    /// <summary>Beantwortet textDocument/documentColor: alle Farbwerte des Dokuments mit Bereich und RGBA; leeres Array
+    /// für unbekannte Dokumente.</summary>
     function HandleColors(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    /// <summary>Beantwortet textDocument/colorPresentation: Schreibweisen der gewählten Farbe für den Bereich,
+    /// ausgehend vom Format der Fundstelle (sonst Hex).</summary>
     function HandlePresentation(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   public
+    /// <summary>Farben über AStore; ASystemColors liefert die Werte der Systemfarben (clBtnFace usw.), darf nil
+    /// sein.</summary>
     constructor Create(const AStore: IDocumentStore; const ASystemColors: TSystemColorProvider); overload;
     /// <summary>Wie oben mit ASystemColors = nil.</summary>
     constructor Create(const AStore: IDocumentStore); overload;
+    /// <summary>Registriert beide Anfragen am Dispatcher als nebenläufig.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>LSP-Color (Anteile 0 bis 1). Der Aufrufer übernimmt das Objekt.</summary>
     class function ColorToJson(const AColor: TRgbColor): TJSONObject; static;

@@ -1,9 +1,11 @@
-﻿unit Lsp.CompletionJson;
-
-// CompletionItem des LSP aus TCompletionItem: die Felder unter
-// data stehen als Tabelle von Schreibern in fester Reihenfolge statt als 30 if-Zweige. Das Gate NeedsData
-// entscheidet wie bisher, ob data überhaupt geschrieben wird; Felder wie container oder depth allein reichen
-// dafür nicht (heutiges Verhalten, siehe ToJsonOmitsDataBelowGate).
+﻿/// <summary>CompletionItem des LSP aus TCompletionItem: die Felder unter data als Tabelle von Schreibern in fester
+/// Reihenfolge.</summary>
+/// <remarks>
+/// CompletionItem des LSP aus TCompletionItem: die Felder unter
+/// data stehen als Tabelle von Schreibern in fester Reihenfolge statt als 30 if-Zweige. Das Gate NeedsData
+/// entscheidet wie bisher, ob data überhaupt geschrieben wird; Felder wie container oder depth allein reichen
+/// dafür nicht (heutiges Verhalten, siehe ToJsonOmitsDataBelowGate).</remarks>
+unit Lsp.CompletionJson;
 
 interface
 

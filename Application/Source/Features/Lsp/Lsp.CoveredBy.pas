@@ -1,29 +1,31 @@
-﻿unit Lsp.CoveredBy;
-
-// „Getestet von“ (#1778): Welche DUnitX-Tests prüfen die Methoden einer
-// normalen Unit? Rückwärts wie die betroffenen Tests einer Änderung (#1353):
-// Jede Methode mit Rumpf ist ein Startpunkt der Auswirkungsanalyse (#1120,
-// TImpactAnalysis.AnalyzeEach); Tests bis zur gewählten Tiefe (Vorgabe 1 =
-// Tests, die die Methode direkt aufrufen) gehören zu ihr.
-//
-// Welche Methoden: Routinen mit Rumpf im implementation-Teil (keine lokalen
-// Routinen, keine Destruktoren: die ruft Free, nicht der Test). Ohne
-// IncludePrivate nur öffentliche: Methoden mit Sichtbarkeit public oder
-// published einer Klasse aus dem interface-Teil und Routinen, die im
-// interface-Teil deklariert sind. Die Marke steht am Namen im Kopf des Rumpfs.
-//
-// Testunits (Name nach testUnits.pattern, uses eines Testprogramms oder mit
-// DUnitX-Fixtures) bekommen keine Marken: Dort steht die Testlinse (#69).
-// HasTestUnit sagt, ob eine Testunit die Unit verwendet (#1783: ohne keine
-// Marke „n von m Methoden getestet“).
-//
-// Ungetestete Methoden des Projekts (#1783): Dieselbe Bestimmung über alle
-// Units des Projekts (ohne Testunits). Units ohne Testunit werden nicht
-// analysiert, ihre Methoden gelten als ungetestet; eine Gesamtzeit begrenzt
-// den Lauf, übrige Units zählen als ausgelassen.
-//
-// LSP: atlas/coveredBy {textDocument, text?, depth?, includePrivate?},
-// atlas/untestedMethods {textDocument, depth?, includePrivate?}.
+﻿/// <summary>„Getestet von“ (#1778): welche DUnitX-Tests die Methoden einer normalen Unit prüfen, rückwärts über die
+/// Aufrufhierarchie wie die betroffenen Tests einer Änderung (#1353).</summary>
+/// <remarks>
+/// „Getestet von“ (#1778): Welche DUnitX-Tests prüfen die Methoden einer
+/// normalen Unit? Rückwärts wie die betroffenen Tests einer Änderung (#1353):
+/// Jede Methode mit Rumpf ist ein Startpunkt der Auswirkungsanalyse (#1120,
+/// TImpactAnalysis.AnalyzeEach); Tests bis zur gewählten Tiefe (Vorgabe 1 =
+/// Tests, die die Methode direkt aufrufen) gehören zu ihr.
+///
+/// Welche Methoden: Routinen mit Rumpf im implementation-Teil (keine lokalen
+/// Routinen, keine Destruktoren: die ruft Free, nicht der Test). Ohne
+/// IncludePrivate nur öffentliche: Methoden mit Sichtbarkeit public oder
+/// published einer Klasse aus dem interface-Teil und Routinen, die im
+/// interface-Teil deklariert sind. Die Marke steht am Namen im Kopf des Rumpfs.
+///
+/// Testunits (Name nach testUnits.pattern, uses eines Testprogramms oder mit
+/// DUnitX-Fixtures) bekommen keine Marken: Dort steht die Testlinse (#69).
+/// HasTestUnit sagt, ob eine Testunit die Unit verwendet (#1783: ohne keine
+/// Marke „n von m Methoden getestet“).
+///
+/// Ungetestete Methoden des Projekts (#1783): Dieselbe Bestimmung über alle
+/// Units des Projekts (ohne Testunits). Units ohne Testunit werden nicht
+/// analysiert, ihre Methoden gelten als ungetestet; eine Gesamtzeit begrenzt
+/// den Lauf, übrige Units zählen als ausgelassen.
+///
+/// LSP: atlas/coveredBy {textDocument, text?, depth?, includePrivate?},
+/// atlas/untestedMethods {textDocument, depth?, includePrivate?}.</remarks>
+unit Lsp.CoveredBy;
 
 interface
 
@@ -65,6 +67,7 @@ type
     Tests: TArray<TCoveredTest>;
     /// <summary>Zeile und Spalte des Namens im Kopf des Rumpfs, 0-basiert.</summary>
     function Line: Integer;
+    /// <summary>Spalte des Namens im Kopf des Rumpfs, 0-basiert (Startpunkt der Auswahl von Item).</summary>
     function Character: Integer;
   end;
 

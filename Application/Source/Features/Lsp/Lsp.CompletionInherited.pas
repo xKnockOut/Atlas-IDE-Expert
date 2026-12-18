@@ -1,15 +1,17 @@
-﻿unit Lsp.CompletionInherited;
-
-// Vollständiger inherited-Aufruf (#482, ARG-084), mit completion.inheritedCall:
-// - Nach "inherited " in einer Methode steht zuerst die gleichnamige Vorfahrmethode mit den Argumenten aus den
-//   Parametern der eigenen Methode ("Create(AOwner)", Marke „gleiche Parameter“), dann ihre übrigen
-//   Überladungen, in Konstruktoren und Destruktoren danach die übrigen Konstruktoren bzw. Destruktoren der
-//   Vorfahren (mit der deklarierenden Klasse als Marke).
-// - Argumente: der eigene Parameter mit gleichem Namen, sonst der an derselben Stelle bzw. der erste freie mit
-//   gleichem Typ, sonst der Parametername der Vorfahrmethode als Platzhalter.
-// - Abstrakte Vorfahrmethoden fehlen; die Fußzeile nennt sie. Überschreibt ein näherer Vorfahr eine
-//   abstrakte Methode, gilt seine Fassung.
-// - In Funktionen ergänzt die Übernahme "Result := ", wenn vor inherited nichts in der Zeile steht.
+﻿/// <summary>Vollständiger inherited-Aufruf (#482): nach "inherited " in einer Methode zuerst die gleichnamige
+/// Vorfahrmethode mit den eigenen Parametern als Argumente.</summary>
+/// <remarks>
+/// Vollständiger inherited-Aufruf (#482, ARG-084), mit completion.inheritedCall:
+/// - Nach "inherited " in einer Methode steht zuerst die gleichnamige Vorfahrmethode mit den Argumenten aus den
+///   Parametern der eigenen Methode ("Create(AOwner)", Marke „gleiche Parameter“), dann ihre übrigen
+///   Überladungen, in Konstruktoren und Destruktoren danach die übrigen Konstruktoren bzw. Destruktoren der
+///   Vorfahren (mit der deklarierenden Klasse als Marke).
+/// - Argumente: der eigene Parameter mit gleichem Namen, sonst der an derselben Stelle bzw. der erste freie mit
+///   gleichem Typ, sonst der Parametername der Vorfahrmethode als Platzhalter.
+/// - Abstrakte Vorfahrmethoden fehlen; die Fußzeile nennt sie. Überschreibt ein näherer Vorfahr eine
+///   abstrakte Methode, gilt seine Fassung.
+/// - In Funktionen ergänzt die Übernahme "Result := ", wenn vor inherited nichts in der Zeile steht.</remarks>
+unit Lsp.CompletionInherited;
 
 interface
 

@@ -1,26 +1,28 @@
-﻿unit Lsp.DataFlow;
-
-// Datenfluss (#690, atlas/dataFlow): „Woher kommt der Wert?“ und „Wohin geht der Wert?“ für das Symbol an
-// einer Position (Variable, Feld, Parameter, Property, Funktion; Result steht für die umgebende Funktion).
-//
-// Die Referenzsuche liefert alle Vorkommen; jedes wird am Syntaxbaum eingeordnet:
-//   - Woher (Sources): Zuweisungen (:=), var- und out-Argumente, Read/ReadLn (externe Eingabe),
-//     Initialisierungen (var X := …, X: T = …), Schleifenvariablen, Schreiben über eine Property (write FFeld
-//     bzw. Setter), Inc/Dec und Verwandte. Ein Parameter führt zu den Argumenten aller Aufrufer (auch über
-//     eine Property mit diesem Setter), eine Funktion zu den Zuweisungen an Result bzw. ihren Namen und zu
-//     Exit(Wert), eine Property zusätzlich zum gelesenen Feld bzw. Getter.
-//   - Wohin (Targets): Zuweisungen, Argumente (an den Parameter des Aufgerufenen), Rückgaben (Result, Exit),
-//     Initialisierungen, Schleifen und Properties, die das Feld lesen; sonst eine Verwendung (Bedingung,
-//     Index, verworfenes Ergebnis) als Blatt. Über Routinen außerhalb des Projekts und Typumwandlungen
-//     (IntToStr(X), Integer(X)) geht der Wert weiter nach außen.
-// Jede Stelle nennt die Symbole, aus denen ihr Wert kommt bzw. in die er geht. Der Editor fragt sie beim
-// Aufklappen einzeln nach und schickt die Schlüssel der Vorfahren mit (Path); ein Symbol, das dort schon
-// steht, ist ein Zyklus. Blätter: Literale, Konstanten, externe Eingaben und Ausgaben, Stellen außerhalb
-// des Projekts. Unsichere Kanten (Zeiger, absolute, Move, FillChar, Adressen) sind markiert. Gleiche Stellen
-// (Art, Ausdruck, Quellen) werden zu einem Knoten mit mehreren Fundorten zusammengefasst.
-//
-// Aufbau: Typen in .Types (hier als Aliase), Hilfen am Baum in .Syntax, Dateien des Laufs in .Files; der Lauf
-// ist die Klassenkette .Base (Auflösen, Sammeln) → .Sources (Woher) → .Targets (Wohin, TDataFlowRun).
+﻿/// <summary>Datenfluss (atlas/dataFlow, #690): „Woher kommt der Wert?“ und „Wohin geht der Wert?“ für das Symbol an
+/// einer Position (Variable, Feld, Parameter, Property, Funktion).</summary>
+/// <remarks>
+/// Datenfluss (#690, atlas/dataFlow): „Woher kommt der Wert?“ und „Wohin geht der Wert?“ für das Symbol an
+/// einer Position (Variable, Feld, Parameter, Property, Funktion; Result steht für die umgebende Funktion).
+///
+/// Die Referenzsuche liefert alle Vorkommen; jedes wird am Syntaxbaum eingeordnet:
+///   - Woher (Sources): Zuweisungen (:=), var- und out-Argumente, Read/ReadLn (externe Eingabe),
+///     Initialisierungen (var X := …, X: T = …), Schleifenvariablen, Schreiben über eine Property (write FFeld
+///     bzw. Setter), Inc/Dec und Verwandte. Ein Parameter führt zu den Argumenten aller Aufrufer (auch über
+///     eine Property mit diesem Setter), eine Funktion zu den Zuweisungen an Result bzw. ihren Namen und zu
+///     Exit(Wert), eine Property zusätzlich zum gelesenen Feld bzw. Getter.
+///   - Wohin (Targets): Zuweisungen, Argumente (an den Parameter des Aufgerufenen), Rückgaben (Result, Exit),
+///     Initialisierungen, Schleifen und Properties, die das Feld lesen; sonst eine Verwendung (Bedingung,
+///     Index, verworfenes Ergebnis) als Blatt. Über Routinen außerhalb des Projekts und Typumwandlungen
+///     (IntToStr(X), Integer(X)) geht der Wert weiter nach außen.
+/// Jede Stelle nennt die Symbole, aus denen ihr Wert kommt bzw. in die er geht. Der Editor fragt sie beim
+/// Aufklappen einzeln nach und schickt die Schlüssel der Vorfahren mit (Path); ein Symbol, das dort schon
+/// steht, ist ein Zyklus. Blätter: Literale, Konstanten, externe Eingaben und Ausgaben, Stellen außerhalb
+/// des Projekts. Unsichere Kanten (Zeiger, absolute, Move, FillChar, Adressen) sind markiert. Gleiche Stellen
+/// (Art, Ausdruck, Quellen) werden zu einem Knoten mit mehreren Fundorten zusammengefasst.
+///
+/// Aufbau: Typen in .Types (hier als Aliase), Hilfen am Baum in .Syntax, Dateien des Laufs in .Files; der Lauf
+/// ist die Klassenkette .Base (Auflösen, Sammeln) → .Sources (Woher) → .Targets (Wohin, TDataFlowRun).</remarks>
+unit Lsp.DataFlow;
 
 interface
 
@@ -53,20 +55,29 @@ type
     cMethod = 'atlas/dataFlow';
   private
     FNamespaces: TArray<string>;
+    /// <summary>Beantwortet atlas/dataFlow (Arbeitsthread): Knoten des Datenflusses für Position und Richtung aus
+    /// AParams; JSON-null für unbekannte Dokumente.</summary>
     function HandleDataFlow(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
     /// <summary>Baum des Dokuments: aus dem Speicher (AShared hält ihn) oder gelesen (AOwnTree, gibt der
     /// Aufrufer frei); nil, wenn es sich nicht lesen lässt.</summary>
     function TreeOf(const AUri: string; const ACancellation: IPascalCancellation; out AShared: ISharedSyntaxTree;
       out AOwnTree: TSyntaxTree): TSyntaxTree;
+    /// <summary>Baut die Anfrage aus AParams (Position, Richtung, Optionen, Dateien) mit eigener Namensauflösung und
+    /// rechnet den Lauf; die Auflösung wird danach freigegeben.</summary>
     function Answer(ATree: TSyntaxTree; const AUri: string; AParams: TJSONObject;
       const ACancellation: IJsonRpcCancellationToken): TDataFlowResult;
   private
     /// <summary>Unter TSharedNamespaces gelesen und ersetzt wie bei den übrigen Anfragen.</summary>
     function GetNamespaces: TArray<string>;
+    /// <summary>Ersetzt die Namespaces unter TSharedNamespaces; laufende Anfragen behalten ihren gelesenen
+    /// Stand.</summary>
     procedure SetNamespaces(const AValue: TArray<string>);
   public
+    /// <summary>Datenfluss über AStore und AIndex; AReadText und AFiles liefern Text und Dateien des Projekts,
+    /// AEnsureUnit lädt fehlende Units nach.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
       const AFiles: TReferenceFilesProvider; const AEnsureUnit: TEnsureUnitFunc);
+    /// <summary>Registriert atlas/dataFlow als nebenläufige Anfrage.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Datenfluss des Symbols an ARequest.Position in ARequest.Tree.</summary>
     class function Analyze(const ARequest: TDataFlowRequest): TDataFlowResult; static;
@@ -74,7 +85,9 @@ type
     class function ToJson(const AResult: TDataFlowResult): TJSONObject; static;
     /// <summary>Name der Art im Protokoll ("assignment", "callerArgument" …).</summary>
     class function KindName(AKind: TDataFlowKind): string; static;
+    /// <summary>Name eines Blatts in der Antwort: '' (keins), constant, outside oder cycle.</summary>
     class function LeafName(ALeaf: TDataFlowLeaf): string; static;
+    /// <summary>Unit-Namespaces des Projekts (DCC_Namespace) für die Namensauflösung.</summary>
     property Namespaces: TArray<string> read GetNamespaces write SetNamespaces;
   end;
 

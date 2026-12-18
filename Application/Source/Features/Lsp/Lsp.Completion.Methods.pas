@@ -1,8 +1,10 @@
-﻿unit Lsp.Completion.Methods;
-
-// Vervollständigung für Methodenzeiger und Methodenreferenzen: passende Methoden und „Neue Methode …“ nach
-// "Objekt.Ereignis := " (#444) und das Gerüst einer anonymen Methode, wo ein Methodenreferenztyp erwartet
-// wird (#468). Teil der Vervollständigung (Lsp.Completion).
+﻿/// <summary>Vervollständigung für Methodenzeiger und Methodenreferenzen: passende Methoden und „Neue Methode …“ nach
+/// "Objekt.Ereignis := " (#444) und das Gerüst einer anonymen Methode.</summary>
+/// <remarks>
+/// Vervollständigung für Methodenzeiger und Methodenreferenzen: passende Methoden und „Neue Methode …“ nach
+/// "Objekt.Ereignis := " (#444) und das Gerüst einer anonymen Methode, wo ein Methodenreferenztyp erwartet
+/// wird (#468). Teil der Vervollständigung (Lsp.Completion).</remarks>
+unit Lsp.Completion.Methods;
 
 interface
 

@@ -1,14 +1,16 @@
-﻿unit Lsp.Branches;
-
-// Zweigziele einer Unit für die Zweigabdeckung des Plugins (#2617). Logik in Atlas.Common.Testing.Branches; den
-// Text (offenes Dokument vor der Platte) liefert die Shell.
-//
-// Befehl atlas.server.branches [uri, optionen?]; optionen ist ein Objekt mit
-//   defines     Symbole der aktiven Zweige (DCC_Define des Projekts); fehlt = Vordefinitionen
-// Antwort: uri, count und branches: je Verzweigung kind ("if", "case", "while", "repeat"), line und character
-// (0-basiert, Schlüsselwort) und targets mit side ("then", "else", "case", "caseElse", "body"), line (erste
-// Anweisung der Seite), implicit (else-Seite aus der Anweisung hinter dem if) und exclusive (die Zeile enthält
-// nur Code dieser Seite: Ein Zeilenbericht sagt, ob die Seite lief).
+﻿/// <summary>Zweigziele einer Unit für die Zweigabdeckung des Plugins (#2617); die Logik steht in
+/// Atlas.Common.Testing.Branches, den Text liefert die Shell.</summary>
+/// <remarks>
+/// Zweigziele einer Unit für die Zweigabdeckung des Plugins (#2617). Logik in Atlas.Common.Testing.Branches; den
+/// Text (offenes Dokument vor der Platte) liefert die Shell.
+///
+/// Befehl atlas.server.branches [uri, optionen?]; optionen ist ein Objekt mit
+///   defines     Symbole der aktiven Zweige (DCC_Define des Projekts); fehlt = Vordefinitionen
+/// Antwort: uri, count und branches: je Verzweigung kind ("if", "case", "while", "repeat"), line und character
+/// (0-basiert, Schlüsselwort) und targets mit side ("then", "else", "case", "caseElse", "body"), line (erste
+/// Anweisung der Seite), implicit (else-Seite aus der Anweisung hinter dem if) und exclusive (die Zeile enthält
+/// nur Code dieser Seite: Ein Zeilenbericht sagt, ob die Seite lief).</remarks>
+unit Lsp.Branches;
 
 interface
 

@@ -1,25 +1,27 @@
-﻿unit Lsp.ConditionalSymbols;
-
-// Bedingte Symbole in Direktiven (#102, Teil 2): Hover über {$IFDEF X},
-// {$IFNDEF X}, {$IF Defined(X)}, {$ELSEIF Defined(X)}, {$DEFINE X} und
-// {$UNDEF X} nennt, ob X an dieser Stelle definiert ist und woher es kommt:
-//   - Projekt bzw. Konfiguration und Plattform aus der .dproj (DefineOrigins),
-//   - Projektoptionen der IDE (Symbole ohne Eintrag in der .dproj, #615),
-//   - Compiler-Vorgabe für Plattform und Version (MSWINDOWS, WIN64, VER370 …),
-//   - {$DEFINE}/{$UNDEF} mit Datei und Zeile, auch aus Include-Dateien.
-// Der Zustand folgt dem Präprozessor bis zur Direktive: Symbole des Projekts,
-// dann alle wirksamen $DEFINE/$UNDEF davor (Include-Dateien zählen an der
-// Stelle ihrer $I-Direktive).
-// Die Vervollständigung nach {$IFDEF , {$IFNDEF , {$DEFINE , {$UNDEF und in
-// Defined( bietet die Symbole mit Herkunft an: Projekt und Compiler, dann
-// $DEFINE der Datei und ihrer Includes, dann in der Datei benutzte Namen und
-// Compiler-Symbole anderer Plattformen.
-// Hover über {$IF}, {$ELSEIF} und {$IFOPT} nennt den Wert der Bedingung und
-// ihre Teilwerte mit Herkunft (SizeOf nach Zielplattform, RTLVersion111 nach
-// Delphi-Version, Declared aus dem Index, Schalter aus der .dproj oder einem
-// lokalen {$R-} davor); {$PUSHOPT}/{$POPOPT} nennen ihr Gegenstück (#847).
-// Stammt das Symbol aus einer Include-Datei (#860), nennt der Hover dazu
-// Zielplattform und Konfiguration des Projekts: „Projekt: Win64 · Debug“.
+﻿/// <summary>Bedingte Symbole in Direktiven (#102): Hover über {$IFDEF X}, {$IFNDEF X}, {$IF Defined(X)}, {$DEFINE X}
+/// usw. nennt, ob X gesetzt ist und woher es kommt.</summary>
+/// <remarks>
+/// Bedingte Symbole in Direktiven (#102, Teil 2): Hover über {$IFDEF X},
+/// {$IFNDEF X}, {$IF Defined(X)}, {$ELSEIF Defined(X)}, {$DEFINE X} und
+/// {$UNDEF X} nennt, ob X an dieser Stelle definiert ist und woher es kommt:
+///   - Projekt bzw. Konfiguration und Plattform aus der .dproj (DefineOrigins),
+///   - Projektoptionen der IDE (Symbole ohne Eintrag in der .dproj, #615),
+///   - Compiler-Vorgabe für Plattform und Version (MSWINDOWS, WIN64, VER370 …),
+///   - {$DEFINE}/{$UNDEF} mit Datei und Zeile, auch aus Include-Dateien.
+/// Der Zustand folgt dem Präprozessor bis zur Direktive: Symbole des Projekts,
+/// dann alle wirksamen $DEFINE/$UNDEF davor (Include-Dateien zählen an der
+/// Stelle ihrer $I-Direktive).
+/// Die Vervollständigung nach {$IFDEF , {$IFNDEF , {$DEFINE , {$UNDEF und in
+/// Defined( bietet die Symbole mit Herkunft an: Projekt und Compiler, dann
+/// $DEFINE der Datei und ihrer Includes, dann in der Datei benutzte Namen und
+/// Compiler-Symbole anderer Plattformen.
+/// Hover über {$IF}, {$ELSEIF} und {$IFOPT} nennt den Wert der Bedingung und
+/// ihre Teilwerte mit Herkunft (SizeOf nach Zielplattform, RTLVersion111 nach
+/// Delphi-Version, Declared aus dem Index, Schalter aus der .dproj oder einem
+/// lokalen {$R-} davor); {$PUSHOPT}/{$POPOPT} nennen ihr Gegenstück (#847).
+/// Stammt das Symbol aus einer Include-Datei (#860), nennt der Hover dazu
+/// Zielplattform und Konfiguration des Projekts: „Projekt: Win64 · Debug“.</remarks>
+unit Lsp.ConditionalSymbols;
 
 interface
 

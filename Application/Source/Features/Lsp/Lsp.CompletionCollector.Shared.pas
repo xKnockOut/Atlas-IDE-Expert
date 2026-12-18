@@ -1,8 +1,10 @@
-﻿unit Lsp.CompletionCollector.Shared;
-
-// Gemeinsames des Sammlers der allgemeinen Vervollständigung (#3901): Strafpunkte und Höchstzahlen, bewertete
-// Einträge und der Kern TCompletionCollectorCore mit Anfrage, Kontext und Liste, den die Teil-Units brauchen.
-// Bindet weder die Fassade Lsp.CompletionCollector noch ihre Teile ein.
+﻿/// <summary>Gemeinsames des Sammlers der allgemeinen Vervollständigung (#3901): Strafpunkte, Höchstzahlen, bewertete
+/// Einträge und der Kern TCompletionCollectorCore.</summary>
+/// <remarks>
+/// Gemeinsames des Sammlers der allgemeinen Vervollständigung (#3901): Strafpunkte und Höchstzahlen, bewertete
+/// Einträge und der Kern TCompletionCollectorCore mit Anfrage, Kontext und Liste, den die Teil-Units brauchen.
+/// Bindet weder die Fassade Lsp.CompletionCollector noch ihre Teile ein.</remarks>
+unit Lsp.CompletionCollector.Shared;
 
 interface
 
@@ -49,6 +51,8 @@ type
 
   TScoredItemComparer = class(TInterfacedObject, IComparer<TScoredItem>)
   public
+    /// <summary>Höhere Punktzahl zuerst, bei Gleichstand die Reihenfolge der Gültigkeitsbereiche (Order
+    /// aufsteigend).</summary>
     function Compare(const Left, Right: TScoredItem): Integer;
   end;
 
@@ -74,6 +78,8 @@ type
     FFramework: TUnitFramework;
     FFrameworkKnown: Boolean;
   public
+    /// <summary>Leerer Sammler; Anfrage und Kontext setzt die abgeleitete Klasse. Der Destruktor gibt die Listen
+    /// frei.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Ein Eintrag AName; Quelle (FileName, SelectionRange) und Merkmale aus ASymbol, dessen Name ''
@@ -94,8 +100,11 @@ type
     /// <summary>Anfrage, Kontext am Cursor, erwarteter Typ ('' ohne) und Name der eigenen Unit, für die Teile des
     /// Sammlers.</summary>
     property Request: TCompletionRequest read FRequest;
+    /// <summary>Kontext am Cursor (was vervollständigt wird).</summary>
     property Context: TCompletionContext read FContext;
+    /// <summary>Erwarteter Typ an der Cursorstelle; '' ohne Erwartung.</summary>
     property Expected: string read FExpected;
+    /// <summary>Name der Unit, in der vervollständigt wird.</summary>
     property OwnUnit: string read FOwnUnit;
     /// <summary>Bewertete Einträge der laufenden Stufe (gleichnamige Varianten, #475).</summary>
     property Items: TList<TScoredItem> read FList;

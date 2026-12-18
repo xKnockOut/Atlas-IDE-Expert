@@ -1,9 +1,11 @@
-﻿unit Lsp.Completion.Values;
-
-// Werte in der Vervollständigung: Aufzählungen und Mengen (#448), fehlende case-Zweige (#449, #50), Muster
-// fortsetzen (#671) und „Alle Felder zuweisen“ (#491); unbekannte Namen deklariert Editing (#471). Die
-// Aufzählungstypen selbst löst Atlas.Common.Semantics.EnumTypes auf.
-// Teil der Vervollständigung (Lsp.Completion).
+﻿/// <summary>Werte in der Vervollständigung: Aufzählungen und Mengen (#448), fehlende case-Zweige (#449, #50), Muster
+/// fortsetzen (#671) und „Alle Felder zuweisen“ (#491).</summary>
+/// <remarks>
+/// Werte in der Vervollständigung: Aufzählungen und Mengen (#448), fehlende case-Zweige (#449, #50), Muster
+/// fortsetzen (#671) und „Alle Felder zuweisen“ (#491); unbekannte Namen deklariert Editing (#471). Die
+/// Aufzählungstypen selbst löst Atlas.Common.Semantics.EnumTypes auf.
+/// Teil der Vervollständigung (Lsp.Completion).</remarks>
+unit Lsp.Completion.Values;
 
 interface
 

@@ -1,7 +1,8 @@
-﻿unit Lsp.Completion.Directives;
-
-// Vervollständigung in Compilerdirektiven (#102): bedingte Symbole und Direktivennamen. Teil der
-// Vervollständigung (Lsp.Completion); die Schnellbefehle nach "/" liefert Editing als Quelle.
+﻿/// <summary>Vervollständigung in Compilerdirektiven (#102): bedingte Symbole und Direktivennamen.</summary>
+/// <remarks>
+/// Vervollständigung in Compilerdirektiven (#102): bedingte Symbole und Direktivennamen. Teil der
+/// Vervollständigung (Lsp.Completion); die Schnellbefehle nach "/" liefert Editing als Quelle.</remarks>
+unit Lsp.Completion.Directives;
 
 interface
 

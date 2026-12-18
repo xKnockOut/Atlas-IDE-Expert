@@ -1,15 +1,17 @@
-﻿unit Lsp.ExeSize;
-
-// Größe der exe nach Units für das IDE-Plugin (#559), Fenster „Größe der exe“.
-//
-// Befehl atlas.server.exeSize über workspace/executeCommand:
-//   Argumente [{"project": .dproj, .groupproj oder Ordner, "config": Konfiguration (optional, Release),
-//   "platform": Plattform (optional, Win32), "threshold": Schwelle in Bytes für kleine Units (optional, 64)}].
-//   Antwort {"entries": [{"project", "config", "platform", "state": ok, noMap, notDetailed oder unreadable,
-//   "stale", "mapFile", "total", "threshold", "groups": [{"origin", "units", "total"}], "units": [{"name", "code",
-//   "data", "bss", "tls", "total", "origin": project, library, installation oder unknown, "small", "initOnly"}]}]}.
-// Der Befehl liest die Map-Datei und schreibt nichts; ohne detaillierte Map ist das kein Fehler (state).
-// Den Host fragt der Befehl über ILspExeSize.
+﻿/// <summary>Größe der exe nach Units für das IDE-Plugin (atlas.server.exeSize, #559): Code-, Daten- und BSS-Anteile je
+/// Unit aus der Map-Datei, gruppiert nach Herkunft, für das Fenster „Größe der exe“.</summary>
+/// <remarks>
+/// Größe der exe nach Units für das IDE-Plugin (#559), Fenster „Größe der exe“.
+///
+/// Befehl atlas.server.exeSize über workspace/executeCommand:
+///   Argumente [{"project": .dproj, .groupproj oder Ordner, "config": Konfiguration (optional, Release),
+///   "platform": Plattform (optional, Win32), "threshold": Schwelle in Bytes für kleine Units (optional, 64)}].
+///   Antwort {"entries": [{"project", "config", "platform", "state": ok, noMap, notDetailed oder unreadable,
+///   "stale", "mapFile", "total", "threshold", "groups": [{"origin", "units", "total"}], "units": [{"name", "code",
+///   "data", "bss", "tls", "total", "origin": project, library, installation oder unknown, "small", "initOnly"}]}]}.
+/// Der Befehl liest die Map-Datei und schreibt nichts; ohne detaillierte Map ist das kein Fehler (state).
+/// Den Host fragt der Befehl über ILspExeSize.</remarks>
+unit Lsp.ExeSize;
 
 interface
 

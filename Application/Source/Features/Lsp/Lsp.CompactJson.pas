@@ -1,11 +1,13 @@
-﻿unit Lsp.CompactJson;
-
-// Kompakte Ablage gespeicherter JSON-Befunde (#1237). Die Projektprüfung hält
-// die Befunde aller Units; als TJSONArray kostet jeder Befund dutzende
-// Objekte (Paare, Schlüssel, Werte, Bereiche) und ein Vielfaches seines
-// Texts. Bei 900+ Units lag das im Gigabyte-Bereich. Abgelegt wird deshalb
-// der JSON-Text als UTF-8; erst beim Ausliefern entsteht wieder ein Baum, und
-// nur für die Dateien, die die Antwort tatsächlich enthält.
+﻿/// <summary>Kompakte Ablage gespeicherter JSON-Befunde (#1237): hält die Befunde der Projektprüfung als Text statt als
+/// TJSONArray mit Dutzenden Objekten je Befund.</summary>
+/// <remarks>
+/// Kompakte Ablage gespeicherter JSON-Befunde (#1237). Die Projektprüfung hält
+/// die Befunde aller Units; als TJSONArray kostet jeder Befund dutzende
+/// Objekte (Paare, Schlüssel, Werte, Bereiche) und ein Vielfaches seines
+/// Texts. Bei 900+ Units lag das im Gigabyte-Bereich. Abgelegt wird deshalb
+/// der JSON-Text als UTF-8; erst beim Ausliefern entsteht wieder ein Baum, und
+/// nur für die Dateien, die die Antwort tatsächlich enthält.</remarks>
+unit Lsp.CompactJson;
 
 interface
 
