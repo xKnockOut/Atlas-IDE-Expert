@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Ownership.CreateWithoutAssignment;
-
-// Regel create-without-assignment aus Rules.Builtin.Ownership (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel create-without-assignment: Objekt erzeugt und sofort verloren.</summary>
+/// <remarks>
+/// Regel create-without-assignment aus Rules.Builtin.Ownership (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Ownership.CreateWithoutAssignment;
 
 interface
 
@@ -11,7 +13,9 @@ uses
 type
   TCreateWithoutAssignmentRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Folgt AName der Namensregel für Typen (TName, EName)?</summary>
     class function LooksLikeType(const AName: string): Boolean; static;

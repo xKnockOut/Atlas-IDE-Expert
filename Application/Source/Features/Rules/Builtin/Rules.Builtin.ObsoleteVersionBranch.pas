@@ -1,11 +1,15 @@
-﻿unit Rules.Builtin.ObsoleteVersionBranch;
-
-// Veraltete Versionszweige (obsolete-version-branch, #574): {$IF CompilerVersion < 20}, {$IFDEF UNICODE} oder
-// {$IFDEF VER150}, deren Bedingung für alle unterstützten Delphi-Versionen denselben Wert hat. Unterstützt ist alles ab
-// versions.minimum (sonst minDelphiVersion, sonst Delphi 12). Die Regel meldet die öffnende Direktive und bietet an,
-// den Zweig aufzulösen: Direktiven und der nie gewählte Teil verschwinden, der gewählte bleibt ohne Direktive stehen.
-// Die Rechnung (Compilerversionen, unbekannte Symbole mit beiden Werten) steht in TVersionBranches; die Übersicht über
-// alle Dateien des Projekts mit einer Vorschau je Datei liefert der Befehl atlas.server.obsoleteBranches.
+﻿/// <summary>Regel obsolete-version-branch: Versionszweig, dessen Bedingung für alle unterstützten Delphi
+/// feststeht.</summary>
+/// <remarks>
+/// Veraltete Versionszweige (obsolete-version-branch, #574): {$IF CompilerVersion &lt; 20}, {$IFDEF UNICODE} oder
+/// {$IFDEF VER150}, deren Bedingung für alle unterstützten Delphi-Versionen denselben Wert hat. Unterstützt ist alles
+/// ab
+/// versions.minimum (sonst minDelphiVersion, sonst Delphi 12). Die Regel meldet die öffnende Direktive und bietet an,
+/// den Zweig aufzulösen: Direktiven und der nie gewählte Teil verschwinden, der gewählte bleibt ohne Direktive stehen.
+/// Die Rechnung (Compilerversionen, unbekannte Symbole mit beiden Werten) steht in TVersionBranches; die Übersicht über
+/// alle Dateien des Projekts mit einer Vorschau je Datei liefert der Befehl atlas.server.obsoleteBranches.
+/// </remarks>
+unit Rules.Builtin.ObsoleteVersionBranch;
 
 interface
 
@@ -19,7 +23,9 @@ const
 type
   TObsoleteVersionBranchRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

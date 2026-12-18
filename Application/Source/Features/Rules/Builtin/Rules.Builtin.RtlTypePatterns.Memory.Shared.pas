@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.RtlTypePatterns.Memory.Shared;
-
-// Gemeinsame Teile der Regeln aus Rules.Builtin.RtlTypePatterns.Memory (#3096).
+﻿/// <summary>Gemeinsame Teile der Regeln für Speicher und Lebensdauer verwalteter Typen.</summary>
+/// <remarks>
+/// Gemeinsame Teile der Regeln aus Rules.Builtin.RtlTypePatterns.Memory (#3096).
+/// </remarks>
+unit Rules.Builtin.RtlTypePatterns.Memory.Shared;
 
 interface
 

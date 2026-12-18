@@ -1,40 +1,42 @@
-﻿unit Rules.Builtin.PublicMembers;
-
-// Regel unused-public-member (#1102, Gruppe „Stil und Metriken“): eine
-// public- oder published-Methode, -Konstante oder -Property (auf Wunsch auch
-// protected und Felder) bzw. eine Routine, Konstante, ein Typ oder eine
-// globale Variable aus dem interface-Teil (Option unitKinds, Typen und
-// Variablen seit #64), die in der ganzen Projektgruppe nirgends verwendet
-// wird. Erweitert unused-private-member (#1020) über die Grenze der Unit.
-//
-// Bei Typen zählen Vorkommen in der eigenen Deklaration und in den Rümpfen
-// der eigenen Methoden (samt Methodenkopf TTyp.Name) nicht; ein Typ, den eine
-// Datei des Suchbereichs registriert (RegisterComponents …), gilt als
-// verwendet. Für Attributklassen (XyzAttribute) zählt auch die Kurzform [Xyz].
-// Zu keepAttributes und keepPatterns kommen deadCode.keepAttributes und
-// deadCode.keepPatterns aus den Einstellungen (#64).
-//
-// Ablauf je Kandidat:
-// - Ausnahmen über den Dienst „gilt als verwendet“ (Semantics.ConsideredUsed).
-// - Dateien im Suchbereich (Projekt bzw. Projektgruppe, IProjectGroupFiles):
-//   Nur Dateien, in denen der Name als Bezeichner vorkommt (Verwendungen im
-//   Index, #492), werden geparst; jedes Vorkommen außer Deklarationen und dem
-//   eigenen Rumpf wird über die Namensauflösung geprüft. Löst es nicht sicher
-//   auf, zählt es als Verwendung.
-// - Formulardateien (Ereignis-Handler, Properties) und, mit
-//   stringLiteralsCountAsUse, String-Literale mit genau dem Namen (RTTI).
-// - published-Mitglieder gelten als verwendet, solange eine Formulardatei des
-//   Suchbereichs nicht lesbar ist, und für Klassen, die eine Datei des
-//   Suchbereichs in RegisterComponents, RegisterClass oder RegisterClasses
-//   nennt (Streaming und Objektinspektor erreichen sie über RTTI).
-// - Verwendungen nur in Testprojekten zählen mit testsCountAsUse = false nicht;
-//   die Meldung nennt dann das Testprojekt.
-//
-// Die Regel schweigt, solange die Projekte nicht vollständig indiziert sind,
-// eine Datei mit dem Namen nicht lesbar ist, die Unit Include-Dateien einbindet
-// oder ein Projekt der Unit eine Art hat, die nicht in projectKinds steht
-// (Vorgabe: nur Anwendungen; Packages und DLLs haben Nutzer außerhalb der
-// Gruppe).
+﻿/// <summary>Regel unused-public-member: öffentliches Mitglied wird im Projekt nie verwendet.</summary>
+/// <remarks>
+/// Regel unused-public-member (#1102, Gruppe „Stil und Metriken“): eine
+/// public- oder published-Methode, -Konstante oder -Property (auf Wunsch auch
+/// protected und Felder) bzw. eine Routine, Konstante, ein Typ oder eine
+/// globale Variable aus dem interface-Teil (Option unitKinds, Typen und
+/// Variablen seit #64), die in der ganzen Projektgruppe nirgends verwendet
+/// wird. Erweitert unused-private-member (#1020) über die Grenze der Unit.
+///
+/// Bei Typen zählen Vorkommen in der eigenen Deklaration und in den Rümpfen
+/// der eigenen Methoden (samt Methodenkopf TTyp.Name) nicht; ein Typ, den eine
+/// Datei des Suchbereichs registriert (RegisterComponents …), gilt als
+/// verwendet. Für Attributklassen (XyzAttribute) zählt auch die Kurzform [Xyz].
+/// Zu keepAttributes und keepPatterns kommen deadCode.keepAttributes und
+/// deadCode.keepPatterns aus den Einstellungen (#64).
+///
+/// Ablauf je Kandidat:
+/// - Ausnahmen über den Dienst „gilt als verwendet“ (Semantics.ConsideredUsed).
+/// - Dateien im Suchbereich (Projekt bzw. Projektgruppe, IProjectGroupFiles):
+///   Nur Dateien, in denen der Name als Bezeichner vorkommt (Verwendungen im
+///   Index, #492), werden geparst; jedes Vorkommen außer Deklarationen und dem
+///   eigenen Rumpf wird über die Namensauflösung geprüft. Löst es nicht sicher
+///   auf, zählt es als Verwendung.
+/// - Formulardateien (Ereignis-Handler, Properties) und, mit
+///   stringLiteralsCountAsUse, String-Literale mit genau dem Namen (RTTI).
+/// - published-Mitglieder gelten als verwendet, solange eine Formulardatei des
+///   Suchbereichs nicht lesbar ist, und für Klassen, die eine Datei des
+///   Suchbereichs in RegisterComponents, RegisterClass oder RegisterClasses
+///   nennt (Streaming und Objektinspektor erreichen sie über RTTI).
+/// - Verwendungen nur in Testprojekten zählen mit testsCountAsUse = false nicht;
+///   die Meldung nennt dann das Testprojekt.
+///
+/// Die Regel schweigt, solange die Projekte nicht vollständig indiziert sind,
+/// eine Datei mit dem Namen nicht lesbar ist, die Unit Include-Dateien einbindet
+/// oder ein Projekt der Unit eine Art hat, die nicht in projectKinds steht
+/// (Vorgabe: nur Anwendungen; Packages und DLLs haben Nutzer außerhalb der
+/// Gruppe).
+/// </remarks>
+unit Rules.Builtin.PublicMembers;
 
 interface
 
@@ -48,12 +50,15 @@ const
 type
   TUnusedPublicMemberRule = class(TInterfacedObject, IRule, IRuleCrossFile)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Liest die übrigen Dateien des Projekts, sobald sie prüfen kann.</summary>
     function ReadsOtherFiles(const AContext: TRuleContext): Boolean;
   end;
 
+/// <summary>Trägt die Regel TUnusedPublicMemberRule in ARegistry ein.</summary>
 procedure RegisterPublicMemberRules(const ARegistry: TRuleRegistry);
 
 implementation

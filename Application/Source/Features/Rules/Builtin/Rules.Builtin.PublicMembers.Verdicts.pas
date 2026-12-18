@@ -1,21 +1,23 @@
-﻿unit Rules.Builtin.PublicMembers.Verdicts;
-
-// Was unused-public-member außerhalb der geprüften Datei findet, über Prüfläufe hinweg (#1102): Ob ein Mitglied in
-// den anderen Dateien der Projektgruppe, in Formularen oder String-Literalen verwendet wird, welche Klassen dort
-// registriert werden und ob alle Formulare lesbar sind. Die Regel liest dafür bei jeder Prüfung alle Dateien mit
-// dem Namen, parst sie und löst jedes Vorkommen auf; das war im Diagnoselog der größte Teil der Prüfzeit einer Unit
-// (gemessen am Repository selbst: 72 % aller Regelzeit), nach jedem Tastendruck von vorn.
-//
-// Die Antworten liegen im Gedächtnis der Prüfregeln (ICheckMemory) je geprüfter Datei, zusammen mit einem
-// Fingerabdruck dessen, wovon sie abhängen:
-// - die Dateien und Formulare des Suchbereichs samt Testprojekt-Zuordnung,
-// - der Stand jeder anderen Datei im Index (Hash des Inhalts, sonst Zeitstempel). Der Index übernimmt auch den
-//   ungespeicherten Stand geöffneter Dateien (Tipp-Pause, #492); Formulardateien ändern sich mit ihrer Unit,
-// - der interface-Teil der geprüften Datei, wie ihn der Index sieht: Die Namensauflösung in den anderen Dateien
-//   sieht nur ihn. Wer im implementation-Teil tippt, ändert den Fingerabdruck nicht,
-// - die Optionen der Regel.
-// Ändert sich etwas davon, rechnet die Regel alles neu. Steht eine Datei ohne Hash und Zeitstempel im Index (Tests
-// ohne Baustufe), merkt sie nichts.
+﻿/// <summary>Was unused-public-member außerhalb der geprüften Datei findet, über Prüfläufe hinweg gemerkt.</summary>
+/// <remarks>
+/// Was unused-public-member außerhalb der geprüften Datei findet, über Prüfläufe hinweg (#1102): Ob ein Mitglied in
+/// den anderen Dateien der Projektgruppe, in Formularen oder String-Literalen verwendet wird, welche Klassen dort
+/// registriert werden und ob alle Formulare lesbar sind. Die Regel liest dafür bei jeder Prüfung alle Dateien mit
+/// dem Namen, parst sie und löst jedes Vorkommen auf; das war im Diagnoselog der größte Teil der Prüfzeit einer Unit
+/// (gemessen am Repository selbst: 72 % aller Regelzeit), nach jedem Tastendruck von vorn.
+///
+/// Die Antworten liegen im Gedächtnis der Prüfregeln (ICheckMemory) je geprüfter Datei, zusammen mit einem
+/// Fingerabdruck dessen, wovon sie abhängen:
+/// - die Dateien und Formulare des Suchbereichs samt Testprojekt-Zuordnung,
+/// - der Stand jeder anderen Datei im Index (Hash des Inhalts, sonst Zeitstempel). Der Index übernimmt auch den
+///   ungespeicherten Stand geöffneter Dateien (Tipp-Pause, #492); Formulardateien ändern sich mit ihrer Unit,
+/// - der interface-Teil der geprüften Datei, wie ihn der Index sieht: Die Namensauflösung in den anderen Dateien
+///   sieht nur ihn. Wer im implementation-Teil tippt, ändert den Fingerabdruck nicht,
+/// - die Optionen der Regel.
+/// Ändert sich etwas davon, rechnet die Regel alles neu. Steht eine Datei ohne Hash und Zeitstempel im Index (Tests
+/// ohne Baustufe), merkt sie nichts.
+/// </remarks>
+unit Rules.Builtin.PublicMembers.Verdicts;
 
 interface
 
@@ -34,6 +36,7 @@ type
     Usage: TPublicMemberUsage;
     /// <summary>Name des ersten Testprojekts bei OnlyTests.</summary>
     TestProject: string;
+    /// <summary>Urteil AUsage; ATestProject nennt bei OnlyTests das erste Testprojekt.</summary>
     class function Create(AUsage: TPublicMemberUsage; const ATestProject: string): TPublicMemberVerdict; static;
   end;
 
@@ -44,14 +47,18 @@ type
     FRegistered: TDictionary<string, Boolean>;
     FFormsState: Integer;
   public
+    /// <summary>Leerer Speicher.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Schlüssel eines Mitglieds: Art, Container, Name und Parametertypen (Überladungen einzeln).</summary>
     class function KeyOf(const ASymbol: TIndexSymbol): string; static;
+    /// <summary>Gemerktes Urteil zum Symbol ASymbol; False, wenn es noch keins gibt.</summary>
     function TryUsage(const ASymbol: TIndexSymbol; out AVerdict: TPublicMemberVerdict): Boolean;
+    /// <summary>Merkt das Urteil AVerdict zum Symbol ASymbol.</summary>
     procedure AddUsage(const ASymbol: TIndexSymbol; const AVerdict: TPublicMemberVerdict);
     /// <summary>Registriert eine andere Datei die Klasse AShort (Kurzname)?</summary>
     function TryRegistered(const AShort: string; out ARegistered: Boolean): Boolean;
+    /// <summary>Merkt, ob der Kurzname AShort registriert ist.</summary>
     procedure AddRegistered(const AShort: string; ARegistered: Boolean);
     /// <summary>0 = noch nicht geprüft, 1 = alle Formulardateien lesbar, 2 = mindestens eine nicht.</summary>
     property FormsState: Integer read FFormsState write FFormsState;
@@ -65,8 +72,11 @@ type
     FParts: Int64;
     FCacheable: Boolean;
   public
+    /// <summary>Leerer Abdruck (FNV-1a-Startwert).</summary>
     class function Start: TPublicMemberFingerprint; static;
+    /// <summary>Nimmt den Text APart mit Trenner in den Abdruck auf.</summary>
     procedure Add(const APart: string); overload;
+    /// <summary>Nimmt die Zahl AValue in den Abdruck auf.</summary>
     procedure Add(AValue: Int64); overload;
     /// <summary>Stand der Datei AFileName im Index: Hash des Inhalts, sonst Zeitstempel; '?' für Dateien ohne
     /// Eintrag. Ohne beides ist nicht zu erkennen, ob sie sich ändert: Dann merkt die Regel nichts.</summary>

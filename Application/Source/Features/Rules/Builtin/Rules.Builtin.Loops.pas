@@ -1,31 +1,34 @@
-﻿unit Rules.Builtin.Loops;
-
-// Regeln für Zählschleifen (#909, Gruppe Compiler vorab):
-//   for-variable-misuse
-//                     Die Variable einer for-Schleife wird im Rumpf zugewiesen
-//                     oder mit Inc/Dec verändert (#1009, wie E2081), als
-//                     var- bzw. out-Parameter an eine Routine dieser Datei
-//                     übergeben (wie W1015) oder ist keine einfache lokale
-//                     Variable: Feld der eigenen Klasse oder lokale Variable der
-//                     umgebenden Routine (wie E1019), globale Variable der
-//                     Unit (wie W1019). Parameter, unbekannte Namen und Schleifen in
-//                     with-Anweisungen bleiben still, ebenso anonyme Methoden
-//                     im Rumpf und Routinen mit Parserfehlern.
-//                     Korrekturen: auf eine while-Schleife umstellen (nicht
-//                     bei Continue im Rumpf) bzw. "for var" verwenden, wenn die
-//                     Routine den Namen sonst nicht benutzt.
-//   for-variable-after-loop
-//                     Nach einer for-Schleife ist die Variable undefiniert,
-//                     wenn die Schleife ohne Break endet (#1010, wie W1037).
-//                     Vom normalen Ausgang der Schleife (Bedingungsknoten im
-//                     Kontrollflussgraphen, Semantics.ControlFlow) folgt die
-//                     Regel den Wegen bis zu einer Zuweisung; liest ein Knoten
-//                     die Variable vorher sicher, meldet sie die Stelle. Eine
-//                     unsichere Änderung (var-Argument, with, anonyme Methode)
-//                     beendet den Weg ohne Meldung; Wege nur über mögliche
-//                     Ausnahmen zählen nicht. Nur lokale Variablen der Routine,
-//                     nicht for var. Korrektur wie oben: auf while umstellen,
-//                     dann hat die Variable nach der Schleife einen Wert.
+﻿/// <summary>Regeln für Zählschleifen: Schleifenvariable verändert, nicht lokal oder nach der Schleife
+/// gelesen.</summary>
+/// <remarks>
+/// Regeln für Zählschleifen (#909, Gruppe Compiler vorab):
+///   for-variable-misuse
+///                     Die Variable einer for-Schleife wird im Rumpf zugewiesen
+///                     oder mit Inc/Dec verändert (#1009, wie E2081), als
+///                     var- bzw. out-Parameter an eine Routine dieser Datei
+///                     übergeben (wie W1015) oder ist keine einfache lokale
+///                     Variable: Feld der eigenen Klasse oder lokale Variable der
+///                     umgebenden Routine (wie E1019), globale Variable der
+///                     Unit (wie W1019). Parameter, unbekannte Namen und Schleifen in
+///                     with-Anweisungen bleiben still, ebenso anonyme Methoden
+///                     im Rumpf und Routinen mit Parserfehlern.
+///                     Korrekturen: auf eine while-Schleife umstellen (nicht
+///                     bei Continue im Rumpf) bzw. "for var" verwenden, wenn die
+///                     Routine den Namen sonst nicht benutzt.
+///   for-variable-after-loop
+///                     Nach einer for-Schleife ist die Variable undefiniert,
+///                     wenn die Schleife ohne Break endet (#1010, wie W1037).
+///                     Vom normalen Ausgang der Schleife (Bedingungsknoten im
+///                     Kontrollflussgraphen, Semantics.ControlFlow) folgt die
+///                     Regel den Wegen bis zu einer Zuweisung; liest ein Knoten
+///                     die Variable vorher sicher, meldet sie die Stelle. Eine
+///                     unsichere Änderung (var-Argument, with, anonyme Methode)
+///                     beendet den Weg ohne Meldung; Wege nur über mögliche
+///                     Ausnahmen zählen nicht. Nur lokale Variablen der Routine,
+///                     nicht for var. Korrektur wie oben: auf while umstellen,
+///                     dann hat die Variable nach der Schleife einen Wert.
+/// </remarks>
+unit Rules.Builtin.Loops;
 
 interface
 
@@ -40,16 +43,21 @@ const
 type
   TForVariableMisuseRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TForVariableAfterLoopRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die Regeln TForVariableMisuseRule und TForVariableAfterLoopRule in ARegistry ein.</summary>
 procedure RegisterLoopRules(const ARegistry: TRuleRegistry);
 
 implementation

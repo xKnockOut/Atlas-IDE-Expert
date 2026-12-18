@@ -1,14 +1,18 @@
-﻿unit Rules.Builtin.Lists.EqualsCount;
-
-// Regel index-equals-count (#3386, Gruppe Fehler finden, Fehler): Der Index ist genau X.Count, Length(X) oder eins davon
-// plus eine Konstante K >= 0, und X ist dasselbe Objekt, das indiziert wird: Bei nullbasierten Listen und Arrays liegt
-// der Zugriff immer hinter dem Ende, ganz ohne Datenfluss (EListError bzw. ERangeError).
-//   Gemeldet werden X[...], X.Items[...], X.Strings[...], X.Objects[...], X.Names[...] und X.ValueFromIndex[...] sowie die
-//   Methoden Delete, Exchange und Move von TStrings und TList. Der Typ von X muss sicher TStrings, TList, TList<T>
-//   oder eine verwandte Liste der RTL bzw. ein dynamisches Array sein; Strings nur mit {$ZEROBASEDSTRINGS ON}. Still
-//   bei unbekanntem Typ, eigenen Klassen (auch mit eigener Default-Property), anderem Objekt im Index (A[B.Count]) und
-//   bei Insert(Count, ...), das erlaubt ist.
-//   Korrektur (sicher, nur bei K = 0): "- 1" ergänzen, bei Arrays High(X).
+﻿/// <summary>Regel index-equals-count: Index gleich Count oder Length.</summary>
+/// <remarks>
+/// Regel index-equals-count (#3386, Gruppe Fehler finden, Fehler): Der Index ist genau X.Count, Length(X) oder eins
+/// davon
+/// plus eine Konstante K >= 0, und X ist dasselbe Objekt, das indiziert wird: Bei nullbasierten Listen und Arrays liegt
+/// der Zugriff immer hinter dem Ende, ganz ohne Datenfluss (EListError bzw. ERangeError).
+///   Gemeldet werden X[...], X.Items[...], X.Strings[...], X.Objects[...], X.Names[...] und X.ValueFromIndex[...]
+///   sowie die
+///   Methoden Delete, Exchange und Move von TStrings und TList. Der Typ von X muss sicher TStrings, TList, TList&lt;T>
+///   oder eine verwandte Liste der RTL bzw. ein dynamisches Array sein; Strings nur mit {$ZEROBASEDSTRINGS ON}. Still
+///   bei unbekanntem Typ, eigenen Klassen (auch mit eigener Default-Property), anderem Objekt im Index (A[B.Count]) und
+///   bei Insert(Count, ...), das erlaubt ist.
+///   Korrektur (sicher, nur bei K = 0): "- 1" ergänzen, bei Arrays High(X).
+/// </remarks>
+unit Rules.Builtin.Lists.EqualsCount;
 
 interface
 
@@ -22,7 +26,9 @@ const
 type
   TIndexEqualsCountRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

@@ -1,48 +1,50 @@
-﻿unit Rules.Builtin.Naming;
-
-// Namenskonvention (#1111):
-//   naming-prefix  Name ohne das Präfix seiner Art (Gruppe Stil, Hinweis)
-//
-// Arten und Standardpräfixe: lokale Variable (auch Inline-var und for var) m,
-// Feld (auch class var) F, Parameter A, Konstante (const, auch lokal, in
-// Klassen und Inline-const; resourcestring nicht) c. Hinter einem Präfix, das
-// auf einen Buchstaben endet, muss ein Großbuchstabe oder eine Ziffer folgen
-// (mIndex, nicht menu). Globale Variablen prüft die Regel nicht.
-//
-// Herkunft der Präfixe je Art: Option in atlas.json ("local", "field",
-// "parameter", "constant"), sonst die Projektdatei .atlas (naming, über den
-// Projektkontext der IDE), sonst der Standard. Ein leerer Wert schaltet die
-// Art ab. Die Regel ist experimentell: Sie läuft nur, wenn atlas.json sie
-// einschaltet; ohne eingestellte Konvention bleibt sie still.
-//
-// Ausnahmen: Schleifenzähler aus einem Buchstaben (I, J, K), Parameter
-// Sender, Self und Result, Namen nach "ignore" (Muster mit * und ?),
-// öffentliche Felder (public, published und Felder eines Records vor seinem
-// ersten Sichtbarkeitsabschnitt: Das F gilt nach Delphi-Konvention nur für
-// Felder hinter Properties, nicht für TPoint.X), Felder vor dem ersten
-// Sichtbarkeitsabschnitt eines Formulars, Frames oder Datenmoduls
-// (Komponenten), Parameter von Methoden
-// mit override oder message, von published-Methoden, von Ereignis-Handlern
-// (ein Parameter heißt Sender oder der Code weist die Methode einer Property
-// OnXyz zu: FEvents.OnEditorPaintLine := PaintLine) und von Methoden, die eine
-// Interface-Methode erfüllen: Sie behalten die Namen ihrer Vorlage. In einer
-// Parameterliste mit einem Parameter, der genau wie das Präfix heißt
-// (Vergleicher function(const A, B: T)), gelten Namen aus einem Buchstaben als
-// Paar und werden nicht gemeldet. Bleibt offen, ob eine
-// Methode ein Interface erfüllt (Interface weder in der Datei noch im Index),
-// schweigt die Regel für ihre Parameter.
-//
-// Parameter werden an der Deklaration gemeldet (Klasse, interface-Abschnitt,
-// forward), nicht noch einmal an der Implementierung.
-//
-// Korrektur „In mIndex umbenennen“: alle Vorkommen in der Routine bzw. dem
-// Block ab der Inline-Deklaration, bei Parametern auch Deklaration und
-// Implementierung, bei privaten Feldern und Klassenkonstanten Klasse und
-// Methoden der Klasse (auch Self.Name, also read/write der Properties), bei
-// Konstanten der implementation die ganze Unit. Keine Korrektur, wenn der neue
-// Name in der Datei schon vorkommt, der Bereich with enthält, eine
-// verschachtelte Routine den Namen neu deklariert oder der Name außerhalb der
-// Datei sichtbar ist (geschützte Felder, Konstanten im interface-Abschnitt).
+﻿/// <summary>Regel naming-prefix: Name ohne das Präfix seiner Art.</summary>
+/// <remarks>
+/// Namenskonvention (#1111):
+///   naming-prefix  Name ohne das Präfix seiner Art (Gruppe Stil, Hinweis)
+///
+/// Arten und Standardpräfixe: lokale Variable (auch Inline-var und for var) m,
+/// Feld (auch class var) F, Parameter A, Konstante (const, auch lokal, in
+/// Klassen und Inline-const; resourcestring nicht) c. Hinter einem Präfix, das
+/// auf einen Buchstaben endet, muss ein Großbuchstabe oder eine Ziffer folgen
+/// (mIndex, nicht menu). Globale Variablen prüft die Regel nicht.
+///
+/// Herkunft der Präfixe je Art: Option in atlas.json ("local", "field",
+/// "parameter", "constant"), sonst die Projektdatei .atlas (naming, über den
+/// Projektkontext der IDE), sonst der Standard. Ein leerer Wert schaltet die
+/// Art ab. Die Regel ist experimentell: Sie läuft nur, wenn atlas.json sie
+/// einschaltet; ohne eingestellte Konvention bleibt sie still.
+///
+/// Ausnahmen: Schleifenzähler aus einem Buchstaben (I, J, K), Parameter
+/// Sender, Self und Result, Namen nach "ignore" (Muster mit * und ?),
+/// öffentliche Felder (public, published und Felder eines Records vor seinem
+/// ersten Sichtbarkeitsabschnitt: Das F gilt nach Delphi-Konvention nur für
+/// Felder hinter Properties, nicht für TPoint.X), Felder vor dem ersten
+/// Sichtbarkeitsabschnitt eines Formulars, Frames oder Datenmoduls
+/// (Komponenten), Parameter von Methoden
+/// mit override oder message, von published-Methoden, von Ereignis-Handlern
+/// (ein Parameter heißt Sender oder der Code weist die Methode einer Property
+/// OnXyz zu: FEvents.OnEditorPaintLine := PaintLine) und von Methoden, die eine
+/// Interface-Methode erfüllen: Sie behalten die Namen ihrer Vorlage. In einer
+/// Parameterliste mit einem Parameter, der genau wie das Präfix heißt
+/// (Vergleicher function(const A, B: T)), gelten Namen aus einem Buchstaben als
+/// Paar und werden nicht gemeldet. Bleibt offen, ob eine
+/// Methode ein Interface erfüllt (Interface weder in der Datei noch im Index),
+/// schweigt die Regel für ihre Parameter.
+///
+/// Parameter werden an der Deklaration gemeldet (Klasse, interface-Abschnitt,
+/// forward), nicht noch einmal an der Implementierung.
+///
+/// Korrektur „In mIndex umbenennen“: alle Vorkommen in der Routine bzw. dem
+/// Block ab der Inline-Deklaration, bei Parametern auch Deklaration und
+/// Implementierung, bei privaten Feldern und Klassenkonstanten Klasse und
+/// Methoden der Klasse (auch Self.Name, also read/write der Properties), bei
+/// Konstanten der implementation die ganze Unit. Keine Korrektur, wenn der neue
+/// Name in der Datei schon vorkommt, der Bereich with enthält, eine
+/// verschachtelte Routine den Namen neu deklariert oder der Name außerhalb der
+/// Datei sichtbar ist (geschützte Felder, Konstanten im interface-Abschnitt).
+/// </remarks>
+unit Rules.Builtin.Naming;
 
 interface
 
@@ -75,7 +77,9 @@ type
   public const
     cRuleId = cNamingPrefixRuleId;
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Korrekturen und Refactorings bilden neue Namen mit den Präfixen dieser Regel.</summary>
     function NewNames(const AContext: TRuleContext): TPascalNamePrefixes;
@@ -88,6 +92,7 @@ const
 /// läuft (AContext.NewNames), sonst die Vorgabe der Projektdatei, wenn sie eines setzt, sonst ADefault.</summary>
 function NamingPrefixFor(const AContext: TRuleContext; AKind: TProjectNamingKind; const ADefault: string): string;
 
+/// <summary>Trägt die Regel TNamingPrefixRule in ARegistry ein.</summary>
 procedure RegisterNamingRules(const ARegistry: TRuleRegistry);
 
 implementation

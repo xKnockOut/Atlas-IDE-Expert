@@ -1,16 +1,19 @@
-﻿unit Rules.Builtin.Platform;
-
-// Regeln für Annahmen über die Laufzeitumgebung (#909):
-//   ui-call-in-console-or-service  ShowMessage, MessageDlg, InputBox usw. in einem Konsolenprogramm, einem
-//                                  Windows-Dienst oder einer DLL ohne Formulare (#1060)
-//   load-without-encoding          TStrings.LoadFromFile/SaveToFile und TFile.ReadAllText ohne Kodierung:
-//                                  ohne BOM gilt die ANSI-Codepage des Rechners (#1061)
-//   registry-hklm-write            TRegistry mit RootKey HKEY_LOCAL_MACHINE und schreibendem Zugriff (#1062)
-//   now-for-elapsed-time           Laufzeit mit Now gemessen statt mit TStopwatch (#1063)
-//   stream-read-at-end             Strom nach dem Schreiben ab dem Ende gelesen (#3918, eigene Unit
-//                                  Rules.Builtin.Platform.StreamReadAtEnd)
-// Die Anwendungsart liefert TRuleContext.Application (TProjectFacts.ApplicationKind); eine Unit mit
-// einer Klasse, die von TService erbt, gilt auch ohne Projekt als Dienst.
+﻿/// <summary>Regeln für Annahmen über die Laufzeitumgebung: Dialoge in Diensten, Kodierung, Zeitmessung,
+/// Registry.</summary>
+/// <remarks>
+/// Regeln für Annahmen über die Laufzeitumgebung (#909):
+///   ui-call-in-console-or-service  ShowMessage, MessageDlg, InputBox usw. in einem Konsolenprogramm, einem
+///                                  Windows-Dienst oder einer DLL ohne Formulare (#1060)
+///   load-without-encoding          TStrings.LoadFromFile/SaveToFile und TFile.ReadAllText ohne Kodierung:
+///                                  ohne BOM gilt die ANSI-Codepage des Rechners (#1061)
+///   registry-hklm-write            TRegistry mit RootKey HKEY_LOCAL_MACHINE und schreibendem Zugriff (#1062)
+///   now-for-elapsed-time           Laufzeit mit Now gemessen statt mit TStopwatch (#1063)
+///   stream-read-at-end             Strom nach dem Schreiben ab dem Ende gelesen (#3918, eigene Unit
+///                                  Rules.Builtin.Platform.StreamReadAtEnd)
+/// Die Anwendungsart liefert TRuleContext.Application (TProjectFacts.ApplicationKind); eine Unit mit
+/// einer Klasse, die von TService erbt, gilt auch ohne Projekt als Dienst.
+/// </remarks>
+unit Rules.Builtin.Platform;
 
 interface
 
@@ -27,7 +30,9 @@ const
 type
   TUiCallInConsoleOrServiceRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
@@ -38,19 +43,25 @@ type
     cEncodings: array[0..6] of string = ('UTF8', 'Unicode', 'BigEndianUnicode', 'ANSI', 'ASCII', 'UTF7',
       'Default');
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TRegistryHklmWriteRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TNowForElapsedTimeRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

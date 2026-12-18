@@ -1,12 +1,14 @@
-﻿unit Rules.Builtin.Platform.StreamReadAtEnd;
-
-// Regel stream-read-at-end (#3918): Nach Write, WriteString, WriteBuffer, WriteData, CopyFrom oder SaveToStream
-// steht ein Strom am Ende. Liest derselbe Rumpf ihn danach (LoadFromStream, Read…, CopyFrom(Strom, Anzahl),
-// TStreamReader.Create, TBinaryReader.Create), ohne ihn vorher zurückzusetzen (Position := …, Size := …, Seek,
-// Clear, SetSize(0), neue Belegung, Übergabe an fremden Code), liest der Aufruf nichts. Gemeldet wird nur, wenn
-// Schreiben und Lesen im selben Zweig stehen; ein Rücksetzen in irgendeinem Zweig dazwischen gilt. Still, wenn der
-// Rumpf die Position des Stroms liest (gemerkte Position). CopyFrom(Strom, 0) setzt den Strom selbst auf den
-// Anfang und gilt als Rücksetzen. Angemeldet wird die Regel in Rules.Builtin.Platform.
+﻿/// <summary>Regel stream-read-at-end: Strom ab dem Ende gelesen.</summary>
+/// <remarks>
+/// Regel stream-read-at-end (#3918): Nach Write, WriteString, WriteBuffer, WriteData, CopyFrom oder SaveToStream
+/// steht ein Strom am Ende. Liest derselbe Rumpf ihn danach (LoadFromStream, Read…, CopyFrom(Strom, Anzahl),
+/// TStreamReader.Create, TBinaryReader.Create), ohne ihn vorher zurückzusetzen (Position := …, Size := …, Seek,
+/// Clear, SetSize(0), neue Belegung, Übergabe an fremden Code), liest der Aufruf nichts. Gemeldet wird nur, wenn
+/// Schreiben und Lesen im selben Zweig stehen; ein Rücksetzen in irgendeinem Zweig dazwischen gilt. Still, wenn der
+/// Rumpf die Position des Stroms liest (gemerkte Position). CopyFrom(Strom, 0) setzt den Strom selbst auf den
+/// Anfang und gilt als Rücksetzen. Angemeldet wird die Regel in Rules.Builtin.Platform.
+/// </remarks>
+unit Rules.Builtin.Platform.StreamReadAtEnd;
 
 interface
 
@@ -19,7 +21,9 @@ const
 type
   TStreamReadAtEndRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

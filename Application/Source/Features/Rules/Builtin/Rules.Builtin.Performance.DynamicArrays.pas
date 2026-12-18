@@ -1,7 +1,9 @@
-﻿unit Rules.Builtin.Performance.DynamicArrays;
-
-// Erkennt dynamische Arrays für setlength-in-loop und managed-param-without-const: array of X, TArray<X>, bekannte
-// Array-Typen der RTL und Typen der Datei, die so deklariert sind.
+﻿/// <summary>Erkennt dynamische Arrays für setlength-in-loop und managed-param-without-const.</summary>
+/// <remarks>
+/// Erkennt dynamische Arrays für setlength-in-loop und managed-param-without-const: array of X, TArray&lt;X>, bekannte
+/// Array-Typen der RTL und Typen der Datei, die so deklariert sind.
+/// </remarks>
+unit Rules.Builtin.Performance.DynamicArrays;
 
 interface
 

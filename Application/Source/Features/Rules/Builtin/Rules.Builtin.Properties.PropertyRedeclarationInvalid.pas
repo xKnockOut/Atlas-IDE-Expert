@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Properties.PropertyRedeclarationInvalid;
-
-// Regel property-redeclaration-invalid aus Rules.Builtin.Properties (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel property-redeclaration-invalid: neu deklarierte Property fehlt im Vorfahren.</summary>
+/// <remarks>
+/// Regel property-redeclaration-invalid aus Rules.Builtin.Properties (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Properties.PropertyRedeclarationInvalid;
 
 interface
 
@@ -14,7 +16,9 @@ const
 type
   TPropertyRedeclarationInvalidRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

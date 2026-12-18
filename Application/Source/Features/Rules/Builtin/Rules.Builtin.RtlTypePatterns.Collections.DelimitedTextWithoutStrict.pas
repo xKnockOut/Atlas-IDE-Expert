@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.RtlTypePatterns.Collections.DelimitedTextWithoutStrict;
-
-// Regel delimited-text-without-strict aus Rules.Builtin.RtlTypePatterns.Collections (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel delimited-text-without-strict: DelimitedText ohne StrictDelimiter.</summary>
+/// <remarks>
+/// Regel delimited-text-without-strict aus Rules.Builtin.RtlTypePatterns.Collections (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.RtlTypePatterns.Collections.DelimitedTextWithoutStrict;
 
 interface
 
@@ -10,7 +12,9 @@ uses
 type
   TDelimitedTextWithoutStrictRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

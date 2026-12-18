@@ -1,17 +1,19 @@
-﻿unit Rules.Builtin.Ownership.ComponentInterface;
-
-// Regel von Rules.Builtin.Ownership in eigener Unit (Länge der Unit):
-//   component-interface-dangling  Ein Nachfahr von TComponent (Option componentClasses) wird als Interface in
-//                     einem Feld, einer globalen Variablen oder einer Liste gespeichert (#1090): FAnsicht as IFoo als
-//                     Argument von Bus.Anmelden, FListe.Add …, die Zuweisung an ein Ziel außerhalb der Routine bzw.
-//                     an ein Interface-Feld, Add/Insert in TList<IFoo>/TInterfaceList. TComponent zählt keine
-//                     Referenzen; gibt die Datei dasselbe Objekt frei (Free, Release, DisposeOf, FreeAndNil), zeigt
-//                     das Interface danach ins Leere. Still bei einer Abmeldung irgendwo in der Datei
-//                     (FreeNotification, anderer Aufruf am selben Empfänger mit dem Objekt, Clear, weitere Zuweisung
-//                     an dasselbe Ziel), bei Klassen mit eigenem _Release und wenn die Kette der Vorfahren abbricht.
-//                     Korrektur: Empfänger.Abmelden(…) bzw. Ziel := nil vor der ersten Freigabe; Abmelden nur, wenn
-//                     der Typ des Empfängers das Gegenstück hat. Ebenso gemeldet (ohne Korrektur): Nachfahren von
-//                     TInterfacedObject, die so gespeichert und zusätzlich mit Free freigegeben werden.
+﻿/// <summary>Regel component-interface-dangling: Komponente als Interface gespeichert und freigegeben.</summary>
+/// <remarks>
+/// Regel von Rules.Builtin.Ownership in eigener Unit (Länge der Unit):
+///   component-interface-dangling  Ein Nachfahr von TComponent (Option componentClasses) wird als Interface in
+///                     einem Feld, einer globalen Variablen oder einer Liste gespeichert (#1090): FAnsicht as IFoo als
+///                     Argument von Bus.Anmelden, FListe.Add …, die Zuweisung an ein Ziel außerhalb der Routine bzw.
+///                     an ein Interface-Feld, Add/Insert in TList&lt;IFoo>/TInterfaceList. TComponent zählt keine
+///                     Referenzen; gibt die Datei dasselbe Objekt frei (Free, Release, DisposeOf, FreeAndNil), zeigt
+///                     das Interface danach ins Leere. Still bei einer Abmeldung irgendwo in der Datei
+///                     (FreeNotification, anderer Aufruf am selben Empfänger mit dem Objekt, Clear, weitere Zuweisung
+///                     an dasselbe Ziel), bei Klassen mit eigenem _Release und wenn die Kette der Vorfahren abbricht.
+///                     Korrektur: Empfänger.Abmelden(…) bzw. Ziel := nil vor der ersten Freigabe; Abmelden nur, wenn
+///                     der Typ des Empfängers das Gegenstück hat. Ebenso gemeldet (ohne Korrektur): Nachfahren von
+///                     TInterfacedObject, die so gespeichert und zusätzlich mit Free freigegeben werden.
+/// </remarks>
+unit Rules.Builtin.Ownership.ComponentInterface;
 
 interface
 
@@ -31,7 +33,9 @@ type
       'Unregister', 'UnregisterObserver', 'RemoveObserver', 'RemoveListener', 'Abmelden', 'Abmelden', 'Entfernen',
       'RemoveHandler');
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Gegenstück zum speichernden Aufruf AMethod (Anmelden → Abmelden); '' ohne.</summary>
     class function Counterpart(const AMethod: string): string; static;

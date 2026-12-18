@@ -1,21 +1,24 @@
-﻿unit Rules.Builtin.Ownership.CreateResult;
-
-// Leckregel für den Zugriff auf ein neues Objekt, das nirgends gespeichert wird (#3839):
-//   create-result-discarded  T.Create(…).Name (Methode oder Eigenschaft) einer Klasse ohne Owner: Das Objekt wird nur
-//                            für diesen einen Zugriff angelegt und nie freigegeben. Bei einer Klasse mit
-//                            Referenzzählung (TInterfacedObject) hängt es an keiner Interface-Referenz, der Zähler
-//                            bleibt bei 0 (T.Create.Name ist ein Zugriff über die Klasse, nicht über ein Interface).
-//   Abgrenzung               create-without-assignment meldet T.Create als eigene Anweisung, create-to-const-interface-
-//                            param (#3324) das Objekt als Argument eines const-Interface-Parameters. Beide sehen
-//                            den Zugriff auf das frische Objekt nicht; keine doppelte Meldung, weil die Anweisung
-//                            hier mit dem Zugriff endet bzw. das Objekt Empfänger statt Argument ist.
-// Gemeldet wird nur, wenn der Zugriff das Objekt sicher nicht selbst zurückgibt: eine Prozedur oder ein Mitglied mit
-// einem Werttyp (string, Zahl, Boolean, Record, Aufzählung). Liefert das Mitglied eine Klasse oder ein Interface
-// (Builder- und fluente Aufrufe wie TStringBuilder.Create.Append(…) liefern oft Self), ist die Art nicht sicher zu
-// bestimmen (nicht im Index, überladen) oder gibt der Zugriff frei (Free, Destroy, DisposeOf, Release), schweigt die
-// Regel. Still auch bei Komponenten mit Owner, Threads, Records und Klassen, deren Vorfahren nicht bis TObject
-// bekannt sind. Korrektur (sicher): (T.Create as IX).Name, wenn die Klasse in der Datei oder im Index genau ein
-// Interface hat, das den Namen deklariert.
+﻿/// <summary>Regel create-result-discarded: Zugriff auf ein neues Objekt, das nirgends gespeichert wird.</summary>
+/// <remarks>
+/// Leckregel für den Zugriff auf ein neues Objekt, das nirgends gespeichert wird (#3839):
+///   create-result-discarded  T.Create(…).Name (Methode oder Eigenschaft) einer Klasse ohne Owner: Das Objekt wird nur
+///                            für diesen einen Zugriff angelegt und nie freigegeben. Bei einer Klasse mit
+///                            Referenzzählung (TInterfacedObject) hängt es an keiner Interface-Referenz, der Zähler
+///                            bleibt bei 0 (T.Create.Name ist ein Zugriff über die Klasse, nicht über ein Interface).
+///   Abgrenzung               create-without-assignment meldet T.Create als eigene Anweisung,
+///   create-to-const-interface-
+///                            param (#3324) das Objekt als Argument eines const-Interface-Parameters. Beide sehen
+///                            den Zugriff auf das frische Objekt nicht; keine doppelte Meldung, weil die Anweisung
+///                            hier mit dem Zugriff endet bzw. das Objekt Empfänger statt Argument ist.
+/// Gemeldet wird nur, wenn der Zugriff das Objekt sicher nicht selbst zurückgibt: eine Prozedur oder ein Mitglied mit
+/// einem Werttyp (string, Zahl, Boolean, Record, Aufzählung). Liefert das Mitglied eine Klasse oder ein Interface
+/// (Builder- und fluente Aufrufe wie TStringBuilder.Create.Append(…) liefern oft Self), ist die Art nicht sicher zu
+/// bestimmen (nicht im Index, überladen) oder gibt der Zugriff frei (Free, Destroy, DisposeOf, Release), schweigt die
+/// Regel. Still auch bei Komponenten mit Owner, Threads, Records und Klassen, deren Vorfahren nicht bis TObject
+/// bekannt sind. Korrektur (sicher): (T.Create as IX).Name, wenn die Klasse in der Datei oder im Index genau ein
+/// Interface hat, das den Namen deklariert.
+/// </remarks>
+unit Rules.Builtin.Ownership.CreateResult;
 
 interface
 
@@ -29,7 +32,9 @@ const
 type
   TCreateResultDiscardedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.RtlTypePatterns.Collections.StringListUnsorted;
-
-// Regel string-list-unsorted aus Rules.Builtin.RtlTypePatterns.Collections (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel stringlist-unsorted: Find oder Duplicates auf einer unsortierten TStringList.</summary>
+/// <remarks>
+/// Regel string-list-unsorted aus Rules.Builtin.RtlTypePatterns.Collections (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.RtlTypePatterns.Collections.StringListUnsorted;
 
 interface
 
@@ -10,7 +12,9 @@ uses
 type
   TStringListUnsortedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

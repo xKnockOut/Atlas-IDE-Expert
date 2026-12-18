@@ -1,36 +1,38 @@
-﻿unit Rules.Builtin.RtlTypePatterns.Conversions;
-
-// Regeln für Umwandlungen und Formateinstellungen aus Rules.Builtin.RtlTypePatterns (Stufe 2 aus #153,
-// angemeldet in
-// RegisterRtlTypePatternRules):
-//   format-without-settings  Format mit %f/%n/%m/%g/%e, FloatToStr, StrToDate … ohne TFormatSettings
-//                            (FormatDateTime/FormatFloat mit festem Bild nur, wenn es Trennzeichen
-//                            wie : / . , enthält)
-//                            Eigene Routinen gleichen Namens (Unit nach System.SysUtils in uses) bleiben still,
-//                            ebenso unaufgelöste Namen, wenn eine unbekannte Unit sie verdecken kann
-//   unchecked-conversion     StrToInt, StrToFloat, StrToDate … direkt auf Edit.Text, Cells[…] oder Lines[…],
-//                            Werten aus INI-Datei und Registry (ReadString), Values[…], ParamStr, der Umgebung
-//                            und JSON/TField.AsString ohne umgebendes try/except (#932, #3400; die Quellen in
-//                            ConversionSources); Korrektur: TryStrToInt … mit raise im Fehlerzweig, wenn das
-//                            Ziel eine Variable des passenden Typs ist, bzw. ReadInteger mit der Vorgabe aus
-//                            StrToInt(Ini.ReadString(S, K, '8080'))
-//   unchecked-enum-cast      TStatus(Zahl) mit einem Aufzählungstyp aus Datei oder Index, wenn die Zahl aus einer
-//                            Quelle der Option "sources" stammt (FieldByName, ReadInteger, AsInteger, StrToInt):
-//                            direkt im Argument oder über eine Variable, die zwischen Zuweisung und Umwandlung
-//                            nicht gelesen (geprüft) wird (#954). EnsureRange/Min/Max im Argument gelten als
-//                            Prüfung. Korrektur bei direkter Quelle: Hilfsvariable, InRange-Prüfung mit raise
-//                            EConvertError davor, System.Math in uses
-//   global-formatsettings-modified
-//                            Zuweisung an die globale FormatSettings oder eines ihrer Felder, auch an die veralteten
-//                            globalen Variablen DecimalSeparator, ShortDateFormat … (#1089): ändert die Formatierung
-//                            für die ganze Anwendung, alle Packages im Prozess (im IDE-Plugin die IDE) und alle
-//                            Threads. Gemeldet wird nur, wenn der Name sicher die Variable aus System.SysUtils ist:
-//                            keine lokale Deklaration, kein Mitglied der Klasse und ihrer Vorfahren (bricht die Kette
-//                            an einem unbekannten Vorfahren ab, schweigt die Regel), kein with. Korrektur bei genau
-//                            einer solchen Zuweisung in der Routine und Formatierungsaufrufen danach: lokale
-//                            TFormatSettings (TFormatSettings.Invariant für DecimalSeparator := '.', sonst eine
-//                            Kopie mit dem geänderten Feld) an diese Aufrufe übergeben. Option allowInProgram
-//                            erlaubt die Zuweisungen in der .dpr
+﻿/// <summary>Regeln für Umwandlungen und Formateinstellungen aus den RTL-Mustern.</summary>
+/// <remarks>
+/// Regeln für Umwandlungen und Formateinstellungen aus Rules.Builtin.RtlTypePatterns (Stufe 2 aus #153,
+/// angemeldet in
+/// RegisterRtlTypePatternRules):
+///   format-without-settings  Format mit %f/%n/%m/%g/%e, FloatToStr, StrToDate … ohne TFormatSettings
+///                            (FormatDateTime/FormatFloat mit festem Bild nur, wenn es Trennzeichen
+///                            wie : / . , enthält)
+///                            Eigene Routinen gleichen Namens (Unit nach System.SysUtils in uses) bleiben still,
+///                            ebenso unaufgelöste Namen, wenn eine unbekannte Unit sie verdecken kann
+///   unchecked-conversion     StrToInt, StrToFloat, StrToDate … direkt auf Edit.Text, Cells[…] oder Lines[…],
+///                            Werten aus INI-Datei und Registry (ReadString), Values[…], ParamStr, der Umgebung
+///                            und JSON/TField.AsString ohne umgebendes try/except (#932, #3400; die Quellen in
+///                            ConversionSources); Korrektur: TryStrToInt … mit raise im Fehlerzweig, wenn das
+///                            Ziel eine Variable des passenden Typs ist, bzw. ReadInteger mit der Vorgabe aus
+///                            StrToInt(Ini.ReadString(S, K, '8080'))
+///   unchecked-enum-cast      TStatus(Zahl) mit einem Aufzählungstyp aus Datei oder Index, wenn die Zahl aus einer
+///                            Quelle der Option "sources" stammt (FieldByName, ReadInteger, AsInteger, StrToInt):
+///                            direkt im Argument oder über eine Variable, die zwischen Zuweisung und Umwandlung
+///                            nicht gelesen (geprüft) wird (#954). EnsureRange/Min/Max im Argument gelten als
+///                            Prüfung. Korrektur bei direkter Quelle: Hilfsvariable, InRange-Prüfung mit raise
+///                            EConvertError davor, System.Math in uses
+///   global-formatsettings-modified
+///                            Zuweisung an die globale FormatSettings oder eines ihrer Felder, auch an die veralteten
+///                            globalen Variablen DecimalSeparator, ShortDateFormat … (#1089): ändert die Formatierung
+///                            für die ganze Anwendung, alle Packages im Prozess (im IDE-Plugin die IDE) und alle
+///                            Threads. Gemeldet wird nur, wenn der Name sicher die Variable aus System.SysUtils ist:
+///                            keine lokale Deklaration, kein Mitglied der Klasse und ihrer Vorfahren (bricht die Kette
+///                            an einem unbekannten Vorfahren ab, schweigt die Regel), kein with. Korrektur bei genau
+///                            einer solchen Zuweisung in der Routine und Formatierungsaufrufen danach: lokale
+///                            TFormatSettings (TFormatSettings.Invariant für DecimalSeparator := '.', sonst eine
+///                            Kopie mit dem geänderten Feld) an diese Aufrufe übergeben. Option allowInProgram
+///                            erlaubt die Zuweisungen in der .dpr
+/// </remarks>
+unit Rules.Builtin.RtlTypePatterns.Conversions;
 
 interface
 
@@ -40,7 +42,9 @@ uses
 type
   TFormatWithoutSettingsRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Enthält AFormat einen vom Gebietsschema abhängigen Platzhalter (%f, %n, %m, %g, %e)?</summary>
     class function HasLocaleSpecifier(const AFormat: string): Boolean; static;
@@ -60,13 +64,17 @@ type
       'GetEnvironmentVariable', 'TIniFile.ReadString', 'TMemIniFile.ReadString', 'TCustomIniFile.ReadString',
       'TRegistryIniFile.ReadString', 'TRegistry.ReadString', 'TJSONValue.Value', 'TField.AsString');
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TUncheckedEnumCastRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Herkunft für die Meldung: "aus der Datenbank", "aus einem Text" …</summary>
     class function Origin(const ASource: string): string; static;
@@ -82,7 +90,9 @@ type
       'ShortMonthNames', 'LongMonthNames', 'ShortDayNames', 'LongDayNames', 'ListSeparator',
       'TwoDigitYearCenturyWindow');
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Was die Zuweisung an das Feld AField ändert, für die Meldung ("den Dezimaltrenner");
     /// AField = '' steht für die ganze FormatSettings.</summary>

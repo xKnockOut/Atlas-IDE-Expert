@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Properties.PropertyAccessorInvalid;
-
-// Regel property-accessor-invalid aus Rules.Builtin.Properties (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel property-accessor-invalid: Getter oder Setter einer Property ungültig.</summary>
+/// <remarks>
+/// Regel property-accessor-invalid aus Rules.Builtin.Properties (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Properties.PropertyAccessorInvalid;
 
 interface
 
@@ -14,7 +16,9 @@ const
 type
   TPropertyAccessorInvalidRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

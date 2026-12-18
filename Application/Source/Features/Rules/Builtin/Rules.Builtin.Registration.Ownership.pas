@@ -1,10 +1,12 @@
-﻿unit Rules.Builtin.Registration.Ownership;
-
-// Anmeldung der eingebauten Prüfregeln für Besitz, Freigabe und Lecks (Felder, rohe Speicherblöcke, Objekte in
-// Stringlisten, Komponenten hinter Interfaces, lokale Objekte und Fabrikergebnisse, mehrere Objekte an einem try,
-// Methodenreferenzen und Ereignisse, Referenzzählung von Interfaces, Leser und Schreiber ohne Besitz am Strom).
-// Rules.Builtin ruft die Registration-Units nacheinander auf; nach Themen aufgeteilt, damit keine Unit zu viele
-// Units einbindet (metric-uses-count).
+﻿/// <summary>Anmeldung der eingebauten Prüfregeln für Besitz, Freigabe und Lecks.</summary>
+/// <remarks>
+/// Anmeldung der eingebauten Prüfregeln für Besitz, Freigabe und Lecks (Felder, rohe Speicherblöcke, Objekte in
+/// Stringlisten, Komponenten hinter Interfaces, lokale Objekte und Fabrikergebnisse, mehrere Objekte an einem try,
+/// Methodenreferenzen und Ereignisse, Referenzzählung von Interfaces, Leser und Schreiber ohne Besitz am Strom).
+/// Rules.Builtin ruft die Registration-Units nacheinander auf; nach Themen aufgeteilt, damit keine Unit zu viele
+/// Units einbindet (metric-uses-count).
+/// </remarks>
+unit Rules.Builtin.Registration.Ownership;
 
 interface
 

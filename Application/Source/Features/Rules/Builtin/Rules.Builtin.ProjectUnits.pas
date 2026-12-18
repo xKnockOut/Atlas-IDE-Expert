@@ -1,29 +1,31 @@
-﻿unit Rules.Builtin.ProjectUnits;
-
-// Units des Projektordners, die das Programm über uses erreicht, die aber
-// weder in der .dpr (X in 'X.pas') noch als DCCReference in der .dproj stehen
-// (project-unit-not-listed, #3123). Der Compiler findet sie nur über den
-// Projektordner oder den Suchpfad; die IDE zeigt sie nicht in der
-// Projektverwaltung. Ausgewertet wird der Uses-Graph der Projektgruppe
-// (IProjectGroupFiles.UsesDerived) ab den Einträgen der .dpr, über interface-
-// und implementation-uses und beliebig viele Stufen. Units, die der Index
-// nicht kennt (gerade die nicht eingetragenen), liest die Regel selbst und
-// sucht ihre uses wie der Compiler im Projektordner und in den Suchpfaden.
-// Einträge, die der Graph kennt, aber nicht verbindet (inaktive {$IFDEF}-
-// Zweige), zählen nicht. Units außerhalb des
-// Projektordners (Suchpfade, Bibliothek, Packages) zählen nicht. Steht eine
-// Unit nur in einer der beiden Dateien, meldet das project-files-out-of-sync.
-// Nur Programme und Bibliotheken: In Packages meldet implicit-package-import.
-// Dazu .pas im Projektordner, die weder eingetragen noch erreicht sind
-// (project-unit-orphan, #3124, Standard aus): erreicht zählt mit scope
-// projectGroup auch von den Quelltexten der anderen Projekte der Gruppe aus.
-// Beide nur projektweit, nicht live, und erst wenn die Gruppe vollständig
-// indiziert ist. Dieselbe Suche liefert EntriesReaching für sbom-component-
-// incomplete (#3614): zu jedem Ordner den ersten Eintrag der .dpr, über den das
-// Programm eine Unit des Ordners erreicht (auch Bibliotheken außerhalb des
-// Projektordners). EntriesUsing nimmt nur Einträge, die selbst eine Unit des
-// Ordners nennen, OutgoingUses liefert die uses-Einträge einer Unit aus dem
-// Uses-Graphen (license-not-allowed und license-review, #3615).
+﻿/// <summary>Units des Projektordners, die nicht eingetragen oder verwaist sind.</summary>
+/// <remarks>
+/// Units des Projektordners, die das Programm über uses erreicht, die aber
+/// weder in der .dpr (X in 'X.pas') noch als DCCReference in der .dproj stehen
+/// (project-unit-not-listed, #3123). Der Compiler findet sie nur über den
+/// Projektordner oder den Suchpfad; die IDE zeigt sie nicht in der
+/// Projektverwaltung. Ausgewertet wird der Uses-Graph der Projektgruppe
+/// (IProjectGroupFiles.UsesDerived) ab den Einträgen der .dpr, über interface-
+/// und implementation-uses und beliebig viele Stufen. Units, die der Index
+/// nicht kennt (gerade die nicht eingetragenen), liest die Regel selbst und
+/// sucht ihre uses wie der Compiler im Projektordner und in den Suchpfaden.
+/// Einträge, die der Graph kennt, aber nicht verbindet (inaktive {$IFDEF}-
+/// Zweige), zählen nicht. Units außerhalb des
+/// Projektordners (Suchpfade, Bibliothek, Packages) zählen nicht. Steht eine
+/// Unit nur in einer der beiden Dateien, meldet das project-files-out-of-sync.
+/// Nur Programme und Bibliotheken: In Packages meldet implicit-package-import.
+/// Dazu .pas im Projektordner, die weder eingetragen noch erreicht sind
+/// (project-unit-orphan, #3124, Standard aus): erreicht zählt mit scope
+/// projectGroup auch von den Quelltexten der anderen Projekte der Gruppe aus.
+/// Beide nur projektweit, nicht live, und erst wenn die Gruppe vollständig
+/// indiziert ist. Dieselbe Suche liefert EntriesReaching für sbom-component-
+/// incomplete (#3614): zu jedem Ordner den ersten Eintrag der .dpr, über den das
+/// Programm eine Unit des Ordners erreicht (auch Bibliotheken außerhalb des
+/// Projektordners). EntriesUsing nimmt nur Einträge, die selbst eine Unit des
+/// Ordners nennen, OutgoingUses liefert die uses-Einträge einer Unit aus dem
+/// Uses-Graphen (license-not-allowed und license-review, #3615).
+/// </remarks>
+unit Rules.Builtin.ProjectUnits;
 
 interface
 
@@ -41,16 +43,21 @@ const
 type
   TProjectUnitNotListedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TProjectUnitOrphanRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die Regeln TProjectUnitNotListedRule und TProjectUnitOrphanRule in ARegistry ein.</summary>
 procedure RegisterProjectUnitRules(ARegistry: TRuleRegistry);
 
 /// <summary>Zu jedem Ordner aus AFolders der erste Eintrag der .dpr (Index in ASource.Uses_), über den das

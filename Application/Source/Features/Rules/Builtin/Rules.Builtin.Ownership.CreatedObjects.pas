@@ -1,8 +1,10 @@
-﻿unit Rules.Builtin.Ownership.CreatedObjects;
-
-// Gemeinsame Bausteine der Besitzregeln für frisch erzeugte Objekte in Sammlungen (stringlist-objects-leak,
-// container-items-not-freed): Erzeugung T.Create(…) ohne Owner direkt oder über eine lokale Variable, die sonst nur
-// gelesen wird, sowie die Fragen „wird weitergegeben“ und „gibt die Routine etwas frei“.
+﻿/// <summary>Bausteine der Besitzregeln für frisch erzeugte Objekte in Sammlungen.</summary>
+/// <remarks>
+/// Gemeinsame Bausteine der Besitzregeln für frisch erzeugte Objekte in Sammlungen (stringlist-objects-leak,
+/// container-items-not-freed): Erzeugung T.Create(…) ohne Owner direkt oder über eine lokale Variable, die sonst nur
+/// gelesen wird, sowie die Fragen „wird weitergegeben“ und „gibt die Routine etwas frei“.
+/// </remarks>
+unit Rules.Builtin.Ownership.CreatedObjects;
 
 interface
 
@@ -16,8 +18,14 @@ type
   private
     FText: string;
     FAncestry: TAncestry;
+    /// <summary>Erste Erzeugung der Variablen AName in AFound; False, wenn sie außer V.Name und im Argument von AAdd
+    /// vorkommt.</summary>
     function ScanLocal(ARoutine: TSyntaxNode; const AName: string; AAdd: TSyntaxNode; out AFound: string): Boolean;
+    /// <summary>Wertet ein Vorkommen ANode der lokalen Variablen aus: Erzeugung, V.Name oder Argument von AAdd ergibt
+    /// True.</summary>
     function ConsiderLocalUse(ANode, AAdd: TSyntaxNode; var AFound: string): Boolean;
+    /// <summary>Klasse der lokalen Variablen AName, wenn die Routine sie aus T.Create erzeugt und nur liest oder an
+    /// AAdd gibt.</summary>
     function LocalCreatedClass(ARoutine: TSyntaxNode; const AName: string; AAdd: TSyntaxNode): string;
   public
     /// <summary>AText ist der Quelltext der Unit, AAncestry (nicht besessen) liefert die Klassenketten.</summary>

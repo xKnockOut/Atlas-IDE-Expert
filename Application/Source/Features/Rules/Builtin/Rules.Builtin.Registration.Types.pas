@@ -1,8 +1,12 @@
-﻿unit Rules.Builtin.Registration.Types;
-
-// Anmeldung der eingebauten Prüfregeln für Typen in Ausdrücken (Typprüfungen, Typarten, unverträgliche Typen, typabhängige
-// Ausdrücke, Einschränkungen, Casts, Umwandlungen zwischen String-, Zahl- und Zeigertypen). Rules.Builtin ruft die Registration-Units
-// nacheinander auf; eine je Thema.
+﻿/// <summary>Anmeldung der eingebauten Prüfregeln für Typen in Ausdrücken.</summary>
+/// <remarks>
+/// Anmeldung der eingebauten Prüfregeln für Typen in Ausdrücken (Typprüfungen, Typarten, unverträgliche Typen,
+/// typabhängige
+/// Ausdrücke, Einschränkungen, Casts, Umwandlungen zwischen String-, Zahl- und Zeigertypen). Rules.Builtin ruft die
+/// Registration-Units
+/// nacheinander auf; eine je Thema.
+/// </remarks>
+unit Rules.Builtin.Registration.Types;
 
 interface
 

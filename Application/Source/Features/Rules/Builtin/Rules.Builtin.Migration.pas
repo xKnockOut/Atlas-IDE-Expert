@@ -1,10 +1,12 @@
-﻿unit Rules.Builtin.Migration;
-
-// Anmeldung der Migrationsregeln (Gruppe „Migration“, "group:migration"):
-//   Win64 (#112)          pointer-integer-cast, handle-as-integer, window-long-ptr, asm-without-win64
-//                         (Rules.Builtin.Migration.Win64)
-//   Unicode/ANSI (#117)   char-count-as-bytes, ansi-api-call (Rules.Builtin.Migration.Unicode)
-// Gemeinsames (inaktive Zweige, Plattformzweige, Typlisten) in Rules.Builtin.Migration.Shared.
+﻿/// <summary>Anmeldung der Migrationsregeln.</summary>
+/// <remarks>
+/// Anmeldung der Migrationsregeln (Gruppe „Migration“, "group:migration"):
+///   Win64 (#112)          pointer-integer-cast, handle-as-integer, window-long-ptr, asm-without-win64
+///                         (Rules.Builtin.Migration.Win64)
+///   Unicode/ANSI (#117)   char-count-as-bytes, ansi-api-call (Rules.Builtin.Migration.Unicode)
+/// Gemeinsames (inaktive Zweige, Plattformzweige, Typlisten) in Rules.Builtin.Migration.Shared.
+/// </remarks>
+unit Rules.Builtin.Migration;
 
 interface
 

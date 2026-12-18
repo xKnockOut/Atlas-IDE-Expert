@@ -1,15 +1,19 @@
-﻿unit Rules.Builtin.Lists.Shared;
-
-// Gemeinsamer Baustein der Prüfregeln für Listen und Indizes (#3385 bis #3389): welche Typen nullbasierte Listen,
-// Dictionaries und dynamische Arrays sind, und der Lauf über eine Anweisungsfolge, der eine „bekannte Anzahl“ mitführt
-// (Liste neu erzeugt und gezielt befüllt) oder eine „bewiesene Leere“ (Zweig einer Bedingung, die Count = 0 beweist).
-//   Der Lauf folgt nur einem geraden Stück Code: begin-end-Blöcke, die Zweige eines if (jeder Zweig mit eigener Kopie
-//   des Zustands) und der Rumpf eines try-finally. Jeder andere Gebrauch der Liste beendet die Zählung (Aufruf mit der
-//   Liste als Argument, Zuweisung, Clear, Delete, Insert, Count in einer Bedingung, with, Schleifen und case, in
-//   denen die Liste vorkommt, eine anonyme Methode); Add und Append zählen +1, Zugriffe X[c], X.Items[c], X.First und
-//   X.Last werden gegen die Anzahl geprüft. Eine Anweisung, in der die Liste vorkommt, zählt nur, wenn alle Vorkommen
-//   Zugriffe oder das eine Add sind. Felder und globale Variablen laufen streng: Jede Anweisung muss die Liste
-//   nennen und ohne Aufruf auskommen, der sie verändern könnte (Aufruf einer eigenen Methode, Eigenschaft mit Zugriffsmethode).
+﻿/// <summary>Gemeinsamer Baustein der Listenregeln: Listentypen und der Lauf über die Anweisungen nach einer
+/// Erzeugung.</summary>
+/// <remarks>
+/// Gemeinsamer Baustein der Prüfregeln für Listen und Indizes (#3385 bis #3389): welche Typen nullbasierte Listen,
+/// Dictionaries und dynamische Arrays sind, und der Lauf über eine Anweisungsfolge, der eine „bekannte Anzahl“ mitführt
+/// (Liste neu erzeugt und gezielt befüllt) oder eine „bewiesene Leere“ (Zweig einer Bedingung, die Count = 0 beweist).
+///   Der Lauf folgt nur einem geraden Stück Code: begin-end-Blöcke, die Zweige eines if (jeder Zweig mit eigener Kopie
+///   des Zustands) und der Rumpf eines try-finally. Jeder andere Gebrauch der Liste beendet die Zählung (Aufruf mit der
+///   Liste als Argument, Zuweisung, Clear, Delete, Insert, Count in einer Bedingung, with, Schleifen und case, in
+///   denen die Liste vorkommt, eine anonyme Methode); Add und Append zählen +1, Zugriffe X[c], X.Items[c], X.First und
+///   X.Last werden gegen die Anzahl geprüft. Eine Anweisung, in der die Liste vorkommt, zählt nur, wenn alle Vorkommen
+///   Zugriffe oder das eine Add sind. Felder und globale Variablen laufen streng: Jede Anweisung muss die Liste
+///   nennen und ohne Aufruf auskommen, der sie verändern könnte (Aufruf einer eigenen Methode, Eigenschaft mit
+///   Zugriffsmethode).
+/// </remarks>
+unit Rules.Builtin.Lists.Shared;
 
 interface
 
@@ -74,9 +78,14 @@ type
     /// <summary>Bedingungspfad der Stelle, an der die Liste entsteht: Anweisungen in anderen {$IFDEF}-Zweigen enden den
     /// Lauf, weil der Baum beide Zweige enthält.</summary>
     FPath: string;
+    /// <summary>Wertet das if AIf aus; der Zustand gilt danach nur, wenn kein Zweig ihn geändert hat.</summary>
     function StepIf(AIf: TSyntaxNode): Boolean;
+    /// <summary>Wertet das try ATry aus; nach einem except endet der Lauf, sofern es die Liste berührt oder der Lauf
+    /// streng ist.</summary>
     function StepTry(ATry: TSyntaxNode): Boolean;
+    /// <summary>Wertet die Anweisung AStatement aus; False beendet den Lauf.</summary>
     function Step(AStatement: TSyntaxNode): Boolean;
+    /// <summary>Wertet die Kinder von AParent bis zum Index ALast aus; False beendet den Lauf.</summary>
     function RunChildren(AParent: TSyntaxNode; ALast: Integer): Boolean;
   protected
     FScope: TTypedScope;
@@ -84,9 +93,11 @@ type
     FStrict: Boolean;
     /// <summary>Ist ANode ein Vorkommen der Liste (X oder Self.X)?</summary>
     function IsSubject(ANode: TSyntaxNode): Boolean;
+    /// <summary>Kommt die Liste unter ANode vor?</summary>
     function Touches(ANode: TSyntaxNode): Boolean;
     /// <summary>Ist der Knoten ANode selbst frei von Nebenwirkungen (die Kinder prüft SideEffectFree)?</summary>
     function NodeIsFree(ANode: TSyntaxNode): Boolean;
+    /// <summary>Vorkommen der Liste unter ANode.</summary>
     function Mentions(ANode: TSyntaxNode): TArray<TSyntaxNode>;
     /// <summary>Ist ANode ohne Nebenwirkung auf die Liste (nur Namen von Variablen, Konstanten, Literale, Operatoren)?
     /// </summary>
@@ -106,12 +117,14 @@ type
     function FreeOutside(ANode: TSyntaxNode; const ACovered: TArray<TSyntaxNode>): Boolean;
     /// <summary>Zustand zum Vergleich der Zweige eines if (für die Anzahl: die Anzahl).</summary>
     function Mark: Integer; virtual;
+    /// <summary>Setzt den Zustand auf AMark zurück; die Vorgabe hat keinen eigenen Zustand.</summary>
     procedure Restore(AMark: Integer); virtual;
     /// <summary>Wertet eine Anweisung aus, in der die Liste vorkommt; False beendet den Lauf.</summary>
     function Simple(AStatement: TSyntaxNode): Boolean; virtual; abstract;
     /// <summary>Wertet einen Ausdruck aus (Bedingung eines if); False beendet den Lauf.</summary>
     function Expression(ANode: TSyntaxNode): Boolean; virtual; abstract;
   public
+    /// <summary>Lauf über AScope und ATree für die Liste AName; AStrict: nur sichere Wege.</summary>
     constructor Create(AScope: TTypedScope; ATree: TSyntaxTree; const AName: string; AStrict: Boolean);
     /// <summary>Läuft über AStatements hinter AOrigin (der Anweisung, die die Liste erzeugt); True, wenn die Liste
     /// danach noch unverändert bekannt ist.</summary>
@@ -132,6 +145,7 @@ type
     function EndOf(AMember: TSyntaxNode; var AAccess: TListAccess): Boolean;
     function PropertyIndexOf(AMember: TSyntaxNode; var AAccess: TListAccess): Boolean;
     function AccessOf(AMention: TSyntaxNode; out AAccess: TListAccess): Boolean;
+    /// <summary>Prüft den Zugriff AAccess gegen die bekannte Anzahl und meldet ihn, wenn er dahinter greift.</summary>
     procedure Check(const AAccess: TListAccess);
   protected
     function Mark: Integer; override;
@@ -139,6 +153,7 @@ type
     function Simple(AStatement: TSyntaxNode): Boolean; override;
     function Expression(ANode: TSyntaxNode): Boolean; override;
   public
+    /// <summary>Wie TStatementWalk.Create, dazu Art AKind, bekannte Anzahl AKnown und Meldung AOnBreach.</summary>
     constructor Create(AScope: TTypedScope; ATree: TSyntaxTree; const AName: string; AStrict: Boolean;
       AKind: TListKind; const AKnown: TKnownCount; const AOnBreach: TListBreachEvent);
   end;
@@ -159,6 +174,7 @@ type
     function CreationCall(ACall: TSyntaxNode; out AKind: TListKind; out ACount: Integer): Boolean;
     function CreationValue(AValue: TSyntaxNode; out AKind: TListKind; out ACount: Integer): Boolean;
     function SetLengthCreation(AStatement: TSyntaxNode; var ACreation: TListCreation): Boolean;
+    /// <summary>Ist die Liste AName in ATarget in einer anonymen oder verschachtelten Routine erfasst?</summary>
     function Captured(ATarget: TSyntaxNode; const ASymbol: TResolvedSymbol; const AName: string): Boolean;
     function DynamicArrayDeclared(const ASymbol: TResolvedSymbol): Boolean;
   protected

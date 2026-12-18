@@ -1,17 +1,27 @@
-﻿unit Rules.Builtin.Lists.IndexOfUnchecked;
-
-// Regel indexof-result-unchecked (#3388, Gruppe Fehler finden, Warnung): IndexOf liefert -1, wenn nichts gefunden wird.
-// Wird das Ergebnis ohne Vergleich als Index benutzt, folgt EListError "List index out of bounds (-1)", und zwar genau in
-// dem seltenen Fall, in dem der Eintrag fehlt.
-//   Quellen: IndexOf, IndexOfName, IndexOfObject und IndexOfItem auf TStrings, TList, TList<T> und Ableitungen; die
-//   Option "sources" ersetzt die Namen (Namen außerhalb der Vorgabe gelten für jedes Objekt). Gemeldet wird nur in
-//   derselben Routine: das Ergebnis steht direkt als Index (X[…], X.Items[…], X.Objects[…], X.Strings[…], Delete, Exchange,
-//   Move), oder es wird einer lokalen Variablen zugewiesen, die danach als Erstes als Index dient (jedes andere Lesen oder
-//   Schreiben der Variablen gilt als Prüfung: Vergleich, Assert, Übergabe, neue Zuweisung).
-//   Still, wenn die Liste und der gesuchte Wert vorher in einer Bedingung, die den Zugriff umschließt, im linken Operand
-//   von and oder or oder in einer früheren Anweisung derselben Folge vorkommen (Prüfung, Add desselben Werts), und wenn
-//   der Wert aus der Liste selbst stammt (X.IndexOf(X[I])). Beweist eine Prüfung das Gegenteil (IndexOf < 0), meldet
-//   access-after-negative-check. Korrektur (nur eine eigene Anweisung in einem begin-end): in if … >= 0 then einschließen.
+﻿/// <summary>Regel indexof-result-unchecked: IndexOf-Ergebnis ungeprüft als Index.</summary>
+/// <remarks>
+/// Regel indexof-result-unchecked (#3388, Gruppe Fehler finden, Warnung): IndexOf liefert -1, wenn nichts gefunden
+/// wird.
+/// Wird das Ergebnis ohne Vergleich als Index benutzt, folgt EListError "List index out of bounds (-1)", und zwar
+/// genau in
+/// dem seltenen Fall, in dem der Eintrag fehlt.
+///   Quellen: IndexOf, IndexOfName, IndexOfObject und IndexOfItem auf TStrings, TList, TList&lt;T> und Ableitungen; die
+///   Option "sources" ersetzt die Namen (Namen außerhalb der Vorgabe gelten für jedes Objekt). Gemeldet wird nur in
+///   derselben Routine: das Ergebnis steht direkt als Index (X[…], X.Items[…], X.Objects[…], X.Strings[…], Delete,
+///   Exchange,
+///   Move), oder es wird einer lokalen Variablen zugewiesen, die danach als Erstes als Index dient (jedes andere Lesen
+///   oder
+///   Schreiben der Variablen gilt als Prüfung: Vergleich, Assert, Übergabe, neue Zuweisung).
+///   Still, wenn die Liste und der gesuchte Wert vorher in einer Bedingung, die den Zugriff umschließt, im linken
+///   Operand
+///   von and oder or oder in einer früheren Anweisung derselben Folge vorkommen (Prüfung, Add desselben Werts), und
+///   wenn
+///   der Wert aus der Liste selbst stammt (X.IndexOf(X[I])). Beweist eine Prüfung das Gegenteil (IndexOf &lt; 0),
+///   meldet
+///   access-after-negative-check. Korrektur (nur eine eigene Anweisung in einem begin-end): in if … >= 0 then
+///   einschließen.
+/// </remarks>
+unit Rules.Builtin.Lists.IndexOfUnchecked;
 
 interface
 
@@ -25,7 +35,9 @@ const
 type
   TIndexOfUncheckedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

@@ -1,11 +1,14 @@
-﻿unit Rules.Builtin.PaletteIcons;
-
-// Palettensymbole registrierter Komponenten (#114): Jede Klasse aus RegisterComponents braucht in
-// einer per {$R …} eingebundenen .dcr/.res eine Ressource mit dem Klassennamen in Großbuchstaben.
-// Ab Delphi 11 (BDS 22.0) zusätzlich die Größen 16, 24 und 32 px als NAME16, NAME24, NAME32
-// (auch NAME_16 usw.); der Name ohne Zusatz gilt als 24 px.
-// Ohne eingebundene oder lesbare Ressourcendatei schweigt die Regel: Die .dcr kann im Package
-// stecken, das die Regel nicht sieht.
+﻿/// <summary>Palettensymbole registrierter Komponenten: Ressource mit dem Klassennamen in einer .dcr oder
+/// .res.</summary>
+/// <remarks>
+/// Palettensymbole registrierter Komponenten (#114): Jede Klasse aus RegisterComponents braucht in
+/// einer per {$R …} eingebundenen .dcr/.res eine Ressource mit dem Klassennamen in Großbuchstaben.
+/// Ab Delphi 11 (BDS 22.0) zusätzlich die Größen 16, 24 und 32 px als NAME16, NAME24, NAME32
+/// (auch NAME_16 usw.); der Name ohne Zusatz gilt als 24 px.
+/// Ohne eingebundene oder lesbare Ressourcendatei schweigt die Regel: Die .dcr kann im Package
+/// stecken, das die Regel nicht sieht.
+/// </remarks>
+unit Rules.Builtin.PaletteIcons;
 
 interface
 
@@ -17,15 +20,23 @@ uses
 type
   TPaletteIconRule = class(TInterfacedObject, IRule)
   private
+    /// <summary>Namen der Ressourcen aus den per {$R} eingebundenen .dcr- und .res-Dateien; False ohne lesbare
+    /// Datei.</summary>
     class function ReadResourceNames(const AContext: TRuleContext; const ATokens: TArray<TPascalToken>;
       out ANames: TArray<string>): Boolean; static;
+    /// <summary>Prüft jede Klasse im Aufruf RegisterComponents am Token AIndex gegen die Ressourcennamen
+    /// ANames.</summary>
     class procedure CheckRegistration(const AContext: TRuleContext; const ATokens: TArray<TPascalToken>;
       const ANames: TArray<string>; const AIndex: Integer; const AReport: IRuleReport); static;
+    /// <summary>Steht am Token AIndex eine Klasse der Liste (Bezeichner vor Komma oder schließender Klammer)?</summary>
     class function IsListedClass(const ATokens: TArray<TPascalToken>; const AIndex: Integer): Boolean; static;
+    /// <summary>Meldet die Klasse am Token AToken, wenn ANames kein Symbol für sie enthält.</summary>
     class procedure CheckClass(const AContext: TRuleContext; const AToken: TPascalToken;
       const ANames: TArray<string>; const AReport: IRuleReport); static;
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

@@ -1,17 +1,19 @@
-﻿unit Rules.Builtin.Performance.ManagedParams;
-
-// Regel von Rules.Builtin.Performance in eigener Unit (Länge der Unit); angemeldet wird sie dort.
-// Standardmäßig aus (#975):
-//   managed-param-without-const  String-, Interface-, Array- bzw. Record-Parameter (ab
-//                             minRecordSize Byte) ohne const, den die Routine sicher nicht
-//                             verändert; Übergabe an Aufrufe mit unbekannter Signatur, with,
-//                             anonyme Methoden und inherited ohne Namen lassen die Regel
-//                             schweigen. Vorgegebene Signaturen (virtual, Interfaces,
-//                             published, Ereignisse) bleiben außen vor, ebenso Routinen,
-//                             die als Wert dienen (Methodenzeiger, Methodenreferenz,
-//                             @Routine), auch in Units, die diese Unit einbinden (#1898:
-//                             TFunc<string, …> erwartet den Parameter ohne const). Die
-//                             Korrektur ergänzt const in Rumpf und Deklaration.
+﻿/// <summary>Regel managed-param-without-const: verwalteter Parameter ohne const.</summary>
+/// <remarks>
+/// Regel von Rules.Builtin.Performance in eigener Unit (Länge der Unit); angemeldet wird sie dort.
+/// Standardmäßig aus (#975):
+///   managed-param-without-const  String-, Interface-, Array- bzw. Record-Parameter (ab
+///                             minRecordSize Byte) ohne const, den die Routine sicher nicht
+///                             verändert; Übergabe an Aufrufe mit unbekannter Signatur, with,
+///                             anonyme Methoden und inherited ohne Namen lassen die Regel
+///                             schweigen. Vorgegebene Signaturen (virtual, Interfaces,
+///                             published, Ereignisse) bleiben außen vor, ebenso Routinen,
+///                             die als Wert dienen (Methodenzeiger, Methodenreferenz,
+///                             @Routine), auch in Units, die diese Unit einbinden (#1898:
+///                             TFunc&lt;string, …> erwartet den Parameter ohne const). Die
+///                             Korrektur ergänzt const in Rumpf und Deklaration.
+/// </remarks>
+unit Rules.Builtin.Performance.ManagedParams;
 
 interface
 
@@ -21,7 +23,9 @@ uses
 type
   TManagedParamWithoutConstRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

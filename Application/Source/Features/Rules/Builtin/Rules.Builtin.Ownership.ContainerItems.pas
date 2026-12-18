@@ -1,15 +1,18 @@
-﻿unit Rules.Builtin.Ownership.ContainerItems;
-
-// Regel von Rules.Builtin.Ownership in eigener Unit (#3837):
-//   container-items-not-freed  Add/Insert/AddOrSetValue/Enqueue/Push mit einem neu erzeugten Objekt (T.Create(…)
-//                     direkt oder über eine lokale Variable, die sonst nur gelesen wird) in eine TList<T>,
-//                     TQueue<T>, TStack<T>, TDictionary<K,V> oder eine TObject…-Sammlung ohne Besitz
-//                     (TObjectList<T>.Create(False), TObjectDictionary ohne doOwnsValues), die die Unit erzeugt,
-//                     wenn T laut Index eine Klasse ist. Still, wenn irgendwo ein Element gelesen und etwas
-//                     freigegeben wird, wenn Elemente oder die Sammlung weitergegeben werden und wenn die Besitzart
-//                     nicht erkennbar ist. Gegenstück zu stringlist-objects-leak (nur TStringList.AddObject) und
-//                     owned-item-freed (doppelte Freigabe in besitzenden Sammlungen).
-//                     Korrektur: Typ des Felds und Create auf TObjectList<T> bzw. TObjectDictionary<K,V> umstellen.
+﻿/// <summary>Regel container-items-not-freed: Objekte in einer Sammlung ohne Besitz.</summary>
+/// <remarks>
+/// Regel von Rules.Builtin.Ownership in eigener Unit (#3837):
+///   container-items-not-freed  Add/Insert/AddOrSetValue/Enqueue/Push mit einem neu erzeugten Objekt (T.Create(…)
+///                     direkt oder über eine lokale Variable, die sonst nur gelesen wird) in eine TList&lt;T>,
+///                     TQueue&lt;T>, TStack&lt;T>, TDictionary&lt;K,V> oder eine TObject…-Sammlung ohne Besitz
+///                     (TObjectList&lt;T>.Create(False), TObjectDictionary ohne doOwnsValues), die die Unit erzeugt,
+///                     wenn T laut Index eine Klasse ist. Still, wenn irgendwo ein Element gelesen und etwas
+///                     freigegeben wird, wenn Elemente oder die Sammlung weitergegeben werden und wenn die Besitzart
+///                     nicht erkennbar ist. Gegenstück zu stringlist-objects-leak (nur TStringList.AddObject) und
+///                     owned-item-freed (doppelte Freigabe in besitzenden Sammlungen).
+///                     Korrektur: Typ des Felds und Create auf TObjectList&lt;T> bzw. TObjectDictionary&lt;K,V>
+///                     umstellen.
+/// </remarks>
+unit Rules.Builtin.Ownership.ContainerItems;
 
 interface
 
@@ -20,7 +23,9 @@ uses
 type
   TContainerItemsNotFreedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

@@ -1,16 +1,18 @@
-﻿unit Rules.Builtin.Security;
-
-// Sicherheitsregeln, Teil 2 (#149), auf den Token der Datei:
-//   security-command-injection          ShellExecute, CreateProcess, WinExec mit zusammengesetztem Argument
-//   security-path-traversal             Dateizugriff mit Pfad aus Eingabedaten (experimentell)
-//   security-weak-crypto                MD5, SHA-1, DES, RC4
-//   security-tls-verification-disabled  Zertifikatsprüfung abgeschaltet oder immer erfolgreich
-//   security-insecure-http              http://-URLs in Strings
-//   security-insecure-random            Random für Token, Kennwörter, Salt, Nonce, Schlüssel
-//   security-sql-injection              SQL-Text aus zusammengesetzten Nicht-Konstanten (#270)
-//
-// Ohne Datenflussanalyse (#143) erkennen die Regeln nur einfache Muster und
-// melden mit mittlerer oder niedriger Konfidenz.
+﻿/// <summary>Sicherheitsregeln auf den Token der Datei, etwa Befehle aus zusammengesetzten Argumenten.</summary>
+/// <remarks>
+/// Sicherheitsregeln, Teil 2 (#149), auf den Token der Datei:
+///   security-command-injection          ShellExecute, CreateProcess, WinExec mit zusammengesetztem Argument
+///   security-path-traversal             Dateizugriff mit Pfad aus Eingabedaten (experimentell)
+///   security-weak-crypto                MD5, SHA-1, DES, RC4
+///   security-tls-verification-disabled  Zertifikatsprüfung abgeschaltet oder immer erfolgreich
+///   security-insecure-http              http://-URLs in Strings
+///   security-insecure-random            Random für Token, Kennwörter, Salt, Nonce, Schlüssel
+///   security-sql-injection              SQL-Text aus zusammengesetzten Nicht-Konstanten (#270)
+///
+/// Ohne Datenflussanalyse (#143) erkennen die Regeln nur einfache Muster und
+/// melden mit mittlerer oder niedriger Konfidenz.
+/// </remarks>
+unit Rules.Builtin.Security;
 
 interface
 
@@ -22,46 +24,61 @@ uses
 type
   TSecurityCommandInjectionRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TSecurityPathTraversalRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TSecurityWeakCryptoRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TSecurityTlsVerificationDisabledRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TSecurityInsecureHttpRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TSecurityInsecureRandomRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TSecuritySqlInjectionRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die 7 Regeln dieses Bereichs in ARegistry ein.</summary>
 procedure RegisterSecurityRules(const ARegistry: TRuleRegistry);
 
 implementation

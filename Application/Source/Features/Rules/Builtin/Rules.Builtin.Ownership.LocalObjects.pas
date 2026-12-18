@@ -1,20 +1,22 @@
-﻿unit Rules.Builtin.Ownership.LocalObjects;
-
-// Leckregeln für lokale Variablen (#1876):
-//   local-object-not-freed     Eine lokale Variable (auch Inline-Variable) erhält T.Create(…) einer Klasse ohne
-//                              Owner, wird nie freigegeben und verlässt die Routine nicht.
-//   created-result-not-freed   Eine lokale Variable erhält das Ergebnis einer Funktion, die immer ein neues Objekt
-//                              liefert (alle Zuweisungen an Result sind T.Create ohne Owner, Result geht sonst
-//                              nirgends hin), oder einer Funktion aus der Option factories; Rest wie oben.
-// Jedes Vorkommen der Variablen wird im Syntaxbaum nach oben eingeordnet (Atlas.Common.Pascal.ObjectUses): Free,
-// Destroy, DisposeOf, Release, FreeAndNil und Routinen mit Free/Release/Destroy/Dispose im Namen geben frei;
-// Zuweisung an etwas anderes, Exit(X), raise X, X as I, @X, [X], with X, X.Parent := …, Einfangen in einer
-// anonymen Methode und Erwähnung in einer lokalen Routine lassen die Regel schweigen. Bei Weitergabe als Argument
-// zählt, was die gerufene Routine laut Index damit macht, auch in einer anderen Unit
-// (Rules.CallOwnership): Gibt sie frei, ist das Objekt frei; leiht sie es nur (liest, füllt), zählt
-// der Aufruf nicht; übernimmt sie es oder ist das unklar, schweigt die Regel. Lesende Routinen wie Assign,
-// AddStrings, CopyFrom und SaveToStream leihen immer. Records, dynamische Arrays, Threads, Komponenten mit Owner und
-// Interface-Variablen bleiben außen vor. Korrektur: try … finally X.Free end.
+﻿/// <summary>Leckregeln für lokale Objekte und neue Objekte aus Funktionen, die nie freigegeben werden.</summary>
+/// <remarks>
+/// Leckregeln für lokale Variablen (#1876):
+///   local-object-not-freed     Eine lokale Variable (auch Inline-Variable) erhält T.Create(…) einer Klasse ohne
+///                              Owner, wird nie freigegeben und verlässt die Routine nicht.
+///   created-result-not-freed   Eine lokale Variable erhält das Ergebnis einer Funktion, die immer ein neues Objekt
+///                              liefert (alle Zuweisungen an Result sind T.Create ohne Owner, Result geht sonst
+///                              nirgends hin), oder einer Funktion aus der Option factories; Rest wie oben.
+/// Jedes Vorkommen der Variablen wird im Syntaxbaum nach oben eingeordnet (Atlas.Common.Pascal.ObjectUses): Free,
+/// Destroy, DisposeOf, Release, FreeAndNil und Routinen mit Free/Release/Destroy/Dispose im Namen geben frei;
+/// Zuweisung an etwas anderes, Exit(X), raise X, X as I, @X, [X], with X, X.Parent := …, Einfangen in einer
+/// anonymen Methode und Erwähnung in einer lokalen Routine lassen die Regel schweigen. Bei Weitergabe als Argument
+/// zählt, was die gerufene Routine laut Index damit macht, auch in einer anderen Unit
+/// (Rules.CallOwnership): Gibt sie frei, ist das Objekt frei; leiht sie es nur (liest, füllt), zählt
+/// der Aufruf nicht; übernimmt sie es oder ist das unklar, schweigt die Regel. Lesende Routinen wie Assign,
+/// AddStrings, CopyFrom und SaveToStream leihen immer. Records, dynamische Arrays, Threads, Komponenten mit Owner und
+/// Interface-Variablen bleiben außen vor. Korrektur: try … finally X.Free end.
+/// </remarks>
+unit Rules.Builtin.Ownership.LocalObjects;
 
 interface
 
@@ -32,13 +34,17 @@ const
 type
   TLocalObjectNotFreedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TCreatedResultNotFreedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

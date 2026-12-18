@@ -1,17 +1,20 @@
-﻿unit Rules.Builtin.Ownership.MethodReferences;
-
-// Leckregeln für Methodenreferenzen und Ereignisse (#1876):
-//   anonymous-method-self-cycle  Eine lokale Variable erhält eine anonyme Methode der Routine, und eine anonyme
-//                                Methode derselben Routine fängt die Variable ein: Alle anonymen Methoden einer
-//                                Routine teilen einen Rahmen, der dann über die Variable sich selbst festhält und nie
-//                                freigegeben wird. Still, wenn die Variable in der Routine auf nil gesetzt wird.
-//   event-handler-not-unhooked   Eine Methode weist eine eigene Methode dem Ereignis OnXyz eines fremden Objekts zu
-//                                (Parameter oder Feld, das die Klasse nicht selbst erzeugt und das nicht im
-//                                published-Teil steht), und weder Destroy, BeforeDestruction, Notification noch Release
-//                                (Abmelden einer Klasse mit Klassenmethoden) der Klasse setzen dieses Ereignis zurück.
-//                                Lebt das fremde Objekt länger, ruft es nach dem Freigeben die Methode eines toten
-//                                Objekts auf. Korrektur bei Feldern: im Destruktor der Datei "if Assigned(FFeld) then
-//                                FFeld.OnXyz := nil;" einfügen.
+﻿/// <summary>Leckregeln für Methodenreferenzen und Ereignisse.</summary>
+/// <remarks>
+/// Leckregeln für Methodenreferenzen und Ereignisse (#1876):
+///   anonymous-method-self-cycle  Eine lokale Variable erhält eine anonyme Methode der Routine, und eine anonyme
+///                                Methode derselben Routine fängt die Variable ein: Alle anonymen Methoden einer
+///                                Routine teilen einen Rahmen, der dann über die Variable sich selbst festhält und nie
+///                                freigegeben wird. Still, wenn die Variable in der Routine auf nil gesetzt wird.
+///   event-handler-not-unhooked   Eine Methode weist eine eigene Methode dem Ereignis OnXyz eines fremden Objekts zu
+///                                (Parameter oder Feld, das die Klasse nicht selbst erzeugt und das nicht im
+///                                published-Teil steht), und weder Destroy, BeforeDestruction, Notification noch
+///                                Release
+///                                (Abmelden einer Klasse mit Klassenmethoden) der Klasse setzen dieses Ereignis zurück.
+///                                Lebt das fremde Objekt länger, ruft es nach dem Freigeben die Methode eines toten
+///                                Objekts auf. Korrektur bei Feldern: im Destruktor der Datei "if Assigned(FFeld) then
+///                                FFeld.OnXyz := nil;" einfügen.
+/// </remarks>
+unit Rules.Builtin.Ownership.MethodReferences;
 
 interface
 
@@ -27,13 +30,17 @@ const
 type
   TAnonymousMethodSelfCycleRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TEventHandlerNotUnhookedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

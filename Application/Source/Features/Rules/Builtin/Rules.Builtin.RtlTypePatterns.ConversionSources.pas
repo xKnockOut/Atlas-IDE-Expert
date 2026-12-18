@@ -1,12 +1,14 @@
-﻿unit Rules.Builtin.RtlTypePatterns.ConversionSources;
-
-// Eingaben, die unchecked-conversion meldet (#932, #3400): Der Wert, den StrToInt & Co. umwandeln, stammt von
-// außen. Die Option "sources" nennt sie auf drei Arten:
-//   - Name einer Eigenschaft (Text, Cells, Lines, Values, ValueFromIndex): X.Text, X.Cells[…], nach dem Namen,
-//   - Name einer Routine (ParamStr, GetEnvironmentVariable): jeder Aufruf dieses Namens,
-//   - Typ.Mitglied (TIniFile.ReadString, TJSONValue.Value, TField.AsString): Aufruf oder Eigenschaft, aufgelöst
-//     über die Deklaration; ohne Auflösung gilt der deklarierte Typ des Empfängers.
-// Hüllen wie Trim(…) und Klammern zählen nicht.
+﻿/// <summary>Eingaben von außen, deren Umwandlung unchecked-conversion meldet, aus der Option sources.</summary>
+/// <remarks>
+/// Eingaben, die unchecked-conversion meldet (#932, #3400): Der Wert, den StrToInt &amp; Co. umwandeln, stammt von
+/// außen. Die Option "sources" nennt sie auf drei Arten:
+///   - Name einer Eigenschaft (Text, Cells, Lines, Values, ValueFromIndex): X.Text, X.Cells[…], nach dem Namen,
+///   - Name einer Routine (ParamStr, GetEnvironmentVariable): jeder Aufruf dieses Namens,
+///   - Typ.Mitglied (TIniFile.ReadString, TJSONValue.Value, TField.AsString): Aufruf oder Eigenschaft, aufgelöst
+///     über die Deklaration; ohne Auflösung gilt der deklarierte Typ des Empfängers.
+/// Hüllen wie Trim(…) und Klammern zählen nicht.
+/// </remarks>
+unit Rules.Builtin.RtlTypePatterns.ConversionSources;
 
 interface
 
@@ -33,6 +35,7 @@ type
     function IsCallInput(ANode: TSyntaxNode): Boolean;
     function IsPropertyInput(ANode: TSyntaxNode): Boolean;
   public
+    /// <summary>Lauf über AContext mit Bericht AReport und den Quellen aus AEntries.</summary>
     constructor Create(const AContext: TRuleContext; const AReport: IRuleReport; const AEntries: TArray<string>);
     destructor Destroy; override;
     /// <summary>Die Eingabe, die AArgument umwandelt, hinter Klammern und Hüllen wie Trim(…); nil, wenn es keine ist.

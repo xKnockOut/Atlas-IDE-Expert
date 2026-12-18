@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.RtlTypePatterns.Memory.ThreadvarManaged;
-
-// Regel threadvar-managed aus Rules.Builtin.RtlTypePatterns.Memory (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel threadvar-managed: verwalteter Typ in einer threadvar.</summary>
+/// <remarks>
+/// Regel threadvar-managed aus Rules.Builtin.RtlTypePatterns.Memory (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.RtlTypePatterns.Memory.ThreadvarManaged;
 
 interface
 
@@ -10,7 +12,9 @@ uses
 type
   TThreadvarManagedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

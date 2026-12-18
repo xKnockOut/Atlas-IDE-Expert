@@ -1,15 +1,18 @@
-﻿unit Rules.Builtin.ProjectFiles;
-
-// Prüfungen an den Projektdateien (#90): .dpr bzw. .dpk und die .dproj daneben
-// beschreiben dasselbe Projekt doppelt (project-files-out-of-sync, #3125).
-// Verglichen werden die Einträge "X in 'X.pas' {frmX}" mit den DCCReference der
-// .dproj (für Konfiguration und Plattform der Vorgabe, Bedingungen wie im
-// DprojReader), MainSource und bei Packages requires mit den DCCReference auf
-// .dcp. Pfade werden normalisiert verglichen. Gemeldet wird an der .dpr/.dpk:
-// am Eintrag, sonst am Namen hinter program/library/package mit der Zeile der
-// .dproj. Dazu doppelte und nicht vorhandene Suchpfade der .dproj je
-// Konfiguration und Plattform (search-path-invalid, #3127). Ohne .dproj, ohne
-// ReadFile oder bei ungültigem XML schweigen die Regeln.
+﻿/// <summary>Prüfungen an den Projektdateien: .dpr bzw. .dpk und .dproj passen nicht zusammen, ungültige
+/// Suchpfade.</summary>
+/// <remarks>
+/// Prüfungen an den Projektdateien (#90): .dpr bzw. .dpk und die .dproj daneben
+/// beschreiben dasselbe Projekt doppelt (project-files-out-of-sync, #3125).
+/// Verglichen werden die Einträge "X in 'X.pas' {frmX}" mit den DCCReference der
+/// .dproj (für Konfiguration und Plattform der Vorgabe, Bedingungen wie im
+/// DprojReader), MainSource und bei Packages requires mit den DCCReference auf
+/// .dcp. Pfade werden normalisiert verglichen. Gemeldet wird an der .dpr/.dpk:
+/// am Eintrag, sonst am Namen hinter program/library/package mit der Zeile der
+/// .dproj. Dazu doppelte und nicht vorhandene Suchpfade der .dproj je
+/// Konfiguration und Plattform (search-path-invalid, #3127). Ohne .dproj, ohne
+/// ReadFile oder bei ungültigem XML schweigen die Regeln.
+/// </remarks>
+unit Rules.Builtin.ProjectFiles;
 
 interface
 
@@ -26,13 +29,17 @@ const
 type
   TProjectFilesOutOfSyncRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TSearchPathInvalidRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
@@ -41,6 +48,7 @@ type
 function ReadProjectFiles(const AContext: TRuleContext; out ASource: TPackageSource; out AProjectText,
   AProjectFile: string; out AProject: TProjectInfo): Boolean;
 
+/// <summary>Trägt die Regeln TProjectFilesOutOfSyncRule und TSearchPathInvalidRule in ARegistry ein.</summary>
 procedure RegisterProjectFileRules(ARegistry: TRuleRegistry);
 
 implementation

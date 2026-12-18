@@ -1,14 +1,16 @@
-﻿unit Rules.Builtin.OpenTools.Register;
-
-// Prüfregel register-does-work (Teil von Rules.Builtin.OpenTools, dort registriert): Die Prozedur
-// Register eines Packages (bzw. eine Einstiegsroutine aus der Option "entries") startet Arbeit statt nur
-// anzumelden: Timer, Thread, Task, Formular, Kindprozess, Netzwerk, Warten. Register läuft beim Start der IDE in
-// nicht garantierter Ladereihenfolge der Packages; Arbeit dort verlängert den Start und greift womöglich auf noch
-// nicht geladene Packages zu.
-//
-// Gemeldet wird jeder Aufruf aus "workCalls" und jedes Erzeugen einer Klasse aus "workClasses" (auch ihrer
-// Nachfahren) in der Einstiegsroutine und in Routinen der Unit, die nur von dort erreicht werden (freie Routinen
-// des implementation-Teils und private Methoden derselben Klasse). Anonyme Methoden laufen später und zählen nicht.
+﻿/// <summary>Regel register-does-work: Register startet Arbeit statt nur anzumelden.</summary>
+/// <remarks>
+/// Prüfregel register-does-work (Teil von Rules.Builtin.OpenTools, dort registriert): Die Prozedur
+/// Register eines Packages (bzw. eine Einstiegsroutine aus der Option "entries") startet Arbeit statt nur
+/// anzumelden: Timer, Thread, Task, Formular, Kindprozess, Netzwerk, Warten. Register läuft beim Start der IDE in
+/// nicht garantierter Ladereihenfolge der Packages; Arbeit dort verlängert den Start und greift womöglich auf noch
+/// nicht geladene Packages zu.
+///
+/// Gemeldet wird jeder Aufruf aus "workCalls" und jedes Erzeugen einer Klasse aus "workClasses" (auch ihrer
+/// Nachfahren) in der Einstiegsroutine und in Routinen der Unit, die nur von dort erreicht werden (freie Routinen
+/// des implementation-Teils und private Methoden derselben Klasse). Anonyme Methoden laufen später und zählen nicht.
+/// </remarks>
+unit Rules.Builtin.OpenTools.Register;
 
 interface
 
@@ -18,7 +20,9 @@ uses
 type
   TRegisterDoesWorkRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

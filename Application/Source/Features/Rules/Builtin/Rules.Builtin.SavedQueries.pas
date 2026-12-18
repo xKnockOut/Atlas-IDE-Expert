@@ -1,13 +1,15 @@
-﻿unit Rules.Builtin.SavedQueries;
-
-// Gespeicherte Abfragen mit "failIfAny" als Regeln query:<name> (#1351): Jeder
-// Treffer in der geprüften Datei wird ein Befund mit dem Schweregrad und der
-// Meldung aus atlas.json. Damit erscheinen sie im Editor, bei --check und in
-// SARIF, und die Baseline blendet sie wie andere Befunde aus.
-//
-// Gerechnet wird über ICodeQueries des Arbeitsbereichs: Der Dienst hält das
-// Ergebnis je Index-Stand, darum kostet jede weitere Datei nur das Filtern der
-// Zeilen. Ohne Dienst (Datei ohne Projekt, find_unused_code) schweigt die Regel.
+﻿/// <summary>Gespeicherte Abfragen mit failIfAny als Regeln query:Name.</summary>
+/// <remarks>
+/// Gespeicherte Abfragen mit "failIfAny" als Regeln query:&lt;name> (#1351): Jeder
+/// Treffer in der geprüften Datei wird ein Befund mit dem Schweregrad und der
+/// Meldung aus atlas.json. Damit erscheinen sie im Editor, bei --check und in
+/// SARIF, und die Baseline blendet sie wie andere Befunde aus.
+///
+/// Gerechnet wird über ICodeQueries des Arbeitsbereichs: Der Dienst hält das
+/// Ergebnis je Index-Stand, darum kostet jede weitere Datei nur das Filtern der
+/// Zeilen. Ohne Dienst (Datei ohne Projekt, find_unused_code) schweigt die Regel.
+/// </remarks>
+unit Rules.Builtin.SavedQueries;
 
 interface
 
@@ -22,8 +24,11 @@ type
   private
     FQuery: TSavedQuery;
   public
+    /// <summary>Regel zur gespeicherten Abfrage AQuery.</summary>
     constructor Create(const AQuery: TSavedQuery);
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Kennung der Regel zur Abfrage AName: query:&lt;name&gt;.</summary>
     class function RuleId(const AName: string): string; static;

@@ -1,11 +1,13 @@
-﻿unit Rules.Builtin.Performance.SetLengthInLoop;
-
-// setlength-in-loop (#974, standardmäßig an): SetLength(A, Length(A) + 1) in einer Schleife kopiert das
-// dynamische Array bei jedem Durchlauf; gemeldet wird nur, wenn A sicher ein dynamisches Array ist (Typ in der
-// Datei bzw. bekannter RTL-Typ, nie Strings). Bei einer for-Schleife ist die Anzahl bekannt; dann setzt die
-// Korrektur die Länge vor der Schleife, wenn A eine lokale Variable ist, die vorher nicht benutzt wird, und A in
-// der Schleife nur über A[High(A)] bzw. A[Length(A) - 1] beschrieben wird. Angemeldet wird die Regel mit den
-// übrigen Performance-Regeln (Rules.Builtin.Performance).
+﻿/// <summary>Regel setlength-in-loop: SetLength um eins in einer Schleife.</summary>
+/// <remarks>
+/// setlength-in-loop (#974, standardmäßig an): SetLength(A, Length(A) + 1) in einer Schleife kopiert das
+/// dynamische Array bei jedem Durchlauf; gemeldet wird nur, wenn A sicher ein dynamisches Array ist (Typ in der
+/// Datei bzw. bekannter RTL-Typ, nie Strings). Bei einer for-Schleife ist die Anzahl bekannt; dann setzt die
+/// Korrektur die Länge vor der Schleife, wenn A eine lokale Variable ist, die vorher nicht benutzt wird, und A in
+/// der Schleife nur über A[High(A)] bzw. A[Length(A) - 1] beschrieben wird. Angemeldet wird die Regel mit den
+/// übrigen Performance-Regeln (Rules.Builtin.Performance).
+/// </remarks>
+unit Rules.Builtin.Performance.SetLengthInLoop;
 
 interface
 
@@ -15,7 +17,9 @@ uses
 type
   TSetLengthInLoopRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

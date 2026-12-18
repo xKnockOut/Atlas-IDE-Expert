@@ -1,32 +1,34 @@
-﻿unit Rules.Builtin.MethodDirectives;
-
-// Direktiven an Methoden und Klassen (#909, Gruppe Compiler vorab):
-//   abstract-declaration-invalid  abstract, final oder static falsch kombiniert
-//                                 (#998): abstract ohne virtual oder dynamic
-//                                 (E2167), Rumpf zu einer abstrakten Methode
-//                                 (E2136), final ohne virtual (E2351), abstract
-//                                 zusammen mit final (E2371), eine Klasse
-//                                 abstract sealed (E2383) und static an einer
-//                                 Instanzmethode oder virtuellen Klassenmethode
-//                                 (E2376). Eine Klasse sealed mit offenen
-//                                 abstrakten Methoden (#1380): an der Klasse
-//                                 E2540 und je Methode E2539, an einer eigenen
-//                                 abstrakten Methode zusätzlich E2383;
-//                                 abstract sealed meldet auch E2540 (wie dcc in
-//                                 Cm.E2383, Cm.E2539, Cm.E2540).
-//
-// Die Regel liest die Direktiven aus dem Syntaxbaum. Nur für geerbte abstrakte
-// Methoden fragt sie Datei und Index über TAncestry (wie
-// abstract-class-instantiated); bricht die Kette der Vorfahren ab, fehlen nur
-// die Methoden jenseits der Lücke.
-// override und message zählen wie virtual (override; abstract; deklariert eine
-// geerbte Methode neu als abstrakt). Ein Rumpf gilt nur dann als Rumpf einer
-// abstrakten Methode, wenn keine gleichnamige nicht abstrakte Methode derselben
-// Klasse mit ihm übersetzt wird (Überladungen, Zweige von {$IFDEF} über
-// TConditionalBranches).
-//
-// Korrekturen: "virtual;" vor abstract einfügen (E2167) bzw. den Rumpf
-// entfernen (E2136).
+﻿/// <summary>Regel abstract-declaration-invalid: abstract, final oder static falsch kombiniert.</summary>
+/// <remarks>
+/// Direktiven an Methoden und Klassen (#909, Gruppe Compiler vorab):
+///   abstract-declaration-invalid  abstract, final oder static falsch kombiniert
+///                                 (#998): abstract ohne virtual oder dynamic
+///                                 (E2167), Rumpf zu einer abstrakten Methode
+///                                 (E2136), final ohne virtual (E2351), abstract
+///                                 zusammen mit final (E2371), eine Klasse
+///                                 abstract sealed (E2383) und static an einer
+///                                 Instanzmethode oder virtuellen Klassenmethode
+///                                 (E2376). Eine Klasse sealed mit offenen
+///                                 abstrakten Methoden (#1380): an der Klasse
+///                                 E2540 und je Methode E2539, an einer eigenen
+///                                 abstrakten Methode zusätzlich E2383;
+///                                 abstract sealed meldet auch E2540 (wie dcc in
+///                                 Cm.E2383, Cm.E2539, Cm.E2540).
+///
+/// Die Regel liest die Direktiven aus dem Syntaxbaum. Nur für geerbte abstrakte
+/// Methoden fragt sie Datei und Index über TAncestry (wie
+/// abstract-class-instantiated); bricht die Kette der Vorfahren ab, fehlen nur
+/// die Methoden jenseits der Lücke.
+/// override und message zählen wie virtual (override; abstract; deklariert eine
+/// geerbte Methode neu als abstrakt). Ein Rumpf gilt nur dann als Rumpf einer
+/// abstrakten Methode, wenn keine gleichnamige nicht abstrakte Methode derselben
+/// Klasse mit ihm übersetzt wird (Überladungen, Zweige von {$IFDEF} über
+/// TConditionalBranches).
+///
+/// Korrekturen: "virtual;" vor abstract einfügen (E2167) bzw. den Rumpf
+/// entfernen (E2136).
+/// </remarks>
+unit Rules.Builtin.MethodDirectives;
 
 interface
 
@@ -41,10 +43,13 @@ const
 type
   TAbstractDeclarationInvalidRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die Regel TAbstractDeclarationInvalidRule in ARegistry ein.</summary>
 procedure RegisterMethodDirectiveRules(const ARegistry: TRuleRegistry);
 
 implementation

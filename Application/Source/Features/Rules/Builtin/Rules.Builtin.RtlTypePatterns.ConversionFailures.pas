@@ -1,14 +1,16 @@
-﻿unit Rules.Builtin.RtlTypePatterns.ConversionFailures;
-
-// Regel conversion-always-fails (#3400): Umwandlungen, deren feste Argumente sicher EConvertError auslösen.
-//   StrToInt, StrToInt64, StrToUInt, StrToUInt64 mit Text, der keine Zahl ist oder den Bereich sprengt
-//   EncodeDate, EncodeTime, EncodeDateTime mit Werten außerhalb des Kalenders (Schaltjahre beachtet, auch wenn nur
-//   ein Teil der Argumente feststeht: Monat 13, Tag 31 im April, 30. Februar)
-//   StrToBool mit Text außer True, False und Zahlen, StringToGUID mit ungültigem Format
-// Die Argumente sind Literale, Konstanten der Unit und + (TConstantStrings, TConstantValues). Still bleibt die Regel
-// im try-Teil eines try/except, in einer anonymen Methode, die an WillRaise und Verwandten geht, in einem Test mit
-// [WillRaise] und bei einer eigenen Routine gleichen Namens. Die landesabhängigen Texte (StrToFloat('1.5')) meldet
-// format-without-settings.
+﻿/// <summary>Regel conversion-always-fails: Umwandlung mit festem Argument scheitert immer.</summary>
+/// <remarks>
+/// Regel conversion-always-fails (#3400): Umwandlungen, deren feste Argumente sicher EConvertError auslösen.
+///   StrToInt, StrToInt64, StrToUInt, StrToUInt64 mit Text, der keine Zahl ist oder den Bereich sprengt
+///   EncodeDate, EncodeTime, EncodeDateTime mit Werten außerhalb des Kalenders (Schaltjahre beachtet, auch wenn nur
+///   ein Teil der Argumente feststeht: Monat 13, Tag 31 im April, 30. Februar)
+///   StrToBool mit Text außer True, False und Zahlen, StringToGUID mit ungültigem Format
+/// Die Argumente sind Literale, Konstanten der Unit und + (TConstantStrings, TConstantValues). Still bleibt die Regel
+/// im try-Teil eines try/except, in einer anonymen Methode, die an WillRaise und Verwandten geht, in einem Test mit
+/// [WillRaise] und bei einer eigenen Routine gleichen Namens. Die landesabhängigen Texte (StrToFloat('1.5')) meldet
+/// format-without-settings.
+/// </remarks>
+unit Rules.Builtin.RtlTypePatterns.ConversionFailures;
 
 interface
 
@@ -32,7 +34,9 @@ type
 
   TConversionAlwaysFailsRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
@@ -40,10 +44,17 @@ type
   /// beurteilbaren Wert.</summary>
   TConversionFailures = class
   public
+    /// <summary>Grund, aus dem der Text AText keine ganze Zahl der Art AKind ist; '' wenn er passt.</summary>
     class function IntegerProblem(const AText: string; AKind: TNumberKind): string; static;
+    /// <summary>Grund, aus dem das Datum aus AYear, AMonth und ADay ungültig ist; '' wenn es passt oder unbekannt
+    /// ist.</summary>
     class function DateProblem(const AYear, AMonth, ADay: TKnownValue): string; static;
+    /// <summary>Grund, aus dem die Uhrzeit aus AHour, AMinute, ASecond und AMilliSecond ungültig ist; '' wenn sie
+    /// passt.</summary>
     class function TimeProblem(const AHour, AMinute, ASecond, AMilliSecond: TKnownValue): string; static;
+    /// <summary>Grund, aus dem der Text AText kein Wahrheitswert ist; '' wenn er passen kann.</summary>
     class function BooleanProblem(const AText: string): string; static;
+    /// <summary>Grund, aus dem der Text AText keine GUID ist; '' wenn er passt.</summary>
     class function GuidProblem(const AText: string): string; static;
   end;
 

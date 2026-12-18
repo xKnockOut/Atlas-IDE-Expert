@@ -1,9 +1,11 @@
-﻿unit Rules.Builtin.Registration.Frameworks;
-
-// Anmeldung der eingebauten Prüfregeln für Bibliotheken und Plattform (RTL, Listen, Exceptions,
-// Threads, Komponenten, Formulare, Datenbank, Dateien, Sicherheit, Open Tools API, Packages, Tests).
-// Rules.Builtin ruft die Registration-Units nacheinander auf; nach Themen aufgeteilt, damit
-// keine Unit zu viele Units einbindet (metric-uses-count).
+﻿/// <summary>Anmeldung der eingebauten Prüfregeln für Bibliotheken und Plattform.</summary>
+/// <remarks>
+/// Anmeldung der eingebauten Prüfregeln für Bibliotheken und Plattform (RTL, Listen, Exceptions,
+/// Threads, Komponenten, Formulare, Datenbank, Dateien, Sicherheit, Open Tools API, Packages, Tests).
+/// Rules.Builtin ruft die Registration-Units nacheinander auf; nach Themen aufgeteilt, damit
+/// keine Unit zu viele Units einbindet (metric-uses-count).
+/// </remarks>
+unit Rules.Builtin.Registration.Frameworks;
 
 interface
 

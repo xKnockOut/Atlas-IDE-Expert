@@ -1,17 +1,26 @@
-﻿unit Rules.Builtin.Lists.SortedModify;
-
-// Regel sorted-list-modify (#3389, Gruppe Fehler finden, Fehler): Eine TStringList mit Sorted := True lehnt Insert,
-// InsertObject, Move, Exchange und das Setzen von Strings[I] mit EStringListError "Operation not allowed on sorted list"
-// ab; mit Duplicates = dupError scheitert außerdem jedes Add eines Werts, der schon drin ist.
-//   Die Sortierung gilt nur, solange sie sicher ist: Der Lauf beginnt hinter X.Sorted := True bzw. X := TStringList.Create(
-//   Duplicates, True, …) in derselben Routine (lokale Variable) oder Methode (Feld) und folgt dem geraden Stück Code wie
-//   Rules.Builtin.Lists.Shared. Er endet bei Sorted := False und bei jedem Gebrauch der Liste, der nicht bekannt ist
-//   (Übergabe als Argument, Zuweisung an eine andere Variable, Assign, LoadFrom…, Sort, with, Schleifen, die sie nennen,
-//   und bei Feldern jeder Aufruf einer eigenen Methode). Add, AddObject, Find, IndexOf, Delete, Clear, Count, Objects[I] und
-//   das Lesen von Strings[I] stören die Sortierung nicht. Duplikate: Add desselben Zeichenketten-Literals ein zweites Mal,
-//   solange Duplicates = dupError gilt (aus dem Konstruktor, aus Duplicates := dupError davor oder dahinter).
-//   Unbekannte Typen und eigene Ableitungen (die Insert überschreiben können) bleiben still. Korrektur: Insert(I, S) wird zu
-//   Add(S), InsertObject(I, S, O) zu AddObject(S, O); Move und Exchange haben keine.
+﻿/// <summary>Regel sorted-list-modify: Insert, Move, Exchange oder Zuweisung an eine sortierte TStringList.</summary>
+/// <remarks>
+/// Regel sorted-list-modify (#3389, Gruppe Fehler finden, Fehler): Eine TStringList mit Sorted := True lehnt Insert,
+/// InsertObject, Move, Exchange und das Setzen von Strings[I] mit EStringListError "Operation not allowed on sorted
+/// list"
+/// ab; mit Duplicates = dupError scheitert außerdem jedes Add eines Werts, der schon drin ist.
+///   Die Sortierung gilt nur, solange sie sicher ist: Der Lauf beginnt hinter X.Sorted := True bzw. X :=
+///   TStringList.Create(
+///   Duplicates, True, …) in derselben Routine (lokale Variable) oder Methode (Feld) und folgt dem geraden Stück Code
+///   wie
+///   Rules.Builtin.Lists.Shared. Er endet bei Sorted := False und bei jedem Gebrauch der Liste, der nicht bekannt ist
+///   (Übergabe als Argument, Zuweisung an eine andere Variable, Assign, LoadFrom…, Sort, with, Schleifen, die sie
+///   nennen,
+///   und bei Feldern jeder Aufruf einer eigenen Methode). Add, AddObject, Find, IndexOf, Delete, Clear, Count,
+///   Objects[I] und
+///   das Lesen von Strings[I] stören die Sortierung nicht. Duplikate: Add desselben Zeichenketten-Literals ein zweites
+///   Mal,
+///   solange Duplicates = dupError gilt (aus dem Konstruktor, aus Duplicates := dupError davor oder dahinter).
+///   Unbekannte Typen und eigene Ableitungen (die Insert überschreiben können) bleiben still. Korrektur: Insert(I, S)
+///   wird zu
+///   Add(S), InsertObject(I, S, O) zu AddObject(S, O); Move und Exchange haben keine.
+/// </remarks>
+unit Rules.Builtin.Lists.SortedModify;
 
 interface
 
@@ -25,7 +34,9 @@ const
 type
   TSortedListModifyRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

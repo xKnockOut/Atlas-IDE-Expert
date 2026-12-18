@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Ownership.OwnedItemFreed;
-
-// Regel owned-item-freed aus Rules.Builtin.Ownership (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel owned-item-freed: Element einer besitzenden Liste zusätzlich freigegeben.</summary>
+/// <remarks>
+/// Regel owned-item-freed aus Rules.Builtin.Ownership (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Ownership.OwnedItemFreed;
 
 interface
 
@@ -13,7 +15,9 @@ uses
 type
   TOwnedItemFreedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Besitzt eine Liste, die mit ATypeName und den Argumenten AArguments von Create erzeugt wird,
     /// ihre Elemente? AIsDictionary meldet ein TObjectDictionary (besitzt nur mit doOwnsValues).</summary>

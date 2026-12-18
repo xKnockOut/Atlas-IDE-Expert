@@ -1,18 +1,20 @@
-﻿unit Rules.Builtin.ProjectBuildEvents;
-
-// release-build-events (#3950): Pre-Build-, Pre-Link- und Post-Build-Ereignisse der .dproj (PreBuildEvent,
-// PreLinkEvent, PostBuildEvent), ausgewertet je Konfiguration und Plattform mit Vererbung, gemeldet am Projektnamen
-// der .dpr bzw. .dpk. Fälle (Option cases):
-//   absolute-path         Laufwerks- oder UNC-Pfad außerhalb des Projektordners; Makros, die die .dproj nicht setzt
-//                         ($(OUTPUTPATH), $(BDS)), bleiben stehen und zählen nicht.
-//   single-configuration  Das Ereignis steht je Plattform nur in einigen der Konfigurationen aus Option
-//                         configurations (Vorgabe Debug und Release); unterschiedliche Befehle zählen nicht.
-//   unchecked-command     copy, xcopy, del, erase, move oder robocopy ohne Auswertung: Die nächste Zeile prüft
-//                         errorlevel nicht, die Zeile hat kein "||", und es ist nicht der letzte Befehl (dessen
-//                         Rückgabewert bricht den Bau ab, außer mit <Ereignis>IgnoreExitCode true bzw.
-//                         <Ereignis>CancelOnError false). Heuristik: im Zweifel still.
-// Eine Meldung je Ebene, auf der das Ereignis steht. Option ignore: Muster für bewusst lokale Ereignisse
-// (Konfiguration|Plattform|Ereignis oder der Name des Ereignisses). Ohne .dproj oder bei ungültigem XML still.
+﻿/// <summary>Regel release-build-events: Build-Ereignis nicht portabel oder ungeprüft.</summary>
+/// <remarks>
+/// release-build-events (#3950): Pre-Build-, Pre-Link- und Post-Build-Ereignisse der .dproj (PreBuildEvent,
+/// PreLinkEvent, PostBuildEvent), ausgewertet je Konfiguration und Plattform mit Vererbung, gemeldet am Projektnamen
+/// der .dpr bzw. .dpk. Fälle (Option cases):
+///   absolute-path         Laufwerks- oder UNC-Pfad außerhalb des Projektordners; Makros, die die .dproj nicht setzt
+///                         ($(OUTPUTPATH), $(BDS)), bleiben stehen und zählen nicht.
+///   single-configuration  Das Ereignis steht je Plattform nur in einigen der Konfigurationen aus Option
+///                         configurations (Vorgabe Debug und Release); unterschiedliche Befehle zählen nicht.
+///   unchecked-command     copy, xcopy, del, erase, move oder robocopy ohne Auswertung: Die nächste Zeile prüft
+///                         errorlevel nicht, die Zeile hat kein "||", und es ist nicht der letzte Befehl (dessen
+///                         Rückgabewert bricht den Bau ab, außer mit &lt;Ereignis>IgnoreExitCode true bzw.
+///                         &lt;Ereignis>CancelOnError false). Heuristik: im Zweifel still.
+/// Eine Meldung je Ebene, auf der das Ereignis steht. Option ignore: Muster für bewusst lokale Ereignisse
+/// (Konfiguration|Plattform|Ereignis oder der Name des Ereignisses). Ohne .dproj oder bei ungültigem XML still.
+/// </remarks>
+unit Rules.Builtin.ProjectBuildEvents;
 
 interface
 
@@ -26,7 +28,9 @@ const
 type
   TReleaseBuildEventsRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
