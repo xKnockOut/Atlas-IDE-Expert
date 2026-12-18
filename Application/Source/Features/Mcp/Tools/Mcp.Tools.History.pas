@@ -1,7 +1,8 @@
 ﻿/// <summary>MCP-Werkzeug get_symbol_history.</summary>
 /// <remarks>
 /// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeug get_symbol_history (#2641): Geschichte einer Routine oder
-/// eines Typs aus Git bzw. SVN (vcs.provider), über Umbenennen und Verschieben (nur Git). Zeitlimit
+/// eines Typs aus Git bzw. SVN (vcs.provider), über Umbenennen und Verschieben (nur Git); statt eines Namens die
+/// Zeilen einer Datei mit Pull Requests und Issues aus den Commit-Nachrichten (#2588). Zeitlimit
 /// requestTimeoutMs und Abbruch über notifications/cancelled; ohne Versionsverwaltung ein Hinweis.
 /// Werkzeug search_history (#2289): Commits, in denen ein Text dazukam oder verschwand (git log -S/-G), über die
 /// Versionsverwaltung der Symbolgeschichte (ITextHistoryVcs); Zeitlimit vcs.timeoutSeconds, ohne Git ein Hinweis.
@@ -39,7 +40,7 @@ uses
 type
 {$SCOPEDENUMS ON}
   TMcpHistoryText = (Tool, Name, Limit, FollowMoves, Format, NameMissing, LimitInvalid, TextTool, Text, Path, Mode,
-    IgnoreCase, TextLimit, TextMissing, Outside);
+    IgnoreCase, TextLimit, TextMissing, Outside, LinePath, Line, EndLine, LineInvalid);
 {$SCOPEDENUMS OFF}
 
 const
@@ -49,13 +50,17 @@ const
     'und Issue-Kennungen. Mit Git folgt die Suche Umbenennungen und Verschiebungen in andere Units: Legt ein ' +
     'Commit das Symbol an, sucht Atlas im Stand davor einen fast gleichen Rumpf in den Dateien desselben Commits ' +
     'und geht dort weiter. Grenzen: limit, requestTimeoutMs und Abbruch; die Antwort nennt eine erreichte ' +
-    'Grenze. Ergebnis je Stand gemerkt.';
+    'Grenze. Ergebnis je Stand gemerkt. Statt eines Namens: path mit line (und endLine) liefert die Commits ' +
+    'dieser Zeilen (#2588) mit dem Pull Request aus der Nachricht (Merge-Commit oder "(#418)" am Ende des ' +
+    'Titels) und den Issues, schließende (Closes/Fixes/Resolves) unter "closes".';
     En: 'History of a routine, method or type (#2641): the commits that changed its lines (git log -L or svn log ' +
     '--diff), each with date, id, author, lines +n −m, first line of the message and issue ids. With Git the ' +
     'search follows renames and moves into other units: if a commit introduces the symbol, Atlas looks for an ' +
     'almost identical body in the files of the same commit in the state before and continues there. Limits: ' +
     'limit, requestTimeoutMs and cancellation; the answer names a limit that was reached. Result remembered ' +
-    'per state.'),
+    'per state.' + ' Instead of a name: path with line (and endLine) gives the commits of these lines (#2588) with ' +
+    'the pull request from the message (merge commit or "(#418)" at the end of the title) and the issues, ' +
+    'closing ones (Closes/Fixes/Resolves) in "closes".'),
     (De: 'Routine, Methode oder Typ, z. B. TFoo.Bar, Bar oder Unit.TFoo'; En: 'Routine, method or type, e.g. ' +
     'TFoo.Bar, Bar or Unit.TFoo'),
     (De: 'Höchstzahl der Einträge; Vorgabe 20, höchstens 200'; En: 'Maximum number of entries; default 20, ' +
@@ -63,7 +68,7 @@ const
     (De: 'Umbenennen und Verschieben folgen (nur Git); Vorgabe true'; En: 'Follow renames and moves (Git only); ' +
     'default true'),
     (De: 'markdown (Vorgabe) oder json'; En: 'markdown (default) or json'),
-    (De: '"name" fehlt'; En: '"name" is missing'),
+    (De: '"name" fehlt (oder "path" mit "line")'; En: '"name" is missing (or "path" with "line")'),
     (De: '"limit" ist eine ganze Zahl von 1 bis 200'; En: '"limit" is a whole number from 1 to 200'),
     (De: 'Suche im Verlauf (#2289): die Commits, in denen ein Text dazukam oder verschwand, neueste zuerst ' +
     '(git log -S, ganzes Wort über --pickaxe-regex, Regex über git log -G), je mit den Vorkommen +n / −m, ' +
@@ -84,7 +89,15 @@ const
     (De: 'Höchstzahl der Commits; Vorgabe 50, höchstens 200'; En: 'Maximum number of commits; default 50, at ' +
     'most 200'),
     (De: '"text" fehlt oder hat mehr als eine Zeile'; En: '"text" is missing or has more than one line'),
-    (De: '%s liegt nicht in der Arbeitskopie %s.'; En: '%s is not in the working copy %s.'));
+    (De: '%s liegt nicht in der Arbeitskopie %s.'; En: '%s is not in the working copy %s.'),
+    (De: 'Statt "name": Datei relativ zum Arbeitsordner oder absolut, mit "line"'; En: 'Instead of "name": file ' +
+    'relative to the working folder or absolute, with "line"'),
+    (De: 'Mit "path": Zeile (1-basiert, übernommener Stand: Git HEAD, SVN BASE)'; En: 'With "path": line ' +
+    '(1-based, committed state: Git HEAD, SVN BASE)'),
+    (De: 'Mit "path": letzte Zeile des Bereichs; Vorgabe "line"'; En: 'With "path": last line of the range; ' +
+    'default "line"'),
+    (De: '"line" ist eine Zeilennummer ab 1, "endLine" nicht kleiner als "line"'; En: '"line" is a line number ' +
+    'from 1, "endLine" not less than "line"'));
 
 /// <summary>"limit" aus AArguments (1 bis AMax), sonst ALimit unverändert; EMcpToolError mit AError außerhalb.
 /// </summary>
@@ -110,14 +123,35 @@ begin
   Result := SameText(mFormat, 'json');
 end;
 
-/// <summary>Argumente von get_symbol_history; EMcpToolError bei ungültigen.</summary>
+/// <summary>"line" und "endLine" (Vorgabe "line") aus AArguments; EMcpToolError ohne gültige Zeilen.</summary>
+procedure ReadLines(const AArguments: TJSONObject; out AFirstLine, ALastLine: Integer);
+begin
+  if not AArguments.TryGetValue<Integer>('line', AFirstLine) or (AFirstLine < 1) then
+  begin
+    raise EMcpToolError.Create(cTexts[TMcpHistoryText.LineInvalid].Text);
+  end;
+  ALastLine := AFirstLine;
+  if (AArguments.GetValue('endLine') <> nil) and
+    (not AArguments.TryGetValue<Integer>('endLine', ALastLine) or (ALastLine < AFirstLine)) then
+  begin
+    raise EMcpToolError.Create(cTexts[TMcpHistoryText.LineInvalid].Text);
+  end;
+end;
+
+/// <summary>Argumente von get_symbol_history: "name" oder "path" mit "line" (#2588); EMcpToolError bei
+/// ungültigen.</summary>
 function HistoryArgsOf(const AArguments: TJSONObject): TMcpHistoryArgs;
 begin
   Result := TMcpHistoryArgs.Default;
   Result.Name := Trim(TMcpArgs.OptionalString(AArguments, 'name'));
   if Result.Name = '' then
   begin
-    raise EMcpToolError.Create(cTexts[TMcpHistoryText.NameMissing].Text);
+    Result.Path := Trim(TMcpArgs.OptionalString(AArguments, 'path'));
+    if Result.Path = '' then
+    begin
+      raise EMcpToolError.Create(cTexts[TMcpHistoryText.NameMissing].Text);
+    end;
+    ReadLines(AArguments, Result.FirstLine, Result.LastLine);
   end;
   ReadLimit(AArguments, TSymbolHistoryService.cMaxLimit, cTexts[TMcpHistoryText.LimitInvalid].Text, Result.Limit);
   if (AArguments <> nil) and not AArguments.TryGetValue<Boolean>('followMoves', Result.FollowMoves) then
@@ -186,7 +220,7 @@ var
   mArgs: TMcpHistoryArgs;
   mVcs: ISymbolHistoryVcs;
   mTools: TMcpHistoryTools;
-  mError: string;
+  mError, mPath: string;
 begin
   // Argumente zuerst: Ungültige Aufrufe enden, bevor Einstellungen oder Versionsverwaltung gelesen werden.
   mArgs := HistoryArgsOf(AArguments);
@@ -197,6 +231,11 @@ begin
   if not AContext.Adapters.Vcs.SymbolHistory(AContext.Root, mSettings, mVcs, mError) then
   begin
     Exit(TMcpHistoryTools.NoVcs(mError));
+  end;
+  mPath := mArgs.Path;
+  if (mPath <> '') and not TTextHistory.RepositoryPath(mVcs.Root, AContext.Root, mPath, mArgs.Path) then
+  begin
+    Exit(cTexts[TMcpHistoryText.Outside].Fmt([mPath, mVcs.Root]));
   end;
   mTools := TMcpHistoryTools.Create(AContext.Index, AService, ReadSourceText);
   try
@@ -227,11 +266,16 @@ begin
   AContext.Server.AddTool('get_symbol_history', cTexts[TMcpHistoryText.Tool].Text,
     SchemaWith('{"type":"object","properties":{' +
       '"name":{"type":"string","description":%s},' +
+      '"path":{"type":"string","description":%s},' +
+      '"line":{"type":"integer","minimum":1,"description":%s},' +
+      '"endLine":{"type":"integer","minimum":1,"description":%s},' +
       '"limit":{"type":"integer","minimum":1,"maximum":200,"description":%s},' +
       '"followMoves":{"type":"boolean","default":true,"description":%s},' +
-      '"format":{"type":"string","enum":["markdown","json"],"description":%s}},' +
-      '"required":["name"]}',
+      '"format":{"type":"string","enum":["markdown","json"],"description":%s}}}',
       [cTexts[TMcpHistoryText.Name].Text,
+      cTexts[TMcpHistoryText.LinePath].Text,
+      cTexts[TMcpHistoryText.Line].Text,
+      cTexts[TMcpHistoryText.EndLine].Text,
       cTexts[TMcpHistoryText.Limit].Text,
       cTexts[TMcpHistoryText.FollowMoves].Text,
       cTexts[TMcpHistoryText.Format].Text]),

@@ -401,6 +401,7 @@ uses
   Atlas.Common.History.Similarity.Tests in 'Common\History\Atlas.Common.History.Similarity.Tests.pas',
   Atlas.Common.History.TextSearch.Tests in 'Common\History\Atlas.Common.History.TextSearch.Tests.pas',
   Atlas.Common.History.TextReport.Tests in 'Common\History\Atlas.Common.History.TextReport.Tests.pas',
+  Atlas.Common.History.CommitLinks.Tests in 'Common\History\Atlas.Common.History.CommitLinks.Tests.pas',
   Atlas.Common.History.StructuredDiff.Tests in 'Common\History\Atlas.Common.History.StructuredDiff.Tests.pas',
   Atlas.Common.History.StructuredChanges.Tests in 'Common\History\Atlas.Common.History.StructuredChanges.Tests.pas',
   Atlas.Common.CommitMessage.Symbols.Tests in 'Common\CommitMessage\Atlas.Common.CommitMessage.Symbols.Tests.pas',

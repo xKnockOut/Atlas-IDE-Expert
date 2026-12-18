@@ -296,7 +296,8 @@ begin
   Assert.AreEqual<TSymbolEventKind>(TSymbolEventKind.Changed, mResult.Events[0].Kind);
   Assert.AreEqual(2, mResult.Events[0].Added);
   Assert.AreEqual(1, mResult.Events[0].Deleted);
-  Assert.AreEqual('#12', string.Join(',', mResult.Events[0].Issues));
+  Assert.AreEqual('', string.Join(',', mResult.Events[0].Issues), '(#12) am Ende ist der Pull Request');
+  Assert.AreEqual(12, mResult.Events[0].PullRequest);
   Assert.AreEqual('Summe schneller (#12)', mResult.Events[0].Summary);
   Assert.AreEqual<TSymbolEventKind>(TSymbolEventKind.Introduced, mResult.Events[1].Kind);
   Assert.AreEqual('ABC-7', string.Join(',', mResult.Events[1].Issues));
