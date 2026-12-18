@@ -107,6 +107,7 @@ contains
   Atlas.Text.ProfileReport in '..\Atlas.Text\Source\Profile\Atlas.Text.ProfileReport.pas',
   Atlas.Text.CrashReport in '..\Atlas.Text\Source\CrashReport\Atlas.Text.CrashReport.pas',
   Atlas.Text.IssueDraft in '..\Atlas.Text\Source\IssueDraft\Atlas.Text.IssueDraft.pas',
+  Atlas.Text.Notes.Handoff in '..\Atlas.Text\Source\Notes\Atlas.Text.Notes.Handoff.pas',
   Atlas.Text.Inflate in '..\Atlas.Text\Source\Zip\Atlas.Text.Inflate.pas',
   Atlas.Text.ZipRead in '..\Atlas.Text\Source\Zip\Atlas.Text.ZipRead.pas',
   Atlas.Text.HangReport.Contract in '..\Atlas.Text\Source\HangReport\Atlas.Text.HangReport.Contract.pas',
