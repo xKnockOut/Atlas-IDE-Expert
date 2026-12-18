@@ -335,16 +335,25 @@ foreach ($Rule in $Base.rules) {
     $PartOfRule[[string]$Rule.id] = Get-PartName $Rule
 }
 
-function New-PartUnit([string] $Name, [string] $Const, [string] $Source, $Lines) {
-    $Header = "// Nicht von Hand ändern.`r`n"
+# Kopf einer erzeugten Unit (#4023): /// <summary> mit $UnitSummary, $Remarks als <remarks>, dann unit.
+function Unit-Head([string] $UnitName, [string] $UnitSummary, [string[]] $Remarks) {
+    "/// <summary>$UnitSummary</summary>`r`n/// <remarks>`r`n" +
+    (@($Remarks | ForEach-Object { "/// $_`r`n" }) -join '') + "/// </remarks>`r`nunit $UnitName;`r`n"
+}
+
+function New-PartUnit([string] $Name, [string] $Part, [string] $Const, [string] $Source, $Lines) {
+    $Remarks = @("Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\$Source.", 'Nicht von Hand ändern.')
+    $Ignore = ''
     # Nur Teile mit einer echten http://-Adresse (Beispiel "bad" der Regel) unterdrücken die Regel, sonst meldet
-    # unused-suppression die wirkungslose Unterdrückung.
+    # unused-suppression die wirkungslose Unterdrückung. Die Unterdrückung bleibt ein //-Kommentar.
     if (@($Lines | Where-Object { $_ -match 'http://(?!localhost|127\.|\[::1\])\w' }).Count -gt 0) {
-        $Header += "// Die Beispiele ""bad"" zeigen absichtlich unsichere URLs (#1109).`r`n// lsp-ignore-file: security-insecure-http`r`n"
+        $Remarks += 'Die Beispiele "bad" zeigen absichtlich unsichere URLs (#1109).'
+        $Ignore = "`r`n// lsp-ignore-file: security-insecure-http`r`n"
     }
     $Pascal = @($Lines | ForEach-Object { ConvertTo-DelphiLine $_ })
-    "unit $Name;`r`n`r`n// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\$Source.`r`n" + $Header +
-    "`r`ninterface`r`n`r`nconst`r`n" +
+    (Unit-Head $Name "Regeln des Teils $Part aus $Source für den eingebetteten Regelkatalog." $Remarks) +
+    $Ignore + "`r`ninterface`r`n`r`nconst`r`n" +
+    "  /// <summary>JSON-Zeilen der Regeln des Teils $Part, Regeln durch Komma getrennt.</summary>`r`n" +
     "  ${Const}: array[0..$($Pascal.Count - 1)] of string = (`r`n" + ($Pascal -join ",`r`n") + ");`r`n`r`n" +
     "implementation`r`n`r`nend.`r`n"
 }
@@ -378,7 +387,7 @@ foreach ($Key in $Catalogs.Keys) {
         $Lines = @(($Grouped[$Part] -join ",`n") -replace "`r", '' -split "`n")
         $Name = "$PartPrefix$Key.$Part"
         $Const = "cCatalogLines$Key$Part"
-        $PartUnits[$Name] = New-PartUnit $Name $Const $Source $Lines
+        $PartUnits[$Name] = New-PartUnit $Name $Part $Const $Source $Lines
         $PartUnitOfConst[$Const] = $Name
         $Size = @($PartUnits[$Name] -split "`n").Count
         if ($Size -gt $PartLimit) {
@@ -394,8 +403,10 @@ foreach ($Key in $Catalogs.Keys) {
 function New-LanguageUnit([string] $Key, [string] $Source) {
     $Name = "$PartPrefix$Key"
     $Text = New-Object System.Text.StringBuilder
-    [void]$Text.Append("unit $Name;`r`n`r`n// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\$Source.`r`n")
-    [void]$Text.Append("// Nicht von Hand ändern. Die Regeln stehen je Gruppe in den Teil-Units $Name.<Gruppe>.`r`n`r`ninterface`r`n`r`n")
+    [void]$Text.Append((Unit-Head $Name "Regelkatalog aus $Source als JSON, zusammengesetzt aus den Teil-Units." @(
+        "Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\$Source.",
+        "Nicht von Hand ändern. Die Regeln stehen in den Teil-Units $Name.* (eine je Gruppe).")))
+    [void]$Text.Append("`r`ninterface`r`n`r`n")
     [void]$Text.Append("/// <summary>Der Katalog aus $Source als JSON, Regeln nach Gruppen geordnet.</summary>`r`n")
     [void]$Text.Append("function RuleCatalog${Key}Json: string;`r`n`r`nimplementation`r`n`r`nuses`r`n  System.SysUtils,`r`n  ")
     [void]$Text.Append((@($PartConsts[$Key]) | ForEach-Object { $PartUnitOfConst[$_] }) -join ",`r`n  ")
@@ -411,9 +422,12 @@ foreach ($Key in $Catalogs.Keys) {
 }
 
 $Unit = New-Object System.Text.StringBuilder
-[void]$Unit.Append("unit Rules.Catalog.Data;`r`n`r`n")
-[void]$Unit.Append("// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog*.json.`r`n")
-[void]$Unit.Append("// Nicht von Hand ändern. Je Sprache eine Unit $PartPrefix<Sprache>,`r`n// die Regeln je Gruppe in deren Teil-Units.`r`n`r`ninterface`r`n`r`n")
+$UnitSummary = 'Eingebetteter Regelkatalog: Grundkatalog und Übersetzungen als JSON.'
+[void]$Unit.Append((Unit-Head 'Rules.Catalog.Data' $UnitSummary @(
+    'Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog*.json.',
+    "Nicht von Hand ändern. Je Sprache eine Unit $PartPrefix* (etwa ${PartPrefix}De),",
+    'die Regeln je Gruppe in deren Teil-Units.')))
+[void]$Unit.Append("`r`ninterface`r`n`r`n")
 [void]$Unit.Append("/// <summary>Englischer Grundkatalog als JSON.</summary>`r`nfunction RuleCatalogBaseJson: string;`r`n")
 [void]$Unit.Append("/// <summary>Übersetzung als JSON, '' für unbekannte Sprachen.</summary>`r`nfunction RuleCatalogOverlayJson(const ALanguage: string): string;`r`n`r`n")
 [void]$Unit.Append("implementation`r`n`r`nuses`r`n  System.SysUtils")
