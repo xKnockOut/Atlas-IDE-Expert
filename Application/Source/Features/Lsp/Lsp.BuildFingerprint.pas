@@ -68,6 +68,11 @@ type
       Size: Int64;
       Hash: string;
     end;
+    /// <summary>Liegt im DCU-Ausgabeordner überhaupt eine .dcu? Einmal je Anfrage geprüft (MakeSeesFor).</summary>
+    TDcuFolderProbe = record
+      Checked: Boolean;
+      Found: Boolean;
+    end;
   private
     FGraph: TUsesGraphService;
     FIndex: ISymbolIndex;
@@ -86,9 +91,11 @@ type
     function DependentsTable(const AOptions: TUsesGraphOptions; const ANames: TArray<string>;
       ATable: TDictionary<string, TArray<string>>): Boolean;
     function FileStamp(const AFileName: string; out AStamp: Int64): Boolean;
-    function DcuOlderThan(const AOutput: string; const AOwner: TFingerprintFile; AStamp: Int64): Boolean;
+    function AnyDcuFound(const AOutput: string; const AFiles: TArray<TFingerprintFile>): Boolean;
+    function DcuOlderThan(const AOutput: string; const AFiles: TArray<TFingerprintFile>;
+      const AOwner: TFingerprintFile; AStamp: Int64; var AProbe: TDcuFolderProbe): Boolean;
     function ChangeSeen(const AOutput: string; const AFiles: TArray<TFingerprintFile>;
-      const AChange: TFingerprintChange): Boolean;
+      const AChange: TFingerprintChange; var AProbe: TDcuFolderProbe): Boolean;
     function MakeSeesFor(const AInfo: TProjectInfo; const AFiles: TArray<TFingerprintFile>): TFingerprintMakeSees;
     function PlanOf(const AOptions: TUsesGraphOptions; const AStored, AState: TBuildFingerprint;
       const AMakeSees: TFingerprintMakeSees): TFingerprintPlan;
@@ -434,21 +441,55 @@ begin
   end;
 end;
 
-/// <summary>Ist die .dcu von AOwner älter als AStamp oder fehlt sie? Dann übersetzt der Make die Unit ohnehin.
-/// Die .dcu liegt im DCU-Ausgabeordner AOutput, ohne ihn neben der Unit.</summary>
-function TLspBuildFingerprint.DcuOlderThan(const AOutput: string; const AOwner: TFingerprintFile;
-  AStamp: Int64): Boolean;
+/// <summary>Ort der .dcu von AOwner: im DCU-Ausgabeordner AOutput, ohne ihn neben der Unit.</summary>
+function DcuPathOf(const AOutput: string; const AOwner: TFingerprintFile): string;
 var
   mFolder: string;
-  mDcuStamp: Int64;
 begin
   mFolder := AOutput;
   if mFolder = '' then
   begin
     mFolder := Copy(AOwner.Path, 1, LastDelimiter('\/', AOwner.Path));
   end;
-  Result := not FileStamp(TProjectPaths.Combine(mFolder, AOwner.UnitName + cDcuExtension), mDcuStamp) or
-    (mDcuStamp < AStamp);
+  Result := TProjectPaths.Combine(mFolder, AOwner.UnitName + cDcuExtension);
+end;
+
+/// <summary>Liegt die .dcu irgendeiner Unit aus AFiles am erwarteten Ort? Sonst ist der Ausgabeordner nicht
+/// aufgelöst (etwa ein unbekanntes Makro): Ein gespeicherter Stand entsteht erst nach einem erfolgreichen Build.
+/// </summary>
+function TLspBuildFingerprint.AnyDcuFound(const AOutput: string; const AFiles: TArray<TFingerprintFile>): Boolean;
+var
+  mFile: TFingerprintFile;
+  mStamp: Int64;
+begin
+  Result := False;
+  for mFile in AFiles do
+  begin
+    if (mFile.UnitName <> '') and FileStamp(DcuPathOf(AOutput, mFile), mStamp) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+/// <summary>Ist die .dcu von AOwner älter als AStamp? Dann übersetzt der Make die Unit ohnehin. Fehlt sie, gilt die
+/// Unit nur als neu, wenn andere Units aus AFiles ihre .dcu am erwarteten Ort haben (AProbe, einmal je Anfrage);
+/// sonst ist der Ordner nicht aufgelöst, und die Änderung zählt (im Zweifel False, TFingerprintMakeSees).</summary>
+function TLspBuildFingerprint.DcuOlderThan(const AOutput: string; const AFiles: TArray<TFingerprintFile>;
+  const AOwner: TFingerprintFile; AStamp: Int64; var AProbe: TDcuFolderProbe): Boolean;
+var
+  mDcuStamp: Int64;
+begin
+  if FileStamp(DcuPathOf(AOutput, AOwner), mDcuStamp) then
+  begin
+    Exit(mDcuStamp < AStamp);
+  end;
+  if not AProbe.Checked then
+  begin
+    AProbe.Found := AnyDcuFound(AOutput, AFiles);
+    AProbe.Checked := True;
+  end;
+  Result := AProbe.Found;
 end;
 
 /// <summary>Units, zu denen AFile gehört (die Unit selbst oder die, die die Include-Datei einbinden).</summary>
@@ -495,7 +536,7 @@ end;
 /// <summary>Übersetzt der Make die geänderte Datei ohnehin (neuer als die .dcu jeder Unit, zu der sie gehört)?
 /// Ohne Zeitstempel oder ohne Unit: nein.</summary>
 function TLspBuildFingerprint.ChangeSeen(const AOutput: string; const AFiles: TArray<TFingerprintFile>;
-  const AChange: TFingerprintChange): Boolean;
+  const AChange: TFingerprintChange; var AProbe: TDcuFolderProbe): Boolean;
 var
   mFile, mOwner: TFingerprintFile;
   mOwners: TArray<TFingerprintFile>;
@@ -509,7 +550,7 @@ begin
   Result := Length(mOwners) > 0;
   for mOwner in mOwners do
   begin
-    Result := Result and DcuOlderThan(AOutput, mOwner, mStamp);
+    Result := Result and DcuOlderThan(AOutput, AFiles, mOwner, mStamp, AProbe);
   end;
 end;
 
@@ -518,13 +559,18 @@ function TLspBuildFingerprint.MakeSeesFor(const AInfo: TProjectInfo;
 var
   mOutput: string;
   mFiles: TArray<TFingerprintFile>;
+  mProbe: TDcuFolderProbe;
 begin
   mOutput := TProjectPaths.DcuOutputOf(AInfo);
   mFiles := AFiles;
+  // Den Ordner erst bei der ersten fehlenden .dcu prüfen und dann nur einmal je Anfrage: Ein Projekt hat oft Tausende
+  // Units. Ein Record statt einer zweiten Closure: Eine erfasste Closure hielte den gemeinsamen Rahmen selbst fest
+  // (Referenzzyklus, Leck).
+  mProbe := Default(TDcuFolderProbe);
   Result :=
     function(const AChange: TFingerprintChange): Boolean
     begin
-      Result := ChangeSeen(mOutput, mFiles, AChange);
+      Result := ChangeSeen(mOutput, mFiles, AChange, mProbe);
     end;
 end;
 

@@ -6,6 +6,16 @@ Server und Claude-Code-Plugin tragen immer dieselbe Version.
 
 ## [Unveröffentlicht]
 
+## [2.5.2] - 2026-12-18
+
+### Geändert
+- Update-Prüfung alle zwölf Stunden statt einmal täglich (`updates.check`): Ein neues Release, das nach der letzten Prüfung erscheint, wird beim nächsten Start der IDE schneller gemeldet.
+
+### Behoben
+- Sauber neu bauen (`build.autoRebuild`, #569): Kann Atlas den DCU-Ausgabeordner eines Projekts nicht auflösen (etwa wegen eines Makros, das es nicht kennt), zählt eine geänderte Unit jetzt weiter als Grund für die Rückfrage. Bisher galt sie dann als „vom Make ohnehin übersetzt“, und die Rückfrage blieb still aus. Eine Unit ohne .dcu gilt nur noch als neu, wenn andere Units des Projekts ihre .dcu am erwarteten Ort haben.
+- Sauber neu bauen (`build.autoRebuild`, #569): Die Rückfrage „… jetzt neu bauen? Dazu löscht Atlas n .dcu …“ brach auch nach ganz gewöhnlich bearbeiteten und gespeicherten Units den Build ab, obwohl der Make der IDE sie ohnehin neu übersetzt. Jetzt zählt eine geänderte Datei nur noch, wenn ihre .dcu neuer ist als sie (etwa nach einem Branch-Wechsel mit älteren Zeitstempeln), und „Erzeugen“ wird nie angehalten, weil es ohnehin alles neu übersetzt.
+- Auswahllisten der Atlas-Optionen: Die aufgeklappte Liste ist so breit wie der längste Eintrag, lange Einträge (etwa bei „Sauber neu bauen, wenn der Make der IDE nicht reicht“) waren abgeschnitten.
+
 ## [2.5.1] - 2026-12-17
 
 ### Geändert

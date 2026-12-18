@@ -1,3 +1,0 @@
-### Behoben
-- Sauber neu bauen (`build.autoRebuild`, #569): Die Rückfrage „… jetzt neu bauen? Dazu löscht Atlas n .dcu …“ brach auch nach ganz gewöhnlich bearbeiteten und gespeicherten Units den Build ab, obwohl der Make der IDE sie ohnehin neu übersetzt. Jetzt zählt eine geänderte Datei nur noch, wenn ihre .dcu neuer ist als sie (etwa nach einem Branch-Wechsel mit älteren Zeitstempeln), und „Erzeugen“ wird nie angehalten, weil es ohnehin alles neu übersetzt.
-- Auswahllisten der Atlas-Optionen: Die aufgeklappte Liste ist so breit wie der längste Eintrag, lange Einträge (etwa bei „Sauber neu bauen, wenn der Make der IDE nicht reicht“) waren abgeschnitten.
