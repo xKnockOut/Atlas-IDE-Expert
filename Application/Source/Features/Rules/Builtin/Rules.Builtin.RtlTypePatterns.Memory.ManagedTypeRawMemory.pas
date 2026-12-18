@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.RtlTypePatterns.Memory.ManagedTypeRawMemory;
-
-// Regel managed-type-raw-memory aus Rules.Builtin.RtlTypePatterns.Memory (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel managed-type-raw-memory: FillChar, Move oder GetMem auf verwaltete Typen.</summary>
+/// <remarks>
+/// Regel managed-type-raw-memory aus Rules.Builtin.RtlTypePatterns.Memory (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.RtlTypePatterns.Memory.ManagedTypeRawMemory;
 
 interface
 
@@ -10,7 +12,9 @@ uses
 type
   TManagedTypeRawMemoryRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

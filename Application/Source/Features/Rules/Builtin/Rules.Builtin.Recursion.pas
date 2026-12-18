@@ -1,31 +1,33 @@
-﻿unit Rules.Builtin.Recursion;
-
-// Property-Falle (#623, #910):
-//   setter-recursion   Setter schreibt bzw. Getter liest die eigene Property
-//                      (Name := Value in SetName) und ruft sich damit endlos
-//                      selbst auf. Fehler mit hoher Konfidenz; der alte Name
-//                      recursive-property-accessor gilt als Alias (TRuleIdAliases, #910).
-//                      Niedrige Konfidenz, wenn der Setter den Wert begrenzt
-//                      (Zuweisung in einem Zweig, dessen Bedingung einen
-//                      Parameter prüft, nicht des Parameters selbst): Dann
-//                      endet die Rekursion meist nach einem Schritt.
-// Die Analyse liefert TRecursionAnalysis.AccessorTraps. Die Korrektur setzt
-// das Feld ein: aus read/write der Property, sonst F<Name>, wenn die Klasse
-// es hat. Geerbte Properties und Accessoren in anderen Units sieht die
-// Analyse nicht.
-//
-// Rekursion ohne Abbruch (#1044):
-//   unconditional-recursion  Eine Routine ruft sich auf jedem Pfad selbst auf,
-//                      bevor sie zurückkehren kann (Stapelüberlauf). Die direkten
-//                      Selbstaufrufe liefert TRecursionAnalysis.Calls (Tiefe 1);
-//                      Getter und Setter der eigenen Property bleiben bei
-//                      setter-recursion. Ein Pfad ohne Aufruf ist: Zweig von if
-//                      ohne else bzw. case ohne else, Rumpf von while und for,
-//                      rechter Teil von and/or, Zweige von if-Ausdrücken, anonyme
-//                      Methoden. Exit, raise, goto, Halt, Abort (bzw. Break und
-//                      Continue in einer Schleife) vor dem Aufruf beenden den Pfad.
-//                      Überladene Routinen bleiben still (Aufruf einer anderen
-//                      Überladung).
+﻿/// <summary>Regeln setter-recursion und unconditional-recursion: Aufrufe, die sich endlos selbst wiederholen.</summary>
+/// <remarks>
+/// Property-Falle (#623, #910):
+///   setter-recursion   Setter schreibt bzw. Getter liest die eigene Property
+///                      (Name := Value in SetName) und ruft sich damit endlos
+///                      selbst auf. Fehler mit hoher Konfidenz; der alte Name
+///                      recursive-property-accessor gilt als Alias (TRuleIdAliases, #910).
+///                      Niedrige Konfidenz, wenn der Setter den Wert begrenzt
+///                      (Zuweisung in einem Zweig, dessen Bedingung einen
+///                      Parameter prüft, nicht des Parameters selbst): Dann
+///                      endet die Rekursion meist nach einem Schritt.
+/// Die Analyse liefert TRecursionAnalysis.AccessorTraps. Die Korrektur setzt
+/// das Feld ein: aus read/write der Property, sonst F&lt;Name>, wenn die Klasse
+/// es hat. Geerbte Properties und Accessoren in anderen Units sieht die
+/// Analyse nicht.
+///
+/// Rekursion ohne Abbruch (#1044):
+///   unconditional-recursion  Eine Routine ruft sich auf jedem Pfad selbst auf,
+///                      bevor sie zurückkehren kann (Stapelüberlauf). Die direkten
+///                      Selbstaufrufe liefert TRecursionAnalysis.Calls (Tiefe 1);
+///                      Getter und Setter der eigenen Property bleiben bei
+///                      setter-recursion. Ein Pfad ohne Aufruf ist: Zweig von if
+///                      ohne else bzw. case ohne else, Rumpf von while und for,
+///                      rechter Teil von and/or, Zweige von if-Ausdrücken, anonyme
+///                      Methoden. Exit, raise, goto, Halt, Abort (bzw. Break und
+///                      Continue in einer Schleife) vor dem Aufruf beenden den Pfad.
+///                      Überladene Routinen bleiben still (Aufruf einer anderen
+///                      Überladung).
+/// </remarks>
+unit Rules.Builtin.Recursion;
 
 interface
 
@@ -41,7 +43,9 @@ const
 type
   TSetterRecursionRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Meldungstext eines Treffers.</summary>
     class function Message(const ATrap: TAccessorTrap): string; static;
@@ -49,10 +53,13 @@ type
 
   TUnconditionalRecursionRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die Regeln TSetterRecursionRule und TUnconditionalRecursionRule in ARegistry ein.</summary>
 procedure RegisterRecursionRules(const ARegistry: TRuleRegistry);
 
 implementation

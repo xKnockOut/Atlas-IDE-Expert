@@ -1,9 +1,12 @@
-﻿unit Rules.Builtin.Registration.Compiler;
-
-// Anmeldung der eingebauten Prüfregeln für Compiler und Quelltext (Fallen, die dcc anders liest als gemeint, Hinweise des
-// Compilers, Delphi-Semantik, Zeilenumbrüche, Migration nach Win64 und Unicode, Zeichen im Quelltext, unsicherer Code,
-// Assembler). Rules.Builtin ruft die Registration-Units
-// nacheinander auf; eine je Thema.
+﻿/// <summary>Anmeldung der eingebauten Prüfregeln für Compiler und Quelltext.</summary>
+/// <remarks>
+/// Anmeldung der eingebauten Prüfregeln für Compiler und Quelltext (Fallen, die dcc anders liest als gemeint, Hinweise
+/// des
+/// Compilers, Delphi-Semantik, Zeilenumbrüche, Migration nach Win64 und Unicode, Zeichen im Quelltext, unsicherer Code,
+/// Assembler). Rules.Builtin ruft die Registration-Units
+/// nacheinander auf; eine je Thema.
+/// </remarks>
+unit Rules.Builtin.Registration.Compiler;
 
 interface
 

@@ -1,31 +1,33 @@
-﻿unit Rules.Builtin.Migration.Win64;
-
-// Regeln für die Umstellung auf 64 Bit (#112, Gruppe „Migration“). Unter Win64 sind Zeiger, Objekte, Handles,
-// WPARAM, LPARAM und LRESULT 8 Byte groß, Integer, LongInt, Cardinal und DWORD bleiben 4 Byte:
-//   pointer-integer-cast
-//                     Integer(P), Cardinal(Obj), LongInt(@X) … mit einem Zeiger, einem Objekt, einer
-//                     Klassenreferenz oder einem Interface als Argument: Die obere Hälfte geht verloren.
-//                     Umgekehrt TKunde(I) bzw. IKunde(I) mit I: Integer: I hat einen Zeiger in 32 Bit gehalten.
-//                     Pointer(I) meldet die Regel nicht (Zahlen in Zeigerlisten sind gewollt und verlustfrei).
-//                     Korrektur: NativeInt bzw. NativeUInt statt des 32-Bit-Typs.
-//   handle-as-integer Parameter wParam bzw. lParam (auch AWParam, ALParam) mit einem 32-Bit-Typ und das
-//                     32-Bit-Funktionsergebnis einer solchen Routine (Fensterprozedur; mit WPARAM bzw. NativeInt
-//                     als Parametertyp bleibt das Ergebnis still): Korrektur WPARAM, LPARAM bzw.
-//                     LRESULT. Zuweisung eines Handles, WPARAM, LPARAM oder LRESULT (Typ der Deklaration) an eine
-//                     Variable mit 32-Bit-Typ; Funktionsergebnisse nur bei Handles (Count := SendMessage(…) bleibt
-//                     still). Korrektur bei einer lokalen Variablen, die allein deklariert ist: den Typ der Quelle
-//                     übernehmen.
-//   window-long-ptr   SetWindowLong, GetWindowLong, SetClassLong, GetClassLong (auch …A/…W) mit einem Index, der
-//                     einen Zeiger oder ein Handle liest bzw. schreibt (GWL_WNDPROC, GWL_USERDATA, GWL_HINSTANCE,
-//                     GWL_HWNDPARENT, DWL_*, GCL_HICON …). Korrektur: …LongPtr samt GWLP_/DWLP_/GCLP_-Index,
-//                     eine 32-Bit-Umwandlung des neuen Werts wird LONG_PTR.
-//   asm-without-win64 asm-Block ohne Zweig nach Plattform ({$IFDEF CPUX86}, {$IFNDEF PUREPASCAL} …): dcc64
-//                     übersetzt keinen x86-Assembler und kein asm innerhalb von begin … end (E1025). Routinen,
-//                     deren asm 64-Bit-Register (rax, r8 …) verwendet, sind schon Win64-Code. Dateien für Free
-//                     Pascal ({$MODE …}, {$ASMMODE …}) bleiben still.
-// Alle vier melden nichts in inaktiven Zweigen und in Zweigen, deren Bedingung nach Plattform oder Zeigerbreite
-// fragt (Migration.Shared), und nichts für Delphi-Versionen vor XE2. Typen gelten nur, wenn sie sicher aufgelöst
-// sind und ihre Deklaration immer mit der Stelle übersetzt wird (TTypedScope.SureType).
+﻿/// <summary>Regeln für die Umstellung auf 64 Bit: Zeiger und Handles in 32-Bit-Zahlen, LongPtr und Assembler.</summary>
+/// <remarks>
+/// Regeln für die Umstellung auf 64 Bit (#112, Gruppe „Migration“). Unter Win64 sind Zeiger, Objekte, Handles,
+/// WPARAM, LPARAM und LRESULT 8 Byte groß, Integer, LongInt, Cardinal und DWORD bleiben 4 Byte:
+///   pointer-integer-cast
+///                     Integer(P), Cardinal(Obj), LongInt(@X) … mit einem Zeiger, einem Objekt, einer
+///                     Klassenreferenz oder einem Interface als Argument: Die obere Hälfte geht verloren.
+///                     Umgekehrt TKunde(I) bzw. IKunde(I) mit I: Integer: I hat einen Zeiger in 32 Bit gehalten.
+///                     Pointer(I) meldet die Regel nicht (Zahlen in Zeigerlisten sind gewollt und verlustfrei).
+///                     Korrektur: NativeInt bzw. NativeUInt statt des 32-Bit-Typs.
+///   handle-as-integer Parameter wParam bzw. lParam (auch AWParam, ALParam) mit einem 32-Bit-Typ und das
+///                     32-Bit-Funktionsergebnis einer solchen Routine (Fensterprozedur; mit WPARAM bzw. NativeInt
+///                     als Parametertyp bleibt das Ergebnis still): Korrektur WPARAM, LPARAM bzw.
+///                     LRESULT. Zuweisung eines Handles, WPARAM, LPARAM oder LRESULT (Typ der Deklaration) an eine
+///                     Variable mit 32-Bit-Typ; Funktionsergebnisse nur bei Handles (Count := SendMessage(…) bleibt
+///                     still). Korrektur bei einer lokalen Variablen, die allein deklariert ist: den Typ der Quelle
+///                     übernehmen.
+///   window-long-ptr   SetWindowLong, GetWindowLong, SetClassLong, GetClassLong (auch …A/…W) mit einem Index, der
+///                     einen Zeiger oder ein Handle liest bzw. schreibt (GWL_WNDPROC, GWL_USERDATA, GWL_HINSTANCE,
+///                     GWL_HWNDPARENT, DWL_*, GCL_HICON …). Korrektur: …LongPtr samt GWLP_/DWLP_/GCLP_-Index,
+///                     eine 32-Bit-Umwandlung des neuen Werts wird LONG_PTR.
+///   asm-without-win64 asm-Block ohne Zweig nach Plattform ({$IFDEF CPUX86}, {$IFNDEF PUREPASCAL} …): dcc64
+///                     übersetzt keinen x86-Assembler und kein asm innerhalb von begin … end (E1025). Routinen,
+///                     deren asm 64-Bit-Register (rax, r8 …) verwendet, sind schon Win64-Code. Dateien für Free
+///                     Pascal ({$MODE …}, {$ASMMODE …}) bleiben still.
+/// Alle vier melden nichts in inaktiven Zweigen und in Zweigen, deren Bedingung nach Plattform oder Zeigerbreite
+/// fragt (Migration.Shared), und nichts für Delphi-Versionen vor XE2. Typen gelten nur, wenn sie sicher aufgelöst
+/// sind und ihre Deklaration immer mit der Stelle übersetzt wird (TTypedScope.SureType).
+/// </remarks>
+unit Rules.Builtin.Migration.Win64;
 
 interface
 
@@ -41,13 +43,17 @@ const
 type
   TPointerIntegerCastRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   THandleAsIntegerRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Parametername einer Fensterprozedur: 'WPARAM' bei wParam/AWParam, 'LPARAM' bei lParam/ALParam,
     /// sonst ''.</summary>
@@ -56,7 +62,9 @@ type
 
   TWindowLongPtrRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Index für …LongPtr zu AIndex (GWL_WNDPROC → GWLP_WNDPROC); '' für Indizes mit 32-Bit-Werten.
     /// </summary>
@@ -67,7 +75,9 @@ type
 
   TAsmWithoutWin64Rule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Register nur unter x64 (rax, r8, r10d …)?</summary>
     class function Is64BitRegister(const AName: string): Boolean; static;

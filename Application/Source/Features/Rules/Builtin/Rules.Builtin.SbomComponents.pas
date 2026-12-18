@@ -1,12 +1,14 @@
-﻿unit Rules.Builtin.SbomComponents;
-
-// sbom-component-incomplete (#3614): Eine Bibliothek, die das Programm einbindet und die weder im Projekt noch in
-// der Installation liegt, hat in der Stückliste keine Version oder keine Lizenz: weder erkannt (Git, Lizenzdatei)
-// noch in sbom.components von atlas.json eingetragen. Der Hinweis steht am Eintrag der .dpr, über den das
-// Programm die Bibliothek zuerst erreicht, nennt die Bibliothek, ihren Ordner, die Zahl der verwendeten Units und
-// die erkannte Lizenz. Die Korrektur „In atlas.json ergänzen“ legt einen Eintrag mit den erkannten Werten an; was
-// fehlt, bleibt leer zum Ausfüllen. Die Bibliotheken rechnet der Host (TRuleContext.Libraries) aus derselben
-// Stückliste wie --sbom; ohne ihn, live oder ohne Programm schweigt die Regel.
+﻿/// <summary>Regel sbom-component-incomplete: Bibliothek ohne Version oder Lizenz in der Stückliste.</summary>
+/// <remarks>
+/// sbom-component-incomplete (#3614): Eine Bibliothek, die das Programm einbindet und die weder im Projekt noch in
+/// der Installation liegt, hat in der Stückliste keine Version oder keine Lizenz: weder erkannt (Git, Lizenzdatei)
+/// noch in sbom.components von atlas.json eingetragen. Der Hinweis steht am Eintrag der .dpr, über den das
+/// Programm die Bibliothek zuerst erreicht, nennt die Bibliothek, ihren Ordner, die Zahl der verwendeten Units und
+/// die erkannte Lizenz. Die Korrektur „In atlas.json ergänzen“ legt einen Eintrag mit den erkannten Werten an; was
+/// fehlt, bleibt leer zum Ausfüllen. Die Bibliotheken rechnet der Host (TRuleContext.Libraries) aus derselben
+/// Stückliste wie --sbom; ohne ihn, live oder ohne Programm schweigt die Regel.
+/// </remarks>
+unit Rules.Builtin.SbomComponents;
 
 interface
 
@@ -20,10 +22,13 @@ const
 type
   TSbomComponentIncompleteRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die Regel TSbomComponentIncompleteRule in ARegistry ein.</summary>
 procedure RegisterSbomComponentRules(ARegistry: TRuleRegistry);
 
 implementation

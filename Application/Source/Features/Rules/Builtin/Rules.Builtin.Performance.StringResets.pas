@@ -1,7 +1,10 @@
-﻿unit Rules.Builtin.Performance.StringResets;
-
-// Für string-concat-in-loop: Setzt eine frühere Anweisung im selben Durchlauf der Schleife den String sicher neu
-// (auch über beide Zweige eines if)? Dann wächst er nicht über die Durchläufe.
+﻿/// <summary>Für string-concat-in-loop: Setzt eine frühere Anweisung im selben Durchlauf den String sicher
+/// neu?</summary>
+/// <remarks>
+/// Für string-concat-in-loop: Setzt eine frühere Anweisung im selben Durchlauf der Schleife den String sicher neu
+/// (auch über beide Zweige eines if)? Dann wächst er nicht über die Durchläufe.
+/// </remarks>
+unit Rules.Builtin.Performance.StringResets;
 
 interface
 

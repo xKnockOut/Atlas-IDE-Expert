@@ -1,14 +1,16 @@
-﻿unit Rules.Builtin.Packages;
-
-// Prüfung an Package-Dateien (#46): Units, die implizit ins Package gezogen
-// würden, wie die Compilerwarnung W1033. Ausgehend von den Units in contains
-// folgt die Regel den uses-Listen (interface und implementation) über den
-// Index. Eine Unit ist implizit, wenn sie weder in contains steht noch zu einem
-// Package aus requires gehört (TRuleContext.PackageProvides) und als Quelltext
-// des Projekts gefunden wird. Bibliotheks-Units, nicht auffindbare Units und
-// Packages, deren Inhalt unbekannt ist, ergeben keinen Treffer. Gemeldet wird
-// am contains-Eintrag, über den die Unit erreicht wird; die Korrektur nimmt sie
-// in contains auf. Ohne Index oder PackageProvides (Linter) schweigt die Regel.
+﻿/// <summary>Regel implicit-package-import: Unit, die implizit ins Package gezogen würde.</summary>
+/// <remarks>
+/// Prüfung an Package-Dateien (#46): Units, die implizit ins Package gezogen
+/// würden, wie die Compilerwarnung W1033. Ausgehend von den Units in contains
+/// folgt die Regel den uses-Listen (interface und implementation) über den
+/// Index. Eine Unit ist implizit, wenn sie weder in contains steht noch zu einem
+/// Package aus requires gehört (TRuleContext.PackageProvides) und als Quelltext
+/// des Projekts gefunden wird. Bibliotheks-Units, nicht auffindbare Units und
+/// Packages, deren Inhalt unbekannt ist, ergeben keinen Treffer. Gemeldet wird
+/// am contains-Eintrag, über den die Unit erreicht wird; die Korrektur nimmt sie
+/// in contains auf. Ohne Index oder PackageProvides (Linter) schweigt die Regel.
+/// </remarks>
+unit Rules.Builtin.Packages;
 
 interface
 
@@ -22,10 +24,13 @@ const
 type
   TImplicitPackageImportRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die Regel TImplicitPackageImportRule in ARegistry ein.</summary>
 procedure RegisterPackageRules(ARegistry: TRuleRegistry);
 
 implementation

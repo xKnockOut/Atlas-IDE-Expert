@@ -1,12 +1,18 @@
-﻿unit Rules.Builtin.Lists.NegativeCheck;
-
-// Regel access-after-negative-check (#3387, Gruppe Fehler finden, Fehler): Ein Zweig hat gerade bewiesen, dass die Liste
-// leer oder der Schlüssel nicht vorhanden ist (oder schon da ist, oder dass die Suche nichts fand), und greift trotzdem
-// zu: X[0], X.First, X.Last auf der leeren Liste, D[K] ohne den Schlüssel, D.Add(K, …) mit vorhandenem Schlüssel,
-// X.Delete(X.IndexOf(Y)) und X[X.IndexOf(Y)] nach IndexOf < 0.
-//   Die Beweise liefert Rules.Builtin.Lists.Facts (then-, else-Zweig, hinter einem Zweig mit Exit, Break, Continue oder
-//   raise, Rumpf einer while-Schleife, rechter Operand von and und or). Sie halten nur, bis etwas die Liste ändern
-//   kann; jeder andere Gebrauch beendet sie. Keine Korrektur; die Meldung nennt die Zeile der Prüfung.
+﻿/// <summary>Regel access-after-negative-check: Zugriff im Zweig, der Leere oder fehlenden Schlüssel bewiesen
+/// hat.</summary>
+/// <remarks>
+/// Regel access-after-negative-check (#3387, Gruppe Fehler finden, Fehler): Ein Zweig hat gerade bewiesen, dass die
+/// Liste
+/// leer oder der Schlüssel nicht vorhanden ist (oder schon da ist, oder dass die Suche nichts fand), und greift
+/// trotzdem
+/// zu: X[0], X.First, X.Last auf der leeren Liste, D[K] ohne den Schlüssel, D.Add(K, …) mit vorhandenem Schlüssel,
+/// X.Delete(X.IndexOf(Y)) und X[X.IndexOf(Y)] nach IndexOf &lt; 0.
+///   Die Beweise liefert Rules.Builtin.Lists.Facts (then-, else-Zweig, hinter einem Zweig mit Exit, Break, Continue
+///   oder
+///   raise, Rumpf einer while-Schleife, rechter Operand von and und or). Sie halten nur, bis etwas die Liste ändern
+///   kann; jeder andere Gebrauch beendet sie. Keine Korrektur; die Meldung nennt die Zeile der Prüfung.
+/// </remarks>
+unit Rules.Builtin.Lists.NegativeCheck;
 
 interface
 
@@ -20,7 +26,9 @@ const
 type
   TAccessAfterNegativeCheckRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

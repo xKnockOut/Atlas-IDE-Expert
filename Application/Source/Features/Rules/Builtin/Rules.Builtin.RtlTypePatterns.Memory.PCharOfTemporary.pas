@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.RtlTypePatterns.Memory.PCharOfTemporary;
-
-// Regel p-char-of-temporary aus Rules.Builtin.RtlTypePatterns.Memory (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel pchar-of-temporary: PChar auf einen temporären String.</summary>
+/// <remarks>
+/// Regel p-char-of-temporary aus Rules.Builtin.RtlTypePatterns.Memory (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.RtlTypePatterns.Memory.PCharOfTemporary;
 
 interface
 
@@ -10,7 +12,9 @@ uses
 type
   TPCharOfTemporaryRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

@@ -1,8 +1,11 @@
-﻿unit Rules.Builtin.Properties.Shapes;
-
-// Gelesene Property-Deklarationen für die Property-Regeln (Rules.Builtin.Properties): Indexparameter,
-// Typtext, index-Angabe und die Zugriffe hinter read und write samt Feldselektoren, dazu die Übergabeart der
-// Parameter einer Signatur und ob ein Typ Include-Dateien einbindet.
+﻿/// <summary>Gelesene Property-Deklarationen: Indexparameter, Typtext, index-Angabe und Zugriffe hinter read und
+/// write.</summary>
+/// <remarks>
+/// Gelesene Property-Deklarationen für die Property-Regeln (Rules.Builtin.Properties): Indexparameter,
+/// Typtext, index-Angabe und die Zugriffe hinter read und write samt Feldselektoren, dazu die Übergabeart der
+/// Parameter einer Signatur und ob ein Typ Include-Dateien einbindet.
+/// </remarks>
+unit Rules.Builtin.Properties.Shapes;
 
 interface
 

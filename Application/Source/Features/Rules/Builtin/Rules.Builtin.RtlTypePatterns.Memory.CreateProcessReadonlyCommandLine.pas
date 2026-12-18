@@ -1,6 +1,10 @@
-﻿unit Rules.Builtin.RtlTypePatterns.Memory.CreateProcessReadonlyCommandLine;
-
-// Regel create-process-readonly-command-line aus Rules.Builtin.RtlTypePatterns.Memory (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel create-process-readonly-command-line: CreateProcess mit einer Kommandozeile, die nicht beschreibbar
+/// ist.</summary>
+/// <remarks>
+/// Regel create-process-readonly-command-line aus Rules.Builtin.RtlTypePatterns.Memory (#3096); angemeldet wird sie
+/// dort.
+/// </remarks>
+unit Rules.Builtin.RtlTypePatterns.Memory.CreateProcessReadonlyCommandLine;
 
 interface
 
@@ -10,7 +14,9 @@ uses
 type
   TCreateProcessReadonlyCommandLineRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Stelle der Befehlszeile (ab 0) bei CreateProcess, CreateProcessW, CreateProcessAsUser(W); -1 sonst.
     /// </summary>

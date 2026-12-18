@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Properties.DefaultPropertyInvalid;
-
-// Regel default-property-invalid aus Rules.Builtin.Properties (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel default-property-invalid: default-Property falsch deklariert oder fehlt.</summary>
+/// <remarks>
+/// Regel default-property-invalid aus Rules.Builtin.Properties (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Properties.DefaultPropertyInvalid;
 
 interface
 
@@ -14,7 +16,9 @@ const
 type
   TDefaultPropertyInvalidRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

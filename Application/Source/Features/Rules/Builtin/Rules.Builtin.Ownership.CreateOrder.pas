@@ -1,15 +1,17 @@
-﻿unit Rules.Builtin.Ownership.CreateOrder;
-
-// Leckregel multiple-create-in-try: mehrere lokale Objekte und ein gemeinsames try … finally, das sie freigibt.
-//   Form 1: Die Zuweisungen X := T.Create(…) stehen vor dem try. Scheitert ein späteres Create (oder eine Anweisung
-//           dazwischen), ist das frühere Objekt schon da, das try aber noch nicht betreten: Es leckt. Gemeldet am
-//           zweiten und jedem weiteren Create.
-//   Form 2: Die Zuweisungen stehen im try, und mindestens eine Variable ist vor dem try nicht auf nil gesetzt.
-//           Scheitert ein Create, gibt das finally eine nicht gesetzte Variable frei. Gemeldet an ihrer ersten
-//           Freigabe.
-// Welche Objekte ohne Besitzer sind, entscheidet dieselbe Erkennung wie bei local-object-not-freed
-// (TOwnerlessObjects). Korrektur (sicher): alle beteiligten Variablen vor dem try auf nil setzen und die Create in
-// den try-Block verschieben; die Reihenfolge der Freigaben bleibt.
+﻿/// <summary>Regel multiple-create-in-try: mehrere Objekte vor bzw. in einem gemeinsamen try-finally.</summary>
+/// <remarks>
+/// Leckregel multiple-create-in-try: mehrere lokale Objekte und ein gemeinsames try … finally, das sie freigibt.
+///   Form 1: Die Zuweisungen X := T.Create(…) stehen vor dem try. Scheitert ein späteres Create (oder eine Anweisung
+///           dazwischen), ist das frühere Objekt schon da, das try aber noch nicht betreten: Es leckt. Gemeldet am
+///           zweiten und jedem weiteren Create.
+///   Form 2: Die Zuweisungen stehen im try, und mindestens eine Variable ist vor dem try nicht auf nil gesetzt.
+///           Scheitert ein Create, gibt das finally eine nicht gesetzte Variable frei. Gemeldet an ihrer ersten
+///           Freigabe.
+/// Welche Objekte ohne Besitzer sind, entscheidet dieselbe Erkennung wie bei local-object-not-freed
+/// (TOwnerlessObjects). Korrektur (sicher): alle beteiligten Variablen vor dem try auf nil setzen und die Create in
+/// den try-Block verschieben; die Reihenfolge der Freigaben bleibt.
+/// </remarks>
+unit Rules.Builtin.Ownership.CreateOrder;
 
 interface
 
@@ -23,7 +25,9 @@ const
 type
   TMultipleCreateInTryRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

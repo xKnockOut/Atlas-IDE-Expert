@@ -1,17 +1,19 @@
-﻿unit Rules.Builtin.Ownership.StreamWrappers;
-
-// Leckregel für Leser und Schreiber, die ihren Strom nicht freigeben (#3836):
-//   stream-wrapper-owns-nothing  TStreamReader, TStreamWriter, TBinaryReader und TBinaryWriter (und die Klassen der
-//                                Option wrapperClasses) geben den übergebenen Strom nur frei, wenn der Besitz
-//                                ausdrücklich verlangt wird: OwnStream nach dem Create bei TStreamReader und
-//                                TStreamWriter, AOwnsStream = True bei TBinaryReader und TBinaryWriter. Gemeldet wird
-//                                ein Strom, der an so einen Wrapper geht und nirgends freigegeben wird: ein neuer
-//                                Strom als Argument (TFileStream.Create(…)) oder eine lokale Stromvariable, die nur
-//                                Stromobjekte erhält, nur an Wrapper geht und nie freigegeben wird. Still bei
-//                                Besitzangabe, bei einem Dateinamen statt eines Stroms, bei Strömen aus Parametern,
-//                                Feldern und Rückgabewerten und wenn der Wrapper nicht in einer lokalen Variablen
-//                                (oder Result) landet. Korrektur (sicher): OwnStream nach der Anweisung bzw.
-//                                AOwnsStream = True; für Klassen der Option nur die Meldung.
+﻿/// <summary>Regel stream-wrapper-owns-nothing: Leser oder Schreiber gibt den Strom nicht frei.</summary>
+/// <remarks>
+/// Leckregel für Leser und Schreiber, die ihren Strom nicht freigeben (#3836):
+///   stream-wrapper-owns-nothing  TStreamReader, TStreamWriter, TBinaryReader und TBinaryWriter (und die Klassen der
+///                                Option wrapperClasses) geben den übergebenen Strom nur frei, wenn der Besitz
+///                                ausdrücklich verlangt wird: OwnStream nach dem Create bei TStreamReader und
+///                                TStreamWriter, AOwnsStream = True bei TBinaryReader und TBinaryWriter. Gemeldet wird
+///                                ein Strom, der an so einen Wrapper geht und nirgends freigegeben wird: ein neuer
+///                                Strom als Argument (TFileStream.Create(…)) oder eine lokale Stromvariable, die nur
+///                                Stromobjekte erhält, nur an Wrapper geht und nie freigegeben wird. Still bei
+///                                Besitzangabe, bei einem Dateinamen statt eines Stroms, bei Strömen aus Parametern,
+///                                Feldern und Rückgabewerten und wenn der Wrapper nicht in einer lokalen Variablen
+///                                (oder Result) landet. Korrektur (sicher): OwnStream nach der Anweisung bzw.
+///                                AOwnsStream = True; für Klassen der Option nur die Meldung.
+/// </remarks>
+unit Rules.Builtin.Ownership.StreamWrappers;
 
 interface
 
@@ -25,7 +27,9 @@ const
 type
   TStreamWrapperOwnsNothingRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

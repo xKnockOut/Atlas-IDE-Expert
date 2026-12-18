@@ -1,19 +1,21 @@
-﻿unit Rules.Builtin.ProjectBuildConfig;
-
-// Bau-Einstellungen der .dproj (#3484, #3485), gemeldet am Projektnamen der .dpr bzw. .dpk:
-//   project-output-shared  Zwei Plattformen (Fall platforms, Vorgabe) bzw. zwei Konfigurationen einer Plattform
-//                          (Fall configurations) schreiben in denselben Ausgabeordner (Option paths, Vorgabe
-//                          DCC_DcuOutput, DCC_ExeOutput, DCC_BplOutput, DCC_DcpOutput), ausgewertet je
-//                          Konfiguration und Plattform mit Vererbung, $(Platform) und $(Config) eingesetzt. Ordner mit
-//                          unbekannten Makros zählen nicht. Korrektur: \$(Platform)\$(Config) an den Wert der
-//                          Basiskonfiguration hängen, wenn er dort steht und danach getrennt wird.
-//   release-config-debug   Eine Konfiguration aus Option configurations (Vorgabe Release) setzt Debug-Werte (Option
-//                          settings): Optimierung aus, Assertions an, volle Debug-Informationen (2; 1 = nur
-//                          Zeilennummern zählt nicht), lokale Symbole, Debug-DCUs.
-//                          Nur ausdrücklich gesetzte Werte zählen (mit Vererbung), nicht die Vorgaben des Compilers.
-//                          Korrektur: Release-Werte in der PropertyGroup der Konfiguration setzen, wenn das alle
-//                          Plattformen behebt.
-// Ohne .dproj, ohne ReadFile oder bei ungültigem XML schweigen die Regeln.
+﻿/// <summary>Bau-Einstellungen der .dproj: geteilte Ausgabeordner und Release mit Debug-Einstellungen.</summary>
+/// <remarks>
+/// Bau-Einstellungen der .dproj (#3484, #3485), gemeldet am Projektnamen der .dpr bzw. .dpk:
+///   project-output-shared  Zwei Plattformen (Fall platforms, Vorgabe) bzw. zwei Konfigurationen einer Plattform
+///                          (Fall configurations) schreiben in denselben Ausgabeordner (Option paths, Vorgabe
+///                          DCC_DcuOutput, DCC_ExeOutput, DCC_BplOutput, DCC_DcpOutput), ausgewertet je
+///                          Konfiguration und Plattform mit Vererbung, $(Platform) und $(Config) eingesetzt. Ordner mit
+///                          unbekannten Makros zählen nicht. Korrektur: \$(Platform)\$(Config) an den Wert der
+///                          Basiskonfiguration hängen, wenn er dort steht und danach getrennt wird.
+///   release-config-debug   Eine Konfiguration aus Option configurations (Vorgabe Release) setzt Debug-Werte (Option
+///                          settings): Optimierung aus, Assertions an, volle Debug-Informationen (2; 1 = nur
+///                          Zeilennummern zählt nicht), lokale Symbole, Debug-DCUs.
+///                          Nur ausdrücklich gesetzte Werte zählen (mit Vererbung), nicht die Vorgaben des Compilers.
+///                          Korrektur: Release-Werte in der PropertyGroup der Konfiguration setzen, wenn das alle
+///                          Plattformen behebt.
+/// Ohne .dproj, ohne ReadFile oder bei ungültigem XML schweigen die Regeln.
+/// </remarks>
+unit Rules.Builtin.ProjectBuildConfig;
 
 interface
 
@@ -29,13 +31,17 @@ const
 type
   TProjectOutputSharedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TReleaseConfigDebugRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

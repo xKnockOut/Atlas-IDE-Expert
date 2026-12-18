@@ -1,6 +1,9 @@
-﻿unit Rules.Builtin.Ownership.SelfAsInterfaceInConstructor;
-
-// Regel self-as-interface-in-constructor aus Rules.Builtin.Ownership (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel self-as-interface-in-constructor: Self während der Konstruktion als Interface
+/// weitergegeben.</summary>
+/// <remarks>
+/// Regel self-as-interface-in-constructor aus Rules.Builtin.Ownership (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Ownership.SelfAsInterfaceInConstructor;
 
 interface
 
@@ -11,7 +14,9 @@ uses
 type
   TSelfAsInterfaceInConstructorRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Ist ATypeName ein Interface nach der Namensregel (IName, auch Unit.IName, IList&lt;T&gt;)?</summary>
     class function IsInterfaceType(const AType: string): Boolean; static;

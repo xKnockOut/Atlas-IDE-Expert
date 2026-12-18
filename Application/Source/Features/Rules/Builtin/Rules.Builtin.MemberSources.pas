@@ -1,9 +1,11 @@
-﻿unit Rules.Builtin.MemberSources;
-
-// Quellen aus einer Optionsliste von Prüfregeln (nilSources von nil-result-dereferenced #3397, sources von
-// variant-null-to-scalar #3398): Ein Eintrag ist Typ.Mitglied (TJSONObject.GetValue) oder der Name einer freien
-// Routine der Bibliothek (FindControl). Der Vergleich mit der aufgelösten Deklaration nutzt den deklarierenden Typ,
-// eine eigene Methode gleichen Namens trifft also keinen Eintrag.
+﻿/// <summary>Quellen aus einer Optionsliste von Prüfregeln: Einträge der Form Typ.Mitglied oder Routinenname.</summary>
+/// <remarks>
+/// Quellen aus einer Optionsliste von Prüfregeln (nilSources von nil-result-dereferenced #3397, sources von
+/// variant-null-to-scalar #3398): Ein Eintrag ist Typ.Mitglied (TJSONObject.GetValue) oder der Name einer freien
+/// Routine der Bibliothek (FindControl). Der Vergleich mit der aufgelösten Deklaration nutzt den deklarierenden Typ,
+/// eine eigene Methode gleichen Namens trifft also keinen Eintrag.
+/// </remarks>
+unit Rules.Builtin.MemberSources;
 
 interface
 

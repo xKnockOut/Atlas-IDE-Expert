@@ -1,20 +1,22 @@
-﻿unit Rules.Builtin.MethodWithoutSelf;
-
-// Methode ohne Self (#686):
-//   method-without-self  Methode einer Klasse oder eines Records, die weder
-//                        Self noch Instanzmitglieder braucht; Hinweis,
-//                        experimentell (nur eingeschaltet in atlas.json).
-//                        Korrektur „In class-Methode umwandeln“ (nicht
-//                        sicher): Aufrufe über Instanzen bleiben gültig,
-//                        darum ändert sie nur die Unit selbst. Die übrigen
-//                        Umwandlungen (freie Routine, Record-Helper, Aufrufe
-//                        über die Klasse) ändern auch andere Units und gibt
-//                        es nur als Code-Aktion mit Vorschau.
-//
-// Erkennung und Änderungen liefert Editing über TCheckRefactorings.Methods
-// (Host-Adapter Adapters.Checks.Refactorings), Mitglieder über die
-// Namensauflösung. Ohne diesen Eintrag oder mit refactoring.methodKind aus
-// schweigt die Regel.
+﻿/// <summary>Regel method-without-self: Methode braucht Self nicht.</summary>
+/// <remarks>
+/// Methode ohne Self (#686):
+///   method-without-self  Methode einer Klasse oder eines Records, die weder
+///                        Self noch Instanzmitglieder braucht; Hinweis,
+///                        experimentell (nur eingeschaltet in atlas.json).
+///                        Korrektur „In class-Methode umwandeln“ (nicht
+///                        sicher): Aufrufe über Instanzen bleiben gültig,
+///                        darum ändert sie nur die Unit selbst. Die übrigen
+///                        Umwandlungen (freie Routine, Record-Helper, Aufrufe
+///                        über die Klasse) ändern auch andere Units und gibt
+///                        es nur als Code-Aktion mit Vorschau.
+///
+/// Erkennung und Änderungen liefert Editing über TCheckRefactorings.Methods
+/// (Host-Adapter Adapters.Checks.Refactorings), Mitglieder über die
+/// Namensauflösung. Ohne diesen Eintrag oder mit refactoring.methodKind aus
+/// schweigt die Regel.
+/// </remarks>
+unit Rules.Builtin.MethodWithoutSelf;
 
 interface
 
@@ -26,10 +28,13 @@ uses
 type
   TMethodWithoutSelfRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die Regel TMethodWithoutSelfRule in ARegistry ein.</summary>
 procedure RegisterMethodWithoutSelfRules(const ARegistry: TRuleRegistry);
 
 implementation

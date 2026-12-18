@@ -1,13 +1,15 @@
-﻿unit Rules.Builtin.Ownership.RawMemory;
-
-// Regel von Rules.Builtin.Ownership in eigener Unit (Länge der Unit):
-//   raw-memory-leak   lokaler Zeiger aus GetMem, AllocMem, ReallocMem, GetMemory, New, StrAlloc oder StrNew, den
-//                     die Routine nie freigibt und der sie nicht verlässt (#1047): Jedes Vorkommen wird im
-//                     Syntaxbaum nach oben eingeordnet (Belegung, Freigabe, Zugriff, Weitergabe als Ergebnis,
-//                     Zuweisung, @P, Add/Insert…, anonyme Methode, lokale Routine). Lesen und Füllen über ein
-//                     Argument ist erlaubt; Routinen mit Free, Frei, Release, Dispose, Destroy oder Dealloc im Namen
-//                     gelten als Freigabe. Nur die Routinen von System, keine gleichnamigen Methoden
-//                     (TDocVariant.New(V)). Korrektur: try … finally mit FreeMem, Dispose bzw. StrDispose.
+﻿/// <summary>Regel raw-memory-leak: GetMem oder New ohne Freigabe.</summary>
+/// <remarks>
+/// Regel von Rules.Builtin.Ownership in eigener Unit (Länge der Unit):
+///   raw-memory-leak   lokaler Zeiger aus GetMem, AllocMem, ReallocMem, GetMemory, New, StrAlloc oder StrNew, den
+///                     die Routine nie freigibt und der sie nicht verlässt (#1047): Jedes Vorkommen wird im
+///                     Syntaxbaum nach oben eingeordnet (Belegung, Freigabe, Zugriff, Weitergabe als Ergebnis,
+///                     Zuweisung, @P, Add/Insert…, anonyme Methode, lokale Routine). Lesen und Füllen über ein
+///                     Argument ist erlaubt; Routinen mit Free, Frei, Release, Dispose, Destroy oder Dealloc im Namen
+///                     gelten als Freigabe. Nur die Routinen von System, keine gleichnamigen Methoden
+///                     (TDocVariant.New(V)). Korrektur: try … finally mit FreeMem, Dispose bzw. StrDispose.
+/// </remarks>
+unit Rules.Builtin.Ownership.RawMemory;
 
 interface
 
@@ -19,7 +21,9 @@ uses
 type
   TRawMemoryLeakRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Passende Freigabe zur Belegung AAllocator (GetMem → FreeMem, New → Dispose, StrAlloc →
     /// StrDispose); '' für eine unbekannte Belegung.</summary>

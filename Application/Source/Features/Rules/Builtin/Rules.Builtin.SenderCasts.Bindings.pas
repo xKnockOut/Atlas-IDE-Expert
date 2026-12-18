@@ -1,11 +1,13 @@
-﻿unit Rules.Builtin.SenderCasts.Bindings;
-
-// Bindungen von Ereignis-Handlern an Komponenten für die Regel sender-cast-mismatch (#3401): Welche Komponente (mit
-// welcher Klasse) hängt an welchem Handler? Quellen: die Formulardatei der Unit, die Formulardateien der Vorfahren
-// bei einem geerbten Formular (der nächste Vorfahr gewinnt je Komponente und Ereignis) und Zuweisungen
-// Komponente.OnXyz := Handler im Code der Unit. Die Klasse einer Komponente im Code kommt aus der Formulardatei (genau
-// diese Klasse) oder aus dem Feld der Klasse (nur der deklarierte Typ, die Komponente kann eine Ableitung sein).
-// Komponenten anderer Units kennt die Regel nicht.
+﻿/// <summary>Bindungen von Ereignis-Handlern an Komponenten für die Regel sender-cast-mismatch.</summary>
+/// <remarks>
+/// Bindungen von Ereignis-Handlern an Komponenten für die Regel sender-cast-mismatch (#3401): Welche Komponente (mit
+/// welcher Klasse) hängt an welchem Handler? Quellen: die Formulardatei der Unit, die Formulardateien der Vorfahren
+/// bei einem geerbten Formular (der nächste Vorfahr gewinnt je Komponente und Ereignis) und Zuweisungen
+/// Komponente.OnXyz := Handler im Code der Unit. Die Klasse einer Komponente im Code kommt aus der Formulardatei (genau
+/// diese Klasse) oder aus dem Feld der Klasse (nur der deklarierte Typ, die Komponente kann eine Ableitung sein).
+/// Komponenten anderer Units kennt die Regel nicht.
+/// </remarks>
+unit Rules.Builtin.SenderCasts.Bindings;
 
 interface
 
@@ -41,15 +43,27 @@ type
     FFormClass: string;
     FComponents: TDictionary<string, string>;
     FFound: TArray<TSenderBinding>;
+    /// <summary>Hat eine Formulardatei das Ereignis AEvent der Komponente AComponent schon belegt?</summary>
     function HasFormBinding(const AComponent, AEvent: string): Boolean;
+    /// <summary>Bindung aus einer Formulardatei; ein Ereignis, das ein näheres Formular belegt, ersetzt das des
+    /// Vorfahren.</summary>
     procedure AddFormBinding(const AFormClass: string; const AHandler: TEventHandler);
+    /// <summary>Bindungen aus der Formulardatei AFileName mit dem Text AText; die Klasse AFormClass hat die
+    /// Handler.</summary>
     procedure AddFormFile(const AText, AFileName, AFormClass: string);
+    /// <summary>Bindungen aus der Formulardatei der geprüften Unit.</summary>
     procedure AddForms;
+    /// <summary>Bindungen aus den Formulardateien der Vorfahren der Formularklasse.</summary>
     procedure AddAncestorForms;
+    /// <summary>Deklarierter Typ des Felds AName der Klasse AContainer in der Unit; '' ohne.</summary>
     function FieldTypeOf(const AName, AContainer: string): string;
+    /// <summary>Klasse der Komponente AName in einer Methode der Klasse AContainer; AExact: aus der Formulardatei statt
+    /// aus dem Feldtyp.</summary>
     function ClassOf(const AName, AContainer: string; out AExact: Boolean): string;
+    /// <summary>Bindungen aus Zuweisungen von Handlern im Code.</summary>
     procedure AddCodeBindings;
   public
+    /// <summary>Bindungen für die Unit aus AContext mit den Vorfahren AAncestry und dem Index AUnit.</summary>
     constructor Create(const AContext: TRuleContext; AAncestry: TAncestry; const AUnit: TUnitIndex);
     destructor Destroy; override;
     /// <summary>Bindungen der Unit des Kontexts; AAncestry kennt die Klassen der Unit, AUnit ist ihr Index.</summary>

@@ -1,17 +1,19 @@
-﻿unit Rules.Builtin.PackageKind;
-
-// Laufzeit- und Entwurfszeit-Package vertauscht (package-kind-mismatch, #3486), gemeldet in der .dpk. Fälle (Option
-// cases, Vorgabe alle):
-//   design-requires      {$RUNONLY}-Package requiret ein IDE-Package (Option packages, Vorgabe designide; am
-//                        requires-Eintrag) oder eine Unit aus contains bindet eine IDE-Unit ein (Option units, Vorgabe
-//                        DesignIntf, DesignEditors, ToolsAPI; an der Direktive). Korrektur nur, wenn keine Unit aus
-//                        contains eine IDE-Unit einbindet und alle lesbar sind: den requires-Eintrag entfernen.
-//   register             {$RUNONLY}-Package mit einer Unit aus contains, die im interface "procedure Register;"
-//                        deklariert: Die IDE installiert es nie (an der Direktive, die Unit wird genannt).
-//   requires-designonly  Ein Package ohne {$DESIGNONLY} requiret ein {$DESIGNONLY}-Package, dessen .dpk neben dieser
-//                        oder in einem Nachbarordner gleichen Namens liegt (Name.dpk, ..\Name\Name.dpk).
-// Units und andere Packages liest die Regel über ReadFile; ohne lesbare Datei schweigt sie dafür. Direktiven und
-// uses in inaktiven Zweigen zählen nicht.
+﻿/// <summary>Regel package-kind-mismatch: Laufzeit- und Entwurfszeit-Package vertauscht.</summary>
+/// <remarks>
+/// Laufzeit- und Entwurfszeit-Package vertauscht (package-kind-mismatch, #3486), gemeldet in der .dpk. Fälle (Option
+/// cases, Vorgabe alle):
+///   design-requires      {$RUNONLY}-Package requiret ein IDE-Package (Option packages, Vorgabe designide; am
+///                        requires-Eintrag) oder eine Unit aus contains bindet eine IDE-Unit ein (Option units, Vorgabe
+///                        DesignIntf, DesignEditors, ToolsAPI; an der Direktive). Korrektur nur, wenn keine Unit aus
+///                        contains eine IDE-Unit einbindet und alle lesbar sind: den requires-Eintrag entfernen.
+///   register             {$RUNONLY}-Package mit einer Unit aus contains, die im interface "procedure Register;"
+///                        deklariert: Die IDE installiert es nie (an der Direktive, die Unit wird genannt).
+///   requires-designonly  Ein Package ohne {$DESIGNONLY} requiret ein {$DESIGNONLY}-Package, dessen .dpk neben dieser
+///                        oder in einem Nachbarordner gleichen Namens liegt (Name.dpk, ..\Name\Name.dpk).
+/// Units und andere Packages liest die Regel über ReadFile; ohne lesbare Datei schweigt sie dafür. Direktiven und
+/// uses in inaktiven Zweigen zählen nicht.
+/// </remarks>
+unit Rules.Builtin.PackageKind;
 
 interface
 
@@ -25,7 +27,9 @@ const
 type
   TPackageKindMismatchRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

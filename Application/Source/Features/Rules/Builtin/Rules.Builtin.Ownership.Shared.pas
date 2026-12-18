@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Ownership.Shared;
-
-// Gemeinsame Teile der Regeln aus Rules.Builtin.Ownership (#3096).
+﻿/// <summary>Gemeinsame Teile der Besitzregeln.</summary>
+/// <remarks>
+/// Gemeinsame Teile der Regeln aus Rules.Builtin.Ownership (#3096).
+/// </remarks>
+unit Rules.Builtin.Ownership.Shared;
 
 interface
 

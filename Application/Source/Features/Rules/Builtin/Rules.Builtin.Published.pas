@@ -1,28 +1,30 @@
-﻿unit Rules.Builtin.Published;
-
-// Mitglieder im published-Abschnitt einer Klasse (#909, Gruppe Compiler vorab):
-//   published-type-invalid  Was das Streaming nicht veröffentlichen kann
-//                           (#1004): Property vom Typ statisches Array,
-//                           Zeiger oder Prozedurtyp ohne "of object" (E2188;
-//                           Records und dynamische Arrays übersetzt dcc,
-//                           PU1-PU3 in Tests/DccFaelle, #1328), Real48
-//                           (E2186), Menge über 4 Byte (E2187), Feld, das
-//                           keine Klasse und kein Interface ist (E2217), mehr
-//                           als eine published-Überladung (E2266),
-//                           Klassen-Property (E2545) und Nicht-ASCII-Zeichen
-//                           im Namen (E2452).
-//
-// Die Regel prüft nur Mitglieder hinter einem ausdrücklichen "published". Der
-// Abschnitt ohne Angabe ist zwar bei {$M+} bzw. Nachfahren von TPersistent
-// ebenfalls published, dort stuft der Compiler unpassende Mitglieder aber
-// still zu public herab. Typen löst sie über die Datei und den Index auf
-// (Aliase bis zum Ziel, Typparameter der Klasse passen zu allem); was sich
-// nicht sicher auflösen lässt, bleibt still, ebenso ein Abschnitt, dessen
-// "published" in einem anderen Zweig der bedingten Übersetzung steht als das
-// Mitglied. Überladungen in sich ausschließenden Zweigen zählen nicht doppelt.
-//
-// Korrektur: "In den public-Abschnitt verschieben" setzt die Zeilen des
-// Mitglieds vor das "published", unter ein vorhandenes oder neues "public".
+﻿/// <summary>Regel published-type-invalid: unzulässiges Mitglied im published-Abschnitt.</summary>
+/// <remarks>
+/// Mitglieder im published-Abschnitt einer Klasse (#909, Gruppe Compiler vorab):
+///   published-type-invalid  Was das Streaming nicht veröffentlichen kann
+///                           (#1004): Property vom Typ statisches Array,
+///                           Zeiger oder Prozedurtyp ohne "of object" (E2188;
+///                           Records und dynamische Arrays übersetzt dcc,
+///                           PU1-PU3 in Tests/DccFaelle, #1328), Real48
+///                           (E2186), Menge über 4 Byte (E2187), Feld, das
+///                           keine Klasse und kein Interface ist (E2217), mehr
+///                           als eine published-Überladung (E2266),
+///                           Klassen-Property (E2545) und Nicht-ASCII-Zeichen
+///                           im Namen (E2452).
+///
+/// Die Regel prüft nur Mitglieder hinter einem ausdrücklichen "published". Der
+/// Abschnitt ohne Angabe ist zwar bei {$M+} bzw. Nachfahren von TPersistent
+/// ebenfalls published, dort stuft der Compiler unpassende Mitglieder aber
+/// still zu public herab. Typen löst sie über die Datei und den Index auf
+/// (Aliase bis zum Ziel, Typparameter der Klasse passen zu allem); was sich
+/// nicht sicher auflösen lässt, bleibt still, ebenso ein Abschnitt, dessen
+/// "published" in einem anderen Zweig der bedingten Übersetzung steht als das
+/// Mitglied. Überladungen in sich ausschließenden Zweigen zählen nicht doppelt.
+///
+/// Korrektur: "In den public-Abschnitt verschieben" setzt die Zeilen des
+/// Mitglieds vor das "published", unter ein vorhandenes oder neues "public".
+/// </remarks>
+unit Rules.Builtin.Published;
 
 interface
 
@@ -37,10 +39,13 @@ const
 type
   TPublishedTypeInvalidRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die Regel TPublishedTypeInvalidRule in ARegistry ein.</summary>
 procedure RegisterPublishedRules(const ARegistry: TRuleRegistry);
 
 implementation

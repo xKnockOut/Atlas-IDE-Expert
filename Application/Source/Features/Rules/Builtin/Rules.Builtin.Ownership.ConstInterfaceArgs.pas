@@ -1,19 +1,22 @@
-﻿unit Rules.Builtin.Ownership.ConstInterfaceArgs;
-
-// Leckregel für Objekte mit Referenzzählung an const-Interface-Parametern (#3324):
-//   create-to-const-interface-param  Ein neues Objekt (TFoo.Create(...)) einer Klasse mit Referenzzählung wird direkt
-//                                    an einen const-Parameter mit Interface-Typ übergeben. Bei const erhöht Delphi
-//                                    den Zähler nicht: Das Objekt bleibt bei 0 und wird nie freigegeben (Leck, oder
-//                                    eine Freigabe mitten im Aufruf, wenn die Routine das Interface weiterreicht und
-//                                    wieder loslässt). Nur wenn der Rumpf den Parameter bloß liest: Hält ihn die
-//                                    Routine in einem Feld oder gibt sie ihn weiter (Bind(…), Konstruktor), zählt die
-//                                    Referenz dort und es ist kein Leck. Die Routine wird über den Index aufgelöst (auch in anderen
-//                                    Units, bei Überladungen müssen alle in Frage kommenden Parameter const und
-//                                    Interface sein). Still bei Parametern ohne const, mit var/out, bei
-//                                    (T.Create as IFoo), bei Klassen ohne Referenzzählung (TComponent, eigenes
-//                                    _AddRef) und bei nicht sicher aufgelösten Routinen. Korrektur (sicher): eine
-//                                    Interface-Variable vor der Anweisung (var mFoo: IFoo := TFoo.Create;), wenn
-//                                    die Anweisung ein Aufruf oder eine Zuweisung in einem begin-end-Block ist.
+﻿/// <summary>Regel create-to-const-interface-param: neues Objekt direkt an einen const-Interface-Parameter.</summary>
+/// <remarks>
+/// Leckregel für Objekte mit Referenzzählung an const-Interface-Parametern (#3324):
+///   create-to-const-interface-param  Ein neues Objekt (TFoo.Create(...)) einer Klasse mit Referenzzählung wird direkt
+///                                    an einen const-Parameter mit Interface-Typ übergeben. Bei const erhöht Delphi
+///                                    den Zähler nicht: Das Objekt bleibt bei 0 und wird nie freigegeben (Leck, oder
+///                                    eine Freigabe mitten im Aufruf, wenn die Routine das Interface weiterreicht und
+///                                    wieder loslässt). Nur wenn der Rumpf den Parameter bloß liest: Hält ihn die
+///                                    Routine in einem Feld oder gibt sie ihn weiter (Bind(…), Konstruktor), zählt die
+///                                    Referenz dort und es ist kein Leck. Die Routine wird über den Index aufgelöst
+///                                    (auch in anderen
+///                                    Units, bei Überladungen müssen alle in Frage kommenden Parameter const und
+///                                    Interface sein). Still bei Parametern ohne const, mit var/out, bei
+///                                    (T.Create as IFoo), bei Klassen ohne Referenzzählung (TComponent, eigenes
+///                                    _AddRef) und bei nicht sicher aufgelösten Routinen. Korrektur (sicher): eine
+///                                    Interface-Variable vor der Anweisung (var mFoo: IFoo := TFoo.Create;), wenn
+///                                    die Anweisung ein Aufruf oder eine Zuweisung in einem begin-end-Block ist.
+/// </remarks>
+unit Rules.Builtin.Ownership.ConstInterfaceArgs;
 
 interface
 
@@ -27,7 +30,9 @@ const
 type
   TCreateToConstInterfaceParamRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

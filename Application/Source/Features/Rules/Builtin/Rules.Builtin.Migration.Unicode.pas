@@ -1,24 +1,26 @@
-﻿unit Rules.Builtin.Migration.Unicode;
-
-// Regeln für Code aus der Zeit vor Unicode (#117, Gruppe „Migration“). Seit Delphi 2009 ist Char ein WideChar
-// (2 Byte) und string ein UnicodeString:
-//   char-count-as-bytes
-//                     Length(S) bzw. StrLen(P) als Byteanzahl: Move, FillChar, CopyMemory, MoveMemory,
-//                     ZeroMemory, FillMemory, CompareMem, BlockRead/BlockWrite, ReadFile/WriteFile und die
-//                     Stream-Methoden Read, ReadBuffer, Write, WriteBuffer mit einem Puffer aus demselben String
-//                     (Move(S[1], Buf, Length(S)); auch PChar(S), Pointer(S)^, @S[1]); GetMem bzw. ReallocMem
-//                     eines PChar mit Length(S) (+ 1). S ist sicher string, UnicodeString oder WideString, P sicher
-//                     PChar bzw. PWideChar; Length(S) darf mit + bzw. - um eine Zahl verschoben sein. Es wird nur
-//                     die Hälfte der Zeichen kopiert bzw. Speicher angelegt.
-//                     Korrektur: (Length(S) …) * SizeOf(Char); nicht sicher, weil ein Ziel aus AnsiChar dann
-//                     überläuft (die Meldung nennt das).
-//   ansi-api-call     Aufruf einer …A-Funktion (MessageBoxA, CreateFileA …) mit PAnsiChar(AnsiString(S)) und S
-//                     sicher string: Zeichen außerhalb der ANSI-Codepage gehen verloren. Korrektur: Funktion ohne A
-//                     (MessageBox) und PChar(S); angeboten, wenn die Funktion nicht aufgelöst ist oder aus einer
-//                     Winapi-Unit stammt und kein anderes Argument sicher ein Ansi-Typ ist.
-// Nicht hier: Mischungen von AnsiString und string (string-conversion, W1057/W1058; die Regel schweigt, wenn
-// Compilermeldungen vorliegen) und PChar auf AnsiString bzw. PAnsiChar auf string (suspicious-string-pointer-cast,
-// W1044). Beide Regeln schweigen in inaktiven Zweigen und vor Delphi 2009; {$H-} schaltet sie ab.
+﻿/// <summary>Regeln für Code aus der Zeit vor Unicode: Zeichenzahl als Bytes und Ansi-Funktionen.</summary>
+/// <remarks>
+/// Regeln für Code aus der Zeit vor Unicode (#117, Gruppe „Migration“). Seit Delphi 2009 ist Char ein WideChar
+/// (2 Byte) und string ein UnicodeString:
+///   char-count-as-bytes
+///                     Length(S) bzw. StrLen(P) als Byteanzahl: Move, FillChar, CopyMemory, MoveMemory,
+///                     ZeroMemory, FillMemory, CompareMem, BlockRead/BlockWrite, ReadFile/WriteFile und die
+///                     Stream-Methoden Read, ReadBuffer, Write, WriteBuffer mit einem Puffer aus demselben String
+///                     (Move(S[1], Buf, Length(S)); auch PChar(S), Pointer(S)^, @S[1]); GetMem bzw. ReallocMem
+///                     eines PChar mit Length(S) (+ 1). S ist sicher string, UnicodeString oder WideString, P sicher
+///                     PChar bzw. PWideChar; Length(S) darf mit + bzw. - um eine Zahl verschoben sein. Es wird nur
+///                     die Hälfte der Zeichen kopiert bzw. Speicher angelegt.
+///                     Korrektur: (Length(S) …) * SizeOf(Char); nicht sicher, weil ein Ziel aus AnsiChar dann
+///                     überläuft (die Meldung nennt das).
+///   ansi-api-call     Aufruf einer …A-Funktion (MessageBoxA, CreateFileA …) mit PAnsiChar(AnsiString(S)) und S
+///                     sicher string: Zeichen außerhalb der ANSI-Codepage gehen verloren. Korrektur: Funktion ohne A
+///                     (MessageBox) und PChar(S); angeboten, wenn die Funktion nicht aufgelöst ist oder aus einer
+///                     Winapi-Unit stammt und kein anderes Argument sicher ein Ansi-Typ ist.
+/// Nicht hier: Mischungen von AnsiString und string (string-conversion, W1057/W1058; die Regel schweigt, wenn
+/// Compilermeldungen vorliegen) und PChar auf AnsiString bzw. PAnsiChar auf string (suspicious-string-pointer-cast,
+/// W1044). Beide Regeln schweigen in inaktiven Zweigen und vor Delphi 2009; {$H-} schaltet sie ab.
+/// </remarks>
+unit Rules.Builtin.Migration.Unicode;
 
 interface
 
@@ -32,7 +34,9 @@ const
 type
   TCharCountAsBytesRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Position des Arguments mit der Byteanzahl in einem Aufruf von ARoutine (0 = erstes Argument)
     /// und der Puffer, die aus dem String stammen müssen; -1 für andere Routinen. AMember: Aufruf als Methode
@@ -43,7 +47,9 @@ type
 
   TAnsiApiCallRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Name ohne das A einer Ansi-Funktion (MessageBoxA → MessageBox, lstrlenA → lstrlen); '' sonst.
     /// </summary>

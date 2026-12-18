@@ -1,19 +1,21 @@
-﻿unit Rules.Builtin.Performance;
-
-// Performance-Regeln (#278, abgetrennt aus #57). Alle standardmäßig aus:
-//   string-concat-in-loop     S := S + … in einer Schleife; in Delphi meist harmlos
-//                             (In-place-Vergrößerung), deshalb nur niedrige Konfidenz
-//   loop-invariant-call       teurer Aufruf in der Bedingung von while bzw. until, die bei
-//                             jedem Durchlauf neu ausgewertet wird (die Grenzen von for nicht);
-//                             still, wenn die Schleife eine Methode am Empfänger aufruft (#3325)
-//   missing-begin-update      Items/Lines/Strings.Add in einer Schleife ohne BeginUpdate; still bei
-//                             Menüs (TMenuItem hat kein BeginUpdate) und bei for-Schleifen mit
-//                             höchstens FewIterations Durchläufen (feste Grenzen bzw. statisches
-//                             Array der Datei)
-// setlength-in-loop (#974, standardmäßig an) steht in Rules.Builtin.Performance.SetLengthInLoop,
-// managed-param-without-const (#975) in Rules.Builtin.Performance.ManagedParams; beide werden hier
-// mit angemeldet.
-// ParamByName in Schleifen und DisableControls gehören zu #70.
+﻿/// <summary>Performance-Regeln, alle standardmäßig aus.</summary>
+/// <remarks>
+/// Performance-Regeln (#278, abgetrennt aus #57). Alle standardmäßig aus:
+///   string-concat-in-loop     S := S + … in einer Schleife; in Delphi meist harmlos
+///                             (In-place-Vergrößerung), deshalb nur niedrige Konfidenz
+///   loop-invariant-call       teurer Aufruf in der Bedingung von while bzw. until, die bei
+///                             jedem Durchlauf neu ausgewertet wird (die Grenzen von for nicht);
+///                             still, wenn die Schleife eine Methode am Empfänger aufruft (#3325)
+///   missing-begin-update      Items/Lines/Strings.Add in einer Schleife ohne BeginUpdate; still bei
+///                             Menüs (TMenuItem hat kein BeginUpdate) und bei for-Schleifen mit
+///                             höchstens FewIterations Durchläufen (feste Grenzen bzw. statisches
+///                             Array der Datei)
+/// setlength-in-loop (#974, standardmäßig an) steht in Rules.Builtin.Performance.SetLengthInLoop,
+/// managed-param-without-const (#975) in Rules.Builtin.Performance.ManagedParams; beide werden hier
+/// mit angemeldet.
+/// ParamByName in Schleifen und DisableControls gehören zu #70.
+/// </remarks>
+unit Rules.Builtin.Performance;
 
 interface
 
@@ -24,19 +26,25 @@ uses
 type
   TStringConcatInLoopRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TLoopInvariantCallRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TMissingBeginUpdateRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

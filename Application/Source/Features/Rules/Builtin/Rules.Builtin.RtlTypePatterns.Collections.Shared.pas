@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.RtlTypePatterns.Collections.Shared;
-
-// Gemeinsame Teile der Regeln aus Rules.Builtin.RtlTypePatterns.Collections (#3096).
+﻿/// <summary>Gemeinsame Teile der Regeln für Listen und Dictionaries.</summary>
+/// <remarks>
+/// Gemeinsame Teile der Regeln aus Rules.Builtin.RtlTypePatterns.Collections (#3096).
+/// </remarks>
+unit Rules.Builtin.RtlTypePatterns.Collections.Shared;
 
 interface
 

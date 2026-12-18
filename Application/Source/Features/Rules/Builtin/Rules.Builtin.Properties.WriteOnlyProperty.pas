@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Properties.WriteOnlyProperty;
-
-// Regel write-only-property aus Rules.Builtin.Properties (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel write-only-property: Property ohne read.</summary>
+/// <remarks>
+/// Regel write-only-property aus Rules.Builtin.Properties (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Properties.WriteOnlyProperty;
 
 interface
 
@@ -14,7 +16,9 @@ const
 type
   TWriteOnlyPropertyRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

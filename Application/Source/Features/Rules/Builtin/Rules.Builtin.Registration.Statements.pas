@@ -1,8 +1,12 @@
-﻿unit Rules.Builtin.Registration.Statements;
-
-// Anmeldung der eingebauten Prüfregeln für Anweisungen und Ausdrücke (Ablauf, Aufrufe, Sprünge, Schleifen, Bedingungen,
-// Rekursion, eingefangene Variablen, verworfene Ergebnisse, Redewendungen, Performance, Format-Argumente). Rules.Builtin ruft die Registration-Units
-// nacheinander auf; eine je Thema.
+﻿/// <summary>Anmeldung der eingebauten Prüfregeln für Anweisungen und Ausdrücke.</summary>
+/// <remarks>
+/// Anmeldung der eingebauten Prüfregeln für Anweisungen und Ausdrücke (Ablauf, Aufrufe, Sprünge, Schleifen,
+/// Bedingungen,
+/// Rekursion, eingefangene Variablen, verworfene Ergebnisse, Redewendungen, Performance, Format-Argumente).
+/// Rules.Builtin ruft die Registration-Units
+/// nacheinander auf; eine je Thema.
+/// </remarks>
+unit Rules.Builtin.Registration.Statements;
 
 interface
 

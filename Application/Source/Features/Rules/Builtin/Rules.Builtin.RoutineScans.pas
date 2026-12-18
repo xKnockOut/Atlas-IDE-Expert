@@ -1,8 +1,10 @@
-﻿unit Rules.Builtin.RoutineScans;
-
-// Suchen in der Routine um einen Knoten, die mehrere Regeln brauchen (nil-result-dereferenced #3397,
-// variant-null-to-scalar #3398): Steht vorher in der Routine eine Prüfung, die der Aufrufer als Prädikat beschreibt?
-// Fängt ein try mit except die Ausnahme ab?
+﻿/// <summary>Suchen in der Routine um einen Knoten, etwa nach einer vorherigen Prüfung desselben Ausdrucks.</summary>
+/// <remarks>
+/// Suchen in der Routine um einen Knoten, die mehrere Regeln brauchen (nil-result-dereferenced #3397,
+/// variant-null-to-scalar #3398): Steht vorher in der Routine eine Prüfung, die der Aufrufer als Prädikat beschreibt?
+/// Fängt ein try mit except die Ausnahme ab?
+/// </remarks>
+unit Rules.Builtin.RoutineScans;
 
 interface
 

@@ -1,17 +1,19 @@
-﻿unit Rules.Builtin.ProjectFormComment;
-
-// Formular-Kommentar der Projekteinträge (project-form-comment, #3480): Hinter "X in 'X.pas'" steht in .dpr und
-// .dpk der Name des Formulars ({frmX}), bei Rahmen und Datenmodulen mit Klasse ({fraX: TFrame},
-// {dmX: TDataModule}). Der Compiler übergeht ihn, die IDE liest daraus, dass die Unit ein Formular hat
-// (Projektverwaltung, Designer, Liste „Automatisch erzeugen“). Fälle (Option cases, Vorgabe alle):
-//   missing      Die Unit bindet eine Formulardatei ein ({$R *.dfm}, {$R *.fmx}), der Eintrag hat keinen Kommentar.
-//   name         Der Name im Kommentar weicht vom Wurzelobjekt der Formulardatei ab (ohne Groß-/Kleinschreibung).
-//   kind         Rahmen ohne ": TFrame", Datenmodul ohne Klasse, Formular mit Klasse. Die Art kommt aus der
-//                Vorfahrenkette (Unit, dann Index); ist sie unbekannt, schweigt der Fall.
-//   superfluous  Kommentar an einer Unit ohne Formulardatei (weder {$R} noch .dfm/.fmx daneben).
-// Ohne lesbare Unit oder Formulardatei schweigt die Regel für den Eintrag; eine eingebundene, aber fehlende
-// Formulardatei meldet form-resource-missing. Korrekturen ändern den Kommentar und gleichen <Form> bzw.
-// <DesignClass> der .dproj mit an, damit project-files-out-of-sync danach still bleibt.
+﻿/// <summary>Regel project-form-comment: Formular-Kommentar eines Projekteintrags fehlt oder stimmt nicht.</summary>
+/// <remarks>
+/// Formular-Kommentar der Projekteinträge (project-form-comment, #3480): Hinter "X in 'X.pas'" steht in .dpr und
+/// .dpk der Name des Formulars ({frmX}), bei Rahmen und Datenmodulen mit Klasse ({fraX: TFrame},
+/// {dmX: TDataModule}). Der Compiler übergeht ihn, die IDE liest daraus, dass die Unit ein Formular hat
+/// (Projektverwaltung, Designer, Liste „Automatisch erzeugen“). Fälle (Option cases, Vorgabe alle):
+///   missing      Die Unit bindet eine Formulardatei ein ({$R *.dfm}, {$R *.fmx}), der Eintrag hat keinen Kommentar.
+///   name         Der Name im Kommentar weicht vom Wurzelobjekt der Formulardatei ab (ohne Groß-/Kleinschreibung).
+///   kind         Rahmen ohne ": TFrame", Datenmodul ohne Klasse, Formular mit Klasse. Die Art kommt aus der
+///                Vorfahrenkette (Unit, dann Index); ist sie unbekannt, schweigt der Fall.
+///   superfluous  Kommentar an einer Unit ohne Formulardatei (weder {$R} noch .dfm/.fmx daneben).
+/// Ohne lesbare Unit oder Formulardatei schweigt die Regel für den Eintrag; eine eingebundene, aber fehlende
+/// Formulardatei meldet form-resource-missing. Korrekturen ändern den Kommentar und gleichen &lt;Form> bzw.
+/// &lt;DesignClass> der .dproj mit an, damit project-files-out-of-sync danach still bleibt.
+/// </remarks>
+unit Rules.Builtin.ProjectFormComment;
 
 interface
 
@@ -25,7 +27,9 @@ const
 type
   TProjectFormCommentRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

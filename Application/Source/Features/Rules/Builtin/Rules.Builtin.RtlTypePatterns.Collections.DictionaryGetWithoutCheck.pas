@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.RtlTypePatterns.Collections.DictionaryGetWithoutCheck;
-
-// Regel dictionary-get-without-check aus Rules.Builtin.RtlTypePatterns.Collections (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel dictionary-get-without-check: Dictionary-Zugriff ohne vorherige Prüfung des Schlüssels.</summary>
+/// <remarks>
+/// Regel dictionary-get-without-check aus Rules.Builtin.RtlTypePatterns.Collections (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.RtlTypePatterns.Collections.DictionaryGetWithoutCheck;
 
 interface
 
@@ -10,7 +12,9 @@ uses
 type
   TDictionaryGetWithoutCheckRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

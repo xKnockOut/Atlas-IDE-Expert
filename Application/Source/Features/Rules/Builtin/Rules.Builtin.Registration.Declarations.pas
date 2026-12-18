@@ -1,9 +1,11 @@
-﻿unit Rules.Builtin.Registration.Declarations;
-
-// Anmeldung der eingebauten Prüfregeln für Deklarationen und Aufbau (Deklarationen, Typen, Vererbung,
-// Sichtbarkeit, Units, Direktiven, Stil, Metriken, Benennung, Dokumentation). Rules.Builtin ruft die
-// drei Registration-Units nacheinander auf; nach Themen aufgeteilt, damit keine Unit zu viele Units einbindet
-// (metric-uses-count).
+﻿/// <summary>Anmeldung der eingebauten Prüfregeln für Deklarationen und Aufbau.</summary>
+/// <remarks>
+/// Anmeldung der eingebauten Prüfregeln für Deklarationen und Aufbau (Deklarationen, Typen, Vererbung,
+/// Sichtbarkeit, Units, Direktiven, Stil, Metriken, Benennung, Dokumentation). Rules.Builtin ruft die
+/// drei Registration-Units nacheinander auf; nach Themen aufgeteilt, damit keine Unit zu viele Units einbindet
+/// (metric-uses-count).
+/// </remarks>
+unit Rules.Builtin.Registration.Declarations;
 
 interface
 

@@ -1,30 +1,32 @@
-﻿unit Rules.Builtin.Metrics;
-
-// Grenzwerte der Code-Metriken als Regeln (#66), je Kennzahl eine Regel:
-//   metric-method-length          Codezeilen ohne Leerzeilen und Kommentare (Vorgabe 60)
-//   metric-nesting-depth          Verschachtelungstiefe (Vorgabe 4)
-//   metric-cyclomatic-complexity  zyklomatische Komplexität (Vorgabe 15)
-//   metric-cognitive-complexity   kognitive Komplexität (Vorgabe 15)
-//   metric-parameter-count        Parameteranzahl (Vorgabe 6)
-//   metric-class-size             Member je Klasse (Vorgabe 40, #939), Treffer auf dem Klassennamen
-//                                 samt freien Routinen der Unit mit Zugriff auf private oder geschützte
-//                                 Mitglieder (Atlas.Common.Metrics.UnitRoutines)
-//   metric-unit-length            Zeilen je Unit (Vorgabe 2000, #939), Treffer auf dem Unit-Namen
-//   metric-uses-count             Units im uses (Vorgabe 30, #939), Treffer auf dem ersten uses
-//   metric-boolean-operands       Operanden einer Bedingung (Vorgabe 5, #980), Treffer auf der Bedingung,
-//                                 Korrektur „Bedingung in Funktion auslagern“ (TCheckRefactorings.Extract)
-//   metric-local-count            lokale Variablen je Routine (Vorgabe 12, #980)
-//   metric-exit-points            Exit und raise je Routine (Vorgabe 4, #980)
-//   metric-inheritance-depth      Vorfahren ohne RTL, VCL und Bibliotheken (Vorgabe 5, #980), Treffer auf
-//                                 dem Klassennamen; Vorfahren über TAncestry (Datei und Index), Bibliothek
-//                                 über TLibraryUnits. Bricht die Kette an einem unbekannten Vorfahren ab,
-//                                 ist der Wert eine Untergrenze („mindestens“) und meldet nur, wenn schon
-//                                 sie über der Grenze liegt.
-// Der Treffer liegt auf dem Namen im Kopf der Methode; damit greifen
-// Unterdrückung (// lsp-ignore: metric-… in der Zeile davor), Schweregrad,
-// Profile und Baseline wie bei jeder Regel. Den Grenzwert setzt die Option
-//   "rules": { "metric-cyclomatic-complexity": { "severity": "warning", "max": 10 } }
-// Grenzwerte, Regel-IDs und Optionen stehen in Atlas.Common.Metrics.Limits; Code Lens und Bericht lesen sie dort.
+﻿/// <summary>Grenzwerte der Code-Metriken als Regeln, je Kennzahl eine Regel.</summary>
+/// <remarks>
+/// Grenzwerte der Code-Metriken als Regeln (#66), je Kennzahl eine Regel:
+///   metric-method-length          Codezeilen ohne Leerzeilen und Kommentare (Vorgabe 60)
+///   metric-nesting-depth          Verschachtelungstiefe (Vorgabe 4)
+///   metric-cyclomatic-complexity  zyklomatische Komplexität (Vorgabe 15)
+///   metric-cognitive-complexity   kognitive Komplexität (Vorgabe 15)
+///   metric-parameter-count        Parameteranzahl (Vorgabe 6)
+///   metric-class-size             Member je Klasse (Vorgabe 40, #939), Treffer auf dem Klassennamen
+///                                 samt freien Routinen der Unit mit Zugriff auf private oder geschützte
+///                                 Mitglieder (Atlas.Common.Metrics.UnitRoutines)
+///   metric-unit-length            Zeilen je Unit (Vorgabe 2000, #939), Treffer auf dem Unit-Namen
+///   metric-uses-count             Units im uses (Vorgabe 30, #939), Treffer auf dem ersten uses
+///   metric-boolean-operands       Operanden einer Bedingung (Vorgabe 5, #980), Treffer auf der Bedingung,
+///                                 Korrektur „Bedingung in Funktion auslagern“ (TCheckRefactorings.Extract)
+///   metric-local-count            lokale Variablen je Routine (Vorgabe 12, #980)
+///   metric-exit-points            Exit und raise je Routine (Vorgabe 4, #980)
+///   metric-inheritance-depth      Vorfahren ohne RTL, VCL und Bibliotheken (Vorgabe 5, #980), Treffer auf
+///                                 dem Klassennamen; Vorfahren über TAncestry (Datei und Index), Bibliothek
+///                                 über TLibraryUnits. Bricht die Kette an einem unbekannten Vorfahren ab,
+///                                 ist der Wert eine Untergrenze („mindestens“) und meldet nur, wenn schon
+///                                 sie über der Grenze liegt.
+/// Der Treffer liegt auf dem Namen im Kopf der Methode; damit greifen
+/// Unterdrückung (// lsp-ignore: metric-… in der Zeile davor), Schweregrad,
+/// Profile und Baseline wie bei jeder Regel. Den Grenzwert setzt die Option
+///   "rules": { "metric-cyclomatic-complexity": { "severity": "warning", "max": 10 } }
+/// Grenzwerte, Regel-IDs und Optionen stehen in Atlas.Common.Metrics.Limits; Code Lens und Bericht lesen sie dort.
+/// </remarks>
+unit Rules.Builtin.Metrics;
 
 interface
 
@@ -41,8 +43,11 @@ type
   private
     FKind: TMetricKind;
   public
+    /// <summary>Regel für die Kennzahl AKind.</summary>
     constructor Create(AKind: TMetricKind);
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
@@ -51,8 +56,11 @@ type
   private
     FKind: TStructureKind;
   public
+    /// <summary>Regel für die Strukturkennzahl AKind.</summary>
     constructor Create(AKind: TStructureKind);
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
@@ -75,6 +83,8 @@ type
       const ALocal: TUnitIndex): TArray<TStructureMetrics>; static;
   end;
 
+/// <summary>Trägt je Kennzahl eine TMetricRule und je Strukturkennzahl eine TStructureMetricRule in ARegistry
+/// ein.</summary>
 procedure RegisterMetricRules(const ARegistry: TRuleRegistry);
 
 implementation

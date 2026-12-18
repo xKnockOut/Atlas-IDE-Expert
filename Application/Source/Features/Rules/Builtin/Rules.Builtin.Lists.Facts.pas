@@ -1,10 +1,16 @@
-﻿unit Rules.Builtin.Lists.Facts;
-
-// Was eine Bedingung in einem Zweig beweist (#3387): Eine Liste ist leer (X.Count = 0, Length(X) = 0, X = nil, X.IsEmpty),
-// ein Schlüssel fehlt (not D.ContainsKey(K)) oder ist da (D.ContainsKey(K)), eine Suche fand nichts (X.IndexOf(Y) < 0).
-// Die Beweise gelten im then-Zweig, im else-Zweig (mit der Gegenbedingung), hinter einem Zweig, der immer mit Exit,
-// Break, Continue oder raise endet, im Rumpf einer while-Schleife und im rechten Operand von and und or. Sie halten, bis
-// etwas die Liste ändern kann (Rules.Builtin.Lists.Shared); ein Zugriff, der zu ihnen nicht passt, geht an Breach.
+﻿/// <summary>Was eine Bedingung in einem Zweig über eine Liste beweist: leer, Schlüssel fehlt oder Anzahl
+/// bekannt.</summary>
+/// <remarks>
+/// Was eine Bedingung in einem Zweig beweist (#3387): Eine Liste ist leer (X.Count = 0, Length(X) = 0, X = nil,
+/// X.IsEmpty),
+/// ein Schlüssel fehlt (not D.ContainsKey(K)) oder ist da (D.ContainsKey(K)), eine Suche fand nichts (X.IndexOf(Y)
+/// &lt; 0).
+/// Die Beweise gelten im then-Zweig, im else-Zweig (mit der Gegenbedingung), hinter einem Zweig, der immer mit Exit,
+/// Break, Continue oder raise endet, im Rumpf einer while-Schleife und im rechten Operand von and und or. Sie halten,
+/// bis
+/// etwas die Liste ändern kann (Rules.Builtin.Lists.Shared); ein Zugriff, der zu ihnen nicht passt, geht an Breach.
+/// </remarks>
+unit Rules.Builtin.Lists.Facts;
 
 interface
 
@@ -50,6 +56,8 @@ type
     function Simple(AStatement: TSyntaxNode): Boolean; override;
     function Expression(ANode: TSyntaxNode): Boolean; override;
   public
+    /// <summary>Lauf über AScope und ATree für den Beweis AFact; AOnBreach meldet jeden Zugriff, der ihm
+    /// widerspricht.</summary>
     constructor Create(AScope: TTypedScope; ATree: TSyntaxTree; const AFact: TFact; const AOnBreach: TNodeEvent);
   end;
 
@@ -60,17 +68,26 @@ type
       out AIsNil: Boolean): Boolean;
     function EmptyCountFact(ASubject: TSyntaxNode; const AOperator: string; AValue: Int64; var AFact: TFact): Boolean;
     function IndexOfFact(ASubject: TSyntaxNode; const AOperator: string; AValue: Int64; var AFact: TFact): Boolean;
+    /// <summary>Beweis aus dem Vergleich ABinary, wenn er den Wahrheitswert ATruth hat; False, wenn er nichts
+    /// beweist.</summary>
     function CompareFact(ABinary: TSyntaxNode; ATruth: Boolean; var AFact: TFact): Boolean;
     function CallFact(ACall: TSyntaxNode; ATruth: Boolean; var AFact: TFact): Boolean;
     function IsEmptyFact(AMember: TSyntaxNode; ATruth: Boolean; var AFact: TFact): Boolean;
     function Complete(ANode: TSyntaxNode; ATruth: Boolean; var AFact: TFact): Boolean;
+    /// <summary>Beweise aus der einfachen Bedingung ANode mit dem Wahrheitswert ATruth.</summary>
     function AtomFacts(ANode: TSyntaxNode; ATruth: Boolean): TArray<TFact>;
     function EmptyHandler(AFact: TFact): TListBreachEvent;
+    /// <summary>Meldung für Zugriffe, die dem Beweis AFact widersprechen.</summary>
     function NeedleHandler(AFact: TFact): TNodeEvent;
+    /// <summary>Folgt dem Beweis AFact über die Anweisungen AStatements hinter AOrigin, auch in der Bedingung
+    /// AExpression.</summary>
     procedure RunFact(const AFact: TFact; AOrigin: TSyntaxNode; const AStatements: TArray<TSyntaxNode>;
       AExpression: TSyntaxNode);
+    /// <summary>Folgt jedem Beweis aus AFacts über die Anweisungen AStatements hinter AOrigin.</summary>
     procedure Prove(const AFacts: TArray<TFact>; AOrigin: TSyntaxNode; const AStatements: TArray<TSyntaxNode>);
+    /// <summary>Prüft die Zweige des if AIf mit dem, was die Bedingung jeweils beweist.</summary>
     procedure CheckIf(AIf: TSyntaxNode);
+    /// <summary>Prüft den Rumpf des while AWhile mit dem, was die wahre Bedingung beweist.</summary>
     procedure CheckWhile(AWhile: TSyntaxNode);
     procedure CheckOperand(ABinary: TSyntaxNode);
   protected

@@ -1,15 +1,17 @@
-﻿unit Rules.Builtin.ProjectDefineScope;
-
-// Geltungsbereich von Direktiven in der .dpr (project-define-scope, #3482): {$DEFINE X} in der Projektquelle gilt
-// nur für die .dpr selbst, nicht für die Units des Projekts. Fälle (Option cases, Vorgabe beide):
-//   define    {$DEFINE X} in der .dpr, und eine eingetragene Unit (X in 'X.pas') prüft X mit {$IFDEF X},
-//             {$IFNDEF X} oder Defined(X) in {$IF}/{$ELSEIF}, ohne dass X in DCC_Define der .dproj steht (Basis
-//             oder eine Konfiguration). Der Zweig ist dort nie aktiv. Die Meldung nennt bis zu drei Units. Korrektur:
-//             X in DCC_Define der Basiskonfiguration der .dproj aufnehmen und die Direktive aus der .dpr entfernen.
-//   switches  Compilerschalter in der .dpr ({$R+}, {$Q+}, {$O-}, {$C+} und die Langformen RANGECHECKS,
-//             OVERFLOWCHECKS, OPTIMIZATION, ASSERTIONS), die ebenfalls nur für die .dpr gelten; als Hinweis.
-// Nur Programme und Bibliotheken; Direktiven in inaktiven Zweigen zählen nicht. Units liest die Regel über ReadFile;
-// ohne lesbare Unit schweigt sie für sie.
+﻿/// <summary>Regel project-define-scope: {$DEFINE} in der .dpr gilt nicht für die Units.</summary>
+/// <remarks>
+/// Geltungsbereich von Direktiven in der .dpr (project-define-scope, #3482): {$DEFINE X} in der Projektquelle gilt
+/// nur für die .dpr selbst, nicht für die Units des Projekts. Fälle (Option cases, Vorgabe beide):
+///   define    {$DEFINE X} in der .dpr, und eine eingetragene Unit (X in 'X.pas') prüft X mit {$IFDEF X},
+///             {$IFNDEF X} oder Defined(X) in {$IF}/{$ELSEIF}, ohne dass X in DCC_Define der .dproj steht (Basis
+///             oder eine Konfiguration). Der Zweig ist dort nie aktiv. Die Meldung nennt bis zu drei Units. Korrektur:
+///             X in DCC_Define der Basiskonfiguration der .dproj aufnehmen und die Direktive aus der .dpr entfernen.
+///   switches  Compilerschalter in der .dpr ({$R+}, {$Q+}, {$O-}, {$C+} und die Langformen RANGECHECKS,
+///             OVERFLOWCHECKS, OPTIMIZATION, ASSERTIONS), die ebenfalls nur für die .dpr gelten; als Hinweis.
+/// Nur Programme und Bibliotheken; Direktiven in inaktiven Zweigen zählen nicht. Units liest die Regel über ReadFile;
+/// ohne lesbare Unit schweigt sie für sie.
+/// </remarks>
+unit Rules.Builtin.ProjectDefineScope;
 
 interface
 
@@ -23,7 +25,9 @@ const
 type
   TProjectDefineScopeRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

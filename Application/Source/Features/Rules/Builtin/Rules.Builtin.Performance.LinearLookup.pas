@@ -1,18 +1,20 @@
-﻿unit Rules.Builtin.Performance.LinearLookup;
-
-// linear-lookup-in-loop (#3319, Gruppe Performance, Hinweis): Contains oder IndexOf auf einer ungeordneten Liste,
-// die in derselben Schleife wächst (Add, Insert, AddRange, AddObject am selben Empfänger): das Dedupe-Muster
-// „if not L.Contains(X) then L.Add(X)“ durchsucht die Liste in jeder Runde linear und wird quadratisch.
-//   Listen: TList<T>, TObjectList<T>, TList, TObjectList und TStringList; der Typ des Empfängers muss sicher
-//   bekannt sein. Still bei TStringList, deren Sorted irgendwo in der Unit gesetzt wird (Suche dann binär), bei
-//   for-Schleifen mit fester Grenze (Konstanten, Low/High eines Aufzählungstyps), bei Dictionary und HashSet und
-//   wenn die Liste in der Schleife nicht wächst oder je Runde neu zugewiesen wird (Zuweisung auf oberster Ebene des
-//   Rumpfs vor der Suche; in einem Zweig zählt sie nicht, #3869) und wenn die Größe der Liste selbst begrenzt ist
-//   (<Liste>.Count < Konstante in der Bedingung des umschließenden if oder while, die Suche im Bedingungs- oder
-//   then-Teil; Konstanten der Unit oder der Klasse). Die Laufvariable der wachsenden for-Schleife begrenzt ebenso,
-//   wenn die Schleife höchstens ein Add je Runde macht und die Grenze eine benannte Konstante oder ein Literal bis
-//   1000 ist (#3869); andere Zähler bleiben gemeldet. Keine automatische Korrektur: Groß-/Kleinschreibung und
-//   Reihenfolge entscheidet der Mensch. Angemeldet mit den übrigen Performance-Regeln.
+﻿/// <summary>Regel linear-lookup-in-loop: lineare Suche in einer Liste, die in der Schleife wächst.</summary>
+/// <remarks>
+/// linear-lookup-in-loop (#3319, Gruppe Performance, Hinweis): Contains oder IndexOf auf einer ungeordneten Liste,
+/// die in derselben Schleife wächst (Add, Insert, AddRange, AddObject am selben Empfänger): das Dedupe-Muster
+/// „if not L.Contains(X) then L.Add(X)“ durchsucht die Liste in jeder Runde linear und wird quadratisch.
+///   Listen: TList&lt;T>, TObjectList&lt;T>, TList, TObjectList und TStringList; der Typ des Empfängers muss sicher
+///   bekannt sein. Still bei TStringList, deren Sorted irgendwo in der Unit gesetzt wird (Suche dann binär), bei
+///   for-Schleifen mit fester Grenze (Konstanten, Low/High eines Aufzählungstyps), bei Dictionary und HashSet und
+///   wenn die Liste in der Schleife nicht wächst oder je Runde neu zugewiesen wird (Zuweisung auf oberster Ebene des
+///   Rumpfs vor der Suche; in einem Zweig zählt sie nicht, #3869) und wenn die Größe der Liste selbst begrenzt ist
+///   (&lt;Liste>.Count &lt; Konstante in der Bedingung des umschließenden if oder while, die Suche im Bedingungs- oder
+///   then-Teil; Konstanten der Unit oder der Klasse). Die Laufvariable der wachsenden for-Schleife begrenzt ebenso,
+///   wenn die Schleife höchstens ein Add je Runde macht und die Grenze eine benannte Konstante oder ein Literal bis
+///   1000 ist (#3869); andere Zähler bleiben gemeldet. Keine automatische Korrektur: Groß-/Kleinschreibung und
+///   Reihenfolge entscheidet der Mensch. Angemeldet mit den übrigen Performance-Regeln.
+/// </remarks>
+unit Rules.Builtin.Performance.LinearLookup;
 
 interface
 
@@ -26,7 +28,9 @@ const
 type
   TLinearLookupInLoopRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

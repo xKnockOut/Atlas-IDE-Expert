@@ -1,13 +1,15 @@
-﻿unit Rules.Builtin.Migration.Shared;
-
-// Gemeinsames der Migrationsregeln (#112, #117; Gruppe „Migration“):
-//   - Stellen in inaktiven Zweigen der bedingten Übersetzung (TRuleContext.InactiveRanges) meldet keine Regel.
-//   - Plattformzweige: Code in {$IFDEF CPUX86}, {$IFDEF WIN32}, {$IF SizeOf(Pointer) = 4} usw. und in deren
-//     {$ELSE}-Zweigen ist schon nach Plattform getrennt; die Win64-Regeln melden dort nichts.
-//   - Ganzzahltypen fester Breite von 32 Bit (Integer, LongInt, Cardinal, DWORD …), die unter Win64 keinen Zeiger
-//     fassen, und Typen in Zeigerbreite (THandle, HWND, WPARAM, LPARAM, LRESULT …).
-//   - Delphi-Versionen: Win64 gibt es ab XE2 (BDS 9.0), string ist UTF-16 ab Delphi 2009 (BDS 6.0). Ist die
-//     eingestellte Version älter, schweigen die Regeln.
+﻿/// <summary>Gemeinsames der Migrationsregeln: inaktive Zweige und durch Direktiven geschützte Stellen.</summary>
+/// <remarks>
+/// Gemeinsames der Migrationsregeln (#112, #117; Gruppe „Migration“):
+///   - Stellen in inaktiven Zweigen der bedingten Übersetzung (TRuleContext.InactiveRanges) meldet keine Regel.
+///   - Plattformzweige: Code in {$IFDEF CPUX86}, {$IFDEF WIN32}, {$IF SizeOf(Pointer) = 4} usw. und in deren
+///     {$ELSE}-Zweigen ist schon nach Plattform getrennt; die Win64-Regeln melden dort nichts.
+///   - Ganzzahltypen fester Breite von 32 Bit (Integer, LongInt, Cardinal, DWORD …), die unter Win64 keinen Zeiger
+///     fassen, und Typen in Zeigerbreite (THandle, HWND, WPARAM, LPARAM, LRESULT …).
+///   - Delphi-Versionen: Win64 gibt es ab XE2 (BDS 9.0), string ist UTF-16 ab Delphi 2009 (BDS 6.0). Ist die
+///     eingestellte Version älter, schweigen die Regeln.
+/// </remarks>
+unit Rules.Builtin.Migration.Shared;
 
 interface
 
@@ -25,8 +27,11 @@ type
     FGuarded: TArray<Boolean>;
     FInactive: TArray<TTextRange>;
     FLines: TLineTable;
+    /// <summary>Merkt je Token, ob es in einem Zweig steht, den eine Direktive für die neue Plattform
+    /// schützt.</summary>
     procedure BuildGuards;
   public
+    /// <summary>Bereich für die Datei aus AContext mit ihren inaktiven Zweigen.</summary>
     constructor Create(const AContext: TRuleContext);
     /// <summary>Liegt APosition in einem inaktiven Zweig?</summary>
     function Inactive(const APosition: TTextPosition): Boolean;

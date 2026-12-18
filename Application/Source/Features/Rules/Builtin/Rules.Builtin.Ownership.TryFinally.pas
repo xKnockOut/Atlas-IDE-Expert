@@ -1,7 +1,10 @@
-﻿unit Rules.Builtin.Ownership.TryFinally;
-
-// Korrektur der Besitzregeln (#948, #1047): eine Anweisung vor ein try setzen, die folgenden Anweisungen ihres
-// Blocks einrücken und im finally freigeben. Gemeinsam für create-without-assignment und raw-memory-leak.
+﻿/// <summary>Korrektur der Besitzregeln: Anweisung vor ein try setzen, den Rest einrücken und im finally
+/// freigeben.</summary>
+/// <remarks>
+/// Korrektur der Besitzregeln (#948, #1047): eine Anweisung vor ein try setzen, die folgenden Anweisungen ihres
+/// Blocks einrücken und im finally freigeben. Gemeinsam für create-without-assignment und raw-memory-leak.
+/// </remarks>
+unit Rules.Builtin.Ownership.TryFinally;
 
 interface
 
@@ -16,6 +19,7 @@ type
     Lines: TArray<string>;
     LineBreak: string;
     Style: TFormatStyle;
+    /// <summary>Umschließen in den Zeilen ALines mit dem Zeilenumbruch ALineBreak und dem Formatstil AStyle.</summary>
     class function Create(const ALines: TArray<string>; const ALineBreak: string;
       const AStyle: TFormatStyle): TTryFinallyWrap; static;
     /// <summary>Setzt die Anweisung AStatement (eine Zeile, allein in ihrer Zeile, mit APrefix davor) vor ein
@@ -25,6 +29,8 @@ type
   private
     function EndsLine(ANode: TSyntaxNode): Boolean;
     function StandsAlone(AStatement: TSyntaxNode): Boolean;
+    /// <summary>Text der umschlossenen Anweisungen bis ALastLine mit dem Vorsatz APrefix und der Freigabe
+    /// AFree.</summary>
     function WrappedText(AStatement: TSyntaxNode; ALastLine: Integer; const APrefix, AFree: string): string;
   end;
 

@@ -1,18 +1,20 @@
-﻿unit Rules.Builtin.ProjectStartup;
-
-// Programmstart in der .dpr:
-//   memory-manager-not-first (#3481)  Ein Speichermanager (FastMM4, FastMM5, ShareMem, SimpleShareMem, BorlndMM;
-//       Option units) steht im uses der .dpr nicht an erster Stelle. Was vor ihm steht, hat in seiner
-//       Initialisierung schon mit dem Standard-Speichermanager angelegt: Invalid pointer operation beim Beenden,
-//       falsche Leckberichte, Abstürze über DLL-Grenzen. Programme und Bibliotheken; Einträge in inaktiven Zweigen
-//       zählen nicht. Korrektur (sicher): an den Anfang verschieben.
-//   application-startup-order (#3483)  Anweisungen im Hauptblock, die nur an bestimmter Stelle wirken (Option
-//       cases): after-run (CreateForm nach Application.Run läuft erst beim Beenden), taskbar
-//       (MainFormOnTaskbar nach dem ersten CreateForm wirkt aufs Hauptformular nicht mehr), style
-//       (TStyleManager.TrySetStyle/SetStyle nach dem ersten CreateForm), datamodules-first (Vorgabe aus:
-//       Datenmodul nach einem Formular erzeugt; Art aus dem Formular-Kommentar der .dpr). Nur VCL- und
-//       FMX-Programme. Korrektur: die Zeile vor das erste CreateForm bzw. vor Run verschieben, wenn die Anweisung
-//       allein auf ihrer Zeile steht. Application.Initialize prüft project-source-layout.
+﻿/// <summary>Programmstart in der .dpr: Speichermanager zuerst und Anweisungen in der richtigen Reihenfolge.</summary>
+/// <remarks>
+/// Programmstart in der .dpr:
+///   memory-manager-not-first (#3481)  Ein Speichermanager (FastMM4, FastMM5, ShareMem, SimpleShareMem, BorlndMM;
+///       Option units) steht im uses der .dpr nicht an erster Stelle. Was vor ihm steht, hat in seiner
+///       Initialisierung schon mit dem Standard-Speichermanager angelegt: Invalid pointer operation beim Beenden,
+///       falsche Leckberichte, Abstürze über DLL-Grenzen. Programme und Bibliotheken; Einträge in inaktiven Zweigen
+///       zählen nicht. Korrektur (sicher): an den Anfang verschieben.
+///   application-startup-order (#3483)  Anweisungen im Hauptblock, die nur an bestimmter Stelle wirken (Option
+///       cases): after-run (CreateForm nach Application.Run läuft erst beim Beenden), taskbar
+///       (MainFormOnTaskbar nach dem ersten CreateForm wirkt aufs Hauptformular nicht mehr), style
+///       (TStyleManager.TrySetStyle/SetStyle nach dem ersten CreateForm), datamodules-first (Vorgabe aus:
+///       Datenmodul nach einem Formular erzeugt; Art aus dem Formular-Kommentar der .dpr). Nur VCL- und
+///       FMX-Programme. Korrektur: die Zeile vor das erste CreateForm bzw. vor Run verschieben, wenn die Anweisung
+///       allein auf ihrer Zeile steht. Application.Initialize prüft project-source-layout.
+/// </remarks>
+unit Rules.Builtin.ProjectStartup;
 
 interface
 
@@ -27,13 +29,17 @@ const
 type
   TMemoryManagerNotFirstRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TApplicationStartupOrderRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

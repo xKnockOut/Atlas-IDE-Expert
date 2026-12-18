@@ -1,12 +1,15 @@
-﻿unit Rules.Builtin.SbomLicenses;
-
-// license-not-allowed und license-review (#3615): Eine Bibliothek, die das Programm einbindet, hat eine Lizenz, die
-// sbom.licenses.deny verbietet (Fehler) oder sbom.licenses.review zur Prüfung vorsieht (Hinweis). Gemeldet wird an der
-// ersten uses-Stelle jeder Datei des Projekts, die eine Unit der Bibliothek einbindet (bei mehreren Units die
-// früheste); in der .dpr an ihren eigenen Einträgen. Die Lizenzen und ihre Stufen rechnet der Host aus derselben
-// Stückliste wie --sbom (TRuleContext.Libraries); das Ergebnis je Projekt hebt der Uses-Graph auf, weil es Dateien
-// und Git kostet. Es schweigen: Testprojekte, Dateien der Bibliothek selbst, die Prüfung beim Tippen, eine Gruppe,
-// die noch indiziert wird, und Bibliotheken ohne Lizenz (die meldet sbom-component-incomplete). Keine Rechtsberatung.
+﻿/// <summary>Regeln license-not-allowed und license-review: Bibliothek mit verbotener oder zu prüfender
+/// Lizenz.</summary>
+/// <remarks>
+/// license-not-allowed und license-review (#3615): Eine Bibliothek, die das Programm einbindet, hat eine Lizenz, die
+/// sbom.licenses.deny verbietet (Fehler) oder sbom.licenses.review zur Prüfung vorsieht (Hinweis). Gemeldet wird an der
+/// ersten uses-Stelle jeder Datei des Projekts, die eine Unit der Bibliothek einbindet (bei mehreren Units die
+/// früheste); in der .dpr an ihren eigenen Einträgen. Die Lizenzen und ihre Stufen rechnet der Host aus derselben
+/// Stückliste wie --sbom (TRuleContext.Libraries); das Ergebnis je Projekt hebt der Uses-Graph auf, weil es Dateien
+/// und Git kostet. Es schweigen: Testprojekte, Dateien der Bibliothek selbst, die Prüfung beim Tippen, eine Gruppe,
+/// die noch indiziert wird, und Bibliotheken ohne Lizenz (die meldet sbom-component-incomplete). Keine Rechtsberatung.
+/// </remarks>
+unit Rules.Builtin.SbomLicenses;
 
 interface
 
@@ -24,15 +27,21 @@ type
   /// <summary>Gemeinsamer Ablauf beider Regeln; sie unterscheiden sich in Stufe, Schweregrad und Text.</summary>
   TLicenseRule = class(TInterfacedObject, IRule)
   protected
+    /// <summary>Stufe der Lizenz, die diese Regel meldet.</summary>
     function Level: TLicenseLevel; virtual; abstract;
+    /// <summary>Meldung für die Unit AUnit, die die Bibliothek ALibrary einbindet.</summary>
     function MessageOf(const AUnit: string; const ALibrary: TCheckLibrary): string; virtual; abstract;
   private
+    /// <summary>Prüft das Programm oder Package aus AContext gegen die Bibliotheken ALibraries.</summary>
     procedure CheckProgram(const AContext: TRuleContext; const AReport: IRuleReport;
       const ALibraries: TArray<TCheckLibrary>);
+    /// <summary>Prüft die uses der Unit aus AContext gegen die Bibliotheken ALibraries.</summary>
     procedure CheckUnit(const AContext: TRuleContext; const AReport: IRuleReport;
       const ALibraries: TArray<TCheckLibrary>);
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor; virtual; abstract;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
@@ -52,6 +61,7 @@ type
     function Descriptor: TRuleDescriptor; override;
   end;
 
+/// <summary>Trägt die Regeln TLicenseNotAllowedRule und TLicenseReviewRule in ARegistry ein.</summary>
 procedure RegisterSbomLicenseRules(ARegistry: TRuleRegistry);
 
 implementation

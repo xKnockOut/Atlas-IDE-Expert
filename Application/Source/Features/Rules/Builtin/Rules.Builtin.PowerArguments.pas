@@ -1,14 +1,16 @@
-﻿unit Rules.Builtin.PowerArguments;
-
-// Regel power-integer-arguments (#3318, Gruppe Fehler finden):
-//   Power(A, B) aus System.Math, beide Argumente sicher ganzzahlig (Ganzzahl-Literal, Konstante mit
-//   ganzzahligem Wert, Variable bzw. Ausdruck der Typen Integer, Cardinal, Byte … oder eine Rechnung daraus mit
-//   + - * div mod and or xor shl shr). Delphi wählt dann die Single-Überladung: nur etwa sieben gültige Stellen,
-//   aus 0,5 wird 0,500000007. Free Pascal rechnet hier genauer, Tests unter FPC bleiben grün. Auch Math.Power und
-//   System.Math.Power. Still bei Gleitkomma oder unbekanntem Typ auf einer Seite, bei Int64, NativeInt und UInt64
-//   (welche Überladung Delphi dann nimmt, ist nicht nachgemessen), mit Typargument, ohne System.Math bzw. Math in
-//   uses und wenn die Namensauflösung ein Power außerhalb von System.Math findet (eigene Routine).
-//   Korrektur (sicher): beide Argumente in Double(...) setzen.
+﻿/// <summary>Regel power-integer-arguments: Power mit ganzzahligen Argumenten.</summary>
+/// <remarks>
+/// Regel power-integer-arguments (#3318, Gruppe Fehler finden):
+///   Power(A, B) aus System.Math, beide Argumente sicher ganzzahlig (Ganzzahl-Literal, Konstante mit
+///   ganzzahligem Wert, Variable bzw. Ausdruck der Typen Integer, Cardinal, Byte … oder eine Rechnung daraus mit
+///   + - * div mod and or xor shl shr). Delphi wählt dann die Single-Überladung: nur etwa sieben gültige Stellen,
+///   aus 0,5 wird 0,500000007. Free Pascal rechnet hier genauer, Tests unter FPC bleiben grün. Auch Math.Power und
+///   System.Math.Power. Still bei Gleitkomma oder unbekanntem Typ auf einer Seite, bei Int64, NativeInt und UInt64
+///   (welche Überladung Delphi dann nimmt, ist nicht nachgemessen), mit Typargument, ohne System.Math bzw. Math in
+///   uses und wenn die Namensauflösung ein Power außerhalb von System.Math findet (eigene Routine).
+///   Korrektur (sicher): beide Argumente in Double(...) setzen.
+/// </remarks>
+unit Rules.Builtin.PowerArguments;
 
 interface
 
@@ -22,7 +24,9 @@ const
 type
   TPowerIntegerArgumentsRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

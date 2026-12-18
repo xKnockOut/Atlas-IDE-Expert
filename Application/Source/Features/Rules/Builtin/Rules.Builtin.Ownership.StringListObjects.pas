@@ -1,11 +1,13 @@
-﻿unit Rules.Builtin.Ownership.StringListObjects;
-
-// Regel von Rules.Builtin.Ownership in eigener Unit (Länge der Unit):
-//   stringlist-objects-leak  AddObject/InsertObject mit einem neu erzeugten Objekt (T.Create(…) direkt oder über
-//                     eine lokale Variable, die sonst nur gelesen wird) in eine TStringList der Unit ohne
-//                     OwnsObjects bzw. in Items einer ListBox oder ComboBox (#1048). Still, wenn eine Routine
-//                     Liste.Objects[…] liest und etwas freigibt, die Liste weitergegeben wird oder das Objekt
-//                     einen Owner hat. Korrektur: TStringList.Create(True) bzw. OwnsObjects := True.
+﻿/// <summary>Regel stringlist-objects-leak: Objekte in einer TStringList ohne Besitz.</summary>
+/// <remarks>
+/// Regel von Rules.Builtin.Ownership in eigener Unit (Länge der Unit):
+///   stringlist-objects-leak  AddObject/InsertObject mit einem neu erzeugten Objekt (T.Create(…) direkt oder über
+///                     eine lokale Variable, die sonst nur gelesen wird) in eine TStringList der Unit ohne
+///                     OwnsObjects bzw. in Items einer ListBox oder ComboBox (#1048). Still, wenn eine Routine
+///                     Liste.Objects[…] liest und etwas freigibt, die Liste weitergegeben wird oder das Objekt
+///                     einen Owner hat. Korrektur: TStringList.Create(True) bzw. OwnsObjects := True.
+/// </remarks>
+unit Rules.Builtin.Ownership.StringListObjects;
 
 interface
 
@@ -17,7 +19,9 @@ uses
 type
   TStringListObjectsLeakRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Vergleichsschlüssel eines Ausdrucks: Kleinschreibung, ohne Leerraum und führendes Self.
     /// </summary>

@@ -1,23 +1,25 @@
-﻿unit Rules.Builtin.ProjectSourceLayout;
-
-// Aufbau der .dpr, den die IDE beim Pflegen der Projektquelle erwartet (project-source-layout, #3126, Teil von
-// #90). Die IDE schreibt uses-Liste, Formular-Kommentare und CreateForm-Aufrufe selbst um und verliert dabei,
-// was sie nicht versteht. Fälle (Option cases, Vorgabe alle):
-//   name         Projektname hinter program/library weicht vom Dateinamen ab (still, wenn der Dateiname kein
-//                gültiger Bezeichner ist; die IDE bildet daraus dann auch keinen Namen).
-//   resource     {$R *.res} bzw. eine eigene .res fehlt (keine Versionsinfo, kein Symbol).
-//   initialize   Application.Initialize fehlt oder steht nach dem ersten Application.CreateForm; nur
-//                VCL/FMX-Programme, nicht Bibliotheken (DLL mit Formularen), Dienste (Vcl.SvcMgr) und
-//                DUnitX-Runner.
-//   single-uses  Projekteintrag X in '…' in einer zweiten uses-Klausel; die IDE pflegt nur die erste.
-//   absolute-path  Pfad hinter in ist absolut (C:\…, \\server\…); das Projekt bricht in einem anderen Ordner
-//                (#3488). Korrektur: relativ zur Projektquelle, auch im DCCReference der .dproj.
-//   path-case    Schreibweise in in '…' weicht von der Datei auf der Platte ab (#3488, Vorgabe aus): unter Windows
-//                gleich, für Git, CI unter Linux und Werkzeuge mit Groß-/Kleinschreibung nicht.
-// Die beiden Pfad-Fälle gelten auch für contains der .dpk.
-// Code zwischen den CreateForm-Aufrufen und {$IFDEF} mitten in der uses-Liste warten auf den Nachweis in der
-// IDE (Abnahme des Issues). Nur projektweit (nicht live), nur .dpr mit program oder library; inaktive Zweige
-// zählen nicht. Schnellkorrekturen für Name, Ressource (sicher) und Initialize.
+﻿/// <summary>Regel project-source-layout: Projektquelle nicht so aufgebaut, wie die IDE sie erwartet.</summary>
+/// <remarks>
+/// Aufbau der .dpr, den die IDE beim Pflegen der Projektquelle erwartet (project-source-layout, #3126, Teil von
+/// #90). Die IDE schreibt uses-Liste, Formular-Kommentare und CreateForm-Aufrufe selbst um und verliert dabei,
+/// was sie nicht versteht. Fälle (Option cases, Vorgabe alle):
+///   name         Projektname hinter program/library weicht vom Dateinamen ab (still, wenn der Dateiname kein
+///                gültiger Bezeichner ist; die IDE bildet daraus dann auch keinen Namen).
+///   resource     {$R *.res} bzw. eine eigene .res fehlt (keine Versionsinfo, kein Symbol).
+///   initialize   Application.Initialize fehlt oder steht nach dem ersten Application.CreateForm; nur
+///                VCL/FMX-Programme, nicht Bibliotheken (DLL mit Formularen), Dienste (Vcl.SvcMgr) und
+///                DUnitX-Runner.
+///   single-uses  Projekteintrag X in '…' in einer zweiten uses-Klausel; die IDE pflegt nur die erste.
+///   absolute-path  Pfad hinter in ist absolut (C:\…, \\server\…); das Projekt bricht in einem anderen Ordner
+///                (#3488). Korrektur: relativ zur Projektquelle, auch im DCCReference der .dproj.
+///   path-case    Schreibweise in in '…' weicht von der Datei auf der Platte ab (#3488, Vorgabe aus): unter Windows
+///                gleich, für Git, CI unter Linux und Werkzeuge mit Groß-/Kleinschreibung nicht.
+/// Die beiden Pfad-Fälle gelten auch für contains der .dpk.
+/// Code zwischen den CreateForm-Aufrufen und {$IFDEF} mitten in der uses-Liste warten auf den Nachweis in der
+/// IDE (Abnahme des Issues). Nur projektweit (nicht live), nur .dpr mit program oder library; inaktive Zweige
+/// zählen nicht. Schnellkorrekturen für Name, Ressource (sicher) und Initialize.
+/// </remarks>
+unit Rules.Builtin.ProjectSourceLayout;
 
 interface
 
@@ -33,7 +35,9 @@ const
 type
   TProjectSourceLayoutRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

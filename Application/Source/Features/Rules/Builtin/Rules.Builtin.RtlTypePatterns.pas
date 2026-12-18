@@ -1,15 +1,17 @@
-﻿unit Rules.Builtin.RtlTypePatterns;
-
-// Regeln für fehleranfällige RTL-Muster, Stufe 2 aus #153 (mit deklarierten
-// Typen aus der Datei, Atlas.Common.Pascal.DeclaredTypes):
-//   int32-mul-overflow       Int64 := Int32 * Int32 läuft vor der Zuweisung über
-//   sizeof-pointer           Move/FillChar mit SizeOf eines Zeigers, Strings oder dynamischen Arrays
-//   char-to-pchar            Cast eines Char nach PChar
-//   float-equality           Gleitkommavergleich mit = oder <> (nicht mit 0, nicht in Equals-Vergleichern)
-//   constructor-on-instance  Konstruktor auf einer Variablen statt auf der Klasse
-//   writeln-in-gui-app       Write, Writeln, Read oder Readln auf die Standardein- oder -ausgabe in einem
-//                            Programm ohne Konsole (#926): E/A-Fehler 104 bzw. 105 zur Laufzeit
-// Bezeichner, deren Typ in der Datei nicht deklariert ist, lösen keinen Treffer aus.
+﻿/// <summary>Regeln für fehleranfällige RTL-Muster mit deklarierten Typen aus der Datei.</summary>
+/// <remarks>
+/// Regeln für fehleranfällige RTL-Muster, Stufe 2 aus #153 (mit deklarierten
+/// Typen aus der Datei, Atlas.Common.Pascal.DeclaredTypes):
+///   int32-mul-overflow       Int64 := Int32 * Int32 läuft vor der Zuweisung über
+///   sizeof-pointer           Move/FillChar mit SizeOf eines Zeigers, Strings oder dynamischen Arrays
+///   char-to-pchar            Cast eines Char nach PChar
+///   float-equality           Gleitkommavergleich mit = oder &lt;> (nicht mit 0, nicht in Equals-Vergleichern)
+///   constructor-on-instance  Konstruktor auf einer Variablen statt auf der Klasse
+///   writeln-in-gui-app       Write, Writeln, Read oder Readln auf die Standardein- oder -ausgabe in einem
+///                            Programm ohne Konsole (#926): E/A-Fehler 104 bzw. 105 zur Laufzeit
+/// Bezeichner, deren Typ in der Datei nicht deklariert ist, lösen keinen Treffer aus.
+/// </remarks>
+unit Rules.Builtin.RtlTypePatterns;
 
 interface
 
@@ -20,31 +22,41 @@ uses
 type
   TInt32MulOverflowRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TSizeOfPointerRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TCharToPCharRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TFloatEqualityRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TConstructorOnInstanceRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
@@ -52,7 +64,9 @@ type
   public const
     cDefaultReplacement = 'OutputDebugString';
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Option "replacement" aus den Regeloptionen; ohne Angabe OutputDebugString.</summary>
     class function Replacement(const AOptions: string): string; static;

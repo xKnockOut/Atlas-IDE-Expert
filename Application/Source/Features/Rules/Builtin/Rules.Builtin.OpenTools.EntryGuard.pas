@@ -1,20 +1,23 @@
-﻿unit Rules.Builtin.OpenTools.EntryGuard;
-
-// Prüfregel ota-entry-without-guard (Teil von Rules.Builtin.OpenTools, dort registriert): Eine
-// Methode, die die IDE aufruft, kann eine Ausnahme in die IDE durchlassen. Die IDE zeigt sie als Fehlermeldung,
-// im schlimmsten Fall bricht sie Speichern oder Laden ab.
-//
-// Einstiegspunkte sind
-//   - die public- und published-Methoden einer Klasse, die (auch über Vorfahren) ein Interface aus der Option
-//     "interfaces" implementiert (Vorgabe IOTA*Notifier*, INTA*Notifier*, IOTA*Wizard*, IOTAKeyboardBinding …),
-//   - Methoden, die eine solche Klasse an AddKeyBinding bzw. AddMenuCommand übergibt (gebundene Tasten),
-//   - in Units eines Packages Methoden, die als OnClick bzw. OnExecute eines TMenuItem oder TAction zugewiesen
-//     werden, das die Routine anlegt oder nennt.
-//
-// Gemeldet wird ein Rumpf, der werfen kann (Aufruf, raise, Umwandlung mit as), außerhalb eines try … except, das
-// alle Ausnahmen fängt, und außerhalb einer Schutzroutine aus "guards". Nicht als Wurf zählen eingebaute und
-// reine RTL-Routinen, Typumwandlungen, inherited, anonyme Methoden (laufen später) und Aufrufe von Routinen der
-// Unit, deren Rumpf selbst nicht werfen kann. Rümpfe, die nur Werte zuweisen (Felder, Result), bleiben still.
+﻿/// <summary>Regel ota-entry-without-guard: Methode, die die IDE aufruft, lässt eine Ausnahme in die IDE
+/// durch.</summary>
+/// <remarks>
+/// Prüfregel ota-entry-without-guard (Teil von Rules.Builtin.OpenTools, dort registriert): Eine
+/// Methode, die die IDE aufruft, kann eine Ausnahme in die IDE durchlassen. Die IDE zeigt sie als Fehlermeldung,
+/// im schlimmsten Fall bricht sie Speichern oder Laden ab.
+///
+/// Einstiegspunkte sind
+///   - die public- und published-Methoden einer Klasse, die (auch über Vorfahren) ein Interface aus der Option
+///     "interfaces" implementiert (Vorgabe IOTA*Notifier*, INTA*Notifier*, IOTA*Wizard*, IOTAKeyboardBinding …),
+///   - Methoden, die eine solche Klasse an AddKeyBinding bzw. AddMenuCommand übergibt (gebundene Tasten),
+///   - in Units eines Packages Methoden, die als OnClick bzw. OnExecute eines TMenuItem oder TAction zugewiesen
+///     werden, das die Routine anlegt oder nennt.
+///
+/// Gemeldet wird ein Rumpf, der werfen kann (Aufruf, raise, Umwandlung mit as), außerhalb eines try … except, das
+/// alle Ausnahmen fängt, und außerhalb einer Schutzroutine aus "guards". Nicht als Wurf zählen eingebaute und
+/// reine RTL-Routinen, Typumwandlungen, inherited, anonyme Methoden (laufen später) und Aufrufe von Routinen der
+/// Unit, deren Rumpf selbst nicht werfen kann. Rümpfe, die nur Werte zuweisen (Felder, Result), bleiben still.
+/// </remarks>
+unit Rules.Builtin.OpenTools.EntryGuard;
 
 interface
 
@@ -24,7 +27,9 @@ uses
 type
   TOtaEntryWithoutGuardRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

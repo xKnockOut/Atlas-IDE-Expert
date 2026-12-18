@@ -1,8 +1,10 @@
-﻿unit Rules.Builtin.Ownership.TokenScan;
-
-// Gemeinsame Grundlage der Besitz-Regeln (owned-item-freed, create-without-assignment,
-// self-as-interface-in-constructor): Code-Tokens ohne Kommentare und Direktiven, Zeilen der Datei, Klammern und
-// generische Argumente überspringen, Knoten und Anweisungen an einer Stelle.
+﻿/// <summary>Gemeinsame Grundlage der tokenbasierten Besitzregeln: Code-Token ohne Kommentare und Direktiven.</summary>
+/// <remarks>
+/// Gemeinsame Grundlage der Besitz-Regeln (owned-item-freed, create-without-assignment,
+/// self-as-interface-in-constructor): Code-Tokens ohne Kommentare und Direktiven, Zeilen der Datei, Klammern und
+/// generische Argumente überspringen, Knoten und Anweisungen an einer Stelle.
+/// </remarks>
+unit Rules.Builtin.Ownership.TokenScan;
 
 interface
 
@@ -22,13 +24,20 @@ type
     FCode: TArray<Integer>;
     FLines: TArray<string>;
     FLineBreak: string;
+    /// <summary>Token an der Position APosition der Code-Token.</summary>
     function Token(APosition: Integer): TPascalToken;
+    /// <summary>Ist an APosition ein Bezeichner?</summary>
     function IsWord(APosition: Integer): Boolean;
+    /// <summary>Ist an APosition das Symbol ASymbol?</summary>
     function IsSym(APosition: Integer; const ASymbol: string): Boolean;
+    /// <summary>Ist an APosition der Bezeichner AName (Groß- und Kleinschreibung egal)?</summary>
     function IsName(APosition: Integer; const AName: string): Boolean;
+    /// <summary>Ist an APosition das Schlüsselwort AKeyword?</summary>
     function IsKey(APosition: Integer; const AKeyword: string): Boolean;
+    /// <summary>Position des Code-Tokens am Offset AOffset.</summary>
     function CodeAt(AOffset: Integer): Integer;
     function Closing(AOpen: Integer): Integer;
+    /// <summary>Quelltext vom Code-Token AFirst bis zum Code-Token ALast.</summary>
     function TextBetween(AFirst, ALast: Integer): string;
     function SkipGenericArgs(APosition: Integer): Integer;
     /// <summary>Liegt die Stelle AOffset im Block ABlock?</summary>
@@ -38,6 +47,7 @@ type
     /// <summary>Anweisung direkt im Rumpf ABlock, die AOffset enthält; nil sonst.</summary>
     class function TopStatement(ABlock: TSyntaxNode; AOffset: Integer): TSyntaxNode; static;
   public
+    /// <summary>Lauf über die Datei aus AContext mit Bericht AReport.</summary>
     constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

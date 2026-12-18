@@ -1,20 +1,22 @@
-﻿unit Rules.Builtin.OpenTools;
-
-// Regeln für Experten der Open Tools API (IDE-Plugins):
-//   ota-notifier-not-removed  AddNotifier (bzw. ein Paar aus "registerPairs"), dessen Index nie an
-//                             RemoveNotifier geht (#944): als Anweisung ohne Zuweisung oder in eine
-//                             Variable, die in der Unit kein RemoveNotifier(…) erhält. Die IDE ruft den
-//                             Notifier sonst nach dem Entladen in fremdem Speicher auf. Ausgenommen sind
-//                             Register…-Aufrufe in der Prozedur Register: die IDE entfernt diese Wizards
-//                             selbst, ebenso Result := X.AddNotifier(…) in einer eigenen AddNotifier (der
-//                             Aufrufer bekommt den Index und meldet ab). Korrektur in Methoden: Index in
-//                             ein Feld (F…Index im private-Abschnitt), RemoveNotifier im Destruktor (legt
-//                             ihn bei Bedarf an); in
-//                             Prozeduren der Unit: globale Variable mit -1 und RemoveNotifier in
-//                             finalization. Keine Korrektur, wenn der Empfänger lokal ist.
-//   ota-entry-without-guard   Methode, die die IDE aufruft (Notifier, Wizard, Tastaturbindung, Menüeintrag),
-//                             lässt eine Ausnahme in die IDE durch (#2751; Unit OpenTools.EntryGuard).
-//   register-does-work        Register startet Arbeit statt nur anzumelden (#2752; Unit OpenTools.Register).
+﻿/// <summary>Regeln für Experten der Open Tools API.</summary>
+/// <remarks>
+/// Regeln für Experten der Open Tools API (IDE-Plugins):
+///   ota-notifier-not-removed  AddNotifier (bzw. ein Paar aus "registerPairs"), dessen Index nie an
+///                             RemoveNotifier geht (#944): als Anweisung ohne Zuweisung oder in eine
+///                             Variable, die in der Unit kein RemoveNotifier(…) erhält. Die IDE ruft den
+///                             Notifier sonst nach dem Entladen in fremdem Speicher auf. Ausgenommen sind
+///                             Register…-Aufrufe in der Prozedur Register: die IDE entfernt diese Wizards
+///                             selbst, ebenso Result := X.AddNotifier(…) in einer eigenen AddNotifier (der
+///                             Aufrufer bekommt den Index und meldet ab). Korrektur in Methoden: Index in
+///                             ein Feld (F…Index im private-Abschnitt), RemoveNotifier im Destruktor (legt
+///                             ihn bei Bedarf an); in
+///                             Prozeduren der Unit: globale Variable mit -1 und RemoveNotifier in
+///                             finalization. Keine Korrektur, wenn der Empfänger lokal ist.
+///   ota-entry-without-guard   Methode, die die IDE aufruft (Notifier, Wizard, Tastaturbindung, Menüeintrag),
+///                             lässt eine Ausnahme in die IDE durch (#2751; Unit OpenTools.EntryGuard).
+///   register-does-work        Register startet Arbeit statt nur anzumelden (#2752; Unit OpenTools.Register).
+/// </remarks>
+unit Rules.Builtin.OpenTools;
 
 interface
 
@@ -32,7 +34,9 @@ type
 
   TOtaNotifierNotRemovedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Paare aus der Option "registerPairs", sonst AddNotifier/RemoveNotifier und
     /// RegisterPackageWizard/RemoveWizard.</summary>
@@ -42,6 +46,8 @@ type
     class function IndexName(const AOpen: string): string; static;
   end;
 
+/// <summary>Trägt die Regeln TOtaNotifierNotRemovedRule, TOtaEntryWithoutGuardRule und TRegisterDoesWorkRule in
+/// ARegistry ein.</summary>
 procedure RegisterOpenToolsRules(const ARegistry: TRuleRegistry);
 
 implementation

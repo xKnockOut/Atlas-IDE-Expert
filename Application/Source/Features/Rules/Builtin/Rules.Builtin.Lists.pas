@@ -1,7 +1,9 @@
-﻿unit Rules.Builtin.Lists;
-
-// Anmeldung der Prüfregeln für Listen und Indizes (#3385 bis #3389, Gruppe Fehler finden): Zugriffe hinter dem Ende
-// einer Liste, die sicher bekannt ist (Rules.Builtin.Lists.Shared liefert den gemeinsamen Lauf).
+﻿/// <summary>Anmeldung der Prüfregeln für Listen und Indizes.</summary>
+/// <remarks>
+/// Anmeldung der Prüfregeln für Listen und Indizes (#3385 bis #3389, Gruppe Fehler finden): Zugriffe hinter dem Ende
+/// einer Liste, die sicher bekannt ist (Rules.Builtin.Lists.Shared liefert den gemeinsamen Lauf).
+/// </remarks>
+unit Rules.Builtin.Lists;
 
 interface
 

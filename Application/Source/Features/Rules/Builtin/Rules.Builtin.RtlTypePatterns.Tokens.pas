@@ -1,7 +1,10 @@
-﻿unit Rules.Builtin.RtlTypePatterns.Tokens;
-
-// Gemeinsame Tokenhilfen der Regeln für RTL-Muster (RtlTypePatterns und ihre Teilunits): Argumente
-// zählen, einfache Bezeichner und Routinenrümpfe erkennen.
+﻿/// <summary>Gemeinsame Tokenhilfen der RTL-Musterregeln: Argumente zählen, Bezeichner und Routinenrümpfe
+/// erkennen.</summary>
+/// <remarks>
+/// Gemeinsame Tokenhilfen der Regeln für RTL-Muster (RtlTypePatterns und ihre Teilunits): Argumente
+/// zählen, einfache Bezeichner und Routinenrümpfe erkennen.
+/// </remarks>
+unit Rules.Builtin.RtlTypePatterns.Tokens;
 
 interface
 
