@@ -1,7 +1,7 @@
 ﻿unit Mcp.Tools.History.Tests;
 
-// Anmeldung von get_symbol_history (#2641) und search_history (#2289): Name und Schema des Werkzeugs, ungültige
-// Argumente als Werkzeugfehler, bevor Einstellungen oder Versionsverwaltung gelesen werden.
+// Anmeldung von get_symbol_history (#2641, Zeilen einer Datei #2588) und search_history (#2289): Name und Schema des
+// Werkzeugs, ungültige Argumente als Werkzeugfehler, bevor Einstellungen oder Versionsverwaltung gelesen werden.
 
 interface
 
@@ -16,6 +16,8 @@ type
     procedure RegistersToolWithSchema;
     [Test]
     procedure MissingNameIsToolError;
+    [Test]
+    procedure LineArgumentErrors;
     [Test]
     procedure LimitOutOfRangeIsToolError;
     [Test]
@@ -112,8 +114,12 @@ begin
       Assert.AreEqual(1, Integer(mTools.Count));
       Assert.AreEqual('get_symbol_history', mTools.Items[0].GetValue<string>('name'));
       mSchema := mTools.Items[0].GetValue<TJSONObject>('inputSchema');
-      Assert.AreEqual('["name"]', mSchema.GetValue<TJSONArray>('required').ToJSON);
+      Assert.IsNull(mSchema.GetValue('required'), 'name oder path mit line');
       Assert.IsNotNull(mSchema.GetValue<TJSONObject>('properties').GetValue('followMoves'));
+      Assert.IsNotNull(mSchema.GetValue<TJSONObject>('properties').GetValue('path'));
+      Assert.AreEqual(1, mSchema.GetValue<TJSONObject>('properties').GetValue<TJSONObject>('line').GetValue<Integer>(
+        'minimum'));
+      Assert.IsNotNull(mSchema.GetValue<TJSONObject>('properties').GetValue('endLine'));
       Assert.AreEqual(200, mSchema.GetValue<TJSONObject>('properties').GetValue<TJSONObject>('limit').GetValue<Integer>(
         'maximum'));
     finally
@@ -129,6 +135,20 @@ var
   mIsError: Boolean;
 begin
   Assert.StartsWith('"name"', CallText('{"name":"  "}', mIsError));
+  Assert.IsTrue(mIsError);
+  Assert.StartsWith('"name"', CallText('{"line":5}', mIsError), 'line ohne path');
+  Assert.IsTrue(mIsError);
+end;
+
+procedure TShellMcpHistoryToolsTests.LineArgumentErrors;
+var
+  mIsError: Boolean;
+begin
+  Assert.StartsWith('"line"', CallText('{"path":"A.pas"}', mIsError));
+  Assert.IsTrue(mIsError);
+  Assert.StartsWith('"line"', CallText('{"path":"A.pas","line":0}', mIsError));
+  Assert.IsTrue(mIsError);
+  Assert.StartsWith('"line"', CallText('{"path":"A.pas","line":5,"endLine":4}', mIsError));
   Assert.IsTrue(mIsError);
 end;
 

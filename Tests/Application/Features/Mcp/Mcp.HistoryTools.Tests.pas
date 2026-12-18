@@ -2,7 +2,7 @@
 
 // Tests von get_symbol_history (#2641) über Index und Versionsverwaltung im Speicher: Bereich der Routine aus dem
 // übernommenen Stand, Typen, mehrdeutige und unbekannte Namen, Datei außerhalb der Arbeitskopie, JSON und der
-// Hinweis ohne Versionsverwaltung.
+// Hinweis ohne Versionsverwaltung; Zeilen einer Datei mit ihren Pull Requests (#2588).
 
 interface
 
@@ -40,6 +40,8 @@ type
     procedure FileOutsideWorkingCopy;
     [Test]
     procedure WithoutVcsGivesHint;
+    [Test]
+    procedure LinesOfAFileWithoutIndex;
   end;
 
 implementation
@@ -136,7 +138,7 @@ begin
   Assert.AreEqual('Src/Rechner.pas||8|10', FVcs.Ranges[0]);
   Assert.Contains(mText, 'TRechner.Summe – 1 Änderung (git, Stand kopf1)');
   Assert.Contains(mText, 'eingeführt');
-  Assert.Contains(mText, 'Issues: #3');
+  Assert.Contains(mText, 'Pull Requests: #3');
 end;
 
 procedure TMcpHistoryToolsTests.TypeUsesItsDeclaration;
@@ -197,6 +199,23 @@ end;
 procedure TMcpHistoryToolsTests.WithoutVcsGivesHint;
 begin
   Assert.Contains(TMcpHistoryTools.NoVcs('kein Repository'), 'Keine Geschichte: kein Repository.');
+end;
+
+procedure TMcpHistoryToolsTests.LinesOfAFileWithoutIndex;
+var
+  mArgs: TMcpHistoryArgs;
+  mText: string;
+begin
+  mArgs := Args('');
+  mArgs.Path := 'Src/Rechner.pas';
+  mArgs.FirstLine := 9;
+  mText := FTools.Run(FVcsRef, mArgs);
+  Assert.AreEqual('Src/Rechner.pas||9|9', FVcs.Ranges[0], 'ohne endLine nur die Zeile');
+  Assert.Contains(mText, 'Src/Rechner.pas:9 – 1 Änderung (git, Stand kopf1)');
+  Assert.Contains(mText, 'Pull Requests: #3');
+  mArgs.LastLine := 10;
+  Assert.Contains(FTools.Run(FVcsRef, mArgs), 'Src/Rechner.pas:9-10 – 1 Änderung');
+  Assert.AreEqual('Src/Rechner.pas||9|10', FVcs.Ranges[1]);
 end;
 
 initialization

@@ -5,7 +5,9 @@
 /// Verschieben. Den Namen löst der Index auf (wie find_symbol); den Bereich bestimmt der übernommene Stand der Datei
 /// (Git HEAD, SVN BASE), weil git log -L und svn log in diesem Stand zählen; ohne ihn der Text der Arbeitskopie.
 /// Routinen über ihren Rumpf (TSymbolHistoryService.FindRoutine), Typen über ihre Deklaration. Ein mehrdeutiger
-/// Name ergibt die Trefferliste, ein unbekannter einen Hinweis.</remarks>
+/// Name ergibt die Trefferliste, ein unbekannter einen Hinweis. Statt eines Namens Zeilen einer Datei (#2588, ohne
+/// Index): die Commits dieser Zeilen im übernommenen Stand mit Issues und Pull Requests aus den Nachrichten
+/// (TCommitLinks), ohne Umbenennen und Verschieben.</remarks>
 unit Mcp.HistoryTools;
 
 interface
@@ -20,6 +22,11 @@ type
   /// <summary>Argumente eines Aufrufs.</summary>
   TMcpHistoryArgs = record
     Name: string;
+    /// <summary>Statt Name: Datei relativ zur Wurzel der Arbeitskopie mit "/" (#2588); '' ohne.</summary>
+    Path: string;
+    /// <summary>Mit Path: Zeilen 1-basiert im übernommenen Stand; LastLine 0 = nur FirstLine.</summary>
+    FirstLine: Integer;
+    LastLine: Integer;
     /// <summary>Höchstzahl der Einträge; 0 = Vorgabe.</summary>
     Limit: Integer;
     FollowMoves: Boolean;
@@ -46,11 +53,15 @@ type
     /// <summary>Anfrage an die Geschichte zur Fundstelle ALocation in APath mit den Argumenten AArgs.</summary>
     function RequestFor(const AVcs: ISymbolHistoryVcs; const ALocation: TSymbolLocation; const APath: string;
       const AArgs: TMcpHistoryArgs): TSymbolHistoryRequest;
+    /// <summary>Geschichte für ARequest als Markdown oder JSON nach AArgs.</summary>
+    function Answer(const AVcs: ISymbolHistoryVcs; const ARequest: TSymbolHistoryRequest;
+      const AArgs: TMcpHistoryArgs): string;
   public
     /// <summary>Werkzeug über dem Index AIndex mit dem Dienst AService und dem Leser AReadText.</summary>
     constructor Create(const AIndex: ISymbolIndex; const AService: ISymbolHistoryService;
       const AReadText: TReferenceReadText);
-    /// <summary>get_symbol_history für AArgs.Name mit der Versionsverwaltung AVcs.</summary>
+    /// <summary>get_symbol_history für AArgs.Name bzw. die Zeilen AArgs.FirstLine..LastLine von AArgs.Path mit der
+    /// Versionsverwaltung AVcs.</summary>
     function Run(const AVcs: ISymbolHistoryVcs; const AArgs: TMcpHistoryArgs): string;
     /// <summary>Antwort ohne Versionsverwaltung (Hinweis statt Fehler); AReason sagt warum.</summary>
     class function NoVcs(const AReason: string): string; static;
@@ -96,6 +107,9 @@ const
 class function TMcpHistoryArgs.Default: TMcpHistoryArgs;
 begin
   Result.Name := '';
+  Result.Path := '';
+  Result.FirstLine := 0;
+  Result.LastLine := 0;
   Result.Limit := TSymbolHistoryService.cDefaultLimit;
   Result.FollowMoves := True;
   Result.Json := False;
@@ -242,13 +256,51 @@ begin
   end;
 end;
 
+function TMcpHistoryTools.Answer(const AVcs: ISymbolHistoryVcs; const ARequest: TSymbolHistoryRequest;
+  const AArgs: TMcpHistoryArgs): string;
+var
+  mResult: TSymbolHistoryResult;
+begin
+  mResult := FService.Run(AVcs, ARequest);
+  if AArgs.Json then
+  begin
+    Result := TSymbolHistoryReport.Json(mResult, ARequest.Limit);
+  end
+  else
+  begin
+    Result := TSymbolHistoryReport.Markdown(mResult, ARequest.Limit, AArgs.TimeoutMs);
+  end;
+end;
+
+/// <summary>Anfrage für die Zeilen AArgs.FirstLine..LastLine von AArgs.Path; Name "Pfad:Zeile" bzw.
+/// "Pfad:von-bis".</summary>
+function LinesRequest(const AArgs: TMcpHistoryArgs): TSymbolHistoryRequest;
+begin
+  Result := Default(TSymbolHistoryRequest);
+  Result.Path := AArgs.Path;
+  Result.FirstLine := AArgs.FirstLine;
+  Result.LastLine := Max(AArgs.FirstLine, AArgs.LastLine);
+  Result.Symbol := AArgs.Path + ':' + IntToStr(Result.FirstLine);
+  if Result.LastLine > Result.FirstLine then
+  begin
+    Result.Symbol := Result.Symbol + '-' + IntToStr(Result.LastLine);
+  end;
+  Result.IsRoutine := False;
+  Result.FollowMoves := False;
+  Result.Limit := Max(1, Min(AArgs.Limit, TSymbolHistoryService.cMaxLimit));
+  Result.TimeoutMs := AArgs.TimeoutMs;
+  Result.Cancelled := AArgs.Cancelled;
+end;
+
 function TMcpHistoryTools.Run(const AVcs: ISymbolHistoryVcs; const AArgs: TMcpHistoryArgs): string;
 var
   mFound: TArray<TSymbolLocation>;
   mPath: string;
-  mRequest: TSymbolHistoryRequest;
-  mResult: TSymbolHistoryResult;
 begin
+  if AArgs.Path <> '' then
+  begin
+    Exit(Answer(AVcs, LinesRequest(AArgs), AArgs));
+  end;
   mFound := Candidates(AArgs.Name);
   if Length(mFound) = 0 then
   begin
@@ -263,16 +315,7 @@ begin
   begin
     Exit(cTexts[THistoryToolsText.Outside].Fmt([mFound[0].FileName, AVcs.Root]));
   end;
-  mRequest := RequestFor(AVcs, mFound[0], mPath, AArgs);
-  mResult := FService.Run(AVcs, mRequest);
-  if AArgs.Json then
-  begin
-    Result := TSymbolHistoryReport.Json(mResult, mRequest.Limit);
-  end
-  else
-  begin
-    Result := TSymbolHistoryReport.Markdown(mResult, mRequest.Limit, AArgs.TimeoutMs);
-  end;
+  Result := Answer(AVcs, RequestFor(AVcs, mFound[0], mPath, AArgs), AArgs);
 end;
 
 initialization

@@ -161,7 +161,8 @@ begin
     Assert.AreEqual('TFoo.Rechne', mResult.Events[1].FromSymbol);
     Assert.AreEqual('ABC-3', string.Join(',', mResult.Events[1].Issues));
     Assert.AreEqual<TSymbolEventKind>(TSymbolEventKind.Introduced, mResult.Events[3].Kind, 'eingeführt');
-    Assert.AreEqual('#1', string.Join(',', mResult.Events[3].Issues));
+    Assert.AreEqual('', string.Join(',', mResult.Events[3].Issues), '(#1) am Ende ist der Pull Request (#2588)');
+    Assert.AreEqual(1, mResult.Events[3].PullRequest);
     Assert.AreEqual<TSymbolHistoryStop>(TSymbolHistoryStop.None, mResult.Stop);
   finally
     mVcs := nil;
