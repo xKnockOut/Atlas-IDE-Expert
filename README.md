@@ -300,7 +300,7 @@ Short overview; each heading links to the full description. Features marked *(ex
 - **Several queries at once:** `batch` runs up to 10 read-only MCP tools in one call, on one shared index state with a single file comparison; an error affects only its section
 - **Check changes to several files up front:** `check_changes` checks the planned texts of several units together against an overlay of the index, without writing, and names unchanged users that no longer fit: calls with the old argument count, overrides with the old parameter count, removed or renamed declarations; can be turned off via `mcp.disabledTools`
 - **Search the Atlas docs:** `search_atlas_docs` answers questions like “How do I turn off the breadcrumbs?” or “What does `method-order` do?” from the embedded rule catalog, settings, windows and shortcuts, with the effective severity of a rule and the current value of a setting in the project, also without the repository
-- **History of a symbol:** `get_symbol_history` lists the commits that changed a routine or type, with issues, and with Git follows renames and moves into other units by the similarity of the bodies
+- **History of a symbol:** `get_symbol_history` lists the commits that changed a routine or type (or single lines of a file), with issues and pull requests from the commit messages, and with Git follows renames and moves into other units by the similarity of the bodies
 - **Search in the history:** `search_history` lists the commits in which a text was added or disappeared (`git log -S`/`-G`), with `+n / −m` per commit and file and the commit that last removed it
 - **5 prompts** as slash commands, e.g. unit review or commit preparation
 - **Hook:** every Pascal file Claude changes is checked right away

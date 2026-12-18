@@ -72,8 +72,14 @@ type
     /// <summary>Geänderte Zeilen im Bereich; -1 unbekannt.</summary>
     Added: Integer;
     Deleted: Integer;
-    /// <summary>Kennungen aus der Nachricht (#123, owner/repo#123, ABC-123 am Anfang).</summary>
+    /// <summary>Kennungen aus der Nachricht (#123, owner/repo#123, ABC-123 am Anfang) ohne den Pull Request.
+    /// </summary>
     Issues: TArray<string>;
+    /// <summary>Teil von Issues, den die Nachricht mit Closes, Fixes oder Resolves schließt (#2588).</summary>
+    Closes: TArray<string>;
+    /// <summary>Pull Request aus der Nachricht (Merge-Commit, „(#418)“ am Ende des Titels); 0 ohne (#2588).
+    /// </summary>
+    PullRequest: Integer;
     /// <summary>Name des Symbols in diesem Commit (nach der Änderung).</summary>
     Symbol: string;
     /// <summary>Datei in diesem Commit; '' unbekannt (SVN).</summary>

@@ -203,6 +203,9 @@ type
     PullRequest: TAtlasTrackerPullRequest;
     /// <summary>Zuständig (Anzeigename bzw. Login, mehrere mit ", "); '' ohne (#1270).</summary>
     Assignee: string;
+    /// <summary>Zuletzt geändert (UTC) für die gemeinsame Sortierung von „Alle zusammen“ (#2645); 0 = unbekannt.
+    /// </summary>
+    Updated: TDateTime;
     /// <summary>Leeres Issue ohne Labels.</summary>
     class function Empty: TAtlasTrackerIssue; static;
   end;

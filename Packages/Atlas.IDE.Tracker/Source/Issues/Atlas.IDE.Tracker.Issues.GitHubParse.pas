@@ -205,6 +205,7 @@ begin
   AIssue.State := TJsonRead.Text(mItem, 'state');
   AIssue.Assignee := TAtlasGitHubJson.AssigneesOf(mItem);
   AIssue.Labels := IssueLabelsOf(mItem.Values['labels'], TAtlasTrackerIssue.cMaxLabels);
+  AIssue.Updated := TJsonRead.IsoTime(mItem, 'updated_at', True);
 end;
 
 { TAtlasGitHubParse }

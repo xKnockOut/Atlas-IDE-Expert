@@ -264,6 +264,7 @@ Atlas.IDE.Tests.Testing.UnitMatch.Tests
 Atlas.IDE.Tracker.Issues.Attach.Tests
 Atlas.IDE.Tracker.Issues.Board.Tests
 Atlas.IDE.Tracker.Issues.Checklist.Tests
+Atlas.IDE.Tracker.Issues.ChecklistTestLinks.Tests
 Atlas.IDE.Tracker.Issues.CodeLinks.Tests
 Atlas.IDE.Tracker.Issues.Connections.Tests
 Atlas.IDE.Tracker.Issues.Files.Tests
@@ -278,6 +279,7 @@ Atlas.IDE.Tracker.Issues.IssueCache.Tests
 Atlas.IDE.Tracker.Issues.Links.Tests
 Atlas.IDE.Tracker.Issues.Markdown.Tests
 Atlas.IDE.Tracker.Issues.Mentions.Tests
+Atlas.IDE.Tracker.Issues.MyIssuesMerge.Tests
 Atlas.IDE.Tracker.Issues.MyIssuesPlan.Tests
 Atlas.IDE.Tracker.Issues.MyIssuesRules.Tests
 Atlas.IDE.Tracker.Issues.NewIssue.Tests
@@ -1023,6 +1025,7 @@ Atlas.Common.History.Service.Tests
 Atlas.Common.History.Report.Tests
 Atlas.Common.History.TextSearch.Tests
 Atlas.Common.History.TextReport.Tests
+Atlas.Common.History.CommitLinks.Tests
 Atlas.Common.Index.Extractor.Conditions.Tests
 Atlas.Common.Index.Extractor.InlineRefs.Tests
 Atlas.Common.Index.Extractor.Routines.Tests
