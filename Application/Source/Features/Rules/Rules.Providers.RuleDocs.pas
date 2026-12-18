@@ -1,8 +1,10 @@
-﻿unit Rules.Providers.RuleDocs;
-
-// Anbieter von IRuleDocs (Rules.Contract.Api): die Regeln des eingebauten Katalogs als reine Werte in
-// der erfragten Sprache und ihr wirksamer Schweregrad unter den Einstellungen eines Projekts mit Herkunft (Angabe
-// unter "rules", abgeschaltete Gruppe, abgeschaltete Kennzahlen, Profil).
+﻿/// <summary>Anbieter von IRuleDocs: Regeln des Katalogs als Werte und ihr wirksamer Schweregrad im Projekt.</summary>
+/// <remarks>
+/// Anbieter von IRuleDocs (Rules.Contract.Api): die Regeln des eingebauten Katalogs als reine Werte in
+/// der erfragten Sprache und ihr wirksamer Schweregrad unter den Einstellungen eines Projekts mit Herkunft (Angabe
+/// unter "rules", abgeschaltete Gruppe, abgeschaltete Kennzahlen, Profil).
+/// </remarks>
+unit Rules.Providers.RuleDocs;
 
 interface
 
@@ -14,7 +16,9 @@ uses
 type
   TRuleDocsProvider = class(TInterfacedObject, IRuleDocs)
   public
+    /// <inheritdoc/>
     function Rules(const ALanguage: string): TArray<TFindingRuleInfo>;
+    /// <inheritdoc/>
     function State(const ARuleId: string; const ASettings: TServerSettings): TFindingRuleState;
   end;
 

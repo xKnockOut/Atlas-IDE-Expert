@@ -1,23 +1,25 @@
-﻿unit Rules.Builtin.Concurrency.CallChain;
-
-// Aufrufketten vom Einstiegspunkt des Hauptthreads zu einer Routine mit blockierendem Aufruf (#3635, Option maxDepth
-// von blocking-call-in-main-thread). Eine Regel meldet nur in der geprüften Datei, der Befund soll aber an der
-// blockierenden Stelle stehen: Die Suche läuft darum rückwärts, von der Routine der geprüften Datei über ihre
-// Aufrufer (THierarchies.IncomingCalls, derselbe Graph wie get_call_hierarchy) bis zu einem Einstiegspunkt.
-//
-// - Breitensuche: Die erste Kette zum Einstiegspunkt ist die kürzeste, die übrigen Einstiegspunkte zählt Others.
-// - Die Kette bricht ab bei einem Aufruf in einer anonymen Methode (TTask.Run, CreateAnonymousThread, TParallel.For
-//   laufen nicht im Hauptthread), bei Methoden einer Thread-Klasse, bei Zyklen und an den Obergrenzen.
-// - Aufrufe über ein Interface oder eine virtuelle Methode zählen nur, wenn der Index genau eine Umsetzung kennt;
-//   die Kette ist dann Medium. Andere erschlossene Aufrufe (nicht eindeutige Überladung, unbekannter Typ) zählen
-//   nicht.
-// - Gesucht wird in den Dateien der Projekte, die die Unit übersetzen (nur dort kann ein Einstiegspunkt sie
-//   aufrufen), und zwar in denen, die den Namen der Routine laut Wortindex nennen. Ohne Projekt oder bei
-//   unvollständigem Index gibt es keine Ketten (Usable).
-// - Das Parsen der Aufrufer-Dateien ist fast die ganze Laufzeit (gemessen an der eigenen Quelle: 20 bis 30 ms je
-//   Datei). Darum bleibt ein Name, der in mehr als cMaxFiles Dateien steht, ungesehen, ebenso die Aufrufer, sobald
-//   die Suche nach einer Routine cMaxScans Dateien gelesen hat; die Antwort zu einer Routine bleibt für den Lauf
-//   gemerkt (dieselbe Hilfsroutine liegt oft auf den Wegen mehrerer blockierender Aufrufe).
+﻿/// <summary>Aufrufketten vom Einstiegspunkt des Hauptthreads zu einer Routine mit blockierendem Aufruf.</summary>
+/// <remarks>
+/// Aufrufketten vom Einstiegspunkt des Hauptthreads zu einer Routine mit blockierendem Aufruf (#3635, Option maxDepth
+/// von blocking-call-in-main-thread). Eine Regel meldet nur in der geprüften Datei, der Befund soll aber an der
+/// blockierenden Stelle stehen: Die Suche läuft darum rückwärts, von der Routine der geprüften Datei über ihre
+/// Aufrufer (THierarchies.IncomingCalls, derselbe Graph wie get_call_hierarchy) bis zu einem Einstiegspunkt.
+///
+/// - Breitensuche: Die erste Kette zum Einstiegspunkt ist die kürzeste, die übrigen Einstiegspunkte zählt Others.
+/// - Die Kette bricht ab bei einem Aufruf in einer anonymen Methode (TTask.Run, CreateAnonymousThread, TParallel.For
+///   laufen nicht im Hauptthread), bei Methoden einer Thread-Klasse, bei Zyklen und an den Obergrenzen.
+/// - Aufrufe über ein Interface oder eine virtuelle Methode zählen nur, wenn der Index genau eine Umsetzung kennt;
+///   die Kette ist dann Medium. Andere erschlossene Aufrufe (nicht eindeutige Überladung, unbekannter Typ) zählen
+///   nicht.
+/// - Gesucht wird in den Dateien der Projekte, die die Unit übersetzen (nur dort kann ein Einstiegspunkt sie
+///   aufrufen), und zwar in denen, die den Namen der Routine laut Wortindex nennen. Ohne Projekt oder bei
+///   unvollständigem Index gibt es keine Ketten (Usable).
+/// - Das Parsen der Aufrufer-Dateien ist fast die ganze Laufzeit (gemessen an der eigenen Quelle: 20 bis 30 ms je
+///   Datei). Darum bleibt ein Name, der in mehr als cMaxFiles Dateien steht, ungesehen, ebenso die Aufrufer, sobald
+///   die Suche nach einer Routine cMaxScans Dateien gelesen hat; die Antwort zu einer Routine bleibt für den Lauf
+///   gemerkt (dieselbe Hilfsroutine liegt oft auf den Wegen mehrerer blockierender Aufrufe).
+/// </remarks>
+unit Rules.Builtin.Concurrency.CallChain;
 
 interface
 
@@ -86,9 +88,16 @@ type
     FFacts: TObjectDictionary<string, TObject>;
     FCalls: TObjectDictionary<string, TObject>;
     FRead: TDocumentReadText;
+    /// <summary>Text der Datei AFileName: die geprüfte Datei, schon gelesene oder aus dem Projekt; False, wenn er
+    /// fehlt.</summary>
     function TextOf(const AFileName: string; out AText: string): Boolean;
+    /// <summary>Dateien, in denen AName laut Wortindex stehen kann; ohne Auskunft alle Dateien des
+    /// Suchbereichs.</summary>
     function FilesNaming(const AName: string): TArray<string>;
+    /// <summary>Lassen sich Aufrufketten suchen (Tiefe, Index, Projektdateien)? Liest dabei einmal die Projekte der
+    /// Gruppe.</summary>
     function ReadUsable: Boolean;
+    /// <summary>Namensauflösung über den Index, beim ersten Aufruf angelegt.</summary>
     function Resolver: TNameResolver;
   public
     /// <summary>AOwnAncestry und AOwnThreads gehören der geprüften Datei und müssen den Lauf überdauern.</summary>

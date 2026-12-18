@@ -1,21 +1,24 @@
-﻿unit Rules.Builtin.ControlWithoutParent;
-
-// Regel control-without-parent (#3390, Gruppe Fehler finden):
-//   Ein im Code erzeugtes Steuerelement (TXyz.Create(…) mit Vorfahr TWinControl, kein Formular) hat ohne Parent
-//   kein Fenster. Mitglieder, die eins brauchen, lösen EInvalidOperation "Element … hat kein übergeordnetes Fenster"
-//   aus: Items.Add einer TListBox, Style := lbVirtual*, Tabs eines TTabControl, ActivePage eines TPageControl,
-//   TTabSheet.PageControl mit sichtbarem Reiter, Handle, HandleNeeded, SetFocus, ClientWidth/ClientHeight einer
-//   TScrollBox, Items.Count einer Liste mit OwnerData (Option needsWindow, Vorgabe nur nachweislich fensterpflichtige).
-//   Fall 1: Das Steuerelement wird in der Routine angelegt (Result, lokale oder Inline-Variable, auch ein Feld), und
-//   bis zur Stelle ist ihm sicher kein Parent zugewiesen: geradliniger Code in derselben Anweisungsliste. Eine
-//   Übergabe an eine Routine, ein Aufruf einer Methode des Steuerelements, die Zuweisung an eine andere Variable, eine
-//   Anweisung mit if/for/try/with, die es nennt, oder ein Aufruf einer eigenen Methode (bei Feldern) beendet die
-//   Verfolgung: Parent kann dort gesetzt werden.
-//   Fall 2: Im Konstruktor einer Ableitung von TWinControl (Rahmen, Panel; kein Formular) fehlt der Parent des
-//   Steuerelements selbst noch; der Zugriff auf eigene Mitglieder, auf Kinder der Formulardatei und auf Kinder, die
-//   der Konstruktor mit Parent := Self einhängt, scheitert dort (Konstruktoren.pas).
-//   Still bei FMX-Units, wenn der Typ nicht sicher von TWinControl erbt (Kette unbekannt) und bei Formularen, die
-//   kein WS_CHILD haben. Keine Korrektur.
+﻿/// <summary>Regel control-without-parent: im Code erzeugtes Steuerelement ohne Parent.</summary>
+/// <remarks>
+/// Regel control-without-parent (#3390, Gruppe Fehler finden):
+///   Ein im Code erzeugtes Steuerelement (TXyz.Create(…) mit Vorfahr TWinControl, kein Formular) hat ohne Parent
+///   kein Fenster. Mitglieder, die eins brauchen, lösen EInvalidOperation "Element … hat kein übergeordnetes Fenster"
+///   aus: Items.Add einer TListBox, Style := lbVirtual*, Tabs eines TTabControl, ActivePage eines TPageControl,
+///   TTabSheet.PageControl mit sichtbarem Reiter, Handle, HandleNeeded, SetFocus, ClientWidth/ClientHeight einer
+///   TScrollBox, Items.Count einer Liste mit OwnerData (Option needsWindow, Vorgabe nur nachweislich
+///   fensterpflichtige).
+///   Fall 1: Das Steuerelement wird in der Routine angelegt (Result, lokale oder Inline-Variable, auch ein Feld), und
+///   bis zur Stelle ist ihm sicher kein Parent zugewiesen: geradliniger Code in derselben Anweisungsliste. Eine
+///   Übergabe an eine Routine, ein Aufruf einer Methode des Steuerelements, die Zuweisung an eine andere Variable, eine
+///   Anweisung mit if/for/try/with, die es nennt, oder ein Aufruf einer eigenen Methode (bei Feldern) beendet die
+///   Verfolgung: Parent kann dort gesetzt werden.
+///   Fall 2: Im Konstruktor einer Ableitung von TWinControl (Rahmen, Panel; kein Formular) fehlt der Parent des
+///   Steuerelements selbst noch; der Zugriff auf eigene Mitglieder, auf Kinder der Formulardatei und auf Kinder, die
+///   der Konstruktor mit Parent := Self einhängt, scheitert dort (Konstruktoren.pas).
+///   Still bei FMX-Units, wenn der Typ nicht sicher von TWinControl erbt (Kette unbekannt) und bei Formularen, die
+///   kein WS_CHILD haben. Keine Korrektur.
+/// </remarks>
+unit Rules.Builtin.ControlWithoutParent;
 
 interface
 
@@ -29,7 +32,9 @@ const
 type
   TControlWithoutParentRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

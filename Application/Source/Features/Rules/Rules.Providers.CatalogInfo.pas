@@ -1,8 +1,11 @@
-﻿unit Rules.Providers.CatalogInfo;
-
-// Anbieter von IRuleCatalogInfo (Rules.Contract.Api): Kennungen, Kategorie, Gruppe und vorweggenommene
-// Compilermeldungen aus dem eingebauten Regelkatalog (TRuleCatalog.Shared), die Hilfeseite einer Regel und welche
-// Befunde der Editor durchstreicht (deprecated-symbol mit W1000/W1006, #38, #1018).
+﻿/// <summary>Anbieter von IRuleCatalogInfo: Kennungen, Kategorien, Gruppen und Hilfeseiten aus dem
+/// Regelkatalog.</summary>
+/// <remarks>
+/// Anbieter von IRuleCatalogInfo (Rules.Contract.Api): Kennungen, Kategorie, Gruppe und vorweggenommene
+/// Compilermeldungen aus dem eingebauten Regelkatalog (TRuleCatalog.Shared), die Hilfeseite einer Regel und welche
+/// Befunde der Editor durchstreicht (deprecated-symbol mit W1000/W1006, #38, #1018).
+/// </remarks>
+unit Rules.Providers.CatalogInfo;
 
 interface
 
@@ -13,9 +16,13 @@ uses
 type
   TRuleCatalogInfo = class(TInterfacedObject, IRuleCatalogInfo)
   public
+    /// <inheritdoc/>
     function RuleIds: TArray<string>;
+    /// <inheritdoc/>
     function TryDescribe(const ARuleId: string; out AFacts: TRuleCatalogFacts): Boolean;
+    /// <inheritdoc/>
     function HelpUri(const ARuleId: string): string;
+    /// <inheritdoc/>
     function StruckThrough(const AFinding: TRuleFinding): Boolean;
   end;
 

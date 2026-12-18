@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Conditions.ConstantCondition;
-
-// Regel constant-condition aus Rules.Builtin.Conditions (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel constant-condition: Bedingung, deren Wert feststeht.</summary>
+/// <remarks>
+/// Regel constant-condition aus Rules.Builtin.Conditions (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Conditions.ConstantCondition;
 
 interface
 
@@ -13,7 +15,9 @@ const
 type
   TConstantConditionRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

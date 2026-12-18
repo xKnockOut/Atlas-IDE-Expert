@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Concurrency.Threads.AnonymousThreadNotStarted;
-
-// Regel anonymous-thread-not-started aus Rules.Builtin.Concurrency.Threads (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel anonymous-thread-not-started: anonymer Thread, der nie gestartet wird.</summary>
+/// <remarks>
+/// Regel anonymous-thread-not-started aus Rules.Builtin.Concurrency.Threads (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Concurrency.Threads.AnonymousThreadNotStarted;
 
 interface
 
@@ -12,7 +14,9 @@ uses
 type
   TAnonymousThreadNotStartedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

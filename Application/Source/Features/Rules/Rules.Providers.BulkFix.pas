@@ -1,11 +1,13 @@
-﻿unit Rules.Providers.BulkFix;
-
-// Anbieter von IRuleBulkFix und IRuleWorkspaceBulkFix (Rules.Contract.Api): TBulkFix je Datei.
-// IRuleBulkFix (fix_findings): Regeln, Projekte und Symbole gibt der Host beim Anlegen mit, die Prüfung je Durchgang
-// läuft ohne Baseline. IRuleWorkspaceBulkFix (atlas.server.fixFindings): Text, Regeln, Einstellungen, Projekt und
-// Baseline je Datei aus dem Umfeld der Prüfung (TRuleContextProvider) wie im Editor. Korrekturen, die eine andere
-// Datei mit ändern (.dproj zum Formular-Kommentar der .dpr), lesen beide wie die Regel von der Platte
-// (TBulkFixOtherReader), aber keine, die selbst korrigiert wird oder schon zu einer früheren gehört.
+﻿/// <summary>Anbieter von IRuleBulkFix und IRuleWorkspaceBulkFix: sichere Sammelkorrektur je Datei.</summary>
+/// <remarks>
+/// Anbieter von IRuleBulkFix und IRuleWorkspaceBulkFix (Rules.Contract.Api): TBulkFix je Datei.
+/// IRuleBulkFix (fix_findings): Regeln, Projekte und Symbole gibt der Host beim Anlegen mit, die Prüfung je Durchgang
+/// läuft ohne Baseline. IRuleWorkspaceBulkFix (atlas.server.fixFindings): Text, Regeln, Einstellungen, Projekt und
+/// Baseline je Datei aus dem Umfeld der Prüfung (TRuleContextProvider) wie im Editor. Korrekturen, die eine andere
+/// Datei mit ändern (.dproj zum Formular-Kommentar der .dpr), lesen beide wie die Regel von der Platte
+/// (TBulkFixOtherReader), aber keine, die selbst korrigiert wird oder schon zu einer früheren gehört.
+/// </remarks>
+unit Rules.Providers.BulkFix;
 
 interface
 
@@ -29,9 +31,12 @@ type
     /// Platte), ASource die Symbole (nil = Vordefinitionen).</summary>
     constructor CreateForWorkspace(const AContexts: TRuleContextProvider; const ARead: TDocumentReadText;
       const ASource: TPascalSourceFunc);
+    /// <inheritdoc/>
     function Run(const AFiles: TArray<TRuleBulkFixInput>; const AFixRules: TArray<string>;
       const AMinConfidence: string; const ASettings: TServerSettings; out ARun: TRuleBulkFixRun;
       out AError: string): Boolean;
+    /// <summary>Sammelkorrektur der Dateien AFileNames mit Text und Umfeld aus dem Arbeitsbereich; False mit AError bei
+    /// Fehlern.</summary>
     function RunFiles(const AFileNames: TArray<string>; const AFixRules: TArray<string>;
       const AMinConfidence: string; AIgnoreBaseline: Boolean; out ARun: TRuleBulkFixRun;
       out AError: string): Boolean;

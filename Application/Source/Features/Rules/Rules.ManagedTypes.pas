@@ -1,9 +1,12 @@
-﻿unit Rules.ManagedTypes;
-
-// Verwaltete Typen für Prüfregeln: Strings, Interfaces, Methodenreferenzen, dynamische Arrays und Variants,
-// auch als Feld eines Records, Element eines statischen Arrays oder hinter einem Alias, aufgelöst über die Datei
-// und den Index (#921, #922); dazu verwaltete Records mit class operator Initialize oder Finalize (#1071).
-// Unbekannte Typen gelten als nicht verwaltet, damit Regeln nur sichere Fälle melden.
+﻿/// <summary>Verwaltete Typen für Prüfregeln: Strings, Interfaces, Methodenreferenzen, dynamische Arrays und
+/// Variants.</summary>
+/// <remarks>
+/// Verwaltete Typen für Prüfregeln: Strings, Interfaces, Methodenreferenzen, dynamische Arrays und Variants,
+/// auch als Feld eines Records, Element eines statischen Arrays oder hinter einem Alias, aufgelöst über die Datei
+/// und den Index (#921, #922); dazu verwaltete Records mit class operator Initialize oder Finalize (#1071).
+/// Unbekannte Typen gelten als nicht verwaltet, damit Regeln nur sichere Fälle melden.
+/// </remarks>
+unit Rules.ManagedTypes;
 
 interface
 
@@ -40,26 +43,46 @@ type
     FRestricted: Boolean;
     FOwnUnit: string;
     FVisibleUnits: TDictionary<string, Integer>;
+    /// <summary>Rang der Units, deren Typen die Datei sieht: eigene Unit zuerst, dann die uses der Datei in
+    /// Reihenfolge.</summary>
     procedure CollectVisibleUnits;
+    /// <summary>Vorrang der Unit AUnitName für Typnamen: -2 nicht erreichbar, -1 System und SysInit, sonst ihr
+    /// Rang.</summary>
     function UnitRank(const AUnitName: string): Integer;
+    /// <summary>Liefert die gemerkte Antwort zu AKey, wenn sie für die Resttiefe ADepth noch gilt.</summary>
     function Remembered(ANames: TDictionary<string, TManagedAnswer>; const AKey: string; ADepth: Integer;
       out AAnswer: TManagedAnswer): Boolean;
+    /// <summary>Merkt die Antwort AKind bzw. ACustom zu AKey; war die Rechnung abgeschnitten, mit der Tiefe
+    /// ADepth.</summary>
     procedure Remember(ANames: TDictionary<string, TManagedAnswer>; const AKey: string; ADepth: Integer;
       const AKind: string; ACustom: Boolean);
+    /// <summary>Deklaration des Typs AName in der Datei; nil, wenn die Datei ihn nicht deklariert.</summary>
     function TypeDecl(const AName: string): TSyntaxNode;
+    /// <summary>Ist die Suchtiefe ADepth überschritten? Merkt dann, dass die Antwort abgeschnitten ist.</summary>
     function DepthExceeded(ADepth: Integer): Boolean;
+    /// <summary>Art der Verwaltung des Typs AName ('' = nicht verwaltet), über die Datei und den Index.</summary>
     function NameManaged(const AName: string; ADepth: Integer): string;
+    /// <summary>Hat der Typ AName einen eigenen class operator Initialize oder Finalize, auch über seine
+    /// Felder?</summary>
     function NameCustomManaged(const AName: string; ADepth: Integer): Boolean;
+    /// <summary>Art der Verwaltung des ersten verwalteten Felds des Records ARecord; '' ohne solches Feld.</summary>
     function FieldsManaged(ARecord: TSyntaxNode; ADepth: Integer): string;
+    /// <summary>Art der Verwaltung des Typs AName laut Index ('' = nicht verwaltet oder unbekannt).</summary>
     function IndexManaged(const AName: string; ADepth: Integer): string;
+    /// <summary>Hat ein Feld des Records ARecord einen Typ mit eigenem Initialize oder Finalize?</summary>
     function FieldsCustomManaged(ARecord: TSyntaxNode; ADepth: Integer): Boolean;
+    /// <summary>Hat der Typ AName laut Index einen eigenen Initialize oder Finalize, auch über seine Felder?</summary>
     function IndexCustomManaged(const AName: string; ADepth: Integer): Boolean;
     /// <summary>Das erste Symbol AName der obersten Ebene im Index; False ohne Index oder Symbol.</summary>
     function TopLevelSymbol(const AName: string; out ALocation: TSymbolLocation): Boolean;
+    /// <summary>Art der Verwaltung des ersten verwalteten Felds des Records AName an ALocation im Index.</summary>
     function RecordFieldsManaged(const ALocation: TSymbolLocation; const AName: string; ADepth: Integer): string;
+    /// <summary>Art der Verwaltung des in der Datei deklarierten Typs ADecl ('' = nicht verwaltet).</summary>
     function DeclManaged(ADecl: TSyntaxNode; ADepth: Integer): string;
+    /// <summary>Ist ASymbol ein class operator Initialize bzw. Finalize oder ein Feld mit solchem Typ?</summary>
     function SymbolCustomManaged(const ASymbol: TIndexSymbol; ADepth: Integer): Boolean;
   public
+    /// <summary>Antworten über den Baum ATree mit Text AText und den Index AIndex (nil = nur die Datei).</summary>
     constructor Create(ATree: TSyntaxTree; const AText: string; const AIndex: ISymbolIndex);
     destructor Destroy; override;
     /// <summary>Löst Typnamen des Index nur noch in Units auf, die die Datei direkt über uses einbindet (nicht

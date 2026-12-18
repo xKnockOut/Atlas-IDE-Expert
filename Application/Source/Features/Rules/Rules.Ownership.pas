@@ -1,31 +1,33 @@
-﻿unit Rules.Ownership;
-
-// Wer gibt das frei? (#1877) Je Erzeugung „TKlasse.Create…“ einer Unit die
-// Art der Freigabe für die Marke im Editor (atlas.server.ownership):
-//   InDestroy   Feld, das der Destruktor der Klasse freigibt (Zeile)
-//   InFinally   lokale Variable, frei im finally derselben Routine (Zeile)
-//   Freed       freigegeben, aber nicht im Destruktor bzw. nicht im finally (Zeile)
-//   Owner       Komponente mit Owner (Self, AOwner, Application …)
-//   OwnedList   gehört einer Liste, die ihre Elemente besitzt (Liste.Add(…))
-//   RefCounted  Interface-Variable bzw. -Feld: Referenzzählung
-//   Returned    an den Aufrufer zurückgegeben (Result, Exit, out-Parameter)
-//   Passed      weitergegeben (Argument, Zuweisung an etwas anderes); was der Empfänger tut, ist unklar
-//   FreedBy     an eine Routine übergeben, die es freigibt (Rumpf laut Index, auch in einer anderen Unit)
-//   TakenBy     an eine Routine übergeben, die es übernimmt (Feld, Liste, Rückgabe …)
-//   Lent        an eine Routine übergeben, die es nur liest bzw. füllt; freigeben muss weiter diese Routine
-//   Unknown     unklar (Unit-Variable, Ausdruck, Feld ohne Free außerhalb des Konstruktors …)
-//   Never       nie freigegeben: genau die Stellen, die eine der Regeln aus cRuleIds meldet
-// Zusatz bei Containern: TObjectList, TObjectDictionary mit doOwnsValues usw. „besitzt Elemente“; eine Liste ohne
-// Besitz mit demselben Elementtyp wie eine besitzende Liste der Klasse „Elemente gehören FListe“.
-//
-// Gleichlauf mit den Regeln: „nie freigegeben“ kommt nur aus den Befunden der Regeln (field-not-freed,
-// create-without-assignment, local-object-not-freed, created-result-not-freed), die der Aufrufer für denselben
-// Text mitgibt; Felder klärt dieselbe Analyse wie field-not-freed (TOwnedFields.Analyze), Owner und Typen dieselbe
-// Typauflösung (TFreeFieldTypes). So zeigen Marke und Regeln nie Verschiedenes.
-//
-// Über Unit-Grenzen: Geht das Objekt als Argument an eine Routine, fragt die Analyse dieselbe Zusammenfassung je
-// Parameter wie local-object-not-freed (Rules.CallOwnership); Detail nennt dann die Routine, bei
-// Weitergaben „Routine › Routine, die freigibt bzw. übernimmt“.
+﻿/// <summary>„Wer gibt das frei?“: Art der Freigabe je Erzeugung einer Unit für die Marke im Editor.</summary>
+/// <remarks>
+/// Wer gibt das frei? (#1877) Je Erzeugung „TKlasse.Create…“ einer Unit die
+/// Art der Freigabe für die Marke im Editor (atlas.server.ownership):
+///   InDestroy   Feld, das der Destruktor der Klasse freigibt (Zeile)
+///   InFinally   lokale Variable, frei im finally derselben Routine (Zeile)
+///   Freed       freigegeben, aber nicht im Destruktor bzw. nicht im finally (Zeile)
+///   Owner       Komponente mit Owner (Self, AOwner, Application …)
+///   OwnedList   gehört einer Liste, die ihre Elemente besitzt (Liste.Add(…))
+///   RefCounted  Interface-Variable bzw. -Feld: Referenzzählung
+///   Returned    an den Aufrufer zurückgegeben (Result, Exit, out-Parameter)
+///   Passed      weitergegeben (Argument, Zuweisung an etwas anderes); was der Empfänger tut, ist unklar
+///   FreedBy     an eine Routine übergeben, die es freigibt (Rumpf laut Index, auch in einer anderen Unit)
+///   TakenBy     an eine Routine übergeben, die es übernimmt (Feld, Liste, Rückgabe …)
+///   Lent        an eine Routine übergeben, die es nur liest bzw. füllt; freigeben muss weiter diese Routine
+///   Unknown     unklar (Unit-Variable, Ausdruck, Feld ohne Free außerhalb des Konstruktors …)
+///   Never       nie freigegeben: genau die Stellen, die eine der Regeln aus cRuleIds meldet
+/// Zusatz bei Containern: TObjectList, TObjectDictionary mit doOwnsValues usw. „besitzt Elemente“; eine Liste ohne
+/// Besitz mit demselben Elementtyp wie eine besitzende Liste der Klasse „Elemente gehören FListe“.
+///
+/// Gleichlauf mit den Regeln: „nie freigegeben“ kommt nur aus den Befunden der Regeln (field-not-freed,
+/// create-without-assignment, local-object-not-freed, created-result-not-freed), die der Aufrufer für denselben
+/// Text mitgibt; Felder klärt dieselbe Analyse wie field-not-freed (TOwnedFields.Analyze), Owner und Typen dieselbe
+/// Typauflösung (TFreeFieldTypes). So zeigen Marke und Regeln nie Verschiedenes.
+///
+/// Über Unit-Grenzen: Geht das Objekt als Argument an eine Routine, fragt die Analyse dieselbe Zusammenfassung je
+/// Parameter wie local-object-not-freed (Rules.CallOwnership); Detail nennt dann die Routine, bei
+/// Weitergaben „Routine › Routine, die freigibt bzw. übernimmt“.
+/// </remarks>
+unit Rules.Ownership;
 
 interface
 

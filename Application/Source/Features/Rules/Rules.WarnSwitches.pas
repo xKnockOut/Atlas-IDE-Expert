@@ -1,15 +1,18 @@
-﻿unit Rules.WarnSwitches;
-
-// Stand einer einzelnen Compilerwarnung an einer Stelle für die Regeln der
-// Gruppe „Compiler vorab“ (#1018, #1378), wie bei dcc:
-//   1. Vorgabe von dcc (an oder aus, je Warnung vom Aufrufer genannt),
-//   2. Projektoption der .dproj: DCC_<Bezeichner> = true, false oder error
-//      (TRuleContext.ProjectWarnings), DCC_Warnings = false schaltet alle ab,
-//   3. {$WARN Bezeichner ON|OFF|ERROR|DEFAULT} und {$WARNINGS ON|OFF} in der
-//      Datei vor der Stelle; DEFAULT kehrt zum Stand aus 1. und 2. zurück.
-// Ein Schalter im anderen Zweig desselben {$IF} gilt an der Stelle nie; einer,
-// der nicht sicher mit der Stelle übersetzt wird, macht den Stand unbekannt.
-// Regeln melden nur bei Enabled und AsError.
+﻿/// <summary>Stand einer Compilerwarnung an einer Stelle aus dcc-Vorgabe, Projektoption und Schaltern der
+/// Datei.</summary>
+/// <remarks>
+/// Stand einer einzelnen Compilerwarnung an einer Stelle für die Regeln der
+/// Gruppe „Compiler vorab“ (#1018, #1378), wie bei dcc:
+///   1. Vorgabe von dcc (an oder aus, je Warnung vom Aufrufer genannt),
+///   2. Projektoption der .dproj: DCC_&lt;Bezeichner> = true, false oder error
+///      (TRuleContext.ProjectWarnings), DCC_Warnings = false schaltet alle ab,
+///   3. {$WARN Bezeichner ON|OFF|ERROR|DEFAULT} und {$WARNINGS ON|OFF} in der
+///      Datei vor der Stelle; DEFAULT kehrt zum Stand aus 1. und 2. zurück.
+/// Ein Schalter im anderen Zweig desselben {$IF} gilt an der Stelle nie; einer,
+/// der nicht sicher mit der Stelle übersetzt wird, macht den Stand unbekannt.
+/// Regeln melden nur bei Enabled und AsError.
+/// </remarks>
+unit Rules.WarnSwitches;
 
 interface
 
@@ -40,9 +43,13 @@ type
     FPaths: TArray<string>;
     FSwitches: TArray<TWarnSwitch>;
     FProjectWarnings: TArray<string>;
+    /// <summary>Liest die Schalter {$WARN} und {$WARNINGS} der Datei mit ihrem Zweig der bedingten
+    /// Übersetzung.</summary>
     procedure ReadSwitches;
+    /// <summary>Wert der Projektoption zur Warnung AName in Kleinbuchstaben; '' ohne Angabe.</summary>
     function ProjectValue(const AName: string): string;
   public
+    /// <summary>Stand der Warnungen für die Datei und das Projekt aus AContext.</summary>
     constructor Create(const AContext: TRuleContext);
     /// <summary>Stand der Warnung AName (Bezeichner wie SYMBOL_PLATFORM) ohne Schalter der Datei: Vorgabe von dcc
     /// (ADefaultOn) bzw. Projektoption.</summary>

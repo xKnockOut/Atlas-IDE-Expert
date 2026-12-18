@@ -1,55 +1,57 @@
-﻿unit Rules.Builtin.Calls;
-
-// Regeln für Aufrufe (#909, Gruppe Compiler vorab):
-//   argument-count-mismatch  Ein Aufruf hat mehr Argumente als die Routine
-//                            Parameter (#1007, wie E2034) oder weniger als
-//                            Parameter ohne Standardwert (wie E2035), auch
-//                            als Anweisung ohne Klammern (Versenden;).
-//
-// Die Kandidaten hinter dem Namen liefert TNameResolver.CallCandidates ohne
-// Auswahl nach den Argumenten. Gemeldet wird nur bei genau einer Routine:
-// Überladungen (overload, weitere Köpfe gleichen Namens auch in Vorfahren
-// oder Helfern), varargs, Typumwandlungen, Variablen und Properties von
-// prozeduralem Typ, Bezeichner von System ohne Quelltext und Deklarationen
-// in bedingten Zweigen überlässt die Regel dem Compiler: aus dem Index mit
-// Bedingung, aus dieser Datei, wenn die Deklaration nicht immer mit dem
-// Aufruf übersetzt wird (Pascal.ConditionalBranches; der Baum enthält beide
-// Zweige von {$IFDEF} … {$ELSE}). Ebenso Namen, die ein Mitglied eines
-// Vorfahren außerhalb des Index verdecken kann (#1326: Read im with eines
-// TMemoryStream-Nachfahren, Error in einem TStrings-Nachfahren). Ein Rumpf ohne
-// Parameterliste neben seiner Deklaration zählt nicht als zweiter Kopf. Hat
-// eine Funktion zu viele Argumente, muss ihr Ergebnistyp sicher bekannt und
-// nicht prozedural sein (F(1) könnte sonst das Ergebnis aufrufen).
-//
-//   overload-resolution      Keine Überladung passt zu den Argumenten (#1371,
-//                            wie E2250) oder mehrere passen gleich gut (wie
-//                            E2251). Ohne Index: string.Join mit einem
-//                            Array-Literal, das ein Char-Literal enthält
-//                            (['{', 'X']), passt unter Delphi 12 zu array of
-//                            const und array of string (wie E2251); FPC und
-//                            Delphi 13 nehmen es an. Korrektur:
-//                            TArray<string>.Create(…).
-//
-// Korrektur „Signaturhilfe öffnen“: springt in die Klammern des Aufrufs und
-// öffnet dort den Parameter-Hint (Client-Befehl atlas.showSignatureHelp);
-// ohne Klammern setzt sie zuerst () hinter den Namen.
-//
-// overload-resolution meldet nie mehr als dcc (#1328) und prüft deshalb nur,
-// wenn die Kandidatenliste vollständig ist: Der Index kennt System und alle
-// Units in uses (Überladungen gleichen Namens aus anderen Units zählt dcc mit;
-// für freie Routinen schweigt die Regel, sobald eine Unit aus uses oder System
-// eine gleichnamige deklariert), Methoden haben eine bekannte Vorfahrenkette, keine
-// Deklaration steht in einem bedingten Zweig, nichts ist generisch, varargs
-// oder verschachtelt, und der Aufruf steht in keinem with. Ein Argument passt
-// sicher nicht nur zwischen eingebauten Typfamilien ohne implizite Umwandlung
-// (Gleitkomma an Ganzzahl, string an Char, Boolean an Zahl …); Aliase auf
-// eingebaute Typen zählen wie ihr Grundtyp, alles andere (Records mit
-// Implicit-Operatoren, Klassen, Zeiger, offene Arrays, untypisierte Parameter,
-// Variant als Argument) gilt als möglich. Ein Aufruf ist mehrdeutig, wenn alle
-// in Frage kommenden Überladungen derselben Klasse bzw. Unit für die
-// übergebenen Argumente genau dieselben Parametertypen haben und sich nur in
-// Parametern mit Standardwert unterscheiden; jedes Argument muss dazu sicher
-// zum Typ passen (gleicher eingebauter Typ oder gleicher Typname).
+﻿/// <summary>Regeln für Aufrufe: falsche Anzahl der Argumente und nicht auflösbare Überladungen.</summary>
+/// <remarks>
+/// Regeln für Aufrufe (#909, Gruppe Compiler vorab):
+///   argument-count-mismatch  Ein Aufruf hat mehr Argumente als die Routine
+///                            Parameter (#1007, wie E2034) oder weniger als
+///                            Parameter ohne Standardwert (wie E2035), auch
+///                            als Anweisung ohne Klammern (Versenden;).
+///
+/// Die Kandidaten hinter dem Namen liefert TNameResolver.CallCandidates ohne
+/// Auswahl nach den Argumenten. Gemeldet wird nur bei genau einer Routine:
+/// Überladungen (overload, weitere Köpfe gleichen Namens auch in Vorfahren
+/// oder Helfern), varargs, Typumwandlungen, Variablen und Properties von
+/// prozeduralem Typ, Bezeichner von System ohne Quelltext und Deklarationen
+/// in bedingten Zweigen überlässt die Regel dem Compiler: aus dem Index mit
+/// Bedingung, aus dieser Datei, wenn die Deklaration nicht immer mit dem
+/// Aufruf übersetzt wird (Pascal.ConditionalBranches; der Baum enthält beide
+/// Zweige von {$IFDEF} … {$ELSE}). Ebenso Namen, die ein Mitglied eines
+/// Vorfahren außerhalb des Index verdecken kann (#1326: Read im with eines
+/// TMemoryStream-Nachfahren, Error in einem TStrings-Nachfahren). Ein Rumpf ohne
+/// Parameterliste neben seiner Deklaration zählt nicht als zweiter Kopf. Hat
+/// eine Funktion zu viele Argumente, muss ihr Ergebnistyp sicher bekannt und
+/// nicht prozedural sein (F(1) könnte sonst das Ergebnis aufrufen).
+///
+///   overload-resolution      Keine Überladung passt zu den Argumenten (#1371,
+///                            wie E2250) oder mehrere passen gleich gut (wie
+///                            E2251). Ohne Index: string.Join mit einem
+///                            Array-Literal, das ein Char-Literal enthält
+///                            (['{', 'X']), passt unter Delphi 12 zu array of
+///                            const und array of string (wie E2251); FPC und
+///                            Delphi 13 nehmen es an. Korrektur:
+///                            TArray&lt;string>.Create(…).
+///
+/// Korrektur „Signaturhilfe öffnen“: springt in die Klammern des Aufrufs und
+/// öffnet dort den Parameter-Hint (Client-Befehl atlas.showSignatureHelp);
+/// ohne Klammern setzt sie zuerst () hinter den Namen.
+///
+/// overload-resolution meldet nie mehr als dcc (#1328) und prüft deshalb nur,
+/// wenn die Kandidatenliste vollständig ist: Der Index kennt System und alle
+/// Units in uses (Überladungen gleichen Namens aus anderen Units zählt dcc mit;
+/// für freie Routinen schweigt die Regel, sobald eine Unit aus uses oder System
+/// eine gleichnamige deklariert), Methoden haben eine bekannte Vorfahrenkette, keine
+/// Deklaration steht in einem bedingten Zweig, nichts ist generisch, varargs
+/// oder verschachtelt, und der Aufruf steht in keinem with. Ein Argument passt
+/// sicher nicht nur zwischen eingebauten Typfamilien ohne implizite Umwandlung
+/// (Gleitkomma an Ganzzahl, string an Char, Boolean an Zahl …); Aliase auf
+/// eingebaute Typen zählen wie ihr Grundtyp, alles andere (Records mit
+/// Implicit-Operatoren, Klassen, Zeiger, offene Arrays, untypisierte Parameter,
+/// Variant als Argument) gilt als möglich. Ein Aufruf ist mehrdeutig, wenn alle
+/// in Frage kommenden Überladungen derselben Klasse bzw. Unit für die
+/// übergebenen Argumente genau dieselben Parametertypen haben und sich nur in
+/// Parametern mit Standardwert unterscheiden; jedes Argument muss dazu sicher
+/// zum Typ passen (gleicher eingebauter Typ oder gleicher Typname).
+/// </remarks>
+unit Rules.Builtin.Calls;
 
 interface
 
@@ -70,7 +72,9 @@ type
     class function SplitHeader(const AHeader: string; out AParameters, ATail: string): Boolean; static;
     /// <summary>Text wie „Text fehlt“ bzw. „Betreff und Text fehlen“ für die Namen ANames.</summary>
     class function MissingText(const ANames: TArray<string>): string; static;
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
@@ -88,11 +92,15 @@ type
     /// <summary>Gleicher Typ für die Mehrdeutigkeit: gleicher Name, Integer/LongInt/Int32, string/UnicodeString
     /// und Char/WideChar gelten als gleich.</summary>
     class function SameTypeName(const A, B: string): Boolean; static;
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+    /// <inheritdoc/>
     function IndexDependency: TRuleIndexDependency;
   end;
 
+/// <summary>Trägt die Regeln TArgumentCountMismatchRule und TOverloadResolutionRule in ARegistry ein.</summary>
 procedure RegisterCallRules(const ARegistry: TRuleRegistry);
 
 implementation

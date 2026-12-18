@@ -1,36 +1,38 @@
-﻿unit Rules.Builtin.Capture;
-
-// captured-loop-variable (#116): Eine anonyme Methode, die verzögert läuft
-// (TThread.Queue, TTask.Run …), erfasst eine Variable, die sich danach noch
-// ändert. Delphi erfasst die Variable, nicht ihren Wert; beim Ausführen
-// steht dort schon ein anderer.
-//
-// Gemeldet werden:
-// - die Variable einer umgebenden for-in-Schleife und eines "for var",
-// - lokale Variablen, die nach dem Erzeugen der anonymen Methode laut
-//   Kontrollfluss (#143) noch zugewiesen werden (auch Inc/Dec), etwa im
-//   nächsten Durchlauf einer while- oder repeat-Schleife.
-// Eine klassische for-Zählvariable lässt sich nicht erfassen (E2555) und
-// wird übergangen.
-//
-// Verzögert ist eine API aus der Liste (Option "deferredApis" ergänzt sie)
-// mit Konfidenz hoch, oder die Zuweisung an eine Ereignis-Property (On…)
-// mit Konfidenz mittel. TThread.Synchronize läuft synchron und zählt nicht.
-//
-// Korrektur "Variable je Durchlauf kopieren": Die anonyme Methode wandert in
-// eine lokale Funktion, die den Wert als Parameter bekommt; so erfasst jede
-// Instanz ihren eigenen Wert. Nur für parameterlose Prozeduren (TProc), deren
-// Variable einen bekannten Typ hat und die sonst nichts Lokales erfassen.
-//
-// anonymous-capture-invalid (#1035, Gruppe „Compiler vorab“, wie E2555): Eine
-// anonyme Methode greift auf einen var-, out- oder untypisierten Parameter
-// oder auf Result einer umgebenden Routine bzw. anonymen Funktion zu. Der Name
-// wird von innen nach außen aufgelöst (Parameter, var/const/type, lokale
-// Routinen, Inline-Variablen, for var); with und asm machen die Regel still,
-// Zweige bedingter Übersetzung, die sich mit der Stelle ausschließen, zählen
-// nicht. Korrektur: Wert vor der Anweisung in eine lokale Variable kopieren,
-// in der anonymen Methode nur diese verwenden und nach der Anweisung
-// zurückschreiben, wenn sie geschrieben wird.
+﻿/// <summary>Regeln captured-loop-variable und anonymous-capture-invalid: Was anonyme Methoden erfassen.</summary>
+/// <remarks>
+/// captured-loop-variable (#116): Eine anonyme Methode, die verzögert läuft
+/// (TThread.Queue, TTask.Run …), erfasst eine Variable, die sich danach noch
+/// ändert. Delphi erfasst die Variable, nicht ihren Wert; beim Ausführen
+/// steht dort schon ein anderer.
+///
+/// Gemeldet werden:
+/// - die Variable einer umgebenden for-in-Schleife und eines "for var",
+/// - lokale Variablen, die nach dem Erzeugen der anonymen Methode laut
+///   Kontrollfluss (#143) noch zugewiesen werden (auch Inc/Dec), etwa im
+///   nächsten Durchlauf einer while- oder repeat-Schleife.
+/// Eine klassische for-Zählvariable lässt sich nicht erfassen (E2555) und
+/// wird übergangen.
+///
+/// Verzögert ist eine API aus der Liste (Option "deferredApis" ergänzt sie)
+/// mit Konfidenz hoch, oder die Zuweisung an eine Ereignis-Property (On…)
+/// mit Konfidenz mittel. TThread.Synchronize läuft synchron und zählt nicht.
+///
+/// Korrektur "Variable je Durchlauf kopieren": Die anonyme Methode wandert in
+/// eine lokale Funktion, die den Wert als Parameter bekommt; so erfasst jede
+/// Instanz ihren eigenen Wert. Nur für parameterlose Prozeduren (TProc), deren
+/// Variable einen bekannten Typ hat und die sonst nichts Lokales erfassen.
+///
+/// anonymous-capture-invalid (#1035, Gruppe „Compiler vorab“, wie E2555): Eine
+/// anonyme Methode greift auf einen var-, out- oder untypisierten Parameter
+/// oder auf Result einer umgebenden Routine bzw. anonymen Funktion zu. Der Name
+/// wird von innen nach außen aufgelöst (Parameter, var/const/type, lokale
+/// Routinen, Inline-Variablen, for var); with und asm machen die Regel still,
+/// Zweige bedingter Übersetzung, die sich mit der Stelle ausschließen, zählen
+/// nicht. Korrektur: Wert vor der Anweisung in eine lokale Variable kopieren,
+/// in der anonymen Methode nur diese verwenden und nach der Anweisung
+/// zurückschreiben, wenn sie geschrieben wird.
+/// </remarks>
+unit Rules.Builtin.Capture;
 
 interface
 
@@ -45,19 +47,24 @@ type
     cDefaultDeferredApis: array[0..6] of string = ('TThread.Queue', 'TThread.ForceQueue', 'TTask.Run',
       'TTask.Create', 'TTask.Future', 'TThread.CreateAnonymousThread', 'TParallel.For');
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TAnonymousCaptureInvalidRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
 const
   cAnonymousCaptureInvalidRuleId = 'anonymous-capture-invalid';
 
+/// <summary>Trägt die Regeln TCapturedLoopVariableRule und TAnonymousCaptureInvalidRule in ARegistry ein.</summary>
 procedure RegisterCaptureRules(const ARegistry: TRuleRegistry);
 
 implementation

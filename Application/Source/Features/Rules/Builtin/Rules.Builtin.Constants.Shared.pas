@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Constants.Shared;
-
-// Gemeinsame Teile der Regeln aus Rules.Builtin.Constants (#3096).
+﻿/// <summary>Gemeinsame Teile der Regeln für Konstanten.</summary>
+/// <remarks>
+/// Gemeinsame Teile der Regeln aus Rules.Builtin.Constants (#3096).
+/// </remarks>
+unit Rules.Builtin.Constants.Shared;
 
 interface
 

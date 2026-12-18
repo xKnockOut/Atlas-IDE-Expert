@@ -1,8 +1,10 @@
-﻿unit Rules.Builtin.Conditions.Jumps;
-
-// Sprünge und Ausgänge aus Schleifen für die Regeln der Gruppe Bedingungen
-// (Rules.Builtin.Conditions): Namen von Aufrufen und Sprüngen,
-// Routinen, die eine Ausnahme auslösen, und Ausgänge einer Schleife.
+﻿/// <summary>Sprünge und Ausgänge aus Schleifen für die Regeln der Gruppe Bedingungen.</summary>
+/// <remarks>
+/// Sprünge und Ausgänge aus Schleifen für die Regeln der Gruppe Bedingungen
+/// (Rules.Builtin.Conditions): Namen von Aufrufen und Sprüngen,
+/// Routinen, die eine Ausnahme auslösen, und Ausgänge einer Schleife.
+/// </remarks>
+unit Rules.Builtin.Conditions.Jumps;
 
 interface
 

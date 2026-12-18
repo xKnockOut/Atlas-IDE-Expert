@@ -1,7 +1,9 @@
-﻿unit Rules.BulkFixRules;
-
-// Regelseite der Sammelkorrektur (TBulkFix, Atlas.Common.Findings.BulkFix): welche Regeln eine sichere Korrektur
-// haben, welche Regeln je Durchgang laufen und die Prüfung je Durchgang mit TFileChecker.
+﻿/// <summary>Regelseite der Sammelkorrektur: Regeln mit sicherer Korrektur und die Prüfung je Durchgang.</summary>
+/// <remarks>
+/// Regelseite der Sammelkorrektur (TBulkFix, Atlas.Common.Findings.BulkFix): welche Regeln eine sichere Korrektur
+/// haben, welche Regeln je Durchgang laufen und die Prüfung je Durchgang mit TFileChecker.
+/// </remarks>
+unit Rules.BulkFixRules;
 
 interface
 

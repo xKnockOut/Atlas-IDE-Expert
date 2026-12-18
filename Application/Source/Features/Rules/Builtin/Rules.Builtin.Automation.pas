@@ -1,26 +1,28 @@
-﻿unit Rules.Builtin.Automation;
-
-// Regel zur OLE-Automation (#1373, Gruppe Compiler vorab):
-//   automation-invalid
-//                     Abschnitt automated einer Klasse: Felder (wie E2175),
-//                     Konstruktoren und Destruktoren (wie E2177), dynamic und
-//                     message (wie E2178), andere Aufrufkonventionen als
-//                     register (wie E2179), dieselbe dispid zweimal in einer
-//                     Klasse (wie E2180), Neudeklaration einer Property ohne
-//                     Typ (wie E2181), index, stored, default und nodefault an
-//                     Properties (wie E2182), read bzw. write auf ein Feld der
-//                     Klasse (wie E2096), dispid an einer override-Methode
-//                     (wie E2185) sowie Records, Zeiger und Mengen als Typ von
-//                     Parametern, Ergebnissen und Properties (wie E2176).
-//                     dispid an einer Methode außerhalb von automated meldet
-//                     Delphi 13 als E2185 (nicht E2183, Fall Cm.E2183).
-//                     Aufrufe über Variant bzw. OleVariant (V.Machen(...),
-//                     auch V.Dokument.Oeffnen(...)): ein Record (ohne
-//                     Operatoren) oder ein Zeiger als Argument (wie E2160 bei
-//                     OleVariant, wie E2281 bei Variant) und ein unbenanntes
-//                     Argument nach einem benannten (wie E2166).
-//                     Mitglieder in bedingten Zweigen bleiben still; Typen,
-//                     die die Namensauflösung nicht sicher kennt, ebenso.
+﻿/// <summary>Regel automation-invalid: Mitglieder im Abschnitt automated, die dcc ablehnt.</summary>
+/// <remarks>
+/// Regel zur OLE-Automation (#1373, Gruppe Compiler vorab):
+///   automation-invalid
+///                     Abschnitt automated einer Klasse: Felder (wie E2175),
+///                     Konstruktoren und Destruktoren (wie E2177), dynamic und
+///                     message (wie E2178), andere Aufrufkonventionen als
+///                     register (wie E2179), dieselbe dispid zweimal in einer
+///                     Klasse (wie E2180), Neudeklaration einer Property ohne
+///                     Typ (wie E2181), index, stored, default und nodefault an
+///                     Properties (wie E2182), read bzw. write auf ein Feld der
+///                     Klasse (wie E2096), dispid an einer override-Methode
+///                     (wie E2185) sowie Records, Zeiger und Mengen als Typ von
+///                     Parametern, Ergebnissen und Properties (wie E2176).
+///                     dispid an einer Methode außerhalb von automated meldet
+///                     Delphi 13 als E2185 (nicht E2183, Fall Cm.E2183).
+///                     Aufrufe über Variant bzw. OleVariant (V.Machen(...),
+///                     auch V.Dokument.Oeffnen(...)): ein Record (ohne
+///                     Operatoren) oder ein Zeiger als Argument (wie E2160 bei
+///                     OleVariant, wie E2281 bei Variant) und ein unbenanntes
+///                     Argument nach einem benannten (wie E2166).
+///                     Mitglieder in bedingten Zweigen bleiben still; Typen,
+///                     die die Namensauflösung nicht sicher kennt, ebenso.
+/// </remarks>
+unit Rules.Builtin.Automation;
 
 interface
 
@@ -34,10 +36,13 @@ const
 type
   TAutomationInvalidRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die Regel TAutomationInvalidRule in ARegistry ein.</summary>
 procedure RegisterAutomationRules(const ARegistry: TRuleRegistry);
 
 implementation

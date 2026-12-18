@@ -1,8 +1,10 @@
-﻿unit Rules.Providers.FindingPrompts;
-
-// Anbieter von IRuleFindingPrompts (Rules.Contract.Api): Auftrag zu einem Befund über
-// TFindingPrompt.Markdown mit dem deutschen Regelkatalog wie bisher bei explain_finding, Auftrag aus mehreren Befunden
-// über TFindingPrompt.Many mit dem gemeinsamen Regelkatalog und dem üblichen Ausschnitt.
+﻿/// <summary>Anbieter von IRuleFindingPrompts: Aufträge an KI-Assistenten zu einem oder mehreren Befunden.</summary>
+/// <remarks>
+/// Anbieter von IRuleFindingPrompts (Rules.Contract.Api): Auftrag zu einem Befund über
+/// TFindingPrompt.Markdown mit dem deutschen Regelkatalog wie bisher bei explain_finding, Auftrag aus mehreren Befunden
+/// über TFindingPrompt.Many mit dem gemeinsamen Regelkatalog und dem üblichen Ausschnitt.
+/// </remarks>
+unit Rules.Providers.FindingPrompts;
 
 interface
 
@@ -13,8 +15,11 @@ uses
 type
   TRuleFindingPromptsProvider = class(TInterfacedObject, IRuleFindingPrompts)
   public
+    /// <inheritdoc/>
     function MarkdownOf(const AFinding: TRuleFinding; const AFileName, AText: string): string;
+    /// <inheritdoc/>
     function Markdown(const AItems: TArray<TFindingPromptItem>; ALimit: Integer): string;
+    /// <inheritdoc/>
     function DefaultLimit: Integer;
   end;
 

@@ -1,48 +1,51 @@
-﻿unit Rules.Builtin.Architecture;
-
-// Architekturregeln (#183):
-//   forbidden-uses                 uses-Eintrag verletzt eine Schichtregel aus atlas.json
-//   architecture-role-import       uses-Eintrag verletzt die Rollenmatrix
-//   architecture-contract-content  Contract-Unit deklariert im interface eine Klasse
-//   architecture-feature-cycle     Zyklus zwischen Features (Rules.Builtin.FeatureCycles)
-//
-// Konfiguration als Option der Regel:
-//   "rules": { "forbidden-uses": { "severity": "error", "layers": [
-//     { "from": "*.Common.*", "deny": ["Vcl.*", "Winapi.*"], "allow": ["Winapi.Windows"] } ] } }
-// "from" trifft den Namen der geprüften Unit, mit "/" stattdessen ihren Pfad
-// relativ zur Konfiguration (z. B. "Source/Common/**"). "deny" und "allow"
-// sind Globs auf die Namen in uses; "allow" hat Vorrang. Ohne "layers"
-// meldet die Regel nichts.
-//
-// Rollenkonzept (beide architecture-*-Regeln, experimentell, nur mit Optionen aktiv):
-//   "rules": { "architecture-role-import": { "severity": "warning",
-//     "prefixes": ["Atlas.Common", "Atlas.Windows"],
-//     "hostRoles": ["Foundation", "Core", "Shell", "Adapters", "Platform"],
-//     "hostedFeatures": ["Replay"],
-//     "allow": ["Atlas.Common.Documents.Contract -> Atlas.Text.Lines"] } }
-// Units heißen Ausgabeartefakt.Feature.Rolle.Sache; "prefixes"
-// nennt die Ausgabeartefakte, ohne sie melden die Regeln nichts. Die Rolle ist
-// der erste Rollenbezeichner an beliebiger Stelle nach dem Feature
-// (Feature.Sache.Contract ist ein Contract); ein weiterer eröffnet eine
-// Verschachtelung mit dem Fragment davor als Träger. Units ohne
-// Präfix, deren erstes Segment in "hostRoles" steht, gehören zum Host der
-// Anwendung, die mit einem Namen aus "hostedFeatures" zu dessen Hosted-Features
-// (Feature.Rolle.Sache ohne Präfix, Konzept 8.1 und 8.2); alle anderen (RTL,
-// VCL, Drittanbieter) prüft die Regel nicht.
-// Fachcode-Packages (Konzept 6.2): "domainPackages" nennt Präfixe, deren Units wie eine
-// Anwendung gegliedert sind: <Package>.<Host-Rolle>.Sache (Host-Rollen im Package, 8.1) und
-// <Package>.<Feature>.<Rolle>.Sache (Hosted-Features, 8.2). "basePackage" ist das Package, das die
-// anderen aufnimmt: Beim Import aus einem anderen Fachcode-Package gilt es als Teil des Hosts, sonst
-// importieren sich Fachcode-Packages nie.
-// "frameworks" nennt host-spezifische Frameworks (Name oder Namensanfang vor einem Punkt, z. B.
-// "Vcl", "ToolsAPI"); in Fachcode-Packages binden sie nur Host-Rollen und die Rolle Hosting ein.
-// "allow" sind genehmigte Ausnahmen: bei architecture-role-import
-// "Quelle -> Ziel" (beide Globs), bei architecture-contract-content
-// "Unit.Typ" als Glob. Dieselbe Matrix prüft Tools/Check-PackageDependencies.ps1;
-// beide testen gegen Tests/Data/Architecture/role-imports.json.
-//
-// Grenze: Namen ohne Namespace-Präfix (Forms statt Vcl.Forms) werden so
-// verglichen, wie sie im Quelltext stehen.
+﻿/// <summary>Architekturregeln: Schichtregeln, Rollenmatrix, Inhalt von Contract-Units und Zyklen zwischen
+/// Features.</summary>
+/// <remarks>
+/// Architekturregeln (#183):
+///   forbidden-uses                 uses-Eintrag verletzt eine Schichtregel aus atlas.json
+///   architecture-role-import       uses-Eintrag verletzt die Rollenmatrix
+///   architecture-contract-content  Contract-Unit deklariert im interface eine Klasse
+///   architecture-feature-cycle     Zyklus zwischen Features (Rules.Builtin.FeatureCycles)
+///
+/// Konfiguration als Option der Regel:
+///   "rules": { "forbidden-uses": { "severity": "error", "layers": [
+///     { "from": "*.Common.*", "deny": ["Vcl.*", "Winapi.*"], "allow": ["Winapi.Windows"] } ] } }
+/// "from" trifft den Namen der geprüften Unit, mit "/" stattdessen ihren Pfad
+/// relativ zur Konfiguration (z. B. "Source/Common/**"). "deny" und "allow"
+/// sind Globs auf die Namen in uses; "allow" hat Vorrang. Ohne "layers"
+/// meldet die Regel nichts.
+///
+/// Rollenkonzept (beide architecture-*-Regeln, experimentell, nur mit Optionen aktiv):
+///   "rules": { "architecture-role-import": { "severity": "warning",
+///     "prefixes": ["Atlas.Common", "Atlas.Windows"],
+///     "hostRoles": ["Foundation", "Core", "Shell", "Adapters", "Platform"],
+///     "hostedFeatures": ["Replay"],
+///     "allow": ["Atlas.Common.Documents.Contract -> Atlas.Text.Lines"] } }
+/// Units heißen Ausgabeartefakt.Feature.Rolle.Sache; "prefixes"
+/// nennt die Ausgabeartefakte, ohne sie melden die Regeln nichts. Die Rolle ist
+/// der erste Rollenbezeichner an beliebiger Stelle nach dem Feature
+/// (Feature.Sache.Contract ist ein Contract); ein weiterer eröffnet eine
+/// Verschachtelung mit dem Fragment davor als Träger. Units ohne
+/// Präfix, deren erstes Segment in "hostRoles" steht, gehören zum Host der
+/// Anwendung, die mit einem Namen aus "hostedFeatures" zu dessen Hosted-Features
+/// (Feature.Rolle.Sache ohne Präfix, Konzept 8.1 und 8.2); alle anderen (RTL,
+/// VCL, Drittanbieter) prüft die Regel nicht.
+/// Fachcode-Packages (Konzept 6.2): "domainPackages" nennt Präfixe, deren Units wie eine
+/// Anwendung gegliedert sind: &lt;Package>.&lt;Host-Rolle>.Sache (Host-Rollen im Package, 8.1) und
+/// &lt;Package>.&lt;Feature>.&lt;Rolle>.Sache (Hosted-Features, 8.2). "basePackage" ist das Package, das die
+/// anderen aufnimmt: Beim Import aus einem anderen Fachcode-Package gilt es als Teil des Hosts, sonst
+/// importieren sich Fachcode-Packages nie.
+/// "frameworks" nennt host-spezifische Frameworks (Name oder Namensanfang vor einem Punkt, z. B.
+/// "Vcl", "ToolsAPI"); in Fachcode-Packages binden sie nur Host-Rollen und die Rolle Hosting ein.
+/// "allow" sind genehmigte Ausnahmen: bei architecture-role-import
+/// "Quelle -> Ziel" (beide Globs), bei architecture-contract-content
+/// "Unit.Typ" als Glob. Dieselbe Matrix prüft Tools/Check-PackageDependencies.ps1;
+/// beide testen gegen Tests/Data/Architecture/role-imports.json.
+///
+/// Grenze: Namen ohne Namespace-Präfix (Forms statt Vcl.Forms) werden so
+/// verglichen, wie sie im Quelltext stehen.
+/// </remarks>
+unit Rules.Builtin.Architecture;
 
 interface
 
@@ -60,7 +63,9 @@ type
 
   TForbiddenUsesRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Schichten aus den Optionen der Regel; ungültige Einträge werden übergangen.</summary>
     class function ParseLayers(const AOptions: string): TArray<TArchitectureLayer>; static;
@@ -148,27 +153,47 @@ type
   /// <summary>Importmatrix des Rollenkonzepts (docs/Architektur.md "Importregeln").</summary>
   TArchitectureMatrix = class
   private
+    /// <summary>Längstes Präfix aus APrefixes, mit dem AUnitName beginnt (gefolgt von einem Punkt); '' ohne
+    /// Treffer.</summary>
     class function LongestPrefix(const AUnitName: string; const APrefixes: TArray<string>): string; static;
+    /// <summary>Rolle eines Features zum Namen ARoleName; Root, wenn keine Feature-Rolle so heißt.</summary>
     class function FeatureRole(const ARoleName: string): TArchitectureRole; static;
+    /// <summary>Zerlegt AUnitName hinter dem Präfix APrefix in Feature, Rollen und Segmente.</summary>
     class function ClassifyFeature(const AUnitName, APrefix: string): TArchitectureUnit; static;
+    /// <summary>Zerlegt den Namen einer Unit des Hosts in Host-Rolle und aufgenommenes Feature.</summary>
     class function ClassifyHost(const AUnitName: string; const AHostRoles, AHostedFeatures: TArray<string>):
       TArchitectureUnit; static;
+    /// <summary>Stimmen AUnit und ACarrier in den ersten ALength Segmenten überein?</summary>
     class function Within(const AUnit: TArchitectureUnit; ALength: Integer;
       const ACarrier: TArchitectureUnit): Boolean; static;
+    /// <summary>Rollen von AUnit ab der Ebene ALength.</summary>
     class function LevelRoles(const AUnit: TArchitectureUnit; ALength: Integer): TArray<TArchitectureRole>; static;
+    /// <summary>Host-Rolle der Unit AUnit; Shell, wenn ihr Feature keine Host-Rolle nennt.</summary>
     class function HostRole(const AUnit: TArchitectureUnit): TArchitectureHostRole; static;
+    /// <summary>Darf eine Unit der Host-Rolle von ASource die Sicht AView importieren?</summary>
     class function HostAllows(const ASource: TArchitectureUnit; const AView: TArchitectureView): Boolean; static;
+    /// <summary>Darf eine Unit des Hosts ASource die Sicht AView eines aufgenommenen Features importieren?</summary>
     class function HostToHostedAllows(const ASource: TArchitectureUnit; const AView: TArchitectureView): Boolean;
       static;
+    /// <summary>Darf eine Unit mit den Rechten ARights die Sicht AView eines fremden Features importieren?</summary>
     class function ForeignAllows(ARights: TArchitectureRole; const AView: TArchitectureView): Boolean; static;
+    /// <summary>Darf ASource die Unit ATarget innerhalb desselben Features importieren?</summary>
     class function OwnAllows(const ASource, ATarget: TArchitectureUnit): Boolean; static;
+    /// <summary>Name der Sicht AView für die Meldung.</summary>
     class function ViewName(const AView: TArchitectureView): string; static;
+    /// <summary>Zerlegt AUnitName im Fachcode-Package APackage in Rollen nach den Optionen AOptions.</summary>
     class function ClassifyDomain(const AUnitName, APackage: string;
       const AOptions: TRoleImportOptions): TArchitectureUnit; static;
+    /// <summary>Ist AUnitName eine der Units aus AFrameworks oder liegt darunter?</summary>
     class function IsFramework(const AUnitName: string; const AFrameworks: TArray<string>): Boolean; static;
+    /// <summary>Darf ASource ein Framework des Hosts einbinden? Nur außerhalb von Packages, Hosting und
+    /// Host-Rollen.</summary>
     class function FrameworkAllowed(const ASource: TArchitectureUnit): Boolean; static;
+    /// <summary>Gehört ATarget zum Host von ASource, also zu seinem Package oder dessen Basis?</summary>
     class function SameHost(const ASource, ATarget: TArchitectureUnit): Boolean; static;
+    /// <summary>Darf ASource das Fachcode-Package von ATarget importieren?</summary>
     class function DomainAllows(const ASource, ATarget: TArchitectureUnit): Boolean; static;
+    /// <summary>Name der Rolle von AUnit für die Meldung, bei Host-Units mit Host-Rolle.</summary>
     class function RoleName(const AUnit: TArchitectureUnit): string; static;
   public
     /// <summary>Ordnet AUnitName ein; Role = None für externe Units.</summary>
@@ -198,7 +223,9 @@ type
 
   TRoleImportRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Optionen der Regel; ohne "hostRoles" gilt TArchitectureMatrix.DefaultHostRoles.</summary>
     class function ParseOptions(const AOptions: string): TRoleImportOptions; static;
@@ -208,10 +235,14 @@ type
 
   TContractContentRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die Regeln TForbiddenUsesRule, TRoleImportRule, TContractContentRule und TFeatureCycleRule in
+/// ARegistry ein.</summary>
 procedure RegisterArchitectureRules(const ARegistry: TRuleRegistry);
 
 implementation

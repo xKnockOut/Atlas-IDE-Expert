@@ -1,35 +1,37 @@
-﻿unit Rules.Builtin.Casts;
-
-// Regeln für harte Typumwandlungen T(X) (Gruppe „Fehler finden“).
-// Den Typ von X liefert TNameResolver.NodeType über TTypedScope; gemeldet wird
-// nur, wenn beide Typen sicher bekannt sind und ihre Deklarationen immer mit
-// der Stelle übersetzt werden:
-//   unrelated-class-cast
-//                     TButton(mEdit) mit einer Klasse als Ziel und einer Klasse
-//                     als statischem Typ von mEdit, die weder Vorfahr noch
-//                     Nachfahr voneinander sind (#1129). Die Umwandlung prüft
-//                     nichts; der Zugriff zeigt auf ein Objekt mit anderem
-//                     Aufbau. Gemeldet wird nur, wenn beide Vererbungsketten bis
-//                     TObject bekannt sind. Still bleiben Interfaces, Zeiger,
-//                     Klassenreferenzen (class of), TObject als Quelle sowie der
-//                     Zugriffsklassen-Trick: Das Ziel und seine Vorfahren bis zu
-//                     einem gemeinsamen Vorfahren deklarieren weder Felder noch
-//                     neue virtuelle Methoden (THackControl = class(TControl)),
-//                     der Aufbau ist also derselbe. Option allowTypes erlaubt
-//                     weitere Typen bzw. Paare "Quelle=Ziel". Korrektur:
-//                     (mEdit as TButton).
-//   redundant-cast    TStringList(FZeilen) bzw. FZeilen as TStringList, wenn
-//                     FZeilen schon als TStringList deklariert ist (#1139),
-//                     sowie TObject(FStrom).Free (Option checkFree): Free ruft
-//                     den virtuellen Destruktor und braucht keine Umwandlung.
-//                     Gleich heißt: derselbe aufgelöste Typ und derselbe Name in
-//                     der Deklaration der Quelle; Aliase (TFarbe = Integer)
-//                     bleiben stumm, ebenso Konstanten, Routinen ohne Aufruf,
-//                     überladene Routinen als Quelle, Argumente von Aufrufen,
-//                     deren Ziel nicht genau eine bekannte Routine ist (die
-//                     Umwandlung kann die Überladung wählen), Interfaces bei
-//                     as (QueryInterface) und Free, das eine Klasse der Kette
-//                     neu deklariert. Korrektur: die Umwandlung entfernen.
+﻿/// <summary>Regeln für harte Typumwandlungen T(X), wenn beide Typen sicher bekannt sind.</summary>
+/// <remarks>
+/// Regeln für harte Typumwandlungen T(X) (Gruppe „Fehler finden“).
+/// Den Typ von X liefert TNameResolver.NodeType über TTypedScope; gemeldet wird
+/// nur, wenn beide Typen sicher bekannt sind und ihre Deklarationen immer mit
+/// der Stelle übersetzt werden:
+///   unrelated-class-cast
+///                     TButton(mEdit) mit einer Klasse als Ziel und einer Klasse
+///                     als statischem Typ von mEdit, die weder Vorfahr noch
+///                     Nachfahr voneinander sind (#1129). Die Umwandlung prüft
+///                     nichts; der Zugriff zeigt auf ein Objekt mit anderem
+///                     Aufbau. Gemeldet wird nur, wenn beide Vererbungsketten bis
+///                     TObject bekannt sind. Still bleiben Interfaces, Zeiger,
+///                     Klassenreferenzen (class of), TObject als Quelle sowie der
+///                     Zugriffsklassen-Trick: Das Ziel und seine Vorfahren bis zu
+///                     einem gemeinsamen Vorfahren deklarieren weder Felder noch
+///                     neue virtuelle Methoden (THackControl = class(TControl)),
+///                     der Aufbau ist also derselbe. Option allowTypes erlaubt
+///                     weitere Typen bzw. Paare "Quelle=Ziel". Korrektur:
+///                     (mEdit as TButton).
+///   redundant-cast    TStringList(FZeilen) bzw. FZeilen as TStringList, wenn
+///                     FZeilen schon als TStringList deklariert ist (#1139),
+///                     sowie TObject(FStrom).Free (Option checkFree): Free ruft
+///                     den virtuellen Destruktor und braucht keine Umwandlung.
+///                     Gleich heißt: derselbe aufgelöste Typ und derselbe Name in
+///                     der Deklaration der Quelle; Aliase (TFarbe = Integer)
+///                     bleiben stumm, ebenso Konstanten, Routinen ohne Aufruf,
+///                     überladene Routinen als Quelle, Argumente von Aufrufen,
+///                     deren Ziel nicht genau eine bekannte Routine ist (die
+///                     Umwandlung kann die Überladung wählen), Interfaces bei
+///                     as (QueryInterface) und Free, das eine Klasse der Kette
+///                     neu deklariert. Korrektur: die Umwandlung entfernen.
+/// </remarks>
+unit Rules.Builtin.Casts;
 
 interface
 
@@ -44,7 +46,9 @@ const
 type
   TUnrelatedClassCastRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Erlaubt die Option allowTypes die Umwandlung von ASource nach ATarget? Einträge sind Typnamen
     /// (Quelle oder Ziel) oder Paare "Quelle=Ziel", ohne Groß-/Kleinschreibung, mit oder ohne Unit-Präfix.
@@ -54,10 +58,13 @@ type
 
   TRedundantCastRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die Regeln TUnrelatedClassCastRule und TRedundantCastRule in ARegistry ein.</summary>
 procedure RegisterCastRules(const ARegistry: TRuleRegistry);
 
 implementation

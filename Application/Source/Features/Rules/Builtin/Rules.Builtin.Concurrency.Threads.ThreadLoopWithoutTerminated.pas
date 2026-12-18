@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Concurrency.Threads.ThreadLoopWithoutTerminated;
-
-// Regel thread-loop-without-terminated aus Rules.Builtin.Concurrency.Threads (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel thread-loop-without-terminated: Schleife in Execute, die Terminated nicht prüft.</summary>
+/// <remarks>
+/// Regel thread-loop-without-terminated aus Rules.Builtin.Concurrency.Threads (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Concurrency.Threads.ThreadLoopWithoutTerminated;
 
 interface
 
@@ -12,7 +14,9 @@ uses
 type
   TThreadLoopWithoutTerminatedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

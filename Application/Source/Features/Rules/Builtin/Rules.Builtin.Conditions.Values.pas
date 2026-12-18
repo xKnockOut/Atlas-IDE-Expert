@@ -1,8 +1,10 @@
-﻿unit Rules.Builtin.Conditions.Values;
-
-// Feste Werte von Bedingungen für die Regeln der Gruppe Bedingungen
-// (Rules.Builtin.Conditions): True, False, Zahlen, untypisierte
-// Konstanten der Datei außerhalb von {$IF…} und Operatoren darauf.
+﻿/// <summary>Feste Werte von Bedingungen: True, False, Zahlen, untypisierte Konstanten und Operatoren darauf.</summary>
+/// <remarks>
+/// Feste Werte von Bedingungen für die Regeln der Gruppe Bedingungen
+/// (Rules.Builtin.Conditions): True, False, Zahlen, untypisierte
+/// Konstanten der Datei außerhalb von {$IF…} und Operatoren darauf.
+/// </remarks>
+unit Rules.Builtin.Conditions.Values;
 
 interface
 
@@ -23,8 +25,11 @@ type
     Bool: Boolean;
     Int: Int64;
     Shown: string;
+    /// <summary>Unbekannter Wert.</summary>
     class function Unknown: TConstantValue; static;
+    /// <summary>Wahrheitswert AValue, im Quelltext als AShown geschrieben.</summary>
     class function OfBool(AValue: Boolean; const AShown: string): TConstantValue; static;
+    /// <summary>Ganze Zahl AValue.</summary>
     class function OfInt(AValue: Int64): TConstantValue; static;
   end;
 
@@ -40,25 +45,37 @@ type
     /// <summary>Untypisierte Konstanten der Datei außerhalb von {$IF…}, Schlüssel klein.</summary>
     FConstants: TDictionary<string, Boolean>;
     FDepth: Integer;
+    /// <summary>Sammelt die untypisierten Konstanten unter ANode, die außerhalb von {$IF} stehen.</summary>
     procedure CollectConstants(ANode: TSyntaxNode);
+    /// <summary>Index des ersten Tokens ab Offset AOffset (binäre Suche).</summary>
     function FirstToken(AOffset: Integer): Integer;
+    /// <summary>Enthält ANode eine Compilerdirektive?</summary>
     function HasDirective(ANode: TSyntaxNode): Boolean;
+    /// <summary>Ist die Konstantendeklaration ANode ein schlichtes Name = Wert ohne Typ und ohne Direktive?</summary>
     function IsPlainConstant(ANode: TSyntaxNode): Boolean;
+    /// <summary>Deklaration der Konstanten AName unter ANode, die an APosition gilt; nil ohne Treffer.</summary>
     function FindConstant(ANode: TSyntaxNode; const AName: string; const APosition: TTextPosition): TSyntaxNode;
+    /// <summary>Wert des Bezeichners ANode: True, False oder eine untypisierte Konstante der Datei.</summary>
     function NameValue(ANode: TSyntaxNode): TConstantValue;
+    /// <summary>Wert des binären Operators ANode über ALeft und ARight; unbekannt, wenn er sich nicht sicher
+    /// ergibt.</summary>
     function Binary(ANode: TSyntaxNode; const ALeft, ARight: TConstantValue): TConstantValue;
+    /// <summary>Wert des unären Operators ANode (not, Minus) über AInner.</summary>
     function Unary(ANode: TSyntaxNode; const AInner: TConstantValue): TConstantValue;
     function Combine(ANode: TSyntaxNode; AValues: TStack<TConstantValue>): TConstantValue;
     function LeafValue(ANode: TSyntaxNode): TConstantValue;
   public
+    /// <summary>Werte über den Baum ATree mit Text AText, Resolver AResolver und den Schaltern ASwitches.</summary>
     constructor Create(ATree: TSyntaxTree; const AText, AFileName: string; AResolver: TNameResolver;
       const ASwitches: TArray<string>);
     destructor Destroy; override;
+    /// <summary>Wert des Ausdrucks ANode; unbekannt, wenn er sich nicht sicher ergibt.</summary>
     function Evaluate(ANode: TSyntaxNode): TConstantValue;
     /// <summary>Steht in der Bedingung ANode oder direkt davor bzw. dahinter eine Direktive (bedingter Teil)?</summary>
     function Conditional(ANode: TSyntaxNode): Boolean;
   end;
 
+/// <summary>AValue als 'True' oder 'False'.</summary>
 function BoolText(AValue: Boolean): string;
 /// <summary>Quelltext des Knotens ANode in AText.</summary>
 function NodeText(const AText: string; ANode: TSyntaxNode): string;

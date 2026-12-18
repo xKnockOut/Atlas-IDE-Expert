@@ -1,7 +1,9 @@
-﻿unit Rules.Builtin.Concurrency.MainThread;
-
-// Nebenläufigkeitsregeln für den Hauptthread (Teil von Rules.Builtin.Concurrency, dort registriert):
-// processmessages-in-loop, queue-nil-in-package, blocking-call-in-main-thread.
+﻿/// <summary>Nebenläufigkeitsregeln für den Hauptthread.</summary>
+/// <remarks>
+/// Nebenläufigkeitsregeln für den Hauptthread (Teil von Rules.Builtin.Concurrency, dort registriert):
+/// processmessages-in-loop, queue-nil-in-package, blocking-call-in-main-thread.
+/// </remarks>
+unit Rules.Builtin.Concurrency.MainThread;
 
 interface
 
@@ -14,13 +16,17 @@ uses
 type
   TProcessMessagesInLoopRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TBlockingCallInMainThreadRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Position des Timeouts unter den Argumenten von ACall (ab 0); -1 ohne Timeout.</summary>
     class function TimeoutArgument(const ACall: string): Integer; static;
@@ -31,7 +37,9 @@ type
     cDefaultWrapper = 'TAtlasMainThread.Queue';
     cDefaultOkMarker = 'mainthread-ok';
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Aufruf, der AWrapper für AMethod (Queue oder ForceQueue) ersetzt: bei ForceQueue wird aus
     /// …Queue …ForceQueue. Enthält AWrapper eine Klammer, steht er so vor den übrigen Argumenten.</summary>

@@ -1,8 +1,10 @@
-﻿unit Rules.Builtin.Components.Model;
-
-// Gemeinsames Modell der Komponentenregeln (Rules.Builtin.Components): Klassen, Methoden und
-// Eigenschaften der geprüften Datei, Vorfahrenkette und Einfügehilfen für Korrekturen; dazu die Listen bekannter
-// VCL-Klassen und Methoden.
+﻿/// <summary>Gemeinsames Modell der Komponentenregeln: Klassen, Methoden, Eigenschaften und Einfügehilfen.</summary>
+/// <remarks>
+/// Gemeinsames Modell der Komponentenregeln (Rules.Builtin.Components): Klassen, Methoden und
+/// Eigenschaften der geprüften Datei, Vorfahrenkette und Einfügehilfen für Korrekturen; dazu die Listen bekannter
+/// VCL-Klassen und Methoden.
+/// </remarks>
+unit Rules.Builtin.Components.Model;
 
 interface
 
@@ -89,6 +91,7 @@ type
     FClasses: TList<TClassInfo>;
     FMethods: TList<TMethodImpl>;
     FLineBreak: string;
+    /// <summary>Sammelt Klassen und Methodenrümpfe unter ANode in Classes und Methods.</summary>
     procedure Collect(ANode: TSyntaxNode);
     function DeclaresPaint(const AClassName: string): Boolean;
     function PropertyOf(ADecl: TSyntaxNode): TPropertyInfo;
@@ -98,6 +101,7 @@ type
     /// nur Tree und Text; es wird über den Ableitungscache von allen Komponentenregeln geteilt.</summary>
     constructor Create(const AContext: TRuleContext; const ALocal: TUnitIndex);
     destructor Destroy; override;
+    /// <summary>Erbt die Klasse AClassName laut Datei und Index von einer bekannten Komponentenbasis?</summary>
     function IsComponent(const AClassName: string): Boolean;
     /// <summary>Nächster Vorfahr von AClassName, dessen Paint selbst zeichnet: bekannte VCL-Klasse aus
     /// DrawingPaintBases oder eine Klasse aus Datei oder Index, die Paint selbst deklariert. False, wenn zuerst ein
@@ -107,19 +111,31 @@ type
     /// <summary>Kann OnPaint in dieser Unit belegt sein: Bezeichner OnPaint im Quelltext oder {$R} mit .dfm
     /// (die Belegung stünde dann im DFM).</summary>
     function MayUseOnPaint: Boolean;
+    /// <summary>Sucht den Rumpf der Methode AClassName.AMethodName in der Datei.</summary>
     function FindMethod(const AClassName, AMethodName: string; out AMethod: TMethodImpl): Boolean;
+    /// <summary>Deklariert die Klasse AClass die Methode AMethodName mit der Direktive ADirective?</summary>
     function DeclaredWith(const AClass: TClassInfo; const AMethodName, ADirective: string): Boolean;
+    /// <summary>Eigenschaften, die die Klasse AClass deklariert.</summary>
     function Properties(const AClass: TClassInfo): TArray<TPropertyInfo>;
+    /// <summary>Kommt eines der Wörter AWords als Token in ANode vor?</summary>
     function HasToken(ANode: TSyntaxNode; const AWords: array of string): Boolean;
     /// <summary>Wie HasToken für Bezeichner, die mit APrefix beginnen (Scale…).</summary>
     function HasTokenStarting(ANode: TSyntaxNode; const APrefix: string): Boolean;
+    /// <summary>Quelltext des Knotens ANode.</summary>
     function NodeText(ANode: TSyntaxNode): string;
+    /// <summary>Token des Methodennamens im Kopf des Rumpfs von AMethod.</summary>
     function NameToken(const AMethod: TMethodImpl; out AToken: TPascalToken): Boolean;
+    /// <summary>Einfügung von AText als erste Zeile hinter dem begin des Blocks ABlock, passend eingerückt.</summary>
     function InsertAfterBegin(ABlock: TSyntaxNode; const AText: string; out AEdit: TTextEdit): Boolean;
+    /// <summary>Einfügung von AText als letzte Zeile vor dem end des Blocks ABlock, passend eingerückt.</summary>
     function InsertBeforeEnd(ABlock: TSyntaxNode; const AText: string; out AEdit: TTextEdit): Boolean;
+    /// <summary>Klassen der geprüften Datei.</summary>
     property Classes: TList<TClassInfo> read FClasses;
+    /// <summary>Methodenrümpfe der geprüften Datei.</summary>
     property Methods: TList<TMethodImpl> read FMethods;
+    /// <summary>Vorfahrenkette über Datei und Index.</summary>
     property Ancestry: TAncestry read FAncestry;
+    /// <summary>Zeilenumbruch der geprüften Datei für Einfügungen.</summary>
     property LineBreak: string read FLineBreak;
   end;
 

@@ -1,21 +1,25 @@
-﻿unit Rules.Builtin.CompilerTraps.MethodRefs;
-
-// Methodenreferenzen, die Delphi aufruft, wo Free Pascal sie als Wert nimmt (#1899, #1345, Gruppe Compiler vorab):
-//   method-reference-called  Eine Variable, ein Parameter oder ein Feld vom Typ einer Referenz auf eine Funktion
-//                            (TFunc<…>, TPredicate<T>, eigener reference to function) steht als einziges Argument in
-//                            Exit(…) oder als Element eines Array-Literals neben + (FListe + [ARef]). Delphi ruft die
-//                            Referenz dort auf, statt sie als Wert zu nehmen (wie E2035 bzw. E2010). Korrektur bei
-//                            Exit (sicher): Result := ARef; Exit;. Beim Array-Literal: SetLength und zuweisen.
-//                            Erkannt wird der Typ aus der Deklaration in der Datei (Parameter, lokale Variable, Feld
-//                            der eigenen Klasse); ein eigener Typ zählt, wenn die Datei oder der Index ihn als
-//                            reference to function deklariert. Referenzen auf Prozeduren (TProc) nimmt Delphi als
-//                            Wert (Links + [AAction] übersetzt).
-//                            Umgekehrt: Eine parameterlose Funktion, die eine Methodenreferenz liefert
-//                            (TTransport.Fabrik: TFabrik), steht ohne () als Argument, und der Parameter der gerufenen
-//                            Routine hat den Ergebnistyp. Delphi nimmt dort die Funktion selbst statt ihres Ergebnisses
-//                            (wie E2010 bzw. E2250 bei Überladungen); Korrektur (sicher): (). Nur in der Form
-//                            Typ.Name; Funktion und gerufene Routine kommen aus dem Symbolindex, ohne sie bleibt die
-//                            Regel still.
+﻿/// <summary>Methodenreferenzen, die Delphi aufruft, wo Free Pascal sie als Wert nimmt.</summary>
+/// <remarks>
+/// Methodenreferenzen, die Delphi aufruft, wo Free Pascal sie als Wert nimmt (#1899, #1345, Gruppe Compiler vorab):
+///   method-reference-called  Eine Variable, ein Parameter oder ein Feld vom Typ einer Referenz auf eine Funktion
+///                            (TFunc&lt;…>, TPredicate&lt;T>, eigener reference to function) steht als einziges
+///                            Argument in
+///                            Exit(…) oder als Element eines Array-Literals neben + (FListe + [ARef]). Delphi ruft die
+///                            Referenz dort auf, statt sie als Wert zu nehmen (wie E2035 bzw. E2010). Korrektur bei
+///                            Exit (sicher): Result := ARef; Exit;. Beim Array-Literal: SetLength und zuweisen.
+///                            Erkannt wird der Typ aus der Deklaration in der Datei (Parameter, lokale Variable, Feld
+///                            der eigenen Klasse); ein eigener Typ zählt, wenn die Datei oder der Index ihn als
+///                            reference to function deklariert. Referenzen auf Prozeduren (TProc) nimmt Delphi als
+///                            Wert (Links + [AAction] übersetzt).
+///                            Umgekehrt: Eine parameterlose Funktion, die eine Methodenreferenz liefert
+///                            (TTransport.Fabrik: TFabrik), steht ohne () als Argument, und der Parameter der gerufenen
+///                            Routine hat den Ergebnistyp. Delphi nimmt dort die Funktion selbst statt ihres
+///                            Ergebnisses
+///                            (wie E2010 bzw. E2250 bei Überladungen); Korrektur (sicher): (). Nur in der Form
+///                            Typ.Name; Funktion und gerufene Routine kommen aus dem Symbolindex, ohne sie bleibt die
+///                            Regel still.
+/// </remarks>
+unit Rules.Builtin.CompilerTraps.MethodRefs;
 
 interface
 
@@ -29,7 +33,9 @@ const
 type
   TMethodReferenceCalledRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

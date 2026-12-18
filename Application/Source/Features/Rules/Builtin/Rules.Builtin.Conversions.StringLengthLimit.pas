@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Conversions.StringLengthLimit;
-
-// Regel string-length-limit aus Rules.Builtin.Conversions (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel string-length-limit: String-Literal, das an einem Ziel vom Typ string[N] gekürzt wird.</summary>
+/// <remarks>
+/// Regel string-length-limit aus Rules.Builtin.Conversions (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Conversions.StringLengthLimit;
 
 interface
 
@@ -15,7 +17,9 @@ const
 type
   TStringLengthLimitRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Zeichen eines String-Literals wie im Quelltext ('ab''c'#13 → 5); ALongest ist das längste
     /// Stück in Anführungszeichen. -1, wenn der Text kein einfaches Literal ist (z. B. mehrzeilig).</summary>

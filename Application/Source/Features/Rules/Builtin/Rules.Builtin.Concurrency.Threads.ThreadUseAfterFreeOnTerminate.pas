@@ -1,6 +1,9 @@
-﻿unit Rules.Builtin.Concurrency.Threads.ThreadUseAfterFreeOnTerminate;
-
-// Regel thread-use-after-free-on-terminate aus Rules.Builtin.Concurrency.Threads (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel thread-use-after-free-on-terminate: Zugriff auf einen Thread, der sich schon freigegeben haben
+/// kann.</summary>
+/// <remarks>
+/// Regel thread-use-after-free-on-terminate aus Rules.Builtin.Concurrency.Threads (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Concurrency.Threads.ThreadUseAfterFreeOnTerminate;
 
 interface
 
@@ -12,7 +15,9 @@ uses
 type
   TThreadUseAfterFreeOnTerminateRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

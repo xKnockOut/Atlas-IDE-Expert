@@ -1,10 +1,12 @@
-﻿unit Rules.CallOwnership;
-
-// Besitz über Unit-Grenzen für Prüfregeln und die Marke „Wer gibt das frei?“:
-// Was eine gerufene Routine mit einem Objekt macht, das als Argument an sie geht
-// (Atlas.Common.Semantics.CallOwnership). Die Namensauflösung des Laufs wird erst
-// beim ersten Aufruf geholt und gepinnt, weil die meisten Routinen kein Objekt
-// weitergeben; Destroy löst sie wieder.
+﻿/// <summary>Besitz über Unit-Grenzen: was eine gerufene Routine mit einem übergebenen Objekt macht.</summary>
+/// <remarks>
+/// Besitz über Unit-Grenzen für Prüfregeln und die Marke „Wer gibt das frei?“:
+/// Was eine gerufene Routine mit einem Objekt macht, das als Argument an sie geht
+/// (Atlas.Common.Semantics.CallOwnership). Die Namensauflösung des Laufs wird erst
+/// beim ersten Aufruf geholt und gepinnt, weil die meisten Routinen kein Objekt
+/// weitergeben; Destroy löst sie wieder.
+/// </remarks>
+unit Rules.CallOwnership;
 
 interface
 

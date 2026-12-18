@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Conversions.NarrowingAssignment;
-
-// Regel narrowing-assignment aus Rules.Builtin.Conversions (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel narrowing-assignment: Zuweisung an einen schmaleren Zahltyp.</summary>
+/// <remarks>
+/// Regel narrowing-assignment aus Rules.Builtin.Conversions (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Conversions.NarrowingAssignment;
 
 interface
 
@@ -14,7 +16,9 @@ const
 type
   TNarrowingAssignmentRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Einheitlicher Name eines eingebauten Zahltyps (LongInt → integer, DWORD → cardinal, Real →
     /// double); sonst der Name in Kleinbuchstaben ohne "System.".</summary>

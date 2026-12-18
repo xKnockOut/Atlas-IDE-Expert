@@ -1,6 +1,9 @@
-﻿unit Rules.Builtin.Conditions.RedundantJump;
-
-// Regel redundant-jump aus Rules.Builtin.Conditions (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel redundant-jump: überflüssiges Exit am Ende einer Routine oder Continue am Ende eines
+/// Schleifenrumpfs.</summary>
+/// <remarks>
+/// Regel redundant-jump aus Rules.Builtin.Conditions (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Conditions.RedundantJump;
 
 interface
 
@@ -13,7 +16,9 @@ const
 type
   TRedundantJumpRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

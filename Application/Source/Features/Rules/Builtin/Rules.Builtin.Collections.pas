@@ -1,28 +1,30 @@
-﻿unit Rules.Builtin.Collections;
-
-// Regeln für Listen und andere Sammlungen (#909, Gruppe Stil und Metriken):
-//   legacy-tlist        Ungenerische TList (System.Classes) bzw. TObjectList
-//                       (System.Contnrs) mit Cast beim Lesen (#981, Standard aus).
-//   legacy-stack-queue  Ungenerische TStack, TQueue, TObjectStack bzw.
-//                       TObjectQueue (System.Contnrs) mit Cast beim Lesen über
-//                       Pop oder Peek (#1106, Standard aus).
-//
-// TLegacyCollections.Reads sucht Casts T(Liste[I]), T(Liste.Items[I]),
-// T(Liste.First), Liste[I] as T usw. im Syntaxbaum und löst Sammlung und
-// Zieltyp über TNameResolver auf. Gemeldet wird nur, wenn der Typ der
-// Sammlung sicher die ungenerische Klasse aus der RTL ist und der Zieltyp ein
-// bekannter Typ (kein Pointer). Je Sammlung gibt es einen Treffer: an der
-// Deklaration, wenn sie in der Datei steht, sonst am ersten Cast.
-//
-// Schnellkorrektur (#1105): TLegacyCollections.ConversionFix wandelt die
-// Sammlung über Semantics.GenericLists in ihr generisches Gegenstück um
-// (Deklaration, Create, Casts, uses in einem Schritt). Steht die Deklaration
-// in einer anderen Unit oder ist die Sammlung außerhalb der Unit sichtbar,
-// liest sie die betroffenen Units über TRuleContext.ProjectFiles; solche
-// Korrekturen ändern mehrere Dateien und sind nie Safe. Geht es nicht, nennt
-// der Befund-Hover den Grund (TRuleFinding.Details). TLegacyCollectionRule
-// ist die gemeinsame Grundlage für legacy-tlist und die Stapel und
-// Warteschlangen aus #1106.
+﻿/// <summary>Regeln für ungenerische Listen, Stapel und Schlangen der RTL.</summary>
+/// <remarks>
+/// Regeln für Listen und andere Sammlungen (#909, Gruppe Stil und Metriken):
+///   legacy-tlist        Ungenerische TList (System.Classes) bzw. TObjectList
+///                       (System.Contnrs) mit Cast beim Lesen (#981, Standard aus).
+///   legacy-stack-queue  Ungenerische TStack, TQueue, TObjectStack bzw.
+///                       TObjectQueue (System.Contnrs) mit Cast beim Lesen über
+///                       Pop oder Peek (#1106, Standard aus).
+///
+/// TLegacyCollections.Reads sucht Casts T(Liste[I]), T(Liste.Items[I]),
+/// T(Liste.First), Liste[I] as T usw. im Syntaxbaum und löst Sammlung und
+/// Zieltyp über TNameResolver auf. Gemeldet wird nur, wenn der Typ der
+/// Sammlung sicher die ungenerische Klasse aus der RTL ist und der Zieltyp ein
+/// bekannter Typ (kein Pointer). Je Sammlung gibt es einen Treffer: an der
+/// Deklaration, wenn sie in der Datei steht, sonst am ersten Cast.
+///
+/// Schnellkorrektur (#1105): TLegacyCollections.ConversionFix wandelt die
+/// Sammlung über Semantics.GenericLists in ihr generisches Gegenstück um
+/// (Deklaration, Create, Casts, uses in einem Schritt). Steht die Deklaration
+/// in einer anderen Unit oder ist die Sammlung außerhalb der Unit sichtbar,
+/// liest sie die betroffenen Units über TRuleContext.ProjectFiles; solche
+/// Korrekturen ändern mehrere Dateien und sind nie Safe. Geht es nicht, nennt
+/// der Befund-Hover den Grund (TRuleFinding.Details). TLegacyCollectionRule
+/// ist die gemeinsame Grundlage für legacy-tlist und die Stapel und
+/// Warteschlangen aus #1106.
+/// </remarks>
+unit Rules.Builtin.Collections;
 
 interface
 
@@ -43,6 +45,7 @@ type
     UnitName: string;
     ShortUnitName: string;
     TypeName: string;
+    /// <summary>Typ ATypeName aus der Unit AUnitName, im uses auch kurz AShortUnitName.</summary>
     constructor Create(const AUnitName, AShortUnitName, ATypeName: string);
   end;
 
@@ -94,7 +97,9 @@ type
     function FindingMessage(const ACollectionType: string; const ACastTypes: TArray<string>): string;
       virtual; abstract;
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor; virtual; abstract;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   private
     /// <summary>Ein Treffer für die Sammlung von AFirst mit den Zieltypen ACastTypes, dazu die Umwandlung bzw. der
@@ -126,6 +131,7 @@ type
     function Descriptor: TRuleDescriptor; override;
   end;
 
+/// <summary>Trägt die Regeln TLegacyTListRule und TLegacyStackQueueRule in ARegistry ein.</summary>
 procedure RegisterCollectionRules(const ARegistry: TRuleRegistry);
 
 implementation

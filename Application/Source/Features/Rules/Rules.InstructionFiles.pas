@@ -1,10 +1,12 @@
-﻿unit Rules.InstructionFiles;
-
-// Anweisungsdateien für KI-Assistenten (#2615): Stand und Schreiben des Abschnitts aus Rules.Instructions
-// in jeder Datei aus assistants.instructions.file (relativ zum Ordner der atlas.json). Gemeinsam für die
-// Kommandozeile (--write-instructions, --check-instructions) und den Befehl atlas.server.assistantInstructions des
-// Plugins. Gelesen und geschrieben wird über Funktionen des Aufrufers; Kodierung, BOM und Zeilenenden einer
-// vorhandenen Datei bleiben, eine neue Datei wird UTF-8 ohne BOM mit LF.
+﻿/// <summary>Stand und Schreiben des Konventionsabschnitts in den Anweisungsdateien der KI-Assistenten.</summary>
+/// <remarks>
+/// Anweisungsdateien für KI-Assistenten (#2615): Stand und Schreiben des Abschnitts aus Rules.Instructions
+/// in jeder Datei aus assistants.instructions.file (relativ zum Ordner der atlas.json). Gemeinsam für die
+/// Kommandozeile (--write-instructions, --check-instructions) und den Befehl atlas.server.assistantInstructions des
+/// Plugins. Gelesen und geschrieben wird über Funktionen des Aufrufers; Kodierung, BOM und Zeilenenden einer
+/// vorhandenen Datei bleiben, eine neue Datei wird UTF-8 ohne BOM mit LF.
+/// </remarks>
+unit Rules.InstructionFiles;
 
 interface
 
@@ -41,8 +43,11 @@ type
   private
     FRead: TRuleInstructionsRead;
     FWrite: TRuleInstructionsWrite;
+    /// <summary>Stand der Datei AFileName unter ARoot gegenüber dem Abschnitt ASection; mit AWrite wird er auch
+    /// geschrieben.</summary>
     function Inspect(const ARoot, AFileName, ASection: string; AWrite: Boolean): TInstructionsFile;
   public
+    /// <summary>Liest Dateien über ARead und schreibt sie über AWrite.</summary>
     constructor Create(const ARead: TRuleInstructionsRead; const AWrite: TRuleInstructionsWrite);
     /// <summary>Stand jeder Datei aus ASettings.AssistantsInstructionFiles unter ARoot; mit AWrite werden
     /// veraltete und fehlende Abschnitte geschrieben.</summary>

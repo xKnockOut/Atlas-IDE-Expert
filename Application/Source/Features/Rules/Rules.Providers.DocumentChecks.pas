@@ -1,9 +1,12 @@
-﻿unit Rules.Providers.DocumentChecks;
-
-// Anbieter von IRuleDocumentChecks (Rules.Contract.Api) für die Diagnose im Editor: Das Umfeld je
-// Datei liefert die Komposition (TRuleContextProvider); daraus kommen Syntaxfehler und Sprachmerkmale als Treffer
-// (TFileChecker), die Treffer der Prüfregeln über den gemeinsamen Speicher ohne die Baseline (#97) und die
-// Schalter für die Darstellung auffälliger uses (#1135, #1136).
+﻿/// <summary>Anbieter von IRuleDocumentChecks: Diagnose im Editor aus Syntaxfehlern, Sprachmerkmalen und
+/// Regeltreffern.</summary>
+/// <remarks>
+/// Anbieter von IRuleDocumentChecks (Rules.Contract.Api) für die Diagnose im Editor: Das Umfeld je
+/// Datei liefert die Komposition (TRuleContextProvider); daraus kommen Syntaxfehler und Sprachmerkmale als Treffer
+/// (TFileChecker), die Treffer der Prüfregeln über den gemeinsamen Speicher ohne die Baseline (#97) und die
+/// Schalter für die Darstellung auffälliger uses (#1135, #1136).
+/// </remarks>
+unit Rules.Providers.DocumentChecks;
 
 interface
 
@@ -21,6 +24,7 @@ type
   public
     /// <summary>AProvider nil = nie ein Umfeld; ACatalog für die Anzeige der Treffer, nil = ohne.</summary>
     constructor Create(const AProvider: TRuleContextProvider; const ACatalog: IRuleCatalogInfo);
+    /// <inheritdoc/>
     function ForDocument(const AUri: string; const ACancelled: TRuleCancelled): IRuleDocumentCheck;
   end;
 
@@ -34,13 +38,19 @@ type
   public
     /// <summary>AHasContext False: Vorgaben, keine Regeln.</summary>
     constructor Create(const AContext: TRuleCheckContext; AHasContext: Boolean; const ACatalog: IRuleCatalogInfo);
+    /// <inheritdoc/>
     function SyntaxFindings(const ADocument: ITextDocument; const ADefines: TArray<string>): TArray<TRuleFinding>;
+    /// <inheritdoc/>
     function LanguageFeatureFindings(const ADocument: ITextDocument; const ADefines: TArray<string>;
       const ADelphiVersion: string; const AInactive: TArray<TTextRange>): TArray<TRuleFinding>;
+    /// <inheritdoc/>
     function RuleFindings(const ADocument: ITextDocument; const ADefines: TArray<string>;
       const AInterim: TRuleInterim): TArray<TRuleFinding>;
+    /// <inheritdoc/>
     function UnusedUsesShown: Boolean;
+    /// <inheritdoc/>
     function OnlyImplementationShown: Boolean;
+    /// <inheritdoc/>
     function Catalog: IRuleCatalogInfo;
   end;
 

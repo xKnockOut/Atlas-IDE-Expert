@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Conditions.InfiniteLoop;
-
-// Regel infinite-loop aus Rules.Builtin.Conditions (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel infinite-loop: Schleife, deren Bedingung sie nie beendet, ohne Ausgang im Rumpf.</summary>
+/// <remarks>
+/// Regel infinite-loop aus Rules.Builtin.Conditions (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Conditions.InfiniteLoop;
 
 interface
 
@@ -13,7 +15,9 @@ const
 type
   TInfiniteLoopRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

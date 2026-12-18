@@ -1,31 +1,34 @@
-﻿unit Rules.Builtin.Credentials;
-
-// Sicherheitsregeln, Teil 1 (#57): security-hardcoded-credential meldet
-// Zugangsdaten im Quelltext und in der Formulardatei.
-//
-// Erkannt werden drei Muster, jeweils nur in String-Literalen (Kommentare
-// zählen nicht):
-//   - Password= bzw. Pwd= mit Wert in Verbindungszeichenfolgen (ConnectionString,
-//     Params, Params.Add) ohne Leerzeichen vor "=", damit SQL wie
-//     "WHERE Password = :Pwd" still bleibt. Konfidenz hoch.
-//   - Bekannte Schlüsselformate (GitHub-Token, AWS-Zugriffsschlüssel, privater
-//     Schlüssel, Slack- und Google-Schlüssel) in jedem Literal, auch in
-//     resourcestring; die Option "patterns" ergänzt eigene reguläre Ausdrücke.
-//     Konfidenz hoch.
-//   - Ein Literal, das einem Namen auf Password, Passwd, Passwort, Kennwort, Pwd,
-//     Secret, ApiKey, Token oder PrivateKey zugewiesen wird (const, var-
-//     Vorbelegung, :=, Vergleich, Params.Values['Password']). Der Name muss so
-//     enden (DbPassword, cApiKey, nicht TokenKind oder PasswordChar), damit
-//     Lexer-Konstanten wie cEndToken still bleiben; bei Secret, ApiKey, Token und
-//     PrivateKey zählen nur Werte ab acht Zeichen. Konfidenz mittel.
-//
-// Still bleiben leere Werte, Platzhalter ('***', 'xxx', '<…>', '%s', '{0}',
-// 'changeme', :Parameter), Texte mit Leerzeichen (Meldungen an den Benutzer),
-// Werte, die selbst wie ein Schlüsselname aussehen ('Password'), und
-// resourcestring-Texte ohne Schlüsselformat.
-//
-// Der Befund zeigt den Wert nie im Klartext: höchstens die ersten vier Zeichen
-// (bei kurzen Werten die Hälfte), dahinter "****".
+﻿/// <summary>Sicherheitsregel security-hardcoded-credential: Zugangsdaten im Quelltext und in der
+/// Formulardatei.</summary>
+/// <remarks>
+/// Sicherheitsregeln, Teil 1 (#57): security-hardcoded-credential meldet
+/// Zugangsdaten im Quelltext und in der Formulardatei.
+///
+/// Erkannt werden drei Muster, jeweils nur in String-Literalen (Kommentare
+/// zählen nicht):
+///   - Password= bzw. Pwd= mit Wert in Verbindungszeichenfolgen (ConnectionString,
+///     Params, Params.Add) ohne Leerzeichen vor "=", damit SQL wie
+///     "WHERE Password = :Pwd" still bleibt. Konfidenz hoch.
+///   - Bekannte Schlüsselformate (GitHub-Token, AWS-Zugriffsschlüssel, privater
+///     Schlüssel, Slack- und Google-Schlüssel) in jedem Literal, auch in
+///     resourcestring; die Option "patterns" ergänzt eigene reguläre Ausdrücke.
+///     Konfidenz hoch.
+///   - Ein Literal, das einem Namen auf Password, Passwd, Passwort, Kennwort, Pwd,
+///     Secret, ApiKey, Token oder PrivateKey zugewiesen wird (const, var-
+///     Vorbelegung, :=, Vergleich, Params.Values['Password']). Der Name muss so
+///     enden (DbPassword, cApiKey, nicht TokenKind oder PasswordChar), damit
+///     Lexer-Konstanten wie cEndToken still bleiben; bei Secret, ApiKey, Token und
+///     PrivateKey zählen nur Werte ab acht Zeichen. Konfidenz mittel.
+///
+/// Still bleiben leere Werte, Platzhalter ('***', 'xxx', '&lt;…>', '%s', '{0}',
+/// 'changeme', :Parameter), Texte mit Leerzeichen (Meldungen an den Benutzer),
+/// Werte, die selbst wie ein Schlüsselname aussehen ('Password'), und
+/// resourcestring-Texte ohne Schlüsselformat.
+///
+/// Der Befund zeigt den Wert nie im Klartext: höchstens die ersten vier Zeichen
+/// (bei kurzen Werten die Hälfte), dahinter "****".
+/// </remarks>
+unit Rules.Builtin.Credentials;
 
 interface
 
@@ -37,7 +40,9 @@ uses
 type
   TSecurityHardcodedCredentialRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>AValue für die Meldung: höchstens vier Zeichen (bei kurzen Werten die Hälfte), dann "****".
     /// </summary>
@@ -49,6 +54,7 @@ type
     class function IsCredentialName(const AName: string; out AStrong: Boolean): Boolean; static;
   end;
 
+/// <summary>Trägt die Regel TSecurityHardcodedCredentialRule in ARegistry ein.</summary>
 procedure RegisterCredentialRules(const ARegistry: TRuleRegistry);
 
 implementation

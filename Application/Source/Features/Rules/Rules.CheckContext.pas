@@ -1,9 +1,12 @@
-﻿unit Rules.CheckContext;
-
-// Was die Prüfregeln für ein Dokument brauchen (Regeln, Einstellungen, Baseline, Dienste, Umfeld der Datei)
-// und der Lauf der Regeln darüber, mit dem gemeinsamen Speicher der Treffer (Atlas.Common.Findings.Memo).
-// Die Komposition baut das Umfeld je Dokument; Diagnose, Code-Aktionen, Baselines und die Befehle des
-// Sprachservers rechnen damit dieselben Treffer.
+﻿/// <summary>Umfeld der Prüfregeln für ein Dokument und der Lauf der Regeln darüber mit gemeinsamem
+/// Trefferspeicher.</summary>
+/// <remarks>
+/// Was die Prüfregeln für ein Dokument brauchen (Regeln, Einstellungen, Baseline, Dienste, Umfeld der Datei)
+/// und der Lauf der Regeln darüber, mit dem gemeinsamen Speicher der Treffer (Atlas.Common.Findings.Memo).
+/// Die Komposition baut das Umfeld je Dokument; Diagnose, Code-Aktionen, Baselines und die Befehle des
+/// Sprachservers rechnen damit dieselben Treffer.
+/// </remarks>
+unit Rules.CheckContext;
 
 interface
 

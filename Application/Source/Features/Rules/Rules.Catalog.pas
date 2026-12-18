@@ -1,25 +1,28 @@
-﻿unit Rules.Catalog;
-
-// Regelkatalog: einzige Quelle für Name, Kategorie, Beschreibung und Beispiele
-// jeder Prüfregel (#145). Grundlage ist Katalog\regelkatalog.json (englisch),
-// Übersetzungen liegen als Overlay daneben (regelkatalog.de.json) und
-// überschreiben nur Name und Beschreibung. SARIF nutzt immer den englischen
-// Katalog, damit Fingerabdrücke in GitHub Code Scanning stabil bleiben.
-// "compilerCodes" nennt Compilermeldungen, denen eine Regel entspricht (#938),
-// "level" die Stufe einer Regel der Gruppe „Compiler vorab“ (#1024): A = Parser
-// genügt, B = Namensauflösung über Units, T = braucht Ausdruckstypen; nur
-// Stufe T lässt sich über "group:compiler": {"typeLevel": "off"} abschalten.
-// "overriddenBy" nennt Gegenregeln: Ist eine davon an, meldet die Regel nichts
-// (#1025, z. B. redundant-begin-end bei missing-begin-end); Rules.Engine.
-// "safeFix" (#1352) gibt die als sicher markierten Korrekturen der Regel für
-// die Sammelkorrektur frei (--fix, fix_findings, „Alle sicheren Treffer
-// korrigieren …“); bei false korrigiert sie nur einzeln. Das Feld ist im
-// mitgelieferten Katalog Pflicht (Tools/Update-RuleCatalog.ps1 prüft das).
-// "profiles" (#145, #146) nennt die mitgelieferten Profile ohne die
-// Kategorie-Profile, in denen die Regel läuft: standard und strict; ohne das
-// Feld beide. ["strict"] heißt experimentell: Die Regel läuft nur im Profil
-// strict oder wenn sie in "rules" eingeschaltet ist. Diese Angabe steht nur
-// hier, nicht im Delphi-Code der Regel.
+﻿/// <summary>Regelkatalog: Name, Kategorie, Gruppe, Beschreibung und Beispiele jeder Prüfregel mit deutschem
+/// Overlay.</summary>
+/// <remarks>
+/// Regelkatalog: einzige Quelle für Name, Kategorie, Beschreibung und Beispiele
+/// jeder Prüfregel (#145). Grundlage ist Katalog\regelkatalog.json (englisch),
+/// Übersetzungen liegen als Overlay daneben (regelkatalog.de.json) und
+/// überschreiben nur Name und Beschreibung. SARIF nutzt immer den englischen
+/// Katalog, damit Fingerabdrücke in GitHub Code Scanning stabil bleiben.
+/// "compilerCodes" nennt Compilermeldungen, denen eine Regel entspricht (#938),
+/// "level" die Stufe einer Regel der Gruppe „Compiler vorab“ (#1024): A = Parser
+/// genügt, B = Namensauflösung über Units, T = braucht Ausdruckstypen; nur
+/// Stufe T lässt sich über "group:compiler": {"typeLevel": "off"} abschalten.
+/// "overriddenBy" nennt Gegenregeln: Ist eine davon an, meldet die Regel nichts
+/// (#1025, z. B. redundant-begin-end bei missing-begin-end); Rules.Engine.
+/// "safeFix" (#1352) gibt die als sicher markierten Korrekturen der Regel für
+/// die Sammelkorrektur frei (--fix, fix_findings, „Alle sicheren Treffer
+/// korrigieren …“); bei false korrigiert sie nur einzeln. Das Feld ist im
+/// mitgelieferten Katalog Pflicht (Tools/Update-RuleCatalog.ps1 prüft das).
+/// "profiles" (#145, #146) nennt die mitgelieferten Profile ohne die
+/// Kategorie-Profile, in denen die Regel läuft: standard und strict; ohne das
+/// Feld beide. ["strict"] heißt experimentell: Die Regel läuft nur im Profil
+/// strict oder wenn sie in "rules" eingeschaltet ist. Diese Angabe steht nur
+/// hier, nicht im Delphi-Code der Regel.
+/// </remarks>
+unit Rules.Catalog;
 
 interface
 
@@ -98,8 +101,14 @@ type
     FEntries: TList<TRuleCatalogEntry>;
     // Kennung (klein) -> Position des ersten Eintrags in FEntries; IndexOf lief linear über alle Regeln (#1342).
     FPositions: TDictionary<string, Integer>;
+    /// <summary>Liest die Einträge des englischen Grundkatalogs AJson; ERuleCatalog bei einer doppelten
+    /// Kennung.</summary>
     procedure ParseBase(const AJson: string);
+    /// <summary>Überschreibt Name und Beschreibung bekannter Regeln mit der Übersetzung aus AJson; Unbekanntes bleibt
+    /// außen vor.</summary>
     procedure ApplyOverlay(const AJson: string);
+    /// <summary>Position der Regel AId im Katalog (Groß- und Kleinschreibung egal); -1, wenn es sie nicht
+    /// gibt.</summary>
     function IndexOf(const AId: string): Integer;
   public
     /// <summary>Liest den Katalog; AOverlay darf leer sein. Löst ERuleCatalog bei ungültigem Inhalt aus.</summary>
@@ -107,20 +116,27 @@ type
     /// <summary>Wie oben ohne Overlay (AOverlay = '').</summary>
     constructor Create(const ABase: string); overload;
     destructor Destroy; override;
+    /// <summary>Sucht den Eintrag der Regel AId; False mit leerem AEntry, wenn der Katalog sie nicht kennt.</summary>
     function TryFind(const AId: string; out AEntry: TRuleCatalogEntry): Boolean;
+    /// <summary>Alle Einträge des Katalogs als Kopie.</summary>
     function Entries: TArray<TRuleCatalogEntry>;
     /// <summary>Link zur Benutzerdokumentation der Regel.</summary>
     class function HelpUri(const AId: string): string; static;
     /// <summary>Ausführliche Erklärung für /explain (#300): Kennung und Name, Beschreibung, Beispiel falsch und
     /// richtig, Link zur Doku; Zeilen mit ALineBreak getrennt.</summary>
     class function Explanation(const AEntry: TRuleCatalogEntry; const ALineBreak: string): string; static;
+    /// <summary>Name der Kategorie ACategory, wie er im Katalog steht.</summary>
     class function CategoryName(ACategory: TRuleCategory): string; static;
+    /// <summary>Liest eine Kategorie aus ihrem Namen (Groß- und Kleinschreibung egal); False und Bug, wenn sie
+    /// unbekannt ist.</summary>
     class function TryParseCategory(const AText: string; out ACategory: TRuleCategory): Boolean; static;
     /// <summary>Kennung der Gruppe in JSON, z. B. "find-bugs".</summary>
     class function GroupName(AGroup: TRuleGroup): string; static;
     /// <summary>Schlüssel des Hauptschalters einer Gruppe in "rules" (#909): "group:find-bugs"; "off" schaltet alle
     /// Regeln der Gruppe ab.</summary>
     class function GroupKey(AGroup: TRuleGroup): string; static;
+    /// <summary>Liest eine Gruppe aus ihrem Namen (Groß- und Kleinschreibung egal); False und FindBugs, wenn sie
+    /// unbekannt ist.</summary>
     class function TryParseGroup(const AText: string; out AGroup: TRuleGroup): Boolean; static;
     /// <summary>Gruppe einer Regel ohne Angabe: nach der Kategorie.</summary>
     class function GroupOfCategory(ACategory: TRuleCategory): TRuleGroup; static;

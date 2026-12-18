@@ -1,27 +1,29 @@
-﻿unit Rules.Builtin.CompilerHints;
-
-// Regel compiler-hints (#1381, Gruppe Compiler vorab): Hinweise und Warnungen
-// des Compilers, die zu keiner anderen Regel gehören.
-//   W1055  published in einer Klasse ohne RTTI: Der Compiler schaltet für sie
-//          {$M+} ein. Gemeldet am ersten Mitglied hinter dem ersten
-//          ausdrücklichen published (wie dcc), einmal je Klasse. Still bei
-//          {$M+} bzw. {$TYPEINFO ON} an der Deklaration oder einer forward-
-//          Deklaration davor (TX = class; unter {$M+}), bei einem Vorfahren
-//          mit RTTI (bekannte Nachfahren von TPersistent, {$M+} an seiner
-//          Deklaration oder eigene published-Mitglieder), nach {$WARN
-//          TYPEINFO_IMPLICITLY_ADDED OFF} oder {$WARNINGS OFF}. Ein Vorfahr,
-//          dessen Kette nicht bis TObject bekannt ist oder dessen Datei sich
-//          nicht lesen lässt, hält die Regel still; ebenso generische und
-//          verschachtelte Klassen (nicht mit dcc gegengeprüft).
-//   H2243  Initialize bzw. Finalize mit einer Variablen eines eingebauten
-//          Typs ohne verwaltete Teile (Integer, Double, Boolean, Char …,
-//          auch über Aliase).
-//   H2244  Ebenso mit einer Variablen eines Zeigers auf einen verwalteten
-//          Typ (PString, PVariant …): Gemeint war wohl P^.
-// Bei H2243 und H2244 nur der Aufruf mit einem Argument, einem einfachen
-// Bezeichner, dessen Typ sicher bekannt ist; still nach {$HINTS OFF} und
-// wenn Initialize bzw. Finalize eine eigene Routine oder ein Mitglied meinen
-// kann (with, Methode einer Klasse mit unbekanntem Vorfahren).
+﻿/// <summary>Regel compiler-hints: Hinweise und Warnungen des Compilers, die zu keiner anderen Regel gehören.</summary>
+/// <remarks>
+/// Regel compiler-hints (#1381, Gruppe Compiler vorab): Hinweise und Warnungen
+/// des Compilers, die zu keiner anderen Regel gehören.
+///   W1055  published in einer Klasse ohne RTTI: Der Compiler schaltet für sie
+///          {$M+} ein. Gemeldet am ersten Mitglied hinter dem ersten
+///          ausdrücklichen published (wie dcc), einmal je Klasse. Still bei
+///          {$M+} bzw. {$TYPEINFO ON} an der Deklaration oder einer forward-
+///          Deklaration davor (TX = class; unter {$M+}), bei einem Vorfahren
+///          mit RTTI (bekannte Nachfahren von TPersistent, {$M+} an seiner
+///          Deklaration oder eigene published-Mitglieder), nach {$WARN
+///          TYPEINFO_IMPLICITLY_ADDED OFF} oder {$WARNINGS OFF}. Ein Vorfahr,
+///          dessen Kette nicht bis TObject bekannt ist oder dessen Datei sich
+///          nicht lesen lässt, hält die Regel still; ebenso generische und
+///          verschachtelte Klassen (nicht mit dcc gegengeprüft).
+///   H2243  Initialize bzw. Finalize mit einer Variablen eines eingebauten
+///          Typs ohne verwaltete Teile (Integer, Double, Boolean, Char …,
+///          auch über Aliase).
+///   H2244  Ebenso mit einer Variablen eines Zeigers auf einen verwalteten
+///          Typ (PString, PVariant …): Gemeint war wohl P^.
+/// Bei H2243 und H2244 nur der Aufruf mit einem Argument, einem einfachen
+/// Bezeichner, dessen Typ sicher bekannt ist; still nach {$HINTS OFF} und
+/// wenn Initialize bzw. Finalize eine eigene Routine oder ein Mitglied meinen
+/// kann (with, Methode einer Klasse mit unbekanntem Vorfahren).
+/// </remarks>
+unit Rules.Builtin.CompilerHints;
 
 interface
 
@@ -35,10 +37,13 @@ const
 type
   TCompilerHintsRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die Regel TCompilerHintsRule in ARegistry ein.</summary>
 procedure RegisterCompilerHintRules(const ARegistry: TRuleRegistry);
 
 implementation

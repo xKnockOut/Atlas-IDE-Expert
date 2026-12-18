@@ -1,8 +1,11 @@
-﻿unit Rules.Builtin.Concurrency.Syntax;
-
-// Gemeinsame Bausteine der Nebenläufigkeitsregeln (Rules.Builtin.Concurrency und ihre Teil-Units):
-// Methodenaufrufe als Anweisung, Quelltext und Bereiche von Knoten, Anweisungslisten, Thread-Klassen der Unit,
-// eingebaute Sperrpaare und VCL-Namen.
+﻿/// <summary>Gemeinsame Bausteine der Nebenläufigkeitsregeln: Aufrufe, Knotentexte, Anweisungslisten und
+/// Sperrpaare.</summary>
+/// <remarks>
+/// Gemeinsame Bausteine der Nebenläufigkeitsregeln (Rules.Builtin.Concurrency und ihre Teil-Units):
+/// Methodenaufrufe als Anweisung, Quelltext und Bereiche von Knoten, Anweisungslisten, Thread-Klassen der Unit,
+/// eingebaute Sperrpaare und VCL-Namen.
+/// </remarks>
+unit Rules.Builtin.Concurrency.Syntax;
 
 interface
 
@@ -30,20 +33,25 @@ const
   cVclDialogs: array[0..4] of string = ('ShowMessage', 'ShowMessageFmt', 'ShowMessagePos', 'MessageDlg',
     'InputBox');
 
+/// <summary>Quelltext des Knotens ANode in AText.</summary>
 function SourceText(const AText: string; ANode: TSyntaxNode): string;
 
+/// <summary>Quelltext des Knotens ANode in AText in Kleinbuchstaben.</summary>
 function NodeText(const AText: string; ANode: TSyntaxNode): string;
 
+/// <summary>Ist AStatement ein Methodenaufruf als Anweisung? ACall trägt dann Empfänger und Methode.</summary>
 function TryMethodCall(AStatement: TSyntaxNode; out ACall: TMethodCall): Boolean;
 
 /// <summary>Bereich des Namens am Ende von ANode (MemberAccess oder Identifier).</summary>
 function NameRange(ANode: TSyntaxNode): TTextRange;
 
+/// <summary>Bereich des Knotens ANode.</summary>
 function NodeRange(ANode: TSyntaxNode): TTextRange;
 
 /// <summary>Bezeichner der Variablen in X oder Self.X, sonst ''.</summary>
 function VariableName(ANode: TSyntaxNode): string;
 
+/// <summary>Ist ANode eine Anweisungsliste (Block, try, finally, except, initialization, finalization)?</summary>
 function IsStatementList(ANode: TSyntaxNode): Boolean;
 
 /// <summary>Anweisungslisten in ARoot in Baumreihenfolge. Iterativ gesammelt, damit die Regeln sie
@@ -53,6 +61,7 @@ function StatementLists(ARoot: TSyntaxNode): TArray<TSyntaxNode>;
 /// <summary>Klassenteil eines Routinennamens: "TA" in "TA.Destroy", sonst ''.</summary>
 function ClassPart(const ARoutineName: string): string;
 
+/// <summary>Methodenteil eines Routinennamens: "Destroy" in "TA.Destroy".</summary>
 function MethodPart(const ARoutineName: string): string;
 
 /// <summary>Klassen der Unit, die direkt oder über Klassen der Unit von TThread erben.</summary>

@@ -1,13 +1,16 @@
-﻿unit Rules.Providers.RulePreview;
-
-// Anbieter von IRuleWorkspacePreview (Rules.Contract.Api): Probelauf einer einzelnen Regel unter einem überlagerten
-// Eintrag der Einstellungen (#2602). Umfeld und Text je Datei wie bei der Prüfung im Editor (TRuleContextProvider,
-// offene Dokumente vor der Platte); die Regel läuft allein, einmal unter den bisherigen Einstellungen des Umfelds und
-// einmal unter denen mit dem Eintrag (Atlas.Common.Configuration.RuleOverlay). Nichts wird geschrieben, die
-// Einstellungen des Umfelds bleiben unberührt (der Anbieter arbeitet auf einer Kopie des Umfelds).
-// Gezählt wird ohne die Baseline abzuziehen (#97); InBaseline nennt, wie viele davon die Prüfung nicht meldet.
-// Sicher korrigierbar heißt wie bei der Sammelkorrektur: Katalogfeld safeFix, eine sichere Korrektur und Konfidenz ab
-// fix.minConfidence der Datei.
+﻿/// <summary>Anbieter von IRuleWorkspacePreview: Probelauf einer Regel unter einem überlagerten Eintrag der
+/// Einstellungen.</summary>
+/// <remarks>
+/// Anbieter von IRuleWorkspacePreview (Rules.Contract.Api): Probelauf einer einzelnen Regel unter einem überlagerten
+/// Eintrag der Einstellungen (#2602). Umfeld und Text je Datei wie bei der Prüfung im Editor (TRuleContextProvider,
+/// offene Dokumente vor der Platte); die Regel läuft allein, einmal unter den bisherigen Einstellungen des Umfelds und
+/// einmal unter denen mit dem Eintrag (Atlas.Common.Configuration.RuleOverlay). Nichts wird geschrieben, die
+/// Einstellungen des Umfelds bleiben unberührt (der Anbieter arbeitet auf einer Kopie des Umfelds).
+/// Gezählt wird ohne die Baseline abzuziehen (#97); InBaseline nennt, wie viele davon die Prüfung nicht meldet.
+/// Sicher korrigierbar heißt wie bei der Sammelkorrektur: Katalogfeld safeFix, eine sichere Korrektur und Konfidenz ab
+/// fix.minConfidence der Datei.
+/// </remarks>
+unit Rules.Providers.RulePreview;
 
 interface
 
@@ -36,12 +39,16 @@ type
     /// AReady = False ohne Text oder Umfeld.</summary>
     function Prepare(const AFileName, ARuleId, AEntryJson: string; out APrepared: TPrepared; out AReady: Boolean;
       out AError: string): Boolean;
+    /// <summary>Anzahl der Befunde in AFindings, die die Sammelkorrektur unter ASettings sicher beheben
+    /// könnte.</summary>
     function CountFixable(const AFindings: TArray<TRuleFinding>; const ASettings: TServerSettings): Integer;
   public
     /// <summary>AContexts gibt das Umfeld je Datei (URI), ARead den Text (Editor vor Platte).</summary>
     constructor Create(const AContexts: TRuleContextProvider; const ARead: TDocumentReadText);
+    /// <inheritdoc/>
     function Preview(const AFileName, ARuleId, AEntryJson: string; out AFile: TRulePreviewFile;
       out AError: string): Boolean;
+    /// <inheritdoc/>
     function Findings(const AFileName, ARuleId, AEntryJson: string; out AResult: TRuleOverlayFindings;
       out AError: string): Boolean;
   end;

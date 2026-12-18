@@ -1,18 +1,21 @@
-﻿unit Rules.Builtin.Concurrency.QueueRemove;
-
-// Prüfregel queue-without-remove (Teil von Rules.Builtin.Concurrency, dort registriert): Eine
-// Thread-Klasse reiht mit Queue am eigenen Thread in den Hauptthread ein (Queue(…), TThread.Queue(Self, …),
-// TThread.Queue(CurrentThread, …), ebenso ForceQueue), aber niemand entfernt die Einträge mit RemoveQueuedEvents.
-// Was beim Anhalten noch wartet, läuft danach mit freigegebenen Objekten bzw. nach dem Entladen des Packages in
-// fremdem Speicher. Gegenstück zu queue-nil-in-package, das Queue(nil, …) meldet.
-//
-// TThread.Destroy ruft selbst RemoveQueuedEvents(Self) (Delphi und FPC): Die Einträge am eigenen Thread verschwinden
-// mit dem Thread-Objekt. Gemeldet wird deshalb nur, wenn ein Destruktor der Klasse oder eines Vorfahren der Unit
-// inherited nicht aufruft und so TThread.Destroy umgeht.
-//
-// Als Entfernen gilt außerdem RemoveQueuedEvents in einer Methode der Klasse oder eines Vorfahren der Unit, ein Aufruf mit
-// einem anderen Argument als Self bzw. nil an anderer Stelle der Unit (der Besitzer räumt beim Anhalten auf) und
-// eine andere Unit des Projekts, die Klasse und RemoveQueuedEvents nennt (Index mit Verwendungen).
+﻿/// <summary>Regel queue-without-remove: Thread reiht Aufrufe ein und entfernt sie vor dem Ende nicht.</summary>
+/// <remarks>
+/// Prüfregel queue-without-remove (Teil von Rules.Builtin.Concurrency, dort registriert): Eine
+/// Thread-Klasse reiht mit Queue am eigenen Thread in den Hauptthread ein (Queue(…), TThread.Queue(Self, …),
+/// TThread.Queue(CurrentThread, …), ebenso ForceQueue), aber niemand entfernt die Einträge mit RemoveQueuedEvents.
+/// Was beim Anhalten noch wartet, läuft danach mit freigegebenen Objekten bzw. nach dem Entladen des Packages in
+/// fremdem Speicher. Gegenstück zu queue-nil-in-package, das Queue(nil, …) meldet.
+///
+/// TThread.Destroy ruft selbst RemoveQueuedEvents(Self) (Delphi und FPC): Die Einträge am eigenen Thread verschwinden
+/// mit dem Thread-Objekt. Gemeldet wird deshalb nur, wenn ein Destruktor der Klasse oder eines Vorfahren der Unit
+/// inherited nicht aufruft und so TThread.Destroy umgeht.
+///
+/// Als Entfernen gilt außerdem RemoveQueuedEvents in einer Methode der Klasse oder eines Vorfahren der Unit, ein
+/// Aufruf mit
+/// einem anderen Argument als Self bzw. nil an anderer Stelle der Unit (der Besitzer räumt beim Anhalten auf) und
+/// eine andere Unit des Projekts, die Klasse und RemoveQueuedEvents nennt (Index mit Verwendungen).
+/// </remarks>
+unit Rules.Builtin.Concurrency.QueueRemove;
 
 interface
 
@@ -22,7 +25,9 @@ uses
 type
   TQueueWithoutRemoveRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

@@ -1,8 +1,10 @@
-﻿unit Rules.Builtin.Constants.Types;
-
-// Gemeinsame Bausteine der Regeln für Konstanten und Zahlen (Rules.Builtin.Constants und ihre
-// Teil-Units): Wertebereiche ganzzahliger Typen, einheitliche Typnamen, Namen bestimmter Typen in einer Datei und
-// Art eines Operanden.
+﻿/// <summary>Bausteine der Regeln für Konstanten und Zahlen: Wertebereiche, Typnamen und Art eines Operanden.</summary>
+/// <remarks>
+/// Gemeinsame Bausteine der Regeln für Konstanten und Zahlen (Rules.Builtin.Constants und ihre
+/// Teil-Units): Wertebereiche ganzzahliger Typen, einheitliche Typnamen, Namen bestimmter Typen in einer Datei und
+/// Art eines Operanden.
+/// </remarks>
+unit Rules.Builtin.Constants.Types;
 
 interface
 
@@ -32,11 +34,17 @@ type
     FTypes: TDictionary<string, Boolean>;
     FLocal: TDictionary<string, Boolean>;
     FSuspects: TDictionary<string, Boolean>;
+    /// <summary>Quelltext des Knotens ANode.</summary>
     function NodeText(ANode: TSyntaxNode): string;
+    /// <summary>Nennt der Typtext AText einen der gesuchten Typen?</summary>
     function Mentions(const AText: string): Boolean;
+    /// <summary>Merkt die Typen unter ANode, die nur ein gesuchter Typ unter anderem Namen sind.</summary>
     procedure CollectTypes(ANode: TSyntaxNode);
+    /// <summary>Merkt Variablen, Felder, Parameter, Konstanten, Eigenschaften und Funktionen mit gesuchtem Typ unter
+    /// ANode.</summary>
     procedure CollectLocal(ANode: TSyntaxNode);
   public
+    /// <summary>Namen mit einem der Typen AWanted in der Datei aus AContext.</summary>
     constructor Create(const AContext: TRuleContext; const AWanted: TArray<string>);
     destructor Destroy; override;
     /// <summary>Ist ATypeName einer der gesuchten Typen oder ein Alias darauf?</summary>

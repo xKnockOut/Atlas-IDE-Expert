@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Concurrency.Threads.Shared;
-
-// Gemeinsame Teile der Regeln aus Rules.Builtin.Concurrency.Threads (#3096).
+﻿/// <summary>Gemeinsame Teile der Regeln zur Lebensdauer von Threads und Tasks.</summary>
+/// <remarks>
+/// Gemeinsame Teile der Regeln aus Rules.Builtin.Concurrency.Threads (#3096).
+/// </remarks>
+unit Rules.Builtin.Concurrency.Threads.Shared;
 
 interface
 
@@ -66,6 +68,7 @@ function FreeOnTerminateTarget(AStatement: TSyntaxNode): string;
 /// <summary>Variable bei X.Free oder FreeAndNil(X), sonst ''.</summary>
 function FreedVariable(AStatement: TSyntaxNode): string;
 
+/// <summary>Weist AStatement direkt dem Bezeichner AName zu?</summary>
 function IsAssignmentTo(AStatement: TSyntaxNode; const AName: string): Boolean;
 
 /// <summary>Deklariert die Routine AName als lokale Variable (var-Abschnitt oder Inline-Variable)?</summary>
