@@ -9,7 +9,7 @@ interface
 
 const
   /// <summary>JSON-Zeilen der Regeln des Teils Threads, Regeln durch Komma getrennt.</summary>
-  cCatalogLinesEnThreads: array[0..318] of string = (
+  cCatalogLinesEnThreads: array[0..326] of string = (
     '{',
     '      "id": "thread-vcl-access",',
     '      "name": "VCL access from a thread",',
@@ -174,17 +174,26 @@ const
     '      "severity": "warning",',
     '      "group": "threads",',
     '      "description": "A field is written in methods of its class at least twice under the same lock but elsewhere without a lock; the finding is at the unguarded write. Other threads can change the va' +
-    'lue at the same time: lost counts, damaged lists, access violations. Writes are assignments and Inc/Dec. Locks are TMonitor.Enter/Exit(X) (also on an object from TAtlasSharedLock.New), X.Enter/Leave o' +
-    'r Enter/Exit (TCriticalSection, TSpinLock), X.Acquire/Release, X.BeginRead/EndRead and X.BeginWrite/EndWrite (TMultiReadExclusiveWriteSynchronizer, TLightweightMREW), X.Lock/Unlock and EnterCriticalSe' +
-    'ction/LeaveCriticalSection(X), also if not TryEnter(X) then Exit; the region reaches from the lock to the release in the same statement list or in the finally part of a following try. Constructors, de' +
-    'structors, class methods, AfterConstruction and BeforeDestruction do not count (no other thread sees the object yet or any more). A private method that the class calls only under the same lock counts ' +
-    'as guarded. A field with the comment // lock-free: <reason> at its declaration stays silent. Anonymous methods, local routines, locks in base classes and through helper objects are not considered. Med' +
-    'ium confidence.",',
+    'lue at the same time: lost counts, damaged lists, access violations. Writes are assignments and Inc/Dec. If the field has a reference type (string, Variant, dynamic array, interface IName, class of th' +
+    'e unit or a common RTL class such as TList, TStringList, TDictionary<K, V>), the rule also reports unguarded reads: another thread can replace or free the value in between. Locks are TMonitor.Enter/Ex' +
+    'it(X) (also on an object from TAtlasSharedLock.New), X.Enter/Leave or Enter/Exit (TCriticalSection, TSpinLock), X.Acquire/Release, X.BeginRead/EndRead and X.BeginWrite/EndWrite (TMultiReadExclusiveWri' +
+    'teSynchronizer, TLightweightMREW), X.Lock/Unlock, EnterCriticalSection/LeaveCriticalSection(X) and pairs from the lockPairs option (as X.M and as routine M(X)), also if not TryEnter(X) then Exit; the ' +
+    'region reaches from the lock to the release in the same statement list or in the finally part of a following try. Constructors, destructors, class methods, AfterConstruction and BeforeDestruction do n' +
+    'ot count (no other thread sees the object yet or any more). A private method that the class calls only under the same lock counts as guarded. A field with the comment // lock-free: <reason> at its dec' +
+    'laration stays silent. Anonymous methods, local routines, locks in base classes and through helper objects are not considered. Medium confidence.",',
     '      "bad": "procedure TCache.Add;\nbegin\n  System.TMonitor.Enter(FLock);\n  try\n    Inc(FCount);\n  finally\n    System.TMonitor.Exit(FLock);\n  end;\nend;\n\nprocedure TCache.Remove;\nbegin\n  Sy' +
     'stem.TMonitor.Enter(FLock);\n  try\n    Dec(FCount);\n  finally\n    System.TMonitor.Exit(FLock);\n  end;\nend;\n\nprocedure TCache.Reset;\nbegin\n  FCount := 0;\nend;",',
     '      "good": "procedure TCache.Add;\nbegin\n  System.TMonitor.Enter(FLock);\n  try\n    Inc(FCount);\n  finally\n    System.TMonitor.Exit(FLock);\n  end;\nend;\n\nprocedure TCache.Remove;\nbegin\n  S' +
     'ystem.TMonitor.Enter(FLock);\n  try\n    Dec(FCount);\n  finally\n    System.TMonitor.Exit(FLock);\n  end;\nend;\n\nprocedure TCache.Reset;\nbegin\n  System.TMonitor.Enter(FLock);\n  try\n    FCount :' +
     '= 0;\n  finally\n    System.TMonitor.Exit(FLock);\n  end;\nend;",',
+    '      "options": [',
+    '        {',
+    '          "name": "lockPairs",',
+    '          "type": "json",',
+    '          "default": [],',
+    '          "description": "Additional lock pairs as [[\"Lock\", \"Release\"]], e.g. for own lock classes or helper routines."',
+    '        }',
+    '      ],',
     '      "safeFix": false,',
     '      "profiles": [',
     '        "strict"',
