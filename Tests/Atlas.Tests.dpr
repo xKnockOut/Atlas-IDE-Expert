@@ -5292,6 +5292,7 @@ uses
   Editing.ProjectCommands.Tests in 'Application\Features\Editing\Editing.ProjectCommands.Tests.pas',
   Atlas.Common.Dfm.SqlText.Tests in 'Common\Dfm\Atlas.Common.Dfm.SqlText.Tests.pas',
   Atlas.Common.Dfm.Conflicts.Tests in 'Common\Dfm\Atlas.Common.Dfm.Conflicts.Tests.pas',
+  Atlas.Common.Dfm.FormCompare.Tests in 'Common\Dfm\Atlas.Common.Dfm.FormCompare.Tests.pas',
   Atlas.Common.Dfm.DataFieldNames.Tests in 'Common\Dfm\Atlas.Common.Dfm.DataFieldNames.Tests.pas',
   Atlas.Common.Findings.MinimalCase.Tests in 'Common\Findings\Atlas.Common.Findings.MinimalCase.Tests.pas',
   Atlas.Common.Findings.SuppressionPatterns.Tests in 'Common\Findings\Atlas.Common.Findings.SuppressionPatterns.Tests.pas',
