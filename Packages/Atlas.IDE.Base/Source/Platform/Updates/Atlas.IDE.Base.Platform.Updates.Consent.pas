@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Base.Platform.Updates.Consent;
-
-// Rückfrage zur Update-Prüfung beim ersten Start (#495): ein kleines, nicht
-// modales Fenster unten rechts im Hauptfenster wie beim abgesicherten Start
-// (#722), damit der Start der IDE nie wartet. „Ja, prüfen“ und „Nein“
-// schließen das Fenster und führen die Aktion danach aus; Schließen über das
-// Kreuz entscheidet nichts (der Aufrufer fragt beim nächsten Start wieder).
+﻿/// <summary>Rückfrage zur Update-Prüfung beim ersten Start: nicht modales Fenster unten rechts.</summary>
+/// <remarks>
+/// Rückfrage zur Update-Prüfung beim ersten Start (#495): ein kleines, nicht
+/// modales Fenster unten rechts im Hauptfenster wie beim abgesicherten Start
+/// (#722), damit der Start der IDE nie wartet. „Ja, prüfen“ und „Nein“
+/// schließen das Fenster und führen die Aktion danach aus; Schließen über das
+/// Kreuz entscheidet nichts (der Aufrufer fragt beim nächsten Start wieder).</remarks>
+unit Atlas.IDE.Base.Platform.Updates.Consent;
 
 interface
 
@@ -28,19 +29,30 @@ type
     FNo: TButton;
     FOnYes: TProc;
     FOnNo: TProc;
+    /// <summary>Neuer Knopf ACaption auf AParent, der AClick auslöst.</summary>
     function AddButton(AParent: TWinControl; const ACaption: string; AClick: TNotifyEvent): TButton;
+    /// <summary>Knopf „Ja, prüfen“: ruft OnYes.</summary>
     procedure YesClick(Sender: TObject);
+    /// <summary>Knopf „Nein“: ruft OnNo.</summary>
     procedure NoClick(Sender: TObject);
+    /// <summary>Fenster gibt sich beim Schließen frei.</summary>
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
   public
+    /// <summary>Fenster mit Text, Atlas-Symbol und beiden Knöpfen.</summary>
     constructor CreateConsent(AOwner: TComponent);
     /// <summary>Unten rechts in AArea (Bildschirm) zeigen, nicht modal.</summary>
     procedure ShowIn(const AArea: TRect);
+    /// <summary>Text der Frage.</summary>
     property TextLabel: TLabel read FText;
+    /// <summary>Atlas-Symbol.</summary>
     property Symbol: TAtlasSymbolImage read FSymbol;
+    /// <summary>Knopf „Ja, prüfen“.</summary>
     property YesButton: TButton read FYes;
+    /// <summary>Knopf „Nein“.</summary>
     property NoButton: TButton read FNo;
+    /// <summary>Antwort ja.</summary>
     property OnYes: TProc read FOnYes write FOnYes;
+    /// <summary>Antwort nein.</summary>
     property OnNo: TProc read FOnNo write FOnNo;
   end;
 

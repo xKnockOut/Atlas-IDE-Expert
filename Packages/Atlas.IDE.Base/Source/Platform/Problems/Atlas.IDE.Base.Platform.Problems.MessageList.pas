@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Base.Platform.Problems.MessageList;
-
-// Liste der Probleme im Meldungsfenster (#398): eigene Gruppe „Atlas-Probleme“,
-// je Problem eine Zeile mit Datei, Zeile und Spalte (Doppelklick springt hin).
-// Compilermeldungen stehen schon im Reiter „Build“ und fehlen hier. Neu
-// aufgebaut wird nur, wenn sich der Inhalt geändert hat; höchstens MaxEntries
-// Zeilen. Die Gruppe wird nicht nach vorn geholt. Ist die Liste abgeschaltet
-// (Problems oder ProblemsMessageList aus), verschwindet der Reiter ganz.
+﻿/// <summary>Liste der Probleme im Meldungsfenster, eigene Gruppe; Doppelklick springt zur Stelle.</summary>
+/// <remarks>
+/// Liste der Probleme im Meldungsfenster (#398): eigene Gruppe „Atlas-Probleme“,
+/// je Problem eine Zeile mit Datei, Zeile und Spalte (Doppelklick springt hin).
+/// Compilermeldungen stehen schon im Reiter „Build“ und fehlen hier. Neu
+/// aufgebaut wird nur, wenn sich der Inhalt geändert hat; höchstens MaxEntries
+/// Zeilen. Die Gruppe wird nicht nach vorn geholt. Ist die Liste abgeschaltet
+/// (Problems oder ProblemsMessageList aus), verschwindet der Reiter ganz.</remarks>
+unit Atlas.IDE.Base.Platform.Problems.MessageList;
 
 interface
 

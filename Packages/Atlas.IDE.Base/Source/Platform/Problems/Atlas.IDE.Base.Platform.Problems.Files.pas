@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Base.Platform.Problems.Files;
-
-// Projekte und Dateien für die Bereiche des Fensters „Atlas-Prüfung“ (#909,
-// #1843) aus der Open Tools API, dazu die Zeilen ungeöffneter Dateien von der
-// Platte. Projekt = .dpr/.dpk und die .pas-Module des
-// Projekts; Projektgruppe = alle Dateien aller Projekte der Gruppe ohne
-// Doppelte (nicht jeder Befund im Speicher, auch nicht von Units außerhalb
-// der Gruppe). Die Dateien der Gruppe bleiben 2 s im Zwischenspeicher, weil
-// der Takt des Fensters alle 250 ms fragt; ändert sich die Gruppe, gilt der
-// Speicher sofort nicht mehr. Nur im Hauptthread verwenden; DiskStamp und
-// DiskLines laufen im Lader der Zeilen (TAtlasFindingLines) in dessen Thread.
+﻿/// <summary>Projekte und Dateien für die Bereiche des Fensters „Atlas-Prüfung“ aus der Open Tools API.</summary>
+/// <remarks>
+/// Projekte und Dateien für die Bereiche des Fensters „Atlas-Prüfung“ (#909,
+/// #1843) aus der Open Tools API, dazu die Zeilen ungeöffneter Dateien von der
+/// Platte. Projekt = .dpr/.dpk und die .pas-Module des
+/// Projekts; Projektgruppe = alle Dateien aller Projekte der Gruppe ohne
+/// Doppelte (nicht jeder Befund im Speicher, auch nicht von Units außerhalb
+/// der Gruppe). Die Dateien der Gruppe bleiben 2 s im Zwischenspeicher, weil
+/// der Takt des Fensters alle 250 ms fragt; ändert sich die Gruppe, gilt der
+/// Speicher sofort nicht mehr. Nur im Hauptthread verwenden; DiskStamp und
+/// DiskLines laufen im Lader der Zeilen (TAtlasFindingLines) in dessen Thread.</remarks>
+unit Atlas.IDE.Base.Platform.Problems.Files;
 
 interface
 

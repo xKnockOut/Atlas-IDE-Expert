@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Base.Platform.Problems.SummaryBar;
-
-// Leiste mit den Befundzahlen einer Unit oben im Editorfenster (#2571): links „2 Fehler · 7 Warnungen · 12 Hinweise
-// – 9 automatisch behebbar · 31 in der Baseline“, rechts „Alle behebbaren beheben“ und ✕. Die drei Zahlen der Arten
-// sind Knöpfe (Fenster „Atlas-Prüfung“ mit dieser Art), der Rest ist Text. Arten ohne Befunde fehlen, die Zahlen des
-// Servers erst, wenn sie bekannt und nicht null sind. Gezeichnet wie die übrigen Editorleisten (TAtlasEditorBar:
-// Höhe nach DPI, Klick beim Loslassen, Tooltips). Stand und Klicks setzt
-// Atlas.IDE.Base.Platform.Problems.SummaryBarHost.
+﻿/// <summary>Leiste mit den Befundzahlen einer Unit oben im Editorfenster.</summary>
+/// <remarks>
+/// Leiste mit den Befundzahlen einer Unit oben im Editorfenster (#2571): links „2 Fehler · 7 Warnungen · 12 Hinweise
+/// – 9 automatisch behebbar · 31 in der Baseline“, rechts „Alle behebbaren beheben“ und ✕. Die drei Zahlen der Arten
+/// sind Knöpfe (Fenster „Atlas-Prüfung“ mit dieser Art), der Rest ist Text. Arten ohne Befunde fehlen, die Zahlen des
+/// Servers erst, wenn sie bekannt und nicht null sind. Gezeichnet wie die übrigen Editorleisten (TAtlasEditorBar:
+/// Höhe nach DPI, Klick beim Loslassen, Tooltips). Stand und Klicks setzt
+/// Atlas.IDE.Base.Platform.Problems.SummaryBarHost.</remarks>
+unit Atlas.IDE.Base.Platform.Problems.SummaryBar;
 
 interface
 
@@ -41,8 +42,11 @@ type
     FSegments: TArray<TAtlasSummarySegment>;
     FButtons: array[TAtlasSummaryPart] of TRect;
     FOnPart: TProc<TAtlasSummaryPart>;
+    /// <summary>Verteilt Abschnitte und Knöpfe; ohne Fenster holen Resize und Paint das nach.</summary>
     procedure Layout;
+    /// <summary>Index des Abschnitts mit der Zahl für APart oder -1.</summary>
     function SegmentOf(APart: TAtlasSummaryPart): Integer;
+    /// <summary>Zeichnet den Abschnitt ASegment.</summary>
     procedure PaintSegment(const ASegment: TAtlasSummarySegment);
   protected
     function PartAt(AX, AY: Integer): Integer; override;
@@ -52,6 +56,7 @@ type
     procedure Paint; override;
     procedure Resize; override;
   public
+    /// <summary>Zeigt den Stand AView.</summary>
     procedure SetView(const AView: TAtlasUnitSummaryView);
     /// <summary>Stücke des Texts links zu AView, ohne Auslegung.</summary>
     class function SegmentsOf(const AView: TAtlasUnitSummaryView): TArray<TAtlasSummarySegment>; static;
@@ -63,7 +68,9 @@ type
     function PartRect(APart: TAtlasSummaryPart): TRect;
     /// <summary>Wie ein Klick am Punkt (Client): meldet OnPart, wenn dort ein Teil ist.</summary>
     procedure ClickAt(AX, AY: Integer);
+    /// <summary>Gezeigter Stand.</summary>
     property View: TAtlasUnitSummaryView read FView;
+    /// <summary>Klick auf einen Teil der Leiste.</summary>
     property OnPart: TProc<TAtlasSummaryPart> read FOnPart write FOnPart;
   end;
 

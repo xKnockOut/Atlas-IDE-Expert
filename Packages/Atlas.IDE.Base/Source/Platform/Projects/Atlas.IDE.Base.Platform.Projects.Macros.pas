@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Base.Platform.Projects.Macros;
-
-// Werte für $(…) in Such- und Bibliothekspfaden wie die IDE sie kennt (#759): Umgebungsvariablen aus den
-// IDE-Optionen (Registry "Environment Variables" des laufenden Profils), BDS-Ordner der laufenden IDE (BDS,
-// BDSLIB, BDSBIN, BDSINCLUDE), BDSCOMMONDIR, BDSUSERDIR und BDSCatalogRepository der Version, Projekt, Plattform
-// und Konfiguration; zuletzt die Umgebung des Prozesses. Registrierungsschlüssel und Installationsordner der IDE
-// gibt der Aufrufer mit; ohne sie fehlen nur deren Werte.
+﻿/// <summary>Werte für $(…) in Such- und Bibliothekspfaden, wie die IDE sie kennt.</summary>
+/// <remarks>
+/// Werte für $(…) in Such- und Bibliothekspfaden wie die IDE sie kennt (#759): Umgebungsvariablen aus den
+/// IDE-Optionen (Registry "Environment Variables" des laufenden Profils), BDS-Ordner der laufenden IDE (BDS,
+/// BDSLIB, BDSBIN, BDSINCLUDE), BDSCOMMONDIR, BDSUSERDIR und BDSCatalogRepository der Version, Projekt, Plattform
+/// und Konfiguration; zuletzt die Umgebung des Prozesses. Registrierungsschlüssel und Installationsordner der IDE
+/// gibt der Aufrufer mit; ohne sie fehlen nur deren Werte.</remarks>
+unit Atlas.IDE.Base.Platform.Projects.Macros;
 
 interface
 

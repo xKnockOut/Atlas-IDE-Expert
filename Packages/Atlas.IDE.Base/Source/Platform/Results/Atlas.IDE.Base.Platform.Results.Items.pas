@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Base.Platform.Results.Items;
-
-// Listen mit Kennungen im Ergebnisfenster (#1455), zuerst die persönlichen Notizen (#545): je Gruppe (etwa Datei)
-// „Zeile: Titel“, verwaiste Notizen in einer Gruppe am Ende; Doppelklick oder Enter springt, das Kontextmenü
-// bearbeitet oder löscht den Eintrag (Entf löscht ebenfalls). Mit OnOpen führt Doppelklick bzw. Enter eine eigene
-// Aktion aus, etwa die Komponente im Designer wählen (#524).
+﻿/// <summary>Listen mit Kennungen im Ergebnisfenster, etwa persönliche Notizen, mit Bearbeiten und Löschen.</summary>
+/// <remarks>
+/// Listen mit Kennungen im Ergebnisfenster (#1455), zuerst die persönlichen Notizen (#545): je Gruppe (etwa Datei)
+/// „Zeile: Titel“, verwaiste Notizen in einer Gruppe am Ende; Doppelklick oder Enter springt, das Kontextmenü
+/// bearbeitet oder löscht den Eintrag (Entf löscht ebenfalls). Mit OnOpen führt Doppelklick bzw. Enter eine eigene
+/// Aktion aus, etwa die Komponente im Designer wählen (#524).</remarks>
+unit Atlas.IDE.Base.Platform.Results.Items;
 
 interface
 
@@ -25,7 +26,9 @@ type
     FList: TAtlasResultsItemList;
     FEditItem: TMenuItem;
     FDeleteItem: TMenuItem;
+    /// <summary>Menüeintrag: bearbeitet den gewählten Eintrag.</summary>
     procedure EditClick(Sender: TObject);
+    /// <summary>Menüeintrag: löscht den gewählten Eintrag.</summary>
     procedure DeleteClick(Sender: TObject);
   protected
     procedure Reset; override;
@@ -33,6 +36,7 @@ type
     function KeyDown(AKey: Word): Boolean; override;
     function Open(const AData: TAtlasResultsNode): Boolean; override;
   public
+    /// <summary>Teil der Ansicht AView mit den Einträgen des Kontextmenüs.</summary>
     constructor Create(AView: TAtlasResultsView);
     /// <summary>Liste mit Kennungen eines Moduls: je Gruppe ein Knoten, alles aufgeklappt.</summary>
     procedure Show(const AList: TAtlasResultsItemList);
@@ -43,7 +47,9 @@ type
     procedure Release(const AOwner: string);
     /// <summary>Kennung des gewählten Eintrags; '' ohne.</summary>
     function SelectedId: string;
+    /// <summary>Bearbeitet den gewählten Eintrag über OnEdit der Liste.</summary>
     procedure EditSelected;
+    /// <summary>Löscht den gewählten Eintrag über OnDelete der Liste.</summary>
     procedure DeleteSelected;
   end;
 

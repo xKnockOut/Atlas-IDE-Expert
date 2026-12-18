@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Base.Platform.Problems.SummaryBarHost;
-
-// Leiste mit den Befundzahlen der Unit (#2571) über TAtlasEscapeBar, ohne Esc: oben im Code-Editor jedes
-// Editorfensters, solange sie gezeigt wird. Show zeigt bzw. frischt sie auf, Hide entfernt sie. Klicks gehen
-// eingereiht an den Rückruf (der Klick kann die Leiste entfernen, sie steht aber noch in ihrem MouseUp). Die Leiste
-// steht weiter vom Editor entfernt als die kurzlebigen (Weg zum Befund, Rundgang), damit diese direkt am Editor
-// stehen und sie selbst nicht springt, wenn eine von ihnen erscheint oder verschwindet.
+﻿/// <summary>Leiste mit den Befundzahlen der Unit oben im Code-Editor jedes Editorfensters.</summary>
+/// <remarks>
+/// Leiste mit den Befundzahlen der Unit (#2571) über TAtlasEscapeBar, ohne Esc: oben im Code-Editor jedes
+/// Editorfensters, solange sie gezeigt wird. Show zeigt bzw. frischt sie auf, Hide entfernt sie. Klicks gehen
+/// eingereiht an den Rückruf (der Klick kann die Leiste entfernen, sie steht aber noch in ihrem MouseUp). Die Leiste
+/// steht weiter vom Editor entfernt als die kurzlebigen (Weg zum Befund, Rundgang), damit diese direkt am Editor
+/// stehen und sie selbst nicht springt, wenn eine von ihnen erscheint oder verschwindet.</remarks>
+unit Atlas.IDE.Base.Platform.Problems.SummaryBarHost;
 
 interface
 
@@ -25,13 +26,19 @@ type
     FBar: TAtlasEscapeBar;
     FView: TAtlasUnitSummaryView;
     FOnPart: TProc<TAtlasSummaryPart>;
+    /// <summary>Neue Leiste mit Farben und Stand für ein Editorfenster.</summary>
     function CreateBar: TControl;
+    /// <summary>Reicht den Klick auf APart eingereiht an den Rückruf weiter.</summary>
     procedure Clicked(APart: TAtlasSummaryPart);
   public
+    /// <summary>Leiste, noch nicht gezeigt.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Zeigt die Leiste mit AView oder frischt sie auf; Klicks gehen an AOnPart.</summary>
     procedure Show(const AView: TAtlasUnitSummaryView; const AOnPart: TProc<TAtlasSummaryPart>);
+    /// <summary>Entfernt die Leiste und vergisst den Rückruf.</summary>
     procedure Hide;
+    /// <summary>True, solange die Leiste gezeigt wird.</summary>
     function Showing: Boolean;
   end;
 

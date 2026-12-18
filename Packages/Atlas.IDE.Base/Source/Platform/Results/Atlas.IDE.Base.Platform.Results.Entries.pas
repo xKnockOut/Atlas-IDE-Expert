@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Base.Platform.Results.Entries;
-
-// Fundstellen im Ergebnisfenster (#400): nach Unit gruppiert, je Zeile „Zeile: Text“, alle Gruppen aufgeklappt.
-// Verwendungen mit erschlossenen Treffern (#1119) stehen in zwei Abschnitten, „Sicher (n)“ und „Erschlossen (n) ·
-// vor dem Umbenennen prüfen“, darin nach Unit gruppiert; erschlossene Zeilen tragen ≈ und ihren Grund, der Hinweis
-// unter der Maus erklärt ihn. „Nur sichere“ in der Titelzeile blendet die erschlossenen aus.
-// Tragen die Verwendungen eine Zugriffsart (#2994), steht sie hinter der Zeilennummer („12 [write]: …“), und die
-// Umschalter „Lesen (n)“, „Schreiben (n)“, „Aufrufe (n)“ in der Titelzeile blenden die Arten aus; Typverweise und
-// unklare Stellen bleiben immer sichtbar.
+﻿/// <summary>Fundstellen im Ergebnisfenster nach Unit gruppiert, sichere und erschlossene Treffer getrennt.</summary>
+/// <remarks>
+/// Fundstellen im Ergebnisfenster (#400): nach Unit gruppiert, je Zeile „Zeile: Text“, alle Gruppen aufgeklappt.
+/// Verwendungen mit erschlossenen Treffern (#1119) stehen in zwei Abschnitten, „Sicher (n)“ und „Erschlossen (n) ·
+/// vor dem Umbenennen prüfen“, darin nach Unit gruppiert; erschlossene Zeilen tragen ≈ und ihren Grund, der Hinweis
+/// unter der Maus erklärt ihn. „Nur sichere“ in der Titelzeile blendet die erschlossenen aus.
+/// Tragen die Verwendungen eine Zugriffsart (#2994), steht sie hinter der Zeilennummer („12 [write]: …“), und die
+/// Umschalter „Lesen (n)“, „Schreiben (n)“, „Aufrufe (n)“ in der Titelzeile blenden die Arten aus; Typverweise und
+/// unklare Stellen bleiben immer sichtbar.</remarks>
+unit Atlas.IDE.Base.Platform.Results.Entries;
 
 interface
 
@@ -29,14 +30,20 @@ type
     FOnlySure: TCheckBox;
     FAccess: array[TAtlasAccessGroup] of TCheckBox;
     FRated: TRated;
+    /// <summary>Zeigt die bewerteten Fundstellen nach Filter und Zugriffsart.</summary>
     procedure RenderRated;
+    /// <summary>Zeigt die Umschalter der Zugriffsart mit ihren Zahlen, wenn AEntries Zugriffsarten haben.</summary>
     procedure ShowAccess(const AEntries: TArray<TAtlasResultEntry>);
+    /// <summary>Gewählte Zugriffsarten.</summary>
     function ShownAccess: TAtlasAccessGroups;
+    /// <summary>Hängt einen Abschnitt ACaption mit den nach Unit gruppierten AEntries an.</summary>
     procedure AddSection(const ACaption: string; const AEntries: TArray<TAtlasResultEntry>);
+    /// <summary>Filter „Nur sichere“ oder eine Zugriffsart umgeschaltet: neu zeigen.</summary>
     procedure OnlySureClick(Sender: TObject);
   protected
     procedure Reset; override;
   public
+    /// <summary>Teil der Ansicht AView mit dem Filter in der Titelzeile.</summary>
     constructor Create(AView: TAtlasResultsView);
     /// <summary>Fundstellen unter AParent, je Unit eine aufgeklappte Gruppe.</summary>
     procedure AddGroups(AParent: TTreeNode; const AGroups: TArray<TAtlasResultGroup>);

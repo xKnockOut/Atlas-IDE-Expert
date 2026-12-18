@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Base.Platform.Problems.LinePaint;
-
-// Zeichnen einer Editorzeile für TAtlasProblemsPainter (#398): Wellenlinien, Punkte und Durchstreichungen unter
-// den Problemen (PaintMarks) und der Fehlertext am Zeilenende (#509, PaintInline), direkt im DC zwischen SaveDC und
-// RestoreDC. Jede gezeichnete Marke meldet sich zum Ausblenden am Element (#628, Elements); was in .atlas
-// ausgeblendet ist, zeichnet sie nicht. Den Platz hinter dem Zeilenende teilt der Fehlertext mit Inlay-Hints und
-// Blockende-Beschriftungen (TAtlasLineTail). Nur im Hauptthread.
+﻿/// <summary>Zeichnen einer Editorzeile: Wellenlinien unter Problemen und Fehlertext am Zeilenende.</summary>
+/// <remarks>
+/// Zeichnen einer Editorzeile für TAtlasProblemsPainter (#398): Wellenlinien, Punkte und Durchstreichungen unter
+/// den Problemen (PaintMarks) und der Fehlertext am Zeilenende (#509, PaintInline), direkt im DC zwischen SaveDC und
+/// RestoreDC. Jede gezeichnete Marke meldet sich zum Ausblenden am Element (#628, Elements); was in .atlas
+/// ausgeblendet ist, zeichnet sie nicht. Den Platz hinter dem Zeilenende teilt der Fehlertext mit Inlay-Hints und
+/// Blockende-Beschriftungen (TAtlasLineTail). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Platform.Problems.LinePaint;
 
 interface
 
@@ -35,6 +36,7 @@ type
     // Fehlertext am Zeilenende (#509).
     FFont: TAtlasEditorFont;
   public
+    /// <summary>Zeichner mit kursiver Schrift des Editors.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Element AElement an AAnchor in AFileName per .atlas ausgeblendet (#628); False ohne Dienst.

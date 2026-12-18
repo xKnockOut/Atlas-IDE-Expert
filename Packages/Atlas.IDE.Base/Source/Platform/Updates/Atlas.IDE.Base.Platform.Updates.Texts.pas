@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Base.Platform.Updates.Texts;
-
-// Texte der Update-Installation (#1519): Fehlercodes von AtlasUpdate.exe,
-// Stand der Vorbereitung für die Zeile „Version“ (#754, auch „wartet auf
-// Bestätigung zum Bauen“), Gründe, warum das
-// Plugin nicht selbst installiert, und das Ergebnis nach dem Neustart.
+﻿/// <summary>Texte der Update-Installation: Fehlercodes, Stand der Vorbereitung, Gründe und Ergebnis.</summary>
+/// <remarks>
+/// Texte der Update-Installation (#1519): Fehlercodes von AtlasUpdate.exe,
+/// Stand der Vorbereitung für die Zeile „Version“ (#754, auch „wartet auf
+/// Bestätigung zum Bauen“), Gründe, warum das
+/// Plugin nicht selbst installiert, und das Ergebnis nach dem Neustart.</remarks>
+unit Atlas.IDE.Base.Platform.Updates.Texts;
 
 interface
 
@@ -18,6 +19,7 @@ type
     class function ErrorText(const ACode, ADetail: string): string; static;
     /// <summary>Kurzer Stand für die Zeile „Version“; '' ohne Vorbereitung.</summary>
     class function StageText(const AStage: TUpdateStage): string; static;
+    /// <summary>Grund ABlock, warum das Plugin nicht selbst installiert, als Text.</summary>
     class function BlockText(ABlock: TAtlasUpdateBlock): string; static;
     /// <summary>Meldung nach dem Einspielen (eine oder mehrere Zeilen).</summary>
     class function OutcomeText(const AOutcome: TUpdateOutcome): string; static;

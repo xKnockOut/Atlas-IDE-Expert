@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Base.Platform.Undo.Changes;
-
-// Dateiübergreifendes Zurücknehmen von Atlas-Änderungen in der IDE (#721):
-// hält das Änderungsprotokoll (TAtlasUndoJournal) mit dem Ziel der IDE
-// (TargetFactory, Atlas.IDE.Base.Adapters.UndoTarget) und führt die Befehle aus.
-// - Add: TAtlasIdeWorkspaceEdit meldet jede Änderung mehrerer Dateien.
-// - UndoLast/RedoLast: „Letzte Atlas-Änderung zurücknehmen“ (Strg+Alt+Z) und
-//   „… wiederherstellen“ (Strg+Alt+Umschalt+Z) aus Tastatur, Menü und Palette.
-// - ShowList: Liste „Atlas-Änderungen“ im Ergebnisfenster (#400); dort
-//   Unterschied, Zurücknehmen und Wiederherstellen auch älterer Sätze.
-// - Ergebnis und Konflikte als Zeilen in der Meldungsansicht (OnMessage), nie
-//   als Dialog; ins Plugin-Protokoll (OnLog) nur Kennung und Anzahlen.
-// Einstellungen undo.multiFile* (ApplySettings): aus = nichts protokollieren;
-// Sicherung in %LOCALAPPDATA%\Atlas\undo mit Größenbegrenzung; ohne
-// Sicherung werden gesicherte Sätze gelöscht. Nur im Hauptthread.
+﻿/// <summary>Dateiübergreifendes Zurücknehmen von Atlas-Änderungen in der IDE mit dem Änderungsprotokoll.</summary>
+/// <remarks>
+/// Dateiübergreifendes Zurücknehmen von Atlas-Änderungen in der IDE (#721):
+/// hält das Änderungsprotokoll (TAtlasUndoJournal) mit dem Ziel der IDE
+/// (TargetFactory, Atlas.IDE.Base.Adapters.UndoTarget) und führt die Befehle aus.
+/// - Add: TAtlasIdeWorkspaceEdit meldet jede Änderung mehrerer Dateien.
+/// - UndoLast/RedoLast: „Letzte Atlas-Änderung zurücknehmen“ (Strg+Alt+Z) und
+///   „… wiederherstellen“ (Strg+Alt+Umschalt+Z) aus Tastatur, Menü und Palette.
+/// - ShowList: Liste „Atlas-Änderungen“ im Ergebnisfenster (#400); dort
+///   Unterschied, Zurücknehmen und Wiederherstellen auch älterer Sätze.
+/// - Ergebnis und Konflikte als Zeilen in der Meldungsansicht (OnMessage), nie
+///   als Dialog; ins Plugin-Protokoll (OnLog) nur Kennung und Anzahlen.
+/// Einstellungen undo.multiFile* (ApplySettings): aus = nichts protokollieren;
+/// Sicherung in %LOCALAPPDATA%\Atlas\undo mit Größenbegrenzung; ohne
+/// Sicherung werden gesicherte Sätze gelöscht. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Platform.Undo.Changes;
 
 interface
 
@@ -33,8 +34,11 @@ type
     FStoreFactory: TAtlasUndoStoreFactory;
     FTargetFactory: TFunc<IAtlasUndoTarget>;
   private
+    /// <summary>Gibt ALines an das Meldungsziel.</summary>
     class procedure Say(const ALines: TArray<string>); static;
+    /// <summary>Meldet den Bericht AReport.</summary>
     class procedure Report(const AReport: TAtlasUndoReport); static;
+    /// <summary>Frischt die Liste „Atlas-Änderungen“ auf, wenn sie schon zu sehen ist.</summary>
     class procedure Refresh; static;
   public
     /// <summary>Protokoll anlegen, Einstellungen übernehmen und gesicherte Sätze laden.</summary>
@@ -45,9 +49,13 @@ type
     class procedure ApplySettings; static;
     /// <summary>Aktion protokollieren (nur mit laufendem Protokoll); Kennung oder 0.</summary>
     class function Add(const AAction: string; const AFiles: TArray<TAtlasFileChange>): Integer; static;
+    /// <summary>Nimmt den letzten Satz zurück.</summary>
     class procedure UndoLast; static;
+    /// <summary>Stellt den zuletzt zurückgenommenen Satz wieder her.</summary>
     class procedure RedoLast; static;
+    /// <summary>Nimmt den Satz AId zurück.</summary>
     class procedure Undo(AId: Integer); static;
+    /// <summary>Stellt den Satz AId wieder her.</summary>
     class procedure Redo(AId: Integer); static;
     /// <summary>Liste „Atlas-Änderungen“ im Ergebnisfenster.</summary>
     class procedure ShowList; static;
@@ -60,6 +68,7 @@ type
     class function NewTarget: IAtlasUndoTarget; static;
     /// <summary>Datei in den Papierkorb; EInOutError, wenn das nicht geht.</summary>
     class procedure Recycle(const AFileName: string); static;
+    /// <summary>Änderungsprotokoll.</summary>
     class property Journal: TAtlasUndoJournal read FJournal;
     /// <summary>Legt die Sicherung an; setzt die Kompositionswurzel (TAtlasUndoFileStore).</summary>
     class property StoreFactory: TAtlasUndoStoreFactory read FStoreFactory write FStoreFactory;

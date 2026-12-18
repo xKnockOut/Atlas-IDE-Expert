@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Base.Platform.Problems.NewCodeBar;
-
-// Schalter „Nur neu“ in der Leiste des Fensters „Atlas-Prüfung“ (#2374), reine VCL: ein Umschalter (flacher
-// TSpeedButton mit eigener Gruppe, gedrückt = an) und daneben „▾“ mit dem Klappmenü der Basis (Nicht übertragene
-// Änderungen, Abzweig vom Hauptzweig, Letzte N Tage; die gewählte mit Häkchen). Ohne Versionsverwaltung ist der
-// Schalter gesperrt, sein Hinweis nennt den Grund; unter SVN ist im Menü „Abzweig vom Hauptzweig“ gesperrt. Was gilt
-// und warum, entscheidet TAtlasNewCodeSource; hier nur Anzeige und Ereignisse: OnSwitch nach einem Klick auf den
-// Schalter, OnBase mit uncommitted, branch oder days nach einer Wahl im Menü. Beide Knöpfe stehen nebeneinander in
-// einem Feld, damit sie in der fließenden Leiste zusammen umbrechen.
+﻿/// <summary>Schalter „Nur neu“ in der Leiste des Fensters „Atlas-Prüfung“ mit Klappmenü der Basis.</summary>
+/// <remarks>
+/// Schalter „Nur neu“ in der Leiste des Fensters „Atlas-Prüfung“ (#2374), reine VCL: ein Umschalter (flacher
+/// TSpeedButton mit eigener Gruppe, gedrückt = an) und daneben „▾“ mit dem Klappmenü der Basis (Nicht übertragene
+/// Änderungen, Abzweig vom Hauptzweig, Letzte N Tage; die gewählte mit Häkchen). Ohne Versionsverwaltung ist der
+/// Schalter gesperrt, sein Hinweis nennt den Grund; unter SVN ist im Menü „Abzweig vom Hauptzweig“ gesperrt. Was gilt
+/// und warum, entscheidet TAtlasNewCodeSource; hier nur Anzeige und Ereignisse: OnSwitch nach einem Klick auf den
+/// Schalter, OnBase mit uncommitted, branch oder days nach einer Wahl im Menü. Beide Knöpfe stehen nebeneinander in
+/// einem Feld, damit sie in der fließenden Leiste zusammen umbrechen.</remarks>
+unit Atlas.IDE.Base.Platform.Problems.NewCodeBar;
 
 interface
 
@@ -29,8 +30,11 @@ type
     FUpdating: Boolean;
     FOnSwitch: TProc;
     FOnBase: TProc<string>;
+    /// <summary>Umschalter geklickt: ruft OnSwitch.</summary>
     procedure SwitchClick(Sender: TObject);
+    /// <summary>Pfeil geklickt: öffnet das Menü der Basis unter dem Knopf.</summary>
     procedure BaseButtonClick(Sender: TObject);
+    /// <summary>Basis gewählt: reicht sie an OnBase.</summary>
     procedure BaseItemClick(Sender: TObject);
     /// <summary>AValue bei 96 dpi in Pixeln der Anzeige.</summary>
     function Scaled(AValue: Integer): Integer;
@@ -40,8 +44,11 @@ type
     /// <summary>Stand zeigen: AOn gedrückt, ABase mit Häkchen, ADays im Menütext; AReason sperrt den Schalter
     /// (Grund im Hinweis), ABranchReason sperrt die Basis „Abzweig“.</summary>
     procedure ShowState(AOn: Boolean; const ABase: string; ADays: Integer; const AReason, ABranchReason: string);
+    /// <summary>True, wenn der Schalter gedrückt ist.</summary>
     function SwitchedOn: Boolean;
+    /// <summary>Umschalter geklickt.</summary>
     property OnSwitch: TProc read FOnSwitch write FOnSwitch;
+    /// <summary>Basis gewählt, mit ihrer Kennung.</summary>
     property OnBase: TProc<string> read FOnBase write FOnBase;
   end;
 

@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Base.Platform.Problems.FrameMenu;
-
-// Fenster „Atlas-Prüfung“: Kontextmenü der Liste und Aktionen auf markierten Befunden. Gehe zu, Schnellkorrektur,
-// „Alle sicheren Treffer von <Regel> korrigieren …“ (#1352, OnFixAll; nur mit CanFixAll, fix.bulk; bei einer
-// Compilermeldung mit sicherer Korrektur auch ohne, #2631) und „Sichere Korrektur anwenden …“ (#2631, OnFixSafe),
-// „Für diese Zeile unterdrücken“, „Regel einstellen…“, „Regel abschalten“, „Fehlalarm melden …“ (#2604), „Regel
-// erklären“, Kopieren, „Als Auftrag für KI-Assistenten kopieren“ (#2570, OnCopyPrompt, auch mehrere; Text vom
-// Server in die Zwischenablage), Spalten, Sortierung zurücksetzen. Aufbau, Leiste und Tasten stehen in
-// Atlas.IDE.Base.Platform.Problems.Frame.
+﻿/// <summary>Fenster „Atlas-Prüfung“: Kontextmenü der Liste und Aktionen auf den markierten Befunden.</summary>
+/// <remarks>
+/// Fenster „Atlas-Prüfung“: Kontextmenü der Liste und Aktionen auf markierten Befunden. Gehe zu, Schnellkorrektur,
+/// „Alle sicheren Treffer von &lt;Regel&gt; korrigieren …“ (#1352, OnFixAll; nur mit CanFixAll, fix.bulk; bei einer
+/// Compilermeldung mit sicherer Korrektur auch ohne, #2631) und „Sichere Korrektur anwenden …“ (#2631, OnFixSafe),
+/// „Für diese Zeile unterdrücken“, „Regel einstellen…“, „Regel abschalten“, „Fehlalarm melden …“ (#2604), „Regel
+/// erklären“, Kopieren, „Als Auftrag für KI-Assistenten kopieren“ (#2570, OnCopyPrompt, auch mehrere; Text vom
+/// Server in die Zwischenablage), Spalten, Sortierung zurücksetzen. Aufbau, Leiste und Tasten stehen in
+/// Atlas.IDE.Base.Platform.Problems.Frame.</remarks>
+unit Atlas.IDE.Base.Platform.Problems.FrameMenu;
 
 interface
 
@@ -36,26 +37,45 @@ type
     FCopyItem: TMenuItem;
     FPromptItem: TMenuItem;
     FResetSortItem: TMenuItem;
+    /// <summary>Nummern der markierten Zeilen.</summary>
     function SelectedRows: TArray<Integer>;
+    /// <summary>Befund unter dem Cursor; False auf Gruppen- und Trennzeilen.</summary>
     function Current(out AFinding: TAtlasFinding): Boolean;
+    /// <summary>True für Befunde von Regeln; Compilermeldungen lassen sich nicht einstellen oder
+    /// unterdrücken.</summary>
     class function IsRule(const AFinding: TAtlasFinding): Boolean; static;
     /// <summary>Einträge der Regel-Aktionen nach CanRuleActions zeigen und freigeben.</summary>
     procedure ShowRuleActions(ACanSuppress, ARule: Boolean);
+    /// <summary>Menü öffnet sich: Einträge nach dem Befund unter dem Cursor zeigen und freigeben.</summary>
     procedure MenuPopup(Sender: TObject);
+    /// <summary>Gehe zu.</summary>
     procedure OpenClick(Sender: TObject);
+    /// <summary>Schnellkorrektur.</summary>
     procedure FixClick(Sender: TObject);
+    /// <summary>Alle sicheren Treffer der Regel korrigieren.</summary>
     procedure FixAllClick(Sender: TObject);
+    /// <summary>Sichere Korrektur der Compilermeldung anwenden.</summary>
     procedure FixSafeClick(Sender: TObject);
+    /// <summary>Für diese Zeile unterdrücken.</summary>
     procedure SuppressClick(Sender: TObject);
+    /// <summary>Regel einstellen.</summary>
     procedure ConfigureClick(Sender: TObject);
+    /// <summary>Regel abschalten.</summary>
     procedure DisableClick(Sender: TObject);
+    /// <summary>Fehlalarm melden.</summary>
     procedure FalseAlarmClick(Sender: TObject);
+    /// <summary>Regel erklären.</summary>
     procedure ExplainClick(Sender: TObject);
+    /// <summary>Issue zu den markierten Befunden anlegen.</summary>
     procedure IssueClick(Sender: TObject);
+    /// <summary>Markierte Befunde kopieren.</summary>
     procedure CopyClick(Sender: TObject);
+    /// <summary>Prompt zu den markierten Befunden kopieren.</summary>
     procedure PromptClick(Sender: TObject);
+    /// <summary>Eigene Sortierung zurücksetzen.</summary>
     procedure ResetSortClick(Sender: TObject);
   protected
+    /// <summary>Ruft AEvent mit dem Befund unter dem Cursor.</summary>
     procedure Fire(const AEvent: TAtlasFindingEvent);
     /// <summary>Springt zur Zeile AIndex: zum Befund, bei einer Unterzeile (#2569) zu ihrer Stelle, auch in einer
     /// anderen Unit. Nichts bei Gruppen- und Trennzeilen und bei einer Stelle ohne Datei.</summary>
@@ -65,6 +85,7 @@ type
     /// <summary>Kontextmenü der Liste anlegen.</summary>
     procedure BuildMenu;
   public
+    /// <summary>Kopiert die markierten Befunde als Text in die Zwischenablage.</summary>
     procedure CopySelection;
     /// <summary>Markierte Befunde ohne Gruppen- und Trennzeilen, in Anzeigereihenfolge.</summary>
     function SelectedFindings: TArray<TAtlasFinding>;

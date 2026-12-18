@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Base.Platform.Results.Hierarchy;
-
-// Hierarchien im Ergebnisfenster (#400): Aufrufer, Aufrufe, Vorfahren und Nachfahren laden ihre nächste Ebene erst
-// beim Aufklappen über OnExpand. Erschlossene Aufrufer (#1119) tragen ≈ und ihren Grund.
-// Aufrufhierarchien (#1122) lassen sich als Diagramm zeigen: Umschalter „Diagramm“ in der Titelzeile (nur mit
-// DiagramAllowed, also callHierarchy.diagram), darunter eine Leiste mit Richtung (ausgehend oder eingehend, lädt mit
-// denselben Wurzeln neu), „Nur Projekt-Units“, „Einpassen“ und „Als HTML speichern …“; die Ansicht selbst ist
-// TAtlasCallDiagramView, ihre Ebenen kommen über OnExpand wie im Baum.
-// OnExpand antwortet aus dem Hintergrund: Der aufgeklappte Knoten zeigt „…“, bis die Ebene da ist; gibt es keine,
-// verschwindet das Aufklappzeichen.
+﻿/// <summary>Hierarchien im Ergebnisfenster: Ebenen beim Aufklappen nachladen, Aufrufe auch als Diagramm.</summary>
+/// <remarks>
+/// Hierarchien im Ergebnisfenster (#400): Aufrufer, Aufrufe, Vorfahren und Nachfahren laden ihre nächste Ebene erst
+/// beim Aufklappen über OnExpand. Erschlossene Aufrufer (#1119) tragen ≈ und ihren Grund.
+/// Aufrufhierarchien (#1122) lassen sich als Diagramm zeigen: Umschalter „Diagramm“ in der Titelzeile (nur mit
+/// DiagramAllowed, also callHierarchy.diagram), darunter eine Leiste mit Richtung (ausgehend oder eingehend, lädt mit
+/// denselben Wurzeln neu), „Nur Projekt-Units“, „Einpassen“ und „Als HTML speichern …“; die Ansicht selbst ist
+/// TAtlasCallDiagramView, ihre Ebenen kommen über OnExpand wie im Baum.
+/// OnExpand antwortet aus dem Hintergrund: Der aufgeklappte Knoten zeigt „…“, bis die Ebene da ist; gibt es keine,
+/// verschwindet das Aufklappzeichen.</remarks>
+unit Atlas.IDE.Base.Platform.Results.Hierarchy;
 
 interface
 
@@ -45,29 +46,45 @@ type
     FUpdating: Boolean;
     FTitle: string;
     FOnExpand: TAtlasHierarchyExpand;
+    /// <summary>Legt die Leiste des Diagramms an: Richtung, Filter, Einpassen und HTML.</summary>
     procedure CreateBar;
+    /// <summary>Legt die Diagrammansicht an, anfangs verborgen.</summary>
     procedure CreateDiagram;
+    /// <summary>Hängt die Einträge AItems unter AParent; jede Zeile lädt beim Aufklappen nach.</summary>
     procedure AddHierarchy(AParent: TTreeNode; const AItems: TArray<TAtlasHierarchyItem>);
+    /// <summary>Lädt die nächste Ebene von AItem in Richtung ADirection über OnExpand; ohne Ereignis leer.</summary>
     procedure Load(ADirection: TAtlasHierarchyDirection; const AItem: TAtlasHierarchyItem;
       const ADone: TAtlasCallLoaded);
     /// <summary>Ebene zum Knoten mit der Ladekennung ALoadId ist da.</summary>
     procedure Loaded(ALoadId: Integer; const AChildren: TArray<TAtlasHierarchyItem>);
+    /// <summary>True bei Aufrufern oder Aufrufen.</summary>
     function IsCallHierarchy: Boolean;
+    /// <summary>Zeigt Umschalter und Leiste, wenn ein Diagramm möglich ist.</summary>
     procedure UpdateControls;
+    /// <summary>Schreibzugriff: Diagramm erlaubt; ohne Erlaubnis wieder die Liste.</summary>
     procedure SetDiagramAllowed(AValue: Boolean);
+    /// <summary>True, wenn das Diagramm zu sehen ist.</summary>
     function GetShowsDiagram: Boolean;
+    /// <summary>Zeigt das Diagramm oder die Liste, das Diagramm nur, wenn es möglich ist.</summary>
     procedure SetShowsDiagram(AValue: Boolean);
+    /// <summary>Schreibzugriff auf IsProjectFile.</summary>
     procedure SetIsProjectFile(const AValue: TFunc<string, Boolean>);
+    /// <summary>Umschalter Liste oder Diagramm geklickt.</summary>
     procedure ToggleClick(Sender: TObject);
+    /// <summary>Andere Richtung gewählt.</summary>
     procedure DirectionClick(Sender: TObject);
+    /// <summary>Filter „nur Projekt“ umgeschaltet.</summary>
     procedure ProjectOnlyClick(Sender: TObject);
+    /// <summary>Knopf: Diagramm einpassen.</summary>
     procedure FitClick(Sender: TObject);
+    /// <summary>Knopf: Diagramm als HTML speichern.</summary>
     procedure SaveClick(Sender: TObject);
   protected
     procedure Reset; override;
     function Expand(ANode: TTreeNode; const AData: TAtlasResultsNode; var AAllowExpansion: Boolean): Boolean;
       override;
   public
+    /// <summary>Teil der Ansicht AView mit Umschalter, Leiste und Diagramm.</summary>
     constructor Create(AView: TAtlasResultsView);
     /// <summary>Wurzeln einer Hierarchie; die erste Ebene wird gleich geladen.</summary>
     procedure Show(const ATitle: string; ADirection: TAtlasHierarchyDirection;
@@ -86,8 +103,11 @@ type
     /// <summary>Gehört die Datei zu einem Projekt der Gruppe („Nur Projekt-Units“)? nil: alle.</summary>
     // lsp-ignore: write-only-property -- reicht nur an das Diagramm weiter
     property IsProjectFile: TFunc<string, Boolean> write SetIsProjectFile;
+    /// <summary>Gezeigte Richtung.</summary>
     property Direction: TAtlasHierarchyDirection read FDirection;
+    /// <summary>Steuerelemente des Diagramms.</summary>
     property Controls: TAtlasResultsDiagramControls read FControls;
+    /// <summary>Lädt die nächste Ebene eines Eintrags.</summary>
     property OnExpand: TAtlasHierarchyExpand read FOnExpand write FOnExpand;
   end;
 

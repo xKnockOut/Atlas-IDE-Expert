@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Base.Platform.Problems.NewCodeStatus;
-
-// „Nur neuer Code“ im Fenster „Atlas-Prüfung“ (#2374), ohne VCL: Text der Statuszeile („12 neu · 1846 gesamt ·
-// Basis: Abzweig von main“) aus den Zählern der Ansicht (Total und AllAges, TAtlasFindingCounts) und der Antwort von
-// atlas/changedLines (TAtlasChangedAnswer), dazu die Sperren des Schalters: ohne Versionsverwaltung ganz, unter SVN
-// die Basis branch (SVN kennt keinen Abzweig). Fenster, Klappmenü und Statusleiste rufen nur diese Unit.
+﻿/// <summary>„Nur neuer Code“ ohne VCL: Text der Statuszeile aus den Zählern der Ansicht und der Antwort des
+/// Servers.</summary>
+/// <remarks>
+/// „Nur neuer Code“ im Fenster „Atlas-Prüfung“ (#2374), ohne VCL: Text der Statuszeile („12 neu · 1846 gesamt ·
+/// Basis: Abzweig von main“) aus den Zählern der Ansicht (Total und AllAges, TAtlasFindingCounts) und der Antwort von
+/// atlas/changedLines (TAtlasChangedAnswer), dazu die Sperren des Schalters: ohne Versionsverwaltung ganz, unter SVN
+/// die Basis branch (SVN kennt keinen Abzweig). Fenster, Klappmenü und Statusleiste rufen nur diese Unit.</remarks>
+unit Atlas.IDE.Base.Platform.Problems.NewCodeStatus;
 
 interface
 

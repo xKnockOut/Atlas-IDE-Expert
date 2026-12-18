@@ -1,50 +1,51 @@
-﻿unit Atlas.IDE.Base.Platform.StatusBar.Service;
-
-// Atlas-Statusleiste (#1155) in der IDE:
-// - Unter dem Eltern-Steuerelement des Editors jedes Editorfensters (daneben,
-//   nicht darin, DockBottom des Leisten-Hosts: im Designer lag sonst die
-//   Bildlaufleiste der Designfläche darüber) steht eine Leiste
-//   (TAtlasEditorStatusBar), direkt über der Statuszeile der IDE und unter
-//   einer offenen Atlas-Suchleiste (#878) und der Brotkrumenleiste der
-//   Datenbindung; Fenster, die später aufgehen, bekommen sie beim nächsten
-//   Takt.
-// - Ein Zeitgeber (250 ms) setzt den Inhalt: Status aus dem Atlas-Feld
-//   (TAtlasStatusFieldFlow, Text, Zustand, Tooltip), Meldungen dieser Unit aus dem
-//   Speicher der Probleme (TAtlasProblemsController.Current), Live-Prüfung
-//   (problems.live, Checking, LastCheck) und die Methode am Cursor aus der
-//   Gliederung (TAtlasIdeOutlineCache) mit Zeilen und CC aus
-//   atlas.server.metrics (Hook Metrics; die Leiste meldet über WantMetrics,
-//   dass sie Metriken braucht). Die oberste Leiste bekommt alles, die anderen
-//   nur den Status.
-// - Zeigt die Leiste das Element status, hat die Statuszeile kein Atlas-Feld
-//   (TAtlasStatusFieldFlow.Relocated); Klick und Rechtsklick öffnen dort
-//   wie bisher Statusfenster und Schnellschalter, nur über der Leiste.
-//   Doppelklick auf den Status öffnet das Fenster „Atlas-Server“ (#1356,
-//   nur mit server.statusWindow).
-// - Mit eingeschalteten Benachrichtigungen steht immer eine Plakette mit der
-//   Zahl der ungelesenen (auch 0) hinter dem Status (#1234, aus dem
-//   Atlas-Feld, das dann nicht in der Statuszeile steht); Klick öffnet die Liste.
-//   Dahinter stehen die Zusatzfelder des Atlas-Felds (z. B. „interface-Änderung“
-//   der Unit-Beziehungen); ein Klick ruft dort ihren Klick, in der Statuszeile
-//   stehen sie dann nicht. Rechtsklick auf ein Zusatzfeld mit eigenem
-//   Rechtsklick ruft diesen (#1777).
-// - Klick auf einen Zähler springt zum nächsten Befund dieser Art in der
-//   Unit (Umlauf), Doppelklick öffnet „Atlas-Prüfung“ für die Unit, Klick auf
-//   die Live-Prüfung prüft alle Units neu (Hook Recheck, atlas.server.recheck,
-//   #1231), Klick auf die Methode springt zum Methodenkopf. Aktionen laufen
-//   erst nach dem Klick
-//   (die IDE holt den Fokus in den Editor), wie bei der Editorleiste.
-// - Menü „Leiste anpassen“: Elemente ein- und ausblenden
-//   (editor.statusBar.items), „Statusleiste ausblenden“ (editor.statusBar).
-// - Eigene Sicherung TAtlasFeature.StatusBar: Löst sie aus, verschwinden die
-//   Leisten (mit Zeile im Protokoll, den Aufrufer nennt der Bericht der
-//   Sicherung), und das Atlas-Feld kehrt in die Statuszeile zurück.
-// - editor.statusBar aus: Leisten weg, das Atlas-Feld bleibt in der
-//   Statuszeile; Elemente gelten ohne Neustart.
-// - Anlegen je Editorfenster, Wächter, Freigabe nach der Sperre durch die
-//   IDE, Protokoll des Sperrenden und Abbau übernimmt TAtlasEditorBarHost
-//   (#1248), samt Einordnen (DockBottom); hier steht nur der Inhalt.
-// Nur im Hauptthread.
+﻿/// <summary>Atlas-Statusleiste in der IDE: je Editorfenster eine Leiste unter dem Editor.</summary>
+/// <remarks>
+/// Atlas-Statusleiste (#1155) in der IDE:
+/// - Unter dem Eltern-Steuerelement des Editors jedes Editorfensters (daneben,
+///   nicht darin, DockBottom des Leisten-Hosts: im Designer lag sonst die
+///   Bildlaufleiste der Designfläche darüber) steht eine Leiste
+///   (TAtlasEditorStatusBar), direkt über der Statuszeile der IDE und unter
+///   einer offenen Atlas-Suchleiste (#878) und der Brotkrumenleiste der
+///   Datenbindung; Fenster, die später aufgehen, bekommen sie beim nächsten
+///   Takt.
+/// - Ein Zeitgeber (250 ms) setzt den Inhalt: Status aus dem Atlas-Feld
+///   (TAtlasStatusFieldFlow, Text, Zustand, Tooltip), Meldungen dieser Unit aus dem
+///   Speicher der Probleme (TAtlasProblemsController.Current), Live-Prüfung
+///   (problems.live, Checking, LastCheck) und die Methode am Cursor aus der
+///   Gliederung (TAtlasIdeOutlineCache) mit Zeilen und CC aus
+///   atlas.server.metrics (Hook Metrics; die Leiste meldet über WantMetrics,
+///   dass sie Metriken braucht). Die oberste Leiste bekommt alles, die anderen
+///   nur den Status.
+/// - Zeigt die Leiste das Element status, hat die Statuszeile kein Atlas-Feld
+///   (TAtlasStatusFieldFlow.Relocated); Klick und Rechtsklick öffnen dort
+///   wie bisher Statusfenster und Schnellschalter, nur über der Leiste.
+///   Doppelklick auf den Status öffnet das Fenster „Atlas-Server“ (#1356,
+///   nur mit server.statusWindow).
+/// - Mit eingeschalteten Benachrichtigungen steht immer eine Plakette mit der
+///   Zahl der ungelesenen (auch 0) hinter dem Status (#1234, aus dem
+///   Atlas-Feld, das dann nicht in der Statuszeile steht); Klick öffnet die Liste.
+///   Dahinter stehen die Zusatzfelder des Atlas-Felds (z. B. „interface-Änderung“
+///   der Unit-Beziehungen); ein Klick ruft dort ihren Klick, in der Statuszeile
+///   stehen sie dann nicht. Rechtsklick auf ein Zusatzfeld mit eigenem
+///   Rechtsklick ruft diesen (#1777).
+/// - Klick auf einen Zähler springt zum nächsten Befund dieser Art in der
+///   Unit (Umlauf), Doppelklick öffnet „Atlas-Prüfung“ für die Unit, Klick auf
+///   die Live-Prüfung prüft alle Units neu (Hook Recheck, atlas.server.recheck,
+///   #1231), Klick auf die Methode springt zum Methodenkopf. Aktionen laufen
+///   erst nach dem Klick
+///   (die IDE holt den Fokus in den Editor), wie bei der Editorleiste.
+/// - Menü „Leiste anpassen“: Elemente ein- und ausblenden
+///   (editor.statusBar.items), „Statusleiste ausblenden“ (editor.statusBar).
+/// - Eigene Sicherung TAtlasFeature.StatusBar: Löst sie aus, verschwinden die
+///   Leisten (mit Zeile im Protokoll, den Aufrufer nennt der Bericht der
+///   Sicherung), und das Atlas-Feld kehrt in die Statuszeile zurück.
+/// - editor.statusBar aus: Leisten weg, das Atlas-Feld bleibt in der
+///   Statuszeile; Elemente gelten ohne Neustart.
+/// - Anlegen je Editorfenster, Wächter, Freigabe nach der Sperre durch die
+///   IDE, Protokoll des Sperrenden und Abbau übernimmt TAtlasEditorBarHost
+///   (#1248), samt Einordnen (DockBottom); hier steht nur der Inhalt.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Platform.StatusBar.Service;
 
 interface
 
@@ -73,11 +74,16 @@ type
   private class var
     FState: TAtlasEditorBarState;
     FHooks: THooks;
+    /// <summary>Meldet AText im Meldungsfenster.</summary>
     class procedure Say(const AText: string); static;
   public
+    /// <summary>Legt den Zustand an und merkt die Haken AHooks.</summary>
     class procedure Install(const AHooks: THooks); static;
+    /// <summary>Gibt den Zustand frei und vergisst die Haken.</summary>
     class procedure Uninstall; static;
+    /// <summary>Baut die Leisten nach den Einstellungen neu.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Übernimmt das IDE-Thema in die Leisten.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Ist die Leiste eingeschaltet?</summary>
     class function Enabled: Boolean; static;

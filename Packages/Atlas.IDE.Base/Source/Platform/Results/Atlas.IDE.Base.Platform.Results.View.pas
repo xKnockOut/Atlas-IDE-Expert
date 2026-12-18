@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Base.Platform.Results.View;
-
-// Gemeinsame Ansicht des Ergebnisfensters (#400): Titelzeile, Baum, Kontextmenü und die Daten je Knoten. Jede
-// Darstellung (Fundstellen, Hierarchie, Änderungen, Listen mit Kennungen, Weg, Auswirkung, Datenfluss, Issues) ist
-// ein eigener Teil (TAtlasResultsPart), den die Ansicht kennt: Clear setzt alle Teile zurück; Aufklappen, Öffnen,
-// Kontextmenü, Klick und Tasten gehen der Reihe nach an die Teile, bis einer sie übernimmt. Die Teile bauen ihre
-// Steuerelemente selbst in Titelzeile (Header) bzw. Frame (Host); Besitzer ist der Frame.
-// Nachladen beim Aufklappen kommt aus dem Hintergrund: Der Teil merkt sich am Knoten eine Kennung (BeginLoad) und
-// sucht ihn mit NodeOfLoad wieder, wenn die Antwort da ist. Knotenobjekte überdauern das Warten nicht sicher (der
-// Baum legt sie beim Neuanlegen seines Fensters neu an, Clear löscht sie).
+﻿/// <summary>Gemeinsame Ansicht des Ergebnisfensters: Titelzeile, Baum, Kontextmenü und die Daten je Knoten.</summary>
+/// <remarks>
+/// Gemeinsame Ansicht des Ergebnisfensters (#400): Titelzeile, Baum, Kontextmenü und die Daten je Knoten. Jede
+/// Darstellung (Fundstellen, Hierarchie, Änderungen, Listen mit Kennungen, Weg, Auswirkung, Datenfluss, Issues) ist
+/// ein eigener Teil (TAtlasResultsPart), den die Ansicht kennt: Clear setzt alle Teile zurück; Aufklappen, Öffnen,
+/// Kontextmenü, Klick und Tasten gehen der Reihe nach an die Teile, bis einer sie übernimmt. Die Teile bauen ihre
+/// Steuerelemente selbst in Titelzeile (Header) bzw. Frame (Host); Besitzer ist der Frame.
+/// Nachladen beim Aufklappen kommt aus dem Hintergrund: Der Teil merkt sich am Knoten eine Kennung (BeginLoad) und
+/// sucht ihn mit NodeOfLoad wieder, wenn die Antwort da ist. Knotenobjekte überdauern das Warten nicht sicher (der
+/// Baum legt sie beim Neuanlegen seines Fensters neu an, Clear löscht sie).</remarks>
+unit Atlas.IDE.Base.Platform.Results.View;
 
 interface
 
@@ -81,7 +82,9 @@ type
     /// <summary>Taste übernehmen; True, wenn der Teil sie verarbeitet hat.</summary>
     function KeyDown(AKey: Word): Boolean; virtual;
   public
+    /// <summary>Teil der Ansicht AView.</summary>
     constructor Create(AView: TAtlasResultsView);
+    /// <summary>Ansicht, zu der der Teil gehört.</summary>
     property View: TAtlasResultsView read FView;
   end;
 
@@ -103,12 +106,14 @@ type
     FOnOpen: TAtlasResultsOpen;
     FLastLoadId: Integer;
   public
+    /// <summary>Ansicht auf AHost mit Titelzeile AHeader, Titel ATitle, Baum ATree und Kontextmenü AMenu.</summary>
     constructor Create(AHost: TWinControl; AHeader: TPanel; ATitle: TLabel; ATree: TTreeView; AMenu: TPopupMenu);
     destructor Destroy; override;
     /// <summary>Teil anmelden; die Ansicht gibt ihn frei.</summary>
     procedure Add(APart: TAtlasResultsPart);
     /// <summary>Alle Teile zurücksetzen, Baum leeren und den Titel setzen.</summary>
     procedure Clear(const ATitle: string);
+    /// <summary>Neuer Knoten AText unter AParent mit den Daten AData.</summary>
     function AddNode(AParent: TTreeNode; const AText: string; const AData: TAtlasResultsNode): TTreeNode;
     /// <summary>Daten von ANode; ohne Knoten ein Platzhalter.</summary>
     function DataOf(ANode: TTreeNode): TAtlasResultsNode;
@@ -135,20 +140,29 @@ type
     procedure KeyDown(var AKey: Word);
     /// <summary>Hinweis des Knotens unter der Maus zeigen.</summary>
     procedure HintAt(AX, AY: Integer);
+    /// <summary>Fläche, auf der die Teile ihre Steuerelemente anlegen.</summary>
     property Host: TWinControl read FControls.Host;
+    /// <summary>Titelzeile.</summary>
     property Header: TPanel read FControls.Header;
+    /// <summary>Titel.</summary>
     property Title: TLabel read FControls.Title;
+    /// <summary>Baum der Ergebnisse.</summary>
     property Tree: TTreeView read FControls.Tree;
+    /// <summary>Kontextmenü des Baums.</summary>
     property Menu: TPopupMenu read FControls.Menu;
+    /// <summary>Springt zu einer Stelle.</summary>
     property OnOpen: TAtlasResultsOpen read FOnOpen write FOnOpen;
   end;
 
   /// <summary>Steuerelemente der Teile, einheitlich angelegt (Besitzer AOwner, AlignWithMargins).</summary>
   TAtlasResultsControls = record
+    /// <summary>Neues Kästchen ACaption auf AParent.</summary>
     class function Check(AOwner: TComponent; AParent: TWinControl; AAlign: TAlign; AWidth: Integer;
       const ACaption: string; AOnClick: TNotifyEvent): TCheckBox; static;
+    /// <summary>Neuer Knopf ACaption auf AParent.</summary>
     class function Button(AOwner: TComponent; AParent: TWinControl; AAlign: TAlign; AWidth: Integer;
       const ACaption: string; AOnClick: TNotifyEvent): TButton; static;
+    /// <summary>Neues Optionsfeld ACaption auf AParent, ohne Align für fließende Leisten.</summary>
     class function Radio(AOwner: TComponent; AParent: TWinControl; AWidth: Integer; const ACaption: string;
       AOnClick: TNotifyEvent): TRadioButton; static;
     /// <summary>Eintrag am Ende von AMenu.</summary>

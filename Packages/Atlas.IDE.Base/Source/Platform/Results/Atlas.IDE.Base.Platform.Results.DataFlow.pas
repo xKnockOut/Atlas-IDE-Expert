@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Base.Platform.Results.DataFlow;
-
-// Datenfluss (#690) im Ergebnisfenster: je Stelle „Art: Ausdruck · über X   Datei:Zeile: Quelltextzeile“,
-// zusammengefasste Stellen mit ihren Fundorten darunter, dann die Quellen bzw. Ziele (← bzw. →), die beim Aufklappen
-// über OnExpand die nächste Ebene holen, bis zur Tiefengrenze. Konstanten, Stellen außerhalb des Projekts und Zyklen
-// bleiben Blätter. Oben die Filter „Nur Projektcode“ und „Tests ausblenden“ (OnFilter).
-// OnExpand antwortet aus dem Hintergrund: Der Knoten zeigt „…“, bis die Ebene da ist.
+﻿/// <summary>Datenfluss im Ergebnisfenster: Stellen, Fundorte und die Quellen bzw. Ziele zum Aufklappen.</summary>
+/// <remarks>
+/// Datenfluss (#690) im Ergebnisfenster: je Stelle „Art: Ausdruck · über X   Datei:Zeile: Quelltextzeile“,
+/// zusammengefasste Stellen mit ihren Fundorten darunter, dann die Quellen bzw. Ziele (← bzw. →), die beim Aufklappen
+/// über OnExpand die nächste Ebene holen, bis zur Tiefengrenze. Konstanten, Stellen außerhalb des Projekts und Zyklen
+/// bleiben Blätter. Oben die Filter „Nur Projektcode“ und „Tests ausblenden“ (OnFilter).
+/// OnExpand antwortet aus dem Hintergrund: Der Knoten zeigt „…“, bis die Ebene da ist.</remarks>
+unit Atlas.IDE.Base.Platform.Results.DataFlow;
 
 interface
 
@@ -44,10 +45,13 @@ type
     FDirection: TAtlasDataFlowDirection;
     FMaxDepth: Integer;
     FSettingFilter: Boolean;
+    /// <summary>Hängt die Knoten ANodes der Ebene ALevel unter AParent.</summary>
     procedure AddNodes(AParent: TTreeNode; const ANodes: TArray<TAtlasDataFlowNode>; ALevel: Integer;
       const APath: TArray<string>);
+    /// <summary>Hängt das Kind AChild der Ebene ALevel unter AParent: eine Stelle oder eine weitere Ebene.</summary>
     procedure AddChild(AParent: TTreeNode; const AChild: TAtlasDataFlowChild; ALevel: Integer;
       const APath: TArray<string>);
+    /// <summary>Filter geklickt: reicht „nur Projekt“ und „ohne Tests“ an OnFilter.</summary>
     procedure FilterClick(Sender: TObject);
     /// <summary>Ebene zum Knoten mit ALoadId ist da; ALevel und APath wie beim Aufklappen.</summary>
     procedure Loaded(ALoadId, ALevel: Integer; const APath: TArray<string>; const AFlow: TAtlasDataFlowResult);
@@ -56,15 +60,20 @@ type
     function Expand(ANode: TTreeNode; const AData: TAtlasResultsNode; var AAllowExpansion: Boolean): Boolean;
       override;
   public
+    /// <summary>Teil der Ansicht AView mit der Leiste der Filter.</summary>
     constructor Create(AView: TAtlasResultsView);
     /// <summary>Erste Ebene; AMaxDepth = navigation.dataFlow.maxDepth, die Filter wie angefragt.</summary>
     procedure Show(const ATitle: string; ADirection: TAtlasDataFlowDirection; const AResult: TAtlasDataFlowResult;
       AMaxDepth: Integer; AOnlyProject, AExcludeTests: Boolean);
     /// <summary>Zeigt gerade einen Datenfluss.</summary>
     property Shows: Boolean read FShows;
+    /// <summary>Haken, der nur Stellen im Projekt zeigt.</summary>
     property OnlyProjectCheck: TCheckBox read FParts.OnlyProject;
+    /// <summary>Haken, der Tests ausschließt.</summary>
     property ExcludeTestsCheck: TCheckBox read FParts.ExcludeTests;
+    /// <summary>Holt die nächste Ebene eines Knotens.</summary>
     property OnExpand: TAtlasDataFlowExpand read FHandlers.OnExpand write FHandlers.OnExpand;
+    /// <summary>Filter geändert.</summary>
     property OnFilter: TAtlasDataFlowFilter read FHandlers.OnFilter write FHandlers.OnFilter;
   end;
 

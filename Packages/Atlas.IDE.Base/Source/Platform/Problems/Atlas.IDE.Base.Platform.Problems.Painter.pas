@@ -1,41 +1,42 @@
-﻿unit Atlas.IDE.Base.Platform.Problems.Painter;
-
-// Unterstreicht Probleme im Editor (#398): nach dem Zeichnen jeder Zeile
-// (PaintLine, plsEndPaint) eine Wellenlinie unter dem Bereich jedes Problems,
-// Farbe nach Schweregrad (Fehler, Warnung, Info), Hinweise gepunktet; blasse
-// Probleme (Text seither geändert) in abgeschwächter Farbe. Gezeichnet wird
-// nur, wenn die Zeile im Editor der Zeile im Speicher entspricht.
-// Direkt im DC zwischen SaveDC und RestoreDC (siehe Klammerfarben, #514).
-// Ausblenden am Element (#628): Befunde mit Regel bekommen einen
-// Unterdrückungskommentar (dann meldet der Server sie nicht mehr), andere
-// (Compiler) einen Eintrag in .atlas je Codezeile oder Datei; jede gezeichnete
-// Unterstreichung meldet sich mit Regel bei TAtlasIdeElements.
-// Fehlertext am Zeilenende (#509, editor.inlineDiagnostics): hinter dem
-// letzten Zeichen der Text der schwersten Diagnose, die in der Zeile beginnt,
-// gekürzt und mit „(+n)“ für weitere, in ihrer Farbe gedimmt zum Hintergrund
-// des Editors; ein Testfehlschlag an der Assert-Zeile kurz und grau (#1771).
-// Den Platz hinter dem Zeilenende teilt er mit Inlay-Hints und
-// Blockende-Beschriftungen (TAtlasLineTail). In der Cursorzeile erscheint der
-// Text erst eine Sekunde nach dem letzten Tastendruck; ein Zeitgeber zeichnet
-// danach neu.
-// Marken folgen ihrer Zeile sofort (#1818, editor.trackLines): Die Zeilen der
-// Befunde verfolgt die IDE (TAtlasIdeLineTracker, Kanal Befunde); gezeichnet
-// wird in Editorzeile X, was zur Quellzeile gehört, die jetzt dort steht. Eine
-// gelöschte Zeile trägt keine Marke mehr. Der nächste Stand des Speichers
-// (Tipp-Pause, Serverantwort) meldet die Zeilen neu an, vorsorglich nicht beim
-// Zeichnen (eine von drei Vorkehrungen, siehe Atlas.ToolsApi.EditorLines.Tracker):
-// Das Anmelden ändert die Zeilentabelle des Editors, und das Zeichnen kommt
-// auch mitten aus anderen Vorgängen (WM_PRINTCLIENT beim Hover). Der Zeichner
-// merkt sich die Dateien (auch aus weiteren Editorfenstern) und meldet über
-// einen eigenen Zeitgeber danach je Datei an; bis dahin gilt jede Zeile als sie
-// selbst. Scheitert das Anmelden, bleibt der Stand ohne Verfolgung, bis der
-// nächste kommt: Derselbe Fehler wiederholt sich nicht bei jedem Zeichnen.
-// Beim Debuggen ausgeblendet (#2962, problems.hideWhileDebugging): Hidden setzt
-// der Controller, solange ein Programm im Debugger läuft; dann zeichnet der
-// Zeichner nichts, damit Debug-Werte am Zeilenende und unter den Bezeichnern
-// frei bleiben.
-// Weg zu einem Datenflussbefund (#2574): Zeigt der Editor einen Weg (TAtlasIdePathTrace), zeichnet der Zeichner
-// nach dem Fehlertext die Marken seiner Schritte in der Zeile (TAtlasPathPaint), auch in Zeilen ohne Befund.
+﻿/// <summary>Unterstreicht Probleme im Editor mit Wellenlinien, Farbe nach Schweregrad.</summary>
+/// <remarks>
+/// Unterstreicht Probleme im Editor (#398): nach dem Zeichnen jeder Zeile
+/// (PaintLine, plsEndPaint) eine Wellenlinie unter dem Bereich jedes Problems,
+/// Farbe nach Schweregrad (Fehler, Warnung, Info), Hinweise gepunktet; blasse
+/// Probleme (Text seither geändert) in abgeschwächter Farbe. Gezeichnet wird
+/// nur, wenn die Zeile im Editor der Zeile im Speicher entspricht.
+/// Direkt im DC zwischen SaveDC und RestoreDC (siehe Klammerfarben, #514).
+/// Ausblenden am Element (#628): Befunde mit Regel bekommen einen
+/// Unterdrückungskommentar (dann meldet der Server sie nicht mehr), andere
+/// (Compiler) einen Eintrag in .atlas je Codezeile oder Datei; jede gezeichnete
+/// Unterstreichung meldet sich mit Regel bei TAtlasIdeElements.
+/// Fehlertext am Zeilenende (#509, editor.inlineDiagnostics): hinter dem
+/// letzten Zeichen der Text der schwersten Diagnose, die in der Zeile beginnt,
+/// gekürzt und mit „(+n)“ für weitere, in ihrer Farbe gedimmt zum Hintergrund
+/// des Editors; ein Testfehlschlag an der Assert-Zeile kurz und grau (#1771).
+/// Den Platz hinter dem Zeilenende teilt er mit Inlay-Hints und
+/// Blockende-Beschriftungen (TAtlasLineTail). In der Cursorzeile erscheint der
+/// Text erst eine Sekunde nach dem letzten Tastendruck; ein Zeitgeber zeichnet
+/// danach neu.
+/// Marken folgen ihrer Zeile sofort (#1818, editor.trackLines): Die Zeilen der
+/// Befunde verfolgt die IDE (TAtlasIdeLineTracker, Kanal Befunde); gezeichnet
+/// wird in Editorzeile X, was zur Quellzeile gehört, die jetzt dort steht. Eine
+/// gelöschte Zeile trägt keine Marke mehr. Der nächste Stand des Speichers
+/// (Tipp-Pause, Serverantwort) meldet die Zeilen neu an, vorsorglich nicht beim
+/// Zeichnen (eine von drei Vorkehrungen, siehe Atlas.ToolsApi.EditorLines.Tracker):
+/// Das Anmelden ändert die Zeilentabelle des Editors, und das Zeichnen kommt
+/// auch mitten aus anderen Vorgängen (WM_PRINTCLIENT beim Hover). Der Zeichner
+/// merkt sich die Dateien (auch aus weiteren Editorfenstern) und meldet über
+/// einen eigenen Zeitgeber danach je Datei an; bis dahin gilt jede Zeile als sie
+/// selbst. Scheitert das Anmelden, bleibt der Stand ohne Verfolgung, bis der
+/// nächste kommt: Derselbe Fehler wiederholt sich nicht bei jedem Zeichnen.
+/// Beim Debuggen ausgeblendet (#2962, problems.hideWhileDebugging): Hidden setzt
+/// der Controller, solange ein Programm im Debugger läuft; dann zeichnet der
+/// Zeichner nichts, damit Debug-Werte am Zeilenende und unter den Bezeichnern
+/// frei bleiben.
+/// Weg zu einem Datenflussbefund (#2574): Zeigt der Editor einen Weg (TAtlasIdePathTrace), zeichnet der Zeichner
+/// nach dem Fehlertext die Marken seiner Schritte in der Zeile (TAtlasPathPaint), auch in Zeilen ohne Befund.</remarks>
+unit Atlas.IDE.Base.Platform.Problems.Painter;
 
 interface
 
@@ -81,6 +82,7 @@ type
     FHidden: Boolean;
     /// <summary>Merkt Tastendrücke in der Cursorzeile; True, solange die Pause nicht um ist.</summary>
     function Typing(const AFileName: string; ALine: Integer; const AText: string): Boolean;
+    /// <summary>Zeitgeber abgelaufen: Editor neu zeichnen lassen.</summary>
     procedure TimerTick(Sender: TObject);
     /// <summary>Zeilen jeder vorgemerkten Datei verfolgen, die noch offen ist.</summary>
     procedure FollowTick(Sender: TObject);
@@ -96,6 +98,8 @@ type
     /// <summary>Marken, Fehlertext und Marken des Wegs der Zeile ALine des geprüften Stands.</summary>
     procedure PaintStored(const ARect: TRect; const AContext: INTACodeEditorPaintContext; ALine: Integer;
       const AProblems: TArray<TAtlasProblem>; const AMarks: TArray<TAtlasPathMark>);
+    /// <summary>Zeichnet nach der Zeile die Marken der Probleme; nicht beim Debuggen oder wenn die Sicherung
+    /// abschaltet.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
   public

@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Base.Platform.Results.SymbolPath;
-
-// Weg zwischen Symbolen (#1117) im Ergebnisfenster: statt des Baums eine gezeichnete Kette
-// (TAtlasSymbolPathChain) mit Statuszeile; „In Architekturkarte zeigen“ meldet die Units des ersten Wegs über
-// OnShowRoute.
+﻿/// <summary>Weg zwischen Symbolen im Ergebnisfenster: gezeichnete Kette mit Statuszeile statt des Baums.</summary>
+/// <remarks>
+/// Weg zwischen Symbolen (#1117) im Ergebnisfenster: statt des Baums eine gezeichnete Kette
+/// (TAtlasSymbolPathChain) mit Statuszeile; „In Architekturkarte zeigen“ meldet die Units des ersten Wegs über
+/// OnShowRoute.</remarks>
+unit Atlas.IDE.Base.Platform.Results.SymbolPath;
 
 interface
 
@@ -32,13 +33,18 @@ type
     FParts: TParts;
     FShows: Boolean;
     FOnShowRoute: TAtlasShowRoute;
+    /// <summary>Legt die Rollfläche mit der Kette an.</summary>
     procedure CreateChain;
+    /// <summary>Zeigt die Kette statt des Baums oder umgekehrt.</summary>
     procedure ShowPanel(AVisible: Boolean);
+    /// <summary>Knopf: meldet die Units des ersten Wegs an OnShowRoute.</summary>
     procedure MapClick(Sender: TObject);
+    /// <summary>Rollfläche geändert: Kette auf die Breite ziehen.</summary>
     procedure BoxResize(Sender: TObject);
   protected
     procedure Reset; override;
   public
+    /// <summary>Teil der Ansicht AView, anfangs verborgen.</summary>
     constructor Create(AView: TAtlasResultsView);
     /// <summary>Weg als Kette; AMapAvailable: Knopf „In Architekturkarte zeigen“ anbieten (Architekturübersicht an
     /// und ein Weg gefunden).</summary>
@@ -47,9 +53,13 @@ type
     procedure ShowText(const ATitle, AText: string);
     /// <summary>Zeigt gerade einen Weg zwischen Symbolen.</summary>
     property Shows: Boolean read FShows;
+    /// <summary>Gezeichnete Kette.</summary>
     property Chain: TAtlasSymbolPathChain read FParts.Chain;
+    /// <summary>Statuszeile.</summary>
     property Status: TLabel read FParts.Status;
+    /// <summary>Knopf „In Architekturkarte zeigen“.</summary>
     property MapButton: TButton read FParts.Map;
+    /// <summary>Zeigt die Units eines Wegs in der Architekturkarte.</summary>
     property OnShowRoute: TAtlasShowRoute read FOnShowRoute write FOnShowRoute;
   end;
 

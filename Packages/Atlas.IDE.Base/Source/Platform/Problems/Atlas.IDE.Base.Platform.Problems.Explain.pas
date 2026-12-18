@@ -1,29 +1,30 @@
-﻿unit Atlas.IDE.Base.Platform.Problems.Explain;
-
-// „Regel erklären“ (#909): Katalogtext einer Prüfregel aus dem Fenster
-// „Atlas-Prüfung“. Oben Name und Kennung, bei experimentellen Regeln die
-// Marke „Experimentell“ (#834), darunter die Beschreibung und die Beispiele
-// falsch und richtig in Festbreitenschrift. Esc oder „Schließen“ schließt.
-// Compilermeldungen (#54): Titel „Meldung E2003“, nach der Beschreibung die
-// typische Ursache, unten links „Im DocWiki öffnen“.
-// Aufbau:
-// - Die Knöpfe stehen in einer eigenen Leiste am unteren Rand (alBottom, Knöpfe
-//   alLeft/alRight); der Text kann sie nicht überdecken.
-// - Der Inhalt liegt in einer Rollfläche (alClient, nur senkrecht rollbar). Ihre
-//   Elemente stapeln mit alTop; jedes bekommt vor Align und Parent eine Oberkante
-//   unter dem bisher untersten, sonst ordnet die VCL gleiche Oberkanten beliebig
-//   (die Überschrift „Richtig:“ fehlte).
-// - Texte brechen über TAtlasWrapLabel bei jeder Breite neu um; ein TLabel
-//   behielte die Höhe der Anfangsbreite und liefe unten aus dem Fenster.
-// - Die Beispiele sind so hoch wie ihre Zeilen und rollen nur waagrecht, wenn
-//   die längste Zeile nicht passt. Breite, DPI-Wechsel und Ziehen rechnen das
-//   in ContentResize neu.
-// - Die Anfangsgröße folgt dem Inhalt: breiter für lange Codezeilen, so hoch
-//   wie der Text, höchstens ein Anteil des Arbeitsbereichs des Monitors.
-// Erklären an der Stelle (#2618): Mit Angaben zur Stelle (TAtlasRuleExplanation.HasLocation) steht über der
-// allgemeinen Erklärung „Wahrscheinlich hier“ (Datei, Zeile, Codezeile, Falle mit Korrektur), die sichere Korrektur
-// mit „Korrigieren …“, „Weitere Ursachen“ und je Atlas-Regel, die die Meldung schon beim Tippen bringt, „Zur Regel“.
-// Reine VCL; den Katalog, das Öffnen von Links, die Korrektur und den Sprung zur Regel liefert der Aufrufer.
+﻿/// <summary>„Regel erklären“: Katalogtext einer Prüfregel mit Beschreibung und Beispielen falsch und richtig.</summary>
+/// <remarks>
+/// „Regel erklären“ (#909): Katalogtext einer Prüfregel aus dem Fenster
+/// „Atlas-Prüfung“. Oben Name und Kennung, bei experimentellen Regeln die
+/// Marke „Experimentell“ (#834), darunter die Beschreibung und die Beispiele
+/// falsch und richtig in Festbreitenschrift. Esc oder „Schließen“ schließt.
+/// Compilermeldungen (#54): Titel „Meldung E2003“, nach der Beschreibung die
+/// typische Ursache, unten links „Im DocWiki öffnen“.
+/// Aufbau:
+/// - Die Knöpfe stehen in einer eigenen Leiste am unteren Rand (alBottom, Knöpfe
+///   alLeft/alRight); der Text kann sie nicht überdecken.
+/// - Der Inhalt liegt in einer Rollfläche (alClient, nur senkrecht rollbar). Ihre
+///   Elemente stapeln mit alTop; jedes bekommt vor Align und Parent eine Oberkante
+///   unter dem bisher untersten, sonst ordnet die VCL gleiche Oberkanten beliebig
+///   (die Überschrift „Richtig:“ fehlte).
+/// - Texte brechen über TAtlasWrapLabel bei jeder Breite neu um; ein TLabel
+///   behielte die Höhe der Anfangsbreite und liefe unten aus dem Fenster.
+/// - Die Beispiele sind so hoch wie ihre Zeilen und rollen nur waagrecht, wenn
+///   die längste Zeile nicht passt. Breite, DPI-Wechsel und Ziehen rechnen das
+///   in ContentResize neu.
+/// - Die Anfangsgröße folgt dem Inhalt: breiter für lange Codezeilen, so hoch
+///   wie der Text, höchstens ein Anteil des Arbeitsbereichs des Monitors.
+/// Erklären an der Stelle (#2618): Mit Angaben zur Stelle (TAtlasRuleExplanation.HasLocation) steht über der
+/// allgemeinen Erklärung „Wahrscheinlich hier“ (Datei, Zeile, Codezeile, Falle mit Korrektur), die sichere Korrektur
+/// mit „Korrigieren …“, „Weitere Ursachen“ und je Atlas-Regel, die die Meldung schon beim Tippen bringt, „Zur Regel“.
+/// Reine VCL; den Katalog, das Öffnen von Links, die Korrektur und den Sprung zur Regel liefert der Aufrufer.</remarks>
+unit Atlas.IDE.Base.Platform.Problems.Explain;
 
 interface
 
@@ -63,11 +64,17 @@ type
     function AddButtonRow(const ACaption: string; AClick: TNotifyEvent): TButton;
     /// <summary>Eine Falle: Titel, Grund und Korrektur.</summary>
     procedure AddTrap(const ATrap: TAtlasExplainTrap);
+    /// <summary>Fügt die weiteren markierten Ursachen aus AExplanation hinzu.</summary>
     procedure AddOtherCauses(const AExplanation: TAtlasRuleExplanation);
+    /// <summary>Fügt je Regel aus AExplanation einen Text und einen Knopf zur Regel hinzu.</summary>
     procedure AddRules(const AExplanation: TAtlasRuleExplanation);
+    /// <summary>Knopf „Korrigieren …“: ruft OnFix und schließt den Dialog, denn die Erklärung ist danach
+    /// veraltet.</summary>
     procedure FixClick(Sender: TObject);
+    /// <summary>Knopf „Zur Regel“: reicht die Kennung der Regel an OnOpenRule.</summary>
     procedure RuleClick(Sender: TObject);
   public
+    /// <summary>Abschnitte zur Stelle für den Dialog ADialog.</summary>
     constructor CreateFor(ADialog: TAtlasRuleExplainDialog);
     /// <summary>Abschnitte anlegen, nur mit Angaben zur Stelle.</summary>
     procedure Build(const AExplanation: TAtlasRuleExplanation);
@@ -108,7 +115,9 @@ type
     /// <summary>Leiste am unteren Rand: „Schließen“ rechts, „Im DocWiki öffnen“ links (#54, nur mit AUrl); die
     /// Adresse hält der Knopf im Hint.</summary>
     procedure AddButtonBar(const AUrl: string);
+    /// <summary>Knopf „Im DocWiki öffnen“: öffnet den Link über OpenUrl.</summary>
     procedure DocWikiClick(Sender: TObject);
+    /// <summary>Größe der Rollfläche geändert: passt die Höhe der Beispiele an die Breite an.</summary>
     procedure ContentResize(Sender: TObject);
     /// <summary>Anfangsgröße nach dem Inhalt, begrenzt auf den Arbeitsbereich; kleinste Größe festlegen.</summary>
     procedure FitToContent;
@@ -118,6 +127,7 @@ type
     /// <summary>Mausrad über dem ganzen Fenster rollt den Inhalt, auch wenn ein Knopf den Fokus hat.</summary>
     function DoMouseWheel(Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint): Boolean; override;
   public
+    /// <summary>Dialog zur Erklärung AExplanation.</summary>
     constructor CreateDialog(AOwner: TComponent; const AExplanation: TAtlasRuleExplanation);
     /// <summary>Beschriftung unter dem bisher Untersten der Rollfläche; bricht mit der Breite um.</summary>
     function AddText(const ACaption: string): TLabel;
@@ -129,8 +139,11 @@ type
     /// (#2618); nil = ohne Knopf.</summary>
     class procedure Execute(const AExplanation: TAtlasRuleExplanation; const AOpenUrl: TProc<string>;
       const AOnFix: TProc; const AOnOpenRule: TProc<string>); overload; static;
+    /// <summary>Name und Kennung der Regel.</summary>
     property TitleLabel: TLabel read FTitle;
+    /// <summary>Marke für experimentelle Regeln.</summary>
     property MarkLabel: TLabel read FMark;
+    /// <summary>Beschreibung der Regel.</summary>
     property DescriptionLabel: TLabel read FDescription;
     /// <summary>Typische Ursache einer Compilermeldung (#54); nil ohne.</summary>
     property CauseLabel: TLabel read FCause;
@@ -144,9 +157,13 @@ type
     property Content: TScrollBox read FContent;
     /// <summary>Leiste mit „Schließen“ (und „Im DocWiki öffnen“) am unteren Rand.</summary>
     property ButtonBar: TPanel read FButtons;
+    /// <summary>Überschrift des falschen Beispiels.</summary>
     property BadHeading: TLabel read FBadHeading;
+    /// <summary>Falsches Beispiel in Festbreitenschrift.</summary>
     property BadMemo: TMemo read FBad;
+    /// <summary>Überschrift des richtigen Beispiels.</summary>
     property GoodHeading: TLabel read FGoodHeading;
+    /// <summary>Richtiges Beispiel in Festbreitenschrift.</summary>
     property GoodMemo: TMemo read FGood;
   end;
 

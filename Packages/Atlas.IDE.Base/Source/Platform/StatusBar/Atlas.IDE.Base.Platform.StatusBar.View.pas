@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Base.Platform.StatusBar.View;
-
-// Inhalt der Atlas-Statusleiste (#1155) für eine Editoransicht, wie ihn TAtlasIdeStatusBar je Takt setzt:
-// - Status aus dem Atlas-Feld (Text, Zustand, Tooltip) samt Plakette der Benachrichtigungen (#1234) und den
-//   Zusatzfeldern der Module (z. B. „interface-Änderung“ der Unit-Beziehungen), die dann nicht in der Statuszeile
-//   stehen.
-// - Zähler der Befunde der Unit aus dem Speicher der Probleme; mit „Nur neu“ (#2374) nur die Befunde in geänderten
-//   Zeilen, erkennbar am Augensymbol vor den Zählern.
-// - Live-Prüfung: Stand, Ruhe beim Debuggen (#1241), Lauf der Projektprüfung des Servers (#1247) oder bei
-//   älteren Servern Fortschritt aus den Befunden (#1232).
-// - Methode am Cursor aus der Gliederung mit Zeilen und CC aus atlas.server.metrics.
-// Nur im Hauptthread.
+﻿/// <summary>Inhalt der Atlas-Statusleiste für eine Editoransicht, je Takt gesetzt.</summary>
+/// <remarks>
+/// Inhalt der Atlas-Statusleiste (#1155) für eine Editoransicht, wie ihn TAtlasIdeStatusBar je Takt setzt:
+/// - Status aus dem Atlas-Feld (Text, Zustand, Tooltip) samt Plakette der Benachrichtigungen (#1234) und den
+///   Zusatzfeldern der Module (z. B. „interface-Änderung“ der Unit-Beziehungen), die dann nicht in der Statuszeile
+///   stehen.
+/// - Zähler der Befunde der Unit aus dem Speicher der Probleme; mit „Nur neu“ (#2374) nur die Befunde in geänderten
+///   Zeilen, erkennbar am Augensymbol vor den Zählern.
+/// - Live-Prüfung: Stand, Ruhe beim Debuggen (#1241), Lauf der Projektprüfung des Servers (#1247) oder bei
+///   älteren Servern Fortschritt aus den Befunden (#1232).
+/// - Methode am Cursor aus der Gliederung mit Zeilen und CC aus atlas.server.metrics.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Platform.StatusBar.View;
 
 interface
 

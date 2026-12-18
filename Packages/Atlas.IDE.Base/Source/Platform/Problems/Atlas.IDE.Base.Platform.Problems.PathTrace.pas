@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Base.Platform.Problems.PathTrace;
-
-// Weg zu einem Datenflussbefund im Editor (#2574): Steht die Schreibmarke auf einem Befund mit Weg oder wählt
-// „Pfad zeigen“ im Hover ihn, zeigt der Editor die Schritte als Marken ①②③ (TAtlasPathPaint, im Zeichner der
-// Befunde) und oben im Editorfenster die Leiste „◀ Schritt n von m ▶ ✕“ (TAtlasIdePathBar): ◀ und ▶ springen zu
-// den Zeilen der Schritte, ✕ und Esc blenden den Weg aus. Was wann erscheint, entscheidet TAtlasPathTrace
-// (Atlas.Plugin.Problems.PathTrace, ohne IDE testbar); hier laufen der Takt (Follow, vom Takt des Controllers
-// gerufen), die Leiste und die Sprünge. Mit problems.findingPath aus erscheint nichts. Nur im Hauptthread.
+﻿/// <summary>Weg zu einem Datenflussbefund im Editor: Marken der Schritte und Leiste oben im Editorfenster.</summary>
+/// <remarks>
+/// Weg zu einem Datenflussbefund im Editor (#2574): Steht die Schreibmarke auf einem Befund mit Weg oder wählt
+/// „Pfad zeigen“ im Hover ihn, zeigt der Editor die Schritte als Marken ①②③ (TAtlasPathPaint, im Zeichner der
+/// Befunde) und oben im Editorfenster die Leiste „◀ Schritt n von m ▶ ✕“ (TAtlasIdePathBar): ◀ und ▶ springen zu
+/// den Zeilen der Schritte, ✕ und Esc blenden den Weg aus. Was wann erscheint, entscheidet TAtlasPathTrace
+/// (Atlas.Plugin.Problems.PathTrace, ohne IDE testbar); hier laufen der Takt (Follow, vom Takt des Controllers
+/// gerufen), die Leiste und die Sprünge. Mit problems.findingPath aus erscheint nichts. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Platform.Problems.PathTrace;
 
 interface
 

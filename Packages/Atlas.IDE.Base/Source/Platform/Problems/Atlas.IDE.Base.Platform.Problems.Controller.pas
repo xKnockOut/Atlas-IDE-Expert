@@ -1,32 +1,33 @@
-﻿unit Atlas.IDE.Base.Platform.Problems.Controller;
-
-// Probleme im Editor (#398, Rest von #528/#548): Takt und Anzeige der
-// Diagnosen des Servers. Was wann geholt und wie eingeordnet wird, entscheidet
-// TAtlasProblemsFlow (Atlas.Plugin.Problems.Flow, ohne IDE testbar); hier
-// laufen der Takt, die Zeichner und die Meldungsliste.
-//   - Ein Timer (250 ms, kürzer bei kürzerer Verzögerung problems.liveDelayMs)
-//     treibt den Ablauf; danach werden Wellenlinien, Meldungsliste (Gruppe
-//     „Atlas-Probleme“, erst 800 ms nach der letzten Änderung) und Zähler
-//     aktualisiert.
-//   - Server und IDE erreicht der Ablauf über IAtlasProblemsServer und
-//     IAtlasProblemsEditors (Atlas.Plugin.Problems.Contract.Sync). Die Adapter
-//     (Atlas.IDE.Base.Adapters.ProblemsServer und .Editors) setzt die
-//     Kompositionswurzel über ServerFactory und EditorsFactory ein.
-// Zähler für die Statusleiste (#509): nach jeder Änderung des Speichers gehen
-// Fehler, Warnungen und Hinweise wie in der Liste „Atlas-Probleme“ (ohne
-// Compilermeldungen) an OnCounts; mit problems.statusCounter aus einmal
-// AShow = False.
-// Die letzte Prüfung einer Datei (Datei, Dauer, Zeitpunkt) steht in LastCheck
-// für die Statuszeile des Fensters „Atlas-Prüfung“; Checking meldet eine
-// laufende Anfrage für die Atlas-Statusleiste (#1155), ProjectRun den Stand der
-// Projektprüfung des Servers (#1247).
-// Antworten kommen im Hauptthread; der Speicher wird nur dort benutzt.
-// BeginShutdown hält das Holen an, bevor die Sitzung endet: Der Manager
-// schließt dazwischen die Verbindung, damit laufende Anfragen sofort
-// zurückkehren, und wartet dann mit WaitShutdown.
-// Beim Debuggen (#2962, problems.hideWhileDebugging): Jeder Takt sieht nach, ob
-// ein Programm im Debugger läuft; wechselt der Zustand, zeichnet der Zeichner
-// nichts mehr bzw. wieder, und ProblemsAt liefert dem Hover so lange nichts.
+﻿/// <summary>Probleme im Editor: Takt und Anzeige der Diagnosen des Servers mit Zeichnern und Meldungsliste.</summary>
+/// <remarks>
+/// Probleme im Editor (#398, Rest von #528/#548): Takt und Anzeige der
+/// Diagnosen des Servers. Was wann geholt und wie eingeordnet wird, entscheidet
+/// TAtlasProblemsFlow (Atlas.Plugin.Problems.Flow, ohne IDE testbar); hier
+/// laufen der Takt, die Zeichner und die Meldungsliste.
+///   - Ein Timer (250 ms, kürzer bei kürzerer Verzögerung problems.liveDelayMs)
+///     treibt den Ablauf; danach werden Wellenlinien, Meldungsliste (Gruppe
+///     „Atlas-Probleme“, erst 800 ms nach der letzten Änderung) und Zähler
+///     aktualisiert.
+///   - Server und IDE erreicht der Ablauf über IAtlasProblemsServer und
+///     IAtlasProblemsEditors (Atlas.Plugin.Problems.Contract.Sync). Die Adapter
+///     (Atlas.IDE.Base.Adapters.ProblemsServer und .Editors) setzt die
+///     Kompositionswurzel über ServerFactory und EditorsFactory ein.
+/// Zähler für die Statusleiste (#509): nach jeder Änderung des Speichers gehen
+/// Fehler, Warnungen und Hinweise wie in der Liste „Atlas-Probleme“ (ohne
+/// Compilermeldungen) an OnCounts; mit problems.statusCounter aus einmal
+/// AShow = False.
+/// Die letzte Prüfung einer Datei (Datei, Dauer, Zeitpunkt) steht in LastCheck
+/// für die Statuszeile des Fensters „Atlas-Prüfung“; Checking meldet eine
+/// laufende Anfrage für die Atlas-Statusleiste (#1155), ProjectRun den Stand der
+/// Projektprüfung des Servers (#1247).
+/// Antworten kommen im Hauptthread; der Speicher wird nur dort benutzt.
+/// BeginShutdown hält das Holen an, bevor die Sitzung endet: Der Manager
+/// schließt dazwischen die Verbindung, damit laufende Anfragen sofort
+/// zurückkehren, und wartet dann mit WaitShutdown.
+/// Beim Debuggen (#2962, problems.hideWhileDebugging): Jeder Takt sieht nach, ob
+/// ein Programm im Debugger läuft; wechselt der Zustand, zeichnet der Zeichner
+/// nichts mehr bzw. wieder, und ProblemsAt liefert dem Hover so lange nichts.</remarks>
+unit Atlas.IDE.Base.Platform.Problems.Controller;
 
 interface
 
@@ -77,20 +78,29 @@ type
     class var FOnCounts: TAtlasProblemCountsProc;
     class var FServerFactory: TAtlasProblemsServerFactory;
     class var FEditorsFactory: TAtlasProblemsEditorsFactory;
+    /// <summary>Takt des Zeitgebers: holt Diagnosen nach dem Ablauf und zeigt sie; ruht, wenn die Sicherung
+    /// abschaltet.</summary>
     procedure Tick(Sender: TObject);
     /// <summary>Befunde beim Debuggen aus- bzw. wieder einblenden (#2962); zeichnet nur bei einem Wechsel neu.
     /// </summary>
     procedure FollowDebugging;
+    /// <summary>Zeigt Zähler, Markierungen und Meldungsliste, wenn sich der Stand geändert hat.</summary>
     procedure Publish;
     /// <summary>Befunde an der Schreibmarke für den Weg zum Befund (#2574); beim Debuggen keine.</summary>
     function PathProblemsAt(const AFileName: string; ALine, ACharacter: Integer): TArray<TAtlasProblem>;
     /// <summary>Befundzahlen der Datei für die Leiste oben im Editor (#2571); beim Debuggen keine.</summary>
     function UnitSummaryOf(const AFileName: string; out AView: TAtlasUnitSummaryView): Boolean;
+    /// <summary>Gibt die Zähler an OnCounts, wenn sie fällig sind.</summary>
     procedure PublishCounts;
+    /// <summary>Übernimmt den Bericht AReport des Servers für das Dokument aus APull.</summary>
     procedure DeliverDocument(const APull: TAtlasProblemsPull; const AReport: TLspDiagnosticReport);
+    /// <summary>Übernimmt die Berichte AReports der Projektprüfung ARun.</summary>
     procedure DeliverWorkspace(const AReports: TArray<TLspDiagnosticReport>; const ARun: TLspWorkspaceRun);
+    /// <summary>Letzte Prüfung des laufenden Controllers; ohne Controller leer.</summary>
     class function GetLastCheck: TAtlasProblemsCheck; static;
   public
+    /// <summary>Controller, der über ASession beim Server fragt und an ALog protokolliert; die Adapter müssen gesetzt
+    /// sein.</summary>
     constructor Create(const ASession: TAtlasProblemsSessionFunc; const ALog: TAtlasProblemsLogProc);
     destructor Destroy; override;
     /// <summary>Holen anhalten (Teil 1); danach die Verbindung schließen und WaitShutdown aufrufen.</summary>
@@ -119,6 +129,7 @@ type
     class property OnCounts: TAtlasProblemCountsProc read FOnCounts write FOnCounts;
     /// <summary>Legen die Adapter an; setzt die Kompositionswurzel vor dem ersten Controller.</summary>
     class property ServerFactory: TAtlasProblemsServerFactory read FServerFactory write FServerFactory;
+    /// <summary>Legt die Adapter für die Editoren an; setzt die Kompositionswurzel vor dem ersten Controller.</summary>
     class property EditorsFactory: TAtlasProblemsEditorsFactory read FEditorsFactory write FEditorsFactory;
   end;
 

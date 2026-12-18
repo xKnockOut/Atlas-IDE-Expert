@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Base.Platform.Problems.UnitSummary;
-
-// Befundzahlen der Unit oben im Editor (#2571): Die Leiste (TAtlasIdeSummaryBar) zeigt zur Datei des obersten
-// Editors „2 Fehler · 7 Warnungen · 12 Hinweise – 9 automatisch behebbar · 31 in der Baseline“. Was wann erscheint,
-// entscheidet TAtlasUnitSummaryPlan (Atlas.Plugin.Problems.UnitSummary, ohne IDE testbar); hier laufen der Takt
-// (Follow, vom Takt des Controllers gerufen), die geschlossenen Units und die Klicks: Die Zahl einer Art öffnet das
-// Fenster „Atlas-Prüfung“ mit dem Bereich „Aktuelle Datei“ und dieser Art, „Alle behebbaren beheben“ die Vorschau der
-// Sammelkorrektur dieser Datei, ✕ blendet die Leiste dieser Unit bis zum Ende der Sitzung aus (Release leert das).
-// Beides führen die Aktionen aus, die der Dienst der Probleme setzt (Actions): Der Controller kennt das Fenster und
-// das Modul Prüfregeln nicht. Mit problems.unitSummary aus erscheint nichts. Nur im Hauptthread.
+﻿/// <summary>Befundzahlen der Unit oben im Editor: Leiste zur Datei des obersten Editors.</summary>
+/// <remarks>
+/// Befundzahlen der Unit oben im Editor (#2571): Die Leiste (TAtlasIdeSummaryBar) zeigt zur Datei des obersten
+/// Editors „2 Fehler · 7 Warnungen · 12 Hinweise – 9 automatisch behebbar · 31 in der Baseline“. Was wann erscheint,
+/// entscheidet TAtlasUnitSummaryPlan (Atlas.Plugin.Problems.UnitSummary, ohne IDE testbar); hier laufen der Takt
+/// (Follow, vom Takt des Controllers gerufen), die geschlossenen Units und die Klicks: Die Zahl einer Art öffnet das
+/// Fenster „Atlas-Prüfung“ mit dem Bereich „Aktuelle Datei“ und dieser Art, „Alle behebbaren beheben“ die Vorschau der
+/// Sammelkorrektur dieser Datei, ✕ blendet die Leiste dieser Unit bis zum Ende der Sitzung aus (Release leert das).
+/// Beides führen die Aktionen aus, die der Dienst der Probleme setzt (Actions): Der Controller kennt das Fenster und
+/// das Modul Prüfregeln nicht. Mit problems.unitSummary aus erscheint nichts. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Platform.Problems.UnitSummary;
 
 interface
 

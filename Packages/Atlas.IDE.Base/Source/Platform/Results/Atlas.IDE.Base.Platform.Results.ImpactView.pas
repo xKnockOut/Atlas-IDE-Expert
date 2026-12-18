@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Base.Platform.Results.ImpactView;
-
-// Auswirkungsanalyse (#1120) im Ergebnisfenster, in drei Abschnitten: „Direkt“ (Ebene 1), „Indirekt“ als Baum über
-// die verursachende Stelle und „Betroffene Tests“; Formularbindungen hängen unter ihrer Stelle, erreichte Grenzen
-// stehen am Ende. In der Titelzeile wählt „Tiefe“ 1–5 (OnDepth rechnet neu), und „Betroffene Tests ausführen“ gibt
-// die Tests an OnRunTests.
+﻿/// <summary>Auswirkungsanalyse im Ergebnisfenster: direkt, indirekt und betroffene Tests.</summary>
+/// <remarks>
+/// Auswirkungsanalyse (#1120) im Ergebnisfenster, in drei Abschnitten: „Direkt“ (Ebene 1), „Indirekt“ als Baum über
+/// die verursachende Stelle und „Betroffene Tests“; Formularbindungen hängen unter ihrer Stelle, erreichte Grenzen
+/// stehen am Ende. In der Titelzeile wählt „Tiefe“ 1–5 (OnDepth rechnet neu), und „Betroffene Tests ausführen“ gibt
+/// die Tests an OnRunTests.</remarks>
+unit Atlas.IDE.Base.Platform.Results.ImpactView;
 
 interface
 
@@ -35,29 +36,45 @@ type
     FHandlers: THandlers;
     FImpact: TAtlasImpact;
     FShows: Boolean;
+    /// <summary>Hängt die Stelle APlace unter AParent; Doppelklick springt zur Verwendung der Ursache.</summary>
     function AddPlace(AParent: TTreeNode; APlace: Integer): TTreeNode;
+    /// <summary>Hängt die Stellen mit der Ursache ACause als Baum unter AParent.</summary>
     procedure AddBranch(AParent: TTreeNode; ACause: Integer);
+    /// <summary>Hängt die Formularbindungen AForms unter AParent.</summary>
     procedure AddForms(AParent: TTreeNode; const AForms: TArray<TAtlasImpactForm>);
+    /// <summary>Abschnitt „Direkt“: Stellen der ersten Ebene.</summary>
     procedure AddDirect;
+    /// <summary>Abschnitt „Indirekt“: Baum über die verursachenden Stellen.</summary>
     procedure AddIndirect;
+    /// <summary>Abschnitt der betroffenen Tests; ohne Tests ein Hinweis.</summary>
     procedure AddTests;
+    /// <summary>Erreichte Grenzen am Ende.</summary>
     procedure AddLimits;
+    /// <summary>Zeigt Tiefe und Testlauf in der Titelzeile.</summary>
     procedure ShowDepth;
+    /// <summary>Andere Tiefe gewählt: reicht sie an OnDepth.</summary>
     procedure DepthChange(Sender: TObject);
+    /// <summary>Knopf: betroffene Tests über OnRunTests starten.</summary>
     procedure RunTestsClick(Sender: TObject);
   protected
     procedure Reset; override;
   public
+    /// <summary>Teil der Ansicht AView mit Tiefe und Testlauf in der Titelzeile.</summary>
     constructor Create(AView: TAtlasResultsView);
     /// <summary>Abschnitte „Direkt“, „Indirekt“ (Baum über die Ursache), „Betroffene Tests“, darunter erreichte
     /// Grenzen; Tiefe und „Betroffene Tests ausführen“ in der Titelzeile.</summary>
     procedure Show(const ATitle: string; const AImpact: TAtlasImpact);
     /// <summary>Zeigt gerade eine Auswirkungsanalyse.</summary>
     property Shows: Boolean read FShows;
+    /// <summary>Gezeigte Auswirkung.</summary>
     property Impact: TAtlasImpact read FImpact;
+    /// <summary>Klappfeld der Tiefe.</summary>
     property DepthBox: TComboBox read FParts.Depth;
+    /// <summary>Knopf zum Starten der betroffenen Tests.</summary>
     property RunTestsButton: TButton read FParts.RunTests;
+    /// <summary>Andere Tiefe gewählt.</summary>
     property OnDepth: TAtlasImpactDepthChange read FHandlers.OnDepth write FHandlers.OnDepth;
+    /// <summary>Startet die betroffenen Tests.</summary>
     property OnRunTests: TAtlasImpactRunTests read FHandlers.OnRunTests write FHandlers.OnRunTests;
   end;
 

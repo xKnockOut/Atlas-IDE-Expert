@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Base.Platform.Status.ServerWindow;
-
-// Andockbares Fenster „Atlas-Server“ (#1356) über TAtlasIdeDockWindow, Inhalt
-// TAtlasServerFrame. Es fragt den Server nicht selbst ab: Die Statuszeilen
-// (TAtlasIdeStatusLines) holen atlas.server.status ohnehin alle 5 s, solange
-// der Server läuft; das Fenster liest diese Antwort (Hook StatusJson) alle
-// 5 s, aber nur, solange es wirklich zu sehen ist (Host.Shown), und nur, wenn
-// sie sich geändert hat. „Aktualisieren“ stößt eine Abfrage sofort an (Hook
-// QueryNow) und zeigt danach. Neustarts der Sitzung kommen vom Code
-// Insight-Manager. Doppelklick auf eine Unit öffnet sie, auf eine Regel die
-// Regelseite der Prüfung (#909); „Index neu aufbauen“ und
-// „Diagnosepaket erstellen …“ gehen an die Composition. Den Reiter
-// „KI-Assistenten“ (#2611) füllt es im selben Takt aus den Statusdateien der
-// MCP-Prozesse (TMcpAssistantSessions, nur lesen). Mit
-// server.statusWindow aus öffnet Show nichts und ein offenes Fenster
-// schließt (ApplySettings). Nur im Hauptthread.
+﻿/// <summary>Andockbares Fenster „Atlas-Server“; es fragt den Server nicht selbst ab.</summary>
+/// <remarks>
+/// Andockbares Fenster „Atlas-Server“ (#1356) über TAtlasIdeDockWindow, Inhalt
+/// TAtlasServerFrame. Es fragt den Server nicht selbst ab: Die Statuszeilen
+/// (TAtlasIdeStatusLines) holen atlas.server.status ohnehin alle 5 s, solange
+/// der Server läuft; das Fenster liest diese Antwort (Hook StatusJson) alle
+/// 5 s, aber nur, solange es wirklich zu sehen ist (Host.Shown), und nur, wenn
+/// sie sich geändert hat. „Aktualisieren“ stößt eine Abfrage sofort an (Hook
+/// QueryNow) und zeigt danach. Neustarts der Sitzung kommen vom Code
+/// Insight-Manager. Doppelklick auf eine Unit öffnet sie, auf eine Regel die
+/// Regelseite der Prüfung (#909); „Index neu aufbauen“ und
+/// „Diagnosepaket erstellen …“ gehen an die Composition. Den Reiter
+/// „KI-Assistenten“ (#2611) füllt es im selben Takt aus den Statusdateien der
+/// MCP-Prozesse (TMcpAssistantSessions, nur lesen). Mit
+/// server.statusWindow aus öffnet Show nichts und ein offenes Fenster
+/// schließt (ApplySettings). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Platform.Status.ServerWindow;
 
 interface
 
@@ -42,15 +43,19 @@ type
   private class var
     FHooks: THooks;
   public
+    /// <summary>Merkt die Haken AHooks und meldet das Fenster vor dem Laden des Desktops an.</summary>
     class procedure Install(const AHooks: THooks); static;
     /// <summary>Ist das Fenster eingeschaltet (server.statusWindow)?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Fenster zeigen (bei Bedarf anlegen) und sofort füllen; nichts, wenn abgeschaltet.</summary>
     class procedure Show; static;
+    /// <summary>True, wenn das Fenster zu sehen ist.</summary>
     class function Visible: Boolean; static;
     /// <summary>Einstellungen geändert: abgeschaltet schließt das Fenster.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Übernimmt die Farben des IDE-Themas in den Inhalt.</summary>
     class procedure ApplyTheme; static;
+    /// <summary>Meldet das Fenster ab und gibt es frei, falls die IDE es nicht schon zerstört hat.</summary>
     class procedure Release; static;
   end;
 

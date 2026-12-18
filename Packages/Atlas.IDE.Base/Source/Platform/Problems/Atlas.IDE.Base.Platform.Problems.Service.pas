@@ -1,47 +1,49 @@
-﻿unit Atlas.IDE.Base.Platform.Problems.Service;
-
-// Fenster „Atlas-Prüfung“ (#909), IDE-Seite: füllt den Frame aus demselben
-// Speicher wie Wellenlinien und Hover (TAtlasProblemsController.Current);
-// es gibt keine zweite Prüfung. Ein Zeitgeber (250 ms) baut die Liste nur
-// neu, wenn sich Speicher, Bereich oder obere Datei geändert haben, und nur
-// bei sichtbarem Fenster. Bereich „Projekt“ = Dateien des aktiven bzw. des
-// gewählten Einzelprojekts (#1843), „Projektgruppe“ = Dateien aller Projekte
-// der Gruppe (TAtlasIdeProblemFiles; workspace/diagnostic liefert die
-// ungeöffneten Units im Hintergrund), „aktuelle Datei“ = oberer Editor. Der
-// Takt gibt dem Frame die Projekte der Gruppe für die Bereichsliste.
-// Zeilentext ungeöffneter Dateien liest TAtlasFindingLines in einem eigenen
-// Thread von der Platte und hält ihn je Datei und Änderungszeit; bis er da
-// ist, bleibt die Spalte „Zeile“ leer, und der nächste Takt baut die Datei mit
-// ihm neu. Vorher las jeder Neuaufbau im Hauptthread (Hänger von Sekunden).
-// Statuszeile: Anzahl Befunde und Dateien, letzte Prüfung (Datei, Dauer,
-// Uhrzeit, TAtlasProblemsController.LastCheck) und „a von b Units geprüft“
-// für das Projekt. Rechts „Live“ bzw. „Angehalten“ nach problems.live.
-// Aktionen: Springen (TAtlasIdeNavigation), Schnellkorrektur über die
-// Code-Aktion mit Kennung (Hook ApplyTagged, Rules.CodeActions),
-// „Regel erklären“ zeigt den Katalogtext (Hook Command,
-// atlas.server.settingsCatalog im Hintergrund, #874). „Regel einstellen…“,
-// „Für diese Zeile unterdrücken“ und „Regel abschalten“ liefert das Modul
-// Prüfregeln (Hooks.Rules, #1755); ohne Modul fehlen die Einträge. „Alle sicheren Treffer
-// von <Regel> korrigieren …“ (#1352) bietet das Modul Prüfregeln über
-// IAtlasBulkFixer an (#1455); ohne laufendes Modul fehlt der Eintrag. „Als Auftrag für KI-Assistenten
-// kopieren“ (#2570) schickt die Argumente des Fensters (markierte Befunde) an atlas.server.findingsPrompt (Hook
-// Command); den Text legt das Fenster in die Zwischenablage, gemeldet wird in der Meldungsansicht.
-// Markierung folgt dem Cursor (problems.window.followCursor); F8/Umschalt+F8
-// gehen bei sichtbarem Fenster durch dessen gefilterte Liste (StepWindow).
-// Offene Units zuerst (#1108): Der Takt gibt dem Frame die Datei des oberen
-// Editors und alle in der IDE geöffneten Module (.dfm/.fmx als ihre .pas,
-// das ordnet das Modell zu); geänderte Eingaben bauen die Liste neu, sonst
-// nichts. Statuszeile dann „n Befunde · a offene Units (b) · c nicht geöffnete
-// Units (d)“ bzw. „… ausgeblendet“. Schnellkorrektur und Unterdrücken öffnen
-// eine nicht geöffnete Unit zuerst.
-// Bereich, Einzelprojekt, Gruppierung, Spalten und „Offene zuerst“ landen in
-// den Einstellungen (problems.window.scope/scopeProject/groupBy/columns/
-// openFirst). Mit
-// problems.window aus gibt es weder Menüeintrag noch Fenster. Nur im
-// Hauptthread verwenden.
-// Nur neuer Code (#2374, problems.newCode): Der Takt fragt auch bei verborgenem Fenster TAtlasIdeNewCode
-// (Arbeitskopie der Datei im oberen Editor, ungespeicherte Zeilen offener Puffer); das Fenster filtert mit ihren
-// Zeilen, die Statuszeile nennt „n neu · m gesamt · Basis“ bzw. den Grund einer Sperre.
+﻿/// <summary>Fenster „Atlas-Prüfung“, IDE-Seite: füllt den Frame aus demselben Speicher wie Wellenlinien und
+/// Hover.</summary>
+/// <remarks>
+/// Fenster „Atlas-Prüfung“ (#909), IDE-Seite: füllt den Frame aus demselben
+/// Speicher wie Wellenlinien und Hover (TAtlasProblemsController.Current);
+/// es gibt keine zweite Prüfung. Ein Zeitgeber (250 ms) baut die Liste nur
+/// neu, wenn sich Speicher, Bereich oder obere Datei geändert haben, und nur
+/// bei sichtbarem Fenster. Bereich „Projekt“ = Dateien des aktiven bzw. des
+/// gewählten Einzelprojekts (#1843), „Projektgruppe“ = Dateien aller Projekte
+/// der Gruppe (TAtlasIdeProblemFiles; workspace/diagnostic liefert die
+/// ungeöffneten Units im Hintergrund), „aktuelle Datei“ = oberer Editor. Der
+/// Takt gibt dem Frame die Projekte der Gruppe für die Bereichsliste.
+/// Zeilentext ungeöffneter Dateien liest TAtlasFindingLines in einem eigenen
+/// Thread von der Platte und hält ihn je Datei und Änderungszeit; bis er da
+/// ist, bleibt die Spalte „Zeile“ leer, und der nächste Takt baut die Datei mit
+/// ihm neu. Vorher las jeder Neuaufbau im Hauptthread (Hänger von Sekunden).
+/// Statuszeile: Anzahl Befunde und Dateien, letzte Prüfung (Datei, Dauer,
+/// Uhrzeit, TAtlasProblemsController.LastCheck) und „a von b Units geprüft“
+/// für das Projekt. Rechts „Live“ bzw. „Angehalten“ nach problems.live.
+/// Aktionen: Springen (TAtlasIdeNavigation), Schnellkorrektur über die
+/// Code-Aktion mit Kennung (Hook ApplyTagged, Rules.CodeActions),
+/// „Regel erklären“ zeigt den Katalogtext (Hook Command,
+/// atlas.server.settingsCatalog im Hintergrund, #874). „Regel einstellen…“,
+/// „Für diese Zeile unterdrücken“ und „Regel abschalten“ liefert das Modul
+/// Prüfregeln (Hooks.Rules, #1755); ohne Modul fehlen die Einträge. „Alle sicheren Treffer
+/// von &lt;Regel&gt; korrigieren …“ (#1352) bietet das Modul Prüfregeln über
+/// IAtlasBulkFixer an (#1455); ohne laufendes Modul fehlt der Eintrag. „Als Auftrag für KI-Assistenten
+/// kopieren“ (#2570) schickt die Argumente des Fensters (markierte Befunde) an atlas.server.findingsPrompt (Hook
+/// Command); den Text legt das Fenster in die Zwischenablage, gemeldet wird in der Meldungsansicht.
+/// Markierung folgt dem Cursor (problems.window.followCursor); F8/Umschalt+F8
+/// gehen bei sichtbarem Fenster durch dessen gefilterte Liste (StepWindow).
+/// Offene Units zuerst (#1108): Der Takt gibt dem Frame die Datei des oberen
+/// Editors und alle in der IDE geöffneten Module (.dfm/.fmx als ihre .pas,
+/// das ordnet das Modell zu); geänderte Eingaben bauen die Liste neu, sonst
+/// nichts. Statuszeile dann „n Befunde · a offene Units (b) · c nicht geöffnete
+/// Units (d)“ bzw. „… ausgeblendet“. Schnellkorrektur und Unterdrücken öffnen
+/// eine nicht geöffnete Unit zuerst.
+/// Bereich, Einzelprojekt, Gruppierung, Spalten und „Offene zuerst“ landen in
+/// den Einstellungen (problems.window.scope/scopeProject/groupBy/columns/
+/// openFirst). Mit
+/// problems.window aus gibt es weder Menüeintrag noch Fenster. Nur im
+/// Hauptthread verwenden.
+/// Nur neuer Code (#2374, problems.newCode): Der Takt fragt auch bei verborgenem Fenster TAtlasIdeNewCode
+/// (Arbeitskopie der Datei im oberen Editor, ungespeicherte Zeilen offener Puffer); das Fenster filtert mit ihren
+/// Zeilen, die Statuszeile nennt „n neu · m gesamt · Basis“ bzw. den Grund einer Sperre.</remarks>
+unit Atlas.IDE.Base.Platform.Problems.Service;
 
 interface
 
@@ -106,10 +108,13 @@ type
 
   TAtlasIdeProblems = class
   public
+    /// <summary>Startet das Fenster mit den Haken AHooks.</summary>
     class procedure Start(const AHooks: TAtlasIdeProblemsHooks); static;
+    /// <summary>Speichert das Layout und gibt Fenster und Zustand frei.</summary>
     class procedure Release; static;
     /// <summary>problems.* geändert: Fenster schließen (aus) bzw. Bereich, Gruppierung, Spalten übernehmen.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Übernimmt das IDE-Thema in das Fenster.</summary>
     class procedure ThemeChanged; static;
     /// <summary>„Atlas-Prüfung“ zeigen (Menü, Palette, Taste).</summary>
     class procedure ShowWindow; static;

@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Base.Platform.Problems.FrameList;
-
-// Grundlage des Fensters „Atlas-Prüfung“ (#909) ohne Leiste und Kontextmenü: Ereignisse, Steuerelemente und
-// ihre Texte, dazu die virtuelle Liste mit Spalten (Reihenfolge, Breite, Sichtbarkeit für
-// problems.window.columns), Zellen, Gruppen- und Trennzeilen und dem Zeichnen offener und nicht geöffneter
-// Units (#1108) und den Unterzeilen mit weiteren Stellen eines Befunds (#2569: Pfeil vor der Meldung, eingerückte
-// Zeilen mit Beschriftung und Stelle). Aufbau, Leiste, Tasten und Menü stehen in
-// Atlas.IDE.Base.Platform.Problems.Frame.
+﻿/// <summary>Grundlage des Fensters „Atlas-Prüfung“: Ereignisse, Steuerelemente und die virtuelle Liste mit
+/// Spalten.</summary>
+/// <remarks>
+/// Grundlage des Fensters „Atlas-Prüfung“ (#909) ohne Leiste und Kontextmenü: Ereignisse, Steuerelemente und
+/// ihre Texte, dazu die virtuelle Liste mit Spalten (Reihenfolge, Breite, Sichtbarkeit für
+/// problems.window.columns), Zellen, Gruppen- und Trennzeilen und dem Zeichnen offener und nicht geöffneter
+/// Units (#1108) und den Unterzeilen mit weiteren Stellen eines Befunds (#2569: Pfeil vor der Meldung, eingerückte
+/// Zeilen mit Beschriftung und Stelle). Aufbau, Leiste, Tasten und Menü stehen in
+/// Atlas.IDE.Base.Platform.Problems.Frame.</remarks>
+unit Atlas.IDE.Base.Platform.Problems.FrameList;
 
 interface
 
@@ -62,7 +64,9 @@ type
     FOnScope: TAtlasFindingScopeEvent;
     FOnLayout: TProc;
   public
+    /// <summary>Gehe zu: öffnet den Befund unter dem Cursor.</summary>
     property OnOpen: TAtlasFindingEvent read FOnOpen write FOnOpen;
+    /// <summary>Schnellkorrektur für den Befund unter dem Cursor.</summary>
     property OnFix: TAtlasFindingEvent read FOnFix write FOnFix;
     /// <summary>„Alle sicheren Treffer von … korrigieren …“ (#1352) mit dem Befund unter dem Cursor.</summary>
     property OnFixAll: TAtlasFindingEvent read FOnFixAll write FOnFixAll;
@@ -73,16 +77,20 @@ type
     /// <summary>Hat die Compilermeldung eine sichere Korrektur (#2631)? Zeigt die Glühbirne vor der Meldung und
     /// schaltet die Einträge frei; nil = nie (fix.compilerBulk aus oder kein Modul).</summary>
     property SafeFix: TFunc<TAtlasFinding, Boolean> read FSafeFix write FSafeFix;
+    /// <summary>Unterdrückt den Befund unter dem Cursor für seine Zeile.</summary>
     property OnSuppress: TAtlasFindingEvent read FOnSuppress write FOnSuppress;
     /// <summary>„Für diese Zeile unterdrücken“, „Regel einstellen…“ und „Regel abschalten“ sichtbar (Modul
     /// Prüfregeln läuft, #1755); nil = unsichtbar.</summary>
     property CanRuleActions: TFunc<Boolean> read FCanRuleActions write FCanRuleActions;
+    /// <summary>Stellt die Regel des Befunds unter dem Cursor ein.</summary>
     property OnConfigure: TAtlasFindingEvent read FOnConfigure write FOnConfigure;
+    /// <summary>Schaltet die Regel des Befunds unter dem Cursor ab.</summary>
     property OnDisable: TAtlasFindingEvent read FOnDisable write FOnDisable;
     /// <summary>„Fehlalarm melden …“ (#2604) mit dem Befund unter dem Cursor.</summary>
     property OnReportFalseAlarm: TAtlasFindingEvent read FOnReportFalseAlarm write FOnReportFalseAlarm;
     /// <summary>Eintrag sichtbar (Modul Prüfregeln läuft, problems.reportFalseAlarm); nil = unsichtbar.</summary>
     property CanReportFalseAlarm: TFunc<Boolean> read FCanReportFalseAlarm write FCanReportFalseAlarm;
+    /// <summary>Erklärt die Regel des Befunds unter dem Cursor.</summary>
     property OnExplain: TAtlasFindingEvent read FOnExplain write FOnExplain;
     /// <summary>„Für diesen Befund ein Issue anlegen …“ (#1268) mit den markierten Befunden.</summary>
     property OnCreateIssue: TAtlasFindingsEvent read FOnCreateIssue write FOnCreateIssue;
@@ -126,28 +134,46 @@ type
     FCategoryTexts: TArray<string>;
     FGroupingTexts: TArray<string>;
     FOriginTexts: TArray<string>;
+    /// <summary>Neuer Menüeintrag ACaption unter AParent, ohne AParent im Kontextmenü; AClick beim Klick.</summary>
     function AddMenuItem(AParent: TMenuItem; const ACaption: string; AClick: TNotifyEvent): TMenuItem;
+    /// <summary>Neues Klappfeld der Leiste mit der Breite AWidth.</summary>
     function AddCombo(AWidth: Integer): TComboBox;
+    /// <summary>Füllt ACombo einmal mit ATexts und wählt AIndex.</summary>
     class procedure FillCombo(ACombo: TComboBox; const ATexts: TArray<string>; AIndex: Integer); static;
     /// <summary>Fläche und Text der Liste nach dem IDE-Thema.</summary>
     function ListBack: TColor;
+    /// <summary>Schriftfarbe der Liste im aktuellen Stil.</summary>
     function ListText: TColor;
   public
     /// <summary>Umschalter der Art AKind („Warnung 3“).</summary>
     function KindButton(AKind: TAtlasFindingKind): TSpeedButton;
+    /// <summary>Anzeigetext der Art AKind.</summary>
     class function KindText(AKind: TAtlasFindingKind): string; static;
+    /// <summary>Anzeigetext der Kategorie ACategory.</summary>
     class function CategoryText(ACategory: TAtlasFindingCategory): string; static;
+    /// <summary>Ansicht der Befunde mit Filter, Gruppierung und Sortierung.</summary>
     property View: TAtlasFindingsView read FView;
+    /// <summary>Liste der Befunde.</summary>
     property List: TListView read FList;
+    /// <summary>Klappfeld des Bereichs.</summary>
     property ScopeBox: TComboBox read FScope;
+    /// <summary>Klappfeld der Kategorie.</summary>
     property CategoryBox: TComboBox read FCategory;
+    /// <summary>Klappfeld der Gruppierung.</summary>
     property GroupingBox: TComboBox read FGrouping;
+    /// <summary>Umschalter, ob der erste Befund gleich geöffnet wird.</summary>
     property OpenFirstButton: TSpeedButton read FOpenFirst;
+    /// <summary>Textfilter.</summary>
     property FilterEdit: TEdit read FFilter;
+    /// <summary>Klappfeld der Herkunft.</summary>
     property OriginBox: TComboBox read FOrigin;
+    /// <summary>Anzeige des Live-Stands.</summary>
     property LiveLabel: TLabel read FLive;
+    /// <summary>Statuszeile.</summary>
     property StatusLabel: TLabel read FStatus;
+    /// <summary>Hinweis bei leerer Liste.</summary>
     property EmptyLabel: TLabel read FEmpty;
+    /// <summary>Kontextmenü der Liste.</summary>
     property Menu: TPopupMenu read FMenu;
   end;
 
@@ -168,12 +194,17 @@ type
     FShowIdeErrors: Boolean;
     /// <summary>Fläche, für die die ausgegrauten Symbole gebaut sind.</summary>
     FImagesBack: TColor;
+    /// <summary>Baut die Symbole der Arten, dazu ausgegraut für nicht geöffnete Units.</summary>
     procedure BuildImages;
     /// <summary>Text einer Trennzeile bzw. der Zeile „Keine Befunde“ (#1108).</summary>
     class function SectionText(const ARow: TAtlasFindingRow): string; static;
+    /// <summary>Zeichnet eine Trennzeile über die ganze Breite.</summary>
     procedure DrawSection(ACanvas: TCanvas; AItem: TListItem; const ARow: TAtlasFindingRow);
+    /// <summary>Baut die Spalten nach Reihenfolge und Sichtbarkeit; das Symbol ist immer Spalte 0.</summary>
     procedure BuildColumns;
+    /// <summary>Schaltet die Spalte mit dem Code der Compilermeldung ein oder aus.</summary>
     procedure SetShowCompilerCode(AValue: Boolean);
+    /// <summary>Schaltet die Fehler der IDE in der Liste ein oder aus.</summary>
     procedure SetShowIdeErrors(AValue: Boolean);
     /// <summary>Spalte gerade ausgeschaltet: Compiler ohne ShowCompilerCode, Quelle ohne ShowIdeErrors.</summary>
     function ColumnSuppressed(AColumn: TAtlasFindingColumn): Boolean;
@@ -182,22 +213,31 @@ type
     /// <summary>Hebt die Markierung der virtuellen Liste mit einer Nachricht auf. TCustomListView.ClearSelection
     /// holt jede Zeile einzeln über OnData und hängt bei vielen Befunden die IDE auf.</summary>
     procedure ClearListSelection;
+    /// <summary>Setzt die gespeicherte Reihenfolge der Spalten, sobald die Liste ein Handle hat.</summary>
     procedure ApplyOrder;
+    /// <summary>Überschrift der Spalte AColumn.</summary>
     class function ColumnCaption(AColumn: TAtlasFindingColumn): string; static;
     /// <summary>Name der Gruppe: Datei, Regel (ohne Regel-ID nach RuleText) bzw. Kategorie wie in der Spalte.
     /// </summary>
     function GroupName(const ARow: TAtlasFindingRow): string;
+    /// <summary>Text der Zelle in Spalte AColumn der Zeile ARow; Gruppen- und Trennzeilen eigens.</summary>
     function CellText(const ARow: TAtlasFindingRow; AColumn: TAtlasFindingColumn): string;
     /// <summary>Text der Spalte AColumn für den Befund der Zeile ARow.</summary>
     function FindingCellText(const ARow: TAtlasFindingRow; AColumn: TAtlasFindingColumn): string;
     /// <summary>Erste sichtbare Textspalte in Anzeigereihenfolge: dort steht der Name einer Gruppe.</summary>
     function GroupColumn: TAtlasFindingColumn;
+    /// <summary>Schreibt die Anzahl je Art auf die Umschalter.</summary>
     procedure UpdateKindCaptions;
+    /// <summary>Zeile Nummer AIndex der Ansicht; False außerhalb.</summary>
     function RowAt(AIndex: Integer; out ARow: TAtlasFindingRow): Boolean;
+    /// <summary>Liefert der virtuellen Liste Symbol und Spalten der Zeile Item.</summary>
     procedure ListData(Sender: TObject; Item: TListItem);
+    /// <summary>Tooltip der Zeile Item; Gruppen- und Trennzeilen ohne.</summary>
     procedure ListInfoTip(Sender: TObject; Item: TListItem; var InfoTip: string);
+    /// <summary>Zeichnet Gruppen-, Trenn- und Befundzeilen, nicht geöffnete Units gedämpft.</summary>
     procedure ListCustomDrawItem(Sender: TCustomListView; Item: TListItem; State: TCustomDrawState;
       var DefaultDraw: Boolean);
+    /// <summary>Menüeintrag einer Spalte: blendet sie ein oder aus.</summary>
     procedure ColumnToggleClick(Sender: TObject);
     /// <summary>Pfeil im Kopf auf die Sortierspalte von FView (keiner bei der Vorgabe); setzt das Fenster, das
     /// die Liste anlegt (TAtlasProblemsFrame), hier nichts.</summary>
@@ -212,9 +252,11 @@ type
     function OpenFirst: Boolean;
     /// <summary>Spalten für problems.window.columns.</summary>
     function ColumnsText: string;
+    /// <summary>Gewählter Bereich.</summary>
     function Scope: TAtlasFindingScope;
     /// <summary>Einzelprojekt bei Bereich „Projekt“ (#1843); '' = aktives Projekt.</summary>
     function ScopeProject: string;
+    /// <summary>Gewählte Gruppierung.</summary>
     function Grouping: TAtlasFindingGrouping;
     /// <summary>Compilercodes zeigen (problems.showCompilerCode, #1024; Vorgabe an).</summary>
     property ShowCompilerCode: Boolean read FShowCompilerCode write SetShowCompilerCode;

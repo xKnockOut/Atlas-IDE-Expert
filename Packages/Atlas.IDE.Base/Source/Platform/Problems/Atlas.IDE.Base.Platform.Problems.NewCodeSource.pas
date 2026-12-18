@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Base.Platform.Problems.NewCodeSource;
-
-// „Nur neuer Code“ im Fenster „Atlas-Prüfung“ und in der Atlas-Statusleiste (#2374), ohne VCL und Open Tools API:
-// je Takt (Update) die Arbeitskopie der Datei im oberen Editor erkennen (Detect, gemerkt je Ordner), die Sperre
-// bestimmen (ohne Versionsverwaltung ganz, unter SVN die Basis branch; TAtlasNewCodeStatus), bei Bedarf
-// atlas/changedLines im Hintergrund fragen (TAtlasNewCodeCache sagt wann; Speichern der Datei im oberen Editor,
-// Commit und Branchwechsel erkennt der Stand aus Age) und die geänderten Zeilen samt den
-// Änderungsmarken offener Puffer (Snapshot) als IAtlasNewCodeLines bereitstellen. Lines ist nil, solange der
-// Schalter aus oder gesperrt ist; bis die erste Antwort da ist, gelten nur die Zeilen der Puffer, und die
-// Statuszeile sagt, dass ermittelt wird. Version zählt jede neue Lines hoch: Fenster und Statusleiste bauen dann neu.
-// Den Zugang zu Server, Dateisystem und Änderungsmarken liefert die IDE-Seite (TAtlasNewCodeEnvironment), damit die
-// Tests ihn ersetzen. Eine späte Antwort nach Free fasst nichts mehr an.
+﻿/// <summary>„Nur neuer Code“ ohne VCL und Open Tools API: Arbeitskopie erkennen, Sperre bestimmen, geänderte Zeilen
+/// holen.</summary>
+/// <remarks>
+/// „Nur neuer Code“ im Fenster „Atlas-Prüfung“ und in der Atlas-Statusleiste (#2374), ohne VCL und Open Tools API:
+/// je Takt (Update) die Arbeitskopie der Datei im oberen Editor erkennen (Detect, gemerkt je Ordner), die Sperre
+/// bestimmen (ohne Versionsverwaltung ganz, unter SVN die Basis branch; TAtlasNewCodeStatus), bei Bedarf
+/// atlas/changedLines im Hintergrund fragen (TAtlasNewCodeCache sagt wann; Speichern der Datei im oberen Editor,
+/// Commit und Branchwechsel erkennt der Stand aus Age) und die geänderten Zeilen samt den
+/// Änderungsmarken offener Puffer (Snapshot) als IAtlasNewCodeLines bereitstellen. Lines ist nil, solange der
+/// Schalter aus oder gesperrt ist; bis die erste Antwort da ist, gelten nur die Zeilen der Puffer, und die
+/// Statuszeile sagt, dass ermittelt wird. Version zählt jede neue Lines hoch: Fenster und Statusleiste bauen dann neu.
+/// Den Zugang zu Server, Dateisystem und Änderungsmarken liefert die IDE-Seite (TAtlasNewCodeEnvironment), damit die
+/// Tests ihn ersetzen. Eine späte Antwort nach Free fasst nichts mehr an.</remarks>
+unit Atlas.IDE.Base.Platform.Problems.NewCodeSource;
 
 interface
 
@@ -71,17 +73,23 @@ type
     FVersion: Integer;
     /// <summary>Lebt die Quelle noch? Späte Antworten fragen das, bevor sie etwas anfassen.</summary>
     FAlive: IInterface;
+    /// <summary>Setzt die geänderten Zeilen ALines unter dem Schlüssel AKey.</summary>
     procedure SetLines(const ALines: IAtlasNewCodeLines; const AKey: string);
+    /// <summary>Erkennt die Arbeitskopie der Datei AFileName mit dem Anbieter AProvider.</summary>
     procedure Detect(const AFileName, AProvider: string);
+    /// <summary>Fragt den Server nach den geänderten Zeilen, wenn eine Anfrage fällig ist.</summary>
     procedure Ask(ANowMs: UInt64);
+    /// <summary>Übernimmt die Antwort AJson zur Anfrage ASerial, wenn sie die jüngste ist.</summary>
     procedure Answered(ASerial: Integer; const AJson: string);
     /// <summary>Ungespeicherte Zeilen des Puffers AFileName (Änderungsmarken); False ohne Marken.</summary>
     function Buffered(const AFileName: string; out AChanges: TAtlasLineChangeList): Boolean;
     /// <summary>Datei und Bereiche an den Schlüssel der Zeilen hängen.</summary>
     class procedure AppendChanges(AKey: TStringBuilder; const AFileName: string;
       const AChanges: TAtlasLineChangeList); static;
+    /// <summary>Baut die geänderten Zeilen der offenen Dateien AOpen aus der Antwort.</summary>
     procedure BuildLines(const AOpen: TArray<string>);
   public
+    /// <summary>Quelle mit dem Zugang AEnvironment zu Dateisystem und Arbeitskopie.</summary>
     constructor Create(const AEnvironment: TAtlasNewCodeEnvironment);
     destructor Destroy; override;
     /// <summary>Ein Takt: ASettings, Datei im oberen Editor (AFileName, '' = die letzte gilt weiter), offene Dateien
@@ -97,6 +105,7 @@ type
     property Block: TAtlasNewCodeBlock read FBlock;
     /// <summary>"Git", "SVN" oder '' (letzter Takt).</summary>
     property Vcs: string read FQuery.Vcs;
+    /// <summary>Zähler, der bei jeder Änderung des Stands steigt.</summary>
     property Version: Integer read FVersion;
   end;
 
