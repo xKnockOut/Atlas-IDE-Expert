@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter;
-
-// „Fehlalarm melden …“ im Modul Prüfregeln (#2604): im Kontextmenü von „Atlas-Prüfung“ und im Befund-Hover, nur mit
-// problems.reportFalseAlarm. Base (Fenster und Hover) fragt laufende Module nach IAtlasFalseAlarmReporter.
-// Der Melder lässt den Server den Befund zu einem Minimalfall verkleinern (atlas.server.minimalCase, nebenläufig und
-// mit längerer Frist: Der Server prüft die Regel viele Male) und reicht den Fall dem Dialog. Der Server baut ihn aus
-// dem Text des Editors und schreibt nichts; gesendet wird erst, wenn der Nutzer im Dialog eine Schaltfläche drückt.
-// Server, Meldung, Dialog und Einstellungen reicht die Shell des Moduls als TAtlasFalseAlarmServices herein; die
-// Antwort erreicht das Modul nur, solange es angemeldet ist (Regel 3).
+﻿/// <summary>„Fehlalarm melden …“ im Modul Prüfregeln: Minimalfall vom Server holen und den Dialog zeigen.</summary>
+/// <remarks>
+/// „Fehlalarm melden …“ im Modul Prüfregeln (#2604): im Kontextmenü von „Atlas-Prüfung“ und im Befund-Hover, nur mit
+/// problems.reportFalseAlarm. Base (Fenster und Hover) fragt laufende Module nach IAtlasFalseAlarmReporter.
+/// Der Melder lässt den Server den Befund zu einem Minimalfall verkleinern (atlas.server.minimalCase, nebenläufig und
+/// mit längerer Frist: Der Server prüft die Regel viele Male) und reicht den Fall dem Dialog. Der Server baut ihn aus
+/// dem Text des Editors und schreibt nichts; gesendet wird erst, wenn der Nutzer im Dialog eine Schaltfläche drückt.
+/// Server, Meldung, Dialog und Einstellungen reicht die Shell des Moduls als TAtlasFalseAlarmServices herein; die
+/// Antwort erreicht das Modul nur, solange es angemeldet ist (Regel 3).</remarks>
+unit Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter;
 
 interface
 
@@ -39,9 +40,12 @@ type
   private
     FServices: TAtlasFalseAlarmServices;
   public
+    /// <summary>Melder mit den Diensten AServices der IDE.</summary>
     constructor Create(const AServices: TAtlasFalseAlarmServices);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function CanReport: Boolean;
+    /// <inheritdoc/>
     procedure Report(const APlace: TAtlasRuleFindingPlace);
   end;
 

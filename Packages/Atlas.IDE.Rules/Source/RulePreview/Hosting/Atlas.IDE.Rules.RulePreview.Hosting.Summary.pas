@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Rules.RulePreview.Hosting.Summary;
-
-// Text des Dialogs „Folgen prüfen“ (#2602), ohne VCL: Zeilen zum Stand des Probelaufs (läuft, Ergebnis, kein
-// Projekt, Fehler), Beschriftung einer Stelle und was sich in diesem Stand wählen lässt. Der Dialog
-// (Atlas.IDE.Rules.RulePreview.Hosting.Dialog) zeigt nur, was hier steht.
+﻿/// <summary>Text des Dialogs „Folgen prüfen“ ohne VCL: Zeilen zum Stand, Beschriftung einer Stelle und mögliche
+/// Wahl.</summary>
+/// <remarks>
+/// Text des Dialogs „Folgen prüfen“ (#2602), ohne VCL: Zeilen zum Stand des Probelaufs (läuft, Ergebnis, kein
+/// Projekt, Fehler), Beschriftung einer Stelle und was sich in diesem Stand wählen lässt. Der Dialog
+/// (Atlas.IDE.Rules.RulePreview.Hosting.Dialog) zeigt nur, was hier steht.</remarks>
+unit Atlas.IDE.Rules.RulePreview.Hosting.Summary;
 
 interface
 

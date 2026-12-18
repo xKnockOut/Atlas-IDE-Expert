@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Rules.BaselineView.Hosting.Frame;
-
-// Inhalt des Seitenfensters „Atlas-Baseline“ (#2606), reine VCL: oben „Aktualisieren“, die Wahl des Projekts (nur bei
-// einer Projektgruppe), „Alle aufklappen“, „Alle zuklappen“, „Alle automatischen beheben“, „Einträge ohne Treffer
-// entfernen“ und „Als Aufgaben aufteilen“ (ohne Baseline „Baseline anlegen“); darunter die Kopfzeile mit den Summen,
-// zwei Reiter und unten die Statuszeile:
-// - Abbauplan: die Baseline je Regel, aufklappbar nach Datei und Routine; Spalten Einträge, automatisch behebbar,
-//   Dateien und geschätzter Aufwand; unter der Tabelle die Einzelheiten der Zeile (die Schätzung in Zahlen),
-// - Verlauf: die Größe der Baseline der gewählten Regel (ohne Auswahl die Gesamtzahl) über die Messpunkte des
-//   Projektverlaufs.
-// Enter oder Doppelklick klappt eine Regel auf bzw. zu und springt bei Datei und Routine zum Treffer; Pfeil rechts
-// und links klappen auf und zu. Das Fenster liest die Auswertung nur über IAtlasBaselineView und löst Klicks über
-// TAtlasBaselineViewActions aus. Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine Ressource
-// verlangt; aufgebaut wird im Code. Listen und Auswahl brauchen ein Fenster: gefüllt wird erst mit Fenster
-// (CreateWnd).
+﻿/// <summary>Inhalt des Seitenfensters „Atlas-Baseline“, reine VCL: Knöpfe, Summen, Abbauplan und Statuszeile.</summary>
+/// <remarks>
+/// Inhalt des Seitenfensters „Atlas-Baseline“ (#2606), reine VCL: oben „Aktualisieren“, die Wahl des Projekts (nur bei
+/// einer Projektgruppe), „Alle aufklappen“, „Alle zuklappen“, „Alle automatischen beheben“, „Einträge ohne Treffer
+/// entfernen“ und „Als Aufgaben aufteilen“ (ohne Baseline „Baseline anlegen“); darunter die Kopfzeile mit den Summen,
+/// zwei Reiter und unten die Statuszeile:
+/// - Abbauplan: die Baseline je Regel, aufklappbar nach Datei und Routine; Spalten Einträge, automatisch behebbar,
+///   Dateien und geschätzter Aufwand; unter der Tabelle die Einzelheiten der Zeile (die Schätzung in Zahlen),
+/// - Verlauf: die Größe der Baseline der gewählten Regel (ohne Auswahl die Gesamtzahl) über die Messpunkte des
+///   Projektverlaufs.
+/// Enter oder Doppelklick klappt eine Regel auf bzw. zu und springt bei Datei und Routine zum Treffer; Pfeil rechts
+/// und links klappen auf und zu. Das Fenster liest die Auswertung nur über IAtlasBaselineView und löst Klicks über
+/// TAtlasBaselineViewActions aus. Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine Ressource
+/// verlangt; aufgebaut wird im Code. Listen und Auswahl brauchen ein Fenster: gefüllt wird erst mit Fenster
+/// (CreateWnd).</remarks>
+unit Atlas.IDE.Rules.BaselineView.Hosting.Frame;
 
 interface
 
@@ -71,22 +72,39 @@ type
     private
       FFrame: TAtlasBaselineFrame;
     public
+      /// <summary>Ereignisse für den Frame AFrame.</summary>
       constructor Create(AFrame: TAtlasBaselineFrame); reintroduce;
+      /// <summary>Knopf „Aktualisieren“.</summary>
       procedure RefreshClick(Sender: TObject);
+      /// <summary>Anderes Projekt gewählt: an die Sitzung melden.</summary>
       procedure ProjectChange(Sender: TObject);
+      /// <summary>Knopf „Alle aufklappen“.</summary>
       procedure ExpandClick(Sender: TObject);
+      /// <summary>Knopf „Alle zuklappen“.</summary>
       procedure CollapseClick(Sender: TObject);
+      /// <summary>Knopf „Alle automatischen beheben“.</summary>
       procedure FixAllClick(Sender: TObject);
+      /// <summary>Knopf „Einträge ohne Treffer entfernen“.</summary>
       procedure PruneClick(Sender: TObject);
+      /// <summary>Knopf „Als Aufgaben aufteilen“: Text der Aufgaben in die Zwischenablage.</summary>
       procedure TasksClick(Sender: TObject);
+      /// <summary>Knopf „Baseline anlegen“.</summary>
       procedure MakeClick(Sender: TObject);
+      /// <summary>Zeile gewählt: Einzelheiten und Verlauf zeigen.</summary>
       procedure ListSelect(Sender: TObject; Item: TListItem; Selected: Boolean);
+      /// <summary>Doppelklick: Zeile öffnen bzw. auf- oder zuklappen.</summary>
       procedure ListDblClick(Sender: TObject);
+      /// <summary>Tasten in der Liste: Eingabe öffnet, Pfeile klappen auf und zu.</summary>
       procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+      /// <summary>Kontextmenü öffnet sich: Einträge nach der gewählten Zeile freigeben.</summary>
       procedure MenuPopup(Sender: TObject);
+      /// <summary>Kontextmenü: Datei der Zeile öffnen.</summary>
       procedure MenuOpenClick(Sender: TObject);
+      /// <summary>Kontextmenü: Zeile auf- oder zuklappen.</summary>
       procedure MenuToggleClick(Sender: TObject);
+      /// <summary>Kontextmenü: automatisch behebbare Einträge der Regel beheben.</summary>
       procedure MenuFixClick(Sender: TObject);
+      /// <summary>Kontextmenü: Regel als Aufgaben in die Zwischenablage.</summary>
       procedure MenuTasksClick(Sender: TObject);
     end;
   private
@@ -110,21 +128,37 @@ type
     function SelectedRules: TArray<string>;
     /// <summary>Zeile für Zeile der Text der Tabelle (für Tests und Bildschirmleser).</summary>
     function RowText: TArray<string>;
+    /// <summary>Angezeigte Sitzung mit Auswertung, Projekten und Aktionen.</summary>
     property Session: TAtlasBaselineSession read FState.Session;
+    /// <summary>Tabelle des Abbauplans.</summary>
     property List: TListView read FParts.List;
+    /// <summary>Reiter des Fensters.</summary>
     property Pages: TPageControl read FParts.Pages;
+    /// <summary>Knopf „Aktualisieren“.</summary>
     property RefreshButton: TButton read FParts.Refresh;
+    /// <summary>Wahl des Projekts (nur bei einer Projektgruppe).</summary>
     property ProjectBox: TComboBox read FParts.Projects;
+    /// <summary>Knopf „Alle aufklappen“.</summary>
     property ExpandButton: TButton read FParts.Expand;
+    /// <summary>Knopf „Alle zuklappen“.</summary>
     property CollapseButton: TButton read FParts.Collapse;
+    /// <summary>Knopf „Alle automatischen beheben“.</summary>
     property FixAllButton: TButton read FParts.FixAll;
+    /// <summary>Knopf „Einträge ohne Treffer entfernen“.</summary>
     property PruneButton: TButton read FParts.Prune;
+    /// <summary>Knopf „Als Aufgaben aufteilen“.</summary>
     property TasksButton: TButton read FParts.Tasks;
+    /// <summary>Knopf „Baseline anlegen“.</summary>
     property MakeButton: TButton read FParts.Make;
+    /// <summary>Kopfzeile mit den Summen.</summary>
     property SummaryLabel: TLabel read FParts.Summary;
+    /// <summary>Einzelheiten der gewählten Zeile.</summary>
     property DetailMemo: TMemo read FParts.Detail;
+    /// <summary>Verlauf der Größe der gewählten Regel.</summary>
     property HistoryMemo: TMemo read FParts.History;
+    /// <summary>Statuszeile.</summary>
     property StatusLabel: TLabel read FParts.Status;
+    /// <summary>Kontextmenü der Tabelle.</summary>
     property Menu: TPopupMenu read FParts.Menu;
   end;
 

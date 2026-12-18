@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Rules.RulePreview.Hosting.Dialog;
-
-// Dialog „Folgen prüfen“ der Regel-Vorschau (#2602) aus dem Regel-Editor: oben der Stand des Probelaufs (Fortschritt,
-// dann die Zahlen: Treffer mit der Einstellung, mehr oder weniger als bisher, sicher korrigierbar, in Testunits, in
-// der Baseline), darunter die ersten Stellen (Doppelklick springt hin), unten „Einschalten“, „Einschalten und
-// Baseline anlegen“ und „Abbrechen“. Der Lauf startet, sobald der Dialog erscheint; solange er läuft, bleiben nur
-// „Abbrechen“ und das Schließen. Ohne Projekt oder bei einem Fehler steht ein Hinweis da, die Regel lässt sich
-// trotzdem einschalten. Reine VCL; den Lauf (IAtlasRulePreviewRun) liefert der Aufrufer, der Text kommt aus
-// Atlas.IDE.Rules.RulePreview.Hosting.Summary.
+﻿/// <summary>Dialog „Folgen prüfen“ der Regel-Vorschau: Stand des Probelaufs, erste Stellen und Wahl.</summary>
+/// <remarks>
+/// Dialog „Folgen prüfen“ der Regel-Vorschau (#2602) aus dem Regel-Editor: oben der Stand des Probelaufs (Fortschritt,
+/// dann die Zahlen: Treffer mit der Einstellung, mehr oder weniger als bisher, sicher korrigierbar, in Testunits, in
+/// der Baseline), darunter die ersten Stellen (Doppelklick springt hin), unten „Einschalten“, „Einschalten und
+/// Baseline anlegen“ und „Abbrechen“. Der Lauf startet, sobald der Dialog erscheint; solange er läuft, bleiben nur
+/// „Abbrechen“ und das Schließen. Ohne Projekt oder bei einem Fehler steht ein Hinweis da, die Regel lässt sich
+/// trotzdem einschalten. Reine VCL; den Lauf (IAtlasRulePreviewRun) liefert der Aufrufer, der Text kommt aus
+/// Atlas.IDE.Rules.RulePreview.Hosting.Summary.</remarks>
+unit Atlas.IDE.Rules.RulePreview.Hosting.Dialog;
 
 interface
 
@@ -38,14 +39,20 @@ type
     /// <summary>Innenhöhe mit und ohne den Bereich der Stellen.</summary>
     FHeightWithSamples: Integer;
     FHeightWithoutSamples: Integer;
+    /// <summary>Stand, Fortschritt, erste Stellen und Knöpfe anlegen.</summary>
     procedure CreateParts;
+    /// <summary>Lauf hat sich geändert: Anzeige nachführen.</summary>
     procedure RunChanged;
+    /// <summary>Knopf „Einschalten“.</summary>
     procedure EnableClick(Sender: TObject);
+    /// <summary>Knopf „Einschalten und Baseline anlegen“.</summary>
     procedure BaselineClick(Sender: TObject);
+    /// <summary>Doppelklick auf eine Stelle: dorthin springen.</summary>
     procedure SamplesDblClick(Sender: TObject);
   protected
     procedure DoShow; override;
   public
+    /// <summary>Dialog zum Lauf ARun.</summary>
     constructor CreateDialog(AOwner: TComponent; const ARun: IAtlasRulePreviewRun);
     destructor Destroy; override;
     /// <summary>Dialog zeigen; die Wahl am Ende (Abbrechen auch beim Schließen).</summary>
@@ -53,12 +60,19 @@ type
     /// <summary>Anzeige nach dem aktuellen Stand des Laufs aufbauen; die Liste braucht ein Fenster, darum erst mit
     /// DoShow (Tests nach HandleNeeded).</summary>
     procedure Refresh;
+    /// <summary>Wahl am Ende.</summary>
     property Choice: TAtlasRulePreviewChoice read FChoice;
+    /// <summary>Stand des Laufs.</summary>
     property InfoLabel: TAtlasNoteLabel read FInfo;
+    /// <summary>Fortschritt, solange der Lauf rechnet.</summary>
     property Progress: TProgressBar read FProgress;
+    /// <summary>Erste Stellen.</summary>
     property SamplesList: TAtlasListBox read FSamples;
+    /// <summary>Knopf „Einschalten“.</summary>
     property EnableButton: TButton read FEnable;
+    /// <summary>Knopf „Einschalten und Baseline anlegen“.</summary>
     property BaselineButton: TButton read FBaseline;
+    /// <summary>Knopf „Abbrechen“.</summary>
     property CancelButton: TButton read FCancel;
   end;
 

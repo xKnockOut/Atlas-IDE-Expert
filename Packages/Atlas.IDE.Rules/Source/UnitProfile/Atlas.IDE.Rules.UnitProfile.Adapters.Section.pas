@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Rules.UnitProfile.Adapters.Section;
-
-// Abschnitt „Befunde“ des Reiters „Atlas“ (#2654) als IAtlasUnitProfileSection: liest die Befunde der Unit aus dem
-// Problemspeicher von Base (IAtlasProblemStore) und antwortet sofort; der Knopf zeigt das Fenster „Atlas-Prüfung“.
-// Speicher und Befehle reicht die Composition als Methodenreferenzen herein (aus der Registry, nil ohne).
+﻿/// <summary>Abschnitt „Befunde“ des Reiters „Atlas“: Befunde der Unit aus dem Problemspeicher von Base.</summary>
+/// <remarks>
+/// Abschnitt „Befunde“ des Reiters „Atlas“ (#2654) als IAtlasUnitProfileSection: liest die Befunde der Unit aus dem
+/// Problemspeicher von Base (IAtlasProblemStore) und antwortet sofort; der Knopf zeigt das Fenster „Atlas-Prüfung“.
+/// Speicher und Befehle reicht die Composition als Methodenreferenzen herein (aus der Registry, nil ohne).</remarks>
+unit Atlas.IDE.Rules.UnitProfile.Adapters.Section;
 
 interface
 
@@ -17,9 +18,14 @@ type
     FStore: TFunc<IAtlasProblemStore>;
     FCommands: TFunc<IAtlasProblemsCommands>;
   public
+    /// <summary>Abschnitt mit dem Zugang AStore zum Problemspeicher und ACommands zu den Befehlen von
+    /// „Atlas-Prüfung“.</summary>
     constructor Create(const AStore: TFunc<IAtlasProblemStore>; const ACommands: TFunc<IAtlasProblemsCommands>);
+    /// <inheritdoc/>
     function Info: TAtlasUnitProfileSectionInfo;
+    /// <inheritdoc/>
     procedure Load(const AFileName: string; const ADone: TAtlasUnitProfileDone);
+    /// <inheritdoc/>
     procedure Act(const AFileName: string);
   end;
 

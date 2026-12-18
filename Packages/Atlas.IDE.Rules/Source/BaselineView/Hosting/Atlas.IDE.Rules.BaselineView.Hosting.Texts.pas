@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Rules.BaselineView.Hosting.Texts;
-
-// Oberflächentexte des Moduls Prüfregeln auf Deutsch und Englisch (#1455): das Fenster „Atlas-Baseline“ (#2606),
-// Beschriftungen, Spalten und Kontextmenü; die Zeilen der Tabelle und die Meldungen stehen in
-// `Atlas.IDE.Rules.BaselineView.Texts`. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie
-// neu. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Oberflächentexte des Fensters „Atlas-Baseline“ (Beschriftungen, Spalten, Kontextmenü) auf Deutsch und
+/// Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Moduls Prüfregeln auf Deutsch und Englisch (#1455): das Fenster „Atlas-Baseline“ (#2606),
+/// Beschriftungen, Spalten und Kontextmenü; die Zeilen der Tabelle und die Meldungen stehen in
+/// `Atlas.IDE.Rules.BaselineView.Texts`. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie
+/// neu. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Rules.BaselineView.Hosting.Texts;
 
 interface
 
@@ -23,6 +25,7 @@ type
 
   TAtlasBaselineWindowStrings = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasBaselineWindowTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasBaselineWindowTextId; const AArgs: array of const): string; static;

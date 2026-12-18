@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Rules.UnitProfile.Findings;
-
-// Abschnitt „Befunde“ des Reiters „Atlas“ (#2654), ohne VCL und OTA: macht aus den Befunden einer Unit (Atlas, dcc,
-// Error Insight) einen Block. Je Befund eine Zeile „Regel: Meldung“ (erste Zeile der Meldung), daneben die Zeile
-// (1-basiert); Doppelklick springt an den Anfang des Befunds. Das Zeichen folgt der Schwere, sortiert wird im Reiter.
-// Ohne Server ein Hinweis statt Liste; ohne Befunde „Keine Befunde“. Knopf: Fenster „Atlas-Prüfung“.
+﻿/// <summary>Abschnitt „Befunde“ des Reiters „Atlas“ ohne VCL und OTA: Befunde einer Unit als Block.</summary>
+/// <remarks>
+/// Abschnitt „Befunde“ des Reiters „Atlas“ (#2654), ohne VCL und OTA: macht aus den Befunden einer Unit (Atlas, dcc,
+/// Error Insight) einen Block. Je Befund eine Zeile „Regel: Meldung“ (erste Zeile der Meldung), daneben die Zeile
+/// (1-basiert); Doppelklick springt an den Anfang des Befunds. Das Zeichen folgt der Schwere, sortiert wird im Reiter.
+/// Ohne Server ein Hinweis statt Liste; ohne Befunde „Keine Befunde“. Knopf: Fenster „Atlas-Prüfung“.</remarks>
+unit Atlas.IDE.Rules.UnitProfile.Findings;
 
 interface
 

@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Rules.RulePreview.Texts;
-
-// Oberflächentexte des Moduls Prüfregeln auf Deutsch und Englisch (#1455): Regel-Vorschau „Folgen prüfen“ (#2602),
-// soweit sie nicht im Dialog stehen (Atlas.IDE.Rules.RulePreview.Hosting.Texts): Fehler des Laufs und Meldungen zur
-// Baseline einer Regel. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte der Regel-Vorschau außerhalb des Dialogs (Fehler des Laufs, Baseline) auf Deutsch und
+/// Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Moduls Prüfregeln auf Deutsch und Englisch (#1455): Regel-Vorschau „Folgen prüfen“ (#2602),
+/// soweit sie nicht im Dialog stehen (Atlas.IDE.Rules.RulePreview.Hosting.Texts): Fehler des Laufs und Meldungen zur
+/// Baseline einer Regel. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Rules.RulePreview.Texts;
 
 interface
 
@@ -14,6 +16,7 @@ type
 
   TAtlasRulesPreviewStrings = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasRulesPreviewTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasRulesPreviewTextId; const AArgs: array of const): string; static;

@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Rules.BaselineView.Runner;
-
-// Ansicht „Baseline“ (#2606) im Modul Prüfregeln, nur mit ruleChecks.baselineView. Der Läufer lässt den Server die
-// Baseline des Projekts bewerten (AtlasServer --baseline-report), liest die Antwort, ergänzt den Verlauf der Größe
-// je Regel und reicht beides dem Fenster. Was das Fenster auslöst, führt er aus:
-// - „Alle automatischen beheben“: die Sammelkorrektur zeigt ihre Vorschau (dieselbe wie im Fenster Atlas-Prüfung,
-//   aber mit den Treffern der Baseline); danach speichert die Shell die geänderten Dateien, der Server nimmt die
-//   Einträge ohne Treffer aus der Baseline (--prune-baseline), und die Ansicht wertet neu aus.
-// - „Einträge ohne Treffer entfernen“: nur das Bereinigen.
-// - „Baseline anlegen“: ohne Baseline legt der Server sie an (--update-baseline).
-// Der Server liest nur und schreibt nur über --prune-baseline und --update-baseline, wenn ein Klick es auslöst.
-// Aufrufe des Servers, Sammelkorrektur, Speichern, Meldung und Fenster reicht die Shell des Moduls als
-// TAtlasBaselineViewServices herein.
+﻿/// <summary>Ansicht „Baseline“ im Modul Prüfregeln: Läufer, der den Server die Baseline bewerten lässt und die Aktionen
+/// des Fensters ausführt.</summary>
+/// <remarks>
+/// Ansicht „Baseline“ (#2606) im Modul Prüfregeln, nur mit ruleChecks.baselineView. Der Läufer lässt den Server die
+/// Baseline des Projekts bewerten (AtlasServer --baseline-report), liest die Antwort, ergänzt den Verlauf der Größe
+/// je Regel und reicht beides dem Fenster. Was das Fenster auslöst, führt er aus:
+/// - „Alle automatischen beheben“: die Sammelkorrektur zeigt ihre Vorschau (dieselbe wie im Fenster Atlas-Prüfung,
+///   aber mit den Treffern der Baseline); danach speichert die Shell die geänderten Dateien, der Server nimmt die
+///   Einträge ohne Treffer aus der Baseline (--prune-baseline), und die Ansicht wertet neu aus.
+/// - „Einträge ohne Treffer entfernen“: nur das Bereinigen.
+/// - „Baseline anlegen“: ohne Baseline legt der Server sie an (--update-baseline).
+/// Der Server liest nur und schreibt nur über --prune-baseline und --update-baseline, wenn ein Klick es auslöst.
+/// Aufrufe des Servers, Sammelkorrektur, Speichern, Meldung und Fenster reicht die Shell des Moduls als
+/// TAtlasBaselineViewServices herein.</remarks>
+unit Atlas.IDE.Rules.BaselineView.Runner;
 
 interface
 

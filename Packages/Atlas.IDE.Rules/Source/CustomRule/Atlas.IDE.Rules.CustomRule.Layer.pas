@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Rules.CustomRule.Layer;
-
-// Assistent „Eigene Prüfregel“ in Datei › Neu › Weitere (#1821), ohne VCL und
-// Open Tools API. Eigene Regeln schreibt man in Atlas als Schichtregel der
-// Prüfregel forbidden-uses ("layers": je Regel "from", "deny", "allow"; ohne
-// "deny" meldet sie nichts). NewLayer hängt an "rules" der Projektdatei eine
-// neue Schicht an, deren "from" den Namensraum der Unit im Editor trifft
-// (LayerFrom), und liefert Pfad und JSON für TAtlasProjectSettings.WriteValue;
-// danach öffnet die IDE-Schicht den Regel-Editor bei forbidden-uses.
+﻿/// <summary>Assistent „Eigene Prüfregel“ ohne VCL und Open Tools API: neue Schicht für den Namensraum der Unit im
+/// Editor.</summary>
+/// <remarks>
+/// Assistent „Eigene Prüfregel“ in Datei › Neu › Weitere (#1821), ohne VCL und
+/// Open Tools API. Eigene Regeln schreibt man in Atlas als Schichtregel der
+/// Prüfregel forbidden-uses ("layers": je Regel "from", "deny", "allow"; ohne
+/// "deny" meldet sie nichts). NewLayer hängt an "rules" der Projektdatei eine
+/// neue Schicht an, deren "from" den Namensraum der Unit im Editor trifft
+/// (LayerFrom), und liefert Pfad und JSON für TAtlasProjectSettings.WriteValue;
+/// danach öffnet die IDE-Schicht den Regel-Editor bei forbidden-uses.</remarks>
+unit Atlas.IDE.Rules.CustomRule.Layer;
 
 interface
 

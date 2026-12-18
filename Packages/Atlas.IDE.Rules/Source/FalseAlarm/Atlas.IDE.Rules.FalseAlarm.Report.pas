@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Rules.FalseAlarm.Report;
-
-// „Fehlalarm melden …“ (#2604), ohne VCL und Open Tools API: Anfrage an den Server, Antwort lesen und der Text des
-// Issues.
-// - Anfrage: Argumente für atlas.server.minimalCase ([{"file", "rule", "line", "character", "neutralize"}]); der
-//   Server baut den Fall aus dem Text des Editors und schreibt nichts.
-// - Antwort: der verkleinerte Fall, ob die Regel in ihm noch anschlägt und was mit ihm geschah.
-// - Issue-Text (Markdown): Regel, Meldung, Fall in einem Codeblock, Begründung des Nutzers. Ohne ersetzte Namen
-//   steht auch die Routine drin; mit ersetzten Namen nie, denn der Server nennt sie aus der ungekürzten Unit.
-// - Adresse der Issue-Seite: reportUrl mit title und body; ist sie zu lang für einen Browser, trägt body nur die
-//   Kurzfassung, der volle Text liegt dann in der Zwischenablage.
-// Nichts davon sendet etwas; Anzeige, Zwischenablage, Datei und Browser sind Sache des Dialogs.
+﻿/// <summary>„Fehlalarm melden …“ ohne VCL und Open Tools API: Anfrage an den Server, Antwort und Text des
+/// Issues.</summary>
+/// <remarks>
+/// „Fehlalarm melden …“ (#2604), ohne VCL und Open Tools API: Anfrage an den Server, Antwort lesen und der Text des
+/// Issues.
+/// - Anfrage: Argumente für atlas.server.minimalCase ([{"file", "rule", "line", "character", "neutralize"}]); der
+///   Server baut den Fall aus dem Text des Editors und schreibt nichts.
+/// - Antwort: der verkleinerte Fall, ob die Regel in ihm noch anschlägt und was mit ihm geschah.
+/// - Issue-Text (Markdown): Regel, Meldung, Fall in einem Codeblock, Begründung des Nutzers. Ohne ersetzte Namen
+///   steht auch die Routine drin; mit ersetzten Namen nie, denn der Server nennt sie aus der ungekürzten Unit.
+/// - Adresse der Issue-Seite: reportUrl mit title und body; ist sie zu lang für einen Browser, trägt body nur die
+///   Kurzfassung, der volle Text liegt dann in der Zwischenablage.
+/// Nichts davon sendet etwas; Anzeige, Zwischenablage, Datei und Browser sind Sache des Dialogs.</remarks>
+unit Atlas.IDE.Rules.FalseAlarm.Report;
 
 interface
 
@@ -25,12 +27,19 @@ type
     /// <summary>Längste Adresse, die ein Browser sicher annimmt (Zeichen).</summary>
     cMaxUrlLength = 7000;
   private
+    /// <summary>Abschnitt mit den Fakten: Regel, Meldung, Routine und Version.</summary>
     class function Facts(const ADraft: TAtlasFalseAlarmDraft): string; static;
+    /// <summary>Abschnitt mit dem Fall; ohne AWithCase nur der Hinweis, dass er in der Zwischenablage liegt.</summary>
     class function CaseSection(const ADraft: TAtlasFalseAlarmDraft; AWithCase: Boolean): string; static;
+    /// <summary>Abschnitt mit der Begründung; ohne Begründung ein Platzhalter.</summary>
     class function ReasonSection(const ADraft: TAtlasFalseAlarmDraft): string; static;
+    /// <summary>Ganzer Text des Issues aus Fakten, Fall und Begründung.</summary>
     class function Compose(const ADraft: TAtlasFalseAlarmDraft; AWithCase: Boolean): string; static;
+    /// <summary>AText in einem Codezaun, der länger ist als jede Folge von Backticks darin.</summary>
     class function Fence(const AText: string): string; static;
+    /// <summary>Adresse für ein neues Issue mit Titel und Text als Parameter.</summary>
     class function Join(const ABaseUrl, ATitle, ABody: string): string; static;
+    /// <summary>Zeilenenden auf LF vereinheitlichen und Leerzeilen am Ende entfernen.</summary>
     class function Normalized(const AText: string): string; static;
   public
     /// <summary>Argumente der Anfrage; ALine und ACharacter zählen ab 0.</summary>
@@ -42,6 +51,7 @@ type
     class function HasCase(const ACase: TAtlasFalseAlarmCase): Boolean; static;
     /// <summary>Zeile über dem Fall im Dialog: Regel, Größe, Prüfungen.</summary>
     class function Summary(const ARule: string; const ACase: TAtlasFalseAlarmCase): string; static;
+    /// <summary>Titel des Issues zur Regel ARule.</summary>
     class function Title(const ARule: string): string; static;
     /// <summary>Text des Issues mit Fall (Markdown).</summary>
     class function Body(const ADraft: TAtlasFalseAlarmDraft): string; static;
@@ -57,10 +67,15 @@ type
   /// <summary>Die Texte zum Fall für den Dialog (IAtlasFalseAlarmText über TAtlasFalseAlarmReport).</summary>
   TAtlasFalseAlarmReportText = class(TInterfacedObject, IAtlasFalseAlarmText)
   public
+    /// <inheritdoc/>
     function HasCase(const AFound: TAtlasFalseAlarmCase): Boolean;
+    /// <inheritdoc/>
     function Summary(const ARule: string; const AFound: TAtlasFalseAlarmCase): string;
+    /// <inheritdoc/>
     function Body(const ADraft: TAtlasFalseAlarmDraft): string;
+    /// <inheritdoc/>
     function FileName(const ARule: string): string;
+    /// <inheritdoc/>
     function IssueUrl(const ABaseUrl: string; const ADraft: TAtlasFalseAlarmDraft): string;
   end;
 

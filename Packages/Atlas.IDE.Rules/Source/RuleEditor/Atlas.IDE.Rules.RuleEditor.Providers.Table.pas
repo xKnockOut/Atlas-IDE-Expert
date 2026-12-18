@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Rules.RuleEditor.Providers.Table;
-
-// IAtlasRuleTable (Atlas.IDE.Rules.RuleEditor.Contract) über die Regeltabelle Atlas.IDE.Rules.RuleEditor.Table. Die
-// Shell des Moduls erzeugt sie und reicht sie dem Regel-Editor, dem Dialog und den Regel-Aktionen am Befund.
+﻿/// <summary>IAtlasRuleTable über die Regeltabelle Atlas.IDE.Rules.RuleEditor.Table.</summary>
+/// <remarks>
+/// IAtlasRuleTable (Atlas.IDE.Rules.RuleEditor.Contract) über die Regeltabelle Atlas.IDE.Rules.RuleEditor.Table. Die
+/// Shell des Moduls erzeugt sie und reicht sie dem Regel-Editor, dem Dialog und den Regel-Aktionen am Befund.</remarks>
+unit Atlas.IDE.Rules.RuleEditor.Providers.Table;
 
 interface
 
@@ -13,24 +14,43 @@ uses
 type
   TAtlasRuleTableProvider = class(TInterfacedObject, IAtlasRuleTable)
   public
+    /// <inheritdoc/>
     function Rows(ACatalog: TJSONValue; const ARulesJson, AGlobalRulesJson: string): TArray<TAtlasRuleRow>;
+    /// <inheritdoc/>
     procedure SeverityChange(const ARulesJson, AId, ASeverity: string; out APath, AJson: string);
+    /// <inheritdoc/>
     function WithSeverity(const ARulesJson, AId, ASeverity: string): string;
+    /// <inheritdoc/>
     function WithOption(const ARulesJson, AId, AOption, AValueJson: string): string;
+    /// <inheritdoc/>
     function WithExclude(const ARulesJson, AId: string; const AExclude: TArray<string>): string;
+    /// <inheritdoc/>
     function GroupOff(const ARulesJson, AGroup: string): Boolean;
+    /// <inheritdoc/>
     function WithGroup(const ARulesJson, AGroup: string; AOn: Boolean): string;
+    /// <inheritdoc/>
     function GroupOption(const ARulesJson, AGroup, AOption: string): string;
+    /// <inheritdoc/>
     function WithGroupOption(const ARulesJson, AGroup, AOption, AValue: string): string;
+    /// <inheritdoc/>
     function Filter(const ARows: TArray<TAtlasRuleRow>; const AGroup, AText: string): TArray<Integer>;
+    /// <inheritdoc/>
     function OptionText(const AOption: TAtlasRuleOption): string;
+    /// <inheritdoc/>
     function OptionJson(const AKind, AText: string; out AJson: string): Boolean;
+    /// <inheritdoc/>
     function TableCells(const AOption: TAtlasRuleOption): TArray<TArray<string>>;
+    /// <inheritdoc/>
     function TableJson(const AOption: TAtlasRuleOption; const ACells: TArray<TArray<string>>): string;
+    /// <inheritdoc/>
     function OverridingRule(const ARows: TArray<TAtlasRuleRow>; const ARow: TAtlasRuleRow): string;
+    /// <inheritdoc/>
     function ListText(const AItems: TArray<string>): string;
+    /// <inheritdoc/>
     function ParseList(const AText: string): TArray<string>;
+    /// <inheritdoc/>
     function Changes(const AOldJson, ANewJson: string): TArray<TPair<string, string>>;
+    /// <inheritdoc/>
     function EntryJson(const ARulesJson, AId: string): string;
   end;
 

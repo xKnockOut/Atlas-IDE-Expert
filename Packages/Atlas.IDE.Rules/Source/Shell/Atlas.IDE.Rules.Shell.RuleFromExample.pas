@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Rules.Shell.RuleFromExample;
-
-// „Regel daraus …“ (#2609) im Kontextmenü des Editors und in der Befehlspalette, Verbindung zwischen den Befehlen des
-// Moduls (Atlas.IDE.Rules.Shell.Commands) und dem Ablauf (Atlas.IDE.Rules.RuleFromExample.Command): Die Composition
-// des Moduls setzt die Dienste beim Anmelden (Server, Editor, Projektdatei, Dialog) und nimmt sie beim Abmelden
-// zurück. Ohne Dienste oder mit abgeschaltetem rules.fromExample zeigt das Modul den Befehl nicht.
+﻿/// <summary>„Regel daraus …“: Verbindung zwischen den Befehlen des Moduls und dem Ablauf.</summary>
+/// <remarks>
+/// „Regel daraus …“ (#2609) im Kontextmenü des Editors und in der Befehlspalette, Verbindung zwischen den Befehlen des
+/// Moduls (Atlas.IDE.Rules.Shell.Commands) und dem Ablauf (Atlas.IDE.Rules.RuleFromExample.Command): Die Composition
+/// des Moduls setzt die Dienste beim Anmelden (Server, Editor, Projektdatei, Dialog) und nimmt sie beim Abmelden
+/// zurück. Ohne Dienste oder mit abgeschaltetem rules.fromExample zeigt das Modul den Befehl nicht.</remarks>
+unit Atlas.IDE.Rules.Shell.RuleFromExample;
 
 interface
 

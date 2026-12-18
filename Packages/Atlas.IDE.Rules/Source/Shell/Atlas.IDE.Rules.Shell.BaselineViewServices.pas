@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Rules.Shell.BaselineViewServices;
-
-// Dienste der Ansicht „Baseline“ (#2606) im Modul Prüfregeln: die Bewertung der Baseline über AtlasServer
-// (--baseline-report), Bereinigen und Anlegen, die Sammelkorrektur mit Vorschau, Speichern der geänderten Dateien,
-// der Verlauf aus dem Projektverlauf (Willkommensseite), Sprung zum Befund, Zwischenablage und das Fenster. Die
-// Features des Moduls sehen einander nicht: Sammelkorrektur, Wartung der Baseline und Fenster kommen erst hier
-// zusammen.
+﻿/// <summary>Dienste der Ansicht „Baseline“ im Modul Prüfregeln.</summary>
+/// <remarks>
+/// Dienste der Ansicht „Baseline“ (#2606) im Modul Prüfregeln: die Bewertung der Baseline über AtlasServer
+/// (--baseline-report), Bereinigen und Anlegen, die Sammelkorrektur mit Vorschau, Speichern der geänderten Dateien,
+/// der Verlauf aus dem Projektverlauf (Willkommensseite), Sprung zum Befund, Zwischenablage und das Fenster. Die
+/// Features des Moduls sehen einander nicht: Sammelkorrektur, Wartung der Baseline und Fenster kommen erst hier
+/// zusammen.</remarks>
+unit Atlas.IDE.Rules.Shell.BaselineViewServices;
 
 interface
 

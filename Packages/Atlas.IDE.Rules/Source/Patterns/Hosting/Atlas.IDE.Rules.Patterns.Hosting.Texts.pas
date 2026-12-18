@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Rules.Patterns.Hosting.Texts;
-
-// Oberflächentexte des Moduls Prüfregeln auf Deutsch und Englisch (#1455): Dialog „Muster in Unterdrückungen“
-// (#2614). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
-// `Atlas.Plugin.Localization.Strings`; Meldungen, Zeilen und der Text des Issues stehen in
-// `Atlas.IDE.Rules.Patterns.Texts`.
+﻿/// <summary>Oberflächentexte des Dialogs „Muster in Unterdrückungen“ auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Moduls Prüfregeln auf Deutsch und Englisch (#1455): Dialog „Muster in Unterdrückungen“
+/// (#2614). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
+/// `Atlas.Plugin.Localization.Strings`; Meldungen, Zeilen und der Text des Issues stehen in
+/// `Atlas.IDE.Rules.Patterns.Texts`.</remarks>
+unit Atlas.IDE.Rules.Patterns.Hosting.Texts;
 
 interface
 
@@ -15,6 +16,7 @@ type
 
   TAtlasRulesPatternsDialogStrings = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasRulesPatternsDialogTextId): string; static;
   end;
 

@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Rules.RuleFromExample.Hosting.Dialog;
-
-// Dialog „Regel aus Beispiel“ von „Regel daraus …“ (#2609): oben, was im Code markiert war, darunter die Felder des
-// Entwurfs (Symbol oder verbotene Unit, Art, nur mit erstem Argument, Units mit "!" für Ausnahmen, Meldung, Ersatz,
-// Schweregrad), dann wohin der Eintrag geht, der Hinweis bei Überladungen und die Trefferzahl des Entwurfs mit den
-// ersten Stellen (Doppelklick springt hin). Jede Änderung eines Felds startet nach einer kurzen Pause einen neuen
-// Probelauf nur dieser Regel (Atlas.IDE.Rules.RuleFromExample.Hosting.Probe). Unten „In atlas.json eintragen“,
-// „Danach den Regel-Editor öffnen“ und „Abbrechen“. Reine VCL; den Probelauf liefert der Aufrufer, die Texte kommen
-// aus Atlas.IDE.Rules.RuleFromExample.Hosting.Summary.
+﻿/// <summary>Dialog „Regel aus Beispiel“: Felder des Entwurfs, Ziel des Eintrags und Treffer des Probelaufs.</summary>
+/// <remarks>
+/// Dialog „Regel aus Beispiel“ von „Regel daraus …“ (#2609): oben, was im Code markiert war, darunter die Felder des
+/// Entwurfs (Symbol oder verbotene Unit, Art, nur mit erstem Argument, Units mit "!" für Ausnahmen, Meldung, Ersatz,
+/// Schweregrad), dann wohin der Eintrag geht, der Hinweis bei Überladungen und die Trefferzahl des Entwurfs mit den
+/// ersten Stellen (Doppelklick springt hin). Jede Änderung eines Felds startet nach einer kurzen Pause einen neuen
+/// Probelauf nur dieser Regel (Atlas.IDE.Rules.RuleFromExample.Hosting.Probe). Unten „In atlas.json eintragen“,
+/// „Danach den Regel-Editor öffnen“ und „Abbrechen“. Reine VCL; den Probelauf liefert der Aufrufer, die Texte kommen
+/// aus Atlas.IDE.Rules.RuleFromExample.Hosting.Summary.</remarks>
+unit Atlas.IDE.Rules.RuleFromExample.Hosting.Dialog;
 
 interface
 
@@ -57,23 +58,38 @@ type
     /// <summary>Innenhöhe mit und ohne den Bereich der Stellen.</summary>
     FHeightWithSamples: Integer;
     FHeightWithoutSamples: Integer;
+    /// <summary>Hinweise, Felder und Fußzeile anlegen und die Höhe anpassen.</summary>
     procedure CreateParts;
+    /// <summary>Felder des Entwurfs nach der Art des Vorschlags anlegen.</summary>
     procedure CreateFields;
+    /// <summary>Trefferzeile, erste Stellen, „Danach öffnen“ und Knöpfe anlegen.</summary>
     procedure CreateFooter;
+    /// <summary>Zeile mit Beschriftung ACaption und Feld AControl anlegen.</summary>
     function InputRow(const ACaption: string; AControl: TWinControl): TPanel;
+    /// <summary>Eingabefeld, das Änderungen meldet.</summary>
     function NewEdit: TEdit;
+    /// <summary>Auswahlfeld, das Änderungen meldet.</summary>
     function NewCombo: TComboBox;
+    /// <summary>Zeile mit „nur mit erstem Argument“ und dem Feld des Arguments anlegen.</summary>
     procedure CreateArgumentRow;
+    /// <summary>Feld geändert: Schreiben nach dem Entwurf freigeben und den Probelauf planen.</summary>
     procedure FieldChange(Sender: TObject);
+    /// <summary>Haken „nur mit erstem Argument“ geändert: Feld des Arguments freigeben.</summary>
     procedure ArgumentClick(Sender: TObject);
+    /// <summary>Knopf zum Eintragen: Wahl setzen (mit „Danach öffnen“) und schließen.</summary>
     procedure WriteClick(Sender: TObject);
+    /// <summary>Doppelklick auf eine Stelle: dorthin springen.</summary>
     procedure SamplesDblClick(Sender: TObject);
+    /// <summary>Entwurf aus den Feldern.</summary>
     function GetDraft: TAtlasRuleDraft;
+    /// <summary>Felder aus dem Entwurf AValue füllen, ohne einen Probelauf zu starten.</summary>
     procedure SetDraft(const AValue: TAtlasRuleDraft);
+    /// <summary>Trefferzeile und erste Stellen nach dem Stand des Probelaufs zeigen.</summary>
     procedure ShowHits;
   protected
     procedure DoShow; override;
   public
+    /// <summary>Dialog zum Vorschlag AExample mit dem Ziel ATarget; ANewRun legt die Probeläufe an.</summary>
     constructor CreateDialog(AOwner: TComponent; const AExample: TAtlasRuleExample;
       const ATarget: TAtlasRuleDraftTarget; const ANewRun: TAtlasRuleDraftNewRun);
     destructor Destroy; override;
@@ -81,9 +97,13 @@ type
     /// ADraft die Eingabe.</summary>
     class function Execute(const AExample: TAtlasRuleExample; var ADraft: TAtlasRuleDraft;
       const ATarget: TAtlasRuleDraftTarget; const ANewRun: TAtlasRuleDraftNewRun): TAtlasRuleDraftChoice; static;
+    /// <summary>Wahl am Ende.</summary>
     property Choice: TAtlasRuleDraftChoice read FChoice;
+    /// <summary>Entwurf aus den Feldern.</summary>
     property Draft: TAtlasRuleDraft read GetDraft write SetDraft;
+    /// <summary>Felder des Entwurfs.</summary>
     property Fields: TAtlasRuleDraftFields read FFields;
+    /// <summary>Weitere Teile des Dialogs.</summary>
     property Parts: TAtlasRuleDraftParts read FParts;
     /// <summary>Probelauf des Entwurfs (Pause, Start, Lauf).</summary>
     property Probe: TAtlasRuleDraftProbe read FProbe;

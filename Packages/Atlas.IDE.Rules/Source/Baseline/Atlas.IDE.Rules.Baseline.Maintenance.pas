@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Rules.Baseline.Maintenance;
-
-// Baseline und Unterdrückungen des aktiven Projekts im Modul Prüfregeln (#97,
-// #147, #1755; vorher Atlas.IDE.Base.Settings.Hosting.ServerActions in Base): Stand der
-// Baseline zählen, neu erzeugen (--check … --update-baseline) und löschen,
-// Unterdrückungen je Regel auswerten (--suppression-stats). AtlasServer.exe
-// läuft über TAtlasIdeServerActions.RunTool von Base; Werkzeug und Datei der
-// Projekteinstellungen reicht die Shell des Moduls über Use herein. Die Seite
-// Prüfregeln (Abschnitt des Moduls, Atlas.IDE.Rules.Shell.SettingsProvider)
-// ruft diese Funktionen. Das Format der Baseline-Datei steht in
-// TAtlasBaselineInfo (Atlas.Plugin.Settings.Baseline).
+﻿/// <summary>Baseline und Unterdrückungen des aktiven Projekts: zählen, neu erzeugen, löschen und je Regel
+/// auswerten.</summary>
+/// <remarks>
+/// Baseline und Unterdrückungen des aktiven Projekts im Modul Prüfregeln (#97,
+/// #147, #1755; vorher Atlas.IDE.Base.Settings.Hosting.ServerActions in Base): Stand der
+/// Baseline zählen, neu erzeugen (--check … --update-baseline) und löschen,
+/// Unterdrückungen je Regel auswerten (--suppression-stats). AtlasServer.exe
+/// läuft über TAtlasIdeServerActions.RunTool von Base; Werkzeug und Datei der
+/// Projekteinstellungen reicht die Shell des Moduls über Use herein. Die Seite
+/// Prüfregeln (Abschnitt des Moduls, Atlas.IDE.Rules.Shell.SettingsProvider)
+/// ruft diese Funktionen. Das Format der Baseline-Datei steht in
+/// TAtlasBaselineInfo (Atlas.Plugin.Settings.Baseline).</remarks>
+unit Atlas.IDE.Rules.Baseline.Maintenance;
 
 interface
 

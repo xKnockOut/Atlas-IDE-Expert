@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Rules.RuleFromExample.Texts;
-
-// Oberflächentexte des Moduls Prüfregeln auf Deutsch und Englisch (#1455): Meldungen von „Regel daraus …“ (#2609).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
-// `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Oberflächentexte der Meldungen von „Regel daraus …“ auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Moduls Prüfregeln auf Deutsch und Englisch (#1455): Meldungen von „Regel daraus …“ (#2609).
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
+/// `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Rules.RuleFromExample.Texts;
 
 interface
 
@@ -14,6 +15,7 @@ type
 
   TAtlasRuleFromExampleStrings = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasRuleFromExampleTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasRuleFromExampleTextId; const AArgs: array of const): string; static;

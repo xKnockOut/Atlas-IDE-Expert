@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Rules.RuleEditor.Conflicts;
-
-// Bekannte Widersprüche zwischen Regeloptionen und Einstellungen des Plugins (#2612), ohne VCL und Open Tools API.
-// Eine Tabelle hält je Eintrag die Regel mit ihrer Option und die Einstellung, mit der sie übereinstimmen muss;
-// Find prüft eine Zeile des Regel-Editors dagegen. Erster Eintrag: method-order.placement ↔
-// editor.methodPlacement. Die Klassenvervollständigung legt neue Rümpfe nach der Einstellung an; steht die Option
-// der Regel anders, meldet Atlas die Ordnung, die es selbst erzeugt hat, und die Korrektur „Rümpfe ordnen“ stellt sie
-// um, die nächste Vervollständigung wieder zurück. Ist die Option oder die Einstellung "off", gibt es nichts zu
-// vergleichen. Den Wert der Einstellung liest der Aufrufer (das Plugin kennt ihn, der Server nicht).
+﻿/// <summary>Bekannte Widersprüche zwischen Regeloptionen und Einstellungen des Plugins, ohne VCL und Open Tools
+/// API.</summary>
+/// <remarks>
+/// Bekannte Widersprüche zwischen Regeloptionen und Einstellungen des Plugins (#2612), ohne VCL und Open Tools API.
+/// Eine Tabelle hält je Eintrag die Regel mit ihrer Option und die Einstellung, mit der sie übereinstimmen muss;
+/// Find prüft eine Zeile des Regel-Editors dagegen. Erster Eintrag: method-order.placement ↔
+/// editor.methodPlacement. Die Klassenvervollständigung legt neue Rümpfe nach der Einstellung an; steht die Option
+/// der Regel anders, meldet Atlas die Ordnung, die es selbst erzeugt hat, und die Korrektur „Rümpfe ordnen“ stellt sie
+/// um, die nächste Vervollständigung wieder zurück. Ist die Option oder die Einstellung "off", gibt es nichts zu
+/// vergleichen. Den Wert der Einstellung liest der Aufrufer (das Plugin kennt ihn, der Server nicht).</remarks>
+unit Atlas.IDE.Rules.RuleEditor.Conflicts;
 
 interface
 

@@ -1,32 +1,34 @@
-﻿unit Atlas.IDE.Rules.RuleEditor.Hosting.Editor;
-
-// Regel-Editor der Seite „Prüfregeln“ (#909): ersetzt die frühere Regeltabelle
-// des Projektdialogs und steht in Tools › Optionen › Atlas › Prüfregeln im
-// Hauptknoten (alle Regeln mit Suche) und in je einem Knoten pro Gruppe.
-//   - Oben die Suche über Name, ID und Kategorie (nur ohne feste Gruppe) und die
-//     Auswahl der Gruppe, darunter der Hauptschalter „Regeln der Gruppe … prüfen“
-//     ("group:<gruppe>": "off"). Aus sperrt die Tabelle und alle Felder. In der
-//     Gruppe „Compiler vorab“ darunter „Regeln der Stufe T prüfen“ (#1024,
-//     "group:compiler": {"typeLevel": "off"}).
-//   - Tabelle: Schalter an/aus, Regel-ID, Name, Kategorie bzw. Gruppe,
-//     Schweregrad, Ausnahmen. Werte der anderen Ebene stehen als „(global: …)“.
-//   - Unter der Tabelle die markierte Regel: Name, Marke „Experimentell“ (#834),
-//     Katalogtext, Schweregrad (Vorgabe, Error, Warnung, Info, Hinweis, aus),
-//     Ausnahmen ("exclude"), Optionen nach Typ (Zahl, Schalter, Text, Liste,
-//     JSON, Tabelle von Objekten #1133) und die Beispiele falsch und richtig.
-//   - Neben dem Schweregrad „Folgen prüfen …“ (#2602), sobald PreviewButton.OnPreview gesetzt ist: Der Editor
-//     meldet die Regel und ihren Eintrag, wie er nach dem Einschalten unter "rules" stünde; Probelauf und Dialog
-//     liegen beim Besitzer. EnableRule schaltet die Regel danach ein.
-//   - Unter der Beschreibung der Hinweis „Widerspruch mit einer Einstellung“ (#2612), wenn der Besitzer über
-//     ConflictBar.Finder einen Widerspruch der markierten Regel meldet (TAtlasRulesConflictBar). „setzen“ und
-//     „Ignorieren“ bearbeitet der Besitzer über ConflictBar.OnSetValue/OnIgnore; SetRuleOption gleicht eine Option an.
-// Reine VCL; die Logik der Tabelle kommt über IAtlasRuleTable (Table). Der Editor kennt weder Dateien
-// noch Server: Er bekommt den Katalog und den Wert von "rules" und meldet
-// Änderungen über OnChange; RulesJson ist der neue Wert. Tabelle und Auswahl-
-// listen brauchen ein Fenster und werden erst mit Handle gefüllt (CreateWnd).
-// Aufbau als Klassenkette: TAtlasRulesLayout (Stapeln, Höhe) → TAtlasRulesTable
-// (Suche, Gruppe, Hauptschalter, Tabelle) → TAtlasRulesDetailsView (markierte
-// Regel, Optionen, Beispiele) → TAtlasRulesEditor (Zustand, Ereignisse).
+﻿/// <summary>Regel-Editor der Seite „Prüfregeln“: Suche, Gruppe, Tabelle der Regeln und Einzelheiten der markierten
+/// Regel.</summary>
+/// <remarks>
+/// Regel-Editor der Seite „Prüfregeln“ (#909): ersetzt die frühere Regeltabelle
+/// des Projektdialogs und steht in Tools › Optionen › Atlas › Prüfregeln im
+/// Hauptknoten (alle Regeln mit Suche) und in je einem Knoten pro Gruppe.
+///   - Oben die Suche über Name, ID und Kategorie (nur ohne feste Gruppe) und die
+///     Auswahl der Gruppe, darunter der Hauptschalter „Regeln der Gruppe … prüfen“
+///     ("group:&lt;gruppe&gt;": "off"). Aus sperrt die Tabelle und alle Felder. In der
+///     Gruppe „Compiler vorab“ darunter „Regeln der Stufe T prüfen“ (#1024,
+///     "group:compiler": {"typeLevel": "off"}).
+///   - Tabelle: Schalter an/aus, Regel-ID, Name, Kategorie bzw. Gruppe,
+///     Schweregrad, Ausnahmen. Werte der anderen Ebene stehen als „(global: …)“.
+///   - Unter der Tabelle die markierte Regel: Name, Marke „Experimentell“ (#834),
+///     Katalogtext, Schweregrad (Vorgabe, Error, Warnung, Info, Hinweis, aus),
+///     Ausnahmen ("exclude"), Optionen nach Typ (Zahl, Schalter, Text, Liste,
+///     JSON, Tabelle von Objekten #1133) und die Beispiele falsch und richtig.
+///   - Neben dem Schweregrad „Folgen prüfen …“ (#2602), sobald PreviewButton.OnPreview gesetzt ist: Der Editor
+///     meldet die Regel und ihren Eintrag, wie er nach dem Einschalten unter "rules" stünde; Probelauf und Dialog
+///     liegen beim Besitzer. EnableRule schaltet die Regel danach ein.
+///   - Unter der Beschreibung der Hinweis „Widerspruch mit einer Einstellung“ (#2612), wenn der Besitzer über
+///     ConflictBar.Finder einen Widerspruch der markierten Regel meldet (TAtlasRulesConflictBar). „setzen“ und
+///     „Ignorieren“ bearbeitet der Besitzer über ConflictBar.OnSetValue/OnIgnore; SetRuleOption gleicht eine Option an.
+/// Reine VCL; die Logik der Tabelle kommt über IAtlasRuleTable (Table). Der Editor kennt weder Dateien
+/// noch Server: Er bekommt den Katalog und den Wert von "rules" und meldet
+/// Änderungen über OnChange; RulesJson ist der neue Wert. Tabelle und Auswahl-
+/// listen brauchen ein Fenster und werden erst mit Handle gefüllt (CreateWnd).
+/// Aufbau als Klassenkette: TAtlasRulesLayout (Stapeln, Höhe) → TAtlasRulesTable
+/// (Suche, Gruppe, Hauptschalter, Tabelle) → TAtlasRulesDetailsView (markierte
+/// Regel, Optionen, Beispiele) → TAtlasRulesEditor (Zustand, Ereignisse).</remarks>
+unit Atlas.IDE.Rules.RuleEditor.Hosting.Editor;
 
 interface
 
@@ -56,9 +58,11 @@ type
   TAtlasRulesPreviewButton = class(TButton)
   private
     FOnPreview: TAtlasRulePreviewEvent;
+    /// <summary>Ereignis setzen; der Knopf ist nur mit Ereignis sichtbar.</summary>
     procedure SetOnPreview(const AValue: TAtlasRulePreviewEvent);
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>„Folgen prüfen“ gedrückt; ohne Ereignis ist der Knopf verborgen.</summary>
     property OnPreview: TAtlasRulePreviewEvent read FOnPreview write SetOnPreview;
   end;
 
@@ -77,12 +81,16 @@ type
   protected
     /// <summary>Bereich der markierten Regel; legt TAtlasRulesDetailsView an.</summary>
     FDetails: TAtlasRulesBox;
+    /// <summary>Beschriftung mit ACaption in AParent anlegen und einreihen.</summary>
     function AddLabel(AParent: TWinControl; const ACaption: string): TLabel;
+    /// <summary>Schreibgeschütztes Feld in fester Schrift in AParent anlegen und einreihen.</summary>
     function AddMemo(AParent: TWinControl): TMemo;
     /// <summary>Höhe nach Zeilenzahl, damit das Beispiel ganz zu sehen ist.</summary>
     procedure FitMemo(AMemo: TMemo);
     /// <summary>AControl oben in AParent unter die bisherigen (alTop ordnet nach Top).</summary>
     procedure Stack(AParent: TWinControl; AControl: TControl);
+    /// <summary>Steuerelemente in Aufbaureihenfolge neu durchnummerieren, damit eingeblendete an ihrem Platz
+    /// bleiben.</summary>
     procedure Restack;
     /// <summary>AutoSize regelt nur die Höhe; die Breite gibt der Behälter vor (Align oder SetBounds mit
     /// Anker). Sonst schrumpft der Editor ohne Align auf die Breite eines leeren Panels, weil alle Kinder alTop
@@ -91,6 +99,7 @@ type
     function CanAutoSize(var NewWidth, NewHeight: Integer): Boolean; override;
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>Bereich der Einzelheiten.</summary>
     property Details: TAtlasRulesBox read FDetails;
   end;
 
@@ -118,15 +127,21 @@ type
     procedure ShowMaster(const ARulesJson: string);
     /// <summary>Stand über der Tabelle; '' blendet ihn aus.</summary>
     procedure ShowStatus(const AText: string);
+    /// <summary>Auswahl der Gruppe einmal mit „Alle Gruppen“ und den Gruppen füllen.</summary>
     procedure FillGroups;
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>Suchfeld.</summary>
     property Search: TEdit read FSearch;
+    /// <summary>Auswahl der Gruppe.</summary>
     property GroupChoice: TComboBox read FGroupChoice;
+    /// <summary>Hauptschalter „Regeln der Gruppe … prüfen“.</summary>
     property Master: TCheckBox read FMaster;
     /// <summary>Stufe T der Gruppe „Compiler vorab“ (#1024); nur in dieser Gruppe sichtbar.</summary>
     property TypeLevel: TCheckBox read FTypeLevel;
+    /// <summary>Statuszeile der Tabelle.</summary>
     property Status: TLabel read FStatus;
+    /// <summary>Tabelle der Regeln.</summary>
     property List: TListView read FList;
     /// <summary>Logik der Regeltabelle; setzt der Ersteller vor SetRules (Shell bzw. Test).</summary>
     property Table: IAtlasRuleTable read FTable write FTable;
@@ -153,6 +168,7 @@ type
     FBad: TMemo;
     FGoodLabel: TLabel;
     FGood: TMemo;
+    /// <summary>Felder für die Optionen der Regel ARow neu anlegen.</summary>
     procedure BuildOptions(const ARow: TAtlasRuleRow);
     /// <summary>Tabelle der Option AOption (Art "object-list", #1133) in ALine; Tag = AIndex.</summary>
     function BuildTable(ALine: TWinControl; const AOption: TAtlasRuleOption; AIndex: Integer): TControl;
@@ -160,6 +176,7 @@ type
     /// <summary>Regel ARow zeigen (APresent False: keine markiert); AOverriding nennt die Gegenregel (#1025).
     /// </summary>
     procedure ShowRow(const ARow: TAtlasRuleRow; APresent: Boolean; const AOverriding: string);
+    /// <summary>Auswahl des Schweregrads einmal füllen.</summary>
     procedure FillSeverities;
     /// <summary>Hauptschalter aus: Tabelle und alle Felder gesperrt (wie #890); ohne Auswahl nur die
     /// Beschreibung.</summary>
@@ -170,23 +187,36 @@ type
     procedure OptionTableEdit(Sender: TObject; ACol, ARow: Integer; const AValue: string); virtual; abstract;
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>Name der Regel.</summary>
     property TitleLabel: TLabel read FTitle;
+    /// <summary>Markierung der Regel (etwa übersteuert).</summary>
     property MarkLabel: TLabel read FMark;
+    /// <summary>Beschreibung der Regel.</summary>
     property DescriptionLabel: TLabel read FDescription;
     /// <summary>Hinweis „Widerspruch mit einer Einstellung“ (#2612); sichtbar nur mit einem Widerspruch, den sein
     /// Finder für die markierte Regel meldet.</summary>
     property ConflictBar: TAtlasRulesConflictBar read FConflictBar;
+    /// <summary>Auswahl des Schweregrads.</summary>
     property SeverityChoice: TComboBox read FSeverity;
     /// <summary>„Folgen prüfen …“ (#2602); nur sichtbar, wenn der Besitzer PreviewButton.OnPreview setzt.</summary>
     property PreviewButton: TAtlasRulesPreviewButton read FPreviewButton;
+    /// <summary>Pfadausnahmen der Regel.</summary>
     property ExcludeEdit: TEdit read FExclude;
+    /// <summary>Felder der Optionen.</summary>
     property OptionControls: TArray<TControl> read FOptionControls;
+    /// <summary>Hinweis auf eine ungültige Eingabe.</summary>
     property InvalidLabel: TLabel read FInvalid;
+    /// <summary>Überschrift der Optionen.</summary>
     property OptionsTitleLabel: TLabel read FOptionsTitle;
+    /// <summary>Bereich der Optionen.</summary>
     property OptionsBox: TAtlasRulesBox read FOptionsBox;
+    /// <summary>Überschrift des Beispiels „Falsch“.</summary>
     property BadLabel: TLabel read FBadLabel;
+    /// <summary>Überschrift des Beispiels „Richtig“.</summary>
     property GoodLabel: TLabel read FGoodLabel;
+    /// <summary>Beispiel „Falsch“.</summary>
     property BadMemo: TMemo read FBad;
+    /// <summary>Beispiel „Richtig“.</summary>
     property GoodMemo: TMemo read FGood;
   end;
 
@@ -202,22 +232,36 @@ type
     FDirty: Boolean;
     FSelectedId: string;
     FOnChange: TNotifyEvent;
+    /// <summary>Index der Regel AId in den Zeilen; -1 ohne.</summary>
     function RowOf(const AId: string): Integer;
+    /// <summary>Index der markierten Regel in den Zeilen; -1 ohne Auswahl.</summary>
     function SelectedRow: Integer;
     /// <summary>Lässt der Filter (Gruppe, Suche) die Zeile ARow (Index in FRows) stehen?</summary>
     function RowShown(ARow: Integer): Boolean;
+    /// <summary>Tabelle nach Gruppe und Suche neu füllen; die markierte Regel bleibt markiert.</summary>
     procedure Refill;
+    /// <summary>Einzelheiten der markierten Regel zeigen.</summary>
     procedure ShowDetails;
+    /// <summary>Neuen Wert ARulesJson von "rules" übernehmen und die Zeilen nachführen, ohne Fokus und Eingabe zu
+    /// verlieren.</summary>
     procedure Apply(const ARulesJson: string);
+    /// <summary>Feste Gruppe setzen und die Tabelle neu füllen.</summary>
     procedure SetFixedGroup(const AValue: string);
     /// <summary>Suche oder Gruppenauswahl geändert.</summary>
     procedure FilterChange(Sender: TObject);
+    /// <summary>Hauptschalter der Gruppe geändert.</summary>
     procedure MasterClick(Sender: TObject);
+    /// <summary>Schalter „typeLevel“ der Gruppe geändert.</summary>
     procedure TypeLevelClick(Sender: TObject);
+    /// <summary>Regel markiert: Einzelheiten zeigen.</summary>
     procedure ListSelect(Sender: TObject; Item: TListItem; Selected: Boolean);
+    /// <summary>Haken einer Regel geändert: Regel ein- oder ausschalten.</summary>
     procedure ListChecked(Sender: TObject; Item: TListItem);
+    /// <summary>Schweregrad der markierten Regel geändert.</summary>
     procedure SeverityChange(Sender: TObject);
+    /// <summary>Pfadausnahmen der markierten Regel geändert.</summary>
     procedure ExcludeChange(Sender: TObject);
+    /// <summary>„Folgen prüfen“ für die markierte Regel mit dem Eintrag, den das Einschalten schreiben würde.</summary>
     procedure PreviewClick(Sender: TObject);
   protected
     procedure OptionChange(Sender: TObject); override;
@@ -238,6 +282,7 @@ type
     function SetRuleSeverity(const AId, ASeverity: string): Boolean;
     /// <summary>Gruppe abgeschaltet ("group:&lt;gruppe&gt;": "off")?</summary>
     function GroupOff: Boolean;
+    /// <summary>Gibt es die Regel AId in der Tabelle?</summary>
     function HasRule(const AId: string): Boolean;
     /// <summary>Regel AId einschalten wie über den Haken in der Tabelle (eine eingeschaltete bleibt, wie sie ist);
     /// False ohne die Regel.</summary>
@@ -248,8 +293,11 @@ type
     /// <summary>Feste Gruppe (Knoten der Optionsseite); '' = alle Regeln mit Suche und Gruppenauswahl.
     /// </summary>
     property FixedGroup: string read FFixedGroup write SetFixedGroup;
+    /// <summary>Aktueller Wert von "rules" als JSON-Text.</summary>
     property RulesJson: string read FRulesJson;
+    /// <summary>Zeilen der Tabelle.</summary>
     property Rows: TArray<TAtlasRuleRow> read FRows;
+    /// <summary>Wert von "rules" geändert.</summary>
     property OnChange: TNotifyEvent read FOnChange write FOnChange;
     /// <summary>Höhe oder Breite geändert; die Höhe folgt dem Inhalt der markierten Regel (#1296).</summary>
     property OnResize;

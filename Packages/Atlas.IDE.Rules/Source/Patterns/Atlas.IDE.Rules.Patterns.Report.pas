@@ -1,14 +1,17 @@
-﻿unit Atlas.IDE.Rules.Patterns.Report;
-
-// „Muster in Unterdrückungen“ (#2614), ohne VCL und Open Tools API: die Antwort des Servers lesen, die Zeilen und der
-// Text des Issues und die Werte, die „Übernehmen“ in atlas.json schreibt.
-// - Antwort: Ausgabe von AtlasServer --suppression-patterns --format json ({"patterns": [{"rule", "total", …,
-//   "groups": [{"key", "title", "count", …, "examples", "suggestion"}]}], "files", "minSize"}).
-// - Issue-Text (Markdown): Regel, Zahl der Stellen, Merkmale und Vorschlag; ohne Pfade der Beispielstellen, denn sie
-//   nennen das Projekt.
-// - Werte: die Zahlen der Gruppe zur Option "allowed" (zu dem, was atlas.json setzt, sonst zur Vorgabe des Katalogs)
-//   und die Pfadmuster zu "exclude".
-// Nichts davon schreibt oder sendet etwas; Anzeige, Zwischenablage und Datei sind Sache des Dialogs und der Shell.
+﻿/// <summary>„Muster in Unterdrückungen“ ohne VCL und Open Tools API: Antwort lesen, Zeilen, Issue-Text und Werte für
+/// atlas.json.</summary>
+/// <remarks>
+/// „Muster in Unterdrückungen“ (#2614), ohne VCL und Open Tools API: die Antwort des Servers lesen, die Zeilen und der
+/// Text des Issues und die Werte, die „Übernehmen“ in atlas.json schreibt.
+/// - Antwort: Ausgabe von AtlasServer --suppression-patterns --format json ({"patterns": [{"rule", "total", …,
+///   "groups": [{"key", "title", "count", …, "examples", "suggestion"}]}], "files", "minSize"}).
+/// - Issue-Text (Markdown): Regel, Zahl der Stellen, Merkmale und Vorschlag; ohne Pfade der Beispielstellen, denn sie
+///   nennen das Projekt.
+/// - Werte: die Zahlen der Gruppe zur Option "allowed" (zu dem, was atlas.json setzt, sonst zur Vorgabe des Katalogs)
+///   und die Pfadmuster zu "exclude".
+/// Nichts davon schreibt oder sendet etwas; Anzeige, Zwischenablage und Datei sind Sache des Dialogs und der
+/// Shell.</remarks>
+unit Atlas.IDE.Rules.Patterns.Report;
 
 interface
 
@@ -20,17 +23,25 @@ uses
 type
   TAtlasPatternReport = class
   private
+    /// <summary>Art des Vorschlags zum Namen AName; None bei unbekanntem Namen.</summary>
     class function KindOf(const AName: string): TAtlasPatternSuggestion; static;
     /// <summary>Die Elemente eines JSON-Arrays von Zahlen als Text (so, wie sie in atlas.json stehen).</summary>
     class function NumberTexts(AValue: TJSONValue): TArray<string>; static;
+    /// <summary>Gruppe AGroup der Regel ARule aus der Antwort lesen.</summary>
     class function ReadGroup(const ARule: string; AGroup: TJSONObject): TAtlasPatternGroup; static;
+    /// <summary>Regel mit ihren Gruppen aus der Antwort lesen.</summary>
     class function ReadRule(ARule: TJSONObject): TAtlasRulePatterns; static;
+    /// <summary>Objekt der Regel ARule in ARulesJson; nil, wenn es keines gibt. AValue ist der gelesene Wert, den der
+    /// Aufrufer freigibt.</summary>
     class function RuleObject(const ARulesJson, ARule: string; out AValue: TJSONValue): TJSONObject; static;
   public
     /// <summary>Antwort des Servers lesen; False ohne gültiges JSON-Objekt mit "patterns".</summary>
     class function ParseAnswer(const AAnswer: string; out AResult: TAtlasPatternResult): Boolean; static;
+    /// <summary>Zeile über der Liste: wie viele Regeln mit Mustern in wie vielen Dateien.</summary>
     class function Summary(const AResult: TAtlasPatternResult): string; static;
+    /// <summary>Zeile der Gruppe in der Liste: Regel, Fälle und Titel.</summary>
     class function GroupLine(const AGroup: TAtlasPatternGroup): string; static;
+    /// <summary>Einzelheiten der Gruppe: Titel, Regel, Fälle, Merkmale, Vorschlag und Beispiele.</summary>
     class function Detail(const AGroup: TAtlasPatternGroup): string; static;
     /// <summary>Text des Issues (Markdown), ohne Pfade.</summary>
     class function IssueText(const AGroup: TAtlasPatternGroup): string; static;
@@ -51,9 +62,13 @@ type
   /// <summary>Die Texte zu den Gruppen für den Dialog (IAtlasPatternText über TAtlasPatternReport).</summary>
   TAtlasPatternReportText = class(TInterfacedObject, IAtlasPatternText)
   public
+    /// <inheritdoc/>
     function Summary(const AResult: TAtlasPatternResult): string;
+    /// <inheritdoc/>
     function GroupLine(const AGroup: TAtlasPatternGroup): string;
+    /// <inheritdoc/>
     function Detail(const AGroup: TAtlasPatternGroup): string;
+    /// <inheritdoc/>
     function IssueText(const AGroup: TAtlasPatternGroup): string;
   end;
 

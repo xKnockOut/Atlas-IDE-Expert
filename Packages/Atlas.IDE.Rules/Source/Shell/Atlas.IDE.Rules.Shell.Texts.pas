@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Rules.Shell.Texts;
-
-// Oberflächentexte des Moduls Prüfregeln auf Deutsch und Englisch (#1455): Befehle und Abschnitte im Optionsdialog.
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
-// `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Oberflächentexte des Moduls Prüfregeln (Befehle, Abschnitte im Optionsdialog) auf Deutsch und
+/// Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Moduls Prüfregeln auf Deutsch und Englisch (#1455): Befehle und Abschnitte im Optionsdialog.
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
+/// `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Rules.Shell.Texts;
 
 interface
 
@@ -22,6 +24,7 @@ type
 
   TAtlasRulesShellStrings = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasRulesShellTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasRulesShellTextId; const AArgs: array of const): string; static;

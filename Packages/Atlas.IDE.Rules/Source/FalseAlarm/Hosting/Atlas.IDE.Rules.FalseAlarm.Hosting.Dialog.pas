@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Rules.FalseAlarm.Hosting.Dialog;
-
-// Dialog „Fehlalarm melden“ (#2604), reine VCL und modal:
-//   Hinweis: Der Fall wurde auf diesem Rechner gebaut, nichts wird ohne Klick gesendet.
-//   Regel, Größe des Falls, Prüfungen  (ohne Treffer im Fall: Hinweis, dass der Fall fehlt)
-//   [x] Namen ersetzen
-//   Minimalfall                                  [Memo, Festbreitenschrift, änderbar]
-//   Warum ist das ein Fehlalarm?                 [Memo]
-//   Meldung (Zwischenablage, Datei, Browser)
-//   [Issue-Text kopieren] [Datei speichern …] [Im Browser öffnen]            [Schließen]
-// „Namen ersetzen“ baut den Fall neu (Server, nebenläufig); solange das läuft, sind die Eingaben gesperrt. Das
-// Ergebnis erreicht den Dialog nur, solange er offen ist (Ticket). Zwischenablage, Datei und Browser kommen über
-// TAtlasFalseAlarmActions von der Shell des Moduls (Tests setzen eigene); den Text des Issues baut
-// IAtlasFalseAlarmText der Sitzung. „Im Browser öffnen“ legt den vollen Text in die Zwischenablage und öffnet die
-// Seite mit title und body; was zu lang für eine Adresse ist, bleibt in der Zwischenablage.
+﻿/// <summary>Dialog „Fehlalarm melden“, reine VCL und modal: Fall, Begründung und Wege zum Melden.</summary>
+/// <remarks>
+/// Dialog „Fehlalarm melden“ (#2604), reine VCL und modal:
+///   Hinweis: Der Fall wurde auf diesem Rechner gebaut, nichts wird ohne Klick gesendet.
+///   Regel, Größe des Falls, Prüfungen  (ohne Treffer im Fall: Hinweis, dass der Fall fehlt)
+///   [x] Namen ersetzen
+///   Minimalfall                                  [Memo, Festbreitenschrift, änderbar]
+///   Warum ist das ein Fehlalarm?                 [Memo]
+///   Meldung (Zwischenablage, Datei, Browser)
+///   [Issue-Text kopieren] [Datei speichern …] [Im Browser öffnen]            [Schließen]
+/// „Namen ersetzen“ baut den Fall neu (Server, nebenläufig); solange das läuft, sind die Eingaben gesperrt. Das
+/// Ergebnis erreicht den Dialog nur, solange er offen ist (Ticket). Zwischenablage, Datei und Browser kommen über
+/// TAtlasFalseAlarmActions von der Shell des Moduls (Tests setzen eigene); den Text des Issues baut
+/// IAtlasFalseAlarmText der Sitzung. „Im Browser öffnen“ legt den vollen Text in die Zwischenablage und öffnet die
+/// Seite mit title und body; was zu lang für eine Adresse ist, bleibt in der Zwischenablage.</remarks>
+unit Atlas.IDE.Rules.FalseAlarm.Hosting.Dialog;
 
 interface
 
@@ -34,6 +35,7 @@ type
   private
     FDialog: TAtlasFalseAlarmDialog;
   public
+    /// <summary>Dialog, der auf die Antwort wartet; nil, wenn er schon geschlossen ist.</summary>
     property Dialog: TAtlasFalseAlarmDialog read FDialog write FDialog;
   end;
 
@@ -63,29 +65,44 @@ type
     FReplaced: Boolean;
     FBusy: Boolean;
     FUpdating: Boolean;
+    /// <summary>Hinweis, Angaben zum Fall und Schalter „Namen ersetzen“ anlegen.</summary>
     procedure CreateHead;
+    /// <summary>Felder für Minimalfall und Begründung anlegen.</summary>
     procedure CreateBody;
+    /// <summary>Statuszeile und Knöpfe unten anlegen.</summary>
     procedure CreateFoot;
+    /// <summary>Mehrzeiliges Feld an der Stelle anlegen (Maße vor dem Skalieren).</summary>
     function NewMemo(ALeft, ATop, AWidth, AHeight: Integer): TMemo;
+    /// <summary>Fall anzeigen; ohne Fall bzw. bei einem Muster einen Hinweis.</summary>
     procedure ShowCase;
     /// <summary>Muster (#2614): kein Fall und keine Namen; der Grund nimmt den Platz des Falls.</summary>
     procedure ApplyPatternLayout;
+    /// <summary>Während des Neubaus Knöpfe sperren und den Stand melden.</summary>
     procedure SetBusy(ABusy: Boolean);
+    /// <summary>Text AText in die Statuszeile setzen.</summary>
     procedure SetStatus(const AText: string);
+    /// <summary>Schalter „Namen ersetzen“ geändert: Fall neu bauen lassen.</summary>
     procedure NamesClick(Sender: TObject);
+    /// <summary>Text des Issues in die Zwischenablage kopieren.</summary>
     procedure CopyClick(Sender: TObject);
+    /// <summary>Text des Issues als Datei speichern und den Pfad melden.</summary>
     procedure SaveClick(Sender: TObject);
+    /// <summary>Neues Issue im Browser öffnen; der volle Text liegt in der Zwischenablage.</summary>
     procedure BrowserClick(Sender: TObject);
     /// <summary>Der Server hat den Fall neu gebaut (oder nicht).</summary>
     procedure Rebuilt(const AFound: TAtlasFalseAlarmCase; ASucceeded: Boolean);
   public
+    /// <summary>Dialog zur Sitzung ASession mit den Aktionen AActions.</summary>
     constructor CreateDialog(AOwner: TComponent; const ASession: TAtlasFalseAlarmSession;
       const AActions: TAtlasFalseAlarmActions);
     destructor Destroy; override;
     /// <summary>Was ins Issue kommt: der Fall (wie im Feld, auch geändert), der Grund und die Angaben.</summary>
     function Draft: TAtlasFalseAlarmDraft;
+    /// <summary>Dialog modal zeigen und danach freigeben.</summary>
     class procedure Execute(const ASession: TAtlasFalseAlarmSession; const AActions: TAtlasFalseAlarmActions); static;
+    /// <summary>Steuerelemente des Dialogs.</summary>
     property View: TAtlasFalseAlarmView read FView;
+    /// <summary>Wird der Fall gerade neu gebaut?</summary>
     property Busy: Boolean read FBusy;
   end;
 

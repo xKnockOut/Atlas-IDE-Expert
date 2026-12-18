@@ -1,28 +1,30 @@
-﻿unit Atlas.IDE.Rules.Ownership.Hosting.Hints;
-
-// Marke „Wer gibt das frei?“ (#1877) am Ende jeder Zeile mit T.Create(…) im
-// Modul Prüfregeln: grün „frei in Destroy, Z. 48“, gelb „weitergegeben an
-// Registry.Add“, rot „nie freigegeben“. Lesen, Ton und Texte stehen in
-// Atlas.IDE.Rules.Ownership.Marks und .Plan, erreichbar über IAtlasOwnershipLogic;
-// hier bleiben Abruf, Zeichnen, Klick und Tooltip. Was die Marke von Base braucht
-// (Server, letzte Prüfung, Debuggen, Ausblenden am Element), reicht die Shell des
-// Moduls als TAtlasOwnershipServices herein.
-// - Abruf: Beim Zeichnen einer Zeile fragt die Marke den laufenden Server im
-//   Hintergrund (atlas.server.ownership), wenn die Datei eine andere ist oder
-//   die normale Prüfung dieser Datei seit dem letzten Abruf neu gelaufen ist
-//   (TAtlasOwnershipServices.LastCheck). Kein eigener Zeitgeber; die Antwort
-//   zeichnet den Editor über TAtlasIdeEditorRefresh neu.
-// - Zeichnen: nur die Zeilen, die der Editor zeichnet (plsEndPaint), und nur,
-//   solange die Zeile noch so lautet wie beim Abruf. Den Platz hinter dem
-//   Zeilenende teilt die Marke über TAtlasLineEndSlot mit Inlay-Hints und dem
-//   Fehlertext am Zeilenende.
-// - Klick springt zur freigebenden Zeile; Überfahren zeigt nach der üblichen
-//   Verzögerung einen Tooltip mit dem Weg zur Einstufung (der Zeitgeber dafür
-//   läuft nur, solange die Maus auf einer Marke steht).
-// Abschaltbar über editor.ownershipHints (Vorgabe aus; aus = keine Anfrage),
-// nur Problemfälle über editor.ownershipHints.onlyProblems; gehört zum
-// Modulschalter ruleChecks. Ausblenden am Element (#628) je Zeile (Anker ist
-// ihr Text) oder je Datei.
+﻿/// <summary>Marke „Wer gibt das frei?“ am Ende jeder Zeile mit T.Create(…): Abruf, Zeichnen, Klick und
+/// Tooltip.</summary>
+/// <remarks>
+/// Marke „Wer gibt das frei?“ (#1877) am Ende jeder Zeile mit T.Create(…) im
+/// Modul Prüfregeln: grün „frei in Destroy, Z. 48“, gelb „weitergegeben an
+/// Registry.Add“, rot „nie freigegeben“. Lesen, Ton und Texte stehen in
+/// Atlas.IDE.Rules.Ownership.Marks und .Plan, erreichbar über IAtlasOwnershipLogic;
+/// hier bleiben Abruf, Zeichnen, Klick und Tooltip. Was die Marke von Base braucht
+/// (Server, letzte Prüfung, Debuggen, Ausblenden am Element), reicht die Shell des
+/// Moduls als TAtlasOwnershipServices herein.
+/// - Abruf: Beim Zeichnen einer Zeile fragt die Marke den laufenden Server im
+///   Hintergrund (atlas.server.ownership), wenn die Datei eine andere ist oder
+///   die normale Prüfung dieser Datei seit dem letzten Abruf neu gelaufen ist
+///   (TAtlasOwnershipServices.LastCheck). Kein eigener Zeitgeber; die Antwort
+///   zeichnet den Editor über TAtlasIdeEditorRefresh neu.
+/// - Zeichnen: nur die Zeilen, die der Editor zeichnet (plsEndPaint), und nur,
+///   solange die Zeile noch so lautet wie beim Abruf. Den Platz hinter dem
+///   Zeilenende teilt die Marke über TAtlasLineEndSlot mit Inlay-Hints und dem
+///   Fehlertext am Zeilenende.
+/// - Klick springt zur freigebenden Zeile; Überfahren zeigt nach der üblichen
+///   Verzögerung einen Tooltip mit dem Weg zur Einstufung (der Zeitgeber dafür
+///   läuft nur, solange die Maus auf einer Marke steht).
+/// Abschaltbar über editor.ownershipHints (Vorgabe aus; aus = keine Anfrage),
+/// nur Problemfälle über editor.ownershipHints.onlyProblems; gehört zum
+/// Modulschalter ruleChecks. Ausblenden am Element (#628) je Zeile (Anker ist
+/// ihr Text) oder je Datei.</remarks>
+unit Atlas.IDE.Rules.Ownership.Hosting.Hints;
 
 interface
 
@@ -110,21 +112,35 @@ type
     FHover: Integer;
     FHoverSince: UInt64;
     FHoverScreen: TRect;
+    /// <summary>Marken der Datei verwerfen, Abruf zurücksetzen, Tooltip verbergen und neu zeichnen lassen.</summary>
     procedure Clear;
+    /// <summary>Nach einer neuen Prüfung der Datei AFileName den Server nach den Stellen fragen.</summary>
     procedure AskIfDue(const AFileName: string);
+    /// <summary>Antwort AJson zur Anfrage AGeneration übernehmen; veraltete oder leere Antworten ändern
+    /// nichts.</summary>
     procedure Answered(AGeneration: Integer; const AFileName, AJson: string);
+    /// <summary>Nach dem Zeichnen einer Zeile ihre Marken an das Zeilenende malen.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
     /// <summary>Stellen der Zeile von AContext (fragt bei Bedarf neu); nil ohne Marke.</summary>
     function LineMarks(const AContext: INTACodeEditorPaintContext; out ALine: string): TArray<TAtlasOwnershipMark>;
+    /// <summary>Marken AMarks der Zeile ALine im Ton der Zeile ans Zeilenende zeichnen und als Treffer
+    /// merken.</summary>
     procedure PaintMarks(const ARect: TRect; const AContext: INTACodeEditorPaintContext; const ALine: string;
       const AMarks: TArray<TAtlasOwnershipMark>);
+    /// <summary>Gezeichnete Marke AHit merken; nach dem Rollen verfallen die alten.</summary>
     procedure Remember(const AHit: THit);
+    /// <summary>Index der Marke unter dem Punkt (AX, AY); -1 ohne.</summary>
     function HitAt(AX, AY: Integer): Integer;
+    /// <summary>Steht die Marke AHit noch so im Editor, wie sie gezeichnet wurde?</summary>
     function StillShown(const AHit: THit): Boolean;
+    /// <summary>Klick im Editor: auf einer Marke zur freigebenden Zeile springen.</summary>
     procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Maus im Editor bewegt: Tooltip der Marke darunter vorbereiten oder verbergen.</summary>
     procedure EditorMouseMove(const Editor: TWinControl; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Takt des Tooltips: nach der Verzögerung zeigen, beim Verlassen verbergen.</summary>
     procedure HoverTick(Sender: TObject);
+    /// <summary>Tooltip verbergen und den Takt anhalten.</summary>
     procedure HideTip;
   public
     /// <summary>ALogic liest und entscheidet; AServices.Ask antwortet nur, solange der Scope des Moduls offen ist.

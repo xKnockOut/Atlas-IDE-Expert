@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Rules.Patterns.Runner;
-
-// „Muster erkennen …“ auf der Seite Prüfregeln im Modul Prüfregeln (#2614), nur mit ruleChecks.suppressionPatterns. Der
-// Läufer lässt den Server die Unterdrückungen (lsp-ignore) und die Baseline des aktiven Projekts auswerten
-// (AtlasServer --suppression-patterns), liest die Antwort und reicht sie dem Dialog. Der Server liest nur und schreibt
-// nichts; was im Dialog geschieht (Übernehmen, Kopieren, Melden), löst erst ein Klick aus. Den Aufruf des Servers, die
-// Meldung und den Dialog reicht die Shell des Moduls als TAtlasPatternServices herein.
+﻿/// <summary>„Muster erkennen …“ auf der Seite Prüfregeln: Server auswerten lassen und den Dialog zeigen.</summary>
+/// <remarks>
+/// „Muster erkennen …“ auf der Seite Prüfregeln im Modul Prüfregeln (#2614), nur mit ruleChecks.suppressionPatterns.
+/// Der
+/// Läufer lässt den Server die Unterdrückungen (lsp-ignore) und die Baseline des aktiven Projekts auswerten
+/// (AtlasServer --suppression-patterns), liest die Antwort und reicht sie dem Dialog. Der Server liest nur und schreibt
+/// nichts; was im Dialog geschieht (Übernehmen, Kopieren, Melden), löst erst ein Klick aus. Den Aufruf des Servers, die
+/// Meldung und den Dialog reicht die Shell des Moduls als TAtlasPatternServices herein.</remarks>
+unit Atlas.IDE.Rules.Patterns.Runner;
 
 interface
 

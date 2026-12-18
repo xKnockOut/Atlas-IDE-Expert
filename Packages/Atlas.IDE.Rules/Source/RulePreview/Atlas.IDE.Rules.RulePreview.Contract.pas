@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Rules.RulePreview.Contract;
-
-// Vertrag der Regel-Vorschau „Folgen prüfen“ im Regel-Editor (#2602): was ein Probelauf einer Regel ergibt
-// (Zähler, Stellen), IAtlasRulePreviewRun, über die der Dialog (Atlas.IDE.Rules.RulePreview.Hosting.Dialog) den Lauf
-// startet, abbricht und liest, die Wahl am Ende und die Dienste, die die Shell des Moduls hereinreicht. Der Lauf
-// selbst (Atlas.IDE.Rules.RulePreview.Run) rechnet die Scheiben des Servers zusammen.
+﻿/// <summary>Vertrag der Regel-Vorschau „Folgen prüfen“: Ergebnis des Probelaufs, Lauf, Wahl und Dienste.</summary>
+/// <remarks>
+/// Vertrag der Regel-Vorschau „Folgen prüfen“ im Regel-Editor (#2602): was ein Probelauf einer Regel ergibt
+/// (Zähler, Stellen), IAtlasRulePreviewRun, über die der Dialog (Atlas.IDE.Rules.RulePreview.Hosting.Dialog) den Lauf
+/// startet, abbricht und liest, die Wahl am Ende und die Dienste, die die Shell des Moduls hereinreicht. Der Lauf
+/// selbst (Atlas.IDE.Rules.RulePreview.Run) rechnet die Scheiben des Servers zusammen.</remarks>
+unit Atlas.IDE.Rules.RulePreview.Contract;
 
 interface
 
@@ -68,9 +69,13 @@ type
   /// </summary>
   IAtlasRulePreviewRun = interface
     ['{7C1D4E92-3B58-4A06-9F2E-5D8A61B0C347}']
+    /// <summary>Kennung der geprüften Regel.</summary>
     function GetRule: string;
+    /// <summary>Ergebnis im letzten Stand des Laufs.</summary>
     function GetOutcome: TAtlasRulePreviewResult;
+    /// <summary>Hörer auf Änderungen des Laufs.</summary>
     function GetOnChanged: TProc;
+    /// <summary>Hörer auf Änderungen des Laufs setzen; nil meldet ab.</summary>
     procedure SetOnChanged(const AValue: TProc);
     /// <summary>Erste Scheibe anfragen; ohne Projekt gleich NoProject. Nur einmal wirksam.</summary>
     procedure Start;
@@ -78,9 +83,11 @@ type
     procedure Cancel;
     /// <summary>Zu einer der Stellen springen.</summary>
     procedure Open(const ASample: TAtlasRulePreviewSample);
+    /// <summary>Kennung der geprüften Regel.</summary>
     property Rule: string read GetRule;
     /// <summary>Stand des Laufs.</summary>
     property Outcome: TAtlasRulePreviewResult read GetOutcome;
+    /// <summary>Hörer auf Änderungen des Laufs.</summary>
     property OnChanged: TProc read GetOnChanged write SetOnChanged;
   end;
 
