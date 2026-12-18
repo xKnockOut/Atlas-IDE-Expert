@@ -81,6 +81,11 @@ begin
   begin
     AResult := TLinterShell.RuleGaps(AOptions);
   end
+  // Korpuslauf (#3857): nur die Korpusliste.
+  else if AOptions.RunCorpusFile <> '' then
+  begin
+    AResult := TLinterShell.RunCorpus(AOptions);
+  end
   // Absturzadresse (#3856): nur Map und Meldung.
   else if AOptions.ResolveAddress <> '' then
   begin

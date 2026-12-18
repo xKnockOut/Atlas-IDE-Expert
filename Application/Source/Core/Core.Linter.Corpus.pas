@@ -1,0 +1,363 @@
+﻿/// <summary>--run-corpus: Regelqualität an fremden Delphi-Projekten messen und mit dem letzten Lauf vergleichen.
+/// </summary>
+/// <remarks>
+/// Host-Rolle Core: --run-corpus &lt;korpus.json&gt; [--compare &lt;vorlauf.run.json&gt;] (#3857). Liest die
+/// Korpusliste (TCorpus.ParseList), holt Repositorys einmal mit git von github.com nach .atlas-corpus/&lt;Name&gt;
+/// neben der Liste (danach wiederverwendet; zum Auffrischen den Ordner löschen) und prüft jedes Projekt in einem
+/// eigenen Prozess wie --check --format json. Die Projekte laufen parallel, höchstens "parallel" gleichzeitig und
+/// mit der Summe von "memoryMb" unter "memoryBudgetMb" (TCorpusMemoryGate).
+///
+/// Ablage neben der Liste: &lt;liste&gt;.run.json (TCorpusRuns, nur Zählungen und Fundstellen) und
+/// bewertungen.csv (TCorpusRatings: neue Stichprobe offen angehängt, vorhandene Bewertungen bleiben). Verglichen
+/// wird mit --compare oder, ohne Angabe, mit der Ablage des letzten Laufs, bevor sie überschrieben wird. Bericht als
+/// Text (TCorpusReport) auf stdout bzw. in --output. Exit-Code 0; 1, wenn ein Projekt scheiterte; 3 bei
+/// Aufruffehlern.</remarks>
+unit Core.Linter.Corpus;
+
+interface
+
+uses
+  Atlas.Common.Findings.Corpus,
+  Atlas.Common.Findings.CorpusRun,
+  Atlas.VersionControl.Repository.Contract,
+  Core.CommandLine;
+
+type
+  /// <summary>git mit AArgs im Ordner AWorkingDir; False mit dem Grund in AOutput.</summary>
+  TCorpusGit = reference to function(const AWorkingDir: string; const AArgs: TArray<string>; out AOutput: string):
+    Boolean;
+  /// <summary>Prüft ATarget wie --check --format json; AJson die Ausgabe, sonst False mit AError.</summary>
+  TCorpusCheck = reference to function(const ATarget: string; out AJson, AError: string): Boolean;
+  /// <summary>Meldung, wenn ein Projekt fertig ist (im Thread des Aufrufers, in der Reihenfolge der Liste).</summary>
+  TCorpusProgress = reference to procedure(const AProject: TCorpusProjectRun);
+
+  /// <summary>Was der Korpuslauf von außen braucht.</summary>
+  TCorpusHost = record
+    Git: TCorpusGit;
+    Check: TCorpusCheck;
+  end;
+
+  TLinterCorpus = class
+  public const
+    /// <summary>Ordner der Kopien neben der Liste.</summary>
+    cCacheFolder = '.atlas-corpus';
+    /// <summary>Endung der Ablage statt der Endung der Liste.</summary>
+    cRunExtension = '.run.json';
+    /// <summary>Bewertungsdatei neben der Liste.</summary>
+    cRatingsFile = 'bewertungen.csv';
+  public
+    /// <summary>git und Prüfläufe desselben Servers über ARunner.</summary>
+    class function ProcessHost(const ARunner: IAtlasVcsRunner; const AGit, AServer, AIndexCache: string):
+      TCorpusHost; static;
+    /// <summary>Ordner des Projekts: "folder" relativ zu AListFolder, sonst die Kopie unter cCacheFolder.</summary>
+    class function RootOf(const AProject: TCorpusProject; const AListFolder: string): string; static;
+    /// <summary>Kopiert bei Bedarf und prüft ein Projekt.</summary>
+    class function RunProject(const AProject: TCorpusProject; const AListFolder: string;
+      const AHost: TCorpusHost): TCorpusProjectRun; static;
+    /// <summary>Alle Projekte, parallel mit Obergrenze; Ergebnisse in der Reihenfolge der Liste.</summary>
+    class function RunAll(const AList: TCorpusList; const AListFolder: string; const AHost: TCorpusHost;
+      const AProgress: TCorpusProgress): TCorpusRun; static;
+    /// <summary>Befehl --run-corpus; Exit-Code wie im Kopf der Unit.</summary>
+    class function Run(const AOptions: TCommandLineOptions; const AHost: TCorpusHost): Integer; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.IOUtils,
+  System.Diagnostics,
+  System.DateUtils,
+  Atlas.Common.Checks.OrderedRun,
+  Atlas.Common.Findings.CorpusGate,
+  Atlas.Common.Findings.CorpusRatings,
+  Atlas.Common.Findings.CorpusReport,
+  Atlas.Common.Findings.Output,
+  Atlas.Common.Localization.Texts,
+  Core.CheckCi,
+  Core.Linter.Output,
+  Core.Linter.Files;
+
+{$SCOPEDENUMS ON}
+
+type
+  TLinterCorpusText = (MissingFolder, Unreadable, BadPrevious, Progress);
+
+{$SCOPEDENUMS OFF}
+
+const
+  cTexts: array[TLinterCorpusText] of TAtlasText = (
+    (De: 'Ordner %s fehlt'; En: 'Folder %s is missing'),
+    (De: 'Die Korpusliste %s lässt sich nicht lesen'; En: 'The corpus list %s cannot be read'),
+    (De: 'Der Vorlauf %s ist keine Ablage eines Korpuslaufs'; En: 'The previous run %s is not a stored corpus run'),
+    (De: '[%d/%d] %s fertig'; En: '[%d/%d] %s done'));
+  /// <summary>Höchstdauer einer Kopie von github.com.</summary>
+  cCloneTimeoutMs = 30 * 60 * 1000;
+  /// <summary>Höchstdauer der Prüfung eines Projekts.</summary>
+  cCheckTimeoutMs = 60 * 60 * 1000;
+
+class function TLinterCorpus.ProcessHost(const ARunner: IAtlasVcsRunner; const AGit, AServer, AIndexCache: string):
+  TCorpusHost;
+begin
+  Result.Git :=
+    function(const AWorkingDir: string; const AArgs: TArray<string>; out AOutput: string): Boolean
+    begin
+      Result := TCheckCi.RunText(ARunner, AGit, AWorkingDir, AArgs, cCloneTimeoutMs, AOutput);
+    end;
+  Result.Check :=
+    function(const ATarget: string; out AJson, AError: string): Boolean
+    var
+      mArgs: TArray<string>;
+      mFolder: string;
+    begin
+      mArgs := ['--check', ATarget, '--format', 'json', '--fail-on', 'never'];
+      if AIndexCache <> '' then
+      begin
+        mArgs := mArgs + ['--index-cache', AIndexCache];
+      end;
+      mFolder := ATarget;
+      if not TDirectory.Exists(mFolder) then
+      begin
+        mFolder := ExtractFilePath(ATarget);
+      end;
+      Result := TCheckCi.RunText(ARunner, AServer, mFolder, mArgs, cCheckTimeoutMs, AJson);
+      AError := '';
+      if not Result then
+      begin
+        AError := Trim(AJson);
+      end;
+    end;
+end;
+
+class function TLinterCorpus.RootOf(const AProject: TCorpusProject; const AListFolder: string): string;
+begin
+  if AProject.Repo <> '' then
+  begin
+    Result := TPath.Combine(TPath.Combine(AListFolder, cCacheFolder), AProject.Name);
+  end
+  else
+  begin
+    Result := ExcludeTrailingPathDelimiter(TPath.Combine(AListFolder,
+      AProject.Folder.Replace('/', PathDelim).Replace('\', PathDelim)));
+  end;
+end;
+
+/// <summary>Kopie des Repositorys anlegen, wenn ARoot fehlt; False mit dem Grund.</summary>
+function EnsureRoot(const AProject: TCorpusProject; const ARoot: string; const AHost: TCorpusHost;
+  out AError: string): Boolean;
+var
+  mCache: string;
+begin
+  AError := '';
+  Result := TDirectory.Exists(ARoot);
+  if Result or (AProject.Repo = '') then
+  begin
+    if not Result then
+    begin
+      AError := cTexts[TLinterCorpusText.MissingFolder].Fmt([ARoot]);
+    end;
+    Exit;
+  end;
+  mCache := ExtractFileDir(ARoot);
+  TDirectory.CreateDirectory(mCache);
+  Result := AHost.Git(mCache, ['clone', '--depth', '1', '--quiet', TCorpus.RepoUrl(AProject.Repo),
+    AProject.Name], AError);
+  if not Result then
+  begin
+    AError := Format('git clone %s: %s', [TCorpus.RepoUrl(AProject.Repo), Trim(AError)]);
+  end;
+end;
+
+class function TLinterCorpus.RunProject(const AProject: TCorpusProject; const AListFolder: string;
+  const AHost: TCorpusHost): TCorpusProjectRun;
+var
+  mWatch: TStopwatch;
+  mRoot, mJson, mError: string;
+begin
+  Result := Default(TCorpusProjectRun);
+  Result.Name := AProject.Name;
+  mWatch := TStopwatch.StartNew;
+  mRoot := RootOf(AProject, AListFolder);
+  if EnsureRoot(AProject, mRoot, AHost, mError) then
+  begin
+    if AHost.Check(TCorpus.CheckTarget(AProject, mRoot), mJson, mError) then
+    begin
+      Result.Findings := TCorpus.FindingsOf(AProject.Name, mRoot, mJson, Result.Units, mError);
+    end;
+  end;
+  Result.Error := mError;
+  Result.Milliseconds := mWatch.ElapsedMilliseconds;
+end;
+
+class function TLinterCorpus.RunAll(const AList: TCorpusList; const AListFolder: string; const AHost: TCorpusHost;
+  const AProgress: TCorpusProgress): TCorpusRun;
+var
+  mGate: TCorpusMemoryGate;
+  mRuns: TArray<TCorpusProjectRun>;
+  mWatch: TStopwatch;
+begin
+  Result := Default(TCorpusRun);
+  Result.Date := TTimeZone.Local.ToUniversalTime(Now);
+  Result.Parallel := TOrderedRun.ThreadsFor(AList.Parallel, Length(AList.Projects));
+  SetLength(mRuns, Length(AList.Projects));
+  mWatch := TStopwatch.StartNew;
+  mGate := TCorpusMemoryGate.Create(Result.Parallel, AList.MemoryBudgetMb);
+  try
+    TOrderedRun.Execute(Length(AList.Projects), Result.Parallel,
+      procedure(AIndex: Integer)
+      begin
+        mGate.Acquire(AList.Projects[AIndex].MemoryMb);
+        try
+          mRuns[AIndex] := RunProject(AList.Projects[AIndex], AListFolder, AHost);
+        finally
+          mGate.Release(AList.Projects[AIndex].MemoryMb);
+        end;
+      end,
+      procedure(AIndex: Integer)
+      begin
+        if Assigned(AProgress) then
+        begin
+          AProgress(mRuns[AIndex]);
+        end;
+      end);
+  finally
+    mGate.Free;
+  end;
+  Result.Projects := mRuns;
+  Result.Milliseconds := mWatch.ElapsedMilliseconds;
+end;
+
+/// <summary>Korpusliste aus AFileName; False mit Meldungen.</summary>
+function ReadList(const AFileName: string; out AList: TCorpusList): Boolean;
+var
+  mText: string;
+  mErrors: TArray<string>;
+  mError: string;
+begin
+  AList := Default(TCorpusList);
+  if not TLinterFiles.ReadText(AFileName, mText) then
+  begin
+    TLinterOutput.Error(cTexts[TLinterCorpusText.Unreadable].Fmt([AFileName]));
+    Exit(False);
+  end;
+  AList := TCorpus.ParseList(mText, mErrors);
+  for mError in mErrors do
+  begin
+    TLinterOutput.Error(mError);
+  end;
+  Result := mErrors = nil;
+end;
+
+/// <summary>Vorlauf aus --compare (muss lesbar sein) oder aus der Ablage des letzten Laufs (darf fehlen).</summary>
+function ReadPrevious(const AOptions: TCommandLineOptions; const ARunFile: string; out APrevious: TCorpusRun;
+  out AHasPrevious: Boolean): Boolean;
+var
+  mFileName, mText: string;
+begin
+  APrevious := Default(TCorpusRun);
+  mFileName := AOptions.CompareFile;
+  if mFileName = '' then
+  begin
+    mFileName := ARunFile;
+  end;
+  AHasPrevious := TLinterFiles.ReadText(mFileName, mText) and TCorpusRuns.Parse(mText, APrevious);
+  Result := AHasPrevious or (AOptions.CompareFile = '');
+  if not Result then
+  begin
+    TLinterOutput.Error(cTexts[TLinterCorpusText.BadPrevious].Fmt([AOptions.CompareFile]));
+  end;
+end;
+
+/// <summary>Stichprobe an die Bewertungsdatei anhängen; Bewertungen danach.</summary>
+function UpdateRatings(const AFileName: string; const ARun: TCorpusRun; APerRule: Integer): TArray<TCorpusRating>;
+var
+  mText: string;
+begin
+  if not TLinterFiles.ReadText(AFileName, mText) then
+  begin
+    mText := '';
+  end;
+  Result := TCorpusRatings.Parse(mText);
+  Result := Result + TCorpusRatings.Sample(TCorpusRuns.Findings(ARun), Result, APerRule,
+    FormatDateTime('yyyy-mm-dd', Now));
+  TLinterOutput.SaveUtf8(AFileName, TCorpusRatings.Csv(Result));
+end;
+
+function ReportInput(const ARun, APrevious: TCorpusRun; AHasPrevious: Boolean;
+  const ARatings: TArray<TCorpusRating>; const ARatingsFile: string): TCorpusReportInput;
+var
+  mRate: TCorpusRuleRate;
+begin
+  Result.Run := ARun;
+  Result.Comparison := TCorpusRuns.Compare(ARun, APrevious, AHasPrevious);
+  Result.Rates := TCorpusRatings.Rates(ARatings);
+  Result.Peaks := TCorpusRatings.Peaks(ARatings);
+  Result.RatingsFile := ARatingsFile;
+  Result.OpenRatings := 0;
+  for mRate in Result.Rates do
+  begin
+    Inc(Result.OpenRatings, mRate.Open);
+  end;
+end;
+
+function ExitCodeOf(const ARun: TCorpusRun): Integer;
+var
+  mProject: TCorpusProjectRun;
+begin
+  Result := TFindingsOutput.cExitClean;
+  for mProject in ARun.Projects do
+  begin
+    if mProject.Error <> '' then
+    begin
+      Result := TFindingsOutput.cExitFindings;
+    end;
+  end;
+end;
+
+function ProgressOf(ACount: Integer): TCorpusProgress;
+var
+  mDone: Integer;
+begin
+  mDone := 0;
+  Result :=
+    procedure(const AProject: TCorpusProjectRun)
+    begin
+      Inc(mDone);
+      TLinterOutput.Error(cTexts[TLinterCorpusText.Progress].Fmt([mDone, ACount, AProject.Name]));
+    end;
+end;
+
+class function TLinterCorpus.Run(const AOptions: TCommandLineOptions; const AHost: TCorpusHost): Integer;
+var
+  mList: TCorpusList;
+  mFolder, mRunFile, mRatingsFile: string;
+  mPrevious, mRun: TCorpusRun;
+  mHasPrevious: Boolean;
+  mRatings: TArray<TCorpusRating>;
+begin
+  TLinterOutput.Warnings(AOptions);
+  mRunFile := ChangeFileExt(ExpandFileName(AOptions.RunCorpusFile), cRunExtension);
+  if not ReadList(AOptions.RunCorpusFile, mList) or
+    not ReadPrevious(AOptions, mRunFile, mPrevious, mHasPrevious) then
+  begin
+    Exit(TFindingsOutput.cExitFailure);
+  end;
+  try
+    mFolder := ExtractFileDir(ExpandFileName(AOptions.RunCorpusFile));
+    mRatingsFile := TPath.Combine(mFolder, cRatingsFile);
+    mRun := RunAll(mList, mFolder, AHost, ProgressOf(Length(mList.Projects)));
+    TLinterOutput.SaveUtf8(mRunFile, TCorpusRuns.Json(mRun));
+    mRatings := UpdateRatings(mRatingsFile, mRun, mList.SamplePerRule);
+    TLinterOutput.Write(AOptions, TCorpusReport.Text(ReportInput(mRun, mPrevious, mHasPrevious, mRatings,
+      mRatingsFile)));
+    Result := ExitCodeOf(mRun);
+  except
+    on E: Exception do
+    begin
+      TLinterOutput.Error(Format('%s: %s', [E.ClassName, E.Message]));
+      Result := TFindingsOutput.cExitFailure;
+    end;
+  end;
+end;
+
+end.

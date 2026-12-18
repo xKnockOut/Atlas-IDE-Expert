@@ -918,6 +918,11 @@
         <DCCReference Include="Common\Configuration\Atlas.Common.Configuration.RuleOverlay.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.WarnSwitches.Tests.pas"/>
         <DCCReference Include="Common\Findings\Atlas.Common.Findings.SuppressionStats.Tests.pas"/>
+        <DCCReference Include="Common\Findings\Atlas.Common.Findings.Corpus.Tests.pas"/>
+        <DCCReference Include="Common\Findings\Atlas.Common.Findings.CorpusGate.Tests.pas"/>
+        <DCCReference Include="Common\Findings\Atlas.Common.Findings.CorpusRun.Tests.pas"/>
+        <DCCReference Include="Common\Findings\Atlas.Common.Findings.CorpusRatings.Tests.pas"/>
+        <DCCReference Include="Common\Findings\Atlas.Common.Findings.CorpusReport.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Rules.Catalog.Tests.pas"/>
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.MessageCatalog.Tests.pas"/>
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.Releases.Tests.pas"/>
@@ -5217,6 +5222,7 @@
         <DCCReference Include="..\Application\Source\Core\Core.CoverageMeasure.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.LeakGaps.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.RuleGaps.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.Linter.Corpus.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.ProjectIndex.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.DocServe.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.DocServe.Pages.pas"/>
@@ -5251,6 +5257,7 @@
         <DCCReference Include="Application\Core\Core.CoverageMeasure.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.LeakGaps.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.RuleGaps.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.Linter.Corpus.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Sbom.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.RuntimeFiles.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.ExeSize.Tests.pas"/>

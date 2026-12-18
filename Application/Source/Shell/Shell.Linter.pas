@@ -113,6 +113,9 @@ type
     /// (Text, JSON oder Issue-Entwurf) und mit --rule-gaps-store im Speicher sammeln. Exit-Code 0; 1 mit
     /// --fail-on-match, wenn es Lücken gibt; 3 bei Aufruffehlern.</summary>
     class function RuleGaps(const AOptions: TCommandLineOptions): Integer; static;
+    /// <summary>--run-corpus (#3857): Projekte der Korpusliste in eigenen Prozessen prüfen, je Regel zählen und mit
+    /// dem letzten Lauf vergleichen. Exit-Code 0; 1, wenn ein Projekt scheiterte; 3 bei Aufruffehlern.</summary>
+    class function RunCorpus(const AOptions: TCommandLineOptions): Integer; static;
     /// <summary>--resolve-address (#3856): Absturzadresse einer Delphi-Meldung über --map zu Routine und Zeile.
     /// Exit-Code 0; 3 bei Aufruffehlern.</summary>
     class function ResolveAddress(const AOptions: TCommandLineOptions): Integer; static;
@@ -177,6 +180,7 @@ uses
   Core.Linter.Sbom,
   Core.Linter.LeakGaps,
   Core.Linter.RuleGaps,
+  Core.Linter.Corpus,
   Core.Linter.ResolveAddress,
   Core.Linter.TestCoverage,
   Core.CoverageMeasure,
@@ -355,6 +359,12 @@ end;
 class function TLinterShell.RuleGaps(const AOptions: TCommandLineOptions): Integer;
 begin
   Result := TLinterRuleGaps.Run(AOptions, Host);
+end;
+
+class function TLinterShell.RunCorpus(const AOptions: TCommandLineOptions): Integer;
+begin
+  Result := TLinterCorpus.Run(AOptions, TLinterCorpus.ProcessHost(TShellPlatformAdapters.VcsAccess.Runner, GitTool,
+    ParamStr(0), AOptions.IndexCacheFolder));
 end;
 
 class function TLinterShell.ResolveAddress(const AOptions: TCommandLineOptions): Integer;

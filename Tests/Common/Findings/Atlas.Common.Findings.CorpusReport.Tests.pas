@@ -1,0 +1,157 @@
+﻿unit Atlas.Common.Findings.CorpusReport.Tests;
+
+// Tests der Textausgabe eines Korpuslaufs (#3857): Zusammenfassung, Zeit je Projekt, Tabelle je Regel mit Vorlauf
+// und Stichprobe, neue und weggefallene Regeln, Fehlalarm-Spitzen und offene Bewertungen.
+
+interface
+
+uses
+  DUnitX.TestFramework,
+  Atlas.Common.Localization.Texts;
+
+type
+  [TestFixture]
+  TCorpusReportTests = class
+  private
+    FLanguage: TTextLanguage;
+  public
+    /// <summary>Texte deutsch; die Sprache vorher merken.</summary>
+    [Setup]
+    procedure Setup;
+    /// <summary>Sprache von vorher wiederherstellen.</summary>
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Zusammenfassung und Zeile je Projekt mit Units und Zeit; ein gescheitertes Projekt mit Grund.</summary>
+    [Test]
+    procedure TextNamesProjectsAndTimes;
+    /// <summary>Je Regel jetzt, vorher, Veränderung mit Vorzeichen und Stichprobe.</summary>
+    [Test]
+    procedure TextHasRuleTable;
+    /// <summary>Neue und weggefallene Regeln, Fehlalarm-Spitzen und offene Bewertungen mit Datei.</summary>
+    [Test]
+    procedure TextNamesChangesPeaksAndOpenRatings;
+    /// <summary>Dauer als "6 min 48 s" bzw. "12 s".</summary>
+    [Test]
+    procedure DurationText;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Common.Findings.Corpus,
+  Atlas.Common.Findings.CorpusRun,
+  Atlas.Common.Findings.CorpusRatings,
+  Atlas.Common.Findings.CorpusReport;
+
+function Count(const ARule: string; ACurrent, ABefore: Integer): TCorpusRuleCount;
+begin
+  Result.RuleId := ARule;
+  Result.Current := ACurrent;
+  Result.Before := ABefore;
+end;
+
+function Rate(const ARule: string; ACorrect, AWrong: Integer): TCorpusRuleRate;
+begin
+  Result := Default(TCorpusRuleRate);
+  Result.RuleId := ARule;
+  Result.Correct := ACorrect;
+  Result.Wrong := AWrong;
+end;
+
+function SampleInput: TCorpusReportInput;
+begin
+  Result := Default(TCorpusReportInput);
+  Result.Run.Parallel := 4;
+  Result.Run.Milliseconds := 408000;
+  SetLength(Result.Run.Projects, 2);
+  Result.Run.Projects[0].Name := 'jvcl';
+  Result.Run.Projects[0].Units := 812;
+  Result.Run.Projects[0].Milliseconds := 130000;
+  Result.Run.Projects[1].Name := 'Indy';
+  Result.Run.Projects[1].Error := 'git clone: 128';
+  Result.Comparison.HasPrevious := True;
+  Result.Comparison.Rules := [Count('unused-variable', 412, 410), Count('blocking-call-in-main-thread', 57, 9),
+    Count('interface-cycle-without-weak', 31, 31)];
+  Result.Comparison.NewRules := ['new-rule'];
+  Result.Rates := [Rate('unused-variable', 2, 0), Rate('blocking-call-in-main-thread', 8, 12)];
+  Result.Peaks := [Default(TCorpusPeak)];
+  Result.Peaks[0].Project := 'jvcl';
+  Result.Peaks[0].Wrong := 31;
+  Result.OpenRatings := 14;
+  Result.RatingsFile := 'korpus/bewertungen.csv';
+end;
+
+{ TCorpusReportTests }
+
+procedure TCorpusReportTests.Setup;
+begin
+  FLanguage := TAtlasLocale.Language;
+  TAtlasLocale.Use(TTextLanguage.German);
+end;
+
+procedure TCorpusReportTests.TearDown;
+begin
+  TAtlasLocale.Use(FLanguage);
+end;
+
+procedure TCorpusReportTests.TextNamesProjectsAndTimes;
+var
+  mText: string;
+begin
+  mText := TCorpusReport.Text(SampleInput);
+  Assert.IsTrue(mText.Contains('2 Projekte'), mText);
+  Assert.IsTrue(mText.Contains('812 Units'), mText);
+  Assert.IsTrue(mText.Contains('6 min 48 s'), mText);
+  Assert.IsTrue(mText.Contains('4 parallel'), mText);
+  Assert.IsTrue(mText.Contains('2 min 10 s'), 'Zeit je Projekt');
+  Assert.IsTrue(mText.Contains('git clone: 128'), 'Grund des Fehlers');
+end;
+
+procedure TCorpusReportTests.TextHasRuleTable;
+var
+  mText: string;
+  mLine: string;
+begin
+  mText := TCorpusReport.Text(SampleInput);
+  for mLine in mText.Split([sLineBreak]) do
+  begin
+    if mLine.StartsWith('blocking-call-in-main-thread') then
+    begin
+      Assert.IsTrue(mLine.Contains('57'), mLine);
+      Assert.IsTrue(mLine.Contains('+48'), mLine);
+      Assert.IsTrue(mLine.Contains('12 von 20 falsch'), mLine);
+    end
+    else if mLine.StartsWith('unused-variable') then
+    begin
+      Assert.IsTrue(mLine.Contains('2 von 2 echt'), mLine);
+    end
+    else if mLine.StartsWith('interface-cycle-without-weak') then
+    begin
+      Assert.IsTrue(mLine.Contains(' 0 '), mLine);
+    end;
+  end;
+  Assert.IsTrue(mText.Contains('interface-cycle-without-weak'), mText);
+end;
+
+procedure TCorpusReportTests.TextNamesChangesPeaksAndOpenRatings;
+var
+  mText: string;
+begin
+  mText := TCorpusReport.Text(SampleInput);
+  Assert.IsTrue(mText.Contains('new-rule'), mText);
+  Assert.IsTrue(mText.Contains('jvcl (31)'), mText);
+  Assert.IsTrue(mText.Contains('14'), mText);
+  Assert.IsTrue(mText.Contains('korpus/bewertungen.csv'), mText);
+end;
+
+procedure TCorpusReportTests.DurationText;
+begin
+  Assert.AreEqual('6 min 48 s', TCorpusReport.Duration(408000));
+  Assert.AreEqual('12 s', TCorpusReport.Duration(12400));
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TCorpusReportTests);
+
+end.

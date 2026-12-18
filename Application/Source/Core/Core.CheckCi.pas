@@ -108,6 +108,11 @@ type
     /// </summary>
     class function ProcessHost(const ARunner: IAtlasVcsRunner; const AGit, AServer, AIndexCache: string):
       TCheckCiHost; static;
+    /// <summary>Startet AExecutable mit AArgs im Ordner AFolder und liefert die Ausgabe als Text; False mit dem
+    /// Grund in AOutput, wenn der Prozess nicht lief oder mit Exit-Code ungleich 0 endete (auch --run-corpus).
+    /// </summary>
+    class function RunText(const ARunner: IAtlasVcsRunner; const AExecutable, AFolder: string;
+      const AArgs: TArray<string>; ATimeoutMs: Cardinal; out AOutput: string): Boolean; static;
     /// <summary>--check-ci: Bericht nach --format (text, json) auf stdout bzw. in --output; Exit-Code wie
     /// TCheckCiResult.ExitCode, 3 bei anderem Format.</summary>
     class function RunCommandLine(const AOptions: TCommandLineOptions; const AHost: TCheckCiHost): Integer; static;
@@ -704,9 +709,8 @@ begin
   end;
 end;
 
-/// <summary>Ausgabe eines Laufs als Text; False mit dem Grund.</summary>
-function RunText(const ARunner: IAtlasVcsRunner; const AExecutable, AFolder: string; const AArgs: TArray<string>;
-  ATimeoutMs: Cardinal; out AOutput: string): Boolean;
+class function TCheckCi.RunText(const ARunner: IAtlasVcsRunner; const AExecutable, AFolder: string;
+  const AArgs: TArray<string>; ATimeoutMs: Cardinal; out AOutput: string): Boolean;
 var
   mRun: TAtlasVcsRunResult;
 begin

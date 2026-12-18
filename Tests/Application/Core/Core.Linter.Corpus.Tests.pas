@@ -1,0 +1,280 @@
+﻿unit Core.Linter.Corpus.Tests;
+
+// Tests von --run-corpus (#3857) mit einem Host ohne Prozesse: Ordner und Kopie von github.com, Prüfung je Projekt,
+// Obergrenze der Parallelität, Ablage, Bewertungsdatei, Vergleich mit dem Vorlauf und Exit-Codes.
+
+interface
+
+uses
+  DUnitX.TestFramework,
+  Core.Linter.Corpus;
+
+type
+  [TestFixture]
+  TLinterCorpusTests = class
+  private
+    FFolder: string;
+    FList: string;
+    FOutput: string;
+    FGitCalls: TArray<string>;
+    FChecked: TArray<string>;
+    FRule: string;
+    FRunning: Integer;
+    FMaxRunning: Integer;
+    function Host: TCorpusHost;
+    function Run(const AArgs: TArray<string>): Integer;
+    function OutputText: string;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Ordner relativ zur Liste; Repository unter .atlas-corpus/&lt;Name&gt;.</summary>
+    [Test]
+    procedure RootOfFolderAndRepo;
+    /// <summary>Ein Repository wird einmal von github.com geklont, danach wiederverwendet.</summary>
+    [Test]
+    procedure RepoIsClonedOnce;
+    /// <summary>Prüfung des Ordners bzw. der Projektdatei; Befunde, Units und Zeit im Ergebnis.</summary>
+    [Test]
+    procedure RunProjectChecksTarget;
+    /// <summary>Scheitert Kopie oder Prüfung, steht der Grund am Projekt.</summary>
+    [Test]
+    procedure RunProjectKeepsError;
+    /// <summary>Höchstens "parallel" Prüfungen gleichzeitig; Ergebnisse in der Reihenfolge der Liste.</summary>
+    [Test]
+    procedure RunAllRespectsParallel;
+    /// <summary>Erster Lauf ohne Vorlauf, zweiter vergleicht mit dem ersten; Ablage und Bewertungsdatei liegen neben
+    /// der Liste.</summary>
+    [Test]
+    procedure RunComparesWithLastRun;
+    /// <summary>Ungültige Liste oder unlesbarer Vorlauf aus --compare: Exit-Code 3.</summary>
+    [Test]
+    procedure BadInputGivesFailure;
+    /// <summary>Befehl run-corpus ohne Warnung auf der Befehlszeile.</summary>
+    [Test]
+    procedure CommandLineKnowsRunCorpus;
+  end;
+
+implementation
+
+uses
+  Atlas.Tests.Files,
+  System.SysUtils,
+  System.Classes,
+  System.IOUtils,
+  Atlas.Common.Findings.Corpus,
+  Atlas.Common.Findings.CorpusRun,
+  Atlas.Common.Findings.CorpusRatings,
+  Atlas.Common.Findings.Output,
+  Core.CommandLine;
+
+const
+  cList = '{"parallel": 2, "samplePerRule": 2, "projects": [' +
+    '{"name": "eigen", "folder": "Eigen"},' +
+    '{"name": "Indy", "repo": "IndySockets/Indy", "dproj": "Lib/Indy.dproj"}]}';
+
+procedure TLinterCorpusTests.Setup;
+begin
+  FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasCorpus' + IntToStr(Random(1000000)));
+  TDirectory.CreateDirectory(TPath.Combine(FFolder, 'Eigen'));
+  FList := TPath.Combine(FFolder, 'korpus.json');
+  FOutput := TPath.Combine(FFolder, 'bericht.txt');
+  TFile.WriteAllText(FList, cList);
+  FGitCalls := nil;
+  FChecked := nil;
+  FRule := 'unused-variable';
+  FRunning := 0;
+  FMaxRunning := 0;
+end;
+
+procedure TLinterCorpusTests.TearDown;
+begin
+  if TDirectory.Exists(FFolder) then
+  begin
+    TDirectory.Delete(FFolder, True);
+  end;
+  FFolder := '';
+end;
+
+function TLinterCorpusTests.Host: TCorpusHost;
+begin
+  Result.Git :=
+    function(const AWorkingDir: string; const AArgs: TArray<string>; out AOutput: string): Boolean
+    begin
+      FGitCalls := FGitCalls + [string.Join(' ', AArgs)];
+      TDirectory.CreateDirectory(TPath.Combine(AWorkingDir, AArgs[High(AArgs)]));
+      AOutput := '';
+      Result := True;
+    end;
+  Result.Check :=
+    function(const ATarget: string; out AJson, AError: string): Boolean
+    begin
+      TMonitor.Enter(Self);
+      try
+        Inc(FRunning);
+        if FRunning > FMaxRunning then
+        begin
+          FMaxRunning := FRunning;
+        end;
+        FChecked := FChecked + [ATarget];
+      finally
+        TMonitor.Exit(Self);
+      end;
+      Sleep(50);
+      AJson := '{"files": [{"path": "A.pas", "findings": [{"rule": "' + FRule +
+        '", "range": {"start": {"line": 4}}}]}, {"path": "B.pas", "findings": []}]}';
+      AError := '';
+      TMonitor.Enter(Self);
+      try
+        Dec(FRunning);
+      finally
+        TMonitor.Exit(Self);
+      end;
+      Result := True;
+    end;
+end;
+
+function TLinterCorpusTests.Run(const AArgs: TArray<string>): Integer;
+begin
+  if TFile.Exists(FOutput) then
+  begin
+    TFile.Delete(FOutput);
+  end;
+  Result := TLinterCorpus.Run(TCommandLineOptions.Parse(['--run-corpus', FList, '--output', FOutput] + AArgs), Host);
+end;
+
+function TLinterCorpusTests.OutputText: string;
+begin
+  Result := TTestData.TextOrEmpty(FOutput);
+end;
+
+function ListProjects(const AJson: string): TArray<TCorpusProject>;
+var
+  mErrors: TArray<string>;
+begin
+  Result := TCorpus.ParseList(AJson, mErrors).Projects;
+end;
+
+procedure TLinterCorpusTests.RootOfFolderAndRepo;
+var
+  mProjects: TArray<TCorpusProject>;
+begin
+  mProjects := ListProjects(cList);
+  Assert.AreEqual(TPath.Combine(FFolder, 'Eigen'), TLinterCorpus.RootOf(mProjects[0], FFolder));
+  Assert.AreEqual(TPath.Combine(TPath.Combine(FFolder, TLinterCorpus.cCacheFolder), 'Indy'),
+    TLinterCorpus.RootOf(mProjects[1], FFolder));
+end;
+
+procedure TLinterCorpusTests.RepoIsClonedOnce;
+var
+  mProject: TCorpusProject;
+begin
+  mProject := ListProjects(cList)[1];
+  TLinterCorpus.RunProject(mProject, FFolder, Host);
+  TLinterCorpus.RunProject(mProject, FFolder, Host);
+  Assert.AreEqual(NativeInt(1), NativeInt(Length(FGitCalls)));
+  Assert.IsTrue(FGitCalls[0].StartsWith('clone --depth 1'), FGitCalls[0]);
+  Assert.IsTrue(FGitCalls[0].Contains('https://github.com/IndySockets/Indy.git'), FGitCalls[0]);
+end;
+
+procedure TLinterCorpusTests.RunProjectChecksTarget;
+var
+  mRun: TCorpusProjectRun;
+begin
+  mRun := TLinterCorpus.RunProject(ListProjects(cList)[1], FFolder, Host);
+  Assert.AreEqual('', mRun.Error);
+  Assert.AreEqual('Indy', mRun.Name);
+  Assert.AreEqual(2, mRun.Units);
+  Assert.IsTrue(mRun.Milliseconds >= 0);
+  Assert.AreEqual(NativeInt(1), NativeInt(Length(mRun.Findings)));
+  Assert.AreEqual(5, mRun.Findings[0].Line);
+  Assert.IsTrue(FChecked[0].EndsWith('Indy.dproj'), FChecked[0]);
+end;
+
+procedure TLinterCorpusTests.RunProjectKeepsError;
+var
+  mHost: TCorpusHost;
+  mRun: TCorpusProjectRun;
+begin
+  mHost := Host;
+  mHost.Git :=
+    function(const AWorkingDir: string; const AArgs: TArray<string>; out AOutput: string): Boolean
+    begin
+      AOutput := 'Repository not found';
+      Result := False;
+    end;
+  mRun := TLinterCorpus.RunProject(ListProjects(cList)[1], FFolder, mHost);
+  Assert.IsTrue(mRun.Error.Contains('Repository not found'), mRun.Error);
+  Assert.AreEqual(NativeInt(0), NativeInt(Length(FChecked)));
+  mRun := TLinterCorpus.RunProject(ListProjects('{"projects": [{"name": "x", "folder": "fehlt"}]}')[0], FFolder,
+    Host);
+  Assert.IsTrue(mRun.Error <> '', 'Ordner fehlt');
+end;
+
+procedure TLinterCorpusTests.RunAllRespectsParallel;
+var
+  mErrors: TArray<string>;
+  mList: TCorpusList;
+  mRun: TCorpusRun;
+  mIndex: Integer;
+begin
+  mList := TCorpus.ParseList(cList, mErrors);
+  mList.Parallel := 2;
+  for mIndex := 1 to 4 do
+  begin
+    mList.Projects := mList.Projects + [mList.Projects[0]];
+    mList.Projects[High(mList.Projects)].Name := 'p' + IntToStr(mIndex);
+  end;
+  mRun := TLinterCorpus.RunAll(mList, FFolder, Host, nil);
+  Assert.AreEqual(NativeInt(6), NativeInt(Length(mRun.Projects)));
+  Assert.AreEqual('Indy', mRun.Projects[1].Name);
+  Assert.AreEqual('p4', mRun.Projects[5].Name);
+  Assert.IsTrue(FMaxRunning <= 2, IntToStr(FMaxRunning));
+  Assert.AreEqual(2, mRun.Parallel);
+end;
+
+procedure TLinterCorpusTests.RunComparesWithLastRun;
+var
+  mRun: TCorpusRun;
+  mRatings: TArray<TCorpusRating>;
+begin
+  Assert.AreEqual(0, Run([]));
+  Assert.IsTrue(OutputText.Contains('2 Projekte') or OutputText.Contains('2 projects'), OutputText);
+  Assert.IsTrue(TCorpusRuns.Parse(TTestData.TextOrEmpty(ChangeFileExt(FList, TLinterCorpus.cRunExtension)), mRun));
+  Assert.AreEqual(NativeInt(2), NativeInt(Length(mRun.Projects)));
+  mRatings := TCorpusRatings.Parse(TTestData.TextOrEmpty(TPath.Combine(FFolder, TLinterCorpus.cRatingsFile)));
+  Assert.AreEqual(NativeInt(2), NativeInt(Length(mRatings)), 'zwei Stellen von unused-variable');
+  Assert.AreEqual(TCorpusRatings.cOpen, mRatings[0].Verdict);
+  FRule := 'empty-except';
+  Assert.AreEqual(0, Run([]));
+  Assert.IsTrue(OutputText.Contains('empty-except'), OutputText);
+  Assert.IsTrue(OutputText.Contains('+2'), OutputText);
+  Assert.IsTrue(OutputText.Contains('-2'), OutputText);
+  mRatings := TCorpusRatings.Parse(TTestData.TextOrEmpty(TPath.Combine(FFolder, TLinterCorpus.cRatingsFile)));
+  Assert.AreEqual(NativeInt(4), NativeInt(Length(mRatings)), 'Bewertungen bleiben, neue kommen dazu');
+end;
+
+procedure TLinterCorpusTests.BadInputGivesFailure;
+begin
+  TFile.WriteAllText(FList, '{"projects": [{"name": "x"}]}');
+  Assert.AreEqual(Integer(TFindingsOutput.cExitFailure), Run([]));
+  TFile.WriteAllText(FList, cList);
+  Assert.AreEqual(Integer(TFindingsOutput.cExitFailure), Run(['--compare', TPath.Combine(FFolder, 'fehlt.json')]));
+end;
+
+procedure TLinterCorpusTests.CommandLineKnowsRunCorpus;
+var
+  mOptions: TCommandLineOptions;
+begin
+  mOptions := TCommandLineOptions.Parse(['--run-corpus', 'korpus.json', '--compare', 'alt.run.json']);
+  Assert.AreEqual('korpus.json', mOptions.RunCorpusFile);
+  Assert.AreEqual('alt.run.json', mOptions.CompareFile);
+  Assert.AreEqual('run-corpus', mOptions.RunCommand);
+  Assert.AreEqual(0, Integer(Length(mOptions.Warnings)));
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TLinterCorpusTests);
+
+end.
