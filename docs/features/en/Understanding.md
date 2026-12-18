@@ -14,6 +14,13 @@ In Atlas style instead of Help Insight:
 - values of constants, sets and resource strings
 - members of records, classes and interfaces: fields (with the branch of the variant part), properties with access, methods collapsed, inherited ones with their declaring type; only what is visible from the hover position; in the Atlas tooltip as a table with names as jumps to the declaration, the “inherited” switch, “Copy list” (Ctrl+C) and for components the switch “All members (n)” next to the published view (#3076, `hints.typeMembers`)
 - “Can raise” over routines: exception classes from raise, XMLDoc and known RTL routines, also through called routines up to depth 3 (`hints.raisesDepth`), each class with the shortest path; what an except of the same routine catches is left out; virtual calls and method pointers are counted as not followed; in the Atlas tooltip a click on the class jumps to its place (#2598, `hints.raises`)
+- “Effects” over routines, at the declaration and at a call: a line such as “Effects: blocks (file I/O via LoadIndex → TFile.ReadAllBytes) · no VCL · raises EFOpenError” (#3928, `hints.effects`)
+  - *blocks* (file I/O, network, process, waiting), *VCL access* (a member from a unit `Vcl.*` or `FMX.*`) and *starts threads*, each with the shortest path through the called routines, up to 4 levels deep; *raises* takes the classes from “Can raise”
+  - below it “First site” as a link to the first place found (file and line)
+  - library calls are classified from a fixed list (`TFile.*`, `TDirectory.*`, `LoadFromFile`/`SaveToFile`, `Sleep`, `WaitFor`, `THTTPClient.*`, `TIdHTTP.*`, `CreateProcess`, `ShellExecute`, `TTask.Run`, `TThread.CreateAnonymousThread` …); constructors of TThread descendants count as starting a thread
+  - code in anonymous methods does not count (`TTask.Run(procedure …)` does not run in the caller)
+  - limits: virtual calls, calls through interfaces and method pointers are not guessed; then, and when the analysis stops after 250 routines or 200 ms, the line says “incomplete” and never “no VCL”
+  - shown in the hover of the language server (LSP, Markdown and plain text) and through MCP in `get_declaration`; the Atlas tooltip in the IDE does not show the line yet (#3928)
 - over event properties the wired handlers from form and code, in the Atlas tooltip with the handler as a jump to its body (#2592, `hints.eventBindings`)
 - symbols in `{$IFDEF}` with their origin
 - actions (go to, usages, copy declaration, help)

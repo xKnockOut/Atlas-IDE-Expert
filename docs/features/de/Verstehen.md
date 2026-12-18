@@ -15,6 +15,13 @@ Zurück zum [README](../../../README_DE.md)
 - published-Mitglieder von Komponenten als Tabelle
 - Mitglieder von Records, Klassen und Interfaces: Felder (mit Zweig des varianten Teils), Properties mit Zugriff, Methoden zugeklappt, geerbte mit deklarierendem Typ; nur was von der Hover-Stelle aus sichtbar ist; im Atlas-Tooltip als Tabelle mit Namen als Sprung zur Deklaration, dem Schalter „geerbte“, „Liste kopieren“ (Strg+C) und bei Komponenten dem Wechsel „Alle Mitglieder (n)“ neben der published-Ansicht (#3076, `hints.typeMembers`)
 - „Kann auslösen“ über Routinen: Exception-Klassen aus raise, XMLDoc und bekannten RTL-Routinen, auch über aufgerufene Routinen bis Tiefe 3 (`hints.raisesDepth`), je Klasse mit dem kürzesten Weg; was ein except derselben Routine fängt, fällt weg; virtuelle Aufrufe und Methodenzeiger werden als nicht verfolgt gezählt; im Atlas-Tooltip springt ein Klick auf die Klasse zur Fundstelle (#2598, `hints.raises`)
+- „Wirkungen“ über Routinen, an der Deklaration und am Aufruf: eine Zeile wie „Wirkungen: blockiert (Datei-IO über LoadIndex → TFile.ReadAllBytes) · kein VCL · wirft EFOpenError“ (#3928, `hints.effects`)
+  - *blockiert* (Datei-IO, Netz, Prozess, Warten), *VCL-Zugriff* (ein Mitglied aus einer Unit `Vcl.*` bzw. `FMX.*`) und *startet Threads* je mit dem kürzesten Weg über die aufgerufenen Routinen, bis 4 Ebenen tief; *wirft* übernimmt die Klassen aus „Kann auslösen“
+  - darunter „Erste Stelle“ als Link zur ersten gefundenen Stelle (Datei und Zeile)
+  - Aufrufe der Bibliothek ordnet eine feste Liste ein (`TFile.*`, `TDirectory.*`, `LoadFromFile`/`SaveToFile`, `Sleep`, `WaitFor`, `THTTPClient.*`, `TIdHTTP.*`, `CreateProcess`, `ShellExecute`, `TTask.Run`, `TThread.CreateAnonymousThread` …), Konstruktoren von TThread-Nachfahren gelten als Thread-Start
+  - Code in anonymen Methoden zählt nicht (`TTask.Run(procedure …)` läuft nicht im Aufrufer)
+  - Grenzen: virtuelle Aufrufe, Aufrufe über Interfaces und Methodenzeiger werden nicht geraten; dann, und wenn die Analyse nach 250 Routinen oder 200 ms abbricht, steht „unvollständig“ und nie „kein VCL“
+  - zu sehen im Hover des Sprachservers (LSP, Markdown und Klartext) und über MCP in `get_declaration`; der Atlas-Tooltip in der IDE zeigt die Zeile noch nicht (#3928)
 - über Ereignis-Eigenschaften die verdrahteten Handler aus Formular und Code, im Atlas-Tooltip mit dem Handler als Sprung zum Rumpf (#2592, `hints.eventBindings`)
 - Symbole in `{$IFDEF}` mit ihrer Herkunft
 - Aktionen (Gehe zu, Verwendungen, Deklaration kopieren, Hilfe)
