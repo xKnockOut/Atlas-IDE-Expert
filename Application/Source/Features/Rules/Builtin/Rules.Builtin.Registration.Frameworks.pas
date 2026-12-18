@@ -45,6 +45,7 @@ uses
   Rules.Builtin.ProjectBuildConfig,
   Rules.Builtin.ProjectBuildEvents,
   Rules.Builtin.OpenTools.ModalInCallback,
+  Rules.Builtin.OpenTools.WindowsHook,
   Rules.Builtin.PackageKind,
   Rules.Builtin.OpenTools,
   Rules.Builtin.Testing,
@@ -96,6 +97,7 @@ begin
   RegisterPackageKindRules(ARegistry);
   RegisterOpenToolsRules(ARegistry);
   RegisterModalInIdeCallbackRules(ARegistry);
+  RegisterWindowsHookRules(ARegistry);
   RegisterTestingRules(ARegistry);
   RegisterEventRules(ARegistry);
   RegisterDatabaseRules(ARegistry);

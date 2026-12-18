@@ -193,6 +193,8 @@ uses
   Rules.Builtin.OpenTools in 'Source\Features\Rules\Builtin\Rules.Builtin.OpenTools.pas',
   Rules.Builtin.OpenTools.EntryGuard in 'Source\Features\Rules\Builtin\Rules.Builtin.OpenTools.EntryGuard.pas',
   Rules.Builtin.OpenTools.ModalInCallback in 'Source\Features\Rules\Builtin\Rules.Builtin.OpenTools.ModalInCallback.pas',
+  Rules.Builtin.OpenTools.ThrowRisk in 'Source\Features\Rules\Builtin\Rules.Builtin.OpenTools.ThrowRisk.pas',
+  Rules.Builtin.OpenTools.WindowsHook in 'Source\Features\Rules\Builtin\Rules.Builtin.OpenTools.WindowsHook.pas',
   Rules.Builtin.OpenTools.Register in 'Source\Features\Rules\Builtin\Rules.Builtin.OpenTools.Register.pas',
   Rules.Builtin.Ownership in 'Source\Features\Rules\Builtin\Rules.Builtin.Ownership.pas',
   Rules.Builtin.Ownership.OwnedItemFreed in 'Source\Features\Rules\Builtin\Rules.Builtin.Ownership.OwnedItemFreed.pas',

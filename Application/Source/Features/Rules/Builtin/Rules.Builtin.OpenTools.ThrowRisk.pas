@@ -1,0 +1,531 @@
+﻿/// <summary>Bewertet, ob ein Rumpf eine Ausnahme nach außen lassen kann; gemeinsam für ota-entry-without-guard
+/// und windows-hook-unsafe.</summary>
+/// <remarks>
+/// Ein Rumpf kann werfen, wenn er außerhalb eines try … except, das alle Ausnahmen fängt, und außerhalb einer
+/// Schutzroutine aus "guards" etwas aufruft, raise enthält oder mit as umwandelt. Nicht als Wurf zählen eingebaute
+/// und reine RTL-Routinen, zusätzlich übergebene sichere Aufrufe, Typumwandlungen, inherited, anonyme Methoden
+/// (laufen später) und Aufrufe von Routinen der Unit, deren Rumpf selbst nicht werfen kann (bis vier Ebenen tief).
+/// Rümpfe, die nur Werte zuweisen (Felder, Result), zählen nur mit raise und as. Die Korrekturen legen den Rumpf in
+/// die erste Schutzroutine bzw. in try … except mit Meldung über ein ILogger-Feld.
+/// </remarks>
+unit Rules.Builtin.OpenTools.ThrowRisk;
+
+interface
+
+uses
+  System.Generics.Collections,
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Semantics.Ancestry,
+  Rules.Contract;
+
+type
+  {$SCOPEDENUMS ON}
+  /// <summary>Was im Rumpf werfen kann.</summary>
+  TThrowRisk = (None, Call, Raising, AsCast);
+  {$SCOPEDENUMS OFF}
+
+  /// <summary>Bewertung "kann werfen" für die Routinen einer Unit; je Regellauf eine Instanz.</summary>
+  TThrowRiskScan = class
+  private
+    FContext: TRuleContext;
+    FRoutines: TArray<TSyntaxNode>;
+    /// <summary>Vorfahren und Typen der Unit; gehört dem Aufrufer.</summary>
+    FAncestry: TAncestry;
+    FGuards, FSafeCalls: TArray<string>;
+    /// <summary>Routinen der Unit, deren Rumpf werfen kann (True) bzw. nicht (False); in Arbeit gilt als sicher.
+    /// </summary>
+    FThrows: TDictionary<TSyntaxNode, Boolean>;
+    FRisk: TThrowRisk;
+    FRiskText: string;
+    /// <summary>Aufrufe übergehen (Rumpf nur aus Zuweisungen: nur raise und as zählen).</summary>
+    FIgnoreCalls: Boolean;
+    /// <summary>Quelltext des Aufrufziels ohne Leerzeichen.</summary>
+    function TargetText(ATarget: TSyntaxNode): string;
+    /// <summary>Ist ATarget eine Schutzroutine aus guards?</summary>
+    function IsGuardCall(ATarget: TSyntaxNode): Boolean;
+    /// <summary>T(x): Typumwandlung mit einem eingebauten, bekannten oder nach Konvention benannten Typ?</summary>
+    function IsCast(ATarget: TSyntaxNode): Boolean;
+    /// <summary>Routine der Unit hinter dem Aufrufziel (M, Self.M); nil ohne.</summary>
+    function UnitRoutine(ACaller: TSyntaxNode; ATarget: TSyntaxNode): TSyntaxNode;
+    /// <summary>Kann die aufgerufene Routine werfen? Unbekannte Ziele und zu tiefe Ketten: ja.</summary>
+    function CalleeThrows(ACaller, ATarget: TSyntaxNode; ADepth: Integer): Boolean;
+    /// <summary>Wirft der Aufruf von ATarget sicher nicht?</summary>
+    function SafeTarget(ACaller, ATarget: TSyntaxNode; ADepth: Integer): Boolean;
+    /// <summary>Löst der except-Teil AExcept selbst wieder aus?</summary>
+    class function HandlerRaises(AExcept: TSyntaxNode): Boolean; static;
+    /// <summary>Schritt der Suche an einem try.</summary>
+    function TryStep(ATry: TSyntaxNode; var ARisk: TThrowRisk): TSyntaxSearchStep;
+    /// <summary>Schritt der Suche an einem Aufruf.</summary>
+    function CallStep(ACaller, ACall: TSyntaxNode; ADepth: Integer; var ARisk: TThrowRisk;
+      var AText: string): TSyntaxSearchStep;
+    /// <summary>Erster Knoten unter ANode, der werfen kann; nil ohne.</summary>
+    function FindRisk(ACaller, ANode: TSyntaxNode; ADepth: Integer): TSyntaxNode;
+    /// <summary>Rumpf nur aus Zuweisungen und Risiko ein Aufruf?</summary>
+    function OnlyAssigns(ABody: TSyntaxNode): Boolean;
+    /// <summary>Name eines Felds vom Typ ILogger der Klasse; '' ohne.</summary>
+    function LoggerField(const AClass: string): string;
+    /// <summary>Lässt sich der Rumpf in eine anonyme Methode legen?</summary>
+    function CanWrap(ARoutine: TSyntaxNode): Boolean;
+    /// <summary>Korrektur: Rumpf als anonyme Methode an die erste Schutzroutine übergeben.</summary>
+    function GuardFix(ARoutine, ABody: TSyntaxNode): TArray<TRuleFix>;
+  public
+    /// <summary>ARoutines sind die Routinen der Unit (TRuleDerived.Routines), AAncestry gehört dem Aufrufer;
+    /// AGuards sind Schutzroutinen (Option guards), ASafeCalls weitere Namen, die nicht werfen.</summary>
+    constructor Create(const AContext: TRuleContext; const ARoutines: TArray<TSyntaxNode>; AAncestry: TAncestry;
+      const AGuards, ASafeCalls: TArray<string>);
+    /// <summary>Gibt die Zwischenergebnisse frei.</summary>
+    destructor Destroy; override;
+    /// <summary>Erster Knoten im Rumpf von ARoutine, über den eine Ausnahme nach außen gelangt; nil ohne. Setzt
+    /// Risk und RiskText.</summary>
+    function Escaping(ARoutine: TSyntaxNode): TSyntaxNode;
+    /// <summary>Korrekturen für ARoutine: Rumpf über die erste Schutzroutine laufen lassen bzw. in try … except mit
+    /// Meldung über ein ILogger-Feld der Klasse legen.</summary>
+    function Fixes(ARoutine: TSyntaxNode): TArray<TRuleFix>;
+    /// <summary>Art des zuletzt mit Escaping gefundenen Risikos.</summary>
+    property Risk: TThrowRisk read FRisk;
+    /// <summary>Aufrufziel des zuletzt gefundenen Risikos (bei TThrowRisk.Call), ohne Leerzeichen.</summary>
+    property RiskText: string read FRiskText;
+  end;
+
+/// <summary>Text vor einer Klammer, ohne Leerraum: TAtlasGuard.Run(TAtlasFeature.Menu, → TAtlasGuard.Run.</summary>
+function GuardName(const AGuard: string): string;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.StrUtils,
+  Atlas.Text.Lines,
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Pascal.RoutineBody,
+  Atlas.Common.Localization.Texts,
+  Rules.Builtin.Concurrency.Syntax,
+  Rules.Builtin.Concurrency.ThreadExecute,
+  Rules.Builtin.Flow.Shared,
+  Rules.Builtin.OpenTools.Register;
+
+{$SCOPEDENUMS ON}
+
+type
+  /// <summary>Titel der Korrekturen in beiden Sprachen.</summary>
+  TThrowRiskText = (WrapGuard, WrapTry);
+
+const
+  cTexts: array[TThrowRiskText] of TAtlasText = (
+    (De: 'Rumpf über %s laufen lassen'; En: 'Run the body through %s'),
+    (De: 'Rumpf in try … except mit Meldung über %s einschließen';
+     En: 'Wrap the body in try … except with a message via %s'));
+
+{$SCOPEDENUMS OFF}
+
+const
+  /// <summary>Eingebaute und reine RTL-Routinen, die nicht werfen (Typen, Zeichenketten, Mengen).</summary>
+  cSafeRoutines: array[0..39] of string = ('Exit', 'Break', 'Continue', 'Assigned', 'Length', 'High', 'Low',
+    'SizeOf', 'Ord', 'Chr', 'Inc', 'Dec', 'Include', 'Exclude', 'Succ', 'Pred', 'Odd', 'Abs', 'Default', 'Supports',
+    'Min', 'Max', 'SameText', 'SameStr', 'CompareText', 'CompareStr', 'Pos', 'Copy', 'LowerCase', 'UpperCase',
+    'Trim', 'TrimLeft', 'TrimRight', 'IntToStr', 'BoolToStr', 'StartsText', 'EndsText', 'ContainsText',
+    'ExtractFileName', 'ExtractFileExt');
+  /// <summary>Einfache Typen für Umwandlungen T(x).</summary>
+  cCastTypes: array[0..9] of string = ('string', 'Pointer', 'TObject', 'NativeInt', 'NativeUInt', 'Integer',
+    'Cardinal', 'Boolean', 'Byte', 'Word');
+  /// <summary>Wie tief die Bewertung Aufrufen von Routinen der Unit folgt.</summary>
+  cMaxDepth = 4;
+
+function GuardName(const AGuard: string): string;
+begin
+  Result := AGuard;
+  if Pos('(', Result) > 0 then
+  begin
+    Result := Copy(Result, 1, Pos('(', Result) - 1);
+  end;
+  Result := StringReplace(Result, ' ', '', [rfReplaceAll]);
+end;
+
+// Name nach der Typkonvention (TMenuItem, IOTAModule, Zeigertypen wie PCWPStruct): Ohne Quelltext der VCL kennt
+// der Index den Typ nicht.
+function TypeLikeName(const AName: string): Boolean;
+begin
+  Result := (Length(AName) > 2) and CharInSet(AName[1], ['T', 'I', 'P']) and CharInSet(AName[2], ['A'..'Z']) and
+    (Pos('.', AName) = 0);
+end;
+
+{ TThrowRiskScan }
+
+constructor TThrowRiskScan.Create(const AContext: TRuleContext; const ARoutines: TArray<TSyntaxNode>;
+  AAncestry: TAncestry; const AGuards, ASafeCalls: TArray<string>);
+begin
+  inherited Create;
+  FContext := AContext;
+  FRoutines := ARoutines;
+  FAncestry := AAncestry;
+  FGuards := AGuards;
+  FSafeCalls := ASafeCalls;
+  FThrows := TDictionary<TSyntaxNode, Boolean>.Create;
+end;
+
+destructor TThrowRiskScan.Destroy;
+begin
+  FThrows.Free;
+  FRoutines := nil;
+  FGuards := nil;
+  FSafeCalls := nil;
+  FRiskText := '';
+  inherited;
+end;
+
+function TThrowRiskScan.TargetText(ATarget: TSyntaxNode): string;
+begin
+  Result := StringReplace(SourceText(FContext.Text, ATarget), ' ', '', [rfReplaceAll]);
+end;
+
+function TThrowRiskScan.IsGuardCall(ATarget: TSyntaxNode): Boolean;
+var
+  mText, mGuard: string;
+begin
+  mText := TargetText(ATarget);
+  for mGuard in FGuards do
+  begin
+    if (GuardName(mGuard) <> '') and MatchesCallPattern(mText, GuardName(mGuard)) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+// T(x): Typumwandlung mit einem eingebauten Typ, einem Typ der Datei bzw. des Index oder einem Typnamen.
+function TThrowRiskScan.IsCast(ATarget: TSyntaxNode): Boolean;
+begin
+  Result := (ATarget.Kind = TSyntaxKind.Identifier) and (ATarget.Parent <> nil) and
+    (ATarget.Parent.ChildCount = 2) and (MatchText(ATarget.Name, cCastTypes) or TypeLikeName(ATarget.Name) or
+    FAncestry.IsDeclaredType(ATarget.Name) or FAncestry.IsTypeAlias(ATarget.Name));
+end;
+
+// Routine der Unit hinter dem Aufrufziel: freie Routine M oder Methode der Klasse des Aufrufers (M, Self.M).
+function TThrowRiskScan.UnitRoutine(ACaller: TSyntaxNode; ATarget: TSyntaxNode): TSyntaxNode;
+var
+  mRoutine, mTop: TSyntaxNode;
+  mClass: string;
+begin
+  Result := nil;
+  if (ATarget.Kind = TSyntaxKind.MemberAccess) and ((ATarget.ChildCount = 0) or
+    not ((ATarget[0].Kind = TSyntaxKind.Identifier) and SameText(ATarget[0].Name, 'Self'))) then
+  begin
+    Exit;
+  end;
+  mTop := ACaller;
+  while (mTop.Parent <> nil) and (mTop.Parent.Kind <> TSyntaxKind.ImplementationSection) do
+  begin
+    mTop := mTop.Parent;
+  end;
+  mClass := ClassPart(mTop.Name);
+  for mRoutine in FRoutines do
+  begin
+    if (mRoutine.Parent <> nil) and ((mRoutine.Parent.Kind = TSyntaxKind.ImplementationSection) or
+      (mRoutine.Parent = ACaller)) and (SameText(mRoutine.Name, ATarget.Name) or
+      ((mClass <> '') and SameText(mRoutine.Name, mClass + '.' + ATarget.Name))) then
+    begin
+      Exit(mRoutine);
+    end;
+  end;
+end;
+
+function TThrowRiskScan.CalleeThrows(ACaller, ATarget: TSyntaxNode; ADepth: Integer): Boolean;
+var
+  mCallee, mBody: TSyntaxNode;
+begin
+  mCallee := UnitRoutine(ACaller, ATarget);
+  if (mCallee = nil) or (ADepth >= cMaxDepth) then
+  begin
+    Exit(True);
+  end;
+  if FThrows.TryGetValue(mCallee, Result) then
+  begin
+    Exit;
+  end;
+  // Rekursion: in Arbeit gilt als sicher, der Rumpf entscheidet.
+  FThrows.Add(mCallee, False);
+  mBody := mCallee.FindChild(TSyntaxKind.Block);
+  Result := (mBody = nil) or (FindRisk(mCallee, mBody, ADepth + 1) <> nil);
+  FThrows[mCallee] := Result;
+end;
+
+function TThrowRiskScan.SafeTarget(ACaller, ATarget: TSyntaxNode; ADepth: Integer): Boolean;
+begin
+  case ATarget.Kind of
+    TSyntaxKind.InheritedExpr:
+      Result := True;
+    TSyntaxKind.Identifier, TSyntaxKind.MemberAccess:
+      Result := MatchText(ATarget.Name, cSafeRoutines) or MatchText(ATarget.Name, FSafeCalls) or IsCast(ATarget) or
+        not CalleeThrows(ACaller, ATarget, ADepth);
+  else
+    Result := False;
+  end;
+end;
+
+// Löst der except-Teil AExcept selbst wieder aus (raise, auch raise;)?
+class function TThrowRiskScan.HandlerRaises(AExcept: TSyntaxNode): Boolean;
+begin
+  Result := AExcept.Search(
+    function(ANode: TSyntaxNode): TSyntaxSearchStep
+    begin
+      Result := TSyntaxSearchStep.Descend;
+      if ANode.Kind in [TSyntaxKind.AnonymousMethod, TSyntaxKind.RoutineDecl] then
+      begin
+        Result := TSyntaxSearchStep.Skip;
+      end
+      else if ANode.Kind = TSyntaxKind.RaiseStatement then
+      begin
+        Result := TSyntaxSearchStep.Found;
+      end;
+    end) <> nil;
+end;
+
+// Schritt der Suche an einem try: Fängt es jede Ausnahme, ist sein Inhalt geschützt; nur ein raise im Handler
+// erreicht die IDE.
+function TThrowRiskScan.TryStep(ATry: TSyntaxNode; var ARisk: TThrowRisk): TSyntaxSearchStep;
+var
+  mExcept: TSyntaxNode;
+begin
+  Result := TSyntaxSearchStep.Descend;
+  if not CatchesAll(ATry) then
+  begin
+    Exit;
+  end;
+  mExcept := ATry.FindChild(TSyntaxKind.ExceptBlock);
+  if (mExcept <> nil) and HandlerRaises(mExcept) then
+  begin
+    ARisk := TThrowRisk.Raising;
+    Result := TSyntaxSearchStep.Found;
+  end
+  else
+  begin
+    Result := TSyntaxSearchStep.Skip;
+  end;
+end;
+
+// Schritt der Suche an einem Aufruf: Schutzroutinen übergehen, sichere Ziele weitersuchen, sonst gefunden.
+function TThrowRiskScan.CallStep(ACaller, ACall: TSyntaxNode; ADepth: Integer; var ARisk: TThrowRisk;
+  var AText: string): TSyntaxSearchStep;
+begin
+  Result := TSyntaxSearchStep.Descend;
+  if (ACall.ChildCount = 0) or FIgnoreCalls or
+    ((ACall.Kind = TSyntaxKind.CallStatement) and (ACall[0].Kind = TSyntaxKind.Call)) then
+  begin
+    // Bei CallStatement um einen Call ist der Aufruf selbst das Kind.
+    Exit;
+  end;
+  if IsGuardCall(ACall[0]) then
+  begin
+    Result := TSyntaxSearchStep.Skip;
+  end
+  else if not SafeTarget(ACaller, ACall[0], ADepth) then
+  begin
+    ARisk := TThrowRisk.Call;
+    AText := TargetText(ACall[0]);
+    Result := TSyntaxSearchStep.Found;
+  end;
+end;
+
+// Erster Knoten unter ANode, der werfen kann; nil ohne. Setzt FRisk und FRiskText.
+function TThrowRiskScan.FindRisk(ACaller, ANode: TSyntaxNode; ADepth: Integer): TSyntaxNode;
+var
+  mRisk: TThrowRisk;
+  mText: string;
+begin
+  mRisk := TThrowRisk.None;
+  mText := '';
+  Result := ANode.Search(
+    function(AItem: TSyntaxNode): TSyntaxSearchStep
+    begin
+      Result := TSyntaxSearchStep.Descend;
+      case AItem.Kind of
+        TSyntaxKind.AnonymousMethod, TSyntaxKind.RoutineDecl, TSyntaxKind.VarSection, TSyntaxKind.ConstSection,
+        TSyntaxKind.TypeSection:
+          if AItem <> ANode then
+          begin
+            Result := TSyntaxSearchStep.Skip;
+          end;
+        TSyntaxKind.RaiseStatement:
+          begin
+            mRisk := TThrowRisk.Raising;
+            Result := TSyntaxSearchStep.Found;
+          end;
+        TSyntaxKind.BinaryExpr:
+          if SameText(AItem.Name, 'as') then
+          begin
+            mRisk := TThrowRisk.AsCast;
+            Result := TSyntaxSearchStep.Found;
+          end;
+        TSyntaxKind.TryStatement:
+          Result := TryStep(AItem, mRisk);
+        TSyntaxKind.Call, TSyntaxKind.CallStatement:
+          Result := CallStep(ACaller, AItem, ADepth, mRisk, mText);
+      end;
+    end);
+  if (Result <> nil) and (ADepth = 0) then
+  begin
+    FRisk := mRisk;
+    FRiskText := mText;
+  end;
+end;
+
+// Besteht der Rumpf nur aus Zuweisungen (Felder setzen, Wert zurückgeben) und ist das gefundene Risiko ein Aufruf?
+// Dann zählen nur raise und as.
+function TThrowRiskScan.OnlyAssigns(ABody: TSyntaxNode): Boolean;
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to ABody.ChildCount - 1 do
+  begin
+    if not (ABody[mIndex].Kind in [TSyntaxKind.AssignStatement, TSyntaxKind.EmptyStatement]) then
+    begin
+      Exit(False);
+    end;
+  end;
+  Result := FRisk = TThrowRisk.Call;
+end;
+
+function TThrowRiskScan.LoggerField(const AClass: string): string;
+var
+  mSymbol: TIndexSymbol;
+begin
+  for mSymbol in FAncestry.Local.Symbols do
+  begin
+    if (mSymbol.Kind = TIndexSymbolKind.Field) and SameText(mSymbol.Container, ShortName(AClass)) and
+      SameText(ShortName(mSymbol.TypeName), 'ILogger') then
+    begin
+      Exit(mSymbol.Name);
+    end;
+  end;
+  Result := '';
+end;
+
+// Lässt sich der Rumpf in eine anonyme Methode legen? Nicht mit Result, var- und out-Parametern (nicht
+// einfangbar) und inherited.
+function TThrowRiskScan.CanWrap(ARoutine: TSyntaxNode): Boolean;
+var
+  mBlocked: TArray<string>;
+  mBody: TSyntaxNode;
+begin
+  mBlocked := ['Result'];
+  ARoutine.Walk(
+    function(ANode: TSyntaxNode): Boolean
+    begin
+      Result := ANode.Kind <> TSyntaxKind.Block;
+      if (ANode.Kind = TSyntaxKind.Parameter) and (ANode.Modifier in [TParameterModifier.VarParam,
+        TParameterModifier.OutParam]) then
+      begin
+        mBlocked := mBlocked + [ANode.Name];
+      end;
+    end);
+  mBody := ARoutine.FindChild(TSyntaxKind.Block);
+  Result := (mBody <> nil) and (mBody.Search(
+    function(ANode: TSyntaxNode): TSyntaxSearchStep
+    begin
+      Result := TSyntaxSearchStep.Descend;
+      if (ANode.Kind = TSyntaxKind.InheritedExpr) or ((ANode.Kind = TSyntaxKind.Identifier) and
+        MatchText(ANode.Name, mBlocked)) then
+      begin
+        Result := TSyntaxSearchStep.Found;
+      end;
+    end) = nil);
+end;
+
+// Korrektur: Rumpf als anonyme Methode an die erste Schutzroutine übergeben.
+function TThrowRiskScan.GuardFix(ARoutine, ABody: TSyntaxNode): TArray<TRuleFix>;
+var
+  mLines: TArray<string>;
+  mLineBreak, mIndent, mStep, mPrefix, mText: string;
+  mLine: Integer;
+begin
+  Result := nil;
+  if (Length(FGuards) = 0) or (GuardName(FGuards[0]) = '') or (ABody.EndPos.Line - ABody.StartPos.Line < 2) or
+    not CanWrap(ARoutine) then
+  begin
+    Exit;
+  end;
+  mLines := TTextLines.SplitLines(FContext.Text, mLineBreak);
+  if (Trim(mLines[ABody.StartPos.Line]) <> 'begin') or not MatchText(Trim(mLines[ABody.EndPos.Line]),
+    ['end;', 'end']) then
+  begin
+    Exit;
+  end;
+  mPrefix := TrimRight(FGuards[0]);
+  if Pos('(', mPrefix) = 0 then
+  begin
+    mPrefix := mPrefix + '(';
+  end;
+  mIndent := TTextLines.IndentOf(mLines[ABody.StartPos.Line]);
+  mStep := TRoutineBody.IndentUnit(FContext.Formatting);
+  mText := mIndent + mStep + mPrefix + mLineBreak + mIndent + mStep + mStep + 'procedure' + mLineBreak +
+    mIndent + mStep + mStep + 'begin' + mLineBreak;
+  for mLine := ABody.StartPos.Line + 1 to ABody.EndPos.Line - 1 do
+  begin
+    if Trim(mLines[mLine]) = '' then
+    begin
+      mText := mText + mLines[mLine] + mLineBreak;
+    end
+    else
+    begin
+      mText := mText + mStep + mStep + mLines[mLine] + mLineBreak;
+    end;
+  end;
+  mText := mText + mIndent + mStep + mStep + 'end);' + mLineBreak;
+  Result := [TRuleFix.Create(cTexts[TThrowRiskText.WrapGuard].Fmt([GuardName(FGuards[0])]),
+    [TTextEdit.Create(TTextRange.Create(ABody.StartPos.Line + 1, 0, ABody.EndPos.Line, 0), mText)])];
+end;
+
+function TThrowRiskScan.Fixes(ARoutine: TSyntaxNode): TArray<TRuleFix>;
+var
+  mLogger: string;
+  mEdits: TArray<TTextEdit>;
+  mBody: TSyntaxNode;
+begin
+  mBody := ARoutine.FindChild(TSyntaxKind.Block);
+  if mBody = nil then
+  begin
+    Exit(nil);
+  end;
+  Result := GuardFix(ARoutine, mBody);
+  mLogger := LoggerField(ClassPart(ARoutine.Name));
+  if TryExceptEdits(FContext, mBody, mLogger, MethodPart(ARoutine.Name), mEdits) then
+  begin
+    Result := Result + [TRuleFix.Create(cTexts[TThrowRiskText.WrapTry].Fmt([mLogger]), mEdits)];
+  end;
+end;
+
+function TThrowRiskScan.Escaping(ARoutine: TSyntaxNode): TSyntaxNode;
+var
+  mBody: TSyntaxNode;
+begin
+  FRisk := TThrowRisk.None;
+  FRiskText := '';
+  mBody := ARoutine.FindChild(TSyntaxKind.Block);
+  if mBody = nil then
+  begin
+    Exit(nil);
+  end;
+  Result := FindRisk(ARoutine, mBody, 0);
+  if (Result <> nil) and OnlyAssigns(mBody) then
+  begin
+    FIgnoreCalls := True;
+    try
+      Result := FindRisk(ARoutine, mBody, 0);
+    finally
+      FIgnoreCalls := False;
+    end;
+    if Result = nil then
+    begin
+      FRisk := TThrowRisk.None;
+      FRiskText := '';
+    end;
+  end;
+end;
+
+initialization
+  TAtlasTextTables.Add('Rules.Builtin.OpenTools.ThrowRisk', cTexts);
+
+end.

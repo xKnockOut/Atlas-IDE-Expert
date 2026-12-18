@@ -1,0 +1,143 @@
+﻿unit Rules.Builtin.OpenTools.ThrowRisk.Tests;
+
+// Tests für die gemeinsame Bewertung "kann werfen" (#4011, ota-entry-without-guard und windows-hook-unsafe): Name
+// der Schutzroutine, Risiko Aufruf mit Ziel, raise und as, sichere Aufrufe und Umwandlungen, try … except als
+// Grenze, erneutes Auslösen, Schutzroutine, Routinen der Unit und Rümpfe nur aus Zuweisungen.
+
+interface
+
+uses
+  DUnitX.TestFramework;
+
+type
+  [TestFixture]
+  TThrowRiskTests = class
+  public
+    [Test]
+    procedure GuardNameCutsArguments;
+    [Test]
+    procedure RisksOfRoutines;
+    [Test]
+    procedure SafeBodiesHaveNoRisk;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.StrUtils,
+  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Semantics.Ancestry,
+  Atlas.Tests.RuleAssert,
+  Rules.Contract,
+  Rules.Derived,
+  Rules.Builtin.Flow.Shared,
+  Rules.Builtin.OpenTools.ThrowRisk;
+
+type
+  /// <summary>Testregel: meldet für jede Routine der Unit "Name=Risiko:Ziel" aus TThrowRiskScan.</summary>
+  TThrowRiskProbe = class(TInterfacedObject, IRule)
+  public
+    function Descriptor: TRuleDescriptor;
+    procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+  end;
+
+const
+  cRiskNames: array[TThrowRisk] of string = ('none', 'call', 'raise', 'as');
+
+function TThrowRiskProbe.Descriptor: TRuleDescriptor;
+begin
+  Result := TRuleDescriptor.Create('throw-risk-probe', TRuleSeverity.Warning, 'probe');
+end;
+
+procedure TThrowRiskProbe.Check(const AContext: TRuleContext; const AReport: IRuleReport);
+var
+  mRoutines: TArray<TSyntaxNode>;
+  mRoutine: TSyntaxNode;
+  mAncestry: TAncestry;
+  mScan: TThrowRiskScan;
+begin
+  mRoutines := TRuleDerived.Routines(TRuleDerived.Open(AContext), AContext);
+  mAncestry := TAncestry.Create(AContext.Index, TRuleDerived.UnitIndex(TRuleDerived.Open(AContext), AContext));
+  mScan := TThrowRiskScan.Create(AContext, mRoutines, mAncestry,
+    TArray<string>.Create('TAtlasGuard.Run(TAtlasFeature.Tracker, '), TArray<string>.Create('SafeCall'));
+  try
+    for mRoutine in mRoutines do
+    begin
+      if (mRoutine.Parent <> nil) and (mRoutine.Parent.Kind = TSyntaxKind.ImplementationSection) then
+      begin
+        mScan.Escaping(mRoutine);
+        AReport.Add(NodeRange(mRoutine), mRoutine.Name + '=' + cRiskNames[mScan.Risk] + ':' + mScan.RiskText);
+      end;
+    end;
+  finally
+    mScan.Free;
+    mAncestry.Free;
+  end;
+end;
+
+/// <summary>Meldungen der Testregel für die Routinen ABody (hinter implementation), mit "; " verbunden.</summary>
+function Risks(const ABody: string): string;
+var
+  mFinding: TRuleFinding;
+begin
+  Result := '';
+  for mFinding in TRuleAssert.Findings(TThrowRiskProbe.Create, 'unit U;'#10'interface'#10'implementation'#10 +
+    'uses'#10'  System.SysUtils, System.Classes;'#10'var'#10'  GValue: Integer;'#10 + ABody + 'end.') do
+  begin
+    Result := Result + mFinding.Message + '; ';
+  end;
+end;
+
+procedure TThrowRiskTests.GuardNameCutsArguments;
+begin
+  Assert.AreEqual('TAtlasGuard.Run', GuardName('TAtlasGuard.Run(TAtlasFeature.Menu, '));
+  Assert.AreEqual('TAtlasGuard.Run', GuardName('TAtlasGuard . Run'));
+  Assert.AreEqual('', GuardName(''));
+end;
+
+procedure TThrowRiskTests.RisksOfRoutines;
+begin
+  Assert.AreEqual('CallsUnknown=call:DoWork; ', Risks('procedure CallsUnknown;'#10'begin'#10'  DoWork(1);'#10 +
+    'end;'#10));
+  Assert.AreEqual('Raises=raise:; ', Risks('procedure Raises;'#10'begin'#10'  raise EAbort.Create(''x'');'#10 +
+    'end;'#10));
+  Assert.AreEqual('Casts=as:; ', Risks('procedure Casts(AObj: TObject);'#10'begin'#10 +
+    '  GValue := (AObj as TComponent).Tag;'#10'end;'#10));
+  // Ein except, das wieder auslöst, ist keine Grenze.
+  Assert.StartsWith('Reraises=', Risks('procedure Reraises;'#10'begin'#10'  try'#10'    DoWork(1);'#10 +
+    '  except'#10'    raise;'#10'  end;'#10'end;'#10));
+  Assert.DoesNotContain(Risks('procedure Reraises;'#10'begin'#10'  try'#10'    DoWork(1);'#10'  except'#10 +
+    '    raise;'#10'  end;'#10'end;'#10), '=none');
+  // Routinen der Unit: das Risiko liegt beim Aufruf der werfenden Routine.
+  Assert.AreEqual('Thrower=call:DoWork; CallsThrower=call:Thrower; ', Risks('procedure Thrower;'#10'begin'#10 +
+    '  DoWork(1);'#10'end;'#10'procedure CallsThrower;'#10'begin'#10'  Thrower;'#10'end;'#10));
+end;
+
+procedure TThrowRiskTests.SafeBodiesHaveNoRisk;
+begin
+  // Eingebaute Routinen, übergebene sichere Aufrufe und Umwandlungen (auch Zeigertypen wie PCWPStruct).
+  Assert.AreEqual('OnlySafe=none:; ', Risks('procedure OnlySafe;'#10'var'#10'  mPtr: Pointer;'#10'begin'#10 +
+    '  GValue := Length(''ab'');'#10'  mPtr := PCWPStruct(nil);'#10'  mPtr := TObject(mPtr);'#10'  SafeCall;'#10 +
+    'end;'#10));
+  Assert.AreEqual('Caught=none:; ', Risks('procedure Caught;'#10'begin'#10'  try'#10'    DoWork(1);'#10 +
+    '  except'#10'  end;'#10'end;'#10));
+  Assert.AreEqual('Guarded=none:; ', Risks('procedure Guarded;'#10'begin'#10 +
+    '  TAtlasGuard.Run(TAtlasFeature.Tracker,'#10'    procedure'#10'    begin'#10'      DoWork(1);'#10 +
+    '    end);'#10'end;'#10));
+  Assert.AreEqual('Helper=none:; CallsHelper=none:; ', Risks('procedure Helper;'#10'begin'#10'end;'#10 +
+    'procedure CallsHelper;'#10'begin'#10'  Helper;'#10'end;'#10));
+  // Rumpf nur aus Zuweisungen: Aufrufe zählen nicht, nur raise und as (Risk danach wieder None); mit einer
+  // weiteren Anweisung zählt der Aufruf.
+  Assert.AreEqual('Assigns=none:; ', Risks('function Assigns: Integer;'#10'begin'#10'  Result := Compute(1);'#10 +
+    'end;'#10));
+  Assert.AreEqual('AssignsAndCalls=call:Compute; ', Risks('procedure AssignsAndCalls;'#10'begin'#10 +
+    '  GValue := Compute(1);'#10'  SafeCall;'#10'end;'#10));
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TThrowRiskTests);
+
+end.
