@@ -278,6 +278,16 @@ Settings: `vcs.externals.show`, `vcs.externals.update` (with, without, ask)
 
 - **Change marks** in the gutter against Git HEAD or SVN BASE
 
+### Branch overview and cleanup (#2586, groundwork)
+
+Groundwork for the "Branches" window; the window itself follows. Already settled:
+
+- Git: local and remote branches with tip, current branch and deleted upstream ("gone", a hint only), worktrees from `git worktree list` with their folder.
+- State of each branch against the base: ahead/behind (`git rev-list --left-right --count`), "fully contained" (no commit ahead), "equivalent" (squash or rebase merge: `git merge-tree --write-tree` yields the base's tree) or "not merged".
+- SVN: branches at the location from `vcs.branch.svn.location` without the last `{name}` part (`{projektwurzel}/branches/{name}` with `^/Kasse/trunk` gives `^/Kasse/branches`), ahead/behind via `svn mergeinfo --show-revs eligible` in both directions; no eligible revisions = merged. Branches merged without merge tracking stay "not merged".
+- Cleanup: only fully contained branches are preselected. Locked are the current branch, the main branch, branches checked out in a worktree, unmerged and unknown ones; equivalent ones only after an explicit confirmation (`git branch -D`), remote Git branches only with "Remote too" (`git push <remote> --delete`). SVN deletes with `svn delete <branch URL> -m "<message>"`, which changes the server.
+- All commands are fixed before anything runs; a restore list names branch, last tip and command (`git branch <name> <SHA>`, `git push origin <SHA>:refs/heads/<name>`, `svn copy ^/…/<name>@<revision> ^/…/<name>@`).
+
 ### Suggest a commit message (#2587)
 
 The MCP tool `suggest_commit_message` suggests a commit message without AI from the uncommitted changes (Git: index, working tree and new files against HEAD; SVN: against BASE including unversioned files), with the same structure for Git and SVN:

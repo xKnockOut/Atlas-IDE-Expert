@@ -223,6 +223,16 @@ Mit `local`, `later`, `carry` und ohne worktree bleibt alles wie bisher.
 
 Einstellungen: `vcs.externals.show`, `vcs.externals.update` (mit, ohne, fragen)
 
+### Branch-Übersicht und Aufräumen (#2586, Grundlage)
+
+Grundlage für das Fenster „Branches“; das Fenster selbst folgt. Was bereits feststeht:
+
+- Git: lokale und entfernte Branches mit Spitze, aktuellem Branch und gelöschtem Upstream („gone“, nur ein Hinweis), Worktrees aus `git worktree list` mit Ordner.
+- Stand je Branch gegenüber der Basis: voraus/zurück (`git rev-list --left-right --count`), „ganz enthalten“ (kein Commit voraus), „gleichwertig enthalten“ (Squash- oder Rebase-Merge: `git merge-tree --write-tree` ergibt den Baum der Basis) oder „nicht gemergt“.
+- SVN: Branches am Ort aus `vcs.branch.svn.location` ohne das letzte Stück `{name}` (aus `{projektwurzel}/branches/{name}` und `^/Kasse/trunk` wird `^/Kasse/branches`), voraus/zurück über `svn mergeinfo --show-revs eligible` in beide Richtungen; keine offenen Revisionen = gemergt. Ohne Merge-Tracking übernommene Branches bleiben „nicht gemergt“.
+- Aufräumen: vorausgewählt werden nur ganz enthaltene Branches. Gesperrt sind der aktuelle Branch, der Hauptbranch, Branches in einem Worktree, nicht gemergte und unbekannte; gleichwertig enthaltene nur nach eigener Bestätigung (`git branch -D`), entfernte Git-Branches nur mit „Entfernte auch“ (`git push <remote> --delete`). SVN löscht mit `svn delete <Branch-URL> -m "<Nachricht>"` und ändert damit den Server.
+- Vor dem Ausführen stehen alle Befehle fest; dazu gibt es eine Wiederherstellungsliste mit Branch, letzter Spitze und Befehl (`git branch <Name> <SHA>`, `git push origin <SHA>:refs/heads/<Name>`, `svn copy ^/…/<Name>@<Revision> ^/…/<Name>@`).
+
 ### Commit-Nachricht vorschlagen (#2587)
 
 Das MCP-Werkzeug `suggest_commit_message` schlägt ohne KI eine Commit-Nachricht aus den nicht übertragenen Änderungen vor (Git: Index, Arbeitsverzeichnis und neue Dateien gegenüber HEAD; SVN: gegenüber BASE samt unversionierter Dateien), für Git und SVN im selben Aufbau:
