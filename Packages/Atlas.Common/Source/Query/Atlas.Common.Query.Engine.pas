@@ -21,7 +21,10 @@
 /// usages (#3924): die Stellen des Symbols aus der Bedingung symbol = Name je Unit
 /// im Umfang über die Token (Query.Engine.Usages). group by fasst die Zeilen nach
 /// der Sortierung nach Unit und Zeile zusammen (Query.Engine.Grouping); das
-/// Beispiel jeder Gruppe ist so die erste Stelle.</remarks>
+/// Beispiel jeder Gruppe ist so die erste Stelle, bei usages die erste in einer
+/// getesteten Routine ohne Befunde. tested: ein Aufrufer der umgebenden Routine
+/// steht in einer Unit, die ein Testframework einbindet (Aufrufhierarchie wie
+/// callers). findings: Befunde in der Zeile der Stelle aus TQuerySource.Findings.</remarks>
 unit Atlas.Common.Query.Engine;
 
 interface
@@ -56,6 +59,7 @@ uses
   Atlas.Common.Metrics.Contract,
   Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Pascal.RoutineSignatures,
+  Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Semantics.ConsideredUsed,
   Atlas.Common.Semantics.Ancestry,
   Atlas.Common.Semantics.SignatureSearch,
@@ -95,6 +99,12 @@ type
     FSignatures: TObjectDictionary<string, TSignatureMatcher>;
     /// <summary>Gesuchtes Symbol der Menge usages wie in der Bedingung.</summary>
     FUsageSymbol: string;
+    /// <summary>Unit|Routine (klein) → getestet; Unit-Name (klein) → Testunit; Datei (klein) → Zeilen mit Befunden.
+    /// </summary>
+    FTested: TDictionary<string, Boolean>;
+    FTestUnits: TDictionary<string, Boolean>;
+    FFindings: TDictionary<string, TArray<Integer>>;
+    function IsTestUnit(const AUnitName: string): Boolean;
     function Ancestry(AUnit: TQueryUnit): TAncestry;
     function Graph: TUsesGraph;
     function CountsOf(AElement: TQueryElement): TTypeCounts;
@@ -128,6 +138,11 @@ type
   public
     constructor Create(const ASource: TQuerySource; ACollector: TMetricsCollector);
     destructor Destroy; override;
+    /// <summary>tested: Hat die Routine ARoutine (Typ.Name) der Unit AUnitName einen Aufrufer in einer Testunit?
+    /// Ohne Aufrufhierarchie Empty, ohne Routine False.</summary>
+    function TestedValue(const AUnitName, ARoutine: string): TQueryValue;
+    /// <summary>findings: Befunde in Zeile ALine (ab 0) der Datei AFileName; ohne Befundquelle Empty.</summary>
+    function FindingsValue(const AFileName: string; ALine: Integer): TQueryValue;
     /// <summary>Elemente der Menge; bei usages die Stellen von ASymbol. Der Aufrufer gibt sie frei.</summary>
     function Elements(AEntity: TQueryEntity; const ASymbol: string): TObjectList<TQueryElement>;
     function Value(AElement: TQueryElement; const AField: string): TQueryValue;
@@ -192,6 +207,9 @@ begin
   FUnits := TObjectList<TQueryUnit>.Create(True);
   FInterfaceNames := TDictionary<string, TArray<string>>.Create;
   FSignatures := TObjectDictionary<string, TSignatureMatcher>.Create([doOwnsValues]);
+  FTested := TDictionary<string, Boolean>.Create;
+  FTestUnits := TDictionary<string, Boolean>.Create;
+  FFindings := TDictionary<string, TArray<Integer>>.Create;
   if FSource.Index = nil then
   begin
     Exit;
@@ -222,6 +240,9 @@ end;
 
 destructor TQueryFacts.Destroy;
 begin
+  FFindings.Free;
+  FTestUnits.Free;
+  FTested.Free;
   FGraph.Free;
   FSignatures.Free;
   FInterfaceNames.Free;
@@ -976,10 +997,95 @@ begin
   end;
 end;
 
+function TQueryFacts.IsTestUnit(const AUnitName: string): Boolean;
+var
+  mData: TUnitIndex;
+begin
+  if not FTestUnits.TryGetValue(LowerCase(AUnitName), Result) then
+  begin
+    Result := FSource.Index.FindUnit(AUnitName, mData) and
+      TPascalUses.UsesTestFramework(mData.InterfaceUses + mData.ImplementationUses);
+    FTestUnits.Add(LowerCase(AUnitName), Result);
+  end;
+end;
+
+/// <summary>Ort der Deklaration der Routine ARoutine (Typ.Name) in AData: das erste Symbol der Routine (Deklaration
+/// vor Rumpf); False ohne.</summary>
+function RoutineLocation(const AData: TUnitIndex; const ARoutine: string; out ALocation: TSymbolLocation): Boolean;
+var
+  mSymbol: TIndexSymbol;
+begin
+  for mSymbol in AData.Symbols do
+  begin
+    if (mSymbol.Kind in [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_, TIndexSymbolKind.Routine]) and
+      SameText(mSymbol.QualifiedName, ARoutine) then
+    begin
+      ALocation.UnitName := AData.UnitName;
+      ALocation.FileName := AData.SymbolFile(mSymbol);
+      ALocation.Symbol := mSymbol;
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+function TQueryFacts.TestedValue(const AUnitName, ARoutine: string): TQueryValue;
+var
+  mKey: string;
+  mTested: Boolean;
+  mData: TUnitIndex;
+  mLocation: TSymbolLocation;
+  mCall: TQueryCall;
+begin
+  if not Assigned(FSource.Calls) or (FSource.Index = nil) then
+  begin
+    Exit(TQueryValue.Empty);
+  end;
+  mKey := LowerCase(AUnitName + '|' + ARoutine);
+  if not FTested.TryGetValue(mKey, mTested) then
+  begin
+    mTested := False;
+    if (ARoutine <> '') and FSource.Index.FindUnit(AUnitName, mData) and
+      RoutineLocation(mData, ARoutine, mLocation) then
+    begin
+      CheckCancelled;
+      for mCall in FSource.Calls(mLocation, True) do
+      begin
+        mTested := mTested or IsTestUnit(mCall.UnitName);
+      end;
+    end;
+    FTested.Add(mKey, mTested);
+  end;
+  Result := TQueryValue.OfFlag(mTested);
+end;
+
+function TQueryFacts.FindingsValue(const AFileName: string; ALine: Integer): TQueryValue;
+var
+  mLines: TArray<Integer>;
+  mLine, mCount: Integer;
+begin
+  if not Assigned(FSource.Findings) then
+  begin
+    Exit(TQueryValue.Empty);
+  end;
+  if not FFindings.TryGetValue(LowerCase(AFileName), mLines) then
+  begin
+    CheckCancelled;
+    mLines := FSource.Findings(AFileName);
+    FFindings.Add(LowerCase(AFileName), mLines);
+  end;
+  mCount := 0;
+  for mLine in mLines do
+  begin
+    Inc(mCount, Ord(mLine = ALine));
+  end;
+  Result := TQueryValue.OfNumber(mCount);
+end;
+
 function TQueryFacts.TryUsageValue(AElement: TQueryElement; const AField: string; out AValue: TQueryValue): Boolean;
 begin
   Result := True;
-  case IndexText(AField, ['symbol', 'kind', 'routine', 'pattern', 'example', 'line']) of
+  case IndexText(AField, ['symbol', 'kind', 'routine', 'pattern', 'example', 'line', 'tested', 'findings']) of
     0:
       AValue := TQueryValue.OfText(FUsageSymbol);
     1:
@@ -992,6 +1098,10 @@ begin
       AValue := TQueryValue.OfText(AElement.Usage.Example);
     5:
       AValue := TQueryValue.OfNumber(AElement.Usage.Range.StartPos.Line + 1);
+    6:
+      AValue := TestedValue(AElement.Owner.Data.UnitName, AElement.Usage.Routine);
+    7:
+      AValue := FindingsValue(AElement.Location.FileName, AElement.Usage.Range.StartPos.Line);
   else
     Result := False;
   end;
@@ -1175,15 +1285,33 @@ begin
   end;
 end;
 
+/// <summary>Rang einer Stelle der Menge usages als Beispiel: 2 ohne Befunde, 1 getestet (TQueryGrouping.cBestRank
+/// = beides). ARoutineColumn ist die Spalte routine.</summary>
+function UsageRank(AFacts: TQueryFacts; ARoutineColumn: Integer): TQueryGroupRank;
+begin
+  Result :=
+    function(const ARow: TQueryRow): Integer
+    begin
+      Result := 2 * Ord(AFacts.FindingsValue(ARow.FileName, ARow.Range.StartPos.Line).Number = 0) +
+        Ord(AFacts.TestedValue(ARow.UnitName, TQueryResult.CellText(ARow, ARoutineColumn)).Number <> 0);
+    end;
+end;
+
 /// <summary>group by: ARows nach Unit und Zeile sortiert zusammengefasst; die Spalten von AResult werden Feld,
-/// count und example.</summary>
-procedure GroupRows(AAst: TQueryAst; var AResult: TQueryResult; ARows: TList<TQueryRow>);
+/// count und example. Bei usages wählt UsageRank das Beispiel.</summary>
+procedure GroupRows(AFacts: TQueryFacts; AAst: TQueryAst; var AResult: TQueryResult; ARows: TList<TQueryRow>);
 var
   mColumns: TArray<string>;
   mGrouped: TArray<TQueryRow>;
+  mRank: TQueryGroupRank;
 begin
   ARows.Sort(TQueryRowSorting.RowComparer(-1, False));
-  mGrouped := TQueryGrouping.Group(AResult.Columns, ARows.ToArray, AAst.GroupField.Name, mColumns);
+  mRank := nil;
+  if AAst.Entity = TQueryEntity.Usages then
+  begin
+    mRank := UsageRank(AFacts, AResult.ColumnOf('routine'));
+  end;
+  mGrouped := TQueryGrouping.Group(AResult.Columns, ARows.ToArray, AAst.GroupField.Name, mColumns, mRank);
   AResult.Columns := mColumns;
   ARows.Clear;
   ARows.AddRange(mGrouped);
@@ -1261,7 +1389,7 @@ begin
       CollectRows(mFacts, mAst, ASource.Root, Result, mRows);
       if mAst.HasGroup then
       begin
-        GroupRows(mAst, Result, mRows);
+        GroupRows(mFacts, mAst, Result, mRows);
       end;
     except
       on E: EQueryCancelled do

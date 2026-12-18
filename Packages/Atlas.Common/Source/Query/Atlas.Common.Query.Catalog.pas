@@ -97,7 +97,7 @@ type
     RoutinesAtUnitLevel, FieldsOfTypes, PropertiesOfTypes, DeclaredTypeOrResultType, CalledRoutines, DirectAncestor,
     ExamplesClassesWhereInheritsTForm, NestingDepth, NumberOfParameters, LocalVariables, ExitsExitRaise, Number,
     Boolean, SignatureMatches, UsagesOfASymbol, UsedSymbol, KindOfTheUsage, NormalizedPattern, SurroundingRoutine,
-    ExampleOfTheUsage, GroupByAndExamples);
+    ExampleOfTheUsage, GroupByAndExamples, RoutineIsTested, FindingsAtTheUsage);
 
 const
   cTexts: array[TQueryCatalogText] of TAtlasText = (
@@ -184,7 +184,13 @@ const
       'group by pattern order by count desc limit 5` (häufigste Verwendungen mit je einem Beispiel).';
      En: '`group by <field>` combines the matches: one row per value with `count` and `example`; then ' +
       '`order by count desc` or by the field. Short form: `@examples <symbol>` = `usages where symbol = <symbol> ' +
-      'group by pattern order by count desc limit 5` (most frequent usages with one example each).'));
+      'group by pattern order by count desc limit 5` (most frequent usages with one example each).'),
+    (De: 'Umgebende Routine hat Tests: ein Aufrufer steht in einer Testunit (ohne Aufrufhierarchie leer); ' +
+      'Beispiele von group by bevorzugen getestete Stellen ohne Befunde';
+     En: 'Surrounding routine has tests: a caller is in a test unit (empty without call hierarchy); examples of ' +
+      'group by prefer tested places without findings'),
+    (De: 'Befunde in der Zeile der Stelle (query_code; sonst leer)';
+     En: 'Findings on the line of the usage (query_code; empty elsewhere)'));
 
 function Field(const AName: string; AType: TQueryFieldType; AEntities: TQueryEntities;
   const ADescription: string): TQueryFieldInfo;
@@ -349,7 +355,10 @@ begin
     Field('pattern', TQueryFieldType.Text, [TQueryEntity.Usages],
     cTexts[TQueryCatalogText.NormalizedPattern].Text),
     Field('example', TQueryFieldType.Text, [TQueryEntity.Usages],
-    cTexts[TQueryCatalogText.ExampleOfTheUsage].Text)];
+    cTexts[TQueryCatalogText.ExampleOfTheUsage].Text),
+    Field('tested', TQueryFieldType.Flag, [TQueryEntity.Usages], cTexts[TQueryCatalogText.RoutineIsTested].Text),
+    Field('findings', TQueryFieldType.Number, [TQueryEntity.Usages],
+    cTexts[TQueryCatalogText.FindingsAtTheUsage].Text)];
 end;
 
 class function TQueryCatalog.FieldsOf(AEntity: TQueryEntity): TArray<TQueryFieldInfo>;
