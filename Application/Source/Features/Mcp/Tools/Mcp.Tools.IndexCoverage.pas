@@ -46,7 +46,8 @@ const
     '(nicht auf den Such- und Bibliothekspfaden, nur kompiliert vorhanden, durch index.exclude ausgeschlossen, ' +
     'Parserfehler mit Zeile, nur in einem inaktiven {$IFDEF}-Zweig, Aufbau läuft noch), welche Units sie ' +
     'einbinden und welche Prüfregeln deshalb schweigen oder nur teilweise prüfen. Ein Lauf mit „0 Befunde“ sagt ' +
-    'das nicht. Dazu ein Hinweis auf die wahrscheinliche Ursache (index.libraryPaths aus, keine RTL-Quellen). ' +
+    'das nicht. Dazu ein Hinweis auf die wahrscheinliche Ursache (index.libraryPaths aus, keine RTL-Quellen) ' +
+    'und der Stand des Namensindex der Bibliothek (#4020), aus dem nur Vorschläge mit uses-Eintrag kommen. ' +
     'Mit section "resolution" (#3958) stattdessen die Auflösungsgüte je Unit: Zahl der Verwendungen, Anteil ' +
     'eindeutig aufgelöst, unsicher und unaufgelöst mit Gründen (unbekannter Ausdruckstyp, with, unklare ' +
     'Überladung, Generika, inaktiver Zweig, fehlende Unit), schlechteste Units zuerst. ' +
@@ -55,7 +56,8 @@ const
     '(not on the search and library paths, only available compiled, excluded by index.exclude, parser error ' +
     'with line, only in an inactive {$IFDEF} branch, build still running), which units use them and which check ' +
     'rules therefore stay quiet or check only in part. A run with "0 findings" does not say that. Plus a hint ' +
-    'on the likely cause (index.libraryPaths off, no RTL sources). With section "resolution" (#3958) instead ' +
+    'on the likely cause (index.libraryPaths off, no RTL sources) and the state of the library name index ' +
+    '(#4020), which only feeds suggestions with a uses entry. With section "resolution" (#3958) instead ' +
     'the resolution quality per unit: number of usages, share resolved uniquely, uncertain and unresolved with ' +
     'reasons (unknown expression type, with, ambiguous overload, generics, inactive branch, missing unit), worst ' +
     'units first. Read-only. As Markdown or as JSON data.'),
@@ -132,6 +134,7 @@ begin
     Result.Rules := RulesOf(AContext);
   end;
   Result.LibraryPathsIndexed := AContext.Workspace.Settings.IndexLibraryPaths;
+  Result.LibraryNames := AContext.Workspace.LibraryNames;
 end;
 
 /// <summary>True bei section "resolution", False bei "gaps" (Vorgabe); sonst EMcpToolError.</summary>

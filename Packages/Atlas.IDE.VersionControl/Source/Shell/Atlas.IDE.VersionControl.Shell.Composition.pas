@@ -44,6 +44,7 @@ uses
   Atlas.IDE.VersionControl.Shell.Sessions,
   Atlas.IDE.VersionControl.Shell.Shelf,
   Atlas.IDE.VersionControl.Shell.StructureView,
+  Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Bar,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.VersionControl.Repository.Service,
   Atlas.IDE.VersionControl.Branching.Contract,
@@ -101,6 +102,8 @@ begin
   TAtlasVcsShellLineComparison.Start(mVcs, TAtlasIdeHost.Messages());
   // Fenster „Atlas-Formularvergleich“ (#2583).
   TAtlasVcsShellFormCompare.Start(GScope, mVcs);
+  // Leiste über erzeugten Dateien (#3855).
+  TAtlasIdeGeneratedFiles.Install(TAtlasVcsFeatureServices.GeneratedFiles(mVcs));
   GStarted := True;
 end;
 
@@ -110,6 +113,7 @@ begin
   TAtlasVcsShellFormCompare.Stop;
   // Zuerst den Zugang von Base zurücknehmen: Danach erreicht kein Aufruf mehr das Modul (Regel 3).
   TAtlasVcsShellLineComparison.Stop;
+  TAtlasIdeGeneratedFiles.Uninstall;
   TAtlasIdeVcs.Unbind;
   TAtlasIdeWorkingCopies.Services := Default(TAtlasVcsWorkingCopiesServices);
   TAtlasIdeBranching.Services := Default(TAtlasVcsBranchingServices);
@@ -172,18 +176,20 @@ begin
     begin
       TAtlasIdeVcs.Reload;
     end;
-  Result.ApplyLineChanges :=
+  Result.ApplyFeatures :=
     procedure
     begin
       TAtlasIdeLineChanges.ApplySettings;
+      TAtlasIdeGeneratedFiles.ApplySettings;
     end;
-  Result.ThemeChanged :=
+  Result.FeaturesThemeChanged :=
     procedure
     begin
       TAtlasIdeLineChanges.ThemeChanged;
       TAtlasVcsShellFormCompare.ThemeChanged;
       TAtlasVcsShellStructureView.ThemeChanged;
       TAtlasVcsShellShelf.ThemeChanged;
+      TAtlasIdeGeneratedFiles.ThemeChanged;
     end;
 end;
 

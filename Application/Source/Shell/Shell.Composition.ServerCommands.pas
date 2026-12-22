@@ -34,6 +34,8 @@ type
   TShellServerSetProjectProc = reference to procedure(const AScope, AProject: string);
   TShellServerRetryFunc = reference to function(const AUri: string): Integer;
   TShellServerRecheckProc = reference to procedure;
+  /// <summary>Meldet, dass die Cache-Dateien gleich gelöscht werden.</summary>
+  TShellServerForgetProc = reference to procedure;
   TShellServerReadTextFunc = reference to function(const AFileName: string; out AText: string): Boolean;
 
   /// <summary>Was die Befehle am Server von der Komposition brauchen.</summary>
@@ -58,6 +60,8 @@ type
     RetryCrashCase: TShellServerRetryFunc;
     /// <summary>Neue Generation der Diagnosen: alle Ergebnis-Ids veralten.</summary>
     Recheck: TShellServerRecheckProc;
+    /// <summary>„Index löschen“: Der Namensindex der Bibliothek (#4020) liest beim nächsten Aufbau alles neu.</summary>
+    ForgetLibraryNames: TShellServerForgetProc;
     /// <summary>Quelltext einer Datei: offener Puffer des Servers, sonst die Platte.</summary>
     ReadText: TShellServerReadTextFunc;
   end;
@@ -325,6 +329,8 @@ begin
   begin
     mWorkspace.ReleaseCache;
   end;
+  // Vor dem Löschen: Ein Aufbau, der gerade schreibt, sieht es dann und lässt keine gültige alte Datei liegen.
+  FServices.ForgetLibraryNames();
   mRemoved := TIndexCommands.ClearCaches(TIndexCacheDirectory.DefaultRoot, mFreed);
   FServices.Logger.Info(Format('Index gelöscht: %d Caches, %d KB; %d Ordner werden neu indiziert',
     [mRemoved, mFreed div 1024, Length(mTargets)]));

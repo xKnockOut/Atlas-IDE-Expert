@@ -314,15 +314,20 @@ end;
 
 procedure TUsesActionList.AddMissing(ATree: TSyntaxTree);
 var
+  mDeclaring: TUnitsDeclaringFunc;
   mUnitName: string;
   mEdit: TTextEdit;
 begin
-  if not Assigned(FContext.Declaring) then
+  mDeclaring := FContext.Suggesting;
+  if not Assigned(mDeclaring) then
+  begin
+    mDeclaring := FContext.Declaring;
+  end;
+  if not Assigned(mDeclaring) then
   begin
     Exit;
   end;
-  for mUnitName in TUsesActions.MissingUnits(FTokens, ATree, FRange.StartPos, FContext.Declaring,
-    FContext.Namespaces) do
+  for mUnitName in TUsesActions.MissingUnits(FTokens, ATree, FRange.StartPos, mDeclaring, FContext.Namespaces) do
   begin
     if TPascalUsesEdits.AddUnit(FTokens, OffsetNear(FTokens, FRange.StartPos), mUnitName, FLineBreak, mEdit) then
     begin

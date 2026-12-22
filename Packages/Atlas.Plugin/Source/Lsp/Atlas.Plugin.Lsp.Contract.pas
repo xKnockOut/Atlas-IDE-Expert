@@ -197,6 +197,8 @@ type
     FileName: string;
     Line: Integer;
     Character: Integer;
+    /// <summary>Aus einer Bibliotheks-Unit, die nirgends eingebunden ist (atlasLibrary, #4020).</summary>
+    Library_: Boolean;
   end;
 
   /// <summary>Treffersicherheit einer Fundstelle (#1119) aus atlasConfidence des Servers.</summary>

@@ -44,7 +44,7 @@ type
     SettingsVcsServerChecking, SettingsVcsServerReachable, SettingsVcsServerNoServer, SettingsVcsServerLoginOpen,
     SettingsVcsServerNoWorkingCopy, ModuleName, CompareFormCommand, SettingsVcsStructureView,
     LineBaseCommand, ShelveCommand, ShelfCommand, SaveSessionCommand, RestoreSessionCommand,
-    InlineDiffCommand, RevertCommand, StageCommand);
+    InlineDiffCommand, RevertCommand, StageCommand, SettingsVcsGeneratedFiles);
 
   TAtlasVcsShellTexts = class
   public
@@ -186,7 +186,8 @@ const
      'Sitzung des Branchs wiederherstellen',
      'Block auf- oder zuklappen (Inline-Diff)',
      'Block zurücksetzen',
-     'Block stagen'),
+     'Block stagen',
+     'Leiste über erzeugten Dateien im Editor (Skript, Befehl kopieren, Änderungen verwerfen)'),
     ('Kind',
      'Version control:',
      'Off',
@@ -311,7 +312,8 @@ const
      'Restore branch session',
      'Expand or collapse block (inline diff)',
      'Revert block',
-     'Stage block'));
+     'Stage block',
+     'Bar above generated files in the editor (script, copy command, discard changes)'));
 
 { TAtlasVcsShellTexts }
 

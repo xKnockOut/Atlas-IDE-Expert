@@ -14,6 +14,8 @@ type
     FIndex: ISymbolIndex;
     function Names(const AQuery: string): string; overload;
     function Names(const AQuery: string; AMax: Integer): string; overload;
+    /// <summary>Treffer aus dem Namensindex der Bibliothek als „Unit.Name“, höchstens AMax.</summary>
+    function LibraryHits(const AQuery: string; AMax: Integer): string;
   public
     [Setup]
     procedure Setup;
@@ -45,6 +47,17 @@ type
     /// <summary>#2610: "fn(…)" sucht nach Signatur; ein ungültiges Muster liefert nichts.</summary>
     [Test]
     procedure SearchesBySignature;
+    /// <summary>#4020: Namen der Bibliotheks-Units nach Güte; Units aus dem Index und Überladungen nicht doppelt.
+    /// </summary>
+    [Test]
+    procedure SearchesLibraryNames;
+    /// <summary>#4020: Ein Zeichen, eine leere Anfrage und die Suche nach Signatur fragen die Bibliothek nicht.</summary>
+    [Test]
+    procedure ShortQueriesSkipLibrary;
+    /// <summary>#4020: workspace/symbol nennt die Gruppe hinter den Symbolen, mit Kennzeichen und Stelle; auch bei
+    /// voller Trefferliste bleibt ihr Platz.</summary>
+    [Test]
+    procedure AnswersLibraryGroupLast;
   end;
 
 implementation
@@ -55,7 +68,9 @@ uses
   System.JSON,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.Uris,
+  Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.Index.LibraryNames,
   Atlas.Common.Index.Extractor;
 
 const
@@ -80,7 +95,115 @@ const
     'var GroßKunde: TKunde;'#10 +
     'end.';
 
+/// <summary>Name AName der Art AKind in Zeile ALine für den Namensindex der Bibliothek.</summary>
+function LibraryName(const AName: string; AKind: TIndexSymbolKind; ALine: Integer): TLibraryName;
+begin
+  Result := Default(TLibraryName);
+  Result.Name := AName;
+  Result.Kind := AKind;
+  Result.Line := ALine;
+end;
+
+/// <summary>Bibliotheks-Unit AUnitName unter C:\Lib mit ANames.</summary>
+function LibraryUnit(const AUnitName: string; const ANames: TArray<TLibraryName>): TLibraryNameUnit;
+begin
+  Result := Default(TLibraryNameUnit);
+  Result.UnitName := AUnitName;
+  Result.FileName := 'C:\Lib\' + AUnitName + '.pas';
+  Result.Names := ANames;
+end;
+
+/// <summary>Winapi.ShellAPI mit ShellExecute (zweimal) und SHELLEXECUTEINFO, Fremd mit TShellTool, dazu Kunden, das im
+/// Index steht.</summary>
+function SampleLibrary: TLibraryNames;
+var
+  mUnits: TArray<TLibraryNameUnit>;
+begin
+  SetLength(mUnits, 3);
+  mUnits[0] := LibraryUnit('Fremd', TArray<TLibraryName>.Create(
+    LibraryName('TShellTool', TIndexSymbolKind.ClassType, 3)));
+  mUnits[1] := LibraryUnit('Winapi.ShellAPI', TArray<TLibraryName>.Create(
+    LibraryName('SHELLEXECUTEINFO', TIndexSymbolKind.RecordType, 7),
+    LibraryName('ShellExecute', TIndexSymbolKind.Routine, 11),
+    LibraryName('ShellExecute', TIndexSymbolKind.Routine, 12)));
+  mUnits[2] := LibraryUnit('Kunden', TArray<TLibraryName>.Create(
+    LibraryName('ShellKunde', TIndexSymbolKind.Routine, 1)));
+  Result := TLibraryNameIndex.Snapshot(mUnits);
+end;
+
 { TLspWorkspaceSymbolsTests }
+
+function TLspWorkspaceSymbolsTests.LibraryHits(const AQuery: string; AMax: Integer): string;
+var
+  mItem: TWorkspaceSymbol;
+begin
+  Result := '';
+  for mItem in TLspWorkspaceSymbols.SearchLibrary(FIndex, SampleLibrary, AQuery, AMax, nil) do
+  begin
+    Assert.IsTrue(mItem.Library_);
+    Result := Result + mItem.UnitName + '.' + mItem.Symbol.Name + ' ';
+  end;
+end;
+
+procedure TLspWorkspaceSymbolsTests.SearchesLibraryNames;
+begin
+  Assert.AreEqual('Winapi.ShellAPI.ShellExecute Winapi.ShellAPI.SHELLEXECUTEINFO ', LibraryHits('ShellExecute', 10));
+  Assert.AreEqual('Winapi.ShellAPI.ShellExecute ', LibraryHits('ShellExecute', 1));
+  Assert.AreEqual('Fremd.TShellTool ', LibraryHits('TST', 10));
+  Assert.AreEqual('', LibraryHits('ShellKunde', 10));
+end;
+
+procedure TLspWorkspaceSymbolsTests.ShortQueriesSkipLibrary;
+begin
+  Assert.AreEqual('', LibraryHits('', 10));
+  Assert.AreEqual('', LibraryHits('s', 10));
+  Assert.AreEqual('', LibraryHits('fn(shell)', 10));
+  Assert.AreNotEqual('', LibraryHits('sh', 10));
+end;
+
+procedure TLspWorkspaceSymbolsTests.AnswersLibraryGroupLast;
+var
+  mSymbols: TLspWorkspaceSymbols;
+  mDispatcher: TJsonRpcDispatcher;
+  mRequest, mResponse: TJSONObject;
+  mItems: TJSONArray;
+  mText: string;
+  mIndex: Integer;
+begin
+  mText := 'unit Viele;'#10'interface'#10;
+  for mIndex := 1 to TLspWorkspaceSymbols.cMaxResults + 10 do
+  begin
+    mText := mText + 'procedure ShellViel' + IntToStr(mIndex) + ';'#10;
+  end;
+  FIndex.AddUnit(TIndexExtractor.ExtractText(mText + 'implementation'#10'end.', 'C:\P\Viele.pas', nil));
+  mSymbols := TLspWorkspaceSymbols.Create(FIndex);
+  mDispatcher := TJsonRpcDispatcher.Create;
+  mRequest := nil;
+  mResponse := nil;
+  try
+    mSymbols.LibraryNames :=
+      function: TLibraryNames
+      begin
+        Result := SampleLibrary;
+      end;
+    mSymbols.Attach(mDispatcher);
+    mRequest := TJSONObject.ParseJSONValue(
+      '{"jsonrpc":"2.0","id":1,"method":"workspace/symbol","params":{"query":"shell"}}') as TJSONObject;
+    mResponse := mDispatcher.DispatchMessage(mRequest);
+    mItems := mResponse.GetValue<TJSONArray>('result');
+    Assert.AreEqual(TLspWorkspaceSymbols.cMaxResults, Integer(mItems.Count));
+    Assert.IsNull(TJSONObject(mItems.Items[196]).GetValue('atlasLibrary'));
+    Assert.IsTrue(TJSONObject(mItems.Items[197]).GetValue<Boolean>('atlasLibrary'));
+    Assert.AreEqual('ShellExecute', TJSONObject(mItems.Items[197]).GetValue<string>('name'));
+    Assert.AreEqual('Winapi.ShellAPI', TJSONObject(mItems.Items[197]).GetValue<string>('containerName'));
+    Assert.AreEqual(11, TJSONObject(mItems.Items[197]).GetValue<Integer>('location.range.start.line'));
+  finally
+    mResponse.Free;
+    mRequest.Free;
+    mDispatcher.Free;
+    mSymbols.Free;
+  end;
+end;
 
 function TLspWorkspaceSymbolsTests.Names(const AQuery: string): string;
 begin

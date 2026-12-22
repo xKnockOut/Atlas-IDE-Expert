@@ -70,7 +70,7 @@ begin
   mContext := Default(TCompilerFixContext);
   if (AQuery.FileName <> '') and UsesContext(TDocumentUris.FromPath(AQuery.FileName), mUses) then
   begin
-    mContext.Declaring := mUses.Declaring;
+    mContext.Declaring := mUses.Suggesting;
     mContext.Namespaces := mUses.Namespaces;
   end;
   mTree := TSyntaxTreeCache.Parse(AText);

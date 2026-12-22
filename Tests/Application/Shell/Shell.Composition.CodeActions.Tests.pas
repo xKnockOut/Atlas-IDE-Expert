@@ -7,6 +7,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.Common.Index.Contract,
   Shell.Composition.CodeActions;
 
 type
@@ -17,6 +18,11 @@ type
     FAskedUri: string;
     function WorkspaceOf(const AUri: string): TShellCodeActionWorkspace;
     function NewServices: TShellCodeActionServices;
+    /// <summary>Dienste mit der Unit Bekannt im Index, der offenen VCL-Unit cVclUri und dem Namensindex AUnits.
+    /// </summary>
+    function LibraryServices(const AUnits: TArray<TLibraryNameUnit>): TShellCodeActionServices;
+    /// <summary>Units, die UsesContextOf für AName in cVclUri vorschlägt.</summary>
+    function Suggested(const AServices: TShellCodeActionServices; const AName: string): string;
   public
     [TearDown]
     procedure TearDown;
@@ -26,12 +32,46 @@ type
     /// <summary>Ohne Arbeitsbereich bleibt das Umfeld leer, Index-Abfragen sind trotzdem gesetzt.</summary>
     [Test]
     procedure UsesContextWithoutWorkspace;
+    /// <summary>„Unit einbinden“ kennt auch Units, die nur im Namensindex der Bibliothek stehen (#4020), passend zum
+    /// Framework der Datei; was der Index kennt, auch als Mitglied, geht vor.</summary>
+    [Test]
+    procedure SuggestsUnitsFromLibraryNames;
+    /// <summary>Höchstens zehn Units je Name aus dem Namensindex, RTL und VCL zuerst (#4020).</summary>
+    [Test]
+    procedure LimitsUnitsFromLibraryNames;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
+  Atlas.Common.Documents.Providers.DocumentStore,
+  Atlas.Common.Index.Extractor,
+  Atlas.Common.Index.LibraryNames,
+  Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Semantics.Contract;
+
+const
+  cVclUri = 'file:///C:/P/Fenster.pas';
+  cVclText = 'unit Fenster;'#10'interface'#10'uses Vcl.Forms;'#10'implementation'#10'end.';
+  cKnownText = 'unit Bekannt;'#10'interface'#10'type'#10'  TFoo = class'#10'    procedure Encode;'#10'  end;'#10 +
+    'procedure Vorhanden;'#10'implementation'#10'end.';
+
+/// <summary>Bibliotheks-Unit AUnitName mit einer Routine je Name aus ANames.</summary>
+function LibraryUnit(const AUnitName: string; const ANames: TArray<string>): TLibraryNameUnit;
+var
+  mIndex: Integer;
+begin
+  Result := Default(TLibraryNameUnit);
+  Result.UnitName := AUnitName;
+  Result.FileName := 'C:\Lib\' + AUnitName + '.pas';
+  SetLength(Result.Names, Length(ANames));
+  for mIndex := 0 to High(ANames) do
+  begin
+    Result.Names[mIndex].Name := ANames[mIndex];
+    Result.Names[mIndex].Kind := TIndexSymbolKind.Routine;
+  end;
+end;
 
 { TShellCodeActionsTests }
 
@@ -51,6 +91,67 @@ function TShellCodeActionsTests.NewServices: TShellCodeActionServices;
 begin
   Result := Default(TShellCodeActionServices);
   Result.WorkspaceOf := WorkspaceOf;
+end;
+
+function TShellCodeActionsTests.LibraryServices(const AUnits: TArray<TLibraryNameUnit>): TShellCodeActionServices;
+var
+  mNames: TLibraryNames;
+begin
+  Result := NewServices;
+  Result.Index := TSymbolIndex.Create;
+  Result.Index.AddUnit(TIndexExtractor.ExtractText(cKnownText, 'C:\P\Bekannt.pas', nil));
+  Result.Documents := TDocumentStore.Create;
+  Result.Documents.Open(cVclUri, 'delphi', 1, cVclText);
+  mNames := TLibraryNameIndex.Snapshot(AUnits);
+  Result.LibraryNamesFor :=
+    function(const AUri: string): TLibraryNames
+    begin
+      Result := mNames;
+    end;
+end;
+
+function TShellCodeActionsTests.Suggested(const AServices: TShellCodeActionServices; const AName: string): string;
+var
+  mCodeActions: TShellCodeActions;
+  mContext: TUsesContext;
+begin
+  mCodeActions := TShellCodeActions.Create(AServices);
+  try
+    Assert.IsTrue(mCodeActions.UsesContextOf(cVclUri, mContext));
+    Result := string.Join(' ', mContext.Suggesting(AName));
+  finally
+    mCodeActions.Free;
+  end;
+end;
+
+procedure TShellCodeActionsTests.SuggestsUnitsFromLibraryNames;
+var
+  mServices: TShellCodeActionServices;
+begin
+  mServices := LibraryServices(TArray<TLibraryNameUnit>.Create(
+    LibraryUnit('Fremd', TArray<string>.Create('ShellExecute', 'Vorhanden', 'Encode')),
+    LibraryUnit('FMX.Werkzeug', TArray<string>.Create('ShellExecute')),
+    LibraryUnit('Winapi.ShellAPI', TArray<string>.Create('ShellExecute'))));
+  Assert.AreEqual('Winapi.ShellAPI Fremd', Suggested(mServices, 'shellexecute'));
+  Assert.AreEqual('Bekannt', Suggested(mServices, 'Vorhanden'));
+  Assert.AreEqual('', Suggested(mServices, 'Encode'));
+  Assert.AreEqual('', Suggested(mServices, 'Unbekannt'));
+  mServices.LibraryNamesFor := nil;
+  Assert.AreEqual('', Suggested(mServices, 'ShellExecute'));
+end;
+
+procedure TShellCodeActionsTests.LimitsUnitsFromLibraryNames;
+var
+  mUnits: TArray<TLibraryNameUnit>;
+  mIndex: Integer;
+begin
+  SetLength(mUnits, 13);
+  for mIndex := 0 to 11 do
+  begin
+    mUnits[mIndex] := LibraryUnit('F' + IntToStr(mIndex), TArray<string>.Create('Laden'));
+  end;
+  mUnits[12] := LibraryUnit('System.Laden', TArray<string>.Create('Laden'));
+  Assert.AreEqual('System.Laden F0 F1 F2 F3 F4 F5 F6 F7 F8', Suggested(LibraryServices(mUnits), 'Laden'));
 end;
 
 procedure TShellCodeActionsTests.TearDown;

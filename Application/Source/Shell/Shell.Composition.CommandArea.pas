@@ -12,6 +12,7 @@ interface
 uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
+  Atlas.Common.Index.Contract,
   Lsp.Commands,
   Core.Workspace,
   Shell.Composition.Contract,
@@ -67,6 +68,9 @@ type
     procedure VisitWorkspaces(const AVisit: TShellWorkspacesProc);
     /// <summary>Arbeitsbereich von AUri, mit '' alle.</summary>
     function CommandWorkspaces(const AUri: string): TArray<TCoreWorkspace>;
+    /// <summary>Stand des Namensindex der Bibliothek (#4020) in dem Projekt, das die Symbolsuche ohne Datei nimmt.
+    /// </summary>
+    function LibraryNames: TLibraryNameStage;
     /// <summary>Dienste für die Statusberichte.</summary>
     function StatusServices: TShellStatusServices;
     /// <summary>Dienste für die Befehle am Server.</summary>
@@ -115,6 +119,7 @@ uses
   Editing.PasteAsTypes.Code,
   Atlas.Common.Index.Scheduler,
   Atlas.Common.Diagnostics.ServerActivity,
+  Core.LibraryNames,
   Rules.CheckContext,
   Rules.Contract.Api,
   Rules.Providers.OwnershipReport,
@@ -235,6 +240,23 @@ begin
   end;
 end;
 
+function TShellCommandArea.LibraryNames: TLibraryNameStage;
+var
+  mWorkspace: TCoreWorkspace;
+begin
+  Result := Default(TLibraryNameStage);
+  System.TMonitor.Enter(FCore.Workspaces.Lock);
+  try
+    mWorkspace := FCore.Workspaces.Preferred;
+    if mWorkspace <> nil then
+    begin
+      Result := TCoreLibraryNames.StageOf(mWorkspace);
+    end;
+  finally
+    System.TMonitor.Exit(FCore.Workspaces.Lock);
+  end;
+end;
+
 function TShellCommandArea.StatusServices: TShellStatusServices;
 var
   mCore: TShellCore;
@@ -243,6 +265,7 @@ begin
   Result := FServices.Status;
   Result.Logger := FServices.Logger;
   Result.VisitWorkspaces := VisitWorkspaces;
+  Result.LibraryNames := LibraryNames;
   Result.EditorSettings :=
     function: string
     begin
