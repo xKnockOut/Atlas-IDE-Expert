@@ -136,6 +136,7 @@ end;
 procedure TAtlasSettingsVcsProjectPart.Build;
 begin
   Host.AddNumber('vcs.timeoutSeconds', TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsTimeout));
+  Host.AddSwitch('vcs.structureView', TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsStructureView));
   // Aktuelles Projekt: nur Anzeige, beim ersten Zeigen einmal im Hintergrund abgefragt.
   AddTitle(TAtlasVcsShellTextId.SettingsVcsProjectTitle);
   FVcsProjectInfo := AddWrappedLabel(cProjectInfoHeight, TAtlasVcsShellTexts.Text(

@@ -1,15 +1,26 @@
-﻿/// <summary>Befehle und Menüeinträge des Moduls Versionsverwaltung: „Branch anlegen …“, „Branches anzeigen“,
-/// „Arbeitskopien“ und Merge-Risiken für das aktive Projekt, Sprung und Liste zu Merge-Konflikten.</summary>
+﻿/// <summary>Befehle des Moduls Versionsverwaltung: Branch anlegen, Branches, Arbeitskopien, Formular vergleichen,
+/// Vergleichsbasis wählen, geänderte Blöcke aufklappen, zurücksetzen, stagen und beiseitelegen, Sitzungen je Branch,
+/// Merge-Risiken, Sprung und Liste zu Merge-Konflikten, mit ihren Menüeinträgen.</summary>
 /// <remarks>
 /// Befehle des Moduls Versionsverwaltung (#1905): „Branch anlegen …“ (#1288,
-/// Atlas.CreateBranch, immer mit Dialog), „Branches anzeigen“ (#2586, Atlas.Branches, sichtbar mit
-/// vcs.branches.show; auch im Atlas-Menü und unter Ansicht › Atlas) und „Arbeitskopien“ (#1292, Atlas.WorkingCopies,
-/// sichtbar mit vcs.externals.show) für die Arbeitskopie des aktiven Projekts, dazu „Merge-Risiken prüfen“ (#3637,
-/// Atlas.CheckMergeRisks, sichtbar mit vcs.mergeRisks), „Hauptbranch zusammenführen“ (Atlas.MergeMainBranch, mit
-/// vcs.mergeRisks nach der Prüfung), „Nächster Merge-Konflikt“ (Atlas.NextConflict) und „Merge-Konflikte …“
-/// (Atlas.MergeConflicts, #1892), sichtbar mit vcs.conflicts.enabled. Base fragt die Befehle bei jedem Öffnen der
-/// Palette bzw. des Menüs (IAtlasCommandSource, IAtlasMenuSource); nach dem Abmelden des Moduls erreicht sie nichts
-/// mehr (Regel 3).</remarks>
+/// Atlas.CreateBranch, immer mit Dialog), „Branches anzeigen“ (#2586, Atlas.Branches, sichtbar mit vcs.branches.show;
+/// auch im Atlas-Menü und unter Ansicht › Atlas) und „Arbeitskopien“ (#1292, Atlas.WorkingCopies, sichtbar mit
+/// vcs.externals.show) für die Arbeitskopie des aktiven Projekts. „Formular vergleichen …“ (#2583, Atlas.CompareForm)
+/// zeigt das Fenster „Atlas-Formularvergleich“; der Befehl steht auch im Atlas-Menü, unter Ansicht › Atlas und im
+/// Kontextmenü des Editors, dort nur in Units mit Formular und in Formulardateien. „Änderungsmarken vergleichen mit …“
+/// (#898, Atlas.LineChangesBase, sichtbar mit editor.gitGutter) nennt die jetzige Vergleichsbasis und fragt nach einer
+/// anderen; im Kontextmenü des Editors steht er, wenn die Datei Änderungsmarken hat. Für den Block an der Cursorzeile
+/// gibt es „Inline-Diff“ (Atlas.InlineDiff, mit editor.gitInlineDiff), „Block zurücksetzen“ (Atlas.RevertChange) und
+/// „Block stagen“ (Atlas.StageChange, mit editor.gitStageHunks; alle #898). „Block beiseitelegen“
+/// (Atlas.ShelveChange) und „Beiseitegelegte Blöcke“ (Atlas.ShelvedChanges, beide #898) gibt es mit
+/// editor.shelveHunks; „Sitzung des Branchs speichern“ und „… wiederherstellen“ (Atlas.SaveBranchSession,
+/// Atlas.RestoreBranchSession, #513), solange vcs.sessionPerBranch nicht off ist. „Nächster Merge-Konflikt“
+/// (Atlas.NextConflict) und „Merge-Konflikte …“ (Atlas.MergeConflicts, #1892) sind mit vcs.conflicts.enabled sichtbar,
+/// „Merge-Risiken prüfen“ (Atlas.CheckMergeRisks, #3637) mit vcs.mergeRisks; „Hauptbranch zusammenführen“
+/// (Atlas.MergeMainBranch) prüft damit vorher.
+/// Base fragt Befehle und Einträge bei jedem Öffnen der Palette bzw. des Menüs (IAtlasCommandSource,
+/// IAtlasMenuSource); nach dem Abmelden des Moduls erreicht sie nichts mehr (Regel 3).
+/// </remarks>
 unit Atlas.IDE.VersionControl.Shell.Commands;
 
 interface
@@ -19,7 +30,7 @@ uses
   Atlas.IDE.Base.Foundation.Modules;
 
 type
-  /// <summary>Befehle und Menüeinträge des Moduls als Beitrag zur Registry.</summary>
+  /// <summary>Befehle und Menüeinträge des Moduls Versionsverwaltung.</summary>
   TAtlasVcsCommands = class(TInterfacedObject, IAtlasCommandSource, IAtlasMenuSource)
   public const
     cCreateBranch = 'Atlas.CreateBranch';
@@ -29,6 +40,15 @@ type
     cCheckMergeRisks = 'Atlas.CheckMergeRisks';
     /// <summary>Kennung des Befehls „Hauptbranch zusammenführen“.</summary>
     cMergeMainBranch = 'Atlas.MergeMainBranch';
+    cCompareForm = 'Atlas.CompareForm';
+    cLineBase = 'Atlas.LineChangesBase';
+    cInlineDiff = 'Atlas.InlineDiff';
+    cRevert = 'Atlas.RevertChange';
+    cStage = 'Atlas.StageChange';
+    cShelve = 'Atlas.ShelveChange';
+    cShelf = 'Atlas.ShelvedChanges';
+    cSaveSession = 'Atlas.SaveBranchSession';
+    cRestoreSession = 'Atlas.RestoreBranchSession';
     /// <summary>Kennung des Befehls „Nächster Merge-Konflikt“.</summary>
     cNextConflict = 'Atlas.NextConflict';
     /// <summary>Kennung des Befehls „Merge-Konflikte …“.</summary>
@@ -44,7 +64,10 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Editor.LineChanges,
   Atlas.Plugin.Localization.Strings,
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.IDE.VersionControl.Shell.Sessions,
   Atlas.IDE.VersionControl.Shell.Texts,
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
@@ -52,6 +75,10 @@ uses
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Texts,
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Markers,
+  Atlas.IDE.VersionControl.FormCompare.Hosting.Service,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.BaseCommand,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
+  Atlas.IDE.VersionControl.Shelf.Hosting.Service,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.Base.Core.VersionControl,
@@ -161,6 +188,36 @@ begin
   Result := TAtlasIdeSettings.Current.VcsMergeRisks;
 end;
 
+/// <summary>Das Fenster gibt es, solange der Teil „Vcs“ läuft.</summary>
+function FormCompareVisible: Boolean;
+begin
+  Result := TAtlasIdeFormCompare.Installed;
+end;
+
+/// <summary>Die Basis lässt sich wählen, solange die Änderungsmarken eingeschaltet sind.</summary>
+function LineBaseVisible: Boolean;
+begin
+  Result := TAtlasIdeLineBase.Installed and TAtlasIdeLineChanges.Enabled;
+end;
+
+/// <summary>Beiseitelegen lässt sich nur, was die Änderungsmarken zeigen.</summary>
+function ShelveVisible: Boolean;
+begin
+  Result := TAtlasIdeShelf.Installed and TAtlasIdeLineChanges.Enabled;
+end;
+
+/// <summary>Der Inline-Diff zeigt, was die Änderungsmarken gefunden haben.</summary>
+function InlineDiffVisible: Boolean;
+begin
+  Result := LineBaseVisible and TAtlasIdeSettings.Current.GitInlineDiff;
+end;
+
+/// <summary>Stagen lässt sich nur, was die Änderungsmarken zeigen.</summary>
+function StageVisible: Boolean;
+begin
+  Result := LineBaseVisible and TAtlasIdeSettings.Current.GitStageHunks;
+end;
+
 /// <summary>Zum nächsten Konfliktblock.</summary>
 procedure GoToNextConflict;
 begin
@@ -190,36 +247,108 @@ begin
   Result.Visible := AVisible;
 end;
 
+/// <summary>„Änderungsmarken vergleichen mit: … “ mit der jetzigen Basis im Text.</summary>
+function LineBaseCommand: TAtlasModuleCommand;
+begin
+  Result := Command(TAtlasVcsCommands.cLineBase, TAtlasVcsShellTextId.LineBaseCommand,
+    Guarded(TAtlasIdeLineBase.Choose), LineBaseVisible);
+  Result.Caption := TAtlasVcsShellTexts.Fmt(TAtlasVcsShellTextId.LineBaseCommand, [TAtlasIdeLineBase.CurrentText]);
+end;
+
 { TAtlasVcsCommands }
 
 function TAtlasVcsCommands.Commands: TArray<TAtlasModuleCommand>;
 begin
-  Result := [
+  Result := TArray<TAtlasModuleCommand>.Create(
     Command(cCreateBranch, TAtlasVcsShellTextId.VcsBranchCommand, Guarded(CreateBranch), nil),
     Command(cWorkingCopies, TAtlasVcsShellTextId.VcsWorkingCopiesCommand, Guarded(ShowWorkingCopies),
-      WorkingCopiesVisible),
+    WorkingCopiesVisible),
     Command(cBranches, TAtlasVcsShellTextId.VcsBranchesCommand, Guarded(ShowBranches), BranchesVisible),
     Command(cCheckMergeRisks, TAtlasVcsShellTextId.VcsCheckMergeRisksCommand, Guarded(CheckMergeRisks),
       MergeRisksVisible),
     Command(cMergeMainBranch, TAtlasVcsShellTextId.VcsMergeMainBranchCommand, Guarded(MergeMainBranch), nil),
+    Command(cCompareForm, TAtlasVcsShellTextId.CompareFormCommand, Guarded(TAtlasIdeFormCompare.ShowWindow),
+    FormCompareVisible),
+    LineBaseCommand(),
+    Command(cInlineDiff, TAtlasVcsShellTextId.InlineDiffCommand, Guarded(TAtlasIdeLineChanges.InlineDiffAtCursor),
+    InlineDiffVisible),
+    Command(cRevert, TAtlasVcsShellTextId.RevertCommand, Guarded(TAtlasIdeLineChanges.RevertAtCursor), LineBaseVisible),
+    Command(cStage, TAtlasVcsShellTextId.StageCommand, Guarded(TAtlasIdeLineChanges.StageAtCursor), StageVisible),
+    Command(cShelve, TAtlasVcsShellTextId.ShelveCommand, Guarded(TAtlasIdeLineChanges.ShelveAtCursor), ShelveVisible),
+    Command(cShelf, TAtlasVcsShellTextId.ShelfCommand, Guarded(TAtlasIdeShelf.ShowWindow), TAtlasIdeShelf.Installed),
+    Command(cSaveSession, TAtlasVcsShellTextId.SaveSessionCommand, Guarded(TAtlasVcsShellSessions.SaveNow),
+    TAtlasVcsShellSessions.Started),
+    Command(cRestoreSession, TAtlasVcsShellTextId.RestoreSessionCommand, Guarded(TAtlasVcsShellSessions.RestoreNow),
+    TAtlasVcsShellSessions.Started),
     Command(cNextConflict, TAtlasVcsShellTextId.VcsNextConflictCommand, Guarded(GoToNextConflict), ConflictsVisible),
-    Command(cMergeConflicts, TAtlasVcsShellTextId.VcsConflictFilesCommand, Guarded(ShowConflicts), ConflictsVisible)];
+    Command(cMergeConflicts, TAtlasVcsShellTextId.VcsConflictFilesCommand, Guarded(ShowConflicts), ConflictsVisible));
+end;
+
+/// <summary>Unit mit Formular oder die Formulardatei selbst.</summary>
+function HasFormFile(const AContext: TAtlasMenuContext): Boolean;
+begin
+  Result := AContext.HasForm or TAtlasIdeFiles.IsFormFile(AContext.FileName);
+end;
+
+/// <summary>Hat die Datei Änderungsmarken?</summary>
+function HasChangeMarks(const AContext: TAtlasMenuContext): Boolean;
+var
+  mChanges: TAtlasLineChangeList;
+  mLineCount: Integer;
+begin
+  Result := LineBaseVisible and TAtlasIdeLineChanges.Snapshot(AContext.FileName, mChanges, mLineCount) and
+    (Length(mChanges) > 0);
+end;
+
+/// <summary>Steht der Cursor in einem geänderten Block?</summary>
+function CursorOnChange(const AContext: TAtlasMenuContext): Boolean;
+begin
+  Result := TAtlasIdeLineChanges.CursorOnChange;
+end;
+
+/// <summary>Steht der Cursor in einem geänderten Block einer Datei unter Git?</summary>
+function CursorOnGitChange(const AContext: TAtlasMenuContext): Boolean;
+begin
+  Result := CursorOnChange(AContext) and (TAtlasIdeLineChanges.VcsKind = TAtlasVcsKind.Git);
+end;
+
+function MenuEntry(const ACommandId: string; APlace: TAtlasMenuPlace): TAtlasMenuEntry;
+begin
+  Result := Default(TAtlasMenuEntry);
+  Result.CommandId := ACommandId;
+  Result.Place := APlace;
+end;
+
+/// <summary>Eintrag im Atlas-Menü unter „Versionsverwaltung“.</summary>
+function AtlasEntry(const ACommandId: string): TAtlasMenuEntry;
+begin
+  Result := MenuEntry(ACommandId, TAtlasMenuPlace.AtlasMenu);
+  Result.Section := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.ModuleName);
+end;
+
+/// <summary>Eintrag im Kontextmenü des Editors, nur wenn AWhen passt.</summary>
+function ContextEntry(const ACommandId: string; const AWhen: TAtlasMenuWhen): TAtlasMenuEntry;
+begin
+  Result := MenuEntry(ACommandId, TAtlasMenuPlace.EditorContext);
+  Result.When := AWhen;
+end;
+
+/// <summary>„Branches“ unter Ansicht › Atlas (#2586), kürzer beschriftet als der Befehl.</summary>
+function BranchesViewEntry: TAtlasMenuEntry;
+begin
+  Result := MenuEntry(TAtlasVcsCommands.cBranches, TAtlasMenuPlace.ViewMenu);
+  Result.Caption := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsBranchTitle);
 end;
 
 function TAtlasVcsCommands.MenuEntries: TArray<TAtlasMenuEntry>;
-var
-  mEntry: TAtlasMenuEntry;
 begin
-  SetLength(Result, 2);
-  mEntry := Default(TAtlasMenuEntry);
-  mEntry.CommandId := cBranches;
-  mEntry.Place := TAtlasMenuPlace.AtlasMenu;
-  mEntry.Section := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.ModuleName);
-  Result[0] := mEntry;
-  mEntry.Section := '';
-  mEntry.Place := TAtlasMenuPlace.ViewMenu;
-  mEntry.Caption := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsBranchTitle);
-  Result[1] := mEntry;
+  Result := TArray<TAtlasMenuEntry>.Create(AtlasEntry(cBranches), AtlasEntry(cCompareForm), AtlasEntry(cLineBase),
+    AtlasEntry(cInlineDiff), AtlasEntry(cShelve), AtlasEntry(cShelf), AtlasEntry(cSaveSession),
+    AtlasEntry(cRestoreSession),
+    BranchesViewEntry(), MenuEntry(cCompareForm, TAtlasMenuPlace.ViewMenu), MenuEntry(cShelf, TAtlasMenuPlace.ViewMenu),
+    ContextEntry(cCompareForm, HasFormFile),
+    ContextEntry(cLineBase, HasChangeMarks), ContextEntry(cInlineDiff, CursorOnChange),
+    ContextEntry(cStage, CursorOnGitChange), ContextEntry(cShelve, CursorOnChange));
 end;
 
 end.

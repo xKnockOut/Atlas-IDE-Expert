@@ -27,6 +27,10 @@ type
     procedure DiffShowsChangedLinesOnly;
     [Test]
     procedure TextDiffReportsTrailingNewline;
+    [Test]
+    procedure BlocksShowEveryChangeWithItsSurroundings;
+    [Test]
+    procedure BlocksJoinNeighboursAndReachTheEnds;
   end;
 
 implementation
@@ -187,6 +191,31 @@ begin
   Assert.AreEqual('ab Zeile 3:|+ ', string.Join('|', mLines));
   // Alleinstehendes CR trennt Zeilen wie LF.
   Assert.AreEqual(0, Integer(Length(TAtlasTextDiff.Lines('a'#13'b', 'a'#10'b'))), 'CR wie LF');
+end;
+
+procedure TAtlasExternalChangesTests.BlocksShowEveryChangeWithItsSurroundings;
+var
+  mOld: TArray<string>;
+  mNew: string;
+  mIndex: Integer;
+begin
+  // Eine Änderung vorn, eine hinten, dazu eine Zeile mehr: Dazwischen darf nichts als geändert gelten.
+  SetLength(mOld, 1000);
+  for mIndex := 0 to High(mOld) do
+  begin
+    mOld[mIndex] := IntToStr(mIndex + 1);
+  end;
+  mNew := string.Join(#10, mOld).Replace(#10'10'#10, #10'zehn'#10).Replace(#10'900'#10, #10'900'#10'neu'#10);
+  Assert.AreEqual('ab Zeile 7:|  7|  8|  9|- 10|+ zehn|  11|  12|  13|' +
+    'ab Zeile 898:|  898|  899|  900|+ neu|  901|  902|  903',
+    string.Join('|', TAtlasTextDiff.Blocks(string.Join(#10, mOld), mNew)));
+end;
+
+procedure TAtlasExternalChangesTests.BlocksJoinNeighboursAndReachTheEnds;
+begin
+  Assert.AreEqual(0, Integer(Length(TAtlasTextDiff.Blocks('a'#13#10'b', 'a'#10'b'))), 'gleich trotz Zeilenenden');
+  Assert.AreEqual('ab Zeile 1:|- a|+ A|  b|  c|  d|  e|- f|+ F',
+    string.Join('|', TAtlasTextDiff.Blocks('a'#10'b'#10'c'#10'd'#10'e'#10'f', 'A'#10'b'#10'c'#10'd'#10'e'#10'F')));
 end;
 
 initialization

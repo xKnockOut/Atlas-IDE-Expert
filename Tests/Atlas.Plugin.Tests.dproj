@@ -142,6 +142,8 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.PathCheck.Scan.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.PathCheck.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Version.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Registration\Atlas.Plugin.Registration.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Registration\Atlas.Plugin.Registration.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Access.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ContextMenuGroups.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Contract.pas"/>
@@ -197,11 +199,13 @@
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Buffer.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Environment\Atlas.ToolsApi.Environment.Registry.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.OpenWatch.pas"/>
+        <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.DiffViewer.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.Service.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Theme\Atlas.ToolsApi.Theme.Style.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Theme\Atlas.ToolsApi.Theme.Symbol.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockPlan.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockWindow.pas"/>
+        <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.FrameDock.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.Messages.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.SideDock.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.BarCustomizer.pas"/>
@@ -238,6 +242,8 @@
         <DCCReference Include="Plugin\Atlas.ToolsApi.Theme.Style.Tests.pas"/>
         <DCCReference Include="Plugin\Atlas.ToolsApi.Theme.Symbol.Tests.pas"/>
         <DCCReference Include="Plugin\Atlas.ToolsApi.Windows.DockWindow.Tests.pas"/>
+        <DCCReference Include="Plugin\Atlas.ToolsApi.Windows.FrameDock.Tests.pas"/>
+        <DCCReference Include="Plugin\Atlas.ToolsApi.Files.DiffViewer.Tests.pas"/>
         <DCCReference Include="Plugin\Atlas.ToolsApi.Windows.Messages.Tests.pas"/>
     </ItemGroup>
     <ItemGroup>

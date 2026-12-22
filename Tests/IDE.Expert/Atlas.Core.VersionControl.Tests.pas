@@ -739,8 +739,10 @@ begin
   mWatch := TAtlasVcsWatch.Create(mVcs);
   try
     Assert.IsFalse(mWatch.Known);
+    Assert.IsFalse(mWatch.UpToDate);
     Assert.AreEqual<TAtlasVcsSwitch>(TAtlasVcsSwitch.None, mWatch.Check, 'erster Stand');
     Assert.IsTrue(mWatch.Known);
+    Assert.IsTrue(mWatch.UpToDate);
     Assert.AreEqual('main', mWatch.Head.Branch);
     Assert.AreEqual(1, mFake.HeadCalls);
     Assert.AreEqual<TAtlasVcsSwitch>(TAtlasVcsSwitch.None, mWatch.Check);
@@ -754,6 +756,7 @@ begin
     mFake.HeadOutcome := TAtlasVcsOutcome.TimedOut;
     Assert.AreEqual<TAtlasVcsSwitch>(TAtlasVcsSwitch.None, mWatch.Check, 'keine Antwort: alter Stand bleibt');
     Assert.AreEqual('feature/x', mWatch.Head.Branch);
+    Assert.IsFalse(mWatch.UpToDate, 'aber er ist ungewiss');
     mFake.HeadOutcome := TAtlasVcsOutcome.Ok;
     Assert.AreEqual<TAtlasVcsSwitch>(TAtlasVcsSwitch.Revision, mWatch.Check, 'beim nächsten Mal erkannt');
     mFake.Marker := '';

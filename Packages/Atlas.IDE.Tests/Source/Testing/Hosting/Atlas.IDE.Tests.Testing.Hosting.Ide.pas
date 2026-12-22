@@ -347,15 +347,8 @@ begin
 end;
 
 function TAtlasTestsIdeAccess.ActiveEditorFile: string;
-var
-  mView: IOTAEditView;
 begin
-  Result := '';
-  mView := TAtlasEditorBuffer.ActiveView;
-  if (mView <> nil) and (mView.Buffer <> nil) then
-  begin
-    Result := mView.Buffer.FileName;
-  end;
+  Result := TAtlasEditorBuffer.ActiveFileName;
 end;
 
 function TAtlasTestsIdeAccess.Confirm(const AText: string): Boolean;
