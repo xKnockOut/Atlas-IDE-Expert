@@ -510,11 +510,14 @@ type
     BuildSlowBuildPercent: Integer;
     /// <summary>Bau-Zwilling anbieten (build.twin.enabled, #2303).</summary>
     BuildTwinEnabled: Boolean;
+    /// <summary>Weg des Zwillings (build.twin.way): auto (MSBuild mit dem Kommandozeilen-Compiler, wo Delphi ihn
+    /// erlaubt, sonst die zweite IDE), compiler oder ide.</summary>
+    BuildTwinWay: string;
     /// <summary>Pfad von Tools\Build-Ide.ps1 (build.twin.script); leer = im Projektordner oder darüber
     /// suchen.</summary>
     BuildTwinScript: string;
-    /// <summary>Ziele des Zwillings (build.twin.targets): „Plattform/Konfiguration“ durch Komma getrennt; leer = wie in
-    /// der Bau-IDE.</summary>
+    /// <summary>Ziele des Zwillings (build.twin.targets): „Plattform/Konfiguration“ durch Komma getrennt; leer = wie im
+    /// Projekt eingestellt.</summary>
     BuildTwinTargets: string;
     /// <summary>Auslöser des Zwillings (build.twin.trigger): manual (nur der Befehl), commit (neuer Stand der
     /// Arbeitskopie) oder idle (gespeichert und Ruhe in der IDE).</summary>
@@ -721,6 +724,7 @@ begin
   Result.BuildSlowBuildPercent := TAtlasSlowBuild.cDefaultPercent;
   Result.BuildTwinEnabled := True;
   Result.BuildTwinScript := '';
+  Result.BuildTwinWay := cBuildTwinWayNames[0];
   Result.BuildTwinTargets := '';
   Result.BuildTwinTrigger := cBuildTwinTriggerNames[0];
   Result.BuildTwinSnapshot := True;
@@ -737,6 +741,7 @@ end;
 
 procedure TAtlasPluginBuildSettings.NormalizeRelease;
 begin
+  ReleaseConfigs := TAtlasBuildPipelineSettings.NormalizedConfigurations(ReleaseConfigs);
   ReleaseChecks := TAtlasReleaseChecks.Normalized(ReleaseChecks);
   ReleaseDebugUnits := TAtlasBuildPipelineSettings.NormalizedDebugUnits(ReleaseDebugUnits);
   ReleaseVersionSource := TAtlasBuildPipelineSettings.NormalizedVersionSource(ReleaseVersionSource);
@@ -764,6 +769,7 @@ begin
   BuildStopRunningProgram := NormalizedName(BuildStopRunningProgram, cStopRunningProgramNames);
   BuildAutoRebuild := NormalizedName(BuildAutoRebuild, cAutoRebuildNames);
   BuildTwinTrigger := NormalizedName(BuildTwinTrigger, cBuildTwinTriggerNames);
+  BuildTwinWay := NormalizedName(BuildTwinWay, cBuildTwinWayNames);
   BuildTabMarkers := NormalizedName(BuildTabMarkers, cBuildTabMarkerNames);
   // Nach dem Speichern genau eins von beiden: Die Syntaxprüfung der IDE gewinnt.
   if CheckOnSave then
@@ -788,7 +794,6 @@ begin
     TAtlasBuildPipelineSettings.cCompareMaxPercent);
   BuildSummaryDurationPercent := EnsureRange(BuildSummaryDurationPercent,
     TAtlasBuildPipelineSettings.cCompareMinPercent, TAtlasBuildPipelineSettings.cCompareMaxPercent);
-  ReleaseConfigs := TAtlasBuildPipelineSettings.NormalizedConfigurations(ReleaseConfigs);
   BuildWarningsAsErrors := TAtlasBuildVerdicts.NormalizeCodes(BuildWarningsAsErrors);
   NormalizeRelease;
   AssistantsLinkMentionKey := EnsureRange(AssistantsLinkMentionKey, 0, $FFFF);
@@ -863,6 +868,7 @@ begin
   AIo.Number('BuildSlowBuildPercent', BuildSlowBuildPercent);
   AIo.Flag('BuildTwinEnabled', BuildTwinEnabled);
   AIo.Text('BuildTwinScript', BuildTwinScript);
+  AIo.Text('BuildTwinWay', BuildTwinWay);
   AIo.Text('BuildTwinTargets', BuildTwinTargets);
   AIo.Text('BuildTwinTrigger', BuildTwinTrigger);
   AIo.Flag('BuildTwinSnapshot', BuildTwinSnapshot);

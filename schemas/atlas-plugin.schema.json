@@ -7430,8 +7430,22 @@
       "x-caption": "Bau-Zwilling anbieten",
       "x-captionEn": "Offer the build twin",
       "x-control": "Kontrollkästchen",
-      "description": "Den Befehl „Bau-Zwilling starten“ anbieten: Atlas baut die Projektgruppe in einer zweiten IDE im eigenen Registry-Profil (Skript Tools/Build-Ide.ps1), während man weiterarbeitet, und zeigt das Ergebnis im Statusfeld und in einem Fenster. Aus = kein Befehl, kein Statusfeld",
+      "description": "Den Befehl „Bau-Zwilling starten“ anbieten: Atlas baut die Projektgruppe im Hintergrund (mit dem Kommandozeilen-Compiler oder in einer zweiten IDE, build.twin.way), während man weiterarbeitet, und zeigt das Ergebnis im Statusfeld und in einem Fenster. Aus = kein Befehl, kein Statusfeld",
       "x-issue": "#2303"
+    },
+    "BuildTwinWay": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "compiler",
+        "ide"
+      ],
+      "default": "auto",
+      "x-key": "build.twin.way",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2303",
+      "x-parent": "build.twin.enabled"
     },
     "BuildTwinScript": {
       "type": "string",

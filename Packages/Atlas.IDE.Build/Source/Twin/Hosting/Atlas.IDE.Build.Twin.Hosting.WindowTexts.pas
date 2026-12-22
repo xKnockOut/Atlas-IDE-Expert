@@ -14,13 +14,13 @@ type
   TAtlasTwinWindowTextId = (
     Caption, BuildNow, CancelRun, Options, OnlyNotable, SearchHint, ColProject, ColTarget, ColResult, ColDuration,
     ColKind, ColFile, ColLine, ColText, OpenInIde, CopyMessages, Keys, Empty, NoMatch, NoProject, StateRevision,
-    StateSaved, StateNotBuilt, StateChangedOne, StateChangedMany, StateUnsaved, StateProfile, StepCopying,
-    StepWaiting, StepTarget, StepProject, StepTests, StepActive, TestsOf, ResultFailed, ResultNotBuilt, ResultSkipped,
-    ResultCancelled, ResultPending, ResultBuilding, ResultTesting, ResultTests, ResultNoTests, MessagesTitle,
-    MessagesOf, NoMessages, NoResultYet, SkippedBecause, NotBuiltBecause, NoTestsBecause, KindError, KindWarning,
-    KindHint, KindTest, StatusNone, StatusRunning, StatusFree, StatusBuilt, StatusCancelled, AgeNow, AgeMinutes,
-    AgeHours, CountClean, CountErrorsOne, CountErrorsMany, CountSkipped, CountNotBuilt, CountCancelled, TestsPassed,
-    TestsRed, TestsNoResult, FieldRunning, FieldStep, FieldOk, FieldBad, FieldNoResult, FieldHint);
+    StateSaved, StateNotBuilt, StateChangedOne, StateChangedMany, StateUnsaved, StateProfile, StateMsBuild,
+    StepCopying, StepWaiting, StepTarget, StepProject, StepTests, StepActive, TestsOf, ResultFailed, ResultNotBuilt,
+    ResultSkipped, ResultCancelled, ResultPending, ResultBuilding, ResultTesting, ResultTests, ResultNoTests,
+    MessagesTitle, MessagesOf, NoMessages, NoResultYet, SkippedBecause, NotBuiltBecause, NoTestsBecause, KindError,
+    KindWarning, KindHint, KindTest, StatusNone, StatusRunning, StatusFree, StatusBuilt, StatusCancelled, AgeNow,
+    AgeMinutes, AgeHours, CountClean, CountErrorsOne, CountErrorsMany, CountSkipped, CountNotBuilt, CountCancelled,
+    TestsPassed, TestsRed, TestsNoResult, FieldRunning, FieldStep, FieldOk, FieldBad, FieldNoResult, FieldHint);
 
   /// <summary>Texte des Fensters „Bau-Zwilling“.</summary>
   TAtlasTwinWindowStrings = class
@@ -57,8 +57,8 @@ const
      'In meiner IDE öffnen',
      'Meldungen kopieren',
      'Enter In meiner IDE öffnen · F5 Jetzt bauen · Strg+C Meldungen kopieren',
-     'Noch kein Ergebnis. „Jetzt bauen“ baut die Projektgruppe aus einer Kopie des Arbeitsstands in einer ' +
-     'zweiten IDE; hier geht die Arbeit weiter.',
+     'Noch kein Ergebnis. „Jetzt bauen“ baut die Projektgruppe aus einer Kopie des Arbeitsstands im ' +
+     'Hintergrund; hier geht die Arbeit weiter.',
      'Kein Projekt passt zum Filter.',
      'kein Projekt geöffnet',
      'Stand %s',
@@ -68,6 +68,7 @@ const
      '%d geänderte Dateien',
      '%d ungespeichert',
      'Profil %s',
+     'MSBuild',
      'Arbeitsstand kopieren …',
      'Ziel %d von %d: %s, wartet auf den eigenen Build …',
      'Ziel %d von %d: %s …',
@@ -135,8 +136,8 @@ const
      'Open in my IDE',
      'Copy messages',
      'Enter Open in my IDE · F5 Build now · Ctrl+C Copy messages',
-     'No result yet. "Build now" builds the project group from a copy of the working state in a second IDE; ' +
-     'work goes on here.',
+     'No result yet. "Build now" builds the project group from a copy of the working state in the ' +
+     'background; work goes on here.',
      'No project matches the filter.',
      'no project open',
      'state %s',
@@ -146,6 +147,7 @@ const
      '%d changed files',
      '%d unsaved',
      'profile %s',
+     'MSBuild',
      'Copying the working state …',
      'Target %d of %d: %s, waiting for your own build …',
      'Target %d of %d: %s …',

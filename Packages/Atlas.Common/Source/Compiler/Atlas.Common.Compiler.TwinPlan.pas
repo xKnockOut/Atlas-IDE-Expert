@@ -7,6 +7,7 @@
 /// - Way wählt den Weg nach dem Compiler der Installation: Kommandozeilen-Compiler (dcc/MSBuild in eigenem
 ///   Prozess) oder, wo es ihn nicht gibt (Starter, Community), die zweite IDE im eigenen Registry-Profil wie
 ///   Tools/Build-Ide.ps1, wenn die Einstellung sie erlaubt; sonst keiner, mit dem Grund des Compilers.
+///   ChooseWished nimmt den Wunsch aus build.twin.way (auto, compiler, ide) dazu und nennt im Grund den Ausweg.
 /// - ParseTargets/ParseTrigger lesen build.twin.targets (z. B. "Win64/Debug") und build.twin.trigger
 ///   (manual, commit, idle).
 /// - TTwinPlan ordnet die Schritte: je Ziel die Projekte in der Reihenfolge der .groupproj, danach das
@@ -30,6 +31,9 @@ uses
 
 type
   TTwinWay = (None, Dcc, SecondIde);
+  /// <summary>Wunsch aus build.twin.way: nach dem Compiler der Installation, nur der Kommandozeilen-Compiler, nur die
+  /// zweite IDE.</summary>
+  TTwinWish = (Auto, Compiler, SecondIde);
   TTwinTrigger = (Manual, Commit, Idle);
   TTwinStepState = (Pending, Running, Done, Skipped, Cancelled);
   /// <summary>Passed = 0/0/0; Findings = Warnungen oder Hinweise; Failed = Fehler oder Tests rot.</summary>
@@ -83,9 +87,9 @@ type
   private
     FSteps: TArray<TTwinStep>;
     FDepends: TTwinDependsFunc;
-    /// <summary>True, wenn AProject direkt oder über andere Projekte von AOther abhängt; höchstens 32 Stufen tief, ohne
-    /// Auskunft über Abhängigkeiten False.</summary>
-    function DependsOn(const AProject, AOther: string; ALevel: Integer): Boolean;
+    /// <summary>True, wenn AProject direkt oder über andere Projekte von AOther abhängt; ohne Auskunft über
+    /// Abhängigkeiten False.</summary>
+    function DependsOn(const AProject, AOther: string): Boolean;
     /// <summary>Überspringt nach dem Fehlschlag des Schritts AFailed alle noch wartenden späteren Schritte, die davon
     /// abhängen: das Testprojekt immer, sonst Schritte desselben Ziels, die von dem Projekt abhängen (ohne Auskunft
     /// alle).</summary>
@@ -144,6 +148,14 @@ type
     /// des Compilers (auch bei compiler.backend "off": der Benutzer wollte keinen Compiler).</summary>
     class function Choose(const ABackend: TCompilerBackendChoice; AEdition: TCompilerEdition;
       ASecondIdeAllowed: Boolean): TTwinWayChoice; static;
+    /// <summary>Weg zum Bauen nach dem Wunsch AWish (build.twin.way): Auto wie Choose; Compiler nie mit der zweiten
+    /// IDE; SecondIde ohne Rücksicht auf Compiler und compiler.backend. ASecondIdeAllowed: Das Skript der zweiten IDE
+    /// ist da. Ohne Weg nennt Reason in einem Satz den Grund und den Ausweg.</summary>
+    class function ChooseWished(AWish: TTwinWish; const ABackend: TCompilerBackendChoice; AEdition: TCompilerEdition;
+      ASecondIdeAllowed: Boolean): TTwinWayChoice; static;
+    /// <summary>"auto" (auch leer), "compiler" oder "ide" ohne Groß-/Kleinschreibung; False bei anderem
+    /// Text.</summary>
+    class function TryParseWish(const AText: string; out AWish: TTwinWish): Boolean; static;
     /// <summary>Einträge wie "Win64/Debug" (Plattform/Konfiguration); ungültige und doppelte entfallen.</summary>
     class function ParseTargets(const AEntries: TArray<string>): TArray<TTwinTarget>; static;
     /// <summary>manual, commit oder idle (ohne Groß-/Kleinschreibung); sonst manual.</summary>
@@ -158,11 +170,27 @@ implementation
 
 uses
   System.Generics.Collections,
-  System.Generics.Defaults;
+  System.Generics.Defaults,
+  Atlas.Common.Localization.Texts;
+
+type
+  /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
+  TTwinPlanText = (NoScript, CompilerOnly, NoCompilerNoScript, BackendOff);
 
 const
-  /// <summary>Tiefe, bis zu der Abhängigkeiten verfolgt werden (Schutz vor Kreisen).</summary>
-  cMaxDependsLevel = 32;
+  /// <summary>Gründe ohne Weg, mit Ausweg; %s ist der Grund des Compilers.</summary>
+  cTexts: array[TTwinPlanText] of TAtlasText = (
+    (De: 'Das Skript der zweiten IDE (Tools\Build-Ide.ps1) fehlt; build.twin.script nennt seinen Ort.';
+    En: 'The script of the second IDE (Tools\Build-Ide.ps1) is missing; build.twin.script names its place.'),
+    (De: '%s. build.twin.way "auto" oder "ide" baut stattdessen in einer zweiten IDE.';
+    En: '%s. build.twin.way "auto" or "ide" builds in a second IDE instead.'),
+    (De: '%s, und das Skript der zweiten IDE (Tools\Build-Ide.ps1) fehlt; build.twin.script nennt seinen Ort.';
+    En: '%s, and the script of the second IDE (Tools\Build-Ide.ps1) is missing; build.twin.script names its place.'),
+    (De: '%s. build.twin.way "ide" baut trotzdem in einer zweiten IDE.';
+    En: '%s. build.twin.way "ide" builds in a second IDE anyway.'));
+
+  /// <summary>Werte von build.twin.way.</summary>
+  cWishTexts: array[TTwinWish] of string = ('auto', 'compiler', 'ide');
 
 { TTwinTarget }
 
@@ -189,6 +217,65 @@ begin
   begin
     Result.Way := TTwinWay.None;
     Result.Reason := ABackend.Reason;
+  end;
+end;
+
+/// <summary>Satz, warum es für AWish keinen Weg gibt.</summary>
+function NoWayReason(AWish: TTwinWish; const ABackend: TCompilerBackendChoice; ASecondIdeAllowed: Boolean): string;
+begin
+  if AWish = TTwinWish.SecondIde then
+  begin
+    Result := cTexts[TTwinPlanText.NoScript].Text;
+  end
+  else if AWish = TTwinWish.Compiler then
+  begin
+    Result := cTexts[TTwinPlanText.CompilerOnly].Fmt([ABackend.Reason]);
+  end
+  else if ASecondIdeAllowed then
+  begin
+    // Nur bei compiler.backend "off": Ohne Compiler hätte sonst die zweite IDE gebaut.
+    Result := cTexts[TTwinPlanText.BackendOff].Fmt([ABackend.Reason]);
+  end
+  else
+  begin
+    Result := cTexts[TTwinPlanText.NoCompilerNoScript].Fmt([ABackend.Reason]);
+  end;
+end;
+
+class function TTwinWays.ChooseWished(AWish: TTwinWish; const ABackend: TCompilerBackendChoice;
+  AEdition: TCompilerEdition; ASecondIdeAllowed: Boolean): TTwinWayChoice;
+begin
+  if AWish = TTwinWish.SecondIde then
+  begin
+    Result := Default(TTwinWayChoice);
+    if ASecondIdeAllowed then
+    begin
+      Result.Way := TTwinWay.SecondIde;
+    end;
+  end
+  else
+  begin
+    Result := Choose(ABackend, AEdition, ASecondIdeAllowed and (AWish = TTwinWish.Auto));
+  end;
+  if Result.Way = TTwinWay.None then
+  begin
+    Result.Reason := NoWayReason(AWish, ABackend, ASecondIdeAllowed);
+  end;
+end;
+
+class function TTwinWays.TryParseWish(const AText: string; out AWish: TTwinWish): Boolean;
+var
+  mWish: TTwinWish;
+begin
+  AWish := TTwinWish.Auto;
+  Result := Trim(AText) = '';
+  for mWish := Low(TTwinWish) to High(TTwinWish) do
+  begin
+    if SameText(Trim(AText), cWishTexts[mWish]) then
+    begin
+      AWish := mWish;
+      Result := True;
+    end;
   end;
 end;
 
@@ -334,21 +421,34 @@ begin
   FSteps[AIndex].State := TTwinStepState.Running;
 end;
 
-function TTwinPlan.DependsOn(const AProject, AOther: string; ALevel: Integer): Boolean;
+function TTwinPlan.DependsOn(const AProject, AOther: string): Boolean;
 var
   mDependency: string;
+  mFound: TArray<string>;
+  mNext: Integer;
+  mSeen: TDictionary<string, Boolean>;
 begin
   Result := False;
-  if (ALevel > cMaxDependsLevel) or not Assigned(FDepends) then
-  begin
-    Exit;
-  end;
-  for mDependency in FDepends(AProject) do
-  begin
-    if SameText(mDependency, AOther) or DependsOn(mDependency, AOther, ALevel + 1) then
+  mFound := [AProject];
+  mNext := 0;
+  // Jedes Projekt einmal, nicht jeden Weg dorthin: Mit Kreisen gäbe es davon beliebig viele.
+  mSeen := TDictionary<string, Boolean>.Create;
+  try
+    while not Result and (mNext < Length(mFound)) do
     begin
-      Exit(True);
+      for mDependency in FDepends(mFound[mNext]) do
+      begin
+        Result := Result or SameText(mDependency, AOther);
+        if not mSeen.ContainsKey(LowerCase(mDependency)) then
+        begin
+          mSeen.Add(LowerCase(mDependency), True);
+          mFound := mFound + [mDependency];
+        end;
+      end;
+      Inc(mNext);
     end;
+  finally
+    mSeen.Free;
   end;
 end;
 
@@ -367,7 +467,7 @@ begin
     end;
     // Das Testprojekt hängt von allem ab; sonst nur dasselbe Ziel, und ohne Auskunft alles, was später kommt.
     mSkip := FSteps[mIndex].IsTests or (SameText(FSteps[mIndex].Target.Text, mFailed.Target.Text) and
-      (not Assigned(FDepends) or DependsOn(FSteps[mIndex].Project, mFailed.Project, 0)));
+      (not Assigned(FDepends) or DependsOn(FSteps[mIndex].Project, mFailed.Project)));
     if mSkip then
     begin
       FSteps[mIndex].State := TTwinStepState.Skipped;
@@ -495,5 +595,8 @@ begin
     end));
   Result := AHead + '|' + string.Join(#10, mSorted);
 end;
+
+initialization
+  TAtlasTextTables.Add('Atlas.Common.Compiler.TwinPlan', cTexts);
 
 end.

@@ -27,6 +27,12 @@ type
     procedure Join(ASender: TObject);
     /// <summary>Wie Join, dazu eine eigene Sitzung und damit eine eigene Prozessgruppe.</summary>
     procedure LeadOwnGroup(ASender: TObject);
+    /// <summary>Im neuen Prozess vor dem Programm: Er rechnet erst, wenn sonst nichts zu tun ist.</summary>
+    procedure StepBack(ASender: TObject);
+    /// <summary>LeadOwnGroup und StepBack zusammen: Es gibt nur ein Ereignis.</summary>
+    procedure LeadOwnGroupStepBack(ASender: TObject);
+    /// <summary>Ereignis im neuen Prozess für ARequest.</summary>
+    function ForkEventOf(const ARequest: TCompilerRequest): TProcessForkEvent;
     /// <summary>Richtet AChild nach ARequest ein und startet ihn ohne stdin.</summary>
     procedure StartChild(AChild: TProcess; const ARequest: TCompilerRequest);
   public
@@ -45,6 +51,19 @@ implementation
 uses
   BaseUnix,
   Atlas.Linux.Process.ExitCodes;
+
+const
+  /// <summary>So viel gibt ein Prozess mit LowPriority nach (nice); 19 ist am meisten.</summary>
+  cLowPriority = 10;
+  /// <summary>getpriority meldet 20 minus nice-Wert, damit kein Ergebnis negativ ist.</summary>
+  cNiceBase = 20;
+
+/// <summary>Senkt im neuen Prozess die Priorität um cLowPriority. FpNice von FPC liest sie nur und setzt sie
+/// nicht.</summary>
+procedure LowerPriority;
+begin
+  FpSetPriority(Prio_Process, 0, cNiceBase - FpGetPriority(Prio_Process, 0) + cLowPriority);
+end;
 
 { TProcessRunner }
 
@@ -110,6 +129,35 @@ begin
   FpSetsid;
 end;
 
+procedure TProcessRunner.StepBack(ASender: TObject);
+begin
+  Join(ASender);
+  LowerPriority;
+end;
+
+procedure TProcessRunner.LeadOwnGroupStepBack(ASender: TObject);
+begin
+  LeadOwnGroup(ASender);
+  LowerPriority;
+end;
+
+function TProcessRunner.ForkEventOf(const ARequest: TCompilerRequest): TProcessForkEvent;
+begin
+  Result := Join;
+  if ARequest.WholeTree and ARequest.LowPriority then
+  begin
+    Result := LeadOwnGroupStepBack;
+  end
+  else if ARequest.WholeTree then
+  begin
+    Result := LeadOwnGroup;
+  end
+  else if ARequest.LowPriority then
+  begin
+    Result := StepBack;
+  end;
+end;
+
 procedure TProcessRunner.StartChild(AChild: TProcess; const ARequest: TCompilerRequest);
 var
   mArgument: string;
@@ -124,11 +172,7 @@ begin
     AChild.CurrentDirectory := ARequest.WorkingDir;
   end;
   AChild.Options := [poUsePipes, poStderrToOutPut, poNoConsole];
-  AChild.OnForkEvent := Join;
-  if ARequest.WholeTree then
-  begin
-    AChild.OnForkEvent := LeadOwnGroup;
-  end;
+  AChild.OnForkEvent := ForkEventOf(ARequest);
   try
     AChild.Execute;
   except

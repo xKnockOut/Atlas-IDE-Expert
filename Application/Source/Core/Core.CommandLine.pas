@@ -223,6 +223,17 @@
 ///   --vulnerabilities osv bekannte Sicherheitslücken der Komponenten mit Paketkennung bei OSV.dev abfragen (#3616,
 ///                         nur --format text); hinaus gehen nur Paketkennung und Version
 ///
+/// Im Hintergrund bauen (#2303):
+///   --build &lt;Projekt&gt;     .dproj, .cbproj oder .groupproj mit niedriger Priorität bauen, in einer Gruppe jedes
+///                         nach denen, die es braucht; --config und --platform wie bei --sbom, ohne Angabe die
+///                         eingestellten. Fortschritt auf stderr, Ergebnis je Projekt mit den Meldungen des
+///                         Compilers auf stdout bzw. in --output (--format text oder json). Exit-Code 0, 1, wenn
+///                         ein Projekt nicht gebaut wurde, 3 ohne möglichen Weg oder bei einem Abbruch
+///   --build-mode &lt;m&gt;     build (Standard, alles neu) oder make (nur Geändertes)
+///   --build-way &lt;w&gt;      auto (Standard), compiler (MSBuild mit Kommandozeilen-Compiler) oder ide (zweite
+///                         IDE); auto nimmt den Compiler, wenn compiler.backend und die Ausgabe von Delphi ihn erlauben
+///   --build-script &lt;Datei&gt; Tools/Build-Ide.ps1 für die zweite IDE; ohne Angabe gibt es diesen Weg nicht
+///
 /// Anweisungsdateien für KI-Assistenten (#2615), Ordner aus --check (Standard: aktueller Ordner):
 ///   --write-instructions  Abschnitt aus atlas.json in jede Datei aus assistants.instructions.file schreiben
 ///   --check-instructions  nur prüfen: Exit-Code 1, wenn ein Abschnitt fehlt oder veraltet ist
@@ -386,14 +397,23 @@ type
     SbomTarget: string;
     /// <summary>--sbom-format: cyclonedx oder spdx wie angegeben; '' = cyclonedx.</summary>
     SbomFormatText: string;
-    /// <summary>--config und --platform: Konfiguration und Plattform der Stückliste; '' = Release bzw. Win32.</summary>
-    SbomConfig: string;
-    SbomPlatform: string;
+    /// <summary>--config: Konfiguration der Stückliste ('' = Release) und von --build ('' = eingestellte).</summary>
+    ProjectConfig: string;
+    /// <summary>--platform: Plattform der Stückliste ('' = Win32) und von --build ('' = die eingestellte).</summary>
+    ProjectPlatform: string;
     /// <summary>--map: Map-Datei des Linkers für die Stückliste; '' = neben der exe.</summary>
     SbomMap: string;
     /// <summary>--vulnerabilities: Abgleich der Stückliste mit einer Schwachstellen-Datenbank (osv, #3616);
     /// '' = keiner.</summary>
     SbomVulnerabilities: string;
+    /// <summary>--build: Projekt oder Projektgruppe, die im Hintergrund gebaut wird (#2303); '' = keine.</summary>
+    BuildTarget: string;
+    /// <summary>--build-mode: build oder make wie angegeben; '' = build.</summary>
+    BuildModeText: string;
+    /// <summary>--build-way: auto, compiler oder ide wie angegeben; '' = auto.</summary>
+    BuildWayText: string;
+    /// <summary>--build-script: Tools/Build-Ide.ps1 für die zweite IDE; '' = keine zweite IDE.</summary>
+    BuildScript: string;
     /// <summary>--mutate: Unit, deren Mutanten ausgegeben werden (#1460); '' = keine.</summary>
     MutateFile: string;
     /// <summary>--routine: mit --mutate nur diese Routine; '' = alle.</summary>
@@ -474,7 +494,7 @@ type
     /// Text.</summary>
     class function TryParseLogLevel(const AText: string; out ALevel: TLogLevel): Boolean; static;
     /// <summary>Befehl eines Laufs ohne Editor für die Statusdatei (#1901): check, fix, format-check, format-write,
-    /// check-duplicates, metrics, todos, architecture, affected-tests, merge-risks, query, sbom, hotspots,
+    /// check-duplicates, metrics, todos, architecture, affected-tests, merge-risks, query, sbom, build, hotspots,
     /// write-instructions, check-instructions, check-ci; '' für LSP- und MCP-Server.</summary>
     function RunCommand: string;
     /// <summary>Alle Schalter, die Parse kennt; AtlasMonitor (#1900) prüft damit, dass er jeden anbietet oder
@@ -840,8 +860,10 @@ begin
     StringOption('--rule-gaps', @AOptions.RuleGapsFile), StringOption('--rule-gaps-store', @AOptions.RuleGapsStore),
     StringOption('--run-corpus', @AOptions.RunCorpusFile),
     StringOption('--sbom', @AOptions.SbomTarget), StringOption('--sbom-format', @AOptions.SbomFormatText),
-    StringOption('--config', @AOptions.SbomConfig), StringOption('--platform', @AOptions.SbomPlatform),
+    StringOption('--config', @AOptions.ProjectConfig), StringOption('--platform', @AOptions.ProjectPlatform),
     StringOption('--map', @AOptions.SbomMap), StringOption('--vulnerabilities', @AOptions.SbomVulnerabilities),
+    StringOption('--build', @AOptions.BuildTarget), StringOption('--build-mode', @AOptions.BuildModeText),
+    StringOption('--build-way', @AOptions.BuildWayText), StringOption('--build-script', @AOptions.BuildScript),
     StringOption('--resolve-address', @AOptions.ResolveAddress),
     StringOption('--coverage', @AOptions.CoverageFolder), StringOption('--area', @AOptions.CoverageArea),
     StringOption('--unit', @AOptions.CoverageUnit),
@@ -1216,6 +1238,10 @@ begin
   if SbomTarget <> '' then
   begin
     Result := 'sbom';
+  end
+  else if BuildTarget <> '' then
+  begin
+    Result := 'build';
   end
   else if DocServeTarget <> '' then
   begin
