@@ -65,6 +65,16 @@ class CommentableLinesTests(unittest.TestCase):
         patch = '@@ -1 +1 @@\n-a\n\\ No newline at end of file\n+b'
         self.assertEqual({1}, ar.commentable_lines(patch))
 
+    def test_only_line_feeds_separate_lines(self):
+        # Seitenvorschub, U+0085 und U+2028 stehen in Quelltext innerhalb einer Zeile; splitlines trennte dort.
+        for char in ('\f', '\v', '\x85', '\u2028', '\r'):
+            with self.subTest(repr(char)):
+                patch = '@@ -1,3 +1,4 @@\n unit A;\n+{%s}\n+x\n end.' % char
+                self.assertEqual({1, 2, 3, 4}, ar.commentable_lines(patch))
+
+    def test_trailing_line_feed_adds_no_line(self):
+        self.assertEqual({1}, ar.commentable_lines('@@ -0,0 +1 @@\n+a\n'))
+
 
 class NewFindingsTests(unittest.TestCase):
     def test_reads_path_line_rule_level_and_message(self):

@@ -36,7 +36,11 @@ def commentable_lines(patch):
     """Zeilennummern der rechten Seite (neue Fassung), die im Diff stehen: hinzugefügte und Kontextzeilen."""
     lines = set()
     current = None
-    for text in (patch or '').splitlines():
+    # Nicht splitlines: Es trennt auch an Seitenvorschub, U+0085 und U+2028, danach wären alle Nummern zu hoch.
+    rows = (patch or '').split('\n')
+    if not rows[-1]:
+        rows.pop()
+    for text in rows:
         hunk = _HUNK_RE.match(text)
         if hunk:
             current = int(hunk.group(1))
