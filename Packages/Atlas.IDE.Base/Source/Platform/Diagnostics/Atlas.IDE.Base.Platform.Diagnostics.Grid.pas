@@ -51,15 +51,23 @@ type
   /// <summary>Klick auf die Überschrift der Spalte AColumn.</summary>
   TAtlasGridHeaderEvent = procedure(Sender: TObject; AColumn: Integer) of object;
 
+  /// <summary>Verteilung der Breite einer Tabelle (96 dpi).</summary>
+  TAtlasGridFill = record
+    /// <summary>Spalte, die den Rest der Breite nimmt.</summary>
+    Column: Integer;
+    /// <summary>Mindestbreite dieser Spalte.</summary>
+    Least: Integer;
+    /// <summary>Mindestbreite der übrigen Spalten.</summary>
+    FixedLeast: Integer;
+  end;
+
   TAtlasDiagnosticGrid = class(TScrollBox)
   private
     FBox: TPaintBox;
     FColumns: TArray<TAtlasGridColumn>;
     /// <summary>Spalte, die den Rest der Breite nimmt, und die Mindestbreiten (96 dpi) dieser und der übrigen.
     /// </summary>
-    FFill: Integer;
-    FFillMin: Integer;
-    FFixedMin: Integer;
+    FFill: TAtlasGridFill;
     FRows: TArray<TAtlasGridRow>;
     FColors: TAtlasColors;
     FSelected: Integer;
@@ -71,8 +79,8 @@ type
     FHeaderDown: Boolean;
     /// <summary>AValue in Pixeln für die aktuelle Bildschirmauflösung.</summary>
     function Scale(AValue: Integer): Integer;
-    /// <summary>Breiten der Spalten in Pixeln.</summary>
-    function ScaledWidths: TArray<Integer>;
+    /// <summary>Linke und rechte Kanten der Spalten bei der Breite AWidth.</summary>
+    function Spans(AWidth: Integer): TArray<TPoint>;
     /// <summary>Zeichnet Kopfzeile und Zeilen.</summary>
     procedure BoxPaint(Sender: TObject);
     /// <summary>Doppelklick: öffnet die gewählte Zeile über OnOpen.</summary>
@@ -113,8 +121,6 @@ type
     function ColumnSpan(AIndex, AWidth: Integer): TPoint;
     /// <summary>Kleinste Breite, in der alle Spalten ihre Mindestbreite haben.</summary>
     function LeastWidth: Integer;
-    /// <summary>Spalte an der Stelle AX der Zeichenfläche; -1 daneben.</summary>
-    function ColumnAt(AX: Integer): Integer;
     /// <summary>Text der Zeile AIndex, Zellen mit Tabulator getrennt (Zeile kopieren).</summary>
     function RowText(AIndex: Integer): string;
     /// <summary>Fläche, auf der die Tabelle gezeichnet wird.</summary>
@@ -161,6 +167,19 @@ begin
   Result := TColor(AColor);
 end;
 
+/// <summary>Breiten der Spalten AColumns in Pixeln bei APpi.</summary>
+function ScaledWidths(const AColumns: TArray<TAtlasGridColumn>; APpi: Integer): TArray<Integer>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(AColumns));
+  for mIndex := 0 to High(AColumns) do
+  begin
+    Result[mIndex] := MulDiv(AColumns[mIndex].Width, APpi, 96);
+  end;
+end;
+
 { TAtlasGridColumn }
 
 class function TAtlasGridColumn.Make(const ACaption: string; AWidth: Integer; ARight: Boolean): TAtlasGridColumn;
@@ -191,8 +210,8 @@ begin
   VertScrollBar.Tracking := True;
   FColors := TAtlasColors.Light;
   FSelected := -1;
-  FFillMin := cFirstMinWidth;
-  FFixedMin := cFixedMinWidth;
+  FFill.Least := cFirstMinWidth;
+  FFill.FixedLeast := cFixedMinWidth;
   FBox := TAtlasPaintSurface.Create(Self);
   FBox.Parent := Self;
   FBox.Align := alTop;
@@ -207,16 +226,10 @@ begin
   Result := MulDiv(AValue, CurrentPPI, 96);
 end;
 
-function TAtlasDiagnosticGrid.ScaledWidths: TArray<Integer>;
-var
-  mIndex: Integer;
+function TAtlasDiagnosticGrid.Spans(AWidth: Integer): TArray<TPoint>;
 begin
-  Result := nil;
-  SetLength(Result, Length(FColumns));
-  for mIndex := 0 to High(FColumns) do
-  begin
-    Result[mIndex] := Scale(FColumns[mIndex].Width);
-  end;
+  Result := TAtlasGridLayout.Spans(ScaledWidths(FColumns, CurrentPPI), AWidth, FFill.Column, Scale(FFill.Least),
+    Scale(FFill.FixedLeast));
 end;
 
 procedure TAtlasDiagnosticGrid.ArrangeBox;
@@ -270,7 +283,7 @@ begin
   begin
     SelectRow(mRow);
   end;
-  mColumn := ColumnAt(X);
+  mColumn := TAtlasGridLayout.ColumnAt(Spans(FBox.Width), X);
   if FHeaderDown and (Button = mbLeft) and (mColumn >= 0) and Assigned(FOnHeader) then
   begin
     FOnHeader(Self, mColumn);
@@ -362,9 +375,9 @@ procedure TAtlasDiagnosticGrid.SetColumns(const AColumns: TArray<TAtlasGridColum
   AFixedMin: Integer);
 begin
   FColumns := AColumns;
-  FFill := AFill;
-  FFillMin := AFillMin;
-  FFixedMin := AFixedMin;
+  FFill.Column := AFill;
+  FFill.Least := AFillMin;
+  FFill.FixedLeast := AFixedMin;
   ArrangeBox;
   FBox.Invalidate;
 end;
@@ -417,12 +430,13 @@ end;
 
 function TAtlasDiagnosticGrid.ColumnSpan(AIndex, AWidth: Integer): TPoint;
 begin
-  Result := TAtlasGridLayout.Spans(ScaledWidths, AWidth, FFill, Scale(FFillMin), Scale(FFixedMin))[AIndex];
+  Result := Spans(AWidth)[AIndex];
 end;
 
 function TAtlasDiagnosticGrid.LeastWidth: Integer;
 begin
-  Result := TAtlasGridLayout.LeastWidth(ScaledWidths, FFill, Scale(FFillMin), Scale(FFixedMin));
+  Result := TAtlasGridLayout.LeastWidth(ScaledWidths(FColumns, CurrentPPI), FFill.Column, Scale(FFill.Least),
+    Scale(FFill.FixedLeast));
 end;
 
 procedure TAtlasDiagnosticGrid.RevealRow(AIndex: Integer);
@@ -431,22 +445,6 @@ begin
   if (FSelected >= 0) and HandleAllocated then
   begin
     VertScrollBar.Position := TAtlasGridLayout.ScrollTo(FSelected, RowHeight, VertScrollBar.Position, ClientHeight);
-  end;
-end;
-
-function TAtlasDiagnosticGrid.ColumnAt(AX: Integer): Integer;
-var
-  mColumn: Integer;
-  mSpan: TPoint;
-begin
-  Result := -1;
-  for mColumn := 0 to High(FColumns) do
-  begin
-    mSpan := ColumnSpan(mColumn, FBox.Width);
-    if (AX >= mSpan.X) and (AX < mSpan.Y) then
-    begin
-      Result := mColumn;
-    end;
   end;
 end;
 

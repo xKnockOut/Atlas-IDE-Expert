@@ -25,6 +25,8 @@ type
     [Test]
     procedure NoColumnsNoSpans;
     [Test]
+    procedure ColumnUnderTheMouse;
+    [Test]
     procedure LeastWidthHoldsAllMinimumWidths;
     [Test]
     procedure BoxFillsTheWidthBesideTheScrollBar;
@@ -140,6 +142,20 @@ end;
 procedure TAtlasGridLayoutTests.NoColumnsNoSpans;
 begin
   Assert.AreEqual(0, Integer(Length(TAtlasGridLayout.Spans(nil, 300, 0, 50, 40))));
+end;
+
+procedure TAtlasGridLayoutTests.ColumnUnderTheMouse;
+var
+  mSpans: TArray<TPoint>;
+begin
+  mSpans := TAtlasGridLayout.Spans(TArray<Integer>.Create(0, 100, 50), 500, 160, 40);
+  Assert.AreEqual(0, TAtlasGridLayout.ColumnAt(mSpans, 0));
+  Assert.AreEqual(0, TAtlasGridLayout.ColumnAt(mSpans, 349));
+  Assert.AreEqual(1, TAtlasGridLayout.ColumnAt(mSpans, 350), 'die linke Kante gehört zur Spalte');
+  Assert.AreEqual(2, TAtlasGridLayout.ColumnAt(mSpans, 499));
+  Assert.AreEqual(-1, TAtlasGridLayout.ColumnAt(mSpans, 500));
+  Assert.AreEqual(-1, TAtlasGridLayout.ColumnAt(mSpans, -1));
+  Assert.AreEqual(-1, TAtlasGridLayout.ColumnAt(nil, 0));
 end;
 
 procedure TAtlasGridLayoutTests.LeastWidthHoldsAllMinimumWidths;

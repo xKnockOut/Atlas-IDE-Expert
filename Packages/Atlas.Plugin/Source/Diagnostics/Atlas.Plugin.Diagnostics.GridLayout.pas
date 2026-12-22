@@ -29,6 +29,8 @@ type
     /// <summary>Wie oben mit der ersten Spalte als Restspalte.</summary>
     class function Spans(const AWidths: TArray<Integer>; AWidth, AFirstMin, AFixedMin: Integer): TArray<TPoint>;
       overload; static;
+    /// <summary>Spalte mit den Kanten ASpans (Spans) an der Stelle AX; -1 daneben.</summary>
+    class function ColumnAt(const ASpans: TArray<TPoint>; AX: Integer): Integer; static;
     /// <summary>Kleinste Breite, in der jede Spalte ihre Mindestbreite hat; darunter ragen die Spalten über den Rand.
     /// </summary>
     class function LeastWidth(const AWidths: TArray<Integer>; AFill, AFillMin, AFixedMin: Integer): Integer; static;
@@ -120,6 +122,20 @@ class function TAtlasGridLayout.Spans(const AWidths: TArray<Integer>; AWidth, AF
   AFixedMin: Integer): TArray<TPoint>;
 begin
   Result := Spans(AWidths, AWidth, 0, AFirstMin, AFixedMin);
+end;
+
+class function TAtlasGridLayout.ColumnAt(const ASpans: TArray<TPoint>; AX: Integer): Integer;
+var
+  mColumn: Integer;
+begin
+  Result := -1;
+  for mColumn := 0 to High(ASpans) do
+  begin
+    if (AX >= ASpans[mColumn].X) and (AX < ASpans[mColumn].Y) then
+    begin
+      Result := mColumn;
+    end;
+  end;
 end;
 
 class function TAtlasGridLayout.LeastWidth(const AWidths: TArray<Integer>; AFill, AFillMin,

@@ -53,18 +53,15 @@ type
     FBackground: TAtlasTablePage;
     FHangs: TAtlasTablePage;
     FAnalyze: TButton;
-    FCompletionPage: TPanel;
     FCompletion: TAtlasTimingFrame;
     FStability: TAtlasStabilityPage;
+    /// <summary>Flächen der Reiter.</summary>
+    FPages: array[TAtlasDiagnosticPage] of TPanel;
     FPluginOn: Boolean;
-    /// <summary>Fläche des Reiters APage.</summary>
-    function Page(APage: TAtlasDiagnosticPage): TPanel;
-    /// <summary>Neue Beschriftung, ausgerichtet nach AAlign.</summary>
-    function NewLabel(AAlign: TAlign): TLabel;
     /// <summary>ALabel ausgerichtet in den Frame setzen.</summary>
     function PlaceLabel(ALabel: TLabel; AAlign: TAlign): TLabel;
-    /// <summary>Setzt die Seite APage in den Frame, zunächst verborgen.</summary>
-    procedure Place(APage: TPanel);
+    /// <summary>Setzt die Fläche APanel des Reiters APage in den Frame, zunächst verborgen.</summary>
+    procedure Place(APage: TAtlasDiagnosticPage; APanel: TPanel);
     /// <summary>Reiter gewechselt: zeigt die passende Seite.</summary>
     procedure TabsChange(Sender: TObject);
     /// <summary>Zeigt die Seite des aktiven Reiters und die Leiste nur bei den Reitern des Plugins.</summary>
@@ -133,6 +130,8 @@ const
 { TAtlasDiagnosticsFrame }
 
 constructor TAtlasDiagnosticsFrame.Create(AOwner: TComponent);
+var
+  mCompletionPage: TPanel;
 begin
   inherited Create(AOwner);
   // Der Name aus der DFM stört, wenn mehrere Frames denselben Besitzer haben.
@@ -145,63 +144,38 @@ begin
   FBar.Parent := Self;
   FBar.Align := alTop;
   FBar.Top := FTabs.Height;
-  FFooter := NewLabel(alBottom);
+  FFooter := PlaceLabel(TLabel.Create(Self), alBottom);
   TAtlasUiTheme.UseFontColor(FFooter, clGrayText);
   FOffNote := PlaceLabel(TAtlasWrapLabel.Create(Self), alTop);
   FOffNote.Caption := TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.DiagPluginOff);
   FMain := TAtlasMainThreadPage.Create(Self);
-  Place(FMain);
+  Place(TAtlasDiagnosticPage.MainThread, FMain);
   FModules := TAtlasModulePage.Create(Self);
-  Place(FModules);
+  Place(TAtlasDiagnosticPage.Modules, FModules);
   FServer := TAtlasTablePage.CreatePage(Self, False);
   FServer.Grid.SetColumns(TAtlasPluginGridRows.RequestColumns);
-  Place(FServer);
+  Place(TAtlasDiagnosticPage.Server, FServer);
   FBackground := TAtlasTablePage.CreatePage(Self, True);
   FBackground.Grid.SetColumns(TAtlasPluginGridRows.SourceColumns);
-  Place(FBackground);
+  Place(TAtlasDiagnosticPage.Background, FBackground);
   FHangs := TAtlasTablePage.CreatePage(Self, True);
   FHangs.Grid.SetColumns(TAtlasPluginGridRows.HangColumns);
   FAnalyze := FHangs.AddFooterButton(TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.HangEvalButton),
     cAnalyzeButtonWidth);
   FAnalyze.Hint := TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.HangEvalHint);
   FAnalyze.ShowHint := True;
-  Place(FHangs);
-  FCompletionPage := TPanel.Create(Self);
-  FCompletionPage.BevelOuter := bvNone;
-  FCompletionPage.ParentBackground := True;
-  Place(FCompletionPage);
+  Place(TAtlasDiagnosticPage.Hangs, FHangs);
+  mCompletionPage := TPanel.Create(Self);
+  mCompletionPage.BevelOuter := bvNone;
+  mCompletionPage.ParentBackground := True;
+  Place(TAtlasDiagnosticPage.Completion, mCompletionPage);
   FCompletion := TAtlasTimingFrame.Create(Self);
-  FCompletion.Parent := FCompletionPage;
+  FCompletion.Parent := mCompletionPage;
   FCompletion.Align := alClient;
   FStability := TAtlasStabilityPage.Create(Self);
-  Place(FStability);
+  Place(TAtlasDiagnosticPage.Stability, FStability);
   SetSnapshot(Default(TAtlasPluginSnapshot), 0);
   ShowPages;
-end;
-
-function TAtlasDiagnosticsFrame.Page(APage: TAtlasDiagnosticPage): TPanel;
-begin
-  case APage of
-    TAtlasDiagnosticPage.MainThread:
-      Result := FMain;
-    TAtlasDiagnosticPage.Modules:
-      Result := FModules;
-    TAtlasDiagnosticPage.Server:
-      Result := FServer;
-    TAtlasDiagnosticPage.Background:
-      Result := FBackground;
-    TAtlasDiagnosticPage.Hangs:
-      Result := FHangs;
-    TAtlasDiagnosticPage.Stability:
-      Result := FStability;
-  else
-    Result := FCompletionPage;
-  end;
-end;
-
-function TAtlasDiagnosticsFrame.NewLabel(AAlign: TAlign): TLabel;
-begin
-  Result := PlaceLabel(TLabel.Create(Self), AAlign);
 end;
 
 function TAtlasDiagnosticsFrame.PlaceLabel(ALabel: TLabel; AAlign: TAlign): TLabel;
@@ -213,11 +187,12 @@ begin
   Result.ShowAccelChar := False;
 end;
 
-procedure TAtlasDiagnosticsFrame.Place(APage: TPanel);
+procedure TAtlasDiagnosticsFrame.Place(APage: TAtlasDiagnosticPage; APanel: TPanel);
 begin
-  APage.Parent := Self;
-  APage.Align := alClient;
-  APage.Visible := False;
+  FPages[APage] := APanel;
+  APanel.Parent := Self;
+  APanel.Align := alClient;
+  APanel.Visible := False;
 end;
 
 procedure TAtlasDiagnosticsFrame.TabsChange(Sender: TObject);
@@ -239,7 +214,7 @@ begin
   FOffNote.Visible := mPluginPage and not FPluginOn;
   for mPage := Low(TAtlasDiagnosticPage) to High(TAtlasDiagnosticPage) do
   begin
-    Page(mPage).Visible := (mPage = FTabs.Active) and (FPluginOn or not mPluginPage);
+    FPages[mPage].Visible := (mPage = FTabs.Active) and (FPluginOn or not mPluginPage);
   end;
   FStability.SetActive(FTabs.Active = TAtlasDiagnosticPage.Stability);
 end;
