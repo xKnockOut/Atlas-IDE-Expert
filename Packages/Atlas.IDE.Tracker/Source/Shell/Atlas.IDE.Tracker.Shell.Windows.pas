@@ -9,13 +9,15 @@ unit Atlas.IDE.Tracker.Shell.Windows;
 interface
 
 uses
+  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Tracker.Issues.Views;
 
 type
   TAtlasTrackerShellWindows = class
   public
-    /// <summary>Fenster, Dialoge und Dienste für TAtlasTrackerViews.Use.</summary>
-    class function Windows: TAtlasTrackerWindows; static;
+    /// <summary>Fenster, Dialoge und Dienste für TAtlasTrackerViews.Use; Anfragen an den Server laufen über AScope.
+    /// </summary>
+    class function Windows(const AScope: IAtlasModuleScope): TAtlasTrackerWindows; static;
   end;
 
 implementation
@@ -27,6 +29,7 @@ uses
   Atlas.IDE.Base.Foundation.MouseHistory,
   Atlas.ToolsApi.Debugger.Services,
   Atlas.IDE.Base.Core.MouseHistory,
+  Atlas.IDE.Base.Platform.Files.DirtyExport,
   Atlas.IDE.Tracker.Issues.Contract.CommentRules,
   Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.IDE.Tracker.Issues.Hosting.BoardWindow,
@@ -39,10 +42,12 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs,
   Atlas.IDE.Tracker.Issues.Hosting.AttachDialog,
   Atlas.IDE.Tracker.Issues.Hosting.DesignerImage,
+  Atlas.IDE.Tracker.Issues.Hosting.FinishDialog,
   Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssuePlace,
   Atlas.IDE.Tracker.Issues.Hosting.IssueWindow,
+  Atlas.IDE.Tracker.Shell.IssueServices,
   Atlas.IDE.Tracker.Shell.Services;
 
 /// <summary>Maustasten Zurück/Vor über dem Fenster „Atlas-Issue“ (#1889) über Base.</summary>
@@ -86,7 +91,7 @@ end;
 
 { TAtlasTrackerShellWindows }
 
-class function TAtlasTrackerShellWindows.Windows: TAtlasTrackerWindows;
+class function TAtlasTrackerShellWindows.Windows(const AScope: IAtlasModuleScope): TAtlasTrackerWindows;
 var
   mCommentRules: IAtlasCommentRules;
 begin
@@ -101,10 +106,17 @@ begin
   Result.Links := TAtlasLinkDialogs.Create;
   Result.Attach := TAtlasAttachDialogs.Create(DebugReports(), TAtlasIdeDesignerImage.Capture);
   Result.Review := TAtlasReviewDialogs.Create(mCommentRules);
+  Result.Finish := TAtlasFinishDialogs.Create;
   Result.NewIssue := TAtlasNewIssueDialogs.Create;
   Result.NewIssueEditor := TAtlasNewIssueEditor.Create;
   Result.Issue := TAtlasIssueWindowView.Create(IssueMouse);
   Result.Services := TAtlasTrackerShellServices.Services;
+  Result.Services.ServerRequest := TAtlasTrackerIssueServices.Requester(AScope);
+  Result.Services.UnsavedFiles :=
+    function: TArray<string>
+    begin
+      Result := TAtlasDirtyExport.ModifiedFiles;
+    end;
   Result.Notice := TAtlasNoticeView.Create;
 end;
 

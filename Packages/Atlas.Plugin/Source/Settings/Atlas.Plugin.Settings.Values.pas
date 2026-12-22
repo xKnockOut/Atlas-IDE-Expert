@@ -195,6 +195,9 @@ type
     cMaxIssuesTimeRounding = Atlas.Plugin.Settings.Values.Issues.cMaxIssuesTimeRounding;
     cMinIssuesNotifyMinutes = Atlas.Plugin.Settings.Values.Issues.cMinIssuesNotifyMinutes;
     cDefaultIssuesNotifyMinutes = Atlas.Plugin.Settings.Values.Issues.cDefaultIssuesNotifyMinutes;
+    cMinIssuesFinishCheckSeconds = Atlas.Plugin.Settings.Values.Issues.cMinIssuesFinishCheckSeconds;
+    cMaxIssuesFinishCheckSeconds = Atlas.Plugin.Settings.Values.Issues.cMaxIssuesFinishCheckSeconds;
+    cDefaultIssuesFinishCheckSeconds = Atlas.Plugin.Settings.Values.Issues.cDefaultIssuesFinishCheckSeconds;
     cDefaultIssuesAiSummaryComments = Atlas.Plugin.Settings.Values.Issues.cDefaultIssuesAiSummaryComments;
     cIssuesNotifyAssigned = Atlas.Plugin.Settings.Values.Issues.cIssuesNotifyAssigned;
     cIssuesNotifyAssignedOrCreated = Atlas.Plugin.Settings.Values.Issues.cIssuesNotifyAssignedOrCreated;
@@ -3403,6 +3406,17 @@ type
     /// "without" mit --ignore-externals, "ask" fragt (Untermenü „mit Externals“/„ohne Externals“). Persönlich
     /// (Registry).</summary>
     property VcsExternalsUpdate: string read FVcs.VcsExternalsUpdate write FVcs.VcsExternalsUpdate;
+    /// <summary>Merge-Konflikte im Editor (#1892, vcs.conflicts.enabled): Farben je Fassung, Knöpfe über den
+    /// Blöcken, Zahl der Konflikte in der Statusleiste, Formulare mit Konflikt als Text. Persönlich (Registry).
+    /// </summary>
+    property VcsConflictsEnabled: Boolean read FVcs.VcsConflictsEnabled write FVcs.VcsConflictsEnabled;
+    /// <summary>Build anhalten, solange im Projekt Merge-Konflikte stehen (#1892, vcs.conflicts.blockBuild); nur mit
+    /// VcsConflictsEnabled. Persönlich (Registry).</summary>
+    property VcsConflictsBlockBuild: Boolean read FVcs.VcsConflictsBlockBuild write FVcs.VcsConflictsBlockBuild;
+    /// <summary>Nach dem letzten Konflikt einer Datei (#1892, vcs.conflicts.markResolved): "ask" fragt, ob sie als
+    /// gelöst markiert werden soll, "never" tut nichts, "always" markiert ohne Frage. Persönlich (Registry).
+    /// </summary>
+    property VcsConflictsMarkResolved: string read FVcs.VcsConflictsMarkResolved write FVcs.VcsConflictsMarkResolved;
     /// <summary>Modul-Schalter vcs.enabled (#1891): Versionsverwaltung; aus = keine Arbeitskopie, kein
     /// Branch beim Beginnen, keine Zeilenhistorie. Die Einzelschalter behalten ihre Werte.</summary>
     property VcsEnabled: Boolean read FVcs.VcsEnabled write FVcs.VcsEnabled;
@@ -3506,6 +3520,17 @@ type
     /// <summary>issues.checklistTests.autoCheck: Belegte Punkte nach einem Testlauf abhaken (#2644).</summary>
     property IssuesChecklistTestsAutoCheck: Boolean read FIssueWork.IssuesChecklistTestsAutoCheck
       write FIssueWork.IssuesChecklistTestsAutoCheck;
+    /// <summary>issues.finishCheck: Prüfung vor dem Beenden eines Issues (#2053).</summary>
+    property IssuesFinishCheck: Boolean read FIssueWork.IssuesFinishCheck write FIssueWork.IssuesFinishCheck;
+    /// <summary>issues.finishCheck.tests: Ergebnisse der betroffenen Tests (#2053).</summary>
+    property IssuesFinishCheckTests: Boolean read FIssueWork.IssuesFinishCheckTests
+      write FIssueWork.IssuesFinishCheckTests;
+    /// <summary>issues.finishCheck.findings: neue Befunde in geänderten Zeilen (#2053).</summary>
+    property IssuesFinishCheckFindings: Boolean read FIssueWork.IssuesFinishCheckFindings
+      write FIssueWork.IssuesFinishCheckFindings;
+    /// <summary>issues.finishCheck.timeoutSeconds: Zeitlimit der Prüfung (#2053, 5–120).</summary>
+    property IssuesFinishCheckTimeoutSeconds: Integer read FIssueWork.IssuesFinishCheckTimeoutSeconds
+      write FIssueWork.IssuesFinishCheckTimeoutSeconds;
     /// <summary>Fortschritt der Checkliste des aktuellen Issues im Statusfeld (#1273, issues.checklistStatus); aus =
     /// keine Zeile.</summary>
     property IssuesChecklistStatus: Boolean read FIssueWork.IssuesChecklistStatus

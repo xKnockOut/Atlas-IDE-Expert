@@ -220,8 +220,9 @@ begin
   begin
     GTiles := GTiles + [TAtlasTrackerAdapters.ProvideReview(AScope, GIssues.Services.Tracking.Review)];
   end;
-  // Tests zu den Punkten der Checkliste (#2644): Ende der Läufe, Kommen und Gehen des Moduls Tests.
-  TAtlasTrackerShellIssueTests.Start(AScope, GIssues.Services.Preview.Tests);
+  // Tests zu den Punkten der Checkliste (#2644) und Prüfung beim Beenden (#2053): Ende der Läufe, Kommen und Gehen
+  // des Moduls Tests.
+  TAtlasTrackerShellIssueTests.Start(AScope, GIssues.Services.Preview.Tests, GIssues.Services.Finish.TestsFinished);
 end;
 
 procedure StopIssues;

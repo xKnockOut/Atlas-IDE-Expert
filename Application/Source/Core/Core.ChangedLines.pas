@@ -5,8 +5,9 @@
 /// atlas/changedLines (#2405; dieselbe Basiswahl braucht „Nur neuer Code“, #2374). Wählt, wie TVcsChanges.Load
 /// aufgerufen wird:
 ///   uncommitted   Arbeitsverzeichnis gegen den letzten Stand (Git: HEAD, SVN: BASE), neue Dateien eingeschlossen
-///   branch        Abzweig vom Hauptzweig (Git: Merge-Base mit main); SVN kennt keinen, dort gilt uncommitted und die
-///                 Antwort sagt es (Substituted)
+///   branch        Abzweig vom Zweig Ref der Anfrage, sonst vom Hauptzweig (Git: Merge-Base mit Ref bzw. main); SVN
+///                 kennt keinen, dort gilt uncommitted und die Antwort sagt es (Substituted). Ist der Abzweig der
+///                 letzte übertragene Stand selbst (Hauptzweig ausgecheckt, Zweig gemergt), sagt sie AtHead
 ///   days          Stand vor N Tagen (TVcsChanges.RefBefore), N von 1 bis 365
 /// Bei branch und days zählt Nicht-Übertragenes mit, solange die Anfrage es nicht ausschließt.</remarks>
 unit Core.ChangedLines;
@@ -24,6 +25,8 @@ type
     /// <summary>Ordner in der Arbeitskopie; dort laufen git bzw. svn.</summary>
     WorkingDir: string;
     Base: TChangedBase;
+    /// <summary>Zweig, von dem bei Base = Branch abgezweigt wurde (#2053); '' = cMainBranch.</summary>
+    Ref: string;
     /// <summary>Tage bei Base = Days; außerhalb von 1 bis 365 wird begrenzt.</summary>
     Days: Integer;
     /// <summary>Nicht Übertragenes mitzählen (bei uncommitted immer).</summary>
@@ -77,8 +80,13 @@ begin
       end;
     TChangedBase.Branch:
       begin
-        Result.Ref := cMainBranch;
+        Result.Ref := AQuery.Ref;
+        if Result.Ref = '' then
+        begin
+          Result.Ref := cMainBranch;
+        end;
         AChanges.Load(Result.Ref, True, False, AQuery.IncludeUncommitted, True);
+        Result.AtHead := AChanges.BaseIsHead;
       end;
     TChangedBase.Days:
       begin

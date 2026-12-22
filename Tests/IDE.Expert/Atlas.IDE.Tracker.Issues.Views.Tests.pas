@@ -27,6 +27,9 @@ type
     procedure SilentLinksCancel;
     [Test]
     procedure SilentAttachAndReviewDoNothing;
+    /// <summary>Ohne Fenster keine Prüfung beim Beenden (#2053): Es geht weiter wie bisher.</summary>
+    [Test]
+    procedure SilentFinishHasNoDialog;
     [Test]
     procedure SilentNewIssueIsNotConfigured;
     [Test]
@@ -48,6 +51,7 @@ uses
   System.Types,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
+  Atlas.IDE.Tracker.Issues.Contract.FinishCheck,
   Atlas.IDE.Tracker.Issues.Contract.Host,
   Atlas.IDE.Tracker.Issues.Contract.Links,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
@@ -183,6 +187,11 @@ begin
   Assert.IsFalse(TAtlasTrackerViews.Attach.Ask(Default(TAtlasAttachAsk), mAnswer));
   Assert.AreEqual(0, TAtlasTrackerViews.Attach.CopyImages(nil, 4));
   Assert.IsNull(TAtlasTrackerViews.Review.Open(Default(TAtlasReviewAsk)), 'kein Dialog');
+end;
+
+procedure TAtlasTrackerViewsTests.SilentFinishHasNoDialog;
+begin
+  Assert.IsNull(TAtlasTrackerViews.Finish.Open(Default(TAtlasFinishResult), Default(TAtlasFinishDialogEvents)));
 end;
 
 procedure TAtlasTrackerViewsTests.SilentNewIssueIsNotConfigured;

@@ -110,6 +110,10 @@
       "caption": "Externals",
       "captionEn": "Externals"
     },
+    "vcs.conflicts": {
+      "caption": "Merge-Konflikte",
+      "captionEn": "Merge conflicts"
+    },
     "editor.pairs": {
       "caption": "Paarfärbung",
       "captionEn": "Pair colouring"
@@ -12782,6 +12786,44 @@
       "x-control": "Auswahl Aktualisieren",
       "x-issue": "#1292"
     },
+    "VcsConflictsEnabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "Merge-Konflikte im Editor: eigene, andere und Basis-Fassung farbig, an jedem Block die Knöpfe „Meine“, „Andere“, „Beide“ und „Vergleichen“, in der Atlas-Statusleiste die Zahl der Konflikte mit Sprung zum nächsten. Formulare mit Konflikt öffnet Atlas als Text. Aus = nichts davon; die Prüfregel merge-conflict-marker meldet Konflikte weiter.",
+      "x-key": "vcs.conflicts.enabled",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-node": "vcs.conflicts",
+      "x-control": "Kontrollkästchen Merge-Konflikte im Editor zeigen",
+      "x-issue": "#1892"
+    },
+    "VcsConflictsBlockBuild": {
+      "type": "boolean",
+      "default": true,
+      "description": "Vor dem Kompilieren (Kompilieren, Erzeugen) prüfen, ob in Units, Formularen oder im Projektquelltext noch Merge-Konflikte stehen; dann hält Atlas den Build an und nennt die Stellen im Meldungsfenster, statt den Compiler an den Marken scheitern zu lassen. Nur mit vcs.conflicts.enabled.",
+      "x-key": "vcs.conflicts.blockBuild",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-node": "vcs.conflicts",
+      "x-control": "Kontrollkästchen Build anhalten",
+      "x-issue": "#1892"
+    },
+    "VcsConflictsMarkResolved": {
+      "type": "string",
+      "enum": [
+        "ask",
+        "never",
+        "always"
+      ],
+      "default": "ask",
+      "description": "Wenn der letzte Merge-Konflikt einer Datei aufgelöst ist: ask = fragen, ob die Datei gespeichert und als gelöst markiert werden soll (git add bzw. svn resolve --accept working), never = nichts tun, always = ohne Frage.",
+      "x-key": "vcs.conflicts.markResolved",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-node": "vcs.conflicts",
+      "x-control": "Auswahl Als gelöst markieren",
+      "x-issue": "#1892"
+    },
     "VcsBranchGitBase": {
       "type": "string",
       "enum": [
@@ -13118,6 +13160,50 @@
       "x-page": "Issue-Tracker",
       "x-control": "Kontrollkästchen",
       "x-issue": "#2644"
+    },
+    "IssuesFinishCheck": {
+      "type": "boolean",
+      "default": true,
+      "description": "Vor dem Beenden eines Issues prüfen (issues.finishCheck): „Beenden“ zeigt zuerst die offenen Punkte der Checkliste, das letzte Ergebnis der betroffenen Tests und neue Atlas-Befunde in geänderten Zeilen. Der Dialog sperrt nichts: „Trotzdem beenden“ und „Ohne Prüfung beenden“ gibt es immer. Atlas startet dabei keine Tests und keinen Build. Ohne geht „Beenden“ gleich weiter.",
+      "x-key": "issues.finishCheck",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2053"
+    },
+    "IssuesFinishCheckTests": {
+      "type": "boolean",
+      "default": true,
+      "description": "Beim Beenden die letzten Ergebnisse der betroffenen Tests zeigen (issues.finishCheck.tests), mit „Jetzt laufen lassen“. Braucht das Modul Tests; ohne steht dort „nicht geprüft“.",
+      "x-key": "issues.finishCheck.tests",
+      "x-parent": "issues.finishCheck",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2053"
+    },
+    "IssuesFinishCheckFindings": {
+      "type": "boolean",
+      "default": true,
+      "description": "Beim Beenden neue Atlas-Befunde in geänderten Zeilen zeigen (issues.finishCheck.findings), verglichen mit dem Abzweig vom Zweig aus issues.branchBase; bei SVN nur mit dem letzten übertragenen Stand. Ein Klick springt zur Stelle.",
+      "x-key": "issues.finishCheck.findings",
+      "x-parent": "issues.finishCheck",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2053"
+    },
+    "IssuesFinishCheckTimeoutSeconds": {
+      "type": "integer",
+      "default": 20,
+      "minimum": 5,
+      "maximum": 120,
+      "description": "Sekunden, nach denen die Prüfung beim Beenden endet (issues.finishCheck.timeoutSeconds); was bis dahin fehlt, steht als „nicht geprüft“ im Dialog.",
+      "x-key": "issues.finishCheck.timeoutSeconds",
+      "x-parent": "issues.finishCheck",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-issue": "#2053"
     },
     "IssuesChecklistStatus": {
       "type": "boolean",

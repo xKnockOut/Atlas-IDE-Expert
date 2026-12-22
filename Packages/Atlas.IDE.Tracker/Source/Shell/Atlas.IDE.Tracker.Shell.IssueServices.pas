@@ -10,6 +10,7 @@ unit Atlas.IDE.Tracker.Shell.IssueServices;
 interface
 
 uses
+  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Tracker.Issues.Contract.Services;
 
 type
@@ -17,6 +18,9 @@ type
   public
     /// <summary>Felder für „Prüfen“ und „Issue anlegen“ in AServices setzen.</summary>
     class procedure AddTo(var AServices: TAtlasTrackerServices); static;
+    /// <summary>Abbrechbare Anfrage an den laufenden Server (startet keinen) über AScope; die Antwort kommt nur,
+    /// solange das Modul angemeldet ist (#2053).</summary>
+    class function Requester(const AScope: IAtlasModuleScope): TAtlasTrackerRequest; static;
   end;
 
 implementation
@@ -24,6 +28,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Commands.Contract,
+  Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry,
@@ -91,6 +96,18 @@ begin
       Result := TAtlasIdeFiles.ActiveProjectFile;
     end;
   AServices.TeamTemplateFields := TeamTemplateFields;
+end;
+
+class function TAtlasTrackerIssueServices.Requester(const AScope: IAtlasModuleScope): TAtlasTrackerRequest;
+begin
+  // Eigene Routine: Die anonyme Methode hält nur den Scope.
+  Result :=
+    function(const AMethod, AParamsJson: string; ATimeoutMs: Cardinal; const ACancelled: TFunc<Boolean>;
+      const ADone: TProc<string>): Boolean
+    begin
+      Result := TAtlasIdeHost.RunRequestAsync(AScope, TAtlasFeature.Tracker,
+        TAtlasServerRequest.Create(AMethod, AParamsJson, ATimeoutMs, ACancelled), ADone);
+    end;
 end;
 
 end.

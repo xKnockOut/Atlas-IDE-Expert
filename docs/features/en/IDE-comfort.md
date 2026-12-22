@@ -129,6 +129,18 @@ Back to the [README](../../../README.md)
     - paths, user and computer names: anonymize with the rules of the error reports, library paths of Delphi stay
     - GitHub form: empty required fields appear in the hints, their captions in the warning color
     - "Create" is always possible, Ctrl+Z undoes what a button changed
+- "End" first checks whether the issue is done (`issues.finishCheck`), in the window "End #1926":
+  - **Checklist:** done and total, open items in their own words
+  - **Affected tests** of the changed units with their last result (`issues.finishCheck.tests`); "Run now" runs exactly these, with several test projects those of the next one per click
+    - results from before the last change do not count as passed, not even if an old test program ran afterwards without a build (`tests.buildFirst` off); tests with `[Ignore]` do not count at all
+    - the window names changed units that belong to no open project; no tests are known for them
+  - **Findings in changed lines** against the branch point, a double click jumps to the place (`issues.finishCheck.findings`)
+  - compared with `issues.branchBase`, or with the main branch of the project if it is not set, otherwise with main or master; if new branches start from the state on the server (`vcs.branch.git.base`), that one comes first
+  - with SVN and on a branch without commits of its own only uncommitted changes count, which the window says
+  - the window names unsaved source files of the working copy; tests and findings then do not count as checked
+  - the state at the time of opening is checked; after changing more files, open the window again
+  - the check runs in the background and the IDE stays usable; whatever is missing after `issues.finishCheck.timeoutSeconds` (20 s) is shown as "not checked"
+  - "End" when everything checked is green, otherwise "End anyway"; "End without check" is offered as long as something is missing or red
 - With `issues.syncState`:
   - "Start" sets state, assignee and a comment in the tracker
   - "Finish" opens a dialog with target state, comment ({branch}, {commits}, {pr}) and hand-over
@@ -312,6 +324,20 @@ Git options for creating branches (`vcs.branch.git.*`, group *Git* on the page a
 - Pull gets a submenu "with/without externals"
 
 Settings: `vcs.externals.show`, `vcs.externals.update` (with, without, ask)
+
+### Resolving merge conflicts (#1892)
+
+If a file contains conflict blocks from Git or SVN (two-way or three-way), the editor colors them: your own version green, the other one blue, base and markers gray, matching the light or dark theme.
+
+- After the first marker of each block there are the buttons **Mine**, **Theirs**, **Both** and **Compare**. Each choice is one undo step.
+- *Compare* shows both versions side by side, with the base in between for three-way markers; you can take a version there as well.
+- The Atlas status bar shows “2 conflicts” for all files of the project group that are in conflict according to `git status` or `svn status`. A click jumps to the next block, in turn through all files, a right-click shows the list of files. Project files (`.dproj`, `.groupproj`) count as well, but the jump skips them: the IDE does not show them as text, the list names the line.
+- Command palette: “Next merge conflict” (`Atlas.NextConflict`) and “Merge conflicts …” (`Atlas.MergeConflicts`); both can be assigned to a key.
+- After the last block of a file Atlas asks whether to save it and mark it as resolved (`git add` or `svn resolve --accept working`; SVN removes `.mine` and `.rNNN` in doing so). `vcs.conflicts.markResolved`: ask, never, always.
+- When the IDE opens a unit whose form (`.dfm`, `.fmx`) still contains markers, Atlas shows the form as text at the first block, with the same colors and buttons. Afterwards the designer loads it again (Alt+F12).
+- Compile and build stop as long as units, forms or the project source contain complete blocks; the message window lists each place with a jump (`vcs.conflicts.blockBuild`).
+
+Settings (page *Version control*): `vcs.conflicts.enabled`, `vcs.conflicts.blockBuild`, `vcs.conflicts.markResolved`. Switched off, or without the version control module, the rule `merge-conflict-marker` and its quick fixes stay active.
 
 ### Change marks
 

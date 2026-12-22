@@ -56,6 +56,8 @@ contains
   Atlas.Text.Lines in '..\Atlas.Text\Source\Lines\Atlas.Text.Lines.pas',
   Atlas.Text.Lines.Contract in '..\Atlas.Text\Source\Lines\Atlas.Text.Lines.Contract.pas',
   Atlas.Text.Chars in '..\Atlas.Text\Source\Chars\Atlas.Text.Chars.pas',
+  Atlas.Text.ConflictMarkers in '..\Atlas.Text\Source\ConflictMarkers\Atlas.Text.ConflictMarkers.pas',
+  Atlas.Text.ConflictMarkers.Contract in '..\Atlas.Text\Source\ConflictMarkers\Atlas.Text.ConflictMarkers.Contract.pas',
   Atlas.Text.Arrays in '..\Atlas.Text\Source\Arrays\Atlas.Text.Arrays.pas',
   Atlas.Text.Timestamps in '..\Atlas.Text\Source\Timestamps\Atlas.Text.Timestamps.pas',
   Atlas.Text.Encoding in '..\Atlas.Text\Source\Encoding\Atlas.Text.Encoding.pas',

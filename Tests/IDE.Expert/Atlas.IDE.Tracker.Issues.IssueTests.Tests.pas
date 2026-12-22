@@ -89,6 +89,12 @@ type
     /// <inheritdoc/>
     function RanLast(const ANames: TArray<string>): TArray<Boolean>;
     /// <inheritdoc/>
+    function BuiltSince(const ANames: TArray<string>; ASinceUtc: TDateTime): TArray<Boolean>;
+    /// <inheritdoc/>
+    function MethodsOf(const ANames: TArray<string>): TArray<string>;
+    /// <inheritdoc/>
+    function AllMethods: TArray<string>;
+    /// <inheritdoc/>
     function AtCursor(out AFullName: string): Boolean;
     /// <inheritdoc/>
     function Pick(const ACaption: string; var ANames: TArray<string>): Boolean;
@@ -96,6 +102,8 @@ type
     function GoToTest(const AFullName: string): Boolean;
     /// <inheritdoc/>
     function RunTest(const AFullName: string; out AReason: string): Boolean;
+    /// <inheritdoc/>
+    function RunTests(const AFileName: string; const ANames: TArray<string>; out AReason: string): Boolean;
   end;
 
   /// <summary>Gefälschter Inhalt des Fensters „Atlas-Issue“: merkt Marken und Hinweise, der Rest ist leer.</summary>
@@ -177,6 +185,22 @@ type
 
 { TFakeCatalog }
 
+function TFakeCatalog.BuiltSince(const ANames: TArray<string>; ASinceUtc: TDateTime): TArray<Boolean>;
+begin
+  // Verknüpfungen fragen nicht nach dem Alter der Ergebnisse.
+  Result := nil;
+end;
+
+function TFakeCatalog.MethodsOf(const ANames: TArray<string>): TArray<string>;
+begin
+  Result := ANames;
+end;
+
+function TFakeCatalog.AllMethods: TArray<string>;
+begin
+  Result := nil;
+end;
+
 function TFakeCatalog.StatesOf(const ANames: TArray<string>): TArray<TAtlasNamedTestState>;
 var
   mIndex: Integer;
@@ -220,6 +244,14 @@ end;
 function TFakeCatalog.RunTest(const AFullName: string; out AReason: string): Boolean;
 begin
   AReason := 'Läuft schon.';
+  Result := False;
+end;
+
+function TFakeCatalog.RunTests(const AFileName: string; const ANames: TArray<string>;
+  out AReason: string): Boolean;
+begin
+  // Verknüpfungen führen nur einzelne Tests aus.
+  AReason := '';
   Result := False;
 end;
 

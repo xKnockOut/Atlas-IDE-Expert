@@ -1,12 +1,13 @@
 ﻿/// <summary>Befehle und Menüeinträge des Moduls Versionsverwaltung: „Branch anlegen …“, „Branches anzeigen“ und
-/// „Arbeitskopien“ für das aktive Projekt.</summary>
+/// „Arbeitskopien“ für das aktive Projekt, Sprung und Liste zu Merge-Konflikten.</summary>
 /// <remarks>
 /// Befehle des Moduls Versionsverwaltung (#1905): „Branch anlegen …“ (#1288,
 /// Atlas.CreateBranch, immer mit Dialog), „Branches anzeigen“ (#2586, Atlas.Branches, sichtbar mit
 /// vcs.branches.show; auch im Atlas-Menü und unter Ansicht › Atlas) und „Arbeitskopien“ (#1292, Atlas.WorkingCopies,
-/// sichtbar mit vcs.externals.show) für die Arbeitskopie des aktiven Projekts. Base fragt die Befehle bei jedem
-/// Öffnen der Palette bzw. des Menüs (IAtlasCommandSource, IAtlasMenuSource); nach dem Abmelden des Moduls erreicht
-/// sie nichts mehr (Regel 3).</remarks>
+/// sichtbar mit vcs.externals.show) für die Arbeitskopie des aktiven Projekts, dazu „Nächster Merge-Konflikt“
+/// (Atlas.NextConflict) und „Merge-Konflikte …“ (Atlas.MergeConflicts, #1892), sichtbar mit vcs.conflicts.enabled.
+/// Base fragt die Befehle bei jedem Öffnen der Palette bzw. des Menüs (IAtlasCommandSource, IAtlasMenuSource); nach
+/// dem Abmelden des Moduls erreicht sie nichts mehr (Regel 3).</remarks>
 unit Atlas.IDE.VersionControl.Shell.Commands;
 
 interface
@@ -21,6 +22,10 @@ type
     cCreateBranch = 'Atlas.CreateBranch';
     cWorkingCopies = 'Atlas.WorkingCopies';
     cBranches = 'Atlas.Branches';
+    /// <summary>Kennung des Befehls „Nächster Merge-Konflikt“.</summary>
+    cNextConflict = 'Atlas.NextConflict';
+    /// <summary>Kennung des Befehls „Merge-Konflikte …“.</summary>
+    cMergeConflicts = 'Atlas.MergeConflicts';
   public
     /// <inheritdoc/>
     function Commands: TArray<TAtlasModuleCommand>;
@@ -37,6 +42,7 @@ uses
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts,
+  Atlas.IDE.VersionControl.Conflicts.Hosting.Markers,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.Base.Core.VersionControl,
@@ -118,6 +124,24 @@ begin
   Result := TAtlasIdeSettings.Current.VcsExternalsShow;
 end;
 
+/// <summary>Zum nächsten Konfliktblock.</summary>
+procedure GoToNextConflict;
+begin
+  TAtlasIdeConflicts.GoToNext;
+end;
+
+/// <summary>Liste der Dateien mit Konflikt zeigen.</summary>
+procedure ShowConflicts;
+begin
+  TAtlasIdeConflicts.ShowList;
+end;
+
+/// <summary>Sind die Befehle zu Merge-Konflikten sichtbar?</summary>
+function ConflictsVisible: Boolean;
+begin
+  Result := TAtlasIdeConflicts.Enabled;
+end;
+
 function Command(const AId: string; ACaption: TAtlasVcsShellTextId; const ARun: TProc;
   const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
 begin
@@ -136,7 +160,9 @@ begin
     Command(cCreateBranch, TAtlasVcsShellTextId.VcsBranchCommand, Guarded(CreateBranch), nil),
     Command(cWorkingCopies, TAtlasVcsShellTextId.VcsWorkingCopiesCommand, Guarded(ShowWorkingCopies),
       WorkingCopiesVisible),
-    Command(cBranches, TAtlasVcsShellTextId.VcsBranchesCommand, Guarded(ShowBranches), BranchesVisible)];
+    Command(cBranches, TAtlasVcsShellTextId.VcsBranchesCommand, Guarded(ShowBranches), BranchesVisible),
+    Command(cNextConflict, TAtlasVcsShellTextId.VcsNextConflictCommand, Guarded(GoToNextConflict), ConflictsVisible),
+    Command(cMergeConflicts, TAtlasVcsShellTextId.VcsConflictFilesCommand, Guarded(ShowConflicts), ConflictsVisible)];
 end;
 
 function TAtlasVcsCommands.MenuEntries: TArray<TAtlasMenuEntry>;

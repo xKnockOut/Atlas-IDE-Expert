@@ -38,6 +38,8 @@ type
     Log: TAtlasTestLogRun;
     Units: TArray<TTestRunUnit>;
     FinishedAtUtc: TDateTime;
+    /// <summary>Stand des Codes im Testprogramm (UTC, #2053).</summary>
+    BuiltAtUtc: TDateTime;
     Flaky: TAtlasTestFlakyCount;
   end;
 
@@ -170,6 +172,7 @@ begin
   Result.Platform := AParts.Platform;
   Result.Filter := Copy(AParts.Filter);
   Result.FinishedAtUtc := AParts.FinishedAtUtc;
+  Result.BuiltAtUtc := AParts.BuiltAtUtc;
   Result.DurationMs := AParts.Run.DurationMs;
   Result.Units := Copy(AParts.Units);
   for mTest in AParts.Run.Cases do

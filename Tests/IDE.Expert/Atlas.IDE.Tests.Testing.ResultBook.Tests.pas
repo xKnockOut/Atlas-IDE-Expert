@@ -24,6 +24,9 @@ type
     procedure MergeKeepsResultsOfEarlierRuns;
     [Test]
     procedure MergeReplacesResultOfSameTest;
+    /// <summary>Zu jedem Ergebnis gehört der Beginn seines Laufs; ohne Ergebnis 0 (#2053).</summary>
+    [Test]
+    procedure ResultKnowsTheCodeOfItsRun;
     [Test]
     procedure TallyCountsMergedResults;
     [Test]
@@ -65,6 +68,8 @@ const
   cOther = 'C:\Proj\Other.dproj';
   cUnit = 'Kunden.Tests';
   cFixture = 'TKundenTests';
+  /// <summary>Beginn eines Laufs.</summary>
+  cRun = 46000.5;
 
 function CaseOf(const AMethod: string; AOutcome: TTestOutcome): TTestCaseResult;
 begin
@@ -103,15 +108,24 @@ end;
 
 procedure TAtlasTestResultBookTests.MergeKeepsResultsOfEarlierRuns;
 begin
-  FBook.Merge(cProject, [CaseOf('Laedt', TTestOutcome.Passed)]);
-  FBook.Merge(cProject, [CaseOf('Speichert', TTestOutcome.Failed)]);
+  FBook.Merge(cProject, [CaseOf('Laedt', TTestOutcome.Passed)], cRun);
+  FBook.Merge(cProject, [CaseOf('Speichert', TTestOutcome.Failed)], cRun);
   Assert.AreEqual(2, Integer(Length(FBook.Cases)));
+end;
+
+procedure TAtlasTestResultBookTests.ResultKnowsTheCodeOfItsRun;
+begin
+  FBook.Merge(cProject, [CaseOf('Laedt', TTestOutcome.Passed), CaseOf('Speichert', TTestOutcome.Passed)], cRun);
+  FBook.Merge(cProject, [CaseOf('Laedt', TTestOutcome.Passed)], cRun + 1);
+  Assert.AreEqual(cRun + 1, Double(FBook.BuiltUtc(CaseOf('Laedt', TTestOutcome.Passed))), 0.0001);
+  Assert.AreEqual(cRun, Double(FBook.BuiltUtc(CaseOf('Speichert', TTestOutcome.Passed))), 0.0001, 'nicht dabei');
+  Assert.AreEqual(0.0, Double(FBook.BuiltUtc(CaseOf('Fremd', TTestOutcome.Passed))), 0.0001);
 end;
 
 procedure TAtlasTestResultBookTests.MergeReplacesResultOfSameTest;
 begin
-  FBook.Merge(cProject, [CaseOf('Laedt', TTestOutcome.Failed)]);
-  FBook.Merge(cProject, [CaseOf('Laedt', TTestOutcome.Passed)]);
+  FBook.Merge(cProject, [CaseOf('Laedt', TTestOutcome.Failed)], cRun);
+  FBook.Merge(cProject, [CaseOf('Laedt', TTestOutcome.Passed)], cRun);
   Assert.AreEqual(1, Integer(Length(FBook.Cases)));
   Assert.AreEqual(Ord(TTestOutcome.Passed), Ord(FBook.Cases[0].Outcome));
 end;
@@ -120,7 +134,7 @@ procedure TAtlasTestResultBookTests.TallyCountsMergedResults;
 var
   mTally: TAtlasTestTally;
 begin
-  FBook.Merge(cProject, [CaseOf('Laedt', TTestOutcome.Passed), CaseOf('Speichert', TTestOutcome.Failed)]);
+  FBook.Merge(cProject, [CaseOf('Laedt', TTestOutcome.Passed), CaseOf('Speichert', TTestOutcome.Failed)], cRun);
   mTally := FBook.TallyOf(cUnit, cFixture, [KeyOf('Laedt'), KeyOf('Speichert'), KeyOf('Loescht')], nil);
   Assert.AreEqual(3, mTally.Total);
   Assert.AreEqual(2, mTally.Ran);
@@ -146,7 +160,7 @@ end;
 procedure TAtlasTestResultBookTests.ResultEndsHang;
 begin
   FBook.NoteHung(cProject, nil, HungOf('Laedt'));
-  FBook.Merge(cProject, [CaseOf('Laedt', TTestOutcome.Passed)]);
+  FBook.Merge(cProject, [CaseOf('Laedt', TTestOutcome.Passed)], cRun);
   Assert.AreEqual(0, Integer(Length(FBook.HungOf(cProject))));
 end;
 
@@ -154,7 +168,7 @@ procedure TAtlasTestResultBookTests.RunWithoutHungTestKeepsHang;
 begin
   // Der Rest-Lauf (#2397) lässt den Hänger aus: Ohne sein Ergebnis hängt er weiter.
   FBook.NoteHung(cProject, nil, HungOf('Laedt'));
-  FBook.Merge(cProject, [CaseOf('Speichert', TTestOutcome.Passed)]);
+  FBook.Merge(cProject, [CaseOf('Speichert', TTestOutcome.Passed)], cRun);
   Assert.AreEqual(1, Integer(Length(FBook.HungOf(cProject))));
 end;
 
@@ -174,7 +188,7 @@ procedure TAtlasTestResultBookTests.HangsOfProjectsAreSeparate;
 begin
   FBook.NoteHung(cProject, nil, HungOf('Laedt'));
   Assert.AreEqual(0, Integer(Length(FBook.HungOf(cOther))));
-  FBook.Merge(cOther, [CaseOf('Laedt', TTestOutcome.Passed)]);
+  FBook.Merge(cOther, [CaseOf('Laedt', TTestOutcome.Passed)], cRun);
   Assert.AreEqual(1, Integer(Length(FBook.HungOf(cProject))), 'das Ergebnis eines anderen Testprojekts zählt nicht');
 end;
 

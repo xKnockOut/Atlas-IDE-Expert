@@ -1,4 +1,5 @@
-﻿unit Atlas.Plugin.Settings.StoreIo.Issues.Tests;
+﻿/// <summary>Tests der Einstellungen für Tracker, Versionsverwaltung und Willkommensseite.</summary>
+unit Atlas.Plugin.Settings.StoreIo.Issues.Tests;
 
 // Tests der Einstellungen für Tracker, Versionsverwaltung und Willkommensseite.
 
@@ -43,6 +44,9 @@ type
     procedure IssuesGitHubStateOptions;
     [Test]
     procedure IssuesGitHubPullRequestOptions;
+    /// <summary>issues.finishCheck.timeoutSeconds (#2053): Vorgabe, Grenzen, Laden und Speichern.</summary>
+    [Test]
+    procedure IssuesFinishCheckTimeout;
     [Test]
     procedure IssuesTimeOptions;
     /// <summary>Kommentar-Editor (#1278): Schalter und Textbausteine mit Vorgaben, Normalisieren und
@@ -343,6 +347,30 @@ begin
   mLoaded.Load(AStore);
   Assert.AreEqual('with', mLoaded.VcsExternalsUpdate);
 end;
+
+/// <summary>vcs.conflicts.* (#1892): Vorgaben, Speichern in der Registry und ein unbekannter Wert.</summary>
+procedure VcsConflictOptions(const ARegistry, AStore: IAtlasSettingsStore; ARouted: TAtlasRoutedSettingsStore);
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.VcsConflictsEnabled);
+  Assert.IsTrue(mSettings.VcsConflictsBlockBuild);
+  Assert.AreEqual('ask', mSettings.VcsConflictsMarkResolved);
+  mSettings.VcsConflictsEnabled := False;
+  mSettings.VcsConflictsBlockBuild := False;
+  mSettings.VcsConflictsMarkResolved := 'always';
+  mSettings.Save(AStore);
+  Assert.IsFalse(ARouted.Text.Contains('conflicts'), 'nicht in settings.json');
+  mLoaded := Default(TAtlasPluginSettings);
+  mLoaded.Load(AStore);
+  Assert.IsFalse(mLoaded.VcsConflictsEnabled);
+  Assert.IsFalse(mLoaded.VcsConflictsBlockBuild);
+  Assert.AreEqual('always', mLoaded.VcsConflictsMarkResolved);
+  ARegistry.WriteString('VcsConflictsMarkResolved', 'vielleicht');
+  mLoaded.Load(AStore);
+  Assert.AreEqual('ask', mLoaded.VcsConflictsMarkResolved);
+end;
 procedure TAtlasIssueSettingsTests.VcsSettingsGoToGlobalFile;
 var
   mRegistry, mStore: IAtlasSettingsStore;
@@ -357,6 +385,7 @@ begin
   VcsBranchSvnOptions(mRegistry, mStore, mRouted);
   VcsExternalsBranchOptions(mRegistry, mStore, mRouted);
   VcsExternalsShowOptions(mRegistry, mStore, mRouted);
+  VcsConflictOptions(mRegistry, mStore, mRouted);
 end;
 /// <summary>Meine Issues (#765): Vorgaben für Meldungen, Anhängen und die Namen des Beginnens.</summary>
 procedure AssertIssuesNotifyDefaults(const ASettings: TAtlasPluginSettings);
@@ -374,6 +403,18 @@ begin
   Assert.AreEqual(TAtlasPluginSettings.cIssuesStartRemember,
     TAtlasMyIssues.StartName(TAtlasIssueStart.Remember));
 end;
+/// <summary>Checkliste samt Tests (#2644) und Prüfung beim Beenden (#2053): Vorgaben.</summary>
+procedure AssertIssueChecklistDefaults(const ASettings: TAtlasPluginSettings);
+begin
+  Assert.IsTrue(ASettings.IssuesPreviewChecklists);
+  Assert.IsTrue(ASettings.IssuesChecklistTests, 'Tests zur Checkliste an');
+  Assert.IsFalse(ASettings.IssuesChecklistTestsAutoCheck, 'Belegte Punkte nur auf Klick');
+  Assert.IsTrue(ASettings.IssuesFinishCheck, 'Prüfung beim Beenden an');
+  Assert.IsTrue(ASettings.IssuesFinishCheckTests, 'Abschnitt Tests an');
+  Assert.IsTrue(ASettings.IssuesFinishCheckFindings, 'Abschnitt Befunde an');
+  Assert.IsTrue(ASettings.IssuesChecklistStatus);
+end;
+
 /// <summary>Meine Issues (#765): Vorgaben.</summary>
 procedure AssertIssuesDefaults(const ASettings: TAtlasPluginSettings);
 begin
@@ -409,10 +450,7 @@ begin
   Assert.IsFalse(ASettings.IssuesMentions, 'Issues zur Unit (#2139) aus');
   Assert.IsFalse(ASettings.IssuesMentionsComments);
   Assert.AreEqual('symbol', ASettings.IssuesMentionsMinimumKind);
-  Assert.IsTrue(ASettings.IssuesPreviewChecklists);
-  Assert.IsTrue(ASettings.IssuesChecklistTests, 'Tests zur Checkliste an');
-  Assert.IsFalse(ASettings.IssuesChecklistTestsAutoCheck, 'Belegte Punkte nur auf Klick');
-  Assert.IsTrue(ASettings.IssuesChecklistStatus);
+  AssertIssueChecklistDefaults(ASettings);
   Assert.IsTrue(ASettings.IssuesShareWithAssistants, 'begonnenes Issue für KI-Assistenten (#2051) an');
   Assert.IsTrue(ASettings.IssuesDebugKnownErrors, 'bekannte Fehler beim Exception-Halt (#2460) an');
   Assert.IsTrue(ASettings.IssuesStatusState, 'Zustand im Statusfeld (#2124) an');
@@ -518,6 +556,9 @@ begin
   ASettings.IssuesPreviewChecklists := False;
   ASettings.IssuesChecklistTests := False;
   ASettings.IssuesChecklistTestsAutoCheck := True;
+  ASettings.IssuesFinishCheck := False;
+  ASettings.IssuesFinishCheckTests := False;
+  ASettings.IssuesFinishCheckFindings := False;
   ASettings.IssuesChecklistStatus := False;
   ASettings.IssuesShareWithAssistants := False;
 end;
@@ -598,6 +639,9 @@ begin
   Assert.IsFalse(ALoaded.IssuesPreviewChecklists);
   Assert.IsFalse(ALoaded.IssuesChecklistTests);
   Assert.IsTrue(ALoaded.IssuesChecklistTestsAutoCheck);
+  Assert.IsFalse(ALoaded.IssuesFinishCheck);
+  Assert.IsFalse(ALoaded.IssuesFinishCheckTests);
+  Assert.IsFalse(ALoaded.IssuesFinishCheckFindings);
   Assert.IsFalse(ALoaded.IssuesChecklistStatus);
   Assert.IsFalse(ALoaded.IssuesShareWithAssistants);
 end;
@@ -865,6 +909,27 @@ begin
   Assert.AreEqual('{closes}', mLoaded.IssuesGitHubPrBody);
   Assert.IsTrue(mLoaded.IssuesGitHubPrDraft);
 end;
+procedure TAtlasIssueSettingsTests.IssuesFinishCheckTimeout;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.AreEqual(TAtlasPluginSettings.cDefaultIssuesFinishCheckSeconds, mSettings.IssuesFinishCheckTimeoutSeconds);
+  mSettings.IssuesFinishCheckTimeoutSeconds := 0;
+  mSettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMinIssuesFinishCheckSeconds, mSettings.IssuesFinishCheckTimeoutSeconds);
+  mSettings.IssuesFinishCheckTimeoutSeconds := 500;
+  mSettings.Normalize;
+  Assert.AreEqual(TAtlasPluginSettings.cMaxIssuesFinishCheckSeconds, mSettings.IssuesFinishCheckTimeoutSeconds);
+  mSettings.IssuesFinishCheckTimeoutSeconds := 45;
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.AreEqual(45, mLoaded.IssuesFinishCheckTimeoutSeconds);
+end;
+
 procedure TAtlasIssueSettingsTests.IssuesTimeOptions;
 var
   mSettings, mLoaded: TAtlasPluginSettings;

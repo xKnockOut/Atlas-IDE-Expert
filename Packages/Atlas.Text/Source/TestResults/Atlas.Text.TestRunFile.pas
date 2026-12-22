@@ -58,6 +58,9 @@ type
     FinishedAtUtc: TDateTime;
     /// <summary>Dasselbe in Ortszeit; nur Parse setzt es (ToJson schreibt UTC).</summary>
     FinishedAtLocal: TDateTime;
+    /// <summary>Stand des Codes im Testprogramm (UTC, #2053): Was danach gespeichert wurde, hat der Lauf nicht geprüft;
+    /// 0 = unbekannt.</summary>
+    BuiltAtUtc: TDateTime;
     DurationMs: Int64;
     /// <summary>Namen, auf die der Lauf beschränkt war; leer = alle Tests.</summary>
     Filter: TArray<string>;
@@ -270,6 +273,10 @@ begin
     mRoot.AddPair('configuration', ARun.Configuration);
     mRoot.AddPair('platform', ARun.Platform);
     mRoot.AddPair('finishedAt', DateToISO8601(ARun.FinishedAtUtc, True));
+    if ARun.BuiltAtUtc > 0 then
+    begin
+      mRoot.AddPair('builtAt', DateToISO8601(ARun.BuiltAtUtc, True));
+    end;
     mRoot.AddPair('durationMs', TJSONNumber.Create(ARun.DurationMs));
     mRoot.AddPair('filter', TJsonBuild.Strings(ARun.Filter));
     mRoot.AddPair('units', UnitsJson(ARun.Units));
@@ -350,6 +357,7 @@ begin
     ARun.Platform := TJsonRead.Text(mRoot, 'platform');
     ARun.FinishedAtUtc := TTextTimestamp.IsoOrZero(TJsonRead.Text(mRoot, 'finishedAt'), True);
     ARun.FinishedAtLocal := TTextTimestamp.IsoOrZero(TJsonRead.Text(mRoot, 'finishedAt'), False);
+    ARun.BuiltAtUtc := TTextTimestamp.IsoOrZero(TJsonRead.Text(mRoot, 'builtAt'), True);
     ARun.DurationMs := TJsonRead.Int64Or(mRoot, 'durationMs', 0);
     ARun.Filter := TJsonRead.Strings(mRoot, 'filter');
     ARun.Units := UnitsOf(TJsonRead.Items(mRoot, 'units'));

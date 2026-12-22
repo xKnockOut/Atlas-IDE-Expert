@@ -46,6 +46,8 @@
 /// CommitsSince = log -q --xml -r HEAD:&lt;Rev&gt; ^/&lt;Pfad&gt;@HEAD (Server; gezählt
 /// werden Einträge nach &lt;Rev&gt;), SetExternals = propset svn:externals -F
 /// &lt;Temp-Datei&gt; &lt;Ordner&gt; (nur Arbeitskopie).
+/// IAtlasVcsConflicts (#1892): MarkResolved = resolve --accept working
+/// &lt;Pfad&gt;@ (ohne Server; svn entfernt .mine und .rNNN selbst), ConflictMarker = ChangeMarker.
 /// IAtlasVcsIgnored (#2303): IgnoredPaths = status --xml --no-ignore ., davon
 /// die Einträge mit item="ignored" (ohne Server).
 /// Ohne Server: HasExternals propget svn:externals -R . (nicht leer = ja),
@@ -108,8 +110,9 @@ type
     function RunStepIn(const AStep: TAtlasVcsBranchStep; const ADir: string): TAtlasVcsOutcome;
   end;
 
-  /// <summary>Arbeitskopie, Externals und ignorierte Pfade von SVN.</summary>
-  TAtlasSvnWorkingCopyPart = class(TAtlasSvnPart, IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals, IAtlasVcsIgnored)
+  /// <summary>Arbeitskopie, Externals, Merge-Konflikte und ignorierte Pfade von SVN.</summary>
+  TAtlasSvnWorkingCopyPart = class(TAtlasSvnPart, IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals,
+    IAtlasVcsConflicts, IAtlasVcsIgnored)
   public
     { IAtlasVcsSvnWorkingCopy }
     /// <inheritdoc/>
@@ -131,6 +134,11 @@ type
     function CommitsSince(const APath, ARevision: string; out ACount: Integer): TAtlasVcsOutcome;
     /// <inheritdoc/>
     function SetExternals(const AOwner, AText: string): TAtlasVcsOutcome;
+    { IAtlasVcsConflicts }
+    /// <inheritdoc/>
+    function MarkResolved(const AFileName: string): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function ConflictMarker: string;
     { IAtlasVcsIgnored }
     /// <inheritdoc/>
     function IgnoredPaths(out APaths: TArray<string>): TAtlasVcsOutcome;
@@ -227,7 +235,7 @@ type
   end;
 
   TAtlasSvnVersionControl = class(TInterfacedObject, IAtlasVersionControl, IAtlasVcsLocalWork, IAtlasVcsIncoming,
-    IAtlasVcsUpdate, IAtlasVcsBranching, IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals,
+    IAtlasVcsUpdate, IAtlasVcsBranching, IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals, IAtlasVcsConflicts,
     IAtlasVcsLineHistory,
     IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsComparison, IAtlasVcsIgnored)
   public const
@@ -314,9 +322,9 @@ type
       overload;
     /// <inheritdoc/>
     function HookFolders(out AHooks, AGitDir: string): TAtlasVcsOutcome;
-    /// <summary>IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals und IAtlasVcsIgnored.</summary>
+    /// <summary>IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals, IAtlasVcsConflicts und IAtlasVcsIgnored.</summary>
     property WorkingCopyPart: TAtlasSvnWorkingCopyPart read FWorkingCopyPart
-      implements IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals, IAtlasVcsIgnored;
+      implements IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals, IAtlasVcsConflicts, IAtlasVcsIgnored;
     /// <summary>IAtlasVcsLineHistory, IAtlasVcsHistory und IAtlasVcsBranchOverview.</summary>
     property HistoryPart: TAtlasSvnHistoryPart read FHistoryPart implements IAtlasVcsLineHistory, IAtlasVcsHistory,
       IAtlasVcsBranchOverview;
@@ -339,6 +347,27 @@ const
   /// <summary>Ordner des Hauptbranchs und der Branches im Repository.</summary>
   cTrunk = 'trunk';
   cBranches = 'branches';
+
+/// <summary>Zeitstempel und Größe von .svn/wc.db der Arbeitskopie ARoot; leer ohne die Datei.</summary>
+function DatabaseMarker(const ARoot: string): string;
+var
+  mDatabase: string;
+  mAge: TDateTime;
+  mInfo: TSearchRec;
+begin
+  mDatabase := IncludeTrailingPathDelimiter(ARoot) + '.svn' + PathDelim + 'wc.db';
+  if not FileAge(mDatabase, mAge) then
+  begin
+    Exit('');
+  end;
+  Result := FloatToStr(mAge, TFormatSettings.Invariant);
+  if FindFirst(mDatabase, faAnyFile, mInfo) = 0 then
+  try
+    Result := Result + '|' + IntToStr(mInfo.Size);
+  finally
+    FindClose(mInfo);
+  end;
+end;
 
 /// <summary>Zeitlimit eines Schritts: lange Schritte (switch, checkout) mindestens cLongTimeoutMs (#1290).
 /// </summary>
@@ -520,23 +549,8 @@ end;
 { IAtlasVcsLocalWork: in SVN gibt es nichts davon }
 
 function TAtlasSvnVersionControl.ChangeMarker: string;
-var
-  mDatabase: string;
-  mAge: TDateTime;
-  mInfo: TSearchRec;
 begin
-  mDatabase := IncludeTrailingPathDelimiter(FRoot) + '.svn' + PathDelim + 'wc.db';
-  if not FileAge(mDatabase, mAge) then
-  begin
-    Exit('');
-  end;
-  Result := FloatToStr(mAge, TFormatSettings.Invariant);
-  if FindFirst(mDatabase, faAnyFile, mInfo) = 0 then
-  try
-    Result := Result + '|' + IntToStr(mInfo.Size);
-  finally
-    FindClose(mInfo);
-  end;
+  Result := DatabaseMarker(FRoot);
 end;
 
 function TAtlasSvnVersionControl.Branches(out ABranches: TArray<TAtlasVcsBranch>): TAtlasVcsOutcome;
@@ -1048,6 +1062,24 @@ begin
       ;
     on EOSError do
       ;
+  end;
+end;
+
+function TAtlasSvnWorkingCopyPart.ConflictMarker: string;
+begin
+  // wc.db ändert sich mit jedem update, merge, switch und resolve.
+  Result := DatabaseMarker(FRoot);
+end;
+
+function TAtlasSvnWorkingCopyPart.MarkResolved(const AFileName: string): TAtlasVcsOutcome;
+var
+  mRelative: string;
+  mOutput: TBytes;
+begin
+  Result := TAtlasVcsOutcome.Failed;
+  if VcsRelativePath(FRoot, AFileName, mRelative) then
+  begin
+    Result := Svn(['resolve', '--accept', 'working', mRelative + '@'], mOutput);
   end;
 end;
 

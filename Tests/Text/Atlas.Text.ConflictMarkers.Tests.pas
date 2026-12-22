@@ -1,4 +1,4 @@
-﻿unit Atlas.Common.Documents.ConflictMarkers.Tests;
+﻿unit Atlas.Text.ConflictMarkers.Tests;
 
 // Tests für das Erkennen und Auflösen von Merge-Konfliktblöcken (#1892).
 
@@ -31,25 +31,20 @@ type
     /// <summary>Ohne vollständigen Block bleibt der Text, wie er ist.</summary>
     [Test]
     procedure OwnVersionKeepsTextWithoutBlock;
-    /// <summary>Bereich vom Anfang der ersten bis zum Ende der letzten Marke.</summary>
+    /// <summary>Zum Auflösen fallen nur ganze Zeilen weg: die Marken und was nicht gewählt ist.</summary>
     [Test]
-    procedure RangeSpansWholeBlock;
-    /// <summary>Die Änderungen für den Editor ergeben denselben Text wie Resolve.</summary>
+    procedure RemovesWholeLinesPerChoice;
+    /// <summary>Länge der letzten Marke mit und ohne Bezeichnung.</summary>
     [Test]
-    procedure EditsMatchResolve;
-    /// <summary>Die Beschreibung nennt beide Bezeichnungen, ohne Bezeichnung die Seite.</summary>
-    [Test]
-    procedure DescribeNamesBothSides;
+    procedure MeasuresTheEndMarker;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Localization.Texts,
-  Atlas.Common.Documents.Contract,
-  Atlas.Common.Documents.TextChanges,
-  Atlas.Common.Documents.ConflictMarkers;
+  Atlas.Text.ConflictMarkers.Contract,
+  Atlas.Text.ConflictMarkers;
 
 const
   cGit = 'unit A;'#10 +
@@ -207,47 +202,36 @@ begin
   Assert.AreEqual(0, Integer(Length(mBlocks)));
 end;
 
-procedure TConflictMarkersTests.RangeSpansWholeBlock;
+/// <summary>Zeilen zum Auflösen des ersten Blocks von AText als „First-Next“, mit | getrennt.</summary>
+function Removed(const AText: string; AChoice: TConflictChoice): string;
 var
-  mRange: TTextRange;
+  mLines: TConflictLines;
+  mParts: TArray<string>;
 begin
-  mRange := TConflictMarkers.RangeOf(TConflictMarkers.Find(cGit)[0]);
-  Assert.IsTrue(mRange = TTextRange.Create(1, 0, 6, Length('>>>>>>> feature/x')));
-  mRange := TConflictMarkers.RangeOf(TConflictMarkers.Find('<<<<<<<'#10'======='#10'>>>>>>>'#10)[0]);
-  Assert.IsTrue(mRange = TTextRange.Create(0, 0, 2, Length('>>>>>>>')));
-end;
-
-procedure TConflictMarkersTests.EditsMatchResolve;
-const
-  cAtEnd = 'a'#10'<<<<<<< HEAD'#10'1'#10'||||||| base'#10'0'#10'======='#10'2'#10'>>>>>>> b';
-var
-  mText: string;
-  mChoice: TConflictChoice;
-begin
-  for mText in TArray<string>.Create(cGit, cSvn, cAtEnd) do
+  mParts := nil;
+  for mLines in TConflictMarkers.LinesToRemove(TConflictMarkers.Find(AText)[0], AChoice) do
   begin
-    for mChoice := Low(TConflictChoice) to High(TConflictChoice) do
-    begin
-      Assert.AreEqual(TConflictMarkers.Resolve(mText, 0, mChoice),
-        TTextChanges.Apply(mText, TConflictMarkers.EditsFor(TConflictMarkers.Find(mText)[0], mChoice)));
-    end;
+    mParts := mParts + [Format('%d-%d', [mLines.First, mLines.Next])];
   end;
+  Result := Joined(mParts);
 end;
 
-procedure TConflictMarkersTests.DescribeNamesBothSides;
-var
-  mLanguage: TTextLanguage;
+procedure TConflictMarkersTests.RemovesWholeLinesPerChoice;
 begin
-  mLanguage := TAtlasLocale.Language;
-  try
-    TAtlasLocale.Use(TTextLanguage.German);
-    Assert.AreEqual('Ungelöster Merge-Konflikt: "HEAD" gegen "feature/x"',
-      TConflictMarkers.Describe(TConflictMarkers.Find(cGit)[0]));
-    Assert.AreEqual('Ungelöster Merge-Konflikt: eigene Fassung gegen andere Fassung',
-      TConflictMarkers.Describe(TConflictMarkers.Find('<<<<<<<'#10'======='#10'>>>>>>>'#10)[0]));
-  finally
-    TAtlasLocale.Use(mLanguage);
-  end;
+  Assert.AreEqual('1-2|3-7', Removed(cGit, TConflictChoice.Mine));
+  Assert.AreEqual('1-4|6-7', Removed(cGit, TConflictChoice.Theirs));
+  Assert.AreEqual('1-2|3-4|6-7', Removed(cGit, TConflictChoice.Both));
+  // Dreiwege: Die Basis fällt immer weg.
+  Assert.AreEqual('1-2|3-8', Removed(cSvn, TConflictChoice.Mine));
+  Assert.AreEqual('1-6|7-8', Removed(cSvn, TConflictChoice.Theirs));
+  Assert.AreEqual('1-2|3-6|7-8', Removed(cSvn, TConflictChoice.Both));
+end;
+
+procedure TConflictMarkersTests.MeasuresTheEndMarker;
+begin
+  Assert.AreEqual(Integer(Length('>>>>>>> feature/x')), TConflictMarkers.EndLength(TConflictMarkers.Find(cGit)[0]));
+  Assert.AreEqual(Integer(Length('>>>>>>>')),
+    TConflictMarkers.EndLength(TConflictMarkers.Find('<<<<<<<'#10'======='#10'>>>>>>>'#10)[0]));
 end;
 
 end.
