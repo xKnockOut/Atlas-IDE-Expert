@@ -9,7 +9,8 @@
 ///
 /// Eine Stelle hinter einem virtuellen Aufruf oder einem Interface steht mit „möglicherweise“: Welche Umsetzung läuft,
 /// entscheidet erst die Laufzeit.
-/// „kein VCL“ steht nur, wenn die Suche vollständig war und jeder Aufruf aufgelöst oder bekannt ist.</remarks>
+/// „kein VCL“ steht nur, wenn die Suche vollständig war, keine Routine unterhalb der Tiefe ungelesen blieb und jeder
+/// Aufruf aufgelöst oder bekannt ist.</remarks>
 unit Atlas.Common.Semantics.RoutineEffects;
 
 interface
@@ -60,10 +61,13 @@ type
     Unresolved: Integer;
     /// <summary>Knoten- oder Zeitgrenze erreicht: Es kann mehr geben.</summary>
     Truncated: Boolean;
+    /// <summary>Aufgerufene Routinen liegen tiefer als Depth und blieben ungelesen: Dann steht kein „kein VCL“. Für
+    /// IsComplete zählt das nicht, sonst stünde „unvollständig“ bei fast jeder Routine.</summary>
+    DepthReached: Boolean;
     /// <summary>Keine Wirkung gefunden.</summary>
     function IsEmpty: Boolean;
-    /// <summary>Wurde alles verfolgt (keine offenen virtuellen Aufrufe oder Methodenzeiger, keine Grenze
-    /// erreicht)?</summary>
+    /// <summary>Wurde bis zur Tiefe Depth alles verfolgt (keine offenen virtuellen Aufrufe oder Methodenzeiger,
+    /// weder Knoten- noch Zeitgrenze erreicht)?</summary>
     function IsComplete: Boolean;
     /// <summary>Erste Fundstelle der Art AKind; False ohne.</summary>
     function Find(AKind: TEffectKind; out ASite: TEffectSite): Boolean;
@@ -317,7 +321,7 @@ begin
   begin
     mParts := mParts + [WithCertainty(mSite, cTexts[TEffectText.VclAccess].Fmt([WayText(mSite)]))];
   end
-  else if IsComplete and (Unresolved = 0) then
+  else if IsComplete and not DepthReached and (Unresolved = 0) then
   begin
     mParts := mParts + [cTexts[TEffectText.NoVcl].Text];
   end;
@@ -447,6 +451,10 @@ begin
     TJsonBuild.AddNumber(Result, 'methodPointers', Pointers);
   end;
   TJsonBuild.AddFlag(Result, 'truncated', Truncated);
+  if DepthReached then
+  begin
+    TJsonBuild.AddFlag(Result, 'depthReached', True);
+  end;
 end;
 
 initialization

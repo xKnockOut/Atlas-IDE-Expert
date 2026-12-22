@@ -16,7 +16,8 @@
 ///   nur, wenn es für die Art keine sichere gibt. Bleibt eine Umsetzung offen (Bibliothek, ohne Rumpf, zu viele), zählt
 ///   der Aufruf in Virtuals. „inherited“ ist statisch gebunden.
 /// - Methodenzeiger werden nicht geraten, sondern gezählt, mit und ohne Klammern (AProc(); AProc; FProcs[0]();).
-/// - Grenzen: MaxRoutines Rümpfe und TimeLimitMs je Lauf; danach Truncated. Was je Rumpf gefunden wurde, hält
+/// - Grenzen: MaxRoutines Rümpfe und TimeLimitMs je Lauf; danach Truncated. Bleibt unterhalb von Depth eine
+///   Routine ungelesen, die auch kein kürzerer Weg erreicht: DepthReached. Was je Rumpf gefunden wurde, hält
 ///   TEffectCache je Routine, Dateiinhalt und Indexstand.</remarks>
 unit Atlas.Common.Semantics.EffectAnalysis;
 
@@ -508,6 +509,8 @@ type
     FResult: TRoutineEffects;
     FBodies: TRoutineBodies;
     FVisited: TDictionary<string, Boolean>;
+    /// <summary>Schlüssel der Routinen, die auf einem Weg unter der Tiefe lagen.</summary>
+    FCutOff: TDictionary<string, Boolean>;
     FClock: TStopwatch;
     /// <summary>Sichere Aufrufe und solche hinter virtual bzw. einem Interface, je Liste in der Reihenfolge des
     /// Fundes.</summary>
@@ -523,6 +526,7 @@ type
     procedure Process(const AStep: TEffectStep);
     procedure Visit(const AStep: TEffectStep);
     procedure Follow(ASteps: TList<TEffectStep>);
+    function IsCutOff: Boolean;
   public
     constructor Create(const ASource: TEffectSource);
     destructor Destroy; override;
@@ -535,6 +539,7 @@ begin
   FSource := ASource;
   FBodies := TRoutineBodies.Create(ASource.ReadText, ASource.Index);
   FVisited := TDictionary<string, Boolean>.Create;
+  FCutOff := TDictionary<string, Boolean>.Create;
   FCertain := TList<TEffectStep>.Create;
   FPossible := TList<TEffectStep>.Create;
 end;
@@ -543,6 +548,7 @@ destructor TEffectRun.Destroy;
 begin
   FPossible.Free;
   FCertain.Free;
+  FCutOff.Free;
   FVisited.Free;
   FBodies.Free;
   inherited Destroy;
@@ -610,7 +616,7 @@ begin
   end;
 end;
 
-/// <summary>Merkt ASymbol als nächsten Schritt hinter AFrom; tiefer als Depth nicht mehr.</summary>
+/// <summary>Merkt ASymbol als nächsten Schritt hinter AFrom, tiefer als Depth nur in FCutOff.</summary>
 procedure TEffectRun.AddStep(const AFrom: TEffectStep; const ASymbol: TResolvedSymbol; const ADisplay: TArray<string>;
   APossible: Boolean);
 var
@@ -618,6 +624,7 @@ var
 begin
   if AFrom.Level >= FSource.Depth then
   begin
+    FCutOff.AddOrSetValue(TRoutineBodies.RoutineKey(ASymbol), True);
     Exit;
   end;
   mNext.Symbol := ASymbol;
@@ -729,6 +736,22 @@ begin
   end;
 end;
 
+/// <summary>Blieb eine Routine unter der Tiefe ungelesen? Erst am Ende zu fragen: Ein kürzerer Weg kann sie später
+/// erreicht haben.</summary>
+function TEffectRun.IsCutOff: Boolean;
+var
+  mKey: string;
+begin
+  for mKey in FCutOff.Keys do
+  begin
+    if not FVisited.ContainsKey(mKey) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
 function TEffectRun.Run(const ARoutine: TResolvedSymbol): TRoutineEffects;
 var
   mStart: TEffectStep;
@@ -743,6 +766,7 @@ begin
   FCertain.Add(mStart);
   Follow(FCertain);
   Follow(FPossible);
+  FResult.DepthReached := IsCutOff;
   Result := FResult;
 end;
 

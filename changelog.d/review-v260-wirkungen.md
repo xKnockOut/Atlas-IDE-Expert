@@ -1,3 +1,4 @@
 ﻿### Behoben
 - „Wirkungen“ und „Kann auslösen“: Bei Überladungen und gleichnamigen lokalen Routinen zählt der Rumpf der aufgerufenen Routine statt des ersten mit demselben Namen, auch hinter virtuellen Aufrufen und Interfaces
 - „Wirkungen“ und „Kann auslösen“: Der Aufruf eines Methodenzeigers ohne Klammern (`AProc;`) zählt als nicht verfolgt; in „Wirkungen“ steht dann „unvollständig“ statt „kein VCL“, ebenso bei `FProcs[0]();`
+- „Wirkungen“: „kein VCL“ steht nicht mehr da, wenn Aufrufe unter der vierten Ebene ungelesen blieben

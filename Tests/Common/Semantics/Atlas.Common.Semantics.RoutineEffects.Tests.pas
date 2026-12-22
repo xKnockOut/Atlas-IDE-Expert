@@ -24,6 +24,9 @@ type
     procedure PossibleSitesSaySo;
     [Test]
     procedure NoVclOnlyWhenComplete;
+    /// <summary>Unter der Tiefe blieb etwas ungelesen: kein „kein VCL“, aber auch nicht „unvollständig“.</summary>
+    [Test]
+    procedure DepthReachedDropsNoVclOnly;
     [Test]
     procedure MarkdownLinksFirstSite;
     [Test]
@@ -140,6 +143,24 @@ begin
   mEffects.Unresolved := 1;
   Assert.IsTrue(mEffects.IsComplete);
   Assert.AreEqual('blocks (file I/O via LoadIndex → TFile.ReadAllBytes)', English(mEffects));
+end;
+
+procedure TRoutineEffectsTests.DepthReachedDropsNoVclOnly;
+var
+  mEffects: TRoutineEffects;
+  mJson: TJSONObject;
+begin
+  mEffects := Sample;
+  mEffects.Raises := nil;
+  mEffects.DepthReached := True;
+  Assert.AreEqual('blockiert (Datei-IO über LoadIndex → TFile.ReadAllBytes)', mEffects.Summary);
+  Assert.IsTrue(mEffects.IsComplete);
+  mJson := mEffects.ToJson;
+  try
+    Assert.IsTrue(TJsonRead.Flag(mJson, 'depthReached'));
+  finally
+    mJson.Free;
+  end;
 end;
 
 procedure TRoutineEffectsTests.MarkdownLinksFirstSite;

@@ -115,6 +115,11 @@ type
     [Test]
     procedure GenericInterfaceOverloadKeepsConcreteTarget;
     [Test]
+    procedure DepthLimitForbidsNoVcl;
+    /// <summary>Was die Tiefe auf einem Weg abschneidet, zählt nicht, wenn ein kürzerer Weg es untersucht hat.</summary>
+    [Test]
+    procedure RoutineReachedOnShorterWayIsNotCutOff;
+    [Test]
     procedure PointerCallWithParensIsIncomplete;
     [Test]
     procedure PointerCallWithoutParensIsIncomplete;
@@ -749,6 +754,7 @@ begin
     Assert.IsTrue(mClock.ElapsedMilliseconds < cMaxMilliseconds, Format('%d ms', [mClock.ElapsedMilliseconds]));
     Assert.IsTrue(mEffects.IsEmpty);
     Assert.IsTrue(mEffects.IsComplete);
+    Assert.IsTrue(mEffects.DepthReached);
   finally
     mResolver.Free;
   end;
@@ -1037,6 +1043,19 @@ begin
     'procedure TKette.T2;'#10'begin'#10'  T3;'#10'end;'#10'procedure TKette.T3;'#10'begin'#10'  T4;'#10'end;'#10 +
     'procedure TKette.T4;'#10'begin'#10'  Ende;'#10'end;'#10'procedure TKette.T5;'#10'begin'#10'  T1;'#10'end;'#10 +
     'procedure TKette.Ende;'#10'begin'#10'end;'#10);
+end;
+
+procedure TEffectTargetTests.DepthLimitForbidsNoVcl;
+begin
+  // T1 bis T4 sind vier Ebenen; Ende bleibt ungelesen.
+  Assert.AreEqual('blockiert (Warten: Sleep)', SummaryAt(ChainText(''), 'procedure TKette.T1'));
+  Assert.AreEqual('blockiert (Warten: Sleep) · kein VCL',
+    SummaryAt(ChainText('').Replace('  T2;'#10'end;', '  T3;'#10'end;'), 'procedure TKette.T1'));
+end;
+
+procedure TEffectTargetTests.RoutineReachedOnShorterWayIsNotCutOff;
+begin
+  Assert.AreEqual('blockiert (Warten: Sleep) · kein VCL', SummaryAt(ChainText('  Ende;'#10), 'procedure TKette.T1'));
 end;
 
 const
