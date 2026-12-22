@@ -3084,6 +3084,7 @@ uses
   Atlas.Plugin.Diagnostics.ModuleLoadReport in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.ModuleLoadReport.pas',
   Atlas.Plugin.Diagnostics.ModuleLoadReport.Tests in 'IDE.Expert\Atlas.Plugin.Diagnostics.ModuleLoadReport.Tests.pas',
   Atlas.Plugin.Settings.StoreIo.PluginTimings.Tests in 'IDE.Expert\Atlas.Plugin.Settings.StoreIo.PluginTimings.Tests.pas',
+  Atlas.Plugin.Settings.StoreIo.StatusPage.Tests in 'IDE.Expert\Atlas.Plugin.Settings.StoreIo.StatusPage.Tests.pas',
   Atlas.IDE.Base.Platform.Diagnostics.Grid in '..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.Grid.pas',
   Atlas.IDE.Base.Platform.Diagnostics.PluginRows in '..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.PluginRows.pas',
   Atlas.IDE.Base.Platform.Diagnostics.PluginRows.Tests in 'IDE.Expert\Atlas.IDE.Base.Platform.Diagnostics.PluginRows.Tests.pas',
