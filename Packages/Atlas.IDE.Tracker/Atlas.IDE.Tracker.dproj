@@ -196,6 +196,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.MentionList.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeMentions.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeQueryInfo.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeQueryAssist.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeMentionList.pas"/>
         <DCCReference Include="Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Markdown.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Markdown.Spans.pas"/>
@@ -471,6 +472,12 @@
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.TileView.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.TimeDialog.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.TimeList.pas"/>
+        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Plan.pas"/>
+        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Texts.pas"/>
+        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.pas"/>
+        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.List.pas"/>
+        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Drawing.pas"/>
+        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Requests.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.ValueBox.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>

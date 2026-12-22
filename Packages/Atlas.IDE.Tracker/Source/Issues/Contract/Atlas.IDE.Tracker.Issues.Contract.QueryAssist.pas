@@ -46,6 +46,9 @@ type
       TAtlasQuerySuggestion; static;
     /// <summary>Was in den Text kommt: Prefix, Option und Suffix.</summary>
     function Inserted: string;
+    /// <summary>AText mit dem Vorschlag statt seiner Stelle; ACaret = Einfügemarke danach. Stellen und Einfügemarken
+    /// außerhalb des Textes werden begrenzt.</summary>
+    function ApplyTo(const AText: string; out ACaret: Integer): string;
   end;
 
   /// <summary>Antwort auf einen Text mit Einfügemarke.</summary>
@@ -87,6 +90,9 @@ type
 
 implementation
 
+uses
+  System.Math;
+
 { TAtlasQueryRange }
 
 class function TAtlasQueryRange.Create(AStart, ALength: Integer): TAtlasQueryRange;
@@ -116,6 +122,21 @@ end;
 function TAtlasQuerySuggestion.Inserted: string;
 begin
   Result := Prefix + Option + Suffix;
+end;
+
+function TAtlasQuerySuggestion.ApplyTo(const AText: string; out ACaret: Integer): string;
+var
+  mStart, mFinish: Integer;
+begin
+  mStart := EnsureRange(Completion.Start, 0, Integer(Length(AText)));
+  mFinish := EnsureRange(Completion.Finish, mStart, Integer(Length(AText)));
+  Result := Copy(AText, 1, mStart) + Inserted + Copy(AText, mFinish + 1, MaxInt);
+  ACaret := Caret;
+  if ACaret < 0 then
+  begin
+    ACaret := mStart + Length(Inserted);
+  end;
+  ACaret := Min(ACaret, Integer(Length(Result)));
 end;
 
 { TAtlasQueryAnswer }

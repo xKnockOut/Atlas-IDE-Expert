@@ -318,6 +318,7 @@ Atlas.IDE.Tracker.Issues.MentionLoad.Tests
 Atlas.IDE.Tracker.Issues.MentionList.Tests
 Atlas.IDE.Tracker.Issues.IdeMentions.Tests
 Atlas.IDE.Tracker.Issues.IdeQueryInfo.Tests
+Atlas.IDE.Tracker.Issues.IdeQueryAssist.Tests
 Atlas.IDE.Tracker.Issues.IdeMentionList.Tests
 Atlas.IDE.Tracker.Issues.MyIssuesMerge.Tests
 Atlas.IDE.Tracker.Issues.MyIssuesPlan.Tests
@@ -2336,6 +2337,9 @@ Atlas.IDE.Tracker.Issues.YouTrackQueryText.Tests
 Atlas.IDE.Tracker.Issues.YouTrackSavedQueries.Tests
 Atlas.IDE.Tracker.Issues.YouTrackCounts.Tests
 Atlas.IDE.Tracker.Issues.YouTrackQueryAssist.Tests
+Atlas.IDE.Tracker.Issues.Contract.QueryAssist.Tests
+Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Plan.Tests
+Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Texts.Tests
 Atlas.IDE.Tracker.Issues.GitHubCounts.Tests
 Atlas.IDE.Tracker.Issues.GitHubQueryAssist.Tests
 Atlas.IDE.Tracker.Issues.EndPull.Tests
