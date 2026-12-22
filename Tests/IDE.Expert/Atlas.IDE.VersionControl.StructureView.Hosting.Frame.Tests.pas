@@ -160,9 +160,12 @@ procedure TAtlasStructureFrameTests.SearchNarrowsTheList;
 begin
   FFrame.SetVersions(Versions);
   FFrame.SetAnswer(Answer);
+  // Die Suche wartet sonst auf eine Pause beim Tippen.
   FFrame.Search.Edit.Text := 'storno';
+  FFrame.Search.FilterNow;
   Assert.AreEqual(1, FFrame.List.Items.Count);
   FFrame.Search.Edit.Text := 'fehlt';
+  FFrame.Search.FilterNow;
   Assert.AreEqual('Kein Element passt zur Suche.', string(FFrame.Empty.Caption));
 end;
 
