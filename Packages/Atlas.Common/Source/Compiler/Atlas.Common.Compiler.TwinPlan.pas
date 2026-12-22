@@ -178,16 +178,22 @@ type
   TTwinPlanText = (NoScript, CompilerOnly, NoCompilerNoScript, BackendOff);
 
 const
-  /// <summary>Gründe ohne Weg, mit Ausweg; %s ist der Grund des Compilers.</summary>
+  /// <summary>Gründe ohne Weg, mit Ausweg als Einstellung des Plugins und als Schalter von AtlasServer --build; %s ist
+  /// der Grund des Compilers.</summary>
   cTexts: array[TTwinPlanText] of TAtlasText = (
-    (De: 'Das Skript der zweiten IDE (Tools\Build-Ide.ps1) fehlt; build.twin.script nennt seinen Ort.';
-    En: 'The script of the second IDE (Tools\Build-Ide.ps1) is missing; build.twin.script names its place.'),
-    (De: '%s. build.twin.way "auto" oder "ide" baut stattdessen in einer zweiten IDE.';
-    En: '%s. build.twin.way "auto" or "ide" builds in a second IDE instead.'),
-    (De: '%s, und das Skript der zweiten IDE (Tools\Build-Ide.ps1) fehlt; build.twin.script nennt seinen Ort.';
-    En: '%s, and the script of the second IDE (Tools\Build-Ide.ps1) is missing; build.twin.script names its place.'),
-    (De: '%s. build.twin.way "ide" baut trotzdem in einer zweiten IDE.';
-    En: '%s. build.twin.way "ide" builds in a second IDE anyway.'));
+    (De: 'Das Skript der zweiten IDE (Tools\Build-Ide.ps1) fehlt; build.twin.script (auf der Kommandozeile ' +
+    '--build-script) nennt seinen Ort.';
+    En: 'The script of the second IDE (Tools\Build-Ide.ps1) is missing; build.twin.script (on the command line ' +
+    '--build-script) names its place.'),
+    (De: '%s. build.twin.way (auf der Kommandozeile --build-way) "auto" oder "ide" baut stattdessen in einer ' +
+    'zweiten IDE.';
+    En: '%s. build.twin.way (on the command line --build-way) "auto" or "ide" builds in a second IDE instead.'),
+    (De: '%s, und das Skript der zweiten IDE (Tools\Build-Ide.ps1) fehlt; build.twin.script (auf der Kommandozeile ' +
+    '--build-script) nennt seinen Ort.';
+    En: '%s, and the script of the second IDE (Tools\Build-Ide.ps1) is missing; build.twin.script (on the command ' +
+    'line --build-script) names its place.'),
+    (De: '%s. build.twin.way (auf der Kommandozeile --build-way) "ide" baut trotzdem in einer zweiten IDE.';
+    En: '%s. build.twin.way (on the command line --build-way) "ide" builds in a second IDE anyway.'));
 
   /// <summary>Werte von build.twin.way.</summary>
   cWishTexts: array[TTwinWish] of string = ('auto', 'compiler', 'ide');

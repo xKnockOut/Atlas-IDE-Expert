@@ -34,6 +34,9 @@ type
     /// <summary>Der Grund rät nur zu einem Weg, der dann auch baut.</summary>
     [Test]
     procedure AdviceNamesOnlyWaysThatBuild;
+    /// <summary>Der Grund nennt auch die Schalter der Kommandozeile.</summary>
+    [Test]
+    procedure ReasonNamesTheSwitches;
     [Test]
     procedure ParsesWish;
     [Test]
@@ -198,6 +201,18 @@ begin
   Assert.DoesNotContain(mChoice.Reason, '"auto"');
   mChoice := Wished(TTwinWish.Compiler, TCompilerBackendSetting.Auto, TCompilerEdition.NoCommandLine, True);
   Assert.Contains(mChoice.Reason, '"auto"');
+end;
+
+procedure TTwinPlanTests.ReasonNamesTheSwitches;
+const
+  cAuto = TCompilerBackendSetting.Auto;
+begin
+  // AtlasServer --build liest nur Schalter, build.twin.* gibt es nur im Plugin.
+  Assert.Contains(Wished(TTwinWish.SecondIde, cAuto, TCompilerEdition.CommandLine, False).Reason, '--build-script');
+  Assert.Contains(Wished(TTwinWish.Auto, cAuto, TCompilerEdition.NoCommandLine, False).Reason, '--build-script');
+  Assert.Contains(Wished(TTwinWish.Compiler, cAuto, TCompilerEdition.NoCommandLine, True).Reason, '--build-way');
+  Assert.Contains(Wished(TTwinWish.Auto, TCompilerBackendSetting.Off, TCompilerEdition.Unknown, True).Reason,
+    '--build-way');
 end;
 
 procedure TTwinPlanTests.ParsesWish;
