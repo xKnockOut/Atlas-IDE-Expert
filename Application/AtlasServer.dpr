@@ -549,6 +549,7 @@ uses
   Shell.Composition.Core in 'Source\Shell\Shell.Composition.Core.pas',
   Shell.Composition.AnalysisArea in 'Source\Shell\Shell.Composition.AnalysisArea.pas',
   Shell.Composition.CodeArea in 'Source\Shell\Shell.Composition.CodeArea.pas',
+  Shell.Composition.LibraryNames in 'Source\Shell\Shell.Composition.LibraryNames.pas',
   Shell.Composition.CommandArea in 'Source\Shell\Shell.Composition.CommandArea.pas',
   Shell.Composition.DiagnosticsArea in 'Source\Shell\Shell.Composition.DiagnosticsArea.pas',
   Shell.Composition.DocumentEvents in 'Source\Shell\Shell.Composition.DocumentEvents.pas',

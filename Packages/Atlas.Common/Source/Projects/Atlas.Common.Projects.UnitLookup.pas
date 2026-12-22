@@ -73,7 +73,7 @@ type
     // Wie FGroupUnits für GroupOutputsOf: neu gebaut, wenn der Rückruf eine andere Liste liefert. Unter FLock.
     FLateOutputs: TArray<TUnitLookupGroupOutput>;
     FLateUnits: TDictionary<string, Boolean>;
-    // Katalog der Unit-Dateien (#4019), beim ersten Abruf gebaut. Unter FLock.
+    // Katalog der Unit-Dateien (#4019) aus ReadUnitFiles. Unter FLock.
     FUnitFiles: TArray<TUnitFileEntry>;
     FUnitFilesReady: Boolean;
     /// <summary>Eine der Formen ANames liegt in einem Projektordner; je Unit gemerkt.</summary>
@@ -118,7 +118,8 @@ type
     /// <inheritdoc/>
     function Project: TProjectInfo;
     /// <inheritdoc/>
-    function UnitFiles: TArray<TUnitFileEntry>;
+    function TryUnitFiles(out AFiles: TArray<TUnitFileEntry>): Boolean;
+    procedure ReadUnitFiles(const ACancelled: TUnitFilesCancelled);
   end;
 
 implementation
@@ -730,22 +731,31 @@ begin
   Result := FSetup.Project;
 end;
 
-function TUnitLookup.UnitFiles: TArray<TUnitFileEntry>;
-var
-  mFiles: TArray<TUnitFileEntry>;
+function TUnitLookup.TryUnitFiles(out AFiles: TArray<TUnitFileEntry>): Boolean;
 begin
   TMonitor.Enter(FLock);
   try
-    if FUnitFilesReady then
-    begin
-      Exit(FUnitFiles);
-    end;
+    Result := FUnitFilesReady;
+    AFiles := FUnitFiles;
   finally
     TMonitor.Exit(FLock);
   end;
-  // Außerhalb der Sperre: Das erste Auflisten großer Bibliotheksordner soll Find nicht aufhalten. Die Ordnerlisten
-  // sind selbst gesperrt; laufen zwei Abrufe zugleich, gewinnt der erste.
-  mFiles := TUnitFileCatalog.Build(FSetup, FListings);
+end;
+
+procedure TUnitLookup.ReadUnitFiles(const ACancelled: TUnitFilesCancelled);
+var
+  mFiles: TArray<TUnitFileEntry>;
+begin
+  if TryUnitFiles(mFiles) then
+  begin
+    Exit;
+  end;
+  // Außerhalb der Sperre: Das erste Auflisten großer Bibliotheksordner soll Find nicht aufhalten. Laufen zwei
+  // Abrufe zugleich, gewinnt der erste.
+  if not TUnitFileCatalog.Build(FSetup, FListings, ACancelled, mFiles) then
+  begin
+    Exit;
+  end;
   TMonitor.Enter(FLock);
   try
     if not FUnitFilesReady then
@@ -753,7 +763,6 @@ begin
       FUnitFiles := mFiles;
       FUnitFilesReady := True;
     end;
-    Result := FUnitFiles;
   finally
     TMonitor.Exit(FLock);
   end;
