@@ -25,6 +25,7 @@ uses
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.EditorElements,
+  Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.VersionControl.LineChanges.Contract,
   Atlas.IDE.VersionControl.LineChanges.Contract.Comparison,
   Atlas.IDE.VersionControl.LineChanges.Contract.Staging,
@@ -46,6 +47,18 @@ type
     Take: TAtlasLineShelveProc;
   end;
 
+  /// <summary>Fenster „Atlas-Vergleich“ (#2055) für Änderungsmarken und Zeilenhistorie.</summary>
+  TAtlasLineUnitCompare = record
+    /// <summary>Lässt sich die Datei gerade nach Methoden vergleichen (Unit, vcs.structuredDiff)?</summary>
+    Ready: TFunc<string, Boolean>;
+    /// <summary>Unit im Editor mit dem letzten Commit vergleichen.</summary>
+    Editor: TProc;
+    /// <summary>Datei vor und nach dem Commit einer Zeile vergleichen.</summary>
+    Commit: TProc<TAtlasBlameCommit>;
+    /// <summary>Ready für AFileName; False, solange der Vergleich nicht läuft.</summary>
+    function Offers(const AFileName: string): Boolean;
+  end;
+
   /// <summary>Was das Hosting der Änderungsmarken von außen bekommt; leer (Default), solange das Feature nicht
   /// läuft.</summary>
   TAtlasLineChangesServices = record
@@ -62,6 +75,8 @@ type
     CodeEdits: IAtlasCodeEdits;
     /// <summary>„Beiseitelegen“ (#898).</summary>
     Shelf: TAtlasLineShelf;
+    /// <summary>„Nach Methoden vergleichen“ (#2055).</summary>
+    UnitCompare: TAtlasLineUnitCompare;
     /// <summary>Eine Zeile in der Meldungsansicht (etwa, wenn Zurücksetzen scheitert); immer gesetzt.</summary>
     Message: TProc<string>;
   end;
@@ -245,6 +260,13 @@ begin
     begin
       Result := mVcs.Run(AWork, ADone);
     end;
+end;
+
+{ TAtlasLineUnitCompare }
+
+function TAtlasLineUnitCompare.Offers(const AFileName: string): Boolean;
+begin
+  Result := Assigned(Ready) and Ready(AFileName);
 end;
 
 { TAtlasIdeLineChangesData }

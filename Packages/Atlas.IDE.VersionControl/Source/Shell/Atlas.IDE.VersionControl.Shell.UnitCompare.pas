@@ -2,7 +2,9 @@
 /// <remarks>
 /// Die Stände liest IAtlasUnitCompareStands im Hintergrund über die Versionsverwaltung der Arbeitskopie; verglichen
 /// werden sie vom laufenden Server (atlas.server.compareUnits), die Antwort kommt nur bei offenem Scope des Moduls.
-/// Den Text einer offenen Unit liefert ihr Puffer im Editor, auch ungespeichert. Nur die Komposition ruft sie. Nur im
+/// Den Text einer offenen Unit liefert ihr Puffer im Editor, auch ungespeichert. Aufgerufen wird der Vergleich auch
+/// von den Änderungsmarken und der Zeilenhistorie (ForLines) und vom Verlauf der IDE: Dort steht „Atlas-Vergleich“
+/// als Betrachter für zwei Fassungen, solange vcs.structuredDiff an ist. Nur die Komposition ruft sie. Nur im
 /// Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Shell.UnitCompare;
 
@@ -10,7 +12,8 @@ interface
 
 uses
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Base.Foundation.VersionControl;
+  Atlas.IDE.Base.Foundation.VersionControl,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Data;
 
 type
   /// <summary>Teil des Moduls zum Vergleich nach Klassen und Methoden.</summary>
@@ -25,6 +28,8 @@ type
     class procedure ApplySettings; static;
     /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
     class procedure ThemeChanged; static;
+    /// <summary>„Nach Methoden vergleichen“ für Änderungsmarken und Zeilenhistorie.</summary>
+    class function ForLines: TAtlasLineUnitCompare; static;
   end;
 
 implementation
@@ -34,15 +39,20 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Editor.SourceFiles,
+  Atlas.Plugin.Registration.Contract,
   Atlas.VersionControl.Repository.Contract,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Navigation,
+  Atlas.ToolsApi.Files.DiffViewer,
   Atlas.ToolsApi.Files.Service,
+  Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.VersionControl.Repository.Service,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
   Atlas.IDE.VersionControl.Shell.ServerAsk,
+  Atlas.IDE.VersionControl.UnitCompare.Contract,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Flow,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Session,
+  Atlas.IDE.VersionControl.UnitCompare.Hosting.Texts,
   Atlas.IDE.VersionControl.UnitCompare.Providers.Plan,
   Atlas.IDE.VersionControl.UnitCompare.Providers.Stands;
 
@@ -54,6 +64,13 @@ const
   /// <summary>Zeitlimit je Aufruf von git bzw. svn; die Dateiliste eines großen Branchs dauert. vcs.timeoutSeconds,
   /// wenn größer.</summary>
   cReadMs = 60000;
+  /// <summary>Feste Kennung: Die IDE merkt sich darüber die Wahl des Betrachters.</summary>
+  cViewerName = 'Atlas.UnitCompare';
+
+var
+  GScope: IAtlasModuleScope;
+  /// <summary>Anmeldung des Betrachters im Verlauf der IDE; nil, solange es ihn nicht gibt.</summary>
+  GViewer: IAtlasRegistration;
 
 /// <summary>Versionsverwaltung der Arbeitskopie zu einem Ordner, für den Hintergrund.</summary>
 function Opener(const AVcs: IAtlasVcsService): TAtlasCompareOpen;
@@ -161,26 +178,120 @@ begin
   AddEditorServices(Result);
 end;
 
+/// <summary>Zeigt den Unterschied zweier Fassungen aus dem Verlauf der IDE.</summary>
+procedure ShowDifference(const ALeft, ARight: TAtlasDiffSide);
+var
+  mQuery: TAtlasCompareQuery;
+begin
+  mQuery := Default(TAtlasCompareQuery);
+  mQuery.Source := TAtlasCompareSource.Texts;
+  mQuery.FileName := ARight.FileName;
+  mQuery.OldLabel := ALeft.Caption;
+  mQuery.OldText := ALeft.Text;
+  mQuery.NewLabel := ARight.Caption;
+  mQuery.NewText := ARight.Text;
+  TAtlasIdeUnitCompare.Compare(mQuery);
+end;
+
+/// <summary>Meldet den Betrachter im Verlauf der IDE an.</summary>
+procedure RegisterViewer;
+var
+  mInfo: TAtlasDiffViewerInfo;
+begin
+  mInfo := Default(TAtlasDiffViewerInfo);
+  mInfo.Name := cViewerName;
+  mInfo.DisplayName :=
+    function: string
+    begin
+      Result := TAtlasUnitCompareTexts.Text(TAtlasUnitCompareTextId.Caption);
+    end;
+  mInfo.Feature := TAtlasFeature.UnitCompare;
+  mInfo.Show := ShowDifference;
+  GViewer := TAtlasIdeDiffViewer.Register(mInfo);
+  if GViewer <> nil then
+  begin
+    GScope.Own(GViewer);
+  end;
+end;
+
+/// <summary>Meldet den Betrachter ab.</summary>
+procedure RevokeViewer;
+begin
+  if GViewer <> nil then
+  begin
+    GViewer.Revoke;
+    GViewer := nil;
+  end;
+end;
+
+/// <summary>Betrachter an- oder abmelden, wie es die Einstellung will.</summary>
+procedure ApplyViewer;
+begin
+  if not TAtlasIdeUnitCompare.Enabled then
+  begin
+    RevokeViewer;
+  end
+  else if GViewer = nil then
+  begin
+    RegisterViewer;
+  end;
+end;
+
 { TAtlasVcsShellUnitCompare }
 
 class procedure TAtlasVcsShellUnitCompare.Start(const AScope: IAtlasModuleScope; const AVcs: IAtlasVcsService);
 begin
+  GScope := AScope;
   TAtlasIdeUnitCompare.Install(CompareServices(AScope, AVcs));
+  ApplyViewer;
 end;
 
 class procedure TAtlasVcsShellUnitCompare.Stop;
 begin
+  // Zuerst den Betrachter: Danach ruft die IDE das Fenster nicht mehr.
+  RevokeViewer;
   TAtlasIdeUnitCompare.Uninstall;
+  GScope := nil;
 end;
 
 class procedure TAtlasVcsShellUnitCompare.ApplySettings;
 begin
   TAtlasIdeUnitCompare.ApplySettings;
+  ApplyViewer;
 end;
 
 class procedure TAtlasVcsShellUnitCompare.ThemeChanged;
 begin
   TAtlasIdeUnitCompare.ThemeChanged;
+end;
+
+class function TAtlasVcsShellUnitCompare.ForLines: TAtlasLineUnitCompare;
+begin
+  Result.Ready :=
+    function(AFileName: string): Boolean
+    begin
+      Result := TAtlasIdeUnitCompare.Enabled and TAtlasSourceFiles.IsCompiled(AFileName);
+    end;
+  Result.Editor :=
+    procedure
+    begin
+      TAtlasIdeUnitCompare.CompareActive;
+    end;
+  Result.Commit :=
+    procedure(ACommit: TAtlasBlameCommit)
+    var
+      mQuery: TAtlasCompareQuery;
+      mHead: TAtlasVcsHead;
+    begin
+      mHead := TAtlasVcsHead.Empty;
+      mHead.Revision := ACommit.Revision;
+      mQuery := Default(TAtlasCompareQuery);
+      mQuery.Source := TAtlasCompareSource.Commit;
+      mQuery.FileName := ACommit.FileName;
+      mQuery.Revision := ACommit.Revision;
+      mQuery.NewLabel := mHead.ShortRevision(ACommit.Kind);
+      TAtlasIdeUnitCompare.Compare(mQuery);
+    end;
 end;
 
 end.

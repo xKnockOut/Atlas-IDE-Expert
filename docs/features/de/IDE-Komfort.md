@@ -409,8 +409,10 @@ Kasse: Belege lassen sich erneut drucken (#412)
 - Rechts stehen nur die Zeilen des gewählten Eintrags, entfernte und neue farbig, darüber seine Lage vorher und nachher. Der Vergleich der ganzen Unit lässt lange gleiche Strecken weg. Strg+C kopiert die markierten Zeilen, F7 und F8 springen zur vorigen und nächsten Änderung, F5 liest neu. Enter, Doppelklick oder „Zur Stelle“ öffnet den Eintrag im Editor.
 - Lässt sich ein Stand nicht zerlegen oder läuft der Atlas-Server nicht, zeigt Atlas den Vergleich der ganzen Unit nach Zeilen und nennt den Grund.
 - Ungespeicherte Änderungen im Editor zählen mit.
+- *Nach Methoden vergleichen* steht auch am Block der Änderungsmarken, solange sie gegen den letzten Commit vergleichen, und unter dem Commit der Zeilenhistorie; dort zeigt es die Unit vor und nach diesem Commit.
+- Wo die IDE Unterschiede zeigt (Reiter *Verlauf*, *Unterschiede*), steht „Atlas-Vergleich“ als Betrachter zur Auswahl und vergleicht die beiden gewählten Fassungen.
 
-Einstellungen: `vcs.structuredDiff` (Vorgabe an) blendet Befehl und Fenster ein, `vcs.structuredDiff.hideMoved` (Vorgabe an) lässt nur Verschobenes beim Öffnen weg.
+Einstellungen: `vcs.structuredDiff` (Vorgabe an) blendet Befehl, Fenster, *Nach Methoden vergleichen* und den Betrachter ein, `vcs.structuredDiff.hideMoved` (Vorgabe an) lässt nur Verschobenes beim Öffnen weg.
 
 <a id="window-atlascommitsplit"></a>
 ### Änderungen in Commits aufteilen (#2589, `vcs.commitSplit`) *(experimentell)*

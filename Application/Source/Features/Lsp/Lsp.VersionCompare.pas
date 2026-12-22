@@ -21,6 +21,7 @@
 ///   identifierRenamed, "name", "added" und "removed" in Zeilen, "targetUnit", "targetName", "targetLine" (ab 1) und
 ///   "bodyChanged" bei movedToUnit, "oldName", "newName" und "places" beim umbenannten Bezeichner, "oldName" auch bei renamed,
 ///   "oldFrom"/"oldTo" und "newFrom"/"newTo" (Zeilen ab 1)}]}; leere Texte, 0 und false fehlen.
+///   Mit "tree": true (#2055) stattdessen {"tree": alle Einträge beider Stände, siehe Lsp.VersionTree}.
 /// Die Befehle lesen und schreiben keine Dateien.</remarks>
 unit Lsp.VersionCompare;
 
@@ -55,7 +56,8 @@ uses
   Atlas.Common.Dfm.FormCompare,
   Atlas.Common.History.StructuredDiff,
   Atlas.Common.History.StructuredChanges,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Lsp.VersionTree;
 
 {$SCOPEDENUMS ON}
 
@@ -77,6 +79,8 @@ const
     'renamed', 'identifierRenamed');
   cOld = 'old';
   cNew = 'new';
+  /// <summary>Argument und Teil der Antwort: alle Einträge statt der Änderungen (#2055).</summary>
+  cTree = 'tree';
 
 {$SCOPEDENUMS OFF}
 
@@ -262,6 +266,16 @@ begin
   Result := mAnswer;
 end;
 
+/// <summary>Antwort mit allen Einträgen beider Stände AOld und ANew.</summary>
+function TreeJson(const AOld, ANew: TBytes): TJSONObject;
+var
+  mTree: TJSONObject;
+begin
+  mTree := TLspVersionTree.Compare(UnitText(AOld), UnitText(ANew));
+  Result := TJSONObject.Create;
+  Result.AddPair(cTree, mTree);
+end;
+
 class function TLspVersionCompare.Units(const AArguments: TJSONArray): TJSONValue;
 var
   mOld, mNew: TBytes;
@@ -271,6 +285,10 @@ var
   mChanges: TJSONArray;
 begin
   ReadVersions(AArguments, mOld, mNew);
+  if TJsonRead.Flag(TJSONObject(AArguments.Items[0]), cTree) then
+  begin
+    Exit(TreeJson(mOld, mNew));
+  end;
   mFound := TStructuredChangeList.Build(UnitText(mOld), UnitText(mNew), CommitUnits(AArguments));
   mAnswer := TJSONObject.Create;
   mAnswer.AddPair('parsed', TJSONBool.Create(mFound.Parsed));

@@ -473,8 +473,10 @@ Till: receipts can be printed again (#412)
 - On the right are only the lines of the selected entry, removed and new ones colored, with its position before and after above them. The comparison of the whole unit leaves out long equal stretches. Ctrl+C copies the selected lines, F7 and F8 jump to the previous and next change, F5 reads again. Enter, double-click or "Go to code" opens the entry in the editor.
 - If a version cannot be parsed or the Atlas server is not running, Atlas shows the whole unit compared by lines and names the reason.
 - Unsaved changes in the editor count.
+- *Compare by method* is also offered at the block of the change marks as long as they compare with the last commit, and below the commit of the line history; there it shows the unit before and after that commit.
+- Where the IDE shows differences (tabs *History*, *Diff*), "Atlas compare" can be selected as a viewer and compares the two chosen versions.
 
-Settings: `vcs.structuredDiff` (on by default) offers command and window, `vcs.structuredDiff.hideMoved` (on by default) leaves out what only moved when the window opens.
+Settings: `vcs.structuredDiff` (on by default) offers command, window, *Compare by method* and the viewer, `vcs.structuredDiff.hideMoved` (on by default) leaves out what only moved when the window opens.
 
 <a id="window-atlascommitsplit"></a>
 ### Split changes into commits (#2589, `vcs.commitSplit`) *(experimental)*

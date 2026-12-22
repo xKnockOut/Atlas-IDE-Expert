@@ -18,9 +18,9 @@
 ///   nicht, meldet Atlas das einmal und nimmt die Arbeitskopie.
 /// - Klick auf eine Marke klappt den Block im Editor auf (editor.gitInlineDiff,
 ///   #898, TAtlasInlineDiff), sonst zeigt er den alten Stand in einem kleinen
-///   Fenster (TAtlasTitledTip). Beide haben „Zurücksetzen“, „Beiseitelegen“
-///   und „Block stagen“ (TAtlasLineActions); Strg+Z nimmt die ersten beiden
-///   im Puffer zurück.
+///   Fenster (TAtlasTitledTip). Beide haben „Zurücksetzen“, „Beiseitelegen“,
+///   „Block stagen“ und „Nach Methoden vergleichen“ (TAtlasLineActions);
+///   Strg+Z nimmt die ersten beiden im Puffer zurück.
 /// - GoToChange springt reihum zur nächsten bzw. vorigen Änderung
 ///   (keys.nextChange, keys.previousChange).
 /// - Zeilenhistorie (editor.gitBlame): blame der Datei auf der Platte im
@@ -138,6 +138,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Paint,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Texts,
   Atlas.Vcl.Theme.EditorFont;
 
 const
@@ -198,6 +199,9 @@ type
     /// </summary>
     procedure ShowChange(AChange: Integer; const AScreen: TRect);
     procedure ShowCommit;
+    /// <summary>Links unter dem Commit ACommit: die des Trackers (er ergänzt auch AText), danach „Nach Methoden
+    /// vergleichen“ (#2055). Setzt auch, was ein Klick tut.</summary>
+    function CommitLinks(const ACommit: TAtlasBlameCommit; var AText: string): TArray<string>;
     procedure HideTip;
     /// <summary>Commit AEntry mit der ganzen Nachricht AMessage an Pufferzeile ALine für den Tracker.</summary>
     function CommitOf(const AEntry: TAtlasVcsBlameLine; const AMessage: string; ALine: Integer): TAtlasBlameCommit;
@@ -511,9 +515,6 @@ var
   mHover: TAtlasLineHover;
   mTitle, mText: string;
   mLinks: TArray<string>;
-  mCommit: TAtlasBlameCommit;
-  mLink: TAtlasBlameLinkHook;
-  mGen: Integer;
 begin
   FHovering := Plan.CommitShown(FBlame.Unsaved, FData.HasEntry(FBlame.Entry),
     FData.HasEntry(FBlame.Entry) and FData.Entry(FBlame.Entry).Uncommitted);
@@ -529,35 +530,55 @@ begin
   mTitle := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BlameCommitTitle, [mHover.Entry.Revision]);
   mText := mHover.Text;
   FTipChange := -1;
-  FTip.OnLink := nil;
-  mLinks := nil;
-  // Issues zur Nachricht (#1275): Zeilen mit Titel und Zustand, Links zu Vorschau und „Issues zu dieser Methode“.
-  mCommit := CommitOf(mHover.Entry, mHover.Message, FBlame.Line);
-  if Assigned(TAtlasIdeLineChanges.FHooks.Describe) and
-    TAtlasIdeLineChanges.FHooks.Describe(mCommit, mText, mLinks) and (Length(mLinks) > 0) then
-  begin
-    mLink := TAtlasIdeLineChanges.FHooks.Link;
-    mGen := TAtlasIdeLineChangesData.Generation;
-    FTip.OnLink :=
-      procedure(AIndex: Integer)
-      var
-        mState: TLineChangesState;
-      begin
-        mState := Current;
-        if (mState = nil) or (mGen <> TAtlasIdeLineChangesData.Generation) then
-        begin
-          Exit;
-        end;
-        mState.FHovering := False;
-        mState.HideTip;
-        if Assigned(mLink) then
-        begin
-          mLink(mCommit, AIndex);
-        end;
-      end;
-  end;
+  mLinks := CommitLinks(CommitOf(mHover.Entry, mHover.Message, FBlame.Line), mText);
   TAtlasIdeStyle.Apply(FTip, FHoverScreen);
   FTip.ShowNote(mTitle, TrimRight(mText), mLinks, Point(FHoverScreen.Left, FHoverScreen.Bottom + 2));
+end;
+
+function TLineChangesState.CommitLinks(const ACommit: TAtlasBlameCommit; var AText: string): TArray<string>;
+var
+  mCommit: TAtlasBlameCommit;
+  mLink: TAtlasBlameLinkHook;
+  mCompare: TProc<TAtlasBlameCommit>;
+  mGen, mTracker: Integer;
+begin
+  Result := nil;
+  // Issues zur Nachricht (#1275): Zeilen mit Titel und Zustand, Links zu Vorschau und „Issues zu dieser Methode“.
+  if Assigned(TAtlasIdeLineChanges.FHooks.Describe) and
+    not TAtlasIdeLineChanges.FHooks.Describe(ACommit, AText, Result) then
+  begin
+    Result := nil;
+  end;
+  mTracker := Length(Result);
+  if TAtlasIdeLineChanges.FServices.UnitCompare.Offers(ACommit.FileName) then
+  begin
+    Result := Result + TArray<string>.Create(TAtlasVcsLineChangesTexts.Text(TAtlasVcsLineChangesTextId.CompareUnit));
+  end;
+  mCommit := ACommit;
+  mLink := TAtlasIdeLineChanges.FHooks.Link;
+  mCompare := TAtlasIdeLineChanges.FServices.UnitCompare.Commit;
+  mGen := TAtlasIdeLineChangesData.Generation;
+  FTip.OnLink :=
+    procedure(AIndex: Integer)
+    var
+      mState: TLineChangesState;
+    begin
+      mState := Current;
+      if (mState = nil) or (mGen <> TAtlasIdeLineChangesData.Generation) then
+      begin
+        Exit;
+      end;
+      mState.FHovering := False;
+      mState.HideTip;
+      if AIndex >= mTracker then
+      begin
+        mCompare(mCommit);
+      end
+      else if Assigned(mLink) then
+      begin
+        mLink(mCommit, AIndex);
+      end;
+    end;
 end;
 
 procedure TLineChangesState.HideTip;
