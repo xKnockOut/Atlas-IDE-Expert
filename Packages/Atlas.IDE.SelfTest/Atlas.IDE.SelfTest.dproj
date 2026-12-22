@@ -138,6 +138,8 @@
         <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.Texts.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.Probes.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.Readiness.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.FaultPlan.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.Disruption.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.Folders.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.KeyEvents.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.SelfTest.Adapters.KeyInput.pas"/>

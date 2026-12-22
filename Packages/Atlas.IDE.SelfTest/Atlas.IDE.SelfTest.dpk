@@ -79,6 +79,8 @@ contains
   Atlas.IDE.SelfTest.Adapters.Texts in 'Source\Adapters\Atlas.IDE.SelfTest.Adapters.Texts.pas',
   Atlas.IDE.SelfTest.Adapters.Probes in 'Source\Adapters\Atlas.IDE.SelfTest.Adapters.Probes.pas',
   Atlas.IDE.SelfTest.Adapters.Readiness in 'Source\Adapters\Atlas.IDE.SelfTest.Adapters.Readiness.pas',
+  Atlas.IDE.SelfTest.Adapters.FaultPlan in 'Source\Adapters\Atlas.IDE.SelfTest.Adapters.FaultPlan.pas',
+  Atlas.IDE.SelfTest.Adapters.Disruption in 'Source\Adapters\Atlas.IDE.SelfTest.Adapters.Disruption.pas',
   Atlas.IDE.SelfTest.Adapters.Folders in 'Source\Adapters\Atlas.IDE.SelfTest.Adapters.Folders.pas',
   Atlas.IDE.SelfTest.Adapters.KeyEvents in 'Source\Adapters\Atlas.IDE.SelfTest.Adapters.KeyEvents.pas',
   Atlas.IDE.SelfTest.Adapters.KeyInput in 'Source\Adapters\Atlas.IDE.SelfTest.Adapters.KeyInput.pas',

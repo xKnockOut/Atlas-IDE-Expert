@@ -2741,6 +2741,8 @@ Atlas.IDE.SelfTest.Scenarios.Keys.Tests
 Atlas.IDE.SelfTest.Adapters.LogTail.Tests
 Atlas.IDE.SelfTest.Adapters.Probes.Tests
 Atlas.IDE.SelfTest.Adapters.Readiness.Tests
+Atlas.IDE.SelfTest.Adapters.FaultPlan.Tests
+Atlas.IDE.SelfTest.Adapters.Disruption.Tests
 Atlas.IDE.SelfTest.Adapters.Folders.Tests
 Atlas.IDE.SelfTest.Adapters.KeyEvents.Tests
 Atlas.IDE.SelfTest.Shell.Sets.Tests
