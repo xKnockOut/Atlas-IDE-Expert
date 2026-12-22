@@ -9,6 +9,11 @@
 
     - Bedingungsausdruck "if … then … else" als Ausdruck (nach :=, (, [ oder ,)
     - "is not" und "not in"
+    - Zeichenkonstanten über 127 mit zwei Hexziffern (#$E4) oder dezimal
+      (#228): dcc liest sie als AnsiChar in der Codepage des Rechners; unter
+      einer anderen Codepage als 1252 ergibt das andere Zeichen, W1063 und
+      E2030 „Duplicate case label“ (#4192). #$00E4 schreiben. Die absichtlich
+      fehlerhaften Fälle unter Tests/Compilermeldungen sind ausgenommen.
 
     In Packages/, Application/ und Setup/ außerdem Code mit fester Zeigergröße, der
     in der 64-Bit-IDE und im Win64-Server bricht (#281):
@@ -66,6 +71,12 @@ $Checks = @(
     @{ Pattern = '(?i)\bnot\s+in\b'; Message = '"not in" gibt es erst ab Delphi 13; "not (X in M)" verwenden' }
 )
 
+# Zeichenkonstanten #$80..#$FF bzw. #128..#255 hängen von der Codepage ab (#4192).
+$CodePageChecks = @(
+    @{ Pattern = '#\$[89A-Fa-f][0-9A-Fa-f](?![0-9A-Fa-f])|#(12[89]|1[3-9][0-9]|2[0-4][0-9]|25[0-5])(?![0-9])'; Message = 'Zeichenkonstante über 127 hängt von der Codepage ab (W1063, E2030); vierstellig schreiben, z. B. #$00E4' }
+)
+$CodePageExempt = 'Tests' + [IO.Path]::DirectorySeparatorChar + 'Compilermeldungen' + [IO.Path]::DirectorySeparatorChar
+
 $PointerDirs = @('Packages', 'Application', 'Setup')
 $PointerChecks = @(
     @{ Pattern = '(?i)\b(Get|Set)(Window|Class)Long[AW]?\s*\('; Message = '…Long schneidet Zeiger in 64 Bit ab; …LongPtr verwenden' },
@@ -93,6 +104,7 @@ foreach ($dir in $SourceDirs) {
 
         $active = $Checks
         if ($PointerDirs -contains $dir) { $active = $Checks + $PointerChecks }
+        if (-not $relative.StartsWith($CodePageExempt)) { $active = $active + $CodePageChecks }
         foreach ($check in $active) {
             foreach ($match in [regex]::Matches($text, $check.Pattern)) {
                 $line = Get-LineNumber $text $match.Index

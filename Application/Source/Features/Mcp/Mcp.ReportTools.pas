@@ -92,6 +92,8 @@ uses
   Atlas.Text.HangReport.Analysis,
   Atlas.Text.HangReport.Render,
   Atlas.Text.HangReport.Package,
+  Atlas.Text.Stability.Book,
+  Atlas.Text.Stability.Render,
   Mcp.Server,
   Atlas.Common.Localization.Texts;
 
@@ -591,8 +593,8 @@ begin
     end;
 end;
 
-/// <summary>Auswertung der gelesenen Hänger als Text der aktuellen Sprache; mit Map davor die Zeile zur Map.
-/// </summary>
+/// <summary>Auswertung der gelesenen Hänger als Text der aktuellen Sprache, mit Stabilitätsbuch im Paket dahinter
+/// die Zahlen je Version (#4016); mit Map davor die Zeile zur Map.</summary>
 function HangText(const APackage: THangPackageResult; const ASymbols: TReportSymbols;
   const AHangs: THangRequest): string;
 var
@@ -605,6 +607,11 @@ begin
   end;
   Result := THangRender.Text(THangAnalyzer.Run(APackage.Log, TKnownHangsFile.Parse(AHangs.KnownJson), mVersion,
     HangSymbolizer(ASymbols)), TAtlasLocale.Language = TTextLanguage.English);
+  if APackage.Stability <> '' then
+  begin
+    Result := Result.TrimRight + sLineBreak + sLineBreak + TStabilityRender.Section(TStabilityBook.Parse(
+      APackage.Stability), TAtlasLocale.Language = TTextLanguage.English);
+  end;
   if ASymbols.Map <> nil then
   begin
     Result := TMcpReportTools.MapStatus(ASymbols) + sLineBreak + sLineBreak + Result;

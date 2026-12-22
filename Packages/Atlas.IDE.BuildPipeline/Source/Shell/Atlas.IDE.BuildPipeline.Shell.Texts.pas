@@ -27,7 +27,7 @@ type
     SettingsBuildSourceInfo, SettingsBuildSourceInfoFile, SettingsBuildSourceInfoKey, SettingsBuildSourceInfoIncrement,
     CommandSourceInfo, SourceInfoCreated, SourceInfoFailed, SourceInfoNoProject, SettingsBuildDelivery,
     SettingsBuildDeliveryChecks, CommandDelivery, SettingsReleaseCheckSbom, SettingsReleaseSbom,
-    SettingsReleaseSbomAfter, SettingsReleaseSbomFormat);
+    SettingsReleaseSbomAfter, SettingsReleaseSbomFormat, SettingsReleaseCheckBuildEvents);
 
   TAtlasBuildPipelineShellTexts = class
   public
@@ -105,7 +105,8 @@ const
      'Stückliste (SBOM): Bibliotheken ohne Version oder Lizenz und nicht erlaubte Lizenzen melden',
      'Stückliste (SBOM) schreiben (build.sbom)',
      'nach jedem erfolgreichen Release-Build',
-     'Format der Stückliste (build.sbomFormat)'),
+     'Format der Stückliste (build.sbomFormat)',
+     'Build-Ereignisse: absolute Pfade, ungeprüfte Dateibefehle, nur in Release oder nur in Debug'),
     ('Check release build',
      'Count a build as successful only without warnings and hints (build.zeroHints)',
      'Release build guard: check the project options before make and build in a release configuration (build.releaseGuard)',
@@ -166,7 +167,8 @@ const
      'Bill of materials (SBOM): report libraries without version or license and licenses that are not allowed',
      'Write the bill of materials (SBOM) (build.sbom)',
      'after every successful Release build',
-     'Format of the bill of materials (build.sbomFormat)'));
+     'Format of the bill of materials (build.sbomFormat)',
+     'Build events: absolute paths, unchecked file commands, only in Release or only in Debug'));
 
 { TAtlasBuildPipelineShellTexts }
 

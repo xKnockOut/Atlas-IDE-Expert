@@ -360,6 +360,8 @@ begin
     FCollector.AddFromOtherUnits;
     // Typen aus den Packages der IDE, die der Index nicht kennt (Units ohne Quelltext).
     FCollector.AddIdeTypes;
+    // Namen der Bibliothek aus Units, die der Index nicht kennt (#4020).
+    FCollector.AddLibraryNames;
   end
   else if FContext.Attribute then
   begin

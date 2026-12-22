@@ -41,6 +41,10 @@ Atlas.Common.Index.Extractor.Patterns.Tests
 Atlas.Common.Index.Files.Tests
 Atlas.Common.Index.IdeProject.Tests
 Atlas.Common.Index.LibraryUnits.Tests
+Atlas.Common.Index.LibraryNameScan.Tests
+Atlas.Common.Index.LibraryNameCache.Tests
+Atlas.Common.Index.LibraryNames.Tests
+Atlas.Common.Index.LibraryNameStore.Tests
 Atlas.Common.Index.Memory.Tests
 Atlas.Common.Index.NameFacts.Tests
 Atlas.Common.Index.NameIndex.Tests
@@ -801,6 +805,9 @@ Atlas.Text.HangReport.Known.Tests
 Atlas.Text.HangReport.Analysis.Tests
 Atlas.Text.HangReport.Render.Tests
 Atlas.Text.HangReport.Package.Tests
+Atlas.Text.Stability.Book.Tests
+Atlas.Text.Stability.Summary.Tests
+Atlas.Text.Stability.Render.Tests
 Atlas.Text.StepFilter.Tests
 Atlas.Text.StepFilter.Contract.Tests
 Atlas.Text.Wildcards.Tests
@@ -818,6 +825,7 @@ Atlas.Text.PascalScan.Tests
 Atlas.Text.Updates.Tests
 Atlas.Text.Uris.Tests
 Atlas.Text.PortablePaths.Tests
+Atlas.Text.BuildEvents.Tests
 Atlas.Text.Lines.Tests
 
 # Atlas.Common
@@ -2317,6 +2325,7 @@ Atlas.IDE.BuildPipeline.Pipeline.Gate.Tests
 Atlas.IDE.BuildPipeline.Pipeline.GateOverride.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverride.Tests
 Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.Tests
+Atlas.IDE.BuildPipeline.Pipeline.ReleaseBuildEvents.Tests
 Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseVersion.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Sbom.Tests

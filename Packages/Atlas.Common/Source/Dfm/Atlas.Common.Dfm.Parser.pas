@@ -534,7 +534,7 @@ var
 begin
   Result := TDfmDocument.Create;
   mText := AText;
-  if (StartsStr('TPF0', AText) or StartsStr(#$FF#$0A#$00, AText)) and
+  if (StartsStr('TPF0', AText) or StartsStr(#$00FF#$0A#$00, AText)) and
     not TDfmBinary.FromDecodedText(AText, mText) then
   begin
     mText := AText;

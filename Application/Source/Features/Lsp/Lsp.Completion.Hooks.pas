@@ -14,6 +14,7 @@ uses
   System.JSON,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Index.Contract,
   Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.Pascal.PostfixTemplates,
   Lsp.Documentation,
@@ -50,6 +51,9 @@ type
   /// <summary>Unit-Dateien aus Projektordner, Suchpfaden, Bibliotheks- und Browsing-Pfaden des Projekts zum Dokument
   /// AUri für die uses-Vervollständigung (#4019).</summary>
   TCompletionUnitFilesFunc = reference to function(const AUri: string): TArray<TUnitFileEntry>;
+
+  /// <summary>Namensindex der Bibliothek zum Dokument AUri (#4020); leer, solange er nicht aufgebaut ist.</summary>
+  TCompletionLibraryNamesFunc = reference to function(const AUri: string): TLibraryNames;
 
   /// <summary>Rückrufe und Schalter einer TLspCompletion. Die Felder setzt die Komposition vor der ersten Anfrage;
   /// Namensräume und eigene Postfix-Vorlagen können sich danach ändern und sind gesperrt.</summary>
@@ -90,6 +94,8 @@ type
     IdeTypesFor: TCompletionIdeTypesFunc;
     /// <summary>Unit-Dateien der Pfade für den uses-Abschnitt (#4019); ohne Zuweisung nur der Index.</summary>
     UnitFilesFor: TCompletionUnitFilesFunc;
+    /// <summary>Namen nicht eingebundener Bibliotheks-Units (#4020); ohne Zuweisung keine.</summary>
+    LibraryNamesFor: TCompletionLibraryNamesFunc;
     /// <summary>Formatroutinen je Dokument für Platzhalter in Format-Strings (#2579); ohne Zuweisung die
     /// eingebauten.</summary>
     FormatRoutinesFor: TFormatRoutinesFunc;

@@ -50,6 +50,10 @@ type
     procedure ReadFilesWithoutLogHasProblem;
     [Test]
     procedure ReadFilesWithUnevenListsStopsAtShorter;
+    [Test]
+    procedure TakesStabilityBook;
+    [Test]
+    procedure StabilityFileNameIsThatOfTheBook;
   end;
 
 implementation
@@ -61,6 +65,7 @@ uses
   Atlas.Text.HangReport.Known,
   Atlas.Text.HangReport.Analysis,
   Atlas.Text.HangReport.Package,
+  Atlas.Text.Stability.Book,
   Atlas.Tests.HangSamples;
 
 procedure THangPackageTests.ReadsDiagnosticPackage;
@@ -269,6 +274,25 @@ begin
   Assert.AreEqual('', mResult.Problem);
   Assert.AreEqual(1, Integer(Length(mResult.Sources)));
   Assert.AreEqual('', mResult.Version);
+end;
+
+procedure THangPackageTests.TakesStabilityBook;
+var
+  mResult: THangPackageResult;
+begin
+  mResult := THangPackage.Read(THangSamples.Zip(['plugin/atlas.log', 'daten/Stability.jsonl'],
+    [THangSamples.AtlasLog, '{"kind":"crash"}' + #10]));
+  Assert.AreEqual('', mResult.Problem);
+  Assert.AreEqual('{"kind":"crash"}' + #10, mResult.Stability);
+  Assert.AreEqual(5, Integer(Length(mResult.Log.Hangs)));
+  mResult := THangPackage.ReadFiles(['stability.jsonl'], [THangSamples.Utf8('{}')]);
+  Assert.AreNotEqual('', mResult.Problem);
+  Assert.AreEqual('', THangPackage.Read(THangSamples.Package).Stability);
+end;
+
+procedure THangPackageTests.StabilityFileNameIsThatOfTheBook;
+begin
+  Assert.AreEqual(TStabilityBook.cFileName, THangPackage.cStabilityFileName);
 end;
 
 initialization

@@ -11,7 +11,7 @@ interface
 
 const
   /// <summary>Schlüssel für alle Projekte (settings.json).</summary>
-  cGlobalSettingPaths: array[0..88] of string = (
+  cGlobalSettingPaths: array[0..89] of string = (
     'delphiVersion',
     'language',
     'rules',
@@ -53,6 +53,7 @@ const
     'index.projectGroup',
     'index.searchPaths',
     'index.libraryPaths',
+    'index.libraryNames',
     'index.usages',
     'index.coverage',
     'index.removeOrphans',

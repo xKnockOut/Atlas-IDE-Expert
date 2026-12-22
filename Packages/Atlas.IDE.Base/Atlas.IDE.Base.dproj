@@ -109,6 +109,7 @@
         <DCCReference Include="..\Atlas.Text\Source\Anonymize\Atlas.Text.Anonymize.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Uris\Atlas.Text.Uris.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\PortablePaths\Atlas.Text.PortablePaths.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\BuildEvents\Atlas.Text.BuildEvents.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Columns\Atlas.Text.Columns.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\AppData\Atlas.Text.AppData.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Diff\Atlas.Text.Diff.pas"/>
@@ -163,6 +164,10 @@
         <DCCReference Include="..\Atlas.Text\Source\HangReport\Atlas.Text.HangReport.Analysis.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\HangReport\Atlas.Text.HangReport.Render.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\HangReport\Atlas.Text.HangReport.Package.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\Stability\Atlas.Text.Stability.Contract.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\Stability\Atlas.Text.Stability.Book.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\Stability\Atlas.Text.Stability.Summary.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\Stability\Atlas.Text.Stability.Render.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Deadline.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Guard.pas"/>

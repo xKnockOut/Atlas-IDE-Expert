@@ -48,6 +48,11 @@
 ///     mapFile         DCC_MapFile unter „detailliert“ (Sollwert detailed) bzw.
 ///                     „Publics“ (Sollwert publics): Absturzberichte und
 ///                     resolve_address brauchen die Namen (#2642)
+///     buildEvents     Pre-Build-, Pre-Link- und Post-Build-Ereignis: absolute
+///                     Pfade außerhalb des Projekts, ungeprüfte Dateibefehle,
+///                     nur in Release oder nur in Debug (#3950, Regel
+///                     release-build-events; Atlas.IDE.BuildPipeline.Pipeline.
+///                     ReleaseBuildEvents)
 ///   Packages prüft der Wächter ohne memoryLeaks, debugUnits, runtimePackages und outputFolder.
 /// - Textform von build.releaseChecks: durch Komma getrennt „name“ (an), „-name“ (aus), mit Sollwert „name=off“ bzw.
 ///   „name=on“ (auch „-name=on“). Fehlende Namen gelten mit ihrer Vorgabe (alle an, Sollwerte aus); unbekannte
@@ -75,6 +80,7 @@ uses
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Plugin.Build.GateBranches,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
+  Atlas.IDE.BuildPipeline.Pipeline.ReleaseBuildEvents,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.GateOverride,
   Atlas.IDE.BuildPipeline.Pipeline.GateOverride;
 
@@ -116,12 +122,13 @@ type
       'release-stack-frames', 'release-assertions', 'release-range-checks', 'release-overflow-checks',
       'release-optimization', 'release-debug-dcus', 'release-runtime-packages', 'release-memory-leaks',
       'release-debug-units', 'release-version-info', 'release-version-matches', 'release-output-folder',
-      'release-dpi-aware', 'release-map-file', 'release-sbom');
+      'release-dpi-aware', 'release-map-file', 'release-sbom', cReleaseBuildEventsRule);
     /// <summary>Name der Option in den Projektoptionen je Verstoß (für Meldung und Protokoll).</summary>
     cOptionNames: array[TAtlasReleaseIssue] of string = ('DCC_Define', 'DCC_DebugInformation', 'DCC_DebugInfoInExe',
       'DCC_GenerateStackFrames', 'DCC_AssertionsAtRuntime', 'DCC_RangeChecking', 'DCC_IntegerOverflowCheck',
       'DCC_Optimize', 'DCC_DebugDCUs', 'UsePackages', 'ReportMemoryLeaksOnShutdown', 'uses', 'VerInfo_IncludeVerInfo',
-      'VerInfo_Keys', 'VerInfo_Keys', 'DCC_ExeOutput', 'AppDPIAwarenessMode', 'DCC_MapFile', 'build.sbom');
+      'VerInfo_Keys', 'VerInfo_Keys', 'DCC_ExeOutput', 'AppDPIAwarenessMode', 'DCC_MapFile', 'build.sbom',
+      'BuildEvents', 'BuildEvents', 'BuildEvents');
     /// <summary>DPI-Modus, der als bewusst gilt, und der Name der Vorlage der IDE für das Manifest (#2642).</summary>
     cPerMonitorV2 = 'PerMonitorV2';
     cDefaultManifest = 'default_app.manifest';
@@ -458,6 +465,7 @@ type
     procedure CheckDpi;
     procedure CheckMapFile;
     procedure CheckSbom;
+    procedure CheckBuildEvents;
     /// <summary>DPI-Modus des Programms; False, wenn es nichts zu prüfen gibt (kein Manifest, Package, eigenes
     /// Manifest nicht lesbar).</summary>
     function DpiMode(out AMode: string): Boolean;
@@ -756,6 +764,20 @@ begin
   end;
 end;
 
+procedure TReleaseEvaluation.CheckBuildEvents;
+var
+  mItem: TAtlasReleaseFinding;
+begin
+  if not Enabled(TAtlasReleaseCheck.BuildEvents) then
+  begin
+    Exit;
+  end;
+  for mItem in TAtlasReleaseBuildEvents.Findings(FOptions) do
+  begin
+    Add(mItem);
+  end;
+end;
+
 procedure TReleaseEvaluation.CheckOutput;
 var
   mOutput: string;
@@ -798,6 +820,7 @@ begin
   mRun.CheckDpi;
   mRun.CheckMapFile;
   mRun.CheckSbom;
+  mRun.CheckBuildEvents;
   Result := mRun.FFindings;
 end;
 
