@@ -1614,6 +1614,15 @@ type
     /// <summary>Farben im Ereignisprotokoll (#580, debug.eventLogColors): „Muster=Farbe“, durch „;“ getrennt; Farbe
     /// als #RRGGBB oder Name (rot, gelb, grün, blau, orange, grau). Erstes passendes Muster gewinnt.</summary>
     property DebugEventLogColors: string read FDebug.DebugEventLogColors write FDebug.DebugEventLogColors;
+    /// <summary>Spalte „Stelle“ im Ereignisprotokoll (#4002, debug.eventLog.findOutputSite): Zu Ausgaben ohne eigenes
+    /// Sprungziel sucht der Server den Aufruf, der den Text schreibt; Doppelklick springt. Aus = keine Spalte, keine
+    /// Anfragen.</summary>
+    property DebugEventLogFindOutputSite: Boolean read FDebug.DebugEventLogFindOutputSite
+      write FDebug.DebugEventLogFindOutputSite;
+    /// <summary>Eigene Ausgabe-Routinen (#4002, debug.eventLog.outputRoutines), durch „;“ getrennt, z. B.
+    /// „TLogger.Warn; Log“; OutputDebugString gilt immer.</summary>
+    property DebugEventLogOutputRoutines: string read FDebug.DebugEventLogOutputRoutines
+      write FDebug.DebugEventLogOutputRoutines;
     /// <summary>Logpunkte (#583, debug.logpoints): Befehl „Logpunkt setzen“ (Umschalt+F5, Kontextmenü am Rand) legt
     /// einen Haltepunkt ohne Anhalten an, der einen Text mit Werten ins Ereignisprotokoll schreibt; Raute in der
     /// Rinne; Befehle für alle Logpunkte. Aus = keine Befehle, keine Raute.</summary>

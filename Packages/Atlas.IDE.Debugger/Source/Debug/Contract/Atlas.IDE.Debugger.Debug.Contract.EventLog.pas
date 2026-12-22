@@ -14,8 +14,8 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  /// <summary>Art eines Eintrags.</summary>
-  TAtlasEventKind = (Output, Breakpoint, Module, Thread, Process, Logpoint, Other);
+  /// <summary>Art eines Eintrags; Log = Zeile aus einer mitgelesenen Logdatei (#4002).</summary>
+  TAtlasEventKind = (Output, Breakpoint, Module, Thread, Process, Logpoint, Log, Other);
 
   /// <summary>Art eines Sprungziels.</summary>
   TAtlasEventJumpKind = (None, FileLine, Symbol);
