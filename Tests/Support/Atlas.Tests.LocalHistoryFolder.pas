@@ -22,6 +22,10 @@ type
     function GetRoot: string;
     function GetBase: string;
     function GetHistory: IAtlasLocalHistory;
+    /// <summary>Marke der Art AKind zur Minute AMinute, noch nicht gesetzt.</summary>
+    class function MarkOf(AKind: TAtlasLocalHistoryKind; AMinute: Double): TAtlasLocalHistoryMark; static;
+    /// <summary>Der Ordner AFolder ist zuletzt zur Minute AMinute geändert.</summary>
+    class procedure StampFolder(const AFolder: string; AMinute: Double); static;
   public
     /// <summary>Legt den Ordner leer an; die Uhr steht auf 0.</summary>
     constructor Create;
@@ -35,16 +39,19 @@ type
     procedure Write(const AName, AText: string; AMinute: Double);
     /// <summary>Schreibt ABytes mit der Schreibzeit AMinute.</summary>
     procedure WriteBytes(const AName: string; const ABytes: TBytes; AMinute: Double);
-    /// <summary>Löscht die Datei AName.</summary>
-    procedure Remove(const AName: string);
+    /// <summary>Löscht die Datei AName zur Minute AMinute; so steht es an ihrem Ordner. -1 = zur echten Zeit.</summary>
+    procedure Remove(const AName: string; AMinute: Double = -1);
+    /// <summary>Löscht den Ordner AName mit allem darin zur Minute AMinute.</summary>
+    procedure RemoveFolder(const AName: string; AMinute: Double);
     /// <summary>Datei AName vor ihrer ersten Änderung sichern.</summary>
     function Secure(const AName: string): TAtlasLocalHistoryOutcome;
     /// <summary>Datei AName ist gespeichert.</summary>
     function Saved(const AName: string): TAtlasLocalHistoryOutcome;
     /// <summary>Marke der Art AKind zur Minute AMinute; -1 = jetzt.</summary>
     function Mark(AKind: TAtlasLocalHistoryKind; AMinute: Double = -1): TAtlasLocalHistoryOutcome;
-    /// <summary>Marke AKind mit dem Puffertext AText der Datei AName.</summary>
-    function MarkWithBuffer(AKind: TAtlasLocalHistoryKind; const AName, AText: string): TAtlasLocalHistoryOutcome;
+    /// <summary>Marke AKind mit dem Puffertext AText der Datei AName zur Minute AMinute; -1 = jetzt.</summary>
+    function MarkWithBuffer(AKind: TAtlasLocalHistoryKind; const AName, AText: string;
+      AMinute: Double = -1): TAtlasLocalHistoryOutcome;
     /// <summary>Dateien von AStates als „Name=Text“, sortiert, mit Komma getrennt; „?“ für unbekannt, „-“ für
     /// gelöscht.</summary>
     function Describe(const AStates: TArray<TAtlasLocalHistoryFileState>): string;
@@ -151,9 +158,24 @@ begin
   WriteBytes(AName, TEncoding.UTF8.GetBytes(AText), AMinute);
 end;
 
-procedure TLocalHistoryFolder.Remove(const AName: string);
+class procedure TLocalHistoryFolder.StampFolder(const AFolder: string; AMinute: Double);
+begin
+  TDirectory.SetLastWriteTime(AFolder, TTimeZone.Local.ToLocalTime(TimeAt(AMinute)));
+end;
+
+procedure TLocalHistoryFolder.Remove(const AName: string; AMinute: Double);
 begin
   TFile.Delete(PathOf(AName));
+  if AMinute >= 0 then
+  begin
+    StampFolder(ExtractFileDir(PathOf(AName)), AMinute);
+  end;
+end;
+
+procedure TLocalHistoryFolder.RemoveFolder(const AName: string; AMinute: Double);
+begin
+  TDirectory.Delete(PathOf(AName), True);
+  StampFolder(ExtractFileDir(PathOf(AName)), AMinute);
 end;
 
 function TLocalHistoryFolder.Secure(const AName: string): TAtlasLocalHistoryOutcome;
@@ -166,26 +188,27 @@ begin
   Result := History.RecordSaved(TArray<string>.Create(PathOf(AName)));
 end;
 
-function TLocalHistoryFolder.Mark(AKind: TAtlasLocalHistoryKind; AMinute: Double): TAtlasLocalHistoryOutcome;
-var
-  mMark: TAtlasLocalHistoryMark;
+class function TLocalHistoryFolder.MarkOf(AKind: TAtlasLocalHistoryKind; AMinute: Double): TAtlasLocalHistoryMark;
 begin
-  mMark := Default(TAtlasLocalHistoryMark);
-  mMark.Kind := AKind;
+  Result := Default(TAtlasLocalHistoryMark);
+  Result.Kind := AKind;
   if AMinute >= 0 then
   begin
-    mMark.TimeUtc := TimeAt(AMinute);
+    Result.TimeUtc := TimeAt(AMinute);
   end;
-  Result := History.SetMark(mMark);
 end;
 
-function TLocalHistoryFolder.MarkWithBuffer(AKind: TAtlasLocalHistoryKind;
-  const AName, AText: string): TAtlasLocalHistoryOutcome;
+function TLocalHistoryFolder.Mark(AKind: TAtlasLocalHistoryKind; AMinute: Double): TAtlasLocalHistoryOutcome;
+begin
+  Result := History.SetMark(MarkOf(AKind, AMinute));
+end;
+
+function TLocalHistoryFolder.MarkWithBuffer(AKind: TAtlasLocalHistoryKind; const AName, AText: string;
+  AMinute: Double): TAtlasLocalHistoryOutcome;
 var
   mMark: TAtlasLocalHistoryMark;
 begin
-  mMark := Default(TAtlasLocalHistoryMark);
-  mMark.Kind := AKind;
+  mMark := MarkOf(AKind, AMinute);
   SetLength(mMark.Buffers, 1);
   mMark.Buffers[0].FileName := PathOf(AName);
   mMark.Buffers[0].Text := AText;

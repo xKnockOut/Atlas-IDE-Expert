@@ -49,6 +49,10 @@ type
     procedure CoarseWriteTimeStaysAfterTheBaseline;
     [Test]
     procedure ClockSetBackKeepsTheOrder;
+    [Test]
+    procedure ClockSetBackKeepsOlderEntries;
+    [Test]
+    procedure SecuringAfterClockSetBackKeepsOlderEntries;
     /// <summary>Nach dem Aufräumen hält kein Stand mehr die Zeit der jüngsten Version fest.</summary>
     [Test]
     procedure OldTimeAfterCleanUpIsStillTheNewest;
@@ -111,6 +115,54 @@ type
     procedure BufferOfADeletedFile;
     [Test]
     procedure FileNamesIgnoreCase;
+  end;
+
+  /// <summary>Marken, die erst nach ihrer Zeit verarbeitet werden: im Betrieb jede, meist um Millisekunden.</summary>
+  [TestFixture]
+  [Category('Atlas.IDE.Base')]
+  TAtlasLocalHistoryLateMarkTests = class
+  private
+    FFolder: TLocalHistoryFolder;
+    /// <summary>Marke zur Minute 10 mit dem alten Text der noch unbekannten A.pas, zur Minute 12 geschrieben, Build zur
+    /// Minute 15. ALate: Die Marke kommt erst nach dem Schreiben an.</summary>
+    procedure EditUnknownFile(ALate: Boolean);
+    /// <summary>A.pas ist seit der Minute 2 bekannt, Marke zur Minute 10, gelöscht zur Minute 11, Build zur Minute 15.
+    /// ALate: Die Marke kommt erst nach dem Löschen an.</summary>
+    procedure DeleteKnownFile(ALate: Boolean);
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    [Test]
+    procedure EditedUnknownFileShowsAtTheNextMark;
+    [Test]
+    procedure OnlyTouchedUnknownFileIsNoChange;
+    /// <summary>Als Puffer bekannt, aber die Datei selbst ist älter als die Marke.</summary>
+    [Test]
+    procedure OlderFileIsStillABaseline;
+    [Test]
+    procedure WrittenAtTheTimeOfTheMarkIsLater;
+    [Test]
+    procedure WrittenAtTheTimeOfAMarkInTimeBelongs;
+    [Test]
+    procedure DeletedAfterTheMarkShowsAtTheNext;
+    [Test]
+    procedure DeletedBeforeTheMarkBelongs;
+    [Test]
+    procedure DeletedAtTheTimeOfTheMarkIsLater;
+    [Test]
+    procedure DeletedBeforeALaterEntryKeepsIt;
+    [Test]
+    procedure DeletedWithItsFolder;
+    [Test]
+    procedure ClockOfTheFolderMayBeAhead;
+    [Test]
+    procedure MarkAfterClockSetBackIsTheNewest;
+    /// <summary>Stände im selben Augenblick liegen Millisekunden nach jetzt; das ist keine zurückgestellte Uhr.
+    /// </summary>
+    [Test]
+    procedure SavesAtTheSameMomentDoNotMoveTheMark;
   end;
 
   [TestFixture]
@@ -326,6 +378,34 @@ begin
   FFolder.Minute := 5;
   FFolder.Saved('A.pas');
   Assert.AreEqual('Saved:10(A.pas=eins) Saved:10(A.pas=zwei)', FFolder.Entries);
+end;
+
+procedure TAtlasLocalHistorySavedTests.ClockSetBackKeepsOlderEntries;
+begin
+  FFolder.Write('A.pas', 'alt', 2);
+  FFolder.Minute := 2;
+  FFolder.Saved('A.pas');
+  FFolder.Minute := 10;
+  FFolder.Mark(TAtlasLocalHistoryKind.BuildOk);
+  FFolder.Write('A.pas', 'neu', 6);
+  FFolder.Minute := 6;
+  FFolder.Saved('A.pas');
+  Assert.AreEqual('Saved:2(A.pas=alt) BuildOk:10(A.pas=alt) Saved:10(A.pas=neu)', FFolder.Entries);
+  Assert.AreEqual('A.pas=alt', FFolder.At(10));
+end;
+
+procedure TAtlasLocalHistorySavedTests.SecuringAfterClockSetBackKeepsOlderEntries;
+begin
+  FFolder.Write('A.pas', 'alt', 2);
+  FFolder.Minute := 2;
+  FFolder.Saved('A.pas');
+  FFolder.Minute := 10;
+  FFolder.Mark(TAtlasLocalHistoryKind.BuildOk);
+  FFolder.Write('A.pas', 'fremd', 6);
+  FFolder.Minute := 6;
+  FFolder.Secure('A.pas');
+  Assert.AreEqual('Saved:2(A.pas=alt) BuildOk:10(A.pas=alt) Baseline:10(A.pas=fremd)', FFolder.Entries);
+  Assert.AreEqual('A.pas=alt', FFolder.At(10));
 end;
 
 procedure TAtlasLocalHistorySavedTests.OldTimeAfterCleanUpIsStillTheNewest;
@@ -654,6 +734,217 @@ begin
   Assert.AreEqual('Baseline:2(Kasse.pas=eins) Own:5(Kasse.pas=im Editor)', FFolder.Entries);
 end;
 
+{ TAtlasLocalHistoryLateMarkTests }
+
+procedure TAtlasLocalHistoryLateMarkTests.Setup;
+begin
+  FFolder := TLocalHistoryFolder.Create;
+end;
+
+procedure TAtlasLocalHistoryLateMarkTests.TearDown;
+begin
+  FreeAndNil(FFolder);
+end;
+
+procedure TAtlasLocalHistoryLateMarkTests.EditUnknownFile(ALate: Boolean);
+begin
+  FFolder.Write('A.pas', 'alt', 1);
+  if not ALate then
+  begin
+    FFolder.Minute := 11;
+    FFolder.MarkWithBuffer(TAtlasLocalHistoryKind.BeforeEdit, 'A.pas', 'alt', 10);
+  end;
+  FFolder.Write('A.pas', 'neu', 12);
+  if ALate then
+  begin
+    FFolder.Minute := 13;
+    FFolder.MarkWithBuffer(TAtlasLocalHistoryKind.BeforeEdit, 'A.pas', 'alt', 10);
+  end;
+  FFolder.Minute := 15;
+  FFolder.Mark(TAtlasLocalHistoryKind.BuildOk);
+end;
+
+procedure TAtlasLocalHistoryLateMarkTests.EditedUnknownFileShowsAtTheNextMark;
+begin
+  EditUnknownFile(False);
+  Assert.AreEqual('BeforeEdit:10() BuildOk:15(A.pas=neu)', FFolder.Entries);
+  Assert.AreEqual('A.pas=alt', FFolder.At(10));
+  FreeAndNil(FFolder);
+  FFolder := TLocalHistoryFolder.Create;
+  EditUnknownFile(True);
+  // Was vor der Marke auf der Platte stand, weiß hier niemand mehr: Der Puffertext zählt zur Marke.
+  Assert.AreEqual('BeforeEdit:10(A.pas=alt) BuildOk:15(A.pas=neu)', FFolder.Entries);
+  Assert.AreEqual('A.pas=alt', FFolder.At(10));
+end;
+
+procedure TAtlasLocalHistoryLateMarkTests.OnlyTouchedUnknownFileIsNoChange;
+begin
+  FFolder.Write('A.pas', 'alt', 12);
+  FFolder.Minute := 13;
+  FFolder.MarkWithBuffer(TAtlasLocalHistoryKind.BeforeEdit, 'A.pas', 'alt', 10);
+  FFolder.Minute := 15;
+  FFolder.Mark(TAtlasLocalHistoryKind.BuildOk);
+  Assert.AreEqual('BeforeEdit:10(A.pas=alt) BuildOk:15()', FFolder.Entries);
+end;
+
+procedure TAtlasLocalHistoryLateMarkTests.OlderFileIsStillABaseline;
+begin
+  FFolder.Minute := 5;
+  FFolder.Mark(TAtlasLocalHistoryKind.BuildOk);
+  FFolder.Minute := 10;
+  FFolder.MarkWithBuffer(TAtlasLocalHistoryKind.BeforeEdit, 'A.pas', 'im Editor');
+  FFolder.Write('A.pas', 'alt', 1);
+  FFolder.Minute := 15;
+  FFolder.Mark(TAtlasLocalHistoryKind.BuildOk);
+  Assert.AreEqual('BuildOk:5() BeforeEdit:10(A.pas=im Editor) BuildOk:15()', FFolder.Entries);
+end;
+
+procedure TAtlasLocalHistoryLateMarkTests.WrittenAtTheTimeOfTheMarkIsLater;
+begin
+  FFolder.Write('A.pas', 'alt', 1);
+  FFolder.Minute := 2;
+  FFolder.Secure('A.pas');
+  FFolder.Write('A.pas', 'neu', 10);
+  FFolder.Minute := 12;
+  FFolder.Mark(TAtlasLocalHistoryKind.BeforeVcs, 10);
+  FFolder.Minute := 15;
+  FFolder.Mark(TAtlasLocalHistoryKind.BuildOk);
+  Assert.AreEqual('Baseline:2(A.pas=alt) BeforeVcs:10() BuildOk:15(A.pas=neu)', FFolder.Entries);
+end;
+
+procedure TAtlasLocalHistoryLateMarkTests.WrittenAtTheTimeOfAMarkInTimeBelongs;
+begin
+  FFolder.Write('A.pas', 'alt', 1);
+  FFolder.Minute := 2;
+  FFolder.Secure('A.pas');
+  FFolder.Write('A.pas', 'neu', 10);
+  FFolder.Minute := 10;
+  FFolder.Mark(TAtlasLocalHistoryKind.BuildOk, 10);
+  Assert.AreEqual('Baseline:2(A.pas=alt) BuildOk:10(A.pas=neu)', FFolder.Entries);
+end;
+
+procedure TAtlasLocalHistoryLateMarkTests.DeleteKnownFile(ALate: Boolean);
+begin
+  FFolder.Write('A.pas', 'alt', 1);
+  FFolder.Minute := 2;
+  FFolder.Secure('A.pas');
+  if not ALate then
+  begin
+    FFolder.Minute := 10;
+    FFolder.Mark(TAtlasLocalHistoryKind.BeforeVcs, 10);
+  end;
+  FFolder.Remove('A.pas', 11);
+  if ALate then
+  begin
+    FFolder.Minute := 12;
+    FFolder.Mark(TAtlasLocalHistoryKind.BeforeVcs, 10);
+  end;
+  FFolder.Minute := 15;
+  FFolder.Mark(TAtlasLocalHistoryKind.BuildOk);
+end;
+
+procedure TAtlasLocalHistoryLateMarkTests.DeletedAfterTheMarkShowsAtTheNext;
+const
+  cExpected = 'Baseline:2(A.pas=alt) BeforeVcs:10() BuildOk:15(A.pas=-)';
+begin
+  DeleteKnownFile(False);
+  Assert.AreEqual(cExpected, FFolder.Entries);
+  FreeAndNil(FFolder);
+  FFolder := TLocalHistoryFolder.Create;
+  DeleteKnownFile(True);
+  Assert.AreEqual(cExpected, FFolder.Entries);
+  Assert.AreEqual('A.pas=alt', FFolder.At(10));
+  Assert.AreEqual('A.pas=-', FFolder.At(11), 'so steht es am Ordner');
+end;
+
+procedure TAtlasLocalHistoryLateMarkTests.DeletedBeforeTheMarkBelongs;
+begin
+  FFolder.Write('A.pas', 'alt', 1);
+  FFolder.Minute := 2;
+  FFolder.Secure('A.pas');
+  FFolder.Remove('A.pas', 8);
+  FFolder.Minute := 12;
+  FFolder.Mark(TAtlasLocalHistoryKind.BuildFailed, 10);
+  Assert.AreEqual('Baseline:2(A.pas=alt) BuildFailed:10(A.pas=-)', FFolder.Entries);
+end;
+
+procedure TAtlasLocalHistoryLateMarkTests.DeletedAtTheTimeOfTheMarkIsLater;
+begin
+  FFolder.Write('A.pas', 'alt', 1);
+  FFolder.Minute := 2;
+  FFolder.Secure('A.pas');
+  FFolder.Remove('A.pas', 10);
+  FFolder.Minute := 12;
+  FFolder.Mark(TAtlasLocalHistoryKind.BeforeVcs, 10);
+  Assert.AreEqual('A.pas=alt', FFolder.At(10));
+  Assert.AreEqual('A.pas=-', FFolder.At(11));
+end;
+
+procedure TAtlasLocalHistoryLateMarkTests.DeletedBeforeALaterEntryKeepsIt;
+begin
+  FFolder.Write('A.pas', 'alt', 1);
+  FFolder.Minute := 2;
+  FFolder.Secure('A.pas');
+  FFolder.Write('B.pas', 'b', 12);
+  FFolder.Minute := 12;
+  FFolder.Saved('B.pas');
+  FFolder.Remove('A.pas', 11);
+  FFolder.Minute := 13;
+  FFolder.Mark(TAtlasLocalHistoryKind.BeforeVcs, 10);
+  Assert.AreEqual('Baseline:2(A.pas=alt) BeforeVcs:10() Saved:12(B.pas=b)', FFolder.Entries);
+  Assert.AreEqual('A.pas=alt,B.pas=b', FFolder.At(12));
+  Assert.AreEqual('A.pas=-,B.pas=b', FFolder.At(13));
+end;
+
+procedure TAtlasLocalHistoryLateMarkTests.DeletedWithItsFolder;
+begin
+  FFolder.Write('Src/Alt/A.pas', 'alt', 1);
+  FFolder.Minute := 2;
+  FFolder.Secure('Src/Alt/A.pas');
+  FFolder.RemoveFolder('Src/Alt', 11);
+  FFolder.Minute := 12;
+  FFolder.Mark(TAtlasLocalHistoryKind.BeforeVcs, 10);
+  Assert.AreEqual('A.pas=alt', FFolder.At(10));
+  Assert.AreEqual('A.pas=-', FFolder.At(11));
+end;
+
+procedure TAtlasLocalHistoryLateMarkTests.ClockOfTheFolderMayBeAhead;
+begin
+  FFolder.Write('A.pas', 'alt', 1);
+  FFolder.Minute := 2;
+  FFolder.Secure('A.pas');
+  FFolder.Remove('A.pas', 30);
+  FFolder.Minute := 12;
+  FFolder.Mark(TAtlasLocalHistoryKind.BeforeVcs, 10);
+  Assert.AreEqual('A.pas=alt', FFolder.At(11));
+  Assert.AreEqual('A.pas=-', FFolder.At(12), 'spätestens jetzt');
+end;
+
+procedure TAtlasLocalHistoryLateMarkTests.MarkAfterClockSetBackIsTheNewest;
+begin
+  FFolder.Write('A.pas', 'alt', 2);
+  FFolder.Minute := 2;
+  FFolder.Saved('A.pas');
+  FFolder.Minute := 10;
+  FFolder.Mark(TAtlasLocalHistoryKind.BuildOk, 10);
+  FFolder.Write('A.pas', 'neu', 6);
+  FFolder.Minute := 7;
+  FFolder.Mark(TAtlasLocalHistoryKind.BuildFailed, 7);
+  Assert.AreEqual('Saved:2(A.pas=alt) BuildOk:10(A.pas=alt) BuildFailed:10(A.pas=neu)', FFolder.Entries);
+  Assert.AreEqual('A.pas=alt', FFolder.At(10));
+end;
+
+procedure TAtlasLocalHistoryLateMarkTests.SavesAtTheSameMomentDoNotMoveTheMark;
+begin
+  FFolder.Write('A.pas', 'a', 12);
+  FFolder.Write('B.pas', 'b', 12);
+  FFolder.Minute := 12;
+  FFolder.Saved('A.pas');
+  FFolder.Saved('B.pas');
+  FFolder.Mark(TAtlasLocalHistoryKind.BuildOk, 10);
+  Assert.AreEqual('BuildOk:10() Saved:12(A.pas=a) Saved:12(B.pas=b)', FFolder.Entries);
+end;
+
 { TAtlasLocalHistoryContentTests }
 
 procedure TAtlasLocalHistoryContentTests.Setup;
@@ -802,6 +1093,7 @@ end;
 initialization
   TDUnitX.RegisterTestFixture(TAtlasLocalHistorySavedTests);
   TDUnitX.RegisterTestFixture(TAtlasLocalHistoryMarkTests);
+  TDUnitX.RegisterTestFixture(TAtlasLocalHistoryLateMarkTests);
   TDUnitX.RegisterTestFixture(TAtlasLocalHistoryContentTests);
 
 end.
