@@ -44,10 +44,19 @@ type
     procedure StripsCommentsButKeepsDirectives;
     [Test]
     procedure StripsCommentOnItsOwnLineWithTheLineBreak;
+    /// <summary>{$REGION} und {$ENDREGION} tragen freien Text und keine Bedeutung für den Compiler.</summary>
+    [Test]
+    procedure StripsRegions;
     [Test]
     procedure ScrubsStringsAndKeepsEmptyOnes;
     [Test]
     procedure ScrubsStringsKeepsFormatsOnRequest;
+    /// <summary>Freie Texte in Direktiven, auch mit AKeepFormats; Dateinamen und Schalter bleiben.</summary>
+    [Test]
+    procedure ScrubsTextsInDirectives;
+    /// <summary>Eine GUID wird eine gültige neutrale, gleiche GUIDs bekommen dieselbe.</summary>
+    [Test]
+    procedure ScrubsGuidsToValidOnes;
     [Test]
     procedure RenamesProjectNamesAndKeepsLibraryNames;
     [Test]
@@ -71,6 +80,9 @@ type
     procedure ReportsWhenTheRuleDoesNotFireAlone;
     [Test]
     procedure KeepsStringsWhenTheRuleDependsOnThem;
+    /// <summary>Bleiben Formatketten stehen, weil die Regel sie braucht, steht die Stufe auch in Kept.</summary>
+    [Test]
+    procedure ReportsKeptFormats;
     [Test]
     procedure CountsLines;
     [Test]
@@ -381,6 +393,13 @@ begin
   Assert.AreEqual('A;' + cNl + 'B;', TMinimalCaseNeutralizer.StripComments('A;' + cNl + '  // weg' + cNl + 'B;'));
 end;
 
+procedure TMinimalCaseNeutralizerTests.StripsRegions;
+begin
+  Assert.AreEqual('A;' + cNl + 'B; C;' + cNl + '{$IFDEF X}{$ENDIF}',
+    TMinimalCaseNeutralizer.StripComments('{$REGION ''Lohn Kunde Meier''}' + cNl + 'A;' + cNl +
+    '  (*$region ''Sonderfall''*)' + cNl + 'B; {$REGION}C;' + cNl + '{$ENDREGION}' + cNl + '{$IFDEF X}{$ENDIF}'));
+end;
+
 procedure TMinimalCaseNeutralizerTests.ScrubsStringsAndKeepsEmptyOnes;
 begin
   Assert.AreEqual('A := ''x'' + '''' + ''x'';',
@@ -391,6 +410,38 @@ procedure TMinimalCaseNeutralizerTests.ScrubsStringsKeepsFormatsOnRequest;
 begin
   Assert.AreEqual('F(''%s: %d'', ''x'');', TMinimalCaseNeutralizer.ScrubStrings('F(''%s: %d'', ''abc'');', True));
   Assert.AreEqual('F(''x'', ''x'');', TMinimalCaseNeutralizer.ScrubStrings('F(''%s: %d'', ''abc'');', False));
+end;
+
+procedure TMinimalCaseNeutralizerTests.ScrubsTextsInDirectives;
+const
+  cKept = '{$I ''Helfer.inc''}{$R ''Bild.res'' ''Bild.rc''}{$L ''Alt.obj''}{$R *.dfm}{$RANGECHECKS ON}{$D+}';
+var
+  mKeepFormats: Boolean;
+begin
+  for mKeepFormats := False to True do
+  begin
+    Assert.AreEqual('{$MESSAGE HINT ''x''}{$MESSAGE ''x''}(*$message WARN ''x''*){$MESSAGE ERROR ''x''}',
+      TMinimalCaseNeutralizer.ScrubStrings('{$MESSAGE HINT ''Kennwort 50% geheim''}{$MESSAGE ''Meier''}' +
+      '(*$message WARN ''it''''s Meier''*){$MESSAGE ERROR Kunde Meier}', mKeepFormats));
+    Assert.AreEqual('{$D ''x''}{$DESCRIPTION ''x''}{$HPPEMIT END ''x''}{$LIBSUFFIX ''x''}{$OBJTYPENAME TA ''x''}',
+      TMinimalCaseNeutralizer.ScrubStrings('{$D ''Lohn Meier''}{$DESCRIPTION ''Lohn''}{$HPPEMIT END ''Meier''}' +
+      '{$LIBSUFFIX ''Meier''}{$OBJTYPENAME TA ''BMeier''}', mKeepFormats));
+    Assert.AreEqual(cKept, TMinimalCaseNeutralizer.ScrubStrings(cKept, mKeepFormats));
+  end;
+  Assert.AreEqual('{$MESSAGE HINT ''''}', TMinimalCaseNeutralizer.ScrubStrings('{$MESSAGE HINT ''''}', False));
+end;
+
+procedure TMinimalCaseNeutralizerTests.ScrubsGuidsToValidOnes;
+const
+  cFirst = '''{00000000-0000-0000-0000-000000000001}''';
+  cSecond = '''{00000000-0000-0000-0000-000000000002}''';
+begin
+  Assert.AreEqual('[' + cFirst + '] [' + cSecond + '] ' + cFirst + ' ''x''',
+    TMinimalCaseNeutralizer.ScrubStrings('[''{6F2C1D4E-0A1B-4C2D-8E3F-1234567890AB}''] ' +
+    '[''{7F2C1D4E-0A1B-4C2D-8E3F-1234567890AB}''] ''{6f2c1d4e-0a1b-4c2d-8e3f-1234567890ab}'' ''Meier''', False));
+  Assert.AreEqual('[''x''] [''x'']', TMinimalCaseNeutralizer.ScrubStrings(
+    '[''{6F2C1D4E-0A1B-4C2D-8E3F-12345678ZZAB}''] [''6F2C1D4E-0A1B-4C2D-8E3F-1234567890AB'']', False),
+    'keine gültige GUID');
 end;
 
 procedure TMinimalCaseNeutralizerTests.RenamesProjectNamesAndKeepsLibraryNames;
@@ -532,6 +583,21 @@ begin
   Assert.IsTrue(mResult.FiresStill);
   Assert.IsTrue(TMinimalCaseStep.Strings in mResult.Kept);
   Assert.IsTrue(Contains(mResult.Text, '''secret'''));
+end;
+
+procedure TMinimalCaseTests.ReportsKeptFormats;
+var
+  mResult: TMinimalCaseResult;
+begin
+  mResult := TMinimalCase.Build('unit U; interface implementation procedure P; begin Foo(''Meier %d'', ''Lohn''); ' +
+    'end; end.',
+    function(const AText: string): Boolean
+    begin
+      Result := Contains(AText, 'Foo(''Meier %d'', ''');
+    end, nil, nil, TMinimalCaseOptions.Default);
+  Assert.IsTrue(TMinimalCaseStep.Strings in mResult.Applied, 'Lohn ist ersetzt');
+  Assert.IsFalse(Contains(mResult.Text, 'Lohn'), mResult.Text);
+  Assert.IsTrue(TMinimalCaseStep.Strings in mResult.Kept, 'Meier %d steht noch da');
 end;
 
 procedure TMinimalCaseTests.CountsLines;

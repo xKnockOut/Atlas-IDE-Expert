@@ -26,6 +26,18 @@ type
     /// <summary>Neutralisierte Namen und Zeichenketten ändern die Stelle nicht.</summary>
     [Test]
     procedure RenamedTextKeepsSite;
+    /// <summary>Ein Unit-Name mit Punkten zählt als ein Name: Das Neutralisieren macht daraus U1.</summary>
+    [Test]
+    procedure RenamedDottedUnitKeepsSite;
+    /// <summary>Unit-Namen mit Punkten in uses, auch mit einem Schlüsselwort als Teil, zählen ebenso.</summary>
+    [Test]
+    procedure RenamedDottedUsesKeepSite;
+    /// <summary>Entfernte Bereiche und ersetzte Texte in Direktiven ändern die Stelle nicht.</summary>
+    [Test]
+    procedure NeutralDirectivesKeepSite;
+    /// <summary>Eine andere Direktive in der Routine ändert die Stelle.</summary>
+    [Test]
+    procedure ChangedDirectiveLosesSite;
     /// <summary>Außerhalb einer Routine zählt die Zeile; eine gleich gebaute andere Zeile ersetzt sie nicht.</summary>
     [Test]
     procedure DeclarationIsNotReplacedByAnother;
@@ -37,7 +49,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Common.Findings.MinimalCase.Neutralizer;
 
 const
   cHead = 'unit U;'#13#10'interface'#13#10'var'#13#10'  Alpha: Integer;'#13#10'  Beta: Integer;'#13#10 +
@@ -87,6 +100,58 @@ begin
   FSite.Accept(mRenamed);
   Assert.IsTrue(FSite.Holds(mRenamed.Replace(cOther, '')), 'danach verkleinert');
   Assert.IsFalse(FSite.Holds(cHead + cRoutine + cEnd), 'andere Namen und andere Zahl der Token');
+end;
+
+procedure TMinimalCaseSiteTests.RenamedDottedUnitKeepsSite;
+var
+  mText: string;
+begin
+  mText := (cHead + cOther + cRoutine + cEnd).Replace('unit U;', 'unit Kunden.Verwaltung;');
+  FSite := TMinimalCaseSite.Create(mText, cLine);
+  mText := TMinimalCaseNeutralizer.RenameNames(mText, nil);
+  Assert.IsTrue(mText.StartsWith('unit U1;'), mText);
+  Assert.IsTrue(FSite.Holds(mText), mText);
+  FSite.Accept(mText);
+  Assert.AreEqual(cLine, FSite.Line);
+end;
+
+procedure TMinimalCaseSiteTests.RenamedDottedUsesKeepSite;
+var
+  mText: string;
+begin
+  mText := (cHead + cOther + cRoutine + cEnd).Replace('interface'#13#10,
+    'interface'#13#10'uses Kunden.Type.Basis, Kunden.Helfer;'#13#10);
+  FSite := TMinimalCaseSite.Create(mText, cLine + 1);
+  mText := TMinimalCaseNeutralizer.RenameNames(mText, nil);
+  Assert.IsTrue(mText.Contains('uses U2, U3;'), mText);
+  Assert.IsTrue(FSite.Holds(mText), mText);
+end;
+
+procedure TMinimalCaseSiteTests.NeutralDirectivesKeepSite;
+var
+  mText: string;
+begin
+  mText := (cHead + cOther + cRoutine + cEnd).Replace('  Alpha := 1;', '  {$REGION ''Kunde Meier''}'#13#10 +
+    '  Alpha := 1;'#13#10'  {$ENDREGION}'#13#10'  {$MESSAGE HINT ''Kunde Meier''}');
+  FSite := TMinimalCaseSite.Create(mText, cLine + 3);
+  mText := TMinimalCaseNeutralizer.StripComments(mText);
+  Assert.IsFalse(mText.Contains('REGION'), mText);
+  Assert.IsTrue(FSite.Holds(mText), 'ohne Bereiche: ' + mText);
+  FSite.Accept(mText);
+  Assert.AreEqual(cLine + 1, FSite.Line);
+  mText := TMinimalCaseNeutralizer.ScrubStrings(mText, False);
+  Assert.IsFalse(mText.Contains('Meier'), mText);
+  Assert.IsTrue(FSite.Holds(mText), 'ohne Texte: ' + mText);
+end;
+
+procedure TMinimalCaseSiteTests.ChangedDirectiveLosesSite;
+var
+  mText: string;
+begin
+  mText := (cHead + cOther + cRoutine + cEnd).Replace('  Alpha := 1;', '  {$RANGECHECKS ON}'#13#10'  Alpha := 1;');
+  FSite := TMinimalCaseSite.Create(mText, cLine + 1);
+  Assert.IsTrue(FSite.Holds(mText), 'Ausgangstext');
+  Assert.IsFalse(FSite.Holds(mText.Replace('RANGECHECKS ON', 'RANGECHECKS OFF')));
 end;
 
 procedure TMinimalCaseSiteTests.DeclarationIsNotReplacedByAnother;
