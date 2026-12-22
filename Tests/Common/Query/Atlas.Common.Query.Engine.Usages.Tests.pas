@@ -3,7 +3,8 @@
 // Tests der Menge usages (#3924): Verwendungsstellen eines Symbols mit Art, Muster, umgebender Routine und
 // Beispiel; Deklarationen und Routinenköpfe zählen nicht; Beispiele höchstens acht Zeilen. Dazu group by über
 // usages und bestehende Mengen und die Kurzform @examples; Felder tested und findings und die Wahl des Beispiels
-// (getestet, ohne Befunde).
+// (getestet, ohne Befunde). TQueryUsageFormsTests: Deklaration oder Verwendung, Art und Grenzen der Anweisung in
+// Parameterlisten, case-Anweisungen, anonymen Methoden, Record-Konstanten und geschachtelten Typen.
 
 interface
 
@@ -56,6 +57,71 @@ type
     /// <summary>Ein Abbruch bei der Wahl der Beispiele liefert den Fehler und keine Zeilen.</summary>
     [Test]
     procedure CancelWhileChoosingExamples;
+  end;
+
+  [TestFixture]
+  TQueryUsageFormsTests = class
+  public
+    /// <summary>const, var und „array of“ in einer Parameterliste trennen keine Anweisung.</summary>
+    [Test]
+    procedure PatternKeepsParameterList;
+    /// <summary>Nach protected, published, threadvar und dem Kopf eines Typs beginnt eine Deklaration.</summary>
+    [Test]
+    procedure PatternStartsAfterSectionWord;
+    /// <summary>Der Kopf eines Interfaces bleibt ganz, obwohl interface auch einen Abschnitt beginnt.</summary>
+    [Test]
+    procedure PatternKeepsTypeHead;
+    /// <summary>In einer anonymen Methode als Argument trennt „;“ wie in jedem Rumpf.</summary>
+    [Test]
+    procedure PatternInAnonymousMethodIsOneStatement;
+    /// <summary>Argumente neben einer anonymen Methode zeigen den ganzen Aufruf.</summary>
+    [Test]
+    procedure PatternBesideAnonymousMethodIsTheCall;
+    /// <summary>Marke und Zweig einer case-Anweisung sind eigene Stellen.</summary>
+    [Test]
+    procedure PatternOfCaseLabelAndBranch;
+    /// <summary>Record-Konstanten bleiben ganz.</summary>
+    [Test]
+    procedure PatternKeepsRecordConstant;
+    /// <summary>Marken nach einem Zweig mit Klammern, in Listen und Bereichen.</summary>
+    [Test]
+    procedure CaseLabelsAreUsages;
+    /// <summary>Auch in einer sehr langen case-Anweisung.</summary>
+    [Test]
+    procedure CaseLabelsAreUsagesInLongCase;
+    /// <summary>Str(X:0:2, S): X ist keine Deklaration.</summary>
+    [Test]
+    procedure WidthSpecifierIsUsage;
+    /// <summary>Feldnamen einer Record-Konstanten verwenden das Feld, die Felder eines varianten Teils nicht.</summary>
+    [Test]
+    procedure RecordConstantFieldIsUsage;
+    /// <summary>„A, B: T“ deklariert beide Namen.</summary>
+    [Test]
+    procedure NameListIsDeclaration;
+    /// <summary>Nach „of object“ und „array[…] of“ folgt keine case-Marke.</summary>
+    [Test]
+    procedure DeclarationAfterOfIsNoLabel;
+    /// <summary>Köpfe von class operator zählen nicht.</summary>
+    [Test]
+    procedure OperatorHeadIsNoUsage;
+    /// <summary>Aufruf ohne Klammern über Namen, Index, Umwandlung, inherited und im Zweig von case.</summary>
+    [Test]
+    procedure KindOfStatementCall;
+    /// <summary>Marken und Werte nach „:“ sind kein Typbezug.</summary>
+    [Test]
+    procedure KindOfLabelsAndValues;
+    /// <summary>class abstract(…), class sealed(…) und Typargumente in der Vorfahrenliste.</summary>
+    [Test]
+    procedure KindOfAncestors;
+    /// <summary>„&lt;“ als Vergleich und als Anfang von Typargumenten.</summary>
+    [Test]
+    procedure KindOfTypeArgumentsAndComparisons;
+    /// <summary>Methoden mit override nach einem geschachtelten Typ, ohne die des geschachtelten.</summary>
+    [Test]
+    procedure OverridesAfterNestedType;
+    /// <summary>Zwei Fassungen eines Klassenkopfs und zwei begin unter {$IFDEF} mit nur einem end.</summary>
+    [Test]
+    procedure ConditionalVersionsKeepBoundaries;
   end;
 
 implementation
@@ -651,6 +717,276 @@ begin
   finally
     mAsked.Free;
   end;
+end;
+
+/// <summary>Muster der Stellen, jedes mit „|“ davor.</summary>
+function Patterns(const AUsages: TArray<TQueryUsage>): string;
+var
+  mUsage: TQueryUsage;
+begin
+  Result := '';
+  for mUsage in AUsages do
+  begin
+    Result := Result + '|' + mUsage.Pattern;
+  end;
+end;
+
+/// <summary>Unit mit ALines im interface-Teil (ab Zeile 3).</summary>
+function Declaring(const ALines: string): string;
+begin
+  Result := 'unit X;'#10'interface'#10 + ALines + #10'implementation'#10'end.'#10;
+end;
+
+/// <summary>Programm mit ALines im Rumpf (ab Zeile 3).</summary>
+function InBody(const ALines: string): string;
+begin
+  Result := 'program P;'#10'begin'#10 + ALines + #10'end.'#10;
+end;
+
+{ TQueryUsageFormsTests }
+
+procedure TQueryUsageFormsTests.PatternKeepsParameterList;
+begin
+  Assert.AreEqual('|procedure _(const _: TFoo);',
+    Patterns(UsagesIn(Declaring('procedure Eins(const AFoo: TFoo);'), 'TFoo')));
+  Assert.AreEqual('|procedure _(var _: TFoo; const _: array of _);',
+    Patterns(UsagesIn(Declaring('procedure Zwei(var AFoo: TFoo; const AListe: array of TBar);'), 'TFoo')));
+  Assert.AreEqual('|procedure _(const _: array of const; _: TFoo);',
+    Patterns(UsagesIn(Declaring('procedure Drei(const AArgs: array of const; AFoo: TFoo);'), 'TFoo')));
+  // Eine Klammer in der Parameterliste.
+  Assert.AreEqual('|procedure _(_: _; _: _ = Ord(cFoo));',
+    Patterns(UsagesIn(Declaring('procedure Vier(A: Integer; B: Integer = Ord(cFoo));'), 'cFoo')));
+  // Der Index einer Property ist auch eine Parameterliste.
+  Assert.AreEqual('|property _[const _: TFoo]: _ _ _;', Patterns(UsagesIn(Declaring('type'#10 +
+    '  TListe = class'#10'  public'#10'    property Items[const AFoo: TFoo]: Integer read GetItem;'#10'  end;'),
+    'TFoo')));
+end;
+
+procedure TQueryUsageFormsTests.PatternStartsAfterSectionWord;
+begin
+  Assert.AreEqual('|_: TFoo;|_: TFoo;', Patterns(UsagesIn(Declaring('type'#10'  THalter = class(TBasis<TBar>)'#10 +
+    '  protected'#10'    FEins: TFoo;'#10'  published'#10'    FZwei: TFoo;'#10'  end;'), 'TFoo')));
+  Assert.AreEqual('|_: TFoo;', Patterns(UsagesIn(Declaring('threadvar'#10'  GFoo: TFoo;'), 'TFoo')));
+  // Das erste Feld steht oft gleich hinter dem Kopf (Komponenten eines Formulars).
+  Assert.AreEqual('|_: TFoo;', Patterns(UsagesIn(Declaring('type'#10'  TForm1 = class(TForm)'#10'    Foo: TFoo;'#10 +
+    '  end;'), 'TFoo')));
+  Assert.AreEqual('|_: TFoo;', Patterns(UsagesIn(Declaring('type'#10'  TSatz = record'#10'    Foo: TFoo;'#10 +
+    '  end;'), 'TFoo')));
+end;
+
+procedure TQueryUsageFormsTests.PatternKeepsTypeHead;
+begin
+  Assert.AreEqual('|_ = interface(IBasis)', Patterns(UsagesIn(Declaring('type'#10'  IFoo = interface(IBasis)'#10 +
+    '    procedure Tu;'#10'  end;'), 'IBasis')));
+  Assert.AreEqual('|_ = class abstract(TBasis)', Patterns(UsagesIn(Declaring('type'#10'  A = Integer;'#10 +
+    '  TFoo = class abstract(TBasis)'#10'  end;'), 'TBasis')));
+end;
+
+procedure TQueryUsageFormsTests.PatternInAnonymousMethodIsOneStatement;
+begin
+  Assert.AreEqual('|TFoo.Leeren;', Patterns(UsagesIn(InBody('  TThread.Queue(nil,'#10'    procedure'#10'    begin'#10 +
+    '      Vorher(1);'#10'      TFoo.Leeren;'#10'      Nachher(2);'#10'    end);'), 'TFoo')));
+  // Der Deklarationsteil der anonymen Methode: „var“ steht auf der Tiefe des Arguments.
+  Assert.AreEqual('|_: TFoo;', Patterns(UsagesIn(InBody('  Los(procedure var A: Integer; B: TFoo; begin B.Tu; end);'),
+    'TFoo')));
+  Assert.AreEqual('|if _ is TFoo then',
+    Patterns(UsagesIn(InBody('  Los(procedure begin Tu; if X is TFoo then Tu; end);'), 'TFoo')));
+end;
+
+procedure TQueryUsageFormsTests.PatternBesideAnonymousMethodIsTheCall;
+begin
+  Assert.AreEqual('|Los(TFoo, procedure begin if _ then _; _; end);',
+    Patterns(UsagesIn(InBody('  Los(TFoo, procedure begin if A then B; C; end);'), 'TFoo')));
+  Assert.AreEqual('|Los(procedure begin if _ then _; _; end, TFoo);',
+    Patterns(UsagesIn(InBody('  Vorher; Los(procedure begin if A then B; C; end, TFoo);'), 'TFoo')));
+end;
+
+const
+  cCaseLines = '  case AFall of'#10'    cEins: Tu(1);'#10'    cZwei: Tu(2);'#10'    cDrei: Los;'#10 +
+    '    cVier, cFuenf: begin Tu(3); end;'#10'    cSechs..cAcht: Los;'#10'  end;';
+
+procedure TQueryUsageFormsTests.PatternOfCaseLabelAndBranch;
+begin
+  Assert.AreEqual('|cEins:', Patterns(UsagesIn(InBody(cCaseLines), 'cEins')));
+  Assert.AreEqual('|cZwei:', Patterns(UsagesIn(InBody(cCaseLines), 'cZwei')));
+  Assert.AreEqual('|_, cFuenf:', Patterns(UsagesIn(InBody(cCaseLines), 'cFuenf')));
+  Assert.AreEqual('|Los;|Los;', Patterns(UsagesIn(InBody(cCaseLines), 'Los')));
+  Assert.AreEqual('|case AFall of', Patterns(UsagesIn(InBody(cCaseLines), 'AFall')));
+end;
+
+const
+  cPaare = 'const'#10'  cPaar: TPaar = (Links: cLinks; Rechts: (Oben: cOben; Unten: 2));';
+
+procedure TQueryUsageFormsTests.PatternKeepsRecordConstant;
+begin
+  Assert.AreEqual('|_: TPaar = (_: _; _: (_: _; _: 0));', Patterns(UsagesIn(Declaring(cPaare), 'TPaar')));
+  Assert.AreEqual('|_: _ = (_: _; Rechts: (_: _; _: 0));', Patterns(UsagesIn(Declaring(cPaare), 'Rechts')));
+  Assert.AreEqual('|_: _ = (_: _; _: (_: cOben; _: 0));', Patterns(UsagesIn(Declaring(cPaare), 'cOben')));
+end;
+
+procedure TQueryUsageFormsTests.CaseLabelsAreUsages;
+begin
+  Assert.AreEqual('4 read', Summary(UsagesIn(InBody(cCaseLines), 'cEins')));
+  Assert.AreEqual('5 read', Summary(UsagesIn(InBody(cCaseLines), 'cZwei')), 'nach Tu(1);');
+  Assert.AreEqual('6 read', Summary(UsagesIn(InBody(cCaseLines), 'cDrei')), 'nach Tu(2);');
+  Assert.AreEqual('7 read', Summary(UsagesIn(InBody(cCaseLines), 'cVier')), 'Liste');
+  Assert.AreEqual('7 read', Summary(UsagesIn(InBody(cCaseLines), 'cFuenf')), 'Liste');
+  Assert.AreEqual('8 read', Summary(UsagesIn(InBody(cCaseLines), 'cSechs')), 'Bereich');
+  Assert.AreEqual('8 read', Summary(UsagesIn(InBody(cCaseLines), 'cAcht')), 'Bereich nach begin … end');
+  // Eine Variable mitten im Zweig ändert nichts an der nächsten Marke.
+  Assert.AreEqual('5 read', Summary(UsagesIn(InBody('  case AFall of'#10 +
+    '    cEins: for var mIndex := 0 to 3 do Tu(mIndex);'#10'    cZwei: Los;'#10'  end;'), 'cZwei')), 'nach for var');
+  // Auch in einer anonymen Methode.
+  Assert.AreEqual('3 read', Summary(UsagesIn(InBody(
+    '  Los(procedure begin case A of cEins: Tu(1); cZwei: Tu(2); end; end);'), 'cZwei')), 'anonyme Methode');
+end;
+
+procedure TQueryUsageFormsTests.CaseLabelsAreUsagesInLongCase;
+var
+  mBranches: TArray<string>;
+  mIndex: Integer;
+begin
+  SetLength(mBranches, 500);
+  for mIndex := 0 to High(mBranches) do
+  begin
+    mBranches[mIndex] := Format('    %d: Tu(A, B);', [mIndex]);
+  end;
+  Assert.AreEqual('504 read', Summary(UsagesIn(InBody('  case AFall of'#10 + string.Join(#10, mBranches) + #10 +
+    '    cLetzte: Los;'#10'  end;'), 'cLetzte')));
+end;
+
+procedure TQueryUsageFormsTests.WidthSpecifierIsUsage;
+begin
+  Assert.AreEqual('3 read', Summary(UsagesIn(InBody('  Str(mWert:0:2, mText);'), 'mWert')));
+  Assert.AreEqual('3 read', Summary(UsagesIn(InBody('  Writeln(mErster, mZweiter:5);'), 'mErster')));
+  Assert.AreEqual('3 read', Summary(UsagesIn(InBody('  Str(mWert:mBreite, mText);'), 'mBreite')));
+end;
+
+procedure TQueryUsageFormsTests.RecordConstantFieldIsUsage;
+const
+  cVariant = 'type'#10'  TSatz = record'#10'    case Fall: TFall of'#10'      cEins: (Links, Rechts: Integer);'#10 +
+    '      cZwei: (Oben: TFoo; case Byte of 0: (Unten: TFoo));'#10'  end;'#10'const'#10'  cSatz: TSatz = (Links: 1);';
+begin
+  Assert.AreEqual('4 read', Summary(UsagesIn(Declaring(cPaare), 'Links')));
+  Assert.AreEqual('4 read', Summary(UsagesIn(Declaring(cPaare), 'Rechts')));
+  Assert.AreEqual('4 read', Summary(UsagesIn(Declaring(cPaare), 'Oben')));
+  Assert.AreEqual('10 read', Summary(UsagesIn(Declaring(cVariant), 'Links')));
+  Assert.AreEqual('', Summary(UsagesIn(Declaring(cVariant), 'Rechts')));
+  Assert.AreEqual('', Summary(UsagesIn(Declaring(cVariant), 'Unten')));
+  Assert.AreEqual('6 read', Summary(UsagesIn(Declaring(cVariant), 'cEins')));
+  Assert.AreEqual('7 read', Summary(UsagesIn(Declaring(cVariant), 'cZwei')));
+  Assert.AreEqual('7 type,7 type', Summary(UsagesIn(Declaring(cVariant), 'TFoo')));
+end;
+
+procedure TQueryUsageFormsTests.NameListIsDeclaration;
+const
+  cLocals = 'program P;'#10'var'#10'  mErster, mZweiter, mDritter: Integer;'#10'begin'#10'  Tu(mErster, mZweiter);'#10 +
+    'end.';
+begin
+  Assert.AreEqual('5 read', Summary(UsagesIn(cLocals, 'mErster')));
+  Assert.AreEqual('5 read', Summary(UsagesIn(cLocals, 'mZweiter')));
+  Assert.AreEqual('', Summary(UsagesIn(cLocals, 'mDritter')));
+  Assert.AreEqual('', Summary(UsagesIn(Declaring('procedure Eins(const AErster, AZweiter: Integer);'), 'AErster')));
+end;
+
+procedure TQueryUsageFormsTests.DeclarationAfterOfIsNoLabel;
+const
+  cLocals = 'program P;'#10'procedure Tu;'#10'var'#10'  mRuf: procedure(A: Integer) of object;'#10 +
+    '  mZahl: Integer;'#10'  mFeld: array[0..3] of Byte;'#10'  mRest: Integer;'#10'begin'#10'end;'#10'begin'#10'end.';
+begin
+  Assert.AreEqual('', Summary(UsagesIn(cLocals, 'mZahl')));
+  Assert.AreEqual('', Summary(UsagesIn(cLocals, 'mRest')));
+  Assert.AreEqual('6 type', Summary(UsagesIn(cLocals, 'Byte')));
+end;
+
+procedure TQueryUsageFormsTests.OperatorHeadIsNoUsage;
+const
+  cOperator = 'unit X;'#10'interface'#10'type'#10'  TSatz = record'#10 +
+    '    class operator Implicit(const A: TFoo): TSatz;'#10'  end;'#10'implementation'#10 +
+    'class operator TSatz.Implicit(const A: TFoo): TSatz;'#10'begin'#10'end;'#10'end.';
+begin
+  Assert.AreEqual('5 type,8 type', Summary(UsagesIn(cOperator, 'TSatz')));
+  Assert.AreEqual('|class _ _(const _: TFoo): _;|class _ _.Implicit(const _: TFoo): _;',
+    Patterns(UsagesIn(cOperator, 'TFoo')));
+end;
+
+procedure TQueryUsageFormsTests.KindOfStatementCall;
+begin
+  Assert.AreEqual('3 call', Summary(UsagesIn(InBody('  mFoo.Leeren;'), 'Leeren')));
+  Assert.AreEqual('3 call', Summary(UsagesIn(InBody('  if A then mHalter.Foo.Leeren else Tu;'), 'Leeren')));
+  Assert.AreEqual('3 call', Summary(UsagesIn(InBody('  mListe[mIndex].Leeren;'), 'Leeren')), 'Index');
+  Assert.AreEqual('3 call', Summary(UsagesIn(InBody('  TFoo(Sender).Leeren;'), 'Leeren')), 'Umwandlung');
+  Assert.AreEqual('3 call', Summary(UsagesIn(InBody('  (Sender as TFoo).Leeren;'), 'Leeren')), 'as');
+  Assert.AreEqual('3 call', Summary(UsagesIn(InBody('  mZeiger^.Leeren;'), 'Leeren')), 'Zeiger');
+  Assert.AreEqual('3 call', Summary(UsagesIn(InBody('  inherited Leeren;'), 'Leeren')), 'inherited');
+  Assert.AreEqual('6 call,8 call', Summary(UsagesIn(InBody(cCaseLines), 'Los')), 'Zweig');
+  Assert.AreEqual('3 read', Summary(UsagesIn(InBody('  X := mFoo.Anzahl;'), 'Anzahl')));
+  Assert.AreEqual('3 read', Summary(UsagesIn('program P;'#10'uses'#10'  Basis;'#10'begin'#10'end.', 'Basis')), 'uses');
+end;
+
+procedure TQueryUsageFormsTests.KindOfLabelsAndValues;
+begin
+  Assert.AreEqual('4 read', Summary(UsagesIn(InBody(cCaseLines), 'cEins')), 'erste Marke');
+  Assert.AreEqual('4 read', Summary(UsagesIn(Declaring(cPaare), 'cLinks')), 'Wert in einer Konstanten');
+  Assert.AreEqual('3 type', Summary(UsagesIn(Declaring('type TListe = set of TFall;'), 'TFall')), 'set of');
+  Assert.AreEqual('3 type', Summary(UsagesIn(Declaring('procedure Tu(A: array of TFoo);'), 'TFoo')), 'array of');
+  Assert.AreEqual('3 type', Summary(UsagesIn(Declaring('function Tu(A: Integer): TFoo;'), 'TFoo')), 'Ergebnis');
+  Assert.AreEqual('3 type', Summary(UsagesIn(InBody('  Los(function: TFoo begin Result := nil; end);'), 'TFoo')),
+    'Ergebnis einer anonymen Methode');
+end;
+
+procedure TQueryUsageFormsTests.KindOfAncestors;
+begin
+  Assert.AreEqual('4 inherit', Summary(UsagesIn(Declaring('type'#10'  TA = class abstract(TBasis)'#10'  end;'),
+    'TBasis')), 'abstract');
+  Assert.AreEqual('4 inherit', Summary(UsagesIn(Declaring('type'#10'  TA = class sealed(TBasis, IFoo)'#10'  end;'),
+    'IFoo')), 'sealed');
+  Assert.AreEqual('4 type', Summary(UsagesIn(Declaring('type'#10'  TA = class(TObjectList<TFoo>)'#10'  end;'),
+    'TFoo')), 'Typargument');
+  Assert.AreEqual('4 type', Summary(UsagesIn(Declaring('type'#10'  TA = class(TDictionary<string, TFoo>)'#10'  end;'),
+    'TFoo')), 'zweites Typargument');
+  Assert.AreEqual('4 inherit', Summary(UsagesIn(Declaring('type'#10'  TA = class(TListe<TFoo>, IBar)'#10'  end;'),
+    'IBar')), 'nach Typargumenten');
+end;
+
+procedure TQueryUsageFormsTests.KindOfTypeArgumentsAndComparisons;
+begin
+  Assert.AreEqual('3 read', Summary(UsagesIn(InBody('  if mIndex < cGrenze then Tu(1);'), 'cGrenze')));
+  Assert.AreEqual('3 read', Summary(UsagesIn(InBody('  Tu((A < cGrenze) and (B > 3));'), 'cGrenze')));
+  Assert.AreEqual('3 read', Summary(UsagesIn(InBody('  Tu(A < cGrenze, B > C);'), 'cGrenze')), 'zwei Vergleiche');
+  Assert.AreEqual('3 type', Summary(UsagesIn(InBody('  X := TListe<TFoo>.Create;'), 'TFoo')));
+  Assert.AreEqual('3 type', Summary(UsagesIn(InBody('  X := TTabelle<string, TArray<TFoo>>.Create;'), 'TFoo')));
+  Assert.AreEqual('4 type', Summary(UsagesIn(Declaring('type TListe = class'#10 +
+    '  property Items: TTabelle<TFoo, Integer> read FItems; end;'), 'TFoo')), 'Property');
+end;
+
+procedure TQueryUsageFormsTests.OverridesAfterNestedType;
+begin
+  Assert.AreEqual('|_ = class(TBasis) override Speichern', Patterns(UsagesIn(Declaring('type'#10 +
+    '  TSatz = class(TBasis)'#10'  strict private type'#10'    TInnen = record'#10'      X: Integer;'#10'    end;'#10 +
+    '  public'#10'    procedure Speichern; override;'#10'  end;'), 'TBasis')), 'Record');
+  Assert.AreEqual('|_ = class(TBasis) override Speichern', Patterns(UsagesIn(Declaring('type'#10 +
+    '  TSatz = class(TBasis)'#10'  private type'#10'    TVor = class;'#10'    TInnen = class(TAnders)'#10 +
+    '      procedure Fremd; override;'#10'    end;'#10'    TKlasse = class of TInnen;'#10'    TFall = record'#10 +
+    '      case Byte of 0: (A: Integer); end;'#10'  public'#10'    class procedure Tu;'#10 +
+    '    procedure Speichern; override;'#10'  end;'), 'TBasis')), 'Klasse und varianter Record');
+end;
+
+procedure TQueryUsageFormsTests.ConditionalVersionsKeepBoundaries;
+const
+  cHeads = 'type'#10'  {$IFDEF A}'#10'  TSatz = class(TEins)'#10'  {$ELSE}'#10'  TSatz = class(TZwei)'#10 +
+    '  {$ENDIF}'#10'    procedure Speichern; override;'#10'  end;'#10'procedure Tu(const AFoo: TFoo);';
+  cBodies = 'unit X;'#10'interface'#10'implementation'#10'procedure Eins;'#10'begin'#10'  {$IFDEF A}'#10 +
+    '  Los(case1,'#10'  if A then begin'#10'  {$ELSE}'#10'  if B then begin'#10'  {$ENDIF}'#10'    Tu;'#10'  end;'#10 +
+    'end;'#10'function Zwei(const AFoo: TFoo): TFoo;'#10'var'#10'  mErster: Integer;'#10'  mFoo: TFoo;'#10'begin'#10 +
+    '  Tu;'#10'  TFoo.Leeren;'#10'end;'#10'end.';
+begin
+  Assert.AreEqual('|_ = class(TEins) override Speichern', Patterns(UsagesIn(Declaring(cHeads), 'TEins')));
+  Assert.AreEqual('|_ = class(TZwei) override Speichern', Patterns(UsagesIn(Declaring(cHeads), 'TZwei')));
+  Assert.AreEqual('|procedure _(const _: TFoo);', Patterns(UsagesIn(Declaring(cHeads), 'TFoo')));
+  Assert.AreEqual('|function _(const _: TFoo): _;|function _(const _: _): TFoo;|_: TFoo;|TFoo.Leeren;',
+    Patterns(UsagesIn(cBodies, 'TFoo')));
+  Assert.AreEqual('', Summary(UsagesIn(cBodies, 'mErster')));
 end;
 
 end.
