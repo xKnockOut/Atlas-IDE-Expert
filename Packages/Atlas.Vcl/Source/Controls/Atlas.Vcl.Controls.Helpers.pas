@@ -13,6 +13,7 @@
 /// - CanFocusNow: Fokus jetzt möglich, auch am Formular. CanFocus prüft das Formular selbst nicht, SetFocus wirft
 ///   dann EInvalidOperation („kann nicht fokussiert werden“), etwa wenn die IDE ihr Hauptfenster beim Start eines
 ///   Programms sperrt.
+/// - OuterHeight: Höhe eines ausgerichteten Teils samt Rand, für die Rechnung, was dem Rest bleibt.
 /// - ForgetRemoved: Feld in Notification vergessen, wenn die gemerkte Komponente freigegeben wird.</remarks>
 unit Atlas.Vcl.Controls.Helpers;
 
@@ -60,6 +61,9 @@ type
     class function SelectedIndex(ATree: TTreeView): Integer; static;
     /// <summary>Bildschirmpunkt unter der linken unteren Ecke von AControl (dort klappt ein Menü auf).</summary>
     class function BelowLeft(AControl: TControl): TPoint; static;
+    /// <summary>Höhe von AControl samt oberem und unterem Rand (mit AlignWithMargins); 0, wenn es verborgen ist.
+    /// </summary>
+    class function OuterHeight(AControl: TControl): Integer; static;
     /// <summary>Caption von ALabel, wenn es sichtbar ist; sonst ''.</summary>
     class function ShownCaption(ALabel: TCustomLabel): string; static;
     /// <summary>True, wenn SetFocus auf AControl jetzt gelingt: CanFocus, gezeigt, und das Formular darüber
@@ -177,6 +181,19 @@ end;
 class function TAtlasControls.BelowLeft(AControl: TControl): TPoint;
 begin
   Result := AControl.ClientToScreen(TPoint.Create(0, AControl.Height));
+end;
+
+class function TAtlasControls.OuterHeight(AControl: TControl): Integer;
+begin
+  Result := 0;
+  if AControl.Visible then
+  begin
+    Result := AControl.Height;
+    if AControl.AlignWithMargins then
+    begin
+      Inc(Result, AControl.Margins.Top + AControl.Margins.Bottom);
+    end;
+  end;
 end;
 
 class function TAtlasControls.ShownCaption(ALabel: TCustomLabel): string;

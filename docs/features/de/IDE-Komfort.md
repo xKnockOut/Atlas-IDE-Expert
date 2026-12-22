@@ -48,6 +48,13 @@ Zurück zum [README](../../../README_DE.md)
   - Klick öffnet das Ziel in der Vorschau, auch aus einer anderen Verbindung mit deren Token; ohne Zugang im Browser
   - dahinter der Zustand aus dem Zwischenspeicher, z. B. „#42 (offen)“; unbekannte lädt Atlas nach dem Issue nacheinander nach, höchstens 20
 - Checklisten (`- [ ]`) zum Abhaken direkt in der Vorschau mit Fortschritt „3/5“ in Kopfzeile und Statusfeld (`issues.preview.checklists`, `issues.checklistStatus`)
+- Punkte der Checkliste mit Tests verknüpfen (`issues.checklistTests`, mit dem Modul Tests):
+  - Rechtsklick auf den Punkt: „Mit Test verknüpfen …“ (Fenster „Tests wählen“ mit Suche) oder „Test am Cursor verknüpfen“
+  - hinter dem Punkt eine Marke je Test mit dem letzten Stand (grün, rot, nicht gelaufen); Klick springt zum Test, Doppelklick führt ihn aus
+  - sind alle Tests eines offenen Punkts grün: „1 Punkt ist jetzt durch Tests belegt · Abhaken“, auf Wunsch nach einem Lauf dieser Tests ohne Rückfrage (`issues.checklistTests.autoCheck`, Vorgabe aus)
+  - ein abgehakter Punkt mit rotem Test bekommt eine Marke und bleibt abgehakt
+  - „Beenden“ nennt Punkte ohne Test und mit rotem Test, hält aber nicht auf
+  - die Verknüpfungen liegen nur auf diesem Rechner; steht ein Punkt nicht mehr in der Beschreibung, wird seine Verknüpfung als verwaist gezeigt und lässt sich lösen
 - Abhängigkeiten und Unteraufgaben als Baum (`issues.preview.links`):
   - hängt ab von, blockiert
   - Unteraufgaben mit Fortschritt 2/3
@@ -75,6 +82,14 @@ Zurück zum [README](../../../README_DE.md)
   - Atlas fragt erst beim Überfahren, im Hintergrund und je Commit einmal; erneut nur, solange ein Pull Request offen ist (höchstens täglich) oder es noch keinen gibt (je nach Alter des Commits täglich, wöchentlich oder monatlich). Ohne Netz, ohne Token oder an der Grenze der API bleibt der Hover wie ohne diese Funktion.
   - Mit YouTrack als Tracker braucht es zusätzlich eine Verbindung zu GitHub; das Repository liest Atlas aus `origin`. Ist `origin` ein Fork, fehlen Pull Requests, die nur das ursprüngliche Repository kennt.
 - Hinter einem Merge zeigt der Hover den Commit, der die Zeile wirklich geändert hat, und nennt den Merge („Merge r48302 übersprungen“, ab 2.6.0): bei SVN über die Merge-Verfolgung (`svn:mergeinfo`), bei Git den Merge-Commit, der den Commit in den Branch gebracht hat
+- Offene Issues, die eine Unit nennen (`issues.mentions`, Vorgabe aus; GitHub und YouTrack):
+  - gesucht wird in Titel und Beschreibung, auf Wunsch auch in Kommentaren (`issues.mentions.comments`), nach dem Namen der Unit, nach `TKlasse` und `TKlasse.Methode`, nach `Datei.pas:120` und nach Permalinks auf Zeilen (mit Commit; ein Verweis auf einen Branch zählt wie `Datei.pas:120`)
+  - es zählen nur Units des Projekts und Klassen, die der Server genau einer dieser Units zuordnet; dafür muss der Atlas-Server laufen; eine gleichnamige Datei außerhalb des Projekts bleibt ohne Leiste und Marken
+  - eine Leiste über dem Editor nennt Anzahl und Kennungen, „Anzeigen“ öffnet die Liste, „Für diese Unit ausblenden“ hält auch nach einem Neustart
+  - hinter dem Kopf einer genannten Klasse oder Methode stehen bis zu drei Marken mit der Kennung, mit Kurzvorschau, Strg+Klick und Menü wie bei den Kennungen in Kommentaren; ab welcher Genauigkeit, sagt `issues.mentions.minimumKind` (`unit`, `symbol`, `line`)
+  - *Offene Issues zu dieser Unit* zeigt Issues und Stellen im Ergebnisfenster und blendet eine ausgeblendete Leiste wieder ein
+  - geholt wird höchstens stündlich im Hintergrund und bei „Tracker jetzt abfragen“ in „Meine Issues“; Atlas merkt sich nur Kennung, Titel und die genannten Stellen, nicht den Text der Issues
+  - eine Zeilenangabe ohne Commit ordnet Atlas keiner Methode zu, weil sie sich auf einen alten Stand bezieht; ein Permalink trifft die Methode, die in seinem Stand an der Zeile stand
 
 ### Issue anlegen
 
@@ -100,6 +115,18 @@ Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.from
 
 ### Beginnen, Beenden, Kommentieren
 
+- „Beenden“ prüft zuerst, ob das Issue fertig ist (`issues.finishCheck`), im Fenster „#1926 beenden“:
+  - **Checkliste:** erledigt und gesamt, offene Punkte im Wortlaut
+  - **Betroffene Tests** zu den geänderten Units mit dem letzten Ergebnis (`issues.finishCheck.tests`); „Jetzt laufen lassen“ führt genau diese aus, bei mehreren Testprojekten je Klick die des nächsten
+    - Ergebnisse von vor der letzten Änderung zählen nicht als grün, auch nicht, wenn danach ein altes Testprogramm ohne Build lief (`tests.buildFirst` aus); Tests mit `[Ignore]` zählen gar nicht
+    - geänderte Units, die in keinem offenen Projekt liegen, nennt das Fenster; zu ihnen sind keine Tests bekannt
+  - **Befunde in geänderten Zeilen** gegen den Abzweigpunkt des Branches, Doppelklick springt zur Stelle (`issues.finishCheck.findings`)
+  - verglichen wird mit `issues.branchBase`, ohne Angabe mit dem Hauptzweig des Projekts, sonst mit main bzw. master; zweigen neue Branches vom Stand auf dem Server ab (`vcs.branch.git.base`), zählt zuerst dieser
+  - bei SVN und auf einem Branch ohne eigene Commits zählen nur nicht übertragene Änderungen, das steht dabei
+  - ungespeicherte Quelltexte der Arbeitskopie nennt das Fenster; Tests und Befunde gelten dann nicht als geprüft
+  - geprüft wird der Stand beim Öffnen; wer danach weitere Dateien ändert, öffnet das Fenster neu
+  - die Prüfung läuft im Hintergrund, die IDE bleibt bedienbar; was nach `issues.finishCheck.timeoutSeconds` (20 s) fehlt, steht als „nicht geprüft“ da
+  - „Beenden“, wenn alles Geprüfte grün ist, sonst „Trotzdem beenden“; „Ohne Prüfung beenden“ geht, solange etwas fehlt oder rot ist
 - mit `issues.syncState`:
   - „Beginnen“ setzt Zustand, Zuweisung und Kommentar im Tracker.
   - „Beenden“ öffnet einen Dialog mit Zielzustand, Kommentar ({branch}, {commits}, {pr}) und Übergabe.
@@ -461,6 +488,7 @@ Aufruf: *Atlas › Hilfe und Diagnose*, Befehl `Atlas.ServerStatus`, Klick auf d
 - Prozess, Version, Laufzeit, Zustand (lädt, bereit, prüft) und Neustarts der Sitzung
 - Speicher je Bereich (Symbole, Verwendungen, Bibliotheks-Units, Syntaxbäume, offene Dokumente, Rest) als Balken gegen das Budget mit dem Hinweis „Verwendungen werden ausgelagert“
 - die 10 langsamsten Units und Regeln des letzten Prüflaufs, die langsamsten Anfragen, Warteschlange und Cache-Treffer
+- unter dem letzten Prüflauf, was der Befund-Cache beigetragen hat (#3957): übernommene, nur mit projektweiten Regeln und ganz geprüfte Dateien, in Klammern die Gründe für die ganze Prüfung (neu, geändert, verwendete Unit geändert, Unterdrückung, abweichende projektweite Befunde)
 - Doppelklick öffnet die Unit bzw. die Regeleinstellungen.
 - Es liest den Status, den die Statuszeilen ohnehin alle 5 s holen, und nur, solange es zu sehen ist.
 - *Aktualisieren* fragt sofort, *Index neu aufbauen*.

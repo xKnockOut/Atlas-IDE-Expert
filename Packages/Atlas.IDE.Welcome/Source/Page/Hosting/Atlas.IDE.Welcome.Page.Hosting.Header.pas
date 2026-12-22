@@ -12,7 +12,6 @@ unit Atlas.IDE.Welcome.Page.Hosting.Header;
 interface
 
 uses
-  System.SysUtils,
   System.Classes,
   Vcl.Controls,
   Vcl.StdCtrls,
@@ -340,21 +339,8 @@ begin
 end;
 
 class function TAtlasWelcomeHeaderFrame.Thousands(AValue: Integer): string;
-var
-  mSettings: TFormatSettings;
 begin
-  mSettings := TFormatSettings.Invariant;
-  if TAtlasStrings.Language = TAtlasLanguage.German then
-  begin
-    mSettings.ThousandSeparator := '.';
-    mSettings.DecimalSeparator := ',';
-  end
-  else
-  begin
-    mSettings.ThousandSeparator := ',';
-    mSettings.DecimalSeparator := '.';
-  end;
-  Result := FormatFloat('#,##0', AValue, mSettings);
+  Result := TAtlasStrings.Grouped(AValue);
 end;
 
 end.

@@ -266,10 +266,17 @@ begin
     Exit;
   end;
   FEvents.Names(mLoaded.Names);
-  FState.SetProject(mLoaded.Project, mLoaded.Install);
-  if FIndexing.Start(mLoaded, ASettings) then
-  begin
-    FEvents.ProjectLoaded;
+  // Zwischen SetProject und dem Beginn des Aufbaus liegt die Dateiliste; Anfragen in anderen Threads sähen sonst ein
+  // geladenes Projekt mit leerem Index.
+  FState.Starting := True;
+  try
+    FState.SetProject(mLoaded.Project, mLoaded.Install);
+    if FIndexing.Start(mLoaded, ASettings) then
+    begin
+      FEvents.ProjectLoaded;
+    end;
+  finally
+    FState.Starting := False;
   end;
 end;
 
@@ -470,7 +477,7 @@ var
   mInfo: TProjectInfo;
 begin
   AReason := '';
-  if FState.ProjectPending or not (FState.Project(mInfo) or FState.WithoutProject) then
+  if FState.Starting or FState.ProjectPending or not (FState.Project(mInfo) or FState.WithoutProject) then
   begin
     AReason := cTexts[TWorkspaceText.Loading].Text;
     Exit(False);

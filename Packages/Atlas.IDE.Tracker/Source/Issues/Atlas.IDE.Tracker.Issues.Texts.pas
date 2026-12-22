@@ -55,7 +55,9 @@ type
     PaletteIssuesNoTracker, PaletteIssuesTimeout, PaletteIssuesCannotStart, IssuePreviewPrompt,
     IssuePreviewInvalidKey, IssueChecklistStatusHint, IssuePreviewCaption, IssueChecklistStatusLine,
     IssueChecklistProgress, IssuePreviewAttachHint, KnownErrorsAgain, KnownErrorsLocation, KnownErrorsStack,
-    KnownErrorsBranch, KnownErrorsCommented, KnownErrorsCommentFailed);
+    KnownErrorsBranch, KnownErrorsCommented, KnownErrorsCommentFailed,
+    ChecklistTestNoneAtCursor, ChecklistTestGone, ChecklistTestNotStarted, ChecklistTestItem, ChecklistTestMore,
+    ChecklistTestEndFailed, ChecklistTestEndWithout);
 
   TAtlasIssueMessages = class
   public
@@ -113,7 +115,7 @@ type
     IssueReopenedNoticePlain, WelcomeIssuesCreated, WelcomeIssuesSwitched, WelcomeIssuesRemembered,
     WelcomeIssuesRememberedPrefix, WelcomeIssuesStartFailed, WelcomeIssuesInvalidName, WelcomeIssuesStarting,
     WelcomeIssuesNotStarted, WelcomeIssuesHookPrompt, WelcomeIssuesHookForeign, WelcomeIssuesHookFailed,
-    WelcomeIssuesEndConfirm, WelcomeIssuesEnded, WelcomeIssuesContinueBranchGone, IssueNotifyOpen,
+    WelcomeIssuesEndConfirm, WelcomeIssuesEnded, WelcomeIssuesEndGone, WelcomeIssuesContinueBranchGone, IssueNotifyOpen,
     IssueNotifyMoreText, IssueNotifySettings, WelcomeIssuesTitle, WelcomeIssuesTitleProject, WelcomeIssuesStatusTile,
     WelcomeIssuesStatusLine, WelcomeIssuesStatusHint, TrackerLoginSaved, TrackerLoginFailed, TrackerLoginInsecure,
     TrackerLoginTitle, TrackerLoginToken, TrackerLoginRemoved, WelcomeIssuesQueryDefault, IssuesProjectAll,
@@ -222,6 +224,17 @@ type
     class function Text(AId: TAtlasReviewMessageId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasReviewMessageId; const AArgs: array of const): string; static;
+  end;
+
+  /// <summary>Texte der Liste „Offene Issues zu dieser Unit“ (#2139): Titel je Stand, Gründe, Stellen.</summary>
+  TAtlasMentionMessageId = (Found, None, Waiting, Failed, StaleReason, PlaceUnit, PlaceLine, PlaceLines, PlaceAt,
+    NoTracker, NoUnit, Elsewhere);
+
+  /// <summary>Zugriff auf die Texte zu TAtlasMentionMessageId.</summary>
+  TAtlasMentionMessages = class
+  public
+    /// <summary>Text mit Platzhaltern wie Format.</summary>
+    class function Fmt(AId: TAtlasMentionMessageId; const AArgs: array of const): string; static;
   end;
 
   TAtlasNewIssueMessageId = (Created, Dropped, DroppedMilestone, DroppedType, DroppedProjects, NoToken, NotConfigured,
@@ -414,7 +427,14 @@ const
      'Aufrufstapel (eigener Code)',
      'Branch',
      '%s: Exception als Kommentar angehängt',
-     '%s: Kommentar nicht geschrieben'),
+     '%s: Kommentar nicht geschrieben',
+     'Die Schreibmarke steht in keiner Testmethode.',
+     'Test %s ist in keinem offenen Testprojekt.',
+     'Der Test lässt sich gerade nicht ausführen.',
+     '„%s“',
+     '%s und %d weitere',
+     'Punkte mit rotem Test: %s',
+     'Punkte ohne Test: %s'),
     ('As of %s',
      'As of %s · %s',
      'Sending to the tracker…',
@@ -468,7 +488,14 @@ const
      'Call stack (own code)',
      'Branch',
      '%s: exception attached as a comment',
-     '%s: comment not written'));
+     '%s: comment not written',
+     'The caret is not inside a test method.',
+     'Test %s is not in any open test project.',
+     'The test cannot be run right now.',
+     '“%s”',
+     '%s and %d more',
+     'Items with a failed test: %s',
+     'Items without a test: %s'));
 
 { TAtlasIssueMessages }
 
@@ -673,6 +700,7 @@ const
      'Meine Issues: Der Git-Hook prepare-commit-msg ließ sich nicht anlegen.',
      'Aktuelles Issue %s beenden? Commit-Nachrichten bekommen danach kein Präfix mehr.',
      '%s beendet.',
+     '%s ist nicht mehr das aktuelle Issue und bleibt, wie es ist.',
      'Der Branch %s ist nicht mehr da (gemergt oder gelöscht). Neu von der Basis anlegen?',
      'Öffnen',
      'Sie tragen in „Meine Issues“ einen Punkt, bis sie geöffnet wurden.',
@@ -735,6 +763,7 @@ const
      'My issues: the Git hook prepare-commit-msg could not be installed.',
      'End the current issue %s? Commit messages get no prefix afterwards.',
      '%s ended.',
+     '%s is no longer the current issue and stays as it is.',
      'The branch %s no longer exists (merged or deleted). Create it again from the base?',
      'Open',
      'They carry a dot in “My issues” until you open them.',
@@ -1378,6 +1407,40 @@ begin
   Result := Format(cReviewMessages[TAtlasStrings.Language, AId], AArgs);
 end;
 
+
+const
+  cMentionMessages: array[TAtlasLanguage, TAtlasMentionMessageId] of string = (
+    ('Offene Issues zu %s: %d (Stand %s)',
+     'Kein offenes Issue nennt %s (Stand %s)',
+     'Offene Issues zu %s: werden noch geholt und zugeordnet …',
+     'Offene Issues zu %s nicht abrufbar: %s',
+     '%s · letzte Abfrage gescheitert: %s',
+     'nennt die Unit',
+     'Zeile %d',
+     'Zeilen %d–%d',
+     '%s im Stand %s',
+     'Offene Issues: Für das aktive Projekt ist kein Issue-Tracker eingerichtet.',
+     'Offene Issues: Im Editor steht keine Unit.',
+     'Offene Issues: Gemeint ist die gleichnamige Unit des Projekts, nicht diese Datei (%s).'),
+    ('Open issues for %s: %d (as of %s)',
+     'No open issue mentions %s (as of %s)',
+     'Open issues for %s: still being loaded and matched …',
+     'Open issues for %s not available: %s',
+     '%s · last query failed: %s',
+     'mentions the unit',
+     'line %d',
+     'lines %d–%d',
+     '%s as of %s',
+     'Open issues: no issue tracker is set up for the active project.',
+     'Open issues: there is no unit in the editor.',
+     'Open issues: they refer to the unit of the same name in the project, not to this file (%s).'));
+
+{ TAtlasMentionMessages }
+
+class function TAtlasMentionMessages.Fmt(AId: TAtlasMentionMessageId; const AArgs: array of const): string;
+begin
+  Result := Format(cMentionMessages[TAtlasStrings.Language, AId], AArgs);
+end;
 
 const
   cNewIssueMessages: array[TAtlasLanguage, TAtlasNewIssueMessageId] of string = (

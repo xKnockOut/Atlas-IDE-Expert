@@ -668,7 +668,10 @@ type
     FSources: TDictionary<string, TDUnitXUnit>;
     function ReadText(const AFileName: string; out AText: string): Boolean;
     function SourceOf(const AFileName: string): TDUnitXUnit;
+    /// <summary>AFileName betrifft keine Tests, Grund AReason.</summary>
     procedure Skip(const AFileName, AReason: string);
+    /// <summary>Zu AFileName kennen die Projekte keine Unit, Grund AReason: Betroffene Tests sind unbekannt.</summary>
+    procedure SkipOutside(const AFileName, AReason: string);
     procedure NeedAll(const AReason: string);
     procedure AddTest(const ATest: TAffectedTest; const AReason: TAffectedReason);
     procedure MapProject(const AInput: TAffectedInput; const AExt: string);
@@ -756,9 +759,16 @@ procedure TAffectedRun.Skip(const AFileName, AReason: string);
 var
   mSkipped: TAffectedSkipped;
 begin
+  mSkipped := Default(TAffectedSkipped);
   mSkipped.FileName := AFileName;
   mSkipped.Reason := AReason;
   FResult.Skipped := FResult.Skipped + [mSkipped];
+end;
+
+procedure TAffectedRun.SkipOutside(const AFileName, AReason: string);
+begin
+  Skip(AFileName, AReason);
+  FResult.Skipped[High(FResult.Skipped)].Outside := True;
 end;
 
 procedure TAffectedRun.NeedAll(const AReason: string);
@@ -821,7 +831,7 @@ begin
   end;
   if not ProjectFile(AInput.FileName, mUnit) then
   begin
-    Skip(AInput.FileName, cTexts[TAffectedTestsText.NotInTheProjects].Text);
+    SkipOutside(AInput.FileName, cTexts[TAffectedTestsText.NotInTheProjects].Text);
   end
   else if not ReadText(AInput.FileName, mText) then
   begin
@@ -858,7 +868,7 @@ begin
   end;
   if not mFound then
   begin
-    Skip(AInput.FileName, cTexts[TAffectedTestsText.NotUsedByAnyUnit].Text);
+    SkipOutside(AInput.FileName, cTexts[TAffectedTestsText.NotUsedByAnyUnit].Text);
   end;
 end;
 
@@ -893,7 +903,7 @@ begin
   mUnitFile := ChangeFileExt(AInput.FileName, '.pas');
   if not ProjectFile(mUnitFile, mUnit) then
   begin
-    Skip(AInput.FileName, cTexts[TAffectedTestsText.UnitNotInTheProjects].Text);
+    SkipOutside(AInput.FileName, cTexts[TAffectedTestsText.UnitNotInTheProjects].Text);
     Exit;
   end;
   if not ReadText(AInput.FileName, mText) or not ReadText(mUnitFile, mUnitText) then
@@ -1324,6 +1334,7 @@ function TAffectedRun.Run(AResolver: TNameResolver; const AInputs: TArray<TAffec
   const ACancellation: IJsonRpcCancellationToken): TAffectedResult;
 var
   mInput: TAffectedInput;
+  mSkipped: Integer;
 begin
   FResult := Default(TAffectedResult);
   FResult.Base := FRequest.Base;
@@ -1334,7 +1345,12 @@ begin
     begin
       ACancellation.ThrowIfCancellationRequested;
     end;
+    mSkipped := Length(FResult.Skipped);
     MapInput(mInput);
+    if Length(FResult.Skipped) = mSkipped then
+    begin
+      FResult.Files := FResult.Files + [mInput.FileName];
+    end;
   end;
   if not FResult.All then
   begin

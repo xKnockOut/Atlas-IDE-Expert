@@ -48,6 +48,8 @@
 ///   „Offen lassen“ „Schließt der Merge“ und ist vorbelegt (das Issue schließt
 ///   „Closes #n“ beim Merge), „Senden“ heißt „Pushen und PR anlegen“. Bei
 ///   „Nicht geplant“ und „Duplikat“ entfällt der Pull Request.
+/// - Hinweise (#2644, Request.Notes): je Hinweis eine umbrechende Zeile über den Schritten, etwa Punkte der
+///   Checkliste ohne Test; sie halten nichts auf.
 /// Entscheidungen (Übergang, Abschluss, Fehlertexte) kommen über IAtlasEndRules
 /// aus dem Root; die Zusammenfassung nach dem Beenden bildet der Root.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.EndDialog;
@@ -68,6 +70,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.CommentEditor,
   Atlas.IDE.Tracker.Issues.Hosting.EndPullRows,
   Atlas.Vcl.Forms.Dialog,
+  Atlas.Vcl.Controls.WrapLabel,
   Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 type
@@ -104,6 +107,8 @@ type
     HandOver: TCheckBox;
     Assignee: TAtlasValueBox;
     Note: TLabel;
+    /// <summary>Hinweise aus Request.Notes; leer ohne.</summary>
+    Notes: TArray<TAtlasWrapLabel>;
     /// <summary>Schritte mit ✓/✗ nach dem ersten Senden.</summary>
     Steps: TLabel;
     /// <summary>„Feld „…“ hinzufügen“; sichtbar, wenn eine Ablehnung ein nicht gezeigtes Feld nennt.</summary>
@@ -234,6 +239,8 @@ type
     function AddHandOver: TPanel;
     /// <summary>Schalter bei ATop anlegen.</summary>
     procedure AddButtons(ATop: Integer);
+    /// <summary>Je Hinweis aus ANotes eine umbrechende Zeile.</summary>
+    procedure AddNotes(const ANotes: TArray<string>);
     /// <summary>Senden.</summary>
     procedure SendClick(Sender: TObject);
     /// <summary>Name eingetragen: übergeben.</summary>
@@ -338,7 +345,6 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service,
-  Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Scaling,
   Atlas.IDE.Tracker.Issues.Hosting.StateDialog,
   Atlas.IDE.Tracker.Issues.Contract.Time;
@@ -940,6 +946,7 @@ begin
   FParts.Pull.OnToggle := FParts.Close.PullChanged;
   AddComment(ARequest.Comment);
   AddHandOver;
+  AddNotes(ARequest.Notes);
   mSteps := AddRow(cTextRowHeight);
   FParts.Steps := TLabel.Create(Self);
   FParts.Steps.Parent := mSteps;
@@ -960,6 +967,28 @@ begin
   AllowResize(FParts.Editor);
   ActiveControl := FParts.Comment;
   FParts.Close.Start;
+end;
+
+procedure TAtlasTrackerEndDialog.AddNotes(const ANotes: TArray<string>);
+var
+  mLabel: TAtlasWrapLabel;
+  mIndex: Integer;
+begin
+  SetLength(FParts.Notes, Length(ANotes));
+  for mIndex := 0 to High(ANotes) do
+  begin
+    mLabel := TAtlasWrapLabel.Create(Self);
+    // Lage vor Align und Parent, damit die Zeile unter den bisherigen einsortiert wird.
+    mLabel.Top := NextTop;
+    mLabel.AlignWithMargins := True;
+    TAtlasControlScaling.SetMargins(mLabel, cGap, cGap div 2, cGap, 0);
+    // Breite vor dem Text: Die Höhe zählt für die Zeilen darunter.
+    mLabel.Width := ClientWidth - ScaleValue(2 * cGap);
+    mLabel.Caption := ANotes[mIndex];
+    mLabel.Align := alTop;
+    mLabel.Parent := Self;
+    FParts.Notes[mIndex] := mLabel;
+  end;
 end;
 
 /// <summary>Zielzustand; Vorgabe ist der erste angebotene, ohne Liste „Zustand nicht ändern“.</summary>

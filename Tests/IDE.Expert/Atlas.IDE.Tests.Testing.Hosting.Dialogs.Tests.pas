@@ -38,6 +38,9 @@ type
     procedure SlowestWithPhases;
     [Test]
     procedure Bisect;
+    /// <summary>„Tests wählen“: Zeilen nach DoShow, Suche und Kreuz ändern die Auswahl.</summary>
+    [Test]
+    procedure PickTests;
   end;
 
 implementation
@@ -71,7 +74,10 @@ uses
   Atlas.IDE.Tests.Testing.Contract.Durations,
   Atlas.IDE.Tests.Testing.Contract.BoundaryCases,
   Atlas.IDE.Tests.Testing.Contract.CaseTable,
-  Atlas.IDE.Tests.Testing.Contract.Lists;
+  Atlas.IDE.Tests.Testing.Contract.Lists,
+  Atlas.IDE.Tests.Testing.Contract.PickTests,
+  Atlas.IDE.Tests.Testing.Hosting.PickTestsDialog,
+  Atlas.IDE.Base.Foundation.Tests;
 
 { TAtlasTestsDialogSmokeTests }
 
@@ -230,6 +236,33 @@ begin
     mDialog.OnlySlower.Checked := True;
     Assert.AreEqual(1, Integer(mDialog.List.Items.Count), 'Filter „Nur langsamer gewordene“');
     Assert.AreEqual('388 ms', mDialog.List.Items[0].SubItems[0], 'Spalte „vorher (Median)“');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTestsDialogSmokeTests.PickTests;
+var
+  mPick: TAtlasTestPickList;
+  mDialog: TAtlasTestsPickDialog;
+begin
+  mPick := Default(TAtlasTestPickList);
+  mPick.Caption := 'Beim Laden ohne Datei erscheint eine Meldung';
+  mPick.Rows := TArray<TAtlasTestPickRow>.Create(
+    TAtlasTestPickRow.Make('Laden.Tests.TLadenTests.OhneDatei', TAtlasNamedTestState.Passed),
+    TAtlasTestPickRow.Make('Kasse.Tests.TKasseTests.Summe', TAtlasNamedTestState.Failed));
+  mPick.Chosen := TArray<string>.Create('Kasse.Tests.TKasseTests.Summe');
+  mDialog := TAtlasTestsPickDialog.CreateDialog(nil, mPick);
+  try
+    Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
+    Assert.AreEqual(2, Integer(mDialog.List.Items.Count), 'Zeilen nach DoShow');
+    Assert.IsTrue(mDialog.List.Items[0].Checked, 'der gewählte Test steht vorn');
+    mDialog.Search.Text := 'laden';
+    Assert.AreEqual(1, Integer(mDialog.List.Items.Count), 'Suche');
+    mDialog.List.Items[0].Checked := True;
+    mDialog.List.OnItemChecked(mDialog.List, mDialog.List.Items[0]);
+    Assert.AreEqual('Kasse.Tests.TKasseTests.Summe,Laden.Tests.TLadenTests.OhneDatei',
+      string.Join(',', mDialog.Pick.Chosen), 'die Suche lässt die Auswahl stehen');
   finally
     mDialog.Free;
   end;

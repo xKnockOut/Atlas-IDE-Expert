@@ -24,6 +24,9 @@ type
     procedure DeleteFolderRemovesContent;
     [Test]
     procedure DeleteFolderIgnoresMissingFolder;
+    /// <summary>Eine Verknüpfung im Ordner verschwindet, ihr Ziel bleibt mit Inhalt.</summary>
+    [Test]
+    procedure DeleteFolderKeepsTheTargetOfALink;
     [Test]
     procedure LastWriteUtcOfFileAndFolder;
     [Test]
@@ -143,6 +146,22 @@ begin
   Assert.IsTrue(TTextFiles.DeleteFolder(mFolder));
   Assert.IsFalse(TDirectory.Exists(mFolder));
   mFolder := '';
+end;
+
+procedure TTextFilesTests.DeleteFolderKeepsTheTargetOfALink;
+var
+  mFolder, mReal: string;
+begin
+  mFolder := PathOf('unter');
+  mReal := PathOf('echt');
+  TDirectory.CreateDirectory(TPath.Combine(mFolder, 'tief'));
+  TDirectory.CreateDirectory(mReal);
+  TFile.WriteAllText(TPath.Combine(mReal, 'x.txt'), 'x');
+  // Ohne das Recht, Verknüpfungen anzulegen (Windows ohne Entwicklermodus), bleibt nur der Ordner zu löschen.
+  FileCreateSymLink(TPath.Combine(TPath.Combine(mFolder, 'tief'), 'link'), mReal);
+  Assert.IsTrue(TTextFiles.DeleteFolder(mFolder));
+  Assert.IsFalse(TDirectory.Exists(mFolder));
+  Assert.IsTrue(TFile.Exists(TPath.Combine(mReal, 'x.txt')), 'das Ziel der Verknüpfung bleibt');
 end;
 
 procedure TTextFilesTests.DeleteFolderIgnoresMissingFolder;

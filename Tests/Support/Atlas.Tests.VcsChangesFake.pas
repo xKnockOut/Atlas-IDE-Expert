@@ -21,6 +21,8 @@ type
     LoadedLines: Boolean;
     BeforeDays: Integer;
     BeforeNow: TDateTime;
+    /// <summary>Antwort von BaseIsHead.</summary>
+    AtHead: Boolean;
     /// <summary>Änderungen wie von Git (ASvn = False) bzw. SVN.</summary>
     constructor Create(ASvn: Boolean);
     /// <summary>Setzt Wurzel, geänderte Dateien (volle Pfade) und geänderte Zeilen.</summary>
@@ -35,17 +37,32 @@ type
     /// <inheritdoc/>
     function HasMergeBase: Boolean; override;
     /// <inheritdoc/>
+    function BaseIsHead: Boolean; override;
+    /// <inheritdoc/>
     function RefBefore(ADays: Integer; ANow: TDateTime): string; override;
   end;
 
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.VersionControl.Repository.Contract;
+
+/// <summary>Zugriff ohne git und svn: Load der Testhilfe startet nichts.</summary>
+function NoAccess: TCoreVcsAccess;
+begin
+  Result := Default(TCoreVcsAccess);
+  Result.Open :=
+    function(const AWorkingCopy: TAtlasVcsWorkingCopy; const ARunner: IAtlasVcsRunner; const AExecutable: string;
+      ATimeoutMs: Cardinal): IAtlasVersionControl
+    begin
+      Result := nil;
+    end;
+end;
 
 constructor TVcsChangesFake.Create(ASvn: Boolean);
 begin
-  inherited Create(nil, '');
+  inherited Create(NoAccess, '', Default(TAtlasVcsWorkingCopy), '', 0);
   FSvn := ASvn;
 end;
 
@@ -88,6 +105,11 @@ end;
 function TVcsChangesFake.HasMergeBase: Boolean;
 begin
   Result := not FSvn;
+end;
+
+function TVcsChangesFake.BaseIsHead: Boolean;
+begin
+  Result := AtHead;
 end;
 
 function TVcsChangesFake.RefBefore(ADays: Integer; ANow: TDateTime): string;

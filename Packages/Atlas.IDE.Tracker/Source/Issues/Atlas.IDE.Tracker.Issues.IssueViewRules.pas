@@ -2,8 +2,8 @@
 /// mehr.</summary>
 /// <remarks>
 /// Entscheidungen der Ansicht „Atlas-Issue“ (#1264, #3093): IAtlasIssueViewRules über die Logik der Vorschau,
-/// des Markdowns, der Checklisten, der Verknüpfungen und der Zusammenfassung. Die Steuerung (TAtlasIdeIssuePreview)
-/// gibt sie dem Fenster mit SetRules.</remarks>
+/// des Markdowns, der Checklisten und ihrer Tests (#2644), der Verknüpfungen und der Zusammenfassung. Die
+/// Steuerung (TAtlasIdeIssuePreview) gibt sie dem Fenster mit SetRules.</remarks>
 unit Atlas.IDE.Tracker.Issues.IssueViewRules;
 
 interface
@@ -13,6 +13,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.Markdown,
   Atlas.IDE.Tracker.Issues.Contract.Checklist,
+  Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
   Atlas.IDE.Tracker.Issues.Contract.Links,
   Atlas.IDE.Tracker.Issues.Contract.AiSummary,
   Atlas.IDE.Tracker.Issues.Contract.CommentRules,
@@ -47,6 +48,11 @@ type
     /// <inheritdoc/>
     function TaskIndexOf(const ATarget: string; out AIndex: Integer): Boolean;
     /// <inheritdoc/>
+    function TaskTests(const ASegments: TArray<TAtlasMarkdownSegment>; const AReport: TAtlasChecklistTestsReport;
+      const ANoTest: string): TArray<TAtlasMarkdownSegment>;
+    /// <inheritdoc/>
+    function TestMarkOf(const ATarget: string; out AMark: TAtlasChecklistTestMark): Boolean;
+    /// <inheritdoc/>
     function IsIssueLink(const ATarget: string): Boolean;
     /// <inheritdoc/>
     function ChecklistProgress(const AText: string): TAtlasChecklistProgress;
@@ -69,6 +75,7 @@ uses
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.Markdown,
   Atlas.IDE.Tracker.Issues.Checklist,
+  Atlas.IDE.Tracker.Issues.ChecklistTestChips,
   Atlas.IDE.Tracker.Issues.Links,
   Atlas.IDE.Tracker.Issues.AiSummary,
   Atlas.IDE.Tracker.Issues.TextLinks,
@@ -124,6 +131,17 @@ end;
 function TAtlasIssueViewRules.TaskIndexOf(const ATarget: string; out AIndex: Integer): Boolean;
 begin
   Result := TAtlasTrackerMarkdown.TaskIndexOf(ATarget, AIndex);
+end;
+
+function TAtlasIssueViewRules.TaskTests(const ASegments: TArray<TAtlasMarkdownSegment>;
+  const AReport: TAtlasChecklistTestsReport; const ANoTest: string): TArray<TAtlasMarkdownSegment>;
+begin
+  Result := TAtlasChecklistTestChips.WithMarks(ASegments, AReport, ANoTest);
+end;
+
+function TAtlasIssueViewRules.TestMarkOf(const ATarget: string; out AMark: TAtlasChecklistTestMark): Boolean;
+begin
+  Result := TAtlasChecklistTestChips.MarkOf(ATarget, AMark);
 end;
 
 function TAtlasIssueViewRules.IsIssueLink(const ATarget: string): Boolean;

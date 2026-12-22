@@ -22,6 +22,7 @@ uses
   Atlas.IDE.Tests.Testing.Contract.FromDebugStop,
   Atlas.IDE.Tests.Testing.Contract.LeakSetup,
   Atlas.IDE.Tests.Testing.Contract.Lists,
+  Atlas.IDE.Tests.Testing.Contract.PickTests,
   Atlas.IDE.Tests.Testing.Contract.Dialogs;
 
 type
@@ -66,6 +67,8 @@ type
     /// <inheritdoc/>
     function ChooseTestUnit(const ANames: TArray<string>; var AIndex: Integer): Boolean;
     /// <inheritdoc/>
+    function PickTests(var APick: TAtlasTestPickList): Boolean;
+    /// <inheritdoc/>
     function ChooseCoverageReport(const ALoaded: string; out APath: string): Boolean;
     /// <inheritdoc/>
     procedure PopupMenu(const APoint: TPoint; const ACaptions: TArray<string>; const AEnabled: TArray<Boolean>;
@@ -88,8 +91,7 @@ uses
   Atlas.IDE.Tests.Testing.Hosting.LeakSetupDialog,
   Atlas.IDE.Tests.Testing.Hosting.ListDialog,
   Atlas.IDE.Tests.Testing.Hosting.ListText,
-  Atlas.IDE.Tests.Testing.Hosting.SeriesMenu,
-  Atlas.IDE.Tests.Testing.Hosting.SlowestDialog;
+  Atlas.IDE.Tests.Testing.Hosting.SeriesMenu;
 
 type
   /// <summary>Fenster der Fall-Tabelle; gibt es frei, wenn der Ablauf die Ansicht loslässt.</summary>
@@ -171,7 +173,7 @@ end;
 
 function TAtlasTestsDialogWindows.Slowest(const AList: TAtlasTestSlowList): Integer;
 begin
-  Result := TAtlasTestsSlowestDialog.Execute(AList);
+  Result := TAtlasTestsViewDialogs.Slowest(AList);
 end;
 
 procedure TAtlasTestsDialogWindows.Benchmark(const AView: TAtlasBenchmarkView);
@@ -256,6 +258,11 @@ begin
       Result := ExtractFilePath(mProject.FileName);
     end;
   end;
+end;
+
+function TAtlasTestsDialogWindows.PickTests(var APick: TAtlasTestPickList): Boolean;
+begin
+  Result := TAtlasTestsViewDialogs.PickTests(APick);
 end;
 
 function TAtlasTestsDialogWindows.ChooseCoverageReport(const ALoaded: string; out APath: string): Boolean;

@@ -5,7 +5,8 @@
 /// Klick auf ein Kästchen bzw. „Punkt hinzufügen …“ lädt im Hintergrund die
 /// aktuelle Beschreibung (IAtlasTrackerDescriptions), prüft die Zeile
 /// (TAtlasTrackerChecklist), schreibt zurück und zeigt den neuen Text; ein
-/// Schreiben zur Zeit. Wurde die Beschreibung inzwischen geändert, schreibt
+/// Schreiben zur Zeit. Durch Tests belegte Punkte (#2644) hakt CheckItems auf
+/// demselben Weg in einem Zug ab. Wurde die Beschreibung inzwischen geändert, schreibt
 /// Atlas nichts, lädt neu und meldet es. Lehnt der Tracker ab (401/403) oder
 /// kann der Anbieter nicht schreiben, bleibt die Liste für dieses Issue in der
 /// Sitzung nur lesbar.
@@ -34,6 +35,8 @@ type
     FContext: TAtlasIdeIssueContext;
     /// <summary>Das Issue neu laden (Beschreibung wurde inzwischen geändert).</summary>
     FReload: TProc<TAtlasIssueHistoryEntry>;
+    /// <summary>Die gezeigte Beschreibung wurde geschrieben.</summary>
+    FOnWritten: TProc;
     // Ein Schreiben zur Zeit, Hinweis nach dem Neuladen, nur lesbare Issues der Sitzung.
     FWriting: Boolean;
     FPendingNotice: string;
@@ -50,6 +53,9 @@ type
     procedure Prepare(AView: IAtlasIssueView; const AEntry: TAtlasIssueHistoryEntry);
     /// <summary>Kästchen AIndex der gezeigten Beschreibung umschalten.</summary>
     procedure Toggle(AIndex: Integer);
+    /// <summary>Offene Punkte AItems der gezeigten Beschreibung in einem Zug abhaken (#2644): alle oder keinen.
+    /// </summary>
+    procedure CheckItems(const AItems: TArray<TAtlasChecklistItem>);
     /// <summary>„Punkt hinzufügen …“: Text erfragen und anhängen.</summary>
     procedure AddTask;
     /// <summary>Hinweis für den nächsten frisch geladenen Stand ('' ohne); danach leer.</summary>
@@ -60,6 +66,8 @@ type
     /// <summary>Stand von AKey im Hintergrund auffrischen, wenn er fehlt oder älter als PrefetchMinutes ist; je
     /// Kennung höchstens einmal in PrefetchMinutes (auch nach einem Fehler). Ohne Fenster.</summary>
     procedure Prefetch(const ATarget: TAtlasTrackerTarget; const AKey: string);
+    /// <summary>Die gezeigte Beschreibung wurde geschrieben und steht im Fenster.</summary>
+    property OnWritten: TProc read FOnWritten write FOnWritten;
   end;
 
 implementation
@@ -67,6 +75,7 @@ implementation
 uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
+  Atlas.Plugin.Calls.Optional,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
@@ -88,7 +97,9 @@ type
     Editor: IAtlasTrackerDescriptions;
     Transport: IAtlasCiTransport;
     Change: TChecklistChange;
-    Item: TAtlasChecklistItem;
+    /// <summary>Bei Toggle: Punkte, wie sie angezeigt wurden; alle werden umgeschaltet oder keiner.</summary>
+    Items: TArray<TAtlasChecklistItem>;
+    /// <summary>Bei Append: Text des neuen Punkts.</summary>
     Text: string;
   end;
 
@@ -133,7 +144,7 @@ begin
   end;
   if AJob.Change = TChecklistChange.Toggle then
   begin
-    mOk := TAtlasTrackerChecklist.Toggle(mCurrent, AJob.Item, Result.Text);
+    mOk := TAtlasTrackerChecklist.ToggleAll(mCurrent, AJob.Items, Result.Text);
   end
   else
   begin
@@ -185,6 +196,7 @@ begin
   if AResult.Applied then
   begin
     AView.ReplaceDescription(AResult.Text);
+    TAtlasCalls.Call(AOwner.FOnWritten);
   end
   else if AResult.Changed then
   begin
@@ -290,8 +302,9 @@ begin
   Result.Error := TAtlasCiFetchError.Unauthorized;
 end;
 
+/// <summary>Schreibauftrag für das gezeigte Issue: Punkte AItems umschalten oder AText anhängen.</summary>
 procedure ChangeChecklist(AOwner: TAtlasIdeIssueChecklists; AChange: TChecklistChange;
-  const AItem: TAtlasChecklistItem; const AText: string);
+  const AItems: TArray<TAtlasChecklistItem>; const AText: string);
 var
   mJob: TChecklistJob;
   mProvider: IAtlasTrackerProvider;
@@ -300,7 +313,7 @@ begin
   mJob := Default(TChecklistJob);
   mJob.Entry := AOwner.FContext.Current;
   mJob.Change := AChange;
-  mJob.Item := AItem;
+  mJob.Items := AItems;
   mJob.Text := AText;
   mProvider := AOwner.FContext.ProviderOf(mJob.Entry.Target);
   if Supports(mProvider, IAtlasTrackerDescriptions, mJob.Editor) then
@@ -421,6 +434,7 @@ end;
 destructor TAtlasIdeIssueChecklists.Destroy;
 begin
   FReload := nil;
+  FOnWritten := nil;
   FReadOnly.Free;
   inherited;
 end;
@@ -445,7 +459,15 @@ begin
   // Der Punkt, wie er angezeigt wurde; ChangeChecklist vergleicht ihn mit dem aktuellen Text.
   if Writable(Self, mView) and TAtlasTrackerChecklist.Find(mView.State.Details.Description, AIndex, mItem) then
   begin
-    ChangeChecklist(Self, TChecklistChange.Toggle, mItem, '');
+    ChangeChecklist(Self, TChecklistChange.Toggle, TArray<TAtlasChecklistItem>.Create(mItem), '');
+  end;
+end;
+
+procedure TAtlasIdeIssueChecklists.CheckItems(const AItems: TArray<TAtlasChecklistItem>);
+begin
+  if Writable(Self, FContext.View) and (Length(AItems) > 0) then
+  begin
+    ChangeChecklist(Self, TChecklistChange.Toggle, AItems, '');
   end;
 end;
 
@@ -466,7 +488,7 @@ begin
   // Während des Dialogs kann das Fenster gewechselt haben.
   if FContext.Started and FContext.HasCurrent and not FWriting then
   begin
-    ChangeChecklist(Self, TChecklistChange.Append, Default(TAtlasChecklistItem), mText);
+    ChangeChecklist(Self, TChecklistChange.Append, nil, mText);
   end;
 end;
 

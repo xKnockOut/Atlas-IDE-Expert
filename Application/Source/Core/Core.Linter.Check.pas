@@ -20,7 +20,8 @@
 /// Befund-Cache (#3957, Core.Linter.FindingsCache): Beim reinen Prüflauf (auch mit --update-baseline und
 /// --suppression-stats) übernimmt CheckFile die Befunde einer Datei aus dem letzten Lauf, solange sie, ihr Formular
 /// und der interface-Teil ihrer uses-Hülle gleich sind. Hat sich sonst etwas im Projekt geändert, rechnen nur die
-/// projektweiten Regeln neu (Rules.Scopes); weichen deren Befunde ab, prüft der Lauf die Datei ganz.
+/// projektweiten Regeln neu, nach Änderungen nur an Rümpfen nur die, die fremde Rümpfe lesen (Rules.Scopes); weichen
+/// deren Befunde ab, prüft der Lauf die Datei ganz.
 /// --verify-findings-cache prüft eine Stichprobe trotzdem und endet bei einer Abweichung mit mindestens 1.</remarks>
 unit Core.Linter.Check;
 
@@ -40,7 +41,9 @@ uses
   Atlas.Common.Findings.SuppressionStats,
   Atlas.Common.Metrics.Contract,
   Atlas.Common.Todos.Contract,
+  Atlas.Common.Checks.Contract,
   Atlas.Common.Diagnostics.CheckProfile,
+  Atlas.Common.Diagnostics.CheckCache,
   Atlas.Common.Diagnostics.CheckMemory,
   Core.CommandLine,
   Core.VersionControlChanges,
@@ -104,6 +107,9 @@ type
     FBaselineSources: TArray<TBaselineSource>;
     FMetrics: TArray<TFileMetrics>;
     FTodos: TArray<TFileTodos>;
+    /// <summary>Gedächtnis der Regeln für diesen Lauf (#3957): Was mehrere Dateien brauchen, etwa die Namen aller
+    /// Formulare für unused-public-member, entsteht einmal.</summary>
+    FRuleMemory: ICheckMemory;
     /// <summary>Befund-Cache des Laufs (#3957); nil, wenn aus.</summary>
     FFindingsCache: TLinterFindingsCache;
     /// <summary>Abweichungen der Stichprobe von --verify-findings-cache.</summary>
@@ -125,12 +131,10 @@ type
     /// AScopes.</summary>
     function RunRules(const ARules: TCoreLinterCheckText; const AFileName, ARelativePath, AText: string;
       const ASource: TPascalSource; out AScopes: TFindingScopes): TArray<TRuleFinding>;
-    /// <summary>Bei einem Treffer UnitOnly: True, wenn die projektweiten Regeln für die Datei dieselben Befunde
-    /// liefern wie ACached im Cache; dann gilt ACached und wird zum jetzigen Stand aufgenommen.</summary>
-    function ProjectStillMatches(const AFileName, ARelativePath, AText: string; const ASource: TPascalSource;
-      const ACached: TArray<TRuleFinding>; const AScopes: TFindingScopes): Boolean;
-    /// <summary>Wie RunRules, aber mit dem Befund-Cache: Treffer ohne Prüfung (bei UnitOnly nur mit den projektweiten
-    /// Regeln), sonst prüfen und aufnehmen; die Stichprobe von --verify-findings-cache prüft trotz Treffer und
+    /// <summary>Lauf nur der Regeln, die ein Treffer im Befund-Cache offen lässt, über die Datei AFileName.</summary>
+    function PartRun(const AFileName, ARelativePath, AText: string; const ASource: TPascalSource): TFindingsRun;
+    /// <summary>Wie RunRules, aber mit dem Befund-Cache: Treffer ohne Prüfung bzw. nur mit den betroffenen Regeln
+    /// (PartRun), sonst prüfen und aufnehmen; die Stichprobe von --verify-findings-cache prüft trotz Treffer und
     /// vergleicht. AIndex: Nummer der Datei.</summary>
     function CachedRules(AIndex: Integer; const AFileName, ARelativePath, AText: string; const ASource: TPascalSource;
       out AScopes: TFindingScopes): TArray<TRuleFinding>;
@@ -193,6 +197,7 @@ uses
   Atlas.Common.Findings.Output.Ci,
   Atlas.Common.Diagnostics.ServerActivity,
   Atlas.Common.History.CoChange,
+  Core.FindingsCache,
   Core.Linter.Output,
   Core.Linter.Settings,
   Core.Linter.Files,
@@ -201,7 +206,7 @@ uses
   Core.Linter.IndexCoverage,
   Core.Linter.IndexVerify,
   Core.Linter.Reports,
-  Atlas.Common.Checks.Contract,
+  Atlas.Common.Checks.Memory,
   Atlas.Common.Checks.OrderedRun;
 
 { TLinterCheck }
@@ -216,6 +221,7 @@ begin
   FTimings := Default(TCheckTimings);
   FTimings.IndexMs := -1;
   FTimings.ClearHeap;
+  FRuleMemory := TCheckRunMemory.Create;
   FStats := TSuppressionStats.Create;
   FCheckedPaths := TList<string>.Create;
 end;
@@ -418,6 +424,7 @@ var
   mWatch: TStopwatch;
 begin
   mProject := TLinterIndex.ProjectOf(AFileName, FPackages, FPrograms, FGroup);
+  mProject.Services.Memory := FRuleMemory;
   // Zeitprofil (#1356): Die Engine meldet ihre Regelzeiten an den angehängten Profiler.
   mPrevious := TCheckProfiler.Attach(FProfiler);
   mWatch := TStopwatch.StartNew;
@@ -432,44 +439,64 @@ begin
   end;
 end;
 
-function TLinterCheck.ProjectStillMatches(const AFileName, ARelativePath, AText: string; const ASource: TPascalSource;
-  const ACached: TArray<TRuleFinding>; const AScopes: TFindingScopes): Boolean;
-var
-  mScopes: TFindingScopes;
+function TLinterCheck.PartRun(const AFileName, ARelativePath, AText: string; const ASource: TPascalSource):
+  TFindingsRun;
 begin
-  Result := Assigned(FHost.Rules.CheckProject) and TLinterFindingsCache.RechecksAlone(AText) and
-    FFindingsCache.SameProjectFindings(ACached, RunRules(FHost.Rules.CheckProject, AFileName, ARelativePath, AText,
-    ASource, mScopes));
-  if Result then
-  begin
-    FFindingsCache.Store(ARelativePath, AFileName, AText, ACached, AScopes);
-  end;
+  Result :=
+    function(AHit: TFindingsCacheHit): TArray<TRuleFinding>
+    var
+      mRules: TCoreLinterCheckText;
+      mScopes: TFindingScopes;
+    begin
+      mRules := FHost.Rules.CheckProject;
+      if AHit = TFindingsCacheHit.BodiesOnly then
+      begin
+        mRules := FHost.Rules.CheckBodies;
+      end;
+      Result := RunRules(mRules, AFileName, ARelativePath, AText, ASource, mScopes);
+    end;
 end;
 
 function TLinterCheck.CachedRules(AIndex: Integer; const AFileName, ARelativePath, AText: string;
   const ASource: TPascalSource; out AScopes: TFindingScopes): TArray<TRuleFinding>;
 var
-  mCached: TArray<TRuleFinding>;
-  mHit: TFindingsCacheHit;
+  mLookup: TCoreFindingsLookup;
+  mResult: TCheckCacheResult;
+  mReused: Boolean;
 begin
-  if (FFindingsCache = nil) or not FFindingsCache.Covers(AFileName) then
+  if (FFindingsCache = nil) or not FFindingsCache.Covers(AFileName, AText) then
   begin
     Exit(RunRules(FRules, AFileName, ARelativePath, AText, ASource, AScopes));
   end;
-  mHit := FFindingsCache.Lookup(ARelativePath, AFileName, AText, mCached, AScopes);
-  if (mHit <> TFindingsCacheHit.None) and FFindingsCache.Verifies(AIndex) then
+  mLookup := FFindingsCache.Lookup(ARelativePath, AFileName, AText);
+  mReused := False;
+  if FFindingsCache.Verifies(AIndex, mLookup, AText) then
   begin
-    Result := RunRules(FRules, AFileName, ARelativePath, AText, ASource, AScopes);
-    FFindingsCache.Compare(ARelativePath, AFileName, AText, mHit, mCached, Result, AScopes);
-    Exit;
+    mResult := TCheckCacheResult.Sample;
+  end
+  else
+  begin
+    mReused := FFindingsCache.Reuses(ARelativePath, AText, mLookup, PartRun(AFileName, ARelativePath, AText, ASource),
+      mResult);
   end;
-  if (mHit = TFindingsCacheHit.Complete) or ((mHit = TFindingsCacheHit.UnitOnly) and
-    ProjectStillMatches(AFileName, ARelativePath, AText, ASource, mCached, AScopes)) then
+  if FProfiler <> nil then
   begin
-    Exit(mCached);
+    FProfiler.AddCacheResult(mResult);
+  end;
+  if mReused then
+  begin
+    AScopes := mLookup.Scopes;
+    Exit(mLookup.Findings);
   end;
   Result := RunRules(FRules, AFileName, ARelativePath, AText, ASource, AScopes);
-  FFindingsCache.Store(ARelativePath, AFileName, AText, Result, AScopes);
+  if mResult = TCheckCacheResult.Sample then
+  begin
+    FFindingsCache.Compare(ARelativePath, mLookup, Result, AScopes);
+  end
+  else
+  begin
+    FFindingsCache.Store(ARelativePath, mLookup, Result, AScopes);
+  end;
 end;
 
 procedure TLinterCheck.OpenFindingsCache(const AFiles: TArray<string>);
@@ -488,7 +515,7 @@ begin
   mRun.Settings := FSettings;
   mRun.InstalledVersions := FHost.InstalledVersions();
   mRun.FileCount := Length(AFiles);
-  mRun.IsProjectRule := FHost.Rules.IsProjectRule;
+  mRun.ReachOf := FHost.Rules.ReachOf;
   FFindingsCache := TLinterFindingsCache.Open(FOptions, FGroup, mRun);
 end;
 

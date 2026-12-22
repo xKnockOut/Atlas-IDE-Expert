@@ -26,6 +26,10 @@ type
     /// <summary>CheckOver prüft nur die genannten Regeln; ohne Auswahl alle (#3637).</summary>
     [Test]
     procedure ChecksOnlyGivenRules;
+    /// <summary>CheckStored fragt den Befund-Cache des Hosts (#3957) und rechnet mit allen Regeln oder nur mit denen, die
+    /// er verlangt; ohne ihn wie Check.</summary>
+    [Test]
+    procedure StoredCheckAsksTheStore;
   end;
 
 implementation
@@ -52,6 +56,23 @@ const
     'procedure Weg(AList: TStringList);'#10'begin'#10'  if Assigned(AList) then'#10'    AList.Free;'#10'end;'#10#10 +
     'end.'#10;
 
+type
+  /// <summary>Befund-Cache, der jede Datei mit dem Treffer Hit rechnen lässt.</summary>
+  TFakeStore = class(TInterfacedObject, IFindingsStore)
+  public
+    Hit: TFindingsCacheHit;
+    FileName: string;
+    Text: string;
+    function Obtain(const AFileName, AText: string; const ARun: TFindingsRun): TArray<TRuleFinding>;
+  end;
+
+function TFakeStore.Obtain(const AFileName, AText: string; const ARun: TFindingsRun): TArray<TRuleFinding>;
+begin
+  FileName := AFileName;
+  Text := AText;
+  Result := ARun(Hit);
+end;
+
 function HasRule(const AFindings: TArray<TRuleFinding>; const ARuleId: string): Boolean;
 var
   mFinding: TRuleFinding;
@@ -75,6 +96,29 @@ begin
   mChecks := TRuleTextChecksProvider.Create(BuiltinRules, nil, nil);
   Assert.IsTrue(HasRule(mChecks.Check('C:\P\Src\U.pas', 'Src\U.pas', cAssignedFree, TServerSettings.Default),
     'redundant-assigned-free'));
+end;
+
+procedure TRuleTextChecksProviderTests.StoredCheckAsksTheStore;
+const
+  cRule = 'redundant-assigned-free';
+var
+  mFake: TFakeStore;
+  mStore: IFindingsStore;
+  mChecks: IRuleTextChecks;
+begin
+  mFake := TFakeStore.Create;
+  mStore := mFake;
+  mChecks := TRuleTextChecksProvider.Create(BuiltinRules, nil, nil, mStore);
+  mFake.Hit := TFindingsCacheHit.None;
+  Assert.IsTrue(HasRule(mChecks.CheckStored('C:\P\U.pas', 'U.pas', cAssignedFree, TServerSettings.Default), cRule));
+  Assert.AreEqual('C:\P\U.pas', mFake.FileName);
+  Assert.AreEqual(cAssignedFree, mFake.Text);
+  mFake.Hit := TFindingsCacheHit.UnitOnly;
+  Assert.IsFalse(HasRule(mChecks.CheckStored('C:\P\U.pas', 'U.pas', cAssignedFree, TServerSettings.Default), cRule),
+    'unit-lokale Regel rechnet nicht neu');
+  mChecks := TRuleTextChecksProvider.Create(BuiltinRules, nil, nil);
+  Assert.IsTrue(HasRule(mChecks.CheckStored('C:\P\U.pas', 'U.pas', cAssignedFree, TServerSettings.Default), cRule),
+    'ohne Befund-Cache');
 end;
 
 procedure TRuleTextChecksProviderTests.ExcludesRelativePath;

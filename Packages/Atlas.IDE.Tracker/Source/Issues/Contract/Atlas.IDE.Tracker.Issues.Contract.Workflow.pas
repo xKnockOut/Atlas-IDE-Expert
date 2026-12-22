@@ -234,6 +234,8 @@ type
     Pull: TAtlasEndPullOffer;
     /// <summary>Entscheidungen des Dialogs (Änderung, Abschluss, Fehlertexte).</summary>
     Rules: IAtlasEndRules;
+    /// <summary>Hinweiszeilen, die nicht am Senden hindern (Punkte der Checkliste ohne Test, #2644).</summary>
+    Notes: TArray<string>;
     /// <summary>Anfrage zum Beenden von AKey mit Optionen und Kommentar.</summary>
     class function Create(const AKey: string; const AOptions: TAtlasTrackerSyncOptions;
       const AComment: string): TAtlasTrackerEndRequest; static;

@@ -22,7 +22,8 @@ uses
   Mcp.Contract.TextChecks,
   Atlas.Common.Checks.Contract,
   Atlas.Common.Projects.Contract.Group,
-  Atlas.Common.Pascal.Contract;
+  Atlas.Common.Pascal.Contract,
+  Core.ProjectFindings;
 
 type
   TMcpComposition = record
@@ -38,12 +39,13 @@ type
     /// MCP-Werkzeuge (nil = ohne Index bzw. Vordefinitionen).</summary>
     class function BulkFix(const AProject: TCheckProjectFunc; const ASource: TPascalSourceFunc): IMcpBulkFix; static;
     /// <summary>Prüfung von Texten aus Rules mit den eingebauten Regeln; AProject und ASource je Datei (nil = ohne
-    /// Index bzw. Vordefinitionen).</summary>
-    class function TextChecks(const AProject: TCheckProjectFunc; const ASource: TPascalSourceFunc): IMcpTextChecks;
-      static;
+    /// Index bzw. Vordefinitionen), AFindings der Befund-Cache für Läufe über das ganze Projekt (#3957, nil = keiner).
+    /// </summary>
+    class function TextChecks(const AProject: TCheckProjectFunc; const ASource: TPascalSourceFunc;
+      const AFindings: ICoreProjectFindings = nil): IMcpTextChecks; static;
     /// <summary>Wie TextChecks mit den Regeln ARules.</summary>
     class function TextChecksWith(const ARules: TArray<IRule>; const AProject: TCheckProjectFunc;
-      const ASource: TPascalSourceFunc): IMcpTextChecks; static;
+      const ASource: TPascalSourceFunc; const AFindings: ICoreProjectFindings = nil): IMcpTextChecks; static;
     /// <summary>Regeln für ungenutzten Code aus Rules mit den eingebauten Regeln, dem Index AIndex, den Projekten
     /// AProjectFiles (nil = keine Datei lesbar) und den Namensräumen ANamespaces.</summary>
     class function DeadCode(const AIndex: ISymbolIndex; const AProjectFiles: IProjectGroupFiles;
@@ -113,19 +115,19 @@ begin
   Result := TMcpBulkFixAdapter.Create(mBulkFix);
 end;
 
-class function TMcpComposition.TextChecks(const AProject: TCheckProjectFunc;
-  const ASource: TPascalSourceFunc): IMcpTextChecks;
+class function TMcpComposition.TextChecks(const AProject: TCheckProjectFunc; const ASource: TPascalSourceFunc;
+  const AFindings: ICoreProjectFindings): IMcpTextChecks;
 begin
-  Result := TextChecksWith(BuiltinRules, AProject, ASource);
+  Result := TextChecksWith(BuiltinRules, AProject, ASource, AFindings);
 end;
 
 class function TMcpComposition.TextChecksWith(const ARules: TArray<IRule>; const AProject: TCheckProjectFunc;
-  const ASource: TPascalSourceFunc): IMcpTextChecks;
+  const ASource: TPascalSourceFunc; const AFindings: ICoreProjectFindings): IMcpTextChecks;
 var
   mChecks: IRuleTextChecks;
 begin
-  mChecks := TRuleTextChecksProvider.Create(ARules, AProject, ASource);
-  Result := TMcpTextChecksAdapter.Create(mChecks);
+  mChecks := TRuleTextChecksProvider.Create(ARules, AProject, ASource, AFindings);
+  Result := TMcpTextChecksAdapter.Create(mChecks, AFindings);
 end;
 
 class function TMcpComposition.DeadCode(const AIndex: ISymbolIndex; const AProjectFiles: IProjectGroupFiles;

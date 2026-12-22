@@ -76,6 +76,7 @@ implementation
 
 uses
   System.StrUtils,
+  Atlas.Text.Json,
   Atlas.Plugin.Build.Messages,
   System.IOUtils,
   System.DateUtils,
@@ -200,6 +201,7 @@ begin
   Result.AddPair('kind', TAtlasCompileEvents.KindText(AReport.Project.Kind));
   Result.AddPair('configuration', AReport.Project.Configuration);
   Result.AddPair('platform', AReport.Project.Platform);
+  TJsonBuild.AddText(Result, 'output', AReport.Project.OutputFile);
   Result.AddPair('success', TJSONBool.Create(AReport.Succeeded));
   Result.AddPair('durationMs', TJSONNumber.Create(AReport.DurationMs));
   Result.AddPair('finishedAt', DateToISO8601(AReport.FinishedAt, False));

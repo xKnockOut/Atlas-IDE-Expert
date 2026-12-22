@@ -11,7 +11,8 @@
 // mit Schalter (#1269); Teile des Frames: Ablage im Bildlauf (Reihenfolge,
 // Karten, Leeren, keine Überlappung bei Höhenänderungen) und Wünsche nach dem Klick (Reihenfolge, nur einmal);
 // „Zusammenfassen“ mit KI (#2462): Knopf und Menüeintrag nach Schaltern, Karte
-// mit Stand, Fragen, Units als Links, „veraltet“ und „Als Kommentar übernehmen“.
+// mit Stand, Fragen, Units als Links, „veraltet“ und „Als Kommentar übernehmen“;
+// Tests der Checkliste (#2644): Marken, „Abhaken“, verwaiste Verknüpfung.
 
 interface
 
@@ -85,6 +86,17 @@ type
     /// „Als Kommentar übernehmen“ füllt das Kommentarfeld; anderes Issue zeigt keine Karte.</summary>
     [Test]
     procedure SummaryCardSectionsAndLinks;
+    /// <summary>#2644: Marken erst mit einer Verknüpfung, „Abhaken“ nur mit Schreibrecht, „Verknüpfung lösen“ trägt
+    /// den Wortlaut des Punkts; ein anderes Issue zeigt nichts davon.</summary>
+    [Test]
+    procedure ChecklistTestsShownBelowDescription;
+    /// <summary>Kommen die Tests nach dem Laden dazu, bleibt der Kommentar aus der Meldung hervorgehoben.</summary>
+    [Test]
+    procedure TestsKeepTheAnchoredComment;
+    /// <summary>Das Menü eines Punkts öffnet erst nach dem Rechtsklick: Solange es offen ist, kann ein Testlauf den
+    /// Inhalt samt der angeklickten Fläche ersetzen.</summary>
+    [Test]
+    procedure TaskMenuOpensAfterTheClick;
   end;
 
 implementation
@@ -93,6 +105,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   System.SysUtils,
   System.Classes,
+  System.Types,
   Vcl.Forms,
   Vcl.Controls,
   Vcl.ComCtrls,
@@ -104,6 +117,7 @@ uses
   Atlas.IDE.Tracker.Issues.AiSummary,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
+  Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.TaskTests,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.TestSupport,
   Atlas.IDE.Tracker.Issues.IssueViewRules,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
@@ -111,6 +125,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Deferred,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
   Atlas.IDE.Tracker.Issues.Contract.AiSummary,
   Atlas.IDE.Tracker.Issues.Contract.Links,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
@@ -549,7 +564,7 @@ begin
     Assert.AreEqual('1/2', mFrame.Content.ProgressText, 'Fortschritt auch ohne Schreibrecht');
     Assert.IsTrue(mFrame.Content.TaskBox.TasksLocked);
     Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueChecklistReadOnly),
-      mFrame.Content.TaskBox.TaskHint);
+      mFrame.Content.TaskBox.Hints.Task);
     Assert.IsNull(mFrame.Content.AddTask, 'ohne Schreibrecht nichts hinzufügen');
     // issues.preview.checklists aus: Listen wie geschrieben, kein Fortschritt.
     mFrame.SetFlag(TAtlasIssueFlag.ChecklistReadOnly, False);
@@ -944,6 +959,11 @@ begin
     begin
       ALog.Add('Punkt');
     end;
+  Result.TaskTest :=
+    procedure(ARequest: TAtlasChecklistTestRequest)
+    begin
+      ALog.Add('Test ' + ARequest.Test);
+    end;
   Result.Summarize :=
     procedure
     begin
@@ -953,7 +973,8 @@ end;
 
 procedure TAtlasIssueFrameTests.DeferredRunsInOrderOnce;
 const
-  cDeferredLog = 'Neuaufbau;Link ATL-7;Kennung atlas-issue:#42;Kästchen 2;Punkt;Zusammenfassen;';
+  cDeferredLog = 'Neuaufbau;Link ATL-7;Kennung atlas-issue:#42;Kästchen 2;Punkt;Test TLauf.Grenze;Zusammenfassen;' +
+    'Menü;';
 var
   mHost: TForm;
   mDeferred: TAtlasIssueDeferred;
@@ -977,8 +998,15 @@ begin
       end;
     mLink := Default(TAtlasTrackerLink);
     mLink.Key := 'ATL-7';
+    mDeferred.TaskMenu(
+      procedure
+      begin
+        mLog.Add('Menü');
+      end);
     mDeferred.Summarize;
     mDeferred.AddTask;
+    mDeferred.TaskTest(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.RunTest,
+      TAtlasChecklistItemRef.Create('a', 0), 'TLauf.Grenze'));
     mDeferred.ToggleTask(2);
     mDeferred.OpenLink(mLink);
     mDeferred.OpenUrl('atlas-issue:#42');
@@ -1073,6 +1101,126 @@ begin
     mLink.OnClick(mLink);
     Assert.IsTrue(string(mFrame.Parts.CommentEdit.Text).Contains('Fix liegt im PR.'), 'Entwurf im Kommentarfeld');
     mFrame.SetEvents(Default(TAtlasIssueViewEvents));
+  finally
+    mHost.Free;
+  end;
+end;
+
+/// <summary>Stand der Tests zu „- [ ] a“ und „- [x] b“: a mit grünem Test (Abhaken anbieten), eine verwaiste
+/// Verknüpfung.</summary>
+function SampleTests: TAtlasChecklistTestsShown;
+begin
+  Result := Default(TAtlasChecklistTestsShown);
+  Result.Available := True;
+  SetLength(Result.Report.Items, 2);
+  Result.Report.Items[0].Item.Text := 'a';
+  SetLength(Result.Report.Items[0].Tests, 1);
+  Result.Report.Items[0].Tests[0].Name := 'Lauf.Tests.TLauf.Grenze';
+  Result.Report.Items[0].Tests[0].State := TAtlasLinkedTestState.Passed;
+  Result.Report.Items[0].Action := TAtlasChecklistTestAction.OfferCheck;
+  Result.Report.Items[1].Item.Text := 'b';
+  SetLength(Result.Report.Orphans, 1);
+  Result.Report.Orphans[0].ItemText := 'früher';
+  Result.Report.Orphans[0].Number := 2;
+  Result.Report.Orphans[0].Tests := TArray<string>.Create('TAlt.Weg');
+end;
+
+/// <summary>Stand der Tests AShown in AFrame zeigen.</summary>
+/// <remarks>Eigene Routine: Das Interface der Checkliste gehört dem Frame und muss vor ihm losgelassen sein.</remarks>
+procedure ShowTests(AFrame: TAtlasIssueFrame; const AShown: TAtlasChecklistTestsShown);
+begin
+  AFrame.ChecklistView.ShowTests(AShown);
+end;
+
+/// <summary>Checkliste von AFrame mit ihrem Menü.</summary>
+function TaskTestsOf(AFrame: TAtlasIssueFrame): TAtlasIssueTaskTests;
+begin
+  Result := AFrame.ChecklistView as TAtlasIssueTaskTests;
+end;
+
+procedure TAtlasIssueFrameTests.ChecklistTestsShownBelowDescription;
+var
+  mHost: TForm;
+  mFrame: TAtlasIssueFrame;
+  mDetails: TAtlasTrackerDetails;
+  mUnlink: TLabel;
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
+    mFrame.Parent := mHost;
+    mDetails := Sample(0);
+    mDetails.Description := '- [ ] a' + #10 + '- [x] b';
+    mFrame.ShowDetails(mDetails, cNow, '', False);
+    Assert.IsNull(mFrame.Content.Covered, 'ohne Stand der Tests');
+    ShowTests(mFrame, SampleTests);
+    Assert.IsNotNull(mFrame.Content.Covered);
+    Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueTestsCoveredOne),
+      mFrame.Content.Covered.Caption);
+    mUnlink := LabelOf(mFrame, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueTestsUnlink));
+    Assert.IsNotNull(mUnlink);
+    Assert.AreEqual('früher', mUnlink.Hint);
+    Assert.AreEqual('früher', TaskTestsOf(mFrame).OrphanOf(mUnlink).Text);
+    Assert.AreEqual(Integer(2), TaskTestsOf(mFrame).OrphanOf(mUnlink).Number);
+    Assert.AreEqual('', TaskTestsOf(mFrame).OrphanOf(mFrame.Content.Covered).Text, 'keine solche Zeile');
+    // Ohne Schreibrecht nichts abhaken; lösen geht, es ändert nur Atlas' eigenen Stand.
+    mFrame.SetFlag(TAtlasIssueFlag.ChecklistReadOnly, True);
+    Assert.IsNull(mFrame.Content.Covered);
+    Assert.IsNotNull(LabelOf(mFrame, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueTestsUnlink)));
+    mFrame.SetFlag(TAtlasIssueFlag.ChecklistReadOnly, False);
+    mDetails.Key := 'ATL-124';
+    mFrame.ShowDetails(mDetails, cNow, '', False);
+    Assert.IsNull(mFrame.Content.Covered, 'anderes Issue');
+    Assert.IsFalse(TaskTestsOf(mFrame).PrepareMenu(0), 'kein Menü mit altem Stand');
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasIssueFrameTests.TestsKeepTheAnchoredComment;
+var
+  mHost: TForm;
+  mFrame: TAtlasIssueFrame;
+  mDetails: TAtlasTrackerDetails;
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
+    mFrame.Parent := mHost;
+    mDetails := Sample(TAtlasIssuePreview.cShownComments + 2);
+    mDetails.Description := '- [ ] a' + #10 + '- [x] b';
+    mFrame.SetAnchor(mDetails.Comments[1].Created);
+    mFrame.ShowDetails(mDetails, cNow, '', False);
+    Assert.AreEqual(Integer(1), mFrame.Content.AnchorComment);
+    ShowTests(mFrame, SampleTests);
+    Assert.IsNotNull(mFrame.Content.Covered, 'neu aufgebaut');
+    Assert.AreEqual(Integer(1), mFrame.Content.AnchorComment, 'weiter hervorgehoben');
+    mFrame.ShowDetails(mDetails, cNow, '', False);
+    Assert.AreEqual(Integer(-1), mFrame.Content.AnchorComment, 'erst neues Laden löst ihn');
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasIssueFrameTests.TaskMenuOpensAfterTheClick;
+var
+  mHost: TForm;
+  mFrame: TAtlasIssueFrame;
+  mDetails: TAtlasTrackerDetails;
+  mTests: TAtlasIssueTaskTests;
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
+    mFrame.Parent := mHost;
+    mDetails := Sample(0);
+    mDetails.Description := '- [ ] a' + #10 + '- [x] b';
+    mFrame.ShowDetails(mDetails, cNow, '', False);
+    mTests := TaskTestsOf(mFrame);
+    Assert.IsFalse(mTests.Box.OnTaskMenu(0, Point(1, 1)), 'ohne Modul Tests bleibt das Menü des Fensters');
+    ShowTests(mFrame, SampleTests);
+    Assert.IsTrue(mTests.Box.OnTaskMenu(0, Point(1, 1)));
+    Assert.AreEqual(Integer(0), mTests.Menu.Items.Count, 'noch nicht offen');
   finally
     mHost.Free;
   end;

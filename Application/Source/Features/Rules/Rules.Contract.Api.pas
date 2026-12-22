@@ -349,6 +349,10 @@ type
     /// Arbeitsordner) für Regeln, overrides und Ausschlüsse aus ASettings.</summary>
     function Check(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings):
       TArray<TRuleFinding>;
+    /// <summary>Wie Check über den Befund-Cache des Hosts (#3957): Er liefert die Befunde, solange sie gelten, und lässt
+    /// sonst alle oder nur die betroffenen Regeln rechnen. Ohne Befund-Cache genau wie Check.</summary>
+    function CheckStored(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings):
+      TArray<TRuleFinding>;
     /// <summary>Wie Check, aber gegen AIndex statt gegen den Index des Projekts (eine Kopie mit einem anderen
     /// Stand, get_merge_risks #3637) und nur mit den Regeln ARules (Ids, Groß-/Kleinschreibung egal; leer = alle).
     /// Nachladen, Antworten zum Index und Gedächtnis der Regeln gehören zum Index des Projekts und entfallen.</summary>

@@ -131,6 +131,7 @@ begin
     mParts.Log := TAtlasTestLog.Parse(ARun.LogFile, ARun.Output, TAtlasSettings.Current.TestsLogMaxLines);
   end;
   mParts.FinishedAtUtc := TTimeZone.Local.ToUniversalTime(Now);
+  mParts.BuiltAtUtc := ATarget.BuiltUtc;
   if Assigned(FFlakyFor) then
   begin
     mParts.Flaky := FFlakyFor(ATarget.Project);

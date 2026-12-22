@@ -12,6 +12,7 @@
 ///   FileAt    show &lt;Revision&gt;:&lt;Pfad&gt;        (Revision '' = HEAD)
 ///   SubmoduleStatus submodule status --recursive (#1292, ohne Server)
 ///   TagsAtHead tag --points-at HEAD --sort=-version:refname (#2642)
+///   IgnoredPaths ls-files --others --ignored --exclude-standard --directory -z (#2303)
 ///   Blame     blame --porcelain -- &lt;Pfad&gt;
 /// Nicht gesicherte Arbeit (IAtlasVcsLocalWork, #762), ohne fetch:
 ///   Branches  for-each-ref --format=… refs/heads
@@ -93,10 +94,10 @@ uses
   Atlas.VersionControl.Repository.Tools;
 
 type
-  /// <summary>Zeilen- und Projektgeschichte sowie Tags von Git, Teil von TAtlasGitVersionControl: Wurzel und
-  /// Befehl gehören dem Ganzen, das auch die Referenzen zählt.</summary>
+  /// <summary>Zeilen- und Projektgeschichte, Branches, Tags und ignorierte Pfade von Git, Teil von
+  /// TAtlasGitVersionControl: Wurzel und Befehl gehören dem Ganzen, das auch die Referenzen zählt.</summary>
   TAtlasGitHistoryPart = class(TAggregatedObject, IAtlasVcsIncoming, IAtlasVcsLineHistory, IAtlasVcsLineOrigin,
-    IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsTags)
+    IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsIgnored)
   public const
     /// <summary>Höchstens so viele Commits je Aufruf von Messages (Länge der Befehlszeile).</summary>
     cMessageBatch = 100;
@@ -157,6 +158,9 @@ type
       out ACommits: TArray<TAtlasVcsIncomingCommit>): TAtlasVcsOutcome;
     /// <inheritdoc/>
     function Fetch(const ARemote: string): TAtlasVcsOutcome;
+    { IAtlasVcsIgnored }
+    /// <inheritdoc/>
+    function IgnoredPaths(out APaths: TArray<string>): TAtlasVcsOutcome;
   end;
 
   /// <summary>Vergleichsbasis, Staging-Bereich (#898) und Merge-Konflikte (#1892) von Git, Teil von
@@ -203,7 +207,7 @@ type
     IAtlasVcsUpdate, IAtlasVcsBranching, IAtlasVcsSubmodules,
     IAtlasVcsLineHistory, IAtlasVcsLineOrigin,
     IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsComparison, IAtlasVcsStaging,
-    IAtlasVcsCommitSplit, IAtlasVcsConflicts)
+    IAtlasVcsCommitSplit, IAtlasVcsConflicts, IAtlasVcsIgnored)
   public const
     /// <summary>Höchstens so viele Commits je Aufruf von Messages (Länge der Befehlszeile).</summary>
     cMessageBatch = TAtlasGitHistoryPart.cMessageBatch;
@@ -286,11 +290,11 @@ type
     function SubmoduleStatus(out AText: string): TAtlasVcsOutcome;
     /// <summary>Ordner mit den Verwaltungsdaten: ARoot\.git oder das Ziel von "gitdir:"; '' ohne.</summary>
     class function GitDir(const ARoot: string): string; static;
-    /// <summary>IAtlasVcsLineHistory, IAtlasVcsLineOrigin, IAtlasVcsHistory, IAtlasVcsBranchOverview und
-    /// IAtlasVcsTags.</summary>
+    /// <summary>IAtlasVcsLineHistory, IAtlasVcsLineOrigin, IAtlasVcsHistory, IAtlasVcsBranchOverview,
+    /// IAtlasVcsTags und IAtlasVcsIgnored.</summary>
     property HistoryPart: TAtlasGitHistoryPart read FHistoryPart
       implements IAtlasVcsIncoming, IAtlasVcsLineHistory, IAtlasVcsLineOrigin, IAtlasVcsHistory,
-      IAtlasVcsBranchOverview, IAtlasVcsTags;
+      IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsIgnored;
     /// <summary>IAtlasVcsComparison, IAtlasVcsStaging und IAtlasVcsConflicts.</summary>
     property ComparisonPart: TAtlasGitComparisonPart read FComparisonPart
       implements IAtlasVcsComparison, IAtlasVcsStaging, IAtlasVcsConflicts;
@@ -1331,6 +1335,18 @@ begin
   if Result = TAtlasVcsOutcome.Ok then
   begin
     ATags := TAtlasGitParser.ParseLines(VcsUtf8(mOutput));
+  end;
+end;
+
+function TAtlasGitHistoryPart.IgnoredPaths(out APaths: TArray<string>): TAtlasVcsOutcome;
+var
+  mOutput: TBytes;
+begin
+  APaths := nil;
+  Result := Git(['ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z'], mOutput);
+  if Result = TAtlasVcsOutcome.Ok then
+  begin
+    APaths := TAtlasGitParser.ParsePaths(VcsUtf8(mOutput));
   end;
 end;
 

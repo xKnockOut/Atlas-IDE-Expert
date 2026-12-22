@@ -151,6 +151,7 @@ begin
     mQuery := TShellChangedLinesRequest.QueryOf(mParams, 'C:\Projekt');
     Assert.AreEqual('C:\Projekt', mQuery.WorkingDir);
     Assert.IsTrue(TChangedBase.Branch = mQuery.Base);
+    Assert.AreEqual('', mQuery.Ref);
     Assert.AreEqual(30, mQuery.Days);
     Assert.IsTrue(mQuery.IncludeUncommitted);
   finally
@@ -167,10 +168,12 @@ begin
   try
     mParams.AddPair('base', 'days');
     mParams.AddPair('days', TJSONNumber.Create(7));
+    mParams.AddPair('ref', 'develop');
     mParams.AddPair('includeUncommitted', TJSONBool.Create(False));
     mQuery := TShellChangedLinesRequest.QueryOf(mParams, '');
     Assert.IsTrue(TChangedBase.Days = mQuery.Base);
     Assert.AreEqual(7, mQuery.Days);
+    Assert.AreEqual('develop', mQuery.Ref);
     Assert.IsFalse(mQuery.IncludeUncommitted);
   finally
     mParams.Free;

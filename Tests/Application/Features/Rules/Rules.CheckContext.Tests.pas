@@ -33,6 +33,15 @@ type
     /// SharedFindings neu, und CachedFindings gibt nichts (Handtest 09.12.2026: kaputte ProjC.dproj).</summary>
     [Test]
     procedure StaleOtherFileIsComputedAgain;
+    /// <summary>Befund-Cache (#3957): SharedFindings fragt die Ablage; sie bekommt je Treffer nur die Befunde der
+    /// Regeln, die neu rechnen.</summary>
+    [Test]
+    procedure StoreRunsOnlyRulesOfTheHit;
+    [Test]
+    procedure StoreGivesFindingsWithoutRun;
+    /// <summary>Ein Teil der Regeln meldet keinen Zwischenstand: Die übrigen Befunde sähen sonst behoben aus.</summary>
+    [Test]
+    procedure PartOfRulesGivesNoInterim;
   end;
 
 implementation
@@ -44,6 +53,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Findings.Memo,
+  Atlas.Common.Checks.Contract,
   Rules.Contract,
   Rules.CheckContext,
   Atlas.Common.Findings.Contract;
@@ -135,7 +145,150 @@ begin
   Result.Memo := AMemo;
 end;
 
+type
+  /// <summary>Ein Treffer je Lauf unter der Kennung aus dem Konstruktor. Liest angeblich andere Dateien: Davor meldet
+  /// die Engine den Zwischenstand.</summary>
+  TNamedRule = class(TInterfacedObject, IRule, IRuleCrossFile)
+  private
+    FId: string;
+  public
+    constructor Create(const AId: string);
+    function Descriptor: TRuleDescriptor;
+    procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
+    function ReadsOtherFiles(const AContext: TRuleContext): Boolean;
+  end;
+
+  /// <summary>Ablage, die einen Treffer AHit vorgibt und merkt, was der Lauf dazu liefert; bei Complete fragt sie die
+  /// Regeln nicht.</summary>
+  TFakeStore = class(TInterfacedObject, IFindingsStore)
+  private
+    FHit: TFindingsCacheHit;
+  public
+    constructor Create(AHit: TFindingsCacheHit);
+    function Obtain(const AFileName, AText: string; const ARun: TFindingsRun): TArray<TRuleFinding>;
+  end;
+
+constructor TNamedRule.Create(const AId: string);
+begin
+  inherited Create;
+  FId := AId;
+end;
+
+function TNamedRule.Descriptor: TRuleDescriptor;
+begin
+  Result := TRuleDescriptor.Create(FId, TRuleSeverity.Warning, FId);
+end;
+
+procedure TNamedRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
+begin
+  AReport.Add(TTextRange.Create(0, 0, 0, 4), 'aus dem Lauf');
+end;
+
+function TNamedRule.ReadsOtherFiles(const AContext: TRuleContext): Boolean;
+begin
+  Result := True;
+end;
+
+constructor TFakeStore.Create(AHit: TFindingsCacheHit);
+begin
+  inherited Create;
+  FHit := AHit;
+end;
+
+function TFakeStore.Obtain(const AFileName, AText: string; const ARun: TFindingsRun): TArray<TRuleFinding>;
+var
+  mFinding: TRuleFinding;
+begin
+  if FHit <> TFindingsCacheHit.Complete then
+  begin
+    Result := ARun(FHit);
+    Exit;
+  end;
+  mFinding := Default(TRuleFinding);
+  mFinding.RuleId := 'ablage';
+  mFinding.Message := AFileName;
+  Result := TArray<TRuleFinding>.Create(mFinding);
+end;
+
+/// <summary>Umfeld mit einer unit-lokalen und zwei projektweiten Regeln und der Ablage AStore.</summary>
+function StoreContext(const AStore: IFindingsStore): TRuleCheckContext;
+var
+  mHull, mDeclarations, mBodies: IRule;
+  mMemo: IRuleFindingsMemo;
+begin
+  mMemo := TRuleFindingsMemo.Create;
+  mHull := TNamedRule.Create('empty-except');
+  mDeclarations := TNamedRule.Create('deprecated-symbol');
+  mBodies := TNamedRule.Create('unused-public-member');
+  Result := Context(mMemo);
+  Result.Rules := TArray<IRule>.Create(mHull, mDeclarations, mBodies);
+  Result.Store := AStore;
+end;
+
+/// <summary>Kennungen der Treffer von SharedFindings mit einer Ablage, die AHit vorgibt, mit Komma.</summary>
+function RulesAt(AHit: TFindingsCacheHit): string;
+var
+  mStore: IFindingsStore;
+  mFinding: TRuleFinding;
+  mTree: TSyntaxTree;
+begin
+  Result := '';
+  mStore := TFakeStore.Create(AHit);
+  mTree := TSyntaxTreeCache.Parse(cText);
+  try
+    for mFinding in StoreContext(mStore).SharedFindings(cText, mTree, nil) do
+    begin
+      Result := Result + mFinding.RuleId + ',';
+    end;
+  finally
+    mTree.Free;
+  end;
+end;
+
 { TRuleCheckContextTests }
+
+procedure TRuleCheckContextTests.StoreRunsOnlyRulesOfTheHit;
+begin
+  Assert.AreEqual('deprecated-symbol,empty-except,unused-public-member,', RulesAt(TFindingsCacheHit.None));
+  Assert.AreEqual('deprecated-symbol,unused-public-member,', RulesAt(TFindingsCacheHit.UnitOnly));
+  Assert.AreEqual('unused-public-member,', RulesAt(TFindingsCacheHit.BodiesOnly));
+end;
+
+procedure TRuleCheckContextTests.StoreGivesFindingsWithoutRun;
+begin
+  Assert.AreEqual('ablage,', RulesAt(TFindingsCacheHit.Complete));
+end;
+
+/// <summary>Zahl der Zwischenstände von SharedFindings mit einer Ablage, die AHit vorgibt.</summary>
+function InterimsAt(AHit: TFindingsCacheHit): Integer;
+var
+  mStore: IFindingsStore;
+  mContext: TRuleCheckContext;
+  mTree: TSyntaxTree;
+  mCount: Integer;
+begin
+  mCount := 0;
+  mStore := TFakeStore.Create(AHit);
+  mContext := StoreContext(mStore);
+  mContext.Interim :=
+    procedure(const AFindings: TArray<TRuleFinding>)
+    begin
+      Inc(mCount);
+    end;
+  mTree := TSyntaxTreeCache.Parse(cText);
+  try
+    mContext.SharedFindings(cText, mTree, nil);
+  finally
+    mTree.Free;
+  end;
+  Result := mCount;
+end;
+
+procedure TRuleCheckContextTests.PartOfRulesGivesNoInterim;
+begin
+  Assert.IsTrue(InterimsAt(TFindingsCacheHit.None) > 0, 'mit allen Regeln');
+  Assert.AreEqual(0, InterimsAt(TFindingsCacheHit.BodiesOnly));
+end;
 
 procedure TRuleCheckContextTests.WithoutRulesGivesNothing;
 var

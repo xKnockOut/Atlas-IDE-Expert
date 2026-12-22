@@ -43,7 +43,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
   Atlas.IDE.Tracker.Issues.Contract.Blame,
   Atlas.IDE.Base.Foundation.LineChanges,
-  Atlas.IDE.Tracker.Issues.Hosting.CodeLinks,
+  Atlas.IDE.Tracker.Issues.Hosting.CodeLinkHooks,
   Atlas.IDE.Tracker.Issues.Hosting.BlamePulls,
   Atlas.IDE.Tracker.Issues.Hosting.BlameScope;
 

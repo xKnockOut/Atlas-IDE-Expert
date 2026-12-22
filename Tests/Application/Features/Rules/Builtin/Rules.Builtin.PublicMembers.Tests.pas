@@ -63,6 +63,9 @@ type
     procedure RecheckAfterChangeInOtherUnit;
     [Test]
     procedure OtherFilesReadOnceWhileTyping;
+    /// <summary>Im Lauf über alle Dateien (--check, #3957) teilen sich die Units die Dateien der Projekte.</summary>
+    [Test]
+    procedure RunMemorySharesProjectFiles;
     [Test]
     procedure IgnoreFixInsertsComment;
     [Test]
@@ -824,6 +827,19 @@ begin
     '    procedure Speichere(Kunde: TKunde); virtual;'#10'    procedure Neu;', []));
   Assert.IsTrue(Messages(RunRemembered(mData, cServiceFile, mMemory, mReads)).Contains('TKundenService.Neu'));
   mData := Default(TScenario);
+end;
+
+procedure TUnusedPublicMemberTests.RunMemorySharesProjectFiles;
+var
+  mMemory: ICheckMemory;
+  mData: TScenario;
+  mFirst, mSecond: Integer;
+begin
+  mMemory := TCheckRunMemory.Create;
+  mData := Scenario('  S.ExportiereAlsXml(''x'');'#10);
+  Assert.AreEqual(Messages(Run(mData, cServiceFile)), Messages(RunRemembered(mData, cServiceFile, mMemory, mFirst)));
+  Assert.AreEqual(Messages(Run(mData, cMainFile)), Messages(RunRemembered(mData, cMainFile, mMemory, mSecond)));
+  Assert.IsTrue(mSecond < mFirst, Format('zweite Unit liest weniger: %d statt %d', [mSecond, mFirst]));
 end;
 
 procedure TUnusedPublicMemberTests.IgnoreFixInsertsComment;
