@@ -1,9 +1,9 @@
 ﻿/// <summary>Teil „Versionsverwaltung“ der Seite: Art (vcs.provider) und Links auf Einstellungen anderer
 /// Seiten.</summary>
 /// <remarks>
-/// Bereich „Versionsverwaltung“ (#1285): Art (vcs.provider) und Links auf die Seiten, die die
-/// Anzeige steuern (Editor, Willkommensseite, Issue-Tracker); ein Link erscheint nur, wenn es die Einstellung im
-/// Dialog gibt (Host.Shows).</remarks>
+/// Bereich „Versionsverwaltung“ (#1285): Art (vcs.provider), Schalter vcs.generatedFiles (#3855) und Links auf die
+/// Seiten, die die Anzeige steuern (Editor, Willkommensseite, Issue-Tracker); ein Link erscheint nur, wenn es die
+/// Einstellung im Dialog gibt (Host.Shows).</remarks>
 unit Atlas.IDE.VersionControl.Shell.SettingsKind;
 
 interface
@@ -140,6 +140,8 @@ begin
   FVcsLinkEditor := AddVcsLink(mPanel, 0, TAtlasVcsShellTextId.SettingsVcsLinkEditor);
   FVcsLinkWelcome := AddVcsLink(mPanel, cLinkStep, TAtlasVcsShellTextId.SettingsVcsLinkWelcome);
   FVcsLinkIssues := AddVcsLink(mPanel, 2 * cLinkStep, TAtlasVcsShellTextId.SettingsVcsLinkIssues);
+  // Leiste über erzeugten Dateien (#3855).
+  Host.AddSwitch('vcs.generatedFiles', TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsGeneratedFiles));
 end;
 
 class function TAtlasSettingsVcsPart.VcsProviderCaption(const AProvider: string): string;

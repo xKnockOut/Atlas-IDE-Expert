@@ -159,7 +159,11 @@ type
     // Issue-Vorlagen, Meilenstein, Issue-Typ und -Felder von GitHub (#2137).
     NewIssueTemplate, NewIssueBlank, NewIssueMilestone, NewIssueNone, NewIssueBrowser, NewIssueRequired,
     NewIssueRequiredMany, NewIssueUnsupported, NewIssueFieldInvalid, NewIssueFromTemplate, NewIssueTemplateLabels,
-    NewIssueTemplateAssignees, NewIssueTemplateProjects, NewIssueDateHint, NewIssueSimilar);
+    NewIssueTemplateAssignees, NewIssueTemplateProjects, NewIssueDateHint, NewIssueSimilar,
+    // Zeilen „Hinweise“ zu einem Fehlerbericht (#2646): Texte und Knöpfe.
+    NewIssueHints, HintFieldEmpty, HintVersionMissing, HintStepsMissing, HintStepsUnnumbered, HintExpectedMissing,
+    HintActualMissing, HintPrivateData, HintStepsNumbered, HintSectionEmpty, HintInsertVersion, HintInsertSection,
+    HintNumber, HintAnonymize, HintGoTo);
 
   TAtlasNewIssueStrings = class
   public
@@ -1109,7 +1113,22 @@ const
      'Zuständig %s',
      'Projekte %s',
      'JJJJ-MM-TT',
-     'Ähnlich:'),
+     'Ähnlich:',
+     'Hinweise:',
+     '⚠ Pflichtfeld „%s“ ist leer',
+     '⚠ Keine Version genannt',
+     '⚠ Keine Schritte zum Nachstellen',
+     '⚠ Schritte ohne Nummern',
+     '⚠ Erwartetes Verhalten fehlt',
+     '⚠ Tatsächliches Verhalten fehlt',
+     '⚠ Pfad, Benutzer- oder Rechnername: %s',
+     '✓ Schritte nummeriert',
+     '⚠ Abschnitt „%s“ ist leer',
+     '%s einfügen',
+     'Abschnitt einfügen',
+     'Nummerieren',
+     'Anonymisieren',
+     'Ausfüllen'),
     ('Create issue',
      'Tracker:',
      'Project:',
@@ -1156,7 +1175,22 @@ const
      'assignees %s',
      'projects %s',
      'YYYY-MM-DD',
-     'Similar:'));
+     'Similar:',
+     'Hints:',
+     '⚠ Required field "%s" is empty',
+     '⚠ No version given',
+     '⚠ No steps to reproduce',
+     '⚠ Steps without numbers',
+     '⚠ Expected behavior is missing',
+     '⚠ Actual behavior is missing',
+     '⚠ Path, user or computer name: %s',
+     '✓ Steps are numbered',
+     '⚠ Section "%s" is empty',
+     'Insert %s',
+     'Insert section',
+     'Number them',
+     'Anonymize',
+     'Fill in'));
 
 { TAtlasNewIssueStrings }
 
