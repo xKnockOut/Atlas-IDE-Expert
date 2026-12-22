@@ -7429,11 +7429,11 @@
     },
     "ReleaseChecks": {
       "type": "string",
-      "default": "debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,optimization=on,debugDcus=off,runtimePackages=asDebug,memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed,sbom",
+      "default": "debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,optimization=on,debugDcus=off,runtimePackages=asDebug,memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed,sbom,buildEvents",
       "x-key": "build.releaseChecks",
       "x-area": "build",
       "x-page": "Release-Build",
-      "x-issue": "#533, #2301, #2642",
+      "x-issue": "#533, #2301, #2642, #3950",
       "x-parent": "build.releaseGuard"
     },
     "ReleaseDebugUnits": {

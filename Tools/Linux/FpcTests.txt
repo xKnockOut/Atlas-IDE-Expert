@@ -825,6 +825,7 @@ Atlas.Text.PascalScan.Tests
 Atlas.Text.Updates.Tests
 Atlas.Text.Uris.Tests
 Atlas.Text.PortablePaths.Tests
+Atlas.Text.BuildEvents.Tests
 Atlas.Text.Lines.Tests
 
 # Atlas.Common
@@ -2324,6 +2325,7 @@ Atlas.IDE.BuildPipeline.Pipeline.Gate.Tests
 Atlas.IDE.BuildPipeline.Pipeline.GateOverride.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverride.Tests
 Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.Tests
+Atlas.IDE.BuildPipeline.Pipeline.ReleaseBuildEvents.Tests
 Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseVersion.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Sbom.Tests
