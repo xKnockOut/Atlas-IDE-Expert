@@ -369,6 +369,8 @@ contains
   Atlas.Common.Hotspots.Report in 'Source\Hotspots\Atlas.Common.Hotspots.Report.pas',
   Atlas.Common.History.Contract in 'Source\History\Atlas.Common.History.Contract.pas',
   Atlas.Common.History.Similarity in 'Source\History\Atlas.Common.History.Similarity.pas',
+  Atlas.Common.History.StructuredParts in 'Source\History\Atlas.Common.History.StructuredParts.pas',
+  Atlas.Common.History.PartMatching in 'Source\History\Atlas.Common.History.PartMatching.pas',
   Atlas.Common.History.TextSearch in 'Source\History\Atlas.Common.History.TextSearch.pas',
   Atlas.Common.History.TextScan in 'Source\History\Atlas.Common.History.TextScan.pas',
   Atlas.Common.History.TextReport in 'Source\History\Atlas.Common.History.TextReport.pas',

@@ -419,6 +419,8 @@ uses
   Atlas.Common.Hotspots.Analysis.Tests in 'Common\Hotspots\Atlas.Common.Hotspots.Analysis.Tests.pas',
   Atlas.Common.Hotspots.Service.Tests in 'Common\Hotspots\Atlas.Common.Hotspots.Service.Tests.pas',
   Atlas.Common.History.Similarity.Tests in 'Common\History\Atlas.Common.History.Similarity.Tests.pas',
+  Atlas.Common.History.StructuredParts.Tests in 'Common\History\Atlas.Common.History.StructuredParts.Tests.pas',
+  Atlas.Common.History.PartMatching.Tests in 'Common\History\Atlas.Common.History.PartMatching.Tests.pas',
   Atlas.Common.History.TextSearch.Tests in 'Common\History\Atlas.Common.History.TextSearch.Tests.pas',
   Atlas.Common.History.TextScan.Tests in 'Common\History\Atlas.Common.History.TextScan.Tests.pas',
   Atlas.Common.History.TextReport.Tests in 'Common\History\Atlas.Common.History.TextReport.Tests.pas',
