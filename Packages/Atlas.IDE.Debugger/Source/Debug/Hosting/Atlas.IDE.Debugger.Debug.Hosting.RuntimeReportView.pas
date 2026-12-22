@@ -39,7 +39,7 @@ type
     /// <summary>Stapel mit ihren Zeilen anhängen.</summary>
     class procedure AddStacks(const AMessages: IOTAMessageServices; const AGroup: IOTAMessageGroup); static;
     /// <summary>Register leeren und den letzten Bericht hineinschreiben.</summary>
-    class procedure Write(const AMessages: IOTAMessageServices; const AGroup: IOTAMessageGroup); static;
+    class procedure FillGroup(const AMessages: IOTAMessageServices; const AGroup: IOTAMessageGroup); static;
     /// <summary>Entwurf zum Stapel AStack des letzten Berichts beim Tracker öffnen.</summary>
     class procedure OpenIssue(AStack: Integer); static;
   public
@@ -282,7 +282,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeRuntimeReportView.Write(const AMessages: IOTAMessageServices;
+class procedure TAtlasIdeRuntimeReportView.FillGroup(const AMessages: IOTAMessageServices;
   const AGroup: IOTAMessageGroup);
 begin
   AMessages.ClearMessageGroup(AGroup);
@@ -314,7 +314,7 @@ begin
   end;
   FIssueStacks := CurrentIssueStacks;
   mGroup := TAtlasDebugHostSlot.Get.MessageGroup(mMessages, FGroupName);
-  Write(mMessages, mGroup);
+  FillGroup(mMessages, mGroup);
   mMessages.ShowMessageView(mGroup);
 end;
 
@@ -342,7 +342,7 @@ begin
     Exit;
   end;
   FIssueStacks := mStacks;
-  Write(mMessages, mGroup);
+  FillGroup(mMessages, mGroup);
 end;
 
 class procedure TAtlasIdeRuntimeReportView.Release;
