@@ -38,6 +38,7 @@ type
     FStarted: Boolean;
     FCurrent: TAtlasIssueHistoryEntry;
     FHasCurrent: Boolean;
+    FShown: TAtlasIssueHistoryEntry;
     FGeneration: Integer;
     FRecent: TAtlasRecentIssues;
     FRecentFile: string;
@@ -85,6 +86,9 @@ type
     property Current: TAtlasIssueHistoryEntry read FCurrent;
     /// <summary>Wird ein Issue gezeigt?</summary>
     property HasCurrent: Boolean read FHasCurrent;
+    /// <summary>Issue, zu dem Text und Knöpfe im Fenster gehören. Anders als Current erst, wenn etwas zu zeigen
+    /// ist: Scheitert das Laden, steht dort weiter das vorige.</summary>
+    property Shown: TAtlasIssueHistoryEntry read FShown write FShown;
     /// <summary>Generation der jüngsten Abfrage; ältere Antworten zählen nicht.</summary>
     property Generation: Integer read FGeneration;
   end;

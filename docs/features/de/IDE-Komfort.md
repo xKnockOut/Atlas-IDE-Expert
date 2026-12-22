@@ -23,6 +23,11 @@ Zurück zum [README](../../../README_DE.md)
 - „Vorschlagen …“ findet Arbeitskopien dort, wo Atlas schon war: Arbeitskopie der Zeile, svn:externals bzw. Submodule, Projekte der Gruppe und bei GitHub die zuletzt geöffneten Projekte mit passendem origin, auch Worktrees (`issues.suggestPaths`)
 - Klappliste „Projekt: … ▾“ in „Meine Issues“: „Automatisch“ (nach dem Delphi-Projekt) oder ein festes Tracker-Projekt, unabhängig vom geöffneten Ordner (`issues.projectPicker`, gemerkt in `issues.welcomeProject`)
 - „Alle Tracker-Projekte“: eine Gruppe je Tracker-Projekt mit Trefferzahl, höchstens `issues.allProjects.perGroup` Zeilen, eine Abfrage für alle, Hinweis nur bei der Gruppe ohne Zugang (`issues.allProjects`)
+- „Alle zusammen“ (`issues.allTogether`): eine Liste über alle Tracker-Projekte und Verbindungen
+  - je Zeile eine Marke für die Quelle; „Beginnen“, Vorschau und Browser gelten dem Projekt der Zeile
+  - gemeinsamer Filter (nur offene, mir zugewiesen, Label bzw. Typ) und gemeinsame Sortierung (zuletzt geändert, offene zuerst, Quelle); beides gilt bis zum Ende der IDE
+  - für „mir zugewiesen“ fragt Atlas einmal je Verbindung den Anmeldenamen und merkt ihn lokal
+  - ist eine Verbindung nicht erreichbar, steht sie als Hinweis unter der Liste, die übrigen bleiben stehen
 
 ### Abfragen
 
@@ -38,6 +43,10 @@ Zurück zum [README](../../../README_DE.md)
 - im andockbaren Fenster *Atlas-Issue* (`issues.preview`: Klick auf ein Issue in „Meine Issues“ oder *Issue anzeigen …*)
 - mit Beschreibung als Markdown, Feldern, Kommentaren, Anhängen, verknüpften Issues, Zurück/Vor
 - 7 Tage Zwischenspeicher ohne Netz
+- Issue-Kennungen in Beschreibung und Kommentaren als Links (`issues.preview.issueLinks`):
+  - `#42`, `owner/repo#42` und `ATL-12` wie im Code erkannt, nicht in Codeblöcken; Kürzel nur aus eingetragenen Tracker-Projekten
+  - Klick öffnet das Ziel in der Vorschau, auch aus einer anderen Verbindung mit deren Token; ohne Zugang im Browser
+  - dahinter der Zustand aus dem Zwischenspeicher, z. B. „#42 (offen)“; unbekannte lädt Atlas nach dem Issue nacheinander nach, höchstens 20
 - Checklisten (`- [ ]`) zum Abhaken direkt in der Vorschau mit Fortschritt „3/5“ in Kopfzeile und Statusfeld (`issues.preview.checklists`, `issues.checklistStatus`)
 - Abhängigkeiten und Unteraufgaben als Baum (`issues.preview.links`):
   - hängt ab von, blockiert
