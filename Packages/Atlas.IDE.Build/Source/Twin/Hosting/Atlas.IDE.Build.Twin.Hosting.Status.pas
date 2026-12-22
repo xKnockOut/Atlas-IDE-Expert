@@ -50,6 +50,8 @@ type
     function Originals(const ARows: TArray<TAtlasMatrixRow>): TArray<TAtlasMatrixRow>;
     /// <summary>Schließt das laufende Ziel mit den Zeilen ARows ab.</summary>
     procedure CloseTarget(const ARows: TArray<TAtlasMatrixRow>);
+    /// <summary>Schließt den laufenden Testlauf mit den Zeilen ARows ab.</summary>
+    procedure CloseTests(const ARows: TArray<TAtlasMatrixRow>);
     /// <summary>Offene Zeilen, in denen Laufendes und Wartendes den Zustand AState mit AReason hat.</summary>
     function Ended(AState: TAtlasMatrixState; const AReason: string): TArray<TAtlasMatrixRow>;
   public
@@ -72,7 +74,8 @@ type
     procedure TakeProgress(const ARows: TArray<TAtlasMatrixRow>);
     /// <summary>Ergebnis des laufenden Ziels.</summary>
     procedure TakeTarget(const ARows: TArray<TAtlasMatrixRow>);
-    /// <summary>Das laufende Ziel lieferte kein Ergebnis (AReason); was fertig war, bleibt stehen.</summary>
+    /// <summary>Das laufende Ziel bzw. sein Testlauf lieferte kein Ergebnis (AReason); was fertig war, bleibt
+    /// stehen.</summary>
     procedure TakeFailure(const AReason: string);
     /// <summary>Die Tests des Programms, das ABuilt gebaut hat, beginnen.</summary>
     procedure BeginTests(const ABuilt: TAtlasMatrixRow);
@@ -293,9 +296,27 @@ begin
 end;
 
 procedure TAtlasTwinStatus.TakeFailure(const AReason: string);
+var
+  mRows: TArray<TAtlasMatrixRow>;
 begin
   FState.Error := AReason;
-  CloseTarget(Ended(TAtlasMatrixState.NotBuilt, AReason));
+  mRows := Ended(TAtlasMatrixState.NotBuilt, AReason);
+  if FState.Phase = TAtlasTwinPhase.Tests then
+  begin
+    CloseTests(mRows);
+  end
+  else
+  begin
+    CloseTarget(mRows);
+  end;
+end;
+
+procedure TAtlasTwinStatus.CloseTests(const ARows: TArray<TAtlasMatrixRow>);
+begin
+  // Das Ziel des Testlaufs ist schon gezählt.
+  FClosed := FClosed + ARows;
+  FOpen := nil;
+  Notify;
 end;
 
 procedure TAtlasTwinStatus.BeginTests(const ABuilt: TAtlasMatrixRow);
@@ -320,9 +341,7 @@ var
 begin
   SetLength(mRows, 1);
   mRows[0] := ARow;
-  FClosed := FClosed + Originals(mRows);
-  FOpen := nil;
-  Notify;
+  CloseTests(Originals(mRows));
 end;
 
 procedure TAtlasTwinStatus.Finish(ACancelled: Boolean);

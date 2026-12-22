@@ -90,8 +90,10 @@ var
 
 function TOutputFile.Open: Boolean;
 begin
-  Name := TPath.GetTempFileName;
-  Handle := CreateFile(PChar(Name), GENERIC_WRITE, FILE_SHARE_READ, nil, CREATE_ALWAYS, FILE_ATTRIBUTE_TEMPORARY, 0);
+  // Nicht TPath.GetTempFileName: Ist der Temp-Ordner voll oder nicht beschreibbar, löst es eine Ausnahme aus; nach
+  // CreateFile nennt GetLastError den Grund.
+  Name := TPath.Combine(TPath.GetTempPath, 'atlas-twin-' + TGUID.NewGuid.ToString.Trim(['{', '}']) + '.tmp');
+  Handle := CreateFile(PChar(Name), GENERIC_WRITE, FILE_SHARE_READ, nil, CREATE_NEW, FILE_ATTRIBUTE_TEMPORARY, 0);
   Result := Handle <> INVALID_HANDLE_VALUE;
   if not Result then
   begin

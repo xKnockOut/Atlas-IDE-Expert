@@ -13,7 +13,7 @@ type
     MsgNoProject, MsgNoScript, MsgBusy, MsgRunning, MsgStarted, MsgStartFailed, MsgBadResult, MsgCancelRequested,
     MsgRestart, MsgDone, MsgDoneCancelled, MsgSnapshot, MsgSnapshotMissing, MsgSnapshotOutside, MsgSnapshotWholeDrive,
     MsgSnapshotFailed, MsgSnapshotAborted, MsgProjectMissing, MsgProjectUnsaved, MsgTested, MsgTestsNoResult,
-    NoReason, TestsNoProgram, TestsMissing, TestsTimeout, TestsStopped, TestsNoReport, TestsEmpty);
+    MsgException, NoReason, TestsNoProgram, TestsMissing, TestsTimeout, TestsStopped, TestsNoReport, TestsEmpty);
 
   TAtlasTwinStrings = class
   public
@@ -55,6 +55,7 @@ const
      'gespeicherten Stand.',
      'Bau-Zwilling: %d von %d Tests bestanden (%s)',
      'Bau-Zwilling: kein Testergebnis von %s: %s',
+     'Der Bau-Zwilling endete mit einem Fehler: %s',
      'AtlasServer endete ohne Begründung (Exit-Code %d).',
      'Der Bau nannte kein Testprogramm. Wird in der zweiten IDE gebaut: einmal Tools\Build-Ide.ps1 -Setup ' +
      'ausführen, damit sie das neue Plugin lädt.',
@@ -86,6 +87,7 @@ const
      'Build twin: %s has unsaved changes; the twin takes options and file list from the saved state.',
      'Build twin: %d of %d tests passed (%s)',
      'Build twin: no test result from %s: %s',
+     'The build twin ended with an error: %s',
      'AtlasServer ended without a reason (exit code %d).',
      'The build named no test program. If it runs in the second IDE: run Tools\Build-Ide.ps1 -Setup once so that ' +
      'it loads the new plugin.',

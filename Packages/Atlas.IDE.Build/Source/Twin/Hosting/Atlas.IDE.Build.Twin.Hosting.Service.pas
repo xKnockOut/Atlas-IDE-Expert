@@ -14,6 +14,9 @@
 ///   übrigen Ziele fehlen in der Tabelle.
 /// - Den Stand für Statusfeld und Fenster führt Atlas.IDE.Build.Twin.Hosting.Status; was der Server während eines Ziels
 ///   meldet, kommt über TakeProgress dazu.
+/// - Endet Prepare, Run oder Test aus Services mit einer Ausnahme, endet auch der Lauf mit ihrer Meldung: Das Ende, auf
+///   das er wartet, käme nie, und jeder weitere Start hieße „läuft schon“. Die Ausnahme geht danach weiter an den
+///   Aufrufer; Protokoll und Sicherung führt TAtlasGuard.
 /// - Wird der Dienst freigegeben, während der Prozess läuft, wird dessen spätere Antwort verworfen.
 /// - Retrigger (Auslöser commit/idle, Atlas.IDE.Build.Twin.Hosting.Auto) startet einen Lauf; läuft schon einer, wird er
 ///   abgebrochen und danach vom ersten Ziel an neu begonnen.
@@ -102,6 +105,9 @@ type
     procedure PreparationDone(const APrepared: TAtlasTwinPrepared);
     /// <summary>Meldet AText und beendet den Lauf.</summary>
     procedure Fail(const AText: string);
+    /// <summary>Ruft mit ACall einen Dienst auf, dessen Ende später gemeldet wird; eine Ausnahme daraus beendet den
+    /// Lauf und geht dann weiter.</summary>
+    procedure CallService(const ACall: TProc);
     /// <summary>Erfolgreich gebaute Zeilen aus ARows, die build.twin.tests nennt.</summary>
     function ToTest(const ARows: TArray<TAtlasMatrixRow>): TArray<TAtlasMatrixRow>;
     /// <summary>Startet den nächsten wartenden Testlauf des Ziels AIndex; ohne einen geht es mit dem nächsten Ziel
@@ -125,8 +131,6 @@ type
     procedure TargetDone(AIndex: Integer; const AOutput: string; AExitCode: Integer; const AError: string);
     /// <summary>Beendet den Lauf; ein vorgemerkter Neustart startet sofort.</summary>
     procedure Finish;
-    /// <summary>Meldet, wie viel ohne Fehler gebaut wurde.</summary>
-    procedure SayFinished(ACancelled: Boolean);
     /// <summary>Gibt AText an die Meldungen weiter.</summary>
     procedure Say(const AText: string);
   public
@@ -172,6 +176,26 @@ begin
   else
   begin
     Result := TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgTested, [ARow.TestsPassed, ARow.TestsTotal, mName]);
+  end;
+end;
+
+/// <summary>Meldung zum Ende eines Laufs über die Gruppe oder das Projekt AProject: wie viele der Projekte AProjects
+/// ohne Fehler gebaut sind; ACancelled = abgebrochen.</summary>
+function FinishedText(const AProject: string; const AProjects: TArray<TAtlasMatrixRow>; ACancelled: Boolean): string;
+var
+  mName: string;
+  mSucceeded: Integer;
+begin
+  mName := TAtlasBuildTwin.ProjectTitle(AProject);
+  mSucceeded := TAtlasBuildMatrix.SucceededCount(AProjects);
+  if ACancelled then
+  begin
+    Result := TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgDoneCancelled, [TAtlasBuildMatrix.BuiltCount(AProjects),
+      Length(AProjects), mSucceeded, mName]);
+  end
+  else
+  begin
+    Result := TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgDone, [mSucceeded, Length(AProjects), mName]);
   end;
 end;
 
@@ -377,7 +401,11 @@ begin
   FStatus.BeginRun(FProject, Length(FTargets));
   if Assigned(FServices.Prepare) then
   begin
-    FServices.Prepare(FProject, PreparedProc());
+    CallService(
+      procedure
+      begin
+        FServices.Prepare(FProject, PreparedProc());
+      end);
     Exit;
   end;
   mPrepared := Default(TAtlasTwinPrepared);
@@ -405,6 +433,10 @@ end;
 
 procedure TAtlasTwinService.PreparationDone(const APrepared: TAtlasTwinPrepared);
 begin
+  if not Running then
+  begin
+    Exit;
+  end;
   if FCancelled then
   begin
     Finish;
@@ -427,6 +459,23 @@ begin
   FFailed := True;
   FCancelled := True;
   Finish;
+end;
+
+procedure TAtlasTwinService.CallService(const ACall: TProc);
+begin
+  try
+    ACall();
+  except
+    on E: Exception do
+    begin
+      // Meldet ein Dienst sein Ende sofort, läuft der nächste innerhalb dieses Aufrufs und hat den Lauf schon beendet.
+      if Running then
+      begin
+        Fail(TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgException, [E.Message]));
+      end;
+      raise;
+    end;
+  end;
 end;
 
 procedure TAtlasTwinService.Cancel;
@@ -489,6 +538,7 @@ end;
 
 procedure TAtlasTwinService.RunTarget(AIndex: Integer);
 var
+  mStarted: Boolean;
   mReason: string;
 begin
   if FOwnBuild.Wait then
@@ -499,9 +549,15 @@ begin
   end;
   FProgress := Default(TAtlasTwinProgress);
   FStatus.BeginTarget(AIndex, TAtlasBuildTwin.TargetName(FTargets[AIndex]));
+  mStarted := False;
   mReason := '';
-  if not FServices.Run(TAtlasBuildTwin.Arguments(FStatus.Prepared.Project, FTargets[AIndex], FWay, FScript),
-    DoneProc(AIndex), mReason) then
+  CallService(
+    procedure
+    begin
+      mStarted := FServices.Run(TAtlasBuildTwin.Arguments(FStatus.Prepared.Project, FTargets[AIndex], FWay, FScript),
+        DoneProc(AIndex), mReason);
+    end);
+  if not mStarted then
   begin
     Fail(TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgStartFailed, [mReason]));
   end;
@@ -569,7 +625,11 @@ begin
   mRow := FToTest[0];
   FToTest := Copy(FToTest, 1, MaxInt);
   FStatus.BeginTests(mRow);
-  FServices.Test(mRow, TestedProc(AIndex));
+  CallService(
+    procedure
+    begin
+      FServices.Test(mRow, TestedProc(AIndex));
+    end);
 end;
 
 function TAtlasTwinService.TestedProc(AIndex: Integer): TAtlasTwinTested;
@@ -592,29 +652,16 @@ end;
 
 procedure TAtlasTwinService.TestDone(AIndex: Integer; const ARow: TAtlasMatrixRow);
 begin
+  if not Running then
+  begin
+    Exit;
+  end;
   if not FCancelled then
   begin
     FStatus.TakeTests(ARow);
     Say(TestedText(ARow));
   end;
   NextTest(AIndex);
-end;
-
-procedure TAtlasTwinService.SayFinished(ACancelled: Boolean);
-var
-  mProjects: TArray<TAtlasMatrixRow>;
-  mSucceeded: Integer;
-begin
-  mProjects := FStatus.ProjectRows;
-  mSucceeded := TAtlasBuildMatrix.SucceededCount(mProjects);
-  if ACancelled then
-  begin
-    Say(TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgDoneCancelled, [TAtlasBuildMatrix.BuiltCount(mProjects),
-      Length(mProjects), mSucceeded, TAtlasBuildTwin.ProjectTitle(FProject)]));
-    Exit;
-  end;
-  Say(TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgDone, [mSucceeded, Length(mProjects),
-    TAtlasBuildTwin.ProjectTitle(FProject)]));
 end;
 
 procedure TAtlasTwinService.Finish;
@@ -635,7 +682,7 @@ begin
   end;
   if not FFailed then
   begin
-    SayFinished(mCancelled);
+    Say(FinishedText(FProject, FStatus.ProjectRows, mCancelled));
   end;
 end;
 
