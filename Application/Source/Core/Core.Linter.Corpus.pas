@@ -10,9 +10,14 @@
 ///
 /// Ablage neben der Liste: &lt;liste&gt;.run.json (TCorpusRuns, nur Zählungen und Fundstellen) und
 /// bewertungen.csv (TCorpusRatings: neue Stichprobe offen angehängt, vorhandene Bewertungen bleiben). Verglichen
-/// wird mit --compare oder, ohne Angabe, mit der Ablage des letzten Laufs, bevor sie überschrieben wird. Bericht als
-/// Text (TCorpusReport) auf stdout bzw. in --output. Exit-Code 0; 1, wenn ein Projekt scheiterte; 3 bei
-/// Aufruffehlern.</remarks>
+/// wird mit --compare oder, ohne Angabe, mit der Ablage des letzten Laufs. Bericht als Text (TCorpusReport) auf
+/// stdout bzw. in --output. Exit-Code 0; 1, wenn ein Projekt scheiterte; 3 bei Aufruffehlern und wenn sich Bericht
+/// oder Ablage nicht schreiben ließen.
+///
+/// Ein Lauf dauert bis zu Stunden, deshalb verwirft ein einzelner Fehler ihn nicht: Eine Ausnahme bei einem Projekt
+/// steht dort als Grund, die anderen laufen weiter. Eine gesperrte Bewertungsdatei (in Excel offen) steht im Bericht.
+/// Die Ablage ersetzt der Lauf zuletzt: Scheitert der Bericht, vergleicht der nächste wieder mit dem Vorlauf.
+/// </remarks>
 unit Core.Linter.Corpus;
 
 interface
@@ -87,7 +92,8 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  TLinterCorpusText = (MissingFolder, Unreadable, BadPrevious, Progress, Leftover, NoReason);
+  TLinterCorpusText = (MissingFolder, Unreadable, BadPrevious, Progress, Leftover, NoReason,
+    RatingsUnreadable, RunNotSaved);
 
 {$SCOPEDENUMS OFF}
 
@@ -100,7 +106,10 @@ const
     (De: 'Die unfertige Kopie %s lässt sich nicht löschen; bitte von Hand löschen';
     En: 'The unfinished copy %s cannot be deleted; please delete it by hand'),
     (De: 'Die Prüfung von %s endete ohne Angabe eines Grundes';
-    En: 'The check of %s ended without giving a reason'));
+    En: 'The check of %s ended without giving a reason'),
+    (De: 'Datei nicht lesbar'; En: 'file not readable'),
+    (De: 'Die Ablage %s ließ sich nicht ersetzen, der nächste Lauf vergleicht wieder mit dem Vorlauf. Grund: %s';
+    En: 'The stored run %s could not be replaced, the next run compares with the previous one again. Reason: %s'));
   /// <summary>Höchstdauer einer Kopie von github.com.</summary>
   cCloneTimeoutMs = 30 * 60 * 1000;
   /// <summary>Höchstdauer der Prüfung eines Projekts.</summary>
@@ -376,23 +385,63 @@ begin
   end;
 end;
 
-/// <summary>Stichprobe an die Bewertungsdatei anhängen; Bewertungen danach.</summary>
-function UpdateRatings(const AFileName: string; const ARun: TCorpusRun; APerRule: Integer): TArray<TCorpusRating>;
+/// <summary>Schreibt AText nach AFileName; '' oder der Grund, wenn die Datei sich nicht schreiben lässt.</summary>
+function SaveError(const AFileName, AText: string): string;
+begin
+  Result := '';
+  try
+    TLinterOutput.SaveUtf8(AFileName, AText);
+  except
+    on E: Exception do
+    begin
+      if not TTextFiles.IsFileError(E) then
+      begin
+        raise;
+      end;
+      Result := E.Message;
+    end;
+  end;
+end;
+
+/// <summary>Hängt die Stichprobe an die Bewertungsdatei an; Bewertungen, die danach darin stehen. AError: warum die
+/// Stichprobe nicht darin steht, sonst ''.</summary>
+function UpdateRatings(const AFileName: string; const ARun: TCorpusRun; APerRule: Integer; out AError: string):
+  TArray<TCorpusRating>;
 var
   mText: string;
+  mAll: TArray<TCorpusRating>;
 begin
-  if not TLinterFiles.ReadText(AFileName, mText) then
+  if not TLinterFiles.ReadText(AFileName, mText) and TFile.Exists(AFileName) then
   begin
-    mText := '';
+    // Schreiben würde die Bewertungen des Benutzers verwerfen.
+    AError := cTexts[TLinterCorpusText.RatingsUnreadable].Text;
+    Exit(nil);
   end;
   Result := TCorpusRatings.Parse(mText);
-  Result := Result + TCorpusRatings.Sample(TCorpusRuns.Findings(ARun), Result, APerRule,
+  mAll := Result + TCorpusRatings.Sample(TCorpusRuns.Findings(ARun), Result, APerRule,
     FormatDateTime('yyyy-mm-dd', Now));
-  TLinterOutput.SaveUtf8(AFileName, TCorpusRatings.Csv(Result));
+  AError := SaveError(AFileName, TCorpusRatings.Csv(mAll));
+  if AError = '' then
+  begin
+    Result := mAll;
+  end;
+end;
+
+/// <summary>Ersetzt die Ablage AFileName durch ARun; False mit Meldung, wenn das nicht geht.</summary>
+function SaveRun(const AFileName: string; const ARun: TCorpusRun): Boolean;
+var
+  mError: string;
+begin
+  mError := SaveError(AFileName, TCorpusRuns.Json(ARun));
+  Result := mError = '';
+  if not Result then
+  begin
+    TLinterOutput.Error(cTexts[TLinterCorpusText.RunNotSaved].Fmt([AFileName, mError]));
+  end;
 end;
 
 function ReportInput(const ARun, APrevious: TCorpusRun; AHasPrevious: Boolean;
-  const ARatings: TArray<TCorpusRating>; const ARatingsFile: string): TCorpusReportInput;
+  const ARatings: TArray<TCorpusRating>; const ARatingsFile, ARatingsError: string): TCorpusReportInput;
 var
   mRate: TCorpusRuleRate;
 begin
@@ -401,6 +450,7 @@ begin
   Result.Rates := TCorpusRatings.Rates(ARatings);
   Result.Peaks := TCorpusRatings.Peaks(ARatings);
   Result.RatingsFile := ARatingsFile;
+  Result.RatingsError := ARatingsError;
   Result.OpenRatings := 0;
   for mRate in Result.Rates do
   begin
@@ -438,7 +488,7 @@ end;
 class function TLinterCorpus.Run(const AOptions: TCommandLineOptions; const AHost: TCorpusHost): Integer;
 var
   mList: TCorpusList;
-  mFolder, mRunFile, mRatingsFile: string;
+  mFolder, mRunFile, mRatingsFile, mRatingsError: string;
   mPrevious, mRun: TCorpusRun;
   mHasPrevious: Boolean;
   mRatings: TArray<TCorpusRating>;
@@ -454,11 +504,14 @@ begin
     mFolder := ExtractFileDir(ExpandFileName(AOptions.RunCorpusFile));
     mRatingsFile := TPath.Combine(mFolder, cRatingsFile);
     mRun := RunAll(mList, mFolder, AHost, ProgressOf(Length(mList.Projects)));
-    TLinterOutput.SaveUtf8(mRunFile, TCorpusRuns.Json(mRun));
-    mRatings := UpdateRatings(mRatingsFile, mRun, mList.SamplePerRule);
+    mRatings := UpdateRatings(mRatingsFile, mRun, mList.SamplePerRule, mRatingsError);
     TLinterOutput.Write(AOptions, TCorpusReport.Text(ReportInput(mRun, mPrevious, mHasPrevious, mRatings,
-      mRatingsFile)));
+      mRatingsFile, mRatingsError)));
     Result := ExitCodeOf(mRun);
+    if not SaveRun(mRunFile, mRun) then
+    begin
+      Result := TFindingsOutput.cExitFailure;
+    end;
   except
     on E: Exception do
     begin

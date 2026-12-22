@@ -82,6 +82,20 @@ type
     /// Ablage entstehen, Exit-Code 1.</summary>
     [Test]
     procedure ExceptionKeepsOtherProjects;
+    /// <summary>Lässt sich die Bewertungsdatei nicht schreiben (in Excel offen), entstehen Bericht und Ablage trotzdem;
+    /// der Bericht sagt, dass die Stichprobe fehlt, und zählt sie nicht als offen.</summary>
+    [Test]
+    procedure ReportSurvivesLockedRatings;
+    /// <summary>Lässt sich die Bewertungsdatei nicht lesen, überschreibt der Lauf sie nicht.</summary>
+    [Test]
+    procedure UnreadableRatingsStay;
+    /// <summary>Scheitert der Bericht, bleibt die Ablage des letzten Laufs: Der Vergleich lässt sich nachholen.
+    /// </summary>
+    [Test]
+    procedure FailedReportKeepsLastRun;
+    /// <summary>Lässt sich die Ablage nicht schreiben, steht der Bericht schon da; Exit-Code 3.</summary>
+    [Test]
+    procedure ReportSurvivesLockedRunFile;
     /// <summary>Ungültige Liste oder unlesbarer Vorlauf aus --compare: Exit-Code 3.</summary>
     [Test]
     procedure BadInputGivesFailure;
@@ -469,6 +483,56 @@ begin
   Assert.IsTrue(TCorpusRuns.Parse(TTestData.TextOrEmpty(RunFile), mRun));
   Assert.AreEqual('EInOutError: gesperrt', mRun.Projects[0].Error);
   Assert.AreEqual(1, Integer(Length(mRun.Projects[1].Findings)));
+end;
+
+procedure TLinterCorpusTests.ReportSurvivesLockedRatings;
+var
+  mRun: TCorpusRun;
+begin
+  // Ein Ordner an der Stelle der Datei: Das Schreiben scheitert wie bei einer gesperrten Datei.
+  TDirectory.CreateDirectory(RatingsFile);
+  Assert.AreEqual(Integer(TFindingsOutput.cExitClean), Run([]));
+  Assert.IsTrue(OutputText.Contains('unused-variable'), OutputText);
+  Assert.IsTrue(OutputText.Contains('Bewertungen: 0 offen'), OutputText);
+  Assert.IsTrue(OutputText.Contains('Die neue Stichprobe fehlt'), OutputText);
+  Assert.IsTrue(TCorpusRuns.Parse(TTestData.TextOrEmpty(RunFile), mRun), 'Ablage');
+end;
+
+procedure TLinterCorpusTests.UnreadableRatingsStay;
+var
+  mLock: TFileStream;
+begin
+  Run([]);
+  TFile.WriteAllText(RatingsFile, TTestData.TextOrEmpty(RatingsFile).Replace('offen', 'falsch'));
+  FRule := 'empty-except';
+  mLock := TFileStream.Create(RatingsFile, fmOpenRead or fmShareExclusive);
+  try
+    Assert.AreEqual(Integer(TFindingsOutput.cExitClean), Run([]));
+  finally
+    mLock.Free;
+  end;
+  Assert.IsTrue(OutputText.Contains('Grund: Datei nicht lesbar'), OutputText);
+  Assert.IsTrue(TTestData.TextOrEmpty(RatingsFile).Contains('falsch'), 'Bewertungen');
+end;
+
+procedure TLinterCorpusTests.FailedReportKeepsLastRun;
+var
+  mBefore: string;
+begin
+  Run([]);
+  mBefore := TTestData.TextOrEmpty(RunFile);
+  FRule := 'empty-except';
+  TFile.Delete(FOutput);
+  TDirectory.CreateDirectory(FOutput);
+  Assert.AreEqual(Integer(TFindingsOutput.cExitFailure), Run([]));
+  Assert.AreEqual(mBefore, TTestData.TextOrEmpty(RunFile));
+end;
+
+procedure TLinterCorpusTests.ReportSurvivesLockedRunFile;
+begin
+  TDirectory.CreateDirectory(RunFile);
+  Assert.AreEqual(Integer(TFindingsOutput.cExitFailure), Run([]));
+  Assert.IsTrue(OutputText.Contains('unused-variable'), OutputText);
 end;
 
 procedure TLinterCorpusTests.BadInputGivesFailure;
