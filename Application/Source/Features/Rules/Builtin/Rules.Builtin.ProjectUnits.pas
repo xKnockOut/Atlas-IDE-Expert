@@ -19,9 +19,9 @@
 /// projectGroup auch von den Quelltexten der anderen Projekte der Gruppe aus.
 /// Beide nur projektweit, nicht live, und erst wenn die Gruppe vollständig
 /// indiziert ist. Dieselbe Suche liefert EntriesReaching für sbom-component-
-/// incomplete (#3614): zu jedem Ordner den ersten Eintrag der .dpr, über den das
-/// Programm eine Unit des Ordners erreicht (auch Bibliotheken außerhalb des
-/// Projektordners). EntriesUsing nimmt nur Einträge, die selbst eine Unit des
+/// incomplete (#3614) und component-known-vulnerability (#3616): zu jedem
+/// Ordner den ersten Eintrag der .dpr, über den das Programm eine Unit des
+/// Ordners erreicht (auch Bibliotheken außerhalb des Projektordners). EntriesUsing nimmt nur Einträge, die selbst eine Unit des
 /// Ordners nennen, OutgoingUses liefert die uses-Einträge einer Unit aus dem
 /// Uses-Graphen (license-not-allowed und license-review, #3615).
 /// </remarks>
@@ -62,7 +62,7 @@ procedure RegisterProjectUnitRules(ARegistry: TRuleRegistry);
 
 /// <summary>Zu jedem Ordner aus AFolders der erste Eintrag der .dpr (Index in ASource.Uses_), über den das
 /// Programm eine Datei des Ordners erreicht (kürzeste Kette über uses, bei Gleichstand der erste Eintrag); -1,
-/// wenn keine. AFolders wird erst gefragt, wenn die Prüfung läuft. False, wenn sie schweigt (live, Gruppe nicht
+/// wenn keine. Statt eines Ordners darf es eine einzelne Datei sein (#3616); '' gibt -1. AFolders wird erst gefragt, wenn die Prüfung läuft. False, wenn sie schweigt (live, Gruppe nicht
 /// fertig indiziert, kein Programm, keine .dproj oder kein Uses-Graph).</summary>
 function EntriesReaching(const AContext: TRuleContext; const AFolders: TFunc<TArray<string>>;
   out ASource: TPackageSource; out AEntries: TArray<Integer>): Boolean;
@@ -178,7 +178,8 @@ type
     function ProjectName: string;
     function EntryFile(AEntry: Integer): string;
     function InProjectFolder(const AFileName: string): Boolean;
-    function InFolder(const AFileName, AFolder: string): Boolean;
+    /// <summary>Ist AFileName die Datei APlace oder liegt sie im Ordner APlace? False bei APlace ''.</summary>
+    function AtPlace(const AFileName, APlace: string): Boolean;
     function Listed(const AReached: TReachedUnit): Boolean;
     function Chain(AIndex: Integer): string;
     function FindOnDisk(const AUnitName: string): string;
@@ -370,12 +371,12 @@ end;
 
 function TProjectUnitsCheck.InProjectFolder(const AFileName: string): Boolean;
 begin
-  Result := InFolder(AFileName, FDirectory);
+  Result := FileInFolder(AFileName, FDirectory);
 end;
 
-function TProjectUnitsCheck.InFolder(const AFileName, AFolder: string): Boolean;
+function TProjectUnitsCheck.AtPlace(const AFileName, APlace: string): Boolean;
 begin
-  Result := FileInFolder(AFileName, AFolder);
+  Result := (APlace <> '') and (FileInFolder(AFileName, APlace) or (FileKey(AFileName) = FileKey(APlace)));
 end;
 
 function TProjectUnitsCheck.Listed(const AReached: TReachedUnit): Boolean;
@@ -645,7 +646,7 @@ begin
     for mIndex := 0 to High(AFolders) do
     begin
       if ((Result[mIndex] < 0) or (mReached.Entry < Result[mIndex])) and (not ADirect or (mReached.Parent < 0)) and
-        InFolder(mReached.FileName, AFolders[mIndex]) then
+        AtPlace(mReached.FileName, AFolders[mIndex]) then
       begin
         Result[mIndex] := mReached.Entry;
       end;

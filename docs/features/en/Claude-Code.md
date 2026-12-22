@@ -44,6 +44,7 @@ The server offers Claude Code 66 MCP tools:
 - write the bill of materials (SBOM) of the project as CycloneDX or SPDX (`get_sbom`, like `AtlasServer --sbom`)
   - check before the push what the CI jobs of the plugin packages would report, plus the check scripts still needed (`check_ci`, like `AtlasServer --check-ci`)
   - list generated files with their generating script and see which ones the branch changed by mistake (`get_generated_files`)
+  - measure rule quality on other Delphi projects (`run_corpus`, in the background, like `AtlasServer --run-corpus`)
 - read the last test run of the IDE without running again (`get_last_tests`: red tests with file:line, expected/actual, log, newly red, flaky, leak, stale)
 - see where the developer currently is in the IDE (`get_ide_context`: file, cursor, method, selection, active project, last build, tabs)
 

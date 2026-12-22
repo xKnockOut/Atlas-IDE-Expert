@@ -10,7 +10,9 @@
 ///   Projekts) und Zustand der Issues aus Liste und Zwischenspeicher der
 ///   Vorschau (Atlas.IDE.Tracker.Issues.IssueWork). Ohne frischen Stand fragt es im
 ///   Hintergrund ohne Kommentare nach (TAtlasIdeIssueLookups) und meldet
-///   danach IAtlasIssueWork.StatusesChanged.
+///   danach IAtlasIssueWork.StatusesChanged. Dasselbe je Branch (Kennung im
+///   Namen, Atlas.IDE.Tracker.Issues.BranchIssues) für die Branch-Übersicht
+///   (#2586, IAtlasBranchIssues).
 /// Die Meldungen von „Beginnen“, „Beenden“ und „Prüfen“ an die
 /// Willkommensseite stehen in Atlas.IDE.Tracker.Issues.IssueWorkLink.
 /// Hauptthread. Protokoll ohne Kennung oder Titel.</remarks>
@@ -45,12 +47,15 @@ type
     function ActiveIssue(const AProject: string; out AIssue: TAtlasIssueWorkIssue): Boolean;
     /// <inheritdoc/>
     function Statuses(const AProject: string; const AKeys: TArray<string>): TArray<TAtlasIssueWorkInfo>;
+    /// <inheritdoc/>
+    function IssuesOf(const AProject: string; const ABranches: TArray<string>): TArray<TAtlasIssueWorkInfo>;
   end;
 
 implementation
 
 uses
   Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Tracker.Issues.BranchIssues,
   Atlas.IDE.Tracker.Issues.IssueWork,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.ToolsApi.Files.Service,
@@ -163,6 +168,24 @@ begin
       LookUp(mTarget, AKeys[mIndex]);
     end;
   end;
+end;
+
+function TAtlasTrackerIssueWork.IssuesOf(const AProject: string;
+  const ABranches: TArray<string>): TArray<TAtlasIssueWorkInfo>;
+var
+  mTarget: TAtlasTrackerTarget;
+begin
+  // Ohne Tracker zum Projekt bleibt jeder Eintrag leer.
+  mTarget := Default(TAtlasTrackerTarget);
+  if (FContext <> nil) and (AProject <> '') then
+  begin
+    mTarget := FContext.TargetOf(AProject);
+  end;
+  Result := TAtlasTrackerBranchIssues.Resolve(mTarget.Provider, mTarget.Project, ABranches,
+    function(const AKeys: TArray<string>): TArray<TAtlasIssueWorkInfo>
+    begin
+      Result := Statuses(AProject, AKeys);
+    end);
 end;
 
 end.

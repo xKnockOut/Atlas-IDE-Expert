@@ -74,6 +74,9 @@ type
     /// mit den Vorgaben ohne Dialog. Der Befehl „Branch anlegen …“ zeigt ihn immer. Persönlich (Registry).
     /// </summary>
     VcsBranchConfirm: Boolean;
+    /// <summary>Fenster „Atlas-Branches“ anbieten (#2586, vcs.branches.show): Stand je Branch, Umschalten und
+    /// Aufräumen. Aus = kein Befehl, kein Menüeintrag, kein Fenster. Persönlich (Registry).</summary>
+    VcsBranchesShow: Boolean;
     /// <summary>Git: wovon der Branch abzweigt (#1289, vcs.branch.git.base): remote (vorher fetch, dann
     /// &lt;Remote&gt;/&lt;Hauptbranch&gt;), local (lokaler Hauptbranch, sonst origin; Verhalten vor #1289) oder
     /// current (aktueller Branch). Persönlich (Registry).</summary>
@@ -129,6 +132,7 @@ begin
   Result.VcsExternalsUpdate := 'with';
   Result.VcsGeneratedFiles := True;
   Result.VcsBranchConfirm := True;
+  Result.VcsBranchesShow := True;
   Result.VcsBranchGitBase := 'remote';
   Result.VcsBranchGitPush := 'later';
   Result.VcsBranchGitUncommitted := 'carry';
@@ -208,6 +212,7 @@ begin
   AIo.Text('VcsExternalsUpdate', VcsExternalsUpdate);
   AIo.Flag('VcsGeneratedFiles', VcsGeneratedFiles);
   AIo.Flag('VcsBranchConfirm', VcsBranchConfirm);
+  AIo.Flag('VcsBranchesShow', VcsBranchesShow);
   AIo.Text('VcsBranchGitBase', VcsBranchGitBase);
   AIo.Text('VcsBranchGitPush', VcsBranchGitPush);
   AIo.Text('VcsBranchGitUncommitted', VcsBranchGitUncommitted);

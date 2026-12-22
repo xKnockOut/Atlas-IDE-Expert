@@ -11,6 +11,7 @@ unit Atlas.Common.History.TextReport;
 interface
 
 uses
+  System.JSON,
   Atlas.Common.History.Contract;
 
 type
@@ -29,6 +30,9 @@ type
     /// <summary>AFailed: git ist gescheitert (AResult leer). "start" und "checked" setzen die Suche fort.</summary>
     class function Json(const AQuery: TTextHistoryQuery; const AResult: TTextHistoryResult;
       AFailed: Boolean): string; static;
+    /// <summary>Wie Json als Objekt; es gehört dem Aufrufer.</summary>
+    class function JsonObject(const AQuery: TTextHistoryQuery; const AResult: TTextHistoryResult;
+      AFailed: Boolean): TJSONObject; static;
     /// <summary>Hinweis ohne Git; AReason sagt warum.</summary>
     class function NoVcs(const AText, AReason: string): string; static;
     /// <summary>"text", "word" oder "regex".</summary>
@@ -39,7 +43,6 @@ implementation
 
 uses
   System.SysUtils,
-  System.JSON,
   Atlas.Text.Json,
   Atlas.Common.History.TextSearch,
   Atlas.Common.Localization.Texts;
@@ -288,6 +291,12 @@ end;
 
 class function TTextHistoryReport.Json(const AQuery: TTextHistoryQuery; const AResult: TTextHistoryResult;
   AFailed: Boolean): string;
+begin
+  Result := TJsonBuild.TextAndFree(JsonObject(AQuery, AResult, AFailed));
+end;
+
+class function TTextHistoryReport.JsonObject(const AQuery: TTextHistoryQuery; const AResult: TTextHistoryResult;
+  AFailed: Boolean): TJSONObject;
 var
   mRoot: TJSONObject;
   mCommits: TJSONArray;
@@ -323,7 +332,8 @@ begin
     begin
       mCommits.AddElement(CommitJson(mCommit));
     end;
-    Result := mRoot.ToJSON([]);
+    Result := mRoot;
+    mRoot := nil;
   finally
     mRoot.Free;
   end;

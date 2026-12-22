@@ -3,10 +3,10 @@
 /// <remarks>
 /// Modulklasse der Versionsverwaltung (#1891): erfüllt IAtlasModule und, nach dem Speichern der Optionen (#1905),
 /// IAtlasAppliesSettings und IAtlasFollowsTheme: settings.json neu lesen, damit ein neuer Pfad und ein neues
-/// Zeitlimit sofort gelten, und die Änderungsmarken (#507) und die Leiste über erzeugten Dateien (#3855) nachziehen,
-/// solange der Teil „Vcs“ der Feature-Tabelle läuft. Über IAtlasFollowsEditorView bleibt die Leiste der Merge-Risiken
-/// (#3637) nach einem anderen Reiter bedienbar und erscheint in neuen Editorfenstern. Ob der Teil läuft und was dabei
-/// geschieht, reicht ihr die Composition
+/// Zeitlimit sofort gelten, und die Änderungsmarken (#507), die Leiste über erzeugten Dateien (#3855) und das Fenster
+/// „Atlas-Branches“ (#2586) nachziehen, solange der Teil „Vcs“ der Feature-Tabelle läuft. Über IAtlasFollowsEditorView
+/// bleibt die Leiste der Merge-Risiken (#3637) nach einem anderen Reiter bedienbar und erscheint in neuen
+/// Editorfenstern. Ob der Teil läuft und was dabei geschieht, reicht ihr die Composition
 /// (Atlas.IDE.VersionControl.Shell.Composition) als Methodenreferenzen.</remarks>
 unit Atlas.IDE.VersionControl.Adapters.Module;
 
@@ -23,9 +23,9 @@ type
     Started: TFunc<Boolean>;
     /// <summary>settings.json neu lesen (auch ohne laufenden Teil).</summary>
     Reload: TProc;
-    /// <summary>Features im Editor nach neuen Einstellungen auffrischen (nur bei laufendem Teil).</summary>
+    /// <summary>Features im Editor und Fenster nach neuen Einstellungen auffrischen (nur bei laufendem Teil).</summary>
     ApplyFeatures: TProc;
-    /// <summary>Features im Editor nach einem neuen Thema neu zeichnen (nur bei laufendem Teil).</summary>
+    /// <summary>Features im Editor und Fenster nach einem neuen Thema neu zeichnen (nur bei laufendem Teil).</summary>
     FeaturesThemeChanged: TProc;
     /// <summary>Features im Editor nach einem anderen Reiter neu einordnen (nur bei laufendem Teil).</summary>
     FeaturesViewChanged: TProc;
@@ -100,7 +100,8 @@ end;
 procedure TAtlasVcsModule.ApplySettings;
 begin
   FHooks.Reload();
-  // Änderungsmarken (#507) und Leiste über erzeugten Dateien (#3855): nur, solange der Teil läuft.
+  // Änderungsmarken (#507), Leiste über erzeugten Dateien (#3855) und Branch-Übersicht (#2586): nur, solange der Teil
+  // läuft.
   if FHooks.Started() then
   begin
     FHooks.ApplyFeatures();

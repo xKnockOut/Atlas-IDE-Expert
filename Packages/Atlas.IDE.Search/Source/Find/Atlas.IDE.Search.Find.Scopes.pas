@@ -12,6 +12,7 @@
 /// - Auswahl: der übergebene Bereich.
 /// - Offene Dateien, Projekt, Projektgruppe (#893): je Datei der ganze Text;
 ///   welche Dateien dazugehören, bestimmt die IDE-Schicht (SpansFiles).
+/// - Verlauf (#2289): im Editor der ganze Text; die Commits sucht der Server (IsHistory).
 /// Zeilen und Zeichen 0-basiert wie in Atlas.IDE.Search.Find.Matching.</remarks>
 unit Atlas.IDE.Search.Find.Scopes;
 
@@ -35,6 +36,8 @@ type
       const ASelection: TAtlasSearchArea; ALevel: Integer; out AArea: TAtlasSearchArea): Boolean; static;
     /// <summary>Bereich über mehrere Dateien (offene Dateien, Projekt, Projektgruppe)?</summary>
     class function SpansFiles(AScope: TAtlasSearchScope): Boolean; static;
+    /// <summary>Bereich im Verlauf der Versionsverwaltung (#2289)?</summary>
+    class function IsHistory(AScope: TAtlasSearchScope): Boolean; static;
   end;
 
 implementation
@@ -178,6 +181,11 @@ end;
 class function TAtlasSearchScopes.SpansFiles(AScope: TAtlasSearchScope): Boolean;
 begin
   Result := AScope in [TAtlasSearchScope.OpenFiles, TAtlasSearchScope.Project, TAtlasSearchScope.ProjectGroup];
+end;
+
+class function TAtlasSearchScopes.IsHistory(AScope: TAtlasSearchScope): Boolean;
+begin
+  Result := AScope in [TAtlasSearchScope.HistoryUnit, TAtlasSearchScope.HistoryProject];
 end;
 
 end.

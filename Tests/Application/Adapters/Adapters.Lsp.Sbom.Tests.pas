@@ -18,7 +18,8 @@ type
   TLspSbomAdapterTests = class
   private
     FProject: TSbomDiskProject;
-    function Host: TCoreSbomHost;
+    /// <summary>Host von Run; Setup setzt ihn ohne Netzzugriff.</summary>
+    FHost: TCoreSbomHost;
     function Run(const ASettings: TServerSettings; AWrite: Boolean; out AResult: TLspSbomResult;
       out AError: string): Boolean;
   public
@@ -39,6 +40,13 @@ type
     procedure DeniedLicenseIsAProblem;
     [Test]
     procedure CompleteAllowedLibraryGivesNoProblem;
+    /// <summary>Mit sbom.vulnerabilities osv kommen vor dem Build die Treffer dazu, mit dem kurzen Zeitlimit des
+    /// Wächters.</summary>
+    [Test]
+    procedure KnownVulnerabilityIsAProblemBeforeTheBuild;
+    /// <summary>Beim Schreiben nach dem Build und mit der Vorgabe off geht nichts hinaus.</summary>
+    [Test]
+    procedure WritingAndOffAskNothing;
     /// <summary>Kennt der Server das Projekt nicht, steht sein Name im Grund.</summary>
     [Test]
     procedure UnloadedProjectGivesTheReason;
@@ -49,9 +57,12 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  System.Generics.Collections,
   Atlas.Common.Sbom.Contract,
   Adapters.Lsp.Sbom,
-  Adapters.Sbom.Files;
+  Adapters.Sbom.Files,
+  Atlas.Tests.FakeOsv,
+  Core.Sbom.Vulnerabilities;
 
 function DiskFiles: ISbomFiles;
 begin
@@ -73,20 +84,30 @@ begin
   end;
 end;
 
+/// <summary>AHost als Funktion, wie der Adapter ihn verlangt.</summary>
+function HostFunc(const AHost: TCoreSbomHost): TFunc<TCoreSbomHost>;
+var
+  mHost: TCoreSbomHost;
+begin
+  mHost := AHost;
+  Result :=
+    function: TCoreSbomHost
+    begin
+      Result := mHost;
+    end;
+end;
+
 procedure TLspSbomAdapterTests.Setup;
 begin
   FProject := TSbomDiskProject.Create;
+  FHost := Default(TCoreSbomHost);
+  FHost.Files := DiskFiles;
 end;
 
 procedure TLspSbomAdapterTests.TearDown;
 begin
+  FHost := Default(TCoreSbomHost);
   FreeAndNil(FProject);
-end;
-
-function TLspSbomAdapterTests.Host: TCoreSbomHost;
-begin
-  Result := Default(TCoreSbomHost);
-  Result.Files := DiskFiles;
 end;
 
 function TLspSbomAdapterTests.Run(const ASettings: TServerSettings; AWrite: Boolean; out AResult: TLspSbomResult;
@@ -102,7 +123,7 @@ begin
     begin
       AOut := mSettings;
       Result := True;
-    end, Host);
+    end, HostFunc(FHost));
   mRequest := Default(TLspSbomRequest);
   mRequest.Project := FProject.ProjectFile;
   mRequest.Write := AWrite;
@@ -165,6 +186,46 @@ begin
   Assert.AreEqual(0, Integer(Length(ProblemsOf(mResult, 'Spring'))));
 end;
 
+procedure TLspSbomAdapterTests.KnownVulnerabilityIsAProblemBeforeTheBuild;
+var
+  mHttp: TRecordingHttp;
+  mHold: ISbomHttp;
+  mResult: TLspSbomResult;
+  mError: string;
+  mProblems: TArray<TSbomProblem>;
+begin
+  mHttp := TRecordingHttp.Create;
+  mHold := mHttp;
+  mHttp.Say('spring', TFakeOsv.cSpringHit);
+  FHost := TFakeOsv.Host(mHold);
+  Assert.IsTrue(Run(TFakeOsv.SpringSettings(FProject), False, mResult, mError), mError);
+  mProblems := ProblemsOf(mResult, 'Spring');
+  Assert.AreEqual(1, Integer(Length(mProblems)));
+  Assert.AreEqual(Ord(TSbomProblemKind.Vulnerability), Ord(mProblems[0].Kind));
+  Assert.Contains(mProblems[0].Detail, 'GHSA-spring');
+  Assert.AreEqual(1, Integer(mHttp.Timeouts.Count));
+  Assert.IsTrue(mHttp.Timeouts[0] <= TCoreSbomVulnerabilities.cGuardTimeoutSeconds * MSecsPerSec);
+end;
+
+procedure TLspSbomAdapterTests.WritingAndOffAskNothing;
+var
+  mHttp: TRecordingHttp;
+  mHold: ISbomHttp;
+  mResult: TLspSbomResult;
+  mError: string;
+  mSettings: TServerSettings;
+begin
+  mHttp := TRecordingHttp.Create;
+  mHold := mHttp;
+  FHost := TFakeOsv.Host(mHold);
+  mSettings := TFakeOsv.SpringSettings(FProject);
+  Assert.IsTrue(Run(mSettings, True, mResult, mError), mError);
+  mSettings.SbomVulnerabilities := TSbomVulnerabilitySource.Off;
+  Assert.IsTrue(Run(mSettings, False, mResult, mError), mError);
+  Assert.AreEqual(0, Integer(mHttp.Urls.Count));
+  Assert.AreEqual(0, Integer(Length(ProblemsOf(mResult, 'Spring'))));
+end;
+
 procedure TLspSbomAdapterTests.UnloadedProjectGivesTheReason;
 var
   mRunner: TLspSbomRunner;
@@ -177,7 +238,7 @@ begin
     begin
       AOut := TServerSettings.Default;
       Result := False;
-    end, Host);
+    end, HostFunc(FHost));
   mRequest := Default(TLspSbomRequest);
   mRequest.Project := 'C:\P\Fremd.dproj';
   Assert.IsFalse(mRunner(mRequest, mResult, mError));

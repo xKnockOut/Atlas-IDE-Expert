@@ -3,7 +3,9 @@
 /// <remarks>
 /// Host-Adapter zwischen dem Befehl atlas.server.sbom (Lsp.ProjectSbom, #3617) und dem Host: bildet die Stückliste wie
 /// --sbom (TCoreSbom) mit den Einstellungen des geladenen Projekts und sucht die Befunde an den Bibliotheken
-/// (Atlas.Common.Sbom.Problems) nach sbom.licenses.deny und .review. Erzeugt nur in Shell.* und in Tests; kennt nur den
+/// (Atlas.Common.Sbom.Problems) nach sbom.licenses.deny und .review. Vor dem Build (ohne Schreiben) kommen mit
+/// sbom.vulnerabilities osv die Befunde des Abgleichs mit OSV.dev dazu (#3616); beim Schreiben fragt niemand danach,
+/// dann geht auch nichts hinaus. Erzeugt nur in Shell.* und in Tests; kennt nur den
 /// Befehl und den Host.</remarks>
 unit Adapters.Lsp.Sbom;
 
@@ -31,7 +33,8 @@ implementation
 
 uses
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Sbom.Problems;
+  Atlas.Common.Sbom.Problems,
+  Core.Sbom.Vulnerabilities;
 
 {$SCOPEDENUMS ON}
 
@@ -61,6 +64,7 @@ function RunSbom(const ARequest: TLspSbomRequest; const ASettings: TLspSbomSetti
 var
   mSettings: TServerSettings;
   mEntries: TArray<TCoreSbomEntry>;
+  mHost: TCoreSbomHost;
 begin
   AResult := Default(TLspSbomResult);
   Result := ASettings(ARequest.Project, mSettings);
@@ -69,7 +73,8 @@ begin
     AError := cTexts[TLspSbomAdapterText.NotLoaded].Fmt([ARequest.Project]);
     Exit;
   end;
-  Result := TCoreSbom.Run(RequestOf(ARequest), mSettings, AHost(), mEntries, AError);
+  mHost := AHost();
+  Result := TCoreSbom.Run(RequestOf(ARequest), mSettings, mHost, mEntries, AError);
   if not Result then
   begin
     Exit;
@@ -84,6 +89,11 @@ begin
   AResult.FileName := mEntries[0].FileName;
   AResult.Written := mEntries[0].Written;
   AResult.Problems := TSbomProblems.Find(mEntries[0].Document, mSettings.SbomLicenseDeny, mSettings.SbomLicenseReview);
+  if not ARequest.Write then
+  begin
+    AResult.Problems := AResult.Problems + TSbomProblems.OfVulnerabilities(TCoreSbomVulnerabilities.Check(
+      AResult.Document, mSettings, mHost, TCoreSbomVulnerabilities.cGuardTimeoutSeconds));
+  end;
 end;
 
 { TLspSbomAdapter }

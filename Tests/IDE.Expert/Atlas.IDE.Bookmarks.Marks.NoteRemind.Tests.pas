@@ -122,9 +122,12 @@ begin
   Assert.AreEqual(Ord(TAtlasNoteCheck.Unknown), Ord(TAtlasNoteReminds.MergedCheck('f', True, True, -1).Check));
   Assert.AreEqual(Ord(TAtlasNoteCheck.Unknown), Ord(TAtlasNoteReminds.MergedCheck('f', True, False, -1).Check));
   Assert.Contains(TAtlasNoteReminds.MergedCheck('feature/x', True, False, -1).Reason, 'feature/x');
-  // SVN: gemergt, sobald der Branch unter ^/branches fehlt.
+  // SVN ohne Abstand: gemergt, sobald der Branch fehlt.
   Assert.AreEqual(Ord(TAtlasNoteCheck.Waiting), Ord(TAtlasNoteReminds.MergedCheck('f', False, True, -1).Check));
   Assert.AreEqual(Ord(TAtlasNoteCheck.Met), Ord(TAtlasNoteReminds.MergedCheck('f', False, False, -1).Check));
+  Assert.AreEqual(Ord(TAtlasNoteCheck.Met), Ord(TAtlasNoteReminds.MergedCheck('f', False, True, 0).Check),
+    'SVN: alles übernommen');
+  Assert.AreEqual('', TAtlasNoteReminds.MergedCheck('f', False, True, 2).Reason, 'SVN: Abstand bekannt');
 end;
 
 procedure TAtlasNoteRemindTests.DueWaitsForSnoozeAndNotifiesOnce;

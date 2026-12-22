@@ -711,6 +711,8 @@ begin
   mJob.Target := FTarget;
   mJob.Request := TAtlasIssueDevelopmentRequest.Create(FTarget.Provider, FTarget.Project, FKey,
     TAtlasIssueDevelopmentPlan.Bases(TAtlasSettings.Current.IssuesBranchBase), GroupProjects);
+  mJob.Request.SvnBase := TAtlasIssueDevelopmentPlan.SvnBase(TAtlasSettings.Current.IssuesBranchBase);
+  mJob.Request.Svn := TAtlasTrackerVcs.Dialogs.SvnOptions(mJob.Project);
   FForce := False;
   mView.ShowLoading;
   // Der Transport entsteht hier, damit „Abbrechen“ ihn erreicht; er liest das Token ohne Dialog.

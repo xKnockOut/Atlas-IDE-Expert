@@ -339,20 +339,23 @@ begin
   end;
 end;
 
-/// <summary>Text eines Befunds der Stückliste (#3617): je nach Art mit Bibliothek, Lizenz und Muster.</summary>
+/// <summary>Text eines Befunds der Stückliste (#3617): je nach Art mit Bibliothek, Lizenz und Muster bzw. mit der
+/// Meldung des Servers zu den Schwachstellen (#3616).</summary>
 function SbomText(const AOptions: TAtlasReleaseOptions; const AFinding: TAtlasReleaseFinding): string;
 const
   cIds: array[TAtlasReleaseSbomKind] of TAtlasBuildPipelineTextId = (
     TAtlasBuildPipelineTextId.ReleaseIssueSbomVersion, TAtlasBuildPipelineTextId.ReleaseIssueSbomLicense,
-    TAtlasBuildPipelineTextId.ReleaseIssueSbomDenied, TAtlasBuildPipelineTextId.ReleaseIssueSbomReview);
+    TAtlasBuildPipelineTextId.ReleaseIssueSbomDenied, TAtlasBuildPipelineTextId.ReleaseIssueSbomReview,
+    TAtlasBuildPipelineTextId.ReleaseIssueSbomVulnerability, TAtlasBuildPipelineTextId.ReleaseIssueSbomUnchecked);
 begin
-  if AFinding.SbomKind in [TAtlasReleaseSbomKind.VersionMissing, TAtlasReleaseSbomKind.LicenseMissing] then
-  begin
-    Result := TAtlasBuildPipelineTexts.Fmt(cIds[AFinding.SbomKind], [AFinding.Value, AOptions.Configuration,
-      AOptions.Platform]);
-  end
+  case AFinding.SbomKind of
+    TAtlasReleaseSbomKind.VersionMissing, TAtlasReleaseSbomKind.LicenseMissing:
+      Result := TAtlasBuildPipelineTexts.Fmt(cIds[AFinding.SbomKind], [AFinding.Value, AOptions.Configuration,
+        AOptions.Platform]);
+    TAtlasReleaseSbomKind.Vulnerability, TAtlasReleaseSbomKind.VulnerabilitiesUnchecked:
+      Result := TAtlasBuildPipelineTexts.Fmt(cIds[AFinding.SbomKind], [AFinding.Detail, AOptions.Configuration,
+        AOptions.Platform]);
   else
-  begin
     Result := TAtlasBuildPipelineTexts.Fmt(cIds[AFinding.SbomKind], [AFinding.Value, AFinding.Origin,
       AFinding.Detail, AOptions.Configuration, AOptions.Platform]);
   end;

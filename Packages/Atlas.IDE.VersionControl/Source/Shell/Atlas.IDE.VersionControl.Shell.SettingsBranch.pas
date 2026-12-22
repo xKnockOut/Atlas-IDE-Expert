@@ -97,6 +97,8 @@ begin
   AddTitle(TAtlasVcsShellTextId.SettingsVcsBranchTitle);
   Host.AddSwitch('vcs.branch.confirm', TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsBranchConfirm));
   AddNote(cNoteHeight, TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsBranchHint));
+  // Branch-Übersicht (#2586): Fenster „Atlas-Branches“.
+  Host.AddSwitch('vcs.branches.show', TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsBranchesShow));
   // Gruppe „SVN“ (#1290): Vorgaben für Ort, Quelle, Danach und Nachricht im Dialog „Branch anlegen“.
   AddTitle(TAtlasVcsShellTextId.SettingsVcsBranchSvnTitle);
   Host.AddText('vcs.branch.svn.location', TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsBranchSvnLocation));

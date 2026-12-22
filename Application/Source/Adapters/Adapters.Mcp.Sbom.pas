@@ -31,9 +31,11 @@ implementation
 
 uses
   System.IOUtils,
+  Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.RequestTexts,
   Atlas.Common.Sbom.Contract,
-  Atlas.Common.Sbom.Root;
+  Atlas.Common.Sbom.Root,
+  Core.Sbom.Vulnerabilities;
 
 /// <summary>AName ab ARoot; absolute Pfade bleiben, leere auch.</summary>
 function UnderRoot(const ARoot, AName: string): string;
@@ -79,8 +81,7 @@ begin
     begin
       Result := Result + #10#10;
     end;
-    Result := Result + TSbom.Summary(mEntry.Document, AFormat, mEntry.FileName, mEntry.Written) + #10#10 +
-      TSbom.Json(mEntry.Document, AFormat, mEntry.FileName, mEntry.Written);
+    Result := Result + mEntry.Summary(AFormat) + #10#10 + mEntry.Json(AFormat);
   end;
 end;
 
@@ -101,6 +102,7 @@ end;
 function TMcpSbomAdapter.Build(const AQuery: TMcpSbomQuery; out AText, AError: string): Boolean;
 var
   mRequest: TCoreSbomRequest;
+  mSettings: TServerSettings;
   mEntries: TArray<TCoreSbomEntry>;
 begin
   AText := '';
@@ -109,9 +111,11 @@ begin
   begin
     Exit;
   end;
-  Result := TCoreSbom.Run(mRequest, FWorkspace.Settings, FHost(), mEntries, AError);
+  mSettings := FWorkspace.Settings;
+  Result := TCoreSbom.Run(mRequest, mSettings, FHost(), mEntries, AError);
   if Result then
   begin
+    TCoreSbomVulnerabilities.Apply(mSettings, FHost(), mEntries);
     AText := TextOf(mEntries, mRequest.Format);
   end;
 end;

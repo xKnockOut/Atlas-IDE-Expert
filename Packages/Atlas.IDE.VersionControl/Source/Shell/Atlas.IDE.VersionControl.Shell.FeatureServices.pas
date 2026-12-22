@@ -2,9 +2,10 @@
 /// <remarks>
 /// Modul Versionsverwaltung (#3093): setzt zusammen, was die Features von außen bekommen. Für den Dienst der IDE
 /// (TAtlasIdeVcsCore) den Prozessläufer, die Auswahl der Umsetzung für Git und SVN, den Schalter der Teamdatei und das
-/// Beobachten der Anmeldekonsole; für Branch anlegen, Arbeitskopien, Änderungsmarken, Merge-Risiken und die Leiste über
-/// erzeugten Dateien die Entscheidungen (Providers) und die Dienste von Base (Versionsverwaltung, Editor-Elemente,
-/// Code-Änderungen und Ergebnisfenster aus der Registry). Nur die Komposition ruft sie. Nur im Hauptthread.</remarks>
+/// Beobachten der Anmeldekonsole; für Branch anlegen, Branch-Übersicht, Arbeitskopien, Änderungsmarken, Merge-Risiken
+/// und die Leiste über erzeugten Dateien die Entscheidungen (Providers) und die Dienste von Base (Versionsverwaltung,
+/// Editor-Elemente, Code-Änderungen und Ergebnisfenster aus der Registry, Zusammenfassung der Projekte) sowie den
+/// Tracker, solange er angemeldet ist. Nur die Komposition ruft sie. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Shell.FeatureServices;
 
 interface
@@ -15,6 +16,7 @@ uses
   Atlas.IDE.VersionControl.Repository.Service,
   Atlas.IDE.VersionControl.Repository.Hosting.LoginWatch,
   Atlas.IDE.VersionControl.Branching.Contract,
+  Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
   Atlas.IDE.VersionControl.MergeRisks.Contract,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Data,
@@ -34,6 +36,9 @@ type
     /// <summary>Branch anlegen; ARebuildIndex schickt den Neuaufbau des Index an den Server.</summary>
     class function Branching(const AVcs: IAtlasVcsService;
       const ARebuildIndex: TFunc<Boolean>): TAtlasVcsBranchingServices; static;
+    /// <summary>Branch-Übersicht (#2586): Dienst AVcs, aktives Projekt, SVN-Vorgaben und Issues aus dem Tracker.
+    /// </summary>
+    class function BranchOverview(const AVcs: IAtlasVcsService): TAtlasBranchOverviewServices; static;
     /// <summary>Arbeitskopien: Dienst AVcs und das Zeitlimit aus den Einstellungen (AtLeast).</summary>
     class function WorkingCopies(const AVcs: IAtlasVcsService): TAtlasVcsWorkingCopiesServices; static;
     /// <summary>Änderungsmarken; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
@@ -61,10 +66,14 @@ uses
   Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.Results,
+  Atlas.IDE.Base.Foundation.IssueWork,
   Atlas.IDE.Base.Core.Settings,
-  Atlas.IDE.Base.Core.Projects.Summaries,
+  Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Projects.Summaries,
+  Atlas.IDE.VersionControl.Branching.Hosting.Flow,
   Atlas.IDE.VersionControl.Branching.Providers.Plan,
+  Atlas.IDE.VersionControl.BranchOverview.Providers.Plan,
   Atlas.IDE.VersionControl.MergeRisks.Providers.Plan,
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Bar,
   Atlas.IDE.VersionControl.LineChanges.Providers.Plan;
@@ -90,6 +99,30 @@ begin
   if Length(mItems) > 0 then
   begin
     Result := mItems[0];
+  end;
+end;
+
+/// <summary>Issues zu Branches aus dem ersten aktiven Tracker; nil, solange keiner läuft.</summary>
+function BranchIssues: IAtlasBranchIssues;
+var
+  mItem: IInterface;
+begin
+  Result := nil;
+  for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasBranchIssues) do
+  begin
+    if Result = nil then
+    begin
+      Result := mItem as IAtlasBranchIssues;
+    end;
+  end;
+end;
+
+/// <summary>Zusammenfassung des Projekts AProject neu lesen (Branch, Änderungen).</summary>
+procedure RefreshSummary(AProject: string);
+begin
+  if TAtlasIdeProjectSummaries.Current <> nil then
+  begin
+    TAtlasIdeProjectSummaries.Current.Refresh(AProject);
   end;
 end;
 
@@ -151,6 +184,26 @@ begin
   Result.Vcs := AVcs;
   Result.AtLeast := AtLeast();
   Result.RebuildIndex := ARebuildIndex;
+end;
+
+class function TAtlasVcsFeatureServices.BranchOverview(const AVcs: IAtlasVcsService): TAtlasBranchOverviewServices;
+begin
+  Result := Default(TAtlasBranchOverviewServices);
+  Result.Plan := TAtlasBranchOverviewPlanProvider.Create;
+  Result.Vcs := AVcs;
+  Result.AtLeast := AtLeast();
+  Result.SvnOptions :=
+    function(AProject: string): TAtlasVcsSvnBranchOptions
+    begin
+      Result := TAtlasIdeBranching.SvnOptions(AProject);
+    end;
+  Result.ActiveProject :=
+    function: string
+    begin
+      Result := TAtlasIdeProjectSummaries.ProjectFileOf(TAtlasIdeFiles.ActiveProjectFile);
+    end;
+  Result.Issues := BranchIssues;
+  Result.Changed := RefreshSummary;
 end;
 
 class function TAtlasVcsFeatureServices.WorkingCopies(const AVcs: IAtlasVcsService): TAtlasVcsWorkingCopiesServices;

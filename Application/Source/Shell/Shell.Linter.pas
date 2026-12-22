@@ -216,7 +216,6 @@ uses
   Core.VersionControlChanges,
   Core.WorkspaceGroup,
   Shell.Composition.Platform,
-  Shell.Composition.Sbom,
   Shell.Composition.Instructions,
   Shell.Composition.CheckRefactorings;
 
@@ -251,7 +250,7 @@ begin
       Result := TServerPlatform.CanonicalizePath(APath);
     end);
   Result := TCoreWorkspaceGroup.Create(ExcludeTrailingPathDelimiter(AConfigRoot), mStore, ErrorLogger, AIndex,
-    'atlas-check-index', TShellPlatformAdapters.WorkspaceFactories,
+    'atlas-check-index', TShellPlatformAdapters.CheckFactories,
     function(const AFileName: string; out AText: string): Boolean
     begin
       Result := TCoreBootstrap.ReadSourceText(AFileName, AText);
@@ -389,7 +388,7 @@ end;
 
 class function TLinterShell.Sbom(const AOptions: TCommandLineOptions): Integer;
 begin
-  Result := TLinterSbom.Run(AOptions, TShellSbom.Host);
+  Result := TLinterSbom.Run(AOptions, TShellPlatformAdapters.SbomHost);
 end;
 
 class function TLinterShell.DocServe(const AOptions: TCommandLineOptions): Integer;

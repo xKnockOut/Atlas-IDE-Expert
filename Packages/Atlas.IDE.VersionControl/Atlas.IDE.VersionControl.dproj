@@ -127,6 +127,20 @@
         <DCCReference Include="Source\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.Captions.pas"/>
         <DCCReference Include="Source\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow.pas"/>
         <DCCReference Include="Source\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.Bar.pas"/>
+        <DCCReference Include="Source\BranchOverview\Atlas.IDE.VersionControl.BranchOverview.Contract.pas"/>
+        <DCCReference Include="Source\BranchOverview\Atlas.IDE.VersionControl.BranchOverview.Plan.pas"/>
+        <DCCReference Include="Source\BranchOverview\Atlas.IDE.VersionControl.BranchOverview.Providers.Plan.pas"/>
+        <DCCReference Include="Source\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.Cells.pas"/>
+        <DCCReference Include="Source\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.DeleteDialog.pas"/>
+        <DCCReference Include="Source\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.RestoreFile.pas"/>
+        <DCCReference Include="Source\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.Frame.pas">
+            <Form>AtlasBranchOverviewFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="Source\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.Window.pas"/>
+        <DCCReference Include="Source\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsPart.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsKind.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsTools.pas"/>

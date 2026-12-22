@@ -95,6 +95,8 @@ begin
   CheckOf(APage, 'SearchValue').Checked := False;
   Assert.IsFalse(CheckOf(APage, 'SearchValueSystemColors').Checked, '#2607: Systemfarben, Vorgabe aus');
   CheckOf(APage, 'SearchValueSystemColors').Checked := True;
+  Assert.IsTrue(CheckOf(APage, 'SearchHistoryVcs').Checked, '#2289: Suche im Verlauf, Vorgabe an');
+  CheckOf(APage, 'SearchHistoryVcs').Checked := False;
   Assert.IsTrue(CheckOf(APage, 'SearchMeaning').Checked, '#2294: Suche nach Bedeutung, Vorgabe an');
   CheckOf(APage, 'SearchMeaning').Checked := False;
   Assert.IsTrue(CheckOf(APage, 'SearchOutput').Checked, '#2613: Herkunft einer Ausgabe, Vorgabe an');
@@ -137,6 +139,7 @@ begin
     Assert.IsFalse(mSaved.SearchSelectAll, '#2284 abschaltbar');
     Assert.IsFalse(mSaved.SearchValue, '#2607 abschaltbar');
     Assert.IsTrue(mSaved.SearchValueSystemColors, '#2607');
+    Assert.IsFalse(mSaved.SearchHistoryVcs, '#2289 abschaltbar');
     Assert.IsFalse(mSaved.SearchMeaning, '#2294 abschaltbar');
     Assert.IsFalse(mSaved.SearchOutput, '#2613 abschaltbar');
     Assert.AreEqual('!Tests\*', mSaved.SearchFileMasksDefault);

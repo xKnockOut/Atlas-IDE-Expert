@@ -239,20 +239,9 @@ begin
 end;
 
 procedure TDocTreeJob.WaitIdle;
-var
-  mWorker: TThread;
 begin
-  System.TMonitor.Enter(FLock);
-  try
-    mWorker := FWorker;
-  finally
-    System.TMonitor.Exit(FLock);
-  end;
   // Nur Take startet und gibt Arbeiter frei, und nur nach FRunning = False; warten ohne Sperre.
-  if mWorker <> nil then
-  begin
-    mWorker.WaitFor;
-  end;
+  TTextLocked.WaitForWorker(FLock, FWorker);
 end;
 
 function TDocTreeJob.Jobs: Integer;

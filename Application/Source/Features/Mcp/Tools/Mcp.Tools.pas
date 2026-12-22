@@ -32,6 +32,7 @@ uses
   Mcp.Tools.Sbom,
   Mcp.Tools.FileFormat,
   Mcp.Tools.CheckCi,
+  Mcp.Tools.Corpus,
   Mcp.Tools.BreakingCommit,
   Mcp.Tools.MergeRisks,
   Mcp.Tools.History,
@@ -66,6 +67,7 @@ begin
   RegisterSbomTool(mContext);
   RegisterFileFormatTool(mContext);
   RegisterCheckCiTool(mContext);
+  RegisterCorpusTool(mContext);
   RegisterBreakingCommitTool(mContext);
   RegisterMergeRisksTool(mContext);
   RegisterQueryTools(mContext);
