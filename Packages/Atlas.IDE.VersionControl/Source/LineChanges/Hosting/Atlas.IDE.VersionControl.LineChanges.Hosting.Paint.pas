@@ -21,6 +21,8 @@ type
     Mark: TAtlasLineMark;
     /// <summary>Dreieck einer Löschung; AtEnd: am Dateiende unter der letzten Zeile.</summary>
     Deleted, AtEnd: Boolean;
+    /// <summary>Schon im Staging-Bereich (#898): Balken gestrichelt, Dreieck nur als Umriss.</summary>
+    Staged: Boolean;
     /// <summary>Breite des Balkens und Größe des Dreiecks in Pixeln (aus IAtlasLineChangesPlan).</summary>
     BarWidth, DeletedSize: Integer;
   end;
@@ -32,8 +34,9 @@ type
   public
     /// <summary>Balken ABar in der Farbe AColor.</summary>
     class procedure FillBar(ADC: HDC; const ABar: TRect; AColor: TAtlasColor); static;
-    /// <summary>Dreieck nach rechts an ALeft: über der Zeile ARect, mit AAtEnd (Dateiende) unter ihr.</summary>
-    class procedure PaintDeleted(ADC: HDC; ALeft, ASize: Integer; const ARect: TRect; AAtEnd: Boolean;
+    /// <summary>Dreieck nach rechts an ALeft: über der Zeile ARect, am Dateiende (AMarks.AtEnd) unter ihr; schon
+    /// gestaged nur der Umriss.</summary>
+    class procedure PaintDeleted(ADC: HDC; ALeft: Integer; const ARect: TRect; const AMarks: TAtlasLineMarkPaint;
       AColor: TAtlasColor); static;
     /// <summary>Marke und Dreieck aus AMarks rechts in der Rinnenzeile ARect; Farben passend zum Hintergrund
     /// ABack. Liefert die bemalte Fläche.</summary>
@@ -65,6 +68,11 @@ uses
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Editor.Navigation;
 
+const
+  /// <summary>Lücke im Balken einer gestagten Zeile, in Prozent der Zeilenhöhe.</summary>
+  cStagedGapPercent = 40;
+  cFullPercent = 100;
+
 { TAtlasLineChangesPaint }
 
 class procedure TAtlasLineChangesPaint.FillBar(ADC: HDC; const ABar: TRect; AColor: TAtlasColor);
@@ -79,25 +87,30 @@ begin
   end;
 end;
 
-class procedure TAtlasLineChangesPaint.PaintDeleted(ADC: HDC; ALeft, ASize: Integer; const ARect: TRect;
-  AAtEnd: Boolean; AColor: TAtlasColor);
+class procedure TAtlasLineChangesPaint.PaintDeleted(ADC: HDC; ALeft: Integer; const ARect: TRect;
+  const AMarks: TAtlasLineMarkPaint; AColor: TAtlasColor);
 var
   mPoints: array[0..2] of TPoint;
+  mTop, mSize: Integer;
   mBrush, mPen, mOldBrush, mOldPen: HGDIOBJ;
 begin
-  if AAtEnd then
+  mSize := AMarks.DeletedSize;
+  mTop := ARect.Top;
+  if AMarks.AtEnd then
   begin
-    mPoints[0] := Point(ALeft, ARect.Bottom - 2 * ASize);
-    mPoints[1] := Point(ALeft, ARect.Bottom);
-    mPoints[2] := Point(ALeft + ASize, ARect.Bottom - ASize);
+    mTop := ARect.Bottom - 2 * mSize;
+  end;
+  mPoints[0] := Point(ALeft, mTop);
+  mPoints[1] := Point(ALeft, mTop + 2 * mSize);
+  mPoints[2] := Point(ALeft + mSize, mTop + mSize);
+  if AMarks.Staged then
+  begin
+    mBrush := GetStockObject(NULL_BRUSH);
   end
   else
   begin
-    mPoints[0] := Point(ALeft, ARect.Top);
-    mPoints[1] := Point(ALeft, ARect.Top + 2 * ASize);
-    mPoints[2] := Point(ALeft + ASize, ARect.Top + ASize);
+    mBrush := CreateSolidBrush(ColorToRGB(TColor(AColor)));
   end;
-  mBrush := CreateSolidBrush(ColorToRGB(TColor(AColor)));
   mPen := CreatePen(PS_SOLID, 1, ColorToRGB(TColor(AColor)));
   mOldBrush := SelectObject(ADC, mBrush);
   mOldPen := SelectObject(ADC, mPen);
@@ -116,25 +129,32 @@ class function TAtlasLineChangesPaint.PaintMarks(ADC: HDC; const ARect: TRect; A
 var
   mColors: TAtlasColors;
   mLeft, mSaved: Integer;
+  mBar: TRect;
 begin
   mColors := TAtlasColors.ForBackground(ABack);
   // Rechts in der Rinne, mit einem Pixel Abstand zum Code.
   mLeft := ARect.Right - AMarks.BarWidth - 2;
   Result := TRect.Create(mLeft, ARect.Top, mLeft + AMarks.BarWidth, ARect.Bottom);
+  mBar := Result;
+  if AMarks.Staged then
+  begin
+    // Je Zeile ein Strich mit Lücke: über mehrere Zeilen eine gestrichelte Linie.
+    mBar.Bottom := mBar.Bottom - MulDiv(mBar.Height, cStagedGapPercent, cFullPercent);
+  end;
   mSaved := SaveDC(ADC);
   try
     if AMarks.Mark = TAtlasLineMark.Added then
     begin
-      FillBar(ADC, Result, mColors.Add);
+      FillBar(ADC, mBar, mColors.Add);
     end
     else if AMarks.Mark <> TAtlasLineMark.None then
     begin
-      FillBar(ADC, Result, mColors.Accent);
+      FillBar(ADC, mBar, mColors.Accent);
     end;
     if AMarks.Deleted then
     begin
       // Über der Zeile, am Dateiende unter der letzten Zeile.
-      PaintDeleted(ADC, mLeft, AMarks.DeletedSize, ARect, AMarks.AtEnd, mColors.Error);
+      PaintDeleted(ADC, mLeft, ARect, AMarks, mColors.Error);
       Result.Right := Max(Result.Right, mLeft + AMarks.DeletedSize);
     end;
   finally

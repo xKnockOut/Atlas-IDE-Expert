@@ -1,0 +1,167 @@
+﻿unit Atlas.ToolsApi.Windows.FrameDock.Tests;
+
+// Andockbares Fenster aus Kennung, Titel und Frame-Klasse (#2583). Das Testprogramm läuft außerhalb der IDE: Der Test
+// meldet den Frame wie die IDE über FrameCreated.
+
+interface
+
+uses
+  Vcl.Forms,
+  DUnitX.TestFramework,
+  Atlas.ToolsApi.Windows.FrameDock;
+
+type
+  [TestFixture]
+  TAtlasFrameDockTests = class
+  private
+    FDock: TAtlasFrameDock;
+    FSeen: TCustomFrame;
+    FCaption: string;
+    /// <summary>Wie die IDE: Form mit dem Frame anlegen und melden.</summary>
+    function Deliver: TCustomFrame;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    [Test]
+    procedure NamesIdentifierCaptionAndFrameClass;
+    [Test]
+    procedure CaptionIsReadEachTime;
+    [Test]
+    procedure WithoutIdeNothingIsShown;
+    [Test]
+    procedure NewFrameIsRememberedAndReported;
+    [Test]
+    procedure OtherFramesAreIgnored;
+    [Test]
+    procedure HideKeepsTheFrame;
+    [Test]
+    procedure FreedDockReportsNothing;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  ToolsAPI,
+  Atlas.IDE.Base.Platform.Diagnostics.PluginFrame;
+
+const
+  cIdentifier = 'AtlasPluginTestFrameDock';
+
+{ TAtlasFrameDockTests }
+
+procedure TAtlasFrameDockTests.Setup;
+begin
+  FSeen := nil;
+  FCaption := 'Test';
+  FDock := TAtlasFrameDock.Create(cIdentifier,
+    function: string
+    begin
+      Result := FCaption;
+    end, TAtlasDiagnosticsFrame,
+    procedure(AFrame: TCustomFrame)
+    begin
+      FSeen := AFrame;
+    end);
+end;
+
+procedure TAtlasFrameDockTests.TearDown;
+begin
+  // Gibt auch die gemeldete Form frei.
+  FreeAndNil(FDock);
+  FSeen := nil;
+  FCaption := '';
+end;
+
+function TAtlasFrameDockTests.Deliver: TCustomFrame;
+var
+  mForm: TForm;
+begin
+  mForm := TForm.CreateNew(nil);
+  Result := TAtlasDiagnosticsFrame.Create(mForm);
+  Result.Parent := mForm;
+  FDock.Dock.FrameCreated(Result);
+end;
+
+procedure TAtlasFrameDockTests.NamesIdentifierCaptionAndFrameClass;
+begin
+  Assert.AreEqual(cIdentifier, FDock.Dock.GetIdentifier);
+  Assert.AreEqual('Test', FDock.Dock.GetCaption);
+  Assert.IsTrue(FDock.Dock.GetFrameClass = TAtlasDiagnosticsFrame);
+end;
+
+procedure TAtlasFrameDockTests.CaptionIsReadEachTime;
+begin
+  Assert.AreEqual('Test', FDock.Dock.GetCaption);
+  FCaption := 'Other';
+  Assert.AreEqual('Other', FDock.Dock.GetCaption);
+end;
+
+procedure TAtlasFrameDockTests.WithoutIdeNothingIsShown;
+begin
+  Assert.IsNull(FDock.Show);
+  Assert.IsNull(FDock.Frame);
+  Assert.IsFalse(FDock.Visible);
+end;
+
+procedure TAtlasFrameDockTests.NewFrameIsRememberedAndReported;
+var
+  mFrame: TCustomFrame;
+begin
+  mFrame := Deliver;
+  Assert.AreSame(mFrame, FSeen);
+  Assert.AreSame(mFrame, FDock.Frame);
+end;
+
+procedure TAtlasFrameDockTests.OtherFramesAreIgnored;
+var
+  mFrame: TFrame;
+begin
+  mFrame := TFrame.Create(nil);
+  try
+    FDock.Dock.FrameCreated(mFrame);
+    Assert.IsNull(FSeen);
+    Assert.IsNull(FDock.Frame);
+  finally
+    mFrame.Free;
+  end;
+end;
+
+procedure TAtlasFrameDockTests.HideKeepsTheFrame;
+begin
+  TForm(Deliver.Parent).Show;
+  Assert.IsTrue(FDock.Visible);
+  FDock.Hide;
+  Assert.IsFalse(FDock.Visible);
+  Assert.IsNotNull(FDock.Frame);
+end;
+
+procedure TAtlasFrameDockTests.FreedDockReportsNothing;
+var
+  mDock: INTACustomDockableForm;
+  mForm: TForm;
+  mFrame: TCustomFrame;
+begin
+  mDock := FDock.Dock;
+  FCaption := 'Other';
+  FreeAndNil(FDock);
+  // Die IDE kann das Fenster länger halten als sein Modul: Die Überschrift ist dann eine Kopie.
+  FCaption := 'Gone';
+  Assert.AreEqual('Other', mDock.GetCaption);
+  mForm := TForm.CreateNew(nil);
+  try
+    mFrame := TAtlasDiagnosticsFrame.Create(mForm);
+    mFrame.Parent := mForm;
+    mDock.FrameCreated(mFrame);
+    Assert.IsNull(FSeen);
+  finally
+    mForm.Free;
+  end;
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TAtlasFrameDockTests);
+
+end.

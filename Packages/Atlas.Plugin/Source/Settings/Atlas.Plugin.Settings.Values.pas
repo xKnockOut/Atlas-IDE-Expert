@@ -2758,6 +2758,14 @@ type
     property SectionAppendKey: Integer read FNavigationKeys.SectionAppendKey write FNavigationKeys.SectionAppendKey;
     /// <summary>Änderungsmarken in der Rinne (#507, editor.gitGutter).</summary>
     property GitGutter: Boolean read FEditorTyping.GitGutter write FEditorTyping.GitGutter;
+    /// <summary>Vergleichsbasis der Änderungsmarken (#898, editor.gitGutter.base).</summary>
+    property GitGutterBase: string read FEditorTyping.GitGutterBase write FEditorTyping.GitGutterBase;
+    /// <summary>Blöcke der Änderungsmarken beiseitelegen (#898, editor.shelveHunks).</summary>
+    property ShelveHunks: Boolean read FEditorTyping.ShelveHunks write FEditorTyping.ShelveHunks;
+    /// <summary>Alter Stand einer Änderung über dem Code (#898, editor.gitInlineDiff).</summary>
+    property GitInlineDiff: Boolean read FEditorTyping.GitInlineDiff write FEditorTyping.GitInlineDiff;
+    /// <summary>Einzelne Blöcke stagen (#898, editor.gitStageHunks).</summary>
+    property GitStageHunks: Boolean read FEditorTyping.GitStageHunks write FEditorTyping.GitStageHunks;
     /// <summary>Zeilenhistorie am Ende der Cursorzeile (#507, editor.gitBlame).</summary>
     property GitBlame: Boolean read FEditorTyping.GitBlame write FEditorTyping.GitBlame;
     /// <summary>Atlas-Spalte in der Zeilenleiste (#768, editor.gutterColumn).</summary>
@@ -3338,6 +3346,12 @@ type
     property VcsSvnPath: string read FVcs.VcsSvnPath write FVcs.VcsSvnPath;
     /// <summary>Zeitlimit je Aufruf von git bzw. svn in Sekunden (#1285, vcs.timeoutSeconds, 1–300).</summary>
     property VcsTimeoutSeconds: Integer read FVcs.VcsTimeoutSeconds write FVcs.VcsTimeoutSeconds;
+    /// <summary>Betrachter „Atlas (Struktur)“ im Verlauf der IDE (#3954, vcs.structureView). Persönlich (Registry).
+    /// </summary>
+    property VcsStructureView: Boolean read FVcs.VcsStructureView write FVcs.VcsStructureView;
+    /// <summary>Offene Dateien je Branch merken (#513, vcs.sessionPerBranch): off, ask (nach einem Branch-Wechsel
+    /// fragen) oder auto (ohne Frage wiederherstellen). Persönlich (Registry).</summary>
+    property VcsSessionPerBranch: string read FVcs.VcsSessionPerBranch write FVcs.VcsSessionPerBranch;
     /// <summary>Persönliche Art und Hauptbranch je Delphi-Projekt (#1286, vcs.projects) als JSON-Liste mit match,
     /// provider und mainBranch; liegt in settings.json, gelesen mit TAtlasVcsProjects. '[]' = keine.</summary>
     property VcsProjects: string read FVcs.VcsProjects write FVcs.VcsProjects;

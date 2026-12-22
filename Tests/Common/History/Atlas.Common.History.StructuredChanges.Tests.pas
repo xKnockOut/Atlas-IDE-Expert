@@ -215,6 +215,12 @@ begin
   FResult := TStructuredChangeList.Build(string.Join('', AOld), string.Join('', ANew), AUnits);
 end;
 
+/// <summary>Zeile ALine von AText, ab 0.</summary>
+function UnitLine(const AText: string; ALine: Integer): string;
+begin
+  Result := AText.Replace(#13#10, #10).Split([#10])[ALine];
+end;
+
 function TStructuredChangesTests.UnitText(const AFileName, AOldText, ANewText: string): TStructuredUnitText;
 begin
   Result.FileName := AFileName;
@@ -324,6 +330,8 @@ begin
   Assert.AreEqual<TStructuredChangeKind>(TStructuredChangeKind.MovedToUnit, mChange.Kind);
   Assert.AreEqual('Kasse.Bon.pas', mChange.TargetUnit);
   Assert.AreEqual('TBon.ParseBon', mChange.TargetName);
+  Assert.IsTrue(UnitLine(cBonUnit, mChange.TargetLine).StartsWith('function TBon.ParseBon'),
+    UnitLine(cBonUnit, mChange.TargetLine));
   Assert.IsFalse(mChange.BodyChanged);
 end;
 

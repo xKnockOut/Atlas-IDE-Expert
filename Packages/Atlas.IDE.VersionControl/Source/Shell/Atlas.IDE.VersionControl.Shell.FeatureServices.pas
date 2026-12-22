@@ -13,12 +13,14 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.VersionControl.Repository.Service,
   Atlas.IDE.VersionControl.Repository.Hosting.LoginWatch,
   Atlas.IDE.VersionControl.Branching.Contract,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
+  Atlas.IDE.VersionControl.LineChanges.Contract.Comparison,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Data,
   Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Bar;
 
@@ -43,8 +45,11 @@ type
     class function BranchOverview(const AVcs: IAtlasVcsService): TAtlasBranchOverviewServices; static;
     /// <summary>Arbeitskopien: Dienst AVcs und das Zeitlimit aus den Einstellungen (AtLeast).</summary>
     class function WorkingCopies(const AVcs: IAtlasVcsService): TAtlasVcsWorkingCopiesServices; static;
-    /// <summary>Änderungsmarken; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
-    class function LineChanges(const AVcs: IAtlasVcsService;
+    /// <summary>Textänderungen in Puffer und Dateien (#397) von Base; nil ohne.</summary>
+    class function CodeEdits: IAtlasCodeEdits; static;
+    /// <summary>Änderungsmarken gegenüber der Vergleichsbasis AComparison, mit der Ablage „Beiseitegelegt“ (#898),
+    /// solange sie läuft; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
+    class function LineChanges(const AVcs: IAtlasVcsService; const AComparison: IAtlasLineComparison;
       const AMessage: TProc<string>): TAtlasLineChangesServices; static;
     /// <summary>Leiste über erzeugten Dateien (#3855).</summary>
     class function GeneratedFiles(const AVcs: IAtlasVcsService): TAtlasGeneratedFilesServices; static;
@@ -58,8 +63,8 @@ uses
   Atlas.VersionControl.Repository.Composition,
   Atlas.VersionControl.Repository.Providers.ProcessRunner,
   Atlas.IDE.Base.Platform.TeamFile,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Foundation.EditorElements,
-  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.IssueWork,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry,
@@ -68,7 +73,9 @@ uses
   Atlas.IDE.VersionControl.Branching.Hosting.Flow,
   Atlas.IDE.VersionControl.Branching.Providers.Plan,
   Atlas.IDE.VersionControl.BranchOverview.Providers.Plan,
-  Atlas.IDE.VersionControl.LineChanges.Providers.Plan;
+  Atlas.IDE.VersionControl.LineChanges.Providers.Plan,
+  Atlas.IDE.VersionControl.LineChanges.Providers.Staging,
+  Atlas.IDE.VersionControl.Shelf.Hosting.Service;
 
 function AtLeast: TFunc<Cardinal, Cardinal>;
 begin
@@ -91,6 +98,12 @@ begin
   begin
     Result := mItems[0];
   end;
+end;
+
+/// <summary>Einstellung editor.gitStageHunks.</summary>
+function StageHunks: Boolean;
+begin
+  Result := TAtlasIdeSettings.Current.GitStageHunks;
 end;
 
 /// <summary>Issues zu Branches aus dem ersten aktiven Tracker; nil, solange keiner läuft.</summary>
@@ -215,14 +228,23 @@ begin
   Result.AtLeast := AtLeast();
 end;
 
+class function TAtlasVcsFeatureServices.CodeEdits: IAtlasCodeEdits;
+begin
+  Result := FirstOf(IAtlasCodeEdits) as IAtlasCodeEdits;
+end;
+
 class function TAtlasVcsFeatureServices.LineChanges(const AVcs: IAtlasVcsService;
-  const AMessage: TProc<string>): TAtlasLineChangesServices;
+  const AComparison: IAtlasLineComparison; const AMessage: TProc<string>): TAtlasLineChangesServices;
 begin
   Result := Default(TAtlasLineChangesServices);
   Result.Plan := TAtlasLineChangesPlanProvider.Create;
   Result.Vcs := AVcs;
+  Result.Comparison := AComparison;
+  Result.Staging := TAtlasLineStagingProvider.Create(StageHunks);
   Result.Elements := FirstOf(IAtlasEditorElements) as IAtlasEditorElements;
-  Result.CodeEdits := FirstOf(IAtlasCodeEdits) as IAtlasCodeEdits;
+  Result.CodeEdits := CodeEdits;
+  Result.Shelf.Ready := TAtlasIdeShelf.Installed;
+  Result.Shelf.Take := TAtlasIdeShelf.Take;
   Result.Message := AMessage;
 end;
 

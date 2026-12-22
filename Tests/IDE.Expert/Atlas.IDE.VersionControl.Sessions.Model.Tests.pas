@@ -18,6 +18,13 @@ type
     /// <summary>"a/b", "a_b" und "a%b" landen in verschiedenen Dateien.</summary>
     [Test]
     procedure FileForKeepsBranchesApart;
+    /// <summary>Gleichnamige Projektgruppen verschiedener Ordner haben eigene Dateien, Groß-/Kleinschreibung zählt
+    /// nicht.</summary>
+    [Test]
+    procedure FileForKeepsGroupsApart;
+    /// <summary>Der zuletzt gesehene Branch hat eine eigene Datei und gilt nur für seine Projektgruppe.</summary>
+    [Test]
+    procedure LastBranchRoundTrip;
     /// <summary>Dateien, Reihenfolge, aktive Datei, Cursor, oberste Zeile und Faltungen überstehen JSON.</summary>
     [Test]
     procedure JsonRoundTrip;
@@ -69,9 +76,12 @@ var
   mFile: string;
 begin
   mFile := TAtlasBranchSessions.FileFor(TPath.Combine('data', 'Atlas'), TPath.Combine('src', cGroup), 'feature/x');
-  Assert.AreEqual('App@feature%2Fx.json', ExtractFileName(mFile));
-  Assert.AreEqual('App@a%C3%A4b.json', ExtractFileName(TAtlasBranchSessions.FileFor('data', 'C:\Src\App.groupproj',
-    'aäb')), 'UTF-8, Windows-Pfad');
+  Assert.StartsWith('App-', ExtractFileName(mFile));
+  Assert.EndsWith('@feature%2Fx.json', ExtractFileName(mFile));
+  mFile := ExtractFileName(TAtlasBranchSessions.FileFor('data', 'C:\Src\App.groupproj', 'aäb'));
+  Assert.StartsWith('App-', mFile, 'Windows-Pfad');
+  Assert.EndsWith('@a%C3%A4b.json', mFile, 'UTF-8');
+  mFile := TAtlasBranchSessions.FileFor(TPath.Combine('data', 'Atlas'), cGroup, 'main');
   Assert.AreEqual(TPath.Combine(TPath.Combine('data', 'Atlas'), 'Sessions'), ExtractFileDir(mFile));
 end;
 
@@ -85,7 +95,28 @@ begin
   Assert.AreNotEqual(mSlash, mUnderscore);
   Assert.AreNotEqual(mSlash, mPercent);
   Assert.AreNotEqual(mUnderscore, mPercent);
-  Assert.AreEqual('App@a_b.json', ExtractFileName(mUnderscore));
+  Assert.EndsWith('@a_b.json', ExtractFileName(mUnderscore));
+end;
+
+procedure TAtlasBranchSessionModelTests.FileForKeepsGroupsApart;
+var
+  mFile: string;
+begin
+  mFile := TAtlasBranchSessions.FileFor('data', 'C:\Src\App.groupproj', 'main');
+  Assert.AreNotEqual(mFile, TAtlasBranchSessions.FileFor('data', 'D:\Kopie\App.groupproj', 'main'));
+  Assert.IsTrue(SameText(mFile, TAtlasBranchSessions.FileFor('data', 'c:\SRC\app.GROUPPROJ', 'main')));
+end;
+
+procedure TAtlasBranchSessionModelTests.LastBranchRoundTrip;
+var
+  mJson: string;
+begin
+  Assert.AreNotEqual(TAtlasBranchSessions.FileFor('data', cGroup, 'main'),
+    TAtlasBranchSessions.LastBranchFileFor('data', cGroup));
+  mJson := TAtlasBranchSessions.LastBranchJson(cGroup, 'feature/x');
+  Assert.AreEqual('feature/x', TAtlasBranchSessions.ParseLastBranch(mJson, cGroup));
+  Assert.AreEqual('', TAtlasBranchSessions.ParseLastBranch(mJson, 'Other.groupproj'), 'andere Projektgruppe');
+  Assert.AreEqual('', TAtlasBranchSessions.ParseLastBranch('{kaputt', cGroup), 'kaputt');
 end;
 
 procedure TAtlasBranchSessionModelTests.JsonRoundTrip;

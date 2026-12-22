@@ -68,6 +68,9 @@ type
     /// <summary>Änderungen von AOldText nach ANewText (Text oder binär): zuerst in der Reihenfolge der neuen
     /// Fassung, dann die entfernten Komponenten; leer bei gleichem Inhalt.</summary>
     class function Compare(const AOldText, ANewText: string): TArray<TFormChange>; static;
+    /// <summary>Wie Compare; False ohne Änderungen, wenn sich eine Fassung nicht als Formular lesen lässt
+    /// (abgeschnitten, beschädigt, Zeiger von Git LFS). Leerer Text heißt: Die Fassung gibt es nicht.</summary>
+    class function TryCompare(const AOldText, ANewText: string; out AChanges: TArray<TFormChange>): Boolean; static;
   end;
 
 implementation
@@ -700,21 +703,56 @@ end;
 
 { TFormCompare }
 
+/// <summary>Änderungen von AOld nach ANew.</summary>
+function ChangesBetween(AOld, ANew: TDfmDocument): TArray<TFormChange>;
+var
+  mComparer: TFormComparer;
+begin
+  mComparer := TFormComparer.Create(AOld.Root, ANew.Root);
+  try
+    Result := mComparer.Run;
+  finally
+    mComparer.Free;
+  end;
+end;
+
+/// <summary>Gibt es zum Text AText das ganze Formular ADocument (oder gar keins)?</summary>
+function IsReadable(const AText: string; ADocument: TDfmDocument): Boolean;
+begin
+  Result := (AText.Trim = '') or ((ADocument.Root <> nil) and (ADocument.Errors = nil));
+end;
+
+class function TFormCompare.TryCompare(const AOldText, ANewText: string; out AChanges: TArray<TFormChange>): Boolean;
+var
+  mOld, mNew: TDfmDocument;
+begin
+  AChanges := nil;
+  mOld := TDfmParser.Parse(AOldText);
+  try
+    mNew := TDfmParser.Parse(ANewText);
+    try
+      Result := IsReadable(AOldText, mOld) and IsReadable(ANewText, mNew);
+      if Result then
+      begin
+        AChanges := ChangesBetween(mOld, mNew);
+      end;
+    finally
+      mNew.Free;
+    end;
+  finally
+    mOld.Free;
+  end;
+end;
+
 class function TFormCompare.Compare(const AOldText, ANewText: string): TArray<TFormChange>;
 var
   mOld, mNew: TDfmDocument;
-  mComparer: TFormComparer;
 begin
   mOld := TDfmParser.Parse(AOldText);
   try
     mNew := TDfmParser.Parse(ANewText);
     try
-      mComparer := TFormComparer.Create(mOld.Root, mNew.Root);
-      try
-        Result := mComparer.Run;
-      finally
-        mComparer.Free;
-      end;
+      Result := ChangesBetween(mOld, mNew);
     finally
       mNew.Free;
     end;

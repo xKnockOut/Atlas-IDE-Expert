@@ -267,6 +267,87 @@ Enthält eine Datei Konfliktblöcke von Git oder SVN (Zwei- oder Dreiwege), zeig
 
 Einstellungen (Seite *Versionsverwaltung*): `vcs.conflicts.enabled`, `vcs.conflicts.blockBuild`, `vcs.conflicts.markResolved`. Ausgeschaltet oder ohne das Modul Versionsverwaltung bleibt die Prüfregel `merge-conflict-marker` mit ihren Schnellkorrekturen aktiv.
 
+### Vergleichsbasis der Änderungsmarken (#898, `editor.gitGutter.base`)
+
+Womit die Änderungsmarken vergleichen, unter Git und SVN gleich:
+
+| Basis | Git | SVN |
+|---|---|---|
+| Letzter Stand der Arbeitskopie (Vorgabe) | `HEAD` | `BASE` |
+| Neuester Stand im Repository | `@{upstream}` | `HEAD` |
+| Anderer Branch | Name des Branches | Name des Branches |
+| Abzweigpunkt vom Hauptbranch | `merge-base` | Kopierpunkt des Branches |
+
+- Der Befehl *Änderungsmarken vergleichen mit …* nennt die jetzige Basis und fragt nach einer anderen. Er steht in der Befehlspalette, unter *Atlas › Versionsverwaltung* und im Kontextmenü des Editors, dort nur in Dateien mit Änderungsmarken.
+- Die Wahl gilt für die geöffnete Projektgruppe und bleibt nach einem Neustart erhalten (`%LOCALAPPDATA%\Atlas\compare-base.json`). Für alle anderen gilt `editor.gitGutter.base` (Seite *Editor*). Den Hauptbranch liest Atlas aus `vcs.projects` bzw. der `.atlas`.
+- Mit einer anderen Basis nennt das Fenster zum alten Stand sie im Titel, etwa „Stand: Abzweigpunkt von „main““; *Zurücksetzen* holt den Text aus dieser Basis. Die Marken in Übersichtsleiste und Minimap folgen.
+- Unter SVN sucht Atlas den anderen Branch neben `trunk` unter `branches`; ein anderer Ort aus `vcs.branch.svn.location` gilt dafür nicht.
+- Gibt es die Basis nicht (Branch gelöscht, kein Upstream) oder antwortet der Server nicht, meldet Atlas das einmal und vergleicht mit der Arbeitskopie. Eine Datei, die es in der Basis noch nicht gab, ist ganz grün.
+
+### Alter Stand über dem Code (#898, `editor.gitInlineDiff`)
+
+Zeigt einen geänderten Block an seiner Stelle im Editor statt in einem Fenster daneben, unter Git und SVN gleich.
+
+- Ein Klick auf die Änderungsmarke klappt den Block auf: Der alte Stand steht direkt am Block, die neuen Zeilen sind hinterlegt, geänderte Wörter auf beiden Seiten kräftiger (bei sehr großen Blöcken nur die Zeilen).
+- Die Kopfzeile nennt Block und Vergleichsbasis und bietet *Zurücksetzen*, *Block stagen*, *Beiseitelegen*, *Vorige ↑*, *Nächste ↓* und *Schließen*. Ein Klick auf die Basis fragt nach einer anderen.
+- Es ist immer nur ein Block offen. Er folgt dem Bildlauf und schließt mit Esc, mit einem Klick auf dieselbe Marke oder sobald sich der Text ändert.
+- *Block auf- oder zuklappen*, *Block zurücksetzen* und *Block stagen* gelten für den Block am Cursor und stehen in der Befehlspalette; Auf- und Zuklappen auch unter *Atlas › Versionsverwaltung* und im Kontextmenü des Editors. Eigene Tasten legt das Fenster *Atlas – Tastenkürzel* fest (`keys.commands`).
+- Aus (`editor.gitInlineDiff`): Der Klick öffnet wie bisher das kleine Fenster zum alten Stand.
+
+### Block stagen (#898, `editor.gitStageHunks`)
+
+Nimmt unter Git einen einzelnen Block in den Staging-Bereich auf; Quelltext und Datei bleiben, wie sie sind.
+
+- *Block stagen* steht am aufgeklappten Block, im kleinen Fenster zum alten Stand, in der Befehlspalette und im Kontextmenü des Editors.
+- Aufgenommen wird der Text im Editor, auch wenn er noch nicht gespeichert ist. Ein schon aufgenommener Block hat eine gestrichelte Marke.
+- Steht im Staging-Bereich an derselben Stelle schon etwas anderes, lässt Atlas ihn, wie er ist, und nennt den Grund in der Meldungsansicht.
+- Es geht nur, solange die Änderungsmarken mit der Arbeitskopie vergleichen. SVN kennt keinen Staging-Bereich; der Befehl fehlt dort.
+
+### Block beiseitelegen (#898, `editor.shelveHunks`)
+
+Nimmt einen geänderten Block aus dem Quelltext und hebt ihn auf, unter Git und SVN gleich.
+
+- *Beiseitelegen* steht am aufgeklappten Block neben *Zurücksetzen*. *Block beiseitelegen* gibt es dazu in der Befehlspalette, unter *Atlas › Versionsverwaltung* und im Kontextmenü des Editors, dort nur in einem geänderten Block. Der Block verlässt den Quelltext als ein Rückgängig-Schritt und erst, wenn er gespeichert ist.
+- Das Fenster *Atlas-Beiseitegelegt* (*Beiseitegelegte Blöcke*) zeigt die Blöcke der geöffneten Projektgruppe mit Methode, Stelle, Zeitpunkt und Name; darunter stehen Vergleichsbasis, Revision und die Zeilen.
+- *Wieder anwenden* setzt den Block ein, auch wenn darüber Zeilen dazugekommen sind. Hat sich die Umgebung geändert, öffnet Atlas den Vergleich zwischen jetzigem Quelltext und Block und ändert nichts.
+- *Zurückholen* (Strg+Z) macht das letzte *Verwerfen* oder *Wieder anwenden* in der Liste rückgängig, bis zum Neustart der IDE.
+- Die Blöcke liegen als `.patch`-Dateien unter `%LOCALAPPDATA%\Atlas\Beiseite`, je Projektgruppe in einem Ordner, und überstehen einen Neustart. Ist die Funktion aus, bleiben sie liegen.
+
+### Offene Dateien je Branch (#513, `vcs.sessionPerBranch`)
+
+Atlas merkt sich je Projektgruppe und Branch, welche Dateien offen sind, und stellt sie nach einem Wechsel des Branchs wieder her, unter Git und SVN (`svn switch`) gleich.
+
+| Wert | Nach dem Wechsel |
+|---|---|
+| `ask` (Vorgabe) | Ein Hinweis bietet *Wiederherstellen*, *Nicht jetzt* und *Immer automatisch* an; er hält die Arbeit nicht auf. |
+| `auto` | Atlas stellt die Sitzung ohne Frage wieder her. |
+| `off` | Atlas merkt sich nichts; vorhandene Sitzungen bleiben liegen. |
+
+- Zur Sitzung gehören die Dateien in der Reihenfolge der Reiter, die aktive Datei, Cursor, oberste sichtbare Zeile und eingeklappte Bereiche.
+- Es zählt der Stand vor dem Wechsel, auch wenn ein anderes Programm den Branch wechselt. Steht die Projektgruppe beim Öffnen auf einem anderen Branch als zuletzt, gilt das auch als Wechsel. Ein kurzer Besuch, bei dem Sie nichts öffnen oder schließen, überschreibt keine gespeicherte Sitzung.
+- Der Hinweis erscheint, sobald die IDE vorn liegt. Solange ein Dialog offen ist oder die IDE compiliert, wartet Atlas mit dem Wiederherstellen.
+- Wiederherstellen schließt andere unveränderte Dateien. Geänderte und noch nie gespeicherte Dateien sowie Projektdateien bleiben offen. Dateien, die schon offen sind, behalten den Platz ihres Reiters. Was es im neuen Branch nicht gibt oder sich nicht öffnen lässt, überspringt Atlas und nennt die Zahl. Den Quelltext eines Projekts öffnet es nur, wenn das Projekt in der Projektgruppe ist.
+- *Sitzung des Branchs speichern* und *Sitzung des Branchs wiederherstellen* stehen in der Befehlspalette und unter *Atlas › Versionsverwaltung*.
+- Die Sitzungen liegen unter `%LOCALAPPDATA%\Atlas\Sessions`, nicht im Repository. Ohne Repository und bei losgelöstem HEAD gibt es keine. Ist dieselbe Projektgruppe in zwei IDEs offen, gilt die zuletzt gespeicherte.
+
+### Unterschiede nach Struktur (#3954, `vcs.structureView`)
+
+<a id="window-atlasstructureview"></a>Der Betrachter „Atlas (Struktur)“ steht neben den Betrachtern der IDE zur Auswahl, wo sie Unterschiede zeigt (Reiter *Verlauf*, *Unterschiede*). Er öffnet das andockbare Fenster „Atlas-Strukturvergleich“ und sagt, was sich an Klassen und Methoden geändert hat, statt Zeile für Zeile:
+
+```text
+~  TKasse.Buchen               geändert (+12 −4)
+→  TKasse.ParseBon             verschoben nach Kasse.Bon.pas, Rumpf gleich
+✎  FTimeout → FTimeoutMs       nur umbenannt, 7 Stellen
++  TKasse.Storno               neu
+4 Änderungen · 18 unverändert, ausgeblendet
+```
+
+- Unten steht der Zeilenunterschied nur des gewählten Elements, bei einem überall ersetzten Bezeichner die Stellen mit Zeilennummer.
+- Enter oder Doppelklick zeigt die Stelle im Editor, „Zeilenvergleich …“ (Strg+T) beide Stände der ganzen Datei.
+- „Verschoben nach …“ nennt Atlas nur beim Vergleich der Arbeitskopie mit HEAD bzw. BASE: Nur dann steht fest, welche anderen Units zur selben Änderung gehören (höchstens 50). Bei Sicherungen und älteren Fassungen steht das Element als entfernt.
+- Lässt sich ein Stand wegen eines Syntaxfehlers nicht lesen, ist es kein Delphi-Quelltext oder läuft der Atlas-Server nicht, steht der Grund im Fenster und darunter der Zeilenvergleich.
+- Der Vergleich läuft im Hintergrund auf dem Atlas-Server; die IDE wartet nicht darauf.
+
 <a id="window-atlasbranches"></a>
 ### Branch-Übersicht und Aufräumen (#2586, `vcs.branches.show`)
 
@@ -355,7 +436,7 @@ Noch nicht: Fenster mit Verschieben von Blöcken, Commits anlegen samt Sicherung
 | **Benachrichtigungszentrale** sammelt Hinweise von Builds, Prüfungen und Server | Strg+Umschalt+Alt+N |
 | **Markierung suchen** | F3 bzw. Umschalt+F3 |
 
-- **Änderungsmarken** in der Rinne gegenüber Git HEAD bzw. SVN BASE
+- **Änderungsmarken** in der Rinne gegenüber Git HEAD bzw. SVN BASE oder einer gewählten [Vergleichsbasis](#vergleichsbasis-der-änderungsmarken-898-editorgitgutterbase)
 - **Leiste über erzeugten Dateien** (`vcs.generatedFiles`, Vorgabe an, #3855): Steht die Datei in `Tools/CI/generated-files.json` ihres Repositorys, zeigt der Editor „Diese Datei wird erzeugt von …“. *Befehl kopieren* legt den Aufruf des Skripts in die Zwischenablage, *Änderungen verwerfen* lädt nach einer Rückfrage den Stand des Hauptbranches in den Editor (Strg+Z nimmt es zurück, gespeichert wird erst von Hand), *Quelle öffnen* zeigt das Skript. Dateien der Liste `mixed` (z. B. `README.md`) sind von Hand gepflegt und bekommen keine Leiste.
 - **Atlas-Fenster unter *Ansicht › Atlas*** (`commands.viewMenu.windows`): Jedes andockbare Atlas-Fenster lässt sich dort öffnen, wie die Fenster der IDE unter *Ansicht*. Direkt darin stehen *Prüfung*, *Ergebnisse*, *Gliederung*, *Atlas-Server* und die Fenster der Module (etwa Willkommensseite, Architektur, Hotspots, Unit-Beziehungen, Abfrage, Ersetzen, Lesezeichen, Tests, Compiler-Schalter, Board und Ablauf-Karte); die Fenster des Debuggers stehen im Untermenü *Debuggen* (auch ohne offenes Projekt, damit sich das Layout einrichten lässt), *Atlas-Struktur* und *Ereignis-Karte* im Untermenü *Designer*. Ein Eintrag erscheint nur, solange seine Funktion an ist; die Fenster der Designer-Leiste brauchen dazu die Designer-Leiste (`editor.designerBar`). Ein offenes Fenster holt der Eintrag nach vorn, er schließt es nicht.
 - **Stilles Neuladen** extern geänderter Dateien

@@ -28,6 +28,8 @@ type
     FShortcutTipsScope: TAtlasChoiceBox;
     FStatusToggles: TAtlasChoiceBox;
     FIndexProgress: TAtlasChoiceBox;
+    /// <summary>Offene Dateien je Branch merken (#513): Aus, fragen, immer.</summary>
+    FSessionPerBranch: TAtlasChoiceBox;
     FStatusHidden: TEdit;
     /// <summary>Hauptschalter der experimentellen Funktionen (#834), Hinweis darüber und Filter unten.</summary>
     FExperimentalEnabled: TCheckBox;
@@ -39,6 +41,8 @@ type
     procedure SetDefaultServerPath(const AValue: string);
     /// <summary>Schreibzugriff auf die Abfrage der Serverversion; frischt die Version auf.</summary>
     procedure SetOnServerVersion(const AValue: TFunc<string, string>);
+    /// <summary>Baut die Auswahl „Offene Dateien je Branch merken“ (#513).</summary>
+    procedure AddSessionPerBranch;
   public
     /// <summary>Baut den ersten Teil des Reiters: Schalter und Server.</summary>
     procedure Build;
@@ -57,6 +61,8 @@ type
     property StatusToggles: TAtlasChoiceBox read FStatusToggles;
     /// <summary>Anzeige des Indexfortschritts.</summary>
     property IndexProgress: TAtlasChoiceBox read FIndexProgress;
+    /// <summary>Auswahl „Offene Dateien je Branch merken“ (#513).</summary>
+    property SessionPerBranch: TAtlasChoiceBox read FSessionPerBranch;
     /// <summary>Ausgeblendete Zeilen des Statusfelds.</summary>
     property StatusHidden: TEdit read FStatusHidden;
     /// <summary>Server, der bei leerem Pfad gilt (für die Anzeige „Verwendet: …“).</summary>
@@ -121,6 +127,8 @@ const
   /// <summary>Auswahl der Art neben der Quelle der Benachrichtigungen: Lücke und Breite.</summary>
   cModeGap = 6;
   cModeWidth = 170;
+  /// <summary>Werte von vcs.sessionPerBranch in der Reihenfolge der Auswahl.</summary>
+  cSessionModes: array[0..2] of string = ('off', 'ask', 'auto');
 
 { TAtlasSettingsGeneralPart }
 
@@ -166,6 +174,7 @@ begin
     FIndexProgress.Choice := 0;
   end;
   FStatusHidden.Text := ASettings.StatusFieldHidden;
+  FSessionPerBranch.Choice := IndexText(ASettings.VcsSessionPerBranch, cSessionModes);
 end;
 
 procedure TAtlasSettingsGeneralPart.Save(var ASettings: TAtlasPluginSettings);
@@ -190,6 +199,7 @@ begin
     ASettings.IndexProgressPlace := 'statusField';
   end;
   ASettings.StatusFieldHidden := Trim(FStatusHidden.Text);
+  ASettings.VcsSessionPerBranch := cSessionModes[EnsureRange(FSessionPerBranch.Choice, 0, High(cSessionModes))];
 end;
 
 procedure TAtlasSettingsGeneralPart.BindMarks;
@@ -198,6 +208,7 @@ begin
   FPage.Marks.Bind(FStatusToggles, ['StatusFieldToggles']);
   FPage.Marks.Bind(FIndexProgress, ['IndexProgressPlace']);
   FPage.Marks.Bind(FStatusHidden, ['StatusFieldHidden']);
+  FPage.Marks.Bind(FSessionPerBranch, ['VcsSessionPerBranch']);
 end;
 
 procedure TAtlasSettingsGeneralPart.ServerBrowseClick(Sender: TObject);
@@ -309,6 +320,7 @@ begin
   BindCheck('ReloadExternal', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsReload)));
   // Änderungen des Servers an nicht geöffneten Dateien (#397).
   BindCheck('OpenForEdits', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsOpenForEdits)));
+  AddSessionPerBranch;
   // Atlas-Statusfeld (#591).
   BindCheck('StatusField', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsStatusField)));
   BindCheck('StatusFieldSummary', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsStatusSummary)));
@@ -316,6 +328,14 @@ begin
     [TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsStatusTogglesBoth),
     TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsStatusTogglesRight),
     TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsStatusTogglesDouble)]);
+end;
+
+procedure TAtlasSettingsGeneralPart.AddSessionPerBranch;
+begin
+  FSessionPerBranch := AddChoice(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsSessionPerBranch),
+    [TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsSessionPerBranchOff),
+    TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsSessionPerBranchAsk),
+    TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsSessionPerBranchAuto)]);
 end;
 
 procedure TAtlasSettingsGeneralPart.Build2;

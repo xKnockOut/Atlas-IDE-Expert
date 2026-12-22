@@ -28,6 +28,7 @@ type
     FMarker: string;
     FHead: TAtlasVcsHead;
     FKnown: Boolean;
+    FUpToDate: Boolean;
   public
     /// <summary>Beobachtet die Arbeitskopie hinter AVcs; der Stand ist bis zum ersten Check unbekannt.</summary>
     constructor Create(const AVcs: IAtlasVersionControl);
@@ -38,6 +39,9 @@ type
     property Head: TAtlasVcsHead read FHead;
     /// <summary>Ein Stand ist bekannt: Check hat schon einmal erfolgreich gefragt.</summary>
     property Known: Boolean read FKnown;
+    /// <summary>Der letzte Check hat Head bestätigt oder erneuert; False, wenn git bzw. svn nicht geantwortet
+    /// hat.</summary>
+    property UpToDate: Boolean read FUpToDate;
     /// <summary>Die beobachtete Versionsverwaltung.</summary>
     property Vcs: IAtlasVersionControl read FVcs;
   end;
@@ -82,11 +86,8 @@ var
 begin
   Result := TAtlasVcsSwitch.None;
   mMarker := FVcs.ChangeMarker;
-  if FKnown and (mMarker <> '') and (mMarker = FMarker) then
-  begin
-    Exit;
-  end;
-  if FVcs.Head(mCurrent) <> TAtlasVcsOutcome.Ok then
+  FUpToDate := FKnown and (mMarker <> '') and (mMarker = FMarker);
+  if FUpToDate or (FVcs.Head(mCurrent) <> TAtlasVcsOutcome.Ok) then
   begin
     Exit;
   end;
@@ -97,6 +98,7 @@ begin
   FHead := mCurrent;
   FMarker := mMarker;
   FKnown := True;
+  FUpToDate := True;
 end;
 
 end.
