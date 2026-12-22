@@ -31,7 +31,7 @@ type
   TAtlasLocalHistoryCompare = reference to procedure(const ATitle, AOld, ANew: string);
 
   /// <summary>Dienste des Fensters.</summary>
-  TAtlasLocalHistoryServices = record
+  TAtlasLocalHistoryWindowServices = record
     /// <summary>Zugang zum Verlauf des geöffneten Ordners.</summary>
     Access: IAtlasLocalHistoryAccess;
     /// <summary>Rechnung dahinter.</summary>

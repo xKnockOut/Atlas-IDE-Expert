@@ -183,6 +183,11 @@ begin
     procedure
     begin
       mDone(mOutcome);
+      // Der echte Zugang meldet jeden neuen Stand.
+      if mOutcome.Error = '' then
+      begin
+        Notify;
+      end;
     end);
 end;
 

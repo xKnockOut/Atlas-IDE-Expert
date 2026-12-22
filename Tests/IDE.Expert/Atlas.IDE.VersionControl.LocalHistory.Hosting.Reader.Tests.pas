@@ -32,7 +32,7 @@ type
     FBuffers: TArray<TAtlasLocalHistoryBuffer>;
     FChanges: Integer;
     /// <summary>Dienste für den Leser.</summary>
-    function Services: TAtlasLocalHistoryServices;
+    function Services: TAtlasLocalHistoryWindowServices;
     /// <summary>Speichert AName zur Minute AMinute mit dem Text AText; liefert die Kennung des Stands.</summary>
     function Save(const AName, AText: string; AMinute: Integer): Integer;
     /// <summary>Kennungen der gezeigten Stände, mit Komma getrennt.</summary>
@@ -210,9 +210,9 @@ begin
   TAtlasStrings.Language := FLanguage;
 end;
 
-function TAtlasLocalHistoryReaderTests.Services: TAtlasLocalHistoryServices;
+function TAtlasLocalHistoryReaderTests.Services: TAtlasLocalHistoryWindowServices;
 begin
-  Result := Default(TAtlasLocalHistoryServices);
+  Result := Default(TAtlasLocalHistoryWindowServices);
   Result.Access := FAccess;
   Result.Plan := TAtlasLocalHistoryPlanProvider.Create;
   Result.UtcNow :=

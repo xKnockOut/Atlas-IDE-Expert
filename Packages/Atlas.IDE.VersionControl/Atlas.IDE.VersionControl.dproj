@@ -171,6 +171,7 @@
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
+        <DCCReference Include="Source\LocalHistory\Hosting\Atlas.IDE.VersionControl.LocalHistory.Hosting.Session.pas"/>
         <DCCReference Include="Source\Shelf\Atlas.IDE.VersionControl.Shelf.Contract.pas"/>
         <DCCReference Include="Source\Shelf\Atlas.IDE.VersionControl.Shelf.Patches.pas"/>
         <DCCReference Include="Source\Shelf\Atlas.IDE.VersionControl.Shelf.Providers.Store.pas"/>

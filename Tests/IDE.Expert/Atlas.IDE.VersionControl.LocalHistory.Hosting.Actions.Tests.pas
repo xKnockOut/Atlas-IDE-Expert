@@ -60,7 +60,7 @@ type
     /// <summary>Wurde unter WithoutEditMark angewendet?</summary>
     FInsideEdit: Boolean;
     /// <summary>Dienste für Leser und Befehle.</summary>
-    function Services: TAtlasLocalHistoryServices;
+    function Services: TAtlasLocalHistoryWindowServices;
     /// <summary>Hängt ALine an FLog.</summary>
     procedure Log(const ALine: string);
     /// <summary>Text der Datei AFileName: Puffer vor Platte, '' ohne.</summary>
@@ -211,9 +211,9 @@ begin
   TAtlasStrings.Language := FLanguage;
 end;
 
-function TAtlasLocalHistoryActionsTests.Services: TAtlasLocalHistoryServices;
+function TAtlasLocalHistoryActionsTests.Services: TAtlasLocalHistoryWindowServices;
 begin
-  Result := Default(TAtlasLocalHistoryServices);
+  Result := Default(TAtlasLocalHistoryWindowServices);
   Result.Access := FAccess;
   Result.Plan := TAtlasLocalHistoryPlanProvider.Create;
   Result.UtcNow :=

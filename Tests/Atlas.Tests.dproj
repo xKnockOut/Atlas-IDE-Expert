@@ -3853,6 +3853,8 @@
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.LocalHistory.Hosting.Frame.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\LocalHistory\Hosting\Atlas.IDE.VersionControl.LocalHistory.Hosting.Session.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.LocalHistory.Hosting.Session.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Shelf\Atlas.IDE.VersionControl.Shelf.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Shelf\Atlas.IDE.VersionControl.Shelf.Patches.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Shelf\Atlas.IDE.VersionControl.Shelf.Providers.Store.pas"/>

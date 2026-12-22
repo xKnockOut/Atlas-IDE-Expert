@@ -48,7 +48,7 @@ type
       Marked: Boolean;
     end;
   private
-    FServices: TAtlasLocalHistoryServices;
+    FServices: TAtlasLocalHistoryWindowServices;
     FReader: IAtlasLocalHistoryReader;
     FClosed: Boolean;
     /// <summary>Steigt mit jedem Vergleich; nur der letzte öffnet sich.</summary>
@@ -82,7 +82,7 @@ type
     function UndoText(const ARun: TRun): string;
   public
     /// <summary>Befehle mit den Diensten AServices; AReader zeigt ihr Ergebnis.</summary>
-    constructor Create(const AServices: TAtlasLocalHistoryServices; const AReader: IAtlasLocalHistoryReader);
+    constructor Create(const AServices: TAtlasLocalHistoryWindowServices; const AReader: IAtlasLocalHistoryReader);
   end;
 
 implementation
@@ -172,7 +172,7 @@ end;
 
 { TAtlasLocalHistoryActions }
 
-constructor TAtlasLocalHistoryActions.Create(const AServices: TAtlasLocalHistoryServices;
+constructor TAtlasLocalHistoryActions.Create(const AServices: TAtlasLocalHistoryWindowServices;
   const AReader: IAtlasLocalHistoryReader);
 begin
   inherited Create;
@@ -183,7 +183,7 @@ end;
 procedure TAtlasLocalHistoryActions.Close;
 begin
   FClosed := True;
-  FServices := Default(TAtlasLocalHistoryServices);
+  FServices := Default(TAtlasLocalHistoryWindowServices);
   FReader := nil;
 end;
 

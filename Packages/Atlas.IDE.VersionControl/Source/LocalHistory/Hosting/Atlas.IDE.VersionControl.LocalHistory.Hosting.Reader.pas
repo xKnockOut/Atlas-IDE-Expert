@@ -49,7 +49,7 @@ type
   /// <summary>Leser über den Diensten der Shell; lebt, bis die letzte Antwort da ist.</summary>
   TAtlasLocalHistoryReader = class(TInterfacedObject, IAtlasLocalHistoryReader)
   private
-    FServices: TAtlasLocalHistoryServices;
+    FServices: TAtlasLocalHistoryWindowServices;
     FChanged: TProc;
     FListener: Integer;
     FClosed: Boolean;
@@ -117,7 +117,7 @@ type
     class function KeyOf(const ARow: TAtlasLocalHistoryFileRow): string; static;
   public
     /// <summary>Leser mit den Diensten AServices; AChanged kommt nach jeder Änderung von View.</summary>
-    constructor Create(const AServices: TAtlasLocalHistoryServices; const AChanged: TProc);
+    constructor Create(const AServices: TAtlasLocalHistoryWindowServices; const AChanged: TProc);
     destructor Destroy; override;
   end;
 
@@ -148,7 +148,7 @@ end;
 
 { TAtlasLocalHistoryReader }
 
-constructor TAtlasLocalHistoryReader.Create(const AServices: TAtlasLocalHistoryServices; const AChanged: TProc);
+constructor TAtlasLocalHistoryReader.Create(const AServices: TAtlasLocalHistoryWindowServices; const AChanged: TProc);
 begin
   inherited Create;
   FServices := AServices;
@@ -174,7 +174,7 @@ begin
   begin
     FClosed := True;
     FServices.Access.RemoveListener(FListener);
-    FServices := Default(TAtlasLocalHistoryServices);
+    FServices := Default(TAtlasLocalHistoryWindowServices);
     FChanged := nil;
   end;
 end;

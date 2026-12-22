@@ -111,6 +111,7 @@ contains
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Reader in 'Source\LocalHistory\Hosting\Atlas.IDE.VersionControl.LocalHistory.Hosting.Reader.pas',
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Actions in 'Source\LocalHistory\Hosting\Atlas.IDE.VersionControl.LocalHistory.Hosting.Actions.pas',
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Frame in 'Source\LocalHistory\Hosting\Atlas.IDE.VersionControl.LocalHistory.Hosting.Frame.pas' {AtlasLocalHistoryFrame: TFrame},
+  Atlas.IDE.VersionControl.LocalHistory.Hosting.Session in 'Source\LocalHistory\Hosting\Atlas.IDE.VersionControl.LocalHistory.Hosting.Session.pas',
   Atlas.IDE.VersionControl.Shelf.Contract in 'Source\Shelf\Atlas.IDE.VersionControl.Shelf.Contract.pas',
   Atlas.IDE.VersionControl.Shelf.Patches in 'Source\Shelf\Atlas.IDE.VersionControl.Shelf.Patches.pas',
   Atlas.IDE.VersionControl.Shelf.Providers.Store in 'Source\Shelf\Atlas.IDE.VersionControl.Shelf.Providers.Store.pas',
