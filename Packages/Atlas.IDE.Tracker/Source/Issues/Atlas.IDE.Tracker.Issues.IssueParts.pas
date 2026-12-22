@@ -85,7 +85,6 @@ implementation
 
 uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Contract,
