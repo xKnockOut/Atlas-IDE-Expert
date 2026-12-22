@@ -36,7 +36,9 @@ type
     /// <summary>Vergisst das Modul AId samt seinen Methoden.</summary>
     class procedure Remove(const AId: string); static;
   public
+    /// <summary>Legt die Liste an.</summary>
     class constructor Create;
+    /// <summary>Gibt die Liste frei; danach tun die Aufrufe nichts.</summary>
     class destructor Destroy;
     /// <summary>Meldet das Modul AId mit AEnter an und nimmt es auf, wenn Base es zulässt.</summary>
     class procedure Load(const AId: string; const AEnter: TFunc<Boolean>; const ALeave: TProc); static;
