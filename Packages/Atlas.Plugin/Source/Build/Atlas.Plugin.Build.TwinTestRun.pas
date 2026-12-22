@@ -39,7 +39,8 @@ uses
   Atlas.Text.Lines,
   Atlas.Text.Names,
   Atlas.Text.Wildcards,
-  Atlas.Plugin.Build.Contract;
+  Atlas.Plugin.Build.Contract,
+  Atlas.Plugin.Files.TextFile;
 
 /// <summary>Datei der Unit AUnitName laut den Einträgen der Projektdatei AProjectFile; '' ohne Eintrag.</summary>
 function UnitFile(const AProjectFile, AUnitName: string): string;
@@ -62,6 +63,20 @@ begin
   end;
 end;
 
+/// <summary>Zeile der Methode des Tests ACase in seiner Unit AFileName; 0, wenn sie dort fehlt oder die Datei nicht
+/// lesbar ist.</summary>
+function PlaceOf(const ACase: TTestCaseResult; const AFileName: string): Integer;
+var
+  mBytes: TBytes;
+begin
+  Result := 0;
+  // Nicht TTextFiles: Das liest nur UTF-8, und eine Unit in ANSI mit einem Umlaut käme unter Delphi leer zurück.
+  if TAtlasTextFile.TryReadAllBytes(AFileName, mBytes) then
+  begin
+    Result := TAtlasTwinTestRun.MethodLine(TAtlasTextFile.Decode(mBytes).Text, ACase.Fixture, ACase.Method);
+  end;
+end;
+
 /// <summary>Meldung für den roten Test ACase aus der Projektdatei AProjectFile.</summary>
 function MessageOf(const ACase: TTestCaseResult; const AProjectFile: string): TAtlasCompilerMessage;
 var
@@ -78,7 +93,7 @@ begin
   Result.FileName := UnitFile(AProjectFile, ACase.UnitName);
   if Result.FileName <> '' then
   begin
-    Result.Line := TAtlasTwinTestRun.MethodLine(TTextFiles.ReadQuietly(Result.FileName), ACase.Fixture, ACase.Method);
+    Result.Line := PlaceOf(ACase, Result.FileName);
   end;
 end;
 
