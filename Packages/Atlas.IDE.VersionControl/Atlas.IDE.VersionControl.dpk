@@ -87,6 +87,7 @@ contains
   Atlas.IDE.VersionControl.Shell.SettingsConflicts in 'Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsConflicts.pas',
   Atlas.IDE.VersionControl.Shell.SettingsSection in 'Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsSection.pas',
   Atlas.IDE.VersionControl.Shell.FeatureServices in 'Source\Shell\Atlas.IDE.VersionControl.Shell.FeatureServices.pas',
+  Atlas.IDE.VersionControl.Shell.ConflictServices in 'Source\Shell\Atlas.IDE.VersionControl.Shell.ConflictServices.pas',
   Atlas.IDE.VersionControl.Shell.SettingsHooks in 'Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsHooks.pas',
   Atlas.IDE.VersionControl.LineChanges.Hosting.Texts in 'Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.pas',
   Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Texts in 'Source\GeneratedFiles\Hosting\Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Texts.pas',

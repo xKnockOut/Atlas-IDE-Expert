@@ -44,6 +44,7 @@ uses
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
   Atlas.Plugin.Setup.Checklist,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
+  Atlas.IDE.VersionControl.Shell.ConflictServices,
   Atlas.IDE.VersionControl.Shell.SettingsHooks,
   Atlas.IDE.VersionControl.Shell.Service,
   Atlas.IDE.VersionControl.Shell.Dialogs,
@@ -97,7 +98,7 @@ begin
   // Leiste über erzeugten Dateien (#3855).
   TAtlasIdeGeneratedFiles.Install(TAtlasVcsFeatureServices.GeneratedFiles(mVcs));
   // Merge-Konflikte im Editor (#1892).
-  TAtlasIdeConflicts.Install(TAtlasVcsFeatureServices.Conflicts(mVcs, TAtlasIdeHost.Messages()));
+  TAtlasIdeConflicts.Install(ConflictServices(mVcs, TAtlasIdeHost.Messages()));
   GStarted := True;
 end;
 
