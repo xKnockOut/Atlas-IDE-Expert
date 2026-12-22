@@ -113,7 +113,8 @@ type
     SettingsOutlineStructureViewFindings, SettingsProblemsFindingPath, SettingsProblemsUnitSummary,
     SettingsProblemsUnitSummaryMin, SettingsProblemsTypingHoldMs, SettingsProblemsTypingHoldSeverity,
     ProblemsTypingHoldHints, ProblemsTypingHoldHintsAndWarnings,
-    SettingsDiagnosticsHangAnalysis, SettingsDiagnosticsStabilityLog, SettingsDiagnosticsStabilityDays);
+    SettingsDiagnosticsHangAnalysis, SettingsServerStatusPort, SettingsDiagnosticsStabilityLog,
+    SettingsDiagnosticsStabilityDays);
 
   TAtlasSettingsStrings = class
   public
@@ -251,7 +252,7 @@ const
      'In den Papierkorb',
      'Löschen',
      'Behalten (nur austragen)',
-     'Einmal täglich nach neuen Versionen sehen (überträgt nur Atlas- und IDE-Version)',
+     'Alle zwölf Stunden nach neuen Versionen sehen (überträgt nur Atlas- und IDE-Version)',
      'Installiert: Atlas %s (IDE %s)',
      'Fehlerbericht anonymisieren (Pfade, Benutzername und Bezeichner ersetzen)',
      'Protokoll atlas.log mit Klarnamen schreiben (Namen, Pfade und Meldungen; sonst name#1, datei#2.pas)',
@@ -568,6 +569,7 @@ const
      'Nur Hinweise',
      'Hinweise und Warnungen',
      'Knopf „Auswerten“ für die Hänger des Diagnosepakets (im Dialog „Problem melden“ und unter den Hängern)',
+     'Statusseite aller Atlas-Server unter http://127.0.0.1:<Port>/ (Port, 0 = aus)',
      'Stabilitätsbuch führen (Abstürze, Hänger, Abschaltungen; nur auf diesem Rechner)',
      'Stabilitätsbuch aufbewahren (Tage):'),
     ('Completion, parameter hint and tooltip by Atlas',
@@ -688,7 +690,7 @@ const
      'Move to the recycle bin',
      'Delete',
      'Keep (only remove from the project)',
-     'Check for new versions once a day (sends only the Atlas and IDE version)',
+     'Check for new versions every twelve hours (sends only the Atlas and IDE version)',
      'Installed: Atlas %s (IDE %s)',
      'Anonymize bug reports (replace paths, user name and identifiers)',
      'Write atlas.log with clear names (names, paths and messages; otherwise name#1, datei#2.pas)',
@@ -1006,6 +1008,7 @@ const
      'Hints only',
      'Hints and warnings',
      '“Analyze” button for the hangs of the diagnostic package (in “Report a problem” and under the hangs)',
+     'Status page of all Atlas servers at http://127.0.0.1:<port>/ (port, 0 = off)',
      'Keep a stability log (crashes, hangs, switched-off features; on this computer only)',
      'Keep the stability log (days):'));
 

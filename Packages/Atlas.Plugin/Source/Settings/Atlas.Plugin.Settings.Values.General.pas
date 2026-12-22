@@ -47,6 +47,8 @@ const
   cMaxMemoryBudgetMb = 65536;
   /// <summary>Obergrenze von checkThreads (#2952); 0 = automatisch (Kerne minus 1).</summary>
   cMaxCheckThreads = 64;
+  /// <summary>Obergrenze von server.statusPort (#1902); 0 = Statusseite aus.</summary>
+  cMaxServerStatusPort = 65535;
   /// <summary>Grenzen für safeMode.startupTimeoutMs und safeMode.keepSettingsHistory (#722).</summary>
   cMinSafeStartupTimeout = 1000;
   cMaxSafeStartupTimeout = 120000;
@@ -98,6 +100,9 @@ type
     /// <summary>Arbeitsthreads für Prüfläufe über mehrere Dateien (#2952, checkThreads): --check und die
     /// Projektprüfung in der IDE. 1 = ein Thread wie bisher, 0 = automatisch (Kerne minus 1).</summary>
     CheckThreads: Integer;
+    /// <summary>Port der Statusseite aller Atlas-Server an 127.0.0.1 (#1902, server.statusPort in settings.json);
+    /// 0 (Vorgabe) = aus.</summary>
+    ServerStatusPort: Integer;
     /// <summary>Diagnosemodus (#479, diagnosticMode.enabled): Diagnosefenster mit Zeitmessung je Abfrage der
     /// Vervollständigung; Vorgabe aus. Aus heißt: keine Messung, kein Fenster, keine Statuszeile.</summary>
     DiagnosticMode: Boolean;
@@ -233,7 +238,7 @@ type
     /// <summary>atlas (nur Befehle von Atlas) oder all (auch die der IDE und anderer Erweiterungen,
     /// shortcutTips.scope).</summary>
     ShortcutTipsScope: string;
-    /// <summary>Einmal täglich nach einer neuen Version sehen (#495, updates.check); Vorgabe aus, beim ersten
+    /// <summary>Alle zwölf Stunden nach einer neuen Version sehen (#495, updates.check); Vorgabe aus, beim ersten
     /// Start wird gefragt.</summary>
     UpdatesCheck: Boolean;
     /// <summary>Updates installieren (#1519, updates.install): off (nur Hinweis wie #495), ask (Vorgabe: auf Klick
@@ -328,6 +333,7 @@ begin
   Result.IndexUsages := True;
   Result.MemoryBudgetMb := cDefaultMemoryBudgetMb;
   Result.CheckThreads := cDefaultCheckThreads;
+  Result.ServerStatusPort := 0;
   Result.DiagnosticMode := False;
   Result.DiagnosticPluginTimings := True;
   Result.DiagnosticSlowMs := cDefaultDiagnosticSlowMs;
@@ -367,6 +373,7 @@ begin
   ProviderTimeLimitMs := EnsureRange(ProviderTimeLimitMs, cMinProviderTimeLimit, cMaxProviderTimeLimit);
   MemoryBudgetMb := EnsureRange(MemoryBudgetMb, 0, cMaxMemoryBudgetMb);
   CheckThreads := EnsureRange(CheckThreads, 0, cMaxCheckThreads);
+  ServerStatusPort := EnsureRange(ServerStatusPort, 0, cMaxServerStatusPort);
   ArchitectureScope := Choice(ArchitectureScope, ['projectGroup', 'project']);
   ArchitectureCentralUnits := EnsureRange(ArchitectureCentralUnits, cMinCentralUnits, cMaxCentralUnits);
   HotspotsMonths := EnsureRange(HotspotsMonths, cMinHotspotsMonths, cMaxHotspotsMonths);
@@ -393,6 +400,7 @@ begin
   AIo.Flag('IndexUsages', IndexUsages);
   AIo.Number('MemoryBudgetMb', MemoryBudgetMb);
   AIo.Number('CheckThreads', CheckThreads);
+  AIo.Number('ServerStatusPort', ServerStatusPort);
   AIo.Flag('DiagnosticMode', DiagnosticMode);
   AIo.Flag('DiagnosticPluginTimings', DiagnosticPluginTimings);
   AIo.Number('DiagnosticSlowMs', DiagnosticSlowMs);

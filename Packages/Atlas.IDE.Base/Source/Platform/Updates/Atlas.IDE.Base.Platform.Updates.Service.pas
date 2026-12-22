@@ -5,7 +5,7 @@
 ///   dem Laden fragt ein nicht modales Fenster (TAtlasUpdateConsent). „Ja“
 ///   schaltet updates.check ein, beide Antworten werden gemerkt; ohne Antwort
 ///   fragt Atlas beim nächsten Start wieder. Bis dahin keine Abfrage.
-/// - Mit updates.check höchstens einmal täglich, in einem Hintergrund-Thread
+/// - Mit updates.check höchstens alle zwölf Stunden, in einem Hintergrund-Thread
 ///   (TAtlasHttpVersionSource); das Ergebnis kommt im Hauptthread an.
 ///   Eine neuere Version meldet eine Zeile in der Meldungsansicht mit
 ///   Versionsnummer und Link zu den Änderungen. Scheitert die Abfrage, zeigt
@@ -24,7 +24,7 @@
 ///   eines Release-Ordners öffnet sie wie bisher (#495) die Änderungen samt
 ///   Download im Browser.
 /// - Abgefragt wird der Kanal aus updates.channel (#1519). Ein Wechsel des
-///   Kanals in den Optionen prüft sofort, nicht erst nach Ablauf des Tages.
+///   Kanals in den Optionen prüft sofort, nicht erst nach Ablauf der Frist.
 /// Zustand (gefragt, letzte Prüfung, gefundene Version) in
 /// %LOCALAPPDATA%\Atlas\updates.json.</remarks>
 unit Atlas.IDE.Base.Platform.Updates.Service;

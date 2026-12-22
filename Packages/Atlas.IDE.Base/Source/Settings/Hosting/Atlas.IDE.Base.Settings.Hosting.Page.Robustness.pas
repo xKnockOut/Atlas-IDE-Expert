@@ -145,6 +145,9 @@ begin
   // Blockierschutz für Datenquellen (#493).
   BindText('ProviderTimeLimitMs',
     AddNumber(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsProviderTimeLimit)));
+  // Statusseite der Server (#1902): steht in settings.json, der Server liest sie.
+  BindText('ServerStatusPort',
+    AddNumber(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsServerStatusPort)));
   mPanel := AddPanel(cButtonRowHeight);
   // Künstlicher Hänger (#501) nur im Diagnosemodus (#479), nicht neben den regulären Einstellungen.
   FHangTestRow := mPanel;

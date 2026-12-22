@@ -3,11 +3,11 @@
 /// <remarks>
 /// Prüfung auf neue Versionen (#495), ohne Netzwerk und ohne IDE:
 /// - Nur mit updates.check (Vorgabe aus, Zustimmung beim ersten Start) und
-///   höchstens einmal täglich; auch eine gescheiterte Abfrage zählt. Die
-///   tägliche Sperre gilt je Kanal: Nach einem Wechsel von updates.channel
-///   (andere Versionsdatei als bei der letzten Abfrage) ist die Prüfung sofort
-///   fällig, sonst erführe man erst bis zu einen Tag später von einer
-///   Vorabversion.
+///   höchstens alle zwölf Stunden (cIntervalHours); auch eine gescheiterte
+///   Abfrage zählt. Die Sperre gilt je Kanal: Nach einem Wechsel von
+///   updates.channel (andere Versionsdatei als bei der letzten Abfrage) ist die
+///   Prüfung sofort fällig, sonst erführe man erst bis zu zwölf Stunden später
+///   von einer Vorabversion.
 /// - Abgefragt wird die Versionsdatei des Kanals (updates.channel, #1519:
 ///   atlas-version.json bzw. atlas-version-beta.json, {"version": "1.2.0",
 ///   "changes": "https://…", …}); übertragen werden nur Atlas-Version und
@@ -17,7 +17,7 @@
 ///   die installierte.
 /// - Der Zustand (gefragt, letzte Prüfung, zuletzt gefundene neuere Version)
 ///   liegt in einer eigenen Datei, nicht in den Einstellungen, damit die
-///   tägliche Prüfung keine Einstellungsstände (#722) erzeugt. Die gefundene
+///   regelmäßige Prüfung keine Einstellungsstände (#722) erzeugt. Die gefundene
 ///   Version hält die Zeile „Version“ des Statusfelds und der Zustandskachel
 ///   (#754) bis zur nächsten Prüfung bzw. bis sie installiert ist.
 /// - Eine gescheiterte Abfrage merkt sich ihre Fehlerart (lastError), bis eine
@@ -25,7 +25,7 @@
 ///   statt „aktuell“: Ohne Antwort ist unbekannt, ob es eine neuere Version gibt.
 ///   Nach einem Fehlschlag (etwa HTTP 504 oder eine Zeitüberschreitung, oft nur
 ///   vorübergehend) ist die nächste Abfrage schon nach einer Stunde fällig statt
-///   nach einem Tag, also in der Regel beim nächsten Start der IDE.
+///   nach zwölf Stunden, also in der Regel beim nächsten Start der IDE.
 /// Heruntergeladen und installiert wird hier nichts; das macht AtlasUpdate.exe
 /// (#1519, Atlas.Plugin.Updates.Install).
 /// </remarks>
@@ -90,6 +90,8 @@ type
     cReleasesUrl = TUpdateChannels.cReleasesUrl;
     cTimeoutMs = 10000;
     cMaxErrorLength = 80;
+    /// <summary>Nach einer gelungenen Abfrage so viele Stunden bis zur nächsten.</summary>
+    cIntervalHours = 12;
     /// <summary>Nach einer gescheiterten Abfrage so viele Stunden bis zur nächsten.</summary>
     cRetryHours = 1;
   public
@@ -100,7 +102,7 @@ type
     /// <summary>Versionsdatei lesen; False ohne gültige Version. Fehlt "changes" oder ist es keine
     /// https-Adresse, gilt die Release-Seite der Version.</summary>
     class function TryParse(const AJson: string; out ARelease: TAtlasRelease): Boolean; static;
-    /// <summary>Fällig, wenn noch nie, seit mindestens einem Tag nicht geprüft oder die Uhr
+    /// <summary>Fällig, wenn noch nie, seit mindestens cIntervalHours nicht geprüft oder die Uhr
     /// zurückgestellt wurde.</summary>
     class function IsDue(ALastCheck, ANow: TDateTime): Boolean; static;
     /// <summary>Wie IsDue, nach einer gescheiterten Abfrage (LastError) aber schon nach cRetryHours.</summary>
@@ -274,7 +276,7 @@ end;
 
 class function TAtlasUpdates.IsDue(ALastCheck, ANow: TDateTime): Boolean;
 begin
-  Result := (ALastCheck <= 0) or (ANow - ALastCheck >= 1) or (ALastCheck > ANow);
+  Result := (ALastCheck <= 0) or (ANow >= IncHour(ALastCheck, cIntervalHours)) or (ALastCheck > ANow);
 end;
 
 class function TAtlasUpdates.IsStateDue(const AState: TAtlasUpdateState; ANow: TDateTime): Boolean;
@@ -371,7 +373,7 @@ begin
     Result.Outcome := TAtlasUpdateOutcome.NotDue;
     Exit;
   end;
-  // Auch ein Fehlschlag zählt: höchstens eine Abfrage am Tag und Kanal.
+  // Auch ein Fehlschlag zählt: höchstens eine Abfrage je cIntervalHours und Kanal.
   AState.LastCheck := ANow;
   AState.ChannelUrl := AQuery.Url;
   if not ASource.Fetch(RequestUrl(AQuery.Url, AQuery.Installed, AQuery.IdeVersion), cTimeoutMs, mText,

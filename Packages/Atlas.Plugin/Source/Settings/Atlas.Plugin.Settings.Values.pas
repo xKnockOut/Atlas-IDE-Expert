@@ -1747,6 +1747,9 @@ type
     /// <summary>Arbeitsthreads für Prüfläufe über mehrere Dateien (#2952, checkThreads): --check und die
     /// Projektprüfung in der IDE. 1 = ein Thread wie bisher, 0 = automatisch (Kerne minus 1).</summary>
     property CheckThreads: Integer read FGeneralServer.CheckThreads write FGeneralServer.CheckThreads;
+    /// <summary>Port der Statusseite aller Atlas-Server an 127.0.0.1 (#1902, server.statusPort in settings.json);
+    /// 0 (Vorgabe) = aus.</summary>
+    property ServerStatusPort: Integer read FGeneralServer.ServerStatusPort write FGeneralServer.ServerStatusPort;
     /// <summary>XMLDoc in Tooltip und Detailpanel beim Öffnen (#770, hints.xmlDocExpand in settings.json):
     /// collapsed, last (wie zuletzt), expanded. Ersetzt XmlDocFull (1 = expanded, 0 = collapsed).</summary>
     property XmlDocExpand: string read FEditorInsight.XmlDocExpand write FEditorInsight.XmlDocExpand;
