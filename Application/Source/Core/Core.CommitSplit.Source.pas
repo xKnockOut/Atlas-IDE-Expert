@@ -343,8 +343,8 @@ begin
   end;
 end;
 
-/// <summary>Eingabe zu ATexts, von denen die ersten AStaged im Index stehen. Mit AByBytes müssen Dateien mit Zeilen auch
-/// als Bytes zu ihren Blöcken passen; SVN verteilt nur ganze Dateien.</summary>
+/// <summary>Eingabe zu ATexts, von denen die ersten AStaged im Index stehen. Mit AByBytes müssen Dateien mit Zeilen
+/// auch als Bytes zu ihren Blöcken passen; SVN verteilt nur ganze Dateien.</summary>
 function InputOf(const ATexts: TArray<TSplitTexts>; AStaged: Integer; AByBytes: Boolean): TCommitSplitInput;
 var
   mFiles: TArray<TBreakingChangeFile>;

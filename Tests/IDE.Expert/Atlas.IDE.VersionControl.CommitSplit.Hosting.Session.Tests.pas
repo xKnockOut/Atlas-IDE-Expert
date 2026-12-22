@@ -120,8 +120,8 @@ type
     /// <summary>Sind Dateien der Arbeitskopie ungespeichert, warnt das Fenster.</summary>
     [Test]
     procedure WarnsAboutUnsavedFiles;
-    /// <summary>Wird eine Datei erst nach dem Vorschlag im Editor geändert, warnt der erste Klick auf „Commits anlegen“,
-    /// der zweite legt an.</summary>
+    /// <summary>Wird eine Datei erst nach dem Vorschlag im Editor geändert, warnt der erste Klick auf „Commits
+    /// anlegen“, der zweite legt an.</summary>
     [Test]
     procedure UnsavedFileStopsFirstApply;
     /// <summary>Ein unterbrochenes Aufteilen steht in der Meldung und lässt sich zurücknehmen; Dateien, die seitdem

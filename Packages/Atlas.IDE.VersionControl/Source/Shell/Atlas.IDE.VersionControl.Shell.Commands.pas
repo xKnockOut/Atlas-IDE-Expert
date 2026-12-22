@@ -8,10 +8,10 @@
 /// sichtbar mit vcs.externals.show), „Commit-Nachricht vorschlagen“ und „… mit KI-Assistent verfeinern …“ (#2587,
 /// Atlas.CommitMessage, Atlas.CommitMessageRefine, letzterer nur mit KI-Anbieter; auch im Atlas-Menü) sowie
 /// „Änderungen in Commits aufteilen“ (#2589, Atlas.CommitSplit, sichtbar mit vcs.commitSplit; auch im Atlas-Menü und
-/// unter Ansicht › Atlas) für die Arbeitskopie des aktiven Projekts, dazu „Nächster Merge-Konflikt“ (Atlas.NextConflict)
-/// und „Merge-Konflikte …“ (Atlas.MergeConflicts, #1892), sichtbar mit vcs.conflicts.enabled. Base fragt die Befehle
-/// bei jedem Öffnen der Palette bzw. des Menüs (IAtlasCommandSource, IAtlasMenuSource); nach dem Abmelden des Moduls
-/// erreicht sie nichts mehr (Regel 3).</remarks>
+/// unter Ansicht › Atlas) für die Arbeitskopie des aktiven Projekts, dazu „Nächster Merge-Konflikt“
+/// (Atlas.NextConflict) und „Merge-Konflikte …“ (Atlas.MergeConflicts, #1892), sichtbar mit vcs.conflicts.enabled. Base
+/// fragt die Befehle bei jedem Öffnen der Palette bzw. des Menüs (IAtlasCommandSource, IAtlasMenuSource); nach dem
+/// Abmelden des Moduls erreicht sie nichts mehr (Regel 3).</remarks>
 unit Atlas.IDE.VersionControl.Shell.Commands;
 
 interface
