@@ -29,7 +29,6 @@ uses
   Atlas.IDE.Base.Platform.Diagnostics.Watchdog,
   Atlas.IDE.Base.Platform.Diagnostics.StackCapture,
   Atlas.IDE.Base.Core.Settings,
-  Atlas.ToolsApi.Theme.Symbol,
   Atlas.IDE.Base.Settings.Hosting.Experimental,
   Atlas.IDE.Base.Settings.Hosting.Transfer,
   Atlas.Plugin.Completion.History,
@@ -38,6 +37,7 @@ uses
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Shell.Composition.Tools,
   Atlas.IDE.Base.Shell.Composition.Startup,
+  Atlas.IDE.Base.Shell.Composition.Stability,
   Atlas.IDE.Base.Shell.Composition.Features,
   Atlas.IDE.Base.Shell.Composition.Settings,
   Atlas.IDE.Base.Shell.Composition.Services,
@@ -45,15 +45,24 @@ uses
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Platform.StructureSwitch;
 
-/// <summary>Sicherung, Protokoll, Stacktraces, Sprache, Versionsverwaltung und Atlas-Symbol: vor allen Teilen.
-/// </summary>
+/// <summary>Ausgelöste Sicherung (#493): ins Stabilitätsbuch (#4016), dort nur mit der Klasse der Ausnahme, und als
+/// Benachrichtigung. Aus jedem Thread.</summary>
+procedure FuseTripped(AFeature: TAtlasFeature; const AClassName, AMessage: string);
+begin
+  RecordTrip(AFeature, AClassName);
+  GuardTripped(AFeature, AMessage);
+end;
+
+/// <summary>Sicherung, Protokoll, Stabilitätsbuch (#4016), Stacktraces, Sprache, Versionsverwaltung und Atlas-Symbol:
+/// vor allen Teilen.</summary>
 procedure InstallFoundation;
 begin
   TAtlasTimeLimit.LimitMs := TAtlasIdeSettings.Current.ProviderTimeLimitMs;
   // Klarnamen in atlas.log nur ausdrücklich (#1478, diagnostics.log.names).
   TAtlasGuard.SetLogNames(TAtlasIdeSettings.Current.LogNames);
+  StartStability;
   TAtlasGuard.OnWarning := GuardWarning;
-  TAtlasGuard.OnTripped := GuardTripped;
+  TAtlasGuard.OnTripped := FuseTripped;
   // Scheitert ein Befehl des Benutzers, die Meldungsansicht nach vorn: Wer sie geschlossen hat, sähe sonst nichts.
   TAtlasCommandScope.OnFailed := ShowAtlasMessages;
   TAtlasGuard.RotatingLog.OnError := LogError;
@@ -212,7 +221,7 @@ begin
   ATeardown.Step('Options', UnregisterOptions);
   ATeardown.Step('History', TAtlasIdeHistory.Release);
   ATeardown.Step('PluginSettings', RevokeIdeAdapters);
-  ATeardown.Step('Symbol', TAtlasIdeSymbol.Unregister);
+  ATeardown.Step('Symbol', UnregisterSymbol);
   ATeardown.Step('Settings', TAtlasIdeSettings.Release);
 end;
 
@@ -223,6 +232,9 @@ var
   mSettled: Boolean;
 begin
   mSettled := False;
+  // Nach allen Quellen, vor dem Warten auf überfällige Threads: Der Schreiber darf sein letztes Ereignis noch
+  // schreiben.
+  ATeardown.Step('Stability', StopStability);
   // Arbeiter, die nicht in der Zeit enden, gehen an TAtlasOverdueThreads; der nächste Schritt wartet auf sie.
   ATeardown.Step('Threads',
     procedure

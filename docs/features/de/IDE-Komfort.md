@@ -348,6 +348,7 @@ Im Diagnosemodus zeigt „Atlas-Diagnose“, was in Atlas gerade langsam ist:
 | *Hintergrund* | Arbeitszeit jeder Quelle der Vervollständigung im Arbeitsthread und wie oft sie zu langsam war |
 | *Hänger* | die Meldungen des Einfrier-Wächters der Sitzung und ob Atlas beteiligt war |
 | *Vervollständigung* | das bisherige Fenster |
+| *Stabilität* | der Verlauf aus dem Stabilitätsbuch (#4016, siehe unten): Balken je Tag, Tabelle je Version, Ereignisse des gewählten Tags |
 
 - *Anhalten*, *Zurücksetzen* und *Bericht kopieren* (ohne Quelltext und Dateinamen)
 - Ausgeschaltet läuft kein Messpunkt
@@ -357,6 +358,15 @@ Im Diagnosemodus zeigt „Atlas-Diagnose“, was in Atlas gerade langsam ist:
   - Timer und Rückrufe der IDE, die nicht durch die Fehlersicherung von Atlas laufen, fehlen; Rückrufe, die der Kern umhüllt, zählen für `Atlas.IDE.Base`
   - nach dem Abmelden eines Moduls verschwindet es aus der Tabelle
   - *Anhalten* hält auch diesen Reiter an (gemessen wird weiter), *Zurücksetzen* beginnt auch seine Messung neu
+
+Der Reiter *Stabilität* zeigt Wochen statt der laufenden Sitzung und braucht `diagnosticMode.pluginTimings` nicht:
+
+- Filter nach Zeitraum (7, 30 oder 90 Tage), Version und Ereignisart; sie wirken sofort
+- je Tag ein gestapelter Balken der Ereignisarten, senkrechte Linien an den Versionsgrenzen; ein Klick wählt den Tag
+- *Je Version*: Tage, Abstürze, Hänger über 1 s, Abschaltungen, Neustarts des Servers und interne Compilerfehler je Atlas- und Delphi-Version
+- *Ereignisse am …*: Enter kopiert die Einzelheiten, Strg+C die Zeile, ein Doppelklick auf einen Hänger zeigt ihn im Reiter *Hänger*, solange er dort noch steht
+- *Bericht kopieren* kopiert die Auswertung samt den gewählten Filtern, *Verlauf leeren …* löscht alle Ereignisse nach einer Rückfrage
+- Im schmalen Fenster stehen die Reiter in mehreren Zeilen; die Tabelle *Je Version* behält die Breite ihrer Zahlen und rollt waagerecht (auch mit ← und →)
 
 <a id="analyze-diagnostic-package"></a>
 ## Diagnosepaket auswerten (#3636)
@@ -381,6 +391,7 @@ Die Hänger im Diagnosepaket von „Problem melden“ (ZIP) oder in `atlas.log` 
 - eine wiederholt fehlerhafte Funktion wird einzeln abgeschaltet (mit Benachrichtigung zum Wiedereinschalten), die übrigen laufen weiter
 - Serverabstürze stehen mit Ursache (Exit-Code, stderr) im Protokoll, und ein Server, der zweimal gleich abstürzt, wird nicht in einer Schleife neu gestartet
 - abgesicherter Start nach einem Absturz (ein langsamer Start ist keiner: Statt beim nächsten Start Funktionen abzuschalten, nennt Atlas, wie lange es den Start aufgehalten hat und welche seiner Teile am längsten brauchten; eine IDE mit `ATLAS_NO_SESSION_MARKER=1`, etwa eine per Skript gestartete Bau-IDE, zählt weder selbst als Absturz noch wertet sie Abstürze anderer aus)
+- Stabilitätsbuch (#4016): Abstürze der IDE (mit der zuletzt fehlerhaften Funktion), Hänger über der Schwelle, Abschaltungen durch die Sicherung, Abstürze des Servers und interne Compilerfehler (nur die Codes, mit dem belegten Adressraum) stehen mit Zeit, Atlas- und Delphi-Version als je eine Zeile in `%LOCALAPPDATA%\Atlas\stability.jsonl`, gemeinsam für alle Delphi-Versionen; Projekt-, Unit- und Dateinamen kommen nicht hinein, gesendet wird nichts. Abschaltbar mit `diagnostics.stabilityLog`, Aufbewahrung `diagnostics.stabilityDays` (Vorgabe 90 Tage); das Diagnosepaket nimmt die letzten 30 Tage mit. Sitzungen mit `ATLAS_NO_SESSION_MARKER=1` fehlen als Absturz
 - eigene Datendateien (Favoriten, Verläufe, Lesezeichen, Notizen …) werden in einem Schritt ersetzt, eine beschädigte liegt danach als `.defekt` daneben statt still überschrieben zu werden
 - Fehlerbericht zum Anhängen
 - Anonyme Diagnose (#1478): Protokolle von Plugin und Server, Fehlerbericht, Status, Diagnosepaket und `--timings` nennen Projekte, Units, Pfade, Benutzer und Meldungen nur als `name#N`, `datei#N`, `text#N`; Klarnamen nur nach ausdrücklicher Wahl (`diagnostics.log.names`, „Fehlerbericht anonymisieren“ aus, `--log-names`), im Paket vermerkt. Vor dem Speichern zeigt Atlas jede Datei des Pakets.

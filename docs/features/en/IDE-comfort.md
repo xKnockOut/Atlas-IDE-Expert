@@ -415,6 +415,7 @@ With the diagnostic mode on, *Atlas diagnostics* shows what in Atlas is slow rig
 | *Background* | working time of every completion source in the worker thread and how often it was too slow |
 | *Hangs* | the freeze watchdog's reports of the session and whether Atlas was involved |
 | *Completion* | the previous window |
+| *Stability* | the history from the stability log (#4016, see below): bars per day, table per version, events of the selected day |
 
 - *Pause*, *Reset* and *Copy report* (without source code and file names)
 - Switched off, no measuring point runs
@@ -424,6 +425,15 @@ With the diagnostic mode on, *Atlas diagnostics* shows what in Atlas is slow rig
   - timers and IDE callbacks that do not run through Atlas's guard are missing; callbacks the core wraps count for `Atlas.IDE.Base`
   - once a module unregisters it disappears from the table
   - *Pause* also freezes this tab (measuring goes on), *Reset* also restarts its measurement
+
+The *Stability* tab shows weeks instead of the current session and does not need `diagnosticMode.pluginTimings`:
+
+- Filters by period (7, 30 or 90 days), version and kind of event; they apply at once
+- One stacked bar of the event kinds per day, vertical lines where the version changes; a click selects the day
+- *Per version*: days, crashes, hangs over 1 s, trips, server restarts and internal compiler errors for each Atlas and Delphi version
+- *Events on …*: Enter copies the details, Ctrl+C the row, a double-click on a hang shows it on the *Hangs* tab as long as it is still there
+- *Copy report* copies the evaluation together with the chosen filters, *Clear history …* deletes all events after asking
+- In a narrow window the tabs take several rows; the *Per version* table keeps the width of its numbers and scrolls sideways (also with ← and →)
 
 <a id="analyze-diagnostic-package"></a>
 ### Analyzing the diagnostic package (#3636)
@@ -455,6 +465,11 @@ The MCP tool `analyze_report` evaluates the hangs in the diagnostic package of �
 - Safe start after a crash
   - a slow IDE start is not a crash: instead of switching features off next time, Atlas names how long it held up the start and which of its parts took longest
   - an IDE started with `ATLAS_NO_SESSION_MARKER=1`, such as a build IDE a script starts, neither counts as a crash itself nor evaluates crashes of other IDEs
+- Stability log (#4016): IDE crashes, hangs above the threshold, features switched off by the fuse, server crashes and internal compiler errors, one line each in `%LOCALAPPDATA%\Atlas\stability.jsonl`, shared by all Delphi versions
+  - each entry has the time, the Atlas and Delphi version and the feature; compiler errors keep only their codes and the used address space
+  - project, unit and file names never go into it, nothing is sent
+  - switch it off with `diagnostics.stabilityLog`; `diagnostics.stabilityDays` sets how long it is kept (default 90 days); the diagnostic package takes the last 30 days along
+  - crashes of sessions with `ATLAS_NO_SESSION_MARKER=1` are missing
 - Its own data files (favorites, histories, bookmarks, notes …) are replaced in one step, and a damaged one is kept next to it as `.defekt` instead of being silently overwritten
 - Bug report to attach
 - Anonymous diagnostics (#1478): plugin and server logs, bug report, status, diagnostic package and `--timings` name projects, units, paths, users and messages only as `name#N`, `datei#N`, `text#N`; real names only by explicit choice (`diagnostics.log.names`, “Anonymize bug reports” off, `--log-names`), noted in the package. Before saving, Atlas shows every file of the package.

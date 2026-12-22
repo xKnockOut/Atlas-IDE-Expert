@@ -1,0 +1,190 @@
+﻿/// <summary>Stabilitätsbuch (#4016) in der Kompositionswurzel: Schreiber anlegen, einstellen, seine fünf Quellen
+/// anschließen und abbauen.</summary>
+/// <remarks>
+/// Stabilitätsbuch (#4016): legt den Schreiber (TAtlasStabilityRecorder) mit Datei, Versionen, Uhr und Protokoll der
+/// IDE an, überträgt diagnostics.stabilityLog und diagnostics.stabilityDays und nimmt die Meldungen der Quellen an:
+/// abgesicherter Start (Startup), Einfrier-Wächter (Background), Sicherung (Wurzel), Ende des Servers (Session) und
+/// Compilermeldungen (Build). Vor StartStability und nach StopStability tun die Meldungen nichts. Abgebaut wird erst
+/// nach allen Quellen und vor dem Warten auf überfällige Threads.</remarks>
+unit Atlas.IDE.Base.Shell.Composition.Stability;
+
+interface
+
+uses
+  Atlas.Plugin.Build.Contract,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.Hangs,
+  Atlas.IDE.Base.Core.Diagnostics.StabilityTab,
+  Atlas.IDE.Base.Core.SafeMode;
+
+/// <summary>Schreiber anlegen, Einstellungen übertragen und alte Ereignisse entfernen; Hauptthread, vor den Quellen.
+/// </summary>
+procedure StartStability;
+/// <summary>diagnostics.stabilityLog und diagnostics.stabilityDays an den Schreiber; Hauptthread.</summary>
+procedure ApplyStabilitySettings;
+/// <summary>Wartende Ereignisse schreiben und den Schreiber freigeben; Hauptthread, nach allen Quellen.</summary>
+procedure StopStability;
+/// <summary>Buch lesen und leeren für den Reiter „Stabilität“; ohne Schreiber kommt keine Antwort.</summary>
+function StabilityAccess: TAtlasStabilityAccess;
+/// <summary>Abgestürzte frühere Sitzungen (#722), je Marke ein Ereignis.</summary>
+procedure RecordCrashes(const ASessions: TArray<TAtlasSessionMarker>);
+/// <summary>Hänger des Hauptthreads (#501) über der Schwelle AThresholdMs.</summary>
+procedure RecordHang(const AHang: TAtlasHang; AThresholdMs: Integer);
+/// <summary>Die Sicherung hat AFeature abgeschaltet (#493); AClassName = Klasse der Ausnahme. Aus jedem Thread.
+/// </summary>
+procedure RecordTrip(AFeature: TAtlasFeature; const AClassName: string);
+/// <summary>Der Server endete von selbst mit der Ursache ACause. Aus jedem Thread; ohne const, damit sie zu
+/// TProc&lt;string&gt; passt.</summary>
+procedure RecordServerCrash(ACause: string);
+/// <summary>Meldungen eines Compilerlaufs; nur ein interner Compilerfehler kommt ins Buch, mit dem belegten Adressraum
+/// der IDE.</summary>
+procedure RecordCompilerErrors(const AMessages: TArray<TAtlasCompilerMessage>);
+
+implementation
+
+uses
+  System.SysUtils,
+  System.DateUtils,
+  System.TimeSpan,
+  Atlas.Plugin.Product.Version,
+  Atlas.Plugin.Settings.Choices,
+  Atlas.Plugin.Updates.Check,
+  Atlas.Text.Stability.Book,
+  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Core.Diagnostics.Stability,
+  Atlas.IDE.Base.Platform.Diagnostics.AddressSpace;
+
+var
+  // Schreiber des Stabilitätsbuchs; nil vor StartStability und nach StopStability.
+  RecorderInstance: TAtlasStabilityRecorder;
+
+/// <summary>Datei, Versionen, Uhr und Protokoll dieser IDE.</summary>
+function RecorderHost: TAtlasStabilityHost;
+begin
+  Result := Default(TAtlasStabilityHost);
+  Result.FileName := TStabilityBook.DefaultFile;
+  Result.AtlasVersion := TAtlasPluginVersion.cVersion;
+  Result.DelphiVersion := TAtlasSettingChoices.DelphiCaption(TAtlasUpdates.IdeVersion);
+  Result.NowUtc :=
+    function: TDateTime
+    begin
+      Result := TTimeZone.Local.ToUniversalTime(Now);
+    end;
+  Result.UtcOffset :=
+    function: TDateTime
+    begin
+      Result := TTimeZone.Local.GetUtcOffset(Now).TotalDays;
+    end;
+  Result.Log :=
+    procedure(AText: string)
+    begin
+      TAtlasGuard.Log(AText);
+    end;
+end;
+
+/// <summary>Belegter Adressraum der IDE in MB; 0, wenn die Abfrage scheitert.</summary>
+function UsedAddressSpaceMb: Integer;
+begin
+  Result := Integer(TAtlasAddressSpace.Measure.UsedMb);
+end;
+
+procedure StartStability;
+begin
+  if RecorderInstance <> nil then
+  begin
+    Exit;
+  end;
+  RecorderInstance := TAtlasStabilityRecorder.Create(RecorderHost);
+  ApplyStabilitySettings;
+  RecorderInstance.Compact;
+end;
+
+procedure ApplyStabilitySettings;
+begin
+  if RecorderInstance <> nil then
+  begin
+    RecorderInstance.Days := TAtlasIdeSettings.Current.DiagnosticsStabilityDays;
+    RecorderInstance.Enabled := TAtlasIdeSettings.Current.DiagnosticsStabilityLog;
+  end;
+end;
+
+procedure StopStability;
+begin
+  FreeAndNil(RecorderInstance);
+end;
+
+function StabilityAccess: TAtlasStabilityAccess;
+begin
+  Result.Read :=
+    procedure(AAnswer: TAtlasStabilityAnswer)
+    begin
+      if RecorderInstance <> nil then
+      begin
+        RecorderInstance.Read(AAnswer);
+      end;
+    end;
+  Result.Clear :=
+    procedure(AAnswer: TAtlasStabilityAnswer)
+    begin
+      if RecorderInstance <> nil then
+      begin
+        RecorderInstance.Clear(AAnswer);
+      end;
+    end;
+  Result.Recording :=
+    function: Boolean
+    begin
+      Result := TAtlasIdeSettings.Current.DiagnosticsStabilityLog;
+    end;
+end;
+
+procedure RecordCrashes(const ASessions: TArray<TAtlasSessionMarker>);
+var
+  mSession: TAtlasSessionMarker;
+begin
+  if RecorderInstance = nil then
+  begin
+    Exit;
+  end;
+  for mSession in ASessions do
+  begin
+    RecorderInstance.Crash(mSession);
+  end;
+end;
+
+procedure RecordHang(const AHang: TAtlasHang; AThresholdMs: Integer);
+begin
+  if RecorderInstance <> nil then
+  begin
+    RecorderInstance.Hang(AHang.DurationMs, AThresholdMs, AHang.Activity, AHang.AtlasFrame);
+  end;
+end;
+
+procedure RecordTrip(AFeature: TAtlasFeature; const AClassName: string);
+begin
+  if RecorderInstance <> nil then
+  begin
+    RecorderInstance.Trip(TAtlasGuard.FeatureName(AFeature), AClassName);
+  end;
+end;
+
+procedure RecordServerCrash(ACause: string);
+begin
+  if RecorderInstance <> nil then
+  begin
+    RecorderInstance.ServerCrash(ACause);
+  end;
+end;
+
+procedure RecordCompilerErrors(const AMessages: TArray<TAtlasCompilerMessage>);
+var
+  mAddressSpace: TFunc<Integer>;
+begin
+  if RecorderInstance <> nil then
+  begin
+    mAddressSpace := UsedAddressSpaceMb;
+    RecorderInstance.Compiled(AMessages, mAddressSpace);
+  end;
+end;
+
+end.

@@ -2,7 +2,8 @@
 
 // Einstellungen des Diagnose-Fensters für die Zeiten des Plugins:
 // diagnosticMode.pluginTimings (Vorgabe an) und diagnosticMode.slowThresholdMs
-// (Vorgabe 16, 1 bis 1000), mit Speichern und Laden. Eigene Testunit, weil
+// (Vorgabe 16, 1 bis 1000), dazu das Stabilitätsbuch (#4016): diagnostics.stabilityLog (Vorgabe an) und
+// diagnostics.stabilityDays (Vorgabe 90, 1 bis 365), mit Speichern und Laden. Eigene Testunit, weil
 // TAtlasPluginSettingsTests die Grenze der Klassengröße schon überschreitet.
 
 interface
@@ -20,6 +21,12 @@ type
     procedure SaveAndLoad;
     [Test]
     procedure ThresholdIsClamped;
+    [Test]
+    procedure StabilityLogDefaultsOnAnd90Days;
+    [Test]
+    procedure StabilityLogSavesAndLoads;
+    [Test]
+    procedure StabilityDaysAreClamped;
   end;
 
 implementation
@@ -70,6 +77,45 @@ begin
   mSettings.DiagnosticSlowMs := 5000;
   mSettings.Normalize;
   Assert.AreEqual(TAtlasPluginSettings.cMaxSlowThreshold, mSettings.DiagnosticSlowMs);
+end;
+
+procedure TAtlasPluginTimingsSettingsTests.StabilityLogDefaultsOnAnd90Days;
+var
+  mSettings: TAtlasPluginSettings;
+begin
+  mSettings := Default(TAtlasPluginSettings);
+  mSettings.Load(TMemoryStore.Create);
+  Assert.IsTrue(mSettings.DiagnosticsStabilityLog);
+  Assert.AreEqual(90, mSettings.DiagnosticsStabilityDays);
+end;
+
+procedure TAtlasPluginTimingsSettingsTests.StabilityLogSavesAndLoads;
+var
+  mStore: IAtlasSettingsStore;
+  mSettings, mLoaded: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  mSettings.DiagnosticsStabilityLog := False;
+  mSettings.DiagnosticsStabilityDays := 30;
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := Default(TAtlasPluginSettings);
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.DiagnosticsStabilityLog);
+  Assert.AreEqual(30, mLoaded.DiagnosticsStabilityDays);
+end;
+
+procedure TAtlasPluginTimingsSettingsTests.StabilityDaysAreClamped;
+var
+  mSettings: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  mSettings.DiagnosticsStabilityDays := 0;
+  mSettings.Normalize;
+  Assert.AreEqual(1, mSettings.DiagnosticsStabilityDays);
+  mSettings.DiagnosticsStabilityDays := 5000;
+  mSettings.Normalize;
+  Assert.AreEqual(365, mSettings.DiagnosticsStabilityDays);
 end;
 
 initialization

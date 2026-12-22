@@ -455,6 +455,31 @@
       "x-page": "Allgemein",
       "x-issue": "#3925"
     },
+    "DiagnosticsStabilityLog": {
+      "type": "boolean",
+      "default": true,
+      "description": "Stabilitätsbuch führen (%LOCALAPPDATA%\\Atlas\\stability.jsonl): je Zeile ein Absturz der IDE, ein Hänger über der Schwelle, eine Abschaltung durch die Sicherung, ein Absturz des Servers oder ein interner Compilerfehler, mit Zeit, Atlas- und Delphi-Version, Funktion und Dauer. Projekt-, Unit- und Dateinamen stehen nie darin; das Buch bleibt auf diesem Rechner, nur ein selbst erstelltes Diagnosepaket nimmt die letzten 30 Tage mit. aus = es wird nichts geschrieben, Vorhandenes bleibt.",
+      "x-key": "diagnostics.stabilityLog",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#4016"
+    },
+    "DiagnosticsStabilityDays": {
+      "type": "integer",
+      "default": 90,
+      "minimum": 1,
+      "maximum": 365,
+      "description": "Aufbewahrung des Stabilitätsbuchs in Tagen; ältere Ereignisse entfernt Atlas beim Start der IDE.",
+      "x-key": "diagnostics.stabilityDays",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-control": "Zahl",
+      "x-parent": "diagnostics.stabilityLog",
+      "x-caption": "Stabilitätsbuch aufbewahren (Tage)",
+      "x-captionEn": "Keep the stability log (days)",
+      "x-issue": "#4016"
+    },
     "ServerStatusWindow": {
       "type": "boolean",
       "default": true,

@@ -1830,6 +1830,14 @@ type
     /// „Atlas-Diagnose“ und Abschnitt im Diagnosepaket; Vorgabe an.</summary>
     property DiagnosticsMainThreadByModule: Boolean read FGeneralServer.DiagnosticsMainThreadByModule
       write FGeneralServer.DiagnosticsMainThreadByModule;
+    /// <summary>Stabilitätsbuch führen (#4016, diagnostics.stabilityLog): Abstürze, Hänger, Abschaltungen,
+    /// Server-Abstürze und interne Compilerfehler über Wochen; Vorgabe an.</summary>
+    property DiagnosticsStabilityLog: Boolean read FGeneralServer.DiagnosticsStabilityLog
+      write FGeneralServer.DiagnosticsStabilityLog;
+    /// <summary>Aufbewahrung des Stabilitätsbuchs in Tagen (#4016, diagnostics.stabilityDays, 1 bis 365); Vorgabe 90.
+    /// </summary>
+    property DiagnosticsStabilityDays: Integer read FGeneralServer.DiagnosticsStabilityDays
+      write FGeneralServer.DiagnosticsStabilityDays;
     /// <summary>Fenster „Atlas-Server“ (#1356, server.statusWindow): Speicher, langsamste Units, Regeln und
     /// Anfragen, Diagnosepaket; Befehl Atlas.ServerStatus und Klick in Statusfenster und Statusleiste; Vorgabe an.
     /// </summary>

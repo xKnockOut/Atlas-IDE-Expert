@@ -113,7 +113,8 @@ type
     SettingsOutlineStructureViewFindings, SettingsProblemsFindingPath, SettingsProblemsUnitSummary,
     SettingsProblemsUnitSummaryMin, SettingsProblemsTypingHoldMs, SettingsProblemsTypingHoldSeverity,
     ProblemsTypingHoldHints, ProblemsTypingHoldHintsAndWarnings,
-    SettingsDiagnosticsHangAnalysis, SettingsServerStatusPort);
+    SettingsDiagnosticsHangAnalysis, SettingsServerStatusPort, SettingsDiagnosticsStabilityLog,
+    SettingsDiagnosticsStabilityDays);
 
   TAtlasSettingsStrings = class
   public
@@ -568,7 +569,9 @@ const
      'Nur Hinweise',
      'Hinweise und Warnungen',
      'Knopf „Auswerten“ für die Hänger des Diagnosepakets (im Dialog „Problem melden“ und unter den Hängern)',
-     'Statusseite aller Atlas-Server unter http://127.0.0.1:<Port>/ (Port, 0 = aus)'),
+     'Statusseite aller Atlas-Server unter http://127.0.0.1:<Port>/ (Port, 0 = aus)',
+     'Stabilitätsbuch führen (Abstürze, Hänger, Abschaltungen; nur auf diesem Rechner)',
+     'Stabilitätsbuch aufbewahren (Tage):'),
     ('Completion, parameter hint and tooltip by Atlas',
      'Code Insight by Atlas (off: built-in Code Insight of the IDE)',
      'Add parentheses when accepting methods',
@@ -1005,7 +1008,9 @@ const
      'Hints only',
      'Hints and warnings',
      '“Analyze” button for the hangs of the diagnostic package (in “Report a problem” and under the hangs)',
-     'Status page of all Atlas servers at http://127.0.0.1:<port>/ (port, 0 = off)'));
+     'Status page of all Atlas servers at http://127.0.0.1:<port>/ (port, 0 = off)',
+     'Keep a stability log (crashes, hangs, switched-off features; on this computer only)',
+     'Keep the stability log (days):'));
 
 { TAtlasSettingsStrings }
 
