@@ -10,6 +10,7 @@ unit Atlas.IDE.Base.Core.Diagnostics.ServerFault;
 interface
 
 uses
+  System.SysUtils,
   Atlas.IDE.Base.Foundation.FaultInjection;
 
 type
@@ -20,13 +21,19 @@ type
   TAtlasServerFault = class(TInterfacedObject, IAtlasServerFault)
   private
     FKill: TAtlasServerKill;
+    FRestarts: TFunc<Integer>;
+    /// <summary>Neustarts beim letzten Beenden.</summary>
+    FRestartsAtKill: Integer;
     /// <summary>Zahl der Aufrufe, die den Server trafen oder treffen sollten.</summary>
     FKills: Cardinal;
   public
-    /// <summary>AKill: Zugriff auf den Server dieser IDE.</summary>
-    constructor Create(const AKill: TAtlasServerKill);
+    /// <summary>AKill: Zugriff auf den Server dieser IDE; ARestarts: wie oft er in dieser Sitzung neu startete.
+    /// </summary>
+    constructor Create(const AKill: TAtlasServerKill; const ARestarts: TFunc<Integer>);
     /// <inheritdoc/>
     function KillServer(out AError: string): Boolean;
+    /// <inheritdoc/>
+    function Restarted: Boolean;
   end;
 
 implementation
@@ -43,10 +50,11 @@ const
 
 { TAtlasServerFault }
 
-constructor TAtlasServerFault.Create(const AKill: TAtlasServerKill);
+constructor TAtlasServerFault.Create(const AKill: TAtlasServerKill; const ARestarts: TFunc<Integer>);
 begin
   inherited Create;
   FKill := AKill;
+  FRestarts := ARestarts;
 end;
 
 function TAtlasServerFault.KillServer(out AError: string): Boolean;
@@ -58,11 +66,18 @@ begin
     Exit(False);
   end;
   Inc(FKills);
+  // Vor dem Beenden: Atlas startet den Server vielleicht neu, bevor jemand fragt.
+  FRestartsAtKill := FRestarts();
   Result := FKill(cFirstExitCode + FKills);
   if not Result then
   begin
     AError := cNotRunning;
   end;
+end;
+
+function TAtlasServerFault.Restarted: Boolean;
+begin
+  Result := (FKills > 0) and (FRestarts() > FRestartsAtKill);
 end;
 
 end.

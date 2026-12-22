@@ -48,13 +48,19 @@ begin
     end;
 end;
 
-/// <summary>Teile der laufenden IDE für die Prüfpunkte der Notfallpfade.</summary>
-function RecoveryHost(const ACycle: IAtlasModuleCycle): TAtlasSelfTestRecoveryHost;
+/// <summary>Teile der laufenden IDE für die Prüfpunkte der Notfallpfade; AServer weiß, ob der Server neu gestartet
+/// wurde.</summary>
+function RecoveryHost(const ACycle: IAtlasModuleCycle; const AServer: IAtlasServerFault): TAtlasSelfTestRecoveryHost;
 begin
   Result.ServerRunning :=
     function: Boolean
     begin
       Result := ServerInfo.Phase = TAtlasServerPhase.Running;
+    end;
+  Result.ServerRestarted :=
+    function: Boolean
+    begin
+      Result := AServer.Restarted;
     end;
   Result.ServerStatus :=
     function: string
@@ -76,27 +82,33 @@ begin
   Result.Cycle := ACycle;
 end;
 
-/// <summary>Zugriff auf den Server dieser IDE.</summary>
-function ServerKill: TAtlasServerKill;
+/// <summary>Vertrag über den Server dieser IDE.</summary>
+function NewServerFault: IAtlasServerFault;
 begin
-  Result :=
+  Result := TAtlasServerFault.Create(
     function(AExitCode: Cardinal): Boolean
     begin
       Result := KillServer(AExitCode);
-    end;
+    end,
+    function: Integer
+    begin
+      Result := ServerRestarts;
+    end);
 end;
 
 function ProvideSelfTestContracts: TArray<IAtlasRegistration>;
 var
   mCycle: IAtlasModuleCycle;
+  mServer: IAtlasServerFault;
 begin
   mCycle := TAtlasModuleCycle.Create(RegistrySource());
+  mServer := NewServerFault;
   Result := TArray<IAtlasRegistration>.Create(
     AtlasModuleRegistry.Provide(IAtlasSelfTestSource, ProblemsSelfTestSource),
     AtlasModuleRegistry.Provide(IAtlasSelfTestSource,
-      TAtlasSelfTestRecovery.Create(RecoveryHost(mCycle)) as IAtlasSelfTestSource),
+      TAtlasSelfTestRecovery.Create(RecoveryHost(mCycle, mServer)) as IAtlasSelfTestSource),
     AtlasModuleRegistry.Provide(IAtlasModuleCycle, mCycle),
-    AtlasModuleRegistry.Provide(IAtlasServerFault, TAtlasServerFault.Create(ServerKill()) as IAtlasServerFault),
+    AtlasModuleRegistry.Provide(IAtlasServerFault, mServer),
     TAtlasFaultFeed.Create(AtlasModuleRegistry, ReleaseFeature) as IAtlasRegistration);
 end;
 

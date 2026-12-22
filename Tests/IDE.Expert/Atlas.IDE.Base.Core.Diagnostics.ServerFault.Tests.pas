@@ -15,6 +15,8 @@ type
     /// <summary>Exit-Codes der Aufrufe, in ihrer Reihenfolge.</summary>
     FCodes: TArray<Cardinal>;
     FRunning: Boolean;
+    /// <summary>So oft wurde der Server neu gestartet.</summary>
+    FRestarts: Integer;
     FFault: IAtlasServerFault;
     /// <summary>Meldet den Einhängepunkten eine Quelle ohne Störungen.</summary>
     procedure Arm;
@@ -30,6 +32,10 @@ type
     /// <summary>Zweimal derselbe Code hieße für Base „Absturz in Folge, nicht mehr neu starten“.</summary>
     [Test]
     procedure EveryKillHasItsOwnExitCode;
+    /// <summary>Neu gestartet heißt: seit dem letzten Beenden, nicht irgendwann. Der Wert bleibt, bis der Server wieder
+    /// beendet wird; ein kurzes „läuft nicht“ kann niemand verpassen.</summary>
+    [Test]
+    procedure RestartedCountsFromTheLastKill;
   end;
 
 implementation
@@ -46,12 +52,17 @@ procedure TServerFaultTests.Setup;
 begin
   FCodes := nil;
   FRunning := True;
+  FRestarts := 2;
   FFault := TAtlasServerFault.Create(
     function(AExitCode: Cardinal): Boolean
     begin
       SetLength(FCodes, Length(FCodes) + 1);
       FCodes[High(FCodes)] := AExitCode;
       Result := FRunning;
+    end,
+    function: Integer
+    begin
+      Result := FRestarts;
     end);
 end;
 
@@ -109,6 +120,20 @@ begin
   finally
     mCrashes.Free;
   end;
+end;
+
+procedure TServerFaultTests.RestartedCountsFromTheLastKill;
+var
+  mError: string;
+begin
+  Assert.IsFalse(FFault.Restarted, 'nie beendet');
+  Arm;
+  FFault.KillServer(mError);
+  Assert.IsFalse(FFault.Restarted, 'noch nicht');
+  FRestarts := 3;
+  Assert.IsTrue(FFault.Restarted);
+  FFault.KillServer(mError);
+  Assert.IsFalse(FFault.Restarted, 'wieder beendet');
 end;
 
 end.

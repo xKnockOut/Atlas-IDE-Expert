@@ -44,6 +44,8 @@ function RunningSession: TLspSession;
 function ServerInfo: TAtlasServerInfo;
 /// <summary>Beendet den laufenden Server hart mit AExitCode (Störfall des Selbsttests, #4013); False ohne.</summary>
 function KillServer(AExitCode: Cardinal): Boolean;
+/// <summary>Neustarts des Servers in dieser Sitzung; 0 ohne Manager.</summary>
+function ServerRestarts: Integer;
 /// <summary>Indexiert der Server gerade (APercent -1 = unbekannt)? False ohne Manager.</summary>
 function ServerIndexing(out APercent: Integer): Boolean;
 /// <summary>Wie ServerIndexing für den Vorgang AToken (ein Projekt der Gruppe, #2142).</summary>
@@ -231,6 +233,15 @@ end;
 function KillServer(AExitCode: Cardinal): Boolean;
 begin
   Result := (ManagerInstance <> nil) and ManagerInstance.KillServer(AExitCode);
+end;
+
+function ServerRestarts: Integer;
+begin
+  Result := 0;
+  if ManagerInstance <> nil then
+  begin
+    Result := ManagerInstance.ServerRestarts;
+  end;
 end;
 
 function ServerIndexing(out APercent: Integer): Boolean;

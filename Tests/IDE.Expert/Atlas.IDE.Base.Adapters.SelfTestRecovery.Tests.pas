@@ -16,6 +16,8 @@ type
   private
     FServerRunning: Boolean;
     FServerStatus: string;
+    /// <summary>Hat Atlas den Server nach dem Beenden neu gestartet?</summary>
+    FRestarted: Boolean;
     FBraked: TAtlasFeatures;
     FSource: IAtlasSelfTestSource;
     /// <summary>Wert des Prüfpunkts AId; scheitert, wenn die Quelle ihn nicht anbietet.</summary>
@@ -31,6 +33,8 @@ type
     procedure TearDown;
     [Test]
     procedure ServerRunningIsYesOrNo;
+    [Test]
+    procedure ServerRestartedIsYesOrNo;
     /// <summary>Ohne Zeile im Statusfeld gibt es noch keinen Wert.</summary>
     [Test]
     procedure ServerStatusIsTheTextOfTheLine;
@@ -41,6 +45,9 @@ type
     procedure BrakedNamesFeatures;
     [Test]
     procedure LateCallsNameModuleAndMethod;
+    /// <summary>Base merkt sich Module mit ihrer eigenen Schreibweise; ein Szenario darf eine andere nehmen.</summary>
+    [Test]
+    procedure ModuleIdKeepsItsOwnSpelling;
     [Test]
     procedure ModuleStateListsWhatChanged;
     [Test]
@@ -61,6 +68,7 @@ uses
 
 const
   cProvider = 'RecoveryTest';
+  cModule = 'Atlas.IDE.Bookmarks';
 
 type
   /// <summary>Kennt genau ein Modul mit einem späten Aufruf und einem Unterschied.</summary>
@@ -78,7 +86,7 @@ type
 
 function TFakeCycle.Modules: TArray<string>;
 begin
-  Result := TArray<string>.Create('Atlas.IDE.Bookmarks');
+  Result := TArray<string>.Create(cModule);
 end;
 
 function TFakeCycle.IsLoaded(const AModuleId: string): Boolean;
@@ -99,6 +107,10 @@ end;
 function TFakeCycle.LateCalls(const AModuleId: string): TArray<TAtlasLateCall>;
 begin
   Result := nil;
+  if AModuleId <> cModule then
+  begin
+    Exit;
+  end;
   SetLength(Result, 1);
   Result[0] := Default(TAtlasLateCall);
   Result[0].Kind := TAtlasLateCallKind.Timer;
@@ -108,7 +120,11 @@ end;
 
 function TFakeCycle.Changes(const AModuleId: string): TArray<string>;
 begin
-  Result := TArray<string>.Create('missing part Notes');
+  Result := nil;
+  if AModuleId = cModule then
+  begin
+    Result := TArray<string>.Create('missing part Notes');
+  end;
 end;
 
 { TSelfTestRecoveryTests }
@@ -119,6 +135,7 @@ var
 begin
   FServerRunning := False;
   FServerStatus := '';
+  FRestarted := False;
   FBraked := [];
   mHost.ServerRunning :=
     function: Boolean
@@ -129,6 +146,11 @@ begin
     function: string
     begin
       Result := FServerStatus;
+    end;
+  mHost.ServerRestarted :=
+    function: Boolean
+    begin
+      Result := FRestarted;
     end;
   mHost.Braked :=
     function: TAtlasFeatures
@@ -184,6 +206,13 @@ begin
   ExpectText('true', Read('server.running', ''));
 end;
 
+procedure TSelfTestRecoveryTests.ServerRestartedIsYesOrNo;
+begin
+  ExpectText('false', Read('server.restarted', ''));
+  FRestarted := True;
+  ExpectText('true', Read('server.restarted', ''));
+end;
+
 procedure TSelfTestRecoveryTests.ServerStatusIsTheTextOfTheLine;
 begin
   Assert.IsFalse(Read('status.server', '').Ready);
@@ -212,7 +241,13 @@ end;
 
 procedure TSelfTestRecoveryTests.LateCallsNameModuleAndMethod;
 begin
+  ExpectList('timer Atlas.IDE.Bookmarks.Feed.TFeed.Refresh (2x)', Read('module.lateCalls', cModule));
+end;
+
+procedure TSelfTestRecoveryTests.ModuleIdKeepsItsOwnSpelling;
+begin
   ExpectList('timer Atlas.IDE.Bookmarks.Feed.TFeed.Refresh (2x)', Read('module.lateCalls', 'atlas.ide.bookmarks'));
+  ExpectList('missing part Notes', Read('module.state', 'ATLAS.IDE.Bookmarks'));
 end;
 
 procedure TSelfTestRecoveryTests.ModuleStateListsWhatChanged;
@@ -234,6 +269,7 @@ begin
   FSource := TAtlasSelfTestRecovery.Create(mHost);
   Assert.IsFalse(Read('module.lateCalls', 'Atlas.IDE.Bookmarks').Ready);
   Assert.IsFalse(Read('server.running', '').Ready);
+  Assert.IsFalse(Read('server.restarted', '').Ready);
   Assert.IsFalse(Read('status.server', '').Ready);
   Assert.IsFalse(Read('guard.braked', '').Ready);
 end;
@@ -242,7 +278,7 @@ procedure TSelfTestRecoveryTests.EveryProbeHasACaption;
 var
   mProbe: TAtlasSelfTestProbe;
 begin
-  Assert.AreEqual(6, Integer(Length(FSource.Probes)));
+  Assert.AreEqual(7, Integer(Length(FSource.Probes)));
   for mProbe in FSource.Probes do
   begin
     Assert.AreNotEqual('', mProbe.Caption, mProbe.Id);

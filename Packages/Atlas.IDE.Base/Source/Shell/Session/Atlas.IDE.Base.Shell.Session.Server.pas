@@ -107,6 +107,9 @@ type
     /// <summary>Neustarts des Servers in dieser Sitzung (Starts nach dem ersten; Fenster „Atlas-Server“, #1356).
     /// </summary>
     function ServerRestarts: Integer;
+    /// <summary>Beendet den laufenden Server hart mit AExitCode (Störfall des Selbsttests, #4013); False ohne.
+    /// </summary>
+    function KillServer(AExitCode: Cardinal): Boolean;
   end;
 
 implementation
@@ -750,6 +753,11 @@ end;
 function TAtlasCodeInsightSession.ServerRestarts: Integer;
 begin
   Result := TAtlasCodeInsightPlan.Restarts(AtomicCmpExchange(FStarts, 0, 0));
+end;
+
+function TAtlasCodeInsightSession.KillServer(AExitCode: Cardinal): Boolean;
+begin
+  Result := (FServer <> nil) and FServer.Kill(AExitCode);
 end;
 
 initialization

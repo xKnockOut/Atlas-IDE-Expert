@@ -27,6 +27,9 @@ type
     /// <summary>Beendet den Prozess des Servers, den diese IDE gestartet hat, ohne Vorwarnung. False und der Grund in
     /// AError, wenn keiner läuft oder kein IAtlasFaultInjection angemeldet ist. Nur im Hauptthread.</summary>
     function KillServer(out AError: string): Boolean;
+    /// <summary>Hat Atlas den Server seit dem letzten KillServer neu gestartet? False, solange er nie beendet wurde.
+    /// </summary>
+    function Restarted: Boolean;
   end;
 
 implementation

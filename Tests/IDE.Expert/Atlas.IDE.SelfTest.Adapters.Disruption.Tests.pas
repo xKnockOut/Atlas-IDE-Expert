@@ -138,6 +138,7 @@ type
   public
     constructor Create(ACalls: TList<string>; const AReason: string);
     function KillServer(out AError: string): Boolean;
+    function Restarted: Boolean;
   end;
 
   /// <summary>Anmeldung des Vorrats, zeichnet das Lösen auf.</summary>
@@ -255,6 +256,11 @@ begin
   FCalls.Add('kill');
   AError := FReason;
   Result := FReason = '';
+end;
+
+function TFakeServer.Restarted: Boolean;
+begin
+  Result := False;
 end;
 
 { TFakeRegistration }

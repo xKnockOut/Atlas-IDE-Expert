@@ -2,6 +2,7 @@
 /// <remarks>
 /// Was Base über seine Notfallpfade weiß, lesbar für den Selbsttest (#3926, #4013):
 /// - server.running: „true“, wenn der Server läuft und antworten kann, sonst „false“
+/// - server.restarted: „true“, wenn Atlas den Server neu gestartet hat, seit der Selbsttest ihn beendete
 /// - status.server: Text der Zeile „Server“ im Statusfeld, in der Sprache der Oberfläche
 /// - guard.tripped: abgeschaltete Funktionen („feature:DesignerBar“) und Datenquellen („provider:…“), als Liste
 /// - guard.braked: Funktionen, deren Takt die Hänger-Sicherung (#4009) verlängert hat, als Liste
@@ -25,6 +26,8 @@ type
   TAtlasSelfTestRecoveryHost = record
     /// <summary>Läuft der Server?</summary>
     ServerRunning: TFunc<Boolean>;
+    /// <summary>Wurde der Server neu gestartet, seit der Selbsttest ihn beendete?</summary>
+    ServerRestarted: TFunc<Boolean>;
     /// <summary>Text der Zeile „Server“ im Statusfeld; '' ohne Zeile.</summary>
     ServerStatus: TFunc<string>;
     /// <summary>Funktionen, die die Hänger-Sicherung bremst.</summary>
@@ -52,10 +55,18 @@ uses
   Atlas.Plugin.Diagnostics.Guard;
 
 const
-  cRunning: array[Boolean] of string = ('false', 'true');
+  cYesNo: array[Boolean] of string = ('false', 'true');
   cLateKinds: array[TAtlasLateCallKind] of string = ('queued', 'timer', 'notifier', 'answer');
   cFeaturePrefix = 'feature:';
   cProviderPrefix = 'provider:';
+  // Beschreibungen für die Liste der Prüfpunkte; Kennung und Text sind wie im Szenario englisch.
+  cServerRunning = 'The server is running (true or false)';
+  cServerRestarted = 'The server was restarted after the self-test killed it (true or false)';
+  cServerStatus = 'Text of the server line in the status field';
+  cTripped = 'Features and providers switched off after errors or hangs';
+  cBraked = 'Features slowed down after hangs';
+  cLateCalls = 'Calls that reached an unloaded module (argument: module id)';
+  cState = 'Differences after unloading and loading a module (argument: module id)';
 
 /// <summary>Bereiter Textwert.</summary>
 function TextValue(const AText: string): TAtlasSelfTestValue;
@@ -86,12 +97,14 @@ begin
   end;
 end;
 
-/// <summary>Kennt ACycle das Modul AModuleId?</summary>
-function KnowsModule(const ACycle: IAtlasModuleCycle; const AModuleId: string): Boolean;
+/// <summary>Sucht das Modul AModuleId in ACycle, ohne auf Groß- und Kleinschreibung zu achten, und gibt in AKnownId
+/// seine eigene Schreibweise zurück; False ohne.</summary>
+function FindModule(const ACycle: IAtlasModuleCycle; const AModuleId: string; out AKnownId: string): Boolean;
 var
   mModule: string;
 begin
   Result := False;
+  AKnownId := '';
   if ACycle = nil then
   begin
     Exit;
@@ -100,21 +113,22 @@ begin
   begin
     if SameText(mModule, AModuleId) then
     begin
+      AKnownId := mModule;
       Exit(True);
     end;
   end;
 end;
 
-/// <summary>server.running.</summary>
-function ServerRunningReader(const ARunning: TFunc<Boolean>): TAtlasSelfTestReader;
+/// <summary>server.running und server.restarted: „true“ oder „false“; ohne AState nie bereit.</summary>
+function YesNoReader(const AState: TFunc<Boolean>): TAtlasSelfTestReader;
 begin
   Result :=
     function(const AArgument: string): TAtlasSelfTestValue
     begin
       Result := Default(TAtlasSelfTestValue);
-      if Assigned(ARunning) then
+      if Assigned(AState) then
       begin
-        Result := TextValue(cRunning[ARunning()]);
+        Result := TextValue(cYesNo[AState()]);
       end;
     end;
 end;
@@ -180,12 +194,13 @@ begin
     var
       mItems: TArray<string>;
       mCall: TAtlasLateCall;
+      mModuleId: string;
     begin
       Result := Default(TAtlasSelfTestValue);
-      if KnowsModule(ACycle, AArgument) then
+      if FindModule(ACycle, AArgument, mModuleId) then
       begin
         mItems := nil;
-        for mCall in ACycle.LateCalls(AArgument) do
+        for mCall in ACycle.LateCalls(mModuleId) do
         begin
           mItems := mItems + [Format('%s %s (%dx)', [cLateKinds[mCall.Kind], mCall.Routine, mCall.Count])];
         end;
@@ -199,11 +214,13 @@ function StateReader(const ACycle: IAtlasModuleCycle): TAtlasSelfTestReader;
 begin
   Result :=
     function(const AArgument: string): TAtlasSelfTestValue
+    var
+      mModuleId: string;
     begin
       Result := Default(TAtlasSelfTestValue);
-      if KnowsModule(ACycle, AArgument) then
+      if FindModule(ACycle, AArgument, mModuleId) then
       begin
-        Result := ListValue(ACycle.Changes(AArgument));
+        Result := ListValue(ACycle.Changes(mModuleId));
       end;
     end;
 end;
@@ -227,14 +244,13 @@ end;
 function TAtlasSelfTestRecovery.Probes: TArray<TAtlasSelfTestProbe>;
 begin
   Result := TArray<TAtlasSelfTestProbe>.Create(
-    Probe('server.running', 'The server is running (true or false)', ServerRunningReader(FHost.ServerRunning)),
-    Probe('status.server', 'Text of the server line in the status field', ServerStatusReader(FHost.ServerStatus)),
-    Probe('guard.tripped', 'Features and providers switched off after errors or hangs', TrippedReader()),
-    Probe('guard.braked', 'Features slowed down after hangs', BrakedReader(FHost.Braked)),
-    Probe('module.lateCalls', 'Calls that reached an unloaded module (argument: module id)',
-      LateCallsReader(FHost.Cycle)),
-    Probe('module.state', 'Differences after unloading and loading a module (argument: module id)',
-      StateReader(FHost.Cycle)));
+    Probe('server.running', cServerRunning, YesNoReader(FHost.ServerRunning)),
+    Probe('server.restarted', cServerRestarted, YesNoReader(FHost.ServerRestarted)),
+    Probe('status.server', cServerStatus, ServerStatusReader(FHost.ServerStatus)),
+    Probe('guard.tripped', cTripped, TrippedReader()),
+    Probe('guard.braked', cBraked, BrakedReader(FHost.Braked)),
+    Probe('module.lateCalls', cLateCalls, LateCallsReader(FHost.Cycle)),
+    Probe('module.state', cState, StateReader(FHost.Cycle)));
 end;
 
 end.
