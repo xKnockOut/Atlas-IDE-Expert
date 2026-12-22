@@ -1949,6 +1949,7 @@ Atlas.IDE.Editor.Signature.ValueLine.Tests
 Atlas.IDE.Editor.InlayHints.Providers.Rules.Tests
 Atlas.IDE.Debugger.Debug.WhyHere.Tests
 Atlas.IDE.Debugger.Debug.ConditionLogic.Tests
+Atlas.IDE.Debugger.Debug.ConditionBreakdown.Tests
 Atlas.IDE.Debugger.Debug.Variables.Tests
 Atlas.IDE.Debugger.Debug.Forecast.Tests
 Atlas.IDE.Debugger.Debug.EditValue.Tests

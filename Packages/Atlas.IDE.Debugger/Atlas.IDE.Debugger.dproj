@@ -135,6 +135,7 @@
         <DCCReference Include="Source\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.StopProgress.pas"/>
         <DCCReference Include="Source\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.Threads.pas"/>
         <DCCReference Include="Source\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.WhyHere.pas"/>
+        <DCCReference Include="Source\Debug\Contract\Atlas.IDE.Debugger.Debug.Contract.ConditionBreakdown.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.AssistantControl.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.AsyncOrigin.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Elapsed.pas"/>
@@ -338,6 +339,7 @@
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.InlineValues.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.WhyHere.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.ConditionLogic.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.ConditionBreakdown.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.WhyHereFlow.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Elapsed.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.NextStatement.pas"/>
