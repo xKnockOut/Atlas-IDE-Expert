@@ -377,6 +377,18 @@ begin
   Assert.AreEqual(TAtlasPluginSettings.cIssuesStartRemember,
     TAtlasMyIssues.StartName(TAtlasIssueStart.Remember));
 end;
+/// <summary>Checkliste samt Tests (#2644) und Prüfung beim Beenden (#2053): Vorgaben.</summary>
+procedure AssertIssueChecklistDefaults(const ASettings: TAtlasPluginSettings);
+begin
+  Assert.IsTrue(ASettings.IssuesPreviewChecklists);
+  Assert.IsTrue(ASettings.IssuesChecklistTests, 'Tests zur Checkliste an');
+  Assert.IsFalse(ASettings.IssuesChecklistTestsAutoCheck, 'Belegte Punkte nur auf Klick');
+  Assert.IsTrue(ASettings.IssuesFinishCheck, 'Prüfung beim Beenden an');
+  Assert.IsTrue(ASettings.IssuesFinishCheckTests, 'Abschnitt Tests an');
+  Assert.IsTrue(ASettings.IssuesFinishCheckFindings, 'Abschnitt Befunde an');
+  Assert.IsTrue(ASettings.IssuesChecklistStatus);
+end;
+
 /// <summary>Meine Issues (#765): Vorgaben.</summary>
 procedure AssertIssuesDefaults(const ASettings: TAtlasPluginSettings);
 begin
@@ -412,13 +424,7 @@ begin
   Assert.IsFalse(ASettings.IssuesMentions, 'Issues zur Unit (#2139) aus');
   Assert.IsFalse(ASettings.IssuesMentionsComments);
   Assert.AreEqual('symbol', ASettings.IssuesMentionsMinimumKind);
-  Assert.IsTrue(ASettings.IssuesPreviewChecklists);
-  Assert.IsTrue(ASettings.IssuesChecklistTests, 'Tests zur Checkliste an');
-  Assert.IsFalse(ASettings.IssuesChecklistTestsAutoCheck, 'Belegte Punkte nur auf Klick');
-  Assert.IsTrue(ASettings.IssuesFinishCheck, 'Prüfung beim Beenden an');
-  Assert.IsTrue(ASettings.IssuesFinishCheckTests, 'Abschnitt Tests an');
-  Assert.IsTrue(ASettings.IssuesFinishCheckFindings, 'Abschnitt Befunde an');
-  Assert.IsTrue(ASettings.IssuesChecklistStatus);
+  AssertIssueChecklistDefaults(ASettings);
   Assert.IsTrue(ASettings.IssuesShareWithAssistants, 'begonnenes Issue für KI-Assistenten (#2051) an');
   Assert.IsTrue(ASettings.IssuesDebugKnownErrors, 'bekannte Fehler beim Exception-Halt (#2460) an');
   Assert.IsTrue(ASettings.IssuesStatusState, 'Zustand im Statusfeld (#2124) an');
