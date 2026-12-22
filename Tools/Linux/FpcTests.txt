@@ -1302,6 +1302,7 @@ Mcp.Tools.TestDesign.Tests
 Mcp.Tools.Tests
 Mcp.Tools.Change.Tests
 Mcp.Tools.BreakingCommit.Tests
+Mcp.Tools.Corpus.Tests
 Mcp.Tools.MergeRisks.Tests
 Mcp.Tools.TestCoverage.Tests
 Core.Linter.DocCoverage.Tests

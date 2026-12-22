@@ -25,6 +25,10 @@ type
     /// <summary>Gesetzt, sobald der gestellte Prozess läuft.</summary>
     FStarted: TEvent;
     FExitCode: Integer;
+    /// <summary>Der gestellte Prozess schreibt einen Bericht (Vorgabe True).</summary>
+    FWritesReport: Boolean;
+    /// <summary>Letzte Anfrage an den gestellten Prozess.</summary>
+    FRequest: TCompilerRequest;
     FJob: TLinterCorpusJob;
     function Host: TCorpusJobHost;
     /// <summary>Anfrage zum Starten mit FList.</summary>
@@ -42,18 +46,33 @@ type
     /// <summary>Während eines Laufs startet kein zweiter; der Stand nennt die letzten Meldungen.</summary>
     [Test]
     procedure RunsOnlyOneAtATime;
+    /// <summary>Während eines Laufs mit einer anderen Liste: Die Antwort sagt, dass sie nicht gestartet ist.</summary>
+    [Test]
+    procedure OtherListIsNotStarted;
+    /// <summary>Der Lauf endet mit allem, was er gestartet hat, und seine Meldungen sind UTF-8.</summary>
+    [Test]
+    procedure RunsAsWholeTreeInUtf8;
     /// <summary>cancel beendet den Prozess; danach lässt sich neu starten.</summary>
     [Test]
     procedure CancelStopsTheRun;
     /// <summary>Fehlende oder ungültige Liste und fehlender Vorlauf: Meldung, kein Prozess.</summary>
     [Test]
     procedure BadRequestStartsNothing;
-    /// <summary>Ordner der Projekte prüft der Aufrufer; Repositorys liegen immer neben der Liste.</summary>
+    /// <summary>Ordner der Projekte prüft der Aufrufer, auch die Kopie eines Repositorys.</summary>
     [Test]
     procedure AsksForProjectFolders;
     /// <summary>Exit-Code 3: gescheitert mit den Meldungen des Laufs.</summary>
     [Test]
     procedure FailedRunShowsMessages;
+    /// <summary>Absturz oder Ende ohne Bericht: gescheitert mit dem Exit-Code, der alte Bericht erscheint nicht.
+    /// </summary>
+    [Test]
+    [TestCase('Absturz', '137')]
+    [TestCase('ohne Bericht', '1')]
+    procedure EndWithoutReportIsAFailure(AExitCode: Integer);
+    /// <summary>Lässt sich kein Prozess anlegen, bleibt der Zustand; danach startet ein neuer Aufruf.</summary>
+    [Test]
+    procedure FailedStartLeavesNoRunningState;
     /// <summary>Ohne Lauf in diesem Server nennt der Stand den letzten Bericht neben der Liste.</summary>
     [Test]
     procedure StatusWithoutRunShowsLastReport;
@@ -65,7 +84,8 @@ uses
   System.Classes,
   System.IOUtils,
   Atlas.Tests.Files,
-  Atlas.Common.Findings.Output;
+  Atlas.Common.Findings.Output,
+  Core.Linter.Corpus;
 
 const
   cReport = '2 Projekte';
@@ -75,36 +95,40 @@ type
   /// </summary>
   TFakeProcess = class(TInterfacedObject, ICompilerProcess)
   private
-    FOnStart: TProc<string>;
+    FOnStart: TProc<TCompilerRequest>;
     FRelease: TEvent;
     FExitCode: Integer;
+    FWritesReport: Boolean;
     FCancelled: Boolean;
   public
-    constructor Create(const AOnStart: TProc<string>; ARelease: TEvent; AExitCode: Integer);
+    constructor Create(const AOnStart: TProc<TCompilerRequest>; ARelease: TEvent; AExitCode: Integer;
+      AWritesReport: Boolean);
     function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
     procedure Cancel;
   end;
 
-constructor TFakeProcess.Create(const AOnStart: TProc<string>; ARelease: TEvent; AExitCode: Integer);
+constructor TFakeProcess.Create(const AOnStart: TProc<TCompilerRequest>; ARelease: TEvent; AExitCode: Integer;
+  AWritesReport: Boolean);
 begin
   inherited Create;
   FOnStart := AOnStart;
   FRelease := ARelease;
   FExitCode := AExitCode;
+  FWritesReport := AWritesReport;
 end;
 
 function TFakeProcess.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
 begin
   AOnLine('[1/2] eigen fertig');
   AOnLine('[2/2] Indy fertig');
-  FOnStart(ARequest.Executable + ' ' + string.Join(' ', ARequest.Arguments));
+  FOnStart(ARequest);
   FRelease.WaitFor(10000);
   if FCancelled then
   begin
     raise ECompilerCancelled.Create('abgebrochen');
   end;
   Result := FExitCode;
-  if Result <> TFindingsOutput.cExitFailure then
+  if FWritesReport then
   begin
     TFile.WriteAllText(ARequest.Arguments[3], cReport, TEncoding.UTF8);
   end;
@@ -127,6 +151,7 @@ begin
     '{"name": "Indy", "repo": "IndySockets/Indy"}]}');
   FCalls := nil;
   FExitCode := 0;
+  FWritesReport := True;
   FRelease := TEvent.Create(nil, True, True, '');
   FStarted := TEvent.Create(nil, True, False, '');
   FJob := TLinterCorpusJob.Create(Host);
@@ -141,6 +166,7 @@ begin
   FFolder := '';
   FList := '';
   FCalls := nil;
+  FRequest := Default(TCompilerRequest);
 end;
 
 function TLinterCorpusJobTests.Host: TCorpusJobHost;
@@ -150,11 +176,12 @@ begin
     function: ICompilerProcess
     begin
       Result := TFakeProcess.Create(
-        procedure(ACall: string)
+        procedure(ARequest: TCompilerRequest)
         begin
-          FCalls := FCalls + [ACall];
+          FRequest := ARequest;
+          FCalls := FCalls + [ARequest.Executable + ' ' + string.Join(' ', ARequest.Arguments)];
           FStarted.SetEvent;
-        end, FRelease, FExitCode);
+        end, FRelease, FExitCode, FWritesReport);
     end;
 end;
 
@@ -215,6 +242,36 @@ begin
   FJob.Run(Start, mFailed);
   FJob.WaitIdle;
   Assert.AreEqual(2, Integer(Length(FCalls)));
+end;
+
+procedure TLinterCorpusJobTests.OtherListIsNotStarted;
+var
+  mFailed: Boolean;
+  mRequest: TCorpusJobRequest;
+  mText: string;
+begin
+  FRelease.ResetEvent;
+  FJob.Run(Start, mFailed);
+  mRequest := Start;
+  mRequest.ListFile := TPath.Combine(FFolder, 'andere.json');
+  mText := FJob.Run(mRequest, mFailed);
+  Assert.IsFalse(mFailed, mText);
+  Assert.IsTrue(mText.StartsWith('Nicht gestartet: ' + mRequest.ListFile), mText);
+  Assert.Contains(mText, FList);
+  Assert.IsFalse(FJob.Run(Start, mFailed).Contains('Nicht gestartet'), 'dieselbe Liste');
+  FRelease.SetEvent;
+  FJob.WaitIdle;
+  Assert.AreEqual(1, Integer(Length(FCalls)));
+end;
+
+procedure TLinterCorpusJobTests.RunsAsWholeTreeInUtf8;
+var
+  mFailed: Boolean;
+begin
+  FJob.Run(Start, mFailed);
+  FJob.WaitIdle;
+  Assert.IsTrue(FRequest.WholeTree, 'WholeTree');
+  Assert.IsTrue(FRequest.Utf8Output, 'Utf8Output');
 end;
 
 procedure TLinterCorpusJobTests.CancelStopsTheRun;
@@ -279,6 +336,22 @@ begin
       FJob.Run(mRequest, mFailed);
     end, EFileNotFoundException);
   Assert.AreEqual('Eigen ', mAsked);
+  mAsked := '';
+  mRequest.CheckFolder :=
+    procedure(AFolder: string)
+    begin
+      mAsked := mAsked + ExtractFileName(AFolder) + ' ';
+      if AFolder.Contains(TLinterCorpus.cCacheFolder) then
+      begin
+        raise EFileNotFoundException.Create('nicht erlaubt');
+      end;
+    end;
+  Assert.WillRaise(
+    procedure
+    begin
+      FJob.Run(mRequest, mFailed);
+    end, EFileNotFoundException);
+  Assert.AreEqual('Eigen Indy ', mAsked);
   FJob.WaitIdle;
   Assert.AreEqual(0, Integer(Length(FCalls)));
 end;
@@ -289,11 +362,60 @@ var
   mText: string;
 begin
   FExitCode := TFindingsOutput.cExitFailure;
+  FWritesReport := False;
   FJob.Run(Start, mFailed);
   FJob.WaitIdle;
   mText := Status(mFailed);
   Assert.IsTrue(mFailed);
   Assert.Contains(mText, '[2/2] Indy fertig');
+end;
+
+procedure TLinterCorpusJobTests.EndWithoutReportIsAFailure(AExitCode: Integer);
+var
+  mFailed: Boolean;
+  mText: string;
+begin
+  TFile.WriteAllText(ChangeFileExt(FList, TLinterCorpusJob.cReportExtension), 'alter Bericht', TEncoding.UTF8);
+  FExitCode := AExitCode;
+  FWritesReport := False;
+  FJob.Run(Start, mFailed);
+  FJob.WaitIdle;
+  mText := Status(mFailed);
+  Assert.IsTrue(mFailed, mText);
+  Assert.Contains(mText, Format('(Exit-Code %d)', [AExitCode]));
+  Assert.IsFalse(mText.Contains('alter Bericht'), mText);
+end;
+
+procedure TLinterCorpusJobTests.FailedStartLeavesNoRunningState;
+var
+  mHost: TCorpusJobHost;
+  mWorking: TFunc<ICompilerProcess>;
+  mBroken, mFailed: Boolean;
+begin
+  mHost := Host;
+  mWorking := mHost.NewProcess;
+  mBroken := True;
+  mHost.NewProcess :=
+    function: ICompilerProcess
+    begin
+      if mBroken then
+      begin
+        raise EOutOfMemory.Create('kein Prozess');
+      end;
+      Result := mWorking();
+    end;
+  FreeAndNil(FJob);
+  FJob := TLinterCorpusJob.Create(mHost);
+  Assert.WillRaise(
+    procedure
+    begin
+      FJob.Run(Start, mFailed);
+    end, EOutOfMemory);
+  mBroken := False;
+  FJob.Run(Start, mFailed);
+  FJob.WaitIdle;
+  Assert.AreEqual(1, Integer(Length(FCalls)));
+  Assert.Contains(Status(mFailed), cReport);
 end;
 
 procedure TLinterCorpusJobTests.StatusWithoutRunShowsLastReport;

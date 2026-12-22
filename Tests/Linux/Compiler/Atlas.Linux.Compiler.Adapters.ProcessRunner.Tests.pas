@@ -40,6 +40,10 @@ type
     /// <summary>Cancel aus einem anderen Thread beendet den laufenden Prozess; Run meldet ECompilerCancelled.</summary>
     [Test]
     procedure CancelStopsRunningChild;
+    /// <summary>WholeTree: Cancel beendet auch, was der Prozess gestartet hat; sonst hielte es die Pipe offen und liefe
+    /// weiter.</summary>
+    [Test]
+    procedure CancelStopsWholeTree;
     /// <summary>Nach Cancel startet Run keinen Prozess mehr, sondern meldet sofort ECompilerCancelled, auch beim
     /// zweiten Aufruf und für ein Programm, das es nicht gibt (kein Startfehler).</summary>
     [Test]
@@ -150,19 +154,16 @@ begin
   Assert.IsTrue(mRaised.Contains('gibt-es-nicht'), mRaised);
 end;
 
-procedure TLinuxProcessRunnerTests.CancelStopsRunningChild;
+/// <summary>Führt ARequest aus und bricht nach 200 ms aus einem anderen Thread ab; Dauer in Millisekunden. Run muss
+/// ECompilerCancelled melden.</summary>
+function RunCancelled(const ARequest: TCompilerRequest): Int64;
 var
   mRunner: ICompilerProcess;
-  mRequest: TCompilerRequest;
   mStopper: TThread;
   mWatch: TStopwatch;
   mCancelled: Boolean;
 begin
   mRunner := TProcessRunner.Create;
-  mRequest := Default(TCompilerRequest);
-  // Direkt, nicht über sh: Ein Enkel hielte die Pipe offen, und das Lesen endete erst mit ihm.
-  mRequest.Executable := '/bin/sleep';
-  mRequest.Arguments := ['30'];
   mStopper := TThread.CreateAnonymousThread(
     procedure
     begin
@@ -175,7 +176,7 @@ begin
   mStopper.Start;
   try
     try
-      mRunner.Run(mRequest, nil);
+      mRunner.Run(ARequest, nil);
     except
       on ECompilerCancelled do
         mCancelled := True;
@@ -184,8 +185,35 @@ begin
     mStopper.WaitFor;
     mStopper.Free;
   end;
+  Result := mWatch.ElapsedMilliseconds;
   Assert.IsTrue(mCancelled);
-  Assert.IsTrue(mWatch.ElapsedMilliseconds < 10000, IntToStr(mWatch.ElapsedMilliseconds));
+end;
+
+procedure TLinuxProcessRunnerTests.CancelStopsRunningChild;
+var
+  mRequest: TCompilerRequest;
+  mElapsed: Int64;
+begin
+  mRequest := Default(TCompilerRequest);
+  // Direkt, nicht über sh: Ein Enkel hielte die Pipe offen, und das Lesen endete erst mit ihm.
+  mRequest.Executable := '/bin/sleep';
+  mRequest.Arguments := ['30'];
+  mElapsed := RunCancelled(mRequest);
+  Assert.IsTrue(mElapsed < 10000, IntToStr(mElapsed));
+end;
+
+procedure TLinuxProcessRunnerTests.CancelStopsWholeTree;
+var
+  mRequest: TCompilerRequest;
+  mElapsed: Int64;
+begin
+  mRequest := Default(TCompilerRequest);
+  mRequest.Executable := '/bin/sh';
+  // Zwei Enkel, einer im Hintergrund: Run kehrt erst zurück, wenn beide die Pipe geschlossen haben.
+  mRequest.Arguments := ['-c', 'sleep 30 & sleep 30; echo weiter'];
+  mRequest.WholeTree := True;
+  mElapsed := RunCancelled(mRequest);
+  Assert.IsTrue(mElapsed < 10000, IntToStr(mElapsed));
 end;
 
 procedure TLinuxProcessRunnerTests.RunAfterCancelStartsNothing;

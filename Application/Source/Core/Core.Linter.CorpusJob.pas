@@ -3,7 +3,11 @@
 /// Host-Rolle Core: Korpuslauf (#3857) für das MCP-Werkzeug run_corpus. Ein Lauf dauert Minuten und klont
 /// Repositorys; das Werkzeug wartet deshalb nicht, sondern startet den eigenen Server mit --run-corpus in einem
 /// Hintergrund-Thread und kehrt sofort zurück. Ein weiterer Aufruf nennt den Stand (letzte Meldungen des Laufs)
-/// oder nach dem Ende den Bericht. Es läuft höchstens ein Korpuslauf je Server; beim Beenden des Servers bricht er ab.
+/// oder nach dem Ende den Bericht. Es läuft höchstens ein Korpuslauf je Server; beim Beenden des Servers bricht er ab,
+/// samt den Prüfläufen und git, die er gestartet hat (WholeTree).
+///
+/// Beendet ist ein Lauf nur mit Exit-Code 0 oder 1 und neuem Bericht; alles andere (Abbruch von außen, Absturz) ist
+/// gescheitert. Der alte Bericht verschwindet deshalb mit dem Start.
 ///
 /// Ablage und Bewertungen wie bei --run-corpus (Core.Linter.Corpus), dazu der Bericht als &lt;liste&gt;.report.txt:
 /// Nach einem Neustart des Servers nennt der Stand diesen letzten Bericht.</remarks>
@@ -27,8 +31,8 @@ type
     StatusOnly: Boolean;
     /// <summary>Den laufenden Korpuslauf abbrechen.</summary>
     Cancel: Boolean;
-    /// <summary>Prüft den Ordner jedes Projekts mit "folder" und löst eine Ausnahme aus, wenn er nicht erlaubt ist;
-    /// nil = alle erlaubt.</summary>
+    /// <summary>Prüft den Ordner jedes Projekts, auch die Kopie eines Repositorys (sie kann eine Verknüpfung sein), und
+    /// löst eine Ausnahme aus, wenn er nicht erlaubt ist; nil = alle erlaubt.</summary>
     CheckFolder: TProc<string>;
   end;
 
@@ -63,8 +67,11 @@ type
     FLines: TArray<string>;
     /// <summary>Hängt ALine an FLines und behält die letzten.</summary>
     procedure AddLine(const ALine: string);
-    /// <summary>Arbeit des Hintergrund-Threads: AProcess mit ARequest ausführen und das Ende melden.</summary>
-    function JobProc(const AProcess: ICompilerProcess; const ARequest: TCompilerRequest): TProc;
+    /// <summary>Arbeit des Hintergrund-Threads: AProcess mit ARequest ausführen und das Ende melden; AReport ist der
+    /// Bericht, den der Lauf schreibt.</summary>
+    function JobProc(const AProcess: ICompilerProcess; const ARequest: TCompilerRequest; const AReport: string): TProc;
+    /// <summary>Zustand nach dem Exit-Code ACode; nennt den Grund, wenn der Lauf ohne Meldung starb.</summary>
+    function StateAfter(ACode: Integer; const AReport: string): TJobState;
     /// <summary>Übernimmt das Ende des Laufs.</summary>
     procedure Finish(AState: TJobState);
     /// <summary>Startet den Lauf; der Aufrufer hält die Sperre und hat den Zustand geprüft.</summary>
@@ -76,7 +83,8 @@ type
     constructor Create(const AHost: TCorpusJobHost);
     /// <summary>Bricht einen laufenden Korpuslauf ab und wartet auf sein Ende.</summary>
     destructor Destroy; override;
-    /// <summary>Startet einen Lauf, bricht ihn ab oder nennt den Stand. AFailed bei Fehlern des Aufrufs (Liste fehlt
+    /// <summary>Startet einen Lauf, bricht ihn ab oder nennt den Stand; läuft schon einer mit einer anderen Liste, sagt
+    /// die Antwort, dass die neue nicht gestartet ist. AFailed bei Fehlern des Aufrufs (Liste fehlt
     /// oder ist ungültig) und nach einem gescheiterten Lauf; die Antwort ist dann die Meldung.</summary>
     function Run(const ARequest: TCorpusJobRequest; out AFailed: Boolean): string;
     /// <summary>Wartet, bis kein Lauf mehr läuft (Freigeben, Tests).</summary>
@@ -98,7 +106,7 @@ uses
 
 type
   TCorpusJobText = (Heading, None, Running, Done, Failed, Cancelled, List, Messages, NextStatus, LastReport, NoList,
-    Unreadable, MissingCompare);
+    Unreadable, MissingCompare, NoReport, NotStarted);
 
 {$SCOPEDENUMS OFF}
 
@@ -121,7 +129,12 @@ const
     (De: 'Letzter Bericht'; En: 'Last report'),
     (De: 'Die Korpusliste (list) fehlt'; En: 'The corpus list (list) is missing'),
     (De: 'Die Korpusliste %s lässt sich nicht lesen'; En: 'The corpus list %s cannot be read'),
-    (De: 'Der Vorlauf %s fehlt'; En: 'The previous run %s is missing'));
+    (De: 'Der Vorlauf %s fehlt'; En: 'The previous run %s is missing'),
+    (De: 'Der Prüflauf endete ohne Bericht (Exit-Code %d).'; En: 'The run ended without a report (exit code %d).'),
+    (De: 'Nicht gestartet: %s. Es läuft noch ein Korpuslauf mit einer anderen Liste; sein Ende abwarten oder ihn mit ' +
+    'cancel true abbrechen.';
+    En: 'Not started: %s. A corpus run with another list is still running; wait for its end or cancel it with ' +
+    'cancel true.'));
   /// <summary>So viele Ausgabezeilen eines Laufs nennt der Stand.</summary>
   cKeptLines = 10;
 
@@ -135,8 +148,7 @@ begin
   Result := ChangeFileExt(AListFile, TLinterCorpusJob.cReportExtension);
 end;
 
-/// <summary>Fehler der Anfrage vor dem Start; '' wenn sie passt. Fragt ARequest.CheckFolder je Projekt mit
-/// "folder".</summary>
+/// <summary>Fehler der Anfrage vor dem Start; '' wenn sie passt. Fragt ARequest.CheckFolder je Projekt.</summary>
 function RequestError(const ARequest: TCorpusJobRequest): string;
 var
   mText: string;
@@ -162,10 +174,7 @@ begin
   begin
     for mProject in mList.Projects do
     begin
-      if mProject.Repo = '' then
-      begin
-        ARequest.CheckFolder(TLinterCorpus.RootOf(mProject, ExtractFileDir(ARequest.ListFile)));
-      end;
+      ARequest.CheckFolder(TLinterCorpus.RootOf(mProject, ExtractFileDir(ARequest.ListFile)));
     end;
   end;
 end;
@@ -175,6 +184,8 @@ function ServerRequest(const AServer: string; const ARequest: TCorpusJobRequest)
 begin
   Result := Default(TCompilerRequest);
   Result.Executable := AServer;
+  Result.Utf8Output := True;
+  Result.WholeTree := True;
   Result.WorkingDir := ExtractFileDir(ARequest.ListFile);
   Result.Arguments := ['--run-corpus', ARequest.ListFile, '--output', ReportFileOf(ARequest.ListFile)];
   if ARequest.CompareFile <> '' then
@@ -229,28 +240,41 @@ begin
   end;
 end;
 
-function TLinterCorpusJob.JobProc(const AProcess: ICompilerProcess; const ARequest: TCompilerRequest): TProc;
+function TLinterCorpusJob.StateAfter(ACode: Integer; const AReport: string): TJobState;
+begin
+  if ((ACode = TFindingsOutput.cExitClean) or (ACode = TFindingsOutput.cExitFindings)) and TFile.Exists(AReport) then
+  begin
+    Exit(TJobState.Done);
+  end;
+  Result := TJobState.Failed;
+  // Exit-Code 3 hat der Lauf selbst begründet; ein Absturz oder ein Abbruch von außen sagt nichts.
+  if ACode <> TFindingsOutput.cExitFailure then
+  begin
+    AddLine(cTexts[TCorpusJobText.NoReport].Fmt([ACode]));
+  end;
+end;
+
+function TLinterCorpusJob.JobProc(const AProcess: ICompilerProcess; const ARequest: TCompilerRequest;
+  const AReport: string): TProc;
 var
   mProcess: ICompilerProcess;
   mRequest: TCompilerRequest;
+  mReport: string;
   mOnLine: TCompilerLineEvent;
 begin
   // Eigene Routine: Die anonyme Methode fängt nur diese Kopien ein. Die Methode als Methodenreferenz schon hier:
   // Innerhalb der anonymen Methode bricht FPC mit einem internen Fehler ab.
   mProcess := AProcess;
   mRequest := ARequest;
+  mReport := AReport;
   mOnLine := AddLine;
   Result :=
     procedure
     var
       mState: TJobState;
     begin
-      mState := TJobState.Done;
       try
-        if mProcess.Run(mRequest, mOnLine) = TFindingsOutput.cExitFailure then
-        begin
-          mState := TJobState.Failed;
-        end;
+        mState := StateAfter(mProcess.Run(mRequest, mOnLine), mReport);
       except
         on ECompilerCancelled do
           mState := TJobState.Cancelled;
@@ -265,6 +289,9 @@ begin
 end;
 
 procedure TLinterCorpusJob.StartJob(const ARequest: TCorpusJobRequest);
+var
+  mProcess: ICompilerProcess;
+  mReport: string;
 begin
   // Der vorige Arbeiter ist fertig (nicht mehr Running), WaitFor kehrt sofort zurück.
   if FWorker <> nil then
@@ -272,13 +299,21 @@ begin
     FWorker.WaitFor;
     FreeAndNil(FWorker);
   end;
-  FState := TJobState.Running;
-  FListFile := ARequest.ListFile;
-  FLines := nil;
-  FProcess := FHost.NewProcess();
-  FWorker := TThread.CreateAnonymousThread(JobProc(FProcess, ServerRequest(FHost.Server, ARequest)));
+  mReport := ReportFileOf(ARequest.ListFile);
+  if TFile.Exists(mReport) then
+  begin
+    TFile.Delete(mReport);
+  end;
+  mProcess := FHost.NewProcess();
+  FWorker := TThread.CreateAnonymousThread(JobProc(mProcess, ServerRequest(FHost.Server, ARequest), mReport));
   FWorker.FreeOnTerminate := False;
+  FLines := nil;
   FWorker.Start;
+  // Erst jetzt: Scheitert etwas davor, bleibt der alte Zustand. Das Ende meldet der Arbeiter unter derselben Sperre,
+  // also immer danach.
+  FListFile := ARequest.ListFile;
+  FProcess := mProcess;
+  FState := TJobState.Running;
 end;
 
 function TLinterCorpusJob.StateText(const AListFile: string): string;
@@ -321,8 +356,10 @@ end;
 function TLinterCorpusJob.Run(const ARequest: TCorpusJobRequest; out AFailed: Boolean): string;
 var
   mStart: Boolean;
+  mNote: string;
 begin
   AFailed := False;
+  mNote := '';
   mStart := not ARequest.StatusOnly and not ARequest.Cancel;
   if mStart and (TTextLocked.ReadMonitored<TJobState>(FLock, FState) <> TJobState.Running) then
   begin
@@ -343,6 +380,10 @@ begin
     else if mStart and (FState <> TJobState.Running) then
     begin
       StartJob(ARequest);
+    end
+    else if mStart and (ARequest.ListFile <> '') and not SameFileName(ARequest.ListFile, FListFile) then
+    begin
+      mNote := cTexts[TCorpusJobText.NotStarted].Fmt([ARequest.ListFile]) + sLineBreak + sLineBreak;
     end;
   finally
     System.TMonitor.Exit(FLock);
@@ -353,7 +394,7 @@ begin
   end;
   System.TMonitor.Enter(FLock);
   try
-    Result := StateText(ARequest.ListFile);
+    Result := mNote + StateText(ARequest.ListFile);
     AFailed := FState = TJobState.Failed;
   finally
     System.TMonitor.Exit(FLock);

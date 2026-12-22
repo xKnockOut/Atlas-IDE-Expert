@@ -5,7 +5,8 @@
 /// Atlas.Windows.Compiler.Adapters.ProcessRunner. Startet einen Prozess ohne
 /// Shell (Argumente einzeln, kein Quoting nötig), liest stdout und stderr
 /// gemeinsam zeilenweise (UTF-8) und liefert den Exit-Code. Cancel beendet alle
-/// laufenden Prozesse dieses Läufers.</remarks>
+/// laufenden Prozesse dieses Läufers; mit WholeTree führt der Prozess eine
+/// eigene Sitzung (setsid), und mit ihm endet seine ganze Prozessgruppe.</remarks>
 unit Atlas.Linux.Compiler.Adapters.ProcessRunner;
 
 interface
@@ -21,6 +22,10 @@ type
   private
     /// <summary>Laufende Prozesse für Cancel.</summary>
     FProcesses: TCompilerProcessList<TProcess>;
+    /// <summary>Läuft im Kind zwischen fork und exec: eigene Sitzung und damit eigene Prozessgruppe.</summary>
+    procedure LeadOwnGroup(ASender: TObject);
+    /// <summary>Richtet AChild nach ARequest ein und startet ihn ohne stdin.</summary>
+    procedure StartChild(AChild: TProcess; const ARequest: TCompilerRequest);
   public
     /// <summary>Läufer ohne laufende Prozesse, noch nicht abgebrochen.</summary>
     constructor Create;
@@ -35,6 +40,7 @@ type
 implementation
 
 uses
+  BaseUnix,
   Atlas.Linux.Process.ExitCodes;
 
 { TProcessRunner }
@@ -90,8 +96,12 @@ begin
   end;
 end;
 
-/// <summary>Richtet AChild nach ARequest ein und startet ihn ohne stdin.</summary>
-procedure StartChild(AChild: TProcess; const ARequest: TCompilerRequest);
+procedure TProcessRunner.LeadOwnGroup(ASender: TObject);
+begin
+  FpSetsid;
+end;
+
+procedure TProcessRunner.StartChild(AChild: TProcess; const ARequest: TCompilerRequest);
 var
   mArgument: string;
 begin
@@ -105,6 +115,10 @@ begin
     AChild.CurrentDirectory := ARequest.WorkingDir;
   end;
   AChild.Options := [poUsePipes, poStderrToOutPut, poNoConsole];
+  if ARequest.WholeTree then
+  begin
+    AChild.OnForkEvent := LeadOwnGroup;
+  end;
   try
     AChild.Execute;
   except

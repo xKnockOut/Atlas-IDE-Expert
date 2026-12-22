@@ -19,8 +19,8 @@ uses
 type
   TLinuxExitCodes = class
   public
-    /// <summary>Beendet AChild sofort (SIGKILL), ohne ihn abzuholen; den Exit-Code liefert danach WaitFor. Darf aus
-    /// einem anderen Thread kommen.</summary>
+    /// <summary>Beendet AChild sofort (SIGKILL), ohne ihn abzuholen; den Exit-Code liefert danach WaitFor. Führt er
+    /// eine eigene Prozessgruppe (setsid), endet die ganze Gruppe. Darf aus einem anderen Thread kommen.</summary>
     class procedure Kill(AChild: TProcess); static;
     /// <summary>Wartet auf das Ende von AChild und liefert seinen Exit-Code; nach einem Signal 128 + Signalnummer wie
     /// in der Shell. AChild darf nicht schon über WaitOnExit oder Terminate abgeholt sein.</summary>
@@ -45,6 +45,8 @@ const
 
 class procedure TLinuxExitCodes.Kill(AChild: TProcess);
 begin
+  // Negative Nummer = Prozessgruppe. Ohne eigene Gruppe gibt es sie nicht (ESRCH), dann endet nur der Prozess.
+  FpKill(-AChild.ProcessID, SIGKILL);
   FpKill(AChild.ProcessID, SIGKILL);
 end;
 

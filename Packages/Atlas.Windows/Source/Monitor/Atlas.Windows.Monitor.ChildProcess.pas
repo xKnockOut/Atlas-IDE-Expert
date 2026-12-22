@@ -44,76 +44,26 @@ implementation
 uses
   Winapi.Windows,
   Atlas.Text.CommandLine,
-  Atlas.WinBase.Process;
-
-type
-  TJobBasicLimits = record
-    PerProcessUserTimeLimit: Int64;
-    PerJobUserTimeLimit: Int64;
-    LimitFlags: DWORD;
-    MinimumWorkingSetSize: NativeUInt;
-    MaximumWorkingSetSize: NativeUInt;
-    ActiveProcessLimit: DWORD;
-    Affinity: NativeUInt;
-    PriorityClass: DWORD;
-    SchedulingClass: DWORD;
-  end;
-
-  TJobIoCounters = record
-    ReadOperationCount: UInt64;
-    WriteOperationCount: UInt64;
-    OtherOperationCount: UInt64;
-    ReadTransferCount: UInt64;
-    WriteTransferCount: UInt64;
-    OtherTransferCount: UInt64;
-  end;
-
-  TJobExtendedLimits = record
-    Basic: TJobBasicLimits;
-    IoInfo: TJobIoCounters;
-    ProcessMemoryLimit: NativeUInt;
-    JobMemoryLimit: NativeUInt;
-    PeakProcessMemoryUsed: NativeUInt;
-    PeakJobMemoryUsed: NativeUInt;
-  end;
+  Atlas.WinBase.Process,
+  Atlas.WinBase.Process.Job;
 
 const
-  /// <summary>JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE und JobObjectExtendedLimitInformation (selbst deklariert, nicht in
-  /// jeder Fassung von Winapi.Windows gleich typisiert).</summary>
-  cJobKillOnClose = $00002000;
-  cJobExtendedLimitClass = 9;
   cCreateNoWindow = $08000000;
   /// <summary>Exit-Code eines abgebrochenen Laufs.</summary>
   cTerminatedExitCode = 1;
   /// <summary>So lange wartet Terminate, bis Windows den Prozess beendet hat.</summary>
   cTerminateWaitMs = 5000;
 
-function CreateJob(AAttributes: Pointer; AName: PWideChar): THandle; stdcall;
-  external kernel32 name 'CreateJobObjectW';
-function SetJobInformation(AJob: THandle; AClass: Integer; AInfo: Pointer; ALength: DWORD): BOOL; stdcall;
-  external kernel32 name 'SetInformationJobObject';
-function AssignToJob(AJob, AProcess: THandle): BOOL; stdcall;
-  external kernel32 name 'AssignProcessToJobObject';
-
 var
-  /// <summary>Job aller Kindprozesse des Monitors; bleibt bis zum Ende des Prozesses offen, Windows schließt ihn
-  /// dann und beendet die Läufe.</summary>
-  GJob: THandle;
+  /// <summary>Job aller Kindprozesse des Monitors, angelegt mit dem ersten; bleibt bis zum Ende des Monitors offen,
+  /// dann beendet Windows die Läufe.</summary>
+  GJob: TAtlasProcessJob;
 
-/// <summary>Job mit „beim Schließen beenden“; 0, wenn Windows keinen anlegt (dann laufen Kinder ohne Job).</summary>
-function Job: THandle;
-var
-  mLimits: TJobExtendedLimits;
+function Job: TAtlasProcessJob;
 begin
-  if GJob = 0 then
+  if GJob = nil then
   begin
-    GJob := CreateJob(nil, nil);
-    if GJob <> 0 then
-    begin
-      FillChar(mLimits, SizeOf(mLimits), 0);
-      mLimits.Basic.LimitFlags := cJobKillOnClose;
-      SetJobInformation(GJob, cJobExtendedLimitClass, @mLimits, SizeOf(mLimits));
-    end;
+    GJob := TAtlasProcessJob.Create;
   end;
   Result := GJob;
 end;
@@ -212,10 +162,7 @@ begin
     Exit;
   end;
   // Erst im Job, dann laufen lassen: So entkommt auch ein sofort startender Enkelprozess nicht.
-  if Job <> 0 then
-  begin
-    AssignToJob(Job, mInfo.hProcess);
-  end;
+  Job.Assign(mInfo.hProcess);
   ResumeThread(mInfo.hThread);
   CloseHandle(mInfo.hThread);
   FProcess := mInfo.hProcess;
@@ -252,5 +199,10 @@ begin
     CloseProcess;
   end;
 end;
+
+initialization
+
+finalization
+  GJob.Free;
 
 end.

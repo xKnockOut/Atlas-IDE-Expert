@@ -194,6 +194,7 @@ var
   mRequest: TCompilerRequest;
   mOutput: TArray<string>;
 begin
+  mRequest := Default(TCompilerRequest);
   mRequest.Executable := FindProgram(AExecutable);
   mRequest.Arguments := AArguments;
   mRequest.WorkingDir := FWorkingDir;

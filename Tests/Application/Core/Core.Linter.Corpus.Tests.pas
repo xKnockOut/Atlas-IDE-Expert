@@ -35,6 +35,10 @@ type
     /// <summary>Ein Repository wird einmal von github.com geklont, danach wiederverwendet.</summary>
     [Test]
     procedure RepoIsClonedOnce;
+    /// <summary>Bricht der Lauf während git clone ab, holt der nächste die halbe Kopie neu; danach bleibt sie.
+    /// </summary>
+    [Test]
+    procedure UnfinishedCloneIsRepeated;
     /// <summary>Prüfung des Ordners bzw. der Projektdatei; Befunde, Units und Zeit im Ergebnis.</summary>
     [Test]
     procedure RunProjectChecksTarget;
@@ -173,6 +177,35 @@ begin
   Assert.AreEqual(NativeInt(1), NativeInt(Length(FGitCalls)));
   Assert.IsTrue(FGitCalls[0].StartsWith('clone --depth 1'), FGitCalls[0]);
   Assert.IsTrue(FGitCalls[0].Contains('https://github.com/IndySockets/Indy.git'), FGitCalls[0]);
+end;
+
+procedure TLinterCorpusTests.UnfinishedCloneIsRepeated;
+var
+  mProject: TCorpusProject;
+  mHost: TCorpusHost;
+  mHalf: string;
+begin
+  mProject := ListProjects(cList)[1];
+  mHalf := TPath.Combine(TLinterCorpus.RootOf(mProject, FFolder), 'halb.pas');
+  mHost := Host;
+  mHost.Git :=
+    function(const AWorkingDir: string; const AArgs: TArray<string>; out AOutput: string): Boolean
+    begin
+      TDirectory.CreateDirectory(ExtractFileDir(mHalf));
+      TFile.WriteAllText(mHalf, '');
+      raise EAbort.Create('Prozess beendet');
+    end;
+  Assert.WillRaise(
+    procedure
+    begin
+      TLinterCorpus.RunProject(mProject, FFolder, mHost);
+    end, EAbort);
+  Assert.IsTrue(TFile.Exists(mHalf), 'halbe Kopie');
+  Assert.AreEqual('', TLinterCorpus.RunProject(mProject, FFolder, Host).Error);
+  Assert.AreEqual(1, Integer(Length(FGitCalls)), 'neu geholt');
+  Assert.IsFalse(TFile.Exists(mHalf), 'halbe Kopie gelöscht');
+  TLinterCorpus.RunProject(mProject, FFolder, Host);
+  Assert.AreEqual(1, Integer(Length(FGitCalls)), 'fertige Kopie bleibt');
 end;
 
 procedure TLinterCorpusTests.RunProjectChecksTarget;

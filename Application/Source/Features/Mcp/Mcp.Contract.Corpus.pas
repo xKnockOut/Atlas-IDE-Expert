@@ -13,7 +13,8 @@ uses
 type
   /// <summary>Anfrage aus den Argumenten von run_corpus.</summary>
   TMcpCorpusQuery = record
-    /// <summary>Korpusliste (absoluter, geprüfter Pfad); '' bei Stand oder Abbruch ohne Liste.</summary>
+    /// <summary>Korpusliste (absoluter, geprüfter Pfad im Arbeitsordner); '' bei Stand oder Abbruch ohne Liste.
+    /// </summary>
     ListFile: string;
     /// <summary>Ablage eines früheren Laufs zum Vergleich (absoluter, geprüfter Pfad); '' = der letzte Lauf.
     /// </summary>
@@ -22,8 +23,8 @@ type
     StatusOnly: Boolean;
     /// <summary>Den laufenden Korpuslauf abbrechen.</summary>
     Cancel: Boolean;
-    /// <summary>Prüft den Ordner jedes Projekts mit "folder" und löst eine Ausnahme aus, wenn er außerhalb des
-    /// Arbeitsbereichs liegt; nil = alle erlaubt.</summary>
+    /// <summary>Prüft den Ordner jedes Projekts, auch die Kopie eines Repositorys, und löst eine Ausnahme aus, wenn er
+    /// außerhalb des Arbeitsbereichs liegt; nil = alle erlaubt.</summary>
     CheckFolder: TProc<string>;
   end;
 

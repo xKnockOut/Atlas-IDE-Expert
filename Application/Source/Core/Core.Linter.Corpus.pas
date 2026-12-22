@@ -3,8 +3,9 @@
 /// <remarks>
 /// Host-Rolle Core: --run-corpus &lt;korpus.json&gt; [--compare &lt;vorlauf.run.json&gt;] (#3857). Liest die
 /// Korpusliste (TCorpus.ParseList), holt Repositorys einmal mit git von github.com nach .atlas-corpus/&lt;Name&gt;
-/// neben der Liste (danach wiederverwendet; zum Auffrischen den Ordner löschen) und prüft jedes Projekt in einem
-/// eigenen Prozess wie --check --format json. Die Projekte laufen parallel, höchstens "parallel" gleichzeitig und
+/// neben der Liste (danach wiederverwendet; zum Auffrischen den Ordner löschen; eine Kopie, die ein Abbruch
+/// unterbrach, erkennt der nächste Lauf an der Datei &lt;Name&gt;~unfertig und holt sie neu) und prüft jedes
+/// Projekt in einem eigenen Prozess wie --check --format json. Die Projekte laufen parallel, höchstens "parallel" gleichzeitig und
 /// mit der Summe von "memoryMb" unter "memoryBudgetMb" (TCorpusMemoryGate).
 ///
 /// Ablage neben der Liste: &lt;liste&gt;.run.json (TCorpusRuns, nur Zählungen und Fundstellen) und
@@ -41,6 +42,8 @@ type
   public const
     /// <summary>Ordner der Kopien neben der Liste.</summary>
     cCacheFolder = '.atlas-corpus';
+    /// <summary>Endung der Datei neben einer Kopie, solange git sie anlegt; Projektnamen enthalten nie "~".</summary>
+    cUnfinishedExtension = '~unfertig';
     /// <summary>Endung der Ablage statt der Endung der Liste.</summary>
     cRunExtension = '.run.json';
     /// <summary>Bewertungsdatei neben der Liste.</summary>
@@ -68,6 +71,7 @@ uses
   System.IOUtils,
   System.Diagnostics,
   System.DateUtils,
+  Atlas.Text.Files,
   Atlas.Common.Checks.OrderedRun,
   Atlas.Common.Findings.CorpusGate,
   Atlas.Common.Findings.CorpusRatings,
@@ -81,7 +85,7 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  TLinterCorpusText = (MissingFolder, Unreadable, BadPrevious, Progress);
+  TLinterCorpusText = (MissingFolder, Unreadable, BadPrevious, Progress, Leftover);
 
 {$SCOPEDENUMS OFF}
 
@@ -90,7 +94,9 @@ const
     (De: 'Ordner %s fehlt'; En: 'Folder %s is missing'),
     (De: 'Die Korpusliste %s lässt sich nicht lesen'; En: 'The corpus list %s cannot be read'),
     (De: 'Der Vorlauf %s ist keine Ablage eines Korpuslaufs'; En: 'The previous run %s is not a stored corpus run'),
-    (De: '[%d/%d] %s fertig'; En: '[%d/%d] %s done'));
+    (De: '[%d/%d] %s fertig'; En: '[%d/%d] %s done'),
+    (De: 'Die unfertige Kopie %s lässt sich nicht löschen; bitte von Hand löschen';
+    En: 'The unfinished copy %s cannot be deleted; please delete it by hand'));
   /// <summary>Höchstdauer einer Kopie von github.com.</summary>
   cCloneTimeoutMs = 30 * 60 * 1000;
   /// <summary>Höchstdauer der Prüfung eines Projekts.</summary>
@@ -142,29 +148,54 @@ begin
   end;
 end;
 
-/// <summary>Kopie des Repositorys anlegen, wenn ARoot fehlt; False mit dem Grund.</summary>
-function EnsureRoot(const AProject: TCorpusProject; const ARoot: string; const AHost: TCorpusHost;
+/// <summary>Kopiert das Repository nach ARoot; False mit dem Grund. Solange git arbeitet, steht AMark daneben: Endet
+/// der Lauf mittendrin, bleibt die Datei stehen, und der nächste Lauf nimmt die halbe Kopie nicht für fertig.</summary>
+function Clone(const AProject: TCorpusProject; const ARoot, AMark: string; const AHost: TCorpusHost;
   out AError: string): Boolean;
 var
   mCache: string;
 begin
-  AError := '';
-  Result := TDirectory.Exists(ARoot);
-  if Result or (AProject.Repo = '') then
-  begin
-    if not Result then
-    begin
-      AError := cTexts[TLinterCorpusText.MissingFolder].Fmt([ARoot]);
-    end;
-    Exit;
-  end;
   mCache := ExtractFileDir(ARoot);
   TDirectory.CreateDirectory(mCache);
+  TFile.WriteAllText(AMark, '');
   Result := AHost.Git(mCache, ['clone', '--depth', '1', '--quiet', TCorpus.RepoUrl(AProject.Repo),
     AProject.Name], AError);
-  if not Result then
+  if Result then
+  begin
+    TFile.Delete(AMark);
+  end
+  else
   begin
     AError := Format('git clone %s: %s', [TCorpus.RepoUrl(AProject.Repo), Trim(AError)]);
+  end;
+end;
+
+/// <summary>Ordner des Projekts bereitstellen: "folder" muss es geben, ein Repository wird kopiert, wenn ARoot fehlt
+/// oder unfertig ist; False mit dem Grund.</summary>
+function EnsureRoot(const AProject: TCorpusProject; const ARoot: string; const AHost: TCorpusHost;
+  out AError: string): Boolean;
+var
+  mMark: string;
+begin
+  AError := '';
+  mMark := ARoot + TLinterCorpus.cUnfinishedExtension;
+  if (AProject.Repo <> '') and TFile.Exists(mMark) and not TTextFiles.DeleteFolder(ARoot) then
+  begin
+    AError := cTexts[TLinterCorpusText.Leftover].Fmt([ARoot]);
+    Exit(False);
+  end;
+  Result := TDirectory.Exists(ARoot);
+  if Result then
+  begin
+    Exit;
+  end;
+  if AProject.Repo <> '' then
+  begin
+    Result := Clone(AProject, ARoot, mMark, AHost, AError);
+  end
+  else
+  begin
+    AError := cTexts[TLinterCorpusText.MissingFolder].Fmt([ARoot]);
   end;
 end;
 
