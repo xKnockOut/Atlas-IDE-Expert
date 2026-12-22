@@ -21,10 +21,13 @@
 ///     und gelten nur für ihren Halt.
 ///   - Ein freigegebener Aufruf lässt den Prozess laufen: Bis er zurück ist oder
 ///     cCallTimeoutMs vorbei sind, bleibt das Fenster stehen, und Kreuz und
-///     Einklappen gelten auch dann. Dauert er länger, endet er als neuer Halt.
-///   - Wählt der Benutzer einen anderen Thread, bleibt der Baum des bisherigen
-///     stehen; „auswerten“ und „weitere Teile zeigen“ beginnen für den neuen
-///     von vorn, sonst mischten sich die Werte zweier Threads.
+///     Einklappen gelten auch dann; nach dem Kreuz läuft der Aufruf ungesehen
+///     aus. Dauert er länger oder hält er selbst an (Exception, Haltepunkt),
+///     ist das ein neuer Halt.
+///   - Wählt der Benutzer einen anderen Thread, bleibt der fertige Baum des
+///     bisherigen stehen. Fehlen noch Werte oder klickt er auf „auswerten“ oder
+///     „weitere Teile zeigen“, beginnt Atlas für den neuen von vorn, sonst
+///     mischten sich die Werte zweier Threads.
 /// Solange der Baum besteht, trifft Covers für seine Zeilen zu; dort zeigt die Vorhersage keinen Hinweis. Ohne
 /// debug.conditionBreakdown ist nichts angemeldet. Nur im Hauptthread verwenden.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdown;
@@ -43,6 +46,20 @@ uses
 type
   /// <summary>Zerlegt die Bedingung am Halt und zeigt sie unter ihr.</summary>
   TAtlasIdeDebugConditionBreakdown = class(TAtlasIdeDebugStopView)
+  private type
+    /// <summary>Ort des Halts und sein Quelltext.</summary>
+    TPlace = record
+      /// <summary>Datei des obersten Rahmens.</summary>
+      FileName: string;
+      /// <summary>Zeile des Halts (ab 0).</summary>
+      Line: Integer;
+      /// <summary>Thread, für den der Baum gilt (Kennung des Betriebssystems).</summary>
+      ThreadId: LongWord;
+      /// <summary>Text der Datei beim Halt.</summary>
+      Text: string;
+      /// <summary>Seine Zeilen.</summary>
+      Lines: TArray<string>;
+    end;
   private class var
     FInstance: TAtlasIdeDebugConditionBreakdown;
     /// <summary>Eingeklappt? Gilt, bis die IDE endet.</summary>
@@ -57,13 +74,7 @@ type
     /// <summary>Freigegebene Aufrufe; sie dürfen länger dauern.</summary>
     FCalls: TAtlasIdeDebugValueRequest;
     FPopup: TAtlasConditionPopup;
-    FFileName: string;
-    /// <summary>Zeile des Halts (ab 0).</summary>
-    FLine: Integer;
-    /// <summary>Thread, für den der Baum gilt (Kennung des Betriebssystems).</summary>
-    FThreadId: LongWord;
-    FText: string;
-    FLines: TArray<string>;
+    FPlace: TPlace;
     /// <summary>Beginn der Auswertung (TAtlasTicks).</summary>
     FSince: UInt64;
     /// <summary>Hat sich der Baum geändert, seit das Fenster ihn zuletzt bekam?</summary>
@@ -72,8 +83,16 @@ type
     FEvaluating: Boolean;
     /// <summary>Legt den Teil an; ASession liefert die Sitzung, ARun schickt Befehle an den Server.</summary>
     constructor Create(const ASession: TAtlasWhyHereSessionFunc; const ARun: TAtlasWhyHereRunner);
-    /// <summary>Verwirft Fenster, Anfragen und Auswertungen.</summary>
+    /// <summary>Verwirft Fenster, Anfragen und Auswertungen, auch einen laufenden Aufruf.</summary>
     procedure Drop;
+    /// <summary>Verwirft Fenster, Anfragen und Auswertungen, lässt einen laufenden Aufruf aber zu Ende kommen.
+    /// </summary>
+    procedure Discard;
+    /// <summary>Schließt den Baum auf Wunsch des Benutzers bis zum nächsten Halt.</summary>
+    procedure CloseTree;
+    /// <summary>Gilt der Baum noch, für diesen Halt und für jeden offenen Wert auch für diesen Thread? Sonst verwirft
+    /// Atlas ihn bzw. beginnt für den anderen Thread von vorn.</summary>
+    function TreeHolds: Boolean;
     /// <summary>Antwort AAnswer auf die Anfrage ARequest.</summary>
     procedure Accept(ARequest: Integer; const AAnswer: string);
     /// <summary>Wertet den Teil ARef aus; False, wenn die Zeitscheibe damit endet.</summary>
@@ -191,24 +210,40 @@ begin
 end;
 
 procedure TAtlasIdeDebugConditionBreakdown.Drop;
+begin
+  FCalls.Cancel;
+  Discard;
+end;
+
+procedure TAtlasIdeDebugConditionBreakdown.Discard;
 var
   mHad: Boolean;
 begin
   mHad := FBreakdown.Active;
   FTimer.Enabled := False;
   FValues.Cancel;
-  FCalls.Cancel;
   // Antworten noch laufender Anfragen, Werte und eingereihte Klicks verwerfen.
   TAtlasDebugStopProgressSlot.Get.StopDiscard(FProgress);
   FPopup.Close;
   FBreakdown.Clear;
   FChanged := False;
-  FText := '';
-  FLines := nil;
+  FPlace.Text := '';
+  FPlace.Lines := nil;
   if mHad then
   begin
     // Die Vorhersage zeigt ihren Hinweis wieder.
     TAtlasDebugLineEnd.Invalidate;
+  end;
+end;
+
+procedure TAtlasIdeDebugConditionBreakdown.CloseTree;
+begin
+  Discard;
+  if FCalls.Busy then
+  begin
+    // Bräche Atlas den Aufruf ab, zählte sein Ende als neuer Halt, und das Fenster käme zurück. Der Takt wacht über
+    // die Frist.
+    BeginEvaluate(cTickMs);
   end;
 end;
 
@@ -270,13 +305,13 @@ begin
     TAtlasStopLocation.GiveUp:
       Exit(False);
   end;
-  FThreadId := mThread.GetOSThreadID;
-  FFileName := mBuffer.FileName;
-  FLine := mFrames[0].Line - 1;
-  FText := TAtlasEditorBuffer.Text(mBuffer);
-  FLines := FText.Split([#13#10, #10]);
+  FPlace.ThreadId := mThread.GetOSThreadID;
+  FPlace.FileName := mBuffer.FileName;
+  FPlace.Line := mFrames[0].Line - 1;
+  FPlace.Text := TAtlasEditorBuffer.Text(mBuffer);
+  FPlace.Lines := FPlace.Text.Split([#13#10, #10]);
   // Seit dem Start geändert: Die Zeile nennt vielleicht eine andere Bedingung als das laufende Programm.
-  Result := FBuilt.Unchanged(FFileName, FText, mBuffer.IsModified);
+  Result := FBuilt.Unchanged(FPlace.FileName, FPlace.Text, mBuffer.IsModified);
   if not Result then
   begin
     FProgress.Phase := TAtlasStopPhase.Idle;
@@ -313,10 +348,10 @@ begin
     Exit;
   end;
   // Im Hauptthread: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
-  mSession.Sync(FFileName, FText);
+  mSession.Sync(FPlace.FileName, FPlace.Text);
   mRequest := TAtlasDebugStopProgressSlot.Get.StopNextRequest(FProgress);
   if not FRun(cAtlasConditionBreakdownCommand, TAtlasDebugConditionSlot.Get.Arguments(
-    TLspSession.PathToUri(FFileName), FLine), cRequestTimeoutMs, AnswerTo(mRequest)) then
+    TLspSession.PathToUri(FPlace.FileName), FPlace.Line), cRequestTimeoutMs, AnswerTo(mRequest)) then
   begin
     FProgress.Phase := TAtlasStopPhase.Idle;
   end;
@@ -333,16 +368,16 @@ begin
   end;
   FProgress.Phase := TAtlasStopPhase.Idle;
   if not TAtlasDebugConditionSlot.Get.ReadAnswer(AAnswer, mCondition) or (mCondition.Line < 0) or
-    (mCondition.EndLine > High(FLines)) then
+    (mCondition.EndLine > High(FPlace.Lines)) then
   begin
     Exit;
   end;
-  FBreakdown.Start(FFileName, mCondition, TAtlasIdeDebugUnavailable.Patterns);
+  FBreakdown.Start(FPlace.FileName, mCondition, TAtlasIdeDebugUnavailable.Patterns);
   if not FBreakdown.Active then
   begin
     Exit;
   end;
-  FPopup.Follow(FFileName, mCondition, FLines);
+  FPopup.Follow(FPlace.FileName, mCondition, FPlace.Lines);
   FChanged := True;
   FSince := TAtlasTicks.Now;
   BeginEvaluate(cTickMs);
@@ -354,8 +389,12 @@ end;
 procedure TAtlasIdeDebugConditionBreakdown.ValueArrived(const ARef: TAtlasConditionRef; const AText: string;
   AOk: Boolean);
 begin
-  FBreakdown.Put(ARef, AText, AOk);
-  FChanged := True;
+  // Während des Aufrufs geschlossen: Den Wert will niemand mehr.
+  if FBreakdown.Active then
+  begin
+    FBreakdown.Put(ARef, AText, AOk);
+    FChanged := True;
+  end;
 end;
 
 function TAtlasIdeDebugConditionBreakdown.EvaluateOne(const ARef: TAtlasConditionRef): Boolean;
@@ -372,7 +411,7 @@ begin
   end;
   FEvaluating := True;
   try
-    mState := mValues.Evaluate(mRef.Expression, FFileName, FLine + 1, mRef.SideEffects,
+    mState := mValues.Evaluate(mRef.Expression, FPlace.FileName, FPlace.Line + 1, mRef.SideEffects,
       procedure(const AText: string; AOk: Boolean)
       begin
         if FInstance <> nil then
@@ -391,26 +430,41 @@ begin
   Result := mState = TAtlasDebugRequestState.Done;
 end;
 
+function TAtlasIdeDebugConditionBreakdown.TreeHolds: Boolean;
+var
+  mCalling: Boolean;
+  mRef: TAtlasConditionRef;
+begin
+  // Für einen Aufruf lässt der Debugger den Prozess laufen: Solange zählt nur, ob es noch derselbe Halt ist. Eine
+  // Auswertung ohne Aufruf hält ihn nicht auf; läuft er trotzdem, hat der Benutzer fortgesetzt.
+  mCalling := FCalls.Busy;
+  Result := TAtlasDebugStopProgressSlot.Get.StopStillAt(FProgress, TAtlasIdeDebugSession.StopCount,
+    mCalling or (TAtlasIdeDebugSession.StoppedThread <> nil));
+  if not Result then
+  begin
+    Drop;
+  end
+  else if not mCalling and not FValues.Busy and FBreakdown.NextPending(mRef) and
+    (TAtlasIdeDebugSession.StoppedThread.GetOSThreadID <> FPlace.ThreadId) then
+  begin
+    // Der Benutzer hat den Thread gewechselt: Dessen Werte gehören nicht in diesen Baum.
+    SessionStopped;
+    Result := False;
+  end;
+end;
+
 procedure TAtlasIdeDebugConditionBreakdown.EvaluateSlice;
 var
   mStartedAt: UInt64;
   mRef: TAtlasConditionRef;
-  mBusy, mGoOn, mPending: Boolean;
+  mGoOn, mPending: Boolean;
 begin
   // Eine Auswertung darf Nachrichten abarbeiten lassen: Der Takt wertet dann nicht dazwischen aus.
-  if FEvaluating then
+  if FEvaluating or not TreeHolds then
   begin
     Exit;
   end;
-  mBusy := FValues.Busy or FCalls.Busy;
-  // Für einen Aufruf lässt der Debugger den Prozess laufen: Solange zählt nur, ob es noch derselbe Halt ist.
-  if not TAtlasDebugStopProgressSlot.Get.StopStillAt(FProgress, TAtlasIdeDebugSession.StopCount,
-    mBusy or (TAtlasIdeDebugSession.StoppedThread <> nil)) then
-  begin
-    Drop;
-    Exit;
-  end;
-  mGoOn := not mBusy;
+  mGoOn := not FValues.Busy and not FCalls.Busy;
   mStartedAt := TAtlasTicks.Now;
   while mGoOn and (FProgress.Phase = TAtlasStopPhase.Evaluate) and (TAtlasTicks.Since(mStartedAt) < cSliceMs) and
     FBreakdown.NextPending(mRef) do
@@ -421,7 +475,7 @@ begin
   begin
     Exit;
   end;
-  mPending := FBreakdown.NextPending(mRef);
+  mPending := FBreakdown.NextPending(mRef) or FCalls.Busy;
   if not mPending then
   begin
     FTimer.Enabled := False;
@@ -477,7 +531,7 @@ begin
         Present;
       end;
     TAtlasConditionAction.Close:
-      Drop;
+      CloseTree;
     TAtlasConditionAction.Open, TAtlasConditionAction.Evaluate, TAtlasConditionAction.ShowAll:
       if StillAtStop then
       begin
@@ -495,12 +549,6 @@ begin
     begin
       TAtlasIdeDebugEvaluate.ShowWindow(ARow.Expression);
     end;
-    Exit;
-  end;
-  if TAtlasIdeDebugSession.StoppedThread.GetOSThreadID <> FThreadId then
-  begin
-    // Der Benutzer hat den Thread gewechselt: Dessen Werte gehören nicht in diesen Baum.
-    SessionStopped;
     Exit;
   end;
   if AAction = TAtlasConditionAction.Evaluate then

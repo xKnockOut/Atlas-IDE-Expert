@@ -1111,7 +1111,7 @@ Which part of the condition is false?
 
 - When the program stops on `if`, `while`, `until`, `case` or `Assert`, a small window below the condition shows the result and one line per part: the part, its result and, for comparisons, the values of the sides (`mItem.Count > 0`, `False`, `mItem.Count = 0`). For `case` and for a single comparison the header line is enough, for a plain value (`if mDone then`) no window appears
 - Parts that the program skips because of short-circuit evaluation are gray and read “not needed”; with `{$B+}` every part runs
-- On its own, Atlas evaluates only what is certain to have no side effect. Calls and getters read “Call, not evaluated”; a click on “evaluate” runs exactly this part, without asking. Atlas does not wait for a call that runs longer than 2 seconds: the window disappears, and the end of the call counts as a new stop
+- On its own, Atlas evaluates only what is certain to have no side effect. Calls and getters read “Call, not evaluated”; a click on “evaluate” runs exactly this part, without asking. Atlas does not wait for a call that runs longer than 2 seconds: the window disappears, and the end of the call counts as a new stop. If the call itself stops (exception, breakpoint inside it), that is a new stop as well
 - A click on the text of a line opens the expression in “Atlas: Evaluate” if that window is on. From 13 lines on, “Show … more parts” shows the rest
 - The header line collapses and expands the tree (kept until the IDE closes), ✕ closes it until the next stop. The window never takes the focus, scrolls with the source and disappears with the next step
 - While the tree is there, “Predict upcoming conditions” shows no hint on this line
