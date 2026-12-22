@@ -479,6 +479,7 @@ Atlas.VersionControl.Repository.Internals.SvnExternals.Tests
 Atlas.VersionControl.Repository.Internals.SvnLayout.Tests
 Atlas.VersionControl.Repository.Internals.SvnParser.Tests
 Atlas.VersionControl.Repository.Pull.Tests
+Atlas.VersionControl.Repository.Merge.Tests
 Atlas.VersionControl.Repository.Contract.Tests
 Atlas.VersionControl.Repository.Contract.Comparison.Tests
 Atlas.VersionControl.Repository.Null.Tests
@@ -1932,6 +1933,7 @@ Atlas.IDE.Designer.Forms.DuplicateRow.Tests
 Atlas.IDE.Designer.Forms.Magnifier.Tests
 Atlas.IDE.Designer.Forms.SelectionSets.Tests
 Atlas.IDE.Tracker.Issues.IssueWork.Tests
+Atlas.IDE.Tracker.Issues.MergeRisksLink.Tests
 Atlas.VersionControl.GitDir.Files.Tests
 Atlas.VersionControl.GitDir.CommitPrefix.Tests
 Atlas.VersionControl.GitDir.CurrentIssue.Tests
@@ -2129,6 +2131,10 @@ Atlas.IDE.VersionControl.Branching.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.Branching.Hosting.Captions.Tests
 Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.WorkingCopies.Hosting.Cells.Tests
+Atlas.IDE.VersionControl.MergeRisks.Hosting.Texts.Tests
+Atlas.IDE.VersionControl.MergeRisks.Hosting.Captions.Tests
+Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow.Tests
+Atlas.IDE.VersionControl.MergeRisks.Plan.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Captions.Tests
 Atlas.IDE.VersionControl.Repository.Texts.Tests

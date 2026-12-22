@@ -64,6 +64,14 @@ contains
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Dialog in 'Source\WorkingCopies\Hosting\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Dialog.pas',
   Atlas.IDE.VersionControl.Branching.Hosting.Flow in 'Source\Branching\Hosting\Atlas.IDE.VersionControl.Branching.Hosting.Flow.pas',
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow in 'Source\WorkingCopies\Hosting\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow.pas',
+  Atlas.IDE.VersionControl.MergeRisks.Contract in 'Source\MergeRisks\Atlas.IDE.VersionControl.MergeRisks.Contract.pas',
+  Atlas.IDE.VersionControl.MergeRisks.Plan in 'Source\MergeRisks\Atlas.IDE.VersionControl.MergeRisks.Plan.pas',
+  Atlas.IDE.VersionControl.MergeRisks.Providers.Plan in 'Source\MergeRisks\Atlas.IDE.VersionControl.MergeRisks.Providers.Plan.pas',
+  Atlas.IDE.VersionControl.MergeRisks.Hosting.Texts in 'Source\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.Texts.pas',
+  Atlas.IDE.VersionControl.MergeRisks.Hosting.Captions in 'Source\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.Captions.pas',
+  Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow in 'Source\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow.pas',
+  Atlas.IDE.VersionControl.MergeRisks.Hosting.BarView in 'Source\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.BarView.pas',
+  Atlas.IDE.VersionControl.MergeRisks.Hosting.Bar in 'Source\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.Bar.pas',
   Atlas.IDE.VersionControl.Shell.SettingsPart in 'Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsPart.pas',
   Atlas.IDE.VersionControl.Shell.SettingsKind in 'Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsKind.pas',
   Atlas.IDE.VersionControl.Shell.SettingsTools in 'Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsTools.pas',
@@ -82,6 +90,7 @@ contains
   Atlas.IDE.VersionControl.Shell.Commands in 'Source\Shell\Atlas.IDE.VersionControl.Shell.Commands.pas',
   Atlas.IDE.VersionControl.Adapters.Module in 'Source\Adapters\Atlas.IDE.VersionControl.Adapters.Module.pas',
   Atlas.IDE.VersionControl.Shell.Service in 'Source\Shell\Atlas.IDE.VersionControl.Shell.Service.pas',
+  Atlas.IDE.VersionControl.Shell.MergeRisks in 'Source\Shell\Atlas.IDE.VersionControl.Shell.MergeRisks.pas',
   Atlas.IDE.VersionControl.Shell.Dialogs in 'Source\Shell\Atlas.IDE.VersionControl.Shell.Dialogs.pas',
   Atlas.IDE.VersionControl.Shell.Composition in 'Source\Shell\Atlas.IDE.VersionControl.Shell.Composition.pas';
 

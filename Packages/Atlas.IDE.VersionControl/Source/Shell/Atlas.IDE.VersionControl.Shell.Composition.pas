@@ -10,6 +10,8 @@
 ///   IAtlasVcsDialogs (Atlas.IDE.Base.Foundation.VersionControl) bei
 ///   TAtlasIdeVcs (Base) ein, Stop nimmt beides zurück und hält den
 ///   Hintergrundlauf an (Regel 3);
+/// - IAtlasMergeRisks (Atlas.IDE.Base.Foundation.MergeRisks, #3637): Der
+///   Tracker meldet darüber das Ende eines Issues;
 /// - den Abschnitt mit dem Modulschalter vcs.enabled im Optionsdialog.
 /// Serverbefehle (Index neu aufbauen nach einem Branch mit geänderten
 /// Externals, #1291) laufen über TAtlasIdeHost, die Antwort nur bei offenem Scope.
@@ -30,6 +32,7 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Foundation.VersionControl,
+  Atlas.IDE.Base.Foundation.MergeRisks,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.VersionControl.Shell.Commands,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
@@ -40,10 +43,13 @@ uses
   Atlas.IDE.VersionControl.Branching.Contract,
   Atlas.IDE.VersionControl.Branching.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
+  Atlas.IDE.VersionControl.MergeRisks.Contract,
+  Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow,
   Atlas.Plugin.Setup.Checklist,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
   Atlas.IDE.VersionControl.Shell.SettingsHooks,
   Atlas.IDE.VersionControl.Shell.Service,
+  Atlas.IDE.VersionControl.Shell.MergeRisks,
   Atlas.IDE.VersionControl.Shell.Dialogs,
   Atlas.IDE.VersionControl.Adapters.Module,
   Atlas.IDE.Base.Foundation.SettingsSections,
@@ -87,6 +93,7 @@ begin
   mVcs := TAtlasVcsServiceAdapter.Create;
   TAtlasIdeBranching.Services := TAtlasVcsFeatureServices.Branching(mVcs, RebuildIndex());
   TAtlasIdeWorkingCopies.Services := TAtlasVcsFeatureServices.WorkingCopies(mVcs);
+  TAtlasIdeMergeRisks.Services := TAtlasVcsFeatureServices.MergeRisks(mVcs);
   TAtlasIdeVcs.Bind(mVcs, TAtlasVcsDialogsAdapter.Create);
   // Änderungsmarken und Zeilenhistorie (#507, #1905): mit den Haken, die der Tracker schon abgelegt hat.
   TAtlasIdeLineChanges.Install(TAtlasVcsFeatureServices.LineChanges(mVcs, TAtlasIdeHost.Messages()));
@@ -102,6 +109,7 @@ begin
   TAtlasLineChangeMarks.Bind(nil);
   TAtlasIdeLineChanges.Uninstall;
   TAtlasIdeVcs.Unbind;
+  TAtlasIdeMergeRisks.Services := Default(TAtlasMergeRisksServices);
   TAtlasIdeWorkingCopies.Services := Default(TAtlasVcsWorkingCopiesServices);
   TAtlasIdeBranching.Services := Default(TAtlasVcsBranchingServices);
   TAtlasIdeVcsCore.Stop;
@@ -167,7 +175,9 @@ begin
   // Vertrag in der Registry (#1903): Beiträge anderer Module zum Optionsdialog (Branches zu Issues des Trackers)
   // finden darüber ihren Gastgeber. Genutzt wird der Dienst weiter über TAtlasIdeVcs, sobald der Teil läuft.
   GScope.Provide(IAtlasVcsService, TAtlasVcsServiceAdapter.Create as IAtlasVcsService);
-  // Befehle „Branch anlegen …“ und „Arbeitskopien“ (#1905).
+  // Merge-Risiken (#3637): Der Tracker meldet das Ende eines Issues.
+  GScope.Provide(IAtlasMergeRisks, TAtlasMergeRisksAdapter.Create as IAtlasMergeRisks);
+  // Befehle „Branch anlegen …“, „Arbeitskopien“ (#1905) und Merge-Risiken (#3637).
   GScope.Provide(IAtlasCommandSource, TAtlasVcsCommands.Create as IAtlasCommandSource);
   // Modulschalter im Optionsdialog ab der Anmeldung, damit sich das Modul auch ausgeschaltet einstellen lässt.
   GScope.Provide(IAtlasSettingsSectionProvider, TAtlasIdeVcsSettings.Create as IAtlasSettingsSectionProvider);

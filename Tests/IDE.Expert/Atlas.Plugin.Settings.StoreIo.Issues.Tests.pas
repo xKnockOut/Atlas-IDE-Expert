@@ -314,6 +314,21 @@ begin
   mLoaded.Load(AStore);
   Assert.AreEqual('with', mLoaded.VcsExternalsUpdate);
 end;
+/// <summary>#3637: vcs.mergeRisks in der Registry, Vorgabe an.</summary>
+procedure VcsMergeRisksOption(const ARegistry, AStore: IAtlasSettingsStore; ARouted: TAtlasRoutedSettingsStore);
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.VcsMergeRisks);
+  mSettings.VcsMergeRisks := False;
+  mSettings.Save(AStore);
+  Assert.AreEqual(0, ARegistry.ReadInteger('VcsMergeRisks', 1));
+  Assert.IsFalse(ARouted.Text.Contains('mergeRisks'), 'nicht in settings.json');
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(AStore);
+  Assert.IsFalse(mLoaded.VcsMergeRisks);
+end;
 procedure TAtlasIssueSettingsTests.VcsSettingsGoToGlobalFile;
 var
   mRegistry, mStore: IAtlasSettingsStore;
@@ -327,6 +342,7 @@ begin
   VcsBranchSvnOptions(mRegistry, mStore, mRouted);
   VcsExternalsBranchOptions(mRegistry, mStore, mRouted);
   VcsExternalsShowOptions(mRegistry, mStore, mRouted);
+  VcsMergeRisksOption(mRegistry, mStore, mRouted);
 end;
 /// <summary>Meine Issues (#765): Vorgaben für Meldungen, Anhängen und die Namen des Beginnens.</summary>
 procedure AssertIssuesNotifyDefaults(const ASettings: TAtlasPluginSettings);

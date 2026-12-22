@@ -19,7 +19,8 @@
 ///   ohne Frage auf (always); Abbrechen bricht das Beginnen ab. Aufgenommen
 ///   wird mit dem Nachführen; danach laden Board und Sprint-Kachel neu.
 /// - „Beenden“: mit issues.syncState der Dialog „ATL-123 beenden“, sonst die
-///   Rückfrage; danach die Zeiterfassung (#1267).
+///   Rückfrage; danach die Zeiterfassung (#1267) und die Prüfung der
+///   Merge-Risiken in der Versionsverwaltung (#3637, vcs.mergeRisks).
 /// - „Weiterarbeiten“ an einem wieder geöffneten Issue (#2127): wie
 ///   „Beginnen“, aber auf dem gemerkten Branch statt nach Muster, ohne Warnung
 ///   und ohne den Tracker nachzuführen (der Zustand kam von dort); fehlt der
@@ -178,6 +179,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Vcs,
   Atlas.IDE.Tracker.Issues.IssueWorkLink,
+  Atlas.IDE.Tracker.Issues.MergeRisksLink,
   Atlas.IDE.Tracker.Issues.SprintTile,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.WorkingCopies,
@@ -1005,6 +1007,11 @@ begin
   FStatus.Update;
   FServices.ActiveChanged;
   FContext.Changed;
+  // Merge-Risiken (#3637): Die Arbeit soll in den Hauptbranch; Verworfenes nicht.
+  if not AAbandoned then
+  begin
+    TAtlasTrackerMergeRisksLink.IssueEnded(AProject);
+  end;
 end;
 
 procedure TAtlasIdeIssueStart.EndWithTracker(const AProject, ABranch, AKey: string;

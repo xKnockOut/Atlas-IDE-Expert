@@ -223,6 +223,20 @@ Mit `local`, `later`, `carry` und ohne worktree bleibt alles wie bisher.
 
 Einstellungen: `vcs.externals.show`, `vcs.externals.update` (mit, ohne, fragen)
 
+### Merge-Risiken vor dem Zusammenführen (#3637)
+
+- **Hauptbranch zusammenführen** und **Merge-Risiken prüfen** in der Befehlspalette (nur Git, Git ab 2.38)
+- prüft im Hintergrund wie [`AtlasServer --merge-risks`](Kommandozeile.md), was erst nach dem Zusammenführen nicht mehr passt: geänderte Signaturen, entfernte oder umbenannte Namen, Textkonflikte
+- ohne Risiko führt „Hauptbranch zusammenführen“ gleich zusammen
+- mit Risiko erscheint über dem Code-Editor eine Leiste „Nach dem Zusammenführen mit <Hauptbranch> passen n Stellen nicht mehr“ mit
+  - *Anzeigen*: Stellen und Textkonflikte im Ergebnisfenster, je Stelle mit dem Commit der Gegenseite
+  - *Trotzdem zusammenführen*
+  - *✕*: schließen, ohne zusammenzuführen
+- Nach dem Beenden eines Issues prüft Atlas von selbst (ohne Abruf vom Server); passt alles, steht nur eine Zeile in der Meldungsansicht.
+- Zusammengeführt wird nur ohne geänderte und ungespeicherte Dateien. Lehnt Git ab, nimmt Atlas den Versuch zurück; die Arbeitskopie ist dann wie vorher.
+
+Einstellung: `vcs.mergeRisks` (Vorgabe an). Aus: keine Leiste, und „Hauptbranch zusammenführen“ führt ohne Prüfung zusammen.
+
 ### Branch-Übersicht und Aufräumen (#2586, Grundlage)
 
 Grundlage für das Fenster „Branches“; das Fenster selbst folgt. Was bereits feststeht:

@@ -44,8 +44,6 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Tools,
   Atlas.VersionControl.Repository.ToolCheck,
-  Atlas.VersionControl.Repository.ServerCheck,
-  Atlas.VersionControl.Repository.ServerAccess,
   System.Generics.Collections,
   Vcl.Forms,
   Vcl.ComCtrls,
@@ -190,6 +188,9 @@ begin
   Assert.AreSame(APage.NodeSheet('vcs.externals'), SheetOf(CheckOf(APage, 'VcsExternalsShow')));
   Assert.IsTrue(CheckOf(APage, 'VcsExternalsShow').Checked);
   Assert.AreEqual(0, GSection.Branch.VcsExternalsUpdate.Choice, 'with');
+  // #3637: Merge-Risiken in der Gruppe „Git“ der Branches.
+  Assert.AreSame(APage.NodeSheet('vcs.branches'), SheetOf(CheckOf(APage, 'VcsMergeRisks')));
+  Assert.IsTrue(CheckOf(APage, 'VcsMergeRisks').Checked);
 end;
 /// <summary>Pfad ändern prüft nur die Datei; „Prüfen“ fragt im Hintergrund und sperrt den Knopf bis zum
 /// Ergebnis.</summary>
@@ -267,6 +268,7 @@ begin
   GSection.Branch.VcsExternalsSuggest.Choice := 2;
   CheckOf(APage, 'VcsExternalsShow').Checked := False;
   GSection.Branch.VcsExternalsUpdate.Choice := 1;
+  CheckOf(APage, 'VcsMergeRisks').Checked := False;
 end;
 /// <summary>Speichern; eine ungültige Regelzeile lässt die bisherigen Regeln stehen.</summary>
 procedure AssertVcsPageSaved(APage: TAtlasSettingsPage; var ASaved: TAtlasPluginSettings);
@@ -286,6 +288,7 @@ begin
   Assert.AreEqual(2, GSection.Branch.VcsExternalsOnBranch.Choice);
   APage.SaveTo(ASaved);
   Assert.IsFalse(ASaved.VcsBranchConfirm);
+  Assert.IsFalse(ASaved.VcsMergeRisks);
   Assert.AreEqual('^/branches/{kennung}', ASaved.VcsBranchSvnLocation);
   Assert.AreEqual('workingCopy', ASaved.VcsBranchSvnSource);
   Assert.AreEqual('checkout', ASaved.VcsBranchSvnAfter);

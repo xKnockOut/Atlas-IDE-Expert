@@ -260,6 +260,7 @@ contains
   Atlas.IDE.Tracker.Issues.IdeReview in 'Source\Issues\Atlas.IDE.Tracker.Issues.IdeReview.pas',
   Atlas.IDE.Tracker.Adapters.Review in 'Source\Adapters\Atlas.IDE.Tracker.Adapters.Review.pas',
   Atlas.IDE.Tracker.Issues.IssueWorkLink in 'Source\Issues\Atlas.IDE.Tracker.Issues.IssueWorkLink.pas',
+  Atlas.IDE.Tracker.Issues.MergeRisksLink in 'Source\Issues\Atlas.IDE.Tracker.Issues.MergeRisksLink.pas',
   Atlas.IDE.Tracker.Issues.IdeAttach in 'Source\Issues\Atlas.IDE.Tracker.Issues.IdeAttach.pas',
   Atlas.IDE.Tracker.Issues.Hosting.Attach.Sources in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.Attach.Sources.pas',
   Atlas.IDE.Tracker.Issues.Hosting.DesignerImage in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.DesignerImage.pas',

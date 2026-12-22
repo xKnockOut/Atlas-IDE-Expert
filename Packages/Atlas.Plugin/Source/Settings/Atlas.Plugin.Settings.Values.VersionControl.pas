@@ -87,6 +87,10 @@ type
     /// <summary>Ordner für den worktree mit {repo}, {name}, {kennung}, relativ zur Wurzel der Arbeitskopie
     /// (#1289, vcs.branch.git.worktreeFolder).</summary>
     VcsBranchGitWorktreeFolder: string;
+    /// <summary>Git: Fehler suchen, die erst beim Zusammenführen mit dem Hauptbranch entstehen (#3637,
+    /// vcs.mergeRisks): vor „Hauptbranch zusammenführen“ und nach dem Beenden eines Issues; aus = zusammenführen
+    /// ohne Prüfung. Persönlich (Registry).</summary>
+    VcsMergeRisks: Boolean;
     /// <summary>Vorgaben.</summary>
     class function Defaults: TAtlasPluginVcsSettings; static;
     /// <summary>Werte in ihre Grenzen bringen.</summary>
@@ -127,6 +131,7 @@ begin
   Result.VcsBranchGitUncommitted := 'carry';
   Result.VcsBranchGitWorktree := False;
   Result.VcsBranchGitWorktreeFolder := cDefaultVcsWorktreeFolder;
+  Result.VcsMergeRisks := True;
 end;
 
 procedure TAtlasPluginVcsSettings.Normalize;
@@ -204,6 +209,7 @@ begin
   AIo.Text('VcsBranchGitUncommitted', VcsBranchGitUncommitted);
   AIo.Flag('VcsBranchGitWorktree', VcsBranchGitWorktree);
   AIo.Text('VcsBranchGitWorktreeFolder', VcsBranchGitWorktreeFolder);
+  AIo.Flag('VcsMergeRisks', VcsMergeRisks);
 end;
 
 end.

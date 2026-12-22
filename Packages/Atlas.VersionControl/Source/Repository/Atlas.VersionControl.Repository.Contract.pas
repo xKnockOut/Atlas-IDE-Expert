@@ -971,6 +971,50 @@ type
   /// <summary>Fortschritt: Schritt AIndex (ab 0) von ACount beginnt (aus dem Hintergrund-Thread).</summary>
   TAtlasVcsBranchProgress = reference to procedure(AIndex, ACount: Integer; const AStep: TAtlasVcsBranchStep);
 
+{$SCOPEDENUMS ON}
+  /// <summary>Lässt sich der Hauptbranch in einen Branch zusammenführen (#3637)? Ready: ja. NoWorkingCopy: kein Git.
+  /// Detached: HEAD zeigt auf keinen Branch. NoMainBranch: keinen der Kandidaten gibt es. OnMainBranch: der Branch
+  /// ist selbst der Hauptbranch. Failed: Abfrage gescheitert (Reason).</summary>
+  TAtlasVcsMergeState = (Ready, NoWorkingCopy, Detached, NoMainBranch, OnMainBranch, Failed);
+
+  /// <summary>Ergebnis des Zusammenführens (#3637). Merged: neuer Stand. UpToDate: der Hauptbranch war schon
+  /// enthalten. LocalChanges: geänderte Dateien oder ein offener Merge, nichts getan. Moved: Branch oder
+  /// Hauptbranch stehen seit der Prüfung woanders, nichts getan. Rejected: Git hat abgelehnt (Konflikt, Hook,
+  /// unversionierte Datei im Weg), die Arbeitskopie ist wie vorher. Unfinished: der abgebrochene Merge ließ sich
+  /// nicht zurücknehmen. Failed: Stand nicht lesbar, nichts getan.</summary>
+  TAtlasVcsMergeOutcome = (Merged, UpToDate, LocalChanges, Moved, Rejected, Unfinished, Failed);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Was zusammengeführt wird und auf welchem Stand (#3637), aus TAtlasVcsMerge.TargetOf.</summary>
+  TAtlasVcsMergeTarget = record
+    /// <summary>Lässt sich zusammenführen?</summary>
+    State: TAtlasVcsMergeState;
+    /// <summary>Bei Failed: Ergebnis des gescheiterten Aufrufs; sonst Ok.</summary>
+    Reason: TAtlasVcsOutcome;
+    /// <summary>Wurzel der Arbeitskopie; '' ohne.</summary>
+    Root: string;
+    /// <summary>Branch, der den Hauptbranch bekommt.</summary>
+    Branch: string;
+    /// <summary>Commit des Branches.</summary>
+    Head: string;
+    /// <summary>Branch ist ausgecheckt: Nur dann kann Atlas zusammenführen.</summary>
+    CheckedOut: Boolean;
+    /// <summary>Hauptbranch ohne Remote.</summary>
+    MainBranch: string;
+    /// <summary>Remote des Hauptbranches; '' = der lokale Branch.</summary>
+    Remote: string;
+    /// <summary>Commit des Hauptbranches.</summary>
+    Revision: string;
+    /// <summary>Abruf vor der Prüfung gescheitert: Es gilt der Stand des letzten Abrufs.</summary>
+    Stale: Boolean;
+    /// <summary>Kein Ziel: State NoWorkingCopy, Reason Ok, sonst leer.</summary>
+    class function Empty: TAtlasVcsMergeTarget; static;
+    /// <summary>Anzeigename und Argument für --merge-risks: "origin/main" bzw. "main".</summary>
+    function Name: string;
+    /// <summary>Voller Ref: "refs/remotes/origin/main" bzw. "refs/heads/main".</summary>
+    function Ref: string;
+  end;
+
 implementation
 
 function AtlasVcsKindName(AKind: TAtlasVcsKind): string;
@@ -1487,6 +1531,35 @@ end;
 function TAtlasVcsBranchRun.Succeeded: Boolean;
 begin
   Result := (Outcome = TAtlasVcsOutcome.Ok) and (Failed < 0);
+end;
+
+{ TAtlasVcsMergeTarget }
+
+class function TAtlasVcsMergeTarget.Empty: TAtlasVcsMergeTarget;
+begin
+  Result := Default(TAtlasVcsMergeTarget);
+  Result.State := TAtlasVcsMergeState.NoWorkingCopy;
+end;
+
+function TAtlasVcsMergeTarget.Name: string;
+begin
+  Result := MainBranch;
+  if Remote <> '' then
+  begin
+    Result := Remote + '/' + MainBranch;
+  end;
+end;
+
+function TAtlasVcsMergeTarget.Ref: string;
+begin
+  if Remote <> '' then
+  begin
+    Result := 'refs/remotes/' + Name;
+  end
+  else
+  begin
+    Result := 'refs/heads/' + Name;
+  end;
 end;
 
 end.

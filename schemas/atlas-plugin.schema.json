@@ -12638,6 +12638,17 @@
       "x-control": "Textfeld",
       "x-issue": "#1289"
     },
+    "VcsMergeRisks": {
+      "type": "boolean",
+      "default": true,
+      "description": "Git: Fehler suchen, die erst beim Zusammenführen des Branches mit dem Hauptbranch entstehen (geänderte Signatur, entfernte Methode, Textkonflikte): vor „Hauptbranch zusammenführen“ und nach dem Beenden eines Issues, im Hintergrund. Passt etwas nicht, zeigt eine Leiste über dem Editor die Zahl der Stellen mit „Anzeigen“ und „Trotzdem zusammenführen“. Braucht Git ab 2.38. Aus: „Hauptbranch zusammenführen“ führt ohne Prüfung zusammen.",
+      "x-key": "vcs.mergeRisks",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-node": "vcs.branches",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#3637"
+    },
     "IssuesSyncState": {
       "type": "boolean",
       "default": true,
