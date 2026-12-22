@@ -26,6 +26,8 @@ uses
   Atlas.VersionControl.Repository.Contract;
 
 /// <summary>Namen aller Branches von AVcs; läuft im Hintergrund.</summary>
+/// <remarks>Unter SVN aus dem üblichen Aufbau (branches neben trunk), nicht aus vcs.branch.svn.location: Nur dort
+/// findet der Vergleich (IAtlasVcsComparison) einen Branch nach seinem Namen.</remarks>
 function ReadBranches(const AVcs: IAtlasVersionControl): TArray<string>;
 var
   mHistory: IAtlasVcsHistory;
@@ -33,7 +35,8 @@ var
   mIndex: Integer;
 begin
   Result := nil;
-  if Supports(AVcs, IAtlasVcsHistory, mHistory) and (mHistory.AllBranches(mBranches) = TAtlasVcsOutcome.Ok) then
+  if Supports(AVcs, IAtlasVcsHistory, mHistory) and
+    (mHistory.AllBranches(TAtlasVcsSvnBranchOptions.Default, mBranches) = TAtlasVcsOutcome.Ok) then
   begin
     SetLength(Result, Length(mBranches));
     for mIndex := 0 to High(mBranches) do
