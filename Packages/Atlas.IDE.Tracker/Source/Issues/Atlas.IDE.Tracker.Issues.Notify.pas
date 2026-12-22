@@ -590,19 +590,23 @@ begin
   end;
 end;
 
-/// <summary>Eigene Meldung zur Erwähnung AChange an ANotices; dieselbe Stelle meldet sich nur einmal.</summary>
+/// <summary>Steht die Erwähnung AChanges[AIndex] schon davor? Dieselbe Stelle meldet sich nur einmal.</summary>
+function IsRepeated(const AChanges: TArray<TAtlasTrackerChange>; AIndex: Integer): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := False;
+  for mIndex := 0 to AIndex - 1 do
+  begin
+    Result := Result or AChanges[mIndex].SameMention(AChanges[AIndex]);
+  end;
+end;
+
+/// <summary>Eigene Meldung zur Erwähnung AChange an ANotices.</summary>
 procedure AddMention(var ANotices: TArray<TAtlasTrackerNotice>; const AChange: TAtlasTrackerChange);
 var
-  mKnown, mNotice: TAtlasTrackerNotice;
+  mNotice: TAtlasTrackerNotice;
 begin
-  for mKnown in ANotices do
-  begin
-    if mKnown.Mention and mKnown.Matches(AChange.Key, AChange.Project) and SameDateTime(mKnown.Anchor, AChange.Anchor)
-    then
-    begin
-      Exit;
-    end;
-  end;
   mNotice := Default(TAtlasTrackerNotice);
   mNotice.Key := AChange.Key;
   mNotice.Project := AChange.Project;
@@ -677,23 +681,24 @@ class function TAtlasTrackerNotify.Summarize(const AChanges: TArray<TAtlasTracke
   out ARest: Integer): TArray<TAtlasTrackerNotice>;
 var
   mSorted: TArray<TAtlasTrackerChange>;
-  mChange: TAtlasTrackerChange;
   mAll: TArray<TAtlasTrackerNotice>;
-  mFound: Integer;
+  mIndex, mFound: Integer;
 begin
   // Älteste zuerst, damit Zustand und Zuständiger am Ende der letzte Stand sind.
   mSorted := Copy(AChanges);
   TArray.Sort<TAtlasTrackerChange>(mSorted, ChangeOrder());
   mAll := nil;
-  for mChange in mSorted do
+  for mIndex := 0 to High(mSorted) do
   begin
-    if mChange.Mention then
+    if not mSorted[mIndex].Mention then
     begin
-      AddMention(mAll, mChange);
-      Continue;
+      mFound := NoticeFor(mAll, mSorted[mIndex]);
+      ApplyChange(mAll[mFound], mSorted[mIndex]);
+    end
+    else if not IsRepeated(mSorted, mIndex) then
+    begin
+      AddMention(mAll, mSorted[mIndex]);
     end;
-    mFound := NoticeFor(mAll, mChange);
-    ApplyChange(mAll[mFound], mChange);
   end;
   mAll := WithoutVague(mAll);
   TArray.Sort<TAtlasTrackerNotice>(mAll, NoticeOrder());

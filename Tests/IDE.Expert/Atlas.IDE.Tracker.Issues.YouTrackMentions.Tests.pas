@@ -41,6 +41,10 @@ type
     /// <summary>Dieselbe Erwähnung aus beiden Abfragen zählt einmal.</summary>
     [Test]
     procedure MergeDropsDoubles;
+    /// <summary>Nennt eine der Abfragen die Entstehung nicht, genügt ein kleiner Abstand bei gleichem Urheber und Text.
+    /// </summary>
+    [Test]
+    procedure MergeAllowsSlack;
   end;
 
   /// <summary>Änderungen und Erwähnungen in einer Abfrage.</summary>
@@ -51,6 +55,10 @@ type
     /// <summary>Erwähnungen in fremden Issues kommen zu den Änderungen dazu.</summary>
     [Test]
     procedure AddsMentions;
+    /// <summary>Aktivität und Kommentar tragen verschiedene Zeiten: Der Kommentar im eigenen Issue zählt trotzdem einmal.
+    /// </summary>
+    [Test]
+    procedure SameCommentWithOtherStampOnce;
     /// <summary>Ohne „mentioned“ im Umfang fragt Atlas nicht danach und merkt nichts an.</summary>
     [Test]
     procedure NoRequestWithoutPart;
@@ -285,7 +293,73 @@ begin
   Assert.AreEqual(Integer(2), Integer(Length(mAll)));
 end;
 
+procedure TAtlasYouTrackMentionsTests.MergeAllowsSlack;
+const
+  cSlackMs = 2000;
+
+  /// <summary>Zahl der Änderungen, wenn AOther zu AKnown kommt.</summary>
+  function Count(const AKnown, AOther: TAtlasTrackerChange): Integer;
+  begin
+    Result := Length(TAtlasYouTrackMentions.Merge(TArray<TAtlasTrackerChange>.Create(AKnown),
+      TArray<TAtlasTrackerChange>.Create(AOther)));
+  end;
+
+var
+  mFirst, mSecond: TAtlasTrackerChange;
+begin
+  mFirst := TAtlasTrackerChange.Create('ATL-1', TAtlasTrackerChangeKind.Comment, 'anna', Since);
+  mFirst.Anchor := Since;
+  mFirst.Mention := True;
+  mFirst.Text := '@marco sieh mal';
+  mSecond := mFirst;
+  mSecond.Anchor := IncMilliSecond(Since, cSlackMs - 1);
+  Assert.AreEqual(1, Count(mFirst, mSecond));
+  Assert.AreEqual(1, Count(mSecond, mFirst), 'gleich, welche zuerst');
+  mSecond.Anchor := IncMilliSecond(Since, cSlackMs + 1);
+  Assert.AreEqual(2, Count(mFirst, mSecond), 'zu weit auseinander');
+  mSecond.Anchor := IncMilliSecond(Since, 12);
+  mSecond.Text := '@marco noch etwas';
+  Assert.AreEqual(2, Count(mFirst, mSecond), 'zwei Kommentare kurz nacheinander');
+  mSecond.Text := mFirst.Text;
+  mSecond.Author := 'ben';
+  Assert.AreEqual(2, Count(mFirst, mSecond), 'anderer Urheber');
+  mSecond.Anchor := mFirst.Anchor;
+  mSecond.Text := 'bearbeitet, @marco';
+  Assert.AreEqual(1, Count(mFirst, mSecond), 'derselbe Zeitpunkt ist derselbe Kommentar');
+end;
+
 { TAtlasYouTrackMentionPollTests }
+
+procedure TAtlasYouTrackMentionPollTests.SameCommentWithOtherStampOnce;
+const
+  cStamped = '{"timestamp":1767225840012,"category":{"id":"CommentsCategory"},"author":{"login":"anna"},' +
+    '"added":[{"text":"@marco sieh mal"%s}],"target":{"idReadable":"ATL-1"}}';
+  cCreated = ',"created":1767225840000';
+var
+  mTransport: TFakeTransport;
+  mPoll: TAtlasTrackerPoll;
+  mChanges: TArray<TAtlasTrackerChange>;
+  mError: TAtlasCiFetchError;
+begin
+  mTransport := TFakeTransport.Create;
+  mTransport.Answer(cIssues, 200, Fixture('YouTrack', 'changed-issues.json'));
+  mTransport.Answer(cIssueActivities, 200, '[' + Format(cStamped, [cCreated]) + ']');
+  mTransport.Answer(cActivities, 200, '[' + Format(cStamped, [cCreated]) + ']');
+  mPoll := Poll([TAtlasTrackerNotifyPart.Assigned, TAtlasTrackerNotifyPart.Mentioned]);
+  Assert.IsTrue(Read(mTransport, mPoll, mChanges, mError, cTimeoutMs));
+  Assert.AreEqual(Integer(1), Integer(Length(mChanges)));
+  Assert.AreEqual(EncodeDateTime(2026, 1, 1, 0, 4, 0, 0), mChanges[0].Anchor, 1E-9, 'Entstehung des Kommentars');
+  Assert.AreEqual(EncodeDateTime(2026, 1, 1, 0, 4, 0, 12), mChanges[0].Time, 1E-9);
+  // Ohne Entstehung in der ersten Abfrage.
+  mTransport := TFakeTransport.Create;
+  mTransport.Answer(cIssues, 200, Fixture('YouTrack', 'changed-issues.json'));
+  mTransport.Answer(cIssueActivities, 200, '[' + Format(cStamped, ['']) + ']');
+  mTransport.Answer(cActivities, 200, '[' + Format(cStamped, [cCreated]) + ']');
+  mPoll := Poll([TAtlasTrackerNotifyPart.Assigned, TAtlasTrackerNotifyPart.Mentioned]);
+  Assert.IsTrue(Read(mTransport, mPoll, mChanges, mError, cTimeoutMs));
+  Assert.AreEqual(Integer(1), Integer(Length(mChanges)));
+  Assert.AreEqual(EncodeDateTime(2026, 1, 1, 0, 4, 0, 12), mChanges[0].Anchor, 1E-9, 'ersatzweise die Aktivität');
+end;
 
 procedure TAtlasYouTrackMentionPollTests.AddsMentions;
 var

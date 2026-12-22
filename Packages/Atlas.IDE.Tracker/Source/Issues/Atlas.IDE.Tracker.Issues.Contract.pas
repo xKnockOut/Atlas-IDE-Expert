@@ -414,6 +414,9 @@ type
   public const
     /// <summary>Höchstlänge von Text.</summary>
     cMaxText = 300;
+    /// <summary>Spielraum zwischen zwei Zeiten desselben Kommentars: Aktivität und Kommentar tragen nicht immer dieselbe
+    /// Millisekunde.</summary>
+    cAnchorSlackMs = 2000;
   public
     /// <summary>Kennung wie im Tracker ("ATL-123", "#753").</summary>
     Key: string;
@@ -447,6 +450,9 @@ type
       ATime: TDateTime): TAtlasTrackerChange; static;
     /// <summary>Anzeigename, sonst der Anmeldename.</summary>
     function Who: string;
+    /// <summary>Ist AOther dieselbe Erwähnung, vielleicht aus einer anderen Abfrage? Gleiches Issue, gleiche Art und
+    /// derselbe Kommentar (Anchor), bei gleichem Urheber und Text mit cAnchorSlackMs Spielraum.</summary>
+    function SameMention(const AOther: TAtlasTrackerChange): Boolean;
   end;
 
   /// <summary>Stand der Abfrage nach Änderungen einer Verbindung (#1271), von Abfrage zu Abfrage weitergereicht.
@@ -1031,6 +1037,7 @@ type
 implementation
 
 uses
+  System.DateUtils,
   System.Generics.Collections,
   System.StrUtils;
 
@@ -1125,6 +1132,17 @@ begin
   if Result = '' then
   begin
     Result := Author;
+  end;
+end;
+
+function TAtlasTrackerChange.SameMention(const AOther: TAtlasTrackerChange): Boolean;
+begin
+  Result := Mention and AOther.Mention and (Kind = AOther.Kind) and SameText(Key, AOther.Key) and
+    SameText(Project, AOther.Project);
+  if Result and not SameDateTime(Anchor, AOther.Anchor) then
+  begin
+    Result := (Abs(Anchor - AOther.Anchor) * MSecsPerDay <= cAnchorSlackMs) and SameText(Author, AOther.Author) and
+      (Text = AOther.Text);
   end;
 end;
 

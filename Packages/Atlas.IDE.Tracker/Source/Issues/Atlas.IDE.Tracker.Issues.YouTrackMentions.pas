@@ -37,7 +37,6 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
-  System.DateUtils,
   Atlas.Text.Json,
   Atlas.Text.Uris,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
@@ -201,8 +200,7 @@ begin
     mFound := False;
     for mKnown in AChanges do
     begin
-      mFound := mFound or (mKnown.Mention and (mKnown.Kind = mMention.Kind) and SameText(mKnown.Key, mMention.Key)
-        and SameDateTime(mKnown.Anchor, mMention.Anchor));
+      mFound := mFound or mKnown.SameMention(mMention);
     end;
     if not mFound then
     begin

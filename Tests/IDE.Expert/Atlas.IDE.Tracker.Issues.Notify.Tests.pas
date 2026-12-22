@@ -52,6 +52,10 @@ type
     /// </summary>
     [Test]
     procedure MentionOnlyOnce;
+    /// <summary>#2461: Dieselbe Erwähnung mit wenigen Millisekunden Abstand meldet sich einmal, zwei verschiedene kurz
+    /// nacheinander zweimal.</summary>
+    [Test]
+    procedure MentionOnceWithSlack;
     /// <summary>#2461: Bei zu vielen Meldungen fallen zuerst die ohne Erwähnung weg.</summary>
     [Test]
     procedure MentionsStayWhenLimited;
@@ -378,6 +382,19 @@ begin
   Assert.IsTrue(mNotices[0].Mention and mNotices[1].Mention and mNotices[2].Mention);
   Assert.AreEqual('ATL-2', mNotices[3].Key, 'die allgemeine Änderung ohne Erwähnung bleibt');
   Assert.AreEqual(Double(0), Double(mNotices[2].Anchor), 'Beschreibung: oben öffnen');
+end;
+
+procedure TAtlasTrackerNotifyTests.MentionOnceWithSlack;
+var
+  mFirst, mAgain: TAtlasTrackerChange;
+  mRest: Integer;
+begin
+  mFirst := Mention('ATL-1', 'anna', 5);
+  mAgain := mFirst;
+  mAgain.Anchor := IncMilliSecond(mFirst.Anchor, 12);
+  Assert.AreEqual(Integer(1), Integer(Length(TAtlasTrackerNotify.Summarize([mFirst, mAgain], 10, mRest))));
+  mAgain.Text := '@marco, noch etwas';
+  Assert.AreEqual(Integer(2), Integer(Length(TAtlasTrackerNotify.Summarize([mFirst, mAgain], 10, mRest))));
 end;
 
 procedure TAtlasTrackerNotifyTests.MentionsStayWhenLimited;
