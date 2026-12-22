@@ -104,6 +104,10 @@ type
     /// <summary>Aktueller Stand eines offenen Formulars im Designer als Text, wie er an den Server ginge
     /// (#721); False, wenn es nicht offen ist.</summary>
     class function CurrentText(const AFileName: string; out AText: string): Boolean; static;
+    /// <summary>Formular AFileName, wie die IDE es jetzt speichern würde (#2583): ein geerbtes Formular nur mit seinen
+    /// Abweichungen, anders als CurrentText. False ohne ungespeicherte Änderung im Designer; dann gilt die Datei.
+    /// </summary>
+    class function UnsavedContent(const AFileName: string; out AContent: TBytes): Boolean; static;
     /// <summary>Ist AFileName (.dfm/.fmx) gerade im Designer offen?</summary>
     class function IsOpen(const AFileName: string): Boolean; static;
     /// <summary>Lassen sich AEdits im offenen Formular ausführen? '' mit AChanges und AProperties, sonst der
@@ -120,6 +124,7 @@ type
 implementation
 
 uses
+  Winapi.ActiveX,
   System.TypInfo,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Forms.Text,
@@ -542,6 +547,29 @@ class function TAtlasIdeForms.CurrentText(const AFileName: string; out AText: st
 begin
   AText := TextOf(EditorOf(AFileName));
   Result := AText <> '';
+end;
+
+class function TAtlasIdeForms.UnsavedContent(const AFileName: string; out AContent: TBytes): Boolean;
+var
+  mEditor: IOTAFormEditor;
+  mStream: TBytesStream;
+  mAdapter: IStream;
+begin
+  AContent := nil;
+  mEditor := EditorOf(AFileName);
+  Result := (mEditor <> nil) and mEditor.Modified;
+  if Result then
+  begin
+    mStream := TBytesStream.Create;
+    // Der Adapter gibt mStream mit der letzten Referenz frei.
+    mAdapter := TStreamAdapter.Create(mStream, soOwned);
+    mEditor.GetFormResource(mAdapter);
+    AContent := Copy(mStream.Bytes, 0, Integer(mStream.Size));
+    if AContent = nil then
+    begin
+      AContent := TEncoding.UTF8.GetPreamble + TEncoding.UTF8.GetBytes(TextOf(mEditor));
+    end;
+  end;
 end;
 
 class function TAtlasIdeForms.IsOpen(const AFileName: string): Boolean;

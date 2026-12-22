@@ -1,0 +1,450 @@
+﻿unit Atlas.IDE.VersionControl.Shelf.Hosting.Flow.Tests;
+
+// Abläufe des Beiseitelegens (#898): ablegen vor dem Zurücksetzen, Revision nachtragen, wieder anwenden auch nach zehn
+// neuen Zeilen darüber, Vergleich bei einem Konflikt, umbenennen, verwerfen und zurückholen.
+
+interface
+
+uses
+  System.SysUtils,
+  DUnitX.TestFramework,
+  Atlas.Plugin.Localization.Strings,
+  Atlas.Plugin.Editor.LineChanges,
+  Atlas.Plugin.Editor.LineChanges.Shelf,
+  Atlas.IDE.VersionControl.Shelf.Contract,
+  Atlas.IDE.VersionControl.Shelf.Hosting.Flow;
+
+type
+  [TestFixture]
+  [Category('Atlas.IDE.VersionControl')]
+  TAtlasShelfFlowTests = class
+  private
+    FLanguage: TAtlasLanguage;
+    FFlow: TAtlasShelfFlow;
+    FStore: IAtlasShelfStore;
+    /// <summary>Text der einzigen Datei.</summary>
+    FText: string;
+    /// <summary>Gibt es die Datei?</summary>
+    FExists: Boolean;
+    /// <summary>Protokoll der Aufrufe.</summary>
+    FLog: TArray<string>;
+    FEdit: TAtlasLineEdit;
+    FEditError: string;
+    FAnswer: string;
+    FStoreFails: Boolean;
+    /// <summary>Wartende Antwort auf die Frage nach der Revision.</summary>
+    FRevisionDone: TProc<string>;
+    /// <summary>Vergleichsbasis in der Frage nach der Revision.</summary>
+    FRevisionBase: string;
+    /// <summary>Dienste, die ins Protokoll schreiben.</summary>
+    function Services: TAtlasShelfServices;
+    procedure Log(const AText: string);
+    /// <summary>Legt die Änderung der dritten Zeile beiseite; ARevert ist das Ergebnis des Zurücksetzens.</summary>
+    function Take(ARevert: Boolean): Boolean;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    [Test]
+    procedure TakeStoresBeforeItReverts;
+    [Test]
+    procedure TakeKeepsTheSourceWhenStoringFails;
+    [Test]
+    procedure TakeLeavesNoEntryWhenRevertFails;
+    [Test]
+    procedure RevisionArrivesLater;
+    [Test]
+    procedure RevisionAfterTheEndIsIgnored;
+    [Test]
+    procedure RevisionOfARemovedEntryIsIgnored;
+    [Test]
+    procedure ApplyInsertsTheBlock;
+    [Test]
+    procedure ApplyFollowsTenNewLines;
+    [Test]
+    procedure ApplyShowsAConflict;
+    [Test]
+    procedure ApplyKeepsTheEntryAfterAnError;
+    [Test]
+    procedure ApplyNeedsTheFile;
+    [Test]
+    procedure ApplyFillsAnEmptyFile;
+    [Test]
+    procedure RenameTrimsTheName;
+    [Test]
+    procedure DiscardAndUndo;
+  end;
+
+implementation
+
+type
+  /// <summary>Ablage im Speicher.</summary>
+  TMemoryShelf = class(TInterfacedObject, IAtlasShelfStore)
+  private
+    FTests: TAtlasShelfFlowTests;
+    FEntries: TAtlasShelfEntries;
+    FRemoved: TAtlasShelfEntries;
+  public
+    constructor Create(ATests: TAtlasShelfFlowTests);
+    function Entries: TAtlasShelfEntries;
+    function Add(var AEntry: TAtlasShelfEntry): Boolean;
+    function Reload(var AEntry: TAtlasShelfEntry): Boolean;
+    function Update(const AEntry: TAtlasShelfEntry): Boolean;
+    function Remove(const AEntry: TAtlasShelfEntry): Boolean;
+    procedure Drop(const AEntry: TAtlasShelfEntry);
+    function CanUndo: Boolean;
+    function Undo: Boolean;
+  end;
+
+{ TMemoryShelf }
+
+constructor TMemoryShelf.Create(ATests: TAtlasShelfFlowTests);
+begin
+  inherited Create;
+  FTests := ATests;
+end;
+
+function TMemoryShelf.Entries: TAtlasShelfEntries;
+begin
+  Result := FEntries;
+end;
+
+function TMemoryShelf.Add(var AEntry: TAtlasShelfEntry): Boolean;
+begin
+  Result := not FTests.FStoreFails;
+  if Result then
+  begin
+    AEntry.Id := 'e1';
+    FEntries := [AEntry];
+    FTests.Log('store');
+  end;
+end;
+
+function TMemoryShelf.Reload(var AEntry: TAtlasShelfEntry): Boolean;
+begin
+  Result := FEntries <> nil;
+  if Result then
+  begin
+    AEntry := FEntries[0];
+  end;
+end;
+
+function TMemoryShelf.Update(const AEntry: TAtlasShelfEntry): Boolean;
+begin
+  Result := (FEntries <> nil) and not FTests.FStoreFails;
+  if Result then
+  begin
+    FEntries := [AEntry];
+  end;
+end;
+
+function TMemoryShelf.Remove(const AEntry: TAtlasShelfEntry): Boolean;
+begin
+  Result := FEntries <> nil;
+  // Ein vergeblicher Versuch lässt das Zurückholen stehen, wie in der echten Ablage.
+  if Result then
+  begin
+    FRemoved := FEntries;
+    FEntries := nil;
+  end;
+end;
+
+procedure TMemoryShelf.Drop(const AEntry: TAtlasShelfEntry);
+begin
+  FEntries := nil;
+end;
+
+function TMemoryShelf.CanUndo: Boolean;
+begin
+  Result := FRemoved <> nil;
+end;
+
+function TMemoryShelf.Undo: Boolean;
+begin
+  Result := CanUndo;
+  if Result then
+  begin
+    FEntries := FRemoved;
+    FRemoved := nil;
+  end;
+end;
+
+{ TAtlasShelfFlowTests }
+
+procedure TAtlasShelfFlowTests.Log(const AText: string);
+begin
+  SetLength(FLog, Length(FLog) + 1);
+  FLog[High(FLog)] := AText;
+end;
+
+function TAtlasShelfFlowTests.Services: TAtlasShelfServices;
+begin
+  Result := Default(TAtlasShelfServices);
+  Result.Store := FStore;
+  Result.CurrentText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := FText;
+      Result := FExists;
+    end;
+  Result.MethodAt :=
+    function(AFileName: string; ALine: Integer): string
+    begin
+      Result := 'M' + IntToStr(ALine);
+    end;
+  Result.LoadRevision :=
+    procedure(AFileName, ABase: string; ADone: TProc<string>)
+    begin
+      FRevisionBase := ABase;
+      FRevisionDone := ADone;
+    end;
+  Result.ApplyEdit :=
+    function(const AFileName: string; const AEdit: TAtlasLineEdit; const AAction: string): string
+    begin
+      FEdit := AEdit;
+      Log('edit ' + AAction);
+      Result := FEditError;
+    end;
+  Result.ShowPlace :=
+    function(AFileName: string; ALine: Integer): Boolean
+    begin
+      Log(Format('show %d', [ALine]));
+      Result := FExists;
+    end;
+  Result.Compare :=
+    procedure(ATitle, AOld, ANew: string)
+    begin
+      Log('compare ' + AOld.Replace(#10, '|') + ' > ' + ANew.Replace(#10, '|'));
+    end;
+  Result.Ask :=
+    function(const ATitle, ALabel: string; var AValue: string): Boolean
+    begin
+      Result := FAnswer <> '';
+      AValue := FAnswer;
+    end;
+  Result.Message :=
+    procedure(AText: string)
+    begin
+      Log('message ' + AText);
+    end;
+end;
+
+procedure TAtlasShelfFlowTests.Setup;
+begin
+  FLanguage := TAtlasStrings.Language;
+  TAtlasStrings.Language := TAtlasLanguage.German;
+  FText := 'eins'#10'zwei'#10'drei'#10'vier'#10'fünf';
+  FExists := True;
+  FEditError := '';
+  FAnswer := '';
+  FStoreFails := False;
+  FStore := TMemoryShelf.Create(Self);
+  FFlow := TAtlasShelfFlow.Create(Services);
+  FLog := nil;
+end;
+
+procedure TAtlasShelfFlowTests.TearDown;
+begin
+  FreeAndNil(FFlow);
+  FStore := nil;
+  FRevisionDone := nil;
+  FEdit := Default(TAtlasLineEdit);
+  FText := '';
+  FRevisionBase := '';
+  FEditError := '';
+  FAnswer := '';
+  FLog := nil;
+  TAtlasStrings.Language := FLanguage;
+end;
+
+function TAtlasShelfFlowTests.Take(ARevert: Boolean): Boolean;
+var
+  mHunk: TAtlasShelvedHunk;
+begin
+  mHunk := Default(TAtlasShelvedHunk);
+  mHunk.Line := 2;
+  mHunk.Before := ['zwei'];
+  mHunk.OldLines := ['drei'];
+  mHunk.NewLines := ['DREI', 'DREI-B'];
+  mHunk.After := ['vier'];
+  Result := FFlow.Take('Kasse.pas', 'upstream', mHunk,
+    function: Boolean
+    begin
+      Log('revert');
+      Result := ARevert;
+    end,
+    procedure
+    begin
+      Log('changed');
+    end);
+end;
+
+procedure TAtlasShelfFlowTests.TakeStoresBeforeItReverts;
+var
+  mEntry: TAtlasShelfEntry;
+begin
+  Assert.IsTrue(Take(True));
+  Assert.AreEqual('store|revert|message Block beiseitegelegt: M3. Er steht unter Atlas › Versionsverwaltung › ' +
+    'Beiseitegelegte Blöcke.|changed', string.Join('|', FLog));
+  mEntry := FStore.Entries[0];
+  Assert.AreEqual('Kasse.pas', mEntry.FileName);
+  Assert.AreEqual('upstream', mEntry.Base);
+  Assert.AreEqual('M3', mEntry.Method);
+  Assert.AreEqual('DREI|DREI-B', string.Join('|', mEntry.Hunk.NewLines));
+end;
+
+procedure TAtlasShelfFlowTests.TakeKeepsTheSourceWhenStoringFails;
+begin
+  FStoreFails := True;
+  Assert.IsFalse(Take(True));
+  Assert.AreEqual(1, Integer(Length(FLog)));
+  Assert.IsTrue(FLog[0].StartsWith('message Der Block lässt sich nicht speichern'));
+end;
+
+procedure TAtlasShelfFlowTests.TakeLeavesNoEntryWhenRevertFails;
+begin
+  Assert.IsFalse(Take(False));
+  Assert.AreEqual('store|revert', string.Join('|', FLog));
+  Assert.IsTrue(FStore.Entries = nil);
+  Assert.IsFalse(FStore.CanUndo);
+end;
+
+procedure TAtlasShelfFlowTests.RevisionArrivesLater;
+var
+  mEntry: TAtlasShelfEntry;
+begin
+  Take(True);
+  // Der Name kam vor der Revision: Beides bleibt.
+  mEntry := FStore.Entries[0];
+  mEntry.Name := 'Rabatt';
+  FStore.Update(mEntry);
+  FLog := nil;
+  Assert.AreEqual('upstream', FRevisionBase, 'Stand, aus dem die alten Zeilen stammen');
+  FRevisionDone('r42');
+  Assert.AreEqual('r42', FStore.Entries[0].Revision);
+  Assert.AreEqual('Rabatt', FStore.Entries[0].Name);
+  Assert.AreEqual('changed', string.Join('|', FLog));
+  FLog := nil;
+  FRevisionDone('');
+  Assert.AreEqual('r42', FStore.Entries[0].Revision);
+  Assert.IsTrue(FLog = nil);
+end;
+
+procedure TAtlasShelfFlowTests.RevisionAfterTheEndIsIgnored;
+begin
+  Take(True);
+  FreeAndNil(FFlow);
+  FLog := nil;
+  FRevisionDone('r42');
+  Assert.AreEqual('', FStore.Entries[0].Revision);
+  Assert.IsTrue(FLog = nil);
+end;
+
+procedure TAtlasShelfFlowTests.RevisionOfARemovedEntryIsIgnored;
+begin
+  Take(True);
+  FFlow.Discard(FStore.Entries[0]);
+  FRevisionDone('r42');
+  Assert.IsTrue(FStore.Entries = nil);
+end;
+
+procedure TAtlasShelfFlowTests.ApplyInsertsTheBlock;
+begin
+  Take(True);
+  FLog := nil;
+  Assert.AreEqual('Wieder angewendet: Kasse.pas, Zeile 3. „Zurückholen“ legt den Block erneut in die Liste.',
+    FFlow.Apply(FStore.Entries[0]));
+  Assert.AreEqual('edit Block wieder anwenden|show 3', string.Join('|', FLog));
+  Assert.AreEqual(2, FEdit.StartLine);
+  Assert.IsTrue(FEdit.NewText.StartsWith('DREI'#10'DREI-B'));
+  Assert.IsTrue(FStore.Entries = nil);
+  Assert.IsTrue(FStore.CanUndo);
+end;
+
+procedure TAtlasShelfFlowTests.ApplyFollowsTenNewLines;
+begin
+  Take(True);
+  FText := StringOfChar(#10, 10) + FText;
+  FFlow.Apply(FStore.Entries[0]);
+  Assert.AreEqual(12, FEdit.StartLine);
+  Assert.IsTrue(FStore.Entries = nil);
+end;
+
+procedure TAtlasShelfFlowTests.ApplyShowsAConflict;
+begin
+  Take(True);
+  FText := 'eins'#10'zwei'#10'anders'#10'vier';
+  FLog := nil;
+  Assert.AreEqual('Die Stelle in Kasse.pas hat sich geändert. Übernehmen Sie den Block aus dem Vergleich von Hand.',
+    FFlow.Apply(FStore.Entries[0]));
+  Assert.AreEqual('compare zwei|anders|vier > zwei|DREI|DREI-B|vier', string.Join(';', FLog));
+  Assert.AreEqual(1, Integer(Length(FStore.Entries)));
+end;
+
+procedure TAtlasShelfFlowTests.ApplyKeepsTheEntryAfterAnError;
+begin
+  Take(True);
+  FEditError := 'schreibgeschützt';
+  Assert.AreEqual('schreibgeschützt', FFlow.Apply(FStore.Entries[0]));
+  Assert.AreEqual(1, Integer(Length(FStore.Entries)));
+end;
+
+procedure TAtlasShelfFlowTests.ApplyNeedsTheFile;
+begin
+  Take(True);
+  FExists := False;
+  Assert.AreEqual('Kasse.pas gibt es nicht mehr. Der Block bleibt in der Liste.', FFlow.Apply(FStore.Entries[0]));
+  Assert.AreEqual('Kasse.pas lässt sich nicht öffnen.', FFlow.ShowPlace(FStore.Entries[0]));
+  Assert.AreEqual(1, Integer(Length(FStore.Entries)));
+end;
+
+procedure TAtlasShelfFlowTests.ApplyFillsAnEmptyFile;
+var
+  mEntry: TAtlasShelfEntry;
+begin
+  // Neue Datei: Nach dem Beiseitelegen aller Zeilen ist sie leer, gibt es aber noch.
+  mEntry := Default(TAtlasShelfEntry);
+  mEntry.FileName := 'Kasse.pas';
+  mEntry.Hunk.NewLines := ['eins', 'zwei'];
+  mEntry.Hunk.After := [''];
+  FStore.Add(mEntry);
+  FText := '';
+  Assert.AreEqual('Wieder angewendet: Kasse.pas, Zeile 1. „Zurückholen“ legt den Block erneut in die Liste.',
+    FFlow.Apply(mEntry));
+  Assert.AreEqual(0, FEdit.StartLine);
+  Assert.AreEqual('eins' + sLineBreak + 'zwei' + sLineBreak, FEdit.NewText);
+end;
+
+procedure TAtlasShelfFlowTests.RenameTrimsTheName;
+begin
+  Take(True);
+  Assert.AreEqual('', FFlow.Rename(FStore.Entries[0]));
+  Assert.AreEqual('', FStore.Entries[0].Name);
+  FAnswer := ' Rabatt ';
+  Assert.AreEqual('', FFlow.Rename(FStore.Entries[0]));
+  Assert.AreEqual('Rabatt', FStore.Entries[0].Name);
+  FStoreFails := True;
+  Assert.AreEqual('Der Name lässt sich nicht speichern.', FFlow.Rename(FStore.Entries[0]));
+end;
+
+procedure TAtlasShelfFlowTests.DiscardAndUndo;
+var
+  mEntry: TAtlasShelfEntry;
+begin
+  Take(True);
+  mEntry := FStore.Entries[0];
+  Assert.AreEqual('', FFlow.Discard(mEntry));
+  Assert.IsTrue(FStore.Entries = nil);
+  Assert.IsTrue(FFlow.Discard(mEntry).StartsWith('Der Eintrag lässt sich nicht löschen'));
+  FStore.Undo;
+  Assert.AreEqual('', FFlow.Discard(FStore.Entries[0]));
+  Assert.AreEqual('', FFlow.Undo);
+  Assert.AreEqual(1, Integer(Length(FStore.Entries)));
+  Assert.IsTrue(FFlow.Undo.StartsWith('Der Eintrag lässt sich nicht zurückholen'));
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TAtlasShelfFlowTests);
+
+end.

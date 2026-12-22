@@ -12,7 +12,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.VersionControl.Sessions.Model;
+  Atlas.IDE.VersionControl.Sessions.Contract;
 
 {$SCOPEDENUMS ON}
 
@@ -54,9 +54,28 @@ type
     /// sonst die erste verbliebene, sonst ''.</summary>
     class function Restorable(const ASession: TAtlasBranchSession;
       const AExists: TAtlasBranchSessionFileExists): TAtlasBranchSession; static;
+    /// <summary>Dateien aus AOpen, die das Wiederherstellen von ASession schließt: nicht in der Sitzung, und nichts
+    /// spricht dagegen (TAtlasBranchOpenFile.State). Sonst sammelten sich die Reiter aller Branches.</summary>
+    class function Obsolete(const AOpen: TArray<TAtlasBranchOpenFile>;
+      const ASession: TAtlasBranchSession): TArray<string>; static;
   end;
 
 implementation
+
+/// <summary>Steht AFileName in den Dateien AFiles?</summary>
+function Contains(const AFiles: TAtlasBranchSessionFiles; const AFileName: string): Boolean;
+var
+  mFile: TAtlasBranchSessionFile;
+begin
+  Result := False;
+  for mFile in AFiles do
+  begin
+    if SameText(mFile.FileName, AFileName) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
 
 { TAtlasBranchSessionPlan }
 
@@ -124,6 +143,21 @@ begin
     if Result.Files <> nil then
     begin
       Result.ActiveFile := Result.Files[0].FileName;
+    end;
+  end;
+end;
+
+class function TAtlasBranchSessionPlan.Obsolete(const AOpen: TArray<TAtlasBranchOpenFile>;
+  const ASession: TAtlasBranchSession): TArray<string>;
+var
+  mFile: TAtlasBranchOpenFile;
+begin
+  Result := nil;
+  for mFile in AOpen do
+  begin
+    if (mFile.State = []) and not Contains(ASession.Files, mFile.FileName) then
+    begin
+      Result := Result + [mFile.FileName];
     end;
   end;
 end;

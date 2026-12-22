@@ -174,24 +174,30 @@ end;
 class function TAtlasLineChanges.Next(const AChanges: TAtlasLineChangeList; ALine, ALineCount: Integer;
   AForward: Boolean; out ATarget: Integer): Boolean;
 var
-  mIndex: Integer;
+  mIndex, mFrom: Integer;
 
-  function StartOf(AIndex: Integer): Integer;
+  // Eine Löschung am Ende beginnt hinter der letzten Zeile: auf die letzte Zeile.
+  function InText(ABlockLine: Integer): Integer;
   begin
-    Result := AChanges[AIndex].Line;
-    // Löschung am Ende: auf die letzte Zeile.
+    Result := ABlockLine;
     if ALineCount > 0 then
     begin
       Result := Min(Result, ALineCount - 1);
     end;
   end;
 
+  function StartOf(AIndex: Integer): Integer;
+  begin
+    Result := InText(AChanges[AIndex].Line);
+  end;
+
   function Contains(AIndex: Integer): Boolean;
   begin
-    Result := (ALine >= StartOf(AIndex)) and (ALine < StartOf(AIndex) + Max(1, AChanges[AIndex].Count));
+    Result := (mFrom >= StartOf(AIndex)) and (mFrom < StartOf(AIndex) + Max(1, AChanges[AIndex].Count));
   end;
 
 begin
+  mFrom := InText(ALine);
   ATarget := ALine;
   Result := Length(AChanges) > 0;
   if not Result then
@@ -202,7 +208,7 @@ begin
   begin
     for mIndex := 0 to High(AChanges) do
     begin
-      if (StartOf(mIndex) > ALine) and not Contains(mIndex) then
+      if (StartOf(mIndex) > mFrom) and not Contains(mIndex) then
       begin
         ATarget := StartOf(mIndex);
         Exit;
@@ -214,7 +220,7 @@ begin
   begin
     for mIndex := High(AChanges) downto 0 do
     begin
-      if (StartOf(mIndex) < ALine) and not Contains(mIndex) then
+      if (StartOf(mIndex) < mFrom) and not Contains(mIndex) then
       begin
         ATarget := StartOf(mIndex);
         Exit;

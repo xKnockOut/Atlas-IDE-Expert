@@ -29,11 +29,21 @@ type
     procedure GitBranchPointFindsMainWithoutSetting;
     [Test]
     procedure GitReadsContentAtStand;
+    /// <summary>Fehlt die Datei im Commit, zeigt das der Baum; fehlt der Commit, ist nichts bekannt.</summary>
+    [Test]
+    procedure GitTellsMissingFileFromMissingCommit;
     [Test]
     procedure SvnResolvesWithoutServerForWorkingCopy;
     /// <summary>Branch neben dem Trunk des Projekts, Datei mit ihrem Pfad unter dem Branch.</summary>
     [Test]
     procedure SvnReadsOtherBranch;
+    /// <summary>Nur die Kennung für einen fehlenden Pfad heißt „neu“; ein Server, der nicht antwortet, nicht.</summary>
+    [Test]
+    [TestCase('Warning', 'svn: warning: W160013: path not found|svn: E200009: Could not cat all targets,Ok')]
+    [TestCase('LaterFile', 'svn: E195012: Unable to find repository location,Ok')]
+    [TestCase('Refused', 'svn: E170013: Unable to connect|svn: E160013: path not found,Failed')]
+    [TestCase('Login', 'svn: E170001: Authorization failed,LoginNeeded')]
+    procedure SvnTellsMissingFileFromSilentServer(const AError, AOutcome: string);
     /// <summary>Gelöschter Branch und Repository ohne trunk und branches: Failed.</summary>
     [Test]
     procedure SvnMissingBranchHasNoStand;
@@ -51,12 +61,16 @@ type
     procedure GitStagesPatchFromFile;
     [Test]
     procedure OnlyGitOffersStaging;
+    [Test]
+    procedure StagingMarkerFollowsTheIndex;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.IOUtils,
+  System.TypInfo,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Comparison,
   Atlas.VersionControl.Repository.Contract.Staging,
@@ -208,17 +222,59 @@ var
   mRunnerRef: IAtlasVcsRunner;
   mVcs: IAtlasVcsComparison;
   mContent: TBytes;
+  mFound: Boolean;
 begin
   mRunner := TVcsPartRunner.Create;
   mRunnerRef := mRunner;
   mRunner.Answer('show', 'unit A;');
   mVcs := GitVcs(mRunnerRef);
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mVcs.ContentAt(Under('src/A.pas'),
-    TAtlasVcsBaseStand.Make(cHash1, ''), mContent));
+    TAtlasVcsBaseStand.Make(cHash1, ''), mContent, mFound));
   Assert.AreEqual('unit A;', TEncoding.UTF8.GetString(mContent));
   Assert.AreEqual(cGitPrefix + 'show ' + cHash1 + ':src/A.pas', mRunner.Calls[0]);
-  mVcs.ContentAt(Under('src/A.pas'), TAtlasVcsBaseStand.Make('', ''), mContent);
+  mVcs.ContentAt(Under('src/A.pas'), TAtlasVcsBaseStand.Make('', ''), mContent, mFound);
   Assert.AreEqual(cGitPrefix + 'show HEAD:src/A.pas', mRunner.Calls[1]);
+end;
+
+procedure TAtlasVcsComparisonTests.GitTellsMissingFileFromMissingCommit;
+var
+  mRunner: TVcsPartRunner;
+  mRunnerRef: IAtlasVcsRunner;
+  mContent: TBytes;
+  mFound: Boolean;
+begin
+  mRunner := TVcsPartRunner.Create;
+  mRunnerRef := mRunner;
+  mRunner.Fail('show');
+  mRunner.Fail('ls-tree --name-only ' + cHash2);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, GitVcs(mRunnerRef).ContentAt(Under('src/A.pas'),
+    TAtlasVcsBaseStand.Make(cHash1, ''), mContent, mFound));
+  Assert.IsFalse(mFound);
+  Assert.AreEqual(cGitPrefix + 'ls-tree --name-only ' + cHash1 + ' -- src/A.pas', mRunner.Calls[1]);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, GitVcs(mRunnerRef).ContentAt(Under('src/A.pas'),
+    TAtlasVcsBaseStand.Make(cHash2, ''), mContent, mFound), 'Commit fehlt');
+  Assert.IsFalse(mFound);
+end;
+
+procedure TAtlasVcsComparisonTests.SvnTellsMissingFileFromSilentServer(const AError, AOutcome: string);
+var
+  mRunner: TVcsPartRunner;
+  mRunnerRef: IAtlasVcsRunner;
+  mContent: TBytes;
+  mFound: Boolean;
+  mExpected: TAtlasVcsOutcome;
+begin
+  mExpected := TAtlasVcsOutcome(GetEnumValue(TypeInfo(TAtlasVcsOutcome), AOutcome));
+  mRunner := TVcsPartRunner.Create;
+  mRunnerRef := mRunner;
+  mRunner.Answer('relative-url', '^/Kasse/branches/x/src/A.pas'#10);
+  mRunner.FailWith('cat', AError.Replace('|', #10));
+  Assert.AreEqual<TAtlasVcsOutcome>(mExpected, SvnVcs(mRunnerRef).ContentAt(Under('src/A.pas'),
+    TAtlasVcsBaseStand.Make('HEAD', ''), mContent, mFound), 'eigener Pfad');
+  Assert.IsFalse(mFound);
+  Assert.AreEqual<TAtlasVcsOutcome>(mExpected, SvnVcs(mRunnerRef).ContentAt(Under('src/A.pas'),
+    TAtlasVcsBaseStand.Make('57', 'Kasse/trunk'), mContent, mFound), 'anderer Branch');
+  Assert.IsFalse(mFound);
 end;
 
 procedure TAtlasVcsComparisonTests.SvnResolvesWithoutServerForWorkingCopy;
@@ -226,6 +282,7 @@ var
   mRunner: TVcsPartRunner;
   mRunnerRef: IAtlasVcsRunner;
   mContent: TBytes;
+  mFound: Boolean;
 begin
   mRunner := TVcsPartRunner.Create;
   mRunnerRef := mRunner;
@@ -234,8 +291,8 @@ begin
   AssertStand(SvnVcs(mRunnerRef), 'upstream', '', 'HEAD', '');
   AssertStand(SvnVcs(mRunnerRef), 'revision:r42', '', '42', '');
   Assert.AreEqual(0, Integer(Length(mRunner.Calls)));
-  SvnVcs(mRunnerRef).ContentAt(Under('src/A.pas'), TAtlasVcsBaseStand.Make('', ''), mContent);
-  SvnVcs(mRunnerRef).ContentAt(Under('src/A.pas'), TAtlasVcsBaseStand.Make('HEAD', ''), mContent);
+  SvnVcs(mRunnerRef).ContentAt(Under('src/A.pas'), TAtlasVcsBaseStand.Make('', ''), mContent, mFound);
+  SvnVcs(mRunnerRef).ContentAt(Under('src/A.pas'), TAtlasVcsBaseStand.Make('HEAD', ''), mContent, mFound);
   Assert.AreEqual('cat -r BASE src/A.pas@ --non-interactive', mRunner.Calls[0]);
   Assert.AreEqual('cat -r HEAD src/A.pas@ --non-interactive', mRunner.Calls[1]);
 end;
@@ -245,6 +302,7 @@ var
   mRunner: TVcsPartRunner;
   mRunnerRef: IAtlasVcsRunner;
   mContent: TBytes;
+  mFound: Boolean;
 begin
   mRunner := TVcsPartRunner.Create;
   mRunnerRef := mRunner;
@@ -256,7 +314,7 @@ begin
   Assert.AreEqual('info --show-item revision ^/Kasse/branches/y@HEAD --non-interactive', mRunner.Calls[1]);
   AssertStand(SvnVcs(mRunnerRef), 'branch:trunk', '', '57', 'Kasse/trunk');
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, SvnVcs(mRunnerRef).ContentAt(Under('src/A.pas'),
-    TAtlasVcsBaseStand.Make('57', 'Kasse/trunk'), mContent));
+    TAtlasVcsBaseStand.Make('57', 'Kasse/trunk'), mContent, mFound));
   Assert.AreEqual('unit A;', TEncoding.UTF8.GetString(mContent));
   Assert.AreEqual('cat ^/Kasse/trunk/src/A.pas@57 --non-interactive', mRunner.Calls[High(mRunner.Calls)]);
   AssertNoStand(SvnVcs(mRunnerRef), 'branch:-x', '');
@@ -329,13 +387,14 @@ var
   mComparison: IAtlasVcsComparison;
   mStand: TAtlasVcsBaseStand;
   mContent: TBytes;
+  mFound: Boolean;
 begin
   mVcs := TAtlasNullVersionControl.Create(TAtlasVcsOutcome.Disabled);
   Assert.IsTrue(Supports(mVcs, IAtlasVcsComparison, mComparison));
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Disabled, mComparison.ResolveBase(
     TAtlasVcsBase.FromText('upstream'), '', mStand));
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Disabled, mComparison.ContentAt(Under('A.pas'), mStand,
-    mContent));
+    mContent, mFound));
   Assert.AreEqual(0, Integer(Length(mContent)));
 end;
 
@@ -374,6 +433,37 @@ begin
   Assert.IsFalse(Supports(mVcs, IAtlasVcsStaging));
   mVcs := TAtlasNullVersionControl.Create;
   Assert.IsFalse(Supports(mVcs, IAtlasVcsStaging));
+end;
+
+procedure TAtlasVcsComparisonTests.StagingMarkerFollowsTheIndex;
+const
+  cDays = 2;
+var
+  mRoot, mIndex, mBefore: string;
+  mVcs: IAtlasVersionControl;
+  mStaging: IAtlasVcsStaging;
+  mCommitMarker: string;
+begin
+  mRoot := TPath.Combine(TPath.GetTempPath, 'AtlasIndex-' + TGUID.NewGuid.ToString.Substring(1, 8));
+  TDirectory.CreateDirectory(TPath.Combine(mRoot, '.git'));
+  try
+    mVcs := TAtlasGitVersionControl.Create(mRoot, TVcsPartRunner.Create as IAtlasVcsRunner, 'git.exe');
+    Assert.IsTrue(Supports(mVcs, IAtlasVcsStaging, mStaging));
+    mBefore := mStaging.StagingMarker;
+    mCommitMarker := mVcs.ChangeMarker;
+    mIndex := TPath.Combine(TPath.Combine(mRoot, '.git'), 'index');
+    TFile.WriteAllText(mIndex, 'a');
+    Assert.AreNotEqual(mBefore, mStaging.StagingMarker, 'Index angelegt');
+    mBefore := mStaging.StagingMarker;
+    Assert.AreEqual(mBefore, mStaging.StagingMarker, 'unverändert');
+    TFile.SetLastWriteTime(mIndex, Now - cDays);
+    Assert.AreNotEqual(mBefore, mStaging.StagingMarker, 'git add an anderer Stelle');
+    Assert.AreEqual(mCommitMarker, mVcs.ChangeMarker, 'Der Index gehört nicht zur Marke der Commits');
+  finally
+    mStaging := nil;
+    mVcs := nil;
+    TDirectory.Delete(mRoot, True);
+  end;
 end;
 
 initialization

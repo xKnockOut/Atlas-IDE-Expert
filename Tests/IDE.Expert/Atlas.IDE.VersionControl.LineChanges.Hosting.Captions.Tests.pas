@@ -45,6 +45,18 @@ type
     procedure OldTextKeepsEmptyLinesVisible;
     [Test]
     procedure OldTextCutsLongChanges;
+    /// <summary>Vergleichsbasis in Worten (#898): Namen des Stands je System, Hauptbranch nur unter Git.</summary>
+    [TestCase('Git, letzter Stand', 'workingCopy,False,,Letzter Stand der Arbeitskopie (HEAD)')]
+    [TestCase('SVN, letzter Stand', 'workingCopy,True,,Letzter Stand der Arbeitskopie (BASE)')]
+    [TestCase('Git, neuester Stand', 'upstream,False,,Neuester Stand im Repository (@{upstream})')]
+    [TestCase('SVN, neuester Stand', 'upstream,True,,Neuester Stand im Repository (HEAD)')]
+    [TestCase('Git, Hauptbranch geraten', 'branchPoint,False,,Abzweigpunkt vom Hauptbranch')]
+    [TestCase('SVN, Abzweigpunkt', 'branchPoint,True,trunk,Abzweigpunkt vom Hauptbranch')]
+    procedure BaseTextPerSystem(const ABase: string; ASvn: Boolean; const AMainBranch, AExpected: string);
+    [Test]
+    procedure BaseTextNamesBranches;
+    [Test]
+    procedure OldTitleNamesTheBase;
   end;
 
 implementation
@@ -53,6 +65,7 @@ uses
   System.SysUtils,
   System.DateUtils,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.VersionControl.Repository.Contract.Comparison,
   Atlas.Plugin.Editor.LineChanges,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Captions;
 
@@ -213,6 +226,31 @@ begin
   SetLength(mLines, TAtlasLineChangesCaptions.cMaxOldLines);
   Assert.IsFalse(TAtlasLineChangesCaptions.OldText(Change(TAtlasLineChangeKind.Deleted, mLines)).Contains('…'),
     'genau so viele, wie gezeigt werden');
+end;
+
+procedure TAtlasLineChangesCaptionsTests.BaseTextPerSystem(const ABase: string; ASvn: Boolean;
+  const AMainBranch, AExpected: string);
+const
+  cKinds: array[Boolean] of TAtlasVcsKind = (TAtlasVcsKind.Git, TAtlasVcsKind.Svn);
+begin
+  Assert.AreEqual(AExpected, TAtlasLineChangesCaptions.BaseText(TAtlasVcsBase.FromText(ABase), cKinds[ASvn],
+    AMainBranch));
+end;
+
+procedure TAtlasLineChangesCaptionsTests.BaseTextNamesBranches;
+begin
+  Assert.AreEqual('Branch „develop“', TAtlasLineChangesCaptions.BaseText(TAtlasVcsBase.FromText('branch:develop'),
+    TAtlasVcsKind.Git, 'main'), 'der Hauptbranch gehört nur zum Abzweigpunkt');
+  Assert.AreEqual('Abzweigpunkt von „main“', TAtlasLineChangesCaptions.BaseText(TAtlasVcsBase.FromText('branchPoint'),
+    TAtlasVcsKind.Git, 'main'));
+end;
+
+procedure TAtlasLineChangesCaptionsTests.OldTitleNamesTheBase;
+begin
+  Assert.AreEqual('Stand im Repository', TAtlasLineChangesCaptions.OldTitle(TAtlasVcsBase.FromText('workingCopy'),
+    TAtlasVcsKind.Git, 'main'), 'wie ohne Vergleichsbasis');
+  Assert.AreEqual('Stand: Abzweigpunkt von „main“', TAtlasLineChangesCaptions.OldTitle(TAtlasVcsBase.FromText(
+    'branchPoint'), TAtlasVcsKind.Git, 'main'));
 end;
 
 initialization

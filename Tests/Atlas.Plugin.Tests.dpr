@@ -102,6 +102,8 @@ uses
   Atlas.Plugin.Projects.PathCheck.Scan in '..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.PathCheck.Scan.pas',
   Atlas.Plugin.Projects.PathCheck in '..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.PathCheck.pas',
   Atlas.Plugin.Projects.Version in '..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Version.pas',
+  Atlas.Plugin.Registration.Contract in '..\Packages\Atlas.Plugin\Source\Registration\Atlas.Plugin.Registration.Contract.pas',
+  Atlas.Plugin.Registration in '..\Packages\Atlas.Plugin\Source\Registration\Atlas.Plugin.Registration.pas',
   Atlas.Plugin.Settings.Access in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Access.pas',
   Atlas.Plugin.Settings.ContextMenuGroups in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ContextMenuGroups.pas',
   Atlas.Plugin.Settings.Contract in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Contract.pas',
@@ -157,6 +159,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer in '..\Packages\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Buffer.pas',
   Atlas.ToolsApi.Environment.Registry in '..\Packages\Atlas.ToolsApi\Source\Environment\Atlas.ToolsApi.Environment.Registry.pas',
   Atlas.ToolsApi.Files.OpenWatch in '..\Packages\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.OpenWatch.pas',
+  Atlas.ToolsApi.Files.DiffViewer in '..\Packages\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.DiffViewer.pas',
   Atlas.ToolsApi.Files.Service in '..\Packages\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.Service.pas',
   Atlas.ToolsApi.Theme.Style in '..\Packages\Atlas.ToolsApi\Source\Theme\Atlas.ToolsApi.Theme.Style.pas',
   Atlas.ToolsApi.Theme.Symbol in '..\Packages\Atlas.ToolsApi\Source\Theme\Atlas.ToolsApi.Theme.Symbol.pas',
@@ -200,6 +203,7 @@ uses
   Atlas.ToolsApi.Theme.Symbol.Tests in 'Plugin\Atlas.ToolsApi.Theme.Symbol.Tests.pas',
   Atlas.ToolsApi.Windows.DockWindow.Tests in 'Plugin\Atlas.ToolsApi.Windows.DockWindow.Tests.pas',
   Atlas.ToolsApi.Windows.FrameDock.Tests in 'Plugin\Atlas.ToolsApi.Windows.FrameDock.Tests.pas',
+  Atlas.ToolsApi.Files.DiffViewer.Tests in 'Plugin\Atlas.ToolsApi.Files.DiffViewer.Tests.pas',
   Atlas.ToolsApi.Windows.Messages.Tests in 'Plugin\Atlas.ToolsApi.Windows.Messages.Tests.pas';
 
 // Atlas-Symbol (#751) für die Tests des Symbols.

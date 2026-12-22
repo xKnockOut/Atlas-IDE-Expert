@@ -69,6 +69,9 @@ type
     /// <summary>Vom Debugger geöffnete Dateien nach der Sitzung (#842): Frage bzw. „geschlossen“ mit „Wieder öffnen“.
     /// Nicht in Known: abgeschaltet wird über debug.closeOpenedFiles.</summary>
     cDebugFiles = 'debugFiles';
+    /// <summary>Arbeitssitzung je Branch (#513): Angebot nach einem Branch-Wechsel. Nicht in Known: abgeschaltet wird
+    /// über vcs.sessionPerBranch.</summary>
+    cBranchSession = 'branchSession';
   public
     /// <summary>Bekannte Quellen in fester Reihenfolge (Optionsseite, Filter).</summary>
     class function Known: TArray<string>; static;

@@ -1027,6 +1027,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.ValueSearch.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.ConstantValue.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.LoadedLibraries.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.VersionCompare.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.CoChange.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.MeaningSearch.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.OutputSearch.pas"/>
