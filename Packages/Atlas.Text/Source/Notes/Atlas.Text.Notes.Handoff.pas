@@ -10,7 +10,8 @@
 /// - Issue-Entwurf: Titel aus der ersten Zeile der Notiz (höchstens TIssueDrafts.cMaxTitleLength Zeichen), Text aus
 ///   der ganzen Notiz, darunter die Stelle und Branch und Commit wie im Issue-Entwurf aus Berichten (#2643).
 /// - Kommentarentwurf: Text der Notiz, darunter die Stelle.
-/// - Stelle: „`Datei:Zeile` (Methode)“, Datei relativ zum Arbeitsbereich mit „/“, außerhalb nur der Dateiname.
+/// - Stelle: „`Datei:Zeile` (Methode)“, Datei relativ zum Arbeitsbereich mit „/“, außerhalb nur der Dateiname; ohne
+///   bekannte Zeile (verwaiste Notiz) „`Datei` (Methode)“.
 /// </remarks>
 unit Atlas.Text.Notes.Handoff;
 
@@ -42,7 +43,7 @@ type
     Text: string;
     /// <summary>Absoluter Pfad der Datei.</summary>
     FileName: string;
-    /// <summary>Zeile der Notiz, 0-basiert.</summary>
+    /// <summary>Zeile der Notiz, 0-basiert; -1 ohne bekannte Zeile.</summary>
     Line: Integer;
     /// <summary>Methode um die Zeile (TFoo.Bar); '' außerhalb einer Methode.</summary>
     Method: string;
@@ -61,7 +62,8 @@ type
     /// <summary>TODO-Kommentar für die Notiz ANote an Zeile ALine (0-basiert) von ASource: Stelle, Einrückung und
     /// Form nach der Datei.</summary>
     class function Todo(const ASource: string; ALine: Integer; const ANote: string): TNoteTodo; static;
-    /// <summary>Stelle der Notiz: „`Datei:Zeile` (Methode)“, Zeile ab 1.</summary>
+    /// <summary>Stelle der Notiz: „`Datei:Zeile` (Methode)“, Zeile ab 1; ohne bekannte Zeile nur die Datei.
+    /// </summary>
     class function Location(const AInput: TNoteHandoffInput): string; static;
     /// <summary>Issue-Entwurf aus der Notiz: Titel aus der ersten Zeile, Text, Stelle, Branch und Commit.</summary>
     class function IssueDraft(const AInput: TNoteHandoffInput): TIssueDraft; static;
@@ -125,25 +127,29 @@ end;
 /// <summary>Positionen (ab 1), an denen die Zeilen von ASource beginnen.</summary>
 function LineStarts(const ASource: string): TArray<Integer>;
 var
-  mIndex: Integer;
+  mIndex, mCount: Integer;
 begin
-  Result := [1];
+  Result := nil;
+  SetLength(Result, Length(ASource) + 1);
+  Result[0] := 1;
+  mCount := 1;
   for mIndex := 1 to Length(ASource) do
   begin
     if ASource[mIndex] = #10 then
     begin
-      Result := Result + [mIndex + 1];
+      Result[mCount] := mIndex + 1;
+      Inc(mCount);
     end;
   end;
+  SetLength(Result, mCount);
 end;
 
-/// <summary>Zeile (0-basiert) der Position APos (ab 1).</summary>
-function LineOf(const AStarts: TArray<Integer>; APos: Integer): Integer;
+/// <summary>Rückt ALine (0-basiert) bis zur Zeile der Position APos (ab 1) vor, die nicht davor liegt.</summary>
+procedure AdvanceLine(const AStarts: TArray<Integer>; APos: Integer; var ALine: Integer);
 begin
-  Result := High(AStarts);
-  while (Result > 0) and (AStarts[Result] > APos) do
+  while (ALine < High(AStarts)) and (AStarts[ALine + 1] <= APos) do
   begin
-    Dec(Result);
+    Inc(ALine);
   end;
 end;
 
@@ -249,23 +255,29 @@ end;
 /// oder Strings, in dem ALine liegt, sonst ALine.</summary>
 function InsertLine(const ASource: string; const AStarts: TArray<Integer>; ALine: Integer): Integer;
 var
-  mIndex, mNext: Integer;
+  mIndex, mNext, mLine, mFirst: Integer;
 begin
   Result := ALine;
   mIndex := 1;
-  while (mIndex <= Length(ASource)) and (LineOf(AStarts, mIndex) < ALine) do
+  mLine := 0;
+  while (mIndex <= Length(ASource)) and (mLine < ALine) do
   begin
     mNext := TPascalScan.SkipNoise(ASource, mIndex);
     if mNext = mIndex then
     begin
-      Inc(mIndex);
-      Continue;
-    end;
-    if LineOf(AStarts, mNext - 1) >= ALine then
+      Inc(mNext);
+    end
+    else
     begin
-      Exit(LineOf(AStarts, mIndex));
+      mFirst := mLine;
+      AdvanceLine(AStarts, mNext - 1, mLine);
+      if mLine >= ALine then
+      begin
+        Exit(mFirst);
+      end;
     end;
     mIndex := mNext;
+    AdvanceLine(AStarts, mIndex, mLine);
   end;
 end;
 
@@ -337,7 +349,12 @@ end;
 
 class function TNoteHandoff.Location(const AInput: TNoteHandoffInput): string;
 begin
-  Result := '`' + ShownFile(AInput) + ':' + IntToStr(AInput.Line + 1) + '`';
+  Result := ShownFile(AInput);
+  if AInput.Line >= 0 then
+  begin
+    Result := Result + ':' + IntToStr(AInput.Line + 1);
+  end;
+  Result := '`' + Result + '`';
   if AInput.Method <> '' then
   begin
     Result := Result + ' (' + AInput.Method + ')';

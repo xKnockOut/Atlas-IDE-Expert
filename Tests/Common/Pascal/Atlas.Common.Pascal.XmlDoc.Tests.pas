@@ -28,7 +28,9 @@ type
     /// <summary>///-Block über unit als Doku der Unit; ohne Block ''.</summary>
     [Test]
     procedure ReadsUnitDoc;
+    [Test]
     procedure PasDocRemnantsBecomeXmlDoc;
+    [Test]
     procedure PasDocRemnantAloneIsDoc;
     [Test]
     procedure KeepsCrefNameInSummary;

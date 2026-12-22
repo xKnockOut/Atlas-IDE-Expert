@@ -199,11 +199,23 @@ begin
   mRequest.Arguments := AArguments;
   mRequest.WorkingDir := FWorkingDir;
   mOutput := nil;
-  AExitCode := FProcess.Run(mRequest,
-    procedure(const ALine: string)
+  try
+    AExitCode := FProcess.Run(mRequest,
+      procedure(const ALine: string)
+      begin
+        mOutput := mOutput + [ALine];
+      end);
+  except
+    on E: ECompilerCancelled do
     begin
-      mOutput := mOutput + [ALine];
-    end);
+      raise;
+    end;
+    // git bzw. svn lässt sich nicht starten: Aufrufer kennen nur EVcsChanges.
+    on E: ECompilerError do
+    begin
+      Exception.RaiseOuterException(EVcsChanges.Create(E.Message));
+    end;
+  end;
   if ACheck and (AExitCode <> 0) then
   begin
     raise EVcsChanges.Create(cTexts[TVcsChangesText.Failed].Fmt([AExecutable, string.Join(' ', AArguments),

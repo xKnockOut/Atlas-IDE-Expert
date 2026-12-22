@@ -25,6 +25,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Tests.Files,
   Atlas.Plugin.Files.WatchedChanges;
 
 function Text(const AChanges: TArray<TAtlasFileChange>): string;
@@ -107,16 +108,18 @@ var
   mRoots: TArray<string>;
 begin
   mRoots := TAtlasWatchedChanges.Roots(
-    ['C:\Repo\App\App.dproj', 'C:\Repo\Lib\Lib.dproj', 'C:\Other\Sub\X\X.dproj', 'C:\Solo\S.dproj',
-    'C:\Solo\Inner\T.dproj', 'c:\solo\s2.dproj'],
+    [TTestData.Native('C:\Repo\App\App.dproj'), TTestData.Native('C:\Repo\Lib\Lib.dproj'),
+    TTestData.Native('C:\Other\Sub\X\X.dproj'), TTestData.Native('C:\Solo\S.dproj'),
+    TTestData.Native('C:\Solo\Inner\T.dproj'), TTestData.Native('c:\solo\s2.dproj')],
     function(const APath: string): Boolean
     begin
-      Result := SameText(APath, 'C:\Repo\.git') or SameText(APath, 'C:\Other\Sub\.git');
+      Result := SameText(APath, TTestData.Native('C:\Repo\.git')) or
+        SameText(APath, TTestData.Native('C:\Other\Sub\.git'));
     end);
   Assert.AreEqual(3, Integer(Length(mRoots)));
-  Assert.AreEqual('C:\Repo', mRoots[0]);
-  Assert.AreEqual('C:\Other\Sub', mRoots[1]);
-  Assert.AreEqual('C:\Solo', mRoots[2]);
+  Assert.AreEqual(TTestData.Native('C:\Repo'), mRoots[0]);
+  Assert.AreEqual(TTestData.Native('C:\Other\Sub'), mRoots[1]);
+  Assert.AreEqual(TTestData.Native('C:\Solo'), mRoots[2]);
 end;
 
 initialization

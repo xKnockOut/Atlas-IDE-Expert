@@ -7,6 +7,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
+  Atlas.Tests.LspRequests,
   Lsp.CodeLens;
 
 type
@@ -36,6 +37,37 @@ type
     procedure MetricLensIsPlainText;
   end;
 
+  /// <summary>textDocument/codeLens und codeLens/resolve über den Dispatcher.</summary>
+  [TestFixture]
+  TLspCodeLensRequestTests = class
+  private
+    FBench: TLspRequestBench;
+    FLens: TLspCodeLens;
+    /// <summary>Linsen von Haupt.pas in Zeile ALine als "Titel|Titel"; ohne Titel "offen".</summary>
+    function TitlesAt(ALine: Integer): string;
+    /// <summary>Titel nach codeLens/resolve für die offene Linse über Zeichne in TFoo; AFileName ist die Datei der
+    /// Anfrage.</summary>
+    function ResolvedTitle(const AFileName: string): string;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    [Test]
+    procedure LensesOfOpenDocument;
+    /// <summary>Metriklinsen nur mit MetricsFor, die Vererbungstiefe nur mit InheritanceDepths.</summary>
+    [Test]
+    procedure MetricsNeedLimits;
+    [Test]
+    procedure ResolveCountsReferences;
+    [Test]
+    procedure UnknownDocument;
+    [Test]
+    procedure MissingFieldsAreInvalidParams;
+    [Test]
+    procedure CapabilityOffersResolve;
+  end;
+
 implementation
 
 uses
@@ -43,12 +75,15 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Documents.Uris,
+  Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Metrics.Contract,
   Rules.Contract.Api,
   Rules.Providers.InheritanceDepths,
+  Adapters.Lsp.InheritanceDepths,
   Lsp.MessageHandlers;
 
 const
@@ -316,7 +351,118 @@ begin
   end;
 end;
 
+{ TLspCodeLensRequestTests }
+
+function TLspCodeLensRequestTests.TitlesAt(ALine: Integer): string;
+var
+  mResponse: TJSONObject;
+  mItem: TJSONValue;
+  mTitles: TArray<string>;
+begin
+  mResponse := FBench.Ask(TLspCodeLens.cLensMethod,
+    '{"textDocument":{"uri":"' + TDocumentUris.FromPath(cHauptFile) + '"}}');
+  try
+    mTitles := nil;
+    for mItem in mResponse.GetValue<TJSONArray>('result') do
+    begin
+      if mItem.GetValue<Integer>('range.start.line') = ALine then
+      begin
+        mTitles := mTitles + [mItem.GetValue<string>('command.title', 'offen')];
+      end;
+    end;
+    Result := string.Join('|', mTitles);
+  finally
+    mResponse.Free;
+  end;
+end;
+
+function TLspCodeLensRequestTests.ResolvedTitle(const AFileName: string): string;
+var
+  mResponse: TJSONObject;
+begin
+  mResponse := FBench.Ask(TLspCodeLens.cResolveMethod, Format('{"data":{"uri":"%s","line":7,"character":14,' +
+    '"endLine":7,"endCharacter":21}}', [TDocumentUris.FromPath(AFileName)]));
+  try
+    Assert.AreEqual(TLspCodeLens.cShowLocationsCommand, mResponse.GetValue<string>('result.command.command'));
+    Result := mResponse.GetValue<string>('result.command.title');
+  finally
+    mResponse.Free;
+  end;
+end;
+
+procedure TLspCodeLensRequestTests.Setup;
+begin
+  FBench := TLspRequestBench.Create;
+  FBench.AddUnit(cBasisFile, cUnitBasis);
+  FBench.OpenUnit(cHauptFile, cUnitHaupt);
+  FLens := TLspCodeLens.Create(FBench.Store, FBench.Index, FBench.Reader(), FBench.UnitFiles());
+  FLens.Attach(FBench.Dispatcher);
+end;
+
+procedure TLspCodeLensRequestTests.TearDown;
+begin
+  FBench.Free;
+  FLens.Free;
+end;
+
+procedure TLspCodeLensRequestTests.LensesOfOpenDocument;
+begin
+  Assert.AreEqual('offen|1 Nachfahre|behandelt WM_PAINT, WM_SIZE (WM_PAINT auch in TBasis)', TitlesAt(4));
+  Assert.AreEqual('offen|überschreibt TBasis.Zeichne', TitlesAt(7));
+  Assert.AreEqual('', TitlesAt(20), 'Rümpfe ohne Linse');
+end;
+
+procedure TLspCodeLensRequestTests.MetricsNeedLimits;
+begin
+  FLens.MetricsFor :=
+    function(const AUri: string; out ALimits: TMetricLimits): Boolean
+    begin
+      ALimits := TMetricLimits.Default;
+      Result := SameText(AUri, TDocumentUris.FromPath(cHauptFile));
+    end;
+  Assert.AreEqual('offen|0 Member', TitlesAt(9));
+  FLens.InheritanceDepths := TLspInheritanceDepthsAdapter.Wrap(TRuleInheritanceDepths.Create as IRuleInheritanceDepths);
+  Assert.AreEqual('offen|0 Member|Vererbungstiefe 2', TitlesAt(9));
+end;
+
+procedure TLspCodeLensRequestTests.ResolveCountsReferences;
+begin
+  Assert.AreEqual('2 Referenzen', ResolvedTitle(cHauptFile));
+end;
+
+procedure TLspCodeLensRequestTests.UnknownDocument;
+begin
+  Assert.AreEqual('null', FBench.ResultOf(TLspCodeLens.cLensMethod,
+    '{"textDocument":{"uri":"file:///c%3A/P/Fehlt.pas"}}'));
+  // Inzwischen geschlossen: Die Linse bekommt trotzdem einen Titel.
+  Assert.AreEqual('0 Referenzen', ResolvedTitle('C:\P\Fehlt.pas'));
+end;
+
+procedure TLspCodeLensRequestTests.MissingFieldsAreInvalidParams;
+var
+  mExpected: string;
+begin
+  mExpected := TLspRequestBench.ErrorText(TJsonRpcErrorCode.cInvalidParams);
+  Assert.AreEqual(mExpected, FBench.ResultOf(TLspCodeLens.cLensMethod, '{}'));
+  Assert.AreEqual(mExpected, FBench.ResultOf(TLspCodeLens.cResolveMethod, '{}'));
+  Assert.AreEqual(mExpected, FBench.ResultOf(TLspCodeLens.cResolveMethod,
+    '{"data":{"uri":"file:///c%3A/P/Haupt.pas","line":7,"character":14,"endLine":7}}'));
+end;
+
+procedure TLspCodeLensRequestTests.CapabilityOffersResolve;
+var
+  mCapability: TJSONObject;
+begin
+  mCapability := TLspCodeLens.Capability;
+  try
+    Assert.AreEqual('{"resolveProvider":true}', mCapability.ToJSON([]));
+  finally
+    mCapability.Free;
+  end;
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TLspCodeLensTests);
+  TDUnitX.RegisterTestFixture(TLspCodeLensRequestTests);
 
 end.

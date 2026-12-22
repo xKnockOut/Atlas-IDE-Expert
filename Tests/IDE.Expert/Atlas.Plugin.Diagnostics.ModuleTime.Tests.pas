@@ -20,6 +20,8 @@ type
   TAtlasModuleClockTests = class
   private
     FNowUs: Int64;
+    /// <summary>Wie oft die Uhr gelesen wurde.</summary>
+    FReads: Integer;
     FClock: TAtlasModuleClock;
     FSpots: TObjectList<TAtlasModuleSpot>;
     /// <summary>Methode AEntry des Moduls mit dem Handle AHandle.</summary>
@@ -37,6 +39,9 @@ type
     procedure TearDown;
     [Test]
     procedure EntryCountsForItsModule;
+    /// <summary>Die Uhr ist der teuerste Teil eines Eintrags: einmal am Anfang, einmal am Ende.</summary>
+    [Test]
+    procedure EntryReadsTheClockTwice;
     [Test]
     procedure NestedEntryOfOtherModuleIsTakenOff;
     [Test]
@@ -106,15 +111,18 @@ type
     /// <summary>Der Stand sagt, ob offene Kontextmenüs mitzählen (ohne den Hook des Diagnosemodus).</summary>
     [Test]
     procedure SnapshotTellsWhetherMenusCount;
+    /// <summary>Kosten der Messung ohne die zwei Uhrabfragen; mit ihnen bleibt ein Eintrag unter Windows unter 1 µs.
+    /// </summary>
     [Test]
     [Category('Benchmark')]
-    procedure EntryCostsLessThanAMicrosecond;
+    procedure EntryAddsLessThanHalfAMicrosecondToTheClock;
   end;
 
 implementation
 
 uses
   System.Classes,
+  System.Diagnostics,
   Atlas.Plugin.Diagnostics.CodeOwner,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
@@ -151,10 +159,12 @@ end;
 procedure TAtlasModuleClockTests.Setup;
 begin
   FNowUs := cMs;
+  FReads := 0;
   FSpots := TObjectList<TAtlasModuleSpot>.Create;
   FClock := TAtlasModuleClock.Create(
     function: Int64
     begin
+      Inc(FReads);
       Result := FNowUs;
     end,
     function(AHandle: NativeUInt): string
@@ -217,6 +227,18 @@ begin
   Assert.AreEqual(2, Row(cEditor).Window.Calls);
   Assert.AreEqual(1, Row(cEditor).Window.Slow, 'ab 50 ms');
   Assert.AreEqual('Paint', Row(cEditor).Costly.Name);
+end;
+
+procedure TAtlasModuleClockTests.EntryReadsTheClockTwice;
+begin
+  Enter(cEditor, 'Tick', cMs, nil);
+  Assert.AreEqual(2, FReads);
+  Enter(cEditor, 'Tick', cMs,
+    procedure
+    begin
+      Enter(cEditor, 'Paint', cMs, nil);
+    end);
+  Assert.AreEqual(4, FReads, 'im Eintrag desselben Moduls keine weitere Abfrage');
 end;
 
 procedure TAtlasModuleClockTests.NestedEntryOfOtherModuleIsTakenOff;
@@ -506,28 +528,51 @@ begin
   end;
 end;
 
-procedure TAtlasModuleTimeTests.EntryCostsLessThanAMicrosecond;
+/// <summary>Liest die Uhr des Systems so oft wie AEntries Einträge.</summary>
+procedure ReadClock(AEntries: Integer);
+var
+  mIndex: Integer;
+begin
+  for mIndex := 1 to AEntries do
+  begin
+    TStopwatch.GetTimeStamp;
+    TStopwatch.GetTimeStamp;
+  end;
+end;
+
+procedure TAtlasModuleTimeTests.EntryAddsLessThanHalfAMicrosecondToTheClock;
 const
   cEntries = 1000;
-  // 1 µs je Eintrag.
-  cBudgetMs = cEntries / cMs;
+  cClockRuns = 100;
   cMaxRuns = 500;
+  // Eigener Anteil: 0,5 µs je Eintrag.
+  cOwnBudgetMs = cEntries * 0.5 / cMs;
 var
   mReference: TProc;
-  mBench: TTestBenchmark;
+  mClock, mBench: TTestBenchmark;
+  mBudgetMs: Double;
   mCount: Integer;
 begin
+  // Unter Windows liest die Stoppuhr in der Regel den Zähler des Prozessors ohne Systemaufruf, das kostet wenig. FPC
+  // braucht unter Linux je Abfrage einen Systemaufruf, und der ist je nach Rechner verschieden teuer: Darum zählt die
+  // Uhr mit dem, was sie auf diesem Rechner kostet.
   // Viele kurze Läufe, der schnellste zählt: Einen Lauf von einer Millisekunde unterbricht der Scheduler auch unter
-  // Last selten, und der Takt des Rechners wechselt zwischen den Läufen.
+  // Last selten.
+  mClock := TTestBenchmark.Measure(0, cClockRuns,
+    procedure
+    begin
+      ReadClock(cEntries);
+    end);
+  mBudgetMs := mClock.BestMs + cOwnBudgetMs;
   mReference := Counting(@mCount);
-  mBench := TTestBenchmark.Measure(cBudgetMs, cMaxRuns,
+  mBench := TTestBenchmark.Measure(mBudgetMs, cMaxRuns,
     procedure
     begin
       RunEntries(mReference, cEntries);
     end);
   Assert.AreEqual(mBench.Runs * cEntries, Calls);
-  Assert.IsTrue(mBench.Within(cBudgetMs),
-    Format('%.3f µs je Eintrag, schnellster von %d Läufen', [mBench.BestMs * cMs / cEntries, mBench.Runs]));
+  Assert.IsTrue(mBench.Within(mBudgetMs), Format('%.3f µs je Eintrag, davon %.3f µs Uhr, schnellster von %d Läufen',
+    [mBench.BestMs * cMs / cEntries, mClock.BestMs * cMs / cEntries, mBench.Runs]));
 end;
 
 procedure TAtlasModuleTimeTests.GuardRunIsAnEntry;

@@ -19,12 +19,19 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 type
+  /// <summary>Verlinkt Issue-Kennungen in ASegments (#2645).</summary>
+  TAtlasIssueTextLinker = reference to function(const ASegments: TArray<TAtlasMarkdownSegment>):
+    TArray<TAtlasMarkdownSegment>;
+
   TAtlasIssueViewRules = class(TInterfacedObject, IAtlasIssueViewRules)
   private
     FComment: IAtlasCommentRules;
+    FLinker: TAtlasIssueTextLinker;
   public
-    /// <summary>Regeln mit den Regeln des Kommentarfelds.</summary>
-    constructor Create;
+    /// <summary>Regeln mit den Regeln des Kommentarfelds; Issue-Kennungen im Text bleiben Text.</summary>
+    constructor Create; overload;
+    /// <summary>Wie oben; ALinker verlinkt Issue-Kennungen im Text (#2645).</summary>
+    constructor Create(const ALinker: TAtlasIssueTextLinker); overload;
     /// <inheritdoc/>
     function Badges(const ADetails: TAtlasTrackerDetails): TArray<TAtlasIssueBadge>;
     /// <inheritdoc/>
@@ -39,6 +46,8 @@ type
     function Segments(const AText: string; ATasks: TAtlasMarkdownTasks): TArray<TAtlasMarkdownSegment>;
     /// <inheritdoc/>
     function TaskIndexOf(const ATarget: string; out AIndex: Integer): Boolean;
+    /// <inheritdoc/>
+    function IsIssueLink(const ATarget: string): Boolean;
     /// <inheritdoc/>
     function ChecklistProgress(const AText: string): TAtlasChecklistProgress;
     /// <inheritdoc/>
@@ -62,12 +71,19 @@ uses
   Atlas.IDE.Tracker.Issues.Checklist,
   Atlas.IDE.Tracker.Issues.Links,
   Atlas.IDE.Tracker.Issues.AiSummary,
+  Atlas.IDE.Tracker.Issues.TextLinks,
   Atlas.IDE.Tracker.Issues.CommentEditor;
 
 constructor TAtlasIssueViewRules.Create;
 begin
   inherited Create;
   FComment := TAtlasCommentRules.Create;
+end;
+
+constructor TAtlasIssueViewRules.Create(const ALinker: TAtlasIssueTextLinker);
+begin
+  Create;
+  FLinker := ALinker;
 end;
 
 function TAtlasIssueViewRules.Badges(const ADetails: TAtlasTrackerDetails): TArray<TAtlasIssueBadge>;
@@ -99,11 +115,20 @@ function TAtlasIssueViewRules.Segments(const AText: string; ATasks: TAtlasMarkdo
   TArray<TAtlasMarkdownSegment>;
 begin
   Result := TAtlasTrackerMarkdown.Segments(AText, ATasks);
+  if Assigned(FLinker) then
+  begin
+    Result := FLinker(Result);
+  end;
 end;
 
 function TAtlasIssueViewRules.TaskIndexOf(const ATarget: string; out AIndex: Integer): Boolean;
 begin
   Result := TAtlasTrackerMarkdown.TaskIndexOf(ATarget, AIndex);
+end;
+
+function TAtlasIssueViewRules.IsIssueLink(const ATarget: string): Boolean;
+begin
+  Result := TAtlasIssueTextLinks.IsIssue(ATarget);
 end;
 
 function TAtlasIssueViewRules.ChecklistProgress(const AText: string): TAtlasChecklistProgress;

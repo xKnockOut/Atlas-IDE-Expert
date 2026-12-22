@@ -29,6 +29,8 @@
 ///   und überschrieben von tracker.templateFields der .atlas. „Im Browser
 ///   fortsetzen“ öffnet nur https-Adressen. Was GitHub nicht übernahm
 ///   (Meilenstein, Typ, Projekte), nennt die Benachrichtigung.
+/// - Aus einer Notiz (#3336, FromDraft): Titel und Text vom Aufrufer, sobald Branch
+///   und Commit bekannt sind; er erfährt, ob das Issue angelegt ist.
 /// - Fehler-Issue aus einer Exception, einem Absturz- oder Leckbericht (#2643,
 ///   abschaltbar mit issues.create.fromCrash): Entwurf aus TAtlasBugDrafts mit
 ///   dem Stand der Arbeitskopie; ähnliche Issues sucht der Dialog über
@@ -53,6 +55,9 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.NewIssue;
 
 type
+  /// <summary>Titel und Text eines Vorschlags; Branch und Commit sind '' ohne Versionsverwaltung.</summary>
+  TAtlasNewIssueCompose = reference to procedure(const ABranch, ACommit: string; out ATitle, ADescription: string);
+
   TAtlasIdeNewIssue = class
   public
     /// <summary>AIssues: Bereich „Meine Issues“ (Anbieter, Transport, Beginnen); AMessage: Zeile in die
@@ -70,6 +75,11 @@ type
     /// <summary>Aus einem Absturzfall (#1355): ATitle und ADescription vorgeschlagen, AFiles nach dem Anlegen
     /// zum Anhängen vorgewählt.</summary>
     class procedure FromCrash(const ATitle, ADescription: string; const AFiles: TArray<TAtlasAttachFile>); static;
+    /// <summary>Vorschlag für das Projekt AProject (#3336): Titel und Text aus ACompose mit Branch und Commit des
+    /// Ordners AFolder; die Codezeile APlace bekommt danach die Kennung wie bei FromEditor. ADone genau einmal im
+    /// Hauptthread: True, wenn das Issue angelegt ist; beim Entladen entfällt es.</summary>
+    class procedure FromDraft(const AProject, AFolder: string; const APlace: TAtlasNewIssuePlace;
+      const ACompose: TAtlasNewIssueCompose; const ADone: TProc<Boolean>); static;
     /// <summary>Enabled und issues.create.fromCrash an (#2643).</summary>
     class function BugsEnabled: Boolean; static;
     /// <summary>Entwurf zu einer Exception, einem Absturz- oder Leckbericht (#2643).</summary>
@@ -700,6 +710,48 @@ begin
       mSetup.Title := mTitle;
       mSetup.Description := mDescription;
       ShowDialogWithFiles(mSetup, mFiles);
+    end);
+end;
+
+class procedure TAtlasIdeNewIssue.FromDraft(const AProject, AFolder: string; const APlace: TAtlasNewIssuePlace;
+  const ACompose: TAtlasNewIssueCompose; const ADone: TProc<Boolean>);
+var
+  mProject: string;
+  mPlace: TAtlasNewIssuePlace;
+  mCompose: TAtlasNewIssueCompose;
+  mDone: TProc<Boolean>;
+begin
+  mProject := AProject;
+  mPlace := APlace;
+  mCompose := ACompose;
+  mDone := ADone;
+  WithHead(AFolder,
+    procedure(AHead: TAtlasBugDraftHead)
+    var
+      mCreated: Boolean;
+      mHead: TAtlasBugDraftHead;
+    begin
+      mHead := AHead;
+      mCreated := False;
+      if Enabled then
+      begin
+        TAtlasGuard.Run(TAtlasFeature.Tracker,
+          procedure
+          var
+            mSetup: TAtlasNewIssueSetup;
+            mResult: TAtlasNewIssueResult;
+            mStartNow: Boolean;
+          begin
+            mSetup := NewSetup(mProject, mHead.Root);
+            mCompose(mHead.Branch, mHead.Commit, mSetup.Title, mSetup.Description);
+            if TAtlasTrackerViews.NewIssue.Execute(mSetup, LoadFields, Send, mResult, mStartNow) then
+            begin
+              mCreated := True;
+              Created(mResult, mSetup.Title, mPlace, mStartNow);
+            end;
+          end);
+      end;
+      mDone(mCreated);
     end);
 end;
 

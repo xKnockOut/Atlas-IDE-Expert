@@ -165,24 +165,6 @@ begin
     TMigrationTypes.UnicodeAvailable(AContext.DelphiVersion) and not ShortStrings(AContext.Tree.Tokens);
 end;
 
-/// <summary>Deklarierter Typ (wie im Quelltext) der Variablen, des Felds oder Parameters ANode, wenn die
-/// Deklaration sicher mit ANode übersetzt wird; PChar, PAnsiChar … hat die Namensauflösung nicht als Typ.</summary>
-function DeclaredTypeName(AScope: TTypedScope; const AContext: TRuleContext; ANode: TSyntaxNode;
-  out ATypeName: string): Boolean;
-var
-  mSymbol, mType: TResolvedSymbol;
-  mTypeFound: Boolean;
-begin
-  ATypeName := '';
-  Result := (ANode.Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess]) and
-    AScope.Resolver.NodeType(AContext.Tree, AScope.FileName, ANode, mSymbol, mType, mTypeFound) and
-    AScope.DeclarationSure(mSymbol, ANode);
-  if Result then
-  begin
-    ATypeName := Trim(mSymbol.TypeName);
-  end;
-end;
-
 { TCharCountAsBytesRule }
 
 function TCharCountAsBytesRule.Descriptor: TRuleDescriptor;
@@ -229,7 +211,7 @@ var
     end
     else
     begin
-      Result := DeclaredTypeName(mScope, AContext, ASource, mTypeName) and
+      Result := TMigrationTypes.DeclaredTypeName(mScope, AContext, ASource, mTypeName) and
         TMigrationTypes.IsWideCharPointer(mTypeName);
     end;
   end;
@@ -271,7 +253,7 @@ var
   /// <summary>Ist das erste Argument von GetMem/ReallocMem sicher ein PChar?</summary>
   function CharPointerTarget(ANode: TSyntaxNode; out ATypeName: string): Boolean;
   begin
-    Result := DeclaredTypeName(mScope, AContext, TSyntaxNodes.Unparen(ANode[1]), ATypeName) and
+    Result := TMigrationTypes.DeclaredTypeName(mScope, AContext, TSyntaxNodes.Unparen(ANode[1]), ATypeName) and
       TMigrationTypes.IsWideCharPointer(ATypeName);
   end;
 
@@ -430,7 +412,7 @@ var
   var
     mTypeName: string;
   begin
-    Result := DeclaredTypeName(mScope, AContext, TSyntaxNodes.Unparen(AArgument), mTypeName) and
+    Result := TMigrationTypes.DeclaredTypeName(mScope, AContext, TSyntaxNodes.Unparen(AArgument), mTypeName) and
       ContainsText(mTypeName, 'Ansi');
   end;
 
