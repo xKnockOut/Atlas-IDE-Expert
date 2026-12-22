@@ -737,7 +737,6 @@ begin
   // Veraltete Versionszweige des Projekts (#574).
   ACommands.RegisterConcurrent(TObsoleteBranchesProtocol.cCommand, RunObsoleteBranches);
   // Fenster „Atlas-Formularvergleich“: zwei Fassungen eines Formulars nach Komponenten (#2583).
-  // Fenster „Atlas-Formularvergleich“: zwei Fassungen eines Formulars nach Komponenten (#2583).
   ACommands.RegisterConcurrent(TLspVersionCompare.cFormsCommand, RunCompareForms);
   // Strukturvergleich: zwei Fassungen einer Unit nach Klassen und Methoden (#3954).
   ACommands.RegisterConcurrent(TLspVersionCompare.cUnitsCommand, RunCompareUnits);
