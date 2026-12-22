@@ -699,6 +699,7 @@
         <DCCReference Include="Source\Core\Core.Linter.Reports.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Editing.SlashHost.pas"/>
         <DCCReference Include="Source\Core\Core.VersionControlChanges.pas"/>
+        <DCCReference Include="Source\Core\Core.VersionControlFolders.pas"/>
         <DCCReference Include="Source\Core\Core.AffectedTests.pas"/>
         <DCCReference Include="Source\Core\Core.CommitMessage.pas"/>
         <DCCReference Include="Source\Core\Core.ChangedLines.pas"/>

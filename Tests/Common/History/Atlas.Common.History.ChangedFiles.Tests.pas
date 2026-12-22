@@ -13,9 +13,9 @@ type
   public
     [Test]
     procedure NameStatusRenamedAndDeleted;
-    /// <summary>Gelöschte Dateien und alte Namen aus Git und SVN (#2587).</summary>
+    /// <summary>Art je Datei aus Git und SVN, gelöschte und alte Namen eingeschlossen (#2587).</summary>
     [Test]
-    procedure RemovedPaths;
+    procedure ChangesWithKindAndOldName;
     [Test]
     procedure HunksToLines;
     [Test]
@@ -63,12 +63,33 @@ begin
   Assert.AreEqual('Src/Form1.dfm', mPaths[2]);
 end;
 
-procedure TChangedFilesTests.RemovedPaths;
+/// <summary>"Art:Pfad" je Datei, bei Moved mit "<alter Pfad" und "=" bei gleichem Inhalt.</summary>
+function Described(const AFiles: TArray<TChangedFile>): string;
+const
+  cKinds: array[TChangedFileKind] of string = ('M', 'A', 'D', 'R');
+var
+  mFile: TChangedFile;
 begin
-  Assert.AreEqual('Src/Alt.pas|Src/ü.pas', string.Join('|', TChangedFiles.ParseRemoved(['M'#9'Src/Kunden.pas',
-    'R087'#9'Src/Alt.pas'#9'Src/Neu.pas', 'D'#9'"Src/\303\274.pas"', 'A'#9'Src/Form1.dfm', 'warning: irgendwas'])));
-  Assert.AreEqual('Weg.pas', string.Join('|', TChangedFiles.ParseSvnRemoved(['M       Src/A.pas',
-    'D       Weg.pas', 'A       Neu.pas'])));
+  Result := '';
+  for mFile in AFiles do
+  begin
+    Result := Result + cKinds[mFile.Kind] + ':' + mFile.Path;
+    if mFile.Kind = TChangedFileKind.Moved then
+    begin
+      Result := Result + '<' + mFile.OldPath + BoolToStr(mFile.Same, True).Substring(0, 1);
+    end;
+    Result := Result + '|';
+  end;
+end;
+
+procedure TChangedFilesTests.ChangesWithKindAndOldName;
+begin
+  Assert.AreEqual('M:Src/Kunden.pas|R:Src/Neu.pas<Src/Alt.pasF|R:B/X.pas<A/X.pasT|D:Src/ü.pas|A:Src/Form1.dfm|' +
+    'A:Kopie.pas|M:Typ.pas|', Described(TChangedFiles.ParseChanges(['M'#9'Src/Kunden.pas',
+    'R087'#9'Src/Alt.pas'#9'Src/Neu.pas', 'R100'#9'A/X.pas'#9'B/X.pas', 'D'#9'"Src/\303\274.pas"',
+    'A'#9'Src/Form1.dfm', 'C075'#9'Vorlage.pas'#9'Kopie.pas', 'T'#9'Typ.pas', 'warning: irgendwas', #9, 'M'#9])));
+  Assert.AreEqual('M:Src/A.pas|D:Weg.pas|A:Neu.pas|M:Ersetzt.pas|', Described(TChangedFiles.ParseSvnChanges([
+    'M       Src/A.pas', 'D       Weg.pas', 'A       Neu.pas', 'R       Ersetzt.pas', ' M      Eigenschaft.pas'])));
 end;
 
 procedure TChangedFilesTests.HunksToLines;

@@ -306,10 +306,10 @@ The rules:
 
 - If the commit dialog of the IDE is open and its field is empty or holds only the prefix of the issue, Atlas enters the suggestion there, else it goes to the clipboard. Existing text is never replaced. The message view says where the suggestion is.
 - "Fill the commit dialog of the IDE with the suggestion" (`vcs.commitMessage.fillDialog`, off by default) fills the field under the same conditions as soon as the dialog opens.
-- "Refine commit message with the AI assistant …" shows the text of the commit dialog or the suggestion in a dialog of its own. Only "Refine" sends this text to the configured provider, only "Apply" replaces it. Source code and diff are not sent. Without a provider the command is missing.
+- "Refine commit message with the AI assistant …" shows the text of the commit dialog or the suggestion in a dialog of its own. Only "Refine" sends this text to the configured provider, only "Apply" replaces it. Source code and diff are not sent. If the project or one of the changed files matches `assistants.exclude`, nothing is sent and the dialog names the file. Without a provider the command is missing.
 - The Open Tools API does not name the project of a commit dialog. The suggestion is therefore always for the active project and covers all changes of its working copy, including files deselected in the dialog.
 
-The MCP tool `suggest_commit_message` returns the same suggestion (Git: index, working tree and new files against HEAD; SVN: against BASE including unversioned files), with the same structure for Git and SVN:
+The MCP tool `suggest_commit_message` returns the same suggestion (Git: index, working tree and new files against HEAD; SVN: against BASE including unversioned files and folders), with the same structure for Git and SVN:
 
 ```text
 Till: receipts can be printed again (#412)
@@ -324,6 +324,7 @@ Till: receipts can be printed again (#412)
 - First line: in the IDE the current issue, for the tool the title passed in (`title`), else empty to fill in.
 - Per unit the new, changed and removed classes, methods and routines; fields, constants, variables and properties only counted ("2 fields/constants"), more than eight names per state as well ("changed 14 symbols"). Members of a new or removed class are not listed one by one.
 - "Changed" maps the changed lines to symbols like *Affected tests* (#1353); blank lines, comments and indentation do not count. A change outside every symbol (uses, initialization) gives "Unit: changed", a `.dfm`/`.fmx` the form class ("Till.Main (form): changed TMainForm"), an `.inc` the file.
+- Renamed units name the old one ("Till.Receipt: renamed from Till.Print"); units moved to another folder and changed on the way are listed as "moved". Files that were only moved share one line ("Moved: One, Two"), from nine on as a count. This works for `git mv` and `svn move`, also of whole folders.
 - Own lines for new settings (new `x-key` in `*.schema.json`), new DUnitX tests per test unit and changelog fragments (`changelog.d/*.md`).
 - The words follow the language of Atlas (German or English).
 

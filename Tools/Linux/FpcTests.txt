@@ -501,6 +501,7 @@ Core.Linter.Fix.Tests
 Core.Linter.AffectedTests.Tests
 Core.Linter.Changes.Tests
 Core.VersionControlChanges.Tests
+Core.VersionControlFolders.Tests
 Core.Workspace.Indexing.Tests
 Core.Workspace.Tests
 Core.WorkspaceGroup.Tests

@@ -132,9 +132,10 @@ procedure TAtlasCommitMessagePlanTests.ReadsSuggestion;
 var
   mSuggestion: TAtlasCommitSuggestion;
 begin
-  mSuggestion := FPlan.Read('{"vcs": true, "text": "Titel\n\n- Kasse: neu TBeleg"}');
+  mSuggestion := FPlan.Read('{"vcs": true, "text": "Titel\n\n- Kasse: neu TBeleg", "files": ["C:/Kasse/Kasse.pas"]}');
   Assert.IsTrue(mSuggestion.Status = TAtlasCommitSuggestionStatus.Ready, 'Ready');
   Assert.AreEqual('Titel'#13#10#13#10'- Kasse: neu TBeleg', mSuggestion.Text);
+  Assert.AreEqual('C:/Kasse/Kasse.pas', string.Join('|', mSuggestion.Files), 'Dateien');
 end;
 
 procedure TAtlasCommitMessagePlanTests.ReadsSuggestionWithoutSymbols;
@@ -174,11 +175,13 @@ procedure TAtlasCommitMessagePlanTests.RefineRequestCarriesMessage;
 var
   mRequest: TAtlasAiTextRequest;
 begin
-  mRequest := FPlan.RefineRequest('Titel'#13#10#13#10'- Kasse: neu TBeleg', 'C:\Kasse\Kasse.dproj');
+  mRequest := FPlan.RefineRequest('Titel'#13#10#13#10'- Kasse: neu TBeleg', 'C:\Kasse\Kasse.dproj',
+    TArray<string>.Create('C:\Kasse\Kasse.pas'));
   Assert.IsTrue(mRequest.Task.Contains('- Kasse: neu TBeleg'), 'Nachricht');
   Assert.IsTrue(mRequest.Instructions.Contains('first line'), 'erste Zeile');
   Assert.IsTrue(mRequest.MaxTokens > 0, 'Grenze');
   Assert.AreEqual('C:\Kasse\Kasse.dproj', mRequest.FileName);
+  Assert.AreEqual('C:\Kasse\Kasse.pas', string.Join('|', mRequest.Files), 'geänderte Dateien');
 end;
 
 procedure TAtlasCommitMessagePlanTests.RefinedDropsFence;

@@ -42,6 +42,9 @@ type
     procedure NoneSendsNothing;
     [Test]
     procedure ExcludedFileGoesNowhere;
+    /// <summary>Auch eine der weiteren Dateien der Anfrage genügt; der Fehler nennt sie.</summary>
+    [Test]
+    procedure ExcludedFurtherFileGoesNowhere;
     [Test]
     procedure CancelReachesTheRightSource;
     [Test]
@@ -148,10 +151,24 @@ procedure TAtlasAiTextSourceTests.ExcludedFileGoesNowhere;
 begin
   Assert.AreEqual(0, FSource.Ask(Request('C:\Projekt\Geheim\Schluessel.pas'), Remember()));
   Assert.AreEqual<TAtlasAiTextStatus>(TAtlasAiTextStatus.Failed, FLast.Status);
-  Assert.AreEqual('ausgeschlossen', FLast.Error);
+  Assert.AreEqual('Schluessel.pas: ausgeschlossen', FLast.Error);
   Assert.AreEqual(0, FIde.AskCount + FOwn.AskCount);
   Assert.IsTrue(FSource.Ask(Request('C:\Projekt\Offen\Main.pas'), Remember()) > 0);
   Assert.AreEqual(1, FIde.AskCount);
+end;
+
+procedure TAtlasAiTextSourceTests.ExcludedFurtherFileGoesNowhere;
+var
+  mRequest: TAtlasAiTextRequest;
+begin
+  mRequest := Request('C:\Projekt\Kasse.dproj');
+  mRequest.Files := TArray<string>.Create('C:\Projekt\Offen\Main.pas', 'C:\Projekt\Geheim\Schluessel.pas');
+  Assert.AreEqual(0, FSource.Ask(mRequest, Remember()));
+  Assert.AreEqual<TAtlasAiTextStatus>(TAtlasAiTextStatus.Failed, FLast.Status);
+  Assert.AreEqual('Schluessel.pas: ausgeschlossen', FLast.Error);
+  Assert.AreEqual(0, FIde.AskCount + FOwn.AskCount);
+  mRequest.Files := TArray<string>.Create('C:\Projekt\Offen\Main.pas');
+  Assert.IsTrue(FSource.Ask(mRequest, Remember()) > 0, 'keine davon ausgeschlossen');
 end;
 
 procedure TAtlasAiTextSourceTests.CancelReachesTheRightSource;

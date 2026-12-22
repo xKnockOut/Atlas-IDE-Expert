@@ -35,8 +35,8 @@ type
     FArguments: string;
     FDone: TProc<string>;
     FAi: IAtlasAiText;
-    /// <summary>Vorlage im Dialog „Verfeinern“ und die Antwort darauf ('' = Abbrechen).</summary>
-    FDraft: string;
+    /// <summary>Anfrage des Dialogs „Verfeinern“ und die Antwort darauf ('' = Abbrechen).</summary>
+    FRequest: TAtlasAiTextRequest;
     FRefined: string;
     FClipboard: string;
     FReport: string;
@@ -74,6 +74,9 @@ type
     /// <summary>Der Takt füllt einen neuen Commit-Dialog einmal und nur mit der Einstellung.</summary>
     [Test]
     procedure TickFillsNewDialogOnce;
+    /// <summary>Läuft der Server beim Öffnen noch nicht, füllt ein späterer Takt denselben Dialog.</summary>
+    [Test]
+    procedure TickRetriesWithoutServer;
     /// <summary>Getippt, geschlossen oder ein anderer Dialog, bevor die Antwort da ist: nichts wird eingetragen oder
     /// kopiert.</summary>
     [Test]
@@ -87,6 +90,12 @@ type
     /// <summary>Ohne eigenen Text ist der Vorschlag des Servers die Vorlage.</summary>
     [Test]
     procedure RefineStartsFromSuggestion;
+    /// <summary>Eigener Text geht nur hinaus, wenn der Server die geänderten Dateien nennen konnte.</summary>
+    [Test]
+    procedure RefineOwnTextNeedsFiles;
+    /// <summary>Bis zur Antwort des Servers Getipptes ist die Vorlage, nicht der Vorschlag.</summary>
+    [Test]
+    procedure RefineTakesTextTypedMeanwhile;
     /// <summary>Ohne KI-Anbieter gibt es den Befehl nicht.</summary>
     [Test]
     procedure RefineNeedsProvider;
@@ -145,7 +154,7 @@ begin
   FArguments := '';
   FDone := nil;
   FAi := TReadyAiText.Create;
-  FDraft := '';
+  FRequest := Default(TAtlasAiTextRequest);
   FRefined := '';
   FClipboard := '';
   FReport := '';
@@ -160,7 +169,7 @@ begin
   FreeAndNil(FForm);
   FProject := '';
   FArguments := '';
-  FDraft := '';
+  FRequest := Default(TAtlasAiTextRequest);
   FRefined := '';
   FClipboard := '';
   FReport := '';
@@ -216,9 +225,9 @@ begin
       Result := FAi;
     end;
   AServices.Refine :=
-    function(const AAi: IAtlasAiText; const ADraft, AFileName: string; out AText: string): Boolean
+    function(const AAi: IAtlasAiText; const ARequest: TAtlasAiTextRequest; out AText: string): Boolean
     begin
-      FDraft := ADraft;
+      FRequest := ARequest;
       AText := FRefined;
       Result := FRefined <> '';
     end;
@@ -245,7 +254,7 @@ end;
 
 procedure TAtlasIdeCommitMessageTests.AnswerSuggestion;
 begin
-  Answer('{"vcs": true, "text": "#12: Belege\n\n- Kasse: neu TBeleg"}');
+  Answer('{"vcs": true, "text": "#12: Belege\n\n- Kasse: neu TBeleg", "files": ["C:/Kasse/Kasse.pas"]}');
 end;
 
 procedure TAtlasIdeCommitMessageTests.OpenDialog(const AText: string);
@@ -332,6 +341,20 @@ begin
   Assert.IsFalse(Assigned(FDone), 'eigener Text');
 end;
 
+procedure TAtlasIdeCommitMessageTests.TickRetriesWithoutServer;
+begin
+  FFill := True;
+  FServer := False;
+  OpenDialog('');
+  TAtlasIdeCommitMessage.Install(Services);
+  TAtlasIdeCommitMessage.Tick;
+  FServer := True;
+  TAtlasIdeCommitMessage.Tick;
+  AnswerSuggestion;
+  Assert.IsTrue(string(FMemo.Text).StartsWith('#12: Belege'), 'gefüllt, sobald der Server läuft');
+  Assert.AreEqual('', FReport, 'der Takt meldet nichts');
+end;
+
 procedure TAtlasIdeCommitMessageTests.TickDropsLateAnswer;
 begin
   FFill := True;
@@ -369,10 +392,15 @@ begin
   OpenDialog('Eigener Text');
   TAtlasIdeCommitMessage.Install(Services);
   TAtlasIdeCommitMessage.Refine;
-  Assert.AreEqual('Eigener Text', FDraft, 'Vorlage');
+  Assert.AreEqual('', FRequest.Task, 'erst die Dateien erfragen');
+  AnswerSuggestion;
+  Assert.AreEqual('Eigener Text', FRequest.Task, 'Vorlage');
+  Assert.AreEqual('C:\Kasse\Kasse.dproj', FRequest.FileName, 'Projekt');
+  Assert.AreEqual('C:/Kasse/Kasse.pas', string.Join('|', FRequest.Files), 'geänderte Dateien');
   Assert.AreEqual('Eigener Text', FMemo.Text, 'abgebrochen');
   FRefined := 'Besserer Text';
   TAtlasIdeCommitMessage.Refine;
+  AnswerSuggestion;
   Assert.AreEqual('Besserer Text', FMemo.Text, 'bestätigt');
   Assert.AreEqual('', FClipboard, 'Zwischenablage');
 end;
@@ -383,8 +411,36 @@ begin
   TAtlasIdeCommitMessage.Install(Services);
   TAtlasIdeCommitMessage.Refine;
   AnswerSuggestion;
-  Assert.AreEqual('#12: Belege'#13#10#13#10'- Kasse: neu TBeleg', FDraft);
+  Assert.AreEqual('#12: Belege'#13#10#13#10'- Kasse: neu TBeleg', FRequest.Task);
+  Assert.AreEqual('C:/Kasse/Kasse.pas', string.Join('|', FRequest.Files), 'geänderte Dateien');
   Assert.AreEqual('Besserer Text', FClipboard);
+end;
+
+procedure TAtlasIdeCommitMessageTests.RefineOwnTextNeedsFiles;
+begin
+  OpenDialog('Eigener Text');
+  TAtlasIdeCommitMessage.Install(Services);
+  TAtlasIdeCommitMessage.Refine;
+  Answer('{"vcs": false, "message": "git fehlt"}');
+  Assert.AreEqual('', FRequest.Task, 'geänderte Dateien unbekannt');
+  Assert.IsTrue(FReport.Contains('git fehlt'), FReport);
+  TAtlasIdeCommitMessage.Refine;
+  Answer('{"vcs": true, "text": "", "empty": true}');
+  Assert.AreEqual('Eigener Text', FRequest.Task, 'keine Änderungen an Symbolen');
+  FServer := False;
+  FReport := '';
+  TAtlasIdeCommitMessage.Refine;
+  Assert.IsTrue(FReport.Contains('Server nicht läuft'), FReport);
+end;
+
+procedure TAtlasIdeCommitMessageTests.RefineTakesTextTypedMeanwhile;
+begin
+  OpenDialog('');
+  TAtlasIdeCommitMessage.Install(Services);
+  TAtlasIdeCommitMessage.Refine;
+  FMemo.Text := 'schon getippt';
+  AnswerSuggestion;
+  Assert.AreEqual('schon getippt', FRequest.Task);
 end;
 
 procedure TAtlasIdeCommitMessageTests.RefineNeedsProvider;
@@ -394,7 +450,7 @@ begin
   FAi := nil;
   Assert.IsFalse(TAtlasIdeCommitMessage.CanRefine, 'ohne Anbieter');
   TAtlasIdeCommitMessage.Refine;
-  Assert.AreEqual('', FDraft);
+  Assert.AreEqual('', FRequest.Task);
   Assert.IsTrue(FReport.Contains('KI-Anbieter'), FReport);
 end;
 

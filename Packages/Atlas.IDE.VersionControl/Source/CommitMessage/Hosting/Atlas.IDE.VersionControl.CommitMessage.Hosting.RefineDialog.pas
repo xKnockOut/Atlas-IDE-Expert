@@ -32,7 +32,8 @@ type
     FParts: TParts;
     FPlan: IAtlasCommitMessagePlan;
     FAi: IAtlasAiText;
-    FFileName: string;
+    /// <summary>Anfrage mit der Vorlage; geht erst mit „Verfeinern“ hinaus.</summary>
+    FRequest: TAtlasAiTextRequest;
     /// <summary>Anfrage läuft; FTicket nennt sie dem Anbieter.</summary>
     FRunning: Boolean;
     FTicket: Integer;
@@ -51,15 +52,16 @@ type
     /// <summary>Bricht eine laufende Anfrage ab.</summary>
     procedure StopRequest;
   public
-    /// <summary>Dialog zur Vorlage ADraft; AFileName ist das Projekt (assistants.exclude).</summary>
+    /// <summary>Dialog zur Anfrage ARequest (IAtlasCommitMessagePlan.RefineRequest); ihre Aufgabe ist die Vorlage.
+    /// </summary>
     constructor CreateDialog(AOwner: TComponent; const APlan: IAtlasCommitMessagePlan; const AAi: IAtlasAiText;
-      const ADraft, AFileName: string);
+      const ARequest: TAtlasAiTextRequest);
     destructor Destroy; override;
     /// <summary>Schickt die Vorlage an den Anbieter; nichts, solange eine Anfrage läuft.</summary>
     procedure Refine;
     /// <summary>Zeigt den Dialog; True nach „Übernehmen“, AText ist dann die verfeinerte Nachricht.</summary>
     class function Execute(const APlan: IAtlasCommitMessagePlan; const AAi: IAtlasAiText;
-      const ADraft, AFileName: string; out AText: string): Boolean; static;
+      const ARequest: TAtlasAiTextRequest; out AText: string): Boolean; static;
     /// <summary>Vorlage, nur lesbar.</summary>
     property DraftMemo: TMemo read FParts.Draft;
     /// <summary>Verfeinerte Nachricht, änderbar.</summary>
@@ -109,15 +111,15 @@ end;
 { TAtlasCommitRefineDialog }
 
 constructor TAtlasCommitRefineDialog.CreateDialog(AOwner: TComponent; const APlan: IAtlasCommitMessagePlan;
-  const AAi: IAtlasAiText; const ADraft, AFileName: string);
+  const AAi: IAtlasAiText; const ARequest: TAtlasAiTextRequest);
 begin
   inherited CreateDialog(AOwner, TAtlasCommitMessageTexts.Text(TAtlasCommitMessageTextId.RefineTitle), cDialogWidth);
   FPlan := APlan;
   FAi := AAi;
-  FFileName := AFileName;
+  FRequest := ARequest;
   FParts.Draft := AddText(TAtlasCommitMessageTexts.Text(TAtlasCommitMessageTextId.RefineDraft), cDraftHeight);
   FParts.Draft.ReadOnly := True;
-  FParts.Draft.Text := ADraft;
+  FParts.Draft.Text := ARequest.Task;
   FParts.Refined := AddText(TAtlasCommitMessageTexts.Text(TAtlasCommitMessageTextId.RefineResult), cRefinedHeight);
   FParts.Refined.OnChange := RefinedChange;
   AcceptOnCtrlEnter(FParts.Refined,
@@ -204,7 +206,7 @@ begin
   FParts.Accept.Enabled := False;
   FParts.Status.ShowNote(TAtlasCommitMessageTexts.Text(TAtlasCommitMessageTextId.RefineRunning),
     TAtlasSignalKind.Idle);
-  FTicket := FAi.Ask(FPlan.RefineRequest(FParts.Draft.Text, FFileName), Done);
+  FTicket := FAi.Ask(FRequest, Done);
 end;
 
 procedure TAtlasCommitRefineDialog.Done(const AResult: TAtlasAiTextResult);
@@ -237,12 +239,12 @@ begin
 end;
 
 class function TAtlasCommitRefineDialog.Execute(const APlan: IAtlasCommitMessagePlan; const AAi: IAtlasAiText;
-  const ADraft, AFileName: string; out AText: string): Boolean;
+  const ARequest: TAtlasAiTextRequest; out AText: string): Boolean;
 var
   mDialog: TAtlasCommitRefineDialog;
 begin
   AText := '';
-  mDialog := TAtlasCommitRefineDialog.CreateDialog(nil, APlan, AAi, ADraft, AFileName);
+  mDialog := TAtlasCommitRefineDialog.CreateDialog(nil, APlan, AAi, ARequest);
   try
     Result := mDialog.ShowModal = mrOk;
     if Result then

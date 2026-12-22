@@ -8,7 +8,8 @@
 ///   Eintragen wird noch einmal geprüft: Was der Benutzer inzwischen getippt hat, bleibt; ist der Dialog zu, verfällt
 ///   die Antwort still.
 /// - Refine zeigt den Text des Commit-Dialogs bzw. den Vorschlag im Dialog „Commit-Nachricht verfeinern“ und ersetzt
-///   ihn erst nach der Bestätigung.
+///   ihn erst nach der Bestätigung. Den Server fragt es auch bei eigenem Text: Er nennt die geänderten Dateien, für
+///   die assistants.exclude gilt.
 /// Die Open Tools API nennt das Projekt eines Commit-Dialogs nicht; es gilt das aktive. Jeder Auftrag zählt FRun
 /// weiter, Antworten älterer verfallen. Dienste und Umgebung kommen aus der Shell (Install). Nur im Hauptthread;
 /// Protokoll ohne Inhalt.</remarks>
@@ -29,9 +30,9 @@ type
   /// False ohne laufenden Server, dann kommt ADone nicht.</summary>
   TAtlasCommitMessageAsk = reference to function(const AArguments: string; const ADone: TProc<string>): Boolean;
 
-  /// <summary>Zeigt den Dialog zum Verfeinern von ADraft mit dem Anbieter AAi; AFileName ist das Projekt. True nach der
+  /// <summary>Zeigt den Dialog zur Anfrage ARequest an den Anbieter AAi; ihre Aufgabe ist die Vorlage. True nach der
   /// Bestätigung, AText ist dann die neue Nachricht.</summary>
-  TAtlasCommitMessageRefine = reference to function(const AAi: IAtlasAiText; const ADraft, AFileName: string;
+  TAtlasCommitMessageRefine = reference to function(const AAi: IAtlasAiText; const ARequest: TAtlasAiTextRequest;
     out AText: string): Boolean;
 
   /// <summary>Was der Vorschlag der Commit-Nachricht von außen bekommt (aus der Shell).</summary>
@@ -139,9 +140,13 @@ type
     function Usable(const ASuggestion: TAtlasCommitSuggestion): Boolean;
     /// <summary>Vorschlag in den offenen Commit-Dialog eintragen oder in die Zwischenablage kopieren.</summary>
     procedure Deliver(const ASuggestion: TAtlasCommitSuggestion; const AIssue: TAtlasCommitIssue);
-    /// <summary>Dialog zu ADraft zeigen und die bestätigte Nachricht anstelle von AField eintragen bzw. kopieren.
+    /// <summary>Eigenen Text im Commit-Dialog bzw. ohne ihn den Vorschlag verfeinern; ohne Antwort zu den geänderten
+    /// Dateien geht nichts hinaus.</summary>
+    procedure RefineSuggestion(const ASuggestion: TAtlasCommitSuggestion; const AIssue: TAtlasCommitIssue;
+      const AProject: string);
+    /// <summary>Dialog zu ARequest zeigen und die bestätigte Nachricht anstelle von AField eintragen bzw. kopieren.
     /// </summary>
-    procedure RefineText(const ADraft, AField, AProject: string);
+    procedure RefineText(const ARequest: TAtlasAiTextRequest; const AField: string);
     { ICommitMessageState }
     procedure Close;
     procedure Suggest;
@@ -328,7 +333,7 @@ begin
     Exit;
   end;
   mWindow := mMemo.Handle;
-  Ask(mProject,
+  if not Ask(mProject,
     procedure(const ASuggestion: TAtlasCommitSuggestion; const AIssue: TAtlasCommitIssue)
     var
       mOpen: TCustomMemo;
@@ -340,7 +345,11 @@ begin
       begin
         EnterText(mOpen, ASuggestion.Text);
       end;
-    end);
+    end) then
+  begin
+    // Der Server startet vielleicht noch: beim nächsten Takt wieder.
+    FWatch.Forget(mMemo);
+  end;
 end;
 
 function TCommitMessageState.CanRefine: Boolean;
@@ -350,8 +359,7 @@ end;
 
 procedure TCommitMessageState.Refine;
 var
-  mMemo: TCustomMemo;
-  mField, mProject: string;
+  mProject: string;
 begin
   if not CanRefine then
   begin
@@ -359,34 +367,44 @@ begin
     Exit;
   end;
   mProject := Project;
-  if mProject = '' then
-  begin
-    Exit;
-  end;
-  mField := '';
-  mMemo := FServices.Field();
-  if mMemo <> nil then
-  begin
-    mField := TAtlasCommitDialog.TextOf(mMemo);
-  end;
-  if not FServices.Plan.MayFill(mField, FServices.Issue(mProject)) then
-  begin
-    RefineText(mField, mField, mProject);
-  end
-  else if not Ask(mProject,
+  if (mProject <> '') and not Ask(mProject,
     procedure(const ASuggestion: TAtlasCommitSuggestion; const AIssue: TAtlasCommitIssue)
     begin
-      if Usable(ASuggestion) then
-      begin
-        RefineText(ASuggestion.Text, mField, mProject);
-      end;
+      RefineSuggestion(ASuggestion, AIssue, mProject);
     end) then
   begin
     Report(TAtlasCommitMessageTextId.NoServer);
   end;
 end;
 
-procedure TCommitMessageState.RefineText(const ADraft, AField, AProject: string);
+procedure TCommitMessageState.RefineSuggestion(const ASuggestion: TAtlasCommitSuggestion;
+  const AIssue: TAtlasCommitIssue; const AProject: string);
+var
+  mMemo: TCustomMemo;
+  mField, mDraft: string;
+  mOwn: Boolean;
+begin
+  mField := '';
+  mMemo := FServices.Field();
+  if mMemo <> nil then
+  begin
+    mField := TAtlasCommitDialog.TextOf(mMemo);
+  end;
+  mOwn := not FServices.Plan.MayFill(mField, AIssue);
+  mDraft := ASuggestion.Text;
+  if mOwn then
+  begin
+    mDraft := mField;
+  end;
+  // Eigener Text braucht vom Vorschlag nur die Dateien; ohne geänderte Symbole gibt es keine.
+  if (mOwn and (ASuggestion.Status in [TAtlasCommitSuggestionStatus.Ready, TAtlasCommitSuggestionStatus.Empty])) or
+    Usable(ASuggestion) then
+  begin
+    RefineText(FServices.Plan.RefineRequest(mDraft, AProject, ASuggestion.Files), mField);
+  end;
+end;
+
+procedure TCommitMessageState.RefineText(const ARequest: TAtlasAiTextRequest; const AField: string);
 var
   mAi: IAtlasAiText;
   mMemo: TCustomMemo;
@@ -394,7 +412,7 @@ var
 begin
   mAi := FServices.Ai();
   // Der Dialog ist modal: Danach kann das Modul angehalten sein.
-  if (mAi = nil) or not FServices.Refine(mAi, ADraft, AProject, mText) or FClosed then
+  if (mAi = nil) or not FServices.Refine(mAi, ARequest, mText) or FClosed then
   begin
     Exit;
   end;

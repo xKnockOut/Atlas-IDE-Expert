@@ -43,6 +43,8 @@ type
     FKeep: IAtlasAiText;
     /// <summary>Dialog zur Vorlage „Titel“.</summary>
     FDialog: TAtlasCommitRefineDialog;
+    /// <summary>Neuer Dialog zur Vorlage „Titel“ des Projekts Kasse.dproj mit der geänderten Datei Kasse.pas.</summary>
+    function OpenDialog: TAtlasCommitRefineDialog;
   public
     /// <summary>Deutsche Texte, Anbieter und Dialog.</summary>
     [Setup]
@@ -53,7 +55,7 @@ type
     /// <summary>Öffnen sendet nichts; „Übernehmen“ ist ohne Text gesperrt, die Vorlage nur lesbar.</summary>
     [Test]
     procedure OpeningSendsNothing;
-    /// <summary>„Verfeinern“ schickt die Vorlage und das Projekt; bis zur Antwort sind beide Knöpfe gesperrt.</summary>
+    /// <summary>„Verfeinern“ schickt Vorlage, Projekt und Dateien; bis zur Antwort sind beide Knöpfe gesperrt.</summary>
     [Test]
     procedure RefineSendsDraftOnce;
     /// <summary>Die Antwort steht im zweiten Feld und lässt sich übernehmen; die Vorlage bleibt.</summary>
@@ -75,6 +77,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Style.Signal,
+  Atlas.IDE.VersionControl.CommitMessage.Contract,
   Atlas.IDE.VersionControl.CommitMessage.Providers.Plan;
 
 { TFakeAiText }
@@ -117,13 +120,22 @@ end;
 
 { TAtlasCommitRefineDialogTests }
 
+function TAtlasCommitRefineDialogTests.OpenDialog: TAtlasCommitRefineDialog;
+var
+  mPlan: IAtlasCommitMessagePlan;
+begin
+  mPlan := TAtlasCommitMessagePlan.Create;
+  Result := TAtlasCommitRefineDialog.CreateDialog(nil, mPlan, FKeep,
+    mPlan.RefineRequest('Titel', 'Kasse.dproj', TArray<string>.Create('Kasse.pas')));
+end;
+
 procedure TAtlasCommitRefineDialogTests.Setup;
 begin
   FLanguage := TAtlasStrings.Language;
   TAtlasStrings.Language := TAtlasLanguage.German;
   FAi := TFakeAiText.Create;
   FKeep := FAi;
-  FDialog := TAtlasCommitRefineDialog.CreateDialog(nil, TAtlasCommitMessagePlan.Create, FKeep, 'Titel', 'Kasse.dproj');
+  FDialog := OpenDialog;
 end;
 
 procedure TAtlasCommitRefineDialogTests.TearDown;
@@ -150,6 +162,7 @@ begin
   Assert.AreEqual(1, Integer(Length(FAi.Requests)), 'eine Anfrage');
   Assert.AreEqual('Titel', FAi.Requests[0].Task);
   Assert.AreEqual('Kasse.dproj', FAi.Requests[0].FileName);
+  Assert.AreEqual('Kasse.pas', string.Join('|', FAi.Requests[0].Files), 'geänderte Dateien');
   Assert.IsFalse(FDialog.RunButton.Enabled, 'Verfeinern gesperrt');
   Assert.IsFalse(FDialog.AcceptButton.Enabled, 'Übernehmen gesperrt');
   Assert.AreEqual('Wird verfeinert …', FDialog.StatusLabel.Caption);
@@ -192,7 +205,7 @@ begin
   FAi.Answer(TAtlasAiTextStatus.Ok, 'Text', '');
   FreeAndNil(FDialog);
   Assert.AreEqual(0, FAi.Cancelled, 'nichts läuft');
-  FDialog := TAtlasCommitRefineDialog.CreateDialog(nil, TAtlasCommitMessagePlan.Create, FKeep, 'Titel', '');
+  FDialog := OpenDialog;
   FDialog.Refine;
   FreeAndNil(FDialog);
   Assert.AreEqual(2, FAi.Cancelled, 'zweite Anfrage abgebrochen');

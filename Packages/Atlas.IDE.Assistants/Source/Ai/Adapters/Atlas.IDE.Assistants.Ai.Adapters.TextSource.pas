@@ -53,6 +53,8 @@ type
     FNext: Integer;
     /// <summary>Anbieter für die nächste Anfrage nach assistants.textSource; nil, wenn keiner bereit ist.</summary>
     function Chosen: IAtlasAiText;
+    /// <summary>Erste Datei von ARequest, die zu assistants.exclude passt; '' ohne.</summary>
+    function ExcludedFile(const ARequest: TAtlasAiTextRequest): string;
     /// <summary>Rückruf, der das Ticket ATicket vergisst und dann ADone aufruft.</summary>
     function Routed(ATicket: Integer; const ADone: TAtlasAiTextDone): TAtlasAiTextDone;
     /// <summary>Ticket ATicket vergessen.</summary>
@@ -203,11 +205,27 @@ begin
     end;
 end;
 
+function TAtlasAiTextSource.ExcludedFile(const ARequest: TAtlasAiTextRequest): string;
+var
+  mExclude, mFile: string;
+begin
+  mExclude := FOptions().Exclude;
+  for mFile in TArray<string>.Create(ARequest.FileName) + ARequest.Files do
+  begin
+    if (mFile <> '') and TAtlasAiGhost.Excluded(mFile, mExclude) then
+    begin
+      Exit(mFile);
+    end;
+  end;
+  Result := '';
+end;
+
 function TAtlasAiTextSource.Ask(const ARequest: TAtlasAiTextRequest; const ADone: TAtlasAiTextDone): Integer;
 var
   mService: IAtlasAiText;
   mResult: TAtlasAiTextResult;
   mRoute: TRoute;
+  mExcluded: string;
 begin
   Result := 0;
   mService := Chosen;
@@ -218,11 +236,12 @@ begin
     ADone(mResult);
     Exit;
   end;
-  if (ARequest.FileName <> '') and TAtlasAiGhost.Excluded(ARequest.FileName, FOptions().Exclude) then
+  mExcluded := ExcludedFile(ARequest);
+  if mExcluded <> '' then
   begin
     mResult := Default(TAtlasAiTextResult);
     mResult.Status := TAtlasAiTextStatus.Failed;
-    mResult.Error := FExcluded;
+    mResult.Error := ExtractFileName(mExcluded) + ': ' + FExcluded;
     ADone(mResult);
     Exit;
   end;

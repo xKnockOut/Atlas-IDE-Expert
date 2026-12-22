@@ -41,6 +41,8 @@
 /// repos-root-url ., ToolVersion = --version --quiet. RunStep schreibt vor
 /// einem Schritt mit InputFile dessen Inhalt (UTF-8 ohne BOM, LF), etwa für
 /// propset svn:externals -F.
+/// IAtlasVcsSvnDeletedPaths (#2587): DeletedPaths = status -v --xml &lt;Pfade&gt; (je 100 Pfade ein Aufruf,
+/// ohne Server).
 /// IAtlasVcsSvnExternals (#1292): StatusXml = status --xml . (samt Externals),
 /// Update = update . [--ignore-externals] (Pull = Update(False)),
 /// CommitsSince = log -q --xml -r HEAD:&lt;Rev&gt; ^/&lt;Pfad&gt;@HEAD (Server; gezählt
@@ -107,7 +109,12 @@ type
   end;
 
   /// <summary>Arbeitskopie und Externals von SVN.</summary>
-  TAtlasSvnWorkingCopyPart = class(TAtlasSvnPart, IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals)
+  TAtlasSvnWorkingCopyPart = class(TAtlasSvnPart, IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals,
+    IAtlasVcsSvnDeletedPaths)
+  public const
+    /// <summary>Höchstens so viele Pfade je Aufruf von DeletedPaths: Die Befehlszeile ist unter Windows begrenzt.
+    /// </summary>
+    cPathBatch = 100;
   public
     { IAtlasVcsSvnWorkingCopy }
     /// <inheritdoc/>
@@ -120,6 +127,9 @@ type
     function RepositoryRoot(out AUrl: string): TAtlasVcsOutcome;
     /// <inheritdoc/>
     function ToolVersion(out AVersion: string): TAtlasVcsOutcome;
+    { IAtlasVcsSvnDeletedPaths }
+    /// <inheritdoc/>
+    function DeletedPaths(const APaths: TArray<string>; out ADeleted: TArray<string>): TAtlasVcsOutcome;
     { IAtlasVcsSvnExternals }
     /// <inheritdoc/>
     function StatusXml(out AText: string): TAtlasVcsOutcome;
@@ -220,7 +230,7 @@ type
   end;
 
   TAtlasSvnVersionControl = class(TInterfacedObject, IAtlasVersionControl, IAtlasVcsLocalWork, IAtlasVcsIncoming,
-    IAtlasVcsUpdate, IAtlasVcsBranching, IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals,
+    IAtlasVcsUpdate, IAtlasVcsBranching, IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnDeletedPaths, IAtlasVcsSvnExternals,
     IAtlasVcsLineHistory,
     IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsComparison)
   public const
@@ -307,9 +317,9 @@ type
       overload;
     /// <inheritdoc/>
     function HookFolders(out AHooks, AGitDir: string): TAtlasVcsOutcome;
-    /// <summary>IAtlasVcsSvnWorkingCopy und IAtlasVcsSvnExternals.</summary>
+    /// <summary>IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnDeletedPaths und IAtlasVcsSvnExternals.</summary>
     property WorkingCopyPart: TAtlasSvnWorkingCopyPart read FWorkingCopyPart
-      implements IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals;
+      implements IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnDeletedPaths, IAtlasVcsSvnExternals;
     /// <summary>IAtlasVcsLineHistory, IAtlasVcsHistory und IAtlasVcsBranchOverview.</summary>
     property HistoryPart: TAtlasSvnHistoryPart read FHistoryPart implements IAtlasVcsLineHistory, IAtlasVcsHistory,
       IAtlasVcsBranchOverview;
@@ -437,18 +447,20 @@ begin
   end;
 end;
 
-function TAtlasSvnVersionControl.Changes(out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
+/// <summary>Einträge aus svn status --xml mit AArguments; Failed bei unlesbarer Ausgabe.</summary>
+function ReadStatus(ACommand: TAtlasVcsCommand; const ARoot: string; const AArguments: TArray<string>;
+  out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
 var
   mOutput: TBytes;
 begin
   AChanges := nil;
-  Result := RunSvn(FCommand, ['status', '--xml', '.'], mOutput);
+  Result := RunSvn(ACommand, TArray<string>.Create('status', '--xml') + AArguments, mOutput);
   if Result <> TAtlasVcsOutcome.Ok then
   begin
     Exit;
   end;
   try
-    AChanges := TAtlasSvnParser.ParseStatus(VcsUtf8(mOutput), FRoot);
+    AChanges := TAtlasSvnParser.ParseStatus(VcsUtf8(mOutput), ARoot);
   except
     on EAtlasVcsParse do
     begin
@@ -456,6 +468,11 @@ begin
       Result := TAtlasVcsOutcome.Failed;
     end;
   end;
+end;
+
+function TAtlasSvnVersionControl.Changes(out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
+begin
+  Result := ReadStatus(FCommand, FRoot, ['.'], AChanges);
 end;
 
 /// <summary>svn cat -r ARevision ('' = BASE) für AFileName unter ARoot.</summary>
@@ -933,6 +950,43 @@ begin
 end;
 
 { IAtlasVcsSvnExternals (#1292) }
+
+function TAtlasSvnWorkingCopyPart.DeletedPaths(const APaths: TArray<string>;
+  out ADeleted: TArray<string>): TAtlasVcsOutcome;
+var
+  mArguments: TArray<string>;
+  mChanges: TArray<TAtlasVcsChange>;
+  mChange: TAtlasVcsChange;
+  mRelative: string;
+  mStart, mIndex: Integer;
+begin
+  ADeleted := nil;
+  Result := TAtlasVcsOutcome.Ok;
+  mStart := 0;
+  while (Result = TAtlasVcsOutcome.Ok) and (mStart < Length(APaths)) do
+  begin
+    mArguments := TArray<string>.Create('-v');
+    for mIndex := mStart to Min(mStart + cPathBatch, Length(APaths)) - 1 do
+    begin
+      if not VcsRelativePath(FRoot, APaths[mIndex], mRelative) then
+      begin
+        ADeleted := nil;
+        Exit(TAtlasVcsOutcome.Failed);
+      end;
+      // "@" am Ende: ein "@" im Dateinamen wäre sonst eine Peg-Revision.
+      mArguments := mArguments + [mRelative + '@'];
+    end;
+    Result := ReadStatus(FCommand, FRoot, mArguments, mChanges);
+    for mChange in mChanges do
+    begin
+      if mChange.Kind in [TAtlasVcsChangeKind.Deleted, TAtlasVcsChangeKind.Missing] then
+      begin
+        ADeleted := ADeleted + [mChange.Path];
+      end;
+    end;
+    Inc(mStart, cPathBatch);
+  end;
+end;
 
 function TAtlasSvnWorkingCopyPart.StatusXml(out AText: string): TAtlasVcsOutcome;
 var

@@ -77,6 +77,10 @@ type
     /// schreibt die Eingabedatei (UTF-8 ohne BOM, LF) vor dem Aufruf.</summary>
     [Test]
     procedure SvnExternalsCommands;
+    /// <summary>#2587: svn status -v --xml je 100 Pfade; nur gelöschte und fehlende Pfade, Fehler ohne Liste.
+    /// </summary>
+    [Test]
+    procedure SvnDeletedPathsListFilesOfFolders;
     /// <summary>#1292: status --xml samt Externals, update mit und ohne Externals, log -q
     /// zählt nur Einträge nach der Revision und prüft Revision und Pfad vor dem Aufruf, propset aus Temp-Datei, die
     /// danach wieder weg ist; git submodule status --recursive.</summary>
@@ -1285,6 +1289,42 @@ begin
   mRunner.Timeouts := nil;
   mRunner.Commands := nil;
   mRunner.Answers := nil;
+end;
+
+procedure TAtlasVcsTests.SvnDeletedPathsListFilesOfFolders;
+var
+  mRunner: TVcsPartRunner;
+  mKeep: IAtlasVcsRunner;
+  mVcs: IAtlasVersionControl;
+  mPaths: IAtlasVcsSvnDeletedPaths;
+  mAsked, mDeleted: TArray<string>;
+  mIndex: Integer;
+begin
+  mRunner := TVcsPartRunner.Create;
+  mKeep := mRunner;
+  mRunner.Answer('status --xml -v Alt@', '<status><target path="Alt"><entry path="Alt"><wc-status item="deleted"/>' +
+    '</entry><entry path="Alt/A.pas"><wc-status item="deleted"/></entry><entry path="B.pas"><wc-status ' +
+    'item="missing"/></entry><entry path="C.pas"><wc-status item="normal"/></entry></target></status>');
+  mVcs := TAtlasSvnVersionControl.Create(Root, mKeep, 'svn');
+  Assert.IsTrue(Supports(mVcs, IAtlasVcsSvnDeletedPaths, mPaths));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mPaths.DeletedPaths([Under('Alt'), Under('B.pas')],
+    mDeleted));
+  Assert.AreEqual(string.Join('|', [Under('Alt'), Under('Alt/A.pas'), Under('B.pas')]), string.Join('|', mDeleted));
+  Assert.AreEqual('status --xml -v Alt@ B.pas@ --non-interactive', mRunner.Calls[0]);
+  // Viele Pfade: mehrere Aufrufe, weil die Befehlszeile begrenzt ist.
+  mAsked := nil;
+  for mIndex := 0 to TAtlasSvnWorkingCopyPart.cPathBatch do
+  begin
+    mAsked := mAsked + [Under(Format('U%d.pas', [mIndex]))];
+  end;
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mPaths.DeletedPaths(mAsked, mDeleted));
+  Assert.AreEqual(3, Integer(Length(mRunner.Calls)));
+  Assert.AreEqual('status --xml -v U100.pas@ --non-interactive', mRunner.Calls[2]);
+  // Außerhalb der Arbeitskopie kein Aufruf.
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mPaths.DeletedPaths([TPath.GetTempPath], mDeleted));
+  Assert.AreEqual(3, Integer(Length(mRunner.Calls)));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mPaths.DeletedPaths(nil, mDeleted));
+  Assert.AreEqual(3, Integer(Length(mRunner.Calls)));
 end;
 
 procedure TAtlasVcsTests.SvnExternalsCommands;

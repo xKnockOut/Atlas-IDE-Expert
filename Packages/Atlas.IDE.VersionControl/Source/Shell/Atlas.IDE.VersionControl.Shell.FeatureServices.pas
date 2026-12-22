@@ -250,9 +250,9 @@ begin
       Result := TAtlasCommitDialog.OpenMemo;
     end;
   AServices.Refine :=
-    function(const AAi: IAtlasAiText; const ADraft, AFileName: string; out AText: string): Boolean
+    function(const AAi: IAtlasAiText; const ARequest: TAtlasAiTextRequest; out AText: string): Boolean
     begin
-      Result := TAtlasCommitRefineDialog.Execute(mPlan, AAi, ADraft, AFileName, AText);
+      Result := TAtlasCommitRefineDialog.Execute(mPlan, AAi, ARequest, AText);
     end;
   AServices.Copy :=
     procedure(AText: string)

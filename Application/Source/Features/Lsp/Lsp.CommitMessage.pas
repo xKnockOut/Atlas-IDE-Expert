@@ -5,7 +5,9 @@
 ///
 ///   Argument: {"uri": Datei oder Ordner in der Arbeitskopie, "title": erste Zeile, leer = zum Ausfüllen}
 ///   Antwort: {"vcs": true, "text": Nachricht mit LF als Zeilentrenner, "empty": true, wenn außer dem Titel nichts
-///     darin steht}; ohne Arbeitskopie oder wenn git bzw. svn scheitert {"vcs": false, "message": Grund}</remarks>
+///     darin steht, "files": Dateien, aus denen der Vorschlag entstand, umbenannte auch mit dem alten Namen; das
+///     Plugin prüft sie vor einer KI-Anfrage gegen assistants.exclude}; ohne Arbeitskopie oder wenn git bzw. svn
+///     scheitert {"vcs": false, "message": Grund}</remarks>
 unit Lsp.CommitMessage;
 
 interface
@@ -14,9 +16,20 @@ uses
   System.JSON;
 
 type
+  /// <summary>Vorschlag des Hosts oder warum es keinen gibt.</summary>
+  TLspCommitSuggestion = record
+    /// <summary>Nachricht mit LF als Zeilentrenner.</summary>
+    Text: string;
+    /// <summary>Dateien, aus denen die Nachricht entstand; umbenannte auch mit dem alten Namen.</summary>
+    Files: TArray<string>;
+    /// <summary>Grund, wenn es keinen Vorschlag gibt.</summary>
+    Error: string;
+  end;
+
   /// <summary>Nachricht zu den nicht übertragenen Änderungen der Arbeitskopie von AFileName mit der ersten Zeile
-  /// ATitle; False mit AError ohne Arbeitskopie.</summary>
-  TLspCommitMessageSource = reference to function(const AFileName, ATitle: string; out AText, AError: string): Boolean;
+  /// ATitle; False mit dem Grund in ASuggestion ohne Arbeitskopie.</summary>
+  TLspCommitMessageSource = reference to function(const AFileName, ATitle: string;
+    out ASuggestion: TLspCommitSuggestion): Boolean;
 
   /// <summary>Der Befehl atlas.server.commitMessage.</summary>
   TLspCommitMessage = class
@@ -42,7 +55,8 @@ class function TLspCommitMessage.Execute(const AArguments: TJSONArray;
   const ASource: TLspCommitMessageSource): TJSONValue;
 var
   mArgument, mAnswer: TJSONObject;
-  mTitle, mText, mError: string;
+  mTitle: string;
+  mSuggestion: TLspCommitSuggestion;
 begin
   mArgument := nil;
   if (AArguments <> nil) and (AArguments.Count > 0) then
@@ -52,16 +66,20 @@ begin
   mTitle := TJsonRead.Text(mArgument, 'title');
   mAnswer := TJSONObject.Create;
   Result := mAnswer;
-  if ASource(TDocumentUris.PathOrSelf(TJsonRead.Text(mArgument, 'uri')), mTitle, mText, mError) then
+  if ASource(TDocumentUris.PathOrSelf(TJsonRead.Text(mArgument, 'uri')), mTitle, mSuggestion) then
   begin
     mAnswer.AddPair('vcs', TJSONBool.Create(True));
-    TJsonBuild.AddText(mAnswer, 'text', mText);
-    TJsonBuild.AddFlag(mAnswer, 'empty', Trim(mText) = Trim(mTitle));
+    TJsonBuild.AddText(mAnswer, 'text', mSuggestion.Text);
+    TJsonBuild.AddFlag(mAnswer, 'empty', Trim(mSuggestion.Text) = Trim(mTitle));
+    if mSuggestion.Files <> nil then
+    begin
+      mAnswer.AddPair('files', TJsonBuild.Strings(mSuggestion.Files));
+    end;
   end
   else
   begin
     mAnswer.AddPair('vcs', TJSONBool.Create(False));
-    TJsonBuild.AddText(mAnswer, 'message', mError);
+    TJsonBuild.AddText(mAnswer, 'message', mSuggestion.Error);
   end;
 end;
 

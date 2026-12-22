@@ -13,6 +13,7 @@
 ///   ein angehängtes "end;" nicht der Routine davor zugeschlagen wird. Liegt die Änderung außerhalb jedes Symbols
 ///   (uses, initialization), gilt die Unit als geändert (WholeUnit).
 /// - .dfm/.fmx: die Formularklasse der gleichnamigen Unit; .inc: die Datei als Ganzes.
+/// - Umbenannte oder verschobene Datei: verglichen mit dem Stand unter dem alten Namen, dazu der alte Name (OldName).
 /// - Gelöschte Datei: ihre Typen und Routinen als entfernt, Name der Unit aus dem alten Stand (Removed).
 /// Felder, Konstanten, Variablen, Properties und Enum-Werte sind Member und werden in der Nachricht nur gezählt.
 /// </remarks>
@@ -36,12 +37,17 @@ type
     NewText: string;
     /// <summary>True: die Datei gibt es nicht mehr, NewText ist leer.</summary>
     IsRemoved: Boolean;
+    /// <summary>Bisheriger Dateiname einer umbenannten oder verschobenen Datei, sonst ''.</summary>
+    OldFileName: string;
     /// <summary>Geänderte Datei AFileName mit dem alten Stand AOldText und dem neuen ANewText.</summary>
     class function Changed(const AFileName, AOldText, ANewText: string): TCommitFile; static;
     /// <summary>Neue Datei AFileName mit dem Text ANewText.</summary>
     class function Added(const AFileName, ANewText: string): TCommitFile; static;
     /// <summary>Gelöschte Datei AFileName mit dem letzten Stand AOldText.</summary>
     class function Removed(const AFileName, AOldText: string): TCommitFile; static;
+    /// <summary>Von AOldFileName nach AFileName umbenannte oder verschobene Datei mit beiden Ständen; ohne Änderung
+    /// am Inhalt dürfen beide Texte leer sein.</summary>
+    class function Moved(const AOldFileName, AFileName, AOldText, ANewText: string): TCommitFile; static;
     /// <summary>Dateiname ohne Ordner (Trenner / und \, unabhängig von der Plattform).</summary>
     function BaseName: string;
   end;
@@ -67,6 +73,9 @@ type
     Form: Boolean;
     /// <summary>Die Datei ist gelöscht; WholeUnit heißt dann: gelöscht, ohne Symbole zu nennen.</summary>
     Removed: Boolean;
+    /// <summary>Bisheriger Name einer umbenannten Unit; gleich UnitName, wenn nur der Ordner ein anderer ist; ''
+    /// ohne Umbenennung und bei Formularen, die der Unit folgen.</summary>
+    OldName: string;
   end;
 
   /// <summary>Zuordnung einer geänderten Datei zu Symbolen.</summary>
@@ -218,9 +227,21 @@ begin
   Result.IsRemoved := True;
 end;
 
+class function TCommitFile.Moved(const AOldFileName, AFileName, AOldText, ANewText: string): TCommitFile;
+begin
+  Result := TCommitFile.Changed(AFileName, AOldText, ANewText);
+  Result.OldFileName := AOldFileName;
+end;
+
+/// <summary>AFileName ohne Ordner (Trenner / und \).</summary>
+function WithoutFolder(const AFileName: string): string;
+begin
+  Result := Copy(AFileName, LastDelimiter('/\', AFileName) + 1, MaxInt);
+end;
+
 function TCommitFile.BaseName: string;
 begin
-  Result := Copy(FileName, LastDelimiter('/\', FileName) + 1, MaxInt);
+  Result := WithoutFolder(FileName);
 end;
 
 { TCommitPascal }
@@ -368,9 +389,15 @@ begin
   begin
     FUnit.UnitName := mOld.UnitName;
   end;
+  FUnit.OldName := mOld.UnitName;
   if FUnit.UnitName = '' then
   begin
     FUnit.UnitName := ChangeFileExt(FFile.BaseName, '');
+    FUnit.OldName := ChangeFileExt(WithoutFolder(FFile.OldFileName), '');
+  end;
+  if FFile.OldFileName = '' then
+  begin
+    FUnit.OldName := '';
   end;
   AddOnlyIn(mNew, FOld, TCommitSymbolState.Added);
   // Eine gelöschte Datei gilt als Ganzes; ihre Symbole gibt es alle nur noch im alten Stand.
@@ -399,6 +426,11 @@ begin
   Result.FileName := AFile.FileName;
   Result.UnitName := ChangeFileExt(AFile.BaseName, '');
   Result.Form := True;
+  // Folgt das Formular nur seiner Unit, nennt es schon deren Zeile.
+  if (AFile.OldFileName <> '') and (AFile.OldText = AFile.NewText) then
+  begin
+    Exit;
+  end;
   mClass := TAffectedTests.FormClass(AFile.NewText);
   if AFile.IsRemoved then
   begin
@@ -448,7 +480,8 @@ begin
   begin
     AUnit.FileName := AFile.FileName;
     AUnit.UnitName := AFile.BaseName;
-    AUnit.WholeUnit := True;
+    AUnit.OldName := WithoutFolder(AFile.OldFileName);
+    AUnit.WholeUnit := (AFile.OldFileName = '') or (AFile.OldText <> AFile.NewText);
   end
   else
   begin

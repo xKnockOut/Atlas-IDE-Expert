@@ -5072,6 +5072,8 @@
         <DCCReference Include="Common\Localization\Atlas.Common.Localization.RequestTexts.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.VersionControlChanges.pas"/>
         <DCCReference Include="Application\Core\Core.VersionControlChanges.Tests.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.VersionControlFolders.pas"/>
+        <DCCReference Include="Application\Core\Core.VersionControlFolders.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.AffectedTests.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CommitMessage.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Sbom.pas"/>

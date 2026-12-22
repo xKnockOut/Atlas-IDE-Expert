@@ -43,6 +43,8 @@ type
     destructor Destroy; override;
     /// <summary>Nachrichtenfeld von AForm wie TAtlasCommitDialog.MemoOf; nil, wenn es schon genannt wurde.</summary>
     function Take(AForm: TCustomForm): TCustomMemo;
+    /// <summary>Vergisst AMemo: Take nennt es noch einmal, etwa weil der Server noch nicht lief.</summary>
+    procedure Forget(AMemo: TCustomMemo);
   end;
 
 implementation
@@ -164,6 +166,11 @@ begin
       FSeen.Delete(mIndex);
     end;
   end;
+end;
+
+procedure TAtlasCommitDialogWatch.Forget(AMemo: TCustomMemo);
+begin
+  FSeen.Remove(AMemo.Handle);
 end;
 
 function TAtlasCommitDialogWatch.Take(AForm: TCustomForm): TCustomMemo;

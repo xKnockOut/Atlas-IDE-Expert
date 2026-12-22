@@ -29,6 +29,10 @@ type
     /// <summary>Datei und Ordner derselben Arbeitskopie ergeben denselben Vorschlag.</summary>
     [Test]
     procedure FileAndFolderGiveTheSameMessage;
+    /// <summary>Lässt sich git nicht starten, steht der Grund in der Antwort, statt dass die Anfrage scheitert.
+    /// </summary>
+    [Test]
+    procedure MissingGitNamesTheReason;
   end;
 
 implementation
@@ -38,6 +42,7 @@ uses
   System.IOUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.VersionControl.Repository.Tools,
   Core.VersionControl.TestSupport,
   Core.VersionControlChanges,
   Lsp.Commands,
@@ -74,17 +79,18 @@ end;
 
 procedure TShellCommitCommandsTests.OutsideWorkingCopyNamesTheReason;
 var
-  mText, mError: string;
+  mSuggestion: TLspCommitSuggestion;
 begin
   // Setzt voraus, dass der Temp-Ordner selbst in keiner Arbeitskopie liegt.
-  Assert.IsFalse(TShellCommitCommands.Suggest(TServerSettings.Default, FFolder, 'Titel', mText, mError));
-  Assert.AreEqual('', mText);
-  Assert.IsTrue(mError.Contains(FFolder), mError);
+  Assert.IsFalse(TShellCommitCommands.Suggest(TServerSettings.Default, FFolder, 'Titel', mSuggestion));
+  Assert.AreEqual('', mSuggestion.Text);
+  Assert.IsTrue(mSuggestion.Error.Contains(FFolder), mSuggestion.Error);
 end;
 
 procedure TShellCommitCommandsTests.FileAndFolderGiveTheSameMessage;
 var
-  mGit, mFile, mText, mOther, mError: string;
+  mGit, mFile: string;
+  mSuggestion, mOther: TLspCommitSuggestion;
   mRunner: IAtlasVcsRunner;
 begin
   mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
@@ -101,10 +107,28 @@ begin
   Exec(mRunner, mGit, ['commit', '-q', '-m', 'Start'], FFolder);
   TFile.WriteAllText(TPath.Combine(FFolder, 'Neu.pas'),
     'unit Neu;'#10'interface'#10'type'#10'  TBeleg = class'#10'  end;'#10'implementation'#10'end.'#10);
-  Assert.IsTrue(TShellCommitCommands.Suggest(TServerSettings.Default, mFile, 'Titel', mText, mError), mError);
-  Assert.IsTrue(TShellCommitCommands.Suggest(TServerSettings.Default, FFolder, 'Titel', mOther, mError), mError);
-  Assert.IsTrue(mText.Contains('TBeleg'), mText);
-  Assert.AreEqual(mText, mOther);
+  Assert.IsTrue(TShellCommitCommands.Suggest(TServerSettings.Default, mFile, 'Titel', mSuggestion), 'Datei');
+  Assert.IsTrue(TShellCommitCommands.Suggest(TServerSettings.Default, FFolder, 'Titel', mOther), 'Ordner');
+  Assert.IsTrue(mSuggestion.Text.Contains('TBeleg'), mSuggestion.Text);
+  Assert.AreEqual(mSuggestion.Text, mOther.Text);
+  Assert.AreEqual('Neu.pas', ExtractFileName(string.Join('|', mSuggestion.Files)), 'Dateien des Vorschlags');
+end;
+
+procedure TShellCommitCommandsTests.MissingGitNamesTheReason;
+var
+  mFound: TAtlasVcsToolLocation;
+  mSuggestion: TLspCommitSuggestion;
+begin
+  ForceDirectories(TPath.Combine(FFolder, '.git'));
+  mFound := TAtlasVcsTools.Where(TAtlasVcsKind.Git);
+  TAtlasVcsTools.Preset(TAtlasVcsKind.Git, TPath.Combine(FFolder, 'git-fehlt.exe'));
+  try
+    Assert.IsFalse(TShellCommitCommands.Suggest(TServerSettings.Default, FFolder, 'Titel', mSuggestion));
+  finally
+    TAtlasVcsTools.Remember(TAtlasVcsKind.Git, mFound);
+  end;
+  Assert.AreEqual('', mSuggestion.Text);
+  Assert.IsTrue(mSuggestion.Error.Contains('git-fehlt'), mSuggestion.Error);
 end;
 
 initialization

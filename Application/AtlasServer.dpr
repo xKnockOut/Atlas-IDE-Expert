@@ -658,6 +658,7 @@ uses
   Adapters.Lsp.RuntimeFiles in 'Source\Adapters\Adapters.Lsp.RuntimeFiles.pas',
   Adapters.Lsp.ExeSize in 'Source\Adapters\Adapters.Lsp.ExeSize.pas',
   Core.VersionControlChanges in 'Source\Core\Core.VersionControlChanges.pas',
+  Core.VersionControlFolders in 'Source\Core\Core.VersionControlFolders.pas',
   Core.AffectedTests in 'Source\Core\Core.AffectedTests.pas',
   Core.CommitMessage in 'Source\Core\Core.CommitMessage.pas',
   Core.ChangedLines in 'Source\Core\Core.ChangedLines.pas',

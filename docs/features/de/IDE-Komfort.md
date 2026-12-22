@@ -251,10 +251,10 @@ Was gilt:
 
 - Ist der Commit-Dialog der IDE offen und sein Feld leer oder nur mit dem Präfix des Issues gefüllt, trägt Atlas den Vorschlag dort ein, sonst kommt er in die Zwischenablage. Vorhandener Text wird nie ersetzt. Die Meldungsansicht sagt, wo der Vorschlag steht.
 - „Commit-Dialog der IDE mit dem Vorschlag füllen“ (`vcs.commitMessage.fillDialog`, ab Werk aus) füllt das Feld unter denselben Bedingungen schon beim Öffnen des Dialogs.
-- „Commit-Nachricht mit KI-Assistent verfeinern …“ zeigt den Text des Commit-Dialogs bzw. den Vorschlag in einem eigenen Dialog. Erst „Verfeinern“ schickt diesen Text an den eingerichteten Anbieter, erst „Übernehmen“ ersetzt ihn. Quelltext und Diff gehen nicht mit. Ohne Anbieter fehlt der Befehl.
+- „Commit-Nachricht mit KI-Assistent verfeinern …“ zeigt den Text des Commit-Dialogs bzw. den Vorschlag in einem eigenen Dialog. Erst „Verfeinern“ schickt diesen Text an den eingerichteten Anbieter, erst „Übernehmen“ ersetzt ihn. Quelltext und Diff gehen nicht mit. Passt das Projekt oder eine der geänderten Dateien zu `assistants.exclude`, geht nichts hinaus, und der Dialog nennt die Datei. Ohne Anbieter fehlt der Befehl.
 - Die Open Tools API nennt das Projekt eines Commit-Dialogs nicht. Der Vorschlag gilt deshalb immer für das aktive Projekt und nimmt alle Änderungen seiner Arbeitskopie auf, auch im Dialog abgewählte Dateien.
 
-Das MCP-Werkzeug `suggest_commit_message` liefert denselben Vorschlag (Git: Index, Arbeitsverzeichnis und neue Dateien gegenüber HEAD; SVN: gegenüber BASE samt unversionierter Dateien), für Git und SVN im selben Aufbau:
+Das MCP-Werkzeug `suggest_commit_message` liefert denselben Vorschlag (Git: Index, Arbeitsverzeichnis und neue Dateien gegenüber HEAD; SVN: gegenüber BASE samt unversionierter Dateien und Ordner), für Git und SVN im selben Aufbau:
 
 ```text
 Kasse: Belege lassen sich erneut drucken (#412)
@@ -269,6 +269,7 @@ Kasse: Belege lassen sich erneut drucken (#412)
 - Erste Zeile: in der IDE das aktuelle Issue, beim Werkzeug der übergebene Titel (`title`), sonst leer zum Ausfüllen.
 - Je Unit die neuen, geänderten und entfernten Klassen, Methoden und Routinen; Felder, Konstanten, Variablen und Properties nur gezählt („2 Felder/Konstanten“), mehr als acht Namen je Zustand ebenso („geändert 14 Symbole“). Mitglieder einer neuen oder entfernten Klasse stehen nicht einzeln da.
 - „Geändert“ ordnet die geänderten Zeilen den Symbolen zu wie *Betroffene Tests* (#1353); Leerzeilen, Kommentare und Einrückung zählen nicht. Eine Änderung außerhalb jedes Symbols (uses, initialization) ergibt „Unit: geändert“, eine `.dfm`/`.fmx` die Formularklasse („Kasse.Main (Formular): geändert TMainForm“), eine `.inc` die Datei.
+- Umbenannte Units nennen den alten Namen („Kasse.Beleg: umbenannt aus Kasse.Drucken“), in einen anderen Ordner verschobene und dabei geänderte stehen als „verschoben“ da. Nur verschobene Dateien kommen in eine gemeinsame Zeile („Verschoben: Eins, Zwei“), ab neun als Anzahl. Das gilt für `git mv` und `svn move`, auch von ganzen Ordnern.
 - Eigene Zeilen für neue Einstellungen (neue `x-key` in `*.schema.json`), neue DUnitX-Tests je Testunit und Changelog-Fragmente (`changelog.d/*.md`).
 - Die Wörter folgen der Sprache von Atlas (Deutsch oder Englisch).
 

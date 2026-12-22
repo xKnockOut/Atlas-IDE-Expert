@@ -2,7 +2,8 @@
 
 // Tests des Vorschlags einer Commit-Nachricht (#2587): Titel in der ersten Zeile oder leer, je Unit neu, geändert
 // und entfernt, Mitglieder gezählt, lange Listen gezählt, Formular, ganze Unit, eigene Zeilen für neue
-// Einstellungen, neue Tests und Changelog-Fragmente, nur Kommentar ohne Zeile, englische Wörter.
+// Einstellungen, neue Tests und Changelog-Fragmente, nur Kommentar ohne Zeile, umbenannte und verschobene Units,
+// feste Reihenfolge, englische Wörter.
 
 interface
 
@@ -49,6 +50,17 @@ type
     /// <summary>Gelöschte Dateien stehen als entfernt da; ein gelöschtes Changelog-Fragment gar nicht.</summary>
     [Test]
     procedure RemovedFiles;
+    /// <summary>Umbenannte Unit: alter Name, dazu geänderte Symbole; ohne solche nur der alte Name.</summary>
+    [Test]
+    procedure RenamedUnitLine;
+    /// <summary>Nur verschobene Units (auch mit geänderten Kommentaren) in einer Zeile, lange Listen gezählt;
+    /// geänderte einzeln, Formulare gar nicht.</summary>
+    [Test]
+    procedure MovedUnitsLine;
+    /// <summary>Unit vor Formular und gleichnamige Units nach Ordner, unabhängig von der Reihenfolge der
+    /// Dateien.</summary>
+    [Test]
+    procedure OrderDoesNotDependOnFiles;
   end;
 
 implementation
@@ -229,6 +241,67 @@ begin
     'unit Kasse.Drucken;'#10'interface'#10'type'#10'  TBelegDrucker = class'#10'  end;'#10'implementation'#10'end.'#10),
     TCommitFile.Removed('C:\Kasse\Defs.inc', '{$DEFINE X}'),
     TCommitFile.Removed('C:\Kasse\changelog.d\412-belege.md', '### Neu')]));
+end;
+
+procedure TCommitMessageTests.RenamedUnitLine;
+var
+  mOld, mNew: string;
+begin
+  mOld := cHead + cBody + 'end.'#10;
+  mNew := mOld.Replace('Kasse.Drucken', 'Kasse.Beleg');
+  Assert.AreEqual('T'#10#10'- Kasse.Beleg: umbenannt aus Kasse.Drucken, ' + // german-ok: erwarteter Text
+    'geändert TBelegDrucker.Drucke', TCommitMessage.Build('T', [ // german-ok: erwarteter Text
+    TCommitFile.Moved('C:\K\Kasse.Drucken.pas', 'C:\K\Kasse.Beleg.pas', mOld, mNew.Replace('(1)', '(2)'))]));
+  Assert.AreEqual('T'#10#10'- a.inc: umbenannt aus b.inc'#10 + // german-ok: erwarteter Text
+    '- Kasse.Beleg: umbenannt aus Kasse.Drucken', TCommitMessage.Build('T', [ // german-ok: erwarteter Text
+    TCommitFile.Moved('C:\K\Kasse.Drucken.pas', 'C:\K\Kasse.Beleg.pas', mOld, mNew),
+    TCommitFile.Moved('C:\K\Kasse.Drucken.dfm', 'C:\K\Kasse.Beleg.dfm', '', ''),
+    TCommitFile.Moved('C:\K\b.inc', 'C:\K\a.inc', '', '')]));
+end;
+
+/// <summary>Von A nach B verschobene Datei AName mit den Texten AOld und ANew.</summary>
+function FromAToB(const AName, AOld, ANew: string): TCommitFile;
+begin
+  Result := TCommitFile.Moved('C:\K\A\' + AName, 'C:\K\B\' + AName, AOld, ANew);
+end;
+
+procedure TCommitMessageTests.MovedUnitsLine;
+var
+  mOld: string;
+  mFiles: TArray<TCommitFile>;
+  mIndex: Integer;
+begin
+  mOld := cHead + cBody + 'end.'#10;
+  Assert.AreEqual('T'#10#10'- Kasse.Drucken: verschoben, ' + // german-ok: erwarteter Text
+    'geändert TBelegDrucker.Drucke'#10'- Verschoben: Artikel, Defs.inc, Kunden', // german-ok: erwarteter Text
+    TCommitMessage.Build('T', [FromAToB('Kunden.pas', '', ''), FromAToB('Kunden.dfm', 'object F: TF'#10'end', 'object F: TF'#10'end'),
+    FromAToB('Kasse.Drucken.pas', mOld, mOld.Replace('(1)', '(2)')), FromAToB('Defs.inc', '', ''),
+    FromAToB('Artikel.pas', 'unit Artikel;'#10'interface'#10'implementation'#10'end.',
+    '// Neu'#10'unit Artikel;'#10'interface'#10'implementation'#10'end.')]));
+  mFiles := nil;
+  for mIndex := 1 to TCommitMessage.cMaxNames + 1 do
+  begin
+    mFiles := mFiles + [FromAToB(Format('U%d.pas', [mIndex]), '', '')];
+  end;
+  Assert.AreEqual('T'#10#10'- Verschoben: 9 Dateien', TCommitMessage.Build('T', mFiles)); // german-ok: erwarteter Text
+  TAtlasLocale.Use(TTextLanguage.English);
+  Assert.AreEqual('T'#10#10'- Moved: 9 files', TCommitMessage.Build('T', mFiles));
+end;
+
+procedure TCommitMessageTests.OrderDoesNotDependOnFiles;
+const
+  cExpected = 'T'#10#10'- Main: neu TA'#10'- Main: neu TB'#10'- Main (Formular): neu TMainForm';
+var
+  mA, mB, mForm: TCommitFile;
+begin
+  mA := TCommitFile.Added('C:\K\A\Main.pas', 'unit Main;'#10'interface'#10'type TA = class end;'#10 +
+    'implementation'#10'end.');
+  mB := TCommitFile.Added('C:\K\B\Main.pas', 'unit Main;'#10'interface'#10'type TB = class end;'#10 +
+    'implementation'#10'end.');
+  mForm := TCommitFile.Added('C:\K\A\Main.dfm', 'object MainForm: TMainForm'#10'end'#10);
+  Assert.AreEqual(cExpected, TCommitMessage.Build('T', [mA, mB, mForm]));
+  Assert.AreEqual(cExpected, TCommitMessage.Build('T', [mForm, mB, mA]));
+  Assert.AreEqual(cExpected, TCommitMessage.Build('T', [mB, mForm, mA]));
 end;
 
 initialization

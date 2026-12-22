@@ -23,7 +23,7 @@ type
     /// <inheritdoc/>
     function MayFill(const AField: string; const AIssue: TAtlasCommitIssue): Boolean;
     /// <inheritdoc/>
-    function RefineRequest(const AText, AFileName: string): TAtlasAiTextRequest;
+    function RefineRequest(const AText, AFileName: string; const AFiles: TArray<string>): TAtlasAiTextRequest;
     /// <inheritdoc/>
     function Refined(const AAnswer: string): string;
   end;
@@ -94,6 +94,7 @@ begin
   end;
   try
     Result.Text := TTextLines.NormalizeLineBreaks(TJsonRead.Text(mAnswer, 'text'), #13#10);
+    Result.Files := TJsonRead.Strings(mAnswer, 'files');
     Result.Reason := TJsonRead.Text(mAnswer, 'message');
     if not TJsonRead.Flag(mAnswer, 'vcs') then
     begin
@@ -120,12 +121,14 @@ begin
   Result := (mField = '') or (mField = Trim(AIssue.Prefix));
 end;
 
-function TAtlasCommitMessagePlan.RefineRequest(const AText, AFileName: string): TAtlasAiTextRequest;
+function TAtlasCommitMessagePlan.RefineRequest(const AText, AFileName: string;
+  const AFiles: TArray<string>): TAtlasAiTextRequest;
 begin
   Result.Instructions := cInstructions;
   Result.Task := AText;
   Result.MaxTokens := cMaxTokens;
   Result.FileName := AFileName;
+  Result.Files := AFiles;
 end;
 
 function TAtlasCommitMessagePlan.Refined(const AAnswer: string): string;

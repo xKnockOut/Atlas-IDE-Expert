@@ -5056,6 +5056,8 @@ uses
   Atlas.Common.Localization.RequestTexts.Tests in 'Common\Localization\Atlas.Common.Localization.RequestTexts.Tests.pas',
   Core.VersionControlChanges in '..\Application\Source\Core\Core.VersionControlChanges.pas',
   Core.VersionControlChanges.Tests in 'Application\Core\Core.VersionControlChanges.Tests.pas',
+  Core.VersionControlFolders in '..\Application\Source\Core\Core.VersionControlFolders.pas',
+  Core.VersionControlFolders.Tests in 'Application\Core\Core.VersionControlFolders.Tests.pas',
   Core.AffectedTests in '..\Application\Source\Core\Core.AffectedTests.pas',
   Core.CommitMessage in '..\Application\Source\Core\Core.CommitMessage.pas',
   Core.Sbom in '..\Application\Source\Core\Core.Sbom.pas',

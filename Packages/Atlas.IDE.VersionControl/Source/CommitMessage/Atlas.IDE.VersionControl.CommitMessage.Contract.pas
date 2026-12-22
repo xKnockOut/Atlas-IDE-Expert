@@ -25,6 +25,8 @@ type
     Status: TAtlasCommitSuggestionStatus;
     /// <summary>Nachricht mit CRLF als Zeilentrenner; '' ohne.</summary>
     Text: string;
+    /// <summary>Dateien, aus denen der Vorschlag entstand; umbenannte auch mit dem alten Namen.</summary>
+    Files: TArray<string>;
     /// <summary>Grund bei NoVcs; sonst ''.</summary>
     Reason: string;
   end;
@@ -42,9 +44,9 @@ type
     /// <summary>Darf der Vorschlag den Text AField im Commit-Dialog ersetzen? Nur, wenn er leer ist oder nur aus dem
     /// Präfix von AIssue besteht.</summary>
     function MayFill(const AField: string; const AIssue: TAtlasCommitIssue): Boolean;
-    /// <summary>Anfrage an den KI-Anbieter, die Nachricht AText zu verfeinern; AFileName entscheidet mit
-    /// assistants.exclude, ob etwas hinausgeht.</summary>
-    function RefineRequest(const AText, AFileName: string): TAtlasAiTextRequest;
+    /// <summary>Anfrage an den KI-Anbieter, die Nachricht AText zu verfeinern; passt das Projekt AFileName oder eine
+    /// der geänderten Dateien AFiles zu assistants.exclude, geht nichts hinaus.</summary>
+    function RefineRequest(const AText, AFileName: string; const AFiles: TArray<string>): TAtlasAiTextRequest;
     /// <summary>Nachricht aus der Antwort AAnswer des Anbieters: ohne Codezaun und Leerzeilen am Rand, mit CRLF.
     /// </summary>
     function Refined(const AAnswer: string): string;

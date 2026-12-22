@@ -240,7 +240,11 @@ type
   strict private
     FRoot, FPath: string;
     FInEntry: Boolean;
-    procedure AddChange(const AItem, AProps: string);
+    /// <summary>Nimmt den Eintrag FPath mit dem Stand AItem (Eigenschaften AProps) auf; AMovedFrom ist der bisherige
+    /// Pfad nach svn move, sonst ''.</summary>
+    procedure AddChange(const AItem, AProps, AMovedFrom: string);
+    /// <summary>APath aus der Ausgabe als vollständiger Pfad.</summary>
+    function Full(const APath: string): string;
   strict protected
     procedure OnStart; override;
     procedure OnEnd; override;
@@ -461,7 +465,7 @@ begin
   end
   else if (FReader.Name = 'wc-status') and FInEntry then
   begin
-    AddChange(FReader.Attr('item'), FReader.Attr('props'));
+    AddChange(FReader.Attr('item'), FReader.Attr('props'), FReader.Attr('moved-from'));
     // Nur der erste wc-status je Eintrag; repos-status (mit --show-updates) folgt getrennt.
     FInEntry := False;
   end;
@@ -475,7 +479,20 @@ begin
   end;
 end;
 
-procedure TSvnStatusScan.AddChange(const AItem, AProps: string);
+function TSvnStatusScan.Full(const APath: string): string;
+begin
+  // Absolute Pfade (bei absolutem Ziel) bleiben, relative gelten unter der Wurzel.
+  if IsAbsolutePath(APath) then
+  begin
+    Result := VcsNormalizeDir(APath);
+  end
+  else
+  begin
+    Result := VcsFullPath(FRoot, APath);
+  end;
+end;
+
+procedure TSvnStatusScan.AddChange(const AItem, AProps, AMovedFrom: string);
 var
   mChange: TAtlasVcsChange;
   mKind: TAtlasVcsChangeKind;
@@ -484,16 +501,12 @@ begin
   begin
     Exit;
   end;
-  // Absolute Pfade (bei absolutem Ziel) bleiben, relative gelten unter der Wurzel.
-  if IsAbsolutePath(FPath) then
-  begin
-    mChange.Path := VcsNormalizeDir(FPath);
-  end
-  else
-  begin
-    mChange.Path := VcsFullPath(FRoot, FPath);
-  end;
+  mChange.Path := Full(FPath);
   mChange.OldPath := '';
+  if AMovedFrom <> '' then
+  begin
+    mChange.OldPath := Full(AMovedFrom);
+  end;
   mChange.Kind := mKind;
   mChange.Staged := False;
   mChange.Unstaged := True;

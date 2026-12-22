@@ -10,6 +10,7 @@ interface
 uses
   Atlas.Common.Configuration.Contract,
   Lsp.Commands,
+  Lsp.CommitMessage,
   Shell.Composition.Settings;
 
 type
@@ -20,9 +21,10 @@ type
     /// muss so lange bestehen wie ACommands.</summary>
     class procedure Attach(ACommands: TLspCommands; ASettings: TShellSettings); static;
     /// <summary>Commit-Nachricht zur Arbeitskopie der Datei (oder des Ordners) AFileName mit der ersten Zeile
-    /// ATitle. False mit dem Grund in AError ohne Arbeitskopie oder wenn git bzw. svn scheitert.</summary>
+    /// ATitle. False mit dem Grund in ASuggestion ohne Arbeitskopie oder wenn git bzw. svn fehlt oder scheitert.
+    /// </summary>
     class function Suggest(const ASettings: TServerSettings; const AFileName, ATitle: string;
-      out AText, AError: string): Boolean; static;
+      out ASuggestion: TLspCommitSuggestion): Boolean; static;
   end;
 
 implementation
@@ -31,9 +33,9 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.JSON,
+  Atlas.Common.Compiler.Contract,
   Core.CommitMessage,
   Core.VersionControlChanges,
-  Lsp.CommitMessage,
   Shell.Composition.Platform;
 
 /// <summary>Ordner, in dem git bzw. svn zu AFileName läuft: der Ordner selbst oder der der Datei.</summary>
@@ -46,17 +48,24 @@ begin
   end;
 end;
 
+/// <summary>Vorschlag mit den Einstellungen aus ASettings. Eigene Funktion: Fängt eine anonyme Methode in Attach eine
+/// andere derselben Routine ein, hält sich der gemeinsame Rahmen fest und wird nie frei.</summary>
+function SourceOf(ASettings: TShellSettings): TLspCommitMessageSource;
+begin
+  Result :=
+    function(const AFileName, ATitle: string; out ASuggestion: TLspCommitSuggestion): Boolean
+    begin
+      Result := TShellCommitCommands.Suggest(ASettings.SettingsFor(AFileName), AFileName, ATitle, ASuggestion);
+    end;
+end;
+
 { TShellCommitCommands }
 
 class procedure TShellCommitCommands.Attach(ACommands: TLspCommands; ASettings: TShellSettings);
 var
   mSource: TLspCommitMessageSource;
 begin
-  mSource :=
-    function(const AFileName, ATitle: string; out AText, AError: string): Boolean
-    begin
-      Result := Suggest(ASettings.SettingsFor(AFileName), AFileName, ATitle, AText, AError);
-    end;
+  mSource := SourceOf(ASettings);
   ACommands.RegisterConcurrent(TLspCommitMessage.cCommand,
     function(const AArguments: TJSONArray): TJSONValue
     begin
@@ -65,17 +74,23 @@ begin
 end;
 
 class function TShellCommitCommands.Suggest(const ASettings: TServerSettings; const AFileName, ATitle: string;
-  out AText, AError: string): Boolean;
+  out ASuggestion: TLspCommitSuggestion): Boolean;
 begin
-  AText := '';
-  AError := '';
+  ASuggestion := Default(TLspCommitSuggestion);
   try
-    AText := TCoreCommitMessage.Suggest(TShellPlatformAdapters.VcsAccess, ASettings, FolderOf(AFileName), ATitle);
+    ASuggestion.Text := TCoreCommitMessage.Suggest(TShellPlatformAdapters.VcsAccess, ASettings, FolderOf(AFileName),
+      ATitle, ASuggestion.Files);
     Result := True;
   except
     on E: EVcsChanges do
     begin
-      AError := E.Message;
+      ASuggestion.Error := E.Message;
+      Result := False;
+    end;
+    // git bzw. svn lässt sich nicht starten.
+    on E: ECompilerError do
+    begin
+      ASuggestion.Error := E.Message;
       Result := False;
     end;
   end;

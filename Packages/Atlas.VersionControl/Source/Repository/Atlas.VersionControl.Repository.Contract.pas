@@ -261,7 +261,8 @@ type
   TAtlasVcsChange = record
     /// <summary>Vollständiger Pfad.</summary>
     Path: string;
-    /// <summary>Vorheriger vollständiger Pfad bei Renamed und Copied, sonst ''.</summary>
+    /// <summary>Vorheriger vollständiger Pfad bei Renamed und Copied, bei SVN bei Added nach svn move, sonst ''.
+    /// </summary>
     OldPath: string;
     Kind: TAtlasVcsChangeKind;
     /// <summary>Git: Änderung steht (auch) im Index. SVN: immer False.</summary>
@@ -605,6 +606,15 @@ type
     function RepositoryRoot(out AUrl: string): TAtlasVcsOutcome;
     /// <summary>Version von svn ("1.14.3", svn --version --quiet).</summary>
     function ToolVersion(out AVersion: string): TAtlasVcsOutcome;
+  end;
+
+  /// <summary>Dateien in gelöschten Ordnern (#2587), nur SVN: svn status nennt einen gelöschten Ordner nur als Ganzes.
+  /// Ohne Server; startet einen Prozess je 100 Pfade.</summary>
+  IAtlasVcsSvnDeletedPaths = interface
+    ['{8D41B6F7-2E95-4C0A-B3D8-71A5E90C46BF}']
+    /// <summary>Gelöschte Pfade in und unter APaths: jede Datei und jeder Ordner für sich, vollständig, auch die Pfade
+    /// aus APaths selbst.</summary>
+    function DeletedPaths(const APaths: TArray<string>; out ADeleted: TArray<string>): TAtlasVcsOutcome;
   end;
 
   /// <summary>Externals im Alltag (#1292), nur SVN. StatusXml und SetExternals ohne Server; Update und

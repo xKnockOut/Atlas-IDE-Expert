@@ -46,7 +46,7 @@ type
     /// <summary>Der Text ersetzt den bisherigen, die Schreibmarke steht am Ende.</summary>
     [Test]
     procedure SetTextMovesCaretToEnd;
-    /// <summary>Jedes Feld kommt nur einmal; ein zweiter Wächter zählt für sich.</summary>
+    /// <summary>Jedes Feld kommt nur einmal, nach Forget noch einmal; ein zweiter Wächter zählt für sich.</summary>
     [Test]
     procedure WatchTakesEachMemoOnce;
   end;
@@ -139,6 +139,8 @@ begin
     Assert.IsTrue(mFirst.Take(nil) = nil, 'ohne Dialog');
     Assert.IsTrue(mFirst.Take(FForm) = FMemo, 'zum ersten Mal');
     Assert.IsTrue(mFirst.Take(FForm) = nil, 'nur einmal je Feld');
+    mFirst.Forget(FMemo);
+    Assert.IsTrue(mFirst.Take(FForm) = FMemo, 'nach dem Vergessen wieder');
     Assert.IsTrue(mSecond.Take(FForm) = FMemo, 'jeder Wächter für sich');
   finally
     mSecond.Free;
