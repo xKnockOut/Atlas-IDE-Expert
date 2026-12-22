@@ -47,6 +47,9 @@ type
     /// <summary>Include-Dateien kommen von der Platte oder über den übergebenen Leser (#2585).</summary>
     [Test]
     procedure IncludesComeFromDiskOrTheReader;
+    /// <summary>Mit den Quelltexten geht auch der übergebene Leser; er hält ungespeicherte Texte (#2585).</summary>
+    [Test]
+    procedure SourcesReleaseTheReader;
     /// <summary>Regeln bekommen Pfade relativ zur atlas.json, außerhalb davon den Ersatz.</summary>
     [Test]
     procedure RulePathRelativeToConfiguration;
@@ -92,6 +95,7 @@ uses
   System.IOUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
+  Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Scopes,
   Atlas.Common.Findings.Filter,
@@ -303,6 +307,40 @@ begin
   Assert.IsTrue(mSource.ResolveInclude('Teil.inc', Path('A.pas'), mFileName, mText));
   Assert.AreEqual(Path('Teil.inc'), mFileName);
   Assert.AreEqual('Editor Teil.inc', mText);
+end;
+
+/// <summary>Leser, der AProbe hält, solange es ihn gibt.</summary>
+function ReaderHolding(const AProbe: IInterface): TProjectReadText;
+begin
+  Result :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := '';
+      Result := AProbe <> nil;
+    end;
+end;
+
+/// <summary>Bindet AInclude über einen Leser mit AProbe ein. Eigene Routine: Zwischenergebnisse leben bis zu ihrem Ende.
+/// </summary>
+procedure IncludeWithReader(const AInclude: string; const AProbe: IInterface);
+var
+  mSources: TPascalSourceFunc;
+  mFileName, mText: string;
+begin
+  mSources := TLinterFiles.SourcesOf(nil, nil, ReaderHolding(AProbe));
+  Assert.IsTrue(mSources(AInclude).ResolveInclude(ExtractFileName(AInclude), AInclude, mFileName, mText));
+end;
+
+procedure TLinterPartsTests.SourcesReleaseTheReader;
+var
+  mObject: TInterfacedObject;
+  mProbe: IInterface;
+begin
+  WriteFile('Teil.inc', 'Platte');
+  mObject := TInterfacedObject.Create;
+  mProbe := mObject;
+  IncludeWithReader(Path('Teil.inc'), mProbe);
+  Assert.AreEqual(1, Integer(mObject.RefCount));
 end;
 
 procedure TLinterPartsTests.BaselinePathAndLoad;

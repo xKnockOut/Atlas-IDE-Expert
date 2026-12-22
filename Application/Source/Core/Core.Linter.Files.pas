@@ -91,23 +91,28 @@ begin
   Result := (mExt = '.md') or (mExt = '.html') or (mExt = '.htm') or (mExt = '.json');
 end;
 
-class function TLinterFiles.SourcesOf(const ADefines, AIncludePaths: TArray<string>;
-  const AReadText: TProjectReadText): TPascalSourceFunc;
-var
-  mResolver: TIncludeResolver;
-  mDefines: TArray<string>;
-  mReadText: TIncludeReadText;
+/// <summary>AReadText als Leser von TIncludeFiles; nil bleibt nil. Eigene Routine: Im Rahmen von SourcesOf hielten sich
+/// Leser und Resolver gegenseitig fest (Referenzzyklus, Leck).</summary>
+function IncludeReaderOf(const AReadText: TProjectReadText): TIncludeReadText;
 begin
-  mReadText := nil;
+  Result := nil;
   if Assigned(AReadText) then
   begin
-    mReadText :=
+    Result :=
       function(const AFileName: string; out AText: string): Boolean
       begin
         Result := AReadText(AFileName, AText);
       end;
   end;
-  mResolver := TIncludeFiles.Resolver(AIncludePaths, nil, mReadText);
+end;
+
+class function TLinterFiles.SourcesOf(const ADefines, AIncludePaths: TArray<string>;
+  const AReadText: TProjectReadText): TPascalSourceFunc;
+var
+  mResolver: TIncludeResolver;
+  mDefines: TArray<string>;
+begin
+  mResolver := TIncludeFiles.Resolver(AIncludePaths, nil, IncludeReaderOf(AReadText));
   mDefines := ADefines;
   Result :=
     function(const AFileName: string): TPascalSource
