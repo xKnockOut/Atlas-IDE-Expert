@@ -15,7 +15,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.Markdown,
-  Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.IDE.Tracker.Issues.IssueLookups,
   Atlas.IDE.Tracker.Issues.TextLinks,
   Atlas.IDE.Tracker.Issues.TextStates;
@@ -52,6 +51,7 @@ implementation
 uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Markdown,
+  Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
