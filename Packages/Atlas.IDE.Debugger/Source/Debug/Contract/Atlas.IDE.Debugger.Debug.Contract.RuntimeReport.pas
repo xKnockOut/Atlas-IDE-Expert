@@ -9,6 +9,9 @@ unit Atlas.IDE.Debugger.Debug.Contract.RuntimeReport;
 
 interface
 
+uses
+  Atlas.IDE.Base.Foundation.IssueDrafts;
+
 const
   /// <summary>Befehl des Servers: Bericht lesen und Markierungen setzen.</summary>
   cAtlasRuntimeReportCommand = 'atlas.server.runtimeReport';
@@ -64,18 +67,35 @@ type
     Stacks: TArray<TAtlasRuntimeStack>;
   end;
 
+  /// <summary>Stand des Programms, zu dem der Bericht gehört (build.sourceInfo); leere Felder unbekannt.</summary>
+  TAtlasRuntimeBuildState = record
+    /// <summary>Projekt (.dproj).</summary>
+    Project: string;
+    Platform: string;
+    Branch: string;
+    Commit: string;
+  end;
+
   /// <summary>Argumente des Befehls für Projekt und Text des Berichts.</summary>
   TAtlasRuntimeArguments = reference to function(const AProject, AText: string): string;
   /// <summary>Argumente zum Entfernen der Markierungen.</summary>
   TAtlasRuntimeClearArguments = reference to function(const AProject: string): string;
   /// <summary>Bericht aus der Antwort; False bei unlesbarer Antwort.</summary>
   TAtlasRuntimeFromJson = reference to function(const AJson: string; out AReport: TAtlasRuntimeReport): Boolean;
+  /// <summary>Stapel des Berichts mit einem Eintrag „Issue anlegen …“; leer ohne Anbieter ADrafts (#2643).</summary>
+  TAtlasRuntimeIssueStacks = reference to function(const ADrafts: IAtlasIssueDrafts;
+    const AReport: TAtlasRuntimeReport): TArray<Integer>;
+  /// <summary>Entwurf zum Stapel AStack bei ADrafts öffnen; ohne Anbieter nichts.</summary>
+  TAtlasRuntimeOpenIssue = reference to procedure(const ADrafts: IAtlasIssueDrafts;
+    const AReport: TAtlasRuntimeReport; AStack: Integer; const ABuild: TAtlasRuntimeBuildState);
 
   /// <summary>Logik des Laufzeitberichts für das Hosting.</summary>
   TAtlasDebugRuntimeReportLogic = record
     Arguments: TAtlasRuntimeArguments;
     ClearArguments: TAtlasRuntimeClearArguments;
     FromJson: TAtlasRuntimeFromJson;
+    IssueStacks: TAtlasRuntimeIssueStacks;
+    OpenIssue: TAtlasRuntimeOpenIssue;
   end;
 
 implementation

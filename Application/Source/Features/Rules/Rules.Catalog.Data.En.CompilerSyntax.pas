@@ -9,7 +9,7 @@ interface
 
 const
   /// <summary>JSON-Zeilen der Regeln des Teils CompilerSyntax, Regeln durch Komma getrennt.</summary>
-  cCatalogLinesEnCompilerSyntax: array[0..726] of string = (
+  cCatalogLinesEnCompilerSyntax: array[0..738] of string = (
     '{',
     '      "id": "syntax",',
     '      "name": "Syntax error",',
@@ -55,6 +55,21 @@ const
     '        "E2123"',
     '      ],',
     '      "safeFix": true',
+    '    },',
+    '{',
+    '      "id": "merge-conflict-marker",',
+    '      "name": "Unresolved merge conflict",',
+    '      "category": "bug",',
+    '      "severity": "error",',
+    '      "group": "compiler",',
+    '      "description": "Git and SVN write both versions into the file when a merge or an update cannot combine them, separated by markers (<<<<<<<, optionally ||||||| with the common base, =======, >>>>' +
+    '>>>). The compiler stops at the first marker. Atlas reports one error per block over its whole range and hides follow-up findings inside it; for the rest of the unit the parser reads your own version,' +
+    ' so outline, hover and completion keep working. Quick fixes: take my version, the other version or both (own version first, without the base); none of them is applied without asking. A single marker w' +
+    'ithout a complete block has no quick fix. In --check and get_diagnostics the rule also covers forms (.dfm, .fmx), includes and project files next to the units.",',
+    '      "bad": "<<<<<<< HEAD\nTimeout := 30;\n=======\nTimeout := 60;\n>>>>>>> feature/network",',
+    '      "good": "Timeout := 60;",',
+    '      "level": "A",',
+    '      "safeFix": false',
     '    },',
     '{',
     '      "id": "language-feature",',

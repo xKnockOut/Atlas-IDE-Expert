@@ -399,6 +399,7 @@
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ReferenceConfidence.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ResolutionCoverage.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ResolutionCoverage.Report.Tests.pas"/>
+        <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ResolutionCoverage.Memory.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.SignatureSearch.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ValueSearch.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.OutputSource.Tests.pas"/>
@@ -2068,10 +2069,16 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.CurrentIssuePlan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\KnownErrors\Atlas.Plugin.KnownErrors.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.KnownErrors.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.IssueDrafts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\IssueDrafts\Atlas.Plugin.IssueDrafts.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.FormLocate.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.CodeEdits.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.KnownErrors.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.BugDraft.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Adapters\Atlas.IDE.Tracker.Adapters.IssueDrafts.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.KnownErrors.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.BugDraft.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Adapters.IssueDrafts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Files.TestSupport.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Providers.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Tracker.TestSupport.pas"/>
@@ -3021,6 +3028,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssueBox.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssueForm.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssueSimilar.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.SprintTile.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.SprintView.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.SprintTile.Tests.pas"/>
@@ -5684,6 +5692,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.Reattach.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.ConsoleCapture.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.RuntimeReport.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.RuntimeIssue.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.LaunchGroups.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.Note.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.OpenedFiles.pas"/>
@@ -6291,6 +6300,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.ReattachFlow.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.ReattachFlow.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.RuntimeReport.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.RuntimeIssue.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.LaunchGroups.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.LaunchProcesses.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.LaunchProcesses.Tests.pas"/>
