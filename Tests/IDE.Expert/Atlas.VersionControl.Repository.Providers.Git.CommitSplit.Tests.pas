@@ -94,6 +94,9 @@ type
     procedure MissingToolIsReported;
     [Test]
     procedure TimeoutIsReported;
+    /// <summary>Scheitert das Schreiben der Merkdatei, bleibt die vorige vollständig.</summary>
+    [Test]
+    procedure RunFileIsReplacedInOneStep;
   end;
 
 implementation
@@ -103,6 +106,7 @@ uses
   System.IOUtils,
   Atlas.Core.VersionControl.TestSupport,
   Atlas.VersionControl.Repository.CommitSplit,
+  Atlas.VersionControl.Repository.CommitSplit.GitCalls,
   Atlas.VersionControl.Repository.Providers.Git,
   Core.VersionControl.TestSupport,
   Core.VersionControlChanges,
@@ -249,7 +253,7 @@ begin
   // Exec schneidet Leerraum am Rand ab: " M" beginnt daher mit "M".
   Assert.AreEqual('M Kasse.pas'#10'?? Neu.pas', Git(['status', '--porcelain']));
   Assert.AreEqual('1'#9'0'#9'Kasse.pas', Git(['diff', '--numstat']));
-  Assert.AreEqual(cKasseNeu, TFile.ReadAllText(TPath.Combine(FFolder, 'Kasse.pas')));
+  Assert.AreEqual(cKasseNeu, TFile.ReadAllText(TPath.Combine(FFolder, 'Kasse.pas'), TEncoding.UTF8));
 end;
 
 procedure TAtlasGitCommitSplitTests.StagedPartIsFirstCommit;
@@ -294,7 +298,7 @@ begin
   Assert.AreEqual('', Git(['status', '--porcelain']));
   ExpectSplitUndo(FSplit, TAtlasVcsSplitProblem.None);
   Assert.AreEqual(mBefore, State);
-  Assert.AreEqual(cNeu, TFile.ReadAllText(TPath.Combine(FFolder, 'Neu.pas')));
+  Assert.AreEqual(cNeu, TFile.ReadAllText(TPath.Combine(FFolder, 'Neu.pas'), TEncoding.UTF8));
   ExpectSplitUndo(FSplit, TAtlasVcsSplitProblem.Nothing);
 end;
 
@@ -420,7 +424,7 @@ begin
   // Nur geändert, nicht ausgewählt: Die Änderung bleibt beim Zurücknehmen stehen.
   Git(['reset', '-q', 'Neu.pas']);
   ExpectSplitUndo(FSplit, TAtlasVcsSplitProblem.None);
-  Assert.AreEqual(cNeu + #10, TFile.ReadAllText(TPath.Combine(FFolder, 'Neu.pas')));
+  Assert.AreEqual(cNeu + #10, TFile.ReadAllText(TPath.Combine(FFolder, 'Neu.pas'), TEncoding.UTF8));
 end;
 
 procedure TAtlasGitCommitSplitTests.RenamedBinaryAndCrlfFiles;
@@ -663,6 +667,35 @@ begin
   mSplit := TAtlasGitVersionControl.Create(Root, mKeep, 'git') as IAtlasVcsCommitSplit;
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.TimedOut, mSplit.Apply(Default(TAtlasVcsSplitPlan), mResult));
   Assert.AreEqual(Cardinal(TAtlasVcsBranchStep.cLongTimeoutMs), mRunner.Timeouts[0]);
+end;
+
+procedure TAtlasGitCommitSplitToolTests.RunFileIsReplacedInOneStep;
+var
+  mFolder, mRunFile, mNewFile: string;
+  mCalls: TAtlasGitSplitCalls;
+begin
+  mFolder := TPath.Combine(TPath.GetTempPath, 'Atlas-Split-' + TGUID.NewGuid.ToString.Substring(1, 8));
+  mRunFile := TPath.Combine(mFolder, TAtlasGitSplitCalls.cRunFile);
+  mNewFile := TPath.Combine(mFolder, TAtlasGitSplitCalls.cNewRunFile);
+  // Ein Ordner dieses Namens lässt das Schreiben scheitern.
+  ForceDirectories(mNewFile);
+  mCalls := TAtlasGitSplitCalls.Create(nil, mFolder, mFolder);
+  try
+    TFile.WriteAllText(mRunFile, 'eins baum', TEncoding.ASCII);
+    Assert.WillRaiseDescendant(
+      procedure
+      begin
+        mCalls.Announce('zwei', 'baum');
+      end, Exception);
+    Assert.AreEqual('eins baum', TFile.ReadAllText(mRunFile, TEncoding.ASCII));
+    RemoveDir(mNewFile);
+    mCalls.Announce('zwei', 'baum');
+    Assert.AreEqual('zwei baum', TFile.ReadAllText(mRunFile, TEncoding.ASCII));
+    Assert.IsFalse(FileExists(mNewFile), mNewFile);
+  finally
+    mCalls.Free;
+    RemoveFolder(mFolder);
+  end;
 end;
 
 end.
