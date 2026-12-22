@@ -24,8 +24,17 @@ type
     /// </summary>
     [Test]
     procedure AbsolutePathsEndAtOperators;
+    /// <summary>Kommentarzeilen (rem, @rem, ::, @::) führt cmd nicht aus; ihre Pfade zählen nicht.</summary>
+    [Test]
+    procedure AbsolutePathsSkipsCommentLines;
     [Test]
     procedure IsBelowComparesWholeFolders;
+    /// <summary>".." und "." sind aufgelöst: Was am Ende im Projektordner liegt, gehört dazu.</summary>
+    [Test]
+    procedure IsBelowResolvesParentFolders;
+    /// <summary>Der Ordner selbst und ein Projekt im Stamm eines Laufwerks oder einer Freigabe.</summary>
+    [Test]
+    procedure IsBelowKnowsTheFolderItselfAndDriveRoots;
     [Test]
     procedure UncheckedCommandsNamesWordAndLine;
     /// <summary>errorlevel in der nächsten Zeile, "||" in der Zeile oder der letzte Befehl gelten als geprüft.
@@ -35,6 +44,9 @@ type
     /// <summary>errorlevel in derselben Zeile wertet den Befehl aus.</summary>
     [Test]
     procedure ErrorLevelInTheSameLineCounts;
+    /// <summary>Eine Kommentarzeile hinter dem letzten Befehl macht ihn nicht zum vorletzten.</summary>
+    [Test]
+    procedure CommentLinesAreNoCommands;
     [Test]
     procedure LastCommandCountsWhenExitCodeIsIgnored;
     [Test]
@@ -96,6 +108,35 @@ begin
   Assert.AreEqual('C:\Eins & Zwei\', Joined(TBuildEventScan.AbsolutePaths('copy a.dll "C:\Eins & Zwei\"')));
 end;
 
+procedure TTextBuildEventsTests.AbsolutePathsSkipsCommentLines;
+begin
+  Assert.AreEqual('', Joined(TBuildEventScan.AbsolutePaths('rem frueher: copy x C:\Alt\' + cLf + ':: C:\Alt' + cLf +
+    '  @rem C:\Alt' + cLf + '@ :: C:\Alt' + cLf + 'REM'#9'\\server\alt')));
+  Assert.AreEqual('C:\Neu', Joined(TBuildEventScan.AbsolutePaths('rem copy x "C:\Alt' + cLf + 'copy x C:\Neu')),
+    'die Zeile nach dem Kommentar zählt');
+  Assert.AreEqual('C:\Neu', Joined(TBuildEventScan.AbsolutePaths('remove C:\Neu')), 'nur das ganze Wort rem');
+end;
+
+procedure TTextBuildEventsTests.IsBelowResolvesParentFolders;
+begin
+  Assert.IsTrue(TBuildEventScan.IsBelow('C:\P\Sub\..\x', 'C:\P'));
+  Assert.IsTrue(TBuildEventScan.IsBelow('C:\P\.\Sub\\x', 'C:\P'));
+  Assert.IsTrue(TBuildEventScan.IsBelow('C:\P\Sub\..', 'C:\P'));
+  Assert.IsFalse(TBuildEventScan.IsBelow('C:\P\Sub\..\..\x', 'C:\P'));
+  Assert.IsTrue(TBuildEventScan.IsBelow('C:\..\P\x', 'C:\P'), 'über den Stamm hinaus geht es nicht');
+  Assert.IsTrue(TBuildEventScan.IsBelow('C:\P\a..b\x', 'C:\P'), 'zwei Punkte im Namen');
+end;
+
+procedure TTextBuildEventsTests.IsBelowKnowsTheFolderItselfAndDriveRoots;
+begin
+  Assert.IsTrue(TBuildEventScan.IsBelow('C:\P\', 'C:\P'));
+  Assert.IsTrue(TBuildEventScan.IsBelow('C:\P', 'C:\P\'));
+  Assert.IsTrue(TBuildEventScan.IsBelow('C:\Sub\y', 'C:\'));
+  Assert.IsFalse(TBuildEventScan.IsBelow('D:\Sub\y', 'C:\'));
+  Assert.IsTrue(TBuildEventScan.IsBelow('\\srv\Quellen\P\x\..\y', '\\srv\Quellen\P'));
+  Assert.IsFalse(TBuildEventScan.IsBelow('\\srv\Quellen\P\..\y', '\\srv\Quellen\P'));
+end;
+
 procedure TTextBuildEventsTests.IsBelowComparesWholeFolders;
 begin
   Assert.IsTrue(TBuildEventScan.IsBelow('C:\P\Deploy\a.dll', 'C:\P'));
@@ -121,6 +162,14 @@ procedure TTextBuildEventsTests.ErrorLevelInTheSameLineCounts;
 begin
   Assert.AreEqual('', Commands(TBuildEventScan.UncheckedCommands('copy a b & if errorlevel 1 exit 1' + cLf +
     'echo fertig', False)));
+end;
+
+procedure TTextBuildEventsTests.CommentLinesAreNoCommands;
+begin
+  Assert.AreEqual('', Commands(TBuildEventScan.UncheckedCommands('copy a b' + cLf + '@rem fertig' + cLf + '@:: Ende' +
+    cLf + 'rem'#9'Ende', False)));
+  Assert.AreEqual('', Commands(TBuildEventScan.UncheckedCommands('copy a b' + cLf + '@rem Fehler prüfen' + cLf +
+    'if errorlevel 1 exit 1' + cLf + 'echo fertig', False)));
 end;
 
 procedure TTextBuildEventsTests.LastCommandCountsWhenExitCodeIsIgnored;

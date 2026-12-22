@@ -4,7 +4,7 @@
 /// PreLinkEvent, PostBuildEvent), ausgewertet je Konfiguration und Plattform mit Vererbung, gemeldet am Projektnamen
 /// der .dpr bzw. .dpk. Fälle (Option cases):
 ///   absolute-path         Laufwerks- oder UNC-Pfad außerhalb des Projektordners; Makros, die die .dproj nicht setzt
-///                         ($(OUTPUTPATH), $(BDS)), bleiben stehen und zählen nicht.
+///                         ($(OUTPUTPATH), $(BDS)), bleiben stehen und zählen nicht, Kommentarzeilen auch nicht.
 ///   single-configuration  Das Ereignis steht je Plattform nur in einigen der Konfigurationen aus Option
 ///                         configurations (Vorgabe Debug und Release); unterschiedliche Befehle zählen nicht.
 ///   unchecked-command     copy, xcopy, del, erase, move oder robocopy ohne Auswertung: Weder die Zeile noch die
@@ -76,7 +76,8 @@ const
   cCaseSingleConfiguration = 'single-configuration';
   cCaseUncheckedCommand = 'unchecked-command';
 
-/// <summary>Absolute Pfade im Befehl ACommand außerhalb des Ordners AFolder.</summary>
+/// <summary>Absolute Pfade im Befehl ACommand außerhalb des Ordners AFolder; dieselbe Grenze wie im Release-Wächter
+/// des Plugins.</summary>
 function ForeignPaths(const ACommand, AFolder: string): TArray<string>;
 var
   mPath: string;
@@ -84,7 +85,7 @@ begin
   Result := nil;
   for mPath in TBuildEventScan.AbsolutePaths(ACommand) do
   begin
-    if TProjectPaths.IsAbsolute(TProjectPaths.RelativeTo(AFolder, mPath)) then
+    if not TBuildEventScan.IsBelow(mPath, AFolder) then
     begin
       Result := Result + [mPath];
     end;

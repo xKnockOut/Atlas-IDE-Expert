@@ -5,10 +5,13 @@
 /// - AbsolutePaths: Laufwerks- ("C:\", "C:/") und UNC-Pfade ("\\server") am Anfang eines Arguments; in
 ///   Anführungszeichen bis zum schließenden, sonst bis zum Leerraum, zu einem Operator der Kommandozeile
 ///   (&amp; | &lt; >) oder zum Semikolon einer Pfadliste. Makros wie $(OUTPUTPATH) zählen nicht.
+/// - IsBelow: gehört ein Pfad zum Projektordner? Server und Plugin entscheiden damit gleich.
 /// - UncheckedCommands: copy, xcopy, del, erase, move oder robocopy ohne Auswertung. Geprüft gilt ein Befehl, wenn
 ///   dieselbe oder die nächste Zeile mit Befehl errorlevel prüft, die Zeile "||" enthält oder es der letzte Befehl
 ///   ist (dessen Rückgabewert bricht den Bau ab, außer mit IgnoreExitCode true bzw. CancelOnError false).
-///   Heuristik: im Zweifel still.</remarks>
+///   Heuristik: im Zweifel still.
+/// - Kommentarzeilen (rem, @rem, ::, @::) führt cmd nicht aus: Ihre Pfade zählen nicht, und sie sind kein Befehl.
+/// </remarks>
 unit Atlas.Text.BuildEvents;
 
 interface
@@ -29,11 +32,11 @@ type
     cIgnoreExitCode = 'IgnoreExitCode';
     cCancelOnError = 'CancelOnError';
   public
-    /// <summary>Absolute Pfade (Laufwerk oder UNC) im Befehlstext ACommand in der Reihenfolge des Vorkommens.
-    /// </summary>
+    /// <summary>Absolute Pfade (Laufwerk oder UNC) im Befehlstext ACommand in der Reihenfolge des Vorkommens, ohne die
+    /// in Kommentarzeilen.</summary>
     class function AbsolutePaths(const ACommand: string): TArray<string>; static;
-    /// <summary>Liegt APath im Ordner AFolder oder darunter? Ganze Ordner, "/" und "\" gleich, ohne Rücksicht auf
-    /// Groß- und Kleinschreibung; ".." im Pfad und ein leerer Ordner ergeben False.</summary>
+    /// <summary>Liegt APath im Ordner AFolder oder darunter? Ganze Ordner, "/" und "\" gleich, "." und ".."
+    /// aufgelöst, ohne Rücksicht auf Groß- und Kleinschreibung; ein leerer Ordner ergibt False.</summary>
     class function IsBelow(const APath, AFolder: string): Boolean; static;
     /// <summary>Dateibefehle in ACommand, deren Fehler niemand prüft. ALastCounts: Der Rückgabewert des letzten
     /// Befehls bricht den Bau nicht ab, der letzte zählt dann auch.</summary>
@@ -56,9 +59,11 @@ const
   /// <summary>Zeichen vor einem Pfad: Anfang eines Arguments.</summary>
   cPathStarts = [' ', #9, '"', '''', '=', '(', ',', ';', '<', '>', '&', '|'];
   /// <summary>Ende eines Pfads ohne Anführungszeichen: Leerraum, Operator der Kommandozeile oder Pfadliste.</summary>
-  cPathEnds = [' ', #9, #13, #10, '&', '|', '<', '>', ';'];
+  cPathEnds = [' ', #9, '&', '|', '<', '>', ';'];
   /// <summary>Länge von "C:\" bzw. "\\s".</summary>
   cPathPrefixLength = 3;
+  /// <summary>Teile von "\\server" beim Trennen an "\": zwei leere und der Server.</summary>
+  cUncRootParts = 3;
 
 /// <summary>Beginnt an AIndex von AText ein Laufwerkspfad ("C:\", "C:/") oder ein UNC-Pfad ("\\server")?</summary>
 function IsAbsoluteAt(const AText: string; AIndex: Integer): Boolean;
@@ -96,27 +101,49 @@ begin
   Result := Copy(AText, AIndex, mEnd - AIndex);
 end;
 
-/// <summary>Leerzeile, rem- oder ::-Kommentar?</summary>
-function IsBlankLine(const ALine: string): Boolean;
+/// <summary>Zeilen von ACommand ohne Leerraum an den Rändern; der Index + 1 ist die Zeile im Ereignis.</summary>
+function TrimmedLines(const ACommand: string): TArray<string>;
+var
+  mIndex: Integer;
 begin
-  Result := (ALine = '') or StartsStr('::', ALine) or SameText(ALine, 'rem') or StartsText('rem ', ALine);
+  Result := StringReplace(ACommand, #13, '', [rfReplaceAll]).Split([#10]);
+  for mIndex := 0 to High(Result) do
+  begin
+    Result[mIndex] := Trim(Result[mIndex]);
+  end;
+end;
+
+/// <summary>Erstes Wort der Zeile ALine in Kleinschreibung, ohne führendes @ (cmd zeigt den Befehl dann nicht an).
+/// </summary>
+function FirstWord(const ALine: string): string;
+var
+  mEnd: Integer;
+begin
+  Result := LowerCase(TrimLeft(ALine));
+  while StartsStr('@', Result) do
+  begin
+    Result := TrimLeft(Copy(Result, 2, MaxInt));
+  end;
+  mEnd := Result.IndexOfAny([' ', #9]);
+  if mEnd >= 0 then
+  begin
+    Result := Copy(Result, 1, mEnd);
+  end;
+end;
+
+/// <summary>Zeile ohne Befehl: leer oder Kommentar (rem, ::), auch mit @ davor?</summary>
+function IsBlankLine(const ALine: string): Boolean;
+var
+  mWord: string;
+begin
+  mWord := FirstWord(ALine);
+  Result := (mWord = '') or (mWord = 'rem') or StartsStr('::', mWord);
 end;
 
 /// <summary>Befehlswort der Zeile ALine in Kleinschreibung, ohne führendes @ und ohne .exe.</summary>
 function CommandWord(const ALine: string): string;
-var
-  mEnd: Integer;
 begin
-  Result := LowerCase(ALine);
-  if StartsStr('@', Result) then
-  begin
-    Result := TrimLeft(Copy(Result, 2, MaxInt));
-  end;
-  mEnd := Pos(' ', Result);
-  if mEnd > 0 then
-  begin
-    Result := Copy(Result, 1, mEnd - 1);
-  end;
+  Result := FirstWord(ALine);
   if EndsStr('.exe', Result) then
   begin
     Result := Copy(Result, 1, Length(Result) - Length('.exe'));
@@ -155,28 +182,60 @@ begin
   Result := not ContainsText(ALines[mNext], 'errorlevel');
 end;
 
-/// <summary>APath mit "\" als Trenner, ohne "\" am Ende.</summary>
+/// <summary>APath mit "\" als Trenner, ohne "\" am Ende und ohne doppelte, "." und ".." aufgelöst; über Laufwerk
+/// bzw. Server hinaus geht es nicht.</summary>
 function Folded(const APath: string): string;
+var
+  mPart: string;
+  mParts: TArray<string>;
+  mRoot: Integer;
 begin
   Result := StringReplace(Trim(APath), '/', '\', [rfReplaceAll]);
-  while EndsStr('\', Result) do
+  // Fester Anfang: "C:" bzw. bei einem UNC-Pfad die zwei leeren Teile vor dem Server und der Server.
+  mRoot := 1;
+  if StartsStr('\\', Result) then
   begin
-    Result := Copy(Result, 1, Length(Result) - 1);
+    mRoot := cUncRootParts;
   end;
+  mParts := nil;
+  for mPart in Result.Split(['\']) do
+  begin
+    if Length(mParts) < mRoot then
+    begin
+      mParts := mParts + [mPart];
+    end
+    else if (mPart = '..') and (Length(mParts) > mRoot) then
+    begin
+      SetLength(mParts, Length(mParts) - 1);
+    end
+    else if (mPart <> '') and (mPart <> '.') and (mPart <> '..') then
+    begin
+      mParts := mParts + [mPart];
+    end;
+  end;
+  Result := string.Join('\', mParts);
 end;
 
 { TBuildEventScan }
 
 class function TBuildEventScan.AbsolutePaths(const ACommand: string): TArray<string>;
 var
+  mLine: string;
   mIndex: Integer;
 begin
   Result := nil;
-  for mIndex := 1 to Length(ACommand) do
+  for mLine in TrimmedLines(ACommand) do
   begin
-    if IsAbsoluteAt(ACommand, mIndex) then
+    if IsBlankLine(mLine) then
     begin
-      Result := Result + [PathAt(ACommand, mIndex)];
+      Continue;
+    end;
+    for mIndex := 1 to Length(mLine) do
+    begin
+      if IsAbsoluteAt(mLine, mIndex) then
+      begin
+        Result := Result + [PathAt(mLine, mIndex)];
+      end;
     end;
   end;
 end;
@@ -187,11 +246,7 @@ var
 begin
   mPath := Folded(APath);
   mFolder := Folded(AFolder);
-  if (mFolder = '') or ContainsStr(mPath, '..') then
-  begin
-    Exit(False);
-  end;
-  Result := SameText(mPath, mFolder) or StartsText(mFolder + '\', mPath);
+  Result := (mFolder <> '') and (SameText(mPath, mFolder) or StartsText(mFolder + '\', mPath));
 end;
 
 class function TBuildEventScan.UncheckedCommands(const ACommand: string;
@@ -202,11 +257,7 @@ var
   mItem: TBuildEventCommand;
 begin
   Result := nil;
-  mLines := StringReplace(ACommand, #13, '', [rfReplaceAll]).Split([#10]);
-  for mIndex := 0 to High(mLines) do
-  begin
-    mLines[mIndex] := Trim(mLines[mIndex]);
-  end;
+  mLines := TrimmedLines(ACommand);
   for mIndex := 0 to High(mLines) do
   begin
     mItem.Name := CommandWord(mLines[mIndex]);

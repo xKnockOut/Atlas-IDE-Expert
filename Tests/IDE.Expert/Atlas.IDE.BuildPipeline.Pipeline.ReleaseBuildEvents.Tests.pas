@@ -16,6 +16,10 @@ type
   public
     [Test]
     procedure AbsolutePathOutsideTheProject;
+    /// <summary>Ein aufgelöstes ".." bleibt im Projektordner; auskommentierte Befehle zählen nicht: wie in der Prüfregel
+    /// des Servers.</summary>
+    [Test]
+    procedure InsideAfterResolvingAndCommentsStaySilent;
     /// <summary>Makros, relative Pfade und Pfade im Projektordner bleiben still.</summary>
     [Test]
     procedure PortablePathsStaySilent;
@@ -90,6 +94,14 @@ procedure TAtlasReleaseBuildEventsTests.PortablePathsStaySilent;
 const
   cCommand = 'copy "$(OUTPUTPATH)" "$(PROJECTDIR)\..\Deploy\"' + cLf + 'if errorlevel 1 exit 1' + cLf +
     'copy a.dll ..\out\ || exit 1' + cLf + 'copy b.dll C:\P\Deploy\ || exit 1';
+begin
+  Assert.AreEqual('', Text(TAtlasReleaseBuildEvents.Findings(Options([
+    TAtlasReleaseBuildEvent.New(cPostBuild, cCommand, cCommand)]))));
+end;
+
+procedure TAtlasReleaseBuildEventsTests.InsideAfterResolvingAndCommentsStaySilent;
+const
+  cCommand = 'rem copy a.dll C:\Alt\' + cLf + 'copy a.dll C:\P\Sub\..\Deploy\' + cLf + '@rem fertig';
 begin
   Assert.AreEqual('', Text(TAtlasReleaseBuildEvents.Findings(Options([
     TAtlasReleaseBuildEvent.New(cPostBuild, cCommand, cCommand)]))));
