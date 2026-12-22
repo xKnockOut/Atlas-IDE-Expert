@@ -44,7 +44,10 @@ type
     SettingsVcsProjectQuerying, SettingsVcsSourceSetting, SettingsVcsProjectsGuess, SettingsVcsProjectsCoveredHint,
     SettingsVcsProjectsBranchInvalid, SettingsVcsProjectMainBranch, SettingsVcsServerUnknown,
     SettingsVcsServerChecking, SettingsVcsServerReachable, SettingsVcsServerNoServer, SettingsVcsServerLoginOpen,
-    SettingsVcsServerNoWorkingCopy, ModuleName, SettingsVcsGeneratedFiles);
+    SettingsVcsServerNoWorkingCopy, ModuleName, SettingsVcsGeneratedFiles, SettingsVcsConflictsTitle,
+    SettingsVcsConflictsEnabled, SettingsVcsConflictsBlockBuild, SettingsVcsConflictsMarkResolved,
+    SettingsVcsConflictsAsk, SettingsVcsConflictsNever, SettingsVcsConflictsAlways, SettingsVcsConflictsHint,
+    VcsNextConflictCommand, VcsConflictFilesCommand);
 
   TAtlasVcsShellTexts = class
   public
@@ -185,7 +188,17 @@ const
      'Konsole offen – nach dem Schließen prüft Atlas erneut.',
      'keine Arbeitskopie im Ordner',
      'Versionsverwaltung',
-     'Leiste über erzeugten Dateien im Editor (Skript, Befehl kopieren, Änderungen verwerfen)'),
+     'Leiste über erzeugten Dateien im Editor (Skript, Befehl kopieren, Änderungen verwerfen)',
+     'Merge-Konflikte',
+     'Merge-Konflikte im Editor zeigen (Farben, Knöpfe, Zahl in der Statusleiste)',
+     'Build anhalten, solange Konflikte im Projekt stehen',
+     'Nach dem letzten Konflikt als gelöst markieren:',
+     'Nachfragen',
+     'Nie',
+     'Immer',
+     'Als gelöst markieren speichert die Datei und führt git add bzw. svn resolve --accept working aus. Die Prüfregel merge-conflict-marker meldet Konflikte auch, wenn die Anzeige aus ist.',
+     'Nächster Merge-Konflikt',
+     'Merge-Konflikte …'),
     ('Kind',
      'Version control:',
      'Off',
@@ -309,7 +322,17 @@ const
      'Console open – Atlas checks again after it is closed.',
      'no working copy in the folder',
      'Version control',
-     'Bar above generated files in the editor (script, copy command, discard changes)'));
+     'Bar above generated files in the editor (script, copy command, discard changes)',
+     'Merge conflicts',
+     'Show merge conflicts in the editor (colors, buttons, count in the status bar)',
+     'Stop the build while the project contains conflicts',
+     'Mark as resolved after the last conflict:',
+     'Ask',
+     'Never',
+     'Always',
+     'Marking as resolved saves the file and runs git add or svn resolve --accept working. The rule merge-conflict-marker reports conflicts even when the display is off.',
+     'Next merge conflict',
+     'Merge conflicts …'));
 
 { TAtlasVcsShellTexts }
 

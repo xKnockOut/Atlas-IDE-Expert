@@ -1,4 +1,5 @@
-﻿unit Atlas.IDE.VersionControl.Shell.Settings.Tests;
+﻿/// <summary>Seite der Versionsverwaltung als Abschnitt des Moduls (#1905).</summary>
+unit Atlas.IDE.VersionControl.Shell.Settings.Tests;
 
 // Seite der Versionsverwaltung als Abschnitt des Moduls (#1905).
 
@@ -199,6 +200,12 @@ begin
   Assert.AreSame(APage.NodeSheet('vcs.externals'), SheetOf(CheckOf(APage, 'VcsExternalsShow')));
   Assert.IsTrue(CheckOf(APage, 'VcsExternalsShow').Checked);
   Assert.AreEqual(0, GSection.Branch.VcsExternalsUpdate.Choice, 'with');
+  // #1892: Unterpunkt „Merge-Konflikte“.
+  Assert.AreSame(APage.NodeSheet('vcs.conflicts'), SheetOf(CheckOf(APage, 'VcsConflictsEnabled')));
+  Assert.AreSame(APage.NodeSheet('vcs.conflicts'), SheetOf(GSection.Conflicts.MarkResolved));
+  Assert.IsTrue(CheckOf(APage, 'VcsConflictsEnabled').Checked);
+  Assert.IsTrue(CheckOf(APage, 'VcsConflictsBlockBuild').Checked);
+  Assert.AreEqual(0, GSection.Conflicts.MarkResolved.Choice, 'ask');
 end;
 /// <summary>Pfad ändern prüft nur die Datei; „Prüfen“ fragt im Hintergrund und sperrt den Knopf bis zum
 /// Ergebnis.</summary>
@@ -279,6 +286,8 @@ begin
   GSection.Branch.VcsExternalsSuggest.Choice := 2;
   CheckOf(APage, 'VcsExternalsShow').Checked := False;
   GSection.Branch.VcsExternalsUpdate.Choice := 1;
+  CheckOf(APage, 'VcsConflictsBlockBuild').Checked := False;
+  GSection.Conflicts.MarkResolved.Choice := 2;
 end;
 /// <summary>Speichern; eine ungültige Regelzeile lässt die bisherigen Regeln stehen.</summary>
 procedure AssertVcsPageSaved(APage: TAtlasSettingsPage; var ASaved: TAtlasPluginSettings);
@@ -286,6 +295,9 @@ begin
   APage.SaveTo(ASaved);
   Assert.IsFalse(ASaved.VcsExternalsShow);
   Assert.AreEqual('without', ASaved.VcsExternalsUpdate);
+  Assert.IsTrue(ASaved.VcsConflictsEnabled);
+  Assert.IsFalse(ASaved.VcsConflictsBlockBuild);
+  Assert.AreEqual('always', ASaved.VcsConflictsMarkResolved);
   Assert.AreEqual('ask', ASaved.VcsExternalsOnBranch);
   Assert.AreEqual('always', ASaved.VcsExternalsSuggestBranch);
   // FPC schreibt JSON mit Leerzeichen nach ':' und ',', Delphi ohne: ohne Leerzeichen vergleichen.
