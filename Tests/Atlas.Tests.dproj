@@ -1988,6 +1988,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsProjects.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsBranch.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsConflicts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsLocalHistory.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsSection.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Parts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Sections.pas"/>

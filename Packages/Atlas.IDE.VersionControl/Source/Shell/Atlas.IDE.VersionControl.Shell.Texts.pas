@@ -28,7 +28,8 @@ type
     SettingsVcsCommitTitle, SettingsVcsCommitFillDialog, SettingsVcsCommitHint,
     VcsCommitSplitCommand, SettingsVcsCommitSplitTitle, SettingsVcsCommitSplit, SettingsVcsCommitSplitHint,
     VcsCompareCommand, SettingsVcsCompareTitle, SettingsVcsCompare, SettingsVcsCompareHideMoved,
-    SettingsVcsCompareHint,
+    SettingsVcsCompareHint, SettingsVcsLocalHistoryTitle, SettingsVcsLocalHistory, SettingsVcsLocalHistoryDays,
+    SettingsVcsLocalHistoryMaxMB, SettingsVcsLocalHistoryExclude, SettingsVcsLocalHistoryHint,
     SettingsVcsBranchSvnTitle, SettingsVcsBranchSvnLocation, SettingsVcsBranchSvnLocationHint,
     SettingsVcsBranchSvnSource, SettingsVcsBranchSvnSourceHead, SettingsVcsBranchSvnSourceWorkingCopy,
     SettingsVcsBranchSvnAfter, SettingsVcsBranchSvnFolder, SettingsVcsBranchSvnMessage,
@@ -143,6 +144,13 @@ const
      'Verschobene anfangs ausblenden',
      'Vergleicht zwei Stände einer Unit nach Klassen und Methoden: Was nur umgezogen ist, gilt nicht als Änderung. ' +
        'Gegen den letzten Commit oder den Abzweigpunkt des Branchs, für Git und SVN.',
+     'Lokaler Verlauf',
+     'Gespeicherte Stände festhalten und bei Build, Tests und Umbau Marken setzen',
+     'Stände behalten (Tage)',
+     'Platz je Ordner höchstens (MB)',
+     'Auslassen (Masken, durch Semikolon getrennt), z. B. *.rc;Generated',
+     'Liegt nur auf diesem Rechner, unabhängig von Git und SVN. Marken bleiben viermal so lange, der jüngste Stand ' +
+       'jeder Datei immer. Abschalten hält das Aufzeichnen an, der bisherige Verlauf bleibt liegen.',
      'SVN',
      'Ablageort:',
      '{projektwurzel} ist der Ordner über trunk bzw. branches im Pfad der Arbeitskopie (^/Kasse/trunk → ^/Kasse). ^/branches/{name} legt wie früher an der Wurzel des Repositorys an. Platzhalter: {name}, {kennung}.',
@@ -302,6 +310,13 @@ const
      'Hide moved entries at first',
      'Compares two versions of a unit by classes and methods: What only moved does not count as a change. Against ' +
        'the last commit or the branch point, for Git and SVN.',
+     'Local history',
+     'Keep every saved version and set marks on builds, tests and refactorings',
+     'Keep versions (days)',
+     'Space per folder at most (MB)',
+     'Skip (masks, separated by semicolons), e.g. *.rc;Generated',
+     'Stays on this computer, independent of Git and SVN. Marks are kept four times as long, the latest version of each ' +
+       'file always. Turning it off stops the recording, the history so far stays.',
      'SVN',
      'Location:',
      '{projektwurzel} is the folder above trunk or branches in the working copy path (^/Kasse/trunk → ^/Kasse). ^/branches/{name} creates at the repository root as before. Placeholders: {name}, {kennung}.',

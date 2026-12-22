@@ -163,6 +163,7 @@
         <DCCReference Include="Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Providers.MarkingRunner.pas"/>
         <DCCReference Include="Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Recorder.pas"/>
         <DCCReference Include="Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.VcsCommands.pas"/>
+        <DCCReference Include="Source\Shell\Shell.SettingsLocalHistory.pas"/>
         <DCCReference Include="Source\Shelf\Atlas.IDE.VersionControl.Shelf.Contract.pas"/>
         <DCCReference Include="Source\Shelf\Atlas.IDE.VersionControl.Shelf.Patches.pas"/>
         <DCCReference Include="Source\Shelf\Atlas.IDE.VersionControl.Shelf.Providers.Store.pas"/>

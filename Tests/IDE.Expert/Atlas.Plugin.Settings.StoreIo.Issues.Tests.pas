@@ -413,6 +413,41 @@ begin
   mLoaded.Load(AStore);
   Assert.IsFalse(mLoaded.VcsMergeRisks);
 end;
+/// <summary>#4005: vcs.localHistory samt Tagen, Platz und Masken in der Registry; außerhalb der Grenzen gilt die
+/// Vorgabe.</summary>
+procedure VcsLocalHistoryOptions(const ARegistry, AStore: IAtlasSettingsStore; ARouted: TAtlasRoutedSettingsStore);
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.VcsLocalHistory);
+  Assert.AreEqual(7, mSettings.VcsLocalHistoryDays);
+  Assert.AreEqual(500, mSettings.VcsLocalHistoryMaxMB);
+  Assert.AreEqual('', mSettings.VcsLocalHistoryExclude);
+  mSettings.VcsLocalHistory := False;
+  mSettings.VcsLocalHistoryDays := 14;
+  mSettings.VcsLocalHistoryMaxMB := 2000;
+  mSettings.VcsLocalHistoryExclude := ' *.rc;Generated\* ';
+  mSettings.Save(AStore);
+  Assert.AreEqual(0, ARegistry.ReadInteger('VcsLocalHistory', 1));
+  Assert.IsFalse(ARouted.Text.Contains('localHistory'), 'nicht in settings.json');
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(AStore);
+  Assert.IsFalse(mLoaded.VcsLocalHistory);
+  Assert.AreEqual(14, mLoaded.VcsLocalHistoryDays);
+  Assert.AreEqual(2000, mLoaded.VcsLocalHistoryMaxMB);
+  Assert.AreEqual('*.rc;Generated\*', mLoaded.VcsLocalHistoryExclude);
+  ARegistry.WriteInteger('VcsLocalHistoryDays', 0);
+  ARegistry.WriteInteger('VcsLocalHistoryMaxMB', 5);
+  mLoaded.Load(AStore);
+  Assert.AreEqual(7, mLoaded.VcsLocalHistoryDays, 'unter 1 Tag = Vorgabe');
+  Assert.AreEqual(500, mLoaded.VcsLocalHistoryMaxMB, 'unter 10 MB = Vorgabe');
+  ARegistry.WriteInteger('VcsLocalHistoryDays', 366);
+  ARegistry.WriteInteger('VcsLocalHistoryMaxMB', 100001);
+  mLoaded.Load(AStore);
+  Assert.AreEqual(7, mLoaded.VcsLocalHistoryDays, 'über 365 Tage = Vorgabe');
+  Assert.AreEqual(500, mLoaded.VcsLocalHistoryMaxMB, 'über 100000 MB = Vorgabe');
+end;
 /// <summary>#3954: vcs.structureView in der Registry.</summary>
 procedure VcsStructureViewOption(const ARegistry, AStore: IAtlasSettingsStore; ARouted: TAtlasRoutedSettingsStore);
 var
@@ -491,6 +526,7 @@ begin
   VcsExternalsBranchOptions(mRegistry, mStore, mRouted);
   VcsExternalsShowOptions(mRegistry, mStore, mRouted);
   VcsMergeRisksOption(mRegistry, mStore, mRouted);
+  VcsLocalHistoryOptions(mRegistry, mStore, mRouted);
   VcsStructureViewOption(mRegistry, mStore, mRouted);
   VcsSessionPerBranchOption(mRegistry, mStore, mRouted);
   VcsConflictOptions(mRegistry, mStore, mRouted);

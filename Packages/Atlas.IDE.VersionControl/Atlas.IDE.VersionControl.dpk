@@ -107,6 +107,7 @@ contains
   Atlas.IDE.VersionControl.LocalHistory.Providers.MarkingRunner in 'Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Providers.MarkingRunner.pas',
   Atlas.IDE.VersionControl.LocalHistory.Recorder in 'Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.Recorder.pas',
   Atlas.IDE.VersionControl.LocalHistory.VcsCommands in 'Source\LocalHistory\Atlas.IDE.VersionControl.LocalHistory.VcsCommands.pas',
+  Shell.SettingsLocalHistory in 'Source\Shell\Shell.SettingsLocalHistory.pas',
   Atlas.IDE.VersionControl.Shelf.Contract in 'Source\Shelf\Atlas.IDE.VersionControl.Shelf.Contract.pas',
   Atlas.IDE.VersionControl.Shelf.Patches in 'Source\Shelf\Atlas.IDE.VersionControl.Shelf.Patches.pas',
   Atlas.IDE.VersionControl.Shelf.Providers.Store in 'Source\Shelf\Atlas.IDE.VersionControl.Shelf.Providers.Store.pas',

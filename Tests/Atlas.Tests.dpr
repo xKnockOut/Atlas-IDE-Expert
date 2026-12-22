@@ -1820,6 +1820,7 @@ uses
   Atlas.IDE.VersionControl.Shell.SettingsProjects in '..\Packages\Atlas.IDE.VersionControl\Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsProjects.pas',
   Atlas.IDE.VersionControl.Shell.SettingsBranch in '..\Packages\Atlas.IDE.VersionControl\Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsBranch.pas',
   Atlas.IDE.VersionControl.Shell.SettingsConflicts in '..\Packages\Atlas.IDE.VersionControl\Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsConflicts.pas',
+  Atlas.IDE.VersionControl.Shell.SettingsLocalHistory in '..\Packages\Atlas.IDE.VersionControl\Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsLocalHistory.pas',
   Atlas.IDE.VersionControl.Shell.SettingsSection in '..\Packages\Atlas.IDE.VersionControl\Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsSection.pas',
   Atlas.IDE.Base.Settings.Hosting.Page.Parts in '..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Parts.pas',
   Atlas.IDE.Base.Settings.Hosting.Page.Sections in '..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Sections.pas',
