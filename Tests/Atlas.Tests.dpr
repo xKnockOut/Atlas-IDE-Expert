@@ -3071,6 +3071,7 @@ uses
   Atlas.Plugin.Notifications.MessageSink.Tests in 'IDE.Expert\Atlas.Plugin.Notifications.MessageSink.Tests.pas',
   Atlas.Plugin.Notifications.RenameReport in '..\Packages\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.RenameReport.pas',
   Atlas.Plugin.Notifications.RenameReport.Tests in 'IDE.Expert\Atlas.Plugin.Notifications.RenameReport.Tests.pas',
+  Atlas.Plugin.Notifications.TestSupport in 'IDE.Expert\Atlas.Plugin.Notifications.TestSupport.pas',
   Atlas.IDE.Base.Platform.Notifications.Window.Tests in 'IDE.Expert\Atlas.IDE.Base.Platform.Notifications.Window.Tests.pas',
   Atlas.IDE.Base.Platform.Notifications.ReadFilter.Tests in 'IDE.Expert\Atlas.IDE.Base.Platform.Notifications.ReadFilter.Tests.pas',
   Atlas.Vcl.Notifications.Notice in '..\Packages\Atlas.Vcl\Source\Notifications\Atlas.Vcl.Notifications.Notice.pas',

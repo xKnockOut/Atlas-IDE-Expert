@@ -112,32 +112,13 @@ implementation
 uses
   System.Classes,
   System.SyncObjs,
-  Atlas.Plugin.Notifications.Listeners,
-  Atlas.Plugin.Notifications.Sources;
+  Atlas.Plugin.Notifications.Sources,
+  Atlas.Plugin.Notifications.TestSupport;
 
 const
   cIssues = TAtlasNotificationSources.cIssues;
   cBuild = TAtlasNotificationSources.cBuild;
   cInfo = TAtlasNotificationSeverity.Info;
-
-/// <summary>Dem Modul gehören genau die Methodenreferenzen an AModule.</summary>
-function OwnedIs(const AModule: TArray<Pointer>): TAtlasOwnedCode;
-var
-  mModule: TArray<Pointer>;
-begin
-  mModule := AModule;
-  Result :=
-    function(AReference: Pointer): Boolean
-    var
-      mCode: Pointer;
-    begin
-      Result := False;
-      for mCode in mModule do
-      begin
-        Result := Result or (mCode = AReference);
-      end;
-    end;
-end;
 
 { TAtlasNotificationHistoryTests }
 
