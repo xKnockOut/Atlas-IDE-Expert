@@ -74,7 +74,6 @@ uses
   Atlas.Text.Json,
   Atlas.Text.Lines.Contract,
   Atlas.Text.Locked,
-  Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Tools,
   Core.BreakingChange.Blocks,
   Core.CommitSplit,
