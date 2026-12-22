@@ -677,6 +677,7 @@
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.UnitSources.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.UnitListings.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.UnitFileCatalog.Tests.pas"/>
+        <DCCReference Include="Common\Projects\Atlas.Common.Projects.UnitFileLoader.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.UnitSearchOrder.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.Facts.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.GroupProjects.Tests.pas"/>
@@ -5130,6 +5131,7 @@
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Core.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.AnalysisArea.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.CodeArea.pas"/>
+        <DCCReference Include="..\Application\Source\Shell\Shell.Composition.LibraryNames.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.CommandArea.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.DiagnosticsArea.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.DocumentEvents.pas"/>
@@ -5222,6 +5224,7 @@
         <DCCReference Include="Application\Shell\Shell.Composition.Core.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.AnalysisArea.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.CodeArea.Tests.pas"/>
+        <DCCReference Include="Application\Shell\Shell.Composition.LibraryNames.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.CommandArea.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.DiagnosticsArea.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.DocumentEvents.Tests.pas"/>

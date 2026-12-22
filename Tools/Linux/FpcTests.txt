@@ -78,6 +78,7 @@ Atlas.Common.Projects.Selection.Tests
 Atlas.Common.Projects.Tests
 Atlas.Common.Projects.UnitAliases.Tests
 Atlas.Common.Projects.UnitFileCatalog.Tests
+Atlas.Common.Projects.UnitFileLoader.Tests
 Atlas.Common.Projects.UnitLookup.Tests
 # Atlas.Common.Query
 Atlas.Common.Query.Output.Tests
@@ -701,6 +702,7 @@ Shell.Composition.Capabilities.Tests
 Shell.Composition.ClientStart.Tests
 Shell.Composition.CodeActions.Tests
 Shell.Composition.CodeArea.Tests
+Shell.Composition.LibraryNames.Tests
 Shell.Composition.CommandArea.Tests
 Shell.Composition.CommandWiring.Tests
 Shell.Composition.Compile.Tests
