@@ -6,6 +6,29 @@ Server und Claude-Code-Plugin tragen immer dieselbe Version.
 
 ## [Unveröffentlicht]
 
+## [2.5.2] - 2026-12-18
+
+### Geändert
+- Update-Prüfung alle zwölf Stunden statt einmal täglich (`updates.check`): Ein neues Release, das nach der letzten Prüfung erscheint, wird beim nächsten Start der IDE schneller gemeldet.
+
+### Behoben
+- Sauber neu bauen (`build.autoRebuild`, #569): Kann Atlas den DCU-Ausgabeordner eines Projekts nicht auflösen (etwa wegen eines Makros, das es nicht kennt), zählt eine geänderte Unit jetzt weiter als Grund für die Rückfrage. Bisher galt sie dann als „vom Make ohnehin übersetzt“, und die Rückfrage blieb still aus. Eine Unit ohne .dcu gilt nur noch als neu, wenn andere Units des Projekts ihre .dcu am erwarteten Ort haben.
+- Sauber neu bauen (`build.autoRebuild`, #569): Die Rückfrage „… jetzt neu bauen? Dazu löscht Atlas n .dcu …“ brach auch nach ganz gewöhnlich bearbeiteten und gespeicherten Units den Build ab, obwohl der Make der IDE sie ohnehin neu übersetzt. Jetzt zählt eine geänderte Datei nur noch, wenn ihre .dcu neuer ist als sie (etwa nach einem Branch-Wechsel mit älteren Zeitstempeln), und „Erzeugen“ wird nie angehalten, weil es ohnehin alles neu übersetzt.
+- Auswahllisten der Atlas-Optionen: Die aufgeklappte Liste ist so breit wie der längste Eintrag, lange Einträge (etwa bei „Sauber neu bauen, wenn der Make der IDE nicht reicht“) waren abgeschnitten.
+
+## [2.5.1] - 2026-12-17
+
+### Geändert
+- `unused-public-member`: Bei mehreren Prüfthreads teilen sich alle die ausgewerteten Namen je Datei, statt sie je Thread neu zu ermitteln.
+
+### Behoben
+- Stückliste (SPDX): Jede `LicenseRef-…`-Kennung, auch aus `sbom.components`, ist jetzt im Dokument definiert; der Lizenzausdruck verweist darauf. Indy nennt wieder beide Lizenzen zur Wahl (`LicenseRef-IndyBSD OR MPL-1.1`).
+- Aufgaben-Zustimmung: Fehlt sie bei mehreren Projekten einer Gruppe, fragt Atlas nacheinander und baut die Projekte danach nacheinander neu. Vorher konnte eine Frage über der anderen erscheinen und der zweite Neubau am laufenden ersten scheitern.
+- Ereignis-Karte: Die Auswahl bleibt nicht mehr auf einer Zeile stehen, an der nach einem Filterwechsel ein anderes Ereignis steht.
+
+### Tests
+- `LicenseRef` in SPDX, gesammelte Fragen und Neubauten, Auswahl und abgebrochenes Füllen der Ereignis-Karte, gemeinsame Werte im Gedächtnis der Prüfregeln.
+
 ## [2.5.0] - 2026-12-17
 
 ### Neu

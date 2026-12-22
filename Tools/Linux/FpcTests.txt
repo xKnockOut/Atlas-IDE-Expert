@@ -2561,6 +2561,7 @@ Atlas.IDE.Build.StartProfiles.Flow.Tests
 Atlas.IDE.Build.Tasks.Runner.Tests
 Atlas.IDE.Build.Tasks.Trust.Tests
 Atlas.IDE.Build.Tasks.Shortcuts.Tests
+Atlas.IDE.Build.Tasks.TrustQueue.Tests
 Atlas.IDE.Editor.Completion.Providers.Expression.Tests
 Atlas.IDE.Editor.Completion.Providers.Server.Tests
 Atlas.IDE.Editor.Signature.Tests

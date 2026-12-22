@@ -64,14 +64,14 @@ type
   end;
 
 const
-  // Nur Kennungen der SPDX-Liste: Ein LicenseRef-* müsste im Dokument mit Text definiert sein, das schreiben SPDX-
-  // und CycloneDX-Writer nicht (F-19). Indy steht unter BSD-Variante oder MPL-1.1; genannt ist MPL-1.1.
+  // Indy steht wahlweise unter seiner BSD-Variante oder MPL-1.1. Die Variante steht nicht in der SPDX-Liste, deshalb
+  // ein LicenseRef; der SPDX-Writer gibt die Definition dazu aus (W-10).
   // DUnitX vor DUnit: "\dunit\" trifft "\dunitx\" nicht, die Reihenfolge hält es trotzdem eindeutig.
   cLibraries: array[0..4] of TBundledEntry = (
     (Name: TSbomBundled.cDUnitX; Supplier: 'VSoft Technologies'; License: 'Apache-2.0'; Prefixes: 'DUnitX.';
       Units: 'DUnitX'; Folders: '\dunitx\'),
-    (Name: TSbomBundled.cIndy; Supplier: 'Indy Pit Crew'; License: 'MPL-1.1'; Prefixes: '';
-      Units: ''; Folders: '\indy'),
+    (Name: TSbomBundled.cIndy; Supplier: 'Indy Pit Crew'; License: 'LicenseRef-IndyBSD OR MPL-1.1'; // german-ok: SPDX-Ausdruck
+      Prefixes: ''; Units: ''; Folders: '\indy'),
     (Name: TSbomBundled.cSkia; Supplier: 'Skia4Delphi'; License: 'MIT AND BSD-3-Clause'; // german-ok: SPDX-Ausdruck
       Prefixes: 'Skia.|System.Skia|FMX.Skia|Vcl.Skia'; Units: 'Skia'; Folders: '\skia\'),
     (Name: TSbomBundled.cBox2D; Supplier: 'Erin Catto'; License: 'MIT'; Prefixes: 'Box2D.'; Units: 'Box2D';
