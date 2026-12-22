@@ -2261,6 +2261,8 @@ Atlas.IDE.Tests.Testing.BisectGroup.Tests
 Atlas.IDE.Tests.Testing.BisectRuns.Tests
 Atlas.IDE.Tests.Testing.BisectTexts.Tests
 Atlas.IDE.Tests.Testing.ResultBook.Tests
+Atlas.IDE.Tests.Testing.TestCatalog.Tests
+Atlas.IDE.Tests.Testing.Contract.PickTests.Tests
 Atlas.IDE.Tests.Testing.LastRun.Tests
 Atlas.IDE.Tests.Testing.StatusField.Tests
 Atlas.IDE.Tests.Testing.CaseTable.Tests

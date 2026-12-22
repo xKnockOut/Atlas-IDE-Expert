@@ -12,6 +12,9 @@
 /// (IAtlasTestValues): Befund-Hover (Base) und Kachel „Testergebnisse“ der
 /// Willkommensseite fragen, ob es zu einem Test Werte gibt, und zeigen dann
 /// „Vergleichen“. Ohne Modul fehlt der Eintrag.
+/// Testliste (#2644, #2053): IAtlasTestCatalog nennt den letzten Stand benannter Tests, lässt Tests wählen und
+/// führt zu ihnen. Das Fenster „Atlas-Issue“ verknüpft damit Punkte einer Checkliste, die Prüfung beim Beenden
+/// eines Issues liest die Ergebnisse. Ohne Modul fehlen Marken und Menü.
 /// Nur Interfaces, kein Code. Liegt in Base (Source/Foundation, #1456).</remarks>
 unit Atlas.IDE.Base.Foundation.Tests;
 
@@ -48,6 +51,32 @@ type
     function HasValues(const AFullName: string): Boolean;
     /// <summary>Wie CompareAt für den Test AFullName.</summary>
     procedure Compare(const AFullName: string);
+  end;
+
+{$SCOPEDENUMS ON}
+  /// <summary>Letzter Stand eines benannten Tests: in keinem bekannten Lauf (oder übersprungen), bestanden,
+  /// fehlgeschlagen (auch mit Ausnahme abgebrochen).</summary>
+  TAtlasNamedTestState = (NotRun, Passed, Failed);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Tests der Projektgruppe nach ihrem vollen Namen (Unit.Fixture.Methode): letzter Stand, Auswahl, Sprung
+  /// und Lauf (#2644). Aufrufe im Hauptthread der IDE.</summary>
+  IAtlasTestCatalog = interface
+    ['{A8E34171-73FE-4E93-9FCE-9D27CE4CAB21}']
+    /// <summary>Letzter Stand der Tests ANames, je Name ein Eintrag in derselben Reihenfolge. Mehrere Fälle einer
+    /// Methode zählen zusammen: Einer rot macht sie rot. Liest nur bekannte Ergebnisse, startet nichts.</summary>
+    function StatesOf(const ANames: TArray<string>): TArray<TAtlasNamedTestState>;
+    /// <summary>Voller Name des Tests an der Schreibmarke im oberen Editor; False ohne Testmethode dort.</summary>
+    function AtCursor(out AFullName: string): Boolean;
+    /// <summary>Tests der offenen Testprojekte zur Wahl zeigen, mit Suche und Mehrfachauswahl; ACaption nennt, wofür.
+    /// ANames sind die vorgewählten und danach die gewählten Namen. False bei Abbruch oder ohne Testprojekt.
+    /// </summary>
+    function Pick(const ACaption: string; var ANames: TArray<string>): Boolean;
+    /// <summary>Zum Test AFullName im Editor springen; False, wenn er in keinem offenen Testprojekt steht.</summary>
+    function GoToTest(const AFullName: string): Boolean;
+    /// <summary>Test AFullName bauen und ausführen; das Ergebnis meldet IAtlasTestsListener. False mit Grund.
+    /// </summary>
+    function RunTest(const AFullName: string; out AReason: string): Boolean;
   end;
 
   /// <summary>Hört auf das Ende eines Testlaufs (Hauptthread).</summary>

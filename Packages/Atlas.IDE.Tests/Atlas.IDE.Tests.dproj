@@ -150,6 +150,8 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Hang.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.HangActions.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.ResultBook.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.TestCatalog.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.CatalogSource.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.FailedFirst.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.FailureBreak.pas"/>
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Phases.pas"/>
@@ -231,6 +233,7 @@
         <DCCReference Include="Source\Testing\Atlas.IDE.Tests.Testing.Texts.pas"/>
         <DCCReference Include="Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.CompareDialog.pas"/>
         <DCCReference Include="Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.SlowestDialog.pas"/>
+        <DCCReference Include="Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.PickTestsDialog.pas"/>
         <DCCReference Include="Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.ViewDialogs.pas"/>
         <DCCReference Include="Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.BisectDialog.pas"/>
         <DCCReference Include="Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.CaseTableDialog.pas"/>
@@ -259,6 +262,7 @@
         <DCCReference Include="Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.FromDebugStop.pas"/>
         <DCCReference Include="Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Compare.pas"/>
         <DCCReference Include="Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Durations.pas"/>
+        <DCCReference Include="Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.PickTests.pas"/>
         <DCCReference Include="Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.LeakSetup.pas"/>
         <DCCReference Include="Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.BoundaryCases.pas"/>
         <DCCReference Include="Source\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.CaseTable.pas"/>
