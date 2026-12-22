@@ -3577,6 +3577,7 @@
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\CommitSplit\Hosting\Atlas.IDE.VersionControl.CommitSplit.Hosting.Session.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.CommitMessage.Providers.Plan.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.CommitMessage.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.CommitMessage.Hosting.RefineDialog.Tests.pas"/>
@@ -3587,6 +3588,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.CommitSplit.Hosting.MessageEdit.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.CommitSplit.Hosting.Tree.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.CommitSplit.Hosting.Frame.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.CommitSplit.Hosting.Session.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Updates\Atlas.IDE.Base.Platform.Updates.Consent.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Updates\Atlas.Plugin.Updates.Strings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Updates\Atlas.IDE.Base.Platform.Updates.Selection.pas"/>

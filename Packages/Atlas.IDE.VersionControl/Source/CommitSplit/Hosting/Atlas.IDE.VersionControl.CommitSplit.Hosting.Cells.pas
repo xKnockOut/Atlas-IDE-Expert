@@ -573,12 +573,19 @@ begin
   begin
     mId := TAtlasCommitSplitTextId.CreatedLists;
   end;
-  Result := TAtlasSplitNote.Create(TAtlasSplitNoteLevel.Info, TAtlasCommitSplitTexts.Fmt(mId,
-    [PartCount(AKind, ACount)]));
+  Result := TAtlasSplitNote.Create(TAtlasSplitNoteLevel.Info, '');
+  if ACount > 0 then
+  begin
+    Result.Text := TAtlasCommitSplitTexts.Fmt(mId, [PartCount(AKind, ACount)]);
+  end
+  else
+  begin
+    Result.Level := TAtlasSplitNoteLevel.Warning;
+  end;
   if ASkipped <> nil then
   begin
-    Result.Text := Result.Text + ' ' + TAtlasCommitSplitTexts.Fmt(TAtlasCommitSplitTextId.LeftOut,
-      [FileCount(Length(ASkipped))]);
+    Result.Text := Trim(Result.Text + ' ' + TAtlasCommitSplitTexts.Fmt(TAtlasCommitSplitTextId.LeftOut,
+      [FileCount(Length(ASkipped))]));
   end;
 end;
 

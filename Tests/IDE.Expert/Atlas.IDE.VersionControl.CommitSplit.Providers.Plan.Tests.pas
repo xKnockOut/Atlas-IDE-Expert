@@ -95,6 +95,13 @@ type
     procedure PlansTitleForEmptyMessage;
   end;
 
+/// <summary>Antwort des Servers unter Git: Gruppe im Index, zwei mit Quelltext („Zwei“ verwendet cX aus „Eins“), eine mit
+/// einem Bild; Blöcke 0, 1 und 3, 2, 4.</summary>
+function GitSplitAnswer: string;
+/// <summary>Antwort unter SVN: Die Blöcke 0 und 1 derselben Datei liegen in zwei Gruppen, Block 2 in einer dritten.
+/// </summary>
+function SvnSplitAnswer: string;
+
 implementation
 
 uses
@@ -126,6 +133,16 @@ const
     '{"kind":"change","title":"Eins","message":"Eins","blocks":[0]},' +
     '{"kind":"change","title":"Zwei","message":"Zwei","blocks":[1]},' +
     '{"kind":"change","title":"Drei","message":"Drei","blocks":[2],"needs":[{"group":1,"name":"cX"}]}]}';
+
+function GitSplitAnswer: string;
+begin
+  Result := cGit;
+end;
+
+function SvnSplitAnswer: string;
+begin
+  Result := cSvn;
+end;
 
 { TAtlasCommitSplitPlanTests }
 

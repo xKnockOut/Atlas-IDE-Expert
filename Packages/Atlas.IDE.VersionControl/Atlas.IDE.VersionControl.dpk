@@ -86,6 +86,7 @@ contains
   Atlas.IDE.VersionControl.CommitSplit.Hosting.MessageEdit in 'Source\CommitSplit\Hosting\Atlas.IDE.VersionControl.CommitSplit.Hosting.MessageEdit.pas',
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Tree in 'Source\CommitSplit\Hosting\Atlas.IDE.VersionControl.CommitSplit.Hosting.Tree.pas',
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Frame in 'Source\CommitSplit\Hosting\Atlas.IDE.VersionControl.CommitSplit.Hosting.Frame.pas' {AtlasCommitSplitFrame: TFrame},
+  Atlas.IDE.VersionControl.CommitSplit.Hosting.Session in 'Source\CommitSplit\Hosting\Atlas.IDE.VersionControl.CommitSplit.Hosting.Session.pas',
   Atlas.IDE.VersionControl.Shell.SettingsPart in 'Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsPart.pas',
   Atlas.IDE.VersionControl.Shell.SettingsKind in 'Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsKind.pas',
   Atlas.IDE.VersionControl.Shell.SettingsTools in 'Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsTools.pas',

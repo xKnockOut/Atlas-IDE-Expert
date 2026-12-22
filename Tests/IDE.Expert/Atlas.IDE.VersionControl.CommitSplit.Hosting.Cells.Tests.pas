@@ -68,6 +68,9 @@ type
     /// <summary>Meldung nach dem Anlegen, unter SVN mit den Dateien außen vor.</summary>
     [Test]
     procedure CreatedNoteNamesUndo;
+    /// <summary>Kam unter SVN keine Datei in eine Liste, steht nur da, warum.</summary>
+    [Test]
+    procedure NothingCreatedWarns;
     /// <summary>Jeder Grund, warum nichts angelegt wurde, hat einen eigenen Text; die Meldung von git steht dabei.
     /// </summary>
     [Test]
@@ -340,6 +343,15 @@ begin
   Assert.AreEqual('1 Änderungsliste angelegt. Rückgängig entfernt sie wieder; die Dateien bleiben, wie sie sind. ' +
     'Außen vor: 2 Dateien, nicht versioniert oder schon in einer eigenen Änderungsliste.',
     TAtlasCommitSplitCells.CreatedNote(TAtlasVcsKind.Svn, 1, TArray<string>.Create('a', 'b')).Text);
+end;
+
+procedure TAtlasCommitSplitCellsTests.NothingCreatedWarns;
+var
+  mNote: TAtlasSplitNote;
+begin
+  mNote := TAtlasCommitSplitCells.CreatedNote(TAtlasVcsKind.Svn, 0, TArray<string>.Create('/k/Neu.pas'));
+  Assert.AreEqual<TAtlasSplitNoteLevel>(TAtlasSplitNoteLevel.Warning, mNote.Level);
+  Assert.AreEqual('Außen vor: 1 Datei, nicht versioniert oder schon in einer eigenen Änderungsliste.', mNote.Text);
 end;
 
 procedure TAtlasCommitSplitCellsTests.ApplyNoteNamesProblem;

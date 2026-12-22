@@ -1107,7 +1107,7 @@ const
       'Willkommensseite: Aktualisieren', 'Regionen falten', 'Einrückung beim Tippen',
       'Gelernte Vorschläge', 'Mausrad im Editor', 'Rückgängig nur für Text', 'Aktivitätsleisten', 'Atlas-Doku',
       'Code-Vorlagen mit Atlas-Platzhaltern', 'Reiter „Atlas“ unter dem Editor', 'Unit aufteilen',
-      'Branch-Übersicht', 'Commit-Nachricht'),
+      'Branch-Übersicht', 'Commit-Nachricht', 'Commits aufteilen'),
     ('Completion', 'Parameter hint', 'Tooltip', 'Bracket pairs',
       'Problems', 'Reload', 'Command palette', 'Check on save', 'Watchdog', 'Server', 'Settings', 'Menu',
       'Files', 'Inlay hints', 'Results window', 'Editor commands', 'Forms', 'Compile events', 'Status field',
@@ -1124,7 +1124,7 @@ const
       'Welcome page: updates', 'Region folding', 'Indent while typing',
       'Learned suggestions', 'Mouse wheel in editor', 'Undo text changes only', 'Activity bars', 'Atlas Docs',
       'Code templates with Atlas placeholders', '“Atlas” tab below the editor', 'Split unit',
-      'Branch overview', 'Commit message'));
+      'Branch overview', 'Commit message', 'Split into commits'));
 begin
   Result := cNames[TAtlasTextLanguage.Current, AFeature];
 end;
