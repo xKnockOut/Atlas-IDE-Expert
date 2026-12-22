@@ -61,12 +61,15 @@ type
   protected
     FRepoRoot: string;
     FFiles: TArray<string>;
+    FRemovedFiles: TArray<string>;
     FLines: TArray<TChangedLines>;
     /// <summary>Verglichener Stand nach Load: Commit bei Git, Revision (BASE) bei SVN (#2587).</summary>
     FBase: string;
     /// <summary>Startet AExecutable; mit ACheck Ausnahme bei Exit-Code &lt;&gt; 0.</summary>
     function Run(const AExecutable: string; const AArguments: TArray<string>; ACheck: Boolean;
       out AExitCode: Integer): TArray<string>;
+    /// <summary>Vollständige Pfade zu den Pfaden APaths unterhalb der Wurzel der Arbeitskopie.</summary>
+    function FullPaths(const APaths: TArray<string>): TArray<string>;
     /// <summary>Neue Dateien gelten als vollständig geändert.</summary>
     procedure AddWholeFile(const APath: string);
   public
@@ -109,6 +112,9 @@ type
     property RepoRoot: string read FRepoRoot;
     /// <summary>Geänderte Dateien als vollständige Pfade.</summary>
     property Files: TArray<string> read FFiles;
+    /// <summary>Gelöschte Dateien und die alten Namen umbenannter als vollständige Pfade (#2587); nicht in Files.
+    /// </summary>
+    property RemovedFiles: TArray<string> read FRemovedFiles;
     /// <summary>Geänderte Zeilen je Datei.</summary>
     property Lines: TArray<TChangedLines> read FLines;
   end;
@@ -161,6 +167,9 @@ uses
 
 type
 {$SCOPEDENUMS ON}
+  /// <summary>Arten von Änderungen für PathsOf.</summary>
+  TVcsChangeKinds = set of TAtlasVcsChangeKind;
+
   TVcsChangesText = (Failed, NotFound, NoSvn, NoWorkingCopy, NoProviderCopy, NoGit, NoMergeBase, SvnStatus);
 {$SCOPEDENUMS OFF}
 
@@ -209,6 +218,17 @@ begin
       AExitCode, string.Join(' ', mOutput)]));
   end;
   Result := mOutput;
+end;
+
+function TVcsChanges.FullPaths(const APaths: TArray<string>): TArray<string>;
+var
+  mPath: string;
+begin
+  Result := nil;
+  for mPath in APaths do
+  begin
+    Result := Result + [TChangedFiles.FullPath(FRepoRoot, mPath)];
+  end;
 end;
 
 procedure TVcsChanges.AddWholeFile(const APath: string);
@@ -360,11 +380,9 @@ begin
   begin
     mRange := [mRef, 'HEAD'];
   end;
-  FFiles := nil;
-  for mPath in TChangedFiles.ParseNameStatus(Git(['diff', '--name-status', '-M', '--no-color'] + mRange)) do
-  begin
-    FFiles := FFiles + [TChangedFiles.FullPath(FRepoRoot, mPath)];
-  end;
+  mOutput := Git(['diff', '--name-status', '-M', '--no-color'] + mRange);
+  FFiles := FullPaths(TChangedFiles.ParseNameStatus(mOutput));
+  FRemovedFiles := FullPaths(TChangedFiles.ParseRemoved(mOutput));
   FLines := nil;
   if AWithLines then
   begin
@@ -506,15 +524,15 @@ begin
   end;
 end;
 
-// Geänderte Dateien zum Prüfen: A, M und R; gelöschte und fehlende Dateien gibt es nicht zu prüfen.
-function CheckedPaths(const AChanges: TArray<TAtlasVcsChange>): TArray<string>;
+/// <summary>Pfade der Änderungen AChanges, deren Art in AKinds liegt.</summary>
+function PathsOf(const AChanges: TArray<TAtlasVcsChange>; AKinds: TVcsChangeKinds): TArray<string>;
 var
   mChange: TAtlasVcsChange;
 begin
   Result := nil;
   for mChange in AChanges do
   begin
-    if mChange.Kind in [TAtlasVcsChangeKind.Modified, TAtlasVcsChangeKind.Added, TAtlasVcsChangeKind.Replaced] then
+    if mChange.Kind in AKinds then
     begin
       Result := Result + [mChange.Path];
     end;
@@ -540,7 +558,7 @@ end;
 
 procedure TSvnChanges.Load(const ARef: string; AMergeBase, ADefaultBase, AIncludeUncommitted, AWithLines: Boolean);
 var
-  mRange: TArray<string>;
+  mRange, mOutput: TArray<string>;
   mChanges: TArray<TAtlasVcsChange>;
   mPath: string;
   mOutcome: TAtlasVcsOutcome;
@@ -568,15 +586,17 @@ begin
   end;
   if ADefaultBase then
   begin
-    FFiles := CheckedPaths(mChanges);
+    // Gelöschte und fehlende Dateien gibt es nicht zu prüfen, sie stehen für sich.
+    FFiles := PathsOf(mChanges, [TAtlasVcsChangeKind.Modified, TAtlasVcsChangeKind.Added,
+      TAtlasVcsChangeKind.Replaced]);
+    FRemovedFiles := PathsOf(mChanges, [TAtlasVcsChangeKind.Deleted, TAtlasVcsChangeKind.Missing]);
   end
   else
   begin
     mRange := TArray<string>.Create('-r', ARef);
-    for mPath in TChangedFiles.ParseSvnSummarize(Svn(TArray<string>.Create('diff', '--summarize') + mRange)) do
-    begin
-      FFiles := FFiles + [TChangedFiles.FullPath(FRepoRoot, mPath)];
-    end;
+    mOutput := Svn(TArray<string>.Create('diff', '--summarize') + mRange);
+    FFiles := FullPaths(TChangedFiles.ParseSvnSummarize(mOutput));
+    FRemovedFiles := FullPaths(TChangedFiles.ParseSvnRemoved(mOutput));
   end;
   if AWithLines then
   begin

@@ -27,6 +27,9 @@ type
     procedure TearDown;
     [Test]
     procedure ChangedAndNewFilesSinceLastCommit;
+    /// <summary>Gelöschte Unit: ihre Typen als entfernt.</summary>
+    [Test]
+    procedure DeletedUnitIsRemoved;
     [Test]
     procedure OutsideWorkingCopyFails;
     /// <summary>Aufteilen (#2589): die Änderung samt Changelog-Fragment ist ein Commit mit Blöcken und Nachricht.
@@ -111,6 +114,18 @@ begin
   WriteFile('changelog.d/412-belege.md', '### Neu'#10);
   Assert.AreEqual('Titel'#10#10'- Kasse.Belege: neu TBelegListe'#10 +
     '- Kasse.Drucken: geändert TBelegDrucker.Drucke'#10'- Changelog: 412-belege.md', // german-ok: erwarteter Text
+    TCoreCommitMessage.Suggest(TShellPlatformAdapters.VcsAccess, TServerSettings.Default, FFolder, 'Titel'));
+end;
+
+procedure TCoreCommitMessageTests.DeletedUnitIsRemoved;
+begin
+  // Ohne git keine Prüfung (wie oben).
+  if not CommitUnit then
+  begin
+    Exit;
+  end;
+  TFile.Delete(Path('Kasse.Drucken.pas'));
+  Assert.AreEqual('Titel'#10#10'- Kasse.Drucken: entfernt TBelegDrucker', // german-ok: erwarteter Text
     TCoreCommitMessage.Suggest(TShellPlatformAdapters.VcsAccess, TServerSettings.Default, FFolder, 'Titel'));
 end;
 

@@ -4,8 +4,9 @@
 /// übertragenen Änderungen über TVcsChanges (Git oder SVN nach vcs.provider): bei Git Index, Arbeitsverzeichnis und
 /// neue Dateien gegenüber HEAD, bei SVN gegenüber BASE samt unversionierter Dateien. Je geänderter Datei liest es
 /// den Text auf der Platte und den Stand davor (git show bzw. svn cat); den Text baut
-/// Atlas.Common.CommitMessage.Text, für Git und SVN gleich. Gelöschte Dateien zählen nicht. SuggestSplit schlägt aus
-/// denselben Änderungen eine Aufteilung in Commits vor (#2589, Core.CommitSplit), ohne etwas zu übernehmen.</remarks>
+/// Atlas.Common.CommitMessage.Text, für Git und SVN gleich. Gelöschte Dateien stehen mit ihrem letzten Stand darin,
+/// unlesbare fehlen. SuggestSplit schlägt aus denselben Änderungen eine Aufteilung in Commits vor (#2589,
+/// Core.CommitSplit), ohne etwas zu übernehmen.</remarks>
 unit Core.CommitMessage;
 
 interface
@@ -27,8 +28,8 @@ type
     /// <summary>Verglichener Stand bei Git; SVN vergleicht ohne eigene Basis immer mit BASE.</summary>
     cHeadRef = 'HEAD';
   public
-    /// <summary>Geänderte Dateien aus AChanges (nach Load), die für die Nachricht zählen, mit dem Text auf der
-    /// Platte und dem Stand davor; unlesbare Dateien fehlen.</summary>
+    /// <summary>Geänderte, neue und gelöschte Dateien aus AChanges (nach Load), die für die Nachricht zählen, mit
+    /// dem Text auf der Platte und dem Stand davor; unlesbare Dateien fehlen.</summary>
     class function Files(AChanges: TVcsChanges): TArray<TCommitFile>; static;
     /// <summary>Nachricht mit dem Titel ATitle zu allen nicht übertragenen Änderungen der Arbeitskopie zu
     /// AWorkingDir; EVcsChanges ohne Arbeitskopie.</summary>
@@ -119,6 +120,13 @@ begin
     else
     begin
       Result := Result + [TCommitFile.Added(mFile, mNew)];
+    end;
+  end;
+  for mFile in AChanges.RemovedFiles do
+  begin
+    if TCommitMessage.Concerns(mFile) and AChanges.BaseText(mFile, mOld) then
+    begin
+      Result := Result + [TCommitFile.Removed(mFile, mOld)];
     end;
   end;
 end;

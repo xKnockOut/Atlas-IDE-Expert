@@ -361,6 +361,10 @@ begin
     Assert.AreEqual(InFolder(FFolder, 'Src/C.pas'), mChanges.Files[1]);
     Assert.AreEqual(InFolder(FFolder, 'Neu.pas'), mChanges.Files[2]);
     Assert.AreEqual(InFolder(FFolder, 'Typ.pas'), mChanges.Files[3]);
+    // Gelöscht und der alte Name der umbenannten Datei.
+    Assert.AreEqual(2, Integer(Length(mChanges.RemovedFiles)));
+    Assert.AreEqual(InFolder(FFolder, 'Src/Alt.pas'), mChanges.RemovedFiles[0]);
+    Assert.AreEqual(InFolder(FFolder, 'Src/B.pas'), mChanges.RemovedFiles[1]);
     Assert.AreEqual(0, Integer(Length(mChanges.Lines)));
     Assert.AreEqual(2, Integer(mProcess.Calls.Count));
     Assert.AreEqual('git ' + cGitPrefix + 'rev-parse --show-toplevel', mProcess.Calls[0]);
@@ -519,6 +523,8 @@ begin
     Assert.AreEqual('svn --non-interactive diff --internal-diff -r 123', mProcess.Calls[1]);
     // svn läuft in der Wurzel der Arbeitskopie: Pfade sind relativ dazu.
     Assert.AreEqual(FFolder, mProcess.WorkingDirs[0]);
+    Assert.AreEqual(1, Integer(Length(mChanges.RemovedFiles)));
+    Assert.AreEqual(InFolder(FFolder, 'Src/Alt.pas'), mChanges.RemovedFiles[0]);
     Assert.AreEqual(2, Integer(Length(mChanges.Files)));
     Assert.AreEqual(InFolder(FFolder, 'Src/A.pas'), mChanges.Files[0]);
     Assert.AreEqual(InFolder(FFolder, 'Neu.pas'), mChanges.Files[1]);

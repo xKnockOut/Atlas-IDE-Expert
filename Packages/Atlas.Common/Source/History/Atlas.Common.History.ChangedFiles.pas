@@ -49,12 +49,17 @@ type
   public
     /// <summary>Pfade aus "git diff --name-status": A, C, M, R (neuer Name), T; D wird ignoriert.</summary>
     class function ParseNameStatus(const ALines: TArray<string>): TArray<string>; static;
+    /// <summary>Pfade aus "git diff --name-status", die es nicht mehr gibt: D und der alte Name von R (#2587).
+    /// </summary>
+    class function ParseRemoved(const ALines: TArray<string>): TArray<string>; static;
     /// <summary>Geänderte Zeilen je Datei aus "git diff -U0".</summary>
     class function ParseHunks(const ALines: TArray<string>): TArray<TChangedLines>; static;
     /// <summary>Pfade aus "svn status": A, M, R; mit AUnversioned auch "?" (neue Dateien).</summary>
     class function ParseSvnStatus(const ALines: TArray<string>; AUnversioned: Boolean): TArray<string>; static;
     /// <summary>Pfade aus "svn diff --summarize": A, M, R; D und reine Eigenschaftsänderungen nicht.</summary>
     class function ParseSvnSummarize(const ALines: TArray<string>): TArray<string>; static;
+    /// <summary>Gelöschte Pfade aus "svn diff --summarize" (#2587).</summary>
+    class function ParseSvnRemoved(const ALines: TArray<string>): TArray<string>; static;
     /// <summary>Geänderte Zeilen aus "svn diff"; nur hinzugefügte Zeilen zählen, Kontextzeilen nicht.</summary>
     class function ParseSvnDiff(const ALines: TArray<string>): TArray<TChangedLines>; static;
     /// <summary>Include-Namen aus {$I name} und {$INCLUDE name}; {$I+} und {$I-} sind Schalter.</summary>
@@ -239,6 +244,23 @@ begin
   end;
 end;
 
+class function TChangedFiles.ParseRemoved(const ALines: TArray<string>): TArray<string>;
+var
+  mLine: string;
+  mParts: TArray<string>;
+begin
+  Result := nil;
+  for mLine in ALines do
+  begin
+    // "D<Tab>Pfad", "R087<Tab>Alt<Tab>Neu"
+    mParts := mLine.Split([#9]);
+    if (Length(mParts) > 1) and (StartsText('D', mParts[0]) or StartsText('R', mParts[0])) then
+    begin
+      Result := Result + [UnquotePath(mParts[1])];
+    end;
+  end;
+end;
+
 class function TChangedFiles.ParseHunks(const ALines: TArray<string>): TArray<TChangedLines>;
 var
   mLine, mHeader: string;
@@ -301,19 +323,30 @@ begin
   end;
 end;
 
-class function TChangedFiles.ParseSvnSummarize(const ALines: TArray<string>): TArray<string>;
+/// <summary>Pfade der Zeilen ALines aus svn, deren Zustand in AStates steht.</summary>
+function SvnPaths(const ALines: TArray<string>; const AStates: string): TArray<string>;
 var
   mLine, mPath: string;
 begin
   Result := nil;
   for mLine in ALines do
   begin
-    mPath := SvnPath(mLine, 'AMR');
+    mPath := SvnPath(mLine, AStates);
     if mPath <> '' then
     begin
       Result := Result + [mPath];
     end;
   end;
+end;
+
+class function TChangedFiles.ParseSvnSummarize(const ALines: TArray<string>): TArray<string>;
+begin
+  Result := SvnPaths(ALines, 'AMR');
+end;
+
+class function TChangedFiles.ParseSvnRemoved(const ALines: TArray<string>): TArray<string>;
+begin
+  Result := SvnPaths(ALines, 'D');
 end;
 
 type

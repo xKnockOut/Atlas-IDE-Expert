@@ -46,6 +46,9 @@ type
     procedure EnglishWords;
     [Test]
     procedure ConcernsOnlyKnownFiles;
+    /// <summary>Gelöschte Dateien stehen als entfernt da; ein gelöschtes Changelog-Fragment gar nicht.</summary>
+    [Test]
+    procedure RemovedFiles;
   end;
 
 implementation
@@ -217,6 +220,15 @@ begin
   Assert.IsFalse(TCommitMessage.Concerns('C:\Kasse\README.md'));
   Assert.IsFalse(TCommitMessage.Concerns('C:\Kasse\Kasse.res'));
   Assert.IsFalse(TCommitMessage.Concerns('C:\Kasse\atlas.json'));
+end;
+
+procedure TCommitMessageTests.RemovedFiles;
+begin
+  Assert.AreEqual('T'#10#10'- Defs.inc: entfernt'#10'- Kasse.Drucken: entfernt TBelegDrucker',
+    TCommitMessage.Build('T', [TCommitFile.Removed('C:\Kasse\Kasse.Drucken.pas',
+    'unit Kasse.Drucken;'#10'interface'#10'type'#10'  TBelegDrucker = class'#10'  end;'#10'implementation'#10'end.'#10),
+    TCommitFile.Removed('C:\Kasse\Defs.inc', '{$DEFINE X}'),
+    TCommitFile.Removed('C:\Kasse\changelog.d\412-belege.md', '### Neu')]));
 end;
 
 initialization

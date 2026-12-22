@@ -13,6 +13,7 @@
 ///   ein angehängtes "end;" nicht der Routine davor zugeschlagen wird. Liegt die Änderung außerhalb jedes Symbols
 ///   (uses, initialization), gilt die Unit als geändert (WholeUnit).
 /// - .dfm/.fmx: die Formularklasse der gleichnamigen Unit; .inc: die Datei als Ganzes.
+/// - Gelöschte Datei: ihre Typen und Routinen als entfernt, Name der Unit aus dem alten Stand (Removed).
 /// Felder, Konstanten, Variablen, Properties und Enum-Werte sind Member und werden in der Nachricht nur gezählt.
 /// </remarks>
 unit Atlas.Common.CommitMessage.Symbols;
@@ -33,10 +34,14 @@ type
     /// <summary>False: die Datei ist neu.</summary>
     HasOld: Boolean;
     NewText: string;
+    /// <summary>True: die Datei gibt es nicht mehr, NewText ist leer.</summary>
+    IsRemoved: Boolean;
     /// <summary>Geänderte Datei AFileName mit dem alten Stand AOldText und dem neuen ANewText.</summary>
     class function Changed(const AFileName, AOldText, ANewText: string): TCommitFile; static;
     /// <summary>Neue Datei AFileName mit dem Text ANewText.</summary>
     class function Added(const AFileName, ANewText: string): TCommitFile; static;
+    /// <summary>Gelöschte Datei AFileName mit dem letzten Stand AOldText.</summary>
+    class function Removed(const AFileName, AOldText: string): TCommitFile; static;
     /// <summary>Dateiname ohne Ordner (Trenner / und \, unabhängig von der Plattform).</summary>
     function BaseName: string;
   end;
@@ -60,6 +65,8 @@ type
     WholeUnit: Boolean;
     /// <summary>Die Änderung betrifft das Formular (.dfm, .fmx).</summary>
     Form: Boolean;
+    /// <summary>Die Datei ist gelöscht; WholeUnit heißt dann: gelöscht, ohne Symbole zu nennen.</summary>
+    Removed: Boolean;
   end;
 
   /// <summary>Zuordnung einer geänderten Datei zu Symbolen.</summary>
@@ -192,6 +199,7 @@ end;
 
 class function TCommitFile.Changed(const AFileName, AOldText, ANewText: string): TCommitFile;
 begin
+  Result := Default(TCommitFile);
   Result.FileName := AFileName;
   Result.OldText := AOldText;
   Result.HasOld := True;
@@ -202,6 +210,12 @@ class function TCommitFile.Added(const AFileName, ANewText: string): TCommitFile
 begin
   Result := Changed(AFileName, '', ANewText);
   Result.HasOld := False;
+end;
+
+class function TCommitFile.Removed(const AFileName, AOldText: string): TCommitFile;
+begin
+  Result := TCommitFile.Changed(AFileName, AOldText, '');
+  Result.IsRemoved := True;
 end;
 
 function TCommitFile.BaseName: string;
@@ -350,14 +364,23 @@ begin
     Fill(FOld, mOld);
   end;
   FUnit.UnitName := mNew.UnitName;
+  if FFile.IsRemoved then
+  begin
+    FUnit.UnitName := mOld.UnitName;
+  end;
   if FUnit.UnitName = '' then
   begin
     FUnit.UnitName := ChangeFileExt(FFile.BaseName, '');
   end;
   AddOnlyIn(mNew, FOld, TCommitSymbolState.Added);
-  if FFile.HasOld then
+  // Eine gelöschte Datei gilt als Ganzes; ihre Symbole gibt es alle nur noch im alten Stand.
+  FUnit.WholeUnit := FFile.IsRemoved;
+  if FFile.HasOld and not FFile.IsRemoved then
   begin
     AddChanged;
+  end;
+  if FFile.HasOld then
+  begin
     AddOnlyIn(mOld, FNew, TCommitSymbolState.Removed);
   end;
   // Entfernte Routinen hinterlassen eine Lücke, die MapPascal der Unit zuschreibt; dann genügt das Symbol.
@@ -377,6 +400,10 @@ begin
   Result.UnitName := ChangeFileExt(AFile.BaseName, '');
   Result.Form := True;
   mClass := TAffectedTests.FormClass(AFile.NewText);
+  if AFile.IsRemoved then
+  begin
+    mClass := TAffectedTests.FormClass(AFile.OldText);
+  end;
   if mClass = '' then
   begin
     Result.WholeUnit := True;
@@ -384,7 +411,11 @@ begin
   end;
   mSymbol.Name := mClass;
   mSymbol.State := TCommitSymbolState.Changed;
-  if not AFile.HasOld then
+  if AFile.IsRemoved then
+  begin
+    mSymbol.State := TCommitSymbolState.Removed;
+  end
+  else if not AFile.HasOld then
   begin
     mSymbol.State := TCommitSymbolState.Added;
   end;
@@ -423,6 +454,7 @@ begin
   begin
     Result := False;
   end;
+  AUnit.Removed := AFile.IsRemoved;
 end;
 
 end.

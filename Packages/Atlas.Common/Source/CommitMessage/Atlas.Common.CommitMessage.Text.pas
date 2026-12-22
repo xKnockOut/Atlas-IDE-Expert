@@ -11,7 +11,8 @@
 ///
 /// Je Unit die Symbole aus TCommitSymbols nach neu, geändert und entfernt; Felder, Konstanten, Variablen,
 /// Properties und Enum-Werte nur gezählt. Mehr als cMaxNames Namen eines Zustands werden nur gezählt. Eine Unit,
-/// die sich nur außerhalb jedes Symbols geändert hat (uses, initialization, Include-Datei), steht mit „geändert“ da;
+/// die sich nur außerhalb jedes Symbols geändert hat (uses, initialization, Include-Datei), steht mit „geändert“ da,
+/// eine gelöschte mit ihren Typen und Routinen als „entfernt“;
 /// reine Kommentar- und Leerzeilenänderungen ergeben keine Zeile. Neue Einstellungen sind neue Werte von "x-key" in
 /// geänderten Schemas (*.schema.json), neue Tests neue DUnitX-Testmethoden je Testunit, Changelog-Fragmente die
 /// Markdown-Dateien unter changelog.d. Die Wörter folgen der Sprache (TAtlasLocale); Zeilen sind durch LF getrennt.
@@ -70,6 +71,8 @@ const
     (De: 'Changelog'; En: 'Changelog'));
   cStateTexts: array[TCommitSymbolState] of TCommitMessageText = (TCommitMessageText.Added,
     TCommitMessageText.Changed, TCommitMessageText.Removed);
+  /// <summary>Zustand einer Datei, zu der kein Symbol genannt wird: geändert, gelöscht.</summary>
+  cWholeStates: array[Boolean] of TCommitSymbolState = (TCommitSymbolState.Changed, TCommitSymbolState.Removed);
   cKeyField = '"x-key"';
   cSchemaSuffix = '.schema.json';
   cChangelogFolder = '/changelog.d/';
@@ -133,7 +136,7 @@ begin
   end;
   if (mParts = nil) and AUnit.WholeUnit then
   begin
-    mParts := [cTexts[TCommitMessageText.Changed].Text];
+    mParts := [cTexts[cStateTexts[cWholeStates[AUnit.Removed]]].Text];
   end;
   if mParts = nil then
   begin
@@ -308,7 +311,7 @@ begin
   Result := nil;
   for mFile in AFiles do
   begin
-    if IsChangelog(mFile.FileName) then
+    if IsChangelog(mFile.FileName) and not mFile.IsRemoved then
     begin
       Result := Result + [mFile.BaseName];
     end;

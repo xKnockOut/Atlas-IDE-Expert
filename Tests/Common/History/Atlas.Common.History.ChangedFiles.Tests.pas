@@ -13,6 +13,9 @@ type
   public
     [Test]
     procedure NameStatusRenamedAndDeleted;
+    /// <summary>Gelöschte Dateien und alte Namen aus Git und SVN (#2587).</summary>
+    [Test]
+    procedure RemovedPaths;
     [Test]
     procedure HunksToLines;
     [Test]
@@ -58,6 +61,14 @@ begin
   Assert.AreEqual('Src/Kunden.pas', mPaths[0]);
   Assert.AreEqual('Src/Neu.pas', mPaths[1]);
   Assert.AreEqual('Src/Form1.dfm', mPaths[2]);
+end;
+
+procedure TChangedFilesTests.RemovedPaths;
+begin
+  Assert.AreEqual('Src/Alt.pas|Src/ü.pas', string.Join('|', TChangedFiles.ParseRemoved(['M'#9'Src/Kunden.pas',
+    'R087'#9'Src/Alt.pas'#9'Src/Neu.pas', 'D'#9'"Src/\303\274.pas"', 'A'#9'Src/Form1.dfm', 'warning: irgendwas'])));
+  Assert.AreEqual('Weg.pas', string.Join('|', TChangedFiles.ParseSvnRemoved(['M       Src/A.pas',
+    'D       Weg.pas', 'A       Neu.pas'])));
 end;
 
 procedure TChangedFilesTests.HunksToLines;
