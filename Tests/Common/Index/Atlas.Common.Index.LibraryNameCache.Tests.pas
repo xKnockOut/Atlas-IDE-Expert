@@ -98,7 +98,7 @@ begin
   Assert.AreEqual(0, Integer(Length(mUnits[0].Names)));
   Assert.IsTrue(TLibraryNameCache.SameStamp(SampleUnits[0].Stamp, mUnits[0].Stamp));
   Assert.AreEqual('C:\Program Files\Embarcadero\source\rtl\win\Winapi.ShellAPI.pas', mUnits[1].FileName);
-  Assert.IsTrue(mUnits[1].Size = 5000000000);
+  Assert.AreEqual<Int64>(5000000000, mUnits[1].Size);
   Assert.AreEqual(2, Integer(Length(mUnits[1].Names)));
   Assert.AreEqual('ShellExecute', mUnits[1].Names[0].Name);
   Assert.AreEqual(Ord(TIndexSymbolKind.Routine), Ord(mUnits[1].Names[0].Kind));
