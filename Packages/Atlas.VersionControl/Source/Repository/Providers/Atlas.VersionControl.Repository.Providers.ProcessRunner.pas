@@ -9,6 +9,8 @@
 ///   - Abbruch: endet der aufrufende Thread (TThread.Terminate, z. B.
 ///     TAtlasBackgroundJobs.Stop) oder meldet ACancelled True (Entladen der IDE), wird
 ///     der Prozess sofort beendet (Outcome Cancelled)
+///   - beides beendet auch, was der Prozess gestartet hat (Hooks, Hilfsprogramme), über ein
+///     Job-Objekt; endet der Prozess von selbst, laufen sie weiter (git gc im Hintergrund)
 ///   - im Hauptthread abgelehnt (Outcome MainThread), außer der Aufrufer erlaubt
 ///     es ausdrücklich (Server auf der Kommandozeile, Tests)
 /// stdin ist NUL: svn und git fragen nie nach. Dazu bekommt jeder Prozess die
@@ -54,6 +56,7 @@ uses
   System.Generics.Defaults,
   Atlas.WinBase.Process,
   Atlas.Text.CommandLine,
+  Atlas.VersionControl.Repository.Internals.Text,
   Atlas.VersionControl.Repository.ServerAccess,
   Atlas.VersionControl.Repository.Tools;
 
@@ -64,6 +67,14 @@ const
   cMinBufferBytes = 4096;
   /// <summary>So lange darf ein abgebrochener Prozess nach TerminateProcess noch brauchen (ms).</summary>
   cTerminateWaitMs = 1000;
+
+// Fehlen in Winapi.Windows von Delphi.
+function CreateJob(AAttributes: Pointer; AName: PWideChar): THandle; stdcall;
+  external kernel32 name 'CreateJobObjectW';
+function AssignToJob(AJob, AProcess: THandle): BOOL; stdcall;
+  external kernel32 name 'AssignProcessToJobObject';
+function TerminateJob(AJob: THandle; AExitCode: UINT): BOOL; stdcall;
+  external kernel32 name 'TerminateJobObject';
 
 type
   TPipeBuffer = record
@@ -231,12 +242,16 @@ type
     FErrRead: THandle;
     FErrWrite: THandle;
     FNullInput: THandle;
+    /// <summary>Job mit dem Prozess und allem, was er startet; 0, wenn Windows keinen anlegt.</summary>
+    FJob: THandle;
     FProcess: TProcessInformation;
     FOutput: TPipeBuffer;
     FErrors: TPipeBuffer;
     function OpenPipes: Boolean;
     function Start(const AExecutable, ACommandLine, AWorkingDir: string): Boolean;
     procedure DrainAll;
+    /// <summary>Beendet den Prozess samt allem, was er gestartet hat.</summary>
+    procedure Kill;
     function Wait(ARunner: TAtlasVcsProcessRunner; ATimeoutMs: Cardinal): TAtlasVcsOutcome;
     function Finish(AOutcome: TAtlasVcsOutcome): TAtlasVcsRunResult;
   public
@@ -286,6 +301,7 @@ destructor TChildProcess.Destroy;
 begin
   CloseHandleOf(FProcess.hThread, 0);
   CloseHandleOf(FProcess.hProcess, 0);
+  CloseHandleOf(FJob, 0);
   CloseHandleOf(FNullInput, INVALID_HANDLE_VALUE);
   CloseHandleOf(FOutRead, 0);
   CloseHandleOf(FOutWrite, 0);
@@ -320,6 +336,11 @@ begin
   Result := TAtlasProcessLauncher.Launch(mLaunch, FProcess);
   if Result then
   begin
+    FJob := CreateJob(nil, nil);
+    if (FJob <> 0) and not AssignToJob(FJob, FProcess.hProcess) then
+    begin
+      CloseHandleOf(FJob, 0);
+    end;
     // Eigene Schreibenden schließen, damit die Pipes mit dem Prozess enden.
     CloseHandleOf(FOutWrite, 0);
     CloseHandleOf(FErrWrite, 0);
@@ -330,6 +351,15 @@ procedure TChildProcess.DrainAll;
 begin
   Drain(FOutRead, FOutput, TAtlasVcsProcessRunner.cMaxOutputBytes + 1);
   Drain(FErrRead, FErrors, cMaxErrorBytes);
+end;
+
+procedure TChildProcess.Kill;
+begin
+  if (FJob = 0) or not TerminateJob(FJob, 1) then
+  begin
+    TerminateProcess(FProcess.hProcess, 1);
+  end;
+  WaitForSingleObject(FProcess.hProcess, cTerminateWaitMs);
 end;
 
 function TChildProcess.Wait(ARunner: TAtlasVcsProcessRunner; ATimeoutMs: Cardinal): TAtlasVcsOutcome;
@@ -348,8 +378,7 @@ begin
   until Result <> TAtlasVcsOutcome.Ok;
   if Result <> TAtlasVcsOutcome.Ok then
   begin
-    TerminateProcess(FProcess.hProcess, 1);
-    WaitForSingleObject(FProcess.hProcess, cTerminateWaitMs);
+    Kill;
   end;
   // Rest nach dem Ende; ein Enkelprozess mit offener Pipe hält hier nicht auf.
   DrainAll;
@@ -376,7 +405,8 @@ begin
   end;
   if FErrors.Count > 0 then
   begin
-    Result.ErrorText := Trim(TEncoding.UTF8.GetString(FErrors.Data, 0, FErrors.Count));
+    // Auch von Hooks und Hilfsprogrammen, die in der Codepage der Konsole schreiben.
+    Result.ErrorText := Trim(VcsConsoleText(FErrors.Bytes));
   end;
 end;
 

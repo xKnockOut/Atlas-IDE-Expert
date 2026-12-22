@@ -119,8 +119,14 @@ var
 begin
   FCaption.Caption := ACaption;
   mSame := (AGroup = FGroup) and (AGroup >= 0);
-  mStart := IfThen(mSame, FMemo.SelStart);
-  mLength := IfThen(mSame, FMemo.SelLength);
+  mStart := 0;
+  mLength := 0;
+  // SelStart legt sonst das Fenster an; im Konstruktor des Frames gibt es dafür noch kein übergeordnetes.
+  if mSame and FMemo.HandleAllocated then
+  begin
+    mStart := FMemo.SelStart;
+    mLength := FMemo.SelLength;
+  end;
   FGroup := AGroup;
   FTitleOnly := FTitleOnly and mSame;
   FMemo.ReadOnly := AGroup < 0;
@@ -131,8 +137,11 @@ begin
   FFilling := True;
   try
     FMemo.Text := TTextLines.NormalizeLineBreaks(AText, sLineBreak);
-    FMemo.SelStart := Min(mStart, Length(FMemo.Text));
-    FMemo.SelLength := mLength;
+    if FMemo.HandleAllocated then
+    begin
+      FMemo.SelStart := Min(mStart, Length(FMemo.Text));
+      FMemo.SelLength := mLength;
+    end;
   finally
     FFilling := False;
   end;

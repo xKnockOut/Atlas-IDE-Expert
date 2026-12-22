@@ -3202,6 +3202,7 @@ uses
   Atlas.VersionControl.Repository.BranchNames in '..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.BranchNames.pas',
   Atlas.VersionControl.Repository.Pull in '..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Pull.pas',
   Atlas.VersionControl.Repository.Providers.Git in '..\Packages\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.Git.pas',
+  Atlas.VersionControl.Repository.CommitSplit.GitCalls in '..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.CommitSplit.GitCalls.pas',
   Atlas.VersionControl.Repository.Providers.Git.CommitSplit in '..\Packages\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.Git.CommitSplit.pas',
   Atlas.VersionControl.Repository.Providers.Svn in '..\Packages\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.Svn.pas',
   Atlas.VersionControl.Repository.Providers.Svn.CommitSplit in '..\Packages\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.Svn.CommitSplit.pas',

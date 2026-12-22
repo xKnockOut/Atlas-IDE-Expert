@@ -683,6 +683,7 @@ uses
   Atlas.VersionControl.Repository.Internals.LineTrace in '..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.LineTrace.pas',
   Atlas.VersionControl.Repository.Tools in '..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Tools.pas',
   Atlas.VersionControl.Repository.Providers.Git in '..\Packages\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.Git.pas',
+  Atlas.VersionControl.Repository.CommitSplit.GitCalls in '..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.CommitSplit.GitCalls.pas',
   Atlas.VersionControl.Repository.Providers.Git.CommitSplit in '..\Packages\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.Git.CommitSplit.pas',
   Atlas.VersionControl.Repository.Providers.Svn in '..\Packages\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.Svn.pas',
   Atlas.VersionControl.Repository.Providers.Svn.CommitSplit in '..\Packages\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.Svn.CommitSplit.pas',

@@ -553,8 +553,8 @@ begin
   begin
     Exit;
   end;
+  mChange := Default(TAtlasVcsChange);
   mChange.Path := FullSvnPath(FRoot, FPath);
-  mChange.OldPath := '';
   if AMovedFrom <> '' then
   begin
     mChange.OldPath := FullSvnPath(FRoot, AMovedFrom);

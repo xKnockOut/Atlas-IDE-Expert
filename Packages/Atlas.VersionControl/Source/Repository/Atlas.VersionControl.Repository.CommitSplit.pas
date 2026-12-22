@@ -34,6 +34,8 @@ type
     class function Touches(const AFile: TAtlasVcsSplitFile; ACommit: Integer): Boolean; static;
     /// <summary>Erster Commit mit einem Block von AFile; cNoCommit ohne.</summary>
     class function FirstCommit(const AFile: TAtlasVcsSplitFile): Integer; static;
+    /// <summary>Kennung des Inhalts ABytes einer Datei auf der Platte: Server und Plugin rechnen sie gleich.</summary>
+    class function Stamp(const ABytes: TBytes): string; static;
   end;
 
   /// <summary>Bricht das Verteilen oder Zurücknehmen ab; verlässt die Umsetzungen nie.</summary>
@@ -56,19 +58,22 @@ type
   /// <summary>Ein Lauf von Apply.</summary>
   TAtlasVcsSplitRun = class
   public
-    /// <summary>Stellt den Stand vor dem Lauf wieder her.</summary>
-    procedure Rollback; virtual; abstract;
+    /// <summary>Stellt den Stand vor dem Lauf wieder her und nennt in AResult, was sich nicht herstellen ließ.</summary>
+    procedure Rollback(var AResult: TAtlasVcsSplitResult); virtual; abstract;
     /// <summary>Commit, an dem der Lauf gerade ist; -1 vor dem ersten.</summary>
     function Current: Integer; virtual; abstract;
-    /// <summary>Nimmt den Lauf nach dem Fehler AError zurück und beschreibt ihn in AResult. Scheitert auch das, ist das
-    /// Problem NotRestored.</summary>
+    /// <summary>Nimmt den Lauf nach dem Fehler AError zurück und beschreibt ihn in AResult. Ein Abbruch (Entladen der
+    /// IDE) hält das nicht auf. Scheitert es, ist das Problem NotRestored und das Ergebnis Ok, auch nach einem
+    /// Zeitlimit: Sonst erführe niemand davon.</summary>
     function Undo(AError: Exception; var AResult: TAtlasVcsSplitResult): TAtlasVcsOutcome;
   end;
 
 implementation
 
 uses
-  Atlas.VersionControl.Repository.Internals.Text;
+  System.Hash,
+  Atlas.VersionControl.Repository.Internals.Text,
+  Atlas.VersionControl.Repository.Tools;
 
 const
   cLf = 10;
@@ -296,6 +301,15 @@ begin
   end;
 end;
 
+class function TAtlasVcsSplitContent.Stamp(const ABytes: TBytes): string;
+var
+  mHash: THashSHA2;
+begin
+  mHash := THashSHA2.Create;
+  mHash.Update(ABytes);
+  Result := mHash.HashAsString;
+end;
+
 { EAtlasVcsSplitStopped }
 
 constructor EAtlasVcsSplitStopped.CreateFor(AProblem: TAtlasVcsSplitProblem; const ADetails: string);
@@ -334,14 +348,20 @@ begin
     AResult.Problem := EAtlasVcsSplitStopped(AError).Problem;
     Result := EAtlasVcsSplitStopped(AError).Outcome;
   end;
+  TAtlasVcsCancellation.Suspend;
   try
-    Rollback;
-  except
-    on E: Exception do
-    begin
-      AResult.Problem := TAtlasVcsSplitProblem.NotRestored;
-      AResult.Details := Trim(AResult.Details + #10 + E.Message);
+    try
+      Rollback(AResult);
+    except
+      on E: Exception do
+      begin
+        AResult.Problem := TAtlasVcsSplitProblem.NotRestored;
+        AResult.Details := Trim(AResult.Details + #10 + E.Message);
+        Result := TAtlasVcsOutcome.Ok;
+      end;
     end;
+  finally
+    TAtlasVcsCancellation.Resume;
   end;
 end;
 

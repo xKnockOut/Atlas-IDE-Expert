@@ -78,6 +78,9 @@ type
     /// <summary>Lange Meldungen eines Hooks werden gekürzt und stehen in einer Zeile.</summary>
     [Test]
     procedure ApplyNoteShortensDetails;
+    /// <summary>Geänderte Dateien und die Sicherung stehen in der Meldung; dann ist nicht alles wie vorher.</summary>
+    [Test]
+    procedure ApplyNoteNamesChangedFiles;
     /// <summary>Jeder Grund gegen „Rückgängig“ hat einen eigenen Text.</summary>
     [Test]
     procedure UndoNoteNamesProblem;
@@ -379,7 +382,8 @@ begin
   mResult.Details := 'pre-commit: Zeile zu lang.'#10;
   mTexts := THashSet<string>.Create;
   try
-    for mProblem := TAtlasVcsSplitProblem.Changed to TAtlasVcsSplitProblem.NotRestored do
+    for mProblem in [TAtlasVcsSplitProblem.Changed .. TAtlasVcsSplitProblem.NotRestored,
+      TAtlasVcsSplitProblem.Interrupted] do
     begin
       mResult.Problem := mProblem;
       Assert.IsTrue(mTexts.Add(TAtlasCommitSplitCells.ApplyNote(TAtlasVcsKind.Git, mResult).Text));
@@ -394,8 +398,27 @@ begin
   mResult.Details := '';
   Assert.AreEqual('Das Anlegen wurde abgelehnt (svn). Es ist alles wieder wie vorher.',
     TAtlasCommitSplitCells.ApplyNote(TAtlasVcsKind.Svn, mResult).Text);
+end;
+
+procedure TAtlasCommitSplitCellsTests.ApplyNoteNamesChangedFiles;
+var
+  mResult: TAtlasVcsSplitResult;
+begin
+  mResult := Default(TAtlasVcsSplitResult);
+  mResult.Problem := TAtlasVcsSplitProblem.Changed;
+  Assert.StartsWith('Die Dateien haben sich', TAtlasCommitSplitCells.ApplyNote(TAtlasVcsKind.Git, mResult).Text);
+  mResult.Details := '/k/Lager.pas';
+  Assert.StartsWith('Lager.pas hat sich', TAtlasCommitSplitCells.ApplyNote(TAtlasVcsKind.Git, mResult).Text);
+  mResult.Problem := TAtlasVcsSplitProblem.HookChanged;
+  mResult.ChangedFiles := TArray<string>.Create('/k/A.pas', '/k/B.pas');
+  mResult.Backup := 'refs/atlas/x';
+  Assert.AreEqual('Ein Hook hat den Inhalt von Commit 1 geändert. Commits und Index sind wieder wie vorher. ' +
+    'Seitdem geändert: A.pas, B.pas. Der Stand davor liegt unter refs/atlas/x.',
+    TAtlasCommitSplitCells.ApplyNote(TAtlasVcsKind.Git, mResult).Text);
+  mResult.ChangedFiles := nil;
   mResult.Problem := TAtlasVcsSplitProblem.NotRestored;
-  Assert.Contains(TAtlasCommitSplitCells.ApplyNote(TAtlasVcsKind.Git, mResult).Text, cAtlasVcsSplitBackupRef);
+  Assert.EndsWith('Der Stand davor liegt unter refs/atlas/x.',
+    TAtlasCommitSplitCells.ApplyNote(TAtlasVcsKind.Git, mResult).Text);
 end;
 
 procedure TAtlasCommitSplitCellsTests.ApplyNoteShortensDetails;
@@ -414,17 +437,20 @@ end;
 
 procedure TAtlasCommitSplitCellsTests.UndoNoteNamesProblem;
 var
+  mResult: TAtlasVcsSplitResult;
   mProblem: TAtlasVcsSplitProblem;
   mTexts: THashSet<string>;
 begin
   mTexts := THashSet<string>.Create;
   try
-    for mProblem := TAtlasVcsSplitProblem.NotLatest to TAtlasVcsSplitProblem.Nothing do
+    mResult := Default(TAtlasVcsSplitResult);
+    for mProblem in [TAtlasVcsSplitProblem.Busy, TAtlasVcsSplitProblem.Rejected,
+      TAtlasVcsSplitProblem.NotRestored .. TAtlasVcsSplitProblem.Nothing] do
     begin
-      Assert.IsTrue(mTexts.Add(TAtlasCommitSplitCells.UndoNote(mProblem).Text));
+      mResult.Problem := mProblem;
+      Assert.AreEqual<TAtlasSplitNoteLevel>(TAtlasSplitNoteLevel.Error, TAtlasCommitSplitCells.UndoNote(mResult).Level);
+      Assert.IsTrue(mTexts.Add(TAtlasCommitSplitCells.UndoNote(mResult).Text));
     end;
-    Assert.IsTrue(mTexts.Add(TAtlasCommitSplitCells.UndoNote(TAtlasVcsSplitProblem.Rejected).Text));
-    Assert.IsTrue(mTexts.Add(TAtlasCommitSplitCells.UndoNote(TAtlasVcsSplitProblem.Busy).Text));
   finally
     mTexts.Free;
   end;

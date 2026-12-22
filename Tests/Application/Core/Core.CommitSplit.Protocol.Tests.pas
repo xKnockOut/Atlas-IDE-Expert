@@ -67,6 +67,7 @@ begin
   Result.Kind := TAtlasVcsKind.Git;
   Result.Root := 'src';
   Result.Input := TCommitSplitInput.Create([mFile], 0);
+  Result.Input.Stamps := TArray<string>.Create('platte');
   Result.Stamp := AStamp;
 end;
 
@@ -117,6 +118,7 @@ begin
     Assert.AreEqual('s1', TJsonRead.Text(mAnswer, 'stamp'));
     Assert.IsFalse(TJsonRead.Flag(mAnswer, 'stale'));
     Assert.AreEqual(1, Integer(TJsonRead.Items(mAnswer, 'files').Count));
+    Assert.AreEqual('platte', TJsonRead.Text(TJsonRead.Objects(mAnswer, 'files')[0], 'stamp'));
     Assert.AreEqual(2, Integer(TJsonRead.Items(mAnswer, 'blocks').Count));
     mBlock := TJsonRead.Objects(mAnswer, 'blocks')[1];
     Assert.AreEqual(9, TJsonRead.Int(mBlock, 'newStart'));

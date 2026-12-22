@@ -30,6 +30,8 @@ type
     Staged: Boolean;
     /// <summary>Ohne Zeilen: binär, nur verschoben oder nur andere Zeilenenden.</summary>
     Whole: Boolean;
+    /// <summary>Kennung des Inhalts auf der Platte, aus dem die Blöcke stammen; beim Anlegen verglichen.</summary>
+    Stamp: string;
   end;
 
   /// <summary>Änderungsblock, Zeilen 0-basiert.</summary>

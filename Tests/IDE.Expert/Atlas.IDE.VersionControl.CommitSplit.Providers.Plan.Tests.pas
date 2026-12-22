@@ -116,7 +116,8 @@ uses
 const
   /// <summary>Dateien: 0 Index, 1 und 2 Quelltext, 3 Bild. Blöcke: 0 im Index, 1 und 2 in Datei 1, 3 in Datei 2, 4 das
   /// Bild.</summary>
-  cFiles = '"files":[{"path":"/k/A.pas","staged":true},{"path":"/k/A.pas"},{"path":"/k/B.pas","old":"/k/C.pas"},' +
+  cFiles = '"files":[{"path":"/k/A.pas","staged":true},{"path":"/k/A.pas","stamp":"a1"},' +
+    '{"path":"/k/B.pas","old":"/k/C.pas"},' +
     '{"path":"/k/x.png","whole":true}],"blocks":[{"file":0,"newCount":1},' +
     '{"file":1,"oldStart":3,"oldCount":1,"newStart":3,"newCount":2,"symbol":"TA.X","text":"-a\n+b\n+c"},' +
     '{"file":1,"oldStart":9,"newStart":10,"newCount":1},{"file":2,"oldStart":1,"oldCount":1,"newStart":1},' +
@@ -399,6 +400,7 @@ begin
   Assert.AreEqual('Eins'#10#10'- A', mPlan.Messages[1]);
   Assert.AreEqual(2, Integer(Length(mPlan.Files)));
   Assert.AreEqual('/k/A.pas', mPlan.Files[0].Path);
+  Assert.AreEqual('a1', mPlan.Files[0].Stamp);
   Assert.AreEqual(2, Integer(Length(mPlan.Files[0].Blocks)));
   Assert.AreEqual(Integer(TAtlasVcsSplitBlock.cNoCommit), mPlan.Files[0].Blocks[0].Commit);
   Assert.AreEqual(2, mPlan.Files[0].Blocks[1].Commit);

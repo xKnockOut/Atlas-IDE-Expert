@@ -70,6 +70,7 @@ begin
     mFile.OldPath := TJsonRead.Text(mEntry, 'old');
     mFile.Staged := TJsonRead.Flag(mEntry, 'staged');
     mFile.Whole := TJsonRead.Flag(mEntry, 'whole');
+    mFile.Stamp := TJsonRead.Text(mEntry, 'stamp');
     Result := Result + [mFile];
   end;
 end;
@@ -542,6 +543,7 @@ begin
     begin
       mFiles[mFile].Path := AData.Files[mFile].Path;
       mFiles[mFile].OldPath := AData.Files[mFile].OldPath;
+      mFiles[mFile].Stamp := AData.Files[mFile].Stamp;
       Result.Files := Result.Files + [mFiles[mFile]];
     end;
   end;

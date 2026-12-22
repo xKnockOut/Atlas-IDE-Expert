@@ -24,11 +24,13 @@ type
     Applied: TAtlasVcsSplitResult;
     /// <summary>Grund gegen „Rückgängig“ für UndoState und Undo.</summary>
     UndoProblem: TAtlasVcsSplitProblem;
+    /// <summary>Dateien, die laut Undo seit dem Aufteilen anders sind.</summary>
+    UndoChanged: TArray<string>;
     /// <summary>Zuletzt übergebener Plan.</summary>
     Plan: TAtlasVcsSplitPlan;
     function Apply(const APlan: TAtlasVcsSplitPlan; out AResult: TAtlasVcsSplitResult): TAtlasVcsOutcome;
     function UndoState(out AProblem: TAtlasVcsSplitProblem): TAtlasVcsOutcome;
-    function Undo(out AProblem: TAtlasVcsSplitProblem): TAtlasVcsOutcome;
+    function Undo(out AResult: TAtlasVcsSplitResult): TAtlasVcsOutcome;
   end;
 
   /// <summary>TAtlasCommitSplitSession.</summary>
@@ -118,6 +120,17 @@ type
     /// <summary>Sind Dateien der Arbeitskopie ungespeichert, warnt das Fenster.</summary>
     [Test]
     procedure WarnsAboutUnsavedFiles;
+    /// <summary>Wird eine Datei erst nach dem Vorschlag im Editor geändert, warnt der erste Klick auf „Commits anlegen“,
+    /// der zweite legt an.</summary>
+    [Test]
+    procedure UnsavedFileStopsFirstApply;
+    /// <summary>Ein unterbrochenes Aufteilen steht in der Meldung und lässt sich zurücknehmen; Dateien, die seitdem
+    /// anders sind, nennt die Meldung danach.</summary>
+    [Test]
+    procedure InterruptedSplitCanBeUndone;
+    /// <summary>Ließ sich der alte Stand nicht wiederherstellen, bleibt „Rückgängig“ möglich.</summary>
+    [Test]
+    procedure NotRestoredKeepsUndo;
     /// <summary>Beim erneuten Zeigen bleibt die Aufteilung desselben Projekts, bei einem anderen nicht.</summary>
     [Test]
     procedure RefreshKeepsSplit;
@@ -167,9 +180,15 @@ begin
   Result := Outcome;
 end;
 
-function TFakeCommitSplit.Undo(out AProblem: TAtlasVcsSplitProblem): TAtlasVcsOutcome;
+function TFakeCommitSplit.Undo(out AResult: TAtlasVcsSplitResult): TAtlasVcsOutcome;
 begin
-  AProblem := UndoProblem;
+  AResult := Default(TAtlasVcsSplitResult);
+  AResult.Problem := UndoProblem;
+  if UndoProblem = TAtlasVcsSplitProblem.Interrupted then
+  begin
+    AResult.Problem := TAtlasVcsSplitProblem.None;
+  end;
+  AResult.ChangedFiles := UndoChanged;
   Result := Outcome;
 end;
 
@@ -498,6 +517,44 @@ begin
   FUnsaved := TArray<string>.Create('/anders/X.pas', IncludeTrailingPathDelimiter('/k') + 'A.pas');
   LoadGit;
   Assert.StartsWith('Im Editor sind Dateien ungespeichert', FFrame.NoteLabel.Caption);
+end;
+
+procedure TAtlasCommitSplitSessionTests.UnsavedFileStopsFirstApply;
+begin
+  LoadGit;
+  FUnsaved := TArray<string>.Create(IncludeTrailingPathDelimiter('/k') + 'A.pas');
+  FFrame.ApplyButton.Click;
+  Assert.StartsWith('Im Editor sind Dateien ungespeichert', FFrame.NoteLabel.Caption);
+  Assert.AreEqual(0, Integer(Length(FSplit.Plan.Messages)));
+  Assert.IsTrue(FFrame.ApplyButton.Enabled);
+  FFrame.ApplyButton.Click;
+  Assert.AreEqual(4, Integer(Length(FSplit.Plan.Messages)));
+end;
+
+procedure TAtlasCommitSplitSessionTests.InterruptedSplitCanBeUndone;
+begin
+  FSplit.UndoProblem := TAtlasVcsSplitProblem.Interrupted;
+  FSplit.UndoChanged := TArray<string>.Create('/k/A.pas');
+  LoadGit;
+  Assert.StartsWith('Das letzte Aufteilen wurde unterbrochen.', FFrame.NoteLabel.Caption);
+  Assert.IsTrue(FFrame.UndoButton.Enabled);
+  FFrame.UndoButton.Click;
+  FSplit.UndoProblem := TAtlasVcsSplitProblem.Nothing;
+  Reply(GitSplitAnswer);
+  Assert.AreEqual('Das Aufteilen ist zurückgenommen. Seitdem geändert: A.pas.', FFrame.NoteLabel.Caption);
+end;
+
+procedure TAtlasCommitSplitSessionTests.NotRestoredKeepsUndo;
+begin
+  LoadGit;
+  FSplit.Applied := Default(TAtlasVcsSplitResult);
+  FSplit.Applied.Problem := TAtlasVcsSplitProblem.NotRestored;
+  FFrame.ApplyButton.Click;
+  Assert.IsTrue(FFrame.UndoButton.Enabled);
+  FSplit.UndoProblem := TAtlasVcsSplitProblem.NotRestored;
+  FFrame.UndoButton.Click;
+  Assert.StartsWith('Das Zurücknehmen brach ab', FFrame.NoteLabel.Caption);
+  Assert.IsTrue(FFrame.UndoButton.Enabled);
 end;
 
 procedure TAtlasCommitSplitSessionTests.RefreshKeepsSplit;

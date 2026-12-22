@@ -290,12 +290,18 @@ end;
 
 procedure ExpectSplitUndo(const ASplit: IAtlasVcsCommitSplit; AProblem: TAtlasVcsSplitProblem);
 var
-  mState, mDone: TAtlasVcsSplitProblem;
+  mState: TAtlasVcsSplitProblem;
+  mResult: TAtlasVcsSplitResult;
 begin
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, ASplit.UndoState(mState));
   Assert.AreEqual<TAtlasVcsSplitProblem>(AProblem, mState);
-  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, ASplit.Undo(mDone));
-  Assert.AreEqual<TAtlasVcsSplitProblem>(AProblem, mDone);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, ASplit.Undo(mResult));
+  // Ein abgebrochener Lauf lässt sich zurücknehmen wie ein fertiger.
+  if mState = TAtlasVcsSplitProblem.Interrupted then
+  begin
+    mState := TAtlasVcsSplitProblem.None;
+  end;
+  Assert.AreEqual<TAtlasVcsSplitProblem>(mState, mResult.Problem, mResult.Details);
 end;
 
 { TFakeRunner }
