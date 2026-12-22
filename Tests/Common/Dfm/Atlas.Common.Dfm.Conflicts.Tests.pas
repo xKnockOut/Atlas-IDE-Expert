@@ -19,6 +19,10 @@ type
     procedure ListsObjectsDeclaredInBlock;
     [Test]
     procedure ChecksFormAfterChoice;
+    /// <summary>Der Formularleser nimmt je Block die eigene Fassung und meldet den Block an seiner ersten Marke
+    /// statt der Folgefehler.</summary>
+    [Test]
+    procedure ParserReadsOwnVersion;
   end;
 
 implementation
@@ -26,7 +30,9 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Documents.ConflictMarkers,
-  Atlas.Common.Dfm.Conflicts;
+  Atlas.Common.Dfm.Conflicts,
+  Atlas.Common.Dfm.Contract,
+  Atlas.Common.Dfm.Parser;
 
 const
   cForm = 'object Form1: TForm1'#13#10 +
@@ -107,6 +113,23 @@ begin
   // Andere und Beide: Edit2 bleibt offen, am Ende fehlt ein "end".
   Assert.IsFalse(TDfmConflicts.ParsesAfter(cForm, TConflictChoice.Theirs));
   Assert.IsFalse(TDfmConflicts.ParsesAfter(cForm, TConflictChoice.Both));
+end;
+
+procedure TDfmConflictsTests.ParserReadsOwnVersion;
+var
+  mDocument: TDfmDocument;
+begin
+  mDocument := TDfmParser.Parse(cForm);
+  try
+    Assert.IsNotNull(mDocument.Root.FindNamed('Edit1'));
+    Assert.IsNull(mDocument.Root.FindNamed('Edit2'));
+    Assert.AreEqual(2, Integer(Length(mDocument.Errors)));
+    Assert.AreEqual(3, mDocument.Errors[0].Position.Line);
+    Assert.AreEqual(17, mDocument.Errors[1].Position.Line);
+    Assert.Contains(mDocument.Errors[0].Message, '.mine');
+  finally
+    mDocument.Free;
+  end;
 end;
 
 end.

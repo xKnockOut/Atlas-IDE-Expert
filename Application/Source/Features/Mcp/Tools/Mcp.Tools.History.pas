@@ -5,7 +5,8 @@
 /// Zeilen einer Datei mit Pull Requests und Issues aus den Commit-Nachrichten (#2588). Zeitlimit
 /// requestTimeoutMs und Abbruch über notifications/cancelled; ohne Versionsverwaltung ein Hinweis.
 /// Werkzeug search_history (#2289): Commits, in denen ein Text dazukam oder verschwand (git log -S/-G), über die
-/// Versionsverwaltung der Symbolgeschichte (ITextHistoryVcs); Zeitlimit vcs.timeoutSeconds, ohne Git ein Hinweis.
+/// Versionsverwaltung der Symbolgeschichte (ITextHistoryVcs); am Zeitlimit vcs.timeoutSeconds und nach einem Abbruch
+/// das bisherige Ergebnis, ohne Git ein Hinweis.
 /// </remarks>
 unit Mcp.Tools.History;
 
@@ -24,6 +25,7 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Text.Json,
   Mcp.Server,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.JsonRpc.Contract,
@@ -40,7 +42,7 @@ uses
 type
 {$SCOPEDENUMS ON}
   TMcpHistoryText = (Tool, Name, Limit, FollowMoves, Format, NameMissing, LimitInvalid, TextTool, Text, Path, Mode,
-    IgnoreCase, TextLimit, TextMissing, Outside, LinePath, Line, EndLine, LineInvalid);
+    IgnoreCase, FirstParent, TextLimit, TextMissing, Outside, LinePath, Line, EndLine, LineInvalid);
 {$SCOPEDENUMS OFF}
 
 const
@@ -74,18 +76,23 @@ const
     '(git log -S, ganzes Wort über --pickaxe-regex, Regex über git log -G), je mit den Vorkommen +n / −m, ' +
     'Kennung, Datum, Autor und erster Zeile der Nachricht; über das ganze Repository auch die Dateien und ' +
     '"verschoben", wenn Vorkommen nur zwischen Dateien wandern. Dazu der jüngste Commit, der Vorkommen entfernt ' +
-    'hat ("Zuletzt entfernt"). Nur Git; Zeitlimit vcs.timeoutSeconds.';
+    'hat ("Zuletzt entfernt"). Endet die Suche vorher (limit, Zeitlimit vcs.timeoutSeconds, Abbruch), kommen die ' +
+    'bisherigen Treffer mit der Zahl der geprüften Commits; ein flacher Klon wird genannt. Nur Git.';
     En: 'Search in the history (#2289): the commits in which a text was added or disappeared, newest first ' +
     '(git log -S, whole word via --pickaxe-regex, regex via git log -G), each with the occurrences +n / −m, ' +
     'id, date, author and first line of the message; across the whole repository also the files and "moved" ' +
     'when occurrences only move between files. Plus the newest commit that removed occurrences ("Last ' +
-    'removed"). Git only; time limit vcs.timeoutSeconds.'),
+    'removed"). If the search ends early (limit, time limit vcs.timeoutSeconds, cancellation), the answer has the ' +
+    'hits so far and the number of commits checked; a shallow clone is named. Git only.'),
     (De: 'Suchtext (eine Zeile)'; En: 'Search text (one line)'),
     (De: 'Datei relativ zum Arbeitsordner oder absolut; leer = ganzes Repository'; En: 'File relative to the ' +
     'working folder or absolute; empty = whole repository'),
     (De: 'text (Vorgabe), word (ganzes Wort) oder regex (POSIX-ERE wie git)'; En: 'text (default), word (whole ' +
     'word) or regex (POSIX ERE like git)'),
     (De: 'Groß/klein nicht unterscheiden; Vorgabe false'; En: 'Ignore case; default false'),
+    (De: 'Nur die erste Elternlinie: Merges zählen mit ihrem Unterschied zum Hauptzweig ("seit welchem Pull ' +
+    'Request"), die Commits des Branchs fehlen; Vorgabe false'; En: 'First parent only: merges count with their ' +
+    'diff to the main line ("since which pull request"), the commits of the branch are missing; default false'),
     (De: 'Höchstzahl der Commits; Vorgabe 50, höchstens 200'; En: 'Maximum number of commits; default 50, at ' +
     'most 200'),
     (De: '"text" fehlt oder hat mehr als eine Zeile'; En: '"text" is missing or has more than one line'),
@@ -195,10 +202,8 @@ begin
     raise EMcpToolError.Create(cTexts[TMcpHistoryText.TextMissing].Text);
   end;
   Result.Mode := TextModeOf(AArguments);
-  if (AArguments = nil) or not AArguments.TryGetValue<Boolean>('ignoreCase', Result.IgnoreCase) then
-  begin
-    Result.IgnoreCase := False;
-  end;
+  Result.IgnoreCase := TJsonRead.Flag(AArguments, 'ignoreCase');
+  Result.FirstParent := TJsonRead.Flag(AArguments, 'firstParent');
   AJson := JsonFormat(AArguments);
 end;
 
@@ -292,6 +297,7 @@ var
 begin
   // Argumente zuerst: Ungültige Aufrufe enden, bevor Einstellungen oder Versionsverwaltung gelesen werden.
   mQuery := TextQueryOf(AArguments, mJson);
+  mQuery.Cancelled := CancelledOf(TJsonRpcCurrentRequest.Token);
   mPath := TMcpArgs.OptionalString(AArguments, 'path');
   if not AContext.Adapters.Vcs.SymbolHistory(AContext.Root, AContext.Workspace.Settings, mVcs, mError) then
   begin
@@ -330,6 +336,7 @@ begin
       '"path":{"type":"string","description":%s},' +
       '"mode":{"type":"string","enum":["text","word","regex"],"description":%s},' +
       '"ignoreCase":{"type":"boolean","default":false,"description":%s},' +
+      '"firstParent":{"type":"boolean","default":false,"description":%s},' +
       '"limit":{"type":"integer","minimum":1,"maximum":200,"description":%s},' +
       '"format":{"type":"string","enum":["markdown","json"],"description":%s}},' +
       '"required":["text"]}',
@@ -337,6 +344,7 @@ begin
       cTexts[TMcpHistoryText.Path].Text,
       cTexts[TMcpHistoryText.Mode].Text,
       cTexts[TMcpHistoryText.IgnoreCase].Text,
+      cTexts[TMcpHistoryText.FirstParent].Text,
       cTexts[TMcpHistoryText.TextLimit].Text,
       cTexts[TMcpHistoryText.Format].Text]),
     TextHistoryHandler(AContext), TMcpToolKind.Process);

@@ -33,6 +33,9 @@ type
     /// <summary>Eine Datei gehört zum Ordner, der sie enthält; ohne Treffer wählt Pick den einzigen.</summary>
     [Test]
     procedure WorkspaceOfFolder;
+    /// <summary>Ohne Datei gilt ohne Auswahl und ohne aktives Projekt der erste Arbeitsbereich.</summary>
+    [Test]
+    procedure PreferredWithoutChoiceIsTheFirst;
     /// <summary>Extract nimmt nur die Arbeitsbereiche der Herkunft heraus, die übrigen bleiben.</summary>
     [Test]
     procedure ExtractByOrigin;
@@ -148,6 +151,17 @@ begin
   FRegistry.Add(mSecond);
   Assert.AreSame(mSecond, FRegistry.WorkspaceOf(TPath.Combine(TPath.Combine(mRoot, 'zwei'), 'a.pas')));
   Assert.IsNull(FRegistry.Pick(TPath.Combine(mRoot, 'fremd.pas')));
+end;
+
+procedure TShellWorkspaceRegistryTests.PreferredWithoutChoiceIsTheFirst;
+var
+  mFirst: TCoreWorkspace;
+begin
+  Assert.IsNull(FRegistry.Preferred);
+  mFirst := NewWorkspace('eins', 'eins', '', 'o');
+  FRegistry.Add(mFirst);
+  FRegistry.Add(NewWorkspace('zwei', 'zwei', '', 'o'));
+  Assert.AreSame(mFirst, FRegistry.Preferred);
 end;
 
 procedure TShellWorkspaceRegistryTests.ExtractByOrigin;

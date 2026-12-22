@@ -197,6 +197,17 @@ Eine Notiz kann eine Erinnerung tragen (`notes.reminders`, Vorgabe an). Im Notiz
 
 Geprüft wird beim ersten Öffnen einer Datei des Projekts, danach höchstens stündlich, beim Öffnen der Liste und nach dem Speichern. Eine fällige Notiz erscheint einmal in der Benachrichtigungszentrale (Quelle „Notizen“) mit „Zur Stelle“, „Morgen erinnern“, „In einer Woche erinnern“ und „Erinnerung entfernen“; in der Notizliste steht sie vorn unter „Fällig“, der Tooltip in der Rinne nennt die Erinnerung. Läuft das Modul Issue-Tracker bzw. Versionsverwaltung nicht, bleibt die Bedingung offen; der Dialog sagt warum. Die Erinnerung liegt wie die Notiz nur unter `%LOCALAPPDATA%\Atlas\Notes`.
 
+### Notizen nach Umbauten wiederfinden
+
+Eine Notiz merkt sich wie ein Lesezeichen ihre Methode und folgt ihr, auch wenn der Code darum umgebaut wird:
+
+- Ist die Zeile selbst nicht mehr zu finden, bleibt die Notiz an derselben Stelle der Methode. Notizliste und Tooltip in der Rinne sagen „Zeile geändert“. **„Zeile bestätigen“** (Kontextmenü der Notizliste, für die Cursorzeile auch Befehlspalette und Atlas-Menü) nimmt die jetzige Zeile als neuen Anker; dasselbe tut das Bearbeiten und Speichern der Notiz.
+- Fehlt auch die Methode, steht die Notiz in der Liste unter „Verwaist“. **„An Cursorzeile heften“** setzt sie an die Zeile, in der der Cursor steht, auch in einer anderen Datei desselben Projekts.
+- Ist die Methode in eine andere Unit gewandert, bietet das Kontextmenü **„Nach … umziehen“** mit der gefundenen Datei an, je Fundort ein Eintrag. Die Suche übernimmt der laufende Atlas-Server, sobald die Notizliste geöffnet wird.
+- „Verwaiste Notiz an Cursorzeile heften…“ und „Verwaiste Notiz umziehen…“ gibt es auch in der Befehlspalette und im Atlas-Menü; bei mehreren verwaisten Notizen erscheint eine Auswahl.
+
+Lesezeichen und Notizen in Dateien außerhalb des Projekts speichern ihren Pfad mit der passenden Variable der IDE: `$(BDS)`, `$(BDSCOMMONDIR)`, `$(BDSUSERDIR)` oder eine Umgebungsvariable, mit der ein Ordner im Bibliothekspfad beginnt (etwa `$(DEVLIBS)/Source/Grid.pas`). Kennt ein Rechner die Variable nicht, bleibt das Lesezeichen als „nicht gefunden“ stehen und nennt sie im Tooltip. Lange Pfade stehen in Listen, Tooltips und in der Statuszeile des Lesezeichen-Fensters in der Mitte gekürzt; gleichnamige Dateien zeigen den Ordner, der sie unterscheidet.
+
 ### Ortsstapel
 
 Zum Abtauchen und gezielten Zurückkehren (zur Deklaration, zum Aufrufer, zu dessen Aufrufer, dann zurück zum Anfang):

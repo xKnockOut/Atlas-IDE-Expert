@@ -33,6 +33,10 @@ type
     /// „Release-Build prüfen“); Clean, wenn gelesen, sonst die Meldung, warum nicht.</summary>
     class function ActiveRelease(out AProject: IOTAProject; out AOptions: TAtlasReleaseOptions;
       out AFindings: TAtlasReleaseFindings): TAtlasReleaseNotice; static;
+    /// <summary>Konfiguration von AProject, die der Befehl „Release-Build prüfen“ prüft; '' = keine.</summary>
+    class function ReleaseConfiguration(const AProject: IOTAProject): string; static;
+    /// <summary>Projektoptionen aus der laufenden IDE (#396).</summary>
+    class function ProjectAccess: TAtlasReleaseProjectAccess; static;
   end;
 
 implementation
@@ -215,27 +219,12 @@ begin
     end;
 end;
 
-/// <summary>Projektoptionen aus der laufenden IDE (#396).</summary>
-function ProjectAccess: TAtlasReleaseProjectAccess;
-begin
-  Result := Default(TAtlasReleaseProjectAccess);
-  Result.Value :=
-    function(const AProject: IOTAProject; const AConfiguration, APlatform, AName: string): string
-    begin
-      Result := TAtlasIdeProjectContext.ConfigurationValue(AProject, AConfiguration, APlatform, AName);
-    end;
-  Result.HasConfiguration :=
-    function(const AProject: IOTAProject; const AName: string): Boolean
-    begin
-      Result := TAtlasIdeProjectContext.HasConfiguration(AProject, AName);
-    end;
-end;
-
 /// <summary>Optionen von AProject samt Version des letzten Release-Builds; False, wenn nicht lesbar.</summary>
 function ReadRelease(const AFolder: string; const AProject: IOTAProject; const AConfiguration, APlatform: string;
   out AOptions: TAtlasReleaseOptions): Boolean;
 begin
-  Result := TAtlasIdeReleaseGuard.ReadOptions(AProject, AConfiguration, APlatform, ProjectAccess, AOptions);
+  Result := TAtlasIdeReleaseGuard.ReadOptions(AProject, AConfiguration, APlatform, TAtlasPipelineChecks.ProjectAccess,
+    AOptions);
   if Result then
   begin
     AOptions.LastVersion := TAtlasPipelineReleaseSummary.LastVersion(AFolder, AOptions.Project, AConfiguration,
@@ -467,6 +456,26 @@ var
   mSettings: TAtlasReleaseSettings;
 begin
   Result := ReadActiveRelease(TAtlasIdeProjectSummaries.Folder, AProject, mSettings, AOptions, AFindings);
+end;
+
+class function TAtlasPipelineChecks.ReleaseConfiguration(const AProject: IOTAProject): string;
+begin
+  Result := CheckConfiguration(AProject, ReleaseSettings(AProject.FileName));
+end;
+
+class function TAtlasPipelineChecks.ProjectAccess: TAtlasReleaseProjectAccess;
+begin
+  Result := Default(TAtlasReleaseProjectAccess);
+  Result.Value :=
+    function(const AProject: IOTAProject; const AConfiguration, APlatform, AName: string): string
+    begin
+      Result := TAtlasIdeProjectContext.ConfigurationValue(AProject, AConfiguration, APlatform, AName);
+    end;
+  Result.HasConfiguration :=
+    function(const AProject: IOTAProject; const AName: string): Boolean
+    begin
+      Result := TAtlasIdeProjectContext.HasConfiguration(AProject, AName);
+    end;
 end;
 
 class function TAtlasPipelineChecks.CheckReleaseVisible: Boolean;

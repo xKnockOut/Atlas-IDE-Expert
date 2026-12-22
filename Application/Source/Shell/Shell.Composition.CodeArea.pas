@@ -15,8 +15,6 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Compiler.TrapCatalog,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Index.LibraryNames,
-  Atlas.Common.Index.LibraryNameStore,
   Editing.Contract,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.Contract.UnitLookup,
@@ -36,6 +34,7 @@ uses
   Shell.Composition.Completion,
   Shell.Composition.CodeActions,
   Shell.Composition.TestUnits,
+  Shell.Composition.LibraryNames,
   Atlas.Common.Semantics.Contract;
 
 type
@@ -81,14 +80,9 @@ type
     FCompletion: TShellCompletion;
     /// <summary>Code-Aktionen, Dokumentlinks und Farben.</summary>
     FCodeActions: TShellCodeActions;
-    /// <summary>Namensindex der Bibliothek (#4020), gemeinsam für alle Arbeitsbereiche.</summary>
-    FLibraryNames: TLibraryNameStore;
-    /// <summary>Schützt FLibraryEntries und FLibraryFiles.</summary>
-    FLibraryLock: TObject;
-    // Zuletzt gefragter Unit-Dateikatalog und seine Bibliotheks-Units; die gehaltene Referenz macht den Vergleich
-    // über die Adresse sicher.
-    FLibraryEntries: TArray<TUnitFileEntry>;
-    FLibraryFiles: TArray<TLibraryNameFile>;
+    /// <summary>Unit-Dateien (#4019) und Namensindex der Bibliothek (#4020), gemeinsam für alle Arbeitsbereiche.
+    /// </summary>
+    FLibraryNames: TShellLibraryNames;
     /// <summary>Liest den Text von AFileName wie der Kern.</summary>
     function ReadText(const AFileName: string; out AText: string): Boolean;
     /// <summary>Fallenkatalog des Projekts von AFileName.</summary>
@@ -128,28 +122,23 @@ type
     function GroupMembersOf(AWorkspace: TCoreWorkspace): TArray<TMissingUnitProject>;
     /// <summary>Datei der Unit AName laut Index; '' = unbekannt.</summary>
     function IndexUnitFile(AName: string): string;
-    /// <summary>Katalog der Unit-Dateien der Unit-Suche des Arbeitsbereichs zu AUri (#4019); leer ohne Projekt.
-    /// </summary>
+    /// <summary>Was Unit-Dateien und Namensindex der Bibliothek vom Arbeitsbereich zu AUri brauchen; '' = das
+    /// Projekt, das ohne Datei gilt.</summary>
+    function LibraryWorkspaceOf(const AUri: string): TShellLibraryWorkspace;
+    /// <summary>Unit-Dateien zu AUri aus FLibraryNames; eigene Methode, weil FPC an einer Methodenreferenz auf ein
+    /// Feld intern abbricht.</summary>
     function UnitFilesFor(const AUri: string): TArray<TUnitFileEntry>;
-    /// <summary>Hält den Arbeitsbereich zu AUri fest (FCore.Workspaces.Hold); nil ohne. Freigeben mit
-    /// ReleaseWorkspace.</summary>
-    function HoldWorkspace(const AUri: string): TCoreWorkspace;
-    /// <summary>Gibt AWorkspace aus HoldWorkspace wieder frei.</summary>
-    procedure ReleaseWorkspace(AWorkspace: TCoreWorkspace);
-    /// <summary>Bibliotheks-Units mit Quelltext aus dem Unit-Dateikatalog AEntries, gemerkt für denselben Katalog.
-    /// </summary>
-    function LibraryFilesOf(const AEntries: TArray<TUnitFileEntry>): TArray<TLibraryNameFile>;
-    /// <summary>Namensindex der Bibliothek für AUri (#4020): leer, wenn index.libraryNames aus oder
-    /// index.libraryPaths an ist; der Aufbau beginnt erst, wenn der Index des Arbeitsbereichs fertig ist.</summary>
+    /// <summary>Namensindex der Bibliothek zu AUri aus FLibraryNames, wie UnitFilesFor.</summary>
     function LibraryNamesFor(const AUri: string): TLibraryNames;
-    /// <summary>Namensindex mit Dateizugriff des Kerns, Cache-Datei und Protokoll.</summary>
-    function NewLibraryNames: TLibraryNameStore;
   public
     /// <summary>Legt Testunits, Navigation, Refactorings, Vervollständigung und Code-Aktionen an und meldet sie an
     /// AServices.Dispatcher an; ACore und AServices.Editing müssen bestehen.</summary>
     constructor Create(ACore: TShellCore; const AServices: TShellCodeAreaServices);
     /// <summary>Gibt die Teile frei.</summary>
     destructor Destroy; override;
+    /// <summary>Der Symbolindex ist aufgebaut: Unit-Dateien und Namensindex der Bibliothek folgen im Hintergrund.
+    /// </summary>
+    procedure IndexFinished;
     /// <summary>uses-Kontext von AUri aus den Code-Aktionen.</summary>
     function UsesContextFor(const AUri: string; out AContext: TUsesContext): Boolean;
     /// <summary>Testunits.</summary>
@@ -170,8 +159,6 @@ uses
   System.SysUtils,
   Adapters.Lsp.CompanionFiles,
   Atlas.Common.Index.LibraryNameCache,
-  Core.Workspace.Listings,
-  Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
@@ -236,6 +223,7 @@ begin
   inherited Create;
   FCore := ACore;
   FServices := AServices;
+  FLibraryNames := TShellLibraryNames.Create(LibraryWorkspaceOf, FServices.Logger);
   FTestUnits := TShellTestUnits.Create(TestUnitServices);
   FNavigation := TShellNavigation.Create(NavigationServices);
   FNavigation.Attach(FServices.Dispatcher);
@@ -246,8 +234,6 @@ begin
   FServices.Editing.UseCompletion(FCompletion.Completion);
   FCodeActions := TShellCodeActions.Create(CodeActionServices);
   FCodeActions.Attach(FServices.Dispatcher);
-  FLibraryLock := TObject.Create;
-  FLibraryNames := NewLibraryNames;
 end;
 
 destructor TShellCodeArea.Destroy;
@@ -259,7 +245,6 @@ begin
   FreeAndNil(FTestUnits);
   // Nach der Vervollständigung: Sie fragt den Namensindex; Freigeben bricht dessen Aufbau ab.
   FreeAndNil(FLibraryNames);
-  FreeAndNil(FLibraryLock);
   inherited;
 end;
 
@@ -650,140 +635,50 @@ begin
   end;
 end;
 
-function TShellCodeArea.HoldWorkspace(const AUri: string): TCoreWorkspace;
+function TShellCodeArea.LibraryWorkspaceOf(const AUri: string): TShellLibraryWorkspace;
+var
+  mWorkspace: TCoreWorkspace;
+  mSettings: TServerSettings;
 begin
+  Result := Default(TShellLibraryWorkspace);
   System.TMonitor.Enter(FCore.Workspaces.Lock);
   try
-    Result := FCore.Workspaces.Pick(TDocumentUris.ToPath(AUri));
-    if Result <> nil then
+    if AUri = '' then
     begin
-      FCore.Workspaces.Hold(TArray<TCoreWorkspace>.Create(Result));
+      mWorkspace := FCore.Workspaces.Preferred;
+    end
+    else
+    begin
+      mWorkspace := FCore.Workspaces.Pick(TDocumentUris.ToPath(AUri));
     end;
+    if (mWorkspace = nil) or
+      not Supports(mWorkspace.State.UnitLookup, IUnitFileCatalog, Result.Catalog) then
+    begin
+      Exit;
+    end;
+    mSettings := mWorkspace.Configuration.Settings;
+    Result.CacheFile := TLibraryNameCache.FileFor(mWorkspace.Setup.CacheRoot, mWorkspace.State.DelphiVersion);
+    // Mit index.libraryPaths enthält der volle Index schon alle Namen der Bibliothek.
+    Result.NamesEnabled := mSettings.IndexLibraryNames and not mSettings.IndexLibraryPaths;
+    Result.IndexReady := mWorkspace.IndexLoading < 0;
   finally
     System.TMonitor.Exit(FCore.Workspaces.Lock);
   end;
 end;
 
-procedure TShellCodeArea.ReleaseWorkspace(AWorkspace: TCoreWorkspace);
-begin
-  FCore.Workspaces.Release(TArray<TCoreWorkspace>.Create(AWorkspace));
-end;
-
 function TShellCodeArea.UnitFilesFor(const AUri: string): TArray<TUnitFileEntry>;
-var
-  mWorkspace: TCoreWorkspace;
-  mCatalog: IUnitFileCatalog;
 begin
-  Result := nil;
-  // Arbeitsbereich festhalten, den Katalog aber außerhalb von FCore.Workspaces.Lock lesen: Beim ersten Abruf listet
-  // er die Ordner auf (#647).
-  mWorkspace := HoldWorkspace(AUri);
-  if mWorkspace = nil then
-  begin
-    Exit;
-  end;
-  try
-    if Supports(mWorkspace.State.UnitLookup, IUnitFileCatalog, mCatalog) then
-    begin
-      Result := mCatalog.UnitFiles;
-    end;
-  finally
-    ReleaseWorkspace(mWorkspace);
-  end;
-end;
-
-function TShellCodeArea.LibraryFilesOf(const AEntries: TArray<TUnitFileEntry>): TArray<TLibraryNameFile>;
-begin
-  System.TMonitor.Enter(FLibraryLock);
-  try
-    if (Pointer(AEntries) <> Pointer(FLibraryEntries)) or (FLibraryFiles = nil) then
-    begin
-      FLibraryEntries := AEntries;
-      FLibraryFiles := TLibraryNameIndex.FilesOf(AEntries);
-    end;
-    Result := FLibraryFiles;
-  finally
-    System.TMonitor.Exit(FLibraryLock);
-  end;
+  Result := FLibraryNames.UnitFilesFor(AUri);
 end;
 
 function TShellCodeArea.LibraryNamesFor(const AUri: string): TLibraryNames;
-var
-  mSettings: TServerSettings;
-  mWorkspace: TCoreWorkspace;
-  mCatalog: IUnitFileCatalog;
 begin
-  Result := Default(TLibraryNames);
-  mSettings := FCore.Settings.SettingsFor(AUri);
-  // Mit index.libraryPaths enthält der volle Index schon alle Namen der Bibliothek.
-  if not mSettings.IndexLibraryNames or mSettings.IndexLibraryPaths then
-  begin
-    Exit;
-  end;
-  mWorkspace := HoldWorkspace(AUri);
-  if mWorkspace = nil then
-  begin
-    Exit;
-  end;
-  try
-    if Supports(mWorkspace.State.UnitLookup, IUnitFileCatalog, mCatalog) then
-    begin
-      // Aufbau erst nach allen Stufen des Index (IndexLoading = -1); bis dahin der fertige Stand, falls es einen gibt.
-      Result := FLibraryNames.Current(LibraryFilesOf(mCatalog.UnitFiles),
-        TLibraryNameCache.FileFor(mWorkspace.Setup.CacheRoot, mWorkspace.State.DelphiVersion),
-        mWorkspace.IndexLoading < 0);
-    end;
-  finally
-    ReleaseWorkspace(mWorkspace);
-  end;
+  Result := FLibraryNames.NamesFor(AUri);
 end;
 
-function TShellCodeArea.NewLibraryNames: TLibraryNameStore;
-var
-  mSetup: TLibraryNameStoreSetup;
-  mLogger: ILogger;
+procedure TShellCodeArea.IndexFinished;
 begin
-  mLogger := FServices.Logger;
-  mSetup.Io.ReadText :=
-    function(const AFileName: string; out AText: string): Boolean
-    begin
-      Result := TCoreFileAccess.ReadText(AFileName, AText);
-    end;
-  mSetup.Io.FileStat :=
-    function(const AFileName: string; out AStamp: TDateTime; out ASize: Int64): Boolean
-    begin
-      Result := TCoreFileAccess.Stat(AFileName, AStamp, ASize);
-    end;
-  mSetup.WriteText :=
-    function(const AFileName, AText: string): Boolean
-    begin
-      // Ohne Cache-Datei bleibt der Namensindex im Speicher gültig; der nächste Start liest dann neu.
-      try
-        Result := ForceDirectories(ExtractFileDir(AFileName));
-        if Result then
-        begin
-          TAtomicFile.WriteText(AFileName, AText, TEncoding.UTF8);
-        end;
-      except
-        on E: Exception do
-        begin
-          Result := False;
-          if mLogger <> nil then
-          begin
-            mLogger.Warning('index stage=libraryNames cache not written: ' + E.Message);
-          end;
-        end;
-      end;
-    end;
-  mSetup.Log :=
-    procedure(const AMessage: string)
-    begin
-      if mLogger <> nil then
-      begin
-        mLogger.Info(AMessage);
-      end;
-    end;
-  Result := TLibraryNameStore.Create(mSetup);
+  FLibraryNames.IndexFinished;
 end;
 
 function TShellCodeArea.UsesContextFor(const AUri: string; out AContext: TUsesContext): Boolean;

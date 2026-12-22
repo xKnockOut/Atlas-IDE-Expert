@@ -3,12 +3,13 @@
 /// <remarks>
 /// Hosted-Feature Monitor: Fenster mit dem Reiter „Prüfen“ (Läufe ohne IDE über mehrere
 /// Ziele, Monitor.Hosting.CheckPage), dem Reiter „Server“ (alle laufenden Atlas-Server aus ihren Statusdateien,
-/// Einzelheiten, Beenden mit Warnung bei laufendem Profil-Lauf, Protokoll öffnen), dem Reiter „KI-Assistenten“
-/// (Aufrufstatistik der MCP-Prozesse, Monitor.Hosting.AssistantsPage, #2611) und Symbol im Infobereich mit
-/// Zustandspunkt (ruht, arbeitet, hängt) und Kontextmenü. Die Liste kommt alle 2 s neu aus TServerStatusFile.List;
-/// Regeln und Texte stehen in Atlas.Common.Monitor.*, Systemzugriffe in TMonitorSystem. Mit Symbol im Infobereich
-/// schließt das Kreuz nur das Fenster (Knopf in der Taskleiste nur bei offenem oder minimiertem Fenster); „Beenden“
-/// beendet das Programm. Ohne Symbol beendet das Schließen das Programm.</remarks>
+/// Übersicht mit Speicher gesamt und Stand je Server wie auf der Statusseite, #1902, Einzelheiten, Beenden mit
+/// Warnung bei laufendem Profil-Lauf, Protokoll öffnen), dem Reiter „KI-Assistenten“ (Aufrufstatistik der
+/// MCP-Prozesse, Monitor.Hosting.AssistantsPage, #2611) und Symbol im Infobereich mit Zustandspunkt (ruht, arbeitet,
+/// hängt) und Kontextmenü. Die Liste kommt alle 2 s neu aus TServerStatusFile.List; Regeln und Texte stehen in
+/// Atlas.Common.Monitor.*, Systemzugriffe in TMonitorSystem. Mit Symbol im Infobereich schließt das Kreuz nur das
+/// Fenster (Knopf in der Taskleiste nur bei offenem oder minimiertem Fenster); „Beenden“ beendet das Programm. Ohne
+/// Symbol beendet das Schließen das Programm.</remarks>
 unit Monitor.Hosting.MainForm;
 
 interface
@@ -42,16 +43,22 @@ type
     Inform: TProc<string>;
   end;
 
-  /// <summary>Reiter „Server“: alle laufenden Atlas-Server aus ihren Statusdateien, Einzelheiten zum gewählten,
-  /// Knöpfe zum Beenden, Protokoll öffnen, Protokollordner und Cache leeren.</summary>
+  /// <summary>Reiter „Server“: Übersicht (Zahl, Speicher gesamt, schlechtester Zustand), alle laufenden Atlas-Server
+  /// aus ihren Statusdateien, Einzelheiten zum gewählten, Knöpfe zum Beenden, Protokoll öffnen, Protokollordner und
+  /// Cache leeren.</summary>
   TMonitorServerPage = class(TComponent)
   private
     FStatusRoot: string;
     FEntries: TArray<TServerStatusEntry>;
     FTab: TTabSheet;
+    FOverview: TLabel;
     FList: TListView;
     FDetails: TMemo;
     FActions: TMonitorServerActions;
+    /// <summary>Legt die Zeile mit der Übersicht über der Serverliste an.</summary>
+    procedure BuildOverview;
+    /// <summary>Legt die Serverliste mit den Spalten aus TMonitorServers.ColumnTitles an.</summary>
+    procedure BuildList;
     /// <summary>Legt die Knöpfe unter der Serverliste an.</summary>
     procedure BuildButtons;
     /// <summary>Gewählter Server in AEntry; False ohne Auswahl.</summary>
@@ -165,6 +172,12 @@ const
   cButtonGap = 8;
   cPanelHeight = 44;
   cDetailsWidth = 340;
+  /// <summary>Breite der Spalten der Serverliste; Ordner und Stand brauchen mehr Platz.</summary>
+  cColumnWidth = 110;
+  cPlaceColumn = 1;
+  cPlaceWidth = 280;
+  cProgressColumn = 3;
+  cProgressWidth = 200;
   // Farben des Zustandspunkts als TColor ($00BBGGRR): grau, blau, rot.
   cHealthColors: array[TMonitorHealth] of TColor = ($00808080, $00D77800, $002020D0);
   cMaskColor = clFuchsia;
@@ -288,8 +301,6 @@ end;
 constructor TMonitorServerPage.Create(AOwner: TComponent; APages: TPageControl; const AStatusRoot: string;
   const AActions: TMonitorServerActions);
 var
-  mTitle: string;
-  mColumn: TListColumn;
   mSplitter: TSplitter;
 begin
   inherited Create(AOwner);
@@ -300,6 +311,7 @@ begin
   // Ohne Fenster scheitert ein sichtbarer Reiter; das Formular zeigt ihn in CreateWnd.
   FTab.TabVisible := False;
   FTab.PageControl := APages;
+  BuildOverview;
   BuildButtons;
   FDetails := TMemo.Create(Self);
   FDetails.Width := Px(cDetailsWidth);
@@ -310,6 +322,31 @@ begin
   mSplitter := TSplitter.Create(Self);
   mSplitter.Align := alRight;
   mSplitter.Parent := FTab;
+  BuildList;
+end;
+
+destructor TMonitorServerPage.Destroy;
+begin
+  FEntries := nil;
+  inherited;
+end;
+
+procedure TMonitorServerPage.BuildOverview;
+begin
+  FOverview := TLabel.Create(Self);
+  FOverview.Align := alTop;
+  FOverview.AlignWithMargins := True;
+  FOverview.Margins.SetBounds(Px(cButtonGap), Px(cButtonGap), Px(cButtonGap), Px(cButtonGap));
+  // Ziele und Texte ohne Tastenkürzel: ein & bleibt sichtbar.
+  FOverview.ShowAccelChar := False;
+  FOverview.Parent := FTab;
+end;
+
+procedure TMonitorServerPage.BuildList;
+var
+  mTitle: string;
+  mColumn: TListColumn;
+begin
   FList := TListView.Create(Self);
   FList.Align := alClient;
   FList.ViewStyle := vsReport;
@@ -321,17 +358,12 @@ begin
   begin
     mColumn := FList.Columns.Add;
     mColumn.Caption := mTitle;
-    mColumn.Width := Px(110);
+    mColumn.Width := Px(cColumnWidth);
   end;
-  // Ordner bzw. Ziel ist die breiteste Spalte.
-  FList.Columns[1].Width := Px(280);
+  // Ordner bzw. Ziel ist die breiteste Spalte; der Stand nennt Methode und Dauer.
+  FList.Columns[cPlaceColumn].Width := Px(cPlaceWidth);
+  FList.Columns[cProgressColumn].Width := Px(cProgressWidth);
   FList.Parent := FTab;
-end;
-
-destructor TMonitorServerPage.Destroy;
-begin
-  FEntries := nil;
-  inherited;
 end;
 
 procedure TMonitorServerPage.BuildButtons;
@@ -437,6 +469,7 @@ begin
   begin
     mSelected := mEntry.Pid;
   end;
+  FOverview.Caption := TMonitorServers.Overview(FEntries, Now);
   FList.Items.BeginUpdate;
   try
     FList.Items.Clear;

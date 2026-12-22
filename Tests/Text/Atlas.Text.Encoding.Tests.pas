@@ -33,6 +33,9 @@ type
     procedure BomDetection;
     [Test]
     procedure DecodeUtf8SkipsBom;
+    /// <summary>Zeilen in UTF-8 und Windows-1252 gemischt, wie im Unterschied mehrerer Dateien.</summary>
+    [Test]
+    procedure DecodeMixedLinesPerLine;
     [Test]
     procedure ParseCodePageVariants;
     [Test]
@@ -141,6 +144,16 @@ begin
   Assert.AreEqual('', TTextEncodingProbe.DecodeUtf8(TBytes.Create($EF, $BB, $BF)), 'nur BOM');
   Assert.AreEqual('ä ', TTextEncodingProbe.DecodeUtf8(TBytes.Create($C3, $A4, $20)), 'ohne BOM');
   Assert.AreEqual('ä ', TTextEncodingProbe.DecodeUtf8(TBytes.Create($EF, $BB, $BF, $C3, $A4, $20)), 'BOM übergangen');
+end;
+
+procedure TTextEncodingProbeTests.DecodeMixedLinesPerLine;
+begin
+  Assert.AreEqual('', TTextEncodingProbe.DecodeMixedLines(nil));
+  Assert.AreEqual('ä'#10, TTextEncodingProbe.DecodeMixedLines(TBytes.Create($EF, $BB, $BF, $C3, $A4, $0A)),
+    'nur UTF-8, BOM übergangen');
+  Assert.AreEqual('ä'#10'ö'#10'ü', TTextEncodingProbe.DecodeMixedLines(TBytes.Create($C3, $A4, $0A, $F6, $0A, $FC)),
+    'UTF-8, dann ANSI, letzte Zeile ohne Ende');
+  Assert.AreEqual('ö'#10#10'ä', TTextEncodingProbe.DecodeMixedLines(TBytes.Create($F6, $0A, $0A, $C3, $A4)));
 end;
 
 procedure TTextEncodingProbeTests.ParseCodePageVariants;

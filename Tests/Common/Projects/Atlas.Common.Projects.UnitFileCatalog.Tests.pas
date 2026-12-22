@@ -35,6 +35,8 @@ type
     procedure LaterSourceReplacesCompiledUnit;
     [Test]
     procedure LookupKeepsCatalogInMemory;
+    [Test]
+    procedure CancelStopsBetweenFolders;
   end;
 
 implementation
@@ -108,7 +110,7 @@ begin
   mSetup := SetupOf(AFiles);
   mListings := TUnitFolderListings.Create(mSetup.ListFiles);
   try
-    Result := TUnitFileCatalog.Build(mSetup, mListings);
+    Assert.IsTrue(TUnitFileCatalog.Build(mSetup, mListings, nil, Result));
   finally
     mListings.Free;
   end;
@@ -182,14 +184,37 @@ end;
 procedure TUnitFileCatalogTests.LookupKeepsCatalogInMemory;
 var
   mCatalog: IUnitFileCatalog;
+  mFiles: TArray<TUnitFileEntry>;
   mReads: Integer;
 begin
   mCatalog := TUnitLookup.Create(SetupOf(TArray<string>.Create('C:\Lib\Lib.Quelle.pas'))) as IUnitFileCatalog;
-  Assert.AreEqual(1, Length(mCatalog.UnitFiles));
+  Assert.IsFalse(mCatalog.TryUnitFiles(mFiles), 'fragt ohne ReadUnitFiles kein Laufwerk');
+  Assert.AreEqual(0, FReads);
+  mCatalog.ReadUnitFiles(nil);
+  Assert.IsTrue(mCatalog.TryUnitFiles(mFiles));
+  Assert.AreEqual(1, Integer(Length(mFiles)));
   mReads := FReads;
   Assert.IsTrue(mReads > 0);
-  Assert.AreEqual(1, Length(mCatalog.UnitFiles));
+  mCatalog.ReadUnitFiles(nil);
+  Assert.IsTrue(mCatalog.TryUnitFiles(mFiles));
   Assert.AreEqual(mReads, FReads, 'Ordner nur einmal gelesen');
+end;
+
+procedure TUnitFileCatalogTests.CancelStopsBetweenFolders;
+var
+  mCatalog: IUnitFileCatalog;
+  mFiles: TArray<TUnitFileEntry>;
+begin
+  mCatalog := TUnitLookup.Create(SetupOf(TArray<string>.Create('C:\Lib\Lib.Quelle.pas'))) as IUnitFileCatalog;
+  mCatalog.ReadUnitFiles(
+    function: Boolean
+    begin
+      Result := FReads >= 1;
+    end);
+  Assert.AreEqual(1, FReads);
+  Assert.IsFalse(mCatalog.TryUnitFiles(mFiles), 'unvollständig');
+  mCatalog.ReadUnitFiles(nil);
+  Assert.IsTrue(mCatalog.TryUnitFiles(mFiles), 'der nächste Versuch liest zu Ende');
 end;
 
 end.

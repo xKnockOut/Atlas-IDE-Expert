@@ -4,7 +4,9 @@
 /// Meldungsansicht, Statusfeld der schnellen Lesezeichen, aktueller Text einer
 /// Datei, angeklickte Zeile der Rinne, Neuzeichnen der Rinne, Sprung mit
 /// Navigationsverlauf, Popup-Bereich, ausgeblendete Elemente der Spalte und das
-/// Projekt einer Datei (Code-Rundgänge, #2551). Die
+/// Projekt einer Datei (Code-Rundgänge, #2551), für die Notizen auch die
+/// Symbolsuche des Servers (#3334), dazu die Wurzeln der IDE für $(Name) in
+/// gespeicherten Pfaden (#3337). Die
 /// Shell holt sie hier aus Base und reicht sie als TAtlasMarksBase an die
 /// Features; die Liste im Ergebnisfenster kommt als IAtlasResultsItems aus der
 /// Registry.</remarks>
@@ -13,11 +15,18 @@ unit Atlas.IDE.Bookmarks.Shell.BaseServices;
 interface
 
 uses
+  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.Results,
   Atlas.IDE.Bookmarks.Marks.Contract;
 
 /// <summary>Dienste von Base für die Lesezeichen und Notizen.</summary>
 function BookmarksBaseServices: TAtlasMarksBase;
+/// <summary>Wie BookmarksBaseServices, dazu die Suche nach umgezogenen Methoden (#3334); ihre Antwort kommt nur,
+/// solange AScope offen ist.</summary>
+function NotesBaseServices(const AScope: IAtlasModuleScope): TAtlasMarksBase;
+/// <summary>Gibt den Notizen und Lesezeichen die Wurzeln der laufenden IDE und ihres Bibliothekspfads (#3337); vor dem
+/// ersten Lesen aufrufen.</summary>
+procedure UseIdePathRoots;
 /// <summary>Liste im Ergebnisfenster von Base; nil, solange keiner sie anbietet.</summary>
 function BaseResultsItems: IAtlasResultsItems;
 /// <summary>Hinweis der schnellen Lesezeichen im Statusfeld entfernen.</summary>
@@ -34,10 +43,13 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Platform.Elements,
   Atlas.IDE.Base.Platform.GutterMarks,
+  Atlas.IDE.Base.Platform.Projects.Roots,
   Atlas.IDE.Base.Platform.WorkspaceEdit,
   Atlas.IDE.Base.Platform.Results.Commands,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Bookmarks.Shell.NoteChecks;
+  Atlas.IDE.Bookmarks.Marks.Paths,
+  Atlas.IDE.Bookmarks.Shell.NoteChecks,
+  Atlas.IDE.Bookmarks.Shell.NoteMoves;
 
 const
   /// <summary>Feld der schnellen Lesezeichen im Atlas-Statusfeld (#1104).</summary>
@@ -130,6 +142,21 @@ begin
   Result.BranchCheck := NoteBranchCheck;
   // Code-Rundgänge (#2551): Ablage neben der Projektdatei.
   Result.ProjectOf := ProjectOf;
+end;
+
+function NotesBaseServices(const AScope: IAtlasModuleScope): TAtlasMarksBase;
+begin
+  Result := BookmarksBaseServices;
+  Result.FindMethod :=
+    function(const AMethod: string; const ADone: TProc<TArray<string>>): Boolean
+    begin
+      Result := FindMovedMethod(AScope, AMethod, ADone);
+    end;
+end;
+
+procedure UseIdePathRoots;
+begin
+  TAtlasMarkPaths.Use(TAtlasIdePathRoots.Read);
 end;
 
 function BaseResultsItems: IAtlasResultsItems;

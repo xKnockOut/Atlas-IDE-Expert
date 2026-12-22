@@ -78,6 +78,7 @@ Atlas.Common.Projects.Selection.Tests
 Atlas.Common.Projects.Tests
 Atlas.Common.Projects.UnitAliases.Tests
 Atlas.Common.Projects.UnitFileCatalog.Tests
+Atlas.Common.Projects.UnitFileLoader.Tests
 Atlas.Common.Projects.UnitLookup.Tests
 # Atlas.Common.Query
 Atlas.Common.Query.Output.Tests
@@ -443,6 +444,7 @@ Atlas.Plugin.Settings.Search.Tests
 Atlas.Plugin.Settings.StoreIo.Editing.Tests
 Atlas.Plugin.Settings.StoreIo.Issues.Tests
 Atlas.Plugin.Settings.StoreIo.PluginTimings.Tests
+Atlas.Plugin.Settings.StoreIo.StatusPage.Tests
 Atlas.Plugin.Settings.StoreIo.Views.Tests
 Atlas.Plugin.Settings.StoreValues.Tests
 Atlas.Plugin.Settings.TeamFile.Tests
@@ -703,6 +705,7 @@ Shell.Composition.Capabilities.Tests
 Shell.Composition.ClientStart.Tests
 Shell.Composition.CodeActions.Tests
 Shell.Composition.CodeArea.Tests
+Shell.Composition.LibraryNames.Tests
 Shell.Composition.CommandArea.Tests
 Shell.Composition.CommandWiring.Tests
 Shell.Composition.Compile.Tests
@@ -814,6 +817,7 @@ Atlas.Text.StepFilter.Tests
 Atlas.Text.StepFilter.Contract.Tests
 Atlas.Text.Wildcards.Tests
 Atlas.Text.LibraryNames.Tests
+Atlas.Text.GeneratedFiles.Tests
 Atlas.Text.TestResults.Tests
 Atlas.Text.McpStatistics.Tests
 Atlas.Text.TestRunFile.Tests
@@ -892,6 +896,7 @@ Atlas.Linux.Projects.Adapters.DelphiInstallation.Tests
 Atlas.Common.Documents.TextDocument.Tests
 Atlas.Common.Documents.TextChanges.Tests
 Atlas.Common.Documents.ConflictMarkers.Tests
+Atlas.Common.Documents.ConflictFiles.Tests
 Editing.AnonymousMethods.Shared.Tests
 Editing.AnonymousMethods.Tests
 Atlas.Common.Semantics.AssignFields.Tests
@@ -1035,6 +1040,7 @@ Atlas.Common.History.Commits.Tests
 Atlas.Common.History.Service.Tests
 Atlas.Common.History.Report.Tests
 Atlas.Common.History.TextSearch.Tests
+Atlas.Common.History.TextScan.Tests
 Atlas.Common.History.TextReport.Tests
 Atlas.Common.History.CommitLinks.Tests
 Atlas.Common.Index.Extractor.Conditions.Tests
@@ -1211,6 +1217,7 @@ Lsp.WinApiDocs.Tests
 Lsp.WorkspaceFolders.Tests
 Mcp.BuildTools.Tests
 Mcp.CompilerMessageTools.Tests
+Mcp.RuleGapTools.Tests
 Mcp.IdeEdits.Tests
 Mcp.IdeBuilds.Tests
 Mcp.IdeInbox.Tests
@@ -1373,6 +1380,7 @@ Atlas.Common.Pascal.Lexer.Tests
 Atlas.Common.Pascal.Parser.BranchVariants.Tests
 Atlas.Common.Pascal.Parser.Cursor.Tests
 Atlas.Common.Pascal.ParserGaps.Tests
+Atlas.Common.Pascal.ConflictSyntax.Tests
 Atlas.Common.Pascal.Preprocessor.Expressions.Tests
 Atlas.Common.Pascal.Preprocessor.FileDeclarations.Tests
 Atlas.Common.Pascal.Preprocessor.Tests
@@ -1437,6 +1445,7 @@ Rules.Builtin.CompilerTraps.Rtl.Tests
 Rules.Builtin.CompilerTraps.Scopes.Tests
 Rules.Builtin.CompilerTraps.MethodRefs.Tests
 Rules.Builtin.LineBreaks.Tests
+Rules.Builtin.MergeConflicts.Tests
 Rules.Builtin.Comparisons.Tests
 Rules.Builtin.Lists.Shared.Tests
 Rules.Builtin.Lists.Tests
@@ -1640,6 +1649,7 @@ Atlas.Common.Findings.Output.Tests
 Atlas.Common.Findings.Output.Ci.Tests
 Atlas.Common.Findings.Filter.Tests
 Rules.Checker.Tests
+Rules.Conflicts.Tests
 Rules.Prompt.Tests
 Rules.Related.Tests
 Rules.Profiles.Tests
@@ -1788,6 +1798,7 @@ Atlas.Plugin.Problems.PathTrace.Tests
 Atlas.Plugin.Problems.UnitSummary.Tests
 Atlas.Plugin.Projects.PathCheck.Tests
 Atlas.Plugin.Projects.PathList.Tests
+Atlas.Plugin.Projects.PathRoots.Tests
 Atlas.Plugin.Projects.PathEditor.Tests
 Atlas.Plugin.Projects.VcsSettings.Tests
 Atlas.Plugin.Problems.CompilerFixes.Tests
@@ -2258,6 +2269,7 @@ Atlas.IDE.Bookmarks.Marks.Hosting.ColumnPlan.Tests
 Atlas.IDE.Bookmarks.Marks.Plan.Tests
 Atlas.IDE.Bookmarks.Marks.GroupPlan.Tests
 Atlas.IDE.Bookmarks.Marks.PlaceStack.Tests
+Atlas.IDE.Bookmarks.Marks.Paths.Tests
 Atlas.IDE.Bookmarks.Marks.NoteRemind.Tests
 Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput.Tests
 Atlas.IDE.Build.Tasks.Plan.Tests
@@ -2345,6 +2357,8 @@ Atlas.IDE.BuildPipeline.Pipeline.Delivery.Tests
 Atlas.IDE.BuildPipeline.Pipeline.SourceInfo.Tests
 Atlas.IDE.BuildPipeline.Pipeline.DeliveryPage.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryPageProject.Tests
+Atlas.IDE.BuildPipeline.Pipeline.BuildEventsPage.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Hosting.BuildEventsTexts.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryServer.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryProject.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryTexts.Tests
@@ -2561,6 +2575,10 @@ Atlas.IDE.Base.Core.Projects.Recording.Tests
 Atlas.IDE.Base.Core.Projects.VcsQueries.Tests
 Atlas.IDE.Bookmarks.Marks.NoteReminderService.Tests
 Atlas.IDE.Bookmarks.Marks.NoteStore.Tests
+Atlas.IDE.Bookmarks.Marks.Hosting.TipTexts.Tests
+Atlas.IDE.Bookmarks.Marks.NoteList.Tests
+Atlas.IDE.Bookmarks.Marks.NoteMoves.Tests
+Atlas.IDE.Bookmarks.Marks.NoteActions.Tests
 Atlas.IDE.Bookmarks.Marks.Preview.Tests
 Atlas.IDE.Bookmarks.Marks.Quick.Tests
 Atlas.IDE.Bookmarks.Marks.SavedPlaces.Tests

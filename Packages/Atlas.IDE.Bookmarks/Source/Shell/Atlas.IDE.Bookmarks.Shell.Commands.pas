@@ -39,6 +39,7 @@ uses
   Atlas.IDE.Bookmarks.Marks.Plan,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Bookmarks.Marks.NoteActions,
   Atlas.IDE.Bookmarks.Marks.NoteService,
   Atlas.IDE.Bookmarks.Marks.Service,
   Atlas.IDE.Bookmarks.Marks.QuickService,
@@ -286,6 +287,22 @@ begin
       ToursVisible)];
 end;
 
+/// <summary>Notizen, deren Zeile oder Methode sich geändert hat (#3334); nur sichtbar, solange notes.enabled an ist.
+/// </summary>
+function NoteAnchorCommands: TArray<TAtlasModuleCommand>;
+begin
+  Result := [
+    Command(TAtlasFeature.Notes, 'Atlas.NoteConfirm',
+      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.NoteConfirmCommand),
+      TAtlasIdeNoteActions.ConfirmAtCursor, NotesVisible),
+    Command(TAtlasFeature.Notes, 'Atlas.NotePin',
+      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.NotePinCommand), TAtlasIdeNoteActions.PinOrphan,
+      NotesVisible),
+    Command(TAtlasFeature.Notes, 'Atlas.NoteMove',
+      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.NoteMoveCommand), TAtlasIdeNoteActions.MoveOrphan,
+      NotesVisible)];
+end;
+
 function Commands: TArray<TAtlasModuleCommand>;
 begin
   Result := [
@@ -345,7 +362,7 @@ begin
     Command(TAtlasFeature.Palette, 'Atlas.TodoListFilter',
       TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.TodoFilterCommand), GFilterTodos,
       TodoListVisible)];
-  Result := Result + TourCommands;
+  Result := Result + NoteAnchorCommands + TourCommands;
 end;
 
 function MenuEntries: TArray<TAtlasMenuEntry>;
@@ -355,6 +372,9 @@ begin
     NotesMenuEntry('Atlas.NoteAdd'),
     NotesMenuEntry('Atlas.NoteDelete'),
     NotesMenuEntry('Atlas.NoteList'),
+    NotesMenuEntry('Atlas.NoteConfirm'),
+    NotesMenuEntry('Atlas.NotePin'),
+    NotesMenuEntry('Atlas.NoteMove'),
     NotesMenuEntry('-'),
     NotesMenuEntry('Atlas.BookmarkAdd'),
     NotesMenuEntry('Atlas.BookmarkGoTo'),

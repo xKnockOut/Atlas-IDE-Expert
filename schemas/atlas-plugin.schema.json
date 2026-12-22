@@ -7364,6 +7364,17 @@
       "x-issue": "#2661",
       "x-parent": "buildPipeline.delivery"
     },
+    "BuildEventsView": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "buildPipeline.buildEvents",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Befehl „Build-Ereignisse anzeigen“ anbieten",
+      "x-captionEn": "Offer the “Show build events” command",
+      "x-issue": "#3950",
+      "x-parent": "buildPipeline.enabled"
+    },
     "BuildDeploymentCheck": {
       "type": "string",
       "enum": [
@@ -7696,6 +7707,14 @@
       "x-area": "general",
       "x-page": "Index",
       "x-issue": "#2952"
+    },
+    "ServerStatusPort": {
+      "type": "integer",
+      "default": 0,
+      "x-key": "server.statusPort",
+      "x-area": "general",
+      "x-page": "Robustheit",
+      "x-issue": "#1902"
     },
     "XmlDocExpand": {
       "type": "string",
