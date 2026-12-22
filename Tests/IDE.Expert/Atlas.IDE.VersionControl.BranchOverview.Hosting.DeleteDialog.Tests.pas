@@ -108,7 +108,8 @@ begin
   FDialog.ForcedBox.Checked := True;
   Assert.AreEqual('git branch -d feature/kasse-41|git branch -D fix/squash', Commands);
   FDialog.RemoteBox.Checked := True;
-  Assert.IsTrue(Commands.EndsWith('|git push origin --delete refs/heads/feature/kasse-41'), Commands);
+  Assert.IsTrue(Commands.EndsWith(' origin --delete refs/heads/feature/kasse-41'), Commands);
+  Assert.IsTrue(Commands.Contains('|git push --force-with-lease=refs/heads/feature/kasse-41:'), Commands);
   Assert.AreEqual('3 Branches werden gelöscht:', FDialog.HeaderLabel.Caption);
   Assert.IsTrue(FDialog.Request.ConfirmEquivalent);
   Assert.IsTrue(FDialog.Request.IncludeRemote);

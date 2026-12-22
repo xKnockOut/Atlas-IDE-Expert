@@ -330,7 +330,8 @@ begin
   Assert.IsFalse(mSteps[0].ChangesServer);
   mRequest.IncludeRemote := True;
   mSteps := TAtlasVcsBranchCleanup.DeleteSteps(mRequest);
-  Assert.AreEqual('branch -d feature/x|push origin --delete refs/heads/feature/x|', Joined(mSteps));
+  Assert.AreEqual('branch -d feature/x|push --force-with-lease=refs/heads/feature/x:' + cShaA +
+    ' origin --delete refs/heads/feature/x|', Joined(mSteps), 'nur, solange der Server den gelesenen Stand hat');
   Assert.IsTrue(mSteps[1].Remote);
   Assert.IsTrue(mSteps[1].ChangesServer);
 end;
@@ -363,12 +364,13 @@ begin
   Assert.IsFalse(mBranches[2].InHead, 'nur lokale');
   mRequest := Request(TAtlasVcsKind.Git, mBranches);
   mRequest.IncludeRemote := True;
-  Assert.AreEqual('branch -d alt|push origin --delete refs/heads/alt|',
+  Assert.AreEqual('branch -d alt|push --force-with-lease=refs/heads/alt:' + cShaA + ' origin --delete refs/heads/alt|',
     Joined(TAtlasVcsBranchCleanup.DeleteSteps(mRequest)));
   Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.Equivalent,
     TAtlasVcsBranchCleanup.Block(mBranches[1], mRequest));
   mRequest.ConfirmEquivalent := True;
-  Assert.AreEqual('branch -d alt|branch -D neu|push origin --delete refs/heads/alt|',
+  Assert.AreEqual('branch -d alt|branch -D neu|push --force-with-lease=refs/heads/alt:' + cShaA +
+    ' origin --delete refs/heads/alt|',
     Joined(TAtlasVcsBranchCleanup.DeleteSteps(mRequest)));
 end;
 

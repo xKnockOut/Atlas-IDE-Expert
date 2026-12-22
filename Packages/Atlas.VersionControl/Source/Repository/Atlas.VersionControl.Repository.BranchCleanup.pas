@@ -326,8 +326,9 @@ begin
   end
   else if ABranch.Remote then
   begin
-    Result := TAtlasVcsBranchStep.Make(['push', ABranch.RemoteName, '--delete', cHeads + ABranch.LocalName], True,
-      True);
+    // Liegen auf dem Server inzwischen neuere Commits, lehnt git das Löschen ab.
+    Result := TAtlasVcsBranchStep.Make(['push', '--force-with-lease=' + cHeads + ABranch.LocalName + ':' + ABranch.Tip,
+      ABranch.RemoteName, '--delete', cHeads + ABranch.LocalName], True, True);
   end
   else if NeedsForce(ABranch, ARequest.Kind) then
   begin

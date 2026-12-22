@@ -271,10 +271,13 @@ begin
       begin
         Guarded(mDone);
       end;
-    end) and (Frame <> nil) then
+    end) then
   begin
     SetBusy(False);
-    Frame.ShowNotice(ProjectName, TAtlasBranchOverviewTexts.Text(TAtlasBranchOverviewTextId.NoVcs));
+    if Frame <> nil then
+    begin
+      Frame.ShowNotice(ProjectName, TAtlasBranchOverviewTexts.Text(TAtlasBranchOverviewTextId.NoVcs));
+    end;
   end;
 end;
 
