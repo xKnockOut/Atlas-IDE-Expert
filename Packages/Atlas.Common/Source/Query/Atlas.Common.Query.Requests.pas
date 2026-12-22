@@ -6,8 +6,8 @@
 /// Anfrage atlas/query (nebenläufig im Arbeitsthread, $/cancelRequest bricht ab):
 ///   params {"uri": Datei oder Ordner des Arbeitsbereichs (Einstellungen), "query": Abfrage, "limit": n (0 = ohne
 ///           Grenze), "members": Stellen je Gruppe bei group by (Vorgabe 0 = keine; alle Gruppen zusammen höchstens
-///           TQueryGroups.cMaxMembers), "fields": weitere Spalten, "format": "json" (Vorgabe), "markdown", "csv" oder
-///           "text"}
+///           TQueryGroups.cMaxMembers, mindestens eine je Gruppe), "fields": weitere Spalten, "format": "json"
+///           (Vorgabe), "markdown", "csv" oder "text"}
 ///   Antwort {"enabled": true, "root": Projektordner, "format": "json", "data": {…}} mit den Daten aus
 ///   TQueryOutput.Json (Fehler mit Spalte und Vorschlag unter "data.error"), sonst {"enabled": true, "root": …,
 ///   "format": …, "text": "…"}; {"enabled": false} bei query.enabled = false.
