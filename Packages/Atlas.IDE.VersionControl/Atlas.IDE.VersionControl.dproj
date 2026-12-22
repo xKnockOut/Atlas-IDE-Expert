@@ -139,6 +139,17 @@
         <DCCReference Include="Source\CommitMessage\Hosting\Atlas.IDE.VersionControl.CommitMessage.Hosting.Texts.pas"/>
         <DCCReference Include="Source\CommitMessage\Hosting\Atlas.IDE.VersionControl.CommitMessage.Hosting.RefineDialog.pas"/>
         <DCCReference Include="Source\CommitMessage\Hosting\Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow.pas"/>
+        <DCCReference Include="Source\CommitSplit\Atlas.IDE.VersionControl.CommitSplit.Contract.pas"/>
+        <DCCReference Include="Source\CommitSplit\Atlas.IDE.VersionControl.CommitSplit.Providers.Plan.pas"/>
+        <DCCReference Include="Source\CommitSplit\Hosting\Atlas.IDE.VersionControl.CommitSplit.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\CommitSplit\Hosting\Atlas.IDE.VersionControl.CommitSplit.Hosting.Cells.pas"/>
+        <DCCReference Include="Source\CommitSplit\Hosting\Atlas.IDE.VersionControl.CommitSplit.Hosting.MessageEdit.pas"/>
+        <DCCReference Include="Source\CommitSplit\Hosting\Atlas.IDE.VersionControl.CommitSplit.Hosting.Tree.pas"/>
+        <DCCReference Include="Source\CommitSplit\Hosting\Atlas.IDE.VersionControl.CommitSplit.Hosting.Frame.pas">
+            <Form>AtlasCommitSplitFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsPart.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsKind.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsTools.pas"/>
