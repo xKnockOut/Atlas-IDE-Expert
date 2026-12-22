@@ -43,7 +43,8 @@ type
     ReleaseIssueSbomVersion, ReleaseIssueSbomLicense, ReleaseIssueSbomDenied, ReleaseIssueSbomReview,
     ReleaseSbomWritten, ReleaseSbomFailed, ReleaseSbomNoServer, ReleaseIssueBuildEventPath,
     ReleaseIssueBuildEventUnchecked, ReleaseIssueBuildEventConfiguration, ReleaseIssueSbomVulnerability,
-    ReleaseIssueSbomUnchecked);
+    ReleaseIssueSbomUnchecked, GateCoChangeFindings, GateCoChangeSkipped, GateCoChangeUnanswered,
+    StepGateCoChangeOne, StepGateCoChangeMany, StepGateCoChangeSkipped);
 
   TAtlasBuildPipelineTexts = class
   public
@@ -205,7 +206,13 @@ const
      '%s: Fehler von %s in Zeile %d wird nicht geprüft (etwa if errorlevel 1 exit 1 dahinter). Ändern: Projekt › Optionen › Erzeugen › Build-Ereignisse (%s, %s).',
      '%s steht nur in %s, nicht in %s (%s). Ändern: Projekt › Optionen › Erzeugen › Build-Ereignisse.',
      'Stückliste: %s (%s, %s)',
-     'Stückliste: Schwachstellen nicht vollständig geprüft, %s (%s, %s).'),
+     'Stückliste: Schwachstellen nicht vollständig geprüft, %s (%s, %s).',
+     'Prüfung vor dem Compile: %d Begleitänderung(en) fehlen in %s (nicht eingecheckte Änderungen, coChange):',
+     'Prüfung vor dem Compile: Begleitänderungen nicht geprüft: %s',
+     'Prüfung vor dem Compile: Begleitänderungen nicht geprüft, keine Antwort im Zeitlimit (build.gateTimeoutMs).',
+     ', 1 Begleitänderung fehlt',
+     ', %d Begleitänderungen fehlen',
+     ', Begleitänderungen nicht geprüft'),
     ('Check release build: No project is open.',
      'Check release build: %s has no release configuration (“Release” or build.releaseConfigs).',
      'Release guard: The options of %s cannot be read in the IDE.',
@@ -346,7 +353,13 @@ const
      '%s: the error of %s in line %d is not checked (e.g. if errorlevel 1 exit 1 after it). Change: Project › Options › Building › Build Events (%s, %s).',
      '%s is set only in %s, not in %s (%s). Change: Project › Options › Building › Build Events.',
      'Bill of materials: %s (%s, %s)',
-     'Bill of materials: Vulnerabilities not fully checked, %s (%s, %s).'));
+     'Bill of materials: Vulnerabilities not fully checked, %s (%s, %s).',
+     'Check before compiling: %d accompanying change(s) missing in %s (uncommitted changes, coChange):',
+     'Check before compiling: accompanying changes not checked: %s',
+     'Check before compiling: accompanying changes not checked, no answer within the time limit (build.gateTimeoutMs).',
+     ', 1 accompanying change missing',
+     ', %d accompanying changes missing',
+     ', accompanying changes not checked'));
 
 { TAtlasBuildPipelineTexts }
 

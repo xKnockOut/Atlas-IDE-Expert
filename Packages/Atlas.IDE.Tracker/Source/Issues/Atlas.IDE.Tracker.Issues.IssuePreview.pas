@@ -140,6 +140,11 @@ type
     procedure UpdateWrite;
     /// <summary>Wie Show und dann zur Checkliste blättern (Klick im Statusfeld, #1273).</summary>
     procedure ShowChecklist(const ATarget: TAtlasTrackerTarget; const AKey: string);
+    /// <summary>Wie Show, mit ADraft als Entwurf im Kommentarfeld (#3336); ASent, wenn der Kommentar gesendet ist.
+    /// </summary>
+    procedure ShowComment(const ATarget: TAtlasTrackerTarget; const AKey, ADraft: string; const ASent: TProc);
+    /// <summary>Rückmeldungen von ShowComment vergessen (Modulregel 3).</summary>
+    procedure ForgetComments;
     /// <summary>Verknüpftes Issue zeigen: im Fenster, wenn es im selben Tracker liegt und die Vorschau an ist,
     /// sonst im Browser.</summary>
     procedure ShowLink(const ATarget: TAtlasTrackerTarget; const ALink: TAtlasTrackerLink);
@@ -658,6 +663,22 @@ begin
   begin
     mView.RevealChecklist;
   end;
+end;
+
+procedure TAtlasIdeIssuePreview.ShowComment(const ATarget: TAtlasTrackerTarget; const AKey, ADraft: string;
+  const ASent: TProc);
+begin
+  if FParts.Context.Started and Active then
+  begin
+    // Zuerst der Entwurf: Show setzt ihn, sobald das Feld an das Issue gebunden ist.
+    FParts.Comments.AddDraft(ATarget, AKey, ADraft, ASent);
+    Show(ATarget, AKey);
+  end;
+end;
+
+procedure TAtlasIdeIssuePreview.ForgetComments;
+begin
+  FParts.Comments.ForgetDrafts;
 end;
 
 procedure TAtlasIdeIssuePreview.ShowLink(const ATarget: TAtlasTrackerTarget; const ALink: TAtlasTrackerLink);

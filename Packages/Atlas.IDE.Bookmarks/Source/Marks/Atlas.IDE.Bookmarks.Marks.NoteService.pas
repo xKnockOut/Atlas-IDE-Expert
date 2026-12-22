@@ -118,6 +118,7 @@ uses
   System.DateUtils,
   Atlas.Text.Anchors.Line,
   Atlas.IDE.Bookmarks.Marks.NoteActions,
+  Atlas.IDE.Bookmarks.Marks.NoteHandoff,
   Atlas.IDE.Bookmarks.Marks.NoteList,
   Atlas.IDE.Bookmarks.Marks.NoteRemind,
   Atlas.IDE.Bookmarks.Marks.NoteReminderService,
@@ -408,6 +409,13 @@ begin
   end;
 end;
 
+// Weitere Einträge der Liste zur Notiz AId: neu anheften (#3334) und weitergeben (#3336).
+function ListMenu(const AId: string): TArray<TAtlasResultsItemCommand>;
+begin
+  Result := TAtlasIdeNoteActions.Menu(AId) + TAtlasIdeNoteHandoff.Menu(AId);
+end;
+
+/// <summary>Notizbücher, Liste und Stelle für die Befehle in NoteActions und NoteHandoff.</summary>
 function ActionHooks: TAtlasNoteActionHooks;
 begin
   Result := Default(TAtlasNoteActionHooks);
@@ -421,6 +429,11 @@ begin
     function: string
     begin
       Result := TAtlasIdeNotes.FListProject;
+    end;
+  Result.Target :=
+    function(out AFileName: string; out ALine: Integer): Boolean
+    begin
+      Result := TAtlasIdeNotes.Target(AFileName, ALine);
     end;
 end;
 
@@ -436,7 +449,7 @@ begin
     begin
       TAtlasIdeNotes.DeleteNote(ANoteId);
     end);
-  Result.Menu := TAtlasIdeNoteActions.Menu;
+  Result.Menu := ListMenu;
 end;
 
 class procedure TAtlasIdeNotes.RefreshList(const ASelectId: string);
@@ -474,6 +487,7 @@ begin
   end;
   TAtlasIdeNoteReminders.Start(ABase, ReminderHooks);
   TAtlasIdeNoteActions.Start(ABase, AIde, ActionHooks);
+  TAtlasIdeNoteHandoff.Start(ABase, AIde, ActionHooks);
 end;
 
 class procedure TAtlasIdeNotes.Release;
@@ -485,6 +499,7 @@ begin
   end;
   TAtlasIdeNoteReminders.Release;
   TAtlasIdeNoteActions.Release;
+  TAtlasIdeNoteHandoff.Release;
   FBase := Default(TAtlasMarksBase);
   FIde := nil;
   FResults := nil;

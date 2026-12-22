@@ -24,6 +24,9 @@ type
     procedure ReadsValuesOfSettings;
     [Test]
     procedure WritesThroughToSettings;
+    /// <summary>„Notiz nach dem Weitergeben behalten“ (#3336): Vorgabe aus, Schreiben und Lesen.</summary>
+    [Test]
+    procedure NoteAfterHandoffIsStored;
     [Test]
     procedure ResetRestoresDefault;
     [Test]
@@ -97,6 +100,20 @@ begin
   Assert.IsFalse(mSettings.IssuesBoardOnlyMine);
   Assert.AreEqual(12, mSettings.IssuesBlameMaxRevisions);
   Assert.AreEqual('github', mSettings.IssuesTracker);
+end;
+
+procedure TSettingsStoreValuesTests.NoteAfterHandoffIsStored;
+var
+  mSettings: TAtlasPluginSettings;
+  mStore: IAtlasMemorySettingsStore;
+  mValues: IAtlasSettingsValues;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  mValues := ValuesOf(FCatalog, mSettings, mStore);
+  Assert.IsFalse(mValues.ReadBoolean('notes.keepAfterHandoff'), 'Vorgabe: Notiz löschen');
+  mValues.WriteBoolean('notes.keepAfterHandoff', True);
+  mSettings.Load(mStore);
+  Assert.IsTrue(mSettings.NotesKeepAfterHandoff);
 end;
 
 procedure TSettingsStoreValuesTests.ResetRestoresDefault;

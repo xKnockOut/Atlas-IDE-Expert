@@ -20,7 +20,7 @@ type
     TodoListNoMatch, SettingsBookmarkGroupsAutoDone, SettingsPlaceStack, PlaceStackListCommand,
     SettingsNoteReminders, SettingsHoverPreview, SettingsTours, TourRecordCommand, TourAddStepCommand,
     TourPlayCommand, TourDeleteCommand, ActivityBookmarks, ModuleName, NoteConfirmCommand, NotePinCommand,
-    NoteMoveCommand);
+    NoteMoveCommand, NoteTodoCommand, NoteIssueCommand, NoteCommentCommand, SettingsNotesKeepAfterHandoff);
 
   TAtlasBookmarksShellTexts = class
   public
@@ -80,7 +80,11 @@ const
      'Lesezeichen',
      'Notiz: geänderte Zeile bestätigen',
      'Verwaiste Notiz an Cursorzeile heften…',
-     'Verwaiste Notiz umziehen…'),
+     'Verwaiste Notiz umziehen…',
+     'Notiz: Als TODO einfügen',
+     'Notiz: Issue anlegen …',
+     'Notiz: Als Kommentar an Issue …',
+     'Notiz nach dem Weitergeben behalten (als TODO, Issue oder Kommentar)'),
     ('Notes and bookmarks',
      'Note on this line…',
      'Delete note on this line',
@@ -123,7 +127,11 @@ const
      'Bookmarks',
      'Note: confirm changed line',
      'Pin orphaned note to cursor line…',
-     'Move orphaned note…'));
+     'Move orphaned note…',
+     'Note: insert as TODO',
+     'Note: create issue …',
+     'Note: add as comment to issue …',
+     'Keep note after handing it over (as TODO, issue or comment)'));
 
 { TAtlasBookmarksShellTexts }
 

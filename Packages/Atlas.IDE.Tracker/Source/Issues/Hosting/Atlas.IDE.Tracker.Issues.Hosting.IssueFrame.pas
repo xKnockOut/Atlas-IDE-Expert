@@ -177,8 +177,6 @@ type
     procedure SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
     /// <inheritdoc/>
     procedure SetRules(const ARules: IAtlasIssueViewRules);
-    /// <summary>Regeln der Ansicht.</summary>
-    function Rules: IAtlasIssueViewRules;
     /// <summary>Editorschrift für Code (Vorgabe Consolas); übernimmt eine Kopie.</summary>
     procedure SetMonoFont(AValue: TFont);
     /// <summary>Text der Statuszeile; '' wenn sie verborgen ist.</summary>
@@ -196,6 +194,8 @@ type
     function SetImage(const AUrl: string; const AData: TBytes): Boolean;
     /// <inheritdoc/>
     procedure BindComment(const AAssist: IAtlasCommentAssist);
+    /// <inheritdoc/>
+    procedure AddCommentDraft(const ADraft: string);
     /// <inheritdoc/>
     function DevelopmentView: IAtlasIssueDevelopmentView;
     /// <inheritdoc/>
@@ -604,6 +604,11 @@ begin
   FChrome.Parts.Scroll.VertScrollBar.Position := mPosition;
 end;
 
+procedure TAtlasIssueFrame.AddCommentDraft(const ADraft: string);
+begin
+  FChrome.AddCommentDraft(ADraft);
+end;
+
 procedure TAtlasIssueFrame.CommentDone(const AError: string);
 begin
   SetFlag(TAtlasIssueFlag.CommentSending, False);
@@ -654,11 +659,6 @@ begin
   begin
     FChrome.Parts.Comment.Rules := nil;
   end;
-end;
-
-function TAtlasIssueFrame.Rules: IAtlasIssueViewRules;
-begin
-  Result := FSections.Rules;
 end;
 
 procedure TAtlasIssueFrame.SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
