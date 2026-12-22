@@ -53,8 +53,8 @@ implementation
 uses
   System.IOUtils,
   System.Generics.Collections,
-  Atlas.Tests.TempFolder,
-  Atlas.Plugin.LocalHistory.Packing;
+  Atlas.Text.Hashes,
+  Atlas.Tests.TempFolder;
 
 { TAtlasLocalHistoryContentsTests }
 
@@ -75,7 +75,7 @@ var
   mBytes: TBytes;
 begin
   mBytes := TEncoding.UTF8.GetBytes(AText);
-  Result := TAtlasLocalHistoryPacking.HashOf(mBytes);
+  Result := TTextHashes.Sha256(mBytes);
   FContents.Put(Result, mBytes);
 end;
 
@@ -99,7 +99,7 @@ procedure TAtlasLocalHistoryContentsTests.StoredContentComesBack;
 begin
   Assert.AreEqual('procedure Grüße;', Get(Put('procedure Grüße;')));
   Assert.AreEqual('', Get(Put('')), 'leere Datei');
-  Assert.AreEqual('?', Get(TAtlasLocalHistoryPacking.HashOf(TEncoding.UTF8.GetBytes('nie abgelegt'))));
+  Assert.AreEqual('?', Get(TTextHashes.Sha256(TEncoding.UTF8.GetBytes('nie abgelegt'))));
 end;
 
 procedure TAtlasLocalHistoryContentsTests.SizeIsThatOfTheFile;
@@ -108,10 +108,10 @@ var
   mSize: Int64;
 begin
   mBytes := TEncoding.UTF8.GetBytes(StringOfChar('x', 5000));
-  mSize := FContents.Put(TAtlasLocalHistoryPacking.HashOf(mBytes), mBytes);
+  mSize := FContents.Put(TTextHashes.Sha256(mBytes), mBytes);
   Assert.IsTrue(mSize = TFile.GetSize(Files[0]));
   Assert.IsTrue(mSize < 500, 'gepackt');
-  Assert.IsTrue(mSize = FContents.Put(TAtlasLocalHistoryPacking.HashOf(mBytes), mBytes), 'zweites Mal');
+  Assert.IsTrue(mSize = FContents.Put(TTextHashes.Sha256(mBytes), mBytes), 'zweites Mal');
 end;
 
 procedure TAtlasLocalHistoryContentsTests.SameContentIsStoredOnce;
@@ -147,7 +147,7 @@ var
 begin
   mFirst := Put('eins');
   mSecond := Put('zwei');
-  FContents.Remove(TArray<string>.Create(mFirst, TAtlasLocalHistoryPacking.HashOf(nil)));
+  FContents.Remove(TArray<string>.Create(mFirst, TTextHashes.Sha256(nil)));
   Assert.AreEqual('?', Get(mFirst));
   Assert.AreEqual('zwei', Get(mSecond));
 end;

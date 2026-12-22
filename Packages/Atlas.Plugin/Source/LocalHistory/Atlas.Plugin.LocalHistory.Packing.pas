@@ -1,4 +1,4 @@
-﻿/// <summary>Inhalte des lokalen Verlaufs: Hash, Packen und geprüftes Entpacken.</summary>
+﻿/// <summary>Inhalte des lokalen Verlaufs: Packen und geprüftes Entpacken.</summary>
 /// <remarks>
 /// Inhalte des lokalen Verlaufs (#4005): Der Name eines Inhalts ist sein SHA-256, die Datei ein zlib-Strom (RFC 1950).
 /// Gepackt wird mit der RTL (Delphi System.ZLib, Free Pascal ZStream), entpackt mit Atlas.Text.Inflate, das unter
@@ -12,11 +12,9 @@ uses
   System.SysUtils;
 
 type
-  /// <summary>Hash, Packen und Entpacken von Inhalten.</summary>
+  /// <summary>Packen und Entpacken von Inhalten.</summary>
   TAtlasLocalHistoryPacking = class
   public
-    /// <summary>SHA-256 von ABytes als Hexadezimalzahl in Kleinbuchstaben.</summary>
-    class function HashOf(const ABytes: TBytes): string; static;
     /// <summary>ABytes als zlib-Strom.</summary>
     class function Pack(const ABytes: TBytes): TBytes; static;
     /// <summary>Entpackt APacked; False und leer, wenn der Strom beschädigt ist oder sein Inhalt nicht den Hash AHash
@@ -28,8 +26,8 @@ implementation
 
 uses
   System.Classes,
-  System.Hash,
   System.ZLib,
+  Atlas.Text.Hashes,
   Atlas.Text.Inflate;
 
 const
@@ -49,18 +47,6 @@ begin
 end;
 
 { TAtlasLocalHistoryPacking }
-
-class function TAtlasLocalHistoryPacking.HashOf(const ABytes: TBytes): string;
-var
-  mHash: THashSHA2;
-begin
-  mHash := THashSHA2.Create(THashSHA2.TSHA2Version.SHA256);
-  if Length(ABytes) > 0 then
-  begin
-    mHash.Update(ABytes);
-  end;
-  Result := LowerCase(mHash.HashAsString);
-end;
 
 class function TAtlasLocalHistoryPacking.Pack(const ABytes: TBytes): TBytes;
 var
@@ -89,7 +75,8 @@ class function TAtlasLocalHistoryPacking.TryUnpack(const APacked: TBytes; const 
 begin
   ABytes := nil;
   Result := (Length(APacked) > cHeaderBytes + cTrailerBytes) and TInflate.TryRun(APacked, cHeaderBytes,
-    Length(APacked) - cHeaderBytes - cTrailerBytes, TInflate.cDefaultMaxSize, ABytes) and (HashOf(ABytes) = AHash);
+    Length(APacked) - cHeaderBytes - cTrailerBytes, TInflate.cDefaultMaxSize, ABytes) and
+    (TTextHashes.Sha256(ABytes) = AHash);
   if not Result then
   begin
     ABytes := nil;

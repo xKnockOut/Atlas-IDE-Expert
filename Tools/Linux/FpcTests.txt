@@ -889,6 +889,7 @@ Atlas.Text.PascalScan.Tests
 Atlas.Text.Updates.Tests
 Atlas.Text.Uris.Tests
 Atlas.Text.PortablePaths.Tests
+Atlas.Text.Hashes.Tests
 Atlas.Text.BuildEvents.Tests
 Atlas.Text.Lines.Tests
 

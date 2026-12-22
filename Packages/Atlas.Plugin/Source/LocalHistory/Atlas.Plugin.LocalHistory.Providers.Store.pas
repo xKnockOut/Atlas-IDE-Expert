@@ -442,13 +442,8 @@ function TAtlasLocalHistoryStore.TryReadIndex(out AIndex: TAtlasLocalHistoryInde
 var
   mText: string;
 begin
-  try
-    Result := TAtlasDataFile.TryRead(IndexFile, mText) and
-      TAtlasLocalHistoryModel.TryParse(mText, FSources.Root, AIndex);
-  except
-    // Werte außerhalb des Zahlenbereichs in einer von Hand geänderten Datei.
-    Result := False;
-  end;
+  Result := TAtlasDataFile.TryRead(IndexFile, mText) and
+    TAtlasLocalHistoryModel.TryParse(mText, FSources.Root, AIndex);
 end;
 
 function TAtlasLocalHistoryStore.Index: TAtlasLocalHistoryIndex;

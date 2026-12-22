@@ -68,6 +68,7 @@
         <DCCReference Include="Text\Atlas.Text.Anonymize.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Uris.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.PortablePaths.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.Hashes.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.BuildEvents.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.AppData.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Diff.Tests.pas"/>

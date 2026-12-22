@@ -38,7 +38,7 @@ type
     class function FileToJson(const AFile: TAtlasLocalHistoryFile; const ARoot: string): TJSONObject; static;
     /// <summary>Stand aus JSON; False, wenn Kennung, Zeit oder Art fehlen.</summary>
     class function EntryFromJson(AValue: TJSONObject; out AEntry: TAtlasLocalHistoryEntry): Boolean; static;
-    /// <summary>Version aus JSON; False ohne Zeit und ohne Inhalt.</summary>
+    /// <summary>Version aus JSON; False ohne Zeit, ohne Inhalt oder mit unsinniger Größe.</summary>
     class function VersionFromJson(AValue: TJSONObject; out AVersion: TAtlasLocalHistoryVersion): Boolean; static;
     /// <summary>Datei aus JSON; False ohne Namen oder ohne brauchbare Version.</summary>
     class function FileFromJson(AValue: TJSONObject; const ARoot: string;
@@ -155,13 +155,17 @@ begin
   end;
 end;
 
-/// <summary>Zeit zu AMilliseconds seit 1970; 0 bleibt 0.</summary>
+/// <summary>Zeit zu AMilliseconds seit 1970; 0 bleibt 0, ebenso alles außerhalb des Kalenders.</summary>
 function TimeOf(AMilliseconds: Int64): TDateTime;
 begin
   Result := 0;
   if AMilliseconds <> 0 then
   begin
     Result := cUnixDays + AMilliseconds / MSecsPerDay;
+    if (Result < 0) or (Result > MaxDateTime) then
+    begin
+      Result := 0;
+    end;
   end;
 end;
 
@@ -684,7 +688,8 @@ begin
   AVersion.Deleted := TJsonRead.Flag(AValue, 'deleted');
   AVersion.Baseline := TJsonRead.Flag(AValue, 'baseline');
   AVersion.FromBuffer := TJsonRead.Flag(AValue, 'buffer');
-  Result := (AVersion.ValidFrom > 0) and (AVersion.Deleted = (AVersion.Hash = ''));
+  Result := (AVersion.ValidFrom > 0) and (AVersion.Deleted = (AVersion.Hash = '')) and
+    InRange(AVersion.Size, 0, MaxInt) and InRange(AVersion.PackedSize, 0, MaxInt);
 end;
 
 class function TAtlasLocalHistoryModel.FileFromJson(AValue: TJSONObject; const ARoot: string;

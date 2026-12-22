@@ -33,6 +33,7 @@ uses
   Atlas.Text.Anonymize.Tests in 'Text\Atlas.Text.Anonymize.Tests.pas',
   Atlas.Text.Uris.Tests in 'Text\Atlas.Text.Uris.Tests.pas',
   Atlas.Text.PortablePaths.Tests in 'Text\Atlas.Text.PortablePaths.Tests.pas',
+  Atlas.Text.Hashes.Tests in 'Text\Atlas.Text.Hashes.Tests.pas',
   Atlas.Text.BuildEvents.Tests in 'Text\Atlas.Text.BuildEvents.Tests.pas',
   Atlas.Text.AppData.Tests in 'Text\Atlas.Text.AppData.Tests.pas',
   Atlas.Text.Diff.Tests in 'Text\Atlas.Text.Diff.Tests.pas',

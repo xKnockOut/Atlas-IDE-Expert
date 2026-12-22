@@ -24,8 +24,6 @@ type
     procedure SourceTextShrinks;
     /// <summary>Der Hash ist SHA-256, damit sich Inhalte auch mit fremden Werkzeugen prüfen lassen.</summary>
     [Test]
-    procedure HashIsSha256InLowerCase;
-    [Test]
     procedure DamagedContentIsRejected;
     [Test]
     procedure ContentOfAnotherHashIsRejected;
@@ -34,12 +32,8 @@ type
 implementation
 
 uses
+  Atlas.Text.Hashes,
   Atlas.Plugin.LocalHistory.Packing;
-
-const
-  /// <summary>SHA-256 des leeren Inhalts und von „abc“ (FIPS 180-2).</summary>
-  cHashOfNothing = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
-  cHashOfAbc = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
 
 { TAtlasLocalHistoryPackingTests }
 
@@ -48,7 +42,7 @@ var
   mBytes: TBytes;
 begin
   Assert.IsTrue(TAtlasLocalHistoryPacking.TryUnpack(TAtlasLocalHistoryPacking.Pack(ABytes),
-    TAtlasLocalHistoryPacking.HashOf(ABytes), mBytes));
+    TTextHashes.Sha256(ABytes), mBytes));
   Assert.AreEqual(Integer(Length(ABytes)), Integer(Length(mBytes)));
   Assert.IsTrue((Length(ABytes) = 0) or CompareMem(@ABytes[0], @mBytes[0], Length(ABytes)));
 end;
@@ -82,19 +76,13 @@ begin
   Assert.IsTrue(Length(TAtlasLocalHistoryPacking.Pack(mBytes)) < Length(mBytes) div 10);
 end;
 
-procedure TAtlasLocalHistoryPackingTests.HashIsSha256InLowerCase;
-begin
-  Assert.AreEqual(cHashOfNothing, TAtlasLocalHistoryPacking.HashOf(nil));
-  Assert.AreEqual(cHashOfAbc, TAtlasLocalHistoryPacking.HashOf(TEncoding.UTF8.GetBytes('abc')));
-end;
-
 procedure TAtlasLocalHistoryPackingTests.DamagedContentIsRejected;
 var
   mPacked, mBytes: TBytes;
   mHash: string;
 begin
   mBytes := TEncoding.UTF8.GetBytes('begin end.');
-  mHash := TAtlasLocalHistoryPacking.HashOf(mBytes);
+  mHash := TTextHashes.Sha256(mBytes);
   mPacked := TAtlasLocalHistoryPacking.Pack(mBytes);
   Assert.IsFalse(TAtlasLocalHistoryPacking.TryUnpack(nil, mHash, mBytes), 'leer');
   Assert.IsFalse(TAtlasLocalHistoryPacking.TryUnpack(Copy(mPacked, 0, 4), mHash, mBytes), 'nur der Kopf');
@@ -107,10 +95,11 @@ end;
 
 procedure TAtlasLocalHistoryPackingTests.ContentOfAnotherHashIsRejected;
 var
-  mBytes: TBytes;
+  mPacked, mBytes: TBytes;
 begin
-  Assert.IsFalse(TAtlasLocalHistoryPacking.TryUnpack(
-    TAtlasLocalHistoryPacking.Pack(TEncoding.UTF8.GetBytes('abd')), cHashOfAbc, mBytes));
+  mPacked := TAtlasLocalHistoryPacking.Pack(TEncoding.UTF8.GetBytes('abd'));
+  Assert.IsFalse(TAtlasLocalHistoryPacking.TryUnpack(mPacked, TTextHashes.Sha256(TEncoding.UTF8.GetBytes('abc')),
+    mBytes));
 end;
 
 initialization

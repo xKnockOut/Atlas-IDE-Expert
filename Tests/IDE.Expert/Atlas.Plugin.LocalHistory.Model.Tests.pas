@@ -72,6 +72,9 @@ type
     procedure InvalidJsonIsRejected;
     [Test]
     procedure BrokenPartsAreSkipped;
+    /// <summary>Mit ihnen liefen spätere Rechnungen über.</summary>
+    [Test]
+    procedure AbsurdNumbersAreSkipped;
     [Test]
     procedure UnorderedJsonIsSorted;
   end;
@@ -427,6 +430,26 @@ begin
   Assert.AreEqual(1, Integer(Length(mIndex.Files)));
   Assert.AreEqual(1, Integer(Length(mIndex.Files[0].Versions)));
   Assert.AreEqual('a', mIndex.Files[0].Versions[0].Hash);
+end;
+
+procedure TAtlasLocalHistoryModelTests.AbsurdNumbersAreSkipped;
+const
+  cHuge = '9223372036854775807';
+var
+  mIndex: TAtlasLocalHistoryIndex;
+begin
+  Assert.IsTrue(TAtlasLocalHistoryModel.TryParse('{"started":-' + cHuge + ',"entries":[{"id":1,"time":' + cHuge +
+    ',"kind":"own"},{"id":2,"time":-' + cHuge + ',"kind":"own"},{"id":3,"time":1000,"kind":"own","since":' + cHuge +
+    '}],"files":[{"name":"A.pas","versions":[{"from":' + cHuge + ',"hash":"a"},{"from":1000,"hash":"b","packed":' +
+    cHuge + '},{"from":1000,"hash":"c","size":-1},{"from":1000,"hash":"d","seen":' + cHuge + '}]}]}',
+    TLocalHistorySample.cRoot, mIndex));
+  Assert.IsTrue(mIndex.StartedUtc = 0);
+  Assert.AreEqual(1, Integer(Length(mIndex.Entries)));
+  Assert.AreEqual(3, mIndex.Entries[0].Id);
+  Assert.IsTrue(mIndex.Entries[0].SinceUtc = 0);
+  Assert.AreEqual(1, Integer(Length(mIndex.Files[0].Versions)));
+  Assert.AreEqual('d', mIndex.Files[0].Versions[0].Hash);
+  Assert.IsTrue(mIndex.Files[0].Versions[0].SeenUtc = 0);
 end;
 
 procedure TAtlasLocalHistoryModelTests.UnorderedJsonIsSorted;

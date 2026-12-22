@@ -20,7 +20,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Files.Contract,
   Atlas.Plugin.LocalHistory.Contract,
   Atlas.Plugin.LocalHistory.Contents,
   Atlas.Plugin.LocalHistory.Filter;
@@ -66,7 +65,7 @@ type
     /// <summary>Zeit, ab der ein neuer Zustand der Datei AFileName mit der Schreibzeit AWriteUtc gilt.</summary>
     function StartOf(const AFileName: string; const AWriteUtc: TDateTime): TDateTime;
     /// <summary>Liest den Text der Datei; False, wenn sie nicht lesbar, zu groß oder kein Text ist.</summary>
-    function TryReadText(const AFileName: string; out ABytes: TBytes): Boolean;
+    class function TryReadText(const AFileName: string; out ABytes: TBytes): Boolean; static;
     /// <summary>Legt ABytes ab und liefert eine Version damit, noch ohne Zeiten.</summary>
     function VersionOf(const AHash: string; const ABytes: TBytes): TAtlasLocalHistoryVersion;
     /// <summary>Nimmt AVersion auf.</summary>
@@ -122,10 +121,11 @@ uses
   System.Math,
   System.IOUtils,
   Atlas.Text.Files,
+  Atlas.Text.Hashes,
+  Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Files.EncodingDefault,
-  Atlas.Plugin.LocalHistory.Model,
-  Atlas.Plugin.LocalHistory.Packing;
+  Atlas.Plugin.LocalHistory.Model;
 
 const
   /// <summary>Eine Millisekunde.</summary>
@@ -212,7 +212,7 @@ begin
   Result := TAtlasLocalHistoryModel.FreeTime(FIndex, Result);
 end;
 
-function TAtlasLocalHistoryCapture.TryReadText(const AFileName: string; out ABytes: TBytes): Boolean;
+class function TAtlasLocalHistoryCapture.TryReadText(const AFileName: string; out ABytes: TBytes): Boolean;
 begin
   Result := TAtlasTextFile.TryReadAllBytes(AFileName, ABytes) and
     (Length(ABytes) <= TAtlasLocalHistoryFilter.cMaxFileBytes) and TAtlasLocalHistoryFilter.IsText(ABytes);
@@ -247,7 +247,7 @@ begin
     Exit;
   end;
   mKnown := TryKnown(AFileName, mNewest);
-  mHash := TAtlasLocalHistoryPacking.HashOf(mBytes);
+  mHash := TTextHashes.Sha256(mBytes);
   if mKnown and (mNewest.Hash = mHash) then
   begin
     // Nur neu geschrieben: Der Stempel erspart das nächste Lesen.
@@ -402,7 +402,7 @@ begin
   begin
     Exit;
   end;
-  mHash := TAtlasLocalHistoryPacking.HashOf(mBytes);
+  mHash := TTextHashes.Sha256(mBytes);
   mFile := TAtlasLocalHistoryModel.FindFile(FIndex, mName);
   if (mFile < 0) or not TAtlasLocalHistoryModel.TryVersionAt(FIndex.Files[mFile], FFoundUtc, mVersion) or
     (mVersion.Hash <> mHash) then

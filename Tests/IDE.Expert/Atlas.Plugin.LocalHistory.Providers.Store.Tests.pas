@@ -94,10 +94,10 @@ uses
   System.Classes,
   System.IOUtils,
   Atlas.Text.Files,
+  Atlas.Text.Hashes,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Localization.Language,
   Atlas.Plugin.LocalHistory.Model,
-  Atlas.Plugin.LocalHistory.Packing,
   Atlas.Tests.Benchmark,
   Atlas.Tests.LocalHistory;
 
@@ -554,7 +554,7 @@ begin
   begin
     mVersion.ValidFrom := TLocalHistorySample.At(mAt);
     mVersion.SeenUtc := mVersion.ValidFrom;
-    mVersion.Hash := TAtlasLocalHistoryPacking.HashOf(TEncoding.UTF8.GetBytes(IntToStr(mAt)));
+    mVersion.Hash := TTextHashes.Sha256(TEncoding.UTF8.GetBytes(IntToStr(mAt)));
     TAtlasLocalHistoryModel.AddVersion(mIndex, FFolder.PathOf(Format('U%d.pas', [mAt mod cFiles])), mVersion);
     TAtlasLocalHistoryModel.AddEntry(mIndex, TAtlasLocalHistoryKind.Saved, '', mVersion.ValidFrom);
   end;
