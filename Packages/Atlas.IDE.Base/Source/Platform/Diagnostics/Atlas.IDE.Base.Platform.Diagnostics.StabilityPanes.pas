@@ -31,31 +31,47 @@ uses
 type
   /// <summary>Steuerelemente des Reiters.</summary>
   TAtlasStabilityParts = record
+    /// <summary>Befehlszeile, bricht um.</summary>
     Commands: TFlowPanel;
+    /// <summary>„Bericht kopieren“.</summary>
     CopyReport: TButton;
+    /// <summary>„Verlauf leeren …“.</summary>
     ClearBook: TButton;
+    /// <summary>Zeitraum, Version und Ereignisart.</summary>
     Filter: TAtlasStabilityFilterBar;
+    /// <summary>Meldungszeile; ohne Meldung verborgen.</summary>
     Note: TAtlasNoteLabel;
+    /// <summary>Balken je Tag.</summary>
     Bars: TAtlasStabilityBars;
+    /// <summary>Überschrift der Tabelle je Version.</summary>
     VersionsTitle: TLabel;
+    /// <summary>Kennzahlen je Version.</summary>
     Versions: TAtlasKeyGrid;
+    /// <summary>Statuszeile: Zahl der Ereignisse und Versionen, Zeitraum, Größe und Zeit des Lesens.</summary>
     Status: TAtlasStatusLabel;
+    /// <summary>Tastenzeile.</summary>
     Keys: TAtlasWrapLabel;
     /// <summary>Text anstelle von Balken und Tabellen.</summary>
     Empty: TAtlasEmptyNote;
+    /// <summary>Teiler zwischen Übersicht und Ereignissen.</summary>
     Splitter: TSplitter;
+    /// <summary>Überschrift der Ereignisse mit dem gewählten Tag.</summary>
     EventsTitle: TLabel;
+    /// <summary>Ereignisse des gewählten Tages.</summary>
     Events: TAtlasKeyGrid;
   end;
 
+  /// <summary>Rollfläche mit allen Steuerelementen des Reiters.</summary>
   TAtlasStabilityPanes = class(TScrollBox)
   private
     FParts: TAtlasStabilityParts;
     FBody: TPanel;
+    /// <summary>Teil über dem Teiler: Zeilen, Balken und Tabelle je Version.</summary>
     FUpper: TPanel;
     FLower: TPanel;
     /// <summary>Zuletzt gezogene Höhe der Ereignisse (96 dpi); 0 = nie gezogen.</summary>
     FDragged: Integer;
+    /// <summary>Arrange läuft; die Höhen, die es setzt, sollen es nicht erneut auslösen.</summary>
     FArranging: Boolean;
     /// <summary>Randlose Fläche in AParent.</summary>
     function NewPanel(AParent: TWinControl): TPanel;
@@ -83,8 +99,10 @@ type
     /// Zeile trägt noch ihre alte.</summary>
     procedure OrderRows;
   protected
+    /// <summary>Verteilt die Höhe bei jeder neuen Größe.</summary>
     procedure Resize; override;
   public
+    /// <summary>Baut alle Teile auf und zeigt den Leertext, noch ohne Text.</summary>
     constructor Create(AOwner: TComponent); override;
     /// <summary>Verteilt die Höhe neu, etwa nach neuen Zeilen in der Tabelle je Version.</summary>
     procedure Arrange;

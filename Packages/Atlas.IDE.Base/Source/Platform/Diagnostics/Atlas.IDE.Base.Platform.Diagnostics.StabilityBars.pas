@@ -20,6 +20,7 @@ uses
   Atlas.Vcl.Controls.PaintSurface;
 
 type
+  /// <summary>Gezeichnete Tagesbalken; ein Klick wählt den Tag.</summary>
   TAtlasStabilityBars = class(TAtlasPaintSurface)
   private
     FColors: TAtlasColors;
@@ -37,9 +38,12 @@ type
     /// <summary>Versionen in der obersten Zeile der Höhe AHeight und Linien an ihren Grenzen.</summary>
     procedure PaintVersions(AHeight: Integer);
   protected
+    /// <summary>Zeichnet Hintergrund, gewählten Tag, Balken, Versionen und die beiden Randtage.</summary>
     procedure Paint; override;
+    /// <summary>Ein Linksklick meldet den Tag unter der Maus.</summary>
     procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
   public
+    /// <summary>Fläche ohne Tage in den hellen Farben.</summary>
     constructor Create(AOwner: TComponent); override;
     /// <summary>Farbe der Ereignisart AKind in AColors.</summary>
     class function KindColor(AKind: TStabilityKind; const AColors: TAtlasColors): TColor; static;

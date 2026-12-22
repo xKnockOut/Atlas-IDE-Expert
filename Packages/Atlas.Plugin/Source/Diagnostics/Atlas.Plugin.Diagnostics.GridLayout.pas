@@ -18,6 +18,7 @@ type
   TAtlasGridMove = (Up, Down, PageUp, PageDown, First, Last);
 {$SCOPEDENUMS OFF}
 
+  /// <summary>Rechnung der gezeichneten Tabellen: Spaltenkanten, Zeilenwahl und Bildlauf.</summary>
   TAtlasGridLayout = record
   public
     /// <summary>Linke und rechte Kante je Spalte in der Breite AWidth. AFill nimmt den Rest, mindestens AFillMin

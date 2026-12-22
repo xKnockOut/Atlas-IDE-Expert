@@ -19,9 +19,11 @@ type
   TAtlasStabilityChoice = (Period, Version, Kind);
 {$SCOPEDENUMS OFF}
 
+  /// <summary>Fließzeile mit den drei Auswahllisten.</summary>
   TAtlasStabilityFilterBar = class(TFlowPanel)
   private
     FBoxes: array[TAtlasStabilityChoice] of TComboBox;
+    /// <summary>Gewählter Index je Liste; gilt auch, solange die Listen noch leer sind.</summary>
     FPicked: array[TAtlasStabilityChoice] of Integer;
     FVersions: TArray<string>;
     FOnChange: TNotifyEvent;
@@ -31,10 +33,13 @@ type
     procedure Fill;
     /// <summary>Der Benutzer hat gewählt: merken und melden.</summary>
     procedure BoxChange(Sender: TObject);
+    /// <summary>Auswahlliste AChoice (Boxes).</summary>
     function GetBox(AChoice: TAtlasStabilityChoice): TComboBox;
   protected
+    /// <summary>Füllt die Listen, sobald es ein Fenster gibt.</summary>
     procedure CreateWnd; override;
   public
+    /// <summary>Drei leere Listen mit der Vorgabe: 30 Tage, alle Versionen, alle Arten.</summary>
     constructor Create(AOwner: TComponent); override;
     /// <summary>Bietet AVersions an (neueste zuerst) und wählt ASelected; '' oder unbekannt = alle.</summary>
     procedure SetVersions(const AVersions: TArray<string>; const ASelected: string);

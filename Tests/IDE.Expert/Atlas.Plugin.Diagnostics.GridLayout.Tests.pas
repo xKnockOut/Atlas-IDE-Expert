@@ -1,7 +1,6 @@
-﻿unit Atlas.Plugin.Diagnostics.GridLayout.Tests;
-
-// Tests für Atlas.Plugin.Diagnostics.GridLayout: Spaltenkanten mit beliebiger Restspalte, Zeilenwahl mit der Tastatur
-// und Bildlauf zur gewählten Zeile (#4016).
+﻿/// <summary>Tests für Atlas.Plugin.Diagnostics.GridLayout: Spaltenkanten mit beliebiger Restspalte, Zeilenwahl mit der
+/// Tastatur und Bildlauf zur gewählten Zeile (#4016).</summary>
+unit Atlas.Plugin.Diagnostics.GridLayout.Tests;
 
 interface
 

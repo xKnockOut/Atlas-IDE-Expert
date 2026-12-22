@@ -1,7 +1,6 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.StabilityBars.Tests;
-
-// Tagesbalken des Reiters „Stabilität“ (#4016): Farbe je Ereignisart, ein Klick wählt den Tag, Zeichnen mit und
-// ohne Tage.
+﻿/// <summary>Tagesbalken des Reiters „Stabilität“ (#4016): Farbe je Ereignisart, ein Klick wählt den Tag, Zeichnen mit
+/// und ohne Tage.</summary>
+unit Atlas.IDE.Base.Platform.Diagnostics.StabilityBars.Tests;
 
 interface
 

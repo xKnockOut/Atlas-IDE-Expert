@@ -15,6 +15,7 @@ uses
 type
   /// <summary>Gelesener Stand des Buchs für den Reiter.</summary>
   TAtlasStabilityContent = record
+    /// <summary>Ereignisse und Zahl der beschädigten Zeilen.</summary>
     Read: TStabilityRead;
     /// <summary>Größe der Datei.</summary>
     SizeBytes: Int64;
@@ -26,6 +27,7 @@ type
     UtcOffset: TDateTime;
   end;
 
+  /// <summary>Texte und Auswertung für den Reiter „Stabilität“.</summary>
   TAtlasStabilityView = class
   public const
     /// <summary>Zeiträume der Filterzeile in Tagen.</summary>

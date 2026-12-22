@@ -1,7 +1,6 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.StabilityPage.Tests;
-
-// Reiter „Stabilität“ (#4016): Zustände lädt, leer, gefüllt und Fehler, Wahl des Tages, Filter, Kopieren, Leeren mit
-// Rückfrage, Hänger zeigen, Neulesen beim Wechsel auf den Reiter. Alles ohne Fenster.
+﻿/// <summary>Reiter „Stabilität“ (#4016): Zustände lädt, leer, gefüllt und Fehler, Wahl des Tages, Filter, Kopieren,
+/// Leeren mit Rückfrage, Hänger zeigen, Neulesen beim Wechsel auf den Reiter. Alles ohne Fenster.</summary>
+unit Atlas.IDE.Base.Platform.Diagnostics.StabilityPage.Tests;
 
 interface
 

@@ -1,7 +1,6 @@
-﻿unit Atlas.Plugin.Diagnostics.StabilityLayout.Tests;
-
-// Tests für Atlas.Plugin.Diagnostics.StabilityLayout (#4016): Höhen des Reiters „Stabilität“ bei viel und wenig Platz
-// und die Lage der Tagesbalken.
+﻿/// <summary>Tests für Atlas.Plugin.Diagnostics.StabilityLayout (#4016): Höhen des Reiters „Stabilität“ bei viel und
+/// wenig Platz und die Lage der Tagesbalken.</summary>
+unit Atlas.Plugin.Diagnostics.StabilityLayout.Tests;
 
 interface
 

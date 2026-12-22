@@ -1,7 +1,6 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.StabilityRows.Tests;
-
-// Zeilen des Reiters „Stabilität“ (#4016): Zahlen und Markierungen je Version, Angaben je Ereignis, gleich viele
-// Zellen wie Spalten.
+﻿/// <summary>Zeilen des Reiters „Stabilität“ (#4016): Zahlen und Markierungen je Version, Angaben je Ereignis, gleich
+/// viele Zellen wie Spalten.</summary>
+unit Atlas.IDE.Base.Platform.Diagnostics.StabilityRows.Tests;
 
 interface
 

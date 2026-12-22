@@ -26,8 +26,10 @@ type
     Recording: TFunc<Boolean>;
   end;
 
+  /// <summary>Anbindung des Reiters „Stabilität“; besteht so lange wie der Diagnosemodus.</summary>
   TAtlasStabilityTab = class
   private class var
+    /// <summary>Bestehende Anbindung; eine späte Antwort des Schreibers fragt sie, ob es noch ein Ziel gibt.</summary>
     FInstance: TAtlasStabilityTab;
   private
     FAccess: TAtlasStabilityAccess;
@@ -43,6 +45,7 @@ type
   public
     /// <summary>Reiter mit dem Buch hinter AAccess; AFrame liefert den Rahmen des Fensters oder nil.</summary>
     constructor Create(const AAccess: TAtlasStabilityAccess; const AFrame: TFunc<TAtlasDiagnosticsFrame>);
+    /// <summary>Nimmt der Seite ihre Rückrufe, denn das Fenster kann länger bestehen.</summary>
     destructor Destroy; override;
     /// <summary>Verbindet die Seite eines neuen Rahmens.</summary>
     procedure Wire(AFrame: TAtlasDiagnosticsFrame);

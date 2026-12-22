@@ -30,21 +30,26 @@ type
 
   /// <summary>Höhen der Teile, die der Platz bestimmt; die Tabelle je Version nimmt, was oben übrig bleibt.</summary>
   TAtlasStabilityHeights = record
+    /// <summary>Tagesbalken.</summary>
     Bars: Integer;
     /// <summary>Teil unter dem Teiler.</summary>
     Events: Integer;
   end;
 
+  /// <summary>Höhenrechnung des Reiters.</summary>
   TAtlasStabilityLayout = record
   public const
-    /// <summary>Kleinste Größe des Reiters; darunter rollt er.</summary>
+    /// <summary>Kleinste Breite des Reiters; darunter rollt er.</summary>
     cMinWidth = 300;
+    /// <summary>Kleinste Höhe, siehe cMinWidth.</summary>
     cMinHeight = 380;
-    /// <summary>Höhe der Tagesbalken und ihre Mindesthöhe.</summary>
+    /// <summary>Höhe der Tagesbalken bei genug Platz.</summary>
     cBars = 110;
+    /// <summary>Mindesthöhe der Tagesbalken.</summary>
     cMinBars = 70;
-    /// <summary>Mindesthöhen der Ereignisse und der Tabelle je Version.</summary>
+    /// <summary>Mindesthöhe der Ereignisse samt Überschrift.</summary>
     cMinEvents = 60;
+    /// <summary>Mindesthöhe der Tabelle je Version.</summary>
     cMinVersions = 60;
     /// <summary>So hoch wird die Tabelle je Version höchstens, solange niemand am Teiler zieht.</summary>
     cMaxVersions = 160;
@@ -60,11 +65,15 @@ type
 
   /// <summary>Ein Stück eines Tagesbalkens: Zahl der Ereignisse einer Art.</summary>
   TAtlasStabilitySegment = record
+    /// <summary>Ereignisart; bestimmt die Farbe.</summary>
     Kind: TStabilityKind;
+    /// <summary>Obere Kante.</summary>
     Top: Integer;
+    /// <summary>Untere Kante.</summary>
     Bottom: Integer;
   end;
 
+  /// <summary>Lage der Tagesbalken in ihrer Fläche.</summary>
   TAtlasStabilityBarMath = record
   public
     /// <summary>Linke und rechte Kante der Spalte AIndex von ACount in der Breite AWidth; ohne Lücken.</summary>

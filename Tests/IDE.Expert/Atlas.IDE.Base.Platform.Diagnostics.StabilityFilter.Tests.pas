@@ -1,7 +1,6 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.StabilityFilter.Tests;
-
-// Filterzeile des Reiters „Stabilität“ (#4016): Vorgabe ohne Fenster, Auswahl mit Fenster, neue Versionen behalten
-// die gewählte.
+﻿/// <summary>Filterzeile des Reiters „Stabilität“ (#4016): Vorgabe ohne Fenster, Auswahl mit Fenster, neue Versionen
+/// behalten die gewählte.</summary>
+unit Atlas.IDE.Base.Platform.Diagnostics.StabilityFilter.Tests;
 
 interface
 

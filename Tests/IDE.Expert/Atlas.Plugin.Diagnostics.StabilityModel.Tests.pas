@@ -1,7 +1,6 @@
-﻿unit Atlas.Plugin.Diagnostics.StabilityModel.Tests;
-
-// Tests für Atlas.Plugin.Diagnostics.StabilityModel (#4016): Zustand, Filter, gewählter Tag und Bericht des Reiters
-// „Stabilität“.
+﻿/// <summary>Tests für Atlas.Plugin.Diagnostics.StabilityModel (#4016): Zustand, Filter, gewählter Tag und Bericht des
+/// Reiters „Stabilität“.</summary>
+unit Atlas.Plugin.Diagnostics.StabilityModel.Tests;
 
 interface
 

@@ -18,6 +18,7 @@ uses
   Atlas.IDE.Base.Platform.Diagnostics.Grid;
 
 type
+  /// <summary>Diagnose-Tabelle, die den Fokus nimmt und auf Tasten hört.</summary>
   TAtlasKeyGrid = class(TAtlasDiagnosticGrid)
   private
     FOnEnterKey: TNotifyEvent;
@@ -29,14 +30,18 @@ type
     /// <summary>Pfeiltasten gehören der Tabelle, nicht dem Wechsel zum nächsten Steuerelement.</summary>
     procedure WMGetDlgCode(var Message: TWMGetDlgCode); message WM_GETDLGCODE;
   protected
+    /// <summary>Pfeiltasten, Bild auf und ab, Pos1 und Ende bewegen die Wahl; Enter und Strg+C melden sich.</summary>
     procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    /// <summary>Wählt ohne Wahl die erste Zeile und zeigt den Fokusrahmen.</summary>
     procedure DoEnter; override;
+    /// <summary>Nimmt den Fokusrahmen weg.</summary>
     procedure DoExit; override;
     /// <summary>Wie geerbt, dazu mit Fokus ein Rahmen um die gewählte Zeile.</summary>
     procedure PaintRow(ACanvas: TCanvas; const ARow: TAtlasGridRow; ATop: Integer; ASelected: Boolean); override;
     /// <summary>Wie geerbt; nimmt vorher den Fokus.</summary>
     procedure BoxMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
   public
+    /// <summary>Leere Tabelle in der Tabulatorfolge.</summary>
     constructor Create(AOwner: TComponent); override;
     /// <summary>Enter auf der gewählten Zeile.</summary>
     property OnEnterKey: TNotifyEvent read FOnEnterKey write FOnEnterKey;

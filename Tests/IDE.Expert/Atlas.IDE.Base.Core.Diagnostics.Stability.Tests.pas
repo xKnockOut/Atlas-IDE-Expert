@@ -1,7 +1,7 @@
-﻿unit Atlas.IDE.Base.Core.Diagnostics.Stability.Tests;
-
-// Tests für Atlas.IDE.Base.Core.Diagnostics.Stability (#4016): Ereignisse aller fünf Quellen landen im Buch, ohne
-// Unit- und Projektnamen; abgeschaltet entsteht nichts; Aufräumen beim Start; Schreibfehler stören nicht.
+﻿/// <summary>Tests für Atlas.IDE.Base.Core.Diagnostics.Stability (#4016): Ereignisse aller fünf Quellen landen im Buch,
+/// ohne Unit- und Projektnamen; abgeschaltet entsteht nichts; Aufräumen beim Start; Schreibfehler stören
+/// nicht.</summary>
+unit Atlas.IDE.Base.Core.Diagnostics.Stability.Tests;
 
 interface
 

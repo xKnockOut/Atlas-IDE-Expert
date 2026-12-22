@@ -1,7 +1,6 @@
-﻿unit Atlas.IDE.Base.Core.Diagnostics.StabilityTab.Tests;
-
-// Anbindung des Reiters „Stabilität“ (#4016): Lesen und Leeren über die Zugänge der Shell, Hänger im Reiter „Hänger“
-// zeigen, Rückrufe nach dem Ende des Diagnosemodus.
+﻿/// <summary>Anbindung des Reiters „Stabilität“ (#4016): Lesen und Leeren über die Zugänge der Shell, Hänger im Reiter
+/// „Hänger“ zeigen, Rückrufe nach dem Ende des Diagnosemodus.</summary>
+unit Atlas.IDE.Base.Core.Diagnostics.StabilityTab.Tests;
 
 interface
 

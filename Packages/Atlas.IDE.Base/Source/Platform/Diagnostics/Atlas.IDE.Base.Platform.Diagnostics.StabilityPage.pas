@@ -34,6 +34,7 @@ type
     ShowHang: TProc<TStabilityEvent>;
   end;
 
+  /// <summary>Seite des Reiters „Stabilität“.</summary>
   TAtlasStabilityPage = class(TPanel)
   private
     FModel: TAtlasStabilityModel;
@@ -41,7 +42,9 @@ type
     FActions: TAtlasStabilityActions;
     FConfirm: TFunc<string, Boolean>;
     FRecording: Boolean;
+    /// <summary>Reiter gewählt (SetActive).</summary>
     FActive: Boolean;
+    /// <summary>Meldung zur letzten Aktion (ShowNotice).</summary>
     FNotice: string;
     /// <summary>Verbindet die Steuerelemente mit den Methoden unten.</summary>
     procedure Wire;
@@ -70,7 +73,9 @@ type
     /// <summary>Zeigt Balken und Ereignisse zum gewählten Tag.</summary>
     procedure ShowDay;
   public
+    /// <summary>Seite im Zustand „lädt“, bis der erste Stand kommt.</summary>
     constructor Create(AOwner: TComponent); override;
+    /// <summary>Gibt zuerst die Steuerelemente frei, denn sie rufen bis zuletzt in die Seite.</summary>
     destructor Destroy; override;
     /// <summary>Gelesener Stand des Buchs.</summary>
     procedure SetContent(const AContent: TAtlasStabilityContent);

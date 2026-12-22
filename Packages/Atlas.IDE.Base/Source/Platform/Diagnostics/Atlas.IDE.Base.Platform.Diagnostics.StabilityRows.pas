@@ -12,10 +12,12 @@ uses
   Atlas.IDE.Base.Platform.Diagnostics.Grid;
 
 type
+  /// <summary>Spalten und Zeilen der beiden Tabellen des Reiters.</summary>
   TAtlasStabilityGridRows = record
   public const
-    /// <summary>Spalten der Tabelle je Version, die markiert werden.</summary>
+    /// <summary>Spalte der Abstürze in der Tabelle je Version; sie und die der Hänger werden markiert.</summary>
     cCrashColumn = 2;
+    /// <summary>Spalte der Hänger, siehe cCrashColumn.</summary>
     cHangColumn = 3;
     /// <summary>Restspalte der Ereignisse: Funktion, Ursache.</summary>
     cCauseColumn = 2;

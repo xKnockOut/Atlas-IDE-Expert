@@ -1,7 +1,6 @@
-﻿unit Atlas.Plugin.Diagnostics.StabilityView.Tests;
-
-// Tests für Atlas.Plugin.Diagnostics.StabilityView (#4016): Texte je Ereignisart, Statuszeile, Meldungen, Auswahl der
-// Versionen und das Wiederfinden eines Hängers im Reiter „Hänger“.
+﻿/// <summary>Tests für Atlas.Plugin.Diagnostics.StabilityView (#4016): Texte je Ereignisart, Statuszeile, Meldungen,
+/// Auswahl der Versionen und das Wiederfinden eines Hängers im Reiter „Hänger“.</summary>
+unit Atlas.Plugin.Diagnostics.StabilityView.Tests;
 
 interface
 

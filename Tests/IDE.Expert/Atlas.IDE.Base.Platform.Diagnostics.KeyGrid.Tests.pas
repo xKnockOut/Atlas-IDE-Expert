@@ -1,7 +1,6 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.KeyGrid.Tests;
-
-// Gezeichnete Tabelle mit Tasten (#4016): Pfeiltasten bewegen die Wahl, Enter und Strg+C melden sich nur mit
-// gewählter Zeile.
+﻿/// <summary>Gezeichnete Tabelle mit Tasten (#4016): Pfeiltasten bewegen die Wahl, Enter und Strg+C melden sich nur mit
+/// gewählter Zeile.</summary>
+unit Atlas.IDE.Base.Platform.Diagnostics.KeyGrid.Tests;
 
 interface
 

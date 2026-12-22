@@ -1,8 +1,7 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.StabilityPanes.Tests;
-
-// Aufbau des Reiters „Stabilität“ (#4016): Reihenfolge der Zeilen, auch wenn die Meldungszeile kommt und geht,
-// Leertext statt Balken und Tabellen, Höhen bei knappem und reichlichem Platz, gezogene Höhe, Rollen unter der
-// Mindestgröße.
+﻿/// <summary>Aufbau des Reiters „Stabilität“ (#4016): Reihenfolge der Zeilen, auch wenn die Meldungszeile kommt und
+/// geht, Leertext statt Balken und Tabellen, Höhen bei knappem und reichlichem Platz, gezogene Höhe, Rollen unter der
+/// Mindestgröße.</summary>
+unit Atlas.IDE.Base.Platform.Diagnostics.StabilityPanes.Tests;
 
 interface
 

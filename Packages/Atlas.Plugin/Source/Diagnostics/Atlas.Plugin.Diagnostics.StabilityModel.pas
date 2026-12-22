@@ -24,9 +24,11 @@ type
   TAtlasStabilityNote = record
     /// <summary>'' = keine Meldung.</summary>
     Text: string;
+    /// <summary>Gewicht der Meldung; bestimmt die Farbe.</summary>
     Kind: TAtlasSignalKind;
   end;
 
+  /// <summary>Stand des Reiters ohne Steuerelemente.</summary>
   TAtlasStabilityModel = class
   private
     FContent: TAtlasStabilityContent;
@@ -45,6 +47,7 @@ type
     /// <summary>Letzter Tag mit Ereignissen, ohne einen der letzte.</summary>
     function LastBusyDay: Integer;
   public
+    /// <summary>Leerer Stand im Zustand Loading mit dem Filter der Vorgabe.</summary>
     constructor Create;
     /// <summary>Neuer Stand; der Filter bleibt, außer die gewählte Version kommt nicht mehr vor.</summary>
     procedure Load(const AContent: TAtlasStabilityContent);
@@ -66,9 +69,11 @@ type
     /// <summary>Meldungszeile: der Hinweis ANotice zur letzten Aktion, sonst was beim Lesen nicht ging, sonst dass die
     /// Aufzeichnung aus ist (not ARecording).</summary>
     function Note(const ANotice: string; ARecording: Boolean): TAtlasStabilityNote;
+    /// <summary>Was der Reiter gerade zeigen kann.</summary>
     property State: TAtlasStabilityState read FState;
     /// <summary>Zuletzt gelesener Stand.</summary>
     property Content: TAtlasStabilityContent read FContent;
+    /// <summary>Eingestellter Filter: Zeitraum, Version und Arten.</summary>
     property Filter: TStabilityFilter read FFilter;
     /// <summary>Ereignisse, die der Filter durchlässt.</summary>
     property Shown: TArray<TStabilityEvent> read FShown;
