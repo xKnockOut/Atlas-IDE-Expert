@@ -83,6 +83,21 @@ class NewFindingsTests(unittest.TestCase):
         self.assertEqual(('Source/A B.pas', 2, 'W1', 'warning', 'Message W1'),
                          (found[0].path, found[0].line, found[0].rule, found[0].level, found[0].message))
 
+    def test_message_is_the_detail_of_the_finding(self):
+        # message.text ist der allgemeine Katalogname (für Code Scanning), properties.detail nennt den Bezeichner.
+        plain = result()
+        detailed = result()
+        detailed['properties'] = {'detail': 'Variable "A" is not used'}
+        found = ar.new_findings(sarif(plain, detailed))
+        self.assertEqual(['Message W1', 'Variable "A" is not used'], [f.message for f in found])
+        self.assertIn('Variable "A" is not used', ar.comment_body(found[1]))
+
+    def test_detail_does_not_change_the_marker_of_posted_comments(self):
+        detailed = result()
+        detailed['properties'] = {'detail': 'Variable "A" is not used'}
+        found = ar.new_findings(sarif(result(), detailed))
+        self.assertEqual(found[0].marker, found[1].marker)
+
     def test_baseline_unchanged_absent_and_suppressed_are_not_new(self):
         found = ar.new_findings(sarif(result(state='unchanged'), result(state='absent'), result(suppressed=True),
                                       result(rule='N', state='new')))

@@ -85,9 +85,12 @@ def _finding(result):
     path = urllib.parse.unquote(uri).replace('\\', '/')
     line = int(region['startLine'])
     rule = result.get('ruleId', '')
-    message = (result.get('message') or {}).get('text', '')
-    return Finding(path, line, rule, result.get('level', 'warning'), message,
-                   _marker(result, path, line, rule, message))
+    # message.text ist der Katalogname der Regel (stabil für Code Scanning), die Meldung dieses Treffers steht in
+    # properties.detail. Die Marke bleibt beim Katalognamen, sonst kämen schon gesetzte Kommentare noch einmal.
+    title = (result.get('message') or {}).get('text', '')
+    detail = (result.get('properties') or {}).get('detail') or title
+    return Finding(path, line, rule, result.get('level', 'warning'), detail,
+                   _marker(result, path, line, rule, title))
 
 
 def new_findings(sarif):
