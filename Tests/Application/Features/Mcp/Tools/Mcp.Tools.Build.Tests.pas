@@ -1,8 +1,9 @@
 ﻿unit Mcp.Tools.Build.Tests;
 
-// get_last_build, build_project, get_profile und explain_compiler_message über den eingerichteten MCP-Server
-// (ConfigureServer) an einem kleinen Projekt (Atlas.Tests.McpProject), ohne laufende IDE: Hinweise ohne Build und
-// ohne Profil, falscher Build-Modus, Erklärung einer Meldung mit Stelle im Projekt als Text und JSON.
+// get_last_build, build_project, get_profile, explain_compiler_message und find_rule_gaps über den eingerichteten
+// MCP-Server (ConfigureServer) an einem kleinen Projekt (Atlas.Tests.McpProject), ohne laufende IDE: Hinweise ohne
+// Build und ohne Profil, falscher Build-Modus, Erklärung einer Meldung mit Stelle im Projekt als Text und JSON,
+// Regellücken der Meldungen eines Baus und aus dem Speicher.
 
 interface
 
@@ -30,12 +31,22 @@ type
     /// Stelle außerhalb des Projekts bleibt ohne Quelltext.</summary>
     [Test]
     procedure ExplainsMessageAtProjectLine;
+    /// <summary>find_rule_gaps nennt die Meldung ohne passenden Befund, nicht die gedeckte; mit store die gesammelten
+    /// Lücken als Issue-Entwurf; ohne Eingabe ein Fehler.</summary>
+    [Test]
+    procedure FindsRuleGapsOfBuildAndStore;
   end;
 
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  System.DateUtils,
+  Atlas.Common.Compiler.RuleGaps,
+  Atlas.Common.Compiler.RuleGapReport;
+
+const
+  cGappy = 'unit Gappy;'#13#10'interface'#13#10'implementation'#13#10'end.'#13#10'Rest hinter dem Ende'#13#10;
 
 { TMcpBuildToolTests }
 
@@ -75,6 +86,30 @@ begin
   Assert.Contains(mText, 'E2003');
   Assert.Contains(FProject.Text('explain_compiler_message', '{"code":"E2003","file":"../Anderswo.pas","line":1}'),
     'E2003');
+end;
+
+procedure TMcpBuildToolTests.FindsRuleGapsOfBuildAndStore;
+var
+  mText: string;
+  mStored: TRuleGap;
+begin
+  FProject.WriteFile('Gappy.pas', cGappy);
+  // W1011 deckt text-after-final-end in Zeile 5, H2077 kennt keine Regel.
+  mText := FProject.Text('find_rule_gaps', '{"messages":[{"code":"W1011","message":"Text after final ''END.''",' +
+    '"file":"Gappy.pas","line":5},{"code":"H2077","message":"Value assigned to ''X'' never used",' +
+    '"file":"Gappy.pas","line":3}]}');
+  Assert.Contains(mText, 'H2077');
+  Assert.DoesNotContain(mText, 'W1011');
+  mStored := Default(TRuleGap);
+  mStored.Code := 'E2010';
+  mStored.Text := 'Incompatible types';
+  mStored.FileName := FProject.PathOf('Gappy.pas');
+  mStored.Line := 2;
+  mStored.Date := TTimeZone.Local.ToUniversalTime(Now);
+  FProject.WriteFile('luecken.json', TRuleGapReport.Json([mStored]));
+  mText := FProject.Text('find_rule_gaps', '{"store":"luecken.json","format":"markdown"}');
+  Assert.Contains(mText, 'E2010');
+  Assert.IsNotEmpty(FProject.Error('find_rule_gaps', '{}'));
 end;
 
 initialization

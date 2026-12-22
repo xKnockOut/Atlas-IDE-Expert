@@ -1,8 +1,8 @@
 ﻿/// <summary>MCP-Werkzeuge für Builds in der IDE und das Profil.</summary>
 /// <remarks>
 /// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeuge für Builds in der IDE (get_last_build, build_project),
-/// das Profil aus „Mit Profil ausführen“ (get_profile, #2057) und die Erklärung von Compilermeldungen an ihrer
-/// Stelle (explain_compiler_message, #2621).</remarks>
+/// das Profil aus „Mit Profil ausführen“ (get_profile, #2057), die Erklärung von Compilermeldungen an ihrer
+/// Stelle (explain_compiler_message, #2621) und die Regellücken eines Baus (find_rule_gaps, #3933).</remarks>
 unit Mcp.Tools.Build;
 
 interface
@@ -18,11 +18,14 @@ procedure AddBuildProject(const AContext: TMcpToolContext);
 procedure AddGetProfile(const AContext: TMcpToolContext);
 /// <summary>Meldet explain_compiler_message an.</summary>
 procedure AddExplainCompilerMessage(const AContext: TMcpToolContext);
+/// <summary>Meldet find_rule_gaps an.</summary>
+procedure AddFindRuleGaps(const AContext: TMcpToolContext);
 
 implementation
 
 uses
   System.SysUtils,
+  System.DateUtils,
   // Inline-Funktionen von TJSONArray (H2443).
   System.Generics.Collections,
   System.IOUtils,
@@ -34,6 +37,9 @@ uses
   Atlas.Common.Compiler.IdeBuild,
   Atlas.Common.Index.CacheDirectory,
   Mcp.CompilerMessageTools,
+  Mcp.RuleGapTools,
+  Mcp.Contract,
+  Atlas.Common.Compiler.ExplainJson,
   Mcp.IndexTools,
   Mcp.Paths,
   Atlas.Common.Configuration.Contract,
@@ -47,7 +53,8 @@ type
   TMcpBuildText = (GetLastBuildTool, GetLastBuildProject, BuildProjectTool, BuildProjectProject, BuildProjectMode,
     BuildProjectConfiguration, BuildProjectPlatform, GetProfileTool, GetProfileTop, GetProfileUnit, GetProfileRun,
     GetProfileCompareWith, GetProfileFormat, GetProfileOwnCode, ExplainTool, ExplainCode, ExplainMessage, ExplainFile,
-    ExplainLine, ExplainColumn, ExplainMessages, ExplainDelphiVersion, ExplainFormat);
+    ExplainLine, ExplainColumn, ExplainMessages, ExplainDelphiVersion, ExplainFormat, RuleGapsTool, RuleGapsMessages,
+    RuleGapsStore, RuleGapsDelphiVersion, RuleGapsFormat, RuleGapsStoreUnreadable);
 {$SCOPEDENUMS OFF}
 
 const
@@ -119,7 +126,30 @@ const
     En: 'Several messages instead of the single fields, each with code, message, file, line, column'),
     (De: 'Delphi-Version für die DocWiki-Links, z. B. 12 oder 37.0; leer = delphiVersion aus atlas.json';
     En: 'Delphi version for the DocWiki links, e.g. 12 or 37.0; empty = delphiVersion from atlas.json'),
-    (De: 'text (Vorgabe) oder json'; En: 'text (default) or json'));
+    (De: 'text (Vorgabe) oder json'; En: 'text (default) or json'),
+    (De: 'Regellücken (#3933): vergleicht die Meldungen eines Delphi-Baus (messages, z. B. aus build_project oder ' +
+    'get_last_build) mit den Befunden der Atlas-Prüfregeln an derselben Stelle und nennt die Meldungen ohne ' +
+    'passenden Befund, je Code gruppiert. Zuordnung über Datei, Zeile (±2, auch die seit dem Build verschobene) ' +
+    'und Code → Regel wie bei explain_compiler_message. Nicht als Lücke zählen Folgefehler, Meldungen ohne Datei ' +
+    'oder außerhalb des Arbeitsordners und fehlende Units, Dateien oder Packages. Mit store kommen die gesammelten ' +
+    'Lücken aus der Datei von --rule-gaps-store dazu (90 Tage); geschrieben wird nichts. format markdown liefert ' +
+    'je Code einen Issue-Entwurf für eine neue Prüfregel. Lesend.';
+    En: 'Rule gaps (#3933): compares the messages of a Delphi build (messages, e.g. from build_project or ' +
+    'get_last_build) with the findings of the Atlas check rules at the same place and lists the messages ' +
+    'without a matching finding, grouped by code. Matched by file, line (±2, also the line shifted since the ' +
+    'build) and code → rule as in explain_compiler_message. Not counted as gaps: follow-up errors, messages ' +
+    'without a file or outside the working folder and missing units, files or packages. With store the gaps ' +
+    'collected in the file of --rule-gaps-store are added (90 days); nothing is written. format markdown gives ' +
+    'an issue draft for a new check rule per code. Read-only.'),
+    (De: 'Meldungen des Baus, je mit code, message, file (relativ zum Projekt oder absolut), line, column';
+    En: 'Messages of the build, each with code, message, file (relative to the project or absolute), line, column'),
+    (De: 'Speicher der Regellücken (Datei von --rule-gaps-store), relativ zum Projekt oder absolut';
+    En: 'Store of the rule gaps (file of --rule-gaps-store), relative to the project or absolute'),
+    (De: 'Delphi-Version des Baus für die neuen Lücken, z. B. 12; leer = delphiVersion aus atlas.json';
+    En: 'Delphi version of the build for the new gaps, e.g. 12; empty = delphiVersion from atlas.json'),
+    (De: 'text (Vorgabe), json (Format des Speichers) oder markdown (Issue-Entwurf je Code)';
+    En: 'text (default), json (format of the store) or markdown (issue draft per code)'),
+    (De: 'Der Speicher %s lässt sich nicht lesen'; En: 'The store %s cannot be read'));
 
 function ToolGetLastBuild(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 var
@@ -309,6 +339,62 @@ begin
       cTexts[TMcpBuildText.ExplainDelphiVersion].Text,
       cTexts[TMcpBuildText.ExplainFormat].Text]),
     ContextTool(AContext, ToolExplainCompilerMessage));
+end;
+
+/// <summary>Inhalt des Speichers aus dem Argument store; '' ohne Argument. EMcpToolError außerhalb der erlaubten
+/// Ordner oder wenn er sich nicht lesen lässt.</summary>
+function RuleGapStoreText(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
+var
+  mFileName: string;
+begin
+  Result := '';
+  mFileName := TMcpArgs.OptionalString(AArguments, 'store');
+  if mFileName = '' then
+  begin
+    Exit;
+  end;
+  mFileName := AContext.Guard.Resolve(mFileName);
+  if not ReadSourceText(mFileName, Result) then
+  begin
+    raise EMcpToolError.Create(cTexts[TMcpBuildText.RuleGapsStoreUnreadable].Fmt([mFileName]));
+  end;
+end;
+
+function ToolFindRuleGaps(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
+var
+  mRequest: TMcpRuleGapRequest;
+begin
+  mRequest := Default(TMcpRuleGapRequest);
+  mRequest.Messages := TCompilerExplainJson.MessagesOf(AArguments);
+  mRequest.StoreText := RuleGapStoreText(AContext, AArguments);
+  mRequest.Scope := TMcpRuleScope.Checking(AContext.Adapters.TextChecks, AContext.Workspace.Settings, AContext.Root);
+  mRequest.ReadText := WorkspaceReader(AContext.Root);
+  mRequest.Rules := TMcpCompilerMessageTools.RulesPort(AContext.Adapters.RuleDocs);
+  mRequest.DelphiVersion := TMcpArgs.OptionalString(AArguments, 'delphiVersion');
+  if mRequest.DelphiVersion = '' then
+  begin
+    mRequest.DelphiVersion := AContext.Workspace.Settings.DelphiVersion;
+  end;
+  mRequest.Format := TMcpArgs.OptionalString(AArguments, 'format');
+  mRequest.Now := TTimeZone.Local.ToUniversalTime(Now);
+  Result := TMcpRuleGapTools.Answer(mRequest);
+end;
+
+procedure AddFindRuleGaps(const AContext: TMcpToolContext);
+begin
+  AContext.Server.AddTool('find_rule_gaps', cTexts[TMcpBuildText.RuleGapsTool].Text,
+    SchemaWith('{"type":"object","properties":{' +
+      '"messages":{"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},' +
+      '"message":{"type":"string"},"file":{"type":"string"},"line":{"type":"integer"},' +
+      '"column":{"type":"integer"}}},"description":%s},' +
+      '"store":{"type":"string","description":%s},' +
+      '"delphiVersion":{"type":"string","description":%s},' +
+      '"format":{"type":"string","enum":["text","json","markdown"],"description":%s}}}',
+      [cTexts[TMcpBuildText.RuleGapsMessages].Text,
+      cTexts[TMcpBuildText.RuleGapsStore].Text,
+      cTexts[TMcpBuildText.RuleGapsDelphiVersion].Text,
+      cTexts[TMcpBuildText.RuleGapsFormat].Text]),
+    ContextTool(AContext, ToolFindRuleGaps));
 end;
 
 initialization
