@@ -74,61 +74,31 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
-  Atlas.IDE.Tracker.Issues.Rights,
   Atlas.IDE.Tracker.Issues.MyIssuesPlan,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
-type
-  /// <summary>Rechte des Benutzers anna: „Issue bearbeiten“ nur in genannten Projekten, an eigenen Issues nach Wahl.
-  /// </summary>
-  TFixedRights = class(TInterfacedObject, IAtlasTrackerRights)
-  strict private
-    /// <summary>Was gilt.</summary>
-    FRights: TAtlasTrackerRights;
-  public
-    /// <summary>Vollständige Auskunft zu AProjects; bearbeiten darf anna in AGranted, mit AOwn auch eigene Issues.
-    /// </summary>
-    constructor Create(const AProjects, AGranted: TArray<string>; AOwn: Boolean);
-    /// <inheritdoc/>
-    function Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
-    /// <inheritdoc/>
-    function Hint(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
-    /// <inheritdoc/>
-    procedure Reload(const ATarget: TAtlasTrackerTarget);
-  end;
-
-constructor TFixedRights.Create(const AProjects, AGranted: TArray<string>; AOwn: Boolean);
+/// <summary>Vollständige Auskunft zu AProjects; bearbeiten darf anna in AGranted, mit AOwn auch eigene Issues.
+/// </summary>
+function EditRights(const AProjects, AGranted: TArray<string>; AOwn: Boolean): IAtlasTrackerRights;
+var
+  mRights: TAtlasTrackerRights;
 begin
-  inherited Create;
-  FRights := TAtlasTrackerRights.Unknown;
-  FRights.Reported := [TAtlasTrackerRight.CreateIssue, TAtlasTrackerRight.UpdateIssue];
-  FRights.Projects := AProjects;
-  FRights.Grants[TAtlasTrackerRight.CreateIssue].Everywhere := True;
-  FRights.Grants[TAtlasTrackerRight.UpdateIssue].Projects := AGranted;
-  FRights.Me := 'anna';
+  mRights := TAtlasTrackerRights.Unknown;
+  mRights.Reported := [TAtlasTrackerRight.CreateIssue, TAtlasTrackerRight.UpdateIssue];
+  mRights.Projects := AProjects;
+  mRights.Grants[TAtlasTrackerRight.CreateIssue].Everywhere := True;
+  mRights.Grants[TAtlasTrackerRight.UpdateIssue].Projects := AGranted;
+  mRights.Me := 'anna';
   if AOwn then
   begin
-    FRights.OnOwnIssues := [TAtlasTrackerRight.UpdateIssue];
+    mRights.OnOwnIssues := [TAtlasTrackerRight.UpdateIssue];
   end;
-end;
-
-function TFixedRights.Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
-begin
-  Result := TAtlasTrackerRightsPlan.Can(FRights, AAsk, ARight);
-end;
-
-function TFixedRights.Hint(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
-begin
-  Result := TAtlasTrackerRightsPlan.Hint(FRights, AAsk, ARight);
-end;
-
-procedure TFixedRights.Reload(const ATarget: TAtlasTrackerTarget);
-begin
-  // Feste Rechte: nichts neu zu lesen.
+  Result := TFixedRights.Create(mRights);
 end;
 
 /// <summary>Tracker eines Projekts „o/code.dproj“ → Repository „o/code“; AStart: „Beginnen“ führt ihn nach.</summary>
@@ -477,7 +447,7 @@ begin
   mCode.View.Items[1].Updated := 10;
   mView := TAtlasMyIssuesPlan.TogetherView(Default(TAtlasIssuesView),
     TArray<TAtlasIssuesTogetherSource>.Create(mCode, mTexts), TAtlasMergeOrder.Updated, TAtlasMergeFilter.None);
-  mRights := TFixedRights.Create(TArray<string>.Create('o/code', 'o/doku'), TArray<string>.Create('o/code'), False);
+  mRights := EditRights(TArray<string>.Create('o/code', 'o/doku'), TArray<string>.Create('o/code'), False);
   mView.Locks := TAtlasMyIssuesPlan.RowLocks(mView, mRights, Trackers());
   Assert.AreEqual(3, Integer(Length(mView.Locks)));
   Assert.AreEqual('', mView.LocksOf(0).Start, '#1 in o/code');
@@ -502,7 +472,7 @@ begin
   mView := TAtlasMyIssuesPlan.AllView(Default(TAtlasIssuesView), TArray<TAtlasIssuesGroupView>.Create(
     Group('A', TArray<string>.Create('#1', '#2'), nil, False), Group('Leer', nil, nil, False),
     Group('B', TArray<string>.Create('#1', '#2'), nil, False)), 5);
-  mRights := TFixedRights.Create(TArray<string>.Create('A', 'B'), TArray<string>.Create('A'), False);
+  mRights := EditRights(TArray<string>.Create('A', 'B'), TArray<string>.Create('A'), False);
   mAsked := nil;
   mTrackers :=
     function(const AProject: string): TAtlasIssuesRowTracker
@@ -529,7 +499,7 @@ begin
   mView.Items := TArray<TAtlasTrackerIssue>.Create(Issue('#1'), Issue('#2'), Issue('#3'));
   mView.Items[0].Author := 'Anna';
   mView.Items[1].Author := 'bert';
-  mRights := TFixedRights.Create(TArray<string>.Create('o/code'), nil, True);
+  mRights := EditRights(TArray<string>.Create('o/code'), nil, True);
   mView.Locks := TAtlasMyIssuesPlan.RowLocks(mView, mRights, Trackers());
   Assert.AreEqual('', mView.LocksOf(0).Start, 'eigenes Issue');
   Assert.AreNotEqual('', mView.LocksOf(1).Start, 'fremdes Issue');
@@ -548,7 +518,7 @@ begin
   mView := Default(TAtlasIssuesView);
   mView.Project := 'o/code.dproj';
   mView.Items := TArray<TAtlasTrackerIssue>.Create(Issue('#1'));
-  mRights := TFixedRights.Create(TArray<string>.Create('o/code'), nil, False);
+  mRights := EditRights(TArray<string>.Create('o/code'), nil, False);
   mTrackers :=
     function(const AProject: string): TAtlasIssuesRowTracker
     begin
@@ -569,7 +539,7 @@ begin
   mView := Default(TAtlasIssuesView);
   mView.Project := 'o/code.dproj';
   mView.Items := TArray<TAtlasTrackerIssue>.Create(Issue('#1'));
-  mRights := TFixedRights.Create(TArray<string>.Create('o/code'), nil, False);
+  mRights := EditRights(TArray<string>.Create('o/code'), nil, False);
   mTrackers :=
     function(const AProject: string): TAtlasIssuesRowTracker
     begin
@@ -590,10 +560,10 @@ begin
   mView := Default(TAtlasIssuesView);
   mView.Project := 'o/code.dproj';
   mView.Items := TArray<TAtlasTrackerIssue>.Create(Issue('#1'));
-  mRights := TFixedRights.Create(TArray<string>.Create('o/code'), nil, False);
+  mRights := EditRights(TArray<string>.Create('o/code'), nil, False);
   mView.Locks := TAtlasMyIssuesPlan.RowLocks(mView, mRights, Trackers());
   Assert.AreNotEqual('', mView.LocksOf(0).Start);
-  mRights := TFixedRights.Create(TArray<string>.Create('o/code'), TArray<string>.Create('o/code'), False);
+  mRights := EditRights(TArray<string>.Create('o/code'), TArray<string>.Create('o/code'), False);
   mView.Locks := TAtlasMyIssuesPlan.RowLocks(mView, mRights, Trackers());
   Assert.AreEqual('', mView.LocksOf(0).Start);
   Assert.AreEqual('', mView.LocksOf(0).Review);

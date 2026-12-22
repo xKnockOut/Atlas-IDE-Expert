@@ -74,64 +74,18 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Rights,
   Atlas.IDE.Tracker.Issues.StatusState;
-
-type
-  /// <summary>Rechte, die nur in ATL bekannt sind: dort fehlen die genannten.</summary>
-  TMissingRights = class(TInterfacedObject, IAtlasTrackerRights)
-  strict private
-    /// <summary>Was fehlt.</summary>
-    FMissing: TAtlasTrackerRightSet;
-    /// <summary>Auskunft zu ATL.</summary>
-    function Rights: TAtlasTrackerRights;
-  public
-    /// <summary>In ATL fehlen AMissing.</summary>
-    constructor Create(AMissing: TAtlasTrackerRightSet);
-    /// <inheritdoc/>
-    function Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
-    /// <inheritdoc/>
-    function Hint(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
-    /// <inheritdoc/>
-    procedure Reload(const ATarget: TAtlasTrackerTarget);
-  end;
-
-constructor TMissingRights.Create(AMissing: TAtlasTrackerRightSet);
-begin
-  inherited Create;
-  FMissing := AMissing;
-end;
-
-function TMissingRights.Rights: TAtlasTrackerRights;
-begin
-  Result := TAtlasTrackerRights.Unknown;
-  Result.Reported := FMissing;
-  Result.Projects := TArray<string>.Create('ATL');
-end;
-
-function TMissingRights.Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
-begin
-  Result := TAtlasTrackerRightsPlan.Can(Rights, AAsk, ARight);
-end;
-
-function TMissingRights.Hint(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
-begin
-  Result := TAtlasTrackerRightsPlan.Hint(Rights, AAsk, ARight);
-end;
-
-procedure TMissingRights.Reload(const ATarget: TAtlasTrackerTarget);
-begin
-  // Feste Rechte: nichts neu zu lesen.
-end;
 
 /// <summary>Sperren am Issue AKey, wenn AMissing in ATL fehlen.</summary>
 function LocksWithout(AMissing: TAtlasTrackerRightSet; const AKey: string): TAtlasIssueStateLocks;
 var
   mRights: IAtlasTrackerRights;
 begin
-  mRights := TMissingRights.Create(AMissing);
+  mRights := TFixedRights.Create(RightsWithout(AMissing));
   Result := TAtlasIssueStateLocks.Create(mRights, TAtlasTrackerRightAsk.ForIssue(TAtlasTrackerTarget.Create(
     TAtlasTrackerTarget.cYouTrack, 'https://beispiel.youtrack.cloud', 'ATL', ''), AKey, ''));
 end;

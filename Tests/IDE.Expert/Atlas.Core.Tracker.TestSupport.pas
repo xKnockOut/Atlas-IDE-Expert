@@ -128,6 +128,49 @@ type
     property Denied: TArray<TAtlasTrackerRight> read FDenied write FDenied;
   end;
 
+  /// <summary>Auskunft über Rechte aus einem festen Stand statt vom Tracker (#2437).</summary>
+  TFixedRights = class(TInterfacedObject, IAtlasTrackerRights)
+  strict private
+    /// <summary>Stand der Rechte.</summary>
+    FRights: TAtlasTrackerRights;
+    /// <summary>Verbindung des letzten Reload; Server '' ohne.</summary>
+    FReloaded: TAtlasTrackerTarget;
+  public
+    /// <summary>Beginnt mit dem Stand ARights.</summary>
+    constructor Create(const ARights: TAtlasTrackerRights);
+    /// <inheritdoc/>
+    function Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
+    /// <inheritdoc/>
+    function Hint(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
+    /// <inheritdoc/>
+    procedure Reload(const ATarget: TAtlasTrackerTarget);
+    /// <summary>Stand der Rechte; ändern wie im Tracker.</summary>
+    property Rights: TAtlasTrackerRights read FRights write FRights;
+    /// <summary>Verbindung des letzten Reload; Server '' ohne.</summary>
+    property Reloaded: TAtlasTrackerTarget read FReloaded;
+  end;
+
+  /// <summary>Rechte (#2437), von denen die in Denied fehlen; der Grund nennt Recht, Kennung und Autor der Frage
+  /// („Comment ATL-12 anna“).</summary>
+  TAskedRights = class(TInterfacedObject, IAtlasTrackerRights)
+  strict private
+    /// <summary>Fehlende Rechte.</summary>
+    FDenied: TAtlasTrackerRightSet;
+  public
+    /// <summary>Es fehlen ADenied.</summary>
+    constructor Create(ADenied: TAtlasTrackerRightSet);
+    /// <inheritdoc/>
+    function Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
+    /// <inheritdoc/>
+    function Hint(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
+    /// <inheritdoc/>
+    procedure Reload(const ATarget: TAtlasTrackerTarget);
+    /// <summary>Fehlende Rechte.</summary>
+    property Denied: TAtlasTrackerRightSet read FDenied write FDenied;
+  end;
+
+/// <summary>Stand der Rechte (#2437): In ATL fehlen AMissing, sonst ist nichts bekannt.</summary>
+function RightsWithout(AMissing: TAtlasTrackerRightSet): TAtlasTrackerRights;
 /// <summary>Datei aus Tests\Data\&lt;AFolder&gt;, gesucht ab dem Ordner des Testprogramms aufwärts.</summary>
 function Fixture(const AFolder, AName: string): string;
 /// <summary>Build ANumber mit der Kennung ARunId des Laufs (0 = ohne), sonst leer.</summary>
@@ -150,6 +193,7 @@ implementation
 uses
   System.IOUtils,
   System.TypInfo,
+  Atlas.IDE.Tracker.Issues.Rights,
   Atlas.Tests.Files;
 
 { TNotFoundTransport }
@@ -373,6 +417,63 @@ end;
 procedure TDeniedRights.Reload(const ATarget: TAtlasTrackerTarget);
 begin
   // Die Tests ändern Denied selbst.
+end;
+
+{ TFixedRights }
+
+constructor TFixedRights.Create(const ARights: TAtlasTrackerRights);
+begin
+  inherited Create;
+  FRights := ARights;
+end;
+
+function TFixedRights.Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
+begin
+  Result := TAtlasTrackerRightsPlan.Can(FRights, AAsk, ARight);
+end;
+
+function TFixedRights.Hint(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
+begin
+  Result := TAtlasTrackerRightsPlan.Hint(FRights, AAsk, ARight);
+end;
+
+procedure TFixedRights.Reload(const ATarget: TAtlasTrackerTarget);
+begin
+  FReloaded := ATarget;
+end;
+
+{ TAskedRights }
+
+constructor TAskedRights.Create(ADenied: TAtlasTrackerRightSet);
+begin
+  inherited Create;
+  FDenied := ADenied;
+end;
+
+function TAskedRights.Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
+begin
+  Result := not (ARight in FDenied);
+end;
+
+function TAskedRights.Hint(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
+begin
+  Result := '';
+  if not Can(AAsk, ARight) then
+  begin
+    Result := Trim(GetEnumName(TypeInfo(TAtlasTrackerRight), Ord(ARight)) + ' ' + AAsk.Key + ' ' + AAsk.Author);
+  end;
+end;
+
+procedure TAskedRights.Reload(const ATarget: TAtlasTrackerTarget);
+begin
+  // Die Tests ändern Denied selbst.
+end;
+
+function RightsWithout(AMissing: TAtlasTrackerRightSet): TAtlasTrackerRights;
+begin
+  Result := TAtlasTrackerRights.Unknown;
+  Result.Reported := AMissing;
+  Result.Projects := TArray<string>.Create('ATL');
 end;
 
 /// <summary>Datei aus Tests\Data\&lt;AFolder&gt;, gesucht ab dem Ordner des Testprogramms aufwärts.</summary>

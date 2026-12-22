@@ -29,10 +29,10 @@ Zurück zum [README](../../../README_DE.md)
   - für „mir zugewiesen“ fragt Atlas einmal je Verbindung den Anmeldenamen und merkt ihn lokal
   - ist eine Verbindung nicht erreichbar, steht sie als Hinweis unter der Liste, die übrigen bleiben stehen
 - Rechte vorab (`issues.rights`): Bedienelemente, für die im Tracker ein Recht fehlt, sind gleich grau, mit Schloss und Grund als Tooltip („Kein Recht ‚Issue bearbeiten‘ in ATL“)
-  - gesperrt werden „Beginnen“ (nur, wenn es den Tracker nachführt), Kommentar, „Anhängen …“, Unteraufgabe und Verknüpfung, Checkliste, Ziehen und „Mir zuweisen“ im Board, der Zustand in der Statusleiste, „Prüfen …“, Zeitbuchung und „Neues Issue“
+  - gesperrt werden „Beginnen“ (nur, wenn es den Tracker nachführt), Kommentar, „Anhängen …“, Unteraufgabe und Verknüpfung, Checkliste, Ziehen und „Mir zuweisen“ im Board, der Zustand in der Statusleiste, „Prüfen …“, Zeitbuchung und „Neues Issue“; „Als Kommentar anhängen“ bei bekannten Fehlern im Debugger fehlt ohne das Recht
   - „Beenden“ bleibt immer bedienbar; im Dialog sind nur die Abschnitte gesperrt, die der Tracker ablehnen würde
-  - YouTrack nennt die Rechte über den Hub (eigene Issues darf man dort meist auch ohne „Issue bearbeiten“ ändern), GitHub über die Rolle im Repository
-  - gelesen wird im Hintergrund; „Aktualisieren“ in „Meine Issues“ oder im Issue-Fenster liest sie neu
+  - YouTrack nennt die Rechte über den Hub, GitHub über die Rolle im Repository (in archivierten ist alles gesperrt); eigene Issues darf man in beiden meist auch ohne dieses Recht ändern
+  - gelesen wird im Hintergrund; „Aktualisieren“ in „Meine Issues“, im Issue-Fenster oder im Board liest sie neu
   - sind die Rechte nicht bekannt (kein Zugriff auf den Hub, GitHub Projects), bleibt alles bedienbar; Workflow-Regeln können auch mit Recht ablehnen
 
 ### Abfragen

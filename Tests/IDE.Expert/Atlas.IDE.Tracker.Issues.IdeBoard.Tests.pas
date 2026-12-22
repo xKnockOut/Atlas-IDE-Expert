@@ -9,6 +9,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
@@ -32,7 +33,7 @@ type
     /// <summary>Zwischenspeicher der Boards.</summary>
     FFolder: string;
     /// <summary>Feste Rechte.</summary>
-    FRights: TBoardTestRights;
+    FRights: TFixedRights;
     /// <summary>Hält FRights, auch wenn die Steuerung sie nach Stop vergisst.</summary>
     FRightsHold: IInterface;
     /// <summary>Inhalt des Fensters.</summary>
@@ -100,7 +101,6 @@ uses
   System.SysUtils,
   System.Classes,
   System.IOUtils,
-  Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Localization.Strings,
@@ -256,7 +256,7 @@ begin
   FLockAtLoad := '';
   TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, nil);
   FTransport := TFakePostTransport.Create;
-  FRights := TBoardTestRights.Create(ReadOnlyRights);
+  FRights := TFixedRights.Create(ReadOnlyRights);
   FRightsHold := FRights;
   FFrame := TAtlasBoardFrame.Create(nil);
   FWindow := TBoardTestWindow.Create(FFrame,

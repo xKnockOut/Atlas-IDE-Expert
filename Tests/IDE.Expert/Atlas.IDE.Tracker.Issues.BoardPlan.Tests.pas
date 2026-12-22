@@ -8,6 +8,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.BoardPlan,
   Atlas.IDE.Tracker.Issues.Contract.Board,
@@ -55,7 +56,7 @@ type
     /// <summary>Sprache vor dem Test.</summary>
     FSaved: TAtlasLanguage;
     /// <summary>Feste Rechte.</summary>
-    FRights: TBoardTestRights;
+    FRights: TFixedRights;
     /// <summary>Rechte, Verbindung und Sperre von „Beginnen“ des Boards; hält FRights.</summary>
     FSource: TAtlasBoardLockSource;
     /// <summary>So oft wurde nach der Sperre von „Beginnen“ gefragt.</summary>
@@ -100,7 +101,6 @@ type
 implementation
 
 uses
-  Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
@@ -313,7 +313,7 @@ begin
   FSaved := TAtlasStrings.Language;
   TAtlasStrings.Language := TAtlasLanguage.German;
   FStartAsks := 0;
-  FRights := TBoardTestRights.Create(ReadOnlyRights);
+  FRights := TFixedRights.Create(ReadOnlyRights);
   FSource := Default(TAtlasBoardLockSource);
   FSource.Rights := FRights;
   FSource.Target := YouTrackTarget;

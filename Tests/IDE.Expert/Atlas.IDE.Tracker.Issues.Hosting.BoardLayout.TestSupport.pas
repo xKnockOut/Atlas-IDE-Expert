@@ -11,29 +11,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.Rights;
 
-type
-  /// <summary>Auskunft über Rechte aus einem festen Stand statt vom Tracker (#2437).</summary>
-  TBoardTestRights = class(TInterfacedObject, IAtlasTrackerRights)
-  strict private
-    /// <summary>Stand der Rechte.</summary>
-    FRights: TAtlasTrackerRights;
-    /// <summary>Verbindung des letzten Reload; Server '' ohne.</summary>
-    FReloaded: TAtlasTrackerTarget;
-  public
-    /// <summary>Beginnt mit dem Stand ARights.</summary>
-    constructor Create(const ARights: TAtlasTrackerRights);
-    /// <inheritdoc/>
-    function Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
-    /// <inheritdoc/>
-    function Hint(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
-    /// <inheritdoc/>
-    procedure Reload(const ATarget: TAtlasTrackerTarget);
-    /// <summary>Stand der Rechte; ändern wie im Tracker.</summary>
-    property Rights: TAtlasTrackerRights read FRights write FRights;
-    /// <summary>Verbindung des letzten Reload; Server '' ohne.</summary>
-    property Reloaded: TAtlasTrackerTarget read FReloaded;
-  end;
-
 /// <summary>Rechte in ATL: Issues bearbeiten fehlt.</summary>
 function ReadOnlyRights: TAtlasTrackerRights;
 /// <summary>Rechte in ATL: nur eigene Issues bearbeiten; Benutzer „marco“.</summary>
@@ -44,32 +21,6 @@ function SampleCard(const AKey, AState, ALogin: string): TAtlasBoardCard;
 function SampleBoard: TAtlasBoardSnapshot;
 
 implementation
-
-uses
-  Atlas.IDE.Tracker.Issues.Rights;
-
-{ TBoardTestRights }
-
-constructor TBoardTestRights.Create(const ARights: TAtlasTrackerRights);
-begin
-  inherited Create;
-  FRights := ARights;
-end;
-
-function TBoardTestRights.Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
-begin
-  Result := TAtlasTrackerRightsPlan.Can(FRights, AAsk, ARight);
-end;
-
-function TBoardTestRights.Hint(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
-begin
-  Result := TAtlasTrackerRightsPlan.Hint(FRights, AAsk, ARight);
-end;
-
-procedure TBoardTestRights.Reload(const ATarget: TAtlasTrackerTarget);
-begin
-  FReloaded := ATarget;
-end;
 
 function ReadOnlyRights: TAtlasTrackerRights;
 begin

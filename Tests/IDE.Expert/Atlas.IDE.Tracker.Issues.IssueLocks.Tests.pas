@@ -7,6 +7,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.IssueLocks,
@@ -24,7 +25,9 @@ type
     /// <summary>Einstellungen vor dem Test.</summary>
     FSettings: TAtlasSettingsSource;
     /// <summary>Fehlende Rechte.</summary>
-    FMissing: TAtlasTrackerRightSet;
+    FRights: TAskedRights;
+    /// <summary>Hält FRights.</summary>
+    FRightsRef: IAtlasTrackerRights;
     /// <summary>Gezeigtes und gewähltes Issue.</summary>
     FContext: TAtlasIdeIssueContext;
     /// <summary>Checkliste mit gemerkten Ablehnungen.</summary>
@@ -76,68 +79,12 @@ implementation
 
 uses
   System.SysUtils,
-  System.TypInfo,
-  Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.Tests.FixedSettings,
   Atlas.IDE.Tracker.Issues.IssueView.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Views;
-
-type
-  /// <summary>Rechte aus einer Menge; der Grund nennt Recht, Kennung und wer das Issue angelegt hat.</summary>
-  TFakeRights = class(TInterfacedObject, IAtlasTrackerRights)
-  private
-    /// <summary>Liefert die fehlenden Rechte.</summary>
-    FMissing: TFunc<TAtlasTrackerRightSet>;
-  public
-    /// <summary>Rechte, von denen die aus AMissing fehlen.</summary>
-    constructor Create(const AMissing: TFunc<TAtlasTrackerRightSet>);
-    /// <inheritdoc/>
-    function Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
-    /// <inheritdoc/>
-    function Hint(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
-    /// <inheritdoc/>
-    procedure Reload(const ATarget: TAtlasTrackerTarget);
-  end;
-
-{ TFakeRights }
-
-constructor TFakeRights.Create(const AMissing: TFunc<TAtlasTrackerRightSet>);
-begin
-  inherited Create;
-  FMissing := AMissing;
-end;
-
-function TFakeRights.Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
-begin
-  Result := not (ARight in FMissing());
-end;
-
-function TFakeRights.Hint(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
-begin
-  Result := '';
-  if not Can(AAsk, ARight) then
-  begin
-    Result := Trim(GetEnumName(TypeInfo(TAtlasTrackerRight), Ord(ARight)) + ' ' + AAsk.Key + ' ' + AAsk.Author);
-  end;
-end;
-
-procedure TFakeRights.Reload(const ATarget: TAtlasTrackerTarget);
-begin
-  // Ohne Tracker gibt es nichts zu lesen.
-end;
-
-/// <summary>Rechte, von denen die in ATests gesetzten fehlen; eigene Routine, damit nur ATests gefangen wird.</summary>
-function RightsOf(ATests: TAtlasIdeIssueLocksTests): IAtlasTrackerRights;
-begin
-  Result := TFakeRights.Create(
-    function: TAtlasTrackerRightSet
-    begin
-      Result := ATests.FMissing;
-    end);
-end;
 
 { TAtlasIdeIssueLocksTests }
 
@@ -147,7 +94,8 @@ var
 begin
   FSettings := TAtlasSettings.Source;
   TAtlasSettings.Use(TTestSettings.Fixed(TAtlasPluginSettings.Defaults));
-  FMissing := [];
+  FRights := TAskedRights.Create([]);
+  FRightsRef := FRights;
   FView := TFakeIssueView.Create;
   UseIssueView(FView);
   FContext := TAtlasIdeIssueContext.Create(nil,
@@ -158,7 +106,7 @@ begin
   FContext.Start;
   FChecklists := TAtlasIdeIssueChecklists.Create(FContext, nil);
   mHooks := Default(TAtlasIssueLockHooks);
-  mHooks.Rights := RightsOf(Self);
+  mHooks.Rights := FRightsRef;
   mHooks.StartLock :=
     function(ATarget: TAtlasTrackerTarget; AIssue: TAtlasTrackerIssue): string
     begin
@@ -178,6 +126,8 @@ begin
   FreeAndNil(FChecklists);
   FreeAndNil(FContext);
   FView := nil;
+  FRights := nil;
+  FRightsRef := nil;
   TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
   TAtlasSettings.Use(FSettings);
   FSettings := Default(TAtlasSettingsSource);
@@ -209,7 +159,7 @@ end;
 
 procedure TAtlasIdeIssueLocksTests.ReadRights(AMissing: TAtlasTrackerRightSet);
 begin
-  FMissing := AMissing;
+  FRights.Denied := AMissing;
   FLocks.Update;
 end;
 
@@ -217,7 +167,7 @@ procedure TAtlasIdeIssueLocksTests.EachActionAsksForItsRight;
 var
   mLocks: TAtlasIssueLocks;
 begin
-  FMissing := [Low(TAtlasTrackerRight)..High(TAtlasTrackerRight)];
+  FRights.Denied := [Low(TAtlasTrackerRight)..High(TAtlasTrackerRight)];
   ShowIssue(YouTrackTarget, 'ATL-12');
   mLocks := FView.State.Locks;
   Assert.AreEqual('Start ATL-12 ATL', mLocks.Start);
@@ -231,7 +181,7 @@ end;
 
 procedure TAtlasIdeIssueLocksTests.SubtaskNeedsTheRightToCreate;
 begin
-  FMissing := [TAtlasTrackerRight.CreateIssue];
+  FRights.Denied := [TAtlasTrackerRight.CreateIssue];
   ShowIssue(YouTrackTarget, 'ATL-12');
   Assert.AreEqual('', FView.State.Locks.Links);
   Assert.AreEqual('CreateIssue ATL-12 anna', FView.State.Locks.Subtask);
@@ -309,9 +259,9 @@ begin
   // Fehlt das Recht in einem anderen Projekt, sagt das nichts über diese Ablehnung.
   mOther := GitHubTarget;
   mOther.Project := 'beispiel/anderes';
-  FMissing := [TAtlasTrackerRight.UpdateIssue];
+  FRights.Denied := [TAtlasTrackerRight.UpdateIssue];
   ShowIssue(mOther, '#12');
-  FMissing := [];
+  FRights.Denied := [];
   ShowIssue(GitHubTarget, '#12');
   Assert.IsTrue(TAtlasIssueFlag.ChecklistReadOnly in FView.Flags, 'Ablehnung eines anderen Trackers');
 end;
