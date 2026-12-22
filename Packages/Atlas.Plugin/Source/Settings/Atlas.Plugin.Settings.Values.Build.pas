@@ -515,6 +515,12 @@ type
     /// <summary>Auslöser des Zwillings (build.twin.trigger): manual (nur der Befehl), commit (neuer Stand der
     /// Arbeitskopie) oder idle (gespeichert und Ruhe in der IDE).</summary>
     BuildTwinTrigger: string;
+    /// <summary>Der Zwilling baut eine Kopie des Arbeitsstands samt ungespeicherten Puffern (build.twin.snapshot);
+    /// aus = den Stand auf der Platte im Arbeitsordner.</summary>
+    BuildTwinSnapshot: Boolean;
+    /// <summary>Testprojekte, die nach ihrem Bau im Zwilling laufen (build.twin.tests): Namen ohne Endung, auch mit *,
+    /// durch Komma getrennt; leer = keine.</summary>
+    BuildTwinTests: string;
     /// <summary>Stufe der Prüfung je Branch (build.gateByBranch, #2634): „Muster=Stufe“ durch Semikolon getrennt,
     /// z. B. "main=block; release/*=block; claude/*=off"; leer = es gilt build.gate. atlas.json des Projekts
     /// überdeckt sie.</summary>
@@ -713,6 +719,8 @@ begin
   Result.BuildTwinScript := '';
   Result.BuildTwinTargets := '';
   Result.BuildTwinTrigger := cBuildTwinTriggerNames[0];
+  Result.BuildTwinSnapshot := True;
+  Result.BuildTwinTests := '';
   Result.BuildGateByBranch := '';
   Result.BuildGateOverride := True;
   Result.BuildGateCoChange := True;
@@ -853,6 +861,8 @@ begin
   AIo.Text('BuildTwinScript', BuildTwinScript);
   AIo.Text('BuildTwinTargets', BuildTwinTargets);
   AIo.Text('BuildTwinTrigger', BuildTwinTrigger);
+  AIo.Flag('BuildTwinSnapshot', BuildTwinSnapshot);
+  AIo.Text('BuildTwinTests', BuildTwinTests);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Flag('BuildGateOverride', BuildGateOverride);
   AIo.Flag('BuildGateCoChange', BuildGateCoChange);

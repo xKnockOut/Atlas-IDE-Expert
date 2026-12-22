@@ -844,6 +844,8 @@ contains
   Atlas.Plugin.Build.ErrorInsightCheck in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.ErrorInsightCheck.pas',
   Atlas.Plugin.Build.Contract.Matrix in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Contract.Matrix.pas',
   Atlas.Plugin.Build.Twin in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Twin.pas',
+  Atlas.Plugin.Build.TwinSnapshot in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.TwinSnapshot.pas',
+  Atlas.Plugin.Build.TwinTestRun in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.TwinTestRun.pas',
   Atlas.Plugin.Build.Matrix in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Matrix.pas',
   Atlas.Plugin.Build.InternalError in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.InternalError.pas',
   Atlas.Plugin.Build.InternalFixMemory in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.InternalFixMemory.pas',

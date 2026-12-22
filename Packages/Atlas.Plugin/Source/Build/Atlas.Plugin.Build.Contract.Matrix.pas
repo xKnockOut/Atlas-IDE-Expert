@@ -13,7 +13,9 @@ uses
 
 type
   {$SCOPEDENUMS ON}
-  TAtlasMatrixState = (Pending, Building, Succeeded, Failed, NotBuilt, Cancelled);
+  /// <summary>Zustand einer Zeile: wartet, wird gebaut, gelungen, fehlgeschlagen, nicht gebaut, abgebrochen,
+  /// übersprungen (ein benötigtes Projekt fehlt).</summary>
+  TAtlasMatrixState = (Pending, Building, Succeeded, Failed, NotBuilt, Cancelled, Skipped);
   {$SCOPEDENUMS OFF}
 
   TAtlasMatrixCombo = record
@@ -26,8 +28,17 @@ type
   TAtlasMatrixRow = record
     Combo: TAtlasMatrixCombo;
     State: TAtlasMatrixState;
-    /// <summary>Warum nicht gebaut wurde (State NotBuilt), sonst ''.</summary>
+    /// <summary>Warum nicht gebaut wurde (State NotBuilt) bzw. welches Projekt fehlt (State Skipped), sonst ''.
+    /// </summary>
     Reason: string;
+    /// <summary>Gebaute Datei; '' = unbekannt.</summary>
+    Output: string;
+    /// <summary>Die Zeile gehört zu einem Testlauf nach dem Bau; Errors zählt dann die roten Tests.</summary>
+    IsTestRun: Boolean;
+    /// <summary>Bestandene Tests im Bericht (nur bei IsTestRun).</summary>
+    TestsPassed: Integer;
+    /// <summary>Tests im Bericht (nur bei IsTestRun).</summary>
+    TestsTotal: Integer;
     DurationMs: Int64;
     Errors: Integer;
     Warnings: Integer;

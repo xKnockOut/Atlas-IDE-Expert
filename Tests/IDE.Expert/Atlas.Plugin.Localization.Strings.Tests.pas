@@ -27,6 +27,8 @@ type
     /// <summary>Abnahme #530: ein Hinweis H2164 zeigt „1 Hinweis“ in der Zusammenfassung.</summary>
     [Test]
     procedure BuildCountsSingularAndPlural;
+    [Test]
+    procedure GroupedNumbersFollowTheLanguage;
   end;
 
 /// <summary>Ein Text eines Moduls (#1455) in beiden Sprachen: nicht leer, gleiche Platzhalter in gleicher Folge.
@@ -305,6 +307,22 @@ begin
     Assert.AreEqual('', TAtlasStrings.BuildCounts(0, 0));
     TAtlasStrings.Language := TAtlasLanguage.English;
     Assert.AreEqual('2 warnings, 1 hint', TAtlasStrings.BuildCounts(2, 1));
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
+end;
+
+procedure TAtlasStringsTests.GroupedNumbersFollowTheLanguage;
+var
+  mSaved: TAtlasLanguage;
+begin
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    Assert.AreEqual('8.914', TAtlasStrings.Grouped(8914));
+    Assert.AreEqual('914', TAtlasStrings.Grouped(914));
+    TAtlasStrings.Language := TAtlasLanguage.English;
+    Assert.AreEqual('1,234,567', TAtlasStrings.Grouped(1234567));
   finally
     TAtlasStrings.Language := mSaved;
   end;

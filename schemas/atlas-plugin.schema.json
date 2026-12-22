@@ -7370,6 +7370,28 @@
       "x-issue": "#2303",
       "x-parent": "build.twin.enabled"
     },
+    "BuildTwinSnapshot": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.twin.snapshot",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Bau-Zwilling: Kopie des Arbeitsstands bauen",
+      "x-captionEn": "Build twin: build a copy of the working state",
+      "x-control": "Kontrollkästchen",
+      "description": "Der Bau-Zwilling baut eine Kopie des Arbeitsstands (Dateien der Arbeitskopie samt ungespeicherten Puffern der IDE) in einem eigenen Ordner; die Ausgaben des Arbeitsordners bleiben unberührt, und man kann während des Baus weiterschreiben. Aus = der Stand auf der Platte im Arbeitsordner",
+      "x-issue": "#2303",
+      "x-parent": "build.twin.enabled"
+    },
+    "BuildTwinTests": {
+      "type": "string",
+      "default": "",
+      "x-key": "build.twin.tests",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-issue": "#2303",
+      "x-parent": "build.twin.enabled"
+    },
     "BuildGateByBranch": {
       "type": "string",
       "default": "",

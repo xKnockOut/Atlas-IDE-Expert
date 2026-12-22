@@ -82,6 +82,10 @@ type
     /// danach wieder weg ist; git submodule status --recursive.</summary>
     [Test]
     procedure WorkingCopyStateCommands;
+    /// <summary>#2303: ignorierte Pfade relativ zur Wurzel mit "/" ohne Trenner am Ende: Git mit zusammengefassten
+    /// Ordnern, SVN aus status --no-ignore; ein Fehler von git liefert keine Pfade.</summary>
+    [Test]
+    procedure IgnoredPathsCommands;
     /// <summary>#1289: Git-Optionen über den Prozessläufer: fetch und push ohne Rückfrage, stash und checkout
     /// bzw. worktree add lokal, in dieser Reihenfolge; ohne Anmeldung endet es beim Abruf.</summary>
     [Test]
@@ -1467,6 +1471,36 @@ begin
   Assert.IsTrue(ARunner.Calls[High(ARunner.Calls)].EndsWith('submodule status --recursive'),
     ARunner.Calls[High(ARunner.Calls)]);
 end;
+procedure TAtlasVcsTests.IgnoredPathsCommands;
+var
+  mRunner: TFakeRunner;
+  mRunnerRef: IAtlasVcsRunner;
+  mGit, mSvn: IAtlasVersionControl;
+  mIgnored: IAtlasVcsIgnored;
+  mPaths: TArray<string>;
+begin
+  mRunner := TFakeRunner.Create;
+  mRunnerRef := mRunner;
+  mGit := TAtlasGitVersionControl.Create(Root + PathDelim, mRunnerRef, 'git.exe', 5000);
+  Assert.IsTrue(Supports(mGit, IAtlasVcsIgnored, mIgnored));
+  mRunner.Answer('ls-files', 'Output/'#0'Src/Übung.dcu'#0);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mIgnored.IgnoredPaths(mPaths));
+  Assert.AreEqual('Output|Src/Übung.dcu', string.Join('|', mPaths));
+  Assert.IsTrue(mRunner.Calls[0].EndsWith('ls-files --others --ignored --exclude-standard --directory -z'),
+    mRunner.Calls[0]);
+  mRunner.ExitCode := 128;
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mIgnored.IgnoredPaths(mPaths));
+  Assert.AreEqual(0, Integer(Length(mPaths)), 'ohne Antwort keine Pfade');
+  mRunner.ExitCode := 0;
+  mSvn := TAtlasSvnVersionControl.Create(Root, mRunnerRef, Under('bin/svn.exe'));
+  Assert.IsTrue(Supports(mSvn, IAtlasVcsIgnored, mIgnored));
+  mRunner.Answer('status', '<status><target path="."><entry path="Src\Dcu"><wc-status item="ignored"/></entry>' +
+    '<entry path="Neu.pas"><wc-status item="unversioned"/></entry></target></status>');
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mIgnored.IgnoredPaths(mPaths));
+  Assert.AreEqual('Src/Dcu', string.Join('|', mPaths));
+  Assert.AreEqual('status --xml --no-ignore . --non-interactive', mRunner.Calls[2]);
+end;
+
 procedure TAtlasVcsTests.WorkingCopyStateCommands;
 var
   mRunner: TFakeRunner;

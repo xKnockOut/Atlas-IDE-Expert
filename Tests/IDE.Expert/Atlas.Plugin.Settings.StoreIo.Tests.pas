@@ -279,6 +279,7 @@ begin
   Assert.AreEqual('', ASettings.BuildMatrix, 'build.matrix standardmäßig leer (#553)');
   Assert.IsTrue(ASettings.BuildTwinEnabled, 'build.twin.enabled standardmäßig an (#2303)');
   Assert.AreEqual('', ASettings.BuildTwinTargets, 'build.twin.targets standardmäßig leer (#2303)');
+  Assert.AreEqual('', ASettings.BuildTwinTests, 'build.twin.tests standardmäßig leer (#2303)');
   Assert.IsTrue(ASettings.StartProfiles, 'Startprofile standardmäßig an (#575)');
   Assert.IsTrue(ASettings.StartProfilesStatusField, 'Startprofil in der Statusleiste standardmäßig an (#575)');
   Assert.IsTrue(ASettings.TestDebug, 'Test debuggen standardmäßig da (#585)');
@@ -573,6 +574,7 @@ begin
   ASettings.BuildTwinEnabled := False;
   ASettings.BuildTwinScript := 'C:\T\Build-Ide.ps1';
   ASettings.BuildTwinTargets := 'Win64/Debug';
+  ASettings.BuildTwinTests := '*.Tests';
   ASettings.TodoList := False;
   ASettings.MetricsReport := False;
   ASettings.TeamFile := False;
@@ -843,6 +845,7 @@ begin
   Assert.IsFalse(ALoaded.BuildTwinEnabled, 'build.twin.enabled (#2303)');
   Assert.AreEqual('C:\T\Build-Ide.ps1', ALoaded.BuildTwinScript, 'build.twin.script (#2303)');
   Assert.AreEqual('Win64/Debug', ALoaded.BuildTwinTargets, 'build.twin.targets (#2303)');
+  Assert.AreEqual('*.Tests', ALoaded.BuildTwinTests, 'build.twin.tests (#2303)');
   Assert.IsFalse(ALoaded.TodoList);
   Assert.IsFalse(ALoaded.MetricsReport);
   Assert.IsFalse(ALoaded.TeamFile);
