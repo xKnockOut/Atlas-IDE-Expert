@@ -38,6 +38,8 @@ type
     procedure DraggedHeightReturnsWithTheSpace;
     [Test]
     procedure TooSmallAWindowScrolls;
+    [Test]
+    procedure TabGoesFromTheButtonsToTheEvents;
   end;
 
 implementation
@@ -47,7 +49,8 @@ uses
   Vcl.Controls,
   Atlas.Plugin.Style.Signal,
   Atlas.Plugin.Diagnostics.StabilityLayout,
-  Atlas.Plugin.Diagnostics.StabilityModel;
+  Atlas.Plugin.Diagnostics.StabilityModel,
+  Atlas.IDE.Base.Platform.Diagnostics.StabilityFilter;
 
 { TAtlasStabilityPanesTests }
 
@@ -164,6 +167,32 @@ begin
   Assert.AreEqual(FPanes.ScaleValue(TAtlasStabilityLayout.cMinHeight), FPanes.Body.Height);
   Assert.IsTrue(FPanes.VertScrollBar.IsScrollBarVisible, 'rollt senkrecht');
   Assert.IsFalse(FPanes.HorzScrollBar.IsScrollBarVisible, 'breit genug');
+end;
+
+/// <summary>Prüft, dass die Tabulatortaste AControls, alle im selben Parent, in dieser Folge erreicht.</summary>
+procedure CheckTabOrder(const AControls: TArray<TWinControl>);
+var
+  mIndex: Integer;
+begin
+  for mIndex := 1 to High(AControls) do
+  begin
+    Assert.IsTrue(AControls[mIndex].TabOrder > AControls[mIndex - 1].TabOrder,
+      Format('%d: %s', [mIndex, AControls[mIndex].ClassName]));
+  end;
+end;
+
+procedure TAtlasStabilityPanesTests.TabGoesFromTheButtonsToTheEvents;
+var
+  mBar: TAtlasStabilityFilterBar;
+  mParts: TAtlasStabilityParts;
+begin
+  mParts := FPanes.Parts;
+  mBar := mParts.Filter;
+  CheckTabOrder(TArray<TWinControl>.Create(mParts.Commands.Parent, FPanes.Lower));
+  CheckTabOrder(TArray<TWinControl>.Create(mParts.Commands, mParts.Filter, mParts.Versions));
+  CheckTabOrder(TArray<TWinControl>.Create(mParts.CopyReport, mParts.ClearBook));
+  CheckTabOrder(TArray<TWinControl>.Create(mBar.Boxes[TAtlasStabilityChoice.Period],
+    mBar.Boxes[TAtlasStabilityChoice.Version], mBar.Boxes[TAtlasStabilityChoice.Kind]));
 end;
 
 initialization

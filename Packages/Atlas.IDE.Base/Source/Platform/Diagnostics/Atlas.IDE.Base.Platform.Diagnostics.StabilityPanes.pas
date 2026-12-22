@@ -127,9 +127,10 @@ begin
   inherited Create(AOwner);
   BorderStyle := bsNone;
   FBody := NewPanel(Self);
-  FLower := NewPanel(FBody);
+  // Der obere Teil zuerst: In dieser Folge springt auch die Tabulatortaste.
   FUpper := NewPanel(FBody);
   FUpper.Align := alClient;
+  FLower := NewPanel(FBody);
   BuildHead;
   BuildOverview;
   BuildEvents;
