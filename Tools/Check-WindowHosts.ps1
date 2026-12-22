@@ -98,10 +98,11 @@
       den DC nicht; Fehlertext und Inlay-Hints lagen so über Zeilennummern
       und Rinnenspalten. Eine Unit, die nur die Kante rechnet und nicht
       zeichnet, trägt // window-ok an der Zeile mit Start.
-    - Der Frame eines andockbaren Fensters (Ergebnis von GetFrameClass) hat
-      eine DFM: {$R *.dfm} in seiner Unit und die .dfm daneben. Die IDE legt
-      ihn über TCustomFrame.Create an, das ohne Ressource EResNotFound
-      auslöst; das Fenster öffnet dann nicht (#609, #612).
+    - Der Frame eines andockbaren Fensters (Ergebnis von GetFrameClass bzw.
+      Frame-Klasse von TAtlasFrameDock.Create) hat eine DFM: {$R *.dfm} in
+      seiner Unit und die .dfm daneben. Die IDE legt ihn über
+      TCustomFrame.Create an, das ohne Ressource EResNotFound auslöst; das
+      Fenster öffnet dann nicht (#609, #612).
 
     Geprüft werden alle Quelltexte unter Packages/Atlas.IDE.*/Source/.
     Kommentare werden übergangen.
@@ -130,6 +131,7 @@ $SourceDirs = @(Get-ChildItem -Path (Join-Path $Root 'Packages') -Directory |
     Where-Object { Test-Path (Join-Path $_.FullName 'Source') } |
     ForEach-Object { "Packages/$($_.Name)/Source" })
 $DockUnit = 'Atlas.ToolsApi.Windows.DockWindow.pas'
+$FrameDockUnit = 'Atlas.ToolsApi.Windows.FrameDock.pas'
 $BarUnit = 'Atlas.ToolsApi.Editor.Windows.pas'
 $RefreshUnit = 'Atlas.ToolsApi.Editor.Refresh.pas'
 $DialogUnit = 'Atlas.Vcl.Forms.Dialog.pas'
@@ -346,8 +348,11 @@ foreach ($file in $files) {
         }
     }
 
+    # TAtlasFrameDock (#2583) bekommt die Frame-Klasse im Konstruktor; geprüft wird sie beim Aufrufer.
     $mFramePattern = '(?is)\.\s*GetFrameClass\s*:\s*TCustomFrameClass\s*;\s*begin\s*Result\s*:=\s*(\w+)\s*;'
-    foreach ($match in [regex]::Matches($text, $mFramePattern)) {
+    if ($file.Name -eq $FrameDockUnit) { continue }
+    $mCallPattern = '(?is)\bTAtlasFrameDock\s*\.\s*Create\s*\(.*?,\s*(T\w+)\s*,'
+    foreach ($match in @([regex]::Matches($text, $mFramePattern)) + @([regex]::Matches($text, $mCallPattern))) {
         $FrameClasses[$match.Groups[1].Value] = "${relative}:$(Get-LineNumber $text $match.Index)"
     }
 }

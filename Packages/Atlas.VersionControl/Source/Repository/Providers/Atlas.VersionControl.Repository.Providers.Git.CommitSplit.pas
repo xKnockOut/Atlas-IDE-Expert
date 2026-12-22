@@ -174,6 +174,9 @@ type
     function Blobs(const AHashes: TArray<string>): TArray<TBytes>;
     /// <summary>Schreibt AContents als Blobs; ihre Hashes in derselben Reihenfolge.</summary>
     function WriteBlobs(const AContents: TArray<TBytes>): TArray<string>;
+    /// <summary>Was der Commit ACommit am Index ändert: AGone sind entfallende Pfade, AReady Einträge für --cacheinfo.
+    /// Zwischenstände von Dateien, die ein späterer Commit fertigstellt, schreibt es dafür in die Ablage.</summary>
+    procedure Collect(ACommit: Integer; out AGone, AReady: TArray<string>);
     /// <summary>Bringt den Index auf den Stand nach dem Commit ACommit.</summary>
     procedure Stage(ACommit: Integer);
     /// <summary>Übernimmt den Index mit der Nachricht des Commits ACommit.</summary>
@@ -563,17 +566,16 @@ begin
   end;
 end;
 
-procedure TSplitRun.Stage(ACommit: Integer);
+procedure TSplitRun.Collect(ACommit: Integer; out AGone, AReady: TArray<string>);
 var
   mItem: TSplitItem;
-  mGone, mReady, mPartial, mHashes: TArray<string>;
+  mPartial, mHashes: TArray<string>;
   mContents: TArray<TBytes>;
   mIndex: Integer;
   mMode: string;
-  mCacheInfo: TArray<string>;
 begin
-  mGone := nil;
-  mReady := nil;
+  AGone := nil;
+  AReady := nil;
   mPartial := nil;
   mContents := nil;
   for mItem in FItems do
@@ -584,7 +586,7 @@ begin
     end;
     if (mItem.OldPath <> '') and (TAtlasVcsSplitContent.FirstCommit(mItem.Source) = ACommit) then
     begin
-      mGone := mGone + [mItem.OldPath];
+      AGone := AGone + [mItem.OldPath];
     end;
     if not TAtlasVcsSplitContent.IsComplete(mItem.Source, ACommit) then
     begin
@@ -598,18 +600,26 @@ begin
     end
     else if mItem.Entry.NewMode = cNoMode then
     begin
-      mGone := mGone + [mItem.Path];
+      AGone := AGone + [mItem.Path];
     end
     else
     begin
-      mReady := mReady + [mItem.Entry.NewMode + ',' + mItem.Entry.NewHash + ',' + mItem.Path];
+      AReady := AReady + [mItem.Entry.NewMode + ',' + mItem.Entry.NewHash + ',' + mItem.Path];
     end;
   end;
   mHashes := WriteBlobs(mContents);
   for mIndex := 0 to High(mPartial) do
   begin
-    mReady := mReady + [mPartial[mIndex].Replace('%s', mHashes[mIndex], [])];
+    AReady := AReady + [mPartial[mIndex].Replace('%s', mHashes[mIndex], [])];
   end;
+end;
+
+procedure TSplitRun.Stage(ACommit: Integer);
+var
+  mGone, mReady, mCacheInfo: TArray<string>;
+  mIndex: Integer;
+begin
+  Collect(ACommit, mGone, mReady);
   mIndex := 0;
   while mIndex < Length(mGone) do
   begin
