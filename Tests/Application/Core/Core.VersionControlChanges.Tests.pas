@@ -90,6 +90,14 @@ type
     procedure BaseTextIsUtf8WithoutBom;
     [Test]
     procedure MissingBaseTextIsNoError;
+    /// <summary>Über eine Verknüpfung geöffnet: git nennt den Ort dahinter, der Editor kennt die Dateien unter dem
+    /// angegebenen Pfad (#2585).</summary>
+    [Test]
+    procedure GitRootKeepsTheGivenPath;
+    /// <summary>Liegt die Wurzel wirklich woanders (core.worktree, Verknüpfung in ein anderes Repository), gilt die von
+    /// git.</summary>
+    [Test]
+    procedure GitRootElsewhereStays;
   end;
 
 implementation
@@ -929,6 +937,47 @@ end;
 procedure TCoreVcsChangesTests.MissingBaseTextIsNoError;
 begin
   Assert.AreEqual('-', BaseTextOf(FFolder, 'Neu.pas', nil));
+end;
+
+/// <summary>Wurzel und erste Datei nach Load in ARoot, wenn git dort AAnswers zu Wurzel und Weg dorthin nennt und im
+/// Startordner den Ort ATopLevel.</summary>
+function LoadedRoot(const ARoot, ATopLevel: string; const AAnswers: TArray<string>): string;
+var
+  mProcess: TFakeProcess;
+  mKeep: ICompilerProcess;
+  mChanges: TGitChanges;
+begin
+  mProcess := TFakeProcess.Create;
+  mKeep := mProcess;
+  mProcess.Answer(cGitPrefix + 'rev-parse --show-toplevel', [ATopLevel]);
+  mProcess.Answer(cGitPrefix + '-C ' + ARoot + ' rev-parse --show-toplevel --show-cdup', AAnswers);
+  mProcess.Answer(cGitPrefix + 'diff --name-status -M --no-color HEAD', ['M'#9'Src/A.pas']);
+  mChanges := GitChanges(mKeep, TPath.Combine(ARoot, 'Sub'), ARoot);
+  try
+    mChanges.Load('HEAD', False, False, True, False);
+    Result := mChanges.RepoRoot + '|' + mChanges.Files[0];
+  finally
+    mChanges.Free;
+  end;
+end;
+
+procedure TCoreVcsChangesTests.GitRootKeepsTheGivenPath;
+begin
+  // Von der Wurzel führt kein Weg nach oben: die zweite Zeile ist leer.
+  Assert.AreEqual(FFolder + '|' + InFolder(FFolder, 'Src/A.pas'),
+    LoadedRoot(FFolder, '/hinter/der/Verknüpfung', ['/hinter/der/Verknüpfung', '']));
+end;
+
+procedure TCoreVcsChangesTests.GitRootElsewhereStays;
+var
+  mElsewhere, mGit: string;
+begin
+  mElsewhere := TPath.Combine(FFolder, 'Anderswo');
+  mGit := StringReplace(mElsewhere, '\', '/', [rfReplaceAll]);
+  // core.worktree zeigt aus dem gefundenen Ordner hinaus.
+  Assert.AreEqual(mElsewhere + '|' + InFolder(mElsewhere, 'Src/A.pas'), LoadedRoot(FFolder, mGit, [mGit, mGit]));
+  // Der Startordner liegt hinter einer Verknüpfung in ein anderes Repository.
+  Assert.AreEqual(mElsewhere + '|' + InFolder(mElsewhere, 'Src/A.pas'), LoadedRoot(FFolder, mGit, ['/erstes', '']));
 end;
 
 initialization

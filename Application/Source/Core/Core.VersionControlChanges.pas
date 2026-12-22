@@ -13,7 +13,8 @@
 /// bisher, weil die Kommandozeile warten darf.
 ///
 /// Git (#157):
-///   git rev-parse --show-toplevel              Wurzel des Repositorys
+///   git rev-parse --show-toplevel              Wurzel des Repositorys; über eine Verknüpfung
+///                                              geöffnet unter dem angegebenen Pfad
 ///   git merge-base &lt;Basis&gt; HEAD                bei --changed
 ///   git diff --name-status -M &lt;Ref&gt; [HEAD]     geänderte Dateien; ohne HEAD mit
 ///                                              Index und Arbeitsverzeichnis
@@ -153,8 +154,13 @@ type
   TGitChanges = class(TVcsChanges)
   private
     FGit: string;
+    /// <summary>Wurzel der gefundenen Arbeitskopie, geschrieben wie der angegebene Ordner.</summary>
+    FFoundRoot: string;
     /// <summary>Führt git mit AArguments aus; Ausgabezeilen.</summary>
     function Git(const AArguments: TArray<string>): TArray<string>;
+    /// <summary>Wurzel der Arbeitskopie zu ATopLevel aus "rev-parse --show-toplevel", geschrieben wie die gefundene, wenn
+    /// beide derselbe Ordner sind.</summary>
+    function RootOf(const ATopLevel: string): string;
   public const
     /// <summary>Der leere Baum von Git: wer damit vergleicht, sieht jede Zeile als neu.</summary>
     cEmptyTree = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
@@ -452,6 +458,7 @@ constructor TGitChanges.Create(const AAccess: TCoreVcsAccess; const AWorkingDir:
 begin
   inherited Create(AAccess, AWorkingDir, AWorkingCopy, AGit, ATimeoutMs);
   FGit := AGit;
+  FFoundRoot := ExcludeTrailingPathDelimiter(AWorkingCopy.Root);
 end;
 
 procedure TGitChanges.Load(const ARef: string; AMergeBase, ADefaultBase, AIncludeUncommitted, AWithLines: Boolean);
@@ -464,7 +471,7 @@ begin
   begin
     raise EVcsChanges.CreateFor(TVcsFailure.NoWorkingCopy, cTexts[TVcsChangesText.NoGit].Text);
   end;
-  FRepoRoot := ExcludeTrailingPathDelimiter(StringReplace(Trim(mOutput[0]), '/', PathDelim, [rfReplaceAll]));
+  FRepoRoot := RootOf(Trim(mOutput[0]));
   mRef := ARef;
   if AMergeBase then
   begin
@@ -502,6 +509,25 @@ begin
       end;
     end;
     AddWholeFiles(mNew);
+  end;
+end;
+
+function TGitChanges.RootOf(const ATopLevel: string): string;
+var
+  mOutput: TArray<string>;
+begin
+  Result := ExcludeTrailingPathDelimiter(StringReplace(ATopLevel, '/', PathDelim, [rfReplaceAll]));
+  if SameFileName(Result, FFoundRoot) then
+  begin
+    Exit;
+  end;
+  // git löst Verknüpfungen auf, der Aufrufer kennt die Dateien unter dem angegebenen Pfad. Derselbe Ordner ist es, wenn git
+  // in der gefundenen Wurzel dieselbe nennt und von dort kein Weg nach oben führt (core.worktree zeigt anderswohin).
+  mOutput := Git(['-C', FFoundRoot, 'rev-parse', '--show-toplevel', '--show-cdup']);
+  if (Length(mOutput) > 0) and (Trim(mOutput[0]) = ATopLevel) and
+    (Trim(string.Join('', Copy(mOutput, 1, MaxInt))) = '') then
+  begin
+    Result := FFoundRoot;
   end;
 end;
 
