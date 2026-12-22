@@ -47,6 +47,9 @@ type
     FRunning: Boolean;
     FRunningKey: string;
     FCancel: Boolean;
+    /// <summary>Seit dem letzten Start vergessen: Der laufende Aufbau gilt nicht mehr, der nächste liest die
+    /// Cache-Datei nicht.</summary>
+    FForgotten: Boolean;
     FDoneKey: string;
     /// <summary>Symbole und Cache-Datei des fertigen Stands (BasisOf): Andere bedingte Zweige, andere Namen.</summary>
     FDoneBasis: string;
@@ -65,8 +68,14 @@ type
     /// <summary>Bekannter Stand für einen Aufbau: der fertige Schnappschuss ADone, sonst die Cache-Datei ACacheFile.
     /// </summary>
     function KnownUnits(const ADone: TArray<TLibraryNameUnit>; const ACacheFile: string): TArray<TLibraryNameUnit>;
-    /// <summary>Aufbau zu ASource mit Schlüssel AKey im Hintergrund.</summary>
-    procedure Build(const ASource: TLibraryNameSource; const AKey: string; const ADone: TArray<TLibraryNameUnit>);
+    /// <summary>Kam Forget seit dem letzten Start?</summary>
+    function Forgotten: Boolean;
+    /// <summary>Schreibt AUnits in die Cache-Datei ACacheFile, außer nach Forget; liefert die Zahl der Zeichen.</summary>
+    function WriteCache(const ACacheFile: string; const AUnits: TArray<TLibraryNameUnit>): Integer;
+    /// <summary>Aufbau zu ASource mit Schlüssel AKey im Hintergrund; bekannt sind ADone, sonst die Units aus
+    /// AKnownFile ('' = keine).</summary>
+    procedure Build(const ASource: TLibraryNameSource; const AKey: string; const ADone: TArray<TLibraryNameUnit>;
+      const AKnownFile: string);
     /// <summary>Übernimmt das Ergebnis eines Aufbaus mit Schlüssel AKey und Basis ABasis (nicht nach Abbruch).
     /// </summary>
     procedure Finish(const AKey, ABasis: string; const AUnits: TArray<TLibraryNameUnit>; ACancelled: Boolean);
@@ -82,8 +91,9 @@ type
     /// <summary>Fertiger Namensindex, auch zu einer früheren Dateiliste; leer vor dem ersten Aufbau. Startet den
     /// Aufbau zu ASource, wenn AMayStart und der fertige Stand nicht dazu gehört. Wartet nie.</summary>
     function Current(const ASource: TLibraryNameSource; AMayStart: Boolean): TLibraryNames;
-    /// <summary>Die Cache-Dateien sind gelöscht: Der nächste Aufbau liest alle Units neu. Bis er fertig ist, antwortet
-    /// Current mit dem alten Stand; ein laufender Aufbau wird abgebrochen.</summary>
+    /// <summary>Die Cache-Dateien werden gleich gelöscht: Der nächste Aufbau liest alle Units neu, auch wenn eine
+    /// Datei liegen bleibt. Bis er fertig ist, antwortet Current mit dem alten Stand; ein laufender Aufbau wird
+    /// abgebrochen und hinterlässt keine gültige Cache-Datei.</summary>
     procedure Forget;
     /// <summary>Wartet, bis kein Aufbau mehr läuft.</summary>
     procedure WaitIdle;
@@ -137,6 +147,16 @@ begin
   end;
 end;
 
+function TLibraryNameStore.Forgotten: Boolean;
+begin
+  TMonitor.Enter(FLock);
+  try
+    Result := FForgotten;
+  finally
+    TMonitor.Exit(FLock);
+  end;
+end;
+
 function TLibraryNameStore.KnownUnits(const ADone: TArray<TLibraryNameUnit>;
   const ACacheFile: string): TArray<TLibraryNameUnit>;
 var
@@ -150,34 +170,51 @@ begin
   end;
 end;
 
+function TLibraryNameStore.WriteCache(const ACacheFile: string; const AUnits: TArray<TLibraryNameUnit>): Integer;
+var
+  mText: string;
+begin
+  Result := 0;
+  if (ACacheFile = '') or not Assigned(FSetup.WriteText) or Forgotten then
+  begin
+    Exit;
+  end;
+  mText := TLibraryNameCache.Write(AUnits);
+  FSetup.WriteText(ACacheFile, mText);
+  Result := Length(mText);
+  if Forgotten then
+  begin
+    // Während des Schreibens vergessen: Die Datei kann nach dem Löschen entstanden sein.
+    FSetup.WriteText(ACacheFile, '');
+  end;
+end;
+
 procedure TLibraryNameStore.Build(const ASource: TLibraryNameSource; const AKey: string;
-  const ADone: TArray<TLibraryNameUnit>);
+  const ADone: TArray<TLibraryNameUnit>; const AKnownFile: string);
 var
   mWatch: TStopwatch;
   mKnown, mUnits: TArray<TLibraryNameUnit>;
   mStats: TLibraryNameStats;
-  mCacheText: string;
+  mCacheChars: Integer;
 begin
   mWatch := TStopwatch.StartNew;
-  mKnown := KnownUnits(ADone, ASource.CacheFile);
+  mKnown := KnownUnits(ADone, AKnownFile);
   mUnits := TLibraryNameIndex.Refresh(ASource, mKnown, FSetup.Io,
     function: Boolean
     begin
       Result := Cancelled;
     end, mStats);
-  mCacheText := '';
-  if not mStats.Cancelled and (ASource.CacheFile <> '') and Assigned(FSetup.WriteText) and
-    ((mStats.Scanned > 0) or (mStats.Reused <> Length(mKnown))) then
+  mCacheChars := 0;
+  if not mStats.Cancelled and ((mStats.Scanned > 0) or (mStats.Reused <> Length(mKnown))) then
   begin
-    mCacheText := TLibraryNameCache.Write(mUnits);
-    FSetup.WriteText(ASource.CacheFile, mCacheText);
+    mCacheChars := WriteCache(ASource.CacheFile, mUnits);
   end;
   Finish(AKey, BasisOf(ASource), mUnits, mStats.Cancelled);
   if Assigned(FSetup.Log) and not mStats.Cancelled then
   begin
     FSetup.Log(Format('index stage=libraryNames units=%d names=%d scanned=%d reused=%d missing=%d ms=%d cacheKb=%d',
       [mStats.Units, mStats.Names, mStats.Scanned, mStats.Reused, mStats.Missing, mWatch.ElapsedMilliseconds,
-      Length(mCacheText) div 1024]));
+      mCacheChars div 1024]));
   end;
 end;
 
@@ -194,8 +231,8 @@ begin
   end;
   TMonitor.Enter(FLock);
   try
-    // FCancel: Forget kam nach dem Lesen; der Stand gilt dann nicht als fertig.
-    if not ACancelled and not FCancel then
+    // Kam Forget nach dem Lesen, gilt der Stand nicht als fertig.
+    if not ACancelled and not FForgotten then
     begin
       FDone := mNames;
       FDoneKey := AKey;
@@ -228,7 +265,7 @@ end;
 procedure TLibraryNameStore.Start(const ASource: TLibraryNameSource; const AKey: string);
 var
   mSource: TLibraryNameSource;
-  mKey: string;
+  mKey, mKnownFile: string;
   mDone: TArray<TLibraryNameUnit>;
 begin
   // Der vorige Arbeiter ist fertig (FRunning = False), WaitFor kehrt sofort zurück.
@@ -244,14 +281,20 @@ begin
   begin
     mDone := FDone.Units;
   end;
+  mKnownFile := ASource.CacheFile;
+  if FForgotten then
+  begin
+    mKnownFile := '';
+  end;
   FRunning := True;
   FRunningKey := AKey;
   FCancel := False;
+  FForgotten := False;
   FWorker := TThread.CreateAnonymousThread(
     procedure
     begin
       try
-        Build(mSource, mKey, mDone);
+        Build(mSource, mKey, mDone, mKnownFile);
       except
         on E: Exception do
         begin
@@ -307,6 +350,7 @@ begin
   TMonitor.Enter(FLock);
   try
     FCancel := True;
+    FForgotten := True;
     FDoneKey := '';
     FDoneBasis := '';
     FFailedKey := '';

@@ -18,7 +18,6 @@ uses
   Atlas.Text.LogMarks,
   Core.Workspace,
   Core.IndexGapStatus,
-  Atlas.Common.Index.Contract,
   Core.IndexResolutionStatus,
   Shell.Composition.Status.Contract;
 
@@ -53,9 +52,6 @@ type
     function BugReport(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Befehl Diagnosepaket.</summary>
     function DiagnosticPackage(const AArguments: TJSONArray): TJSONValue;
-    /// <summary>Stand des Namensindex der Bibliothek (#4020) im aktiven Projekt, sonst im ersten Arbeitsbereich.
-    /// </summary>
-    function LibraryNames: TLibraryNameStage;
     /// <summary>Namensräume aller Arbeitsbereiche für kurze Unit-Namen (#2993) und der Index-Cache, neben dem die
     /// gezählte Auflösung liegt (#3958): zuerst einer, den dieser Prozess schreiben darf.</summary>
     function CoverageScope: TIndexResolutionScope;
@@ -83,7 +79,6 @@ type
 implementation
 
 uses
-  Core.LibraryNames,
   System.SysUtils,
   System.Generics.Collections,
   System.Math,
@@ -91,6 +86,7 @@ uses
   Atlas.Common.Product.Version,
   Atlas.Common.Logging.Providers.RecentSink,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Index.Contract,
   Atlas.Common.Index.Scheduler,
   Atlas.Common.JsonRpc.TracingTransport,
   Atlas.Common.Diagnostics.Anonymizer,
@@ -563,37 +559,12 @@ begin
   Result := mScope;
 end;
 
-function TShellStatusReports.LibraryNames: TLibraryNameStage;
-var
-  mStage: TLibraryNameStage;
-begin
-  mStage := Default(TLibraryNameStage);
-  FServices.VisitWorkspaces(
-    procedure(const AWorkspaces: TArray<TCoreWorkspace>)
-    var
-      mWorkspace, mChosen: TCoreWorkspace;
-    begin
-      mChosen := nil;
-      for mWorkspace in AWorkspaces do
-      begin
-        if (mChosen = nil) or SameText(mWorkspace.State.ProjectFileName, FServices.ActiveProject()) then
-        begin
-          mChosen := mWorkspace;
-        end;
-      end;
-      if mChosen <> nil then
-      begin
-        mStage := TCoreLibraryNames.StageOf(mChosen);
-      end;
-    end);
-  Result := mStage;
-end;
-
 function TShellStatusReports.IndexCoverage(const AArguments: TJSONArray): TJSONValue;
 var
   mAnswer: TJSONObject;
   mScope: TIndexResolutionScope;
   mReport: TIndexResolutionReport;
+  mLibraryNames: TLibraryNameStage;
 begin
   mScope := CoverageScope;
   mAnswer := TJSONObject.Create;
@@ -606,7 +577,12 @@ begin
   end
   else
   begin
-    TJsonBuild.AddText(mAnswer, 'markdown', FIndexGaps.Report(FServices.Index, mScope.Namespaces, LibraryNames));
+    mLibraryNames := Default(TLibraryNameStage);
+    if Assigned(FServices.LibraryNames) then
+    begin
+      mLibraryNames := FServices.LibraryNames();
+    end;
+    TJsonBuild.AddText(mAnswer, 'markdown', FIndexGaps.Report(FServices.Index, mScope.Namespaces, mLibraryNames));
   end;
   Result := mAnswer;
 end;

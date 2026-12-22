@@ -167,7 +167,8 @@ var
   mFile: string;
 begin
   mFile := TLibraryNameCache.FileFor('Wurzel', '37.0', TPascalPreprocessor.PredefinedSymbols('Win64', 37.0));
-  Assert.AreEqual('namen-' + IntToStr(TLibraryNameCache.cFormat) + '-Win64.atlasnames', ExtractFileName(mFile));
+  Assert.StartsWith('namen-' + IntToStr(TLibraryNameCache.cFormat) + '-Win64-', ExtractFileName(mFile));
+  Assert.EndsWith('.atlasnames', mFile);
   Assert.IsTrue(Pos('37.0', mFile) > 0, mFile);
   Assert.IsTrue(Pos('Bibliothek', mFile) > 0, mFile);
 end;
@@ -187,6 +188,9 @@ procedure TLibraryNameCacheTests.FilePerPlatform;
 begin
   Assert.AreNotEqual(TLibraryNameCache.FileFor('W', '37.0', TPascalPreprocessor.PredefinedSymbols('Win32', 37.0)),
     TLibraryNameCache.FileFor('W', '37.0', TPascalPreprocessor.PredefinedSymbols('Win64', 37.0)));
+  // Dieselbe Plattform für den Compiler, aber andere Symbole und damit andere Zweige.
+  Assert.AreNotEqual(TLibraryNameCache.FileFor('W', '37.0', TPascalPreprocessor.PredefinedSymbols('Win64', 37.0)),
+    TLibraryNameCache.FileFor('W', '37.0', TPascalPreprocessor.PredefinedSymbols('Win64x', 37.0)), 'Win64x');
 end;
 
 end.

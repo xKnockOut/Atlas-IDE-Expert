@@ -2,7 +2,8 @@
 /// Delphi-Version und Plattform gemeinsam für alle Projekte.</summary>
 /// <remarks>
 /// Cache des Namensindex der Bibliothek (#4020) unter &lt;Wurzel&gt;\Index\&lt;IDE-Version&gt;\Bibliothek\
-/// namen-&lt;Format&gt;-&lt;Plattform&gt;.atlasnames (die Plattform bestimmt die bedingten Zweige), neben den
+/// namen-&lt;Format&gt;-&lt;Plattform&gt;-&lt;Hash der Symbole&gt;.atlasnames (die Symbole bestimmen die bedingten
+/// Zweige; Win64 und Win64x sind dieselbe Plattform mit anderen), neben den
 /// Bibliotheks-Caches des vollen Index, aber mit eigener Endung: Aufräumen
 /// und Verwaist-Prüfung der Index-Caches (*.atlasidx, projekt.txt) erfassen ihn nicht; „Index löschen“ nimmt ihn mit.
 /// Format: Zeilen mit Tabulator getrennt, LF als Zeilenende.
@@ -38,7 +39,7 @@ type
     /// <summary>Gleiche Änderungszeit auf die Millisekunde (so genau steht sie in der Datei).</summary>
     class function SameStamp(const A, B: TDateTime): Boolean; static;
     /// <summary>Cache-Datei unter ARoot für AIdeVersion (BDS-Version wie "37.0"; '' = ohne Installation) und die
-    /// Plattform aus den Symbolen ADefines.</summary>
+    /// Symbole ADefines.</summary>
     class function FileFor(const ARoot, AIdeVersion: string; const ADefines: TArray<string>): string; static;
   end;
 
@@ -297,7 +298,8 @@ class function TLibraryNameCache.FileFor(const ARoot, AIdeVersion: string; const
 begin
   Result := TPath.Combine(TPath.Combine(TIndexCacheDirectory.VersionFolder(ARoot, AIdeVersion),
     TIndexCacheDirectory.cLibraryFolder), 'namen-' + IntToStr(cFormat) + '-' +
-    TPascalPreprocessor.PlatformOf(ADefines) + '.atlasnames');
+    TPascalPreprocessor.PlatformOf(ADefines) + '-' + TIndexCacheDirectory.KeyHash(String.Join(';', ADefines)) +
+    '.atlasnames');
 end;
 
 end.

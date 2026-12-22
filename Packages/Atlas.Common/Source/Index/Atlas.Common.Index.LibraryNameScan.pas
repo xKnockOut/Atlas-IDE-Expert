@@ -111,7 +111,11 @@ type
     /// <summary>Öffnet das Token an APos (class, record, object, interface, dispinterface) einen Rumpf mit end?
     /// </summary>
     function OpensBody(APos: Integer): Boolean;
-    /// <summary>Stelle hinter dem end des Rumpfs, dessen Anfang vor APos liegt.</summary>
+    /// <summary>Beginnt an APos ein Record? Die Einschränkung &lt;T: record&gt; ist keiner.</summary>
+    function StartsRecord(APos: Integer): Boolean;
+    /// <summary>Beginnt an APos (class bzw. record) ein Helfer? Ein Mitglied namens Helper macht keinen.</summary>
+    function StartsHelper(APos: Integer): Boolean;
+    /// <summary>Stelle hinter dem end des Rumpfs, dessen Anfang vor APos liegt, spätestens vor implementation.</summary>
     function AfterBody(APos: Integer): Integer;
     /// <summary>Stelle hinter dem nächsten ; außerhalb von Klammern und Rümpfen.</summary>
     function AfterStatement(APos: Integer): Integer;
@@ -411,6 +415,18 @@ begin
   Result := not IsSymbol(mPos, ';');
 end;
 
+function TNameScanner.StartsRecord(APos: Integer): Boolean;
+begin
+  Result := At(APos).IsKeyword('record') and not (IsSymbol(APos + 1, '>') or IsSymbol(APos + 1, ',') or
+    IsSymbol(APos + 1, ';'));
+end;
+
+function TNameScanner.StartsHelper(APos: Integer): Boolean;
+begin
+  Result := (IsWord(APos, 'class') or IsWord(APos, 'record')) and IsWord(APos + 1, 'helper') and
+    (IsWord(APos + 2, 'for') or IsSymbol(APos + 2, '('));
+end;
+
 function TNameScanner.AfterBody(APos: Integer): Integer;
 var
   mDepth: Integer;
@@ -418,14 +434,14 @@ var
 begin
   mDepth := 1;
   Result := APos;
-  while (Result < Length(Tokens.Items)) and (mDepth > 0) do
+  while (Result < Length(Tokens.Items)) and (mDepth > 0) and not IsWord(Result, 'implementation') do
   begin
     mToken := At(Result);
     if mToken.IsKeyword('end') then
     begin
       Dec(mDepth);
     end
-    else if mToken.IsKeyword('record') or
+    else if StartsRecord(Result) or
       ((mToken.IsKeyword('class') or mToken.IsKeyword('object') or mToken.IsKeyword('interface') or
       mToken.IsKeyword('dispinterface')) and IsSymbol(Result - 1, '=') and OpensBody(Result)) then
     begin
@@ -448,7 +464,7 @@ begin
     begin
       Result := AfterBrackets(Result, '[', ']');
     end
-    else if At(Result).IsKeyword('record') then
+    else if StartsRecord(Result) then
     begin
       Result := AfterBody(Result + 1);
     end
@@ -470,7 +486,7 @@ begin
   begin
     Result := TIndexSymbolKind.EnumType;
   end
-  else if IsWord(APos + 1, 'helper') then
+  else if StartsHelper(APos) then
   begin
     Result := TIndexSymbolKind.HelperType;
   end

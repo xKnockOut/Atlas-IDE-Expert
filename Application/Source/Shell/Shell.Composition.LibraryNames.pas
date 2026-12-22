@@ -73,8 +73,8 @@ type
     /// <summary>Der Symbolindex ist aufgebaut: liest die Unit-Dateien des aktiven Projekts vor und baut dann den
     /// Namensindex auf. Wartet nicht.</summary>
     procedure IndexFinished;
-    /// <summary>Die Cache-Dateien sind gelöscht: Der nächste Aufbau liest alles neu, bis dahin gilt der alte Stand.
-    /// </summary>
+    /// <summary>Die Cache-Dateien werden gleich gelöscht: Der nächste Aufbau liest alles neu, bis dahin gilt der alte
+    /// Stand.</summary>
     procedure Forget;
     /// <summary>Wartet, bis Lesen und Aufbau fertig sind.</summary>
     procedure WaitIdle;

@@ -141,8 +141,8 @@ type
     /// <summary>Der Symbolindex ist aufgebaut: Unit-Dateien und Namensindex der Bibliothek folgen im Hintergrund.
     /// </summary>
     procedure IndexFinished;
-    /// <summary>„Index löschen“ hat die Cache-Dateien entfernt: Der Namensindex der Bibliothek wird mit dem nächsten
-    /// Aufbau des Symbolindex neu gelesen.</summary>
+    /// <summary>„Index löschen“ entfernt gleich die Cache-Dateien: Der Namensindex der Bibliothek wird mit dem
+    /// nächsten Aufbau des Symbolindex neu gelesen.</summary>
     procedure ForgetLibraryNames;
     /// <summary>uses-Kontext von AUri aus den Code-Aktionen.</summary>
     function UsesContextFor(const AUri: string; out AContext: TUsesContext): Boolean;

@@ -59,6 +59,15 @@ type
     /// gespeichert ist.</summary>
     [Test]
     procedure ForgetReadsEverythingAgain;
+    /// <summary>Bleibt die Cache-Datei beim Löschen liegen, liest der nächste Aufbau sie trotzdem nicht.</summary>
+    [Test]
+    procedure ForgetIgnoresLeftoverCache;
+    /// <summary>Vergessen, während ein Aufbau läuft: Er schreibt keine Cache-Datei mehr.</summary>
+    [Test]
+    procedure ForgetDuringBuildWritesNoCache;
+    /// <summary>Vergessen, während der Aufbau die Cache-Datei schreibt: Sie bleibt nicht gültig liegen.</summary>
+    [Test]
+    procedure ForgetDuringWriteLeavesNoValidCache;
     /// <summary>Messung: 4000 Units mit 204.000 Namen, erster Aufbau und Start aus dem Cache.</summary>
     [Test]
     [Category('Benchmark')]
@@ -69,6 +78,7 @@ implementation
 
 uses
   System.Diagnostics,
+  Atlas.Common.Documents.Contract,
   Atlas.Common.Index.LibraryNameCache;
 
 const
@@ -310,6 +320,90 @@ begin
     Assert.AreEqual(6, Integer(Length(Built(mStore, mFiles).Entries)));
     Assert.AreEqual(3, FSourceReads);
     Assert.IsTrue(FFiles.ContainsKey(cCacheFile));
+  finally
+    mStore.Free;
+  end;
+end;
+
+procedure TLibraryNameStoreTests.ForgetIgnoresLeftoverCache;
+var
+  mStore: TLibraryNameStore;
+  mFiles: TArray<TLibraryNameFile>;
+begin
+  mFiles := AddUnits(3, 1);
+  mStore := TLibraryNameStore.Create(SetupOf);
+  try
+    Built(mStore, mFiles);
+    FSourceReads := 0;
+    mStore.Forget;
+    Built(mStore, mFiles);
+    Assert.AreEqual(3, FSourceReads);
+  finally
+    mStore.Free;
+  end;
+end;
+
+procedure TLibraryNameStoreTests.ForgetDuringBuildWritesNoCache;
+var
+  mStore: TLibraryNameStore;
+  mSetup: TLibraryNameStoreSetup;
+  mFiles: TArray<TLibraryNameFile>;
+  mReadText: TDocumentReadText;
+begin
+  mFiles := AddUnits(3, 1);
+  mStore := nil;
+  mSetup := SetupOf;
+  mReadText := mSetup.Io.ReadText;
+  mSetup.Io.ReadText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := mReadText(AFileName, AText);
+      if AFileName = mFiles[2].FileName then
+      begin
+        mStore.Forget;
+      end;
+    end;
+  mStore := TLibraryNameStore.Create(mSetup);
+  try
+    mStore.Current(SourceOf(mFiles), True);
+    mStore.WaitIdle;
+    Assert.IsFalse(FFiles.ContainsKey(cCacheFile));
+  finally
+    mStore.Free;
+  end;
+end;
+
+procedure TLibraryNameStoreTests.ForgetDuringWriteLeavesNoValidCache;
+var
+  mStore: TLibraryNameStore;
+  mSetup: TLibraryNameStoreSetup;
+  mFiles: TArray<TLibraryNameFile>;
+  mWriteText: TLibraryNameWriteText;
+  mForget: Boolean;
+  mUnits: TArray<TLibraryNameUnit>;
+begin
+  mFiles := AddUnits(3, 1);
+  mStore := nil;
+  mForget := True;
+  mSetup := SetupOf;
+  mWriteText := mSetup.WriteText;
+  mSetup.WriteText :=
+    function(const AFileName, AText: string): Boolean
+    begin
+      if mForget then
+      begin
+        mForget := False;
+        mStore.Forget;
+      end;
+      Result := mWriteText(AFileName, AText);
+    end;
+  mStore := TLibraryNameStore.Create(mSetup);
+  try
+    mStore.Current(SourceOf(mFiles), True);
+    mStore.WaitIdle;
+    Assert.IsFalse(TLibraryNameCache.Read(FFiles[cCacheFile], mUnits), 'alte Datei');
+    Built(mStore, mFiles);
+    Assert.IsTrue(TLibraryNameCache.Read(FFiles[cCacheFile], mUnits), 'neu geschrieben');
   finally
     mStore.Free;
   end;

@@ -34,7 +34,7 @@ type
   TShellServerSetProjectProc = reference to procedure(const AScope, AProject: string);
   TShellServerRetryFunc = reference to function(const AUri: string): Integer;
   TShellServerRecheckProc = reference to procedure;
-  /// <summary>Meldet, dass die Cache-Dateien gelöscht sind.</summary>
+  /// <summary>Meldet, dass die Cache-Dateien gleich gelöscht werden.</summary>
   TShellServerForgetProc = reference to procedure;
   TShellServerReadTextFunc = reference to function(const AFileName: string; out AText: string): Boolean;
 
@@ -324,9 +324,9 @@ begin
   begin
     mWorkspace.ReleaseCache;
   end;
-  mRemoved := TIndexCommands.ClearCaches(TIndexCacheDirectory.DefaultRoot, mFreed);
-  // Nach dem Löschen: Ein laufender Aufbau schriebe die Datei sonst noch einmal aus dem alten Stand.
+  // Vor dem Löschen: Ein Aufbau, der gerade schreibt, sieht es dann und lässt keine gültige alte Datei liegen.
   FServices.ForgetLibraryNames();
+  mRemoved := TIndexCommands.ClearCaches(TIndexCacheDirectory.DefaultRoot, mFreed);
   FServices.Logger.Info(Format('Index gelöscht: %d Caches, %d KB; %d Ordner werden neu indiziert',
     [mRemoved, mFreed div 1024, Length(mTargets)]));
   for mWorkspace in mTargets do

@@ -63,6 +63,15 @@ type
     /// <summary>Öffentliche Mitglieder eines Helfers mit Zieltyp; private, Felder und innere Typen nicht.</summary>
     [Test]
     procedure ReadsHelperMembers;
+    /// <summary>Ein Mitglied, das Helper heißt, und ein Zeiger auf einen Typ Helper machen keinen Helfer.</summary>
+    [Test]
+    procedure MemberNamedHelperIsNoHelper;
+    /// <summary>Die Einschränkung &lt;T: record&gt; einer Methode öffnet keinen Rumpf.</summary>
+    [Test]
+    procedure RecordConstraintOpensNoBody;
+    /// <summary>Ein Helfer ohne end hört am implementation-Teil auf, auch wenn das Wort eingerückt ist.</summary>
+    [Test]
+    procedure HelperWithoutEndStopsAtImplementation;
     /// <summary>Zu einer Routine gehören Kopf in einer Zeile und Zeilennummer.</summary>
     [Test]
     procedure RoutineSignatureAndLine;
@@ -254,6 +263,37 @@ begin
     NamesOf('{$IFDEF MSWINDOWS}'#13#10'procedure NurWindows;'#13#10'{$ELSE}'#13#10'procedure NurPosix;'#13#10 +
     '{$ENDIF}'#13#10'type'#13#10'{$IF Defined(A)} TImmer = class(TA) {$ELSE} TImmer = class(TB) {$IFEND}'#13#10 +
     'end;'));
+end;
+
+procedure TLibraryNameScanTests.MemberNamedHelperIsNoHelper;
+const
+  cText = 'type TFoo = record Helper: TBar; end;'#13#10'TBaz = class Helper: Integer; end;'#13#10 +
+    'PHelper = ^Helper;'#13#10'const cNach = 1;';
+begin
+  Assert.AreEqual('record:TFoo,class:TBaz,type:PHelper,const:cNach', NamesOf(cText));
+  Assert.AreEqual('', HelpersOf(cText));
+end;
+
+procedure TLibraryNameScanTests.RecordConstraintOpensNoBody;
+const
+  cText = 'type TFoo = class'#13#10'class function Parse<T: record>(const A: string): T; static;'#13#10 +
+    'procedure Zwei<K: record; V: class; W: record, constructor>(A: K); end;'#13#10 +
+    'TFooHelfer = class helper for TFoo function Mehr<T: record>: T; procedure Tu; end;'#13#10 +
+    'function Danach: Integer;';
+begin
+  Assert.AreEqual('class:TFoo,helper:TFooHelfer,routine:Danach', NamesOf(cText));
+  Assert.AreEqual('TFooHelfer>TFoo:method:Mehr,method:Tu ', HelpersOf(cText));
+end;
+
+procedure TLibraryNameScanTests.HelperWithoutEndStopsAtImplementation;
+var
+  mUnit: TLibraryNameUnit;
+begin
+  mUnit := TLibraryNameScan.Scan('unit U;'#13#10'interface'#13#10'type'#13#10 +
+    'TFooHelfer = class helper for TFoo procedure Tu;'#13#10'  implementation'#13#10'procedure Nie; begin end;'#13#10 +
+    'end.', Default(TPascalSource));
+  Assert.AreEqual('helper:TFooHelfer', Listed(mUnit.Names));
+  Assert.AreEqual('method:Tu', Listed(mUnit.Helpers[0].Members));
 end;
 
 procedure TLibraryNameScanTests.RoutineSignatureAndLine;
