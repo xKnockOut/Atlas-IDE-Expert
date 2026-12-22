@@ -23,7 +23,7 @@ uses
 const
   /// <summary>Statuszeile je Sprache.</summary>
   cNotUnderstood: array[TAtlasLanguage] of string = (
-    'YouTrack versteht „%s“ nicht.',
+    'YouTrack versteht „%s“ nicht.', // german-ok: deutsche Fassung, darunter die englische
     'YouTrack does not understand “%s”.');
 
 { TAtlasPaletteAssistStrings }
