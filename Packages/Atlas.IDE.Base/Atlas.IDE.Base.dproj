@@ -226,6 +226,7 @@
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.SplitPane.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ToolRow.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.StatusLine.pas"/>
+        <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.DiffList.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.EmptyNote.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.StatusDot.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.WrapLabel.pas"/>
@@ -287,6 +288,9 @@
         <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockPlan.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.CommitDialog.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockWindow.pas"/>
+        <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockFlow.pas"/>
+        <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Contract\Atlas.ToolsApi.Windows.Contract.DockSession.pas"/>
+        <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockSession.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.FrameDock.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.SideDock.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.Messages.pas"/>
@@ -1001,6 +1005,7 @@
         <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Branches.pas"/>
         <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Comparison.pas"/>
         <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Staging.pas"/>
+        <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.ChangedFiles.pas"/>
         <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.ProcessRunner.pas"/>
         <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.Text.pas"/>
         <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.ServerAccess.pas"/>

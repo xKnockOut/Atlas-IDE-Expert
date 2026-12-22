@@ -45,6 +45,8 @@ type
     [Test]
     procedure FunctionsThatAreNoFactories;
     [Test]
+    procedure SameNameInForeignTypeIsSilent;
+    [Test]
     procedure FactoryFromSettings;
     [Test]
     procedure ReleasedOrPassedResultIsSilent;
@@ -327,6 +329,13 @@ begin
     'class function TBau.Create(A: Integer): TErgebnis;'#10'begin'#10'  Result.N := A;'#10'end;'#10 +
     'function Neu: TErgebnis;'#10'begin'#10'  Result := TBau.Create(1);'#10'end;'#10'procedure Lauf;'#10'var'#10 +
     '  E: TErgebnis;'#10'begin'#10'  E := Neu;'#10'end;'#10'end.');
+end;
+
+procedure TCreatedResultNotFreedTests.SameNameInForeignTypeIsSilent;
+begin
+  // TFremd steht in einer anderen Unit; ihr Neu hat mit TBau.Neu dieser Datei nur den Namen gemeinsam.
+  TRuleAssert.Silent(TCreatedResultNotFreedRule.Create, FactorySource('  E: TErgebnis;'#10,
+    '  E := TFremd.Neu;'#10'  Ziel.Text := E.Text;'#10));
 end;
 
 procedure TCreatedResultNotFreedTests.FactoryFromSettings;

@@ -24,6 +24,10 @@ type
     procedure GitStatusMarksDirtySubmodules;
     [Test]
     procedure GitBlameReadsCommitsAndUncommittedLines;
+    /// <summary>Vor einer Umbenennung hieß die Datei anders; steht ein Commit unter zwei Namen da, gilt der zuletzt
+    /// genannte (#2055).</summary>
+    [Test]
+    procedure GitBlameNamesFileInCommit;
     [Test]
     procedure GitParsesBranchesStashesLogAndNameStatus;
     [Test]
@@ -141,6 +145,29 @@ begin
   Assert.IsFalse(mChanges[2].DirtySubmodule);
   Assert.IsFalse(mChanges[3].DirtySubmodule);
 end;
+procedure TAtlasVcsGitParserTests.GitBlameNamesFileInCommit;
+var
+  mLines: TArray<TAtlasVcsBlameLine>;
+begin
+  mLines := TAtlasGitParser.ParseBlame(
+    cHash1 + ' 1 1 1'#10 +
+    'author Ada'#10 +
+    'filename src/Alt.pas'#10 +
+    #9'unit A;'#10 +
+    cHash1 + ' 2 2 2'#10 +
+    'filename src/Andere.pas'#10 +
+    #9'x'#10 +
+    cHash1 + ' 3 3'#10 +
+    #9'end.'#10 +
+    '0000000000000000000000000000000000000000 4 4 1'#10 +
+    'filename src/Neu.pas'#10 +
+    #9'z'#10);
+  Assert.AreEqual('src/Alt.pas', mLines[0].RepositoryPath);
+  Assert.AreEqual('src/Andere.pas', mLines[1].RepositoryPath);
+  Assert.AreEqual('src/Andere.pas', mLines[2].RepositoryPath);
+  Assert.AreEqual('', mLines[3].RepositoryPath, 'noch in keinem Commit');
+end;
+
 procedure TAtlasVcsGitParserTests.GitBlameReadsCommitsAndUncommittedLines;
 var
   mLines: TArray<TAtlasVcsBlameLine>;

@@ -149,7 +149,7 @@ uses
   System.Types,
   System.UITypes,
   Vcl.Graphics,
-  Vcl.Clipbrd,
+  Atlas.Vcl.Controls.Helpers,
   Atlas.Plugin.Settings.Values.Debug,
   Atlas.Plugin.Calls.Optional,
   Atlas.Vcl.Controls.WrapLabel,
@@ -165,14 +165,6 @@ const
   cFieldWidth = 140;
   cFillMinWidth = 100;
   cCurrentMark = '▶ ';
-
-procedure CopyText(const AText: string);
-begin
-  if AText <> '' then
-  begin
-    Clipboard.AsText := AText;
-  end;
-end;
 
 { TAtlasDebugDataSetForm }
 
@@ -337,7 +329,7 @@ begin
   if (AKey = Ord('C')) and (AShift = [ssCtrl]) then
   begin
     AKey := 0;
-    CopyText(SelectedText);
+    TAtlasControls.CopyText(SelectedText);
   end
   else if (AKey = VK_ESCAPE) and (AShift = []) then
   begin
@@ -359,11 +351,11 @@ begin
   end
   else if Sender = FParts.CopyCsvButton then
   begin
-    CopyText(TAtlasDebugDataSetTableSlot.Get.ToCsv(FNames, FRows));
+    TAtlasControls.CopyText(TAtlasDebugDataSetTableSlot.Get.ToCsv(FNames, FRows));
   end
   else if Sender = FParts.CopyJsonButton then
   begin
-    CopyText(TAtlasDebugDataSetTableSlot.Get.ToJson(FNames, FRows));
+    TAtlasControls.CopyText(TAtlasDebugDataSetTableSlot.Get.ToJson(FNames, FRows));
   end
   else if Sender = FParts.RefreshButton then
   begin

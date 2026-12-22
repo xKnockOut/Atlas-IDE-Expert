@@ -1027,6 +1027,9 @@ type
     Author: string;
     Date: TDateTime;
     Summary: string;
+    /// <summary>Zuletzt genannter Name der Datei im Commit; Git wiederholt ihn, wenn er unter mehreren Namen
+    /// vorkommt.</summary>
+    Path: string;
   end;
 
   /// <summary>Liest git blame --porcelain Kopfzeile für Kopfzeile.</summary>
@@ -1105,6 +1108,10 @@ begin
     else if mKey = 'summary' then
     begin
       ACommit.Summary := mValue;
+    end
+    else if mKey = 'filename' then
+    begin
+      ACommit.Path := mValue;
     end;
   end;
 end;
@@ -1147,6 +1154,7 @@ begin
     AItem.Author := FCommits[mCommit].Author;
     AItem.Date := FCommits[mCommit].Date;
     AItem.Summary := FCommits[mCommit].Summary;
+    AItem.RepositoryPath := FCommits[mCommit].Path;
   end;
 end;
 
