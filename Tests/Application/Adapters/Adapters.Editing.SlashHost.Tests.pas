@@ -1,12 +1,17 @@
 ﻿unit Adapters.Editing.SlashHost.Tests;
 
 // Schnellbefehle laden nur in der Nachrichtenschleife neu; WriteFiles ohne Editor
-// schreibt auf die Platte (#297).
+// schreibt auf die Platte (#297). Mit dem Plugin als Client geht jede Änderung als
+// workspace/applyEdit an den Editor (#397), der Rest folgt erst nach seiner Antwort.
 
 interface
 
 uses
-  DUnitX.TestFramework;
+  System.Classes,
+  DUnitX.TestFramework,
+  Atlas.Common.JsonRpc.Dispatcher,
+  Editing.Contract,
+  Adapters.Editing.SlashHost;
 
 type
   [TestFixture]
@@ -22,28 +27,68 @@ type
     procedure NewFileFollowsCommandFile;
   end;
 
+  [TestFixture]
+  TSlashHostClientTests = class
+  private
+    FHost: TSlashHostAdapter;
+    /// <summary>Hält FHost am Leben.</summary>
+    FHostRef: ISlashHost;
+    FDispatcher: TJsonRpcDispatcher;
+    /// <summary>Nachrichten an den Editor; gehört dem Transport des Hosts.</summary>
+    FOutput: TBytesStream;
+    FWorkspaceCalls: Integer;
+    /// <summary>Alles, was der Host bisher an den Editor geschickt hat.</summary>
+    function Sent: string;
+    /// <summary>Antwort des Editors auf die erste Änderung; AResult ist das Feld result als JSON.</summary>
+    procedure AnswerEdit(const AResult: string);
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Die Datei entsteht im Editor, nicht auf der Platte; geöffnet wird sie nach seiner Antwort.</summary>
+    [Test]
+    procedure FilesGoThroughEditor;
+    [Test]
+    procedure RejectedEditTellsReason;
+    [Test]
+    procedure SourceEditDoesNotReload;
+    [Test]
+    procedure MessagesWaitForLoop;
+    [Test]
+    procedure ProjectNeedsWorkspace;
+    [Test]
+    procedure MissingSourcesGiveNothing;
+    [Test]
+    procedure SourcesAnswerForFile;
+  end;
+
 implementation
 
 uses
   System.SysUtils,
-  System.Classes,
   System.Generics.Collections,
   System.IOUtils,
+  System.JSON,
+  Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.JsonRpc.StreamTransport,
-  Editing.Contract,
-  Core.Workspace,
-  Adapters.Editing.SlashHost;
+  Atlas.Common.Projects.Contract,
+  Atlas.Common.Semantics.Contract,
+  Core.Workspace;
 
-/// <summary>Host ohne Ordner; ACalls zählt die Aufrufe von WorkspaceOf.</summary>
-function CreateHost(const ACalls: PInteger): TSlashHostAdapter;
+const
+  cUnitUri = 'file:///C:/P/A.pas';
+
+/// <summary>Quellen ohne Ordner und Dateien; ACalls zählt die Aufrufe von WorkspaceOf.</summary>
+function EmptySources(const ACalls: PInteger): TSlashHostSources;
 var
   mCalls: PInteger;
 begin
   mCalls := ACalls;
-  Result := TSlashHostAdapter.Create(TSlashHostSources.New(
+  Result := TSlashHostSources.New(
     function(const AUri: string): TCoreWorkspace
     begin
       Inc(mCalls^);
@@ -57,7 +102,13 @@ begin
     function(const AUri: string): string
     begin
       Result := '';
-    end),
+    end);
+end;
+
+/// <summary>Host ohne Ordner; ACalls zählt die Aufrufe von WorkspaceOf.</summary>
+function CreateHost(const ACalls: PInteger): TSlashHostAdapter;
+begin
+  Result := TSlashHostAdapter.Create(EmptySources(ACalls),
     TJsonRpcStreamTransport.Create(nil, TBytesStream.Create, True), TLogger.Create);
 end;
 
@@ -171,7 +222,163 @@ begin
   end;
 end;
 
+{ TSlashHostClientTests }
+
+procedure TSlashHostClientTests.Setup;
+begin
+  FWorkspaceCalls := 0;
+  FOutput := TBytesStream.Create;
+  FDispatcher := TJsonRpcDispatcher.Create;
+  FHost := TSlashHostAdapter.Create(EmptySources(@FWorkspaceCalls),
+    TJsonRpcStreamTransport.Create(nil, FOutput, True), TLogger.Create, FDispatcher,
+    function: Boolean
+    begin
+      Result := True;
+    end);
+  FHostRef := FHost;
+end;
+
+procedure TSlashHostClientTests.TearDown;
+begin
+  FHost := nil;
+  FHostRef := nil;
+  FreeAndNil(FDispatcher);
+  FOutput := nil;
+end;
+
+function TSlashHostClientTests.Sent: string;
+begin
+  Result := TEncoding.UTF8.GetString(FOutput.Bytes, 0, Integer(FOutput.Size));
+end;
+
+procedure TSlashHostClientTests.AnswerEdit(const AResult: string);
+var
+  mResponse: TJSONObject;
+begin
+  mResponse := TJSONObject.ParseJSONValue('{"jsonrpc":"2.0","id":"atlas/applyEdit/1","result":' + AResult + '}')
+    as TJSONObject;
+  try
+    FDispatcher.DispatchMessage(mResponse).Free;
+  finally
+    mResponse.Free;
+  end;
+end;
+
+procedure TSlashHostClientTests.FilesGoThroughEditor;
+var
+  mNewFile: string;
+begin
+  mNewFile := TPath.Combine(TPath.GetTempPath, 'AtlasSlashHostNeu.pas');
+  FHost.WriteFiles(cUnitUri, [TSlashFile.Create(mNewFile, 'unit Neu;', True)], mNewFile);
+  Assert.Contains(Sent, 'workspace/applyEdit');
+  Assert.Contains(Sent, '"kind":"create"');
+  Assert.IsFalse(FileExists(mNewFile), 'nicht auf der Platte');
+  Assert.IsFalse(Sent.Contains('window/showDocument'), 'erst nach der Antwort');
+  AnswerEdit('{"applied":true}');
+  Assert.Contains(Sent, 'window/showDocument');
+  Assert.AreEqual(1, FWorkspaceCalls, 'Ordner neu geladen');
+end;
+
+procedure TSlashHostClientTests.RejectedEditTellsReason;
+begin
+  FHost.WriteFiles(cUnitUri, [TSlashFile.Create('C:\P\Neu.pas', 'unit Neu;', True)], 'C:\P\Neu.pas');
+  AnswerEdit('{"applied":false,"failureReason":"nur lesbar"}');
+  Assert.Contains(Sent, 'window/showMessage');
+  Assert.Contains(Sent, 'Neu.pas');
+  Assert.Contains(Sent, 'nur lesbar');
+  Assert.IsFalse(Sent.Contains('window/showDocument'), 'nichts zu zeigen');
+  Assert.AreEqual(0, FWorkspaceCalls, 'nichts neu zu laden');
+end;
+
+procedure TSlashHostClientTests.SourceEditDoesNotReload;
+begin
+  FHost.EditFile(cUnitUri, 'C:\P\Texte.pas', 'unit Texte;', TTextEdit.Create(TTextRange.Create(1, 0, 1, 0), 'cNeu'));
+  Assert.Contains(Sent, '"newText":"cNeu"');
+  AnswerEdit('{"applied":true}');
+  Assert.AreEqual(0, FWorkspaceCalls);
+end;
+
+procedure TSlashHostClientTests.MessagesWaitForLoop;
+var
+  mQueued: TList<TProc>;
+begin
+  mQueued := TList<TProc>.Create;
+  try
+    FHost.RunInLoop :=
+      procedure(const AWork: TProc)
+      begin
+        mQueued.Add(AWork);
+      end;
+    FHost.Notify(cUnitUri, 'fertig');
+    FHost.MoveCursor(cUnitUri, TTextPosition.Create(4, 2));
+    Assert.AreEqual(2, Integer(mQueued.Count));
+    Assert.AreEqual('', Sent, 'noch nichts geschickt');
+    mQueued[0]();
+    Assert.Contains(Sent, 'Atlas: fertig');
+    mQueued[1]();
+    Assert.Contains(Sent, '"start":{"line":4,"character":2}');
+  finally
+    FHost.RunInLoop := nil;
+    mQueued.Free;
+  end;
+end;
+
+procedure TSlashHostClientTests.ProjectNeedsWorkspace;
+var
+  mProject: TProjectInfo;
+begin
+  Assert.IsFalse(FHost.Project(cUnitUri, mProject));
+  FHost.WriteProject(cUnitUri, '<Project/>');
+  Assert.AreEqual('', Sent, 'ohne Projekt keine Änderung');
+end;
+
+procedure TSlashHostClientTests.MissingSourcesGiveNothing;
+var
+  mTarget: TSlashTestUnit;
+  mIds: TArray<string>;
+  mContext: TUsesContext;
+  mFindings: TArray<TSlashFinding>;
+begin
+  Assert.AreEqual('', FHost.Setting(cUnitUri, 'author'));
+  Assert.IsFalse(FHost.TestUnit(cUnitUri, 'unit A;', mTarget));
+  Assert.IsNotEmpty(mTarget.Reason, 'Grund für den Benutzer');
+  Assert.IsFalse(FHost.RuleIdsAt(cUnitUri, 'unit A;', 0, mIds));
+  Assert.IsFalse(FHost.UsesContext(cUnitUri, mContext));
+  Assert.IsFalse(FHost.FindingsAt(cUnitUri, 'unit A;', 0, mFindings));
+end;
+
+procedure TSlashHostClientTests.SourcesAnswerForFile;
+var
+  mTarget: TSlashTestUnit;
+  mIds: TArray<string>;
+begin
+  FHost.SettingOf :=
+    function(const AUri, AName: string): string
+    begin
+      Result := AName + ' für ' + AUri;
+    end;
+  FHost.TestUnitOf :=
+    function(const AUri, AText: string; out ATarget: TSlashTestUnit): Boolean
+    begin
+      ATarget := Default(TSlashTestUnit);
+      ATarget.UnitName := 'A.Tests';
+      Result := True;
+    end;
+  FHost.RuleIdsOf :=
+    function(const AUri, AText: string; ALine: Integer; out AIds: TArray<string>): Boolean
+    begin
+      AIds := ['with-statement'];
+      Result := ALine = 3;
+    end;
+  Assert.AreEqual('author für ' + cUnitUri, FHost.Setting(cUnitUri, 'author'));
+  Assert.IsTrue(FHost.TestUnit(cUnitUri, 'unit A;', mTarget));
+  Assert.AreEqual('A.Tests', mTarget.UnitName);
+  Assert.IsTrue(FHost.RuleIdsAt(cUnitUri, 'unit A;', 3, mIds));
+  Assert.AreEqual('with-statement', string.Join(',', mIds));
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TSlashHostAdapterTests);
+  TDUnitX.RegisterTestFixture(TSlashHostClientTests);
 
 end.

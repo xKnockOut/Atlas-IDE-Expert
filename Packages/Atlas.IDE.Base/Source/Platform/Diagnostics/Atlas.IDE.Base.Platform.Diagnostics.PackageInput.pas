@@ -2,9 +2,10 @@
 /// Einstellungen.</summary>
 /// <remarks>
 /// Eingabe des Diagnosepakets (#766) aus dem Stand dieser IDE-Sitzung: Versionen von Atlas, IDE und Windows,
-/// Protokoll des Plugins, Diagnoselogs des Servers, Einstellungen und die letzten Diagnosedaten. Der Dialog „Problem
-/// melden“ (Willkommensseite) und der Knopf „Auswerten“ im Fenster „Atlas-Diagnose“ (#3636) bauen daraus dieselben
-/// Dateien, daher steht die Sammlung hier und nicht in einem der beiden.</remarks>
+/// Protokoll des Plugins, Stabilitätsbuch (#4016), Diagnoselogs des Servers, Einstellungen und die letzten
+/// Diagnosedaten. Der Dialog „Problem melden“ (Willkommensseite) und der Knopf „Auswerten“ im Fenster
+/// „Atlas-Diagnose“ (#3636) bauen daraus dieselben Dateien, daher steht die Sammlung hier und nicht in einem der
+/// beiden.</remarks>
 unit Atlas.IDE.Base.Platform.Diagnostics.PackageInput;
 
 interface
@@ -23,6 +24,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.DateUtils,
   System.IOUtils,
   Atlas.Plugin.Product.Version,
   Atlas.Plugin.Updates.Check,
@@ -32,6 +34,7 @@ uses
   Atlas.Plugin.Diagnostics.Export,
   Atlas.Plugin.Diagnostics.ModuleTime,
   Atlas.Plugin.Diagnostics.ModuleLoadReport,
+  Atlas.Text.Stability.Book,
   Atlas.IDE.Base.Platform.Diagnostics.BugReport;
 
 const
@@ -62,7 +65,9 @@ begin
   Result.Roots := TAtlasIdeBugReport.ProjectRoots;
   Result.Identity := TAtlasIdeBugReport.Identity;
   Result.PluginLogNames := TAtlasSettings.Current.LogNames;
+  Result.StabilityLog := TStabilityBook.DefaultFile;
   Result.Created := Now;
+  Result.CreatedUtc := TTimeZone.Local.ToUniversalTime(Result.Created);
 end;
 
 end.

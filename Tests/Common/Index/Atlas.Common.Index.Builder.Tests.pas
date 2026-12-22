@@ -143,22 +143,30 @@ uses
   System.Classes,
   System.SyncObjs,
   System.Diagnostics,
+  Atlas.Tests.Files,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Memory,
   Atlas.Common.Index.Cache,
   Atlas.Common.Index.Builder,
   Atlas.Common.Index.Service;
 
+/// <summary>Kurzform von TTestData.Native.</summary>
+function Native(const AWindowsPath: string): string;
+begin
+  Result := TTestData.Native(AWindowsPath);
+end;
+
 /// <summary>Projekt P mit A und die Bibliothek B bis F der Index-Aufbau-Tests.</summary>
 procedure PutBuilderFiles(AFiles: TMemoryIndexFileSystem);
 begin
-  AFiles.Put('C:\P\P.dpr', 'program P;'#10'uses A in ''A.pas'';'#10'begin end.', 1);
-  AFiles.Put('C:\P\A.pas', cUnitA, 1);
-  AFiles.Put('C:\Lib\B.pas', 'unit B;'#10'interface'#10'uses D;'#10'type TB = class end;'#10'implementation'#10'uses E;'#10'end.', 1);
-  AFiles.Put('C:\Lib\C.pas', 'unit C;'#10'interface'#10'implementation'#10'end.', 1);
-  AFiles.Put('C:\Lib\D.pas', 'unit D;'#10'interface'#10'implementation'#10'end.', 1);
-  AFiles.Put('C:\Lib\E.pas', 'unit E;'#10'interface'#10'implementation'#10'end.', 1);
-  AFiles.Put('C:\Lib\F.pas', 'unit F;'#10'interface'#10'type TF = class end;'#10'implementation'#10'end.', 1);
+  AFiles.Put(Native('C:\P\P.dpr'), 'program P;'#10'uses A in ''A.pas'';'#10'begin end.', 1);
+  AFiles.Put(Native('C:\P\A.pas'), cUnitA, 1);
+  AFiles.Put(Native('C:\Lib\B.pas'), 'unit B;'#10'interface'#10'uses D;'#10'type TB = class end;'#10 +
+    'implementation'#10'uses E;'#10'end.', 1);
+  AFiles.Put(Native('C:\Lib\C.pas'), 'unit C;'#10'interface'#10'implementation'#10'end.', 1);
+  AFiles.Put(Native('C:\Lib\D.pas'), 'unit D;'#10'interface'#10'implementation'#10'end.', 1);
+  AFiles.Put(Native('C:\Lib\E.pas'), 'unit E;'#10'interface'#10'implementation'#10'end.', 1);
+  AFiles.Put(Native('C:\Lib\F.pas'), 'unit F;'#10'interface'#10'type TF = class end;'#10'implementation'#10'end.', 1);
 end;
 
 /// <summary>Units der Tests liegen unter C:\Lib; System.SysUtils gibt es nicht.</summary>
@@ -170,7 +178,7 @@ begin
   end
   else
   begin
-    Result := 'C:\Lib\' + AUnitName + '.pas';
+    Result := Native('C:\Lib\') + AUnitName + '.pas';
   end;
 end;
 
@@ -200,12 +208,12 @@ var
 begin
   mRequest := Default(TIndexRequest);
   mRequest.ResolveUnit := AResolve;
-  mRequest.LibraryCacheFile := 'C:\Cache\bibliothek.json';
-  mRequest.Files := ['C:\P\R.dpr'];
-  mRequest.CacheFile := 'C:\Cache\r.json';
+  mRequest.LibraryCacheFile := Native('C:\Cache\bibliothek.json');
+  mRequest.Files := [Native('C:\P\R.dpr')];
+  mRequest.CacheFile := Native('C:\Cache\r.json');
   AFirst.Start(mRequest);
-  mRequest.Files := ['C:\Q\Q.dpr'];
-  mRequest.CacheFile := 'C:\Cache\q.json';
+  mRequest.Files := [Native('C:\Q\Q.dpr')];
+  mRequest.CacheFile := Native('C:\Cache\q.json');
   mRequest.Priority := 1;
   ASecond.Start(mRequest);
 end;
@@ -227,6 +235,13 @@ end;
 function TIndexBuilderTests.Resolve(const AUnitName: string): string;
 begin
   Result := ResolveLibraryUnit(AUnitName);
+end;
+
+/// <summary>Defines wie vom Server, der immer mindestens die des Compilers nennt. Ohne Defines hat eine Unit keinen
+/// Schlüssel und wird immer neu gelesen.</summary>
+function ServerDefines: TArray<string>;
+begin
+  Result := ['MSWINDOWS'];
 end;
 
 procedure TIndexBuilderTests.Setup;
@@ -251,7 +266,7 @@ var
 begin
   mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, Resolve);
   try
-    mBuildResult := mBuilder.Build(['C:\P\P.dpr', 'C:\P\A.pas'], nil, nil);
+    mBuildResult := mBuilder.Build([Native('C:\P\P.dpr'), Native('C:\P\A.pas')], nil, nil);
   finally
     mBuilder.Free;
   end;
@@ -273,7 +288,7 @@ var
 begin
   mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, Resolve);
   try
-    mBuilder.Build(['C:\P\P.dpr', 'C:\P\A.pas'], nil, nil);
+    mBuilder.Build([Native('C:\P\P.dpr'), Native('C:\P\A.pas')], nil, nil);
   finally
     mBuilder.Free;
   end;
@@ -283,7 +298,7 @@ begin
   mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, Resolve);
   try
     mBuilder.UseCache(mCache);
-    mBuildResult := mBuilder.Build(['C:\P\P.dpr', 'C:\P\A.pas'], nil, nil);
+    mBuildResult := mBuilder.Build([Native('C:\P\P.dpr'), Native('C:\P\A.pas')], nil, nil);
   finally
     mBuilder.Free;
   end;
@@ -302,19 +317,20 @@ var
 begin
   mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, nil);
   try
-    mBuilder.Build(['C:\Lib\C.pas', 'C:\Lib\D.pas'], nil, nil);
+    mBuilder.Build([Native('C:\Lib\C.pas'), Native('C:\Lib\D.pas')], nil, nil);
   finally
     mBuilder.Free;
   end;
   mCache := FIndex.Units;
   // C: neuer Zeitstempel, gleicher Inhalt → aus dem Cache. D: neuer Inhalt → neu einlesen.
-  FFiles.Put('C:\Lib\C.pas', 'unit C;'#10'interface'#10'implementation'#10'end.', 2);
-  FFiles.Put('C:\Lib\D.pas', 'unit D;'#10'interface'#10'type TNeu = class end;'#10'implementation'#10'end.', 2);
+  FFiles.Put(Native('C:\Lib\C.pas'), 'unit C;'#10'interface'#10'implementation'#10'end.', 2);
+  FFiles.Put(Native('C:\Lib\D.pas'), 'unit D;'#10'interface'#10'type TNeu = class end;'#10'implementation'#10'end.', 2);
   FIndex := TSymbolIndex.Create;
   mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, nil);
   try
     mBuilder.UseCache(mCache);
-    mBuildResult := mBuilder.Build(['C:\Lib\C.pas', 'C:\Lib\D.pas', 'C:\Lib\Fehlt.pas'], nil, nil);
+    mBuildResult := mBuilder.Build([Native('C:\Lib\C.pas'), Native('C:\Lib\D.pas'), Native('C:\Lib\Fehlt.pas')],
+      nil, nil);
   finally
     mBuilder.Free;
   end;
@@ -336,7 +352,7 @@ begin
   try
     mEvents := TList<TIndexProgressKind>.Create;
     mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, nil);
-    mBuildResult := mBuilder.Build(['C:\P\A.pas', 'C:\Lib\C.pas'],
+    mBuildResult := mBuilder.Build([Native('C:\P\A.pas'), Native('C:\Lib\C.pas')],
       procedure(AKind: TIndexProgressKind; const AMessage: string; APercent: Integer)
       begin
         mEvents.Add(AKind);
@@ -379,16 +395,17 @@ var
 begin
   mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, Resolve);
   try
-    mBuilder.Build(['C:\Lib\C.pas', 'C:\Lib\D.pas'], nil, nil);
+    mBuilder.Build([Native('C:\Lib\C.pas'), Native('C:\Lib\D.pas')], nil, nil);
     Assert.IsFalse(mBuilder.EnsureUnit('G'));
     // D geändert, C gelöscht, G neu angelegt, F unbekannt und unverändert.
-    FFiles.Put('C:\Lib\D.pas', 'unit D;'#10'interface'#10'type TNeu = class end;'#10'implementation'#10'end.', 2);
-    FFiles.Delete('C:\Lib\C.pas');
-    FFiles.Put('C:\Lib\G.pas', 'unit G;'#10'interface'#10'implementation'#10'end.', 2);
-    Assert.AreEqual(2, mBuilder.ApplyChanges([TFileChange.Create('C:\Lib\D.pas', TFileChangeKind.Changed),
-      TFileChange.Create('C:\Lib\C.pas', TFileChangeKind.Deleted),
-      TFileChange.Create('C:\Lib\G.pas', TFileChangeKind.Created),
-      TFileChange.Create('C:\Lib\F.pas', TFileChangeKind.Changed)]));
+    FFiles.Put(Native('C:\Lib\D.pas'), 'unit D;'#10'interface'#10'type TNeu = class end;'#10 +
+      'implementation'#10'end.', 2);
+    FFiles.Delete(Native('C:\Lib\C.pas'));
+    FFiles.Put(Native('C:\Lib\G.pas'), 'unit G;'#10'interface'#10'implementation'#10'end.', 2);
+    Assert.AreEqual(2, mBuilder.ApplyChanges([TFileChange.Create(Native('C:\Lib\D.pas'), TFileChangeKind.Changed),
+      TFileChange.Create(Native('C:\Lib\C.pas'), TFileChangeKind.Deleted),
+      TFileChange.Create(Native('C:\Lib\G.pas'), TFileChangeKind.Created),
+      TFileChange.Create(Native('C:\Lib\F.pas'), TFileChangeKind.Changed)]));
     Assert.AreEqual<NativeInt>(1, Length(FIndex.FindSymbols('TNeu')));
     Assert.IsFalse(FIndex.FindUnit('C', U));
     Assert.IsFalse(FIndex.FindUnit('F', U));
@@ -407,18 +424,18 @@ var
 begin
   mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, Resolve);
   try
-    mBuilder.Build(['C:\Lib\D.pas'], nil, nil);
+    mBuilder.Build([Native('C:\Lib\D.pas')], nil, nil);
     // Getippt, nicht gespeichert: neue Klasse sofort im Index, Datei unverändert.
-    Assert.IsTrue(mBuilder.ApplyText('C:\Lib\D.pas',
+    Assert.IsTrue(mBuilder.ApplyText(Native('C:\Lib\D.pas'),
       'unit D;'#10'interface'#10'type TGetippt = class end;'#10'implementation'#10'end.'));
     Assert.AreEqual<NativeInt>(1, Length(FIndex.FindSymbols('TGetippt')));
     Assert.IsTrue(FIndex.FindUnit('D', U));
     // Gleicher Text: nichts zu tun; unbekannte Datei: nichts.
-    Assert.IsFalse(mBuilder.ApplyText('C:\Lib\D.pas',
+    Assert.IsFalse(mBuilder.ApplyText(Native('C:\Lib\D.pas'),
       'unit D;'#10'interface'#10'type TGetippt = class end;'#10'implementation'#10'end.'));
-    Assert.IsFalse(mBuilder.ApplyText('C:\Lib\Neu.pas', 'unit Neu;'#10'interface'#10'implementation'#10'end.'));
+    Assert.IsFalse(mBuilder.ApplyText(Native('C:\Lib\Neu.pas'), 'unit Neu;'#10'interface'#10'implementation'#10'end.'));
     // Schließen ohne Speichern: der Stand der Platte gilt wieder.
-    mBuilder.ApplyChanges([TFileChange.Create('C:\Lib\D.pas', TFileChangeKind.Changed)]);
+    mBuilder.ApplyChanges([TFileChange.Create(Native('C:\Lib\D.pas'), TFileChangeKind.Changed)]);
     Assert.AreEqual<NativeInt>(0, Length(FIndex.FindSymbols('TGetippt')));
   finally
     mBuilder.Free;
@@ -427,23 +444,24 @@ end;
 
 procedure TIndexBuilderTests.ChangedIncludeReindexesUnit;
 const
-  cUnitText = 'unit H;'#10'interface'#10'{$I C:\Inc\Schalter.inc}'#10 +
+  cUnitText = 'unit H;'#10'interface'#10'{$I %s}'#10 +
     '{$IFDEF NEU}type TMitNeu = class end;{$ELSE}type TOhneNeu = class end;{$ENDIF}'#10'implementation'#10'end.';
 var
   mBuilder: TIndexBuilder;
   U: TUnitIndex;
 begin
   // #264: $DEFINE aus der .inc wirkt; Änderung an der .inc liest H neu ein.
-  FFiles.Put('C:\Inc\Schalter.inc', '{$DEFINE NEU}', 1);
-  FFiles.Put('C:\Lib\H.pas', cUnitText, 1);
+  FFiles.Put(Native('C:\Inc\Schalter.inc'), '{$DEFINE NEU}', 1);
+  FFiles.Put(Native('C:\Lib\H.pas'), Format(cUnitText, [Native('C:\Inc\Schalter.inc')]), 1);
   mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, Resolve);
   try
-    mBuilder.Build(['C:\Lib\H.pas'], nil, nil);
+    mBuilder.Build([Native('C:\Lib\H.pas')], nil, nil);
     Assert.IsTrue(FIndex.FindUnit('H', U));
     Assert.AreEqual<NativeInt>(1, Length(U.Includes));
     Assert.AreEqual<NativeInt>(1, Length(FIndex.FindSymbols('TMitNeu')));
-    FFiles.Put('C:\Inc\Schalter.inc', '', 2);
-    Assert.AreEqual(1, mBuilder.ApplyChanges([TFileChange.Create('C:\Inc\Schalter.inc', TFileChangeKind.Changed)]));
+    FFiles.Put(Native('C:\Inc\Schalter.inc'), '', 2);
+    Assert.AreEqual(1, mBuilder.ApplyChanges([TFileChange.Create(Native('C:\Inc\Schalter.inc'),
+      TFileChangeKind.Changed)]));
     Assert.AreEqual<NativeInt>(0, Length(FIndex.FindSymbols('TMitNeu')));
     Assert.AreEqual<NativeInt>(1, Length(FIndex.FindSymbols('TOhneNeu')));
   finally
@@ -453,7 +471,7 @@ end;
 
 procedure TIndexBuilderTests.CachedIncludeUnitReusedUntilIncludeChanges;
 const
-  cUnitText = 'unit H;'#10'interface'#10'{$I C:\Inc\Schalter.inc}'#10 +
+  cUnitText = 'unit H;'#10'interface'#10'{$I %s}'#10 +
     '{$IFDEF NEU}type TMitNeu = class end;{$ENDIF}'#10'implementation'#10'end.';
 var
   mBuilder: TIndexBuilder;
@@ -461,11 +479,11 @@ var
   mBuildResult: TIndexBuildResult;
 begin
   // #617: Units mit Includes kommen aus dem Cache, solange keine Include-Datei sich ändert.
-  FFiles.Put('C:\Inc\Schalter.inc', '{$DEFINE NEU}', 1);
-  FFiles.Put('C:\Lib\H.pas', cUnitText, 1);
+  FFiles.Put(Native('C:\Inc\Schalter.inc'), '{$DEFINE NEU}', 1);
+  FFiles.Put(Native('C:\Lib\H.pas'), Format(cUnitText, [Native('C:\Inc\Schalter.inc')]), 1);
   mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, nil);
   try
-    mBuilder.Build(['C:\Lib\H.pas'], nil, nil);
+    mBuilder.Build([Native('C:\Lib\H.pas')], nil, nil);
   finally
     mBuilder.Free;
   end;
@@ -474,18 +492,18 @@ begin
   mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, nil);
   try
     mBuilder.UseCache(mCache);
-    mBuildResult := mBuilder.Build(['C:\Lib\H.pas'], nil, nil);
+    mBuildResult := mBuilder.Build([Native('C:\Lib\H.pas')], nil, nil);
   finally
     mBuilder.Free;
   end;
   Assert.AreEqual(0, mBuildResult.Parsed);
   Assert.AreEqual(1, mBuildResult.FromCache);
-  FFiles.Put('C:\Inc\Schalter.inc', '', 2);
+  FFiles.Put(Native('C:\Inc\Schalter.inc'), '', 2);
   FIndex := TSymbolIndex.Create;
   mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, nil);
   try
     mBuilder.UseCache(mCache);
-    mBuildResult := mBuilder.Build(['C:\Lib\H.pas'], nil, nil);
+    mBuildResult := mBuilder.Build([Native('C:\Lib\H.pas')], nil, nil);
   finally
     mBuilder.Free;
   end;
@@ -504,7 +522,7 @@ begin
   // #617: Der Builder liest nur die Köpfe und dekodiert die Symbole der Units, die er übernimmt.
   mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, Resolve);
   try
-    mBuilder.Build(['C:\P\P.dpr', 'C:\P\A.pas'], nil, nil);
+    mBuilder.Build([Native('C:\P\P.dpr'), Native('C:\P\A.pas')], nil, nil);
     Assert.IsTrue(mBuilder.EnsureUnit('F'));
   finally
     mBuilder.Free;
@@ -527,7 +545,7 @@ begin
   mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, Resolve);
   try
     mBuilder.UseCache(mEntries);
-    mBuildResult := mBuilder.Build(['C:\P\P.dpr', 'C:\P\A.pas'], nil, nil);
+    mBuildResult := mBuilder.Build([Native('C:\P\P.dpr'), Native('C:\P\A.pas')], nil, nil);
     Assert.AreEqual(0, mBuildResult.Parsed);
     Assert.AreEqual(5, mBuildResult.FromCache);
     Assert.AreEqual(0, FFiles.Reads);
@@ -552,11 +570,11 @@ var
 begin
   // Bei knappem Budget stehen Bibliotheken kompakt im Cache. Sie werden
   // wiederverwendet, solange ein Budget gilt; ohne Budget braucht es alle Symbole.
-  FFiles.Put('C:\Lib\K.pas', cUnitText, 1);
+  FFiles.Put(Native('C:\Lib\K.pas'), cUnitText, 1);
   FIndex.SetBudget(1);
   mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, nil);
   try
-    mBuilder.Build(nil, nil, ['C:\Lib\K.pas'], nil, nil, nil);
+    mBuilder.Build(nil, nil, [Native('C:\Lib\K.pas')], nil, nil, nil);
   finally
     mBuilder.Free;
   end;
@@ -569,7 +587,7 @@ begin
   mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, nil);
   try
     mBuilder.UseCache(mCache);
-    mBuildResult := mBuilder.Build(nil, nil, ['C:\Lib\K.pas'], nil, nil, nil);
+    mBuildResult := mBuilder.Build(nil, nil, [Native('C:\Lib\K.pas')], nil, nil, nil);
   finally
     mBuilder.Free;
   end;
@@ -580,7 +598,7 @@ begin
   mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, nil);
   try
     mBuilder.UseCache(mCache);
-    mBuildResult := mBuilder.Build(nil, nil, ['C:\Lib\K.pas'], nil, nil, nil);
+    mBuildResult := mBuilder.Build(nil, nil, [Native('C:\Lib\K.pas')], nil, nil, nil);
   finally
     mBuilder.Free;
   end;
@@ -595,7 +613,7 @@ var
 begin
   mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, nil);
   try
-    mBuilder.Build(['C:\Lib\C.pas', 'C:\Lib\D.pas'], nil, nil);
+    mBuilder.Build([Native('C:\Lib\C.pas'), Native('C:\Lib\D.pas')], nil, nil);
   finally
     mBuilder.Free;
   end;
@@ -605,7 +623,7 @@ begin
   try
     mBuilder.UseCache(mCache);
     Assert.AreEqual(2, mBuilder.CachedCount);
-    mBuilder.Build(['C:\Lib\C.pas', 'C:\Lib\D.pas'], nil, nil);
+    mBuilder.Build([Native('C:\Lib\C.pas'), Native('C:\Lib\D.pas')], nil, nil);
     mBuilder.ReleaseCache;
     Assert.AreEqual(0, mBuilder.CachedCount);
     // Später nachgeladene Units liest der Builder aus der Datei.
@@ -631,9 +649,9 @@ begin
         mFinished := True;
       end;
     mRequest := Default(TIndexRequest);
-    mRequest.Files := ['C:\P\P.dpr', 'C:\P\A.pas'];
+    mRequest.Files := [Native('C:\P\P.dpr'), Native('C:\P\A.pas')];
     mRequest.ResolveUnit := Resolve;
-    mRequest.CacheFile := 'C:\Cache\index.json';
+    mRequest.CacheFile := Native('C:\Cache\index.json');
     mService.Start(mRequest);
     mService.WaitFor;
     Assert.IsTrue(mFinished);
@@ -642,7 +660,7 @@ begin
   finally
     mService.Free;
   end;
-  Assert.IsTrue(FFileSystem.ReadBytes('C:\Cache\index.json', mData));
+  Assert.IsTrue(FFileSystem.ReadBytes(Native('C:\Cache\index.json'), mData));
   Assert.AreEqual<NativeInt>(5, Length(TIndexCache.Deserialize(mData)));
 end;
 
@@ -663,7 +681,7 @@ begin
     mRelease := TEvent.Create(nil, True, False, '');
     mService := TIndexService.Create(FIndex, FFileSystem);
     mRequest := Default(TIndexRequest);
-    mRequest.Files := ['C:\P\P.dpr', 'C:\P\A.pas'];
+    mRequest.Files := [Native('C:\P\P.dpr'), Native('C:\P\A.pas')];
     mRequest.ResolveUnit :=
       function(const AUnitName: string): string
       begin
@@ -724,7 +742,7 @@ begin
         Sleep(200);
       end;
     end;
-  mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, Resolve);
+  mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, ServerDefines, Resolve);
   try
     for mIndex := 0 to cThreads - 1 do
     begin
@@ -770,7 +788,7 @@ begin
   // Stand der anderen Instanz vorbereiten, aber noch nicht schreiben.
   mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, Resolve);
   try
-    mBuilder.Build(['C:\P\P.dpr', 'C:\P\A.pas'], nil, nil);
+    mBuilder.Build([Native('C:\P\P.dpr'), Native('C:\P\A.pas')], nil, nil);
   finally
     mBuilder.Free;
   end;
@@ -789,7 +807,7 @@ begin
   mService := TIndexService.Create(FIndex, FFileSystem);
   try
     mRequest := Default(TIndexRequest);
-    mRequest.Files := ['C:\P\P.dpr', 'C:\P\A.pas'];
+    mRequest.Files := [Native('C:\P\P.dpr'), Native('C:\P\A.pas')];
     mRequest.ResolveUnit := Resolve;
     mRequest.CacheFile := cCacheFile;
     mRequest.ReadOnlyCache := True;
@@ -825,21 +843,21 @@ begin
   mService := TIndexService.Create(FIndex, FFileSystem);
   try
     mRequest := Default(TIndexRequest);
-    mRequest.Files := ['C:\P\P.dpr', 'C:\P\A.pas'];
+    mRequest.Files := [Native('C:\P\P.dpr'), Native('C:\P\A.pas')];
     mRequest.ResolveUnit := Resolve;
-    mRequest.CacheFile := 'C:\Cache\projekt1.json';
-    mRequest.LibraryCacheFile := 'C:\Cache\bibliothek.json';
+    mRequest.CacheFile := Native('C:\Cache\projekt1.json');
+    mRequest.LibraryCacheFile := Native('C:\Cache\bibliothek.json');
     mService.Start(mRequest);
     mService.WaitFor;
   finally
     mService.Free;
   end;
-  Assert.IsTrue(FFileSystem.ReadBytes('C:\Cache\projekt1.json', mData));
+  Assert.IsTrue(FFileSystem.ReadBytes(Native('C:\Cache\projekt1.json'), mData));
   for mUnitIndex in TIndexCache.Deserialize(mData) do
   begin
     Assert.IsFalse(mUnitIndex.Library_, 'keine Bibliothek im Projekt-Cache: ' + mUnitIndex.FileName);
   end;
-  Assert.IsTrue(FFileSystem.ReadBytes('C:\Cache\bibliothek.json', mData));
+  Assert.IsTrue(FFileSystem.ReadBytes(Native('C:\Cache\bibliothek.json'), mData));
   Assert.AreEqual<NativeInt>(3, Length(TIndexCache.Deserialize(mData)));
   // Zweites Projekt mit eigenem Cache: die Bibliothek kommt aus dem gemeinsamen.
   FIndex := TSymbolIndex.Create;
@@ -851,7 +869,7 @@ begin
       begin
         mFromCache := AResult.FromCache;
       end;
-    mRequest.CacheFile := 'C:\Cache\projekt2.json';
+    mRequest.CacheFile := Native('C:\Cache\projekt2.json');
     mService.Start(mRequest);
     mService.WaitFor;
   finally
@@ -874,7 +892,7 @@ begin
   mOther := TSymbolIndex.Create;
   mBuilder := TIndexBuilder.Create(mOther, FFileSystem, nil, Resolve);
   try
-    mBuilder.Build(nil, nil, ['C:\Lib\F.pas'], nil, nil, nil);
+    mBuilder.Build(nil, nil, [Native('C:\Lib\F.pas')], nil, nil, nil);
   finally
     mBuilder.Free;
   end;
@@ -893,9 +911,9 @@ begin
   mService := TIndexService.Create(FIndex, FFileSystem);
   try
     mRequest := Default(TIndexRequest);
-    mRequest.Files := ['C:\P\P.dpr', 'C:\P\A.pas'];
+    mRequest.Files := [Native('C:\P\P.dpr'), Native('C:\P\A.pas')];
     mRequest.ResolveUnit := Resolve;
-    mRequest.CacheFile := 'C:\Cache\projekt.json';
+    mRequest.CacheFile := Native('C:\Cache\projekt.json');
     mRequest.LibraryCacheFile := cLibraryCache;
     mService.Start(mRequest);
     mService.WaitFor;
@@ -950,9 +968,9 @@ begin
         mNotWritten := AReason;
       end;
     mRequest := Default(TIndexRequest);
-    mRequest.Files := ['C:\P\P.dpr', 'C:\P\A.pas'];
+    mRequest.Files := [Native('C:\P\P.dpr'), Native('C:\P\A.pas')];
     mRequest.ResolveUnit := Resolve;
-    mRequest.CacheFile := 'C:\Cache\projekt.json';
+    mRequest.CacheFile := Native('C:\Cache\projekt.json');
     mRequest.LibraryCacheFile := cLibraryCache;
     mService.Start(mRequest);
     mService.WaitFor;
@@ -989,16 +1007,16 @@ begin
           end;
         end;
       mRequest := Default(TIndexRequest);
-      mRequest.Files := ['C:\P\P.dpr', 'C:\P\A.pas'];
+      mRequest.Files := [Native('C:\P\P.dpr'), Native('C:\P\A.pas')];
       mRequest.ResolveUnit := Resolve;
-      mRequest.CacheFile := 'C:\Cache\index.json';
+      mRequest.CacheFile := Native('C:\Cache\index.json');
       mService.Start(mRequest);
       mService.WaitFor;
     finally
       mService.Free;
     end;
     Assert.IsTrue(mReported.Count > 0, 'gemeldet');
-    Assert.AreEqual('C:\Cache\index.json=simuliert', mReported[0]);
+    Assert.AreEqual(Native('C:\Cache\index.json=simuliert'), mReported[0]);
   finally
     mReported.Free;
   end;
@@ -1012,8 +1030,8 @@ var
   mCounted: TIndexCacheWrittenEvent;
 begin
   // Beide nutzen nur F: Nach dem ersten Schreiben gibt es nichts Neues mehr.
-  FFiles.Put('C:\P\R.dpr', 'program R;'#10'uses F;'#10'begin end.', 1);
-  FFiles.Put('C:\Q\Q.dpr', 'program Q;'#10'uses F;'#10'begin end.', 1);
+  FFiles.Put(Native('C:\P\R.dpr'), 'program R;'#10'uses F;'#10'begin end.', 1);
+  FFiles.Put(Native('C:\Q\Q.dpr'), 'program Q;'#10'uses F;'#10'begin end.', 1);
   mWaiting := 0;
   mLibraryWrites := 0;
   mGate := TEvent.Create(nil, True, False, '');
@@ -1068,7 +1086,7 @@ var
 begin
   mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, nil);
   try
-    mBuildResult := mBuilder.Build(['C:\P\P.dpr', 'C:\P\A.pas', 'C:\Lib\F.pas'], nil, nil);
+    mBuildResult := mBuilder.Build([Native('C:\P\P.dpr'), Native('C:\P\A.pas'), Native('C:\Lib\F.pas')], nil, nil);
   finally
     mBuilder.Free;
   end;
@@ -1082,12 +1100,12 @@ begin
       mCache[mPosition] := TIndexMemory.Compacted(mCache[mPosition]);
     end;
   end;
-  FFiles.Put('C:\P\A.pas', cUnitA + ' ', 2);
+  FFiles.Put(Native('C:\P\A.pas'), cUnitA + ' ', 2);
   FIndex := TSymbolIndex.Create;
   mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, nil);
   try
     mBuilder.UseCache(mCache);
-    mBuildResult := mBuilder.Build(['C:\P\P.dpr', 'C:\P\A.pas', 'C:\Lib\F.pas'], nil, nil);
+    mBuildResult := mBuilder.Build([Native('C:\P\P.dpr'), Native('C:\P\A.pas'), Native('C:\Lib\F.pas')], nil, nil);
   finally
     mBuilder.Free;
   end;
@@ -1108,9 +1126,9 @@ begin
   mService := TIndexService.Create(FIndex, FFileSystem);
   try
     mRequest := Default(TIndexRequest);
-    mRequest.Files := ['C:\P\P.dpr', 'C:\P\A.pas'];
+    mRequest.Files := [Native('C:\P\P.dpr'), Native('C:\P\A.pas')];
     mRequest.ResolveUnit := Resolve;
-    mRequest.CacheFile := 'C:\Cache\index.json';
+    mRequest.CacheFile := Native('C:\Cache\index.json');
     mRequest.ReadOnlyCache := True;
     mRequest.CacheBusy :=
       function: Boolean
@@ -1125,7 +1143,7 @@ begin
     mService.Free;
   end;
   // Nur lesend: kein Cache geschrieben.
-  Assert.IsFalse(FFileSystem.ReadBytes('C:\Cache\index.json', mData));
+  Assert.IsFalse(FFileSystem.ReadBytes(Native('C:\Cache\index.json'), mData));
 end;
 
 procedure TIndexBuilderTests.IndexesSearchAndLibraryStages;
@@ -1134,10 +1152,11 @@ var
   mBuildResult: TIndexBuildResult;
   U: TUnitIndex;
 begin
-  mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, Resolve);
+  mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, ServerDefines, Resolve);
   try
     // F nur über den Suchpfad, E nur über den Bibliothekspfad; B kam schon über uses und wird nicht neu gelesen.
-    mBuildResult := mBuilder.Build(['C:\P\P.dpr', 'C:\P\A.pas'], ['C:\Lib\F.pas'], ['C:\Lib\E.pas', 'C:\Lib\B.pas'],
+    mBuildResult := mBuilder.Build([Native('C:\P\P.dpr'), Native('C:\P\A.pas')], [Native('C:\Lib\F.pas')],
+      [Native('C:\Lib\E.pas'), Native('C:\Lib\B.pas')],
       nil, nil, nil);
   finally
     mBuilder.Free;
@@ -1155,27 +1174,29 @@ var
   U, mOther: TUnitIndex;
 begin
   // JclContainerIntf (common/prototypes): beide Ordner im Suchpfad, die dpr bindet den einen mit in ein.
-  FFiles.Put('C:\P\Q.dpr', 'program Q;'#10'uses X in ''a\X.pas'';'#10'begin end.', 1);
-  FFiles.Put('C:\P\a\X.pas', 'unit X;'#10'interface'#10'type IFoo = interface end;'#10'implementation'#10'end.', 1);
-  FFiles.Put('C:\P\b\X.pas', 'unit X;'#10'interface'#10'implementation'#10'end.', 1);
-  FFiles.Put('C:\Lib\X.pas', 'unit X;'#10'interface'#10'implementation'#10'end.', 1);
+  FFiles.Put(Native('C:\P\Q.dpr'), 'program Q;'#10'uses X in ''a\X.pas'';'#10'begin end.', 1);
+  FFiles.Put(Native('C:\P\a\X.pas'), 'unit X;'#10'interface'#10'type IFoo = interface end;'#10 +
+    'implementation'#10'end.', 1);
+  FFiles.Put(Native('C:\P\b\X.pas'), 'unit X;'#10'interface'#10'implementation'#10'end.', 1);
+  FFiles.Put(Native('C:\Lib\X.pas'), 'unit X;'#10'interface'#10'implementation'#10'end.', 1);
   mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, Resolve);
   try
-    mBuilder.Build(['C:\P\Q.dpr', 'C:\P\a\X.pas'], ['C:\P\b\X.pas'], ['C:\Lib\X.pas'], nil, nil, nil);
+    mBuilder.Build([Native('C:\P\Q.dpr'), Native('C:\P\a\X.pas')], [Native('C:\P\b\X.pas')],
+      [Native('C:\Lib\X.pas')], nil, nil, nil);
   finally
     mBuilder.Free;
   end;
   Assert.IsTrue(FIndex.FindUnit('X', U));
-  Assert.AreEqual('C:\P\a\X.pas', U.FileName);
+  Assert.AreEqual(Native('C:\P\a\X.pas'), U.FileName);
   // Erneut gelesen (Speichern) bleibt sie vorn; gelöscht übernimmt der nächste Suchpfad.
-  Assert.IsTrue(FIndex.FindFile('C:\P\b\X.pas', mOther));
+  Assert.IsTrue(FIndex.FindFile(Native('C:\P\b\X.pas'), mOther));
   FIndex.AddUnit(U);
   FIndex.AddUnit(mOther);
   Assert.IsTrue(FIndex.FindUnit('X', U));
-  Assert.AreEqual('C:\P\a\X.pas', U.FileName);
-  FIndex.RemoveFile('C:\P\a\X.pas');
+  Assert.AreEqual(Native('C:\P\a\X.pas'), U.FileName);
+  FIndex.RemoveFile(Native('C:\P\a\X.pas'));
   Assert.IsTrue(FIndex.FindUnit('X', U));
-  Assert.AreEqual('C:\P\b\X.pas', U.FileName);
+  Assert.AreEqual(Native('C:\P\b\X.pas'), U.FileName);
 end;
 
 procedure TIndexBuilderTests.ReportsProjectStageBeforeSearchPaths;
@@ -1195,7 +1216,8 @@ begin
         mStageParsed := APartial.Parsed;
         mHadSearchUnit := FIndex.FindUnit('F', U);
       end;
-    mBuilder.Build(['C:\P\P.dpr', 'C:\P\A.pas'], ['C:\Lib\F.pas'], ['C:\Lib\E.pas'], nil, nil, nil);
+    mBuilder.Build([Native('C:\P\P.dpr'), Native('C:\P\A.pas')], [Native('C:\Lib\F.pas')],
+      [Native('C:\Lib\E.pas')], nil, nil, nil);
   finally
     mBuilder.Free;
   end;
@@ -1217,7 +1239,8 @@ var
 begin
   mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, ADefines, Resolve);
   try
-    Result := mBuilder.Build(['C:\P\P.dpr', 'C:\P\A.pas'], ['C:\Lib\F.pas'], nil, nil, nil, nil).Parsed;
+    Result := mBuilder.Build([Native('C:\P\P.dpr'), Native('C:\P\A.pas')], [Native('C:\Lib\F.pas')], nil, nil, nil,
+      nil).Parsed;
   finally
     mBuilder.Free;
   end;
@@ -1249,20 +1272,20 @@ begin
   mService := TIndexService.Create(FIndex, FFileSystem);
   try
     mRequest := Default(TIndexRequest);
-    mRequest.Files := ['C:\P\P.dpr', 'C:\P\A.pas'];
-    mRequest.SearchFiles := ['C:\Lib\F.pas'];
+    mRequest.Files := [Native('C:\P\P.dpr'), Native('C:\P\A.pas')];
+    mRequest.SearchFiles := [Native('C:\Lib\F.pas')];
     mRequest.ResolveUnit := Resolve;
-    mRequest.CacheFile := 'C:\Cache\projekt1.json';
-    mRequest.LibraryCacheFile := 'C:\Cache\bibliothek.json';
-    mRequest.SearchCacheFile := 'C:\Cache\suchpfade.json';
+    mRequest.CacheFile := Native('C:\Cache\projekt1.json');
+    mRequest.LibraryCacheFile := Native('C:\Cache\bibliothek.json');
+    mRequest.SearchCacheFile := Native('C:\Cache\suchpfade.json');
     mService.Start(mRequest);
     mService.WaitFor;
   finally
     mService.Free;
   end;
-  Assert.IsTrue(FFileSystem.ReadBytes('C:\Cache\projekt1.json', mData));
+  Assert.IsTrue(FFileSystem.ReadBytes(Native('C:\Cache\projekt1.json'), mData));
   Assert.AreEqual('A.PAS,P.DPR', CachedNames(mData), 'Suchpfad-Unit nicht im Projekt-Cache');
-  Assert.IsTrue(FFileSystem.ReadBytes('C:\Cache\suchpfade.json', mData));
+  Assert.IsTrue(FFileSystem.ReadBytes(Native('C:\Cache\suchpfade.json'), mData));
   Assert.AreEqual('F.PAS', CachedNames(mData));
   // Zweites Projekt mit denselben Suchpfaden: F kommt aus dem gemeinsamen Cache.
   FIndex := TSymbolIndex.Create;
@@ -1274,14 +1297,14 @@ begin
       begin
         mFromCache := AResult.FromCache;
       end;
-    mRequest.CacheFile := 'C:\Cache\projekt2.json';
+    mRequest.CacheFile := Native('C:\Cache\projekt2.json');
     mService.Start(mRequest);
     mService.WaitFor;
   finally
     mService.Free;
   end;
   Assert.AreEqual(4, mFromCache, 'Bibliothek und Suchpfad-Unit aus den gemeinsamen Caches');
-  Assert.IsTrue(FFileSystem.ReadBytes('C:\Cache\projekt2.json', mData));
+  Assert.IsTrue(FFileSystem.ReadBytes(Native('C:\Cache\projekt2.json'), mData));
   Assert.AreEqual('A.PAS,P.DPR', CachedNames(mData));
 end;
 
@@ -1295,21 +1318,21 @@ begin
   mService := TIndexService.Create(FIndex, FFileSystem);
   try
     mRequest := Default(TIndexRequest);
-    mRequest.Files := ['C:\P\P.dpr', 'C:\P\A.pas'];
+    mRequest.Files := [Native('C:\P\P.dpr'), Native('C:\P\A.pas')];
     mRequest.ResolveUnit := Resolve;
     // Installation woanders: B, C und D aus C:\Lib liegen im Bibliothekspfad, aber nicht unter ihr.
-    mRequest.LibraryRoots := ['C:\Delphi'];
-    mRequest.CacheFile := 'C:\Cache\projekt1.json';
-    mRequest.LibraryCacheFile := 'C:\Cache\bibliothek.json';
-    mRequest.LibraryPathCacheFile := 'C:\Cache\bibliothekspfad.json';
+    mRequest.LibraryRoots := [Native('C:\Delphi')];
+    mRequest.CacheFile := Native('C:\Cache\projekt1.json');
+    mRequest.LibraryCacheFile := Native('C:\Cache\bibliothek.json');
+    mRequest.LibraryPathCacheFile := Native('C:\Cache\bibliothekspfad.json');
     mService.Start(mRequest);
     mService.WaitFor;
   finally
     mService.Free;
   end;
-  Assert.IsTrue(FFileSystem.ReadBytes('C:\Cache\projekt1.json', mData));
+  Assert.IsTrue(FFileSystem.ReadBytes(Native('C:\Cache\projekt1.json'), mData));
   Assert.AreEqual('A.PAS,P.DPR', CachedNames(mData), 'Units aus dem Bibliothekspfad nicht im Projekt-Cache');
-  Assert.IsTrue(FFileSystem.ReadBytes('C:\Cache\bibliothekspfad.json', mData));
+  Assert.IsTrue(FFileSystem.ReadBytes(Native('C:\Cache\bibliothekspfad.json'), mData));
   Assert.AreEqual('B.PAS,C.PAS,D.PAS', CachedNames(mData));
   // Zweites Projekt: B, C und D kommen aus dem gemeinsamen Cache.
   FIndex := TSymbolIndex.Create;
@@ -1321,14 +1344,14 @@ begin
       begin
         mFromCache := AResult.FromCache;
       end;
-    mRequest.CacheFile := 'C:\Cache\projekt2.json';
+    mRequest.CacheFile := Native('C:\Cache\projekt2.json');
     mService.Start(mRequest);
     mService.WaitFor;
   finally
     mService.Free;
   end;
   Assert.AreEqual(3, mFromCache, 'Units aus dem Bibliothekspfad aus dem gemeinsamen Cache');
-  Assert.IsTrue(FFileSystem.ReadBytes('C:\Cache\projekt2.json', mData));
+  Assert.IsTrue(FFileSystem.ReadBytes(Native('C:\Cache\projekt2.json'), mData));
   Assert.AreEqual('A.PAS,P.DPR', CachedNames(mData));
 end;
 
@@ -1350,32 +1373,32 @@ var
   mResolveScoped: TUnitFileResolver;
 begin
   // "uses Forms" findet Vcl.Forms; im Index steht sie unter "Vcl.Forms" (#647).
-  FFiles.Put('C:\Lib\Vcl.Forms.pas', 'unit Vcl.Forms;'#10'interface'#10'implementation'#10'end.', 1);
-  FFiles.Put('C:\Q\Q1.pas', 'unit Q1;'#10'interface'#10'uses Forms;'#10'implementation'#10'end.', 1);
-  FFiles.Put('C:\Q\Q2.pas', 'unit Q2;'#10'interface'#10'uses Forms;'#10'implementation'#10'end.', 1);
+  FFiles.Put(Native('C:\Lib\Vcl.Forms.pas'), 'unit Vcl.Forms;'#10'interface'#10'implementation'#10'end.', 1);
+  FFiles.Put(Native('C:\Q\Q1.pas'), 'unit Q1;'#10'interface'#10'uses Forms;'#10'implementation'#10'end.', 1);
+  FFiles.Put(Native('C:\Q\Q2.pas'), 'unit Q2;'#10'interface'#10'uses Forms;'#10'implementation'#10'end.', 1);
   mResolveScoped :=
     function(const AUnitName: string): string
     begin
       if SameText(AUnitName, 'Forms') then
       begin
-        Result := 'C:\Lib\Vcl.Forms.pas';
+        Result := Native('C:\Lib\Vcl.Forms.pas');
       end
       else
       begin
         Result := '';
       end;
     end;
-  mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, mResolveScoped);
+  mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, ServerDefines, mResolveScoped);
   try
-    mBuildResult := mBuilder.Build(['C:\Q\Q1.pas'], nil, nil);
+    mBuildResult := mBuilder.Build([Native('C:\Q\Q1.pas')], nil, nil);
   finally
     mBuilder.Free;
   end;
   Assert.AreEqual(2, mBuildResult.Parsed);
   // Zweites Projekt mit demselben Index: Vcl.Forms ist schon da.
-  mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, mResolveScoped);
+  mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, ServerDefines, mResolveScoped);
   try
-    mBuildResult := mBuilder.Build(['C:\Q\Q2.pas'], nil, nil);
+    mBuildResult := mBuilder.Build([Native('C:\Q\Q2.pas')], nil, nil);
   finally
     mBuilder.Free;
   end;
@@ -1390,19 +1413,20 @@ var
   mResolveScoped: TUnitFileResolver;
 begin
   // RTL/VCL/FMX kommen als fertige DCUs: Projekt-Defines wirken dort nicht (#647).
-  FFiles.Put('C:\BDS\source\rtl\RtlUnit.pas', 'unit RtlUnit;'#10 + cSource, 1);
-  FFiles.Put('C:\Firma\FirmaUnit.pas', 'unit FirmaUnit;'#10 + cSource, 1);
-  FFiles.Put('C:\P\Haupt.pas', 'unit Haupt;'#10'interface'#10'uses RtlUnit, FirmaUnit;'#10'implementation'#10'end.', 1);
+  FFiles.Put(Native('C:\BDS\source\rtl\RtlUnit.pas'), 'unit RtlUnit;'#10 + cSource, 1);
+  FFiles.Put(Native('C:\Firma\FirmaUnit.pas'), 'unit FirmaUnit;'#10 + cSource, 1);
+  FFiles.Put(Native('C:\P\Haupt.pas'), 'unit Haupt;'#10'interface'#10'uses RtlUnit, FirmaUnit;'#10 +
+    'implementation'#10'end.', 1);
   mResolveScoped :=
     function(const AUnitName: string): string
     begin
       if SameText(AUnitName, 'RtlUnit') then
       begin
-        Result := 'C:\BDS\source\rtl\RtlUnit.pas';
+        Result := Native('C:\BDS\source\rtl\RtlUnit.pas');
       end
       else if SameText(AUnitName, 'FirmaUnit') then
       begin
-        Result := 'C:\Firma\FirmaUnit.pas';
+        Result := Native('C:\Firma\FirmaUnit.pas');
       end
       else
       begin
@@ -1411,16 +1435,16 @@ begin
     end;
   mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, ['APP', 'MSWINDOWS'], mResolveScoped);
   try
-    mBuilder.LibraryRoots := ['C:\BDS'];
+    mBuilder.LibraryRoots := [Native('C:\BDS')];
     mBuilder.LibraryDefines := ['MSWINDOWS'];
-    mBuilder.Build(['C:\P\Haupt.pas'], nil, nil);
+    mBuilder.Build([Native('C:\P\Haupt.pas')], nil, nil);
   finally
     mBuilder.Free;
   end;
   Assert.AreEqual<NativeInt>(1, Length(FIndex.FindSymbols('NurApp')), 'nur FirmaUnit');
   Assert.AreEqual('FirmaUnit', FIndex.FindSymbols('NurApp')[0].UnitName);
-  Assert.IsTrue(TIndexFileDefines.IsUnder('c:\bds\x.pas', ['C:\BDS\']));
-  Assert.IsFalse(TIndexFileDefines.IsUnder('C:\BDS2\x.pas', ['C:\BDS']));
+  Assert.IsTrue(TIndexFileDefines.IsUnder(Native('c:\bds\x.pas'), [Native('C:\BDS\')]));
+  Assert.IsFalse(TIndexFileDefines.IsUnder(Native('C:\BDS2\x.pas'), [Native('C:\BDS')]));
 end;
 
 procedure TIndexBuilderTests.ServiceWritesCacheAfterProjectStage;
@@ -1439,23 +1463,23 @@ begin
         StageData: TBytes;
       begin
         // In einer Projektgruppe endet der ganze Aufbau erst spät; der Cache muss vorher stehen (#647).
-        if FFileSystem.ReadBytes('C:\Cache\index.json', StageData) then
+        if FFileSystem.ReadBytes(Native('C:\Cache\index.json'), StageData) then
         begin
           mStageUnits := Length(TIndexCache.Deserialize(StageData));
         end;
       end;
     mRequest := Default(TIndexRequest);
-    mRequest.Files := ['C:\P\P.dpr', 'C:\P\A.pas'];
-    mRequest.SearchFiles := ['C:\Lib\F.pas'];
+    mRequest.Files := [Native('C:\P\P.dpr'), Native('C:\P\A.pas')];
+    mRequest.SearchFiles := [Native('C:\Lib\F.pas')];
     mRequest.ResolveUnit := Resolve;
-    mRequest.CacheFile := 'C:\Cache\index.json';
+    mRequest.CacheFile := Native('C:\Cache\index.json');
     mService.Start(mRequest);
     mService.WaitFor;
   finally
     mService.Free;
   end;
   Assert.AreEqual<NativeInt>(5, mStageUnits);
-  Assert.IsTrue(FFileSystem.ReadBytes('C:\Cache\index.json', mData));
+  Assert.IsTrue(FFileSystem.ReadBytes(Native('C:\Cache\index.json'), mData));
   Assert.AreEqual<NativeInt>(6, Length(TIndexCache.Deserialize(mData)), 'am Ende mit Suchpfad-Unit');
 end;
 
@@ -1481,9 +1505,9 @@ begin
         Inc(mErrors);
       end;
     mRequest := Default(TIndexRequest);
-    mRequest.Files := ['C:\P\P.dpr', 'C:\P\A.pas'];
+    mRequest.Files := [Native('C:\P\P.dpr'), Native('C:\P\A.pas')];
     mRequest.ResolveUnit := Resolve;
-    mRequest.CacheFile := 'C:\Cache\index.json';
+    mRequest.CacheFile := Native('C:\Cache\index.json');
     mService.Start(mRequest);
     mService.WaitFor;
     Assert.AreEqual(1, mErrors);
@@ -1512,9 +1536,9 @@ begin
         mErrorClass := AError.ClassName;
       end;
     mRequest := Default(TIndexRequest);
-    mRequest.Files := ['C:\P\P.dpr', 'C:\P\A.pas'];
+    mRequest.Files := [Native('C:\P\P.dpr'), Native('C:\P\A.pas')];
     mRequest.ResolveUnit := Resolve;
-    mRequest.CacheFile := 'C:\Cache\index.json';
+    mRequest.CacheFile := Native('C:\Cache\index.json');
     mService.Start(mRequest);
     mService.WaitFor;
     Assert.AreEqual(1, mErrors);
@@ -1547,9 +1571,9 @@ begin
         mFinished := True;
       end;
     mRequest := Default(TIndexRequest);
-    mRequest.Files := ['C:\P\P.dpr', 'C:\P\A.pas'];
+    mRequest.Files := [Native('C:\P\P.dpr'), Native('C:\P\A.pas')];
     mRequest.ResolveUnit := Resolve;
-    mRequest.CacheFile := 'C:\Cache\index.json';
+    mRequest.CacheFile := Native('C:\Cache\index.json');
     mService.Start(mRequest);
     mService.WaitFor;
     Assert.IsFalse(mFinished);
@@ -1594,7 +1618,7 @@ begin
     mOrder := TThreadList<string>.Create;
     mService := TIndexService.Create(FIndex, FFileSystem);
     mFirst := Default(TIndexRequest);
-    mFirst.Files := ['C:\P\P.dpr', 'C:\P\A.pas'];
+    mFirst.Files := [Native('C:\P\P.dpr'), Native('C:\P\A.pas')];
     mFirst.ResolveUnit := Resolve;
     mFirst.Prepare :=
       procedure

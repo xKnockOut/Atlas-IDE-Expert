@@ -6,6 +6,7 @@
 ///     YouTrack · KASSE
 ///     GitHub · xKnockOut/Atlas-IDE-Expert
 ///     Alle Tracker-Projekte                 (#1928, issues.allProjects)
+///     Alle zusammen                         (#2645, issues.allTogether)
 ///   ─────────────
 ///     Tracker-Projekte bearbeiten …
 /// Einträge und Wahl kommen aus der Ansicht (TAtlasIssuesView); die Wahl geht
@@ -167,6 +168,11 @@ begin
     AddItem(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.IssuesProjectAll), cAllTrackerProjects,
       FView.ProjectKey = cAllTrackerProjects);
   end;
+  if FView.AllTogether and (Length(FView.ProjectChoices) > 1) then
+  begin
+    AddItem(TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.IssuesProjectTogether), cAllTrackersTogether,
+      FView.ProjectKey = cAllTrackersTogether);
+  end;
   mItem := TMenuItem.Create(FMenu);
   mItem.Caption := cMenuLine;
   FMenu.Items.Add(mItem);
@@ -200,6 +206,10 @@ begin
   else if AView.ProjectKey = cAllTrackerProjects then
   begin
     mName := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.IssuesProjectAll);
+  end
+  else if AView.ProjectKey = cAllTrackersTogether then
+  begin
+    mName := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.IssuesProjectTogether);
   end;
   Result := TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.IssuesProjectLabel, [mName]);
 end;

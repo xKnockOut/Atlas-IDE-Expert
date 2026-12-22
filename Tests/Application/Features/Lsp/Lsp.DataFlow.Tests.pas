@@ -10,6 +10,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
+  Atlas.Tests.LspRequests,
   Lsp.DataFlow;
 
 type
@@ -64,6 +65,45 @@ type
     procedure JsonShape;
   end;
 
+  /// <summary>atlas/dataFlow über den Dispatcher: Richtung, Filter, Pfad und die Wege des Werts durch Ausdrücke.
+  /// </summary>
+  [TestFixture]
+  TLspDataFlowRequestTests = class
+  private
+    FBench: TLspRequestBench;
+    FFlow: TLspDataFlow;
+    /// <summary>Knoten der Antwort als "kind[detail](via)!grund&lt;-Quelle/leaf" zum AOccurrence-ten Vorkommen von
+    /// AMarker in cUnitWege; AMore sind weitere Felder der Anfrage.</summary>
+    function Nodes(const AMarker: string; AOccurrence: Integer; const AMore: string): string;
+    /// <summary>Wie Nodes in der Richtung "targets".</summary>
+    function Targets(const AMarker: string; AOccurrence: Integer): string;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    [Test]
+    procedure DirectionDefaultsToSources;
+    /// <summary>Exit(Wert), Vergleich im if, Index und Zweige eines if-Ausdrucks.</summary>
+    [Test]
+    procedure TargetsOfParameter;
+    [Test]
+    procedure TargetsThroughArrayAndPointer;
+    [Test]
+    procedure TargetsOfFieldReadByProperty;
+    [Test]
+    procedure TargetsOfLoopCollection;
+    [Test]
+    procedure OutputIsLeaf;
+    [Test]
+    procedure PathAndFiltersAreRead;
+    /// <summary>Nicht geöffnete Units liest die Anfrage selbst; unbekannte Dateien ergeben null.</summary>
+    [Test]
+    procedure ReadsClosedUnits;
+    [Test]
+    procedure MissingFieldsAreInvalidParams;
+  end;
+
 implementation
 
 uses
@@ -73,6 +113,8 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.JsonRpc.Contract,
   Atlas.Tests.SourceText;
 
 const
@@ -165,6 +207,52 @@ const
     'procedure Stamm(S: TStammkunde);'#10 +
     'begin'#10 +
     '  S.Name := ''Schulz'';'#10 +
+    'end;'#10 +
+    'end.';
+
+  cWegeFile = 'C:\P\Wege.pas';
+  cNutzerFile = 'C:\P\Nutzer.pas';
+
+  cUnitWege =
+    'unit Wege;'#10 +
+    'interface'#10 +
+    'type'#10 +
+    '  TKasten = class'#10 +
+    '  private'#10 +
+    '    FInhalt: Integer;'#10 +
+    '  public'#10 +
+    '    property Inhalt: Integer read FInhalt;'#10 +
+    '  end;'#10 +
+    'function Kopf(AWert: Integer): Integer;'#10 +
+    'implementation'#10 +
+    'function Kopf(AWert: Integer): Integer;'#10 +
+    'var'#10 +
+    '  Feld: array[0..3] of Integer;'#10 +
+    '  Zeiger: ^Integer;'#10 +
+    '  Ziel, Anzeige: Integer;'#10 +
+    '  Liste: TArray<Integer>;'#10 +
+    'begin'#10 +
+    '  Feld[AWert] := 1;'#10 +
+    '  if AWert > 0 then'#10 +
+    '    Exit(AWert);'#10 +
+    '  Ziel := if AWert < 0 then AWert else 0;'#10 +
+    '  Ziel := Feld[0];'#10 +
+    '  Ziel := Zeiger^;'#10 +
+    '  for var Stueck in Liste do'#10 +
+    '    Ziel := Stueck;'#10 +
+    '  WriteLn(Anzeige);'#10 +
+    '  Result := 0;'#10 +
+    'end;'#10 +
+    'end.';
+
+  cUnitNutzer =
+    'unit Nutzer;'#10 +
+    'interface'#10 +
+    'implementation'#10 +
+    'uses Wege;'#10 +
+    'procedure Nutze;'#10 +
+    'begin'#10 +
+    '  Kopf(7);'#10 +
     'end;'#10 +
     'end.';
 
@@ -458,6 +546,150 @@ begin
   finally
     mJson.Free;
   end;
+end;
+
+/// <summary>Knoten AItem der Antwort als "kind[detail](via)!grund&lt;-Quelle/leaf,…".</summary>
+function JsonNodeText(AItem: TJSONValue): string;
+var
+  mSource: TJSONValue;
+  mText: string;
+  mSources: TArray<string>;
+begin
+  Result := AItem.GetValue<string>('kind') + '[' + AItem.GetValue<string>('detail') + ']';
+  if AItem.TryGetValue<string>('via', mText) then
+  begin
+    Result := Result + '(' + mText + ')';
+  end;
+  if AItem.TryGetValue<string>('unsafeReason', mText) then
+  begin
+    Result := Result + '!' + mText;
+  end;
+  mSources := nil;
+  for mSource in AItem.GetValue<TJSONArray>('sources') do
+  begin
+    mText := mSource.GetValue<string>('name', '') + '/' + mSource.GetValue<string>('leaf', '');
+    mSources := mSources + [mText.TrimRight(['/'])];
+  end;
+  if mSources <> nil then
+  begin
+    Result := Result + '<-' + string.Join(',', mSources);
+  end;
+end;
+
+{ TLspDataFlowRequestTests }
+
+function TLspDataFlowRequestTests.Nodes(const AMarker: string; AOccurrence: Integer; const AMore: string): string;
+var
+  mResponse: TJSONObject;
+  mItem: TJSONValue;
+  mNodes: TArray<string>;
+begin
+  mResponse := FBench.Ask(TLspDataFlow.cMethod,
+    TLspRequestBench.Place(cWegeFile, TTestSource.PositionOf(cUnitWege, AMarker, AOccurrence), AMore));
+  try
+    mNodes := nil;
+    for mItem in mResponse.GetValue<TJSONArray>('result.nodes') do
+    begin
+      mNodes := mNodes + [JsonNodeText(mItem)];
+    end;
+    Result := string.Join('; ', mNodes);
+  finally
+    mResponse.Free;
+  end;
+end;
+
+function TLspDataFlowRequestTests.Targets(const AMarker: string; AOccurrence: Integer): string;
+begin
+  Result := Nodes(AMarker, AOccurrence, '"direction":"targets"');
+end;
+
+procedure TLspDataFlowRequestTests.Setup;
+begin
+  FBench := TLspRequestBench.Create;
+  FBench.OpenUnit(cWegeFile, cUnitWege);
+  FBench.AddUnit(cNutzerFile, cUnitNutzer);
+  FFlow := TLspDataFlow.Create(FBench.Store, FBench.Index, FBench.Reader(), FBench.UnitFiles(), nil);
+  FFlow.Attach(FBench.Dispatcher);
+end;
+
+procedure TLspDataFlowRequestTests.TearDown;
+begin
+  FBench.Free;
+  FFlow.Free;
+end;
+
+procedure TLspDataFlowRequestTests.DirectionDefaultsToSources;
+begin
+  Assert.AreEqual('callerArgument[7](Kopf)', Nodes('AWert', 1, ''));
+  Assert.AreEqual('callerArgument[7](Kopf)', Nodes('AWert', 1, '"direction":"sources"'));
+end;
+
+procedure TLspDataFlowRequestTests.TargetsOfParameter;
+begin
+  // Index und Vergleiche verwenden den Wert nur, der gewählte Zweig reicht ihn weiter.
+  Assert.AreEqual('use[]; return[Exit(AWert)](Exit)<-Kopf; ' +
+    'assignment[Ziel := if AWert < 0 then AWert else 0]<-Ziel', Targets('AWert', 1));
+end;
+
+procedure TLspDataFlowRequestTests.TargetsThroughArrayAndPointer;
+begin
+  Assert.AreEqual('assignment[Ziel := Feld[0]]<-Ziel', Targets('Feld:', 1));
+  Assert.AreEqual('assignment[Ziel := Zeiger^]!pointer<-Ziel', Targets('Zeiger:', 1));
+end;
+
+procedure TLspDataFlowRequestTests.TargetsOfFieldReadByProperty;
+begin
+  Assert.AreEqual('propertyRead[property Inhalt]<-Inhalt', Targets('FInhalt', 1));
+end;
+
+procedure TLspDataFlowRequestTests.TargetsOfLoopCollection;
+begin
+  Assert.AreEqual('loop[Liste]<-Stueck', Targets('Liste:', 1));
+end;
+
+procedure TLspDataFlowRequestTests.OutputIsLeaf;
+begin
+  Assert.AreEqual('output[WriteLn(Anzeige)](WriteLn)', Targets('Anzeige:', 1));
+end;
+
+procedure TLspDataFlowRequestTests.PathAndFiltersAreRead;
+const
+  cPath = '"direction":"targets","excludeTests":true,"onlyProject":true,"path":["%s"]';
+var
+  mKey: string;
+  mResponse: TJSONObject;
+begin
+  mResponse := FBench.Ask(TLspDataFlow.cMethod,
+    TLspRequestBench.Place(cWegeFile, TTestSource.PositionOf(cUnitWege, 'Ziel,'), ''));
+  try
+    mKey := mResponse.GetValue<string>('result.symbol.key');
+  finally
+    mResponse.Free;
+  end;
+  // Das Ziel steht schon im Pfad des Editors: Zyklus.
+  Assert.AreEqual('assignment[Ziel := Feld[0]]<-Ziel/cycle',
+    Nodes('Feld:', 1, Format(cPath, [mKey.Replace('\', '\\')])));
+end;
+
+procedure TLspDataFlowRequestTests.ReadsClosedUnits;
+var
+  mResponse: TJSONObject;
+begin
+  mResponse := FBench.Ask(TLspDataFlow.cMethod,
+    TLspRequestBench.Place(cNutzerFile, TTestSource.PositionOf(cUnitNutzer, 'Kopf'), ''));
+  try
+    Assert.AreEqual('Kopf', mResponse.GetValue<string>('result.symbol.name'));
+  finally
+    mResponse.Free;
+  end;
+  Assert.AreEqual('null', FBench.ResultOf(TLspDataFlow.cMethod,
+    TLspRequestBench.Place('C:\P\Fehlt.pas', TTextPosition.Create(0, 0), '')));
+end;
+
+procedure TLspDataFlowRequestTests.MissingFieldsAreInvalidParams;
+begin
+  Assert.AreEqual(TLspRequestBench.ErrorText(TJsonRpcErrorCode.cInvalidParams),
+    FBench.ResultOf(TLspDataFlow.cMethod, '{"position":{"line":0,"character":0}}'));
 end;
 
 end.

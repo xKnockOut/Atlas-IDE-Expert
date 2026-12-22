@@ -356,6 +356,10 @@ Atlas.Plugin.Diagnostics.ModuleLoadView.Tests
 Atlas.Plugin.Diagnostics.ModuleTime.Tests
 Atlas.Plugin.Diagnostics.PackageLoads.Tests
 Atlas.Plugin.Diagnostics.PluginReport.Tests
+Atlas.Plugin.Diagnostics.GridLayout.Tests
+Atlas.Plugin.Diagnostics.StabilityView.Tests
+Atlas.Plugin.Diagnostics.StabilityModel.Tests
+Atlas.Plugin.Diagnostics.StabilityLayout.Tests
 Atlas.Plugin.Diagnostics.PluginTimings.Tests
 Atlas.Plugin.Diagnostics.Processes.Tests
 Atlas.Plugin.Diagnostics.StackRing.Tests
@@ -757,6 +761,7 @@ Shell.Composition.Settings.Tests
 Shell.Composition.Slash.Tests
 Shell.Composition.Sources.Tests
 Shell.Composition.Status.Tests
+Shell.Composition.Stepping.Tests
 Shell.Composition.Stdio.Tests
 Shell.Composition.TestUnits.Tests
 Shell.Composition.UnitSearch.Tests
@@ -1093,6 +1098,7 @@ Atlas.Common.Logging.EntryText.Tests
 Atlas.Common.Logging.Providers.Logger.Tests
 Atlas.Common.Logging.Providers.StreamSink.Tests
 Lsp.Adapters.LogMessageSink.Tests
+Lsp.Adapters.IdeIndex.Tests
 Atlas.Common.Testing.AffectedTests.Report.Tests
 Atlas.Common.Testing.AffectedTests.Units.Tests
 Atlas.Common.JsonRpc.ApplyEdit.Tests
@@ -1299,6 +1305,12 @@ Core.ChangedLines.Tests
 Core.CoChange.Tests
 Core.Workspace.Parts.Tests
 Mcp.Tools.History.Tests
+Mcp.Tools.Ide.Tests
+Mcp.Tools.CheckCi.Tests
+Mcp.Tools.Sbom.Tests
+Mcp.Tools.SelfTest.Tests
+Mcp.Tools.IdeContext.Tests
+Mcp.Tools.Question.Tests
 Mcp.Tools.FileFormat.Tests
 Mcp.Tools.Architecture.Tests
 Mcp.Tools.Check.Tests
@@ -1543,6 +1555,7 @@ Rules.Builtin.MemberSources.Tests
 Rules.Builtin.RoutineScans.Tests
 Rules.Builtin.MethodDirectives.Tests
 Rules.Builtin.Migration.Unicode.Tests
+Rules.Builtin.Migration.CodePageChar.Tests
 Rules.Builtin.Migration.Win64.Tests
 Rules.Builtin.Naming.Tests
 Rules.Builtin.OpenTools.Tests
@@ -1865,6 +1878,7 @@ Atlas.Plugin.Editor.CommentLexer.Tests
 Atlas.IDE.Editor.LinkedEditing.Ranges.Tests
 Atlas.Plugin.Editor.MouseButtons.Tests
 Atlas.IDE.Base.Core.SafeMode.Tests
+Atlas.IDE.Base.Core.Diagnostics.Stability.Tests
 Atlas.IDE.Base.Core.MouseHistory.Tests
 Atlas.IDE.Editor.Structure.Hosting.GuideStroke.Tests
 Atlas.Plugin.EditorLines.CodeClip.Tests
@@ -2464,6 +2478,7 @@ Rules.Builtin.ForbiddenSymbols.Tests
 Shell.Mcp.RefactorHost.Tests
 Shell.Mcp.RefactorSources.Tests
 Shell.Composition.Refactorings.Explain.Tests
+Shell.Composition.Refactorings.Editing.Tests
 Shell.Composition.Refactorings.Types.Tests
 Shell.Composition.DocBrowser.Tests
 Shell.Composition.StatusPage.Tests
@@ -2505,6 +2520,8 @@ Atlas.Plugin.Settings.Transfer.Tests
 Atlas.IDE.Tracker.Issues.Hosting.BoardCards.Tests
 Atlas.IDE.Tracker.Issues.Vcs.Tests
 Atlas.IDE.Tracker.Issues.IssueViewRules.Tests
+Atlas.IDE.Tracker.Issues.TextLinks.Tests
+Atlas.IDE.Tracker.Issues.TextStates.Tests
 Atlas.IDE.Editor.Refactoring.ChangeSignature.Tests
 Atlas.IDE.Editor.Refactoring.ClassExtraction.Tests
 Atlas.IDE.Editor.Refactoring.TypeChange.Tests
@@ -2665,3 +2682,10 @@ Atlas.IDE.Editor.Adapters.EditorMenu.Tests
 Atlas.IDE.Editor.Adapters.EditorCommands.Tests
 Atlas.IDE.Editor.Adapters.ElementHiding.Tests
 Atlas.IDE.Editor.Adapters.EditorKeys.Tests
+Atlas.Common.Documents.Providers.DocumentStore.Tests
+Atlas.Common.Index.Builder.Tests
+Atlas.Common.Index.CacheHousekeeping.Tests
+Atlas.Common.Pascal.IncludeFiles.Tests
+Atlas.Plugin.Build.Messages.Tests
+Atlas.Plugin.Files.WatchedChanges.Tests
+Atlas.Common.Pascal.Parser.Robustness.Tests

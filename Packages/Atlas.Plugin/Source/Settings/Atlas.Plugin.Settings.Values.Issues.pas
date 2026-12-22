@@ -131,6 +131,8 @@ type
     IssuesWelcomeProject: string;
     /// <summary>Eintrag „Alle Tracker-Projekte“ in der Klappliste (#1928, issues.allProjects).</summary>
     IssuesAllProjects: Boolean;
+    /// <summary>issues.allTogether (#2645): Eintrag „Alle zusammen“ in „Meine Issues“.</summary>
+    IssuesAllTogether: Boolean;
     /// <summary>Zeilen je Gruppe in „Alle Tracker-Projekte“ (#1928, issues.allProjects.perGroup, 1–20).</summary>
     IssuesAllProjectsPerGroup: Integer;
     /// <summary>Knopf „Vorschlagen …“ bei den Arbeitskopien eines Tracker-Projekts (#1929, issues.suggestPaths).
@@ -204,6 +206,8 @@ type
     /// <summary>Issue-Vorschau (#1264, issues.preview): Klick auf ein Issue öffnet das Fenster „Atlas-Issue“ statt
     /// des Browsers, dazu der Befehl „Issue anzeigen …“; aus = Browser wie bisher.</summary>
     IssuesPreview: Boolean;
+    /// <summary>issues.preview.issueLinks (#2645): Issue-Kennungen im Fenster „Atlas-Issue“ verlinken.</summary>
+    IssuesPreviewIssueLinks: Boolean;
     /// <summary>Kommentare in der Vorschau laden und zeigen (#1264, issues.preview.comments); aus = nicht abgefragt.
     /// </summary>
     IssuesPreviewComments: Boolean;
@@ -442,6 +446,7 @@ begin
   Result.IssuesProjectPicker := True;
   Result.IssuesWelcomeProject := '';
   Result.IssuesAllProjects := True;
+  Result.IssuesAllTogether := True;
   Result.IssuesAllProjectsPerGroup := cDefaultIssuesAllProjectsPerGroup;
   Result.IssuesSuggestPaths := True;
   Result.IssuesSyncState := True;
@@ -531,6 +536,7 @@ begin
   AIo.Flag('IssuesProjectPicker', IssuesProjectPicker);
   AIo.Text('IssuesWelcomeProject', IssuesWelcomeProject);
   AIo.Flag('IssuesAllProjects', IssuesAllProjects);
+  AIo.Flag('IssuesAllTogether', IssuesAllTogether);
   AIo.Number('IssuesAllProjectsPerGroup', IssuesAllProjectsPerGroup);
   AIo.Flag('IssuesSuggestPaths', IssuesSuggestPaths);
   AIo.Flag('IssuesSyncState', IssuesSyncState);
@@ -561,6 +567,7 @@ end;
 class function TAtlasPluginIssueWorkSettings.Defaults: TAtlasPluginIssueWorkSettings;
 begin
   Result.IssuesPreview := True;
+  Result.IssuesPreviewIssueLinks := True;
   Result.IssuesPreviewComments := True;
   Result.IssuesCodeLinks := True;
   Result.IssuesBlameLinks := True;
@@ -635,6 +642,7 @@ end;
 procedure TAtlasPluginIssueWorkSettings.Exchange(const AIo: TAtlasSettingsExchange);
 begin
   AIo.Flag('IssuesPreview', IssuesPreview);
+  AIo.Flag('IssuesPreviewIssueLinks', IssuesPreviewIssueLinks);
   AIo.Flag('IssuesPreviewComments', IssuesPreviewComments);
   AIo.Flag('IssuesCodeLinks', IssuesCodeLinks);
   AIo.Flag('IssuesBlameLinks', IssuesBlameLinks);

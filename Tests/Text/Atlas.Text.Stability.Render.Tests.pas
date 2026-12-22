@@ -16,6 +16,8 @@ type
     [Test]
     procedure SectionListsVersionsWithColumns;
     [Test]
+    procedure SectionCountsDaysInTheGivenTime;
+    [Test]
     procedure SectionInEnglish;
     [Test]
     procedure EmptyBookSaysSo;
@@ -61,6 +63,21 @@ begin
   Assert.IsTrue(mText.IndexOf('rc.2 ·') < mText.IndexOf('rc.3 ·'), mText);
   Assert.IsTrue(mText.Contains('4 Ereignisse'), mText);
   Assert.IsTrue(mText.Contains('1 beschädigte Zeile'), mText);
+end;
+
+procedure TStabilityRenderTests.SectionCountsDaysInTheGivenTime;
+var
+  mRead: TStabilityRead;
+  mText: string;
+begin
+  // 23:30 UTC am 10.12. ist mit einer Stunde Abstand schon der 11.12.
+  mRead := Default(TStabilityRead);
+  mRead.Events := [Event(TStabilityKind.Hang, 10, '2.6.0'), Event(TStabilityKind.Hang, 11, '2.6.0')];
+  mRead.Events[0].TimeUtc := EncodeDate(2026, 12, 10) + 23.5 / 24;
+  mText := TStabilityRender.Section(mRead, False);
+  Assert.IsTrue(mText.Contains('| 2.6.0 · Delphi 12 | 2 | 0 | 2 |'), mText);
+  mText := TStabilityRender.Section(mRead, False, 1 / 24);
+  Assert.IsTrue(mText.Contains('| 2.6.0 · Delphi 12 | 1 | 0 | 2 |'), mText);
 end;
 
 procedure TStabilityRenderTests.SectionInEnglish;

@@ -46,6 +46,7 @@ uses
   Atlas.IDE.Base.Platform.Diagnostics.PluginTimings,
   Atlas.IDE.Base.Platform.Diagnostics.PluginFrame,
   Atlas.IDE.Base.Platform.Diagnostics.HangEvaluation,
+  Atlas.IDE.Base.Core.Diagnostics.StabilityTab,
   Atlas.Plugin.Diagnostics.Package,
   Atlas.Plugin.Commands.Contract;
 
@@ -79,6 +80,8 @@ type
     /// <summary>Eingabe des Diagnosepakets aus dem Stand der IDE für „Auswerten“ (#3636); ohne Zuweisung wertet der
     /// Knopf nichts aus.</summary>
     PackageInput: TFunc<TAtlasPackageInput>;
+    /// <summary>Stabilitätsbuch für den Reiter „Stabilität“ (#4016).</summary>
+    Stability: TAtlasStabilityAccess;
   end;
 
   TAtlasIdeDiagnosticMode = class
@@ -105,6 +108,7 @@ type
     FSavedVersion: Integer;
     FSavedAt: UInt64;
     FHang: TAtlasHangEvaluation;
+    FStability: TAtlasStabilityTab;
     /// <summary>Takt des Zeitgebers: frischt das sichtbare Fenster auf und sichert neue Daten in Abständen.</summary>
     procedure TimerTick(Sender: TObject);
     /// <summary>Ein neuer Rahmen des Fensters: verbindet Knöpfe und Kopieren und zeigt den Stand.</summary>
@@ -193,6 +197,7 @@ begin
   FShownVersion := -1;
   FPlugin := TAtlasIdePluginTimings.Create;
   FHang := TAtlasHangEvaluation.Create(HangSetup, HangBusy);
+  FStability := TAtlasStabilityTab.Create(FHost.Stability, ExistingFrame);
   FTimer := TTimer.Create(nil);
   FTimer.Enabled := False;
   FTimer.Interval := cRefreshMs;
@@ -228,6 +233,8 @@ begin
   TAtlasQueryTimings.Enabled := False;
   FPlugin.Apply(False, nil);
   RemoveStatusLine;
+  // Vor dem Fenster: Eine späte Antwort des Schreibers erreicht es danach nicht mehr.
+  FreeAndNil(FStability);
   if Assigned(FHost.Window.Release) then
   begin
     FHost.Window.Release();
@@ -400,6 +407,7 @@ begin
       mCopy(False);
     end;
   TAtlasIdePluginTimings.Wire(AFrame);
+  FStability.Wire(AFrame);
   Refresh(AFrame, True);
 end;
 
@@ -434,6 +442,7 @@ begin
   mFrame := ExistingFrame;
   // Schalter und Schwelle der Plugin-Zeiten gelten auch bei unverändertem Modus.
   FPlugin.Apply(mWanted, mFrame);
+  FStability.ApplySettings(mFrame);
   if mFrame <> nil then
   begin
     mFrame.ShowAnalyze(TAtlasSettings.Current.DiagnosticsHangAnalysis);
@@ -500,6 +509,7 @@ begin
   if mFrame <> nil then
   begin
     Refresh(mFrame, True);
+    FStability.WindowShown(mFrame);
   end;
 end;
 
