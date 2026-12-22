@@ -45,6 +45,9 @@ type
     /// <summary>Bricht der Rückgabewert des letzten Befehls den Bau nicht ab? Werte von &lt;Ereignis>IgnoreExitCode
     /// (true) und &lt;Ereignis>CancelOnError (false); leer = nicht gesetzt.</summary>
     class function IgnoresExitCode(const AIgnoreExitCode, ACancelOnError: string): Boolean; static;
+    /// <summary>Kommt der Name eines der Ereignisse (cEvents) in AText vor? Ohne ihn hat eine .dproj kein
+    /// Build-Ereignis, und die Auswertung je Konfiguration und Plattform kann entfallen.</summary>
+    class function Mentions(const AText: string): Boolean; static;
   end;
 
 implementation
@@ -272,6 +275,17 @@ end;
 class function TBuildEventScan.IgnoresExitCode(const AIgnoreExitCode, ACancelOnError: string): Boolean;
 begin
   Result := SameText(Trim(AIgnoreExitCode), 'true') or SameText(Trim(ACancelOnError), 'false');
+end;
+
+class function TBuildEventScan.Mentions(const AText: string): Boolean;
+var
+  mEvent: string;
+begin
+  Result := False;
+  for mEvent in cEvents do
+  begin
+    Result := Result or ContainsText(AText, mEvent);
+  end;
 end;
 
 end.

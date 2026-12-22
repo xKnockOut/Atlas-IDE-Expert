@@ -51,6 +51,9 @@ type
     procedure LastCommandCountsWhenExitCodeIsIgnored;
     [Test]
     procedure IgnoresExitCodeReadsBothProperties;
+    /// <summary>Text einer .dproj mit und ohne eines der drei Ereignisse.</summary>
+    [Test]
+    procedure MentionsFindsEachEvent;
   end;
 
 implementation
@@ -184,6 +187,18 @@ begin
   Assert.IsTrue(TBuildEventScan.IgnoresExitCode('', 'false'));
   Assert.IsFalse(TBuildEventScan.IgnoresExitCode('false', 'true'));
   Assert.IsFalse(TBuildEventScan.IgnoresExitCode('', ''));
+end;
+
+procedure TTextBuildEventsTests.MentionsFindsEachEvent;
+var
+  mEvent: string;
+begin
+  for mEvent in TBuildEventScan.cEvents do
+  begin
+    Assert.IsTrue(TBuildEventScan.Mentions('<Project><' + LowerCase(mEvent) + '>echo</' + mEvent + '></Project>'), mEvent);
+  end;
+  Assert.IsFalse(TBuildEventScan.Mentions('<Project><DCC_Define>DEBUG</DCC_Define></Project>'));
+  Assert.IsFalse(TBuildEventScan.Mentions(''));
 end;
 
 end.
