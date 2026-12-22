@@ -2,10 +2,10 @@
 /// <remarks>
 /// Modul Versionsverwaltung (#3093): setzt zusammen, was die Features von außen bekommen. Für den Dienst der IDE
 /// (TAtlasIdeVcsCore) den Prozessläufer, die Auswahl der Umsetzung für Git und SVN, den Schalter der Teamdatei und das
-/// Beobachten der Anmeldekonsole; für Branch anlegen, Arbeitskopien und Änderungsmarken die Entscheidungen (Providers)
-/// und die Dienste von Base (Versionsverwaltung, Editor-Elemente, Code-Änderungen aus der Registry), für die
-/// Merge-Konflikte (#1892) dazu Statusfeld, geöffnete Dateien und Compile-Ereignisse. Nur die Komposition ruft sie.
-/// Nur im Hauptthread.</remarks>
+/// Beobachten der Anmeldekonsole; für Branch anlegen, Arbeitskopien, Änderungsmarken und die Leiste über erzeugten
+/// Dateien die Entscheidungen (Providers) und die Dienste von Base (Versionsverwaltung, Editor-Elemente,
+/// Code-Änderungen aus der Registry), für die Merge-Konflikte (#1892) dazu Statusfeld, geöffnete Dateien und
+/// Compile-Ereignisse. Nur die Komposition ruft sie. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Shell.FeatureServices;
 
 interface
@@ -18,6 +18,7 @@ uses
   Atlas.IDE.VersionControl.Branching.Contract,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Data,
+  Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Bar,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Services;
 
 type
@@ -37,6 +38,8 @@ type
     /// <summary>Änderungsmarken; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
     class function LineChanges(const AVcs: IAtlasVcsService;
       const AMessage: TProc<string>): TAtlasLineChangesServices; static;
+    /// <summary>Leiste über erzeugten Dateien (#3855).</summary>
+    class function GeneratedFiles(const AVcs: IAtlasVcsService): TAtlasGeneratedFilesServices; static;
     /// <summary>Merge-Konflikte (#1892); AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
     class function Conflicts(const AVcs: IAtlasVcsService;
       const AMessage: TProc<string>): TAtlasConflictServices; static;
@@ -161,6 +164,12 @@ begin
   Result.Elements := FirstOf(IAtlasEditorElements) as IAtlasEditorElements;
   Result.CodeEdits := FirstOf(IAtlasCodeEdits) as IAtlasCodeEdits;
   Result.Message := AMessage;
+end;
+
+class function TAtlasVcsFeatureServices.GeneratedFiles(const AVcs: IAtlasVcsService): TAtlasGeneratedFilesServices;
+begin
+  Result.Vcs := AVcs;
+  Result.CodeEdits := FirstOf(IAtlasCodeEdits) as IAtlasCodeEdits;
 end;
 
 class function TAtlasVcsFeatureServices.Conflicts(const AVcs: IAtlasVcsService;

@@ -35,6 +35,7 @@ uses
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Markers,
   Atlas.IDE.VersionControl.Shell.LineChanges,
+  Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Bar,
   Atlas.IDE.Base.Core.LineChanges,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.VersionControl.Repository.Service,
@@ -93,6 +94,8 @@ begin
   TAtlasIdeLineChanges.Install(TAtlasVcsFeatureServices.LineChanges(mVcs, TAtlasIdeHost.Messages()));
   TAtlasIdeLineChanges.SetBlameHooks(TAtlasLineChangeMarks.BlameHooks);
   TAtlasLineChangeMarks.Bind(TAtlasLineChangesAdapter.Create);
+  // Leiste über erzeugten Dateien (#3855).
+  TAtlasIdeGeneratedFiles.Install(TAtlasVcsFeatureServices.GeneratedFiles(mVcs));
   // Merge-Konflikte im Editor (#1892).
   TAtlasIdeConflicts.Install(TAtlasVcsFeatureServices.Conflicts(mVcs, TAtlasIdeHost.Messages()));
   GStarted := True;
@@ -104,6 +107,7 @@ begin
   // Zuerst den Zugang von Base zurücknehmen: Danach erreicht kein Aufruf mehr das Modul (Regel 3).
   TAtlasIdeConflicts.Uninstall;
   TAtlasLineChangeMarks.Bind(nil);
+  TAtlasIdeGeneratedFiles.Uninstall;
   TAtlasIdeLineChanges.Uninstall;
   TAtlasIdeVcs.Unbind;
   TAtlasIdeWorkingCopies.Services := Default(TAtlasVcsWorkingCopiesServices);
@@ -128,16 +132,18 @@ begin
     begin
       TAtlasIdeVcs.Reload;
     end;
-  Result.ApplyEditor :=
+  Result.ApplyFeatures :=
     procedure
     begin
       TAtlasIdeLineChanges.ApplySettings;
+      TAtlasIdeGeneratedFiles.ApplySettings;
       TAtlasIdeConflicts.ApplySettings;
     end;
-  Result.EditorThemeChanged :=
+  Result.FeaturesThemeChanged :=
     procedure
     begin
       TAtlasIdeLineChanges.ThemeChanged;
+      TAtlasIdeGeneratedFiles.ThemeChanged;
       TAtlasIdeConflicts.ThemeChanged;
     end;
 end;

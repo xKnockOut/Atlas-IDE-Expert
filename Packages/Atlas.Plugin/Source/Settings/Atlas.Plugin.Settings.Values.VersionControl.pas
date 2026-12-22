@@ -68,6 +68,8 @@ type
     /// "without" mit --ignore-externals, "ask" fragt (Untermenü „mit Externals“/„ohne Externals“). Persönlich
     /// (Registry).</summary>
     VcsExternalsUpdate: string;
+    /// <summary>Leiste im Editor über erzeugten Dateien (#3855, vcs.generatedFiles). Persönlich (Registry).</summary>
+    VcsGeneratedFiles: Boolean;
     /// <summary>Merge-Konflikte im Editor (#1892, vcs.conflicts.enabled): Farben je Fassung, Knöpfe über den
     /// Blöcken, Zahl der Konflikte in der Statusleiste, Formulare mit Konflikt als Text. Persönlich (Registry).
     /// </summary>
@@ -132,6 +134,7 @@ begin
   Result.VcsExternalsRules := '[]';
   Result.VcsExternalsShow := True;
   Result.VcsExternalsUpdate := 'with';
+  Result.VcsGeneratedFiles := True;
   Result.VcsConflictsEnabled := True;
   Result.VcsConflictsBlockBuild := True;
   Result.VcsConflictsMarkResolved := 'ask';
@@ -213,6 +216,7 @@ begin
   AIo.Text('VcsExternalsRules', VcsExternalsRules);
   AIo.Flag('VcsExternalsShow', VcsExternalsShow);
   AIo.Text('VcsExternalsUpdate', VcsExternalsUpdate);
+  AIo.Flag('VcsGeneratedFiles', VcsGeneratedFiles);
   AIo.Flag('VcsConflictsEnabled', VcsConflictsEnabled);
   AIo.Flag('VcsConflictsBlockBuild', VcsConflictsBlockBuild);
   AIo.Text('VcsConflictsMarkResolved', VcsConflictsMarkResolved);
