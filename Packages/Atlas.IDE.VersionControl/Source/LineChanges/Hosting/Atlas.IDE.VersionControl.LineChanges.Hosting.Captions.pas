@@ -28,6 +28,12 @@ type
       ANowUtc: TDateTime): string; static;
     /// <summary>Autor, Datum (ALocalDate, Ortszeit) und Betreff für den Hinweis zum Commit.</summary>
     class function CommitText(const AEntry: TAtlasVcsBlameLine; ALocalDate: TDateTime): string; static;
+    /// <summary>AEntry mit Revision, Autor, Zeit und Betreff des Commits hinter dem Merge (#2588); nennt blame ihn
+    /// schon selbst (AOrigin.Revision leer), bleibt AEntry, wie er ist.</summary>
+    class function OriginEntry(const AEntry: TAtlasVcsBlameLine;
+      const AOrigin: TAtlasVcsLineOrigin): TAtlasVcsBlameLine; static;
+    /// <summary>„Merge 66dfddce übersprungen“ bzw. „Merge r48302 übersprungen“ (SVN); '' ohne Merge.</summary>
+    class function MergeNote(AKind: TAtlasVcsKind; const AMerge: string): string; static;
     /// <summary>Erste Spalte (1-basiert) hinter dem letzten Zeichen von ALine; Tabs wie im Editor.</summary>
     class function EndColumn(const ALine: string; ATabWidth: Integer): Integer; static;
     /// <summary>Alter Stand einer Änderung, höchstens cMaxOldLines Zeilen; leere Zeilen bleiben sichtbar.</summary>
@@ -48,6 +54,7 @@ uses
   System.SysUtils,
   System.Math,
   Atlas.Text.Columns,
+  Atlas.Text.Lines,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Texts;
 
@@ -104,6 +111,48 @@ class function TAtlasLineChangesCaptions.CommitText(const AEntry: TAtlasVcsBlame
 begin
   Result := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BlameCommitText,
     [AEntry.Author, FormatDateTime('dd.mm.yyyy hh":"nn', ALocalDate), AEntry.Summary]);
+end;
+
+class function TAtlasLineChangesCaptions.OriginEntry(const AEntry: TAtlasVcsBlameLine;
+  const AOrigin: TAtlasVcsLineOrigin): TAtlasVcsBlameLine;
+var
+  mLine: string;
+begin
+  Result := AEntry;
+  if AOrigin.Revision = '' then
+  begin
+    Exit;
+  end;
+  Result.Revision := AOrigin.Revision;
+  Result.Author := AOrigin.Author;
+  Result.Date := AOrigin.Date;
+  Result.Summary := '';
+  // Betreff ist die erste Zeile mit Text.
+  for mLine in TTextLines.SplitLines(AOrigin.Message) do
+  begin
+    if Trim(mLine) <> '' then
+    begin
+      Result.Summary := Trim(mLine);
+      Break;
+    end;
+  end;
+end;
+
+class function TAtlasLineChangesCaptions.MergeNote(AKind: TAtlasVcsKind; const AMerge: string): string;
+const
+  cShortHash = 8;
+begin
+  Result := '';
+  if AMerge = '' then
+  begin
+    Exit;
+  end;
+  Result := Copy(AMerge, 1, cShortHash);
+  if AKind = TAtlasVcsKind.Svn then
+  begin
+    Result := 'r' + AMerge;
+  end;
+  Result := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BlameMergeSkipped, [Result]);
 end;
 
 class function TAtlasLineChangesCaptions.EndColumn(const ALine: string; ATabWidth: Integer): Integer;

@@ -27,7 +27,9 @@
 ///   Hintergrund, neu nach dem Speichern und nach einem Commit. Am Ende der
 ///   Cursorzeile gedimmt „Autor, vor 3 Tagen · Betreff“; ungespeicherte Zeilen
 ///   ordnet der Vergleich Platte → Puffer zu („Noch nicht gespeichert“).
-///   Überfahren zeigt den Commit mit Revision, Autor, Datum und Betreff.
+///   Überfahren zeigt den Commit mit Revision, Autor, Datum und Betreff,
+///   hinter einem Merge (#2588) den, der die Zeile geändert hat, samt
+///   „Merge … übersprungen“.
 ///   Den Platz hinter dem Zeilenende teilt der Text mit Inlay-Hints,
 ///   Blockende-Beschriftungen und Fehlertext (TAtlasLineTail).
 /// - Beide Elemente lassen sich je Datei in .atlas ausblenden (#628).
@@ -197,7 +199,8 @@ type
     procedure ShowChange(AChange: Integer; const AScreen: TRect);
     procedure ShowCommit;
     procedure HideTip;
-    function CommitOf(AEntry, ALine: Integer): TAtlasBlameCommit;
+    /// <summary>Commit AEntry mit der ganzen Nachricht AMessage an Pufferzeile ALine für den Tracker.</summary>
+    function CommitOf(const AEntry: TAtlasVcsBlameLine; const AMessage: string; ALine: Integer): TAtlasBlameCommit;
     procedure PaintGutter(const Rect: TRect; const Stage: TPaintGutterStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
     /// <summary>Balken und Dreieck der Zeile zeichnen; ARow bekommt die Fläche für den Klick.</summary>
@@ -505,8 +508,8 @@ end;
 
 procedure TLineChangesState.ShowCommit;
 var
-  mEntry: TAtlasVcsBlameLine;
-  mTitle, mText: string;
+  mHover: TAtlasLineHover;
+  mText: string;
   mLinks: TArray<string>;
   mCommit: TAtlasBlameCommit;
   mLink: TAtlasBlameLinkHook;
@@ -518,13 +521,17 @@ begin
   begin
     Exit;
   end;
-  mEntry := FData.Entry(FBlame.Entry);
-  TAtlasIdeLineChangesData.DescribeCommit(mEntry, mTitle, mText);
+  mHover := FData.HoverOf(FBlame.Entry, FBlame.Line,
+    procedure
+    begin
+      TAtlasIdeLineChanges.RefreshBlameTip;
+    end);
+  mText := mHover.Text;
   FTipChange := -1;
   FTip.OnLink := nil;
   mLinks := nil;
   // Issues zur Nachricht (#1275): Zeilen mit Titel und Zustand, Links zu Vorschau und „Issues zu dieser Methode“.
-  mCommit := CommitOf(FBlame.Entry, FBlame.Line);
+  mCommit := CommitOf(mHover.Entry, mHover.Message, FBlame.Line);
   if Assigned(TAtlasIdeLineChanges.FHooks.Describe) and
     TAtlasIdeLineChanges.FHooks.Describe(mCommit, mText, mLinks) and (Length(mLinks) > 0) then
   begin
@@ -549,7 +556,7 @@ begin
       end;
   end;
   TAtlasIdeStyle.Apply(FTip, FHoverScreen);
-  FTip.ShowNote(mTitle, TrimRight(mText), mLinks, Point(FHoverScreen.Left, FHoverScreen.Bottom + 2));
+  FTip.ShowNote(mHover.Title, TrimRight(mText), mLinks, Point(FHoverScreen.Left, FHoverScreen.Bottom + 2));
 end;
 
 procedure TLineChangesState.HideTip;
@@ -562,18 +569,16 @@ begin
   end;
 end;
 
-function TLineChangesState.CommitOf(AEntry, ALine: Integer): TAtlasBlameCommit;
-var
-  mEntry: TAtlasVcsBlameLine;
+function TLineChangesState.CommitOf(const AEntry: TAtlasVcsBlameLine; const AMessage: string;
+  ALine: Integer): TAtlasBlameCommit;
 begin
-  mEntry := FData.Entry(AEntry);
   Result := Default(TAtlasBlameCommit);
   Result.FileName := FData.FileName;
   Result.Kind := FData.VcsKind;
-  Result.Revision := mEntry.Revision;
-  Result.Author := mEntry.Author;
-  Result.Date := mEntry.Date;
-  Result.Message := FData.MessageOf(mEntry);
+  Result.Revision := AEntry.Revision;
+  Result.Author := AEntry.Author;
+  Result.Date := AEntry.Date;
+  Result.Message := AMessage;
   Result.Line := ALine;
 end;
 
@@ -1051,6 +1056,7 @@ class function TAtlasIdeLineChanges.BlameAt(AWnd: HWND; AX, AY: Integer; out ACo
 var
   mState: TLineChangesState;
   mView: IOTAEditView;
+  mHover: TAtlasLineHover;
 begin
   ACommit := Default(TAtlasBlameCommit);
   mState := Current;
@@ -1067,7 +1073,9 @@ begin
     (mView.TopRow = mState.FBlame.TopRow) and not mState.FData.Entry(mState.FBlame.Entry).Uncommitted;
   if Result then
   begin
-    ACommit := mState.CommitOf(mState.FBlame.Entry, mState.FBlame.Line);
+    // Wie im Hover: hinter einem Merge der Commit, der die Zeile geändert hat.
+    mHover := mState.FData.HoverOf(mState.FBlame.Entry, mState.FBlame.Line, nil);
+    ACommit := mState.CommitOf(mHover.Entry, mHover.Message, mState.FBlame.Line);
   end;
 end;
 

@@ -34,6 +34,9 @@ type
     /// <summary>Datei, aus der der Inhalt stammt; '' ohne Dateibezug oder aus mehreren (dann vorher Shareable).
     /// Passt sie zu assistants.exclude, geht nichts hinaus (Failed).</summary>
     FileName: string;
+    /// <summary>Weitere Dateien, deren Namen oder Symbole im Inhalt stehen; für jede gilt assistants.exclude wie für
+    /// FileName. nil ohne.</summary>
+    Files: TArray<string>;
   end;
 
   TAtlasAiTextResult = record
