@@ -2,6 +2,7 @@
 
 // Tests von „Meine Issues“ ohne IDE (#1967): „Alle Tracker-Projekte“ mit Gruppen und gemeinsamen Abfragen, „Alle
 // zusammen“ (#2645) mit Quelle je Zeile, was nur für ein Projekt gilt, und was eine Aktion an einer Zeile auslöst.
+// Sperren je Zeile (#2437): das Recht im Tracker-Projekt der Zeile, einmal je Projekt gefragt.
 
 interface
 
@@ -41,6 +42,28 @@ type
     procedure ProjectBoundState;
     [Test]
     procedure RowActionSteps;
+    /// <summary>„Alle zusammen“: Jede Zeile folgt dem Recht in ihrem Projekt, auch bei gleicher Kennung.</summary>
+    [Test]
+    procedure RowLocksFollowSourceOfRow;
+    /// <summary>„Alle Tracker-Projekte“: Es gilt das Projekt der Gruppe, jedes wird nur einmal gefragt.</summary>
+    [Test]
+    procedure RowLocksFollowGroupOnce;
+    /// <summary>Ein Projekt: „nur eigene“ sperrt fremde Zeilen, eigene und die ohne bekannten Melder bleiben frei.
+    /// </summary>
+    [Test]
+    procedure RowLocksOfSingleProject;
+    /// <summary>Führt „Beginnen“ den Tracker nicht nach, ist nur „Prüfen“ gesperrt.</summary>
+    [Test]
+    procedure LocalStartStaysFree;
+    /// <summary>Kommt das Recht dazu, ist beim nächsten Lesen der Ansicht alles frei; ebenso ohne Dienst.</summary>
+    [Test]
+    procedure RowLocksEndWithRight;
+    /// <summary>Zeilen ohne eigene Angabe sind frei.</summary>
+    [Test]
+    procedure RowsWithoutLockAreFree;
+    /// <summary>Eine Zeile nach Kennung; fehlt sie, bleibt die Kennung.</summary>
+    [Test]
+    procedure ItemOfListByKey;
   end;
 
 implementation
@@ -50,8 +73,76 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
+  Atlas.IDE.Tracker.Issues.Rights,
   Atlas.IDE.Tracker.Issues.MyIssuesPlan,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
+
+type
+  /// <summary>Rechte des Benutzers anna: „Issue bearbeiten“ nur in genannten Projekten, an eigenen Issues nach Wahl.
+  /// </summary>
+  TFixedRights = class(TInterfacedObject, IAtlasTrackerRights)
+  strict private
+    /// <summary>Was gilt.</summary>
+    FRights: TAtlasTrackerRights;
+  public
+    /// <summary>Vollständige Auskunft zu AProjects; bearbeiten darf anna in AGranted, mit AOwn auch eigene Issues.
+    /// </summary>
+    constructor Create(const AProjects, AGranted: TArray<string>; AOwn: Boolean);
+    /// <inheritdoc/>
+    function Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
+    /// <inheritdoc/>
+    function Hint(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
+    /// <inheritdoc/>
+    procedure Reload(const ATarget: TAtlasTrackerTarget);
+  end;
+
+constructor TFixedRights.Create(const AProjects, AGranted: TArray<string>; AOwn: Boolean);
+begin
+  inherited Create;
+  FRights := TAtlasTrackerRights.Unknown;
+  FRights.Reported := [TAtlasTrackerRight.CreateIssue, TAtlasTrackerRight.UpdateIssue];
+  FRights.Projects := AProjects;
+  FRights.Grants[TAtlasTrackerRight.CreateIssue].Everywhere := True;
+  FRights.Grants[TAtlasTrackerRight.UpdateIssue].Projects := AGranted;
+  FRights.Me := 'anna';
+  if AOwn then
+  begin
+    FRights.OnOwnIssues := [TAtlasTrackerRight.UpdateIssue];
+  end;
+end;
+
+function TFixedRights.Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
+begin
+  Result := TAtlasTrackerRightsPlan.Can(FRights, AAsk, ARight);
+end;
+
+function TFixedRights.Hint(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
+begin
+  Result := TAtlasTrackerRightsPlan.Hint(FRights, AAsk, ARight);
+end;
+
+procedure TFixedRights.Reload(const ATarget: TAtlasTrackerTarget);
+begin
+  // Feste Rechte: nichts neu zu lesen.
+end;
+
+/// <summary>Tracker eines Projekts „o/code.dproj“ → Repository „o/code“; AStart: „Beginnen“ führt ihn nach.</summary>
+function RepositoryOf(const AProject: string; AStart: Boolean): TAtlasIssuesRowTracker;
+begin
+  Result.Target := TAtlasTrackerTarget.Create('github', 'https://github.com', ChangeFileExt(AProject, ''), '');
+  Result.StartNeedsRight := AStart;
+end;
+
+/// <summary>Zugriff für RowLocks, wenn „Beginnen“ überall den Tracker nachführt.</summary>
+function Trackers: TAtlasIssuesRowTrackerOf;
+begin
+  Result :=
+    function(const AProject: string): TAtlasIssuesRowTracker
+    begin
+      Result := RepositoryOf(AProject, True);
+    end;
+end;
 
 function Query(const AName: string): TAtlasTrackerQuery;
 begin
@@ -365,6 +456,148 @@ begin
     Integer(Ord(TAtlasMyIssuesPlan.StepOf(TAtlasIssueRowAction.Dismiss, False))));
   Assert.AreEqual(Integer(Ord(TAtlasIssueRowStep.Skip)),
     Integer(Ord(TAtlasMyIssuesPlan.StepOf(TAtlasIssueRowAction.Reason, False))));
+end;
+
+procedure TAtlasMyIssuesPlanTests.RowLocksFollowSourceOfRow;
+var
+  mCode, mTexts: TAtlasIssuesTogetherSource;
+  mRights: IAtlasTrackerRights;
+  mView: TAtlasIssuesView;
+begin
+  mCode := Origin('Code', 'o/code', TArray<string>.Create('#1', '#2'));
+  mTexts := Origin('Texte', 'o/doku', TArray<string>.Create('#1'));
+  // Die Zeile der zweiten Quelle steht zwischen denen der ersten.
+  mCode.View.Items[0].Updated := 30;
+  mTexts.View.Items[0].Updated := 20;
+  mCode.View.Items[1].Updated := 10;
+  mView := TAtlasMyIssuesPlan.TogetherView(Default(TAtlasIssuesView),
+    TArray<TAtlasIssuesTogetherSource>.Create(mCode, mTexts), TAtlasMergeOrder.Updated, TAtlasMergeFilter.None);
+  mRights := TFixedRights.Create(TArray<string>.Create('o/code', 'o/doku'), TArray<string>.Create('o/code'), False);
+  mView.Locks := TAtlasMyIssuesPlan.RowLocks(mView, mRights, Trackers());
+  Assert.AreEqual(3, Integer(Length(mView.Locks)));
+  Assert.AreEqual('', mView.LocksOf(0).Start, '#1 in o/code');
+  Assert.Contains(mView.LocksOf(1).Start, 'o/doku', '#1 in o/doku');
+  Assert.AreEqual(mView.LocksOf(1).Start, mView.LocksOf(1).Review);
+  Assert.AreEqual('', mView.LocksOf(2).Start, '#2 in o/code');
+  Assert.AreEqual(mView.LocksOf(1).Start, mView.ForRow(1).LocksOf(1).Start, 'auch in der Ansicht der Zeile');
+  // Ohne Quelle ist das Projekt der Zeile unbekannt: frei statt nach dem gezeigten Projekt.
+  mView.Project := 'o/doku';
+  mView.Together.Rows := Copy(mView.Together.Rows, 0, 1);
+  mView.Locks := TAtlasMyIssuesPlan.RowLocks(mView, mRights, Trackers());
+  Assert.AreEqual('', mView.LocksOf(1).Start, 'ohne Quelle');
+end;
+
+procedure TAtlasMyIssuesPlanTests.RowLocksFollowGroupOnce;
+var
+  mAsked: TArray<string>;
+  mTrackers: TAtlasIssuesRowTrackerOf;
+  mRights: IAtlasTrackerRights;
+  mView: TAtlasIssuesView;
+begin
+  mView := TAtlasMyIssuesPlan.AllView(Default(TAtlasIssuesView), TArray<TAtlasIssuesGroupView>.Create(
+    Group('A', TArray<string>.Create('#1', '#2'), nil, False), Group('Leer', nil, nil, False),
+    Group('B', TArray<string>.Create('#1', '#2'), nil, False)), 5);
+  mRights := TFixedRights.Create(TArray<string>.Create('A', 'B'), TArray<string>.Create('A'), False);
+  mAsked := nil;
+  mTrackers :=
+    function(const AProject: string): TAtlasIssuesRowTracker
+    begin
+      mAsked := mAsked + [AProject];
+      Result := RepositoryOf(AProject, True);
+    end;
+  mView.Locks := TAtlasMyIssuesPlan.RowLocks(mView, mRights, mTrackers);
+  Assert.AreEqual('', mView.LocksOf(0).Start + mView.LocksOf(1).Start, 'Gruppe A');
+  Assert.AreNotEqual('', mView.LocksOf(2).Start, 'Gruppe B');
+  Assert.AreNotEqual('', mView.LocksOf(3).Start, 'Gruppe B, zweite Zeile');
+  Assert.AreEqual('A.dproj,B.dproj', string.Join(',', mAsked), 'einmal je Projekt');
+  mTrackers := nil;
+  mAsked := nil;
+end;
+
+procedure TAtlasMyIssuesPlanTests.RowLocksOfSingleProject;
+var
+  mRights: IAtlasTrackerRights;
+  mView: TAtlasIssuesView;
+begin
+  mView := Default(TAtlasIssuesView);
+  mView.Project := 'o/code.dproj';
+  mView.Items := TArray<TAtlasTrackerIssue>.Create(Issue('#1'), Issue('#2'), Issue('#3'));
+  mView.Items[0].Author := 'Anna';
+  mView.Items[1].Author := 'bert';
+  mRights := TFixedRights.Create(TArray<string>.Create('o/code'), nil, True);
+  mView.Locks := TAtlasMyIssuesPlan.RowLocks(mView, mRights, Trackers());
+  Assert.AreEqual('', mView.LocksOf(0).Start, 'eigenes Issue');
+  Assert.AreNotEqual('', mView.LocksOf(1).Start, 'fremdes Issue');
+  Assert.AreEqual('', mView.LocksOf(2).Start, 'Melder unbekannt');
+  mView.Project := '';
+  mView.Locks := TAtlasMyIssuesPlan.RowLocks(mView, mRights, Trackers());
+  Assert.AreEqual('', mView.LocksOf(1).Start, 'ohne Projekt keine Aussage');
+end;
+
+procedure TAtlasMyIssuesPlanTests.LocalStartStaysFree;
+var
+  mTrackers: TAtlasIssuesRowTrackerOf;
+  mRights: IAtlasTrackerRights;
+  mView: TAtlasIssuesView;
+begin
+  mView := Default(TAtlasIssuesView);
+  mView.Project := 'o/code.dproj';
+  mView.Items := TArray<TAtlasTrackerIssue>.Create(Issue('#1'));
+  mRights := TFixedRights.Create(TArray<string>.Create('o/code'), nil, False);
+  mTrackers :=
+    function(const AProject: string): TAtlasIssuesRowTracker
+    begin
+      Result := RepositoryOf(AProject, False);
+    end;
+  mView.Locks := TAtlasMyIssuesPlan.RowLocks(mView, mRights, mTrackers);
+  Assert.AreEqual('', mView.LocksOf(0).Start);
+  Assert.AreNotEqual('', mView.LocksOf(0).Review);
+  mTrackers := nil;
+end;
+
+procedure TAtlasMyIssuesPlanTests.RowLocksEndWithRight;
+var
+  mRights: IAtlasTrackerRights;
+  mView: TAtlasIssuesView;
+begin
+  mView := Default(TAtlasIssuesView);
+  mView.Project := 'o/code.dproj';
+  mView.Items := TArray<TAtlasTrackerIssue>.Create(Issue('#1'));
+  mRights := TFixedRights.Create(TArray<string>.Create('o/code'), nil, False);
+  mView.Locks := TAtlasMyIssuesPlan.RowLocks(mView, mRights, Trackers());
+  Assert.AreNotEqual('', mView.LocksOf(0).Start);
+  mRights := TFixedRights.Create(TArray<string>.Create('o/code'), TArray<string>.Create('o/code'), False);
+  mView.Locks := TAtlasMyIssuesPlan.RowLocks(mView, mRights, Trackers());
+  Assert.AreEqual('', mView.LocksOf(0).Start);
+  Assert.AreEqual('', mView.LocksOf(0).Review);
+  Assert.AreEqual(0, Integer(Length(TAtlasMyIssuesPlan.RowLocks(mView, nil, Trackers()))), 'ohne Dienst');
+end;
+
+procedure TAtlasMyIssuesPlanTests.RowsWithoutLockAreFree;
+var
+  mView: TAtlasIssuesView;
+begin
+  mView := Default(TAtlasIssuesView);
+  Assert.AreEqual('', mView.LocksOf(0).Start);
+  SetLength(mView.Locks, 1);
+  mView.Locks[0].Start := 'Kein Recht';
+  Assert.AreEqual('Kein Recht', mView.LocksOf(0).Start);
+  Assert.AreEqual('', mView.LocksOf(-1).Start);
+  Assert.AreEqual('', mView.LocksOf(1).Start);
+end;
+
+procedure TAtlasMyIssuesPlanTests.ItemOfListByKey;
+var
+  mItems: TArray<TAtlasTrackerIssue>;
+begin
+  mItems := TArray<TAtlasTrackerIssue>.Create(Issue('ATL-1'), Issue('ATL-2'));
+  mItems[1].State := 'Offen';
+  mItems[1].Author := 'bert';
+  Assert.AreEqual('Offen', TAtlasMyIssuesPlan.ItemOf(mItems, 'atl-2').State);
+  Assert.AreEqual('bert', TAtlasMyIssuesPlan.ItemOf(mItems, 'atl-2').Author);
+  Assert.AreEqual('atl-2', TAtlasMyIssuesPlan.ItemOf(mItems, 'atl-2').Key, 'Kennung wie gefragt');
+  Assert.AreEqual('ATL-9', TAtlasMyIssuesPlan.ItemOf(mItems, 'ATL-9').Key, 'nicht in der Liste');
+  Assert.AreEqual('', TAtlasMyIssuesPlan.ItemOf(mItems, 'ATL-9').State);
 end;
 
 initialization
