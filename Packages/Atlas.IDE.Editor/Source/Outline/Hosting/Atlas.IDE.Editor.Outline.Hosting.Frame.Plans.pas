@@ -66,8 +66,8 @@ type
     /// bzw. SetMessage. ASource nil (kein Modul Versionsverwaltung): keine Punkte.</summary>
     procedure TakeChanges(const ASource: IAtlasLineChangesLookup; const AFileName, AText: string);
     /// <summary>Takt ohne neue Knoten: ein neuer Vergleichsstand setzt die Punkte und, wenn andere Zeilen zu sehen
-    /// sind, die Liste neu.</summary>
-    procedure FollowChanges(const ASource: IAtlasLineChangesLookup; const AFileName, AText: string);
+    /// sind, die Liste neu. True dann: Den Eintrag am Cursor muss der Aufrufer neu wählen (HighlightAt).</summary>
+    function FollowChanges(const ASource: IAtlasLineChangesLookup; const AFileName, AText: string): Boolean;
     /// <summary>Aufrufe je Methode (atlas.server.unitCalls) für die Ordnung „Aufrufe“; zeichnet neu.</summary>
     procedure SetCalls(const ACalls: TAtlasOutlineCalls);
     /// <summary>Geerbte Mitglieder je Typ (atlas.server.inheritedMembers); zeichnet neu.</summary>
@@ -190,12 +190,13 @@ begin
   UpdateFollower(ASource, AFileName, AText);
 end;
 
-procedure TAtlasOutlineFramePlans.FollowChanges(const ASource: IAtlasLineChangesLookup; const AFileName,
-  AText: string);
+function TAtlasOutlineFramePlans.FollowChanges(const ASource: IAtlasLineChangesLookup; const AFileName,
+  AText: string): Boolean;
 var
   mBefore: TAtlasOutlineChangeSet;
   mFiltered: Boolean;
 begin
+  Result := False;
   if HoldsRows or not UpdateFollower(ASource, AFileName, AText) then
   begin
     Exit;
@@ -211,6 +212,7 @@ begin
   else
   begin
     Refill;
+    Result := True;
   end;
 end;
 

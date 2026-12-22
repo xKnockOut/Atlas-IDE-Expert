@@ -829,9 +829,10 @@ begin
   end;
   if mSnapshot.Status = TAtlasOutlineStatus.Ready then
   begin
-    if not mChanged then
+    if not mChanged and mFrame.FollowChanges(FServices.LineChanges, mSnapshot.FileName, mSnapshot.Text) then
     begin
-      mFrame.FollowChanges(FServices.LineChanges, mSnapshot.FileName, mSnapshot.Text);
+      // Andere Zeilen: den Eintrag am Cursor neu wählen, auch wenn der Cursor steht.
+      FCursorLine := -1;
     end;
     Follow(mView);
   end;

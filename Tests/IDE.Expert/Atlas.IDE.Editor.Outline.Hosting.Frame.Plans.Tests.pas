@@ -25,8 +25,9 @@ type
     FSource: IAtlasLineChangesLookup;
     /// <summary>Datei AFileName mit cCode zeigen; AOld ist ihr früherer Stand, '' ohne Vergleich.</summary>
     procedure ShowFile(const AFileName, AOld: string);
-    /// <summary>Ein Takt ohne neue Knoten; AOld ist der neue Stand der Vergleichsbasis.</summary>
-    procedure Tick(const AOld: string);
+    /// <summary>Ein Takt ohne neue Knoten; AOld ist der neue Stand der Vergleichsbasis. True, wenn die Liste neu
+    /// gefüllt ist.</summary>
+    function Tick(const AOld: string): Boolean;
     /// <summary>Texte aller Zeilen, mit „|“ getrennt.</summary>
     function RowsText: string;
     /// <summary>Eintrag „Nur geänderte“ im Menü „Art“.</summary>
@@ -54,6 +55,12 @@ type
     procedure NewMarksKeepSelection;
     [Test]
     procedure NewRowsKeepSelectedEntry;
+    [Test]
+    procedure NewRowsKeepSelectedOverload;
+    [Test]
+    procedure TellsWhenRowsAreNew;
+    [Test]
+    procedure HighlightsEntryInOldRowOfSelection;
     [Test]
     procedure SwitchedOffRemovesMarks;
     [Test]
@@ -169,10 +176,10 @@ begin
   FFrame.SetNodes(TOutlineTest.NodesOf(cCode));
 end;
 
-procedure TAtlasOutlineFramePlansTests.Tick(const AOld: string);
+function TAtlasOutlineFramePlansTests.Tick(const AOld: string): Boolean;
 begin
   FFake.Compare(cFile, AOld, cCode);
-  FFrame.FollowChanges(FSource, cFile, cCode);
+  Result := FFrame.FollowChanges(FSource, cFile, cCode);
 end;
 
 function TAtlasOutlineFramePlansTests.RowsText: string;
@@ -352,6 +359,66 @@ begin
   Tick(StringReplace(BeforeLeeren, 'FStand: Integer', 'FStand: Word', []));
   Assert.AreEqual(5, Integer(Length(FFrame.Rows)));
   Assert.AreEqual('Leeren', FFrame.Nodes[FFrame.SelectedNode].Name);
+end;
+
+procedure TAtlasOutlineFramePlansTests.NewRowsKeepSelectedOverload;
+const
+  cOverloads =
+    'unit U;'#10 +
+    'interface'#10 +
+    'type'#10 +
+    '  TKasse = class'#10 +
+    '    procedure Buchen(A: Integer); overload;'#10 +
+    '    procedure Buchen; overload;'#10 +
+    '  end;'#10 +
+    'implementation'#10 +
+    'end.';
+begin
+  FFrame.TakeChanges(FSource, cFile, cOverloads);
+  FFrame.SetNodes(TOutlineTest.NodesOf(cOverloads));
+  FFrame.SelectRow(3);
+  Assert.AreEqual(3, FFrame.SelectedNode);
+  // „Zeilen gelöscht“ kommt dazu: Beide Überladungen heißen gleich, gewählt bleibt die zweite.
+  FFake.Compare(cFile, cOverloads.Replace('  end;', '    procedure Zu;'#10'  end;'), cOverloads);
+  FFrame.FollowChanges(FSource, cFile, cOverloads);
+  Assert.AreEqual(5, Integer(Length(FFrame.Rows)));
+  Assert.AreEqual(3, FFrame.SelectedNode);
+  Assert.AreEqual(1, Integer(Length(FFrame.SelectedNodes)));
+  // Ebenso mit einer anderen Ordnung.
+  FFrame.Sort := TAtlasOutlineSort.Alphabetical;
+  Assert.AreEqual(3, FFrame.SelectedNode);
+end;
+
+procedure TAtlasOutlineFramePlansTests.TellsWhenRowsAreNew;
+begin
+  ShowFile(cFile, BeforeLeeren);
+  // Nur andere Punkte bzw. nichts Neues: Die Zeilen stehen noch.
+  Assert.IsFalse(Tick(Before('FSumme := 1;', 'FSumme := 2;')));
+  Assert.IsFalse(Tick(Before('FSumme := 1;', 'FSumme := 2;')));
+  Assert.IsTrue(Tick(Before('    FStand: Integer;'#10, '    FAlt: Integer;'#10'    FStand: Integer;'#10)));
+  // Mit dem Filter fällt der Eintrag am Cursor weg; der Aufrufer wählt daraufhin den Typ darüber.
+  OnlyChangedItem.Click;
+  Assert.IsTrue(Tick(BeforeLeeren));
+  Assert.IsTrue(FFrame.HighlightAt(9, 4));
+  Assert.AreEqual('Leeren', FFrame.Nodes[FFrame.SelectedNode].Name);
+  Assert.IsTrue(Tick(Before('FSumme := 1;', 'FSumme := 2;')));
+  Assert.AreEqual(-1, FFrame.SelectedNode);
+  Assert.IsTrue(FFrame.HighlightAt(9, 4));
+  Assert.AreEqual('TKasse', FFrame.Nodes[FFrame.SelectedNode].Name);
+end;
+
+procedure TAtlasOutlineFramePlansTests.HighlightsEntryInOldRowOfSelection;
+begin
+  ShowFile(cFile, Before('    FSumme: Integer;', '    FSumme: Word;'));
+  OnlyChangedItem.Click;
+  FFrame.SelectRow(2);
+  Assert.AreEqual('FSumme', FFrame.Nodes[FFrame.SelectedNode].Name);
+  // Statt FSumme steht FStand in der Zeile: Die Schreibmarke der Liste ist noch dort, die Auswahl nicht.
+  Assert.IsTrue(Tick(Before('    FStand: Integer;', '    FStand: Word;')));
+  Assert.AreEqual(3, Integer(Length(FFrame.Rows)));
+  Assert.IsTrue(FFrame.HighlightAt(6, 4));
+  Assert.AreEqual(1, Integer(Length(FFrame.SelectedNodes)));
+  Assert.AreEqual('FStand', FFrame.Nodes[FFrame.SelectedNodes[0]].Name);
 end;
 
 procedure TAtlasOutlineFramePlansTests.SwitchedOffRemovesMarks;

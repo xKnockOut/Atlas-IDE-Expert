@@ -25,8 +25,8 @@ type
   private
     /// <summary>Alle Zeilen nach Filter und Sortierung, ohne Rücksicht auf Zugeklapptes.</summary>
     FAllRows: TArray<TAtlasOutlineRow>;
-    /// <summary>Pfad des gewählten Knotens; '' ohne Auswahl.</summary>
-    function SelectedPath: string;
+    /// <summary>Zeilen aus Knoten, Filter und Zugeklapptem aufbauen; danach ist nichts gewählt.</summary>
+    procedure FillRows;
     /// <summary>Zeichen, Name und Marken der Zeile ARow ab AX (Verweis und Kopfzeile „Daten“ eigens).</summary>
     procedure DrawRowText(ACanvas: TCanvas; AX: Integer; const ARect: TRect; const ARow: TAtlasOutlineRow;
       const AColors: TAtlasColors);
@@ -233,15 +233,6 @@ begin
   Result := -1;
 end;
 
-function TAtlasOutlineFrameRows.SelectedPath: string;
-begin
-  Result := '';
-  if SelectedNode >= 0 then
-  begin
-    Result := NodePath(FNodes, SelectedNode);
-  end;
-end;
-
 function TAtlasOutlineFrameRows.ExtendRows(const ARows: TArray<TAtlasOutlineRow>): TArray<TAtlasOutlineRow>;
 begin
   Result := ARows;
@@ -278,11 +269,6 @@ begin
   Result.Right := Result.Left + Scale(cExpanderPx);
 end;
 
-procedure TAtlasOutlineFrameRows.Refill;
-begin
-  Refill(SelectedPath);
-end;
-
 /// <summary>Zahl der Zeilen der virtuellen Liste AList setzen; legt ihr Fenster an.</summary>
 procedure SetListCount(AList: TListBox; ACount: Integer);
 begin
@@ -295,7 +281,7 @@ begin
   end;
 end;
 
-procedure TAtlasOutlineFrameRows.Refill(const ASelectedPath: string);
+procedure TAtlasOutlineFrameRows.FillRows;
 var
   mIndex, mSkip: Integer;
   mRow: TAtlasOutlineRow;
@@ -324,6 +310,25 @@ begin
   begin
     SetListCount(FList, Length(FRows));
   end;
+  FList.Invalidate;
+  UpdateMessage;
+end;
+
+procedure TAtlasOutlineFrameRows.Refill;
+var
+  mNode: Integer;
+begin
+  // Nach der Nummer, nicht nach dem Pfad: Überladungen haben denselben.
+  mNode := SelectedNode;
+  FillRows;
+  SelectRow(NodeRowIn(FRows, mNode));
+end;
+
+procedure TAtlasOutlineFrameRows.Refill(const ASelectedPath: string);
+var
+  mIndex: Integer;
+begin
+  FillRows;
   if ASelectedPath <> '' then
   begin
     for mIndex := 0 to High(FRows) do
@@ -335,8 +340,6 @@ begin
       end;
     end;
   end;
-  FList.Invalidate;
-  UpdateMessage;
 end;
 
 procedure TAtlasOutlineFrameRows.UpdateButtons;
@@ -387,7 +390,7 @@ var
   mSelected: string;
 begin
   // Pfad vor dem Wechsel: Die Indizes der alten Zeilen gelten für die neuen Knoten nicht.
-  mSelected := SelectedPath;
+  mSelected := NodePath(FNodes, SelectedNode);
   FRows := nil;
   FNodes := ANodes;
   NodesChanged;
@@ -443,7 +446,8 @@ begin
     mIndex := NodeRowIn(FRows, mNode);
     if mIndex >= 0 then
     begin
-      if FList.ItemIndex <> mIndex then
+      // Nach dem Füllen kann die Schreibmarke schon dort stehen, ohne dass die Zeile gewählt ist.
+      if (FList.ItemIndex <> mIndex) or (SelectedNode <> mNode) then
       begin
         SelectRow(mIndex);
       end;
