@@ -1079,6 +1079,7 @@ uses
   Mcp.ValueReport in 'Source\Features\Mcp\Mcp.ValueReport.pas',
   Mcp.OutputReport in 'Source\Features\Mcp\Mcp.OutputReport.pas',
   Mcp.CompilerMessageTools in 'Source\Features\Mcp\Mcp.CompilerMessageTools.pas',
+  Mcp.RuleGapTools in 'Source\Features\Mcp\Mcp.RuleGapTools.pas',
   Mcp.Confirm in 'Source\Features\Mcp\Mcp.Confirm.pas',
   Mcp.Contract.AffectedTests in 'Source\Features\Mcp\Mcp.Contract.AffectedTests.pas',
   Mcp.Contract.CommitMessage in 'Source\Features\Mcp\Mcp.Contract.CommitMessage.pas',

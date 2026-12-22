@@ -442,6 +442,7 @@ Atlas.Plugin.Settings.Search.Tests
 Atlas.Plugin.Settings.StoreIo.Editing.Tests
 Atlas.Plugin.Settings.StoreIo.Issues.Tests
 Atlas.Plugin.Settings.StoreIo.PluginTimings.Tests
+Atlas.Plugin.Settings.StoreIo.StatusPage.Tests
 Atlas.Plugin.Settings.StoreIo.Views.Tests
 Atlas.Plugin.Settings.StoreValues.Tests
 Atlas.Plugin.Settings.TeamFile.Tests
@@ -1209,6 +1210,7 @@ Lsp.WinApiDocs.Tests
 Lsp.WorkspaceFolders.Tests
 Mcp.BuildTools.Tests
 Mcp.CompilerMessageTools.Tests
+Mcp.RuleGapTools.Tests
 Mcp.IdeEdits.Tests
 Mcp.IdeBuilds.Tests
 Mcp.IdeInbox.Tests

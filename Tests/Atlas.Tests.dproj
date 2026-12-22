@@ -3308,6 +3308,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.ModuleLoadReport.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.ModuleLoadReport.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.StoreIo.PluginTimings.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.StoreIo.StatusPage.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.Grid.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.PluginRows.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Diagnostics.PluginRows.Tests.pas"/>
@@ -3967,6 +3968,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Build.DcuCheck.Hosting.Service.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.BuildTools.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.CompilerMessageTools.Tests.pas"/>
+        <DCCReference Include="Application\Features\Mcp\Mcp.RuleGapTools.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.DocsIndex.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.DocsTools.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.Paths.Tests.pas"/>
@@ -4836,6 +4838,7 @@
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.ValueReport.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.OutputReport.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.CompilerMessageTools.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.RuleGapTools.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Confirm.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.AffectedTests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.CommitMessage.pas"/>

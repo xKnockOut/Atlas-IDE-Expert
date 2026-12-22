@@ -152,6 +152,8 @@ begin
     Setting('IndexUsages', 'index.usages', True),
     Setting('MemoryBudgetMb', 'memoryBudgetMb', False),
     Setting('CheckThreads', 'checkThreads', False),
+    // Statusseite der Server (#1902): Der Server liest den Port, der Reiter „Robustheit“ setzt ihn.
+    Setting('ServerStatusPort', 'server.statusPort', False),
     TextSetting('XmlDocExpand', 'hints.xmlDocExpand'),
     // Vor #770: XmlDocFull liest TAtlasPluginSettings.Load nur noch, um XmlDocExpand zu übernehmen.
     LegacySetting('XmlDocFull', 'hints.xmlDocFull', 'XmlDocExpand', 'collapsed', 'expanded'),
