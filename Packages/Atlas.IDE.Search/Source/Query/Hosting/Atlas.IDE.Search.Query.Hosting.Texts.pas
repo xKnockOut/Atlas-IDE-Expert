@@ -41,7 +41,8 @@ const
      'Gespeicherte Abfragen (queries in atlas.json)',
      'z. B. classes where inherits TForm and methods > 40 order by methods desc',
      'Hilfe',
-     'So ist eine Abfrage aufgebaut:'#13#10'  <Menge> where <Bedingung> [group by <Feld>] [order by <Feld> [asc|desc]] [limit n]'#13#10#13#10 +
+     'So ist eine Abfrage aufgebaut:'#13#10 +
+       '  <Menge> where <Bedingung> [group by <Feld>] [order by <Feld> [asc|desc]] [limit n]'#13#10#13#10 +
        'Beispiele:'#13#10'  classes where inherits TForm and methods > 40 order by methods desc limit 5'#13#10 +
        '  methods where params > 3 or complexity > 10 and callers = 0'#13#10'  units where uses System.SysUtils'#13#10 +
        '  classes where name like ''T*Frame'''#13#10 +
@@ -82,7 +83,8 @@ const
      'Saved queries (queries in atlas.json)',
      'e.g. classes where inherits TForm and methods > 40 order by methods desc',
      'Help',
-     'How a query is built:'#13#10'  <set> where <condition> [group by <field>] [order by <field> [asc|desc]] [limit n]'#13#10#13#10 +
+     'How a query is built:'#13#10 +
+       '  <set> where <condition> [group by <field>] [order by <field> [asc|desc]] [limit n]'#13#10#13#10 +
        'Examples:'#13#10'  classes where inherits TForm and methods > 40 order by methods desc limit 5'#13#10 +
        '  methods where params > 3 or complexity > 10 and callers = 0'#13#10'  units where uses System.SysUtils'#13#10 +
        '  classes where name like ''T*Frame'''#13#10 +

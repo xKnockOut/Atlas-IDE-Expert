@@ -127,8 +127,8 @@ type
     Reason: string;
   end;
 
-  /// <summary>Aufrufer (AIncoming) bzw. aufgerufene Routinen des Symbols ALocation; nil ohne Treffer. Aufrufer sucht sie
-  /// nur in AFiles, bei nil im ganzen Umfang.</summary>
+  /// <summary>Aufrufer (AIncoming) bzw. aufgerufene Routinen des Symbols ALocation; nil ohne Treffer. Aufrufer sucht
+  /// sie nur in AFiles, bei nil im ganzen Umfang.</summary>
   TQueryCallsFunc = reference to function(const ALocation: TSymbolLocation; AIncoming: Boolean;
     const AFiles: TArray<string>): TArray<TQueryCall>;
 
