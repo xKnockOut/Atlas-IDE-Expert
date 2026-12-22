@@ -48,6 +48,8 @@ uses
   Atlas.IDE.Base.Platform.Projects.Macros in '..\Packages\Atlas.IDE.Base\Source\Platform\Projects\Atlas.IDE.Base.Platform.Projects.Macros.pas',
   Atlas.IDE.Tracker.Issues.Contract.Notice in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Notice.pas',
   Atlas.IDE.Tracker.Issues.Hosting.Notice in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.Notice.pas',
+  Atlas.IDE.Tracker.Issues.PullLinks in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.PullLinks.pas',
+  Atlas.IDE.Tracker.Issues.YouTrackDevelopment in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackDevelopment.pas',
   Atlas.IDE.Base.Foundation.AiText in '..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.AiText.pas',
   Atlas.IDE.Base.Foundation.BuildRequests in '..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.BuildRequests.pas',
   Atlas.IDE.Base.Foundation.IssueHandoff in '..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.IssueHandoff.pas',

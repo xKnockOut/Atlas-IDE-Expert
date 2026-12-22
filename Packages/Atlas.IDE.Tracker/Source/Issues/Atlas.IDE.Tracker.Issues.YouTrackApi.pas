@@ -45,8 +45,6 @@ type
     /// <summary>Felder der Linktypen (#1279).</summary>
     cLinkTypeFields = 'id,name,localizedName,sourceToTarget,localizedSourceToTarget,targetToSource,' +
       'localizedTargetToSource,aggregation';
-    /// <summary>Felder der VCS-Änderungen (#1269).</summary>
-    cVcsChangeFields = 'version,text,date,user(login,fullName)';
     /// <summary>Felder der Änderungsabfrage (#1271).</summary>
     cChangeIssueFields = 'idReadable,summary,updated';
     cActivityFields = 'timestamp,author(login,fullName),category(id),field(name),' +
@@ -115,9 +113,6 @@ type
     /// <summary>POST AUrl mit ABody; Fehler mit Status und Text von YouTrack.</summary>
     class function PostJson(const ASend: IAtlasCiSend; const AUrl, ABody: string;
       ATimeoutMs: Integer): TAtlasTrackerWriteResult; static;
-    /// <summary>Adresse der VCS-Änderungen eines Issues (#1269); '' bei ungültiger Kennung oder ohne Server.
-    /// </summary>
-    class function VcsChangesUrl(const ATarget: TAtlasTrackerTarget; const AKey: string): string; static;
     /// <summary>Wert für den Benutzer AMe in einer Suchabfrage: der Anmeldename, mit Sonderzeichen in geschweiften
     /// Klammern; ohne Anmeldename „me“ bzw. in Deutsch „meine“.</summary>
     class function UserValue(const AMe, ALanguage: string): string; static;
@@ -546,17 +541,6 @@ begin
     Exit;
   end;
   Result := True;
-end;
-
-class function TAtlasYouTrackApi.VcsChangesUrl(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
-begin
-  Result := '';
-  if (ATarget.Server = '') or not TAtlasYouTrackJson.ValidKey(Trim(AKey)) then
-  begin
-    Exit;
-  end;
-  Result := ATarget.Url + '/api/issues/' + Trim(AKey) + '/vcsChanges?fields=' +
-    TTextUris.PercentEncode(cVcsChangeFields) + '&$top=' + IntToStr(TAtlasTrackerDevelopment.cMaxChanges);
 end;
 
 class function TAtlasYouTrackApi.UserValue(const AMe, ALanguage: string): string;

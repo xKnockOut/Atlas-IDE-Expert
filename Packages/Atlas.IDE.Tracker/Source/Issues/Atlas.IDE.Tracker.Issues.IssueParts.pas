@@ -35,7 +35,8 @@ type
     Comments: TAtlasIssueCommentHooks;
     /// <summary>Projektdatei des aktuellen Projekts für den Reiter „Entwicklung“ ('' ohne).</summary>
     Project: TFunc<string>;
-    /// <summary>Tracker-Projekte und Verbindungen für Issue-Kennungen im Text (#2645).</summary>
+    /// <summary>Tracker-Projekte und Verbindungen für Issue-Kennungen im Text (#2645) und als bekannte Server für
+    /// Pull Requests im Reiter „Entwicklung“ (#2456).</summary>
     LinkTargets: TFunc<TArray<TAtlasTrackerTarget>>;
     /// <summary>Tests zu den Punkten der Checkliste (#2644).</summary>
     Tests: TAtlasIssueTestHooks;
@@ -61,8 +62,9 @@ type
     FDevelopmentRef: IInterface;
     /// <summary>Pull Requests zu einem Commit (#2588) anlegen; ACacheFolder wie im Konstruktor.</summary>
     procedure CreateCommitPulls(const ACacheFolder: string);
-    /// <summary>Teil „Entwicklung“ anlegen; AProject liefert die Projektdatei.</summary>
-    procedure CreateDevelopment(const AProject: TFunc<string>);
+    /// <summary>Teil „Entwicklung“ anlegen; AProject liefert die Projektdatei, ATargets die Tracker, zu deren
+    /// Servern ein Pull Request führen darf.</summary>
+    procedure CreateDevelopment(const AProject: TFunc<string>; const ATargets: TFunc<TArray<TAtlasTrackerTarget>>);
   public
     /// <summary>AOwner hält die Teile am Leben, solange ein Rückruf ihn fängt (TAtlasIdeIssueContext.Keep);
     /// ACacheFolder: Ordner des Zwischenspeichers ('' = nur im Speicher).</summary>
@@ -122,7 +124,7 @@ begin
   FMedia := TAtlasIdeIssueMedia.Create(FContext);
   FComments := TAtlasIdeIssueComments.Create(FContext, AHooks.Comments, AHooks.Refresh);
   FSummary := TAtlasIdeIssueSummary.Create(FContext, ACacheFolder);
-  CreateDevelopment(AHooks.Project);
+  CreateDevelopment(AHooks.Project, AHooks.LinkTargets);
 end;
 
 destructor TAtlasIdeIssueParts.Destroy;
@@ -195,7 +197,8 @@ begin
   FCommitPulls := TAtlasIdeCommitPulls.Create(mHooks, ACacheFolder);
 end;
 
-procedure TAtlasIdeIssueParts.CreateDevelopment(const AProject: TFunc<string>);
+procedure TAtlasIdeIssueParts.CreateDevelopment(const AProject: TFunc<string>;
+  const ATargets: TFunc<TArray<TAtlasTrackerTarget>>);
 var
   mHooks: TAtlasIssueDevelopmentHooks;
   mContext: TAtlasIdeIssueContext;
@@ -205,6 +208,7 @@ begin
   mContext := FContext;
   mProject := AProject;
   mHooks := Default(TAtlasIssueDevelopmentHooks);
+  mHooks.Targets := ATargets;
   mHooks.Provider :=
     function(const ATarget: TAtlasTrackerTarget): IAtlasTrackerProvider
     begin
