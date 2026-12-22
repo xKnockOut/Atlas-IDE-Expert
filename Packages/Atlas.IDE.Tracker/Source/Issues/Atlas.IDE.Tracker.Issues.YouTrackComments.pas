@@ -4,7 +4,7 @@
 ///   „Gruppen lesen“ oder „Projekt bearbeiten“; ohne antwortet YouTrack mit 403. Dann bleibt das Team des Projekts
 ///   (/api/admin/projects/&lt;Kürzel&gt;?fields=team(id,name), ab YouTrack 2026.1). Kennt der Server auch das nicht,
 ///   ist die Liste leer und kein Fehler: Zur Wahl stehen dann die Gruppen, die schon an Kommentaren stehen. Eine Liste
-///   genau der wählbaren Gruppen gibt es in der Schnittstelle nicht.
+///   genau der wählbaren Gruppen gibt es in der Schnittstelle nicht. 401 heißt „nicht angemeldet“ und ist ein Fehler.
 /// - Schreiben: Ein Befehl kann die Sichtbarkeit nicht setzen (die Gruppen sind dort schreibgeschützt). Ein
 ///   beschränkter Kommentar geht deshalb einzeln über …/comments hinaus, vor der Änderung wie bei Übergängen und bei
 ///   GitHub: Scheitert er, bleibt das Issue unverändert.
@@ -23,6 +23,13 @@ uses
 type
   /// <summary>Lesen der Gruppen und Schreiben an sie.</summary>
   TAtlasYouTrackComments = class
+  strict private
+    /// <summary>AText von AUrl lesen; gescheitert mit dem HTTP-Status, auch bei allem außer 200.</summary>
+    class function ReadText(const ACall: TAtlasTrackerCall; const AUrl: string; ATimeoutMs: Integer;
+      out AText: string): TAtlasTrackerWriteResult; static;
+    /// <summary>Gruppen, die der Benutzer sieht; Ok mit leerer Liste, wenn er keine sehen darf.</summary>
+    class function ReadGroups(const ACall: TAtlasTrackerCall;
+      out AGroups: TArray<TAtlasCommentGroup>): TAtlasTrackerWriteResult; static;
   public
     /// <summary>Siehe IAtlasTrackerCommentGroups.CommentGroups.</summary>
     class function Groups(const ACall: TAtlasTrackerCall; out AGroups: TArray<TAtlasCommentGroup>;
@@ -57,6 +64,7 @@ uses
   System.SysUtils,
   System.Diagnostics,
   Atlas.Text.Uris,
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackVisibility,
   Atlas.IDE.Tracker.Issues.YouTrackApi;
 
@@ -66,43 +74,70 @@ const
   /// <summary>Team des Projekts.</summary>
   cTeamPath = '/api/admin/projects/%s?fields=team(id,name)';
 
-/// <summary>Der Server zeigt die Gruppen nicht: kein Recht oder den Endpunkt gibt es nicht.</summary>
-function Hidden(AError: TAtlasCiFetchError): Boolean;
+/// <summary>Der Server zeigt die Gruppen nicht: kein Recht (403) oder den Endpunkt gibt es nicht. 401 gehört nicht
+/// dazu: Der Zugang ist abgelehnt.</summary>
+function Hidden(const AResult: TAtlasTrackerWriteResult): Boolean;
 begin
-  Result := AError in [TAtlasCiFetchError.Unauthorized, TAtlasCiFetchError.NotFound, TAtlasCiFetchError.Invalid];
+  Result := (AResult.Status = TAtlasHttpStatus.cForbidden) or (AResult.Status = TAtlasHttpStatus.cNotFound) or
+    (AResult.Status = TAtlasHttpStatus.cBadRequest);
 end;
 
 { TAtlasYouTrackComments }
 
-class function TAtlasYouTrackComments.Groups(const ACall: TAtlasTrackerCall;
-  out AGroups: TArray<TAtlasCommentGroup>; out AError: TAtlasCiFetchError): Boolean;
+class function TAtlasYouTrackComments.ReadText(const ACall: TAtlasTrackerCall; const AUrl: string;
+  ATimeoutMs: Integer; out AText: string): TAtlasTrackerWriteResult;
+var
+  mStatus: Integer;
+  mError: TAtlasCiFetchError;
+begin
+  Result := TAtlasTrackerWriteResult.Ok;
+  if not ACall.Transport.Get(AUrl, ATimeoutMs, mStatus, AText, mError) then
+  begin
+    Exit(TAtlasTrackerWriteResult.Failed(mError, 0, ''));
+  end;
+  if mStatus <> TAtlasHttpStatus.cOk then
+  begin
+    Result := TAtlasTrackerWriteResult.Failed(TAtlasYouTrackApi.ErrorOfStatus(mStatus), mStatus, '');
+  end;
+end;
+
+class function TAtlasYouTrackComments.ReadGroups(const ACall: TAtlasTrackerCall;
+  out AGroups: TArray<TAtlasCommentGroup>): TAtlasTrackerWriteResult;
 var
   mWatch: TStopwatch;
   mText: string;
 begin
   AGroups := nil;
-  AError := TAtlasCiFetchError.NotConfigured;
   if (ACall.Target.Server = '') or (ACall.Transport = nil) then
   begin
-    Exit(False);
+    Exit(TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.NotConfigured, 0, ''));
   end;
   mWatch := TStopwatch.StartNew;
-  Result := TAtlasYouTrackApi.GetText(ACall.Transport, ACall.Target.Url + cGroupsPath, ACall.TimeoutMs, mText, AError);
-  if not Result and Hidden(AError) and (ACall.Target.Project <> '') then
+  Result := ReadText(ACall, ACall.Target.Url + cGroupsPath, ACall.TimeoutMs, mText);
+  if Hidden(Result) and (ACall.Target.Project <> '') then
   begin
-    Result := TAtlasYouTrackApi.GetText(ACall.Transport, ACall.Target.Url +
+    Result := ReadText(ACall, ACall.Target.Url +
       Format(cTeamPath, [TTextUris.PercentEncode(ACall.Target.Project)]),
-      TAtlasYouTrackApi.Rest(mWatch, ACall.TimeoutMs), mText, AError);
+      TAtlasYouTrackApi.Rest(mWatch, ACall.TimeoutMs), mText);
   end;
-  if not Result then
+  if Hidden(Result) then
   begin
-    Exit(Hidden(AError));
+    Exit(TAtlasTrackerWriteResult.Ok);
   end;
-  Result := TAtlasYouTrackVisibilityJson.ParseGroups(mText, AGroups);
-  if not Result then
+  if Result.Succeeded and not TAtlasYouTrackVisibilityJson.ParseGroups(mText, AGroups) then
   begin
-    AError := TAtlasCiFetchError.Invalid;
+    Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, 0, '');
   end;
+end;
+
+class function TAtlasYouTrackComments.Groups(const ACall: TAtlasTrackerCall;
+  out AGroups: TArray<TAtlasCommentGroup>; out AError: TAtlasCiFetchError): Boolean;
+var
+  mRead: TAtlasTrackerWriteResult;
+begin
+  mRead := ReadGroups(ACall, AGroups);
+  AError := mRead.Error;
+  Result := mRead.Succeeded;
 end;
 
 class function TAtlasYouTrackComments.Resolve(const ACall: TAtlasTrackerCall;
@@ -111,7 +146,6 @@ class function TAtlasYouTrackComments.Resolve(const ACall: TAtlasTrackerCall;
 var
   mGroups: TArray<TAtlasCommentGroup>;
   mGroup: TAtlasCommentGroup;
-  mError: TAtlasCiFetchError;
 begin
   AResolved := AAudience;
   AFailure := TAtlasTrackerWriteResult.Ok;
@@ -119,9 +153,9 @@ begin
   begin
     Exit(True);
   end;
-  if not Groups(ACall, mGroups, mError) then
+  AFailure := ReadGroups(ACall, mGroups);
+  if not AFailure.Succeeded then
   begin
-    AFailure := TAtlasTrackerWriteResult.Failed(mError, 0, '');
     Exit(False);
   end;
   for mGroup in mGroups do

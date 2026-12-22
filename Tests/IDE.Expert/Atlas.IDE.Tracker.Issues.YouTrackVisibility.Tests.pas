@@ -105,6 +105,13 @@ type
     /// <summary>Sieht er gar keine Gruppe, ist die Liste leer und kein Fehler.</summary>
     [Test]
     procedure HiddenGroupsAreNoError;
+    /// <summary>Ein abgelehnter Zugang (401) ist ein Fehler, keine leere Liste; das Team wird nicht erst gefragt.
+    /// </summary>
+    [Test]
+    procedure RejectedTokenIsAnError;
+    /// <summary>Der abgelehnte Zugang steht auch am nicht geschriebenen Kommentar, statt „Gruppe fehlt“.</summary>
+    [Test]
+    procedure RejectedTokenIsNamedOnWrite;
     /// <summary>Ein Fehler des Servers bleibt ein Fehler.</summary>
     [Test]
     procedure ServerErrorStaysError;
@@ -362,6 +369,33 @@ begin
   FServer.Answer('GET', cServer + '/api/groups?', 403, '');
   Assert.IsTrue(TAtlasYouTrackComments.Groups(Call, mGroups, mError));
   Assert.AreEqual(0, Integer(Length(mGroups)));
+end;
+
+procedure TAtlasYouTrackAudienceTests.RejectedTokenIsAnError;
+var
+  mGroups: TArray<TAtlasCommentGroup>;
+  mError: TAtlasCiFetchError;
+begin
+  FServer.Answer('GET', cServer + '/api/groups?', 401, '');
+  FServer.Answer('GET', cServer + '/api/admin/projects/ATL?fields=team', 401, '');
+  Assert.IsFalse(TAtlasYouTrackComments.Groups(Call, mGroups, mError), '401 ist keine leere Liste');
+  Assert.AreEqual(Ord(TAtlasCiFetchError.Unauthorized), Ord(mError));
+  Assert.AreEqual(1, Integer(Length(FServer.Calls)), 'keine zweite Anfrage mit demselben Zugang');
+end;
+
+procedure TAtlasYouTrackAudienceTests.RejectedTokenIsNamedOnWrite;
+var
+  mResult: TAtlasTrackerWriteResult;
+begin
+  FServer.Answer('GET', cServer + '/api/groups?', 401, '');
+  FServer.Answer('GET', cServer + '/api/admin/projects/ATL?fields=team', 401, '');
+  FServer.Answer('POST', cServer, 200, '{}');
+  mResult := TAtlasYouTrackComments.Apply(Call, 'ATL-1',
+    Change(TAtlasCommentAudience.Only(TAtlasCommentGroup.Create('', 'Support'))));
+  Assert.AreEqual('', mResult.MissingGroup);
+  Assert.AreEqual(Ord(TAtlasCiFetchError.Unauthorized), Ord(mResult.Error));
+  Assert.Contains(TAtlasWorkflowMessages.WriteError('ATL-1', mResult), '(401)');
+  Assert.AreEqual(0, Integer(Length(FServer.Bodies)));
 end;
 
 procedure TAtlasYouTrackAudienceTests.ServerErrorStaysError;
