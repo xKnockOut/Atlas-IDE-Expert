@@ -183,6 +183,8 @@
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Theme\Atlas.ToolsApi.Theme.Symbol.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockPlan.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockWindow.pas"/>
+        <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockFlow.pas"/>
+        <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Windows\Contract\Atlas.ToolsApi.Windows.Contract.DockSession.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockSession.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.FrameDock.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.Messages.pas"/>
@@ -219,7 +221,7 @@
         <DCCReference Include="Plugin\Atlas.ToolsApi.Theme.Style.Tests.pas"/>
         <DCCReference Include="Plugin\Atlas.ToolsApi.Theme.Symbol.Tests.pas"/>
         <DCCReference Include="Plugin\Atlas.ToolsApi.Windows.DockWindow.Tests.pas"/>
-        <DCCReference Include="Plugin\Atlas.ToolsApi.Windows.DockSession.Tests.pas"/>
+        <DCCReference Include="Plugin\Atlas.ToolsApi.Windows.DockFlow.Tests.pas"/>
         <DCCReference Include="Plugin\Atlas.ToolsApi.Windows.FrameDock.Tests.pas"/>
         <DCCReference Include="Plugin\Atlas.ToolsApi.Windows.Messages.Tests.pas"/>
     </ItemGroup>

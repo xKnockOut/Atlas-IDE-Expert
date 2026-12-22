@@ -232,6 +232,8 @@ contains
   Atlas.ToolsApi.Windows.DockPlan in '..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockPlan.pas',
   Atlas.ToolsApi.Windows.CommitDialog in '..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.CommitDialog.pas',
   Atlas.ToolsApi.Windows.DockWindow in '..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockWindow.pas',
+  Atlas.ToolsApi.Windows.DockFlow in '..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockFlow.pas',
+  Atlas.ToolsApi.Windows.Contract.DockSession in '..\Atlas.ToolsApi\Source\Windows\Contract\Atlas.ToolsApi.Windows.Contract.DockSession.pas',
   Atlas.ToolsApi.Windows.DockSession in '..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockSession.pas',
   Atlas.ToolsApi.Windows.FrameDock in '..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.FrameDock.pas',
   Atlas.ToolsApi.Windows.SideDock in '..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.SideDock.pas',

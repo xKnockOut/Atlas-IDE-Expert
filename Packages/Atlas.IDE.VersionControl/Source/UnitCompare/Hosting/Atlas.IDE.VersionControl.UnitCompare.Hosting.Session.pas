@@ -17,6 +17,7 @@ uses
   System.SysUtils,
   Vcl.Forms,
   System.Diagnostics,
+  Atlas.ToolsApi.Windows.Contract.DockSession,
   Atlas.ToolsApi.Windows.DockSession,
   Atlas.IDE.VersionControl.UnitCompare.Contract,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Cells,
@@ -54,12 +55,12 @@ type
   /// <summary>Zugang zum laufenden Ablauf.</summary>
   IAtlasUnitCompareSession = interface(IAtlasDockSession)
     ['{A2E8D7C1-5B34-4F60-9C1E-83D06B7F45A9}']
+    /// <summary>Verbindet den neuen Frame AFrame mit dem Ablauf und zeigt den Stand.</summary>
+    procedure Wire(AFrame: TCustomFrame);
     /// <summary>Vergleicht die Stände zu AQuery.</summary>
     procedure Compare(const AQuery: TAtlasCompareQuery);
     /// <summary>Unit im Editor gegen den letzten Commit.</summary>
     procedure CompareActive;
-    /// <summary>CompareActive, wenn seit dem Start noch nichts verglichen wurde.</summary>
-    procedure EnsureData;
     /// <summary>„Verschobene ausblenden“ nach der Einstellung; ändert nur etwas, wenn sie sich geändert hat.</summary>
     procedure SetHideMoved(AValue: Boolean);
   end;

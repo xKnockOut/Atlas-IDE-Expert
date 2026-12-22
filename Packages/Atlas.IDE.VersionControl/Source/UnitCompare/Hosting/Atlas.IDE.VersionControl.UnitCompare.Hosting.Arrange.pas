@@ -34,6 +34,8 @@ type
     FSideWanted: Integer;
     /// <summary>Alle Teile nach ALayout ausrichten.</summary>
     procedure Place(ALayout: TAtlasCompareLayout);
+    /// <summary>Legt den Teiler neben ANeighbor neu an; der frühere ist schon frei.</summary>
+    procedure NewSplitter(ANeighbor: TControl; AAlign: TAlign);
     /// <summary>Breite des Baums bzw. Höhe des Zeilenvergleichs an die Fläche anpassen.</summary>
     procedure FitSizes;
     /// <summary>Teiler gezogen: Größe merken.</summary>
@@ -52,7 +54,7 @@ type
     procedure Scale(AM, AD: Integer);
     /// <summary>Geltende Anordnung.</summary>
     property Layout: TAtlasCompareLayout read FLayout;
-    /// <summary>Teiler zwischen beiden.</summary>
+    /// <summary>Teiler zwischen beiden; nil bei LinesOnly. Eine andere Anordnung legt einen neuen an.</summary>
     property Splitter: TSplitter read FSplitter;
   end;
 
@@ -60,6 +62,7 @@ implementation
 
 uses
   Winapi.Windows,
+  System.SysUtils,
   Atlas.Vcl.Controls.SplitPane;
 
 const
@@ -83,13 +86,6 @@ begin
   FBody := ABody;
   FTree := ATree;
   FSide := ASide;
-  FSplitter := TSplitter.Create(ABody);
-  FSplitter.AutoSnap := False;
-  FSplitter.ResizeStyle := rsUpdate;
-  FSplitter.MinSize := FBody.ScaleValue(cMinSideHeight);
-  FSplitter.OnMoved := SplitterMoved;
-  FSplitter.Visible := False;
-  FSplitter.Parent := FBody;
 end;
 
 class function TAtlasUnitCompareArrange.LayoutFor(AWidth96: Integer; ALinesOnly: Boolean): TAtlasCompareLayout;
@@ -122,34 +118,39 @@ begin
   end;
 end;
 
+procedure TAtlasUnitCompareArrange.NewSplitter(ANeighbor: TControl; AAlign: TAlign);
+begin
+  FSplitter := TAtlasSplitPane.Place(FBody, FBody, ANeighbor, AAlign, cMinSideHeight, cSplitterSize);
+  FSplitter.AutoSnap := False;
+  FSplitter.ResizeStyle := rsUpdate;
+  FSplitter.OnMoved := SplitterMoved;
+end;
+
 procedure TAtlasUnitCompareArrange.Place(ALayout: TAtlasCompareLayout);
-var
-  mSize: Integer;
 begin
   FLayout := ALayout;
   FPlaced := True;
   FTree.Visible := ALayout <> TAtlasCompareLayout.LinesOnly;
-  FSplitter.Visible := FTree.Visible;
+  FreeAndNil(FSplitter);
   FTree.Align := alNone;
   FSide.Align := alNone;
-  mSize := FBody.ScaleValue(cSplitterSize);
   case ALayout of
     TAtlasCompareLayout.Beside:
       begin
         FTree.SetBounds(0, 0, FBody.ScaleValue(cMinTreeWidth), FBody.Height);
-        TAtlasSplitPane.Attach(FSplitter, FTree, alLeft, mSize);
+        NewSplitter(FTree, alLeft);
         FTree.Align := alLeft;
       end;
     TAtlasCompareLayout.Below:
       begin
         FSide.SetBounds(0, FBody.Height - FBody.ScaleValue(cSideHeight), FBody.Width, FBody.ScaleValue(cSideHeight));
-        TAtlasSplitPane.Attach(FSplitter, FSide, alBottom, mSize);
+        NewSplitter(FSide, alBottom);
         FSide.Align := alBottom;
         FTree.Align := alClient;
         Exit;
       end;
     TAtlasCompareLayout.LinesOnly:
-      FSplitter.Align := alNone;
+      // Nur der Zeilenvergleich: kein Teiler.
   end;
   FSide.Align := alClient;
 end;

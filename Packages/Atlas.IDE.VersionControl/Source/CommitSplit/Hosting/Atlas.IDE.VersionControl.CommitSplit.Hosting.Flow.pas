@@ -45,7 +45,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Access,
-  Atlas.ToolsApi.Windows.DockSession,
+  Atlas.ToolsApi.Windows.DockFlow,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Frame,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Texts;
 
@@ -103,7 +103,7 @@ end;
 
 class procedure TAtlasIdeCommitSplit.Uninstall;
 begin
-  TAtlasDockSession.Release(FSession, FDock);
+  TAtlasDockFlow.Release(FSession, FDock);
   FSession := nil;
 end;
 
@@ -126,7 +126,7 @@ end;
 
 class procedure TAtlasIdeCommitSplit.ThemeChanged;
 begin
-  TAtlasDockSession.ApplyTheme(FDock);
+  TAtlasDockFlow.ApplyTheme(FDock);
 end;
 
 class function TAtlasIdeCommitSplit.Enabled: Boolean;

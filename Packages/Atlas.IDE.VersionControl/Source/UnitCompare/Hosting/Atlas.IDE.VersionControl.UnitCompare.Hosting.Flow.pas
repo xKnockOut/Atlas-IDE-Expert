@@ -52,7 +52,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Access,
-  Atlas.ToolsApi.Windows.DockSession,
+  Atlas.ToolsApi.Windows.DockFlow,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Frame,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Texts;
 
@@ -110,7 +110,7 @@ end;
 
 class procedure TAtlasIdeUnitCompare.Uninstall;
 begin
-  TAtlasDockSession.Release(FSession, FDock);
+  TAtlasDockFlow.Release(FSession, FDock);
   FSession := nil;
 end;
 
@@ -161,7 +161,7 @@ end;
 
 class procedure TAtlasIdeUnitCompare.ThemeChanged;
 begin
-  TAtlasDockSession.ApplyTheme(FDock);
+  TAtlasDockFlow.ApplyTheme(FDock);
 end;
 
 class function TAtlasIdeUnitCompare.Enabled: Boolean;

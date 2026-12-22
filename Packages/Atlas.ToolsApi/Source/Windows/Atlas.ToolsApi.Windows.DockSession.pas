@@ -12,25 +12,13 @@ interface
 
 uses
   System.SysUtils,
-  Vcl.Forms,
-  Atlas.ToolsApi.Windows.FrameDock;
+  Vcl.Forms;
 
 type
   /// <summary>AWork im Hintergrund, ADone danach im Hauptthread; False, wenn nichts gestartet wurde.</summary>
   TAtlasDockRun = reference to function(const AWork, ADone: TProc): Boolean;
 
-  /// <summary>Zugang zum laufenden Ablauf eines Fensters.</summary>
-  IAtlasDockSession = interface
-    ['{5B8E4F17-0C6D-4A92-B3E5-9D71F2A8C046}']
-    /// <summary>Verbindet den neuen Frame AFrame mit dem Ablauf und zeigt den Stand.</summary>
-    procedure Wire(AFrame: TCustomFrame);
-    /// <summary>Hört auf: löst den Frame, spätere Ergebnisse verfallen.</summary>
-    procedure Close;
-    /// <summary>Holt die Daten, wenn seit dem Start noch nichts geholt wurde.</summary>
-    procedure EnsureData;
-  end;
-
-  /// <summary>Gemeinsamer Teil der Abläufe.</summary>
+  /// <summary>Gemeinsamer Teil der Abläufe; die Ableitung nennt IAtlasDockSession in ihrer Klassenliste.</summary>
   TAtlasDockSession = class abstract(TInterfacedObject)
   private
     FClosed: Boolean;
@@ -51,14 +39,10 @@ type
     /// <summary>Nummer des laufenden Laufs; 0 vor dem ersten.</summary>
     property RunCount: Integer read FRunCount;
   public
-    /// <summary>Wie IAtlasDockSession.Wire.</summary>
+    /// <summary>Verbindet den neuen Frame AFrame mit dem Ablauf und zeigt den Stand; nichts nach Close.</summary>
     procedure Wire(AFrame: TCustomFrame);
     /// <summary>Wie IAtlasDockSession.Close.</summary>
     procedure Close;
-    /// <summary>Beendet den Ablauf ASession (nil ohne) und gibt danach sein Fenster ADock frei.</summary>
-    class procedure Release(const ASession: IAtlasDockSession; var ADock: TAtlasFrameDock); static;
-    /// <summary>Setzt das IDE-Thema im Fenster ADock neu; nichts bei nil.</summary>
-    class procedure ApplyTheme(ADock: TAtlasFrameDock); static;
   end;
 
 implementation
@@ -101,23 +85,6 @@ begin
     mFrame := CurrentFrame;
     FClosed := True;
     Detach(mFrame);
-  end;
-end;
-
-class procedure TAtlasDockSession.Release(const ASession: IAtlasDockSession; var ADock: TAtlasFrameDock);
-begin
-  if ASession <> nil then
-  begin
-    ASession.Close;
-  end;
-  FreeAndNil(ADock);
-end;
-
-class procedure TAtlasDockSession.ApplyTheme(ADock: TAtlasFrameDock);
-begin
-  if ADock <> nil then
-  begin
-    ADock.ApplyTheme;
   end;
 end;
 

@@ -6,6 +6,7 @@ interface
 uses
   DUnitX.TestFramework,
   Vcl.Forms,
+  Atlas.ToolsApi.Windows.Contract.DockSession,
   Atlas.ToolsApi.Windows.DockSession;
 
 type
@@ -52,16 +53,12 @@ type
     /// <summary>Ohne Fenster gibt Close trotzdem die Dienste frei.</summary>
     [Test]
     procedure CloseWithoutWindow;
-    /// <summary>Release beendet den Ablauf auch ohne Fenster; ohne beides geschieht nichts.</summary>
-    [Test]
-    procedure ReleaseClosesSession;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
-  Atlas.ToolsApi.Windows.FrameDock;
+  System.SysUtils;
 
 { TFakeDockSession }
 
@@ -140,12 +137,12 @@ procedure TAtlasDockSessionTests.CloseCutsTheWindow;
 var
   mRun: Integer;
 begin
-  FSessionRef.Wire(FFrame);
+  FSession.Wire(FFrame);
   mRun := FSession.Start;
   Assert.IsTrue(FSession.HasWindow);
   FSessionRef.Close;
   FSessionRef.Close;
-  FSessionRef.Wire(FFrame);
+  FSession.Wire(FFrame);
   Assert.AreEqual('attach|detach|', FSession.Calls);
   Assert.IsFalse(FSession.HasWindow);
   Assert.IsFalse(FSession.Valid(mRun));
@@ -156,19 +153,6 @@ begin
   FSession.Window := nil;
   FSessionRef.Close;
   Assert.AreEqual('detach ohne|', FSession.Calls);
-end;
-
-procedure TAtlasDockSessionTests.ReleaseClosesSession;
-var
-  mDock: TAtlasFrameDock;
-begin
-  mDock := nil;
-  TAtlasDockSession.Release(nil, mDock);
-  Assert.AreEqual('', FSession.Calls);
-  TAtlasDockSession.Release(FSessionRef, mDock);
-  Assert.AreEqual('detach|', FSession.Calls);
-  TAtlasDockSession.ApplyTheme(mDock);
-  Assert.IsTrue(mDock = nil);
 end;
 
 initialization

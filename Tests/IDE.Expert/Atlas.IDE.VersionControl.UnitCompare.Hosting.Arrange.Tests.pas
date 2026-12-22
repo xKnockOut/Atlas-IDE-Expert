@@ -120,7 +120,7 @@ begin
   Fit(800, 400, False);
   Fit(800, 400, True);
   Assert.IsFalse(FTree.Visible);
-  Assert.IsFalse(FArrange.Splitter.Visible);
+  Assert.IsTrue(FArrange.Splitter = nil);
   Assert.AreEqual(0, FSide.Left);
   Assert.AreEqual(800, FSide.Width);
   Fit(800, 400, False);

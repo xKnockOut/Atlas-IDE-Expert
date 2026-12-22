@@ -20,6 +20,7 @@ uses
   Vcl.Forms,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.CommitSplit,
+  Atlas.ToolsApi.Windows.Contract.DockSession,
   Atlas.ToolsApi.Windows.DockSession,
   Atlas.IDE.VersionControl.CommitSplit.Contract,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Cells,
@@ -57,13 +58,13 @@ type
   /// <summary>Zugang zum laufenden Ablauf.</summary>
   IAtlasCommitSplitSession = interface(IAtlasDockSession)
     ['{6D0C2F5A-91B4-4E73-8A2C-7F3E15B9D064}']
+    /// <summary>Verbindet den neuen Frame AFrame mit dem Ablauf und zeigt den Stand.</summary>
+    procedure Wire(AFrame: TCustomFrame);
     /// <summary>Neuer Vorschlag für das aktive Projekt.</summary>
     procedure Load;
     /// <summary>Beim Zeigen des Fensters: Eine Aufteilung desselben Projekts bleibt und wird geprüft, sonst Load.
     /// </summary>
     procedure Refresh;
-    /// <summary>Load, wenn seit dem Start noch nicht geladen wurde.</summary>
-    procedure EnsureData;
   end;
 
   /// <summary>Ablauf des Fensters; lebt, bis das letzte Ergebnis aus dem Hintergrund da ist.</summary>

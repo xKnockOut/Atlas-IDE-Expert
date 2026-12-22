@@ -92,7 +92,8 @@ uses
   System.Generics.Collections,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.DeclarationParts,
-  Atlas.Common.Pascal.Signatures;
+  Atlas.Common.Pascal.Signatures,
+  Atlas.Common.Pascal.TokenCursor;
 
 const
   /// <summary>Token ohne Teil.</summary>
@@ -163,7 +164,6 @@ type
     FByName: TDictionary<string, Integer>;
     function FirstToken(ANode: TSyntaxNode): Integer;
     function LastToken(ANode: TSyntaxNode): Integer;
-    function NextCode(AToken: Integer): Integer;
     function NodeText(ANode: TSyntaxNode): string;
     /// <summary>Endet vor dem Token AToken auf derselben Zeile ein anderes?</summary>
     function FollowsOnLine(AToken: Integer): Boolean;
@@ -187,6 +187,11 @@ type
     procedure AddType(ANode: TSyntaxNode; AStart: Integer; const AScope: TPartScope);
     /// <summary>Letztes Token der Überschrift des Typs AType: das vor dem ersten Mitglied bzw. vor end.</summary>
     function HeadingEnd(ADecl, AType: TSyntaxNode): Integer;
+    /// <summary>Typen der Parameter von AHeader, „(Integer, string)“; bei einem Operator (AOperator) samt
+    /// Ergebnistyp.</summary>
+    function TypesOf(AHeader: TSyntaxNode; AOperator: Boolean): string;
+    /// <summary>Merkt den Teil AIndex unter seinem Namen ohne Parameter; ein zweiter macht den Namen mehrdeutig.</summary>
+    procedure NoteName(const AByName: string; AIndex: Integer);
     procedure AddRoutine(ANode: TSyntaxNode; AStart: Integer; const AScope: TPartScope);
     /// <summary>Teil zur Routine mit dem Schlüssel AKey bzw. ohne Parameterliste mit dem Namen AByName; cFree, wenn sie
     /// neu ist.</summary>
@@ -294,15 +299,6 @@ begin
   Result := FTree.FirstTokenFrom(ANode.EndOffset) - 1;
 end;
 
-function TPartScanner.NextCode(AToken: Integer): Integer;
-begin
-  Result := AToken + 1;
-  while (Result < High(FTokens)) and (FTokens[Result].Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive]) do
-  begin
-    Inc(Result);
-  end;
-end;
-
 function TPartScanner.NodeText(ANode: TSyntaxNode): string;
 begin
   Result := Copy(FText, ANode.StartOffset + 1, ANode.EndOffset - ANode.StartOffset);
@@ -353,7 +349,7 @@ begin
   mCount := 0;
   mDepth := 1;
   mConstraint := False;
-  AToken := NextCode(AToken);
+  AToken := NextCode(FTokens, AToken + 1, High(FTokens));
   while (AToken < Length(FTokens)) and (mDepth > 0) do
   begin
     if FTokens[AToken].IsSymbol('<') then
@@ -376,7 +372,7 @@ begin
         Inc(mCount);
       end;
     end;
-    AToken := NextCode(AToken);
+    AToken := NextCode(FTokens, AToken + 1, High(FTokens));
   end;
   Result := '<' + Result.Substring(2) + '>';
   AKey := '`' + IntToStr(mCount);
@@ -396,7 +392,7 @@ begin
     Result.LastToken := mToken;
     Result.Last := FTokens[mToken].Text;
     Result.LastKey := Result.Last.TrimLeft(['&']).ToLower;
-    mToken := NextCode(mToken);
+    mToken := NextCode(FTokens, mToken + 1, High(FTokens));
     if (mToken < Length(FTokens)) and FTokens[mToken].IsSymbol('<') then
     begin
       mParams := ReadTypeParams(mToken, mParamsKey);
@@ -408,7 +404,7 @@ begin
       Break;
     end;
     mScope := mScope.Inside(Result.Last, Result.LastKey);
-    mToken := NextCode(mToken);
+    mToken := NextCode(FTokens, mToken + 1, High(FTokens));
   until False;
   Result.Owner := mScope.Owner;
   Result.OwnerKey := mScope.OwnerKey;
@@ -695,9 +691,43 @@ begin
     FTokens[AName.FirstToken].Offset - FTokens[AFirst].Offset) + SourceOf(AName.LastToken, ALast));
 end;
 
+function TPartScanner.TypesOf(AHeader: TSyntaxNode; AOperator: Boolean): string;
+var
+  mParameters, mResult: TSyntaxNode;
+begin
+  Result := '';
+  mParameters := AHeader.FindChild(TSyntaxKind.Parameters);
+  if mParameters <> nil then
+  begin
+    Result := string.Join(', ', TStructuredParts.ParamTypes(Copy(FText, mParameters.StartOffset + 2,
+      mParameters.EndOffset - mParameters.StartOffset - 2)));
+    if Result <> '' then
+    begin
+      Result := '(' + Result + ')';
+    end;
+  end;
+  mResult := AHeader.FindChild(TSyntaxKind.TypeReference);
+  if AOperator and (mResult <> nil) then
+  begin
+    Result := Result + ': ' + NodeText(mResult);
+  end;
+end;
+
+procedure TPartScanner.NoteName(const AByName: string; AIndex: Integer);
+begin
+  if FByName.ContainsKey(AByName) then
+  begin
+    FByName[AByName] := cFree;
+  end
+  else
+  begin
+    FByName.Add(AByName, AIndex);
+  end;
+end;
+
 procedure TPartScanner.AddRoutine(ANode: TSyntaxNode; AStart: Integer; const AScope: TPartScope);
 var
-  mHeader, mParameters: TSyntaxNode;
+  mHeader: TSyntaxNode;
   mName: TPartName;
   mScope: TPartScope;
   mPart: TStructuredPart;
@@ -720,7 +750,7 @@ begin
   begin
     Inc(mToken);
   end;
-  mName := ReadName(NextCode(mToken));
+  mName := ReadName(NextCode(FTokens, mToken + 1, High(FTokens)));
   mScope := AScope;
   if (AScope.Owner = '') and (mName.Owner <> '') then
   begin
@@ -733,38 +763,16 @@ begin
     mName.Last := mName.Owner + '.' + mName.Last;
     mName.LastKey := mName.OwnerKey + '.' + mName.LastKey;
   end;
-  mShown := mName.Last;
-  mTypes := '';
-  mParameters := mHeader.FindChild(TSyntaxKind.Parameters);
-  if mParameters <> nil then
-  begin
-    mTypes := string.Join(', ', TStructuredParts.ParamTypes(Copy(FText, mParameters.StartOffset + 2,
-      mParameters.EndOffset - mParameters.StartOffset - 2)));
-    if mTypes <> '' then
-    begin
-      mTypes := '(' + mTypes + ')';
-    end;
-  end;
-  if SameText(FTokens[mToken].Text, cOperator) and (mHeader.FindChild(TSyntaxKind.TypeReference) <> nil) then
-  begin
-    mTypes := mTypes + ': ' + NodeText(mHeader.FindChild(TSyntaxKind.TypeReference));
-  end;
-  mShown := mShown + mTypes;
+  mTypes := TypesOf(mHeader, SameText(FTokens[mToken].Text, cOperator));
+  mShown := mName.Last + mTypes;
   mByName := mScope.OwnerKey + '.' + mName.LastKey;
   mTypes := mName.LastKey + mTypes.ToLower.Replace(' ', '', [rfReplaceAll]);
   mIndex := KnownRoutine(Format(cKeyFormat, [Ord(TStructuredPartKind.Routine), mScope.OwnerKey, mTypes]), mByName,
-    mBody, mParameters <> nil);
+    mBody, mHeader.FindChild(TSyntaxKind.Parameters) <> nil);
   if mIndex = cFree then
   begin
     mIndex := NewPart(TStructuredPartKind.Routine, mScope, mShown, mTypes);
-    if FByName.ContainsKey(mByName) then
-    begin
-      FByName[mByName] := cFree;
-    end
-    else
-    begin
-      FByName.Add(mByName, mIndex);
-    end;
+    NoteName(mByName, mIndex);
   end;
   mFirst := Leading(AStart);
   mLast := Trailing(LastToken(ANode));
