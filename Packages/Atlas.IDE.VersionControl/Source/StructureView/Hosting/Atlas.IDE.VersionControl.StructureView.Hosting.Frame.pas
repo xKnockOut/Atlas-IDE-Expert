@@ -24,6 +24,7 @@ type
   /// <summary>Die Stelle von AChange im Editor zeigen.</summary>
   TAtlasStructureChangeEvent = procedure(Sender: TObject; const AChange: TAtlasStructureChange) of object;
 
+  /// <summary>Inhalt des Fensters „Atlas-Strukturvergleich“.</summary>
   TAtlasStructureFrame = class(TAtlasListDetailsFrame)
   private type
     /// <summary>Stand des Frames: beide Fassungen, Antwort, gezeigte Zeilen, Zeilenvergleich ohne Struktur und der
@@ -43,14 +44,22 @@ type
     /// <summary>Meldet OnTextCompare.</summary>
     procedure TextCompareClick(Sender: TObject);
   protected
+    /// <inheritdoc/>
     procedure BuildHeader; override;
+    /// <inheritdoc/>
     function Columns: TArray<TAtlasListDetailsColumn>; override;
+    /// <inheritdoc/>
     function RowsFor(const ASearch: string): TArray<TAtlasListDetailsRow>; override;
+    /// <inheritdoc/>
     function DetailsText(AIndex: Integer): string; override;
+    /// <inheritdoc/>
     function EmptyText: string; override;
+    /// <inheritdoc/>
     procedure RunRow(AIndex: Integer); override;
+    /// <inheritdoc/>
     procedure UpdateDisplay; override;
   public
+    /// <inheritdoc/>
     constructor Create(AOwner: TComponent); override;
     /// <summary>Neue Fassungen: Überschrift setzen und den Vergleich ankündigen.</summary>
     procedure SetVersions(const AVersions: TAtlasStructureVersions);

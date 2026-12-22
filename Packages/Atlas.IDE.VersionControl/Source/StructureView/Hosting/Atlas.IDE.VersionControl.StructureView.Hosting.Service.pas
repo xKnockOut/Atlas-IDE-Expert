@@ -17,6 +17,7 @@ uses
   Atlas.IDE.VersionControl.StructureView.Contract;
 
 type
+  /// <summary>Fenster „Atlas-Strukturvergleich“ in der IDE: anmelden, zeigen, abmelden.</summary>
   TAtlasIdeStructureView = class
   private class var
     FState: TObject;
