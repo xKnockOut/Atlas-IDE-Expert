@@ -255,6 +255,35 @@ Kasse: Belege lassen sich erneut drucken (#412)
 
 Noch nicht: der Befehl „Commit-Nachricht vorschlagen“ in Palette und Atlas-Menü, das Füllen des Commit-Dialogs der IDE (`vcs.commitMessage.fillDialog`), „Mit KI-Assistent verfeinern“ und entfernte Units (gelöschte Dateien).
 
+### Änderungen in Commits aufteilen (#2589, Vorschlag)
+
+Mit `split: true` schlägt `suggest_commit_message` statt einer Nachricht vor, wie sich dieselben nicht übertragenen Änderungen auf mehrere Commits verteilen lassen. Übernommen wird nichts, das Staging bleibt beim Benutzer.
+
+```text
+Vorgeschlagene Commits: 2, übernommen wird nichts.
+
+Commit 1 von 2: Umbenennung cTimeout → cTimeoutMs
+Grund: dieselbe Ersetzung in 2 Blöcken
+Blöcke: Src/Kasse.Konst.pas:4, Src/Kasse.Drucken.pas:4
+Nachricht:
+Umbenennung cTimeout → cTimeoutMs
+
+- Kasse.Drucken: geändert Warte
+- Kasse.Konst: neu 1 Feld/Konstante, entfernt 1 Feld/Konstante
+
+Commit 2 von 2: Änderung an Kasse.Drucken
+…
+```
+
+- Atlas zerlegt jede geänderte Datei in Blöcke (wie `find_breaking_change`, #4003; Dateien, die kein Pascal-Quelltext sind, sind ein Block) und ordnet sie in dieser Reihenfolge:
+  1. **Umbenennung:** Blöcke, die sich nur durch dieselbe Ersetzung eines Namens unterscheiden, je Ersetzung ein Commit über alle Dateien; erst ab zwei Blöcken, eine einzelne Ersetzung ist eine gewöhnliche Änderung.
+  2. **Änderung:** die übrigen Blöcke, gekoppelt wie bei `find_breaking_change` (Deklaration und Verwendung, neue Routine und Aufruf, uses-Änderung mit ihrer Unit). Eine Testunit (`Kasse.Belege.Tests`) kommt zur geprüften Unit (`Kasse.Belege`).
+  3. **Doku und Changelog** (`*.md`, `*.txt`): bei genau einer Änderung dort hinein, sonst ein eigener Commit.
+  4. **Formatierung:** Blöcke, in denen sich nur Leerraum ändert.
+- Je Commit: Titel, Grund, die Blöcke als `Pfad:Zeile` im neuen Stand und die Nachricht im Aufbau oben, verglichen mit dem Stand nach den Commits davor.
+
+Noch nicht: Fenster mit Verschieben von Blöcken, Commits anlegen samt Sicherung und Rückgängig, Warnung bei Bezeichnern aus späteren Commits, Aufteilung auf Änderungslisten unter SVN.
+
 ## Bedienung
 
 | Funktion | Tastenkürzel |

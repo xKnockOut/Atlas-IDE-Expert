@@ -98,6 +98,7 @@ contains
   Atlas.Text.CrashReport in 'Source\CrashReport\Atlas.Text.CrashReport.pas',
   Atlas.Text.IssueDraft in 'Source\IssueDraft\Atlas.Text.IssueDraft.pas',
   Atlas.Text.Notes.Handoff in 'Source\Notes\Atlas.Text.Notes.Handoff.pas',
+  Atlas.Text.IssueDraft.BugCheck in 'Source\IssueDraft\Atlas.Text.IssueDraft.BugCheck.pas',
   Atlas.Text.Inflate in 'Source\Zip\Atlas.Text.Inflate.pas',
   Atlas.Text.ZipRead in 'Source\Zip\Atlas.Text.ZipRead.pas',
   Atlas.Text.HangReport.Contract in 'Source\HangReport\Atlas.Text.HangReport.Contract.pas',

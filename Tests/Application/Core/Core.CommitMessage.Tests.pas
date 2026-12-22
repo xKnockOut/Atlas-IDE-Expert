@@ -29,6 +29,10 @@ type
     procedure ChangedAndNewFilesSinceLastCommit;
     [Test]
     procedure OutsideWorkingCopyFails;
+    /// <summary>Aufteilen (#2589): die Änderung samt Changelog-Fragment ist ein Commit mit Blöcken und Nachricht.
+    /// </summary>
+    [Test]
+    procedure SplitProposesCommitsOfWorkingCopy;
   end;
 
 implementation
@@ -117,6 +121,25 @@ begin
     begin
       TCoreCommitMessage.Suggest(TShellPlatformAdapters.VcsAccess, TServerSettings.Default, FFolder, '');
     end, EVcsChanges);
+end;
+
+procedure TCoreCommitMessageTests.SplitProposesCommitsOfWorkingCopy;
+var
+  mText: string;
+begin
+  // Ohne git keine Prüfung (wie oben).
+  if not CommitUnit then
+  begin
+    Exit;
+  end;
+  WriteFile('Kasse.Drucken.pas', StringReplace(cOld, 'Writeln(1)', 'Writeln(2)', []));
+  WriteFile('changelog.d/412-belege.md', '### Neu'#10);
+  mText := TCoreCommitMessage.SuggestSplit(TShellPlatformAdapters.VcsAccess, TServerSettings.Default, FFolder);
+  Assert.StartsWith('Vorgeschlagene Commits: 1,', mText); // german-ok: erwarteter Text
+  Assert.Contains(mText, 'Kasse.Drucken.pas:11');
+  Assert.Contains(mText, 'changelog.d/412-belege.md:1');
+  Assert.Contains(mText, '- Kasse.Drucken: geändert TBelegDrucker.Drucke'); // german-ok: erwarteter Text
+  Assert.Contains(mText, '- Changelog: 412-belege.md');
 end;
 
 initialization

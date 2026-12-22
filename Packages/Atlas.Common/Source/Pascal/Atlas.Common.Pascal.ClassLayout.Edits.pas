@@ -66,6 +66,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Text.Lines;
 
@@ -140,20 +141,6 @@ begin
   Result := DeleteMembers(ALayout, [AIndex], ABody);
 end;
 
-function NodeIn(const ANodes: TArray<TSyntaxNode>; ANode: TSyntaxNode): Boolean;
-var
-  mNode: TSyntaxNode;
-begin
-  for mNode in ANodes do
-  begin
-    if mNode = ANode then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
-end;
-
 /// <summary>Unter AIndexes steht ein Mitglied mit Knoten ANode und Namen AName.</summary>
 function IsDropped(ALayout: TClassLayoutData; const AIndexes: TArray<Integer>; ANode: TSyntaxNode;
   const AName: string): Boolean;
@@ -226,7 +213,7 @@ begin
   for mIndex in AIndexes do
   begin
     mMember := ALayout.Members[mIndex];
-    if NodeIn(mDone, mMember.Node) then
+    if TSyntaxNodes.Contains(mDone, mMember.Node) then
     begin
       Continue;
     end;

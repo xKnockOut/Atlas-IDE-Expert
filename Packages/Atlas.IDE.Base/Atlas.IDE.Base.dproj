@@ -154,6 +154,7 @@
         <DCCReference Include="..\Atlas.Text\Source\CrashReport\Atlas.Text.CrashReport.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\IssueDraft\Atlas.Text.IssueDraft.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Notes\Atlas.Text.Notes.Handoff.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\IssueDraft\Atlas.Text.IssueDraft.BugCheck.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Zip\Atlas.Text.Inflate.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Zip\Atlas.Text.ZipRead.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\HangReport\Atlas.Text.HangReport.Contract.pas"/>

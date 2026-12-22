@@ -21,7 +21,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Formulare und Daten](#gruppe-forms) | 16 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 58 |
-| [Packages und Tests](#gruppe-packages) | 39 |
+| [Packages und Tests](#gruppe-packages) | 40 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -501,6 +501,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`package-kind-mismatch`](#package-kind-mismatch) | Laufzeit- und Entwurfszeit-Package vertauscht | Bug | Warnung |
 | [`ota-notifier-not-removed`](#ota-notifier-not-removed) | IDE-Notifier ohne RemoveNotifier | Bug | Warnung |
 | [`ota-entry-without-guard`](#ota-entry-without-guard) | Einstiegspunkt der IDE lässt Ausnahmen durch | Bug | Warnung |
+| [`windows-hook-unsafe`](#windows-hook-unsafe) | Hook- oder Fensterprozedur ohne Grenze, Weiterleitung oder Abbau | Bug | Warnung |
 | [`register-does-work`](#register-does-work) | Register startet Arbeit statt nur anzumelden | Code Smell | Warnung |
 | [`modal-in-ide-callback`](#modal-in-ide-callback) | Modaler Dialog mitten in einem IDE-Ereignis | Bug | Warnung |
 | [`dunitx-test-without-assert`](#dunitx-test-without-assert) | DUnitX-Test ohne Assert | Code Smell | Hinweis |
@@ -5791,6 +5792,56 @@ begin
     on E: Exception do
       FLogger.Error(E.Message);
   end;
+end;
+```
+
+<a id="windows-hook-unsafe"></a>
+### windows-hook-unsafe
+
+**Hook- oder Fensterprozedur ohne Grenze, Weiterleitung oder Abbau** · Bug · Warnung · Gruppe Packages und Tests
+
+Eine Hook-Prozedur (SetWindowsHookEx) oder eine ersetzte Fensterprozedur (SetWindowLong(Ptr) mit GWL(P)_WNDPROC, auch über MakeObjectInstance, oder WindowProc := eines fremden Steuerelements) läuft in einem IDE-Plugin für jede passende Nachricht der IDE. Drei Befunde: 1. Ohne Grenze: Die Hook- bzw. rohe Fensterprozedur enthält etwas, das werfen kann (gleiche Bewertung wie ota-entry-without-guard: Aufrufe, raise, Umwandlungen mit as), außerhalb eines try … except, das alles fängt, und außerhalb einer Schutzroutine aus der Option guards; die Ausnahme läuft durch Windows-Code zurück und beendet die IDE oder hinterlässt sie in einem kaputten Zustand. Methoden, die WindowProc zugewiesen werden, prüft die Regel darauf nicht, ihre Ausnahmen fängt die VCL in TWinControl.MainWndProc. 2. Kette unterbrochen: Die Prozedur gibt die Nachricht auf keinem Weg weiter: Eine Hook-Prozedur ruft nie CallNextHookEx, eine Fensterprozedur weder die gemerkte alte Prozedur (CallWindowProc, FOldWndProc(Message)) noch DefWindowProc, DefaultHandler, Dispatch oder inherited und gibt ihren var-Nachrichtenparameter auch nicht an eine andere Routine weiter; anderen Plugins und der IDE fehlen Nachrichten. Eine absichtlich verschluckte Nachricht (Exit(1) in einem Zweig) bleibt still, solange ein anderer Weg weiterleitet. 3. Nicht gelöst: Das Handle aus SetWindowsHookEx landet in einem Feld oder einer Unit-Variablen, und weder Destruktor, BeforeDestruction, der finalization-Abschnitt, ein finally-Block noch eine Routine aus der Option teardown ruft damit UnhookWindowsHookEx auf; ebenso eine Fensterprozedur, die nicht auf die gemerkte zurückgesetzt wird. Routinen der Unit, die diese aufrufen, zählen mit (bis vier Ebenen: Destroy → Cancel → Unhook). Still bleiben ein Hook, der in derselben Routine wieder gelöst wird (try … finally UnhookWindowsHookEx), Handles und Steuerelemente in lokalen Variablen und Fensterprozeduren eigener Steuerelemente (WndProc überschrieben, WindowProc := am eigenen Objekt). Sicherheit mittel. Korrektur für 1: Rumpf über die erste Schutzroutine laufen lassen oder in try … except mit Meldung über ein ILogger-Feld legen; für 2 und 3 keine Korrektur.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `guards` | string-list | `[]` | Schutzroutinen, die den Rumpf einer Hook- oder Fensterprozedur absichern, z. B. TAtlasGuard.Run; es zählt der Text vor einer Klammer. Die Korrektur nimmt den ersten Eintrag, mit Klammer als Anfang des Aufrufs. |
+| `teardown` | string-list | `[]` | Weitere Abbau-Routinen neben Destroy, BeforeDestruction, finalization und finally-Blöcken, als Klasse.Methode oder Name (Muster mit * und ?). |
+
+Mit Treffer:
+
+```pascal
+function PickMouse(ACode: Integer; AWParam: WPARAM; ALParam: LPARAM): LRESULT; stdcall;
+begin
+  if ACode = HC_ACTION then
+    GPicker.Pick(PMSLLHOOKSTRUCT(ALParam).pt);   // (1)
+  Result := 1;                                   // (2) CallNextHookEx missing
+end;
+
+procedure TPicker.Start;
+begin
+  FHook := SetWindowsHookEx(WH_MOUSE_LL, @PickMouse, HInstance, 0);  // (3) never released
+end;
+```
+
+Richtig:
+
+```pascal
+function PickMouse(ACode: Integer; AWParam: WPARAM; ALParam: LPARAM): LRESULT; stdcall;
+begin
+  if ACode = HC_ACTION then
+    TAtlasGuard.Run(TAtlasFeature.Tracker,
+      procedure
+      begin
+        GPicker.Pick(PMSLLHOOKSTRUCT(ALParam).pt);
+      end);
+  Result := CallNextHookEx(GPicker.Hook, ACode, AWParam, ALParam);
+end;
+
+destructor TPicker.Destroy;
+begin
+  if FHook <> 0 then
+    UnhookWindowsHookEx(FHook);
+  inherited;
 end;
 ```
 

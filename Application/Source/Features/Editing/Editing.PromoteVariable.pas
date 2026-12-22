@@ -256,23 +256,6 @@ begin
   Result := (ANode <> nil) and (ANode.StartOffset <= AOffset) and (AOffset <= ANode.EndOffset);
 end;
 
-/// <summary>Äußerste Routine über ANode (die der Unit); nil außerhalb.</summary>
-function TopRoutineOf(ANode: TSyntaxNode): TSyntaxNode;
-var
-  mNode: TSyntaxNode;
-begin
-  Result := nil;
-  mNode := ANode;
-  while mNode <> nil do
-  begin
-    if mNode.Kind = TSyntaxKind.RoutineDecl then
-    begin
-      Result := mNode;
-    end;
-    mNode := mNode.Parent;
-  end;
-end;
-
 /// <summary>Innerste Routine, die AOffset enthält; nil außerhalb.</summary>
 function RoutineAtOffset(ATree: TSyntaxTree; AOffset: Integer): TSyntaxNode;
 var
@@ -678,10 +661,10 @@ var
 begin
   for mNode in TSyntaxNodes.OfKind(ATree.Root, TSyntaxKind.Identifier) do
   begin
-    if SameText(mNode.Name, AName) and (TopRoutineOf(mNode) <> nil) and
-      SameText(TRoutineBody.QualifierOf(TopRoutineOf(mNode).Name), AClassName) then
+    if SameText(mNode.Name, AName) and (TSyntaxNodes.OutermostRoutine(mNode) <> nil) and
+      SameText(TRoutineBody.QualifierOf(TSyntaxNodes.OutermostRoutine(mNode).Name), AClassName) then
     begin
-      Exit(TopRoutineOf(mNode));
+      Exit(TSyntaxNodes.OutermostRoutine(mNode));
     end;
   end;
   Result := nil;
@@ -909,7 +892,7 @@ begin
   begin
     Exit(cTexts[TEditingPromoteVariableText.NotInARoutine].Text);
   end;
-  Method := TopRoutineOf(mRoutine);
+  Method := TSyntaxNodes.OutermostRoutine(mRoutine);
   ClassName := TRoutineBody.QualifierOf(Method.Name);
   Result := '';
   // Lokal in einer lokalen Routine: kein Feld der Klasse.
@@ -1052,7 +1035,7 @@ begin
   begin
     Exit(cTexts[TEditingPromoteVariableText.NeitherFieldNorLocalVariable].Text);
   end;
-  ClassName := TRoutineBody.QualifierOf(TopRoutineOf(mRoutine).Name);
+  ClassName := TRoutineBody.QualifierOf(TSyntaxNodes.OutermostRoutine(mRoutine).Name);
   if ClassName = '' then
   begin
     Exit(cTexts[TEditingPromoteVariableText.NoMethod].Text);
@@ -1121,7 +1104,7 @@ begin
     begin
       Continue;
     end;
-    mTop := TopRoutineOf(mNode);
+    mTop := TSyntaxNodes.OutermostRoutine(mNode);
     Result := UseIssue(mNode, mTop, mSkip);
     if (Result = '') and not mSkip and (TSyntaxNodes.Enclosing(mNode, [TSyntaxKind.RoutineDecl]) <> mTop) then
     begin
