@@ -12808,7 +12808,7 @@
     "VcsCheckChangesChangedLinesOnly": {
       "type": "boolean",
       "default": false,
-      "description": "„Änderungen prüfen“ meldet nur Befunde in geänderten Zeilen statt in den ganzen geänderten Dateien. Kennt die Versionsverwaltung die Zeilen nicht, gilt die ganze Datei; ein Hinweis im Ergebnis sagt das.",
+      "description": "„Änderungen prüfen“ meldet nur Befunde in geänderten Zeilen statt in den ganzen geänderten Dateien. Neue Dateien zählen ganz, fehlende Begleitänderungen (`coChange`) immer.",
       "x-key": "vcs.checkChanges.changedLinesOnly",
       "x-area": "vcs",
       "x-page": "Versionsverwaltung",
