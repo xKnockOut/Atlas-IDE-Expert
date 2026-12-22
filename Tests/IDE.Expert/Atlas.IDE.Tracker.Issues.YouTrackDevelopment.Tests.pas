@@ -99,6 +99,9 @@ type
     /// <summary>Höchstens 20 Pull Requests, neueste zuerst; bei gleicher Zeit nach Adresse.</summary>
     [Test]
     procedure NewestFirstAndLimited;
+    /// <summary>Bei gleicher Zeit hängt die Reihenfolge nicht davon ab, wie der Server sie liefert.</summary>
+    [Test]
+    procedure EqualTimesHaveFixedOrder;
     /// <summary>Adresse der Zustandswechsel: Kategorie, neueste zuerst, Obergrenze.</summary>
     [Test]
     procedure PullChangesUrlNamesCategory;
@@ -493,6 +496,21 @@ begin
   Assert.AreEqual(34, FDevelopment.Pulls[0].Number, 'neuester zuerst');
   Assert.AreEqual(32, FDevelopment.Pulls[1].Number, 'gleiche Zeit nach Adresse');
   Assert.AreEqual(33, FDevelopment.Pulls[2].Number);
+end;
+
+procedure TAtlasYouTrackDevelopmentTests.EqualTimesHaveFixedOrder;
+var
+  mFirst, mSecond: string;
+begin
+  mFirst := Format(cPull, ['1', 'https://github.com/a/b/pull/12', 'T', cTime]);
+  mSecond := Format(cPull, ['2', 'https://github.com/a/b/pull/13', 'T', cTime]);
+  AnswerChanges(200, '[' + mFirst + ',' + mSecond + ']');
+  Assert.IsTrue(Load);
+  Assert.AreEqual(12, FDevelopment.Pulls[0].Number);
+  Setup;
+  AnswerChanges(200, '[' + mSecond + ',' + mFirst + ']');
+  Assert.IsTrue(Load);
+  Assert.AreEqual(12, FDevelopment.Pulls[0].Number, 'umgekehrt geliefert');
 end;
 
 procedure TAtlasYouTrackDevelopmentTests.PullChangesUrlNamesCategory;

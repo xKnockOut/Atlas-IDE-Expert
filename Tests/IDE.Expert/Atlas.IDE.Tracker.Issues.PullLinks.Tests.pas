@@ -35,6 +35,7 @@ type
     [TestCase('Skript', 'javascript:alert(1)')]
     [TestCase('Datei', 'file:///C:/Windows/notepad.exe')]
     [TestCase('Anführungszeichen', 'https://github.com/acme"x')]
+    [TestCase('Anführungszeichen am Ende', 'https://github.com/acme"')]
     [TestCase('Hochkomma', 'https://github.com/acme''x')]
     [TestCase('Spitze Klammer', 'https://github.com/<b>')]
     [TestCase('Gravis', 'https://github.com/acme`x')]
