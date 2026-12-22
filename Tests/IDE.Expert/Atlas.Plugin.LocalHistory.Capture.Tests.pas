@@ -48,9 +48,18 @@ type
     [Test]
     procedure CoarseWriteTimeStaysAfterTheBaseline;
     [Test]
+    procedure ClockSetBackKeepsTheOrder;
+    /// <summary>Nach dem Aufräumen hält kein Stand mehr die Zeit der jüngsten Version fest.</summary>
+    [Test]
+    procedure OldTimeAfterCleanUpIsStillTheNewest;
+    [Test]
+    procedure TouchedFileKeepsItsVersionWithTheNewTime;
+    [Test]
     procedure FormBelongsToItsUnit;
     [Test]
     procedure UntouchedFormIsNoChange;
+    [Test]
+    procedure OldFormOfAnUnchangedUnitAddsNoEntry;
     [Test]
     procedure MissingFileIsIgnored;
   end;
@@ -85,6 +94,11 @@ type
     procedure ExternalChangeShowsAtTheMark;
     [Test]
     procedure ExternalChangeWithOldTimeKeepsOlderMarks;
+    /// <summary>Zweimal in derselben Sekunde geschrieben, auf einem Dateisystem ohne Bruchteile.</summary>
+    [Test]
+    procedure SameTimeButOtherSizeIsAChange;
+    [Test]
+    procedure MarksAtTheSameMomentStayApart;
     [Test]
     procedure MarkTakesNewFiles;
     [Test]
@@ -136,6 +150,7 @@ implementation
 
 uses
   System.TypInfo,
+  Atlas.Tests.LocalHistory,
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.LocalHistory.Filter;
 
@@ -296,6 +311,53 @@ begin
   Assert.AreEqual('Baseline:10(A.pas=eins) Saved:10(A.pas=zwei)', FFolder.Entries);
 end;
 
+procedure TAtlasLocalHistorySavedTests.ClockSetBackKeepsTheOrder;
+begin
+  FFolder.Write('A.pas', 'eins', 10);
+  FFolder.Minute := 10;
+  FFolder.Saved('A.pas');
+  FFolder.Write('A.pas', 'zwei', 5);
+  FFolder.Minute := 5;
+  FFolder.Saved('A.pas');
+  Assert.AreEqual('Saved:10(A.pas=eins) Saved:10(A.pas=zwei)', FFolder.Entries);
+end;
+
+procedure TAtlasLocalHistorySavedTests.OldTimeAfterCleanUpIsStillTheNewest;
+const
+  cThreeDays = 3 * 24 * 60;
+var
+  mRules: TAtlasLocalHistoryRules;
+begin
+  FFolder.Write('A.pas', 'eins', 5);
+  FFolder.Minute := 5;
+  FFolder.Saved('A.pas');
+  mRules := Default(TAtlasLocalHistoryRules);
+  mRules.Days := 1;
+  FFolder.History.UseRules(mRules);
+  FFolder.Minute := cThreeDays;
+  FFolder.History.CleanUp(True);
+  Assert.AreEqual('', FFolder.Entries);
+  FFolder.Write('A.pas', 'alt', 2);
+  FFolder.Saved('A.pas');
+  Assert.AreEqual('Saved:4320(A.pas=alt)', FFolder.Entries);
+  Assert.AreEqual('A.pas=eins', FFolder.At(5));
+end;
+
+procedure TAtlasLocalHistorySavedTests.TouchedFileKeepsItsVersionWithTheNewTime;
+var
+  mFile: TAtlasLocalHistoryFile;
+begin
+  FFolder.Write('A.pas', 'eins', 1);
+  FFolder.Minute := 1;
+  FFolder.Saved('A.pas');
+  FFolder.Write('A.pas', 'eins', 3);
+  FFolder.Minute := 3;
+  FFolder.Saved('A.pas');
+  mFile := FFolder.Another.Index.Files[0];
+  Assert.AreEqual(1, Integer(Length(mFile.Versions)));
+  Assert.IsTrue(mFile.Versions[0].SeenUtc = TLocalHistorySample.At(3), 'erspart das nächste Lesen');
+end;
+
 procedure TAtlasLocalHistorySavedTests.FormBelongsToItsUnit;
 begin
   FFolder.Write('A.pas', 'a1', 1);
@@ -326,6 +388,16 @@ begin
   Assert.AreEqual('A.dfm=f1,A.pas=a2,B.dfm=?,B.pas=?', FFolder.At(12));
 end;
 
+procedure TAtlasLocalHistorySavedTests.OldFormOfAnUnchangedUnitAddsNoEntry;
+begin
+  FFolder.Write('A.pas', 'eins', 12);
+  FFolder.Minute := 12;
+  FFolder.Saved('A.pas');
+  FFolder.Write('A.dfm', 'f1', 1);
+  Assert.AreEqual(0, FFolder.Saved('A.pas').EntryId);
+  Assert.AreEqual('A.dfm=f1,A.pas=eins', FFolder.At(12));
+end;
+
 procedure TAtlasLocalHistorySavedTests.MissingFileIsIgnored;
 var
   mOutcome: TAtlasLocalHistoryOutcome;
@@ -334,6 +406,7 @@ begin
   mOutcome := FFolder.History.RecordSaved(TArray<string>.Create(FFolder.PathOf('A.pas'), '', 'nur ein Name'));
   Assert.AreEqual(0, mOutcome.EntryId);
   Assert.AreEqual('', mOutcome.Error);
+  Assert.AreEqual(0, FFolder.Secure('A.pas').EntryId);
   Assert.AreEqual('', FFolder.Entries);
 end;
 
@@ -486,6 +559,26 @@ begin
   FFolder.Mark(TAtlasLocalHistoryKind.BuildOk);
   Assert.AreEqual('Baseline:5(A.pas=neu) BuildOk:6() BuildOk:8(A.pas=alt) BuildOk:9(A.pas=mittel)',
     FFolder.Entries);
+end;
+
+procedure TAtlasLocalHistoryMarkTests.SameTimeButOtherSizeIsAChange;
+begin
+  FFolder.Write('A.pas', 'eins', 1);
+  FFolder.Minute := 1;
+  FFolder.Saved('A.pas');
+  FFolder.Write('A.pas', 'länger', 1);
+  FFolder.Minute := 5;
+  FFolder.Mark(TAtlasLocalHistoryKind.BuildOk);
+  Assert.AreEqual('Saved:1(A.pas=eins) BuildOk:5(A.pas=länger)', FFolder.Entries);
+end;
+
+procedure TAtlasLocalHistoryMarkTests.MarksAtTheSameMomentStayApart;
+begin
+  FFolder.Write('A.pas', 'eins', 1);
+  FFolder.Minute := 5;
+  FFolder.Mark(TAtlasLocalHistoryKind.BuildOk);
+  FFolder.MarkWithBuffer(TAtlasLocalHistoryKind.BeforeEdit, 'A.pas', 'Puffer');
+  Assert.AreEqual('BuildOk:5() BeforeEdit:5(A.pas=Puffer)', FFolder.Entries);
 end;
 
 procedure TAtlasLocalHistoryMarkTests.MarkTakesNewFiles;
