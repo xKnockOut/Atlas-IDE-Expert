@@ -145,6 +145,11 @@
         <DCCReference Include="Source\CommitSplit\Hosting\Atlas.IDE.VersionControl.CommitSplit.Hosting.Cells.pas"/>
         <DCCReference Include="Source\CommitSplit\Hosting\Atlas.IDE.VersionControl.CommitSplit.Hosting.MessageEdit.pas"/>
         <DCCReference Include="Source\CommitSplit\Hosting\Atlas.IDE.VersionControl.CommitSplit.Hosting.Tree.pas"/>
+        <DCCReference Include="Source\UnitCompare\Hosting\Atlas.IDE.VersionControl.UnitCompare.Hosting.Frame.pas">
+            <Form>Frame</Form>
+        </DCCReference>
+        <DCCReference Include="Source\UnitCompare\Hosting\Atlas.IDE.VersionControl.UnitCompare.Hosting.Arrange.pas"/>
+        <DCCReference Include="Source\UnitCompare\Hosting\Atlas.IDE.VersionControl.UnitCompare.Hosting.Tree.pas"/>
         <DCCReference Include="Source\UnitCompare\Atlas.IDE.VersionControl.UnitCompare.Providers.Stands.pas"/>
         <DCCReference Include="Source\UnitCompare\Hosting\Atlas.IDE.VersionControl.UnitCompare.Hosting.Cells.pas"/>
         <DCCReference Include="Source\UnitCompare\Hosting\Atlas.IDE.VersionControl.UnitCompare.Hosting.Texts.pas"/>

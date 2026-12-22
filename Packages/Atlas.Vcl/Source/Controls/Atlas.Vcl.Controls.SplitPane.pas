@@ -32,6 +32,9 @@ type
     /// Hauptinhalt AMinMain behält, dann kleiner bis AMinSide; reicht es für beide nicht, im Verhältnis der
     /// Mindestgrößen.</summary>
     class function SideSize(AAvailable, AWanted, AMinMain, AMinSide: Integer): Integer; static;
+    /// <summary>Legt den vorhandenen Teiler ASplitter in der Dicke ASize (Pixel) neben ANeighbor, z. B. wenn die
+    /// Teile bei schmalem Fenster untereinander rücken (#2055).</summary>
+    class procedure Attach(ASplitter: TSplitter; ANeighbor: TControl; AAlign: TAlign; ASize: Integer); static;
     /// <summary>Teiler mit Besitzer AOwner in AParent neben ANeighbor; AMinSize und ASize in 96 dpi, 0 = Vorgabe
     /// des TSplitter.</summary>
     class function Place(AOwner: TComponent; AParent: TWinControl; ANeighbor: TControl; AAlign: TAlign;
@@ -87,36 +90,41 @@ begin
   Result := Place(AOwner, AParent, ANeighbor, AAlign, 0, 0);
 end;
 
+class procedure TAtlasSplitPane.Attach(ASplitter: TSplitter; ANeighbor: TControl; AAlign: TAlign; ASize: Integer);
+var
+  mAt: TPoint;
+begin
+  ASplitter.Align := alNone;
+  if AAlign in [alTop, alBottom] then
+  begin
+    ASplitter.Height := ASize;
+  end
+  else
+  begin
+    ASplitter.Width := ASize;
+  end;
+  mAt := Position(AAlign, ANeighbor.BoundsRect, ASize);
+  ASplitter.Left := mAt.X;
+  ASplitter.Top := mAt.Y;
+  ASplitter.Align := AAlign;
+end;
+
 class function TAtlasSplitPane.Place(AOwner: TComponent; AParent: TWinControl; ANeighbor: TControl; AAlign: TAlign;
   AMinSize, ASize: Integer): TSplitter;
 var
   mSize: Integer;
-  mAt: TPoint;
 begin
   Result := TSplitter.Create(AOwner);
-  if ASize > 0 then
-  begin
-    if AAlign in [alTop, alBottom] then
-    begin
-      Result.Height := MulDiv(ASize, AParent.CurrentPPI, 96);
-    end
-    else
-    begin
-      Result.Width := MulDiv(ASize, AParent.CurrentPPI, 96);
-    end;
-  end;
-  if AAlign in [alTop, alBottom] then
+  mSize := MulDiv(ASize, AParent.CurrentPPI, 96);
+  if (ASize = 0) and (AAlign in [alTop, alBottom]) then
   begin
     mSize := Result.Height;
   end
-  else
+  else if ASize = 0 then
   begin
     mSize := Result.Width;
   end;
-  mAt := Position(AAlign, ANeighbor.BoundsRect, mSize);
-  Result.Left := mAt.X;
-  Result.Top := mAt.Y;
-  Result.Align := AAlign;
+  Attach(Result, ANeighbor, AAlign, mSize);
   Result.Parent := AParent;
   if AMinSize > 0 then
   begin

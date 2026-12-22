@@ -176,6 +176,7 @@ contains
   Atlas.Vcl.Controls.SplitPane in '..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.SplitPane.pas',
   Atlas.Vcl.Controls.ToolRow in '..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ToolRow.pas',
   Atlas.Vcl.Controls.StatusLine in '..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.StatusLine.pas',
+  Atlas.Vcl.Controls.DiffList in '..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.DiffList.pas',
   Atlas.Vcl.Controls.EmptyNote in '..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.EmptyNote.pas',
   Atlas.Vcl.Controls.StatusDot in '..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.StatusDot.pas',
   Atlas.Vcl.Controls.WrapLabel in '..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.WrapLabel.pas',

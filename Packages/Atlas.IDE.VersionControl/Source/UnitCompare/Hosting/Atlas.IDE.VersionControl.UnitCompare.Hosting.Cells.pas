@@ -25,6 +25,10 @@ type
     /// <summary>Zeilen des Baums nach Filter.</summary>
     Rows: TArray<TAtlasCompareRow>;
     Totals: TAtlasCompareTotals;
+    /// <summary>Die Stände werden neu gelesen; bis dahin bleibt der alte Vergleich stehen.</summary>
+    Refreshing: Boolean;
+    /// <summary>Kennung des Vergleichs: Bei einer anderen beginnt die Auswahl im Baum von vorn.</summary>
+    function Stamp: string;
     /// <summary>Units als oberste Ebene des Baums.</summary>
     function Tree: Boolean;
     /// <summary>Statt des Baums gilt der Zeilenvergleich der einzigen Unit.</summary>
@@ -220,6 +224,16 @@ end;
 
 { TAtlasUnitCompareView }
 
+function TAtlasUnitCompareView.Stamp: string;
+begin
+  Result := IntToStr(Ord(Query.Source)) + cKeySeparator + Query.Revision + Query.OldLabel;
+  // Beim Branch gilt derselbe Vergleich, egal welche Unit im Editor steht.
+  if Query.Source <> TAtlasCompareSource.BranchPoint then
+  begin
+    Result := Result + cKeySeparator + Query.FileName;
+  end;
+end;
+
 function TAtlasUnitCompareView.Tree: Boolean;
 begin
   // Eine neue oder entfernte Unit hat keine Einträge: Ihre Zeile sagt, was sie ist.
@@ -328,6 +342,10 @@ var
   mParts: TArray<string>;
 begin
   Result := '';
+  if AView.Refreshing then
+  begin
+    Exit(T(TAtlasUnitCompareTextId.Loading));
+  end;
   if (AView.Phase <> TAtlasComparePhase.Shown) or (AView.Reading.Units = nil) then
   begin
     Exit;

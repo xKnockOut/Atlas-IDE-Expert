@@ -222,6 +222,7 @@
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.SplitPane.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.ToolRow.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.StatusLine.pas"/>
+        <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.DiffList.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.EmptyNote.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.StatusDot.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.WrapLabel.pas"/>

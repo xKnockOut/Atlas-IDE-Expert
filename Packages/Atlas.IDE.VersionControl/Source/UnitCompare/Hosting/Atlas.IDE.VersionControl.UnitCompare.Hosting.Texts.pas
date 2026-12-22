@@ -16,7 +16,7 @@ type
     CountRemoved, CountRenamed, CountNewUnitOne, CountNewUnits, CountRemovedUnitOne, CountRemovedUnits,
     CountWaitingOne, CountWaiting, LinesAdded, LinesRemoved, EntryLines, EntryLine, OldBroken, NewBroken, NoServer,
     NoAnswer, EmptySame, EmptySpace, EmptyMovedOne, EmptyMoved, EmptyBranch, Loading, Comparing, NothingYet, NoUnit,
-    NoVcs, NoBranchPoint, ToolMissing, TimedOut, LoginNeeded, ReadFailed, Copy, Keys);
+    NoVcs, NoBranchPoint, ToolMissing, TimedOut, LoginNeeded, ReadFailed, Copy, PrevChange, NextChange, Base, Keys);
 
   /// <summary>Texte in der Sprache der Oberfläche.</summary>
   TAtlasUnitCompareTexts = class
@@ -107,6 +107,9 @@ const
      '%s braucht eine Anmeldung am Server.',
      'Die Stände ließen sich nicht lesen.',
      'Kopieren',
+     'Vorige Änderung',
+     'Nächste Änderung',
+     'Stand',
      'Enter: zur Stelle im Editor · F7/F8: vorige/nächste Änderung · F5: aktualisieren'),
     ('Atlas compare',
      'Last commit (HEAD)',
@@ -178,6 +181,9 @@ const
      '%s needs a login on the server.',
      'The versions could not be read.',
      'Copy',
+     'Previous change',
+     'Next change',
+     'Version',
      'Enter: go to the code · F7/F8: previous/next change · F5: refresh'));
 
 { TAtlasUnitCompareTexts }
