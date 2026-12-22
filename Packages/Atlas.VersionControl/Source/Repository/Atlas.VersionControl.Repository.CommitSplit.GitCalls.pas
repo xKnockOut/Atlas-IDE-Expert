@@ -25,6 +25,8 @@ type
     cSavedIndex = 'atlas-split-index';
     /// <summary>Merkdatei im git-Ordner: "HEAD vor dem Schritt" und "Baum des nächsten Commits".</summary>
     cRunFile = 'atlas-split-running';
+    /// <summary>Neue Merkdatei, bevor sie an die Stelle der alten tritt.</summary>
+    cNewRunFile = 'atlas-split-running-new';
   private
     FCommand: TAtlasVcsCommand;
     FRoot: string;
@@ -66,7 +68,8 @@ type
     /// <summary>Setzt den Index auf die Datei ASource zurück, unter der Sperre von git; fehlt ASource, gab es keinen.
     /// </summary>
     procedure RestoreIndex(const ASource: string);
-    /// <summary>Schreibt die Merkdatei: HEAD steht auf AParent, der nächste Commit bekommt den Baum ATree.</summary>
+    /// <summary>Schreibt die Merkdatei in einem Schritt: HEAD steht auf AParent, der nächste Commit bekommt den Baum
+    /// ATree.</summary>
     procedure Announce(const AParent, ATree: string);
     /// <summary>Entfernt die Merkdatei.</summary>
     procedure Finish;
@@ -390,7 +393,12 @@ end;
 
 procedure TAtlasGitSplitCalls.Announce(const AParent, ATree: string);
 begin
-  TFile.WriteAllBytes(InGitDir(cRunFile), TEncoding.ASCII.GetBytes(AParent + ' ' + ATree));
+  TFile.WriteAllBytes(InGitDir(cNewRunFile), TEncoding.ASCII.GetBytes(AParent + ' ' + ATree));
+  if not ReplaceFile(InGitDir(cNewRunFile), InGitDir(cRunFile)) then
+  begin
+    TFile.Delete(InGitDir(cNewRunFile));
+    raise EAtlasVcsSplitStopped.CreateFor(TAtlasVcsSplitProblem.Busy, cRunFile);
+  end;
 end;
 
 procedure TAtlasGitSplitCalls.Finish;
