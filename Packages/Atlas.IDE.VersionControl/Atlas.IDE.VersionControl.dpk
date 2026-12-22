@@ -102,6 +102,7 @@ contains
   Atlas.IDE.VersionControl.Shell.SettingsConflicts in 'Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsConflicts.pas',
   Atlas.IDE.VersionControl.Shell.SettingsSection in 'Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsSection.pas',
   Atlas.IDE.VersionControl.Shell.CommitMessageServices in 'Source\Shell\Atlas.IDE.VersionControl.Shell.CommitMessageServices.pas',
+  Atlas.IDE.VersionControl.Shell.Commits in 'Source\Shell\Atlas.IDE.VersionControl.Shell.Commits.pas',
   Atlas.IDE.VersionControl.Shell.FeatureServices in 'Source\Shell\Atlas.IDE.VersionControl.Shell.FeatureServices.pas',
   Atlas.IDE.VersionControl.Shell.ConflictServices in 'Source\Shell\Atlas.IDE.VersionControl.Shell.ConflictServices.pas',
   Atlas.IDE.VersionControl.Shell.SettingsHooks in 'Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsHooks.pas',

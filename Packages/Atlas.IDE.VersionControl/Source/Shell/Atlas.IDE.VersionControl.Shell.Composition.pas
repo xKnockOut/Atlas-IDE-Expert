@@ -42,11 +42,10 @@ uses
   Atlas.IDE.VersionControl.Branching.Contract,
   Atlas.IDE.VersionControl.Branching.Hosting.Flow,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
-  Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
   Atlas.Plugin.Setup.Checklist,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
-  Atlas.IDE.VersionControl.Shell.CommitMessageServices,
+  Atlas.IDE.VersionControl.Shell.Commits,
   Atlas.IDE.VersionControl.Shell.ConflictServices,
   Atlas.IDE.VersionControl.Shell.SettingsHooks,
   Atlas.IDE.VersionControl.Shell.Service,
@@ -58,10 +57,6 @@ uses
 const
   /// <summary>Zeitlimit des Serverbefehls nach einem Branch.</summary>
   cServerCommandMs = 30000;
-  /// <summary>Befehl für den Vorschlag der Commit-Nachricht (#2587) und sein Zeitlimit; er liest alle geänderten
-  /// Dateien in beiden Fassungen.</summary>
-  cCommitMessageCommand = 'atlas.server.commitMessage';
-  cCommitMessageMs = 60000;
 
 var
   GScope: IAtlasModuleScope;
@@ -86,17 +81,6 @@ begin
     end;
 end;
 
-/// <summary>Vorschlag der Commit-Nachricht (#2587) nebenläufig beim Server anfragen.</summary>
-function AskCommitMessage: TAtlasCommitMessageAsk;
-begin
-  Result :=
-    function(const AArguments: string; const ADone: TProc<string>): Boolean
-    begin
-      Result := (TAtlasIdeHost.ActiveSession <> nil) and TAtlasIdeHost.RunServerCommandAsync(GScope,
-        TAtlasFeature.CommitMessage, cCommitMessageCommand, AArguments, cCommitMessageMs, ADone);
-    end;
-end;
-
 { Teil der Feature-Tabelle }
 
 procedure StartVcs;
@@ -111,7 +95,8 @@ begin
   TAtlasIdeVcs.Bind(mVcs, TAtlasVcsDialogsAdapter.Create);
   // Branch-Übersicht (#2586): Fenster „Atlas-Branches“, auch das aus dem Desktop der IDE.
   TAtlasIdeBranchOverview.Install(TAtlasVcsFeatureServices.BranchOverview(mVcs));
-  TAtlasIdeCommitMessage.Install(TAtlasCommitMessageParts.Services(mVcs, AskCommitMessage()));
+  // Commit-Nachricht (#2587).
+  TAtlasVcsShellCommits.Start(GScope, mVcs);
   // Änderungsmarken und Zeilenhistorie (#507, #1905): mit den Haken, die der Tracker schon abgelegt hat.
   TAtlasIdeLineChanges.Install(TAtlasVcsFeatureServices.LineChanges(mVcs, TAtlasIdeHost.Messages()));
   TAtlasIdeLineChanges.SetBlameHooks(TAtlasLineChangeMarks.BlameHooks);
@@ -131,7 +116,7 @@ begin
   TAtlasLineChangeMarks.Bind(nil);
   TAtlasIdeGeneratedFiles.Uninstall;
   TAtlasIdeLineChanges.Uninstall;
-  TAtlasIdeCommitMessage.Uninstall;
+  TAtlasVcsShellCommits.Stop;
   TAtlasIdeBranchOverview.Uninstall;
   TAtlasIdeVcs.Unbind;
   TAtlasIdeWorkingCopies.Services := Default(TAtlasVcsWorkingCopiesServices);
@@ -162,7 +147,7 @@ begin
       TAtlasIdeLineChanges.ApplySettings;
       TAtlasIdeGeneratedFiles.ApplySettings;
       TAtlasIdeBranchOverview.ApplySettings;
-      TAtlasIdeCommitMessage.ApplySettings;
+      TAtlasVcsShellCommits.ApplySettings;
       TAtlasIdeConflicts.ApplySettings;
     end;
   Result.FeaturesThemeChanged :=

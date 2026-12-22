@@ -162,6 +162,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsConflicts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsSection.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.CommitMessageServices.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.Commits.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.FeatureServices.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.ConflictServices.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsHooks.pas"/>
