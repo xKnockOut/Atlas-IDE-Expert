@@ -72,6 +72,8 @@ uses
   Atlas.Plugin.Diagnostics.StabilityLayout in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.StabilityLayout.pas',
   Atlas.Plugin.Diagnostics.PluginTimings in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.PluginTimings.pas',
   Atlas.Plugin.Diagnostics.Shutdown in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Shutdown.pas',
+  Atlas.Plugin.Calls.Contract in '..\Packages\Atlas.Plugin\Source\Calls\Atlas.Plugin.Calls.Contract.pas',
+  Atlas.Plugin.Calls.Optional in '..\Packages\Atlas.Plugin\Source\Calls\Atlas.Plugin.Calls.Optional.pas',
   Atlas.Plugin.Diagnostics.Strings in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Strings.pas',
   Atlas.Plugin.Diagnostics.Timing in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Timing.pas',
   Atlas.Plugin.Diagnostics.UnloadSafety in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.UnloadSafety.pas',

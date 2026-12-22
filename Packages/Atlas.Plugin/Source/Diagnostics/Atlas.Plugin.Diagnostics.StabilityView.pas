@@ -239,18 +239,22 @@ class function TAtlasStabilityView.VersionNames(const AEvents: TArray<TStability
 var
   mEvent: TStabilityEvent;
   mNames: TList<string>;
+  mSeen: THashSet<string>;
 begin
   mNames := TList<string>.Create;
+  mSeen := THashSet<string>.Create;
   try
     for mEvent in AEvents do
     begin
-      if (mEvent.AtlasVersion <> '') and (mNames.IndexOf(mEvent.AtlasVersion) < 0) then
+      if (mEvent.AtlasVersion <> '') and mSeen.Add(mEvent.AtlasVersion) then
       begin
-        mNames.Insert(0, mEvent.AtlasVersion);
+        mNames.Add(mEvent.AtlasVersion);
       end;
     end;
+    mNames.Reverse;
     Result := mNames.ToArray;
   finally
+    mSeen.Free;
     mNames.Free;
   end;
 end;

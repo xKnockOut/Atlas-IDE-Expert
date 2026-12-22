@@ -112,6 +112,8 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.StabilityLayout.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.PluginTimings.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Shutdown.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Calls\Atlas.Plugin.Calls.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Calls\Atlas.Plugin.Calls.Optional.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Strings.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Timing.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.UnloadSafety.pas"/>

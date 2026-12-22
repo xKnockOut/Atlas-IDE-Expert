@@ -40,7 +40,7 @@ type
     [Test]
     procedure VanishedHangIsReported;
     [Test]
-    procedure CallbacksOutliveTheTab;
+    procedure FreedTabTakesItsCallbacksAway;
   end;
 
 implementation
@@ -173,13 +173,12 @@ begin
     FFrame.Stability.Panes.Parts.Note.Caption);
 end;
 
-procedure TAtlasStabilityTabTests.CallbacksOutliveTheTab;
+procedure TAtlasStabilityTabTests.FreedTabTakesItsCallbacksAway;
 begin
   FreeAndNil(FTab);
   FFrame.SelectPage(TAtlasDiagnosticPage.Stability);
-  FFrame.Stability.Actions.Clear();
-  FFrame.Stability.Actions.ShowHang(HangEvent);
   Assert.AreEqual(0, FReads);
+  Assert.IsFalse(Assigned(FFrame.Stability.Actions.Clear) or Assigned(FFrame.Stability.Actions.ShowHang));
   Assert.AreEqual(Ord(TAtlasStabilityState.Loading), Ord(FFrame.Stability.Model.State));
 end;
 

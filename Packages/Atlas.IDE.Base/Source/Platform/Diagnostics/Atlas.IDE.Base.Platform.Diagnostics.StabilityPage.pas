@@ -97,21 +97,13 @@ implementation
 
 uses
   Vcl.Controls,
+  Atlas.Plugin.Calls.Optional,
   Atlas.Plugin.Diagnostics.Strings,
   Atlas.Vcl.Controls.Helpers,
   Atlas.Vcl.Forms.Dialog,
   Atlas.IDE.Base.Platform.Diagnostics.KeyGrid,
   Atlas.IDE.Base.Platform.Diagnostics.StabilityFilter,
   Atlas.IDE.Base.Platform.Diagnostics.StabilityRows;
-
-/// <summary>Ruft AAction, wenn zugewiesen.</summary>
-procedure Call(const AAction: TProc);
-begin
-  if Assigned(AAction) then
-  begin
-    AAction();
-  end;
-end;
 
 { TAtlasStabilityPage }
 
@@ -229,7 +221,7 @@ begin
   if FActive then
   begin
     ShowNotice('');
-    Call(FActions.Reload);
+    TAtlasCalls.Call(FActions.Reload);
     mPeriod := FPanes.Parts.Filter.Boxes[TAtlasStabilityChoice.Period];
     if TAtlasControls.CanFocusNow(mPeriod) then
     begin
@@ -287,7 +279,7 @@ begin
   if TAtlasDialog.Confirmed(FConfirm, TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.StabilityClearAsk)) then
   begin
     ShowNotice('');
-    Call(FActions.Clear);
+    TAtlasCalls.Call(FActions.Clear);
   end;
 end;
 

@@ -2,8 +2,8 @@
 /// <remarks>
 /// Teil des Diagnosemodus (TAtlasIdeDiagnosticMode): Liest und leert das Buch über die Zugänge der Shell. Beides läuft
 /// im Thread des Schreibers; die Antwort kommt über TAtlasMainThread zurück und füllt die Seite, falls das Fenster dann
-/// noch besteht. Die Rückrufe der Seite fragen FInstance statt Self einzufangen, weil das Fenster den Diagnosemodus
-/// überleben kann. Ein Doppelklick auf einen Hänger sucht ihn unter den Hängern der laufenden Messung.</remarks>
+/// noch besteht. Weil das Fenster den Diagnosemodus überleben kann, nimmt der Destruktor der Seite ihre Rückrufe.
+/// Ein Doppelklick auf einen Hänger sucht ihn unter den Hängern der laufenden Messung.</remarks>
 unit Atlas.IDE.Base.Core.Diagnostics.StabilityTab;
 
 interface
@@ -37,7 +37,7 @@ type
     /// <summary>Zeigt AContent im Fenster, falls es besteht.</summary>
     procedure Show(const AContent: TAtlasStabilityContent);
     /// <summary>Ruft AAccess mit der Antwort AnswerHandler, wenn zugewiesen.</summary>
-    procedure Request(const AAccess: TProc<TAtlasStabilityAnswer>);
+    class procedure Request(const AAccess: TProc<TAtlasStabilityAnswer>); static;
     /// <summary>Zeigt den Hänger AEvent im Reiter „Hänger“ oder sagt, dass er dort nicht mehr steht.</summary>
     procedure ShowHang(const AEvent: TStabilityEvent);
   public
@@ -89,7 +89,14 @@ begin
 end;
 
 destructor TAtlasStabilityTab.Destroy;
+var
+  mFrame: TAtlasDiagnosticsFrame;
 begin
+  mFrame := FFrame();
+  if mFrame <> nil then
+  begin
+    mFrame.Stability.Actions := Default(TAtlasStabilityActions);
+  end;
   if FInstance = Self then
   begin
     FInstance := nil;
@@ -127,7 +134,7 @@ begin
   end;
 end;
 
-procedure TAtlasStabilityTab.Request(const AAccess: TProc<TAtlasStabilityAnswer>);
+class procedure TAtlasStabilityTab.Request(const AAccess: TProc<TAtlasStabilityAnswer>);
 var
   mAnswer: TAtlasStabilityAnswer;
 begin
@@ -172,18 +179,12 @@ begin
   mActions.Reload :=
     procedure
     begin
-      if FInstance <> nil then
-      begin
-        FInstance.Request(FInstance.FAccess.Read);
-      end;
+      Request(FAccess.Read);
     end;
   mActions.Clear :=
     procedure
     begin
-      if FInstance <> nil then
-      begin
-        FInstance.Request(FInstance.FAccess.Clear);
-      end;
+      Request(FAccess.Clear);
     end;
   mActions.CopyText :=
     function(AText: string): Boolean
@@ -193,10 +194,7 @@ begin
   mActions.ShowHang :=
     procedure(AEvent: TStabilityEvent)
     begin
-      if FInstance <> nil then
-      begin
-        FInstance.ShowHang(AEvent);
-      end;
+      ShowHang(AEvent);
     end;
   AFrame.Stability.Actions := mActions;
   ApplySettings(AFrame);
