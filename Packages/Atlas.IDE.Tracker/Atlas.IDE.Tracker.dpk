@@ -103,6 +103,7 @@ contains
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi in 'Source\Issues\Atlas.IDE.Tracker.Issues.Internals.GitHubApi.pas',
   Atlas.IDE.Tracker.Issues.Internals.GitHubJson in 'Source\Issues\Atlas.IDE.Tracker.Issues.Internals.GitHubJson.pas',
   Atlas.IDE.Tracker.Issues.GitHubParse in 'Source\Issues\Atlas.IDE.Tracker.Issues.GitHubParse.pas',
+  Atlas.IDE.Tracker.Issues.GitHubVersions in 'Source\Issues\Atlas.IDE.Tracker.Issues.GitHubVersions.pas',
   Atlas.IDE.Tracker.Issues.Providers.GitHub in 'Source\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.GitHub.pas',
   Atlas.IDE.Tracker.Issues.GitHubBoards in 'Source\Issues\Atlas.IDE.Tracker.Issues.GitHubBoards.pas',
   Atlas.IDE.Tracker.Issues.Internals.GitHubGraphQl in 'Source\Issues\Atlas.IDE.Tracker.Issues.Internals.GitHubGraphQl.pas',

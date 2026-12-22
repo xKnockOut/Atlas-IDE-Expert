@@ -24,10 +24,19 @@ type
   TAtlasIssueFieldKind = (Text, Number, Date, SingleSelect);
 {$SCOPEDENUMS OFF}
 
+  /// <summary>Offener Meilenstein eines Repositorys.</summary>
   TAtlasGitHubMilestone = record
     Number: Integer;
     Title: string;
-    /// <summary>Meilenstein mit Nummer und Titel.</summary>
+    /// <summary>Fällig (UTC); 0 = ohne.</summary>
+    DueOn: TDateTime;
+    /// <summary>Offene Issues samt Pull Requests.</summary>
+    OpenCount: Integer;
+    /// <summary>Geschlossene Issues samt Pull Requests.</summary>
+    ClosedCount: Integer;
+    /// <summary>Seite im Browser; '' ohne.</summary>
+    Page: string;
+    /// <summary>Meilenstein mit Nummer und Titel, sonst leer.</summary>
     class function Create(ANumber: Integer; const ATitle: string): TAtlasGitHubMilestone; static;
   end;
 
@@ -347,6 +356,7 @@ implementation
 
 class function TAtlasGitHubMilestone.Create(ANumber: Integer; const ATitle: string): TAtlasGitHubMilestone;
 begin
+  Result := Default(TAtlasGitHubMilestone);
   Result.Number := ANumber;
   Result.Title := ATitle;
 end;

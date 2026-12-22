@@ -2828,6 +2828,7 @@ Atlas.Plugin.Projects.Trends.Tests
 Atlas.IDE.Welcome.Page.Unsaved.Tests
 Atlas.IDE.Welcome.Page.Projects.Tests
 Atlas.IDE.Tracker.Issues.Views.Tests
+Atlas.IDE.Tracker.Issues.GitHubVersions.Tests
 Atlas.IDE.Welcome.Page.Hosting.Rules.Tests
 Atlas.IDE.Editor.Completion.Hosting.PopupTexts.Tests
 Atlas.Plugin.Completion.SnippetFormat.Tests

@@ -1948,6 +1948,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Internals.GitHubApi.pas',
   Atlas.IDE.Tracker.Issues.Internals.GitHubJson in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Internals.GitHubJson.pas',
   Atlas.IDE.Tracker.Issues.GitHubParse in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.GitHubParse.pas',
+  Atlas.IDE.Tracker.Issues.GitHubVersions in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.GitHubVersions.pas',
+  Atlas.IDE.Tracker.Issues.GitHubVersions.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.GitHubVersions.Tests.pas',
   Atlas.IDE.Tracker.Issues.Providers.GitHub in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.GitHub.pas',
   Atlas.IDE.Tracker.Issues.GitHubBoards in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.GitHubBoards.pas',
   Atlas.IDE.Tracker.Issues.Internals.GitHubGraphQl in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Internals.GitHubGraphQl.pas',
