@@ -59,6 +59,8 @@ begin
   Assert.IsTrue(TAtlasScenarioFailures.IsLogException('2026-12-08 10:00:00.000 Atlas 2.4.0 · Fehler in Hover: x'));
   Assert.IsTrue(TAtlasScenarioFailures.IsLogException('EAccessViolation at 0x0000'));
   Assert.IsTrue(TAtlasScenarioFailures.IsLogException('Unhandled Exception: boom'));
+  Assert.IsTrue(TAtlasScenarioFailures.IsLogException(
+    '2026-12-22 10:00:00.000 Module atlas.notes not unregistered cleanly: Notes: EInvalidOp: x'));
   Assert.IsFalse(TAtlasScenarioFailures.IsLogException('2026-12-08 10:00:00.000 Server started'));
   Assert.IsFalse(TAtlasScenarioFailures.IsLogException(''));
 end;

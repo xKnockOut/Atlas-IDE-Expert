@@ -39,8 +39,8 @@ type
     class function LogException(const ALine: string; AStepNumber: Integer): TAtlasScenarioFailure; static;
     /// <summary>Die letzten Zeilen des Protokolls seit AMark (höchstens cMaxLogLines).</summary>
     class function LogTail(const AHost: IAtlasScenarioHost; AMark: Int64): TArray<string>; static;
-    /// <summary>Steht in der Protokollzeile eine Ausnahme (Fehlerzeile von Atlas oder eine bekannte
-    /// Ausnahmeklasse)? Eine Störung, die ein Szenario selbst ausgelöst hat (EAtlasInjectedFault), zählt nicht.
+    /// <summary>Steht in der Protokollzeile eine Ausnahme (Fehlerzeile von Atlas, ein nicht sauber abgemeldetes Modul
+    /// oder eine bekannte Ausnahmeklasse)? Eine Störung, die ein Szenario selbst ausgelöst hat (EAtlasInjectedFault), zählt nicht.
     /// </summary>
     class function IsLogException(const ALine: string): Boolean; static;
     /// <summary>Text des Schritts für Ergebnis und Fenster: Befehl oder Taste, bei „warten“ und „halten“ der Prüfpunkt,
@@ -64,8 +64,9 @@ const
   cLogException = 'Exception in atlas.log: %s';
   cAtlasErrorMarker = ' · Fehler in '; // german-ok: so beginnt eine Fehlerzeile im atlas.log (Protokoll ist deutsch)
   cInjectedMarker = 'EAtlasInjectedFault';
-  cLogMarkers: array[0..5] of string = (cAtlasErrorMarker, 'Exception:', 'EAccessViolation', 'EInvalidPointer',
-    'EOutOfMemory', 'EStackOverflow');
+  cUnregisterMarker = ' not unregistered cleanly: '; // Fehler beim Stoppen eines Moduls (TAtlasModuleHost)
+  cLogMarkers: array[0..6] of string = (cAtlasErrorMarker, cUnregisterMarker, 'Exception:', 'EAccessViolation',
+    'EInvalidPointer', 'EOutOfMemory', 'EStackOverflow');
 
 { TAtlasScenarioFailures }
 
