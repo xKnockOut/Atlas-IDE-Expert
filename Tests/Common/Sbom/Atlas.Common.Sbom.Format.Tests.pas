@@ -794,6 +794,7 @@ end;
 
 procedure TSbomReportTests.JsonHasCountsAndComponents;
 var
+  mReport: TSbomVulnerabilityReport;
   mFixture: TSbomFixture;
   mDocument: TJSONObject;
   mSbom: TSbomDocument;
@@ -801,7 +802,8 @@ begin
   mFixture := TSbomFixture.Create;
   try
     mSbom := TSbom.Build(mFixture.Inputs);
-    mDocument := ParseObject(TSbom.Json(mSbom, TSbomFormat.CycloneDx, 'Kasse.cdx.json', True));
+    mReport := Default(TSbomVulnerabilityReport);
+    mDocument := ParseObject(TSbom.Json(mSbom, TSbomFormat.CycloneDx, 'Kasse.cdx.json', True, mReport));
     try
       Assert.AreEqual(1, mDocument.GetValue<Integer>('format'));
       Assert.AreEqual('CycloneDX 1.6', mDocument.GetValue<string>('sbomFormat'));
@@ -815,12 +817,15 @@ begin
       Assert.AreEqual(Integer(Length(mSbom.Components)), TJSONArray(Member(mDocument, 'items')).Count);
       Assert.IsNotNull(ComponentNamed(TJSONArray(Member(mDocument, 'items')), 'Jedi'));
       Assert.AreEqual('Missing.Thing', TJSONArray(Member(mDocument, 'unresolvedUnits')).Items[0].Value);
+      Assert.IsNull(mDocument.GetValue('vulnerabilities'), 'ohne Abgleich kein Objekt');
     finally
       mDocument.Free;
     end;
-    mDocument := ParseObject(TSbom.Json(mSbom, TSbomFormat.CycloneDx, 'Kasse.cdx.json', False));
+    mReport.Done := True;
+    mDocument := ParseObject(TSbom.Json(mSbom, TSbomFormat.CycloneDx, 'Kasse.cdx.json', False, mReport));
     try
       Assert.IsFalse(mDocument.GetValue<Boolean>('written'));
+      Assert.IsNotNull(mDocument.GetValue('vulnerabilities'), 'nach dem Abgleich mit dem Ergebnis');
     finally
       mDocument.Free;
     end;

@@ -42,7 +42,7 @@ uses
   Core.Workspace,
   Lsp.Contract,
   Lsp.RuntimeFiles,
-  Shell.Composition.Sbom;
+  Shell.Composition.Platform;
 
 {$SCOPEDENUMS ON}
 
@@ -102,7 +102,7 @@ end;
 class function TShellRuntimeFiles.Host: TCoreRuntimeFilesHost;
 begin
   Result := Default(TCoreRuntimeFilesHost);
-  Result.Sbom := TShellSbom.Host;
+  Result.Sbom := TShellPlatformAdapters.SbomHost;
   Result.Search := SearchFunc();
 end;
 

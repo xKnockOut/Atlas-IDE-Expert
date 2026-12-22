@@ -1,10 +1,13 @@
-﻿/// <summary>Bibliotheken eines Projekts für die Regeln zu Stückliste und Lizenzen.</summary>
+﻿/// <summary>Bibliotheken eines Projekts für die Regeln zu Stückliste, Lizenzen und Schwachstellen.</summary>
 /// <remarks>
 /// Host-Rolle Core: die Bibliotheken eines Projekts für die Regeln sbom-component-incomplete (#3614) und
 /// license-not-allowed/license-review (#3615). Sie bildet die Stückliste wie --sbom (TCoreSbom.Run ohne zu schreiben);
 /// Incomplete nimmt daraus die Bibliotheken, deren Version oder Lizenz weder erkannt noch in sbom.components
-/// eingetragen ist, Used alle, je mit der Stufe, die sbom.licenses ihrer Lizenz gibt. Die Regeln selbst kennen weder
-/// Dateien noch Git: Der Arbeitsbereich reicht den Dienst über TCheckServices.Libraries an sie weiter.</remarks>
+/// eingetragen ist, Used alle, je mit der Stufe, die sbom.licenses ihrer Lizenz gibt. Vulnerable gleicht sie für
+/// component-known-vulnerability (#3616) mit OSV.dev ab, wenn sbom.vulnerabilities das erlaubt. Bleibt dabei eine
+/// Komponente ohne Antwort, warnt das Protokoll (bei --check stderr): Ein Befund wäre es nicht, denn ein Ausfall soll
+/// keinen Lauf scheitern lassen, schweigen darf der Abgleich aber auch nicht. Die Regeln selbst kennen weder Dateien
+/// noch Git: Der Arbeitsbereich reicht den Dienst über TCheckServices.Libraries an sie weiter.</remarks>
 unit Core.Sbom.Libraries;
 
 interface
@@ -13,20 +16,30 @@ uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Checks.Contract,
+  Atlas.Common.Logging.Contract,
+  Atlas.Common.Sbom.Contract,
   Core.Sbom;
 
 type
+  /// <summary>Bibliotheken eines Projekts nach seiner Stückliste.</summary>
   TCoreSbomLibraries = class(TInterfacedObject, ICheckLibraries)
   private
     FSettings: TServerSettings;
     FHost: TCoreSbomHost;
+    FLogger: ILogger;
+    /// <summary>Stückliste des Projekts mit Hauptquelltext AMainSource, ohne zu schreiben; False, wenn sie sich nicht
+    /// bilden lässt.</summary>
+    function TryBuild(const AMainSource: string; out ADocument: TSbomDocument): Boolean;
   public
-    /// <summary>Bibliotheken mit den Einstellungen ASettings über den Zugang AHost.</summary>
-    constructor Create(const ASettings: TServerSettings; const AHost: TCoreSbomHost);
+    /// <summary>Bibliotheken mit den Einstellungen ASettings über den Zugang AHost; ALogger bekommt Komponenten ohne
+    /// Antwort von OSV.dev (nil = niemand).</summary>
+    constructor Create(const ASettings: TServerSettings; const AHost: TCoreSbomHost; const ALogger: ILogger = nil);
     /// <inheritdoc/>
     function Incomplete(const AMainSource: string): TArray<TCheckLibrary>;
     /// <inheritdoc/>
     function Used(const AMainSource: string): TArray<TCheckLibrary>;
+    /// <inheritdoc/>
+    function Vulnerable(const AMainSource: string): TArray<TSbomComponentCheck>;
     /// <inheritdoc/>
     function Fingerprint: string;
   end;
@@ -35,15 +48,32 @@ implementation
 
 uses
   Atlas.Common.Licenses.Policy,
-  Atlas.Common.Sbom.Contract;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Sbom.Vulnerabilities,
+  Core.Sbom.Vulnerabilities;
+
+{$SCOPEDENUMS ON}
+
+type
+  /// <summary>Texte der Unit in beiden Sprachen.</summary>
+  TCoreSbomLibrariesText = (Unanswered);
+
+{$SCOPEDENUMS OFF}
+
+const
+  cTexts: array[TCoreSbomLibrariesText] of TAtlasText = (
+    (De: '%s: %d Komponente(n) nicht mit OSV.dev abgeglichen: %s';
+     En: '%s: %d component(s) not compared with OSV.dev: %s'));
 
 { TCoreSbomLibraries }
 
-constructor TCoreSbomLibraries.Create(const ASettings: TServerSettings; const AHost: TCoreSbomHost);
+constructor TCoreSbomLibraries.Create(const ASettings: TServerSettings; const AHost: TCoreSbomHost;
+  const ALogger: ILogger);
 begin
   inherited Create;
   FSettings := ASettings;
   FHost := AHost;
+  FLogger := ALogger;
 end;
 
 /// <summary>Die Bibliothek der Stückliste als Eintrag für die Regeln, mit der Stufe nach sbom.licenses.</summary>
@@ -59,22 +89,34 @@ begin
   Result.Verdict := TLicensePolicy.Decide(AComponent.LicenseId, ADeny, AReview);
 end;
 
-function TCoreSbomLibraries.Used(const AMainSource: string): TArray<TCheckLibrary>;
+function TCoreSbomLibraries.TryBuild(const AMainSource: string; out ADocument: TSbomDocument): Boolean;
 var
   mRequest: TCoreSbomRequest;
   mEntries: TArray<TCoreSbomEntry>;
   mError: string;
-  mComponent: TSbomComponent;
 begin
-  Result := nil;
+  ADocument := Default(TSbomDocument);
   mRequest := Default(TCoreSbomRequest);
   mRequest.Target := AMainSource;
   mRequest.DryRun := True;
-  if not TCoreSbom.Run(mRequest, FSettings, FHost, mEntries, mError) or (Length(mEntries) = 0) then
+  Result := TCoreSbom.Run(mRequest, FSettings, FHost, mEntries, mError) and (Length(mEntries) > 0);
+  if Result then
+  begin
+    ADocument := mEntries[0].Document;
+  end;
+end;
+
+function TCoreSbomLibraries.Used(const AMainSource: string): TArray<TCheckLibrary>;
+var
+  mDocument: TSbomDocument;
+  mComponent: TSbomComponent;
+begin
+  Result := nil;
+  if not TryBuild(AMainSource, mDocument) then
   begin
     Exit;
   end;
-  for mComponent in mEntries[0].Document.Components do
+  for mComponent in mDocument.Components do
   begin
     if mComponent.Kind = TSbomComponentKind.Library_ then
     begin
@@ -97,6 +139,27 @@ begin
   end;
 end;
 
+function TCoreSbomLibraries.Vulnerable(const AMainSource: string): TArray<TSbomComponentCheck>;
+var
+  mDocument: TSbomDocument;
+  mReport: TSbomVulnerabilityReport;
+begin
+  Result := nil;
+  if (FSettings.SbomVulnerabilities = TSbomVulnerabilitySource.Off) or not TryBuild(AMainSource, mDocument) then
+  begin
+    Exit;
+  end;
+  mReport := TCoreSbomVulnerabilities.Check(mDocument, FSettings, FHost,
+    TCoreSbomVulnerabilities.cCheckTimeoutSeconds);
+  // Ohne Netzzugriff (MCP, Editor) fehlt eine Antwort mit Absicht.
+  if (FHost.Http <> nil) and (FLogger <> nil) and (mReport.Unanswered > 0) then
+  begin
+    FLogger.Warning(cTexts[TCoreSbomLibrariesText.Unanswered].Fmt([ExtractFileName(AMainSource), mReport.Unanswered,
+      mReport.FirstError]));
+  end;
+  Result := TSbomVulnerabilities.Findings(mReport);
+end;
+
 function TCoreSbomLibraries.Fingerprint: string;
 var
   mComponent: TSbomComponentSetting;
@@ -109,5 +172,8 @@ begin
   end;
   Result := Result + string.Join(',', FSettings.SbomLicenseDeny) + #10 + string.Join(',', FSettings.SbomLicenseReview);
 end;
+
+initialization
+  TAtlasTextTables.Add('Core.Sbom.Libraries', cTexts);
 
 end.

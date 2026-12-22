@@ -82,10 +82,11 @@ type
 
 const
   /// <summary>Projektweite Regeln mit einem Zugriff aus cBodyReads, die keine fremden Rümpfe lesen.</summary>
-  cNoBodies: array[0..66] of TNoBodyReason = (
+  cNoBodies: array[0..67] of TNoBodyReason = (
     (Id: 'license-not-allowed'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
     (Id: 'license-review'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
     (Id: 'sbom-component-incomplete'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
+    (Id: 'component-known-vulnerability'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
     (Id: 'project-files-out-of-sync'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
     (Id: 'search-path-invalid'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),
     (Id: 'release-build-events'; Reason: 'Projektdateien (.dproj, .dpr, .dpk, atlas.json)'),

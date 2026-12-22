@@ -21,6 +21,9 @@
 /// ganz, ebenso eine Datei mit Unterdrückungen (lsp-ignore, /ignore): Ob eine Unterdrückung etwas bewirkt, hängt auch
 /// von den projektweiten Regeln ab (unused-suppression).
 /// Die Baseline steht nicht im Schlüssel, weil der Cache die Befunde vor der Baseline hält.
+/// Nie im Cache (Covers): die Programme (.dpr), solange sbom.vulnerabilities an ist. Was component-known-vulnerability
+/// (#3616) dort meldet, hängt von OSV.dev und vom Datum ab und nicht vom Quelltext; ein Lauf ohne Netz hielte sonst
+/// „keine Schwachstellen“ fest, bis sich das Projekt ändert. Die Antworten merkt der Zwischenspeicher des Abgleichs.
 /// An nur ohne --no-findings-cache, mit check.cache und mit Index (der Cache liegt neben dem Index-Cache).
 /// Schreiben nur, wenn dieser Prozess die Sperre des Index-Caches hält; die anderen lesen nur.
 /// --verify-findings-cache: eine gleichmäßig verteilte Stichprobe der Dateien prüft trotz Treffer neu; jede
@@ -82,6 +85,8 @@ type
     FReachOf: TRuleReachOf;
     FFileName: string;
     FWrites: Boolean;
+    /// <summary>True, wenn der Lauf Komponenten mit OSV.dev abgleicht (sbom.vulnerabilities).</summary>
+    FComparesComponents: Boolean;
     FVerifyStep: Integer;
     FVerifyLeft: Integer;
     FDeviations: TList<string>;
@@ -104,6 +109,9 @@ type
     /// </summary>
     class function Open(const AOptions: TCommandLineOptions; AGroup: TCoreWorkspaceGroup;
       const ARun: TLinterFindingsCacheRun): TLinterFindingsCache; static;
+    /// <summary>True, wenn der Cache Befunde der Datei AFileName halten darf; False für ein Programm, dessen Befunde
+    /// auch vom Netz abhängen.</summary>
+    function Covers(const AFileName: string): Boolean;
     /// <summary>Was der Cache zur Datei AFileName (relativ APath) mit dem Inhalt AText weiß. Threadsicher.</summary>
     function Lookup(const APath, AFileName, AText: string): TLinterFindingsLookup;
     /// <summary>True, wenn AFresh (Befunde der beim Treffer ALookup neu gerechneten Regeln) denen im Cache gleicht.
@@ -157,6 +165,8 @@ const
 
   /// <summary>Endungen der Projektdateien unter dem Ziel, deren Stand im Laufschlüssel steht.</summary>
   cProjectExtensions: array[0..4] of string = ('.dpr', '.dpk', '.dproj', '.groupproj', '.optset');
+  /// <summary>Endung der Programme, an denen component-known-vulnerability meldet.</summary>
+  cProgramExtension = '.dpr';
   /// <summary>Dateinamen unter dem Ziel, deren Stand im Laufschlüssel steht.</summary>
   cStampedNames: array[0..1] of string = ('atlas.json', '.editorconfig');
   /// <summary>Endungen der Quelldateien unter dem Ziel, deren Stand im Stand des Projekts steht.</summary>
@@ -352,6 +362,12 @@ begin
   Result := TLinterFindingsCache.Create(mRunKey, TFindingsCache.FileBeside(mIndexFile), mState, mKeys,
     AGroup.Main.Cache.Writes, ARun.ReachOf);
   Result.SetSample(AOptions.VerifyFindingsCache, ARun.FileCount);
+  Result.FComparesComponents := ARun.Settings.SbomVulnerabilities <> TSbomVulnerabilitySource.Off;
+end;
+
+function TLinterFindingsCache.Covers(const AFileName: string): Boolean;
+begin
+  Result := not FComparesComponents or not SameText(ExtractFileExt(AFileName), cProgramExtension);
 end;
 
 function TLinterFindingsCache.StateOf(const AFileName, AText: string): TFindingsCacheState;

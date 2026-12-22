@@ -322,6 +322,7 @@ contains
   Atlas.Common.Sbom.KnownLibraries in 'Source\Sbom\Atlas.Common.Sbom.KnownLibraries.pas',
   Atlas.Common.Sbom.Osv in 'Source\Sbom\Atlas.Common.Sbom.Osv.pas',
   Atlas.Common.Sbom.Vulnerabilities in 'Source\Sbom\Atlas.Common.Sbom.Vulnerabilities.pas',
+  Atlas.Common.Sbom.VulnerabilityCache in 'Source\Sbom\Atlas.Common.Sbom.VulnerabilityCache.pas',
   Atlas.Common.Sbom.Usage in 'Source\Sbom\Atlas.Common.Sbom.Usage.pas',
   Atlas.Common.Sbom.Root in 'Source\Sbom\Atlas.Common.Sbom.Root.pas',
   Atlas.Common.Mutation.Contract in 'Source\Mutation\Atlas.Common.Mutation.Contract.pas',

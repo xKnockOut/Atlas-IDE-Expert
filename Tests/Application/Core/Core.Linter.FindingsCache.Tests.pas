@@ -79,6 +79,10 @@ type
     procedure ProjectRulesRunAfterAnyChange;
     [Test]
     procedure UnitWithSuppressionIsCheckedWhole;
+    /// <summary>Mit sbom.vulnerabilities (#3616) hängt der Befund am Programm vom Netz ab: Lauf.dpr kommt nie aus dem
+    /// Cache, die Units weiter schon.</summary>
+    [Test]
+    procedure ProgramIsCheckedAgainWhileComparingComponents;
     [Test]
     procedure BodyChangeKeepsDeclarationRules;
     [Test]
@@ -491,6 +495,15 @@ begin
   TFile.WriteAllText(Path('Sauber/Basis.pas'), StringReplace(cBasis, 'Writeln(1)', 'Writeln(2)', []));
   Run([]);
   Assert.AreEqual('Gut,Mitte', UnitsWith(cFake), 'Fremd mit Unterdrückung ganz neu geprüft');
+end;
+
+procedure TLinterFindingsCacheTests.ProgramIsCheckedAgainWhileComparingComponents;
+begin
+  TFile.WriteAllText(Path('Sauber/atlas.json'), '{"sbom": {"vulnerabilities": "osv"}}');
+  CheckAndTamper;
+  Run([]);
+  Assert.AreEqual('Gut', UnitsWith(cFake), 'Units kommen weiter aus dem Cache');
+  Assert.DoesNotContain(OutputText, 'Lauf.dpr(1,1): error fake-rule');
 end;
 
 end.

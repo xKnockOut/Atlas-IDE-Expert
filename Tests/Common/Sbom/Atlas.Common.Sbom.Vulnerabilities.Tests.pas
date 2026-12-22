@@ -2,36 +2,23 @@
 
 // Tests des Abgleichs einer Stückliste mit OSV.dev (#3616, Atlas.Common.Sbom.Vulnerabilities): Der Netzzugriff ist
 // gespielt (TRecordingHttp); er merkt sich, was hinausgeht. Geprüft wird, dass nur Paketkennung und Version das Haus
-// verlassen, dass ohne Netz eine klare Meldung statt eines Abbruchs kommt, und der Bericht für die Kommandozeile.
+// verlassen, dass ohne Netz eine klare Meldung statt eines Abbruchs kommt, dass gemerkte Antworten die Anfrage ersparen
+// und ohne Netz mit ihrem Alter gelten, und der Bericht für die Kommandozeile.
 
 interface
 
 uses
-  System.Generics.Collections,
   DUnitX.TestFramework,
-  Atlas.Common.Sbom.Contract;
+  Atlas.Common.Sbom.Contract,
+  Atlas.Tests.FakeOsv;
 
 type
-  /// <summary>Gespielter Netzzugriff: Antwort nach einem Stück des Rumpfs (Tag, page_token; die zuletzt gesagte
-  /// passende gilt), merkt sich Adressen und Rümpfe.</summary>
-  TRecordingHttp = class(TInterfacedObject, ISbomHttp)
-  public
-    Answers: TList<TPair<string, string>>;
-    Urls: TList<string>;
-    Bodies: TList<string>;
-    /// <summary>Grund, mit dem jeder Aufruf scheitert; '' = antworten.</summary>
-    Failure: string;
-    constructor Create;
-    destructor Destroy; override;
-    procedure Say(const APart, AAnswer: string);
-    function Post(const AUrl, ABody: string; out AResponse, AError: string): Boolean;
-  end;
-
   [TestFixture]
   TSbomVulnerabilitiesTests = class
   private
     FHttp: TRecordingHttp;
     FHold: ISbomHttp;
+    FOptions: TSbomCheckOptions;
     function Check(const AComponents: TArray<TSbomComponent>): TSbomVulnerabilityReport;
   public
     [Setup]
@@ -59,6 +46,54 @@ type
     /// <summary>Ohne Komponente mit Paketkennung: keine Anfrage, nur die Zählzeile.</summary>
     [Test]
     procedure NothingToCheckSaysSo;
+    /// <summary>Eine gemerkte Antwort erspart die Anfrage, solange sie jünger als cacheHours ist; eine neue wird
+    /// gemerkt.</summary>
+    [Test]
+    procedure FreshAnswerSavesTheQuery;
+    /// <summary>Eine zu alte Antwort wird neu geholt.</summary>
+    [Test]
+    procedure OldAnswerIsReplaced;
+    /// <summary>Kommt keine neue Antwort, gilt die alte mit dem Hinweis auf ihr Alter.</summary>
+    [Test]
+    procedure OldAnswerServesWithoutNetwork;
+    /// <summary>Ein Zeitpunkt in der Zukunft (Uhr verstellt) zählt als alt.</summary>
+    [Test]
+    procedure AnswerFromTheFutureIsNotTrusted;
+    /// <summary>Zwei Dateien desselben Pakets (libeay32, ssleay32): eine Anfrage, dieselbe Antwort.</summary>
+    [Test]
+    procedure SamePackageIsAskedOnce;
+    /// <summary>DLLs aus sbom.knownLibraries werden abgefragt.</summary>
+    [Test]
+    procedure OwnLibrariesAreChecked;
+    /// <summary>Nach LimitMs beginnt keine Anfrage mehr; was bis dahin kam, gilt.</summary>
+    [Test]
+    procedure TimeLimitStopsAsking;
+    /// <summary>Jede Anfrage bekommt nur den Rest von LimitMs; ohne Grenze höchstens 20 Sekunden.</summary>
+    [Test]
+    procedure RequestsShareTheTimeLimit;
+    /// <summary>Lehnt OSV.dev eine Anfrage ab, betrifft das nur ihre Komponente; die nächste wird gefragt.</summary>
+    [Test]
+    procedure RejectedRequestFailsOnlyItsComponent;
+    /// <summary>Hören die Seiten nicht auf, gilt die Komponente als nicht geprüft statt als halb geprüft.</summary>
+    [Test]
+    procedure EndlessPagesAreNoAnswer;
+    /// <summary>„Geprüft“ zählt nur Komponenten mit Antwort; die übrigen stehen in einer eigenen Zeile.</summary>
+    [Test]
+    procedure CountsOnlyAnswersAsChecked;
+    /// <summary>Treffer, die diese Fassung nicht aufführen, nennt der Bericht mit ihrer Zahl, auch aus dem
+    /// Zwischenspeicher.</summary>
+    [Test]
+    procedure UnlistedHitsAreMentioned;
+    /// <summary>Findings: dasselbe Paket am selben Ort einmal mit allen Dateinamen; an zwei Orten zweimal; ohne
+    /// Befund gar nicht.</summary>
+    [Test]
+    procedure FindingsJoinFilesOfOnePackage;
+    /// <summary>Place: der Ordner der Bibliothek bzw. die Datei der Unit, die die Laufzeitdatei lädt.</summary>
+    [Test]
+    procedure PlaceIsFolderOrLoadingUnit;
+    /// <summary>Das Objekt vulnerabilities in JSON: Stand, Treffer und Lebensende je Komponente.</summary>
+    [Test]
+    procedure WritesJson;
   end;
 
 implementation
@@ -68,57 +103,15 @@ uses
   System.DateUtils,
   System.JSON,
   Atlas.Text.Json,
+  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Sbom.JsonWriter,
   Atlas.Common.Sbom.Vulnerabilities;
 
 const
   cOpenSslTag = 'OpenSSL_1_0_2u';
   cSqliteTag = 'version-3.45.1';
-  cHit = '{"vulns":[{"id":"CVE-2023-0286","summary":"X.400 address type confusion",' +
-    '"database_specific":{"severity":"HIGH"},"affected":[{"versions":["OpenSSL_1_0_2u"]}]}]}';
-
-constructor TRecordingHttp.Create;
-begin
-  inherited Create;
-  Answers := TList<TPair<string, string>>.Create;
-  Urls := TList<string>.Create;
-  Bodies := TList<string>.Create;
-end;
-
-destructor TRecordingHttp.Destroy;
-begin
-  Bodies.Free;
-  Urls.Free;
-  Answers.Free;
-  inherited;
-end;
-
-procedure TRecordingHttp.Say(const APart, AAnswer: string);
-begin
-  Answers.Add(TPair<string, string>.Create(APart, AAnswer));
-end;
-
-function TRecordingHttp.Post(const AUrl, ABody: string; out AResponse, AError: string): Boolean;
-var
-  mPair: TPair<string, string>;
-begin
-  Urls.Add(AUrl);
-  Bodies.Add(ABody);
-  AResponse := '';
-  AError := Failure;
-  if Failure <> '' then
-  begin
-    Exit(False);
-  end;
-  AResponse := '{}';
-  for mPair in Answers do
-  begin
-    if ABody.Contains(mPair.Key) then
-    begin
-      AResponse := mPair.Value;
-    end;
-  end;
-  Result := True;
-end;
+  cHit = TFakeOsv.cOpenSslHit;
+  cCacheHours = 24;
 
 function RuntimeLibrary(const AName, AVersion: string): TSbomComponent;
 begin
@@ -151,10 +144,15 @@ procedure TSbomVulnerabilitiesTests.Setup;
 begin
   FHttp := TRecordingHttp.Create;
   FHold := FHttp;
+  FOptions := Default(TSbomCheckOptions);
+  FOptions.Http := FHold;
+  FOptions.CacheHours := cCacheHours;
+  FOptions.Now := EncodeDate(2026, 12, 15);
 end;
 
 procedure TSbomVulnerabilitiesTests.TearDown;
 begin
+  FOptions := Default(TSbomCheckOptions);
   FHttp := nil;
   FHold := nil;
 end;
@@ -166,7 +164,7 @@ begin
   mDocument := Default(TSbomDocument);
   mDocument.Root.Name := 'Kasse';
   mDocument.Components := AComponents;
-  Result := TSbomVulnerabilities.Check(mDocument, FHold, EncodeDate(2026, 12, 15));
+  Result := TSbomVulnerabilities.Check(mDocument, FOptions);
 end;
 
 procedure TSbomVulnerabilitiesTests.OnlyPackageAndVersionLeave;
@@ -215,7 +213,7 @@ begin
     'libeay32.dll 1.0.2.21 (OpenSSL 1.0.2u)' + sLineBreak +
     '  CVE-2023-0286  hoch  X.400 address type confusion' + sLineBreak +
     '  OpenSSL 1.0.2 seit 2020-01-01 ohne öffentliche Updates' + sLineBreak +
-    'sqlite3.dll 3.45.1.0 (SQLite 3.45.1): keine bekannten Lücken' + sLineBreak +
+    'sqlite3.dll 3.45.1.0 (SQLite 3.45.1): OSV.dev kennt keine Schwachstellen zu version-3.45.1' + sLineBreak +
     'Geprüft: 2 von 4 Komponenten (2 ohne Paketkennung)', mText);
 end;
 
@@ -265,6 +263,244 @@ begin
   mReport := Check([Library_('Zeos'), RuntimeLibrary('midas.dll', '29.0')]);
   Assert.AreEqual(0, FHttp.Bodies.Count);
   Assert.AreEqual('Geprüft: 0 von 2 Komponenten (2 ohne Paketkennung)', TSbomVulnerabilities.Text(mReport));
+end;
+
+procedure TSbomVulnerabilitiesTests.FreshAnswerSavesTheQuery;
+var
+  mReport: TSbomVulnerabilityReport;
+begin
+  FOptions.Cache := TMemoryVulnerabilityCache.Create;
+  FHttp.Say(cOpenSslTag, cHit);
+  Check(Kasse);
+  Assert.AreEqual(2, FHttp.Bodies.Count);
+  FOptions.Now := IncHour(FOptions.Now, cCacheHours - 1);
+  mReport := Check(Kasse);
+  Assert.AreEqual(2, FHttp.Bodies.Count, 'innerhalb der Frist keine Anfrage');
+  Assert.AreEqual('CVE-2023-0286', mReport.Checks[0].Vulnerabilities[0].Id);
+  Assert.IsFalse(mReport.Checks[0].Stale);
+  Assert.AreEqual(EncodeDate(2026, 12, 15), mReport.Checks[0].CheckedAt, 'Zeitpunkt der Antwort, nicht jetzt');
+end;
+
+procedure TSbomVulnerabilitiesTests.OldAnswerIsReplaced;
+var
+  mReport: TSbomVulnerabilityReport;
+begin
+  FOptions.Cache := TMemoryVulnerabilityCache.Create;
+  Check(Kasse);
+  FHttp.Say(cOpenSslTag, cHit);
+  FOptions.Now := IncHour(FOptions.Now, cCacheHours);
+  mReport := Check(Kasse);
+  Assert.AreEqual(4, FHttp.Bodies.Count);
+  Assert.AreEqual(1, Integer(Length(mReport.Checks[0].Vulnerabilities)));
+  Assert.AreEqual(FOptions.Now, mReport.Checks[0].CheckedAt);
+end;
+
+procedure TSbomVulnerabilitiesTests.OldAnswerServesWithoutNetwork;
+var
+  mReport: TSbomVulnerabilityReport;
+  mText: string;
+begin
+  FOptions.Cache := TMemoryVulnerabilityCache.Create;
+  FHttp.Say(cOpenSslTag, cHit);
+  Check([RuntimeLibrary('libeay32.dll', '1.0.2.21')]);
+  FHttp.Failure := 'kein Netz';
+  FOptions.Now := IncDay(FOptions.Now, 3);
+  mReport := Check(Kasse);
+  Assert.IsTrue(mReport.Checks[0].Stale);
+  Assert.AreEqual(Ord(TSbomCheckState.Checked), Ord(mReport.Checks[0].State));
+  Assert.AreEqual(Ord(TSbomCheckState.Failed), Ord(mReport.Checks[1].State), 'nichts gemerkt: nicht geprüft');
+  mText := TSbomVulnerabilities.Text(mReport);
+  Assert.Contains(mText, 'CVE-2023-0286');
+  Assert.Contains(mText, '  Antwort vom 2026-12-15, keine neue: OSV.dev nicht erreichbar: kein Netz');
+  FOptions.Http := nil;
+  Assert.IsTrue(Check(Kasse).Checks[0].Stale, 'auch ganz ohne Netzzugriff');
+end;
+
+procedure TSbomVulnerabilitiesTests.AnswerFromTheFutureIsNotTrusted;
+begin
+  FOptions.Cache := TMemoryVulnerabilityCache.Create;
+  Check(Kasse);
+  FOptions.Now := IncHour(FOptions.Now, -1);
+  Check(Kasse);
+  Assert.AreEqual(4, FHttp.Bodies.Count);
+end;
+
+procedure TSbomVulnerabilitiesTests.SamePackageIsAskedOnce;
+var
+  mReport: TSbomVulnerabilityReport;
+begin
+  FHttp.Say(cOpenSslTag, cHit);
+  mReport := Check([RuntimeLibrary('libeay32.dll', '1.0.2.21'), RuntimeLibrary('ssleay32.dll', '1.0.2.21')]);
+  Assert.AreEqual(1, FHttp.Bodies.Count);
+  Assert.AreEqual('ssleay32.dll', mReport.Checks[1].Component);
+  Assert.AreEqual(Ord(TSbomCheckState.Checked), Ord(mReport.Checks[1].State));
+  Assert.AreEqual(1, Integer(Length(mReport.Checks[1].Vulnerabilities)));
+end;
+
+procedure TSbomVulnerabilitiesTests.OwnLibrariesAreChecked;
+var
+  mSetting: TSbomKnownLibrarySetting;
+  mReport: TSbomVulnerabilityReport;
+begin
+  mSetting := Default(TSbomKnownLibrarySetting);
+  mSetting.FileMask := 'zlib*.dll';
+  mSetting.Product := 'zlib';
+  mSetting.Repository := 'https://github.com/madler/zlib';
+  mSetting.Tag := 'v{version}';
+  FOptions.KnownLibraries := [mSetting];
+  mReport := Check([RuntimeLibrary('zlib1.dll', '1.3.1.0')]);
+  Assert.AreEqual('zlib', mReport.Checks[0].Package.Product);
+  Assert.AreEqual('1.3.1', mReport.Checks[0].Package.Version);
+  Assert.Contains(FHttp.Bodies[0], 'https://github.com/madler/zlib');
+  Assert.Contains(FHttp.Bodies[0], 'v1.3.1');
+end;
+
+procedure TSbomVulnerabilitiesTests.TimeLimitStopsAsking;
+var
+  mReport: TSbomVulnerabilityReport;
+begin
+  FHttp.DelayMs := 20;
+  FOptions.LimitMs := 10;
+  mReport := Check(Kasse);
+  Assert.AreEqual(1, Integer(FHttp.Bodies.Count), 'die zweite Anfrage beginnt nicht mehr');
+  Assert.AreEqual(Ord(TSbomCheckState.Checked), Ord(mReport.Checks[0].State));
+  Assert.AreEqual(Ord(TSbomCheckState.Failed), Ord(mReport.Checks[1].State));
+  Assert.AreEqual('Zeitlimit für OSV.dev erreicht', mReport.FirstError);
+end;
+
+procedure TSbomVulnerabilitiesTests.RequestsShareTheTimeLimit;
+begin
+  Check(Kasse);
+  Assert.AreEqual(20000, FHttp.Timeouts[0], 'ohne Grenze');
+  FHttp.Timeouts.Clear;
+  FHttp.DelayMs := 20;
+  FOptions.LimitMs := 5000;
+  Check(Kasse);
+  Assert.IsTrue(FHttp.Timeouts[0] <= FOptions.LimitMs);
+  Assert.IsTrue(FHttp.Timeouts[1] <= FHttp.Timeouts[0] - FHttp.DelayMs, 'nur noch der Rest');
+end;
+
+procedure TSbomVulnerabilitiesTests.RejectedRequestFailsOnlyItsComponent;
+var
+  mReport: TSbomVulnerabilityReport;
+begin
+  FHttp.Failure := 'curl: (22) The requested URL returned error: 400';
+  FHttp.FailureOutcome := TSbomHttpOutcome.Rejected;
+  mReport := Check(Kasse);
+  Assert.AreEqual(2, Integer(FHttp.Bodies.Count));
+  Assert.AreEqual('OSV.dev lehnt die Anfrage ab: ' + FHttp.Failure, mReport.Checks[0].Error);
+end;
+
+procedure TSbomVulnerabilitiesTests.EndlessPagesAreNoAnswer;
+var
+  mReport: TSbomVulnerabilityReport;
+begin
+  FOptions.Cache := TMemoryVulnerabilityCache.Create;
+  FHttp.Say(cOpenSslTag, '{"vulns":[],"next_page_token":"weiter"}');
+  mReport := Check([RuntimeLibrary('libeay32.dll', '1.0.2.21')]);
+  Assert.AreEqual(Ord(TSbomCheckState.Failed), Ord(mReport.Checks[0].State));
+  Assert.AreEqual('Antwort von OSV.dev hat mehr als 10 Seiten', mReport.FirstError);
+  Assert.AreEqual(10, Integer(FHttp.Bodies.Count));
+end;
+
+procedure TSbomVulnerabilitiesTests.CountsOnlyAnswersAsChecked;
+var
+  mReport: TSbomVulnerabilityReport;
+begin
+  FHttp.Say(cSqliteTag, '<html>502</html>');
+  mReport := Check(Kasse);
+  Assert.AreEqual(1, mReport.Unanswered);
+  Assert.EndsWith('Geprüft: 1 von 4 Komponenten (2 ohne Paketkennung)' + sLineBreak +
+    'Ohne Antwort von OSV.dev: 1', TSbomVulnerabilities.Text(mReport));
+end;
+
+procedure TSbomVulnerabilitiesTests.UnlistedHitsAreMentioned;
+const
+  cLine = '  Treffer zum selben Repository, die diese Fassung nicht aufführen: 1 (zählen nicht)';
+var
+  mSqlite: TArray<TSbomComponent>;
+begin
+  FOptions.Cache := TMemoryVulnerabilityCache.Create;
+  mSqlite := [RuntimeLibrary('sqlite3.dll', '3.45.1.0')];
+  FHttp.Say(cSqliteTag, '{"vulns":[{"id":"CVE-2025-6965","affected":[{"versions":["version-3.44.0"]}]}]}');
+  Assert.Contains(TSbomVulnerabilities.Text(Check(mSqlite)), 'keine Schwachstellen zu version-3.45.1' + sLineBreak +
+    cLine);
+  Assert.Contains(TSbomVulnerabilities.Text(Check(mSqlite)), cLine);
+  Assert.AreEqual(1, Integer(FHttp.Bodies.Count), 'die zweite Antwort ist gemerkt');
+end;
+
+procedure TSbomVulnerabilitiesTests.FindingsJoinFilesOfOnePackage;
+var
+  mFindings: TArray<TSbomComponentCheck>;
+  mComponents: TArray<TSbomComponent>;
+begin
+  FHttp.Say(cOpenSslTag, cHit);
+  mComponents := [RuntimeLibrary('libeay32.dll', '1.0.2.21'), RuntimeLibrary('ssleay32.dll', '1.0.2.21'),
+    RuntimeLibrary('ssleay32.dll', '1.0.2.21'), RuntimeLibrary('sqlite3.dll', '3.45.1.0')];
+  mComponents[2].Folder := 'C:\Anderswo';
+  mFindings := TSbomVulnerabilities.Findings(Check(mComponents));
+  Assert.AreEqual(2, Integer(Length(mFindings)));
+  Assert.AreEqual('libeay32.dll, ssleay32.dll', mFindings[0].Component);
+  Assert.StartsWith('libeay32.dll, ssleay32.dll 1.0.2.21 (OpenSSL 1.0.2u): OSV.dev kennt eine Schwachstelle',
+    TSbomVulnerabilities.FindingText(mFindings[0]));
+  Assert.AreEqual('C:\Anderswo', mFindings[1].Place);
+end;
+
+procedure TSbomVulnerabilitiesTests.PlaceIsFolderOrLoadingUnit;
+var
+  mDocument: TSbomDocument;
+  mUnit: TSbomUnit;
+  mReport: TSbomVulnerabilityReport;
+begin
+  mUnit := Default(TSbomUnit);
+  mUnit.Name := 'Datenbank';
+  mUnit.FileName := 'C:\Projekte\Kasse\Datenbank.pas';
+  mDocument := Default(TSbomDocument);
+  mDocument.Units := [mUnit];
+  mDocument.Components := [Library_('Zeos'), RuntimeLibrary('sqlite3.dll', '3.45.1.0'),
+    RuntimeLibrary('libpq.dll', '16.2')];
+  mDocument.Components[0].Purl := 'pkg:generic/zeos@7.3';
+  mDocument.Components[1].LoadedBy := 'datenbank';
+  mReport := TSbomVulnerabilities.Check(mDocument, FOptions);
+  Assert.AreEqual('C:\Komponenten\Zeos', mReport.Checks[0].Place);
+  Assert.AreEqual(mUnit.FileName, mReport.Checks[1].Place);
+  Assert.AreEqual('datenbank', mReport.Checks[1].LoadedBy);
+  Assert.AreEqual('', mReport.Checks[2].Place);
+end;
+
+procedure TSbomVulnerabilitiesTests.WritesJson;
+var
+  mWriter: TSbomJsonWriter;
+  mRoot, mReport: TJSONObject;
+  mItems, mVulns: TArray<TJSONObject>;
+begin
+  FHttp.Say(cOpenSslTag, cHit);
+  mWriter := TSbomJsonWriter.Create;
+  try
+    mWriter.OpenObject;
+    TSbomVulnerabilities.Write(mWriter, Check(Kasse));
+    mWriter.CloseObject;
+    mRoot := TJsonRead.ParseObject(mWriter.Json);
+  finally
+    mWriter.Free;
+  end;
+  try
+    mReport := TJsonRead.Obj(mRoot, 'vulnerabilities');
+    Assert.AreEqual('osv', TJsonRead.Text(mReport, 'source'));
+    Assert.AreEqual(2, TJsonRead.Int(mReport, 'checked'));
+    Assert.AreEqual(0, TJsonRead.Int(mReport, 'unanswered'));
+    Assert.AreEqual(4, TJsonRead.Int(mReport, 'components'));
+    mItems := TJsonRead.Objects(mReport, 'items');
+    Assert.AreEqual('libeay32.dll', TJsonRead.Text(mItems[0], 'component'));
+    Assert.AreEqual('checked', TJsonRead.Text(mItems[0], 'state'));
+    Assert.AreEqual('2026-12-15T00:00:00.000Z', TJsonRead.Text(mItems[0], 'checkedAt'));
+    Assert.AreEqual('2020-01-01', TJsonRead.Text(TJsonRead.Obj(mItems[0], 'endOfLife'), 'since'));
+    mVulns := TJsonRead.Objects(mItems[0], 'vulnerabilities');
+    Assert.AreEqual('high', TJsonRead.Text(mVulns[0], 'severity'));
+    Assert.IsNull(TJsonRead.Obj(mItems[1], 'endOfLife'), 'ohne Lebensende kein Objekt');
+  finally
+    mRoot.Free;
+  end;
 end;
 
 end.
