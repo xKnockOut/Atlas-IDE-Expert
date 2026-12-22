@@ -67,6 +67,7 @@
         <DCCReference Include="Text\Atlas.Text.Anonymize.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Uris.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.PortablePaths.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.BuildEvents.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.AppData.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Diff.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Fuzzy.Tests.pas"/>
@@ -208,6 +209,10 @@
         <DCCReference Include="Common\Index\Atlas.Common.Index.TypeMembers.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Files.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.LibraryUnits.Tests.pas"/>
+        <DCCReference Include="Common\Index\Atlas.Common.Index.LibraryNameScan.Tests.pas"/>
+        <DCCReference Include="Common\Index\Atlas.Common.Index.LibraryNameCache.Tests.pas"/>
+        <DCCReference Include="Common\Index\Atlas.Common.Index.LibraryNames.Tests.pas"/>
+        <DCCReference Include="Common\Index\Atlas.Common.Index.LibraryNameStore.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.CacheHousekeeping.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Processes.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Processes.TestSupport.pas"/>
@@ -3861,6 +3866,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.ReleaseSource.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.ReleaseBuildEvents.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.ReleaseBuildEvents.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.BuildPipeline\Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseVersion.pas"/>

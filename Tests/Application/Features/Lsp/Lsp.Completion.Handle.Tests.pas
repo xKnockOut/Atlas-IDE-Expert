@@ -114,6 +114,10 @@ type
     /// </summary>
     [Test]
     procedure UsesOffersUnitFilesOfDocument;
+    /// <summary>#4020: Im Rumpf kommen Namen aus Hooks.LibraryNamesFor zum Dokument dazu, mit uses-Eintrag.
+    /// </summary>
+    [Test]
+    procedure BodyOffersLibraryNamesOfDocument;
   end;
 
 implementation
@@ -1315,6 +1319,35 @@ begin
   mAnswer := Complete('unit Haupt;'#10'interface'#10'uses System.Net.Ht|'#10'implementation'#10'end.');
   try
     Assert.IsTrue(Labels(mAnswer).Contains('System.Net.HttpClient'), mAnswer.ToJSON);
+    Assert.AreEqual(TDocumentUris.FromPath(cHauptFile), mAskedUri);
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TLspCompletionHandleTests.BodyOffersLibraryNamesOfDocument;
+var
+  mAnswer: TJSONObject;
+  mAskedUri: string;
+begin
+  mAskedUri := '';
+  FCompletion.Hooks.LibraryNamesFor :=
+    function(const AUri: string): TLibraryNames
+    begin
+      mAskedUri := AUri;
+      SetLength(Result.Units, 1);
+      Result.Units[0].UnitName := 'System.NetEncoding';
+      Result.Units[0].FileName := 'C:\Lib\System.NetEncoding.pas';
+      SetLength(Result.Units[0].Names, 1);
+      Result.Units[0].Names[0].Name := 'TNetEncoding';
+      Result.Units[0].Names[0].Kind := TIndexSymbolKind.ClassType;
+      SetLength(Result.Entries, 1);
+      Result.Entries[0].Mask := not UInt64(0);
+    end;
+  mAnswer := Complete('unit Haupt;'#10'interface'#10'implementation'#10'procedure P;'#10'begin'#10'  TNetEn|'#10 +
+    'end;'#10'end.');
+  try
+    Assert.IsTrue(Labels(mAnswer).Contains('TNetEncoding'), mAnswer.ToJSON);
     Assert.AreEqual(TDocumentUris.FromPath(cHauptFile), mAskedUri);
   finally
     mAnswer.Free;

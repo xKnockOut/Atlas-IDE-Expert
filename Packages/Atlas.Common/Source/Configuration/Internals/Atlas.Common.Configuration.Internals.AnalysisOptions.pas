@@ -114,6 +114,7 @@ begin
   AReader.ReadObject(ANode, 'index', [TFlagOption.Create('projectGroup', ASettings.IndexProjectGroup),
     TFlagOption.Create('searchPaths', ASettings.IndexSearchPaths),
     TFlagOption.Create('libraryPaths', ASettings.IndexLibraryPaths),
+    TFlagOption.Create('libraryNames', ASettings.IndexLibraryNames),
     TFlagOption.Create('usages', ASettings.IndexUsages),
     TFlagOption.Create('coverage', ASettings.IndexCoverage),
     TFlagOption.Create('removeOrphans', ASettings.IndexRemoveOrphans)], cIndexMembers, ASettings);
@@ -124,6 +125,7 @@ begin
   ATarget.IndexProjectGroup := ASource.IndexProjectGroup;
   ATarget.IndexSearchPaths := ASource.IndexSearchPaths;
   ATarget.IndexLibraryPaths := ASource.IndexLibraryPaths;
+  ATarget.IndexLibraryNames := ASource.IndexLibraryNames;
   ATarget.IndexUsages := ASource.IndexUsages;
   ATarget.IndexCoverage := ASource.IndexCoverage;
   ATarget.IndexExclude := ASource.IndexExclude;

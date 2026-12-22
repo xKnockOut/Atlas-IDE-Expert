@@ -109,6 +109,7 @@
         <DCCReference Include="..\Atlas.Text\Source\Anonymize\Atlas.Text.Anonymize.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Uris\Atlas.Text.Uris.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\PortablePaths\Atlas.Text.PortablePaths.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\BuildEvents\Atlas.Text.BuildEvents.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Columns\Atlas.Text.Columns.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\AppData\Atlas.Text.AppData.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Diff\Atlas.Text.Diff.pas"/>
