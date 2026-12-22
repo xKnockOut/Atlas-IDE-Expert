@@ -56,7 +56,8 @@
 ///                Branch: for-each-ref --format=… refs/heads/&lt;Name&gt; refs/remotes/&lt;Name&gt;
 ///                refs/remotes/origin/&lt;Name&gt; (der erste vorhandene gilt);
 ///                Abzweigpunkt: for-each-ref (origin vor lokal), dann merge-base HEAD &lt;Commit&gt;
-///   ContentAt    show &lt;Commit&gt;:&lt;Pfad&gt;
+///   ContentAt    show &lt;Commit&gt;:&lt;Pfad&gt;, bei einem Fehler dazu
+///                ls-tree --name-only &lt;Commit&gt; -- &lt;Pfad&gt; (leer: Datei fehlt)
 /// Staging (IAtlasVcsStaging, #898), ohne Netz:
 ///   StagedContent show :&lt;Pfad&gt;
 ///   StagePatch    apply --cached --whitespace=nowarn &lt;Temp-Datei&gt;
@@ -123,6 +124,8 @@ type
     function OneLine(const AArguments: TArray<string>; out ALine: string): TAtlasVcsOutcome;
     /// <summary>Commit des Branchs AName: lokal, sonst Remote-Branch.</summary>
     function BranchCommit(const AName: string; out ACommit: string): TAtlasVcsOutcome;
+    /// <summary>Gibt es den Commit ARevision, aber AFileName darin nicht?</summary>
+    function FileMissing(const AFileName, ARevision: string): Boolean;
     /// <summary>Gemeinsamer Vorgänger von HEAD und dem Hauptbranch AMainBranch ('' = main, sonst master).</summary>
     function BranchPoint(const AMainBranch: string; out ACommit: string): TAtlasVcsOutcome;
   public
@@ -133,8 +136,8 @@ type
     function ResolveBase(const ABase: TAtlasVcsBase; const AMainBranch: string;
       out AStand: TAtlasVcsBaseStand): TAtlasVcsOutcome;
     /// <inheritdoc/>
-    function ContentAt(const AFileName: string; const AStand: TAtlasVcsBaseStand;
-      out AContent: TBytes): TAtlasVcsOutcome;
+    function ContentAt(const AFileName: string; const AStand: TAtlasVcsBaseStand; out AContent: TBytes;
+      out AFound: Boolean): TAtlasVcsOutcome;
     { IAtlasVcsStaging }
     /// <inheritdoc/>
     function StagedContent(const AFileName: string; out AContent: TBytes): TAtlasVcsOutcome;
@@ -1315,10 +1318,29 @@ begin
   end;
 end;
 
-function TAtlasGitComparisonPart.ContentAt(const AFileName: string; const AStand: TAtlasVcsBaseStand;
-  out AContent: TBytes): TAtlasVcsOutcome;
+function TAtlasGitComparisonPart.FileMissing(const AFileName, ARevision: string): Boolean;
+var
+  mRelative: string;
+  mOutput: TBytes;
 begin
-  Result := ShowFile(FCommand, FRoot, AFileName, RevisionOrHead(AStand.Revision), AContent);
+  // git übersetzt seine Meldungen: Statt sie zu lesen, zeigt der Baum des Commits, was fehlt.
+  Result := VcsRelativePath(FRoot, AFileName, mRelative) and not ARevision.StartsWith('-') and
+    (RunGit(FCommand, ['ls-tree', '--name-only', ARevision, '--', mRelative], mOutput) = TAtlasVcsOutcome.Ok) and
+    (Length(mOutput) = 0);
+end;
+
+function TAtlasGitComparisonPart.ContentAt(const AFileName: string; const AStand: TAtlasVcsBaseStand;
+  out AContent: TBytes; out AFound: Boolean): TAtlasVcsOutcome;
+var
+  mRevision: string;
+begin
+  mRevision := RevisionOrHead(AStand.Revision);
+  Result := ShowFile(FCommand, FRoot, AFileName, mRevision, AContent);
+  AFound := Result = TAtlasVcsOutcome.Ok;
+  if (Result = TAtlasVcsOutcome.Failed) and FileMissing(AFileName, mRevision) then
+  begin
+    Result := TAtlasVcsOutcome.Ok;
+  end;
 end;
 
 function TAtlasGitComparisonPart.StagedContent(const AFileName: string; out AContent: TBytes): TAtlasVcsOutcome;

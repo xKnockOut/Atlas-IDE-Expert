@@ -19,8 +19,9 @@ type
   private
     FChoices: TAtlasBaseChoices;
     FGroup: string;
-    FStored: string;
-    /// <summary>Anbieter mit der Ablage FStored und der Gruppe FGroup.</summary>
+    /// <summary>Ablage der Wahl im Testordner; entsteht erst beim Schreiben.</summary>
+    FFileName: string;
+    /// <summary>Anbieter mit der Ablage FFileName und der Gruppe FGroup.</summary>
     function NewProvider: IAtlasLineComparison;
   public
     [Setup]
@@ -41,6 +42,10 @@ type
     procedure ProviderStoresTheChoice;
     [Test]
     procedure ProviderWithoutProjectKeepsTheChoiceForTheSession;
+    [Test]
+    procedure SecondIdeKeepsTheChoiceOfTheFirst;
+    [Test]
+    procedure BrokenFileIsReplaced;
   end;
 
   [TestFixture]
@@ -66,7 +71,10 @@ type
     [Test]
     procedure FileMissingInBaseIsNew;
     [Test]
-    procedure SilentServerFallsBackToTheWorkingCopy;
+    [TestCase('TimedOut', 'TimedOut')]
+    [TestCase('Refused', 'Failed')]
+    [TestCase('LoginNeeded', 'LoginNeeded')]
+    procedure SilentServerFallsBackToTheWorkingCopy(const AOutcome: string);
     [Test]
     procedure UnversionedFileHasNoStand;
     [Test]
@@ -77,8 +85,9 @@ implementation
 
 uses
   System.SysUtils,
+  System.IOUtils,
+  System.TypInfo,
   Atlas.VersionControl.Repository.Null,
-  Atlas.Plugin.Files.DataFile,
   Atlas.IDE.VersionControl.LineChanges.Providers.Comparison;
 
 const
@@ -94,13 +103,14 @@ type
     FHeadOutcome: TAtlasVcsOutcome;
     FResolved: TAtlasVcsOutcome;
     FContent: TAtlasVcsOutcome;
+    FMissing: Boolean;
     FMainBranch: string;
   public
     function FileAt(const AFileName, ARevision: string; out AContent: TBytes): TAtlasVcsOutcome;
     function ResolveBase(const ABase: TAtlasVcsBase; const AMainBranch: string;
       out AStand: TAtlasVcsBaseStand): TAtlasVcsOutcome;
-    function ContentAt(const AFileName: string; const AStand: TAtlasVcsBaseStand;
-      out AContent: TBytes): TAtlasVcsOutcome;
+    function ContentAt(const AFileName: string; const AStand: TAtlasVcsBaseStand; out AContent: TBytes;
+      out AFound: Boolean): TAtlasVcsOutcome;
   end;
 
   /// <summary>Versionsverwaltung ohne wählbare Basis.</summary>
@@ -135,11 +145,12 @@ begin
   Result := FResolved;
 end;
 
-function TFixedVcs.ContentAt(const AFileName: string; const AStand: TAtlasVcsBaseStand;
-  out AContent: TBytes): TAtlasVcsOutcome;
+function TFixedVcs.ContentAt(const AFileName: string; const AStand: TAtlasVcsBaseStand; out AContent: TBytes;
+  out AFound: Boolean): TAtlasVcsOutcome;
 begin
   AContent := nil;
-  if FContent = TAtlasVcsOutcome.Ok then
+  AFound := (FContent = TAtlasVcsOutcome.Ok) and not FMissing;
+  if AFound then
   begin
     AContent := TEncoding.UTF8.GetBytes('Stand ' + AStand.Revision);
   end;
@@ -193,14 +204,16 @@ procedure TAtlasBaseChoicesTests.SetUp;
 begin
   FChoices := TAtlasBaseChoices.Create;
   FGroup := cGroup;
-  FStored := '';
+  FFileName := TPath.Combine(TPath.GetTempPath, 'AtlasCompareBase-' + TGUID.NewGuid.ToString.Substring(1, 8) + '.json');
 end;
 
 procedure TAtlasBaseChoicesTests.TearDown;
 begin
   FreeAndNil(FChoices);
   FGroup := '';
-  FStored := '';
+  DeleteFile(FFileName);
+  DeleteFile(FFileName + '.defekt');
+  FFileName := '';
 end;
 
 function TAtlasBaseChoicesTests.NewProvider: IAtlasLineComparison;
@@ -223,19 +236,7 @@ begin
     begin
       Result := cMain;
     end;
-  mSources.Load :=
-    procedure(AParse: TAtlasDataParse)
-    begin
-      if FStored <> '' then
-      begin
-        AParse(FStored);
-      end;
-    end;
-  mSources.Save :=
-    procedure(AText: string)
-    begin
-      FStored := AText;
-    end;
+  mSources.FileName := FFileName;
   Result := TAtlasLineComparisonProvider.Create(mSources);
 end;
 
@@ -300,7 +301,31 @@ begin
   mProvider := NewProvider;
   mProvider.Choose(TAtlasVcsBase.FromText('branchPoint'));
   Assert.AreEqual('branchPoint', mProvider.Current.ToText);
-  Assert.AreEqual('', FStored, 'ohne Projekt nicht auf die Platte');
+  Assert.IsFalse(FileExists(FFileName), 'ohne Projekt nicht auf die Platte');
+end;
+
+procedure TAtlasBaseChoicesTests.SecondIdeKeepsTheChoiceOfTheFirst;
+var
+  mFirst: IAtlasLineComparison;
+  mSecond: IAtlasLineComparison;
+begin
+  mFirst := NewProvider;
+  mSecond := NewProvider;
+  Assert.AreEqual('upstream', mFirst.Current.ToText);
+  Assert.AreEqual('upstream', mSecond.Current.ToText, 'beide haben die leere Ablage gelesen');
+  mFirst.Choose(TAtlasVcsBase.FromText('branchPoint'));
+  FGroup := cOther;
+  mSecond.Choose(TAtlasVcsBase.FromText('branch:develop'));
+  Assert.AreEqual('branch:develop', NewProvider.Current.ToText);
+  FGroup := cGroup;
+  Assert.AreEqual('branchPoint', NewProvider.Current.ToText, 'nicht überschrieben');
+end;
+
+procedure TAtlasBaseChoicesTests.BrokenFileIsReplaced;
+begin
+  TFile.WriteAllText(FFileName, '{"halb', TEncoding.UTF8);
+  NewProvider.Choose(TAtlasVcsBase.FromText('branchPoint'));
+  Assert.AreEqual('branchPoint', NewProvider.Current.ToText);
 end;
 
 { TAtlasLineStandsTests }
@@ -367,17 +392,17 @@ procedure TAtlasLineStandsTests.FileMissingInBaseIsNew;
 var
   mStand: TAtlasLineStand;
 begin
-  TFixedVcs(FVcs).FContent := TAtlasVcsOutcome.Failed;
+  TFixedVcs(FVcs).FMissing := True;
   mStand := Read('branchPoint');
   CheckText('', mStand);
   Assert.IsFalse(mStand.Fallback);
 end;
 
-procedure TAtlasLineStandsTests.SilentServerFallsBackToTheWorkingCopy;
+procedure TAtlasLineStandsTests.SilentServerFallsBackToTheWorkingCopy(const AOutcome: string);
 var
   mStand: TAtlasLineStand;
 begin
-  TFixedVcs(FVcs).FContent := TAtlasVcsOutcome.TimedOut;
+  TFixedVcs(FVcs).FContent := TAtlasVcsOutcome(GetEnumValue(TypeInfo(TAtlasVcsOutcome), AOutcome));
   mStand := Read('upstream');
   CheckText('letzter Stand', mStand);
   Assert.IsTrue(mStand.Fallback);

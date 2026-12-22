@@ -30,6 +30,7 @@ type
     FParts: TArray<string>;
     FAnswers: TArray<TBytes>;
     FExitCodes: TArray<Integer>;
+    FErrors: TArray<string>;
     procedure Add(const APart: string; const ABytes: TBytes; AExitCode: Integer);
   public
     /// <summary>Ausgabe AText (UTF-8) für Befehlszeilen, die APart enthalten.</summary>
@@ -38,6 +39,8 @@ type
     procedure Answer(const APart: string; const ABytes: TBytes); overload;
     /// <summary>Exit-Code 1 für Befehlszeilen, die APart enthalten.</summary>
     procedure Fail(const APart: string);
+    /// <summary>Wie Fail mit der Fehlermeldung AError.</summary>
+    procedure FailWith(const APart, AError: string);
     /// <inheritdoc/>
     function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
       ATimeoutMs: Cardinal): TAtlasVcsRunResult;
@@ -259,6 +262,7 @@ begin
   SetLength(FAnswers, Length(FAnswers) + 1);
   FAnswers[High(FAnswers)] := ABytes;
   FExitCodes := FExitCodes + [AExitCode];
+  FErrors := FErrors + TArray<string>.Create('');
 end;
 
 procedure TVcsPartRunner.Answer(const APart, AText: string);
@@ -269,6 +273,12 @@ end;
 procedure TVcsPartRunner.Answer(const APart: string; const ABytes: TBytes);
 begin
   Add(APart, ABytes, 0);
+end;
+
+procedure TVcsPartRunner.FailWith(const APart, AError: string);
+begin
+  Fail(APart);
+  FErrors[High(FErrors)] := AError;
 end;
 
 procedure TVcsPartRunner.Fail(const APart: string);
@@ -296,6 +306,7 @@ begin
     if Pos(FParts[mIndex], mLine) > 0 then
     begin
       Result := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Ok, FExitCodes[mIndex], FAnswers[mIndex]);
+      Result.ErrorText := FErrors[mIndex];
       Break;
     end;
   end;

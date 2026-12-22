@@ -47,11 +47,21 @@ type
     procedure ResultAfterResetExpires;
     [Test]
     procedure LoadsOnlyWhenWantedAndIdle;
+    /// <summary>Ein Fetch oder ein Commit auf dem Server ändert die Marke der Arbeitskopie nicht.</summary>
+    [Test]
+    procedure MovingBaseAges;
+    [Test]
+    [TestCase('WorkingCopy', 'workingCopy')]
+    [TestCase('Revision', 'revision:42')]
+    procedure FixedBaseDoesNotAge(const ABase: string);
+    [Test]
+    procedure UnchangedStandIsNotReportedAgain;
   end;
 
 implementation
 
 uses
+  System.Classes,
   Atlas.VersionControl.Repository.Contract.Comparison,
   Atlas.VersionControl.Repository.Null;
 
@@ -233,6 +243,47 @@ begin
   Load;
   FHead.Want;
   Assert.IsTrue(FHead.Due, 'nicht gestartet: beim nächsten Takt erneut');
+end;
+
+procedure TAtlasLineHeadTests.MovingBaseAges;
+var
+  mNow: UInt64;
+begin
+  mNow := TThread.GetTickCount64;
+  Assert.IsFalse(FHead.Aged(TAtlasVcsKind.Git, mNow + TAtlasLineHead.cSvnRereadMs * 2), 'noch nie gelesen');
+  Load;
+  Finish;
+  Assert.IsFalse(FHead.Aged(TAtlasVcsKind.Git, mNow));
+  Assert.IsTrue(FHead.Aged(TAtlasVcsKind.Git, mNow + TAtlasLineHead.cGitRereadMs * 2));
+  Assert.IsFalse(FHead.Aged(TAtlasVcsKind.Svn, mNow + TAtlasLineHead.cGitRereadMs * 2), 'SVN fragt den Server');
+  Assert.IsTrue(FHead.Aged(TAtlasVcsKind.Svn, mNow + TAtlasLineHead.cSvnRereadMs * 2));
+  FHead.Reset;
+  Assert.IsFalse(FHead.Aged(TAtlasVcsKind.Svn, mNow + TAtlasLineHead.cSvnRereadMs * 2));
+end;
+
+procedure TAtlasLineHeadTests.FixedBaseDoesNotAge(const ABase: string);
+begin
+  FBase := ABase;
+  Load;
+  Finish;
+  Assert.IsFalse(FHead.Aged(TAtlasVcsKind.Git, TThread.GetTickCount64 + TAtlasLineHead.cSvnRereadMs * 2));
+end;
+
+procedure TAtlasLineHeadTests.UnchangedStandIsNotReportedAgain;
+begin
+  Load;
+  Finish;
+  Load;
+  Finish;
+  Assert.AreEqual(1, FLoaded, 'sonst flackern die Marken bei jedem Nachlesen');
+  FStand.Content := TEncoding.UTF8.GetBytes('eins'#10'drei');
+  Load;
+  Finish;
+  Assert.AreEqual(2, FLoaded);
+  FStand.Content := nil;
+  Load;
+  Finish;
+  Assert.AreEqual(3, FLoaded, 'in der Basis gelöscht');
 end;
 
 initialization

@@ -113,6 +113,7 @@ function ReadVersion(const AVcs: IAtlasVersionControl; const AFormFile: string;
 var
   mComparison: IAtlasVcsComparison;
   mStand: TAtlasVcsBaseStand;
+  mFound: Boolean;
 begin
   Result := Default(TAtlasFormVersion);
   Result.Outcome := TAtlasVcsOutcome.NoWorkingCopy;
@@ -121,7 +122,12 @@ begin
     Result.Outcome := mComparison.ResolveBase(ABase, '', mStand);
     if Result.Outcome = TAtlasVcsOutcome.Ok then
     begin
-      Result.Outcome := mComparison.ContentAt(AFormFile, mStand, Result.Content);
+      Result.Outcome := mComparison.ContentAt(AFormFile, mStand, Result.Content, mFound);
+      if (Result.Outcome = TAtlasVcsOutcome.Ok) and not mFound then
+      begin
+        // Das Fenster sagt dann, dass es das Formular in diesem Stand nicht gibt.
+        Result.Outcome := TAtlasVcsOutcome.Failed;
+      end;
     end;
   end;
 end;
