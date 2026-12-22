@@ -156,7 +156,7 @@ type
     FControls: TAtlasControlLocks;
     /// <summary>Sperre des Kommentarfelds.</summary>
     FComment: TAtlasCommentLock;
-    /// <summary>Beschriftung und Sperre von „Senden“.</summary>
+    /// <summary>Beschriftung und Sperre von „Senden“; ein Hinweis mit dem alten Grund verschwindet mit ihm.</summary>
     procedure UpdateSend;
   public
     /// <summary>Für ADialog, dessen Kommentarfeld schon angelegt ist; ohne Sperren.</summary>
@@ -674,8 +674,7 @@ end;
 procedure TAtlasReviewLocks.UpdateSend;
 var
   mParts: TAtlasReviewDialogParts;
-  mCaption, mReason: string;
-  mLocked: Boolean;
+  mCaption, mBefore, mReason: string;
 begin
   mParts := FDialog.FParts;
   mCaption := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewSend);
@@ -684,19 +683,24 @@ begin
     mCaption := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewSendBack);
   end;
   mReason := SendLock;
-  mLocked := FControls.ReasonOf(mParts.Send) <> '';
-  if mLocked then
+  mBefore := FControls.ReasonOf(mParts.Send);
+  if mBefore <> '' then
   begin
     // Vor einer neuen Beschriftung lösen: Die Sperre merkt sich die alte und setzt das Schloss nur einmal.
     FControls.Apply(mParts.Send, False, '');
   end;
   mParts.Send.Caption := mCaption;
   FControls.Apply(mParts.Send, not FDialog.FSending, mReason);
-  if mLocked or (mReason <> '') then
+  if (mBefore <> '') or (mReason <> '') then
   begin
     // Wie beim Anlegen nach der längeren Beschriftung, damit „Später“ stehen bleibt.
     mParts.Send.Width := (mParts.Send.Parent as TAtlasButtonRow).ButtonWidth(TAtlasControlLocks.LockedCaption(
       TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewSendBack), mReason));
+  end;
+  // Den Grund aus SendClick nicht stehen lassen, wenn er nicht mehr gilt.
+  if (mBefore <> '') and (mBefore <> mReason) and (mParts.Note.Caption = mBefore) then
+  begin
+    FDialog.ShowNote('');
   end;
 end;
 
@@ -707,18 +711,10 @@ begin
 end;
 
 procedure TAtlasReviewLocks.Apply(const ALocks: TAtlasTrackerWriteLocks);
-var
-  mBefore: string;
 begin
-  mBefore := SendLock;
   FReasons := ALocks;
   FComment.Apply(True, FReasons.Comment);
   Update;
-  // Den Grund aus SendClick nicht stehen lassen, wenn er nicht mehr gilt.
-  if (mBefore <> '') and (mBefore <> SendLock) and (FDialog.FParts.Note.Caption = mBefore) then
-  begin
-    FDialog.ShowNote('');
-  end;
 end;
 
 { TAtlasReviewDialogView }

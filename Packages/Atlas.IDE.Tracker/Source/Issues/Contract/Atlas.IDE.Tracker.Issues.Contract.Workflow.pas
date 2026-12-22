@@ -538,6 +538,8 @@ begin
   if Comment <> '' then
   begin
     Result.Comment := '';
+    // Ersatz für „Duplikat“ auf älteren Servern: Auch das ginge als Kommentar hinaus.
+    Result.DuplicateNote := '';
   end;
 end;
 
