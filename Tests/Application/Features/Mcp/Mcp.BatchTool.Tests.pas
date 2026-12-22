@@ -121,7 +121,7 @@ begin
   FServer.AddTool('bauen', 'Baut', '{"type":"object"}', EchoTool(), TMcpToolKind.Process);
   FServer.OnDisabledTools := DisabledOf();
   FServer.OnBeforeToolCall :=
-    procedure
+    procedure(AName: string)
     begin
       Inc(FChecks);
     end;

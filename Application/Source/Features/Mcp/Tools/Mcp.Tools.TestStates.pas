@@ -28,6 +28,9 @@ type
     Probe: TMcpTestStateProbe;
     /// <summary>Hat der Client den Aufruf abgebrochen?</summary>
     Cancelled: TFunc<Boolean>;
+    /// <summary>Meldet dem Client den Beginn eines Baus (notifications/progress); nil, wenn er nicht danach fragt.
+    /// </summary>
+    Progress: TProc<Integer, Integer>;
     /// <summary>Dauer eines Baus nach dem letzten Bau desselben Projekts in der IDE; 0 = unbekannt.</summary>
     StepSeconds: Integer;
   end;
@@ -69,6 +72,7 @@ uses
   Atlas.Common.Localization.RequestTexts,
   Atlas.Common.Localization.Texts,
   Mcp.BuildTools,
+  Mcp.Progress,
   Mcp.Server,
   Mcp.TestRuns,
   Mcp.TestStates,
@@ -281,6 +285,7 @@ begin
   begin
     Exit;
   end;
+  Result.Progress := TMcpProgress.Reporter(AContext.Server.Outgoing);
   mOptions.TimeoutMs := Int64(TMcpTestTools.cDefaultTimeoutSeconds) * cMsPerSecond;
   mOptions.Cancelled := Result.Cancelled;
   mServices.NewProcess := AContext.Adapters.NewProcess;

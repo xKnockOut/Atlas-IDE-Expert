@@ -33,6 +33,9 @@ type
     /// Antwort. Bei Answered gehört AResponse (die ganze Antwort mit result oder error) dem Aufrufer.</summary>
     function Request(const AMethod: string; AParams: TJSONValue; ATimeoutMs: Cardinal;
       out AResponse: TJSONObject): TJsonRpcOutgoingOutcome;
+    /// <summary>Sendet die Benachrichtigung AMethod mit AParams (geht in die Nachricht über); nach CloseAll nichts.
+    /// </summary>
+    procedure Notify(const AMethod: string; AParams: TJSONValue);
     /// <summary>Verbindung beendet: Wartende kehren mit Closed zurück, neue Anfragen ebenso.</summary>
     procedure CloseAll;
   end;
@@ -69,6 +72,8 @@ type
     /// <inheritdoc/>
     function Request(const AMethod: string; AParams: TJSONValue; ATimeoutMs: Cardinal;
       out AResponse: TJSONObject): TJsonRpcOutgoingOutcome;
+    /// <inheritdoc/>
+    procedure Notify(const AMethod: string; AParams: TJSONValue);
     /// <inheritdoc/>
     procedure CloseAll;
     /// <summary>Kennung einer Antwort: id als Text, wenn AMessage eine Antwort ist (id, kein method); sonst ''.
@@ -233,6 +238,31 @@ begin
     FLock.Release;
   end;
   Result := TJsonRpcOutgoingOutcome.TimedOut;
+end;
+
+procedure TJsonRpcOutgoing.Notify(const AMethod: string; AParams: TJSONValue);
+var
+  mMessage: TJSONObject;
+  mClosed: Boolean;
+begin
+  mMessage := TJSONObject.Create;
+  try
+    mMessage.AddPair('jsonrpc', '2.0');
+    mMessage.AddPair('method', AMethod);
+    mMessage.AddPair('params', AParams);
+    FLock.Acquire;
+    try
+      mClosed := FClosed;
+    finally
+      FLock.Release;
+    end;
+    if not mClosed then
+    begin
+      FTransport.WriteMessage(mMessage);
+    end;
+  finally
+    mMessage.Free;
+  end;
 end;
 
 procedure TJsonRpcOutgoing.CloseAll;

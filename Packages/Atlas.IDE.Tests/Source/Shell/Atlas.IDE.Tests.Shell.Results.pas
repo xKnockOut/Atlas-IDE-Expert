@@ -44,6 +44,8 @@ function BisectRunning: Boolean;
 procedure FindCulprit;
 /// <summary>Laufende Suche abbrechen.</summary>
 procedure CancelBisect;
+/// <summary>Der erste der Tests ANames, der in einem Lauf von AProject in dieser Sitzung rot war; '' ohne.</summary>
+function FirstFailedTest(const AProject: string; const ANames: TArray<string>): string;
 /// <summary>Veraltete Tests einer Unit (#1770).</summary>
 function StaleKeys: TAtlasTestStaleKeys;
 /// <summary>„Vergleichen“ an der Testmarke (#1779, #1881); ohne Serie.</summary>
@@ -127,8 +129,10 @@ begin
   Result :=
     procedure(const ATarget: TAtlasTestTarget; const ARun: TTestRunResult)
     begin
-      // Erst die Reihenfolge für die Suche nach dem Verursacher (#2400), dann die Kette der Auswertungen.
-      if TAtlasSettings.Current.TestsBisect then
+      // Erst die Läufe für die Suchen nach dem Verursacher (#2400), dem Commit (#3932) und dem Block (#4003), dann
+      // die Kette der Auswertungen.
+      if TAtlasSettings.Current.TestsBisect or TAtlasSettings.Current.TestsBreakingCommit or
+        TAtlasSettings.Current.TestsBreakingChange then
       begin
         mRuns.Remember(ATarget.Project, ARun);
       end;
@@ -170,6 +174,15 @@ begin
   if GBisect <> nil then
   begin
     TAtlasGuard.Run(TAtlasFeature.Build, GBisect.Cancel);
+  end;
+end;
+
+function FirstFailedTest(const AProject: string; const ANames: TArray<string>): string;
+begin
+  Result := '';
+  if GBisectRuns <> nil then
+  begin
+    Result := GBisectRuns.FirstFailed(AProject, ANames);
   end;
 end;
 

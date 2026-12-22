@@ -161,6 +161,7 @@ begin
   mHost := FHost;
   mHost.Probe := ProbeOf(AQuery.Probe);
   mHost.Cancelled := AQuery.Cancelled;
+  mHost.Progress := AQuery.Progress;
   mResult := TBreakingCommits.Run(mRequest, mHost);
   AFailed := mResult.Status = TBreakingCommitStatus.Failed;
   if AQuery.Json and not AFailed then

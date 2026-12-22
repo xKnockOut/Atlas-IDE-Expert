@@ -21,6 +21,10 @@
 /// Der Lese-Thread endet sofort, danach liest ein eigener Thread (TExitThread)
 /// die restliche Ausgabe ins Leere, damit der Server nicht an einer vollen Pipe
 /// hängt, und beendet ihn nach der Frist.
+/// Ein Server mit CleanUpMs hat nach dem Ende der Eingabe noch Arbeit rückgängig zu
+/// machen (Arbeitskopie der Suche nach dem Verursacher): Er bekommt diese Frist,
+/// und beim Schließen der IDE läuft er ohne Aufsicht zu Ende, statt beendet zu
+/// werden.
 /// Auch auf den Lese-Thread wartet der Hauptthread nur eine Frist lang
 /// (StopReader): Steckt er nicht im Lesen, sondern in der Verarbeitung einer
 /// Nachricht (Receive), bricht kein Abbruch des Lesens ihn ab, und wartet der
@@ -61,6 +65,7 @@ type
     // stderr-Datei und ihre Größe nach der Kopfzeile dieses Starts; '' = NUL.
     FStderrFile: string;
     FStderrStart: Int64;
+    FCleanUpMs: Cardinal;
     /// <summary>Reiht ABytes beim Schreib-Thread ein; nach dessen Abbau ohne Wirkung.</summary>
     procedure Write(const ABytes: TBytes);
     /// <summary>Öffnet server-stderr.log zum Anhängen und schreibt die Kopfzeile; sonst NUL. Nicht vererbbar: Das
@@ -72,8 +77,9 @@ type
     /// <summary>Beendet den Schreib-Thread: wartet AWriterMs, bricht dann das Schreiben ab und beendet nach ACancelMs
     /// den Server.</summary>
     procedure StopWriter(AWriterMs, ACancelMs: Cardinal);
-    /// <summary>Eingabe schließen und bis AProcessMs auf das Ende des Servers warten, sonst beenden. Mit
-    /// AInBackground wartet ein eigener Thread, wenn der Server nicht schon beendet ist.</summary>
+    /// <summary>Eingabe schließen und bis AProcessMs auf das Ende des Servers warten, sonst beenden (mit CleanUpMs
+    /// läuft er dann weiter). Mit AInBackground wartet ein eigener Thread, wenn der Server nicht schon beendet ist.
+    /// </summary>
     procedure StopProcess(AProcessMs: Cardinal; AInBackground: Boolean);
     /// <summary>Lese-Thread beenden (Lesen abbrechen) und bis AMs auf sein Ende warten. Endet er nicht, weil er
     /// gerade eine Nachricht verarbeitet, läuft er ohne diesen Prozess zu Ende (TAtlasOverdueThreads) und fasst
@@ -92,6 +98,10 @@ type
     destructor Destroy; override;
     /// <inheritdoc/>
     function Running: Boolean;
+    /// <summary>So lange darf der Server nach dem Ende der Eingabe noch aufräumen; beim Schließen der IDE wird er dann
+    /// nicht beendet. 0 (Vorgabe): Er hat nichts aufzuräumen und wird nach 2 s, beim Schließen nach 400 ms beendet.
+    /// </summary>
+    property CleanUpMs: Cardinal read FCleanUpMs write FCleanUpMs;
   end;
 
 implementation
@@ -321,17 +331,19 @@ end;
 
 type
   /// <summary>Wartet nach dem Schließen der Eingabe auf das Ende des Servers und liest dabei seine Ausgabe ins
-  /// Leere; nach FWaitMs beendet er ihn. Schließt beide Handles.</summary>
+  /// Leere; nach FWaitMs beendet er ihn. Schließt beide Handles. Einen Server, der aufräumt (FCleansUp), überlässt er
+  /// beim Entladen bzw. Schließen der IDE sich selbst.</summary>
   TExitThread = class(TThread)
   private
     FProcess: THandle;
     FOutputRead: THandle;
     FWaitMs: Cardinal;
+    FCleansUp: Boolean;
     procedure Drain;
   protected
     procedure Execute; override;
   public
-    constructor Create(AProcess, AOutputRead: THandle; AWaitMs: Cardinal);
+    constructor Create(AProcess, AOutputRead: THandle; AWaitMs: Cardinal; ACleansUp: Boolean);
   end;
 
 /// <summary>Schließt AHandle, wenn es gesetzt ist (0 bzw. INVALID_HANDLE_VALUE bleiben unberührt).</summary>
@@ -343,11 +355,12 @@ begin
   end;
 end;
 
-constructor TExitThread.Create(AProcess, AOutputRead: THandle; AWaitMs: Cardinal);
+constructor TExitThread.Create(AProcess, AOutputRead: THandle; AWaitMs: Cardinal; ACleansUp: Boolean);
 begin
   FProcess := AProcess;
   FOutputRead := AOutputRead;
   FWaitMs := AWaitMs;
+  FCleansUp := ACleansUp;
   inherited Create(False);
 end;
 
@@ -364,6 +377,11 @@ begin
   mDeadline := TThread.GetTickCount64 + FWaitMs;
   while WaitForSingleObject(FProcess, 0) <> WAIT_OBJECT_0 do
   begin
+    // Der Thread darf das Entladen des Packages nicht aufhalten.
+    if FCleansUp and TAtlasShutdown.Signalled then
+    begin
+      Exit;
+    end;
     if TThread.GetTickCount64 >= mDeadline then
     begin
       TerminateProcess(FProcess, 1);
@@ -457,6 +475,8 @@ const
   cWriterMs = 1000;
   cCancelMs = 500;
   cProcessMs = 2000;
+var
+  mProcessMs: Cardinal;
 begin
   if FConnection <> nil then
   begin
@@ -472,7 +492,12 @@ begin
   else
   begin
     StopWriter(cWriterMs, cCancelMs);
-    StopProcess(cProcessMs, True);
+    mProcessMs := cProcessMs;
+    if FCleanUpMs > mProcessMs then
+    begin
+      mProcessMs := FCleanUpMs;
+    end;
+    StopProcess(mProcessMs, True);
   end;
   // Erst nach beiden Threads: Sie halten die Verbindung bis zu ihrem Ende.
   FConnection := nil;
@@ -629,17 +654,18 @@ begin
     // Der Server räumt noch auf: Lese-Thread jetzt beenden, das Warten übernimmt ein eigener Thread mit beiden
     // Handles. Das Package hält ihn TAtlasOverdueThreads fest, bis er endet.
     StopReader(cStopReaderMs);
-    mExit := TExitThread.Create(FProcess, FOutputRead, AProcessMs);
+    mExit := TExitThread.Create(FProcess, FOutputRead, AProcessMs, FCleanUpMs > 0);
     FProcess := 0;
     FOutputRead := 0;
     TAtlasOverdueThreads.Adopt(mExit, HInstance);
     Exit;
   end;
-  if (FProcess <> 0) and (WaitForSingleObject(FProcess, AProcessMs) <> WAIT_OBJECT_0) then
+  // Wer noch aufzuräumen hat, endet von selbst: Seine Eingabe ist zu.
+  if (FProcess <> 0) and (WaitForSingleObject(FProcess, AProcessMs) <> WAIT_OBJECT_0) and (FCleanUpMs = 0) then
   begin
     TerminateProcess(FProcess, 1);
   end;
-  // Der Server ist beendet, das Lesen endet von selbst; verarbeitet der Lese-Thread noch eine Nachricht, wartet
+  // Der Server ist beendet bzw. das Lesen wird abgebrochen; verarbeitet der Lese-Thread noch eine Nachricht, wartet
   // der Hauptthread nur die Frist.
   if TAtlasShutdown.Signalled then
   begin

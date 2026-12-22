@@ -111,6 +111,9 @@ begin
     ContextEntry('Atlas.CancelTestSeries'),
     // Verursacher eines reihenfolgeabhängigen Fehlschlags suchen (#2400).
     ContextEntry('Atlas.FindTestCulprit'),
+    // Verursachenden Commit (#3932) und Block unter den eigenen Änderungen (#4003) suchen.
+    ContextEntry('Atlas.FindBreakingCommit'),
+    ContextEntry('Atlas.FindBreakingChange'),
     DebugContextEntry(TAtlasIdeTestFromDebug.cCommand),
     ContextEntry('Atlas.CompareTestValues'),
     ContextEntry('Atlas.EditTestCases'),

@@ -87,6 +87,9 @@ type
     Probe: TBreakingCommitProbe;
     /// <summary>Abbruchwunsch.</summary>
     Cancelled: TFunc<Boolean>;
+    /// <summary>Beginn eines Baus: seine Nummer ab 1 und die geschätzte Zahl der Bauten; nil = niemand hört zu.
+    /// </summary>
+    Progress: TProc<Integer, Integer>;
     /// <summary>Geänderte Symbole im Aufrufpfad der Tests.</summary>
     Symbols: TBreakingCommitSymbols;
     /// <summary>Neuer, noch nicht vorhandener Ordner für den Worktree.</summary>
@@ -183,6 +186,7 @@ uses
   System.Diagnostics,
   System.Generics.Collections,
   System.JSON,
+  System.Math,
   System.StrUtils,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
@@ -211,10 +215,10 @@ const
     En: 'Not reproducible: the test is red on %s as well. Choose an older good state.'),
     (De: 'Der gute Stand %s lässt sich nicht bauen und testen. Anderen guten Stand wählen.';
     En: 'The good state %s cannot be built and tested. Choose another good state.'),
-    (De: 'Auf %s ist der Test grün. Das Rot kommt aus nicht eingecheckten Änderungen (dafür find_breaking_change) ' +
-    'oder aus der Umgebung.';
-    En: 'The test is green on %s. The red comes from uncommitted changes (use find_breaking_change) or from the ' +
-    'environment.'),
+    (De: 'Auf %s ist der Test grün. Das Rot kommt aus nicht eingecheckten Änderungen oder aus der Umgebung. ' +
+    'Unter den Änderungen sucht find_breaking_change, in der IDE „Ursache unter meinen Änderungen suchen“.';
+    En: 'The test is green on %s. The red comes from uncommitted changes or from the environment. ' +
+    'find_breaking_change searches the changes, in the IDE "Find the cause among my changes".'),
     (De: 'Der schlechte Stand %s lässt sich nicht bauen und testen. Anderen schlechten Stand wählen.';
     En: 'The bad state %s cannot be built and tested. Choose another bad state.'),
     (De: 'Der Test flackert: Zwei Läufe auf %s gingen verschieden aus. Zuerst das Flackern beheben.';
@@ -509,6 +513,10 @@ var
   mWatch: TStopwatch;
 begin
   mWatch := TStopwatch.StartNew;
+  if Assigned(FHost.Progress) then
+  begin
+    FHost.Progress(Length(FResult.Steps) + 1, Max(Length(FResult.Steps) + 1, FResult.EstimatedSteps));
+  end;
   mStep := Default(TBreakingCommitStep);
   mStep.Commit := ACommit;
   mStep.Outcome := TBreakingCommitOutcome.Skipped;
