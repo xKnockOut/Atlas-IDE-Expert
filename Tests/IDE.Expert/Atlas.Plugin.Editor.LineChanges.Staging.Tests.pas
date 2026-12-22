@@ -30,6 +30,18 @@ type
     /// <summary>Ohne Umbruch am Dateiende steht der Vermerk, den git erwartet.</summary>
     [Test]
     procedure MissingLastLineBreakIsMarked;
+    /// <summary>Entfernter Umbruch am Dateiende.</summary>
+    [Test]
+    procedure RemovedLastLineBreakIsStaged;
+    /// <summary>Letzte Zeilen gelöscht, die neue letzte hat keinen Umbruch mehr.</summary>
+    [Test]
+    procedure DeletedEndLosesTheLastLineBreak;
+    /// <summary>CR LF und LF gemischt: Unberührte Zeilen behalten ihren Umbruch.</summary>
+    [Test]
+    procedure OtherLinesKeepTheirBreaks;
+    /// <summary>Gestaged ist mehr als der Block: kein Patch.</summary>
+    [Test]
+    procedure MixedPlaceGivesNoPatch;
     /// <summary>Gelöschte und hinzugefügte Zeilen.</summary>
     [Test]
     procedure PatchOfDeletedAndAddedBlock;
@@ -51,6 +63,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Editor.LineChanges,
   Atlas.Plugin.Editor.LineChanges.Staging;
 
@@ -74,6 +87,13 @@ begin
   Result[8] := 'I';
 end;
 
+function DiffOf(const ABase, ANew: TArray<string>): TAtlasLineDiff;
+begin
+  Result.Old := ABase;
+  Result.New := ANew;
+  Result.Changes := TAtlasLineChanges.Compute(ABase, ANew);
+end;
+
 function Utf8(const ALines: TArray<string>; const ALineBreak: string): TBytes;
 begin
   Result := TEncoding.UTF8.GetBytes(string.Join(ALineBreak, ALines));
@@ -87,7 +107,7 @@ begin
   mAnsi := TEncoding.GetEncoding(cAnsi);
   try
     Assert.AreEqual<TAtlasStageFit>(AExpected, TAtlasHunkStaging.Patch(cPath,
-      mAnsi.GetBytes(string.Join(#10, ABase)), cAnsi, ANew, TAtlasLineChanges.Compute(ABase, ANew)[0], Result));
+      mAnsi.GetBytes(string.Join(#10, ABase)), cAnsi, DiffOf(ABase, ANew), 0, Result));
   finally
     mAnsi.Free;
   end;
@@ -99,7 +119,7 @@ function PatchOf(const AStaged: TBytes; const ABase, ANew: TArray<string>; AInde
 var
   mFit: TAtlasStageFit;
 begin
-  mFit := TAtlasHunkStaging.Patch(cPath, AStaged, 0, ANew, TAtlasLineChanges.Compute(ABase, ANew)[AIndex], Result);
+  mFit := TAtlasHunkStaging.Patch(cPath, AStaged, 0, DiffOf(ABase, ANew), AIndex, Result);
   Assert.AreEqual<TAtlasStageFit>(AExpected, mFit);
 end;
 
@@ -173,6 +193,31 @@ begin
     PatchOf(Utf8(['a', 'b'], #10), ['a', 'b'], ['a', 'B', ''], 0, TAtlasStageFit.Ready));
 end;
 
+procedure TAtlasHunkStagingTests.RemovedLastLineBreakIsStaged;
+begin
+  CheckPatch('@@ -1,2 +1,2 @@'#10' a'#10'-end.'#10'+end.'#10'\ No newline at end of file'#10,
+    PatchOf(Utf8(['a', 'end.', ''], #10), ['a', 'end.', ''], ['a', 'end.'], 0, TAtlasStageFit.Ready));
+end;
+
+procedure TAtlasHunkStagingTests.DeletedEndLosesTheLastLineBreak;
+begin
+  CheckPatch('@@ -1,2 +1 @@'#10'-a'#13#10'-b'#13#10'+a'#10'\ No newline at end of file'#10,
+    PatchOf(Utf8(['a', 'b', ''], #13#10), ['a', 'b', ''], ['a'], 0, TAtlasStageFit.Ready));
+end;
+
+procedure TAtlasHunkStagingTests.OtherLinesKeepTheirBreaks;
+begin
+  CheckPatch('@@ -1,4 +1,4 @@'#10' a'#13#10' b'#10'-c'#13#10'+C'#13#10' d'#13#10,
+    PatchOf(TEncoding.UTF8.GetBytes('a'#13#10'b'#10'c'#13#10'd'#13#10), ['a', 'b', 'c', 'd', ''],
+    ['a', 'b', 'C', 'd', ''], 0, TAtlasStageFit.Ready));
+end;
+
+procedure TAtlasHunkStagingTests.MixedPlaceGivesNoPatch;
+begin
+  Assert.AreEqual(0, Integer(Length(PatchOf(Utf8(['A', 'B', 'c', ''], #10), ['a', 'b', 'c', ''],
+    ['x', 'b', 'c', ''], 0, TAtlasStageFit.Mixed))));
+end;
+
 procedure TAtlasHunkStagingTests.PatchOfDeletedAndAddedBlock;
 begin
   CheckPatch('@@ -1,3 +1,2 @@'#10' a'#10'-b'#10' c'#10,
@@ -203,7 +248,7 @@ var
 begin
   mStaged := Base;
   mStaged[1] := 'B';
-  mFlags := TAtlasHunkStaging.StagedFlags(mStaged, Edited, TAtlasLineChanges.Compute(Base, Edited));
+  mFlags := TAtlasHunkStaging.StagedFlags(DiffOf(Base, Edited), mStaged);
   Assert.AreEqual(2, Integer(Length(mFlags)));
   Assert.IsTrue(mFlags[0]);
   Assert.IsFalse(mFlags[1]);
@@ -215,9 +260,9 @@ var
   mFlags: TArray<Boolean>;
 begin
   mNew := ['a', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', ''];
-  mFlags := TAtlasHunkStaging.StagedFlags(mNew, mNew, TAtlasLineChanges.Compute(Base, mNew));
+  mFlags := TAtlasHunkStaging.StagedFlags(DiffOf(Base, mNew), mNew);
   Assert.IsTrue(mFlags[0], 'gelöscht im Staging-Bereich');
-  mFlags := TAtlasHunkStaging.StagedFlags(Base, mNew, TAtlasLineChanges.Compute(Base, mNew));
+  mFlags := TAtlasHunkStaging.StagedFlags(DiffOf(Base, mNew), Base);
   Assert.IsFalse(mFlags[0], 'noch da');
 end;
 

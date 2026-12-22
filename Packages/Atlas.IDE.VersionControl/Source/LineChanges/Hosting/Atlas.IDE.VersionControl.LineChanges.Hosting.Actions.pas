@@ -57,6 +57,7 @@ uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Localization.Strings,
+  Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Editor.LineChanges,
   Atlas.Plugin.Editor.LineChanges.Edits,
   Atlas.Plugin.Editor.LineChanges.Shelf,
@@ -73,7 +74,7 @@ const
   /// <summary>Meldungen, wenn der Block nicht neu im Staging-Bereich steht; Erfolg zeigen die Marken.</summary>
   cStageReports: array[TAtlasStageOutcome.UpToDate..TAtlasStageOutcome.Failed] of TAtlasVcsLineChangesTextId = (
     TAtlasVcsLineChangesTextId.StageUpToDate, TAtlasVcsLineChangesTextId.StageUnencodable,
-    TAtlasVcsLineChangesTextId.StageFailed);
+    TAtlasVcsLineChangesTextId.StageMixed, TAtlasVcsLineChangesTextId.StageFailed);
 
 /// <summary>Meldet mit AMessage, wenn AOutcome nicht heißt, dass der Block neu im Staging-Bereich steht.</summary>
 procedure ReportStage(AOutcome: TAtlasStageOutcome; const AMessage: TProc<string>);
@@ -176,8 +177,7 @@ var
   mData: TAtlasIdeLineChangesData;
   mVcs: IAtlasVersionControl;
   mFileName: string;
-  mLines: TArray<string>;
-  mChange: TAtlasLineChange;
+  mDiff: TAtlasLineDiff;
   mGen: Integer;
   mOutcome: TAtlasStageOutcome;
 begin
@@ -195,14 +195,13 @@ begin
   mData := FData;
   mVcs := FData.Vcs;
   mFileName := FData.FileName;
-  mLines := FData.Lines;
-  mChange := FData.Changes[AChange];
+  mDiff := FData.Diff;
   mGen := TAtlasIdeLineChangesData.Generation;
   mOutcome := TAtlasStageOutcome.Failed;
   if not mServices.Vcs.Run(
     procedure
     begin
-      mOutcome := mServices.Staging.Stage(mVcs, mFileName, mLines, mChange.Line, mChange.Count);
+      mOutcome := mServices.Staging.Stage(mVcs, mFileName, mDiff, AChange);
     end,
     procedure
     begin

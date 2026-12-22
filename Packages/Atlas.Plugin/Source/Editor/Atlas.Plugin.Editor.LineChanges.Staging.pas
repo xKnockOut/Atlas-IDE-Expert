@@ -2,12 +2,12 @@
 /// dort stehen, ohne VCL, OTA und Prozess.</summary>
 /// <remarks>
 /// Block stagen (#898, nur Git):
-/// - Patch vergleicht den Puffer mit dem Inhalt des Staging-Bereichs, nimmt nur, was den Block berührt, und schreibt es
-///   als vereinigten Diff für "git apply --cached". Andere Blöcke der Datei bleiben draußen, auch wenn sie dicht
-///   daneben stehen.
+/// - Patch setzt den Block an seine Stelle im Staging-Bereich (TAtlasStagedBlocks) und schreibt den Unterschied als
+///   vereinigten Diff für "git apply --cached". Andere Blöcke der Datei bleiben, wie sie sind, auch wenn sie dicht
+///   daneben stehen; hängt die Stelle mit ihnen zusammen, gibt es keinen Patch.
 /// - git vergleicht Bytes: Der Patch hat die Kodierung (samt BOM) und die Zeilenenden des Staging-Bereichs. Kennt die
 ///   Kodierung ein Zeichen nicht, gibt es keinen Patch statt eines „?“.
-/// - StagedFlags sagt je Block, ob der Puffer an dieser Stelle schon dem Staging-Bereich gleicht.
+/// - StagedFlags sagt je Block, ob er schon im Staging-Bereich steht.
 /// Zeilen sind 0-basiert.</remarks>
 unit Atlas.Plugin.Editor.LineChanges.Staging;
 
@@ -15,7 +15,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Editor.LineChanges;
+  Atlas.Plugin.Editor.Contract;
 
 type
 {$SCOPEDENUMS ON}
@@ -27,21 +27,21 @@ type
     UpToDate,
     /// <summary>Die Kodierung der Datei im Staging-Bereich kennt ein Zeichen nicht, oder sie ist UTF-16 (für git
     /// binär).</summary>
-    Unencodable);
+    Unencodable,
+    /// <summary>Der Staging-Bereich enthält an der Stelle mehr als diesen Block.</summary>
+    Mixed);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Rechnet zwischen Puffer und Staging-Bereich.</summary>
   TAtlasHunkStaging = class
   public
-    /// <summary>Patch, der den Block AChange der Pufferzeilen ALines in den Staging-Bereich mit dem Inhalt AStaged
-    /// bringt. APath: Pfad ab der Wurzel des Repositorys mit "/". ACodePage: Vorgabe des Projekts für Dateien ohne BOM,
-    /// 0 ohne. APatch ist nur bei Ready gefüllt.</summary>
+    /// <summary>Patch, der den Block AChange aus ADiff in den Staging-Bereich mit dem Inhalt AStaged bringt. APath:
+    /// Pfad ab der Wurzel des Repositorys mit "/". ACodePage: Vorgabe des Projekts für Dateien ohne BOM, 0 ohne. APatch
+    /// ist nur bei Ready gefüllt.</summary>
     class function Patch(const APath: string; const AStaged: TBytes; ACodePage: Integer;
-      const ALines: TArray<string>; const AChange: TAtlasLineChange; out APatch: TBytes): TAtlasStageFit; static;
-    /// <summary>Je Block aus AChanges: Gleicht der Puffer ALines an dieser Stelle den Zeilen AStaged des
-    /// Staging-Bereichs?</summary>
-    class function StagedFlags(const AStaged, ALines: TArray<string>;
-      const AChanges: TAtlasLineChangeList): TArray<Boolean>; static;
+      const ADiff: TAtlasLineDiff; AChange: Integer; out APatch: TBytes): TAtlasStageFit; static;
+    /// <summary>Je Block aus ADiff: Steht er schon in den Zeilen AStaged des Staging-Bereichs?</summary>
+    class function StagedFlags(const ADiff: TAtlasLineDiff; const AStaged: TArray<string>): TArray<Boolean>; static;
   end;
 
 implementation
@@ -49,6 +49,7 @@ implementation
 uses
   Atlas.Text.Diff,
   Atlas.Text.Lines,
+  Atlas.Plugin.Editor.LineChanges.StagedBlocks,
   Atlas.Plugin.Files.TextFile;
 
 const
@@ -60,102 +61,38 @@ const
   /// <summary>Vermerk von git zu einer solchen Zeile.</summary>
   cNoLineBreakNote = #10'\ No newline at end of file';
 
-/// <summary>Berührt der Block AHunk zwischen Staging-Bereich und Puffer die Änderung AChange?</summary>
-function Touches(const AHunk: TTextLineHunk; const AChange: TAtlasLineChange): Boolean;
-begin
-  if (AHunk.NewCount = 0) or (AChange.Count = 0) then
-  begin
-    // Eine Löschung liegt zwischen zwei Zeilen; an der Grenze des Blocks gehört sie dazu.
-    Result := (AHunk.NewStart <= AChange.Line + AChange.Count) and (AHunk.NewStart + AHunk.NewCount >= AChange.Line);
-  end
-  else
-  begin
-    Result := (AHunk.NewStart < AChange.Line + AChange.Count) and (AHunk.NewStart + AHunk.NewCount > AChange.Line);
-  end;
-end;
-
-/// <summary>Umbruch für neue Zeilen im Text AText des Staging-Bereichs.</summary>
-function LineBreakIn(const AText: string): string;
+/// <summary>Text AText des Staging-Bereichs mit den Zeilen AStaged, in dem ANew die Stelle ASpan ersetzt. Alle anderen
+/// Zeilen behalten ihren Umbruch.</summary>
+function Replaced(const AText: string; const AStaged, ANew: TArray<string>; const ASpan: TAtlasStagedSpan): string;
 var
+  mKept, mRows: TArray<string>;
+  mLineBreak: string;
+  mIndex: Integer;
   mMixed: Boolean;
 begin
-  Result := #10;
+  mKept := TTextLines.SplitKeepingBreaks(AText);
+  // Endet der Text mit einem Umbruch, zählt AStaged dahinter noch eine leere Zeile.
+  SetLength(mKept, Length(AStaged));
+  mLineBreak := #10;
   if TTextLines.DominantOf(AText, mMixed) = TTextLineBreak.CRLF then
   begin
-    Result := #13#10;
+    mLineBreak := #13#10;
   end;
-end;
-
-/// <summary>Text AText des Staging-Bereichs, in dem nur AChange auf dem Stand des Puffers ALines ist.</summary>
-function WithChange(const AText: string; const ALines: TArray<string>; const AChange: TAtlasLineChange): string;
-var
-  mBuilder: TStringBuilder;
-  mStaged, mKept: TArray<string>;
-  mLineBreak: string;
-  mHunk: TTextLineHunk;
-  mNext: Integer;
-
-  /// <summary>Hängt eine Zeile samt Umbruch an; endet der Text davor ohne einen, kommt er dazu.</summary>
-  procedure Add(const ALine: string);
+  mRows := TTextLines.ReplaceRange(mKept, ASpan.Start, ASpan.Count, ANew);
+  for mIndex := 0 to High(mRows) - 1 do
   begin
-    if (mBuilder.Length > 0) and (mBuilder.Chars[mBuilder.Length - 1] <> #10) and
-      (mBuilder.Chars[mBuilder.Length - 1] <> #13) then
+    // Neue Zeilen und die bisher letzte haben noch keinen Umbruch.
+    if not mRows[mIndex].EndsWith(#10) and not mRows[mIndex].EndsWith(#13) then
     begin
-      mBuilder.Append(mLineBreak);
+      mRows[mIndex] := mRows[mIndex] + mLineBreak;
     end;
-    mBuilder.Append(ALine);
   end;
-
-  /// <summary>Hängt die unveränderten Zeilen bis vor ATill an.</summary>
-  procedure Keep(ATill: Integer);
+  // Die letzte Zeile hat keinen; vielleicht stand sie bisher weiter oben.
+  if mRows <> nil then
   begin
-    while (mNext < ATill) and (mNext <= High(mKept)) do
-    begin
-      Add(mKept[mNext]);
-      Inc(mNext);
-    end;
-    mNext := ATill;
+    mRows[High(mRows)] := mRows[High(mRows)].TrimRight([#13, #10]);
   end;
-
-  /// <summary>Hängt die Zeilen von AHunk aus dem Puffer an; die letzte Zeile des Puffers hat keinen Umbruch.</summary>
-  procedure Take;
-  var
-    mLine: Integer;
-  begin
-    for mLine := mHunk.NewStart to mHunk.NewStart + mHunk.NewCount - 1 do
-    begin
-      if mLine < High(ALines) then
-      begin
-        Add(ALines[mLine] + mLineBreak);
-      end
-      else
-      begin
-        Add(ALines[mLine]);
-      end;
-    end;
-  end;
-
-begin
-  mStaged := TTextLines.SplitLines(AText);
-  mKept := TTextLines.SplitKeepingBreaks(AText);
-  mLineBreak := LineBreakIn(AText);
-  mNext := 0;
-  mBuilder := TStringBuilder.Create;
-  try
-    for mHunk in TTextDiff.Hunks(mStaged, ALines) do
-    begin
-      if Touches(mHunk, AChange) then
-      begin
-        Keep(mHunk.OldStart);
-        Take;
-        mNext := mHunk.OldStart + mHunk.OldCount;
-      end;
-    end;
-    Keep(Length(mStaged));
-    Result := mBuilder.ToString;
-  finally
-    mBuilder.Free;
-  end;
+  Result := string.Join('', mRows);
 end;
 
 /// <summary>Zeilen, wie git sie zählt: getrennt nur an #10, ein #13 davor bleibt stehen.</summary>
@@ -218,56 +155,70 @@ begin
   end;
 end;
 
-{ TAtlasHunkStaging }
-
-class function TAtlasHunkStaging.Patch(const APath: string; const AStaged: TBytes; ACodePage: Integer;
-  const ALines: TArray<string>; const AChange: TAtlasLineChange; out APatch: TBytes): TAtlasStageFit;
+/// <summary>Patch von AContent zum Text ANew ohne die beiden Zeilen mit den Dateinamen; False, wenn die Kodierung ein
+/// Zeichen nicht kennt.</summary>
+function TryDiff(const AContent: TAtlasTextFileContent; const ANew: string; out ABody: TBytes): Boolean;
 var
-  mContent: TAtlasTextFileContent;
-  mMark, mNew: string;
+  mMark: string;
   mRows: TArray<string>;
-  mBody: TBytes;
 begin
-  APatch := nil;
-  mContent := DecodeStaged(AStaged, ACodePage);
-  mNew := WithChange(mContent.Text, ALines, AChange);
-  if mNew = mContent.Text then
-  begin
-    Exit(TAtlasStageFit.UpToDate);
-  end;
   mMark := '';
-  if mContent.Encoding = TAtlasTextEncoding.Utf8Bom then
+  if AContent.Encoding = TAtlasTextEncoding.Utf8Bom then
   begin
     mMark := cByteOrderMark;
   end;
   // Ohne Namen: Der Kopf ist immer UTF-8, der Rest hat die Kodierung der Datei.
-  mRows := TTextDiff.Unified('', '', GitLines(mMark + mContent.Text), GitLines(mMark + mNew), cContext);
+  mRows := TTextDiff.Unified('', '', GitLines(mMark + AContent.Text), GitLines(mMark + ANew), cContext);
   Delete(mRows, 0, 2);
-  Result := TAtlasStageFit.Unencodable;
-  if TryEncode(mContent, string.Join(#10, mRows).Replace(cNoLineBreak, cNoLineBreakNote) + #10, mBody) then
+  Result := TryEncode(AContent, string.Join(#10, mRows).Replace(cNoLineBreak, cNoLineBreakNote) + #10, ABody);
+end;
+
+{ TAtlasHunkStaging }
+
+class function TAtlasHunkStaging.Patch(const APath: string; const AStaged: TBytes; ACodePage: Integer;
+  const ADiff: TAtlasLineDiff; AChange: Integer; out APatch: TBytes): TAtlasStageFit;
+var
+  mContent: TAtlasTextFileContent;
+  mStaged: TArray<string>;
+  mSpan: TAtlasStagedSpan;
+  mBody: TBytes;
+begin
+  APatch := nil;
+  mContent := DecodeStaged(AStaged, ACodePage);
+  mStaged := TTextLines.SplitLines(mContent.Text);
+  mSpan := TAtlasStagedBlocks.SpanToTake(ADiff, mStaged, AChange);
+  if mSpan.Staged then
+  begin
+    Result := TAtlasStageFit.UpToDate;
+  end
+  else if mSpan.Mixed then
+  begin
+    Result := TAtlasStageFit.Mixed;
+  end
+  else if TryDiff(mContent, Replaced(mContent.Text, mStaged,
+    Copy(ADiff.New, ADiff.Changes[AChange].Line, ADiff.Changes[AChange].Count), mSpan), mBody) then
   begin
     APatch := TEncoding.UTF8.GetBytes(Format('--- a/%0:s'#10'+++ b/%0:s'#10, [APath])) + mBody;
     Result := TAtlasStageFit.Ready;
+  end
+  else
+  begin
+    Result := TAtlasStageFit.Unencodable;
   end;
 end;
 
-class function TAtlasHunkStaging.StagedFlags(const AStaged, ALines: TArray<string>;
-  const AChanges: TAtlasLineChangeList): TArray<Boolean>;
+class function TAtlasHunkStaging.StagedFlags(const ADiff: TAtlasLineDiff;
+  const AStaged: TArray<string>): TArray<Boolean>;
 var
-  mHunks: TArray<TTextLineHunk>;
-  mHunk: TTextLineHunk;
+  mSpans: TArray<TAtlasStagedSpan>;
   mIndex: Integer;
 begin
+  mSpans := TAtlasStagedBlocks.Spans(ADiff, AStaged);
   Result := nil;
-  SetLength(Result, Length(AChanges));
-  mHunks := TTextDiff.Hunks(AStaged, ALines);
-  for mIndex := 0 to High(AChanges) do
+  SetLength(Result, Length(mSpans));
+  for mIndex := 0 to High(mSpans) do
   begin
-    Result[mIndex] := True;
-    for mHunk in mHunks do
-    begin
-      Result[mIndex] := Result[mIndex] and not Touches(mHunk, AChanges[mIndex]);
-    end;
+    Result[mIndex] := mSpans[mIndex].Staged;
   end;
 end;
 

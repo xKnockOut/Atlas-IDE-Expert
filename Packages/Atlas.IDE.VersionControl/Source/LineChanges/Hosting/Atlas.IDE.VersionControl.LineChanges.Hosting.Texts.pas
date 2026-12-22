@@ -15,7 +15,7 @@ type
     BlameLine, BlameCommitTitle, BlameCommitText, ChangeBaseTitle, BaseWorkingCopy, BaseUpstream, BaseOtherBranch,
     BaseBranch, BasePointOf, BasePoint, BaseMissing, BaseDialogTitle, BaseDialogKind, BaseDialogBranch,
     BaseDialogScope, BaseDialogOk, BaseDialogCancel, ChangeShelve, NoChangeHere,
-    ChangeStage, StageNotHere, StageUpToDate, StageUnencodable, StageFailed,
+    ChangeStage, StageNotHere, StageUpToDate, StageUnencodable, StageMixed, StageFailed,
     InlineTitle, InlinePrevious, InlineNext, InlineClose);
 
   TAtlasVcsLineChangesTexts = class
@@ -73,6 +73,7 @@ const
      'Blöcke lassen sich nur unter Git stagen, solange die Änderungsmarken mit der Arbeitskopie vergleichen.',
      'Der Block steht schon im Staging-Bereich.',
      'Der Block enthält Zeichen, die die Kodierung der Datei nicht kennt. Der Staging-Bereich ist unverändert.',
+     'Der Staging-Bereich enthält an dieser Stelle mehr als diesen Block. Er ist unverändert.',
      'Git hat den Block nicht in den Staging-Bereich aufgenommen. Der Staging-Bereich ist unverändert.',
      'Block %d von %d',
      'Vorige ↑',
@@ -117,6 +118,7 @@ const
      'Blocks can only be staged with Git while the change marks compare with the working copy.',
      'The block is already in the staging area.',
      'The block contains characters that the encoding of the file does not have. The staging area is unchanged.',
+     'The staging area has more than this block at this place. The staging area is unchanged.',
      'Git did not add the block to the staging area. The staging area is unchanged.',
      'Block %d of %d',
      'Previous ↑',

@@ -19,6 +19,7 @@ uses
   ToolsAPI,
   Atlas.Text.Diff,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Editor.LineChanges,
   Atlas.Plugin.Editor.LineChanges.Shelf,
   Atlas.IDE.Base.Foundation.VersionControl,
@@ -93,6 +94,8 @@ type
     TDiff = record
       Text: string;
       Busy: Boolean;
+      /// <summary>Zeilen im Stand des Repositorys.</summary>
+      Old: TArray<string>;
       Lines: TArray<string>;
       LineBreak: string;
       Changes: TAtlasLineChangeList;
@@ -181,6 +184,8 @@ type
     /// <summary>Lässt sich die Änderung AChange stagen: Git, Vergleich mit der Arbeitskopie, eingeschaltet und noch
     /// nicht im Staging-Bereich?</summary>
     function Stageable(AChange: Integer): Boolean;
+    /// <summary>Letzter Vergleich.</summary>
+    function Diff: TAtlasLineDiff;
     /// <summary>Arbeitskopie der beobachteten Datei; nil ohne.</summary>
     property Vcs: IAtlasVersionControl read FVcs;
     /// <summary>Beobachtete Datei; '' vor Start.</summary>
@@ -448,6 +453,7 @@ var
   mGen: Integer;
   mChanges: TAtlasLineChangeList;
   mHasIndex: Boolean;
+  mDiff: TAtlasLineDiff;
   mStaged: TArray<Boolean>;
   mHunks: TArray<TTextLineHunk>;
 begin
@@ -470,7 +476,10 @@ begin
       mChanges := TAtlasLineChanges.Compute(mHead, mLines);
       if mHasIndex then
       begin
-        mStaged := TAtlasHunkStaging.StagedFlags(mIndex, mLines, mChanges);
+        mDiff.Old := mHead;
+        mDiff.New := mLines;
+        mDiff.Changes := mChanges;
+        mStaged := TAtlasHunkStaging.StagedFlags(mDiff, mIndex);
       end;
       if mDisk <> nil then
       begin
@@ -485,6 +494,7 @@ begin
       end;
       FDiff.Busy := False;
       FDiff.Text := mText;
+      FDiff.Old := mHead;
       FDiff.Lines := mLines;
       if mLineBreak = '' then
       begin
@@ -582,6 +592,13 @@ end;
 function TAtlasIdeLineChangesData.Stageable(AChange: Integer): Boolean;
 begin
   Result := (AChange >= 0) and (AChange <= High(FDiff.Staged)) and not FDiff.Staged[AChange];
+end;
+
+function TAtlasIdeLineChangesData.Diff: TAtlasLineDiff;
+begin
+  Result.Old := FDiff.Old;
+  Result.New := FDiff.Lines;
+  Result.Changes := FDiff.Changes;
 end;
 
 function TAtlasIdeLineChangesData.BlameCaption(ABufferLine: Integer; out AEntry: Integer;

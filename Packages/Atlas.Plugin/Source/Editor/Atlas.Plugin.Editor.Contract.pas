@@ -143,6 +143,16 @@ type
 
   TAtlasLineChangeList = TArray<TAtlasLineChange>;
 
+  /// <summary>Vergleich, aus dem die Änderungsmarken stammen (#898).</summary>
+  TAtlasLineDiff = record
+    /// <summary>Zeilen im Stand des Repositorys.</summary>
+    Old: TArray<string>;
+    /// <summary>Zeilen im Puffer.</summary>
+    New: TArray<string>;
+    /// <summary>Blöcke von Old nach New, aufsteigend.</summary>
+    Changes: TAtlasLineChangeList;
+  end;
+
   /// <summary>Beiseitegelegter Block der Änderungsmarken mit Umgebung (#898).</summary>
   TAtlasShelvedHunk = record
     /// <summary>Erste Zeile des Blocks im Puffer beim Beiseitelegen (bei einer Löschung die Zeile danach).</summary>

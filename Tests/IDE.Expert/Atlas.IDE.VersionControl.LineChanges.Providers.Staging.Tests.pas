@@ -22,7 +22,8 @@ type
     FStageOutcome: TAtlasVcsOutcome;
     FVcs: IAtlasVersionControl;
     function NewStaging: IAtlasLineStaging;
-    function Stage(const AFileName: string; const ALines: TArray<string>; ALine, ACount: Integer): TAtlasStageOutcome;
+    /// <summary>Nimmt den Block AChange zwischen Base und dem Puffer ALines auf.</summary>
+    function Stage(const AFileName: string; const ALines: TArray<string>; AChange: Integer): TAtlasStageOutcome;
   public
     [Setup]
     procedure Setup;
@@ -32,6 +33,8 @@ type
     procedure BlockIsStagedAlone;
     [Test]
     procedure StagedBlockIsUpToDate;
+    [Test]
+    procedure MixedPlaceIsRefused;
     [Test]
     procedure RefusedPatchIsAFailure;
     [Test]
@@ -50,6 +53,8 @@ uses
   System.IOUtils,
   Atlas.VersionControl.Repository.Contract.Staging,
   Atlas.VersionControl.Repository.Null,
+  Atlas.Plugin.Editor.Contract,
+  Atlas.Plugin.Editor.LineChanges,
   Atlas.IDE.VersionControl.LineChanges.Providers.Staging;
 
 type
@@ -64,6 +69,12 @@ type
     function StagePatch(const APatch: TBytes): TAtlasVcsOutcome;
     function StagingMarker: string;
   end;
+
+/// <summary>Stand im Repository.</summary>
+function Base: TArray<string>;
+begin
+  Result := ['eins', 'zwei', 'drei', 'vier', 'fünf', ''];
+end;
 
 function Root: string;
 begin
@@ -115,7 +126,7 @@ end;
 procedure TAtlasLineStagingTests.Setup;
 begin
   FEnabled := True;
-  FIndex := TEncoding.UTF8.GetBytes('eins'#10'zwei'#10'drei'#10'vier'#10'fünf'#10);
+  FIndex := TEncoding.UTF8.GetBytes(string.Join(#10, Base));
   FPatch := '';
   FStageOutcome := TAtlasVcsOutcome.Ok;
   FVcs := TStagingVcs.Create(Self);
@@ -138,23 +149,38 @@ begin
 end;
 
 function TAtlasLineStagingTests.Stage(const AFileName: string; const ALines: TArray<string>;
-  ALine, ACount: Integer): TAtlasStageOutcome;
+  AChange: Integer): TAtlasStageOutcome;
+var
+  mDiff: TAtlasLineDiff;
 begin
-  Result := NewStaging.Stage(FVcs, AFileName, ALines, ALine, ACount);
+  mDiff.Old := Base;
+  mDiff.New := ALines;
+  mDiff.Changes := TAtlasLineChanges.Compute(mDiff.Old, ALines);
+  Result := NewStaging.Stage(FVcs, AFileName, mDiff, AChange);
 end;
 
 procedure TAtlasLineStagingTests.BlockIsStagedAlone;
 begin
   Assert.AreEqual<TAtlasStageOutcome>(TAtlasStageOutcome.Staged, Stage(Under(TPath.Combine('src', 'A.pas')),
-    ['EINS', 'zwei', 'drei', 'vier', 'FÜNF', ''], 4, 1));
+    ['EINS', 'zwei', 'drei', 'vier', 'FÜNF', ''], 1));
   Assert.AreEqual('--- a/src/A.pas'#10'+++ b/src/A.pas'#10'@@ -2,4 +2,4 @@'#10' zwei'#10' drei'#10' vier'#10 +
     '-fünf'#10'+FÜNF'#10, FPatch, False);
 end;
 
 procedure TAtlasLineStagingTests.StagedBlockIsUpToDate;
 begin
+  FIndex := TEncoding.UTF8.GetBytes('EINS'#10'zwei'#10'drei'#10'vier'#10'fünf'#10);
   Assert.AreEqual<TAtlasStageOutcome>(TAtlasStageOutcome.UpToDate, Stage(Under('A.pas'),
-    ['EINS', 'zwei', 'drei', 'vier', 'fünf', ''], 1, 1));
+    ['EINS', 'zwei', 'drei', 'vier', 'fünf', ''], 0));
+  Assert.AreEqual('', FPatch);
+end;
+
+procedure TAtlasLineStagingTests.MixedPlaceIsRefused;
+begin
+  // Gestaged sind zwei Zeilen, im Puffer ist nur noch eine davon anders.
+  FIndex := TEncoding.UTF8.GetBytes('EINS'#10'ZWEI'#10'drei'#10'vier'#10'fünf'#10);
+  Assert.AreEqual<TAtlasStageOutcome>(TAtlasStageOutcome.Mixed, Stage(Under('A.pas'),
+    ['Eins', 'zwei', 'drei', 'vier', 'fünf', ''], 0));
   Assert.AreEqual('', FPatch);
 end;
 
@@ -162,20 +188,20 @@ procedure TAtlasLineStagingTests.RefusedPatchIsAFailure;
 begin
   FStageOutcome := TAtlasVcsOutcome.Failed;
   Assert.AreEqual<TAtlasStageOutcome>(TAtlasStageOutcome.Failed, Stage(Under('A.pas'),
-    ['EINS', 'zwei', 'drei', 'vier', 'fünf', ''], 0, 1));
+    ['EINS', 'zwei', 'drei', 'vier', 'fünf', ''], 0));
 end;
 
 procedure TAtlasLineStagingTests.FileOutsideTheWorkingCopyFails;
 begin
   Assert.AreEqual<TAtlasStageOutcome>(TAtlasStageOutcome.Failed, Stage(TPath.Combine(TPath.GetTempPath, 'B.pas'),
-    ['EINS'], 0, 1));
+    ['EINS'], 0));
   Assert.AreEqual('', FPatch);
 end;
 
 procedure TAtlasLineStagingTests.FileMissingInTheIndexFails;
 begin
   FIndex := nil;
-  Assert.AreEqual<TAtlasStageOutcome>(TAtlasStageOutcome.Failed, Stage(Under('A.pas'), ['EINS'], 0, 1));
+  Assert.AreEqual<TAtlasStageOutcome>(TAtlasStageOutcome.Failed, Stage(Under('A.pas'), ['EINS'], 0));
   Assert.AreEqual('', FPatch);
 end;
 
@@ -186,7 +212,7 @@ begin
   FVcs := TAtlasNullVersionControl.Create(TAtlasVcsOutcome.Ok);
   Assert.IsFalse(NewStaging.StagedContent(FVcs, Under('A.pas'), mContent));
   Assert.AreEqual('', NewStaging.Marker(FVcs));
-  Assert.AreEqual<TAtlasStageOutcome>(TAtlasStageOutcome.Failed, Stage(Under('A.pas'), ['EINS'], 0, 1));
+  Assert.AreEqual<TAtlasStageOutcome>(TAtlasStageOutcome.Failed, Stage(Under('A.pas'), ['EINS'], 0));
 end;
 
 procedure TAtlasLineStagingTests.SettingSwitchesItOff;

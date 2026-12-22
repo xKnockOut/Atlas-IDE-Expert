@@ -77,6 +77,7 @@ implementation
 
 uses
   System.Classes,
+  Atlas.Plugin.Editor.Contract,
   Atlas.VersionControl.Repository.Contract.Comparison,
   Atlas.VersionControl.Repository.Null;
 
@@ -103,8 +104,8 @@ type
     function Enabled: Boolean;
     function Marker(const AVcs: IAtlasVersionControl): string;
     function StagedContent(const AVcs: IAtlasVersionControl; const AFileName: string; out AContent: TBytes): Boolean;
-    function Stage(const AVcs: IAtlasVersionControl; const AFileName: string; const ALines: TArray<string>;
-      ALine, ACount: Integer): TAtlasStageOutcome;
+    function Stage(const AVcs: IAtlasVersionControl; const AFileName: string; const ADiff: TAtlasLineDiff;
+      AChange: Integer): TAtlasStageOutcome;
   end;
 
 { TFixedStaging }
@@ -132,8 +133,8 @@ begin
   Result := AContent <> nil;
 end;
 
-function TFixedStaging.Stage(const AVcs: IAtlasVersionControl; const AFileName: string; const ALines: TArray<string>;
-  ALine, ACount: Integer): TAtlasStageOutcome;
+function TFixedStaging.Stage(const AVcs: IAtlasVersionControl; const AFileName: string; const ADiff: TAtlasLineDiff;
+  AChange: Integer): TAtlasStageOutcome;
 begin
   Result := TAtlasStageOutcome.Failed;
 end;

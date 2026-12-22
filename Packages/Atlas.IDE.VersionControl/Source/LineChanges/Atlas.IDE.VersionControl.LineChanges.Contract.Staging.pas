@@ -9,6 +9,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Editor.Contract,
   Atlas.VersionControl.Repository.Contract;
 
 type
@@ -21,6 +22,8 @@ type
     UpToDate,
     /// <summary>Die Kodierung der Datei kennt ein Zeichen des Blocks nicht; nichts geändert.</summary>
     Unencodable,
+    /// <summary>Der Staging-Bereich enthält an der Stelle mehr als diesen Block; nichts geändert.</summary>
+    Mixed,
     /// <summary>git hat den Block abgelehnt oder die Datei steht nicht im Staging-Bereich; nichts geändert.</summary>
     Failed);
 {$SCOPEDENUMS OFF}
@@ -37,10 +40,10 @@ type
     /// hat.</summary>
     function StagedContent(const AVcs: IAtlasVersionControl; const AFileName: string;
       out AContent: TBytes): Boolean;
-    /// <summary>Nimmt aus dem Puffer ALines von AFileName nur den Block ab Zeile ALine (0-basiert) mit ACount Zeilen
-    /// auf; 0 Zeilen heißt gelöscht vor ALine. Der Text im Editor und die Datei bleiben, wie sie sind.</summary>
-    function Stage(const AVcs: IAtlasVersionControl; const AFileName: string; const ALines: TArray<string>;
-      ALine, ACount: Integer): TAtlasStageOutcome;
+    /// <summary>Nimmt aus dem Vergleich ADiff von AFileName nur den Block AChange auf. Der Text im Editor und die Datei
+    /// bleiben, wie sie sind.</summary>
+    function Stage(const AVcs: IAtlasVersionControl; const AFileName: string; const ADiff: TAtlasLineDiff;
+      AChange: Integer): TAtlasStageOutcome;
   end;
 
 implementation
