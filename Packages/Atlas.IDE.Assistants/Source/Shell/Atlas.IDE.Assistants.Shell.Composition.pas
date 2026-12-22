@@ -106,6 +106,7 @@ var
   mPart: IAtlasFeaturePart;
   mRef: IInterface;
   mInstructions: IInterface;
+  mAiText: IAtlasAiText;
 begin
   Result := False;
   // Regel 7: zuerst die Vertragsversion von Base, gegen die dieses Modul übersetzt ist.
@@ -125,6 +126,8 @@ begin
   GScope := mRegistry.RegisterModule(mModule);
   // Letzter Build für den IDE-Zustand (#2050).
   GScope.Provide(IAtlasBuildVerdictListener, mModule as IAtlasBuildVerdictListener);
+  // Vor den Teilen: „AiIdePlugin“ fragt beim Bereitstellen, ob ein eigener Anbieter eingerichtet ist (#3926).
+  mAiText := StartAiText;
   for mPart in Parts do
   begin
     GScope.Provide(IAtlasFeaturePart, mPart);
@@ -139,7 +142,7 @@ begin
   // Modulschalter im Optionsdialog ab der Anmeldung, damit sich das Modul auch ausgeschaltet einstellen lässt.
   StartAiProbe;
   // Text für andere Module (Zusammenfassen im Tracker, #2462); wer fragt, filtert nach aktiven Modulen.
-  GScope.Provide(IAtlasAiText, StartAiText);
+  GScope.Provide(IAtlasAiText, mAiText);
   TAtlasAssistantsSettingsSection.KeyHooks := AiKeyHooks;
   TAtlasAssistantsSettingsSection.ProvideIn(GScope);
   // Anweisungsdateien für KI-Assistenten (#2615): Befehl, Menüeintrag und Hinweis nach dem Speichern.
@@ -164,6 +167,7 @@ begin
       TAtlasIdeAssistantsLogWindow.Release;
     end);
   // Erst nach dem Stoppen aller Teile: Eingänge und Anzeige halten Aktivität und Protokoll bis dahin.
+  AttachParts(nil, nil);
   FreeAndNil(GActivity);
   StopMarks(GLog);
   FreeAndNil(GLog);
