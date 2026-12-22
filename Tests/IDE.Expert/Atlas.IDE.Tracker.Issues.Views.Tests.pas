@@ -149,7 +149,7 @@ begin
   mIndex := 5;
   Assert.IsTrue(TAtlasTimeDecision.Later =
     TAtlasTrackerViews.Time.Book(Default(TAtlasTimeRequest), nil, nil, mItem));
-  Assert.IsTrue(TAtlasTimeListAction.Close = TAtlasTrackerViews.Time.ChooseOpen(nil, mIndex));
+  Assert.IsTrue(TAtlasTimeListAction.Close = TAtlasTrackerViews.Time.ChooseOpen(nil, nil, mIndex));
   Assert.AreEqual(-1, mIndex);
   mEntry := 5;
   mComment := 'x';

@@ -2261,6 +2261,8 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.FlowFrame.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.FlowFrame.Tests.pas',
   Atlas.IDE.Tracker.Issues.Hosting.TimeDialog in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.TimeDialog.pas',
   Atlas.IDE.Tracker.Issues.Hosting.TimeList in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.TimeList.pas',
+  Atlas.IDE.Tracker.Issues.Hosting.TimeWeek in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.TimeWeek.pas',
+  Atlas.IDE.Tracker.Issues.Hosting.TimeWeek.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.TimeWeek.Tests.pas',
   Atlas.IDE.Tracker.Issues.Hosting.TimeDialog.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.TimeDialog.Tests.pas',
   Atlas.IDE.Tracker.Issues.Hosting.CommentEditor in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.CommentEditor.pas',
   Atlas.IDE.Tracker.Issues.Hosting.CommentEditor.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.CommentEditor.Tests.pas',

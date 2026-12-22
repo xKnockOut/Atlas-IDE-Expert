@@ -378,7 +378,7 @@ begin
     mLog := TAtlasTimeLog.Empty;
   end;
   mItems := mLog.Open;
-  mAction := TAtlasTrackerViews.Time.ChooseOpen(mItems, mIndex);
+  mAction := TAtlasTrackerViews.Time.ChooseOpen(mItems, nil, mIndex);
   if (mIndex < 0) or (mIndex > High(mItems)) then
   begin
     Exit;

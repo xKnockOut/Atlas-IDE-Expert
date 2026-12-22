@@ -264,6 +264,7 @@ contains
   Atlas.IDE.Tracker.Issues.Hosting.FinishDialog in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.FinishDialog.pas',
   Atlas.IDE.Tracker.Issues.Hosting.TimeDialog in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.TimeDialog.pas',
   Atlas.IDE.Tracker.Issues.Hosting.TimeList in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.TimeList.pas',
+  Atlas.IDE.Tracker.Issues.Hosting.TimeWeek in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.TimeWeek.pas',
   Atlas.IDE.Tracker.Issues.Hosting.BoardFrame in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.BoardFrame.pas' {AtlasBoardFrame: TFrame},
   Atlas.IDE.Tracker.Issues.Hosting.FlowFrame in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.FlowFrame.pas' {AtlasFlowFrame: TFrame},
   Atlas.IDE.Tracker.Issues.Hosting.MoveDialog in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.MoveDialog.pas',

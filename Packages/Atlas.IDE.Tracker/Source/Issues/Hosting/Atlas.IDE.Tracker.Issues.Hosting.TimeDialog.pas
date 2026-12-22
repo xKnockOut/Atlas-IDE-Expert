@@ -26,7 +26,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.IDE.Tracker.Issues.Contract.Time;
+  Atlas.IDE.Tracker.Issues.Contract.Time,
+  Atlas.IDE.Tracker.Issues.Contract.TimeWeek;
 
 type
 {$SCOPEDENUMS ON}
@@ -123,7 +124,8 @@ type
     function Book(const ARequest: TAtlasTimeRequest; const AOnBook: TAtlasTimeBookEvent;
       const APrepare: TAtlasTimeBookPrepared; out AItem: TAtlasTrackerWorkItem): TAtlasTimeDecision;
     /// <inheritdoc/>
-    function ChooseOpen(const AItems: TArray<TAtlasTimeOpen>; out AIndex: Integer): TAtlasTimeListAction;
+    function ChooseOpen(const AItems: TArray<TAtlasTimeOpen>; const AWeek: TAtlasTimeWeekOpen;
+      out AIndex: Integer): TAtlasTimeListAction;
   end;
 
 implementation
@@ -466,9 +468,10 @@ begin
   Result := TAtlasTrackerTimeDialog.Execute(ARequest, AOnBook, mPrepare, AItem);
 end;
 
-function TAtlasTimeDialogs.ChooseOpen(const AItems: TArray<TAtlasTimeOpen>; out AIndex: Integer): TAtlasTimeListAction;
+function TAtlasTimeDialogs.ChooseOpen(const AItems: TArray<TAtlasTimeOpen>; const AWeek: TAtlasTimeWeekOpen;
+  out AIndex: Integer): TAtlasTimeListAction;
 begin
-  Result := TAtlasTrackerTimeListDialog.Execute(AItems, AIndex);
+  Result := TAtlasTrackerTimeListDialog.Execute(AItems, AWeek, AIndex);
 end;
 
 end.

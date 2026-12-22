@@ -127,7 +127,9 @@ type
 
   TAtlasTimeTextId = (TimeBookCaption, TimeBookQuestion, TimeBookDuration, TimeBookWorkType, TimeBookText,
     TimeBookAsComment, TimeBookBook, TimeBookLater, TimeBookDiscard, TimeBookSending, TimeBookOff, TimeBookInvalid,
-    TimeBookLocalOnly, TimeOpenCaption, TimeOpenEmpty, TimeOpenRow, TimeOpenBook, TimeOpenDiscard, TimeOpenClose);
+    TimeBookLocalOnly, TimeOpenCaption, TimeOpenEmpty, TimeOpenRow, TimeOpenBook, TimeOpenDiscard, TimeOpenClose,
+    TimeOpenTab, TimeWeekTab, TimeWeekLoading, TimeWeekEmpty, TimeWeekSummary, TimeWeekTruncated, TimeWeekIssue,
+    TimeWeekWorkType, TimeWeekNoType, TimeWeekSum);
 
   TAtlasTimeStrings = class
   public
@@ -990,7 +992,17 @@ const
      '%s · %s · %s',
      'Buchen …',
      'Verwerfen …',
-     'Schließen'),
+     'Schließen',
+     'Offen',
+     'Diese Woche',
+     'Lade …',
+     'Diese Woche ist noch nichts gebucht.',
+     '%s gebucht, %s bis %s',
+     'Nur die ersten %d Buchungen.',
+     'Issue',
+     'Arbeitstyp',
+     '(ohne)',
+     'Summe'),
     ('Log time',
      'Log %s on %s?',
      'Duration:',
@@ -1009,7 +1021,17 @@ const
      '%s · %s · %s',
      'Log …',
      'Discard …',
-     'Close'));
+     'Close',
+     'Pending',
+     'This week',
+     'Loading …',
+     'No time logged this week.',
+     '%s logged, %s to %s',
+     'Only the first %d entries.',
+     'Issue',
+     'Work type',
+     '(none)',
+     'Total'));
 
 { TAtlasTimeStrings }
 
