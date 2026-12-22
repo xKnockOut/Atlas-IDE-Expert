@@ -11,8 +11,6 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Projects.Contract.Summary,
-  Atlas.IDE.Base.Foundation.WelcomeTiles,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
@@ -23,26 +21,10 @@ uses
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Issues.IssuesRights,
   Atlas.IDE.Tracker.Issues.IssuesTiles,
-  Atlas.IDE.Tracker.Issues.IssuesTracking;
+  Atlas.IDE.Tracker.Issues.IssuesTracking,
+  Atlas.Tests.TrackerWelcome;
 
 type
-  /// <summary>Willkommensseite mit einem Projekt; merkt sich die gemeldeten Kacheln.</summary>
-  TFakeTilesWelcome = class(TInterfacedObject, IAtlasTrackerWelcome)
-  public
-    FInfos: string;
-    FContents: string;
-    function Projects: TArray<TAtlasWelcomeProject>;
-    function Selected: string;
-    function NameOf(const AProject: string): string;
-    procedure Open(const AProject: string);
-    procedure Refresh(const AProject: string);
-    function VcsOf(const AProject: string): TAtlasProjectVcs;
-    function LoadSummary(const AProject: string; out ASummary: TAtlasProjectSummary): Boolean;
-    procedure UpdateSummary(const AProject: string; const AChange: TAtlasTrackerSummaryChange);
-    procedure TileChanged(const AId: string);
-    procedure TileInfoChanged(const AId: string);
-  end;
-
   /// <summary>Fenster „Atlas-Board“ samt Inhalt; merkt sich nur die Quelle der Versionen.</summary>
   TFakeTilesBoard = class(TInterfacedObject, IAtlasBoardWindow, IAtlasBoardView)
   public
@@ -71,6 +53,7 @@ type
     procedure RevertMove(const AKey, AState: string);
     procedure SetActiveKey(const AKey: string);
     procedure SetCanDrag(AValue: Boolean);
+    procedure SetLocks(const ALocks: TArray<TAtlasBoardCardLock>);
     procedure SetOnlyMine(AValue: Boolean);
     procedure ShowVersions(const ASource: IAtlasTrackerVersionsSource);
     function Card(AIndex: Integer): TAtlasBoardCard;
@@ -96,6 +79,7 @@ type
     FAssigned: Integer;
     FFilter: string;
     procedure Start(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
+    procedure StartIn(const AProject: string; const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
     procedure EndActive;
     procedure SetFilter(const ACaption: string; const AIssues: TArray<TAtlasTrackerIssue>);
     procedure AssignProject;
@@ -108,7 +92,7 @@ type
   TIssuesTilesTests = class
   private
     FPrevious: TAtlasSettingsSource;
-    FWelcome: TFakeTilesWelcome;
+    FWelcome: TAtlasTrackerWelcomeFake;
     FWelcomeRef: IAtlasTrackerWelcome;
     FActions: TFakeTilesActions;
     FActionsRef: IAtlasIdeIssuesActions;
@@ -217,59 +201,6 @@ begin
   Result := TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cYouTrack, cServer, 'KASSE', '');
 end;
 
-{ TFakeTilesWelcome }
-
-function TFakeTilesWelcome.Projects: TArray<TAtlasWelcomeProject>;
-begin
-  Result := nil;
-end;
-
-function TFakeTilesWelcome.Selected: string;
-begin
-  Result := cProject;
-end;
-
-function TFakeTilesWelcome.NameOf(const AProject: string): string;
-begin
-  Result := AProject;
-end;
-
-procedure TFakeTilesWelcome.Open(const AProject: string);
-begin
-  // Hier ohne Bedeutung.
-end;
-
-procedure TFakeTilesWelcome.Refresh(const AProject: string);
-begin
-  // Hier ohne Bedeutung.
-end;
-
-function TFakeTilesWelcome.VcsOf(const AProject: string): TAtlasProjectVcs;
-begin
-  Result := Default(TAtlasProjectVcs);
-end;
-
-function TFakeTilesWelcome.LoadSummary(const AProject: string; out ASummary: TAtlasProjectSummary): Boolean;
-begin
-  ASummary := Default(TAtlasProjectSummary);
-  Result := False;
-end;
-
-procedure TFakeTilesWelcome.UpdateSummary(const AProject: string; const AChange: TAtlasTrackerSummaryChange);
-begin
-  // Hier ohne Bedeutung.
-end;
-
-procedure TFakeTilesWelcome.TileChanged(const AId: string);
-begin
-  FContents := FContents + AId + ';';
-end;
-
-procedure TFakeTilesWelcome.TileInfoChanged(const AId: string);
-begin
-  FInfos := FInfos + AId + ';';
-end;
-
 { TFakeTilesBoard }
 
 procedure TFakeTilesBoard.SetOnView(const AEvent: TAtlasBoardViewCreated);
@@ -374,6 +305,11 @@ begin
   // Hier ohne Bedeutung.
 end;
 
+procedure TFakeTilesBoard.SetLocks(const ALocks: TArray<TAtlasBoardCardLock>);
+begin
+  // Hier ohne Bedeutung.
+end;
+
 procedure TFakeTilesBoard.SetOnlyMine(AValue: Boolean);
 begin
   // Hier ohne Bedeutung.
@@ -439,6 +375,11 @@ begin
   // Hier ohne Bedeutung.
 end;
 
+procedure TFakeTilesActions.StartIn(const AProject: string; const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
+begin
+  // Hier ohne Bedeutung.
+end;
+
 procedure TFakeTilesActions.EndActive;
 begin
   // Hier ohne Bedeutung.
@@ -485,7 +426,7 @@ begin
   FTransports := 0;
   FBoards := 0;
   FUpdates := 0;
-  FWelcome := TFakeTilesWelcome.Create;
+  FWelcome := TAtlasTrackerWelcomeFake.Create(cProject);
   FWelcomeRef := FWelcome;
   FActions := TFakeTilesActions.Create;
   FActionsRef := FActions;
@@ -596,14 +537,14 @@ begin
   FTiles.Refresh;
   FTiles.Stop;
   Assert.AreEqual(0, FTransports);
-  Assert.AreEqual('', FWelcome.FInfos + FWelcome.FContents);
+  Assert.AreEqual('', FWelcome.Infos + FWelcome.Contents);
 end;
 
 procedure TIssuesTilesTests.StartAnnouncesTheSprint;
 begin
   StartTiles;
   Assert.IsTrue(FTiles.Sprint <> nil);
-  Assert.AreEqual(cTiles, FWelcome.FInfos);
+  Assert.AreEqual(cTiles, FWelcome.Infos);
 end;
 
 procedure TIssuesTilesTests.FetchedIssuesReachTheSprint;
@@ -649,9 +590,9 @@ end;
 procedure TIssuesTilesTests.RefreshReportsTheTile;
 begin
   StartTiles;
-  FWelcome.FContents := '';
+  FWelcome.ForgetContents;
   FTiles.Refresh;
-  Assert.AreEqual(cTiles, FWelcome.FContents);
+  Assert.AreEqual(cTiles, FWelcome.Contents);
 end;
 
 procedure TIssuesTilesTests.StopReleasesTheOwner;
@@ -781,16 +722,16 @@ end;
 procedure TIssuesTilesTests.RightsReachBothVersions;
 begin
   FTiles.RightsChanged;
-  Assert.AreEqual('', FWelcome.FContents, 'vor Start');
+  Assert.AreEqual('', FWelcome.Contents, 'vor Start');
   StartTiles;
-  FWelcome.FContents := '';
+  FWelcome.ForgetContents;
   FBoard.FShows := 0;
   FTiles.RightsChanged;
-  Assert.AreEqual('atlas.versions;', FWelcome.FContents);
+  Assert.AreEqual('atlas.versions;', FWelcome.Contents);
   Assert.AreEqual(1, FBoard.FShows);
   FRights.Start(nil);
-  Assert.IsTrue(FTiles.Versions.ReleaseHooks.Rights() = FRights.Link);
-  Assert.IsTrue(FTiles.BoardVersions.ReleaseHooks.Rights() = FRights.Link);
+  Assert.AreSame(FRights.Link, FTiles.Versions.ReleaseHooks.Rights());
+  Assert.AreSame(FRights.Link, FTiles.BoardVersions.ReleaseHooks.Rights());
   FRights.Stop;
   Assert.IsTrue(FTiles.Versions.ReleaseHooks.Rights() = nil, 'Dienst angehalten');
 end;
@@ -865,14 +806,14 @@ begin
   mBoard := FTiles.BoardVersions;
   FTiles.Stop;
   FBoard.FShows := 0;
-  FWelcome.FContents := '';
+  FWelcome.ForgetContents;
   mTile.Shown;
   mBoard.Shown;
   mTile.AssignProject;
   CheckSynchronize(20);
   Assert.IsTrue((FTiles.Versions = nil) and (FTiles.BoardVersions = nil));
   Assert.AreEqual(0, FTransports + FActions.FAssigned + FBoard.FShows + FUpdates);
-  Assert.AreEqual('', FWelcome.FContents);
+  Assert.AreEqual('', FWelcome.Contents);
 end;
 
 initialization

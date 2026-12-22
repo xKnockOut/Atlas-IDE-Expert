@@ -92,9 +92,11 @@ type
 
   /// <summary>Was die Teile beim Besitzer TAtlasIdeIssues auslösen.</summary>
   IAtlasIdeIssuesActions = interface
-    ['{6B0F2C1E-4D7A-4E59-9A3B-2F8C5D1E7A40}']
-    /// <summary>„Beginnen“ (#765).</summary>
+    ['{0D3C7B52-9E41-4A6F-B8D7-51C2E96A3F18}']
+    /// <summary>„Beginnen“ im jetzt gewählten Projekt (#765).</summary>
     procedure Start(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
+    /// <summary>„Beginnen“ in AProject, egal welches gerade gewählt ist.</summary>
+    procedure StartIn(const AProject: string; const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
     /// <summary>Das aktuelle Issue beenden (nach Rückfrage bzw. Dialog).</summary>
     procedure EndActive;
     /// <summary>Liste auf AIssues beschränken (Sprint-Kachel); ohne den Bereich öffnet es das Board.</summary>
@@ -149,6 +151,8 @@ type
     FFocus: string;
     FOrder: TAtlasMergeOrder;
     FFilter: TAtlasMergeFilter;
+    /// <summary>Das erste aus AProjects, dessen Tracker ATarget ist; '' ohne.</summary>
+    function FirstWith(const AProjects: TArray<string>; const ATarget: TAtlasTrackerTarget): string;
   public
     /// <summary>Auswahl von AOwner.</summary>
     constructor Create(AOwner: TAtlasIdeIssuesContext);
@@ -185,6 +189,10 @@ type
     /// <summary>Gezeigtes Projekt, dessen Tracker ATarget ist, zuerst CurrentProject; '' ohne (Issue aus einem
     /// fremden Repository).</summary>
     function ProjectOf(const ATarget: TAtlasTrackerTarget): string;
+    /// <summary>Projekt, in dem ein Issue von ATarget begonnen wird, das nicht aus der Liste kommt (Kennung im
+    /// Editor): wie ProjectOf, dazu das aktive Projekt der IDE und AutomaticProject, auch wenn im Bereich ein anderes
+    /// Tracker-Projekt gewählt ist; '' ohne.</summary>
+    function StartProjectOf(const ATarget: TAtlasTrackerTarget): string;
     /// <summary>Das Projekt zum Tracker ATarget gilt für die folgende Aktion; False ohne ein solches.</summary>
     function FocusOn(const ATarget: TAtlasTrackerTarget): Boolean;
     /// <summary>Kennung des aktuellen Issues von AProject; '' ohne.</summary>
@@ -656,19 +664,28 @@ begin
   FFocus := AProject;
 end;
 
-function TAtlasIdeIssuesSelection.ProjectOf(const ATarget: TAtlasTrackerTarget): string;
+function TAtlasIdeIssuesSelection.FirstWith(const AProjects: TArray<string>;
+  const ATarget: TAtlasTrackerTarget): string;
 var
-  mProjects: TArray<string>;
   mTargets: TArray<TAtlasTrackerTarget>;
   mIndex: Integer;
 begin
-  mProjects := TArray<string>.Create(CurrentProject) + Projects;
-  SetLength(mTargets, Length(mProjects));
-  for mIndex := 0 to High(mProjects) do
+  SetLength(mTargets, Length(AProjects));
+  for mIndex := 0 to High(AProjects) do
   begin
-    mTargets[mIndex] := FOwner.TargetOf(mProjects[mIndex]);
+    mTargets[mIndex] := FOwner.TargetOf(AProjects[mIndex]);
   end;
-  Result := TAtlasMyIssuesPlan.ProjectOfTracker(mProjects, mTargets, ATarget);
+  Result := TAtlasMyIssuesPlan.ProjectOfTracker(AProjects, mTargets, ATarget);
+end;
+
+function TAtlasIdeIssuesSelection.ProjectOf(const ATarget: TAtlasTrackerTarget): string;
+begin
+  Result := FirstWith(TArray<string>.Create(CurrentProject) + Projects, ATarget);
+end;
+
+function TAtlasIdeIssuesSelection.StartProjectOf(const ATarget: TAtlasTrackerTarget): string;
+begin
+  Result := FirstWith(TArray<string>.Create(CurrentProject, IdeProject, AutomaticProject) + Projects, ATarget);
 end;
 
 function TAtlasIdeIssuesSelection.FocusOn(const ATarget: TAtlasTrackerTarget): Boolean;

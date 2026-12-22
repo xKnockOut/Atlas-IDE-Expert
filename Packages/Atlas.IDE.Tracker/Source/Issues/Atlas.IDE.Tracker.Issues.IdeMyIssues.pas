@@ -137,9 +137,6 @@ uses
 type
   TAtlasIdeIssues = class(TInterfacedObject, IAtlasIdeIssuesActions, IAtlasIssuesSource)
   public const
-    /// <summary>Kennung der Kachel; dieselbe wie früher als Bereich der Willkommensseite (Layouts bleiben).
-    /// </summary>
-    cTileId = TAtlasIdeIssuesContext.cTileId;
     /// <summary>Reihenfolge außerhalb des Atlas-Layouts: nach „Testergebnisse“ (rechte Spalte, im
     /// Atlas-Layout ohne festen Platz).</summary>
     cOrder = 26;
@@ -181,6 +178,8 @@ type
     procedure Shown;
     /// <inheritdoc/>
     procedure Start(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart); overload;
+    /// <inheritdoc/>
+    procedure StartIn(const AProject: string; const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
     /// <inheritdoc/>
     procedure Browse(const AIssue: TAtlasTrackerIssue);
     /// <inheritdoc/>
@@ -529,6 +528,13 @@ begin
   // Bei „Alle“ nimmt „Beginnen“ das Tracker-Projekt der Zeile und dessen Arbeitskopie (#1928).
   FocusIssue(Self, AIssue);
   FStarter.Start(FContext.Selection.CurrentProject, AIssue, AMode);
+end;
+
+procedure TAtlasIdeIssues.StartIn(const AProject: string; const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
+begin
+  // Bei „Alle“ zeigt der Bereich danach das Projekt, in dem begonnen wurde.
+  FContext.Selection.Focus(AProject);
+  FStarter.Start(AProject, AIssue, AMode);
 end;
 
 procedure TAtlasIdeIssues.Browse(const AIssue: TAtlasTrackerIssue);
