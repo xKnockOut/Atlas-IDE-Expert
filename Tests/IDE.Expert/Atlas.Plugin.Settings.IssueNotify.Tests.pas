@@ -23,6 +23,9 @@ type
     /// <summary>Werte bis 2.5 bleiben gültig.</summary>
     [Test]
     procedure OldValuesStayValid;
+    /// <summary>Alte Namen gelten auch in einer Liste; dort meint „watched“ nur die beobachteten.</summary>
+    [Test]
+    procedure OldNamesInsideList;
   end;
 
 implementation
@@ -61,6 +64,17 @@ begin
   Assert.AreEqual('assigned', TAtlasIssueNotifyNames.Normalize('assigned'));
   Assert.AreEqual(TAtlasIssueNotifyNames.cDefault, TAtlasIssueNotifyNames.Normalize('assignedOrCreated'));
   Assert.AreEqual('assigned,created,starred,mentioned', TAtlasIssueNotifyNames.Normalize(' WATCHED '));
+end;
+
+procedure TAtlasIssueNotifyNamesTests.OldNamesInsideList;
+begin
+  Assert.AreEqual('assigned,starred', TAtlasIssueNotifyNames.Normalize('assigned,watched'));
+  Assert.AreEqual('assigned,created,mentioned', TAtlasIssueNotifyNames.Normalize('assignedOrCreated,mentioned'));
+  Assert.AreEqual('assigned,created,starred', TAtlasIssueNotifyNames.Normalize('starred; ASSIGNEDORCREATED'));
+  // Nur alte Namen: wie allein stehend.
+  Assert.AreEqual('assigned,created,starred,mentioned', TAtlasIssueNotifyNames.Normalize('assignedOrCreated,watched'));
+  Assert.AreEqual('assigned,created,starred,mentioned', TAtlasIssueNotifyNames.Normalize('watched,'));
+  Assert.AreEqual(TAtlasIssueNotifyNames.cDefault, TAtlasIssueNotifyNames.Normalize('assignedOrCreated, egal'));
 end;
 
 initialization

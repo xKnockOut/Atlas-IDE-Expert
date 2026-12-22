@@ -2,7 +2,8 @@
 /// <remarks>
 /// issues.notify.scope (#1271, #2435, #2461): kommagetrennte Namen ("assigned,created,starred,mentioned"); unbekannte
 /// fallen weg, die Reihenfolge ist fest, leer = nichts. Bis 2.5 stand dort ein einzelner Name: "assignedOrCreated" (die
-/// alte Vorgabe) gilt als neue Vorgabe, "watched" als alles.
+/// alte Vorgabe) gilt als neue Vorgabe, "watched" als alles. Neben neuen Namen in einer Liste meint
+/// "assignedOrCreated" zugewiesen und erstellt, "watched" beobachtet.
 /// </remarks>
 unit Atlas.Plugin.Settings.IssueNotify;
 
@@ -37,14 +38,17 @@ const
   cNames: array[TAtlasIssueNotifyPart] of string = ('assigned', 'created', 'starred', 'mentioned');
   /// <summary>Alter Wert für alles bis 2.5.</summary>
   cOldAll = 'watched';
+  /// <summary>Alte Vorgabe bis 2.5.</summary>
+  cOldDefault = 'assignedOrCreated';
 
-/// <summary>Gründe, deren Namen in AText stehen.</summary>
-function KnownParts(const AText: string): TAtlasIssueNotifyParts;
+/// <summary>Gründe, deren Namen in AText stehen; AOld: Gründe zu alten Namen neben ihnen.</summary>
+function KnownParts(const AText: string; out AOld: TAtlasIssueNotifyParts): TAtlasIssueNotifyParts;
 var
   mName: string;
   mPart: TAtlasIssueNotifyPart;
 begin
   Result := [];
+  AOld := [];
   for mName in AText.Split([',', ';', ' ']) do
   begin
     for mPart := Low(TAtlasIssueNotifyPart) to High(TAtlasIssueNotifyPart) do
@@ -54,22 +58,36 @@ begin
         Include(Result, mPart);
       end;
     end;
+    if SameText(Trim(mName), cOldAll) then
+    begin
+      Include(AOld, TAtlasIssueNotifyPart.Starred);
+    end
+    else if SameText(Trim(mName), cOldDefault) then
+    begin
+      AOld := AOld + [TAtlasIssueNotifyPart.Assigned, TAtlasIssueNotifyPart.Created];
+    end;
   end;
 end;
 
 { TAtlasIssueNotifyNames }
 
 class function TAtlasIssueNotifyNames.Parse(const AText: string): TAtlasIssueNotifyParts;
+var
+  mOld: TAtlasIssueNotifyParts;
 begin
-  if SameText(Trim(AText), cOldAll) then
+  Result := KnownParts(AText, mOld);
+  if Result <> [] then
   begin
-    Exit([Low(TAtlasIssueNotifyPart)..High(TAtlasIssueNotifyPart)]);
-  end;
-  Result := KnownParts(AText);
+    Result := Result + mOld;
+  end
+  else if TAtlasIssueNotifyPart.Starred in mOld then
+  begin
+    Result := [Low(TAtlasIssueNotifyPart)..High(TAtlasIssueNotifyPart)];
+  end
   // Auch die alte Vorgabe landet hier: Wer sie hatte, konnte Erwähnungen nicht abwählen.
-  if (Result = []) and (Trim(AText) <> '') then
+  else if Trim(AText) <> '' then
   begin
-    Result := KnownParts(cDefault);
+    Result := KnownParts(cDefault, mOld);
   end;
 end;
 
