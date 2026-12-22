@@ -798,7 +798,6 @@ begin
     TArray<string>.Create('ATL-1', 'ATL-2'));
   Assert.AreEqual('add {Fix versions} {2.3 Beta} remove {Fix versions} v2.2.0', mMove.Command);
   Assert.AreEqual('ATL-1,ATL-2', string.Join(',', mMove.Keys));
-  Assert.AreEqual(0, mMove.Milestone);
   mField := FixField(False);
   mField.Query := 'Beheben in';
   mMove := mAccess.MoveOf(mField, Version('72-1', 'v2.2.0'), Version('72-2', 'v2.3.0'), nil);

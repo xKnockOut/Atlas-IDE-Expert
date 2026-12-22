@@ -81,7 +81,12 @@ end;
 /// <summary>Übrige Texttabellen des Trackers (Neues Issue bis Befehle).</summary>
 function MoreTables: TArray<TAtlasTextTable>;
 begin
-  SetLength(Result, 7);
+  SetLength(Result, 8);
+  Result[7] := TextTable('Versions', Ord(High(TAtlasVersionTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasVersionStrings.Text(TAtlasVersionTextId(AIndex));
+    end);
   Result[6] := TextTable('GitHub', Ord(High(TAtlasGitHubTextId)) + 1,
     function(AIndex: Integer): string
     begin
@@ -119,10 +124,16 @@ begin
     end);
 end;
 
-/// <summary>Meldungstabellen der Logik (Board, Ablauf-Karte, Issue, Workflow, Meine Issues, Testergebnisse, Zeit, GitHub).</summary>
+/// <summary>Meldungstabellen der Logik (Board, Ablauf-Karte, Issue, Workflow, Meine Issues, Testergebnisse, Zeit, GitHub,
+/// Versionen).</summary>
 function MessageTables: TArray<TAtlasTextTable>;
 begin
-  SetLength(Result, 8);
+  SetLength(Result, 9);
+  Result[8] := TextTable('VersionMessages', Ord(High(TAtlasVersionMessageId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasVersionMessages.Text(TAtlasVersionMessageId(AIndex));
+    end);
   Result[0] := TextTable('BoardMessages', Ord(High(TAtlasBoardMessageId)) + 1,
     function(AIndex: Integer): string
     begin
@@ -185,7 +196,8 @@ begin
     TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesTitleProject, ['App']),
     TAtlasSprintStrings.Fmt(TAtlasSprintTextId.WelcomeSprintDaysLeft, [5]),
     TAtlasTestResultsStrings.Fmt(TAtlasTestResultsTextId.WelcomeTestsFailed, [2]),
-    TAtlasGitHubStrings.Fmt(TAtlasGitHubTextId.EndDuplicateComment, ['#7'])));
+    TAtlasGitHubStrings.Fmt(TAtlasGitHubTextId.EndDuplicateComment, ['#7']),
+    TAtlasVersionStrings.Fmt(TAtlasVersionTextId.MoveTitle, ['v2'])));
 end;
 
 { TAtlasTrackerStringsTests }
@@ -233,11 +245,11 @@ begin
     TAtlasStrings.Language := TAtlasLanguage.German;
     Assert.AreEqual('git ist nicht installiert.|Offen (3)|4 offen|ATL-1 beenden|1h auf ATL-1 buchen?|' +
       'Formular im Designer: Main.dfm|Arbeitskopien vorschlagen – App|Meine Issues · App|noch 5 Tage|' +
-      '2 fehlgeschlagen|Duplikat von #7.', FormattedTexts);
+      '2 fehlgeschlagen|Duplikat von #7.|Offene Issues von v2 verschieben', FormattedTexts);
     TAtlasStrings.Language := TAtlasLanguage.English;
     Assert.AreEqual('git is not installed.|Offen (3)|4 open|End ATL-1|Log 1h on ATL-1?|' +
       'Form in designer: Main.dfm|Suggest working copies – App|My issues · App|5 days left|2 failed|' +
-      'Duplicate of #7.', FormattedTexts);
+      'Duplicate of #7.|Move open issues of v2', FormattedTexts);
   finally
     TAtlasStrings.Language := mSaved;
   end;

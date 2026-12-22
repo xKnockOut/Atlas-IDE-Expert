@@ -14,7 +14,8 @@ uses
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Development,
-  Atlas.IDE.Tracker.Issues.Contract.IssueForms;
+  Atlas.IDE.Tracker.Issues.Contract.IssueForms,
+  Atlas.IDE.Tracker.Issues.Contract.Versions;
 
 type
   /// <summary>Anfrage AMethod mit den Parametern AParamsJson im Hintergrund an den laufenden Server, abbrechbar über
@@ -60,6 +61,8 @@ type
     TeamTracker: TFunc<string, TAtlasTrackerTarget>;
     /// <summary>Projektdatei, wie die IDE sie führt (.dpr bzw. .dpk mit .dproj daneben → .dproj).</summary>
     ProjectFileOf: TFunc<string, string>;
+    /// <summary>Zählen, Sammelbefehl und Rechte für die Versionen; leere Felder: nicht verfügbar.</summary>
+    VersionBlocks: TAtlasTrackerVersionBlocks;
   end;
 
 implementation

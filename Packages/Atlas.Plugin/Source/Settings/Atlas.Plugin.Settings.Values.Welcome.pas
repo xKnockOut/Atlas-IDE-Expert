@@ -216,6 +216,9 @@ type
     /// <summary>Bereich „Sprint“ (#1277, welcomePage.sprint): aktueller Sprint des Boards (#1272) mit Resttagen,
     /// eigenen Zahlen und Burndown; aus = kein Bereich, keine Abfrage.</summary>
     WelcomePageSprint: Boolean;
+    /// <summary>Kachel „Versionen“ (welcomePage.versions): unveröffentlichte Versionen bzw. Meilensteine des Trackers
+    /// mit Datum und Zahlen; aus = keine Kachel, keine Abfrage für sie.</summary>
+    WelcomePageVersions: Boolean;
     /// <summary>Vorgaben.</summary>
     class function Defaults: TAtlasPluginWelcomeTilesSettings; static;
     /// <summary>Werte in ihre Grenzen bringen.</summary>
@@ -462,6 +465,7 @@ begin
   Result.WelcomePageQuickActionsConsole := cQuickActionsDefaultConsole;
   Result.WelcomePageIssues := False;
   Result.WelcomePageSprint := True;
+  Result.WelcomePageVersions := True;
   Result.WelcomePageContinueIncoming := True;
   Result.WelcomePageContinueFetch := False;
   Result.WelcomePageContinueIssues := True;
@@ -539,6 +543,7 @@ begin
   AIo.Flag('CiLogin', CiLogin);
   AIo.Flag('WelcomePageIssues', WelcomePageIssues);
   AIo.Flag('WelcomePageSprint', WelcomePageSprint);
+  AIo.Flag('WelcomePageVersions', WelcomePageVersions);
 end;
 
 end.

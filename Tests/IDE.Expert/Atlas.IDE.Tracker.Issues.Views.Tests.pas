@@ -25,6 +25,9 @@ type
     procedure SilentTimeAndWorkflowCancel;
     [Test]
     procedure SilentLinksCancel;
+    /// <summary>Ohne Fenster wird kein Issue verschoben, und die Antwort ist leer.</summary>
+    [Test]
+    procedure SilentVersionsMoveNothing;
     [Test]
     procedure SilentAttachAndReviewDoNothing;
     /// <summary>Ohne Fenster keine Prüfung beim Beenden (#2053): Es geht weiter wie bisher.</summary>
@@ -67,6 +70,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Prompts,
   Atlas.IDE.Tracker.Issues.Contract.Review,
   Atlas.IDE.Tracker.Issues.Contract.Time,
+  Atlas.IDE.Tracker.Issues.Contract.VersionsView,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.Views;
 
@@ -306,6 +310,16 @@ begin
   Assert.IsTrue(TAtlasSprintAnswer.Cancel =
     TAtlasTrackerViews.Links.AskSprint('ATL-1', 'Titel', Default(TAtlasTrackerSprintRef), mDontAsk));
   Assert.IsFalse(mDontAsk);
+end;
+
+procedure TAtlasTrackerViewsTests.SilentVersionsMoveNothing;
+var
+  mAnswer: TAtlasTrackerVersionMoveAnswer;
+begin
+  mAnswer.Target := 3;
+  mAnswer.Checked := TArray<Integer>.Create(0, 1);
+  Assert.IsFalse(TAtlasTrackerViews.Versions.AskMove(Default(TAtlasTrackerVersionMoveAsk), mAnswer));
+  Assert.AreEqual(0, Integer(Length(mAnswer.Checked)));
 end;
 
 procedure TAtlasTrackerViewsTests.SilentAttachAndReviewDoNothing;

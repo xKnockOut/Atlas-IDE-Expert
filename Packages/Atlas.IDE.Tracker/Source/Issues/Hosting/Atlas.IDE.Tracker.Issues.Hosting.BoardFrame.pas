@@ -49,6 +49,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout,
   Atlas.IDE.Tracker.Issues.Hosting.BoardPainter,
   Atlas.IDE.Tracker.Issues.Contract.Board,
+  Atlas.IDE.Tracker.Issues.Contract.VersionsView,
   Atlas.Vcl.Controls.BarCustomizer;
 
 type
@@ -278,6 +279,8 @@ type
     procedure SetLocks(const ALocks: TArray<TAtlasBoardCardLock>);
     /// <inheritdoc/>
     procedure SetOnlyMine(AValue: Boolean);
+    /// <inheritdoc/>
+    procedure ShowVersions(const ASource: IAtlasTrackerVersionsSource);
     /// <summary>Karten nach Filter und Suche.</summary>
     function VisibleCards: TArray<Integer>;
     /// <summary>Gezeigter Text der Statuszeile.</summary>
@@ -1184,6 +1187,10 @@ begin
   begin
     FEvents.Hidden();
   end;
+end;
+
+procedure TAtlasBoardFrame.ShowVersions(const ASource: IAtlasTrackerVersionsSource);
+begin
 end;
 
 procedure TAtlasBoardFrame.SetRules(const ARules: IAtlasBoardRules);

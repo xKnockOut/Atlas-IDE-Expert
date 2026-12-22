@@ -146,6 +146,22 @@ type
     class function TileText(const AView: TAtlasIssuesView): string; static;
   end;
 
+  /// <summary>Befehle, Rückfragen und Meldungen der Versionen: als veröffentlicht markieren, offene Issues verschieben.</summary>
+  TAtlasVersionMessageId = (ReleaseCaption, CloseCaption, MoveCaption, MoveCaptionOne, MenuOpen, MenuBrowse,
+    ReleaseQuestion, ReleaseShared, CloseQuestion, ReleaseOpen, ReleaseOpenOne, ReleaseOpenOnly, ReleaseOpenOnlyOne,
+    Released, Closed, StillOpen, StillOpenOne, MoveDone, MoveDoneOne, MovePartly, MoveItemReason, MoveItemMore,
+    MoveUnclear, MoveProgress, MoveNoTarget, MoveNoMilestone, MoveNoIssues, LockedRelease, LockedClose, LockedMove,
+    LockedBulk, CountsMissing, FilterCapped);
+
+  /// <summary>Zugriff auf die Texte zu TAtlasVersionMessageId.</summary>
+  TAtlasVersionMessages = class
+  public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
+    class function Text(AId: TAtlasVersionMessageId): string; static;
+    /// <summary>Text mit Platzhaltern wie Format.</summary>
+    class function Fmt(AId: TAtlasVersionMessageId; const AArgs: array of const): string; static;
+  end;
+
   TAtlasTestResultsMessageId = (WelcomeTestsTitle, CiLoginNoServer, NotificationsBuildServerRed, CiLoginSaved,
     CiLoginRemoved, CiLoginFailed, CiLoginIncomplete, CiTokenTitle, WelcomeTestsFailed, WelcomeTestsAllPassed,
     WelcomeTestsBuildSuccess, WelcomeTestsBuildFailure, WelcomeTestsBuildUnstable, WelcomeTestsBuildAborted,
@@ -853,6 +869,87 @@ begin
     mHead := Text(TAtlasMyIssuesMessageId.WelcomeIssuesTitle);
   end;
   Result := Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesStatusTile, [mHead, AView.OpenCount]);
+end;
+
+const
+  cVersionMessages: array[TAtlasLanguage, TAtlasVersionMessageId] of string = (
+    ('%s als veröffentlicht markieren …',
+     'Meilenstein %s schließen …',
+     '%d offene Issues verschieben …',
+     '1 offenes Issue verschieben …',
+     'Offene Issues zeigen',
+     'Im Browser öffnen',
+     'Version %s von %s als veröffentlicht markieren?',
+     'Nutzen andere Projekte denselben Versionssatz, gilt sie auch dort als veröffentlicht.',
+     'Meilenstein %s von %s schließen?',
+     '%d Issues sind noch offen. Danach fragt Atlas, wohin sie verschoben werden.',
+     '1 Issue ist noch offen. Danach fragt Atlas, wohin es verschoben wird.',
+     '%d Issues sind noch offen und bleiben in dieser Version.',
+     '1 Issue ist noch offen und bleibt in dieser Version.',
+     '%s ist veröffentlicht.',
+     'Meilenstein %s ist geschlossen.',
+     '%d Issues sind noch offen.',
+     '1 Issue ist noch offen.',
+     '%d Issues nach %s verschoben.',
+     '1 Issue nach %s verschoben.',
+     '%d von %d Issues nach %s verschoben.',
+     '%s: %s',
+     '… und %d weitere',
+     'Keine Antwort; bitte im Tracker nachsehen, ob das Issue verschoben ist.',
+     'Verschiebe %d von %d …',
+     'Es gibt keine andere unveröffentlichte Version. Legen Sie sie zuerst im Tracker an.',
+     'Es gibt keinen anderen offenen Meilenstein. Legen Sie ihn zuerst auf GitHub an.',
+     '%s hat keine offenen Issues.',
+     'Sie dürfen Versionen von %s nicht ändern.',
+     'Sie dürfen Meilensteine von %s nicht ändern.',
+     'Sie dürfen Issues von %s nicht ändern.',
+     'Issues verschieben ist nicht verfügbar.',
+     'Zahlen fehlen: %s',
+     '%s, erste %d von %d'),
+    ('Mark %s as released …',
+     'Close milestone %s …',
+     'Move %d open issues …',
+     'Move 1 open issue …',
+     'Show open issues',
+     'Open in browser',
+     'Mark version %s of %s as released?',
+     'If other projects use the same set of versions, it is released there too.',
+     'Close milestone %s of %s?',
+     '%d issues are still open. Atlas then asks where to move them.',
+     '1 issue is still open. Atlas then asks where to move it.',
+     '%d issues are still open and stay in this version.',
+     '1 issue is still open and stays in this version.',
+     '%s is released.',
+     'Milestone %s is closed.',
+     '%d issues are still open.',
+     '1 issue is still open.',
+     '%d issues moved to %s.',
+     '1 issue moved to %s.',
+     '%d of %d issues moved to %s.',
+     '%s: %s',
+     '… and %d more',
+     'No answer; please check in the tracker whether the issue was moved.',
+     'Moving %d of %d …',
+     'There is no other unreleased version. Create one in the tracker first.',
+     'There is no other open milestone. Create one on GitHub first.',
+     '%s has no open issues.',
+     'You are not allowed to change versions of %s.',
+     'You are not allowed to change milestones of %s.',
+     'You are not allowed to change issues of %s.',
+     'Moving issues is not available.',
+     'Counts are missing: %s',
+     '%s, first %d of %d'));
+
+{ TAtlasVersionMessages }
+
+class function TAtlasVersionMessages.Text(AId: TAtlasVersionMessageId): string;
+begin
+  Result := cVersionMessages[TAtlasStrings.Language, AId];
+end;
+
+class function TAtlasVersionMessages.Fmt(AId: TAtlasVersionMessageId; const AArgs: array of const): string;
+begin
+  Result := Format(cVersionMessages[TAtlasStrings.Language, AId], AArgs);
 end;
 
 const

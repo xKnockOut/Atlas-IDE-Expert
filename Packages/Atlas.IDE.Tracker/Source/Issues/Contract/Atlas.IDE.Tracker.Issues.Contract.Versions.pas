@@ -27,6 +27,9 @@ type
   TAtlasTrackerVersionRight = (Release, Move);
   /// <summary>Antwort auf eine Rechtefrage; Unknown gilt wie Yes, der Tracker entscheidet.</summary>
   TAtlasTrackerVersionAllowed = (Unknown, Yes, No);
+  /// <summary>Ergebnis des Sammellaufs für ein Issue. Open: nicht begonnen (Abbruch); Unclear: gesendet, aber ohne
+  /// Antwort, der Tracker kann es geändert haben.</summary>
+  TAtlasTrackerVersionMoveOutcome = (Open, Changed, Rejected, Unclear);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Versionsfeld eines YouTrack-Projekts; leer bei GitHub.</summary>
@@ -133,19 +136,18 @@ type
   TAtlasTrackerVersionMove = record
     /// <summary>Kennungen der Issues.</summary>
     Keys: TArray<string>;
-    /// <summary>YouTrack: Befehl für alle Keys.</summary>
+    /// <summary>Befehl für jedes Issue: YouTrack „add {Fix versions} v2 remove {Fix versions} v1“, GitHub
+    /// „milestone:"v2"“.</summary>
     Command: string;
-    /// <summary>GitHub: Nummer des neuen Meilensteins; 0 = keiner.</summary>
-    Milestone: Integer;
   end;
 
   /// <summary>Ergebnis eines Sammellaufs für ein Issue.</summary>
   TAtlasTrackerVersionMoveItem = record
     /// <summary>Kennung des Issues.</summary>
     Key: string;
-    /// <summary>Das Issue ist geändert.</summary>
-    Changed: Boolean;
-    /// <summary>Grund einer Ablehnung in der Sprache der Oberfläche; '' bei Changed.</summary>
+    /// <summary>Was mit dem Issue geschah.</summary>
+    Outcome: TAtlasTrackerVersionMoveOutcome;
+    /// <summary>Grund bei Rejected und Unclear in der Sprache der Oberfläche; sonst ''.</summary>
     Reason: string;
   end;
 
@@ -153,8 +155,8 @@ type
   TAtlasTrackerVersionProgress = reference to procedure(ADone, ATotal: Integer);
 
   /// <summary>Ändert höchstens MaxPerRun Issues wie in AMove, ohne Rückfrage (die Liste ist bestätigt), und liefert je
-  /// Kennung einen Eintrag. ACancelled wird mindestens zwischen zwei Anfragen gefragt; nicht begonnene Issues kommen
-  /// ohne Changed und ohne Reason zurück. Im Hintergrund.</summary>
+  /// Kennung einen Eintrag in der Reihenfolge der Kennungen. ACancelled wird mindestens zwischen zwei Anfragen
+  /// gefragt; nicht begonnene Issues bleiben Open. Im Hintergrund.</summary>
   TAtlasTrackerVersionMover = reference to function(const ACall: TAtlasTrackerCall;
     const AMove: TAtlasTrackerVersionMove; const ACancelled: TFunc<Boolean>;
     const AProgress: TAtlasTrackerVersionProgress): TArray<TAtlasTrackerVersionMoveItem>;

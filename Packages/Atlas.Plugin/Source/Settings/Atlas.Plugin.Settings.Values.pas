@@ -3285,6 +3285,10 @@ type
     /// <summary>Bereich „Sprint“ (#1277, welcomePage.sprint): aktueller Sprint des Boards (#1272) mit Resttagen,
     /// eigenen Zahlen und Burndown; aus = kein Bereich, keine Abfrage.</summary>
     property WelcomePageSprint: Boolean read FWelcomeTiles.WelcomePageSprint write FWelcomeTiles.WelcomePageSprint;
+    /// <summary>Kachel „Versionen“ (welcomePage.versions): unveröffentlichte Versionen bzw. Meilensteine des Trackers
+    /// mit Datum und Zahlen; aus = keine Kachel, keine Abfrage für sie.</summary>
+    property WelcomePageVersions: Boolean read FWelcomeTiles.WelcomePageVersions
+      write FWelcomeTiles.WelcomePageVersions;
     /// <summary>Tracker (#765, issues.tracker): '' = aus der .atlas, "github" oder "youtrack".</summary>
     property IssuesTracker: string read FIssues.IssuesTracker write FIssues.IssuesTracker;
     /// <summary>„Beginnen“ (#765, issues.start): "branch" legt einen Branch an und checkt ihn aus,

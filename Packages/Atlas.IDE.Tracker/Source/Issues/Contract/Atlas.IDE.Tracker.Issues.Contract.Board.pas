@@ -10,7 +10,8 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.IDE.Tracker.Issues.Contract.Checklist;
+  Atlas.IDE.Tracker.Issues.Contract.Checklist,
+  Atlas.IDE.Tracker.Issues.Contract.VersionsView;
 
 type
 {$SCOPEDENUMS ON}
@@ -260,7 +261,7 @@ type
   /// </summary>
   IAtlasBoardView = interface
     /// <summary>Regeln der Darstellung setzen.</summary>
-    ['{5FB1CEC5-2739-43CA-B84F-B33C719CEFA9}']
+    ['{58E74E64-0AF8-40A7-AA0D-69653A36C2E0}']
     procedure SetRules(const ARules: IAtlasBoardRules);
     /// <summary>Ereignisse des Inhalts setzen.</summary>
     procedure SetEvents(const AEvents: TAtlasBoardFrameEvents);
@@ -287,6 +288,9 @@ type
     procedure SetLocks(const ALocks: TArray<TAtlasBoardCardLock>);
     /// <summary>Umschalter „Nur meine“/„Alle“ ohne OnlyMine-Ereignis.</summary>
     procedure SetOnlyMine(AValue: Boolean);
+    /// <summary>Abschnitt „Versionen“ aus ASource zeigen, bei gleicher Quelle neu lesen; nil blendet ihn aus.
+    /// </summary>
+    procedure ShowVersions(const ASource: IAtlasTrackerVersionsSource);
     /// <summary>Karte mit dem Index AIndex im gezeigten Stand.</summary>
     function Card(AIndex: Integer): TAtlasBoardCard;
     /// <summary>Beschriftung der Spalte AColumn (-1 = „Ohne Spalte“; GitHub ohne Projekt übersetzt).</summary>
