@@ -1,6 +1,6 @@
-﻿/// <summary>Andockbares Atlas-Fenster aus Kennung, Titel und Frame-Klasse, ohne eigene INTACustomDockableForm.</summary>
+﻿/// <summary>Andockbares Atlas-Fenster aus Kennung, Titel und Frame-Klasse ohne eigene INTACustomDockableForm.</summary>
 /// <remarks>
-/// Andockbares Fenster eines Moduls (#2583): eine INTACustomDockableForm für jeden Frame. Das Fenster nennt nur Kennung,
+/// Andockbares Fenster eines Moduls (#2583): eine INTACustomDockableForm für jeden Frame. Das Fenster nennt Kennung,
 /// Titel (jedes Mal neu gelesen, also in der aktuellen Sprache), Frame-Klasse und was bei einem neuen Frame geschieht;
 /// Menü, Leiste und eigener Stand im Desktop bleiben leer.
 /// - Verwaltung der Form (Desktop speichern, X versteckt nur, die IDE gibt sie selbst frei) in TAtlasIdeDockWindow.
