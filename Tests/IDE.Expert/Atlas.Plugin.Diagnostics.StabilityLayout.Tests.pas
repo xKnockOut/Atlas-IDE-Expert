@@ -33,6 +33,8 @@ type
     [Test]
     procedure BodyKeepsItsMinimumBesideTheScrollBars;
     [Test]
+    procedure BodyGrowsWithTheFixedRows;
+    [Test]
     procedure ColumnsFillTheWidthWithoutGaps;
     [Test]
     procedure DayAtInvertsTheColumns;
@@ -159,10 +161,10 @@ procedure TAtlasStabilityLayoutTests.BodyFillsTheFreeSpace;
 var
   mSize: TSize;
 begin
-  mSize := TAtlasStabilityLayout.Body(640, 500, 17, 96);
+  mSize := TAtlasStabilityLayout.Body(640, 500, 17, 0, cPpi);
   Assert.AreEqual(640, Integer(mSize.cx));
   Assert.AreEqual(500, Integer(mSize.cy));
-  mSize := TAtlasStabilityLayout.Body(TAtlasStabilityLayout.cMinWidth, TAtlasStabilityLayout.cMinHeight, 17, 96);
+  mSize := TAtlasStabilityLayout.Body(TAtlasStabilityLayout.cMinWidth, TAtlasStabilityLayout.cMinHeight, 17, 0, cPpi);
   Assert.AreEqual(TAtlasStabilityLayout.cMinWidth, Integer(mSize.cx), 'Mindestbreite ohne Rollbalken');
   Assert.AreEqual(TAtlasStabilityLayout.cMinHeight, Integer(mSize.cy), 'Mindesthöhe ohne Rollbalken');
 end;
@@ -171,19 +173,36 @@ procedure TAtlasStabilityLayoutTests.BodyKeepsItsMinimumBesideTheScrollBars;
 var
   mSize: TSize;
 begin
-  mSize := TAtlasStabilityLayout.Body(640, 200, 17, 96);
+  mSize := TAtlasStabilityLayout.Body(640, 200, 17, 0, cPpi);
   Assert.AreEqual(623, Integer(mSize.cx), 'neben dem senkrechten Rollbalken');
   Assert.AreEqual(TAtlasStabilityLayout.cMinHeight, Integer(mSize.cy));
-  mSize := TAtlasStabilityLayout.Body(200, 500, 17, 96);
+  mSize := TAtlasStabilityLayout.Body(200, 500, 17, 0, cPpi);
   Assert.AreEqual(TAtlasStabilityLayout.cMinWidth, Integer(mSize.cx));
   Assert.AreEqual(483, Integer(mSize.cy), 'über dem waagerechten Rollbalken');
-  mSize := TAtlasStabilityLayout.Body(310, 200, 17, 96);
+  mSize := TAtlasStabilityLayout.Body(310, 200, 17, 0, cPpi);
   Assert.AreEqual(TAtlasStabilityLayout.cMinWidth, Integer(mSize.cx), 'der senkrechte Rollbalken macht zu schmal');
-  mSize := TAtlasStabilityLayout.Body(200, 390, 17, 96);
+  mSize := TAtlasStabilityLayout.Body(200, 390, 17, 0, cPpi);
   Assert.AreEqual(TAtlasStabilityLayout.cMinHeight, Integer(mSize.cy), 'der waagerechte Rollbalken macht zu niedrig');
-  mSize := TAtlasStabilityLayout.Body(640, 500, 34, 192);
+  mSize := TAtlasStabilityLayout.Body(640, 500, 34, 0, 192);
   Assert.AreEqual(606, Integer(mSize.cx), 'bei 200 % reicht die Höhe nicht');
   Assert.AreEqual(2 * TAtlasStabilityLayout.cMinHeight, Integer(mSize.cy));
+end;
+
+procedure TAtlasStabilityLayoutTests.BodyGrowsWithTheFixedRows;
+var
+  mHeights: TAtlasStabilityHeights;
+  mNeeded: Integer;
+  mSpace: TAtlasStabilitySpace;
+begin
+  // Umgebrochene Zeilen: Mit 380 Pixeln bliebe der Tabelle je Version zu wenig.
+  mSpace := Space(TAtlasStabilityLayout.cMinHeight, 60, 0);
+  mSpace.Fixed := 220;
+  mNeeded := TAtlasStabilityLayout.Needed(mSpace, cPpi);
+  Assert.AreEqual(220 + cSplitter + 70 + 60 + 60, mNeeded);
+  mSpace.Height := Integer(TAtlasStabilityLayout.Body(300, 380, 17, mNeeded, cPpi).cy);
+  Assert.AreEqual(mNeeded, mSpace.Height);
+  mHeights := TAtlasStabilityLayout.Split(mSpace, cPpi);
+  Assert.AreEqual(TAtlasStabilityLayout.cMinVersions, mSpace.Height - 220 - cSplitter - mHeights.Bars - mHeights.Events);
 end;
 
 procedure TAtlasStabilityLayoutTests.ColumnsFillTheWidthWithoutGaps;

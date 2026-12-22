@@ -25,6 +25,14 @@ type
     [Test]
     procedure NoColumnsNoSpans;
     [Test]
+    procedure LeastWidthHoldsAllMinimumWidths;
+    [Test]
+    procedure BoxFillsTheWidthBesideTheScrollBar;
+    [Test]
+    procedure TabsWrapIntoRows;
+    [Test]
+    procedure TabWiderThanTheBarKeepsItsRow;
+    [Test]
     procedure ArrowsMoveByOneRow;
     [Test]
     procedure ArrowsStopAtTheEnds;
@@ -132,6 +140,50 @@ end;
 procedure TAtlasGridLayoutTests.NoColumnsNoSpans;
 begin
   Assert.AreEqual(0, Integer(Length(TAtlasGridLayout.Spans(nil, 300, 0, 50, 40))));
+end;
+
+procedure TAtlasGridLayoutTests.LeastWidthHoldsAllMinimumWidths;
+var
+  mSpans: TArray<TPoint>;
+begin
+  Assert.AreEqual(160 + 40 + 30, TAtlasGridLayout.LeastWidth(TArray<Integer>.Create(0, 100, 30), 0, 160, 40));
+  Assert.AreEqual(40 + 160 + 40, TAtlasGridLayout.LeastWidth(TArray<Integer>.Create(90, 0, 110), 1, 160, 40));
+  // Bei dieser Breite ragt nichts über den Rand, darunter schon.
+  mSpans := TAtlasGridLayout.Spans(TArray<Integer>.Create(90, 0, 110), 240, 1, 160, 40);
+  Assert.AreEqual(240, mSpans[2].Y);
+  mSpans := TAtlasGridLayout.Spans(TArray<Integer>.Create(90, 0, 110), 230, 1, 160, 40);
+  Assert.AreEqual(240, mSpans[2].Y);
+end;
+
+procedure TAtlasGridLayoutTests.BoxFillsTheWidthBesideTheScrollBar;
+begin
+  Assert.AreEqual(500, TAtlasGridLayout.BoxWidth(500, 200, 80, 300, 17));
+  Assert.AreEqual(483, TAtlasGridLayout.BoxWidth(500, 200, 620, 300, 17), 'der senkrechte Rollbalken nimmt Platz');
+  Assert.AreEqual(300, TAtlasGridLayout.BoxWidth(250, 200, 80, 300, 17), 'schmaler rollt es waagerecht');
+  Assert.AreEqual(300, TAtlasGridLayout.BoxWidth(310, 200, 620, 300, 17));
+end;
+
+procedure TAtlasGridLayoutTests.TabsWrapIntoRows;
+var
+  mRects: TArray<TRect>;
+begin
+  mRects := TAtlasTabLayout.Rects(TArray<Integer>.Create(100, 80, 120, 60), 300, 26);
+  Assert.AreEqual(4, Integer(Length(mRects)));
+  Assert.IsTrue(mRects[0] = TRect.Create(0, 0, 100, 26));
+  Assert.IsTrue(mRects[2] = TRect.Create(180, 0, 300, 26), 'passt genau');
+  Assert.IsTrue(mRects[3] = TRect.Create(0, 26, 60, 52), 'zweite Zeile');
+  mRects := TAtlasTabLayout.Rects(TArray<Integer>.Create(100, 80, 120, 60), 360, 26);
+  Assert.AreEqual(26, mRects[3].Bottom, 'breit genug: eine Zeile');
+  Assert.AreEqual(0, Integer(Length(TAtlasTabLayout.Rects(nil, 300, 26))));
+end;
+
+procedure TAtlasGridLayoutTests.TabWiderThanTheBarKeepsItsRow;
+var
+  mRects: TArray<TRect>;
+begin
+  mRects := TAtlasTabLayout.Rects(TArray<Integer>.Create(200, 50), 120, 26);
+  Assert.IsTrue(mRects[0] = TRect.Create(0, 0, 200, 26), 'nicht über einer leeren Zeile');
+  Assert.IsTrue(mRects[1] = TRect.Create(0, 26, 50, 52));
 end;
 
 procedure TAtlasGridLayoutTests.ArrowsMoveByOneRow;

@@ -17,12 +17,18 @@ type
     procedure CrashesAreBadManyHangsAreWarned;
     [Test]
     procedure EventRowNamesTimeKindCauseAndValue;
+    [Test]
+    procedure NumberColumnsKeepTheirWidth;
+    [Test]
+    procedure EventsFitTheSmallestTab;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Types,
+  Atlas.Plugin.Diagnostics.StabilityLayout,
   Atlas.Plugin.Diagnostics.StabilityView,
   Atlas.Text.Stability.Contract,
   Atlas.IDE.Base.Platform.Diagnostics.Grid,
@@ -92,6 +98,39 @@ begin
   try
     TAtlasStabilityGridRows.SetEventColumns(mGrid);
     Assert.AreEqual(Integer(Length(mRow.Cells)), Integer(Length(mGrid.Columns)));
+  finally
+    mGrid.Free;
+  end;
+end;
+
+procedure TAtlasStabilityGridRowsTests.NumberColumnsKeepTheirWidth;
+var
+  mGrid: TAtlasDiagnosticGrid;
+  mIndex: Integer;
+  mSpan: TPoint;
+begin
+  mGrid := TAtlasDiagnosticGrid.Create(nil);
+  try
+    TAtlasStabilityGridRows.SetVersionColumns(mGrid);
+    // Darunter rollt die Tabelle; gekürzt wird nur die Version.
+    for mIndex := 1 to High(mGrid.Columns) do
+    begin
+      mSpan := mGrid.ColumnSpan(mIndex, mGrid.LeastWidth);
+      Assert.AreEqual(mGrid.ScaleValue(mGrid.Columns[mIndex].Width), mSpan.Y - mSpan.X, mGrid.Columns[mIndex].Caption);
+    end;
+  finally
+    mGrid.Free;
+  end;
+end;
+
+procedure TAtlasStabilityGridRowsTests.EventsFitTheSmallestTab;
+var
+  mGrid: TAtlasDiagnosticGrid;
+begin
+  mGrid := TAtlasDiagnosticGrid.Create(nil);
+  try
+    TAtlasStabilityGridRows.SetEventColumns(mGrid);
+    Assert.IsTrue(mGrid.LeastWidth <= mGrid.ScaleValue(TAtlasStabilityLayout.cMinWidth));
   finally
     mGrid.Free;
   end;

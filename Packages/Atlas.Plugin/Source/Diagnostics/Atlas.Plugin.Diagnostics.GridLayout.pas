@@ -1,5 +1,5 @@
 ﻿/// <summary>Rechnung zu den gezeichneten Tabellen des Diagnosefensters, ohne VCL: Spaltenkanten, Zeilenwahl mit der
-/// Tastatur und Bildlauf.</summary>
+/// Tastatur, Bildlauf und Zeilen der Reiterleiste.</summary>
 /// <remarks>
 /// Eine Tabelle hat eine Restspalte, die übrigen haben feste Breiten. Reicht die Breite nicht, werden die festen
 /// anteilig schmaler; ihre Texte enden dann mit „…“. Vorher behielten sie ihre Breite und ragten in der Startgröße des
@@ -29,6 +29,12 @@ type
     /// <summary>Wie oben mit der ersten Spalte als Restspalte.</summary>
     class function Spans(const AWidths: TArray<Integer>; AWidth, AFirstMin, AFixedMin: Integer): TArray<TPoint>;
       overload; static;
+    /// <summary>Kleinste Breite, in der jede Spalte ihre Mindestbreite hat; darunter ragen die Spalten über den Rand.
+    /// </summary>
+    class function LeastWidth(const AWidths: TArray<Integer>; AFill, AFillMin, AFixedMin: Integer): Integer; static;
+    /// <summary>Breite der Zeichenfläche mit der Höhe ABoxHeight in einem Rollbereich der Größe AWidth × AHeight
+    /// samt Rollbalken der Dicke AScrollBar: füllt den freien Platz, mindestens ALeast.</summary>
+    class function BoxWidth(AWidth, AHeight, ABoxHeight, ALeast, AScrollBar: Integer): Integer; static;
     /// <summary>Zeile nach der Bewegung AMove ab ARow in ACount Zeilen, eine Seite hat APage Zeilen. Ohne Wahl (-1)
     /// beginnt es bei der ersten; -1 ohne Zeilen.</summary>
     class function RowAfter(AMove: TAtlasGridMove; ARow, ACount, APage: Integer): Integer; static;
@@ -39,10 +45,45 @@ type
     class function RowsIn(ATop, ABottom, ARowHeight, ACount: Integer): TPoint; static;
   end;
 
+  /// <summary>Lage der gezeichneten Reiter in ihrer Leiste.</summary>
+  TAtlasTabLayout = record
+  public
+    /// <summary>Flächen der Reiter mit den Breiten AWidths, je AHeight hoch, nebeneinander; was nicht mehr in AWidth
+    /// passt, beginnt eine neue Zeile. Ein Reiter breiter als AWidth steht allein in seiner Zeile.</summary>
+    class function Rects(const AWidths: TArray<Integer>; AWidth, AHeight: Integer): TArray<TRect>; static;
+  end;
+
 implementation
 
 uses
   System.Math;
+
+/// <summary>Restspalte AFill; ein unbekannter Index gilt als 0.</summary>
+function FillOf(const AWidths: TArray<Integer>; AFill: Integer): Integer;
+begin
+  Result := AFill;
+  if (Result < 0) or (Result > High(AWidths)) then
+  begin
+    Result := 0;
+  end;
+end;
+
+/// <summary>Summe der festen Spalten außer AFill in voller Breite (AFixed) und in Mindestbreite (AMinimum).</summary>
+procedure SumFixed(const AWidths: TArray<Integer>; AFill, AFixedMin: Integer; out AFixed, AMinimum: Integer);
+var
+  mIndex: Integer;
+begin
+  AFixed := 0;
+  AMinimum := 0;
+  for mIndex := 0 to High(AWidths) do
+  begin
+    if mIndex <> AFill then
+    begin
+      Inc(AFixed, AWidths[mIndex]);
+      Inc(AMinimum, Min(AFixedMin, AWidths[mIndex]));
+    end;
+  end;
+end;
 
 { TAtlasGridLayout }
 
@@ -53,21 +94,8 @@ var
 begin
   Result := nil;
   SetLength(Result, Length(AWidths));
-  mFill := AFill;
-  if (mFill < 0) or (mFill > High(AWidths)) then
-  begin
-    mFill := 0;
-  end;
-  mFixed := 0;
-  mMinimum := 0;
-  for mIndex := 0 to High(AWidths) do
-  begin
-    if mIndex <> mFill then
-    begin
-      Inc(mFixed, AWidths[mIndex]);
-      Inc(mMinimum, Min(AFixedMin, AWidths[mIndex]));
-    end;
-  end;
+  mFill := FillOf(AWidths, AFill);
+  SumFixed(AWidths, mFill, AFixedMin, mFixed, mMinimum);
   // Was über die Mindestbreiten hinaus da ist, verteilt sich anteilig auf die festen Spalten.
   mSpare := EnsureRange(AWidth - AFillMin - mMinimum, 0, mFixed - mMinimum);
   mLeft := 0;
@@ -92,6 +120,25 @@ class function TAtlasGridLayout.Spans(const AWidths: TArray<Integer>; AWidth, AF
   AFixedMin: Integer): TArray<TPoint>;
 begin
   Result := Spans(AWidths, AWidth, 0, AFirstMin, AFixedMin);
+end;
+
+class function TAtlasGridLayout.LeastWidth(const AWidths: TArray<Integer>; AFill, AFillMin,
+  AFixedMin: Integer): Integer;
+var
+  mFixed: Integer;
+begin
+  SumFixed(AWidths, FillOf(AWidths, AFill), AFixedMin, mFixed, Result);
+  Inc(Result, AFillMin);
+end;
+
+class function TAtlasGridLayout.BoxWidth(AWidth, AHeight, ABoxHeight, ALeast, AScrollBar: Integer): Integer;
+begin
+  Result := AWidth;
+  if ABoxHeight > AHeight then
+  begin
+    Dec(Result, AScrollBar);
+  end;
+  Result := Max(Result, ALeast);
 end;
 
 class function TAtlasGridLayout.RowAfter(AMove: TAtlasGridMove; ARow, ACount, APage: Integer): Integer;
@@ -142,6 +189,28 @@ class function TAtlasGridLayout.RowsIn(ATop, ABottom, ARowHeight, ACount: Intege
 begin
   Result.X := Max(0, ATop div ARowHeight - 1);
   Result.Y := Min(ACount - 1, ABottom div ARowHeight - 1);
+end;
+
+{ TAtlasTabLayout }
+
+class function TAtlasTabLayout.Rects(const AWidths: TArray<Integer>; AWidth, AHeight: Integer): TArray<TRect>;
+var
+  mIndex, mLeft, mTop: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(AWidths));
+  mLeft := 0;
+  mTop := 0;
+  for mIndex := 0 to High(AWidths) do
+  begin
+    if (mLeft > 0) and (mLeft + AWidths[mIndex] > AWidth) then
+    begin
+      mLeft := 0;
+      Inc(mTop, AHeight);
+    end;
+    Result[mIndex] := TRect.Create(mLeft, mTop, mLeft + AWidths[mIndex], mTop + AHeight);
+    Inc(mLeft, AWidths[mIndex]);
+  end;
 end;
 
 end.

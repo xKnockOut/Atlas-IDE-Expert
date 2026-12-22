@@ -3,8 +3,8 @@
 /// <remarks>
 /// Von oben: Befehlszeile und Filterzeile (brechen um), Meldungszeile, Tagesbalken, Überschrift und Tabelle je
 /// Version, Statuszeile, Tastenzeile; darunter der Teiler und die Ereignisse des gewählten Tages. Ohne Ereignisse
-/// steht statt Balken und Tabellen ein Leertext. Der Inhalt ist mindestens 300 × 380 groß, darunter rollt er
-/// (TAtlasStabilityLayout.Body). Wie viel Höhe Balken und Ereignisse bekommen, rechnet TAtlasStabilityLayout.Split;
+/// steht statt Balken und Tabellen ein Leertext. Der Inhalt ist mindestens 300 × 380 groß und so hoch, dass neben den
+/// umgebrochenen Zeilen jeder Teil seine Mindesthöhe hat; darunter rollt er (TAtlasStabilityLayout.Body). Wie viel Höhe Balken und Ereignisse bekommen, rechnet TAtlasStabilityLayout.Split;
 /// eine gezogene Höhe der Ereignisse kehrt zurück, sobald wieder Platz ist. Was die Teile zeigen und auslösen, setzt
 /// TAtlasStabilityPage.</remarks>
 unit Atlas.IDE.Base.Platform.Diagnostics.StabilityPanes;
@@ -19,6 +19,7 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Diagnostics.Strings,
+  Atlas.Plugin.Diagnostics.StabilityLayout,
   Atlas.Plugin.Diagnostics.StabilityModel,
   Atlas.Vcl.Controls.EmptyNote,
   Atlas.Vcl.Controls.StatusLine,
@@ -95,6 +96,12 @@ type
     function OuterHeight(AControl: TControl): Integer;
     /// <summary>Höhe der Zeilen über dem Teiler, die ihre Höhe selbst bestimmen, und der Ränder des Balkens.</summary>
     function FixedHeight: Integer;
+    /// <summary>Platz für die Teile bei der aktuellen Größe des Inhalts.</summary>
+    function Space: TAtlasStabilitySpace;
+    /// <summary>Höhe, die der Inhalt bei der aktuellen Breite braucht; mit Leertext 0.</summary>
+    function NeededHeight: Integer;
+    /// <summary>Setzt die Größe des Inhalts.</summary>
+    procedure PlaceBody;
     /// <summary>Reihenfolge der oberen Zeilen festlegen: Die VCL ordnet alTop nach der Lage, und eine wieder gezeigte
     /// Zeile trägt noch ihre alte.</summary>
     procedure OrderRows;
@@ -125,7 +132,6 @@ implementation
 uses
   Winapi.Windows,
   System.Types,
-  Atlas.Plugin.Diagnostics.StabilityLayout,
   Atlas.Vcl.Controls.SplitPane,
   Atlas.IDE.Base.Platform.Diagnostics.StabilityRows;
 
@@ -135,6 +141,8 @@ const
   cButtonHeight = 24;
   // Teiler: kleinste Höhe der Ereignisse und Dicke.
   cSplitterSize = 4;
+  // Eine neue Breite ändert den Umbruch und damit den Bedarf, ein Rollbalken wieder die Breite: höchstens so oft neu.
+  cBodyPasses = 3;
   // Abstand der vorläufigen Lagen in OrderRows; größer als jeder Rand.
   cRowStep = 16;
 
@@ -357,11 +365,47 @@ begin
   end;
 end;
 
+function TAtlasStabilityPanes.Space: TAtlasStabilitySpace;
+begin
+  Result.Height := FBody.Height;
+  Result.Fixed := FixedHeight;
+  Result.Splitter := FParts.Splitter.Height;
+  // Kopfzeile und je Version eine Zeile, dazu der Rollbalken, wenn die Spalten nicht nebeneinander passen.
+  Result.Versions := FParts.Versions.Box.Height;
+  if FParts.Versions.LeastWidth > FParts.Versions.Width then
+  begin
+    Inc(Result.Versions, FParts.Versions.ScrollBarSize);
+  end;
+  Result.Events := ScaleValue(FDragged);
+end;
+
+function TAtlasStabilityPanes.NeededHeight: Integer;
+begin
+  Result := 0;
+  if FLower.Visible then
+  begin
+    Result := TAtlasStabilityLayout.Needed(Space, CurrentPPI);
+  end;
+end;
+
+procedure TAtlasStabilityPanes.PlaceBody;
+var
+  mNeeded, mPass: Integer;
+  mSize: TSize;
+begin
+  // Vom jetzigen Bedarf aus: Würde der Inhalt zwischendurch niedriger, setzte die VCL den Bildlauf zurück.
+  mPass := 0;
+  repeat
+    Inc(mPass);
+    mNeeded := NeededHeight;
+    mSize := TAtlasStabilityLayout.Body(Width, Height, FParts.Versions.ScrollBarSize, mNeeded, CurrentPPI);
+    FBody.SetBounds(-HorzScrollBar.Position, -VertScrollBar.Position, mSize.cx, mSize.cy);
+  until (NeededHeight = mNeeded) or (mPass = cBodyPasses);
+end;
+
 procedure TAtlasStabilityPanes.Arrange;
 var
   mHeights: TAtlasStabilityHeights;
-  mSize: TSize;
-  mSpace: TAtlasStabilitySpace;
 begin
   // Resize kommt auch beim Auf- und Abbau; das Verteilen selbst ändert Höhen und ruft Resize erneut.
   if FArranging or (FParts.Events = nil) or (csDestroying in ComponentState) then
@@ -370,18 +414,10 @@ begin
   end;
   FArranging := True;
   try
-    mSize := TAtlasStabilityLayout.Body(Width, Height,
-      MulDiv(GetSystemMetrics(SM_CXVSCROLL), CurrentPPI, Screen.PixelsPerInch), CurrentPPI);
-    FBody.SetBounds(-HorzScrollBar.Position, -VertScrollBar.Position, mSize.cx, mSize.cy);
+    PlaceBody;
     if FLower.Visible then
     begin
-      mSpace.Height := mSize.cy;
-      mSpace.Fixed := FixedHeight;
-      mSpace.Splitter := FParts.Splitter.Height;
-      // Kopfzeile und je Version eine Zeile.
-      mSpace.Versions := (Length(FParts.Versions.Rows) + 1) * FParts.Versions.RowHeight;
-      mSpace.Events := ScaleValue(FDragged);
-      mHeights := TAtlasStabilityLayout.Split(mSpace, CurrentPPI);
+      mHeights := TAtlasStabilityLayout.Split(Space, CurrentPPI);
       FParts.Bars.Height := mHeights.Bars;
       FLower.Height := mHeights.Events;
     end;

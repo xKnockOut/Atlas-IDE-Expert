@@ -2,7 +2,9 @@
 /// <remarks>
 /// Teile des Diagnose-Fensters, reine VCL:
 /// - TAtlasDiagnosticTabs: gezeichnete Reiterleiste (braucht vor dem Zeigen
-///   kein Fenster, anders als TTabControl.Tabs).
+///   kein Fenster, anders als TTabControl.Tabs). Ist das Fenster schmaler als
+///   die Reiter zusammen, stehen sie in mehreren Zeilen, damit jeder zu
+///   erreichen bleibt.
 /// - TAtlasDiagnosticBar: Belegung des Hauptthreads (Verlauf der letzten 60 s
 ///   und Mittel), Schwelle, Anhalten/Weiter, Zurücksetzen, Bericht kopieren und
 ///   ein kurzer Hinweis. Passen Angaben und Knöpfe nicht nebeneinander (das
@@ -18,6 +20,7 @@ unit Atlas.IDE.Base.Platform.Diagnostics.PluginParts;
 interface
 
 uses
+  Winapi.Messages,
   System.SysUtils,
   System.Classes,
   System.Types,
@@ -46,14 +49,22 @@ type
     procedure SetActive(AValue: TAtlasDiagnosticPage);
     /// <summary>Setzt die Farben und zeichnet neu.</summary>
     procedure SetColors(const AValue: TAtlasColors);
+    /// <summary>Verteilt die Reiter auf so viele Zeilen wie nötig und setzt die Höhe der Leiste danach.</summary>
+    procedure Arrange;
+    /// <summary>Schrift geändert: Reiter neu verteilen.</summary>
+    procedure CMFontChanged(var Message: TMessage); message CM_FONTCHANGED;
   protected
+    /// <summary>Verteilt die Reiter bei jeder neuen Breite.</summary>
+    procedure Resize; override;
     procedure Paint; override;
     procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
   public
     constructor Create(AOwner: TComponent); override;
     /// <summary>Beschriftung des Reiters APage.</summary>
     class function Caption(APage: TAtlasDiagnosticPage): string; static;
-    /// <summary>Reiter an der Stelle AX (nach dem ersten Zeichnen); False daneben.</summary>
+    /// <summary>Fläche des Reiters APage in der Leiste.</summary>
+    function TabRect(APage: TAtlasDiagnosticPage): TRect;
+    /// <summary>Reiter an der Stelle AX, AY; False daneben.</summary>
     function PageAt(AX, AY: Integer; out APage: TAtlasDiagnosticPage): Boolean;
     /// <summary>Aktiver Reiter.</summary>
     property Active: TAtlasDiagnosticPage read FActive write SetActive;
@@ -196,7 +207,9 @@ implementation
 uses
   Atlas.Plugin.Style.Color,
   Winapi.Windows,
+  Atlas.Plugin.Diagnostics.GridLayout,
   Atlas.Plugin.Diagnostics.PluginReport,
+  Atlas.Vcl.Forms.Dialog,
   Atlas.Vcl.Theme.Scaling,
   Atlas.Vcl.Theme.Service;
 
@@ -237,6 +250,43 @@ begin
   Height := MulDiv(cTabHeight, CurrentPPI, 96);
 end;
 
+procedure TAtlasDiagnosticTabs.Arrange;
+var
+  mPage: TAtlasDiagnosticPage;
+  mRects: TArray<TRect>;
+  mWidths: TArray<Integer>;
+begin
+  // Beim Aufbau hat die Leiste noch keine sinnvolle Breite; die bekommt sie von ihrem Parent.
+  if Parent = nil then
+  begin
+    Exit;
+  end;
+  SetLength(mWidths, Ord(High(TAtlasDiagnosticPage)) + 1);
+  for mPage := Low(TAtlasDiagnosticPage) to High(TAtlasDiagnosticPage) do
+  begin
+    mWidths[Ord(mPage)] := TAtlasDialog.TextWidth(Font, Caption(mPage)) + MulDiv(cTabPadding, CurrentPPI, 96);
+  end;
+  mRects := TAtlasTabLayout.Rects(mWidths, Width, MulDiv(cTabHeight, CurrentPPI, 96));
+  for mPage := Low(TAtlasDiagnosticPage) to High(TAtlasDiagnosticPage) do
+  begin
+    FRects[mPage] := mRects[Ord(mPage)];
+  end;
+  Height := FRects[High(TAtlasDiagnosticPage)].Bottom;
+  Invalidate;
+end;
+
+procedure TAtlasDiagnosticTabs.CMFontChanged(var Message: TMessage);
+begin
+  inherited;
+  Arrange;
+end;
+
+procedure TAtlasDiagnosticTabs.Resize;
+begin
+  inherited Resize;
+  Arrange;
+end;
+
 procedure TAtlasDiagnosticTabs.SetActive(AValue: TAtlasDiagnosticPage);
 begin
   FActive := AValue;
@@ -252,7 +302,6 @@ end;
 procedure TAtlasDiagnosticTabs.Paint;
 var
   mPage: TAtlasDiagnosticPage;
-  mLeft, mWidth: Integer;
   mText: string;
   mRect: TRect;
 begin
@@ -260,13 +309,10 @@ begin
   Canvas.Brush.Style := bsSolid;
   Canvas.Brush.Color := ToColor(FColors.Gutter);
   Canvas.FillRect(ClientRect);
-  mLeft := 0;
   for mPage := Low(TAtlasDiagnosticPage) to High(TAtlasDiagnosticPage) do
   begin
     mText := Caption(mPage);
-    mWidth := Canvas.TextWidth(mText) + MulDiv(cTabPadding, CurrentPPI, 96);
-    mRect := Rect(mLeft, 0, mLeft + mWidth, Height);
-    FRects[mPage] := mRect;
+    mRect := FRects[mPage];
     Canvas.Font.Color := ToColor(FColors.Muted);
     if mPage = FActive then
     begin
@@ -277,7 +323,6 @@ begin
     end;
     Canvas.Brush.Style := bsClear;
     DrawText(Canvas.Handle, PChar(mText), Length(mText), mRect, cTabFlags);
-    Inc(mLeft, mWidth);
   end;
 end;
 
@@ -312,6 +357,11 @@ begin
   else
     Result := TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.DiagTabCompletion);
   end;
+end;
+
+function TAtlasDiagnosticTabs.TabRect(APage: TAtlasDiagnosticPage): TRect;
+begin
+  Result := FRects[APage];
 end;
 
 function TAtlasDiagnosticTabs.PageAt(AX, AY: Integer; out APage: TAtlasDiagnosticPage): Boolean;

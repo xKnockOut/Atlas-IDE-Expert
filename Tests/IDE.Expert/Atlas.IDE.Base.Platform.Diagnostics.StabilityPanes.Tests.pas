@@ -16,10 +16,13 @@ type
   private
     FForm: TForm;
     FPanes: TAtlasStabilityPanes;
+    FLowest: Integer;
     /// <summary>Zeigt den Reiter in einem Fenster mit dieser Innengröße (96 dpi).</summary>
     procedure Resize(AWidth, AHeight: Integer);
     /// <summary>Meldungszeile mit AText.</summary>
     procedure Note(const AText: string);
+    /// <summary>Merkt sich die kleinste Höhe des Inhalts.</summary>
+    procedure BodyResize(Sender: TObject);
     /// <summary>Prüft, dass jede sichtbare Zeile unter der vorigen beginnt.</summary>
     procedure CheckOrder(const AWhat: string);
   public
@@ -33,6 +36,12 @@ type
     procedure EmptyTextReplacesBarsAndTables;
     [Test]
     procedure LowWindowKeepsTheMinimumHeights;
+    [Test]
+    procedure SmallestTabWithNoteKeepsTheMinimumHeights;
+    [Test]
+    procedure ArrangingAgainKeepsTheScrollPosition;
+    [Test]
+    procedure WiderWindowGivesTheHeightBack;
     [Test]
     procedure DraggedHeightReturnsWithTheSpace;
     [Test]
@@ -82,6 +91,14 @@ begin
   mNote.Text := AText;
   mNote.Kind := TAtlasSignalKind.Info;
   FPanes.ShowNote(mNote);
+end;
+
+procedure TAtlasStabilityPanesTests.BodyResize(Sender: TObject);
+begin
+  if FPanes.Body.Height < FLowest then
+  begin
+    FLowest := FPanes.Body.Height;
+  end;
 end;
 
 procedure TAtlasStabilityPanesTests.CheckOrder(const AWhat: string);
@@ -139,6 +156,40 @@ begin
   Assert.IsTrue(FPanes.Parts.Bars.Height >= FPanes.ScaleValue(TAtlasStabilityLayout.cMinBars));
   Assert.IsTrue(FPanes.Lower.Height >= FPanes.ScaleValue(TAtlasStabilityLayout.cMinEvents));
   Assert.IsTrue(FPanes.Parts.Versions.Height > 0, 'die Tabelle je Version bleibt zu sehen');
+end;
+
+procedure TAtlasStabilityPanesTests.SmallestTabWithNoteKeepsTheMinimumHeights;
+begin
+  // Befehle, Filter und Tastenzeile sind umgebrochen, dazu die Meldungszeile: 380 Pixel reichen nicht mehr.
+  Resize(TAtlasStabilityLayout.cMinWidth, TAtlasStabilityLayout.cMinHeight);
+  Note('Die Aufzeichnung ist aus.');
+  CheckOrder('kleinste Größe');
+  Assert.IsTrue(FPanes.Parts.Versions.Height >= FPanes.ScaleValue(TAtlasStabilityLayout.cMinVersions),
+    'Tabelle je Version: ' + IntToStr(FPanes.Parts.Versions.Height));
+  Assert.IsTrue(FPanes.Parts.Bars.Height >= FPanes.ScaleValue(TAtlasStabilityLayout.cMinBars));
+  Assert.IsTrue(FPanes.Lower.Height >= FPanes.ScaleValue(TAtlasStabilityLayout.cMinEvents));
+  Assert.IsTrue(FPanes.Lower.Top + FPanes.Lower.Height <= FPanes.Body.Height, 'nichts ragt über den Inhalt');
+end;
+
+procedure TAtlasStabilityPanesTests.ArrangingAgainKeepsTheScrollPosition;
+begin
+  Resize(TAtlasStabilityLayout.cMinWidth, TAtlasStabilityLayout.cMinHeight);
+  Note('Die Aufzeichnung ist aus.');
+  FLowest := FPanes.Body.Height;
+  FPanes.Body.OnResize := BodyResize;
+  FPanes.Arrange;
+  // Würde der Inhalt zwischendurch niedriger, setzte die VCL den Bildlauf zurück.
+  Assert.AreEqual(FPanes.Body.Height, FLowest);
+  Assert.IsTrue(FLowest > FPanes.ScaleValue(TAtlasStabilityLayout.cMinHeight), 'der Inhalt rollt');
+end;
+
+procedure TAtlasStabilityPanesTests.WiderWindowGivesTheHeightBack;
+begin
+  Resize(TAtlasStabilityLayout.cMinWidth, TAtlasStabilityLayout.cMinHeight);
+  Note('Die Aufzeichnung ist aus.');
+  Resize(800, TAtlasStabilityLayout.cMinHeight);
+  Assert.AreEqual(FPanes.ScaleValue(TAtlasStabilityLayout.cMinHeight), FPanes.Body.Height, 'nichts bricht mehr um');
+  Assert.IsFalse(FPanes.VertScrollBar.IsScrollBarVisible);
 end;
 
 procedure TAtlasStabilityPanesTests.DraggedHeightReturnsWithTheSpace;

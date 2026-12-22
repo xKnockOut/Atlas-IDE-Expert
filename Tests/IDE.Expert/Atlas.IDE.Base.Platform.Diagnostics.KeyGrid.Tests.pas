@@ -39,6 +39,10 @@ type
     procedure EnterAndCopyNeedASelection;
     [Test]
     procedure UnknownKeysAreLeftAlone;
+    [Test]
+    procedure NarrowTableScrollsSideways;
+    [Test]
+    procedure LeftAndRightScrollANarrowTable;
   end;
 
 implementation
@@ -131,6 +135,42 @@ begin
   Assert.AreEqual(Integer(VK_F5), Integer(FGrid.Press(VK_F5)));
   Assert.AreEqual(Integer(VK_DOWN), Integer(FGrid.Press(VK_DOWN, [ssAlt])), 'Alt+↓ gehört nicht der Tabelle');
   Assert.AreEqual(3, FGrid.Selected);
+end;
+
+/// <summary>Zeigt AGrid mit zwei Spalten, die zusammen mindestens 300 Pixel (96 dpi) brauchen, in der Breite AWidth.
+/// </summary>
+procedure ShowTwoColumns(AForm: TForm; AGrid: TAtlasKeyGrid; AWidth: Integer);
+begin
+  AGrid.SetColumns(TArray<TAtlasGridColumn>.Create(TAtlasGridColumn.Make('Version', 0, False),
+    TAtlasGridColumn.Make('Zahl', 220, True)), 0, 80, 220);
+  AGrid.SetRows(Rows(3));
+  AForm.Show;
+  AGrid.SetBounds(0, 0, AGrid.ScaleValue(AWidth), AGrid.ScaleValue(200));
+  Application.ProcessMessages;
+end;
+
+procedure TAtlasKeyGridTests.NarrowTableScrollsSideways;
+begin
+  ShowTwoColumns(FForm, FGrid, 200);
+  Assert.AreEqual(FGrid.LeastWidth, FGrid.Box.Width, 'schmal: so breit wie die Spalten brauchen');
+  Assert.IsTrue(FGrid.HorzScrollBar.IsScrollBarVisible, 'rollt waagerecht');
+  FGrid.Width := FGrid.ScaleValue(600);
+  Application.ProcessMessages;
+  Assert.AreEqual(FGrid.Width, FGrid.Box.Width, 'breit: ohne Rest');
+  Assert.IsFalse(FGrid.HorzScrollBar.IsScrollBarVisible);
+  FGrid.SetRows(Rows(30));
+  Application.ProcessMessages;
+  Assert.AreEqual(FGrid.Width - FGrid.ScrollBarSize, FGrid.Box.Width, 'neben dem senkrechten Rollbalken');
+  Assert.IsFalse(FGrid.HorzScrollBar.IsScrollBarVisible, 'viele Zeilen rollen nur senkrecht');
+end;
+
+procedure TAtlasKeyGridTests.LeftAndRightScrollANarrowTable;
+begin
+  ShowTwoColumns(FForm, FGrid, 200);
+  Assert.AreEqual(0, Integer(FGrid.Press(VK_RIGHT)));
+  Assert.IsTrue(FGrid.HorzScrollBar.Position > 0);
+  Assert.AreEqual(0, Integer(FGrid.Press(VK_LEFT)));
+  Assert.AreEqual(0, FGrid.HorzScrollBar.Position);
 end;
 
 initialization

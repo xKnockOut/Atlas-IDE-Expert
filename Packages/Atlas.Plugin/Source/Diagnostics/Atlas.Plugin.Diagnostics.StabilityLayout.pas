@@ -3,8 +3,8 @@
 /// <remarks>
 /// Aufbau des Reiters von oben: feste Zeilen (Befehle, Filter, Meldung, Überschrift, Status, Tasten), Tagesbalken und
 /// Tabelle je Version; unter dem Teiler die Ereignisse des gewählten Tages. Wird die Höhe knapp, geben zuerst die
-/// Ereignisse ab, dann die Balken; reicht auch das nicht, rollt der Reiter (cMinHeight). Alle Konstanten gelten bei
-/// 96 dpi, alle Parameter sind Gerätepixel.</remarks>
+/// Ereignisse ab, dann die Balken; reicht auch das nicht, rollt der Reiter (cMinHeight, bei stark umgebrochenen
+/// Zeilen schon früher: Needed). Alle Konstanten gelten bei 96 dpi, alle Parameter sind Gerätepixel.</remarks>
 unit Atlas.Plugin.Diagnostics.StabilityLayout;
 
 interface
@@ -56,9 +56,12 @@ type
   public
     /// <summary>Höhen für ASpace bei APpi.</summary>
     class function Split(const ASpace: TAtlasStabilitySpace; APpi: Integer): TAtlasStabilityHeights; static;
+    /// <summary>Höhe, bei der neben den festen Zeilen von ASpace alle Teile ihre Mindesthöhe haben.</summary>
+    class function Needed(const ASpace: TAtlasStabilitySpace; APpi: Integer): Integer; static;
     /// <summary>Größe des Inhalts in einer Rollfläche der Größe AWidth × AHeight (samt Rollbalken der Dicke
-    /// AScrollBar): so groß wie der freie Platz, mindestens cMinWidth × cMinHeight.</summary>
-    class function Body(AWidth, AHeight, AScrollBar, APpi: Integer): TSize; static;
+    /// AScrollBar): so groß wie der freie Platz, mindestens cMinWidth × cMinHeight und so hoch wie ANeeded (Needed;
+    /// 0 = noch unbekannt).</summary>
+    class function Body(AWidth, AHeight, AScrollBar, ANeeded, APpi: Integer): TSize; static;
     /// <summary>AValue (96 dpi) in Gerätepixeln bei APpi.</summary>
     class function Scaled(AValue, APpi: Integer): Integer; static;
   end;
@@ -132,12 +135,18 @@ begin
   Result := Round(AValue * APpi / cDefaultPpi);
 end;
 
-class function TAtlasStabilityLayout.Body(AWidth, AHeight, AScrollBar, APpi: Integer): TSize;
+class function TAtlasStabilityLayout.Needed(const ASpace: TAtlasStabilitySpace; APpi: Integer): Integer;
+begin
+  Result := ASpace.Fixed + ASpace.Splitter + Scaled(cMinBars, APpi) + Scaled(cMinVersions, APpi) +
+    Scaled(cMinEvents, APpi);
+end;
+
+class function TAtlasStabilityLayout.Body(AWidth, AHeight, AScrollBar, ANeeded, APpi: Integer): TSize;
 var
   mHeight, mMinHeight, mMinWidth, mWidth: Integer;
 begin
   mMinWidth := Scaled(cMinWidth, APpi);
-  mMinHeight := Scaled(cMinHeight, APpi);
+  mMinHeight := Max(ANeeded, Scaled(cMinHeight, APpi));
   mWidth := AWidth;
   mHeight := AHeight;
   // Ein Rollbalken nimmt der anderen Richtung Platz weg und kann dort den zweiten nötig machen.

@@ -392,7 +392,8 @@ The *Stability* tab shows weeks instead of the current session and does not need
 - One stacked bar of the event kinds per day, vertical lines where the version changes; a click selects the day
 - *Per version*: days, crashes, hangs over 1 s, trips, server restarts and internal compiler errors for each Atlas and Delphi version
 - *Events on …*: Enter copies the details, Ctrl+C the row, a double-click on a hang shows it on the *Hangs* tab as long as it is still there
-- *Copy report* copies the evaluation, *Clear history …* deletes all events after asking
+- *Copy report* copies the evaluation together with the chosen filters, *Clear history …* deletes all events after asking
+- In a narrow window the tabs take several rows; the *Per version* table keeps the width of its numbers and scrolls sideways (also with ← and →)
 
 <a id="analyze-diagnostic-package"></a>
 ### Analyzing the diagnostic package (#3636)

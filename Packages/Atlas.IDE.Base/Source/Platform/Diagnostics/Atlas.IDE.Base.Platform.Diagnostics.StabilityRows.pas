@@ -49,19 +49,21 @@ const
     TAtlasDiagnosticsTextId.StabilityColDays, TAtlasDiagnosticsTextId.StabilityColCrashes,
     TAtlasDiagnosticsTextId.StabilityColHangs, TAtlasDiagnosticsTextId.StabilityColTrips,
     TAtlasDiagnosticsTextId.StabilityColServer, TAtlasDiagnosticsTextId.StabilityColCompiler);
-  cVersionWidths: array[0..6] of Integer = (0, 50, 70, 90, 100, 96, 104);
+  /// <summary>Je Spalte die längere Überschrift (deutsch, englisch) und der Innenabstand der Zelle.</summary>
+  cVersionWidths: array[0..6] of Integer = (0, 40, 62, 82, 90, 90, 92);
   cVersionRight: array[0..6] of Boolean = (False, True, True, True, True, True, True);
-  /// <summary>Bei 300 Pixeln (kleinste Breite des Reiters) bleiben alle sieben Spalten zu sehen.</summary>
+  /// <summary>Gekürzt wird nur die Version; die Zahlen behalten ihre Breite, darunter rollt die Tabelle.</summary>
   cVersionFillMin = 80;
-  cVersionFixedMin = 36;
+  cVersionFixedMin = 92;
   /// <summary>Ereignisse: Zeit, Art, Funktion bzw. Ursache, Dauer bzw. Stand.</summary>
   cEventIds: array[0..3] of TAtlasDiagnosticsTextId = (TAtlasDiagnosticsTextId.DiagColTime,
     TAtlasDiagnosticsTextId.StabilityColKind, TAtlasDiagnosticsTextId.StabilityColCause,
     TAtlasDiagnosticsTextId.StabilityColValue);
-  cEventWidths: array[0..3] of Integer = (90, 100, 0, 130);
+  cEventWidths: array[0..3] of Integer = (80, 92, 0, 122);
   cEventRight: array[0..3] of Boolean = (False, False, False, True);
-  cEventFillMin = 90;
-  cEventFixedMin = 50;
+  /// <summary>Bei 300 Pixeln (kleinste Breite des Reiters) bleiben Tag und Uhrzeit ganz zu sehen.</summary>
+  cEventFillMin = 60;
+  cEventFixedMin = 76;
 
 /// <summary>Version mit der Delphi-Version dahinter, falls bekannt.</summary>
 function VersionText(const AVersion: TStabilityVersion): string;

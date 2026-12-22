@@ -34,6 +34,8 @@ type
     [Test]
     procedure PaintsAllPages;
     [Test]
+    procedure NarrowWindowWrapsTheTabs;
+    [Test]
     procedure BarTwoRowsRule;
     [Test]
     procedure NarrowBarPutsButtonsBelow;
@@ -315,6 +317,45 @@ begin
     end;
     Application.ProcessMessages;
     Assert.AreEqual(Ord(High(TAtlasDiagnosticPage)), Ord(mFrame.ActivePage));
+  finally
+    mForm.Free;
+  end;
+end;
+
+/// <summary>Prüft, dass jeder Reiter ganz in der Leiste liegt und dort anzuklicken ist.</summary>
+procedure CheckTabs(ATabs: TAtlasDiagnosticTabs; const AWhat: string);
+var
+  mFound, mPage: TAtlasDiagnosticPage;
+  mRect: TRect;
+begin
+  for mPage := Low(TAtlasDiagnosticPage) to High(TAtlasDiagnosticPage) do
+  begin
+    mRect := ATabs.TabRect(mPage);
+    Assert.IsTrue((mRect.Left >= 0) and (mRect.Right <= ATabs.Width) and (mRect.Bottom <= ATabs.Height),
+      AWhat + ': ' + TAtlasDiagnosticTabs.Caption(mPage));
+    Assert.IsTrue(ATabs.PageAt(mRect.CenterPoint.X, mRect.CenterPoint.Y, mFound), AWhat);
+    Assert.AreEqual(Ord(mPage), Ord(mFound), AWhat);
+  end;
+end;
+
+procedure TAtlasDiagnosticsFrameTests.NarrowWindowWrapsTheTabs;
+var
+  mForm: TForm;
+  mFrame: TAtlasDiagnosticsFrame;
+begin
+  mForm := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mForm);
+    mForm.Show;
+    mForm.ClientWidth := mForm.ScaleValue(1200);
+    Application.ProcessMessages;
+    CheckTabs(mFrame.Tabs, 'breit');
+    Assert.AreEqual(0, mFrame.Tabs.TabRect(TAtlasDiagnosticPage.Stability).Top, 'eine Zeile');
+    mForm.ClientWidth := mForm.ScaleValue(328);
+    Application.ProcessMessages;
+    CheckTabs(mFrame.Tabs, 'schmal');
+    Assert.IsTrue(mFrame.Tabs.TabRect(TAtlasDiagnosticPage.Stability).Top > 0, 'umgebrochen');
+    Assert.IsTrue(mFrame.Bar.Top >= mFrame.Tabs.Top + mFrame.Tabs.Height, 'die Leiste rückt nach unten');
   finally
     mForm.Free;
   end;

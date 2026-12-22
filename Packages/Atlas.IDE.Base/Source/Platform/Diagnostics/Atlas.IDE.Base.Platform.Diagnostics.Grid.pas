@@ -65,9 +65,8 @@ type
     FOnOpen: TNotifyEvent;
     /// <summary>AValue in Pixeln für die aktuelle Bildschirmauflösung.</summary>
     function Scale(AValue: Integer): Integer;
-    /// <summary>Setzt die Höhe der Fläche auf Kopfzeile und Zeilen; ohne Zeilen eine Zeile für den leeren
-    /// Text.</summary>
-    procedure UpdateHeight;
+    /// <summary>Breiten der Spalten in Pixeln.</summary>
+    function ScaledWidths: TArray<Integer>;
     /// <summary>Zeichnet Kopfzeile und Zeilen.</summary>
     procedure BoxPaint(Sender: TObject);
     /// <summary>Doppelklick: öffnet die gewählte Zeile über OnOpen.</summary>
@@ -77,6 +76,9 @@ type
     procedure PaintCell(ACanvas: TCanvas; const ARect: TRect; const AText: string; AMark: TAtlasGridMark;
       ARight, AMuted: Boolean);
   protected
+    /// <summary>Setzt die Größe der Fläche nach neuen Zeilen oder Spalten: so hoch wie Kopfzeile und Zeilen, ohne
+    /// Zeilen eine Zeile für den leeren Text; die Breite folgt der Tabelle.</summary>
+    procedure ArrangeBox; virtual;
     /// <summary>Mausklick: wählt die Zeile unter der Maus.</summary>
     procedure BoxMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer); virtual;
     /// <summary>Zeichnet die Zeile ARow ab ATop, hervorgehoben bei ASelected.</summary>
@@ -102,6 +104,8 @@ type
     function RowAt(AY: Integer): Integer;
     /// <summary>Linke und rechte Kante der Spalte AIndex bei der Breite AWidth.</summary>
     function ColumnSpan(AIndex, AWidth: Integer): TPoint;
+    /// <summary>Kleinste Breite, in der alle Spalten ihre Mindestbreite haben.</summary>
+    function LeastWidth: Integer;
     /// <summary>Text der Zeile AIndex, Zellen mit Tabulator getrennt (Zeile kopieren).</summary>
     function RowText(AIndex: Integer): string;
     /// <summary>Fläche, auf der die Tabelle gezeichnet wird.</summary>
@@ -184,7 +188,7 @@ begin
   FBox.OnPaint := BoxPaint;
   FBox.OnMouseDown := BoxMouseDown;
   FBox.OnDblClick := BoxDblClick;
-  UpdateHeight;
+  ArrangeBox;
 end;
 
 function TAtlasDiagnosticGrid.Scale(AValue: Integer): Integer;
@@ -192,7 +196,19 @@ begin
   Result := MulDiv(AValue, CurrentPPI, 96);
 end;
 
-procedure TAtlasDiagnosticGrid.UpdateHeight;
+function TAtlasDiagnosticGrid.ScaledWidths: TArray<Integer>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(FColumns));
+  for mIndex := 0 to High(FColumns) do
+  begin
+    Result[mIndex] := Scale(FColumns[mIndex].Width);
+  end;
+end;
+
+procedure TAtlasDiagnosticGrid.ArrangeBox;
 begin
   // Kopfzeile plus Zeilen; ohne Zeilen eine Zeile für EmptyText.
   FBox.Height := RowHeight * (1 + Max(1, Length(FRows)));
@@ -332,6 +348,7 @@ begin
   FFill := AFill;
   FFillMin := AFillMin;
   FFixedMin := AFixedMin;
+  ArrangeBox;
   FBox.Invalidate;
 end;
 
@@ -342,7 +359,7 @@ begin
   begin
     FSelected := -1;
   end;
-  UpdateHeight;
+  ArrangeBox;
   FBox.Invalidate;
 end;
 
@@ -382,16 +399,13 @@ begin
 end;
 
 function TAtlasDiagnosticGrid.ColumnSpan(AIndex, AWidth: Integer): TPoint;
-var
-  mWidths: TArray<Integer>;
-  mIndex: Integer;
 begin
-  SetLength(mWidths, Length(FColumns));
-  for mIndex := 0 to High(FColumns) do
-  begin
-    mWidths[mIndex] := Scale(FColumns[mIndex].Width);
-  end;
-  Result := TAtlasGridLayout.Spans(mWidths, AWidth, FFill, Scale(FFillMin), Scale(FFixedMin))[AIndex];
+  Result := TAtlasGridLayout.Spans(ScaledWidths, AWidth, FFill, Scale(FFillMin), Scale(FFixedMin))[AIndex];
+end;
+
+function TAtlasDiagnosticGrid.LeastWidth: Integer;
+begin
+  Result := TAtlasGridLayout.LeastWidth(ScaledWidths, FFill, Scale(FFillMin), Scale(FFixedMin));
 end;
 
 procedure TAtlasDiagnosticGrid.RevealRow(AIndex: Integer);
