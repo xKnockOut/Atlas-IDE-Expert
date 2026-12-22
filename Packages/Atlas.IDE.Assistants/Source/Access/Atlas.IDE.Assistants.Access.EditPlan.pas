@@ -86,9 +86,6 @@ type
 
 implementation
 
-uses
-  Atlas.Plugin.Lsp.TextChanges;
-
 { TAtlasEditInboxDecision }
 
 function TAtlasEditInboxDecision.Applies: Boolean;
@@ -154,18 +151,8 @@ begin
 end;
 
 class function TAtlasEditInboxPlan.EditOf(const AFileName, AExpected, AText: string): TLspWorkspaceEdit;
-var
-  mChange: TLspTextChange;
-  mTextEdit: TLspTextEdit;
 begin
-  mChange := TLspTextChanges.Between(AExpected, AText);
-  mTextEdit.StartPos := mChange.StartPos;
-  mTextEdit.EndPos := mChange.EndPos;
-  mTextEdit.NewText := mChange.Text;
-  Result := Default(TLspWorkspaceEdit);
-  Result.Files := [Default(TLspFileEdits)];
-  Result.Files[0].FileName := AFileName;
-  Result.Files[0].Edits := [mTextEdit];
+  Result := TLspEdits.Between(AFileName, AExpected, AText);
 end;
 
 class function TAtlasEditInboxPlan.Run(const AFiles: IAtlasEditorFiles; const AFileName, AExpected, AText: string;

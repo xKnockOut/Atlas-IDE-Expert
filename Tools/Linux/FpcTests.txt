@@ -1845,6 +1845,8 @@ Atlas.IDE.Editor.MultiCursor.Box.Tests
 Atlas.IDE.Editor.MultiCursor.Columns.Tests
 Atlas.IDE.Editor.MultiCursor.Sequence.Tests
 Atlas.Plugin.Editor.LineMove.Tests
+Atlas.Plugin.Editor.GeneratedNotice.Tests
+Atlas.Plugin.Editor.NoticeBar.Tests
 Atlas.Plugin.Editor.CommentLexer.Tests
 Atlas.IDE.Editor.LinkedEditing.Ranges.Tests
 Atlas.Plugin.Editor.MouseButtons.Tests
@@ -2132,6 +2134,7 @@ Atlas.IDE.VersionControl.Branching.Hosting.Captions.Tests
 Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.WorkingCopies.Hosting.Cells.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.Tests
+Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Captions.Tests
 Atlas.IDE.VersionControl.Repository.Texts.Tests
 Atlas.IDE.Welcome.Page.Hosting.Texts.Tests

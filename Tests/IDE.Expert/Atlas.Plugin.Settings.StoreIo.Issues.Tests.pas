@@ -212,16 +212,21 @@ begin
   Assert.IsTrue(mLoaded.VcsProjects.Contains('"trunk"'), mLoaded.VcsProjects);
   // #1288: vcs.branch.confirm betrifft nur das Plugin und bleibt in der Registry; Vorgabe: Dialog zeigen.
   Assert.IsTrue(mSettings.VcsBranchConfirm);
+  // #3855: Leiste über erzeugten Dateien, ebenfalls nur im Plugin; Vorgabe an.
+  Assert.IsTrue(mSettings.VcsGeneratedFiles);
   mRegistry := TMemoryStore.Create;
   mRouted := TAtlasRoutedSettingsStore.Create(mRegistry, '');
   mStore := mRouted;
   mSettings.VcsBranchConfirm := False;
+  mSettings.VcsGeneratedFiles := False;
   mSettings.Save(mStore);
   Assert.AreEqual(0, mRegistry.ReadInteger('VcsBranchConfirm', 1));
+  Assert.AreEqual(0, mRegistry.ReadInteger('VcsGeneratedFiles', 1));
   Assert.IsFalse(mRouted.Text.Contains('confirm'), 'nicht in settings.json');
   mLoaded := Default(TAtlasPluginSettings);
   mLoaded.Load(mStore);
   Assert.IsFalse(mLoaded.VcsBranchConfirm);
+  Assert.IsFalse(mLoaded.VcsGeneratedFiles);
 end;
 /// <summary>#1290: vcs.branch.svn.* in der Registry, Vorgaben und Normalisierung.</summary>
 procedure VcsBranchSvnOptions(const ARegistry, AStore: IAtlasSettingsStore; ARouted: TAtlasRoutedSettingsStore);
