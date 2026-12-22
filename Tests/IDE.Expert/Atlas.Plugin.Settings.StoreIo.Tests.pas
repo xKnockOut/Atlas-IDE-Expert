@@ -375,8 +375,9 @@ begin
   AssertDebugWindowDefaults(ASettings);
   AssertCommandDefaults(ASettings);
 end;
-/// <summary>Vorgaben für Diagnose, Einrichtung, Start, Zurücknehmen und Lesezeichen.</summary>
-procedure AssertToolDefaults(const ASettings: TAtlasPluginSettings);
+
+/// <summary>Vorgaben der Diagnose: Diagnosemodus, Prozesse, Ladezeiten, Hänger und Stabilitätsbuch.</summary>
+procedure AssertDiagnosticsDefaults(const ASettings: TAtlasPluginSettings);
 begin
   // Diagnosemodus (#479): aus; Taste Strg+Umschalt+Alt+D, weil A den Schnellschaltern gehört.
   Assert.IsFalse(ASettings.DiagnosticMode);
@@ -394,6 +395,12 @@ begin
   Assert.IsTrue(ASettings.DiagnosticsMainThreadByModule);
   Assert.IsTrue(ASettings.DiagnosticsStabilityLog, 'Stabilitätsbuch (#4016) an');
   Assert.AreEqual(90, ASettings.DiagnosticsStabilityDays);
+end;
+
+/// <summary>Vorgaben für Einrichtung, Start, Zurücknehmen und Lesezeichen.</summary>
+procedure AssertToolDefaults(const ASettings: TAtlasPluginSettings);
+begin
+  AssertDiagnosticsDefaults(ASettings);
   Assert.IsTrue(ASettings.ServerStatusWindow, 'Fenster „Atlas-Server“ (#1356) an');
   // Einrichtung mit Prüfliste (#625): beim Start zeigen, solange nicht alles grün ist; noch nie gesehen.
   Assert.IsTrue(ASettings.SetupChecklist);
