@@ -153,14 +153,13 @@ end;
 
 function TAtlasVcsCommands.Commands: TArray<TAtlasModuleCommand>;
 begin
-  SetLength(Result, 4);
-  Result[0] := Command(cCreateBranch, TAtlasVcsShellTextId.VcsBranchCommand, Guarded(CreateBranch), nil);
-  Result[1] := Command(cWorkingCopies, TAtlasVcsShellTextId.VcsWorkingCopiesCommand, Guarded(ShowWorkingCopies),
-    WorkingCopiesVisible);
-  Result[2] := Command(cCheckMergeRisks, TAtlasVcsShellTextId.VcsCheckMergeRisksCommand, Guarded(CheckMergeRisks),
-    MergeRisksVisible);
-  Result[3] := Command(cMergeMainBranch, TAtlasVcsShellTextId.VcsMergeMainBranchCommand, Guarded(MergeMainBranch),
-    nil);
+  Result := [
+    Command(cCreateBranch, TAtlasVcsShellTextId.VcsBranchCommand, Guarded(CreateBranch), nil),
+    Command(cWorkingCopies, TAtlasVcsShellTextId.VcsWorkingCopiesCommand, Guarded(ShowWorkingCopies),
+      WorkingCopiesVisible),
+    Command(cCheckMergeRisks, TAtlasVcsShellTextId.VcsCheckMergeRisksCommand, Guarded(CheckMergeRisks),
+      MergeRisksVisible),
+    Command(cMergeMainBranch, TAtlasVcsShellTextId.VcsMergeMainBranchCommand, Guarded(MergeMainBranch), nil)];
 end;
 
 end.

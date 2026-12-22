@@ -2,7 +2,8 @@
 /// <remarks>
 /// Gezeichnet wie die übrigen Editorleisten (TAtlasEditorBar: Höhe nach DPI, Klick beim Loslassen, Tooltips). Inhalt,
 /// Lage, Treffer und Tooltips kommen aus Atlas.Plugin.Editor.NoticeBar; die Leiste misst und zeichnet nur und meldet
-/// Klicks mit dem Schlüssel des Inhalts. Genutzt über erzeugten Dateien (#3855) und für Merge-Risiken (#3637).</remarks>
+/// Klicks mit dem Schlüssel des Inhalts. Genutzt über erzeugten Dateien (#3855) und für Merge-Risiken (#3637).
+/// </remarks>
 unit Atlas.Vcl.Controls.NoticeBar;
 
 interface

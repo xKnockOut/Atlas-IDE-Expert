@@ -1,11 +1,11 @@
 ﻿/// <summary>Leiste der Merge-Risiken oben im Code-Editor jedes Editorfensters.</summary>
 /// <remarks>
 /// Leiste der Merge-Risiken (#3637): eine Hinweisleiste (TAtlasNoticeBar) über TAtlasEscapeBar oben im Code-Editor
-/// jedes Editorfensters, bis sie jemand schließt oder zusammengeführt wird; anders als die Leiste über erzeugten Dateien
-/// hängt sie nicht an der Datei. Die IDE sperrt Leisten bei jedem Wechsel des Reiters, und neue Editorfenster
-/// haben noch keine: Refresh gibt sie frei bzw. legt sie an, eingereiht, denn beim Ereignis ist der Wechsel noch
-/// nicht fertig. Sie steht womöglich länger, darum bleibt Esc frei. Klicks gehen eingereiht an
-/// den Rückruf: Der Klick kann die Leiste entfernen, sie steht dann aber noch in ihrem MouseUp.</remarks>
+/// jedes Editorfensters, bis sie jemand schließt oder zusammengeführt wird; anders als die Leiste über erzeugten
+/// Dateien hängt sie nicht an der Datei. Die IDE sperrt Leisten bei jedem Wechsel des Reiters, und neue
+/// Editorfenster haben noch keine: Refresh gibt sie frei bzw. legt sie an, eingereiht, denn beim Ereignis ist der
+/// Wechsel noch nicht fertig. Sie steht womöglich länger, darum bleibt Esc frei. Klicks gehen eingereiht an den
+/// Rückruf: Der Klick kann die Leiste entfernen, sie steht dann aber noch in ihrem MouseUp.</remarks>
 unit Atlas.IDE.VersionControl.MergeRisks.Hosting.Bar;
 
 interface
