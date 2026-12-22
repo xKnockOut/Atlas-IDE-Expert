@@ -22,6 +22,13 @@ type
     FError: TAtlasCiFetchError;
     /// <summary>Antwort auf …/vcsChanges mit allen Feldern.</summary>
     procedure AnswerChanges(AStatus: Integer; const AText: string);
+    /// <summary>Antwort auf die Zustandswechsel der Pull Requests.</summary>
+    procedure AnswerPullChanges(AStatus: Integer; const AText: string);
+    /// <summary>Ab der Abfrage ACount + 1 bricht das Netz ab.</summary>
+    procedure BreakAfter(ACount: Integer);
+    /// <summary>Liest eine Änderung, während die Zustandswechsel mit AStatus und AText antworten; AFailed: Die Pull
+    /// Requests gelten als unvollständig.</summary>
+    procedure KeepsChanges(AStatus: Integer; const AText: string; AFailed: Boolean);
     /// <summary>Liest die Entwicklung von ATL-123 nach FDevelopment und FError.</summary>
     function Load(ATimeoutMs: Integer = 5000): Boolean;
     /// <summary>Anzahl der Abfragen, deren Adresse APart enthält.</summary>
@@ -61,9 +68,12 @@ type
     /// <summary>Zweimal 400: ungültige Antwort.</summary>
     [Test]
     procedure BadRequestTwiceFails;
-    /// <summary>Scheitert der zweite Versuch im Netz, zählt dessen Fehler.</summary>
+    /// <summary>Scheitert eine Abfrage im Netz, zählt deren Fehler, auch beim zweiten Versuch.</summary>
     [Test]
-    procedure RetryReportsNetworkError;
+    procedure ReportsNetworkError;
+    /// <summary>Ist die Zeit um, bleibt es beim Status 400.</summary>
+    [Test]
+    procedure NoRetryWithoutTime;
     /// <summary>Andere Status lösen keinen zweiten Versuch aus.</summary>
     [Test]
     procedure NoRetryOnOtherStatus;
@@ -89,6 +99,35 @@ type
     /// <summary>Höchstens 20 Pull Requests, neueste zuerst; bei gleicher Zeit nach Adresse.</summary>
     [Test]
     procedure NewestFirstAndLimited;
+    /// <summary>Adresse der Zustandswechsel: Kategorie, neueste zuerst, Obergrenze.</summary>
+    [Test]
+    procedure PullChangesUrlNamesCategory;
+    /// <summary>Liefert vcsChanges keine Pull Requests, kommen sie aus den Zustandswechseln; der neueste zählt.
+    /// </summary>
+    [Test]
+    procedure PullsFromActivities;
+    /// <summary>Nennt der neueste Wechsel keinen Zustand, füllt kein älterer ihn auf.</summary>
+    [Test]
+    procedure NewestWithoutStateStaysUnknown;
+    /// <summary>Bei mehreren Angaben in einem Wechsel zählt die letzte.</summary>
+    [Test]
+    procedure LastAddedStateCounts;
+    /// <summary>Kennen beide Abfragen den Zustand, gilt der aus vcsChanges.</summary>
+    [Test]
+    procedure ChangesStateWins;
+    /// <summary>Fehlt der Zustand in vcsChanges, kommt er aus dem Wechsel.</summary>
+    [Test]
+    procedure ActivityFillsMissingState;
+    /// <summary>Scheitert die zweite Abfrage, bleiben die Änderungen, und die Pull Requests gelten als unvollständig.
+    /// </summary>
+    [Test]
+    procedure ActivityErrorKeepsChanges;
+    /// <summary>Kennt der Server die Kategorie nicht (400, 404), ist das kein Fehler.</summary>
+    [Test]
+    procedure UnknownCategoryIsNoError;
+    /// <summary>Ist die Zeit nach der ersten Abfrage um, folgt keine zweite.</summary>
+    [Test]
+    procedure NoActivitiesWithoutTime;
   end;
 
 implementation
@@ -98,6 +137,20 @@ uses
   System.DateUtils,
   Atlas.IDE.Tracker.Issues.YouTrackDevelopment;
 
+type
+  /// <summary>Transport, bei dem das Netz nach einer Anzahl von Abfragen abbricht (Zeitüberschreitung).</summary>
+  TBreakingTransport = class(TInterfacedObject, IAtlasCiTransport)
+  private
+    FInner: IAtlasCiTransport;
+    FLeft: Integer;
+  public
+    /// <summary>ACount Abfragen beantwortet AInner.</summary>
+    constructor Create(const AInner: IAtlasCiTransport; ACount: Integer);
+    /// <inheritdoc/>
+    function Get(const AUrl: string; ATimeoutMs: Integer; out AStatus: Integer; out AText: string;
+      out AError: TAtlasCiFetchError): Boolean;
+  end;
+
 const
   /// <summary>Kennung des Issues in den Tests.</summary>
   cKey = 'ATL-123';
@@ -105,6 +158,12 @@ const
   cPull = '{"$type":"PullRequest","id":"%s","idReadable":"PR-12","url":"%s","title":"%s","date":%d}';
   /// <summary>Zeit der Einträge in Millisekunden seit 1970.</summary>
   cTime = 1761680000000;
+  /// <summary>Eine verknüpfte Änderung.</summary>
+  cChange = '[{"$type":"VcsChange","version":"1a2b"}]';
+  /// <summary>Ein Zustandswechsel: Kennung und Adresse des Pull Requests, Liste „added“, Zeit.</summary>
+  cSwitch = '{"timestamp":%3:d,"pullRequest":{"id":"%0:s","title":"Belege","url":"%1:s"},"added":%2:s}';
+  /// <summary>Adresse des Pull Requests in den Tests.</summary>
+  cPage = 'https://github.com/a/b/pull/12';
 
 /// <summary>Adresse von …/vcsChanges mit AFields.</summary>
 function ChangesUrl(const AFields: string): string;
@@ -116,6 +175,29 @@ end;
 function TimeOf(AMs: Int64): TDateTime;
 begin
   Result := UnixToDateTime(AMs div MSecsPerSec, True);
+end;
+
+{ TBreakingTransport }
+
+constructor TBreakingTransport.Create(const AInner: IAtlasCiTransport; ACount: Integer);
+begin
+  inherited Create;
+  FInner := AInner;
+  FLeft := ACount;
+end;
+
+function TBreakingTransport.Get(const AUrl: string; ATimeoutMs: Integer; out AStatus: Integer; out AText: string;
+  out AError: TAtlasCiFetchError): Boolean;
+begin
+  Dec(FLeft);
+  if FLeft >= 0 then
+  begin
+    Exit(FInner.Get(AUrl, ATimeoutMs, AStatus, AText, AError));
+  end;
+  AStatus := 0;
+  AText := '';
+  AError := TAtlasCiFetchError.Timeout;
+  Result := False;
 end;
 
 { TAtlasYouTrackDevelopmentTests }
@@ -138,6 +220,28 @@ end;
 procedure TAtlasYouTrackDevelopmentTests.AnswerChanges(AStatus: Integer; const AText: string);
 begin
   FTransport.Answer(ChangesUrl(TAtlasYouTrackDevelopment.cFields), AStatus, AText);
+end;
+
+procedure TAtlasYouTrackDevelopmentTests.AnswerPullChanges(AStatus: Integer; const AText: string);
+begin
+  FTransport.Answer(TAtlasYouTrackDevelopment.PullChangesUrl(YouTrackTarget, cKey), AStatus, AText);
+end;
+
+procedure TAtlasYouTrackDevelopmentTests.BreakAfter(ACount: Integer);
+begin
+  FTransportRef := TBreakingTransport.Create(FTransportRef, ACount);
+end;
+
+procedure TAtlasYouTrackDevelopmentTests.KeepsChanges(AStatus: Integer; const AText: string; AFailed: Boolean);
+begin
+  Setup;
+  AnswerChanges(200, cChange);
+  AnswerPullChanges(AStatus, AText);
+  Assert.IsTrue(Load, IntToStr(AStatus));
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.None, FError, IntToStr(AStatus));
+  Assert.AreEqual(1, Integer(Length(FDevelopment.Changes)), IntToStr(AStatus));
+  Assert.AreEqual(0, Integer(Length(FDevelopment.Pulls)), IntToStr(AStatus));
+  Assert.AreEqual(AFailed, FDevelopment.PullsFailed, IntToStr(AStatus));
 end;
 
 function TAtlasYouTrackDevelopmentTests.Load(ATimeoutMs: Integer): Boolean;
@@ -278,11 +382,23 @@ begin
   Assert.AreEqual(2, Integer(Length(FTransport.Calls)));
 end;
 
-procedure TAtlasYouTrackDevelopmentTests.RetryReportsNetworkError;
+procedure TAtlasYouTrackDevelopmentTests.ReportsNetworkError;
 begin
-  FTransport.FailWith(TAtlasCiFetchError.Timeout);
+  BreakAfter(0);
   Assert.IsFalse(Load);
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Timeout, FError);
+  Setup;
+  AnswerChanges(400, '{}');
+  BreakAfter(1);
+  Assert.IsFalse(Load);
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Timeout, FError, 'zweiter Versuch');
+end;
+
+procedure TAtlasYouTrackDevelopmentTests.NoRetryWithoutTime;
+begin
+  AnswerChanges(400, '{}');
+  Assert.IsFalse(Load(0));
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Invalid, FError);
   Assert.AreEqual(1, Integer(Length(FTransport.Calls)));
 end;
 
@@ -377,6 +493,102 @@ begin
   Assert.AreEqual(34, FDevelopment.Pulls[0].Number, 'neuester zuerst');
   Assert.AreEqual(32, FDevelopment.Pulls[1].Number, 'gleiche Zeit nach Adresse');
   Assert.AreEqual(33, FDevelopment.Pulls[2].Number);
+end;
+
+procedure TAtlasYouTrackDevelopmentTests.PullChangesUrlNamesCategory;
+var
+  mUrl: string;
+begin
+  mUrl := TAtlasYouTrackDevelopment.PullChangesUrl(YouTrackTarget, cKey);
+  Assert.IsTrue(mUrl.StartsWith('https://beispiel.youtrack.cloud/api/issues/ATL-123/activities?' +
+    'categories=PullRequestChangeCategory&reverse=true&fields=timestamp%2CpullRequest%28id'), mUrl);
+  Assert.IsTrue(mUrl.EndsWith('added%28state%28id%29%29&$top=100'), mUrl);
+  Assert.AreEqual('', TAtlasYouTrackDevelopment.PullChangesUrl(YouTrackTarget, 'ATL 1/../x'));
+end;
+
+procedure TAtlasYouTrackDevelopmentTests.PullsFromActivities;
+begin
+  AnswerChanges(200, '[]');
+  AnswerPullChanges(200, Fixture('YouTrack', 'pull-changes.json'));
+  Assert.IsTrue(Load);
+  Assert.IsFalse(FDevelopment.PullsFailed);
+  Assert.AreEqual(1, Integer(Length(FDevelopment.Pulls)));
+  Assert.AreEqual('ATL-123: Belege erneut drucken', FDevelopment.Pulls[0].Title);
+  Assert.AreEqual('Anna K.', FDevelopment.Pulls[0].Author);
+  Assert.AreEqual(12, FDevelopment.Pulls[0].Number);
+  Assert.AreEqual<TAtlasTrackerPullState>(TAtlasTrackerPullState.Merged, FDevelopment.Pulls[0].State);
+  Assert.IsTrue(SameDateTime(TimeOf(1761690000000), FDevelopment.Pulls[0].Updated), 'Zeit des Wechsels');
+end;
+
+procedure TAtlasYouTrackDevelopmentTests.NewestWithoutStateStaysUnknown;
+begin
+  AnswerChanges(200, '[]');
+  AnswerPullChanges(200, '[' + Format(cSwitch, ['1', cPage, '[{"state":null}]', cTime + 2000]) + ',' +
+    Format(cSwitch, ['1', cPage, '[{"state":{"id":"OPEN"}}]', cTime]) + ',' +
+    Format(cSwitch, ['2', '', '[]', cTime]) + ']');
+  Assert.IsTrue(Load);
+  Assert.AreEqual(2, Integer(Length(FDevelopment.Pulls)));
+  Assert.AreEqual<TAtlasTrackerPullState>(TAtlasTrackerPullState.Unknown, FDevelopment.Pulls[0].State);
+  Assert.AreEqual<TAtlasTrackerPullState>(TAtlasTrackerPullState.Unknown, FDevelopment.Pulls[1].State);
+end;
+
+procedure TAtlasYouTrackDevelopmentTests.LastAddedStateCounts;
+begin
+  AnswerChanges(200, '[]');
+  AnswerPullChanges(200, '[' + Format(cSwitch, ['1', cPage, '[{"state":{"id":"OPEN"}},{"state":{"id":"DECLINED"}}]',
+    cTime]) + ']');
+  Assert.IsTrue(Load);
+  Assert.AreEqual(1, Integer(Length(FDevelopment.Pulls)));
+  Assert.AreEqual<TAtlasTrackerPullState>(TAtlasTrackerPullState.Closed, FDevelopment.Pulls[0].State);
+end;
+
+procedure TAtlasYouTrackDevelopmentTests.ChangesStateWins;
+begin
+  AnswerChanges(200, Fixture('YouTrack', 'vcs-changes-pulls.json'));
+  AnswerPullChanges(200, Fixture('YouTrack', 'pull-changes.json'));
+  Assert.IsTrue(Load);
+  Assert.AreEqual(1, Integer(Length(FDevelopment.Pulls)));
+  Assert.AreEqual<TAtlasTrackerPullState>(TAtlasTrackerPullState.Open, FDevelopment.Pulls[0].State);
+end;
+
+procedure TAtlasYouTrackDevelopmentTests.ActivityFillsMissingState;
+begin
+  AnswerChanges(200, '[' + Format(cPull, ['127-28', '', 'Belege', cTime]) + ']');
+  AnswerPullChanges(200, Fixture('YouTrack', 'pull-changes.json'));
+  Assert.IsTrue(Load);
+  Assert.AreEqual(1, Integer(Length(FDevelopment.Pulls)));
+  Assert.AreEqual('Belege', FDevelopment.Pulls[0].Title);
+  Assert.AreEqual<TAtlasTrackerPullState>(TAtlasTrackerPullState.Merged, FDevelopment.Pulls[0].State);
+end;
+
+procedure TAtlasYouTrackDevelopmentTests.ActivityErrorKeepsChanges;
+begin
+  KeepsChanges(500, '{}', True);
+  KeepsChanges(401, '{}', True);
+  KeepsChanges(403, '{}', True);
+  KeepsChanges(200, '[{"timestamp":', True);
+  KeepsChanges(200, '{"error":"x"}', True);
+  Setup;
+  AnswerChanges(200, cChange);
+  BreakAfter(1);
+  Assert.IsTrue(Load);
+  Assert.AreEqual(1, Integer(Length(FDevelopment.Changes)));
+  Assert.IsTrue(FDevelopment.PullsFailed, 'Netz bricht ab');
+end;
+
+procedure TAtlasYouTrackDevelopmentTests.UnknownCategoryIsNoError;
+begin
+  KeepsChanges(400, '{"error":"bad_request"}', False);
+  KeepsChanges(404, '{}', False);
+end;
+
+procedure TAtlasYouTrackDevelopmentTests.NoActivitiesWithoutTime;
+begin
+  AnswerChanges(200, cChange);
+  Assert.IsTrue(Load(0));
+  Assert.AreEqual(1, Integer(Length(FDevelopment.Changes)));
+  Assert.IsTrue(FDevelopment.PullsFailed);
+  Assert.AreEqual(1, Integer(Length(FTransport.Calls)));
 end;
 
 initialization

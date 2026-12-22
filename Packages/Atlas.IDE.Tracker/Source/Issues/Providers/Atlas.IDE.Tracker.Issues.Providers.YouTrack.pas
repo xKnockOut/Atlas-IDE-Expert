@@ -68,7 +68,8 @@
 /// - Entwicklung (#1269, #2456): GET &lt;url&gt;/api/issues/&lt;Kennung&gt;/vcsChanges,
 ///   die Änderungen und Pull Requests, die die VCS-Anbindung von YouTrack dem
 ///   Issue zugeordnet hat ($type trennt sie), bei Status 400 einmal ohne die
-///   Felder der Pull Requests; siehe
+///   Felder der Pull Requests, danach …/activities mit
+///   PullRequestChangeCategory für Pull Requests und ihren Zustand; siehe
 ///   Atlas.IDE.Tracker.Issues.YouTrackDevelopment. Ohne Anbindung (404) ist die
 ///   Liste leer, kein Fehler.
 /// - Änderungen (#1271): GET &lt;url&gt;/api/issues?query=&lt;Umfang&gt; updated: &lt;Tag&gt;

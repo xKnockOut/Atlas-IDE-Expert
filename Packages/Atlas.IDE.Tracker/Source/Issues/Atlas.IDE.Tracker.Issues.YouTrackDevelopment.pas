@@ -4,6 +4,11 @@
 /// Änderungen und Pull Requests, die die VCS-Anbindung von YouTrack dem Issue zugeordnet hat; $type trennt sie.
 /// - Ohne Anbindung (404) ist die Liste leer, kein Fehler.
 /// - Lehnt der Server ein Feld ab (400), folgt genau ein Versuch ohne die Felder, die nur ein Pull Request hat.
+/// - Danach GET …/activities?categories=PullRequestChangeCategory&amp;reverse=true: Zustandswechsel von Pull
+///   Requests, neueste zuerst; je Pull Request zählt nur der neueste. Nach der Dokumentation von YouTrack ist das
+///   der Weg zu Pull Requests, vcsChanges muss sie nicht liefern. Scheitert diese Abfrage, gelten die Änderungen
+///   trotzdem (PullsFailed); kennt der Server die Kategorie nicht (400, 404), ist das kein Fehler.
+/// - Beide Abfragen teilen sich die Zeitgrenze.
 /// - Derselbe Pull Request aus zwei Anbindungen erscheint einmal; gleich ist er bei gleicher Adresse, sonst bei
 ///   gleicher interner Kennung. Die sichtbare Kennung („PR-12“) reicht nicht, zwei Repositorys können sie teilen.
 /// - Zustand nur, wenn YouTrack ihn liefert, sonst Unknown. Eine CI-Ampel und Entwürfe kennt YouTrack nicht.
@@ -24,9 +29,18 @@ type
     cFields = '$type,id,version,text,date,author(login,fullName),title,url,idReadable,branch,state(id)';
     /// <summary>Rückfall bei Status 400: ohne die Felder, die nur ein Pull Request hat.</summary>
     cSafeFields = '$type,id,version,text,date,author(login,fullName)';
+    /// <summary>Felder der Zustandswechsel von Pull Requests.</summary>
+    cPullChangeFields = 'timestamp,pullRequest(id,idReadable,title,url,branch,text,date,author(login,fullName)),' +
+      'added(state(id))';
+    /// <summary>Kategorie der Zustandswechsel in den Aktivitäten eines Issues.</summary>
+    cPullCategory = 'PullRequestChangeCategory';
+    /// <summary>Höchstens so viele Zustandswechsel, neueste zuerst.</summary>
+    cMaxPullChanges = 100;
   public
     /// <summary>Adresse von …/vcsChanges mit AFields; '' bei ungültiger Kennung oder ohne Server.</summary>
     class function ChangesUrl(const ATarget: TAtlasTrackerTarget; const AKey, AFields: string): string; static;
+    /// <summary>Adresse der Zustandswechsel von Pull Requests; '' wie ChangesUrl.</summary>
+    class function PullChangesUrl(const ATarget: TAtlasTrackerTarget; const AKey: string): string; static;
     /// <summary>Siehe IAtlasTrackerProvider.Development; PullSource setzt der Anbieter.</summary>
     class function Load(const ACall: TAtlasTrackerCall; const AKey: string;
       out ADevelopment: TAtlasTrackerDevelopment; out AError: TAtlasCiFetchError): Boolean; static;
@@ -240,6 +254,55 @@ begin
   end;
 end;
 
+/// <summary>Ein Zustandswechsel als Pull Request mit dem neuen Zustand; False ohne lesbaren Pull Request.</summary>
+function PullChangeOf(AItem: TJSONObject; out AEntry: TPullEntry): Boolean;
+var
+  mAdded: TArray<TJSONObject>;
+  mTime: TDateTime;
+begin
+  Result := PullOf(TJsonRead.Obj(AItem, 'pullRequest'), AEntry);
+  mAdded := TJsonRead.Objects(AItem, 'added');
+  if Length(mAdded) > 0 then
+  begin
+    AEntry.Pull.State := StateOf(TJsonRead.Obj(mAdded[High(mAdded)], 'state'));
+  end;
+  mTime := TAtlasYouTrackJson.TimeOf(AItem, 'timestamp');
+  if AEntry.Pull.Updated < mTime then
+  begin
+    AEntry.Pull.Updated := mTime;
+  end;
+end;
+
+/// <summary>Hängt die Pull Requests aus den Zustandswechseln AJson an AEntries an; False bei ungültigem JSON.
+/// </summary>
+function ParsePullChanges(const AJson: string; AEntries: TList<TPullEntry>): Boolean;
+var
+  mArray: TJSONArray;
+  mValue: TJSONValue;
+  mEntry: TPullEntry;
+  mFrom: Integer;
+begin
+  mArray := TJsonRead.ParseArray(AJson);
+  Result := mArray <> nil;
+  mFrom := AEntries.Count;
+  try
+    if Result then
+    begin
+      for mValue in mArray do
+      begin
+        // Neueste zuerst: Ein älterer Wechsel desselben Pull Requests zählt nicht, auch nicht für einen fehlenden
+        // Zustand.
+        if PullChangeOf(TJsonRead.AsObject(mValue), mEntry) and (IndexOfPull(AEntries, mEntry, mFrom) < 0) then
+        begin
+          AEntries.Add(mEntry);
+        end;
+      end;
+    end;
+  finally
+    mArray.Free;
+  end;
+end;
+
 /// <summary>AText, wenn nicht leer, sonst AMore.</summary>
 function Filled(const AText, AMore: string): string;
 begin
@@ -344,17 +407,58 @@ begin
   end;
 end;
 
+/// <summary>Hängt die Pull Requests aus den Zustandswechseln an AEntries an; False, wenn sie nicht lesbar waren.
+/// Ein Server ohne diese Kategorie hat keine.</summary>
+function ReadPullChanges(const ACall: TAtlasTrackerCall; const AWatch: TStopwatch; const AKey: string;
+  AEntries: TList<TPullEntry>): Boolean;
+var
+  mRest, mStatus: Integer;
+  mText: string;
+  mError: TAtlasCiFetchError;
+begin
+  Result := False;
+  mRest := TAtlasYouTrackApi.Rest(AWatch, ACall.TimeoutMs);
+  if (mRest <= 0) or not ACall.Transport.Get(TAtlasYouTrackDevelopment.PullChangesUrl(ACall.Target, AKey), mRest,
+    mStatus, mText, mError) then
+  begin
+    Exit;
+  end;
+  if mStatus = TAtlasHttpStatus.cOk then
+  begin
+    Result := ParsePullChanges(mText, AEntries);
+  end
+  else
+  begin
+    Result := (mStatus = TAtlasHttpStatus.cBadRequest) or (mStatus = TAtlasHttpStatus.cNotFound);
+  end;
+end;
+
+/// <summary>Adresse von APath unter dem Issue AKey mit den Feldern AFields und höchstens AMax Einträgen; '' bei
+/// ungültiger Kennung oder ohne Server.</summary>
+function IssueUrl(const ATarget: TAtlasTrackerTarget; const AKey, APath, AFields: string; AMax: Integer): string;
+begin
+  Result := '';
+  if (ATarget.Server <> '') and TAtlasYouTrackJson.ValidKey(Trim(AKey)) then
+  begin
+    Result := ATarget.Url + '/api/issues/' + Trim(AKey) + APath + 'fields=' + TTextUris.PercentEncode(AFields) +
+      '&$top=' + IntToStr(AMax);
+  end;
+end;
+
 { TAtlasYouTrackDevelopment }
 
 class function TAtlasYouTrackDevelopment.ChangesUrl(const ATarget: TAtlasTrackerTarget;
   const AKey, AFields: string): string;
 begin
-  Result := '';
-  if (ATarget.Server <> '') and TAtlasYouTrackJson.ValidKey(Trim(AKey)) then
-  begin
-    Result := ATarget.Url + '/api/issues/' + Trim(AKey) + '/vcsChanges?fields=' + TTextUris.PercentEncode(AFields) +
-      '&$top=' + IntToStr(TAtlasTrackerDevelopment.cMaxChanges);
-  end;
+  Result := IssueUrl(ATarget, AKey, '/vcsChanges?', AFields, TAtlasTrackerDevelopment.cMaxChanges);
+end;
+
+class function TAtlasYouTrackDevelopment.PullChangesUrl(const ATarget: TAtlasTrackerTarget;
+  const AKey: string): string;
+begin
+  // Ohne reverse kämen die ältesten zuerst, ohne $top höchstens 42.
+  Result := IssueUrl(ATarget, AKey, '/activities?categories=' + cPullCategory + '&reverse=true&', cPullChangeFields,
+    cMaxPullChanges);
 end;
 
 class function TAtlasYouTrackDevelopment.Load(const ACall: TAtlasTrackerCall; const AKey: string;
@@ -378,6 +482,7 @@ begin
     Result := ParseChanges(mText, ADevelopment.Changes, mEntries);
     if Result then
     begin
+      ADevelopment.PullsFailed := not ReadPullChanges(ACall, mWatch, AKey, mEntries);
       ADevelopment.Pulls := Merged(mEntries);
     end
     else
