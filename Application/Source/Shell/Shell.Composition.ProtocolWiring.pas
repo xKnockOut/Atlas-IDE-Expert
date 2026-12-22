@@ -9,6 +9,7 @@ unit Shell.Composition.ProtocolWiring;
 interface
 
 uses
+  Shell.Composition.DiagnosticsArea,
   Shell.Composition.Parts;
 
 type
@@ -20,6 +21,8 @@ type
     class procedure CrashCases(AParts: TShellParts); static;
     /// <summary>Teil von Documents: Compilerläufe (#40, #261) mit dem Kommandozeilen-Compiler.</summary>
     class procedure Compile(AParts: TShellParts); static;
+    /// <summary>Teil von Diagnostics: was die Diagnosen aus Kern und Index brauchen.</summary>
+    class procedure CoreSources(AParts: TShellParts; var AServices: TShellDiagnosticsAreaServices); static;
     /// <summary>Teil von Documents: Syntax- und Pull-Diagnosen, Compilerergebnisse.</summary>
     class procedure Diagnostics(AParts: TShellParts); static;
   public
@@ -44,13 +47,13 @@ uses
   Atlas.Common.Compiler.Results,
   Platform.Server,
   Shell.Composition.Platform,
+  Core.ProjectFindings,
   Core.Workspace,
   Shell.Composition.Core,
   Shell.Composition.Workspaces,
   Shell.Composition.Capabilities,
   Shell.Composition.Protocol,
   Shell.Composition.CompileSetup,
-  Shell.Composition.DiagnosticsArea,
   Atlas.Common.Semantics.Contract;
 
 /// <summary>Kanonischer Pfad für den Dokumentspeicher.</summary>
@@ -119,6 +122,39 @@ begin
   AParts.Compile := TShellCompileSetup.NewHost(mServices);
 end;
 
+class procedure TShellProtocolWiring.CoreSources(AParts: TShellParts; var AServices: TShellDiagnosticsAreaServices);
+begin
+  // Closures: Kern und Index entstehen erst nach den Diagnosen (CoreWiring).
+  AServices.Core :=
+    function: TShellCore
+    begin
+      Result := AParts.Core;
+    end;
+  AServices.Index :=
+    function: ISymbolIndex
+    begin
+      Result := AParts.Index;
+    end;
+  AServices.Findings :=
+    function: ICoreProjectFindings
+    begin
+      Result := nil;
+      if AParts.Core <> nil then
+      begin
+        Result := AParts.Core.Findings;
+      end;
+    end;
+  AServices.SettingsKey :=
+    function: string
+    begin
+      Result := '';
+      if AParts.Core <> nil then
+      begin
+        Result := AParts.Core.Workspaces.SettingsKey;
+      end;
+    end;
+end;
+
 class procedure TShellProtocolWiring.Diagnostics(AParts: TShellParts);
 var
   mServices: TShellDiagnosticsAreaServices;
@@ -128,17 +164,7 @@ begin
   mServices.Transport := AParts.Channel.Transport;
   mServices.Dispatcher := AParts.Protocol.Dispatcher;
   mServices.Documents := AParts.Documents;
-  // Closures: Kern und Index entstehen erst nach den Diagnosen (CoreWiring).
-  mServices.Core :=
-    function: TShellCore
-    begin
-      Result := AParts.Core;
-    end;
-  mServices.Index :=
-    function: ISymbolIndex
-    begin
-      Result := AParts.Index;
-    end;
+  CoreSources(AParts, mServices);
   AParts.RuntimeReports := TCompilerResults.Create;
   mServices.CompilerMessages :=
     function(const AFileName: string): TArray<TCompilerMessage>

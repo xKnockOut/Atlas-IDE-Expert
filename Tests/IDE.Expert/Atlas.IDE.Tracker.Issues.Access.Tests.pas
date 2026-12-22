@@ -52,6 +52,9 @@ type
     /// <summary>Abbrechen lässt den Eintrag stehen.</summary>
     [Test]
     procedure CancelledDialogKeepsEntry;
+    /// <summary>Zugang des Issue-Trackers aus dem Hintergrund: ohne Zugang oder ohne Token kein Transport.</summary>
+    [Test]
+    procedure TrackerTransportNeedsAccessAndToken;
   end;
 
 implementation
@@ -59,9 +62,12 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Prompts,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Access,
+  Atlas.IDE.Tracker.Issues.TrackerAccess,
+  Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Shell.CiProviders,
   Atlas.Core.Tracker.TestSupport;
 
@@ -444,6 +450,27 @@ begin
   mCase.Prompts.Accept := False;
   Assert.IsFalse(mCase.Access.EnterCredentials(mJob));
   Assert.AreEqual('bearer|https://api.github.com|abc', mCase.Login(mJob));
+end;
+
+procedure TAtlasCiAccessTests.TrackerTransportNeedsAccessAndToken;
+var
+  mParts: TAtlasAccessParts;
+  mCredentials: IAtlasCiCredentialStore;
+  mAccess: IAtlasTrackerAccess;
+  mProvider: IAtlasTrackerProvider;
+  mTarget: TAtlasTrackerTarget;
+begin
+  mCredentials := TFakeCredentials.Create;
+  mParts := Default(TAtlasAccessParts);
+  mParts.Credentials := mCredentials;
+  mParts.Transports := TFakeTransports.Create;
+  mAccess := TAtlasTrackerAccess.Create(nil, mParts);
+  mProvider := TAtlasGitHubTracker.Create;
+  mTarget := TAtlasTrackerTarget.Create('github', 'https://github.com', 'team/kasse', '');
+  Assert.IsNull(TAtlasTrackerAccess.TransportOver(nil, mProvider, mTarget), 'ohne Zugang');
+  Assert.IsNull(TAtlasTrackerAccess.TransportOver(mAccess, mProvider, mTarget), 'ohne Token');
+  mCredentials.Write(mTarget.CredentialTarget, 'github', 'abc', '');
+  Assert.IsNotNull(TAtlasTrackerAccess.TransportOver(mAccess, mProvider, mTarget));
 end;
 
 initialization

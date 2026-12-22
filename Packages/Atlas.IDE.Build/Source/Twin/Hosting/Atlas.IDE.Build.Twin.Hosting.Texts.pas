@@ -10,8 +10,10 @@ interface
 
 type
   TAtlasTwinTextId = (
-    Title, MsgNoProject, MsgNoScript, MsgBusy, MsgRunning, MsgStarted, MsgStartFailed, MsgBadResult,
-    MsgCancelRequested, MsgRestart, MsgDone, MsgDoneCancelled, StatusProgress, StatusTooltip, StatusOk, StatusFailed);
+    MsgNoProject, MsgNoScript, MsgBusy, MsgRunning, MsgStarted, MsgStartFailed, MsgBadResult, MsgCancelRequested,
+    MsgRestart, MsgDone, MsgDoneCancelled, MsgSnapshot, MsgSnapshotMissing, MsgSnapshotOutside, MsgSnapshotWholeDrive,
+    MsgSnapshotFailed, MsgSnapshotAborted, MsgProjectMissing, MsgProjectUnsaved, MsgTested, MsgTestsNoResult,
+    TestsNoProgram, TestsMissing, TestsTimeout, TestsStopped, TestsNoReport, TestsEmpty);
 
   TAtlasTwinStrings = class
   public
@@ -29,10 +31,9 @@ uses
 
 const
   cTexts: array[TAtlasLanguage, TAtlasTwinTextId] of string = (
-    ('Bau-Zwilling',
-     'Kein Projekt oder keine Projektgruppe geöffnet.',
+    ('Kein Projekt oder keine Projektgruppe geöffnet.',
      'Das Skript Tools\Build-Ide.ps1 wurde nicht gefunden (Einstellung build.twin.script).',
-     'In der eigenen IDE läuft gerade ein Build; der Zwilling startet danach.',
+     'Bau-Zwilling: In der eigenen IDE läuft gerade ein Build, der Zwilling wartet auf sein Ende.',
      'Der Bau-Zwilling läuft schon.',
      'Bau-Zwilling: %s wird in einer zweiten IDE gebaut (%d Ziele).',
      'Der Bau-Zwilling startet nicht: %s',
@@ -41,14 +42,29 @@ const
      'Bau-Zwilling: neuer Stand der Arbeitskopie, der laufende Bau beginnt neu.',
      'Bau-Zwilling: %d von %d ohne Fehler gebaut (%s)',
      'Bau-Zwilling abgebrochen: %d von %d gebaut, %d ohne Fehler (%s)',
-     'Zwilling: %d/%d %s',
-     'Bau-Zwilling: %d von %d Zielen fertig, laufend %s. Klick bricht ab.',
-     'Zwilling ✓',
-     'Zwilling ✗ %d'),
-    ('Build twin',
-     'No project or project group is open.',
+     'Bau-Zwilling: gebaut wird eine Kopie des Arbeitsstands (%d Dateien, davon %d neu kopiert, %d ungespeichert).',
+     ' Nicht in der Kopie: %d gesperrte Dateien, %d Verknüpfungen auf Ordner.',
+     'Bau-Zwilling: gebaut wird im Arbeitsordner statt in einer Kopie, weil das Projekt einen Pfad nennt, der in ' +
+     'der Kopie nicht gilt: %s',
+     'Bau-Zwilling: gebaut wird im Arbeitsordner statt in einer Kopie, weil das Projekt ohne Versionsverwaltung ' +
+     'direkt im Hauptordner von %s liegt; kopiert würde das ganze Laufwerk.',
+     'Der Bau-Zwilling startet nicht, der Arbeitsstand lässt sich nicht kopieren: %s',
+     'Der Bau-Zwilling startet nicht: Die Kopie des Arbeitsstands wurde nicht fertig.',
+     'Der Bau-Zwilling startet nicht: Die Datei %s gibt es nicht (Projekt noch nicht gespeichert?).',
+     'Bau-Zwilling: %s hat ungespeicherte Änderungen; Optionen und Dateiliste nimmt der Zwilling vom ' +
+     'gespeicherten Stand.',
+     'Bau-Zwilling: %d von %d Tests bestanden (%s)',
+     'Bau-Zwilling: kein Testergebnis von %s: %s',
+     'Die Bau-IDE nannte kein Testprogramm. Einmal Tools\Build-Ide.ps1 -Setup ausführen, damit sie das neue ' +
+     'Plugin lädt.',
+     'Das Testprogramm fehlt oder startet nicht: %s',
+     'Die Tests liefen länger als %d Minuten und wurden beendet.',
+     'Der Testlauf wurde abgebrochen.',
+     'Das Testprogramm hinterließ keinen Bericht (Exit-Code %d).',
+     'Der Bericht enthält keine Tests.'),
+    ('No project or project group is open.',
      'The script Tools\Build-Ide.ps1 was not found (setting build.twin.script).',
-     'A build is running in your own IDE; the twin starts afterwards.',
+     'Build twin: a build is running in your own IDE, the twin waits until it ends.',
      'The build twin is already running.',
      'Build twin: %s is built in a second IDE (%d targets).',
      'The build twin does not start: %s',
@@ -57,10 +73,24 @@ const
      'Build twin: the working copy changed, the running build starts over.',
      'Build twin: %d of %d built without errors (%s)',
      'Build twin cancelled: %d of %d built, %d without errors (%s)',
-     'Twin: %d/%d %s',
-     'Build twin: %d of %d targets done, running %s. A click cancels.',
-     'Twin ✓',
-     'Twin ✗ %d'));
+     'Build twin: a copy of the working state is built (%d files, %d of them newly copied, %d unsaved).',
+     ' Not in the copy: %d locked files, %d links to folders.',
+     'Build twin: the working folder is built instead of a copy because the project names a path that is not valid ' +
+     'in the copy: %s',
+     'Build twin: the working folder is built instead of a copy because the project lies without version control ' +
+     'directly in the root folder of %s; the whole drive would be copied.',
+     'The build twin does not start, the working state cannot be copied: %s',
+     'The build twin does not start: the copy of the working state was not completed.',
+     'The build twin does not start: the file %s does not exist (project not saved yet?).',
+     'Build twin: %s has unsaved changes; the twin takes options and file list from the saved state.',
+     'Build twin: %d of %d tests passed (%s)',
+     'Build twin: no test result from %s: %s',
+     'The build IDE named no test program. Run Tools\Build-Ide.ps1 -Setup once so that it loads the new plugin.',
+     'The test program is missing or does not start: %s',
+     'The tests ran longer than %d minutes and were ended.',
+     'The test run was cancelled.',
+     'The test program left no report (exit code %d).',
+     'The report contains no tests.'));
 
 { TAtlasTwinStrings }
 

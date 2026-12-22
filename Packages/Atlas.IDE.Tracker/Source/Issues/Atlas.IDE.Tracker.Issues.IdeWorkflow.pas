@@ -21,11 +21,11 @@
 ///   steht in derselben Zeile; nach dem Schreiben lädt AWritten Board und
 ///   Sprint-Kachel neu.
 /// - Ablauf-Reihenfolge (#2123): Mit issues.endTime und Zeiterfassung steht
-///   die erfasste Zeit (Hook TimeSeconds) im Dialog, mit issues.endFields je
+///   die erfasste Zeit (Hook Time.Seconds) im Dialog, mit issues.endFields je
 ///   Feld eine Zeile mit Werten vom Tracker (IAtlasTrackerFields). „Senden“
 ///   schreibt über TAtlasTrackerEndSteps Zeit → Felder → Kommentar → Zustand
 ///   bzw. Übergang und hält beim ersten Fehler an; gebuchte Zeit meldet der
-///   Hook TimeBooked an die Zeiterfassung (auch nach Abbrechen), damit sie
+///   Hook Time.Booked an die Zeiterfassung (auch nach Abbrechen), damit sie
 ///   nicht noch einmal angeboten wird. Ohne Zeitbuchung des Anbieters bzw.
 ///   ohne Felder (GitHub) bleiben die Abschnitte weg.
 /// - Schließgrund (#2135): Unter GitHub zeigt der Dialog den Abschnitt
@@ -72,9 +72,23 @@ type
   TAtlasIdeTrackerTimeSeconds = reference to function(const AKey: string): Int64;
   /// <summary>Im Beenden-Dialog wurden ASeconds der erfassten Zeit von AKey gebucht (#2123).</summary>
   TAtlasIdeTrackerTimeBooked = reference to procedure(const AKey: string; ASeconds: Int64);
+
+  /// <summary>Anschluss des Beenden-Dialogs an die Zeiterfassung; nil ohne.</summary>
+  TAtlasIdeTrackerTimeHooks = record
+    /// <summary>{time} für den Kommentar (#1267).</summary>
+    Text: TAtlasIdeTrackerTimeText;
+    /// <summary>Erfasste Zeit für den Abschnitt „Zeit“ (#2123).</summary>
+    Seconds: TAtlasIdeTrackerTimeSeconds;
+    /// <summary>Im Dialog gebuchte Zeit (#2123).</summary>
+    Booked: TAtlasIdeTrackerTimeBooked;
+  end;
+
   /// <summary>Kommentar-Editor für Feld AField zu AKey (#1278); nil mit issues.commentEditor aus.</summary>
   TAtlasIdeTrackerAssist = reference to function(const ATarget: TAtlasTrackerTarget;
     const AKey, AField: string): IAtlasCommentAssist;
+  /// <summary>Hinweiszeilen beim Beenden von AKey (#2644); leer ohne.</summary>
+  TAtlasIdeTrackerEndNotes = reference to function(const ATarget: TAtlasTrackerTarget; const AKey: string):
+    TArray<string>;
 
   /// <summary>Was „Beenden“ über das Issue weiß.</summary>
   TAtlasIdeTrackerEnd = record
@@ -113,10 +127,9 @@ type
     FWorker: TAtlasBackgroundJobs;
     FTransport: TAtlasIdeTrackerTransport;
     FMessage: TAtlasMessageSink;
-    FTimeText: TAtlasIdeTrackerTimeText;
-    FTimeSeconds: TAtlasIdeTrackerTimeSeconds;
-    FTimeBooked: TAtlasIdeTrackerTimeBooked;
+    FTime: TAtlasIdeTrackerTimeHooks;
     FCommentAssist: TAtlasIdeTrackerAssist;
+    FEndNotes: TAtlasIdeTrackerEndNotes;
     FStopped: Boolean;
     /// <summary>Beenden-Dialog zeigen; AEnded bekommt die geschriebene Änderung.</summary>
     procedure ShowEnd(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
@@ -196,14 +209,12 @@ type
     /// (nach Stop nie).</summary>
     procedure TimeSettings(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
       const AKey: string; const ADone: TProc<TAtlasTrackerTimeSettings, TAtlasTrackerWriteResult>);
-    /// <summary>{time} für den Kommentar beim Beenden (#1267).</summary>
-    property TimeText: TAtlasIdeTrackerTimeText read FTimeText write FTimeText;
-    /// <summary>Erfasste Zeit für den Abschnitt „Zeit“ im Beenden-Dialog (#2123).</summary>
-    property TimeSeconds: TAtlasIdeTrackerTimeSeconds read FTimeSeconds write FTimeSeconds;
-    /// <summary>Im Beenden-Dialog gebuchte Zeit an die Zeiterfassung (#2123).</summary>
-    property TimeBooked: TAtlasIdeTrackerTimeBooked read FTimeBooked write FTimeBooked;
+    /// <summary>Zeiterfassung im Beenden-Dialog.</summary>
+    property Time: TAtlasIdeTrackerTimeHooks read FTime write FTime;
     /// <summary>Kommentar-Editor im Beenden-Dialog (#1278).</summary>
     property CommentAssist: TAtlasIdeTrackerAssist read FCommentAssist write FCommentAssist;
+    /// <summary>Hinweise im Beenden-Dialog, etwa Punkte der Checkliste ohne Test (#2644).</summary>
+    property EndNotes: TAtlasIdeTrackerEndNotes read FEndNotes write FEndNotes;
   end;
 
 implementation
@@ -351,19 +362,23 @@ begin
   mValues := TAtlasTrackerPlaceholders.Create(AInput.Key, AInput.Branch);
   mValues.Commits := ACommits;
   mValues.PullRequest := AInput.PullRequest;
-  if Assigned(FTimeText) then
+  if Assigned(FTime.Text) then
   begin
-    mValues.Time := FTimeText(AInput.Key);
+    mValues.Time := FTime.Text(AInput.Key);
   end;
   Result := TAtlasTrackerEndRequest.Create(AInput.Key, TAtlasTrackerSyncPlan.EndOptions(AOptions, AProvider),
     TAtlasTrackerWorkflow.Fill(AOptions.EndComment, mValues));
   Result.Rules := TAtlasEndRules.Create;
+  if Assigned(FEndNotes) then
+  begin
+    Result.Notes := FEndNotes(ATarget, AInput.Key);
+  end;
   Result.CloseReasons := (AProvider <> nil) and TAtlasTrackerWorkflow.ClosesWithReason(AProvider.Name);
   Result.Pull := TAtlasIdeEndPull.Offer(AProvider, ATarget, AOptions, AInput.Title, mValues);
   mSeconds := 0;
-  if TAtlasTrackerSyncPlan.AsksEndTime(AOptions, AProvider) and Assigned(FTimeSeconds) then
+  if TAtlasTrackerSyncPlan.AsksEndTime(AOptions, AProvider) and Assigned(FTime.Seconds) then
   begin
-    mSeconds := FTimeSeconds(AInput.Key);
+    mSeconds := FTime.Seconds(AInput.Key);
   end;
   if TAtlasTrackerSyncPlan.ShowsEndTime(mSeconds) then
   begin
@@ -379,9 +394,9 @@ procedure TAtlasIdeTrackerSync.Finished(const AKey: string; const AOutcome: TAtl
 var
   mSummary, mLine: string;
 begin
-  if AOutcome.Progress.TimeBooked and Assigned(FTimeBooked) then
+  if AOutcome.Progress.TimeBooked and Assigned(FTime.Booked) then
   begin
-    FTimeBooked(AKey, AOutcome.TimeSeconds);
+    FTime.Booked(AKey, AOutcome.TimeSeconds);
   end;
   mSummary := TAtlasWorkflowMessages.EndSummary(AOutcome.Plan, AOutcome.Progress);
   if not AOutcome.Finished then
@@ -628,10 +643,9 @@ begin
   FWorker.Stop(cStopTimeoutMs);
   FTransport := nil;
   FMessage.Clear;
-  FTimeText := nil;
-  FTimeSeconds := nil;
-  FTimeBooked := nil;
+  FTime := Default(TAtlasIdeTrackerTimeHooks);
   FCommentAssist := nil;
+  FEndNotes := nil;
 end;
 
 class function TAtlasIdeTrackerSync.Options(const ATarget: TAtlasTrackerTarget): TAtlasTrackerSyncOptions;

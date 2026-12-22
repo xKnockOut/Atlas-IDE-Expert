@@ -48,6 +48,8 @@ type
     EndIssue: TProc;
     /// <summary>Kommentar-Editor für „Mit Kommentar …“ (#1278); nil mit issues.commentEditor aus.</summary>
     Assist: TAtlasIdeTrackerAssist;
+    /// <summary>Hinweise im Beenden-Dialog (#2644).</summary>
+    EndNotes: TAtlasIdeTrackerEndNotes;
   end;
 
   /// <summary>Vom Tracker gelesen: Regeln des Zustandsfeldes und seine Werte.</summary>

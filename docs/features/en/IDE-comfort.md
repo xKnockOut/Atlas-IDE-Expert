@@ -70,6 +70,13 @@ Back to the [README](../../../README.md)
   - a click opens the target in the preview, also from another connection with its token; without access in the browser
   - the state from the cache follows the link, e.g. "#42 (open)"; Atlas loads unknown ones after the issue itself, one after another, 20 at most
 - Checklists (`- [ ]`) can be ticked right in the preview, with progress "3/5" in the header and the status field (`issues.preview.checklists`, `issues.checklistStatus`)
+- Link checklist items to tests (`issues.checklistTests`, with the Tests module):
+  - right-click an item: "Link to test…" (window "Choose tests" with a search) or "Link test at cursor"
+  - a chip per test behind the item shows its last result (green, red, not run); a click goes to the test, a double-click runs it
+  - once all tests of an open item are green: "1 item is now covered by tests · Check it off", on request without asking after a run of these tests (`issues.checklistTests.autoCheck`, off by default)
+  - a ticked item with a red test gets a mark and stays ticked
+  - "Finish" names items without a test and with a red test but does not hold you up
+  - the links are kept on this computer only; if an item is no longer in the description, its link is shown as orphaned and can be removed
 - Dependencies and subtasks as a tree (`issues.preview.links`):
   - depends on, blocks, subtasks with progress 2/3
   - create a subtask or add a link right from the preview
@@ -92,6 +99,14 @@ Back to the [README](../../../README.md)
   - its hover adds title and state per key
   - Ctrl+click opens the preview
   - *Issues for this method* lists every issue whose commits changed the method (or unit) at the cursor, with commit count and diff
+- Open issues that mention a unit (`issues.mentions`, off by default; GitHub and YouTrack):
+  - title and description, optionally also comments (`issues.mentions.comments`), are searched for the name of the unit, for `TClass` and `TClass.Method`, for `File.pas:120` and for permalinks to lines (with a commit; a link to a branch counts like `File.pas:120`)
+  - only units of the project count, and classes the server assigns to exactly one of these units; the Atlas server has to be running for that; a file of the same name outside the project gets neither bar nor marks
+  - a bar above the editor names count and keys, “Show” opens the list, “Hide for this unit” survives a restart
+  - up to three marks with the key stand behind the heading of a class or method that is mentioned, with preview, Ctrl+click and menu like the keys in comments; `issues.mentions.minimumKind` (`unit`, `symbol`, `line`) sets the precision they need
+  - *Open issues for this unit* shows issues and places in the results window and brings a hidden bar back
+  - the issues are fetched in the background at most once an hour and with “Query tracker now” in “My issues”; Atlas remembers only key, title and the places mentioned, not the text of the issues
+  - a line number without a commit is not assigned to a method because it refers to an old state; a permalink points to the method that was at that line in its commit
 
 ### Create, start, finish
 
@@ -298,6 +313,20 @@ Git options for creating branches (`vcs.branch.git.*`, group *Git* on the page a
 
 Settings: `vcs.externals.show`, `vcs.externals.update` (with, without, ask)
 
+### Resolving merge conflicts (#1892)
+
+If a file contains conflict blocks from Git or SVN (two-way or three-way), the editor colors them: your own version green, the other one blue, base and markers gray, matching the light or dark theme.
+
+- After the first marker of each block there are the buttons **Mine**, **Theirs**, **Both** and **Compare**. Each choice is one undo step.
+- *Compare* shows both versions side by side, with the base in between for three-way markers; you can take a version there as well.
+- The Atlas status bar shows “2 conflicts” for all files of the project group that are in conflict according to `git status` or `svn status`. A click jumps to the next block, in turn through all files, a right-click shows the list of files. Project files (`.dproj`, `.groupproj`) count as well, but the jump skips them: the IDE does not show them as text, the list names the line.
+- Command palette: “Next merge conflict” (`Atlas.NextConflict`) and “Merge conflicts …” (`Atlas.MergeConflicts`); both can be assigned to a key.
+- After the last block of a file Atlas asks whether to save it and mark it as resolved (`git add` or `svn resolve --accept working`; SVN removes `.mine` and `.rNNN` in doing so). `vcs.conflicts.markResolved`: ask, never, always.
+- When the IDE opens a unit whose form (`.dfm`, `.fmx`) still contains markers, Atlas shows the form as text at the first block, with the same colors and buttons. Afterwards the designer loads it again (Alt+F12).
+- Compile and build stop as long as units, forms or the project source contain complete blocks; the message window lists each place with a jump (`vcs.conflicts.blockBuild`).
+
+Settings (page *Version control*): `vcs.conflicts.enabled`, `vcs.conflicts.blockBuild`, `vcs.conflicts.markResolved`. Switched off, or without the version control module, the rule `merge-conflict-marker` and its quick fixes stay active.
+
 ### Change marks
 
 - **Change marks** in the gutter against Git HEAD or SVN BASE, or against a chosen comparison base
@@ -488,6 +517,7 @@ Not yet: window with moving blocks, creating the commits with backup and undo, w
   - memory per area (symbols, usages, library units, syntax trees, open documents, rest) as bars against the budget with the hint “usages are being offloaded”
   - the 10 slowest units and rules of the last check run
   - the slowest requests, queue and cache hits
+  - below the last check run what the findings cache contributed (#3957): files taken over, checked with project-wide rules only and checked completely, with the reasons for the complete check in brackets (new, changed, used unit changed, suppression, differing project-wide findings)
 - Double-click opens the unit or the rule settings.
 - It reads the status the status lines fetch every 5 s anyway and only while visible.
 - Buttons:

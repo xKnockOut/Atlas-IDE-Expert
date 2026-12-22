@@ -31,6 +31,7 @@ type
     // Typname (groß) → Units, in denen die IDE ihn kennt.
     FUnits: TDictionary<string, TArray<string>>;
     FEntries: TArray<TIdeTypeEntry>;
+    FFingerprint: string;
   public
     /// <summary>Leerer Katalog mit eigener Sperre.</summary>
     constructor Create;
@@ -45,6 +46,9 @@ type
     function Entries: TArray<TIdeTypeEntry>;
     /// <summary>Zahl der gemeldeten Typen.</summary>
     function Count: Integer;
+    /// <summary>Hash über alle Typen, unabhängig von der Reihenfolge der Meldung; '' ohne Typen (Laufschlüssel des
+    /// Befund-Caches, #3957).</summary>
+    function Fingerprint: string;
     /// <summary>Einträge aus AParams ohne Doppelte; nil bei ungültigen Parametern.</summary>
     class function Parse(const AParams: TJSONValue): TArray<TIdeTypeEntry>; static;
   end;
@@ -76,6 +80,10 @@ type
   end;
 
 implementation
+
+uses
+  System.Classes,
+  System.Hash;
 
 /// <summary>Taugt AName als Typname ohne Unit-Präfix?</summary>
 function UsableName(const AName: string): Boolean;
@@ -163,14 +171,39 @@ begin
   end;
 end;
 
+/// <summary>Hash über Unit und Name der Typen AEntries, sortiert; '' ohne.</summary>
+function FingerprintOf(const AEntries: TArray<TIdeTypeEntry>): string;
+var
+  mLines: TStringList;
+  mEntry: TIdeTypeEntry;
+begin
+  if AEntries = nil then
+  begin
+    Exit('');
+  end;
+  mLines := TStringList.Create;
+  try
+    for mEntry in AEntries do
+    begin
+      mLines.Add(UpperCase(mEntry.UnitName + '|' + mEntry.Name));
+    end;
+    mLines.Sort;
+    Result := THashSHA2.GetHashString(mLines.Text);
+  finally
+    mLines.Free;
+  end;
+end;
+
 function TIdeTypeCatalog.Replace(const AParams: TJSONValue): Integer;
 var
   mEntries: TArray<TIdeTypeEntry>;
   mUnits: TDictionary<string, TArray<string>>;
   mEntry: TIdeTypeEntry;
   mKnown: TArray<string>;
+  mFingerprint: string;
 begin
   mEntries := Parse(AParams);
+  mFingerprint := FingerprintOf(mEntries);
   // Außerhalb der Sperre aufbauen, dann tauschen: Prüfregeln lesen jederzeit.
   mUnits := TDictionary<string, TArray<string>>.Create;
   for mEntry in mEntries do
@@ -186,6 +219,7 @@ begin
     FUnits.Free;
     FUnits := mUnits;
     FEntries := mEntries;
+    FFingerprint := mFingerprint;
   finally
     System.TMonitor.Exit(FLock);
   end;
@@ -205,6 +239,16 @@ end;
 function TIdeTypeCatalog.Count: Integer;
 begin
   Result := Length(Entries);
+end;
+
+function TIdeTypeCatalog.Fingerprint: string;
+begin
+  System.TMonitor.Enter(FLock);
+  try
+    Result := FFingerprint;
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
 end;
 
 class function TIdeTypeCatalog.Parse(const AParams: TJSONValue): TArray<TIdeTypeEntry>;

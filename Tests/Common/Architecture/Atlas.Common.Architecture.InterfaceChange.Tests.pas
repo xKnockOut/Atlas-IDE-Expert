@@ -43,6 +43,12 @@ type
     [Test]
     procedure VisibleKeyOfProgramIsWholeText;
     [Test]
+    procedure DeclarationsIgnoreBodies;
+    [Test]
+    procedure DeclarationsSeeInterfaceAndDirectives;
+    [Test]
+    procedure DeclarationsOfProgramAreWholeText;
+    [Test]
     procedure MissingBaselineIsUnknown;
     [Test]
     procedure CostUnionCountsEachUnitOnce;
@@ -209,6 +215,37 @@ begin
   Assert.AreNotEqual('', TInterfaceChanges.VisibleKey(cProgram));
   Assert.AreNotEqual(TInterfaceChanges.VisibleKey(cProgram), TInterfaceChanges.VisibleKey(Replaced(cProgram, 'begin',
     'begin'#13#10'  Writeln;')));
+end;
+
+procedure TInterfaceChangeTests.DeclarationsIgnoreBodies;
+var
+  mOld: string;
+begin
+  Assert.AreEqual(TInterfaceChanges.KeysOf(cBase).Declarations, TInterfaceChanges.KeysOf(Replaced(cBase, 'Writeln(1)',
+    'Writeln(2)')).Declarations);
+  // Anders als Visible: Rümpfe von inline-Routinen zählen nicht, was sie brauchen, steht an den Symbolen im Index.
+  mOld := 'unit U;'#13#10'interface'#13#10'function Twice(A: Integer): Integer; inline;'#13#10'implementation'#13#10 +
+    'function Twice(A: Integer): Integer;'#13#10'begin'#13#10'  Result := A * 2;'#13#10'end;'#13#10'end.';
+  Assert.AreEqual(TInterfaceChanges.KeysOf(mOld).Declarations, TInterfaceChanges.KeysOf(Replaced(mOld, 'A * 2',
+    'A + A')).Declarations);
+  Assert.AreEqual(TInterfaceChanges.VisibleKey(mOld), TInterfaceChanges.KeysOf(mOld).Visible);
+end;
+
+procedure TInterfaceChangeTests.DeclarationsSeeInterfaceAndDirectives;
+begin
+  Assert.AreNotEqual(TInterfaceChanges.KeysOf(cBase).Declarations, TInterfaceChanges.KeysOf(Replaced(cBase,
+    'procedure Run;', 'procedure Run(A: Integer);')).Declarations);
+  // Formularressource und bedingte Symbole stehen meist im implementation-Teil.
+  Assert.AreNotEqual(TInterfaceChanges.KeysOf(cBase).Declarations, TInterfaceChanges.KeysOf(Replaced(cBase,
+    'implementation', 'implementation'#13#10'{$R *.dfm}')).Declarations);
+end;
+
+procedure TInterfaceChangeTests.DeclarationsOfProgramAreWholeText;
+const
+  cProgram = 'program P;'#13#10'begin'#13#10'end.';
+begin
+  Assert.AreNotEqual(TInterfaceChanges.KeysOf(cProgram).Declarations, TInterfaceChanges.KeysOf(Replaced(cProgram,
+    'begin', 'begin'#13#10'  Writeln;')).Declarations);
 end;
 
 procedure TInterfaceChangeTests.MissingBaselineIsUnknown;

@@ -11,7 +11,11 @@
 /// die zuletzt abgelegte Antwort gilt. Höchstens MaxEntries Werte; darüber fällt der am längsten ungenutzte weg.
 /// Shared hält dagegen einen Wert, den alle Prüfungen gleichzeitig nutzen (selbst threadsicher, nie verdrängt).
 /// Der Host legt das Gedächtnis einmal an und reicht es über TCheckServices.Memory weiter; ohne (Tests, einzelne
-/// Prüfung) rechnen die Regeln jedes Mal. Threadsicher.</remarks>
+/// Prüfung) rechnen die Regeln jedes Mal. Threadsicher.
+///
+/// TCheckRunMemory ist die Fassung für einen Lauf, der jede Datei einmal prüft (--check, #3957): Sie hält nur, was
+/// mehrere Dateien brauchen (ChecksFilesAgain False), und je Schlüssel so viele Werte, wie Threads zugleich damit
+/// rechnen. Mit einem Wert je Schlüssel fänden alle Threads bis auf einen nichts vor und bauten ihn neu.</remarks>
 unit Atlas.Common.Checks.Memory;
 
 interface
@@ -22,7 +26,22 @@ uses
   Atlas.Common.Checks.Contract;
 
 type
-  TCheckMemory = class(TInterfacedObject, ICheckMemory)
+  /// <summary>Gemeinsame Werte beider Fassungen des Gedächtnisses und ihre Sperre.</summary>
+  TCheckSharedValues = class(TInterfacedObject)
+  private
+    FLock: TObject;
+    FShared: TObjectDictionary<string, TObject>;
+  public
+    /// <summary>Ohne Werte.</summary>
+    constructor Create;
+    destructor Destroy; override;
+    /// <summary>Der gemeinsame Wert zu AKey; beim ersten Mal legt ACreate ihn unter der Sperre an. Er gehört dem
+    /// Gedächtnis bis zum Ende und wird nie verdrängt. Threadsicher.</summary>
+    function Shared(const AKey: string; const ACreate: TFunc<TObject>): TObject;
+  end;
+
+  /// <summary>Gedächtnis eines Hosts, der Dateien immer wieder prüft (Editor, Server).</summary>
+  TCheckMemory = class(TCheckSharedValues, ICheckMemory)
   public const
     cDefaultMaxEntries = 64;
   private type
@@ -33,9 +52,7 @@ type
       Used: Int64;
     end;
   private
-    FLock: TObject;
     FEntries: TDictionary<string, TEntry>;
-    FShared: TObjectDictionary<string, TObject>;
     FClock: Int64;
     FMaxEntries: Integer;
     /// <summary>Gibt den am längsten ungenutzten Wert frei; Aufrufer hält die Sperre.</summary>
@@ -52,11 +69,29 @@ type
     /// <summary>Legt AValue unter AKey mit AFingerprint ab; das Gedächtnis besitzt ihn dann. Ohne Fingerabdruck wird
     /// AValue sofort freigegeben; ein alter Wert zu AKey ebenso. Threadsicher.</summary>
     procedure Keep(const AKey, AFingerprint: string; AValue: TObject);
-    /// <summary>Der gemeinsame Wert zu AKey; beim ersten Mal legt ACreate ihn unter der Sperre an. Er gehört dem
-    /// Gedächtnis bis zum Ende und wird nie verdrängt. Threadsicher.</summary>
-    function Shared(const AKey: string; const ACreate: TFunc<TObject>): TObject;
+    /// <inheritdoc/>
+    function ChecksFilesAgain: Boolean;
     /// <summary>Zahl der abgelegten Werte ohne die gemeinsamen (Tests, Status).</summary>
     function Count: Integer;
+  end;
+
+  /// <summary>Gedächtnis eines Laufs, der jede Datei einmal prüft; hält die Werte bis zu seinem Ende.</summary>
+  TCheckRunMemory = class(TCheckSharedValues, ICheckMemory)
+  private
+    /// <summary>Schlüssel und Fingerabdruck → Werte, mit denen gerade niemand rechnet.</summary>
+    FValues: TObjectDictionary<string, TObjectStack<TObject>>;
+    /// <summary>Schlüssel der Tabelle für AKey mit AFingerprint.</summary>
+    class function EntryKey(const AKey, AFingerprint: string): string; static;
+  public
+    /// <summary>Leeres Gedächtnis.</summary>
+    constructor Create;
+    destructor Destroy; override;
+    /// <inheritdoc/>
+    function Take(const AKey, AFingerprint: string): TObject;
+    /// <inheritdoc/>
+    procedure Keep(const AKey, AFingerprint: string; AValue: TObject);
+    /// <inheritdoc/>
+    function ChecksFilesAgain: Boolean;
   end;
 
 implementation
@@ -64,12 +99,41 @@ implementation
 uses
   Atlas.Text.Locked;
 
+{ TCheckSharedValues }
+
+constructor TCheckSharedValues.Create;
+begin
+  inherited Create;
+  FLock := TAtlasSharedLock.New;
+  FShared := TObjectDictionary<string, TObject>.Create([doOwnsValues], 4);
+end;
+
+destructor TCheckSharedValues.Destroy;
+begin
+  FShared.Free;
+  FLock.Free;
+  inherited;
+end;
+
+function TCheckSharedValues.Shared(const AKey: string; const ACreate: TFunc<TObject>): TObject;
+begin
+  System.TMonitor.Enter(FLock);
+  try
+    if not FShared.TryGetValue(AKey, Result) then
+    begin
+      Result := ACreate();
+      FShared.Add(AKey, Result);
+    end;
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
+end;
+
 { TCheckMemory }
 
 constructor TCheckMemory.Create(AMaxEntries: Integer);
 begin
   inherited Create;
-  FLock := TAtlasSharedLock.New;
   FMaxEntries := AMaxEntries;
   if FMaxEntries < 1 then
   begin
@@ -77,7 +141,6 @@ begin
   end;
   // Anfangsgröße für alle Einträge: Die Tabelle wächst im Betrieb nicht mehr.
   FEntries := TDictionary<string, TEntry>.Create(FMaxEntries + 1);
-  FShared := TObjectDictionary<string, TObject>.Create([doOwnsValues], 4);
 end;
 
 destructor TCheckMemory.Destroy;
@@ -89,8 +152,6 @@ begin
     mEntry.Value.Free;
   end;
   FEntries.Free;
-  FShared.Free;
-  FLock.Free;
   inherited;
 end;
 
@@ -157,20 +218,6 @@ begin
   mStale.Free;
 end;
 
-function TCheckMemory.Shared(const AKey: string; const ACreate: TFunc<TObject>): TObject;
-begin
-  System.TMonitor.Enter(FLock);
-  try
-    if not FShared.TryGetValue(AKey, Result) then
-    begin
-      Result := ACreate();
-      FShared.Add(AKey, Result);
-    end;
-  finally
-    System.TMonitor.Exit(FLock);
-  end;
-end;
-
 procedure TCheckMemory.DropOldest;
 var
   mPair: TPair<string, TEntry>;
@@ -197,9 +244,76 @@ begin
   end;
 end;
 
+function TCheckMemory.ChecksFilesAgain: Boolean;
+begin
+  Result := True;
+end;
+
 function TCheckMemory.Count: Integer;
 begin
   Result := TTextLocked.CountMonitored<string, TEntry>(FLock, FEntries);
+end;
+
+{ TCheckRunMemory }
+
+constructor TCheckRunMemory.Create;
+begin
+  inherited Create;
+  FValues := TObjectDictionary<string, TObjectStack<TObject>>.Create([doOwnsValues]);
+end;
+
+destructor TCheckRunMemory.Destroy;
+begin
+  FValues.Free;
+  inherited;
+end;
+
+class function TCheckRunMemory.EntryKey(const AKey, AFingerprint: string): string;
+begin
+  Result := AKey + #0 + AFingerprint;
+end;
+
+function TCheckRunMemory.Take(const AKey, AFingerprint: string): TObject;
+var
+  mFree: TObjectStack<TObject>;
+begin
+  Result := nil;
+  System.TMonitor.Enter(FLock);
+  try
+    if FValues.TryGetValue(EntryKey(AKey, AFingerprint), mFree) and (mFree.Count > 0) then
+    begin
+      Result := mFree.Extract;
+    end;
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
+end;
+
+procedure TCheckRunMemory.Keep(const AKey, AFingerprint: string; AValue: TObject);
+var
+  mFree: TObjectStack<TObject>;
+begin
+  if AFingerprint = '' then
+  begin
+    AValue.Free;
+    Exit;
+  end;
+  System.TMonitor.Enter(FLock);
+  try
+    if not FValues.TryGetValue(EntryKey(AKey, AFingerprint), mFree) then
+    begin
+      mFree := TObjectStack<TObject>.Create(True);
+      FValues.Add(EntryKey(AKey, AFingerprint), mFree);
+    end;
+    mFree.Push(AValue);
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
+end;
+
+function TCheckRunMemory.ChecksFilesAgain: Boolean;
+begin
+  Result := False;
 end;
 
 end.

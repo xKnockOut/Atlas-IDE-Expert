@@ -12,6 +12,7 @@
 ///   FileAt    show &lt;Revision&gt;:&lt;Pfad&gt;        (Revision '' = HEAD)
 ///   SubmoduleStatus submodule status --recursive (#1292, ohne Server)
 ///   TagsAtHead tag --points-at HEAD --sort=-version:refname (#2642)
+///   IgnoredPaths ls-files --others --ignored --exclude-standard --directory -z (#2303)
 ///   Blame     blame --porcelain -- &lt;Pfad&gt;
 /// Nicht gesicherte Arbeit (IAtlasVcsLocalWork, #762), ohne fetch:
 ///   Branches  for-each-ref --format=… refs/heads
@@ -33,6 +34,10 @@
 ///             der Aufrufer.)
 /// Holen (IAtlasVcsUpdate, #764):
 ///   Pull      -c credential.interactive=never -c core.askPass= pull --ff-only --no-rebase --quiet
+/// Merge-Konflikte (IAtlasVcsConflicts, #1892), ohne Netz:
+///   MarkResolved   add -- :(literal)&lt;Pfad&gt;
+///   ConflictMarker ChangeMarker und der Zeitstempel von .git/index (kein Prozess): Dort stehen die Dateien im
+///                  Konflikt, und merge, add und merge --abort schreiben ihn neu.
 /// Branch für ein Issue (IAtlasVcsBranching, #765), ohne Netz:
 ///   BranchExists       for-each-ref --format=%(refname) refs/heads/&lt;Name&gt;
 ///   RemoteBranchExists for-each-ref --format=%(refname) refs/remotes/origin/&lt;Name&gt;
@@ -81,10 +86,10 @@ uses
   Atlas.VersionControl.Repository.Tools;
 
 type
-  /// <summary>Zeilen- und Projektgeschichte sowie Tags von Git, Teil von TAtlasGitVersionControl: Wurzel und
-  /// Befehl gehören dem Ganzen, das auch die Referenzen zählt.</summary>
+  /// <summary>Zeilen- und Projektgeschichte, Branches, Tags und ignorierte Pfade von Git, Teil von
+  /// TAtlasGitVersionControl: Wurzel und Befehl gehören dem Ganzen, das auch die Referenzen zählt.</summary>
   TAtlasGitHistoryPart = class(TAggregatedObject, IAtlasVcsLineHistory, IAtlasVcsHistory,
-    IAtlasVcsBranchOverview, IAtlasVcsTags)
+    IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsIgnored)
   public const
     /// <summary>Höchstens so viele Commits je Aufruf von Messages (Länge der Befehlszeile).</summary>
     cMessageBatch = 100;
@@ -134,11 +139,14 @@ type
     { IAtlasVcsTags }
     /// <inheritdoc/>
     function TagsAtHead(out ATags: TArray<string>): TAtlasVcsOutcome;
+    { IAtlasVcsIgnored }
+    /// <inheritdoc/>
+    function IgnoredPaths(out APaths: TArray<string>): TAtlasVcsOutcome;
   end;
 
-  /// <summary>Vergleichsbasis und Staging-Bereich von Git (#898), Teil von TAtlasGitVersionControl: Wurzel und
-  /// Befehl gehören dem Ganzen, das auch die Referenzen zählt.</summary>
-  TAtlasGitComparisonPart = class(TAggregatedObject, IAtlasVcsComparison, IAtlasVcsStaging)
+  /// <summary>Vergleichsbasis, Staging-Bereich (#898) und Merge-Konflikte (#1892) von Git, Teil von
+  /// TAtlasGitVersionControl: Wurzel und Befehl gehören dem Ganzen, das auch die Referenzen zählt.</summary>
+  TAtlasGitComparisonPart = class(TAggregatedObject, IAtlasVcsComparison, IAtlasVcsStaging, IAtlasVcsConflicts)
   private
     FRoot: string;
     FCommand: TAtlasVcsCommand;
@@ -169,12 +177,18 @@ type
     function StagePatch(const APatch: TBytes): TAtlasVcsOutcome;
     /// <inheritdoc/>
     function StagingMarker: string;
+    { IAtlasVcsConflicts }
+    /// <inheritdoc/>
+    function MarkResolved(const AFileName: string): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function ConflictMarker: string;
   end;
 
   TAtlasGitVersionControl = class(TInterfacedObject, IAtlasVersionControl, IAtlasVcsLocalWork, IAtlasVcsIncoming,
     IAtlasVcsUpdate, IAtlasVcsBranching, IAtlasVcsSubmodules,
     IAtlasVcsLineHistory,
-    IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsComparison, IAtlasVcsStaging)
+    IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsComparison, IAtlasVcsStaging,
+    IAtlasVcsConflicts, IAtlasVcsIgnored)
   public const
     /// <summary>Höchstens so viele Commits je Aufruf von Messages (Länge der Befehlszeile).</summary>
     cMessageBatch = TAtlasGitHistoryPart.cMessageBatch;
@@ -263,13 +277,14 @@ type
     function SubmoduleStatus(out AText: string): TAtlasVcsOutcome;
     /// <summary>Ordner mit den Verwaltungsdaten: ARoot\.git oder das Ziel von "gitdir:"; '' ohne.</summary>
     class function GitDir(const ARoot: string): string; static;
-    /// <summary>IAtlasVcsLineHistory, IAtlasVcsHistory, IAtlasVcsBranchOverview und IAtlasVcsTags.</summary>
+    /// <summary>IAtlasVcsLineHistory, IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsTags und
+    /// IAtlasVcsIgnored.</summary>
     property HistoryPart: TAtlasGitHistoryPart read FHistoryPart
       implements IAtlasVcsLineHistory, IAtlasVcsHistory,
-      IAtlasVcsBranchOverview, IAtlasVcsTags;
-    /// <summary>IAtlasVcsComparison und IAtlasVcsStaging.</summary>
+      IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsIgnored;
+    /// <summary>IAtlasVcsComparison, IAtlasVcsStaging und IAtlasVcsConflicts.</summary>
     property ComparisonPart: TAtlasGitComparisonPart read FComparisonPart
-      implements IAtlasVcsComparison, IAtlasVcsStaging;
+      implements IAtlasVcsComparison, IAtlasVcsStaging, IAtlasVcsConflicts;
   end;
 
 implementation
@@ -1284,6 +1299,18 @@ begin
   end;
 end;
 
+function TAtlasGitHistoryPart.IgnoredPaths(out APaths: TArray<string>): TAtlasVcsOutcome;
+var
+  mOutput: TBytes;
+begin
+  APaths := nil;
+  Result := Git(['ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z'], mOutput);
+  if Result = TAtlasVcsOutcome.Ok then
+  begin
+    APaths := TAtlasGitParser.ParsePaths(VcsUtf8(mOutput));
+  end;
+end;
+
 function TAtlasGitVersionControl.SubmoduleStatus(out AText: string): TAtlasVcsOutcome;
 var
   mOutput: TBytes;
@@ -1485,6 +1512,31 @@ begin
   if mDir <> '' then
   begin
     Result := Stamp(IncludeTrailingPathDelimiter(mDir) + 'index');
+  end;
+end;
+
+function TAtlasGitComparisonPart.MarkResolved(const AFileName: string): TAtlasVcsOutcome;
+var
+  mRelative: string;
+  mOutput: TBytes;
+begin
+  Result := TAtlasVcsOutcome.Failed;
+  if VcsRelativePath(FRoot, AFileName, mRelative) then
+  begin
+    // Ohne (literal) läse Git eckige Klammern als Muster: „A[1].pas“ nähme A1.pas mit auf.
+    Result := RunGit(FCommand, ['add', '--', ':(literal)' + mRelative], mOutput);
+  end;
+end;
+
+function TAtlasGitComparisonPart.ConflictMarker: string;
+var
+  mDir: string;
+begin
+  Result := (Controller as IAtlasVersionControl).ChangeMarker;
+  mDir := TAtlasGitVersionControl.GitDir(FRoot);
+  if mDir <> '' then
+  begin
+    Result := Result + '|' + Stamp(IncludeTrailingPathDelimiter(mDir) + 'index');
   end;
 end;
 

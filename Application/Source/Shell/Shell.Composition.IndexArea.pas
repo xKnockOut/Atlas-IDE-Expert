@@ -243,11 +243,6 @@ var
 begin
   // Absicherung: Beim Beenden sind die Diagnosen vor dem Index fort.
   mDiagnostics := FServices.Diagnostics();
-  // Neuer Indexaufbau: Seine Projektstufe oder, falls die ausbleibt, sein Ende startet die Projektprüfung.
-  if mDiagnostics <> nil then
-  begin
-    mDiagnostics.IndexRecheck.IndexStarted;
-  end;
   FServices.ProjectStarted();
   CollectNamespaces(mNamespaces, mLibraryRoots);
   ApplyNamespaces(mNamespaces);
@@ -257,7 +252,8 @@ begin
   begin
     mAnonymizer.SetLibraryRoots(mLibraryRoots);
   end;
-  if mDiagnostics <> nil then
+  // Beim Beenden endet die Syntaxprüfung vor den Diagnosen.
+  if (mDiagnostics <> nil) and (mDiagnostics.Syntax <> nil) then
   begin
     mDiagnostics.Syntax.Refresh;
   end;
@@ -282,11 +278,12 @@ begin
   begin
     FServices.IndexFinished();
   end;
-  // Nach der Projektstufe kennt der Index alles, was das Projekt über uses erreicht. Das Ende des Aufbaus
-  // (Suchpfade, Bibliothek) startet die Prüfung nicht noch einmal von vorn.
+  // Nach beiden Stufen: Erst wenn auch Suchpfade und Bibliothek stehen, prüfen die Regeln mit Index; vorher schweigen
+  // sie. Die Projektprüfung wartet so lange (TShellDiagnosticsArea.IndexPending) und verliert durch den zweiten Start
+  // nichts; geöffnete Dateien zeigen nach der Projektstufe schon die übrigen Befunde.
   mDiagnostics := FServices.Diagnostics();
   // Absicherung: Beim Beenden sind die Diagnosen vor dem Index fort.
-  if (mDiagnostics <> nil) and mDiagnostics.IndexRecheck.Recheck(AProjectStage) then
+  if (mDiagnostics <> nil) and (mDiagnostics.Syntax <> nil) then
   begin
     mDiagnostics.Syntax.RefreshLater;
   end;

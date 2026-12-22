@@ -172,6 +172,7 @@ var
   mFileName, mReason, mNote: string;
   mFiles: TArray<string>;
   mCoChange: TArray<TCheckedFile>;
+  mScope: TMcpRuleScope;
 begin
   mFileName := TMcpArgs.OptionalString(AArguments, 'file');
   if mFileName <> '' then
@@ -187,13 +188,17 @@ begin
     raise EMcpToolError.Create(TRequestTexts.NoProjectGiveFile);
   end;
   mCoChange := CoChangeOf(AContext, AArguments, mFileName, mFiles, mNote);
+  mScope := TMcpRuleScope.Checking(AContext.Adapters.TextChecks, AContext.Workspace.Settings, AContext.Root);
   if mFileName = '' then
   begin
     // Projektdateien sind nur Quelltexte; Merge-Konflikte stehen auch in Formularen daneben (#1892).
     mFiles := mFiles + TConflictFiles.Beside(mFiles);
+    Result := TMcpCheckTools.ProjectDiagnostics(mScope, mFiles, ReadSourceText, mCoChange);
+  end
+  else
+  begin
+    Result := TMcpCheckTools.Diagnostics(mScope, mFiles, ReadSourceText, mCoChange);
   end;
-  Result := TMcpCheckTools.Diagnostics(TMcpRuleScope.Checking(AContext.Adapters.TextChecks,
-    AContext.Workspace.Settings, AContext.Root), mFiles, ReadSourceText, mCoChange);
   if mNote <> '' then
   begin
     Result := mNote + sLineBreak + Result;

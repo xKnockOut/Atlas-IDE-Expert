@@ -28,13 +28,15 @@ type
 implementation
 
 uses
-  Atlas.Common.Documents.ConflictMarkers;
+  Atlas.Text.ConflictMarkers.Contract,
+  Atlas.Text.ConflictMarkers,
+  Atlas.Common.Documents.ConflictRanges;
 
 /// <summary>Meldung über den Block ABlock im Bereich ARange.</summary>
 function DiagnosticOf(const ABlock: TConflictBlock; const ARange: TTextRange): TSyntaxDiagnostic;
 begin
   Result := Default(TSyntaxDiagnostic);
-  Result.Message := TConflictMarkers.Describe(ABlock);
+  Result.Message := TConflictRanges.Describe(ABlock);
   Result.StartPos := ARange.StartPos;
   Result.EndPos := ARange.EndPos;
   Result.TreeIntact := True;
@@ -54,7 +56,7 @@ begin
   SetLength(Result.Diagnostics, Length(mBlocks));
   for mIndex := 0 to High(mBlocks) do
   begin
-    Result.Ranges[mIndex] := TConflictMarkers.RangeOf(mBlocks[mIndex]);
+    Result.Ranges[mIndex] := TConflictRanges.RangeOf(mBlocks[mIndex]);
     Result.Diagnostics[mIndex] := DiagnosticOf(mBlocks[mIndex], Result.Ranges[mIndex]);
   end;
 end;

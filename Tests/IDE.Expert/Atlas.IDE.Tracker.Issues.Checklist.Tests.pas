@@ -31,6 +31,12 @@ type
     procedure ToggleDetectsChangedDescription;
     [Test]
     procedure ToggleAllowsChangesElsewhere;
+    /// <summary>Mehrere Punkte auf einmal (#2644), jeder an seiner Stelle.</summary>
+    [Test]
+    procedure ToggleAllFlipsEveryItem;
+    /// <summary>Hat sich einer der Punkte geändert, bleibt der ganze Text, wie er ist.</summary>
+    [Test]
+    procedure ToggleAllIsAllOrNothing;
     [Test]
     procedure AppendBelowLastItem;
     [Test]
@@ -213,6 +219,28 @@ begin
   Assert.IsFalse(TAtlasTrackerMarkdown.TaskIndexOf('https://x.de', mIndex));
   Assert.IsFalse(TAtlasTrackerMarkdown.TaskIndexOf('atlas-task:-1', mIndex));
   Assert.IsFalse(TAtlasTrackerMarkdown.TaskIndexOf('atlas-task:', mIndex));
+end;
+
+procedure TAtlasTrackerChecklistTests.ToggleAllFlipsEveryItem;
+var
+  mItems: TArray<TAtlasChecklistItem>;
+  mResult: string;
+begin
+  mItems := TAtlasTrackerChecklist.Items('- [ ] eins'#10'- [ ] zwei'#10'- [ ] drei');
+  Assert.IsTrue(TAtlasTrackerChecklist.ToggleAll('- [ ] eins'#10'- [ ] zwei'#10'- [ ] drei',
+    TArray<TAtlasChecklistItem>.Create(mItems[0], mItems[2]), mResult));
+  Assert.AreEqual('- [x] eins'#10'- [ ] zwei'#10'- [x] drei', mResult);
+end;
+
+procedure TAtlasTrackerChecklistTests.ToggleAllIsAllOrNothing;
+var
+  mItems: TArray<TAtlasChecklistItem>;
+  mResult: string;
+begin
+  mItems := TAtlasTrackerChecklist.Items('- [ ] eins'#10'- [ ] zwei');
+  Assert.IsFalse(TAtlasTrackerChecklist.ToggleAll('- [ ] eins'#10'- [ ] geändert', mItems, mResult));
+  Assert.AreEqual('- [ ] eins'#10'- [ ] geändert', mResult);
+  Assert.IsFalse(TAtlasTrackerChecklist.ToggleAll('- [ ] eins', nil, mResult), 'ohne Punkte gibt es nichts zu tun');
 end;
 
 initialization

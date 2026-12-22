@@ -23,6 +23,10 @@ type
     procedure DestroyDropsPendingActions;
     [Test]
     procedure WaitIdleWaitsForPendingAndRunningActions;
+    /// <summary>Stop wartet auf die laufende Aktion, verwirft die geplanten und nimmt keine mehr an, mit und ohne
+    /// Verzögerung.</summary>
+    [Test]
+    procedure StopWaitsAndAcceptsNothingMore;
   end;
 
 implementation
@@ -270,6 +274,52 @@ begin
   finally
     mDebouncer.Free;
   end;
+end;
+
+procedure TDebouncerTests.StopWaitsAndAcceptsNothingMore;
+var
+  mDebouncer: TDebouncer;
+  mStarted: TEvent;
+  mFinished, mLate: Integer;
+  mCountLate: TProc;
+begin
+  mFinished := 0;
+  mLate := 0;
+  mCountLate :=
+    procedure
+    begin
+      TInterlocked.Increment(mLate);
+    end;
+  mDebouncer := nil;
+  mStarted := TEvent.Create(nil, True, False, '');
+  try
+    mDebouncer := TDebouncer.Create(1);
+    mDebouncer.Schedule('a',
+      procedure
+      begin
+        mStarted.SetEvent;
+        TThread.Sleep(50);
+        TInterlocked.Increment(mFinished);
+      end);
+    Assert.AreEqual<TWaitResult>(TWaitResult.wrSignaled, mStarted.WaitFor(2000));
+    mDebouncer.Schedule('b', mCountLate);
+    mDebouncer.Stop;
+    Assert.AreEqual(1, TInterlocked.CompareExchange(mFinished, 0, 0), 'laufende beendet');
+    mDebouncer.Schedule('c', mCountLate);
+    Assert.IsTrue(mDebouncer.WaitIdle(0), 'nichts geplant');
+    mDebouncer.Stop;
+  finally
+    mDebouncer.Free;
+    mStarted.Free;
+  end;
+  mDebouncer := TDebouncer.Create(0);
+  try
+    mDebouncer.Stop;
+    mDebouncer.Schedule('d', mCountLate);
+  finally
+    mDebouncer.Free;
+  end;
+  Assert.AreEqual(0, TInterlocked.CompareExchange(mLate, 0, 0));
 end;
 
 initialization

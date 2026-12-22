@@ -43,6 +43,7 @@ uses
   Atlas.IDE.VersionControl.Shell.Sessions,
   Atlas.IDE.VersionControl.Shell.Shelf,
   Atlas.IDE.VersionControl.Shell.StructureView,
+  Atlas.IDE.VersionControl.Conflicts.Hosting.Markers,
   Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Bar,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.VersionControl.Repository.Service,
@@ -52,6 +53,7 @@ uses
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
   Atlas.Plugin.Setup.Checklist,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
+  Atlas.IDE.VersionControl.Shell.ConflictServices,
   Atlas.IDE.VersionControl.Shell.SettingsHooks,
   Atlas.IDE.VersionControl.Shell.Service,
   Atlas.IDE.VersionControl.Shell.Dialogs,
@@ -106,6 +108,8 @@ begin
   TAtlasVcsShellFormCompare.Start(GScope, mVcs);
   // Leiste über erzeugten Dateien (#3855).
   TAtlasIdeGeneratedFiles.Install(TAtlasVcsFeatureServices.GeneratedFiles(mVcs));
+  // Merge-Konflikte im Editor (#1892).
+  TAtlasIdeConflicts.Install(ConflictServices(mVcs, TAtlasIdeHost.Messages()));
   GStarted := True;
 end;
 
@@ -114,6 +118,7 @@ begin
   GStarted := False;
   TAtlasVcsShellFormCompare.Stop;
   // Zuerst den Zugang von Base zurücknehmen: Danach erreicht kein Aufruf mehr das Modul (Regel 3).
+  TAtlasIdeConflicts.Uninstall;
   TAtlasVcsShellLineComparison.Stop;
   TAtlasIdeGeneratedFiles.Uninstall;
   TAtlasIdeBranchOverview.Uninstall;
@@ -185,6 +190,7 @@ begin
       TAtlasVcsShellLineComparison.ApplySettings;
       TAtlasIdeGeneratedFiles.ApplySettings;
       TAtlasIdeBranchOverview.ApplySettings;
+      TAtlasIdeConflicts.ApplySettings;
     end;
   Result.FeaturesThemeChanged :=
     procedure
@@ -195,6 +201,7 @@ begin
       TAtlasVcsShellShelf.ThemeChanged;
       TAtlasIdeGeneratedFiles.ThemeChanged;
       TAtlasIdeBranchOverview.ThemeChanged;
+      TAtlasIdeConflicts.ThemeChanged;
     end;
 end;
 

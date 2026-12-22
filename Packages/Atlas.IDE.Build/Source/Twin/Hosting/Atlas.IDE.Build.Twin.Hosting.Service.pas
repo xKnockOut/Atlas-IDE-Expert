@@ -4,11 +4,18 @@
 /// - Start ruft das Skript Tools/Build-Ide.ps1 je Ziel (build.twin.targets, Plattform/Konfiguration; ohne Eintrag ein
 ///   Aufruf mit den Werten der Bau-IDE) nacheinander; das Skript baut die Gruppe Projekt für Projekt in einer zweiten
 ///   IDE im eigenen Registry-Profil und antwortet mit JSON.
-/// - Läuft in der eigenen IDE ein Build, startet der Zwilling nicht (nie zwei Bauten gleichzeitig).
-/// - Cancel beendet den Prozess samt Bau-IDE; die übrigen Ziele stehen dann nicht in der Tabelle.
+/// - Mit Services.Prepare baut er nicht im Arbeitsordner, sondern in einer Kopie des Arbeitsstands: Die Vorbereitung
+///   läuft vor dem ersten Ziel, die Meldungen nennen danach wieder die Dateien des Originals.
+/// - Nach jedem Ziel laufen die Testprojekte aus build.twin.tests, die es ohne Fehler gebaut hat, nacheinander; jeder
+///   Lauf wird eine eigene Zeile. Ein rotes Testprojekt läuft nicht: Sein altes Programm sagt nichts über den Stand.
+/// - Läuft in der eigenen IDE ein Build, wartet der Zwilling vor dem nächsten Ziel auf sein Ende (nie zwei Bauten
+///   gleichzeitig beginnen); Tick fragt nach. Beginnt der eigene Build erst während eines Ziels, läuft es weiter.
+/// - Cancel beendet den Prozess samt Bau-IDE; fertige Projekte bleiben stehen, die übrigen Ziele fehlen in der Tabelle.
+/// - Den Stand für Statusfeld und Fenster führt Atlas.IDE.Build.Twin.Hosting.Status; was das Skript während eines Ziels
+///   meldet, kommt über TakeProgress dazu.
 /// - Wird der Dienst freigegeben, während der Prozess läuft, wird dessen spätere Antwort verworfen.
-/// - Retrigger (Auslöser commit/idle, Atlas.IDE.Build.Twin.Hosting.Auto) startet einen automatischen Lauf; läuft schon
-///   einer, wird er abgebrochen und danach vom ersten Ziel an neu begonnen, ohne Ergebnis des abgebrochenen Laufs.
+/// - Retrigger (Auslöser commit/idle, Atlas.IDE.Build.Twin.Hosting.Auto) startet einen Lauf; läuft schon einer, wird er
+///   abgebrochen und danach vom ersten Ziel an neu begonnen.
 /// </remarks>
 unit Atlas.IDE.Build.Twin.Hosting.Service;
 
@@ -18,7 +25,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.Build.Contract.Matrix,
   Atlas.Plugin.Build.Twin,
-  Atlas.IDE.Build.Twin.Contract;
+  Atlas.IDE.Build.Twin.Contract,
+  Atlas.IDE.Build.Twin.Hosting.Status;
 
 type
   /// <summary>Marke: Der Dienst setzt sie beim Freigeben, eine späte Antwort sieht sie.</summary>
@@ -30,36 +38,89 @@ type
     property Alive: Boolean read FAlive write FAlive;
   end;
 
+  /// <summary>Wartet auf das Ende eines Builds in der eigenen IDE.</summary>
+  TAtlasTwinOwnBuild = class
+  private const
+    /// <summary>So viele Takte in Folge muss der eigene Build ruhen: Zwischen zwei Projekten einer Gruppe meldet die
+    /// IDE kurz keinen.</summary>
+    cFreeTicks = 3;
+  private
+    /// <summary>Fragt, ob ein eigener Build läuft; nil = nie.</summary>
+    FBusy: TFunc<Boolean>;
+    /// <summary>Wird gerade gewartet?</summary>
+    FWaiting: Boolean;
+    /// <summary>Takte in Folge ohne eigenen Build, seit gewartet wird.</summary>
+    FFreeTicks: Integer;
+    /// <summary>Läuft in der eigenen IDE ein Build?</summary>
+    function Runs: Boolean;
+  public
+    /// <summary>ABusy fragt, ob ein eigener Build läuft; nil = nie.</summary>
+    constructor Create(const ABusy: TFunc<Boolean>);
+    /// <summary>Beginnt zu warten, wenn ein eigener Build läuft; True = es wird gewartet.</summary>
+    function Wait: Boolean;
+    /// <summary>Takt beim Warten: True, sobald der eigene Build lange genug ruht; ohne Warten nie.</summary>
+    function Rested: Boolean;
+    /// <summary>Nicht länger warten.</summary>
+    procedure Stop;
+    /// <summary>Wird gerade gewartet?</summary>
+    property Waiting: Boolean read FWaiting;
+  end;
+
   TAtlasTwinService = class
   private
     FServices: TAtlasTwinServices;
     FAlive: TAtlasTwinAlive;
     FAliveRef: IInterface;
-    FRows: TArray<TAtlasMatrixRow>;
+    /// <summary>Stand des Laufs; er meldet jede Änderung an Changed.</summary>
+    FStatus: TAtlasTwinStatus;
     FTargets: TArray<TAtlasTwinTarget>;
+    /// <summary>Gebaute Testprojekte des laufenden Ziels, deren Tests noch warten; Pfade der Kopie.</summary>
+    FToTest: TArray<TAtlasMatrixRow>;
     FProject: string;
     FScript: string;
-    FRunning: Boolean;
+    /// <summary>Warum das Skript selbst abbrach; '' = es tat es nicht.</summary>
+    FScriptError: string;
     FCancelled: Boolean;
-    FAutomatic: Boolean;
+    /// <summary>Der Lauf endet mit einem schon gemeldeten Grund.</summary>
+    FFailed: Boolean;
     FRestart: Boolean;
+    /// <summary>Lässt das Ziel an der Reihe auf den eigenen Build warten.</summary>
+    FOwnBuild: TAtlasTwinOwnBuild;
     /// <summary>Grund, warum der Zwilling nicht starten kann; '' wenn er kann. Merkt Projekt und Skript.</summary>
     function Refusal: string;
-    /// <summary>Startet einen Lauf über alle Ziele (AAutomatic: vom Auslöser); False, wenn er nicht startet.</summary>
-    function StartRun(AAutomatic: Boolean): Boolean;
+    /// <summary>Bereitet die Kopie vor bzw. startet ohne Vorbereitung das erste Ziel.</summary>
+    procedure Prepare;
+    /// <summary>Rückruf für das Ende der Vorbereitung; wirkungslos, wenn der Dienst schon frei ist.</summary>
+    function PreparedProc: TAtlasTwinPreparedProc;
+    /// <summary>Die Vorbereitung ist fertig: das erste Ziel starten oder den Lauf mit dem Grund beenden.</summary>
+    procedure PreparationDone(const APrepared: TAtlasTwinPrepared);
+    /// <summary>Meldet AText und beendet den Lauf.</summary>
+    procedure Fail(const AText: string);
+    /// <summary>Erfolgreich gebaute Zeilen aus ARows, die build.twin.tests nennt.</summary>
+    function ToTest(const ARows: TArray<TAtlasMatrixRow>): TArray<TAtlasMatrixRow>;
+    /// <summary>Startet den nächsten wartenden Testlauf des Ziels AIndex; ohne einen geht es mit dem nächsten Ziel
+    /// weiter.</summary>
+    procedure NextTest(AIndex: Integer);
+    /// <summary>Rückruf für das Ende eines Testlaufs des Ziels AIndex; wirkungslos, wenn der Dienst schon frei
+    /// ist.</summary>
+    function TestedProc(AIndex: Integer): TAtlasTwinTested;
+    /// <summary>Ein Testlauf des Ziels AIndex ist fertig: Zeile ARow übernehmen, dann weiter.</summary>
+    procedure TestDone(AIndex: Integer; const ARow: TAtlasMatrixRow);
     /// <summary>Bricht den Lauf ab und beendet den Prozess.</summary>
     procedure RequestStop;
     /// <summary>Rückruf für das Ende des Ziels AIndex; wirkungslos, wenn der Dienst schon frei ist.</summary>
     function DoneProc(AIndex: Integer): TAtlasTwinDone;
     /// <summary>Startet das Ziel AIndex oder beendet den Lauf, wenn keins mehr übrig oder abgebrochen ist.</summary>
     procedure Next(AIndex: Integer);
-    /// <summary>Startet das Skript für das Ziel AIndex.</summary>
+    /// <summary>Startet das Skript für das Ziel AIndex; läuft gerade ein eigener Build, wartet das Ziel.</summary>
     procedure RunTarget(AIndex: Integer);
     /// <summary>Das Ziel AIndex ist fertig: Antwort AOutput auswerten (AError: Fehler des Prozesses), dann
     /// weiter.</summary>
     procedure TargetDone(AIndex: Integer; const AOutput, AError: string);
     /// <summary>Beendet den Lauf; ein vorgemerkter Neustart startet sofort.</summary>
     procedure Finish;
+    /// <summary>Meldet, wie viel ohne Fehler gebaut wurde.</summary>
+    procedure SayFinished(ACancelled: Boolean);
     /// <summary>Gibt AText an die Meldungen weiter.</summary>
     procedure Say(const AText: string);
     /// <summary>Name des Projekts ohne Pfad und Endung.</summary>
@@ -68,30 +129,87 @@ type
     /// <summary>Merkt die Dienste AServices.</summary>
     constructor Create(const AServices: TAtlasTwinServices);
     destructor Destroy; override;
-    /// <summary>Lauf beginnen; False mit einer Meldung, wenn nichts zu bauen ist oder schon etwas läuft.</summary>
+    /// <summary>Lauf über alle Ziele beginnen; False mit einer Meldung, wenn nichts zu bauen ist oder schon etwas
+    /// läuft.</summary>
     function Start: Boolean;
     /// <summary>Prozess samt Bau-IDE beenden (nichts, wenn nichts läuft).</summary>
     procedure Cancel;
     /// <summary>Läuft der Zwilling?</summary>
     function Running: Boolean;
-    /// <summary>Zeilen der Tabelle aus dem letzten Lauf.</summary>
-    function Rows: TArray<TAtlasMatrixRow>;
+    /// <summary>Stand des laufenden bzw. letzten Laufs.</summary>
+    function State: TAtlasTwinRunState;
+    /// <summary>Fortschritt AText, den das Skript seit seinem Start auf stderr geschrieben hat.</summary>
+    procedure TakeProgress(const AText: string);
+    /// <summary>Takt der Anzeige: Wartet ein Ziel auf den eigenen Build, startet es, sobald er fertig ist.</summary>
+    procedure Tick;
     /// <summary>Automatischer Auslöser: Lauf beginnen; läuft schon einer, ihn abbrechen und danach neu beginnen.
     /// </summary>
     procedure Retrigger;
-    /// <summary>Der laufende bzw. letzte Lauf kam von einem Auslöser, nicht vom Befehl.</summary>
-    function Automatic: Boolean;
   end;
 
 implementation
 
 uses
   Atlas.Plugin.Build.Matrix,
+  Atlas.Plugin.Build.TwinTestRun,
   Atlas.IDE.Build.Twin.Hosting.Texts;
 
 const
   cMode = 'make';
 
+/// <summary>Meldung zum Ergebnis des Testlaufs ARow.</summary>
+function TestedText(const ARow: TAtlasMatrixRow): string;
+var
+  mName: string;
+begin
+  mName := TAtlasBuildTwin.ProjectTitle(ARow.Combo.Project);
+  if ARow.State = TAtlasMatrixState.NotBuilt then
+  begin
+    Result := TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgTestsNoResult, [mName, ARow.Reason]);
+  end
+  else
+  begin
+    Result := TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgTested, [ARow.TestsPassed, ARow.TestsTotal, mName]);
+  end;
+end;
+
+{ TAtlasTwinOwnBuild }
+
+constructor TAtlasTwinOwnBuild.Create(const ABusy: TFunc<Boolean>);
+begin
+  inherited Create;
+  FBusy := ABusy;
+end;
+
+function TAtlasTwinOwnBuild.Runs: Boolean;
+begin
+  Result := Assigned(FBusy) and FBusy();
+end;
+
+function TAtlasTwinOwnBuild.Wait: Boolean;
+begin
+  FWaiting := Runs;
+  FFreeTicks := 0;
+  Result := FWaiting;
+end;
+
+function TAtlasTwinOwnBuild.Rested: Boolean;
+begin
+  if FWaiting then
+  begin
+    Inc(FFreeTicks);
+    if Runs then
+    begin
+      FFreeTicks := 0;
+    end;
+  end;
+  Result := FWaiting and (FFreeTicks >= cFreeTicks);
+end;
+
+procedure TAtlasTwinOwnBuild.Stop;
+begin
+  FWaiting := False;
+end;
 
 { TAtlasTwinService }
 
@@ -102,26 +220,49 @@ begin
   FAlive := TAtlasTwinAlive.Create;
   FAlive.Alive := True;
   FAliveRef := FAlive;
+  FStatus := TAtlasTwinStatus.Create(AServices.Clock, AServices.Changed);
+  FOwnBuild := TAtlasTwinOwnBuild.Create(AServices.Busy);
 end;
 
 destructor TAtlasTwinService.Destroy;
 begin
   FAlive.Alive := False;
-  if FRunning and Assigned(FServices.Stop) then
+  if Running and Assigned(FServices.Stop) then
   begin
     FServices.Stop();
   end;
+  FOwnBuild.Free;
+  FStatus.Free;
   inherited Destroy;
 end;
 
 function TAtlasTwinService.Running: Boolean;
 begin
-  Result := FRunning;
+  Result := FStatus.Running;
 end;
 
-function TAtlasTwinService.Rows: TArray<TAtlasMatrixRow>;
+function TAtlasTwinService.State: TAtlasTwinRunState;
 begin
-  Result := Copy(FRows);
+  Result := FStatus.State;
+end;
+
+procedure TAtlasTwinService.TakeProgress(const AText: string);
+var
+  mTarget: Integer;
+begin
+  mTarget := FStatus.State.Target - 1;
+  if Running and not FCancelled and (mTarget >= 0) then
+  begin
+    FStatus.TakeProgress(TAtlasBuildTwin.ParseProgress(AText, FTargets[mTarget], FScriptError));
+  end;
+end;
+
+procedure TAtlasTwinService.Tick;
+begin
+  if FOwnBuild.Rested then
+  begin
+    RunTarget(FStatus.State.Target - 1);
+  end;
 end;
 
 procedure TAtlasTwinService.Say(const AText: string);
@@ -138,7 +279,7 @@ end;
 
 function TAtlasTwinService.ProjectName: string;
 begin
-  Result := ChangeFileExt(ExtractFileName(FProject), '');
+  Result := TAtlasBuildTwin.ProjectTitle(FProject);
 end;
 
 function TAtlasTwinService.Refusal: string;
@@ -146,7 +287,7 @@ begin
   Result := '';
   FProject := '';
   FScript := '';
-  if FRunning then
+  if Running then
   begin
     Result := TAtlasTwinStrings.Text(TAtlasTwinTextId.MsgRunning);
     Exit;
@@ -166,36 +307,23 @@ begin
   else if FScript = '' then
   begin
     Result := TAtlasTwinStrings.Text(TAtlasTwinTextId.MsgNoScript);
-  end
-  else if Assigned(FServices.Busy) and FServices.Busy() then
-  begin
-    Result := TAtlasTwinStrings.Text(TAtlasTwinTextId.MsgBusy);
   end;
-end;
-
-function TAtlasTwinService.Automatic: Boolean;
-begin
-  Result := FAutomatic;
-end;
-
-function TAtlasTwinService.Start: Boolean;
-begin
-  Result := StartRun(False);
 end;
 
 procedure TAtlasTwinService.Retrigger;
 begin
-  if not FRunning then
+  if not Running then
   begin
-    StartRun(True);
+    Start;
     Exit;
   end;
   Say(TAtlasTwinStrings.Text(TAtlasTwinTextId.MsgRestart));
-  RequestStop;
+  // Zuerst vormerken: Ein wartender Lauf endet noch in RequestStop.
   FRestart := True;
+  RequestStop;
 end;
 
-function TAtlasTwinService.StartRun(AAutomatic: Boolean): Boolean;
+function TAtlasTwinService.Start: Boolean;
 var
   mReason: string;
 begin
@@ -204,6 +332,10 @@ begin
   if not Result then
   begin
     Say(mReason);
+    if not Running then
+    begin
+      FStatus.Refuse(mReason);
+    end;
     Exit;
   end;
   FTargets := TAtlasBuildTwin.ParseTargets(FServices.Targets());
@@ -212,18 +344,76 @@ begin
     SetLength(FTargets, 1);
     FTargets[0] := Default(TAtlasTwinTarget);
   end;
-  FRows := nil;
-  FRunning := True;
+  FToTest := nil;
   FCancelled := False;
-  FAutomatic := AAutomatic;
+  FFailed := False;
   Say(TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgStarted, [ProjectName, Length(FTargets)]));
+  Prepare;
+end;
+
+procedure TAtlasTwinService.Prepare;
+var
+  mPrepared: TAtlasTwinPrepared;
+begin
+  FStatus.BeginRun(FProject, Length(FTargets));
+  if Assigned(FServices.Prepare) then
+  begin
+    FServices.Prepare(FProject, PreparedProc());
+    Exit;
+  end;
+  mPrepared := Default(TAtlasTwinPrepared);
+  mPrepared.Project := FProject;
+  PreparationDone(mPrepared);
+end;
+
+function TAtlasTwinService.PreparedProc: TAtlasTwinPreparedProc;
+var
+  mAlive: TAtlasTwinAlive;
+  mKeep: IInterface;
+begin
+  mAlive := FAlive;
+  mKeep := FAliveRef;
+  Result :=
+    procedure(const APrepared: TAtlasTwinPrepared)
+    begin
+      // Wie in DoneProc: Der Dienst kann inzwischen frei sein.
+      if (mKeep <> nil) and mAlive.Alive then
+      begin
+        PreparationDone(APrepared);
+      end;
+    end;
+end;
+
+procedure TAtlasTwinService.PreparationDone(const APrepared: TAtlasTwinPrepared);
+begin
+  if FCancelled then
+  begin
+    Finish;
+    Exit;
+  end;
+  if APrepared.Error <> '' then
+  begin
+    Fail(APrepared.Error);
+    Exit;
+  end;
+  FStatus.TakePrepared(APrepared);
+  Say(APrepared.Note);
   Next(0);
+end;
+
+procedure TAtlasTwinService.Fail(const AText: string);
+begin
+  Say(AText);
+  FStatus.TakeFailure(AText);
+  FFailed := True;
+  FCancelled := True;
+  Finish;
 end;
 
 procedure TAtlasTwinService.Cancel;
 begin
   FRestart := False;
-  if FRunning and not FCancelled then
+  if Running and not FCancelled then
   begin
     Say(TAtlasTwinStrings.Text(TAtlasTwinTextId.MsgCancelRequested));
     RequestStop;
@@ -237,6 +427,12 @@ begin
     Exit;
   end;
   FCancelled := True;
+  if FOwnBuild.Waiting then
+  begin
+    // Es läuft nichts, dessen Ende noch käme.
+    Finish;
+    Exit;
+  end;
   if Assigned(FServices.Stop) then
   begin
     FServices.Stop();
@@ -276,17 +472,19 @@ procedure TAtlasTwinService.RunTarget(AIndex: Integer);
 var
   mReason: string;
 begin
-  if Assigned(FServices.Progress) then
+  if FOwnBuild.Wait then
   begin
-    FServices.Progress(AIndex, Length(FTargets), TAtlasBuildTwin.TargetName(FTargets[AIndex]));
+    FStatus.WaitForTarget(AIndex, TAtlasBuildTwin.TargetName(FTargets[AIndex]));
+    Say(TAtlasTwinStrings.Text(TAtlasTwinTextId.MsgBusy));
+    Exit;
   end;
+  FScriptError := '';
+  FStatus.BeginTarget(AIndex, TAtlasBuildTwin.TargetName(FTargets[AIndex]));
   mReason := '';
-  if not FServices.Run(TAtlasBuildTwin.Arguments(FScript, FProject, FTargets[AIndex], cMode), DoneProc(AIndex),
-    mReason) then
+  if not FServices.Run(TAtlasBuildTwin.Arguments(FScript, FStatus.Prepared.Project, FTargets[AIndex], cMode),
+    DoneProc(AIndex), mReason) then
   begin
-    Say(TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgStartFailed, [mReason]));
-    FCancelled := True;
-    Finish;
+    Fail(TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgStartFailed, [mReason]));
   end;
 end;
 
@@ -295,7 +493,7 @@ var
   mRows: TArray<TAtlasMatrixRow>;
   mError: string;
 begin
-  if not FRunning then
+  if not Running then
   begin
     Exit;
   end;
@@ -307,46 +505,119 @@ begin
   mError := AError;
   if (mError <> '') or not TAtlasBuildTwin.ParseResult(AOutput, FTargets[AIndex], mRows, mError) then
   begin
+    if FScriptError <> '' then
+    begin
+      mError := FScriptError;
+    end;
     Say(TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgBadResult, [mError]));
+    FStatus.TakeFailure(mError);
   end
   else
   begin
-    FRows := FRows + mRows;
+    FToTest := ToTest(mRows);
+    FStatus.TakeTarget(mRows);
   end;
-  Next(AIndex + 1);
+  NextTest(AIndex);
+end;
+
+function TAtlasTwinService.ToTest(const ARows: TArray<TAtlasMatrixRow>): TArray<TAtlasMatrixRow>;
+var
+  mSetting: string;
+  mRow: TAtlasMatrixRow;
+begin
+  Result := nil;
+  if not Assigned(FServices.Tests) or not Assigned(FServices.Test) then
+  begin
+    Exit;
+  end;
+  mSetting := FServices.Tests();
+  for mRow in ARows do
+  begin
+    if (mRow.State = TAtlasMatrixState.Succeeded) and TAtlasTwinTestRun.Selected(mSetting, mRow.Combo.Project) then
+    begin
+      Result := Result + [mRow];
+    end;
+  end;
+end;
+
+procedure TAtlasTwinService.NextTest(AIndex: Integer);
+var
+  mRow: TAtlasMatrixRow;
+begin
+  if FCancelled or (Length(FToTest) = 0) then
+  begin
+    Next(AIndex + 1);
+    Exit;
+  end;
+  mRow := FToTest[0];
+  FToTest := Copy(FToTest, 1, MaxInt);
+  FStatus.BeginTests(mRow);
+  FServices.Test(mRow, TestedProc(AIndex));
+end;
+
+function TAtlasTwinService.TestedProc(AIndex: Integer): TAtlasTwinTested;
+var
+  mAlive: TAtlasTwinAlive;
+  mKeep: IInterface;
+begin
+  mAlive := FAlive;
+  mKeep := FAliveRef;
+  Result :=
+    procedure(const ARow: TAtlasMatrixRow)
+    begin
+      // Wie in DoneProc: Der Dienst kann inzwischen frei sein.
+      if (mKeep <> nil) and mAlive.Alive then
+      begin
+        TestDone(AIndex, ARow);
+      end;
+    end;
+end;
+
+procedure TAtlasTwinService.TestDone(AIndex: Integer; const ARow: TAtlasMatrixRow);
+begin
+  if not FCancelled then
+  begin
+    FStatus.TakeTests(ARow);
+    Say(TestedText(ARow));
+  end;
+  NextTest(AIndex);
+end;
+
+procedure TAtlasTwinService.SayFinished(ACancelled: Boolean);
+var
+  mProjects: TArray<TAtlasMatrixRow>;
+  mSucceeded: Integer;
+begin
+  mProjects := FStatus.ProjectRows;
+  mSucceeded := TAtlasBuildMatrix.SucceededCount(mProjects);
+  if ACancelled then
+  begin
+    Say(TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgDoneCancelled, [TAtlasBuildMatrix.BuiltCount(mProjects),
+      Length(mProjects), mSucceeded, ProjectName]));
+    Exit;
+  end;
+  Say(TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgDone, [mSucceeded, Length(mProjects), ProjectName]));
 end;
 
 procedure TAtlasTwinService.Finish;
 var
   mCancelled: Boolean;
 begin
-  FRunning := False;
+  FToTest := nil;
+  FOwnBuild.Stop;
   mCancelled := FCancelled;
   FCancelled := False;
+  FStatus.Finish(mCancelled and not FFailed);
   if FRestart then
   begin
     // Neuer Stand während des Laufs: dessen Teilergebnis gilt nicht, der neue Lauf beginnt vom ersten Ziel an.
     FRestart := False;
-    StartRun(True);
+    Start;
     Exit;
   end;
-  if Assigned(FServices.Progress) then
+  if not FFailed then
   begin
-    FServices.Progress(0, 0, '');
-  end;
-  if mCancelled then
-  begin
-    Say(TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgDoneCancelled, [TAtlasBuildMatrix.BuiltCount(FRows), Length(FRows),
-      TAtlasBuildMatrix.SucceededCount(FRows), ProjectName]));
-  end
-  else
-  begin
-    Say(TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgDone, [TAtlasBuildMatrix.SucceededCount(FRows), Length(FRows),
-      ProjectName]));
-  end;
-  if Assigned(FServices.Finished) and (Length(FRows) > 0) then
-  begin
-    FServices.Finished(Copy(FRows), mCancelled);
+    SayFinished(mCancelled);
   end;
 end;
 

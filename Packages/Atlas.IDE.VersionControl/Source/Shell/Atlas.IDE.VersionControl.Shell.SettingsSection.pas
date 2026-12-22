@@ -22,7 +22,8 @@ uses
   Atlas.IDE.VersionControl.Shell.SettingsTools,
   Atlas.IDE.VersionControl.Shell.SettingsProject,
   Atlas.IDE.VersionControl.Shell.SettingsProjects,
-  Atlas.IDE.VersionControl.Shell.SettingsBranch;
+  Atlas.IDE.VersionControl.Shell.SettingsBranch,
+  Atlas.IDE.VersionControl.Shell.SettingsConflicts;
 
 type
   /// <summary>Offen, bis der Abschnitt schließt; Antworten im Hintergrund fragen es, ohne den Abschnitt zu halten.
@@ -51,6 +52,8 @@ type
     FProjectAdd: TAtlasSettingsVcsProjectAddPart;
     FServers: TAtlasSettingsVcsServersPart;
     FBranch: TAtlasSettingsVcsBranchPart;
+    /// <summary>Gruppe „Merge-Konflikte“.</summary>
+    FConflicts: TAtlasSettingsVcsConflictsPart;
     FAlive: TAtlasVcsSectionAlive;
     FAliveRef: IInterface;
     /// <summary>Nimmt APart in die Teile des Abschnitts auf und liefert ihn zurück.</summary>
@@ -83,6 +86,8 @@ type
     property Servers: TAtlasSettingsVcsServersPart read FServers;
     /// <summary>Teil „Branches“ mit SVN, Externals und Git.</summary>
     property Branch: TAtlasSettingsVcsBranchPart read FBranch;
+    /// <summary>Teil „Merge-Konflikte“ (#1892).</summary>
+    property Conflicts: TAtlasSettingsVcsConflictsPart read FConflicts;
   end;
 
 implementation
@@ -110,6 +115,7 @@ begin
   FProjectAdd := Add(TAtlasSettingsVcsProjectAddPart.Create) as TAtlasSettingsVcsProjectAddPart;
   FServers := Add(TAtlasSettingsVcsServersPart.Create) as TAtlasSettingsVcsServersPart;
   FBranch := Add(TAtlasSettingsVcsBranchPart.Create) as TAtlasSettingsVcsBranchPart;
+  FConflicts := Add(TAtlasSettingsVcsConflictsPart.Create) as TAtlasSettingsVcsConflictsPart;
 end;
 
 destructor TAtlasVcsSettingsSection.Destroy;
@@ -140,7 +146,7 @@ begin
   begin
     mPart.Attached(FOwner);
   end;
-  // Reihenfolge der Seite wie vor #1905: Art, Programme, Projekt, Tabellen, Links, Branches.
+  // Reihenfolge der Seite wie vor #1905: Art, Programme, Projekt, Tabellen, Links, Branches; danach Konflikte.
   FKind.Build;
   FTools.Build;
   FProject.Build;
@@ -148,6 +154,7 @@ begin
   FServers.Build;
   FKind.Build2;
   FBranch.Build;
+  FConflicts.Build;
 end;
 
 function TAtlasVcsSettingsSection.OwnerId: string;

@@ -102,6 +102,8 @@
         <DCCReference Include="..\Atlas.Text\Source\Lines\Atlas.Text.Lines.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Lines\Atlas.Text.Lines.Contract.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Chars\Atlas.Text.Chars.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\ConflictMarkers\Atlas.Text.ConflictMarkers.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\ConflictMarkers\Atlas.Text.ConflictMarkers.Contract.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Arrays\Atlas.Text.Arrays.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Timestamps\Atlas.Text.Timestamps.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Encoding\Atlas.Text.Encoding.pas"/>
@@ -956,6 +958,8 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.ErrorInsightCheck.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Contract.Matrix.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Twin.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.TwinSnapshot.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.TwinTestRun.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Matrix.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.InternalError.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.InternalFixMemory.pas"/>

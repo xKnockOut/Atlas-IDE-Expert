@@ -54,6 +54,8 @@ type
     FBook: TAtlasTestResultBook;
     /// <summary>Stand eines geteilten Laufs aller Tests (#2401).</summary>
     FSplit: TAtlasTestSplit;
+    /// <summary>Ergebnisse des letzten beendeten Laufs.</summary>
+    FLastRun: TArray<TTestCaseResult>;
     FOnProblems: TAtlasTestsProblemsProc;
     FOnFinished: TAtlasTestsFinishedProc;
     FOnLastFailed: TFunc<string, TArray<string>>;
@@ -123,6 +125,8 @@ type
     /// <summary>Ergebnisse je Test (voller Name) aller Läufe dieser Sitzung (#2403: Ziel von „Debuggen bis zum
     /// Fehlschlag“).</summary>
     function Cases: TArray<TTestCaseResult>;
+    /// <summary>Ergebnisse nur des letzten beendeten Laufs (#2644); leer vor dem ersten.</summary>
+    property LastRun: TArray<TTestCaseResult> read FLastRun;
     /// <summary>Fehlschläge als Probleme übergeben.</summary>
     property OnProblems: TAtlasTestsProblemsProc read FOnProblems write FOnProblems;
     /// <summary>Lauf ist beendet (Zusammenfassung).</summary>
@@ -555,6 +559,7 @@ end;
 procedure TAtlasIdeTestReport.Announce(const ATarget: TAtlasTestTarget; const AWhole: TTestRunResult;
   const AWholeFailures: TArray<TAtlasTestFailure>);
 begin
+  FLastRun := AWhole.Cases;
   if not Assigned(FOnFinished) then
   begin
     Exit;

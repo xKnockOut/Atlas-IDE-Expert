@@ -202,6 +202,9 @@ type
     cIssuesSprintAsk = Atlas.Plugin.Settings.Values.Issues.cIssuesSprintAsk;
     cIssuesSprintAlways = Atlas.Plugin.Settings.Values.Issues.cIssuesSprintAlways;
     cIssuesSprintNever = Atlas.Plugin.Settings.Values.Issues.cIssuesSprintNever;
+    cIssuesMentionUnit = Atlas.Plugin.Settings.Values.Issues.cIssuesMentionUnit;
+    cIssuesMentionSymbol = Atlas.Plugin.Settings.Values.Issues.cIssuesMentionSymbol;
+    cIssuesMentionLine = Atlas.Plugin.Settings.Values.Issues.cIssuesMentionLine;
     cIssuesGitHubStateProject = Atlas.Plugin.Settings.Values.Issues.cIssuesGitHubStateProject;
     cIssuesGitHubStateLabel = Atlas.Plugin.Settings.Values.Issues.cIssuesGitHubStateLabel;
     cBeginEndAlways = Atlas.Plugin.Settings.Values.Editor.cBeginEndAlways;
@@ -1216,6 +1219,12 @@ type
     /// <summary>Auslöser des Zwillings (build.twin.trigger): manual (nur der Befehl), commit (neuer Stand der
     /// Arbeitskopie) oder idle (gespeichert und Ruhe in der IDE).</summary>
     property BuildTwinTrigger: string read FBuild.BuildTwinTrigger write FBuild.BuildTwinTrigger;
+    /// <summary>Der Zwilling baut eine Kopie des Arbeitsstands samt ungespeicherten Puffern (build.twin.snapshot);
+    /// aus = den Stand auf der Platte im Arbeitsordner.</summary>
+    property BuildTwinSnapshot: Boolean read FBuild.BuildTwinSnapshot write FBuild.BuildTwinSnapshot;
+    /// <summary>Testprojekte, die nach ihrem Bau im Zwilling laufen (build.twin.tests): Namen ohne Endung, auch mit *,
+    /// durch Komma getrennt; leer = keine.</summary>
+    property BuildTwinTests: string read FBuild.BuildTwinTests write FBuild.BuildTwinTests;
     /// <summary>Stufe der Prüfung je Branch (build.gateByBranch, #2634): „Muster=Stufe“ durch Semikolon getrennt,
     /// z. B. "main=block; release/*=block; claude/*=off"; leer = es gilt build.gate. atlas.json des Projekts
     /// überdeckt sie.</summary>
@@ -3405,6 +3414,17 @@ type
     /// "without" mit --ignore-externals, "ask" fragt (Untermenü „mit Externals“/„ohne Externals“). Persönlich
     /// (Registry).</summary>
     property VcsExternalsUpdate: string read FVcs.VcsExternalsUpdate write FVcs.VcsExternalsUpdate;
+    /// <summary>Merge-Konflikte im Editor (#1892, vcs.conflicts.enabled): Farben je Fassung, Knöpfe über den
+    /// Blöcken, Zahl der Konflikte in der Statusleiste, Formulare mit Konflikt als Text. Persönlich (Registry).
+    /// </summary>
+    property VcsConflictsEnabled: Boolean read FVcs.VcsConflictsEnabled write FVcs.VcsConflictsEnabled;
+    /// <summary>Build anhalten, solange im Projekt Merge-Konflikte stehen (#1892, vcs.conflicts.blockBuild); nur mit
+    /// VcsConflictsEnabled. Persönlich (Registry).</summary>
+    property VcsConflictsBlockBuild: Boolean read FVcs.VcsConflictsBlockBuild write FVcs.VcsConflictsBlockBuild;
+    /// <summary>Nach dem letzten Konflikt einer Datei (#1892, vcs.conflicts.markResolved): "ask" fragt, ob sie als
+    /// gelöst markiert werden soll, "never" tut nichts, "always" markiert ohne Frage. Persönlich (Registry).
+    /// </summary>
+    property VcsConflictsMarkResolved: string read FVcs.VcsConflictsMarkResolved write FVcs.VcsConflictsMarkResolved;
     /// <summary>Modul-Schalter vcs.enabled (#1891): Versionsverwaltung; aus = keine Arbeitskopie, kein
     /// Branch beim Beginnen, keine Zeilenhistorie. Die Einzelschalter behalten ihre Werte.</summary>
     property VcsEnabled: Boolean read FVcs.VcsEnabled write FVcs.VcsEnabled;
@@ -3503,6 +3523,11 @@ type
     /// issues.preview.checklists); aus = Liste als Text, nichts wird geschrieben.</summary>
     property IssuesPreviewChecklists: Boolean read FIssueWork.IssuesPreviewChecklists
       write FIssueWork.IssuesPreviewChecklists;
+    /// <summary>issues.checklistTests: Punkte der Checkliste mit Tests verknüpfen (#2644).</summary>
+    property IssuesChecklistTests: Boolean read FIssueWork.IssuesChecklistTests write FIssueWork.IssuesChecklistTests;
+    /// <summary>issues.checklistTests.autoCheck: Belegte Punkte nach einem Testlauf abhaken (#2644).</summary>
+    property IssuesChecklistTestsAutoCheck: Boolean read FIssueWork.IssuesChecklistTestsAutoCheck
+      write FIssueWork.IssuesChecklistTestsAutoCheck;
     /// <summary>Fortschritt der Checkliste des aktuellen Issues im Statusfeld (#1273, issues.checklistStatus); aus =
     /// keine Zeile.</summary>
     property IssuesChecklistStatus: Boolean read FIssueWork.IssuesChecklistStatus
@@ -3521,6 +3546,16 @@ type
     /// <summary>Beim Beginnen in den laufenden Sprint des Boards aufnehmen (#2128, issues.sprintOnStart):
     /// IssuesSprintAsk (Vorgabe), IssuesSprintAlways oder IssuesSprintNever.</summary>
     property IssuesSprintOnStart: string read FIssueWork.IssuesSprintOnStart write FIssueWork.IssuesSprintOnStart;
+    /// <summary>Offene Issues, die eine Unit nennen (#2139, issues.mentions): Leiste und Marken im Editor, Befehl
+    /// „Offene Issues zu dieser Unit“; aus = keine Abfrage, kein Befehl.</summary>
+    property IssuesMentions: Boolean read FIssueWork.IssuesMentions write FIssueWork.IssuesMentions;
+    /// <summary>Auch Kommentare nach Nennungen durchsuchen (#2139, issues.mentions.comments).</summary>
+    property IssuesMentionsComments: Boolean read FIssueWork.IssuesMentionsComments
+      write FIssueWork.IssuesMentionsComments;
+    /// <summary>Genauigkeit, ab der eine Zeile eine Marke bekommt (#2139, issues.mentions.minimumKind):
+    /// cIssuesMentionUnit, cIssuesMentionSymbol (Vorgabe) oder cIssuesMentionLine.</summary>
+    property IssuesMentionsMinimumKind: string read FIssueWork.IssuesMentionsMinimumKind
+      write FIssueWork.IssuesMentionsMinimumKind;
     /// <summary>Verknüpfungen der Vorschau als Baum (#1279, issues.preview.links): hängt ab von, blockiert,
     /// Unteraufgaben mit Fortschritt, eingeklappt Duplikate und „bezieht sich auf“; dazu „Unteraufgabe anlegen …“
     /// und „Verknüpfen …“. Aus = flache Liste wie in #1264.</summary>

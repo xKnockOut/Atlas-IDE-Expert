@@ -48,6 +48,13 @@ Zurück zum [README](../../../README_DE.md)
   - Klick öffnet das Ziel in der Vorschau, auch aus einer anderen Verbindung mit deren Token; ohne Zugang im Browser
   - dahinter der Zustand aus dem Zwischenspeicher, z. B. „#42 (offen)“; unbekannte lädt Atlas nach dem Issue nacheinander nach, höchstens 20
 - Checklisten (`- [ ]`) zum Abhaken direkt in der Vorschau mit Fortschritt „3/5“ in Kopfzeile und Statusfeld (`issues.preview.checklists`, `issues.checklistStatus`)
+- Punkte der Checkliste mit Tests verknüpfen (`issues.checklistTests`, mit dem Modul Tests):
+  - Rechtsklick auf den Punkt: „Mit Test verknüpfen …“ (Fenster „Tests wählen“ mit Suche) oder „Test am Cursor verknüpfen“
+  - hinter dem Punkt eine Marke je Test mit dem letzten Stand (grün, rot, nicht gelaufen); Klick springt zum Test, Doppelklick führt ihn aus
+  - sind alle Tests eines offenen Punkts grün: „1 Punkt ist jetzt durch Tests belegt · Abhaken“, auf Wunsch nach einem Lauf dieser Tests ohne Rückfrage (`issues.checklistTests.autoCheck`, Vorgabe aus)
+  - ein abgehakter Punkt mit rotem Test bekommt eine Marke und bleibt abgehakt
+  - „Beenden“ nennt Punkte ohne Test und mit rotem Test, hält aber nicht auf
+  - die Verknüpfungen liegen nur auf diesem Rechner; steht ein Punkt nicht mehr in der Beschreibung, wird seine Verknüpfung als verwaist gezeigt und lässt sich lösen
 - Abhängigkeiten und Unteraufgaben als Baum (`issues.preview.links`):
   - hängt ab von, blockiert
   - Unteraufgaben mit Fortschritt 2/3
@@ -69,6 +76,14 @@ Zurück zum [README](../../../README_DE.md)
   - zeigt die Kennungen der Commit-Nachricht, ihr Hover Titel und Zustand je Kennung
   - Strg+Klick öffnet die Vorschau
   - *Issues zu dieser Methode* listet alle Issues, deren Commits die Methode (bzw. Unit) am Cursor geändert haben, mit Anzahl der Commits und Unterschied
+- Offene Issues, die eine Unit nennen (`issues.mentions`, Vorgabe aus; GitHub und YouTrack):
+  - gesucht wird in Titel und Beschreibung, auf Wunsch auch in Kommentaren (`issues.mentions.comments`), nach dem Namen der Unit, nach `TKlasse` und `TKlasse.Methode`, nach `Datei.pas:120` und nach Permalinks auf Zeilen (mit Commit; ein Verweis auf einen Branch zählt wie `Datei.pas:120`)
+  - es zählen nur Units des Projekts und Klassen, die der Server genau einer dieser Units zuordnet; dafür muss der Atlas-Server laufen; eine gleichnamige Datei außerhalb des Projekts bleibt ohne Leiste und Marken
+  - eine Leiste über dem Editor nennt Anzahl und Kennungen, „Anzeigen“ öffnet die Liste, „Für diese Unit ausblenden“ hält auch nach einem Neustart
+  - hinter dem Kopf einer genannten Klasse oder Methode stehen bis zu drei Marken mit der Kennung, mit Kurzvorschau, Strg+Klick und Menü wie bei den Kennungen in Kommentaren; ab welcher Genauigkeit, sagt `issues.mentions.minimumKind` (`unit`, `symbol`, `line`)
+  - *Offene Issues zu dieser Unit* zeigt Issues und Stellen im Ergebnisfenster und blendet eine ausgeblendete Leiste wieder ein
+  - geholt wird höchstens stündlich im Hintergrund und bei „Tracker jetzt abfragen“ in „Meine Issues“; Atlas merkt sich nur Kennung, Titel und die genannten Stellen, nicht den Text der Issues
+  - eine Zeilenangabe ohne Commit ordnet Atlas keiner Methode zu, weil sie sich auf einen alten Stand bezieht; ein Permalink trifft die Methode, die in seinem Stand an der Zeile stand
 
 ### Issue anlegen
 
@@ -247,6 +262,20 @@ Mit `local`, `later`, `carry` und ohne worktree bleibt alles wie bisher.
 
 Einstellungen: `vcs.externals.show`, `vcs.externals.update` (mit, ohne, fragen)
 
+### Merge-Konflikte auflösen (#1892)
+
+Enthält eine Datei Konfliktblöcke von Git oder SVN (Zwei- oder Dreiwege), zeigt der Editor sie farbig: die eigene Fassung grün, die andere blau, Basis und Marken grau, passend zum hellen oder dunklen Thema.
+
+- Hinter der ersten Marke jedes Blocks stehen die Knöpfe **Meine**, **Andere**, **Beide** und **Vergleichen**. Eine Wahl ist ein Rückgängig-Schritt.
+- *Vergleichen* zeigt beide Fassungen nebeneinander, bei Dreiwege-Marken dazwischen die Basis; auch dort lässt sich eine Fassung übernehmen.
+- Die Atlas-Statusleiste zeigt „2 Konflikte“ für alle Dateien der Projektgruppe, die laut `git status` bzw. `svn status` im Konflikt stehen. Ein Klick springt zum nächsten Block, reihum durch alle Dateien, ein Rechtsklick zeigt die Liste der Dateien. Projektdateien (`.dproj`, `.groupproj`) zählen mit, der Sprung lässt sie aus: Die IDE zeigt sie nicht als Text, die Liste nennt die Zeile.
+- Befehlspalette: „Nächster Merge-Konflikt“ (`Atlas.NextConflict`) und „Merge-Konflikte …“ (`Atlas.MergeConflicts`), beide auch auf eine Taste legbar.
+- Nach dem letzten Block einer Datei fragt Atlas, ob es sie speichern und als gelöst markieren soll (`git add` bzw. `svn resolve --accept working`; SVN räumt dabei `.mine` und `.rNNN` weg). `vcs.conflicts.markResolved`: fragen, nie, immer.
+- Öffnet die IDE eine Unit, deren Formular (`.dfm`, `.fmx`) noch Marken enthält, zeigt Atlas das Formular als Text am ersten Block, mit denselben Farben und Knöpfen. Danach lädt es der Designer wieder (Alt+F12).
+- Kompilieren und Erzeugen halten an, solange Units, Formulare oder der Projektquelltext vollständige Blöcke enthalten; das Meldungsfenster nennt jede Stelle mit Sprung (`vcs.conflicts.blockBuild`).
+
+Einstellungen (Seite *Versionsverwaltung*): `vcs.conflicts.enabled`, `vcs.conflicts.blockBuild`, `vcs.conflicts.markResolved`. Ausgeschaltet oder ohne das Modul Versionsverwaltung bleibt die Prüfregel `merge-conflict-marker` mit ihren Schnellkorrekturen aktiv.
+
 ### Vergleichsbasis der Änderungsmarken (#898, `editor.gitGutter.base`)
 
 Womit die Änderungsmarken vergleichen, unter Git und SVN gleich:
@@ -423,6 +452,7 @@ Aufruf: *Atlas › Hilfe und Diagnose*, Befehl `Atlas.ServerStatus`, Klick auf d
 - Prozess, Version, Laufzeit, Zustand (lädt, bereit, prüft) und Neustarts der Sitzung
 - Speicher je Bereich (Symbole, Verwendungen, Bibliotheks-Units, Syntaxbäume, offene Dokumente, Rest) als Balken gegen das Budget mit dem Hinweis „Verwendungen werden ausgelagert“
 - die 10 langsamsten Units und Regeln des letzten Prüflaufs, die langsamsten Anfragen, Warteschlange und Cache-Treffer
+- unter dem letzten Prüflauf, was der Befund-Cache beigetragen hat (#3957): übernommene, nur mit projektweiten Regeln und ganz geprüfte Dateien, in Klammern die Gründe für die ganze Prüfung (neu, geändert, verwendete Unit geändert, Unterdrückung, abweichende projektweite Befunde)
 - Doppelklick öffnet die Unit bzw. die Regeleinstellungen.
 - Es liest den Status, den die Statuszeilen ohnehin alle 5 s holen, und nur, solange es zu sehen ist.
 - *Aktualisieren* fragt sofort, *Index neu aufbauen*.
