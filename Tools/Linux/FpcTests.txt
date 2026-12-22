@@ -975,6 +975,7 @@ Editing.ChangeType.Protocol.Tests
 Atlas.Common.Pascal.Colors.Tests
 Editing.CompilerFixes.Tests
 Atlas.Common.Compiler.ProcessRuns.Tests
+Atlas.Common.Compiler.LimitedRun.Tests
 Editing.SourceFiles.Tests
 Atlas.Common.Semantics.ConditionalExpression.Tests
 Editing.Conditions.Tests
@@ -1315,6 +1316,7 @@ Adapters.Mcp.Sbom.Tests
 Adapters.Mcp.CheckCi.Tests
 Adapters.Mcp.Corpus.Tests
 Adapters.Mcp.BreakingCommit.Tests
+Adapters.Mcp.BreakingChange.Tests
 Adapters.Mcp.MergeRisks.Tests
 Adapters.Mcp.CoverageMeasure.Tests
 Adapters.Lsp.Sbom.Tests
@@ -1363,6 +1365,8 @@ Mcp.Tools.Tests
 Mcp.Tools.Change.Tests
 Mcp.Tools.BreakingCommit.Tests
 Mcp.Tools.Corpus.Tests
+Mcp.Tools.BreakingChange.Tests
+Mcp.Tools.TestStates.Tests
 Mcp.Tools.MergeRisks.Tests
 Mcp.Tools.TestCoverage.Tests
 Core.Linter.DocCoverage.Tests
@@ -1377,7 +1381,15 @@ Core.CheckCi.Tests
 Core.GeneratedFiles.Tests
 Core.BreakingCommit.Search.Tests
 Core.BreakingCommit.Tests
+Core.BreakingCommit.Symbols.Tests
+Core.ProjectBuild.Tests
+Core.ProjectInstallation.Tests
 Core.BreakingChange.Blocks.Tests
+Core.BreakingChange.Reach.Tests
+Core.BreakingChange.Tests
+Core.SearchDuration.Tests
+Core.TemporaryWorktree.Tests
+Core.BreakingChange.WorkingCopy.Tests
 Core.BreakingChange.Search.Tests
 Core.CommitSplit.Tests
 Core.MergeRisks.Tests
@@ -1407,6 +1419,8 @@ Core.DocServe.Site.Tests
 Core.DocBrowser.TreeJob.Tests
 Core.DocBrowser.Projects.Tests
 Mcp.TestTools.Tests
+Mcp.TestRuns.Tests
+Mcp.TestStates.Tests
 Mcp.ProfileTools.Tests
 Mcp.LastTests.Tests
 Mcp.LastSelfTest.Tests
@@ -2713,6 +2727,7 @@ Lsp.SyntaxDiagnostics.Tests
 Lsp.WatchedFiles.Tests
 Atlas.Debug.Attributes.Tests
 Atlas.IDE.Assistants.Access.BuildInbox.Tests
+Atlas.IDE.Assistants.Access.Services.Tests
 Atlas.IDE.Assistants.Access.EditInbox.Tests
 Atlas.IDE.Assistants.Access.Inbox.Tests
 Atlas.IDE.Base.Core.Projects.Recording.Tests

@@ -75,6 +75,9 @@ type
     /// AFiles leer = alle (#1775).</summary>
     class function OnlyFiles(const AInputs: TArray<TAffectedInput>;
       const AFiles: TArray<string>): TArray<TAffectedInput>; static;
+    /// <summary>Ist ATest einer der gesuchten Tests AWanted: derselbe Name, eine Methode der gesuchten Fixture oder
+    /// der Test zum gesuchten Testfall?</summary>
+    class function IsWanted(const ATest: string; const AWanted: TArray<string>): Boolean; static;
     /// <summary>Vergleichsbasis: AQuery.Base, sonst HEAD mit SinceCommit, sonst main (#1775).</summary>
     class function RefOf(const AQuery: TCoreAffectedQuery): string; static;
     /// <summary>Liest Dateien wie der Server (TCoreBootstrap.ReadSourceText), für TestPrograms und TestScope.
@@ -197,6 +200,20 @@ begin
       end;
     end;
   end;
+end;
+
+class function TCoreAffectedTests.IsWanted(const ATest: string; const AWanted: TArray<string>): Boolean;
+var
+  mWanted: string;
+begin
+  for mWanted in AWanted do
+  begin
+    if SameText(ATest, mWanted) or ATest.StartsWith(mWanted + '.', True) or mWanted.StartsWith(ATest + '.', True) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
 end;
 
 class function TCoreAffectedTests.RefOf(const AQuery: TCoreAffectedQuery): string;

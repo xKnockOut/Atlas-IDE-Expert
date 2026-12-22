@@ -369,6 +369,8 @@ begin
       begin
         AOutgoing.CloseAll;
       end;
+      // Sofort, nicht erst nach der laufenden Anfrage: Eine lange Suche soll ohne Client nicht weiterbauen.
+      APending.OrphanAll;
       AInbox.Put(InboxItem(ikClosed));
       Exit(False);
     end;
@@ -437,6 +439,7 @@ begin
             begin
               mOutgoing.CloseAll;
             end;
+            mPending.OrphanAll;
             mItem := InboxItem(ikFailed);
             mItem.Error := Exception(AcquireExceptionObject);
             mInbox.Put(mItem);

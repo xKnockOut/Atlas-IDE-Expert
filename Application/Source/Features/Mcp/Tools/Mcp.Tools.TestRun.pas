@@ -17,27 +17,21 @@ procedure AddGetLastTests(const AContext: TMcpToolContext);
 implementation
 
 uses
-{$IFDEF MSWINDOWS}
-  // Für das inline-DeleteFile der RTL (H2443); die Plattformadapter kommen aus Platform.Server.
-  Winapi.Windows,
-{$ENDIF}
   System.SysUtils,
   // Inline-Funktionen von TJSONArray (H2443).
   System.Generics.Collections,
-  System.Classes,
-  System.SyncObjs,
   System.IOUtils,
   System.JSON,
   Mcp.Server,
   Mcp.BuildTools,
+  Mcp.TestRuns,
   Mcp.TestTools,
   Mcp.ProfileTools,
   Mcp.LastTests,
   Atlas.Text.TestRunFile,
   Atlas.Common.Compiler.Contract,
+  Atlas.Common.Compiler.LimitedRun,
   Atlas.Text.Lines,
-  Atlas.Text.DUnitX.CommandLine,
-  Atlas.Text.TestResults,
   Atlas.Common.Compiler.IdeBuild,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Projects.Contract,
@@ -53,7 +47,7 @@ uses
 type
 {$SCOPEDENUMS ON}
   TMcpTestRunText = (RunTestsTool, RunTestsProject, RunTestsTests, RunTestsBuild, RunTestsConfiguration,
-    RunTestsPlatform, RunTestsTimeoutSeconds, ProjectUnreadable, BuildFailed, TimedOut, ExeMissing, GetLastTestsTool,
+    RunTestsPlatform, RunTestsTimeoutSeconds, BuildFailed, TimedOut, ExeMissing, GetLastTestsTool,
     GetLastTestsProject, GetLastTestsOnly, GetLastTestsMax, GetLastTestsFormat);
 {$SCOPEDENUMS OFF}
 
@@ -81,7 +75,6 @@ const
     En: 'e.g. Win64; empty = project default, otherwise the first enabled platform'),
     (De: 'Zeitlimit des Testlaufs in Sekunden (höchstens 3600)';
     En: 'Time limit of the test run in seconds (at most 3600)'),
-    (De: 'Projektdatei nicht lesbar: %s'; En: 'Project file not readable: %s'),
     (De: 'Build fehlgeschlagen; Tests nicht ausgeführt.'; En: 'Build failed; tests not run.'),
     (De: 'Testlauf nach %d s abgebrochen (timeoutSeconds).'; En: 'Test run aborted after %d s (timeoutSeconds).'),
     (De: 'Test-EXE fehlt: %s. Mit "build": true bauen oder das Projekt in der IDE für %s/%s bauen.';
@@ -121,125 +114,6 @@ begin
   end;
 end;
 
-/// <summary>Führt die Test-EXE aus (#69): Ergebnis im XML-Bericht AResultFile; AOutput die letzten Zeilen der
-/// Ausgabe. Beendet den Prozess nach ATimeoutSeconds; dann ATimedOut.</summary>
-function RunTestProcess(const AProcess: ICompilerProcess; const ATarget: TMcpTestTarget;
-  const AArguments: TArray<string>; ATimeoutSeconds: Integer; out AOutput: TArray<string>;
-  out ATimedOut: Boolean): Integer;
-const
-  cKeptLines = 40;
-var
-  mProcess: ICompilerProcess;
-  mRequest: TCompilerRequest;
-  mFinished: TEvent;
-  mWatcher: TThread;
-  mOutput: TArray<string>;
-  mTimedOut: Boolean;
-begin
-  mProcess := AProcess;
-  mRequest := Default(TCompilerRequest);
-  mRequest.Executable := ATarget.Executable;
-  mRequest.Arguments := AArguments;
-  mRequest.WorkingDir := ATarget.WorkingDir;
-  mOutput := nil;
-  mTimedOut := False;
-  mFinished := TEvent.Create(nil, True, False, '');
-  try
-    mWatcher := TThread.CreateAnonymousThread(
-      procedure
-      begin
-        if mFinished.WaitFor(Cardinal(ATimeoutSeconds) * 1000) = wrTimeout then
-        begin
-          mTimedOut := True;
-          mProcess.Cancel;
-        end;
-      end);
-    mWatcher.FreeOnTerminate := False;
-    mWatcher.Start;
-    try
-      try
-        Result := mProcess.Run(mRequest,
-          procedure(const ALine: string)
-          begin
-            mOutput := mOutput + [ALine];
-            if Length(mOutput) > cKeptLines then
-            begin
-              Delete(mOutput, 0, Length(mOutput) - cKeptLines);
-            end;
-          end);
-      except
-        on ECompilerCancelled do
-          Result := -1;
-      end;
-    finally
-      mFinished.SetEvent;
-      mWatcher.WaitFor;
-      mWatcher.Free;
-    end;
-  finally
-    mFinished.Free;
-  end;
-  AOutput := mOutput;
-  ATimedOut := mTimedOut;
-end;
-
-/// <summary>Testprojekt aus dem Argument project: Pfad (relativ zum Arbeitsordner) oder Name; ohne das einzige
-/// DUnitX-Projekt unter ARoot. EMcpToolError, wenn keins passt.</summary>
-function TestProjectOf(const ARoot: string; const AArguments: TJSONObject): string;
-var
-  mWanted, mReason: string;
-begin
-  mWanted := TMcpArgs.OptionalString(AArguments, 'project');
-  if (mWanted <> '') and ((Pos('\', mWanted) > 0) or (Pos('/', mWanted) > 0)) and not TPath.IsPathRooted(mWanted) then
-  begin
-    mWanted := TPath.GetFullPath(TPath.Combine(ARoot, mWanted));
-  end;
-  if (mWanted <> '') and TPath.IsPathRooted(mWanted) and FileExists(mWanted) then
-  begin
-    Exit(mWanted);
-  end;
-  if not TMcpTestTools.PickProject(ProjectFilesUnder(ARoot), mWanted,
-    function(AFileName: string): Boolean
-    begin
-      Result := IsTestProject(AFileName);
-    end, Result, mReason) then
-  begin
-    raise EMcpToolError.Create(mReason);
-  end;
-end;
-
-/// <summary>Liest AProject für AConfiguration und APlatform ('' = Vorgaben); EMcpToolError, wenn nicht lesbar.
-/// </summary>
-procedure LoadTestProject(const AProject, AConfiguration, APlatform: string; out AInfo: TProjectInfo);
-begin
-  if not LoadProject(AProject, AConfiguration, APlatform, AInfo) then
-  begin
-    raise EMcpToolError.Create(cTexts[TMcpTestRunText.ProjectUnreadable].Fmt([AProject]));
-  end;
-end;
-
-/// <summary>Ziel des Testlaufs: Projekt, Plattform aus dem Projekt (#14), Konfiguration und Test-EXE.</summary>
-function TestTargetOf(const AProject: string; const AArguments: TJSONObject; out AInfo: TProjectInfo):
-  TMcpTestTarget;
-var
-  mConfiguration, mReason: string;
-begin
-  Result := Default(TMcpTestTarget);
-  Result.Project := AProject;
-  mConfiguration := TMcpArgs.OptionalString(AArguments, 'configuration');
-  // Erst die Vorgaben der Datei lesen, dann für die Wahl der Plattform auswerten.
-  LoadTestProject(AProject, mConfiguration, '', AInfo);
-  if not TMcpTestTools.ChoosePlatform(TMcpArgs.OptionalString(AArguments, 'platform'), AInfo.Platform,
-    AInfo.Platforms, Result.Platform, mReason) then
-  begin
-    raise EMcpToolError.Create(mReason);
-  end;
-  LoadTestProject(AProject, mConfiguration, Result.Platform, AInfo);
-  Result.Configuration := AInfo.Config;
-  Result.Executable := TMcpTestTools.ExecutableOf(AInfo);
-  Result.WorkingDir := ExtractFileDir(Result.Executable);
-end;
-
 /// <summary>Zeitlimit aus timeoutSeconds, begrenzt auf TMcpTestTools.cMaxTimeoutSeconds.</summary>
 function TestTimeoutOf(const AArguments: TJSONObject): Integer;
 begin
@@ -254,8 +128,8 @@ begin
 end;
 
 /// <summary>Mit build: true vorher in der IDE bauen; True mit dem Bericht in AReport, wenn das scheitert.</summary>
-function BuildBeforeTestsFailed(const AIde: TMcpIde; const ARoot: string; const ATarget: TMcpTestTarget; const AArguments: TJSONObject;
-  out AReport: string): Boolean;
+function BuildBeforeTestsFailed(const AIde: TMcpIde; const ARoot: string; const ATarget: TMcpTestTarget;
+  const AArguments: TJSONObject; out AReport: string): Boolean;
 var
   mBuildFirst: Boolean;
   mBuild: TIdeBuild;
@@ -279,38 +153,22 @@ begin
   end;
 end;
 
-/// <summary>Startet die Test-EXE mit dem XML-Logger von DUnitX und liefert den Bericht.</summary>
+/// <summary>Startet die Test-EXE und liefert den Bericht; EMcpToolError nach dem Zeitlimit ATimeout.</summary>
 function RunTestExe(const AProcess: ICompilerProcess; const ATarget: TMcpTestTarget; const ATests: TArray<string>;
   ATimeout: Integer; const AInfo: TProjectInfo): string;
 var
-  mResultFile, mXml: string;
-  mOutput: TArray<string>;
-  mTimedOut: Boolean;
-  mCode: Integer;
+  mRequest: TMcpTestRunRequest;
+  mRun: TMcpTestRun;
 begin
-  mResultFile := TPath.Combine(TPath.GetTempPath, Format('atlas-tests-%s.xml',
-    [TGUID.NewGuid.ToString.Replace('{', '').Replace('}', '')]));
-  try
-    mCode := RunTestProcess(AProcess, ATarget, TDUnitXCommandLine.Arguments(mResultFile, ATests), ATimeout, mOutput,
-      mTimedOut);
-    if mTimedOut then
-    begin
-      raise EMcpToolError.Create(cTexts[TMcpTestRunText.TimedOut].Fmt([ATimeout]));
-    end;
-    mXml := '';
-    if FileExists(mResultFile) then
-    begin
-      mXml := TFile.ReadAllText(mResultFile, TEncoding.UTF8);
-    end;
-    Result := TMcpTestTools.Report(ATarget, ATests, TTestResults.Parse(mXml),
-      TMcpTestProcess.Make(mCode, mOutput), AInfo.Units,
-      ReadSourceLines);
-  finally
-    if FileExists(mResultFile) then
-    begin
-      System.SysUtils.DeleteFile(mResultFile);
-    end;
+  mRequest.Target := ATarget;
+  mRequest.Tests := ATests;
+  mRequest.Limits := TRunLimits.Make(Int64(ATimeout) * 1000, nil);
+  mRun := TMcpTestRuns.Run(AProcess, mRequest);
+  if mRun.EndKind = TLimitedRunEnd.TimedOut then
+  begin
+    raise EMcpToolError.Create(cTexts[TMcpTestRunText.TimedOut].Fmt([ATimeout]));
   end;
+  Result := TMcpTestTools.Report(ATarget, ATests, mRun.Results, mRun.Process, AInfo.Units, ReadSourceLines);
 end;
 
 function ToolRunTests(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
@@ -320,7 +178,9 @@ var
   mTests: TArray<string>;
   mTimeout: Integer;
 begin
-  mTarget := TestTargetOf(TestProjectOf(AContext.Root, AArguments), AArguments, mInfo);
+  mTarget := TMcpTestRuns.TargetOf(
+    TMcpTestRuns.ProjectOf(AContext.Root, TMcpArgs.OptionalString(AArguments, 'project')),
+    TMcpArgs.OptionalString(AArguments, 'configuration'), TMcpArgs.OptionalString(AArguments, 'platform'), mInfo);
   mTests := TMcpTestTools.TestsOf(AArguments);
   mTimeout := TestTimeoutOf(AArguments);
   if BuildBeforeTestsFailed(TMcpIde.ForWorkspace(AContext.Adapters.Process, AContext.Workspace), AContext.Root,

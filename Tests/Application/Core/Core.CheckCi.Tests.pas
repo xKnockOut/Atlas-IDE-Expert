@@ -1,4 +1,5 @@
-﻿unit Core.CheckCi.Tests;
+﻿/// <summary>Tests von Core.CheckCi.</summary>
+unit Core.CheckCi.Tests;
 
 // Tests von --check-ci und check_ci (#3854): Treffer je Package wie Tools/Linux/Check-PluginPackages.sh (nur
 // außerhalb der Baseline, nur in geänderten Dateien), Ablauf mit Git und Prüfläufen über einen Ersatz-Host, Bericht
@@ -61,6 +62,9 @@ type
     /// </summary>
     [Test]
     procedure ProcessHostStartsGitAndServer;
+    /// <summary>Ausgabe von git aus ANSI-Quelltext und mit BOM: lesbar statt Ausnahme.</summary>
+    [Test]
+    procedure ReadsAnsiAndBomOutput;
     /// <summary>--check-ci, --since und --packages landen in den Optionen; der Befehl heißt check-ci.</summary>
     [Test]
     procedure ParsesCommandLine;
@@ -387,9 +391,14 @@ begin
 end;
 
 type
+  /// <summary>Merkt sich die Aufrufe und antwortet mit Output.</summary>
   TRecordingRunner = class(TInterfacedObject, IAtlasVcsRunner)
   public
+    /// <summary>Bisherige Aufrufe, je Programm und Argumente.</summary>
     Calls: TArray<string>;
+    /// <summary>Antwort; nil = leere Dateiliste als JSON.</summary>
+    Output: TBytes;
+    /// <summary>Startet nichts.</summary>
     function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
       ATimeoutMs: Cardinal): TAtlasVcsRunResult;
   end;
@@ -398,7 +407,11 @@ function TRecordingRunner.Run(const AExecutable: string; const AArguments: TArra
   const AWorkingDir: string; ATimeoutMs: Cardinal): TAtlasVcsRunResult;
 begin
   Calls := Calls + [AExecutable + ' ' + string.Join(' ', AArguments)];
-  Result := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Ok, 0, TEncoding.UTF8.GetBytes('{"files":[]}'));
+  if Output = nil then
+  begin
+    Output := TEncoding.UTF8.GetBytes('{"files":[]}');
+  end;
+  Result := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Ok, 0, Output);
 end;
 
 procedure TCheckCiTests.ProcessHostStartsGitAndServer;
@@ -417,6 +430,19 @@ begin
   Assert.AreEqual(2, Integer(Length(mRunner.Calls)));
   Assert.AreEqual('git rev-parse --show-toplevel', mRunner.Calls[0]);
   Assert.AreEqual('AtlasServer --check P.dproj --format json --fail-on never --index-cache cache', mRunner.Calls[1]);
+end;
+
+procedure TCheckCiTests.ReadsAnsiAndBomOutput;
+var
+  mRunner: TRecordingRunner;
+  mKeep: IAtlasVcsRunner;
+  mOutput: string;
+begin
+  mRunner := TRecordingRunner.Create;
+  mKeep := mRunner;
+  mRunner.Output := [$EF, $BB, $BF, Ord('u'), 10, $E4, 10];
+  Assert.IsTrue(TCheckCi.ProcessHost(mKeep, 'git', 'AtlasServer', 'cache').Git(FRoot, ['show'], mOutput));
+  Assert.AreEqual('u'#10#$00E4#10, mOutput);
 end;
 
 procedure TCheckCiTests.ParsesCommandLine;
