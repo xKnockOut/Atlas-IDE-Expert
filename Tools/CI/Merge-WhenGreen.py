@@ -17,8 +17,10 @@ Danach Hinweise: „Closes #N“ gegen eine Basis, die nicht der Standardbranch 
 
 Aufruf: python3 Tools/CI/Merge-WhenGreen.py --pr <Nummer> [--merge] [--wait 300] [--interval 15] [--repo owner/name]
 
-Exit-Code: 0 gemergt bzw. (ohne --merge) mergebar; 1 Prüfungen nicht grün; 2 nicht mergebar (geschlossen, Konflikt,
-anderer Zustand, Zeit abgelaufen, Head geändert); 3 GitHub lehnt den Merge ab. Netz über `gh api` (REST).
+Exit-Code: 0 gemergt bzw. (ohne --merge) mergebar; 1 Prüfungen nicht grün oder ein Aufruf der API vor dem Merge
+gescheitert (nichts gemergt); 2 nicht mergebar (geschlossen, Konflikt, anderer Zustand, Zeit abgelaufen, Head geändert);
+3 GitHub lehnt den Merge ab. Lassen sich danach nur die Hinweise nicht ermitteln, bleibt es bei 0. Netz über `gh api`
+(REST).
 """
 
 import importlib.util
@@ -110,8 +112,21 @@ class Merger:
     def read_pull(self):
         return self.api.json(self.base)
 
+    def read_check_runs(self, sha):
+        """Alle Check-Runs des Commits; die API liefert höchstens 100 je Seite."""
+        runs = []
+        page = 1
+        while True:
+            answer = self.api.json('repos/%s/commits/%s/check-runs?per_page=100&page=%d' % (self.repo, sha, page))
+            runs += answer['check_runs']
+            if len(runs) >= answer['total_count']:
+                return runs
+            if not answer['check_runs']:
+                raise Stop(1, 'Check-Runs unvollständig gelesen (%d von %d)' % (len(runs), answer['total_count']))
+            page += 1
+
     def verify_checks(self, sha):
-        runs = self.api.json('repos/%s/commits/%s/check-runs?per_page=100' % (self.repo, sha))['check_runs']
+        runs = self.read_check_runs(sha)
         problems = missing_checks(runs, REQUIRED_CHECKS) + check_problems(runs, NEUTRAL_ALLOWED)
         problems += status_problems(self.api.json('repos/%s/commits/%s/status' % (self.repo, sha)))
         if problems:
@@ -143,8 +158,13 @@ class Merger:
         self.out.write('Gemergt (Squash): %s\n' % (result.get('sha') or '')[:8])
 
     def show_hints(self, pr):
-        default_branch = self.api.json('repos/%s' % self.repo)['default_branch']
-        files = self.api.json(self.base + '/files?per_page=100')
+        """Hinweise nach dem Merge; ein Fehler beim Lesen ändert am Ergebnis nichts mehr."""
+        try:
+            default_branch = self.api.json('repos/%s' % self.repo)['default_branch']
+            files = self.api.json(self.base + '/files?per_page=100')
+        except github.ApiError as error:
+            self.out.write('Hinweise nicht ermittelt: %s\n' % error)
+            return
         for hint in hints(pr, default_branch, files):
             self.out.write('Hinweis: %s\n' % hint)
 

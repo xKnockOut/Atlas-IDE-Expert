@@ -12,7 +12,8 @@ mwg = load_script('Merge-WhenGreen.py', 'merge_when_green')
 
 PULL = REPO + '/pulls/4082'
 SHA = fixture_json('merge-pull-4082.json')['head']['sha']
-CHECKS = REPO + '/commits/%s/check-runs?per_page=100' % SHA
+CHECKS = REPO + '/commits/%s/check-runs?per_page=100&page=1' % SHA
+CHECKS_PAGE_2 = CHECKS[:-1] + '2'
 STATUS = REPO + '/commits/%s/status' % SHA
 MERGE = 'PUT ' + PULL + '/merge'
 
@@ -143,6 +144,38 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(api.sent, [])
         self.assertIn('check: noch nicht gestartet', text)
+
+    def test_red_check_on_the_second_page_blocks(self):
+        api = FakeApi(answers('clean'))
+        first = fixture_json('merge-check-runs-4082.json')
+        first['total_count'] = len(first['check_runs']) + 1
+        api.answers[CHECKS] = first
+        api.answers[CHECKS_PAGE_2] = {'total_count': first['total_count'],
+                                      'check_runs': [check('zusatz', 'failure', ident=99)]}
+        code, text = Runner(api).run('--merge')
+        self.assertEqual(code, 1)
+        self.assertEqual(api.sent, [])
+        self.assertIn('zusatz: failure', text)
+
+    def test_incomplete_list_of_checks_blocks(self):
+        api = FakeApi(answers('clean'))
+        first = fixture_json('merge-check-runs-4082.json')
+        first['total_count'] = 130
+        api.answers[CHECKS] = first
+        api.answers[CHECKS_PAGE_2] = {'total_count': 130, 'check_runs': []}
+        code, text = Runner(api).run('--merge')
+        self.assertEqual(code, 1)
+        self.assertEqual(api.sent, [])
+        self.assertIn('17 von 130', text)
+
+    def test_unread_hints_do_not_turn_a_merge_into_a_failure(self):
+        api = FakeApi(answers('clean'))
+        api.answers[MERGE] = {'merged': True, 'sha': 'abc1234567', 'message': 'Pull Request successfully merged'}
+        api.answers[PULL + '/files?per_page=100'] = mwg.github.ApiError('HTTP 502')
+        code, text = Runner(api).run('--merge')
+        self.assertEqual(code, 0)
+        self.assertIn('Gemergt (Squash)', text)
+        self.assertIn('Hinweise nicht ermittelt: HTTP 502', text)
 
     def test_failed_commit_status_blocks(self):
         api = FakeApi(answers('clean'))
