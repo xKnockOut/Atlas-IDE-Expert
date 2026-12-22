@@ -73,8 +73,6 @@ type
     procedure Disconnect;
     function GetDisplayName: string;
     function GetName: string;
-    // Die Signatur gibt die Open Tools API vor (IOTACustomDifferenceViewer).
-    // lsp-ignore: metric-parameter-count
     procedure ShowDifference(const Left, Right: IStream; const LeftDisplayName, RightDisplayName, LeftFileName,
       RightFileName: string; LeftFlag, RightFlag: TOTADiffFlag);
   end;
@@ -126,6 +124,8 @@ begin
   Result := FInfo.Name;
 end;
 
+// Die Signatur gibt die Open Tools API vor (IOTACustomDifferenceViewer).
+// lsp-ignore: metric-parameter-count
 procedure TDiffViewer.ShowDifference(const Left, Right: IStream; const LeftDisplayName, RightDisplayName, LeftFileName,
   RightFileName: string; LeftFlag, RightFlag: TOTADiffFlag);
 begin
