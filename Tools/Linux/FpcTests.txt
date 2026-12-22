@@ -337,6 +337,7 @@ Atlas.Plugin.Commands.ShortcutTable.Tests
 Atlas.Plugin.Commands.ShortcutTips.Tests
 # Atlas.Plugin.Diagnostics
 Atlas.Plugin.Diagnostics.BugReport.Tests
+Atlas.Plugin.Diagnostics.CodeOwner.Tests
 Atlas.Plugin.Diagnostics.Edition.Tests
 Atlas.Plugin.Diagnostics.ExitWatch.Tests
 Atlas.Plugin.Diagnostics.Guard.Tests
@@ -344,6 +345,8 @@ Atlas.Plugin.Diagnostics.Hangs.Tests
 Atlas.Plugin.Diagnostics.LogRedaction.Tests
 Atlas.Plugin.Diagnostics.ModuleLoad.Tests
 Atlas.Plugin.Diagnostics.ModuleLoadReport.Tests
+Atlas.Plugin.Diagnostics.ModuleLoadView.Tests
+Atlas.Plugin.Diagnostics.ModuleTime.Tests
 Atlas.Plugin.Diagnostics.PackageLoads.Tests
 Atlas.Plugin.Diagnostics.PluginReport.Tests
 Atlas.Plugin.Diagnostics.PluginTimings.Tests
@@ -805,6 +808,7 @@ Atlas.Text.HangReport.Known.Tests
 Atlas.Text.HangReport.Analysis.Tests
 Atlas.Text.HangReport.Render.Tests
 Atlas.Text.HangReport.Package.Tests
+Atlas.Text.HangReport.MainThread.Tests
 Atlas.Text.Stability.Book.Tests
 Atlas.Text.Stability.Summary.Tests
 Atlas.Text.Stability.Render.Tests

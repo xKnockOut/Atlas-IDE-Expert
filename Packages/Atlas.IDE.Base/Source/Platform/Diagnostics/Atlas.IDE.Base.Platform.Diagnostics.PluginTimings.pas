@@ -18,6 +18,11 @@
 ///   Größe ändern von Fenstern: Ein Hook (WH_CALLWNDPROC) des Hauptthreads
 ///   sieht WM_ENTERMENULOOP/WM_EXITMENULOOP und WM_ENTERSIZEMOVE/
 ///   WM_EXITSIZEMOVE. Er ist nur installiert, solange gemessen wird.
+/// - Hauptthread-Zeit je Modul (#3925): Apply schaltet TAtlasModuleTime nach
+///   diagnostics.mainThreadByModule, unabhängig vom Diagnosemodus; modale
+///   Dialoge gelten auch dort als fremde Zeit, Menüs und Verschieben nur, solange
+///   der Hook läuft. RefreshModules füllt den Reiter, Report und das
+///   Diagnosepaket enthalten die Tabelle.
 /// - HookCode nennt dem Einfrier-Wächter den Code des Hooks: Er reicht nur
 ///   durch, seine Adressen in Stapelresten zählen nicht als Atlas (#3504).</remarks>
 unit Atlas.IDE.Base.Platform.Diagnostics.PluginTimings;
@@ -53,9 +58,11 @@ type
     class procedure Wire(AFrame: TAtlasDiagnosticsFrame); static;
     /// <summary>Frame mit dem aktuellen Stand füllen, ohne AForce nur bei neuem Stand.</summary>
     procedure Refresh(AFrame: TAtlasDiagnosticsFrame; AForce: Boolean);
+    /// <summary>Reiter „Hauptthread je Modul“ füllen; ohne AForce nur, wenn er zu sehen ist.</summary>
+    procedure RefreshModules(AFrame: TAtlasDiagnosticsFrame; AForce: Boolean);
     /// <summary>Zählt jede Änderung der Messung; 0, solange sie aus ist.</summary>
     class function Version: Integer; static;
-    /// <summary>Abschnitt „Plugin-Zeiten“; '' bei ausgeschalteter Messung.</summary>
+    /// <summary>Abschnitte „Plugin-Zeiten“ und „Hauptthread je Modul“; '' bei ausgeschalteten Messungen.</summary>
     class function Report: string; static;
     /// <summary>Code des Hooks der Nachrichtenschleifen (LoopProc, bis zur folgenden Routine Fill).</summary>
     class function HookCode: TAtlasCodeRange; static;
@@ -69,6 +76,9 @@ uses
   Atlas.Plugin.Diagnostics.TimeLimit,
   Atlas.Plugin.Diagnostics.PluginTimings,
   Atlas.Plugin.Diagnostics.PluginReport,
+  Atlas.Plugin.Diagnostics.ModuleTime,
+  Atlas.Plugin.Diagnostics.ModuleLoadReport,
+  Atlas.IDE.Base.Platform.Diagnostics.PluginParts,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access;
 
@@ -91,10 +101,12 @@ begin
       if mChange > 0 then
       begin
         TAtlasPluginTimings.Shared.ModalBegin;
+        TAtlasModuleTime.ModalBegin;
       end
       else if mChange < 0 then
       begin
         TAtlasPluginTimings.Shared.ModalEnd;
+        TAtlasModuleTime.ModalEnd;
       end;
     end;
   except
@@ -126,12 +138,14 @@ end;
 destructor TAtlasIdePluginTimings.Destroy;
 begin
   HookLoops(False);
+  TAtlasModuleTime.Enabled := False;
   FEvents.Free;
   inherited;
 end;
 
 procedure TAtlasIdePluginTimings.ModalBegin(Sender: TObject);
 begin
+  TAtlasModuleTime.ModalBegin;
   if TAtlasPluginTimings.Enabled then
   begin
     TAtlasPluginTimings.Shared.ModalBegin;
@@ -140,6 +154,7 @@ end;
 
 procedure TAtlasIdePluginTimings.ModalEnd(Sender: TObject);
 begin
+  TAtlasModuleTime.ModalEnd;
   if TAtlasPluginTimings.Enabled then
   begin
     TAtlasPluginTimings.Shared.ModalEnd;
@@ -175,10 +190,12 @@ begin
   TAtlasPluginTimings.Shared.ThresholdMs := mSettings.DiagnosticSlowMs;
   TAtlasPluginTimings.Enabled := mWanted;
   HookLoops(mWanted);
+  TAtlasModuleTime.Enabled := mSettings.DiagnosticsMainThreadByModule;
   if AFrame <> nil then
   begin
     AFrame.SetPluginTimings(mWanted);
     Refresh(AFrame, True);
+    RefreshModules(AFrame, True);
   end;
 end;
 
@@ -230,6 +247,15 @@ begin
   Fill(AFrame);
 end;
 
+procedure TAtlasIdePluginTimings.RefreshModules(AFrame: TAtlasDiagnosticsFrame; AForce: Boolean);
+begin
+  // Jeder Eintrag ändert den Stand: Gefüllt wird im Takt, aber nur für den sichtbaren Reiter.
+  if (AFrame <> nil) and (AForce or (AFrame.ActivePage = TAtlasDiagnosticPage.Modules)) then
+  begin
+    AFrame.SetModuleLoads(TAtlasModuleTime.Snapshot, TAtlasModuleTime.Enabled);
+  end;
+end;
+
 class function TAtlasIdePluginTimings.Version: Integer;
 begin
   Result := 0;
@@ -256,6 +282,10 @@ begin
   if TAtlasPluginTimings.Enabled then
   begin
     Result := TAtlasPluginReport.Build(TAtlasPluginTimings.Shared.Snapshot);
+  end;
+  if TAtlasModuleTime.Enabled then
+  begin
+    Result := Result + TAtlasModuleLoadReport.Text(TAtlasModuleTime.Snapshot);
   end;
 end;
 

@@ -38,7 +38,10 @@ type
   end;
 
   TAtlasModuleLoadRow = record
+    /// <summary>Name des Moduls; '' in einer Sammelzeile (Others).</summary>
     Module: string;
+    /// <summary>Sammelzeile (TAtlasModuleLoadView.Top): so viele Module fasst sie zusammen; sonst 0.</summary>
+    Others: Integer;
     /// <summary>Letzte cWindowSeconds Sekunden.</summary>
     Window: TAtlasLoadStat;
     /// <summary>Seit Start (oder seit dem letzten Anmelden des Moduls).</summary>
@@ -68,17 +71,24 @@ type
     /// <summary>Name eines Eintrags, dessen Methode keinen Namen hat.</summary>
     cUnnamedEntry = '?';
   private type
+    /// <summary>Zählung eines Eintrags; als Objekt, damit ein Eintrag die Tabelle nur einmal durchsucht.</summary>
+    TEntry = class
+      Load: TAtlasEntryLoad;
+    end;
+
     TModule = class
     private
       FSecond: array[0..cWindowSeconds - 1] of Int64;
       FWindow: array[0..cWindowSeconds - 1] of TAtlasLoadStat;
       FTotal: TAtlasLoadStat;
       FMaxUs: Int64;
-      FEntries: TDictionary<string, TAtlasEntryLoad>;
+      FEntries: TObjectDictionary<string, TEntry>;
     public
       /// <summary>Leere Zählung des Moduls.</summary>
       constructor Create;
       destructor Destroy; override;
+      /// <summary>Alle Einträge, größte Summe zuerst.</summary>
+      function Entries: TArray<TAtlasEntryLoad>;
       /// <summary>Eintrag AEntry mit Ende AStopUs und Dauer ADurationUs zählen; ASlow: über der Schwelle.</summary>
       procedure Add(const AEntry: string; AStopUs, ADurationUs: Int64; ASlow: Boolean);
       /// <summary>Zeile des Moduls AName zum Zeitpunkt ANowUs.</summary>
@@ -100,6 +110,8 @@ type
     procedure CloseModule(const AModule: string);
     /// <summary>AModule meldet sich (wieder) an: Einträge wieder annehmen, leer beginnend.</summary>
     procedure OpenModule(const AModule: string);
+    /// <summary>Alle Zählungen verwerfen; abgemeldete Module bleiben es.</summary>
+    procedure Clear;
     /// <summary>Stand zur Zeit ANowUs.</summary>
     function Snapshot(ANowUs: Int64): TAtlasModuleLoadSnapshot;
     /// <summary>Aus (diagnostics.mainThreadByModule): Add übergeht alles.</summary>
@@ -160,7 +172,7 @@ var
   mIndex: Integer;
 begin
   inherited Create;
-  FEntries := TDictionary<string, TAtlasEntryLoad>.Create;
+  FEntries := TObjectDictionary<string, TEntry>.Create([doOwnsValues]);
   for mIndex := Low(FSecond) to High(FSecond) do
   begin
     FSecond[mIndex] := -1;
@@ -177,7 +189,7 @@ procedure TAtlasModuleLoad.TModule.Add(const AEntry: string; AStopUs, ADurationU
 var
   mSecond: Int64;
   mSlot: Integer;
-  mEntry: TAtlasEntryLoad;
+  mEntry: TEntry;
 begin
   mSecond := AStopUs div cUsPerSecond;
   mSlot := Integer(mSecond mod cWindowSeconds);
@@ -194,16 +206,32 @@ begin
   end;
   if not FEntries.TryGetValue(AEntry, mEntry) then
   begin
-    mEntry := Default(TAtlasEntryLoad);
-    mEntry.Name := AEntry;
+    mEntry := TEntry.Create;
+    mEntry.Load.Name := AEntry;
+    FEntries.Add(AEntry, mEntry);
   end;
-  Inc(mEntry.Calls);
-  Inc(mEntry.TotalUs, ADurationUs);
-  if ADurationUs > mEntry.MaxUs then
+  Inc(mEntry.Load.Calls);
+  Inc(mEntry.Load.TotalUs, ADurationUs);
+  if ADurationUs > mEntry.Load.MaxUs then
   begin
-    mEntry.MaxUs := ADurationUs;
+    mEntry.Load.MaxUs := ADurationUs;
   end;
-  FEntries.AddOrSetValue(AEntry, mEntry);
+end;
+
+function TAtlasModuleLoad.TModule.Entries: TArray<TAtlasEntryLoad>;
+var
+  mEntry: TEntry;
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, FEntries.Count);
+  mIndex := 0;
+  for mEntry in FEntries.Values do
+  begin
+    Result[mIndex] := mEntry.Load;
+    Inc(mIndex);
+  end;
+  TArray.Sort<TAtlasEntryLoad>(Result, TComparer<TAtlasEntryLoad>.Construct(CompareEntries));
 end;
 
 function TAtlasModuleLoad.TModule.Row(const AName: string; ANowUs: Int64): TAtlasModuleLoadRow;
@@ -226,8 +254,7 @@ begin
       Inc(Result.Window.Slow, FWindow[mIndex].Slow);
     end;
   end;
-  Result.Entries := FEntries.Values.ToArray;
-  TArray.Sort<TAtlasEntryLoad>(Result.Entries, TComparer<TAtlasEntryLoad>.Construct(CompareEntries));
+  Result.Entries := Entries;
   for mEntry in Result.Entries do
   begin
     if MoreFrequent(mEntry, Result.Frequent) then
@@ -293,6 +320,11 @@ end;
 procedure TAtlasModuleLoad.OpenModule(const AModule: string);
 begin
   FClosed.Remove(AModule);
+end;
+
+procedure TAtlasModuleLoad.Clear;
+begin
+  FModules.Clear;
 end;
 
 function TAtlasModuleLoad.Snapshot(ANowUs: Int64): TAtlasModuleLoadSnapshot;

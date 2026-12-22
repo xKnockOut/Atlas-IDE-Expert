@@ -1,0 +1,453 @@
+﻿/// <summary>Messpunkte der Hauptthread-Zeit je Modul: Beginn und Ende jedes Eintrags in den Hauptthread.</summary>
+/// <remarks>
+/// Hauptthread-Zeit je Modul (#3925), Messpunkte ohne VCL und Open Tools API:
+/// - Ein Eintrag ist ein Aufruf über TAtlasGuard.Run (Timer, Notifier, Befehle
+///   und Ereignisse laufen darüber) oder ein eingereihter Aufruf von
+///   TAtlasMainThread. Start und Stop klammern ihn; das Modul ist das Package,
+///   in dem der Code der anonymen Methode liegt, der Name die Methode, die sie
+///   anlegte (TAtlasCodeOwner). Beides merkt sich die Uhr je Codeadresse.
+/// - Gezählt wird die eigene Zeit: Ein Eintrag eines anderen Moduls im laufenden
+///   zählt nur für das andere. Ein Aufruf desselben Moduls im laufenden Eintrag
+///   ist kein neuer Eintrag und zählt zum äußeren.
+/// - Arbeit der IDE (TAtlasGuard.RunIde) und modale Dialoge zählen für niemanden.
+///   Offene Kontextmenüs sind nur ausgenommen, solange der Diagnosemodus läuft:
+///   Den Hook dafür setzt nur er.
+/// - Modulregel 3: CloseModule verwirft das Modul, auch wenn gerade einer seiner
+///   Einträge läuft; OpenModule nimmt es wieder auf.
+/// Nur aus dem Hauptthread; aus anderen Threads und ausgeschaltet
+/// (diagnostics.mainThreadByModule) tun die Messpunkte nichts.
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.ModuleTime;
+
+interface
+
+uses
+  System.SysUtils,
+  System.Generics.Collections,
+  Atlas.Plugin.Diagnostics.ModuleLoad;
+
+type
+  /// <summary>Wem ein Eintrag gehört: Package (HInstance und Name) und Methode.</summary>
+  TAtlasModuleSpot = record
+    Handle: NativeUInt;
+    Module: string;
+    Entry: string;
+  end;
+
+  /// <summary>Ein laufender Eintrag, von Start bis Stop beim Aufrufer.</summary>
+  TAtlasModuleTick = record
+    /// <summary>Zählt Stop ihn? False bei ausgeschalteter Messung und im laufenden Eintrag desselben Moduls.
+    /// </summary>
+    Measured: Boolean;
+    Spot: TAtlasModuleSpot;
+    StartUs: Int64;
+    /// <summary>Modul und verschachtelte Zeit des umgebenden Eintrags.</summary>
+    OuterModule: string;
+    OuterNestedUs: Int64;
+  end;
+
+  TAtlasModuleClock = class
+  private
+    FClock: TFunc<Int64>;
+    FNameOf: TFunc<NativeUInt, string>;
+    FLoad: TAtlasModuleLoad;
+    /// <summary>Besitzer je Codeadresse.</summary>
+    FSpots: TDictionary<NativeUInt, TAtlasModuleSpot>;
+    /// <summary>Offene modale Dialoge.</summary>
+    FModals: TList<TAtlasModuleTick>;
+    /// <summary>Modul des innersten Eintrags; '' ohne, bei Arbeit der IDE und im modalen Dialog.</summary>
+    FRunning: string;
+    /// <summary>Zeit, die im innersten Eintrag schon für andere zählte.</summary>
+    FNestedUs: Int64;
+    /// <summary>Besitzer von AReference mit dem Code an AAddress; beim ersten Mal ermittelt.</summary>
+    function SpotOf(AAddress: NativeUInt; const AReference): TAtlasModuleSpot;
+    /// <summary>Codeadressen von AHandle vergessen.</summary>
+    procedure DropSpots(AHandle: NativeUInt);
+    function GetEnabled: Boolean;
+    /// <summary>Bei einem Wechsel verwirft er alle Werte und offenen Klammern.</summary>
+    procedure SetEnabled(AValue: Boolean);
+  public
+    /// <summary>AClock: Mikrosekunden einer stetigen Uhr; ANameOf: Name des Packages zum HInstance.</summary>
+    constructor Create(const AClock: TFunc<Int64>; const ANameOf: TFunc<NativeUInt, string>); overload;
+    /// <summary>Stoppuhr und Dateiname des Packages.</summary>
+    constructor Create; overload;
+    destructor Destroy; override;
+    /// <summary>Der Aufruf der Methodenreferenz AReference beginnt.</summary>
+    procedure Start(const AReference; out ATick: TAtlasModuleTick);
+    /// <summary>Wie Start mit bekanntem Besitzer; Module '' ist Zeit, die für niemanden zählt.</summary>
+    procedure StartSpot(const ASpot: TAtlasModuleSpot; out ATick: TAtlasModuleTick);
+    /// <summary>Der Eintrag, der mit ATick begann, ist zu Ende (auch nach einem Fehler).</summary>
+    procedure Stop(const ATick: TAtlasModuleTick);
+    /// <summary>Ein modaler Dialog oder eine eigene Nachrichtenschleife beginnt.</summary>
+    procedure ModalBegin;
+    /// <summary>Der zuletzt begonnene Dialog ist zu Ende; ohne Beginn ohne Wirkung.</summary>
+    procedure ModalEnd;
+    /// <summary>Modul AHandle meldet sich ab: alles dazu verwerfen, nichts mehr annehmen. 0 wird übergangen.
+    /// </summary>
+    procedure CloseModule(AHandle: NativeUInt);
+    /// <summary>Modul AHandle meldet sich (wieder) an.</summary>
+    procedure OpenModule(AHandle: NativeUInt);
+    /// <summary>Package AHandle wird entladen, sein Name steht noch fest: alles dazu verwerfen (seine Codeadressen
+    /// kann danach ein anderes bekommen); neu geladen beginnt es offen.</summary>
+    procedure ModuleUnloaded(AHandle: NativeUInt);
+    /// <summary>Stand je Modul zur Zeit der Uhr.</summary>
+    function Snapshot: TAtlasModuleLoadSnapshot;
+    /// <summary>Messung an; nach dem Anlegen an.</summary>
+    property Enabled: Boolean read GetEnabled write SetEnabled;
+  end;
+
+  /// <summary>Schalter und Messpunkte für den übrigen Code.</summary>
+  TAtlasModuleTime = class
+  private class var
+    FShared: TAtlasModuleClock;
+    class function GetEnabled: Boolean; static;
+    /// <summary>Messung an- bzw. ausschalten; beim Einschalten beginnt sie neu.</summary>
+    class procedure SetEnabled(AValue: Boolean); static;
+    /// <summary>Wird gemessen und läuft der Aufrufer im Hauptthread?</summary>
+    class function Active: Boolean; static;
+  public
+    /// <summary>Gemeinsame Uhr mit dem Laden des Packages anlegen, ausgeschaltet.</summary>
+    class constructor Create;
+    /// <summary>Uhr freigeben; danach tun die Messpunkte nichts.</summary>
+    class destructor Destroy;
+    /// <summary>Messpunkt vor dem Aufruf der Methodenreferenz AReference.</summary>
+    class procedure Start(const AReference; out ATick: TAtlasModuleTick); static;
+    /// <summary>Messpunkt vor Arbeit der IDE in einem Eintrag (TAtlasGuard.RunIde).</summary>
+    class procedure StartIde(out ATick: TAtlasModuleTick); static;
+    /// <summary>Gegenstück zu Start und StartIde, im finally.</summary>
+    class procedure Stop(const ATick: TAtlasModuleTick); static;
+    /// <summary>Ein modaler Dialog oder eine eigene Nachrichtenschleife beginnt.</summary>
+    class procedure ModalBegin; static;
+    /// <summary>Gegenstück zu ModalBegin.</summary>
+    class procedure ModalEnd; static;
+    /// <summary>Modul AHandle meldet sich ab (Modulregel 3), auch bei ausgeschalteter Messung.</summary>
+    class procedure CloseModule(AHandle: NativeUInt); static;
+    /// <summary>Modul AHandle meldet sich (wieder) an.</summary>
+    class procedure OpenModule(AHandle: NativeUInt); static;
+    /// <summary>Package AHandle wird entladen.</summary>
+    class procedure ModuleUnloaded(AHandle: NativeUInt); static;
+    /// <summary>Stand je Modul; leer bei ausgeschalteter Messung.</summary>
+    class function Snapshot: TAtlasModuleLoadSnapshot; static;
+    /// <summary>Messung an (diagnostics.mainThreadByModule); vor den Einstellungen aus.</summary>
+    class property Enabled: Boolean read GetEnabled write SetEnabled;
+  end;
+
+implementation
+
+uses
+  System.Classes,
+  System.Diagnostics,
+  Atlas.Plugin.Diagnostics.CodeOwner;
+
+const
+  cUsPerSecond = 1000000;
+  /// <summary>Anfangsgrößen: So wachsen die Tabellen im üblichen Betrieb nicht.</summary>
+  cSpotCapacity = 512;
+  cModalCapacity = 8;
+
+/// <summary>Mikrosekunden der Stoppuhr.</summary>
+function StopwatchUs: Int64;
+begin
+  Result := Round(TStopwatch.GetTimeStamp * (cUsPerSecond / TStopwatch.Frequency));
+end;
+
+/// <summary>Beim Entladen jedes Packages (AddModuleUnloadProc), solange sein Name noch feststeht.</summary>
+procedure AtlasModuleTimeUnload(AInstance: NativeInt);
+begin
+  TAtlasModuleTime.ModuleUnloaded(NativeUInt(AInstance));
+end;
+
+/// <summary>Name des geladenen Packages mit dem HInstance AHandle; ohne Dateinamen der Handle, damit seine Zeit
+/// nicht als Arbeit der IDE verschwindet.</summary>
+function LoadedName(AHandle: NativeUInt): string;
+const
+  cUnknown = '$%x';
+begin
+  Result := TAtlasCodeOwner.PackageName(GetModuleName(HMODULE(AHandle)));
+  if Result = '' then
+  begin
+    Result := Format(cUnknown, [AHandle]);
+  end;
+end;
+
+{ TAtlasModuleClock }
+
+constructor TAtlasModuleClock.Create(const AClock: TFunc<Int64>; const ANameOf: TFunc<NativeUInt, string>);
+begin
+  inherited Create;
+  FClock := AClock;
+  FNameOf := ANameOf;
+  FLoad := TAtlasModuleLoad.Create(TAtlasModuleLoad.cDefaultSlowUs);
+  FSpots := TDictionary<NativeUInt, TAtlasModuleSpot>.Create(cSpotCapacity);
+  FModals := TList<TAtlasModuleTick>.Create;
+  FModals.Capacity := cModalCapacity;
+end;
+
+constructor TAtlasModuleClock.Create;
+begin
+  Create(
+    function: Int64
+    begin
+      Result := StopwatchUs;
+    end,
+    function(AHandle: NativeUInt): string
+    begin
+      Result := LoadedName(AHandle);
+    end);
+end;
+
+destructor TAtlasModuleClock.Destroy;
+begin
+  FModals.Free;
+  FSpots.Free;
+  FLoad.Free;
+  inherited Destroy;
+end;
+
+function TAtlasModuleClock.SpotOf(AAddress: NativeUInt; const AReference): TAtlasModuleSpot;
+begin
+  if FSpots.TryGetValue(AAddress, Result) then
+  begin
+    Exit;
+  end;
+  Result := Default(TAtlasModuleSpot);
+  Result.Handle := TAtlasCodeOwner.ModuleOf(AReference);
+  Result.Module := FNameOf(Result.Handle);
+  Result.Entry := TAtlasCodeOwner.EntryName(AReference);
+  FSpots.Add(AAddress, Result);
+end;
+
+procedure TAtlasModuleClock.DropSpots(AHandle: NativeUInt);
+var
+  mPair: TPair<NativeUInt, TAtlasModuleSpot>;
+begin
+  for mPair in FSpots.ToArray do
+  begin
+    if mPair.Value.Handle = AHandle then
+    begin
+      FSpots.Remove(mPair.Key);
+    end;
+  end;
+end;
+
+procedure TAtlasModuleClock.Start(const AReference; out ATick: TAtlasModuleTick);
+var
+  mAddress: NativeUInt;
+begin
+  ATick.Measured := False;
+  mAddress := TAtlasCodeOwner.CodeOf(AReference);
+  if mAddress <> 0 then
+  begin
+    StartSpot(SpotOf(mAddress, AReference), ATick);
+  end;
+end;
+
+procedure TAtlasModuleClock.StartSpot(const ASpot: TAtlasModuleSpot; out ATick: TAtlasModuleTick);
+begin
+  // Im Eintrag desselben Moduls beginnt kein neuer; seine Zeit gehört schon dazu.
+  ATick.Measured := (ASpot.Module = '') or (ASpot.Module <> FRunning);
+  if not ATick.Measured then
+  begin
+    Exit;
+  end;
+  ATick.Spot := ASpot;
+  ATick.OuterModule := FRunning;
+  ATick.OuterNestedUs := FNestedUs;
+  FRunning := ASpot.Module;
+  FNestedUs := 0;
+  ATick.StartUs := FClock();
+end;
+
+procedure TAtlasModuleClock.Stop(const ATick: TAtlasModuleTick);
+var
+  mStop, mSpent: Int64;
+begin
+  if not ATick.Measured then
+  begin
+    Exit;
+  end;
+  mStop := FClock();
+  mSpent := mStop - ATick.StartUs;
+  // Ohne Modul (Arbeit der IDE) und für ein Modul, das sich in seinem Eintrag abgemeldet hat, zählt FLoad nichts.
+  FLoad.Add(ATick.Spot.Module, ATick.Spot.Entry, mStop, mSpent - FNestedUs);
+  FRunning := ATick.OuterModule;
+  FNestedUs := ATick.OuterNestedUs + mSpent;
+end;
+
+procedure TAtlasModuleClock.ModalBegin;
+var
+  mTick: TAtlasModuleTick;
+begin
+  StartSpot(Default(TAtlasModuleSpot), mTick);
+  FModals.Add(mTick);
+end;
+
+procedure TAtlasModuleClock.ModalEnd;
+var
+  mTick: TAtlasModuleTick;
+begin
+  if FModals.Count = 0 then
+  begin
+    Exit;
+  end;
+  mTick := FModals.Last;
+  FModals.Delete(FModals.Count - 1);
+  Stop(mTick);
+end;
+
+procedure TAtlasModuleClock.CloseModule(AHandle: NativeUInt);
+begin
+  if AHandle <> 0 then
+  begin
+    FLoad.CloseModule(FNameOf(AHandle));
+    DropSpots(AHandle);
+  end;
+end;
+
+procedure TAtlasModuleClock.OpenModule(AHandle: NativeUInt);
+begin
+  if AHandle <> 0 then
+  begin
+    FLoad.OpenModule(FNameOf(AHandle));
+  end;
+end;
+
+procedure TAtlasModuleClock.ModuleUnloaded(AHandle: NativeUInt);
+begin
+  CloseModule(AHandle);
+  OpenModule(AHandle);
+end;
+
+function TAtlasModuleClock.GetEnabled: Boolean;
+begin
+  Result := FLoad.Enabled;
+end;
+
+procedure TAtlasModuleClock.SetEnabled(AValue: Boolean);
+begin
+  if AValue = FLoad.Enabled then
+  begin
+    Exit;
+  end;
+  FLoad.Enabled := AValue;
+  FLoad.Clear;
+  FModals.Clear;
+  FRunning := '';
+  FNestedUs := 0;
+end;
+
+function TAtlasModuleClock.Snapshot: TAtlasModuleLoadSnapshot;
+begin
+  Result := FLoad.Snapshot(FClock());
+end;
+
+{ TAtlasModuleTime }
+
+class constructor TAtlasModuleTime.Create;
+begin
+  FShared := TAtlasModuleClock.Create;
+  FShared.Enabled := False;
+  AddModuleUnloadProc(AtlasModuleTimeUnload);
+end;
+
+class destructor TAtlasModuleTime.Destroy;
+begin
+  RemoveModuleUnloadProc(AtlasModuleTimeUnload);
+  FreeAndNil(FShared);
+end;
+
+class function TAtlasModuleTime.GetEnabled: Boolean;
+begin
+  Result := (FShared <> nil) and FShared.Enabled;
+end;
+
+class function TAtlasModuleTime.Active: Boolean;
+begin
+  Result := Enabled and (TThread.CurrentThread.ThreadID = MainThreadID);
+end;
+
+class procedure TAtlasModuleTime.SetEnabled(AValue: Boolean);
+begin
+  if FShared <> nil then
+  begin
+    FShared.Enabled := AValue;
+  end;
+end;
+
+class procedure TAtlasModuleTime.Start(const AReference; out ATick: TAtlasModuleTick);
+begin
+  ATick.Measured := False;
+  if Active then
+  begin
+    FShared.Start(AReference, ATick);
+  end;
+end;
+
+class procedure TAtlasModuleTime.StartIde(out ATick: TAtlasModuleTick);
+begin
+  ATick.Measured := False;
+  if Active then
+  begin
+    FShared.StartSpot(Default(TAtlasModuleSpot), ATick);
+  end;
+end;
+
+class procedure TAtlasModuleTime.Stop(const ATick: TAtlasModuleTick);
+begin
+  // Mitten im Eintrag ausgeschaltet: Der Stand ist schon verworfen.
+  if ATick.Measured and Enabled then
+  begin
+    FShared.Stop(ATick);
+  end;
+end;
+
+class procedure TAtlasModuleTime.ModalBegin;
+begin
+  if Active then
+  begin
+    FShared.ModalBegin;
+  end;
+end;
+
+class procedure TAtlasModuleTime.ModalEnd;
+begin
+  if Active then
+  begin
+    FShared.ModalEnd;
+  end;
+end;
+
+class procedure TAtlasModuleTime.CloseModule(AHandle: NativeUInt);
+begin
+  if FShared <> nil then
+  begin
+    FShared.CloseModule(AHandle);
+  end;
+end;
+
+class procedure TAtlasModuleTime.OpenModule(AHandle: NativeUInt);
+begin
+  if FShared <> nil then
+  begin
+    FShared.OpenModule(AHandle);
+  end;
+end;
+
+class procedure TAtlasModuleTime.ModuleUnloaded(AHandle: NativeUInt);
+begin
+  if FShared <> nil then
+  begin
+    FShared.ModuleUnloaded(AHandle);
+  end;
+end;
+
+class function TAtlasModuleTime.Snapshot: TAtlasModuleLoadSnapshot;
+begin
+  Result := Default(TAtlasModuleLoadSnapshot);
+  if Enabled then
+  begin
+    Result := FShared.Snapshot;
+  end;
+end;
+
+end.

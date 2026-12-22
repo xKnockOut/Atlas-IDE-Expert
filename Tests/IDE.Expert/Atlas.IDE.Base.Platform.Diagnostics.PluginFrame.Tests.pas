@@ -22,6 +22,17 @@ type
     procedure PluginOffShowsNoteCompletionStays;
     [Test]
     procedure TabsSwitchPages;
+    /// <summary>Der Reiter „Hauptthread je Modul“ (#3925) hängt nicht an der Messung des Plugins.</summary>
+    [Test]
+    procedure ModulePageStaysWithoutPluginTimings;
+    [Test]
+    procedure ModulePageShowsNoteWhenOff;
+    [Test]
+    procedure ModuleHeaderSortsAndTurns;
+    [Test]
+    procedure ModuleOpensItsEntries;
+    [Test]
+    procedure ModuleSelectionFollowsName;
     [Test]
     procedure BarShowsBusyThresholdAndPause;
     [Test]
@@ -52,7 +63,10 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.PluginTimings,
+  Atlas.Plugin.Diagnostics.ModuleLoad,
+  Atlas.Plugin.Diagnostics.ModuleLoadView,
   Atlas.Plugin.Diagnostics.Strings,
+  Atlas.IDE.Base.Platform.Diagnostics.ModulePage,
   Atlas.IDE.Base.Platform.Diagnostics.PluginParts,
   Atlas.IDE.Base.Platform.Diagnostics.PluginFrame;
 
@@ -87,6 +101,39 @@ begin
   mHang.DurationMs := 900;
   mHang.WithAtlas := True;
   Result.Hangs := TArray<TAtlasHangEntry>.Create(mHang);
+end;
+
+function ModuleRow(const AModule: string; AWindowUs: Int64; ASlow: Integer): TAtlasModuleLoadRow;
+var
+  mEntry: TAtlasEntryLoad;
+begin
+  mEntry := Default(TAtlasEntryLoad);
+  mEntry.Name := 'T' + AModule + '.Run';
+  mEntry.Calls := 2;
+  mEntry.TotalUs := AWindowUs;
+  mEntry.MaxUs := AWindowUs;
+  Result := Default(TAtlasModuleLoadRow);
+  Result.Module := AModule;
+  Result.Window.TotalUs := AWindowUs;
+  Result.Window.Calls := 2;
+  Result.Window.Slow := ASlow;
+  Result.Frequent := mEntry;
+  Result.Entries := TArray<TAtlasEntryLoad>.Create(mEntry);
+end;
+
+/// <summary>Zwei Module: Editor mit mehr Zeit, Search mit mehr Spitzen.</summary>
+function ModuleSnapshot: TAtlasModuleLoadSnapshot;
+begin
+  Result := Default(TAtlasModuleLoadSnapshot);
+  Result.WindowSeconds := 60;
+  Result.SlowUs := 50000;
+  Result.Rows := TArray<TAtlasModuleLoadRow>.Create(ModuleRow('Editor', 900000, 1), ModuleRow('Search', 200000, 3));
+end;
+
+function NewModulePage: TAtlasModulePage;
+begin
+  Result := TAtlasModulePage.Create(nil);
+  Result.SetSnapshot(ModuleSnapshot, True);
 end;
 
 function NewFrame(AForm: TForm): TAtlasDiagnosticsFrame;
@@ -151,6 +198,98 @@ begin
     Assert.IsFalse(mFrame.Server.Visible);
   finally
     mFrame.Free;
+  end;
+end;
+
+procedure TAtlasDiagnosticsFrameTests.ModulePageStaysWithoutPluginTimings;
+var
+  mFrame: TAtlasDiagnosticsFrame;
+begin
+  mFrame := TAtlasDiagnosticsFrame.Create(nil);
+  try
+    mFrame.SelectPage(TAtlasDiagnosticPage.Modules);
+    Assert.IsTrue(mFrame.Modules.Visible);
+    Assert.IsTrue(mFrame.Bar.Visible);
+    mFrame.SetPluginTimings(False);
+    mFrame.SetModuleLoads(ModuleSnapshot, True);
+    Assert.IsTrue(mFrame.Modules.Visible, 'eigene Messung');
+    Assert.IsTrue(mFrame.Modules.Body.Visible);
+    Assert.IsFalse(mFrame.OffNote.Visible);
+    Assert.IsFalse(mFrame.Bar.Visible);
+    Assert.AreEqual(2, Integer(Length(mFrame.Modules.Modules.Rows)));
+  finally
+    mFrame.Free;
+  end;
+end;
+
+procedure TAtlasDiagnosticsFrameTests.ModulePageShowsNoteWhenOff;
+var
+  mPage: TAtlasModulePage;
+begin
+  mPage := NewModulePage;
+  try
+    Assert.IsFalse(mPage.OffNote.Visible);
+    mPage.SetSnapshot(Default(TAtlasModuleLoadSnapshot), False);
+    Assert.IsTrue(mPage.OffNote.Visible);
+    Assert.IsFalse(mPage.Body.Visible);
+  finally
+    mPage.Free;
+  end;
+end;
+
+procedure TAtlasDiagnosticsFrameTests.ModuleHeaderSortsAndTurns;
+var
+  mPage: TAtlasModulePage;
+begin
+  mPage := NewModulePage;
+  try
+    Assert.AreEqual('Editor', mPage.Modules.Rows[0].Cells[0], 'zuerst nach der Zeit im Fenster');
+    mPage.Modules.OnHeader(mPage.Modules, Ord(TAtlasModuleLoadColumn.Slow));
+    Assert.AreEqual('Search', mPage.Modules.Rows[0].Cells[0], 'meiste Spitzen zuerst');
+    mPage.Modules.OnHeader(mPage.Modules, Ord(TAtlasModuleLoadColumn.Slow));
+    Assert.AreEqual('Editor', mPage.Modules.Rows[0].Cells[0], 'zweiter Klick kehrt um');
+    mPage.Modules.OnHeader(mPage.Modules, Ord(TAtlasModuleLoadColumn.Module));
+    Assert.AreEqual('Editor', mPage.Modules.Rows[0].Cells[0], 'Namen zuerst A');
+    Assert.IsTrue(mPage.Modules.Columns[0].Caption.EndsWith('▲'), mPage.Modules.Columns[0].Caption);
+  finally
+    mPage.Free;
+  end;
+end;
+
+procedure TAtlasDiagnosticsFrameTests.ModuleOpensItsEntries;
+var
+  mPage: TAtlasModulePage;
+begin
+  mPage := NewModulePage;
+  try
+    Assert.AreEqual(TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.DiagModuleHint), mPage.EntriesCaption.Caption);
+    mPage.Modules.OnOpen(mPage.Modules);
+    Assert.AreEqual(0, Integer(Length(mPage.Entries.Rows)), 'ohne Wahl');
+    mPage.Modules.SelectRow(1);
+    mPage.Modules.OnOpen(mPage.Modules);
+    Assert.AreEqual(TAtlasDiagnosticsStrings.Fmt(TAtlasDiagnosticsTextId.DiagModuleEntries, ['Search']),
+      mPage.EntriesCaption.Caption);
+    Assert.AreEqual(1, Integer(Length(mPage.Entries.Rows)));
+    Assert.AreEqual('TSearch.Run', mPage.Entries.Rows[0].Cells[0]);
+    mPage.SetSnapshot(Default(TAtlasModuleLoadSnapshot), True);
+    Assert.AreEqual(0, Integer(Length(mPage.Entries.Rows)), 'Modul nicht mehr da');
+  finally
+    mPage.Free;
+  end;
+end;
+
+procedure TAtlasDiagnosticsFrameTests.ModuleSelectionFollowsName;
+var
+  mPage: TAtlasModulePage;
+begin
+  mPage := NewModulePage;
+  try
+    mPage.Modules.SelectRow(0);
+    mPage.Modules.OnHeader(mPage.Modules, Ord(TAtlasModuleLoadColumn.Slow));
+    Assert.AreEqual(1, mPage.Modules.Selected);
+    Assert.AreEqual('Editor', mPage.SelectedModule);
+  finally
+    mPage.Free;
   end;
 end;
 

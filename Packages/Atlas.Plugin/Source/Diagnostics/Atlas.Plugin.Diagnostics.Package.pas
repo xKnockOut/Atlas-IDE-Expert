@@ -27,7 +27,8 @@ interface
 
 uses
   System.SysUtils,
-  System.Classes;
+  System.Classes,
+  Atlas.Text.HangReport.Package;
 
 type
 {$SCOPEDENUMS ON}
@@ -67,6 +68,8 @@ type
     SettingsJson: string;
     /// <summary>Letzte Diagnosedaten (#479); '' ohne.</summary>
     LastDataFile: string;
+    /// <summary>Hauptthread-Zeit je Modul als JSON (#3925, TAtlasModuleLoadReport.Json); '' ohne Messung.</summary>
+    MainThreadJson: string;
     /// <summary>Projektordner für die Kürzung auf &lt;ws&gt;.</summary>
     Roots: TArray<string>;
     /// <summary>Benutzer-, Rechner- und Domänenname.</summary>
@@ -81,6 +84,7 @@ type
     cInfoFileName = 'atlas-info.txt';
     cSettingsFileName = 'einstellungen.json';
     cLastDataFileName = 'atlas-diagnosemodus.txt';
+    cMainThreadFileName = THangPackage.cMainThreadFileName;
     cPluginFolder = 'plugin';
     cServerFolder = 'server';
     /// <summary>So viele Zeilen aus atlas.log.</summary>
@@ -359,12 +363,49 @@ begin
   ABuilder.Append(sLineBreak).Append(sLineBreak);
 end;
 
+/// <summary>Teil Logs: atlas.log (letzte Zeilen), Diagnoselogs des Servers und die Hauptthread-Zeit je Modul.
+/// </summary>
+function LogFiles(const AInput: TAtlasPackageInput): TAtlasPackageFiles;
+var
+  mFileName, mLine: string;
+  mBuilder: TStringBuilder;
+begin
+  Result := nil;
+  if FileExists(AInput.PluginLog) then
+  begin
+    mBuilder := TStringBuilder.Create;
+    try
+      for mLine in LastLines(ReadText(AInput.PluginLog), TAtlasDiagnosticPackage.cPluginLogLines) do
+      begin
+        mBuilder.Append(TAtlasDiagnosticPackage.AnonymizeLog(mLine, AInput.Roots, AInput.Identity)).Append(sLineBreak);
+      end;
+      Result := Result + [TAtlasPackageFile.Create(TAtlasDiagnosticPackage.cPluginFolder + '/' +
+        ExtractFileName(AInput.PluginLog), TAtlasPackagePart.Logs, mBuilder.ToString)];
+    finally
+      mBuilder.Free;
+    end;
+  end;
+  for mFileName in AInput.ServerLogs do
+  begin
+    if FileExists(mFileName) then
+    begin
+      Result := Result + [TAtlasPackageFile.Create(TAtlasDiagnosticPackage.cServerFolder + '/' +
+        ExtractFileName(mFileName), TAtlasPackagePart.Logs, TAtlasDiagnosticPackage.Anonymize(ReadText(mFileName),
+        AInput.Roots, AInput.Identity))];
+    end;
+  end;
+  if AInput.MainThreadJson <> '' then
+  begin
+    Result := Result + [TAtlasPackageFile.Create(TAtlasDiagnosticPackage.cMainThreadFileName, TAtlasPackagePart.Logs,
+      TAtlasDiagnosticPackage.Anonymize(AInput.MainThreadJson, AInput.Roots, AInput.Identity))];
+  end;
+end;
+
 class function TAtlasDiagnosticPackage.Build(const AInput: TAtlasPackageInput;
   AParts: TAtlasPackageParts): TAtlasPackageFiles;
 var
   mFiles: TAtlasPackageFiles;
-  mFileName, mText, mLine: string;
-  mBuilder: TStringBuilder;
+  mText: string;
 begin
   mFiles := nil;
   if TAtlasPackagePart.Versions in AParts then
@@ -380,29 +421,7 @@ begin
   end;
   if TAtlasPackagePart.Logs in AParts then
   begin
-    if FileExists(AInput.PluginLog) then
-    begin
-      mBuilder := TStringBuilder.Create;
-      try
-        for mLine in LastLines(ReadText(AInput.PluginLog), cPluginLogLines) do
-        begin
-          mBuilder.Append(AnonymizeLog(mLine, AInput.Roots, AInput.Identity)).Append(sLineBreak);
-        end;
-        mText := mBuilder.ToString;
-      finally
-        mBuilder.Free;
-      end;
-      mFiles := mFiles + [TAtlasPackageFile.Create(cPluginFolder + '/' + ExtractFileName(AInput.PluginLog),
-        TAtlasPackagePart.Logs, mText)];
-    end;
-    for mFileName in AInput.ServerLogs do
-    begin
-      if FileExists(mFileName) then
-      begin
-        mFiles := mFiles + [TAtlasPackageFile.Create(cServerFolder + '/' + ExtractFileName(mFileName),
-          TAtlasPackagePart.Logs, Anonymize(ReadText(mFileName), AInput.Roots, AInput.Identity))];
-      end;
-    end;
+    mFiles := mFiles + LogFiles(AInput);
   end;
   if (TAtlasPackagePart.LastData in AParts) and FileExists(AInput.LastDataFile) then
   begin

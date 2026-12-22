@@ -3,8 +3,8 @@
 /// <remarks>
 /// Liest das Diagnosepaket von „Problem melden“ (#766) für die Auswertung der Hänger (#3636): eine ZIP-Datei mit
 /// plugin/atlas.log (Protokoll des Plugins), atlas-diagnosemodus.txt (letzte Diagnosedaten mit dem Bericht der
-/// Plugin-Zeiten), atlas-info.txt (Version von Atlas) und stability.jsonl (Stabilitätsbuch, #4016); andere
-/// Dateien (Einstellungen, Serverlogs) bleiben unberührt. Dieselbe Eingabe darf auch eine einzelne Datei sein
+/// Plugin-Zeiten), atlas-info.txt (Version von Atlas), stability.jsonl (Stabilitätsbuch, #4016) und
+/// main-thread.json (Hauptthread-Zeit je Modul, #3925); andere Dateien (Einstellungen, Serverlogs) bleiben unberührt. Dieselbe Eingabe darf auch eine einzelne Datei sein
 /// (atlas.log, ein kopierter Bericht). Die Dateien werden an ihrem Namen erkannt, gleich in welchem Ordner. Ein
 /// Fehler liefert einen Grund in Problem, keine Ausnahme. In Atlas.Text, weil Server (MCP analyze_report) und
 /// Plugin (Knopf „Auswerten“) dieselben Dateien lesen.</remarks>
@@ -28,6 +28,9 @@ type
     /// <summary>Stabilitätsbuch (#4016): kommt in die Auswertung als Abschnitt je Version, zählt aber nicht als
     /// Protokoll.</summary>
     cStabilityFileName = 'stability.jsonl';
+    /// <summary>Hauptthread-Zeit je Modul (#3925): eigener Abschnitt der Auswertung, zählt nicht als Protokoll.
+    /// </summary>
+    cMainThreadFileName = 'main-thread.json';
     /// <summary>Größe, über der eine Datei im Paket nicht gelesen wird.</summary>
     cMaxFileSize = 32 * 1024 * 1024;
   public
@@ -94,11 +97,12 @@ end;
 function IsPackageFile(const AName: string): Boolean;
 begin
   Result := SameText(AName, THangPackage.cLogFileName) or SameText(AName, THangPackage.cReportFileName) or
-    SameText(AName, THangPackage.cInfoFileName) or SameText(AName, THangPackage.cStabilityFileName);
+    SameText(AName, THangPackage.cInfoFileName) or SameText(AName, THangPackage.cStabilityFileName) or
+    SameText(AName, THangPackage.cMainThreadFileName);
 end;
 
 /// <summary>Nimmt die Datei AName (eine der gelesenen) mit ihrem Inhalt ins Ergebnis auf. True, wenn es ein
-/// Protokoll oder ein Bericht war (atlas-info.txt und stability.jsonl zählen nicht: Sie haben keine Hänger).</summary>
+/// Protokoll oder ein Bericht war (die übrigen zählen nicht: Sie haben keine Hänger).</summary>
 function TakeFile(const AName: string; const AContent: TBytes; var AResult: THangPackageResult): Boolean;
 begin
   Result := False;
@@ -111,6 +115,10 @@ begin
   begin
     AResult.Stability := THangPackage.DecodeText(AContent);
   end
+  else if SameText(BaseName(AName), THangPackage.cMainThreadFileName) then
+  begin
+    AResult.MainThread := THangPackage.DecodeText(AContent);
+  end
   else
   begin
     AResult.Log := THangLogReader.Merge(AResult.Log, THangLogReader.Parse(THangPackage.DecodeText(AContent)));
@@ -118,7 +126,7 @@ begin
   end;
 end;
 
-/// <summary>Liest den Eintrag AEntry, wenn er eine der drei Dateien ist und sich öffnen lässt (siehe TakeFile).
+/// <summary>Liest den Eintrag AEntry, wenn er eine der gelesenen Dateien ist und sich öffnen lässt (siehe TakeFile).
 /// </summary>
 function ReadEntry(const ABytes: TBytes; const AEntry: TZipEntry; var AResult: THangPackageResult): Boolean;
 var

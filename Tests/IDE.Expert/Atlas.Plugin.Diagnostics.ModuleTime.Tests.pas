@@ -1,0 +1,531 @@
+﻿unit Atlas.Plugin.Diagnostics.ModuleTime.Tests;
+
+// Messpunkte der Hauptthread-Zeit je Modul (#3925): eigene Zeit bei
+// verschachtelten Einträgen, Arbeit der IDE und modale Dialoge für niemanden,
+// keine Zuordnung nach dem Abmelden, Ausschalten, Modul und Methode aus der
+// Methodenreferenz, die Messpunkte in TAtlasGuard und TAtlasMainThread und die
+// Kosten eines Eintrags. Die Uhr ist gefälscht, außer beim Benchmark.
+
+interface
+
+uses
+  System.SysUtils,
+  DUnitX.TestFramework,
+  Atlas.Plugin.Diagnostics.ModuleLoad,
+  Atlas.Plugin.Diagnostics.ModuleTime;
+
+type
+  [TestFixture]
+  TAtlasModuleClockTests = class
+  private
+    FNowUs: Int64;
+    FClock: TAtlasModuleClock;
+    /// <summary>Methode AEntry des Moduls mit dem Handle AHandle.</summary>
+    function Spot(AHandle: NativeUInt; const AEntry: string): TAtlasModuleSpot;
+    /// <summary>Eintrag AEntry von AHandle, in dem AInside läuft, davor und danach je AUs.</summary>
+    procedure Enter(AHandle: NativeUInt; const AEntry: string; AUs: Int64; const AInside: TProc);
+    /// <summary>Zeile zum Modul AHandle; leere Zeile ohne.</summary>
+    function Row(AHandle: NativeUInt): TAtlasModuleLoadRow;
+    /// <summary>Anzahl der Module mit Werten.</summary>
+    function RowCount: Integer;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    [Test]
+    procedure EntryCountsForItsModule;
+    [Test]
+    procedure NestedEntryOfOtherModuleIsTakenOff;
+    [Test]
+    procedure NestedEntryOfSameModuleIsNoNewEntry;
+    [Test]
+    procedure ModuleCalledBackThroughAnotherCountsOnce;
+    [Test]
+    procedure IdeWorkCountsForNobody;
+    [Test]
+    procedure EntryInsideIdeWorkCounts;
+    [Test]
+    procedure ModalDialogIsTakenOff;
+    [Test]
+    procedure EntryInsideModalDialogCounts;
+    [Test]
+    procedure ModalEndWithoutBeginDoesNothing;
+    [Test]
+    procedure ClosedModuleIsDropped;
+    [Test]
+    procedure ModuleClosedInsideItsEntryIsDropped;
+    [Test]
+    procedure ReopenedModuleCountsAgain;
+    [Test]
+    procedure UnloadedModuleIsForgottenButOpen;
+    [Test]
+    procedure ZeroHandleClosesNothing;
+    [Test]
+    procedure SwitchingOffDropsValuesAndBrackets;
+    [Test]
+    procedure ReferenceNamesModuleAndRoutine;
+    [Test]
+    [Category('Benchmark')]
+    procedure EntryCostsLessThanAMicrosecond;
+  end;
+
+  [TestFixture]
+  TAtlasModuleTimeTests = class
+  private
+    FWasEnabled: Boolean;
+    /// <summary>Aufrufe aller Module zusammen seit dem Einschalten.</summary>
+    function Calls: Integer;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    [Test]
+    procedure GuardRunIsAnEntry;
+    [Test]
+    procedure FailingEntryIsClosed;
+    [Test]
+    procedure QueueInMainThreadIsAnEntry;
+    [Test]
+    procedure QueuedEntryIsAnEntry;
+    [Test]
+    procedure OtherThreadsAreNotMeasured;
+    [Test]
+    procedure SwitchedOffMeasuresNothing;
+  end;
+
+implementation
+
+uses
+  System.Classes,
+  System.Diagnostics,
+  Atlas.Plugin.Diagnostics.CodeOwner,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.MainThread;
+
+const
+  cMs = 1000;
+  /// <summary>Zwei Module mit erfundenen Handles.</summary>
+  cEditor = 16;
+  cSearch = 32;
+
+/// <summary>Anonyme Methode, die den Zähler ACount^ erhöht.</summary>
+function Counting(ACount: PInteger): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      Inc(ACount^);
+    end;
+end;
+
+/// <summary>Wie Counting als Prozedur für den Hauptthread.</summary>
+function CountingThreadProc(ACount: PInteger): TThreadProcedure;
+begin
+  Result :=
+    procedure
+    begin
+      Inc(ACount^);
+    end;
+end;
+
+{ TAtlasModuleClockTests }
+
+procedure TAtlasModuleClockTests.Setup;
+begin
+  FNowUs := cMs;
+  FClock := TAtlasModuleClock.Create(
+    function: Int64
+    begin
+      Result := FNowUs;
+    end,
+    function(AHandle: NativeUInt): string
+    begin
+      Result := 'M' + UIntToStr(AHandle);
+    end);
+end;
+
+procedure TAtlasModuleClockTests.TearDown;
+begin
+  FreeAndNil(FClock);
+end;
+
+function TAtlasModuleClockTests.Spot(AHandle: NativeUInt; const AEntry: string): TAtlasModuleSpot;
+begin
+  Result.Handle := AHandle;
+  Result.Module := 'M' + UIntToStr(AHandle);
+  Result.Entry := AEntry;
+end;
+
+procedure TAtlasModuleClockTests.Enter(AHandle: NativeUInt; const AEntry: string; AUs: Int64; const AInside: TProc);
+var
+  mTick: TAtlasModuleTick;
+begin
+  FClock.StartSpot(Spot(AHandle, AEntry), mTick);
+  Inc(FNowUs, AUs);
+  if Assigned(AInside) then
+  begin
+    AInside();
+  end;
+  Inc(FNowUs, AUs);
+  FClock.Stop(mTick);
+end;
+
+function TAtlasModuleClockTests.Row(AHandle: NativeUInt): TAtlasModuleLoadRow;
+var
+  mRow: TAtlasModuleLoadRow;
+begin
+  Result := Default(TAtlasModuleLoadRow);
+  for mRow in FClock.Snapshot.Rows do
+  begin
+    if mRow.Module = 'M' + UIntToStr(AHandle) then
+    begin
+      Result := mRow;
+    end;
+  end;
+end;
+
+function TAtlasModuleClockTests.RowCount: Integer;
+begin
+  Result := Length(FClock.Snapshot.Rows);
+end;
+
+procedure TAtlasModuleClockTests.EntryCountsForItsModule;
+begin
+  Enter(cEditor, 'Tick', 2 * cMs, nil);
+  Enter(cEditor, 'Paint', 30 * cMs, nil);
+  Assert.AreEqual(1, RowCount);
+  Assert.AreEqual(Int64(64 * cMs), Row(cEditor).Window.TotalUs);
+  Assert.AreEqual(2, Row(cEditor).Window.Calls);
+  Assert.AreEqual(1, Row(cEditor).Window.Slow, 'ab 50 ms');
+  Assert.AreEqual('Paint', Row(cEditor).Costly.Name);
+end;
+
+procedure TAtlasModuleClockTests.NestedEntryOfOtherModuleIsTakenOff;
+begin
+  Enter(cEditor, 'Tick', 3 * cMs,
+    procedure
+    begin
+      Enter(cSearch, 'Find', 2 * cMs, nil);
+    end);
+  Assert.AreEqual(Int64(6 * cMs), Row(cEditor).Total.TotalUs, 'nur die eigene Zeit');
+  Assert.AreEqual(Int64(4 * cMs), Row(cSearch).Total.TotalUs);
+end;
+
+procedure TAtlasModuleClockTests.NestedEntryOfSameModuleIsNoNewEntry;
+begin
+  Enter(cEditor, 'Tick', 3 * cMs,
+    procedure
+    begin
+      Enter(cEditor, 'Paint', 2 * cMs, nil);
+    end);
+  Assert.AreEqual(Int64(10 * cMs), Row(cEditor).Total.TotalUs);
+  Assert.AreEqual(1, Row(cEditor).Total.Calls);
+  Assert.AreEqual('Tick', Row(cEditor).Costly.Name);
+end;
+
+procedure TAtlasModuleClockTests.ModuleCalledBackThroughAnotherCountsOnce;
+begin
+  Enter(cEditor, 'Tick', cMs,
+    procedure
+    begin
+      Enter(cSearch, 'Find', cMs,
+        procedure
+        begin
+          Enter(cEditor, 'Paint', cMs, nil);
+        end);
+    end);
+  // Zwei Einträge des Editors, ihre Zeit zusammen aber nur einmal.
+  Assert.AreEqual(2, Row(cEditor).Total.Calls);
+  Assert.AreEqual(Int64(4 * cMs), Row(cEditor).Total.TotalUs);
+  Assert.AreEqual(Int64(2 * cMs), Row(cSearch).Total.TotalUs);
+end;
+
+procedure TAtlasModuleClockTests.IdeWorkCountsForNobody;
+begin
+  Enter(cEditor, 'Tick', cMs,
+    procedure
+    var
+      mTick: TAtlasModuleTick;
+    begin
+      FClock.StartSpot(Default(TAtlasModuleSpot), mTick);
+      Inc(FNowUs, 40 * cMs);
+      FClock.Stop(mTick);
+    end);
+  Assert.AreEqual(1, RowCount);
+  Assert.AreEqual(Int64(2 * cMs), Row(cEditor).Total.TotalUs);
+end;
+
+procedure TAtlasModuleClockTests.EntryInsideIdeWorkCounts;
+begin
+  Enter(cEditor, 'Tick', cMs,
+    procedure
+    var
+      mTick: TAtlasModuleTick;
+    begin
+      FClock.StartSpot(Default(TAtlasModuleSpot), mTick);
+      Inc(FNowUs, 40 * cMs);
+      Enter(cEditor, 'Paint', 3 * cMs, nil);
+      FClock.Stop(mTick);
+    end);
+  Assert.AreEqual(2, Row(cEditor).Total.Calls);
+  Assert.AreEqual(Int64(8 * cMs), Row(cEditor).Total.TotalUs);
+end;
+
+procedure TAtlasModuleClockTests.ModalDialogIsTakenOff;
+begin
+  Enter(cEditor, 'ShowDialog', cMs,
+    procedure
+    begin
+      FClock.ModalBegin;
+      Inc(FNowUs, 9000 * cMs);
+      FClock.ModalEnd;
+    end);
+  Assert.AreEqual(Int64(2 * cMs), Row(cEditor).Total.TotalUs);
+  Assert.AreEqual(0, Row(cEditor).Total.Slow);
+end;
+
+procedure TAtlasModuleClockTests.EntryInsideModalDialogCounts;
+begin
+  Enter(cEditor, 'ShowDialog', cMs,
+    procedure
+    begin
+      FClock.ModalBegin;
+      Inc(FNowUs, 9000 * cMs);
+      Enter(cEditor, 'Tick', 2 * cMs, nil);
+      FClock.ModalEnd;
+    end);
+  Assert.AreEqual(2, Row(cEditor).Total.Calls);
+  Assert.AreEqual(Int64(6 * cMs), Row(cEditor).Total.TotalUs);
+end;
+
+procedure TAtlasModuleClockTests.ModalEndWithoutBeginDoesNothing;
+begin
+  Enter(cEditor, 'Tick', cMs,
+    procedure
+    begin
+      FClock.ModalEnd;
+    end);
+  Assert.AreEqual(Int64(2 * cMs), Row(cEditor).Total.TotalUs);
+end;
+
+procedure TAtlasModuleClockTests.ClosedModuleIsDropped;
+begin
+  Enter(cEditor, 'Tick', cMs, nil);
+  Enter(cSearch, 'Find', cMs, nil);
+  FClock.CloseModule(cEditor);
+  Enter(cEditor, 'Tick', cMs, nil);
+  Assert.AreEqual(1, RowCount);
+  Assert.AreEqual(1, Row(cSearch).Total.Calls);
+end;
+
+procedure TAtlasModuleClockTests.ModuleClosedInsideItsEntryIsDropped;
+begin
+  Enter(cEditor, 'Unregister', cMs,
+    procedure
+    begin
+      FClock.CloseModule(cEditor);
+    end);
+  Assert.AreEqual(0, RowCount);
+end;
+
+procedure TAtlasModuleClockTests.ReopenedModuleCountsAgain;
+begin
+  Enter(cEditor, 'Tick', cMs, nil);
+  FClock.CloseModule(cEditor);
+  FClock.OpenModule(cEditor);
+  Enter(cEditor, 'Tick', 2 * cMs, nil);
+  Assert.AreEqual(1, Row(cEditor).Total.Calls);
+  Assert.AreEqual(Int64(4 * cMs), Row(cEditor).Total.TotalUs);
+end;
+
+procedure TAtlasModuleClockTests.UnloadedModuleIsForgottenButOpen;
+begin
+  Enter(cEditor, 'Tick', cMs, nil);
+  FClock.CloseModule(cEditor);
+  FClock.ModuleUnloaded(cEditor);
+  Assert.AreEqual(0, RowCount);
+  Enter(cEditor, 'Tick', cMs, nil);
+  Assert.AreEqual(1, Row(cEditor).Total.Calls);
+end;
+
+procedure TAtlasModuleClockTests.ZeroHandleClosesNothing;
+begin
+  Enter(0, 'Tick', cMs, nil);
+  FClock.CloseModule(0);
+  FClock.OpenModule(0);
+  Assert.AreEqual(1, RowCount);
+end;
+
+procedure TAtlasModuleClockTests.SwitchingOffDropsValuesAndBrackets;
+begin
+  Enter(cEditor, 'Tick', cMs, nil);
+  FClock.ModalBegin;
+  FClock.Enabled := False;
+  Assert.AreEqual(0, RowCount);
+  FClock.Enabled := True;
+  FClock.ModalEnd;
+  Enter(cEditor, 'Tick', cMs, nil);
+  Assert.AreEqual(1, Row(cEditor).Total.Calls);
+  Assert.AreEqual(Int64(2 * cMs), Row(cEditor).Total.TotalUs);
+end;
+
+procedure TAtlasModuleClockTests.ReferenceNamesModuleAndRoutine;
+var
+  mCount: Integer;
+  mReference: TProc;
+  mTick: TAtlasModuleTick;
+begin
+  mReference := Counting(@mCount);
+  FClock.Start(mReference, mTick);
+  Inc(FNowUs, cMs);
+  FClock.Stop(mTick);
+  Assert.AreEqual(TAtlasCodeOwner.ModuleOf(mReference), mTick.Spot.Handle);
+  Assert.AreEqual(TAtlasCodeOwner.EntryName(mReference), mTick.Spot.Entry);
+  Assert.AreEqual(1, Row(mTick.Spot.Handle).Total.Calls);
+  mReference := nil;
+  FClock.Start(mReference, mTick);
+  Assert.IsFalse(mTick.Measured, 'ohne Methode kein Eintrag');
+end;
+
+procedure TAtlasModuleClockTests.EntryCostsLessThanAMicrosecond;
+const
+  cEntries = 200000;
+var
+  mClock: TAtlasModuleClock;
+  mWatch: TStopwatch;
+  mReference: TProc;
+  mTick: TAtlasModuleTick;
+  mIndex, mCount: Integer;
+begin
+  mReference := Counting(@mCount);
+  mClock := TAtlasModuleClock.Create;
+  try
+    mWatch := TStopwatch.StartNew;
+    for mIndex := 1 to cEntries do
+    begin
+      mClock.Start(mReference, mTick);
+      mClock.Stop(mTick);
+    end;
+    mWatch.Stop;
+  finally
+    mClock.Free;
+  end;
+  Assert.IsTrue(mWatch.Elapsed.TotalMilliseconds * cMs / cEntries < 1,
+    Format('%.3f µs je Eintrag', [mWatch.Elapsed.TotalMilliseconds * cMs / cEntries]));
+end;
+
+{ TAtlasModuleTimeTests }
+
+procedure TAtlasModuleTimeTests.Setup;
+begin
+  FWasEnabled := TAtlasModuleTime.Enabled;
+  TAtlasModuleTime.Enabled := False;
+  TAtlasModuleTime.Enabled := True;
+end;
+
+procedure TAtlasModuleTimeTests.TearDown;
+begin
+  TAtlasModuleTime.Enabled := False;
+  TAtlasModuleTime.Enabled := FWasEnabled;
+end;
+
+function TAtlasModuleTimeTests.Calls: Integer;
+var
+  mRow: TAtlasModuleLoadRow;
+begin
+  Result := 0;
+  for mRow in TAtlasModuleTime.Snapshot.Rows do
+  begin
+    Inc(Result, mRow.Total.Calls);
+  end;
+end;
+
+procedure TAtlasModuleTimeTests.GuardRunIsAnEntry;
+var
+  mCount: Integer;
+begin
+  mCount := 0;
+  TAtlasGuard.Run(TAtlasFeature.Minimap, Counting(@mCount));
+  Assert.AreEqual(1, mCount);
+  Assert.AreEqual(1, Calls);
+end;
+
+procedure TAtlasModuleTimeTests.FailingEntryIsClosed;
+var
+  mCount: Integer;
+begin
+  mCount := 0;
+  TAtlasGuard.Run(TAtlasFeature.Minimap,
+    procedure
+    begin
+      Abort;
+    end);
+  // Der nächste Eintrag desselben Moduls ist wieder ein eigener: Der abgebrochene wurde beendet.
+  TAtlasGuard.Run(TAtlasFeature.Minimap, Counting(@mCount));
+  Assert.AreEqual(2, Calls);
+end;
+
+procedure TAtlasModuleTimeTests.QueueInMainThreadIsAnEntry;
+var
+  mCount: Integer;
+begin
+  mCount := 0;
+  TAtlasMainThread.Queue(TAtlasFeature.Minimap, CountingThreadProc(@mCount));
+  Assert.AreEqual(1, mCount);
+  Assert.AreEqual(1, Calls);
+end;
+
+procedure TAtlasModuleTimeTests.QueuedEntryIsAnEntry;
+var
+  mCount: Integer;
+begin
+  mCount := 0;
+  TAtlasMainThread.ForceQueue(TAtlasFeature.Minimap, CountingThreadProc(@mCount));
+  Assert.AreEqual(0, Calls, 'Einreihen ist noch kein Eintrag');
+  CheckSynchronize;
+  Assert.AreEqual(1, mCount);
+  Assert.AreEqual(1, Calls);
+end;
+
+procedure TAtlasModuleTimeTests.OtherThreadsAreNotMeasured;
+var
+  mThread: TThread;
+  mCount: Integer;
+begin
+  mCount := 0;
+  mThread := TThread.CreateAnonymousThread(
+    procedure
+    begin
+      TAtlasGuard.Run(TAtlasFeature.Minimap, Counting(@mCount));
+    end);
+  mThread.FreeOnTerminate := False;
+  try
+    mThread.Start;
+    mThread.WaitFor;
+  finally
+    mThread.Free;
+  end;
+  Assert.AreEqual(1, mCount);
+  Assert.AreEqual(0, Calls);
+end;
+
+procedure TAtlasModuleTimeTests.SwitchedOffMeasuresNothing;
+var
+  mCount: Integer;
+begin
+  mCount := 0;
+  TAtlasModuleTime.Enabled := False;
+  TAtlasGuard.Run(TAtlasFeature.Minimap, Counting(@mCount));
+  Assert.AreEqual(1, mCount);
+  Assert.AreEqual(0, Calls);
+  TAtlasModuleTime.Enabled := True;
+  Assert.AreEqual(0, Calls);
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TAtlasModuleClockTests);
+  TDUnitX.RegisterTestFixture(TAtlasModuleTimeTests);
+
+end.

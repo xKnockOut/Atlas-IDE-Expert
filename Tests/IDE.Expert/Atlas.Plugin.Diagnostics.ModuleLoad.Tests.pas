@@ -45,6 +45,8 @@ type
     [Test]
     procedure ReopenedModuleStartsEmpty;
     [Test]
+    procedure ClearDropsValuesButKeepsClosedModules;
+    [Test]
     procedure DisabledIgnoresEntries;
     [Test]
     procedure EmptyModuleIgnoredEmptyEntryUnnamed;
@@ -241,6 +243,16 @@ begin
   Assert.AreEqual(1, mRow.Total.Calls);
   Assert.AreEqual(Int64(2 * cMs), mRow.Total.TotalUs);
   Assert.AreEqual('y', mRow.Costly.Name);
+end;
+
+procedure TAtlasModuleLoadTests.ClearDropsValuesButKeepsClosedModules;
+begin
+  FLoad.Add('M', 'x', cSecond, 5 * cMs);
+  FLoad.CloseModule('Gone');
+  FLoad.Clear;
+  Assert.AreEqual(0, Integer(Length(FLoad.Snapshot(cSecond).Rows)));
+  FLoad.Add('Gone', 'x', cSecond, 5 * cMs);
+  Assert.AreEqual(0, Integer(Length(FLoad.Snapshot(cSecond).Rows)));
 end;
 
 procedure TAtlasModuleLoadTests.DisabledIgnoresEntries;

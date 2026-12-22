@@ -32,6 +32,9 @@ type
     procedure JsonHasAllModules;
     [Test]
     procedure JsonOfEmptySnapshot;
+    /// <summary>analyze_report liest, was das Plugin schreibt.</summary>
+    [Test]
+    procedure ServerRendersTheJson;
   end;
 
 implementation
@@ -40,6 +43,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Text.Json,
+  Atlas.Text.HangReport.MainThread,
   Atlas.Plugin.Diagnostics.ModuleLoadReport;
 
 const
@@ -107,6 +111,21 @@ begin
   Assert.StartsWith('### ', mText);
   Assert.Contains(mText, TAtlasModuleLoadReport.EmptyCaption);
   Assert.DoesNotContain(mText, ' | ');
+end;
+
+procedure TAtlasModuleLoadReportTests.ServerRendersTheJson;
+var
+  mText: string;
+begin
+  FLoad.Add('Atlas.IDE.Editor', 'TCaret.Moved', cSecond, 60 * cMs);
+  FLoad.Add('Atlas.IDE.Editor', 'TCaret.Moved', cSecond, 2 * cMs);
+  FLoad.Add('Atlas.IDE.Search', 'TQuery.Run', cSecond, 5 * cMs);
+  mText := THangMainThread.Section(TAtlasModuleLoadReport.Json(FLoad.Snapshot(cSecond)), False);
+  Assert.IsTrue(mText.Contains('| Atlas.IDE.Editor | 62.0 | 1 | 62.0 | 60.0 | TCaret.Moved (2) | ' +
+    'TCaret.Moved (62.0 ms) |'), mText);
+  Assert.IsTrue(mText.Contains('| Atlas.IDE.Search | 5.0 | 0 |'), mText);
+  Assert.IsTrue(mText.Contains('letzte 60 s (ms) | Spitzen ab 50 ms'), mText);
+  Assert.IsTrue(mText.EndsWith('Atlas gesamt 67.0 ms von 60 s im Hauptthread.'), mText);
 end;
 
 procedure TAtlasModuleLoadReportTests.JsonHasAllModules;

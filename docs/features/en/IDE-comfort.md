@@ -377,6 +377,7 @@ With the diagnostic mode on, *Atlas diagnostics* shows what in Atlas is slow rig
 | Tab | Content |
 |---|---|
 | *Main thread* | how busy Atlas kept the IDE over the last 60 s, own time per feature (calls, total, mean, max, calls above the threshold, share) and the last 200 slow calls with the Atlas action that ran; context menu *Show only X*, *Switch off until restart*, *Copy row* |
+| *Main thread per module* | per Atlas module (package) the time on the main thread over the last 60 s, the peaks from 50 ms and the most frequent entry; from the eleventh module on one summary row, below it the time of Atlas in total. A click on a header sorts, a double-click shows the entries of the module since start (calls, total, mean, max) |
 | *Server* | each request with count, mean, max, how often the main thread waited and for how long on average, timeouts, cancellations and errors |
 | *Background* | working time of every completion source in the worker thread and how often it was too slow |
 | *Hangs* | the freeze watchdog's reports of the session and whether Atlas was involved |
@@ -384,6 +385,11 @@ With the diagnostic mode on, *Atlas diagnostics* shows what in Atlas is slow rig
 
 - *Pause*, *Reset* and *Copy report* (without source code and file names)
 - Switched off, no measuring point runs
+- *Main thread per module* (#3925, `diagnostics.mainThreadByModule`, on by default) measures on its own, also without the diagnostic mode, so that a diagnostic package shows the minutes before a hang:
+  - an entry is a timer, a notifier, a command or a queued call; its name is the method that creates it. When one module calls into another, the time counts only there
+  - time in modal dialogs and in calls into the IDE does not count; open context menus are excluded only in diagnostic mode
+  - IDE callbacks that do not run through Atlas's guard are missing; callbacks the core wraps count for `Atlas.IDE.Base`
+  - once a module unregisters it disappears from the table
 
 <a id="analyze-diagnostic-package"></a>
 ### Analyzing the diagnostic package (#3636)
@@ -395,6 +401,7 @@ The MCP tool `analyze_report` evaluates the hangs in the diagnostic package of �
 - The section “Not solvable in Atlas” collects the causes in the IDE and the environment; entries without an Atlas caller get a hint on how to narrow them down.
 - The verdicts come from `known-hangs.json`, which every release ships next to `AtlasServer` (source `Setup/known-hangs.json`, schema `schemas/known-hangs.schema.json`, checked by `Tools/Check-KnownHangs.ps1`). If the file is broken or missing, the analysis runs without verdicts and names the reason.
 - Routines in Atlas frames are recognized only with the symbols of the package's version (map file, arguments `map`, `exe` or `project`); without them the analysis assigns by activity and module and says so.
+- If the package contains `main-thread.json` (#3925), the section “Main thread per module” follows with the ten most expensive modules of the last 60 s.
 - The output contains nothing the package does not already contain: no window names, paths or user names (#1478).
 - A new known cause goes into `Setup/known-hangs.json`: `id`, `origin` (`atlas`, `ide`, `environment`), how to recognize it (`activity`, `routines`, `module`), `issue`, `fixedIn` (only for `atlas`) and title and explanation in German and English; if several entries match, the first one wins.
 
