@@ -138,7 +138,6 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Paint,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Texts,
   Atlas.Vcl.Theme.EditorFont;
 
 const
@@ -510,7 +509,7 @@ end;
 procedure TLineChangesState.ShowCommit;
 var
   mHover: TAtlasLineHover;
-  mTitle, mText: string;
+  mText: string;
   mLinks: TArray<string>;
   mCommit: TAtlasBlameCommit;
   mLink: TAtlasBlameLinkHook;
@@ -527,7 +526,6 @@ begin
     begin
       TAtlasIdeLineChanges.RefreshBlameTip;
     end);
-  mTitle := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BlameCommitTitle, [mHover.Entry.Revision]);
   mText := mHover.Text;
   FTipChange := -1;
   FTip.OnLink := nil;
@@ -558,7 +556,7 @@ begin
       end;
   end;
   TAtlasIdeStyle.Apply(FTip, FHoverScreen);
-  FTip.ShowNote(mTitle, TrimRight(mText), mLinks, Point(FHoverScreen.Left, FHoverScreen.Bottom + 2));
+  FTip.ShowNote(mHover.Title, TrimRight(mText), mLinks, Point(FHoverScreen.Left, FHoverScreen.Bottom + 2));
 end;
 
 procedure TLineChangesState.HideTip;
