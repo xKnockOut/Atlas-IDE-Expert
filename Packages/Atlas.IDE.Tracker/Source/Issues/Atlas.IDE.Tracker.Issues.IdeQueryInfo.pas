@@ -90,9 +90,9 @@ uses
 
 const
   /// <summary>Protokoll, anonym: Anbieter, Anzahlen, Fehlerart.</summary>
-  cLogAsked = 'Meine Issues: %s, %d gespeicherte Suchen, %d Abfragen gezählt (%s)';
+  cLogAsked = 'Meine Issues: %s, %d gespeicherte Suchen, %d Abfragen gezählt (%s)'; // german-ok: Protokoll
   /// <summary>Fehler im Hintergrund.</summary>
-  cLogAborted = 'Meine Issues: Zählen beim Tracker mit %s abgebrochen';
+  cLogAborted = 'Meine Issues: Zählen beim Tracker mit %s abgebrochen'; // german-ok: Protokoll
 
 /// <summary>Im Hintergrund: APlan bei AProvider; Fehler werden zu Netzfehlern, ohne Token kein Netz.</summary>
 function AnswerTo(const APlan: TAtlasQueryInfoPlan; const AProvider: IAtlasTrackerProvider;

@@ -41,7 +41,8 @@ const
   /// <summary>Schlüsselwörter für das Projekt.</summary>
   cProjectKeys: array[0..2] of string = ('project:', 'projekt:', 'in:');
   /// <summary>Schlüsselwörter der Sortierung.</summary>
-  cSortKeys: array[0..3] of string = ('sort by:', 'order by:', 'sortieren nach:', 'sortiert nach:');
+  cSortKeys: array[0..3] of string = ('sort by:', 'order by:',
+    'sortieren nach:', 'sortiert nach:'); // german-ok: Suchsprache von YouTrack
   /// <summary>Verknüpfung mit „oder“.</summary>
   cOrWords: array[0..1] of string = ('or', 'oder');
 
