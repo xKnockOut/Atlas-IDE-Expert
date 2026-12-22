@@ -16,7 +16,11 @@ type
     FCompilerOutput: string;
     FStore: string;
     function Run(const AArgs: TArray<string>): Integer;
+    /// <summary>Wie Run mit dem Ziel ATarget statt dem Ordner Src.</summary>
+    function RunTarget(const ATarget: string; const AArgs: TArray<string>): Integer;
     function OutputText: string;
+    /// <summary>Exit-Code 3, wenn der Speicher AText enthält, und AText steht danach noch da.</summary>
+    procedure CheckStoreIsKept(const AText: string);
   public
     [Setup]
     procedure Setup;
@@ -34,6 +38,21 @@ type
     /// <summary>--rule-gaps-store: Lücken landen im Speicher, ein zweiter Lauf ersetzt dieselbe Stelle.</summary>
     [Test]
     procedure StoreKeepsOneEntryPerSite;
+    /// <summary>Der Speicher nennt volle Pfade: Dasselbe Ziel, relativ aus verschiedenen Ordnern genannt, ergibt
+    /// einen Eintrag.</summary>
+    [Test]
+    procedure RelativeTargetKeepsOneEntryPerSite;
+    /// <summary>Abgeschnittener, neuerer oder fremder Speicher: Exit-Code 3, die Datei bleibt; eine leere gilt als
+    /// neuer Speicher.</summary>
+    [Test]
+    procedure UnusableStoreIsNotOverwritten;
+    /// <summary>Baseline und Mindestschweregrad nehmen Befunde aus dem Bericht, nicht aus dem Abgleich: Die Regel
+    /// meldet dort ja.</summary>
+    [Test]
+    procedure BaselineAndSeverityMakeNoGaps;
+    /// <summary>Fallen des Projekts (compiler.trapCatalog) ordnen einer Meldung ihre Regel zu.</summary>
+    [Test]
+    procedure ProjectTrapCoversMessage;
     /// <summary>--fail-on-match: Exit-Code 1 bei Lücken, sonst 0.</summary>
     [Test]
     procedure FailOnMatchFollowsGaps;
@@ -94,12 +113,17 @@ end;
 
 function TLinterRuleGapsTests.Run(const AArgs: TArray<string>): Integer;
 begin
+  Result := RunTarget(TPath.Combine(FFolder, 'Src'), AArgs);
+end;
+
+function TLinterRuleGapsTests.RunTarget(const ATarget: string; const AArgs: TArray<string>): Integer;
+begin
   if TFile.Exists(FOutput) then
   begin
     TFile.Delete(FOutput);
   end;
   Result := TLinterShell.RuleGaps(TCommandLineOptions.Parse(['--rule-gaps', FCompilerOutput, '--check',
-    TPath.Combine(FFolder, 'Src')] + AArgs + ['--output', FOutput, '--index-cache',
+    ATarget] + AArgs + ['--output', FOutput, '--index-cache',
     TPath.Combine(ExtractFilePath(ParamStr(0)), 'TestIndexCache')]));
 end;
 
@@ -141,6 +165,68 @@ begin
   Assert.AreEqual(0, Run(['--rule-gaps-store', FStore]));
   Assert.AreEqual(NativeInt(1), NativeInt(Length(TRuleGapReport.Parse(TTestData.TextOrEmpty(FStore)))));
   Assert.AreEqual(TRuleGapReport.cFormat, TJsonRead.FormatOf(TTestData.TextOrEmpty(FStore)));
+end;
+
+procedure TLinterRuleGapsTests.RelativeTargetKeepsOneEntryPerSite;
+var
+  mBefore: string;
+  mGaps: TArray<TRuleGap>;
+begin
+  mBefore := GetCurrentDir;
+  try
+    SetCurrentDir(FFolder);
+    Assert.AreEqual(0, RunTarget('Src', ['--rule-gaps-store', FStore]), 'aus dem Ordner darüber');
+    SetCurrentDir(TPath.Combine(FFolder, 'Src'));
+    Assert.AreEqual(0, RunTarget('.', ['--rule-gaps-store', FStore]), 'aus dem Ordner selbst');
+    Assert.AreEqual(0, RunTarget('Gappy.pas', ['--rule-gaps-store', FStore]), 'nur die Datei');
+  finally
+    SetCurrentDir(mBefore);
+  end;
+  Assert.AreEqual(0, Run(['--rule-gaps-store', FStore]), 'voller Pfad');
+  mGaps := TRuleGapReport.Parse(TTestData.TextOrEmpty(FStore));
+  Assert.AreEqual(1, Integer(Length(mGaps)), TTestData.TextOrEmpty(FStore));
+  Assert.IsTrue(TPath.IsPathRooted(mGaps[0].FileName), mGaps[0].FileName);
+end;
+
+procedure TLinterRuleGapsTests.CheckStoreIsKept(const AText: string);
+begin
+  TFile.WriteAllText(FStore, AText);
+  Assert.AreEqual(Integer(TFindingsOutput.cExitFailure), Run(['--rule-gaps-store', FStore]), AText);
+  Assert.AreEqual(AText, TTestData.TextOrEmpty(FStore));
+end;
+
+procedure TLinterRuleGapsTests.UnusableStoreIsNotOverwritten;
+begin
+  CheckStoreIsKept('{"format": 1, "gaps": [{"code": "E2010", "file": "C:\\Andere.pas"');
+  CheckStoreIsKept('{"format": 2, "gaps": [{"code": "E2010", "file": "C:\\Andere.pas"}]}');
+  CheckStoreIsKept('Notizen');
+  TFile.WriteAllText(FStore, '');
+  Assert.AreEqual(0, Run(['--rule-gaps-store', FStore]), 'leere Datei');
+  Assert.AreEqual(1, Integer(Length(TRuleGapReport.Parse(TTestData.TextOrEmpty(FStore)))));
+end;
+
+procedure TLinterRuleGapsTests.BaselineAndSeverityMakeNoGaps;
+begin
+  Assert.AreEqual(0, Run(['--min-severity', 'error']));
+  Assert.IsFalse(OutputText.Contains('W1011'), 'Mindestschweregrad: ' + OutputText);
+  Assert.IsTrue(OutputText.Contains('H2077'), OutputText);
+  Assert.AreEqual(0, TLinterShell.Run(TCommandLineOptions.Parse(['--check', TPath.Combine(FFolder, 'Src'),
+    '--update-baseline', '--no-index'])));
+  Assert.IsTrue(TFile.Exists(TPath.Combine(FFolder, 'Src' + PathDelim + 'atlas-baseline.json')), 'Baseline');
+  Assert.AreEqual(0, Run([]));
+  Assert.IsFalse(OutputText.Contains('W1011'), 'Baseline: ' + OutputText);
+  Assert.IsTrue(OutputText.Contains('H2077'), OutputText);
+end;
+
+procedure TLinterRuleGapsTests.ProjectTrapCoversMessage;
+begin
+  TFile.WriteAllText(TPath.Combine(FFolder, 'Src' + PathDelim + 'atlas.json'),
+    '{"compiler": {"trapCatalog": "fallen.json"}}');
+  // Nur eine Falle mit Merkmal (names) nennt ihre Regel.
+  TFile.WriteAllText(TPath.Combine(FFolder, 'Src' + PathDelim + 'fallen.json'), '{"traps": [{"id": "eigene", ' +
+    '"codes": ["H2077"], "names": ["X"], "rule": "text-after-final-end", "title": "T", "reason": "R", "fix": "F"}]}');
+  Assert.AreEqual(0, Run([]));
+  Assert.IsFalse(OutputText.Contains('H2077'), OutputText);
 end;
 
 procedure TLinterRuleGapsTests.FailOnMatchFollowsGaps;
