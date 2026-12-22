@@ -113,6 +113,7 @@ type
     AssistantsLog,
     BaselineView,
     Branches,
+    LocalHistory,
     Options);
 {$SCOPEDENUMS OFF}
 
@@ -158,6 +159,7 @@ const
     (Id: 'AtlasAssistantsLog'; German: 'Claude-Code'; English: 'Claude-Code'),
     (Id: 'AtlasBaseline'; German: 'Code-Analyse'; English: 'Code-analysis'), // german-ok Dateiname
     (Id: 'AtlasBranches'; German: 'IDE-Komfort'; English: 'IDE-comfort'), // german-ok Dateiname
+    (Id: 'AtlasLocalHistory'; German: 'IDE-Komfort'; English: 'IDE-comfort'), // german-ok Dateiname
     (Id: TAtlasHelpLinks.cOptionsWindow; German: 'Einstellungen'; English: 'Settings')); // german-ok Dateiname
 
 function Target(const APath, AAnchor: string): TAtlasHelpTarget;

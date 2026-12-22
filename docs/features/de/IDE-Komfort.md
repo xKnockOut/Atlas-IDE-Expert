@@ -377,6 +377,19 @@ Atlas merkt sich je Projektgruppe und Branch, welche Dateien offen sind, und ste
 - *Sitzung des Branchs speichern* und *Sitzung des Branchs wiederherstellen* stehen in der Befehlspalette und unter *Atlas › Versionsverwaltung*.
 - Die Sitzungen liegen unter `%LOCALAPPDATA%\Atlas\Sessions`, nicht im Repository. Ohne Repository und bei losgelöstem HEAD gibt es keine. Ist dieselbe Projektgruppe in zwei IDEs offen, gilt die zuletzt gespeicherte.
 
+<a id="window-atlaslocalhistory"></a>
+### Fenster „Atlas-Lokaler Verlauf“ (#4005)
+
+„Lokalen Verlauf anzeigen“ im Atlas-Menü (Abschnitt *Versionsverwaltung*), in der Befehlspalette oder *Ansicht › Atlas › Lokaler Verlauf* öffnet das andockbare Fenster „Atlas-Lokaler Verlauf“. Es zeigt die gespeicherten Stände und die Marken des Ordners und bringt Dateien auf einen davon zurück.
+
+- Oben die Stände, der jüngste zuerst, mit Zeit, Ereignis und Zahl der Dateien; Marken beginnen mit ◆. Die Auswahl grenzt auf Marken, Build, Tests, Umbauten oder eigene Marken ein, das Suchfeld auf Dateien und Marken. Darunter stehen Zahl der Stände und Marken, Tage, belegter Platz und Ordner.
+- Unten die Dateien, die sich mit dem gewählten Stand geändert haben, und gedämpft die, die sich erst danach geändert haben. „+4 −1“ zählt die Zeilen, die seit dem Stand dazugekommen und weggefallen sind; sonst steht dort „unverändert“, „gelöscht“ oder „neu“. Ungespeicherte Änderungen im Editor zählen mit.
+- „Vergleichen“ (Enter, Doppelklick) zeigt die gewählte Datei: Stand gegen jetzt.
+- „Zurücknehmen ▾“ bringt *diese Datei* oder *alle Dateien* des Verlaufs auf den Stand. Strg+Z tut dasselbe: in der Dateiliste für die gewählte Datei, in der Liste der Stände für alle. Atlas zeigt vorher eine Vorschau und setzt die Marke „vor Rücknahme“; hat sich eine Datei bis dahin geändert, nimmt es nichts zurück.
+- Gelöschte Dateien legt die Rücknahme wieder an. Was es zum Stand noch nicht gab, löscht sie nicht, und Dateien, deren damaligen Inhalt der Verlauf nicht kennt, lässt sie, wie sie sind; beides nennt das Fenster. Kodierung und Zeilenenden bleiben. Ein Formular, das im Designer offen ist, müssen Sie vorher schließen oder als Text anzeigen.
+- Eine Rücknahme ist eine Änderung wie jede von Atlas: „Letzte Atlas-Änderung zurücknehmen“ macht sie rückgängig, bei einer einzelnen offenen Datei Strg+Z im Editor.
+- „Marke setzen …“ (Strg+M) setzt eine eigene Marke. F5 liest neu; neue Stände zeigt das Fenster von selbst. Esc leert die Suche.
+
 ### Unterschiede nach Struktur (#3954, `vcs.structureView`)
 
 <a id="window-atlasstructureview"></a>Der Betrachter „Atlas (Struktur)“ steht neben den Betrachtern der IDE zur Auswahl, wo sie Unterschiede zeigt (Reiter *Verlauf*, *Unterschiede*). Er öffnet das andockbare Fenster „Atlas-Strukturvergleich“ und sagt, was sich an Klassen und Methoden geändert hat, statt Zeile für Zeile:

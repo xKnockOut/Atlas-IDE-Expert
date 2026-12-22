@@ -432,6 +432,19 @@ Atlas remembers per project group and branch which files are open and restores t
 - *Save branch session* and *Restore branch session* are in the command palette and under *Atlas › Version control*.
 - The sessions are in `%LOCALAPPDATA%\Atlas\Sessions`, not in the repository. Without a repository and with a detached HEAD there are none. If the same project group is open in two IDEs, the session saved last counts.
 
+<a id="window-atlaslocalhistory"></a>
+### Window "Atlas local history" (#4005)
+
+"Show local history" in the Atlas menu (section *Version control*), in the command palette or *View › Atlas › Local history* opens the dockable window "Atlas local history". It shows the saved versions and the marks of the folder and takes files back to one of them.
+
+- At the top the versions, the latest first, with time, event and number of files; marks begin with ◆. The selection narrows the list to marks, builds, tests, refactorings or your own marks, the search field to files and marks. Below it the window shows the number of versions and marks, the days, the space used and the folder.
+- At the bottom the files that changed with the selected version and, dimmed, those that changed only afterwards. "+4 −1" counts the lines added and removed since that version; otherwise it says "unchanged", "deleted" or "new". Unsaved changes in the editor count.
+- "Compare" (Enter, double-click) shows the selected file: that version against now.
+- "Restore ▾" takes *this file* or *all files* of the history back to the version. Ctrl+Z does the same: in the file list for the selected file, in the list of versions for all. Atlas shows a preview first and sets the mark "before restore"; if a file changed in the meantime, it restores nothing.
+- Restoring creates deleted files again. It does not delete what did not exist in that version, and it leaves files alone whose content at that time the history does not know; the window names both. Encoding and line endings stay. A form that is open in the designer must be closed or viewed as text first.
+- A restore is a change like any other by Atlas: "Undo last Atlas change" takes it back, for a single open file Ctrl+Z in the editor.
+- "Set mark …" (Ctrl+M) sets a mark of your own. F5 reads again; new versions appear on their own. Esc clears the search.
+
 ### Differences by structure (#3954, `vcs.structureView`)
 
 <a id="window-atlasstructureview"></a>The viewer “Atlas (structure)” is offered next to the viewers of the IDE wherever it shows differences (*History* tab, *Diff*). It opens the dockable window “Atlas structure compare” and says what changed in classes and methods instead of line by line:
