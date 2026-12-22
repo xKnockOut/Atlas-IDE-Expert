@@ -27,6 +27,8 @@ type
     procedure AddGroup(const AItems: string);
     procedure AddCompiler;
     function PathOf(const AName: string): string;
+    /// <summary>Auftrag für App.dproj in der zweiten IDE; das Skript liegt neben dem Projekt.</summary>
+    procedure WantIde;
     procedure Run;
   public
     [Setup]
@@ -55,6 +57,21 @@ type
     procedure NamesTheBuiltProgram;
     [Test]
     procedure LicenseTextIsRemembered;
+    /// <summary>Zeigt erst der echte Lauf, dass es nicht ohne IDE geht, baut die zweite IDE weiter.</summary>
+    [Test]
+    procedure LicenseTextSwitchesToTheIde;
+    /// <summary>Ein zweiter Lauf desselben Auftrags schreibt nicht in dieselben Dateien.</summary>
+    [Test]
+    procedure SecondRunOfTheSameJobIsRefused;
+    /// <summary>Aufruf und Protokoll jedes Projekts bleiben zum Nachlesen liegen.</summary>
+    [Test]
+    procedure EveryProjectKeepsItsLog;
+    /// <summary>Lassen sich die Dateien eines Projekts nicht schreiben, baut das nächste trotzdem.</summary>
+    [Test]
+    procedure LockedFilesHitOnlyTheirProject;
+    /// <summary>C++-Projekte gehen ungelesen an MSBuild und stehen in der Reihenfolge der Gruppe.</summary>
+    [Test]
+    procedure CppProjectsAreBuilt;
     [Test]
     procedure WithoutCompilerTheScriptBuilds;
     [Test]
@@ -65,6 +82,18 @@ type
     procedure ScriptErrorIsTheReason;
     [Test]
     procedure ScriptDyingHalfwayIsNoSuccess;
+    /// <summary>Auch nach einem Fehlschlag fällt auf, dass Projekte fehlen.</summary>
+    [Test]
+    procedure ScriptDyingAfterFailureIsAnAbort;
+    /// <summary>Ältere Fassungen des Skripts melden erst am Ende.</summary>
+    [Test]
+    procedure ScriptWithoutProgressIsRead;
+    /// <summary>Das Skript läuft im Ordner des Projekts; ein relativer Pfad zeigte dort ins Leere.</summary>
+    [Test]
+    procedure RelativeScriptIsFound;
+    /// <summary>Nur eine eingestellte Version geht an das Skript.</summary>
+    [Test]
+    procedure VersionReachesTheScript;
     [Test]
     procedure SilentScriptNamesItsLastWords;
     [Test]
@@ -312,6 +341,15 @@ begin
   TFile.WriteAllText(TPath.Combine(mFolder, 'dcc32.exe'), 'MZ');
 end;
 
+procedure TCoreBackgroundBuildTests.WantIde;
+begin
+  AddProject('App', '');
+  FRequest.Target := PathOf('App.dproj');
+  FRequest.Script := PathOf('Build-Ide.ps1');
+  FRequest.Wish := TTwinWish.SecondIde;
+  TFile.WriteAllText(FRequest.Script, '#');
+end;
+
 procedure TCoreBackgroundBuildTests.Run;
 begin
   TCoreBackgroundBuild.Run(FRequest, FSettings, FHost, FReport);
@@ -349,7 +387,8 @@ begin
   // Ausdrücklich: Eine Umgebungsvariable PLATFORM (manche Hersteller setzen sie) gälte sonst.
   Assert.Contains(mResponse, '"/p:Platform=Win32"');
   Assert.Contains(mResponse, '/t:Build');
-  Assert.Contains(TFile.ReadAllText(TPath.Combine(GScene.Last.WorkingDir, TMsBuild.cScriptName)), 'rsvars.bat');
+  Assert.IsTrue(TFile.Exists(TPath.Combine(GScene.Last.WorkingDir, TMsBuild.cScriptName)));
+  Assert.Contains(GScene.Last.Arguments[3], 'rsvars.bat');
   // MSBuild liest eine Antwortdatei ohne BOM in der ANSI-Codepage.
   Assert.AreEqual($EF, Integer(TFile.ReadAllBytes(TPath.Combine(GScene.Last.WorkingDir, TMsBuild.cResponseName))[0]));
 end;
@@ -485,6 +524,103 @@ begin
   Assert.IsFalse(FReport.Ok);
   Assert.Contains(FEmitted, '"reason"');
   Assert.Contains(TFile.ReadAllText(FHost.EditionsFile), 'noCommandLine');
+  Assert.AreNotEqual('', FReport.Error, 'einen anderen Weg gibt es hier nicht');
+end;
+
+procedure TCoreBackgroundBuildTests.LicenseTextSwitchesToTheIde;
+begin
+  AddCompiler;
+  AddProject('App', '');
+  AddProject('Tools', '');
+  AddGroup('<Projects Include="App.dproj"/><Projects Include="Tools.dproj"/>');
+  FRequest.Script := PathOf('Build-Ide.ps1');
+  TFile.WriteAllText(FRequest.Script, '#');
+  GScene.Logs.Add('App', '!CodeGear.Delphi.Targets(405,5): error F2044: ' + cLicense);
+  GScene.Script := ['{"step":{"project":"App.dproj","ok":true,"seconds":4}}'];
+  Run;
+  Assert.AreEqual('probe App pwsh', string.Join(' ', GScene.Calls), 'Tools scheiterte ebenso');
+  Assert.IsTrue(FReport.Ok, FEmitted);
+  Assert.AreEqual(1, FReport.Count, 'der Fehlschlag des ersten Wegs zählt nicht');
+  Assert.Contains(FReport.Json, '"way":"ide"');
+end;
+
+procedure TCoreBackgroundBuildTests.SecondRunOfTheSameJobIsRefused;
+var
+  mLock: TFileStream;
+begin
+  AddCompiler;
+  AddProject('App', '');
+  FRequest.Target := PathOf('App.dproj');
+  Run;
+  mLock := TFileStream.Create(TPath.Combine(ExtractFileDir(GScene.Last.WorkingDir), 'build.lock'),
+    fmCreate or fmShareExclusive);
+  try
+    GScene.Calls := nil;
+    Run;
+    Assert.AreEqual('probe', string.Join(' ', GScene.Calls));
+    Assert.Contains(FReport.Error, 'build.lock');
+  finally
+    mLock.Free;
+  end;
+  Run;
+  Assert.AreEqual('', FReport.Error, 'danach geht es wieder');
+end;
+
+procedure TCoreBackgroundBuildTests.EveryProjectKeepsItsLog;
+var
+  mFiles: TArray<string>;
+begin
+  AddCompiler;
+  AddProject('App', '');
+  AddProject('Tools', '');
+  AddGroup('<Projects Include="App.dproj"/><Projects Include="Tools.dproj"/>');
+  Run;
+  mFiles := TDirectory.GetFiles(ExtractFileDir(GScene.Last.WorkingDir), TMsBuild.cLogName,
+    TSearchOption.soAllDirectories);
+  Assert.AreEqual(2, Integer(Length(mFiles)));
+end;
+
+procedure TCoreBackgroundBuildTests.LockedFilesHitOnlyTheirProject;
+var
+  mScript: string;
+begin
+  AddCompiler;
+  AddProject('App', '');
+  AddProject('Tools', '');
+  AddGroup('<Projects Include="Tools.dproj"/><Projects Include="App.dproj"/>');
+  Run;
+  // Ein Ordner anstelle der Batchdatei: Schreiben scheitert auf jedem System.
+  mScript := TPath.Combine(TDirectory.GetDirectories(ExtractFileDir(GScene.Last.WorkingDir), 'Tools-*')[0],
+    TMsBuild.cScriptName);
+  TFile.Delete(mScript);
+  TDirectory.CreateDirectory(mScript);
+  GScene.Calls := nil;
+  Run;
+  Assert.AreEqual('probe App', string.Join(' ', GScene.Calls));
+  Assert.AreEqual('', FReport.Error);
+  Assert.AreEqual(2, FReport.Count);
+  Assert.IsFalse(FReport.Ok);
+end;
+
+procedure TCoreBackgroundBuildTests.CppProjectsAreBuilt;
+var
+  mResponse: string;
+begin
+  AddCompiler;
+  AddProject('App', '');
+  TFile.WriteAllText(PathOf('Kern.cbproj'), '<Project/>');
+  AddGroup('<Projects Include="App.dproj"><Dependencies>Kern.cbproj</Dependencies></Projects>' +
+    '<Projects Include="Kern.cbproj"/>');
+  Run;
+  Assert.AreEqual('probe Kern App', string.Join(' ', GScene.Calls));
+  FRequest.Target := PathOf('Kern.cbproj');
+  FRequest.Platform := 'Win64x';
+  GScene.Calls := nil;
+  Run;
+  Assert.AreEqual('probe Kern', string.Join(' ', GScene.Calls));
+  mResponse := TFile.ReadAllText(TPath.Combine(GScene.Last.WorkingDir, TMsBuild.cResponseName), TEncoding.UTF8);
+  Assert.Contains(mResponse, '"/p:Platform=Win64x"');
+  Assert.DoesNotContain(mResponse, '/p:Config', 'ohne Angabe gilt die Vorgabe des Projekts');
 end;
 
 procedure TCoreBackgroundBuildTests.WithoutCompilerTheScriptBuilds;
@@ -507,24 +643,16 @@ end;
 procedure TCoreBackgroundBuildTests.WishForIdeAsksNoCompiler;
 begin
   AddCompiler;
-  AddProject('App', '');
-  FRequest.Target := PathOf('App.dproj');
-  FRequest.Script := PathOf('Build-Ide.ps1');
-  FRequest.Wish := TTwinWish.SecondIde;
-  TFile.WriteAllText(FRequest.Script, '#');
+  WantIde;
   Run;
   Assert.AreEqual('pwsh', string.Join(' ', GScene.Calls));
 end;
 
 procedure TCoreBackgroundBuildTests.ScriptGetsProjectAndTarget;
 begin
-  AddProject('App', '');
-  FRequest.Target := PathOf('App.dproj');
-  FRequest.Script := PathOf('Build-Ide.ps1');
+  WantIde;
   FRequest.Platform := 'Win64';
   FRequest.Config := 'Debug';
-  FRequest.Wish := TTwinWish.SecondIde;
-  TFile.WriteAllText(FRequest.Script, '#');
   Run;
   Assert.AreEqual('-NoProfile|-ExecutionPolicy|Bypass|-File|' + FRequest.Script + '|-Project|' + FRequest.Target +
     '|-Platform|Win64|-Configuration|Debug|-Mode|make|-ContinueOnError|-Json',
@@ -535,11 +663,7 @@ end;
 
 procedure TCoreBackgroundBuildTests.ScriptErrorIsTheReason;
 begin
-  AddProject('App', '');
-  FRequest.Target := PathOf('App.dproj');
-  FRequest.Script := PathOf('Build-Ide.ps1');
-  FRequest.Wish := TTwinWish.SecondIde;
-  TFile.WriteAllText(FRequest.Script, '#');
+  WantIde;
   GScene.Script := ['{"error":"Profil AtlasBuild fehlt"}', 'At line 1'];
   GScene.ScriptExit := 1;
   Run;
@@ -548,11 +672,7 @@ end;
 
 procedure TCoreBackgroundBuildTests.ScriptDyingHalfwayIsNoSuccess;
 begin
-  AddProject('App', '');
-  FRequest.Target := PathOf('App.dproj');
-  FRequest.Script := PathOf('Build-Ide.ps1');
-  FRequest.Wish := TTwinWish.SecondIde;
-  TFile.WriteAllText(FRequest.Script, '#');
+  WantIde;
   GScene.Script := ['{"step":{"project":"A.dproj","ok":true,"seconds":4}}', 'Prozess beendet'];
   GScene.ScriptExit := -1;
   Run;
@@ -560,13 +680,47 @@ begin
   Assert.IsFalse(FReport.Ok);
 end;
 
+procedure TCoreBackgroundBuildTests.ScriptDyingAfterFailureIsAnAbort;
+begin
+  WantIde;
+  GScene.Script := ['{"projects":["A.dproj","B.dproj"]}', '{"step":{"project":"A.dproj","ok":false,"seconds":4}}',
+    'Prozess beendet'];
+  GScene.ScriptExit := 1;
+  Run;
+  Assert.AreEqual('Prozess beendet', FReport.Error);
+end;
+
+procedure TCoreBackgroundBuildTests.ScriptWithoutProgressIsRead;
+begin
+  WantIde;
+  GScene.Script := ['Starte IDE', '{', '  "ok": false,', '  "steps": [', '    {"project":"A.dproj","ok":false,' +
+    '"seconds":4,"summary":{"errors":2}}', '  ]', '}'];
+  GScene.ScriptExit := 1;
+  Run;
+  Assert.AreEqual('', FReport.Error);
+  Assert.AreEqual(1, FReport.Count);
+  Assert.Contains(FReport.Json, '"errors":2');
+end;
+
+procedure TCoreBackgroundBuildTests.RelativeScriptIsFound;
+begin
+  WantIde;
+  FRequest.Script := ExtractRelativePath(IncludeTrailingPathDelimiter(GetCurrentDir), FRequest.Script);
+  Run;
+  Assert.AreEqual(PathOf('Build-Ide.ps1'), GScene.Last.Arguments[4]);
+end;
+
+procedure TCoreBackgroundBuildTests.VersionReachesTheScript;
+begin
+  WantIde;
+  FSettings.DelphiVersion := cVersion;
+  Run;
+  Assert.Contains(string.Join(' ', GScene.Last.Arguments), '-Version ' + cVersion);
+end;
+
 procedure TCoreBackgroundBuildTests.SilentScriptNamesItsLastWords;
 begin
-  AddProject('App', '');
-  FRequest.Target := PathOf('App.dproj');
-  FRequest.Script := PathOf('Build-Ide.ps1');
-  FRequest.Wish := TTwinWish.SecondIde;
-  TFile.WriteAllText(FRequest.Script, '#');
+  WantIde;
   GScene.ScriptExit := 64;
   Run;
   Assert.Contains(FReport.Error, '64');
@@ -574,11 +728,7 @@ end;
 
 procedure TCoreBackgroundBuildTests.WithoutPowerShellNamesIt;
 begin
-  AddProject('App', '');
-  FRequest.Target := PathOf('App.dproj');
-  FRequest.Script := PathOf('Build-Ide.ps1');
-  FRequest.Wish := TTwinWish.SecondIde;
-  TFile.WriteAllText(FRequest.Script, '#');
+  WantIde;
   FHost.PowerShell := '';
   Run;
   Assert.Contains(FReport.Error, 'PowerShell');

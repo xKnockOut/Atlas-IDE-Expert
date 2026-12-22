@@ -143,6 +143,9 @@ begin
   Assert.AreEqual(2, mItem.Column);
   Assert.AreEqual('W1000', mItem.Code);
   // Zahlen in Klammern sind nur direkt am Ende des Dateinamens eine Fundstelle.
+  mItem := Parsed('C:\Test (2) neu\Unit1.pas(12): error E2003: Undeclared identifier: ''X''');
+  Assert.AreEqual('C:\Test (2) neu\Unit1.pas', mItem.FileName);
+  Assert.AreEqual(11, mItem.Line);
   mItem := Parsed('C:\Lib (2)\Unit1.pas(12) Error: E2003 Undeclared identifier: ''X''');
   Assert.AreEqual('C:\Lib (2)\Unit1.pas', mItem.FileName);
   Assert.AreEqual(11, mItem.Line);

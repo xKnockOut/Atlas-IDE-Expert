@@ -64,6 +64,8 @@ type
     FError: string;
     /// <summary>Mindestens ein Projekt ist nicht gebaut.</summary>
     FFailed: Boolean;
+    /// <summary>Zahl der angekündigten Projekte; 0, solange keine Liste kam.</summary>
+    FExpected: Integer;
     /// <summary>Gibt AObject als Fortschritt weiter und danach frei; nur im Format Json.</summary>
     procedure EmitJson(AObject: TJSONObject);
     /// <summary>Gibt AText als Fortschritt weiter; nur im Format Text.</summary>
@@ -74,7 +76,7 @@ type
     /// <summary>Leerer Bericht; AEmit bekommt jede Zeile des Fortschritts.</summary>
     constructor Create(AFormat: TTwinReportFormat; const AEmit: TCompilerLineEvent);
     destructor Destroy; override;
-    /// <summary>Der Bau nimmt den Weg AWay.</summary>
+    /// <summary>Der Bau nimmt den Weg AWay und beginnt damit von vorn.</summary>
     procedure Way(AWay: TTwinWay);
     /// <summary>Projekte des Laufs in der Reihenfolge, in der sie gebaut werden.</summary>
     procedure Projects(const AFiles: TArray<string>);
@@ -86,6 +88,11 @@ type
     procedure Fail(const AReason: string);
     /// <summary>Übernimmt die Zeile ALine von Tools/Build-Ide.ps1; False, wenn sie kein Fortschritt ist.</summary>
     function Take(const ALine: string): Boolean;
+    /// <summary>Übernimmt die Schritte aus dem Ergebnis AText von Tools/Build-Ide.ps1, das ältere Fassungen erst am
+    /// Ende melden; False, wenn keines darin steht.</summary>
+    function TakeResult(const AText: string): Boolean;
+    /// <summary>True, wenn jedes angekündigte Projekt fertig ist.</summary>
+    function Complete: Boolean;
     /// <summary>True, wenn mindestens ein Projekt gebaut wurde, keines scheiterte und der Bau nicht abbrach.</summary>
     function Ok: Boolean;
     /// <summary>Zahl der fertigen Schritte.</summary>
@@ -102,6 +109,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   Atlas.Text.Json,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Projects.Paths;
@@ -264,6 +272,12 @@ var
   mLine: TJSONObject;
 begin
   FWay := AWay;
+  FreeAndNil(FSteps);
+  FSteps := TJSONArray.Create;
+  FCounts := Default(TTwinCounts);
+  FFailed := False;
+  FExpected := 0;
+  FError := '';
   mLine := TJSONObject.Create;
   mLine.AddPair('way', cWayNames[AWay]);
   EmitJson(mLine);
@@ -273,6 +287,7 @@ procedure TTwinReport.Projects(const AFiles: TArray<string>);
 var
   mLine: TJSONObject;
 begin
+  FExpected := Length(AFiles);
   mLine := TJSONObject.Create;
   mLine.AddPair('projects', TJsonBuild.Strings(AFiles));
   EmitJson(mLine);
@@ -343,6 +358,10 @@ begin
     begin
       EmitText(cTexts[TTwinReportText.Building].Fmt([TProjectPaths.BaseName(mBuilding)]));
     end;
+    if TJsonRead.Items(mLine, 'projects') <> nil then
+    begin
+      FExpected := TJsonRead.Items(mLine, 'projects').Count;
+    end;
     if mStep <> nil then
     begin
       Add(TJSONObject(mStep.Clone));
@@ -354,6 +373,29 @@ begin
   finally
     mLine.Free;
   end;
+end;
+
+function TTwinReport.TakeResult(const AText: string): Boolean;
+var
+  mFirst: Integer;
+  mRoot, mStep: TJSONObject;
+begin
+  mFirst := Pos('{', AText);
+  mRoot := TJsonRead.ParseObjectOrEmpty(Copy(AText, mFirst, AText.LastIndexOf('}') + 2 - mFirst));
+  try
+    Result := TJsonRead.Items(mRoot, 'steps') <> nil;
+    for mStep in TJsonRead.Objects(mRoot, 'steps') do
+    begin
+      Add(TJSONObject(mStep.Clone));
+    end;
+  finally
+    mRoot.Free;
+  end;
+end;
+
+function TTwinReport.Complete: Boolean;
+begin
+  Result := FSteps.Count >= FExpected;
 end;
 
 function TTwinReport.Ok: Boolean;

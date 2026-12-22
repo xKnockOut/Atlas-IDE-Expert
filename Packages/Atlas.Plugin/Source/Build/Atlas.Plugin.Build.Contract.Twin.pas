@@ -26,6 +26,8 @@ type
     Rows: TArray<TAtlasMatrixRow>;
     /// <summary>Grund, aus dem der Bau abbrach; '' sonst.</summary>
     Error: string;
+    /// <summary>Letzte Zeile, die kein Fortschritt ist: erklärt ein Ende ohne Ergebnis und ohne Grund.</summary>
+    Text: string;
   end;
 
 implementation

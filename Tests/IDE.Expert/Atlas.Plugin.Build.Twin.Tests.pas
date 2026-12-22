@@ -40,6 +40,9 @@ type
     procedure WithoutProjectListNoProgress;
     [Test]
     procedure ProgressCarriesTheErrorOfTheBuild;
+    /// <summary>Gemerkt wird die letzte Zeile, die kein Fortschritt ist.</summary>
+    [Test]
+    procedure ProgressKeepsOtherText;
     [Test]
     procedure ProgressNamesTheWay;
     [Test]
@@ -237,6 +240,16 @@ procedure TAtlasTwinTests.ProgressCarriesTheErrorOfTheBuild;
 begin
   Assert.AreEqual('Die Bau-IDE hat sich beendet.', TAtlasBuildTwin.ParseProgress(cProjects +
     '{"error":"Die Bau-IDE hat sich beendet."}'#10, Default(TAtlasTwinTarget)).Error);
+end;
+
+procedure TAtlasTwinTests.ProgressKeepsOtherText;
+var
+  mProgress: TAtlasTwinProgress;
+begin
+  mProgress := TAtlasBuildTwin.ParseProgress('atlas.json: unbekannt'#13#10'Runtime error 217'#13#10 +
+    '{"way":"ide"}'#10#10, Default(TAtlasTwinTarget));
+  Assert.AreEqual('Runtime error 217', mProgress.Text);
+  Assert.AreEqual('', mProgress.Error);
 end;
 
 procedure TAtlasTwinTests.ProgressNamesTheWay;

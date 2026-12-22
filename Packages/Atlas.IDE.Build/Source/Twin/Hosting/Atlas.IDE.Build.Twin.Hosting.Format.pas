@@ -266,7 +266,7 @@ begin
   Append(Result, ' + ', ChangedText(AState));
 end;
 
-/// <summary>Wo gebaut wird: „MSBuild“ oder das Profil AProfile der zweiten IDE; '' solange es nicht feststeht.</summary>
+/// <summary>Wo gebaut wird: „MSBuild“ oder das Profil AProfile der zweiten IDE; '' solange es offen ist.</summary>
 function WayText(AWay: TAtlasTwinWay; const AProfile: string): string;
 begin
   case AWay of

@@ -41,14 +41,15 @@ type
     /// <summary>Protokoll des Laufs, UTF-8.</summary>
     cLogName = 'build.log';
   public
-    /// <summary>Text von cScriptName für die Delphi-Installation unter ABdsRoot.</summary>
-    class function Script(const ABdsRoot: string): string; static;
+    /// <summary>Text von cScriptName, nur ASCII: cmd liest eine Batch in der Codepage der Konsole.</summary>
+    class function Script: string; static;
     /// <summary>Text von cResponseName.</summary>
     class function ResponseFile(const ACall: TMsBuildCall): string; static;
-    /// <summary>Aufruf der Batch in AFolder mit dem Kommandoprozessor AShell (cmd.exe).</summary>
-    class function Request(const AFolder, AShell: string): TCompilerRequest; static;
+    /// <summary>Aufruf der Batch in AFolder mit dem Kommandoprozessor AShell (cmd.exe) für die Delphi-Installation
+    /// unter ABdsRoot.</summary>
+    class function Request(const AFolder, AShell, ABdsRoot: string): TCompilerRequest; static;
     /// <summary>Meldungen des Protokolls ALog; Dateien relativ zum Projekt AProjectFile, jede Meldung einmal.
-    /// Meldungen von MSBuild selbst (MSBnnnn, ohne Nummer) nur, soweit kein Fehler des Compilers sie erklärt.
+    /// Meldungen von MSBuild selbst (MSBnnnn, ohne Nummer) nur, soweit kein Fehler eines Werkzeugs sie erklärt.
     /// </summary>
     class function Messages(const ALog: TArray<string>; const AProjectFile: string): TArray<TCompilerMessage>;
       static;
@@ -58,6 +59,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   System.RegularExpressions,
   Atlas.Common.Compiler.OutputParser,
   Atlas.Common.Projects.Paths;
@@ -67,9 +69,11 @@ const
   cBreak = #13#10;
   /// <summary>Projekt, das MSBuild an jede Meldung hängt: " [C:\P\App.dproj]".</summary>
   cProjectSuffix = '\s*\[[^\[\]]*\.(dproj|groupproj|proj|targets)\]$';
-  /// <summary>Meldung von MSBuild selbst: Herkunft mit oder ohne Fundstelle, Schweregrad, Nummer MSBnnnn oder
-  /// keine, Text.</summary>
-  cToolMessage = '^\S.*?(\([\d,]+\))?\s*:\s*(error|warning)\s*(MSB\d+)?\s*:\s*(.+)$';
+  /// <summary>Meldung von MSBuild selbst oder eines anderen Werkzeugs (rc.exe): Herkunft mit oder ohne Fundstelle,
+  /// Schweregrad, Nummer (MSBnnnn, RCnnnn) oder keine, Text.</summary>
+  cToolMessage = '^(\S.*?)(\((\d+)[\d,]*\))?\s*:\s*(error|warning)\s*([A-Z]{2,}\d+)?\s*:\s*(.+)$';
+  /// <summary>Anfang der Nummern von MSBuild.</summary>
+  cToolCode = 'MSB';
   /// <summary>Datei mit den Aufgaben von MSBuild, keine Quelle des Projekts.</summary>
   cTargetsFile = '\.(targets|props)$';
 
@@ -89,14 +93,16 @@ type
     FProject: string;
     /// <summary>Ihr Ordner; relative Dateinamen gelten von dort.</summary>
     FFolder: string;
-    /// <summary>„[Projekt]“ am Ende einer Meldung.</summary>
+    /// <summary>„[Projekt]“ am Ende einer Meldung, wenn sie ein anderes Projekt nennt.</summary>
     FSuffix: TRegEx;
-    /// <summary>Meldung von MSBuild selbst.</summary>
+    /// <summary>Meldung von MSBuild oder einem anderen Werkzeug.</summary>
     FTool: TRegEx;
     /// <summary>Meldung aus einer .targets-Datei.</summary>
     FTargets: TRegEx;
-    /// <summary>Meldung von MSBuild selbst.</summary>
-    function ReadTool(const AText: string; out AItem: TCompilerMessage): Boolean;
+    /// <summary>ALine ohne das Projekt am Ende.</summary>
+    function WithoutProject(const ALine: string): string;
+    /// <summary>Meldung von MSBuild oder einem anderen Werkzeug als dem Compiler.</summary>
+    function ReadTool(const AText: string; out ALineRead: TMsBuildLine): Boolean;
     /// <summary>Meldung des Compilers.</summary>
     function ReadCompiler(const AText: string; out AItem: TCompilerMessage): Boolean;
   public
@@ -144,25 +150,49 @@ begin
   Result.FTargets := TRegEx.Create(cTargetsFile, [roIgnoreCase]);
 end;
 
-function TMsBuildLogReader.ReadTool(const AText: string; out AItem: TCompilerMessage): Boolean;
+function TMsBuildLogReader.WithoutProject(const ALine: string): string;
+var
+  mSuffix: string;
+begin
+  Result := Trim(ALine);
+  // Der bekannte Name zuerst: Im Pfad dürfen selbst eckige Klammern stehen.
+  mSuffix := ' [' + FProject + ']';
+  if EndsText(mSuffix, Result) then
+  begin
+    Result := TrimRight(Copy(Result, 1, Length(Result) - Length(mSuffix)));
+  end
+  else
+  begin
+    Result := FSuffix.Replace(Result, '');
+  end;
+end;
+
+function TMsBuildLogReader.ReadTool(const AText: string; out ALineRead: TMsBuildLine): Boolean;
 var
   mMatch: TMatch;
+  mLine: Integer;
 begin
-  AItem := Default(TCompilerMessage);
+  ALineRead := Default(TMsBuildLine);
   mMatch := FTool.Match(AText);
   Result := mMatch.Success;
   if Result then
   begin
-    AItem.FileName := FProject;
-    AItem.Line := -1;
-    AItem.Column := -1;
-    AItem.Severity := TCompilerSeverity.Warning;
-    if SameText(mMatch.Groups[2].Value, 'error') then
+    ALineRead.Item.FileName := FProject;
+    ALineRead.Item.Line := -1;
+    ALineRead.Item.Column := -1;
+    ALineRead.Item.Severity := TCompilerSeverity.Warning;
+    if SameText(mMatch.Groups[4].Value, 'error') then
     begin
-      AItem.Severity := TCompilerSeverity.Error;
+      ALineRead.Item.Severity := TCompilerSeverity.Error;
     end;
-    AItem.Code := UpperCase(mMatch.Groups[3].Value);
-    AItem.Text := Trim(mMatch.Groups[4].Value);
+    ALineRead.Item.Code := UpperCase(mMatch.Groups[5].Value);
+    ALineRead.Item.Text := Trim(mMatch.Groups[6].Value);
+    ALineRead.FromTool := (ALineRead.Item.Code = '') or ALineRead.Item.Code.StartsWith(cToolCode);
+    if not ALineRead.FromTool and TryStrToInt(mMatch.Groups[3].Value, mLine) then
+    begin
+      ALineRead.Item.FileName := TProjectPaths.Combine(FFolder, Trim(mMatch.Groups[1].Value));
+      ALineRead.Item.Line := mLine - 1;
+    end;
   end;
 end;
 
@@ -190,25 +220,15 @@ function TMsBuildLogReader.Read(const ALine: string; out ALineRead: TMsBuildLine
 var
   mText: string;
 begin
-  mText := FSuffix.Replace(Trim(ALine), '');
-  ALineRead.FromTool := ReadTool(mText, ALineRead.Item);
-  Result := ALineRead.FromTool or ReadCompiler(mText, ALineRead.Item);
+  mText := WithoutProject(ALine);
+  Result := ReadTool(mText, ALineRead) or ReadCompiler(mText, ALineRead.Item);
 end;
 
 { TMsBuild }
 
-class function TMsBuild.Script(const ABdsRoot: string): string;
-var
-  mVariables: string;
+class function TMsBuild.Script: string;
 begin
-  mVariables := ExcludeTrailingPathDelimiter(ABdsRoot);
-  if mVariables.EndsWith('\') then
-  begin
-    SetLength(mVariables, Length(mVariables) - 1);
-  end;
-  // In einer Batch leitet % eine Variable ein, auch in Anführungszeichen.
-  mVariables := mVariables.Replace('%', '%%') + '\bin\rsvars.bat';
-  Result := '@echo off' + cBreak + 'call ' + Quoted(mVariables) + cBreak + 'msbuild @' + cResponseName + cBreak +
+  Result := '@echo off' + cBreak + 'call %1' + cBreak + 'msbuild @' + cResponseName + cBreak +
     'exit /b %ERRORLEVEL%' + cBreak;
 end;
 
@@ -227,11 +247,19 @@ begin
     Quoted('/flp:LogFile=' + cLogName + ';Verbosity=minimal;Encoding=UTF-8;NoSummary') + cBreak;
 end;
 
-class function TMsBuild.Request(const AFolder, AShell: string): TCompilerRequest;
+class function TMsBuild.Request(const AFolder, AShell, ABdsRoot: string): TCompilerRequest;
+var
+  mRoot: string;
 begin
+  mRoot := ABdsRoot;
+  if not mRoot.EndsWith('\') then
+  begin
+    mRoot := mRoot + '\';
+  end;
   Result := Default(TCompilerRequest);
   Result.Executable := AShell;
-  Result.Arguments := ['/d', '/c', '.\' + cScriptName];
+  // Als Argument kommt der Pfad auch mit Umlauten an.
+  Result.Arguments := ['/d', '/c', '.\' + cScriptName, mRoot + 'bin\rsvars.bat'];
   Result.WorkingDir := AFolder;
   Result.WholeTree := True;
   Result.LowPriority := True;

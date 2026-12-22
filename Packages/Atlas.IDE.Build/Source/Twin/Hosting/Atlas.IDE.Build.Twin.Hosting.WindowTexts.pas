@@ -15,9 +15,9 @@ type
     Caption, BuildNow, CancelRun, Options, OnlyNotable, SearchHint, ColProject, ColTarget, ColResult, ColDuration,
     ColKind, ColFile, ColLine, ColText, OpenInIde, CopyMessages, Keys, Empty, NoMatch, NoProject, StateRevision,
     StateSaved, StateNotBuilt, StateChangedOne, StateChangedMany, StateUnsaved, StateProfile, StateMsBuild,
-    StepCopying, StepWaiting, StepTarget, StepProject, StepTests, StepActive, TestsOf, ResultFailed, ResultNotBuilt, ResultSkipped,
-    ResultCancelled, ResultPending, ResultBuilding, ResultTesting, ResultTests, ResultNoTests, MessagesTitle,
-    MessagesOf, NoMessages, NoResultYet, SkippedBecause, NotBuiltBecause, NoTestsBecause, KindError, KindWarning,
+    StepCopying, StepWaiting, StepTarget, StepProject, StepTests, StepActive, TestsOf, ResultFailed, ResultNotBuilt,
+    ResultSkipped, ResultCancelled, ResultPending, ResultBuilding, ResultTesting, ResultTests, ResultNoTests,
+    MessagesTitle, MessagesOf, NoMessages, NoResultYet, SkippedBecause, NotBuiltBecause, NoTestsBecause, KindError, KindWarning,
     KindHint, KindTest, StatusNone, StatusRunning, StatusFree, StatusBuilt, StatusCancelled, AgeNow, AgeMinutes,
     AgeHours, CountClean, CountErrorsOne, CountErrorsMany, CountSkipped, CountNotBuilt, CountCancelled, TestsPassed,
     TestsRed, TestsNoResult, FieldRunning, FieldStep, FieldOk, FieldBad, FieldNoResult, FieldHint);

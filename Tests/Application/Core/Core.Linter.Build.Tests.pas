@@ -31,6 +31,8 @@ type
     function Host: TCoreBuildHost;
     /// <summary>--build mit der zweiten IDE und AArgs; Exit-Code.</summary>
     function Run(const AArgs: TArray<string>): Integer;
+    /// <summary>Alles, was --build mit AArgs bei --format json auf stderr meldet.</summary>
+    function Reported(const AArgs: TArray<string>): string;
   public
     /// <summary>Ordner mit Projekt und Skript.</summary>
     [Setup]
@@ -59,6 +61,9 @@ type
     /// <summary>Unbekannte Werte und ein fehlendes Ziel: Exit-Code 3, ohne etwas zu starten.</summary>
     [Test]
     procedure WrongArgumentsStartNothing;
+    /// <summary>Auch ein früher Abbruch steht bei --format json als Zeile mit "error" auf stderr.</summary>
+    [Test]
+    procedure EarlyReasonIsJson;
     /// <summary>Ein Fehler des Programms selbst ist ein Abbruch, kein Absturz.</summary>
     [Test]
     procedure ExceptionIsAnAbort;
@@ -69,6 +74,7 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  Atlas.Common.Compiler.TwinReport,
   Atlas.Common.Findings.Output,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Tests.TempFolder,
@@ -172,6 +178,25 @@ begin
     '--build-script', TPath.Combine(FFolder, 'Build-Ide.ps1'), '--output', FOutput) + AArgs), Host);
 end;
 
+function TLinterBuildTests.Reported(const AArgs: TArray<string>): string;
+var
+  mReport: TTwinReport;
+  mLines: string;
+begin
+  mLines := '';
+  mReport := TTwinReport.Create(TTwinReportFormat.Json,
+    procedure(const ALine: string)
+    begin
+      mLines := mLines + ALine;
+    end);
+  try
+    TLinterBuild.Build(TCommandLineOptions.Parse(TArray<string>.Create('--build', FProject) + AArgs), Host, mReport);
+  finally
+    mReport.Free;
+  end;
+  Result := mLines;
+end;
+
 procedure TLinterBuildTests.ParsesOptions;
 var
   mOptions: TCommandLineOptions;
@@ -233,6 +258,18 @@ begin
   Assert.AreEqual(TFindingsOutput.cExitFailure, Run(['--format', 'sarif']));
   Assert.AreEqual(TFindingsOutput.cExitFailure, Run(['--build', TPath.Combine(FFolder, 'Fehlt.dproj')]));
   Assert.AreEqual('', FLast.Executable);
+end;
+
+procedure TLinterBuildTests.EarlyReasonIsJson;
+var
+  mErrors: string;
+begin
+  mErrors := Reported(['--build', TPath.Combine(FFolder, 'Fehlt.dproj')]);
+  Assert.IsTrue(mErrors.StartsWith('{"error":'), mErrors);
+  Assert.Contains(mErrors, 'Fehlt.dproj');
+  mErrors := Reported(['--build-mode', 'clean']);
+  Assert.IsTrue(mErrors.StartsWith('{"error":'), mErrors);
+  Assert.Contains(mErrors, 'clean');
 end;
 
 procedure TLinterBuildTests.ExceptionIsAnAbort;

@@ -117,6 +117,20 @@ begin
   Result := (AClose < Length(AText)) and CharInSet(AText[AClose + 1], ['\', '/']);
 end;
 
+/// <summary>True, wenn direkt vor der Klammer AOpen ein Dateiname mit Endung steht, anders als in
+/// "C:\Test (2) neu\Unit1.pas(12)".</summary>
+function IsFileParen(const AText: string; AOpen: Integer): Boolean;
+var
+  mIndex: Integer;
+begin
+  mIndex := AOpen - 1;
+  while (mIndex > 0) and not CharInSet(AText[mIndex], ['.', '\', '/', ' ']) do
+  begin
+    Dec(mIndex);
+  end;
+  Result := (mIndex > 0) and (mIndex < AOpen - 1) and (AText[mIndex] = '.');
+end;
+
 /// <summary>Klammern der Fundstelle in AText mit Zeile und Spalte; Klammern in Ordnernamen zählen nicht.</summary>
 function FindLocation(const AText: string; out AOpen, AClose, ALine, AColumn: Integer): Boolean;
 begin
@@ -124,7 +138,7 @@ begin
   Result := False;
   while not Result and FindParens(AText, AClose + 1, AOpen, AClose) do
   begin
-    Result := not IsFolderParen(AText, AClose) and
+    Result := not IsFolderParen(AText, AClose) and IsFileParen(AText, AOpen) and
       ReadLineColumn(Copy(AText, AOpen + 1, AClose - AOpen - 1), ALine, AColumn);
   end;
 end;

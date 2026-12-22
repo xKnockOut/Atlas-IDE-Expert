@@ -1,16 +1,17 @@
 ﻿/// <summary>Ablauf des Bau-Zwillings ohne VCL, Open Tools API und Prozesse.</summary>
 /// <remarks>
 /// Ablauf des Bau-Zwillings (#2303), ohne VCL, Open Tools API und Prozesse (alles über Atlas.IDE.Build.Twin.Contract):
-/// - Start ruft AtlasServer --build je Ziel (build.twin.targets, Plattform/Konfiguration; ohne Eintrag ein Aufruf mit den
-///   im Projekt eingestellten Werten) nacheinander; der Server baut die Gruppe Projekt für Projekt mit MSBuild oder in
-///   einer zweiten IDE (build.twin.way) und antwortet mit JSON.
+/// - Start ruft AtlasServer --build je Ziel (build.twin.targets, Plattform/Konfiguration; ohne Eintrag ein Aufruf mit
+///   den im Projekt eingestellten Werten) nacheinander; der Server baut die Gruppe Projekt für Projekt mit MSBuild
+///   oder in einer zweiten IDE (build.twin.way) und antwortet mit JSON.
 /// - Mit Services.Prepare baut er nicht im Arbeitsordner, sondern in einer Kopie des Arbeitsstands: Die Vorbereitung
 ///   läuft vor dem ersten Ziel, die Meldungen nennen danach wieder die Dateien des Originals.
 /// - Nach jedem Ziel laufen die Testprojekte aus build.twin.tests, die es ohne Fehler gebaut hat, nacheinander; jeder
 ///   Lauf wird eine eigene Zeile. Ein rotes Testprojekt läuft nicht: Sein altes Programm sagt nichts über den Stand.
 /// - Läuft in der eigenen IDE ein Build, wartet der Zwilling vor dem nächsten Ziel auf sein Ende (nie zwei Bauten
 ///   gleichzeitig beginnen); Tick fragt nach. Beginnt der eigene Build erst während eines Ziels, läuft es weiter.
-/// - Cancel beendet den Prozess samt allem, was er gestartet hat; fertige Projekte bleiben stehen, die übrigen Ziele fehlen in der Tabelle.
+/// - Cancel beendet den Prozess samt allem, was er gestartet hat; fertige Projekte bleiben stehen, die
+///   übrigen Ziele fehlen in der Tabelle.
 /// - Den Stand für Statusfeld und Fenster führt Atlas.IDE.Build.Twin.Hosting.Status; was der Server während eines Ziels
 ///   meldet, kommt über TakeProgress dazu.
 /// - Wird der Dienst freigegeben, während der Prozess läuft, wird dessen spätere Antwort verworfen.
@@ -83,6 +84,8 @@ type
     FScript: string;
     /// <summary>Warum der Server den Bau abbrach; '' = er tat es nicht.</summary>
     FBuildError: string;
+    /// <summary>Was der Server zuletzt außer dem Fortschritt meldete.</summary>
+    FLastText: string;
     FCancelled: Boolean;
     /// <summary>Der Lauf endet mit einem schon gemeldeten Grund.</summary>
     FFailed: Boolean;
@@ -118,9 +121,12 @@ type
     procedure Next(AIndex: Integer);
     /// <summary>Startet den Bau für das Ziel AIndex; läuft gerade ein eigener Build, wartet das Ziel.</summary>
     procedure RunTarget(AIndex: Integer);
+    /// <summary>Warum ein Ziel ohne Ergebnis endete: Grund des Servers, AError, seine letzte Zeile, sonst der Exit-Code
+    /// AExitCode; nie leer, sonst sähe der Lauf erfolgreich aus.</summary>
+    function ReasonFor(const AError: string; AExitCode: Integer): string;
     /// <summary>Das Ziel AIndex ist fertig: Antwort AOutput auswerten (AError: Fehler des Prozesses), dann
     /// weiter.</summary>
-    procedure TargetDone(AIndex: Integer; const AOutput, AError: string);
+    procedure TargetDone(AIndex: Integer; const AOutput: string; AExitCode: Integer; const AError: string);
     /// <summary>Beendet den Lauf; ein vorgemerkter Neustart startet sofort.</summary>
     procedure Finish;
     /// <summary>Meldet, wie viel ohne Fehler gebaut wurde.</summary>
@@ -259,6 +265,7 @@ begin
   begin
     mProgress := TAtlasBuildTwin.ParseProgress(AText, FTargets[mTarget]);
     FBuildError := mProgress.Error;
+    FLastText := mProgress.Text;
     FStatus.TakeWay(mProgress.Way);
     FStatus.TakeProgress(mProgress.Rows);
   end;
@@ -475,7 +482,7 @@ begin
       begin
         Exit;
       end;
-      TargetDone(AIndex, AOutput, AError);
+      TargetDone(AIndex, AOutput, AExitCode, AError);
     end;
 end;
 
@@ -490,6 +497,7 @@ begin
     Exit;
   end;
   FBuildError := '';
+  FLastText := '';
   FStatus.BeginTarget(AIndex, TAtlasBuildTwin.TargetName(FTargets[AIndex]));
   mReason := '';
   if not FServices.Run(TAtlasBuildTwin.Arguments(FStatus.Prepared.Project, FTargets[AIndex], FWay, FScript),
@@ -499,7 +507,25 @@ begin
   end;
 end;
 
-procedure TAtlasTwinService.TargetDone(AIndex: Integer; const AOutput, AError: string);
+function TAtlasTwinService.ReasonFor(const AError: string; AExitCode: Integer): string;
+begin
+  Result := FBuildError;
+  if Result = '' then
+  begin
+    Result := AError;
+  end;
+  if Result = '' then
+  begin
+    Result := FLastText;
+  end;
+  if Result = '' then
+  begin
+    Result := TAtlasTwinStrings.Fmt(TAtlasTwinTextId.NoReason, [AExitCode]);
+  end;
+end;
+
+procedure TAtlasTwinService.TargetDone(AIndex: Integer; const AOutput: string; AExitCode: Integer;
+  const AError: string);
 var
   mRows: TArray<TAtlasMatrixRow>;
   mError: string;
@@ -516,10 +542,7 @@ begin
   mError := AError;
   if (mError <> '') or not TAtlasBuildTwin.ParseResult(AOutput, FTargets[AIndex], mRows, mError) then
   begin
-    if FBuildError <> '' then
-    begin
-      mError := FBuildError;
-    end;
+    mError := ReasonFor(mError, AExitCode);
     Say(TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgBadResult, [mError]));
     FStatus.TakeFailure(mError);
   end

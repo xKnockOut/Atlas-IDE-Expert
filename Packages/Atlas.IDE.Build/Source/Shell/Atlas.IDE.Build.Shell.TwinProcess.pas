@@ -2,9 +2,9 @@
 /// <remarks>
 /// Bauprozess des Bau-Zwillings (#2303): der AtlasServer des Plugins mit --build. stdout (das Ergebnis) und stderr (der
 /// Fortschritt, je Zeile ein JSON-Objekt) gehen je in eine temporäre Datei; Poll fragt ab, ob Neues dazukam und ob der
-/// Prozess fertig ist. Beendet wird nur der eigene Prozessbaum (taskkill /T auf die Prozessnummer des Servers), nie eine
-/// andere IDE. Das Ende meldet Poll erst, wenn auch taskkill fertig ist: Ein neuer Lauf träfe sonst auf MSBuild oder die
-/// Bau-IDE des alten. Es läuft höchstens ein Prozess. Nur im Hauptthread.</remarks>
+/// Prozess fertig ist. Beendet wird nur der eigene Prozessbaum (taskkill /T auf die Prozessnummer des Servers), nie
+/// eine andere IDE. Das Ende meldet Poll erst, wenn auch taskkill fertig ist: Ein neuer Lauf träfe sonst auf MSBuild
+/// oder die Bau-IDE des alten. Es läuft höchstens ein Prozess. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.Shell.TwinProcess;
 
 interface

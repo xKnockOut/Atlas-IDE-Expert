@@ -39,8 +39,8 @@ type
     class function ProjectTitle(const AProjectFile: string): string; static;
     /// <summary>Ziel ATarget als Text „Plattform/Konfiguration“.</summary>
     class function TargetName(const ATarget: TAtlasTwinTarget): string; static;
-    /// <summary>Argumente für AtlasServer: AProject für ATarget bauen, nur Geändertes. AWay: Einstellung build.twin.way;
-    /// AScript: Tools\Build-Ide.ps1 für die zweite IDE, '' = nicht gefunden.</summary>
+    /// <summary>Argumente für AtlasServer: AProject für ATarget bauen, nur Geändertes. AWay: Einstellung
+    /// build.twin.way; AScript: Tools\Build-Ide.ps1 für die zweite IDE, '' = nicht gefunden.</summary>
     class function Arguments(const AProject: string; const ATarget: TAtlasTwinTarget; const AWay, AScript: string):
       string; static;
     /// <summary>Zeilen aus dem JSON des Servers für das Ziel ATarget. False mit Grund in AError, wenn es kein JSON mit
@@ -196,8 +196,8 @@ begin
   end;
 end;
 
-/// <summary>Trägt eine Zeile ALine des Fortschritts in AProgress ein; anderer Text und eine erst halb geschriebene
-/// Zeile ändern nichts.</summary>
+/// <summary>Trägt eine Zeile ALine des Fortschritts in AProgress ein; anderer Text ist nur gemerkt, eine erst halb
+/// geschriebene Zeile ändert nichts.</summary>
 procedure TakeProgress(const ALine: string; const ATarget: TAtlasTwinTarget; var AProgress: TAtlasTwinProgress);
 var
   mLine, mStep: TJSONObject;
@@ -223,6 +223,10 @@ begin
     if TJsonRead.Text(mLine, 'error') <> '' then
     begin
       AProgress.Error := TJsonRead.Text(mLine, 'error');
+    end;
+    if (ALine.Trim <> '') and not ALine.Trim.StartsWith('{') then
+    begin
+      AProgress.Text := ALine.Trim;
     end;
   finally
     mLine.Free;

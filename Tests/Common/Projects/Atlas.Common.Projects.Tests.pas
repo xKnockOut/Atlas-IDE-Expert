@@ -88,6 +88,9 @@ type
     /// <summary>Include, Pfad und eingetragene Abhängigkeiten je Projekt (#557).</summary>
     [Test]
     procedure ReadsMembersWithDependencies;
+    /// <summary>C++-Projekte nennt nur, wer danach fragt, auch als Abhängigkeit.</summary>
+    [Test]
+    procedure ReadsCppProjectsOnDemand;
     [Test]
     procedure RejectsInvalidXml;
   end;
@@ -560,6 +563,23 @@ begin
   Assert.AreEqual(2, Integer(Length(mMembers[1].Dependencies)));
   Assert.AreEqual('C:\Work\Lib\Lib.dproj', mMembers[1].Dependencies[0]);
   Assert.AreEqual('C:\Work\Gruppe\Tools.dproj', mMembers[1].Dependencies[1]);
+end;
+
+procedure TGroupProjReaderTests.ReadsCppProjectsOnDemand;
+const
+  cGroup =
+    '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003"><ItemGroup>' +
+    '<Projects Include="Kern.cbproj"/>' +
+    '<Projects Include="App.dproj"><Dependencies>Kern.cbproj</Dependencies></Projects>' +
+    '</ItemGroup></Project>';
+var
+  mMembers: TArray<TGroupProjMember>;
+begin
+  Assert.AreEqual(1, Integer(Length(TGroupProjReader.ReadMembers('C:\Work\Gruppe.groupproj', cGroup))));
+  mMembers := TGroupProjReader.ReadMembers('C:\Work\Gruppe.groupproj', cGroup, True);
+  Assert.AreEqual(2, Integer(Length(mMembers)));
+  Assert.AreEqual('C:\Work\Kern.cbproj', mMembers[0].FileName);
+  Assert.AreEqual('C:\Work\Kern.cbproj', mMembers[1].Dependencies[0]);
 end;
 
 procedure TGroupProjReaderTests.RejectsInvalidXml;

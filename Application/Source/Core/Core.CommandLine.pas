@@ -224,14 +224,14 @@
 ///                         nur --format text); hinaus gehen nur Paketkennung und Version
 ///
 /// Im Hintergrund bauen (#2303):
-///   --build &lt;Projekt&gt;     .dproj oder .groupproj mit niedriger Priorität bauen, bei einer Gruppe jedes Projekt nach
-///                         denen, die es braucht; --config und --platform wie bei --sbom, ohne Angabe die
+///   --build &lt;Projekt&gt;     .dproj, .cbproj oder .groupproj mit niedriger Priorität bauen, in einer Gruppe jedes
+///                         nach denen, die es braucht; --config und --platform wie bei --sbom, ohne Angabe die
 ///                         eingestellten. Fortschritt auf stderr, Ergebnis je Projekt mit den Meldungen des
 ///                         Compilers auf stdout bzw. in --output (--format text oder json). Exit-Code 0, 1, wenn
 ///                         ein Projekt nicht gebaut wurde, 3 ohne möglichen Weg oder bei einem Abbruch
 ///   --build-mode &lt;m&gt;     build (Standard, alles neu) oder make (nur Geändertes)
-///   --build-way &lt;w&gt;      auto (Standard), compiler (MSBuild mit dem Kommandozeilen-Compiler) oder ide (zweite IDE);
-///                         auto nimmt den Compiler, wenn compiler.backend und die Ausgabe von Delphi ihn erlauben
+///   --build-way &lt;w&gt;      auto (Standard), compiler (MSBuild mit Kommandozeilen-Compiler) oder ide (zweite
+///                         IDE); auto nimmt den Compiler, wenn compiler.backend und die Ausgabe von Delphi ihn erlauben
 ///   --build-script &lt;Datei&gt; Tools/Build-Ide.ps1 für die zweite IDE; ohne Angabe gibt es diesen Weg nicht
 ///
 /// Anweisungsdateien für KI-Assistenten (#2615), Ordner aus --check (Standard: aktueller Ordner):
@@ -397,7 +397,7 @@ type
     SbomTarget: string;
     /// <summary>--sbom-format: cyclonedx oder spdx wie angegeben; '' = cyclonedx.</summary>
     SbomFormatText: string;
-    /// <summary>--config: Konfiguration der Stückliste ('' = Release) und von --build ('' = die eingestellte).</summary>
+    /// <summary>--config: Konfiguration der Stückliste ('' = Release) und von --build ('' = eingestellte).</summary>
     ProjectConfig: string;
     /// <summary>--platform: Plattform der Stückliste ('' = Win32) und von --build ('' = die eingestellte).</summary>
     ProjectPlatform: string;

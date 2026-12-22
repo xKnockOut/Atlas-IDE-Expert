@@ -87,9 +87,9 @@ type
   private
     FSteps: TArray<TTwinStep>;
     FDepends: TTwinDependsFunc;
-    /// <summary>True, wenn AProject direkt oder über andere Projekte von AOther abhängt; höchstens 32 Stufen tief, ohne
-    /// Auskunft über Abhängigkeiten False.</summary>
-    function DependsOn(const AProject, AOther: string; ALevel: Integer): Boolean;
+    /// <summary>True, wenn AProject direkt oder über andere Projekte von AOther abhängt; ohne Auskunft über
+    /// Abhängigkeiten False.</summary>
+    function DependsOn(const AProject, AOther: string): Boolean;
     /// <summary>Überspringt nach dem Fehlschlag des Schritts AFailed alle noch wartenden späteren Schritte, die davon
     /// abhängen: das Testprojekt immer, sonst Schritte desselben Ziels, die von dem Projekt abhängen (ohne Auskunft
     /// alle).</summary>
@@ -191,8 +191,6 @@ const
 
   /// <summary>Werte von build.twin.way.</summary>
   cWishTexts: array[TTwinWish] of string = ('auto', 'compiler', 'ide');
-  /// <summary>Tiefe, bis zu der Abhängigkeiten verfolgt werden (Schutz vor Kreisen).</summary>
-  cMaxDependsLevel = 32;
 
 { TTwinTarget }
 
@@ -423,21 +421,34 @@ begin
   FSteps[AIndex].State := TTwinStepState.Running;
 end;
 
-function TTwinPlan.DependsOn(const AProject, AOther: string; ALevel: Integer): Boolean;
+function TTwinPlan.DependsOn(const AProject, AOther: string): Boolean;
 var
   mDependency: string;
+  mFound: TArray<string>;
+  mNext: Integer;
+  mSeen: TDictionary<string, Boolean>;
 begin
   Result := False;
-  if (ALevel > cMaxDependsLevel) or not Assigned(FDepends) then
-  begin
-    Exit;
-  end;
-  for mDependency in FDepends(AProject) do
-  begin
-    if SameText(mDependency, AOther) or DependsOn(mDependency, AOther, ALevel + 1) then
+  mFound := [AProject];
+  mNext := 0;
+  // Jedes Projekt einmal, nicht jeden Weg dorthin: Mit Kreisen gäbe es davon beliebig viele.
+  mSeen := TDictionary<string, Boolean>.Create;
+  try
+    while not Result and (mNext < Length(mFound)) do
     begin
-      Exit(True);
+      for mDependency in FDepends(mFound[mNext]) do
+      begin
+        Result := Result or SameText(mDependency, AOther);
+        if not mSeen.ContainsKey(LowerCase(mDependency)) then
+        begin
+          mSeen.Add(LowerCase(mDependency), True);
+          mFound := mFound + [mDependency];
+        end;
+      end;
+      Inc(mNext);
     end;
+  finally
+    mSeen.Free;
   end;
 end;
 
@@ -456,7 +467,7 @@ begin
     end;
     // Das Testprojekt hängt von allem ab; sonst nur dasselbe Ziel, und ohne Auskunft alles, was später kommt.
     mSkip := FSteps[mIndex].IsTests or (SameText(FSteps[mIndex].Target.Text, mFailed.Target.Text) and
-      (not Assigned(FDepends) or DependsOn(FSteps[mIndex].Project, mFailed.Project, 0)));
+      (not Assigned(FDepends) or DependsOn(FSteps[mIndex].Project, mFailed.Project)));
     if mSkip then
     begin
       FSteps[mIndex].State := TTwinStepState.Skipped;

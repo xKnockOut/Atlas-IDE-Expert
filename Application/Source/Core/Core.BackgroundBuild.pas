@@ -6,7 +6,8 @@
 ///   eines, entfallen die Projekte, die es brauchen; die übrigen werden trotzdem gebaut.
 /// - Zweite IDE: Tools/Build-Ide.ps1 als Kindprozess; der Bericht übernimmt dessen Fortschritt.
 /// Beide laufen mit niedriger Priorität und enden mit diesem Prozess. Die Dateien für MSBuild und sein Protokoll liegen
-/// je Ziel in einem festen Ordner unter dem Temp-Ordner und bleiben zum Nachlesen bis zum nächsten Lauf.
+/// je Auftrag und Projekt in einem festen Ordner unter dem Temp-Ordner und bleiben zum Nachlesen bis zum nächsten Lauf;
+/// eine Sperrdatei hält einen zweiten Lauf desselben Auftrags fern.
 /// Die Delphi-Installation gilt wie beim Index: delphiVersion, sonst die Version des Projekts, sonst die neueste.
 /// Prozesse, Programme und Ordner reicht die Shell herein (TCoreBuildHost).</remarks>
 unit Core.BackgroundBuild;
@@ -43,7 +44,7 @@ type
 
   /// <summary>Auftrag aus --build.</summary>
   TCoreBuildRequest = record
-    /// <summary>.dproj oder .groupproj.</summary>
+    /// <summary>.dproj, .cbproj oder .groupproj.</summary>
     Target: string;
     /// <summary>Konfiguration; leer: die eingestellte je Projekt.</summary>
     Config: string;
@@ -69,8 +70,11 @@ type
 implementation
 
 uses
+  System.Classes,
   System.Diagnostics,
+  System.Generics.Collections,
   System.IOUtils,
+  System.StrUtils,
   Atlas.Common.Compiler.Backend,
   Atlas.Common.Compiler.CommandLine,
   Atlas.Common.Compiler.Edition,
@@ -89,25 +93,30 @@ uses
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  TBackgroundBuildText = (NotAProject, EmptyGroup, ProjectMissing, ExitCode, NoPowerShell);
+  TBackgroundBuildText = (NotAProject, EmptyGroup, ProjectMissing, ExitCode, NoPowerShell, Locked);
 
 {$SCOPEDENUMS OFF}
 
 const
   /// <summary>Gründe, aus denen ein Projekt oder der ganze Lauf scheitert.</summary>
   cTexts: array[TBackgroundBuildText] of TAtlasText = (
-    (De: '%s ist kein Projekt (.dproj) und keine Projektgruppe (.groupproj)';
-    En: '%s is neither a project (.dproj) nor a project group (.groupproj)'),
+    (De: '%s ist kein Projekt (.dproj, .cbproj) und keine Projektgruppe (.groupproj)';
+    En: '%s is neither a project (.dproj, .cbproj) nor a project group (.groupproj)'),
     (De: 'Die Projektgruppe %s enthält kein Projekt'; En: 'The project group %s contains no project'),
     (De: 'Projektdatei fehlt: %s'; En: 'Project file missing: %s'),
     (De: 'Der Bau endete ohne Meldung mit dem Exit-Code %d'; En: 'The build ended without a message, exit code %d'),
     (De: 'Keine PowerShell gefunden; die zweite IDE startet Tools\Build-Ide.ps1';
-    En: 'No PowerShell found; Tools\Build-Ide.ps1 starts the second IDE'));
+    En: 'No PowerShell found; Tools\Build-Ide.ps1 starts the second IDE'),
+    (De: '%s wird gerade schon gebaut: %s'; En: '%s is already being built: %s'));
 
   /// <summary>Endung einer Projektgruppe.</summary>
   cGroupExtension = '.groupproj';
   /// <summary>Endung eines Projekts.</summary>
   cProjectExtension = '.dproj';
+  /// <summary>Endung eines C++-Projekts; MSBuild baut es wie ein anderes, gelesen wird es nicht.</summary>
+  cCppExtension = '.cbproj';
+  /// <summary>Sperrdatei eines Auftrags.</summary>
+  cLockName = 'build.lock';
   /// <summary>Plattformen mit eigenem Compiler in bin; für andere steht dcc32 stellvertretend: Fehlt er, fehlt der
   /// Kommandozeilen-Compiler der Installation.</summary>
   cWin32 = 'Win32';
@@ -138,8 +147,17 @@ type
     FProjects: TArray<string>;
     /// <summary>Projekte der Gruppe mit ihren Abhängigkeiten; leer bei einem einzelnen Projekt.</summary>
     FMembers: TArray<TGroupMember>;
-    /// <summary>Ordner mit den Dateien für MSBuild.</summary>
+    /// <summary>Schon ermittelte Projekte, die ein Projekt unmittelbar braucht.</summary>
+    FNeeded: TDictionary<string, TArray<string>>;
+    /// <summary>Ordner des Auftrags.</summary>
+    FJobFolder: string;
+    /// <summary>Ordner mit den Dateien für MSBuild zum laufenden Projekt.</summary>
     FFolder: string;
+    /// <summary>Offene Sperrdatei des Auftrags; nil, solange MSBuild nicht läuft.</summary>
+    FLock: TFileStream;
+    /// <summary>Erst der echte Lauf zeigte, dass diese Ausgabe nicht ohne IDE übersetzt; es gibt einen anderen Weg oder
+    /// keinen.</summary>
+    FRefused: Boolean;
     /// <summary>Ausgabe des laufenden Prozesses, soweit sie kein Fortschritt ist.</summary>
     FConsole: TArray<string>;
     /// <summary>Liest Projekt oder Gruppe; False, wenn es nichts zu bauen gibt (Grund im Bericht).</summary>
@@ -154,7 +172,12 @@ type
     function ChooseWay: TTwinWayChoice;
     /// <summary>Projekte der Gruppe, die AProject unmittelbar braucht.</summary>
     function Needed(const AProject: string): TArray<string>;
-    /// <summary>Weg 1: MSBuild je Projekt.</summary>
+    /// <summary>Baut auf dem Weg AChoice; ohne Weg steht der Grund im Bericht.</summary>
+    procedure Follow(const AChoice: TTwinWayChoice);
+    /// <summary>Legt den Ordner des Auftrags an und sperrt ihn; False mit Grund im Bericht, wenn ihn ein anderer Lauf
+    /// hält.</summary>
+    function LockJob: Boolean;
+    /// <summary>Weg 1: MSBuild je Projekt, bis alle fertig sind oder FRefused gilt.</summary>
     procedure BuildWithCompiler;
     /// <summary>Baut AProject mit MSBuild.</summary>
     function BuildProject(const AProject: string): TTwinStepResult;
@@ -194,7 +217,13 @@ begin
     function(const AFileName: string; out AText: string): Boolean
     begin
       Result := TCoreBootstrap.ReadSourceText(AFileName, AText);
-    end);
+    end, True);
+end;
+
+/// <summary>AName mit einer Prüfzahl aus AKey: gut lesbar und je AKey anders.</summary>
+function FolderName(const AName, AKey: string): string;
+begin
+  Result := Format('%s-%.8x', [AName, Cardinal(LowerCase(AKey).GetHashCode)]);
 end;
 
 /// <summary>Enthält AItems einen Fehler?</summary>
@@ -228,6 +257,12 @@ begin
   inherited Create;
   FRequest := ARequest;
   FRequest.Target := TPath.GetFullPath(ARequest.Target);
+  if FRequest.Script <> '' then
+  begin
+    // Das Skript läuft im Ordner des Projekts.
+    FRequest.Script := TPath.GetFullPath(FRequest.Script);
+  end;
+  FNeeded := TDictionary<string, TArray<string>>.Create;
   FSettings := ASettings;
   FHost := AHost;
   FReport := AReport;
@@ -237,33 +272,62 @@ end;
 
 destructor TBuildJob.Destroy;
 begin
+  FLock.Free;
   FEditions.Free;
+  FNeeded.Free;
   inherited;
 end;
 
 procedure TBuildJob.Run;
-var
-  mChoice: TTwinWayChoice;
 begin
   if not LoadProjects then
   begin
     Exit;
   end;
   FInstallation := FHost.Factories.InstallationFor(FSettings.DelphiVersion, FProjects[0], FVersion);
-  mChoice := ChooseWay;
-  if mChoice.Way = TTwinWay.None then
+  Follow(ChooseWay);
+  if FRefused then
   begin
-    FReport.Fail(mChoice.Reason);
-    Exit;
+    Follow(ChooseWay);
   end;
-  FReport.Way(mChoice.Way);
-  if mChoice.Way = TTwinWay.Dcc then
-  begin
-    BuildWithCompiler;
-  end
+end;
+
+procedure TBuildJob.Follow(const AChoice: TTwinWayChoice);
+begin
+  case AChoice.Way of
+    TTwinWay.Dcc:
+    begin
+      FReport.Way(AChoice.Way);
+      if LockJob then
+      begin
+        BuildWithCompiler;
+      end;
+    end;
+    TTwinWay.SecondIde:
+    begin
+      FReport.Way(AChoice.Way);
+      BuildInSecondIde;
+    end;
   else
-  begin
-    BuildInSecondIde;
+    FReport.Fail(AChoice.Reason);
+  end;
+end;
+
+function TBuildJob.LockJob: Boolean;
+begin
+  FJobFolder := TPath.Combine(TPath.Combine(FHost.TempFolder, 'Atlas'), FolderName('build',
+    FRequest.Target + '|' + FRequest.Platform + '|' + FRequest.Config));
+  ForceDirectories(FJobFolder);
+  try
+    FLock := TFileStream.Create(TPath.Combine(FJobFolder, cLockName), fmCreate or fmShareExclusive);
+    Result := True;
+  except
+    // EFCreateError; Free Pascal meldet eine gesperrte Datei als EFOpenError.
+    on E: EStreamError do
+    begin
+      FReport.Fail(cTexts[TBackgroundBuildText.Locked].Fmt([FRequest.Target, E.Message]));
+      Result := False;
+    end;
   end;
 end;
 
@@ -272,14 +336,14 @@ var
   mExtension: string;
 begin
   mExtension := TProjectPaths.Extension(FRequest.Target);
-  Result := (mExtension = cProjectExtension) or (mExtension = cGroupExtension);
+  Result := MatchText(mExtension, [cProjectExtension, cCppExtension, cGroupExtension]);
   if not Result then
   begin
     FReport.Fail(cTexts[TBackgroundBuildText.NotAProject].Fmt([FRequest.Target]));
     Exit;
   end;
   FProjects := [FRequest.Target];
-  if mExtension = cGroupExtension then
+  if SameText(mExtension, cGroupExtension) then
   begin
     FMembers := MembersOf(FRequest.Target);
     FProjects := TGroupOrder.BuildOrder(FMembers);
@@ -337,7 +401,11 @@ end;
 
 function TBuildJob.Needed(const AProject: string): TArray<string>;
 begin
-  Result := TGroupOrder.NeededProjects(FMembers, AProject);
+  if not FNeeded.TryGetValue(AProject, Result) then
+  begin
+    Result := TGroupOrder.NeededProjects(FMembers, AProject);
+    FNeeded.Add(AProject, Result);
+  end;
 end;
 
 procedure TBuildJob.BuildWithCompiler;
@@ -347,15 +415,13 @@ var
   mIndex: Integer;
   mResult: TTwinStepResult;
 begin
-  FFolder := TPath.Combine(TPath.Combine(FHost.TempFolder, 'Atlas'), Format('build-%.8x',
-    [Cardinal(LowerCase(FRequest.Target).GetHashCode)]));
-  ForceDirectories(FFolder);
   FReport.Projects(FProjects);
   mTarget.Platform := FRequest.Platform;
   mTarget.Configuration := FRequest.Config;
   mPlan := TTwinPlan.Create(FProjects, TArray<TTwinTarget>.Create(mTarget), '', Needed);
   try
-    for mIndex := 0 to mPlan.Count - 1 do
+    mIndex := 0;
+    while (mIndex < mPlan.Count) and not FRefused do
     begin
       mResult := Default(TTwinStepResult);
       mResult.Project := mPlan.Step(mIndex).Project;
@@ -367,6 +433,7 @@ begin
         mPlan.Report(mIndex, Ord(not mResult.Ok), 0, 0, 0);
       end;
       FReport.Done(mResult);
+      Inc(mIndex);
     end;
   finally
     mPlan.Free;
@@ -383,6 +450,13 @@ begin
   begin
     AReason := cTexts[TBackgroundBuildText.ProjectMissing].Fmt([AProject]);
     Exit(False);
+  end;
+  if SameText(TProjectPaths.Extension(AProject), cCppExtension) then
+  begin
+    AInfo.FileName := AProject;
+    AInfo.Config := FRequest.Config;
+    AInfo.Platform := FRequest.Platform;
+    Exit(True);
   end;
   mOptions := Default(TDprojOptions);
   mOptions.Config := FRequest.Config;
@@ -404,12 +478,14 @@ var
   mCall: TMsBuildCall;
   mLog: string;
 begin
+  FFolder := TPath.Combine(FJobFolder, FolderName(TProjectPaths.BaseName(AInfo.FileName), AInfo.FileName));
+  ForceDirectories(FFolder);
   mCall.ProjectFile := AInfo.FileName;
   // Immer ausdrücklich, auch die eingestellten: Eine Umgebungsvariable PLATFORM oder CONFIG gälte sonst.
   mCall.Config := AInfo.Config;
   mCall.Platform := AInfo.Platform;
   mCall.Rebuild := FRequest.Rebuild;
-  TFile.WriteAllText(TPath.Combine(FFolder, TMsBuild.cScriptName), TMsBuild.Script(BdsRoot), TEncoding.ANSI);
+  TFile.WriteAllText(TPath.Combine(FFolder, TMsBuild.cScriptName), TMsBuild.Script, TEncoding.ASCII);
   TFile.WriteAllText(TPath.Combine(FFolder, TMsBuild.cResponseName), TMsBuild.ResponseFile(mCall), TEncoding.UTF8);
   mLog := TPath.Combine(FFolder, TMsBuild.cLogName);
   if TFile.Exists(mLog) then
@@ -432,18 +508,18 @@ begin
   end;
   mWatch := TStopwatch.StartNew;
   FConsole := nil;
-  WriteBuildFiles(mInfo);
   try
-    mExitCode := FProcess.Run(TMsBuild.Request(FFolder, FHost.CommandShell), TakeConsole);
+    WriteBuildFiles(mInfo);
+    mExitCode := FProcess.Run(TMsBuild.Request(FFolder, FHost.CommandShell, BdsRoot), TakeConsole);
+    Result.Seconds := Round(mWatch.Elapsed.TotalSeconds);
+    Judge(mInfo, mExitCode, Result);
   except
-    on E: ECompilerError do
+    // Eine gesperrte Datei oder ein Programm, das nicht startet, trifft nur dieses Projekt.
+    on E: Exception do
     begin
       Result.Reason := E.Message;
-      Exit;
     end;
   end;
-  Result.Seconds := Round(mWatch.Elapsed.TotalSeconds);
-  Judge(mInfo, mExitCode, Result);
 end;
 
 function TBuildJob.ReadLog: TArray<string>;
@@ -478,6 +554,7 @@ begin
   begin
     // Der Probelauf hielt den Compiler für nutzbar; der nächste Lauf weiß es besser.
     FEditions.Remember(BdsRoot, FVersion, CompilerFile, TCompilerEdition.NoCommandLine);
+    FRefused := ChooseWay.Way <> TTwinWay.Dcc;
     AResult.Messages := nil;
     AResult.Reason := TCompilerEditions.Describe(TCompilerEdition.NoCommandLine);
   end
@@ -514,6 +591,11 @@ begin
   begin
     Result.Arguments := Result.Arguments + ['-Configuration', FRequest.Config];
   end;
+  if FSettings.DelphiVersion <> '' then
+  begin
+    // Ohne Vorgabe gilt die Version, für die das Skript eingerichtet ist.
+    Result.Arguments := Result.Arguments + ['-Version', FVersion];
+  end;
   if FRequest.Rebuild then
   begin
     Result.Arguments := Result.Arguments + ['-Mode', 'build'];
@@ -547,8 +629,12 @@ begin
       Exit;
     end;
   end;
-  // Ein Lauf, der mittendrin stirbt, meldet nur seine fertigen Projekte; ohne Grund sähe er aus wie ein Erfolg.
-  if (FReport.Error = '') and ((FReport.Count = 0) or ((mExitCode <> 0) and FReport.Ok)) then
+  if (FReport.Error = '') and (FReport.Count = 0) then
+  begin
+    FReport.TakeResult(string.Join(#10, FConsole));
+  end;
+  // Ein Lauf, der mittendrin stirbt, meldet nur seine fertigen Projekte; ohne Grund sähe er vollständig aus.
+  if (FReport.Error = '') and ((FReport.Count = 0) or ((mExitCode <> 0) and (FReport.Ok or not FReport.Complete))) then
   begin
     FReport.Fail(LastWords(nil, mExitCode));
   end;

@@ -134,6 +134,9 @@ type
     procedure ScriptProgressShowsTheRunningProject;
     [Test]
     procedure ScriptErrorExplainsTheMissingResult;
+    /// <summary>Endet der Server ohne Ergebnis, steht immer ein Grund da: letzte Zeile, sonst Exit-Code.</summary>
+    [Test]
+    procedure SilentEndIsNeverASuccess;
     [Test]
     procedure RefusalIsPartOfTheState;
     [Test]
@@ -742,6 +745,22 @@ begin
   Assert.AreEqual('Die Bau-IDE hat sich beendet.', FService.State.Error);
   Assert.AreEqual(1, Integer(Length(FFinishedRows)));
   Assert.AreEqual(Ord(TAtlasMatrixState.NotBuilt), Ord(FFinishedRows[0].State));
+end;
+
+procedure TAtlasTwinServiceTests.SilentEndIsNeverASuccess;
+begin
+  FTargets := 'Win64/Debug';
+  FService.Start;
+  FDones[0]('', 217, '');
+  Assert.Contains(FService.State.Error, '217');
+  FService.Start;
+  FService.TakeProgress('{"way":"compiler"}'#10'Runtime error 217 at 00401000'#10'{"projects":["A.dproj"]}'#10);
+  FDones[1]('', 217, '');
+  Assert.AreEqual('Runtime error 217 at 00401000', FService.State.Error);
+  FService.Start;
+  Assert.AreEqual('', FService.State.Error);
+  FDones[2]('', 3, '');
+  Assert.Contains(FService.State.Error, '3', 'die Zeile des vorigen Laufs zählt nicht');
 end;
 
 procedure TAtlasTwinServiceTests.RefusalIsPartOfTheState;

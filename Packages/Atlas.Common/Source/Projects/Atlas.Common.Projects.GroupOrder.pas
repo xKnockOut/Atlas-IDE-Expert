@@ -50,13 +50,13 @@ type
 
   TGroupOrder = class
   public
-    /// <summary>Mitglieder aus AText der .groupproj AGroupFile in Dateireihenfolge, mit Abhängigkeiten. EProjectError
-    /// bei ungültigem XML.</summary>
-    class function Read(const AGroupFile, AText: string): TArray<TGroupMember>; static;
+    /// <summary>Mitglieder aus AText der .groupproj AGroupFile in Dateireihenfolge, mit Abhängigkeiten; mit AWithCpp
+    /// auch C++-Projekte (.cbproj). EProjectError bei ungültigem XML.</summary>
+    class function Read(const AGroupFile, AText: string; AWithCpp: Boolean = False): TArray<TGroupMember>; static;
     /// <summary>Wie Read; ergänzt je Mitglied PackageName und UsedPackages aus den Projektdateien (AReadText;
     /// nicht lesbare Dateien bleiben ohne).</summary>
-    class function Load(const AGroupFile: string; const AReadText: TGroupReadText): TArray<TGroupMember>;
-      static;
+    class function Load(const AGroupFile: string; const AReadText: TGroupReadText; AWithCpp: Boolean = False):
+      TArray<TGroupMember>; static;
     /// <summary>Verstöße gegen die Kompilierreihenfolge, dann Zyklen; leer bei einer korrekten Gruppe.</summary>
     class function Check(const AMembers: TArray<TGroupMember>): TArray<TGroupOrderFinding>; static;
     /// <summary>Projektdateien von AMembers so, dass jedes Projekt nach denen der Gruppe steht, die es braucht; sonst
@@ -95,13 +95,13 @@ end;
 
 { Lesen }
 
-class function TGroupOrder.Read(const AGroupFile, AText: string): TArray<TGroupMember>;
+class function TGroupOrder.Read(const AGroupFile, AText: string; AWithCpp: Boolean): TArray<TGroupMember>;
 var
   mItem: TGroupProjMember;
   mMember: TGroupMember;
 begin
   Result := nil;
-  for mItem in TGroupProjReader.ReadMembers(AGroupFile, AText) do
+  for mItem in TGroupProjReader.ReadMembers(AGroupFile, AText, AWithCpp) do
   begin
     mMember := Default(TGroupMember);
     mMember.Include := mItem.Include;
@@ -162,8 +162,8 @@ begin
   end;
 end;
 
-class function TGroupOrder.Load(const AGroupFile: string;
-  const AReadText: TGroupReadText): TArray<TGroupMember>;
+class function TGroupOrder.Load(const AGroupFile: string; const AReadText: TGroupReadText; AWithCpp: Boolean):
+  TArray<TGroupMember>;
 var
   mText: string;
   mIndex: Integer;
@@ -173,7 +173,7 @@ begin
   begin
     Exit;
   end;
-  Result := Read(AGroupFile, mText);
+  Result := Read(AGroupFile, mText, AWithCpp);
   for mIndex := 0 to High(Result) do
   begin
     try

@@ -46,6 +46,15 @@ type
     procedure TextNamesEveryProject;
     [Test]
     procedure TextFormatEmitsReadableProgress;
+    /// <summary>Ein zweiter Weg beginnt von vorn; was der erste fertig hatte, zählt nicht.</summary>
+    [Test]
+    procedure NewWayStartsOver;
+    /// <summary>Vollständig ist der Bericht erst mit jedem angekündigten Projekt.</summary>
+    [Test]
+    procedure CompleteCountsAnnouncedProjects;
+    /// <summary>Schritte aus einem Ergebnis, das erst am Ende und zwischen anderem Text kommt.</summary>
+    [Test]
+    procedure TakesTheResultOfOlderScripts;
   end;
 
 implementation
@@ -99,6 +108,42 @@ begin
     begin
       FEmitted := FEmitted + ALine + '|';
     end);
+end;
+
+procedure TTwinReportTests.NewWayStartsOver;
+begin
+  FReport.Way(TTwinWay.Dcc);
+  FReport.Projects(['A.dproj', 'B.dproj']);
+  FReport.Fail('ging nicht');
+  FReport.Take('{"step":{"project":"A.dproj","ok":false,"seconds":1,"summary":{"errors":3}}}');
+  FReport.Way(TTwinWay.SecondIde);
+  Assert.AreEqual(0, FReport.Count);
+  Assert.AreEqual('', FReport.Error);
+  Assert.IsTrue(FReport.Complete);
+  FReport.Done(Built('A.dproj', nil));
+  Assert.IsTrue(FReport.Ok);
+  Assert.Contains(FReport.Json, '"errors":0');
+end;
+
+procedure TTwinReportTests.CompleteCountsAnnouncedProjects;
+begin
+  FReport.Take('{"projects":["A.dproj","B.dproj"]}');
+  Assert.IsFalse(FReport.Complete);
+  FReport.Done(Built('A.dproj', nil));
+  Assert.IsFalse(FReport.Complete);
+  FReport.Done(Built('B.dproj', nil));
+  Assert.IsTrue(FReport.Complete);
+end;
+
+procedure TTwinReportTests.TakesTheResultOfOlderScripts;
+begin
+  Assert.IsFalse(FReport.TakeResult('kein Ergebnis'));
+  Assert.IsFalse(FReport.TakeResult('{"error":"x"}'));
+  Assert.AreEqual(0, FReport.Count);
+  Assert.IsTrue(FReport.TakeResult('Starte IDE'#10'{'#10 +
+    '  "steps": [{"project":"A.dproj","ok":true,"seconds":4}]'#10'}'#10'fertig'));
+  Assert.AreEqual(1, FReport.Count);
+  Assert.IsTrue(FReport.Ok);
 end;
 
 procedure TTwinReportTests.EmitsProgressLineByLine;

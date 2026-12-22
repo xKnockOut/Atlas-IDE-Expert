@@ -47,6 +47,9 @@ type
     procedure WithoutDependencyInfoAllLaterProjectsAreSkipped;
     [Test]
     procedure TransitiveDependenciesAreFollowed;
+    /// <summary>Kreise und viele Wege zum selben Projekt halten die Suche nicht auf.</summary>
+    [Test]
+    procedure CyclesAreFollowedOnce;
     [Test]
     procedure TestsAreSkippedAfterAnyFailure;
     [Test]
@@ -329,6 +332,34 @@ begin
     Assert.AreEqual(Ord(TTwinStepState.Skipped), Ord(mPlan.Step(2).State));
     Assert.AreEqual(Ord(TTwinStepState.Skipped), Ord(mPlan.Step(3).State));
     Assert.AreEqual('Base', mPlan.Step(3).SkippedBecause);
+  finally
+    mPlan.Free;
+  end;
+end;
+
+procedure TTwinPlanTests.CyclesAreFollowedOnce;
+var
+  mAsked: Integer;
+  mPlan: TTwinPlan;
+  mTarget: TTwinTarget;
+begin
+  mAsked := 0;
+  mTarget := Default(TTwinTarget);
+  mTarget.Platform := 'Win64';
+  mPlan := TTwinPlan.Create(['X', 'A', 'B', 'C'], TArray<TTwinTarget>.Create(mTarget), '',
+    function(const AProject: string): TArray<string>
+    begin
+      Inc(mAsked);
+      Result := nil;
+      if AProject <> 'X' then
+      begin
+        Result := ['A', 'B', 'C'];
+      end;
+    end);
+  try
+    mPlan.Report(0, 1, 0, 0, 0);
+    Assert.AreEqual(Ord(TTwinStepState.Pending), Ord(mPlan.Step(3).State), 'niemand braucht X');
+    Assert.IsTrue(mAsked <= 12, IntToStr(mAsked) + ' Fragen');
   finally
     mPlan.Free;
   end;

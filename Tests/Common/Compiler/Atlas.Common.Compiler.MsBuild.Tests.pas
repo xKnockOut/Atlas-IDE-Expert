@@ -18,8 +18,6 @@ type
     [Test]
     procedure ScriptLoadsTheInstallationFirst;
     [Test]
-    procedure ScriptKeepsPercentInTheFolder;
-    [Test]
     procedure ResponseFileNamesProjectAndTarget;
     [Test]
     procedure ResponseFileLeavesOpenWhatTheProjectDecides;
@@ -31,6 +29,12 @@ type
     procedure ReadsCompilerLines;
     [Test]
     procedure ReadsHints;
+    /// <summary>Eckige Klammern im Pfad des Projekts gehören nicht zur Meldung.</summary>
+    [Test]
+    procedure ProjectWithBracketsIsCutOff;
+    /// <summary>Fehler von rc.exe behält Datei und Zeile und verdrängt „exited with code“.</summary>
+    [Test]
+    procedure ReadsMessagesOfOtherTools;
     [Test]
     procedure ErrorOfTheTargetsFileBelongsToTheProject;
     [Test]
@@ -83,14 +87,7 @@ end;
 
 procedure TMsBuildTests.ScriptLoadsTheInstallationFirst;
 begin
-  Assert.AreEqual('@echo off|call "C:\Program Files (x86)\Embarcadero\Studio\37.0\bin\rsvars.bat"|' +
-    'msbuild @build.rsp|exit /b %ERRORLEVEL%|',
-    InOneLine(TMsBuild.Script('C:\Program Files (x86)\Embarcadero\Studio\37.0\')));
-end;
-
-procedure TMsBuildTests.ScriptKeepsPercentInTheFolder;
-begin
-  Assert.Contains(TMsBuild.Script('D:\100%\Delphi'), 'call "D:\100%%\Delphi\bin\rsvars.bat"');
+  Assert.AreEqual('@echo off|call %1|msbuild @build.rsp|exit /b %ERRORLEVEL%|', InOneLine(TMsBuild.Script));
 end;
 
 procedure TMsBuildTests.ResponseFileNamesProjectAndTarget;
@@ -122,9 +119,10 @@ procedure TMsBuildTests.RequestRunsInItsFolderInTheBackground;
 var
   mRequest: TCompilerRequest;
 begin
-  mRequest := TMsBuild.Request('C:\Temp Ordner\x', 'C:\Windows\cmd.exe');
+  mRequest := TMsBuild.Request('C:\Temp Ordner\x', 'C:\Windows\cmd.exe', 'C:\Program Files (x86)\Studio');
   Assert.AreEqual('C:\Windows\cmd.exe', mRequest.Executable);
-  Assert.AreEqual('/d /c .\build.cmd', string.Join(' ', mRequest.Arguments),
+  Assert.AreEqual('/d|/c|.\build.cmd|C:\Program Files (x86)\Studio\bin\rsvars.bat',
+    string.Join('|', mRequest.Arguments),
     'ohne den Ordner: cmd nähme die Anführungszeichen eines Pfads mit Leerzeichen weg');
   Assert.AreEqual('C:\Temp Ordner\x', mRequest.WorkingDir);
   Assert.IsTrue(mRequest.WholeTree, 'Abbrechen endet auch dcc');
@@ -149,6 +147,31 @@ begin
   // Klammern am Ende des Textes gehören zur Meldung.
   mItem := Single('Unit2.pas(7): error E2010: E2010 Incompatible types: ''TArray [1]''');
   Assert.AreEqual('Incompatible types: ''TArray [1]''', mItem.Text);
+end;
+
+procedure TMsBuildTests.ProjectWithBracketsIsCutOff;
+var
+  mItems: TArray<TCompilerMessage>;
+begin
+  mItems := TMsBuild.Messages(['C:\P [alt]\U.pas(3): error E2003: E2003 x [C:\P [alt]\App.dproj]'],
+    'C:\P [alt]\App.dproj');
+  Assert.AreEqual(1, Integer(Length(mItems)));
+  Assert.AreEqual('x', mItems[0].Text);
+  Assert.AreEqual('C:\P [alt]\U.pas', mItems[0].FileName);
+end;
+
+procedure TMsBuildTests.ReadsMessagesOfOtherTools;
+var
+  mItems: TArray<TCompilerMessage>;
+begin
+  mItems := TMsBuild.Messages(['App.rc(3): error RC2135: file not found: a.ico [C:\P\App.dproj]',
+    'C:\S\CodeGear.Common.Targets(5): error MSB3073: "rc.exe" exited with code 1. [C:\P\App.dproj]'],
+    'C:\P\App.dproj');
+  Assert.AreEqual(1, Integer(Length(mItems)));
+  Assert.AreEqual('C:\P\App.rc', mItems[0].FileName);
+  Assert.AreEqual(2, mItems[0].Line);
+  Assert.AreEqual('RC2135', mItems[0].Code);
+  Assert.AreEqual('file not found: a.ico', mItems[0].Text);
 end;
 
 procedure TMsBuildTests.ReadsHints;
