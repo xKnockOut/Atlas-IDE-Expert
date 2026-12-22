@@ -22,6 +22,7 @@ uses
   Atlas.Text.Lines.Tests in 'Text\Atlas.Text.Lines.Tests.pas',
   Atlas.Text.Lines.Contract.Tests in 'Text\Atlas.Text.Lines.Contract.Tests.pas',
   Atlas.Text.LibraryNames.Tests in 'Text\Atlas.Text.LibraryNames.Tests.pas',
+  Atlas.Text.GeneratedFiles.Tests in 'Text\Atlas.Text.GeneratedFiles.Tests.pas',
   Atlas.Text.FormatSpecifiers.Tests in 'Text\Atlas.Text.FormatSpecifiers.Tests.pas',
   Atlas.Text.Columns.Tests in 'Text\Atlas.Text.Columns.Tests.pas',
   Atlas.Text.Chars.Tests in 'Text\Atlas.Text.Chars.Tests.pas',

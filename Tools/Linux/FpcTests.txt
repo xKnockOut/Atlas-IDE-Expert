@@ -805,6 +805,7 @@ Atlas.Text.StepFilter.Tests
 Atlas.Text.StepFilter.Contract.Tests
 Atlas.Text.Wildcards.Tests
 Atlas.Text.LibraryNames.Tests
+Atlas.Text.GeneratedFiles.Tests
 Atlas.Text.TestResults.Tests
 Atlas.Text.McpStatistics.Tests
 Atlas.Text.TestRunFile.Tests
