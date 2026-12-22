@@ -1,9 +1,9 @@
 ﻿/// <summary>Gemeinsames der Umsetzungen von IAtlasVcsCommitSplit (#2589): Inhalt einer Datei nach einem Teil ihrer
 /// Änderungen und Abbruch eines Laufs.</summary>
 /// <remarks>
-/// Ohne Prozesse. TAtlasVcsSplitContent rechnet byteweise: Zeilen enden am LF, der Rest einschließlich CR, BOM und Kodierung bleibt unangetastet:
-/// So passt der Inhalt zu den Blobs von Git, gleich ob autocrlf an ist. Unveränderte Zeilen kommen aus dem Ausgangsstand,
-/// übernommene Blöcke aus dem neuen.</remarks>
+/// Ohne Prozesse. TAtlasVcsSplitContent rechnet byteweise: Zeilen enden am LF, der Rest einschließlich CR, BOM und
+/// Kodierung bleibt unangetastet: So passt der Inhalt zu den Blobs von Git, gleich ob autocrlf an ist. Unveränderte
+/// Zeilen kommen aus dem Ausgangsstand, übernommene Blöcke aus dem neuen.</remarks>
 unit Atlas.VersionControl.Repository.CommitSplit;
 
 interface

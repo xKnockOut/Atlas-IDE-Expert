@@ -3,8 +3,8 @@
 /// Host-Rolle Core. Git: aus git status je Datei bis zu zwei Einträge, zuerst HEAD gegen Index (schon ausgewählt), dann
 /// Index gegen Platte; die Stände kommen als Bytes aus git show. SVN: BASE gegen Platte (TVcsChanges.Items). Dateien
 /// mit einem Nullzeichen im Text gelten als binär und haben keine Zeilen, ebenso Submodule; Ordner mit eigenem
-/// Repository fehlen. Ein Stand, der sich nicht lesen lässt, fehlt in der Datei; beim Anlegen der Commits fällt das auf,
-/// weil dort die Bytes noch einmal verglichen werden.</remarks>
+/// Repository fehlen. Ein Stand, der sich nicht lesen lässt, fehlt in der Datei; beim Anlegen der Commits fällt das
+/// auf, weil dort die Bytes noch einmal verglichen werden.</remarks>
 unit Core.CommitSplit.Source;
 
 interface

@@ -273,7 +273,8 @@ const
 
 /// <summary>AText als UTF-8 ohne BOM.</summary>
 function Utf8Bytes(const AText: string): TBytes;
-/// <summary>Nimmt das Verteilen auf Commits über ASplit zurück und erwartet vorher und dabei AProblem (#2589).</summary>
+/// <summary>Nimmt das Verteilen auf Commits über ASplit zurück und erwartet vorher und dabei AProblem
+/// (#2589).</summary>
 procedure ExpectSplitUndo(const ASplit: IAtlasVcsCommitSplit; AProblem: TAtlasVcsSplitProblem);
 
 implementation

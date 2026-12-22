@@ -96,7 +96,8 @@ type
     /// <summary>Unter SVN fragt das Laden ein zweites Mal, weil Dateien zusammengefasst wurden.</summary>
     [Test]
     procedure JoinedFilesAskOnce;
-    /// <summary>Anlegen gibt den Plan weiter und zeigt die Commits; „Rückgängig“ bringt die Aufteilung zurück.</summary>
+    /// <summary>Anlegen gibt den Plan weiter und zeigt die Commits; „Rückgängig“ bringt die Aufteilung
+    /// zurück.</summary>
     [Test]
     procedure AppliesAndUndoes;
     /// <summary>Scheitert das Anlegen, bleibt die Aufteilung, und die Meldung nennt den Grund.</summary>

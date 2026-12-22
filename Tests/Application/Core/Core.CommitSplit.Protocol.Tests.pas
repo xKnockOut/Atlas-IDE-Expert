@@ -1,7 +1,7 @@
 ﻿unit Core.CommitSplit.Protocol.Tests;
 
-// Tests des Befehls atlas.server.commitSplit (#2589): Antwort mit Dateien, Blöcken und Gruppen, geänderte Aufteilung aus
-// den gemerkten Ständen, geänderte Dateien, Fehler. Laden mit git und svn prüft Core.CommitSplit.Source.Tests.
+// Tests des Befehls atlas.server.commitSplit (#2589): Antwort mit Dateien, Blöcken und Gruppen, geänderte Aufteilung
+// aus den gemerkten Ständen, geänderte Dateien, Fehler. Laden mit git und svn prüft Core.CommitSplit.Source.Tests.
 
 interface
 

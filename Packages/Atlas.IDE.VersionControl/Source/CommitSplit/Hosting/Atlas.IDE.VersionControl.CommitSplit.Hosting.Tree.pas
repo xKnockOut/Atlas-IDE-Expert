@@ -159,6 +159,15 @@ end;
 
 destructor TAtlasCommitSplitTree.Destroy;
 begin
+  FTree.OnChange := nil;
+  FTree.OnExpanded := nil;
+  FTree.OnCollapsed := nil;
+  FTree.OnCustomDrawItem := nil;
+  FTree.OnDragOver := nil;
+  FTree.OnDragDrop := nil;
+  FTree.OnContextPopup := nil;
+  FTree.OnDblClick := nil;
+  FTree.OnKeyDown := nil;
   FreeAndNil(FOpen);
   inherited Destroy;
 end;

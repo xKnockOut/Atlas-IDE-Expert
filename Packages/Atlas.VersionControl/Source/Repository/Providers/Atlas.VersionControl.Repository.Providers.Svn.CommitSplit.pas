@@ -2,8 +2,8 @@
 /// </summary>
 /// <remarks>
 /// SVN überträgt immer ganze Dateien. Jeder Commit des Plans wird deshalb eine Änderungsliste (svn changelist) mit dem
-/// Namen "Atlas &lt;Nummer&gt;: &lt;erste Zeile der Nachricht&gt;"; eine Datei mit Blöcken für mehrere Commits kommt in den
-/// ersten. Übertragen wird danach je Liste (svn commit --changelist). Befehle, alle ohne Server:
+/// Namen "Atlas &lt;Nummer&gt;: &lt;erste Zeile der Nachricht&gt;"; eine Datei mit Blöcken für mehrere Commits kommt in
+/// den ersten. Übertragen wird danach je Liste (svn commit --changelist). Befehle, alle ohne Server:
 ///   status --xml .                     Dateien und ihre Listen
 ///   changelist &lt;Name&gt; &lt;Pfad&gt;@ …        aufnehmen, je cBatch Pfade ein Aufruf
 ///   changelist --remove &lt;Pfad&gt;@ …      herausnehmen

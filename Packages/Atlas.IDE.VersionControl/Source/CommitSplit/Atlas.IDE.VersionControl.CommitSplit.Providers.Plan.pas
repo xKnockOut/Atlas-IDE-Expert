@@ -206,8 +206,8 @@ begin
   AData.Dirty := True;
 end;
 
-/// <summary>Setzt in AHomes jeden Block von AData auf die erste Gruppe, in der seine Datei steht. False, wenn jede Datei
-/// schon in einer Gruppe beisammen ist.</summary>
+/// <summary>Setzt in AHomes jeden Block von AData auf die erste Gruppe, in der seine Datei steht. False, wenn jede
+/// Datei schon in einer Gruppe beisammen ist.</summary>
 function JoinFiles(const AData: TAtlasCommitSplitData; var AHomes: TArray<Integer>): Boolean;
 var
   mFirst: TArray<Integer>;

@@ -43,6 +43,8 @@ type
     /// <summary>Hängt sich an ACaption und AMemo; Besitzer ist AMemo.</summary>
     constructor Create(ACaption: TLabel; AMemo: TMemo; const AOnWords: TProc<Integer, string>;
       const AOnDone: TProc); reintroduce;
+    /// <summary>Löst sich vom Textfeld.</summary>
+    destructor Destroy; override;
     /// <summary>Text zur Zeile ARow: Nachricht der Gruppe, mit AEditable änderbar, bzw. Zeilen des Blocks.</summary>
     procedure ShowRow(const AData: TAtlasCommitSplitData; const ARow: TAtlasSplitRow; AEditable: Boolean);
     /// <summary>Nichts zeigen.</summary>
@@ -100,6 +102,14 @@ begin
   FMemo.OnKeyPress := MemoKeyPress;
   FMemo.OnExit := MemoExit;
   Clear;
+end;
+
+destructor TAtlasCommitSplitMessageEdit.Destroy;
+begin
+  FMemo.OnChange := nil;
+  FMemo.OnKeyPress := nil;
+  FMemo.OnExit := nil;
+  inherited Destroy;
 end;
 
 procedure TAtlasCommitSplitMessageEdit.SetText(const ACaption, AText: string; AGroup: Integer);

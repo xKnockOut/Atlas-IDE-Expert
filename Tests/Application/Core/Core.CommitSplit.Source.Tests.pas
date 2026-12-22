@@ -1,8 +1,8 @@
 ﻿unit Core.CommitSplit.Source.Tests;
 
-// Tests des Ladens für die Aufteilung in Commits (#2589) mit echtem git und svn: ausgewählter und übriger Teil derselben
-// Datei, neue, gelöschte, binäre und nur in den Zeilenenden geänderte Dateien, Kennung, ungelöster Konflikt, SVN. Fehlt
-// git bzw. svn, enden die Tests damit ohne Prüfung.
+// Tests des Ladens für die Aufteilung in Commits (#2589) mit echtem git und svn: ausgewählter und übriger Teil
+// derselben Datei, neue, gelöschte, binäre und nur in den Zeilenenden geänderte Dateien, Kennung, ungelöster Konflikt,
+// SVN. Fehlt git bzw. svn, enden die Tests damit ohne Prüfung.
 
 interface
 

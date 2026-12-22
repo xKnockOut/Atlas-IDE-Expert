@@ -536,6 +536,8 @@ begin
       Result := TAtlasCommitSplitTexts.Fmt(TAtlasCommitSplitTextId.NoProposal, [AData.Reason]);
     TAtlasCommitSplitStatus.Failed:
       Result := TAtlasCommitSplitTexts.Text(TAtlasCommitSplitTextId.Failed);
+  else
+    // Noch nichts geladen: Dafür hat das Fenster seinen eigenen Text.
   end;
 end;
 

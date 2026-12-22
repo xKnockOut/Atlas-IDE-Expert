@@ -3,9 +3,9 @@
 /// Modulklasse der Versionsverwaltung (#1891): erfüllt IAtlasModule und, nach dem Speichern der Optionen (#1905),
 /// IAtlasAppliesSettings und IAtlasFollowsTheme: settings.json neu lesen, damit ein neuer Pfad und ein neues
 /// Zeitlimit sofort gelten, und die Änderungsmarken (#507), die Leiste über erzeugten Dateien (#3855) und die Fenster
-/// „Atlas-Branches“ (#2586) und „Atlas-Commits aufteilen“ (#2589) nachziehen, solange der Teil „Vcs“ der Feature-Tabelle
-/// läuft. Ob er läuft und was dabei geschieht, reicht ihr die Composition (Atlas.IDE.VersionControl.Shell.Composition)
-/// als Methodenreferenzen.</remarks>
+/// „Atlas-Branches“ (#2586) und „Atlas-Commits aufteilen“ (#2589) nachziehen, solange der Teil „Vcs“ der
+/// Feature-Tabelle läuft. Ob er läuft und was dabei geschieht, reicht ihr die Composition
+/// (Atlas.IDE.VersionControl.Shell.Composition) als Methodenreferenzen.</remarks>
 unit Atlas.IDE.VersionControl.Adapters.Module;
 
 interface

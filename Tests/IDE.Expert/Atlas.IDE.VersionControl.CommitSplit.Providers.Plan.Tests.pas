@@ -95,8 +95,8 @@ type
     procedure PlansTitleForEmptyMessage;
   end;
 
-/// <summary>Antwort des Servers unter Git: Gruppe im Index, zwei mit Quelltext („Zwei“ verwendet cX aus „Eins“), eine mit
-/// einem Bild; Blöcke 0, 1 und 3, 2, 4.</summary>
+/// <summary>Antwort des Servers unter Git: Gruppe im Index, zwei mit Quelltext („Zwei“ verwendet cX aus „Eins“), eine
+/// mit einem Bild; Blöcke 0, 1 und 3, 2, 4.</summary>
 function GitSplitAnswer: string;
 /// <summary>Antwort unter SVN: Die Blöcke 0 und 1 derselben Datei liegen in zwei Gruppen, Block 2 in einer dritten.
 /// </summary>

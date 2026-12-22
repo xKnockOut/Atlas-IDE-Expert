@@ -2,8 +2,8 @@
 /// </summary>
 /// <remarks>
 /// Ohne VCL und Open Tools API. Der Plan nennt je geänderter Datei alle Änderungsblöcke und zu jedem den Commit; er
-/// kommt aus dem Vorschlag des Servers (atlas.server.commitSplit) und dem, was der Benutzer daran geändert hat. Git legt
-/// Commits an, SVN Änderungslisten je Datei. Dateien im Arbeitsverzeichnis ändert keine der Methoden.</remarks>
+/// kommt aus dem Vorschlag des Servers (atlas.server.commitSplit) und dem, was der Benutzer daran geändert hat. Git
+/// legt Commits an, SVN Änderungslisten je Datei. Dateien im Arbeitsverzeichnis ändert keine der Methoden.</remarks>
 unit Atlas.VersionControl.Repository.Contract.CommitSplit;
 
 interface
@@ -80,12 +80,13 @@ type
   end;
 
   /// <summary>Verteilen und zurücknehmen. Git und SVN bieten diese Schnittstelle zusätzlich zu IAtlasVersionControl
-  /// (Supports). Jede Methode startet Prozesse, Apply auch Hooks: nur aus einem Hintergrund-Thread aufrufen. Outcome ist
-  /// nur dann nicht Ok, wenn git bzw. svn fehlt oder nicht antwortet; alles andere steht im Problem.</summary>
+  /// (Supports). Jede Methode startet Prozesse, Apply auch Hooks: nur aus einem Hintergrund-Thread aufrufen. Outcome
+  /// ist nur dann nicht Ok, wenn git bzw. svn fehlt oder nicht antwortet; alles andere steht im Problem.</summary>
   IAtlasVcsCommitSplit = interface
     ['{4F1B7A92-3C5E-4D0B-A6F8-9E27D1C3B054}']
     /// <summary>Legt die Commits bzw. Änderungslisten zu APlan an. Git sichert vorher Index und Arbeitsverzeichnis
-    /// samt neuer Dateien unter cAtlasVcsSplitBackupRef und stellt nach einem Fehler HEAD und Index wieder her.</summary>
+    /// samt neuer Dateien unter cAtlasVcsSplitBackupRef und stellt nach einem Fehler HEAD und Index wieder
+    /// her.</summary>
     function Apply(const APlan: TAtlasVcsSplitPlan; out AResult: TAtlasVcsSplitResult): TAtlasVcsOutcome;
     /// <summary>Ob sich das letzte Aufteilen zurücknehmen lässt: None, sonst der Grund.</summary>
     function UndoState(out AProblem: TAtlasVcsSplitProblem): TAtlasVcsOutcome;

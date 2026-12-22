@@ -34,7 +34,8 @@ type
 
   /// <summary>Was der Ablauf von außen bekommt (aus der Shell).</summary>
   TAtlasCommitSplitServices = record
-    /// <summary>Frame des Fensters; nil ohne. Die IDE gibt ihn mit dem Fenster frei, deshalb jedes Mal gefragt.</summary>
+    /// <summary>Frame des Fensters; nil ohne. Die IDE gibt ihn mit dem Fenster frei, deshalb jedes Mal gefragt.
+    /// </summary>
     Frame: TFunc<TAtlasCommitSplitFrame>;
     /// <summary>Rechnung zur Aufteilung.</summary>
     Plan: IAtlasCommitSplitPlan;
