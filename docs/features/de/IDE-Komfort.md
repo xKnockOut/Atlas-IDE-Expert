@@ -246,11 +246,29 @@ Womit die Änderungsmarken vergleichen, unter Git und SVN gleich:
 - Mit einer anderen Basis nennt das Fenster zum alten Stand sie im Titel, etwa „Stand: Abzweigpunkt von „main““; *Zurücksetzen* holt den Text aus dieser Basis. Die Marken in Übersichtsleiste und Minimap folgen.
 - Gibt es die Basis nicht (Branch gelöscht, kein Upstream) oder antwortet der Server nicht, meldet Atlas das einmal und vergleicht mit der Arbeitskopie. Eine Datei, die es in der Basis noch nicht gab, ist ganz grün.
 
+### Alter Stand über dem Code (#898, `editor.gitInlineDiff`)
+
+Zeigt einen geänderten Block an seiner Stelle im Editor statt in einem Fenster daneben, unter Git und SVN gleich.
+
+- Ein Klick auf die Änderungsmarke klappt den Block auf: Der alte Stand steht direkt am Block, die neuen Zeilen sind hinterlegt, geänderte Wörter auf beiden Seiten kräftiger (bis 200 Zeilen je Block).
+- Die Kopfzeile nennt Block und Vergleichsbasis und bietet *Zurücksetzen*, *Block stagen*, *Beiseitelegen*, *Vorige ↑*, *Nächste ↓* und *Schließen*. Ein Klick auf die Basis fragt nach einer anderen.
+- Es ist immer nur ein Block offen. Er folgt dem Bildlauf und schließt mit Esc, mit einem Klick auf dieselbe Marke oder sobald sich der Text ändert.
+- *Block auf- oder zuklappen*, *Block zurücksetzen* und *Block stagen* gelten für den Block am Cursor und stehen in der Befehlspalette; Auf- und Zuklappen auch unter *Atlas › Versionsverwaltung* und im Kontextmenü des Editors. Eigene Tasten legt das Fenster *Atlas – Tastenkürzel* fest (`keys.commands`).
+- Aus (`editor.gitInlineDiff`): Der Klick öffnet wie bisher das kleine Fenster zum alten Stand.
+
+### Block stagen (#898, `editor.gitStageHunks`)
+
+Nimmt unter Git einen einzelnen Block in den Staging-Bereich auf; Quelltext und Datei bleiben, wie sie sind.
+
+- *Block stagen* steht am aufgeklappten Block, im kleinen Fenster zum alten Stand, in der Befehlspalette und im Kontextmenü des Editors.
+- Aufgenommen wird der Text im Editor, auch wenn er noch nicht gespeichert ist. Ein schon aufgenommener Block hat eine gestrichelte Marke.
+- Es geht nur, solange die Änderungsmarken mit der Arbeitskopie vergleichen. SVN kennt keinen Staging-Bereich; der Befehl fehlt dort.
+
 ### Block beiseitelegen (#898, `editor.shelveHunks`)
 
 Nimmt einen geänderten Block aus dem Quelltext und hebt ihn auf, unter Git und SVN gleich.
 
-- *Beiseitelegen* steht im Fenster zum alten Stand neben *Zurücksetzen*. *Block beiseitelegen* gibt es dazu in der Befehlspalette, unter *Atlas › Versionsverwaltung* und im Kontextmenü des Editors, dort nur in einem geänderten Block. Der Block verlässt den Quelltext als ein Rückgängig-Schritt und erst, wenn er gespeichert ist.
+- *Beiseitelegen* steht am aufgeklappten Block neben *Zurücksetzen*. *Block beiseitelegen* gibt es dazu in der Befehlspalette, unter *Atlas › Versionsverwaltung* und im Kontextmenü des Editors, dort nur in einem geänderten Block. Der Block verlässt den Quelltext als ein Rückgängig-Schritt und erst, wenn er gespeichert ist.
 - Das Fenster *Atlas-Beiseitegelegt* (*Beiseitegelegte Blöcke*) zeigt die Blöcke der geöffneten Projektgruppe mit Methode, Stelle, Zeitpunkt und Name; darunter stehen Vergleichsbasis, Revision und die Zeilen.
 - *Wieder anwenden* setzt den Block ein, auch wenn darüber Zeilen dazugekommen sind. Hat sich die Umgebung geändert, öffnet Atlas den Vergleich zwischen jetzigem Quelltext und Block und ändert nichts.
 - *Zurückholen* (Strg+Z) macht das letzte *Verwerfen* oder *Wieder anwenden* in der Liste rückgängig, bis zum Neustart der IDE.

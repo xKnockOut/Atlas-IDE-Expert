@@ -298,14 +298,32 @@ What the change marks compare with, the same for Git and SVN:
 
 - The command *Compare change marks with …* names the current base and asks for another one. It is in the command palette, under *Atlas › Version control* and in the context menu of the editor, there only in files with change marks.
 - The choice applies to the open project group and is kept after a restart (`%LOCALAPPDATA%\Atlas\compare-base.json`). `editor.gitGutter.base` (page *Editor*) applies to all others. Atlas reads the main branch from `vcs.projects` or the `.atlas`.
-- With another base, the window with the old text names it in its title, for example “Version: Branch point from "main"”; *Reset* takes the text from that base. The marks in the overview bar and the minimap follow.
+- With another base, the window with the old text names it in its title, for example “Version: Branch point from "main"”; *Revert* takes the text from that base. The marks in the overview bar and the minimap follow.
 - If the base does not exist (branch deleted, no upstream) or the server does not answer, Atlas says so once and compares with the working copy. A file that did not exist in the base is completely green.
+
+#### Old text above the code (#898, `editor.gitInlineDiff`)
+
+Shows a changed block in its place in the editor instead of in a window next to it, the same for Git and SVN.
+
+- A click on the change mark expands the block: the old text is right at the block, the new lines have a background, changed words are stronger on both sides (up to 200 lines per block).
+- The header names the block and the comparison base and offers *Revert*, *Stage block*, *Set aside*, *Previous ↑*, *Next ↓* and *Close*. A click on the base asks for another one.
+- Only one block is open at a time. It follows scrolling and closes with Esc, with a click on the same mark or as soon as the text changes.
+- *Expand or collapse block*, *Revert block* and *Stage block* apply to the block at the cursor and are in the command palette; expanding and collapsing also under *Atlas › Version control* and in the context menu of the editor. The window *Atlas – Keyboard shortcuts* assigns your own keys (`keys.commands`).
+- Off (`editor.gitInlineDiff`): the click opens the small window with the old text as before.
+
+#### Stage a block (#898, `editor.gitStageHunks`)
+
+Adds a single block to the staging area of Git; source and file stay as they are.
+
+- *Stage block* is at the expanded block, in the small window with the old text, in the command palette and in the context menu of the editor.
+- Atlas adds the text in the editor, also when it is not saved yet. A block that is already staged has a dashed mark.
+- It only works while the change marks compare with the working copy. SVN has no staging area; the command is missing there.
 
 #### Set a block aside (#898, `editor.shelveHunks`)
 
 Takes a changed block out of the source and keeps it, the same for Git and SVN.
 
-- *Set aside* is next to *Reset* in the window with the old text. *Set block aside* is also in the command palette, under *Atlas › Version control* and in the context menu of the editor, there only inside a changed block. The block leaves the source as one undo step and only after it has been saved.
+- *Set aside* is next to *Revert* at the expanded block. *Set block aside* is also in the command palette, under *Atlas › Version control* and in the context menu of the editor, there only inside a changed block. The block leaves the source as one undo step and only after it has been saved.
 - The window *Atlas Set Aside* (*Blocks set aside*) lists the blocks of the open project group with method, place, time and name; below are the comparison base, the revision and the lines.
 - *Apply again* inserts the block, also when lines have been added above it. If the surrounding lines have changed, Atlas opens the comparison between the source now and the block and changes nothing.
 - *Bring back* (Ctrl+Z) undoes the last *Discard* or *Apply again* in the list, until the IDE restarts.
