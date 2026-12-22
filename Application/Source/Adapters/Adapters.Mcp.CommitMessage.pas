@@ -2,8 +2,8 @@
 /// <remarks>
 /// Host-Adapter zwischen Mcp und dem Host: suggest_commit_message (#2587) fragt den Vorschlag über
 /// IMcpCommitMessage, der Host bildet ihn wie TCoreCommitMessage aus den nicht übertragenen Änderungen laut Git oder
-/// SVN nach vcs.* des Arbeitsbereichs. Erzeugt nur in Shell.* und in Tests; kennt nur die Mcp-Contracts und den
-/// Host.</remarks>
+/// SVN nach vcs.* des Arbeitsbereichs, mit split die Aufteilung in Commits (#2589, TCoreCommitMessage.SuggestSplit).
+/// Erzeugt nur in Shell.* und in Tests; kennt nur die Mcp-Contracts und den Host.</remarks>
 unit Adapters.Mcp.CommitMessage;
 
 interface
@@ -62,7 +62,14 @@ begin
   // Über eine Variable halten: als const-Argument würde der Probelauf nie freigegeben.
   mAccess := FAccess();
   try
-    AText := TCoreCommitMessage.Suggest(mAccess, FWorkspace.Settings, AQuery.Root, AQuery.Title);
+    if AQuery.Split then
+    begin
+      AText := TCoreCommitMessage.SuggestSplit(mAccess, FWorkspace.Settings, AQuery.Root);
+    end
+    else
+    begin
+      AText := TCoreCommitMessage.Suggest(mAccess, FWorkspace.Settings, AQuery.Root, AQuery.Title);
+    end;
     Result := True;
   except
     on E: EVcsChanges do

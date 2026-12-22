@@ -3,6 +3,7 @@
     "idReadable": "ATL-123",
     "numberInProject": 123,
     "summary": "Tracker im Plugin anbinden",
+    "updated": 1796026500000,
     "customFields": [
       {"name": "Priority", "value": {"name": "Major", "$type": "EnumBundleElement"}, "$type": "SingleEnumIssueCustomField"},
       {"name": "State", "value": {"name": "In Progress", "$type": "StateBundleElement"}, "$type": "StateIssueCustomField"},

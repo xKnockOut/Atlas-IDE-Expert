@@ -4,7 +4,8 @@
 /// Symbolgeschichte (#2641) für get_symbol_history.
 ///
 /// - Stufe 1, Zeilengeschichte: ISymbolHistoryVcs.LineLog über den Bereich des Symbols (git log -L bzw. svn log
-///   --diff), je Commit Zeilen, erste Zeile der Nachricht und Issue-Kennungen (TSymbolCommits).
+///   --diff), je Commit Zeilen, erste Zeile der Nachricht, Issue-Kennungen (TSymbolCommits) und Pull Request aus der
+///   Nachricht (TCommitLinks, #2588).
 /// - Stufe 2, Umbenennen und Verschieben (nur Git): Hat der älteste Commit den Bereich angelegt, sucht der Dienst im
 ///   Stand davor unter den Dateien desselben Commits eine Routine, die danach in keiner dieser Dateien mehr steht
 ///   und deren Rumpf dem Rumpf des Symbols gleicht (TSymbolSimilarity). Bei gleichem Kurznamen genügt
@@ -108,6 +109,7 @@ uses
   Atlas.Common.Metrics.Collector,
   Atlas.Common.Hotspots.History,
   Atlas.Common.History.Commits,
+  Atlas.Common.History.CommitLinks,
   Atlas.Common.History.Similarity;
 
 { Hilfen }
@@ -194,6 +196,8 @@ end;
 
 /// <summary>Neues Ereignis aus einem Commit der Zeilengeschichte.</summary>
 function EventOf(const ACommit: TSymbolLineCommit; const ASymbol, APath: string): TSymbolEvent;
+var
+  mLinks: TCommitLinks;
 begin
   Result := Default(TSymbolEvent);
   Result.Kind := TSymbolEventKind.Changed;
@@ -201,7 +205,10 @@ begin
   Result.Author := ACommit.Author;
   Result.Date := ACommit.Date;
   Result.Summary := TSymbolCommits.Summary(ACommit.Message);
-  Result.Issues := TSymbolCommits.IssueKeys(ACommit.Message);
+  mLinks := TCommitLinks.Parse(ACommit.Message);
+  Result.Issues := mLinks.Issues;
+  Result.Closes := mLinks.Closes;
+  Result.PullRequest := mLinks.PullRequest;
   THotspotHistory.CountPatch(ACommit.Patch, Result.Added, Result.Deleted);
   Result.Symbol := ASymbol;
   Result.Path := TSymbolCommits.PatchPath(ACommit.Patch);

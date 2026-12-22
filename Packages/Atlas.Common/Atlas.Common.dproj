@@ -257,6 +257,7 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.SignatureSearch.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ValueSearch.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.OutputSource.pas"/>
+        <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.OutputCalls.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ParameterHeaders.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.References.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Implementations.pas"/>
@@ -407,6 +408,7 @@
         <DCCReference Include="Source\History\Atlas.Common.History.Similarity.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.TextSearch.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.TextReport.pas"/>
+        <DCCReference Include="Source\History\Atlas.Common.History.CommitLinks.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.StructuredDiff.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.StructuredChanges.pas"/>
         <DCCReference Include="Source\CommitMessage\Atlas.Common.CommitMessage.Symbols.pas"/>

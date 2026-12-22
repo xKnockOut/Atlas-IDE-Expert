@@ -2,7 +2,8 @@
 /// Grenze.</summary>
 /// <remarks>
 /// Antwort von get_symbol_history (#2641): Markdown mit einer Zeile je Commit (Datum, Kennung, was geschah, Zeilen,
-/// Autor, erste Zeile der Nachricht), den Issues und der erreichten Grenze; JSON mit denselben Angaben.</remarks>
+/// Autor, erste Zeile der Nachricht), den Issues, den Pull Requests aus den Nachrichten (#2588) und der erreichten
+/// Grenze; JSON mit denselben Angaben, je Commit auch pullRequest und die geschlossenen Issues (closes).</remarks>
 unit Atlas.Common.History.Report;
 
 interface
@@ -32,6 +33,7 @@ type
 implementation
 
 uses
+  System.StrUtils,
   System.JSON,
   System.Generics.Collections,
   Atlas.Common.Hotspots.Contract,
@@ -42,7 +44,7 @@ uses
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  THistoryReportText = (Header, HeaderOne, Changed, Introduced, Renamed, Moved, MovedRenamed, Issues, StopLimit,
+  THistoryReportText = (Header, HeaderOne, Changed, Introduced, Renamed, Moved, MovedRenamed, Issues, PullRequests, StopLimit,
     StopTime, StopCancelled, StopHops, StopNoHistory, StopFailed, NoMoves, Cached);
 
 {$SCOPEDENUMS OFF}
@@ -57,6 +59,7 @@ const
     (De: 'verschoben aus %s nach %s'; En: 'moved from %s to %s'),
     (De: 'verschoben aus %s nach %s (vorher %s)'; En: 'moved from %s to %s (was %s)'),
     (De: 'Issues: %s'; En: 'Issues: %s'),
+    (De: 'Pull Requests: %s'; En: 'Pull requests: %s'),
     (De: 'Grenze erreicht: höchstens %d Einträge (limit); ältere Änderungen fehlen.';
      En: 'Limit reached: at most %d entries (limit); older changes are missing.'),
     (De: 'Zeitlimit von %d ms erreicht (requestTimeoutMs); ältere Änderungen fehlen.';
@@ -156,6 +159,23 @@ begin
   end;
 end;
 
+/// <summary>Pull Requests der Ereignisse ohne Doppelte, neueste zuerst, als „#418“.</summary>
+function AllPullRequests(const AEvents: TArray<TSymbolEvent>): TArray<string>;
+var
+  mEvent: TSymbolEvent;
+  mKey: string;
+begin
+  Result := nil;
+  for mEvent in AEvents do
+  begin
+    mKey := '#' + IntToStr(mEvent.PullRequest);
+    if (mEvent.PullRequest > 0) and (IndexStr(mKey, Result) < 0) then
+    begin
+      Result := Result + [mKey];
+    end;
+  end;
+end;
+
 /// <summary>Kopfzeile: Symbol, Anzahl, Versionsverwaltung und Stand.</summary>
 function HeaderText(const AResult: TSymbolHistoryResult): string;
 begin
@@ -179,7 +199,7 @@ class function TSymbolHistoryReport.Markdown(const AResult: TSymbolHistoryResult
 var
   mBuilder: TStringBuilder;
   mEvent: TSymbolEvent;
-  mIssues: TArray<string>;
+  mIssues, mPulls: TArray<string>;
 begin
   mBuilder := TStringBuilder.Create;
   try
@@ -195,6 +215,11 @@ begin
     if Length(mIssues) > 0 then
     begin
       mBuilder.Append(#10#10).Append(cTexts[THistoryReportText.Issues].Fmt([string.Join(', ', mIssues)]));
+    end;
+    mPulls := AllPullRequests(AResult.Events);
+    if Length(mPulls) > 0 then
+    begin
+      mBuilder.Append(#10).Append(cTexts[THistoryReportText.PullRequests].Fmt([string.Join(', ', mPulls)]));
     end;
     if AResult.Stop <> TSymbolHistoryStop.None then
     begin
@@ -212,7 +237,7 @@ end;
 
 function EventJson(const AEvent: TSymbolEvent): TJSONObject;
 var
-  mIssues: TJSONArray;
+  mIssues, mCloses: TJSONArray;
   mKey: string;
 begin
   Result := TJSONObject.Create;
@@ -228,6 +253,16 @@ begin
   for mKey in AEvent.Issues do
   begin
     mIssues.Add(mKey);
+  end;
+  mCloses := TJSONArray.Create;
+  Result.AddPair('closes', mCloses);
+  for mKey in AEvent.Closes do
+  begin
+    mCloses.Add(mKey);
+  end;
+  if AEvent.PullRequest > 0 then
+  begin
+    Result.AddPair('pullRequest', TJSONNumber.Create(AEvent.PullRequest));
   end;
   Result.AddPair('symbol', AEvent.Symbol);
   Result.AddPair('path', AEvent.Path);

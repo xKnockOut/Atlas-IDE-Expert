@@ -1,8 +1,8 @@
 ﻿/// <summary>Was suggest_commit_message vom Host braucht: den Vorschlag einer Commit-Nachricht.</summary>
 /// <remarks>
 /// Was suggest_commit_message (#2587) vom Host braucht: den Vorschlag einer Commit-Nachricht aus den nicht
-/// übertragenen Änderungen laut Git oder SVN (Adapters.Mcp.CommitMessage); die MCP-Werkzeuge kennen nur diese
-/// Unit.</remarks>
+/// übertragenen Änderungen laut Git oder SVN (Adapters.Mcp.CommitMessage), mit split eine Aufteilung in Commits
+/// (#2589); die MCP-Werkzeuge kennen nur diese Unit.</remarks>
 unit Mcp.Contract.CommitMessage;
 
 interface
@@ -14,6 +14,9 @@ type
     Root: string;
     /// <summary>Erste Zeile (Titel des Issues samt Kennung); '' = leer zum Ausfüllen.</summary>
     Title: string;
+    /// <summary>Statt einer Nachricht eine Aufteilung in Commits vorschlagen (#2589); Title gilt dann nicht.
+    /// </summary>
+    Split: Boolean;
   end;
 
   /// <summary>Vorschlag einer Commit-Nachricht durch den Host.</summary>
