@@ -19,6 +19,8 @@ type
     FGitCalls: TArray<string>;
     FChecked: TArray<string>;
     FRule: string;
+    /// <summary>Pfad der Datei mit dem Treffer, wie ihn --check nennt.</summary>
+    FPath: string;
     FRunning: Integer;
     FMaxRunning: Integer;
     function Host: TCorpusHost;
@@ -42,6 +44,10 @@ type
     /// <summary>Prüfung des Ordners bzw. der Projektdatei; Befunde, Units und Zeit im Ergebnis.</summary>
     [Test]
     procedure RunProjectChecksTarget;
+    /// <summary>--check nennt Pfade relativ zum Ordner der Projektdatei; die Fundstelle ist relativ zum Projekt, wie bei
+    /// einer Prüfung des ganzen Ordners. Dateien außerhalb behalten "../".</summary>
+    [Test]
+    procedure PathsAreRelativeToTheProject;
     /// <summary>Scheitert Kopie oder Prüfung, steht der Grund am Projekt.</summary>
     [Test]
     procedure RunProjectKeepsError;
@@ -122,6 +128,7 @@ begin
   FGitCalls := nil;
   FChecked := nil;
   FRule := 'unused-variable';
+  FPath := 'A.pas';
   FRunning := 0;
   FMaxRunning := 0;
 end;
@@ -157,7 +164,7 @@ begin
         TMonitor.Exit(Self);
       end;
       Sleep(50);
-      AJson := '{"files": [{"path": "A.pas", "findings": [{"rule": "' + FRule +
+      AJson := '{"files": [{"path": "' + FPath + '", "findings": [{"rule": "' + FRule +
         '", "range": {"start": {"line": 4}}}]}, {"path": "B.pas", "findings": []}]}';
       AError := '';
       TMonitor.Enter(Self);
@@ -271,6 +278,24 @@ begin
   Assert.AreEqual(NativeInt(1), NativeInt(Length(mRun.Findings)));
   Assert.AreEqual(5, mRun.Findings[0].Line);
   Assert.IsTrue(FChecked[0].EndsWith('Indy.dproj'), FChecked[0]);
+end;
+
+procedure TLinterCorpusTests.PathsAreRelativeToTheProject;
+
+  function FindingPath(const AProjectFile, ACheckPath: string): string;
+  begin
+    FPath := ACheckPath;
+    Result := TLinterCorpus.RunProject(ListProjects('{"projects": [{"name": "eigen", "folder": "Eigen", "dproj": "' +
+      AProjectFile + '"}]}')[0], FFolder, Host).Findings[0].FileName;
+  end;
+
+begin
+  TDirectory.CreateDirectory(TPath.Combine(TPath.Combine(FFolder, 'Eigen'), 'Demos'));
+  Assert.AreEqual('Lib/B.pas', FindingPath('Lib/P.dproj', 'B.pas'));
+  Assert.AreEqual('Src/A.pas', FindingPath('Lib/P.dproj', '../Src/A.pas'));
+  Assert.AreEqual('../Gemeinsam/C.pas', FindingPath('Lib/P.dproj', '../../Gemeinsam/C.pas'));
+  Assert.AreEqual('Demos/D.pas', FindingPath('Demos', 'D.pas'), 'Unterordner statt Projektdatei');
+  Assert.AreEqual('Src/A.pas', FindingPath('generate', 'Src/A.pas'), 'ganzer Ordner');
 end;
 
 procedure TLinterCorpusTests.RunProjectKeepsError;

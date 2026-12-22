@@ -106,7 +106,8 @@ const
   /// <summary>Höchstdauer der Prüfung eines Projekts.</summary>
   cCheckTimeoutMs = 60 * 60 * 1000;
 
-/// <summary>Ordner, in dem --check ATarget prüft: ATarget selbst oder der Ordner der Projektdatei.</summary>
+/// <summary>Ordner, in dem --check ATarget prüft und zu dem es seine Pfade nennt: ATarget selbst oder der Ordner der
+/// Projektdatei.</summary>
 function CheckFolder(const ATarget: string): string;
 begin
   Result := ATarget;
@@ -263,7 +264,7 @@ begin
     mTarget := TCorpus.CheckTarget(AProject, mRoot);
     if AHost.Check(mTarget, mJson, mError) then
     begin
-      Result.Findings := TCorpus.FindingsOf(AProject.Name, mRoot, mJson, Result.Units, mError);
+      Result.Findings := TCorpus.FindingsOf(AProject.Name, mRoot, CheckFolder(mTarget), mJson, Result.Units, mError);
     end
     else if Trim(mError) = '' then
     begin
