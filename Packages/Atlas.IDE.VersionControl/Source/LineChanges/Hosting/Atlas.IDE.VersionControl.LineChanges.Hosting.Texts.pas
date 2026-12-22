@@ -12,7 +12,9 @@ type
   TAtlasVcsLineChangesTextId = (
     ChangeOldTitle, ChangeRevert, ChangeRevertAction, ChangeMoreLines, BlameJustNow, BlameMinutes, BlameHours,
     BlameYesterday, BlameDays, BlameMonth, BlameMonths, BlameYear, BlameYears, BlameUncommitted, BlameUnsaved,
-    BlameLine, BlameCommitTitle, BlameCommitText);
+    BlameLine, BlameCommitTitle, BlameCommitText, ChangeBaseTitle, BaseWorkingCopy, BaseUpstream, BaseOtherBranch,
+    BaseBranch, BasePointOf, BasePoint, BaseMissing, BaseDialogTitle, BaseDialogKind, BaseDialogBranch,
+    BaseDialogScope, BaseDialogOk, BaseDialogCancel);
 
   TAtlasVcsLineChangesTexts = class
   public
@@ -47,7 +49,22 @@ const
      'Noch nicht gespeichert',
      '%s, %s · %s',
      'Commit %s',
-     'Autor: %s'#10'Datum: %s'#10#10'%s'),
+     'Autor: %s'#10'Datum: %s'#10#10'%s',
+     'Stand: %s',
+     'Letzter Stand der Arbeitskopie (%s)',
+     'Neuester Stand im Repository (%s)',
+     'Anderer Branch',
+     'Branch „%s“',
+     'Abzweigpunkt von „%s“',
+     'Abzweigpunkt vom Hauptbranch',
+     'Die Vergleichsbasis „%s“ gibt es nicht oder der Server antwortet nicht. Die Änderungsmarken vergleichen mit der ' +
+       'Arbeitskopie.',
+     'Vergleichsbasis der Änderungsmarken',
+     'Vergleichen mit:',
+     'Branch:',
+     'Gilt für die geöffnete Projektgruppe. Die Vorgabe für alle anderen steht in den Einstellungen.',
+     'Übernehmen',
+     'Abbrechen'),
     ('Version in the repository',
      'Revert',
      'Revert change',
@@ -65,7 +82,22 @@ const
      'Not saved yet',
      '%s, %s · %s',
      'Commit %s',
-     'Author: %s'#10'Date: %s'#10#10'%s'));
+     'Author: %s'#10'Date: %s'#10#10'%s',
+     'Version: %s',
+     'Last version of the working copy (%s)',
+     'Latest version in the repository (%s)',
+     'Other branch',
+     'Branch "%s"',
+     'Branch point from "%s"',
+     'Branch point from the main branch',
+     'The comparison base "%s" does not exist or the server does not answer. The change marks compare with the ' +
+       'working copy.',
+     'Comparison base of the change marks',
+     'Compare with:',
+     'Branch:',
+     'Applies to the open project group. The default for all others is in the options.',
+     'Apply',
+     'Cancel'));
 
 { TAtlasVcsLineChangesTexts }
 

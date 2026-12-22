@@ -3402,8 +3402,12 @@
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Repository\Atlas.IDE.VersionControl.Repository.Plan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.Repository.Plan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\LineChanges\Atlas.IDE.VersionControl.LineChanges.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\LineChanges\Atlas.IDE.VersionControl.LineChanges.Contract.Comparison.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\LineChanges\Atlas.IDE.VersionControl.LineChanges.Plan.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\LineChanges\Atlas.IDE.VersionControl.LineChanges.Comparison.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\LineChanges\Atlas.IDE.VersionControl.LineChanges.Providers.Comparison.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.LineChanges.Plan.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.LineChanges.Comparison.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.VcsSettings.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Projects.VcsSettings.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Composition.pas"/>

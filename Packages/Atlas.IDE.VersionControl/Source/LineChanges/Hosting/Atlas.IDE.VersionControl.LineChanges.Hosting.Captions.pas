@@ -11,6 +11,7 @@ interface
 
 uses
   Atlas.VersionControl.Repository.Contract,
+  Atlas.VersionControl.Repository.Contract.Comparison,
   Atlas.Plugin.Editor.LineChanges;
 
 type
@@ -31,6 +32,14 @@ type
     class function EndColumn(const ALine: string; ATabWidth: Integer): Integer; static;
     /// <summary>Alter Stand einer Änderung, höchstens cMaxOldLines Zeilen; leere Zeilen bleiben sichtbar.</summary>
     class function OldText(const AChange: TAtlasLineChange): string; static;
+    /// <summary>Vergleichsbasis ABase in Worten (#898), mit dem Namen des Systems AKind („HEAD“, „BASE“); AMainBranch
+    /// ist der Hauptbranch für den Abzweigpunkt, '' ohne.</summary>
+    class function BaseText(const ABase: TAtlasVcsBase; AKind: TAtlasVcsKind; const AMainBranch: string): string;
+      static;
+    /// <summary>Titel des alten Stands: „Stand im Repository“ beim letzten Stand der Arbeitskopie, sonst mit der Basis.
+    /// </summary>
+    class function OldTitle(const ABase: TAtlasVcsBase; AKind: TAtlasVcsKind; const AMainBranch: string): string;
+      static;
   end;
 
 implementation
@@ -128,6 +137,51 @@ begin
   begin
     Result := Result + sLineBreak + TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.ChangeMoreLines,
       [Length(AChange.OldLines) - mShown]);
+  end;
+end;
+
+class function TAtlasLineChangesCaptions.BaseText(const ABase: TAtlasVcsBase; AKind: TAtlasVcsKind;
+  const AMainBranch: string): string;
+const
+  /// <summary>Name des letzten und des neuesten Stands: [SVN, Stand].</summary>
+  cStandNames: array[Boolean, Boolean] of string = (('HEAD', '@{upstream}'), ('BASE', 'HEAD'));
+var
+  mSvn: Boolean;
+begin
+  mSvn := AKind = TAtlasVcsKind.Svn;
+  Result := '';
+  case ABase.Kind of
+    TAtlasVcsBaseKind.WorkingCopy:
+      Result := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BaseWorkingCopy, [cStandNames[mSvn, False]]);
+    TAtlasVcsBaseKind.Upstream:
+      Result := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BaseUpstream, [cStandNames[mSvn, True]]);
+    TAtlasVcsBaseKind.Branch:
+      Result := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BaseBranch, [ABase.Name]);
+    TAtlasVcsBaseKind.Revision:
+      Result := ABase.Name;
+    TAtlasVcsBaseKind.BranchPoint:
+      begin
+        Result := TAtlasVcsLineChangesTexts.Text(TAtlasVcsLineChangesTextId.BasePoint);
+        // SVN liest den Hauptbranch aus der Kopie, nicht aus der Einstellung.
+        if not mSvn and (AMainBranch <> '') then
+        begin
+          Result := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BasePointOf, [AMainBranch]);
+        end;
+      end;
+  end;
+end;
+
+class function TAtlasLineChangesCaptions.OldTitle(const ABase: TAtlasVcsBase; AKind: TAtlasVcsKind;
+  const AMainBranch: string): string;
+begin
+  if ABase.Kind = TAtlasVcsBaseKind.WorkingCopy then
+  begin
+    Result := TAtlasVcsLineChangesTexts.Text(TAtlasVcsLineChangesTextId.ChangeOldTitle);
+  end
+  else
+  begin
+    Result := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.ChangeBaseTitle,
+      [BaseText(ABase, AKind, AMainBranch)]);
   end;
 end;
 

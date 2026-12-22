@@ -102,8 +102,11 @@
         <DCCReference Include="Source\Repository\Atlas.IDE.VersionControl.Repository.Plan.pas"/>
         <DCCReference Include="Source\Repository\Atlas.IDE.VersionControl.Repository.Texts.pas"/>
         <DCCReference Include="Source\LineChanges\Atlas.IDE.VersionControl.LineChanges.Contract.pas"/>
+        <DCCReference Include="Source\LineChanges\Atlas.IDE.VersionControl.LineChanges.Contract.Comparison.pas"/>
         <DCCReference Include="Source\LineChanges\Atlas.IDE.VersionControl.LineChanges.Plan.pas"/>
+        <DCCReference Include="Source\LineChanges\Atlas.IDE.VersionControl.LineChanges.Comparison.pas"/>
         <DCCReference Include="Source\LineChanges\Atlas.IDE.VersionControl.LineChanges.Providers.Plan.pas"/>
+        <DCCReference Include="Source\LineChanges\Atlas.IDE.VersionControl.LineChanges.Providers.Comparison.pas"/>
         <DCCReference Include="Source\Repository\Atlas.IDE.VersionControl.Repository.Service.pas"/>
         <DCCReference Include="Source\Repository\Atlas.IDE.VersionControl.Repository.Hosting.LoginWatch.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.Texts.pas"/>

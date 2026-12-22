@@ -13,6 +13,9 @@
 ///   hinzugefügt, blau geändert, ein rotes Dreieck an der Zeile unter einer
 ///   Löschung (am Dateiende an der letzten Zeile). Farben aus dem Grund der
 ///   Rinne (TAtlasColors.ForBackground, passt zu hellem und dunklem Thema).
+/// - Verglichen wird mit der gewählten Vergleichsbasis (#898, Vorgabe letzter
+///   Stand der Arbeitskopie); sie steht im Titel des Fensters. Gibt es sie
+///   nicht, meldet Atlas das einmal und nimmt die Arbeitskopie.
 /// - Klick auf eine Marke zeigt den alten Stand in einem kleinen Fenster
 ///   (TAtlasTitledTip) mit „Zurücksetzen“: Die Änderung geht über
 ///   IAtlasCodeEdits (#397) in den Puffer, Strg+Z nimmt sie zurück.
@@ -244,12 +247,24 @@ begin
   Result := TLineChangesState(TAtlasIdeLineChanges.FState);
 end;
 
+/// <summary>Die Basis ABase (in Worten) gibt es nicht: eine Zeile in der Meldungsansicht.</summary>
+procedure BaseMissing(ABase: string);
+begin
+  if Assigned(TAtlasIdeLineChanges.FServices.Message) then
+  begin
+    TAtlasIdeLineChanges.FServices.Message(TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BaseMissing,
+      [ABase]));
+  end;
+end;
+
 /// <summary>Ergänzungen der Zeilenhistorie für den Stand; lesen die Haken der Komposition erst beim Aufruf.</summary>
 function DataHooks: TAtlasLineChangesHooks;
 begin
   Result.Plan := TAtlasIdeLineChanges.FServices.Plan;
   Result.Vcs := TAtlasIdeLineChanges.FServices.Vcs;
+  Result.Comparison := TAtlasIdeLineChanges.FServices.Comparison;
   Result.CodeEdits := TAtlasIdeLineChanges.FServices.CodeEdits;
+  Result.BaseMissing := BaseMissing;
   Result.Wanted :=
     function: Boolean
     var
@@ -454,7 +469,7 @@ begin
   FTipChange := AChange;
   FTipEntered := False;
   TAtlasIdeStyle.Apply(FTip, AScreen);
-  FTip.ShowNote(TAtlasVcsLineChangesTexts.Text(TAtlasVcsLineChangesTextId.ChangeOldTitle),
+  FTip.ShowNote(FData.OldTitle,
     TAtlasLineChangesPaint.OldText(FData.Changes[AChange]), [TAtlasVcsLineChangesTexts.Text(
       TAtlasVcsLineChangesTextId.ChangeRevert)],
     Point(AScreen.Right + cTipGap, AScreen.Top));

@@ -2,8 +2,9 @@
 /// blame.</summary>
 /// <remarks>
 /// Stand der Änderungsmarken und der Zeilenhistorie (#507) für die Datei im
-/// oberen Editor: Arbeitskopie (IAtlasVcsService, #571), Stand im Repository
-/// (FileAt), Vergleich mit dem Puffer nach einer Tipp-Pause, blame der Datei
+/// oberen Editor: Arbeitskopie (IAtlasVcsService, #571), Stand in der gewählten
+/// Vergleichsbasis (#898, IAtlasLineComparison; Vorgabe letzter Stand der
+/// Arbeitskopie), Vergleich mit dem Puffer nach einer Tipp-Pause, blame der Datei
 /// auf der Platte samt Zuordnung Platte → Puffer und ganzen Nachrichten
 /// (#1275, über TAtlasLineChangesHooks). Alles Langsame läuft über
 /// IAtlasVcsService.Run im Hintergrund; jede Arbeit merkt sich die Generation,
@@ -18,11 +19,13 @@ uses
   ToolsAPI,
   Atlas.Text.Diff,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.VersionControl.Repository.Contract.Comparison,
   Atlas.Plugin.Editor.LineChanges,
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.EditorElements,
-  Atlas.IDE.VersionControl.LineChanges.Contract;
+  Atlas.IDE.VersionControl.LineChanges.Contract,
+  Atlas.IDE.VersionControl.LineChanges.Contract.Comparison;
 
 type
   /// <summary>Was das Hosting der Änderungsmarken von außen bekommt; leer (Default), solange das Feature nicht
@@ -31,6 +34,8 @@ type
     Plan: IAtlasLineChangesPlan;
     /// <summary>Arbeitskopie je Ordner und Arbeit im Hintergrund.</summary>
     Vcs: IAtlasVcsService;
+    /// <summary>Gewählte Vergleichsbasis und der Stand einer Datei darin (#898).</summary>
+    Comparison: IAtlasLineComparison;
     /// <summary>Gezeichnete Elemente und ihr Ausblenden per .atlas (#628).</summary>
     Elements: IAtlasEditorElements;
     /// <summary>„Zurücksetzen“ in den Puffer (#397).</summary>
@@ -49,8 +54,12 @@ type
     Plan: IAtlasLineChangesPlan;
     /// <summary>Arbeitskopie je Ordner und Arbeit im Hintergrund (#571).</summary>
     Vcs: IAtlasVcsService;
+    /// <summary>Gewählte Vergleichsbasis und der Stand einer Datei darin (#898).</summary>
+    Comparison: IAtlasLineComparison;
     /// <summary>„Zurücksetzen“ in den Puffer (#397).</summary>
     CodeEdits: IAtlasCodeEdits;
+    /// <summary>Meldung, wenn es die gewählte Basis nicht gibt; bekommt die Basis in Worten.</summary>
+    BaseMissing: TProc<string>;
     /// <summary>Ganze Nachrichten laden? (Hauptthread)</summary>
     Wanted: TFunc<Boolean>;
     /// <summary>Lader der Nachrichten; im Hauptthread geholt, läuft im Hintergrund.</summary>
@@ -61,9 +70,13 @@ type
 
   TAtlasIdeLineChangesData = class
   private type
-    /// <summary>Stand im Repository; Ok erst nach erfolgreichem FileAt.</summary>
+    /// <summary>Stand in der Vergleichsbasis; Ok erst nach erfolgreichem Lesen.</summary>
     THead = record
       Lines: TArray<string>;
+      /// <summary>Basis, zu der Lines gehört; nach dem Ausweichen der letzte Stand der Arbeitskopie.</summary>
+      Base: TAtlasVcsBase;
+      /// <summary>Hauptbranch zu Base; '' ohne.</summary>
+      MainBranch: string;
       Ok: Boolean;
       Wanted: Boolean;
       Busy: Boolean;
@@ -98,6 +111,8 @@ type
     FMarker: string;
     FDiskAge: TDateTime;
     FHead: THead;
+    /// <summary>Basis, deren Fehlen schon gemeldet ist: einmal je Wahl, nicht bei jeder Datei.</summary>
+    FMissingBase: string;
     FDiff: TDiff;
     FBlame: TBlame;
     // Ganze Nachrichten je Revision (#1275).
@@ -111,9 +126,12 @@ type
     procedure Poll;
     /// <summary>Fällige Arbeit im Hintergrund starten.</summary>
     procedure Load(ABlameOn: Boolean);
-    /// <summary>Holt den Stand der Datei im Repository (FileAt) im Hintergrund; ein Ergebnis einer alten Generation
+    /// <summary>Holt den Stand der Datei in der Vergleichsbasis im Hintergrund; ein Ergebnis einer alten Generation
     /// verfällt.</summary>
     procedure LoadHead;
+    /// <summary>Stand AStand der Basis ABase übernehmen; gibt es sie nicht, einmal melden (Hauptthread).</summary>
+    procedure StoreHead(const AStand: TAtlasLineStand; const ALines: TArray<string>; const ABase: TAtlasVcsBase;
+      const AMainBranch: string);
     /// <summary>Holt blame der Datei auf der Platte im Hintergrund, bei Bedarf samt ganzen Nachrichten; übernimmt es
     /// mit StoreBlame.</summary>
     procedure LoadBlame;
@@ -152,6 +170,8 @@ type
     function Entry(AIndex: Integer): TAtlasVcsBlameLine;
     /// <summary>Art der Arbeitskopie; None ohne.</summary>
     function VcsKind: TAtlasVcsKind;
+    /// <summary>Titel des alten Stands einer Änderung, mit der Basis, wenn es nicht die Arbeitskopie ist.</summary>
+    function OldTitle: string;
     /// <summary>Zeilen des Puffers beim letzten Vergleich.</summary>
     function LineCount: Integer;
     /// <summary>Änderung AChange auf den Stand im Repository zurücksetzen (ein Rückgängig-Schritt im Puffer);
@@ -296,7 +316,10 @@ var
   mVcs: IAtlasVersionControl;
   mFileName: string;
   mGen: Integer;
-  mOutcome: TAtlasVcsOutcome;
+  mComparison: IAtlasLineComparison;
+  mBase: TAtlasVcsBase;
+  mMainBranch: string;
+  mStand: TAtlasLineStand;
   mLines: TArray<string>;
 begin
   FHead.Wanted := False;
@@ -304,39 +327,58 @@ begin
   mVcs := FVcs;
   mFileName := FFileName;
   mGen := GGeneration;
-  mOutcome := TAtlasVcsOutcome.Failed;
+  mComparison := FHooks.Comparison;
+  mBase := mComparison.Current;
+  mMainBranch := mComparison.MainBranch;
+  mStand := Default(TAtlasLineStand);
+  mStand.Outcome := TAtlasVcsOutcome.Failed;
   mLines := nil;
   if not FHooks.Vcs.Run(
     procedure
-    var
-      mBytes: TBytes;
     begin
-      mOutcome := mVcs.FileAt(mFileName, '', mBytes);
-      if mOutcome = TAtlasVcsOutcome.Ok then
+      mStand := mComparison.Read(mVcs, mFileName, mBase, mMainBranch);
+      // Eine in der Basis neue Datei hat keine Zeilen, nicht eine leere.
+      if mStand.Content <> nil then
       begin
-        mLines := TTextLines.SplitLines(TAtlasTextFile.Decode(mBytes).Text);
+        mLines := TTextLines.SplitLines(TAtlasTextFile.Decode(mStand.Content).Text);
       end;
     end,
     procedure
     begin
       // Gleiche Generation: Das Objekt lebt noch und gilt für dieselbe Datei.
-      if mGen <> GGeneration then
+      if mGen = GGeneration then
       begin
-        Exit;
-      end;
-      FHead.Busy := False;
-      // Nicht versioniert (oder git meldet einen Fehler): keine Marken.
-      FHead.Ok := mOutcome = TAtlasVcsOutcome.Ok;
-      FHead.Lines := mLines;
-      FDiff.Text := '';
-      FDiff.Changes := nil;
-      if not FHead.Ok and FDiff.Shown then
-      begin
-        TAtlasIdeEditorRefresh.RepaintTop;
+        StoreHead(mStand, mLines, mBase, mMainBranch);
       end;
     end) then
   begin
     FHead.Busy := False;
+  end;
+end;
+
+procedure TAtlasIdeLineChangesData.StoreHead(const AStand: TAtlasLineStand; const ALines: TArray<string>;
+  const ABase: TAtlasVcsBase; const AMainBranch: string);
+begin
+  FHead.Busy := False;
+  // Nicht versioniert (oder git meldet einen Fehler): keine Marken.
+  FHead.Ok := AStand.Outcome = TAtlasVcsOutcome.Ok;
+  FHead.Lines := ALines;
+  FHead.Base := ABase;
+  FHead.MainBranch := AMainBranch;
+  FDiff.Text := '';
+  FDiff.Changes := nil;
+  if AStand.Fallback then
+  begin
+    FHead.Base := TAtlasVcsBase.Make(TAtlasVcsBaseKind.WorkingCopy, '');
+    if ABase.ToText <> FMissingBase then
+    begin
+      FMissingBase := ABase.ToText;
+      FHooks.BaseMissing(TAtlasLineChangesCaptions.BaseText(ABase, VcsKind, AMainBranch));
+    end;
+  end;
+  if not FHead.Ok and FDiff.Shown then
+  begin
+    TAtlasIdeEditorRefresh.RepaintTop;
   end;
 end;
 
@@ -604,6 +646,11 @@ begin
   begin
     Result := FVcs.Kind;
   end;
+end;
+
+function TAtlasIdeLineChangesData.OldTitle: string;
+begin
+  Result := TAtlasLineChangesCaptions.OldTitle(FHead.Base, VcsKind, FHead.MainBranch);
 end;
 
 function TAtlasIdeLineChangesData.LineCount: Integer;

@@ -1,0 +1,46 @@
+﻿/// <summary>Vertrag der Änderungsmarken: gewählte Vergleichsbasis und der Stand einer Datei darin.</summary>
+/// <remarks>
+/// Vergleichsbasis der Änderungsmarken (#898): Statt nur mit dem letzten Stand der Arbeitskopie vergleichen die Marken
+/// auf Wunsch mit dem neuesten Stand im Repository, einem anderen Branch oder dem Abzweigpunkt vom Hauptbranch, unter
+/// Git und SVN gleich (TAtlasVcsBase). Die Wahl gilt je Projektgruppe. Umgesetzt in
+/// Atlas.IDE.VersionControl.LineChanges.Providers.Comparison; das Hosting bekommt sie als IAtlasLineComparison.
+/// </remarks>
+unit Atlas.IDE.VersionControl.LineChanges.Contract.Comparison;
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.VersionControl.Repository.Contract.Comparison;
+
+type
+  /// <summary>Stand einer Datei in der Vergleichsbasis.</summary>
+  TAtlasLineStand = record
+    /// <summary>Ok: Content gilt. Sonst gibt es keine Marken (nicht versioniert, Fehler).</summary>
+    Outcome: TAtlasVcsOutcome;
+    /// <summary>Inhalt in der Basis; leer, wenn es die Datei dort noch nicht gab (dann ist alles neu).</summary>
+    Content: TBytes;
+    /// <summary>Die gewählte Basis gibt es nicht (Branch gelöscht, kein Upstream) oder der Server antwortet nicht:
+    /// Verglichen wird mit dem letzten Stand der Arbeitskopie.</summary>
+    Fallback: Boolean;
+  end;
+
+  /// <summary>Vergleichsbasis der geöffneten Projektgruppe. Read läuft im Hintergrund und startet Prozesse, alles andere
+  /// im Hauptthread.</summary>
+  IAtlasLineComparison = interface
+    ['{5B0C7E64-1D0F-4E0B-9C1B-7A3D51E2B8F4}']
+    /// <summary>Gewählte Basis der geöffneten Projektgruppe, ohne eigene Wahl die aus den Einstellungen.</summary>
+    function Current: TAtlasVcsBase;
+    /// <summary>Merkt ABase für die geöffnete Projektgruppe; ohne Projekt nur bis zum Ende der Sitzung.</summary>
+    procedure Choose(const ABase: TAtlasVcsBase);
+    /// <summary>Hauptbranch des aktiven Projekts für den Abzweigpunkt; '' heißt raten.</summary>
+    function MainBranch: string;
+    /// <summary>Stand von AFileName in ABase; AMainBranch wie von MainBranch.</summary>
+    function Read(const AVcs: IAtlasVersionControl; const AFileName: string; const ABase: TAtlasVcsBase;
+      const AMainBranch: string): TAtlasLineStand;
+  end;
+
+implementation
+
+end.
