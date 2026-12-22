@@ -361,6 +361,7 @@ uses
   System.IOUtils,
   System.DateUtils,
   Atlas.Text.LogMarks,
+  Atlas.Plugin.Diagnostics.LateCalls,
   Atlas.Plugin.Diagnostics.ModuleTime,
   Atlas.Plugin.Diagnostics.RunningFeature,
   Atlas.Plugin.Product.Version,
@@ -1189,6 +1190,7 @@ begin
     try
       // Im Schutz: Auch ein Fehler der Messung erreicht die IDE nicht.
       TAtlasModuleTime.Start(AProc, mTick);
+      TAtlasLateCalls.NoteEvent(AProc);
       AProc();
       Result := True;
     except

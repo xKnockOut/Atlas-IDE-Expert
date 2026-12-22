@@ -388,6 +388,7 @@ Atlas.Plugin.Diagnostics.ModuleLoad.Tests
 Atlas.Plugin.Diagnostics.ModuleLoadReport.Tests
 Atlas.Plugin.Diagnostics.ModuleLoadView.Tests
 Atlas.Plugin.Diagnostics.ModuleTime.Tests
+Atlas.Plugin.Diagnostics.LateCalls.Tests
 Atlas.Plugin.Diagnostics.PackageLoads.Tests
 Atlas.Plugin.Diagnostics.PluginReport.Tests
 Atlas.Plugin.Diagnostics.GridLayout.Tests
