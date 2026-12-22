@@ -57,11 +57,18 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Markdown,
   Atlas.IDE.Tracker.Issues.Markdown;
 
+/// <summary>Der erste Punkt mit dem Wortlaut AItemText.</summary>
+function RefOf(const AItemText: string): TAtlasChecklistItemRef;
+begin
+  Result := TAtlasChecklistItemRef.Create(AItemText, 0);
+end;
+
 class function TAtlasChecklistTestChipsTests.Linked(const AName: string; AState: TAtlasLinkedTestState):
   TAtlasLinkedTest;
 begin
   Result.Name := AName;
   Result.State := AState;
+  Result.Ran := False;
 end;
 
 class function TAtlasChecklistTestChipsTests.ReportOf(const AMarkdown: string;
@@ -111,13 +118,14 @@ end;
 procedure TAtlasChecklistTestChipsTests.ChipsStandBehindTheItem;
 begin
   Assert.AreEqual('Vorweg||Erster [TLadenTests.Ohne ✓]|Unterpunkt|Zweiter fett [kein Test]|Dritter [kein Test]|Danach',
-    Shown(cChecklist, ReportOf(cChecklist, TAtlasChecklistTestLinks.Link(nil, 'Erster', 'Laden.Tests.TLadenTests.Ohne'),
-    TArray<TAtlasLinkedTest>.Create(Linked('Laden.Tests.TLadenTests.Ohne', TAtlasLinkedTestState.Passed)))));
+    Shown(cChecklist, ReportOf(cChecklist, TAtlasChecklistTestLinks.Link(nil, RefOf('Erster'),
+    'Laden.Tests.TLadenTests.Ohne'), TArray<TAtlasLinkedTest>.Create(Linked('Laden.Tests.TLadenTests.Ohne',
+    TAtlasLinkedTestState.Passed)))));
 end;
 
 procedure TAtlasChecklistTestChipsTests.FailedIsBold;
 begin
-  Assert.IsTrue(Shown(cChecklist, ReportOf(cChecklist, TAtlasChecklistTestLinks.Link(nil, 'Dritter',
+  Assert.IsTrue(Shown(cChecklist, ReportOf(cChecklist, TAtlasChecklistTestLinks.Link(nil, RefOf('Dritter'),
     'Laden.Tests.TLadenTests.Mit'), TArray<TAtlasLinkedTest>.Create(Linked('Laden.Tests.TLadenTests.Mit',
     TAtlasLinkedTestState.Failed)))).Contains('Dritter [!TLadenTests.Mit ✖]|'));
 end;
@@ -126,8 +134,8 @@ procedure TAtlasChecklistTestChipsTests.SeveralTestsPerItem;
 var
   mLinks: TArray<TAtlasChecklistTestLink>;
 begin
-  mLinks := TAtlasChecklistTestLinks.Link(nil, 'Dritter', 'Laden.Tests.TLadenTests.Mit');
-  mLinks := TAtlasChecklistTestLinks.Link(mLinks, 'Dritter', 'Laden.Tests.TLadenTests.Ohne');
+  mLinks := TAtlasChecklistTestLinks.Link(nil, RefOf('Dritter'), 'Laden.Tests.TLadenTests.Mit');
+  mLinks := TAtlasChecklistTestLinks.Link(mLinks, RefOf('Dritter'), 'Laden.Tests.TLadenTests.Ohne');
   Assert.IsTrue(Shown(cChecklist, ReportOf(cChecklist, mLinks, nil)).Contains(
     'Dritter [TLadenTests.Mit ○] [TLadenTests.Ohne ○]|'));
 end;

@@ -44,6 +44,8 @@ type
     /// <inheritdoc/>
     function StatesOf(const ANames: TArray<string>): TArray<TAtlasNamedTestState>;
     /// <inheritdoc/>
+    function RanLast(const ANames: TArray<string>): TArray<Boolean>;
+    /// <inheritdoc/>
     function AtCursor(out AFullName: string): Boolean;
     /// <inheritdoc/>
     function Pick(const ACaption: string; var ANames: TArray<string>): Boolean;
@@ -139,6 +141,20 @@ begin
     Refresh;
   end;
   Result := FStates.StatesOf(ANames);
+end;
+
+function TAtlasIdeTestCatalog.RanLast(const ANames: TArray<string>): TArray<Boolean>;
+var
+  mTests: TAtlasIdeTests;
+  mCases: TArray<TTestCaseResult>;
+begin
+  mCases := nil;
+  mTests := FTests();
+  if mTests <> nil then
+  begin
+    mCases := mTests.Report.LastRun;
+  end;
+  Result := TAtlasTestCatalogNames.RanIn(mCases, ANames);
 end;
 
 function TAtlasIdeTestCatalog.AtCursor(out AFullName: string): Boolean;

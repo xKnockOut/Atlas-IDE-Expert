@@ -172,6 +172,9 @@ type
     /// <summary>Gezeigte Projekte: bei „Alle“ das „Gilt für“ jedes Tracker-Projekts, sonst CurrentProject.
     /// </summary>
     function Projects: TArray<string>;
+    /// <summary>Alle Projekte, bei denen Atlas sich etwas zu Issues gemerkt haben kann: die offenen der IDE, das
+    /// aktuelle und das „Gilt für“ jedes Tracker-Projekts.</summary>
+    function Known: TArray<string>;
     /// <summary>Bei „Alle“: AProject gilt als CurrentProject (Zeile, die „Beginnen“ bzw. die Vorschau bedient).
     /// </summary>
     procedure Focus(const AProject: string);
@@ -618,6 +621,30 @@ begin
     Exit;
   end;
   Result := TAtlasTrackerProjectPick.Projects('', CurrentProject, nil);
+end;
+
+function TAtlasIdeIssuesSelection.Known: TArray<string>;
+var
+  mProject: TAtlasWelcomeProject;
+  mChoice: TAtlasTrackerChoice;
+begin
+  Result := nil;
+  if not FOwner.Started then
+  begin
+    Exit;
+  end;
+  if FOwner.Welcome <> nil then
+  begin
+    for mProject in FOwner.Welcome.Projects do
+    begin
+      Result := Result + [mProject.Project];
+    end;
+  end;
+  Result := Result + [CurrentProject];
+  for mChoice in Choices do
+  begin
+    Result := Result + [mChoice.Match];
+  end;
 end;
 
 procedure TAtlasIdeIssuesSelection.Focus(const AProject: string);

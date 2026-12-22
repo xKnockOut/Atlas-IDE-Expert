@@ -36,12 +36,35 @@ type
     CheckCovered);
 {$SCOPEDENUMS OFF}
 
+  /// <summary>Entscheidungen, nach denen sich Punkte auswählen lassen.</summary>
+  TAtlasChecklistTestActions = set of TAtlasChecklistTestAction;
+
+  /// <summary>Benennt einen Punkt der Checkliste: sein Wortlaut und der wievielte mit diesem Wortlaut er ist
+  /// (gleiche Punkte unter verschiedenen Überschriften).</summary>
+  TAtlasChecklistItemRef = record
+    /// <summary>Wortlaut des Punkts; '' = kein Punkt.</summary>
+    Text: string;
+    /// <summary>Nummer unter den Punkten gleichen Wortlauts, ab 0.</summary>
+    Number: Integer;
+    /// <summary>Der Punkt Nummer ANumber mit dem Wortlaut AText.</summary>
+    class function Create(const AText: string; ANumber: Integer): TAtlasChecklistItemRef; static;
+  end;
+
   /// <summary>Gespeicherte Verknüpfung eines Punkts (Wortlaut) mit Tests (volle Namen).</summary>
   TAtlasChecklistTestLink = record
     /// <summary>Wortlaut des Punkts beim Verknüpfen bzw. beim letzten Wiedererkennen.</summary>
     ItemText: string;
+    /// <summary>Nummer des Punkts unter denen gleichen Wortlauts, ab 0.</summary>
+    Number: Integer;
+    /// <summary>So viele Punkte dieses Wortlauts gab es beim letzten Wiedererkennen; 0 = noch nie gesehen.</summary>
+    Same: Integer;
+    /// <summary>Wortlaut der ähnlichen Punkte, die beim letzten Wiedererkennen daneben standen: Fällt der eigene
+    /// weg, ist keiner von ihnen sein Nachfolger.</summary>
+    Similar: TArray<string>;
     /// <summary>Volle Namen der Tests (Unit.Fixture.Methode oder Fixture.Methode).</summary>
     Tests: TArray<string>;
+    /// <summary>Der verknüpfte Punkt.</summary>
+    function Ref: TAtlasChecklistItemRef;
   end;
 
   /// <summary>Ein verknüpfter Test mit seinem letzten Zustand.</summary>
@@ -50,18 +73,24 @@ type
     Name: string;
     /// <summary>Letzter Zustand; NotRun, wenn das Modul Tests ihn nicht kennt.</summary>
     State: TAtlasLinkedTestState;
+    /// <summary>War der Test im letzten beendeten Lauf dabei? Nur danach hakt autoCheck ab.</summary>
+    Ran: Boolean;
   end;
 
   /// <summary>Ein Punkt der Checkliste mit seinen Tests, seinem Zustand und der Entscheidung.</summary>
   TAtlasChecklistItemTests = record
     /// <summary>Der Punkt, wie TAtlasTrackerChecklist.Items ihn liefert.</summary>
     Item: TAtlasChecklistItem;
+    /// <summary>Nummer des Punkts unter denen gleichen Wortlauts, ab 0.</summary>
+    Number: Integer;
     /// <summary>Verknüpfte Tests mit Zustand (Chips); leer ohne Verknüpfung.</summary>
     Tests: TArray<TAtlasLinkedTest>;
     /// <summary>Gesamtzustand der Tests.</summary>
     Coverage: TAtlasChecklistCoverage;
     /// <summary>Entscheidung für den Punkt.</summary>
     Action: TAtlasChecklistTestAction;
+    /// <summary>Benennt den Punkt in Wünschen und Verknüpfungen.</summary>
+    function Ref: TAtlasChecklistItemRef;
   end;
 
   /// <summary>Alle Punkte einer Beschreibung mit Tests und die verwaisten Verknüpfungen.</summary>
@@ -98,14 +127,15 @@ type
 
   /// <summary>Wunsch AWish aus dem Fenster „Atlas-Issue“ mit Punkt und Test.</summary>
   TAtlasChecklistTestRequest = record
+    /// <summary>Was zu tun ist.</summary>
     Wish: TAtlasChecklistTestWish;
-    /// <summary>Wortlaut des Punkts bzw. der verwaisten Verknüpfung; '' ohne.</summary>
-    ItemText: string;
+    /// <summary>Punkt bzw. Punkt der verwaisten Verknüpfung; Wortlaut '' ohne.</summary>
+    Item: TAtlasChecklistItemRef;
     /// <summary>Voller Name des Tests; '' ohne.</summary>
     Test: string;
-    /// <summary>Wunsch AWish zum Punkt AItemText und zum Test ATest.</summary>
-    class function Create(AWish: TAtlasChecklistTestWish; const AItemText, ATest: string):
-      TAtlasChecklistTestRequest; static;
+    /// <summary>Wunsch AWish zum Punkt AItem und zum Test ATest.</summary>
+    class function Create(AWish: TAtlasChecklistTestWish; const AItem: TAtlasChecklistItemRef;
+      const ATest: string): TAtlasChecklistTestRequest; static;
   end;
 
   /// <summary>Hinweis beim Beenden des Issues: Punkte ohne Test und Punkte mit rotem Test; blockiert nicht.</summary>
@@ -119,6 +149,28 @@ type
   end;
 
 implementation
+
+{ TAtlasChecklistItemRef }
+
+class function TAtlasChecklistItemRef.Create(const AText: string; ANumber: Integer): TAtlasChecklistItemRef;
+begin
+  Result.Text := AText;
+  Result.Number := ANumber;
+end;
+
+{ TAtlasChecklistTestLink }
+
+function TAtlasChecklistTestLink.Ref: TAtlasChecklistItemRef;
+begin
+  Result := TAtlasChecklistItemRef.Create(ItemText, Number);
+end;
+
+{ TAtlasChecklistItemTests }
+
+function TAtlasChecklistItemTests.Ref: TAtlasChecklistItemRef;
+begin
+  Result := TAtlasChecklistItemRef.Create(Item.Text, Number);
+end;
 
 { TAtlasChecklistTestsReport }
 
@@ -159,11 +211,11 @@ end;
 
 { TAtlasChecklistTestRequest }
 
-class function TAtlasChecklistTestRequest.Create(AWish: TAtlasChecklistTestWish; const AItemText, ATest: string):
-  TAtlasChecklistTestRequest;
+class function TAtlasChecklistTestRequest.Create(AWish: TAtlasChecklistTestWish; const AItem: TAtlasChecklistItemRef;
+  const ATest: string): TAtlasChecklistTestRequest;
 begin
   Result.Wish := AWish;
-  Result.ItemText := AItemText;
+  Result.Item := AItem;
   Result.Test := ATest;
 end;
 

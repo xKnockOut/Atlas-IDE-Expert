@@ -422,7 +422,7 @@ begin
   if APart = TAtlasIssuePart.UnlinkOrphan then
   begin
     FDeferred.TaskTest(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.Unlink,
-      (ASender as TControl).Hint, ''));
+      FSections.TaskTests.OrphanOf(ASender), ''));
   end
   else if CanWriteTasks then
   begin
@@ -432,7 +432,8 @@ begin
     end
     else
     begin
-      FDeferred.TaskTest(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.CheckCovered, '', ''));
+      FDeferred.TaskTest(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.CheckCovered,
+        Default(TAtlasChecklistItemRef), ''));
     end;
   end;
 end;
@@ -510,6 +511,11 @@ begin
     begin
       FDeferred.TaskTest(ARequest);
     end;
+  FSections.TaskTests.OnDefer :=
+    procedure(AShow: TProc)
+    begin
+      FDeferred.TaskMenu(AShow);
+    end;
   FClicks.Attach(FChrome, FSections, FDeferred);
   FChrome.UpdateButtons(False, FView.Flags);
 end;
@@ -567,6 +573,11 @@ begin
   if AInPlace then
   begin
     FChrome.Parts.Scroll.VertScrollBar.Position := mPosition;
+    // Solange niemand weitergeblättert hat, bleibt der Kommentar aus einer Meldung oben.
+    if (FView.State.Revealed <> 0) and (mPosition = FView.State.RevealedAt) and FSections.RevealAnchor then
+    begin
+      FView.State.RevealedAt := FChrome.Parts.Scroll.VertScrollBar.Position;
+    end;
   end;
   mUrls := FSections.ImageUrls;
   if (Length(mUrls) > 0) and Assigned(FView.Events.Images) then
@@ -631,12 +642,15 @@ begin
   FView.State.HasDetails := True;
   FView.State.Now := ANow;
   FView.State.CommentsOff := ACommentsOff;
+  FView.State.Revealed := 0;
   FChrome.ShowStatusLine(AStale, AStale <> '');
   Rebuild(False);
   FChrome.Parts.Scroll.VertScrollBar.Position := mPosition;
   FSections.TaskTests.ContentShown;
   if FSections.RevealAnchor then
   begin
+    FView.State.Revealed := FView.State.Anchor;
+    FView.State.RevealedAt := FChrome.Parts.Scroll.VertScrollBar.Position;
     FView.State.Anchor := 0;
   end;
   FChrome.UpdateButtons(FView.State.HasDetails, FView.Flags);

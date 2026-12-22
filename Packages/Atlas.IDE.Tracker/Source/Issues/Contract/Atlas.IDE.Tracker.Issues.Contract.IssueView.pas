@@ -89,8 +89,15 @@ type
     CommentsOff: Boolean;
     /// <summary>Anker einer Meldung (#1271): Zeit des ersten neuen Kommentars (UTC); 0 = oben.</summary>
     Anchor: TDateTime;
+    /// <summary>Anker, dessen Kommentar gefunden und hervorgehoben ist; gilt bis zum nächsten Laden. 0 = keiner.
+    /// </summary>
+    Revealed: TDateTime;
+    /// <summary>Bildlauf, mit dem der Kommentar zu Revealed oben steht.</summary>
+    RevealedAt: Integer;
     /// <summary>Zusammenfassung (#2462); Kind None ohne.</summary>
     Summary: TAtlasIssueSummaryShown;
+    /// <summary>Anker des Kommentars, der hervorgehoben sein soll: der gesuchte, sonst der schon gefundene.</summary>
+    function MarkedAnchor: TDateTime;
   end;
 
   /// <summary>Wünsche des Frames an die IDE-Schicht; nil = nichts.</summary>
@@ -262,5 +269,16 @@ type
   end;
 
 implementation
+
+{ TAtlasIssueViewState }
+
+function TAtlasIssueViewState.MarkedAnchor: TDateTime;
+begin
+  Result := Anchor;
+  if Result = 0 then
+  begin
+    Result := Revealed;
+  end;
+end;
 
 end.

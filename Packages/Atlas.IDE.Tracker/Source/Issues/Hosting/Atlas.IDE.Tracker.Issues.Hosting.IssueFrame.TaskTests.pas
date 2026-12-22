@@ -35,11 +35,14 @@ type
     FReveal: Boolean;
     FOnSend: TProc<TAtlasChecklistTestRequest>;
     FOnRebuild: TProc;
+    FOnDefer: TProc<TProc>;
     /// <summary>Läuft vom ersten Klick auf eine Marke bis zum Ende der Doppelklickzeit.</summary>
     FTimer: TTimer;
     /// <summary>Sprung zum Test des ersten Klicks, gültig, solange FTimer läuft.</summary>
     FPending: TAtlasChecklistTestRequest;
     FMenu: TPopupMenu;
+    /// <summary>Zeilen „Verknüpfung lösen“ in der Reihenfolge der verwaisten Verknüpfungen.</summary>
+    FUnlinks: TArray<TLabel>;
     /// <summary>Wünsche der Menüeinträge; Tag = Platz.</summary>
     FRequests: TArray<TAtlasChecklistTestRequest>;
     /// <summary>Wunsch ARequest melden.</summary>
@@ -49,8 +52,8 @@ type
     /// <summary>Eintrag ACaption unter AParent, der ARequest meldet.</summary>
     function AddItem(AParent: TMenuItem; const ACaption: string; const ARequest: TAtlasChecklistTestRequest):
       TMenuItem;
-    /// <summary>Untermenü des Tests ATest am Punkt AItemText.</summary>
-    procedure AddTest(const AItemText: string; const ATest: TAtlasLinkedTest);
+    /// <summary>Untermenü des Tests ATest am Punkt AItem.</summary>
+    procedure AddTest(const AItem: TAtlasChecklistItemRef; const ATest: TAtlasLinkedTest);
     /// <summary>Menüeintrag gewählt.</summary>
     procedure MenuClick(Sender: TObject);
     /// <summary>Punkt ATask des gezeigten Berichts; False ohne Tests (Einstellung, Modul) oder ohne den Punkt.
@@ -75,13 +78,18 @@ type
     /// <summary>Zeilen unter der Beschreibung: verwaiste Verknüpfungen lösen und, ohne AReadOnly, belegte Punkte
     /// abhaken; Ergebnis ist die Zeile zum Abhaken, nil ohne.</summary>
     function AddLines(AReadOnly: Boolean): TLabel;
+    /// <summary>Punkt der verwaisten Verknüpfung zur Zeile ASender aus AddLines; ohne Wortlaut, wenn es keine ist.
+    /// </summary>
+    function OrphanOf(ASender: TObject): TAtlasChecklistItemRef;
     /// <summary>Klick auf die Marke AMark; der zweite auf dieselbe innerhalb der Doppelklickzeit führt den Test aus.
     /// </summary>
     procedure ClickMark(const AMark: TAtlasChecklistTestMark);
     /// <summary>Menü für den Punkt ATask füllen; False, wenn er keines hat.</summary>
     function PrepareMenu(ATask: Integer): Boolean;
-    /// <summary>Menü des Punkts ATask an der Bildschirmposition APoint zeigen; False, wenn er keines hat.</summary>
-    function Popup(ATask: Integer; const APoint: TPoint): Boolean;
+    /// <summary>Menü des Punkts ATask nach dem laufenden Rechtsklick an der Bildschirmposition APoint zeigen; False,
+    /// wenn er keines hat. Nicht im Klick: Ist das Menü offen, kann ein Testlauf den Inhalt samt der angeklickten
+    /// Fläche ersetzen.</summary>
+    function PopupLater(ATask: Integer; const APoint: TPoint): Boolean;
     /// <summary>Menü des zuletzt vorbereiteten Punkts.</summary>
     property Menu: TPopupMenu read FMenu;
     /// <summary>Gezeigter Stand der Tests.</summary>
@@ -92,6 +100,8 @@ type
     property OnSend: TProc<TAtlasChecklistTestRequest> read FOnSend write FOnSend;
     /// <summary>Den Inhalt an derselben Stelle neu aufbauen.</summary>
     property OnRebuild: TProc read FOnRebuild write FOnRebuild;
+    /// <summary>Führt etwas nach dem laufenden Klick aus.</summary>
+    property OnDefer: TProc<TProc> read FOnDefer write FOnDefer;
   end;
 
 implementation
@@ -120,6 +130,7 @@ begin
   FTimer.Enabled := False;
   FOnSend := nil;
   FOnRebuild := nil;
+  FOnDefer := nil;
   inherited Destroy;
 end;
 
@@ -159,6 +170,7 @@ end;
 procedure TAtlasIssueTaskTests.Clear;
 begin
   FBox := nil;
+  FUnlinks := nil;
 end;
 
 procedure TAtlasIssueTaskTests.Prepare(ADoc: TAtlasIssueDocBox; AReadOnly: Boolean);
@@ -177,7 +189,7 @@ begin
   ADoc.OnTaskMenu :=
     function(ATask: Integer; const APoint: TPoint): Boolean
     begin
-      Result := Popup(ATask, APoint);
+      Result := PopupLater(ATask, APoint);
     end;
   if (FBox = nil) and ADoc.HasTasks then
   begin
@@ -207,11 +219,25 @@ begin
   begin
     FLayout.AddMuted(TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssueTestsOrphan, [mOrphan.ItemText,
       string.Join(', ', mOrphan.Tests)]), False);
-    // Der Wortlaut steht im Hint: Er benennt die Verknüpfung.
     mUnlink := FLayout.AddLinkText(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueTestsUnlink),
       TAtlasIssuePart.UnlinkOrphan);
     mUnlink.Hint := mOrphan.ItemText;
     mUnlink.ShowHint := True;
+    FUnlinks := FUnlinks + [mUnlink];
+  end;
+end;
+
+function TAtlasIssueTaskTests.OrphanOf(ASender: TObject): TAtlasChecklistItemRef;
+var
+  mIndex: Integer;
+begin
+  Result := Default(TAtlasChecklistItemRef);
+  for mIndex := 0 to High(FUnlinks) do
+  begin
+    if FUnlinks[mIndex] = ASender then
+    begin
+      Result := FShown.Report.Orphans[mIndex].Ref;
+    end;
   end;
 end;
 
@@ -252,15 +278,15 @@ begin
   end;
   if AMark.Test = '' then
   begin
-    Send(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.Pick, mItem.Item.Text, ''));
+    Send(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.Pick, mItem.Ref, ''));
   end
   else if mSecond then
   begin
-    Send(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.RunTest, mItem.Item.Text, AMark.Test));
+    Send(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.RunTest, mItem.Ref, AMark.Test));
   end
   else
   begin
-    FPending := TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.GoToTest, mItem.Item.Text, AMark.Test);
+    FPending := TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.GoToTest, mItem.Ref, AMark.Test);
     FTimer.Interval := GetDoubleClickTime;
     FTimer.Enabled := True;
   end;
@@ -274,17 +300,17 @@ begin
   FRequests[High(FRequests)] := ARequest;
 end;
 
-procedure TAtlasIssueTaskTests.AddTest(const AItemText: string; const ATest: TAtlasLinkedTest);
+procedure TAtlasIssueTaskTests.AddTest(const AItem: TAtlasChecklistItemRef; const ATest: TAtlasLinkedTest);
 var
   mTest: TMenuItem;
 begin
   mTest := TAtlasMenus.Add(FMenu, FMenu.Items, ATest.Name, 0, nil);
   AddItem(mTest, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueTestsGoTo),
-    TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.GoToTest, AItemText, ATest.Name)).Default := True;
+    TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.GoToTest, AItem, ATest.Name)).Default := True;
   AddItem(mTest, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueTestsRun),
-    TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.RunTest, AItemText, ATest.Name));
+    TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.RunTest, AItem, ATest.Name));
   AddItem(mTest, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueTestsUnlink),
-    TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.Unlink, AItemText, ATest.Name));
+    TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.Unlink, AItem, ATest.Name));
 end;
 
 procedure TAtlasIssueTaskTests.MenuClick(Sender: TObject);
@@ -312,24 +338,35 @@ begin
   end;
   for mTest in mItem.Tests do
   begin
-    AddTest(mItem.Item.Text, mTest);
+    AddTest(mItem.Ref, mTest);
   end;
   if FMenu.Items.Count > 0 then
   begin
     FMenu.Items.NewBottomLine;
   end;
   AddItem(FMenu.Items, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueTestsPick),
-    TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.Pick, mItem.Item.Text, ''));
+    TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.Pick, mItem.Ref, ''));
   AddItem(FMenu.Items, TAtlasIssueStrings.Text(TAtlasIssueTextId.IssueTestsAtCursor),
-    TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.AtCursor, mItem.Item.Text, ''));
+    TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.AtCursor, mItem.Ref, ''));
 end;
 
-function TAtlasIssueTaskTests.Popup(ATask: Integer; const APoint: TPoint): Boolean;
+function TAtlasIssueTaskTests.PopupLater(ATask: Integer; const APoint: TPoint): Boolean;
+var
+  mItem: TAtlasChecklistItemTests;
+  mPoint: TPoint;
 begin
-  Result := PrepareMenu(ATask);
+  Result := TryItem(ATask, mItem) and Assigned(FOnDefer);
   if Result then
   begin
-    FMenu.Popup(APoint.X, APoint.Y);
+    mPoint := APoint;
+    FOnDefer(
+      procedure
+      begin
+        if PrepareMenu(ATask) then
+        begin
+          FMenu.Popup(mPoint.X, mPoint.Y);
+        end;
+      end);
   end;
 end;
 

@@ -87,6 +87,8 @@ type
     /// <inheritdoc/>
     function StatesOf(const ANames: TArray<string>): TArray<TAtlasNamedTestState>;
     /// <inheritdoc/>
+    function RanLast(const ANames: TArray<string>): TArray<Boolean>;
+    /// <inheritdoc/>
     function AtCursor(out AFullName: string): Boolean;
     /// <inheritdoc/>
     function Pick(const ACaption: string; var ANames: TArray<string>): Boolean;
@@ -182,6 +184,18 @@ begin
   for mIndex := 0 to High(ANames) do
   begin
     Result[mIndex] := TAtlasNamedTestState.Passed;
+  end;
+end;
+
+function TFakeCatalog.RanLast(const ANames: TArray<string>): TArray<Boolean>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(ANames));
+  for mIndex := 0 to High(ANames) do
+  begin
+    Result[mIndex] := True;
   end;
 end;
 
@@ -467,10 +481,11 @@ begin
   mKeep := TInterfacedObject.Create;
   FTests.AddEvents(mKeep, mEvents);
   ShowIssue('#812');
-  mEvents.TaskTest(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.RunTest, '', cPassed));
+  mEvents.TaskTest(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.RunTest,
+    TAtlasChecklistItemRef.Create('', 0), cPassed));
   Assert.AreEqual('Läuft schon.', FNotices[0], 'Grund im Fenster');
-  mEvents.TaskTest(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.Unlink, 'Zeitgrenze einstellbar',
-    cPassed));
+  mEvents.TaskTest(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.Unlink,
+    TAtlasChecklistItemRef.Create('Zeitgrenze einstellbar', 0), cPassed));
   Assert.AreEqual(0, Integer(Length(FLinks)), 'gelöst und gespeichert');
   Assert.AreEqual(2, Integer(Length(FShown)));
   // Wie nach dem Abhaken: Die Checkliste meldet die geschriebene Beschreibung.

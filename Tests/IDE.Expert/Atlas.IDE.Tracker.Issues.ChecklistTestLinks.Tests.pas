@@ -57,6 +57,26 @@ type
     /// <summary>Belegt sind nur offene Punkte, deren Tests alle grün sind.</summary>
     [Test]
     procedure CoveredListsOpenItemsWithPassedTests;
+    /// <summary>Fällt ein Punkt weg, wandern seine Tests nicht zu einem ähnlichen, der schon daneben stand.</summary>
+    [Test]
+    procedure RemovedItemLeavesItsNeighbourAlone;
+    /// <summary>Wird ein Punkt umformuliert, bleibt er trotz ähnlicher Nachbarn erkannt.</summary>
+    [Test]
+    procedure RewordedItemIsFoundBesideSimilarOnes;
+    /// <summary>Gleicher Wortlaut unter zwei Überschriften: Jeder Punkt hat seine eigenen Tests.</summary>
+    [Test]
+    procedure SameWordingKeepsItsNumber;
+    /// <summary>Kommt ein Punkt gleichen Wortlauts dazu oder fällt einer weg, ist die Verknüpfung nicht mehr
+    /// eindeutig.</summary>
+    [Test]
+    procedure SameWordingWithOtherCountIsOrphan;
+    /// <summary>Nummer, Anzahl und ähnliche Nachbarn überstehen das Speichern.</summary>
+    [Test]
+    procedure JsonKeepsWhatIdentifiesAnItem;
+    /// <summary>Ohne Rückfrage abgehakt wird nur ein Punkt, von dessen Tests mindestens einer im letzten Lauf
+    /// dabei war.</summary>
+    [Test]
+    procedure AutoCheckNeedsATestOfTheRun;
   end;
 
 implementation
@@ -76,7 +96,7 @@ const
   cPartial = 'TTestRun.PartialResultKept';
 
 /// <summary>Punkte einer Checkliste aus den Zeilen ALines.</summary>
-function ItemsOf(const ALines: TArray<string>): TArray<TAtlasChecklistItem>;
+function ItemsOf(const ALines: array of string): TArray<TAtlasChecklistItem>;
 begin
   Result := TAtlasTrackerChecklist.Items(string.Join(#10, ALines));
 end;
@@ -84,15 +104,50 @@ end;
 /// <summary>Verknüpfung des Punkts AItemText mit den Tests ATests.</summary>
 function LinkOf(const AItemText: string; const ATests: TArray<string>): TAtlasChecklistTestLink;
 begin
+  Result := Default(TAtlasChecklistTestLink);
   Result.ItemText := AItemText;
   Result.Tests := ATests;
 end;
 
-/// <summary>Zustand ATest = AState.</summary>
+/// <summary>Zustand ATest = AState; der Test lief im letzten Lauf mit.</summary>
 function StateOf(const ATest: string; AState: TAtlasLinkedTestState): TAtlasLinkedTest;
 begin
   Result.Name := ATest;
   Result.State := AState;
+  Result.Ran := True;
+end;
+
+/// <summary>Der erste Punkt mit dem Wortlaut AItemText.</summary>
+function RefOf(const AItemText: string): TAtlasChecklistItemRef;
+begin
+  Result := TAtlasChecklistItemRef.Create(AItemText, 0);
+end;
+
+/// <summary>Der zweite Punkt „Tests laufen“.</summary>
+function SecondRef: TAtlasChecklistItemRef;
+begin
+  Result := TAtlasChecklistItemRef.Create('Tests laufen', 1);
+end;
+
+/// <summary>Tests je Punkt aus AItems nach dem Wiedererkennen von ALinks, Punkte mit „;“ getrennt, danach die
+/// verwaisten Verknüpfungen hinter „|“.</summary>
+function BoundText(const AItems: TArray<TAtlasChecklistItem>; const ALinks: TArray<TAtlasChecklistTestLink>): string;
+var
+  mReport: TAtlasChecklistTestsReport;
+  mParts: TArray<string>;
+  mIndex: Integer;
+begin
+  mReport := TAtlasChecklistTestLinks.Evaluate(AItems, ALinks, nil, False);
+  mParts := nil;
+  SetLength(mParts, Length(mReport.Items));
+  for mIndex := 0 to High(mParts) do
+  begin
+    if Length(mReport.Items[mIndex].Tests) > 0 then
+    begin
+      mParts[mIndex] := mReport.Items[mIndex].Tests[0].Name;
+    end;
+  end;
+  Result := string.Join(';', mParts) + '|' + Integer(Length(mReport.Orphans)).ToString;
 end;
 
 /// <summary>Bericht für die übliche Checkliste: Zeitgrenze (abgehakt), hängender Test, Teilergebnis.</summary>
@@ -114,9 +169,9 @@ procedure TAtlasChecklistTestLinksTests.LinkAddsTestOnce;
 var
   mLinks: TArray<TAtlasChecklistTestLink>;
 begin
-  mLinks := TAtlasChecklistTestLinks.Link(nil, 'Zeitgrenze einstellbar', cTimeout);
-  mLinks := TAtlasChecklistTestLinks.Link(mLinks, ' zeitgrenze  EINSTELLBAR ', cHang);
-  mLinks := TAtlasChecklistTestLinks.Link(mLinks, 'Zeitgrenze einstellbar', LowerCase(cTimeout));
+  mLinks := TAtlasChecklistTestLinks.Link(nil, RefOf('Zeitgrenze einstellbar'), cTimeout);
+  mLinks := TAtlasChecklistTestLinks.Link(mLinks, RefOf(' zeitgrenze  EINSTELLBAR '), cHang);
+  mLinks := TAtlasChecklistTestLinks.Link(mLinks, RefOf('Zeitgrenze einstellbar'), LowerCase(cTimeout));
   Assert.AreEqual(Integer(1), Integer(Length(mLinks)), 'gleicher Punkt, eine Verknüpfung');
   Assert.AreEqual('Zeitgrenze einstellbar', mLinks[0].ItemText);
   Assert.AreEqual(Integer(2), Integer(Length(mLinks[0].Tests)), 'gleicher Test nur einmal');
@@ -128,9 +183,9 @@ procedure TAtlasChecklistTestLinksTests.LinkIgnoresEmptyNames;
 var
   mLinks: TArray<TAtlasChecklistTestLink>;
 begin
-  mLinks := TAtlasChecklistTestLinks.Link(nil, '  ', cTimeout);
+  mLinks := TAtlasChecklistTestLinks.Link(nil, RefOf('  '), cTimeout);
   Assert.AreEqual(Integer(0), Integer(Length(mLinks)), 'ohne Punkt');
-  mLinks := TAtlasChecklistTestLinks.Link(nil, 'Zeitgrenze', ' ');
+  mLinks := TAtlasChecklistTestLinks.Link(nil, RefOf('Zeitgrenze'), ' ');
   Assert.AreEqual(Integer(0), Integer(Length(mLinks)), 'ohne Test');
 end;
 
@@ -140,11 +195,11 @@ var
 begin
   mLinks := TArray<TAtlasChecklistTestLink>.Create(LinkOf('eins', TArray<string>.Create(cTimeout, cHang)),
     LinkOf('zwei', TArray<string>.Create(cPartial)));
-  mLinks := TAtlasChecklistTestLinks.Unlink(mLinks, 'EINS', cTimeout);
+  mLinks := TAtlasChecklistTestLinks.Unlink(mLinks, RefOf('EINS'), cTimeout);
   Assert.AreEqual(Integer(2), Integer(Length(mLinks)));
   Assert.AreEqual(Integer(1), Integer(Length(mLinks[0].Tests)));
   Assert.AreEqual(cHang, mLinks[0].Tests[0]);
-  mLinks := TAtlasChecklistTestLinks.Unlink(mLinks, 'zwei', cPartial);
+  mLinks := TAtlasChecklistTestLinks.Unlink(mLinks, RefOf('zwei'), cPartial);
   Assert.AreEqual(Integer(1), Integer(Length(mLinks)), 'Punkt ohne Tests fällt weg');
   Assert.AreEqual('eins', mLinks[0].ItemText);
 end;
@@ -330,11 +385,11 @@ procedure TAtlasChecklistTestLinksTests.AssignReplacesTheTestsOfAnItem;
 var
   mLinks: TArray<TAtlasChecklistTestLink>;
 begin
-  mLinks := TAtlasChecklistTestLinks.Assign(nil, 'eins', TArray<string>.Create('A.T.X', 'A.T.Y'));
-  mLinks := TAtlasChecklistTestLinks.Assign(mLinks, 'Eins', TArray<string>.Create('A.T.Z'));
+  mLinks := TAtlasChecklistTestLinks.Assign(nil, RefOf('eins'), TArray<string>.Create('A.T.X', 'A.T.Y'));
+  mLinks := TAtlasChecklistTestLinks.Assign(mLinks, RefOf('Eins'), TArray<string>.Create('A.T.Z'));
   Assert.AreEqual(Integer(1), Integer(Length(mLinks)));
   Assert.AreEqual('A.T.Z', string.Join('|', mLinks[0].Tests));
-  mLinks := TAtlasChecklistTestLinks.Assign(mLinks, 'eins', nil);
+  mLinks := TAtlasChecklistTestLinks.Assign(mLinks, RefOf('eins'), nil);
   Assert.AreEqual(Integer(0), Integer(Length(mLinks)));
 end;
 
@@ -344,7 +399,7 @@ var
 begin
   mLinks := TAtlasChecklistTestLinks.Unlink(TArray<TAtlasChecklistTestLink>.Create(
     LinkOf('eins', TArray<string>.Create('A.T.X', 'A.T.Y')), LinkOf('zwei', TArray<string>.Create('A.T.X'))),
-    'eins', '');
+    RefOf('eins'), '');
   Assert.AreEqual(Integer(1), Integer(Length(mLinks)));
   Assert.AreEqual('zwei', mLinks[0].ItemText);
 end;
@@ -366,6 +421,93 @@ begin
     mStates, True));
   Assert.AreEqual(Integer(1), Integer(Length(mCovered)));
   Assert.AreEqual('eins', mCovered[0].Text);
+end;
+
+procedure TAtlasChecklistTestLinksTests.RemovedItemLeavesItsNeighbourAlone;
+var
+  mLinks: TArray<TAtlasChecklistTestLink>;
+begin
+  mLinks := TAtlasChecklistTestLinks.Rebind(ItemsOf(['- [ ] README.md ergänzt', '- [ ] README_DE.md ergänzt']),
+    TAtlasChecklistTestLinks.Link(nil, RefOf('README.md ergänzt'), 'A.T.X'));
+  Assert.AreEqual(';|1', BoundText(ItemsOf(['- [ ] README_DE.md ergänzt', '- [ ] Ganz anderes']), mLinks));
+end;
+
+procedure TAtlasChecklistTestLinksTests.RewordedItemIsFoundBesideSimilarOnes;
+var
+  mLinks: TArray<TAtlasChecklistTestLink>;
+begin
+  mLinks := TAtlasChecklistTestLinks.Rebind(ItemsOf(['- [ ] README.md ergänzt', '- [ ] README_DE.md ergänzt']),
+    TAtlasChecklistTestLinks.Link(nil, RefOf('README.md ergänzt'), 'A.T.X'));
+  Assert.AreEqual('A.T.X;|0', BoundText(ItemsOf(['- [ ] README.md ist ergänzt', '- [ ] README_DE.md ergänzt']),
+    mLinks));
+end;
+
+procedure TAtlasChecklistTestLinksTests.SameWordingKeepsItsNumber;
+var
+  mLinks: TArray<TAtlasChecklistTestLink>;
+  mItems: TArray<TAtlasChecklistItem>;
+begin
+  mItems := ItemsOf(['# Server', '- [ ] Tests laufen', '# Plugin', '- [ ] tests  laufen']);
+  mLinks := TAtlasChecklistTestLinks.Link(nil, SecondRef, 'A.T.Zwei');
+  Assert.AreEqual(';A.T.Zwei|0', BoundText(mItems, mLinks), 'nur der zweite');
+  mLinks := TAtlasChecklistTestLinks.Link(mLinks, RefOf('Tests laufen'), 'A.T.Eins');
+  mLinks := TAtlasChecklistTestLinks.Rebind(mItems, mLinks);
+  Assert.AreEqual('A.T.Eins;A.T.Zwei|0', BoundText(mItems, mLinks));
+  Assert.AreEqual('A.T.Zwei', string.Join('|', TAtlasChecklistTestLinks.TestsOf(mLinks,
+    SecondRef)));
+  mLinks := TAtlasChecklistTestLinks.Unlink(mLinks, SecondRef, '');
+  Assert.AreEqual('A.T.Eins;|0', BoundText(mItems, mLinks), 'der erste bleibt verknüpft');
+end;
+
+procedure TAtlasChecklistTestLinksTests.SameWordingWithOtherCountIsOrphan;
+var
+  mLinks: TArray<TAtlasChecklistTestLink>;
+begin
+  mLinks := TAtlasChecklistTestLinks.Rebind(ItemsOf(['- [ ] Tests laufen']),
+    TAtlasChecklistTestLinks.Link(nil, RefOf('Tests laufen'), 'A.T.X'));
+  Assert.AreEqual('A.T.X|0', BoundText(ItemsOf(['- [x] Tests laufen']), mLinks));
+  Assert.AreEqual(';|1', BoundText(ItemsOf(['- [ ] Tests laufen', '- [ ] Tests laufen']), mLinks), 'einer mehr');
+  mLinks := TAtlasChecklistTestLinks.Rebind(ItemsOf(['- [ ] Tests laufen', '- [ ] Tests laufen']),
+    TAtlasChecklistTestLinks.Link(nil, RefOf('Tests laufen'), 'A.T.X'));
+  Assert.AreEqual('|1', BoundText(ItemsOf(['- [ ] Tests laufen']), mLinks), 'einer weniger');
+end;
+
+procedure TAtlasChecklistTestLinksTests.JsonKeepsWhatIdentifiesAnItem;
+var
+  mLinks: TArray<TAtlasChecklistTestLink>;
+  mEntry: TJSONObject;
+begin
+  mLinks := TAtlasChecklistTestLinks.Rebind(ItemsOf(['- [ ] Tests laufen', '- [ ] Tests laufen',
+    '- [ ] Alle Tests laufen']), TAtlasChecklistTestLinks.Link(nil, SecondRef,
+    'A.T.X'));
+  mEntry := TJSONObject.Create;
+  try
+    TAtlasChecklistTestLinks.WriteJson(mEntry, mLinks);
+    mLinks := TAtlasChecklistTestLinks.ReadJson(mEntry);
+  finally
+    mEntry.Free;
+  end;
+  Assert.AreEqual(1, mLinks[0].Number);
+  Assert.AreEqual(2, mLinks[0].Same);
+  Assert.AreEqual('Alle Tests laufen', string.Join('|', mLinks[0].Similar));
+end;
+
+procedure TAtlasChecklistTestLinksTests.AutoCheckNeedsATestOfTheRun;
+var
+  mLinks: TArray<TAtlasChecklistTestLink>;
+  mStates: TArray<TAtlasLinkedTest>;
+  mReport: TAtlasChecklistTestsReport;
+begin
+  mLinks := TArray<TAtlasChecklistTestLink>.Create(LinkOf('eins', TArray<string>.Create(cTimeout, cHang)),
+    LinkOf('zwei', TArray<string>.Create(cPartial)));
+  mStates := TArray<TAtlasLinkedTest>.Create(StateOf(cTimeout, TAtlasLinkedTestState.Passed),
+    StateOf(cHang, TAtlasLinkedTestState.Passed), StateOf(cPartial, TAtlasLinkedTestState.Passed));
+  mStates[0].Ran := False;
+  mStates[2].Ran := False;
+  mReport := TAtlasChecklistTestLinks.Evaluate(ItemsOf(['- [ ] eins', '- [ ] zwei']), mLinks, mStates, True);
+  Assert.AreEqual(1, Integer(Length(TAtlasChecklistTestLinks.ToCheck(mReport))));
+  Assert.AreEqual('eins', TAtlasChecklistTestLinks.ToCheck(mReport)[0].Text);
+  Assert.AreEqual(2, Integer(Length(TAtlasChecklistTestLinks.Covered(mReport))), 'anbieten lässt sich beides');
 end;
 
 end.

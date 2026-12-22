@@ -66,6 +66,9 @@ type
     /// <summary>Letzter Stand der Tests ANames, je Name ein Eintrag in derselben Reihenfolge. Mehrere Fälle einer
     /// Methode zählen zusammen: Einer rot macht sie rot. Liest nur bekannte Ergebnisse, startet nichts.</summary>
     function StatesOf(const ANames: TArray<string>): TArray<TAtlasNamedTestState>;
+    /// <summary>War der Test im letzten beendeten Lauf dieser Sitzung dabei? Je Name ein Eintrag in derselben
+    /// Reihenfolge; übersprungene Tests zählen nicht.</summary>
+    function RanLast(const ANames: TArray<string>): TArray<Boolean>;
     /// <summary>Voller Name des Tests an der Schreibmarke im oberen Editor; False ohne Testmethode dort.</summary>
     function AtCursor(out AFullName: string): Boolean;
     /// <summary>Tests der offenen Testprojekte zur Wahl zeigen, mit Suche und Mehrfachauswahl; ACaption nennt, wofür.

@@ -7,8 +7,9 @@
 ///   (Atlas.IDE.Base.Foundation.Tests); jedes Mal neu gefragt. Ohne Modul gibt es weder Marken noch Menü.
 /// - Ändert sich der Wortlaut eines wiedererkannten Punkts, wird die Verknüpfung nachgeführt; verwaiste bleiben, bis
 ///   der Benutzer sie löst.
-/// - Abgehakt wird nur auf Wunsch, mit issues.checklistTests.autoCheck am Ende eines Testlaufs, und immer über den
-///   sicheren Weg der Checkliste (Hook Check). Ein roter Test nimmt kein Häkchen weg.
+/// - Abgehakt wird nur auf Wunsch, mit issues.checklistTests.autoCheck am Ende eines Testlaufs, in dem ein Test des
+///   Punkts dabei war, und immer über den sicheren Weg der Checkliste (Hook Check). Ein roter Test nimmt kein
+///   Häkchen weg.
 /// Aufrufe nur im Hauptthread.
 /// </remarks>
 unit Atlas.IDE.Tracker.Issues.ChecklistTestFlow;
@@ -27,7 +28,7 @@ type
   TAtlasChecklistTestOptions = record
     /// <summary>Punkte lassen sich mit Tests verknüpfen.</summary>
     Enabled: Boolean;
-    /// <summary>Belegte Punkte nach einem Testlauf ohne Rückfrage abhaken.</summary>
+    /// <summary>Belegte Punkte nach einem Lauf ihrer Tests ohne Rückfrage abhaken.</summary>
     AutoCheck: Boolean;
   end;
 
@@ -78,8 +79,8 @@ type
       TAtlasChecklistTestsReport;
     /// <summary>Zeigt die Marken; AFinished: am Ende eines Testlaufs, dann ggf. abhaken.</summary>
     procedure Update(AFinished: Boolean);
-    /// <summary>Hakt die offenen Punkte aus AReport ab, deren Tests alle grün sind.</summary>
-    procedure CheckCovered(const AReport: TAtlasChecklistTestsReport);
+    /// <summary>Hakt die Punkte AItems ab; ohne Punkte nichts.</summary>
+    procedure CheckItems(const AItems: TArray<TAtlasChecklistItem>);
     /// <summary>Führt den Test ATest aus; scheitert das, steht der Grund im Fenster.</summary>
     procedure RunTest(const ACatalog: IAtlasTestCatalog; const ATest: string);
     /// <summary>Ändert die Verknüpfungen von AIssue nach ARequest (Pick, AtCursor, Unlink).</summary>
@@ -139,6 +140,13 @@ begin
   end;
 end;
 
+/// <summary>Erkennen A und B ihren Punkt an denselben Angaben (Wortlaut, Nummer, ähnliche Nachbarn)?</summary>
+function SameItem(const A, B: TAtlasChecklistTestLink): Boolean;
+begin
+  Result := (A.ItemText = B.ItemText) and (A.Number = B.Number) and (A.Same = B.Same) and
+    (string.Join(#10, A.Similar) = string.Join(#10, B.Similar));
+end;
+
 { TAtlasChecklistTestFlow }
 
 constructor TAtlasChecklistTestFlow.Create(const AHooks: TAtlasChecklistTestHooks);
@@ -161,16 +169,16 @@ function TAtlasChecklistTestFlow.LinksFor(const AIssue: TAtlasChecklistTestIssue
 var
   mStored: TArray<TAtlasChecklistTestLink>;
   mIndex: Integer;
-  mRenamed: Boolean;
+  mChanged: Boolean;
 begin
   mStored := FHooks.Links(AIssue.Target, AIssue.Key);
   Result := TAtlasChecklistTestLinks.Rebind(AItems, mStored);
-  mRenamed := False;
+  mChanged := False;
   for mIndex := 0 to High(Result) do
   begin
-    mRenamed := mRenamed or (Result[mIndex].ItemText <> mStored[mIndex].ItemText);
+    mChanged := mChanged or not SameItem(Result[mIndex], mStored[mIndex]);
   end;
-  if mRenamed then
+  if mChanged then
   begin
     FHooks.Save(AIssue.Target, AIssue.Key, Result);
   end;
@@ -183,6 +191,7 @@ var
   mLinks: TArray<TAtlasChecklistTestLink>;
   mNames: TArray<string>;
   mStates: TArray<TAtlasNamedTestState>;
+  mRan: TArray<Boolean>;
   mLinked: TArray<TAtlasLinkedTest>;
   mIndex: Integer;
 begin
@@ -190,9 +199,15 @@ begin
   mLinks := LinksFor(AIssue, mItems);
   mNames := TAtlasChecklistTestLinks.NamesOf(mLinks);
   mStates := nil;
+  mRan := nil;
   if Length(mNames) > 0 then
   begin
     mStates := ACatalog.StatesOf(mNames);
+    // Nur Abhaken ohne Rückfrage fragt, was gerade lief.
+    if AAutoCheck then
+    begin
+      mRan := ACatalog.RanLast(mNames);
+    end;
   end;
   mLinked := nil;
   SetLength(mLinked, Min(Length(mNames), Length(mStates)));
@@ -200,6 +215,7 @@ begin
   begin
     mLinked[mIndex].Name := mNames[mIndex];
     mLinked[mIndex].State := cLinkedState[mStates[mIndex]];
+    mLinked[mIndex].Ran := (mIndex < Length(mRan)) and mRan[mIndex];
   end;
   Result := TAtlasChecklistTestLinks.Evaluate(mItems, mLinks, mLinked, AAutoCheck);
 end;
@@ -226,18 +242,15 @@ begin
   FHooks.Show(mShown);
   if mAuto then
   begin
-    CheckCovered(mShown.Report);
+    CheckItems(TAtlasChecklistTestLinks.ToCheck(mShown.Report));
   end;
 end;
 
-procedure TAtlasChecklistTestFlow.CheckCovered(const AReport: TAtlasChecklistTestsReport);
-var
-  mCovered: TArray<TAtlasChecklistItem>;
+procedure TAtlasChecklistTestFlow.CheckItems(const AItems: TArray<TAtlasChecklistItem>);
 begin
-  mCovered := TAtlasChecklistTestLinks.Covered(AReport);
-  if Length(mCovered) > 0 then
+  if Length(AItems) > 0 then
   begin
-    FHooks.Check(mCovered);
+    FHooks.Check(AItems);
   end;
 end;
 
@@ -251,11 +264,11 @@ begin
   case ARequest.Wish of
     TAtlasChecklistTestWish.Pick:
       begin
-        mNames := TAtlasChecklistTestLinks.TestsOf(ALinks, ARequest.ItemText);
-        Result := ACatalog.Pick(ARequest.ItemText, mNames);
+        mNames := TAtlasChecklistTestLinks.TestsOf(ALinks, ARequest.Item);
+        Result := ACatalog.Pick(ARequest.Item.Text, mNames);
         if Result then
         begin
-          ALinks := TAtlasChecklistTestLinks.Assign(ALinks, ARequest.ItemText, mNames);
+          ALinks := TAtlasChecklistTestLinks.Assign(ALinks, ARequest.Item, mNames);
         end;
       end;
     TAtlasChecklistTestWish.AtCursor:
@@ -263,7 +276,7 @@ begin
         Result := ACatalog.AtCursor(mName);
         if Result then
         begin
-          ALinks := TAtlasChecklistTestLinks.Link(ALinks, ARequest.ItemText, mName);
+          ALinks := TAtlasChecklistTestLinks.Link(ALinks, ARequest.Item, mName);
         end
         else
         begin
@@ -273,7 +286,7 @@ begin
     TAtlasChecklistTestWish.Unlink:
       begin
         Result := True;
-        ALinks := TAtlasChecklistTestLinks.Unlink(ALinks, ARequest.ItemText, ARequest.Test);
+        ALinks := TAtlasChecklistTestLinks.Unlink(ALinks, ARequest.Item, ARequest.Test);
       end;
   else
     // Die übrigen Wünsche ändern keine Verknüpfung.
@@ -340,7 +353,7 @@ begin
     TAtlasChecklistTestWish.RunTest:
       RunTest(mCatalog, ARequest.Test);
     TAtlasChecklistTestWish.CheckCovered:
-      CheckCovered(ReportOf(mIssue, mCatalog, False));
+      CheckItems(TAtlasChecklistTestLinks.Covered(ReportOf(mIssue, mCatalog, False)));
   end;
 end;
 

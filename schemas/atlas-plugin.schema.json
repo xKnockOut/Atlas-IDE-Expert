@@ -13019,7 +13019,7 @@
     "IssuesChecklistTestsAutoCheck": {
       "type": "boolean",
       "default": false,
-      "description": "Punkte, deren verknüpfte Tests alle grün sind, nach einem Testlauf ohne Rückfrage abhaken (issues.checklistTests.autoCheck). Gilt für das gerade gezeigte Issue; geschrieben wird nur, wenn sich die Beschreibung im Tracker nicht geändert hat",
+      "description": "Punkte, deren verknüpfte Tests alle grün sind, nach einem Lauf mit mindestens einem dieser Tests ohne Rückfrage abhaken (issues.checklistTests.autoCheck). Gilt für das gerade gezeigte Issue; geschrieben wird nur, wenn sich die Beschreibung im Tracker nicht geändert hat",
       "x-key": "issues.checklistTests.autoCheck",
       "x-parent": "issues.checklistTests",
       "x-area": "issues",

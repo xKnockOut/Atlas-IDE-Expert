@@ -31,6 +31,10 @@ type
     /// <summary>Über der Grenze fällt das am längsten unveränderte Issue weg.</summary>
     [Test]
     procedure OldestIssueDropsOut;
+    /// <summary>Liegen die Verknüpfungen schon bei einem Projekt der Gruppe, gilt das, auch wenn inzwischen ein
+    /// anderes aktiv ist.</summary>
+    [Test]
+    procedure HomeIsTheProjectWithTheLinks;
     /// <summary>Der Abschnitt "issues" der Zusammenfassung behält die Verknüpfungen.</summary>
     [Test]
     procedure SurvivesTheProjectSummary;
@@ -50,7 +54,7 @@ uses
 
 class function TAtlasChecklistTestStoreTests.Links(const AItem, ATest: string): TArray<TAtlasChecklistTestLink>;
 begin
-  Result := TAtlasChecklistTestLinks.Link(nil, AItem, ATest);
+  Result := TAtlasChecklistTestLinks.Link(nil, TAtlasChecklistItemRef.Create(AItem, 0), ATest);
 end;
 
 procedure TAtlasChecklistTestStoreTests.TearDown;
@@ -92,6 +96,25 @@ begin
   Assert.AreEqual(TAtlasChecklistTestStore.cMaxIssues, Integer(Length(FStore)));
   Assert.AreEqual(1, Integer(Length(TAtlasChecklistTestStore.LinksOf(FStore, 't1', '#1'))));
   Assert.AreEqual(0, Integer(Length(TAtlasChecklistTestStore.LinksOf(FStore, 't1', '#2'))));
+end;
+
+procedure TAtlasChecklistTestStoreTests.HomeIsTheProjectWithTheLinks;
+var
+  mStoreOf: TAtlasIssueTestStoreOf;
+begin
+  TAtlasChecklistTestStore.Put(FStore, 't1', '#1', Links('eins', 'A.T.X'));
+  mStoreOf :=
+    function(const AProject: string): TArray<TAtlasIssueTestLinks>
+    begin
+      Result := nil;
+      if AProject = 'B.dproj' then
+      begin
+        Result := FStore;
+      end;
+    end;
+  Assert.AreEqual('B.dproj', TAtlasChecklistTestStore.HomeOf(['A.dproj', 'B.dproj'], mStoreOf, 't1', '#1'));
+  Assert.AreEqual('', TAtlasChecklistTestStore.HomeOf(['A.dproj', 'B.dproj'], mStoreOf, 't1', '#2'), 'noch keine');
+  Assert.AreEqual('', TAtlasChecklistTestStore.HomeOf(nil, mStoreOf, 't1', '#1'));
 end;
 
 procedure TAtlasChecklistTestStoreTests.SurvivesTheProjectSummary;

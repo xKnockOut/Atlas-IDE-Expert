@@ -4,6 +4,8 @@
 /// Tools API. Er steht im Abschnitt "issues" der Projekt-Zusammenfassung (Atlas.IDE.Tracker.Issues.MyIssues):
 ///   "tests": [{"tracker": "9f1c…", "key": "#753", "links": [{"item": "…", "tests": ["Unit.TFixture.Methode"]}]}]
 /// - "tracker" ist die Kennung aus TAtlasTrackerIssueCache.TrackerId, nie eine Adresse.
+/// - Mehrere Projekte einer Gruppe teilen sich oft einen Tracker: Es gilt das Projekt, das zu dem Issue schon
+///   Verknüpfungen hat (HomeOf), nicht das gerade aktive.
 /// - Höchstens cMaxIssues Issues; das am längsten unveränderte fällt zuerst weg.
 /// - Der Tracker selbst erfährt nichts von den Verknüpfungen.
 /// </remarks>
@@ -26,6 +28,9 @@ type
     Links: TArray<TAtlasChecklistTestLink>;
   end;
 
+  /// <summary>Speicher des Projekts AProject.</summary>
+  TAtlasIssueTestStoreOf = reference to function(const AProject: string): TArray<TAtlasIssueTestLinks>;
+
   /// <summary>Liest, ändert und speichert die Verknüpfungen aller Issues.</summary>
   TAtlasChecklistTestStore = class
   public const
@@ -42,6 +47,10 @@ type
     /// <summary>Verknüpfungen des Issues AKey im Tracker ATracker; leer ohne.</summary>
     class function LinksOf(const AStore: TArray<TAtlasIssueTestLinks>; const ATracker, AKey: string):
       TArray<TAtlasChecklistTestLink>; static;
+    /// <summary>Erstes Projekt aus AProjects, dessen Speicher (AStoreOf) Verknüpfungen des Issues AKey hat; ''
+    /// ohne.</summary>
+    class function HomeOf(const AProjects: TArray<string>; const AStoreOf: TAtlasIssueTestStoreOf; const ATracker,
+      AKey: string): string; static;
     /// <summary>Merkt ALinks für das Issue AKey; ohne Verknüpfungen entfällt der Eintrag.</summary>
     class procedure Put(var AStore: TArray<TAtlasIssueTestLinks>; const ATracker, AKey: string;
       const ALinks: TArray<TAtlasChecklistTestLink>); static;
@@ -83,6 +92,21 @@ begin
   if mIndex >= 0 then
   begin
     Result := AStore[mIndex].Links;
+  end;
+end;
+
+class function TAtlasChecklistTestStore.HomeOf(const AProjects: TArray<string>;
+  const AStoreOf: TAtlasIssueTestStoreOf; const ATracker, AKey: string): string;
+var
+  mProject: string;
+begin
+  Result := '';
+  for mProject in AProjects do
+  begin
+    if IndexOf(AStoreOf(mProject), ATracker, AKey) >= 0 then
+    begin
+      Exit(mProject);
+    end;
   end;
 end;
 

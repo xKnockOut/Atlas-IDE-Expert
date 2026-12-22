@@ -56,6 +56,9 @@ type
     /// <summary>Stände in der Reihenfolge der Namen, auch bei doppelten.</summary>
     [Test]
     procedure StatesKeepTheOrderOfTheNames;
+    /// <summary>Im Lauf dabei ist, wer ein Ergebnis hat; übersprungen zählt nicht.</summary>
+    [Test]
+    procedure RanInNeedsAResult;
   end;
 
 implementation
@@ -177,6 +180,17 @@ begin
   Assert.IsTrue(mStates[1] = TAtlasNamedTestState.NotRun);
   Assert.IsTrue(mStates[2] = TAtlasNamedTestState.Passed);
   Assert.IsTrue(mStates[3] = TAtlasNamedTestState.Failed);
+end;
+
+procedure TAtlasTestCatalogTests.RanInNeedsAResult;
+var
+  mRan: TArray<Boolean>;
+begin
+  mRan := TAtlasTestCatalogNames.RanIn(TArray<TTestCaseResult>.Create(CaseOf('Gut', '1', TTestOutcome.Passed),
+    CaseOf('Aus', '', TTestOutcome.Skipped)), TArray<string>.Create('T.TFoo.Aus', 't.tfoo.gut', 'T.TFoo.Fremd'));
+  Assert.IsFalse(mRan[0], 'übersprungen');
+  Assert.IsTrue(mRan[1], 'mit Ergebnis');
+  Assert.IsFalse(mRan[2], 'nicht dabei');
 end;
 
 initialization

@@ -24,6 +24,8 @@ type
     FCatalog: IAtlasTestCatalog;
     FPicked: TArray<string>;
     FAtCursor: string;
+    /// <summary>Test, der im letzten Lauf dabei war.</summary>
+    FRan: string;
     FHasIssue: Boolean;
     FDescription: string;
     FLinks: TArray<TAtlasChecklistTestLink>;
@@ -42,6 +44,8 @@ type
     procedure AddOutputs(var AHooks: TAtlasChecklistTestHooks);
     /// <summary>Verknüpft den Punkt AItem mit ATest.</summary>
     procedure Link(const AItem, ATest: string);
+    /// <summary>Wunsch AWish aus dem Fenster zum ersten Punkt AItem und zum Test ATest.</summary>
+    procedure Send(AWish: TAtlasChecklistTestWish; const AItem, ATest: string);
   public
     /// <summary>Ein Issue mit drei Punkten, Modul Tests vorhanden, Einstellung an.</summary>
     [Setup]
@@ -64,6 +68,13 @@ type
     /// <summary>Am Ende eines Laufs hakt autoCheck die belegten Punkte ab.</summary>
     [Test]
     procedure FinishedRunChecksOnlyWithAutoCheck;
+    /// <summary>Ein Lauf ohne die Tests des Punkts hakt ihn nicht ab: Wer das Häkchen selbst entfernt hat, behält
+    /// recht.</summary>
+    [Test]
+    procedure RunWithoutTheTestsOfTheItemChecksNothing;
+    /// <summary>Beim ersten Zeigen merkt sich die Verknüpfung, woran ihr Punkt zu erkennen ist.</summary>
+    [Test]
+    procedure ShowingStoresWhatIdentifiesTheItem;
     /// <summary>„Abhaken“ in der Zeile hakt alle belegten Punkte ab.</summary>
     [Test]
     procedure CheckCoveredChecksPassedItems;
@@ -114,6 +125,8 @@ type
     /// <inheritdoc/>
     function StatesOf(const ANames: TArray<string>): TArray<TAtlasNamedTestState>;
     /// <inheritdoc/>
+    function RanLast(const ANames: TArray<string>): TArray<Boolean>;
+    /// <inheritdoc/>
     function AtCursor(out AFullName: string): Boolean;
     /// <inheritdoc/>
     function Pick(const ACaption: string; var ANames: TArray<string>): Boolean;
@@ -148,6 +161,18 @@ begin
     begin
       Result[mIndex] := TAtlasNamedTestState.Failed;
     end;
+  end;
+end;
+
+function TFakeCatalog.RanLast(const ANames: TArray<string>): TArray<Boolean>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(ANames));
+  for mIndex := 0 to High(ANames) do
+  begin
+    Result[mIndex] := ANames[mIndex] = FTests.FRan;
   end;
 end;
 
@@ -253,7 +278,12 @@ end;
 
 procedure TAtlasChecklistTestFlowTests.Link(const AItem, ATest: string);
 begin
-  FLinks := TAtlasChecklistTestLinks.Link(FLinks, AItem, ATest);
+  FLinks := TAtlasChecklistTestLinks.Link(FLinks, TAtlasChecklistItemRef.Create(AItem, 0), ATest);
+end;
+
+procedure TAtlasChecklistTestFlowTests.Send(AWish: TAtlasChecklistTestWish; const AItem, ATest: string);
+begin
+  FFlow.Handle(TAtlasChecklistTestRequest.Create(AWish, TAtlasChecklistItemRef.Create(AItem, 0), ATest));
 end;
 
 procedure TAtlasChecklistTestFlowTests.Setup;
@@ -263,6 +293,7 @@ begin
   FOptions.Enabled := True;
   FOptions.AutoCheck := False;
   FCatalog := TFakeCatalog.Create(Self);
+  FRan := cPassed;
   FHasIssue := True;
   FDescription := cChecklist;
   FSaves := 0;
@@ -279,6 +310,7 @@ begin
   FChecked := nil;
   FShown := Default(TAtlasChecklistTestsShown);
   FAtCursor := '';
+  FRan := '';
   FDescription := '';
   FNotice := '';
   FCalls := '';
@@ -346,33 +378,56 @@ begin
   Assert.AreEqual('Zeitgrenze einstellbar', string.Join('|', FChecked));
 end;
 
+procedure TAtlasChecklistTestFlowTests.RunWithoutTheTestsOfTheItemChecksNothing;
+begin
+  FOptions.AutoCheck := True;
+  FRan := cFailed;
+  Link('Zeitgrenze einstellbar', cPassed);
+  FFlow.TestsFinished;
+  Assert.AreEqual(0, Integer(Length(FChecked)));
+  Assert.AreEqual(1, FShown.Report.CountOf(TAtlasChecklistTestAction.OfferCheck), 'anbieten bleibt');
+end;
+
+procedure TAtlasChecklistTestFlowTests.ShowingStoresWhatIdentifiesTheItem;
+begin
+  FDescription := '- [ ] README.md ergänzt' + #10 + '- [ ] README_DE.md ergänzt';
+  Link('README.md ergänzt', cPassed);
+  FFlow.Refresh;
+  FFlow.Refresh;
+  Assert.AreEqual(1, FSaves, 'einmal speichern genügt');
+  FDescription := '- [ ] README_DE.md ergänzt';
+  FFlow.Refresh;
+  Assert.AreEqual(0, Integer(Length(FShown.Report.Items[0].Tests)), 'der Nachbar erbt nichts');
+  Assert.AreEqual(1, Integer(Length(FShown.Report.Orphans)));
+end;
+
 procedure TAtlasChecklistTestFlowTests.CheckCoveredChecksPassedItems;
 begin
   Link('Zeitgrenze einstellbar', cPassed);
   Link('Ergebnis bleibt', cPassed);
-  FFlow.Handle(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.CheckCovered, '', ''));
+  Send(TAtlasChecklistTestWish.CheckCovered, '', '');
   Assert.AreEqual('Zeitgrenze einstellbar|Ergebnis bleibt', string.Join('|', FChecked));
 end;
 
 procedure TAtlasChecklistTestFlowTests.PickStoresTheChoice;
 begin
   Link('Ergebnis bleibt', cFailed);
-  FFlow.Handle(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.Pick, 'Ergebnis bleibt', ''));
+  Send(TAtlasChecklistTestWish.Pick, 'Ergebnis bleibt', '');
   Assert.AreEqual('pick Ergebnis bleibt (' + cFailed + ');', FCalls);
   Assert.AreEqual(0, FSaves, 'Abbruch');
   FPicked := TArray<string>.Create(cPassed);
-  FFlow.Handle(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.Pick, 'Ergebnis bleibt', ''));
+  Send(TAtlasChecklistTestWish.Pick, 'Ergebnis bleibt', '');
   Assert.AreEqual(cPassed, string.Join('|', FLinks[0].Tests));
   Assert.AreEqual(1, FShown.Report.CountOf(TAtlasChecklistTestAction.OfferCheck), 'der neue Stand ist zu sehen');
 end;
 
 procedure TAtlasChecklistTestFlowTests.AtCursorLinksOrExplains;
 begin
-  FFlow.Handle(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.AtCursor, 'Ergebnis bleibt', ''));
+  Send(TAtlasChecklistTestWish.AtCursor, 'Ergebnis bleibt', '');
   Assert.AreEqual(TAtlasIssueMessages.Text(TAtlasIssueMessageId.ChecklistTestNoneAtCursor), FNotice);
   Assert.AreEqual(0, FSaves);
   FAtCursor := cFailed;
-  FFlow.Handle(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.AtCursor, 'Ergebnis bleibt', ''));
+  Send(TAtlasChecklistTestWish.AtCursor, 'Ergebnis bleibt', '');
   Assert.AreEqual(cFailed, FShown.Report.Items[2].Tests[0].Name);
 end;
 
@@ -380,24 +435,24 @@ procedure TAtlasChecklistTestFlowTests.UnlinkRemovesAndShows;
 begin
   Link('Ergebnis bleibt', cFailed);
   Link('Weg aus der Beschreibung', cPassed);
-  FFlow.Handle(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.Unlink, 'Ergebnis bleibt', cFailed));
+  Send(TAtlasChecklistTestWish.Unlink, 'Ergebnis bleibt', cFailed);
   Assert.AreEqual(0, Integer(Length(FShown.Report.Items[2].Tests)));
-  FFlow.Handle(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.Unlink, 'Weg aus der Beschreibung', ''));
+  Send(TAtlasChecklistTestWish.Unlink, 'Weg aus der Beschreibung', '');
   Assert.AreEqual(0, Integer(Length(FShown.Report.Orphans)));
   Assert.AreEqual(0, Integer(Length(FLinks)));
 end;
 
 procedure TAtlasChecklistTestFlowTests.GoToAndRunReportProblems;
 begin
-  FFlow.Handle(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.GoToTest, '', cPassed));
-  FFlow.Handle(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.RunTest, '', cPassed));
+  Send(TAtlasChecklistTestWish.GoToTest, '', cPassed);
+  Send(TAtlasChecklistTestWish.RunTest, '', cPassed);
   Assert.AreEqual('goto ' + cPassed + ';run ' + cPassed + ';', FCalls);
   Assert.AreEqual('', FNotice);
-  FFlow.Handle(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.GoToTest, '', 'A.T.Weg'));
+  Send(TAtlasChecklistTestWish.GoToTest, '', 'A.T.Weg');
   Assert.AreEqual(TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.ChecklistTestGone, ['A.T.Weg']), FNotice);
-  FFlow.Handle(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.RunTest, '', cFailed));
+  Send(TAtlasChecklistTestWish.RunTest, '', cFailed);
   Assert.AreEqual('Läuft schon.', FNotice);
-  FFlow.Handle(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.RunTest, '', 'A.T.Weg'));
+  Send(TAtlasChecklistTestWish.RunTest, '', 'A.T.Weg');
   Assert.AreEqual(TAtlasIssueMessages.Text(TAtlasIssueMessageId.ChecklistTestNotStarted), FNotice);
 end;
 
@@ -435,7 +490,7 @@ begin
   FOptions.AutoCheck := True;
   FFlow.Refresh;
   FFlow.TestsFinished;
-  FFlow.Handle(TAtlasChecklistTestRequest.Create(TAtlasChecklistTestWish.RunTest, '', cPassed));
+  Send(TAtlasChecklistTestWish.RunTest, '', cPassed);
   Assert.AreEqual(0, FShows);
   Assert.AreEqual(0, Integer(Length(FChecked)));
   Assert.AreEqual('', FCalls);

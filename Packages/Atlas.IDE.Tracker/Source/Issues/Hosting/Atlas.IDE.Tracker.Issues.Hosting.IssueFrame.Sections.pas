@@ -527,7 +527,7 @@ begin
     Exit;
   end;
   FLayout.AddSection(TAtlasIssueStrings.Fmt(TAtlasIssueTextId.IssuePreviewComments, [Length(mComments)]));
-  mAnchor := FRules.CommentAt(mComments, FState.Anchor);
+  mAnchor := FRules.CommentAt(mComments, FState.MarkedAnchor);
   // Der neue Kommentar einer Meldung liegt bei den eingeklappten: aufklappen.
   if (mAnchor >= 0) and
     (mAnchor < FRules.CollapsedComments(Length(mComments), FState.CommentsExpanded)) then
@@ -870,7 +870,7 @@ begin
     Exit;
   end;
   FLayout.ScrollTo(FContent.AnchorLabel);
-  Result := FRules.IsNew(FState.Details.Comments[FContent.AnchorComment], FState.Anchor);
+  Result := FRules.IsNew(FState.Details.Comments[FContent.AnchorComment], FState.MarkedAnchor);
 end;
 
 end.

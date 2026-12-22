@@ -22,8 +22,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 type
-  /// <summary>Kontextmenü des Checklisten-Punkts ATask an der Bildschirmposition APoint zeigen; False ohne eigenes
-  /// Menü.</summary>
+  /// <summary>Kontextmenü des Checklisten-Punkts ATask an der Bildschirmposition APoint verlangt; False ohne eigenes
+  /// Menü. Gezeigt wird es erst nach dem Aufruf: Solange es offen ist, kann die Fläche ersetzt werden.</summary>
   TAtlasIssueTaskMenu = reference to function(ATask: Integer; const APoint: TPoint): Boolean;
 
   /// <summary>Tooltips der Checkliste.</summary>

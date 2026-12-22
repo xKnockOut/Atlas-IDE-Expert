@@ -21,6 +21,9 @@ type
   public
     /// <summary>Unit.Fixture.Methode aller Testmethoden in AUnit in ihrer Reihenfolge; leer ohne Unit-Namen.</summary>
     class function NamesOf(const AUnit: TDUnitXUnit): TArray<string>; static;
+    /// <summary>Kommt der Test in den Ergebnissen ACases vor? Je Name aus ANames ein Eintrag; übersprungene Tests
+    /// zählen nicht.</summary>
+    class function RanIn(const ACases: TArray<TTestCaseResult>; const ANames: TArray<string>): TArray<Boolean>; static;
   end;
 
   /// <summary>Letzter Stand je Testmethode aus den übernommenen Läufen.</summary>
@@ -83,6 +86,33 @@ begin
       Result[mCount] := string.Join('.', TArray<string>.Create(AUnit.UnitName, mFixture.Name, mTest.Method));
       Inc(mCount);
     end;
+  end;
+end;
+
+class function TAtlasTestCatalogNames.RanIn(const ACases: TArray<TTestCaseResult>;
+  const ANames: TArray<string>): TArray<Boolean>;
+var
+  mRan: TDictionary<string, Boolean>;
+  mCase: TTestCaseResult;
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(ANames));
+  mRan := TDictionary<string, Boolean>.Create(Length(ACases));
+  try
+    for mCase in ACases do
+    begin
+      if mCase.Outcome <> TTestOutcome.Skipped then
+      begin
+        mRan.AddOrSetValue(MethodKeyOf(mCase), True);
+      end;
+    end;
+    for mIndex := 0 to High(ANames) do
+    begin
+      Result[mIndex] := mRan.ContainsKey(KeyOf(ANames[mIndex]));
+    end;
+  finally
+    mRan.Free;
   end;
 end;
 

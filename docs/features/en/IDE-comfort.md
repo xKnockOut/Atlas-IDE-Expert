@@ -73,7 +73,7 @@ Back to the [README](../../../README.md)
 - Link checklist items to tests (`issues.checklistTests`, with the Tests module):
   - right-click an item: "Link to test…" (window "Choose tests" with a search) or "Link test at cursor"
   - a chip per test behind the item shows its last result (green, red, not run); a click goes to the test, a double-click runs it
-  - once all tests of an open item are green: "1 item is now covered by tests · Check it off", on request without asking (`issues.checklistTests.autoCheck`, off by default)
+  - once all tests of an open item are green: "1 item is now covered by tests · Check it off", on request without asking after a run of these tests (`issues.checklistTests.autoCheck`, off by default)
   - a ticked item with a red test gets a mark and stays ticked
   - "Finish" names items without a test and with a red test but does not hold you up
   - the links are kept on this computer only; if an item is no longer in the description, its link is shown as orphaned and can be removed

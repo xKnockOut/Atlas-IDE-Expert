@@ -165,6 +165,9 @@ type
     /// <summary>Tests der Projektgruppe (#2644); nil ohne Modul Tests oder ohne Projekt, in dessen Zusammenfassung
     /// die Verknüpfungen stehen.</summary>
     function TestCatalog: IAtlasTestCatalog;
+    /// <summary>Projekt, bei dem die Verknüpfungen von AKey mit Tests stehen: eines, das schon welche hat, sonst das
+    /// mit dem Tracker ATarget, sonst das aktuelle. So hängen sie nicht am gerade aktiven Projekt.</summary>
+    function TestProject(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
     /// <summary>Gemerkte Verknüpfungen von AKey mit Tests (#2644).</summary>
     function TestLinks(const ATarget: TAtlasTrackerTarget; const AKey: string): TArray<TAtlasChecklistTestLink>;
     /// <summary>Verknüpfungen von AKey mit Tests beim aktuellen Projekt merken (#2644).</summary>
@@ -431,9 +434,34 @@ end;
 function TAtlasIssuesLink.TestCatalog: IAtlasTestCatalog;
 begin
   Result := nil;
-  if (Project <> '') and Assigned(Context.Hooks.TestCatalog) then
+  if (Keep <> nil) and (Context.Selection.CurrentProject <> '') and Assigned(Context.Hooks.TestCatalog) then
   begin
     Result := Context.Hooks.TestCatalog();
+  end;
+end;
+
+function TAtlasIssuesLink.TestProject(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
+var
+  mContext: TAtlasIdeIssuesContext;
+begin
+  Result := '';
+  if Keep = nil then
+  begin
+    Exit;
+  end;
+  mContext := Context;
+  Result := TAtlasChecklistTestStore.HomeOf(mContext.Selection.Known,
+    function(const AProject: string): TArray<TAtlasIssueTestLinks>
+    begin
+      Result := mContext.StateOf(AProject).Tests;
+    end, TAtlasTrackerIssueCache.TrackerId(ATarget), AKey);
+  if Result = '' then
+  begin
+    Result := WorkProject(ATarget);
+  end;
+  if Result = '' then
+  begin
+    Result := mContext.Selection.CurrentProject;
   end;
 end;
 
@@ -443,7 +471,7 @@ var
   mProject: string;
 begin
   Result := nil;
-  mProject := Project;
+  mProject := TestProject(ATarget, AKey);
   if mProject <> '' then
   begin
     Result := TAtlasChecklistTestStore.LinksOf(Context.StateOf(mProject).Tests,
@@ -457,7 +485,7 @@ var
   mProject: string;
   mState: TAtlasIssuesState;
 begin
-  mProject := Project;
+  mProject := TestProject(ATarget, AKey);
   if mProject <> '' then
   begin
     mState := Context.StateOf(mProject);
