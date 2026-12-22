@@ -121,13 +121,16 @@ Einstellungen: `refactoring.missingUnit`
 ### Vor und beim Bauen
 
 - **Prüfung vor dem Kompilieren:** prüft vor jedem Build die seit dem letzten erfolgreichen Compile geänderten Units auf Syntaxfehler und Regelfehler; melden oder Build abbrechen (`build.gate`)
+- **Begleitänderungen vor dem Kompilieren:** dieselbe Prüfung meldet, was laut `coChange` in der `atlas.json` mitgeändert werden muss und in den nicht eingecheckten Änderungen fehlt, etwa README ohne Übersetzung (`build.gateCoChange`, Vorgabe an)
+  - gemeldet wird in der Atlas-Gruppe des Meldungsfensters, erneut erst, wenn sich etwas ändert; der Ablauf des Builds nennt die Zahl jedes Mal
+  - eine Warnung (Vorgabe) hält keinen Build auf; mit `co-change-missing` als Fehler gilt `build.gate`
 - **Strenge je Branch:** `build.gateByBranch` ordnet Branch-Mustern eine Stufe zu, etwa `main=block; release/*=block; claude/*=off`.
   - die erste passende Zeile gilt; ohne Treffer, ohne Versionsverwaltung oder bei abgehängtem HEAD gilt `build.gate`
   - Git: Name des Branchs; SVN: Ordner unter `branches/` bzw. `trunk`
   - Prüfung und Release-Wächter nutzen dieselbe Stufe; die Meldung nennt Branch und Stufe („build.gate = block für Branch main“)
   - im Team als Objekt `build.gateByBranch` in der `atlas.json` des Projekts; sie überdeckt die persönliche Zuordnung
   - das Atlas-Statusfeld zeigt „Gate: block (main)“, solange eine Zuordnung gilt; Klick öffnet die Einstellung
-  - der Compile wartet nie auf git oder svn: der Branch kommt aus der Projekt-Zusammenfassung, die im Hintergrund frisch bleibt
+  - für den Branch wartet der Compile nie auf git oder svn: er kommt aus der Projekt-Zusammenfassung, die im Hintergrund frisch bleibt
 - **Einmal trotzdem bauen:** Blockiert die Prüfung oder der Release-Wächter einen Build (`build.gate` = block), fragt Atlas nach dem Abbruch im Dialog „Build blockiert“ (`build.gateOverride`, Vorgabe an).
   - der Dialog nennt die Befundarten („metric-method-length (2), unused-uses (1)“) und verlangt einen Grund; „Einmal trotzdem bauen“ bleibt ohne Grund gesperrt
   - „Einmal trotzdem bauen“ startet denselben Build noch einmal ohne Abbruch; das Gate bleibt an, der nächste Build prüft wieder
@@ -141,10 +144,18 @@ Einstellungen: `refactoring.missingUnit`
   - jede Prüfung einzeln abschaltbar im Bereich „Release-Build“; mit `build.gate` = block brechen die neuen Befunde den Build ab wie die übrigen
   - `versionMatches`: die Version der Projektoptionen gegen die Version, die das Programm führt: eine Textkonstante (`build.releaseVersionSource = App.Version.cProduct`, Textliterale auch mit `+`) oder der Tag am HEAD (`tag`; Git: Stand der letzten Abfrage der Versionsverwaltung, SVN: Pfad `tags/2.2.1`); verglichen werden die Stellen, die beide haben (`2.4.0` passt zu `2.4.0.17`). Ohne Quelle oder wenn sie sich nicht bestimmen lässt, prüft Atlas nichts und meldet das einmal je Sitzung
   - `dpiAware`: das Programm trägt ein Manifest, das nicht PerMonitorV2 erklärt (Vorlage der IDE mit dem DPI-Modus aus den Projektoptionen oder ein eigenes Manifest); Packages und Programme ohne Manifest nicht
-  - `sbom` (Regel `release-sbom`, wirkt nur mit `build.sbom = afterRelease`): Bibliotheken der Stückliste ohne Version oder Lizenz und Lizenzen nach `sbom.licenses.deny` (nicht erlaubt) bzw. `sbom.licenses.review` (vor dem Ausliefern prüfen); die Meldung steht am `uses`-Eintrag der `.dpr`, der die Bibliothek zuerst erreicht (Doppelklick springt hin), und nennt die Korrektur in `sbom.components`. Ohne laufenden Server entfällt die Prüfung mit einem Hinweis je Sitzung
+  - `sbom` (Regel `release-sbom`, wirkt nur mit `build.sbom = afterRelease`): Bibliotheken der Stückliste ohne Version oder Lizenz und Lizenzen nach `sbom.licenses.deny` (nicht erlaubt) bzw. `sbom.licenses.review` (vor dem Ausliefern prüfen); die Meldung steht am `uses`-Eintrag der `.dpr`, der die Bibliothek zuerst erreicht (Doppelklick springt hin), und nennt die Korrektur in `sbom.components`. Mit `sbom.vulnerabilities = osv` dazu Komponenten mit bekannten Schwachstellen oder ohne Updates und, wenn OSV.dev nicht antwortet, den Grund (#3616). Ohne laufenden Server entfällt die Prüfung mit einem Hinweis je Sitzung
   - `mapFile`: die Map-Datei ist nicht detailliert (Sollwert `publics`: nicht mindestens Publics), Absturzberichte und `resolve_address` können Adressen sonst nicht auflösen
   - `buildEvents` (Regel `release-build-events`, #3950): Pre-Build-, Pre-Link- und Post-Build-Ereignis der Konfiguration mit absolutem Pfad außerhalb des Projektordners (Makros wie `$(OUTPUTPATH)` erlaubt), mit `copy`, `xcopy`, `del`, `erase`, `move` oder `robocopy` ohne Fehlerprüfung (kein errorlevel in derselben oder der nächsten Zeile, kein `||`; der letzte Befehl nur, wenn „Bei Fehler abbrechen“ aus ist) oder nur in Release bzw. nur in Debug gesetzt. Dieselbe Prüfung macht der Server mit der Prüfregel `release-build-events` für CI und Release-Bauten
 - **Stückliste nach dem Release-Build** (`build.sbom = afterRelease`, #3617): nach jedem erfolgreichen Release-Build schreibt der Server die Stückliste im Hintergrund neben die exe (`<Programm>.cdx.json`, Format `build.sbomFormat`: `cyclonedx` = CycloneDX 1.6 oder `spdx` = SPDX 3.0.1); die Meldungsgruppe „Atlas“ nennt Datei und Zahl der Komponenten, die Projekt-Zusammenfassung (Abschnitt `release`) merkt Datei, Format und Zahl je Konfiguration und Plattform. Der Wächter braucht dafür `build.releaseGuard`; bricht der Build ab oder scheitert das Schreiben, steht das in der Meldungsgruppe. Standard `off`
+- **Bekannte Schwachstellen der Komponenten** (`sbom.vulnerabilities = osv` in der `atlas.json` oder `settings.json`, #3616; Vorgabe `off`): gleicht die Bibliotheken mit Package-URL und die mitgelieferten DLLs (OpenSSL, SQLite, MySQL-Client, libpq) mit [OSV.dev](https://osv.dev) ab und nennt das Lebensende von Fassungen ohne Updates (OpenSSL 1.0.2, 1.1.1 …)
+  - Wo es erscheint: `AtlasServer --sbom`, MCP-Werkzeug `get_sbom`, Prüfregel `component-known-vulnerability` in `AtlasServer --check` (Warnung, ab Schweregrad „hoch“ Fehler; am `uses`-Eintrag der `.dpr`, der die Komponente bzw. die ladende Unit einbindet) und Release-Wächter (Prüfung `sbom`)
+  - **Datenschutz:** An `api.osv.dev` gehen nur Paketkennung (Package-URL bzw. Git-Repository und Tag) und Version, keine Pfade, Projektnamen oder Quelltexte. Atlas fragt nur, wenn die Einstellung an ist, und nie beim Tippen. Der Dienst sieht wie jeder Webserver die IP-Adresse und erfährt, welche Fassungen dieser Bibliotheken Sie einsetzen
+  - Gefragt wird OSV.dev von `--sbom`, `get_sbom`, `--check` und dem Release-Wächter. Die Prüfwerkzeuge für KI-Assistenten (MCP) und der Editor fragen nie, sie melden nur, was eine gemerkte Antwort hergibt
+  - Eine Antwort gilt 24 Stunden (`sbom.vulnerabilityCacheHours`, Datei `%LOCALAPPDATA%\Atlas\sbom-vulnerabilities.json`); ohne Netz gilt die letzte weiter und der Bericht nennt ihr Datum
+  - Antwortet OSV.dev nicht: Alle Anfragen eines Projekts teilen sich ein Zeitlimit (`--sbom` und `get_sbom` 20 Sekunden, `--check` 5, Release-Wächter 2), danach fragt derselbe Lauf eine Minute lang nicht mehr. `--check` nennt die nicht geprüften Komponenten auf stderr, der Bericht zählt sie getrennt, und der Release-Wächter meldet es, bricht den Build deswegen aber nie ab
+  - Weitere DLLs: `"sbom": { "knownLibraries": [{ "file": "zlib1.dll", "product": "zlib", "repository": "https://github.com/madler/zlib", "tag": "v{version}" }] }`
+  - Ein Treffer, der nicht zutrifft (etwa ein zurückportierter Fix), wird mit Begründung unterdrückt: `// lsp-ignore: component-known-vulnerability -- Fix im eigenen Build`. Das gilt für die Prüfregel; im Release-Wächter lässt ihn „Einmal trotzdem bauen“ durch. Die Fassungen von OpenSSL ordnet OSV.dev ungenau zu: Atlas zählt nur Treffer, die den Tag ausdrücklich aufführen, und sagt das in der Meldung; wie viele Treffer die Fassung nicht aufführen, steht im Bericht. Kein Treffer heißt nur, dass OSV.dev nichts kennt, nicht, dass eine Komponente sicher ist
 - **SDK und Bereitstellung prüfen** (`buildPipeline.sdkCheck`, `buildPipeline.deploymentCheck`): zwei Schritte vor dem Compile für Plattformen außer Win32 und Win64
   - SDK: kein SDK für die Plattform eingerichtet, keines als Standard zugeordnet oder sein Ordner fehlt; weiß die IDE nichts (Starter-Edition), meldet Atlas nichts. Die Stufe ist die von `build.gate` (auch nach Branch, `build.gateByBranch`)
   - Bereitstellung: Bibliotheken, die der Quelltext zur Laufzeit lädt (`external`-Deklarationen, `LoadLibrary` mit Literal, Treiber-Units von FireDAC), und die Dateien aus `deployment.required` der `atlas.json` gegen die Dateien des Deployment Managers in der `.dproj` (`sqlite3` passt auf `sqlite3.dll`, `libfoo.so.1` auf `libfoo.so`); die Prüfung braucht den laufenden Server und liest nur Namen, die als Literal im Quelltext stehen. Eigene Stufe `buildPipeline.deploymentCheck` (off, warn, block; Vorgabe warn)
@@ -313,6 +324,21 @@ Bei vielen Warnungen ist die Meldungsansicht der IDE unübersichtlich. Das Fenst
 - Verlauf: je Build Zeit, Ziel, Dauer, Ergebnis und die Zahl der Fehler, Warnungen und Hinweise, die letzten 20 Builds je Projekt (bis zu 8 Projekte). Die Meldungen selbst behält Atlas nur für die letzten beiden Builds je Ziel.
 - Gruppierung und Vergleich rechnet das Plugin selbst; nur die Erklärung im Hover kommt aus dem Katalog des Servers.
 - Befehl `Atlas.CompilerMessages` (Atlas-Menü › Build › Compilermeldungen gruppieren und vergleichen …); er wirkt auf Abruf und hat keine dauerhafte Oberfläche, daher keinen eigenen Schalter.
+
+<a id="window-atlasrulegaps"></a>
+### Regellücken nach einem Build (#3933)
+
+Der Compiler warnt, Atlas aber nicht? Solche Meldungen sind Vorlagen für neue Prüfregeln. Atlas sammelt sie nach jedem Build von selbst.
+
+- Wann: Nach jedem Build des Benutzers vergleicht der laufende Atlas-Server die Meldungen des Compilers mit den Befunden der Prüfregeln an derselben Stelle (gleiche Datei, Zeile ±2, Code → Regel wie bei `explain_compiler_message`). W1035 meldet der Compiler am Ende der Funktion; dort zählt auch ein Befund an ihrem Kopf. Bei W1033 (implizit importierte Unit) und W1201 bis W1208 (XML-Kommentare) genügt ein Befund der Regel in der Datei. Was keine Regel meldet, merkt er sich; deckt später eine Regel die Meldung, verschwindet der Eintrag mit dem nächsten Build. Läuft kein Server, startet Atlas dafür keinen; der Build bleibt dann unverglichen, und der Dialog sagt es. Die Prüfung im Hintergrund nach dem Speichern zählt nicht.
+- Was nicht zählt: Folgefehler, Meldungen ohne Datei, fehlende Units, Dateien oder Packages und Meldungen in fremden Bibliotheken (RTL). Nicht verglichen werden auch Meldungen, deren Regeln in der Datei ausgeschaltet sind, und alle Meldungen mit Regel, solange der Index noch lädt; Codes ohne Regel sind immer Lücken. Ein mit `lsp-ignore` unterdrückter Befund deckt seine Meldung nicht.
+- Gibt es Lücken, steht nach dem Build eine Zeile in der Meldungsansicht. *Atlas › Build › Regellücken …* öffnet den Dialog „Atlas-Regellücken“: oben je Compilercode Anzahl, letzter Zeitpunkt, Delphi-Version und Beispiel, darunter die Stellen des gewählten Codes und die Quellzeile mit markiertem Namen.
+- Eingabetaste oder Doppelklick auf eine Stelle springt in den Editor, Entf entfernt die Stelle bzw. in der oberen Liste alle Stellen des Codes, „Leeren“ löscht alles nach einer Frage.
+- „Als Issue-Entwurf kopieren“ legt einen fertigen Entwurf für eine neue Regel in die Zwischenablage. „Minimalfall erzeugen …“ verkleinert die Unit zur gewählten Stelle zu einem kleinen Beispiel (Typen anderer Units werden zu Stummeln, Namen, Zeichenketten und Kommentare des Projekts ersetzt) und zeigt es zum Kürzen und Kopieren. Der Fall ist ungeprüft: Ob die Meldung bleibt, zeigt erst ein Build mit Delphi. Hat sich die Zeile seit dem Build verschoben, findet Atlas sie an ihrem Text wieder; steht sie nicht mehr da, gibt es keinen Fall.
+- Speicher: `regelluecken.json` im Datenordner von Atlas (`%LOCALAPPDATA%\Atlas`), dasselbe Format wie bei `AtlasServer --rule-gaps-store`; Einträge bleiben 90 Tage. Atlas sendet nichts.
+- Einstellung `build.ruleGaps` (Optionen › Compiler, Vorgabe an): Aus = kein Vergleich, keine Zeile, und der Befehl verschwindet. Der Dialog merkt sich seine Größe.
+- Befehl `Atlas.RuleGaps` (Atlas-Menü › Build › Regellücken …); der Server rechnet (`atlas.server.ruleGaps`, Kern in `Atlas.Common.Compiler.RuleGapScan`).
+- Grenze: Der Eintrag im Kontextmenü der Meldungsansicht der IDE fehlt noch (#3949).
 
 ### Falsche Error-Insight-Meldungen erkennen (#567)
 
@@ -754,6 +780,24 @@ Einstellungen: `tests.flaky`, `tests.flaky.runs`
 - Tooltip: Testprojekt, Uhrzeit und Dauer des letzten Laufs, bestanden, fehlgeschlagen, übersprungen und veraltet.
 - Ohne das Element *Status* in der Leiste steht das Feld als Text in der Statuszeile der IDE (ohne Punkt und Rechtsklick).
 Einstellung: `editor.statusBar.tests`
+### Testergebnisse vom Build-Server (#763, #1435)
+
+Die Kachel *Testergebnisse* der Willkommensseite zeigt unter dem letzten lokalen Lauf auch den letzten abgeschlossenen Build auf dem Server: „Jenkins #482 · 2 fehlgeschlagen · vor 40 Min. · main“. „lokal grün, Server rot“ ist hervorgehoben, Fehlschläge vom Server stehen mit der Marke „Server“ in derselben Liste, *Im Browser* öffnet die Seite des Laufs.
+
+| `provider` | Was in der `.atlas` steht | Testbericht | Zugang |
+|---|---|---|---|
+| `jenkins` | `url`, `job` (Ordner mit `/`) | JUnit-Plugin | Benutzer und API-Token |
+| `github` | nichts, oder `job`: Workflow (`ci.yml`) bzw. `owner/repo/ci.yml`; `url` nur für GitHub Enterprise | JUnit- oder NUnit-Dateien im Artefakt des Laufs | Token; ohne eigenen Eintrag das des Issue-Trackers |
+| `gitlab` | nichts, oder `job`: `gruppe/projekt`; `url` nur für einen eigenen Server | `artifacts:reports:junit` der Pipeline | Token mit `read_api` |
+| `teamcity` | `url`, `job`: Kennung der Build-Konfiguration | Tests des Builds | Benutzer und Passwort oder nur ein Zugriffstoken |
+
+- Beispiel für GitHub Actions, der Branch der Arbeitskopie zählt: `"ci": {"provider": "github", "job": "ci.yml", "multibranch": true}`. Fehlen `url` und Repository, nimmt Atlas sie von `origin`, aber nur, wenn `origin` auf github.com bzw. gitlab.com oder den Rechner aus `url` zeigt. Ganz ohne Abschnitt `ci` genügt `welcomePage.tests.ci.provider` in den Einstellungen; dann gilt der aktuelle Branch. Mit Abschnitt `ci`, aber ohne `multibranch`, zählt der letzte Lauf irgendeines Branches. Läufe aus Forks zählen nie.
+- GitHub kennt keinen Testbericht. Atlas lädt deshalb die Artefakte des Laufs, deren Name `junit`, `nunit` oder `dunitx` enthält, sonst die mit `test-results` oder `test-report`, sonst die mit `test`, und zählt alle XML-Berichte darin zusammen, z. B. je Plattform einen. Nach einer Wiederholung des Laufs zählt je Name nur das neueste. Lässt sich eines davon nicht laden (abgelaufen, über 8 MB, mehr als zehn), zeigt die Kachel keine Testzahlen statt einer Teilsumme. Artefakte gibt GitHub nur mit Token heraus; ohne Token bleibt bei öffentlichen Repositorys das Ergebnis des Laufs ohne Testzahlen. Bei privaten Repositorys meldet GitHub ohne Token „nicht gefunden“.
+- *Zugang zum Build-Server hinterlegen …* fragt nur, was der Anbieter braucht. Der Zugang liegt im Anmeldespeicher von Windows, nie in einer Datei. Er geht nur über https an den eingetragenen Server (bei github.com an api.github.com); das Archiv eines Artefakts lädt Atlas von dem Speicher, auf den GitHub verweist, ohne Anmeldung.
+- Abgefragt wird nur mit `welcomePage.tests.ci`, im Hintergrund mit 5 s Zeitgrenze und höchstens alle `welcomePage.tests.ci.intervalMinutes` Minuten je Job.
+
+Einstellungen: `welcomePage.tests.ci`, `welcomePage.tests.ci.provider`, `welcomePage.tests.ci.intervalMinutes`, `welcomePage.tests.ci.notify`
+
 ### Protokoll je Test (#2168)
 Was ein Test unterwegs ausgibt (`Log`/`Status` von DUnitX, `WriteLn` in der Testklasse, `WriteLn` der getesteten Klassen), zeigt das Fenster „Atlas-Tests“ im Reiter *Protokoll (n)* neben *Einzelheiten*, genau für den gewählten Test.
 - Der XML-Bericht von DUnitX enthält keine Log-Zeilen. Deshalb gibt es die Hilfs-Unit `Atlas.Testing.Log` unter `Setup\Vorlagen` (MIT-Lizenz, nur RTL und DUnitX): ins Testprojekt aufnehmen und nach `TDUnitX.CreateRunner` die Zeile `runner.AddLogger(TAtlasTestLogger.Create);` einfügen. Der Logger arbeitet nur in Läufen aus Atlas: Atlas legt vor dem Start eine leere Seitendatei neben den Bericht, nur dann schreibt er hinein und setzt Marken um jeden Test in die Konsolenausgabe.

@@ -12,7 +12,7 @@ interface
 
 const
   /// <summary>JSON-Zeilen der Regeln des Teils Security, Regeln durch Komma getrennt.</summary>
-  cCatalogLinesEnSecurity: array[0..142] of string = (
+  cCatalogLinesEnSecurity: array[0..153] of string = (
     '{',
     '      "id": "bidi-control",',
     '      "name": "Bidirectional control character",',
@@ -57,6 +57,23 @@ const
     '      "description": "Identifiers that mix scripts or contain non-ASCII characters can be confused with others.",',
     '      "bad": "var Pаssword: string; { Cyrillic ''а'' }",',
     '      "good": "var Password: string;",',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "component-known-vulnerability",',
+    '      "name": "Component with known vulnerabilities",',
+    '      "category": "vulnerability",',
+    '      "severity": "warning",',
+    '      "group": "security",',
+    '      "description": "OSV.dev knows vulnerabilities in a library or runtime file of the program, or the version no longer gets public updates (OpenSSL 1.0.2, 1.1.1, MySQL 5.7, PostgreSQL 12 ...). Chec' +
+    'ked are the components of the SBOM (--sbom) that have a package id: well-known DLLs next to the exe (OpenSSL, SQLite, MySQL, PostgreSQL), DLLs from sbom.knownLibraries and libraries with purl under sb' +
+    'om.components. Off by default: only sbom.vulnerabilities: \"osv\" in atlas.json allows the network access; only the package id and version leave the computer, no project name, path or source. An answe' +
+    'r counts for 24 hours (sbom.vulnerabilityCacheHours); without a network the last answer applies with its date. Error from severity high, otherwise warning; also only a warning when OSV.dev assigns the' +
+    ' versions of a product imprecisely (OpenSSL). Reported at the .dpr entry through which the program first reaches the library or the unit that loads the file. After a review suppress it with a reason (' +
+    '// lsp-ignore: component-known-vulnerability -- not affected, because ...). Only AtlasServer --check asks OSV.dev; the check tools of the MCP server report what is already remembered, the editor repor' +
+    'ts nothing. If a component stays without an answer, stderr says so. No finding does not mean that a component is secure, only that OSV.dev knows nothing.",',
+    '      "bad": "// atlas.json: \"sbom\": { \"vulnerabilities\": \"osv\" }; sqlite3.dll 3.39.0 is next to Kasse.exe\nuses\n  Datenbank in ''Datenbank.pas'';  // loads sqlite3.dll",',
+    '      "good": "// sqlite3.dll replaced by a version OSV.dev knows no vulnerability for\nuses\n  Datenbank in ''Datenbank.pas'';",',
     '      "safeFix": false',
     '    },',
     '{',

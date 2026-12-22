@@ -111,6 +111,16 @@
 ///                         Exit-Code 0; 2, wenn alle Tests nötig sind; 3 bei Fehlern oder mit
 ///                         tests.affected = false
 ///
+/// Fehler erst nach dem Zusammenführen (#3637):
+///   --merge-risks [&lt;Ziel&gt;] statt der Prüfung die Fehler, die erst beim Zusammenführen zweier
+///                         Branches entstehen, wie das MCP-Werkzeug get_merge_risks (Git ab 2.38);
+///                         ohne &lt;Ziel&gt; der Hauptbranch des Projekts aus vcs.projects, sonst
+///                         origin/HEAD, main oder master. Der Index kommt aus dem Projekt aus --check.
+///                         --format text oder json, --output; Exit-Code 0, 1 bei neuen Fehlern oder
+///                         Textkonflikten, 3, wenn die Prüfung nicht möglich ist
+///   --branch &lt;Branch&gt;     mit --merge-risks: eigener Branch (Standard: aktueller Stand)
+///   --depth &lt;0 bis 3&gt;     mit --merge-risks: Ebenen der Nutzer geänderter Units (Standard 1)
+///
 /// Architekturbericht (#1118):
 ///   --architecture &lt;Datei&gt; Architekturübersicht des Ziels aus --check (Standard: aktueller Ordner)
 ///                         als Markdown (.md) oder interaktive HTML-Seite (.html) schreiben,
@@ -406,6 +416,14 @@ type
     AffectedTests: Boolean;
     /// <summary>Basis von --affected-tests; '' = main (Git) bzw. BASE (SVN).</summary>
     AffectedBase: string;
+    /// <summary>--merge-risks (#3637): Fehler erst nach dem Zusammenführen statt der Prüfung.</summary>
+    MergeRisks: Boolean;
+    /// <summary>Ziel von --merge-risks; '' = Hauptbranch des Projekts.</summary>
+    MergeTarget: string;
+    /// <summary>--branch zu --merge-risks; '' = aktueller Stand.</summary>
+    MergeBranch: string;
+    /// <summary>Wert von --depth zu --merge-risks wie angegeben; '' = Standard.</summary>
+    MergeDepthText: string;
     /// <summary>--format-check (#1358): Formatierung prüfen statt Regeln.</summary>
     FormatCheck: Boolean;
     /// <summary>--format-write (#1358): formatierte Dateien schreiben.</summary>
@@ -456,9 +474,8 @@ type
     /// Text.</summary>
     class function TryParseLogLevel(const AText: string; out ALevel: TLogLevel): Boolean; static;
     /// <summary>Befehl eines Laufs ohne Editor für die Statusdatei (#1901): check, fix, format-check, format-write,
-    /// check-duplicates, metrics, todos, architecture, affected-tests, query, sbom, hotspots, write-instructions,
-    /// check-instructions, check-ci; '' für LSP- und
-    /// MCP-Server.</summary>
+    /// check-duplicates, metrics, todos, architecture, affected-tests, merge-risks, query, sbom, hotspots,
+    /// write-instructions, check-instructions, check-ci; '' für LSP- und MCP-Server.</summary>
     function RunCommand: string;
     /// <summary>Alle Schalter, die Parse kennt; AtlasMonitor (#1900) prüft damit, dass er jeden anbietet oder
     /// bewusst auslässt.</summary>
@@ -834,7 +851,8 @@ begin
     StringOption('--min-pattern-size', @AOptions.MinPatternSizeText),
     StringOption('--mutate', @AOptions.MutateFile), StringOption('--routine', @AOptions.MutateRoutine),
     StringOption('--operators', @AOptions.MutateOperators), StringOption('--since', @AOptions.CheckCiSince),
-    StringOption('--section', @AOptions.IndexCoverageSection)];
+    StringOption('--section', @AOptions.IndexCoverageSection),
+    StringOption('--branch', @AOptions.MergeBranch), StringOption('--depth', @AOptions.MergeDepthText)];
   Result.Flags := [FlagOption('--log-names', @AOptions.LogNames), FlagOption('--mcp', @AOptions.Mcp),
     FlagOption('--restricted', @AOptions.Restricted), FlagOption('--clear-cache', @AOptions.ClearCache),
     FlagOption('--include-uncommitted', @AOptions.IncludeUncommitted),
@@ -899,8 +917,8 @@ begin
   Result := False;
 end;
 
-/// <summary>Parameter mit optionalem Wert (--changed, --affected-tests, --timings, --index-coverage); False bei
-/// anderen.</summary>
+/// <summary>Parameter mit optionalem Wert (--changed, --affected-tests, --merge-risks, --timings,
+/// --index-coverage); False bei anderen.</summary>
 function ApplyOptional(var AOptions: TCommandLineOptions; var AReader: TArgReader): Boolean;
 var
   mValue: string;
@@ -923,6 +941,15 @@ begin
     if AReader.OptionalValue(mValue) then
     begin
       AOptions.AffectedBase := mValue;
+    end;
+  end
+  else if AReader.Name = '--merge-risks' then
+  begin
+    // Ziel optional: --merge-risks, --merge-risks=dev oder --merge-risks dev
+    AOptions.MergeRisks := True;
+    if AReader.OptionalValue(mValue) then
+    begin
+      AOptions.MergeTarget := mValue;
     end;
   end
   else if AReader.Name = '--timings' then
@@ -1136,6 +1163,10 @@ begin
   begin
     Result := 'affected-tests';
   end
+  else if AOptions.MergeRisks then
+  begin
+    Result := 'merge-risks';
+  end
   else if AOptions.QueryText <> '' then
   begin
     Result := 'query';
@@ -1240,7 +1271,7 @@ begin
   mOptions := Default(TCommandLineOptions);
   mTables := OptionTables(mOptions);
   // Schalter mit optionalem Wert (ApplyOptional, ApplyEqualsOnly) und --stdio, das Parse übergeht.
-  Result := TArray<string>.Create('--changed', '--affected-tests', '--timings', '--index-coverage',
+  Result := TArray<string>.Create('--changed', '--affected-tests', '--merge-risks', '--timings', '--index-coverage',
     '--check-duplicates', '--check-file-format', '--verify-findings-cache', '--stdio');
   for mString in mTables.Strings do
   begin

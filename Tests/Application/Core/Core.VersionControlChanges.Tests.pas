@@ -50,6 +50,13 @@ type
     procedure GitWithoutRepositoryRaises;
     [Test]
     procedure GitFailingCommandRaises;
+    /// <summary>Lässt sich git nicht starten (nicht installiert), kommt der Grund als EVcsChanges, wie bei jedem
+    /// anderen Fehlschlag.</summary>
+    [Test]
+    procedure GitThatCannotStartRaises;
+    /// <summary>Beendet der Server den Lauf, bleibt es beim Abbruch.</summary>
+    [Test]
+    procedure CancelledGitStaysCancelled;
     [Test]
     procedure GitWithoutMergeBaseRaises;
     [Test]
@@ -79,6 +86,9 @@ uses
   Shell.Composition.Platform;
 
 type
+  /// <summary>Art der Ausnahme, mit der der nachgestellte Prozess scheitert.</summary>
+  ECompilerErrorClass = class of ECompilerError;
+
   /// <summary>Prozess mit festen Antworten je Argumentliste (ohne Programm, durch Leerzeichen getrennt);
   /// unbekannte Aufrufe enden mit 0 ohne Ausgabe.</summary>
   TFakeProcess = class(TInterfacedObject, ICompilerProcess)
@@ -88,11 +98,17 @@ type
     FCalls: TList<string>;
     FWorkingDirs: TList<string>;
     FExecutables: TList<string>;
+    /// <summary>Ausnahme statt eines Laufs; nil = Lauf.</summary>
+    FStartError: ECompilerErrorClass;
+    /// <summary>Meldung zu FStartError.</summary>
+    FStartMessage: string;
   public
     constructor Create;
     destructor Destroy; override;
     procedure Answer(const AArguments: string; const AOutput: TArray<string>);
     procedure Fail(const AArguments: string; AExitCode: Integer);
+    /// <summary>Jeder Lauf scheitert mit AError und AMessage, bevor das Programm startet.</summary>
+    procedure FailToStart(AError: ECompilerErrorClass; const AMessage: string);
     function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
     procedure Cancel;
     /// <summary>"git -c core.quotepath=on rev-parse --show-toplevel" usw.; Programm ohne Pfad und .exe.</summary>
@@ -137,6 +153,12 @@ begin
   FExitCodes.AddOrSetValue(AArguments, AExitCode);
 end;
 
+procedure TFakeProcess.FailToStart(AError: ECompilerErrorClass; const AMessage: string);
+begin
+  FStartError := AError;
+  FStartMessage := AMessage;
+end;
+
 function TFakeProcess.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
 var
   mArguments: string;
@@ -147,6 +169,10 @@ begin
   FCalls.Add(ChangeFileExt(ExtractFileName(ARequest.Executable), '') + ' ' + mArguments);
   FWorkingDirs.Add(ARequest.WorkingDir);
   FExecutables.Add(ARequest.Executable);
+  if FStartError <> nil then
+  begin
+    raise FStartError.Create(FStartMessage);
+  end;
   Result := 0;
   if FExitCodes.ContainsKey(mArguments) then
   begin
@@ -487,6 +513,44 @@ begin
     Assert.Contains(mMessage, 'Exit-Code 128');
     Assert.Contains(mMessage, 'fatal: not a git repository');
     Assert.AreEqual(1, Integer(mProcess.Calls.Count));
+  finally
+    mChanges.Free;
+  end;
+end;
+
+procedure TCoreVcsChangesTests.GitThatCannotStartRaises;
+var
+  mProcess: TFakeProcess;
+  mKeep: ICompilerProcess;
+  mChanges: TGitChanges;
+begin
+  mProcess := TFakeProcess.Create;
+  mKeep := mProcess;
+  mProcess.FailToStart(ECompilerError, 'git lässt sich nicht starten');
+  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  try
+    Assert.AreEqual('git lässt sich nicht starten', LoadError(mChanges, 'main', False));
+  finally
+    mChanges.Free;
+  end;
+end;
+
+procedure TCoreVcsChangesTests.CancelledGitStaysCancelled;
+var
+  mProcess: TFakeProcess;
+  mKeep: ICompilerProcess;
+  mChanges: TGitChanges;
+begin
+  mProcess := TFakeProcess.Create;
+  mKeep := mProcess;
+  mProcess.FailToStart(ECompilerCancelled, 'abgebrochen');
+  mChanges := TGitChanges.Create(mKeep, FFolder, '');
+  try
+    Assert.WillRaise(
+      procedure
+      begin
+        mChanges.Load('main', False, False, False, False);
+      end, ECompilerCancelled);
   finally
     mChanges.Free;
   end;

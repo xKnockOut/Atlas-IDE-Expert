@@ -15,7 +15,7 @@ type
     QueryHelpIntro, QueryHelpEntities, QueryRunning, QueryStatus, QueryStatusTruncated, QueryStatusInferred,
     QueryError, QuerySuggestion, QueryNoProject, QueryNoServer, QueryFailed, QueryDisabled, QueryCancelled,
     QueryInferred, QueryCopied, QueryRuleTitle, QueryRuleName, QueryRuleDescription, QueryRuleMessage,
-    QueryRuleSaved, QueryRuleBadName, QueryRuleNoProject, QueryColumnFile, QueryEmpty);
+    QueryRuleSaved, QueryRuleBadName, QueryRuleNoProject, QueryColumnFile, QueryEmpty, QueryMoreMembers);
 
   TAtlasQueryStrings = class
   public
@@ -41,13 +41,16 @@ const
      'Gespeicherte Abfragen (queries in atlas.json)',
      'z. B. classes where inherits TForm and methods > 40 order by methods desc',
      'Hilfe',
-     'So ist eine Abfrage aufgebaut:'#13#10'  <Menge> where <Bedingung> [order by <Feld> [asc|desc]] [limit n]'#13#10#13#10 +
+     'So ist eine Abfrage aufgebaut:'#13#10 +
+       '  <Menge> where <Bedingung> [group by <Feld>] [order by <Feld> [asc|desc]] [limit n]'#13#10#13#10 +
        'Beispiele:'#13#10'  classes where inherits TForm and methods > 40 order by methods desc limit 5'#13#10 +
        '  methods where params > 3 or complexity > 10 and callers = 0'#13#10'  units where uses System.SysUtils'#13#10 +
-       '  classes where name like ''T*Frame'''#13#10#13#10 +
+       '  classes where name like ''T*Frame'''#13#10 +
+       '  usages where symbol = TStringList group by pattern order by count desc'#13#10#13#10 +
        'Bedingungen verknüpfen and, or und not; Vergleiche: = != < <= > >= like (mit * als Platzhalter).'#13#10 +
        'Strg+Leer zeigt passende Mengen, Felder und Namen. Enter führt aus, Doppelklick auf einen Treffer springt ' +
-       'hin. „Als Regel speichern …“ macht jeden Treffer zum Befund im Editor.',
+       'hin. Nach group by klappt der Pfeil vor einer Zeile (oder Pfeil rechts und links) ihre Stellen auf und zu. ' +
+       '„Als Regel speichern …“ macht jeden Treffer zum Befund im Editor.',
      'Mengen und ihre Felder:',
      'Abfrage läuft …',
      '%d Treffer in %d ms',
@@ -70,7 +73,8 @@ const
      'Der Name besteht aus Buchstaben, Ziffern, „-“, „_“ und „.“.',
      'Kein Projekt: atlas.json lässt sich nicht schreiben.',
      'Datei',
-     'Keine Treffer.'),
+     'Keine Treffer.',
+     '… und %d weitere Stellen'),
     ('Atlas Query',
      'Run',
      'Cancel',
@@ -79,13 +83,16 @@ const
      'Saved queries (queries in atlas.json)',
      'e.g. classes where inherits TForm and methods > 40 order by methods desc',
      'Help',
-     'How a query is built:'#13#10'  <set> where <condition> [order by <field> [asc|desc]] [limit n]'#13#10#13#10 +
+     'How a query is built:'#13#10 +
+       '  <set> where <condition> [group by <field>] [order by <field> [asc|desc]] [limit n]'#13#10#13#10 +
        'Examples:'#13#10'  classes where inherits TForm and methods > 40 order by methods desc limit 5'#13#10 +
        '  methods where params > 3 or complexity > 10 and callers = 0'#13#10'  units where uses System.SysUtils'#13#10 +
-       '  classes where name like ''T*Frame'''#13#10#13#10 +
+       '  classes where name like ''T*Frame'''#13#10 +
+       '  usages where symbol = TStringList group by pattern order by count desc'#13#10#13#10 +
        'Combine conditions with and, or and not; comparisons: = != < <= > >= like (* as wildcard).'#13#10 +
        'Ctrl+Space shows matching sets, fields and names. Enter runs the query, double-clicking a match jumps ' +
-       'there. “Save as rule …” turns every match into a finding in the editor.',
+       'there. After group by, the arrow in front of a row (or the right and left arrow keys) expands and collapses ' +
+       'its places. “Save as rule …” turns every match into a finding in the editor.',
      'Sets and their fields:',
      'Running query …',
      '%d matches in %d ms',
@@ -108,7 +115,8 @@ const
      'The name consists of letters, digits, “-”, “_” and “.”.',
      'No project: atlas.json cannot be written.',
      'File',
-     'No matches.'));
+     'No matches.',
+     '… and %d more places'));
 
 { TAtlasQueryStrings }
 

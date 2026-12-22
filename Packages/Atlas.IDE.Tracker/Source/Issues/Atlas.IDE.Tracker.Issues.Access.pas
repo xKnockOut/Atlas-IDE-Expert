@@ -10,7 +10,11 @@
 ///   API des Trackers.
 /// - TAtlasCiAccess (IAtlasCiAccess): Anbieter des Build-Servers nach Namen,
 ///   Transport mit dem Zugang aus dem Anmeldespeicher und „Zugang zum
-///   Build-Server hinterlegen …“ für die Kachel „Testergebnisse“.
+///   Build-Server hinterlegen …“ für die Kachel „Testergebnisse“. Wie die
+///   Anmeldung geht, sagt der Anbieter (IAtlasCiProvider.Login, #1435):
+///   Benutzer und Token, nur ein Token oder beides zur Wahl. GitHub Actions
+///   nimmt ohne eigenen Eintrag das Token des Issue-Trackers beim selben
+///   Server.
 /// Anmeldespeicher, Transporte und Anbieter kommen als Schnittstellen bzw.
 /// Fabriken aus Atlas.IDE.Tracker.Shell.Composition (Rolle Adapters); diese Unit
 /// kennt keinen Adapter. Meldungen anonym, ohne Server, Benutzer und Token.
@@ -53,17 +57,28 @@ type
     function Provider(const AName: string): IAtlasCiProvider;
     /// <summary>Transport für AJob mit dem Zugang aus dem Anmeldespeicher (ohne Dialog); im Hintergrund.</summary>
     function Transport(const AJob: TAtlasCiJob): IAtlasCiTransport;
-    /// <summary>Zugang für AJob abfragen und speichern; beide Felder leer entfernen ihn. True, wenn sich etwas
-    /// geändert hat. Hauptthread.</summary>
+    /// <summary>Zugang für AJob abfragen (Felder je Anbieter) und speichern; leere Felder entfernen ihn. True, wenn
+    /// sich etwas geändert hat. Hauptthread.</summary>
     function EnterCredentials(const AJob: TAtlasCiJob): Boolean;
   end;
 
   TAtlasCiAccess = class(TInterfacedObject, IAtlasCiAccess)
+  public const
+    /// <summary>Benutzer eines Eintrags im Anmeldespeicher, der nur ein Token trägt (#1435).</summary>
+    cTokenOnly = '(Token)';
   private
     FProviders: TAtlasCiProviderFactory;
     FParts: TAtlasAccessParts;
+    /// <summary>Anmeldung, die der Anbieter von AJob verlangt; ohne Anbieter Benutzer und Token.</summary>
+    function LoginOf(const AJob: TAtlasCiJob): TAtlasCiLogin;
+    /// <summary>Gespeicherter Zugang für AJob, AUser leer bei einem Eintrag nur mit Token. Bei AKind Token
+    /// ersatzweise das Token des Issue-Trackers. Leer ohne Eintrag.</summary>
+    procedure ReadLogin(const AJob: TAtlasCiJob; AKind: TAtlasCiLoginKind; out AUser, AToken: string);
     /// <summary>Gespeicherter Benutzer für AJob zum Vorbelegen; das Token wird nie angezeigt.</summary>
     function StoredUser(const AJob: TAtlasCiJob): string;
+    /// <summary>Dialog mit den Feldern der Art AKind; False bei Abbruch. Ein Token ohne Benutzer bekommt cTokenOnly
+    /// als Benutzer, wenn die Art es erlaubt.</summary>
+    function Ask(const AJob: TAtlasCiJob; AKind: TAtlasCiLoginKind; out AUser, AToken: string): Boolean;
     /// <summary>Zugang für AJob aus dem Anmeldespeicher entfernen; True, wenn es ihn gab.</summary>
     function Remove(const AJob: TAtlasCiJob): Boolean;
   public
@@ -114,14 +129,67 @@ begin
   FParts := AParts;
 end;
 
+function TAtlasCiAccess.LoginOf(const AJob: TAtlasCiJob): TAtlasCiLogin;
+var
+  mProvider: IAtlasCiProvider;
+begin
+  mProvider := Provider(AJob.Provider);
+  if mProvider = nil then
+  begin
+    Exit(TAtlasCiLogin.Create(TAtlasCiLoginKind.UserAndToken, AJob.Server));
+  end;
+  Result := mProvider.Login(AJob);
+end;
+
+procedure TAtlasCiAccess.ReadLogin(const AJob: TAtlasCiJob; AKind: TAtlasCiLoginKind; out AUser, AToken: string);
+begin
+  AUser := '';
+  AToken := '';
+  if FParts.Credentials = nil then
+  begin
+    Exit;
+  end;
+  FParts.Credentials.Read(AJob.CredentialTarget, AUser, AToken);
+  if (AToken = '') and (AKind = TAtlasCiLoginKind.Token) then
+  begin
+    FParts.Credentials.Read(TAtlasTrackerTarget.Create(AJob.Provider, AJob.Server, '', '').CredentialTarget, AUser,
+      AToken);
+  end;
+  if AUser = cTokenOnly then
+  begin
+    AUser := '';
+  end;
+end;
+
 function TAtlasCiAccess.StoredUser(const AJob: TAtlasCiJob): string;
 var
   mToken: string;
 begin
   // Nur der Benutzer wird vorbelegt; das gespeicherte Token wird nie angezeigt.
-  Result := '';
-  FParts.Credentials.Read(AJob.CredentialTarget, Result, mToken);
+  ReadLogin(AJob, TAtlasCiLoginKind.UserAndToken, Result, mToken);
   WipeToken(mToken);
+end;
+
+function TAtlasCiAccess.Ask(const AJob: TAtlasCiJob; AKind: TAtlasCiLoginKind; out AUser, AToken: string): Boolean;
+begin
+  AUser := '';
+  AToken := '';
+  if AKind in [TAtlasCiLoginKind.Token, TAtlasCiLoginKind.PrivateToken] then
+  begin
+    Result := TAtlasTrackerViews.Prompts.AskToken(
+      TAtlasTestResultsMessages.Fmt(TAtlasTestResultsMessageId.CiTokenTitle, [AJob.Server]),
+      TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.TrackerLoginToken), AToken);
+  end
+  else
+  begin
+    AUser := StoredUser(AJob);
+    Result := TAtlasTrackerViews.Prompts.AskCiLogin(AJob.Server, AKind = TAtlasCiLoginKind.TokenOrUser, AUser,
+      AToken);
+  end;
+  if (AKind <> TAtlasCiLoginKind.UserAndToken) and (AUser = '') and (AToken <> '') then
+  begin
+    AUser := cTokenOnly;
+  end;
 end;
 
 function TAtlasCiAccess.Remove(const AJob: TAtlasCiJob): Boolean;
@@ -148,6 +216,7 @@ end;
 
 function TAtlasCiAccess.Transport(const AJob: TAtlasCiJob): IAtlasCiTransport;
 var
+  mLogin: TAtlasCiLogin;
   mUser, mToken: string;
 begin
   Result := nil;
@@ -155,14 +224,22 @@ begin
   begin
     Exit;
   end;
-  mUser := '';
-  mToken := '';
-  // Ohne Eintrag fragt Atlas ohne Anmeldung (offene Server).
-  if FParts.Credentials <> nil then
+  mLogin := LoginOf(AJob);
+  // Ohne Eintrag fragt Atlas ohne Anmeldung (offene Server, öffentliche Repositorys).
+  ReadLogin(AJob, mLogin.Kind, mUser, mToken);
+  if mLogin.Kind = TAtlasCiLoginKind.PrivateToken then
   begin
-    FParts.Credentials.Read(AJob.CredentialTarget, mUser, mToken);
+    Result := FParts.Transports.PrivateToken(mLogin.Server, mToken);
+  end
+  else if (mLogin.Kind = TAtlasCiLoginKind.Token) or
+    ((mLogin.Kind = TAtlasCiLoginKind.TokenOrUser) and (mUser = '')) then
+  begin
+    Result := FParts.Transports.Bearer(mLogin.Server, mToken);
+  end
+  else
+  begin
+    Result := FParts.Transports.Basic(mLogin.Server, mUser, mToken);
   end;
-  Result := FParts.Transports.Basic(AJob.Server, mUser, mToken);
   WipeToken(mToken);
 end;
 
@@ -171,13 +248,7 @@ var
   mUser, mToken: string;
 begin
   Result := False;
-  mUser := '';
-  mToken := '';
-  if FParts.Credentials <> nil then
-  begin
-    mUser := StoredUser(AJob);
-  end;
-  if (FParts.Credentials = nil) or not TAtlasTrackerViews.Prompts.AskCiLogin(AJob.Server, mUser, mToken) then
+  if (FParts.Credentials = nil) or not Ask(AJob, LoginOf(AJob).Kind, mUser, mToken) then
   begin
     Exit;
   end;

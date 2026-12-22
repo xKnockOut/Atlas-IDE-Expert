@@ -601,6 +601,8 @@ begin
   mItem.PullRequest.Number := 760;
   mItem.PullRequest.Checks := TAtlasTrackerChecks.Failure;
   mItem.PullRequest.Draft := True;
+  mItem.Updated := IncMinute(Now0, -5);
+  mItem.Assignee := 'jana, ben';
   TAtlasMyIssues.Recorded(mState, GitHub, Now0, True, [mItem], TAtlasCiFetchError.None);
   TAtlasMyIssues.Recorded(mState, GitHub, IncMinute(Now0, 30), False, nil, TAtlasCiFetchError.Timeout);
   TAtlasMyIssues.Started(mState, mItem, TAtlasIssueStart.Branch, 'feature/753-atlas-bereiche', Now0);
@@ -623,6 +625,8 @@ begin
   Assert.AreEqual(760, mBack.Items[0].PullRequest.Number);
   Assert.AreEqual<TAtlasTrackerChecks>(TAtlasTrackerChecks.Failure, mBack.Items[0].PullRequest.Checks);
   Assert.IsTrue(mBack.Items[0].PullRequest.Draft);
+  Assert.IsTrue(SameDateTime(IncMinute(Now0, -5), mBack.Items[0].Updated), 'Sortierung nach einem Neustart');
+  Assert.AreEqual('jana, ben', mBack.Items[0].Assignee, 'Filter „mir zugewiesen“ nach einem Neustart');
   Assert.AreEqual('#753', mBack.Active.Key);
   Assert.AreEqual<TAtlasIssueStart>(TAtlasIssueStart.Branch, mBack.Active.Mode);
   Assert.AreEqual('feature/753-atlas-bereiche', mBack.Active.Branch);

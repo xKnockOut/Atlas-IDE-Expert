@@ -27,9 +27,10 @@ type
     /// <summary>Drei bis vier Zeilen für den Menschen; AFileName '' bei dryRun.</summary>
     class function Summary(const ADocument: TSbomDocument; AFormat: TSbomFormat; const AFileName: string;
       AWritten: Boolean): string; static;
-    /// <summary>Dieselben Angaben als JSON (Format 1).</summary>
+    /// <summary>Dieselben Angaben als JSON (Format 1), nach einem Abgleich (AVulnerabilities.Done) mit dem Objekt
+    /// vulnerabilities.</summary>
     class function Json(const ADocument: TSbomDocument; AFormat: TSbomFormat; const AFileName: string;
-      AWritten: Boolean): string; static;
+      AWritten: Boolean; const AVulnerabilities: TSbomVulnerabilityReport): string; static;
   end;
 
 implementation
@@ -40,7 +41,8 @@ uses
   Atlas.Common.Projects.Paths,
   Atlas.Common.Sbom.CycloneDx,
   Atlas.Common.Sbom.JsonWriter,
-  Atlas.Common.Sbom.Spdx;
+  Atlas.Common.Sbom.Spdx,
+  Atlas.Common.Sbom.Vulnerabilities;
 
 {$SCOPEDENUMS ON}
 
@@ -228,7 +230,7 @@ begin
 end;
 
 class function TSbomReport.Json(const ADocument: TSbomDocument; AFormat: TSbomFormat; const AFileName: string;
-  AWritten: Boolean): string;
+  AWritten: Boolean; const AVulnerabilities: TSbomVulnerabilityReport): string;
 var
   mWriter: TSbomJsonWriter;
 begin
@@ -250,6 +252,10 @@ begin
     WriteLists(mWriter, ADocument);
     mWriter.Text('output', AFileName);
     mWriter.Flag('written', AWritten);
+    if AVulnerabilities.Done then
+    begin
+      TSbomVulnerabilities.Write(mWriter, AVulnerabilities);
+    end;
     mWriter.CloseObject;
     Result := mWriter.Json;
   finally

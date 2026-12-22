@@ -31,6 +31,10 @@ type
     class procedure RunTwin; static;
     /// <summary>Ist der Zwilling angemeldet?</summary>
     class function TwinVisible: Boolean; static;
+    /// <summary>Befehl „Regellücken …“ (#3933) und ob er sichtbar ist.</summary>
+    class procedure ShowRuleGaps; static;
+    /// <summary>Sind die Regellücken angemeldet?</summary>
+    class function RuleGapsVisible: Boolean; static;
   end;
 
 implementation
@@ -39,6 +43,7 @@ uses
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Build.Shell.ErrorInsight,
+  Atlas.IDE.Build.Shell.RuleGaps,
   Atlas.IDE.Build.Shell.InternalErrors,
   Atlas.IDE.Build.Shell.TabMarkers,
   Atlas.IDE.Build.Shell.ChangeCost,
@@ -58,6 +63,18 @@ end;
 procedure StopErrorInsight;
 begin
   TAtlasBuildShellErrorInsight.Stop;
+end;
+
+{ Regellücken nach einem Bau (#3933) }
+
+procedure StartRuleGaps;
+begin
+  TAtlasBuildShellRuleGaps.Start(GScopeOf());
+end;
+
+procedure StopRuleGaps;
+begin
+  TAtlasBuildShellRuleGaps.Stop;
 end;
 
 { Hilfe bei internen Compilerfehlern (#566) }
@@ -148,6 +165,16 @@ begin
   Result := TAtlasBuildShellTwin.Started;
 end;
 
+class procedure TAtlasBuildShellParts.ShowRuleGaps;
+begin
+  TAtlasBuildShellRuleGaps.Show;
+end;
+
+class function TAtlasBuildShellParts.RuleGapsVisible: Boolean;
+begin
+  Result := TAtlasBuildShellRuleGaps.Started;
+end;
+
 class function TAtlasBuildShellParts.MatrixVisible: Boolean;
 begin
   Result := TAtlasBuildShellMatrix.Started;
@@ -164,6 +191,13 @@ begin
       begin
         Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasIdeSettings.Current.BuildErrorInsightCheck;
       end, TAtlasBuildShellErrorInsight.Started, StartErrorInsight, StopErrorInsight),
+    // Regellücken (#3933): ein Hörer auf bewertete Bauten und der Befehl auf Abruf, solange build.ruleGaps an ist; nach
+    // einem Bau gehen die Compilermeldungen an den laufenden Server.
+    TAtlasFeaturePart.When('RuleGaps',
+      function(ALevel: TAtlasSafeLevel): Boolean
+      begin
+        Result := (ALevel <> TAtlasSafeLevel.Minimal) and TAtlasIdeSettings.Current.BuildRuleGaps;
+      end, TAtlasBuildShellRuleGaps.Started, StartRuleGaps, StopRuleGaps),
     // Hilfe bei internen Compilerfehlern (#566): ein Hörer auf beendete Compilerläufe und der Befehl auf Abruf, solange
     // build.internalErrorHelp an ist.
     TAtlasFeaturePart.When('InternalErrors',

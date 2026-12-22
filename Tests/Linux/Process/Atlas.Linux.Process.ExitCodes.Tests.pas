@@ -26,6 +26,13 @@ type
     /// <summary>Hat Running den Prozess schon abgeholt, gilt derselbe Code (roher Status von waitpid).</summary>
     [Test]
     procedure ReapedByRunningGivesSameCode;
+    /// <summary>Endet der Thread, der den Prozess gestartet hat (so endet auch ein abgeschossener Server), beendet der
+    /// Kernel das Kind.</summary>
+    [Test]
+    procedure EndsWithParentThread;
+  private
+    /// <summary>TProcess.OnForkEvent: EndWithParent.</summary>
+    procedure JoinParent(ASender: TObject);
   end;
 {$ENDIF}
 
@@ -34,6 +41,7 @@ implementation
 {$IFDEF LINUX}
 uses
   System.SysUtils,
+  System.Classes,
   Process,
   Atlas.Linux.Process.ExitCodes;
 
@@ -102,6 +110,46 @@ begin
       Sleep(5);
     end;
     Assert.AreEqual(3, TLinuxExitCodes.WaitFor(mChild));
+  finally
+    mChild.Free;
+  end;
+end;
+
+procedure TLinuxExitCodesTests.JoinParent(ASender: TObject);
+begin
+  TLinuxExitCodes.EndWithParent;
+end;
+
+procedure TLinuxExitCodesTests.EndsWithParentThread;
+var
+  mChild: TProcess;
+  mParent: TThread;
+begin
+  mChild := TProcess.Create(nil);
+  try
+    mChild.Executable := '/bin/sh';
+    mChild.Parameters.Add('-c');
+    mChild.Parameters.Add('echo da; exec sleep 30');
+    mChild.Options := [poUsePipes];
+    mChild.OnForkEvent := JoinParent;
+    mParent := TThread.CreateAnonymousThread(
+      procedure
+      var
+        mByte: Byte;
+      begin
+        mChild.Execute;
+        // Erst mit der ersten Ausgabe steht fest, dass EndWithParent im Kind schon gelaufen ist.
+        mChild.Output.Read(mByte, SizeOf(mByte));
+      end);
+    mParent.FreeOnTerminate := False;
+    try
+      mParent.Start;
+      mParent.WaitFor;
+    finally
+      mParent.Free;
+    end;
+    // SIGKILL ist 9.
+    Assert.AreEqual(128 + 9, TLinuxExitCodes.WaitFor(mChild));
   finally
     mChild.Free;
   end;

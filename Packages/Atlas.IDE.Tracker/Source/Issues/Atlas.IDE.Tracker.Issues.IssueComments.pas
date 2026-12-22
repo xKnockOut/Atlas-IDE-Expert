@@ -9,7 +9,10 @@
 ///   Hook CommentAssist gebunden (Vorschläge, Textbausteine, Entwurf des Felds
 ///   "preview"); beim Wechsel des Issues bleibt der Entwurf gespeichert und das
 ///   Feld wird leer. Kommt das Senden zurück, wenn schon ein anderes Issue
-///   gezeigt wird, löscht Hook CommentSent den Entwurf des gesendeten.</remarks>
+///   gezeigt wird, löscht Hook CommentSent den Entwurf des gesendeten.
+/// - Weitergegebene Notizen (#3336, AddDraft): Der Entwurf wartet, bis das Feld
+///   sein Issue zeigt, und meldet sich, wenn ein Kommentar damit gesendet ist
+///   (TAtlasHandoffJobs).</remarks>
 unit Atlas.IDE.Tracker.Issues.IssueComments;
 
 interface
@@ -17,6 +20,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.HandoffPlan,
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
 
@@ -34,7 +38,7 @@ type
     /// <summary>issues.syncState an und der Tracker kann schreiben (#1266).</summary>
     CanWrite: TFunc<TAtlasTrackerTarget, Boolean>;
     /// <summary>Die Kennung ist das aktuelle Issue (#1266).</summary>
-    IsActive: TFunc<string, Boolean>;
+    IsActive: TFunc<TAtlasTrackerTarget, string, Boolean>;
     Comment: TAtlasIssuePreviewCommentHook;
     CommentAssist: TAtlasIssuePreviewAssistHook;
     /// <summary>Kommentar zu AKey gesendet, das Feld zeigt schon ein anderes Issue: dessen Entwurf löschen.
@@ -51,6 +55,8 @@ type
     /// <summary>Tracker und Kennung, an die das Kommentarfeld gebunden ist; '' = ungebunden.</summary>
     FBoundKey: string;
     FBoundActive: Boolean;
+    /// <summary>Weitergegebene Notizen (#3336).</summary>
+    FHandoffs: TAtlasHandoffJobs;
   public
     /// <summary>Kommentare über den Kontext AContext und die Haken AHooks.</summary>
     constructor Create(AContext: TAtlasIdeIssueContext; const AHooks: TAtlasIssueCommentHooks;
@@ -62,6 +68,11 @@ type
     procedure Unbind;
     /// <summary>AText als Kommentar zum gezeigten Issue senden.</summary>
     procedure Send(const AText: string);
+    /// <summary>ADraft ins Kommentarfeld von AKey, sobald es das Issue zeigt (#3336); ASent, wenn ein Kommentar damit
+    /// gesendet ist.</summary>
+    procedure AddDraft(const ATarget: TAtlasTrackerTarget; const AKey, ADraft: string; const ASent: TProc);
+    /// <summary>Rückmeldungen von AddDraft vergessen (Modulregel 3); die Entwürfe bleiben.</summary>
+    procedure ForgetDrafts;
     /// <summary>Abgemeldet: keine Hooks mehr.</summary>
     procedure Stop;
   end;
@@ -105,15 +116,34 @@ begin
   AView.BindComment(mAssist);
 end;
 
-/// <summary>Senden ist zurück (Hauptthread): Feld, Entwurf und Neuladen.</summary>
-procedure CommentSent(AOwner: TAtlasIdeIssueComments; const ATarget: TAtlasTrackerTarget; const AKey: string;
+/// <summary>Wartende Entwürfe zum gezeigten Issue ins Feld setzen (#3336); während des Sendens warten sie.</summary>
+procedure ShowDrafts(AOwner: TAtlasIdeIssueComments; const AView: IAtlasIssueView);
+var
+  mCurrent: TAtlasIssueHistoryEntry;
+  mDraft: string;
+begin
+  if not (TAtlasIssueFlag.CanWrite in AView.Flags) or (TAtlasIssueFlag.CommentSending in AView.Flags) then
+  begin
+    Exit;
+  end;
+  mCurrent := AOwner.FContext.Current;
+  mDraft := AOwner.FHandoffs.TakeDraft(TAtlasCommentDrafts.TrackerKey(mCurrent.Target), mCurrent.Key);
+  if mDraft <> '' then
+  begin
+    AView.AddCommentDraft(mDraft);
+  end;
+end;
+
+/// <summary>Senden von AText ist zurück (Hauptthread): Feld, Entwurf, weitergegebene Notizen und Neuladen.</summary>
+procedure CommentSent(AOwner: TAtlasIdeIssueComments; const ATarget: TAtlasTrackerTarget; const AKey, AText: string;
   const AResult: TAtlasTrackerWriteResult);
 var
   mView: IAtlasIssueView;
   mSame: Boolean;
 begin
   mView := AOwner.FContext.View;
-  mSame := AOwner.FContext.HasCurrent and SameText(AOwner.FContext.Current.Key, AKey);
+  mSame := AOwner.FContext.HasCurrent and
+    AOwner.FContext.Current.SameAs(TAtlasIssueHistoryEntry.Create(ATarget, AKey));
   // Zeigt das Feld inzwischen ein anderes Issue, gehört sein Text nicht zum gesendeten Kommentar.
   if mSame and (mView <> nil) then
   begin
@@ -127,11 +157,18 @@ begin
   begin
     AOwner.FHooks.CommentSent(ATarget, AKey);
   end;
+  // Vor dem Neuladen: Das setzt den nächsten wartenden Entwurf ins Feld, und der war nicht dabei.
+  if AResult.Succeeded then
+  begin
+    AOwner.FHandoffs.Sent(TAtlasCommentDrafts.TrackerKey(ATarget), AKey, AText);
+  end;
   // Den neuen Kommentar zeigen: dasselbe Issue neu laden.
   if AResult.Succeeded and mSame then
   begin
     AOwner.FRefresh();
   end;
+  // Während des Sendens weitergegebene Notizen.
+  AOwner.UpdateWrite;
 end;
 
 { TAtlasIdeIssueComments }
@@ -143,11 +180,13 @@ begin
   FContext := AContext;
   FHooks := AHooks;
   FRefresh := ARefresh;
+  FHandoffs := TAtlasHandoffJobs.Create;
 end;
 
 destructor TAtlasIdeIssueComments.Destroy;
 begin
   Stop;
+  FHandoffs.Free;
   inherited;
 end;
 
@@ -165,8 +204,9 @@ begin
   mWrite := mWrite and FHooks.CanWrite(FContext.Current.Target);
   mView.SetFlag(TAtlasIssueFlag.CanWrite, mWrite);
   mView.SetFlag(TAtlasIssueFlag.CanEnd, mWrite and Assigned(FHooks.IsActive) and
-    FHooks.IsActive(FContext.Current.Key));
+    FHooks.IsActive(FContext.Current.Target, FContext.Current.Key));
   BindComment(Self, mView, mWrite);
+  ShowDrafts(Self, mView);
 end;
 
 procedure TAtlasIdeIssueComments.Unbind;
@@ -180,7 +220,7 @@ var
   mView: IAtlasIssueView;
   mKeep: IInterface;
   mOwner: TAtlasIdeIssueComments;
-  mKey: string;
+  mKey, mText: string;
   mTarget: TAtlasTrackerTarget;
 begin
   mView := FContext.View;
@@ -191,6 +231,7 @@ begin
   mKeep := FContext.Keep;
   mOwner := Self;
   mKey := FContext.Current.Key;
+  mText := AText;
   mTarget := FContext.Current.Target;
   mView.SetFlag(TAtlasIssueFlag.CommentSending, True);
   FHooks.Comment(mTarget, mKey, AText,
@@ -198,13 +239,28 @@ begin
     begin
       if (mKeep <> nil) and mOwner.FContext.Started then
       begin
-        CommentSent(mOwner, mTarget, mKey, AResult);
+        CommentSent(mOwner, mTarget, mKey, mText, AResult);
       end;
     end);
 end;
 
+procedure TAtlasIdeIssueComments.AddDraft(const ATarget: TAtlasTrackerTarget; const AKey, ADraft: string;
+  const ASent: TProc);
+begin
+  FHandoffs.Add(TAtlasCommentDrafts.TrackerKey(ATarget), AKey, ADraft, ASent);
+end;
+
+procedure TAtlasIdeIssueComments.ForgetDrafts;
+begin
+  FHandoffs.Forget;
+end;
+
 procedure TAtlasIdeIssueComments.Stop;
 begin
+  if FHandoffs <> nil then
+  begin
+    FHandoffs.Forget;
+  end;
   FHooks := Default(TAtlasIssueCommentHooks);
   FRefresh := nil;
 end;

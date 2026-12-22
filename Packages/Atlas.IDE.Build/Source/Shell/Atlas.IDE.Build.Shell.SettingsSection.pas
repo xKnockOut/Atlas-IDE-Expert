@@ -79,6 +79,8 @@ begin
   Switch('build.dimFollowUpErrors', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildDimFollowUpErrors));
   // Error Insight nach dem Bauen mit dem Compiler vergleichen (#567).
   Switch('build.errorInsightCheck', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildErrorInsightCheck));
+  // Compilermeldungen ohne passende Atlas-Regel nach jedem Bau sammeln (#3933).
+  Switch('build.ruleGaps', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildRuleGaps));
   // Marken an den Editor-Reitern (#563); Reihenfolge wie cBuildTabMarkerNames.
   Choice('build.tabMarkers', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildTabMarkers),
     [TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsBuildTabMarkersAll),

@@ -4,6 +4,9 @@
 /// ruft nur noch Kontext, Dienste und Fenster:
 /// - „Alle Tracker-Projekte“ (#1928): Gruppen aus den Ansichten je Tracker-Projekt, nur gemeinsame Abfragen, die
 ///   gewählte Abfrage nach Namen;
+/// - „Alle zusammen“ (#2645): eine Liste aus denselben Ansichten (TAtlasMyIssuesMerge) mit Quelle je Zeile,
+///   Sortierung, Filter und den Labels zur Auswahl; Quellen ohne frisches Ergebnis als Hinweis darunter;
+/// - das Projekt einer Zeile, für „Beginnen“, Vorschau und Statusfeld;
 /// - was nur für ein Projekt gilt (laufende Abfrage, Filter der Sprint-Kachel);
 /// - was eine Aktion an einer Zeile auslöst („Prüfen“, „Weiterarbeiten“, wieder geöffnete Issues).</remarks>
 unit Atlas.IDE.Tracker.Issues.MyIssuesPlan;
@@ -11,6 +14,7 @@ unit Atlas.IDE.Tracker.Issues.MyIssuesPlan;
 interface
 
 uses
+  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
 type
@@ -29,6 +33,20 @@ type
     View: TAtlasIssuesView;
   end;
 
+  /// <summary>Quelle für „Alle zusammen“ (#2645): Tracker-Projekt der Klappliste mit Ziel und Ansicht.</summary>
+  TAtlasIssuesTogetherSource = record
+    /// <summary>Eintrag der Klappliste (Verbindung, Tracker-Projekt, „Gilt für“).</summary>
+    Choice: TAtlasTrackerChoice;
+    /// <summary>Aufgelöstes Ziel (Anbieter, Server, Tracker-Projekt).</summary>
+    Target: TAtlasTrackerTarget;
+    /// <summary>Eigener Login bei diesem Tracker; '' = unbekannt.</summary>
+    Me: string;
+    /// <summary>Erledigte Zustände der Verbindung; leer = übliche Namen.</summary>
+    EndStates: TArray<string>;
+    /// <summary>Ansicht wie bei diesem Projekt allein.</summary>
+    View: TAtlasIssuesView;
+  end;
+
   TAtlasMyIssuesPlan = class
   public
     /// <summary>Abfragen aus AQueries, die es (nach Name) auch in AOther gibt.</summary>
@@ -39,6 +57,17 @@ type
     /// kennen.</summary>
     class function AllView(const ABase: TAtlasIssuesView; const AGroups: TArray<TAtlasIssuesGroupView>;
       APerGroup: Integer): TAtlasIssuesView; static;
+    /// <summary>„Alle zusammen“ (#2645): die Zeilen aller Quellen ASources in einer Liste auf der Ansicht ABase des
+    /// gezeigten Projekts, gefiltert mit AFilter und sortiert nach AOrder.</summary>
+    class function TogetherView(const ABase: TAtlasIssuesView; const ASources: TArray<TAtlasIssuesTogetherSource>;
+      AOrder: TAtlasMergeOrder; const AFilter: TAtlasMergeFilter): TAtlasIssuesView; static;
+    /// <summary>Projekt der Zeile mit AIssue in AView bei „Alle Tracker-Projekte“ bzw. „Alle zusammen“; '' ohne.
+    /// Kennung, Titel und letzte Änderung müssen gleich sein: „#12“ kann es in zwei Repositorys geben.</summary>
+    class function ProjectOfRow(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): string; static;
+    /// <summary>Erstes Projekt aus AProjects, dessen Tracker (gleicher Index in ATargets) ATarget ist: gleiche
+    /// Verbindung und gleiches Tracker-Projekt, die Abfrage zählt nicht; '' ohne.</summary>
+    class function ProjectOfTracker(const AProjects: TArray<string>; const ATargets: TArray<TAtlasTrackerTarget>;
+      const ATarget: TAtlasTrackerTarget): string; static;
     /// <summary>Gilt ein Stand für AOwner (gesetzt) im Projekt AProject (ohne Groß-/Kleinschreibung)?</summary>
     class function SameProject(const AOwner, AProject: string): Boolean; static;
     /// <summary>Filter der Sprint-Kachel (ACaption, gesetzt in AFilterProject) für AProject?</summary>
@@ -51,7 +80,150 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.MyIssues;
+  Atlas.IDE.Tracker.Issues.Notify,
+  Atlas.IDE.Tracker.Issues.MyIssues,
+  Atlas.IDE.Tracker.Issues.MyIssuesMerge;
+
+/// <summary>Ansicht für mehrere Tracker-Projekte auf ABase: ohne Zeilen, Gruppen, Punkte und den Filter der
+/// Sprint-Kachel (er gilt nur für ein Board).</summary>
+function EmptyOverview(const ABase: TAtlasIssuesView): TAtlasIssuesView;
+begin
+  Result := ABase;
+  Result.Items := nil;
+  Result.Unseen := nil;
+  Result.Groups := nil;
+  Result.Filter := '';
+  Result.Querying := False;
+  Result.Status := TAtlasIssuesStatus.NotConfigured;
+end;
+
+/// <summary>Die in ABase gewählte Abfrage nach Namen in AView wählen; -1, wenn sie nicht jedes Projekt kennt. Die
+/// Trefferzahlen gelten je Projekt und entfallen.</summary>
+procedure KeepQuery(const ABase: TAtlasIssuesView; var AView: TAtlasIssuesView);
+var
+  mIndex: Integer;
+  mSelected: string;
+begin
+  mSelected := '';
+  if (ABase.QueryIndex >= 0) and (ABase.QueryIndex <= High(ABase.Queries)) then
+  begin
+    mSelected := ABase.Queries[ABase.QueryIndex].Name;
+  end;
+  AView.QueryCounts := nil;
+  AView.QueryIndex := -1;
+  for mIndex := 0 to High(AView.Queries) do
+  begin
+    if SameText(AView.Queries[mIndex].Name, mSelected) then
+    begin
+      AView.QueryIndex := mIndex;
+    end;
+  end;
+end;
+
+/// <summary>Letzter Teil eines Tracker-Projekts: bei GitHub das Repository ohne Besitzer.</summary>
+function ShortProject(const AProject: string): string;
+begin
+  Result := Trim(AProject);
+  Result := Copy(Result, LastDelimiter('/', Result) + 1, MaxInt);
+end;
+
+/// <summary>Marke der Quelle AIndex: Name der Verbindung; teilt sie ihn mit einer anderen Quelle, das
+/// Tracker-Projekt.</summary>
+function MarkOf(const ASources: TArray<TAtlasIssuesTogetherSource>; AIndex: Integer): string;
+var
+  mIndex: Integer;
+  mShared: Boolean;
+begin
+  mShared := False;
+  for mIndex := 0 to High(ASources) do
+  begin
+    mShared := mShared or ((mIndex <> AIndex) and
+      SameText(ASources[mIndex].Choice.Connection, ASources[AIndex].Choice.Connection));
+  end;
+  Result := '';
+  if mShared then
+  begin
+    Result := ShortProject(ASources[AIndex].Choice.Project);
+  end;
+  if Result = '' then
+  begin
+    Result := ASources[AIndex].Choice.Connection;
+  end;
+end;
+
+/// <summary>Quelle ASource für die Zeilen der Ansicht; AMark: ihre Marke.</summary>
+function OriginFrom(const ASource: TAtlasIssuesTogetherSource; const AMark: string): TAtlasIssuesOrigin;
+begin
+  Result := Default(TAtlasIssuesOrigin);
+  Result.Mark := AMark;
+  Result.Caption := ASource.Choice.Caption;
+  Result.Project := ASource.Choice.Match;
+  Result.ActiveKey := ASource.View.Active.Key;
+  Result.Unseen := ASource.View.Unseen;
+  Result.Reopened := ASource.View.Reopened;
+  Result.ReviewStates := ASource.View.ReviewStates;
+  Result.Options := ASource.View.Options;
+  Result.VcsKind := ASource.View.VcsKind;
+end;
+
+/// <summary>Quelle ASource zum Zusammenführen; dasselbe Tracker-Projekt am selben Server zählt nur einmal.</summary>
+function MergeSourceOf(const ASource: TAtlasIssuesTogetherSource; const AMark: string): TAtlasMergeSource;
+begin
+  Result := Default(TAtlasMergeSource);
+  Result.Name := ASource.Choice.Caption;
+  Result.Short := AMark;
+  Result.Provider := ASource.Target.Provider;
+  if ASource.Target.Project <> '' then
+  begin
+    Result.Tracker := ASource.Target.Server + ' ' + ASource.Target.Project;
+  end;
+  Result.Project := ASource.Choice.Match;
+  Result.Me := ASource.Me;
+  Result.EndStates := ASource.EndStates;
+  Result.View := ASource.View;
+end;
+
+/// <summary>Label ALabel sortiert in ALabels einfügen, wenn es dort (ohne Groß-/Kleinschreibung) fehlt.</summary>
+procedure AddLabelSorted(var ALabels: TArray<string>; const ALabel: string);
+var
+  mIndex: Integer;
+begin
+  mIndex := 0;
+  while (mIndex <= High(ALabels)) and (CompareText(ALabels[mIndex], ALabel) < 0) do
+  begin
+    Inc(mIndex);
+  end;
+  if (Trim(ALabel) <> '') and ((mIndex > High(ALabels)) or not SameText(ALabels[mIndex], ALabel)) then
+  begin
+    Insert(ALabel, ALabels, mIndex);
+  end;
+end;
+
+/// <summary>Zeilen und Hinweise aus AList in AView; ein Hinweis ist ein Kopf ohne Zeilen unter der Liste.</summary>
+procedure TakeMerged(const AList: TAtlasMergedList; var AView: TAtlasIssuesView);
+var
+  mRow: TAtlasMergedRow;
+  mNotice: TAtlasMergeNotice;
+  mGroup: TAtlasIssuesGroup;
+begin
+  for mRow in AList.Rows do
+  begin
+    AView.Items := AView.Items + [mRow.Issue];
+    AView.Together.Rows := AView.Together.Rows + [mRow.Source];
+  end;
+  for mNotice in AList.Notices do
+  begin
+    mGroup := Default(TAtlasIssuesGroup);
+    mGroup.Caption := AList.Sources[mNotice.Source].Name;
+    mGroup.Project := AList.Sources[mNotice.Source].Project;
+    mGroup.First := Length(AView.Items);
+    mGroup.Total := -1;
+    mGroup.Status := mNotice.Status;
+    mGroup.Error := mNotice.Error;
+    mGroup.Querying := AList.Sources[mNotice.Source].View.Querying;
+    AView.Groups := AView.Groups + [mGroup];
+  end;
+end;
 
 class function TAtlasMyIssuesPlan.CommonQueries(const AQueries,
   AOther: TArray<TAtlasTrackerQuery>): TArray<TAtlasTrackerQuery>;
@@ -76,22 +248,8 @@ class function TAtlasMyIssuesPlan.AllView(const ABase: TAtlasIssuesView; const A
   APerGroup: Integer): TAtlasIssuesView;
 var
   mGroup: TAtlasIssuesGroupView;
-  mIndex: Integer;
-  mSelected: string;
 begin
-  Result := ABase;
-  Result.Items := nil;
-  Result.Unseen := nil;
-  Result.Groups := nil;
-  // Der Filter der Sprint-Kachel gilt nur für ein Board.
-  Result.Filter := '';
-  Result.Querying := False;
-  Result.Status := TAtlasIssuesStatus.NotConfigured;
-  mSelected := '';
-  if (ABase.QueryIndex >= 0) and (ABase.QueryIndex <= High(ABase.Queries)) then
-  begin
-    mSelected := ABase.Queries[ABase.QueryIndex].Name;
-  end;
+  Result := EmptyOverview(ABase);
   for mGroup in AGroups do
   begin
     TAtlasMyIssues.AddGroup(Result, mGroup.Caption, mGroup.Project, mGroup.View, APerGroup);
@@ -100,13 +258,95 @@ begin
     // Eine Abfrage für alle: nur Abfragen, die jedes Tracker-Projekt kennt.
     Result.Queries := CommonQueries(Result.Queries, mGroup.View.Queries);
   end;
-  Result.QueryCounts := nil;
-  Result.QueryIndex := -1;
-  for mIndex := 0 to High(Result.Queries) do
+  KeepQuery(ABase, Result);
+end;
+
+class function TAtlasMyIssuesPlan.TogetherView(const ABase: TAtlasIssuesView;
+  const ASources: TArray<TAtlasIssuesTogetherSource>; AOrder: TAtlasMergeOrder;
+  const AFilter: TAtlasMergeFilter): TAtlasIssuesView;
+var
+  mIndex: Integer;
+  mMerge: TArray<TAtlasMergeSource>;
+  mList: TAtlasMergedList;
+  mIssue: TAtlasTrackerIssue;
+  mLabel, mMark: string;
+begin
+  Result := EmptyOverview(ABase);
+  // Verbindung, Tracker-Projekt und Abfrage eines Projekts gelten nicht für die gemeinsame Liste.
+  Result.QueryText := '';
+  Result.Together := Default(TAtlasIssuesTogether);
+  Result.Together.Active := True;
+  Result.Together.Order := AOrder;
+  Result.Together.Filter := AFilter;
+  SetLength(mMerge, Length(ASources));
+  for mIndex := 0 to High(ASources) do
   begin
-    if SameText(Result.Queries[mIndex].Name, mSelected) then
+    mMark := MarkOf(ASources, mIndex);
+    mMerge[mIndex] := MergeSourceOf(ASources[mIndex], mMark);
+    Result.Together.Origins := Result.Together.Origins + [OriginFrom(ASources[mIndex], mMark)];
+    Result.Together.KnowsMe := Result.Together.KnowsMe or (ASources[mIndex].Me <> '');
+    Result.Unseen := Result.Unseen + ASources[mIndex].View.Unseen;
+    Result.Status := TAtlasIssuesStatus.Ready;
+    Result.Queries := CommonQueries(Result.Queries, ASources[mIndex].View.Queries);
+    for mIssue in ASources[mIndex].View.Items do
     begin
-      Result.QueryIndex := mIndex;
+      for mLabel in mIssue.Labels do
+      begin
+        AddLabelSorted(Result.Together.Labels, mLabel);
+      end;
+    end;
+  end;
+  KeepQuery(ABase, Result);
+  mList := TAtlasMyIssuesMerge.Merge(mMerge, AOrder, AFilter);
+  Result.Querying := mList.Querying;
+  TakeMerged(mList, Result);
+end;
+
+class function TAtlasMyIssuesPlan.ProjectOfRow(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): string;
+var
+  mIndex, mGroup: Integer;
+  mOrigin: TAtlasIssuesOrigin;
+begin
+  Result := '';
+  mIndex := 0;
+  while (mIndex <= High(AView.Items)) and not (SameText(AView.Items[mIndex].Key, AIssue.Key) and
+    (AView.Items[mIndex].Title = AIssue.Title) and (AView.Items[mIndex].Updated = AIssue.Updated)) do
+  begin
+    Inc(mIndex);
+  end;
+  if mIndex > High(AView.Items) then
+  begin
+    Exit;
+  end;
+  if AView.Together.OriginOf(mIndex, mOrigin) then
+  begin
+    Exit(mOrigin.Project);
+  end;
+  mGroup := TAtlasMyIssues.GroupOf(AView, mIndex);
+  if mGroup >= 0 then
+  begin
+    Result := AView.Groups[mGroup].Project;
+  end;
+end;
+
+class function TAtlasMyIssuesPlan.ProjectOfTracker(const AProjects: TArray<string>;
+  const ATargets: TArray<TAtlasTrackerTarget>; const ATarget: TAtlasTrackerTarget): string;
+var
+  mConnection: string;
+  mIndex: Integer;
+begin
+  Result := '';
+  mConnection := TAtlasTrackerNotify.ConnectionId(ATarget);
+  if mConnection = '' then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to High(AProjects) do
+  begin
+    if SameText(TAtlasTrackerNotify.ConnectionId(ATargets[mIndex]), mConnection) and
+      SameText(ATargets[mIndex].Project, ATarget.Project) then
+    begin
+      Exit(AProjects[mIndex]);
     end;
   end;
 end;

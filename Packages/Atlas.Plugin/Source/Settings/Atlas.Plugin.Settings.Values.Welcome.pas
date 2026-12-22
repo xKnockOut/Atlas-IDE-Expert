@@ -9,6 +9,7 @@ unit Atlas.Plugin.Settings.Values.Welcome;
 interface
 
 uses
+  Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Settings.Exchange;
 
 const
@@ -47,7 +48,7 @@ const
   cMinCiIntervalMinutes = 1;
   cMaxCiIntervalMinutes = 1440;
   /// <summary>Vorgabe für welcomePage.tests.ci.provider (#763).</summary>
-  cDefaultCiProvider = 'jenkins';
+  cDefaultCiProvider = TAtlasCiJob.cJenkins;
   /// <summary>Vorgabe für welcomePage.trends.series (#758): alle Reihen, Namen wie
   /// TAtlasProjectSummaries.cTrendKeys.</summary>
   cDefaultTrendSeries = 'warnings,ruleHits,todos,duration,methodLength';
@@ -57,8 +58,6 @@ const
   /// <summary>Reihen des Projektverlaufs (#758) wie TAtlasProjectSummaries.cTrendKeys
   /// (Test prüft Gleichheit).</summary>
   cTrendSeriesNames: array[0..4] of string = ('warnings', 'ruleHits', 'todos', 'duration', 'methodLength');
-  // Bekannte CI-Anbieter für welcomePage.tests.ci.provider (#763).
-  cCiProviders: array[0..0] of string = ('jenkins');
   /// <summary>Knöpfe der Schnellaktionen (#764) wie TAtlasWelcomeQuickActions.cNames (Test prüft Gleichheit; die
   /// Einstellungen kennen die Willkommensseite nicht).</summary>
   cQuickActionNames: array[0..6] of string = ('build', 'tests', 'run', 'pull', 'folder', 'console', 'tasks');
@@ -190,7 +189,8 @@ type
     /// <summary>Build-Server abfragen (#763, welcomePage.tests.ci); aus = kein Netzzugriff. Server und Job stehen
     /// in .atlas (ci.url, ci.job).</summary>
     WelcomePageTestsCi: Boolean;
-    /// <summary>Anbieter, wenn .atlas keinen nennt (#763, welcomePage.tests.ci.provider): "jenkins".</summary>
+    /// <summary>Anbieter, wenn .atlas keinen nennt (#763, welcomePage.tests.ci.provider): einer aus
+    /// TAtlasCiJob.cProviders.</summary>
     WelcomePageTestsCiProvider: string;
     /// <summary>Höchstens alle so viele Minuten fragen (#763, welcomePage.tests.ci.intervalMinutes, 1–1440).
     /// </summary>
@@ -282,7 +282,7 @@ function NormalizedCiProvider(const AText: string): string;
 var
   mName: string;
 begin
-  for mName in cCiProviders do
+  for mName in TAtlasCiJob.cProviders do
   begin
     if SameText(Trim(AText), mName) then
     begin

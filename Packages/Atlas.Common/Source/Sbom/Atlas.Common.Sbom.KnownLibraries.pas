@@ -5,21 +5,24 @@
 /// Delphi-Programmen stecken die bekannten Lücken meist in mitgelieferten C-Bibliotheken: Die Tabelle ordnet DLLs
 /// (OpenSSL, SQLite, MySQL-Client, libpq) nach Dateiname und Dateiversion dem Git-Repository und Tag ihres Quelltexts
 /// zu (OSV.dev kennt diese Bibliotheken nur so, nicht über Package-URLs). Bibliotheken mit Package-URL aus
-/// sbom.components gehen mit ihrer Version hinaus. Dazu das Lebensende bekannter Fassungen ohne öffentliche Updates
+/// sbom.components gehen mit ihrer Version hinaus; weitere DLLs nennt sbom.knownLibraries. Dazu das Lebensende bekannter Fassungen ohne öffentliche Updates
 /// (OpenSSL 1.0.2), das auch ohne Treffer in der Datenbank zählt.</remarks>
 unit Atlas.Common.Sbom.KnownLibraries;
 
 interface
 
 uses
+  Atlas.Common.Configuration.Contract,
   Atlas.Common.Sbom.Contract;
 
 type
   TSbomKnownLibraries = class
   public
-    /// <summary>Paketkennung von AComponent: Package-URL mit Version, sonst eine bekannte DLL mit lesbarer
-    /// Dateiversion; False ohne (unbekannte Datei, keine Version).</summary>
-    class function TryIdentify(const AComponent: TSbomComponent; out APackage: TSbomPackageId): Boolean; static;
+    /// <summary>Paketkennung von AComponent: Package-URL mit Version, sonst eine DLL aus ASettings
+    /// (sbom.knownLibraries) oder der mitgelieferten Tabelle mit lesbarer Dateiversion; False ohne (unbekannte Datei,
+    /// keine Version).</summary>
+    class function TryIdentify(const AComponent: TSbomComponent; const ASettings: TArray<TSbomKnownLibrarySetting>;
+      out APackage: TSbomPackageId): Boolean; static;
     /// <summary>Lebensende der Fassung von APackage, wenn es am Tag ANow schon erreicht ist; sonst Branch = ''.
     /// </summary>
     class function EndOfLife(const APackage: TSbomPackageId; ANow: TDateTime): TSbomEndOfLife; static;
@@ -60,6 +63,9 @@ const
   cOpenSslRepository = 'https://github.com/openssl/openssl';
   cMySql = 'MySQL';
   cPostgres = 'PostgreSQL';
+  /// <summary>Womit in einer Dateiversion der Teil beginnt, der nicht zur Fassung zählt: "3.45.1 (abc)",
+  /// "1.0.2u-fips", "3.0.7+quic".</summary>
+  cVersionSuffixes: array[0..2] of Char = (' ', '-', '+');
   cLetters = 'abcdefghijklmnopqrstuvwxyz';
   cPostgresNewScheme = 10;
   /// <summary>Stellen einer Version ohne Build (Haupt-, Neben- und Fehlerversion).</summary>
@@ -80,7 +86,7 @@ const
       TagPrefix: 'REL'; Scheme: TVersionScheme.Postgres));
 
   // Lebensende laut Hersteller; bei unsicherem Tag der Erste des Folgemonats (die Aussage bleibt wahr).
-  cEndOfLife: array[0..22] of TKnownEndOfLife = (
+  cEndOfLife: array[0..24] of TKnownEndOfLife = (
     (Product: cOpenSsl; Branch: '0.9.8'; Since: '2016-01-01'),
     (Product: cOpenSsl; Branch: '1.0.0'; Since: '2016-01-01'),
     (Product: cOpenSsl; Branch: '1.0.1'; Since: '2017-01-01'),
@@ -92,9 +98,11 @@ const
     (Product: cOpenSsl; Branch: '3.2'; Since: '2025-11-24'),
     (Product: cOpenSsl; Branch: '3.3'; Since: '2026-04-10'),
     (Product: cOpenSsl; Branch: '3.4'; Since: '2026-10-23'),
+    (Product: cOpenSsl; Branch: '3.6'; Since: '2026-12-01'),
     (Product: cMySql; Branch: '5.5'; Since: '2019-01-01'),
     (Product: cMySql; Branch: '5.6'; Since: '2021-03-01'),
     (Product: cMySql; Branch: '5.7'; Since: '2023-11-01'),
+    (Product: cMySql; Branch: '8.0'; Since: '2026-05-01'),
     (Product: cPostgres; Branch: '9.3'; Since: '2018-12-01'),
     (Product: cPostgres; Branch: '9.4'; Since: '2020-03-01'),
     (Product: cPostgres; Branch: '9.5'; Since: '2021-03-01'),
@@ -123,14 +131,14 @@ end;
 function VersionParts(const AVersion: string): TArray<string>;
 var
   mText: string;
-  mSpace: Integer;
+  mEnd: Integer;
 begin
   mText := StringReplace(Trim(AVersion), ', ', '.', [rfReplaceAll]);
   mText := StringReplace(mText, ',', '.', [rfReplaceAll]);
-  mSpace := Pos(' ', mText);
-  if mSpace > 0 then
+  mEnd := mText.IndexOfAny(cVersionSuffixes);
+  if mEnd >= 0 then
   begin
-    mText := Copy(mText, 1, mSpace - 1);
+    mText := Copy(mText, 1, mEnd);
   end;
   Result := mText.Split(['.']);
 end;
@@ -216,11 +224,16 @@ begin
   ATag := AParts[0] + '_' + AParts[1] + '_' + AParts[2];
 end;
 
-/// <summary>Drei Stellen (3.0.7.0 = 3.0.7); mit AWithBuild auch eine vierte, wenn sie nicht 0 ist (3.7.6.3).
-/// </summary>
+/// <summary>Drei Stellen (3.0.7.0 = 3.0.7), eine zweistellige bleibt, wie sie ist (1.3); mit AWithBuild auch eine
+/// vierte, wenn sie nicht 0 ist (3.7.6.3).</summary>
 function DottedVersion(const AParts: TArray<string>; AWithBuild: Boolean; out AVersion: string): Boolean;
 begin
   AVersion := '';
+  if (Length(AParts) = cReleaseParts - 1) and AllNumbers(AParts, cReleaseParts - 1) then
+  begin
+    AVersion := string.Join('.', AParts);
+    Exit(True);
+  end;
   Result := AllNumbers(AParts, cReleaseParts);
   if not Result then
   begin
@@ -276,18 +289,82 @@ begin
       APackage.Tag := mLibrary.TagPrefix + mTag;
       APackage.Product := mLibrary.Product;
       APackage.Version := mVersion;
+      APackage.Imprecise := mLibrary.Product = cOpenSsl;
     end;
     Exit;
   end;
   Result := False;
 end;
 
-/// <summary>APurl mit der Version vor Qualifiern (?…) und Unterpfad (#…), wenn sie noch keine hat.</summary>
+/// <summary>Zahl der Stelle AIndex (ab 0) aus AParts; '0', wenn sie fehlt.</summary>
+function PartOf(const AParts: TArray<string>; AIndex: Integer): string;
+begin
+  Result := '0';
+  if (AIndex < Length(AParts)) and IsNumber(AParts[AIndex]) then
+  begin
+    Result := AParts[AIndex];
+  end;
+end;
+
+/// <summary>Tag aus dem Muster APattern (sbom.knownLibraries) mit AVersion und den Stellen AParts.</summary>
+function TagOf(const APattern, AVersion: string; const AParts: TArray<string>): string;
+const
+  cPlaceholders: array[0..cReleaseParts] of string = (TSbomKnownLibrarySetting.cMajor,
+    TSbomKnownLibrarySetting.cMinor, TSbomKnownLibrarySetting.cPatch, TSbomKnownLibrarySetting.cBuild);
+var
+  mIndex: Integer;
+begin
+  Result := StringReplace(APattern, TSbomKnownLibrarySetting.cVersion, AVersion, [rfReplaceAll]);
+  for mIndex := Low(cPlaceholders) to High(cPlaceholders) do
+  begin
+    Result := StringReplace(Result, cPlaceholders[mIndex], PartOf(AParts, mIndex), [rfReplaceAll]);
+  end;
+end;
+
+/// <summary>DLL aus sbom.knownLibraries: der erste Eintrag, dessen Maske auf den Dateinamen passt. AKnown ist True,
+/// sobald einer passt, auch wenn die Version fehlt: Die Tabelle gilt für die Datei dann nicht mehr.</summary>
+function TrySetting(const AComponent: TSbomComponent; const ASettings: TArray<TSbomKnownLibrarySetting>;
+  out AKnown: Boolean; out APackage: TSbomPackageId): Boolean;
+var
+  mSetting: TSbomKnownLibrarySetting;
+  mParts: TArray<string>;
+begin
+  AKnown := False;
+  APackage := Default(TSbomPackageId);
+  Result := False;
+  for mSetting in ASettings do
+  begin
+    if not MatchesGlob(mSetting.FileMask, AComponent.Name) then
+    begin
+      Continue;
+    end;
+    AKnown := True;
+    mParts := VersionParts(AComponent.Version);
+    Result := DottedVersion(mParts, True, APackage.Version);
+    if Result then
+    begin
+      APackage.Repository := mSetting.Repository;
+      APackage.Product := mSetting.Product;
+      APackage.Tag := TagOf(mSetting.Tag, APackage.Version, mParts);
+    end;
+    Exit;
+  end;
+end;
+
+/// <summary>APurl mit der Version vor Qualifiern (?…) und Unterpfad (#…), wenn sie noch keine hat. Als Version zählt
+/// nur ein @ hinter dem letzten /: Das @ in pkg:npm/@angular/core gehört zum Namen.</summary>
 function PurlWithVersion(const APurl, AVersion: string): string;
 var
+  mPath: string;
   mEnd: Integer;
 begin
-  if Pos('@', APurl) > 0 then
+  mPath := APurl;
+  mEnd := APurl.IndexOfAny(['?', '#']);
+  if mEnd >= 0 then
+  begin
+    mPath := Copy(APurl, 1, mEnd);
+  end;
+  if mPath.LastIndexOf('@') > mPath.LastIndexOf('/') then
   begin
     Exit(APurl);
   end;
@@ -295,16 +372,7 @@ begin
   begin
     Exit('');
   end;
-  mEnd := Pos('?', APurl);
-  if mEnd = 0 then
-  begin
-    mEnd := Pos('#', APurl);
-  end;
-  if mEnd = 0 then
-  begin
-    mEnd := Length(APurl) + 1;
-  end;
-  Result := Copy(APurl, 1, mEnd - 1) + '@' + AVersion + Copy(APurl, mEnd, MaxInt);
+  Result := mPath + '@' + AVersion + Copy(APurl, Length(mPath) + 1, MaxInt);
 end;
 
 function DateOf(const AIso: string): TDateTime;
@@ -325,7 +393,9 @@ end;
 { TSbomKnownLibraries }
 
 class function TSbomKnownLibraries.TryIdentify(const AComponent: TSbomComponent;
-  out APackage: TSbomPackageId): Boolean;
+  const ASettings: TArray<TSbomKnownLibrarySetting>; out APackage: TSbomPackageId): Boolean;
+var
+  mKnown: Boolean;
 begin
   APackage := Default(TSbomPackageId);
   if AComponent.Purl <> '' then
@@ -335,7 +405,14 @@ begin
   end
   else
   begin
-    Result := TryLibrary(AComponent, APackage);
+    // Bibliotheken aus Quelltext heißen wie ihr Ordner; die Masken gelten nur Dateien.
+    mKnown := False;
+    Result := (AComponent.Kind = TSbomComponentKind.RuntimeLibrary) and
+      TrySetting(AComponent, ASettings, mKnown, APackage);
+    if not mKnown then
+    begin
+      Result := TryLibrary(AComponent, APackage);
+    end;
   end;
 end;
 

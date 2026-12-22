@@ -123,6 +123,7 @@ begin
     mFile.Name := mDeclared.Name;
     mFile.Kind := TRuntimeFileKind.Library_;
     mFile.Reason := Format('%s (%s)', [mDeclared.UnitName, mDeclared.Declaration]);
+    mFile.LoadedBy := mDeclared.UnitName;
     mPath := '';
     if AExeFolder <> '' then
     begin

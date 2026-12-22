@@ -198,6 +198,16 @@ Eine Notiz kann eine Erinnerung tragen (`notes.reminders`, Vorgabe an). Im Notiz
 
 Geprüft wird beim ersten Öffnen einer Datei des Projekts, danach höchstens stündlich, beim Öffnen der Liste und nach dem Speichern. Eine fällige Notiz erscheint einmal in der Benachrichtigungszentrale (Quelle „Notizen“) mit „Zur Stelle“, „Morgen erinnern“, „In einer Woche erinnern“ und „Erinnerung entfernen“; in der Notizliste steht sie vorn unter „Fällig“, der Tooltip in der Rinne nennt die Erinnerung. Läuft das Modul Issue-Tracker bzw. Versionsverwaltung nicht, bleibt die Bedingung offen; der Dialog sagt warum. Die Erinnerung liegt wie die Notiz nur unter `%LOCALAPPDATA%\Atlas\Notes`.
 
+### Notizen weitergeben
+
+Stellt sich eine Notiz als Arbeit für das Team heraus, geht sie mit einem Befehl weiter: im Kontextmenü der Notizliste, für die Notiz an der Cursorzeile in der Befehlspalette, im Atlas-Menü und im Kontextmenü des Editors (nach Rechtsklick auf das Notizsymbol in der Rinne für diese Zeile).
+
+- **„Als TODO einfügen“** setzt den Text als Kommentar über die Zeile, eingerückt wie sie und in der Form, die die Datei schon benutzt (`// TODO: …`, `// TODO …` oder `{ TODO : … }`); eine mehrzeilige Notiz wird zu mehreren Kommentarzeilen. Ein Schritt zurück (Strg+Z) nimmt das TODO wieder heraus.
+- **„Issue anlegen …“** öffnet den Dialog des Issue-Trackers: Titel aus der ersten Zeile, Text aus der ganzen Notiz mit Datei, Zeile, Methode, Branch und Commit. Ein TODO in der Zeile der Notiz bekommt danach die Kennung.
+- **„Als Kommentar an Issue …“** öffnet das aktive Issue mit einem Entwurf im Kommentarfeld, darunter die Stelle im Code; ohne aktives Issue erscheint eine Auswahl der zuletzt gesehenen, auch mit Eingabe einer Kennung. Gesendet wird erst mit dem Knopf im Issue-Fenster.
+
+Danach löscht Atlas die Notiz; mit `notes.keepAfterHandoff` bleibt sie an ihrer Zeile. Wer abbricht, ändert weder Code noch Notiz; wer die Notiz nach dem Weitergeben noch ändert, behält sie mit dem neuen Text. Nach „Issue anlegen …“ kommt die Kennung nur dann in ein TODO an der Zeile, wenn die Datei im Editor vorn ist. Die beiden Befehle für Issues erscheinen nur, solange das Modul Issue-Tracker läuft und ein Tracker eingerichtet ist (für Kommentare mit Issue-Fenster und Schreibrecht).
+
 ### Notizen nach Umbauten wiederfinden
 
 Eine Notiz merkt sich wie ein Lesezeichen ihre Methode und folgt ihr, auch wenn der Code darum umgebaut wird:

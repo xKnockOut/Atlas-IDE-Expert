@@ -99,8 +99,9 @@ type
     /// <summary>%LOCALAPPDATA%\Atlas\Session.</summary>
     class function DefaultFolder: string; static;
     /// <summary>Beim Laden des Packages, vor allen anderen Teilen: entscheiden, Marke schreiben, ggf.
-    /// Sitzungswerte setzen und den Hinweis vormerken.</summary>
-    procedure Start(const AFolder: string; const ARegistry: IAtlasStatusRegistry);
+    /// Sitzungswerte setzen und den Hinweis vormerken. Ergebnis: die Marken aller seit dem letzten Start
+    /// abgestürzten Sitzungen (#4016); leer ohne Sitzungsbuch.</summary>
+    function Start(const AFolder: string; const ARegistry: IAtlasStatusRegistry): TArray<TAtlasSessionMarker>;
     /// <summary>Nachrichtenschleife frei nach ALoadMs.</summary>
     procedure Loaded(ALoadMs: Int64); reintroduce;
     /// <summary>Sauberes Entladen.</summary>
@@ -141,6 +142,8 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Product.Version,
   Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Settings.Choices,
+  Atlas.Plugin.Updates.Check,
   Atlas.Plugin.Diagnostics.Strings,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Platform.Diagnostics.Edition,
@@ -418,12 +421,24 @@ begin
   Warn(TAtlasDiagnosticsStrings.Fmt(TAtlasDiagnosticsTextId.SafeRestored, [mAt]));
 end;
 
+/// <summary>Marke dieser Sitzung: Prozess, Versionen von Atlas und IDE, Start AStartedAt (UTC), Stufe ALevel und die
+/// eingeschalteten Funktionen aus ASettings.</summary>
+function SessionMarker(AStartedAt: TDateTime; ALevel: TAtlasSafeLevel;
+  const ASettings: TAtlasSafeModeSettings): TAtlasSessionMarker;
+begin
+  Result := TAtlasSessionMarker.Create(GetCurrentProcessId, TAtlasPluginVersion.cVersion, AStartedAt);
+  Result.Delphi := TAtlasSettingChoices.DelphiCaption(TAtlasUpdates.IdeVersion);
+  Result.Level := ALevel;
+  Result.Features := EnabledFeatures(ASettings);
+end;
+
 class function TAtlasIdeSafeMode.DefaultFolder: string;
 begin
   Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), 'Session');
 end;
 
-procedure TAtlasIdeSafeMode.Start(const AFolder: string; const ARegistry: IAtlasStatusRegistry);
+function TAtlasIdeSafeMode.Start(const AFolder: string;
+  const ARegistry: IAtlasStatusRegistry): TArray<TAtlasSessionMarker>;
 var
   mState: TAtlasSafeState;
   mCrashed: TArray<TAtlasSessionMarker>;
@@ -439,6 +454,7 @@ begin
   FStartedLocal := Now;
   mSafeOptions := Options;
   ReadSessions(FBook, mState, mCrashed);
+  Result := mCrashed;
   FChangedKeys := LastChangedKeys(FSettings);
   // Ohne Sitzungsbuch (Bau-IDE, ATLAS_NO_SESSION_MARKER) zählt die Taste nicht: Wer beim Start einer
   // automatisch gestarteten IDE gerade tippt, soll sie nicht in den abgesicherten Start schicken (#1904).
@@ -462,9 +478,7 @@ begin
   begin
     FSettings.EnterSafeSession();
   end;
-  FMarker := TAtlasSessionMarker.Create(GetCurrentProcessId, TAtlasPluginVersion.cVersion, mStartedAt);
-  FMarker.Level := FLevel;
-  FMarker.Features := EnabledFeatures(FSettings);
+  FMarker := SessionMarker(mStartedAt, FLevel, FSettings);
   FStarted := True;
   WriteMarker;
   TAtlasGuard.Log(Format('Atlas gestartet (%s), Stufe %s, Grund %s%s%s', [TAtlasPluginVersion.cVersion,

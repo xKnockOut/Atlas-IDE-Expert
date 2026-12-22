@@ -38,8 +38,8 @@ type
     /// Grenzen, Speichern und Laden.</summary>
     [Test]
     procedure BuildSummaryCompareOptions;
-    /// <summary>Blockierten Build einmal mit Grund übersteuern (#2639): build.gateOverride mit Vorgabe an, Speichern
-    /// und Laden.</summary>
+    /// <summary>Blockierten Build einmal mit Grund übersteuern (#2639, build.gateOverride) und Begleitänderungen
+    /// prüfen (#3921, build.gateCoChange): Vorgabe an, Speichern und Laden.</summary>
     [Test]
     procedure BuildGateOverrideOption;
     /// <summary>SDK und Bereitstellung prüfen (#2659): buildPipeline.sdkCheck (Vorgabe an) und
@@ -494,12 +494,15 @@ var
 begin
   mSettings := TAtlasPluginSettings.Defaults;
   Assert.IsTrue(mSettings.BuildGateOverride, 'Vorgabe an');
+  Assert.IsTrue(mSettings.BuildGateCoChange, 'Begleitänderungen: Vorgabe an (#3921)');
   mSettings.BuildGateOverride := False;
+  mSettings.BuildGateCoChange := False;
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
   Assert.IsFalse(mLoaded.BuildGateOverride);
+  Assert.IsFalse(mLoaded.BuildGateCoChange);
 end;
 
 procedure TAtlasBuildDebugSettingsTests.DeliveryCheckOptions;

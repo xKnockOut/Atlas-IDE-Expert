@@ -19,6 +19,9 @@ type
   private
     FSettings: TServerSettings;
     FIndex: ISymbolIndex;
+    FNamespaces: TArray<string>;
+    FFiles: TArray<string>;
+    FProjectFiles: TArray<string>;
   public
     constructor Create(const ASettings: TServerSettings);
     function Settings: TServerSettings;
@@ -39,6 +42,12 @@ type
     function UnitLookup: IUnitLookup;
     /// <inheritdoc/>
     function LibraryNames: TLibraryNameStage;
+    /// <summary>Antwort von Namespaces; Vorgabe leer.</summary>
+    property UsedNamespaces: TArray<string> read FNamespaces write FNamespaces;
+    /// <summary>Dateien des ganzen Arbeitsbereichs; ohne Angabe keine.</summary>
+    property Files: TArray<string> read FFiles write FFiles;
+    /// <summary>Dateien des aktiven Projekts; ohne Angabe keine.</summary>
+    property OwnFiles: TArray<string> read FProjectFiles write FProjectFiles;
   end;
 
 implementation
@@ -77,17 +86,17 @@ end;
 
 function TFakeMcpWorkspace.Namespaces: TArray<string>;
 begin
-  Result := nil;
+  Result := FNamespaces;
 end;
 
 function TFakeMcpWorkspace.ProjectFiles: TArray<string>;
 begin
-  Result := nil;
+  Result := FProjectFiles;
 end;
 
 function TFakeMcpWorkspace.AllFiles: TArray<string>;
 begin
-  Result := nil;
+  Result := FFiles;
 end;
 
 function TFakeMcpWorkspace.Ready(out AReason: string): Boolean;

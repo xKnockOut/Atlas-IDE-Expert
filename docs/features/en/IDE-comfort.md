@@ -42,6 +42,11 @@ Back to the [README](../../../README.md)
 - Picker "Project: … ▾" in "My issues": "Automatic" (follows the Delphi project) or a fixed tracker project, independent of the open folder (`issues.projectPicker`, remembered in `issues.welcomeProject`)
 - "All tracker projects": one group per tracker project with hit count, at most `issues.allProjects.perGroup` rows, one query for all, a note only on the group without access (`issues.allProjects`)
   - with "No tracker for this project – assign …" in "My issues"
+- "All together" (`issues.allTogether`): one list across all tracker projects and connections
+  - each row carries a mark for its source; "Start", preview and browser act on the row's own project
+  - a shared filter (open only, assigned to me, label or type) and shared sorting (last changed, open first, source); both last until the IDE closes
+  - for "assigned to me" Atlas asks each connection once for the login name and keeps it locally
+  - a connection that cannot be reached is named below the list, the others stay
 
 ### Queries
 
@@ -60,6 +65,10 @@ Back to the [README](../../../README.md)
   - fields, comments, attachments, linked issues
   - back/forward
   - a 7-day offline cache
+- Issue ids in the description and comments are links (`issues.preview.issueLinks`):
+  - `#42`, `owner/repo#42` and `ATL-12` are recognized as in code, not inside code blocks; project keys only from configured tracker projects
+  - a click opens the target in the preview, also from another connection with its token; without access in the browser
+  - the state from the cache follows the link, e.g. "#42 (open)"; Atlas loads unknown ones after the issue itself, one after another, 20 at most
 - Checklists (`- [ ]`) can be ticked right in the preview, with progress "3/5" in the header and the status field (`issues.preview.checklists`, `issues.checklistStatus`)
 - Dependencies and subtasks as a tree (`issues.preview.links`):
   - depends on, blocks, subtasks with progress 2/3
@@ -138,6 +147,7 @@ Back to the [README](../../../README.md)
   - used transitions between states with counts, average time per state, open and own issues
   - list "Stuck": issues that stayed in the same state longer than `issues.flowMap.stuckDays` days
   - period `issues.flowMap.days` (7–365 days)
+  - *Copy as Markdown* puts states, transitions and "Stuck" on the clipboard as tables with the time of the data, the context menu also as JSON
 
 ### Search from the command palette
 
@@ -418,13 +428,30 @@ With the diagnostic mode on, *Atlas diagnostics* shows what in Atlas is slow rig
 | Tab | Content |
 |---|---|
 | *Main thread* | how busy Atlas kept the IDE over the last 60 s, own time per feature (calls, total, mean, max, calls above the threshold, share) and the last 200 slow calls with the Atlas action that ran; context menu *Show only X*, *Switch off until restart*, *Copy row* |
+| *Main thread per module* | per Atlas module (package) the time on the main thread over the last 60 s, the peaks from 50 ms and the most frequent entry; from the eleventh module on one summary row, below it the time of Atlas in total. A click on a header sorts, a double-click shows the entries of the module since start (calls, total, mean, max) |
 | *Server* | each request with count, mean, max, how often the main thread waited and for how long on average, timeouts, cancellations and errors |
 | *Background* | working time of every completion source in the worker thread and how often it was too slow |
 | *Hangs* | the freeze watchdog's reports of the session and whether Atlas was involved |
 | *Completion* | the previous window |
+| *Stability* | the history from the stability log (#4016, see below): bars per day, table per version, events of the selected day |
 
 - *Pause*, *Reset* and *Copy report* (without source code and file names)
 - Switched off, no measuring point runs
+- *Main thread per module* (#3925, `diagnostics.mainThreadByModule`, on by default) measures on its own, also without the diagnostic mode, so that a diagnostic package shows the minutes before a hang:
+  - an entry is a timer, a notifier, a command, a queued call or a server answer; its name is the method that creates it. When one module calls into another, the time counts only there
+  - time in modal dialogs and in calls into the IDE does not count; open context menus are excluded only while the diagnostic mode measures the plugin times, otherwise the line with the total says that they count. When a modal dialog opens a second one, the time of the second counts
+  - timers and IDE callbacks that do not run through Atlas's guard are missing; callbacks the core wraps count for `Atlas.IDE.Base`
+  - once a module unregisters it disappears from the table
+  - *Pause* also freezes this tab (measuring goes on), *Reset* also restarts its measurement
+
+The *Stability* tab shows weeks instead of the current session and does not need `diagnosticMode.pluginTimings`:
+
+- Filters by period (7, 30 or 90 days), version and kind of event; they apply at once
+- One stacked bar of the event kinds per day, vertical lines where the version changes; a click selects the day
+- *Per version*: days, crashes, hangs over 1 s, trips, server restarts and internal compiler errors for each Atlas and Delphi version
+- *Events on …*: Enter copies the details, Ctrl+C the row, a double-click on a hang shows it on the *Hangs* tab as long as it is still there
+- *Copy report* copies the evaluation together with the chosen filters, *Clear history …* deletes all events after asking
+- In a narrow window the tabs take several rows; the *Per version* table keeps the width of its numbers and scrolls sideways (also with ← and →)
 
 <a id="analyze-diagnostic-package"></a>
 ### Analyzing the diagnostic package (#3636)
@@ -436,6 +463,7 @@ The MCP tool `analyze_report` evaluates the hangs in the diagnostic package of �
 - The section “Not solvable in Atlas” collects the causes in the IDE and the environment; entries without an Atlas caller get a hint on how to narrow them down.
 - The verdicts come from `known-hangs.json`, which every release ships next to `AtlasServer` (source `Setup/known-hangs.json`, schema `schemas/known-hangs.schema.json`, checked by `Tools/Check-KnownHangs.ps1`). If the file is broken or missing, the analysis runs without verdicts and names the reason.
 - Routines in Atlas frames are recognized only with the symbols of the package's version (map file, arguments `map`, `exe` or `project`); without them the analysis assigns by activity and module and says so.
+- If the package contains `main-thread.json` (#3925), the section “Main thread per module” follows with the ten most expensive modules of the last 60 s.
 - The output contains nothing the package does not already contain: no window names, paths or user names (#1478).
 - A new known cause goes into `Setup/known-hangs.json`: `id`, `origin` (`atlas`, `ide`, `environment`), how to recognize it (`activity`, `routines`, `module`), `issue`, `fixedIn` (only for `atlas`) and title and explanation in German and English; if several entries match, the first one wins.
 
@@ -455,6 +483,11 @@ The MCP tool `analyze_report` evaluates the hangs in the diagnostic package of �
 - Safe start after a crash
   - a slow IDE start is not a crash: instead of switching features off next time, Atlas names how long it held up the start and which of its parts took longest
   - an IDE started with `ATLAS_NO_SESSION_MARKER=1`, such as a build IDE a script starts, neither counts as a crash itself nor evaluates crashes of other IDEs
+- Stability log (#4016): IDE crashes, hangs above the threshold, features switched off by the fuse, server crashes and internal compiler errors, one line each in `%LOCALAPPDATA%\Atlas\stability.jsonl`, shared by all Delphi versions
+  - each entry has the time, the Atlas and Delphi version and the feature; compiler errors keep only their codes and the used address space
+  - project, unit and file names never go into it, nothing is sent
+  - switch it off with `diagnostics.stabilityLog`; `diagnostics.stabilityDays` sets how long it is kept (default 90 days); the diagnostic package takes the last 30 days along
+  - crashes of sessions with `ATLAS_NO_SESSION_MARKER=1` are missing
 - Its own data files (favorites, histories, bookmarks, notes …) are replaced in one step, and a damaged one is kept next to it as `.defekt` instead of being silently overwritten
 - Bug report to attach
 - Anonymous diagnostics (#1478): plugin and server logs, bug report, status, diagnostic package and `--timings` name projects, units, paths, users and messages only as `name#N`, `datei#N`, `text#N`; real names only by explicit choice (`diagnostics.log.names`, “Anonymize bug reports” off, `--log-names`), noted in the package. Before saving, Atlas shows every file of the package.

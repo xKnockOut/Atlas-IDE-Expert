@@ -21,8 +21,8 @@ uses
 
 /// <summary>Dienste von Base für die Lesezeichen und Notizen.</summary>
 function BookmarksBaseServices: TAtlasMarksBase;
-/// <summary>Wie BookmarksBaseServices, dazu die Suche nach umgezogenen Methoden (#3334); ihre Antwort kommt nur,
-/// solange AScope offen ist.</summary>
+/// <summary>Wie BookmarksBaseServices, dazu die Suche nach umgezogenen Methoden (#3334), deren Antwort nur kommt,
+/// solange AScope offen ist, und das Weitergeben von Notizen (#3336).</summary>
 function NotesBaseServices(const AScope: IAtlasModuleScope): TAtlasMarksBase;
 /// <summary>Gibt den Notizen und Lesezeichen die Wurzeln der laufenden IDE und ihres Bibliothekspfads (#3337); vor dem
 /// ersten Lesen aufrufen.</summary>
@@ -49,6 +49,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Bookmarks.Marks.Paths,
   Atlas.IDE.Bookmarks.Shell.NoteChecks,
+  Atlas.IDE.Bookmarks.Shell.NoteHandoffs,
   Atlas.IDE.Bookmarks.Shell.NoteMoves;
 
 const
@@ -152,6 +153,9 @@ begin
     begin
       Result := FindMovedMethod(AScope, AMethod, ADone);
     end;
+  Result.InsertLines := InsertNoteLines;
+  Result.Handoff := NoteTracker;
+  Result.ActiveIssue := NoteActiveIssue;
 end;
 
 procedure UseIdePathRoots;

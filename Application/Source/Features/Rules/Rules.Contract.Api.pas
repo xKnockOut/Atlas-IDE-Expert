@@ -350,10 +350,10 @@ type
     function Check(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings):
       TArray<TRuleFinding>;
     /// <summary>Wie Check, aber gegen AIndex statt gegen den Index des Projekts (eine Kopie mit einem anderen
-    /// Stand, get_merge_risks #3637). Nachladen, Antworten zum Index und Gedächtnis der Regeln gehören zum Index des
-    /// Projekts und entfallen.</summary>
-    function CheckOver(const AIndex: ISymbolIndex; const AFileName, ARelativePath, AText: string;
-      const ASettings: TServerSettings): TArray<TRuleFinding>;
+    /// Stand, get_merge_risks #3637) und nur mit den Regeln ARules (Ids, Groß-/Kleinschreibung egal; leer = alle).
+    /// Nachladen, Antworten zum Index und Gedächtnis der Regeln gehören zum Index des Projekts und entfallen.</summary>
+    function CheckOver(const AIndex: ISymbolIndex; const ARules: TArray<string>; const AFileName, ARelativePath,
+      AText: string; const ASettings: TServerSettings): TArray<TRuleFinding>;
     /// <summary>Korrekturen und Unterdrückungen der Treffer in ARange samt try/finally um Create-Zuweisungen der
     /// Startzeile (#42), geprüft wie Check.</summary>
     function Actions(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings;
@@ -381,12 +381,18 @@ type
     function DefaultLimit: Integer;
   end;
 
-  /// <summary>Anfrage „Fehlalarm melden“ (#2604): der Befund einer Regel in einer Datei.</summary>
+  /// <summary>Anfrage „Fehlalarm melden“ (#2604): der Befund einer Regel in einer Datei; mit Code statt RuleId die
+  /// Compilermeldung einer Regellücke (#3933).</summary>
   TRuleMinimalCaseRequest = record
     /// <summary>Pfad der Datei; der Text kommt aus dem Editor, sonst von der Platte.</summary>
     FileName: string;
     RuleId: string;
-    /// <summary>Stelle des Befunds, ab 0.</summary>
+    /// <summary>Nummer der Compilermeldung, z. B. E2010; gilt nur ohne RuleId.</summary>
+    Code: string;
+    /// <summary>Quellzeile an Line, wie sie bei der Meldung dastand; steht sie jetzt woanders, gilt die neue Zeile. ''
+    /// = Line gilt ungeprüft.</summary>
+    Snippet: string;
+    /// <summary>Stelle des Befunds bzw. der Meldung, ab 0.</summary>
     Line: Integer;
     Character: Integer;
     /// <summary>Kommentare, Zeichenketten und Namen des Projekts neutralisieren.</summary>
@@ -413,8 +419,10 @@ type
   end;
 
   /// <summary>Minimalfall zu einem Fehlalarm (#2604, atlas.server.minimalCase): Die Prüfregeln verkleinern die Unit
-  /// des Befunds, solange die Regel anschlägt, und neutralisieren Namen, Zeichenketten und Kommentare. Schreibt
-  /// nichts.</summary>
+  /// des Befunds, solange die Regel anschlägt, und neutralisieren Namen, Zeichenketten und Kommentare. Zu einer
+  /// Compilermeldung (#3933) gibt es keine Regel, die anschlägt: Der Fall behält die Routine der Meldung und was sie
+  /// braucht (FiresStill heißt dann nur, dass sie noch dasteht); ob der Compiler sie dort meldet, zeigt erst ein Bau.
+  /// Schreibt nichts.</summary>
   IRuleMinimalCase = interface
     ['{AC3F16D7-CEFB-467D-9081-62C49058B34E}']
     /// <summary>Baut den Fall; False mit Grund in AError (unbekannte Regel, Datei nicht lesbar).</summary>

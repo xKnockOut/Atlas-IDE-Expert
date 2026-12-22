@@ -24,7 +24,8 @@ type
     BookmarksPreviewLost, TourAskName, TourRecording, TourAskStep, TourAskEdit, TourNone, TourNoEditor, TourTitle,
     TourLost, TourDeleteConfirm, TourSaveFailed, TourSteps, TourEmpty, TourStepAdded, TourNoProject,
     PathUnknownVariable, NotesLineChanged, NotesConfirmLine, NotesPin, NotesMoveTo, NotesPinOtherProject,
-    NotesNoChangedLine, NotesNoOrphans, NotesNoMoves);
+    NotesNoChangedLine, NotesNoOrphans, NotesNoMoves, NotesTodo, NotesIssue, NotesComment, NotesOtherKey,
+    NotesTodoFailed, NotesNoTracker, NotesNoComment, NotesChangedSince);
 
   TAtlasMarksTexts = class
   public
@@ -122,7 +123,15 @@ const
      'Die Datei im Editor gehört nicht zu %s.',
      'An dieser Zeile steht keine Notiz mit geänderter Zeile.',
      'Keine verwaisten Notizen in %s.',
-     'Keine verwaiste Notiz in %s, deren Methode in einer anderen Unit steht.'),
+     'Keine verwaiste Notiz in %s, deren Methode in einer anderen Unit steht.',
+     'Als TODO einfügen',
+     'Issue anlegen …',
+     'Als Kommentar an Issue …',
+     'Andere Kennung …',
+     'TODO nicht eingefügt: %s',
+     'Für %s ist kein Issue-Tracker eingerichtet.',
+     'Atlas kann für %s keine Issue-Kommentare schreiben (Issue-Fenster oder Schreibrecht ist aus).',
+     'Die Notiz wurde seit dem Weitergeben geändert und bleibt.'),
     ('Notes in %s: %d, %d of them orphaned',
      'Orphaned (%d)',
      '%s, line %d: %s',
@@ -203,7 +212,15 @@ const
      'The file in the editor does not belong to %s.',
      'There is no note with a changed line on this line.',
      'No orphaned notes in %s.',
-     'No orphaned note in %s whose method is in another unit.'));
+     'No orphaned note in %s whose method is in another unit.',
+     'Insert as TODO',
+     'Create issue …',
+     'Add as comment to issue …',
+     'Other key …',
+     'TODO not inserted: %s',
+     'No issue tracker is set up for %s.',
+     'Atlas cannot write issue comments for %s (issue window or write access is off).',
+     'The note has changed since it was handed over and stays.'));
 
 { TAtlasMarksTexts }
 
