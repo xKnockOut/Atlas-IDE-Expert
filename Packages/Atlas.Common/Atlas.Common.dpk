@@ -118,6 +118,7 @@ contains
   Atlas.Common.Compiler.CommandLine in 'Source\Compiler\Atlas.Common.Compiler.CommandLine.pas',
   Atlas.Common.Compiler.Results in 'Source\Compiler\Atlas.Common.Compiler.Results.pas',
   Atlas.Common.Compiler.ProcessRuns in 'Source\Compiler\Atlas.Common.Compiler.ProcessRuns.pas',
+  Atlas.Common.Compiler.LimitedRun in 'Source\Compiler\Atlas.Common.Compiler.LimitedRun.pas',
   Atlas.Common.Compiler.Edition in 'Source\Compiler\Atlas.Common.Compiler.Edition.pas',
   Atlas.Common.Compiler.Backend in 'Source\Compiler\Atlas.Common.Compiler.Backend.pas',
   Atlas.Common.Compiler.TwinPlan in 'Source\Compiler\Atlas.Common.Compiler.TwinPlan.pas',

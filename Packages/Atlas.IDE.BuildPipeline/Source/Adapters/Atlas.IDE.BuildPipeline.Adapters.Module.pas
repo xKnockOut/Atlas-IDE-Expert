@@ -47,6 +47,8 @@ type
     Forget: TAtlasBuildForgetProc;
     /// <summary>Läuft ein Build auf Auftrag?</summary>
     Busy: TFunc<Boolean>;
+    /// <summary>IAtlasBuildRequests.Obstacle.</summary>
+    Obstacle: TFunc<string>;
     MessagesRead: TAtlasBuildMessagesProc;
     Evaluate: TAtlasBuildEvaluateFunc;
     /// <summary>Befehl „Release-Build prüfen“: Ausführen, sichtbar (build.releaseGuard), Beschriftung.</summary>
@@ -104,6 +106,8 @@ type
     procedure Forget(const ARequestedBy: string);
     /// <inheritdoc/>
     function Busy: Boolean;
+    /// <inheritdoc/>
+    function Obstacle: string;
     /// <summary>IAtlasCompilerMessagesListener: Compilermeldungen eines Builds an den Läufer der Builds auf Auftrag
     /// weiterreichen.</summary>
     procedure MessagesRead(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject);
@@ -202,6 +206,11 @@ end;
 function TAtlasBuildPipelineModule.Busy: Boolean;
 begin
   Result := FHooks.Busy();
+end;
+
+function TAtlasBuildPipelineModule.Obstacle: string;
+begin
+  Result := FHooks.Obstacle();
 end;
 
 procedure TAtlasBuildPipelineModule.MessagesRead(const AMessages: TArray<TAtlasCompilerMessage>;

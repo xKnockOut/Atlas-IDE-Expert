@@ -156,6 +156,7 @@
         <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.CommandLine.pas"/>
         <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.Results.pas"/>
         <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.ProcessRuns.pas"/>
+        <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.LimitedRun.pas"/>
         <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.Edition.pas"/>
         <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.Backend.pas"/>
         <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.TwinPlan.pas"/>

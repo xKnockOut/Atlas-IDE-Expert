@@ -1,4 +1,5 @@
-﻿unit Atlas.Common.JsonRpc.Connection.Tests;
+﻿/// <summary>Tests von Atlas.Common.JsonRpc.Connection.</summary>
+unit Atlas.Common.JsonRpc.Connection.Tests;
 
 // Nachrichtenschleife über Streams im Speicher. Kein Test lässt einen Thread
 // zurück: Run wartet auf seinen Lese-Thread, und nebenläufige
@@ -19,6 +20,9 @@ type
     procedure AnswersRequestsUntilInputCloses;
     [Test]
     procedure StopsAfterStopAndLeavesRemainingInput;
+    /// <summary>Schließt der Client die Eingabe, erfährt es die laufende Anfrage sofort und antwortet noch.</summary>
+    [Test]
+    procedure ClosedInputReachesRunningRequest;
     [Test]
     procedure AnswersInvalidJsonWithParseErrorAndContinues;
     [Test]
@@ -80,6 +84,8 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.JsonRpc.Connection,
+  Atlas.Common.JsonRpc.CurrentRequest,
+  Atlas.Common.JsonRpc.PendingRequests,
   Atlas.Common.JsonRpc.StreamTransport,
   Atlas.Common.JsonRpc.Watchdog,
   Atlas.Common.JsonRpc.TestSupport;
@@ -336,6 +342,42 @@ begin
     try
       Assert.AreEqual<NativeInt>(1, mResponses.Count);
       Assert.AreEqual(1, mResponses[0].GetValue<Integer>('id'));
+    finally
+      mResponses.Free;
+    end;
+  finally
+    mDispatcher.Free;
+  end;
+end;
+
+procedure TJsonRpcConnectionTests.ClosedInputReachesRunningRequest;
+const
+  /// <summary>So lange wartet der Test höchstens auf die Verbindung.</summary>
+  cMaxWaitMs = 5000;
+var
+  mDispatcher: TJsonRpcDispatcher;
+  mResponses: TObjectList<TJSONObject>;
+begin
+  mDispatcher := CreateEchoDispatcher;
+  try
+    mDispatcher.RegisterRequest('suche',
+      function(const AParams: TJSONValue): TJSONValue
+      var
+        mStart: UInt64;
+        mToken: IJsonRpcCancellationToken;
+      begin
+        mStart := TThread.GetTickCount64;
+        mToken := TJsonRpcCurrentRequest.Token;
+        while not TJsonRpcCancellation.GivenUp(mToken) and (TThread.GetTickCount64 - mStart < cMaxWaitMs) do
+        begin
+          Sleep(1);
+        end;
+        Result := TJSONBool.Create(TJsonRpcCancellation.GivenUp(mToken));
+      end);
+    mResponses := RunConnection(['{"jsonrpc":"2.0","id":1,"method":"suche"}'], mDispatcher, nil);
+    try
+      Assert.AreEqual<NativeInt>(1, mResponses.Count);
+      Assert.IsTrue(mResponses[0].GetValue<Boolean>('result'));
     finally
       mResponses.Free;
     end;

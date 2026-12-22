@@ -11,6 +11,7 @@ unit Atlas.IDE.Assistants.Shell.IdeAccess;
 interface
 
 uses
+  System.SysUtils,
   System.Types,
   Atlas.Text.IdeContext,
   Atlas.IDE.Assistants.Access.Services,
@@ -28,6 +29,9 @@ type
     /// <summary>Öffnet AProject, wenn es nicht offen ist (mit AGroup die ganze Projektgruppe, sonst zur aktuellen
     /// Gruppe hinzu), und macht es zum aktiven Projekt der Gruppe.</summary>
     class procedure OpenProject(const AProject, AGroup: string); static;
+    /// <summary>Öffnet AProject nur für einen Build; das aktive Projekt bleibt. Liefert die Prozedur, die es danach
+    /// ohne Rückfrage schließt; nil, wenn es schon offen war (#3932).</summary>
+    class function OpenTemporary(const AProject: string): TProc; static;
     /// <summary>Editor, Auswahl, aktives Projekt und Reiter für get_ide_context; den Text einer Auswahl holt es nur
     /// bei geändertem Bereich neu.</summary>
     function ReadContext: TIdeContext;
@@ -46,7 +50,6 @@ type
 implementation
 
 uses
-  System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
@@ -166,6 +169,23 @@ begin
   end;
 end;
 
+/// <summary>Schließt AProject ohne Rückfrage; in der offenen Projektgruppe fehlt es danach wieder.</summary>
+procedure CloseProject(const AProject: string);
+var
+  mProject: IOTAProject;
+begin
+  mProject := TAtlasIdeStartOptions.FindProject(AProject);
+  if mProject = nil then
+  begin
+    Exit;
+  end;
+  TAtlasGuard.RunIde(
+    procedure
+    begin
+      mProject.CloseModule(True);
+    end);
+end;
+
 { TAtlasAssistantsIdeAccess }
 
 class function TAtlasAssistantsIdeAccess.MethodAt(const AFileName: string; ALine: Integer): string;
@@ -185,6 +205,32 @@ class procedure TAtlasAssistantsIdeAccess.OpenProject(const AProject, AGroup: st
 begin
   EnsureProjectOpen(AProject, AGroup);
   TAtlasIdeStartOptions.MakeActive(TAtlasIdeStartOptions.FindProject(AProject));
+end;
+
+class function TAtlasAssistantsIdeAccess.OpenTemporary(const AProject: string): TProc;
+var
+  mActive: IOTAProject;
+  mBefore: string;
+begin
+  Result := nil;
+  if TAtlasIdeStartOptions.FindProject(AProject) <> nil then
+  begin
+    Exit;
+  end;
+  mBefore := '';
+  mActive := TAtlasIdeStartOptions.ActiveProject;
+  if mActive <> nil then
+  begin
+    mBefore := mActive.FileName;
+  end;
+  EnsureProjectOpen(AProject, '');
+  TAtlasIdeStartOptions.MakeActive(TAtlasIdeStartOptions.FindProject(mBefore));
+  Result :=
+    procedure
+    begin
+      CloseProject(AProject);
+      TAtlasIdeStartOptions.MakeActive(TAtlasIdeStartOptions.FindProject(mBefore));
+    end;
 end;
 
 function TAtlasAssistantsIdeAccess.ReadContext: TIdeContext;
@@ -245,6 +291,7 @@ begin
   Result.Files := TAtlasIdeHost.EditorFiles;
   Result.ApplyEdit := ApplyEdit;
   Result.OpenProject := OpenProject;
+  Result.OpenTemporary := OpenTemporary;
   Result.NoticeArea := NoticeArea;
 end;
 

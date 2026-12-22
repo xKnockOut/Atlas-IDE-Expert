@@ -26,8 +26,10 @@ uses
   Mcp.Contract.CommitMessage,
   Mcp.Contract.Sbom,
   Mcp.Contract.CheckCi,
+  Mcp.Contract.BreakingChange,
   Mcp.Contract.Corpus,
   Mcp.Contract.BreakingCommit,
+  Mcp.Contract.TestStates,
   Mcp.Contract.MergeRisks,
   Mcp.Contract.BoundaryCases,
   Mcp.Contract.CoverageMeasure,
@@ -82,6 +84,11 @@ type
     Corpus: IMcpCorpus;
     /// <summary>Verursachenden Commit eines roten Tests suchen (find_breaking_commit, #3932).</summary>
     BreakingCommits: IMcpBreakingCommits;
+    /// <summary>Suche unter den lokalen Änderungen (#4003).</summary>
+    BreakingChanges: IMcpBreakingChanges;
+    /// <summary>Bau mit dem Kommandozeilen-Compiler für die Stände von find_breaking_commit (#3932); nil, wenn die
+    /// Adapter ohne Gruppe entstanden sind.</summary>
+    CommandLineBuilds: IMcpCommandLineBuilds;
     /// <summary>Fehler erst nach dem Zusammenführen zweier Branches (get_merge_risks, #3637).</summary>
     MergeRisks: IMcpMergeRisks;
     /// <summary>Teilmessung der Testabdeckung im Hintergrund (measure_test_coverage, #4052).</summary>
