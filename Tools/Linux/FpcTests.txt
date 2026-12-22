@@ -2227,6 +2227,7 @@ Atlas.IDE.BuildPipeline.Shell.Texts.Tests
 Atlas.IDE.Base.Core.Session.Strings.Tests
 Atlas.IDE.Base.Commands.Hosting.Texts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.Texts.Tests
+Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownTexts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ProfileTexts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts.Tests
