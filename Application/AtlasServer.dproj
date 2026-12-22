@@ -1200,6 +1200,7 @@
         <DCCReference Include="Source\Features\Mcp\Mcp.ExtractTools.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.HistoryTools.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.IdeBuilds.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Mcp.Progress.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.IdeContext.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.IdeDebug.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.IdeEdits.pas"/>

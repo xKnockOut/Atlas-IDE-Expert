@@ -1154,6 +1154,7 @@ uses
   Mcp.ExtractTools in 'Source\Features\Mcp\Mcp.ExtractTools.pas',
   Mcp.HistoryTools in 'Source\Features\Mcp\Mcp.HistoryTools.pas',
   Mcp.IdeBuilds in 'Source\Features\Mcp\Mcp.IdeBuilds.pas',
+  Mcp.Progress in 'Source\Features\Mcp\Mcp.Progress.pas',
   Mcp.IdeContext in 'Source\Features\Mcp\Mcp.IdeContext.pas',
   Mcp.IdeDebug in 'Source\Features\Mcp\Mcp.IdeDebug.pas',
   Mcp.IdeEdits in 'Source\Features\Mcp\Mcp.IdeEdits.pas',

@@ -1030,6 +1030,10 @@ type
     /// <summary>Läufe je Schritt der Suche (#2400, tests.bisect.repeats), cMinTestsBisectRepeats bis
     /// cMaxTestsBisectRepeats.</summary>
     property TestsBisectRepeats: Integer read FBuild.TestsBisectRepeats write FBuild.TestsBisectRepeats;
+    /// <summary>Befehl „Verursachenden Commit suchen“ (#3932, tests.breakingCommit).</summary>
+    property TestsBreakingCommit: Boolean read FBuild.TestsBreakingCommit write FBuild.TestsBreakingCommit;
+    /// <summary>Befehl „Ursache unter meinen Änderungen suchen“ (#4003, tests.breakingChange).</summary>
+    property TestsBreakingChange: Boolean read FBuild.TestsBreakingChange write FBuild.TestsBreakingChange;
     /// <summary>Mutationslauf (#1460, tests.mutation, experimentell): Befehle „Mutationen der Methode/Unit/geänderter
     /// Methoden prüfen“ bauen je Mutant ein Schattenprojekt und führen die Tests aus; Ergebnis als Symbole in der
     /// Rinne.</summary>

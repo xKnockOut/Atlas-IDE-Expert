@@ -120,6 +120,9 @@ type
     /// <summary>Dauer eines Schritts bekannt: Die Schätzung nennt die Dauer der Suche; sonst nicht.</summary>
     [Test]
     procedure DryRunEstimatesDuration;
+    /// <summary>Jeder begonnene Schritt mit seiner Nummer und der geschätzten Zahl, die nie kleiner ist.</summary>
+    [Test]
+    procedure ReportsProgressPerStep;
     /// <summary>Verursacher gefunden: seine Symbole im Aufrufpfad des Tests in Text und JSON; bei anderem Ausgang
     /// wird nicht gefragt.</summary>
     [Test]
@@ -558,6 +561,26 @@ begin
   Assert.AreEqual(450, mResult.EstimatedSeconds, 'fünf Bauten');
   Assert.Contains(TBreakingCommits.Text(mResult), ' min');
   Assert.Contains(TBreakingCommits.Json(mResult), '"estimatedSeconds":450');
+end;
+
+procedure TBreakingCommitTests.ReportsProgressPerStep;
+var
+  mHost: TBreakingCommitHost;
+  mResult: TBreakingCommitResult;
+  mReported: TArray<string>;
+begin
+  mReported := nil;
+  mHost := Host(True);
+  mHost.Progress :=
+    procedure(AStep, APlanned: Integer)
+    begin
+      Assert.IsTrue(APlanned >= AStep, 'Schätzung');
+      mReported := mReported + [Format('%d/%d', [AStep, APlanned])];
+    end;
+  mResult := TBreakingCommits.Run(Request(False), mHost);
+  Assert.AreEqual(Integer(Length(mResult.Steps)), Integer(Length(mReported)));
+  Assert.AreEqual('1/5', mReported[0]);
+  Assert.AreEqual('2/5', mReported[1]);
 end;
 
 procedure TBreakingCommitTests.NamesChangedSymbolsOfCulprit;

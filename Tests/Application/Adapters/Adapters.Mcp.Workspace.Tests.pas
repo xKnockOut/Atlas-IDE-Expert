@@ -110,6 +110,7 @@ begin
     Assert.IsTrue(mGroup.WaitForIndex(60000), 'Index fertig');
     mWorkspace := TMcpWorkspaceAdapter.ForGroup(mGroup);
     Assert.IsTrue(mWorkspace.Ready(mReason), mReason);
+    Assert.IsTrue(mWorkspace.WaitForIndex(0), 'Index fertig');
     Assert.AreEqual(Ord(TRuleSeverity.Hint),
       Ord(mWorkspace.Settings.RuleSeverity('empty-except', TRuleSeverity.Default)));
     Assert.AreEqual(Ord(TRuleSeverity.Hint),

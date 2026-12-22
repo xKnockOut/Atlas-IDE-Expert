@@ -83,6 +83,7 @@ begin
   mCall := TMcpTestStateCalls.Make(AContext, Result.Project, Result.DryRun);
   Result.Probe := mCall.Probe;
   Result.Cancelled := mCall.Cancelled;
+  Result.Progress := mCall.Progress;
   Result.StepSeconds := mCall.StepSeconds;
 end;
 
