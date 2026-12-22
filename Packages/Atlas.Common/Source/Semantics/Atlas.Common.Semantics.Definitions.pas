@@ -30,9 +30,18 @@ type
     FileName: string;
     Range: TTextRange;
     SelectionRange: TTextRange;
+    /// <summary>Unit, in der das Ziel deklariert ist; bei einem Ziel in einer Include-Datei die einbindende, bei
+    /// einem Unit-Namen diese Unit. '' bei Zielen, die der Index nicht kennt (Parameter, lokale Namen).</summary>
+    UnitName: string;
+    /// <summary>Umgebender Typ wie im Index (TFoo bei TFoo.Bar); '' auf Unit-Ebene und bei Zielen, die der Index
+    /// nicht kennt. Unterscheidet die Mitglieder, die zwei Typen aus derselben Include-Datei haben.</summary>
+    Container: string;
     /// <summary>Ziel in AFileName mit dem ganzen Bereich ARange und dem Namensbereich ASelectionRange.</summary>
     class function Create(const AFileName: string; const ARange, ASelectionRange: TTextRange): TDefinitionTarget;
       static;
+    /// <summary>Meint das Ziel eine ganze Unit (Unit.Name) statt einer Deklaration? Dann ist der Namensbereich
+    /// leer.</summary>
+    function IsWholeUnit: Boolean;
   end;
 
   /// <summary>Stelle einer Sprungabfrage: Baum, Datei, Position und ob zur Deklaration.</summary>
@@ -73,11 +82,15 @@ uses
 const
   cRoutineKinds = [TIndexSymbolKind.Method, TIndexSymbolKind.Constructor_, TIndexSymbolKind.Routine];
 
-function Target(const AFileName: string; const ARange, ASelectionRange: TTextRange): TDefinitionTarget;
+/// <summary>Ziel in AFileName mit dem ganzen Bereich ARange und dem Namensbereich ASelectionRange, deklariert in der
+/// Unit AUnitName.</summary>
+function Target(const AFileName: string; const ARange, ASelectionRange: TTextRange;
+  const AUnitName: string): TDefinitionTarget;
 begin
   Result.FileName := AFileName;
   Result.Range := ARange;
   Result.SelectionRange := ASelectionRange;
+  Result.UnitName := AUnitName;
 end;
 
 { TDefinitionQuery }
@@ -96,17 +109,22 @@ function DeclarationAt(AResolver: TNameResolver; const AQuery: TDefinitionQuery)
 var
   mOwnerUnit: TUnitIndex;
   mSymbol: TIndexSymbol;
+  mIndex: Integer;
 begin
   Result := Default(TResolvedSymbol);
   // Über den Resolver: bei gepinntem Baum ohne neue Auswertung.
   mOwnerUnit := AResolver.ExtractedUnit(AQuery.Tree, AQuery.FileName);
-  for mSymbol in mOwnerUnit.Symbols do
+  // Über den Index und zuerst die Stelle: Die Suche läuft je Bezeichner einer Datei; die Kopie jedes Symbols und der
+  // Vergleich der Dateinamen kosteten die Hälfte eines Exports (--export-scip).
+  for mIndex := 0 to High(mOwnerUnit.Symbols) do
   begin
-    if SameText(mOwnerUnit.SymbolFile(mSymbol), AQuery.FileName) and
-      mSymbol.SelectionRange.Encloses(AQuery.Position) then
+    if mOwnerUnit.Symbols[mIndex].SelectionRange.Encloses(AQuery.Position) and
+      SameText(mOwnerUnit.SymbolFile(mOwnerUnit.Symbols[mIndex]), AQuery.FileName) then
     begin
+      mSymbol := mOwnerUnit.Symbols[mIndex];
       Result.Kind := TResolvedKind.Symbol;
       Result.Name := mSymbol.Name;
+      Result.UnitName := mOwnerUnit.UnitName;
       Result.Container := mSymbol.Container;
       Result.SymbolKind := mSymbol.Kind;
       Result.FileName := AQuery.FileName;
@@ -123,14 +141,14 @@ end;
 function VariantParams(AHere: TUnitIndex; const AResolved: TResolvedSymbol;
   const APosition: TTextPosition): TArray<string>;
 var
-  mSymbol: TIndexSymbol;
+  mIndex: Integer;
 begin
-  for mSymbol in AHere.Symbols do
+  for mIndex := 0 to High(AHere.Symbols) do
   begin
-    if (mSymbol.Kind in cRoutineKinds) and SameText(mSymbol.Name, AResolved.Name) and
-      mSymbol.SelectionRange.Encloses(APosition) then
+    if AHere.Symbols[mIndex].SelectionRange.Encloses(APosition) and (AHere.Symbols[mIndex].Kind in cRoutineKinds) and
+      SameText(AHere.Symbols[mIndex].Name, AResolved.Name) then
     begin
-      Exit(mSymbol.ParamTypes);
+      Exit(AHere.Symbols[mIndex].ParamTypes);
     end;
   end;
   Result := AResolved.ParamTypes;
@@ -144,13 +162,14 @@ function RoutinePair(AOwner: TUnitIndex; const AResolved: TResolvedSymbol; const
 var
   mSymbol: TIndexSymbol;
   mSame: TArray<TIndexSymbol>;
+  mPosition: Integer;
 begin
   mSame := nil;
   AVariant := nil;
-  for mSymbol in AOwner.Symbols do
+  for mPosition in AOwner.SymbolsNamed(AResolved.Name) do
   begin
-    if (mSymbol.Kind in cRoutineKinds) and SameText(mSymbol.Container, AResolved.Container) and
-      SameText(mSymbol.Name, AResolved.Name) then
+    mSymbol := AOwner.Symbols[mPosition];
+    if (mSymbol.Kind in cRoutineKinds) and SameText(mSymbol.Container, AResolved.Container) then
     begin
       mSame := mSame + [mSymbol];
       if TTextArrays.SameTexts(mSymbol.ParamTypes, AParams) then
@@ -177,7 +196,7 @@ var
   mFirst, mLast, mChosen: TIndexSymbol;
   mFound: Boolean;
 begin
-  Result := [Target(AResolved.FileName, AResolved.Range, AResolved.SelectionRange)];
+  Result := [Target(AResolved.FileName, AResolved.Range, AResolved.SelectionRange, AResolved.UnitName)];
   mHere := AResolver.ExtractedUnit(AQuery.Tree, AQuery.FileName);
   mOwnerUnit := mHere;
   mFound := SameText(AResolved.FileName, AQuery.FileName) or TIndexFiles.UnitOf(AIndex, AResolved.FileName,
@@ -196,7 +215,7 @@ begin
   begin
     mChosen := mFirst;
   end;
-  Result := [Target(mOwnerUnit.SymbolFile(mChosen), mChosen.Range, mChosen.SelectionRange)];
+  Result := [Target(mOwnerUnit.SymbolFile(mChosen), mChosen.Range, mChosen.SelectionRange, mOwnerUnit.UnitName)];
 end;
 
 class function TDefinitions.Targets(AResolver: TNameResolver; const AIndex: ISymbolIndex; ATree: TSyntaxTree;
@@ -229,10 +248,10 @@ begin
     TResolvedKind.UnitName:
       begin
         mEmpty := TTextRange.Create(TTextPosition.Create(0, 0), TTextPosition.Create(0, 0));
-        Result := [Target(mResolved.FileName, mEmpty, mEmpty)];
+        Result := [Target(mResolved.FileName, mEmpty, mEmpty, mResolved.UnitName)];
       end;
     TResolvedKind.Local:
-      Result := [Target(AQuery.FileName, mResolved.Range, mResolved.SelectionRange)];
+      Result := [Target(AQuery.FileName, mResolved.Range, mResolved.SelectionRange, '')];
   else
     if mResolved.SymbolKind in cRoutineKinds then
     begin
@@ -240,8 +259,9 @@ begin
     end
     else
     begin
-      Result := [Target(mResolved.FileName, mResolved.Range, mResolved.SelectionRange)];
+      Result := [Target(mResolved.FileName, mResolved.Range, mResolved.SelectionRange, mResolved.UnitName)];
     end;
+    Result[0].Container := mResolved.Container;
   end;
 end;
 
@@ -253,7 +273,7 @@ begin
   mTypeInfo := AResolver.ResolveType(ATree, AFileName, APosition);
   if mTypeInfo.Kind = TResolvedKind.Symbol then
   begin
-    Result := [Target(mTypeInfo.FileName, mTypeInfo.Range, mTypeInfo.SelectionRange)];
+    Result := [Target(mTypeInfo.FileName, mTypeInfo.Range, mTypeInfo.SelectionRange, mTypeInfo.UnitName)];
   end
   else
   begin
@@ -267,7 +287,12 @@ end;
 class function TDefinitionTarget.Create(const AFileName: string; const ARange,
   ASelectionRange: TTextRange): TDefinitionTarget;
 begin
-  Result := Target(AFileName, ARange, ASelectionRange);
+  Result := Target(AFileName, ARange, ASelectionRange, '');
+end;
+
+function TDefinitionTarget.IsWholeUnit: Boolean;
+begin
+  Result := (UnitName <> '') and (SelectionRange.StartPos = SelectionRange.EndPos);
 end;
 
 end.

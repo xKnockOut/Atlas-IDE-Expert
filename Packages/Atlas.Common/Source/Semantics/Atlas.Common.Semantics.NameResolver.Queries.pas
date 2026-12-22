@@ -13,7 +13,8 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver.Symbols,
   Atlas.Common.Semantics.NameResolver.Expressions,
-  Atlas.Common.Semantics.NameResolver.Chains;
+  Atlas.Common.Semantics.NameResolver.Chains,
+  Atlas.Common.Semantics.NameResolver.Overrides;
 
 type
   /// <summary>Besuch eines Vorfahren AAncestor aus AUnit in Vererbungstiefe ADepth (1 = direkter Vorfahr).</summary>
@@ -76,6 +77,8 @@ type
     function AccessorCandidates(const AFromUnit: TUnitIndex; const ATypeName: string): TArray<TResolvedSymbol>;
     /// <summary>Virtuelle Methoden der Vorfahren von ATypeName, die der Typ noch nicht überschreibt.</summary>
     function OverridableMembers(const AFromUnit: TUnitIndex; const ATypeName: string): TArray<TResolvedSymbol>;
+    /// <summary>Überschriebene und umgesetzte Methoden je Symbol von AUnit (Regeln in TResolverOverrides).</summary>
+    function OverriddenMethods(const AUnit: TUnitIndex): TResolvedOverrides;
     /// <summary>Methoden der Vorfahren der Methodenklasse an AOffset; AStart: Beginn der äußersten Routine,
     /// ADepths: Vererbungstiefe je Methode.</summary>
     function InheritedOverloads(ATree: TSyntaxTree; const AFileName: string; AOffset: Integer;
@@ -121,7 +124,8 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
-  Atlas.Common.Semantics.NameResolver.InterfaceMembers;
+  Atlas.Common.Semantics.NameResolver.InterfaceMembers,
+  Atlas.Common.Semantics.NameResolver.SignatureKeys;
 
 /// <summary>Sichtbar wie aus einer Methode der abgeleiteten Klasse: protected ja, private nur aus derselben Datei.
 /// </summary>
@@ -544,6 +548,18 @@ begin
   finally
     mList.Free;
     mSeen.Free;
+  end;
+end;
+
+function TResolverQueries.OverriddenMethods(const AUnit: TUnitIndex): TResolvedOverrides;
+var
+  mCollector: TResolverOverrides;
+begin
+  mCollector := TResolverOverrides.Create(FParts);
+  try
+    Result := mCollector.Collect(AUnit);
+  finally
+    mCollector.Free;
   end;
 end;
 

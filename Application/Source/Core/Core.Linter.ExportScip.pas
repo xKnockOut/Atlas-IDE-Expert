@@ -1,10 +1,13 @@
 ﻿/// <summary>--export-scip: Symbolindex des Ziels als SCIP-Datei.</summary>
 /// <remarks>
 /// Host-Rolle Core: --export-scip &lt;Datei&gt; (#3959). Index des Ziels aus --check (sonst des aktuellen Ordners)
-/// wie bei --doc-coverage; je Unit des Ziels ein Dokument (TScipExport), dazu die Bibliothekssymbole als externe
-/// Symbole. Pfade relativ zum Ordner des Ziels; für Sourcegraph den Export im Wurzelordner des Repositorys starten.
-/// Wird der Index nicht fertig, bricht der Export mit Meldung ab, statt einen halben Index zu schreiben. Am Ende
-/// stehen Zahlen, Größe und Dauer auf stderr.</remarks>
+/// wie bei --doc-coverage; je Unit des Ziels ein Dokument (TScipExport), danach je Include-Datei mit Deklarationen
+/// eines, dazu die Bibliothekssymbole als externe Symbole. Pfade relativ zum Ordner des Ziels; für Sourcegraph den
+/// Export im Wurzelordner des Repositorys starten. Wie die Prüfung verteilt der Export die Units auf --threads bzw.
+/// checkThreads Arbeitsthreads; jeder rechnet und kodiert Dokumente mit eigener Namensauflösung, geschrieben wird in
+/// Dateireihenfolge. Die Datei ist mit jeder Zahl von Threads bytegleich. Wird der Index nicht fertig, bricht der
+/// Export mit Meldung ab, statt einen halben Index zu schreiben. Am Ende stehen Zahlen, Größe und Dauer auf stderr.
+/// </remarks>
 unit Core.Linter.ExportScip;
 
 interface
@@ -29,6 +32,7 @@ uses
   System.Diagnostics,
   System.Generics.Collections,
   System.Generics.Defaults,
+  Atlas.Common.Checks.OrderedRun,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Documents.Uris,
@@ -38,6 +42,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Product.Version,
   Atlas.Common.Protobuf.Writer,
+  Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Scip.Contract,
   Atlas.Common.Scip.Encoder,
   Atlas.Common.Scip.Export,
@@ -69,6 +74,51 @@ type
     Externals: Integer;
   end;
 
+  /// <summary>Kodiertes Dokument einer Unit, bis es an der Reihe ist.</summary>
+  TScipSlot = record
+    /// <summary>Das Dokument als Feld des Index; nil, wenn die Datei nicht lesbar ist.</summary>
+    Writer: TProtobufWriter;
+    Occurrences: Integer;
+    Symbols: Integer;
+  end;
+
+  /// <summary>Schreibt die Dokumente eines Ziels mit mehreren Arbeitsthreads.</summary>
+  TScipWriteRun = class
+  private
+    FProject: TLinterProjectIndex;
+    FWriter: TProtobufWriter;
+    FUnits: TArray<TUnitIndex>;
+    FExport: TScipExport;
+    FSlots: TArray<TScipSlot>;
+    /// <summary>Schützt FResolvers und FFree.</summary>
+    FLock: TObject;
+    /// <summary>Alle Namensauflösungen des Laufs, höchstens eine je Arbeitsthread.</summary>
+    FResolvers: TObjectList<TNameResolver>;
+    /// <summary>Namensauflösungen, die gerade kein Thread benutzt.</summary>
+    FFree: TStack<TNameResolver>;
+    FCounts: TScipCounts;
+    /// <summary>Freie Namensauflösung oder eine neue.</summary>
+    function TakeResolver: TNameResolver;
+    /// <summary>Gibt AResolver für den nächsten Eintrag frei.</summary>
+    procedure ReturnResolver(AResolver: TNameResolver);
+    /// <summary>Rechnet und kodiert das Dokument der Unit AIndex; läuft auf einem Arbeitsthread.</summary>
+    procedure Encode(AIndex: Integer);
+    /// <summary>Kodiert ADocument nach ASlot.</summary>
+    procedure Fill(var ASlot: TScipSlot; const ADocument: TScipDocument);
+    /// <summary>Hängt das Dokument aus ASlot an die Ausgabe, zählt es und leert ASlot.</summary>
+    procedure Append(var ASlot: TScipSlot);
+  public
+    /// <summary>Lauf über die Units von AProject; schreibt an AWriter (beide gehören dem Aufrufer).</summary>
+    constructor Create(AProject: TLinterProjectIndex; AWriter: TProtobufWriter);
+    destructor Destroy; override;
+    /// <summary>Schreibt alle Dokumente mit bis zu AThreads Arbeitsthreads und die externen Symbole.</summary>
+    procedure Execute(AThreads: Integer);
+    /// <summary>Zahl der Units, die Dokumente werden.</summary>
+    function UnitCount: Integer;
+    /// <summary>Zahlen des Exports nach Execute.</summary>
+    property Counts: TScipCounts read FCounts;
+  end;
+
 function ReadScipText(const AFileName: string; out AText: string): Boolean;
 begin
   Result := TLinterFiles.ReadText(AFileName, AText);
@@ -95,47 +145,144 @@ begin
   Result.ProjectRoot := TDocumentUris.FromPath(IncludeTrailingPathDelimiter(ARoot));
 end;
 
-/// <summary>Dokumente aller Units von AProject und die externen Symbole an AWriter; zählt in ACounts.</summary>
-procedure WriteDocuments(AProject: TLinterProjectIndex; AWriter: TProtobufWriter; var ACounts: TScipCounts);
+{ TScipWriteRun }
+
+constructor TScipWriteRun.Create(AProject: TLinterProjectIndex; AWriter: TProtobufWriter);
 var
   mSource: TScipExportSource;
-  mExport: TScipExport;
-  mUnits: TArray<TUnitIndex>;
-  mUnit: TUnitIndex;
-  mDocument: TScipDocument;
-  mInfo: TScipSymbolInformation;
+  mIndex: Integer;
 begin
-  mUnits := SortedUnits(AProject.TargetUnits);
+  inherited Create;
+  FProject := AProject;
+  FWriter := AWriter;
+  FLock := TObject.Create;
+  FResolvers := TObjectList<TNameResolver>.Create;
+  FFree := TStack<TNameResolver>.Create;
+  FUnits := SortedUnits(AProject.TargetUnits);
+  SetLength(FSlots, Length(FUnits));
   mSource := Default(TScipExportSource);
   mSource.Index := AProject.Index;
-  mSource.Resolver := AProject.NewResolver;
   mSource.ReadText := ReadScipText;
   mSource.Root := AProject.Root;
-  for mUnit in mUnits do
+  SetLength(mSource.Files, Length(FUnits));
+  for mIndex := 0 to High(FUnits) do
   begin
-    mSource.Files := mSource.Files + [mUnit.FileName];
+    mSource.Files[mIndex] := FUnits[mIndex].FileName;
   end;
-  mExport := TScipExport.Create(mSource);
+  FExport := TScipExport.Create(mSource);
+end;
+
+destructor TScipWriteRun.Destroy;
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(FSlots) do
+  begin
+    FSlots[mIndex].Writer.Free;
+  end;
+  FExport.Free;
+  FFree.Free;
+  FResolvers.Free;
+  FLock.Free;
+  inherited;
+end;
+
+function TScipWriteRun.TakeResolver: TNameResolver;
+begin
+  System.TMonitor.Enter(FLock);
   try
-    for mUnit in mUnits do
+    if FFree.Count > 0 then
     begin
-      if mExport.Document(mUnit, mDocument) then
-      begin
-        TScipEncoder.AddDocument(AWriter, mDocument);
-        Inc(ACounts.Documents);
-        Inc(ACounts.Occurrences, Length(mDocument.Occurrences));
-        Inc(ACounts.Symbols, Length(mDocument.Symbols));
-      end;
+      Exit(FFree.Pop);
     end;
-    for mInfo in mExport.ExternalSymbols do
+    Result := FProject.NewResolver;
+    FResolvers.Add(Result);
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
+end;
+
+procedure TScipWriteRun.ReturnResolver(AResolver: TNameResolver);
+begin
+  System.TMonitor.Enter(FLock);
+  try
+    FFree.Push(AResolver);
+  finally
+    System.TMonitor.Exit(FLock);
+  end;
+end;
+
+procedure TScipWriteRun.Fill(var ASlot: TScipSlot; const ADocument: TScipDocument);
+begin
+  ASlot.Writer := TProtobufWriter.Create;
+  TScipEncoder.AddDocument(ASlot.Writer, ADocument);
+  ASlot.Occurrences := Length(ADocument.Occurrences);
+  ASlot.Symbols := Length(ADocument.Symbols);
+end;
+
+procedure TScipWriteRun.Append(var ASlot: TScipSlot);
+begin
+  if ASlot.Writer = nil then
+  begin
+    Exit;
+  end;
+  FWriter.WriteFields(ASlot.Writer);
+  FreeAndNil(ASlot.Writer);
+  Inc(FCounts.Documents);
+  Inc(FCounts.Occurrences, ASlot.Occurrences);
+  Inc(FCounts.Symbols, ASlot.Symbols);
+end;
+
+procedure TScipWriteRun.Encode(AIndex: Integer);
+var
+  mResolver: TNameResolver;
+  mDocument: TScipDocument;
+begin
+  mResolver := TakeResolver;
+  try
+    if FExport.Document(mResolver, FUnits[AIndex], mDocument) then
     begin
-      TScipEncoder.AddExternalSymbol(AWriter, mInfo);
-      Inc(ACounts.Externals);
+      Fill(FSlots[AIndex], mDocument);
     end;
   finally
-    mExport.Free;
-    mSource.Resolver.Free;
+    ReturnResolver(mResolver);
   end;
+end;
+
+procedure TScipWriteRun.Execute(AThreads: Integer);
+var
+  mResolver: TNameResolver;
+  mDocument: TScipDocument;
+  mSlot: TScipSlot;
+  mInfo: TScipSymbolInformation;
+begin
+  mResolver := TakeResolver;
+  FExport.LoadUses(mResolver);
+  ReturnResolver(mResolver);
+  TOrderedRun.Execute(Length(FUnits), AThreads,
+    procedure(AIndex: Integer)
+    begin
+      Encode(AIndex);
+    end,
+    procedure(AIndex: Integer)
+    begin
+      Append(FSlots[AIndex]);
+    end);
+  for mDocument in FExport.IncludeDocuments do
+  begin
+    Fill(mSlot, mDocument);
+    Append(mSlot);
+  end;
+  for mInfo in FExport.ExternalSymbols do
+  begin
+    TScipEncoder.AddExternalSymbol(FWriter, mInfo);
+    Inc(FCounts.Externals);
+  end;
+end;
+
+function TScipWriteRun.UnitCount: Integer;
+begin
+  Result := Length(FUnits);
 end;
 
 /// <summary>Index laden, exportieren und schreiben; Exit-Code.</summary>
@@ -145,14 +292,14 @@ var
   mSettings: TServerSettings;
   mProject: TLinterProjectIndex;
   mWriter: TProtobufWriter;
-  mCounts: TScipCounts;
+  mRun: TScipWriteRun;
   mWatch: TStopwatch;
 begin
   mWatch := TStopwatch.StartNew;
   mSettings := TLinterSettings.Load(ATarget.ConfigRoot);
   TFileEncodingDefaults.SetFolder(ATarget.ConfigRoot, mSettings.DefaultEncoding);
-  mCounts := Default(TScipCounts);
   mWriter := nil;
+  mRun := nil;
   mProject := TLinterProjectIndex.Create(AOptions, ATarget, mSettings, AHost);
   try
     if not mProject.IndexReady then
@@ -162,15 +309,18 @@ begin
     end;
     mWriter := TProtobufWriter.Create;
     TScipEncoder.AddMetadata(mWriter, MetadataOf(AOptions, mProject.Root));
-    WriteDocuments(mProject, mWriter, mCounts);
+    mRun := TScipWriteRun.Create(mProject, mWriter);
+    mRun.Execute(TLinterSettings.ThreadsFor(AOptions, mSettings, mRun.UnitCount));
     ForceDirectories(ExtractFileDir(TPath.GetFullPath(AOptions.ExportScipFile)));
     TAtomicFile.WriteBytes(AOptions.ExportScipFile, mWriter.ToBytes);
     // Anzeige für Menschen auf stderr: Dezimaltrenner des Gebietsschemas.
     TLinterOutput.Error(Format(cTexts[TLinterExportScipText.Written].Text, [AOptions.ExportScipFile,
-      mCounts.Documents, mCounts.Occurrences, mCounts.Symbols, mCounts.Externals, mWriter.Size / (1024 * 1024),
+      mRun.Counts.Documents, mRun.Counts.Occurrences, mRun.Counts.Symbols, mRun.Counts.Externals,
+      mWriter.Size / (1024 * 1024),
       mWatch.ElapsedMilliseconds / 1000], FormatSettings));
     Result := TFindingsOutput.cExitClean;
   finally
+    mRun.Free;
     mWriter.Free;
     mProject.Free;
   end;

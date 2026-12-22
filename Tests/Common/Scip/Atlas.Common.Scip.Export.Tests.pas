@@ -63,7 +63,7 @@ type
     /// Bibliotheken (scip lint: Vorkommen ohne Symbolinformation).</summary>
     [Test]
     procedure UnitsOutsideTheExportAreExternal;
-    /// <summary>Der Unit-Name im Kopf ist kein lokales Symbol.</summary>
+    /// <summary>Der Unit-Name im Kopf ist kein lokales Symbol, sondern die Definition der Unit.</summary>
     [Test]
     procedure UnitNameIsNoLocal;
   end;
@@ -196,7 +196,6 @@ begin
   FResolver := TNameResolver.Create(FIndex);
   mSource := Default(TScipExportSource);
   mSource.Index := FIndex;
-  mSource.Resolver := FResolver;
   mSource.ReadText := ReadTestText;
   mSource.Root := cRoot;
   mSource.Files := [cWerkzeugFile, cHauptFile];
@@ -215,7 +214,7 @@ var
   mUnit: TUnitIndex;
 begin
   Assert.IsTrue(FIndex.FindUnit(AUnitName, mUnit), AUnitName);
-  Assert.IsTrue(FExport.Document(mUnit, Result), AUnitName);
+  Assert.IsTrue(FExport.Document(FResolver, mUnit, Result), AUnitName);
 end;
 
 function TScipExportTests.SymbolAt(const AUnitName, AMarker: string): string;
@@ -353,10 +352,12 @@ var
 begin
   Assert.AreEqual('atlas delphi . . Basis/TZahl#', SymbolAt('Werkzeug', 'TZahl;'));
   mExternal := FExport.ExternalSymbols;
-  Assert.AreEqual<Integer>(1, Length(mExternal));
-  Assert.AreEqual('atlas delphi . . Basis/TZahl#', mExternal[0].Symbol);
-  Assert.AreEqual('TZahl', mExternal[0].DisplayName);
-  Assert.AreEqual<Integer>(0, Length(mExternal[0].Documentation));
+  // Die Unit aus der uses-Liste und ihr Typ.
+  Assert.AreEqual<Integer>(2, Length(mExternal));
+  Assert.AreEqual('atlas delphi . . Basis/', mExternal[0].Symbol);
+  Assert.AreEqual('atlas delphi . . Basis/TZahl#', mExternal[1].Symbol);
+  Assert.AreEqual('TZahl', mExternal[1].DisplayName);
+  Assert.AreEqual<Integer>(0, Length(mExternal[1].Documentation));
 end;
 
 procedure TScipExportTests.ParametersAreLocal;
@@ -412,14 +413,13 @@ var
 begin
   mSource := Default(TScipExportSource);
   mSource.Index := FIndex;
-  mSource.Resolver := FResolver;
   mSource.ReadText := ReadTestText;
   mSource.Root := cRoot;
   mSource.Files := [cHauptFile];
   mExport := TScipExport.Create(mSource);
   try
     Assert.IsTrue(FIndex.FindUnit('Haupt', mUnit));
-    Assert.IsTrue(mExport.Document(mUnit, mDocument));
+    Assert.IsTrue(mExport.Document(FResolver, mUnit, mDocument));
     mNames := '';
     for mInfo in mExport.ExternalSymbols do
     begin
@@ -438,7 +438,11 @@ var
 begin
   for mOccurrence in DocumentOf('Werkzeug').Occurrences do
   begin
-    Assert.IsTrue(mOccurrence.Range.StartPos.Line > 0, mOccurrence.Symbol);
+    if mOccurrence.Range.StartPos.Line = 0 then
+    begin
+      Assert.AreEqual('atlas delphi . . Werkzeug/', mOccurrence.Symbol);
+      Assert.AreEqual(cScipRoleDefinition, mOccurrence.Roles);
+    end;
   end;
 end;
 

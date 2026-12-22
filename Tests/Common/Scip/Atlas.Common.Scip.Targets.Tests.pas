@@ -1,0 +1,206 @@
+﻿unit Atlas.Common.Scip.Targets.Tests;
+
+// Tests von TScipTargets und TScipPaths (#3959): Symbolname je Stelle, Rumpf in anderer Schreibweise, Ziele in
+// Include-Dateien über die einbindende Unit, externe Symbole unabhängig von der Reihenfolge, relative Pfade.
+
+interface
+
+uses
+  DUnitX.TestFramework,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Semantics.Definitions,
+  Atlas.Common.Scip.Targets;
+
+type
+  [TestFixture]
+  TScipTargetsTests = class
+  private
+    FIndex: ISymbolIndex;
+    FTargets: TScipTargets;
+    FUnit: TUnitIndex;
+    /// <summary>Nimmt AText als AFileName in den Index auf.</summary>
+    function AddUnit(const AFileName, AText: string): TUnitIndex;
+    /// <summary>Ziel an Zeile ALine und Spalte ACharacter in AFileName aus AUnitName.</summary>
+    function TargetAt(const AFileName, AUnitName: string; ALine, ACharacter: Integer): TDefinitionTarget;
+    /// <summary>Namen der externen Symbole mit Art, jedes mit | dahinter.</summary>
+    function Externals: string;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Rumpf mit anderer Groß-/Kleinschreibung heißt wie die Deklaration.</summary>
+    [Test]
+    procedure BodyIsSpelledLikeDeclaration;
+    /// <summary>Von Deklaration und Rumpf ist nur die Deklaration eine, auch in einer Klasse des
+    /// implementation-Abschnitts und bei einer freien Routine ohne eigene Deklaration.</summary>
+    [Test]
+    procedure BodyIsNoDeclaration;
+    /// <summary>Ziel in einer fremden Unit und in deren Include-Datei; unbekannte Stelle: kein Ziel.</summary>
+    [Test]
+    procedure FindsTargetsOfOtherUnits;
+    /// <summary>Unit ohne Dokument ist extern, in jeder Schreibweise dieselbe.</summary>
+    [Test]
+    procedure WrittenUnitsHaveOneSpelling;
+    /// <summary>Unit mit Dokument ist nicht extern und heißt wie in ihrem Kopf.</summary>
+    [Test]
+    procedure DocumentUnitsAreSpelledLikeTheirHeader;
+    /// <summary>Pfade: unter der Wurzel relativ mit Schrägstrichen, sonst ganz.</summary>
+    [Test]
+    procedure PathsAreRelativeToRoot;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.Index.Extractor,
+  Atlas.Common.Scip.Contract;
+
+const
+  cHauptFile = 'C:\P\Haupt.pas';
+  cAndereFile = 'C:\Lib\Andere.pas';
+  cIncludeFile = 'C:\Lib\Teil.inc';
+
+/// <summary>Liefert den Inhalt von cIncludeFile.</summary>
+function ReadInclude(const AName, AFromFile: string; out AFileName, AText: string): Boolean;
+begin
+  AFileName := cIncludeFile;
+  AText := 'cTeil = 1;'#10;
+  Result := True;
+end;
+
+procedure TScipTargetsTests.Setup;
+begin
+  FIndex := TSymbolIndex.Create;
+  AddUnit(cAndereFile, 'unit Andere;'#10'interface'#10'type'#10'  TAndere = class'#10'  end;'#10'const'#10 +
+    '  {$I Teil.inc}'#10'implementation'#10'end.');
+  FUnit := AddUnit(cHauptFile, 'unit Haupt;'#10'interface'#10'uses System.SYSUTILS, System.SysUtils;'#10'type'#10 +
+    '  TWerk = class'#10'    procedure Lauf;'#10'  end;'#10'implementation'#10'procedure twerk.LAUF;'#10'begin'#10 +
+    'end;'#10'end.');
+  FTargets := TScipTargets.Create(FIndex, [cHauptFile], 'C:\P');
+end;
+
+procedure TScipTargetsTests.TearDown;
+begin
+  FreeAndNil(FTargets);
+  FUnit := Default(TUnitIndex);
+  FIndex := nil;
+end;
+
+function TScipTargetsTests.AddUnit(const AFileName, AText: string): TUnitIndex;
+begin
+  Result := TIndexExtractor.ExtractText(AText, AFileName, nil, ReadInclude);
+  FIndex.AddUnit(Result);
+end;
+
+function TScipTargetsTests.TargetAt(const AFileName, AUnitName: string; ALine,
+  ACharacter: Integer): TDefinitionTarget;
+var
+  mRange: TTextRange;
+begin
+  mRange := TTextRange.Create(ALine, ACharacter, ALine, ACharacter + 1);
+  Result := TDefinitionTarget.Create(AFileName, mRange, mRange);
+  Result.UnitName := AUnitName;
+end;
+
+function TScipTargetsTests.Externals: string;
+var
+  mInfo: TScipSymbolInformation;
+begin
+  Result := '';
+  for mInfo in FTargets.ExternalSymbols do
+  begin
+    Result := Result + Format('%s %d %s|', [mInfo.Symbol, mInfo.Kind, mInfo.DisplayName]);
+  end;
+  Result := StringReplace(Result, 'atlas delphi . . ', '', [rfReplaceAll]);
+end;
+
+procedure TScipTargetsTests.BodyIsSpelledLikeDeclaration;
+var
+  mTable: TScipUnitTargets;
+  mPosition: Integer;
+begin
+  mTable := FTargets.TableOf(FUnit);
+  Assert.AreEqual<Integer>(2, Length(FUnit.SymbolsNamed('Lauf')));
+  for mPosition in FUnit.SymbolsNamed('Lauf') do
+  begin
+    Assert.AreEqual('atlas delphi . . Haupt/TWerk#Lauf().', mTable.Names[mPosition]);
+  end;
+  Assert.AreSame(mTable, FTargets.TableOf(FUnit), 'einmal je Unit');
+end;
+
+procedure TScipTargetsTests.BodyIsNoDeclaration;
+var
+  mTable: TScipUnitTargets;
+  mUnit: TUnitIndex;
+  mIndex: Integer;
+  mLines: string;
+begin
+  mUnit := AddUnit('C:\P\Innen.pas', 'unit Innen;'#10'interface'#10'implementation'#10'type'#10'  TInnen = class'#10 +
+    '    procedure Lauf;'#10'  end;'#10'procedure TInnen.Lauf;'#10'begin'#10'end;'#10'procedure Allein;'#10'begin'#10 +
+    'end;'#10'procedure Spaeter; forward;'#10'procedure Spaeter;'#10'begin'#10'end;'#10'end.');
+  mTable := FTargets.TableOf(mUnit);
+  mLines := '';
+  for mIndex := 0 to High(mUnit.Symbols) do
+  begin
+    if mTable.IsDeclaration(mIndex) then
+    begin
+      mLines := mLines + Format('%s %d|', [mUnit.Symbols[mIndex].Name,
+        mUnit.Symbols[mIndex].SelectionRange.StartPos.Line]);
+    end;
+  end;
+  Assert.AreEqual('TInnen 4|Lauf 5|Allein 10|Spaeter 13|', mLines);
+end;
+
+procedure TScipTargetsTests.FindsTargetsOfOtherUnits;
+var
+  mOwn: TScipUnitTargets;
+  mTarget: TScipTarget;
+begin
+  mOwn := FTargets.TableOf(FUnit);
+  Assert.IsTrue(FTargets.Find(mOwn, TargetAt(cIncludeFile, 'Andere', 0, 0), mTarget), 'Include-Datei');
+  Assert.AreEqual('atlas delphi . . Andere/cTeil.', mTarget.Symbol);
+  Assert.IsTrue(FTargets.Find(mOwn, TargetAt(cAndereFile, 'Andere', 3, 2), mTarget));
+  Assert.AreEqual('atlas delphi . . Andere/TAndere#', mTarget.Symbol);
+  Assert.IsTrue(mTarget.Kind = TIndexSymbolKind.ClassType);
+  Assert.IsTrue(FTargets.Find(mOwn, TargetAt(cHauptFile, 'Haupt', 4, 2), mTarget), 'eigene Unit');
+  Assert.IsFalse(FTargets.Find(mOwn, TargetAt(cHauptFile, '', 9, 0), mTarget), 'keine Deklaration');
+  Assert.IsFalse(FTargets.Find(mOwn, TargetAt('C:\P\Fehlt.pas', 'Fehlt', 0, 0), mTarget), 'unbekannte Datei');
+  Assert.AreEqual('Andere/TAndere# 7 TAndere|Andere/cTeil. 8 cTeil|', Externals);
+end;
+
+procedure TScipTargetsTests.WrittenUnitsHaveOneSpelling;
+begin
+  Assert.AreEqual('atlas delphi . . `System.SYSUTILS`/', FTargets.OfWrittenUnit('system.sysutils'));
+  Assert.AreEqual('atlas delphi . . `System.SYSUTILS`/', FTargets.OfWrittenUnit('System.SysUtils'));
+  Assert.AreEqual('atlas delphi . . Andere/', FTargets.OfUnit('Andere'));
+  Assert.AreEqual('Andere/ 30 Andere|`System.SYSUTILS`/ 30 System.SYSUTILS|', Externals);
+end;
+
+procedure TScipTargetsTests.DocumentUnitsAreSpelledLikeTheirHeader;
+begin
+  Assert.AreEqual('atlas delphi . . Haupt/', FTargets.OfUnit('HAUPT'));
+  Assert.AreEqual('atlas delphi . . Haupt/', FTargets.OfWrittenUnit('haupt'));
+  Assert.AreEqual('', Externals);
+end;
+
+procedure TScipTargetsTests.PathsAreRelativeToRoot;
+var
+  mPath: string;
+begin
+  Assert.IsTrue(TScipPaths.Relative('C:\P', 'c:\p\Sub\X.pas', mPath));
+  Assert.AreEqual('Sub/X.pas', mPath);
+  Assert.IsFalse(TScipPaths.Relative('C:\P', 'C:\Privat\X.pas', mPath), 'nur gleicher Anfang');
+  Assert.AreEqual('C:/Privat/X.pas', mPath);
+  Assert.IsFalse(TScipPaths.Relative('', 'X.pas', mPath));
+  Assert.IsFalse(FTargets.IsIncludeDocument(cHauptFile, mPath), 'schon als Unit ein Dokument');
+  Assert.IsTrue(FTargets.IsIncludeDocument('C:\P\Teil.inc', mPath));
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TScipTargetsTests);
+
+end.

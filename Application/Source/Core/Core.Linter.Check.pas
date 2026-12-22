@@ -123,8 +123,6 @@ type
     function MarkFilter(AGit: TVcsChanges; AChangedLines: Boolean): TLinterMarkFilter;
     /// <summary>Prüft die Dateien AFiles in mehreren Threads, in fester Reihenfolge übernommen.</summary>
     procedure CheckFiles(const AFiles: TArray<string>; const ASources: TPascalSourceFunc);
-    /// <summary>Zahl der Threads für AFiles Dateien aus Einstellung bzw. --threads.</summary>
-    function ThreadCount(AFiles: Integer): Integer;
     procedure CheckFile(AIndex: Integer; const AFileName: string; const ASources: TPascalSourceFunc);
     procedure TakeFile(AIndex, ATotal: Integer);
     /// <summary>Treffer der Regeln ARules in einer Datei, mit den Gültigkeitsbereichen der Unterdrückungen in
@@ -294,18 +292,6 @@ begin
   Result.ChangedLines := AChangedLines;
 end;
 
-function TLinterCheck.ThreadCount(AFiles: Integer): Integer;
-var
-  mConfigured: Integer;
-begin
-  mConfigured := FSettings.CheckThreads;
-  if FOptions.ThreadsGiven then
-  begin
-    mConfigured := FOptions.Threads;
-  end;
-  Result := TOrderedRun.ThreadsFor(mConfigured, AFiles);
-end;
-
 procedure TLinterCheck.CheckFiles(const AFiles: TArray<string>; const ASources: TPascalSourceFunc);
 var
   mTotal: Integer;
@@ -315,7 +301,7 @@ begin
   SetLength(FSlots, mTotal);
   // Fortschritt für die Statusdatei (#1901); TakeFile zählt nach jeder übernommenen Datei weiter.
   TServerActivity.Shared.SetProgress(0, mTotal);
-  TOrderedRun.Execute(mTotal, ThreadCount(mTotal),
+  TOrderedRun.Execute(mTotal, TLinterSettings.ThreadsFor(FOptions, FSettings, mTotal),
     procedure(AIndex: Integer)
     begin
       CheckFile(AIndex, AFiles[AIndex], ASources);
