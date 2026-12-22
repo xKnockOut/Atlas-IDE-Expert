@@ -156,6 +156,9 @@ begin
   Assert.IsFalse(TAtlasTrackerViews.Workflow.AskState('ATL-1', nil, nil, mEntry, mComment));
   Assert.AreEqual(-1, mEntry);
   Assert.AreEqual('', mComment);
+  mComment := 'x';
+  Assert.IsFalse(TAtlasTrackerViews.Workflow.AskComment('Kommentar zu „Priorität“', mComment));
+  Assert.AreEqual('x', mComment, 'die Vorgabe bleibt');
 end;
 
 procedure TAtlasTrackerViewsTests.SilentLinksCancel;

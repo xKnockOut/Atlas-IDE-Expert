@@ -167,6 +167,10 @@
         <DCCReference Include="Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Files.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Development.pas"/>
         <DCCReference Include="Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Development.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.FieldState.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.FieldPrompts.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssueFields.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssueHistory.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Internals.GitHubIssuePart.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.FieldCache.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.FieldChoices.pas"/>

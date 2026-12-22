@@ -422,6 +422,7 @@ begin
   begin
     Result := PostJson(ASend, mUrl, TAtlasYouTrackBodies.EventJson(AChange.FieldId, AChange.Transition),
       TAtlasYouTrackApi.Rest(mWatch, ATimeoutMs));
+    Result.CommentWritten := not Result.Succeeded and (Trim(AChange.Comment) <> '');
   end;
 end;
 

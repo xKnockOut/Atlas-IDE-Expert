@@ -27,6 +27,9 @@ type
     function FieldOf(const AId: string): TAtlasIssueField;
     /// <summary>AValues als neuer Wert des Felds AId am Issue #7.</summary>
     function Write(const AId: string; const AValues: TArray<TAtlasIssueFieldValue>): TAtlasTrackerWriteResult;
+    /// <summary>Wie Write, am Feld mit den Werten ABefore.</summary>
+    function WriteFrom(const AId: string; const ABefore, AValues: TArray<TAtlasIssueFieldValue>):
+      TAtlasTrackerWriteResult;
   public
     /// <summary>Neuer Transport ohne Antworten.</summary>
     [Setup]
@@ -85,6 +88,16 @@ type
     /// <summary>Auch das Entfernen und ein anderer Wert als der gewünschte gelten als verworfen.</summary>
     [Test]
     procedure KeptValuesAreRejected;
+    /// <summary>GitHub nimmt nur einen Teil der Werte oder zeigt andere: angenommen (Status 200), aber nicht so, wie
+    /// gewünscht. Das ist kein fehlendes Recht.</summary>
+    [Test]
+    procedure PartlyTakenValuesAreNamed;
+    /// <summary>Angenommen, aber die Antwort ist kein Issue: unklar, kein fehlendes Recht.</summary>
+    [Test]
+    procedure UnreadableAnswerIsNoMissingRight;
+    /// <summary>Scheitert die Änderung nach dem Kommentar, sagt das Ergebnis, dass er schon am Issue steht.</summary>
+    [Test]
+    procedure WrittenCommentIsReported;
     /// <summary>Ablehnung mit dem Text von GitHub.</summary>
     [Test]
     procedure RejectionCarriesText;
@@ -167,11 +180,18 @@ end;
 
 function TAtlasGitHubFieldsTests.Write(const AId: string;
   const AValues: TArray<TAtlasIssueFieldValue>): TAtlasTrackerWriteResult;
+begin
+  Result := WriteFrom(AId, nil, AValues);
+end;
+
+function TAtlasGitHubFieldsTests.WriteFrom(const AId: string;
+  const ABefore, AValues: TArray<TAtlasIssueFieldValue>): TAtlasTrackerWriteResult;
 var
   mChange: TAtlasIssueFieldChange;
 begin
   mChange := Default(TAtlasIssueFieldChange);
   mChange.Field.Id := AId;
+  mChange.Field.Values := ABefore;
   mChange.Values := AValues;
   Result := TAtlasGitHubFields.Write(Call, '#7', mChange);
 end;
@@ -353,14 +373,59 @@ begin
 end;
 
 procedure TAtlasGitHubFieldsTests.KeptValuesAreRejected;
+var
+  mAnna, mBen: TAtlasIssueFieldValue;
 begin
+  mAnna := TAtlasIssueFieldValue.Person('', 'Anna', '');
+  mBen := TAtlasIssueFieldValue.Person('ben', 'ben', '');
   FTransport.Answer('PATCH', cIssue, 200, Fixture('GitHub', 'issue-fields.json'));
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Unauthorized, WriteFrom(TAtlasIssueFieldIds.cMilestone,
+    [TAtlasIssueFieldValue.Create('3', 'v1.2.0')], nil).Error, 'Meilenstein entfernen');
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Unauthorized,
-    Write(TAtlasIssueFieldIds.cMilestone, nil).Error, 'Meilenstein entfernen');
-  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Unauthorized,
-    Write(TAtlasIssueFieldIds.cAssignees, [TAtlasIssueFieldValue.Person('', 'anna', '')]).Error, 'einen abziehen');
-  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Unauthorized,
-    Write(TAtlasIssueFieldIds.cLabels, [TAtlasIssueFieldValue.Create('neu', 'neu')]).Error, 'anderes Label');
+    WriteFrom(TAtlasIssueFieldIds.cAssignees, [mBen, mAnna], [mAnna]).Error, 'einen abziehen');
+end;
+
+procedure TAtlasGitHubFieldsTests.PartlyTakenValuesAreNamed;
+var
+  mResult: TAtlasTrackerWriteResult;
+  mBug, mNew: TAtlasIssueFieldValue;
+begin
+  mBug := TAtlasIssueFieldValue.Create('bug', 'bug');
+  mNew := TAtlasIssueFieldValue.Create('neu', 'neu');
+  FTransport.Answer('PATCH', cIssue, 200, '{"number":7,"labels":["bug","neu"],"assignees":[]}');
+  mResult := WriteFrom(TAtlasIssueFieldIds.cLabels, [mBug], [mBug, mNew, TAtlasIssueFieldValue.Create('x', 'x')]);
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Invalid, mResult.Error);
+  Assert.AreEqual(200, mResult.Status, 'angenommen');
+  Assert.AreEqual('', mResult.Message);
+  mResult := WriteFrom(TAtlasIssueFieldIds.cLabels, [mNew, mBug], [mNew]);
+  Assert.AreEqual(403, mResult.Status, 'nichts geändert');
+end;
+
+procedure TAtlasGitHubFieldsTests.UnreadableAnswerIsNoMissingRight;
+var
+  mResult: TAtlasTrackerWriteResult;
+begin
+  FTransport.Answer('PATCH', cIssue, 200, '<html>');
+  mResult := Write(TAtlasIssueFieldIds.cLabels, [TAtlasIssueFieldValue.Create('bug', 'bug')]);
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Invalid, mResult.Error);
+  Assert.AreEqual(200, mResult.Status);
+end;
+
+procedure TAtlasGitHubFieldsTests.WrittenCommentIsReported;
+var
+  mChange: TAtlasIssueFieldChange;
+  mResult: TAtlasTrackerWriteResult;
+begin
+  FTransport.Answer('POST', cIssue + '/comments', 201, '{}');
+  FTransport.Answer('PATCH', cIssue, 200, '{"number":7,"milestone":null}');
+  mChange := Default(TAtlasIssueFieldChange);
+  mChange.Field.Id := TAtlasIssueFieldIds.cMilestone;
+  mChange.Values := [TAtlasIssueFieldValue.Create('4', 'v1.3.0')];
+  Assert.IsFalse(TAtlasGitHubFields.Write(Call, '#7', mChange).CommentWritten, 'ohne Kommentar');
+  mChange.Comment := 'Verschoben';
+  mResult := TAtlasGitHubFields.Write(Call, '#7', mChange);
+  Assert.AreEqual(403, mResult.Status);
+  Assert.IsTrue(mResult.CommentWritten);
 end;
 
 procedure TAtlasGitHubFieldsTests.RejectionCarriesText;

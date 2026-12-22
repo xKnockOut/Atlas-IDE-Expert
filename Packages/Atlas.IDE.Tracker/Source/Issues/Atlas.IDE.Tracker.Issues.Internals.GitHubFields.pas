@@ -6,7 +6,8 @@
 /// - Erlaubte Werte: …/assignees, …/labels und …/milestones?state=open, höchstens cMaxPages Seiten.
 /// - Schreiben: PATCH …/issues/&lt;n&gt; mit der ganzen Liste ("assignees", "labels") bzw. "milestone" als Nummer oder
 ///   null. Fehlen die Schreibrechte, übergeht GitHub Zuständige, Labels und Meilenstein mit Status 200; deshalb
-///   zählt, was die Antwort danach zeigt.</remarks>
+///   zählt, was die Antwort danach zeigt. Steht dort der alte Wert, fehlt das Recht; steht dort ein anderer als der
+///   gewünschte, hat GitHub nur einen Teil übernommen.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.GitHubFields;
 
 interface
@@ -30,7 +31,8 @@ type
     class function Choices(const ACall: TAtlasTrackerCall; const AField: TAtlasIssueField;
       out AValues: TArray<TAtlasIssueFieldValue>): TAtlasTrackerWriteResult; static;
     /// <summary>Siehe IAtlasTrackerIssueFields.WriteField. Zuerst der Kommentar: Scheitert er, bleibt das Feld.
-    /// Übernimmt GitHub den Wert nicht, ist das Ergebnis Unauthorized mit Status 403.</summary>
+    /// Übernimmt GitHub den Wert nicht, ist das Ergebnis Unauthorized mit Status 403; übernimmt es ihn nur zum Teil,
+    /// Invalid mit dem Status der Antwort (2xx).</summary>
     class function Write(const ACall: TAtlasTrackerCall; const AKey: string;
       const AChange: TAtlasIssueFieldChange): TAtlasTrackerWriteResult; static;
   end;
@@ -295,24 +297,41 @@ begin
   Result := TJsonBuild.TextAndFree(mRoot);
 end;
 
-/// <summary>Die Antwort AJson zeigt am Feld von AChange genau die gewünschten Werte.</summary>
-function Taken(const AJson: string; const AChange: TAtlasIssueFieldChange): Boolean;
+/// <summary>AValues und AOthers sind für GitHub dieselben Werte, gleich in welcher Reihenfolge.</summary>
+function SameTexts(const AValues, AOthers: TArray<TAtlasIssueFieldValue>): Boolean;
+var
+  mTexts, mOthers: TArray<string>;
+  mText: string;
+begin
+  mTexts := SentTexts(AValues);
+  mOthers := SentTexts(AOthers);
+  Result := Length(mTexts) = Length(mOthers);
+  for mText in mTexts do
+  begin
+    Result := Result and HasText(mOthers, mText);
+  end;
+end;
+
+/// <summary>Was AResponse (2xx) am Feld von AChange zeigt: den gewünschten Wert, den alten (kein Recht) oder einen
+/// dritten.</summary>
+function TakenResult(const AResponse: TAtlasCiResponse; const AChange: TAtlasIssueFieldChange):
+  TAtlasTrackerWriteResult;
 var
   mSheet: TAtlasIssueFieldSheet;
   mField: TAtlasIssueField;
-  mWanted, mShown: TArray<string>;
-  mText: string;
 begin
-  mWanted := SentTexts(AChange.Values);
-  mShown := nil;
-  if ParseSheet(AJson, '', mSheet) and mSheet.Find(AChange.Field.Id, mField) then
+  // Gilt auch für eine Antwort ohne lesbares Issue.
+  Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, AResponse.Status, '');
+  if ParseSheet(AResponse.Text, '', mSheet) and mSheet.Find(AChange.Field.Id, mField) then
   begin
-    mShown := SentTexts(mField.Values);
-  end;
-  Result := Length(mWanted) = Length(mShown);
-  for mText in mWanted do
-  begin
-    Result := Result and HasText(mShown, mText);
+    if SameTexts(mField.Values, AChange.Values) then
+    begin
+      Result := TAtlasTrackerWriteResult.Ok;
+    end
+    else if SameTexts(mField.Values, AChange.Field.Values) then
+    begin
+      Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Unauthorized, TAtlasHttpStatus.cForbidden, '');
+    end;
   end;
 end;
 
@@ -393,10 +412,11 @@ begin
   end;
   Result := TAtlasGitHubApi.WriteResult(mSend.Send('PATCH', mUrl, mBody,
     TAtlasGitHubApi.Remaining(mWatch, ACall.TimeoutMs), mResponse), mResponse);
-  if Result.Succeeded and not Taken(mResponse.Text, AChange) then
+  if Result.Succeeded then
   begin
-    Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Unauthorized, TAtlasHttpStatus.cForbidden, '');
+    Result := TakenResult(mResponse, AChange);
   end;
+  Result.CommentWritten := not Result.Succeeded and (Trim(AChange.Comment) <> '');
 end;
 
 end.

@@ -290,6 +290,9 @@ type
     /// (darf nil sein) bindet den Kommentar-Editor; gesendet gilt der Entwurf als erledigt.</summary>
     function AskState(const AKey: string; const ACaptions: TArray<string>; const AAssist: IAtlasCommentAssist;
       out AEntry: Integer; out AComment: string): Boolean;
+    /// <summary>Kommentar zu einer anderen Änderung (#2434) mit der Überschrift ACaption; False bei Abbrechen.
+    /// AComment: Vorgabe für das Feld, danach die Eingabe, mit #10 als Zeilenumbruch, '' = keiner.</summary>
+    function AskComment(const ACaption: string; var AComment: string): Boolean;
   end;
 
 implementation

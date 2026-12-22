@@ -274,8 +274,10 @@ type
     class function BarText(ACount: Integer; const AList: string): string; static;
   end;
 
+{$SCOPEDENUMS ON}
   /// <summary>Texte der Feldleiste und ihrer Auswahl (#2434); Feldnamen und Werte kommen vom Tracker.</summary>
   TAtlasFieldsBarTextId = (Loading, NoMatch, NoValues, MultiKeys, MemoKeys, Saving);
+{$SCOPEDENUMS OFF}
 
   /// <summary>Liest die Texte der Feldleiste in der Sprache der Oberfläche.</summary>
   TAtlasFieldsBarStrings = class
@@ -1782,13 +1784,13 @@ const
     ('Werte werden geladen …',
      'Keine Treffer',
      'Keine Werte',
-     'Leertaste: Häkchen · Enter: übernehmen · Esc: verwerfen',
+     'Leertaste (beim Suchen Strg+Leertaste): Häkchen · Enter: übernehmen · Esc: verwerfen',
      'Strg+Enter: übernehmen · Esc: verwerfen',
      'Wird gespeichert …'),
     ('Loading values …',
      'No matches',
      'No values',
-     'Space: check mark · Enter: apply · Esc: discard',
+     'Space (Ctrl+Space while searching): check mark · Enter: apply · Esc: discard',
      'Ctrl+Enter: apply · Esc: discard',
      'Saving …'));
 

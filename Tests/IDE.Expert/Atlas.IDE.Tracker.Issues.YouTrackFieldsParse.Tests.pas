@@ -69,7 +69,7 @@ type
     /// <summary>Boards mit Sprint; ein Board ohne Sprints heißt selbst so.</summary>
     [Test]
     procedure SprintsBecomeBoardField;
-    /// <summary>Ohne lesbare Sprints fehlt nur die Zeile der Boards.</summary>
+    /// <summary>Ohne lesbare Sprints fehlt nur die Zeile der Boards; mit einem Grund steht sie ohne Wert da.</summary>
     [Test]
     procedure NoBoardFieldWithoutSprints;
     /// <summary>Kein Issue in der Antwort.</summary>
@@ -286,6 +286,14 @@ begin
   Assert.IsTrue(TAtlasYouTrackFieldsParse.Sheet(Data('issue-fields.json'), '', mSheet));
   Assert.IsFalse(mSheet.Find(TAtlasIssueFieldIds.cBoards, mField));
   Assert.IsTrue(mSheet.Find(TAtlasIssueFieldIds.cProject, mField));
+  TAtlasYouTrackFieldsParse.AddUnreadBoards(mSheet, 'Kein Leserecht');
+  Assert.IsTrue(mSheet.Find(TAtlasIssueFieldIds.cBoards, mField), 'mit Grund steht sie da');
+  Assert.AreEqual('Kein Leserecht', mField.Problem);
+  Assert.AreEqual<TAtlasIssueFieldType>(TAtlasIssueFieldType.Board, mField.Kind);
+  Assert.AreEqual(TAtlasIssueFieldIds.cProject, mSheet.Fields[High(mSheet.Fields)].Id);
+  mSheet := Default(TAtlasIssueFieldSheet);
+  TAtlasYouTrackFieldsParse.AddUnreadBoards(mSheet, 'Kein Leserecht');
+  Assert.AreEqual(1, Integer(Length(mSheet.Fields)), 'auch ohne Projekt');
   Assert.IsTrue(TAtlasYouTrackFieldsParse.Sheet(Data('issue-fields.json'), '[]', mSheet));
   Assert.IsTrue(mSheet.Find(TAtlasIssueFieldIds.cBoards, mField), 'in keinem Sprint: leere Zeile');
   Assert.IsTrue(mField.IsEmpty);
@@ -326,12 +334,17 @@ begin
 end;
 
 procedure TAtlasYouTrackFieldsParseTests.BoardsOfProject;
+const
+  cBoards = 3;
 var
   mValues: TArray<TAtlasIssueFieldValue>;
+  mCount: Integer;
 begin
-  Assert.IsTrue(TAtlasYouTrackFieldsParse.Boards(Data('agiles-of-project.json'), '0-1', mValues));
+  Assert.IsTrue(TAtlasYouTrackFieldsParse.Boards(Data('agiles-of-project.json'), '0-1', mValues, mCount));
   Assert.AreEqual('109-46|Sprint 46|||Atlas-Board;109-47|Sprint 47|||Atlas-Board;109-90|Kanban|||;', TextOf(mValues));
-  Assert.IsFalse(TAtlasYouTrackFieldsParse.Boards('{}', '0-1', mValues));
+  Assert.AreEqual(cBoards, mCount, 'auch die anderer Projekte');
+  Assert.IsFalse(TAtlasYouTrackFieldsParse.Boards('{}', '0-1', mValues, mCount));
+  Assert.AreEqual(0, mCount);
 end;
 
 procedure TAtlasYouTrackFieldsParseTests.ProjectsWithoutArchived;

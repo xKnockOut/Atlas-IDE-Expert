@@ -65,6 +65,14 @@ Back to the [README](../../../README.md)
   - fields, comments, attachments, linked issues
   - back/forward
   - a 7-day offline cache
+- A field bar to change the fields (`issues.preview.fields`), to the right of the content, in a narrow window below the header:
+  - YouTrack: all custom fields in the order of the project, followed by boards and project; GitHub: assignees, labels and milestone, the fields of a GitHub project are still missing
+  - a click on the value (keyboard: Tab, then Enter) opens the choice: a list of values with a search and "Me" on top for people, check marks for several values, otherwise an input that Atlas checks before writing; Esc discards
+  - a state with fixed transitions shows only the allowed ones; "With comment…" or Ctrl+click asks for a comment first
+  - the change goes to the tracker at once; if it is rejected, the old value stays and the tracker's message appears below the field; missing write access only shows then
+  - changing the project asks first, because the key of the issue changes
+  - read-only without a token or connection; the tooltip of the lock gives the reason
+  - `issues.preview.hiddenFields` hides fields, e.g. "Estimation, Subsystem"
 - Issue ids in the description and comments are links (`issues.preview.issueLinks`):
   - `#42`, `owner/repo#42` and `ATL-12` are recognized as in code, not inside code blocks; project keys only from configured tracker projects
   - a click opens the target in the preview, also from another connection with its token; without access in the browser
@@ -86,6 +94,10 @@ Back to the [README](../../../README.md)
   - commits (diff, jump to the change)
   - pull requests with CI light (GitHub) or YouTrack VCS changes
   - the changed units grouped by project
+- A *History* tab (`issues.preview.history`):
+  - who changed what and when, newest first, with the old value (struck through) and the new one; the tooltip gives the exact time
+  - "Fields only" hides comments, links, mentions, attachments, title and description, "Everything" shows them
+  - "Older…" loads the next 50 entries on YouTrack; on GitHub the whole history comes at once, 1000 entries at most (beyond that the newest are missing, which is stated below the list)
 
 ### Issues in the code
 

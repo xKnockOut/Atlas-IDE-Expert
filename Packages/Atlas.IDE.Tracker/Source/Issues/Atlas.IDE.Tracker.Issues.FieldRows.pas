@@ -7,7 +7,9 @@
 /// - Prompt und ChangeOf müssen dieselbe Eingabe bekommen. Wer bei einer Suche (Remote) mehrere Personen ankreuzen
 ///   lässt, sammelt die gesehenen in Values: Eine Kennung, die dort fehlt, macht die Antwort ungültig.
 /// - Gewählte Werte, die die Liste nicht mehr kennt (archiviert), hängt Prompt an; so gehen sie beim Ändern eines
-///   Mehrfachwerts nicht verloren.</remarks>
+///   Mehrfachwerts nicht verloren.
+/// - Der Tracker ersetzt mehrere Werte als ganze Liste. Rebase überträgt eine Änderung auf den Stand unmittelbar vor
+///   dem Schreiben, damit inzwischen gesetzte Werte anderer bleiben.</remarks>
 unit Atlas.IDE.Tracker.Issues.FieldRows;
 
 interface
@@ -67,6 +69,14 @@ type
     /// unlesbar oder eine Antwort auf ein anderes Feld. Den Kommentar trägt der Aufrufer nach.</summary>
     class function ChangeOf(const AInput: TAtlasIssueFieldPromptInput; const AAnswer: TAtlasIssueFieldAnswer;
       out AChange: TAtlasIssueFieldChange): Boolean; static;
+    /// <summary>AChange auf den Stand ANow des Felds übertragen. Mehrere Werte ersetzt der Tracker als ganze Liste:
+    /// Übernommen werden nur die Unterschiede zu ABefore, damit bleibt, was andere inzwischen gesetzt oder entfernt
+    /// haben. Ein Einzelwert, ein einfacher Wert und ein Übergang gelten unverändert.</summary>
+    class function Rebase(const AChange: TAtlasIssueFieldChange;
+      const ABefore, ANow: TAtlasIssueField): TAtlasIssueFieldChange; static;
+    /// <summary>Hat der Tracker AChange übernommen? ANow ist das Feld, wie es danach gelesen wurde. Ein Übergang nennt
+    /// den neuen Zustand nicht: Dort zählt jeder andere als der, von dem er ausging.</summary>
+    class function Took(const AChange: TAtlasIssueFieldChange; const ANow: TAtlasIssueField): Boolean; static;
   end;
 
 implementation
@@ -100,6 +110,8 @@ type
     FItems: TList<TCandidate>;
     /// <summary>Kennung → Index in FItems.</summary>
     FKeys: TDictionary<string, Integer>;
+    /// <summary>Eintrag zu AValue mit Kennung und Häkchen, ohne ihn anzuhängen.</summary>
+    function CandidateOf(const AValue: TAtlasIssueFieldValue; AMe: Boolean): TCandidate;
     /// <summary>AValue anhängen; ohne Kennung oder schon vorhanden: nichts.</summary>
     procedure Add(const AValue: TAtlasIssueFieldValue; AMe: Boolean);
     /// <summary>Die eigene Person anhängen: aus der Liste oder dem aktuellen Wert, bei einer Suche auch ohne
@@ -112,6 +124,8 @@ type
     destructor Destroy; override;
     /// <summary>Wert zur Kennung AKey; False ohne.</summary>
     function Find(const AKey: string; out AValue: TAtlasIssueFieldValue): Boolean;
+    /// <summary>Kennung, unter der AValue in der Auswahl steht.</summary>
+    function KeyTo(const AValue: TAtlasIssueFieldValue): string;
     /// <summary>Die Einträge.</summary>
     property Items: TList<TCandidate> read FItems;
   end;
@@ -144,6 +158,26 @@ begin
   begin
     Result := Result or mValue.SameAs(AValue);
   end;
+end;
+
+/// <summary>Die Werte aus AValues, die in AOthers fehlen, in ihrer Reihenfolge.</summary>
+function Without(const AValues, AOthers: TArray<TAtlasIssueFieldValue>): TArray<TAtlasIssueFieldValue>;
+var
+  mValue: TAtlasIssueFieldValue;
+  mCount: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(AValues));
+  mCount := 0;
+  for mValue in AValues do
+  begin
+    if not Contains(AOthers, mValue) then
+    begin
+      Result[mCount] := mValue;
+      Inc(mCount);
+    end;
+  end;
+  SetLength(Result, mCount);
 end;
 
 /// <summary>Dieselben Werte, gleich in welcher Reihenfolge.</summary>
@@ -189,27 +223,33 @@ begin
   inherited;
 end;
 
-procedure TCandidates.Add(const AValue: TAtlasIssueFieldValue; AMe: Boolean);
+function TCandidates.CandidateOf(const AValue: TAtlasIssueFieldValue; AMe: Boolean): TCandidate;
 var
-  mItem: TCandidate;
   mCurrent: TAtlasIssueFieldValue;
 begin
-  mItem := Default(TCandidate);
-  mItem.Value := AValue;
-  mItem.Me := AMe;
+  Result := Default(TCandidate);
+  Result.Value := AValue;
+  Result.Me := AMe;
   for mCurrent in FCurrent do
   begin
     // Die Personensuche liefert keine IDs: Der gewählte Wert behält seine, sonst wechselte die Kennung beim Suchen.
-    if not mItem.Checked and mCurrent.SameAs(AValue) then
+    if not Result.Checked and mCurrent.SameAs(AValue) then
     begin
-      mItem.Checked := True;
+      Result.Checked := True;
       if mCurrent.Id <> '' then
       begin
-        mItem.Value.Id := mCurrent.Id;
+        Result.Value.Id := mCurrent.Id;
       end;
     end;
   end;
-  mItem.Key := KeyOf(mItem.Value);
+  Result.Key := KeyOf(Result.Value);
+end;
+
+procedure TCandidates.Add(const AValue: TAtlasIssueFieldValue; AMe: Boolean);
+var
+  mItem: TCandidate;
+begin
+  mItem := CandidateOf(AValue, AMe);
   if (mItem.Key <> '') and not FKeys.ContainsKey(mItem.Key) then
   begin
     FKeys.Add(mItem.Key, FItems.Count);
@@ -248,6 +288,11 @@ begin
   begin
     AValue := FItems[mIndex].Value;
   end;
+end;
+
+function TCandidates.KeyTo(const AValue: TAtlasIssueFieldValue): string;
+begin
+  Result := CandidateOf(AValue, False).Key;
 end;
 
 /// <summary>Eintrag der Auswahl zu ACandidate.</summary>
@@ -319,14 +364,18 @@ var
   mCandidates: TCandidates;
   mPeople: Boolean;
 begin
+  mPeople := AInput.Field.Kind = TAtlasIssueFieldType.User;
+  APrompt.Remote := AInput.Remote and mPeople;
   mCandidates := TCandidates.Create(AInput);
   try
     APrompt.Items := ListItems(AInput.Field, mCandidates);
+    if APrompt.Remote and not AInput.Loading and (Length(AInput.Values) > 0) then
+    begin
+      APrompt.Hit := mCandidates.KeyTo(AInput.Values[0]);
+    end;
   finally
     mCandidates.Free;
   end;
-  mPeople := AInput.Field.Kind = TAtlasIssueFieldType.User;
-  APrompt.Remote := AInput.Remote and mPeople;
   APrompt.Editor := TAtlasIssueFieldEditor.Single;
   if AInput.Field.Multi then
   begin
@@ -387,7 +436,11 @@ end;
 function LockText(const AField: TAtlasIssueField; const AState: TAtlasIssueFieldRowState): string;
 begin
   Result := '';
-  if AField.Kind = TAtlasIssueFieldType.Unknown then
+  if AField.Problem <> '' then
+  begin
+    Result := TAtlasIssueFieldMessages.Text(TAtlasIssueFieldMessageId.NotRead) + ': ' + AField.Problem;
+  end
+  else if AField.Kind = TAtlasIssueFieldType.Unknown then
   begin
     Result := TAtlasIssueFieldMessages.Text(TAtlasIssueFieldMessageId.KindLocked);
   end
@@ -421,6 +474,11 @@ begin
   if Result.IsEmpty then
   begin
     Result.Text := TAtlasIssueFieldText.EmptyText(AField);
+  end;
+  if AField.Problem <> '' then
+  begin
+    // „Keine“ wäre geraten.
+    Result.Text := TAtlasIssueFieldMessages.Text(TAtlasIssueFieldMessageId.NotRead);
   end;
   if Length(AField.Values) = 1 then
   begin
@@ -585,6 +643,40 @@ begin
     begin
       Result := ListChange(AInput, AAnswer, AChange);
     end;
+  end;
+end;
+
+class function TAtlasIssueFieldRows.Rebase(const AChange: TAtlasIssueFieldChange;
+  const ABefore, ANow: TAtlasIssueField): TAtlasIssueFieldChange;
+var
+  mRemoved, mAdded, mValues: TArray<TAtlasIssueFieldValue>;
+begin
+  // Erst rechnen, dann zuweisen: Das Ergebnis kann im Speicher von AChange stehen.
+  mValues := AChange.Values;
+  if ANow.Multi then
+  begin
+    mRemoved := Without(ABefore.Values, AChange.Values);
+    mAdded := Without(AChange.Values, ABefore.Values);
+    mValues := Without(ANow.Values, mRemoved) + Without(mAdded, ANow.Values);
+  end;
+  Result := AChange;
+  Result.Field := ANow;
+  Result.Values := mValues;
+end;
+
+class function TAtlasIssueFieldRows.Took(const AChange: TAtlasIssueFieldChange; const ANow: TAtlasIssueField): Boolean;
+begin
+  if ANow.IsSimple then
+  begin
+    Result := ANow.Raw = AChange.Raw;
+  end
+  else if ANow.Kind = TAtlasIssueFieldType.StateMachine then
+  begin
+    Result := not SameValues(ANow.Values, AChange.Field.Values);
+  end
+  else
+  begin
+    Result := SameValues(ANow.Values, AChange.Values);
   end;
 end;
 

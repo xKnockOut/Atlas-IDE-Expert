@@ -146,7 +146,7 @@ begin
   Result.AddPair(cPropEvents, EventsJson(AField.Events));
 end;
 
-/// <summary>Das ganze Blatt als JSON-Text.</summary>
+/// <summary>Das ganze Blatt als JSON-Text, ohne Felder, deren Wert sich nicht lesen ließ.</summary>
 function SheetJson(const ASheet: TAtlasIssueFieldSheet): string;
 var
   mRoot: TJSONObject;
@@ -156,7 +156,11 @@ begin
   mFields := TJSONArray.Create;
   for mField in ASheet.Fields do
   begin
-    mFields.AddElement(FieldJson(mField));
+    // Ein nicht gelesener Wert sähe beim nächsten Mal leer aus.
+    if mField.Problem = '' then
+    begin
+      mFields.AddElement(FieldJson(mField));
+    end;
   end;
   mRoot := TJSONObject.Create;
   mRoot.AddPair(cPropVersion, TJSONNumber.Create(TAtlasIssueFieldCache.cVersion));

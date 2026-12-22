@@ -6,7 +6,8 @@
 ///   [Zusammenfassen] [Aktualisieren] mit Kontextmenü (#1276, #2462) und Alt+Links/Alt+Rechts;
 ///   Ladeleiste und Statuszeile (Stand, Fehler mit Knopf zum Beheben, „Wird gespeichert …“);
 ///   Kommentarfeld unten (#1266, #1278);
-///   Reiter „Details“ (Bildlauf des Inhalts), „Entwicklung“ (#1269) und „Verlauf“ (#2451).
+///   Reiter „Details“ (Bildlauf des Inhalts, daneben oder darin die Feldleiste, #2434), „Entwicklung“ (#1269) und
+///   „Verlauf“ (#2451).
 /// Was die Knöpfe bewirken, entscheidet der Frame: Jeder Klick geht an AOnClick, der Tag ist
 /// cAtlasIssueToolTag + Ord(TAtlasIssueTool). Freischalten, Statuszeile und Reiter folgen dem Zustand, den der Frame
 /// übergibt.</remarks>
@@ -25,6 +26,7 @@ uses
   Vcl.Menus,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
@@ -55,8 +57,6 @@ type
     procedure AddMenu;
     /// <summary>Eintrag mit Text AText für das Werkzeug ATool anlegen.</summary>
     function AddMenuItem(AText: TAtlasIssueTextId; ATool: TAtlasIssueTool): TMenuItem;
-    /// <summary>„Zusammenfassen“ (#2462) in Leiste und Kontextmenü.</summary>
-    procedure UpdateSummarize(AHasDetails: Boolean; AFlags: TAtlasIssueFlags);
     /// <summary>Werkzeugleiste anlegen.</summary>
     procedure AddToolbar;
     /// <summary>Fortschritt und Statuszeile anlegen.</summary>
@@ -79,6 +79,9 @@ type
   public
     /// <summary>Legt alle festen Steuerelemente in AFrame an; Klicks gehen an AOnClick.</summary>
     constructor Create(AFrame: TFrame; AOnClick: TNotifyEvent); reintroduce;
+    /// <summary>Feldleiste (#2434) neben dem Bildlauf bzw. in seiner Ablagefläche AStack anlegen, noch abgeschaltet;
+    /// einmal, sobald es AStack gibt.</summary>
+    procedure AddFields(AStack: TAtlasIssueStack);
     /// <summary>Knöpfe, Menü und Kommentarfeld nach Issue (AHasDetails) und Schaltern freischalten.</summary>
     procedure UpdateButtons(AHasDetails: Boolean; AFlags: TAtlasIssueFlags);
     /// <summary>Statuszeile mit AText ohne Knopf zeigen.</summary>
@@ -136,6 +139,7 @@ uses
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.IDE.Tracker.Issues.Hosting.CommentEditor,
   Atlas.IDE.Tracker.Issues.Hosting.DevelopmentView,
+  Atlas.IDE.Tracker.Issues.Hosting.FieldsPlace,
   Atlas.IDE.Tracker.Issues.Hosting.HistoryView,
   Atlas.Vcl.Theme.Scaling;
 
@@ -301,14 +305,6 @@ begin
     TAtlasIssueTool.Refresh);
 end;
 
-procedure TAtlasIssueChrome.UpdateSummarize(AHasDetails: Boolean; AFlags: TAtlasIssueFlags);
-var
-  mCan: Boolean;
-begin
-  mCan := AHasDetails and (TAtlasIssueFlag.CanSummarize in AFlags);
-  FParts.SummarizeItem.Visible := mCan;
-end;
-
 /// <summary>Leiste beim Laden und Zeile für Stand, Fehler und Hinweise mit Knopf zum Beheben.</summary>
 procedure TAtlasIssueChrome.AddStatus;
 begin
@@ -430,6 +426,13 @@ begin
   FParts.Empty.Caption := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewEmpty);
 end;
 
+procedure TAtlasIssueChrome.AddFields(AStack: TAtlasIssueStack);
+begin
+  FParts.Fields := TAtlasIssueFieldsPlace.Create(FParts.DetailsSheet, FParts.Scroll, AStack);
+  // Wie die Schalter des Frames: Die Steuerung schaltet sie ein (issues.preview.fields).
+  FParts.Fields.Enabled := False;
+end;
+
 /// <summary>Alt+Links und Alt+Rechts blättern im Verlauf.</summary>
 procedure TAtlasIssueChrome.AddActions;
 begin
@@ -473,7 +476,7 @@ begin
   FParts.Attach.Enabled := AHasDetails;
   FParts.AttachItem.Visible := mAttach;
   FParts.AttachItem.Enabled := AHasDetails;
-  UpdateSummarize(AHasDetails, AFlags);
+  FParts.SummarizeItem.Visible := AHasDetails and (TAtlasIssueFlag.CanSummarize in AFlags);
   FParts.Refresh.Enabled := AHasDetails or mLoading;
   FParts.Refresh.Caption := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewRefresh);
   if mLoading then
@@ -681,6 +684,7 @@ begin
   FParts.Scroll.ParentBackground := False;
   FParts.Development.ApplyColors(AColors);
   FParts.History.ApplyColors(AColors);
+  FParts.Fields.ApplyColors(AColors);
   FParts.Empty.Font.Color := TColor(AColors.Muted);
   FParts.CommentHint.Font.Color := TColor(AColors.Muted);
   FParts.CommentNote.Font.Color := TColor(AColors.Muted);

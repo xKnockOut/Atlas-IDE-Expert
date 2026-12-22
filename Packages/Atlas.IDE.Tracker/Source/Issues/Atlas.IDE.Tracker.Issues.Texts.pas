@@ -237,9 +237,11 @@ type
     class function Fmt(AId: TAtlasMentionMessageId; const AArgs: array of const): string; static;
   end;
 
-  /// <summary>Texte des Reiters „Verlauf“ (#2451): Bezeichnung je Änderung, Gründe des Schließens.</summary>
+  /// <summary>Texte des Reiters „Verlauf“ (#2451): Bezeichnung je Änderung, Gründe des Schließens, Hinweise zum
+  /// Laden (Cancelled bis NoFields).</summary>
   TAtlasIssueHistoryMessageId = (Field, Labels, Assignee, Milestone, Closed, Reopened, Link, MentionedIn, Attachment,
-    Sprint, Title, DescriptionChanged, Comment, CommentDeleted, ReasonCompleted, ReasonNotPlanned, ReasonDuplicate);
+    Sprint, Title, DescriptionChanged, Comment, CommentDeleted, ReasonCompleted, ReasonNotPlanned, ReasonDuplicate,
+    Cancelled, Truncated, NoFields);
 
   /// <summary>Zugriff auf die Texte zu TAtlasIssueHistoryMessageId.</summary>
   TAtlasIssueHistoryMessages = class
@@ -263,10 +265,14 @@ type
   end;
 
   /// <summary>Texte der Feldleiste (#2434): Namen der Felder ohne Namen beim Tracker (Boards bis Milestone), Auswahl
-  /// (EmptyValue bis KindLocked), Schreibweise im Eingabefeld (Hint*) und Gründe einer Ablehnung (Error*).</summary>
+  /// (EmptyValue bis KindLocked), Schreibweise im Eingabefeld (Hint*), Gründe einer Ablehnung (Error*), Stand beim
+  /// Laden (Loading bis FieldGone), Rückfragen vor dem Schreiben (AskProject, CommentTitle), Stand beim Schreiben
+  /// (Saving bis PartlyTaken) und Lücken beim Lesen (NotRead, BoardsCut).</summary>
   TAtlasIssueFieldMessageId = (Boards, Project, Assignees, Labels, Milestone, EmptyValue, Me, Transitions,
     WithComment, SearchValue, SearchPerson, NoValues, NoTransitions, KindLocked, HintWhole, HintDecimal, HintDate,
-    HintDateTime, HintPeriod, ErrorEmpty, ErrorWhole, ErrorDecimal, ErrorDate, ErrorDateTime, ErrorPeriod);
+    HintDateTime, HintPeriod, ErrorEmpty, ErrorWhole, ErrorDecimal, ErrorDate, ErrorDateTime, ErrorPeriod, Loading,
+    NotLoaded, NoToken, ReadFailed, ChoicesFailed, NoPerson, FieldGone, AskProject, CommentTitle, Saving, NotSent,
+    CommentKept, CommentWritten, PartlyTaken, NotRead, BoardsCut);
 
   /// <summary>Zugriff auf die Texte zu TAtlasIssueFieldMessageId.</summary>
   TAtlasIssueFieldMessages = class
@@ -1486,7 +1492,10 @@ const
      'Kommentar gelöscht',
      'erledigt',
      'nicht geplant',
-     'Duplikat'),
+     'Duplikat',
+     'Laden abgebrochen. „Aktualisieren“ lädt den Verlauf.',
+     'Der Verlauf ist unvollständig: Es gibt mehr Einträge, als Atlas liest, die neuesten können fehlen.',
+     'In den geladenen Einträgen hat sich kein Feld geändert.'),
     ('Field',
      'Labels',
      'Assignee',
@@ -1503,7 +1512,10 @@ const
      'Comment deleted',
      'completed',
      'not planned',
-     'duplicate'));
+     'duplicate',
+     'Loading cancelled. "Refresh" loads the history.',
+     'The history is incomplete: there are more entries than Atlas reads, the newest may be missing.',
+     'No field has changed in the entries loaded so far.'));
 
 { TAtlasIssueHistoryMessages }
 
@@ -1601,7 +1613,23 @@ const
      'Zahl wie %s eingeben, ohne Trennzeichen für Tausender.',
      'Datum wie %s eingeben.',
      'Datum und Uhrzeit wie %s eingeben.',
-     'Zeitraum mit Einheiten eingeben, z. B. 2h 30m oder 1w 2d.'),
+     'Zeitraum mit Einheiten eingeben, z. B. 2h 30m oder 1w 2d.',
+     'Wird geladen …',
+     'Nicht geladen; „Aktualisieren“ lädt die Felder.',
+     'Für diesen Tracker ist kein Token hinterlegt.',
+     'Felder nicht geladen: %s',
+     'Werte nicht geladen: %s',
+     'Keine Person gefunden.',
+     'Das Issue hat dieses Feld nicht mehr.',
+     '%s nach „%s“ verschieben? Die Kennung ändert sich.',
+     'Kommentar zu „%s“',
+     'Am Issue wird gerade ein Feld gespeichert.',
+     'Änderung nicht gesendet: %s',
+     'Der Kommentar steht beim nächsten „Mit Kommentar …“ wieder da.',
+     'Der Kommentar wurde schon geschrieben.',
+     'Der Tracker hat die Änderung nicht vollständig übernommen.',
+     'Nicht geladen',
+     'Die Liste ist unvollständig: Nicht alle Boards sind geladen.'),
     ('Boards',
      'Project',
      'Assignees',
@@ -1626,7 +1654,23 @@ const
      'Enter a number like %s, without thousands separators.',
      'Enter a date like %s.',
      'Enter date and time like %s.',
-     'Enter a period with units, e.g. 2h 30m or 1w 2d.'));
+     'Enter a period with units, e.g. 2h 30m or 1w 2d.',
+     'Loading…',
+     'Not loaded; “Refresh” loads the fields.',
+     'No token is stored for this tracker.',
+     'Fields not loaded: %s',
+     'Values not loaded: %s',
+     'No person found.',
+     'The issue no longer has this field.',
+     'Move %s to “%s”? Its key will change.',
+     'Comment on “%s”',
+     'A field of the issue is being saved.',
+     'Change not sent: %s',
+     'The comment will be there again the next time you choose “With comment…”.',
+     'The comment has already been added.',
+     'The tracker did not apply the change completely.',
+     'Not loaded',
+     'The list is incomplete: not all boards are loaded.'));
 
 { TAtlasIssueFieldMessages }
 

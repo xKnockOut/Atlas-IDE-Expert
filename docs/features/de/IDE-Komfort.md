@@ -43,6 +43,14 @@ Zurück zum [README](../../../README_DE.md)
 - im andockbaren Fenster *Atlas-Issue* (`issues.preview`: Klick auf ein Issue in „Meine Issues“ oder *Issue anzeigen …*)
 - mit Beschreibung als Markdown, Feldern, Kommentaren, Anhängen, verknüpften Issues, Zurück/Vor
 - 7 Tage Zwischenspeicher ohne Netz
+- Feldleiste zum Ändern der Felder (`issues.preview.fields`), rechts neben dem Inhalt, im schmalen Fenster unter dem Kopf:
+  - YouTrack: alle eigenen Felder in der Reihenfolge des Projekts, dahinter Boards und Projekt; GitHub: Zuständige, Labels und Meilenstein, die Felder eines GitHub-Projekts fehlen noch
+  - Klick auf den Wert (Tastatur: Tab, dann Enter) öffnet die Auswahl: Werteliste mit Suche und „Ich“ oben bei Personen, Häkchen bei mehreren Werten, sonst eine Eingabe, die Atlas vor dem Schreiben prüft; Esc verwirft
+  - ein Zustand mit festen Übergängen zeigt nur die erlaubten; „Mit Kommentar …“ oder Strg+Klick fragt vorher nach einem Kommentar
+  - die Änderung geht sofort an den Tracker; lehnt er ab, bleibt der alte Wert, und seine Meldung steht unter dem Feld; fehlende Schreibrechte zeigen sich erst dabei
+  - ein Wechsel des Projekts fragt vorher nach, weil sich die Kennung des Issues ändert
+  - ohne Token oder Verbindung nur lesbar; das Schloss nennt im Tooltip den Grund
+  - `issues.preview.hiddenFields` blendet Felder aus, z. B. „Geschätzter Aufwand, Subsystem“
 - Issue-Kennungen in Beschreibung und Kommentaren als Links (`issues.preview.issueLinks`):
   - `#42`, `owner/repo#42` und `ATL-12` wie im Code erkannt, nicht in Codeblöcken; Kürzel nur aus eingetragenen Tracker-Projekten
   - Klick öffnet das Ziel in der Vorschau, auch aus einer anderen Verbindung mit deren Token; ohne Zugang im Browser
@@ -65,6 +73,10 @@ Zurück zum [README](../../../README_DE.md)
   - Commits (Diff, Sprung zur Änderung)
   - Pull Requests mit CI-Ampel (GitHub) bzw. VCS-Änderungen aus YouTrack
   - die geänderten Units nach Projekt
+- Reiter *Verlauf* (`issues.preview.history`):
+  - wer wann was geändert hat, das Neueste oben, mit altem (durchgestrichen) und neuem Wert; der Tooltip nennt den genauen Zeitpunkt
+  - „Nur Felder“ blendet Kommentare, Verknüpfungen, Erwähnungen, Anhänge, Titel und Beschreibung aus, „Alles“ zeigt sie
+  - „Ältere …“ lädt bei YouTrack die nächsten 50 Einträge; bei GitHub kommt der ganze Verlauf auf einmal, höchstens 1000 Einträge (bei mehr fehlen die neuesten, das steht darunter)
 
 ### Issues im Code
 

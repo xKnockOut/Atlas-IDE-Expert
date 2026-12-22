@@ -110,6 +110,9 @@ type
     Shown: string;
     /// <summary>StateMachine: Übergänge ab dem aktuellen Wert.</summary>
     Events: TArray<TAtlasTrackerTransition>;
+    /// <summary>Warum sich der Wert nicht lesen ließ, während das übrige Issue da ist; '' = gelesen. Der Wert ist dann
+    /// unbekannt, das Feld nicht änderbar.</summary>
+    Problem: string;
     /// <summary>Kein Wert gesetzt.</summary>
     function IsEmpty: Boolean;
     /// <summary>Der Wert steht in Raw statt in Values.</summary>
@@ -151,7 +154,7 @@ type
     function ReadFields(const ACall: TAtlasTrackerCall; const AKey: string;
       out ASheet: TAtlasIssueFieldSheet): TAtlasTrackerWriteResult;
     /// <summary>Erlaubte Werte des Felds AField im Projekt von ASheet, ohne archivierte, in der Reihenfolge des
-    /// Projekts.</summary>
+    /// Projekts. Fehlen welche, steht der Grund bei Erfolg in Message.</summary>
     function ReadChoices(const ACall: TAtlasTrackerCall; const ASheet: TAtlasIssueFieldSheet;
       const AField: TAtlasIssueField; out AValues: TArray<TAtlasIssueFieldValue>): TAtlasTrackerWriteResult;
     /// <summary>AChange am Issue AKey schreiben. ANewKey: Kennung danach; nur nach einem Wechsel des Projekts eine

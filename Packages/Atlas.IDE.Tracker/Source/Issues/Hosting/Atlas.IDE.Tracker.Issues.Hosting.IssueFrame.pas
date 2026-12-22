@@ -11,6 +11,8 @@
 ///   │ Titel des Issues (Klick öffnet den Tracker)
 ///   │ (In Arbeit) (Hoch) (Bug) (M. Muster) (Sprint 12) (ui) (erstellt vor 3 Tg.)
 ///   └─────────────────────────────────────────────────────────────────────
+///   Feldleiste (#2434, TAtlasIssueFieldsBar) mit allen Feldern zum Ändern: hier unter dem Kopf, in einem breiten
+///   Fenster rechts neben dem Inhalt (Parts.Fields); nur mit dem Schalter Fields (issues.preview.fields).
 ///   Abschnitte beginnen mit einer Überschrift und einer Linie bis zum Rand.
 ///   Texte brechen um und passen ihre Höhe jeder Breite an (TAtlasWrapLabel).
 ///   Beschreibung: Markdown gesetzt wie die XMLDoc im Hover (TAtlasDocView):
@@ -45,7 +47,7 @@
 /// (#2451, TAtlasIssueHistoryList: Änderungen, neueste zuerst; nur mit dem
 /// Schalter History, issues.preview.history). Gesucht bzw. geladen wird erst,
 /// wenn der Reiter sichtbar wird (Events.DevelopmentShown, HistoryShown).
-/// Die Teilansichten (Checkliste, Entwicklung, Verlauf) nennt ViewParts.
+/// Die Teilansichten (Checkliste, Entwicklung, Feldleiste, Verlauf) nennt ViewParts.
 /// „Zusammenfassen“ (#2462) als Knopf (SummaryButton) und im Kontextmenü (CanSummarize) meldet
 /// Events.Summarize; die IDE-Schicht fragt den KI-Anbieter und zeigt das Ergebnis mit ShowSummary als Karte unter
 /// dem Kopf. Units darin öffnen über Events.OpenUnit, „Als Kommentar übernehmen“ schreibt sie als Entwurf ins
@@ -53,8 +55,8 @@
 /// „Anhängen …“ (#1276) als Knopf und im Kontextmenü nur mit CanAttach
 /// (issues.attach); die IDE-Schicht öffnet den Dialog für dieses Issue.
 /// Ein Fenster, der Inhalt wechselt; Verlauf über Zurück/Vor (Alt+Links,
-/// Alt+Rechts). Schließen des Fensters (Events.Hidden) bricht das Laden ab. Laden, Netz, Verlauf und Zwischenspeicher
-/// liegen in der
+/// Alt+Rechts). Schließen des Fensters (Events.Hidden) bricht das Laden ab, Events.Shown holt Felder und Verlauf nach.
+/// Laden, Netz, Verlauf und Zwischenspeicher liegen in der
 /// IDE-Schicht; der Frame meldet nur Wünsche (Events). Text in der Beschreibung
 /// und den Kommentaren lässt sich markieren und mit Strg+C kopieren. Die DFM
 /// ist leer, weil TCustomFrame.Create für abgeleitete Frames eine Ressource
@@ -96,6 +98,8 @@ type
     State: TAtlasIssueViewState;
     Flags: TAtlasIssueFlags;
     Events: TAtlasIssueViewEvents;
+    /// <summary>Feldleiste (#2434) zeigen: Schalter Fields und ein Issue.</summary>
+    function ShowsFields: Boolean;
   end;
   PAtlasIssueFrameModel = ^TAtlasIssueFrameModel;
 
@@ -153,7 +157,8 @@ type
     function GetContent: TAtlasIssueFrameContent;
     /// <summary>Aufgeschobene Wünsche ausführen.</summary>
     procedure WMDeferred(var AMessage: TMessage); message cWM_ATLAS_ISSUE_DEFERRED;
-    /// <summary>Fenster aus- oder eingeblendet; Verstecken gilt wie Schließen.</summary>
+    /// <summary>Fenster aus- oder eingeblendet; Verstecken gilt wie Schließen, Zeigen holt Abgebrochenes nach.
+    /// </summary>
     procedure CMShowingChanged(var AMessage: TMessage); message CM_SHOWINGCHANGED;
   protected
     procedure CreateWnd; override;
@@ -280,6 +285,13 @@ begin
   Result := (ATab = TAtlasIssueTab.Details) or
     ((ATab = TAtlasIssueTab.Development) and (TAtlasIssueFlag.Development in AFlags)) or
     ((ATab = TAtlasIssueTab.History) and (TAtlasIssueFlag.History in AFlags));
+end;
+
+{ TAtlasIssueFrameModel }
+
+function TAtlasIssueFrameModel.ShowsFields: Boolean;
+begin
+  Result := State.HasDetails and (TAtlasIssueFlag.Fields in Flags);
 end;
 
 { TAtlasIssueFrameClicks }
@@ -495,6 +507,17 @@ begin
   end;
 end;
 
+/// <summary>Solange niemand weitergeblättert hat, bleibt der Kommentar aus einer Meldung (#1271) oben, auch wenn sich
+/// der Inhalt darüber ändert. APosition: Bildlauf vor der Änderung.</summary>
+procedure KeepRevealed(AScroll: TScrollBox; ASections: TAtlasIssueSections; APosition: Integer;
+  var AState: TAtlasIssueViewState);
+begin
+  if (AState.Revealed <> 0) and (APosition = AState.RevealedAt) and ASections.RevealAnchor then
+  begin
+    AState.RevealedAt := AScroll.VertScrollBar.Position;
+  end;
+end;
+
 /// <summary>Links des Inhalts an AClicks.</summary>
 function LinkHandler(AClicks: TAtlasIssueFrameClicks): TProc<string>;
 begin
@@ -517,6 +540,12 @@ begin
   FClicks := TAtlasIssueFrameClicks.Create(@FView);
   FChrome := TAtlasIssueChrome.Create(Self, FClicks.ControlClick);
   FSections := TAtlasIssueSections.Create(Self, FChrome.Parts.Scroll, FClicks.ControlClick, LinkHandler(FClicks));
+  FChrome.AddFields(FSections.Layout.Stack);
+  FChrome.Parts.Fields.OnChanged :=
+    procedure
+    begin
+      KeepRevealed(FChrome.Parts.Scroll, FSections, FChrome.Parts.Scroll.VertScrollBar.Position, FView.State);
+    end;
   FDeferred := TAtlasIssueDeferred.Create(Self, cWM_ATLAS_ISSUE_DEFERRED);
   FSections.TaskTests.OnRebuild :=
     procedure
@@ -584,17 +613,16 @@ begin
   try
     FChrome.Parts.Empty.Visible := not FView.State.HasDetails;
     FSections.Build(FView.State, FView.Flags);
+    // Die Leiste überlebt den Neuaufbau und kommt unter den neuen Kopf; ohne Issue nimmt sie keinen Platz ein.
+    FChrome.Parts.Fields.Enabled := FView.ShowsFields;
+    FChrome.Parts.Fields.Head := FSections.Content.Head;
   finally
     FChrome.Parts.Scroll.EnableAlign;
   end;
   if AInPlace then
   begin
     FChrome.Parts.Scroll.VertScrollBar.Position := mPosition;
-    // Solange niemand weitergeblättert hat, bleibt der Kommentar aus einer Meldung oben.
-    if (FView.State.Revealed <> 0) and (mPosition = FView.State.RevealedAt) and FSections.RevealAnchor then
-    begin
-      FView.State.RevealedAt := FChrome.Parts.Scroll.VertScrollBar.Position;
-    end;
+    KeepRevealed(FChrome.Parts.Scroll, FSections, mPosition, FView.State);
   end;
   mUrls := FSections.ImageUrls;
   if (Length(mUrls) > 0) and Assigned(FView.Events.Images) then
@@ -617,6 +645,7 @@ begin
   inherited;
   // Das X versteckt die Form samt Frame: wie Schließen.
   FireIf(not Showing, FView.Events.Hidden);
+  FireIf(Showing, FView.Events.Shown);
 end;
 
 procedure TAtlasIssueFrame.ShowEmpty;
@@ -721,8 +750,7 @@ function TAtlasIssueFrame.ViewParts: TAtlasIssueViewParts;
 begin
   Result.Checklist := FSections.TaskTests;
   Result.Development := FChrome.Parts.Development;
-  // Die Feldleiste (#2434) hat noch keine Ansicht im Frame.
-  Result.Fields := nil;
+  Result.Fields := FChrome.Parts.Fields.Bar;
   Result.History := FChrome.Parts.History;
 end;
 
@@ -783,11 +811,13 @@ begin
           FChrome.ApplyTabs(FView.Flags);
         end;
       end;
+    TAtlasIssueFlag.Fields:
+      FChrome.Parts.Fields.Enabled := FView.ShowsFields;
     TAtlasIssueFlag.CanStart, TAtlasIssueFlag.CanWrite, TAtlasIssueFlag.CanEnd, TAtlasIssueFlag.CanAttach,
       TAtlasIssueFlag.CanReview, TAtlasIssueFlag.LinksAsTree, TAtlasIssueFlag.CanWriteLinks,
-      TAtlasIssueFlag.CanSummarize, TAtlasIssueFlag.SummaryButton, TAtlasIssueFlag.Fields:
+      TAtlasIssueFlag.CanSummarize, TAtlasIssueFlag.SummaryButton:
       begin
-        // Nur die Knöpfe; Baum und Knöpfe darüber gelten ab dem nächsten ShowDetails. Fields: siehe ViewParts.
+        // Nur die Knöpfe; Baum und Knöpfe darüber gelten ab dem nächsten ShowDetails.
       end;
   end;
   FChrome.UpdateButtons(FView.State.HasDetails, FView.Flags);

@@ -37,6 +37,10 @@ type
     /// <summary>Alle Angaben eines Blatts kommen zurück: Art, Werte, Übergänge, Schalter und Texte.</summary>
     [Test]
     procedure RoundTripKeepsEverything;
+    /// <summary>Ein Feld, dessen Wert sich nicht lesen ließ, wird nicht gemerkt: Beim nächsten Mal sähe es leer aus.
+    /// </summary>
+    [Test]
+    procedure UnreadFieldIsLeftOut;
     /// <summary>Die Datei liegt je Tracker und Kennung mit der Endung .fields; die Vorschau räumt sie nicht weg.
     /// </summary>
     [Test]
@@ -208,6 +212,20 @@ begin
   Assert.AreEqual('2 Std. 30 Min.', mSheet.Fields[2].Shown);
   Assert.AreEqual(TAtlasIssueFieldIds.cBoards, mSheet.Fields[3].Id);
   Assert.AreEqual('Atlas-Board', mSheet.Fields[3].Values[0].Group);
+end;
+
+procedure TAtlasIssueFieldCacheTests.UnreadFieldIsLeftOut;
+var
+  mSheet: TAtlasIssueFieldSheet;
+  mField: TAtlasIssueField;
+begin
+  mSheet := Sheet('ATL-1');
+  mSheet.Fields[3].Values := nil;
+  mSheet.Fields[3].Problem := 'Kein Leserecht';
+  FCache.Save(Target, mSheet);
+  Assert.IsTrue(FCache.TryLoad(Target, 'ATL-1', mSheet));
+  Assert.AreEqual(3, Integer(Length(mSheet.Fields)));
+  Assert.IsFalse(mSheet.Find(TAtlasIssueFieldIds.cBoards, mField));
 end;
 
 procedure TAtlasIssueFieldCacheTests.FileSitsBesideThePreview;

@@ -645,6 +645,32 @@ begin
     end;
 end;
 
+/// <summary>Eigener Anmeldename für „Ich“ in der Feldleiste (#2434): der, den die Meldungen zu meinen Issues schon
+/// kennen. Fragt die Feldleiste ihn selbst ab, merken ihn die Meldungen.</summary>
+procedure PreviewFieldHooks(const ALink: TAtlasIssuesLink; var AHooks: TAtlasIssuePreviewHooks);
+var
+  mLink: TAtlasIssuesLink;
+begin
+  mLink := ALink;
+  AHooks.Me :=
+    function(const ATarget: TAtlasTrackerTarget): string
+    begin
+      Result := '';
+      if (mLink.Keep <> nil) and (mLink.Services.FNotify <> nil) then
+      begin
+        Result := mLink.Services.FNotify.LoginOf(ATarget);
+      end;
+    end;
+  AHooks.KeepMe :=
+    procedure(const ATarget: TAtlasTrackerTarget; const ALogin: string)
+    begin
+      if (mLink.Keep <> nil) and (mLink.Services.FNotify <> nil) then
+      begin
+        mLink.Services.FNotify.KeepLogin(ATarget, ALogin);
+      end;
+    end;
+end;
+
 /// <summary>Reiter „Entwicklung“, Beenden und Kommentare der Vorschau.</summary>
 procedure PreviewWorkHooks(const ALink: TAtlasIssuesLink; var AHooks: TAtlasIssuePreviewHooks);
 var
@@ -770,6 +796,7 @@ function PreviewHooks(const ALink: TAtlasIssuesLink): TAtlasIssuePreviewHooks;
 begin
   Result := Default(TAtlasIssuePreviewHooks);
   PreviewAccessHooks(ALink, Result);
+  PreviewFieldHooks(ALink, Result);
   PreviewWorkHooks(ALink, Result);
   PreviewReviewHooks(ALink, Result);
   PreviewTestHooks(ALink, Result);

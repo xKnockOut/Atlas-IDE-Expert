@@ -12,7 +12,9 @@
 ///   gezeigt wird, löscht Hook CommentSent den Entwurf des gesendeten.
 /// - Weitergegebene Notizen (#3336, AddDraft): Der Entwurf wartet, bis das Feld
 ///   sein Issue zeigt, und meldet sich, wenn ein Kommentar damit gesendet ist
-///   (TAtlasHandoffJobs).</remarks>
+///   (TAtlasHandoffJobs).
+/// - Wechselt das Issue mit der Kennung (#2434, anderes Projekt), ziehen Entwurf
+///   und weitergegebene Notizen mit (Moved).</remarks>
 unit Atlas.IDE.Tracker.Issues.IssueComments;
 
 interface
@@ -22,7 +24,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.HandoffPlan,
   Atlas.IDE.Tracker.Issues.IssueContext,
-  Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
+  Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 type
   /// <summary>Kommentar zu AKey schreiben (#1266); ADone im Hauptthread, genau einmal.</summary>
@@ -71,6 +74,9 @@ type
     /// <summary>ADraft ins Kommentarfeld von AKey, sobald es das Issue zeigt (#3336); ASent, wenn ein Kommentar damit
     /// gesendet ist.</summary>
     procedure AddDraft(const ATarget: TAtlasTrackerTarget; const AKey, ADraft: string; const ASent: TProc);
+    /// <summary>Das gezeigte Issue ABefore heißt jetzt AAfter (Projektwechsel): Sein ungesendeter Text und die
+    /// weitergegebenen Notizen ziehen um; ins Feld kommt der Text mit dem nächsten UpdateWrite.</summary>
+    procedure Moved(const ABefore, AAfter: TAtlasIssueHistoryEntry);
     /// <summary>Rückmeldungen von AddDraft vergessen (Modulregel 3); die Entwürfe bleiben.</summary>
     procedure ForgetDrafts;
     /// <summary>Abgemeldet: keine Hooks mehr.</summary>
@@ -83,7 +89,6 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.IDE.Tracker.Issues.Texts,
-  Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 /// <summary>Kommentarfeld an das gezeigte Issue binden (#1278).</summary>
@@ -248,6 +253,35 @@ procedure TAtlasIdeIssueComments.AddDraft(const ATarget: TAtlasTrackerTarget; co
   const ASent: TProc);
 begin
   FHandoffs.Add(TAtlasCommentDrafts.TrackerKey(ATarget), AKey, ADraft, ASent);
+end;
+
+procedure TAtlasIdeIssueComments.Moved(const ABefore, AAfter: TAtlasIssueHistoryEntry);
+var
+  mView: IAtlasIssueView;
+  mOld, mNew: IAtlasCommentAssist;
+  mText: string;
+  mSaved: TDateTime;
+begin
+  mView := FContext.View;
+  if (mView <> nil) and (FBoundKey <> '') then
+  begin
+    // Das Lösen speichert den getippten Text als Entwurf der alten Kennung.
+    mView.BindComment(nil);
+    Unbind;
+  end;
+  FHandoffs.Move(TAtlasCommentDrafts.TrackerKey(ABefore.Target), ABefore.Key,
+    TAtlasCommentDrafts.TrackerKey(AAfter.Target), AAfter.Key);
+  if not Assigned(FHooks.CommentAssist) then
+  begin
+    Exit;
+  end;
+  mOld := FHooks.CommentAssist(ABefore.Target, ABefore.Key);
+  mNew := FHooks.CommentAssist(AAfter.Target, AAfter.Key);
+  if (mOld <> nil) and (mNew <> nil) and mOld.LoadDraft(mText, mSaved) then
+  begin
+    mNew.SaveDraft(mText);
+    mOld.DeleteDraft;
+  end;
 end;
 
 procedure TAtlasIdeIssueComments.ForgetDrafts;

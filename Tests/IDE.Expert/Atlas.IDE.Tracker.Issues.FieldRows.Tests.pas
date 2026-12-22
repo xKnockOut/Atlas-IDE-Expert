@@ -39,6 +39,10 @@ type
     /// </summary>
     [Test]
     procedure LockedRowsNameTheReason;
+    /// <summary>Ein Feld, dessen Wert sich nicht lesen ließ, heißt nicht „leer“: Es ist gesperrt und nennt den Grund.
+    /// </summary>
+    [Test]
+    procedure UnreadFieldIsNotEmpty;
     /// <summary>Schreiben und Meldung stehen nur am betroffenen Feld.</summary>
     [Test]
     procedure BusyAndProblemBelongToOneField;
@@ -75,6 +79,9 @@ type
     /// <summary>Die Suche liefert Personen ohne ID: Die gewählte behält ihre Kennung und ihr Häkchen.</summary>
     [Test]
     procedure RemotePersonKeepsItsId;
+    /// <summary>Bei der Suche nennt die Auswahl den ersten Treffer, damit die Ansicht ihn markiert.</summary>
+    [Test]
+    procedure FirstHitIsNamed;
     /// <summary>Zustandsmaschine: nur die Übergänge, mit Überschrift und „Mit Kommentar …“, ohne Suche.</summary>
     [Test]
     procedure StateMachineShowsEventsOnly;
@@ -136,6 +143,40 @@ type
     /// <summary>Prüfen einer Eingabe nennt den Grund oder nichts.</summary>
     [Test]
     procedure CheckNamesTheProblem;
+  end;
+
+  /// <summary>Änderung an einem Mehrfachwert auf den Stand übertragen, der inzwischen beim Tracker gilt.</summary>
+  [TestFixture]
+  [Category('Atlas.IDE.Tracker')]
+  TAtlasIssueFieldRebaseTests = class
+  private
+    /// <summary>Die Werte ABefore wurden zu AWanted geändert, inzwischen gilt ANow: Namen, die geschrieben werden, mit
+    /// Komma. Jeder Buchstabe ist ein Wert.</summary>
+    function Rebased(const ABefore, AWanted, ANow: string): string;
+  public
+    /// <summary>Was andere gesetzt oder entfernt haben, bleibt; nur die eigenen Unterschiede kommen dazu.</summary>
+    [Test]
+    [TestCase('Ohne fremde Änderung', 'AB,AC,AB,AC')]
+    [TestCase('Fremder Wert bleibt', 'A,AB,AX,AXB')]
+    [TestCase('Fremdes Entfernen bleibt', 'AB,ABC,A,AC')]
+    [TestCase('Eigenes Entfernen', 'AB,A,ABX,AX')]
+    [TestCase('Beide setzen dasselbe', 'A,AB,AB,AB')]
+    [TestCase('Beide entfernen dasselbe', 'AB,A,A,A')]
+    [TestCase('Alles entfernt', 'AB,,ABX,X')]
+    procedure OwnDifferencesOnly(const ABefore, AWanted, ANow, AExpected: string);
+    /// <summary>Das Feld gilt wie frisch gelesen: Boards errechnen daraus, was sie entfernen.</summary>
+    [Test]
+    procedure FieldIsTheFreshOne;
+    /// <summary>Eine Person aus der Suche ohne ID ist dieselbe wie die gesetzte mit ID.</summary>
+    [Test]
+    procedure PersonWithoutIdIsRecognized;
+    /// <summary>Ein Einzelwert wird ersetzt; Text, Übergang und Kommentar bleiben.</summary>
+    [Test]
+    procedure SingleValueIsKept;
+    /// <summary>Übernommen heißt: dieselben Werte in beliebiger Reihenfolge, derselbe Text, ein anderer Zustand als
+    /// vor dem Übergang.</summary>
+    [Test]
+    procedure TookComparesWithTheFreshField;
   end;
 
 implementation
@@ -272,6 +313,19 @@ begin
   Assert.AreEqual('', mRows[1].Hint);
   Assert.AreEqual('Boards', mRows[2].Caption);
   Assert.AreEqual('Keine', mRows[2].Text);
+end;
+
+procedure TAtlasIssueFieldRowsTests.UnreadFieldIsNotEmpty;
+var
+  mField: TAtlasIssueField;
+  mRows: TArray<TAtlasIssueFieldRow>;
+begin
+  mField := Field(TAtlasIssueFieldIds.cBoards, '', TAtlasIssueFieldType.Board);
+  mField.Problem := 'Kein Leserecht';
+  mRows := TAtlasIssueFieldRows.Rows(Sheet([mField]), Default(TAtlasIssueFieldRowState));
+  Assert.IsTrue(mRows[0].Locked);
+  Assert.AreEqual('Nicht geladen', mRows[0].Text);
+  Assert.AreEqual('Nicht geladen: Kein Leserecht', mRows[0].Hint);
 end;
 
 procedure TAtlasIssueFieldRowsTests.ColorOnlyForASingleValue;
@@ -438,6 +492,25 @@ begin
     TAtlasIssueFieldValue.Person('', 'berta', 'Berta Beispiel'),
     TAtlasIssueFieldValue.Person('', 'berta', 'Berta Beispiel')];
   Assert.AreEqual(':Keine, 1-2:Bert Beispiel*, berta:Berta Beispiel', ItemsText(TAtlasIssueFieldRows.Prompt(mInput)));
+end;
+
+procedure TAtlasIssueFieldPromptTests.FirstHitIsNamed;
+var
+  mInput: TAtlasIssueFieldPromptInput;
+begin
+  mInput := PersonInput('clara');
+  Assert.AreEqual('', TAtlasIssueFieldRows.Prompt(mInput).Hit, 'eine Liste filtert die Ansicht');
+  mInput.Remote := True;
+  mInput.Values := nil;
+  Assert.AreEqual('', TAtlasIssueFieldRows.Prompt(mInput).Hit, 'ohne Treffer');
+  mInput.Values := [TAtlasIssueFieldValue.Person('', 'berta', 'Berta Beispiel'),
+    TAtlasIssueFieldValue.Person('', 'bert', 'Bert Beispiel')];
+  Assert.AreEqual('berta', TAtlasIssueFieldRows.Prompt(mInput).Hit);
+  mInput.Loading := True;
+  Assert.AreEqual('', TAtlasIssueFieldRows.Prompt(mInput).Hit, 'Treffer der vorigen Suche');
+  mInput.Loading := False;
+  mInput.Values := [TAtlasIssueFieldValue.Person('', 'bert', 'Bert Beispiel')];
+  Assert.AreEqual('1-2', TAtlasIssueFieldRows.Prompt(mInput).Hit, 'die Kennung aus der Liste');
 end;
 
 procedure TAtlasIssueFieldPromptTests.StateMachineShowsEventsOnly;
@@ -665,9 +738,132 @@ begin
   Assert.AreNotEqual('', TAtlasIssueFieldRows.Check(NumberInput.Field, '7,5'));
 end;
 
+{ TAtlasIssueFieldRebaseTests }
+
+/// <summary>Je Buchstabe von AText ein Wert mit dieser ID.</summary>
+function Letters(const AText: string): TArray<TAtlasIssueFieldValue>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(AText));
+  for mIndex := 0 to High(Result) do
+  begin
+    Result[mIndex] := TAtlasIssueFieldValue.Create(AText.Substring(mIndex, 1), AText.Substring(mIndex, 1));
+  end;
+end;
+
+/// <summary>Labels mit den Werten aus AText.</summary>
+function LabelsField(const AText: string): TAtlasIssueField;
+begin
+  Result := Field('82-8', 'Labels', TAtlasIssueFieldType.Choice);
+  Result.Multi := True;
+  Result.Values := Letters(AText);
+end;
+
+function TAtlasIssueFieldRebaseTests.Rebased(const ABefore, AWanted, ANow: string): string;
+var
+  mChange: TAtlasIssueFieldChange;
+  mValue: TAtlasIssueFieldValue;
+begin
+  mChange := Default(TAtlasIssueFieldChange);
+  mChange.Field := LabelsField(ABefore);
+  mChange.Values := Letters(AWanted);
+  mChange := TAtlasIssueFieldRows.Rebase(mChange, LabelsField(ABefore), LabelsField(ANow));
+  Result := '';
+  for mValue in mChange.Values do
+  begin
+    Result := Result + mValue.Name;
+  end;
+end;
+
+procedure TAtlasIssueFieldRebaseTests.OwnDifferencesOnly(const ABefore, AWanted, ANow, AExpected: string);
+begin
+  Assert.AreEqual(AExpected, Rebased(ABefore, AWanted, ANow));
+end;
+
+procedure TAtlasIssueFieldRebaseTests.FieldIsTheFreshOne;
+var
+  mChange: TAtlasIssueFieldChange;
+begin
+  mChange := Default(TAtlasIssueFieldChange);
+  mChange.Field := LabelsField('A');
+  mChange.Values := Letters('AB');
+  mChange.Comment := 'Warum';
+  mChange := TAtlasIssueFieldRows.Rebase(mChange, LabelsField('A'), LabelsField('AX'));
+  Assert.AreEqual(2, Integer(Length(mChange.Field.Values)));
+  Assert.AreEqual('X', mChange.Field.Values[1].Id);
+  Assert.AreEqual('Warum', mChange.Comment);
+end;
+
+procedure TAtlasIssueFieldRebaseTests.PersonWithoutIdIsRecognized;
+var
+  mBefore, mNow: TAtlasIssueField;
+  mChange: TAtlasIssueFieldChange;
+begin
+  mBefore := Field('82-3', 'Bearbeiter', TAtlasIssueFieldType.User);
+  mBefore.Multi := True;
+  mNow := mBefore;
+  mNow.Values := [TAtlasIssueFieldValue.Person('1-1', 'anna', 'Anna Beispiel')];
+  mChange := Default(TAtlasIssueFieldChange);
+  mChange.Field := mBefore;
+  mChange.Values := [TAtlasIssueFieldValue.Person('', 'anna', 'Anna Beispiel')];
+  mChange := TAtlasIssueFieldRows.Rebase(mChange, mBefore, mNow);
+  Assert.AreEqual(1, Integer(Length(mChange.Values)));
+  Assert.AreEqual('1-1', mChange.Values[0].Id);
+end;
+
+procedure TAtlasIssueFieldRebaseTests.SingleValueIsKept;
+var
+  mChange: TAtlasIssueFieldChange;
+  mNow: TAtlasIssueField;
+begin
+  mChange := Default(TAtlasIssueFieldChange);
+  mChange.Field := PriorityField;
+  mChange.Values := [TAtlasIssueFieldValue.Create('67-2', 'Niedrig')];
+  mChange.Raw := '12';
+  mChange.Event := TAtlasTrackerTransition.Create('fertig', '');
+  mNow := PriorityField;
+  mNow.Values := [TAtlasIssueFieldValue.Create('67-3', 'Mittel')];
+  mChange := TAtlasIssueFieldRows.Rebase(mChange, PriorityField, mNow);
+  Assert.AreEqual(1, Integer(Length(mChange.Values)));
+  Assert.AreEqual('67-2', mChange.Values[0].Id);
+  Assert.AreEqual('12', mChange.Raw);
+  Assert.AreEqual('fertig', mChange.Event.Id);
+end;
+
+procedure TAtlasIssueFieldRebaseTests.TookComparesWithTheFreshField;
+var
+  mChange: TAtlasIssueFieldChange;
+  mNow: TAtlasIssueField;
+begin
+  mChange := Default(TAtlasIssueFieldChange);
+  mChange.Field := LabelsField('A');
+  mChange.Values := Letters('AB');
+  Assert.IsTrue(TAtlasIssueFieldRows.Took(mChange, LabelsField('BA')));
+  Assert.IsFalse(TAtlasIssueFieldRows.Took(mChange, LabelsField('A')));
+  mNow := Field('82-9', 'Punkte', TAtlasIssueFieldType.Whole);
+  mNow.Raw := '12';
+  mChange := Default(TAtlasIssueFieldChange);
+  mChange.Field := mNow;
+  mChange.Raw := '13';
+  Assert.IsFalse(TAtlasIssueFieldRows.Took(mChange, mNow));
+  mNow.Raw := '13';
+  Assert.IsTrue(TAtlasIssueFieldRows.Took(mChange, mNow));
+  mNow := Field('82-7', 'Status', TAtlasIssueFieldType.StateMachine);
+  mNow.Values := Letters('O');
+  mChange := Default(TAtlasIssueFieldChange);
+  mChange.Field := mNow;
+  mChange.Event := TAtlasTrackerTransition.Create('fertig', '');
+  Assert.IsFalse(TAtlasIssueFieldRows.Took(mChange, mNow));
+  mNow.Values := Letters('F');
+  Assert.IsTrue(TAtlasIssueFieldRows.Took(mChange, mNow));
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TAtlasIssueFieldRowsTests);
   TDUnitX.RegisterTestFixture(TAtlasIssueFieldPromptTests);
   TDUnitX.RegisterTestFixture(TAtlasIssueFieldChangeTests);
+  TDUnitX.RegisterTestFixture(TAtlasIssueFieldRebaseTests);
 
 end.

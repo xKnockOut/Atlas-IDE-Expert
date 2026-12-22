@@ -9,14 +9,15 @@
 ///   +-----------------+--------+      +-----------------+
 /// Rechts hat die Leiste ihren eigenen Bildlauf und bleibt beim Blättern im Inhalt stehen; schmal ist sie ein Teil der
 /// Ablagefläche (TAtlasIssueStack.PlaceBehind). Sie gehört diesem Objekt, nicht dem Inhalt: Dessen Neuaufbau
-/// (TAtlasIssueLayout.Clear) lässt sie stehen. Danach nennt der Frame den neuen Kopf (Head), sonst stünde sie über ihm;
-/// bei neuer Größe des Reiterblatts ruft er Fit. Ohne Inhalt der Leiste oder ohne Enabled nimmt sie keinen Platz ein.
-/// </remarks>
+/// (TAtlasIssueLayout.Clear) lässt sie stehen. Danach nennt der Frame den neuen Kopf (Head), sonst stünde sie über ihm.
+/// Eine neue Größe des Reiterblatts (OnResize) legt sie neu ab. Ohne Inhalt der Leiste oder ohne Enabled nimmt sie
+/// keinen Platz ein.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.FieldsPlace;
 
 interface
 
 uses
+  System.SysUtils,
   System.Types,
   System.Classes,
   Vcl.Controls,
@@ -49,6 +50,7 @@ type
     /// <summary>In der Ablagefläche steht die Leiste schon hinter FHead.</summary>
     FPlaced: Boolean;
     FFitting: Boolean;
+    FOnChanged: TProc;
     /// <summary>Schreibzugriff für Head.</summary>
     procedure SetHead(AValue: TControl);
     /// <summary>Schreibzugriff für Enabled.</summary>
@@ -61,19 +63,21 @@ type
     procedure ApplyFill;
     /// <summary>Inhalt der Leiste ist neu.</summary>
     procedure BarChanged(Sender: TObject);
+    /// <summary>Reiterblatt hat eine neue Größe.</summary>
+    procedure SheetResize(Sender: TObject);
     /// <summary>Mausrad über der Leiste rechts.</summary>
     procedure SideWheel(Sender: TObject; Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint;
       var Handled: Boolean);
   protected
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;
   public
-    /// <summary>Leiste für das Reiterblatt ASheet, in dem AScroll den Inhalt AStack zeigt; noch verborgen.</summary>
+    /// <summary>Leiste für das Reiterblatt ASheet, in dem AScroll den Inhalt AStack zeigt; noch verborgen. Belegt
+    /// OnResize von ASheet.</summary>
     constructor Create(ASheet: TWinControl; AScroll: TScrollBox; AStack: TAtlasIssueStack); reintroduce;
     /// <summary>Ist die Breite AWidth breit genug für die Leiste rechts? AFrom: Grenze, beides in Gerätepixeln.
     /// </summary>
     class function IsWide(AWidth, AFrom: Integer): Boolean; static;
-    /// <summary>Leiste zur Breite des Reiterblatts ablegen, zeigen oder verbergen; bei jeder neuen Größe rufen.
-    /// </summary>
+    /// <summary>Leiste zur Breite des Reiterblatts ablegen, zeigen oder verbergen.</summary>
     procedure Fit;
     /// <summary>Farben des Fensters setzen.</summary>
     procedure ApplyColors(const AColors: TAtlasColors);
@@ -90,13 +94,21 @@ type
     property Head: TControl read FHead write SetHead;
     /// <summary>Leiste zeigen (Vorgabe); aus nimmt sie keinen Platz ein.</summary>
     property Enabled: Boolean read FEnabled write SetEnabled;
+    /// <summary>Zeilen oder Hinweis der Leiste sind neu, und sie liegt wieder an ihrem Platz: Der Inhalt darunter kann
+    /// verschoben sein.</summary>
+    property OnChanged: TProc read FOnChanged write FOnChanged;
   end;
 
 implementation
 
 uses
   Vcl.Graphics,
+  Atlas.Plugin.Calls.Optional,
   Atlas.Vcl.Theme.Scaling;
+
+type
+  /// <summary>Zugriff auf OnResize des Reiterblatts.</summary>
+  TControlAccess = class(TControl);
 
 const
   /// <summary>Abstände bei 96 dpi: am Rand der Leiste rechts bzw. über und unter ihr im Inhalt.</summary>
@@ -135,6 +147,7 @@ begin
   FBar.AlignWithMargins := True;
   PutBeside;
   FBar.OnChanged := BarChanged;
+  TControlAccess(FSheet).OnResize := SheetResize;
   ApplyColors(FColors);
 end;
 
@@ -272,6 +285,12 @@ begin
 end;
 
 procedure TAtlasIssueFieldsPlace.BarChanged(Sender: TObject);
+begin
+  Fit;
+  TAtlasCalls.Call(FOnChanged);
+end;
+
+procedure TAtlasIssueFieldsPlace.SheetResize(Sender: TObject);
 begin
   Fit;
 end;

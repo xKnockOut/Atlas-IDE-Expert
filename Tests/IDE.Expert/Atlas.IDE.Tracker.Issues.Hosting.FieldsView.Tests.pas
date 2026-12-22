@@ -201,6 +201,8 @@ begin
   FBar := TAtlasIssueFieldsBar.Create(FHost);
   FBar.Width := cBarWidth;
   FBar.Parent := FHost;
+  // Ohne Fenster meldet die VCL keine neue Größe.
+  FBar.HandleNeeded;
   FBar.OnChanged := BarChanged;
   FView := FBar;
   mEvents := Default(TAtlasIssueFieldsEvents);

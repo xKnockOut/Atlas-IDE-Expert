@@ -3,15 +3,15 @@
 /// Felder eines Issues (#2434) über die REST-API von YouTrack, ohne VCL und ohne Open Tools API; die Antworten liest
 /// Atlas.IDE.Tracker.Issues.YouTrackFieldsParse.
 /// - Lesen: GET &lt;url&gt;/api/issues/&lt;Kennung&gt;?fields=… mit allen Feldern, dann …/sprints für die Boards. Ohne
-///   lesbare Sprints fehlt nur diese Zeile.
-/// - Werte: „bundle“ des Projektfelds (/api/admin/projects/&lt;ID&gt;/customFields/&lt;ID&gt;), Boards aus /api/agiles,
-///   Projekte aus /api/admin/projects, Gruppen aus /api/groups.
+///   lesbare Sprints trägt diese Zeile statt des Werts den Grund.
+/// - Werte: „bundle“ des Projektfelds (/api/admin/projects/&lt;ID&gt;/customFields/&lt;ID&gt;), Boards seitenweise aus
+///   /api/agiles, Projekte aus /api/admin/projects, Gruppen aus /api/groups.
 /// - Schreiben: POST &lt;url&gt;/api/issues/&lt;Kennung&gt; mit {"customFields": [{"id", "name", "$type", "value"}]};
 ///   „$type“ geht zurück wie gelesen. Eine Zustandsmaschine nimmt nur Ereignisse (TAtlasYouTrackApi.ApplyChange).
 ///   Boards ändert ein Befehl („remove Board {B} {S} Board {B} {S}“), ein Projektwechsel gibt dem Issue eine neue
 ///   Kennung.
-/// - Kommentar: vor dem Wert, damit bei einer Ablehnung nichts halb geändert ist; Boards nehmen ihn im selben Befehl
-///   mit.
+/// - Kommentar: vor dem Wert. Scheitert er, bleibt das Feld; scheitert erst der Wert, sagt CommentWritten im Ergebnis,
+///   dass er schon dasteht. Boards nehmen ihn im selben Befehl mit.
 /// Rechte: Werte brauchen Leserecht auf das Projekt. Lehnt eine Regel des Ablaufs ab (400), steht ihr Text im
 /// Ergebnis.</remarks>
 unit Atlas.IDE.Tracker.Issues.YouTrackFields;
@@ -46,6 +46,8 @@ type
     cMaxSprints = 100;
     /// <summary>Höchstens so viele Projekte bzw. Gruppen.</summary>
     cMaxItems = 500;
+    /// <summary>Höchstens so viele Seiten Boards zu je TAtlasBoardSnapshot.cMaxBoards.</summary>
+    cMaxBoardPages = 10;
   public
     /// <summary>Adresse der Sprints von AKey; '' bei ungültiger Kennung oder ohne Server.</summary>
     class function SprintsUrl(const ATarget: TAtlasTrackerTarget; const AKey: string): string; static;
@@ -81,6 +83,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
+  Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
   Atlas.IDE.Tracker.Issues.YouTrackFieldsParse,
   Atlas.IDE.Tracker.Issues.YouTrackParse;
@@ -320,11 +323,32 @@ begin
   Result := TAtlasTrackerWriteResult.Failed(AError, 0, '');
 end;
 
+/// <summary>Grund, warum die Sprints des Issues fehlen: die Meldung von YouTrack, sonst ein Text zum Fehler; eine
+/// Antwort ohne Liste zählt als unerwartet.</summary>
+function SprintsProblem(const AOutcome: TAtlasTrackerWriteResult): string;
+var
+  mError: TAtlasCiFetchError;
+begin
+  Result := AOutcome.Message;
+  if Result = '' then
+  begin
+    mError := AOutcome.Error;
+    if mError in [TAtlasCiFetchError.None, TAtlasCiFetchError.NotFound] then
+    begin
+      // Der Text zu NotFound hieße „Issue nicht gefunden“; hier fehlt nur die Liste.
+      mError := TAtlasCiFetchError.Invalid;
+    end;
+    Result := TAtlasIssueMessages.FetchError(mError, '');
+  end;
+end;
+
 class function TAtlasYouTrackFields.Read(const ACall: TAtlasTrackerCall; const AKey: string;
   out ASheet: TAtlasIssueFieldSheet): TAtlasTrackerWriteResult;
 var
   mWatch: TStopwatch;
   mIssue, mSprints: string;
+  mAnswer: TAtlasTrackerWriteResult;
+  mBoards: TAtlasIssueField;
 begin
   ASheet := Default(TAtlasIssueFieldSheet);
   mWatch := TStopwatch.StartNew;
@@ -333,24 +357,26 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasYouTrackApi.Load(TAtlasYouTrackApi.Later(ACall, mWatch), SprintsUrl(ACall.Target, AKey),
-    mSprints).Succeeded then
+  mAnswer := TAtlasYouTrackApi.Load(TAtlasYouTrackApi.Later(ACall, mWatch), SprintsUrl(ACall.Target, AKey), mSprints);
+  if not mAnswer.Succeeded then
   begin
     mSprints := '';
   end;
   if not TAtlasYouTrackFieldsParse.Sheet(mIssue, mSprints, ASheet) then
   begin
     Result := FailedWith(TAtlasCiFetchError.Invalid);
+  end
+  else if not ASheet.Find(TAtlasIssueFieldIds.cBoards, mBoards) then
+  begin
+    TAtlasYouTrackFieldsParse.AddUnreadBoards(ASheet, SprintsProblem(mAnswer));
   end;
 end;
 
-/// <summary>Werte aus der Antwort AJson zum Feld AField im Projekt AProjectId; False bei ungültigem JSON.</summary>
-function ParseChoices(const AJson, AProjectId: string; const AField: TAtlasIssueField;
+/// <summary>Werte aus der Antwort AJson zu einem Feld der Art AKind; False bei ungültigem JSON.</summary>
+function ParseChoices(const AJson: string; AKind: TAtlasIssueFieldType;
   out AValues: TArray<TAtlasIssueFieldValue>): Boolean;
 begin
-  case AField.Kind of
-    TAtlasIssueFieldType.Board:
-      Result := TAtlasYouTrackFieldsParse.Boards(AJson, AProjectId, AValues);
+  case AKind of
     TAtlasIssueFieldType.Project:
       Result := TAtlasYouTrackFieldsParse.Projects(AJson, AValues);
     TAtlasIssueFieldType.Group:
@@ -360,10 +386,49 @@ begin
   end;
 end;
 
+/// <summary>Sprints der Boards des Projekts AProjectId ab der Adresse AUrl lesen, Seite für Seite. Bricht das ab oder
+/// gibt es mehr als cMaxBoardPages Seiten, gilt, was da ist; Message nennt dann die Lücke.</summary>
+function BoardChoices(const ACall: TAtlasTrackerCall; const AUrl, AProjectId: string;
+  out AValues: TArray<TAtlasIssueFieldValue>): TAtlasTrackerWriteResult;
+var
+  mWatch: TStopwatch;
+  mPage: TArray<TAtlasIssueFieldValue>;
+  mUrl, mText: string;
+  mPages, mCount: Integer;
+  mMore: Boolean;
+begin
+  AValues := nil;
+  Result := TAtlasTrackerWriteResult.Ok;
+  mWatch := TStopwatch.StartNew;
+  mPages := 0;
+  mMore := True;
+  mUrl := AUrl;
+  while mMore and Result.Succeeded and (mPages < TAtlasYouTrackFields.cMaxBoardPages) do
+  begin
+    Result := TAtlasYouTrackApi.Load(TAtlasYouTrackApi.Later(ACall, mWatch), mUrl, mText);
+    if Result.Succeeded and not TAtlasYouTrackFieldsParse.Boards(mText, AProjectId, mPage, mCount) then
+    begin
+      Result := FailedWith(TAtlasCiFetchError.Invalid);
+    end;
+    if Result.Succeeded then
+    begin
+      AValues := AValues + mPage;
+      Inc(mPages);
+      mMore := mCount >= TAtlasBoardSnapshot.cMaxBoards;
+      mUrl := AUrl + '&$skip=' + IntToStr(mPages * TAtlasBoardSnapshot.cMaxBoards);
+    end;
+  end;
+  if mMore and (mPages > 0) then
+  begin
+    Result := TAtlasTrackerWriteResult.Ok;
+    Result.Message := TAtlasIssueFieldMessages.Text(TAtlasIssueFieldMessageId.BoardsCut);
+  end;
+end;
+
 class function TAtlasYouTrackFields.Choices(const ACall: TAtlasTrackerCall; const ASheet: TAtlasIssueFieldSheet;
   const AField: TAtlasIssueField; out AValues: TArray<TAtlasIssueFieldValue>): TAtlasTrackerWriteResult;
 var
-  mText: string;
+  mUrl, mText: string;
 begin
   AValues := nil;
   Result := TAtlasTrackerWriteResult.Ok;
@@ -371,8 +436,14 @@ begin
   begin
     Exit;
   end;
-  Result := TAtlasYouTrackApi.Load(ACall, ChoicesUrl(ACall.Target, ASheet, AField), mText);
-  if Result.Succeeded and not ParseChoices(mText, ASheet.ProjectId, AField, AValues) then
+  mUrl := ChoicesUrl(ACall.Target, ASheet, AField);
+  if AField.Kind = TAtlasIssueFieldType.Board then
+  begin
+    Result := BoardChoices(ACall, mUrl, ASheet.ProjectId, AValues);
+    Exit;
+  end;
+  Result := TAtlasYouTrackApi.Load(ACall, mUrl, mText);
+  if Result.Succeeded and not ParseChoices(mText, AField.Kind, AValues) then
   begin
     Result := FailedWith(TAtlasCiFetchError.Invalid);
   end;
@@ -437,6 +508,7 @@ begin
   if Result.Succeeded then
   begin
     Result := TAtlasYouTrackApi.Post(TAtlasYouTrackApi.Later(ACall, mWatch), AUrl, mBody, mText);
+    Result.CommentWritten := not Result.Succeeded and (Trim(AChange.Comment) <> '');
   end;
   mKey := TAtlasYouTrackParse.ParseCreatedKey(mText);
   if Result.Succeeded and (mKey <> '') then

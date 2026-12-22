@@ -32,7 +32,7 @@ type
     FStep: Integer;
     /// <summary>Inhalt neu aufbauen und den Kopf nennen.</summary>
     procedure Rebuild;
-    /// <summary>Breite des Reiterblatts ändern wie das Fenster.</summary>
+    /// <summary>Breite des Reiterblatts ändern wie das Fenster; die Leiste hört selbst darauf.</summary>
     procedure ResizeTo(AWidth: Integer);
     /// <summary>ACount Felder zeigen.</summary>
     procedure ShowFields(ACount: Integer);
@@ -65,6 +65,10 @@ type
     /// <summary>Das Mausrad über der Leiste blättert sie, wenn sie nicht ganz passt, sonst den Inhalt.</summary>
     [Test]
     procedure WheelScrollsWhatIsLong;
+    /// <summary>OnChanged kommt, wenn die Leiste mit neuem Inhalt an ihrem Platz liegt, nicht bei neuer
+    /// Größe.</summary>
+    [Test]
+    procedure ReportsNewContentWhenPlaced;
   end;
 
 implementation
@@ -92,6 +96,8 @@ begin
   FHost := TForm.CreateNew(nil);
   FHost.SetBounds(0, 0, cWide, cHeight);
   FSheet := TPanel.Create(FHost);
+  // Der Rand der VCL-Vorgabe nähme den Teilen darin Breite.
+  FSheet.BevelOuter := bvNone;
   FSheet.SetBounds(0, 0, cWide, cHeight);
   FSheet.Parent := FHost;
   FScroll := TScrollBox.Create(FHost);
@@ -99,7 +105,8 @@ begin
   FScroll.Align := alClient;
   FLayout := TAtlasIssueLayout.Create(FHost, FScroll, nil);
   FPlace := TAtlasIssueFieldsPlace.Create(FSheet, FScroll, FLayout.Stack);
-  FHost.HandleNeeded;
+  // Erst ein gezeigtes Fenster gibt allen Teilen eines: Ohne legt die VCL nichts ab und meldet keine neue Größe.
+  FHost.Show;
   Rebuild;
   FStep := FText.Top - FHead.Top;
 end;
@@ -125,7 +132,6 @@ end;
 procedure TAtlasIssueFieldsPlaceTests.ResizeTo(AWidth: Integer);
 begin
   FSheet.Width := AWidth;
-  FPlace.Fit;
 end;
 
 procedure TAtlasIssueFieldsPlaceTests.ShowFields(ACount: Integer);
@@ -257,6 +263,7 @@ var
   mHandled: Boolean;
 begin
   ShowFields(1);
+  FText.Height := 2 * cHeight;
   FScroll.VertScrollBar.Position := 0;
   mHandled := False;
   FPlace.Side.OnMouseWheel(FPlace.Side, [], -120, TPoint.Create(0, 0), mHandled);
@@ -267,6 +274,30 @@ begin
   FPlace.Side.OnMouseWheel(FPlace.Side, [], -120, TPoint.Create(0, 0), mHandled);
   Assert.AreEqual(0, FScroll.VertScrollBar.Position);
   Assert.IsTrue(FPlace.Side.VertScrollBar.Position > 0, 'die Leiste ist länger als das Fenster');
+end;
+
+procedure TAtlasIssueFieldsPlaceTests.ReportsNewContentWhenPlaced;
+var
+  mCalls, mTop: Integer;
+begin
+  mCalls := 0;
+  mTop := 0;
+  ResizeTo(cNarrow);
+  FPlace.OnChanged :=
+    procedure
+    begin
+      Inc(mCalls);
+      mTop := FText.Top;
+    end;
+  ShowFields(3);
+  Assert.AreEqual(1, mCalls);
+  Assert.IsTrue(mTop >= FPlace.Bar.Top + FPlace.Bar.Height, 'der Text ist schon verschoben');
+  FPlace.Bar.ShowNote('Felder werden geladen …');
+  Assert.AreEqual(2, mCalls);
+  ResizeTo(cWide);
+  Rebuild;
+  Assert.AreEqual(2, mCalls);
+  FPlace.OnChanged := nil;
 end;
 
 initialization

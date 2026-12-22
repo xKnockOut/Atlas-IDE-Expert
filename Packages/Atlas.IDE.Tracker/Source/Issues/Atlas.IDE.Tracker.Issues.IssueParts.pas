@@ -1,10 +1,10 @@
 ﻿/// <summary>Teile des Fensters „Atlas-Issue“: Kontext, Kurzabfrage, Checklisten und ihre Tests, Verknüpfungen,
-/// Bilder, Kommentare, Entwicklung.</summary>
+/// Bilder, Kommentare, Entwicklung, Feldleiste und Verlauf.</summary>
 /// <remarks>
 /// Teile des Fensters „Atlas-Issue“ (#1264): gemeinsamer Kontext, Kurzabfrage
 /// für den Hover (#1265), Issue-Kennungen im Text (#2645), Checklisten (#1273) und Tests zu ihren Punkten
-/// (#2644), Verknüpfungen (#1279), Bilder und Anhänge, Kommentare (#1278), der Reiter „Entwicklung“ (#1269) und
-/// „Zusammenfassen“ mit KI (#2462).
+/// (#2644), Verknüpfungen (#1279), Bilder und Anhänge, Kommentare (#1278), der Reiter „Entwicklung“ (#1269),
+/// „Zusammenfassen“ mit KI (#2462), die Feldleiste (#2434) und der Reiter „Verlauf“ (#2451).
 /// Legt sie an und gibt sie frei; die Vorschau (Atlas.IDE.Tracker.Issues.IssuePreview)
 /// und das Laden (Atlas.IDE.Tracker.Issues.IssueLoad) arbeiten mit ihnen.</remarks>
 unit Atlas.IDE.Tracker.Issues.IssueParts;
@@ -24,6 +24,9 @@ uses
   Atlas.IDE.Tracker.Issues.IssueComments,
   Atlas.IDE.Tracker.Issues.IssueSummary,
   Atlas.IDE.Tracker.Issues.IssueTextLinks,
+  Atlas.IDE.Tracker.Issues.IssueFields,
+  Atlas.IDE.Tracker.Issues.FieldPrompts,
+  Atlas.IDE.Tracker.Issues.IssueHistory,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Preview;
 
@@ -43,6 +46,13 @@ type
     Reload: TProc<TAtlasIssueHistoryEntry>;
     /// <summary>Gezeigtes Issue neu laden (nach Verknüpfen bzw. Kommentieren).</summary>
     Refresh: TProc;
+    /// <summary>Eigener Anmeldename für „Ich“ in der Feldleiste; nil = unbekannt.</summary>
+    Me: TAtlasIssueFieldsMe;
+    /// <summary>Den Anmeldenamen merken, den die Feldleiste beim Tracker erfragt hat; nil = nirgends.</summary>
+    KeepMe: TAtlasIssueFieldsKeepMe;
+    /// <summary>Ein Feld des gezeigten Issues ist geändert (#2434): neu laden, nach einem Projektwechsel unter der
+    /// neuen Kennung.</summary>
+    FieldWritten: TProc<TAtlasIssueHistoryEntry>;
   end;
 
   TAtlasIdeIssueParts = class
@@ -59,17 +69,30 @@ type
     FSummary: TAtlasIdeIssueSummary;
     FDevelopment: TAtlasIdeIssueDevelopment;
     FDevelopmentRef: IInterface;
+    /// <summary>Feldleiste; FFieldsRef hält sie am Leben.</summary>
+    FFields: TAtlasIdeIssueFields;
+    FFieldsRef: IInterface;
+    /// <summary>Reiter „Verlauf“; FHistoryRef hält ihn am Leben.</summary>
+    FHistory: TAtlasIdeIssueHistory;
+    FHistoryRef: IInterface;
     /// <summary>Pull Requests zu einem Commit (#2588) anlegen; ACacheFolder wie im Konstruktor.</summary>
     procedure CreateCommitPulls(const ACacheFolder: string);
     /// <summary>Teil „Entwicklung“ anlegen; AProject liefert die Projektdatei.</summary>
     procedure CreateDevelopment(const AProject: TFunc<string>);
+    /// <summary>Feldleiste (#2434) anlegen; ACacheFolder wie im Konstruktor.</summary>
+    procedure CreateFields(const AHooks: TAtlasIssuePartsHooks; const ACacheFolder: string);
+    /// <summary>Reiter „Verlauf“ (#2451) anlegen.</summary>
+    procedure CreateHistory;
   public
     /// <summary>AOwner hält die Teile am Leben, solange ein Rückruf ihn fängt (TAtlasIdeIssueContext.Keep);
     /// ACacheFolder: Ordner des Zwischenspeichers ('' = nur im Speicher).</summary>
     constructor Create(AOwner: TInterfacedObject; const AHooks: TAtlasIssuePartsHooks; const ACacheFolder: string);
-    /// <summary>Hält die Entwicklung an und gibt alle Teile frei; vorher die Threads abgeben
+    /// <summary>Hält die Teile mit Hintergrund an (StopWorkers) und gibt alle frei; vorher die Threads abgeben
     /// (TAtlasIdeIssueLoad.ReleaseThreads).</summary>
     destructor Destroy; override;
+    /// <summary>Entwicklung, Feldleiste und Verlauf anhalten: Abfragen abbrechen, Verbindungen lösen. Vor dem Warten
+    /// auf die Threads rufen; danach sind sie wirkungslos.</summary>
+    procedure StopWorkers;
     /// <summary>Gemeinsamer Kontext.</summary>
     property Context: TAtlasIdeIssueContext read FContext;
     /// <summary>Kurzabfrage für den Hover.</summary>
@@ -92,6 +115,10 @@ type
     property Summary: TAtlasIdeIssueSummary read FSummary;
     /// <summary>Reiter „Entwicklung“.</summary>
     property Development: TAtlasIdeIssueDevelopment read FDevelopment;
+    /// <summary>Feldleiste (#2434).</summary>
+    property Fields: TAtlasIdeIssueFields read FFields;
+    /// <summary>Reiter „Verlauf“ (#2451).</summary>
+    property History: TAtlasIdeIssueHistory read FHistory;
   end;
 
 implementation
@@ -104,6 +131,10 @@ uses
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.PathSuggestions,
   Atlas.IDE.Tracker.Issues.Preview,
+  Atlas.IDE.Tracker.Issues.Files,
+  Atlas.IDE.Tracker.Issues.Views,
+  Atlas.IDE.Tracker.Issues.Contract.Fields,
+  Atlas.IDE.Tracker.Issues.Contract.History,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 { TAtlasIdeIssueParts }
@@ -123,16 +154,20 @@ begin
   FComments := TAtlasIdeIssueComments.Create(FContext, AHooks.Comments, AHooks.Refresh);
   FSummary := TAtlasIdeIssueSummary.Create(FContext, ACacheFolder);
   CreateDevelopment(AHooks.Project);
+  CreateFields(AHooks, ACacheFolder);
+  CreateHistory;
 end;
 
 destructor TAtlasIdeIssueParts.Destroy;
 begin
-  if FDevelopment <> nil then
-  begin
-    FDevelopment.Stop;
-  end;
+  // Ein Rückruf kann sie überleben lassen: Danach kennen sie den Kontext nicht mehr.
+  StopWorkers;
   FDevelopment := nil;
   FDevelopmentRef := nil;
+  FFields := nil;
+  FFieldsRef := nil;
+  FHistory := nil;
+  FHistoryRef := nil;
   FSummary.Free;
   FComments.Free;
   FMedia.Free;
@@ -144,6 +179,22 @@ begin
   FLookups.Free;
   FContext.Free;
   inherited;
+end;
+
+procedure TAtlasIdeIssueParts.StopWorkers;
+begin
+  if FDevelopment <> nil then
+  begin
+    FDevelopment.Stop;
+  end;
+  if FFields <> nil then
+  begin
+    FFields.Stop;
+  end;
+  if FHistory <> nil then
+  begin
+    FHistory.Stop;
+  end;
 end;
 
 /// <summary>Anbieter und Zugang für die Pull Requests zu einem Commit in ATarget; im Hauptthread.</summary>
@@ -236,6 +287,122 @@ begin
     end;
   FDevelopment := TAtlasIdeIssueDevelopment.Create(mHooks);
   FDevelopmentRef := FDevelopment;
+end;
+
+/// <summary>Anbieter und Zugang für die Feldleiste zu ATarget; leer, wenn der Anbieter keine Felder kann.</summary>
+function ConnectFields(AContext: TAtlasIdeIssueContext; const ATarget: TAtlasTrackerTarget):
+  TAtlasIssueFieldsSource;
+var
+  mProvider: IAtlasTrackerProvider;
+begin
+  Result := Default(TAtlasIssueFieldsSource);
+  mProvider := AContext.ProviderOf(ATarget);
+  if Supports(mProvider, IAtlasTrackerIssueFields, Result.Fields) then
+  begin
+    if not Supports(mProvider, IAtlasTrackerPeople, Result.People) then
+    begin
+      Result.People := nil;
+    end;
+    Result.Transport := AContext.TransportOf(mProvider, ATarget);
+    Result.LoginUrl := mProvider.ProbeUrl(ATarget);
+  end;
+end;
+
+/// <summary>Dialoge der Feldleiste; eigene Routine, damit die anonymen Methoden nichts fangen.</summary>
+procedure AddFieldDialogs(var AHooks: TAtlasIssueFieldsHooks);
+begin
+  AHooks.AskComment :=
+    function(const ACaption: string; var AText: string): Boolean
+    begin
+      Result := TAtlasTrackerViews.Workflow.AskComment(ACaption, AText);
+    end;
+  AHooks.Confirm :=
+    function(AText: string): Boolean
+    begin
+      Result := TAtlasTrackerViews.Prompts.Confirm(AText);
+    end;
+end;
+
+procedure TAtlasIdeIssueParts.CreateFields(const AHooks: TAtlasIssuePartsHooks; const ACacheFolder: string);
+var
+  mHooks: TAtlasIssueFieldsHooks;
+  mContext: TAtlasIdeIssueContext;
+begin
+  // Eigene Routine: Die anonymen Methoden halten nur den Kontext; der Hintergrund hält dessen Besitzer.
+  mContext := FContext;
+  mHooks := Default(TAtlasIssueFieldsHooks);
+  mHooks.View :=
+    function: IAtlasIssueView
+    begin
+      Result := mContext.View;
+    end;
+  mHooks.Connect :=
+    function(const ATarget: TAtlasTrackerTarget): TAtlasIssueFieldsSource
+    begin
+      Result := ConnectFields(mContext, ATarget);
+    end;
+  mHooks.Run :=
+    function(const AWork, ADone: TProc): Boolean
+    begin
+      Result := mContext.RunThen(TAtlasFeature.Tracker, AWork, ADone);
+    end;
+  mHooks.Now :=
+    function: TDateTime
+    begin
+      Result := TAtlasIdeIssueContext.NowUtc;
+    end;
+  mHooks.Me := AHooks.Me;
+  mHooks.KeepMe := AHooks.KeepMe;
+  mHooks.Reload := AHooks.FieldWritten;
+  AddFieldDialogs(mHooks);
+  FFields := TAtlasIdeIssueFields.Create(mHooks, ACacheFolder, TAtlasTrackerFiles.Files);
+  FFieldsRef := FFields;
+end;
+
+/// <summary>Anbieter und Zugang für den Verlauf zu ATarget; leer, wenn der Anbieter keinen Verlauf kann.</summary>
+function ConnectHistory(AContext: TAtlasIdeIssueContext; const ATarget: TAtlasTrackerTarget):
+  TAtlasIssueHistorySource;
+var
+  mProvider: IAtlasTrackerProvider;
+begin
+  Result := Default(TAtlasIssueHistorySource);
+  mProvider := AContext.ProviderOf(ATarget);
+  if Supports(mProvider, IAtlasTrackerHistory, Result.History) then
+  begin
+    Result.Transport := AContext.TransportOf(mProvider, ATarget);
+  end;
+end;
+
+procedure TAtlasIdeIssueParts.CreateHistory;
+var
+  mHooks: TAtlasIssueHistoryHooks;
+  mContext: TAtlasIdeIssueContext;
+begin
+  // Eigene Routine wie bei der Feldleiste.
+  mContext := FContext;
+  mHooks := Default(TAtlasIssueHistoryHooks);
+  mHooks.View :=
+    function: IAtlasIssueView
+    begin
+      Result := mContext.View;
+    end;
+  mHooks.Connect :=
+    function(const ATarget: TAtlasTrackerTarget): TAtlasIssueHistorySource
+    begin
+      Result := ConnectHistory(mContext, ATarget);
+    end;
+  mHooks.Run :=
+    function(const AWork, ADone: TProc): Boolean
+    begin
+      Result := mContext.RunThen(TAtlasFeature.Tracker, AWork, ADone);
+    end;
+  mHooks.Now :=
+    function: TDateTime
+    begin
+      Result := TAtlasIdeIssueContext.NowUtc;
+    end;
+  FHistory := TAtlasIdeIssueHistory.Create(mHooks);
+  FHistoryRef := FHistory;
 end;
 
 end.

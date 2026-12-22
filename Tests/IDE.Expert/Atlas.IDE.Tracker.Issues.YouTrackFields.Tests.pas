@@ -5,20 +5,31 @@ unit Atlas.IDE.Tracker.Issues.YouTrackFields.Tests;
 interface
 
 uses
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.Plugin.Localization.Strings;
 
 type
   /// <summary>Adressen, Blatt, Wertelisten, Inhalte je Feldart und Schreibwege.</summary>
   [TestFixture]
   [Category('Atlas.IDE.Tracker')]
   TAtlasYouTrackFieldsTests = class
+  private
+    /// <summary>Sprache vor dem Test.</summary>
+    FLanguage: TAtlasLanguage;
   public
+    /// <summary>Deutsche Texte.</summary>
+    [Setup]
+    procedure Setup;
+    /// <summary>Stellt die Sprache wieder her.</summary>
+    [TearDown]
+    procedure TearDown;
     /// <summary>Zwei Abfragen: Issue mit Feldern, danach seine Sprints.</summary>
     [Test]
     procedure ReadAsksIssueThenSprints;
-    /// <summary>Scheitern die Sprints, fehlt nur die Zeile der Boards.</summary>
-    [Test]
-    procedure ReadWithoutSprints;
+    /// <summary>Scheitern die Sprints, sagt die Zeile der Boards, warum; alle anderen Felder sind da.</summary>
+    [TestCase('Kein Recht', '403~{"error":"Forbidden","error_description":"Kein Leserecht"}~Kein Leserecht', '~')]
+    [TestCase('Keine Liste', '200~{}~Unerwartete Antwort des Trackers.', '~')]
+    procedure ReadWithoutSprints(AStatus: Integer; const AAnswer, AProblem: string);
     /// <summary>Eine Ablehnung trägt Status und Meldung von YouTrack; ungültige Antwort und Kennung.</summary>
     [Test]
     procedure ReadFailures;
@@ -28,6 +39,13 @@ type
     /// <summary>Boards, Projekte und Gruppen haben eigene Adressen.</summary>
     [Test]
     procedure ChoicesOfBoardsProjectsGroups;
+    /// <summary>Boards kommen seitenweise, bis eine Seite nicht mehr voll ist.</summary>
+    [Test]
+    procedure BoardsBeyondTheFirstPage;
+    /// <summary>Bricht das Blättern ab oder hört es an der Obergrenze auf, bleiben die gelesenen Boards wählbar, und das
+    /// Ergebnis sagt, dass welche fehlen. Scheitert schon die erste Seite, gibt es keine.</summary>
+    [Test]
+    procedure IncompleteBoardsAreNamed;
     /// <summary>Felder ohne Werteliste fragen nicht; ohne Projektfeld fehlt die Adresse.</summary>
     [Test]
     procedure ChoicesWithoutRequest;
@@ -65,6 +83,10 @@ type
     /// <summary>Scheitert der Kommentar, bleibt das Feld.</summary>
     [Test]
     procedure FailedCommentKeepsField;
+    /// <summary>Wert oder Übergang abgelehnt, nachdem der Kommentar schon am Issue steht: Das Ergebnis sagt es. Ohne
+    /// Kommentar und bei Boards (ein Befehl für beides) nicht.</summary>
+    [Test]
+    procedure WrittenCommentIsReported;
     /// <summary>Ablehnung einer Regel: 400 mit ihrer Meldung.</summary>
     [Test]
     procedure RejectionCarriesMessage;
@@ -193,6 +215,17 @@ end;
 
 { TAtlasYouTrackFieldsTests }
 
+procedure TAtlasYouTrackFieldsTests.Setup;
+begin
+  FLanguage := TAtlasStrings.Language;
+  TAtlasStrings.Language := TAtlasLanguage.German;
+end;
+
+procedure TAtlasYouTrackFieldsTests.TearDown;
+begin
+  TAtlasStrings.Language := FLanguage;
+end;
+
 procedure TAtlasYouTrackFieldsTests.ReadAsksIssueThenSprints;
 var
   mTransport: TFakeMethodTransport;
@@ -212,7 +245,7 @@ begin
   Assert.IsTrue(mTransport.Calls[1].Contains('/sprints?fields=id%2Cname%2Cagile%28'), mTransport.Calls[1]);
 end;
 
-procedure TAtlasYouTrackFieldsTests.ReadWithoutSprints;
+procedure TAtlasYouTrackFieldsTests.ReadWithoutSprints(AStatus: Integer; const AAnswer, AProblem: string);
 var
   mTransport: TFakeMethodTransport;
   mKeep: IAtlasCiTransport;
@@ -222,10 +255,97 @@ begin
   mTransport := TFakeMethodTransport.Create;
   mKeep := mTransport;
   mTransport.Answer('GET', cIssue + '?fields=', 200, Fixture('YouTrack', 'issue-fields.json'));
-  mTransport.Answer('GET', cIssue + '/sprints?fields=', 403, '{"error":"Forbidden"}');
+  mTransport.Answer('GET', cIssue + '/sprints?fields=', AStatus, AAnswer);
   Assert.IsTrue(TAtlasYouTrackFields.Read(CallOf(mKeep), 'ATL-7', mSheet).Succeeded);
-  Assert.IsFalse(mSheet.Find(TAtlasIssueFieldIds.cBoards, mField));
+  Assert.IsTrue(mSheet.Find(TAtlasIssueFieldIds.cBoards, mField));
+  Assert.AreEqual(AProblem, mField.Problem);
+  Assert.AreEqual(TAtlasIssueFieldIds.cProject, mSheet.Fields[High(mSheet.Fields)].Id, 'die Reihenfolge bleibt');
   Assert.IsTrue(mSheet.Find('82-1', mField));
+  Assert.AreEqual('', mField.Problem);
+end;
+
+/// <summary>Seite mit ACount Boards des Projekts 0-1 ohne Sprints; sie heißen AName mit laufender Nummer.</summary>
+function BoardPage(const AName: string; ACount: Integer): string;
+const
+  cBoard = '{"id":"%0:s%1:d","name":"%0:s%1:d","projects":[{"id":"0-1"}],"sprintsSettings":{"disableSprints":true},' +
+    '"sprints":[{"id":"s%0:s%1:d","name":"Erster","archived":false}]}';
+var
+  mIndex: Integer;
+begin
+  Result := '';
+  for mIndex := 1 to ACount do
+  begin
+    if mIndex > 1 then
+    begin
+      Result := Result + ',';
+    end;
+    Result := Result + Format(cBoard, [AName, mIndex]);
+  end;
+  Result := '[' + Result + ']';
+end;
+
+procedure TAtlasYouTrackFieldsTests.BoardsBeyondTheFirstPage;
+var
+  mTransport: TFakeMethodTransport;
+  mKeep: IAtlasCiTransport;
+  mSheet: TAtlasIssueFieldSheet;
+  mValues: TArray<TAtlasIssueFieldValue>;
+  mUrl: string;
+  mResult: TAtlasTrackerWriteResult;
+begin
+  mTransport := TFakeMethodTransport.Create;
+  mKeep := mTransport;
+  mSheet := Default(TAtlasIssueFieldSheet);
+  mSheet.ProjectId := '0-1';
+  mUrl := TAtlasYouTrackFields.ChoicesUrl(YouTrackTarget, mSheet, FieldOf(TAtlasIssueFieldType.Board, ''));
+  mTransport.Answer('GET', mUrl + '&$skip=50', 200, BoardPage('B', 2));
+  mTransport.Answer('GET', mUrl, 200, BoardPage('A', 50));
+  mResult := TAtlasYouTrackFields.Choices(CallOf(mKeep), mSheet, FieldOf(TAtlasIssueFieldType.Board, ''), mValues);
+  Assert.IsTrue(mResult.Succeeded);
+  Assert.AreEqual('', mResult.Message);
+  Assert.AreEqual(52, Integer(Length(mValues)));
+  Assert.AreEqual('B2', mValues[51].Name);
+  Assert.AreEqual(2, Integer(Length(mTransport.Calls)));
+end;
+
+procedure TAtlasYouTrackFieldsTests.IncompleteBoardsAreNamed;
+const
+  cCut = 'Die Liste ist unvollständig: Nicht alle Boards sind geladen.';
+var
+  mTransport: TFakeMethodTransport;
+  mKeep: IAtlasCiTransport;
+  mSheet: TAtlasIssueFieldSheet;
+  mField: TAtlasIssueField;
+  mValues: TArray<TAtlasIssueFieldValue>;
+  mUrl: string;
+  mResult: TAtlasTrackerWriteResult;
+begin
+  mTransport := TFakeMethodTransport.Create;
+  mKeep := mTransport;
+  mSheet := Default(TAtlasIssueFieldSheet);
+  mSheet.ProjectId := '0-1';
+  mField := FieldOf(TAtlasIssueFieldType.Board, '');
+  mUrl := TAtlasYouTrackFields.ChoicesUrl(YouTrackTarget, mSheet, mField);
+  mTransport.Answer('GET', mUrl + '&$skip=50', 500, '');
+  mTransport.Answer('GET', mUrl, 200, BoardPage('A', 50));
+  mResult := TAtlasYouTrackFields.Choices(CallOf(mKeep), mSheet, mField, mValues);
+  Assert.IsTrue(mResult.Succeeded);
+  Assert.AreEqual(cCut, mResult.Message);
+  Assert.AreEqual(50, Integer(Length(mValues)));
+
+  mTransport := TFakeMethodTransport.Create;
+  mKeep := mTransport;
+  mTransport.Answer('GET', mUrl, 200, BoardPage('A', 50));
+  mResult := TAtlasYouTrackFields.Choices(CallOf(mKeep), mSheet, mField, mValues);
+  Assert.AreEqual(cCut, mResult.Message);
+  Assert.AreEqual(TAtlasYouTrackFields.cMaxBoardPages, Integer(Length(mTransport.Calls)));
+
+  mTransport := TFakeMethodTransport.Create;
+  mKeep := mTransport;
+  mTransport.Answer('GET', mUrl, 500, '');
+  mResult := TAtlasYouTrackFields.Choices(CallOf(mKeep), mSheet, mField, mValues);
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Server, mResult.Error);
+  Assert.AreEqual(0, Integer(Length(mValues)));
 end;
 
 procedure TAtlasYouTrackFieldsTests.ReadFailures;
@@ -453,7 +573,41 @@ begin
   mResult := TAtlasYouTrackFields.Write(CallOf(mKeep), 'ATL-7', mChange, mKey);
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Unauthorized, mResult.Error);
   Assert.AreEqual('Kein Kommentar', mResult.Message);
+  Assert.IsFalse(mResult.CommentWritten);
   Assert.AreEqual(1, Integer(Length(mTransport.Calls)));
+end;
+
+procedure TAtlasYouTrackFieldsTests.WrittenCommentIsReported;
+var
+  mTransport: TFakeMethodTransport;
+  mKeep: IAtlasCiTransport;
+  mChange: TAtlasIssueFieldChange;
+  mResult: TAtlasTrackerWriteResult;
+  mKey: string;
+begin
+  mTransport := TFakeMethodTransport.Create;
+  mKeep := mTransport;
+  mTransport.Answer('POST', cIssue + '/comments', 200, '{"id":"c"}');
+  mTransport.Answer('POST', cServer, 400, '{"error":"Bad Request","error_description":"Erst eine Version eintragen"}');
+  mChange := HighPriority;
+  Assert.IsFalse(TAtlasYouTrackFields.Write(CallOf(mKeep), 'ATL-7', mChange, mKey).CommentWritten, 'ohne Kommentar');
+  mChange.Comment := 'Dringend';
+  mResult := TAtlasYouTrackFields.Write(CallOf(mKeep), 'ATL-7', mChange, mKey);
+  Assert.AreEqual('Erst eine Version eintragen', mResult.Message);
+  Assert.IsTrue(mResult.CommentWritten, 'Wert');
+  mChange.Field.Kind := TAtlasIssueFieldType.StateMachine;
+  mChange.Event := TAtlasTrackerTransition.Create('review', 'Prüfen');
+  mResult := TAtlasYouTrackFields.Write(CallOf(mKeep), 'ATL-7', mChange, mKey);
+  Assert.IsFalse(mResult.Succeeded);
+  Assert.IsTrue(mResult.CommentWritten, 'Übergang');
+  mChange.Comment := '';
+  Assert.IsFalse(TAtlasYouTrackFields.Write(CallOf(mKeep), 'ATL-7', mChange, mKey).CommentWritten);
+  mChange.Comment := 'Dringend';
+  mChange.Field := BoardsField(nil);
+  mChange.Values := [SprintOf('109-90', 'Kanban', '')];
+  mResult := TAtlasYouTrackFields.Write(CallOf(mKeep), 'ATL-7', mChange, mKey);
+  Assert.IsFalse(mResult.Succeeded);
+  Assert.IsFalse(mResult.CommentWritten, 'ein Befehl für beides');
 end;
 
 procedure TAtlasYouTrackFieldsTests.RejectionCarriesMessage;

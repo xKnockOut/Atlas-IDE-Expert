@@ -68,6 +68,8 @@ type
     SearchHint: string;
     /// <summary>Die Suche fragt den Tracker (Events.Search), statt die Einträge zu filtern.</summary>
     Remote: Boolean;
+    /// <summary>Remote: Kennung des ersten Treffers der letzten Suche; '' ohne Treffer und solange sie läuft.</summary>
+    Hit: string;
     /// <summary>Line, Memo: Text beim Öffnen.</summary>
     Text: string;
     /// <summary>Line, Memo: Hinweis zur Schreibweise.</summary>

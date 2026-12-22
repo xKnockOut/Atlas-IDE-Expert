@@ -138,8 +138,11 @@ type
     OpenUrl: TProc<string>;
     /// <summary>Adressen der Bilder, die geladen werden sollen (nach ShowDetails).</summary>
     Images: TProc<TArray<string>>;
-    /// <summary>Fenster geschlossen bzw. Frame freigegeben: laufendes Laden abbrechen.</summary>
+    /// <summary>Fenster geschlossen bzw. Frame freigegeben: laufendes Laden abbrechen, offene Eingabe schließen.
+    /// </summary>
     Hidden: TProc;
+    /// <summary>Fenster wieder zu sehen: nachholen, was Hidden abgebrochen hat.</summary>
+    Shown: TProc;
     /// <summary>Kästchen Nummer N (ab 0, TAtlasTrackerChecklist) der Beschreibung angeklickt (#1273); nach dem
     /// Klick gemeldet.</summary>
     ToggleTask: TProc<Integer>;

@@ -830,6 +830,9 @@ type
     Fallback: Boolean;
     /// <summary>Zustand im Projekt (#2134, GitHub).</summary>
     Project: TAtlasTrackerProjectStatus;
+    /// <summary>Gescheitert, aber der Kommentar zur Änderung steht schon am Issue (#2434): Er geht als eigene Anfrage
+    /// voraus.</summary>
+    CommentWritten: Boolean;
     /// <summary>Erfolgreich.</summary>
     class function Ok: TAtlasTrackerWriteResult; static;
     /// <summary>Fehlgeschlagen mit AError, HTTP-Status AStatus und Meldung AMessage.</summary>
@@ -1327,6 +1330,7 @@ begin
   Result.Message := '';
   Result.Fallback := False;
   Result.Project := Default(TAtlasTrackerProjectStatus);
+  Result.CommentWritten := False;
 end;
 
 class function TAtlasTrackerWriteResult.Failed(AError: TAtlasCiFetchError; AStatus: Integer;
@@ -1337,6 +1341,7 @@ begin
   Result.Message := AMessage;
   Result.Fallback := False;
   Result.Project := Default(TAtlasTrackerProjectStatus);
+  Result.CommentWritten := False;
 end;
 
 function TAtlasTrackerWriteResult.Succeeded: Boolean;

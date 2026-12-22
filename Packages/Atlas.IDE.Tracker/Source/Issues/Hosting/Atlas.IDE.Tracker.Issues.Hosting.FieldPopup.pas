@@ -8,9 +8,12 @@
 ///   Werte werden geladen …      Zeile für Laden, Fehler, „Keine Treffer“
 ///   [ ] Mit Kommentar …         nur, wo ein Kommentar möglich ist; ebenso Strg+Klick und Strg+Enter
 /// Ein Wert: Enter oder Klick wählt. Mehrere: Leertaste oder Klick setzt Häkchen, Enter oder ein Klick daneben
-/// übernimmt. Zeile: Enter, mehrere Zeilen: Strg+Enter schreibt, vorher prüft die Steuerung. Esc verwirft immer. Hat
-/// sich nichts geändert, schließt das Fenster ohne Antwort; eine geänderte Eingabe bleibt beim Klick daneben offen,
-/// damit nichts Getipptes verloren geht.
+/// übernimmt. Steht Text im Suchfeld, ist die Leertaste dort ein Leerzeichen, bis eine Pfeiltaste die Markierung
+/// bewegt; Strg+Leertaste setzt das Häkchen immer. Zeile: Enter, mehrere Zeilen: Strg+Enter schreibt, vorher prüft die
+/// Steuerung. Esc verwirft immer. Hat sich nichts geändert, schließt das Fenster ohne Antwort; eine geänderte Eingabe
+/// bleibt beim Klick daneben offen, damit nichts Getipptes verloren geht.
+/// Sucht der Tracker (Remote), ist nach der Antwort der erste Treffer markiert und bis dahin nichts: Enter wählt nie
+/// etwas, das der Benutzer nicht gesucht hat. Eine Markierung, die er seit der Suche selbst gesetzt hat, bleibt.
 /// Gewählt wird erst gemeldet, wenn das Fenster zu ist. Es lebt danach bis zur nächsten Nachricht weiter
 /// (TAtlasPopupForm.Dismiss); wer auf die Antwort hin einen Dialog öffnet, wartet diese ab. Die Zeilen legt
 /// TAtlasIssueStack ab. Die Rechnung steht ohne Fenster in TAtlasIssueFieldItems und TAtlasIssueFieldPopupLayout,
@@ -153,6 +156,8 @@ type
     FDone: Boolean;
     /// <summary>Die Taste ist verbraucht, ihr Zeichen kommt nicht im Feld an.</summary>
     FSwallow: Boolean;
+    /// <summary>Der Benutzer hat die Markierung seit der letzten Änderung am Suchtext selbst gesetzt.</summary>
+    FMoved: Boolean;
     /// <summary>Teil in die Ablagefläche einhängen; Tasten gehen an PartKeyDown.</summary>
     procedure PlacePart(AControl: TControl);
     /// <summary>Verborgene, umbrechende Zeile.</summary>
@@ -162,7 +167,7 @@ type
     /// <summary>Eingabefeld für eine bzw. mehrere Zeilen.</summary>
     procedure AddInput;
     /// <summary>Liste nach Suchtext füllen; markiert bleibt AKeepId, sonst der gewählte Eintrag, beim Suchen der
-    /// erste Treffer.</summary>
+    /// erste Treffer (Remote: FPrompt.Hit, ohne Treffer nichts).</summary>
     procedure ShowItems(const AKeepId: string);
     /// <summary>Zeilen über und unter der Liste; AProblem '' = Stand der Auswahl.</summary>
     procedure ShowNotes(const AProblem: string);
@@ -324,6 +329,16 @@ begin
   if AKey in [VK_UP, VK_PRIOR] then
   begin
     Result := -Result;
+  end;
+end;
+
+/// <summary>Text im Suchfeld AEdit ohne Leerraum am Rand; '' ohne Suchfeld.</summary>
+function TextOf(AEdit: TEdit): string;
+begin
+  Result := '';
+  if AEdit <> nil then
+  begin
+    Result := Trim(AEdit.Text);
   end;
 end;
 
@@ -729,7 +744,7 @@ var
   mItems: TArray<TAtlasIssueFieldItem>;
   mIndex: Integer;
   mKeep: string;
-  mHidden: Boolean;
+  mHidden, mAsk: Boolean;
 begin
   if FDone then
   begin
@@ -740,6 +755,7 @@ begin
   begin
     mKeep := FPrompt.Items[mIndex].Id;
   end;
+  mAsk := APrompt.Remote and not FPrompt.Remote and (TextOf(FParts.Search) <> '');
   mItems := APrompt.Items;
   if FPrompt.Editor = TAtlasIssueFieldEditor.Multi then
   begin
@@ -755,6 +771,11 @@ begin
   end;
   ShowNotes('');
   Arrange;
+  if mAsk then
+  begin
+    // Beim Laden getippt: Erst jetzt steht fest, dass der Tracker sucht.
+    FParts.Timer.Enabled := True;
+  end;
   if mHidden and (FParts.Search = nil) then
   begin
     // Bis hier hatte das Fenster selbst den Fokus.
@@ -765,15 +786,25 @@ end;
 procedure TAtlasIssueFieldPopup.ShowItems(const AKeepId: string);
 var
   mIndex, mSelected, mRow: Integer;
-  mText: string;
+  mText, mFilter, mMark: string;
 begin
-  mText := '';
-  if (FParts.Search <> nil) and not FPrompt.Remote then
-  begin
-    mText := FParts.Search.Text;
-  end;
-  FShown := TAtlasIssueFieldItems.Filter(FPrompt.Items, mText);
+  mText := TextOf(FParts.Search);
+  mFilter := mText;
+  mMark := AKeepId;
   mSelected := -1;
+  if FPrompt.Remote then
+  begin
+    mFilter := '';
+    if (mText <> '') and not FMoved then
+    begin
+      mMark := FPrompt.Hit;
+    end;
+  end
+  else if mText <> '' then
+  begin
+    mSelected := 0;
+  end;
+  FShown := TAtlasIssueFieldItems.Filter(FPrompt.Items, mFilter);
   mRow := 0;
   FParts.List.Items.BeginUpdate;
   try
@@ -787,7 +818,7 @@ begin
       begin
         mSelected := mRow;
       end;
-      if (AKeepId <> '') and (FPrompt.Items[mIndex].Id = AKeepId) then
+      if (mMark <> '') and (FPrompt.Items[mIndex].Id = mMark) then
       begin
         mSelected := mRow;
       end;
@@ -796,9 +827,13 @@ begin
   finally
     FParts.List.Items.EndUpdate;
   end;
+  if (mSelected < 0) and (mText = '') then
+  begin
+    mSelected := 0;
+  end;
   if Length(FShown) > 0 then
   begin
-    FParts.List.ItemIndex := Max(0, mSelected);
+    FParts.List.ItemIndex := mSelected;
   end;
   FParts.List.Visible := Length(FShown) > 0;
 end;
@@ -866,6 +901,7 @@ end;
 
 procedure TAtlasIssueFieldPopup.Step(ADelta: Integer);
 begin
+  FMoved := True;
   if Length(FShown) > 0 then
   begin
     FParts.List.ItemIndex := EnsureRange(FParts.List.ItemIndex + ADelta, 0, High(FShown));
@@ -978,7 +1014,8 @@ begin
       // In mehreren Zeilen beginnt Enter allein eine neue.
       Result := (FPrompt.Editor <> TAtlasIssueFieldEditor.Memo) or (ssCtrl in AShift);
     VK_SPACE:
-      Result := (FPrompt.Editor = TAtlasIssueFieldEditor.Multi) and (ASender <> FParts.Comment);
+      Result := (FPrompt.Editor = TAtlasIssueFieldEditor.Multi) and (ASender <> FParts.Comment) and
+        ((ASender <> FParts.Search) or FMoved or (ssCtrl in AShift) or (TextOf(FParts.Search) = ''));
     VK_UP, VK_DOWN, VK_PRIOR, VK_NEXT:
       // Die Liste selbst blättert von allein.
       Result := (FParts.Search <> nil) and (ASender = FParts.Search);
@@ -1002,6 +1039,8 @@ end;
 
 procedure TAtlasIssueFieldPopup.PartKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
 begin
+  // In der Liste selbst bewegt jede Taste die Markierung, auch ein Buchstabe.
+  FMoved := FMoved or (Sender = FParts.List);
   FSwallow := UseKey(Sender, Key, Shift);
   if FSwallow then
   begin
@@ -1030,12 +1069,16 @@ begin
   end
   else if FPrompt.Remote then
   begin
+    // Bis zur Antwort passt keine Zeile zum Text.
+    FMoved := False;
+    FParts.List.ItemIndex := -1;
     // Neu starten: erst nach einer Tipppause fragen.
     FParts.Timer.Enabled := False;
     FParts.Timer.Enabled := True;
   end
   else
   begin
+    FMoved := False;
     ShowItems('');
     ShowNotes('');
     Arrange;
@@ -1061,6 +1104,7 @@ begin
   begin
     Exit;
   end;
+  FMoved := True;
   if FPrompt.Editor = TAtlasIssueFieldEditor.Multi then
   begin
     ToggleSelected;

@@ -77,8 +77,9 @@ type
     FProblem: string;
     /// <summary>Fenster zu APrompt öffnen.</summary>
     procedure Open(const APrompt: TAtlasIssueFieldPrompt);
-    /// <summary>Taste AKey im Suchfeld bzw., ohne Suchfeld, in der Liste oder Eingabe.</summary>
-    procedure Press(AKey: Word; AShift: TShiftState);
+    /// <summary>Taste AKey im Suchfeld bzw., ohne Suchfeld, in der Liste oder Eingabe; True, wenn das Fenster sie
+    /// verbraucht hat.</summary>
+    function Press(AKey: Word; AShift: TShiftState): Boolean;
     /// <summary>Text im Suchfeld eingeben.</summary>
     procedure Search(const AText: string);
     /// <summary>Text im Eingabefeld eingeben.</summary>
@@ -110,8 +111,22 @@ type
     /// <summary>Mit Remote fragt die Suche nach der Pause den Tracker und filtert nicht selbst.</summary>
     [Test]
     procedure RemoteSearchAsksAfterPause;
+    /// <summary>Treffer des Trackers: Markiert ist der erste, nicht der bisherige Wert, solange der Benutzer nicht
+    /// selbst wählt; bis zur Antwort ist nichts markiert, und Enter tut nichts.</summary>
+    [Test]
+    procedure RemoteSearchMarksFirstHit;
+    /// <summary>Wer die Markierung nach der Suche selbst verschiebt, behält sie beim Auffrischen.</summary>
+    [Test]
+    procedure MovedMarkSurvivesRefresh;
+    /// <summary>Beim Laden getippt, und erst danach sucht der Tracker: Der Text geht noch hinaus.</summary>
+    [Test]
+    procedure TypedWhileLoadingIsSearched;
     [Test]
     procedure SpaceTogglesAndClosingAnswers;
+    /// <summary>Beim Suchen ist die Leertaste ein Leerzeichen; Häkchen setzt sie erst nach einer Pfeiltaste oder mit
+    /// Strg.</summary>
+    [Test]
+    procedure SpaceTypesIntoTheSearch;
     /// <summary>Esc verwirft die Häkchen, unverändert gibt es keine Antwort, ein Klick daneben übernimmt.</summary>
     [Test]
     procedure MultiDiscardAndLeave;
@@ -210,6 +225,24 @@ begin
   Result.Editor := AEditor;
   Result.SearchHint := 'Suchen';
   Result.Items := SampleItems;
+end;
+
+/// <summary>Auswahl von Personen, die der Tracker sucht: „Ich“, Leer und die gewählte Person Max.</summary>
+function PeoplePrompt(AEditor: TAtlasIssueFieldEditor): TAtlasIssueFieldPrompt;
+begin
+  Result := ListPrompt(AEditor);
+  Result.Remote := True;
+  Result.Items := [Item('ich', 'Ich (Mara)', 'mara', False), Item('', 'Keine', '', False),
+    Item('max', 'Max', 'max', True)];
+end;
+
+/// <summary>APrompt nach der Antwort des Trackers: Anna gefunden, vor dem gewählten Max.</summary>
+function WithAnna(const APrompt: TAtlasIssueFieldPrompt): TAtlasIssueFieldPrompt;
+begin
+  Result := APrompt;
+  Result.Items := [APrompt.Items[0], APrompt.Items[1], Item('anna', 'Anna Berger', 'aberger', False),
+    APrompt.Items[2]];
+  Result.Hit := 'anna';
 end;
 
 /// <summary>Eingabe einer Zeile bzw. mehrerer Zeilen mit dem Text AText.</summary>
@@ -442,7 +475,7 @@ begin
   FPopup.Open(APrompt, TRect.Create(cFieldLeft, cFieldTop, cFieldLeft + cFieldWidth, cFieldTop + cFieldHeight));
 end;
 
-procedure TAtlasIssueFieldPopupTests.Press(AKey: Word; AShift: TShiftState);
+function TAtlasIssueFieldPopupTests.Press(AKey: Word; AShift: TShiftState): Boolean;
 var
   mKey: Word;
   mTarget: TWinControl;
@@ -458,6 +491,7 @@ begin
   end;
   mKey := AKey;
   TWinControlAccess(mTarget).KeyDown(mKey, AShift);
+  Result := mKey = 0;
 end;
 
 procedure TAtlasIssueFieldPopupTests.Search(const AText: string);
@@ -585,11 +619,94 @@ begin
   Assert.AreEqual('Suche be', Taken);
   Assert.IsFalse(FPopup.Parts.Timer.Enabled);
   mPrompt.Items := [Item('u1', 'Änne Berger', 'aberger', False), Item('u2', 'Bernd', 'bernd', False)];
+  mPrompt.Hit := 'u1';
   FPopup.Refresh(mPrompt);
   Assert.AreEqual('be', FPopup.Parts.Search.Text, 'Suchtext bleibt');
   Press(VK_DOWN, []);
   Press(VK_RETURN, []);
   Assert.AreEqual('zu | 82-1 [u2]', Taken);
+end;
+
+procedure TAtlasIssueFieldPopupTests.RemoteSearchMarksFirstHit;
+var
+  mPrompt: TAtlasIssueFieldPrompt;
+begin
+  mPrompt := PeoplePrompt(TAtlasIssueFieldEditor.Single);
+  Open(mPrompt);
+  Assert.AreEqual(2, FPopup.Parts.List.ItemIndex, 'beim Öffnen der gewählte Wert');
+  Search('anna');
+  Press(VK_RETURN, []);
+  Assert.AreEqual('', Taken, 'vor der Antwort gibt es nichts zu wählen');
+  FPopup.Refresh(mPrompt);
+  Assert.AreEqual(-1, FPopup.Parts.List.ItemIndex, 'ohne Treffer nichts markiert');
+  mPrompt := WithAnna(mPrompt);
+  FPopup.Refresh(mPrompt);
+  Assert.AreEqual(2, FPopup.Parts.List.ItemIndex, 'Anna, nicht „Ich“ und nicht Max');
+  Press(VK_RETURN, []);
+  Assert.AreEqual('zu | 82-1 [anna]', Taken);
+  Open(PeoplePrompt(TAtlasIssueFieldEditor.Multi));
+  Search('anna');
+  FPopup.Refresh(WithAnna(PeoplePrompt(TAtlasIssueFieldEditor.Multi)));
+  Press(VK_SPACE, [ssCtrl]);
+  Assert.AreEqual('anna max', Marks(FPopup.Items), 'Max behält sein Häkchen');
+  Search('');
+  FPopup.Refresh(PeoplePrompt(TAtlasIssueFieldEditor.Multi));
+  Assert.AreEqual(2, FPopup.Parts.List.ItemIndex, 'ohne Suchtext wieder der gewählte Wert');
+end;
+
+procedure TAtlasIssueFieldPopupTests.MovedMarkSurvivesRefresh;
+begin
+  Open(PeoplePrompt(TAtlasIssueFieldEditor.Single));
+  Search('anna');
+  FPopup.Refresh(WithAnna(PeoplePrompt(TAtlasIssueFieldEditor.Single)));
+  Press(VK_UP, []);
+  Press(VK_UP, []);
+  FPopup.Refresh(WithAnna(PeoplePrompt(TAtlasIssueFieldEditor.Single)));
+  Assert.AreEqual(0, FPopup.Parts.List.ItemIndex, 'selbst gewählt');
+  Search('anna b');
+  FPopup.Refresh(WithAnna(PeoplePrompt(TAtlasIssueFieldEditor.Single)));
+  Assert.AreEqual(2, FPopup.Parts.List.ItemIndex, 'neue Suche, erster Treffer');
+end;
+
+procedure TAtlasIssueFieldPopupTests.TypedWhileLoadingIsSearched;
+var
+  mPrompt: TAtlasIssueFieldPrompt;
+begin
+  mPrompt := PeoplePrompt(TAtlasIssueFieldEditor.Single);
+  mPrompt.Remote := False;
+  mPrompt.Loading := True;
+  Open(mPrompt);
+  Search('anna');
+  Assert.IsFalse(FPopup.Parts.Timer.Enabled, 'noch sucht die Liste');
+  FPopup.Refresh(PeoplePrompt(TAtlasIssueFieldEditor.Single));
+  Assert.IsTrue(FPopup.Parts.Timer.Enabled);
+  FPopup.Parts.Timer.OnTimer(FPopup.Parts.Timer);
+  Assert.AreEqual('Suche anna', Taken);
+  FPopup.Refresh(PeoplePrompt(TAtlasIssueFieldEditor.Single));
+  Assert.IsFalse(FPopup.Parts.Timer.Enabled, 'nur einmal');
+  FPopup.Discard;
+  Open(mPrompt);
+  FPopup.Refresh(PeoplePrompt(TAtlasIssueFieldEditor.Single));
+  Assert.IsFalse(FPopup.Parts.Timer.Enabled, 'ohne Text keine Suche');
+end;
+
+procedure TAtlasIssueFieldPopupTests.SpaceTypesIntoTheSearch;
+begin
+  Open(ListPrompt(TAtlasIssueFieldEditor.Multi));
+  Search('2.2.0');
+  Assert.IsFalse(Press(VK_SPACE, []), 'das Leerzeichen gehört ins Suchfeld');
+  Assert.AreEqual('v1', Marks(FPopup.Items), 'kein Häkchen');
+  Search('2.2.0 rc');
+  Assert.AreEqual(Integer(1), FPopup.Parts.List.Items.Count);
+  Assert.IsTrue(Press(VK_SPACE, [ssCtrl]), 'Strg+Leertaste setzt das Häkchen');
+  Assert.AreEqual('v1 v2', Marks(FPopup.Items));
+  Press(VK_DOWN, []);
+  Assert.IsTrue(Press(VK_SPACE, []), 'nach einer Pfeiltaste auch die Leertaste');
+  Assert.AreEqual('v1', Marks(FPopup.Items));
+  Search('2.2.0 r');
+  Assert.IsFalse(Press(VK_SPACE, []), 'weiter getippt');
+  Search('');
+  Assert.IsTrue(Press(VK_SPACE, []), 'ohne Suchtext');
 end;
 
 procedure TAtlasIssueFieldPopupTests.SpaceTogglesAndClosingAnswers;
@@ -714,7 +831,8 @@ procedure TAtlasIssueFieldPopupTests.EnglishTexts;
 begin
   TAtlasStrings.Language := TAtlasLanguage.English;
   Open(ListPrompt(TAtlasIssueFieldEditor.Multi));
-  Assert.AreEqual('Space: check mark · Enter: apply · Esc: discard', FPopup.Parts.Hint.Caption);
+  Assert.AreEqual('Space (Ctrl+Space while searching): check mark · Enter: apply · Esc: discard',
+    FPopup.Parts.Hint.Caption);
   Search('nothing here');
   Assert.AreEqual('No matches', FPopup.Parts.Note.Caption);
   FPopup.Discard;

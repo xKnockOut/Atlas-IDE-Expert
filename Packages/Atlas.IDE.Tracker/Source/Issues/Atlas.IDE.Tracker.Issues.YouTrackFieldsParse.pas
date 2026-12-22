@@ -24,13 +24,16 @@ type
     /// <summary>Blatt aus der Antwort zum Issue: Felder wie geliefert, dann Boards aus ASprintsJson, dann das Projekt.
     /// ASprintsJson ohne lesbare Liste: keine Zeile für Boards. False ohne Issue in AIssueJson.</summary>
     class function Sheet(const AIssueJson, ASprintsJson: string; out ASheet: TAtlasIssueFieldSheet): Boolean; static;
+    /// <summary>Zeile für Boards, deren Sprints sich nicht lesen ließen, an ihrer Stelle in ASheet einfügen; AProblem
+    /// ist der Grund.</summary>
+    class procedure AddUnreadBoards(var ASheet: TAtlasIssueFieldSheet; const AProblem: string); static;
     /// <summary>Erlaubte Werte eines Projektfelds („bundle“) nach ihrer Reihenfolge, ohne archivierte Werte und
     /// gesperrte Personen; leer ohne Werteliste. False bei ungültigem JSON.</summary>
     class function Bundle(const AJson: string; out AValues: TArray<TAtlasIssueFieldValue>): Boolean; static;
-    /// <summary>Sprints der Boards des Projekts AProjectId ('' = aller Boards), ohne archivierte. False bei ungültigem
-    /// JSON.</summary>
-    class function Boards(const AJson, AProjectId: string; out AValues: TArray<TAtlasIssueFieldValue>): Boolean;
-      static;
+    /// <summary>Sprints der Boards des Projekts AProjectId ('' = aller Boards), ohne archivierte. ACount: Boards in der
+    /// Antwort, auch die anderer Projekte. False bei ungültigem JSON.</summary>
+    class function Boards(const AJson, AProjectId: string; out AValues: TArray<TAtlasIssueFieldValue>;
+      out ACount: Integer): Boolean; static;
     /// <summary>Projekte ohne archivierte. False bei ungültigem JSON.</summary>
     class function Projects(const AJson: string; out AValues: TArray<TAtlasIssueFieldValue>): Boolean; static;
     /// <summary>Gruppen. False bei ungültigem JSON.</summary>
@@ -310,6 +313,17 @@ begin
   end;
 end;
 
+/// <summary>Zeile „Boards“ mit AValues.</summary>
+function BoardsRow(const AValues: TArray<TAtlasIssueFieldValue>): TAtlasIssueField;
+begin
+  Result := Default(TAtlasIssueField);
+  Result.Id := TAtlasIssueFieldIds.cBoards;
+  Result.Kind := TAtlasIssueFieldType.Board;
+  Result.Multi := True;
+  Result.CanBeEmpty := True;
+  Result.Values := AValues;
+end;
+
 /// <summary>Zeile „Boards“ zu ASprintsJson; False ohne lesbare Liste.</summary>
 function BoardField(const ASprintsJson: string; out AField: TAtlasIssueField): Boolean;
 var
@@ -321,12 +335,7 @@ begin
     begin
       mValues := mValues + [SprintValue(AItem, TJsonRead.Obj(AItem, 'agile'))];
     end);
-  AField := Default(TAtlasIssueField);
-  AField.Id := TAtlasIssueFieldIds.cBoards;
-  AField.Kind := TAtlasIssueFieldType.Board;
-  AField.Multi := True;
-  AField.CanBeEmpty := True;
-  AField.Values := mValues;
+  AField := BoardsRow(mValues);
 end;
 
 /// <summary>Zeile „Projekt“ zu AProject.</summary>
@@ -430,6 +439,22 @@ begin
   end;
 end;
 
+class procedure TAtlasYouTrackFieldsParse.AddUnreadBoards(var ASheet: TAtlasIssueFieldSheet; const AProblem: string);
+var
+  mField: TAtlasIssueField;
+  mPlace: Integer;
+begin
+  mField := BoardsRow(nil);
+  mField.Problem := AProblem;
+  // Vor das Projekt, wie in Sheet.
+  mPlace := Length(ASheet.Fields);
+  if (mPlace > 0) and (ASheet.Fields[mPlace - 1].Id = TAtlasIssueFieldIds.cProject) then
+  begin
+    Dec(mPlace);
+  end;
+  Insert(mField, ASheet.Fields, mPlace);
+end;
+
 /// <summary>Werte aus „values“ von ABundle nach „ordinal“, bei Gleichstand wie geliefert; ohne archivierte.</summary>
 function OrderedValues(ABundle: TJSONObject): TArray<TAtlasIssueFieldValue>;
 var
@@ -505,20 +530,24 @@ begin
 end;
 
 class function TAtlasYouTrackFieldsParse.Boards(const AJson, AProjectId: string;
-  out AValues: TArray<TAtlasIssueFieldValue>): Boolean;
+  out AValues: TArray<TAtlasIssueFieldValue>; out ACount: Integer): Boolean;
 var
   mValues: TArray<TAtlasIssueFieldValue>;
+  mCount: Integer;
 begin
   mValues := nil;
+  mCount := 0;
   Result := ForEachObject(AJson,
     procedure(ABoard: TJSONObject)
     begin
+      Inc(mCount);
       if InProject(ABoard, AProjectId) then
       begin
         mValues := mValues + SprintsOf(ABoard);
       end;
     end);
   AValues := mValues;
+  ACount := mCount;
 end;
 
 class function TAtlasYouTrackFieldsParse.Projects(const AJson: string;

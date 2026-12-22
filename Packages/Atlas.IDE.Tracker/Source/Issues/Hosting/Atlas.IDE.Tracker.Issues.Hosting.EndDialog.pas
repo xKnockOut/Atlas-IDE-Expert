@@ -319,6 +319,8 @@ type
     /// <inheritdoc/>
     function AskState(const AKey: string; const ACaptions: TArray<string>; const AAssist: IAtlasCommentAssist;
       out AEntry: Integer; out AComment: string): Boolean;
+    /// <inheritdoc/>
+    function AskComment(const ACaption: string; var AComment: string): Boolean;
   end;
 
   /// <summary>Texte des Beenden-Dialogs ohne Fenster.</summary>
@@ -1562,6 +1564,25 @@ begin
     AEntry := mDialog.Entry;
     AComment := mDialog.Comment;
     mDialog.Editor.Sent;
+  finally
+    mDialog.Free;
+  end;
+end;
+
+function TAtlasWorkflowDialogs.AskComment(const ACaption: string; var AComment: string): Boolean;
+var
+  mDialog: TAtlasTrackerStateDialog;
+begin
+  mDialog := TAtlasTrackerStateDialog.CreateComment(nil, ACaption);
+  try
+    mDialog.Editor.Rules := FCommentRules;
+    mDialog.Editor.Enhanced := False;
+    mDialog.Editor.SetText(AComment);
+    Result := mDialog.ShowModal = mrOk;
+    if Result then
+    begin
+      AComment := mDialog.Comment;
+    end;
   finally
     mDialog.Free;
   end;
