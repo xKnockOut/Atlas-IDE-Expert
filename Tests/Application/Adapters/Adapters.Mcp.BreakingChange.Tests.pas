@@ -210,6 +210,7 @@ begin
   mWorkspace := TFakeMcpWorkspace.Create(mSettings);
   mWorkspace.Index.AddUnit(TIndexExtractor.ExtractText(cKasse, 'Kasse.pas', nil, nil, True));
   mHost := TMcpBreakingChangeAdapter.WorkspaceHost(FGit.Git, mWorkspace, mOptions);
+  Assert.IsTrue(mHost.WaitIndex(0));
   Assert.AreEqual('TKasse Buchen', string.Join(' ', mHost.Exported('kasse')));
   Assert.AreEqual(0, Integer(Length(mHost.Exported('Fremd'))));
   Assert.AreEqual(0, Integer(Length(mHost.Reachable(FGit.Repo, nil, nil, ['U.F.M'], nil))));

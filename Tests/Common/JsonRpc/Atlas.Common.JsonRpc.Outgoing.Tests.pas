@@ -24,6 +24,9 @@ type
     procedure ObserveIgnoresOtherMessages;
     [Test]
     procedure ResponseIdReadsOnlyResponses;
+    /// <summary>Benachrichtigung (#3932): Methode und Parameter ohne id; nach dem Ende der Verbindung nichts.</summary>
+    [Test]
+    procedure NotifySendsWithoutId;
   end;
 
 implementation
@@ -208,6 +211,20 @@ begin
     mText.Free;
     mNumber.Free;
   end;
+end;
+
+procedure TJsonRpcOutgoingTests.NotifySendsWithoutId;
+var
+  mTransport: TAnsweringTransport;
+  mOutgoing: IJsonRpcOutgoing;
+begin
+  mOutgoing := NewOutgoing('', mTransport);
+  mOutgoing.Notify('notifications/progress', Params);
+  Assert.AreEqual('{"jsonrpc":"2.0","method":"notifications/progress","params":{"message":"Frage"}}',
+    mTransport.Last);
+  mOutgoing.CloseAll;
+  mOutgoing.Notify('notifications/message', Params);
+  Assert.Contains(mTransport.Last, 'progress', 'nach dem Ende wird nichts mehr gesendet');
 end;
 
 initialization

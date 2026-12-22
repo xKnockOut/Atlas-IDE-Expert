@@ -34,6 +34,8 @@ type
     function AllFiles: TArray<string>;
     /// <summary>Projekte geladen und Index fertig? Sonst der Grund in AReason.</summary>
     function Ready(out AReason: string): Boolean;
+    /// <summary>Wartet, bis der Index aller Projekte seit dem Laden einmal fertig war; False nach ATimeoutMs.</summary>
+    function WaitForIndex(ATimeoutMs: Cardinal): Boolean;
     /// <summary>Name des Programms, das den Server gestartet hat (Anmeldung am Index-Cache); '' ohne.</summary>
     function Client: string;
     /// <summary>Sitzung dieses Prozesses (#2616): mit Client die Herkunft der Aufträge an die IDE; '' ohne.

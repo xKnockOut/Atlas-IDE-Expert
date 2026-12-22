@@ -30,8 +30,8 @@ type
     /// <summary>Host mit AGit und einem neuen Ordner im temporären Verzeichnis je Lauf, ohne Vorauswahl; die Probe
     /// bringt erst die Anfrage mit.</summary>
     class function GitHost(const AGit: TCheckCiGit): TBreakingChangeHost; static;
-    /// <summary>Wie GitHost, dazu Vorauswahl und Kopplung über den Index von AWorkspace mit den Optionen der
-    /// Auswirkungsanalyse AImpactOptions; ohne Vorauswahl, wenn tests.affected aus ist.</summary>
+    /// <summary>Wie GitHost, dazu Vorauswahl und Kopplung über den vollständigen Index von AWorkspace mit den
+    /// Optionen der Auswirkungsanalyse AImpactOptions; ohne Vorauswahl, wenn tests.affected aus ist.</summary>
     class function WorkspaceHost(const AGit: TCheckCiGit; const AWorkspace: IMcpWorkspace;
       const AImpactOptions: TImpactOptionsProvider): TBreakingChangeHost; static;
     /// <inheritdoc/>
@@ -128,6 +128,11 @@ class function TMcpBreakingChangeAdapter.WorkspaceHost(const AGit: TCheckCiGit; 
   const AImpactOptions: TImpactOptionsProvider): TBreakingChangeHost;
 begin
   Result := GitHost(AGit);
+  Result.WaitIndex :=
+    function(ATimeoutMs: Cardinal): Boolean
+    begin
+      Result := AWorkspace.WaitForIndex(ATimeoutMs);
+    end;
   Result.Exported :=
     function(const AUnitName: string): TArray<string>
     begin
@@ -185,6 +190,7 @@ begin
   mHost := FHost;
   mHost.Probe := ProbeOf(AQuery.Probe);
   mHost.Cancelled := AQuery.Cancelled;
+  mHost.Progress := AQuery.Progress;
   mReport := TBreakingChanges.Run(mRequest, mHost);
   AFailed := mReport.Status = TBreakingChangeStatus.Failed;
   if AQuery.Json and not AFailed then

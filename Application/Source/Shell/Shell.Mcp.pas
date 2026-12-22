@@ -50,6 +50,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.JsonRpc.Connection,
+  Atlas.Common.JsonRpc.CurrentRequest,
   Atlas.Common.JsonRpc.Outgoing,
   Atlas.Common.JsonRpc.LineTransport,
   Atlas.Common.JsonRpc.RecentMessages,
@@ -160,12 +161,12 @@ end;
 
 /// <summary>Vor jedem Werkzeugaufruf: warten, bis die Gruppe geladen ist, sonst „wird noch geladen“ (#3099).
 /// </summary>
-function EnsureLoadedOf(ALoading: TMcpLoading): TProc;
+function EnsureLoadedOf(ALoading: TMcpLoading): TProc<string>;
 begin
   Result :=
-    procedure
+    procedure(AName: string)
     begin
-      ALoading.Ensure;
+      ALoading.EnsureFor(AName, TJsonRpcCurrentRequest.Token);
     end;
 end;
 

@@ -6,6 +6,7 @@ interface
 uses
   DUnitX.TestFramework,
   Mcp.Contract.TestStates,
+  Mcp.Server,
   Mcp.Tools.Context;
 
 type
@@ -19,6 +20,8 @@ type
     FReport: string;
     /// <summary>Projekte, die der nachgestellte Kommandozeilen-Compiler gebaut hat.</summary>
     FBuilt: TArray<string>;
+    /// <summary>Server des Aufrufs; über ihn geht der Fortschritt.</summary>
+    FServer: TMcpServer;
     /// <summary>Kontext mit nachgestelltem Compiler und Testprogramm.</summary>
     function Context: TMcpToolContext;
   public
@@ -92,7 +95,6 @@ uses
   Atlas.Tests.TempFolder,
   Atlas.Text.Json,
   Mcp.IdeBuilds,
-  Mcp.Server,
   Mcp.Tools.Ide,
   Mcp.Tools.TestStates;
 
@@ -193,10 +195,12 @@ begin
   TFakeTestProject.Write(TPath.Combine(FFolder, 'copy'), TFakeTestProject.cExeOutput);
   FReport := TFakeTestProgram.Report([], ['Rot'], []);
   FBuilt := nil;
+  FServer := TMcpServer.Create('Atlas', '1');
 end;
 
 procedure TMcpTestStateCallsTests.TearDown;
 begin
+  FreeAndNil(FServer);
   TTestTempFolder.Remove(FFolder);
   FFolder := '';
   FReport := '';
@@ -206,6 +210,7 @@ end;
 function TMcpTestStateCallsTests.Context: TMcpToolContext;
 begin
   Result := Default(TMcpToolContext);
+  Result.Server := FServer;
   Result.Root := TPath.Combine(FFolder, 'repo');
   Result.Adapters.NewProcess :=
     function: ICompilerProcess

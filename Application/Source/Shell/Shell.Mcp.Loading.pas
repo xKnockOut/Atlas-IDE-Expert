@@ -7,6 +7,7 @@
 ///
 /// - Ensure wartet vor jedem Werkzeugaufruf, Prompt und jeder Ressource höchstens die Frist auf das Laden und meldet
 ///   danach „Projekt wird noch geladen“ als Fehler des Aufrufs (EMcpToolError), statt den Client hängen zu lassen.
+///   Werkzeuge, die ohnehin Minuten laufen und dabei Fortschritt melden (EnsureFor), warten länger, aber abbrechbar.
 /// - Den Namen des Clients aus initialize bekommt die Gruppe erst nach dem Laden: Load legt die übrigen
 ///   Arbeitsbereiche an, SetClient geht über sie; beides gleichzeitig wäre ein Wettlauf um dieselbe Liste.
 /// - Ein Fehler beim Laden steht im Log; die Werkzeuge laufen danach mit dem, was geladen ist.
@@ -19,6 +20,7 @@ uses
   System.SysUtils,
   System.Classes,
   System.SyncObjs,
+  Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Logging.Contract;
 
 type
@@ -31,6 +33,11 @@ type
     /// <summary>So lange wartet ein Werkzeugaufruf auf das Laden, bevor er „wird noch geladen“ meldet; mit Abstand
     /// unter dem Zeitlimit üblicher Clients für einen Aufruf.</summary>
     cToolWaitMs = 20000;
+    /// <summary>So lange warten Werkzeuge, die ohnehin Minuten laufen, auf das Laden (große Gruppe ohne Cache).
+    /// </summary>
+    cPatientWaitMs = 300000;
+    /// <summary>Abstand der Nachfrage nach einem Abbruch beim geduldigen Warten.</summary>
+    cLoadPollMs = 100;
     /// <summary>So lange wartet ein Werkzeug, das den Index braucht, auf die ersten Units.</summary>
     cIndexWaitMs = 15000;
     /// <summary>Abstand der Nachfrage beim Warten auf den Index.</summary>
@@ -63,6 +70,12 @@ type
     /// <summary>Wie WaitLoaded mit ATimeoutMs; sonst EMcpToolError mit der Bitte, es gleich erneut zu
     /// versuchen.</summary>
     procedure Ensure(ATimeoutMs: Cardinal); overload;
+    /// <summary>Vor dem Werkzeug AName: Die Suchen nach dem Verursacher eines roten Tests warten geduldig, wenn der
+    /// Client Fortschritt hören will (TMcpProgress.Wanted); alle anderen Aufrufe wie Ensure.</summary>
+    procedure EnsureFor(const AName: string; const AToken: IJsonRpcCancellationToken);
+    /// <summary>Wie Ensure mit ATimeoutMs, endet aber auch, sobald AToken (darf nil sein) abgebrochen ist oder
+    /// der Client weg ist.</summary>
+    procedure EnsurePatiently(const AToken: IJsonRpcCancellationToken; ATimeoutMs: Cardinal);
     /// <summary>Name des Clients aus initialize: sofort an die Gruppe, wenn sie geladen ist, sonst nach dem
     /// Laden.</summary>
     procedure SetClient(const AClient: string);
@@ -79,7 +92,10 @@ implementation
 
 uses
   System.Diagnostics,
+  System.StrUtils,
+  Mcp.Progress,
   Mcp.Server,
+  Atlas.Common.JsonRpc.PendingRequests,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -101,6 +117,10 @@ const
       'waits up to 2 minutes for its state. Repeat the call shortly.'));
 
 {$SCOPEDENUMS OFF}
+
+const
+  /// <summary>Werkzeuge, die geduldig warten.</summary>
+  cPatientTools: array[0..1] of string = ('find_breaking_commit', 'find_breaking_change');
 
 type
   /// <summary>Thread, der TMcpLoading.Run einmal ausführt.</summary>
@@ -219,6 +239,36 @@ begin
   if not WaitLoaded(ATimeoutMs) then
   begin
     raise EMcpToolError.Create(cTexts[TMcpLoadingText.StillLoading].Text);
+  end;
+end;
+
+procedure TMcpLoading.EnsureFor(const AName: string; const AToken: IJsonRpcCancellationToken);
+begin
+  if MatchText(AName, cPatientTools) and TMcpProgress.Wanted then
+  begin
+    EnsurePatiently(AToken, cPatientWaitMs);
+  end
+  else
+  begin
+    Ensure;
+  end;
+end;
+
+procedure TMcpLoading.EnsurePatiently(const AToken: IJsonRpcCancellationToken; ATimeoutMs: Cardinal);
+var
+  mWatch: TStopwatch;
+begin
+  mWatch := TStopwatch.StartNew;
+  while not WaitLoaded(cLoadPollMs) do
+  begin
+    if TJsonRpcCancellation.GivenUp(AToken) then
+    begin
+      raise EJsonRpcRequestCancelled.Create;
+    end;
+    if mWatch.ElapsedMilliseconds >= ATimeoutMs then
+    begin
+      raise EMcpToolError.Create(cTexts[TMcpLoadingText.StillLoading].Text);
+    end;
   end;
 end;
 

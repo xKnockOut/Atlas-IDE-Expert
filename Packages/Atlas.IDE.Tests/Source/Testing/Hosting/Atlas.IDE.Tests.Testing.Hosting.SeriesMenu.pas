@@ -15,6 +15,8 @@
 ///   „Verursacher des Fehlschlags suchen …“ (#2400, tests.bisect) zum gewählten roten Test; gesperrt, solange etwas
 ///   läuft. „Debuggen bis zum Fehlschlag (Zeile N)“ (#2403) beim gewählten roten Test, mit der Beschriftung, die das
 ///   Ereignis nennt; ohne sie fehlt der Eintrag.
+///   „Verursachenden Commit suchen“ (#3932, tests.breakingCommit) und „Ursache unter meinen Änderungen suchen“ (#4003,
+///   tests.breakingChange) zum gewählten roten Test; ohne die Einstellung fehlt der Eintrag.
 /// - Hat der Baum schon ein Kontextmenü (Testlisten, #2167, setzen und
 ///   nehmen es je nach Einstellung), hängen die Einträge unter einem Strich
 ///   daran; sonst ist dieses Menü das Kontextmenü. Das entscheidet sich bei
@@ -29,7 +31,8 @@ uses
   System.Types,
   System.Classes,
   Vcl.Menus,
-  Vcl.ComCtrls;
+  Vcl.ComCtrls,
+  Atlas.IDE.Tests.Testing.Hosting.Texts;
 
 type
   TAtlasTestsSeriesMenu = class(TPopupMenu)
@@ -46,13 +49,29 @@ type
     FDebugHung: TMenuItem;
     FDebugFailure: TMenuItem;
     FBisect: TMenuItem;
+    /// <summary>„Verursachenden Commit suchen“ (#3932).</summary>
+    FBreakingCommit: TMenuItem;
+    /// <summary>„Ursache unter meinen Änderungen suchen“ (#4003).</summary>
+    FBreakingChange: TMenuItem;
     FFailedFirst: TMenuItem;
     FByCause: TMenuItem;
     /// <summary>Strich vor den Einträgen, wenn sie an einem fremden Menü hängen.</summary>
     FLine: TMenuItem;
-    /// <summary>Menüeintrag ACaption anlegen; Klick geht an ItemClick.</summary>
-    function NewItem(const ACaption: string): TMenuItem;
-    /// <summary>Klick auf einen Eintrag an den passenden Handler melden.</summary>
+    /// <summary>Alle Einträge in der Reihenfolge des Menüs.</summary>
+    FEntries: TArray<TMenuItem>;
+    /// <summary>Handler je Eintrag; der Index steht im Tag des Eintrags.</summary>
+    FActions: TArray<TProc>;
+    /// <summary>Menüeintrag ACaption mit dem Handler AAction (nil: keiner) anlegen; Klick geht an ItemClick.</summary>
+    function NewItem(const ACaption: string; const AAction: TProc): TMenuItem; overload;
+    /// <summary>Menüeintrag mit dem Text ACaption und dem Handler AAction anlegen.</summary>
+    function NewItem(ACaption: TAtlasTestsHostingTextId; const AAction: TProc): TMenuItem; overload;
+    /// <summary>Alle Einträge aus FHandlers anlegen.</summary>
+    procedure AddEntries;
+    /// <summary>Alle Einträge unter ATarget hängen, falls sie woanders hängen.</summary>
+    procedure HangInto(ATarget: TMenuItem);
+    /// <summary>Einträge nach dem jetzigen Stand sperren, verbergen und beschriften.</summary>
+    procedure UpdateEntries;
+    /// <summary>Klick auf einen Eintrag an seinen Handler melden.</summary>
     procedure ItemClick(Sender: TObject);
     /// <summary>Vor dem Kontextmenü des Baums: Menü einhängen und die Einträge nach der Auswahl freigeben.</summary>
     procedure TreeContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
@@ -71,7 +90,6 @@ implementation
 
 uses
   Vcl.Dialogs,
-  Atlas.IDE.Tests.Testing.Hosting.Texts,
   Atlas.Plugin.Calls.Optional;
 
 const
@@ -84,106 +102,59 @@ end;
 
 { TAtlasTestsSeriesMenu }
 
-function TAtlasTestsSeriesMenu.NewItem(const ACaption: string): TMenuItem;
+function TAtlasTestsSeriesMenu.NewItem(const ACaption: string; const AAction: TProc): TMenuItem;
 begin
   Result := TMenuItem.Create(Self);
   Result.Caption := ACaption;
   Result.OnClick := ItemClick;
+  Result.Tag := Length(FActions);
+  SetLength(FActions, Length(FActions) + 1);
+  FActions[High(FActions)] := AAction;
+  FEntries := FEntries + [Result];
   Items.Add(Result);
+end;
+
+function TAtlasTestsSeriesMenu.NewItem(ACaption: TAtlasTestsHostingTextId; const AAction: TProc): TMenuItem;
+begin
+  Result := NewItem(TAtlasTestsHostingTexts.Text(ACaption), AAction);
 end;
 
 procedure TAtlasTestsSeriesMenu.ItemClick(Sender: TObject);
 begin
-  if Sender = FRepeat then
-  begin
-    TAtlasCalls.Call(FHandlers.OnRepeat);
-  end
-  else if Sender = FShuffle then
-  begin
-    TAtlasCalls.Call(FHandlers.OnShuffle);
-  end
-  else if Sender = FAgain then
-  begin
-    TAtlasCalls.Call(FHandlers.OnShuffleAgain);
-  end
-  else if Sender = FBenchmark then
-  begin
-    TAtlasCalls.Call(FHandlers.OnBenchmark);
-  end
-  else if Sender = FTraces then
-  begin
-    TAtlasCalls.Call(FHandlers.OnTraces);
-  end
-  else if Sender = FTracesRun then
-  begin
-    TAtlasCalls.Call(FHandlers.OnTracesRun);
-  end
-  else if Sender = FCancel then
-  begin
-    TAtlasCalls.Call(FHandlers.OnCancel);
-  end
-  else if Sender = FRunRest then
-  begin
-    TAtlasCalls.Call(FHandlers.OnRunRest);
-  end
-  else if Sender = FDebugHung then
-  begin
-    TAtlasCalls.Call(FHandlers.OnDebugHung);
-  end
-  else if Sender = FDebugFailure then
-  begin
-    TAtlasCalls.Call(FHandlers.OnDebugFailure);
-  end
-  else if Sender = FBisect then
-  begin
-    TAtlasCalls.Call(FHandlers.OnBisect);
-  end
-  else if Sender = FFailedFirst then
-  begin
-    TAtlasCalls.Call(FHandlers.OnFailedFirst);
-  end
-  else if Sender = FByCause then
-  begin
-    TAtlasCalls.Call(FHandlers.OnByCause);
-  end;
+  TAtlasCalls.Call(FActions[(Sender as TMenuItem).Tag]);
 end;
 
-procedure TAtlasTestsSeriesMenu.TreeContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
+procedure TAtlasTestsSeriesMenu.HangInto(ATarget: TMenuItem);
 var
-  mTree: TTreeView;
-  mTarget: TMenuItem;
   mItem: TMenuItem;
-  mRunning: Boolean;
-  mCaption: string;
 begin
-  mTree := Sender as TTreeView;
-  if mTree.PopupMenu = nil then
+  for mItem in FEntries do
   begin
-    mTree.PopupMenu := Self;
-  end;
-  mTarget := mTree.PopupMenu.Items;
-  for mItem in TArray<TMenuItem>.Create(FLine, FRepeat, FShuffle, FAgain, FBenchmark, FTraces, FTracesRun,
-    FCancel, FRunRest, FDebugHung, FDebugFailure, FBisect, FFailedFirst, FByCause) do
-  begin
-    if mItem.Parent <> mTarget then
+    if mItem.Parent <> ATarget then
     begin
       if mItem.Parent <> nil then
       begin
         mItem.Parent.Remove(mItem);
       end;
-      mTarget.Add(mItem);
+      ATarget.Add(mItem);
     end;
   end;
-  FLine.Visible := mTree.PopupMenu <> Self;
-  mRunning := Answer(FHandlers.Running);
-  FRepeat.Enabled := not mRunning;
-  FShuffle.Enabled := not mRunning;
-  FAgain.Enabled := not mRunning and Answer(FHandlers.CanShuffleAgain);
-  FBenchmark.Enabled := not mRunning and Answer(FHandlers.CanBenchmark);
-  FTraces.Enabled := not mRunning;
-  FTracesRun.Enabled := not mRunning;
-  FCancel.Enabled := mRunning;
-  FRunRest.Enabled := not mRunning and Answer(FHandlers.HasHung);
+end;
+
+procedure TAtlasTestsSeriesMenu.UpdateEntries;
+var
+  mIdle: Boolean;
+  mCaption: string;
+begin
+  mIdle := not Answer(FHandlers.Running);
+  FRepeat.Enabled := mIdle;
+  FShuffle.Enabled := mIdle;
+  FAgain.Enabled := mIdle and Answer(FHandlers.CanShuffleAgain);
+  FBenchmark.Enabled := mIdle and Answer(FHandlers.CanBenchmark);
+  FTraces.Enabled := mIdle;
+  FTracesRun.Enabled := mIdle;
+  FCancel.Enabled := not mIdle;
+  FRunRest.Enabled := mIdle and Answer(FHandlers.HasHung);
   FDebugHung.Enabled := FRunRest.Enabled;
   mCaption := '';
   if Assigned(FHandlers.FailureCaption) then
@@ -192,11 +163,29 @@ begin
   end;
   FDebugFailure.Caption := mCaption;
   FDebugFailure.Visible := mCaption <> '';
-  FDebugFailure.Enabled := not mRunning;
+  FDebugFailure.Enabled := mIdle;
   FBisect.Visible := Answer(FHandlers.Bisect);
-  FBisect.Enabled := not mRunning;
+  FBisect.Enabled := mIdle;
+  FBreakingCommit.Visible := Answer(FHandlers.BreakingCommit);
+  FBreakingCommit.Enabled := mIdle;
+  FBreakingChange.Visible := Answer(FHandlers.BreakingChange);
+  FBreakingChange.Enabled := mIdle;
   FFailedFirst.Checked := Answer(FHandlers.FailedFirst);
   FByCause.Checked := Answer(FHandlers.ByCause);
+end;
+
+procedure TAtlasTestsSeriesMenu.TreeContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
+var
+  mTree: TTreeView;
+begin
+  mTree := Sender as TTreeView;
+  if mTree.PopupMenu = nil then
+  begin
+    mTree.PopupMenu := Self;
+  end;
+  HangInto(mTree.PopupMenu.Items);
+  FLine.Visible := mTree.PopupMenu <> Self;
+  UpdateEntries;
 end;
 
 class procedure TAtlasTestsSeriesMenu.Attach(ATree: TTreeView; const AHandlers: TAtlasTestsSeriesHandlers);
@@ -205,23 +194,30 @@ var
 begin
   mMenu := TAtlasTestsSeriesMenu.Create(ATree);
   mMenu.FHandlers := AHandlers;
-  mMenu.FLine := mMenu.NewItem(cLineCaption);
-  mMenu.FRepeat := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.SeriesMenuRepeat));
-  mMenu.FShuffle := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.SeriesMenuShuffle));
-  mMenu.FAgain := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.SeriesShuffleAgainCommand));
-  mMenu.FBenchmark := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.BenchmarkMenu));
-  mMenu.FTraces := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TracesMenu));
-  mMenu.FTracesRun := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.TracesMenuRun));
-  mMenu.FCancel := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.SeriesCancelCommand));
-  mMenu.FRunRest := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.HangMenuRunRest));
-  mMenu.FDebugHung := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.HangMenuDebug));
-  mMenu.FDebugFailure := mMenu.NewItem('');
-  mMenu.FBisect := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.BisectCommand));
-  mMenu.FFailedFirst := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerFailedFirst));
-  mMenu.FFailedFirst.Hint := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerFailedFirstHint);
-  mMenu.FByCause := mMenu.NewItem(TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerByCause));
-  mMenu.FByCause.Hint := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerByCauseHint);
+  mMenu.AddEntries;
   ATree.OnContextPopup := mMenu.TreeContextPopup;
+end;
+
+procedure TAtlasTestsSeriesMenu.AddEntries;
+begin
+  FLine := NewItem(cLineCaption, nil);
+  FRepeat := NewItem(TAtlasTestsHostingTextId.SeriesMenuRepeat, FHandlers.OnRepeat);
+  FShuffle := NewItem(TAtlasTestsHostingTextId.SeriesMenuShuffle, FHandlers.OnShuffle);
+  FAgain := NewItem(TAtlasTestsHostingTextId.SeriesShuffleAgainCommand, FHandlers.OnShuffleAgain);
+  FBenchmark := NewItem(TAtlasTestsHostingTextId.BenchmarkMenu, FHandlers.OnBenchmark);
+  FTraces := NewItem(TAtlasTestsHostingTextId.TracesMenu, FHandlers.OnTraces);
+  FTracesRun := NewItem(TAtlasTestsHostingTextId.TracesMenuRun, FHandlers.OnTracesRun);
+  FCancel := NewItem(TAtlasTestsHostingTextId.SeriesCancelCommand, FHandlers.OnCancel);
+  FRunRest := NewItem(TAtlasTestsHostingTextId.HangMenuRunRest, FHandlers.OnRunRest);
+  FDebugHung := NewItem(TAtlasTestsHostingTextId.HangMenuDebug, FHandlers.OnDebugHung);
+  FDebugFailure := NewItem('', FHandlers.OnDebugFailure);
+  FBisect := NewItem(TAtlasTestsHostingTextId.BisectCommand, FHandlers.OnBisect);
+  FBreakingCommit := NewItem(TAtlasTestsHostingTextId.BreakingCommitCommand, FHandlers.OnBreakingCommit);
+  FBreakingChange := NewItem(TAtlasTestsHostingTextId.BreakingChangeCommand, FHandlers.OnBreakingChange);
+  FFailedFirst := NewItem(TAtlasTestsHostingTextId.ExplorerFailedFirst, FHandlers.OnFailedFirst);
+  FFailedFirst.Hint := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerFailedFirstHint);
+  FByCause := NewItem(TAtlasTestsHostingTextId.ExplorerByCause, FHandlers.OnByCause);
+  FByCause.Hint := TAtlasTestsHostingTexts.Text(TAtlasTestsHostingTextId.ExplorerByCauseHint);
 end;
 
 class procedure TAtlasTestsSeriesMenu.Detach(ATree: TTreeView);

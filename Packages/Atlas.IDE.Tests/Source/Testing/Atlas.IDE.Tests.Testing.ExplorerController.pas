@@ -100,6 +100,8 @@ type
     FNodes: TArray<TAtlasTestNode>;
     /// <summary>Aktionen zum hängenden Test (#2397).</summary>
     FHang: TAtlasIdeTestHangActions;
+    /// <summary>Zeile einer laufenden Suche (#3932, #4003) statt des Stands der Tests; '' = keine.</summary>
+    FNote: string;
     /// <summary>Ansicht AView mit den Handlern des Fensters verbinden.</summary>
     procedure Wire(AView: IAtlasTestsExplorerView);
     /// <summary>Testprojekte und Testunits neu lesen, Baum neu bauen und zeigen.</summary>
@@ -108,8 +110,6 @@ type
     procedure ReadProjects;
     /// <summary>Testunits des gewählten Testprojekts lesen.</summary>
     procedure ReadUnits;
-    /// <summary>Statuszeile des Fensters.</summary>
-    function StatusText: string;
     /// <summary>Neuer Stand des Läufers (läuft bzw. neuer Bericht) im Fenster.</summary>
     procedure ShowBusy(ABusy: Boolean);
     /// <summary>Baum mit den aktuellen Filtern zeigen.</summary>
@@ -147,8 +147,9 @@ type
     procedure Show(AFlakyOnly: Boolean);
     /// <summary>tests.window aus: Fenster verstecken.</summary>
     procedure ApplySettings;
-    /// <summary>Fenster an das geänderte Thema der IDE anpassen.</summary>
-    class procedure ThemeChanged; static;
+    /// <summary>Statuszeile AText einer laufenden Suche (#3932, #4003) zeigen; '' = wieder der Stand der Tests.
+    /// </summary>
+    procedure ShowNote(const AText: string);
     /// <summary>Stand für den Teststand in der Statusleiste (#1777): Ergebnisse, letzter Lauf und, wenn das
     /// Fenster gerade dieses Testprojekt zeigt, die Zahl der veralteten Tests (sonst -1). Project bleibt leer;
     /// der Aufrufer setzt den Namen.</summary>
@@ -194,6 +195,38 @@ end;
 function ProjectName(const AFileName: string): string;
 begin
   Result := ChangeFileExt(ExtractFileName(AFileName), '');
+end;
+
+/// <summary>Statuszeile des Fensters: die Zeile ANote einer laufenden Suche, ohne sie der Stand der Tests ANodes von
+/// AProject; ABusy: Ein Lauf ist im Gange.</summary>
+function StatusText(const ANote: string; ABusy: Boolean; const AProject: string;
+  const ANodes: TArray<TAtlasTestNode>): string;
+var
+  mTotal, mPassed, mFailed, mNotRun: Integer;
+  mHung: string;
+begin
+  if ANote <> '' then
+  begin
+    Exit(ANote);
+  end;
+  case TAtlasTestExplorerChoice.Status(ABusy, AProject, Length(ANodes)) of
+    TAtlasTestExplorerStatus.Running:
+      Result := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsLensRunning);
+    TAtlasTestExplorerStatus.NoProject:
+      Result := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerNoProject);
+    TAtlasTestExplorerStatus.NoTests:
+      Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.ExplorerNoTests, [ProjectName(AProject)]);
+  else
+    TAtlasTestExplorer.Totals(ANodes, mTotal, mPassed, mFailed, mNotRun);
+    Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.ExplorerSummary, [mTotal, mPassed, mFailed, mNotRun]);
+    // Der erste hängende Test (#2397).
+    mHung := TAtlasTestExplorerChoice.HungLine(ANodes,
+      TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerHungStatus));
+    if mHung <> '' then
+    begin
+      Result := Result + ' · ' + mHung;
+    end;
+  end;
 end;
 
 /// <summary>Testlisten des Moduls (#2167); nil, solange keine bestehen.</summary>
@@ -461,31 +494,6 @@ begin
   end;
 end;
 
-function TAtlasIdeTestExplorer.StatusText: string;
-var
-  mTotal, mPassed, mFailed, mNotRun: Integer;
-  mHung: string;
-begin
-  case TAtlasTestExplorerChoice.Status(FTests.Busy, FProject, Length(FNodes)) of
-    TAtlasTestExplorerStatus.Running:
-      Result := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsLensRunning);
-    TAtlasTestExplorerStatus.NoProject:
-      Result := TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerNoProject);
-    TAtlasTestExplorerStatus.NoTests:
-      Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.ExplorerNoTests, [ProjectName(FProject)]);
-  else
-    TAtlasTestExplorer.Totals(FNodes, mTotal, mPassed, mFailed, mNotRun);
-    Result := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.ExplorerSummary, [mTotal, mPassed, mFailed, mNotRun]);
-    // Der erste hängende Test (#2397).
-    mHung := TAtlasTestExplorerChoice.HungLine(FNodes,
-      TAtlasTestsStrings.Text(TAtlasTestsTextId.ExplorerHungStatus));
-    if mHung <> '' then
-    begin
-      Result := Result + ' · ' + mHung;
-    end;
-  end;
-end;
-
 procedure TAtlasIdeTestExplorer.ShowBusy(ABusy: Boolean);
 var
   mFrame: IAtlasTestsExplorerView;
@@ -494,7 +502,23 @@ begin
   if mFrame <> nil then
   begin
     mFrame.SetBusy(ABusy);
-    mFrame.SetStatus(StatusText);
+    mFrame.SetStatus(StatusText(FNote, FTests.Busy, FProject, FNodes));
+  end;
+end;
+
+procedure TAtlasIdeTestExplorer.ShowNote(const AText: string);
+var
+  mFrame: IAtlasTestsExplorerView;
+begin
+  if AText = FNote then
+  begin
+    Exit;
+  end;
+  FNote := AText;
+  mFrame := TAtlasTestsHost.ExplorerWindow.View;
+  if mFrame <> nil then
+  begin
+    mFrame.SetStatus(StatusText(FNote, FTests.Busy, FProject, FNodes));
   end;
 end;
 
@@ -525,7 +549,7 @@ begin
     mVisible := Lists.Filter(mFrame, FUnits, FNodes, mVisible);
   end;
   mFrame.SetRows(TAtlasIdeExplorerCauses.Rows(FNodes, mVisible, FUnits, StatusInput(FProject).Cases, FRefs, mTexts),
-    StatusText);
+    StatusText(FNote, FTests.Busy, FProject, FNodes));
   Selected(mFrame.FocusedNode);
 end;
 
@@ -742,11 +766,6 @@ begin
     TAtlasTestsHost.ExplorerWindow.Hide;
     FTicker.Stop;
   end;
-end;
-
-class procedure TAtlasIdeTestExplorer.ThemeChanged;
-begin
-  TAtlasTestsHost.ExplorerWindow.ApplyTheme;
 end;
 
 function TAtlasIdeTestExplorer.StatusInput(const AProject: string): TAtlasTestStatusInput;
