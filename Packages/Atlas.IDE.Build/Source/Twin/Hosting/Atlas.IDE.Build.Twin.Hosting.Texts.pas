@@ -11,9 +11,10 @@ interface
 type
   TAtlasTwinTextId = (
     MsgNoProject, MsgNoScript, MsgBusy, MsgRunning, MsgStarted, MsgStartFailed, MsgBadResult, MsgCancelRequested,
-    MsgRestart, MsgDone, MsgDoneCancelled, MsgSnapshot, MsgSnapshotMissing, MsgSnapshotOutside, MsgSnapshotWholeDrive,
-    MsgSnapshotFailed, MsgSnapshotAborted, MsgProjectMissing, MsgProjectUnsaved, MsgTested, MsgTestsNoResult,
-    MsgException, NoReason, TestsNoProgram, TestsMissing, TestsTimeout, TestsStopped, TestsNoReport, TestsEmpty);
+    MsgRestart, MsgDone, MsgDoneCancelled, MsgSnapshot, MsgSnapshotMissing, MsgSnapshotForeign, MsgSnapshotOutside,
+    MsgSnapshotWholeDrive, MsgSnapshotFailed, MsgSnapshotAborted, MsgProjectMissing, MsgProjectUnsaved, MsgTested,
+    MsgTestsNoResult, MsgException, NoReason, TestsNoProgram, TestsMissing, TestsTimeout, TestsStopped, TestsNoReport,
+    TestsEmpty);
 
   TAtlasTwinStrings = class
   public
@@ -44,6 +45,7 @@ const
      'Bau-Zwilling abgebrochen: %d von %d gebaut, %d ohne Fehler (%s)',
      'Bau-Zwilling: gebaut wird eine Kopie des Arbeitsstands (%d Dateien, davon %d neu kopiert, %d ungespeichert).',
      ' Nicht in der Kopie: %d gesperrte Dateien, %d Verknüpfungen auf Ordner.',
+     ' Außerhalb des kopierten Ordners: %d ungespeicherte Dateien, für sie gilt der gespeicherte Stand.',
      'Bau-Zwilling: gebaut wird im Arbeitsordner statt in einer Kopie, weil das Projekt einen Pfad nennt, der in ' +
      'der Kopie nicht gilt: %s',
      'Bau-Zwilling: gebaut wird im Arbeitsordner statt in einer Kopie, weil das Projekt ohne Versionsverwaltung ' +
@@ -77,6 +79,7 @@ const
      'Build twin cancelled: %d of %d built, %d without errors (%s)',
      'Build twin: a copy of the working state is built (%d files, %d of them newly copied, %d unsaved).',
      ' Not in the copy: %d locked files, %d links to folders.',
+     ' Outside the copied folder: %d unsaved files, their saved state counts.',
      'Build twin: the working folder is built instead of a copy because the project names a path that is not valid ' +
      'in the copy: %s',
      'Build twin: the working folder is built instead of a copy because the project lies without version control ' +
