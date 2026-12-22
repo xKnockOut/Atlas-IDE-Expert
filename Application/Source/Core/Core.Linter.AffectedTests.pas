@@ -53,14 +53,16 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TLinterAffectedText = (TurnOn, FormatInvalid);
+  TLinterAffectedText = (TurnOn, FormatInvalid, UnitsOrBase);
 {$SCOPEDENUMS OFF}
 
 const
   cTexts: array[TLinterAffectedText] of TAtlasText = (
     (De: '%s; einschalten mit "tests": {"affected": true}'; En: '%s; turn on with "tests": {"affected": true}'),
     (De: '--affected-tests kennt --format text, json, dunitx und fpclist, nicht "%s"';
-    En: '--affected-tests knows --format text, json, dunitx and fpclist, not "%s"'));
+    En: '--affected-tests knows --format text, json, dunitx and fpclist, not "%s"'),
+    (De: '--affected-tests: --units und die Basis "%s" schließen sich aus';
+    En: '--affected-tests: --units and the base "%s" exclude each other'));
 
 /// <summary>Hauptdateien der Projekte der Gruppe AGroupFile.</summary>
 function GroupPrograms(const AGroupFile: string; const ASettings: TServerSettings): TArray<string>;
@@ -229,6 +231,22 @@ begin
   end;
 end;
 
+/// <summary>Format aus AOptions; False mit Meldung auf stderr bei einem unbekannten und bei --units neben einer Basis:
+/// Eine der beiden Angaben bliebe sonst unbemerkt ohne Wirkung.</summary>
+function ArgumentsValid(const AOptions: TCommandLineOptions; out AFormat: TAffectedFormat): Boolean;
+begin
+  Result := TAffectedReport.TryParseFormat(AOptions.FormatText, AFormat);
+  if not Result then
+  begin
+    TLinterOutput.Error(cTexts[TLinterAffectedText.FormatInvalid].Fmt([AOptions.FormatText]));
+  end
+  else if (AOptions.UnitFilter <> nil) and (AOptions.AffectedBase <> '') then
+  begin
+    TLinterOutput.Error(cTexts[TLinterAffectedText.UnitsOrBase].Fmt([AOptions.AffectedBase]));
+    Result := False;
+  end;
+end;
+
 class function TLinterAffectedTests.Run(const AOptions: TCommandLineOptions; const AHost: TCoreLinterHost):
   Integer;
 var
@@ -236,9 +254,8 @@ var
   mTarget: TLinterTarget;
 begin
   TLinterOutput.Warnings(AOptions);
-  if not TAffectedReport.TryParseFormat(AOptions.FormatText, mFormat) then
+  if not ArgumentsValid(AOptions, mFormat) then
   begin
-    TLinterOutput.Error(cTexts[TLinterAffectedText.FormatInvalid].Fmt([AOptions.FormatText]));
     Exit(TFindingsOutput.cExitFailure);
   end;
   if not TLinterTarget.ResolveOrCurrent(AOptions.CheckTarget, mTarget) then
