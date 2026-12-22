@@ -1,7 +1,7 @@
 ﻿unit Atlas.VersionControl.Repository.Merge.Tests;
 
 // Tests des Zusammenführens mit dem Hauptbranch ohne Prozess (#3637): Ziel und Stände, Sperren vor dem Merge,
-// Rücknahme eines abgelehnten Merge.
+// Rücknahme eines abgelehnten Merge und was davon übrig bleibt.
 
 interface
 
@@ -34,6 +34,20 @@ type
     procedure RejectedMergeIsTakenBack;
     [Test]
     procedure UnfinishedMergeIsReported;
+    [Test]
+    procedure LeftoversOfRejectedMergeAreReported;
+    [Test]
+    procedure NewUntrackedFileIsLeftover;
+    [Test]
+    procedure MergeOfSomeoneElseIsKept;
+    [Test]
+    procedure TimeoutAfterCommitIsMerged;
+    [Test]
+    procedure ForeignCommitIsNotMerged;
+    [Test]
+    procedure SwitchedBranchIsNotMerged;
+    [Test]
+    procedure DoneWithoutCommitIsNotUpToDate;
   end;
 
 implementation
@@ -58,11 +72,23 @@ type
     /// <summary>Der abgelehnte Merge bleibt offen (MERGE_HEAD), bis merge --abort ihn zurücknimmt.</summary>
     FLeavesOpen: Boolean;
     FOpen: Boolean;
+    /// <summary>Commit in MERGE_HEAD, solange FOpen gilt.</summary>
+    FMergeHead: string;
     FAbortFails: Boolean;
+    /// <summary>Änderungen, die der Versuch zu merge in der Arbeitskopie zurücklässt.</summary>
+    FLeaves: TArray<TAtlasVcsChange>;
+    /// <summary>merge meldet einen Fehler, obwohl FMerged gilt (Zeitlimit nach dem Commit).</summary>
+    FReportsFailure: Boolean;
+    /// <summary>Branch, den jemand während merge auscheckt; '' = keiner.</summary>
+    FSwitchesTo: string;
+    /// <summary>Enthält der neue Stand den Hauptbranch (merge-base --is-ancestor)?</summary>
+    FContainsMain: Boolean;
     FFetchOutcome: TAtlasVcsOutcome;
     FSteps: TArray<string>;
     constructor Create;
     function RefOf(const AName: string): string;
+    /// <summary>Schritt merge nach den Feldern oben.</summary>
+    function RunMerge: TAtlasVcsOutcome;
     function Kind: TAtlasVcsKind;
     function WorkingCopy: TAtlasVcsWorkingCopy;
     function Head(out AHead: TAtlasVcsHead): TAtlasVcsOutcome;
@@ -96,6 +122,8 @@ begin
   FBranch := 'feature/x';
   FHead := 'aaaa';
   FMerged := 'cccc';
+  FMergeHead := 'bbbb';
+  FContainsMain := True;
   FFetchOutcome := TAtlasVcsOutcome.Ok;
   FRefs := TArray<string>.Create('refs/heads/feature/x=aaaa', 'refs/heads/main=b000', 'refs/remotes/origin/main=bbbb');
 end;
@@ -193,6 +221,26 @@ begin
   Result := TAtlasVcsOutcome.Ok;
 end;
 
+function TFakeGit.RunMerge: TAtlasVcsOutcome;
+begin
+  Result := TAtlasVcsOutcome.Failed;
+  FChanges := FChanges + FLeaves;
+  if FSwitchesTo <> '' then
+  begin
+    FBranch := FSwitchesTo;
+  end;
+  if FMerged = '' then
+  begin
+    FOpen := FLeavesOpen;
+    Exit;
+  end;
+  FHead := FMerged;
+  if not FReportsFailure then
+  begin
+    Result := TAtlasVcsOutcome.Ok;
+  end;
+end;
+
 function TFakeGit.RunStep(const AStep: TAtlasVcsBranchStep): TAtlasVcsOutcome;
 var
   mStep: string;
@@ -200,22 +248,21 @@ begin
   mStep := string.Join(' ', AStep.Arguments);
   FSteps := FSteps + [mStep];
   Result := TAtlasVcsOutcome.Failed;
-  if mStep = 'merge --abort' then
+  if StartsStr('merge-base --is-ancestor bbbb ', mStep) then
   begin
-    if FOpen and not FAbortFails then
+    if FContainsMain then
     begin
-      FOpen := False;
       Result := TAtlasVcsOutcome.Ok;
     end;
   end
-  else if FMerged <> '' then
+  else if mStep <> 'merge --abort' then
   begin
-    FHead := FMerged;
-    Result := TAtlasVcsOutcome.Ok;
+    Result := RunMerge;
   end
-  else
+  else if FOpen and not FAbortFails then
   begin
-    FOpen := FLeavesOpen;
+    FOpen := False;
+    Result := TAtlasVcsOutcome.Ok;
   end;
 end;
 
@@ -241,7 +288,7 @@ begin
   ARevision := RefOf(ARef);
   if (ARef = 'MERGE_HEAD') and FOpen then
   begin
-    ARevision := 'bbbb';
+    ARevision := FMergeHead;
   end;
   Result := TAtlasVcsOutcome.Ok;
   if ARevision = '' then
@@ -378,9 +425,9 @@ begin
   // Unversionierte Dateien stören nicht.
   mFake.FChanges := Change(TAtlasVcsChangeKind.Untracked);
   Assert.AreEqual<TAtlasVcsMergeOutcome>(TAtlasVcsMergeOutcome.Merged, TAtlasVcsMerge.Run(mGit, TargetOf(mGit)));
-  Assert.AreEqual(1, Integer(Length(mFake.FSteps)));
-  Assert.AreEqual('merge --ff --no-edit --quiet -m Merge remote-tracking branch ''origin/main'' into feature/x ' +
-    'refs/remotes/origin/main', mFake.FSteps[0]);
+  // --commit und --no-squash gelten auch gegen branch.<Name>.mergeOptions.
+  Assert.AreEqual('merge --ff --commit --no-squash --no-edit --quiet -m Merge remote-tracking branch ' +
+    '''origin/main'' into feature/x refs/remotes/origin/main', mFake.FSteps[0]);
 end;
 
 procedure TAtlasVcsMergeTests.MergeReportsUpToDate;
@@ -459,6 +506,107 @@ begin
   mFake.FMerged := '';
   mFake.FLeavesOpen := True;
   mFake.FAbortFails := True;
+  Assert.AreEqual<TAtlasVcsMergeOutcome>(TAtlasVcsMergeOutcome.Unfinished,
+    TAtlasVcsMerge.Run(mGit, TargetOf(mGit)));
+end;
+
+procedure TAtlasVcsMergeTests.LeftoversOfRejectedMergeAreReported;
+var
+  mFake: TFakeGit;
+  mGit: IAtlasVersionControl;
+begin
+  mFake := TFakeGit.Create;
+  mGit := mFake;
+  mFake.FMerged := '';
+  // Vorspulen mittendrin gescheitert (gesperrte Datei, Filter): kein MERGE_HEAD, aber schon geänderte Dateien.
+  mFake.FLeaves := Change(TAtlasVcsChangeKind.Modified);
+  Assert.AreEqual<TAtlasVcsMergeOutcome>(TAtlasVcsMergeOutcome.Unfinished,
+    TAtlasVcsMerge.Run(mGit, TargetOf(mGit)), 'nie „wie vorher“ mit halben Änderungen');
+  Assert.AreEqual(1, Integer(Length(mFake.FSteps)), 'ohne offenen Merge gibt es nichts abzubrechen');
+end;
+
+procedure TAtlasVcsMergeTests.NewUntrackedFileIsLeftover;
+var
+  mFake: TFakeGit;
+  mGit: IAtlasVersionControl;
+begin
+  mFake := TFakeGit.Create;
+  mGit := mFake;
+  mFake.FMerged := '';
+  mFake.FChanges := Change(TAtlasVcsChangeKind.Untracked);
+  Assert.AreEqual<TAtlasVcsMergeOutcome>(TAtlasVcsMergeOutcome.Rejected, TAtlasVcsMerge.Run(mGit, TargetOf(mGit)),
+    'die unversionierte Datei gab es schon');
+  // Eine Datei des Hauptbranches, die der Versuch schon geschrieben hat, ist noch unversioniert.
+  mFake.FLeaves := Change(TAtlasVcsChangeKind.Untracked);
+  mFake.FLeaves[0].Path := 'C:\Repo\b.pas';
+  Assert.AreEqual<TAtlasVcsMergeOutcome>(TAtlasVcsMergeOutcome.Unfinished,
+    TAtlasVcsMerge.Run(mGit, TargetOf(mGit)));
+end;
+
+procedure TAtlasVcsMergeTests.MergeOfSomeoneElseIsKept;
+var
+  mFake: TFakeGit;
+  mGit: IAtlasVersionControl;
+begin
+  mFake := TFakeGit.Create;
+  mGit := mFake;
+  // Zwischen Prüfung und Aufruf hat jemand auf der Konsole einen anderen Merge begonnen.
+  mFake.FMerged := '';
+  mFake.FLeavesOpen := True;
+  mFake.FMergeHead := 'ffff';
+  Assert.AreEqual<TAtlasVcsMergeOutcome>(TAtlasVcsMergeOutcome.LocalChanges,
+    TAtlasVcsMerge.Run(mGit, TargetOf(mGit)));
+  Assert.IsTrue(mFake.FOpen, 'fremden Merge nie abbrechen');
+  Assert.AreEqual(1, Integer(Length(mFake.FSteps)));
+end;
+
+procedure TAtlasVcsMergeTests.TimeoutAfterCommitIsMerged;
+var
+  mFake: TFakeGit;
+  mGit: IAtlasVersionControl;
+begin
+  mFake := TFakeGit.Create;
+  mGit := mFake;
+  mFake.FReportsFailure := True;
+  Assert.AreEqual<TAtlasVcsMergeOutcome>(TAtlasVcsMergeOutcome.Merged, TAtlasVcsMerge.Run(mGit, TargetOf(mGit)));
+end;
+
+procedure TAtlasVcsMergeTests.ForeignCommitIsNotMerged;
+var
+  mFake: TFakeGit;
+  mGit: IAtlasVersionControl;
+begin
+  mFake := TFakeGit.Create;
+  mGit := mFake;
+  // Git lehnt ab, weil gerade jemand anders eincheckt: ein neuer Commit, aber ohne den Hauptbranch.
+  mFake.FReportsFailure := True;
+  mFake.FContainsMain := False;
+  Assert.AreEqual<TAtlasVcsMergeOutcome>(TAtlasVcsMergeOutcome.Moved, TAtlasVcsMerge.Run(mGit, TargetOf(mGit)));
+  Assert.AreEqual('merge-base --is-ancestor bbbb HEAD', mFake.FSteps[1]);
+end;
+
+procedure TAtlasVcsMergeTests.SwitchedBranchIsNotMerged;
+var
+  mFake: TFakeGit;
+  mGit: IAtlasVersionControl;
+begin
+  mFake := TFakeGit.Create;
+  mGit := mFake;
+  mFake.FSwitchesTo := 'main';
+  Assert.AreEqual<TAtlasVcsMergeOutcome>(TAtlasVcsMergeOutcome.Moved, TAtlasVcsMerge.Run(mGit, TargetOf(mGit)),
+    'nie einen Merge melden, der in einem anderen Branch steht');
+end;
+
+procedure TAtlasVcsMergeTests.DoneWithoutCommitIsNotUpToDate;
+var
+  mFake: TFakeGit;
+  mGit: IAtlasVersionControl;
+begin
+  mFake := TFakeGit.Create;
+  mGit := mFake;
+  // Git meldet Erfolg, hat aber nur die Arbeitskopie geändert (wie mit --squash).
+  mFake.FMerged := 'aaaa';
+  mFake.FLeaves := Change(TAtlasVcsChangeKind.Added);
   Assert.AreEqual<TAtlasVcsMergeOutcome>(TAtlasVcsMergeOutcome.Unfinished,
     TAtlasVcsMerge.Run(mGit, TargetOf(mGit)));
 end;

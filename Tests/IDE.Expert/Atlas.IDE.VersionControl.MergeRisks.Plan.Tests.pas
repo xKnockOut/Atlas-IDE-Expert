@@ -186,6 +186,11 @@ begin
   Assert.AreEqual(2, mReport.CheckedUnits);
   mReport := ReportOf('{"status":"done","checkAvailable":false}');
   Assert.AreEqual<TAtlasMergeRiskState>(TAtlasMergeRiskState.NamesUnchecked, mReport.State);
+  // Der Server prüft höchstens 200 Units je Lauf: Der Rest kann neue Fehler haben.
+  mReport := ReportOf('{"status":"done","checkAvailable":true,"checked":["Src/A.pas"],"omitted":3}');
+  Assert.AreEqual<TAtlasMergeRiskState>(TAtlasMergeRiskState.Partial, mReport.State);
+  mReport := ReportOf('{"status":"done","checkAvailable":true,"checked":["Src/A.pas"],"omitted":0}');
+  Assert.AreEqual<TAtlasMergeRiskState>(TAtlasMergeRiskState.Checked, mReport.State);
   mReport := ReportOf('{"status":"oldGit","message":"Git 2.38 fehlt"}');
   Assert.AreEqual<TAtlasMergeRiskState>(TAtlasMergeRiskState.OldGit, mReport.State);
   mReport := ReportOf('{"status":"failed","message":" Branch unbekannt "}');
@@ -215,6 +220,7 @@ begin
   Assert.AreEqual('C:\Atlas\AtlasServer.exe', mFake.FExecutable);
   Assert.AreEqual(Root, mFake.FFolder);
   Assert.AreEqual<Cardinal>(TAtlasMergeRisksPlan.cCheckTimeoutMs, mFake.FTimeoutMs);
+  Assert.IsTrue(mFake.FTimeoutMs > 30 * 60 * 1000, 'länger, als der Server auf seinen Index wartet');
   mReport := CheckWith(TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Ok, 3,
     TEncoding.UTF8.GetBytes('{"status":"oldGit","message":"x"}')));
   Assert.AreEqual<TAtlasMergeRiskState>(TAtlasMergeRiskState.OldGit, mReport.State);

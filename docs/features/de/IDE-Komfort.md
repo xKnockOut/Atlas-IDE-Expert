@@ -233,7 +233,7 @@ Einstellungen: `vcs.externals.show`, `vcs.externals.update` (mit, ohne, fragen)
   - *Trotzdem zusammenführen*
   - *✕*: schließen, ohne zusammenzuführen
 - Nach dem Beenden eines Issues prüft Atlas von selbst (ohne Abruf vom Server); passt alles, steht nur eine Zeile in der Meldungsansicht.
-- Zusammengeführt wird nur ohne geänderte und ungespeicherte Dateien. Lehnt Git ab, nimmt Atlas den Versuch zurück; die Arbeitskopie ist dann wie vorher.
+- Zusammengeführt wird nur ohne geänderte und ungespeicherte Dateien. Lehnt Git ab, nimmt Atlas den Versuch zurück und sagt, ob die Arbeitskopie wieder wie vorher ist.
 
 Einstellung: `vcs.mergeRisks` (Vorgabe an). Aus: keine Leiste, und „Hauptbranch zusammenführen“ führt ohne Prüfung zusammen.
 

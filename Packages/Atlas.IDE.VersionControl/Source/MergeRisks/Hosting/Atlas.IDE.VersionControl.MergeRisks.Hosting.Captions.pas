@@ -100,7 +100,7 @@ end;
 function ReasonText(const AReport: TAtlasMergeRiskReport): string;
 const
   cReasons: array[TAtlasMergeRiskState] of TAtlasMergeRisksTextId = (TAtlasMergeRisksTextId.ReasonFailed,
-    TAtlasMergeRisksTextId.ReasonNames, TAtlasMergeRisksTextId.ReasonOldGit,
+    TAtlasMergeRisksTextId.ReasonNames, TAtlasMergeRisksTextId.ReasonPartial, TAtlasMergeRisksTextId.ReasonOldGit,
     TAtlasMergeRisksTextId.ReasonServerMissing, TAtlasMergeRisksTextId.ReasonTimedOut,
     TAtlasMergeRisksTextId.ReasonFailed);
 begin
@@ -183,7 +183,12 @@ begin
   Result.CanMerge := ATarget.CheckedOut and (AReport.Conflicts = nil);
   if AReport.HasRisks then
   begin
-    Result.Text := WithStaleNote(ATarget, RiskText(ATarget.MainBranch, AReport));
+    Result.Text := RiskText(ATarget.MainBranch, AReport);
+    if AReport.State <> TAtlasMergeRiskState.Checked then
+    begin
+      Result.Text := Result.Text + ' ' + ReasonText(AReport);
+    end;
+    Result.Text := WithStaleNote(ATarget, Result.Text);
     Result.ShortText := ShortRiskText(ATarget.MainBranch, AReport);
   end
   else

@@ -979,9 +979,10 @@ type
 
   /// <summary>Ergebnis des Zusammenführens (#3637). Merged: neuer Stand. UpToDate: der Hauptbranch war schon
   /// enthalten. LocalChanges: geänderte Dateien oder ein offener Merge, nichts getan. Moved: Branch oder
-  /// Hauptbranch stehen seit der Prüfung woanders, nichts getan. Rejected: Git hat abgelehnt (Konflikt, Hook,
+  /// Hauptbranch stehen inzwischen woanders, nicht zusammengeführt. Rejected: Git hat abgelehnt (Konflikt, Hook,
   /// unversionierte Datei im Weg), die Arbeitskopie ist wie vorher. Unfinished: der abgebrochene Merge ließ sich
-  /// nicht zurücknehmen. Failed: Stand nicht lesbar, nichts getan.</summary>
+  /// nicht vollständig zurücknehmen, in der Arbeitskopie können Änderungen davon stehen. Failed: Stand nicht lesbar,
+  /// nichts getan.</summary>
   TAtlasVcsMergeOutcome = (Merged, UpToDate, LocalChanges, Moved, Rejected, Unfinished, Failed);
 {$SCOPEDENUMS OFF}
 

@@ -284,7 +284,7 @@ Settings: `vcs.externals.show`, `vcs.externals.update` (with, without, ask)
   - *Merge anyway*
   - *✕*: close without merging
 - After ending an issue Atlas checks by itself (without fetching from the server); if everything fits, there is only a line in the message view.
-- Atlas only merges without changed and unsaved files. If Git rejects the merge, Atlas undoes the attempt; the working copy is then as before.
+- Atlas only merges without changed and unsaved files. If Git rejects the merge, Atlas undoes the attempt and says whether the working copy is as before again.
 
 Setting: `vcs.mergeRisks` (on by default). Off: no bar, and "Merge main branch" merges without a check.
 

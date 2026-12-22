@@ -18,8 +18,9 @@ type
   /// <summary>Entscheidungen der Merge-Risiken ohne VCL und IDE; der Zugang ist TAtlasMergeRisksPlanProvider.</summary>
   TAtlasMergeRisksPlan = class
   public const
-    /// <summary>Zeitlimit für den Prüflauf: Ein großer Index lädt beim ersten Mal Minuten.</summary>
-    cCheckTimeoutMs = 900000;
+    /// <summary>Zeitlimit für den Prüflauf: etwas länger, als der Server auf einen neuen Index wartet (30 Minuten),
+    /// damit er selbst sagt, woran es lag.</summary>
+    cCheckTimeoutMs = 32 * 60 * 1000;
   public
     /// <summary>Ziel für ABranch ('' = ausgecheckter Branch) und den Hauptbranch AMainBranch; ohne ihn main, sonst
     /// master.</summary>
@@ -109,6 +110,10 @@ begin
   if not TJsonRead.Flag(AReport, 'checkAvailable') then
   begin
     Result := TAtlasMergeRiskState.NamesUnchecked;
+  end
+  else if TJsonRead.IntOr(AReport, 'omitted', 0) > 0 then
+  begin
+    Result := TAtlasMergeRiskState.Partial;
   end;
 end;
 

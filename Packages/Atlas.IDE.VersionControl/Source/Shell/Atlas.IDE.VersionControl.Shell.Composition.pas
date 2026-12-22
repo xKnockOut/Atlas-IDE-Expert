@@ -142,6 +142,11 @@ begin
     begin
       TAtlasIdeLineChanges.ThemeChanged;
     end;
+  Result.RefreshMergeRisksBar :=
+    procedure
+    begin
+      TAtlasIdeMergeRisks.RefreshBar;
+    end;
 end;
 
 function Parts: TArray<IAtlasFeaturePart>;
@@ -184,6 +189,8 @@ begin
   // Nach dem Speichern der Optionen (#1905) und beim Wechsel des Themas.
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasFollowsTheme, mRef);
+  // Leiste der Merge-Risiken (#3637) nach einem anderen Reiter und in neuen Editorfenstern.
+  GScope.Provide(IAtlasFollowsEditorView, mRef);
   Result := True;
 end;
 

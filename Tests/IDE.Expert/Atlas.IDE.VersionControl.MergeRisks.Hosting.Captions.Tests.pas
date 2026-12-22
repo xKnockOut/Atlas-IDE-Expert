@@ -31,6 +31,8 @@ type
     [Test]
     procedure BarNamesWhyNothingWasChecked;
     [Test]
+    procedure IncompleteCheckIsMentioned;
+    [Test]
     procedure CleanBranchIsReported;
     [Test]
     procedure StaleStateIsMentioned;
@@ -169,6 +171,25 @@ begin
   Assert.AreEqual('Merge-Risiken mit main nicht geprüft: Index nicht fertig.', mView.Text);
 end;
 
+procedure TAtlasMergeRisksCaptionsTests.IncompleteCheckIsMentioned;
+const
+  cNote = 'Zu viele Units sind betroffen, einen Teil hat Atlas ausgelassen.';
+var
+  mReport: TAtlasMergeRiskReport;
+begin
+  mReport := Report(0, 0);
+  mReport.State := TAtlasMergeRiskState.Partial;
+  Assert.AreEqual('Merge-Risiken mit main nicht geprüft: ' + cNote, TAtlasMergeRisksCaptions.Report(Target, mReport));
+  mReport := Report(0, 1);
+  mReport.State := TAtlasMergeRiskState.Partial;
+  Assert.AreEqual('Nach dem Zusammenführen mit main passt 1 Stelle nicht mehr. ' + cNote,
+    TAtlasMergeRisksCaptions.Bar(Target, mReport).Text);
+  mReport := Report(1, 0);
+  mReport.State := TAtlasMergeRiskState.NamesUnchecked;
+  Assert.AreEqual('1 Datei hat Textkonflikte mit main. Der Symbolindex kennt die RTL nicht, geprüft sind nur ' +
+    'Textkonflikte.', TAtlasMergeRisksCaptions.Bar(Target, mReport).Text);
+end;
+
 procedure TAtlasMergeRisksCaptionsTests.CleanBranchIsReported;
 var
   mReport: TAtlasMergeRiskReport;
@@ -219,9 +240,10 @@ begin
   Assert.AreEqual('feature/x enthält origin/main schon.',
     TAtlasMergeRisksCaptions.Outcome(Target, TAtlasVcsMergeOutcome.UpToDate));
   Assert.Contains(TAtlasMergeRisksCaptions.Outcome(Target, TAtlasVcsMergeOutcome.LocalChanges), 'geänderte Dateien');
-  Assert.Contains(TAtlasMergeRisksCaptions.Outcome(Target, TAtlasVcsMergeOutcome.Moved), 'neue Commits');
+  Assert.Contains(TAtlasMergeRisksCaptions.Outcome(Target, TAtlasVcsMergeOutcome.Moved), 'andere Commits');
   Assert.Contains(TAtlasMergeRisksCaptions.Outcome(Target, TAtlasVcsMergeOutcome.Rejected), 'wie vorher');
   Assert.Contains(TAtlasMergeRisksCaptions.Outcome(Target, TAtlasVcsMergeOutcome.Unfinished), 'git status');
+  Assert.Contains(TAtlasMergeRisksCaptions.Outcome(Target, TAtlasVcsMergeOutcome.Unfinished), 'vollständig');
   Assert.Contains(TAtlasMergeRisksCaptions.Outcome(Target, TAtlasVcsMergeOutcome.Failed), 'nicht lesbar');
 end;
 

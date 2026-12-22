@@ -4,9 +4,13 @@
 /// Hauptbranch in einen Git-Branch zusammenführen (#3637). TargetOf bestimmt Branch, Hauptbranch und beide Commits;
 /// auf Wunsch holt es vorher den Stand vom Server. Run führt nur zusammen, wenn beide noch dort stehen und die
 /// Arbeitskopie keine geänderten Dateien hat (unversionierte stören nicht):
-///   merge --ff --no-edit --quiet -m &lt;Nachricht&gt; &lt;voller Ref&gt;
-/// Lehnt Git ab, nimmt merge --abort den Versuch zurück; Atlas lässt nie einen halben Merge stehen, ohne es zu
-/// melden. Einen Merge, den jemand anders begonnen hat, rührt Run nicht an. Startet Prozesse: nur im Hintergrund.
+///   merge --ff --commit --no-squash --no-edit --quiet -m &lt;Nachricht&gt; &lt;voller Ref&gt;
+/// Was danach gilt, liest Run immer aus dem Repository, nie nur aus dem Exit-Code: Lehnt Git ab, nimmt merge --abort
+/// den Versuch zurück. Bleiben trotzdem Änderungen zurück (Vorspulen an einer gesperrten Datei gescheitert), heißt
+/// das Ergebnis Unfinished, nie Rejected. Merged gilt nur, wenn der neue Stand im selben Branch den Hauptbranch
+/// enthält. Einen Merge, den jemand anders begonnen hat, rührt Run nicht an.
+/// Startet Prozesse: nur im Hintergrund. Endet die IDE währenddessen, endet auch Git, wie bei Pull und
+/// Branchwechsel; was davon übrig bleibt, zeigt erst git status.
 /// </remarks>
 unit Atlas.VersionControl.Repository.Merge;
 
@@ -114,15 +118,42 @@ begin
     (RevisionOf(AVcs, ATarget.Ref) = ATarget.Revision);
 end;
 
-/// <summary>ABlocked: Die Arbeitskopie hat geänderte Dateien oder einen offenen Merge. Ergebnis der Abfrage; nur bei
-/// Ok gilt ABlocked.</summary>
-function Blocked(const AVcs: IAtlasVersionControl; out ABlocked: Boolean): TAtlasVcsOutcome;
-var
-  mChanges: TArray<TAtlasVcsChange>;
+/// <summary>Hält AChanges oder ein offener Merge das Zusammenführen auf?</summary>
+function Blocked(const AVcs: IAtlasVersionControl; const AChanges: TArray<TAtlasVcsChange>): Boolean;
 begin
-  Result := AVcs.Changes(mChanges);
   // Ein schon aufgelöster Merge zeigt keine Änderung; merge --abort würde ihn verwerfen.
-  ABlocked := TAtlasVcsPull.ChangesBlockPull(mChanges) or (RevisionOf(AVcs, cOpenMerge) <> '');
+  Result := TAtlasVcsPull.ChangesBlockPull(AChanges) or (RevisionOf(AVcs, cOpenMerge) <> '');
+end;
+
+/// <summary>Gibt es in AAfter eine Änderung, die ABefore nicht hatte? Beide in der Reihenfolge von Git.</summary>
+function HasNewChange(const ABefore, AAfter: TArray<TAtlasVcsChange>): Boolean;
+var
+  mChange: TAtlasVcsChange;
+  mIndex: Integer;
+begin
+  mIndex := 0;
+  for mChange in AAfter do
+  begin
+    while (mIndex <= High(ABefore)) and
+      ((ABefore[mIndex].Path <> mChange.Path) or (ABefore[mIndex].Kind <> mChange.Kind)) do
+    begin
+      Inc(mIndex);
+    end;
+    if mIndex > High(ABefore) then
+    begin
+      Exit(True);
+    end;
+    Inc(mIndex);
+  end;
+  Result := False;
+end;
+
+/// <summary>Ist die Arbeitskopie nach dem Versuch noch wie in ABefore? Nicht lesbar heißt nein.</summary>
+function Untouched(const AVcs: IAtlasVersionControl; const ABefore: TArray<TAtlasVcsChange>): Boolean;
+var
+  mAfter: TArray<TAtlasVcsChange>;
+begin
+  Result := (AVcs.Changes(mAfter) = TAtlasVcsOutcome.Ok) and not HasNewChange(ABefore, mAfter);
 end;
 
 /// <summary>Schritt merge; die Nachricht wie von Git, aber mit kurzem Namen zum vollen Ref.</summary>
@@ -131,35 +162,71 @@ const
   cMessages: array[Boolean] of string = ('Merge branch ''%s'' into %s',
     'Merge remote-tracking branch ''%s'' into %s');
 begin
-  // --ff: gilt auch, wenn merge.ff in der Konfiguration etwas anderes sagt.
-  Result := TAtlasVcsBranchStep.Make(TArray<string>.Create('merge', '--ff', '--no-edit', '--quiet', '-m',
-    Format(cMessages[ATarget.Remote <> ''], [ATarget.Name, ATarget.Branch]), ATarget.Ref), False, False, True);
+  // --ff, --commit und --no-squash gelten auch, wenn merge.ff oder branch.<Name>.mergeOptions etwas anderes sagen.
+  Result := TAtlasVcsBranchStep.Make(TArray<string>.Create('merge', '--ff', '--commit', '--no-squash', '--no-edit',
+    '--quiet', '-m', Format(cMessages[ATarget.Remote <> ''], [ATarget.Name, ATarget.Branch]), ATarget.Ref), False,
+    False, True);
 end;
 
-/// <summary>Nach einem abgelehnten merge: offenen Versuch zurücknehmen und nachsehen, was gilt.</summary>
-function TakeBack(const AVcs: IAtlasVersionControl; const ABranching: IAtlasVcsBranching;
-  const ATarget: TAtlasVcsMergeTarget): TAtlasVcsMergeOutcome;
+/// <summary>Führt AArguments als kurzen Schritt aus; True bei Erfolg.</summary>
+function Succeeds(const ABranching: IAtlasVcsBranching; const AArguments: TArray<string>): Boolean;
+begin
+  Result := ABranching.RunStep(TAtlasVcsBranchStep.Make(AArguments, False, False)) = TAtlasVcsOutcome.Ok;
+end;
+
+/// <summary>Was nach merge ohne offenen Merge gilt; ADone = Git meldet Erfolg.</summary>
+function SettledOutcome(const AVcs: IAtlasVersionControl; const ABranching: IAtlasVcsBranching;
+  const ATarget: TAtlasVcsMergeTarget; const ABefore: TArray<TAtlasVcsChange>; ADone: Boolean):
+  TAtlasVcsMergeOutcome;
+const
+  cUnchanged: array[Boolean] of TAtlasVcsMergeOutcome = (TAtlasVcsMergeOutcome.Rejected,
+    TAtlasVcsMergeOutcome.UpToDate);
 var
   mHead: TAtlasVcsHead;
 begin
-  if (RevisionOf(AVcs, cOpenMerge) <> '') and (ABranching.RunStep(TAtlasVcsBranchStep.Make(
-    TArray<string>.Create('merge', '--abort'), False, False)) <> TAtlasVcsOutcome.Ok) then
+  Result := TAtlasVcsMergeOutcome.Unfinished;
+  if (AVcs.Head(mHead) <> TAtlasVcsOutcome.Ok) or (RevisionOf(AVcs, cOpenMerge) <> '') then
+  begin
+    Exit;
+  end;
+  if mHead.Branch <> ATarget.Branch then
+  begin
+    Exit(TAtlasVcsMergeOutcome.Moved);
+  end;
+  if mHead.Revision <> ATarget.Head then
+  begin
+    // Auch bei einem Fehler: Das Zeitlimit kann erst nach dem Commit gekommen sein. Ein Commit von jemand anderem
+    // enthält den Hauptbranch dagegen nicht.
+    Result := TAtlasVcsMergeOutcome.Moved;
+    if Succeeds(ABranching, TArray<string>.Create('merge-base', '--is-ancestor', ATarget.Revision, 'HEAD')) then
+    begin
+      Result := TAtlasVcsMergeOutcome.Merged;
+    end;
+  end
+  else if Untouched(AVcs, ABefore) then
+  begin
+    Result := cUnchanged[ADone];
+  end;
+end;
+
+/// <summary>Nach merge: einen eigenen offenen Versuch zurücknehmen und nachsehen, was gilt.</summary>
+function Settle(const AVcs: IAtlasVersionControl; const ABranching: IAtlasVcsBranching;
+  const ATarget: TAtlasVcsMergeTarget; const ABefore: TArray<TAtlasVcsChange>; ADone: Boolean):
+  TAtlasVcsMergeOutcome;
+var
+  mOpen: string;
+begin
+  mOpen := RevisionOf(AVcs, cOpenMerge);
+  if (mOpen <> '') and (mOpen <> ATarget.Revision) then
+  begin
+    // Jemand anders hat inzwischen einen Merge begonnen, Git hat unseren darum abgelehnt.
+    Exit(TAtlasVcsMergeOutcome.LocalChanges);
+  end;
+  if (mOpen <> '') and not Succeeds(ABranching, TArray<string>.Create('merge', '--abort')) then
   begin
     Exit(TAtlasVcsMergeOutcome.Unfinished);
   end;
-  if (AVcs.Head(mHead) <> TAtlasVcsOutcome.Ok) or (RevisionOf(AVcs, cOpenMerge) <> '') then
-  begin
-    Result := TAtlasVcsMergeOutcome.Unfinished;
-  end
-  else if mHead.Revision = ATarget.Head then
-  begin
-    Result := TAtlasVcsMergeOutcome.Rejected;
-  end
-  else
-  begin
-    // Zeitlimit erst nach dem Commit: zusammengeführt ist trotzdem.
-    Result := TAtlasVcsMergeOutcome.Merged;
-  end;
+  Result := SettledOutcome(AVcs, ABranching, ATarget, ABefore, ADone and (mOpen = ''));
 end;
 
 { TAtlasVcsMerge }
@@ -217,7 +284,7 @@ class function TAtlasVcsMerge.Run(const AVcs: IAtlasVersionControl;
 var
   mBranching: IAtlasVcsBranching;
   mHead: TAtlasVcsHead;
-  mBlocked: Boolean;
+  mBefore: TArray<TAtlasVcsChange>;
 begin
   Result := TAtlasVcsMergeOutcome.Failed;
   if (ATarget.State <> TAtlasVcsMergeState.Ready) or not Supports(AVcs, IAtlasVcsBranching, mBranching) or
@@ -229,26 +296,16 @@ begin
   begin
     Exit(TAtlasVcsMergeOutcome.Moved);
   end;
-  if Blocked(AVcs, mBlocked) <> TAtlasVcsOutcome.Ok then
+  if AVcs.Changes(mBefore) <> TAtlasVcsOutcome.Ok then
   begin
     Exit;
   end;
-  if mBlocked then
+  if Blocked(AVcs, mBefore) then
   begin
-    Result := TAtlasVcsMergeOutcome.LocalChanges;
-  end
-  else if mBranching.RunStep(MergeStep(ATarget)) <> TAtlasVcsOutcome.Ok then
-  begin
-    Result := TakeBack(AVcs, mBranching, ATarget);
-  end
-  else if (AVcs.Head(mHead) = TAtlasVcsOutcome.Ok) and (mHead.Revision = ATarget.Head) then
-  begin
-    Result := TAtlasVcsMergeOutcome.UpToDate;
-  end
-  else
-  begin
-    Result := TAtlasVcsMergeOutcome.Merged;
+    Exit(TAtlasVcsMergeOutcome.LocalChanges);
   end;
+  Result := Settle(AVcs, mBranching, ATarget, mBefore,
+    mBranching.RunStep(MergeStep(ATarget)) = TAtlasVcsOutcome.Ok);
 end;
 
 end.

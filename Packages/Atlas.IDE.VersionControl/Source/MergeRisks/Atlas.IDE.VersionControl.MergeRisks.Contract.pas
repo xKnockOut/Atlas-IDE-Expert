@@ -26,6 +26,8 @@ type
     Checked,
     /// <summary>Nur Textkonflikte: Der Index kennt die RTL nicht, Befunde wären falsch.</summary>
     NamesUnchecked,
+    /// <summary>Nur ein Teil der betroffenen Units geprüft: Es sind mehr, als der Server je Lauf prüft.</summary>
+    Partial,
     /// <summary>Git kann die Probe nicht (vor 2.38).</summary>
     OldGit,
     /// <summary>AtlasServer.exe fehlt.</summary>
@@ -139,6 +141,9 @@ type
     procedure Show(const AView: TAtlasMergeRiskBarView; const AOnButton: TProc<TAtlasMergeRiskButton>);
     /// <summary>Entfernt die Leiste und vergisst den Rückruf.</summary>
     procedure Hide;
+    /// <summary>Ordnet eine gezeigte Leiste neu ein, auch in neue Editorfenster, und nimmt die Farben der IDE neu;
+    /// nach einem anderen Reiter oder Thema. Ohne gezeigte Leiste nichts.</summary>
+    procedure Refresh;
   end;
 
   /// <summary>Was das Hosting der Merge-Risiken von außen bekommt; leer (Default), solange das Feature nicht

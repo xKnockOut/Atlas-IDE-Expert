@@ -62,6 +62,14 @@ type
     [Test]
     procedure MovedBranchIsCheckedAgain;
     [Test]
+    procedure OldBarNeverMergesIntoOtherBranch;
+    [Test]
+    procedure OtherBranchStopsMergeWithoutCheck;
+    [Test]
+    procedure IncompleteCheckAsksBeforeMerge;
+    [Test]
+    procedure BarIsRefreshedOnlyWhileRunning;
+    [Test]
     procedure EndedIssueIsCheckedQuietly;
     [Test]
     procedure EndedIssueIsIgnoredWhenOff;
@@ -69,6 +77,10 @@ type
     procedure MissingTargetIsReported;
     [Test]
     procedure OnlyOneJobAtATime;
+    [Test]
+    procedure CommandReplacesQuietCheck;
+    [Test]
+    procedure RunningMergeIsNeverReplaced;
     [Test]
     procedure NothingArrivesAfterStop;
   end;
@@ -102,6 +114,7 @@ type
   public
     /// <summary>Aufrufe in ihrer Reihenfolge.</summary>
     FCalls: string;
+    /// <summary>Branch ist der ausgecheckte.</summary>
     FTarget: TAtlasVcsMergeTarget;
     FReport: TAtlasMergeRiskReport;
     FOutcomes: TArray<TAtlasVcsMergeOutcome>;
@@ -118,10 +131,13 @@ type
   public
     FView: TAtlasMergeRiskBarView;
     FOnButton: TProc<TAtlasMergeRiskButton>;
+    /// <summary>Aufrufe von Refresh.</summary>
+    FRefreshed: Integer;
     /// <summary>Wie ein Klick auf AButton.</summary>
     procedure Press(AButton: TAtlasMergeRiskButton);
     procedure Show(const AView: TAtlasMergeRiskBarView; const AOnButton: TProc<TAtlasMergeRiskButton>);
     procedure Hide;
+    procedure Refresh;
   end;
 
 implementation
@@ -244,8 +260,8 @@ begin
   Result := FTarget;
   if ABranch <> '' then
   begin
+    Result.CheckedOut := ABranch = FTarget.Branch;
     Result.Branch := ABranch;
-    Result.CheckedOut := False;
   end;
   Result.MainBranch := AMainBranch;
 end;
@@ -294,6 +310,11 @@ procedure TMergeRisksFakeBar.Hide;
 begin
   FView := Default(TAtlasMergeRiskBarView);
   FOnButton := nil;
+end;
+
+procedure TMergeRisksFakeBar.Refresh;
+begin
+  Inc(FRefreshed);
 end;
 
 { TAtlasIdeMergeRisksTests }
@@ -399,6 +420,7 @@ begin
   TAtlasIdeMergeRisks.Check(cProject, '');
   DeliverAll;
   Assert.AreEqual('Nach dem Zusammenführen mit main passen 2 Stellen nicht mehr.', FBar.FView.Text);
+  Assert.AreEqual(FBar.FView.Text, FVcs.LastReport, 'auch ohne offenen Editor zu lesen');
   FBar.Press(TAtlasMergeRiskButton.Show);
   Assert.IsTrue(Assigned(FBar.FOnButton), 'Anzeigen lässt die Leiste stehen');
   FBar.Press(TAtlasMergeRiskButton.Close);
@@ -460,6 +482,53 @@ begin
   Assert.AreEqual(cProject, FMerged);
 end;
 
+procedure TAtlasIdeMergeRisksTests.OldBarNeverMergesIntoOtherBranch;
+begin
+  SetLength(FPlan.FReport.Findings, 1);
+  TAtlasIdeMergeRisks.Merge(cProject);
+  DeliverAll;
+  // Die Leiste zu feature/x steht noch, ausgecheckt ist inzwischen feature/y und dort passt alles.
+  FPlan.FReport.Findings := nil;
+  FPlan.FTarget.Branch := 'feature/y';
+  FPlan.FOutcomes := TArray<TAtlasVcsMergeOutcome>.Create(TAtlasVcsMergeOutcome.Moved, TAtlasVcsMergeOutcome.Merged);
+  FPlan.FCalls := '';
+  FBar.Press(TAtlasMergeRiskButton.Merge);
+  DeliverAll;
+  Assert.AreEqual('Zusammenführen;Ziel mit Abruf;', FPlan.FCalls);
+  Assert.AreEqual('Nicht zusammengeführt: feature/x ist nicht mehr ausgecheckt.', FVcs.LastReport);
+  Assert.AreEqual('', FMerged);
+end;
+
+procedure TAtlasIdeMergeRisksTests.OtherBranchStopsMergeWithoutCheck;
+begin
+  FEnabled := False;
+  FPlan.FOutcomes := TArray<TAtlasVcsMergeOutcome>.Create(TAtlasVcsMergeOutcome.Moved, TAtlasVcsMergeOutcome.Merged);
+  TAtlasIdeMergeRisks.Merge(cProject);
+  Assert.IsTrue(FVcs.Deliver, 'Ziel');
+  FPlan.FTarget.Branch := 'feature/y';
+  DeliverAll;
+  Assert.AreEqual('Ziel mit Abruf;Zusammenführen;Ziel mit Abruf;', FPlan.FCalls);
+  Assert.AreEqual('', FMerged);
+end;
+
+procedure TAtlasIdeMergeRisksTests.IncompleteCheckAsksBeforeMerge;
+begin
+  FPlan.FReport.State := TAtlasMergeRiskState.Partial;
+  TAtlasIdeMergeRisks.Merge(cProject);
+  DeliverAll;
+  Assert.AreEqual('Ziel mit Abruf;Prüfen;', FPlan.FCalls, 'nie ungefragt, solange Units ungeprüft sind');
+  Assert.IsTrue(FBar.FView.CanMerge);
+end;
+
+procedure TAtlasIdeMergeRisksTests.BarIsRefreshedOnlyWhileRunning;
+begin
+  TAtlasIdeMergeRisks.RefreshBar;
+  Assert.AreEqual(1, FBar.FRefreshed);
+  TAtlasIdeMergeRisks.Services := Default(TAtlasMergeRisksServices);
+  TAtlasIdeMergeRisks.RefreshBar;
+  Assert.AreEqual(1, FBar.FRefreshed, 'ohne Dienste nichts');
+end;
+
 procedure TAtlasIdeMergeRisksTests.EndedIssueIsCheckedQuietly;
 begin
   TAtlasIdeMergeRisks.IssueEnded(cProject);
@@ -505,6 +574,30 @@ begin
   TAtlasIdeMergeRisks.Check(cProject, '');
   DeliverAll;
   Assert.AreEqual('Ziel mit Abruf;Prüfen;Ziel mit Abruf;Prüfen;', FPlan.FCalls, 'danach wieder frei');
+end;
+
+procedure TAtlasIdeMergeRisksTests.CommandReplacesQuietCheck;
+begin
+  TAtlasIdeMergeRisks.IssueEnded(cProject);
+  Assert.IsTrue(FVcs.Deliver, 'Ziel');
+  TAtlasIdeMergeRisks.Merge(cProject);
+  Assert.AreEqual(0, Integer(Length(FVcs.FReports)), 'nicht „läuft schon“: Die Prüfung von selbst sieht niemand');
+  DeliverAll;
+  Assert.AreEqual('Ziel;Prüfen;Ziel mit Abruf;Prüfen;Zusammenführen;', FPlan.FCalls);
+  Assert.AreEqual('Merge-Risiken mit main werden geprüft …|origin/main wird in feature/x zusammengeführt …|' +
+    'origin/main in feature/x zusammengeführt.', string.Join('|', FVcs.FReports), 'altes Ergebnis verfällt');
+end;
+
+procedure TAtlasIdeMergeRisksTests.RunningMergeIsNeverReplaced;
+begin
+  SetLength(FPlan.FReport.Findings, 1);
+  TAtlasIdeMergeRisks.IssueEnded(cProject);
+  DeliverAll;
+  FBar.Press(TAtlasMergeRiskButton.Merge);
+  TAtlasIdeMergeRisks.Check(cProject, '');
+  Assert.Contains(FVcs.LastReport, 'läuft schon');
+  DeliverAll;
+  Assert.AreEqual(cProject, FMerged, 'das Zusammenführen meldet sein Ergebnis');
 end;
 
 procedure TAtlasIdeMergeRisksTests.NothingArrivesAfterStop;

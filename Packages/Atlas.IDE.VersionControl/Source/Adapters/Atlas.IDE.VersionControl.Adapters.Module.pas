@@ -1,10 +1,12 @@
-﻿/// <summary>Modulklasse der Versionsverwaltung: IAtlasModule, übernommene Einstellungen und Thema der IDE.</summary>
+﻿/// <summary>Modulklasse der Versionsverwaltung: IAtlasModule, übernommene Einstellungen, Ansicht des Editors und Thema
+/// der IDE.</summary>
 /// <remarks>
 /// Modulklasse der Versionsverwaltung (#1891): erfüllt IAtlasModule und, nach dem Speichern der Optionen (#1905),
 /// IAtlasAppliesSettings und IAtlasFollowsTheme: settings.json neu lesen, damit ein neuer Pfad und ein neues
 /// Zeitlimit sofort gelten, und die Änderungsmarken (#507) nachziehen, solange der Teil „Vcs“ der Feature-Tabelle
-/// läuft. Ob er läuft und was dabei geschieht, reicht ihr die Composition (Atlas.IDE.VersionControl.Shell.Composition)
-/// als Methodenreferenzen.</remarks>
+/// läuft. Über IAtlasFollowsEditorView bleibt die Leiste der Merge-Risiken (#3637) nach einem anderen Reiter bedienbar
+/// und erscheint in neuen Editorfenstern. Ob der Teil läuft und was dabei geschieht, reicht ihr die Composition
+/// (Atlas.IDE.VersionControl.Shell.Composition) als Methodenreferenzen.</remarks>
 unit Atlas.IDE.VersionControl.Adapters.Module;
 
 interface
@@ -23,9 +25,12 @@ type
     /// <summary>Änderungsmarken nach neuen Einstellungen bzw. neuem Thema (nur bei laufendem Teil).</summary>
     ApplyLineChanges: TProc;
     LineChangesThemeChanged: TProc;
+    /// <summary>Leiste der Merge-Risiken neu einordnen und färben (nur bei laufendem Teil).</summary>
+    RefreshMergeRisksBar: TProc;
   end;
 
-  TAtlasVcsModule = class(TInterfacedObject, IAtlasModule, IAtlasAppliesSettings, IAtlasFollowsTheme)
+  TAtlasVcsModule = class(TInterfacedObject, IAtlasModule, IAtlasAppliesSettings, IAtlasFollowsTheme,
+    IAtlasFollowsEditorView)
   public const
     cModuleId = 'atlas.vcs';
     cSwitch = 'vcs';
@@ -49,6 +54,8 @@ type
     procedure ApplySettings;
     /// <inheritdoc/>
     procedure ThemeChanged;
+    /// <inheritdoc/>
+    procedure EditorViewActivated;
   end;
 
 implementation
@@ -103,6 +110,15 @@ begin
   if FHooks.Started() then
   begin
     FHooks.LineChangesThemeChanged();
+    FHooks.RefreshMergeRisksBar();
+  end;
+end;
+
+procedure TAtlasVcsModule.EditorViewActivated;
+begin
+  if FHooks.Started() then
+  begin
+    FHooks.RefreshMergeRisksBar();
   end;
 end;
 
