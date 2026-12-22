@@ -555,6 +555,23 @@ begin
   ASettings.Normalize;
   Assert.AreEqual(20, ASettings.IssuesAllProjectsPerGroup, 'höchstens 20');
 end;
+
+/// <summary>Zeilenherkunft: alle Werte von der Vorgabe abweichend setzen.</summary>
+procedure SetBlameOptions(var ASettings: TAtlasPluginSettings);
+begin
+  ASettings.IssuesBlameLinks := False;
+  ASettings.IssuesBlamePullRequests := False;
+  ASettings.IssuesBlameMaxRevisions := 75;
+end;
+
+/// <summary>Zeilenherkunft: gespeicherte Werte gelesen.</summary>
+procedure AssertBlameLoaded(const ALoaded: TAtlasPluginSettings);
+begin
+  Assert.IsFalse(ALoaded.IssuesBlameLinks);
+  Assert.IsFalse(ALoaded.IssuesBlamePullRequests);
+  Assert.AreEqual(75, ALoaded.IssuesBlameMaxRevisions);
+end;
+
 /// <summary>Meine Issues: alle Werte von der Vorgabe abweichend setzen.</summary>
 procedure SetIssuesOptions(var ASettings: TAtlasPluginSettings);
 begin
@@ -585,9 +602,7 @@ begin
   ASettings.IssuesPreviewIssueLinks := False;
   ASettings.IssuesPreviewComments := False;
   ASettings.IssuesCodeLinks := False;
-  ASettings.IssuesBlameLinks := False;
-  ASettings.IssuesBlamePullRequests := False;
-  ASettings.IssuesBlameMaxRevisions := 75;
+  SetBlameOptions(ASettings);
   ASettings.IssuesPreviewChecklists := False;
   ASettings.IssuesChecklistStatus := False;
   ASettings.IssuesShareWithAssistants := False;
@@ -647,9 +662,7 @@ begin
   Assert.IsFalse(ALoaded.IssuesPreviewIssueLinks);
   Assert.IsFalse(ALoaded.IssuesPreviewComments);
   Assert.IsFalse(ALoaded.IssuesCodeLinks);
-  Assert.IsFalse(ALoaded.IssuesBlameLinks);
-  Assert.IsFalse(ALoaded.IssuesBlamePullRequests);
-  Assert.AreEqual(75, ALoaded.IssuesBlameMaxRevisions);
+  AssertBlameLoaded(ALoaded);
   Assert.IsFalse(ALoaded.IssuesPaletteSearch);
   Assert.IsFalse(ALoaded.IssuesPreviewChecklists);
   Assert.IsFalse(ALoaded.IssuesChecklistStatus);
