@@ -85,12 +85,19 @@ type
     function ToJson: TJSONObject;
   end;
 
-  /// <summary>Bekannte Aufrufe der Bibliothek mit Wirkung, nach Typ und Name.</summary>
+  /// <summary>Bekannte Aufrufe der Bibliothek mit Wirkung, nach Typ und Name. Die Tabelle nennt die Klassen, die man
+  /// benutzt (TIdHTTP), nicht die, die eine Methode deklarieren (TIdCustomHTTP).</summary>
   TKnownEffects = class
   public
     /// <summary>Wirkung des Aufrufs AContainer.AName (Typ ohne Unit; '' bei freien Routinen); False ohne.
     /// </summary>
     class function Classify(const AContainer, AName: string; out AKind: TEffectKind): Boolean; static;
+    /// <summary>Die Einträge der Tabelle mit Klasse als „TEvent.WaitFor“ bzw. „TIdHTTP.*“ (jede Methode).</summary>
+    class function ClassEntries: TArray<string>; static;
+    /// <summary>Ist AContainer eine Basisklasse, deren Methoden jedes Objekt bzw. jede Komponente hat (TObject,
+    /// TComponent …)? Eine Wirkung der abgeleiteten Klasse gilt für sie nicht: FHttp.Free ist kein Netzzugriff.
+    /// </summary>
+    class function IsCommonBase(const AContainer: string): Boolean; static;
     /// <summary>Gehört die Unit zur VCL bzw. zu FMX (Vcl.*, FMX.*)?</summary>
     class function IsUiUnit(const AUnitName: string): Boolean; static;
   end;
@@ -207,6 +214,26 @@ begin
     end;
   end;
   Result := False;
+end;
+
+class function TKnownEffects.ClassEntries: TArray<string>;
+var
+  mEntry: TKnownEffect;
+begin
+  Result := nil;
+  for mEntry in cKnown do
+  begin
+    if mEntry.Container <> '' then
+    begin
+      Result := Result + [mEntry.Container + '.' + mEntry.Name];
+    end;
+  end;
+end;
+
+class function TKnownEffects.IsCommonBase(const AContainer: string): Boolean;
+begin
+  Result := MatchText(AContainer, ['TObject', 'TInterfacedObject', 'TPersistent', 'TInterfacedPersistent',
+    'TComponent']);
 end;
 
 class function TKnownEffects.IsUiUnit(const AUnitName: string): Boolean;

@@ -7,7 +7,9 @@
 /// - Je Rumpf: jeder Aufruf, genau aufgelöst über TNameResolver. Ein Aufruf mit Quelltext außerhalb der Bibliothek
 ///   wird in der Breite bis ASource.Depth verfolgt (der erste Weg ist der kürzeste); ein Aufruf der Bibliothek bzw.
 ///   ohne Auflösung wird nach Typ und Name eingeordnet (TKnownEffects, z. B. TFile.*, Sleep, TTask.Run). Der Typ ist
-///   der des aufgelösten Symbols, sonst der Name vor dem Punkt (TFile.ReadAllText ohne indizierte RTL).
+///   die Klasse, die den Aufgerufenen deklariert, sonst der Typ des Empfängers oder einer seiner Vorfahren bis zu
+///   dieser Klasse (TIdHTTP.Get aus TIdCustomHTTP); ohne Auflösung der Name vor dem Punkt (TFile.ReadAllText ohne
+///   indizierte RTL).
 /// - VCL-Zugriff: ein aufgerufenes oder gelesenes Mitglied (FLabel.Caption) aus einer Unit Vcl.* bzw. FMX.*.
 /// - Threads: die Tabelle und Konstruktoren von TThread-Nachfahren.
 /// - Code in anonymen Methoden zählt nicht: TTask.Run(procedure …) läuft nicht im Aufrufer.
@@ -127,11 +129,26 @@ end;
 
 { Rümpfe }
 
+/// <summary>Direkter Vorfahr der Klasse AClassName (ohne Unit) laut Index, ohne Unit und Typargumente; '' ohne.
+/// </summary>
+function AncestorName(const AIndex: ISymbolIndex; const AClassName: string): string;
+var
+  mLocation: TSymbolLocation;
+begin
+  for mLocation in AIndex.FindSymbols(AClassName) do
+  begin
+    if (mLocation.Symbol.Kind = TIndexSymbolKind.ClassType) and (Length(mLocation.Symbol.Ancestors) > 0) then
+    begin
+      Exit(TTextNames.BareTypeName(mLocation.Symbol.Ancestors[0]));
+    end;
+  end;
+  Result := '';
+end;
+
 /// <summary>Stammt die Klasse AClassName (ohne Unit) laut Index von TThread ab oder ist sie es?</summary>
 function IsThreadClass(const AIndex: ISymbolIndex; const AClassName: string): Boolean;
 var
-  mName, mNext: string;
-  mLocation: TSymbolLocation;
+  mName: string;
   mStep: Integer;
 begin
   mName := AClassName;
@@ -141,33 +158,90 @@ begin
     begin
       Exit(True);
     end;
-    mNext := '';
-    for mLocation in AIndex.FindSymbols(mName) do
-    begin
-      if (mLocation.Symbol.Kind = TIndexSymbolKind.ClassType) and (Length(mLocation.Symbol.Ancestors) > 0) then
-      begin
-        mNext := TTextNames.BareTypeName(mLocation.Symbol.Ancestors[0]);
-        Break;
-      end;
-    end;
-    if mNext = '' then
+    mName := AncestorName(AIndex, mName);
+    if mName = '' then
     begin
       Break;
     end;
-    mName := mNext;
   end;
   Result := False;
 end;
 
 type
+  /// <summary>Was ein Lauf im Index nachschlägt und sich über seine Rümpfe merkt.</summary>
+  TEffectLookup = class
+  private
+    FIndex: ISymbolIndex;
+    /// <summary>„THANDLEOBJECT.WAITFOR“, „TIDCUSTOMHTTP.*“: Methoden von Vorfahren der Klassen aus der Tabelle.</summary>
+    FInherited: TDictionary<string, Boolean>;
+    procedure FillInherited;
+  public
+    constructor Create(const AIndex: ISymbolIndex);
+    destructor Destroy; override;
+    /// <summary>Kann eine Klasse der Tabelle die Methode ADeclarer.AName geerbt haben? Erspart sonst je Aufruf der
+    /// Bibliothek, den Typ des Empfängers zu bestimmen.</summary>
+    function MayBeInherited(const ADeclarer, AName: string): Boolean;
+  end;
+
+constructor TEffectLookup.Create(const AIndex: ISymbolIndex);
+begin
+  inherited Create;
+  FIndex := AIndex;
+  FInherited := nil;
+end;
+
+destructor TEffectLookup.Destroy;
+begin
+  FInherited.Free;
+  inherited Destroy;
+end;
+
+procedure TEffectLookup.FillInherited;
+var
+  mEntry, mName, mMember: string;
+  mDot, mStep: Integer;
+begin
+  for mEntry in TKnownEffects.ClassEntries do
+  begin
+    mDot := Pos('.', mEntry);
+    mMember := Copy(mEntry, mDot, MaxInt);
+    mName := AncestorName(FIndex, Copy(mEntry, 1, mDot - 1));
+    for mStep := 1 to cMaxAncestors do
+    begin
+      if (mName = '') or TKnownEffects.IsCommonBase(mName) then
+      begin
+        Break;
+      end;
+      FInherited.AddOrSetValue(UpperCase(mName + mMember), True);
+      mName := AncestorName(FIndex, mName);
+    end;
+  end;
+end;
+
+function TEffectLookup.MayBeInherited(const ADeclarer, AName: string): Boolean;
+begin
+  if FInherited = nil then
+  begin
+    FInherited := TDictionary<string, Boolean>.Create;
+    FillInherited;
+  end;
+  Result := FInherited.ContainsKey(UpperCase(ADeclarer + '.' + AName)) or
+    FInherited.ContainsKey(UpperCase(ADeclarer + '.*'));
+end;
+
+type
   /// <summary>Durchgang durch einen Rumpf.</summary>
   TEffectScan = record
+    /// <summary>Gehört dem Lauf.</summary>
+    Lookup: TEffectLookup;
     Resolver: TNameResolver;
     Index: ISymbolIndex;
     Tree: TSyntaxTree;
     FileName: string;
     /// <summary>Name der untersuchten Routine, für „inherited;“ ohne Namen.</summary>
     Routine: string;
+    /// <summary>Klasse der untersuchten Routine, für Aufrufe ohne Empfänger; '' ohne.</summary>
+    Container: string;
     Facts: TEffectRoutineFacts;
     procedure Visit(ANode: TSyntaxNode);
     procedure VisitNode(ANode: TSyntaxNode);
@@ -176,7 +250,9 @@ type
     function ResolveInherited(ACallee: TSyntaxNode): TResolvedSymbol;
     function Resolve(ACallee: TSyntaxNode; out AResolved: TResolvedSymbol): Boolean;
     function IsLibrary(const ASymbol: TResolvedSymbol): Boolean;
-    function KindOf(const AResolved: TResolvedSymbol; out AKind: TEffectKind): Boolean;
+    function UsedClass(ACallee: TSyntaxNode): string;
+    function KindOfUse(ACallee: TSyntaxNode; const AResolved: TResolvedSymbol; out AKind: TEffectKind): Boolean;
+    function KindOf(ACallee: TSyntaxNode; const AResolved: TResolvedSymbol; out AKind: TEffectKind): Boolean;
     procedure AddUnresolved(ACallee: TSyntaxNode);
     procedure AddTargets(var ACall: TEffectCallFact; AInterface: Boolean);
     procedure AddFollowed(ACallee: TSyntaxNode; const AResolved: TResolvedSymbol; const ADisplay: string);
@@ -312,15 +388,68 @@ begin
   Result := (ASymbol.FileName = '') or (Resolver.DeclaringUnit(ASymbol, mUnit) and mUnit.Library_);
 end;
 
-/// <summary>Wirkung eines aufgelösten Symbols der Bibliothek: Tabelle, Konstruktor eines Threads, Unit der VCL.
-/// </summary>
-function TEffectScan.KindOf(const AResolved: TResolvedSymbol; out AKind: TEffectKind): Boolean;
+/// <summary>Klasse (ohne Unit), an der ACallee aufgerufen wird: Typ des Empfängers, ohne ihn die der untersuchten
+/// Routine; '' bei unbekanntem Typ.</summary>
+function TEffectScan.UsedClass(ACallee: TSyntaxNode): string;
+var
+  mReceiver: TSyntaxNode;
+  mSymbol, mType: TResolvedSymbol;
+  mTypeFound: Boolean;
+begin
+  mReceiver := TStepCalls.ReceiverOf(ACallee);
+  if mReceiver = nil then
+  begin
+    Exit(TTextNames.BareTypeName(Container));
+  end;
+  Result := '';
+  if Resolver.NodeType(Tree, FileName, mReceiver, mSymbol, mType, mTypeFound) and mTypeFound then
+  begin
+    Result := TTextNames.BareTypeName(mType.Name);
+  end;
+end;
+
+/// <summary>Wirkung einer geerbten Methode nach der Klasse, an der sie aufgerufen wird, und deren Vorfahren bis zu der,
+/// die sie deklariert.</summary>
+function TEffectScan.KindOfUse(ACallee: TSyntaxNode; const AResolved: TResolvedSymbol; out AKind: TEffectKind):
+  Boolean;
+var
+  mDeclarer, mName: string;
+  mStep: Integer;
+  mFound: Boolean;
+begin
+  Result := False;
+  AKind := TEffectKind.Wait;
+  mDeclarer := TTextNames.BareTypeName(AResolved.Container);
+  // Ein geerbter Konstruktor legt nur an: TIdHTTP.Create ist kein Netzzugriff.
+  if (mDeclarer = '') or (AResolved.SymbolKind = TIndexSymbolKind.Constructor_) or
+    not Lookup.MayBeInherited(mDeclarer, AResolved.Name) then
+  begin
+    Exit;
+  end;
+  mFound := False;
+  mName := UsedClass(ACallee);
+  for mStep := 1 to cMaxAncestors do
+  begin
+    if (mName = '') or SameText(mName, mDeclarer) then
+    begin
+      Break;
+    end;
+    mFound := mFound or TKnownEffects.Classify(mName, AResolved.Name, AKind);
+    mName := AncestorName(Index, mName);
+  end;
+  // Nur wenn der Weg bei der deklarierenden Klasse ankommt, ist die Methode auch geerbt.
+  Result := mFound and SameText(mName, mDeclarer);
+end;
+
+/// <summary>Wirkung des Aufrufs ACallee eines aufgelösten Symbols der Bibliothek: Tabelle, Konstruktor eines Threads,
+/// Unit der VCL.</summary>
+function TEffectScan.KindOf(ACallee: TSyntaxNode; const AResolved: TResolvedSymbol; out AKind: TEffectKind): Boolean;
 var
   mContainer: string;
 begin
   mContainer := TTextNames.BareTypeName(AResolved.Container);
   Result := True;
-  if TKnownEffects.Classify(mContainer, AResolved.Name, AKind) then
+  if TKnownEffects.Classify(mContainer, AResolved.Name, AKind) or KindOfUse(ACallee, AResolved, AKind) then
   begin
     Exit;
   end;
@@ -470,7 +599,7 @@ begin
   begin
     AddFollowed(ACallee, mResolved, mDisplay);
   end
-  else if KindOf(mResolved, mKind) then
+  else if KindOf(ACallee, mResolved, mKind) then
   begin
     AddDirect(mKind, mDisplay, ACallee);
   end;
@@ -508,6 +637,7 @@ type
     FSource: TEffectSource;
     FResult: TRoutineEffects;
     FBodies: TRoutineBodies;
+    FLookup: TEffectLookup;
     FVisited: TDictionary<string, Boolean>;
     /// <summary>Schlüssel der Routinen, die auf einem Weg unter der Tiefe lagen.</summary>
     FCutOff: TDictionary<string, Boolean>;
@@ -538,6 +668,7 @@ begin
   inherited Create;
   FSource := ASource;
   FBodies := TRoutineBodies.Create(ASource.ReadText, ASource.Index);
+  FLookup := TEffectLookup.Create(ASource.Index);
   FVisited := TDictionary<string, Boolean>.Create;
   FCutOff := TDictionary<string, Boolean>.Create;
   FCertain := TList<TEffectStep>.Create;
@@ -550,6 +681,7 @@ begin
   FCertain.Free;
   FCutOff.Free;
   FVisited.Free;
+  FLookup.Free;
   FBodies.Free;
   inherited Destroy;
 end;
@@ -567,11 +699,13 @@ begin
     Exit;
   end;
   mScan := Default(TEffectScan);
+  mScan.Lookup := FLookup;
   mScan.Resolver := FSource.Resolver;
   mScan.Index := FSource.Index;
   mScan.Tree := mTree;
   mScan.FileName := ASymbol.FileName;
   mScan.Routine := ASymbol.Name;
+  mScan.Container := ASymbol.Container;
   mScan.Facts.Found := True;
   mScan.Visit(mBlock);
   Result := mScan.Facts;

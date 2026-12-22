@@ -115,6 +115,19 @@ type
     [Test]
     procedure GenericInterfaceOverloadKeepsConcreteTarget;
     [Test]
+    procedure InheritedHttpGetIsNetwork;
+    [Test]
+    procedure InheritedWaitForOfEventWaits;
+    [Test]
+    procedure InheritedSaveToFileIsFileIo;
+    /// <summary>Vorfahren des Empfängers bis zur deklarierenden Klasse, auch über eine eigene Klasse und ohne
+    /// Empfänger.</summary>
+    [Test]
+    procedure OwnDescendantOfLibraryClassCounts;
+    /// <summary>Free und Create eines HTTP-Clients sind kein Netzzugriff.</summary>
+    [Test]
+    procedure CommonMembersOfHttpClientDoNotBlock;
+    [Test]
     procedure DepthLimitForbidsNoVcl;
     /// <summary>Was die Tiefe auf einem Weg abschneidet, zählt nicht, wenn ein kürzerer Weg es untersucht hat.</summary>
     [Test]
@@ -1032,6 +1045,38 @@ end;
 function TEffectTargetTests.SummaryOfStatement(const AStatement: string): string;
 begin
   Result := SummaryAt(UserText('  Sleep(1);'#10'  ' + AStatement), 'procedure TNutzer.Start');
+end;
+
+procedure TEffectTargetTests.InheritedHttpGetIsNetwork;
+begin
+  Assert.AreEqual('blockiert (Netz: TIdCustomHTTP.Get) · kein VCL',
+    SummaryAt(UserText('  FHttp.Get(''u'');'), 'procedure TNutzer.Start'));
+end;
+
+procedure TEffectTargetTests.InheritedWaitForOfEventWaits;
+begin
+  Assert.AreEqual('blockiert (Warten: THandleObject.WaitFor) · kein VCL',
+    SummaryAt(UserText('  FEvent.WaitFor(5);'), 'procedure TNutzer.Start'));
+end;
+
+procedure TEffectTargetTests.InheritedSaveToFileIsFileIo;
+begin
+  Assert.AreEqual('blockiert (Datei-IO: TCustomMemoryStream.SaveToFile) · kein VCL',
+    SummaryAt(UserText('  FStream.SaveToFile(''u'');'), 'procedure TNutzer.Start'));
+end;
+
+procedure TEffectTargetTests.OwnDescendantOfLibraryClassCounts;
+begin
+  Assert.AreEqual('blockiert (Netz: TIdCustomHTTP.Get) · kein VCL',
+    SummaryAt(UserText('  FMein.Get(''u'');'), 'procedure TNutzer.Start'));
+  Assert.AreEqual('blockiert (Netz: TIdCustomHTTP.Get) · kein VCL',
+    SummaryAt(UserText(''), 'procedure TMeinHttp.Hole'));
+end;
+
+procedure TEffectTargetTests.CommonMembersOfHttpClientDoNotBlock;
+begin
+  Assert.AreEqual('', SummaryAt(UserText('  FHttp := TIdHTTP.Create(nil);'#10'  FHttp.Free;'),
+    'procedure TNutzer.Start'));
 end;
 
 /// <summary>T1 ruft ADirect und dann T2, jede weitere Routine die nächste; T5 greift auf die VCL zu.</summary>
