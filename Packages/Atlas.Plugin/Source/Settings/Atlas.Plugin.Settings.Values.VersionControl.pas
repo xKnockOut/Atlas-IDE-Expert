@@ -68,6 +68,17 @@ type
     /// "without" mit --ignore-externals, "ask" fragt (Untermenü „mit Externals“/„ohne Externals“). Persönlich
     /// (Registry).</summary>
     VcsExternalsUpdate: string;
+    /// <summary>Merge-Konflikte im Editor (#1892, vcs.conflicts.enabled): Farben je Fassung, Knöpfe über den
+    /// Blöcken, Zahl der Konflikte in der Statusleiste, Formulare mit Konflikt als Text. Persönlich (Registry).
+    /// </summary>
+    VcsConflictsEnabled: Boolean;
+    /// <summary>Build anhalten, solange im Projekt Merge-Konflikte stehen (#1892, vcs.conflicts.blockBuild); nur mit
+    /// VcsConflictsEnabled. Persönlich (Registry).</summary>
+    VcsConflictsBlockBuild: Boolean;
+    /// <summary>Nach dem letzten Konflikt einer Datei (#1892, vcs.conflicts.markResolved): "ask" fragt, ob sie als
+    /// gelöst markiert werden soll, "never" tut nichts, "always" markiert ohne Frage. Persönlich (Registry).
+    /// </summary>
+    VcsConflictsMarkResolved: string;
     /// <summary>Dialog „Branch anlegen“ vor dem Anlegen bei „Beginnen“ zeigen (#1288, vcs.branch.confirm); aus =
     /// mit den Vorgaben ohne Dialog. Der Befehl „Branch anlegen …“ zeigt ihn immer. Persönlich (Registry).
     /// </summary>
@@ -121,6 +132,9 @@ begin
   Result.VcsExternalsRules := '[]';
   Result.VcsExternalsShow := True;
   Result.VcsExternalsUpdate := 'with';
+  Result.VcsConflictsEnabled := True;
+  Result.VcsConflictsBlockBuild := True;
+  Result.VcsConflictsMarkResolved := 'ask';
   Result.VcsBranchConfirm := True;
   Result.VcsBranchGitBase := 'remote';
   Result.VcsBranchGitPush := 'later';
@@ -170,6 +184,7 @@ begin
     VcsExternalsRules := '[]';
   end;
   VcsExternalsUpdate := Choice(VcsExternalsUpdate, ['with', 'without', 'ask']);
+  VcsConflictsMarkResolved := Choice(VcsConflictsMarkResolved, ['ask', 'never', 'always']);
   VcsBranchGitBase := Choice(LowerCase(Trim(VcsBranchGitBase)), ['remote', 'local', 'current']);
   VcsBranchGitPush := Choice(LowerCase(Trim(VcsBranchGitPush)), ['later', 'now']);
   VcsBranchGitUncommitted := Choice(LowerCase(Trim(VcsBranchGitUncommitted)), ['carry', 'stash', 'ask']);
@@ -198,6 +213,9 @@ begin
   AIo.Text('VcsExternalsRules', VcsExternalsRules);
   AIo.Flag('VcsExternalsShow', VcsExternalsShow);
   AIo.Text('VcsExternalsUpdate', VcsExternalsUpdate);
+  AIo.Flag('VcsConflictsEnabled', VcsConflictsEnabled);
+  AIo.Flag('VcsConflictsBlockBuild', VcsConflictsBlockBuild);
+  AIo.Text('VcsConflictsMarkResolved', VcsConflictsMarkResolved);
   AIo.Flag('VcsBranchConfirm', VcsBranchConfirm);
   AIo.Text('VcsBranchGitBase', VcsBranchGitBase);
   AIo.Text('VcsBranchGitPush', VcsBranchGitPush);

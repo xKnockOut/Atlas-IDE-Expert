@@ -42,7 +42,10 @@ type
     SettingsVcsProjectQuerying, SettingsVcsSourceSetting, SettingsVcsProjectsGuess, SettingsVcsProjectsCoveredHint,
     SettingsVcsProjectsBranchInvalid, SettingsVcsProjectMainBranch, SettingsVcsServerUnknown,
     SettingsVcsServerChecking, SettingsVcsServerReachable, SettingsVcsServerNoServer, SettingsVcsServerLoginOpen,
-    SettingsVcsServerNoWorkingCopy, ModuleName);
+    SettingsVcsServerNoWorkingCopy, SettingsVcsConflictsTitle, SettingsVcsConflictsEnabled,
+    SettingsVcsConflictsBlockBuild, SettingsVcsConflictsMarkResolved, SettingsVcsConflictsAsk,
+    SettingsVcsConflictsNever, SettingsVcsConflictsAlways, SettingsVcsConflictsHint, VcsNextConflictCommand,
+    VcsConflictFilesCommand, ModuleName);
 
   TAtlasVcsShellTexts = class
   public
@@ -174,6 +177,16 @@ const
      'kein Server',
      'Konsole offen – nach dem Schließen prüft Atlas erneut.',
      'keine Arbeitskopie im Ordner',
+     'Merge-Konflikte',
+     'Merge-Konflikte im Editor zeigen (Farben, Knöpfe, Zahl in der Statusleiste)',
+     'Build anhalten, solange Konflikte im Projekt stehen',
+     'Nach dem letzten Konflikt als gelöst markieren:',
+     'Nachfragen',
+     'Nie',
+     'Immer',
+     'Als gelöst markieren speichert die Datei und führt git add bzw. svn resolve --accept working aus. Die Prüfregel merge-conflict-marker meldet Konflikte auch, wenn die Anzeige aus ist.',
+     'Nächster Merge-Konflikt',
+     'Merge-Konflikte …',
      'Versionsverwaltung'),
     ('Kind',
      'Version control:',
@@ -289,6 +302,16 @@ const
      'no server',
      'Console open – Atlas checks again after it is closed.',
      'no working copy in the folder',
+     'Merge conflicts',
+     'Show merge conflicts in the editor (colors, buttons, count in the status bar)',
+     'Stop the build while the project contains conflicts',
+     'Mark as resolved after the last conflict:',
+     'Ask',
+     'Never',
+     'Always',
+     'Marking as resolved saves the file and runs git add or svn resolve --accept working. The rule merge-conflict-marker reports conflicts even when the display is off.',
+     'Next merge conflict',
+     'Merge conflicts …',
      'Version control'));
 
 { TAtlasVcsShellTexts }

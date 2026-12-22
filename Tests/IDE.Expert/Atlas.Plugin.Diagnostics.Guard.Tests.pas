@@ -676,6 +676,7 @@ begin
   Assert.AreEqual('Code-Abfragen', TAtlasGuard.FeatureName(TAtlasFeature.Query));
   Assert.AreEqual('Hotspots', TAtlasGuard.FeatureName(TAtlasFeature.Hotspots));
   Assert.AreEqual('Designer-Leiste', TAtlasGuard.FeatureName(TAtlasFeature.DesignerBar));
+  Assert.AreEqual('Merge-Konflikte', TAtlasGuard.FeatureName(TAtlasFeature.Conflicts));
 end;
 
 procedure TAtlasGuardTests.SlowProviderLogsOncePerInterval;

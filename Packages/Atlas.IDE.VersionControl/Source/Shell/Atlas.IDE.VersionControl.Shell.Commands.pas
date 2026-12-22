@@ -1,11 +1,12 @@
-﻿/// <summary>Befehle des Moduls Versionsverwaltung: „Branch anlegen …“ und „Arbeitskopien“ für das aktive
-/// Projekt.</summary>
+﻿/// <summary>Befehle des Moduls Versionsverwaltung: „Branch anlegen …“ und „Arbeitskopien“ für das aktive Projekt,
+/// Sprung und Liste zu Merge-Konflikten.</summary>
 /// <remarks>
 /// Befehle des Moduls Versionsverwaltung (#1905): „Branch anlegen …“ (#1288,
 /// Atlas.CreateBranch, immer mit Dialog) und „Arbeitskopien“ (#1292, Atlas.WorkingCopies, sichtbar mit
-/// vcs.externals.show) für die Arbeitskopie des aktiven Projekts. Base fragt die Befehle bei jedem Öffnen der
-/// Palette bzw. des Menüs (IAtlasCommandSource); nach dem Abmelden des Moduls erreicht sie nichts mehr
-/// (Regel 3).</remarks>
+/// vcs.externals.show) für die Arbeitskopie des aktiven Projekts, dazu „Nächster Merge-Konflikt“ (Atlas.NextConflict)
+/// und „Merge-Konflikte …“ (Atlas.MergeConflicts, #1892), sichtbar mit vcs.conflicts.enabled. Base fragt die Befehle
+/// bei jedem Öffnen der Palette bzw. des Menüs (IAtlasCommandSource); nach dem Abmelden des Moduls erreicht sie nichts
+/// mehr (Regel 3).</remarks>
 unit Atlas.IDE.VersionControl.Shell.Commands;
 
 interface
@@ -19,6 +20,8 @@ type
   public const
     cCreateBranch = 'Atlas.CreateBranch';
     cWorkingCopies = 'Atlas.WorkingCopies';
+    cNextConflict = 'Atlas.NextConflict';
+    cMergeConflicts = 'Atlas.MergeConflicts';
   public
     /// <inheritdoc/>
     function Commands: TArray<TAtlasModuleCommand>;
@@ -32,6 +35,7 @@ uses
   Atlas.IDE.VersionControl.Shell.Texts,
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts,
+  Atlas.IDE.VersionControl.Conflicts.Hosting.Markers,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.Base.Core.VersionControl,
@@ -103,6 +107,21 @@ begin
   Result := TAtlasIdeSettings.Current.VcsExternalsShow;
 end;
 
+procedure GoToNextConflict;
+begin
+  TAtlasIdeConflicts.GoToNext;
+end;
+
+procedure ShowConflicts;
+begin
+  TAtlasIdeConflicts.ShowList;
+end;
+
+function ConflictsVisible: Boolean;
+begin
+  Result := TAtlasIdeConflicts.Enabled;
+end;
+
 function Command(const AId: string; ACaption: TAtlasVcsShellTextId; const ARun: TProc;
   const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
 begin
@@ -117,10 +136,12 @@ end;
 
 function TAtlasVcsCommands.Commands: TArray<TAtlasModuleCommand>;
 begin
-  SetLength(Result, 2);
-  Result[0] := Command(cCreateBranch, TAtlasVcsShellTextId.VcsBranchCommand, Guarded(CreateBranch), nil);
-  Result[1] := Command(cWorkingCopies, TAtlasVcsShellTextId.VcsWorkingCopiesCommand, Guarded(ShowWorkingCopies),
-    WorkingCopiesVisible);
+  Result := TArray<TAtlasModuleCommand>.Create(
+    Command(cCreateBranch, TAtlasVcsShellTextId.VcsBranchCommand, Guarded(CreateBranch), nil),
+    Command(cWorkingCopies, TAtlasVcsShellTextId.VcsWorkingCopiesCommand, Guarded(ShowWorkingCopies),
+      WorkingCopiesVisible),
+    Command(cNextConflict, TAtlasVcsShellTextId.VcsNextConflictCommand, Guarded(GoToNextConflict), ConflictsVisible),
+    Command(cMergeConflicts, TAtlasVcsShellTextId.VcsConflictFilesCommand, Guarded(ShowConflicts), ConflictsVisible));
 end;
 
 end.

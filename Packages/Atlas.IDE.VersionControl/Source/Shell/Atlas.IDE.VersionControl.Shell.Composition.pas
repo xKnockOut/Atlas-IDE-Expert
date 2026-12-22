@@ -33,6 +33,7 @@ uses
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.VersionControl.Shell.Commands,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
+  Atlas.IDE.VersionControl.Conflicts.Hosting.Markers,
   Atlas.IDE.VersionControl.Shell.LineChanges,
   Atlas.IDE.Base.Core.LineChanges,
   Atlas.IDE.Base.Core.Host,
@@ -92,6 +93,8 @@ begin
   TAtlasIdeLineChanges.Install(TAtlasVcsFeatureServices.LineChanges(mVcs, TAtlasIdeHost.Messages()));
   TAtlasIdeLineChanges.SetBlameHooks(TAtlasLineChangeMarks.BlameHooks);
   TAtlasLineChangeMarks.Bind(TAtlasLineChangesAdapter.Create);
+  // Merge-Konflikte im Editor (#1892).
+  TAtlasIdeConflicts.Install(TAtlasVcsFeatureServices.Conflicts(mVcs, TAtlasIdeHost.Messages()));
   GStarted := True;
 end;
 
@@ -99,6 +102,7 @@ procedure StopVcs;
 begin
   GStarted := False;
   // Zuerst den Zugang von Base zurücknehmen: Danach erreicht kein Aufruf mehr das Modul (Regel 3).
+  TAtlasIdeConflicts.Uninstall;
   TAtlasLineChangeMarks.Bind(nil);
   TAtlasIdeLineChanges.Uninstall;
   TAtlasIdeVcs.Unbind;
@@ -124,15 +128,17 @@ begin
     begin
       TAtlasIdeVcs.Reload;
     end;
-  Result.ApplyLineChanges :=
+  Result.ApplyEditor :=
     procedure
     begin
       TAtlasIdeLineChanges.ApplySettings;
+      TAtlasIdeConflicts.ApplySettings;
     end;
-  Result.LineChangesThemeChanged :=
+  Result.EditorThemeChanged :=
     procedure
     begin
       TAtlasIdeLineChanges.ThemeChanged;
+      TAtlasIdeConflicts.ThemeChanged;
     end;
 end;
 

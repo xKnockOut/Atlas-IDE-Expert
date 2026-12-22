@@ -18,7 +18,8 @@ type
     GoToDefinition, EditorToolbar, QuickBookmarks, StatusBar, Architecture, UnitRelations, SymbolPath, Tasks, Debugger,
     ExitPoints, Reassigned, ExpressionType, MethodPlacement, IssueLinks,
     BlameIssues, Query, Hotspots, DesignerBar, Tracker, WelcomeUpdates, RegionFolds, SmartIndent,
-    LearnedSuggestions, MouseWheel, TextUndo, ActivityBar, DocBrowser, CodeTemplates, UnitProfile, UnitSplit);
+    LearnedSuggestions, MouseWheel, TextUndo, ActivityBar, DocBrowser, CodeTemplates, UnitProfile, UnitSplit,
+    Conflicts);
 {$SCOPEDENUMS OFF}
 
   TAtlasFeatures = set of TAtlasFeature;
