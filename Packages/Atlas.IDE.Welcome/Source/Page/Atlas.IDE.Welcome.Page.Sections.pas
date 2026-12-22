@@ -42,6 +42,8 @@ type
     cIssues = 'atlas.issues';
     /// <summary>Sprint-Kachel mit Burndown (#1277).</summary>
     cSprint = 'atlas.sprint';
+    /// <summary>Kachel „Versionen“: unveröffentlichte Versionen bzw. offene Meilensteine des Trackers.</summary>
+    cVersions = 'atlas.versions';
     cHelp = 'atlas.help';
     /// <summary>Vorsilbe der Plugin-Kennungen in der IDE.</summary>
     cPluginPrefix = 'Atlas.Welcome.';

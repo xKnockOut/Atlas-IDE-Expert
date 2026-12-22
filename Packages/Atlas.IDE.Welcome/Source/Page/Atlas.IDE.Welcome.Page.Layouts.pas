@@ -397,6 +397,7 @@ begin
     TAtlasWelcomeCatalogItem.Create(TAtlasWelcomeIds.cSetup, 'WelcomePageProjectSetup'),
     TAtlasWelcomeCatalogItem.Create(TAtlasWelcomeIds.cIssues, 'WelcomePageIssues'),
     TAtlasWelcomeCatalogItem.Create(TAtlasWelcomeIds.cSprint, 'WelcomePageSprint'),
+    TAtlasWelcomeCatalogItem.Create(TAtlasWelcomeIds.cVersions, 'WelcomePageVersions'),
     TAtlasWelcomeCatalogItem.Create(TAtlasWelcomeIds.cHelp, 'WelcomePageHelp')];
 end;
 

@@ -101,9 +101,10 @@ end;
 procedure TWelcomeSettingsSectionTests.Setup;
 begin
   FSection := TAtlasWelcomeSettingsSection.Create;
-  // Kacheln des Trackers wie aus dem Kachel-Vertrag (#1903): Meine Issues mit Weg zum Tracker, Sprint.
+  // Kacheln des Trackers wie aus dem Kachel-Vertrag (#1903): Meine Issues mit Weg zum Tracker, Sprint, Versionen.
   FSection.Hooks.TileSwitches := [TileSwitch('welcomePage.issues', 'WelcomePageIssues', 'issues.tracker'),
-    TileSwitch('welcomePage.sprint', 'WelcomePageSprint', '')];
+    TileSwitch('welcomePage.sprint', 'WelcomePageSprint', ''),
+    TileSwitch('welcomePage.versions', 'WelcomePageVersions', '')];
   FSectionRef := TAtlasIdeWelcomeSettingsSection.Create(FSection);
   FRegistration := AtlasModuleRegistry.Provide(IAtlasSettingsSectionProvider,
     TFixedProvider.Create(FSectionRef) as IAtlasSettingsSectionProvider);
@@ -154,6 +155,7 @@ begin
   Assert.IsTrue(ASection.Tiles.CiLogin.Checked);
   Assert.IsFalse(ASection.Tiles.ModuleTiles[0].Checked);
   Assert.IsTrue(ASection.Tiles.ModuleTiles[1].Checked);
+  Assert.IsTrue(ASection.Tiles.ModuleTiles[2].Checked);
 end;
 
 /// <summary>Vorgaben der Schnellaktionen und der übrigen Bereiche.</summary>
@@ -217,6 +219,7 @@ begin
   ASection.Tiles.CiLogin.Checked := False;
   ASection.Tiles.ModuleTiles[0].Checked := True;
   ASection.Tiles.ModuleTiles[1].Checked := False;
+  ASection.Tiles.ModuleTiles[2].Checked := False;
 end;
 
 procedure ChangeMore(ASection: TAtlasWelcomeSettingsSection);
@@ -277,6 +280,7 @@ begin
   Assert.IsFalse(ASaved.CiLogin);
   Assert.IsTrue(ASaved.WelcomePageIssues);
   Assert.IsFalse(ASaved.WelcomePageSprint);
+  Assert.IsFalse(ASaved.WelcomePageVersions);
 end;
 
 procedure AssertSavedMore(const ASaved: TAtlasPluginSettings);
@@ -317,6 +321,7 @@ begin
   Assert.IsFalse(ASection.Tiles.CiLogin.Checked);
   Assert.IsTrue(ASection.Tiles.ModuleTiles[0].Checked);
   Assert.IsFalse(ASection.Tiles.ModuleTiles[1].Checked);
+  Assert.IsFalse(ASection.Tiles.ModuleTiles[2].Checked);
   Assert.IsFalse(ASection.More.QuickActions.Checked);
   Assert.IsFalse(ASection.More.QuickActionsItems[TAtlasQuickAction.Console].Checked);
   Assert.IsTrue(ASection.More.QuickActionsItems[TAtlasQuickAction.Pull].Checked);
@@ -535,6 +540,8 @@ begin
     Assert.AreSame(SheetOf(FSection.Start.Columns), SheetOf(FSection.Layouts.Choice), 'Layouts stehen bei den Spalten');
     // Sprint-Kachel (#1277): eigener Knoten welcome.sprint (Schema).
     Assert.AreSame(mPage.NodeSheet('welcome.sprint'), SheetOf(FSection.Tiles.ModuleTiles[1]));
+    // Kachel „Versionen“: ebenso, Knoten welcome.versions.
+    Assert.AreSame(mPage.NodeSheet('welcome.versions'), SheetOf(FSection.Tiles.ModuleTiles[2]));
     // „Meine Issues“: nur der Schalter, daneben der Weg zur Seite Issue-Tracker; ohne Modul Tracker gibt es die
     // Seite nicht und der Knopf ist verborgen (#1456).
     Assert.AreSame(SheetOf(FSection.Tiles.ModuleTiles[0]), SheetOf(FSection.Tiles.ModuleTileLinks[0]));

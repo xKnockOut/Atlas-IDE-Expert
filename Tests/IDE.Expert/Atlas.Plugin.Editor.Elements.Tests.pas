@@ -165,6 +165,8 @@ begin
   Assert.AreEqual('WelcomePageProjectStatus', TAtlasDrawnElements.SectionSetting(TAtlasWelcomeIds.cProjects));
   // Meine Issues (#765): „Ausblenden“ am Bereich im Bearbeitungsmodus (#767).
   Assert.AreEqual('WelcomePageIssues', TAtlasDrawnElements.SectionSetting(TAtlasWelcomeIds.cIssues));
+  Assert.AreEqual('WelcomePageSprint', TAtlasDrawnElements.SectionSetting(TAtlasWelcomeIds.cSprint));
+  Assert.AreEqual('WelcomePageVersions', TAtlasDrawnElements.SectionSetting(TAtlasWelcomeIds.cVersions));
   Assert.AreEqual('', TAtlasDrawnElements.SectionSetting(TAtlasWelcomeIds.cBoard), 'kein eigener Schalter');
 end;
 

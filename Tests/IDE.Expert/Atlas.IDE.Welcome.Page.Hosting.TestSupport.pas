@@ -49,7 +49,7 @@ type
 function TWelcomeSettingsProvider.CreateSection: IAtlasSettingsSection;
 var
   mSection: TAtlasWelcomeSettingsSection;
-  mIssues, mSprint: TAtlasWelcomeTileSwitch;
+  mIssues, mSprint, mVersions: TAtlasWelcomeTileSwitch;
 begin
   mSection := TAtlasWelcomeSettingsSection.Create;
   Result := TAtlasIdeWelcomeSettingsSection.Create(mSection);
@@ -60,7 +60,10 @@ begin
   mSprint.Key := 'welcomePage.sprint';
   mSprint.Setting := 'WelcomePageSprint';
   mSprint.SettingsKey := '';
-  mSection.Hooks.TileSwitches := [mIssues, mSprint];
+  mVersions.Key := 'welcomePage.versions';
+  mVersions.Setting := 'WelcomePageVersions';
+  mVersions.SettingsKey := '';
+  mSection.Hooks.TileSwitches := [mIssues, mSprint, mVersions];
 end;
 
 function ProvideWelcomeSettings: IAtlasRegistration;

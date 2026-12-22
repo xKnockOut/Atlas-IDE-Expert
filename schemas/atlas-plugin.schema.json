@@ -12347,7 +12347,7 @@
     "IssuesEnabled": {
       "type": "boolean",
       "default": true,
-      "description": "Modul Issue-Tracker und Build-Server (#1454); aus = kein Netzzugriff auf Tracker oder Build-Server, keine Bereiche „Meine Issues“, „Sprint“ und Build-Server-Zeilen auf der Willkommensseite, keine Issue-Kennungen im Code. Die Einzelschalter behalten ihre Werte.",
+      "description": "Modul Issue-Tracker und Build-Server (#1454); aus = kein Netzzugriff auf Tracker oder Build-Server, keine Bereiche „Meine Issues“, „Sprint“, „Versionen“ und Build-Server-Zeilen auf der Willkommensseite, keine Issue-Kennungen im Code. Die Einzelschalter behalten ihre Werte.",
       "x-key": "issues.enabled",
       "x-area": "issues",
       "x-page": "Issue-Tracker",
