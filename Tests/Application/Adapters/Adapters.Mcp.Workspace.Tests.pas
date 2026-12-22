@@ -121,6 +121,7 @@ begin
     Assert.AreEqual(string.Join('|', mGroup.Main.State.Namespaces), string.Join('|', mWorkspace.Namespaces));
     Assert.IsTrue(mWorkspace.Index.FindUnit('Kunde', mFound), 'Unit des Projekts im Index');
     Assert.AreEqual(Path('Kunde.pas'), mWorkspace.CheckSource(Path('Kunde.pas')).FileName);
+    Assert.AreEqual(Ord(TLibraryNameState.Pending), Ord(mWorkspace.LibraryNames.State), 'noch kein Namensindex');
     mWorkspace := nil;
     mGroup.Stop;
   finally

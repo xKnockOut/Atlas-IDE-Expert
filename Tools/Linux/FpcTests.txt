@@ -1323,6 +1323,7 @@ Core.Linter.IndexVerify.Tests
 Core.Linter.FindingsCache.Tests
 Core.Linter.FindingsKeys.Tests
 Core.IndexGapStatus.Tests
+Core.LibraryNames.Tests
 Core.IndexResolutionStatus.Tests
 Core.Linter.ProjectIndex.Tests
 Core.Linter.DocServe.Tests

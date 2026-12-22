@@ -414,6 +414,16 @@ type
     Signature: string;
   end;
 
+  /// <summary>Class oder Record Helper im interface-Teil einer Bibliotheks-Unit (#4020) mit öffentlichen Mitgliedern.
+  /// </summary>
+  TLibraryHelper = record
+    Name: string;
+    /// <summary>Zieltyp wie geschrieben, ohne Typargumente (System.Classes.TStrings).</summary>
+    Target: string;
+    /// <summary>Methoden, Konstruktoren, Eigenschaften und Konstanten; gleichnamige einmal.</summary>
+    Members: TArray<TLibraryName>;
+  end;
+
   /// <summary>Eine Unit des Namensindex der Bibliothek (#4020) mit Stand der Datei beim Lesen.</summary>
   TLibraryNameUnit = record
     UnitName: string;
@@ -423,6 +433,8 @@ type
     Stamp: TDateTime;
     Size: Int64;
     Names: TArray<TLibraryName>;
+    /// <summary>Helfer; ihre Namen stehen auch in Names.</summary>
+    Helpers: TArray<TLibraryHelper>;
   end;
 
   /// <summary>Verweis auf einen Namen in TLibraryNames.Units.</summary>
@@ -433,6 +445,14 @@ type
     NamePos: Integer;
     /// <summary>Zeichenmaske des Namens wie beim Namensindex des Index (#617).</summary>
     Mask: UInt64;
+  end;
+
+  /// <summary>Verweis auf einen Helfer in TLibraryNames.Units.</summary>
+  TLibraryHelperEntry = record
+    /// <summary>Position in TLibraryNames.Units.</summary>
+    UnitPos: Integer;
+    /// <summary>Position in Units[UnitPos].Helpers.</summary>
+    HelperPos: Integer;
   end;
 
   /// <summary>Unveränderlicher Schnappschuss des Namensindex der Bibliothek (#4020): Units und flache Liste aller
@@ -446,10 +466,28 @@ type
     Heads: TArray<Integer>;
     /// <summary>Je Eintrag der nächste mit gleichem Hashwert; -1 am Ende.</summary>
     Next: TArray<Integer>;
+    /// <summary>Alle Helfer, nach Herkunft wie Entries.</summary>
+    Helpers: TArray<TLibraryHelperEntry>;
   end;
 
   /// <summary>Namensindex der Bibliothek für eine Anfrage (#4020); erst bei Bedarf abgefragt.</summary>
   TLibraryNamesFunc = reference to function: TLibraryNames;
+
+  /// <summary>Stand des Namensindex der Bibliothek (#4020). Unknown: keine Angabe; Off: index.libraryNames ist aus;
+  /// Covered: index.libraryPaths indiziert die Bibliothek ganz; Pending: noch nicht aufgebaut; Ready: aufgebaut.
+  /// </summary>
+  TLibraryNameState = (Unknown, Off, Covered, Pending, Ready);
+
+  /// <summary>Namensindex der Bibliothek (#4020) als eigene Stufe neben dem Symbolindex: Er kennt nur Namen für
+  /// Vorschläge und schließt deshalb keine Lücke.</summary>
+  TLibraryNameStage = record
+    State: TLibraryNameState;
+    /// <summary>Units und Namen; nur bei Ready.</summary>
+    Units: Integer;
+    Names: Integer;
+    /// <summary>Stand AState mit AUnits Units und ANames Namen.</summary>
+    class function Make(AState: TLibraryNameState; AUnits, ANames: Integer): TLibraryNameStage; static;
+  end;
 
   /// <summary>Stufen des Aufbaus (#648): Projektdateien samt über uses erreichbarer Units, dann alle Units
   /// der Projekt-Suchpfade, zuletzt alle Units der Bibliotheks- und Suchpfade der Installation.</summary>
@@ -469,6 +507,15 @@ type
 function VisibilityKeyword(AVisibility: TIndexVisibility): string;
 
 implementation
+
+{ TLibraryNameStage }
+
+class function TLibraryNameStage.Make(AState: TLibraryNameState; AUnits, ANames: Integer): TLibraryNameStage;
+begin
+  Result.State := AState;
+  Result.Units := AUnits;
+  Result.Names := ANames;
+end;
 
 
 function VisibilityKeyword(AVisibility: TIndexVisibility): string;

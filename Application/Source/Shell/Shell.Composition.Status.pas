@@ -18,6 +18,7 @@ uses
   Atlas.Text.LogMarks,
   Core.Workspace,
   Core.IndexGapStatus,
+  Atlas.Common.Index.Contract,
   Core.IndexResolutionStatus,
   Shell.Composition.Status.Contract;
 
@@ -54,6 +55,9 @@ type
     function DiagnosticPackage(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Namensräume aller Arbeitsbereiche für kurze Unit-Namen (#2993).</summary>
     function WorkspaceNamespaces: TArray<string>;
+    /// <summary>Stand des Namensindex der Bibliothek (#4020) im aktiven Projekt, sonst im ersten Arbeitsbereich.
+    /// </summary>
+    function LibraryNames: TLibraryNameStage;
     /// <summary>atlas.server.indexCoverage: {"markdown": Bericht aller Lücken}; gilt auch ohne index.coverage, wie
     /// get_index_coverage.</summary>
     function IndexCoverage(const AArguments: TJSONArray): TJSONValue;
@@ -75,6 +79,7 @@ type
 implementation
 
 uses
+  Core.LibraryNames,
   System.SysUtils,
   System.Generics.Collections,
   System.Math,
@@ -82,7 +87,6 @@ uses
   Atlas.Common.Product.Version,
   Atlas.Common.Logging.Providers.RecentSink,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Index.Contract,
   Atlas.Common.Index.Scheduler,
   Atlas.Common.JsonRpc.TracingTransport,
   Atlas.Common.Diagnostics.Anonymizer,
@@ -529,12 +533,38 @@ begin
   Result := mNamespaces;
 end;
 
+function TShellStatusReports.LibraryNames: TLibraryNameStage;
+var
+  mStage: TLibraryNameStage;
+begin
+  mStage := Default(TLibraryNameStage);
+  FServices.VisitWorkspaces(
+    procedure(const AWorkspaces: TArray<TCoreWorkspace>)
+    var
+      mWorkspace, mChosen: TCoreWorkspace;
+    begin
+      mChosen := nil;
+      for mWorkspace in AWorkspaces do
+      begin
+        if (mChosen = nil) or SameText(mWorkspace.State.ProjectFileName, FServices.ActiveProject()) then
+        begin
+          mChosen := mWorkspace;
+        end;
+      end;
+      if mChosen <> nil then
+      begin
+        mStage := TCoreLibraryNames.StageOf(mChosen);
+      end;
+    end);
+  Result := mStage;
+end;
+
 function TShellStatusReports.IndexCoverage(const AArguments: TJSONArray): TJSONValue;
 var
   mAnswer: TJSONObject;
 begin
   mAnswer := TJSONObject.Create;
-  mAnswer.AddPair('markdown', FIndexGaps.Report(FServices.Index, WorkspaceNamespaces));
+  mAnswer.AddPair('markdown', FIndexGaps.Report(FServices.Index, WorkspaceNamespaces, LibraryNames));
   Result := mAnswer;
 end;
 

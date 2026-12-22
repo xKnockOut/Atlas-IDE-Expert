@@ -28,7 +28,9 @@ type
     /// <summary>Legt ACount Units L0001.pas … mit je ANames Routinen und Rümpfen an; liefert ihre Dateien.</summary>
     function AddUnits(ACount, ANames: Integer): TArray<TLibraryNameFile>;
     /// <summary>Namensindex nach fertigem Aufbau.</summary>
-    function Built(AStore: TLibraryNameStore; const AFiles: TArray<TLibraryNameFile>): TLibraryNames;
+    function Built(AStore: TLibraryNameStore; const AFiles: TArray<TLibraryNameFile>): TLibraryNames; overload;
+    /// <summary>Namensindex nach fertigem Aufbau aus ASource.</summary>
+    function Built(AStore: TLibraryNameStore; const ASource: TLibraryNameSource): TLibraryNames; overload;
   public
     [Setup]
     procedure Setup;
@@ -42,6 +44,13 @@ type
     procedure SecondStartReadsOnlyTheCache;
     [Test]
     procedure OtherFilesRebuildAndKeepUnchanged;
+    /// <summary>Andere Symbole, andere bedingte Zweige: Nichts aus dem Stand der vorigen Plattform gilt weiter.</summary>
+    [Test]
+    procedure OtherPlatformReadsAgain;
+    /// <summary>Nach dem Vergessen („Index löschen“) bleibt der alte Stand abfragbar, bis alles neu gelesen und
+    /// gespeichert ist.</summary>
+    [Test]
+    procedure ForgetReadsEverythingAgain;
     [Test]
     [Category('Benchmark')]
     procedure ThousandsOfUnitsStayFastAndSmall;
@@ -55,6 +64,14 @@ uses
 
 const
   cCacheFile = 'C:\Cache\namen.atlasnames';
+
+/// <summary>Quelle ohne Symbole mit der Cache-Datei cCacheFile.</summary>
+function SourceOf(const AFiles: TArray<TLibraryNameFile>): TLibraryNameSource;
+begin
+  Result.Files := AFiles;
+  Result.Defines := nil;
+  Result.CacheFile := cCacheFile;
+end;
 
 { TLibraryNameStoreTests }
 
@@ -154,9 +171,14 @@ end;
 function TLibraryNameStoreTests.Built(AStore: TLibraryNameStore;
   const AFiles: TArray<TLibraryNameFile>): TLibraryNames;
 begin
-  AStore.Current(AFiles, cCacheFile, True);
+  Result := Built(AStore, SourceOf(AFiles));
+end;
+
+function TLibraryNameStoreTests.Built(AStore: TLibraryNameStore; const ASource: TLibraryNameSource): TLibraryNames;
+begin
+  AStore.Current(ASource, True);
   AStore.WaitIdle;
-  Result := AStore.Current(AFiles, cCacheFile, True);
+  Result := AStore.Current(ASource, True);
 end;
 
 procedure TLibraryNameStoreTests.FirstRequestStartsBuildWithoutWaiting;
@@ -188,7 +210,7 @@ begin
   mFiles := AddUnits(2, 1);
   mStore := TLibraryNameStore.Create(SetupOf);
   try
-    Assert.AreEqual(0, Integer(Length(mStore.Current(mFiles, cCacheFile, False).Entries)));
+    Assert.AreEqual(0, Integer(Length(mStore.Current(SourceOf(mFiles), False).Entries)));
     mStore.WaitIdle;
     Assert.AreEqual(0, mStore.Builds);
     Assert.AreEqual(0, FSourceReads);
@@ -232,6 +254,53 @@ begin
     Assert.AreEqual(10, Integer(Length(Built(mStore, mFiles).Entries)));
     Assert.AreEqual(2, FSourceReads);
     Assert.AreEqual(2, mStore.Builds);
+  finally
+    mStore.Free;
+  end;
+end;
+
+procedure TLibraryNameStoreTests.OtherPlatformReadsAgain;
+var
+  mStore: TLibraryNameStore;
+  mSource: TLibraryNameSource;
+begin
+  mSource := SourceOf(AddUnits(1, 0));
+  FFiles.AddOrSetValue(mSource.Files[0].FileName, 'unit L0000; interface'#13#10 +
+    '{$IFDEF WIN64}procedure Nur64;{$ELSE}procedure Nur32;{$ENDIF}'#13#10'implementation end.');
+  mStore := TLibraryNameStore.Create(SetupOf);
+  try
+    mSource.Defines := ['WIN32'];
+    Assert.AreEqual('Nur32', Built(mStore, mSource).Units[0].Names[0].Name);
+    mSource.Defines := ['WIN64'];
+    mSource.CacheFile := 'C:\Cache\namen-64.atlasnames';
+    Assert.AreEqual('Nur64', Built(mStore, mSource).Units[0].Names[0].Name);
+    // Zurück zu Win32: aus der Cache-Datei, ohne die Unit zu lesen.
+    FSourceReads := 0;
+    mSource.Defines := ['WIN32'];
+    mSource.CacheFile := cCacheFile;
+    Assert.AreEqual('Nur32', Built(mStore, mSource).Units[0].Names[0].Name);
+    Assert.AreEqual(0, FSourceReads);
+  finally
+    mStore.Free;
+  end;
+end;
+
+procedure TLibraryNameStoreTests.ForgetReadsEverythingAgain;
+var
+  mStore: TLibraryNameStore;
+  mFiles: TArray<TLibraryNameFile>;
+begin
+  mFiles := AddUnits(3, 1);
+  mStore := TLibraryNameStore.Create(SetupOf);
+  try
+    Built(mStore, mFiles);
+    FSourceReads := 0;
+    FFiles.Remove(cCacheFile);
+    mStore.Forget;
+    Assert.AreEqual(6, Integer(Length(mStore.Current(SourceOf(mFiles), False).Entries)), 'alter Stand');
+    Assert.AreEqual(6, Integer(Length(Built(mStore, mFiles).Entries)));
+    Assert.AreEqual(3, FSourceReads);
+    Assert.IsTrue(FFiles.ContainsKey(cCacheFile));
   finally
     mStore.Free;
   end;

@@ -7,7 +7,8 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Common.Index.Contract;
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Pascal.Contract;
 
 type
   [TestFixture]
@@ -15,7 +16,11 @@ type
   private
     /// <summary>Namen aus dem interface-Teil von AInterface (ohne Unit-Kopf) als "Art:Name", durch Komma getrennt.
     /// </summary>
-    function NamesOf(const AInterface: string): string;
+    function NamesOf(const AInterface: string): string; overload;
+    /// <summary>Wie oben mit den Symbolen und Include-Dateien aus ASource.</summary>
+    function NamesOf(const AInterface: string; const ASource: TPascalSource): string; overload;
+    /// <summary>Helfer aus dem interface-Teil als "Name>Ziel:Art:Mitglied,…", durch Leerzeichen getrennt.</summary>
+    function HelpersOf(const AInterface: string): string;
   public
     [Test]
     procedure ReadsSectionsOfTheInterfacePart;
@@ -35,6 +40,19 @@ type
     procedure GenericTypesWithoutParameters;
     [Test]
     procedure OnlyFirstConditionalBranch;
+    /// <summary>Mit Symbolen gilt der Zweig, den der Compiler nähme, auch verschachtelt und ohne passenden Zweig.
+    /// </summary>
+    [Test]
+    procedure BranchFollowsDefines;
+    /// <summary>Unbekannte Bedingung: nur der erste Zweig, sonst zerfiele die Klammerung der Rümpfe.</summary>
+    [Test]
+    procedure UnknownConditionTakesFirstBranch;
+    /// <summary>Symbole aus einer Include-Datei zählen; fehlt sie, gilt der erste Zweig.</summary>
+    [Test]
+    procedure IncludeDecidesBranch;
+    /// <summary>Öffentliche Mitglieder eines Helfers mit Zieltyp; private, Felder und innere Typen nicht.</summary>
+    [Test]
+    procedure ReadsHelperMembers;
     [Test]
     procedure RoutineSignatureAndLine;
     [Test]
@@ -45,6 +63,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Index.LibraryNameScan;
 
 const
@@ -53,13 +72,13 @@ const
 
 { TLibraryNameScanTests }
 
-function TLibraryNameScanTests.NamesOf(const AInterface: string): string;
+/// <summary>ANames als "Art:Name", durch Komma getrennt.</summary>
+function Listed(const ANames: TArray<TLibraryName>): string;
 var
   mName: TLibraryName;
 begin
   Result := '';
-  for mName in TLibraryNameScan.Scan('unit U;'#13#10'interface'#13#10 + AInterface +
-    #13#10'implementation'#13#10'end.') do
+  for mName in ANames do
   begin
     if Result <> '' then
     begin
@@ -67,6 +86,91 @@ begin
     end;
     Result := Result + cKindNames[mName.Kind] + ':' + mName.Name;
   end;
+end;
+
+/// <summary>Unit U mit dem interface-Teil AInterface.</summary>
+function UnitText(const AInterface: string): string;
+begin
+  Result := 'unit U;'#13#10'interface'#13#10 + AInterface + #13#10'implementation'#13#10'end.';
+end;
+
+/// <summary>Symbole von Win64 ohne Include-Dateien.</summary>
+function Win64Source: TPascalSource;
+begin
+  Result := Default(TPascalSource);
+  Result.FileName := 'C:\Lib\U.pas';
+  Result.Defines := TPascalPreprocessor.PredefinedSymbols('Win64', 37.0);
+end;
+
+function TLibraryNameScanTests.NamesOf(const AInterface: string): string;
+begin
+  Result := NamesOf(AInterface, Default(TPascalSource));
+end;
+
+function TLibraryNameScanTests.NamesOf(const AInterface: string; const ASource: TPascalSource): string;
+begin
+  Result := Listed(TLibraryNameScan.Scan(UnitText(AInterface), ASource).Names);
+end;
+
+function TLibraryNameScanTests.HelpersOf(const AInterface: string): string;
+var
+  mHelper: TLibraryHelper;
+begin
+  Result := '';
+  for mHelper in TLibraryNameScan.Scan(UnitText(AInterface), Default(TPascalSource)).Helpers do
+  begin
+    Result := Result + mHelper.Name + '>' + mHelper.Target + ':' + Listed(mHelper.Members) + ' ';
+  end;
+end;
+
+procedure TLibraryNameScanTests.BranchFollowsDefines;
+begin
+  Assert.AreEqual('routine:NurWindows,routine:Nur64,routine:Immer',
+    NamesOf('{$IFDEF POSIX}'#13#10'procedure NurPosix;'#13#10'{$ELSE}'#13#10'procedure NurWindows;'#13#10 +
+    '{$IFDEF WIN32}'#13#10'procedure Nur32;'#13#10'{$ELSE}'#13#10'procedure Nur64;'#13#10'{$ENDIF}'#13#10 +
+    '{$ENDIF}'#13#10'{$IFDEF LINUX}procedure NurLinux;{$ENDIF}'#13#10 +
+    '{$IFDEF MSWINDOWS}{$ELSE}procedure Nie;{$ENDIF}'#13#10'procedure Immer;', Win64Source));
+end;
+
+procedure TLibraryNameScanTests.UnknownConditionTakesFirstBranch;
+begin
+  Assert.AreEqual('class:TImmer,routine:Danach',
+    NamesOf('type'#13#10'{$IF Unbekannt > 3} TImmer = class(TA) {$ELSE} TImmer = class(TB) {$IFEND}'#13#10 +
+    '  procedure Tu;'#13#10'end;'#13#10'procedure Danach;', Win64Source));
+end;
+
+procedure TLibraryNameScanTests.IncludeDecidesBranch;
+const
+  cText = '{$I lib.inc}'#13#10'{$IFDEF NEU}procedure Neu;{$ELSE}procedure Alt;{$ENDIF}';
+var
+  mSource: TPascalSource;
+begin
+  mSource := Win64Source;
+  Assert.AreEqual('routine:Neu', NamesOf(cText, mSource), 'Include-Datei fehlt');
+  mSource.ResolveInclude :=
+    function(const AName, AFromFile: string; out AFileName, AText: string): Boolean
+    begin
+      AFileName := 'C:\Lib\lib.inc';
+      AText := '{$DEFINE ALT}';
+      Result := True;
+    end;
+  Assert.AreEqual('routine:Alt', NamesOf(cText, mSource), 'NEU ist nicht gesetzt');
+end;
+
+procedure TLibraryNameScanTests.ReadsHelperMembers;
+begin
+  Assert.AreEqual('TListHelper>System.Classes.TStrings:method:Mehr,constructor:Neu,const:cWert,property:Items,method:Zuletzt ',
+    HelpersOf('type TListHelper = class helper(TBasisHelper) for System.Classes.TStrings'#13#10 +
+    'private function GetX: Integer;'#13#10'  const cInnen = 1;'#13#10 +
+    'public'#13#10'  type TInnen = class A: Integer; procedure Nein; end;'#13#10'  class var FZahl: Integer;'#13#10 +
+    '  [Attr(1)] function Mehr(A: Integer): Integer; overload; inline;'#13#10'  function Mehr: Integer; overload;'#13#10 +
+    '  constructor Neu;'#13#10'  const cWert = 2;'#13#10 +
+    '  property Items[I: Integer]: Integer read GetX; default;'#13#10'strict private procedure Geheim;'#13#10 +
+    'public class procedure Zuletzt; static;'#13#10'end;'#13#10'procedure Danach;'));
+  Assert.AreEqual('TTextHelper>string:method:Laenge ',
+    HelpersOf('type TTextHelper = record helper for string function Laenge: Integer; end;'));
+  Assert.AreEqual('helper:TTextHelper,routine:Danach',
+    NamesOf('type TTextHelper = record helper for string function Laenge: Integer; end;'#13#10'procedure Danach;'));
 end;
 
 procedure TLibraryNameScanTests.ReadsSectionsOfTheInterfacePart;
@@ -82,7 +186,7 @@ var
   mNames: TArray<TLibraryName>;
 begin
   mNames := TLibraryNameScan.Scan('unit U; interface procedure Aussen; implementation procedure Innen; begin end;' +
-    ' procedure Aussen; begin end; end.');
+    ' procedure Aussen; begin end; end.', Default(TPascalSource)).Names;
   Assert.AreEqual(1, Integer(Length(mNames)));
   Assert.AreEqual('Aussen', mNames[0].Name);
 end;
@@ -145,7 +249,8 @@ var
   mNames: TArray<TLibraryName>;
 begin
   mNames := TLibraryNameScan.Scan('unit U;'#13#10'interface'#13#10'type TA = Integer;'#13#10 +
-    'function Add(A,'#13#10'  B: Integer): Integer; overload;'#13#10'implementation'#13#10'end.');
+    'function Add(A,'#13#10'  B: Integer): Integer; overload;'#13#10'implementation'#13#10'end.',
+    Default(TPascalSource)).Names;
   Assert.AreEqual(2, Integer(Length(mNames)));
   Assert.AreEqual(2, mNames[0].Line);
   Assert.AreEqual('', mNames[0].Signature);

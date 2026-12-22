@@ -22,6 +22,8 @@ type
     function Io: TLibraryNameIo;
     /// <summary>Unit-Dateien AUnits unter C:\Lib.</summary>
     function FilesOf(const AUnits: array of string): TArray<TLibraryNameFile>;
+    /// <summary>Quelle mit den Unit-Dateien AUnits, ohne Symbole und Cache-Datei.</summary>
+    function SourceOf(const AUnits: array of string): TLibraryNameSource;
   public
     [Setup]
     procedure Setup;
@@ -35,6 +37,12 @@ type
     procedure RefreshSkipsMissingFiles;
     [Test]
     procedure RefreshStopsWhenCancelled;
+    /// <summary>Include-Dateien findet der Aufbau in den Ordnern aller Units; jede liest er einmal.</summary>
+    [Test]
+    procedure RefreshReadsIncludeFilesOnce;
+    /// <summary>Helfer aller Units, die aus RTL und VCL zuerst.</summary>
+    [Test]
+    procedure SnapshotListsHelpers;
     [Test]
     procedure SnapshotListsEveryNameWithMask;
     /// <summary>Units aus RTL, VCL und FMX stehen vor denen fremder Komponenten.</summary>
@@ -150,12 +158,18 @@ begin
   end;
 end;
 
+function TLibraryNamesTests.SourceOf(const AUnits: array of string): TLibraryNameSource;
+begin
+  Result := Default(TLibraryNameSource);
+  Result.Files := FilesOf(AUnits);
+end;
+
 procedure TLibraryNamesTests.RefreshReadsNewUnits;
 var
   mUnits: TArray<TLibraryNameUnit>;
   mStats: TLibraryNameStats;
 begin
-  mUnits := TLibraryNameIndex.Refresh(FilesOf(['U1', 'U2']), nil, Io, nil, mStats);
+  mUnits := TLibraryNameIndex.Refresh(SourceOf(['U1', 'U2']), nil, Io, nil, mStats);
   Assert.AreEqual(2, Integer(Length(mUnits)));
   Assert.AreEqual('U2', mUnits[1].UnitName);
   Assert.AreEqual('R2', mUnits[1].Names[0].Name);
@@ -169,9 +183,9 @@ var
   mKnown, mUnits: TArray<TLibraryNameUnit>;
   mStats: TLibraryNameStats;
 begin
-  mKnown := TLibraryNameIndex.Refresh(FilesOf(['U1', 'U2']), nil, Io, nil, mStats);
+  mKnown := TLibraryNameIndex.Refresh(SourceOf(['U1', 'U2']), nil, Io, nil, mStats);
   FReads := 0;
-  mUnits := TLibraryNameIndex.Refresh(FilesOf(['U1', 'U2', 'U3']), mKnown, Io, nil, mStats);
+  mUnits := TLibraryNameIndex.Refresh(SourceOf(['U1', 'U2', 'U3']), mKnown, Io, nil, mStats);
   Assert.AreEqual(3, Integer(Length(mUnits)));
   Assert.AreEqual(1, FReads);
   Assert.AreEqual(2, mStats.Reused);
@@ -183,10 +197,10 @@ var
   mKnown: TArray<TLibraryNameUnit>;
   mStats: TLibraryNameStats;
 begin
-  mKnown := TLibraryNameIndex.Refresh(FilesOf(['U1']), nil, Io, nil, mStats);
+  mKnown := TLibraryNameIndex.Refresh(SourceOf(['U1']), nil, Io, nil, mStats);
   FReads := 0;
   FStamp := FStamp + 1;
-  TLibraryNameIndex.Refresh(FilesOf(['U1']), mKnown, Io, nil, mStats);
+  TLibraryNameIndex.Refresh(SourceOf(['U1']), mKnown, Io, nil, mStats);
   Assert.AreEqual(1, FReads);
   Assert.AreEqual(0, mStats.Reused);
 end;
@@ -196,7 +210,7 @@ var
   mUnits: TArray<TLibraryNameUnit>;
   mStats: TLibraryNameStats;
 begin
-  mUnits := TLibraryNameIndex.Refresh(FilesOf(['U9', 'U1']), nil, Io, nil, mStats);
+  mUnits := TLibraryNameIndex.Refresh(SourceOf(['U9', 'U1']), nil, Io, nil, mStats);
   Assert.AreEqual(1, Integer(Length(mUnits)));
   Assert.AreEqual('U1', mUnits[0].UnitName);
   Assert.AreEqual(1, mStats.Missing);
@@ -206,7 +220,7 @@ procedure TLibraryNamesTests.RefreshStopsWhenCancelled;
 var
   mStats: TLibraryNameStats;
 begin
-  TLibraryNameIndex.Refresh(FilesOf(['U1', 'U2', 'U3']), nil, Io,
+  TLibraryNameIndex.Refresh(SourceOf(['U1', 'U2', 'U3']), nil, Io,
     function: Boolean
     begin
       Result := FReads >= 1;
@@ -215,12 +229,61 @@ begin
   Assert.IsTrue(mStats.Cancelled);
 end;
 
+procedure TLibraryNamesTests.RefreshReadsIncludeFilesOnce;
+var
+  mSource: TLibraryNameSource;
+  mIo: TLibraryNameIo;
+  mUnits: TArray<TLibraryNameUnit>;
+  mStats: TLibraryNameStats;
+  mIncludeReads: Integer;
+begin
+  mIncludeReads := 0;
+  mIo := Io;
+  mIo.ReadText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := True;
+      if AFileName.EndsWith('lib.inc') then
+      begin
+        AText := '{$DEFINE NEU}';
+        Inc(mIncludeReads);
+      end
+      else
+      begin
+        AText := 'unit U; {$I lib.inc} interface {$IFNDEF NEU}procedure Alt;{$ELSE}procedure Neu;{$ENDIF}'#13#10 +
+          'implementation end.';
+      end;
+    end;
+  mSource := SourceOf(['U1', 'U2']);
+  mSource.Files[1].FileName := 'C:\Andere\U2.pas';
+  mSource.Defines := ['WIN64'];
+  mUnits := TLibraryNameIndex.Refresh(mSource, nil, mIo, nil, mStats);
+  Assert.AreEqual('Neu', mUnits[0].Names[0].Name);
+  Assert.AreEqual('Neu', mUnits[1].Names[0].Name);
+  Assert.IsTrue(mIncludeReads in [1, 2], 'je Ordner höchstens einmal');
+end;
+
+procedure TLibraryNamesTests.SnapshotListsHelpers;
+var
+  mUnits: TArray<TLibraryNameUnit>;
+  mNames: TLibraryNames;
+begin
+  mUnits := [UnitWith('FremdA', ['A']), UnitWith('System.Neu', ['B'])];
+  SetLength(mUnits[0].Helpers, 2);
+  SetLength(mUnits[1].Helpers, 1);
+  mNames := TLibraryNameIndex.Snapshot(mUnits);
+  Assert.AreEqual(3, Integer(Length(mNames.Helpers)));
+  Assert.AreEqual(1, mNames.Helpers[0].UnitPos);
+  Assert.AreEqual(0, mNames.Helpers[1].UnitPos);
+  Assert.AreEqual(1, mNames.Helpers[2].HelperPos);
+end;
+
 procedure TLibraryNamesTests.SnapshotListsEveryNameWithMask;
 var
   mNames: TLibraryNames;
   mStats: TLibraryNameStats;
 begin
-  mNames := TLibraryNameIndex.Snapshot(TLibraryNameIndex.Refresh(FilesOf(['U1', 'U2']), nil, Io, nil, mStats));
+  mNames := TLibraryNameIndex.Snapshot(TLibraryNameIndex.Refresh(SourceOf(['U1', 'U2']), nil, Io, nil, mStats));
   Assert.AreEqual(2, Integer(Length(mNames.Entries)));
   Assert.AreEqual(1, mNames.Entries[1].UnitPos);
   Assert.AreEqual(0, mNames.Entries[1].NamePos);

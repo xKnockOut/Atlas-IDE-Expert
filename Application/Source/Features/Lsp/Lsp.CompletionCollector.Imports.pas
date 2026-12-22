@@ -38,8 +38,8 @@ function AddIdeType(ACollector: TCompletionCollectorCore; const AType: TIdeTypeE
 /// beginnen.</summary>
 procedure AddLibraryNameImports(ACollector: TCompletionCollectorCore; const ANames: TLibraryNames);
 
-/// <summary>Stufe des ersten Typs aus ATypes, den AHelper erweitert; -1 ohne.</summary>
-function HelperDepth(const AHelper: TIndexSymbol; const ATypes: TArray<TResolvedSymbol>): Integer;
+/// <summary>Stufe des ersten Typs aus ATypes, zu dem der Zieltyp ATarget eines Helfers passt; -1 ohne.</summary>
+function HelperDepth(const ATarget: string; const ATypes: TArray<TResolvedSymbol>): Integer;
 
 /// <summary>Ist AUnitName die eigene oder schon eingebunden (System immer)?</summary>
 function HelperUnitSkipped(ACollector: TCompletionCollectorCore; const AUnitName, AOwn: string;
@@ -48,6 +48,12 @@ function HelperUnitSkipped(ACollector: TCompletionCollectorCore; const AUnitName
 /// <summary>Mitglieder des Helpers AHelperName aus AUnitInfo mit dem uses-Eintrag AEdit, Stufe ADepth.</summary>
 procedure AddHelperMembers(ACollector: TCompletionCollectorCore; const AUnitInfo: TUnitIndex; const AHelperName: string;
   ADepth: Integer; const AEdit: TTextEdit; AKnown: TDictionary<string, Boolean>);
+
+/// <summary>Mitglieder der Helfer aus dem Namensindex der Bibliothek ANames (#4020) für die Typen ATypes, mit
+/// uses-Eintrag; nur aus nicht eingebundenen Units und nur Namen, die in AKnown fehlen. Bei gleichem Namen gewinnt die
+/// Unit aus RTL, VCL und FMX.</summary>
+procedure AddLibraryHelperMembers(ACollector: TCompletionCollectorCore; const ANames: TLibraryNames;
+  const ATypes: TArray<TResolvedSymbol>; AKnown: TDictionary<string, Boolean>);
 
 implementation
 
@@ -262,6 +268,13 @@ type
     function Add(const AUnit: TLibraryNameUnit; const AName: TLibraryName): Boolean;
   end;
 
+/// <summary>Höchstzahl der Parameter von AName. Sie steht nicht im Namensindex; 1 genügt dafür, dass ein Name mit
+/// Klammern im Kopf auch beim Übernehmen welche bekommt.</summary>
+function ArgsHint(const AName: TLibraryName): Integer;
+begin
+  Result := Ord(Pos('(', AName.Signature) > 0);
+end;
+
 function TLibraryImportScan.Candidate(const AEntry: TLibraryNameEntry): Boolean;
 var
   mUnitName: string;
@@ -306,11 +319,7 @@ begin
   mMember.SymbolKind := AName.Kind;
   mMember.FileName := AUnit.FileName;
   mMember.SelectionRange.StartPos.Line := AName.Line;
-  // Die Zahl der Parameter steht nicht im Namensindex; Klammern bekommt, wessen Kopf welche hat.
-  if Pos('(', AName.Signature) > 0 then
-  begin
-    mMember.MaxArgs := 1;
-  end;
+  mMember.MaxArgs := ArgsHint(AName);
   Result := Collector.Add(AName.Name, AUnit.UnitName + cTexts[TCompletionCollectorText.AddToUses].Text,
     CompletionKindOf(AName.Kind), PenaltyOf(AUnit.UnitName), mMember, [mEdit]);
   if Result then
@@ -397,14 +406,14 @@ begin
     cKindClass, cPenaltyLibraryImport, Default(TResolvedSymbol), [mEdit]);
 end;
 
-function HelperDepth(const AHelper: TIndexSymbol; const ATypes: TArray<TResolvedSymbol>): Integer;
+function HelperDepth(const ATarget: string; const ATypes: TArray<TResolvedSymbol>): Integer;
 var
   mPosition: Integer;
 begin
   Result := -1;
   for mPosition := 0 to High(ATypes) do
   begin
-    if TResolverText.HelperTargets(AHelper.Ancestors[High(AHelper.Ancestors)], ATypes[mPosition]) then
+    if TResolverText.HelperTargets(ATarget, ATypes[mPosition]) then
     begin
       Exit(mPosition);
     end;
@@ -450,6 +459,61 @@ begin
     begin
       AKnown.AddOrSetValue(UpperCase(mSymbol.Name), True);
     end;
+  end;
+end;
+
+/// <summary>AHelper aus AUnit als Unit des Index, die nur seine Mitglieder enthält.</summary>
+function HelperIndexUnit(const AUnit: TLibraryNameUnit; const AHelper: TLibraryHelper): TUnitIndex;
+var
+  mIndex: Integer;
+begin
+  Result := Default(TUnitIndex);
+  Result.UnitName := AUnit.UnitName;
+  Result.FileName := AUnit.FileName;
+  Result.Library_ := True;
+  SetLength(Result.Symbols, Length(AHelper.Members));
+  for mIndex := 0 to High(AHelper.Members) do
+  begin
+    Result.Symbols[mIndex].Name := AHelper.Members[mIndex].Name;
+    Result.Symbols[mIndex].Kind := AHelper.Members[mIndex].Kind;
+    Result.Symbols[mIndex].Container := AHelper.Name;
+    Result.Symbols[mIndex].Signature := AHelper.Members[mIndex].Signature;
+    Result.Symbols[mIndex].InInterface := True;
+    Result.Symbols[mIndex].SelectionRange.StartPos.Line := AHelper.Members[mIndex].Line;
+    Result.Symbols[mIndex].MaxArgs := ArgsHint(AHelper.Members[mIndex]);
+  end;
+end;
+
+procedure AddLibraryHelperMembers(ACollector: TCompletionCollectorCore; const ANames: TLibraryNames;
+  const ATypes: TArray<TResolvedSymbol>; AKnown: TDictionary<string, Boolean>);
+var
+  mUsed: TArray<string>;
+  mOwn: string;
+  mEntry: TLibraryHelperEntry;
+  mUnit: TLibraryNameUnit;
+  mHelper: TLibraryHelper;
+  mDepth: Integer;
+  mEdit: TTextEdit;
+begin
+  mUsed := TPascalUses.UsedUnits(ACollector.Request.Tree.Tokens);
+  mOwn := TPascalUses.OwnName(ACollector.Request.Tree.Tokens);
+  for mEntry in ANames.Helpers do
+  begin
+    mUnit := ANames.Units[mEntry.UnitPos];
+    mHelper := mUnit.Helpers[mEntry.HelperPos];
+    mDepth := HelperDepth(mHelper.Target, ATypes);
+    if (mDepth < 0) or HelperUnitSkipped(ACollector, mUnit.UnitName, mOwn, mUsed) or
+      not ACollector.UnitFits(mUnit.UnitName) then
+    begin
+      Continue;
+    end;
+    // Fest #13#10 wie bei AddImports.
+    if not TPascalUsesEdits.AddUnit(ACollector.Request.Tree.Tokens, ACollector.Context.Offset, mUnit.UnitName, #13#10,
+      mEdit) then
+    begin
+      Exit;
+    end;
+    AddHelperMembers(ACollector, HelperIndexUnit(mUnit, mHelper), mHelper.Name, mDepth, mEdit, AKnown);
   end;
 end;
 

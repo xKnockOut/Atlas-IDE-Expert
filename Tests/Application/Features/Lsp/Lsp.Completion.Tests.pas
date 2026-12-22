@@ -97,6 +97,10 @@ type
     /// </summary>
     [Test]
     procedure LibraryNamesKeepPrefixDespiteLimit;
+    /// <summary>Class Helper der Bibliothek erscheinen an ihrem Zieltyp mit uses-Eintrag, auch bei einem Vorfahren
+    /// (#4020); eingebundene Units und andere Zieltypen nicht.</summary>
+    [Test]
+    procedure LibraryHelpersAppearAtTheirType;
     [Test]
     procedure MembersCarryContainerDepthAndOverloads;
   end;
@@ -1052,6 +1056,48 @@ begin
     mItems := ItemsWithLibrary(LookupOf(FResolver, FIndex, mTree, mText, nil), mText, '  ShellEx',
       TLibraryNameIndex.Snapshot(mUnits));
     Assert.AreEqual(1, CountItems(mItems, 'ShellExecute'));
+  finally
+    mTree.Free;
+  end;
+end;
+
+/// <summary>Bibliotheks-Unit AUnitName mit einem Helfer für ATarget, der die Methode AMember(A: Integer) hat.</summary>
+function HelperUnit(const AUnitName, ATarget, AMember: string): TLibraryNameUnit;
+begin
+  Result := LibraryUnit(AUnitName, ['THilfe'], [TIndexSymbolKind.HelperType]);
+  SetLength(Result.Helpers, 1);
+  Result.Helpers[0].Name := 'THilfe';
+  Result.Helpers[0].Target := ATarget;
+  SetLength(Result.Helpers[0].Members, 1);
+  Result.Helpers[0].Members[0].Name := AMember;
+  Result.Helpers[0].Members[0].Kind := TIndexSymbolKind.Method;
+  Result.Helpers[0].Members[0].Line := 12;
+  Result.Helpers[0].Members[0].Signature := 'procedure ' + AMember + '(A: Integer);';
+end;
+
+procedure TLspCompletionTests.LibraryHelpersAppearAtTheirType;
+var
+  mText: string;
+  mTree: TSyntaxTree;
+  mItems: TCompletionItems;
+  mItem: TCompletionItem;
+begin
+  mText := WithCode('  Wert.');
+  mTree := TPascalParser.Parse(mText);
+  try
+    mItems := ItemsWithLibrary(LookupOf(FResolver, FIndex, mTree, mText, nil), mText, 'Wert.',
+      TLibraryNameIndex.Snapshot([HelperUnit('Fremd', 'TFoo', 'Hilfe'), HelperUnit('System.Neu', 'Andere.TBasis',
+      'Hilfe'), HelperUnit('Vcl.Neu', 'TBasis', 'ZweiteHilfe'), HelperUnit('Werkzeug', 'TFoo', 'Eingebunden'),
+      HelperUnit('Vcl.Anders', 'TKunde', 'Falsch'), HelperUnit('FMX.Neu', 'TFoo', 'NurFmx')]));
+    mItem := ItemNamed(mItems, 'Hilfe');
+    // Die Unit aus RTL und VCL gewinnt auch bei Helfern.
+    Assert.AreEqual('System.Neu (uses ergänzen)', mItem.Detail);
+    Assert.IsTrue(mItem.IsHelper);
+    Assert.AreEqual(1, mItem.Depth);
+    Assert.AreEqual(1, Integer(Length(mItem.AdditionalEdits)));
+    Assert.AreEqual('Vcl.Neu (uses ergänzen)', ItemNamed(mItems, 'ZweiteHilfe').Detail);
+    Assert.AreEqual('', ItemNamed(mItems, 'Eingebunden').Name);
+    Assert.AreEqual('', ItemNamed(mItems, 'Falsch').Name);
   finally
     mTree.Free;
   end;

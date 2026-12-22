@@ -19,6 +19,8 @@ type
     [Test]
     procedure RoundTripKeepsUnitsAndNames;
     [Test]
+    procedure RoundTripKeepsHelpers;
+    [Test]
     procedure OtherFormatIsNoCache;
     [Test]
     procedure BrokenLineIsNoCache;
@@ -28,12 +30,19 @@ type
     procedure ByteOrderMarkIsIgnored;
     [Test]
     procedure FileLiesInLibraryFolderOfVersion;
+    /// <summary>Die Kopfzeile nennt die Zahl der Units und Namen, ohne dass die Datei ganz gelesen wird.</summary>
+    [Test]
+    procedure HeaderCountsUnitsAndNames;
+    /// <summary>Andere Plattform, andere bedingte Zweige: je Plattform eine Cache-Datei.</summary>
+    [Test]
+    procedure FilePerPlatform;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Index.LibraryNameCache;
 
 /// <summary>Name mit Art, Zeile und Signatur.</summary>
@@ -62,6 +71,13 @@ begin
   Result[1].Names := [NameOf('ShellExecute', TIndexSymbolKind.Routine, 41,
     'function ShellExecute(hWnd: HWND; Operation: LPCWSTR): HINST; stdcall;'),
     NameOf('SE_ERR_FNF', TIndexSymbolKind.Constant, 7, '')];
+  SetLength(Result[1].Helpers, 2);
+  Result[1].Helpers[0].Name := 'THandleHelper';
+  Result[1].Helpers[0].Target := 'Winapi.Windows.THandle';
+  Result[1].Helpers[0].Members := [NameOf('Valid', TIndexSymbolKind.Method, 90, 'function Valid: Boolean;'),
+    NameOf('cNone', TIndexSymbolKind.Constant, 91, '')];
+  Result[1].Helpers[1].Name := 'TLeerHelper';
+  Result[1].Helpers[1].Target := 'string';
 end;
 
 procedure TLibraryNameCacheTests.RoundTripKeepsUnitsAndNames;
@@ -84,12 +100,28 @@ begin
   Assert.AreEqual(Ord(TIndexSymbolKind.Constant), Ord(mUnits[1].Names[1].Kind));
 end;
 
+procedure TLibraryNameCacheTests.RoundTripKeepsHelpers;
+var
+  mUnits: TArray<TLibraryNameUnit>;
+begin
+  Assert.IsTrue(TLibraryNameCache.Read(TLibraryNameCache.Write(SampleUnits), mUnits));
+  Assert.AreEqual(0, Integer(Length(mUnits[0].Helpers)));
+  Assert.AreEqual(2, Integer(Length(mUnits[1].Helpers)));
+  Assert.AreEqual('THandleHelper', mUnits[1].Helpers[0].Name);
+  Assert.AreEqual('Winapi.Windows.THandle', mUnits[1].Helpers[0].Target);
+  Assert.AreEqual(2, Integer(Length(mUnits[1].Helpers[0].Members)));
+  Assert.AreEqual('function Valid: Boolean;', mUnits[1].Helpers[0].Members[0].Signature);
+  Assert.AreEqual('cNone', mUnits[1].Helpers[0].Members[1].Name);
+  Assert.AreEqual('string', mUnits[1].Helpers[1].Target);
+  Assert.AreEqual(0, Integer(Length(mUnits[1].Helpers[1].Members)));
+end;
+
 procedure TLibraryNameCacheTests.OtherFormatIsNoCache;
 var
   mUnits: TArray<TLibraryNameUnit>;
 begin
   Assert.IsFalse(TLibraryNameCache.Read(StringReplace(TLibraryNameCache.Write(SampleUnits),
-    #9 + IntToStr(TLibraryNameCache.cFormat) + #10, #9'0'#10, []), mUnits));
+    #9 + IntToStr(TLibraryNameCache.cFormat) + #9, #9'0'#9, []), mUnits));
   Assert.AreEqual(0, Integer(Length(mUnits)));
 end;
 
@@ -99,6 +131,9 @@ var
 begin
   Assert.IsFalse(TLibraryNameCache.Read(TLibraryNameCache.Write(SampleUnits) + 'N'#9'x'#10, mUnits));
   Assert.IsFalse(TLibraryNameCache.Read(TLibraryNameCache.Write(nil) + 'N'#9'3'#9'1'#9'A'#9#10, mUnits));
+  Assert.IsFalse(TLibraryNameCache.Read(TLibraryNameCache.Write(nil) + 'H'#9'A'#9'B'#10, mUnits), 'Helfer ohne Unit');
+  Assert.IsFalse(TLibraryNameCache.Read(TLibraryNameCache.Write(Copy(SampleUnits, 0, 1)) + 'M'#9'3'#9'1'#9'A'#9#10,
+    mUnits), 'Mitglied ohne Helfer');
 end;
 
 procedure TLibraryNameCacheTests.EmptyTextIsNoCache;
@@ -123,10 +158,27 @@ procedure TLibraryNameCacheTests.FileLiesInLibraryFolderOfVersion;
 var
   mFile: string;
 begin
-  mFile := TLibraryNameCache.FileFor('Wurzel', '37.0');
-  Assert.AreEqual('namen-' + IntToStr(TLibraryNameCache.cFormat) + '.atlasnames', ExtractFileName(mFile));
+  mFile := TLibraryNameCache.FileFor('Wurzel', '37.0', TPascalPreprocessor.PredefinedSymbols('Win64', 37.0));
+  Assert.AreEqual('namen-' + IntToStr(TLibraryNameCache.cFormat) + '-Win64.atlasnames', ExtractFileName(mFile));
   Assert.IsTrue(Pos('37.0', mFile) > 0, mFile);
   Assert.IsTrue(Pos('Bibliothek', mFile) > 0, mFile);
+end;
+
+procedure TLibraryNameCacheTests.HeaderCountsUnitsAndNames;
+var
+  mUnits, mNames: Integer;
+begin
+  Assert.IsTrue(TLibraryNameCache.ReadCounts(TLibraryNameCache.Write(SampleUnits).Split([#10])[0], mUnits, mNames));
+  Assert.AreEqual(2, mUnits);
+  Assert.AreEqual(2, mNames);
+  Assert.IsFalse(TLibraryNameCache.ReadCounts('atlas-library-names'#9'0'#9'2'#9'2', mUnits, mNames), 'anderes Format');
+  Assert.IsFalse(TLibraryNameCache.ReadCounts('', mUnits, mNames));
+end;
+
+procedure TLibraryNameCacheTests.FilePerPlatform;
+begin
+  Assert.AreNotEqual(TLibraryNameCache.FileFor('W', '37.0', TPascalPreprocessor.PredefinedSymbols('Win32', 37.0)),
+    TLibraryNameCache.FileFor('W', '37.0', TPascalPreprocessor.PredefinedSymbols('Win64', 37.0)));
 end;
 
 end.

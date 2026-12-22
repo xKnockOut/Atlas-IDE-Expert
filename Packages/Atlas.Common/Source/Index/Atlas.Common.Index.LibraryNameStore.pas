@@ -6,8 +6,9 @@
 ///   andere Plattform), kommt er trotzdem mit: Die Namen der Bibliothek ändern sich dabei kaum, und eine leere Liste
 ///   hülfe niemandem. Dann startet ein neuer Aufbau, wenn AMayStart es erlaubt (der Aufrufer wartet, bis die Stufen
 ///   des Index durch sind) und kein Aufbau läuft. Ein laufender Aufbau zu einer anderen Liste wird abgebrochen.
-/// - Ein Aufbau übernimmt den vorigen Stand, ohne ihn die Cache-Datei, und liest nur neue und geänderte Units; danach
-///   schreibt er die Cache-Datei neu, wenn sich etwas geändert hat. Ein zweiter Start liest so nur den Cache.
+/// - Ein Aufbau übernimmt den vorigen Stand, wenn er mit denselben Symbolen gelesen ist, sonst die Cache-Datei der
+///   Plattform, und liest nur neue und geänderte Units; danach schreibt er die Cache-Datei neu, wenn sich etwas
+///   geändert hat. Ein zweiter Start liest so nur den Cache.
 /// - Höchstens ein Arbeiter; Freigeben bricht ihn ab und wartet auf ihn.
 /// Protokoll je Aufbau: index stage=libraryNames units=… names=… scanned=… reused=… missing=… ms=… cacheKb=….
 /// </remarks>
@@ -46,6 +47,8 @@ type
     FRunningKey: string;
     FCancel: Boolean;
     FDoneKey: string;
+    /// <summary>Symbole und Cache-Datei des fertigen Stands (BasisOf): Andere bedingte Zweige, andere Namen.</summary>
+    FDoneBasis: string;
     FDone: TLibraryNames;
     /// <summary>Schlüssel eines gescheiterten Aufbaus: nicht gleich noch einmal versuchen.</summary>
     FFailedKey: string;
@@ -58,28 +61,29 @@ type
     function KeyOf(const AFiles: TArray<TLibraryNameFile>): string;
     /// <summary>Soll der laufende Aufbau aufhören?</summary>
     function Cancelled: Boolean;
-    /// <summary>Bekannter Stand für einen Aufbau: der fertige Schnappschuss, sonst die Cache-Datei ACacheFile.
+    /// <summary>Bekannter Stand für einen Aufbau: der fertige Schnappschuss ADone, sonst die Cache-Datei ACacheFile.
     /// </summary>
     function KnownUnits(const ADone: TArray<TLibraryNameUnit>; const ACacheFile: string): TArray<TLibraryNameUnit>;
-    /// <summary>Aufbau zu AFiles mit Schlüssel AKey im Hintergrund.</summary>
-    procedure Build(const AFiles: TArray<TLibraryNameFile>; const ACacheFile, AKey: string;
-      const ADone: TArray<TLibraryNameUnit>);
-    /// <summary>Übernimmt das Ergebnis eines Aufbaus (nicht nach Abbruch).</summary>
-    procedure Finish(const AKey: string; const AUnits: TArray<TLibraryNameUnit>; ACancelled: Boolean);
+    /// <summary>Aufbau zu ASource mit Schlüssel AKey im Hintergrund.</summary>
+    procedure Build(const ASource: TLibraryNameSource; const AKey: string; const ADone: TArray<TLibraryNameUnit>);
+    /// <summary>Übernimmt das Ergebnis eines Aufbaus mit Schlüssel AKey und Basis ABasis (nicht nach Abbruch).
+    /// </summary>
+    procedure Finish(const AKey, ABasis: string; const AUnits: TArray<TLibraryNameUnit>; ACancelled: Boolean);
     /// <summary>Merkt den Fehler AMessage des Aufbaus zu AKey.</summary>
     procedure Fail(const AKey, AMessage: string);
     /// <summary>Startet den Arbeiter; der Aufrufer hält FLock, es läuft keiner.</summary>
-    procedure Start(const AFiles: TArray<TLibraryNameFile>; const ACacheFile, AKey: string);
+    procedure Start(const ASource: TLibraryNameSource; const AKey: string);
   public
     /// <summary>Leerer Namensindex ohne Aufbau.</summary>
     constructor Create(const ASetup: TLibraryNameStoreSetup);
     /// <summary>Bricht einen laufenden Aufbau ab und wartet auf ihn.</summary>
     destructor Destroy; override;
     /// <summary>Fertiger Namensindex, auch zu einer früheren Dateiliste; leer vor dem ersten Aufbau. Startet den
-    /// Aufbau zu AFiles (Cache-Datei ACacheFile, '' = ohne), wenn AMayStart und der fertige Stand nicht dazu
-    /// gehört. Wartet nie.</summary>
-    function Current(const AFiles: TArray<TLibraryNameFile>; const ACacheFile: string;
-      AMayStart: Boolean): TLibraryNames;
+    /// Aufbau zu ASource, wenn AMayStart und der fertige Stand nicht dazu gehört. Wartet nie.</summary>
+    function Current(const ASource: TLibraryNameSource; AMayStart: Boolean): TLibraryNames;
+    /// <summary>Die Cache-Dateien sind gelöscht: Der nächste Aufbau liest alle Units neu. Bis er fertig ist, antwortet
+    /// Current mit dem alten Stand; ein laufender Aufbau wird abgebrochen.</summary>
+    procedure Forget;
     /// <summary>Wartet, bis kein Aufbau mehr läuft.</summary>
     procedure WaitIdle;
     /// <summary>Zahl der fertigen Aufbauten.</summary>
@@ -92,6 +96,12 @@ uses
   System.SysUtils,
   System.Diagnostics,
   Atlas.Common.Index.LibraryNameCache;
+
+/// <summary>Symbole und Cache-Datei von ASource in einem Text.</summary>
+function BasisOf(const ASource: TLibraryNameSource): string;
+begin
+  Result := String.Join(';', ASource.Defines) + '|' + ASource.CacheFile;
+end;
 
 { TLibraryNameStore }
 
@@ -139,7 +149,7 @@ begin
   end;
 end;
 
-procedure TLibraryNameStore.Build(const AFiles: TArray<TLibraryNameFile>; const ACacheFile, AKey: string;
+procedure TLibraryNameStore.Build(const ASource: TLibraryNameSource; const AKey: string;
   const ADone: TArray<TLibraryNameUnit>);
 var
   mWatch: TStopwatch;
@@ -148,20 +158,20 @@ var
   mCacheText: string;
 begin
   mWatch := TStopwatch.StartNew;
-  mKnown := KnownUnits(ADone, ACacheFile);
-  mUnits := TLibraryNameIndex.Refresh(AFiles, mKnown, FSetup.Io,
+  mKnown := KnownUnits(ADone, ASource.CacheFile);
+  mUnits := TLibraryNameIndex.Refresh(ASource, mKnown, FSetup.Io,
     function: Boolean
     begin
       Result := Cancelled;
     end, mStats);
   mCacheText := '';
-  if not mStats.Cancelled and (ACacheFile <> '') and Assigned(FSetup.WriteText) and
+  if not mStats.Cancelled and (ASource.CacheFile <> '') and Assigned(FSetup.WriteText) and
     ((mStats.Scanned > 0) or (mStats.Reused <> Length(mKnown))) then
   begin
     mCacheText := TLibraryNameCache.Write(mUnits);
-    FSetup.WriteText(ACacheFile, mCacheText);
+    FSetup.WriteText(ASource.CacheFile, mCacheText);
   end;
-  Finish(AKey, mUnits, mStats.Cancelled);
+  Finish(AKey, BasisOf(ASource), mUnits, mStats.Cancelled);
   if Assigned(FSetup.Log) and not mStats.Cancelled then
   begin
     FSetup.Log(Format('index stage=libraryNames units=%d names=%d scanned=%d reused=%d missing=%d ms=%d cacheKb=%d',
@@ -170,7 +180,7 @@ begin
   end;
 end;
 
-procedure TLibraryNameStore.Finish(const AKey: string; const AUnits: TArray<TLibraryNameUnit>;
+procedure TLibraryNameStore.Finish(const AKey, ABasis: string; const AUnits: TArray<TLibraryNameUnit>;
   ACancelled: Boolean);
 var
   mNames: TLibraryNames;
@@ -183,10 +193,12 @@ begin
   end;
   TMonitor.Enter(FLock);
   try
-    if not ACancelled then
+    // FCancel: Forget kam nach dem Lesen; der Stand gilt dann nicht als fertig.
+    if not ACancelled and not FCancel then
     begin
       FDone := mNames;
       FDoneKey := AKey;
+      FDoneBasis := ABasis;
       Inc(FBuilds);
     end;
     FRunning := False;
@@ -212,10 +224,10 @@ begin
   end;
 end;
 
-procedure TLibraryNameStore.Start(const AFiles: TArray<TLibraryNameFile>; const ACacheFile, AKey: string);
+procedure TLibraryNameStore.Start(const ASource: TLibraryNameSource; const AKey: string);
 var
-  mFiles: TArray<TLibraryNameFile>;
-  mCacheFile, mKey: string;
+  mSource: TLibraryNameSource;
+  mKey: string;
   mDone: TArray<TLibraryNameUnit>;
 begin
   // Der vorige Arbeiter ist fertig (FRunning = False), WaitFor kehrt sofort zurück.
@@ -224,10 +236,13 @@ begin
     FWorker.WaitFor;
     FreeAndNil(FWorker);
   end;
-  mFiles := AFiles;
-  mCacheFile := ACacheFile;
+  mSource := ASource;
   mKey := AKey;
-  mDone := FDone.Units;
+  mDone := nil;
+  if FDoneBasis = BasisOf(ASource) then
+  begin
+    mDone := FDone.Units;
+  end;
   FRunning := True;
   FRunningKey := AKey;
   FCancel := False;
@@ -235,7 +250,7 @@ begin
     procedure
     begin
       try
-        Build(mFiles, mCacheFile, mKey, mDone);
+        Build(mSource, mKey, mDone);
       except
         on E: Exception do
         begin
@@ -257,17 +272,16 @@ begin
   Result := FKeyOfFiles;
 end;
 
-function TLibraryNameStore.Current(const AFiles: TArray<TLibraryNameFile>; const ACacheFile: string;
-  AMayStart: Boolean): TLibraryNames;
+function TLibraryNameStore.Current(const ASource: TLibraryNameSource; AMayStart: Boolean): TLibraryNames;
 var
   mKey: string;
 begin
   TMonitor.Enter(FLock);
   try
-    mKey := KeyOf(AFiles);
+    mKey := KeyOf(ASource.Files);
     if mKey <> '' then
     begin
-      mKey := mKey + '|' + ACacheFile;
+      mKey := mKey + '|' + BasisOf(ASource);
     end;
     Result := FDone;
     if (mKey = '') or (mKey = FDoneKey) or (mKey = FFailedKey) then
@@ -280,8 +294,21 @@ begin
     end
     else if AMayStart and not FRunning then
     begin
-      Start(AFiles, ACacheFile, mKey);
+      Start(ASource, mKey);
     end;
+  finally
+    TMonitor.Exit(FLock);
+  end;
+end;
+
+procedure TLibraryNameStore.Forget;
+begin
+  TMonitor.Enter(FLock);
+  try
+    FCancel := True;
+    FDoneKey := '';
+    FDoneBasis := '';
+    FFailedKey := '';
   finally
     TMonitor.Exit(FLock);
   end;

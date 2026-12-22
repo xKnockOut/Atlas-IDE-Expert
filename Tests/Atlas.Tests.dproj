@@ -5278,6 +5278,7 @@
         <DCCReference Include="..\Application\Source\Core\Core.Linter.FindingsCache.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.FindingsKeys.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.IndexGapStatus.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.LibraryNames.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.IndexResolutionStatus.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Baseline.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Architecture.pas"/>
@@ -5346,6 +5347,7 @@
         <DCCReference Include="Application\Core\Core.Linter.FindingsCache.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.FindingsKeys.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.IndexGapStatus.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.LibraryNames.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.IndexResolutionStatus.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Sbom.Libraries.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.ProjectIndex.Tests.pas"/>
