@@ -64,6 +64,13 @@ type
     /// <summary>Das @ eines npm-Bereichs ist keine Version, ein @ hinter dem letzten / schon.</summary>
     [Test]
     procedure ScopeInThePurlIsNoVersion;
+    /// <summary>Eine vierte Stelle, die kein Buchstabe sein kann (Datum statt Zähler), gibt keine Kennung; 1.0.2zz
+    /// ist die letzte, die zählt.</summary>
+    [Test]
+    procedure OpenSslPartBeyondTheLettersIsNoVersion;
+    /// <summary>Eine Hauptversion über MaxInt gibt keine Kennung statt einer Ausnahme.</summary>
+    [Test]
+    procedure HugePostgresVersionIsNoVersion;
   end;
 
 implementation
@@ -276,6 +283,24 @@ begin
   Assert.AreEqual('pkg:npm/@angular/core@17.0.1', PackageOf(mLibrary).Purl);
   mLibrary.Purl := 'pkg:npm/@angular/core@16.0.0?arch=x@y/z';
   Assert.AreEqual('pkg:npm/@angular/core@16.0.0?arch=x@y/z', PackageOf(mLibrary).Purl);
+end;
+
+procedure TSbomKnownLibrariesTests.OpenSslPartBeyondTheLettersIsNoVersion;
+var
+  mPackage: TSbomPackageId;
+begin
+  Assert.AreEqual('1.0.2zz', PackageOf(RuntimeLibrary('libeay32.dll', '1.0.2.52')).Version);
+  Assert.IsFalse(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('libeay32.dll', '1.0.2.53'), nil, mPackage));
+  Assert.IsFalse(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('libeay32.dll', '1.0.2.20191220'), nil, mPackage));
+  Assert.IsFalse(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('libeay32.dll', '1.0.2.20191220100000'), nil,
+    mPackage));
+end;
+
+procedure TSbomKnownLibrariesTests.HugePostgresVersionIsNoVersion;
+var
+  mPackage: TSbomPackageId;
+begin
+  Assert.IsFalse(TSbomKnownLibraries.TryIdentify(RuntimeLibrary('libpq.dll', '20191220100000.1'), nil, mPackage));
 end;
 
 end.

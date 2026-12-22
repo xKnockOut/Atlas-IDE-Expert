@@ -67,6 +67,9 @@ const
   /// "1.0.2u-fips", "3.0.7+quic".</summary>
   cVersionSuffixes: array[0..2] of Char = (' ', '-', '+');
   cLetters = 'abcdefghijklmnopqrstuvwxyz';
+  /// <summary>Letzte Ausgabe, die als Buchstabe zählt (zz). Größere Zahlen in der Dateiversion sind keine Ausgabe,
+  /// sondern etwa ein Datum: Die Fassung ist dann unbekannt.</summary>
+  cMaxOpenSslRelease = 2 * Length(cLetters);
   cPostgresNewScheme = 10;
   /// <summary>Stellen einer Version ohne Build (Haupt-, Neben- und Fehlerversion).</summary>
   cReleaseParts = 3;
@@ -173,6 +176,7 @@ end;
 function OpenSslVersion(const AParts: TArray<string>): string;
 var
   mDigits: string;
+  mRelease: Integer;
 begin
   if (Length(AParts) < cReleaseParts) or not AllNumbers(AParts, 2) then
   begin
@@ -190,7 +194,11 @@ begin
   Result := AParts[0] + '.' + AParts[1] + '.' + AParts[2];
   if (mDigits = AParts[2]) and (Length(AParts) > cReleaseParts) and IsNumber(AParts[cReleaseParts]) then
   begin
-    Result := Result + OpenSslLetters(StrToInt(AParts[cReleaseParts]));
+    if not TryStrToInt(AParts[cReleaseParts], mRelease) or (mRelease > cMaxOpenSslRelease) then
+    begin
+      Exit('');
+    end;
+    Result := Result + OpenSslLetters(mRelease);
   end;
 end;
 
@@ -198,13 +206,14 @@ end;
 function PostgresVersion(const AParts: TArray<string>; out AVersion, ATag: string): Boolean;
 var
   mMinor: string;
+  mMajor: Integer;
 begin
-  Result := AllNumbers(AParts, 2);
+  Result := AllNumbers(AParts, 2) and TryStrToInt(AParts[0], mMajor);
   if not Result then
   begin
     Exit;
   end;
-  if StrToInt(AParts[0]) >= cPostgresNewScheme then
+  if mMajor >= cPostgresNewScheme then
   begin
     mMinor := AParts[1];
     if (Length(AParts) > 2) and (mMinor = '0') and IsNumber(AParts[2]) then
