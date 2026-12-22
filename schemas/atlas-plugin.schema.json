@@ -6233,7 +6233,7 @@
         "never"
       ],
       "default": "ask",
-      "description": "Der Make der IDE übersetzt nur Units, deren Quelltext neuer ist als die .dcu. Nach einem Branch-Wechsel, Merge, Zurücksetzen, svn update oder dem Kopieren aus einer Sicherung (auch mit älterem Zeitstempel), nach geänderten bedingten Symbolen, Schaltern, Suchpfaden oder Ausgabeordnern in den Projektoptionen und nach einem Delphi-Update liefert er irreführende Fehler oder ein Programm mit altem Code. Atlas merkt sich bei jedem erfolgreichen Build den Inhalt (Hash) aller Units und Include-Dateien samt Optionen und Compilerversion je Projekt, Konfiguration und Plattform im Cache und vergleicht vor dem nächsten Build; das geht mit jeder Versionsverwaltung und ohne. Änderte sich eine Option, der Suchpfad oder der Compiler, wird das ganze Projekt neu übersetzt, sonst die geänderten Units und alle, die von ihnen abhängen (die .dcu werden gelöscht, der Make übersetzt sie neu). ask bricht den Build ab, nennt den Grund, fragt einmal und startet nach Ja einen Build; always löscht ohne Rückfrage und nennt es im Meldungsfenster; never greift nicht ein. Der Befund entsteht im Hintergrund (alle 5 s fragt Atlas den Server für das aktive Projekt); liegt er beim Build noch nicht vor, greift Atlas erst beim nächsten Build ein. Bibliotheks-Units außerhalb des Projekts zählen nicht.",
+      "description": "Der Make der IDE übersetzt nur Units, deren Quelltext neuer ist als die .dcu. Nach einem Branch-Wechsel, Merge, Zurücksetzen, svn update oder dem Kopieren aus einer Sicherung (auch mit älterem Zeitstempel), nach geänderten bedingten Symbolen, Schaltern, Suchpfaden oder Ausgabeordnern in den Projektoptionen und nach einem Delphi-Update liefert er irreführende Fehler oder ein Programm mit altem Code. Atlas merkt sich bei jedem erfolgreichen Build den Inhalt (Hash) aller Units und Include-Dateien samt Optionen und Compilerversion je Projekt, Konfiguration und Plattform im Cache und vergleicht vor dem nächsten Build; das geht mit jeder Versionsverwaltung und ohne. Änderte sich eine Option, der Suchpfad oder der Compiler, wird das ganze Projekt neu übersetzt, sonst die geänderten Units und alle, die von ihnen abhängen (die .dcu werden gelöscht, der Make übersetzt sie neu). Eine Datei, die neuer ist als die .dcu ihrer Unit (gewöhnlich bearbeitet und gespeichert), zählt nicht: Die übersetzt der Make ohnehin. Nur der Make (Kompilieren, Ausführen) wird angehalten, nie „Erzeugen“, das ohnehin alles neu übersetzt. ask bricht den Make ab, nennt den Grund, fragt einmal und startet nach Ja einen Build; always löscht ohne Rückfrage und nennt es im Meldungsfenster; never greift nicht ein. Der Befund entsteht im Hintergrund (alle 5 s fragt Atlas den Server für das aktive Projekt); liegt er beim Build noch nicht vor, greift Atlas erst beim nächsten Build ein. Bibliotheks-Units außerhalb des Projekts zählen nicht.",
       "x-key": "build.autoRebuild",
       "x-area": "build",
       "x-page": "Compiler",
@@ -7429,11 +7429,11 @@
     },
     "ReleaseChecks": {
       "type": "string",
-      "default": "debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,optimization=on,debugDcus=off,runtimePackages=asDebug,memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed,sbom",
+      "default": "debugDefine,debugInfo=off,stackFrames=off,assertions=off,rangeChecks=off,overflowChecks=off,optimization=on,debugDcus=off,runtimePackages=asDebug,memoryLeaks,debugUnits,versionInfo,versionMatches,outputFolder,dpiAware,mapFile=detailed,sbom,buildEvents",
       "x-key": "build.releaseChecks",
       "x-area": "build",
       "x-page": "Release-Build",
-      "x-issue": "#533, #2301, #2642",
+      "x-issue": "#533, #2301, #2642, #3950",
       "x-parent": "build.releaseGuard"
     },
     "ReleaseDebugUnits": {

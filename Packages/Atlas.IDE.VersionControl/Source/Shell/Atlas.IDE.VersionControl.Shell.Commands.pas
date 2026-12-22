@@ -129,12 +129,12 @@ end;
 
 function TAtlasVcsCommands.Commands: TArray<TAtlasModuleCommand>;
 begin
-  SetLength(Result, 3);
-  Result[0] := Command(cCreateBranch, TAtlasVcsShellTextId.VcsBranchCommand, Guarded(CreateBranch), nil);
-  Result[1] := Command(cWorkingCopies, TAtlasVcsShellTextId.VcsWorkingCopiesCommand, Guarded(ShowWorkingCopies),
-    WorkingCopiesVisible);
-  Result[2] := Command(cCompareForm, TAtlasVcsShellTextId.CompareFormCommand, Guarded(TAtlasIdeFormCompare.ShowWindow),
-    FormCompareVisible);
+  Result := TArray<TAtlasModuleCommand>.Create(
+    Command(cCreateBranch, TAtlasVcsShellTextId.VcsBranchCommand, Guarded(CreateBranch), nil),
+    Command(cWorkingCopies, TAtlasVcsShellTextId.VcsWorkingCopiesCommand, Guarded(ShowWorkingCopies),
+    WorkingCopiesVisible),
+    Command(cCompareForm, TAtlasVcsShellTextId.CompareFormCommand, Guarded(TAtlasIdeFormCompare.ShowWindow),
+    FormCompareVisible));
 end;
 
 /// <summary>Unit mit Formular oder die Formulardatei selbst.</summary>
@@ -151,13 +151,15 @@ begin
 end;
 
 function TAtlasVcsCommands.MenuEntries: TArray<TAtlasMenuEntry>;
+var
+  mAtlas: TAtlasMenuEntry;
+  mContext: TAtlasMenuEntry;
 begin
-  SetLength(Result, 3);
-  Result[0] := MenuEntry(cCompareForm, TAtlasMenuPlace.AtlasMenu);
-  Result[0].Section := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.ModuleName);
-  Result[1] := MenuEntry(cCompareForm, TAtlasMenuPlace.ViewMenu);
-  Result[2] := MenuEntry(cCompareForm, TAtlasMenuPlace.EditorContext);
-  Result[2].When := HasFormFile;
+  mAtlas := MenuEntry(cCompareForm, TAtlasMenuPlace.AtlasMenu);
+  mAtlas.Section := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.ModuleName);
+  mContext := MenuEntry(cCompareForm, TAtlasMenuPlace.EditorContext);
+  mContext.When := HasFormFile;
+  Result := TArray<TAtlasMenuEntry>.Create(mAtlas, MenuEntry(cCompareForm, TAtlasMenuPlace.ViewMenu), mContext);
 end;
 
 end.

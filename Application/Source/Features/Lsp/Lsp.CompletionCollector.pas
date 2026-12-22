@@ -112,6 +112,9 @@ type
     /// bringt: aus eingebundenen Units ohne Quelltext direkt, sonst mit uses-Eintrag wie Bibliotheks-Importe.
     /// Ohne Vorfilter (SetAdmit), denn die Art des Typs ist unbekannt.</summary>
     procedure AddIdeTypes;
+    /// <summary>Namen aus dem Namensindex der Bibliothek (#4020), die weder der Index noch die Typen der IDE
+    /// bringen, mit uses-Eintrag; ohne Vorfilter (SetAdmit) wie AddIdeTypes.</summary>
+    procedure AddLibraryNames;
     /// <summary>Gleichnamige Bezeichner aus anderen Units (#475): je Eintrag aus einer eingebundenen Unit, dessen
     /// Name weitere Units deklarieren, diese Varianten direkt dahinter; der Eintrag selbst trägt „aktiv“.
     /// Nach den Units aus uses aufrufen, vor dem Senden ihrer Stufe.</summary>
@@ -905,6 +908,15 @@ begin
   finally
     mKnown.Free;
   end;
+end;
+
+procedure TCompletionCollector.AddLibraryNames;
+begin
+  if not Assigned(FRequest.LibraryNames) or Assigned(FAdmit) or (FRequest.Tree = nil) then
+  begin
+    Exit;
+  end;
+  AddLibraryNameImports(Self, FRequest.LibraryNames());
 end;
 
 /// <summary>Sortiert die gesammelten Einträge, kürzt auf den Rest von MaxItems und leert die Liste.

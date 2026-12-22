@@ -75,6 +75,8 @@ const
   /// <summary>Ab so vielen Positionen einer Komponente fasst die Liste sie zusammen.</summary>
   cMinGroup = 2;
   cIndent = '    ';
+  /// <summary>So viele Zellenlängen eines Werts liest OneLine; Leerraum fällt dabei weg.</summary>
+  cReadCells = 4;
   /// <summary>Hinter der Zahl der Positionen: zugeklappt, aufgeklappt.</summary>
   cMarks: array[Boolean] of string = (' ▸', ' ▾');
   cEllipsis = '…';
@@ -101,7 +103,7 @@ end;
 function OneLine(const AText: string): string;
 begin
   // Vor dem Zerlegen kürzen: Werte wie SQL.Strings können sehr lang sein, die Zelle braucht nur den Anfang.
-  Result := string.Join(' ', Copy(AText, 1, 4 * TAtlasFormCompareView.cMaxCell).Split(cWhitespace,
+  Result := string.Join(' ', Copy(AText, 1, cReadCells * TAtlasFormCompareView.cMaxCell).Split(cWhitespace,
     TStringSplitOptions.ExcludeEmpty));
   if Result.Length > TAtlasFormCompareView.cMaxCell then
   begin
@@ -518,6 +520,7 @@ end;
 
 class function TAtlasFormCompareView.Failure(AOutcome: TAtlasVcsOutcome; const ABase: TAtlasVcsBase): string;
 begin
+  Result := '';
   case AOutcome of
     TAtlasVcsOutcome.NoWorkingCopy, TAtlasVcsOutcome.Disabled, TAtlasVcsOutcome.ToolMissing:
       Result := UiText(TAtlasFormCompareTextId.NoVcs);
@@ -528,7 +531,7 @@ begin
     TAtlasVcsOutcome.Failed, TAtlasVcsOutcome.Cancelled, TAtlasVcsOutcome.MainThread:
       Result := TAtlasFormCompareTexts.Fmt(TAtlasFormCompareTextId.NoVersion, [BaseText(ABase)]);
     TAtlasVcsOutcome.Ok:
-      Result := '';
+      ; // kein Grund
   end;
 end;
 

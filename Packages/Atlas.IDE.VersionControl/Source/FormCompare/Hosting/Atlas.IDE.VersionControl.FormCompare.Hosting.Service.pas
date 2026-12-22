@@ -2,11 +2,11 @@
 /// anzeigen.</summary>
 /// <remarks>
 /// Fenster „Atlas-Formularvergleich“ (#2583) in der IDE:
-/// - ShowWindow zeigt das Fenster für das Formular im Editor bzw. im Designer und vergleicht es mit der gewählten Basis.
-///   Ohne aktuelles Formular bleibt das zuletzt verglichene.
-/// - Die Fassung der Basis kommt im Hintergrund aus der Versionsverwaltung, der aktuelle Stand aus Designer, Editor oder
-///   von der Platte; den Vergleich macht der Server (atlas.server.compareForms). Eine Antwort nach einer neueren Anfrage
-///   oder nach dem Abmelden fällt weg.
+/// - ShowWindow zeigt das Fenster für das Formular im Editor bzw. im Designer und vergleicht es mit der gewählten
+///   Basis. Ohne aktuelles Formular bleibt das zuletzt verglichene.
+/// - Die Fassung der Basis kommt im Hintergrund aus der Versionsverwaltung, der aktuelle Stand aus Designer, Editor
+///   oder von der Platte; den Vergleich macht der Server (atlas.server.compareForms). Eine Antwort nach einer neueren
+///   Anfrage oder nach dem Abmelden fällt weg.
 /// - Doppelklick wählt die Komponente im Designer; geht das nicht (entfernt, Designer-Modul aus), steht es in der
 ///   Statuszeile. „Textvergleich …“ zeigt dieselben Fassungen als Text.
 /// - Dienste reicht die Shell als TAtlasFormCompareServices herein und nimmt sie beim Abmelden zurück (Regel 3).
@@ -113,9 +113,19 @@ begin
 end;
 
 destructor TFormCompareWindow.Destroy;
+var
+  mFrame: TAtlasFormCompareFrame;
 begin
-  // Spätere Antworten erreichen das Objekt nicht mehr.
+  // Spätere Antworten erreichen das Objekt nicht mehr; den Frame kann die IDE länger halten.
   Inc(GGeneration);
+  mFrame := Frame;
+  if mFrame <> nil then
+  begin
+    mFrame.OnRefresh := nil;
+    mFrame.OnTextCompare := nil;
+    mFrame.OnBranchesWanted := nil;
+    mFrame.OnShowComponent := nil;
+  end;
   FDock.Free;
   inherited;
 end;

@@ -81,6 +81,15 @@ type
     /// ohne; nicht bei einem Zeichen.</summary>
     [Test]
     procedure OffersIdeTypesWithUsesEdit;
+    /// <summary>Namensindex der Bibliothek (#4020): Routinen, Konstanten und Typen nicht eingebundener Units mit
+    /// uses-Eintrag; nichts aus eingebundenen Units oder der eigenen, kein Name doppelt, nicht bei einem Zeichen.
+    /// </summary>
+    [Test]
+    procedure OffersLibraryNamesWithUsesEdit;
+    /// <summary>#4020: An Typpositionen nur Typen aus dem Namensindex, und Index-Symbole gehen gleichnamigen
+    /// Bibliotheksnamen vor.</summary>
+    [Test]
+    procedure LibraryNamesRespectFilterAndIndex;
     [Test]
     procedure MembersCarryContainerDepthAndOverloads;
   end;
@@ -96,6 +105,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Index.Extractor,
+  Atlas.Common.Index.LibraryNames,
   Atlas.Common.Completion.Request,
   Lsp.Completion.Context,
   Lsp.Completion.Lists,
@@ -158,6 +168,58 @@ begin
   mRequest := RequestOf(ALookup, PositionOf(AText, AMarker));
   try
     mRequest.IdeTypes := ATypes;
+    Result := TCompletionLists.Collect(mRequest, mPostfix, nil);
+  finally
+    mRequest.Free;
+  end;
+end;
+
+/// <summary>Bibliotheks-Unit AUnitName mit den Namen ANames (Art je Name aus AKinds) für den Namensindex.</summary>
+function LibraryUnit(const AUnitName: string; const ANames: array of string;
+  const AKinds: array of TIndexSymbolKind): TLibraryNameUnit;
+var
+  mPos: Integer;
+begin
+  Result := Default(TLibraryNameUnit);
+  Result.UnitName := AUnitName;
+  Result.FileName := 'C:\Lib\' + AUnitName + '.pas';
+  SetLength(Result.Names, Length(ANames));
+  for mPos := 0 to High(ANames) do
+  begin
+    Result.Names[mPos].Name := ANames[mPos];
+    Result.Names[mPos].Kind := AKinds[mPos];
+    Result.Names[mPos].Line := mPos;
+  end;
+end;
+
+/// <summary>Namensindex mit Winapi.ShellAPI (ShellExecute, SE_ERR_FNF), System.NetEncoding (TNetEncoding),
+/// Werkzeug (Rechne, eingebunden), Haupt (HauptName, die eigene) und Andere (Rechne, TBasis).</summary>
+function SampleLibraryNames: TLibraryNames;
+begin
+  Result := TLibraryNameIndex.Snapshot([
+    LibraryUnit('Winapi.ShellAPI', ['ShellExecute', 'SE_ERR_FNF'],
+      [TIndexSymbolKind.Routine, TIndexSymbolKind.Constant]),
+    LibraryUnit('System.NetEncoding', ['TNetEncoding'], [TIndexSymbolKind.ClassType]),
+    LibraryUnit('Werkzeug', ['Rechne'], [TIndexSymbolKind.Routine]),
+    LibraryUnit('Haupt', ['HauptName'], [TIndexSymbolKind.Constant]),
+    LibraryUnit('Andere', ['Rechne', 'TBasis'], [TIndexSymbolKind.Routine, TIndexSymbolKind.ClassType])]);
+end;
+
+/// <summary>Vervollständigung hinter AMarker im Rumpf von Haupt mit dem Namensindex SampleLibraryNames.</summary>
+function LibraryItemsAt(const ALookup: TEnumLookup; const AText, AMarker: string): TCompletionItems;
+var
+  mRequest: TCompletionRequest;
+  mPostfix: TPostfixOptions;
+begin
+  mPostfix := TPostfixOptions.Default;
+  mPostfix.Enabled := False;
+  mRequest := RequestOf(ALookup, PositionOf(AText, AMarker));
+  try
+    mRequest.LibraryNames :=
+      function: TLibraryNames
+      begin
+        Result := SampleLibraryNames;
+      end;
     Result := TCompletionLists.Collect(mRequest, mPostfix, nil);
   finally
     mRequest.Free;
@@ -863,6 +925,77 @@ begin
     mJson.Free;
   end;
 end;
+procedure TLspCompletionTests.OffersLibraryNamesWithUsesEdit;
+var
+  mText: string;
+  mTree: TSyntaxTree;
+  mItems: TCompletionItems;
+  mShell: TCompletionItem;
+begin
+  mText := WithCode('  ShellEx');
+  mTree := TPascalParser.Parse(mText);
+  try
+    mItems := LibraryItemsAt(LookupOf(FResolver, FIndex, mTree, mText, nil), mText, '  ShellEx');
+    mShell := ItemNamed(mItems, 'ShellExecute');
+    Assert.AreEqual('Winapi.ShellAPI (uses ergänzen)', mShell.Detail);
+    Assert.AreEqual(cKindFunction, mShell.Kind);
+    Assert.AreEqual(1, Integer(Length(mShell.AdditionalEdits)));
+    Assert.IsTrue(mShell.AdditionalEdits[0].NewText.Contains('Winapi.ShellAPI'), mShell.AdditionalEdits[0].NewText);
+  finally
+    mTree.Free;
+  end;
+  mText := WithCode('  Rech');
+  mTree := TPascalParser.Parse(mText);
+  try
+    mItems := LibraryItemsAt(LookupOf(FResolver, FIndex, mTree, mText, nil), mText, '  Rech');
+    // Rechne aus dem eingebundenen Werkzeug; das gleichnamige aus Andere kommt nicht dazu.
+    Assert.AreEqual(1, CountItems(mItems, 'Rechne'));
+    Assert.AreEqual(0, Integer(Length(ItemNamed(mItems, 'Rechne').AdditionalEdits)));
+  finally
+    mTree.Free;
+  end;
+  mText := WithCode('  S');
+  mTree := TPascalParser.Parse(mText);
+  try
+    mItems := LibraryItemsAt(LookupOf(FResolver, FIndex, mTree, mText, nil), mText, '  S');
+    Assert.AreEqual('', ItemNamed(mItems, 'ShellExecute').Name);
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TLspCompletionTests.LibraryNamesRespectFilterAndIndex;
+var
+  mText: string;
+  mTree: TSyntaxTree;
+  mItems: TCompletionItems;
+begin
+  mText := StringReplace(WithCode(''), '  Wert: TFoo;', '  Wert: TNet', []);
+  mTree := TPascalParser.Parse(mText);
+  try
+    mItems := LibraryItemsAt(LookupOf(FResolver, FIndex, mTree, mText, nil), mText, '  Wert: TNet');
+    Assert.AreEqual('System.NetEncoding (uses ergänzen)', ItemNamed(mItems, 'TNetEncoding').Detail);
+  finally
+    mTree.Free;
+  end;
+  mText := StringReplace(WithCode(''), '  Wert: TFoo;', '  Wert: SE_E', []);
+  mTree := TPascalParser.Parse(mText);
+  try
+    mItems := LibraryItemsAt(LookupOf(FResolver, FIndex, mTree, mText, nil), mText, '  Wert: SE_E');
+    Assert.AreEqual('', ItemNamed(mItems, 'SE_ERR_FNF').Name);
+  finally
+    mTree.Free;
+  end;
+  mText := WithCode('  HauptN');
+  mTree := TPascalParser.Parse(mText);
+  try
+    mItems := LibraryItemsAt(LookupOf(FResolver, FIndex, mTree, mText, nil), mText, '  HauptN');
+    Assert.AreEqual('', ItemNamed(mItems, 'HauptName').Name);
+  finally
+    mTree.Free;
+  end;
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TLspCompletionTests);
 
