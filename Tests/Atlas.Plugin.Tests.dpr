@@ -70,6 +70,7 @@ uses
   Atlas.Plugin.Diagnostics.RunningFeature in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.RunningFeature.pas',
   Atlas.Plugin.Diagnostics.Guard in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Guard.pas',
   Atlas.Plugin.Diagnostics.LateCalls in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.LateCalls.pas',
+  Atlas.Plugin.Diagnostics.FaultPoints in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.FaultPoints.pas',
   Atlas.Plugin.Diagnostics.GuiHandles in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.GuiHandles.pas',
   Atlas.Plugin.Diagnostics.LogRedaction in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.LogRedaction.pas',
   Atlas.Plugin.Diagnostics.MainThread in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.MainThread.pas',
