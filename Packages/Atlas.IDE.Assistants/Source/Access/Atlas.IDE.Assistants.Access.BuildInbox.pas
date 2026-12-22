@@ -9,6 +9,8 @@
 ///   {"project": Pfad der .dproj, "mode": "make"|"build"|"check",
 ///    "configuration": "", "platform": "",          ('' = wie in der IDE)
 ///    "client": Name des MCP-Clients, "session": Sitzung des MCP-Prozesses}  (#2616, fehlen bei älteren Servern)
+/// Mit "temporary": true (#3932) öffnet der Eingang das Projekt nur für diesen Build und lässt das aktive Projekt,
+/// wie es ist: So baut der Server eine Arbeitskopie eines früheren Standes, ohne dass sie offen bleibt.
 /// Das Plugin übernimmt ihn durch Umbenennen in &lt;id&gt;.taken (wer das Umbenennen
 /// gewinnt, hat ihn; sonst zieht der MCP-Server ihn nach seiner Frist zurück)
 /// und antwortet mit &lt;id&gt;.result.json:
@@ -70,6 +72,9 @@ type
     class function SuccessText(const AReport: TAtlasBuildReport): string; static;
     /// <summary>{"ok": false, "reason": …}.</summary>
     class function RefusalText(const AReason: string): string; static;
+    /// <summary>{"ok": false, "busy": true, "reason": …}: Die IDE ist gerade beschäftigt, der Server fragt später
+    /// erneut (#3932).</summary>
+    class function BusyText(const AReason: string): string; static;
   end;
 
 implementation
@@ -129,6 +134,7 @@ begin
     ARequest.Configuration := mRoot.GetValue<string>('configuration', '');
     ARequest.Platform := mRoot.GetValue<string>('platform', '');
     ARequest.Group := mRoot.GetValue<string>('group', '');
+    ARequest.Temporary := mRoot.GetValue<Boolean>('temporary', False);
   finally
     mValue.Free;
   end;
@@ -239,18 +245,33 @@ begin
   end;
 end;
 
-class function TAtlasBuildInbox.RefusalText(const AReason: string): string;
+/// <summary>Antwort ohne Ergebnis mit AReason; ABusy: mit "busy".</summary>
+function NoBuildText(const AReason: string; ABusy: Boolean): string;
 var
   mRoot: TJSONObject;
 begin
   mRoot := TJSONObject.Create;
   try
     mRoot.AddPair('ok', TJSONBool.Create(False));
+    if ABusy then
+    begin
+      mRoot.AddPair('busy', TJSONBool.Create(True));
+    end;
     mRoot.AddPair('reason', AReason);
     Result := mRoot.ToJSON;
   finally
     mRoot.Free;
   end;
+end;
+
+class function TAtlasBuildInbox.RefusalText(const AReason: string): string;
+begin
+  Result := NoBuildText(AReason, False);
+end;
+
+class function TAtlasBuildInbox.BusyText(const AReason: string): string;
+begin
+  Result := NoBuildText(AReason, True);
 end;
 
 end.

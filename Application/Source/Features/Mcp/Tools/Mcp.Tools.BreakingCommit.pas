@@ -21,15 +21,17 @@ uses
   System.JSON,
   Mcp.Server,
   Mcp.Contract.BreakingCommit,
-  Atlas.Common.Localization.RequestTexts,
+  Mcp.Tools.TestStates,
   Atlas.Common.Localization.Texts;
 
 type
 {$SCOPEDENUMS ON}
-  TMcpBreakingCommitText = (Tool, Tests, Good, Bad, Project, MaxSteps, DryRun, Format, MaxStepsRange);
+  /// <summary>Texte der Unit.</summary>
+  TMcpBreakingCommitText = (Tool, Tests, Good, Bad, Project, MaxSteps, DryRun, Format);
 {$SCOPEDENUMS OFF}
 
 const
+  /// <summary>Beschreibung des Werkzeugs und seiner Argumente.</summary>
   cTexts: array[TMcpBreakingCommitText] of TAtlasText = (
     (De: 'Sucht den Commit, der einen Test rot gemacht hat (#3932): Halbierung wie git bisect über die Commits ' +
     'zwischen einem guten und einem schlechten Stand, in einem eigenen Worktree (der Arbeitsstand bleibt ' +
@@ -56,48 +58,35 @@ const
     En: 'At most this many bisection steps (default 20, 1 to 50)'),
     (De: 'Nur Commits zählen und die Zahl der Bauten schätzen, nichts bauen (Vorgabe false)';
     En: 'Only count the commits and estimate the number of builds, build nothing (default false)'),
-    (De: 'text (Vorgabe) oder json mit denselben Angaben'; En: 'text (default) or json with the same fields'),
-    (De: '"%s" muss eine Zahl von %d bis %d sein'; En: '"%s" must be a number from %d to %d'));
+    (De: 'text (Vorgabe) oder json mit denselben Angaben'; En: 'text (default) or json with the same fields'));
 
+  /// <summary>Vorgabe für maxSteps.</summary>
   cDefaultMaxSteps = 20;
+  /// <summary>Größter Wert für maxSteps.</summary>
   cMaxMaxSteps = 50;
 
-/// <summary>Testnamen aus tests: Liste oder einzelne Zeichenkette; EMcpToolError ohne.</summary>
-function TestsOf(const AArguments: TJSONObject): TArray<string>;
-var
-  mSingle: string;
-begin
-  Result := TJsonRead.TrimmedStrings(AArguments, 'tests');
-  mSingle := TJsonRead.TrimmedText(AArguments, 'tests');
-  if (Result = nil) and (mSingle <> '') then
-  begin
-    Result := [mSingle];
-  end;
-  if Result = nil then
-  begin
-    raise EMcpToolError.Create(TRequestTexts.Missing(['tests']));
-  end;
-end;
-
-/// <summary>Anfrage aus den Argumenten; EMcpToolError bei fehlenden Tests, maxSteps außerhalb des Bereichs oder
-/// unbekanntem Format.</summary>
+/// <summary>Anfrage aus den Argumenten; EMcpToolError bei fehlenden Tests, maxSteps außerhalb des Bereichs,
+/// unbekanntem Format oder (ohne dryRun) fehlendem Testprojekt.</summary>
 function QueryOf(const AContext: TMcpToolContext; const AArguments: TJSONObject): TMcpBreakingCommitQuery;
+var
+  mCall: TMcpTestStateCall;
 begin
   Result := Default(TMcpBreakingCommitQuery);
   Result.Root := AContext.Root;
-  Result.Tests := TestsOf(AArguments);
+  Result.Tests := TMcpTestStateCalls.TestsOf(AArguments, 'tests');
   Result.Good := TMcpArgs.OptionalString(AArguments, 'good');
   Result.Bad := TMcpArgs.OptionalString(AArguments, 'bad');
   Result.Project := TMcpArgs.OptionalString(AArguments, 'project');
-  Result.MaxSteps := TJsonRead.IntOr(AArguments, 'maxSteps', cDefaultMaxSteps);
-  if (Result.MaxSteps < 1) or (Result.MaxSteps > cMaxMaxSteps) then
-  begin
-    raise EMcpToolError.Create(cTexts[TMcpBreakingCommitText.MaxStepsRange].Fmt(['maxSteps', 1, cMaxMaxSteps]));
-  end;
+  Result.MaxSteps := TMcpTestStateCalls.CountOf(AArguments, 'maxSteps', cDefaultMaxSteps, cMaxMaxSteps);
   Result.DryRun := TJsonRead.FlagOr(AArguments, 'dryRun', False);
   Result.Json := TextFormatOf(AArguments) = 'json';
+  mCall := TMcpTestStateCalls.Make(AContext, Result.Project, Result.DryRun);
+  Result.Probe := mCall.Probe;
+  Result.Cancelled := mCall.Cancelled;
+  Result.StepSeconds := mCall.StepSeconds;
 end;
 
+/// <summary>Führt find_breaking_commit aus.</summary>
 function ToolFindBreakingCommit(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 var
   mFailed: Boolean;

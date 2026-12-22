@@ -95,6 +95,7 @@ uses
   Mcp.Tools.Ide,
   Mcp.Tools.Architecture,
   Atlas.Common.Compiler.Contract,
+  Atlas.Common.Logging.Providers.Logger,
   Atlas.VersionControl.Repository.Providers.Git,
   Core.VersionControlChanges,
   Shell.Composition.Platform,
@@ -107,14 +108,19 @@ uses
   Adapters.Mcp.CommitMessage,
   Adapters.Mcp.Sbom,
   Adapters.Mcp.CheckCi,
+  Adapters.Mcp.BreakingChange,
   Adapters.Mcp.Corpus,
   Adapters.Mcp.BreakingCommit,
+  Adapters.Mcp.CommandLineBuild,
   Adapters.Mcp.MergeRisks,
   Adapters.Mcp.CoverageMeasure,
+  Core.Compiler,
+  Core.ProjectBuild,
   Core.MergeRisks,
   Core.CoverageMeasure,
   Core.CheckCi,
   Core.Linter.CorpusJob,
+  Core.TemporaryWorktree,
   Shell.Linter,
   Core.Sbom,
   Atlas.Common.Checks.Contract;
@@ -398,6 +404,30 @@ begin
     end;
 end;
 
+/// <summary>Bau mit dem Kommandozeilen-Compiler nach den Einstellungen von AWorkspace beim Bau (#3932).</summary>
+function ProjectBuildHostOf(AWorkspace: TCoreWorkspace): TProjectBuildHost;
+var
+  mGit: TCheckCiGit;
+begin
+  mGit := TLinterShell.CheckCiHost('').Git;
+  Result := Default(TProjectBuildHost);
+  Result.NewProcess := NewProcess;
+  Result.Factories := TShellPlatformAdapters.WorkspaceFactories;
+  Result.Settings :=
+    function: TServerSettings
+    begin
+      Result := AWorkspace.Configuration.Settings;
+    end;
+  Result.Lacking :=
+    function(const ARoot, APath: string): Boolean
+    begin
+      Result := TTemporaryWorktree.Lacks(mGit, ARoot, APath);
+    end;
+  Result.Logger := TLogger.Create;
+  Result.EditionsFile := TCoreCompilerEditions.DefaultFile;
+  Result.LockFile := TProjectBuilds.DefaultLockFile;
+end;
+
 /// <summary>Schreiben über die IDE, wenn die Datei dort offen ist (#397), sonst auf die Platte.</summary>
 function WriteTextOf(const AIde: TMcpIde): TMcpWriteText;
 begin
@@ -547,6 +577,10 @@ begin
   Result.Adapters := GroupAdapters(Group);
   Result.Adapters.AffectedTests := TMcpAffectedTestsAdapter.New(McpWorkspace, VcsAccess, Code.ImpactOptionsFor,
     Group.UsesGraph);
+  Result.Adapters.BreakingCommits := TMcpBreakingCommitAdapter.New(TMcpBreakingCommitAdapter.WorkspaceHost(
+    TLinterShell.CheckCiHost('').Git, McpWorkspace, Code.ImpactOptionsFor));
+  Result.Adapters.BreakingChanges := TMcpBreakingChangeAdapter.New(TMcpBreakingChangeAdapter.WorkspaceHost(
+    TLinterShell.CheckCiHost('').Git, McpWorkspace, Code.ImpactOptionsFor));
   Result.Adapters.CommitMessage := TMcpCommitMessageAdapter.New(McpWorkspace, VcsAccess);
   Result.Adapters.Sbom := TMcpSbomAdapter.New(McpWorkspace, SbomHost);
   Result.Started := Now;
@@ -571,6 +605,7 @@ begin
   Result.CheckCi := TMcpCheckCiAdapter.New(mCheckCi);
   Result.Corpus := TMcpCorpusAdapter.New(CorpusHost);
   Result.BreakingCommits := TMcpBreakingCommitAdapter.New(TMcpBreakingCommitAdapter.GitHost(mCheckCi.Git));
+  Result.BreakingChanges := TMcpBreakingChangeAdapter.New(TMcpBreakingChangeAdapter.GitHost(mCheckCi.Git));
   Result.MergeRisks := TMcpMergeRiskAdapter.New(TMergeRisks.ProcessGit(TShellPlatformAdapters.VcsAccess.Runner,
     TLinterShell.GitTool));
   Result.CoverageMeasure := TMcpCoverageMeasureAdapter.New(TCoverageMeasure.ProcessHost(NewProcess));
@@ -589,6 +624,7 @@ begin
   Result.TextChecks := TMcpComposition.TextChecks(CheckProjectOf(AGroup),
     CheckSourceOf(TMcpWorkspaceAdapter.ForGroup(AGroup)), FindingsOf(AGroup));
   Result.DeadCode := DeadCodeOf(AGroup);
+  Result.CommandLineBuilds := TMcpCommandLineBuildAdapter.New(ProjectBuildHostOf(AGroup.Main));
 end;
 
 end.

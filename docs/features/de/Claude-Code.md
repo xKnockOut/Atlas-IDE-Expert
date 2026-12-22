@@ -15,6 +15,7 @@ Der Server bietet Claude Code 66 MCP-Werkzeuge, jeweils mit Vorschau:
   - Geschichte einer Methode über Umbenennen und Verschieben verfolgen, mit Issues (`get_symbol_history`)
   - Commits finden, in denen ein Text dazukam oder verschwand (`search_history`)
   - den Commit finden, der einen Test rot gemacht hat (`find_breaking_commit`)
+  - unter den eigenen, noch nicht eingecheckten Änderungen die finden, die einen Test rot gemacht hat (`find_breaking_change`)
   - Fehler finden, die erst beim Zusammenführen zweier Branches entstehen (`get_merge_risks`)
   - den kürzesten Weg zwischen zwei Symbolen oder Units finden (`find_path`)
   - Deklarationen samt Begründungskommentaren (`get_rationale`) und Typ- und Aufrufhierarchien lesen

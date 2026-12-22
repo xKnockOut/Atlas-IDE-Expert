@@ -37,6 +37,8 @@ type
     class procedure Forget(const ARequestedBy: string); static;
     /// <summary>Läuft ein Auftrag? False ohne Läufer.</summary>
     class function Busy: Boolean; static;
+    /// <summary>IAtlasBuildRequests.Obstacle; ohne Läufer dessen Grund.</summary>
+    class function Obstacle: string; static;
     /// <summary>Meldungen des Lesers (#528) an den Läufer.</summary>
     class procedure MessagesRead(const AMessages: TArray<TAtlasCompilerMessage>;
       const AProject: TAtlasCompileProject); static;
@@ -295,6 +297,14 @@ end;
 class function TAtlasPipelineBuilds.Busy: Boolean;
 begin
   Result := (GRunner <> nil) and GRunner.Busy;
+end;
+
+class function TAtlasPipelineBuilds.Obstacle: string;
+begin
+  if not NoRunner(Result) then
+  begin
+    Result := GRunner.Obstacle;
+  end;
 end;
 
 class procedure TAtlasPipelineBuilds.MessagesRead(const AMessages: TArray<TAtlasCompilerMessage>;
