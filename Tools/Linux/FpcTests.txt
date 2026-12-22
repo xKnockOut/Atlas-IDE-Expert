@@ -330,6 +330,10 @@ Atlas.IDE.Tracker.Issues.NoticeText.Tests
 Atlas.IDE.Tracker.Issues.Notify.Tests
 Atlas.IDE.Tracker.Issues.PaletteSearch.Tests
 Atlas.IDE.Tracker.Issues.PaletteSearchPlan.Tests
+Atlas.IDE.Tracker.Issues.PaletteAssistTexts.Tests
+Atlas.IDE.Tracker.Issues.PaletteAssistPlan.Tests
+Atlas.IDE.Tracker.Issues.IdePaletteAssist.Tests
+Atlas.IDE.Tracker.Issues.IdePaletteSearch.Tests
 Atlas.IDE.Tracker.Issues.PathSuggestions.Tests
 Atlas.IDE.Tracker.Issues.Projects.Tests
 Atlas.IDE.Tracker.Issues.Providers.Changes.Tests
