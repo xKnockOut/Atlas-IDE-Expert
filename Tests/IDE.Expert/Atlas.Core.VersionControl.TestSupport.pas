@@ -297,63 +297,70 @@ begin
   FailOutcomes := FailOutcomes + [AOutcome];
 end;
 
+/// <summary>Unterbefehl aus AArguments: das erste Argument ohne "-", das nicht auf -c folgt; '' ohne.</summary>
+function CommandOf(const AArguments: TArray<string>): string;
+var
+  mIndex: Integer;
+begin
+  Result := '';
+  mIndex := 0;
+  while (mIndex <= High(AArguments)) and (Result = '') do
+  begin
+    if AArguments[mIndex] = '-c' then
+    begin
+      Inc(mIndex);
+    end
+    else if Copy(AArguments[mIndex], 1, 1) <> '-' then
+    begin
+      Result := AArguments[mIndex];
+    end;
+    Inc(mIndex);
+  end;
+end;
+
+/// <summary>Ziel aus AArguments: das letzte Argument ohne "-"; '' ohne.</summary>
+function TargetOf(const AArguments: TArray<string>): string;
+var
+  mIndex: Integer;
+begin
+  Result := '';
+  for mIndex := High(AArguments) downto 0 do
+  begin
+    if Copy(AArguments[mIndex], 1, 1) <> '-' then
+    begin
+      Exit(AArguments[mIndex]);
+    end;
+  end;
+end;
+
 function TFakeRunner.Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
   ATimeoutMs: Cardinal): TAtlasVcsRunResult;
 var
   mIndex: Integer;
-  mCommand, mTarget: string;
-  mAfterC: Boolean;
+  mCommand, mWithTarget, mName: string;
 begin
   Calls := Calls + [string.Join(' ', AArguments)];
   WorkingDirs := WorkingDirs + [AWorkingDir];
   Executables := Executables + [AExecutable];
   Timeouts := Timeouts + [ATimeoutMs];
-  mCommand := '';
-  mAfterC := False;
-  for mIndex := 0 to High(AArguments) do
-  begin
-    if mAfterC then
-    begin
-      mAfterC := False;
-    end
-    else if AArguments[mIndex] = '-c' then
-    begin
-      mAfterC := True;
-    end
-    else if Copy(AArguments[mIndex], 1, 1) <> '-' then
-    begin
-      mCommand := AArguments[mIndex];
-      Break;
-    end;
-  end;
+  mCommand := CommandOf(AArguments);
+  mWithTarget := mCommand + ' ' + TargetOf(AArguments);
   Result := TAtlasVcsRunResult.Make(Outcome, ExitCode, nil);
   Result.ErrorText := ErrorText;
-  for mIndex := 0 to High(Commands) do
+  // Die Antwort mit Ziel gilt vor der für den Unterbefehl allein.
+  for mName in TArray<string>.Create(mCommand, mWithTarget) do
   begin
-    if Commands[mIndex] = mCommand then
+    for mIndex := 0 to High(Commands) do
     begin
-      Result.Output := Utf8Bytes(Answers[mIndex]);
-    end;
-  end;
-  mTarget := '';
-  for mIndex := High(AArguments) downto 0 do
-  begin
-    if Copy(AArguments[mIndex], 1, 1) <> '-' then
-    begin
-      mTarget := AArguments[mIndex];
-      Break;
-    end;
-  end;
-  for mIndex := 0 to High(Commands) do
-  begin
-    if Commands[mIndex] = mCommand + ' ' + mTarget then
-    begin
-      Result.Output := Utf8Bytes(Answers[mIndex]);
+      if Commands[mIndex] = mName then
+      begin
+        Result.Output := Utf8Bytes(Answers[mIndex]);
+      end;
     end;
   end;
   for mIndex := 0 to High(FailCommands) do
   begin
-    if (FailCommands[mIndex] = mCommand) or (FailCommands[mIndex] = mCommand + ' ' + mTarget) then
+    if (FailCommands[mIndex] = mCommand) or (FailCommands[mIndex] = mWithTarget) then
     begin
       Result := TAtlasVcsRunResult.Make(FailOutcomes[mIndex], 1, nil);
     end;
