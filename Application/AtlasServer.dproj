@@ -717,6 +717,8 @@
         <DCCReference Include="Source\Core\Core.Hotspots.pas"/>
         <DCCReference Include="Source\Core\Core.SymbolHistory.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Branches.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.BranchCleanup.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Comparison.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Staging.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.Text.pas"/>
@@ -1000,6 +1002,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.Metrics.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.UnitRelations.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.GroupOrder.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.HistorySearch.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.BuildFingerprint.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.GroupAffected.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.BuildSnapshots.pas"/>

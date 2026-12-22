@@ -31,6 +31,8 @@ type
     [Test]
     procedure DiffViewShowsLines;
     [Test]
+    procedure DiffViewOpensAtLine;
+    [Test]
     procedure ChangeListShowsSetsAndRaisesEvents;
   end;
 
@@ -205,6 +207,21 @@ begin
     Assert.AreEqual('+ Neu;', mView.Lines.Lines[2]);
     Assert.IsTrue(mView.Lines.ReadOnly);
     Assert.IsTrue(mView.CloseButton.Cancel, 'Esc schließt');
+  finally
+    mView.Free;
+  end;
+end;
+
+procedure TAtlasUndoViewTests.DiffViewOpensAtLine;
+var
+  mView: TAtlasUndoDiffView;
+begin
+  mView := TAtlasUndoDiffView.CreateView(nil, 'Unterschied', ['--- A.pas', '+++ A.pas', '- Alt;', '+ Neu;']);
+  try
+    mView.ShowLine(2);
+    Assert.AreEqual('- Alt;', mView.Lines.SelText);
+    mView.ShowLine(9);
+    Assert.AreEqual('- Alt;', mView.Lines.SelText, 'eine Zeile, die es nicht gibt, ändert nichts');
   finally
     mView.Free;
   end;

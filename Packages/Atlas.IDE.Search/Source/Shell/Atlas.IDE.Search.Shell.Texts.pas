@@ -31,6 +31,8 @@ type
     BookmarkHitsCommand,
     // Werte suchen (#2607).
     SettingsSearchValue, SettingsSearchValueSystemColors, ActivitySearch,
+    // Suche im Verlauf der Versionsverwaltung (#2289).
+    SettingsSearchHistoryVcs,
     // Suche nach Bedeutung (#2294).
     SettingsSearchMeaning, MeaningTitle, MeaningStatus, MeaningEmpty, MeaningPath, MeaningListTitle, MeaningNoWords,
     MeaningNoHits, MeaningNoServer, MeaningNoResults,
@@ -108,6 +110,7 @@ const
      'Schalter „Wert“: Zahlen und Farben in allen Schreibweisen finden ($F0F0F0 = 15790320 = RGB(240, 240, 240))',
      'Mit „Wert“ auch Systemfarben mit diesem Standardwert (clBtnFace …)',
      'Suche',
+     'Bereiche „Verlauf: Unit“ und „Verlauf: Projekt“: Commits, in denen der Suchtext dazukam oder verschwand (Git)',
      'Suche nach Bedeutung: „?“ in der Befehlspalette stellt eine Frage („?wo wird der Rabatt berechnet“)',
      'Suche nach Bedeutung',
      'Enter: passende Routinen und Typen im Ergebnisfenster · ohne KI',
@@ -186,6 +189,7 @@ const
      'Switch “Value”: find numbers and colors in every notation ($F0F0F0 = 15790320 = RGB(240, 240, 240))',
      'With “Value” also system colors with this default value (clBtnFace …)',
      'Search',
+     'Scopes “History: unit” and “History: project”: commits that added or removed the search text (Git)',
      'Search by meaning: “?” in the command palette asks a question (“?where is the discount calculated”)',
      'Search by meaning',
      'Enter: matching routines and types in the results window · without AI',

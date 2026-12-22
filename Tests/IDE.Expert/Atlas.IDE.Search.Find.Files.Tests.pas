@@ -44,6 +44,8 @@ type
     procedure NextLocationStartsOutsideTheResults;
     [Test]
     procedure SpansFilesOnlyForTheFileScopes;
+    [Test]
+    procedure HistoryScopesStayInTheUnit;
   end;
 
 implementation
@@ -323,6 +325,22 @@ begin
   Assert.AreNotEqual(mQuery.FilesKey, mOther.FilesKey, 'andere Masken, anderer Schlüssel');
   mQuery.FileMasks := '*.dfm';
   Assert.AreNotEqual(mQuery.FilesKey, mOther.FilesKey);
+end;
+
+procedure TAtlasSearchFilesTests.HistoryScopesStayInTheUnit;
+var
+  mScope: TAtlasSearchScope;
+  mArea: TAtlasSearchArea;
+begin
+  for mScope := Low(TAtlasSearchScope) to High(TAtlasSearchScope) do
+  begin
+    Assert.AreEqual(mScope >= TAtlasSearchScope.HistoryUnit, TAtlasSearchScopes.IsHistory(mScope));
+  end;
+  // Im Editor gilt der Verlauf wie „Unit“: heutige Treffer der ganzen Datei, keine Suche über Dateien.
+  Assert.IsFalse(TAtlasSearchScopes.SpansFiles(TAtlasSearchScope.HistoryProject));
+  Assert.IsTrue(TAtlasSearchScopes.AreaFor('a'#10'b', TAtlasSearchScope.HistoryUnit, Default(TAtlasSearchPos),
+    Default(TAtlasSearchArea), 0, mArea));
+  Assert.AreEqual(1, mArea.Stop.Line);
 end;
 
 procedure TAtlasSearchFilesTests.SpansFilesOnlyForTheFileScopes;

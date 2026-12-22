@@ -48,6 +48,16 @@ type
     function Statuses(const AProject: string; const AKeys: TArray<string>): TArray<TAtlasIssueWorkInfo>;
   end;
 
+  /// <summary>Stellt der Tracker bereit: Issue zu einem Branch (#2586, Branch-Übersicht der Versionsverwaltung).
+  /// </summary>
+  IAtlasBranchIssues = interface
+    ['{E2B95C37-0A4F-4C81-93D6-7F5D18B0A2C4}']
+    /// <summary>Issue je Branch aus ABranches im Tracker von AProject, in derselben Reihenfolge; Key '' ohne Kennung
+    /// im Namen. Zustand und Titel wie IAtlasIssueWorkSource.Statuses (unbekannte fragt der Tracker im Hintergrund
+    /// nach).</summary>
+    function IssuesOf(const AProject: string; const ABranches: TArray<string>): TArray<TAtlasIssueWorkInfo>;
+  end;
+
   /// <summary>Stellt die Willkommensseite bereit: Arbeitsstand je Issue sichern und wiederherstellen.</summary>
   IAtlasIssueWork = interface
     ['{5F8A2C61-3B7E-4D90-A6E4-9C02B1D87F35}']

@@ -28,7 +28,6 @@ uses
   Atlas.Text.Json,
   Mcp.Server,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.CurrentRequest,
   Atlas.Common.History.Contract,
   Atlas.Common.Hotspots.Contract,
@@ -207,17 +206,6 @@ begin
   AJson := JsonFormat(AArguments);
 end;
 
-/// <summary>Abbruch des laufenden Aufrufs; in eigener Routine, damit die anonyme Methode nur AToken einfängt.
-/// </summary>
-function CancelledOf(const AToken: IJsonRpcCancellationToken): TFunc<Boolean>;
-begin
-  Result :=
-    function: Boolean
-    begin
-      Result := (AToken <> nil) and AToken.IsCancellationRequested;
-    end;
-end;
-
 function GetSymbolHistory(const AContext: TMcpToolContext; const AService: ISymbolHistoryService;
   const AArguments: TJSONObject): string;
 var
@@ -231,7 +219,7 @@ begin
   mArgs := HistoryArgsOf(AArguments);
   mSettings := AContext.Workspace.Settings;
   mArgs.TimeoutMs := mSettings.RequestTimeoutMs;
-  mArgs.Cancelled := CancelledOf(TJsonRpcCurrentRequest.Token);
+  mArgs.Cancelled := TJsonRpcCurrentRequest.Cancelled();
   // Ohne Versionsverwaltung ein Hinweis statt eines Fehlers.
   if not AContext.Adapters.Vcs.SymbolHistory(AContext.Root, mSettings, mVcs, mError) then
   begin
@@ -297,7 +285,7 @@ var
 begin
   // Argumente zuerst: Ungültige Aufrufe enden, bevor Einstellungen oder Versionsverwaltung gelesen werden.
   mQuery := TextQueryOf(AArguments, mJson);
-  mQuery.Cancelled := CancelledOf(TJsonRpcCurrentRequest.Token);
+  mQuery.Cancelled := TJsonRpcCurrentRequest.Cancelled();
   mPath := TMcpArgs.OptionalString(AArguments, 'path');
   if not AContext.Adapters.Vcs.SymbolHistory(AContext.Root, AContext.Workspace.Settings, mVcs, mError) then
   begin

@@ -171,6 +171,9 @@ begin
   // #3855: Leiste über erzeugten Dateien im Hauptbereich.
   Assert.AreSame(AVcs, SheetOf(CheckOf(APage, 'VcsGeneratedFiles')));
   Assert.IsTrue(CheckOf(APage, 'VcsGeneratedFiles').Checked);
+  // #2586: Fenster „Atlas-Branches“ auf derselben Seite.
+  Assert.AreSame(APage.NodeSheet('vcs.branches'), SheetOf(CheckOf(APage, 'VcsBranchesShow')));
+  Assert.IsTrue(CheckOf(APage, 'VcsBranchesShow').Checked);
   // #1290: SVN-Gruppe auf derselben Seite, Vorgaben aus den Einstellungen.
   Assert.AreSame(APage.NodeSheet('vcs.branches'), SheetOf(EditOf(APage, 'VcsBranchSvnLocation')));
   Assert.AreSame(APage.NodeSheet('vcs.branches'), SheetOf(EditOf(APage, 'VcsBranchSvnMessage')));
@@ -262,6 +265,7 @@ begin
   EditOf(APage, 'VcsTimeoutSeconds').Text := '120';
   CheckOf(APage, 'VcsBranchConfirm').Checked := False;
   CheckOf(APage, 'VcsGeneratedFiles').Checked := False;
+  CheckOf(APage, 'VcsBranchesShow').Checked := False;
   EditOf(APage, 'VcsBranchSvnLocation').Text := '^/branches/{kennung}';
   GSection.Branch.VcsBranchSvnSource.Choice := 1;
   GSection.Branch.VcsBranchSvnAfter.Choice := 1;
@@ -291,6 +295,7 @@ begin
   APage.SaveTo(ASaved);
   Assert.IsFalse(ASaved.VcsBranchConfirm);
   Assert.IsFalse(ASaved.VcsGeneratedFiles);
+  Assert.IsFalse(ASaved.VcsBranchesShow);
   Assert.AreEqual('^/branches/{kennung}', ASaved.VcsBranchSvnLocation);
   Assert.AreEqual('workingCopy', ASaved.VcsBranchSvnSource);
   Assert.AreEqual('checkout', ASaved.VcsBranchSvnAfter);
