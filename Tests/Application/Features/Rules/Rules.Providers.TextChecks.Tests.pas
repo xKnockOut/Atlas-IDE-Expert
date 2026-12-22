@@ -20,11 +20,15 @@ type
     procedure AsksProjectAndSourceForFile;
     [Test]
     procedure OffersFixInRange;
+    /// <summary>CheckOver prüft gegen den übergebenen Index statt gegen den des Projekts (#3637).</summary>
+    [Test]
+    procedure ChecksOverGivenIndex;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.CodeActions.Contract,
   Atlas.Common.Configuration.Contract,
@@ -35,6 +39,9 @@ uses
   Rules.Contract.Api,
   Rules.Providers.TextChecks,
   Atlas.Common.Checks.Contract,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.Index.Extractor,
   Atlas.Common.Pascal.Contract;
 
 const
@@ -129,6 +136,48 @@ begin
   Assert.IsTrue(mFixes > 0);
   Assert.AreEqual(0, Integer(Length(mChecks.Actions('C:\P\U.pas', 'U.pas', cAssignedFree, TServerSettings.Default,
     TTextRange.Create(0, 0, 0, 5)))));
+end;
+
+const
+  cSystem =
+    'unit System;'#10 +
+    'interface'#10 +
+    'type'#10 +
+    '  Integer = -2147483648..2147483647;'#10 +
+    '  TObject = class'#10 +
+    '  end;'#10 +
+    'implementation'#10 +
+    'end.';
+  cMelde = 'unit Basis;'#10'interface'#10'procedure Melde(%s);'#10'implementation'#10'procedure Melde(%s);'#10 +
+    'begin'#10'end;'#10'end.';
+  cRuf = 'unit Nutzer;'#10'interface'#10'implementation'#10'uses Basis;'#10'procedure Los;'#10'begin'#10 +
+    '  Melde(1);'#10'end;'#10'end.'#10;
+
+/// <summary>Index mit System und Basis, deren Melde die Parameter AParameters hat.</summary>
+function IndexWith(const AParameters: string): ISymbolIndex;
+begin
+  Result := TSymbolIndex.Create;
+  Result.AddUnit(TIndexExtractor.ExtractText(cSystem, 'C:\Lib\System.pas', nil));
+  Result.AddUnit(TIndexExtractor.ExtractText(Format(cMelde, [AParameters, AParameters]), 'C:\P\Basis.pas', nil));
+end;
+
+procedure TRuleTextChecksProviderTests.ChecksOverGivenIndex;
+var
+  mChecks: IRuleTextChecks;
+  mProject: TCheckProjectFunc;
+begin
+  mProject :=
+    function(const AFileName: string): TCheckProject
+    begin
+      Result := Default(TCheckProject);
+      Result.FileName := AFileName;
+      Result.Services.Index := IndexWith('A: Integer');
+    end;
+  mChecks := TRuleTextChecksProvider.Create(BuiltinRules, mProject, nil);
+  Assert.IsFalse(HasRule(mChecks.Check('C:\P\Nutzer.pas', 'Nutzer.pas', cRuf, TServerSettings.Default),
+    'argument-count-mismatch'));
+  Assert.IsTrue(HasRule(mChecks.CheckOver(IndexWith('A, B: Integer'), 'C:\P\Nutzer.pas', 'Nutzer.pas', cRuf,
+    TServerSettings.Default), 'argument-count-mismatch'));
 end;
 
 initialization
