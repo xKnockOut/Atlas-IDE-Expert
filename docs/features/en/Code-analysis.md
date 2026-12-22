@@ -174,7 +174,7 @@ Two things can contradict each other without anyone noticing: a rule option and 
 
 ## Check rules
 
-**420 check rules** in four categories: 276 bugs, 133 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
+**421 check rules** in four categories: 277 bugs, 133 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
 
 ### Correctness
 
