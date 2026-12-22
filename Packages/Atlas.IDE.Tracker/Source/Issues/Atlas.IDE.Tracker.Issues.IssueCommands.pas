@@ -254,13 +254,13 @@ begin
     Exit;
   end;
   // Der Titel gehört in Branch-Namen und Präfix: aus dem Zwischenspeicher, sonst erst fragen.
-  if FServices.Preview.Lookups.Peek(ATarget, AKey, mDetails) then
+  if FServices.Preview.Parts.Lookups.Peek(ATarget, AKey, mDetails) then
   begin
     FContext.Actions.Start(mDetails.Issue, FServices.Options.Start);
   end
   else
   begin
-    FServices.Preview.Lookups.Lookup(ATarget, AKey, StartAfterLookup(FContext.Actions, FContext, FServices, AKey));
+    FServices.Preview.Parts.Lookups.Lookup(ATarget, AKey, StartAfterLookup(FContext.Actions, FContext, FServices, AKey));
   end;
 end;
 

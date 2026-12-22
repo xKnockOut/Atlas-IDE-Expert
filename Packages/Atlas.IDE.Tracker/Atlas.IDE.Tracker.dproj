@@ -245,6 +245,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackOpenIssues.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Internals.GitHubRights.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackRights.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackParts.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Rights.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeRights.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.EndPull.pas"/>
@@ -341,6 +342,9 @@
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.SuggestDialog.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.ProjectPicker.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssuesServices.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssuesLink.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssuesHooks.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssuesPreviewHooks.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssuesTracking.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssuesRights.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssueCommands.pas"/>

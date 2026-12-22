@@ -1,0 +1,208 @@
+﻿/// <summary>Hooks der Vorschau „Atlas-Issue“ über die Verbindung der Dienste.</summary>
+/// <remarks>Aus Atlas.IDE.Tracker.Issues.IssuesServices gelöst (#2437).</remarks>
+unit Atlas.IDE.Tracker.Issues.IssuesPreviewHooks;
+
+interface
+
+uses
+  Atlas.IDE.Tracker.Issues.IssuePreview,
+  Atlas.IDE.Tracker.Issues.IssuesLink;
+
+type
+  /// <summary>Baut die Hooks der Vorschau.</summary>
+  TAtlasIssuesPreviewHooks = class
+  public
+    /// <summary>Zugriff, Beginnen, Beenden, Prüfen, Kommentare und Tests der Vorschau über ALink.</summary>
+    class function Build(const ALink: TAtlasIssuesLink): TAtlasIssuePreviewHooks; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
+  Atlas.IDE.Tracker.Issues.CommentEditor,
+  Atlas.IDE.Tracker.Issues.IdeWorkflow,
+  Atlas.IDE.Tracker.Issues.Review,
+  Atlas.IDE.Base.Foundation.Tests;
+
+/// <summary>Zugriff, Rechte und Beginnen der Vorschau.</summary>
+procedure PreviewAccessHooks(const ALink: TAtlasIssuesLink; var AHooks: TAtlasIssuePreviewHooks);
+var
+  mLink: TAtlasIssuesLink;
+begin
+  mLink := ALink;
+  AHooks.Provider :=
+    function(const AName: string): IAtlasTrackerProvider
+    begin
+      Result := mLink.Provider(AName);
+    end;
+  AHooks.Transport :=
+    function(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): IAtlasCiTransport
+    begin
+      Result := mLink.Transport(AProvider, ATarget);
+    end;
+  AHooks.Credentials :=
+    function(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): Boolean
+    begin
+      Result := (mLink.Keep <> nil) and mLink.Context.CanEnterCredentials and
+        mLink.Context.Hooks.Credentials(AProvider, ATarget);
+      if Result then
+      begin
+        mLink.Services.Rights.Reload(ATarget);
+      end;
+    end;
+  AHooks.Rights := ALink.Services.Rights.Link;
+  AHooks.StartLock :=
+    function(ATarget: TAtlasTrackerTarget; AIssue: TAtlasTrackerIssue): string
+    begin
+      Result := mLink.StartLock(ATarget, AIssue);
+    end;
+  AHooks.Start :=
+    procedure(ATarget: TAtlasTrackerTarget; AIssue: TAtlasTrackerIssue)
+    begin
+      mLink.Start(ATarget, AIssue);
+    end;
+  AHooks.CanStart :=
+    function(ATarget: TAtlasTrackerTarget): Boolean
+    begin
+      Result := mLink.CanStart(ATarget);
+    end;
+  AHooks.Settings :=
+    procedure
+    begin
+      mLink.Settings;
+    end;
+end;
+
+/// <summary>„Anhängen …“ und die Tracker für Kennungen im Text.</summary>
+procedure PreviewAttachHooks(const ALink: TAtlasIssuesLink; var AHooks: TAtlasIssuePreviewHooks);
+var
+  mLink: TAtlasIssuesLink;
+begin
+  mLink := ALink;
+  AHooks.Attach :=
+    procedure(ATarget: TAtlasTrackerTarget; AKey: string)
+    begin
+      mLink.Attach(ATarget, AKey);
+    end;
+  AHooks.CanAttach :=
+    function: Boolean
+    begin
+      Result := mLink.CanAttach;
+    end;
+  AHooks.LinkTargets :=
+    function: TArray<TAtlasTrackerTarget>
+    begin
+      Result := mLink.LinkTargets;
+    end;
+end;
+
+/// <summary>Reiter „Entwicklung“, Beenden und Kommentare der Vorschau.</summary>
+procedure PreviewWorkHooks(const ALink: TAtlasIssuesLink; var AHooks: TAtlasIssuePreviewHooks);
+var
+  mLink: TAtlasIssuesLink;
+begin
+  mLink := ALink;
+  // Reiter „Entwicklung“ (#1269): Branches und Commits aus der Arbeitskopie des Projekts zum Issue.
+  AHooks.Project :=
+    function(ATarget: TAtlasTrackerTarget): string
+    begin
+      Result := mLink.WorkProject(ATarget);
+    end;
+  AHooks.CanWrite :=
+    function(ATarget: TAtlasTrackerTarget): Boolean
+    begin
+      Result := mLink.CanWrite(ATarget);
+    end;
+  AHooks.IsActive :=
+    function(ATarget: TAtlasTrackerTarget; AKey: string): Boolean
+    begin
+      Result := mLink.IsActive(ATarget, AKey);
+    end;
+  AHooks.EndIssue :=
+    procedure(ATarget: TAtlasTrackerTarget; AKey: string)
+    begin
+      mLink.EndIssue(ATarget, AKey);
+    end;
+  AHooks.Comment :=
+    procedure(const ATarget: TAtlasTrackerTarget; const AKey, AText: string; const ADone: TAtlasTrackerSendDone)
+    begin
+      mLink.Comment(ATarget, AKey, AText, ADone);
+    end;
+  AHooks.CommentAssist :=
+    function(const ATarget: TAtlasTrackerTarget; const AKey: string): IAtlasCommentAssist
+    begin
+      Result := mLink.Assist(ATarget, AKey, TAtlasCommentDrafts.cFieldPreview);
+    end;
+  AHooks.CommentSent :=
+    procedure(const ATarget: TAtlasTrackerTarget; const AKey: string)
+    begin
+      if (mLink.Keep <> nil) and (mLink.Services.Comments <> nil) then
+      begin
+        mLink.Services.Comments.DeleteDraft(ATarget, AKey, TAtlasCommentDrafts.cFieldPreview);
+      end;
+    end;
+end;
+
+/// <summary>„Prüfen …“ in der Vorschau (#2126): Issue im Prüfzustand, nicht das aktuelle.</summary>
+procedure PreviewReviewHooks(const ALink: TAtlasIssuesLink; var AHooks: TAtlasIssuePreviewHooks);
+var
+  mLink: TAtlasIssuesLink;
+begin
+  mLink := ALink;
+  AHooks.CanReview :=
+    function(ATarget: TAtlasTrackerTarget; AIssue: TAtlasTrackerIssue): Boolean
+    begin
+      Result := (mLink.Keep <> nil) and (mLink.Services.Tracking.Review <> nil) and
+        (mLink.Context.Selection.ProjectOf(ATarget) <> '') and not mLink.IsActive(ATarget, AIssue.Key) and
+        TAtlasTrackerReview.Offered(AIssue.State, TAtlasIdeTrackerSync.Options(ATarget).ReviewStates);
+    end;
+  AHooks.Review :=
+    procedure(ATarget: TAtlasTrackerTarget; AIssue: TAtlasTrackerIssue)
+    begin
+      mLink.Review(ATarget, AIssue);
+    end;
+end;
+
+/// <summary>Tests zu den Punkten der Checkliste (#2644).</summary>
+procedure PreviewTestHooks(const ALink: TAtlasIssuesLink; var AHooks: TAtlasIssuePreviewHooks);
+var
+  mLink: TAtlasIssuesLink;
+begin
+  mLink := ALink;
+  AHooks.Tests.Catalog :=
+    function: IAtlasTestCatalog
+    begin
+      Result := mLink.TestCatalog;
+    end;
+  AHooks.Tests.Links :=
+    function(ATarget: TAtlasTrackerTarget; AKey: string): TArray<TAtlasChecklistTestLink>
+    begin
+      Result := mLink.TestLinks(ATarget, AKey);
+    end;
+  AHooks.Tests.Save :=
+    procedure(ATarget: TAtlasTrackerTarget; AKey: string; ALinks: TArray<TAtlasChecklistTestLink>)
+    begin
+      mLink.SaveTestLinks(ATarget, AKey, ALinks);
+    end;
+end;
+
+{ TAtlasIssuesPreviewHooks }
+
+class function TAtlasIssuesPreviewHooks.Build(const ALink: TAtlasIssuesLink): TAtlasIssuePreviewHooks;
+begin
+  Result := Default(TAtlasIssuePreviewHooks);
+  PreviewAccessHooks(ALink, Result);
+  PreviewAttachHooks(ALink, Result);
+  PreviewWorkHooks(ALink, Result);
+  PreviewReviewHooks(ALink, Result);
+  PreviewTestHooks(ALink, Result);
+end;
+
+end.

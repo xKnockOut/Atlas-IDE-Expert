@@ -224,7 +224,7 @@ begin
   end;
   // Tests zu den Punkten der Checkliste (#2644) und Prüfung beim Beenden (#2053): Ende der Läufe, Kommen und Gehen
   // des Moduls Tests.
-  TAtlasTrackerShellIssueTests.Start(AScope, GIssues.Services.Preview.Tests, GIssues.Services.Finish.TestsFinished);
+  TAtlasTrackerShellIssueTests.Start(AScope, GIssues.Services.Preview.Parts.Tests, GIssues.Services.Finish.TestsFinished);
 end;
 
 procedure StopIssues;

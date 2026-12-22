@@ -239,9 +239,9 @@ begin
   end;
   // Stand aus dem Zwischenspeicher der Vorschau; fehlt er oder ist er alt, frischt ihn Prefetch im Hintergrund auf.
   mTarget := FContext.TargetOf(AProject);
-  FServices.Preview.Checklists.Prefetch(mTarget, AKey);
+  FServices.Preview.Parts.Checklists.Prefetch(mTarget, AKey);
   // Ohne Checkliste kein Feld.
-  if not FServices.Preview.Checklists.Progress(mTarget, AKey, mProgress) or not mProgress.Any then
+  if not FServices.Preview.Parts.Checklists.Progress(mTarget, AKey, mProgress) or not mProgress.Any then
   begin
     RemoveChecklist;
     Exit;

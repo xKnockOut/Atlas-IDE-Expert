@@ -129,16 +129,6 @@ type
     /// <summary>Link im Text öffnen: Issue-Kennung (#2645) im Fenster, ohne Zugang zu ihrem Tracker im Browser;
     /// andere Adressen im Browser.</summary>
     procedure OpenUrl(const AUrl: string);
-    /// <summary>Lesezugriff für Lookups.</summary>
-    function GetLookups: TAtlasIdeIssueLookups;
-    /// <summary>Lesezugriff für CommitPulls.</summary>
-    function GetCommitPulls: IAtlasCommitPulls;
-    /// <summary>Lesezugriff für Checklists.</summary>
-    function GetChecklists: TAtlasIdeIssueChecklists;
-    /// <summary>Lesezugriff für Tests.</summary>
-    function GetTests: TAtlasIdeIssueTests;
-    /// <summary>Lesezugriff für LinkWrites.</summary>
-    function GetLinkWrites: TAtlasIdeIssueLinkWrites;
   public
     /// <summary>ACacheFolder: Ordner des Zwischenspeichers auf der Platte ('' = nur im Speicher).</summary>
     constructor Create(const AHooks: TAtlasIssuePreviewHooks; const ACacheFolder: string);
@@ -178,16 +168,9 @@ type
     class function Active: Boolean; static;
     /// <summary>Zuletzt gezeigte Issues des Trackers ATarget, neueste zuerst (#1270).</summary>
     function RecentIssues(const ATarget: TAtlasTrackerTarget): TArray<TAtlasTrackerIssue>;
-    /// <summary>Kurzabfrage für den Hover über Kennungen (#1265).</summary>
-    property Lookups: TAtlasIdeIssueLookups read GetLookups;
-    /// <summary>Pull Requests zu einem Commit für die Zeilenhistorie (#2588).</summary>
-    property CommitPulls: IAtlasCommitPulls read GetCommitPulls;
-    /// <summary>Fortschritt und Auffrischen der Checklisten fürs Statusfeld (#1273).</summary>
-    property Checklists: TAtlasIdeIssueChecklists read GetChecklists;
-    /// <summary>Tests zu den Punkten der Checkliste (#2644): Marken im Fenster und Hinweise beim Beenden.</summary>
-    property Tests: TAtlasIdeIssueTests read GetTests;
-    /// <summary>Verknüpfungen, auch die Prüfung vor „Beginnen“ (#1279).</summary>
-    property LinkWrites: TAtlasIdeIssueLinkWrites read GetLinkWrites;
+    /// <summary>Die Teile, die auch andere brauchen: Kurzabfragen (#1265), Pull Requests zu Commits (#2588), Fortschritt
+    /// der Checklisten (#1273), ihre Tests (#2644) und Verknüpfungen samt Prüfung vor „Beginnen“ (#1279).</summary>
+    property Parts: TAtlasIdeIssueParts read FParts;
   end;
 
 implementation
@@ -250,31 +233,6 @@ begin
   FParts.Free;
   FHistory.Free;
   inherited;
-end;
-
-function TAtlasIdeIssuePreview.GetLookups: TAtlasIdeIssueLookups;
-begin
-  Result := FParts.Lookups;
-end;
-
-function TAtlasIdeIssuePreview.GetCommitPulls: IAtlasCommitPulls;
-begin
-  Result := FParts.CommitPulls;
-end;
-
-function TAtlasIdeIssuePreview.GetChecklists: TAtlasIdeIssueChecklists;
-begin
-  Result := FParts.Checklists;
-end;
-
-function TAtlasIdeIssuePreview.GetTests: TAtlasIdeIssueTests;
-begin
-  Result := FParts.Tests;
-end;
-
-function TAtlasIdeIssuePreview.GetLinkWrites: TAtlasIdeIssueLinkWrites;
-begin
-  Result := FParts.LinkWrites;
 end;
 
 procedure TAtlasIdeIssuePreview.CreateParts(const ACacheFolder: string);

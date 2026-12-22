@@ -62,7 +62,6 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Rights;
 
 { TAtlasIdeIssueLocks }

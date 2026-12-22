@@ -99,32 +99,24 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
-  Atlas.IDE.Tracker.Issues.YouTrackRights,
+  Atlas.IDE.Tracker.Issues.YouTrackParts,
   Atlas.IDE.Tracker.Issues.Sprint,
   Atlas.IDE.Tracker.Issues.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.Flow,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
-  Atlas.IDE.Tracker.Issues.Contract.Mentions,
-  Atlas.IDE.Tracker.Issues.Contract.Rights;
+  Atlas.IDE.Tracker.Issues.Contract.Mentions;
 
 type
-  TAtlasYouTrackTracker = class(TInterfacedObject, IAtlasTrackerProvider, IAtlasTrackerWriter,
+  TAtlasYouTrackTracker = class(TAtlasYouTrackParts, IAtlasTrackerProvider, IAtlasTrackerWriter,
     IAtlasTrackerTimeWriter, IAtlasTrackerDescriptions, IAtlasTrackerLinkWriter, IAtlasTrackerBoards,
     IAtlasTrackerWorkDays, IAtlasTrackerPeople, IAtlasTrackerAttach, IAtlasTrackerStateRules, IAtlasTrackerFields,
-    IAtlasTrackerFlow, IAtlasTrackerOpenIssues, IAtlasTrackerRightsReader)
+    IAtlasTrackerFlow, IAtlasTrackerOpenIssues)
   public const
     cProviderName = TAtlasYouTrackApi.cProviderName;
     cQuery = TAtlasYouTrackApi.cDefaultQuery;
     cMaxValues = TAtlasYouTrackApi.cMaxValues;
-  private
-    /// <summary>Lesen der Rechte (#2437).</summary>
-    FRights: TAtlasYouTrackRightsPart;
   public
-    /// <summary>Anbieter samt seinen Teilen.</summary>
-    constructor Create;
-    /// <summary>Gibt die Teile frei.</summary>
-    destructor Destroy; override;
     { IAtlasTrackerProvider }
     /// <inheritdoc/>
     function Name: string;
@@ -241,8 +233,6 @@ type
       ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
     /// <inheritdoc/>
     function CommentText(const AComment: string; const AFiles: TAtlasAttachFiles): string;
-    /// <summary>IAtlasTrackerRightsReader (#2437).</summary>
-    property Rights: TAtlasYouTrackRightsPart read FRights implements IAtlasTrackerRightsReader;
   end;
 
 implementation
@@ -261,18 +251,6 @@ uses
   Atlas.IDE.Tracker.Issues.YouTrackOpenIssues;
 
 { TAtlasYouTrackTracker }
-
-constructor TAtlasYouTrackTracker.Create;
-begin
-  inherited Create;
-  FRights := TAtlasYouTrackRightsPart.Create(Self);
-end;
-
-destructor TAtlasYouTrackTracker.Destroy;
-begin
-  FRights.Free;
-  inherited Destroy;
-end;
 
 function TAtlasYouTrackTracker.Name: string;
 begin

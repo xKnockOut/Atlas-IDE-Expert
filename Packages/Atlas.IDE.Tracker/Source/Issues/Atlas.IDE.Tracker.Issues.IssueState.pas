@@ -486,15 +486,18 @@ end;
 /// <summary>Klick auf die Menüzeile ARow; nil = grau.</summary>
 function RowClickOf(AOwner: TAtlasIdeIssueState; const ARow: TAtlasIssueStateMenuRow): TProc;
 begin
-  Result := nil;
-  if ARow.Enabled then
+  if not ARow.Enabled then
   begin
-    case ARow.Kind of
-      TAtlasIssueStateMenuKind.Entry:
-        Result := EntryClickOf(AOwner, ARow.Index);
-      TAtlasIssueStateMenuKind.Comment, TAtlasIssueStateMenuKind.Finish:
-        Result := CommandClickOf(AOwner, ARow.Kind = TAtlasIssueStateMenuKind.Finish);
-    end;
+    Exit(nil);
+  end;
+  case ARow.Kind of
+    TAtlasIssueStateMenuKind.Entry:
+      Result := EntryClickOf(AOwner, ARow.Index);
+    TAtlasIssueStateMenuKind.Comment, TAtlasIssueStateMenuKind.Finish:
+      Result := CommandClickOf(AOwner, ARow.Kind = TAtlasIssueStateMenuKind.Finish);
+  else
+    // Hinweis und Trennlinie
+    Result := nil;
   end;
 end;
 

@@ -452,7 +452,7 @@ begin
   FContext.Notice := TAtlasIssuesNotice.Create(mProject,
     TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesStarting, [mIssue.Key]), False);
   FContext.Changed;
-  FServices.Preview.LinkWrites.CheckBlocked(mTarget, mIssue.Key,
+  FServices.Preview.Parts.LinkWrites.CheckBlocked(mTarget, mIssue.Key,
     procedure(AKnown: Boolean; const ADetails: TAtlasTrackerDetails)
     begin
       if (mKeep <> nil) and mOwner.FContext.Started then
