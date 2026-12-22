@@ -7697,6 +7697,14 @@
       "x-page": "Index",
       "x-issue": "#2952"
     },
+    "ServerStatusPort": {
+      "type": "integer",
+      "default": 0,
+      "x-key": "server.statusPort",
+      "x-area": "general",
+      "x-page": "Robustheit",
+      "x-issue": "#1902"
+    },
     "XmlDocExpand": {
       "type": "string",
       "enum": [

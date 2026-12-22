@@ -3279,7 +3279,7 @@
       "x-scope": "global",
       "x-area": "general",
       "x-page": "Robustheit",
-      "x-control": "Kontrollkästchen",
+      "x-control": "Kontrollkästchen, Zahlenfeld",
       "x-issue": "#1355, #1901, #1902"
     },
     "diagnostics": {
