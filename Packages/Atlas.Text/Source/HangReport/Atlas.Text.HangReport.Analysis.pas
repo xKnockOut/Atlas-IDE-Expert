@@ -366,6 +366,7 @@ begin
   if (AHang.DurationMs > AGroup.MaxMs) or (AGroup.Count = 1) then
   begin
     AGroup.MaxMs := AHang.DurationMs;
+    AGroup.Memory := AHang.Memory;
     AGroup.Frames := nil;
     for mIndex := 0 to Length(AFacts.AtlasFrames) - 1 do
     begin

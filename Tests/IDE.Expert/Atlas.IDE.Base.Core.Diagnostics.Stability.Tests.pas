@@ -31,6 +31,9 @@ type
     procedure HangCarriesVersionsFunctionAndThreshold;
     [Test]
     procedure TripCarriesFunctionAndReason;
+    /// <summary>Bremsungen der Hänger-Sicherung (#4009) zählen nicht als Abschaltung.</summary>
+    [Test]
+    procedure BrakeIsNoTrip;
     [Test]
     procedure ServerCrashCountsOnce;
     [Test]
@@ -192,6 +195,21 @@ begin
   Assert.AreEqual('Atlas.IDE.Base.bpl+1A2B', mRead.Events[0].Detail);
   Assert.AreEqual(Int64(2100), mRead.Events[0].DurationMs);
   Assert.AreEqual(500, mRead.Events[0].ThresholdMs);
+end;
+
+procedure TAtlasStabilityRecorderTests.BrakeIsNoTrip;
+var
+  mRecorder: TAtlasStabilityRecorder;
+  mRead: TStabilityRead;
+begin
+  mRecorder := NewRecorder;
+  mRecorder.Brake('Designer-Leiste', 'gebremst');
+  Finish(mRecorder);
+  mRead := TStabilityBook.Load(FileName);
+  Assert.AreEqual(1, Integer(Length(mRead.Events)));
+  Assert.AreEqual<TStabilityKind>(TStabilityKind.Brake, mRead.Events[0].Kind);
+  Assert.AreEqual('Designer-Leiste', mRead.Events[0].Feature);
+  Assert.AreEqual('gebremst', mRead.Events[0].Detail);
 end;
 
 procedure TAtlasStabilityRecorderTests.TripCarriesFunctionAndReason;

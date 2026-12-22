@@ -1861,6 +1861,18 @@ type
     /// </summary>
     property DiagnosticsStabilityDays: Integer read FGeneralServer.DiagnosticsStabilityDays
       write FGeneralServer.DiagnosticsStabilityDays;
+    /// <summary>Hänger-Sicherung je Funktion (#4009, diagnostics.hangGuard): wiederholte Hänger bremsen den Takt
+    /// der Funktion erst und schalten sie danach ab; Vorgabe an.</summary>
+    property DiagnosticsHangGuard: Boolean read FGeneralServer.DiagnosticsHangGuard
+      write FGeneralServer.DiagnosticsHangGuard;
+    /// <summary>Ab so vielen Millisekunden zählt ein Hänger für die Hänger-Sicherung (#4009,
+    /// diagnostics.hangGuardThresholdMs, 100 bis 10000); Vorgabe 1000.</summary>
+    property DiagnosticsHangGuardThresholdMs: Integer read FGeneralServer.DiagnosticsHangGuardThresholdMs
+      write FGeneralServer.DiagnosticsHangGuardThresholdMs;
+    /// <summary>Hinweis ab diesem Anteil der Grenze für GDI- und USER-Handles in Prozent (#4010,
+    /// diagnostics.handleWarnPercent, 0 bis 100, 0 = kein Hinweis); Vorgabe 80.</summary>
+    property DiagnosticsHandleWarnPercent: Integer read FGeneralServer.DiagnosticsHandleWarnPercent
+      write FGeneralServer.DiagnosticsHandleWarnPercent;
     /// <summary>Fenster „Atlas-Server“ (#1356, server.statusWindow): Speicher, langsamste Units, Regeln und
     /// Anfragen, Diagnosepaket; Befehl Atlas.ServerStatus und Klick in Statusfenster und Statusleiste; Vorgabe an.
     /// </summary>
@@ -3459,6 +3471,13 @@ type
     /// <summary>Fenster „Atlas-Commits aufteilen“ (#2589, vcs.commitSplit, experimentell): nicht übertragene
     /// Änderungen auf mehrere Commits bzw. Änderungslisten verteilen. Persönlich (Registry).</summary>
     property VcsCommitSplit: Boolean read FVcs.VcsCommitSplit write FVcs.VcsCommitSplit;
+    /// <summary>Fenster „Atlas-Vergleich“ (#2055, vcs.structuredDiff): zwei Stände einer Unit nach Klassen und Methoden
+    /// vergleichen. Aus = kein Befehl, kein Menüeintrag, kein Fenster. Persönlich (Registry).</summary>
+    property VcsStructuredDiff: Boolean read FVcs.VcsStructuredDiff write FVcs.VcsStructuredDiff;
+    /// <summary>„Verschobene ausblenden“ im Fenster „Atlas-Vergleich“ ab Werk an (#2055,
+    /// vcs.structuredDiff.hideMoved). Persönlich (Registry).</summary>
+    property VcsStructuredDiffHideMoved: Boolean read FVcs.VcsStructuredDiffHideMoved
+      write FVcs.VcsStructuredDiffHideMoved;
     /// <summary>Git: wovon der Branch abzweigt (#1289, vcs.branch.git.base): remote (vorher fetch, dann
     /// &lt;Remote&gt;/&lt;Hauptbranch&gt;), local (lokaler Hauptbranch, sonst origin; Verhalten vor #1289) oder
     /// current (aktueller Branch). Persönlich (Registry).</summary>

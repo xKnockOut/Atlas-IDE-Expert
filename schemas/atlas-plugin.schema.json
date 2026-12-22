@@ -484,6 +484,45 @@
       "x-captionEn": "Keep the stability log (days)",
       "x-issue": "#4016"
     },
+    "DiagnosticsHangGuard": {
+      "type": "boolean",
+      "default": true,
+      "description": "Hänger-Sicherung je Funktion: Hängt die IDE, während eine Atlas-Funktion läuft, halbiert Atlas deren Takt, beim zweiten Hänger innerhalb von 10 Minuten noch einmal; beim dritten schaltet es die Funktion bis zum Neustart ab. Funktionen ohne eigenen Takt zählen nur mit und werden beim dritten Hänger abgeschaltet. Dazu je eine Benachrichtigung mit Knöpfen für Stapel, normalen Takt und Einschalten. Hänger beim Kompilieren, in modalen Dialogen und in Code der IDE zählen nicht. aus = es wird weder gezählt noch gebremst.",
+      "x-key": "diagnostics.hangGuard",
+      "x-area": "general",
+      "x-page": "Robustheit",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#4009"
+    },
+    "DiagnosticsHangGuardThresholdMs": {
+      "type": "integer",
+      "default": 1000,
+      "minimum": 100,
+      "maximum": 10000,
+      "description": "Ab so vielen Millisekunden zählt ein Hänger für die Hänger-Sicherung je Funktion. Kürzere Hänger als robustness.hangThresholdMs meldet der Wächter gar nicht, sie zählen deshalb nie.",
+      "x-key": "diagnostics.hangGuardThresholdMs",
+      "x-area": "general",
+      "x-page": "Robustheit",
+      "x-control": "Zahl",
+      "x-parent": "diagnostics.hangGuard",
+      "x-caption": "Hänger zählen für die Sicherung ab (ms)",
+      "x-captionEn": "Hangs count for the guard from (ms)",
+      "x-issue": "#4009"
+    },
+    "DiagnosticsHandleWarnPercent": {
+      "type": "integer",
+      "default": 80,
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Einmal je Sitzung hinweisen, sobald die IDE diesen Anteil ihrer Grenze für GDI- oder USER-Handles belegt (Windows: je 10 000, änderbar in der Registry). Kurz vor der Grenze zeichnet die IDE falsch und stürzt ab. 0 = kein Hinweis; die Werte stehen trotzdem im Statusfenster, im Hängerbericht und im Diagnosepaket.",
+      "x-key": "diagnostics.handleWarnPercent",
+      "x-area": "general",
+      "x-page": "Robustheit",
+      "x-control": "Zahl",
+      "x-caption": "Warnen, wenn Handles diesen Anteil der Grenze erreichen (%, 0 = nie)",
+      "x-captionEn": "Warn when handles reach this share of the limit (%, 0 = never)",
+      "x-issue": "#4010"
+    },
     "ServerStatusWindow": {
       "type": "boolean",
       "default": true,
@@ -12805,6 +12844,26 @@
       "x-control": "Kontrollkästchen",
       "x-experimental": true,
       "x-issue": "#2589"
+    },
+    "VcsStructuredDiff": {
+      "type": "boolean",
+      "default": true,
+      "description": "Fenster „Atlas-Vergleich“ anbieten: Atlas vergleicht zwei Stände einer Unit nach uses-Klauseln, Klassen und Methoden statt nach Zeilen. Was nur verschoben ist, gilt nicht als Änderung; Umbenanntes steht als „umbenannt?“ da. Gegen den letzten Commit, den Abzweigpunkt des Branchs oder zwischen zwei Ständen des Verlaufs, für Git und SVN. Aus = kein Befehl, kein Menüeintrag, kein Fenster.",
+      "x-key": "vcs.structuredDiff",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2055"
+    },
+    "VcsStructuredDiffHideMoved": {
+      "type": "boolean",
+      "default": true,
+      "description": "Im Fenster „Atlas-Vergleich“ Methoden und Klassen weglassen, die nur an einer anderen Stelle stehen. Gilt, wenn das Fenster aufgeht; dort schaltet „Verschobene ausblenden“ um.",
+      "x-key": "vcs.structuredDiff.hideMoved",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2055"
     },
     "VcsBranchSvnLocation": {
       "type": "string",

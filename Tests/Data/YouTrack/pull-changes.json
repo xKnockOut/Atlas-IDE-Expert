@@ -1,0 +1,36 @@
+[
+  {
+    "id": "0-0.92-18.0-0.92-18",
+    "timestamp": 1761690000000,
+    "pullRequest": {
+      "id": "127-28",
+      "idReadable": "PR-12",
+      "title": "ATL-123: Belege erneut drucken",
+      "text": "Druckt Belege erneut.",
+      "url": "https://github.com/beispiel/atlas/pull/12",
+      "branch": "feature/ATL-123-belege",
+      "date": 1761680000000,
+      "author": {"login": "anna", "fullName": "Anna K.", "$type": "User"},
+      "$type": "PullRequest"
+    },
+    "added": [{"state": {"id": "MERGED", "$type": "PullRequestState"}, "$type": "PullRequestChange"}],
+    "$type": "PullRequestChangeActivityItem"
+  },
+  {
+    "id": "0-0.92-17.0-0.92-17",
+    "timestamp": 1761680000000,
+    "pullRequest": {
+      "id": "127-28",
+      "idReadable": "PR-12",
+      "title": "ATL-123: Belege erneut drucken",
+      "text": "Druckt Belege erneut.",
+      "url": "https://github.com/beispiel/atlas/pull/12",
+      "branch": "feature/ATL-123-belege",
+      "date": 1761680000000,
+      "author": {"login": "anna", "fullName": "Anna K.", "$type": "User"},
+      "$type": "PullRequest"
+    },
+    "added": [{"state": {"id": "OPEN", "$type": "PullRequestState"}, "$type": "PullRequestChange"}],
+    "$type": "PullRequestChangeActivityItem"
+  }
+]

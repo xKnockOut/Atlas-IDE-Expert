@@ -4,6 +4,8 @@
 /// (Atlas.IDE.Tracker.Issues.IssueDevelopment) ruft nur noch Ansicht, Versionsverwaltung, Tracker und Navigation:
 /// - Ob ein anderes Issue gewählt ist, welche Basis-Branches verglichen werden und was der Tracker meldet, wenn er
 ///   nicht abgefragt werden kann oder nicht geantwortet hat.
+/// - Antwort des Trackers: Adressen von Pull Requests daraus bleiben nur auf bekannte Server ein Link
+///   (TAtlasTrackerPullLinks).
 /// - Diff eines Commits: höchstens cMaxDiffFiles Dateien, Anzeigename relativ, beim ersten Lesefehler Schluss.
 /// - Kurze Revision im Titel und Rückfrage vor dem Wechseln nur mit lokalen Änderungen.</remarks>
 unit Atlas.IDE.Tracker.Issues.DevelopmentPlan;
@@ -46,6 +48,10 @@ type
     /// <summary>Fehler, wenn der Tracker gar nicht abgefragt werden kann (ohne Anbieter bzw. Token); None sonst.
     /// </summary>
     class function Unreachable(AHasProvider, AHasTransport: Boolean): TAtlasCiFetchError; static;
+    /// <summary>Antwort des Trackers in AResult übernehmen: ALoaded mit ATracker, dessen Adressen nur auf AServers
+    /// führen dürfen, sonst nur AError.</summary>
+    class procedure TakeTracker(ALoaded: Boolean; AError: TAtlasCiFetchError; const ATracker: TAtlasTrackerDevelopment;
+      const AServers: TArray<string>; var AResult: TAtlasIssueDevelopment); static;
     /// <summary>Zeile zum Tracker; None, wenn er geantwortet hat bzw. nicht gefragt oder abgebrochen wurde.</summary>
     class function NoteOf(const ADevelopment: TAtlasIssueDevelopment): TAtlasIssueDevNote; static;
     /// <summary>Kurze Revision für den Titel: lange Hashes auf 7 Zeichen, sonst unverändert.</summary>
@@ -63,7 +69,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Tracker.Issues.PullLinks;
 
 class function TAtlasIssueDevelopmentPlan.SameIssue(AHasCurrent: Boolean; const AOld: TAtlasTrackerTarget;
   const AOldKey: string; const ATarget: TAtlasTrackerTarget; const AKey: string): Boolean;
@@ -104,6 +111,20 @@ begin
   else if not AHasTransport then
   begin
     Result := TAtlasCiFetchError.Unauthorized;
+  end;
+end;
+
+class procedure TAtlasIssueDevelopmentPlan.TakeTracker(ALoaded: Boolean; AError: TAtlasCiFetchError;
+  const ATracker: TAtlasTrackerDevelopment; const AServers: TArray<string>; var AResult: TAtlasIssueDevelopment);
+begin
+  AResult.TrackerLoaded := ALoaded;
+  if ALoaded then
+  begin
+    AResult.Tracker := TAtlasTrackerPullLinks.Checked(ATracker, AServers);
+  end
+  else
+  begin
+    AResult.TrackerError := AError;
   end;
 end;
 

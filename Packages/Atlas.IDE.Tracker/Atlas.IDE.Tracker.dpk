@@ -114,6 +114,8 @@ contains
   Atlas.IDE.Tracker.Issues.Internals.IssuePages in 'Source\Issues\Atlas.IDE.Tracker.Issues.Internals.IssuePages.pas',
   Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues in 'Source\Issues\Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues.pas',
   Atlas.IDE.Tracker.Issues.YouTrackOpenIssues in 'Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackOpenIssues.pas',
+  Atlas.IDE.Tracker.Issues.YouTrackDevelopment in 'Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackDevelopment.pas',
+  Atlas.IDE.Tracker.Issues.PullLinks in 'Source\Issues\Atlas.IDE.Tracker.Issues.PullLinks.pas',
   Atlas.IDE.Tracker.Issues.EndPull in 'Source\Issues\Atlas.IDE.Tracker.Issues.EndPull.pas',
   Atlas.IDE.Tracker.Issues.Providers.YouTrack in 'Source\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.YouTrack.pas',
   Atlas.IDE.Tracker.Issues.YouTrackWorkflow in 'Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackWorkflow.pas',

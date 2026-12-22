@@ -14,6 +14,7 @@ uses
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs,
+  Atlas.IDE.Base.Core.Diagnostics.HangVerdict,
   Atlas.IDE.Base.Core.Diagnostics.StabilityTab,
   Atlas.IDE.Base.Core.SafeMode;
 
@@ -33,6 +34,9 @@ procedure RecordHang(const AHang: TAtlasHang; AThresholdMs: Integer);
 /// <summary>Die Sicherung hat AFeature abgeschaltet (#493); AClassName = Klasse der Ausnahme. Aus jedem Thread.
 /// </summary>
 procedure RecordTrip(AFeature: TAtlasFeature; const AClassName: string);
+/// <summary>Folge eines Hängers in der Hänger-Sicherung (#4009): eine Bremsung oder eine Abschaltung; nur gezählte
+/// Hänger stehen schon über RecordHang im Buch. Hauptthread.</summary>
+procedure RecordHangStage(const AVerdict: TAtlasHangVerdict);
 /// <summary>Der Server endete von selbst mit der Ursache ACause. Aus jedem Thread; ohne const, damit sie zu
 /// TProc&lt;string&gt; passt.</summary>
 procedure RecordServerCrash(ACause: string);
@@ -51,6 +55,7 @@ uses
   Atlas.Plugin.Updates.Check,
   Atlas.Text.Stability.Book,
   Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Core.Diagnostics.HangGuardTexts,
   Atlas.IDE.Base.Core.Diagnostics.Stability,
   Atlas.IDE.Base.Platform.Diagnostics.AddressSpace;
 
@@ -85,7 +90,7 @@ end;
 /// <summary>Belegter Adressraum der IDE in MB; 0, wenn die Abfrage scheitert.</summary>
 function UsedAddressSpaceMb: Integer;
 begin
-  Result := Integer(TAtlasAddressSpace.Measure.UsedMb);
+  Result := Integer(TAtlasAddressSpace.Usage.UsedMb);
 end;
 
 procedure StartStability;
@@ -165,6 +170,25 @@ begin
   if RecorderInstance <> nil then
   begin
     RecorderInstance.Trip(TAtlasGuard.FeatureName(AFeature), AClassName);
+  end;
+end;
+
+procedure RecordHangStage(const AVerdict: TAtlasHangVerdict);
+var
+  mFeature: string;
+begin
+  if RecorderInstance = nil then
+  begin
+    Exit;
+  end;
+  mFeature := TAtlasGuard.FeatureName(AVerdict.Feature);
+  case AVerdict.Stage of
+    // Nur gezählt: Das Buch hat den Hänger selbst schon.
+    TAtlasHangStage.Counted: ;
+    TAtlasHangStage.Braked:
+      RecorderInstance.Brake(mFeature, TAtlasHangGuardTexts.Reason(AVerdict));
+    TAtlasHangStage.SwitchedOff:
+      RecorderInstance.Trip(mFeature, TAtlasHangGuardTexts.Reason(AVerdict));
   end;
 end;
 

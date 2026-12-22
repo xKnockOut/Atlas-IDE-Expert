@@ -63,7 +63,7 @@ Zurück zum [README](../../../README_DE.md)
 - Reiter *Entwicklung* (`issues.preview.development`):
   - die Branches des Issues (Vorsprung/Rückstand, Wechseln)
   - Commits (Diff, Sprung zur Änderung)
-  - Pull Requests mit CI-Ampel (GitHub) bzw. VCS-Änderungen aus YouTrack
+  - Pull Requests mit CI-Ampel (GitHub) bzw. mit Autor und Zustand aus der VCS-Anbindung von YouTrack, dort auch die verknüpften Änderungen
   - die geänderten Units nach Projekt
 
 ### Issues im Code
@@ -337,7 +337,7 @@ Womit die Änderungsmarken vergleichen, unter Git und SVN gleich:
 Zeigt einen geänderten Block an seiner Stelle im Editor statt in einem Fenster daneben, unter Git und SVN gleich.
 
 - Ein Klick auf die Änderungsmarke klappt den Block auf: Der alte Stand steht direkt am Block, die neuen Zeilen sind hinterlegt, geänderte Wörter auf beiden Seiten kräftiger (bei sehr großen Blöcken nur die Zeilen).
-- Die Kopfzeile nennt Block und Vergleichsbasis und bietet *Zurücksetzen*, *Block stagen*, *Beiseitelegen*, *Vorige ↑*, *Nächste ↓* und *Schließen*. Ein Klick auf die Basis fragt nach einer anderen.
+- Die Kopfzeile nennt Block und Vergleichsbasis und bietet *Zurücksetzen*, *Block stagen*, *Beiseitelegen*, *Nach Methoden vergleichen*, *Vorige ↑*, *Nächste ↓* und *Schließen*. Ein Klick auf die Basis fragt nach einer anderen.
 - Es ist immer nur ein Block offen. Er folgt dem Bildlauf und schließt mit Esc, mit einem Klick auf dieselbe Marke oder sobald sich der Text ändert.
 - *Block auf- oder zuklappen*, *Block zurücksetzen* und *Block stagen* gelten für den Block am Cursor und stehen in der Befehlspalette; Auf- und Zuklappen auch unter *Atlas › Versionsverwaltung* und im Kontextmenü des Editors. Eigene Tasten legt das Fenster *Atlas – Tastenkürzel* fest (`keys.commands`).
 - Aus (`editor.gitInlineDiff`): Der Klick öffnet wie bisher das kleine Fenster zum alten Stand.
@@ -446,6 +446,22 @@ Kasse: Belege lassen sich erneut drucken (#412)
 - Eigene Zeilen für neue Einstellungen (neue `x-key` in `*.schema.json`), neue DUnitX-Tests je Testunit und Changelog-Fragmente (`changelog.d/*.md`).
 - Die Wörter folgen der Sprache von Atlas (Deutsch oder Englisch).
 
+<a id="window-atlasunitcompare"></a>
+### Nach Klassen und Methoden vergleichen (#2055, `vcs.structuredDiff`)
+
+„Mit HEAD vergleichen (nach Methoden)“ im Atlas-Menü (Abschnitt *Versionsverwaltung*), in der Befehlspalette oder *Ansicht › Atlas › Vergleich* öffnet das andockbare Fenster „Atlas-Vergleich“. Es vergleicht zwei Stände einer Unit nach uses, Typen, Klassen mit ihren Membern, Routinen, Initialisierung und Finalisierung statt nach Zeilen. Wer Methoden umsortiert, sieht dort keine Änderung.
+
+- Stand: der letzte Commit (Git HEAD, SVN BASE) gegen die Arbeitskopie, oder der Abzweigpunkt des Branchs. Beim Abzweigpunkt stehen alle geänderten Units des Branchs im Baum; ihre Texte vergleicht Atlas nacheinander.
+- Links der Baum: Unit, Klasse, Eintrag mit seinem Zustand (geändert, neu, entfernt, verschoben mit Richtung, umbenannt?; nach einem Wechsel des Abschnitts mit altem und neuem, etwa private → public). „umbenannt?“ heißt: anderer Name, fast gleicher Rumpf. Die Überschrift zählt zusammen, etwa „1 geändert · 3 verschoben · 1 neu · 0 entfernt“.
+- „Nur Änderungen“ blendet gleiche Einträge aus, „Verschobene ausblenden“ die nur verschobenen (Vorgabe aus `vcs.structuredDiff.hideMoved`).
+- Rechts stehen nur die Zeilen des gewählten Eintrags, entfernte und neue farbig, darüber seine Lage vorher und nachher. Der Vergleich der ganzen Unit lässt lange gleiche Strecken weg. Strg+C kopiert die markierten Zeilen, F7 und F8 springen zur vorigen und nächsten Änderung, F5 liest neu. Enter, Doppelklick oder „Zur Stelle“ öffnet den Eintrag im Editor.
+- Lässt sich ein Stand nicht zerlegen oder läuft der Atlas-Server nicht, zeigt Atlas den Vergleich der ganzen Unit nach Zeilen und nennt den Grund.
+- Ungespeicherte Änderungen im Editor zählen mit.
+- *Nach Methoden vergleichen* steht auch am Block der Änderungsmarken, solange sie gegen den letzten Commit vergleichen, und unter dem Commit der Zeilenhistorie; dort zeigt es die Unit vor und nach diesem Commit.
+- Wo die IDE Unterschiede zeigt (Reiter *Verlauf*, *Unterschiede*), steht „Atlas-Vergleich“ als Betrachter zur Auswahl und vergleicht die beiden gewählten Fassungen.
+
+Einstellungen: `vcs.structuredDiff` (Vorgabe an) blendet Befehl, Fenster, *Nach Methoden vergleichen* und den Betrachter ein, `vcs.structuredDiff.hideMoved` (Vorgabe an) lässt nur Verschobenes beim Öffnen weg.
+
 <a id="window-atlascommitsplit"></a>
 ### Änderungen in Commits aufteilen (#2589, `vcs.commitSplit`) *(experimentell)*
 
@@ -547,7 +563,7 @@ Der Reiter *Stabilität* zeigt Wochen statt der laufenden Sitzung und braucht `d
 
 - Filter nach Zeitraum (7, 30 oder 90 Tage), Version und Ereignisart; sie wirken sofort
 - je Tag ein gestapelter Balken der Ereignisarten, senkrechte Linien an den Versionsgrenzen; ein Klick wählt den Tag
-- *Je Version*: Tage, Abstürze, Hänger über 1 s, Abschaltungen, Neustarts des Servers und interne Compilerfehler je Atlas- und Delphi-Version
+- *Je Version*: Tage, Abstürze, Hänger über 1 s, Abschaltungen, Neustarts des Servers und interne Compilerfehler je Atlas- und Delphi-Version; Bremsungen zählen nicht als Abschaltung
 - *Ereignisse am …*: Enter kopiert die Einzelheiten, Strg+C die Zeile, ein Doppelklick auf einen Hänger zeigt ihn im Reiter *Hänger*, solange er dort noch steht
 - *Bericht kopieren* kopiert die Auswertung samt den gewählten Filtern, *Verlauf leeren …* löscht alle Ereignisse nach einer Rückfrage
 - Im schmalen Fenster stehen die Reiter in mehreren Zeilen; die Tabelle *Je Version* behält die Breite ihrer Zahlen und rollt waagerecht (auch mit ← und →)
@@ -557,7 +573,7 @@ Der Reiter *Stabilität* zeigt Wochen statt der laufenden Sitzung und braucht `d
 
 Die Hänger im Diagnosepaket von „Problem melden“ (ZIP) oder in `atlas.log` wertet das MCP-Werkzeug `analyze_report` aus (Beispiel: „Werte das Diagnosepaket `atlas-diagnose.zip` aus“):
 
-- Die Hänger stehen nach Ursache gruppiert, die längste Gesamtzeit zuerst: je Gruppe Anzahl, Gesamt- und Höchstzeit, die Aktion von Atlas und die Atlas-Rahmen bzw. das Modul der IDE, in dem der Hänger stand.
+- Die Hänger stehen nach Ursache gruppiert, die längste Gesamtzeit zuerst: je Gruppe Anzahl, Gesamt- und Höchstzeit, die Aktion von Atlas und die Atlas-Rahmen bzw. das Modul der IDE, in dem der Hänger stand, dazu GDI- und USER-Objekte und Adressraum während des längsten Hängers (#4010), wenn das Protokoll sie nennt.
 - Je Gruppe ein Urteil: *neu*, *bekannt (#Issue)*, *behoben in Version x* (ist das Paket älter: „nach dem Update weg“; steht die Ursache in einem Paket ab dieser Version noch, sagt die Auswertung es) oder *nicht Atlas* (offenes Menü der IDE, Haken der Nachrichtenschleife, Wartezeit in IDE-Teilen).
 - Der Abschnitt „Nicht in Atlas lösbar“ sammelt die Ursachen in IDE und Umgebung; Einträge ohne Atlas-Aufrufer bekommen einen Hinweis, wie man sie eingrenzt.
 - Die Urteile stammen aus `known-hangs.json`, die jeder Release neben `AtlasServer` mitbringt (Quelle `Setup/known-hangs.json`, Schema `schemas/known-hangs.schema.json`, geprüft von `Tools/Check-KnownHangs.ps1`). Ist die Datei kaputt oder fehlt, läuft die Auswertung ohne Urteile und nennt den Grund.
@@ -573,9 +589,20 @@ Die Hänger im Diagnosepaket von „Problem melden“ (ZIP) oder in `atlas.log` 
 - Stacktraces mit Unit und Zeile für jeden abgefangenen Fehler
 - Prüfregeln und Editorfunktionen vertragen beliebig tief verschachtelte Ausdrücke ohne Rekursion (eine Unit jenseits des Netzes von 100000 Ebenen bekommt den Hinweis `unit-too-deep`, statt still ihre Befunde zu verlieren)
 - eine wiederholt fehlerhafte Funktion wird einzeln abgeschaltet (mit Benachrichtigung zum Wiedereinschalten), die übrigen laufen weiter
+- Hänger-Sicherung je Funktion (#4009, `diagnostics.hangGuard`, Vorgabe an): Steht die IDE wiederholt in derselben Atlas-Funktion, bremst Atlas sie erst und schaltet sie dann ab
+  - gezählt werden Hänger ab `diagnostics.hangGuardThresholdMs` (Vorgabe 1000 ms) innerhalb von zehn Minuten; kürzere als `robustness.hangThresholdMs` sieht der Wächter gar nicht, es gilt also der größere der beiden Werte
+  - erster und zweiter Hänger: Die Funktion arbeitet im doppelten, danach im vierfachen Takt und zeigt Änderungen entsprechend später. Das können Designer-Leiste, Atlas-Struktur, Ereignis-Karte, Unit-Beziehungen und die Problemliste; bei allen anderen wird nur gezählt
+  - dritter Hänger: Die Funktion ist bis zum Neustart der IDE abgeschaltet, die übrigen laufen weiter
+  - jede Stufe steht in der Benachrichtigungszentrale mit Funktion, Dauer und Schwelle, dazu „Stapel kopieren“, „Normaler Takt“ bzw. „Wieder einschalten“ (beides beginnt die Zählung neu) und „Schwelle …“; Protokoll und Stabilitätsbuch halten sie fest (Bremsung und Abschaltung als eigene Ereignisarten)
+  - nicht gezählt werden Zeit der IDE selbst, Übersetzen, modale Dialoge und Hänger ohne laufende Atlas-Funktion
+- Speicher der IDE (#4010): Zeile „Speicher“ im Atlas-Statusfeld (Kennung `atlas.memory`, ausblendbar über `statusField.hidden`), alle 5 s neu gemessen
+  - Tooltip: Adressraum (in der 32-Bit-IDE mit dem größten freien Block), GDI- und USER-Objekte mit Grenze, Anteil und Zuwachs seit Beginn der Sitzung. Die Grenze kommt aus der Registry von Windows (`GDIProcessHandleQuota`, `USERProcessHandleQuota`), ohne Eintrag gilt 10 000
+  - ab `diagnostics.handleWarnPercent` (Vorgabe 80 %, 0 = nie) rät Atlas einmal je Sitzung, zu speichern und die IDE neu zu starten: An der Grenze zeichnet sie schwarze Flächen und kann keine Fenster mehr anlegen
+  - Hängerbericht und Diagnosepaket enthalten den Stand
+  - im Diagnosemodus schreibt Atlas nach dem Schließen eines Atlas-Fensters und nach dem Entladen eines Moduls den Unterschied zum Stand beim Öffnen ins Protokoll; wächst er bei jedem Durchgang desselben Fensters, nennt es der Tooltip. Die Werte sind geschätzt, weil auch die IDE nebenbei Handles anlegt
 - Serverabstürze stehen mit Ursache (Exit-Code, stderr) im Protokoll, und ein Server, der zweimal gleich abstürzt, wird nicht in einer Schleife neu gestartet
 - abgesicherter Start nach einem Absturz (ein langsamer Start ist keiner: Statt beim nächsten Start Funktionen abzuschalten, nennt Atlas, wie lange es den Start aufgehalten hat und welche seiner Teile am längsten brauchten; eine IDE mit `ATLAS_NO_SESSION_MARKER=1`, etwa eine per Skript gestartete Bau-IDE, zählt weder selbst als Absturz noch wertet sie Abstürze anderer aus)
-- Stabilitätsbuch (#4016): Abstürze der IDE (mit der zuletzt fehlerhaften Funktion), Hänger über der Schwelle, Abschaltungen durch die Sicherung, Abstürze des Servers und interne Compilerfehler (nur die Codes, mit dem belegten Adressraum) stehen mit Zeit, Atlas- und Delphi-Version als je eine Zeile in `%LOCALAPPDATA%\Atlas\stability.jsonl`, gemeinsam für alle Delphi-Versionen; Projekt-, Unit- und Dateinamen kommen nicht hinein, gesendet wird nichts. Abschaltbar mit `diagnostics.stabilityLog`, Aufbewahrung `diagnostics.stabilityDays` (Vorgabe 90 Tage); das Diagnosepaket nimmt die letzten 30 Tage mit. Sitzungen mit `ATLAS_NO_SESSION_MARKER=1` fehlen als Absturz
+- Stabilitätsbuch (#4016): Abstürze der IDE (mit der zuletzt fehlerhaften Funktion), Hänger über der Schwelle, Abschaltungen durch die Sicherung, Bremsungen durch die Hänger-Sicherung (#4009), Abstürze des Servers und interne Compilerfehler (nur die Codes, mit dem belegten Adressraum) stehen mit Zeit, Atlas- und Delphi-Version als je eine Zeile in `%LOCALAPPDATA%\Atlas\stability.jsonl`, gemeinsam für alle Delphi-Versionen; Projekt-, Unit- und Dateinamen kommen nicht hinein, gesendet wird nichts. Abschaltbar mit `diagnostics.stabilityLog`, Aufbewahrung `diagnostics.stabilityDays` (Vorgabe 90 Tage); das Diagnosepaket nimmt die letzten 30 Tage mit. Sitzungen mit `ATLAS_NO_SESSION_MARKER=1` fehlen als Absturz
 - eigene Datendateien (Favoriten, Verläufe, Lesezeichen, Notizen …) werden in einem Schritt ersetzt, eine beschädigte liegt danach als `.defekt` daneben statt still überschrieben zu werden
 - Fehlerbericht zum Anhängen
 - Anonyme Diagnose (#1478): Protokolle von Plugin und Server, Fehlerbericht, Status, Diagnosepaket und `--timings` nennen Projekte, Units, Pfade, Benutzer und Meldungen nur als `name#N`, `datei#N`, `text#N`; Klarnamen nur nach ausdrücklicher Wahl (`diagnostics.log.names`, „Fehlerbericht anonymisieren“ aus, `--log-names`), im Paket vermerkt. Vor dem Speichern zeigt Atlas jede Datei des Pakets.

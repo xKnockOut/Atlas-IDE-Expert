@@ -29,6 +29,8 @@
 /// Fenster mit dem neuen Stil neu an. Liefert die Wurzel danach trotzdem einen
 /// anderen Stil, steht die Kette im Protokoll.
 /// DockToSide legt das Fenster auf die Seite einer Aktivitätsleiste (#3055, TAtlasIdeSideDock).
+/// Öffnen und Schließen (Visible der Form, auch über das X) gehen an TAtlasHandleEvents (#4010): Im Diagnosemodus
+/// misst Base, wie viele GDI- und USER-Objekte das Fenster zurücklässt.
 /// OnFrameCreated meldet jeden neu angelegten Frame mit der Kennung des Fensters; so hängen andere Teile von
 /// Base (F1-Hilfe, #1886) etwas an, ohne dass die Grundlage sie kennt.</remarks>
 unit Atlas.ToolsApi.Windows.DockWindow;
@@ -54,6 +56,8 @@ type
     FFrame: TCustomFrame;
     /// <summary>Eingehängte Fensterprozedur der Form (WM_CREATE beim Ab- und Andocken); nil ohne Form.</summary>
     FWndHook: TAtlasWndProcHook;
+    /// <summary>Titel, unter dem das Öffnen gemeldet ist (NoteOpening); '', solange das Fenster zu ist.</summary>
+    FOpenName: string;
     /// <summary>Formen aller Atlas-Dockfenster: Nur sie bekommen das Thema auch an der Form (schwebend).
     /// </summary>
     class var FDockForms: TArray<TCustomForm>;
@@ -68,6 +72,11 @@ type
     /// nach WM_CREATE (Ab- oder Andocken legt das Fenster neu an) die Titelleiste wieder dunkel; Fehler dabei nur ins
     /// Protokoll.</summary>
     procedure FormWndProc(var AMessage: TMessage);
+    /// <summary>Meldet das Öffnen an TAtlasHandleEvents (#4010), bevor Form und Fenster entstehen; einmal bis
+    /// NoteClosed.</summary>
+    procedure NoteOpening;
+    /// <summary>Meldet, dass die Form versteckt oder freigegeben ist; nichts ohne NoteOpening.</summary>
+    procedure NoteClosed;
     /// <summary>Wechselt die beobachtete Form: alte abmelden (FreeNotification, Fensterprozedur, Liste der Dockformen),
     /// neue anmelden und einhaken. nil meldet nur ab.</summary>
     procedure SetForm(AForm: TCustomForm);
@@ -141,6 +150,7 @@ uses
   Vcl.Themes,
   Vcl.ComCtrls,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.GuiHandles,
   Atlas.ToolsApi.Windows.DockPlan,
   Atlas.ToolsApi.Windows.SideDock,
   Atlas.Vcl.Images.Symbol,
@@ -195,6 +205,28 @@ begin
     // Die IDE hat die Form freigegeben; ihr Frame ist mit ihr gegangen.
     SetForm(nil);
     FFrame := nil;
+    NoteClosed;
+  end;
+end;
+
+procedure TAtlasIdeDockWindow.NoteOpening;
+begin
+  if (FOpenName = '') and (FDock <> nil) then
+  begin
+    FOpenName := FDock.GetCaption;
+    TAtlasHandleEvents.Opening(TAtlasHandleOwner.Window, FOpenName);
+  end;
+end;
+
+procedure TAtlasIdeDockWindow.NoteClosed;
+var
+  mName: string;
+begin
+  mName := FOpenName;
+  FOpenName := '';
+  if mName <> '' then
+  begin
+    TAtlasHandleEvents.Closed(TAtlasHandleOwner.Window, mName);
   end;
 end;
 
@@ -271,10 +303,23 @@ begin
 end;
 
 procedure TAtlasIdeDockWindow.FormWndProc(var AMessage: TMessage);
+var
+  mShows, mHides: Boolean;
 begin
+  mShows := (AMessage.Msg = CM_VISIBLECHANGED) and (AMessage.WParam <> 0);
+  mHides := (AMessage.Msg = CM_VISIBLECHANGED) and (AMessage.WParam = 0);
+  // Vor der bisherigen Prozedur: Erst sie legt die Fenster an.
+  if mShows then
+  begin
+    NoteOpening;
+  end;
   if FWndHook <> nil then
   begin
     FWndHook.CallOld(AMessage);
+  end;
+  if mHides then
+  begin
+    NoteClosed;
   end;
   // Neu angelegtes Fenster (Ab- oder Andocken): Titelleiste wieder dunkel.
   if (AMessage.Msg = WM_CREATE) and (FForm <> nil) then
@@ -363,6 +408,7 @@ begin
   SetForm(nil);
   // Nur freigeben, was noch lebt: Hat die IDE die Form schon zerstört, ist Old hier nil.
   mOld.Free;
+  NoteClosed;
 end;
 
 procedure TAtlasIdeDockWindow.Reveal;
@@ -464,12 +510,14 @@ begin
   begin
     FreeForm;
   end;
+  NoteOpening;
   if mStep <> TAtlasDockStep.RevealForm then
   begin
     // FrameCreated läuft schon während CreateDockableForm und setzt Frame und Form.
     mCreated := mServices.CreateDockableForm(FDock);
     if mCreated = nil then
     begin
+      NoteClosed;
       Exit(False);
     end;
     SetForm(mCreated);
