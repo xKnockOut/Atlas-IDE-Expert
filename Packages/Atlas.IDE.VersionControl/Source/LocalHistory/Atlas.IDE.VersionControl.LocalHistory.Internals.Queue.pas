@@ -150,18 +150,24 @@ var
   mStep: TStep;
   mWaitMs: Cardinal;
 begin
-  NameThreadForDebugging('Atlas.LocalHistory');
-  repeat
-    mStep := Take(mItem, mWaitMs);
-    if mStep = TStep.Run then
-    begin
-      Perform(mItem);
-    end
-    else if mStep = TStep.Wait then
-    begin
-      FWake.WaitFor(mWaitMs);
-    end;
-  until mStep = TStep.Done;
+  try
+    NameThreadForDebugging('Atlas.LocalHistory');
+    repeat
+      mStep := Take(mItem, mWaitMs);
+      if mStep = TStep.Run then
+      begin
+        Perform(mItem);
+      end
+      else if mStep = TStep.Wait then
+      begin
+        FWake.WaitFor(mWaitMs);
+      end;
+    until mStep = TStep.Done;
+  except
+    // Fehler einer Arbeit meldet schon Perform.
+    on E: Exception do
+      TAtlasGuard.Report(TAtlasFeature.LocalHistory, E);
+  end;
 end;
 
 function TAtlasLocalHistoryQueue.TWorker.Take(out AItem: TItem; out AWaitMs: Cardinal): TStep;

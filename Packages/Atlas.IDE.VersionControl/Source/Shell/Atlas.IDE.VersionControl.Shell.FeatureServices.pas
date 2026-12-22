@@ -2,11 +2,11 @@
 /// <remarks>
 /// Modul Versionsverwaltung (#3093): setzt zusammen, was die Features von außen bekommen. Für den Dienst der IDE
 /// (TAtlasIdeVcsCore) den Prozessläufer (vor ändernden Befehlen mit Marke im lokalen Verlauf, #4005), die Auswahl der
-/// Umsetzung für Git und SVN, den Schalter der Teamdatei und das Beobachten der Anmeldekonsole; für Branch anlegen, Branch-Übersicht, Arbeitskopien, Änderungsmarken und die Leiste
-/// über erzeugten Dateien die Entscheidungen (Providers) und die Dienste von Base (Versionsverwaltung, Editor-Elemente,
-/// Code-Änderungen aus der Registry, Zusammenfassung der Projekte) sowie den Tracker, solange er angemeldet ist. Die
-/// Commit-Nachricht und „Commits aufteilen“ haben eigene Units (Shell.CommitMessageServices, Shell.Commits). Nur
-/// die Shell ruft sie. Nur im Hauptthread.</remarks>
+/// Umsetzung für Git und SVN, den Schalter der Teamdatei und das Beobachten der Anmeldekonsole; für Branch anlegen,
+/// Branch-Übersicht, Arbeitskopien, Änderungsmarken und die Leiste über erzeugten Dateien die Entscheidungen (Providers)
+/// und die Dienste von Base (Versionsverwaltung, Editor-Elemente, Code-Änderungen aus der Registry, Zusammenfassung der
+/// Projekte) sowie den Tracker, solange er angemeldet ist. Die Commit-Nachricht und „Commits aufteilen“ haben eigene
+/// Units (Shell.CommitMessageServices, Shell.Commits). Nur die Shell ruft sie. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Shell.FeatureServices;
 
 interface

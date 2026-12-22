@@ -24,7 +24,7 @@ type
     /// </summary>
     class function Current(const AVcs: IAtlasVcsService): TAtlasLocalHistoryPlace; static;
     /// <summary>Texte der ungespeicherten Dateien im Ordner ARoot.</summary>
-    class function Buffers(ARoot: string): TArray<TAtlasLocalHistoryBuffer>; static;
+    class function Buffers(const ARoot: string): TArray<TAtlasLocalHistoryBuffer>; static;
     /// <summary>Projektdateien der geöffneten Projekte.</summary>
     class function ProjectFiles: TArray<string>; static;
   end;
@@ -48,12 +48,25 @@ const
   /// <summary>Byte je Megabyte (vcs.localHistory.maxMB).</summary>
   cBytesPerMB: Int64 = 1024 * 1024;
 
+var
+  /// <summary>Projektdatei, die es beim letzten Blick gab; so fragt der Takt den Datenträger nur einmal je Projekt.
+  /// </summary>
+  GSavedProject: string;
+
 /// <summary>Gespeicherte Projektdatei des aktiven Projekts; '' ohne: Ein neues Projekt hat schon einen Namen, aber
 /// noch keine Datei.</summary>
 function SavedProject: string;
 begin
   Result := TAtlasIdeFiles.ActiveProjectFile;
-  if not FileExists(Result) then
+  if Result = GSavedProject then
+  begin
+    Exit;
+  end;
+  if FileExists(Result) then
+  begin
+    GSavedProject := Result;
+  end
+  else
   begin
     Result := '';
   end;
@@ -154,7 +167,7 @@ begin
   Result.Rules.MaxBytes := mSettings.VcsLocalHistoryMaxMB * cBytesPerMB;
 end;
 
-class function TAtlasVcsShellLocalHistoryPlace.Buffers(ARoot: string): TArray<TAtlasLocalHistoryBuffer>;
+class function TAtlasVcsShellLocalHistoryPlace.Buffers(const ARoot: string): TArray<TAtlasLocalHistoryBuffer>;
 var
   mBuffer: IOTAEditBuffer;
   mText: TAtlasLocalHistoryBuffer;

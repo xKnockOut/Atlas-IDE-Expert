@@ -291,7 +291,7 @@ class procedure TAtlasVcsShellLocalHistory.AskForMark;
 var
   mText: string;
 begin
-  if not Enabled then
+  if (GRunning = nil) or (GRunning.Recorder.Availability = TAtlasLocalHistoryAvailability.Off) then
   begin
     Exit;
   end;
@@ -301,6 +301,7 @@ begin
     Exit;
   end;
   mText := '';
+  // Während der Abfrage kann das Modul anhalten.
   if InputQuery(TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.VcsLocalHistoryMarkTitle),
     TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.VcsLocalHistoryMarkName), mText) and (Trim(mText) <> '') and
     (GRunning <> nil) then

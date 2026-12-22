@@ -77,7 +77,8 @@ type
     /// <summary>Setzt ein Umbau gerade eine Marke? Nicht innerhalb von WithoutEditMark.</summary>
     function EditsAreMarked: Boolean;
     /// <summary>Gleich läuft der Befehl ACommand („git pull“) im Ordner AFolder: setzt die Marke und wartet kurz auf
-    /// sie. Aus dem Thread des Befehls; im Hauptthread und in einem Ordner ohne Bezug zum Verlauf passiert nichts.</summary>
+    /// sie. Aus dem Thread des Befehls; im Hauptthread und in einem Ordner ohne Bezug zum Verlauf passiert nichts.
+    /// </summary>
     procedure BeforeVcs(const ACommand, AFolder: string);
     /// <summary>Beendet das Aufzeichnen: Gemeldetes kommt noch hinein, solange die Zeit reicht.</summary>
     procedure Stop;
