@@ -1651,7 +1651,7 @@
       "x-key": "assistants.model",
       "x-area": "assistants",
       "x-page": "KI-Assistenten",
-      "x-parent": "assistants.inlineSuggestions",
+      "x-parent": "assistants.enabled",
       "x-control": "Textfeld",
       "x-caption": "Modell",
       "x-captionEn": "Model",
@@ -1679,7 +1679,7 @@
       "x-key": "assistants.exclude",
       "x-area": "assistants",
       "x-page": "KI-Assistenten",
-      "x-parent": "assistants.inlineSuggestions",
+      "x-parent": "assistants.enabled",
       "x-control": "Textfeld",
       "x-caption": "Nicht senden aus (Muster)",
       "x-captionEn": "Never send from (patterns)",
@@ -1761,7 +1761,7 @@
       "x-key": "assistants.openaiCompatible.url",
       "x-area": "assistants",
       "x-page": "KI-Assistenten",
-      "x-parent": "assistants.inlineSuggestions",
+      "x-parent": "assistants.enabled",
       "x-control": "Textfeld",
       "x-caption": "Adresse (OpenAI-kompatibel)",
       "x-captionEn": "Address (OpenAI-compatible)",
@@ -1774,7 +1774,7 @@
       "x-key": "assistants.openaiCompatible.model",
       "x-area": "assistants",
       "x-page": "KI-Assistenten",
-      "x-parent": "assistants.inlineSuggestions",
+      "x-parent": "assistants.enabled",
       "x-control": "Textfeld mit „Modelle abrufen“",
       "x-caption": "Modell (OpenAI-kompatibel)",
       "x-captionEn": "Model (OpenAI-compatible)",
@@ -1856,6 +1856,26 @@
       "x-caption": "Eigenen Anbieter bei Smart CodeInsight der IDE anmelden",
       "x-captionEn": "Register own provider with the IDE's Smart CodeInsight",
       "x-issue": "#2745"
+    },
+    "AssistantsFinishCheck": {
+      "type": "boolean",
+      "default": false,
+      "description": "Beim Beenden eines Issues mit Prüfung (issues.finishCheck) schätzt der KI-Anbieter ein, welche Punkte der Checkliste die Änderung belegt: je Punkt Datei und Zeile oder „nicht erkennbar“. Das ist eine Vermutung: Sie hakt nichts ab und hält das Beenden nicht auf. An den Anbieter gehen die ersten 45 Punkte der Checkliste, die Namen der geänderten Units und Methoden und die geänderten Zeilen in gekürzter Form, zusammen höchstens 48.000 Zeichen und nie Dateien unter assistants.exclude; je Beenden eine Anfrage, ohne die Tagesgrenze (assistants.dailyLimit). Wer antwortet, legt assistants.textSource fest; ohne eingerichteten Anbieter geht nichts hinaus.",
+      "x-key": "assistants.finishCheck",
+      "x-area": "assistants",
+      "x-page": "KI-Assistenten",
+      "x-parent": "assistants.enabled",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Checkliste beim Beenden eines Issues einschätzen",
+      "x-captionEn": "Assess the checklist when ending an issue",
+      "x-issue": "#2053",
+      "x-keywords": [
+        "KI",
+        "AI",
+        "LLM",
+        "Checkliste",
+        "checklist"
+      ]
     },
     "AssistantsInstructionsHint": {
       "type": "boolean",
@@ -13009,6 +13029,17 @@
       "x-node": "vcs.branches",
       "x-control": "Textfeld",
       "x-issue": "#1289"
+    },
+    "VcsMergeRisks": {
+      "type": "boolean",
+      "default": true,
+      "description": "Git: Fehler suchen, die erst beim Zusammenführen des Branches mit dem Hauptbranch entstehen (geänderte Signatur, entfernte Methode, Textkonflikte): vor „Hauptbranch zusammenführen“ und nach dem Beenden eines Issues, im Hintergrund. Passt etwas nicht, zeigt eine Leiste über dem Editor die Zahl der Stellen mit „Anzeigen“ und „Trotzdem zusammenführen“. Braucht Git ab 2.38. Aus: „Hauptbranch zusammenführen“ führt ohne Prüfung zusammen.",
+      "x-key": "vcs.mergeRisks",
+      "x-area": "vcs",
+      "x-page": "Versionsverwaltung",
+      "x-node": "vcs.branches",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#3637"
     },
     "IssuesSyncState": {
       "type": "boolean",

@@ -265,10 +265,10 @@ begin
     begin
       FNotices := FNotices + AText + ';';
     end;
-  Result.OpenFinding :=
-    procedure(AFinding: TAtlasFinishFinding)
+  Result.OpenPlace :=
+    procedure(AFileName: string; ALine: Integer)
     begin
-      FJumps := FJumps + AFinding.FileName + ':' + AFinding.Line.ToString + ';';
+      FJumps := FJumps + AFileName + ':' + ALine.ToString + ';';
     end;
 end;
 
@@ -469,7 +469,7 @@ end;
 procedure TAtlasIssueFinishTests.OpensFindings;
 begin
   Check('1');
-  FLog.Events.OpenFinding(TAtlasFinishFinding.Create('dead-code', '', 'A.pas', 7));
+  FLog.Events.OpenPlace('A.pas', 7);
   Assert.AreEqual('A.pas:7;', FJumps);
   Assert.AreEqual(0, FLog.Discarded);
 end;

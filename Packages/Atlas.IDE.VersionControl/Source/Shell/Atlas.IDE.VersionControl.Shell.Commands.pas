@@ -1,7 +1,7 @@
 ﻿/// <summary>Befehle des Moduls Versionsverwaltung: Branch anlegen, Branches, Arbeitskopien, Commit-Nachricht,
 /// Commits aufteilen, Unit nach Methoden vergleichen, Formular vergleichen, Vergleichsbasis wählen, geänderte Blöcke
-/// aufklappen, zurücksetzen, stagen und beiseitelegen, Sitzungen je Branch, Sprung und Liste zu Merge-Konflikten, mit
-/// ihren Menüeinträgen.</summary>
+/// aufklappen, zurücksetzen, stagen und beiseitelegen, Sitzungen je Branch, Merge-Risiken, Sprung und Liste zu
+/// Merge-Konflikten, mit ihren Menüeinträgen.</summary>
 /// <remarks>
 /// Befehle des Moduls Versionsverwaltung (#1905): „Branch anlegen …“ (#1288,
 /// Atlas.CreateBranch, immer mit Dialog), „Branches anzeigen“ (#2586, Atlas.Branches, sichtbar mit vcs.branches.show;
@@ -21,7 +21,9 @@
 /// (Atlas.ShelveChange) und „Beiseitegelegte Blöcke“ (Atlas.ShelvedChanges, beide #898) gibt es mit
 /// editor.shelveHunks; „Sitzung des Branchs speichern“ und „… wiederherstellen“ (Atlas.SaveBranchSession,
 /// Atlas.RestoreBranchSession, #513), solange vcs.sessionPerBranch nicht off ist. „Nächster Merge-Konflikt“
-/// (Atlas.NextConflict) und „Merge-Konflikte …“ (Atlas.MergeConflicts, #1892) sind mit vcs.conflicts.enabled sichtbar.
+/// (Atlas.NextConflict) und „Merge-Konflikte …“ (Atlas.MergeConflicts, #1892) sind mit vcs.conflicts.enabled sichtbar,
+/// „Merge-Risiken prüfen“ (Atlas.CheckMergeRisks, #3637) mit vcs.mergeRisks; „Hauptbranch zusammenführen“
+/// (Atlas.MergeMainBranch) prüft damit vorher.
 /// Base fragt Befehle und Einträge bei jedem Öffnen der Palette bzw. des Menüs (IAtlasCommandSource,
 /// IAtlasMenuSource); nach dem Abmelden des Moduls erreicht sie nichts mehr (Regel 3).
 /// </remarks>
@@ -45,6 +47,10 @@ type
     cCommitSplit = 'Atlas.CommitSplit';
     cCompareUnit = 'Atlas.CompareUnit';
     cCompareWindow = 'Atlas.UnitCompare';
+    /// <summary>Kennung des Befehls „Merge-Risiken prüfen“.</summary>
+    cCheckMergeRisks = 'Atlas.CheckMergeRisks';
+    /// <summary>Kennung des Befehls „Hauptbranch zusammenführen“.</summary>
+    cMergeMainBranch = 'Atlas.MergeMainBranch';
     cCompareForm = 'Atlas.CompareForm';
     cLineBase = 'Atlas.LineChangesBase';
     cInlineDiff = 'Atlas.InlineDiff';
@@ -80,6 +86,8 @@ uses
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Flow,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts,
+  Atlas.IDE.VersionControl.MergeRisks.Hosting.Texts,
+  Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Markers,
   Atlas.IDE.VersionControl.FormCompare.Hosting.Service,
   Atlas.IDE.VersionControl.LineChanges.Hosting.BaseCommand,
@@ -116,6 +124,7 @@ begin
     end;
 end;
 
+/// <summary>„Branch anlegen …“ für das aktive Projekt.</summary>
 procedure CreateBranch;
 var
   mProject: string;
@@ -127,6 +136,7 @@ begin
   end;
 end;
 
+/// <summary>„Arbeitskopien“ für das aktive Projekt.</summary>
 procedure ShowWorkingCopies;
 var
   mProject: string;
@@ -190,6 +200,25 @@ begin
   Result := TAtlasIdeBranchOverview.Enabled;
 end;
 
+/// <summary>Projekt für die Merge-Risiken; '' mit Meldung, wenn es keins gibt.</summary>
+function MergeRisksProject: string;
+begin
+  Result := VcsProject(TAtlasMergeRisksTexts.Text(TAtlasMergeRisksTextId.NoWorkingCopy));
+end;
+
+/// <summary>„Merge-Risiken prüfen“ für den ausgecheckten Branch.</summary>
+procedure CheckMergeRisks;
+begin
+  TAtlasIdeMergeRisks.Check(MergeRisksProject, '');
+end;
+
+/// <summary>„Hauptbranch zusammenführen“ in den ausgecheckten Branch.</summary>
+procedure MergeMainBranch;
+begin
+  TAtlasIdeMergeRisks.Merge(MergeRisksProject);
+end;
+
+/// <summary>AProc unter TAtlasGuard: Eine Ausnahme landet im Protokoll statt in der IDE.</summary>
 function Guarded(const AProc: TProc): TProc;
 var
   mProc: TProc;
@@ -202,9 +231,16 @@ begin
     end;
 end;
 
+/// <summary>„Arbeitskopien“ nur mit vcs.externals.show.</summary>
 function WorkingCopiesVisible: Boolean;
 begin
   Result := TAtlasIdeSettings.Current.VcsExternalsShow;
+end;
+
+/// <summary>„Merge-Risiken prüfen“ nur mit vcs.mergeRisks.</summary>
+function MergeRisksVisible: Boolean;
+begin
+  Result := TAtlasIdeSettings.Current.VcsMergeRisks;
 end;
 
 /// <summary>Das Fenster gibt es, solange der Teil „Vcs“ läuft.</summary>
@@ -255,6 +291,7 @@ begin
   Result := TAtlasIdeConflicts.Enabled;
 end;
 
+/// <summary>Befehl mit dem Text ACaption; AVisible nil = immer sichtbar.</summary>
 function Command(const AId: string; ACaption: TAtlasVcsShellTextId; const ARun: TProc;
   const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
 begin
@@ -288,6 +325,9 @@ begin
     Command(cCommitSplit, TAtlasVcsShellTextId.VcsCommitSplitCommand, Guarded(SplitChanges), SplitVisible),
     Command(cCompareUnit, TAtlasVcsShellTextId.VcsCompareCommand, Guarded(CompareUnit), CompareVisible),
     Command(cCompareWindow, TAtlasVcsShellTextId.SettingsVcsCompareTitle, Guarded(ShowCompare), CompareVisible),
+    Command(cCheckMergeRisks, TAtlasVcsShellTextId.VcsCheckMergeRisksCommand, Guarded(CheckMergeRisks),
+      MergeRisksVisible),
+    Command(cMergeMainBranch, TAtlasVcsShellTextId.VcsMergeMainBranchCommand, Guarded(MergeMainBranch), nil),
     Command(cCompareForm, TAtlasVcsShellTextId.CompareFormCommand, Guarded(TAtlasIdeFormCompare.ShowWindow),
     FormCompareVisible),
     LineBaseCommand(),

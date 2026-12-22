@@ -254,20 +254,6 @@ begin
   end;
 end;
 
-/// <summary>Das JSON-Objekt in AText: ohne Codeblock, vom ersten "{" bis zur letzten "}".</summary>
-function ObjectText(const AText: string): string;
-var
-  mStart, mEnd: Integer;
-begin
-  Result := '';
-  mStart := Pos('{', AText);
-  mEnd := LastDelimiter('}', AText);
-  if (mStart > 0) and (mEnd > mStart) then
-  begin
-    Result := Copy(AText, mStart, mEnd - mStart + 1);
-  end;
-end;
-
 function QuestionsOf(AValue: TJSONValue): TArray<TAtlasIssueSummaryQuestion>;
 var
   mItem: TJSONValue;
@@ -376,7 +362,7 @@ var
   mUnit: string;
 begin
   ASummary := Default(TAtlasIssueSummary);
-  mObject := TJsonRead.ParseObject(ObjectText(StringReplace(AText, cFence, '', [rfReplaceAll])));
+  mObject := TJsonRead.ParseObjectWithin(StringReplace(AText, cFence, '', [rfReplaceAll]));
   if mObject = nil then
   begin
     Exit(False);

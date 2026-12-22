@@ -85,11 +85,32 @@ type
     /// <summary>Kurzer Stand und Punkte getrennt, die Befunde in derselben Reihenfolge.</summary>
     [Test]
     procedure SectionsKeepLinesApart;
+    /// <summary>Ohne Anbieter oder ohne Punkte gibt es keine Einschätzung.</summary>
+    [Test]
+    procedure NoGuessUnlessWanted;
+    /// <summary>Je Punkt die vermutete Stelle mit Grund oder „nicht erkennbar“; lange Punkte gekürzt.</summary>
+    [Test]
+    procedure GuessNamesPlaces;
+    /// <summary>Die Vermutung ändert kein Urteil und keine Zusammenfassung; auch bei „alles grün“ steht sie da.
+    /// </summary>
+    [Test]
+    procedure GuessCountsForNothing;
+    /// <summary>Während der Anfrage steht der Anbieter da, danach gegebenenfalls, warum es keine Antwort gibt.
+    /// </summary>
+    [Test]
+    procedure GuessNamesProviderAndReason;
+    /// <summary>Nicht gesendete und ungespeicherte Dateien nennt auch die Einschätzung.</summary>
+    [Test]
+    procedure GuessNamesItsLimits;
+    /// <summary>Alle Punkte oder nur die offenen, im Wortlaut.</summary>
+    [Test]
+    procedure ItemTextsWithAndWithoutDone;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
   Atlas.Plugin.Settings.Values.Issues,
   Atlas.IDE.Tracker.Issues.Contract.FinishCheck,
   Atlas.IDE.Tracker.Issues.FinishCheck;
@@ -113,6 +134,21 @@ end;
 function Check(const AInput: TAtlasFinishInput): TAtlasFinishResult;
 begin
   Result := TAtlasFinishCheck.Evaluate(AInput, TAtlasFinishOptions.Defaults);
+end;
+
+/// <summary>Grüne Eingabe mit zwei erledigten Punkten und der Einschätzung dazu: der erste belegt, der zweite nicht.
+/// </summary>
+function GuessedInput: TAtlasFinishInput;
+begin
+  Result := GreenInput('- [x] Licht'#10'- [x] Handtest');
+  Result.Guess.Wanted := True;
+  Result.Guess.Provider := 'Anbieter X';
+  SetLength(Result.Guess.Items, 2);
+  Result.Guess.Items[0] := TAtlasFinishGuess.Create('Licht');
+  Result.Guess.Items[0].FileName := 'C:\Src/Laden.pas';
+  Result.Guess.Items[0].Line := 212;
+  Result.Guess.Items[0].Why := 'schaltet ein';
+  Result.Guess.Items[1] := TAtlasFinishGuess.Create('Handtest');
 end;
 
 { TAtlasTrackerFinishCheckTests }
@@ -469,6 +505,103 @@ begin
   Assert.AreEqual('unused-uses Unit X wird nicht gebraucht (Other.pas:3)', mResult.Findings.Lines[0]);
   Assert.AreEqual(Integer(1), Integer(Length(mResult.Found)));
   Assert.AreEqual('C:\Src\Other.pas', mResult.Found[0].FileName);
+end;
+
+procedure TAtlasTrackerFinishCheckTests.NoGuessUnlessWanted;
+var
+  mInput: TAtlasFinishInput;
+  mResult: TAtlasFinishResult;
+begin
+  mInput := GuessedInput;
+  mInput.Guess.Wanted := False;
+  mInput.Guess.Withheld := 3;
+  mResult := Check(mInput);
+  Assert.AreEqual(Integer(Ord(TAtlasFinishState.Off)), Integer(Ord(mResult.Guess.State)));
+  Assert.IsFalse(mResult.Text.Contains('KI-Anbieter'), mResult.Text);
+end;
+
+procedure TAtlasTrackerFinishCheckTests.GuessNamesPlaces;
+var
+  mInput: TAtlasFinishInput;
+  mResult: TAtlasFinishResult;
+begin
+  mInput := GuessedInput;
+  mResult := Check(mInput);
+  Assert.AreEqual(Integer(Ord(TAtlasFinishState.Guess)), Integer(Ord(mResult.Guess.State)));
+  Assert.AreEqual('Einschätzung KI-Anbieter (Vermutung)', mResult.Guess.Title);
+  Assert.AreEqual('1 von 2 Punkten vermutlich belegt', mResult.Guess.Brief);
+  Assert.AreEqual('„Licht“ → belegt durch Laden.pas:212 (schaltet ein)', mResult.Guess.Lines[0]);
+  Assert.AreEqual('„Handtest“ → nicht erkennbar', mResult.Guess.Lines[1]);
+  Assert.AreEqual(Integer(212), mResult.Guesses[0].Line, 'Vermutungen in derselben Reihenfolge');
+  mInput.Guess.Items[0].Why := '';
+  mInput.Guess.Items[1].Item := StringOfChar('p', 200);
+  mResult := Check(mInput);
+  Assert.AreEqual('„Licht“ → belegt durch Laden.pas:212', mResult.Guess.Lines[0]);
+  Assert.AreEqual('„' + StringOfChar('p', TAtlasFinishCheck.cMaxGuessItem - 1) + '…“ → nicht erkennbar',
+    mResult.Guess.Lines[1]);
+  TAtlasTextLanguage.Current := TAtlasLanguage.English;
+  Assert.AreEqual('"Licht" → covered by Laden.pas:212', Check(mInput).Guess.Lines[0]);
+end;
+
+procedure TAtlasTrackerFinishCheckTests.GuessCountsForNothing;
+var
+  mInput: TAtlasFinishInput;
+  mResult: TAtlasFinishResult;
+begin
+  mInput := GuessedInput;
+  mResult := Check(mInput);
+  Assert.AreEqual(Integer(Ord(TAtlasFinishVerdict.Passed)), Integer(Ord(mResult.Verdict)));
+  Assert.IsTrue(mResult.Complete);
+  Assert.AreEqual('#1926 beenden'#13#10'Alles grün: Checkliste erledigt, Tests grün, keine neuen Befunde.'#13#10 +
+    'Einschätzung KI-Anbieter (Vermutung): 1 von 2 Punkten vermutlich belegt: ' +
+    '„Licht“ → belegt durch Laden.pas:212 (schaltet ein) · „Handtest“ → nicht erkennbar', mResult.Text);
+  mInput.Guess.Progress := TAtlasFinishProgress.Running;
+  Assert.AreEqual(Integer(Ord(TAtlasFinishVerdict.Passed)), Integer(Ord(Check(mInput).Verdict)), 'wartet nicht');
+  mInput.Guess.Progress := TAtlasFinishProgress.Missed;
+  Assert.IsTrue(Check(mInput).Complete, 'ohne Antwort');
+end;
+
+procedure TAtlasTrackerFinishCheckTests.GuessNamesProviderAndReason;
+var
+  mInput: TAtlasFinishInput;
+begin
+  mInput := GuessedInput;
+  mInput.Guess.Items := nil;
+  mInput.Guess.Progress := TAtlasFinishProgress.Running;
+  Assert.AreEqual('wird gefragt: Anbieter X', Check(mInput).Guess.Detail);
+  mInput.Guess.Provider := '';
+  Assert.AreEqual('wird geprüft …', Check(mInput).Guess.Detail);
+  mInput.Guess.Progress := TAtlasFinishProgress.Missed;
+  Assert.AreEqual('nicht geprüft', Check(mInput).Guess.Detail);
+  mInput.Guess.Reason := 'Tagesgrenze erreicht';
+  Assert.AreEqual('nicht geprüft · Tagesgrenze erreicht', Check(mInput).Guess.Detail);
+  mInput.Guess.Reason := 'Zeile 1'#13#10'Zeile 2 ' + StringOfChar('x', 500);
+  Assert.IsTrue(Check(mInput).Guess.Detail.StartsWith('nicht geprüft · Zeile 1 Zeile 2 xx'), 'eine Zeile');
+  Assert.IsTrue(Length(Check(mInput).Guess.Detail) < 230, 'gekürzt');
+end;
+
+procedure TAtlasTrackerFinishCheckTests.GuessNamesItsLimits;
+var
+  mInput: TAtlasFinishInput;
+  mResult: TAtlasFinishResult;
+begin
+  mInput := GuessedInput;
+  mInput.Guess.Withheld := 2;
+  mInput.Guess.Left := 15;
+  mInput.Unsaved := 1;
+  mInput.OnlyUncommitted := True;
+  mResult := Check(mInput);
+  Assert.AreEqual('Dateien nicht gespeichert: 1 · nur nicht Übertragenes · 1 von 2 Punkten vermutlich belegt · ' +
+    'weitere Punkte nicht gefragt: 15 · nicht gesendete Dateien: 2', mResult.Guess.Brief);
+  Assert.AreEqual(Integer(Ord(TAtlasFinishState.Guess)), Integer(Ord(mResult.Guess.State)), 'bleibt eine Vermutung');
+end;
+
+procedure TAtlasTrackerFinishCheckTests.ItemTextsWithAndWithoutDone;
+begin
+  Assert.AreEqual('Spalte Arbeitskopien|Handtest mit zwei Arbeitskopien|Beginnen legt Branch an|Texte|' +
+    'Delphi-Build 0/0/0', string.Join('|', TAtlasFinishCheck.ItemTexts(cDescription, False)));
+  Assert.AreEqual('Handtest mit zwei Arbeitskopien|Delphi-Build 0/0/0',
+    string.Join('|', TAtlasFinishCheck.ItemTexts(cDescription, True)));
 end;
 
 initialization

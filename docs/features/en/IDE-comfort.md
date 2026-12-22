@@ -147,6 +147,12 @@ Back to the [README](../../../README.md)
   - the state at the time of opening is checked; after changing more files, open the window again
   - the check runs in the background and the IDE stays usable; whatever is missing after `issues.finishCheck.timeoutSeconds` (20 s) is shown as "not checked"
   - "End" when everything checked is green, otherwise "End anyway"; "End without check" is offered as long as something is missing or red
+  - **AI provider's assessment (a guess)**, off by default (`assistants.finishCheck`): which checklist items the change probably covers, per item with file, line and reason, or "not recognizable"; a double click jumps to the place
+    - it ticks nothing, changes neither the verdict nor the buttons, and "End" does not wait for it; "not recognizable" does not mean that the item is missing
+    - the provider gets the first 45 checklist items (the window says how many are left), names and methods of the changed units and include files (paths only within the working copy) and their changed lines in shortened form, together 48,000 characters at most, one request per ending; new units that are not versioned yet are included
+    - files under `assistants.exclude` stay here; the window says how many there are. This also holds when Git names the working copy differently from the IDE (subst and network drives); when in doubt, a file stays here
+    - Atlas only shows places that really belong to the lines sent; invented ones are dropped
+    - for it, `issues.finishCheck.timeoutSeconds` counts from its own start; give slow local models more time (up to 60 s, Atlas waits no longer than that for an answer)
 - With `issues.syncState`:
   - "Start" sets state, assignee and a comment in the tracker
   - "Finish" opens a dialog with target state, comment ({branch}, {commits}, {pr}) and hand-over
@@ -330,6 +336,20 @@ Git options for creating branches (`vcs.branch.git.*`, group *Git* on the page a
 - Pull gets a submenu "with/without externals"
 
 Settings: `vcs.externals.show`, `vcs.externals.update` (with, without, ask)
+
+### Merge risks before merging (#3637)
+
+- **Merge main branch** and **Check merge risks** in the command palette (Git only, Git 2.38 or later)
+- checks in the background, like [`AtlasServer --merge-risks`](Command-line.md), what no longer fits only after the merge: changed signatures, removed or renamed names, text conflicts
+- without a risk "Merge main branch" merges right away
+- with a risk a bar appears above the code editor: "After merging <main branch>, n places no longer fit" with
+  - *Show*: places and text conflicts in the results window, each place with the commit of the other side
+  - *Merge anyway*
+  - *✕*: close without merging
+- After ending an issue Atlas checks by itself (without fetching from the server); if everything fits, there is only a line in the message view.
+- Atlas only merges without changed and unsaved files. If Git rejects the merge, Atlas undoes the attempt and says whether the working copy is as before again.
+
+Setting: `vcs.mergeRisks` (on by default). Off: no bar, and "Merge main branch" merges without a check.
 
 ### Resolving merge conflicts (#1892)
 

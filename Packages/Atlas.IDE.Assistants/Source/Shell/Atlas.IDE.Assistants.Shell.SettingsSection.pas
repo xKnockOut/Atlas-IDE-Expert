@@ -362,6 +362,8 @@ begin
   AddButtons(Assigned(AProviders));
   AddList(mSource);
   FHost.AddSwitch('assistants.registerInIde', T(TAtlasAssistantsShellTextId.SettingsRegisterInIde));
+  // Einfache Aufgabe des Moduls Tracker (#2053): Hier steht sie, weil Projektinhalte an den Anbieter gehen.
+  FHost.AddSwitch('assistants.finishCheck', T(TAtlasAssistantsShellTextId.SettingsFinishCheck));
 end;
 
 procedure TAtlasAssistantsIdeRows.AddButtons(ACanList: Boolean);
