@@ -31,6 +31,9 @@ type
     procedure WishForIdeIgnoresCompiler;
     [Test]
     procedure ReasonNamesTheWayOut;
+    /// <summary>Der Grund rät nur zu einem Weg, der dann auch baut.</summary>
+    [Test]
+    procedure AdviceNamesOnlyWaysThatBuild;
     [Test]
     procedure ParsesWish;
     [Test]
@@ -181,6 +184,20 @@ begin
   Assert.AreEqual(Ord(TTwinWay.None), Ord(mChoice.Way));
   Assert.Contains(mChoice.Reason, 'compiler.backend');
   Assert.Contains(mChoice.Reason, 'build.twin.way');
+end;
+
+procedure TTwinPlanTests.AdviceNamesOnlyWaysThatBuild;
+var
+  mChoice: TTwinWayChoice;
+begin
+  // Bei abgeschaltetem Compiler baut "auto" ebenso wenig; der Rat führte nur zur nächsten Ablehnung.
+  mChoice := Wished(TTwinWish.Compiler, TCompilerBackendSetting.Off, TCompilerEdition.Unknown, True);
+  Assert.AreEqual(Ord(TTwinWay.None), Ord(mChoice.Way));
+  Assert.Contains(mChoice.Reason, 'compiler.backend');
+  Assert.Contains(mChoice.Reason, '"ide"');
+  Assert.DoesNotContain(mChoice.Reason, '"auto"');
+  mChoice := Wished(TTwinWish.Compiler, TCompilerBackendSetting.Auto, TCompilerEdition.NoCommandLine, True);
+  Assert.Contains(mChoice.Reason, '"auto"');
 end;
 
 procedure TTwinPlanTests.ParsesWish;

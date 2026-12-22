@@ -220,18 +220,23 @@ begin
   end;
 end;
 
-/// <summary>Satz, warum es für AWish keinen Weg gibt.</summary>
-function NoWayReason(AWish: TTwinWish; const ABackend: TCompilerBackendChoice; ASecondIdeAllowed: Boolean): string;
+/// <summary>Satz, warum es für AWish keinen Weg gibt; er rät nur zu einem Weg, der bei AEdition dann auch
+/// baut.</summary>
+function NoWayReason(AWish: TTwinWish; const ABackend: TCompilerBackendChoice; AEdition: TCompilerEdition;
+  ASecondIdeAllowed: Boolean): string;
+var
+  mAutoBuilds: Boolean;
 begin
+  mAutoBuilds := TTwinWays.Choose(ABackend, AEdition, True).Way <> TTwinWay.None;
   if AWish = TTwinWish.SecondIde then
   begin
     Result := cTexts[TTwinPlanText.NoScript].Text;
   end
-  else if AWish = TTwinWish.Compiler then
+  else if (AWish = TTwinWish.Compiler) and mAutoBuilds then
   begin
     Result := cTexts[TTwinPlanText.CompilerOnly].Fmt([ABackend.Reason]);
   end
-  else if ASecondIdeAllowed then
+  else if (AWish = TTwinWish.Compiler) or ASecondIdeAllowed then
   begin
     // Nur bei compiler.backend "off": Ohne Compiler hätte sonst die zweite IDE gebaut.
     Result := cTexts[TTwinPlanText.BackendOff].Fmt([ABackend.Reason]);
@@ -259,7 +264,7 @@ begin
   end;
   if Result.Way = TTwinWay.None then
   begin
-    Result.Reason := NoWayReason(AWish, ABackend, ASecondIdeAllowed);
+    Result.Reason := NoWayReason(AWish, ABackend, AEdition, ASecondIdeAllowed);
   end;
 end;
 
