@@ -9,7 +9,7 @@
 ///  - Doku, Changelog-Fragmente, Workflows, Markdown im Wurzelordner, Tools/ außer Tools/Linux/, die gemeinsamen
 ///    Quellen (Atlas.Common, Atlas.Text, Atlas.Windows, Atlas.Linux), Application und Tests: kein Plugin-Package.
 ///  - Alles andere: alle Packages, alle Treffer.
-/// Welche Prüfskripte (Tools/Check-*.ps1) der Aufrufer danach noch ausführen soll, steht in der Tabelle
+/// Welche Prüfskripte (Tools/Check-*) der Aufrufer danach noch ausführen soll, steht in der Tabelle
 /// Tools/CI/check-ci.json: je Skript die Arten von Änderungen, nach denen es nötig ist (TCheckCiKind), dazu
 /// Lösungshinweise je Regel. Erzeugte Dateien (#3855), die ein Pull Request nicht ändern darf, nennt
 /// Tools/CI/generated-files.json (dieselbe Quelle wie Tools/Check-GeneratedUntouched.ps1 und get_generated_files).
@@ -84,6 +84,9 @@ type
   TCheckCiScript = record
     Script: string;
     Kinds: TCheckCiKinds;
+    /// <summary>Aufruf ab der Wurzel des Repositorys, nach der Endung: pwsh für .ps1, python3 -I für .py (ohne Module
+    /// aus dem Ordner des Skripts), sonst das Skript selbst.</summary>
+    function Command: string;
   end;
 
   /// <summary>Eintrag der Tabelle check-ci.json.</summary>
@@ -222,6 +225,21 @@ begin
     begin
       Result := Result + [mUnit];
     end;
+  end;
+end;
+
+{ TCheckCiScript }
+
+function TCheckCiScript.Command: string;
+begin
+  Result := Script;
+  if Script.EndsWith('.ps1', True) then
+  begin
+    Result := 'pwsh ' + Script;
+  end
+  else if Script.EndsWith('.py', True) then
+  begin
+    Result := 'python3 -I ' + Script;
   end;
 end;
 

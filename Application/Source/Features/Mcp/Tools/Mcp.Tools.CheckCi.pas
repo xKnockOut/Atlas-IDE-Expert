@@ -35,7 +35,7 @@ const
     '--check-ci): prüft jedes von den Änderungen betroffene Plugin-Package (Packages/Atlas.IDE.*) mit seiner ' +
     'atlas.json und Baseline wie Tools/Linux/Check-PluginPackages.sh und nennt nur Treffer außerhalb der ' +
     'Baseline in geänderten Dateien, nach Regel gruppiert mit Datei:Zeile und Lösungshinweis. Dazu die ' +
-    'Prüfskripte (Tools/Check-*.ps1), die für die Art der Änderungen (uses, neue Unit, Einstellung, Test …) noch ' +
+    'Prüfskripte (Tools/Check-*), die für die Art der Änderungen (uses, neue Unit, Einstellung, Test …) noch ' +
     'auszuführen sind, laut Tools/CI/check-ci.json; ausführen muss sie der Aufrufer. Dazu geänderte erzeugte ' +
     'Dateien samt Skript (Tools/CI/generated-files.json, #3855), an denen die CI auf Prepare/** scheitert. Startet je ' +
     'Package einen Prüflauf (rund 1 bis 2 Minuten).';
@@ -43,7 +43,7 @@ const
     '--check-ci): checks every plugin package (Packages/Atlas.IDE.*) affected by the changes with its atlas.json ' +
     'and baseline like Tools/Linux/Check-PluginPackages.sh and reports only findings outside the baseline in ' +
     'changed files, grouped by rule with file:line and a hint for the fix. Also the check scripts ' +
-    '(Tools/Check-*.ps1) still to run for the kind of changes (uses, new unit, setting, test ...), from ' +
+    '(Tools/Check-*) still to run for the kind of changes (uses, new unit, setting, test ...), from ' +
     'Tools/CI/check-ci.json; the caller runs them. Plus changed generated files with their script ' +
     '(Tools/CI/generated-files.json, #3855), which fail the CI on Prepare/**. Starts one check run per package (about ' +
     '1 to 2 minutes).'),

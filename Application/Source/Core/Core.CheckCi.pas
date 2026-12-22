@@ -3,7 +3,7 @@
 /// Host-Rolle Core: --check-ci und das MCP-Werkzeug check_ci (#3854). Meldet lokal in einem Aufruf, was die CI-Jobs
 /// "pruefen (k/3)" melden würden: je betroffenem Plugin-Package (Plan in Core.CheckCi.Plan) nur die Treffer außerhalb
 /// der Package-Baseline, nach Regel gruppiert mit Datei:Zeile und Lösungshinweis, dazu die Prüfskripte
-/// (Tools/Check-*.ps1), die der Aufrufer für die Art der Änderungen noch ausführen soll. Atlas führt die Skripte
+/// (Tools/Check-*), die der Aufrufer für die Art der Änderungen noch ausführen soll. Atlas führt die Skripte
 /// nicht aus und setzt PowerShell nicht voraus.
 ///
 /// Jedes Package prüft ein eigener Prozess desselben Servers wie Tools/Linux/Check-PluginPackages.sh:
@@ -655,7 +655,7 @@ begin
   ALines.Add(cTexts[TCheckCiText.Scripts].Text);
   for mScript in AScripts do
   begin
-    ALines.Add(Format('  pwsh %s  (%s)', [mScript.Script, KindsText(mScript.Kinds)]));
+    ALines.Add(Format('  %s  (%s)', [mScript.Command, KindsText(mScript.Kinds)]));
   end;
 end;
 
@@ -804,6 +804,7 @@ begin
     mItem := TJSONObject.Create;
     Result.AddElement(mItem);
     mItem.AddPair('script', mScript.Script);
+    mItem.AddPair('command', mScript.Command);
     mItem.AddPair('kinds', TJsonBuild.Strings(KindsText(mScript.Kinds).Split([', '])));
   end;
 end;

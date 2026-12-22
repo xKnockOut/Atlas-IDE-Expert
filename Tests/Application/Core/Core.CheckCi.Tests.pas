@@ -77,6 +77,10 @@ type
     /// <summary>Text und JSON nennen dieselben Treffer, Hinweise und Skripte.</summary>
     [Test]
     procedure TextAndJsonCarryTheSameFacts;
+    /// <summary>Jedes Prüfskript steht mit einem Aufruf da, der so läuft: .ps1 mit pwsh, .py mit python3 -I, .sh
+    /// direkt.</summary>
+    [Test]
+    procedure WritesCommandPerExtension;
     /// <summary>Geänderte erzeugte Dateien (#3855): mit Skript in Text und JSON, Exit-Code 1 wie
     /// Tools/Check-GeneratedUntouched.ps1 in der CI, auch ohne neue Treffer.</summary>
     [Test]
@@ -496,6 +500,23 @@ begin
   finally
     TAtlasLocale.Use(mLanguage);
   end;
+end;
+
+procedure TCheckCiTests.WritesCommandPerExtension;
+var
+  mResult: TCheckCiResult;
+  mText, mJson: string;
+begin
+  WriteFile('Tools/CI/check-ci.json', '{"scripts":[{"script":"Tools/A.ps1","when":["unit"]},' +
+    '{"script":"Tools/Linux/B.py","when":["unit"]},{"script":"Tools/Linux/C.sh","when":["unit"]}]}');
+  mResult := TCheckCi.Run(Request, Host);
+  mText := TCheckCi.Text(mResult);
+  Assert.Contains(mText, sLineBreak + '  pwsh Tools/A.ps1  (unit)');
+  Assert.Contains(mText, sLineBreak + '  python3 -I Tools/Linux/B.py  (unit)');
+  Assert.Contains(mText, sLineBreak + '  Tools/Linux/C.sh  (unit)');
+  mJson := TCheckCi.Json(mResult).Replace('\/', '/');
+  Assert.Contains(mJson, '"command":"python3 -I Tools/Linux/B.py"');
+  Assert.Contains(mJson, '"script":"Tools/Linux/B.py"');
 end;
 
 procedure TCheckCiTests.ReportsChangedGeneratedFiles;
