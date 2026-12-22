@@ -975,6 +975,7 @@ contains
   Atlas.Plugin.Toolbar.Glyphs in '..\Atlas.Plugin\Source\Toolbar\Atlas.Plugin.Toolbar.Glyphs.pas',
   Atlas.Vcl.Images.ToolbarGlyphs in '..\Atlas.Vcl\Source\Images\Atlas.Vcl.Images.ToolbarGlyphs.pas',
   Atlas.Plugin.Settings.StatusBarItems in '..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.StatusBarItems.pas',
+  Atlas.Plugin.Settings.CompareBases in '..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.CompareBases.pas',
   Atlas.Plugin.Settings.ItemList in '..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ItemList.pas',
   Atlas.Plugin.Settings.WindowBars in '..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.WindowBars.pas',
   Atlas.Plugin.Settings.ProblemsBar in '..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ProblemsBar.pas',

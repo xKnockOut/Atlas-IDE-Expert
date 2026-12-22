@@ -1,12 +1,14 @@
-﻿/// <summary>Befehle des Moduls Versionsverwaltung: „Branch anlegen …“, „Arbeitskopien“ und „Formular vergleichen …“ mit
-/// ihren Menüeinträgen.</summary>
+﻿/// <summary>Befehle des Moduls Versionsverwaltung: „Branch anlegen …“, „Arbeitskopien“, „Formular vergleichen …“ und
+/// „Änderungsmarken vergleichen mit …“ mit ihren Menüeinträgen.</summary>
 /// <remarks>
 /// Befehle des Moduls Versionsverwaltung (#1905): „Branch anlegen …“ (#1288,
 /// Atlas.CreateBranch, immer mit Dialog) und „Arbeitskopien“ (#1292, Atlas.WorkingCopies, sichtbar mit
 /// vcs.externals.show) für die Arbeitskopie des aktiven Projekts. „Formular vergleichen …“ (#2583, Atlas.CompareForm)
 /// zeigt das Fenster „Atlas-Formularvergleich“; der Befehl steht auch im Atlas-Menü, unter Ansicht › Atlas und im
-/// Kontextmenü des Editors, dort nur in Units mit Formular und in Formulardateien. Base fragt Befehle und Einträge bei
-/// jedem Öffnen der Palette bzw. des Menüs (IAtlasCommandSource, IAtlasMenuSource); nach dem Abmelden des Moduls
+/// Kontextmenü des Editors, dort nur in Units mit Formular und in Formulardateien. „Änderungsmarken vergleichen mit …“
+/// (#898, Atlas.LineChangesBase, sichtbar mit editor.gitGutter) nennt die jetzige Vergleichsbasis und fragt nach einer
+/// anderen; im Kontextmenü des Editors steht er, wenn die Datei Änderungsmarken hat. Base fragt Befehle und Einträge
+/// bei jedem Öffnen der Palette bzw. des Menüs (IAtlasCommandSource, IAtlasMenuSource); nach dem Abmelden des Moduls
 /// erreicht sie nichts mehr (Regel 3).</remarks>
 unit Atlas.IDE.VersionControl.Shell.Commands;
 
@@ -22,6 +24,7 @@ type
     cCreateBranch = 'Atlas.CreateBranch';
     cWorkingCopies = 'Atlas.WorkingCopies';
     cCompareForm = 'Atlas.CompareForm';
+    cLineBase = 'Atlas.LineChangesBase';
   public
     /// <inheritdoc/>
     function Commands: TArray<TAtlasModuleCommand>;
@@ -33,11 +36,14 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Editor.LineChanges,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.VersionControl.Shell.Texts,
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts,
   Atlas.IDE.VersionControl.FormCompare.Hosting.Service,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.BaseCommand,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.Base.Core.VersionControl,
@@ -115,6 +121,12 @@ begin
   Result := TAtlasIdeFormCompare.Installed;
 end;
 
+/// <summary>Die Basis lässt sich wählen, solange die Änderungsmarken eingeschaltet sind.</summary>
+function LineBaseVisible: Boolean;
+begin
+  Result := TAtlasIdeLineBase.Installed and TAtlasIdeLineChanges.Enabled;
+end;
+
 function Command(const AId: string; ACaption: TAtlasVcsShellTextId; const ARun: TProc;
   const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
 begin
@@ -123,6 +135,14 @@ begin
   Result.Caption := TAtlasVcsShellTexts.Text(ACaption);
   Result.Run := ARun;
   Result.Visible := AVisible;
+end;
+
+/// <summary>„Änderungsmarken vergleichen mit: … “ mit der jetzigen Basis im Text.</summary>
+function LineBaseCommand: TAtlasModuleCommand;
+begin
+  Result := Command(TAtlasVcsCommands.cLineBase, TAtlasVcsShellTextId.LineBaseCommand,
+    Guarded(TAtlasIdeLineBase.Choose), LineBaseVisible);
+  Result.Caption := TAtlasVcsShellTexts.Fmt(TAtlasVcsShellTextId.LineBaseCommand, [TAtlasIdeLineBase.CurrentText]);
 end;
 
 { TAtlasVcsCommands }
@@ -134,13 +154,24 @@ begin
     Command(cWorkingCopies, TAtlasVcsShellTextId.VcsWorkingCopiesCommand, Guarded(ShowWorkingCopies),
     WorkingCopiesVisible),
     Command(cCompareForm, TAtlasVcsShellTextId.CompareFormCommand, Guarded(TAtlasIdeFormCompare.ShowWindow),
-    FormCompareVisible));
+    FormCompareVisible),
+    LineBaseCommand());
 end;
 
 /// <summary>Unit mit Formular oder die Formulardatei selbst.</summary>
 function HasFormFile(const AContext: TAtlasMenuContext): Boolean;
 begin
   Result := AContext.HasForm or TAtlasIdeFiles.IsFormFile(AContext.FileName);
+end;
+
+/// <summary>Hat die Datei Änderungsmarken?</summary>
+function HasChangeMarks(const AContext: TAtlasMenuContext): Boolean;
+var
+  mChanges: TAtlasLineChangeList;
+  mLineCount: Integer;
+begin
+  Result := LineBaseVisible and TAtlasIdeLineChanges.Snapshot(AContext.FileName, mChanges, mLineCount) and
+    (Length(mChanges) > 0);
 end;
 
 function MenuEntry(const ACommandId: string; APlace: TAtlasMenuPlace): TAtlasMenuEntry;
@@ -150,16 +181,25 @@ begin
   Result.Place := APlace;
 end;
 
-function TAtlasVcsCommands.MenuEntries: TArray<TAtlasMenuEntry>;
-var
-  mAtlas: TAtlasMenuEntry;
-  mContext: TAtlasMenuEntry;
+/// <summary>Eintrag im Atlas-Menü unter „Versionsverwaltung“.</summary>
+function AtlasEntry(const ACommandId: string): TAtlasMenuEntry;
 begin
-  mAtlas := MenuEntry(cCompareForm, TAtlasMenuPlace.AtlasMenu);
-  mAtlas.Section := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.ModuleName);
-  mContext := MenuEntry(cCompareForm, TAtlasMenuPlace.EditorContext);
-  mContext.When := HasFormFile;
-  Result := TArray<TAtlasMenuEntry>.Create(mAtlas, MenuEntry(cCompareForm, TAtlasMenuPlace.ViewMenu), mContext);
+  Result := MenuEntry(ACommandId, TAtlasMenuPlace.AtlasMenu);
+  Result.Section := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.ModuleName);
+end;
+
+/// <summary>Eintrag im Kontextmenü des Editors, nur wenn AWhen passt.</summary>
+function ContextEntry(const ACommandId: string; const AWhen: TAtlasMenuWhen): TAtlasMenuEntry;
+begin
+  Result := MenuEntry(ACommandId, TAtlasMenuPlace.EditorContext);
+  Result.When := AWhen;
+end;
+
+function TAtlasVcsCommands.MenuEntries: TArray<TAtlasMenuEntry>;
+begin
+  Result := TArray<TAtlasMenuEntry>.Create(AtlasEntry(cCompareForm), AtlasEntry(cLineBase),
+    MenuEntry(cCompareForm, TAtlasMenuPlace.ViewMenu), ContextEntry(cCompareForm, HasFormFile),
+    ContextEntry(cLineBase, HasChangeMarks));
 end;
 
 end.

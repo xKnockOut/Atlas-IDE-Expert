@@ -28,6 +28,9 @@ type
     /// <summary>#1122: Kontrollkästchen „Aufrufdiagramm“ liest und schreibt callHierarchy.diagram.</summary>
     [Test]
     procedure CallHierarchyDiagramRoundTrip;
+    /// <summary>#898: Vergleichsbasis der Änderungsmarken; ein Branch aus der Datei bleibt erhalten.</summary>
+    [Test]
+    procedure CompareBaseRoundTrip;
     /// <summary>#1744: Kürzel „Datei jetzt prüfen“ auf der Seite Befehle.</summary>
     [Test]
     procedure CheckFileKeyRoundTrip;
@@ -304,6 +307,28 @@ begin
     mPage.LoadFrom(mSettings);
     mPage.SaveTo(mSaved);
     Assert.IsTrue(mSaved.CallHierarchyDiagram, 'an bleibt an');
+  finally
+    mPage.Free;
+  end;
+end;
+procedure TAtlasSettingsPageEditorTests.CompareBaseRoundTrip;
+var
+  mPage: TAtlasSettingsPage;
+  mSettings, mSaved: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  mSettings.GitGutterBase := 'branch:develop';
+  mPage := TAtlasSettingsPage.Create(nil);
+  try
+    mPage.LoadFrom(mSettings);
+    mSaved := TAtlasPluginSettings.Defaults;
+    mPage.SaveTo(mSaved);
+    Assert.AreEqual('branch:develop', mSaved.GitGutterBase, 'unverändert');
+    mPage.Part<TAtlasSettingsEditorViewPart>.GitGutterBase.Choice := 2;
+    mPage.SaveTo(mSaved);
+    Assert.AreEqual('branchPoint', mSaved.GitGutterBase);
+    mPage.LoadFrom(TAtlasPluginSettings.Defaults);
+    Assert.AreEqual(0, mPage.Part<TAtlasSettingsEditorViewPart>.GitGutterBase.Choice, 'Arbeitskopie');
   finally
     mPage.Free;
   end;

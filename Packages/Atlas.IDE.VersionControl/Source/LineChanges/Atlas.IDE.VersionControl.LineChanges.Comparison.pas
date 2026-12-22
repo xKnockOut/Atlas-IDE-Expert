@@ -2,12 +2,12 @@
 /// lesen.</summary>
 /// <remarks>
 /// Vergleichsbasis der Änderungsmarken (#898), ohne VCL und Open Tools API:
-/// - TAtlasBaseChoices hält die Wahl je Projektgruppe (Schlüssel: Pfad der .groupproj bzw. .dproj, Groß-/Kleinschreibung
-///   egal) und schreibt sie als JSON-Objekt {"&lt;Pfad&gt;": "branch:develop"}. Eine Wahl gleich der Einstellung wird
-///   nicht gemerkt: Die Gruppe folgt dann wieder der Einstellung.
+/// - TAtlasBaseChoices hält die Wahl je Projektgruppe (Schlüssel: Pfad der .groupproj bzw. .dproj, Groß- und
+///   Kleinschreibung egal) und schreibt sie als JSON-Objekt {"&lt;Pfad&gt;": "branch:develop"}. Eine Wahl gleich der
+///   Einstellung wird nicht gemerkt: Die Gruppe folgt dann wieder der Einstellung.
 /// - TAtlasLineStands.Read liest den Stand einer Datei in der gewählten Basis. Gibt es die Basis nicht oder antwortet
-///   der Server nicht, gilt der letzte Stand der Arbeitskopie (Fallback). Fehlt nur die Datei in der Basis, ist sie dort
-///   neu: leerer Stand, alle Zeilen gelten als hinzugefügt, sofern sie überhaupt versioniert ist.
+///   der Server nicht, gilt der letzte Stand der Arbeitskopie (Fallback). Fehlt nur die Datei in der Basis, ist sie
+///   dort neu: leerer Stand, alle Zeilen gelten als hinzugefügt, sofern sie überhaupt versioniert ist.
 /// </remarks>
 unit Atlas.IDE.VersionControl.LineChanges.Comparison;
 

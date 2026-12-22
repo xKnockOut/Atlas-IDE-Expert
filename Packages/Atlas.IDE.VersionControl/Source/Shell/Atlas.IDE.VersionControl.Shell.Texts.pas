@@ -42,7 +42,8 @@ type
     SettingsVcsProjectQuerying, SettingsVcsSourceSetting, SettingsVcsProjectsGuess, SettingsVcsProjectsCoveredHint,
     SettingsVcsProjectsBranchInvalid, SettingsVcsProjectMainBranch, SettingsVcsServerUnknown,
     SettingsVcsServerChecking, SettingsVcsServerReachable, SettingsVcsServerNoServer, SettingsVcsServerLoginOpen,
-    SettingsVcsServerNoWorkingCopy, ModuleName, CompareFormCommand, SettingsVcsStructureView);
+    SettingsVcsServerNoWorkingCopy, ModuleName, CompareFormCommand, SettingsVcsStructureView,
+    LineBaseCommand);
 
   TAtlasVcsShellTexts = class
   public
@@ -176,7 +177,8 @@ const
      'keine Arbeitskopie im Ordner',
      'Versionsverwaltung',
      'Formular vergleichen …',
-     'Betrachter „Atlas (Struktur)“ für Unterschiede im Verlauf der IDE anbieten'),
+     'Betrachter „Atlas (Struktur)“ für Unterschiede im Verlauf der IDE anbieten',
+     'Änderungsmarken vergleichen mit: %s …'),
     ('Kind',
      'Version control:',
      'Off',
@@ -293,7 +295,8 @@ const
      'no working copy in the folder',
      'Version control',
      'Compare form …',
-     'Offer the viewer “Atlas (structure)” for differences in the IDE history'));
+     'Offer the viewer “Atlas (structure)” for differences in the IDE history',
+     'Compare change marks with: %s …'));
 
 { TAtlasVcsShellTexts }
 

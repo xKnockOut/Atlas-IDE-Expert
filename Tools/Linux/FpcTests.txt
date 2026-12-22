@@ -2124,6 +2124,8 @@ Atlas.IDE.VersionControl.StructureView.Hosting.View.Tests
 Atlas.IDE.VersionControl.StructureView.Units.Tests
 Atlas.IDE.VersionControl.StructureView.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Captions.Tests
+Atlas.IDE.VersionControl.LineChanges.Hosting.Head.Tests
+Atlas.IDE.VersionControl.LineChanges.Hosting.BaseView.Tests
 Atlas.IDE.VersionControl.Repository.Texts.Tests
 Atlas.IDE.Welcome.Page.Hosting.Texts.Tests
 Atlas.IDE.Welcome.Shell.Texts.Tests
@@ -2136,6 +2138,7 @@ Atlas.Plugin.Settings.ItemList.Tests
 Atlas.Plugin.Settings.WindowBars.Tests
 Atlas.Plugin.Settings.ProblemsBar.Tests
 Atlas.Plugin.Settings.StatusBarItems.Tests
+Atlas.Plugin.Settings.CompareBases.Tests
 Atlas.Plugin.Problems.HiddenControls.Tests
 Atlas.IDE.Tests.Testing.Stale.Tests
 Atlas.IDE.Tests.Testing.OnSave.Tests

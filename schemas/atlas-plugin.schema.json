@@ -10876,6 +10876,19 @@
       "x-captionEn": "Change marks",
       "x-issue": "#507"
     },
+    "GitGutterBase": {
+      "description": "Womit die Änderungsmarken vergleichen, unter Git und SVN gleich: „workingCopy“ (letzter Stand der Arbeitskopie: HEAD, BASE), „upstream“ (neuester Stand im Repository: @{upstream}, HEAD), „branchPoint“ (Abzweigpunkt vom Hauptbranch aus vcs.projects) oder „branch:<Name>“. Gilt, solange die Projektgruppe keine eigene Wahl hat („Änderungsmarken vergleichen mit …“). Gibt es die Basis nicht, meldet Atlas das einmal und vergleicht mit der Arbeitskopie.",
+      "type": "string",
+      "default": "workingCopy",
+      "x-key": "editor.gitGutter.base",
+      "x-area": "editor",
+      "x-page": "Editor",
+      "x-node": "editor.gitGutter",
+      "x-control": "Auswahl",
+      "x-caption": "Änderungsmarken vergleichen mit",
+      "x-captionEn": "Compare change marks with",
+      "x-issue": "#898"
+    },
     "GitBlame": {
       "description": "Zeilenhistorie (blame) am Ende der Cursorzeile, gedimmt: „Autor, vor 3 Tagen · Commit-Betreff“; Überfahren zeigt den vollen Commit.",
       "type": "boolean",

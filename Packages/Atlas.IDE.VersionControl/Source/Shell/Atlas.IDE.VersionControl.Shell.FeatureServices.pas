@@ -16,6 +16,7 @@ uses
   Atlas.IDE.VersionControl.Repository.Hosting.LoginWatch,
   Atlas.IDE.VersionControl.Branching.Contract,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
+  Atlas.IDE.VersionControl.LineChanges.Contract.Comparison,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Data;
 
 type
@@ -32,8 +33,9 @@ type
       const ARebuildIndex: TFunc<Boolean>): TAtlasVcsBranchingServices; static;
     /// <summary>Arbeitskopien: Dienst AVcs und das Zeitlimit aus den Einstellungen (AtLeast).</summary>
     class function WorkingCopies(const AVcs: IAtlasVcsService): TAtlasVcsWorkingCopiesServices; static;
-    /// <summary>Änderungsmarken; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
-    class function LineChanges(const AVcs: IAtlasVcsService;
+    /// <summary>Änderungsmarken gegenüber der Vergleichsbasis AComparison; AMessage schreibt eine Zeile in die
+    /// Meldungsansicht.</summary>
+    class function LineChanges(const AVcs: IAtlasVcsService; const AComparison: IAtlasLineComparison;
       const AMessage: TProc<string>): TAtlasLineChangesServices; static;
   end;
 
@@ -142,11 +144,12 @@ begin
 end;
 
 class function TAtlasVcsFeatureServices.LineChanges(const AVcs: IAtlasVcsService;
-  const AMessage: TProc<string>): TAtlasLineChangesServices;
+  const AComparison: IAtlasLineComparison; const AMessage: TProc<string>): TAtlasLineChangesServices;
 begin
   Result := Default(TAtlasLineChangesServices);
   Result.Plan := TAtlasLineChangesPlanProvider.Create;
   Result.Vcs := AVcs;
+  Result.Comparison := AComparison;
   Result.Elements := FirstOf(IAtlasEditorElements) as IAtlasEditorElements;
   Result.CodeEdits := FirstOf(IAtlasCodeEdits) as IAtlasCodeEdits;
   Result.Message := AMessage;

@@ -1067,6 +1067,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Toolbar\Atlas.Plugin.Toolbar.Glyphs.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Images\Atlas.Vcl.Images.ToolbarGlyphs.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.StatusBarItems.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.CompareBases.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ItemList.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.WindowBars.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ProblemsBar.pas"/>

@@ -78,6 +78,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Null,
+  Atlas.Plugin.Files.DataFile,
   Atlas.IDE.VersionControl.LineChanges.Providers.Comparison;
 
 const
@@ -222,12 +223,15 @@ begin
     begin
       Result := cMain;
     end;
-  mSources.LoadText :=
-    function: string
+  mSources.Load :=
+    procedure(AParse: TAtlasDataParse)
     begin
-      Result := FStored;
+      if FStored <> '' then
+      begin
+        AParse(FStored);
+      end;
     end;
-  mSources.SaveText :=
+  mSources.Save :=
     procedure(AText: string)
     begin
       FStored := AText;

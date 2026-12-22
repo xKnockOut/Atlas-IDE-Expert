@@ -173,6 +173,9 @@ type
     TrackLines: Boolean;
     /// <summary>Änderungsmarken in der Rinne (#507, editor.gitGutter).</summary>
     GitGutter: Boolean;
+    /// <summary>Vergleichsbasis der Änderungsmarken ohne eigene Wahl der Projektgruppe (#898, editor.gitGutter.base):
+    /// workingCopy, upstream, branchPoint oder branch:&lt;Name&gt;; siehe TAtlasCompareBases.</summary>
+    GitGutterBase: string;
     /// <summary>Zeilenhistorie am Ende der Cursorzeile (#507, editor.gitBlame).</summary>
     GitBlame: Boolean;
     /// <summary>Reihenfolge der Methodenrümpfe (#660, editor.methodPlacement): grouped (Lebenszyklus, Get/Set-Paare,
@@ -1019,6 +1022,7 @@ begin
   Result.InlineDiagnostics := 'errors';
   Result.TrackLines := True;
   Result.GitGutter := True;
+  Result.GitGutterBase := 'workingCopy';
   Result.GitBlame := False;
   Result.MethodPlacement := 'grouped';
   Result.RegionFolds := 'keep';
@@ -1087,6 +1091,7 @@ begin
   AIo.Text('InlineDiagnostics', InlineDiagnostics);
   AIo.Flag('TrackLines', TrackLines);
   AIo.Flag('GitGutter', GitGutter);
+  AIo.Text('GitGutterBase', GitGutterBase);
   AIo.Flag('GitBlame', GitBlame);
   AIo.Text('MethodPlacement', MethodPlacement);
   AIo.Text('RegionFolds', RegionFolds);

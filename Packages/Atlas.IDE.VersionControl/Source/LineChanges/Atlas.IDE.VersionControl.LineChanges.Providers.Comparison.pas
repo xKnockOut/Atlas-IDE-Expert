@@ -11,6 +11,7 @@ uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Comparison,
+  Atlas.Plugin.Files.DataFile,
   Atlas.IDE.VersionControl.LineChanges.Contract.Comparison,
   Atlas.IDE.VersionControl.LineChanges.Comparison;
 
@@ -23,10 +24,10 @@ type
     DefaultBase: TFunc<string>;
     /// <summary>Hauptbranch des aktiven Projekts; '' heißt raten.</summary>
     MainBranch: TFunc<string>;
-    /// <summary>Text der Ablage; '' ohne.</summary>
-    LoadText: TFunc<string>;
+    /// <summary>Liest die Ablage und gibt ihren Text weiter; ohne Datei geschieht nichts.</summary>
+    Load: TProc<TAtlasDataParse>;
     /// <summary>Schreibt den Text der Ablage.</summary>
-    SaveText: TProc<string>;
+    Save: TProc<string>;
   end;
 
   TAtlasLineComparisonProvider = class(TInterfacedObject, IAtlasLineComparison)
@@ -70,7 +71,11 @@ begin
   if FChoices = nil then
   begin
     FChoices := TAtlasBaseChoices.Create;
-    FChoices.Load(FSources.LoadText());
+    FSources.Load(
+      function(const AText: string): Boolean
+      begin
+        Result := FChoices.Load(AText);
+      end);
   end;
   Result := FChoices;
 end;
@@ -88,7 +93,7 @@ begin
   Choices.Choose(mKey, FSources.DefaultBase(), ABase);
   if mKey <> '' then
   begin
-    FSources.SaveText(Choices.ToText);
+    FSources.Save(Choices.ToText);
   end;
 end;
 

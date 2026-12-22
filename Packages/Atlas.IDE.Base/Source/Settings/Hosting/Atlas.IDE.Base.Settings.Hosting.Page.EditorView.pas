@@ -2,9 +2,9 @@
 /// Änderungsmarken.</summary>
 /// <remarks>
 /// Reiter „Editor“, Teil von Base: Brotkrumenleiste (#590), Maustasten vor/zurück, Statusleiste (#1155),
-/// Aufrufdiagramm (#1122) und Änderungsmarken (#507). Was nur die Editor-Funktionen lesen (Tooltip, Paarfarben, Inlay
-/// Hints, Editorleiste, mitlaufender Kopf, Minimap, Atlas-Spalte, gleiche Stellen), bringt das Modul Atlas.IDE.Editor
-/// als Abschnitt mit (#1455).</remarks>
+/// Aufrufdiagramm (#1122) und Änderungsmarken (#507) mit ihrer Vergleichsbasis (#898). Was nur die Editor-Funktionen
+/// lesen (Tooltip, Paarfarben, Inlay Hints, Editorleiste, mitlaufender Kopf, Minimap, Atlas-Spalte, gleiche Stellen),
+/// bringt das Modul Atlas.IDE.Editor als Abschnitt mit (#1455).</remarks>
 unit Atlas.IDE.Base.Settings.Hosting.Page.EditorView;
 
 interface
@@ -12,6 +12,7 @@ interface
 uses
   Vcl.StdCtrls,
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Base.Settings.Hosting.Page.Host;
 
 type
@@ -21,8 +22,15 @@ type
   private
     FEditorStatusBarItems: TEdit;
     FGitGutter: TCheckBox;
+    FGitGutterBase: TAtlasChoiceBox;
+    /// <summary>Geladene Vergleichsbasis; bleibt erhalten, wenn sie nicht zu den festen Einträgen gehört.</summary>
+    FLoadedBase: string;
     /// <summary>Baut den Abschnitt der Brotkrumenleiste.</summary>
     procedure BuildBreadcrumbs;
+    /// <summary>Baut den Abschnitt der Änderungsmarken und der Zeilenhistorie.</summary>
+    procedure BuildChanges;
+    /// <summary>Einträge der Vergleichsbasis; ein Branch aus der Datei steht als eigener Eintrag am Ende.</summary>
+    procedure ShowBases;
   public
     /// <summary>Baut den Teil des Reiters.</summary>
     procedure Build;
@@ -33,6 +41,8 @@ type
     property EditorStatusBarItemsEdit: TEdit read FEditorStatusBarItems;
     /// <summary>Schalter der Änderungsmarken in der Rinne.</summary>
     property GitGutter: TCheckBox read FGitGutter;
+    /// <summary>Auswahl der Vergleichsbasis der Änderungsmarken (#898).</summary>
+    property GitGutterBase: TAtlasChoiceBox read FGitGutterBase;
   end;
 
 implementation
@@ -40,6 +50,7 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Settings.Hosting.Texts,
+  Atlas.Plugin.Settings.CompareBases,
   Atlas.Plugin.Settings.StatusBarItems;
 
 { TAtlasSettingsEditorViewPart }
@@ -47,16 +58,37 @@ uses
 procedure TAtlasSettingsEditorViewPart.Load(const ASettings: TAtlasPluginSettings);
 begin
   FEditorStatusBarItems.Text := ASettings.EditorStatusBarItems;
+  FLoadedBase := ASettings.GitGutterBase;
+  ShowBases;
+  FGitGutterBase.Choice := TAtlasCompareBases.ChoiceOf(FLoadedBase);
 end;
 
 procedure TAtlasSettingsEditorViewPart.Save(var ASettings: TAtlasPluginSettings);
 begin
   ASettings.EditorStatusBarItems := TAtlasStatusBarItems.Normalize(FEditorStatusBarItems.Text);
+  ASettings.GitGutterBase := TAtlasCompareBases.BaseOf(FGitGutterBase.Choice, FLoadedBase);
 end;
 
 procedure TAtlasSettingsEditorViewPart.BindMarks;
 begin
   FPage.Marks.Bind(FEditorStatusBarItems, ['EditorStatusBarItems']);
+  FPage.Bind('GitGutterBase', FGitGutterBase);
+  FPage.Marks.Bind(FGitGutterBase, ['GitGutterBase']);
+end;
+
+procedure TAtlasSettingsEditorViewPart.ShowBases;
+var
+  mItems: TArray<string>;
+begin
+  // Reihenfolge wie TAtlasCompareBases.Fixed.
+  mItems := TArray<string>.Create(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsGitGutterBaseWorkingCopy),
+    TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsGitGutterBaseUpstream),
+    TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsGitGutterBaseBranchPoint));
+  if TAtlasCompareBases.ChoiceOf(FLoadedBase) > High(mItems) then
+  begin
+    mItems := mItems + TArray<string>.Create(FLoadedBase);
+  end;
+  FGitGutterBase.SetChoices(mItems);
 end;
 
 /// <summary>Brotkrumenleiste (#590): Glieder, Sprungmenüs, Farben und Tastenkürzel.</summary>
@@ -112,6 +144,17 @@ begin
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsBreadcrumbsMetrics)));
 end;
 
+/// <summary>Änderungsmarken und Zeilenhistorie (#507) mit der Vergleichsbasis (#898).</summary>
+procedure TAtlasSettingsEditorViewPart.BuildChanges;
+begin
+  FGitGutter := BindCheck('GitGutter', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsGitGutter)));
+  FGitGutterBase := AddChoice(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsGitGutterBase), []);
+  ShowBases;
+  BindKey('NextChangeKey', AddKey(TAtlasStrings.Text(TAtlasTextId.NextChangeCommand)));
+  BindKey('PreviousChangeKey', AddKey(TAtlasStrings.Text(TAtlasTextId.PreviousChangeCommand)));
+  BindCheck('GitBlame', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsGitBlame)));
+end;
+
 procedure TAtlasSettingsEditorViewPart.Build;
 begin
   AddSheet(TAtlasSettingsTextId.SettingsTabEditor);
@@ -126,11 +169,7 @@ begin
   // Aufrufdiagramm (#1122).
   BindCheck('CallHierarchyDiagram',
     AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsCallHierarchyDiagram)));
-  // Änderungsmarken und Zeilenhistorie (#507).
-  FGitGutter := BindCheck('GitGutter', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsGitGutter)));
-  BindKey('NextChangeKey', AddKey(TAtlasStrings.Text(TAtlasTextId.NextChangeCommand)));
-  BindKey('PreviousChangeKey', AddKey(TAtlasStrings.Text(TAtlasTextId.PreviousChangeCommand)));
-  BindCheck('GitBlame', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsGitBlame)));
+  BuildChanges;
 end;
 
 end.

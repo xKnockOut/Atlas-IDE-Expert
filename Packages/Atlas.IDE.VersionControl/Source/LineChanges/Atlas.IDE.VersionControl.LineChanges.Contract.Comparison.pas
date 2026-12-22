@@ -26,8 +26,8 @@ type
     Fallback: Boolean;
   end;
 
-  /// <summary>Vergleichsbasis der geöffneten Projektgruppe. Read läuft im Hintergrund und startet Prozesse, alles andere
-  /// im Hauptthread.</summary>
+  /// <summary>Vergleichsbasis der geöffneten Projektgruppe. Read läuft im Hintergrund und startet Prozesse, alles
+  /// andere im Hauptthread.</summary>
   IAtlasLineComparison = interface
     ['{5B0C7E64-1D0F-4E0B-9C1B-7A3D51E2B8F4}']
     /// <summary>Gewählte Basis der geöffneten Projektgruppe, ohne eigene Wahl die aus den Einstellungen.</summary>

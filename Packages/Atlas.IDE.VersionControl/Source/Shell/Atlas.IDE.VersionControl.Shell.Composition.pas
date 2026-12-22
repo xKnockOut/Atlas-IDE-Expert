@@ -12,7 +12,8 @@
 ///   Hintergrundlauf an (Regel 3);
 /// - den Teil „VcsStructureView“: Betrachter „Atlas (Struktur)“ im Verlauf der IDE (#3954), abschaltbar mit
 ///   vcs.structureView;
-/// - die Befehle und Menüeinträge des Moduls, darunter „Formular vergleichen …“ (#2583);
+/// - die Befehle und Menüeinträge des Moduls, darunter „Formular vergleichen …“ (#2583) und „Änderungsmarken
+///   vergleichen mit …“ (#898);
 /// - den Abschnitt mit dem Modulschalter vcs.enabled im Optionsdialog.
 /// Serverbefehle (Index neu aufbauen nach einem Branch mit geänderten
 /// Externals, #1291) laufen über TAtlasIdeHost, die Antwort nur bei offenem Scope.
@@ -36,12 +37,11 @@ uses
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.VersionControl.Shell.Commands,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
-  Atlas.IDE.VersionControl.Shell.LineChanges,
+  Atlas.IDE.VersionControl.Shell.LineComparison,
   Atlas.IDE.VersionControl.Shell.FormCompare,
   Atlas.IDE.VersionControl.FormCompare.Hosting.Service,
   Atlas.IDE.VersionControl.Shell.StructureView,
   Atlas.IDE.VersionControl.StructureView.Hosting.Service,
-  Atlas.IDE.Base.Core.LineChanges,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.VersionControl.Repository.Service,
@@ -96,10 +96,8 @@ begin
   TAtlasIdeBranching.Services := TAtlasVcsFeatureServices.Branching(mVcs, RebuildIndex());
   TAtlasIdeWorkingCopies.Services := TAtlasVcsFeatureServices.WorkingCopies(mVcs);
   TAtlasIdeVcs.Bind(mVcs, TAtlasVcsDialogsAdapter.Create);
-  // Änderungsmarken und Zeilenhistorie (#507, #1905): mit den Haken, die der Tracker schon abgelegt hat.
-  TAtlasIdeLineChanges.Install(TAtlasVcsFeatureServices.LineChanges(mVcs, TAtlasIdeHost.Messages()));
-  TAtlasIdeLineChanges.SetBlameHooks(TAtlasLineChangeMarks.BlameHooks);
-  TAtlasLineChangeMarks.Bind(TAtlasLineChangesAdapter.Create);
+  // Änderungsmarken und Zeilenhistorie (#507, #1905) mit wählbarer Vergleichsbasis (#898).
+  TAtlasVcsShellLineComparison.Start(mVcs, TAtlasIdeHost.Messages());
   // Fenster „Atlas-Formularvergleich“ (#2583).
   TAtlasVcsShellFormCompare.Start(GScope, mVcs);
   GStarted := True;
@@ -110,8 +108,7 @@ begin
   GStarted := False;
   TAtlasVcsShellFormCompare.Stop;
   // Zuerst den Zugang von Base zurücknehmen: Danach erreicht kein Aufruf mehr das Modul (Regel 3).
-  TAtlasLineChangeMarks.Bind(nil);
-  TAtlasIdeLineChanges.Uninstall;
+  TAtlasVcsShellLineComparison.Stop;
   TAtlasIdeVcs.Unbind;
   TAtlasIdeWorkingCopies.Services := Default(TAtlasVcsWorkingCopiesServices);
   TAtlasIdeBranching.Services := Default(TAtlasVcsBranchingServices);

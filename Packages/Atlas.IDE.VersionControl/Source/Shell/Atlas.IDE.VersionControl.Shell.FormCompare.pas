@@ -47,7 +47,8 @@ uses
   Atlas.IDE.Base.Foundation.FormLocate,
   Atlas.IDE.Base.Platform.FormDesigner,
   Atlas.IDE.VersionControl.FormCompare.Contract,
-  Atlas.IDE.VersionControl.FormCompare.Hosting.Service;
+  Atlas.IDE.VersionControl.FormCompare.Hosting.Service,
+  Atlas.IDE.VersionControl.Shell.Branches;
 
 var
   GScope: IAtlasModuleScope;
@@ -144,42 +145,9 @@ begin
     end);
 end;
 
-/// <summary>Namen aller Branches von AVcs; läuft im Hintergrund.</summary>
-function ReadBranches(const AVcs: IAtlasVersionControl): TArray<string>;
-var
-  mHistory: IAtlasVcsHistory;
-  mBranches: TArray<TAtlasVcsRef>;
-  mIndex: Integer;
-begin
-  Result := nil;
-  if Supports(AVcs, IAtlasVcsHistory, mHistory) and (mHistory.AllBranches(mBranches) = TAtlasVcsOutcome.Ok) then
-  begin
-    SetLength(Result, Length(mBranches));
-    for mIndex := 0 to High(mBranches) do
-    begin
-      Result[mIndex] := mBranches[mIndex].Name;
-    end;
-  end;
-end;
-
 function LoadBranches(const AFormFile: string; const ADone: TProc<TArray<string>>): Boolean;
-var
-  mDone: TProc<TArray<string>>;
-  mVcs: IAtlasVersionControl;
-  mBranches: TArray<string>;
 begin
-  mDone := ADone;
-  mVcs := GVcs.ForFolder(ExtractFileDir(AFormFile), 0);
-  mBranches := nil;
-  Result := GVcs.Run(
-    procedure
-    begin
-      mBranches := ReadBranches(mVcs);
-    end,
-    procedure
-    begin
-      mDone(mBranches);
-    end);
+  Result := TAtlasVcsShellBranches.Load(GVcs, ExtractFileDir(AFormFile), ADone);
 end;
 
 { Server, Designer und Textvergleich }

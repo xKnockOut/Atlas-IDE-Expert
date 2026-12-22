@@ -49,6 +49,7 @@ interface
 uses
   Winapi.Windows,
   System.SysUtils,
+  Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Editor.LineChanges,
   Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Data;
@@ -67,6 +68,10 @@ type
     /// <summary>Nach dem Speichern der Optionen: beide aus gibt alles frei, sonst neu anlegen bzw. zurücksetzen und neu
     /// zeichnen.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Andere Vergleichsbasis gewählt (#898): Marken neu laden.</summary>
+    class procedure BaseChanged; static;
+    /// <summary>System der Datei im oberen Editor; None ohne Arbeitskopie oder ohne Marken.</summary>
+    class function VcsKind: TAtlasVcsKind; static;
     /// <summary>Thema der IDE gewechselt: oberen Editor neu zeichnen (Farben aus dem Grund der Rinne).</summary>
     class procedure ThemeChanged; static;
     /// <summary>Cursor auf die erste Zeile der nächsten (AForward) bzw. vorigen Änderung, reihum.</summary>
@@ -93,7 +98,6 @@ implementation
 
 uses
   Atlas.IDE.VersionControl.LineChanges.Contract,
-  Atlas.VersionControl.Repository.Contract,
   Atlas.ToolsApi.Editor.Refresh,
   System.Classes,
   System.Types,
@@ -469,7 +473,7 @@ begin
   FTipChange := AChange;
   FTipEntered := False;
   TAtlasIdeStyle.Apply(FTip, AScreen);
-  FTip.ShowNote(FData.OldTitle,
+  FTip.ShowNote(FData.Head.Title,
     TAtlasLineChangesPaint.OldText(FData.Changes[AChange]), [TAtlasVcsLineChangesTexts.Text(
       TAtlasVcsLineChangesTextId.ChangeRevert)],
     Point(AScreen.Right + cTipGap, AScreen.Top));
@@ -861,6 +865,24 @@ begin
   end;
 end;
 
+class procedure TAtlasIdeLineChanges.BaseChanged;
+begin
+  if FState <> nil then
+  begin
+    TLineChangesState(FState).FData.Head.ForgetMissingBase;
+  end;
+  ApplySettings;
+end;
+
+class function TAtlasIdeLineChanges.VcsKind: TAtlasVcsKind;
+begin
+  Result := TAtlasVcsKind.None;
+  if FState <> nil then
+  begin
+    Result := TLineChangesState(FState).FData.VcsKind;
+  end;
+end;
+
 class procedure TAtlasIdeLineChanges.ThemeChanged;
 begin
   // Die Farben kommen beim Zeichnen aus dem Grund der Rinne.
@@ -891,7 +913,7 @@ begin
   AChanges := nil;
   ALineCount := 0;
   mState := Current;
-  Result := (mState <> nil) and mState.FGutterOn and mState.FData.HeadOk and (mState.FData.LineCount > 0) and
+  Result := (mState <> nil) and mState.FGutterOn and mState.FData.Head.Ok and (mState.FData.LineCount > 0) and
     SameText(mState.FData.FileName, AFileName);
   if Result then
   begin

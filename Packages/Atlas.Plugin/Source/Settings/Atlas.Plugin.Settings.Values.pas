@@ -2714,6 +2714,8 @@ type
     property SectionAppendKey: Integer read FNavigationKeys.SectionAppendKey write FNavigationKeys.SectionAppendKey;
     /// <summary>Änderungsmarken in der Rinne (#507, editor.gitGutter).</summary>
     property GitGutter: Boolean read FEditorTyping.GitGutter write FEditorTyping.GitGutter;
+    /// <summary>Vergleichsbasis der Änderungsmarken (#898, editor.gitGutter.base).</summary>
+    property GitGutterBase: string read FEditorTyping.GitGutterBase write FEditorTyping.GitGutterBase;
     /// <summary>Zeilenhistorie am Ende der Cursorzeile (#507, editor.gitBlame).</summary>
     property GitBlame: Boolean read FEditorTyping.GitBlame write FEditorTyping.GitBlame;
     /// <summary>Atlas-Spalte in der Zeilenleiste (#768, editor.gutterColumn).</summary>
