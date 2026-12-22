@@ -600,6 +600,7 @@ begin
   Result.Date := AEntry.Date;
   Result.Message := AMessage;
   Result.Line := ALine;
+  Result.RepositoryPath := AEntry.RepositoryPath;
 end;
 
 /// <summary>Fenster des Editors, der AContext zeichnet; 0 ohne.</summary>

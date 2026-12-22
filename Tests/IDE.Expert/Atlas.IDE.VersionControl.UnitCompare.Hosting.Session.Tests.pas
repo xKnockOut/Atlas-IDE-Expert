@@ -85,6 +85,9 @@ type
     /// <summary>Ohne Server gilt der Zeilenvergleich.</summary>
     [Test]
     procedure WithoutServerByLines;
+    /// <summary>Fassungen einer Datei, die kein Pascal ist, vergleicht das Fenster ohne den Server nach Zeilen.</summary>
+    [Test]
+    procedure OtherFilesByLines;
     /// <summary>Beim Branch werden die Units eine nach der anderen gelesen und verglichen.</summary>
     [Test]
     procedure BranchComparesUnitsInTurn;
@@ -343,6 +346,23 @@ begin
   FSession.CompareActive;
   Assert.StartsWith('Der Atlas-Server läuft nicht.', FFrame.NoteLabel.Caption);
   Assert.IsFalse(FFrame.Tree.Visible);
+  Assert.IsTrue(Length(FFrame.Lines.Lines) > 0);
+end;
+
+procedure TAtlasUnitCompareSessionTests.OtherFilesByLines;
+var
+  mQuery: TAtlasCompareQuery;
+begin
+  FStands.Reading.Units[0].FileName := 'C:\k\U3.dfm';
+  mQuery := Default(TAtlasCompareQuery);
+  mQuery.Source := TAtlasCompareSource.Texts;
+  mQuery.OldFileName := 'C:\k\U3.dfm.~2~';
+  mQuery.OldText := 'alt';
+  mQuery.NewText := 'neu';
+  FSession.Compare(mQuery);
+  Assert.AreEqual('C:\k\U3.dfm', FStands.Query.FileName);
+  Assert.AreEqual(0, FAskCount, 'keine Anfrage an den Server');
+  Assert.StartsWith('Die Datei ist kein Pascal-Quelltext.', FFrame.NoteLabel.Caption);
   Assert.IsTrue(Length(FFrame.Lines.Lines) > 0);
 end;
 

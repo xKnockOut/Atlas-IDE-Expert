@@ -31,6 +31,10 @@ type
     /// <summary>AQuery.FileName im Commit AQuery.Revision gegen den Stand davor.</summary>
     procedure ReadCommit(const AQuery: TAtlasCompareQuery; const AVcs: IAtlasVersionControl;
       const AComparison: IAtlasVcsComparison; var AReading: TAtlasCompareReading);
+    /// <summary>AQuery.RepositoryPath in der Revision AQuery.Revision gegen die davor (SVN): die Zeile kam mit einem
+    /// Merge, geändert hat sie ein Pfad außerhalb der Arbeitskopie.</summary>
+    class procedure ReadMerged(const AQuery: TAtlasCompareQuery; const AVcs: IAtlasVersionControl;
+      var AReading: TAtlasCompareReading); static;
     /// <summary>Alte Seite von AUnit aus dem Stand AStand; fehlt sie dort, unter dem Namen vor der Umbenennung bis zum
     /// Stand ANew ('' = Arbeitskopie).</summary>
     class function ReadOld(const AVcs: IAtlasVersionControl; const AComparison: IAtlasVcsComparison;
@@ -140,6 +144,23 @@ begin
   Result := mHead.ShortRevision(AKind);
 end;
 
+/// <summary>Nummer der SVN-Revision ARevision ("r42" oder "42"); 0, wenn sie keine ist.</summary>
+function SvnNumber(const ARevision: string): Integer;
+begin
+  Result := StrToIntDef(ARevision.TrimLeft(['r']), 0);
+end;
+
+/// <summary>Vollständiger Name der Unit in dem Commit, nach dem AQuery fragt (Git): vor einer Umbenennung ein
+/// anderer als heute.</summary>
+function NameInCommit(const AVcs: IAtlasVersionControl; const AQuery: TAtlasCompareQuery): string;
+begin
+  Result := AQuery.FileName;
+  if AQuery.RepositoryPath <> '' then
+  begin
+    Result := IncludeTrailingPathDelimiter(AVcs.WorkingCopy.Root) + AQuery.RepositoryPath.Replace('/', PathDelim);
+  end;
+end;
+
 /// <summary>Revision vor ARevision: erster Vorgänger unter Git, die Nummer davor unter SVN.</summary>
 function Previous(AKind: TAtlasVcsKind; const ARevision: string): string;
 var
@@ -149,7 +170,8 @@ begin
   if AKind = TAtlasVcsKind.Svn then
   begin
     Result := '';
-    if TryStrToInt(ARevision.TrimLeft(['r']), mNumber) then
+    mNumber := SvnNumber(ARevision);
+    if mNumber > 0 then
     begin
       Result := IntToStr(mNumber - 1);
     end;
@@ -297,6 +319,11 @@ var
   mUnit: TAtlasCompareUnit;
   mOldFound, mNewFound: Boolean;
 begin
+  if (AReading.Kind = TAtlasVcsKind.Svn) and (AQuery.RepositoryPath <> '') then
+  begin
+    ReadMerged(AQuery, AVcs, AReading);
+    Exit;
+  end;
   AReading.Outcome := AComparison.ResolveBase(TAtlasVcsBase.Make(TAtlasVcsBaseKind.Revision, AQuery.Revision), '',
     mNew);
   if AReading.Outcome <> TAtlasVcsOutcome.Ok then
@@ -304,8 +331,8 @@ begin
     Exit;
   end;
   mUnit := Default(TAtlasCompareUnit);
-  mUnit.FileName := AQuery.FileName;
-  AReading.Outcome := ReadStand(AComparison, AQuery.FileName, mNew, mUnit.NewText, mNewFound);
+  mUnit.FileName := NameInCommit(AVcs, AQuery);
+  AReading.Outcome := ReadStand(AComparison, mUnit.FileName, mNew, mUnit.NewText, mNewFound);
   mOldFound := False;
   // Der erste Commit hat keinen Vorgänger: Dann ist die Unit dort neu.
   if (AReading.Outcome = TAtlasVcsOutcome.Ok) and (AComparison.ResolveBase(TAtlasVcsBase.Make(
@@ -318,6 +345,48 @@ begin
   if AReading.Outcome = TAtlasVcsOutcome.Ok then
   begin
     SetSides(mUnit, mOldFound, mNewFound);
+    // Zeile und Sprung nennen die heutige Datei.
+    mUnit.FileName := AQuery.FileName;
+    AReading.Units := TArray<TAtlasCompareUnit>.Create(mUnit);
+  end;
+end;
+
+class procedure TAtlasUnitCompareStands.ReadMerged(const AQuery: TAtlasCompareQuery;
+  const AVcs: IAtlasVersionControl; var AReading: TAtlasCompareReading);
+var
+  mHistory: IAtlasVcsHistory;
+  mFile: TAtlasVcsLogFile;
+  mUnit: TAtlasCompareUnit;
+  mRevision: string;
+  mContent: TBytes;
+begin
+  AReading.Outcome := TAtlasVcsOutcome.Failed;
+  if not Supports(AVcs, IAtlasVcsHistory, mHistory) then
+  begin
+    Exit;
+  end;
+  mFile := Default(TAtlasVcsLogFile);
+  mFile.RepositoryPath := AQuery.RepositoryPath;
+  mRevision := IntToStr(SvnNumber(AQuery.Revision));
+  AReading.Outcome := mHistory.ContentOf(mRevision, mFile, False, mContent);
+  if AReading.Outcome <> TAtlasVcsOutcome.Ok then
+  begin
+    Exit;
+  end;
+  mUnit := Default(TAtlasCompareUnit);
+  mUnit.FileName := AQuery.FileName;
+  mUnit.NewText := TAtlasTextFile.Decode(mContent).Text;
+  AReading.OldRevision := ShortOf(AReading.Kind, Previous(AReading.Kind, AQuery.Revision));
+  // Der Server hat eben geantwortet: Scheitert die Revision davor, gab es die Datei dort noch nicht.
+  AReading.Outcome := mHistory.ContentOf(mRevision, mFile, True, mContent);
+  SetSides(mUnit, AReading.Outcome = TAtlasVcsOutcome.Ok, True);
+  if AReading.Outcome = TAtlasVcsOutcome.Ok then
+  begin
+    mUnit.OldText := TAtlasTextFile.Decode(mContent).Text;
+  end;
+  if AReading.Outcome in [TAtlasVcsOutcome.Ok, TAtlasVcsOutcome.Failed] then
+  begin
+    AReading.Outcome := TAtlasVcsOutcome.Ok;
     AReading.Units := TArray<TAtlasCompareUnit>.Create(mUnit);
   end;
 end;

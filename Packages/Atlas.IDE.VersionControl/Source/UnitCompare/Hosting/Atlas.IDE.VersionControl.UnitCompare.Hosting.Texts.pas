@@ -15,7 +15,7 @@ type
     UnitRemoved, UnitWaiting, UnitLines, UnitUnreadable, UnitSame, UnitRenamed, CountChanged, CountMoved, CountAdded,
     CountRemoved, CountRenamed, CountNewUnitOne, CountNewUnits, CountRemovedUnitOne, CountRemovedUnits,
     CountWaitingOne, CountWaiting, LinesAdded, LinesRemoved, EntryLines, EntryLine, OldBroken, NewBroken, NoServer,
-    NoAnswer, EmptySame, EmptySpace, EmptyMovedOne, EmptyMoved, EmptyBranch, Loading, Comparing, NothingYet, NoUnit,
+    NoAnswer, NotPascal, EmptySame, EmptySpace, EmptyMovedOne, EmptyMoved, EmptyBranch, Loading, Comparing, NothingYet, NoUnit,
     NoVcs, NoBranchPoint, ToolMissing, TimedOut, LoginNeeded, ReadFailed, Copy, PrevChange, NextChange, Base, Keys);
 
   /// <summary>Texte in der Sprache der Oberfläche.</summary>
@@ -91,6 +91,7 @@ const
      'Der neue Stand lässt sich nicht zerlegen (Zeile %d). Atlas zeigt den Vergleich nach Zeilen.',
      'Der Atlas-Server läuft nicht. Atlas zeigt den Vergleich nach Zeilen.',
      'Der Atlas-Server hat nicht geantwortet. Atlas zeigt den Vergleich nach Zeilen.',
+     'Die Datei ist kein Pascal-Quelltext. Atlas zeigt den Vergleich nach Zeilen.',
      'Die Unit ist unverändert.',
      'An der Unit hat sich nur Leerraum geändert.',
      '1 Eintrag ist nur verschoben. Ohne „Verschobene ausblenden“ steht er hier.',
@@ -165,6 +166,7 @@ const
      'The new version cannot be parsed (line %d). Atlas shows the comparison by lines.',
      'The Atlas server is not running. Atlas shows the comparison by lines.',
      'The Atlas server did not answer. Atlas shows the comparison by lines.',
+     'The file is not Pascal source code. Atlas shows the comparison by lines.',
      'The unit is unchanged.',
      'Only whitespace has changed in the unit.',
      '1 entry has only moved. It appears here without “Hide moved”.',

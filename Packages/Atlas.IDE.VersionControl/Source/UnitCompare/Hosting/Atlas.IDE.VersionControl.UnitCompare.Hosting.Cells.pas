@@ -52,6 +52,9 @@ type
     class function Status(const AView: TAtlasUnitCompareView): string; static;
     /// <summary>Hinweis über dem Baum, warum AUnit nur nach Zeilen verglichen ist; '' sonst.</summary>
     class function Note(const AUnit: TAtlasCompareUnit): string; static;
+    /// <summary>Datei eines Vergleichs zweier Fassungen ANew und AOld: die mit Pascal-Endung, zuerst die neue; sonst
+    /// die neue bzw. alte ohne den Zusatz einer Sicherung (Kasse.pas.~2~).</summary>
+    class function FileNameOf(const ANew, AOld: string): string; static;
     /// <summary>Text anstelle des Baums; '', wenn es etwas zu zeigen gibt.</summary>
     class function EmptyText(const AView: TAtlasUnitCompareView): string; static;
     /// <summary>Text der Zeile ARow im Baum.</summary>
@@ -74,6 +77,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.Names,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Texts;
 
 const
@@ -83,6 +87,9 @@ const
   cComma = ', ';
   /// <summary>Trennt die Teile eines Zeilenschlüssels; kommt in Namen nicht vor.</summary>
   cKeySeparator = #9;
+  /// <summary>Anfang und Ende des Zusatzes, den die IDE an Sicherungen hängt (Kasse.pas.~2~).</summary>
+  cBackupStart = '.~';
+  cBackupEnd = '~';
 
 /// <summary>Kurzform für den Text AId.</summary>
 function T(AId: TAtlasUnitCompareTextId): string;
@@ -247,7 +254,8 @@ end;
 
 function TAtlasUnitCompareView.Stamp: string;
 begin
-  Result := IntToStr(Ord(Query.Source)) + cKeySeparator + Query.Revision + Query.OldLabel;
+  Result := IntToStr(Ord(Query.Source)) + cKeySeparator + Query.Revision + Query.OldLabel + cKeySeparator +
+    Query.NewLabel;
   // Beim Branch gilt derselbe Vergleich, egal welche Unit im Editor steht.
   if Query.Source <> TAtlasCompareSource.BranchPoint then
   begin
@@ -419,9 +427,38 @@ begin
       Result := T(TAtlasUnitCompareTextId.NoServer);
     TAtlasCompareReason.NoAnswer:
       Result := T(TAtlasUnitCompareTextId.NoAnswer);
+    TAtlasCompareReason.NotPascal:
+      Result := T(TAtlasUnitCompareTextId.NotPascal);
   else
     ; // None: neue oder entfernte Unit.
   end;
+end;
+
+/// <summary>AFileName ohne den Zusatz einer Sicherung: Kasse.pas.~2~ wird Kasse.pas.</summary>
+function WithoutBackup(const AFileName: string): string;
+var
+  mStart: Integer;
+begin
+  Result := AFileName;
+  mStart := AFileName.LastIndexOf(cBackupStart);
+  if (mStart > 0) and AFileName.EndsWith(cBackupEnd) then
+  begin
+    Result := AFileName.Substring(0, mStart);
+  end;
+end;
+
+class function TAtlasUnitCompareCells.FileNameOf(const ANew, AOld: string): string;
+begin
+  Result := ANew;
+  if TTextNames.IsPascalFile(ANew) then
+  begin
+    Exit;
+  end;
+  if (ANew = '') or TTextNames.IsPascalFile(AOld) then
+  begin
+    Result := AOld;
+  end;
+  Result := WithoutBackup(Result);
 end;
 
 /// <summary>Zeilen von AText ohne ihre Enden: Git liefert LF, Editor und Platte haben CRLF.</summary>

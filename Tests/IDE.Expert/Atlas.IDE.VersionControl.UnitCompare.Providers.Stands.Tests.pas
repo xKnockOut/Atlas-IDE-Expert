@@ -36,6 +36,15 @@ type
     /// <summary>Commit gegen seinen ersten Vorgänger, unter SVN gegen die Revision davor.</summary>
     [Test]
     procedure CommitAgainstPrevious;
+    /// <summary>Git: In einem Commit vor der Umbenennung steht die Unit unter ihrem damaligen Namen.</summary>
+    [Test]
+    procedure CommitBeforeRenameReadsNameOfCommit;
+    /// <summary>SVN hinter einem Merge: Beide Seiten kommen aus dem Branch, der die Zeile geändert hat.</summary>
+    [Test]
+    procedure MergedRevisionReadsItsBranch;
+    /// <summary>SVN hinter einem Merge: neu im Branch, und nichts, wenn der Server nicht antwortet.</summary>
+    [Test]
+    procedure MergedRevisionWithoutOldSide;
     /// <summary>Im ersten Commit ist die Unit neu.</summary>
     [Test]
     procedure FirstCommitHasNewUnit;
@@ -186,6 +195,67 @@ begin
   mReading := FStands.Read(mQuery);
   Assert.AreEqual('davor > danach', mReading.Units[0].OldText + ' > ' + mReading.Units[0].NewText);
   Assert.AreEqual('r41', mReading.OldRevision);
+end;
+
+procedure TAtlasUnitCompareStandsTests.CommitBeforeRenameReadsNameOfCommit;
+var
+  mQuery: TAtlasCompareQuery;
+  mReading: TAtlasCompareReading;
+begin
+  Open(False);
+  FRunner.Answer('^1', cPoint + #10);
+  FRunner.Answer('rev-parse', cCommit + #10);
+  FRunner.Fail('src/Foo.pas');
+  FRunner.Answer(cPoint + ':src/Alt.pas', 'davor');
+  FRunner.Answer(cCommit + ':src/Alt.pas', 'danach');
+  mQuery := Query(TAtlasCompareSource.Commit);
+  mQuery.Revision := cCommit;
+  mQuery.RepositoryPath := 'src/Alt.pas';
+  mReading := FStands.Read(mQuery);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mReading.Outcome);
+  Assert.AreEqual('davor > danach', mReading.Units[0].OldText + ' > ' + mReading.Units[0].NewText);
+  Assert.AreEqual(Ord(TAtlasCompareUnitKind.Both), Ord(mReading.Units[0].Kind));
+  Assert.AreEqual(Under('src/Foo.pas'), mReading.Units[0].FileName, 'Zeile und Sprung nennen die heutige Datei');
+end;
+
+procedure TAtlasUnitCompareStandsTests.MergedRevisionReadsItsBranch;
+var
+  mQuery: TAtlasCompareQuery;
+  mReading: TAtlasCompareReading;
+begin
+  Open(True);
+  FRunner.Answer('^/branches/x/src/Foo.pas@41', 'davor');
+  FRunner.Answer('^/branches/x/src/Foo.pas@42', 'danach');
+  mQuery := Query(TAtlasCompareSource.Commit);
+  mQuery.Revision := '42';
+  mQuery.RepositoryPath := '/branches/x/src/Foo.pas';
+  mReading := FStands.Read(mQuery);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mReading.Outcome);
+  Assert.AreEqual('davor > danach', mReading.Units[0].OldText + ' > ' + mReading.Units[0].NewText);
+  Assert.AreEqual(Ord(TAtlasCompareUnitKind.Both), Ord(mReading.Units[0].Kind));
+  Assert.AreEqual('r41', mReading.OldRevision);
+  Assert.AreEqual(Under('src/Foo.pas'), mReading.Units[0].FileName);
+end;
+
+procedure TAtlasUnitCompareStandsTests.MergedRevisionWithoutOldSide;
+var
+  mQuery: TAtlasCompareQuery;
+  mReading: TAtlasCompareReading;
+begin
+  Open(True);
+  FRunner.Fail('@41');
+  FRunner.Answer('@42', 'danach');
+  mQuery := Query(TAtlasCompareSource.Commit);
+  mQuery.Revision := 'r42';
+  mQuery.RepositoryPath := '/branches/x/src/Foo.pas';
+  mReading := FStands.Read(mQuery);
+  Assert.AreEqual(Ord(TAtlasCompareUnitKind.NewUnit), Ord(mReading.Units[0].Kind));
+  Assert.AreEqual('danach', mReading.Units[0].NewText);
+  Open(True);
+  FRunner.Fail('@42');
+  mReading := FStands.Read(mQuery);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mReading.Outcome);
+  Assert.AreEqual<Integer>(0, Length(mReading.Units));
 end;
 
 procedure TAtlasUnitCompareStandsTests.FirstCommitHasNewUnit;

@@ -555,9 +555,9 @@ begin
       Exit(True);
     end;
   end;
-  Result := ((mCallee.Kind = TSyntaxKind.Identifier) or SameText(mPrefix, 'Self') or
-    FObjects.IsDeclaredHere(mPrefix)) and
-    FFactories.TryGetValue(LowerCase(mCallee.Name), mFactory) and mFactory;
+  // Zuerst der Name: Den Typ zu suchen läuft über den ganzen Baum und lohnt nur bei einer Fabrikfunktion.
+  Result := FFactories.TryGetValue(LowerCase(mCallee.Name), mFactory) and mFactory and
+    ((mCallee.Kind = TSyntaxKind.Identifier) or SameText(mPrefix, 'Self') or FObjects.IsDeclaredHere(mPrefix));
 end;
 
 /// <summary>Belegung je nach Regel: T.Create ohne Owner bzw. Aufruf einer Fabrikfunktion. AWhat: Klasse bzw.

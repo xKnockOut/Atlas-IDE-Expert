@@ -285,6 +285,9 @@ type
     Date: TDateTime;
     /// <summary>Git: erste Zeile der Commit-Nachricht. SVN: ''.</summary>
     Summary: string;
+    /// <summary>Datei in Revision wie in TAtlasVcsLogFile.RepositoryPath; nach einer Umbenennung ihr damaliger Name. ''
+    /// = unbekannt (SVN nennt nur die Revision).</summary>
+    RepositoryPath: string;
     /// <summary>Zeile ist noch nicht übernommen (lokale Änderung).</summary>
     function Uncommitted: Boolean;
   end;

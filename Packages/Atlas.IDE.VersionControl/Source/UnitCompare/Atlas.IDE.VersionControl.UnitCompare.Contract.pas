@@ -28,7 +28,7 @@ type
   /// fehlt; dann gilt der Zeilenvergleich. Unreadable: Ein Stand ließ sich nicht lesen.</summary>
   TAtlasCompareProgress = (Waiting, Ready, ByLines, Unreadable);
   /// <summary>Warum es nur den Zeilenvergleich gibt.</summary>
-  TAtlasCompareReason = (None, OldBroken, NewBroken, NoServer, NoAnswer);
+  TAtlasCompareReason = (None, OldBroken, NewBroken, NoServer, NoAnswer, NotPascal);
   /// <summary>Welche Stände verglichen werden. LastCommit: eine Unit, Git HEAD bzw. SVN BASE gegen die Arbeitskopie.
   /// BranchPoint: alle geänderten Units des Branchs gegen den Abzweigpunkt. Commit: eine Unit vor und nach einem
   /// Commit. Texts: zwei Texte, die der Verlauf der IDE übergibt.</summary>
@@ -98,6 +98,12 @@ type
     FileName: string;
     /// <summary>Commit: seine Revision.</summary>
     Revision: string;
+    /// <summary>Commit: Datei in dieser Revision wie in TAtlasVcsLogFile.RepositoryPath (vor einer Umbenennung, SVN im
+    /// Branch hinter einem Merge); '' = wie FileName.</summary>
+    RepositoryPath: string;
+    /// <summary>Texts: Dateiname der alten Seite; der Verlauf der IDE zeigt auch Sicherungen
+    /// (Kasse.pas.~2~).</summary>
+    OldFileName: string;
     /// <summary>BranchPoint: Hauptbranch des Projekts; '' = main bzw. master.</summary>
     MainBranch: string;
     /// <summary>Texts: Bezeichnung und Text der alten Seite.</summary>

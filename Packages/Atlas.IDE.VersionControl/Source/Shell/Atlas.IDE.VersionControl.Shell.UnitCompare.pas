@@ -186,6 +186,7 @@ begin
   mQuery := Default(TAtlasCompareQuery);
   mQuery.Source := TAtlasCompareSource.Texts;
   mQuery.FileName := ARight.FileName;
+  mQuery.OldFileName := ALeft.FileName;
   mQuery.OldLabel := ALeft.Caption;
   mQuery.OldText := ALeft.Text;
   mQuery.NewLabel := ARight.Caption;
@@ -289,6 +290,7 @@ begin
       mQuery.Source := TAtlasCompareSource.Commit;
       mQuery.FileName := ACommit.FileName;
       mQuery.Revision := ACommit.Revision;
+      mQuery.RepositoryPath := ACommit.RepositoryPath;
       mQuery.NewLabel := mHead.ShortRevision(ACommit.Kind);
       TAtlasIdeUnitCompare.Compare(mQuery);
     end;

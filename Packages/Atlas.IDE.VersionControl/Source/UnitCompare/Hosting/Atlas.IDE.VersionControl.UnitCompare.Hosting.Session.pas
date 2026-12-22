@@ -133,6 +133,7 @@ type
 implementation
 
 uses
+  Atlas.Text.Names,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.Guard;
@@ -355,6 +356,10 @@ begin
   NextRun;
   mStamp := FView.Stamp;
   mQuery := AQuery;
+  if mQuery.Source = TAtlasCompareSource.Texts then
+  begin
+    mQuery.FileName := TAtlasUnitCompareCells.FileNameOf(mQuery.FileName, mQuery.OldFileName);
+  end;
   FView.Query := mQuery;
   FView.Refreshing := (FView.Phase = TAtlasComparePhase.Shown) and (FView.Stamp = mStamp) and
     (FView.Reading.Outcome = TAtlasVcsOutcome.Ok);
@@ -484,6 +489,12 @@ begin
   begin
     // Eine neue oder entfernte Unit hat nichts, womit der Server sie vergleichen könnte.
     Measured(AIndex, FServices.Plan.ByLines(mUnit, TAtlasCompareReason.None));
+    Exit;
+  end;
+  if (FView.Query.Source = TAtlasCompareSource.Texts) and not TTextNames.IsPascalFile(mUnit.FileName) then
+  begin
+    // Der Verlauf der IDE zeigt auch Formulare und Projektdateien.
+    Measured(AIndex, FServices.Plan.ByLines(mUnit, TAtlasCompareReason.NotPascal));
     Exit;
   end;
   if not FServices.Ask(FServices.Plan.Arguments(mUnit),

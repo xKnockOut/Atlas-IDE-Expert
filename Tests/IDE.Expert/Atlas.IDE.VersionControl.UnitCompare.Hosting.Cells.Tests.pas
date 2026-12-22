@@ -67,6 +67,13 @@ type
     /// <summary>Schlüssel unterscheidet Überladungen und Units, nicht die Lage.</summary>
     [Test]
     procedure RowKeyIsStable;
+    /// <summary>Eine andere neue Seite derselben Datei ist ein anderer Vergleich.</summary>
+    [Test]
+    procedure StampNamesBothSides;
+    /// <summary>Zwei Fassungen aus dem Verlauf: der Name mit Pascal-Endung, sonst der neue ohne den Zusatz der
+    /// Sicherung, sonst der alte.</summary>
+    [Test]
+    procedure FileNameOfTexts;
   end;
 
 implementation
@@ -288,6 +295,9 @@ begin
   FView.Reading.Units[0].Reason := TAtlasCompareReason.NoServer;
   Assert.AreEqual('Der Atlas-Server läuft nicht. Atlas zeigt den Vergleich nach Zeilen.',
     TAtlasUnitCompareCells.Note(FView.Reading.Units[0]));
+  FView.Reading.Units[0].Reason := TAtlasCompareReason.NotPascal;
+  Assert.AreEqual('Die Datei ist kein Pascal-Quelltext. Atlas zeigt den Vergleich nach Zeilen.',
+    TAtlasUnitCompareCells.Note(FView.Reading.Units[0]));
   FView.Query.Source := TAtlasCompareSource.BranchPoint;
   Assert.IsFalse(FView.LinesOnly, 'im Branch steht die Unit im Baum');
   Assert.AreEqual('14 Zeilen neu · 9 Zeilen entfernt', TAtlasUnitCompareCells.Status(FView), 'kein Eintrag gezählt');
@@ -341,6 +351,29 @@ begin
   mRow := Row(TAtlasCompareRowKind.OwnerRow, -1, 'TFoo');
   Assert.AreEqual('TFoo', TAtlasUnitCompareCells.LinesTitle(FView, mRow));
   Assert.AreEqual('Foo.pas', TAtlasUnitCompareCells.LinesTitle(FView, Row(TAtlasCompareRowKind.UnitRow, -1, '')));
+end;
+
+procedure TAtlasUnitCompareCellsTests.StampNamesBothSides;
+var
+  mStamp: string;
+begin
+  FView.Query.Source := TAtlasCompareSource.Texts;
+  FView.Query.OldLabel := '5';
+  FView.Query.NewLabel := '7';
+  mStamp := FView.Stamp;
+  Assert.AreEqual(mStamp, FView.Stamp);
+  FView.Query.NewLabel := '8';
+  Assert.AreNotEqual(mStamp, FView.Stamp);
+end;
+
+procedure TAtlasUnitCompareCellsTests.FileNameOfTexts;
+begin
+  Assert.AreEqual('C:\k\U3.pas', TAtlasUnitCompareCells.FileNameOf('C:\k\U3.pas', 'C:\k\__history\U3.pas.~2~'));
+  Assert.AreEqual('C:\k\U3.pas', TAtlasUnitCompareCells.FileNameOf('C:\k\__history\U3.pas.~2~', 'C:\k\U3.pas'));
+  Assert.AreEqual('C:\k\U3.pas', TAtlasUnitCompareCells.FileNameOf('', 'C:\k\U3.pas'));
+  Assert.AreEqual('C:\h\U3.pas', TAtlasUnitCompareCells.FileNameOf('C:\h\U3.pas.~4~', 'C:\h\U3.pas.~2~'));
+  Assert.AreEqual('C:\k\U3.dfm', TAtlasUnitCompareCells.FileNameOf('C:\k\U3.dfm', 'C:\h\U3.dfm.~2~'));
+  Assert.AreEqual('U3.dfm', TAtlasUnitCompareCells.FileNameOf('', 'U3.dfm.~2~'));
 end;
 
 procedure TAtlasUnitCompareCellsTests.RowKeyIsStable;
