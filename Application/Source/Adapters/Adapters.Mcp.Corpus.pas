@@ -13,6 +13,7 @@ uses
   Core.Linter.CorpusJob;
 
 type
+  /// <summary>run_corpus über einen eigenen Hintergrundlauf.</summary>
   TMcpCorpusAdapter = class(TInterfacedObject, IMcpCorpus)
   private
     FJob: TLinterCorpusJob;

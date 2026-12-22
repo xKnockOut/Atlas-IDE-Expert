@@ -40,6 +40,7 @@ type
     Server: string;
   end;
 
+  /// <summary>Höchstens ein Korpuslauf im Hintergrund, mit Stand und Abbruch.</summary>
   TLinterCorpusJob = class
   public const
     /// <summary>Endung des Berichts statt der Endung der Liste.</summary>
@@ -53,8 +54,10 @@ type
     /// <summary>Schützt alle Felder darunter.</summary>
     FLock: TObject;
     FWorker: TThread;
+    /// <summary>Prozess des laufenden Laufs, zum Abbrechen; sonst nil.</summary>
     FProcess: ICompilerProcess;
     FState: TJobState;
+    /// <summary>Liste des letzten Laufs dieses Servers; '' vor dem ersten.</summary>
     FListFile: string;
     /// <summary>Letzte Ausgabezeilen des Laufs (Fortschritt und Fehler).</summary>
     FLines: TArray<string>;

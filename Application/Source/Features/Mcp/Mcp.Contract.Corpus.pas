@@ -27,6 +27,7 @@ type
     CheckFolder: TProc<string>;
   end;
 
+  /// <summary>Korpuslauf des Hosts für run_corpus.</summary>
   IMcpCorpus = interface
     ['{2F6B0C94-8E1D-4A37-B5C2-7D9E3F1A6048}']
     /// <summary>Startet einen Korpuslauf, bricht ihn ab oder nennt den Stand; AFailed bei Fehlern des Aufrufs und nach
