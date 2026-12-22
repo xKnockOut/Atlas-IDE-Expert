@@ -51,6 +51,9 @@ type
     /// bei ungültigem JSON.</summary>
     class function Parse(const AJson: string; out AFields: TArray<TAtlasTrackerVersionField>;
       out AValues: TArray<TArray<TAtlasTrackerVersion>>): Boolean; static;
+    /// <summary>Tag eines Release-Zeitpunkts ohne Uhrzeit. Mitternacht und Mittag UTC (AUtc) sind reine
+    /// Datumsangaben, sonst zählt der Tag des Benutzers (ALocal, derselbe Zeitpunkt in Ortszeit).</summary>
+    class function ReleaseDay(const AUtc, ALocal: TDateTime): TDateTime; static;
     /// <summary>„{Fix versions}: v2.2.0 #Unresolved“ mit dem Feldnamen AName.</summary>
     class function OpenText(const AName, AVersion: string): string; static;
   end;
@@ -103,10 +106,14 @@ type
     FWatch: TStopwatch;
     /// <summary>„project: ATL “ vor jeder Abfrage.</summary>
     FProject: string;
-    /// <summary>Feldnamen, die noch in Frage kommen; ab dem ersten Treffer nur noch dieser.</summary>
+    /// <summary>Feldnamen, die in Frage kommen; ab dem ersten Treffer nur noch dieser.</summary>
     FNames: TArray<string>;
     /// <summary>Der Server hat FNames[0] angenommen.</summary>
     FNameKnown: Boolean;
+    /// <summary>Früher angenommener Name; '' ohne oder sobald der Server ihn ablehnt.</summary>
+    FEarlier: string;
+    /// <summary>Bei einer Version hat der Server jeden Feldnamen abgelehnt.</summary>
+    FRejected: Boolean;
     /// <summary>Beschriftungen des Linktyps, die noch in Frage kommen.</summary>
     FPhrases: TArray<string>;
     /// <summary>Die Linktypen sind abgefragt.</summary>
@@ -123,7 +130,8 @@ type
     /// <summary>Offene Issues von AVersion, die von einem offenen Issue abhängen; cUnknown ohne Beschriftung.
     /// </summary>
     function CountBlocked(const AVersion: string): Integer;
-    /// <summary>Beschriftungen des Linktyps „hängt ab von“, einmal je Abruf gelesen; nicht lesbar = keine.</summary>
+    /// <summary>Beschriftungen des Linktyps „hängt ab von“, einmal je Abruf gelesen; nicht lesbar = keine, der Grund
+    /// steht dann in Error.</summary>
     procedure ReadPhrases;
   public
     /// <summary>Zählen für ARequest über das Feld AField; AWatch läuft seit dem Beginn des Abrufs.</summary>
@@ -131,7 +139,7 @@ type
       const AWatch: TStopwatch);
     /// <summary>Zahlen von AVersion setzen; sie bleiben unbekannt, wenn offen oder gesamt fehlt.</summary>
     procedure Count(var AVersion: TAtlasTrackerVersion);
-    /// <summary>Feldname, den der Server annimmt; '' ohne.</summary>
+    /// <summary>Feldname, den der Server annimmt oder früher angenommen hat; '' ohne.</summary>
     function Accepted: string;
     /// <summary>Weitere Zählungen haben keinen Sinn.</summary>
     property Stopped: Boolean read FStopped;
@@ -168,12 +176,18 @@ end;
 
 /// <summary>Einen Wert des Versionssatzes lesen; False ohne Namen oder mit fremden Zeichen in der Id.</summary>
 function VersionOf(AItem: TJSONObject; out AVersion: TAtlasTrackerVersion): Boolean;
+var
+  mRelease: TDateTime;
 begin
   AVersion := Default(TAtlasTrackerVersion);
   AVersion.Counts := TAtlasTrackerVersionCounts.Unknown;
   AVersion.Id := TJsonRead.Text(AItem, 'id');
   AVersion.Name := TJsonRead.TrimmedText(AItem, 'name');
-  AVersion.ReleaseDate := DateOf(TAtlasYouTrackJson.TimeOf(AItem, 'releaseDate'));
+  mRelease := TAtlasYouTrackJson.TimeOf(AItem, 'releaseDate');
+  if mRelease > 0 then
+  begin
+    AVersion.ReleaseDate := TAtlasYouTrackVersions.ReleaseDay(mRelease, TTimeZone.Local.ToLocalTime(mRelease));
+  end;
   AVersion.Released := TJsonRead.Flag(AItem, 'released');
   AVersion.Archived := TJsonRead.Flag(AItem, 'archived');
   AVersion.Ordinal := TJsonRead.Int(AItem, 'ordinal');
@@ -321,6 +335,16 @@ begin
   end;
 end;
 
+/// <summary>Früher angenommener Feldname, wenn er zu AField gehört; '' ohne.</summary>
+function EarlierName(const ARequest: TAtlasTrackerVersionRequest; const AField: TAtlasTrackerVersionField): string;
+begin
+  Result := '';
+  if AField.Matches(ARequest.KnownQuery) then
+  begin
+    Result := Trim(ARequest.KnownQuery);
+  end;
+end;
+
 { TVersionCounting }
 
 constructor TVersionCounting.Create(const ARequest: TAtlasTrackerVersionRequest;
@@ -332,9 +356,10 @@ begin
   FRequest := ARequest;
   FWatch := AWatch;
   FProject := TAtlasYouTrackFlow.ProjectQuery(ARequest.Call.Target) + ' ';
-  if AField.Matches(ARequest.KnownQuery) then
+  FEarlier := EarlierName(ARequest, AField);
+  if FEarlier <> '' then
   begin
-    FNames := TArray<string>.Create(Trim(ARequest.KnownQuery));
+    FNames := TArray<string>.Create(FEarlier);
   end;
   for mName in TArray<string>.Create(AField.Name, AField.LocalName) do
   begin
@@ -347,7 +372,7 @@ end;
 
 function TVersionCounting.Accepted: string;
 begin
-  Result := '';
+  Result := FEarlier;
   if FNameKnown then
   begin
     Result := FNames[0];
@@ -377,33 +402,34 @@ end;
 
 function TVersionCounting.CountOpen(const AVersion: string; out AOpen: Integer): Boolean;
 var
+  mName: string;
   mError: TAtlasCiFetchError;
 begin
-  Result := False;
   AOpen := 0;
-  while not Result and (FNames <> nil) do
+  for mName in FNames do
   begin
-    Result := Ask(TAtlasYouTrackVersions.OpenText(FNames[0], AVersion), AOpen, mError);
+    Result := Ask(TAtlasYouTrackVersions.OpenText(mName, AVersion), AOpen, mError);
     if Result then
     begin
-      FNames := Copy(FNames, 0, 1);
+      FNames := TArray<string>.Create(mName);
       FNameKnown := True;
-    end
-    else if FNameKnown or (mError <> TAtlasCiFetchError.Invalid) then
+      Exit;
+    end;
+    if mError <> TAtlasCiFetchError.Invalid then
     begin
       Fail(mError);
       Exit;
-    end
-    else
+    end;
+    if SameText(mName, FEarlier) then
     begin
-      FNames := Copy(FNames, 1, MaxInt);
+      FEarlier := '';
     end;
   end;
-  if not Result then
-  begin
-    Fail(TAtlasCiFetchError.Invalid);
-    FStopped := True;
-  end;
+  Result := False;
+  Fail(TAtlasCiFetchError.Invalid);
+  // Einmal kann es am Namen der Version liegen; lehnt der Server auch bei der nächsten jeden ab, am Feld.
+  FStopped := FRejected and not FNameKnown;
+  FRejected := True;
 end;
 
 procedure TVersionCounting.ReadPhrases;
@@ -417,11 +443,17 @@ begin
     Exit;
   end;
   FPhrasesRead := True;
-  mRest := TAtlasYouTrackApi.Rest(FWatch, FRequest.Call.TimeoutMs);
+  mError := TAtlasCiFetchError.Timeout;
+  mRest := Min(cCountTimeoutMs, TAtlasYouTrackApi.Rest(FWatch, FRequest.Call.TimeoutMs));
   if (mRest > 0) and TAtlasYouTrackApi.GetText(FRequest.Call.Transport,
     TAtlasYouTrackApi.LinkTypesUrl(FRequest.Call.Target), mRest, mText, mError) then
   begin
     FPhrases := TAtlasYouTrackParse.ParseLinkPhrases(mText, TAtlasTrackerLinkKind.DependsOn);
+  end
+  else if FError = TAtlasCiFetchError.None then
+  begin
+    // Offen und erledigt der übrigen Versionen lassen sich weiter zählen.
+    FError := mError;
   end;
 end;
 
@@ -573,6 +605,18 @@ begin
   end;
 end;
 
+class function TAtlasYouTrackVersions.ReleaseDay(const AUtc, ALocal: TDateTime): TDateTime;
+var
+  mTime: TDateTime;
+begin
+  mTime := TimeOf(AUtc);
+  if SameTime(mTime, 0) or SameTime(mTime, EncodeTime(12, 0, 0, 0)) then
+  begin
+    Exit(DateOf(AUtc));
+  end;
+  Result := DateOf(ALocal);
+end;
+
 class function TAtlasYouTrackVersions.OpenText(const AName, AVersion: string): string;
 begin
   Result := VersionText(AName, AVersion) + cUnresolved;
@@ -597,6 +641,7 @@ begin
     Exit;
   end;
   ASnapshot.Versions := TAtlasTrackerVersionPlan.Pending(mValues, ASnapshot.More);
+  ASnapshot.Field.Query := EarlierName(ARequest, ASnapshot.Field);
   if Assigned(ARequest.Count) then
   begin
     CountAll(ARequest, mWatch, ASnapshot);

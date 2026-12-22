@@ -80,6 +80,10 @@ type
     /// </summary>
     [Test]
     procedure ReadsValues;
+    /// <summary>Tag eines Zeitpunkts: Mitternacht und Mittag UTC sind reine Datumsangaben, sonst zählt die Ortszeit.
+    /// </summary>
+    [Test]
+    procedure ReleaseDayOfATime;
     /// <summary>Kein JSON-Array: False.</summary>
     [Test]
     procedure BrokenAnswerIsNoFieldList;
@@ -107,18 +111,28 @@ type
     /// <summary>Der zuletzt angenommene Name kommt zuerst; ein Name eines anderen Felds zählt nicht.</summary>
     [Test]
     procedure KnownQueryComesFirst;
+    /// <summary>Kommt keine Zählung an oder fehlt der Zählbaustein, bleibt der gemerkte Name für Seite und Befehle;
+    /// lehnt der Server ihn ab, nicht.</summary>
+    [Test]
+    procedure KnownQueryStaysWithoutCounts;
     /// <summary>Beide Namen abgelehnt: Versionen ohne Zahlen, geladen ist trotzdem.</summary>
     [Test]
     procedure RejectedNamesLeaveCountsUnknown;
     /// <summary>Nur der Name einer Version wird abgelehnt: Die übrigen behalten ihre Zahlen.</summary>
     [Test]
     procedure RejectedVersionLeavesOthers;
+    /// <summary>Auch als erste: Abgelehnt sein kann der Name der Version statt des Felds.</summary>
+    [Test]
+    procedure RejectedFirstVersionLeavesOthers;
     /// <summary>Die erste Beschriftung des Linktyps abgelehnt: die zweite gilt, auch für weitere Versionen.</summary>
     [Test]
     procedure SecondPhraseCounts;
     /// <summary>Alle Beschriftungen abgelehnt oder kein passender Linktyp: blockiert unbekannt, nicht 0.</summary>
     [Test]
     procedure WithoutPhraseBlockedIsUnknown;
+    /// <summary>Linktypen nicht lesbar: nur „blockiert“ ist unbekannt, und der Grund steht im Stand.</summary>
+    [Test]
+    procedure UnreadableLinkTypesNameTheReason;
     /// <summary>Zeitgrenze mitten im Zählen: frühere Zahlen bleiben, spätere sind unbekannt.</summary>
     [Test]
     procedure TimeoutKeepsEarlierCounts;
@@ -383,11 +397,26 @@ begin
   Assert.AreEqual('v2.3.0', mValues[0][0].Name);
   Assert.AreEqual(Double(0), Double(mValues[0][0].ReleaseDate), 0);
   Assert.AreEqual(2, mValues[0][0].Ordinal);
-  Assert.AreEqual(Double(EncodeDate(2026, 11, 20)), Double(mValues[0][1].ReleaseDate), 0, '23:00 UTC');
+  Assert.AreEqual(Double(DateOf(TTimeZone.Local.ToLocalTime(EncodeDate(2026, 11, 20) + EncodeTime(23, 0, 0, 0)))),
+    Double(mValues[0][1].ReleaseDate), 0, '23:00 UTC');
   Assert.IsFalse(mValues[0][1].Released or mValues[0][1].Archived);
   Assert.AreEqual(Double(EncodeDate(2026, 12, 12)), Double(mValues[0][2].ReleaseDate), 0);
   Assert.IsTrue(mValues[0][2].Released and mValues[0][2].Archived);
   Assert.IsFalse(mValues[0][1].Counts.Known, 'noch nicht gezählt');
+end;
+
+procedure TAtlasYouTrackVersionsTests.ReleaseDayOfATime;
+var
+  mDay: TDateTime;
+begin
+  mDay := EncodeDate(2026, 11, 20);
+  Assert.AreEqual(Double(mDay), Double(TAtlasYouTrackVersions.ReleaseDay(mDay, IncHour(mDay, -5))), 0, 'Mitternacht');
+  Assert.AreEqual(Double(mDay), Double(TAtlasYouTrackVersions.ReleaseDay(IncHour(mDay, 12), IncHour(mDay, 25))), 0,
+    'Mittag');
+  Assert.AreEqual(Double(mDay), Double(TAtlasYouTrackVersions.ReleaseDay(IncHour(mDay, -1), mDay)), 0,
+    'Mitternacht in Ortszeit');
+  Assert.AreEqual(Double(mDay), Double(TAtlasYouTrackVersions.ReleaseDay(IncHour(mDay, 13), IncHour(mDay, 14))), 0,
+    'am Tag');
 end;
 
 procedure TAtlasYouTrackVersionsTests.BrokenAnswerIsNoFieldList;
@@ -484,16 +513,39 @@ begin
   Assert.AreEqual(Query('{Fix versions}', 'v2.2.0 #Unresolved'), FCounter.Queries[0]);
 end;
 
+procedure TAtlasYouTrackVersionsTests.KnownQueryStaysWithoutCounts;
+var
+  mSnapshot: TAtlasTrackerVersionSnapshot;
+  mError: TAtlasCiFetchError;
+  mFields, mCalls: string;
+begin
+  mFields := FieldsJson(ValueJson('72-1', 'v2.2.0', '"ordinal":1'));
+  FCounter.Fail(Query('{Beheben in}', 'v2.2.0 #Unresolved'), TAtlasCiFetchError.Timeout);
+  Assert.IsTrue(Load(mFields, '', ' Beheben in ', True, mSnapshot, mError, mCalls));
+  Assert.AreEqual('Beheben in', mSnapshot.Field.Query);
+  Assert.IsTrue(mSnapshot.Versions[0].Page.Contains('Beheben%20in'), mSnapshot.Versions[0].Page);
+  Assert.IsTrue(Load(mFields, '', 'Beheben in', False, mSnapshot, mError, mCalls));
+  Assert.AreEqual('Beheben in', mSnapshot.Field.Query, 'ohne Zählbaustein');
+  Assert.IsTrue(mSnapshot.Versions[0].Page.Contains('Beheben%20in'), mSnapshot.Versions[0].Page);
+  Assert.IsTrue(Load(mFields, '', 'Release', False, mSnapshot, mError, mCalls));
+  Assert.AreEqual('', mSnapshot.Field.Query, 'Name eines anderen Felds');
+  // Abgelehnt, und der nächste Name kommt nicht mehr an: keinen der beiden merken.
+  FCounter.Fail(Query('{Beheben in}', 'v2.2.0 #Unresolved'), TAtlasCiFetchError.Invalid);
+  FCounter.Fail(Query('{Fix versions}', 'v2.2.0 #Unresolved'), TAtlasCiFetchError.Timeout);
+  Assert.IsTrue(Load(mFields, '', 'Beheben in', True, mSnapshot, mError, mCalls));
+  Assert.AreEqual('', mSnapshot.Field.Query, 'abgelehnt');
+end;
+
 procedure TAtlasYouTrackVersionsTests.RejectedNamesLeaveCountsUnknown;
 var
   mSnapshot: TAtlasTrackerVersionSnapshot;
 begin
-  mSnapshot := Counted(TwoVersions);
-  Assert.AreEqual(2, Integer(Length(mSnapshot.Versions)));
+  mSnapshot := Counted(TwoVersions + ',' + ValueJson('72-3', 'v2.4.0', '"ordinal":3'));
+  Assert.AreEqual(3, Integer(Length(mSnapshot.Versions)));
   Assert.IsFalse(mSnapshot.Versions[0].Counts.Known or mSnapshot.Versions[1].Counts.Known);
   Assert.AreEqual(Ord(TAtlasCiFetchError.Invalid), Ord(mSnapshot.CountsError));
   Assert.AreEqual('', mSnapshot.Field.Query);
-  Assert.AreEqual(2, Integer(Length(FCounter.Queries)), 'je Name einmal');
+  Assert.AreEqual(4, Integer(Length(FCounter.Queries)), 'je Name einmal, für zwei Versionen');
 end;
 
 procedure TAtlasYouTrackVersionsTests.RejectedVersionLeavesOthers;
@@ -510,6 +562,38 @@ begin
   Assert.IsFalse(mSnapshot.Versions[1].Counts.Known);
   Assert.AreEqual('0/3/0', CountsOf(mSnapshot.Versions[2]));
   Assert.AreEqual(Ord(TAtlasCiFetchError.Invalid), Ord(mSnapshot.CountsError));
+end;
+
+procedure TAtlasYouTrackVersionsTests.RejectedFirstVersionLeavesOthers;
+var
+  mSnapshot: TAtlasTrackerVersionSnapshot;
+begin
+  FCounter.Answer(Query('{Beheben in}', 'v2 #Unresolved'), 0);
+  FCounter.Answer(Query('{Beheben in}', 'v2'), 2);
+  FCounter.Answer(Query('{Beheben in}', 'v3 #Unresolved'), 0);
+  FCounter.Answer(Query('{Beheben in}', 'v3'), 3);
+  mSnapshot := Counted(ValueJson('72-1', 'v1', '"ordinal":1') + ',' + ValueJson('72-2', 'v2', '"ordinal":2') + ',' +
+    ValueJson('72-3', 'v3', '"ordinal":3'));
+  Assert.IsFalse(mSnapshot.Versions[0].Counts.Known);
+  Assert.AreEqual('0/2/0', CountsOf(mSnapshot.Versions[1]));
+  Assert.AreEqual('0/3/0', CountsOf(mSnapshot.Versions[2]));
+  Assert.AreEqual('Beheben in', mSnapshot.Field.Query);
+  Assert.AreEqual(Ord(TAtlasCiFetchError.Invalid), Ord(mSnapshot.CountsError));
+end;
+
+procedure TAtlasYouTrackVersionsTests.UnreadableLinkTypesNameTheReason;
+var
+  mSnapshot: TAtlasTrackerVersionSnapshot;
+  mError: TAtlasCiFetchError;
+  mCalls: string;
+begin
+  FCounter.Answer(Query('{Fix versions}', 'v2.2.0 #Unresolved'), 4);
+  FCounter.Answer(Query('{Fix versions}', 'v2.2.0'), 6);
+  FCounter.Answer(Query('{Fix versions}', 'v2.3.0 #Unresolved'), 5);
+  FCounter.Answer(Query('{Fix versions}', 'v2.3.0'), 5);
+  Assert.IsTrue(Load(FieldsJson(TwoVersions), '', '', True, mSnapshot, mError, mCalls));
+  Assert.AreEqual('4/2/-1 5/0/-1', CountsOf(mSnapshot.Versions[0]) + ' ' + CountsOf(mSnapshot.Versions[1]));
+  Assert.AreEqual(Ord(TAtlasCiFetchError.NotFound), Ord(mSnapshot.CountsError));
 end;
 
 procedure TAtlasYouTrackVersionsTests.SecondPhraseCounts;

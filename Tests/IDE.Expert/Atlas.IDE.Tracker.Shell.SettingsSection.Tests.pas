@@ -484,6 +484,13 @@ begin
     FSection.Projects.View.Connection.Choice := 0;
     FSection.Projects.View.Connection.OnChange(FSection.Projects.View.Connection);
     Assert.IsTrue(mBox.Enabled);
+    // Dasselbe, wenn die Verbindung den Anbieter wechselt.
+    FSection.Connections.View.Provider.Choice := 1;
+    FSection.Connections.View.Provider.OnChange(FSection.Connections.View.Provider);
+    Assert.IsFalse(mBox.Enabled, 'Verbindung jetzt GitHub');
+    FSection.Connections.View.Provider.Choice := 0;
+    FSection.Connections.View.Provider.OnChange(FSection.Connections.View.Provider);
+    Assert.IsTrue(mBox.Enabled, 'Verbindung wieder YouTrack');
     mSaved := mSettings;
     mPage.SaveTo(mSaved);
     mMappings := TAtlasTrackerProjects.Read(mSaved.IssuesProjects);

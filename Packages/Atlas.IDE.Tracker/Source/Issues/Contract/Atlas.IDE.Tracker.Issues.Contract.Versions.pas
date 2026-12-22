@@ -77,7 +77,7 @@ type
     Id: string;
     /// <summary>Name der Version bzw. Titel des Meilensteins.</summary>
     Name: string;
-    /// <summary>Tag des Releases (UTC, ohne Uhrzeit); 0 = ohne.</summary>
+    /// <summary>Tag des Releases ohne Uhrzeit; 0 = ohne.</summary>
     ReleaseDate: TDateTime;
     /// <summary>Als veröffentlicht markiert bzw. geschlossen.</summary>
     Released: Boolean;
