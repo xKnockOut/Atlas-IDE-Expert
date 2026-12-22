@@ -279,19 +279,34 @@ begin
   end;
 end;
 
-/// <summary>Sperren der Zeile mit AIssue beim Tracker ATracker nach ARights.</summary>
-function LocksAt(const ATracker: TAtlasIssuesRowTracker; const AIssue: TAtlasTrackerIssue;
+/// <summary>Grund, warum „Weiterarbeiten“ an der Zeile AIndex gesperrt ist; AStart sperrt dort „Beginnen“. Auf dem
+/// gemerkten Branch weiterzuarbeiten schreibt nichts in den Tracker (#2127) und ist frei.</summary>
+function ResumeLock(const AView: TAtlasIssuesView; AIndex: Integer; const AStart: string): string;
+var
+  mReopen: TAtlasTrackerReopen;
+begin
+  Result := AStart;
+  if (AStart <> '') and AView.ForRow(AIndex).ReopenOf(AView.Items[AIndex].Key, mReopen) and
+    (mReopen.Branch <> '') then
+  begin
+    Result := '';
+  end;
+end;
+
+/// <summary>Sperren der Zeile AIndex beim Tracker ATracker nach ARights.</summary>
+function LocksAt(const AView: TAtlasIssuesView; AIndex: Integer; const ATracker: TAtlasIssuesRowTracker;
   const ARights: IAtlasTrackerRights): TAtlasIssueRowLocks;
 var
   mReason: string;
 begin
   Result := Default(TAtlasIssueRowLocks);
-  mReason := TAtlasTrackerRightsPlan.Lock(ARights, TAtlasTrackerRightAsk.ForIssue(ATracker.Target, AIssue.Key,
-    AIssue.Author), TAtlasTrackerRight.UpdateIssue);
+  mReason := TAtlasTrackerRightsPlan.Lock(ARights, TAtlasTrackerRightAsk.ForIssue(ATracker.Target,
+    AView.Items[AIndex].Key, AView.Items[AIndex].Author), TAtlasTrackerRight.UpdateIssue);
   if ATracker.StartNeedsRight then
   begin
     Result.Start := mReason;
   end;
+  Result.Resume := ResumeLock(AView, AIndex, Result.Start);
   if ATracker.ReviewNeedsRight then
   begin
     Result.Review := mReason;
@@ -481,7 +496,7 @@ begin
         mTracker := ATrackerOf(mProject);
         mTrackers.Add(mProject, mTracker);
       end;
-      Result[mIndex] := LocksAt(mTracker, AView.Items[mIndex], ARights);
+      Result[mIndex] := LocksAt(AView, mIndex, mTracker, ARights);
     end;
   finally
     mTrackers.Free;

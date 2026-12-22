@@ -657,7 +657,7 @@ begin
   end;
   // Knöpfe „Weiterarbeiten auf …“ (nur mit „Beginnen“ möglich) und „Gelesen“.
   ACanvas.Font.Assign(FOwner.Font);
-  mLock := FOwner.View.LocksOf(AIndex).Start;
+  mLock := FOwner.View.LocksOf(AIndex).Resume;
   UseButtonColor(ACanvas, FOwner.CanStart and (mLock = ''));
   mText := TAtlasControlLocks.LockedCaption(TAtlasTrackerIssuesText.ContinueText(AReopen), mLock);
   FContinueRects[AIndex] := PaintButton(ACanvas, mText, ALeft, ATop + mLine, ALimit);
@@ -1530,7 +1530,7 @@ begin
     TAtlasIssuesHitKind.Continue:
       begin
         mAction := TAtlasIssueAction.Continue;
-        mLock := FView.LocksOf(AHit.Index).Start;
+        mLock := FView.LocksOf(AHit.Index).Resume;
       end;
     TAtlasIssuesHitKind.Dismiss:
       mAction := TAtlasIssueAction.Dismiss;

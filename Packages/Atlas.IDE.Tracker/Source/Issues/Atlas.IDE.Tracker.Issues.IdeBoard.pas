@@ -208,7 +208,7 @@ begin
   mReason := mLock.Start;
   if AReview then
   begin
-    mReason := mLock.Change;
+    mReason := mLock.Review;
   end;
   if not Refused(mFrame, mReason) then
   begin

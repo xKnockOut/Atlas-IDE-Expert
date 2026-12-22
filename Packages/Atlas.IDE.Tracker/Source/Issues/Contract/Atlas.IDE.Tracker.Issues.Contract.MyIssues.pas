@@ -219,8 +219,10 @@ type
 
   /// <summary>Warum Aktionen an einer Zeile gesperrt sind (#2437, Rechte im Tracker); '' = frei.</summary>
   TAtlasIssueRowLocks = record
-    /// <summary>Grund für „Beginnen“, „Nur merken“ und „Weiterarbeiten“.</summary>
+    /// <summary>Grund für „Beginnen“ und „Nur merken“.</summary>
     Start: string;
+    /// <summary>Grund für „Weiterarbeiten“ an einem wieder geöffneten Issue; auf dem gemerkten Branch frei.</summary>
+    Resume: string;
     /// <summary>Grund für „Prüfen …“.</summary>
     Review: string;
   end;

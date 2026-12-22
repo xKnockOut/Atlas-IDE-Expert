@@ -46,8 +46,10 @@ type
   [Category('Atlas.IDE.Tracker')]
   TAtlasBoardFrameLockTests = class
   strict private const
-    /// <summary>Grund für Ziehen, Zuweisen und Prüfen.</summary>
+    /// <summary>Grund für Ziehen und Zuweisen.</summary>
     cChange = 'Kein Recht „Issue bearbeiten“ in ATL';
+    /// <summary>Grund für „Prüfen …“.</summary>
+    cReview = 'Prüfen gesperrt';
     /// <summary>Grund für „Beginnen“.</summary>
     cStart = 'Beginnen & Nachführen gesperrt';
     /// <summary>Statuszeile vor dem Versuch.</summary>
@@ -103,6 +105,9 @@ type
     /// </summary>
     [Test]
     procedure ReleasedCardMovesAgain;
+    /// <summary>GitHub Projects: Ist nur das Ändern des Issues gesperrt, wandert die Karte ohne Tooltip.</summary>
+    [Test]
+    procedure ProjectCardMoves;
     /// <summary>Gilt der Grund nach neu gelesenen Rechten weiter, bleibt er stehen.</summary>
     [Test]
     procedure ReasonStaysWhileLocked;
@@ -341,7 +346,9 @@ var
 begin
   mLocks := nil;
   SetLength(mLocks, Length(FFrame.GetSnapshot.Cards));
+  mLocks[0].Move := cChange;
   mLocks[0].Change := cChange;
+  mLocks[0].Review := cReview;
   mLocks[0].Start := AStart;
   FFrame.SetLocks(mLocks);
 end;
@@ -485,6 +492,22 @@ begin
   Assert.AreEqual('Move 0 nach 1;', FLog);
 end;
 
+procedure TAtlasBoardFrameLockTests.ProjectCardMoves;
+var
+  mLocks: TArray<TAtlasBoardCardLock>;
+begin
+  Lock(cStart);
+  mLocks := nil;
+  SetLength(mLocks, Length(FFrame.GetSnapshot.Cards));
+  mLocks[0].Change := cChange;
+  FFrame.SetLocks(mLocks);
+  Assert.AreEqual('', HintAt(CardCenter(0)));
+  Drag(0, 2);
+  Drop(2);
+  Assert.AreEqual('Move 0 nach 1;', FLog);
+  Assert.AreEqual(cStatus, FFrame.StatusText);
+end;
+
 procedure TAtlasBoardFrameLockTests.ReasonStaysWhileLocked;
 begin
   Lock(cStart);
@@ -563,7 +586,7 @@ begin
     mMenu.Prepare(0);
     Assert.AreEqual('🔒 Beginnen – Beginnen && Nachführen gesperrt', mItems[cStartItem].Caption);
     Assert.IsFalse(mItems[cStartItem].Enabled);
-    Assert.AreEqual('🔒 Prüfen … – ' + cChange, mItems[cReviewItem].Caption);
+    Assert.AreEqual('🔒 Prüfen … – ' + cReview, mItems[cReviewItem].Caption);
     Assert.IsFalse(mItems[cReviewItem].Enabled);
     Assert.AreEqual('🔒 ' + TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardMenuAssign) + ' – ' + cChange,
       mItems[cAssignItem].Caption);

@@ -428,7 +428,7 @@ procedure TAtlasBoardView.LiftCard;
 var
   mReason: string;
 begin
-  mReason := LockOf(FDrag.Card).Change;
+  mReason := LockOf(FDrag.Card).Move;
   if mReason = '' then
   begin
     FDrag.Dragging := True;
@@ -632,7 +632,7 @@ begin
   mReason := '';
   if FLayout.PlaceOf(FLayout.CardAt(AMessage.HintInfo.CursorPos), mPlace) then
   begin
-    mReason := LockOf(mPlace.Card).Change;
+    mReason := LockOf(mPlace.Card).Move;
   end;
   if mReason = '' then
   begin
@@ -814,7 +814,7 @@ begin
   end;
   for mLock in ALocks do
   begin
-    if (mLock.Change = FReason) or (mLock.Start = FReason) then
+    if (mLock.Change = FReason) or (mLock.Start = FReason) or (mLock.Review = FReason) then
     begin
       Exit;
     end;
@@ -849,7 +849,9 @@ begin
   case ACommand of
     TBoardMenu.Start:
       Result := ALock.Start;
-    TBoardMenu.Review, TBoardMenu.Assign:
+    TBoardMenu.Review:
+      Result := ALock.Review;
+    TBoardMenu.Assign:
       Result := ALock.Change;
   else
     Result := '';

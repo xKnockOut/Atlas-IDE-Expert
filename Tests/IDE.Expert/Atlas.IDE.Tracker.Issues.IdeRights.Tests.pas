@@ -72,6 +72,16 @@ type
     /// <summary>Ohne Token bleibt alles erlaubt; nach der Anmeldung liest „Aktualisieren“ sofort.</summary>
     [Test]
     procedure WithoutTokenEverythingIsAllowed;
+    /// <summary>Anderes Token: sofort neu lesen, auch kurz nach dem letzten Mal; bis zur Antwort ist alles erlaubt.
+    /// </summary>
+    [Test]
+    procedure NewAccessReadsAtOnce;
+    /// <summary>Darf der neue Zugang die Rechte nicht lesen, bleiben nicht die alten Sperren.</summary>
+    [Test]
+    procedure UnreadableNewAccessAllows;
+    /// <summary>Die Antwort auf eine Abfrage mit dem alten Token gilt nicht mehr.</summary>
+    [Test]
+    procedure AnswerOfOldAccessIsIgnored;
     /// <summary>issues.rights aus: keine Abfrage, keine Sperre.</summary>
     [Test]
     procedure SwitchedOff;
@@ -266,6 +276,50 @@ begin
   Assert.IsFalse(CanComment);
 end;
 
+procedure TAtlasIdeTrackerRightsTests.NewAccessReadsAtOnce;
+var
+  mCalls: Integer;
+begin
+  CanComment;
+  mCalls := Length(FServer.Calls);
+  FDelayed := True;
+  FRights.AccessChanged;
+  Assert.AreEqual(2, FChanges, 'die Sperren fallen gleich');
+  Assert.IsTrue(CanComment, 'wieder unbekannt');
+  Assert.AreEqual(2 * mCalls, Integer(Length(FServer.Calls)));
+  FWaiting[0]();
+  Assert.IsFalse(CanComment);
+  Assert.AreEqual(3, FChanges);
+end;
+
+procedure TAtlasIdeTrackerRightsTests.UnreadableNewAccessAllows;
+begin
+  CanComment;
+  Assert.IsFalse(CanComment);
+  // Ein Token ohne Zugriff auf den Hub: keine Antwort mit Rechten.
+  FServer := TFakeTransport.Create;
+  FTransport := FServer;
+  FRights.AccessChanged;
+  CanComment;
+  Assert.IsTrue(CanComment);
+end;
+
+procedure TAtlasIdeTrackerRightsTests.AnswerOfOldAccessIsIgnored;
+begin
+  FDelayed := True;
+  CanComment;
+  FRights.AccessChanged;
+  CanComment;
+  Assert.AreEqual(2, Integer(FWaiting.Count), 'neu gelesen, obwohl die alte Abfrage noch läuft');
+  FWaiting[0]();
+  Assert.IsTrue(CanComment, 'Antwort zum alten Token');
+  Assert.AreEqual(1, FChanges);
+  Assert.AreEqual(2, Integer(FWaiting.Count), 'die neue Abfrage läuft weiter');
+  FWaiting[1]();
+  Assert.IsFalse(CanComment);
+  Assert.AreEqual(2, FChanges);
+end;
+
 procedure TAtlasIdeTrackerRightsTests.SwitchedOff;
 begin
   CanComment;
@@ -301,6 +355,8 @@ begin
   Assert.AreEqual(0, FChanges);
   Assert.IsTrue(CanComment, 'gestoppt: keine Sperre');
   Assert.AreEqual(1, Integer(FWaiting.Count), 'keine neue Abfrage');
+  FRights.AccessChanged;
+  Assert.AreEqual(0, FChanges, 'auch nach einem Wechsel des Zugangs');
 end;
 
 initialization

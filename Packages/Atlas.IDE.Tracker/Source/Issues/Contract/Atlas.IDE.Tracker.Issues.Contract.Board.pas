@@ -118,10 +118,14 @@ type
   /// <summary>Sperre einer Karte, weil im Tracker ein Recht fehlt (#2437): der Grund je Aktion, '' = frei. Nicht zu
   /// verwechseln mit TAtlasBoardCard.Locked („hängt ab von“).</summary>
   TAtlasBoardCardLock = record
-    /// <summary>Ziehen, „Mir zuweisen“ und „Prüfen …“.</summary>
+    /// <summary>Ziehen; in GitHub Projects v2 immer frei, das Projekt hat eigene Rechte.</summary>
+    Move: string;
+    /// <summary>„Mir zuweisen“, ändert das Issue selbst.</summary>
     Change: string;
     /// <summary>„Beginnen“.</summary>
     Start: string;
+    /// <summary>„Prüfen …“.</summary>
+    Review: string;
   end;
 
   /// <summary>Stand eines Boards zu einem Zeitpunkt.</summary>

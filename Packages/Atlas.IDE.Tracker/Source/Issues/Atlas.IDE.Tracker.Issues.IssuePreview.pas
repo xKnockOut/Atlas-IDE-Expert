@@ -42,11 +42,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.IssueContext,
-  Atlas.IDE.Tracker.Issues.IssueLookups,
-  Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
-  Atlas.IDE.Tracker.Issues.IssueChecklists,
   Atlas.IDE.Tracker.Issues.IssueTests,
-  Atlas.IDE.Tracker.Issues.IssueLinkWrites,
   Atlas.IDE.Tracker.Issues.IssueComments,
   Atlas.IDE.Tracker.Issues.IssueParts,
   Atlas.IDE.Tracker.Issues.IssueLoad,
@@ -170,8 +166,9 @@ type
     class function Active: Boolean; static;
     /// <summary>Zuletzt gezeigte Issues des Trackers ATarget, neueste zuerst (#1270).</summary>
     function RecentIssues(const ATarget: TAtlasTrackerTarget): TArray<TAtlasTrackerIssue>;
-    /// <summary>Die Teile, die auch andere brauchen: Kurzabfragen (#1265), Pull Requests zu Commits (#2588), Fortschritt
-    /// der Checklisten (#1273), ihre Tests (#2644) und Verknüpfungen samt Prüfung vor „Beginnen“ (#1279).</summary>
+    /// <summary>Die Teile, die auch andere brauchen: Kurzabfragen (#1265), Pull Requests zu Commits (#2588),
+    /// Fortschritt der Checklisten (#1273), ihre Tests (#2644) und Verknüpfungen samt Prüfung vor „Beginnen“ (#1279).
+    /// </summary>
     property Parts: TAtlasIdeIssueParts read FParts;
   end;
 

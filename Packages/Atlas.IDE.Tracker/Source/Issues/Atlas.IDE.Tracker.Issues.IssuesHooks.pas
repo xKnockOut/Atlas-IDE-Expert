@@ -50,7 +50,6 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
@@ -85,6 +84,11 @@ begin
     function(AIssue: TAtlasTrackerIssue): string
     begin
       Result := mLink.StartLock(mLink.ActiveTarget, AIssue);
+    end;
+  AHooks.ReviewLock :=
+    function(AIssue: TAtlasTrackerIssue): string
+    begin
+      Result := mLink.ReviewLock(mLink.ActiveTarget, AIssue);
     end;
   AHooks.ActiveKey :=
     function: string

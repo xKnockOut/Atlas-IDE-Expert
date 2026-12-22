@@ -42,14 +42,16 @@ type
     procedure Start(const AChanged: TProc);
     /// <summary>Anhalten: keine Meldung mehr, kurz auf eine laufende Abfrage warten.</summary>
     procedure Stop;
-    /// <summary>„Aktualisieren“ bzw. neuer Zugang: Rechte bei ATarget neu lesen.</summary>
+    /// <summary>„Aktualisieren“: Rechte bei ATarget neu lesen.</summary>
     procedure Reload(const ATarget: TAtlasTrackerTarget);
+    /// <summary>Token eingetragen oder entfernt: Was mit dem alten gelesen wurde, gilt nicht mehr.</summary>
+    procedure AccessChanged;
     /// <summary>„Beginnen“ ändert bei ATarget das Issue im Tracker, braucht also ein Recht.</summary>
     function StartNeedsRight(const ATarget: TAtlasTrackerTarget): Boolean;
     /// <summary>Grund, warum „Beginnen“ für AIssue bei ATarget gesperrt ist; '' = frei.</summary>
     function StartLock(const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue): string;
     /// <summary>„Prüfen …“ (#2126) ändert bei ATarget das Issue selbst, braucht also ein Recht.</summary>
-    function ReviewNeedsRight(const ATarget: TAtlasTrackerTarget): Boolean;
+    class function ReviewNeedsRight(const ATarget: TAtlasTrackerTarget): Boolean; static;
     /// <summary>Grund, warum „Prüfen …“ für AIssue bei ATarget gesperrt ist; '' = frei.</summary>
     function ReviewLock(const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue): string;
     /// <summary>Auskunft über Rechte für die Hooks der Fenster; nil vor Start bzw. nach Stop.</summary>
@@ -164,6 +166,14 @@ begin
   end;
 end;
 
+procedure TAtlasIdeIssuesRights.AccessChanged;
+begin
+  if FService <> nil then
+  begin
+    FService.AccessChanged;
+  end;
+end;
+
 /// <summary>Grund, warum AIssue bei ATarget nach ARights nicht zu bearbeiten ist; '' = frei.</summary>
 function EditLock(const ARights: IAtlasTrackerRights; const ATarget: TAtlasTrackerTarget;
   const AIssue: TAtlasTrackerIssue): string;
@@ -189,7 +199,7 @@ begin
   end;
 end;
 
-function TAtlasIdeIssuesRights.ReviewNeedsRight(const ATarget: TAtlasTrackerTarget): Boolean;
+class function TAtlasIdeIssuesRights.ReviewNeedsRight(const ATarget: TAtlasTrackerTarget): Boolean;
 begin
   Result := TAtlasTrackerSyncPlan.UpdatesOnReview(TAtlasIdeTrackerSync.Options(ATarget), ATarget);
 end;

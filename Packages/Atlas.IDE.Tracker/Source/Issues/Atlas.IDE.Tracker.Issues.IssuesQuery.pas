@@ -391,7 +391,6 @@ begin
       else if FContext.Hooks.Credentials(mProvider, mTarget) then
       begin
         // Mit dem neuen Zugang gleich fragen (nur mit welcomePage.issues).
-        FServices.Rights.Reload(mTarget);
         Fetch(True);
       end;
     end);
@@ -416,7 +415,6 @@ begin
       end
       else if FContext.Hooks.Credentials(mProvider, mTarget) then
       begin
-        FServices.Rights.Reload(mTarget);
         Fetch(True);
       end;
     end);

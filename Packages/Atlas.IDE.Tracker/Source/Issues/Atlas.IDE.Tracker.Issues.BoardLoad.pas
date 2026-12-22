@@ -49,6 +49,8 @@ type
     Rights: IAtlasTrackerRights;
     /// <summary>Grund, warum „Beginnen“ für dieses Issue gesperrt ist (#2437); '' = frei.</summary>
     StartLock: TFunc<TAtlasTrackerIssue, string>;
+    /// <summary>Grund, warum „Prüfen …“ für ein Issue gesperrt ist (#2437); '' = frei, nil = immer frei.</summary>
+    ReviewLock: TFunc<TAtlasTrackerIssue, string>;
     /// <summary>Kennung des aktuellen Issues; '' ohne.</summary>
     ActiveKey: TFunc<string>;
     Assign: TAtlasBoardAssignHook;
@@ -219,6 +221,7 @@ begin
   Result.Rights := FHooks.Rights;
   Result.Target := FTarget;
   Result.StartLock := FHooks.StartLock;
+  Result.ReviewLock := FHooks.ReviewLock;
 end;
 
 function TAtlasIdeBoardLoad.LockOf(const ACard: TAtlasBoardCard): TAtlasBoardCardLock;

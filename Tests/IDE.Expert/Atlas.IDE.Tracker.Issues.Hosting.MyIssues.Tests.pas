@@ -1144,6 +1144,7 @@ const
 function Locks(const AStart, AReview: string): TAtlasIssueRowLocks;
 begin
   Result.Start := AStart;
+  Result.Resume := '';
   Result.Review := AReview;
 end;
 
@@ -1311,7 +1312,8 @@ begin
   mSource := mFake;
   mFake.FView := SampleView;
   mFake.FView.Reopened := [SampleReopen];
-  mFake.FView.Locks := TArray<TAtlasIssueRowLocks>.Create(Locks('', ''), Locks(cNoStart, ''));
+  mFake.FView.Locks := TArray<TAtlasIssueRowLocks>.Create(Locks('', ''), Locks('', ''));
+  mFake.FView.Locks[1].Resume := cNoStart;
   mHost := TForm.CreateNew(nil);
   try
     mFrame := ShownView(mHost, mFake, mSource);
@@ -1321,7 +1323,8 @@ begin
     Assert.AreEqual('reason #612', Clicked(mFrame, mFake, TAtlasIssuesHitKind.Reason, 1));
     Assert.AreEqual(cNoStart, TAtlasTrackerIssuesText.HintAt(mFrame.Rules, mFrame.View, mHit));
     Assert.IsFalse(TAtlasTrackerIssuesText.Clickable(mFrame.Rules, mFrame.View, mHit));
-    mFake.FView.Locks := nil;
+    // Auf dem gemerkten Branch schreibt „Weiterarbeiten“ nichts: Die Sperre von „Beginnen“ gilt hier nicht.
+    mFake.FView.Locks := TArray<TAtlasIssueRowLocks>.Create(Locks('', ''), Locks(cNoStart, ''));
     mFrame.UpdateContent;
     Assert.AreEqual('continue #612', Clicked(mFrame, mFake, TAtlasIssuesHitKind.Continue, 1));
     Assert.AreNotEqual(cNoStart, TAtlasTrackerIssuesText.HintAt(mFrame.Rules, mFrame.View, mHit));

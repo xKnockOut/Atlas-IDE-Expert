@@ -21,9 +21,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
   Atlas.IDE.Tracker.Issues.CommentEditor,
@@ -52,10 +50,6 @@ begin
     begin
       Result := (mLink.Keep <> nil) and mLink.Context.CanEnterCredentials and
         mLink.Context.Hooks.Credentials(AProvider, ATarget);
-      if Result then
-      begin
-        mLink.Services.Rights.Reload(ATarget);
-      end;
     end;
   AHooks.Rights := ALink.Services.Rights.Link;
   AHooks.StartLock :=

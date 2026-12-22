@@ -1202,7 +1202,8 @@ end;
 
 procedure TAtlasIdeIssueStart.Resume(const AIssue: TAtlasTrackerIssue; const ABranch: string);
 begin
-  if not FContext.CanStart or (AIssue.Key = '') or Locked(AIssue) then
+  // Auf dem gemerkten Branch wird der Tracker nicht nachgeführt, das braucht kein Recht (#2437).
+  if not FContext.CanStart or (AIssue.Key = '') or ((ABranch = '') and Locked(AIssue)) then
   begin
     Exit;
   end;

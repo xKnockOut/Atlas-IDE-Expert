@@ -62,6 +62,10 @@ type
     /// <summary>Kommt das Recht dazu, ist beim nächsten Lesen der Ansicht alles frei; ebenso ohne Dienst.</summary>
     [Test]
     procedure RowLocksEndWithRight;
+    /// <summary>„Weiterarbeiten“ wechselt nur auf den gemerkten Branch und braucht kein Recht; ohne Branch ist es
+    /// „Beginnen“.</summary>
+    [Test]
+    procedure ResumeOnBranchStaysFree;
     /// <summary>Zeilen ohne eigene Angabe sind frei.</summary>
     [Test]
     procedure RowsWithoutLockAreFree;
@@ -568,6 +572,26 @@ begin
   Assert.AreEqual('', mView.LocksOf(0).Start);
   Assert.AreEqual('', mView.LocksOf(0).Review);
   Assert.AreEqual(0, Integer(Length(TAtlasMyIssuesPlan.RowLocks(mView, nil, Trackers()))), 'ohne Dienst');
+end;
+
+procedure TAtlasMyIssuesPlanTests.ResumeOnBranchStaysFree;
+var
+  mView: TAtlasIssuesView;
+begin
+  mView := Default(TAtlasIssuesView);
+  mView.Project := 'o/code.dproj';
+  mView.Items := TArray<TAtlasTrackerIssue>.Create(Issue('#1'), Issue('#2'), Issue('#3'));
+  SetLength(mView.Reopened, 2);
+  mView.Reopened[0].Key := '#1';
+  mView.Reopened[0].Branch := 'feature/1';
+  mView.Reopened[1].Key := '#2';
+  mView.Locks := TAtlasMyIssuesPlan.RowLocks(mView, EditRights(TArray<string>.Create('o/code'), nil, False),
+    Trackers());
+  Assert.AreNotEqual('', mView.LocksOf(0).Start);
+  Assert.AreEqual('', mView.LocksOf(0).Resume, 'Branch gemerkt');
+  Assert.AreEqual(mView.LocksOf(1).Start, mView.LocksOf(1).Resume, 'ohne Branch');
+  Assert.AreEqual(mView.LocksOf(2).Start, mView.LocksOf(2).Resume, 'nicht wieder geöffnet');
+  Assert.AreNotEqual('', mView.LocksOf(2).Resume);
 end;
 
 procedure TAtlasMyIssuesPlanTests.RowsWithoutLockAreFree;

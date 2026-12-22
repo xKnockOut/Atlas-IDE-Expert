@@ -56,11 +56,13 @@ type
     /// <summary>Kennung im Zwischenspeicher je Ziel, damit nicht jede Zeile einer Liste einen Anbieter anlegt.
     /// </summary>
     FIds: TDictionary<string, string>;
+    /// <summary>Zahl der Wechsel des Zugangs; eine Antwort gilt nur für den, mit dem sie gelesen wurde.</summary>
+    FAccess: Integer;
     /// <summary>Kennung zu ATarget; '' ohne Leser, ohne Server oder abgeschaltet.</summary>
     function IdOf(const ATarget: TAtlasTrackerTarget): string;
     /// <summary>Liest AId bei ATarget im Hintergrund, wenn es fällig ist.</summary>
     procedure ReadIfDue(const AId: string; const ATarget: TAtlasTrackerTarget);
-    /// <summary>Ergebnis übernehmen: ARights bzw. ein Fehler.</summary>
+    /// <summary>Ergebnis übernehmen: ARights bzw. ein Fehler. Nach Stop bewirkt es nichts.</summary>
     procedure Done(const AId: string; ASucceeded: Boolean; const ARights: TAtlasTrackerRights);
     /// <summary>Rechte zu AAsk, bei Bedarf wird nachgelesen.</summary>
     function RightsFor(const AAsk: TAtlasTrackerRightAsk): TAtlasTrackerRights;
@@ -71,6 +73,9 @@ type
     destructor Destroy; override;
     /// <summary>Löst die Hooks; danach ist alles erlaubt, laufende Abfragen melden nichts mehr.</summary>
     procedure Stop;
+    /// <summary>Token eingetragen oder entfernt: Alle Rechte sind wieder unbekannt, und Antworten auf laufende
+    /// Abfragen gelten nicht mehr. Meldet Changed; die nächste Frage liest mit dem neuen Zugang.</summary>
+    procedure AccessChanged;
     { IAtlasTrackerRights }
     /// <inheritdoc/>
     function Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
@@ -143,6 +148,16 @@ begin
   FHooks := Default(TAtlasTrackerRightsHooks);
 end;
 
+procedure TAtlasIdeTrackerRights.AccessChanged;
+begin
+  Inc(FAccess);
+  FCache.Clear;
+  if Assigned(FHooks.Changed) then
+  begin
+    FHooks.Changed();
+  end;
+end;
+
 function TAtlasIdeTrackerRights.IdOf(const ATarget: TAtlasTrackerTarget): string;
 var
   mKey: string;
@@ -174,6 +189,7 @@ var
   mTransport: TAtlasRightsTransportHook;
   mTarget: TAtlasTrackerTarget;
   mId: string;
+  mAccess: Integer;
   mRead: Boolean;
   mRights: TAtlasTrackerRights;
 begin
@@ -188,6 +204,7 @@ begin
   mTransport := FHooks.Transport;
   mTarget := ATarget;
   mId := AId;
+  mAccess := FAccess;
   mRead := False;
   mRights := TAtlasTrackerRights.Unknown;
   if not FHooks.Run(
@@ -205,7 +222,10 @@ begin
     end,
     procedure
     begin
-      mOwner.Done(mId, mRead, mRights);
+      if mAccess = mOwner.FAccess then
+      begin
+        mOwner.Done(mId, mRead, mRights);
+      end;
       mKeep := nil;
     end) then
   begin

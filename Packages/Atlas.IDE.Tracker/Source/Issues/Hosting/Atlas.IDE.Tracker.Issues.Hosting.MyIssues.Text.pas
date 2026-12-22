@@ -526,7 +526,7 @@ begin
     TAtlasIssuesHitKind.Start:
       Result := StartLock(ARules, AView, AHit.Index) = '';
     TAtlasIssuesHitKind.Continue:
-      Result := AView.LocksOf(AHit.Index).Start = '';
+      Result := AView.LocksOf(AHit.Index).Resume = '';
   else
     Result := True;
   end;
@@ -573,7 +573,7 @@ begin
     TAtlasIssuesHitKind.Filter:
       Result := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesHintFilter);
     TAtlasIssuesHitKind.Continue:
-      Result := ReasonOr(AView.LocksOf(AHit.Index).Start,
+      Result := ReasonOr(AView.LocksOf(AHit.Index).Resume,
         TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesContinueHint, [AView.Items[AHit.Index].Key]));
     TAtlasIssuesHitKind.Dismiss:
       Result := TAtlasMyIssuesStrings.Text(TAtlasMyIssuesTextId.WelcomeIssuesReopenedReadHint);

@@ -1,8 +1,8 @@
 ﻿/// <summary>Verbindung der Dienste von „Meine Issues“ untereinander: was ihre Hooks vom Besitzer brauchen.</summary>
 /// <remarks>
-/// Aus Atlas.IDE.Tracker.Issues.IssuesServices gelöst (#2437): der Satz der laufenden Dienste und TAtlasIssuesLink, über
-/// den die Hooks (Atlas.IDE.Tracker.Issues.IssuesHooks, …IssuesPreviewHooks) sie rufen. Die Verbindung hält den Besitzer,
-/// bis Stop die Dienste löst.</remarks>
+/// Aus Atlas.IDE.Tracker.Issues.IssuesServices gelöst (#2437): der Satz der laufenden Dienste und TAtlasIssuesLink,
+/// über den die Hooks (Atlas.IDE.Tracker.Issues.IssuesHooks, …IssuesPreviewHooks) sie rufen. Die Verbindung hält den
+/// Besitzer, bis Stop die Dienste löst.</remarks>
 unit Atlas.IDE.Tracker.Issues.IssuesLink;
 
 interface
@@ -10,7 +10,6 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
@@ -70,7 +69,8 @@ type
     Context: TAtlasIdeIssuesContext;
     Services: PAtlasIssuesServiceSet;
     /// <summary>Verbindung zu AServices; hält den Besitzer der Dienste.</summary>
-    class function Create(AContext: TAtlasIdeIssuesContext; AServices: PAtlasIssuesServiceSet): TAtlasIssuesLink; static;
+    class function Create(AContext: TAtlasIdeIssuesContext;
+      AServices: PAtlasIssuesServiceSet): TAtlasIssuesLink; static;
     /// <summary>Anbieter zum Namen AName; nil nach Stop.</summary>
     function Provider(const AName: string): IAtlasTrackerProvider;
     /// <summary>Transport des Anbieters AProvider für ATarget; nil nach Stop.</summary>
@@ -167,6 +167,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.IssueCache,
@@ -174,8 +175,8 @@ uses
 
 { TAtlasIssuesLink }
 
-class function TAtlasIssuesLink.Create(AContext: TAtlasIdeIssuesContext; AServices: PAtlasIssuesServiceSet):
-  TAtlasIssuesLink;
+class function TAtlasIssuesLink.Create(AContext: TAtlasIdeIssuesContext;
+  AServices: PAtlasIssuesServiceSet): TAtlasIssuesLink;
 begin
   Result.Keep := AContext.Actions;
   Result.Context := AContext;

@@ -23,8 +23,10 @@ type
   [Category('Atlas.IDE.Tracker')]
   TAtlasIdeBoardLockTests = class
   strict private const
-    /// <summary>Grund für Ziehen, Zuweisen und Prüfen.</summary>
+    /// <summary>Grund für Ziehen und Zuweisen.</summary>
     cChange = 'Kein Recht „Issue bearbeiten“ in ATL';
+    /// <summary>Grund für „Prüfen …“.</summary>
+    cReview = 'Prüfen gesperrt';
     /// <summary>Grund für „Beginnen“.</summary>
     cStart = 'Beginnen gesperrt';
   strict private
@@ -50,7 +52,8 @@ type
     FLog: string;
     /// <summary>Sperre der ersten Karte, als das Laden begann.</summary>
     FLockAtLoad: string;
-    /// <summary>Zugänge der Steuerung: Board aus SampleBoard, Rechte ARights, „Beginnen“ mit cStart gesperrt.</summary>
+    /// <summary>Zugänge der Steuerung: Board aus SampleBoard, Rechte ARights, „Beginnen“ mit cStart und „Prüfen …“ mit
+    /// cReview gesperrt.</summary>
     function Hooks(const ARights: IAtlasTrackerRights): TAtlasBoardHooks;
     /// <summary>Steuerung mit den Rechten ARights (nil = ohne Dienst) starten.</summary>
     procedure StartBoard(const ARights: IAtlasTrackerRights);
@@ -324,6 +327,11 @@ begin
     begin
       Result := cStart;
     end;
+  Result.ReviewLock :=
+    function(AIssue: TAtlasTrackerIssue): string
+    begin
+      Result := cReview;
+    end;
   Result.Assign :=
     procedure(const ATarget: TAtlasTrackerTarget; const AKey: string; const ADone: TAtlasTrackerSendDone)
     begin
@@ -401,7 +409,9 @@ begin
   FFrame.Events.Start(0);
   Assert.AreEqual(cStart, FFrame.StatusText);
   FFrame.Events.Review(0);
-  Assert.AreEqual(cChange, FFrame.StatusText);
+  Assert.AreEqual(cReview, FFrame.StatusText);
+  ChangeRights(False);
+  Assert.AreEqual(cReview, FFrame.StatusText, 'nach neu gelesenen Rechten gilt der Grund weiter');
   FFrame.SetStatus('');
   FFrame.Events.Assign(0);
   Assert.AreEqual(cChange, FFrame.StatusText);

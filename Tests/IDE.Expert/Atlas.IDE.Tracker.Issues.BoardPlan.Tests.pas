@@ -63,6 +63,8 @@ type
     FStartAsks: Integer;
     /// <summary>„Beginnen“ mit dem Grund AReason sperren.</summary>
     procedure LockStart(const AReason: string);
+    /// <summary>„Prüfen …“ mit dem Grund AReason sperren.</summary>
+    procedure LockReview(const AReason: string);
     /// <summary>Sperre der Karte AKey, angelegt von AAuthor.</summary>
     function LockOf(const AKey, AAuthor: string): TAtlasBoardCardLock;
   public
@@ -81,15 +83,19 @@ type
     /// <summary>Nur eigene Issues: an fremden gesperrt, an eigenen und bei unbekanntem Verfasser frei.</summary>
     [Test]
     procedure OwnIssuesStayFree;
-    /// <summary>GitHub Projects v2 hat eigene Rechte: Karten mit Eintrag im Projekt sind nie gesperrt.</summary>
+    /// <summary>GitHub Projects v2 hat eigene Rechte: Karten mit Eintrag im Projekt lassen sich immer ziehen. Was das
+    /// Issue selbst ändert, braucht das Recht im Repository.</summary>
     [Test]
-    procedure ProjectItemsAreNeverLocked;
+    procedure ProjectItemsMoveFreely;
     /// <summary>Karten aus einem anderen Repository: Die Rechte des eigenen sagen dazu nichts.</summary>
     [Test]
     procedure ForeignCardsAreNeverLocked;
     /// <summary>„Beginnen“ ist nur gesperrt, wenn es den Tracker nachführt; sonst bleibt es lokal und frei.</summary>
     [Test]
     procedure StartFollowsItsOwnLock;
+    /// <summary>„Prüfen …“ hat eine eigene Sperre: Steht der Zustand nur im Projekt, bleibt es frei.</summary>
+    [Test]
+    procedure ReviewFollowsItsOwnLock;
     /// <summary>Eine Sperre je Karte in ihrer Reihenfolge; nach „Beginnen“ wird je Grund nur einmal gefragt.</summary>
     [Test]
     procedure LocksPerCardAskStartOnce;
@@ -340,6 +346,18 @@ begin
     end;
 end;
 
+procedure TAtlasBoardLockTests.LockReview(const AReason: string);
+var
+  mReason: string;
+begin
+  mReason := AReason;
+  FSource.ReviewLock :=
+    function(AIssue: TAtlasTrackerIssue): string
+    begin
+      Result := mReason;
+    end;
+end;
+
 function TAtlasBoardLockTests.LockOf(const AKey, AAuthor: string): TAtlasBoardCardLock;
 var
   mCard: TAtlasBoardCard;
@@ -352,9 +370,11 @@ end;
 procedure TAtlasBoardLockTests.MissingRightLocksAndReleases;
 begin
   Assert.AreEqual('Kein Recht „Issue bearbeiten“ in ATL', LockOf('ATL-1', '').Change);
+  Assert.AreEqual('Kein Recht „Issue bearbeiten“ in ATL', LockOf('ATL-1', '').Move);
   Assert.AreEqual('', LockOf('WEB-1', '').Change, 'anderes Projekt: unbekannt');
   FRights.Rights := TAtlasTrackerRights.Unknown;
   Assert.AreEqual('', LockOf('ATL-1', '').Change, 'wieder frei');
+  Assert.AreEqual('', LockOf('ATL-1', '').Move);
 end;
 
 procedure TAtlasBoardLockTests.WithoutServiceNothingIsLocked;
@@ -373,7 +393,7 @@ begin
   Assert.AreEqual('', LockOf('ATL-1', '').Change, 'Verfasser unbekannt');
 end;
 
-procedure TAtlasBoardLockTests.ProjectItemsAreNeverLocked;
+procedure TAtlasBoardLockTests.ProjectItemsMoveFreely;
 var
   mCard: TAtlasBoardCard;
   mLock: TAtlasBoardCardLock;
@@ -382,8 +402,9 @@ begin
   mCard := PlanCard('ATL-1', 'Offen');
   mCard.ItemId := 'PVTI_1';
   mLock := TAtlasBoardPlan.CardLock(FSource, mCard);
-  Assert.AreEqual('', mLock.Change);
-  Assert.AreEqual('', mLock.Start);
+  Assert.AreEqual('', mLock.Move);
+  Assert.AreEqual('Kein Recht „Issue bearbeiten“ in ATL', mLock.Change);
+  Assert.AreEqual('gesperrt', mLock.Start);
 end;
 
 procedure TAtlasBoardLockTests.ForeignCardsAreNeverLocked;
@@ -391,11 +412,14 @@ var
   mLock: TAtlasBoardCardLock;
 begin
   LockStart('gesperrt');
+  LockReview('gesperrt');
   FSource.Target := TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cGitHub, '', 'ATL', '');
   Assert.AreNotEqual('', LockOf('#12', '').Change, 'eigenes Repository');
   mLock := LockOf('owner/repo#12', '');
+  Assert.AreEqual('', mLock.Move);
   Assert.AreEqual('', mLock.Change);
   Assert.AreEqual('', mLock.Start);
+  Assert.AreEqual('', mLock.Review);
 end;
 
 procedure TAtlasBoardLockTests.StartFollowsItsOwnLock;
@@ -412,12 +436,24 @@ begin
   Assert.AreEqual('', LockOf('ATL-1', '').Start, 'ohne Frage frei');
 end;
 
+procedure TAtlasBoardLockTests.ReviewFollowsItsOwnLock;
+begin
+  Assert.AreEqual('', LockOf('ATL-1', '').Review, 'ohne Frage frei');
+  LockReview('');
+  Assert.AreEqual('', LockOf('ATL-1', '').Review, 'Zustand im Projekt');
+  LockReview('gesperrt');
+  Assert.AreEqual('gesperrt', LockOf('ATL-1', '').Review);
+  FRights.Rights := TAtlasTrackerRights.Unknown;
+  Assert.AreEqual('', LockOf('ATL-1', '').Review, 'mit Recht frei');
+end;
+
 procedure TAtlasBoardLockTests.LocksPerCardAskStartOnce;
 var
   mCards: TArray<TAtlasBoardCard>;
   mLocks: TArray<TAtlasBoardCardLock>;
 begin
   LockStart('gesperrt');
+  LockReview('nicht prüfen');
   mCards := TArray<TAtlasBoardCard>.Create(PlanCard('ATL-1', ''), PlanCard('WEB-2', ''), PlanCard('ATL-3', ''),
     PlanCard('ATL-4', ''));
   mCards[3].ItemId := 'PVTI_4';
@@ -429,7 +465,11 @@ begin
   Assert.AreEqual('', mLocks[1].Start);
   Assert.AreEqual(mLocks[0].Change, mLocks[2].Change);
   Assert.AreEqual('gesperrt', mLocks[2].Start);
-  Assert.AreEqual('', mLocks[3].Change);
+  Assert.AreEqual('nicht prüfen', mLocks[2].Review);
+  Assert.AreEqual(mLocks[0].Change, mLocks[2].Move);
+  Assert.AreEqual('', mLocks[3].Move, 'Karte aus dem Projekt');
+  Assert.AreEqual(mLocks[0].Change, mLocks[3].Change);
+  Assert.AreEqual('gesperrt', mLocks[3].Start);
   Assert.AreEqual(1, FStartAsks, 'gleicher Grund: einmal fragen');
   FRights.Rights := TAtlasTrackerRights.Unknown;
   Assert.AreEqual('', TAtlasBoardPlan.CardLocks(FSource, mCards)[0].Change, 'wieder frei');

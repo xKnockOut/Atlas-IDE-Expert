@@ -55,6 +55,9 @@ type
     /// <summary>Ohne Kennung (kein Server) wird nie gelesen.</summary>
     [Test]
     procedure WithoutIdNothingIsRead;
+    /// <summary>Anderer Zugang: Der alte Stand ist weg, auch nach einem Fehler, und wird sofort neu gelesen.</summary>
+    [Test]
+    procedure ClearForgets;
   end;
 
   /// <summary>Erlaubt oder gesperrt samt Grund.</summary>
@@ -196,6 +199,16 @@ procedure TAtlasTrackerRightsCacheTests.WithoutIdNothingIsRead;
 begin
   Assert.IsFalse(FCache.TakeDue('', 0));
   Assert.IsTrue(FCache.RightsOf('').Reported = []);
+end;
+
+procedure TAtlasTrackerRightsCacheTests.ClearForgets;
+begin
+  LoadFirst;
+  FCache.Clear;
+  Assert.IsFalse(Known);
+  Assert.IsTrue(FCache.TakeDue(cId, cLoaded + 1));
+  FCache.Failed(cId, cLoaded + 2);
+  Assert.IsFalse(Known, 'nicht lesbar heißt erlaubt');
 end;
 
 { TAtlasTrackerRightsPlanTests }

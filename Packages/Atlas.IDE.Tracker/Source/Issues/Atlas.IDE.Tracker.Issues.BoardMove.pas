@@ -122,7 +122,7 @@ begin
   AJob := Default(TMoveJob);
   AJob.Snapshot := AFrame.Snapshot;
   // Die Ansicht lässt gesperrte Karten nicht ziehen; die Rechte können seitdem neu gelesen sein.
-  mLock := FLoad.LockOf(AFrame.Card(ACard)).Change;
+  mLock := FLoad.LockOf(AFrame.Card(ACard)).Move;
   mCheck := TAtlasBoardPlan.MoveCheck(FLoad.Online, FLoad.CanWrite, mLock = '', AJob.Snapshot, ACard, AColumn);
   Result := mCheck = TAtlasBoardMoveCheck.Allowed;
   case mCheck of

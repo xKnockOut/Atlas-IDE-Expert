@@ -47,6 +47,9 @@ type
     [TestCase('Verwalten', '{"pull":true;"maintain":true}')]
     [TestCase('Administrator', '{"admin":true}')]
     procedure WriterMayEverything(const APermissions: string);
+    /// <summary>Nennt der Server "triage" nicht, sagt die Antwort ohne Schreibrecht nichts über Issues.</summary>
+    [Test]
+    procedure MissingTriageStaysUnknown;
     /// <summary>In einem archivierten Repository schreibt niemand, auch nicht an eigenen Issues.</summary>
     [Test]
     procedure ArchivedIsReadOnly;
@@ -128,6 +131,15 @@ begin
   CheckState(TAtlasTrackerRightState.Granted, TAtlasTrackerRight.UpdateIssue);
   CheckState(TAtlasTrackerRightState.Granted, TAtlasTrackerRight.LinkIssue);
   CheckState(TAtlasTrackerRightState.Granted, TAtlasTrackerRight.UpdateProject);
+end;
+
+procedure TAtlasGitHubRightsTests.MissingTriageStaysUnknown;
+begin
+  LoadPermissions('{"admin":false,"push":false,"pull":true}');
+  CheckState(TAtlasTrackerRightState.Unknown, TAtlasTrackerRight.UpdateIssue);
+  CheckState(TAtlasTrackerRightState.Unknown, TAtlasTrackerRight.UpdatePrivate);
+  CheckState(TAtlasTrackerRightState.Unknown, TAtlasTrackerRight.LinkIssue);
+  CheckState(TAtlasTrackerRightState.Denied, TAtlasTrackerRight.UpdateProject);
 end;
 
 procedure TAtlasGitHubRightsTests.ArchivedIsReadOnly;

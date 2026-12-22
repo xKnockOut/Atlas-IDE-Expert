@@ -23,7 +23,6 @@ uses
   Atlas.IDE.Tracker.Issues.IdeBoard,
   Atlas.IDE.Tracker.Issues.IdeFlowMap,
   Atlas.IDE.Tracker.Issues.IdePaletteSearch,
-  Atlas.IDE.Tracker.Issues.IdeCommentAssist,
   Atlas.IDE.Tracker.Issues.SprintTile,
   Atlas.IDE.Tracker.Issues.IdeReopened,
   Atlas.IDE.Tracker.Issues.IdeFinish,
@@ -89,7 +88,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.IdeCommentAssist,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.IssuesHooks,
   Atlas.IDE.Tracker.Issues.IssuesPreviewHooks;
@@ -192,19 +191,26 @@ begin
   ARefs := ARefs + [AService];
 end;
 
-procedure TAtlasIdeIssuesServices.RightsChanged;
+/// <summary>Sperren in Vorschau, Board, Statusfeld und Leiste des Debuggers neu berechnen: Rechte gelesen oder
+/// issues.rights umgestellt.</summary>
+procedure UpdateLocks(const ASet: TAtlasIssuesServiceSet);
 begin
-  if FSet.Preview <> nil then
+  if ASet.Preview <> nil then
   begin
-    FSet.Preview.UpdateWrite;
+    ASet.Preview.UpdateWrite;
   end;
-  if FSet.Board <> nil then
+  if ASet.Board <> nil then
   begin
-    FSet.Board.UpdateRights;
+    ASet.Board.UpdateRights;
   end;
-  FSet.Tracking.UpdateRights;
+  ASet.Tracking.UpdateRights;
   // Leiste des Debuggers: „Als Kommentar anhängen“ (#2460).
   TAtlasTrackerViews.KnownErrorsChanged;
+end;
+
+procedure TAtlasIdeIssuesServices.RightsChanged;
+begin
+  UpdateLocks(FSet);
   if FContext.Started then
   begin
     FContext.Changed;
@@ -285,19 +291,18 @@ end;
 
 procedure TAtlasIdeIssuesServices.Refresh;
 begin
-  // issues.syncState: Kommentarfeld und „Beenden …“ der Vorschau; issues.checklistTests: Marken der Punkte.
+  // issues.checklistTests: Marken der Punkte.
   if FSet.Preview <> nil then
   begin
-    FSet.Preview.UpdateWrite;
     FSet.Preview.Parts.Tests.Refresh;
   end;
-  // issues.board aus: Fenster „Atlas-Board“ zu; issues.rights: Ziehen sperren bzw. freigeben.
+  // issues.board aus: Fenster „Atlas-Board“ zu.
   if FSet.Board <> nil then
   begin
     FSet.Board.UpdateSettings;
-    FSet.Board.UpdateRights;
   end;
-  FSet.Tracking.UpdateRights;
+  // issues.syncState, issues.rights: Kommentarfeld, „Beenden …“, Ziehen, Statusfeld.
+  UpdateLocks(FSet);
   // issues.flowMap aus: Fenster „Atlas-Ablauf“ zu.
   if FSet.FlowMap <> nil then
   begin

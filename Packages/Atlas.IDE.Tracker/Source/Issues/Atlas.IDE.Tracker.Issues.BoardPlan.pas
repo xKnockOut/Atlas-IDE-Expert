@@ -66,6 +66,8 @@ type
     Target: TAtlasTrackerTarget;
     /// <summary>Grund, warum „Beginnen“ für ein Issue gesperrt ist; '' = frei, nil = immer frei.</summary>
     StartLock: TFunc<TAtlasTrackerIssue, string>;
+    /// <summary>Grund, warum „Prüfen …“ für ein Issue gesperrt ist; '' = frei, nil = immer frei.</summary>
+    ReviewLock: TFunc<TAtlasTrackerIssue, string>;
   end;
 
   TAtlasBoardPlan = class
@@ -228,61 +230,78 @@ begin
   end;
 end;
 
-/// <summary>Grund, warum ACard ohne „Issue bearbeiten“ nicht zu ändern ist; '' = frei.</summary>
+/// <summary>Grund, warum das Issue von ACard ohne „Issue bearbeiten“ nicht zu ändern ist; '' = frei.</summary>
 function ChangeLock(const ASource: TAtlasBoardLockSource; const ACard: TAtlasBoardCard): string;
 begin
   Result := '';
-  // Projects v2 hat eigene Rechte; ein anderes Repository als das des Ziels ist unbekannt.
-  if (ACard.ItemId = '') and TAtlasBoardPlan.Actionable(ACard.Key) then
+  // Ein anderes Repository als das des Ziels ist unbekannt.
+  if TAtlasBoardPlan.Actionable(ACard.Key) then
   begin
     Result := TAtlasTrackerRightsPlan.Lock(ASource.Rights, TAtlasTrackerRightAsk.ForIssue(ASource.Target, ACard.Key,
       ACard.Author), TAtlasTrackerRight.UpdateIssue);
   end;
 end;
 
-/// <summary>Grund, warum „Beginnen“ für ACard gesperrt ist; AChange aus ChangeLock. Ändert „Beginnen“ das Issue im
-/// Tracker, braucht es dasselbe Recht: Ohne AChange ist es frei, ohne zu fragen.</summary>
-function StartLockOf(const ASource: TAtlasBoardLockSource; const ACard: TAtlasBoardCard;
-  const AChange: string): string;
+/// <summary>Grund, warum ACard nicht zu ziehen ist; AChange aus ChangeLock. Projects v2 hat eigene Rechte: Das Ziehen
+/// ändert dort das Projekt, nicht das Issue.</summary>
+function MoveLock(const ACard: TAtlasBoardCard; const AChange: string): string;
 begin
-  Result := '';
+  Result := AChange;
+  if ACard.ItemId <> '' then
+  begin
+    Result := '';
+  end;
+end;
+
+/// <summary>Sperren von ACard außer dem Ziehen; AChange aus ChangeLock. „Beginnen“ und „Prüfen …“ brauchen dasselbe
+/// Recht, wenn sie das Issue ändern: Ohne AChange sind sie frei, ohne zu fragen.</summary>
+function ActionLocks(const ASource: TAtlasBoardLockSource; const ACard: TAtlasBoardCard;
+  const AChange: string): TAtlasBoardCardLock;
+begin
+  Result := Default(TAtlasBoardCardLock);
+  Result.Change := AChange;
   if (AChange <> '') and Assigned(ASource.StartLock) then
   begin
-    Result := ASource.StartLock(ACard.Issue);
+    Result.Start := ASource.StartLock(ACard.Issue);
+  end;
+  if (AChange <> '') and Assigned(ASource.ReviewLock) then
+  begin
+    Result.Review := ASource.ReviewLock(ACard.Issue);
   end;
 end;
 
 class function TAtlasBoardPlan.CardLock(const ASource: TAtlasBoardLockSource;
   const ACard: TAtlasBoardCard): TAtlasBoardCardLock;
 begin
-  Result.Change := ChangeLock(ASource, ACard);
-  Result.Start := StartLockOf(ASource, ACard, Result.Change);
+  Result := CardLocks(ASource, TArray<TAtlasBoardCard>.Create(ACard))[0];
 end;
 
 class function TAtlasBoardPlan.CardLocks(const ASource: TAtlasBoardLockSource;
   const ACards: TArray<TAtlasBoardCard>): TArray<TAtlasBoardCardLock>;
 var
   mIndex: Integer;
-  mStart: string;
-  mStarts: TDictionary<string, string>;
+  mChange: string;
+  mLock: TAtlasBoardCardLock;
+  mKnown: TDictionary<string, TAtlasBoardCardLock>;
 begin
   Result := nil;
   SetLength(Result, Length(ACards));
-  // Die Frage nach „Beginnen“ liest .atlas: bei gleichem Grund (Recht und Projekt) nur einmal.
-  mStarts := TDictionary<string, string>.Create;
+  // Die Fragen nach „Beginnen“ und „Prüfen …“ lesen .atlas: bei gleichem Grund (Recht und Projekt) nur einmal.
+  mKnown := TDictionary<string, TAtlasBoardCardLock>.Create;
   try
     for mIndex := 0 to High(ACards) do
     begin
-      Result[mIndex].Change := ChangeLock(ASource, ACards[mIndex]);
-      if not mStarts.TryGetValue(Result[mIndex].Change, mStart) then
+      mChange := ChangeLock(ASource, ACards[mIndex]);
+      if not mKnown.TryGetValue(mChange, mLock) then
       begin
-        mStart := StartLockOf(ASource, ACards[mIndex], Result[mIndex].Change);
-        mStarts.Add(Result[mIndex].Change, mStart);
+        mLock := ActionLocks(ASource, ACards[mIndex], mChange);
+        mKnown.Add(mChange, mLock);
       end;
-      Result[mIndex].Start := mStart;
+      mLock.Move := MoveLock(ACards[mIndex], mChange);
+      Result[mIndex] := mLock;
     end;
   finally
-    mStarts.Free;
+    mKnown.Free;
   end;
 end;
 

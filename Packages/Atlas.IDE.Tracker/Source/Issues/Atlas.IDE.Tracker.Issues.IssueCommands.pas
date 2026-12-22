@@ -260,7 +260,8 @@ begin
   end
   else
   begin
-    FServices.Preview.Parts.Lookups.Lookup(ATarget, AKey, StartAfterLookup(FContext.Actions, FContext, FServices, AKey));
+    FServices.Preview.Parts.Lookups.Lookup(ATarget, AKey,
+      StartAfterLookup(FContext.Actions, FContext, FServices, AKey));
   end;
 end;
 

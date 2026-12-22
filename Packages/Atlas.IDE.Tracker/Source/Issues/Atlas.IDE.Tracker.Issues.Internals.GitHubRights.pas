@@ -58,8 +58,13 @@ begin
   mWrite := TJsonRead.Flag(APermissions, 'push') or TJsonRead.Flag(APermissions, 'maintain') or
     TJsonRead.Flag(APermissions, 'admin');
   mTriage := mWrite or TJsonRead.Flag(APermissions, 'triage');
-  Result.Reported := [TAtlasTrackerRight.UpdateIssue, TAtlasTrackerRight.UpdatePrivate, TAtlasTrackerRight.LinkIssue,
-    TAtlasTrackerRight.UpdateProject];
+  Result.Reported := [TAtlasTrackerRight.UpdateProject];
+  // Ein Server ohne die Rolle Triage nennt sie nicht: Dann ist ohne Schreibrecht offen, was an Issues geht.
+  if mTriage or (APermissions.GetValue('triage') <> nil) then
+  begin
+    Result.Reported := Result.Reported + [TAtlasTrackerRight.UpdateIssue, TAtlasTrackerRight.UpdatePrivate,
+      TAtlasTrackerRight.LinkIssue];
+  end;
   Result.OnOwnIssues := [TAtlasTrackerRight.UpdateIssue, TAtlasTrackerRight.UpdatePrivate];
   Result.Projects := TArray<string>.Create(AProject);
   Result.Grants[TAtlasTrackerRight.UpdateIssue].Everywhere := mTriage;
