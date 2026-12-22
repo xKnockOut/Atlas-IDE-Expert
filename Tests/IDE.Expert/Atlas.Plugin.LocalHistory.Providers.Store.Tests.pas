@@ -86,6 +86,9 @@ type
     [Test]
     [Category('Benchmark')]
     procedure LongHistoryStaysQuick;
+    [Test]
+    [Category('Benchmark')]
+    procedure ManyFilesStayQuick;
   end;
 
 implementation
@@ -550,12 +553,16 @@ begin
   mIndex := TAtlasLocalHistoryModel.NewIndex(TLocalHistorySample.At(0));
   mVersion := Default(TAtlasLocalHistoryVersion);
   mVersion.PackedSize := TLocalHistorySample.cPacked;
+  for mAt := 0 to cFiles - 1 do
+  begin
+    TAtlasLocalHistoryModel.AddFile(mIndex, FFolder.PathOf(Format('U%d.pas', [mAt])));
+  end;
   for mAt := 1 to cEntries do
   begin
     mVersion.ValidFrom := TLocalHistorySample.At(mAt);
     mVersion.SeenUtc := mVersion.ValidFrom;
     mVersion.Hash := TTextHashes.Sha256(TEncoding.UTF8.GetBytes(IntToStr(mAt)));
-    TAtlasLocalHistoryModel.AddVersion(mIndex, FFolder.PathOf(Format('U%d.pas', [mAt mod cFiles])), mVersion);
+    TAtlasLocalHistoryModel.AddVersion(mIndex, mAt mod cFiles, mVersion);
     TAtlasLocalHistoryModel.AddEntry(mIndex, TAtlasLocalHistoryKind.Saved, '', mVersion.ValidFrom);
   end;
   TFile.WriteAllText(IndexFile, TAtlasLocalHistoryModel.ToJson(mIndex, FFolder.Root));
@@ -582,6 +589,42 @@ begin
     end);
   Assert.IsTrue(mResult.Within(cBudgetMs), mResult.Describe('Aufräumen', cBudgetMs));
   Assert.IsTrue(Length(FFolder.History.Index.Entries) < cEntries);
+end;
+
+procedure TAtlasLocalHistoryStoreTests.ManyFilesStayQuick;
+const
+  cFiles = 3000;
+  cSaveBudgetMs = 5000;
+  cMarkBudgetMs = 1000;
+  cRuns = 5;
+var
+  mFiles: TArray<string>;
+  mAt: Integer;
+  mResult: TTestBenchmark;
+begin
+  mFiles := nil;
+  SetLength(mFiles, cFiles);
+  for mAt := 0 to High(mFiles) do
+  begin
+    // Überall derselbe Inhalt: Gemessen wird das Vergleichen, nicht das Ablegen.
+    FFolder.Write(Format('Src/U%d.pas', [mAt]), 'unit U;', 1);
+    mFiles[mAt] := FFolder.PathOf(Format('Src/U%d.pas', [mAt]));
+  end;
+  FFolder.Minute := 1;
+  mResult := TTestBenchmark.Measure(cSaveBudgetMs, 1,
+    procedure
+    begin
+      FFolder.History.RecordSaved(mFiles);
+    end);
+  Assert.IsTrue(mResult.Within(cSaveBudgetMs), mResult.Describe('Alle Dateien gespeichert', cSaveBudgetMs));
+  Assert.AreEqual(cFiles, FFolder.History.Index.Entries[0].FileCount);
+  mResult := TTestBenchmark.Measure(cMarkBudgetMs, cRuns,
+    procedure
+    begin
+      FFolder.Minute := FFolder.Minute + 1;
+      FFolder.Mark(TAtlasLocalHistoryKind.BuildOk);
+    end);
+  Assert.IsTrue(mResult.Within(cMarkBudgetMs), mResult.Describe('Marke ohne Änderung', cMarkBudgetMs));
 end;
 
 initialization

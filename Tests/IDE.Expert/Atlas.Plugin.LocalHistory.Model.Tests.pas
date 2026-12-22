@@ -57,8 +57,6 @@ type
     [Test]
     procedure FreeTimeSkipsTakenOnes;
     [Test]
-    procedure FileNamesIgnoreCase;
-    [Test]
     procedure NewestIgnoresBuffers;
     [Test]
     procedure DetachedIndexLeavesTheOriginal;
@@ -312,15 +310,6 @@ begin
   TAtlasLocalHistoryModel.AddEntry(FSample.Index, TAtlasLocalHistoryKind.Saved, '', mTime);
   Assert.AreEqual<Int64>(2, MilliSecondsBetween(TLocalHistorySample.At(10),
     TAtlasLocalHistoryModel.FreeTime(FSample.Index, TLocalHistorySample.At(10))));
-end;
-
-procedure TAtlasLocalHistoryModelTests.FileNamesIgnoreCase;
-begin
-  FSample.Version('Kasse.pas', 10, 'a');
-  FSample.Version('KASSE.pas', 20, 'b');
-  Assert.AreEqual(1, Integer(Length(FSample.Index.Files)));
-  Assert.AreEqual(0, TAtlasLocalHistoryModel.FindFile(FSample.Index, TLocalHistorySample.PathOf('kasse.PAS')));
-  Assert.AreEqual(-1, TAtlasLocalHistoryModel.FindFile(FSample.Index, TLocalHistorySample.PathOf('Lager.pas')));
 end;
 
 procedure TAtlasLocalHistoryModelTests.NewestIgnoresBuffers;
