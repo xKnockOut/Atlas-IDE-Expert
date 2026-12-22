@@ -162,7 +162,7 @@ begin
   Assert.IsTrue(TAtlasMultiCursorKeys.IsControlChar(#9));
   Assert.IsTrue(TAtlasMultiCursorKeys.IsControlChar(#127));
   Assert.IsFalse(TAtlasMultiCursorKeys.IsControlChar(' '));
-  Assert.IsFalse(TAtlasMultiCursorKeys.IsControlChar(#$E4));
+  Assert.IsFalse(TAtlasMultiCursorKeys.IsControlChar(#$00E4));
 end;
 
 procedure TAtlasMultiCursorKeysTests.ClickNeedsExactlyTheChosenModifier;
