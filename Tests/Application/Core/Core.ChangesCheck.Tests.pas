@@ -28,8 +28,10 @@ type
     FSvn: TAtlasVcsToolLocation;
     /// <summary>Prüfung mit den Diensten AServices und der Zeit des Tests.</summary>
     function NewCheck(const AServices: TChangesCheckServices): TCoreChangesCheck;
-    /// <summary>Dienste, deren git bzw. svn AProcess ist, mit den Antworten AStatus von "svn status".</summary>
-    function ServicesWith(const AProcess: ICompilerProcess; const AStatus: string = ''): TChangesCheckServices;
+    /// <summary>Dienste, deren git bzw. svn AProcess ist, mit den Antworten AStatus von "svn status" und ABase von
+    /// "svn cat".</summary>
+    function ServicesWith(const AProcess: ICompilerProcess; const AStatus: string = ''; const ABase: string = ''):
+      TChangesCheckServices;
     /// <summary>Anfrage nach der Scheibe ab AFrom des Laufs ARun, eine Datei je Scheibe.</summary>
     function Next(const ARun: string; AFrom: Integer): TChangesCheckRequest;
     /// <summary>Arbeitskopie mit zwei geänderten Units; False ohne git.</summary>
@@ -69,6 +71,9 @@ type
     /// <summary>SVN vergleicht mit BASE; auch der Text im Editor.</summary>
     [Test]
     procedure SvnComparesWithBase;
+    /// <summary>svn status nennt einen neuen Ordner nur als Ganzes.</summary>
+    [Test]
+    procedure SvnChecksTheFilesOfNewFolders;
   end;
 
 implementation
@@ -178,7 +183,7 @@ begin
 end;
 
 function TCoreChangesCheckTests.ServicesWith(const AProcess: ICompilerProcess;
-  const AStatus: string): TChangesCheckServices;
+  const AStatus, ABase: string): TChangesCheckServices;
 begin
   Result := FBench.Services;
   Result.Vcs :=
@@ -191,6 +196,7 @@ begin
       Result.Process := AProcess;
       Result.Runner := mRunner;
       mRunner.Answer('status', AStatus);
+      mRunner.Answer('cat', ABase);
     end;
 end;
 
@@ -475,8 +481,7 @@ begin
   // Gespeichert ist nur die erste Zeile geändert.
   mSvn.Answer('diff', ['Index: A.pas', '--- A.pas'#9'(revision 7)', '+++ A.pas'#9'(working copy)', '@@ -1,2 +1,2 @@',
     '-unit Alt;', '+unit A;', ' interface']);
-  mSvn.Answer('cat', ('unit A;'#10 + StringReplace(cRecursion, '  P;', '  Q;', [])).Split([#10]));
-  mCheck := NewCheck(ServicesWith(mProcess, cStatus));
+  mCheck := NewCheck(ServicesWith(mProcess, cStatus, 'unit A;'#10 + cRecursion));
   try
     mRequest := FBench.Request(True);
     mAnswer := mCheck.Check(mRequest, nil);
@@ -485,10 +490,38 @@ begin
     Assert.AreEqual('geändert A.pas*'#10'neu Neu.pas*'#10'gelöscht Weg.pas'#10, FBench.Listing(mAnswer.Files));
     Assert.DoesNotContain(FBench.Findings(mAnswer.Files), 'A.pas unconditional-recursion');
     Assert.Contains(FBench.Findings(mAnswer.Files), 'Neu.pas unconditional-recursion');
-    // Im Editor gegen BASE: Die Rekursion beginnt in einer geänderten Zeile.
+    // Im Editor gegen BASE: Neu ist nur die Zeile davor.
+    mRequest.Texts := [FBench.TextOf('A.pas', '// neu'#10'unit A;'#10 + cRecursion)];
+    Assert.DoesNotContain(FBench.Findings(mCheck.Check(mRequest, nil).Files), 'A.pas unconditional-recursion');
+    // Die Rekursion beginnt in einer geänderten Zeile.
     mRequest.Texts := [FBench.TextOf('A.pas', 'unit A;'#10 +
       StringReplace(cRecursion, 'procedure P;', 'procedure P; // neu', []))];
     Assert.Contains(FBench.Findings(mCheck.Check(mRequest, nil).Files), 'A.pas unconditional-recursion');
+  finally
+    mCheck.Free;
+  end;
+end;
+
+procedure TCoreChangesCheckTests.SvnChecksTheFilesOfNewFolders;
+const
+  cStatus = '<?xml version="1.0" encoding="UTF-8"?><status><target path=".">' +
+    '<entry path="Frisch"><wc-status item="unversioned" props="none"/></entry></target></status>';
+var
+  mProcess: ICompilerProcess;
+  mCheck: TCoreChangesCheck;
+  mAnswer: TChangesCheckAnswer;
+begin
+  TAtlasVcsTools.Preset(TAtlasVcsKind.Svn, FBench.Path('svn.exe'));
+  ForceDirectories(FBench.Path('.svn'));
+  FBench.WriteFile('Frisch/Neu.pas', 'unit Neu;'#10 + cRecursion);
+  FBench.WriteFile('Frisch/Tief/Auch.pas', 'unit Auch;'#10 + cRecursion);
+  mProcess := TFixedProcess.Create;
+  mCheck := NewCheck(ServicesWith(mProcess, cStatus));
+  try
+    mAnswer := mCheck.Check(FBench.Request(True), nil);
+    Assert.AreEqual(Ord(TChangesCheckError.None), Ord(mAnswer.Error), mAnswer.Message);
+    Assert.AreEqual('neu Frisch/Neu.pas*'#10'neu Frisch/Tief/Auch.pas*'#10, FBench.Listing(mAnswer.Files));
+    Assert.Contains(FBench.Findings(mAnswer.Files), 'Frisch/Neu.pas unconditional-recursion');
   finally
     mCheck.Free;
   end;
