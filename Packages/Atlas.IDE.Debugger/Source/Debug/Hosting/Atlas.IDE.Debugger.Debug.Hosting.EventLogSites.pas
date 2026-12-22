@@ -359,7 +359,7 @@ begin
   else if ANotFound <> '' then
   begin
     FWaitingSince := 0;
-    if mInTime and Assigned(FMessage) then
+    if Assigned(FMessage) then
     begin
       FMessage(ANotFound);
     end;
