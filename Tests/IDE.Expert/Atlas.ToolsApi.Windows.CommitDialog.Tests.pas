@@ -1,6 +1,6 @@
 ﻿/// <summary>Nachrichtenfeld im Commit-Dialog der IDE (#2587): Erkennung am Namen des Formulars, erstes beschreibbares
 /// Memo, jedes Feld nur einmal.</summary>
-unit Atlas.IDE.Base.Platform.CommitDialog.Tests;
+unit Atlas.ToolsApi.Windows.CommitDialog.Tests;
 
 interface
 
@@ -56,7 +56,7 @@ implementation
 uses
   System.SysUtils,
   Vcl.ExtCtrls,
-  Atlas.IDE.Base.Platform.CommitDialog;
+  Atlas.ToolsApi.Windows.CommitDialog;
 
 { TAtlasCommitDialogTests }
 

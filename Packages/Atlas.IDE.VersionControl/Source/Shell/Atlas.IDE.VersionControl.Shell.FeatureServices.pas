@@ -58,7 +58,6 @@ uses
   Atlas.VersionControl.Repository.Tools,
   Atlas.VersionControl.Repository.Composition,
   Atlas.VersionControl.Repository.Providers.ProcessRunner,
-  Atlas.IDE.Base.Platform.CommitDialog,
   Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Base.Foundation.AiText,
   Atlas.IDE.Base.Foundation.EditorElements,
@@ -68,6 +67,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.ToolsApi.Files.Service,
+  Atlas.ToolsApi.Windows.CommitDialog,
   Atlas.IDE.VersionControl.Branching.Hosting.Flow,
   Atlas.IDE.VersionControl.Branching.Providers.Plan,
   Atlas.IDE.VersionControl.BranchOverview.Providers.Plan,
@@ -143,7 +143,7 @@ begin
 end;
 
 /// <summary>Projektdatei des aktiven Projekts in einer Arbeitskopie; '' ohne.</summary>
-function ActiveProject: string;
+function SummaryProject: string;
 begin
   Result := TAtlasIdeProjectSummaries.ProjectFileOf(TAtlasIdeFiles.ActiveProjectFile);
 end;
@@ -228,7 +228,7 @@ begin
     begin
       Result := TAtlasIdeBranching.SvnOptions(AProject);
     end;
-  Result.ActiveProject := ActiveProject;
+  Result.ActiveProject := SummaryProject;
   Result.Issues := BranchIssues;
   Result.Changed := RefreshSummary;
 end;
@@ -274,7 +274,7 @@ begin
     begin
       Result := TAtlasSettings.Current.VcsCommitMessageFillDialog;
     end;
-  Result.ActiveProject := ActiveProject;
+  Result.ActiveProject := SummaryProject;
   Result.Issue := CommitIssue;
   Result.Ask := AAsk;
   Result.Ai := AiText;

@@ -2306,8 +2306,6 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.AttachDialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.Attach.Sources.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.Attach.Sources.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Forms\Atlas.IDE.Base.Platform.CommitDialog.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.CommitDialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.Host.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.Host.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.AttachDialog.Tests.pas"/>
@@ -5438,6 +5436,8 @@
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.TypeCompatibility.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.StepCalls.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.DataAccessCalls.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.CommitDialog.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.ToolsApi.Windows.CommitDialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockPlan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.ToolsApi.Windows.DockPlan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Sections.pas"/>

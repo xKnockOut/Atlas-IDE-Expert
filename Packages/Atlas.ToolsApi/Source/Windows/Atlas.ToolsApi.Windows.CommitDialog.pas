@@ -5,7 +5,7 @@
 /// Gemeinsam für den Präfix des aktiven Issues (Modul Tracker) und den Vorschlag der Commit-Nachricht (#2587, Modul
 /// Versionsverwaltung), damit kein Modul das andere braucht. TAtlasCommitDialogWatch nennt jedes Feld nur einmal: Was
 /// der Benutzer danach ändert, bleibt. Nur im Hauptthread.</remarks>
-unit Atlas.IDE.Base.Platform.CommitDialog;
+unit Atlas.ToolsApi.Windows.CommitDialog;
 
 interface
 

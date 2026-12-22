@@ -273,6 +273,7 @@
         <DCCReference Include="..\Atlas.ToolsApi\Source\Theme\Atlas.ToolsApi.Theme.Style.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Theme\Atlas.ToolsApi.Theme.Symbol.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockPlan.pas"/>
+        <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.CommitDialog.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockWindow.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.SideDock.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.Messages.pas"/>
@@ -878,7 +879,6 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Forms\Atlas.Plugin.Forms.Changes.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Forms\Atlas.Plugin.Forms.PropertyValues.pas"/>
         <DCCReference Include="Source\Platform\Forms\Atlas.IDE.Base.Platform.FormDesigner.pas"/>
-        <DCCReference Include="Source\Platform\Forms\Atlas.IDE.Base.Platform.CommitDialog.pas"/>
         <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Painter.pas"/>
         <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.LinePaint.pas"/>
         <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.PathPaint.pas"/>

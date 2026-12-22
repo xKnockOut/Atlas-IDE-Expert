@@ -89,7 +89,7 @@ uses
   Atlas.Plugin.Lsp.Uris,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Base.Platform.CommitDialog,
+  Atlas.ToolsApi.Windows.CommitDialog,
   Atlas.IDE.VersionControl.CommitMessage.Hosting.Texts;
 
 const
