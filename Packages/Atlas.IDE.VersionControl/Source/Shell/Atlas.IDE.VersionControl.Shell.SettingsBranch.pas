@@ -226,6 +226,9 @@ begin
   Host.AddText('vcs.branch.git.worktreeFolder', TAtlasVcsShellTexts.Text(
     TAtlasVcsShellTextId.SettingsVcsBranchGitWorktreeFolder));
   AddNote(cLongNoteHeight, TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsBranchGitHint));
+  // Prüfung vor dem Zusammenführen (#3637).
+  Host.AddSwitch('vcs.mergeRisks', TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsMergeRisks));
+  AddNote(cNoteHeight, TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsMergeRisksHint));
 end;
 
 procedure TAtlasSettingsVcsBranchPart.VcsExternalsRulesChange(Sender: TObject);

@@ -2,7 +2,8 @@
 /// <remarks>
 /// Gezeichnet wie die übrigen Editorleisten (TAtlasEditorBar: Höhe nach DPI, Klick beim Loslassen, Tooltips). Inhalt,
 /// Lage, Treffer und Tooltips kommen aus Atlas.Plugin.Editor.NoticeBar; die Leiste misst und zeichnet nur und meldet
-/// Klicks mit dem Schlüssel des Inhalts. Genutzt über erzeugten Dateien (#3855).</remarks>
+/// Klicks mit dem Schlüssel des Inhalts. Genutzt über erzeugten Dateien (#3855) und für Merge-Risiken (#3637).
+/// </remarks>
 unit Atlas.Vcl.Controls.NoticeBar;
 
 interface
@@ -148,9 +149,13 @@ begin
   mRect := FPlaces.Text;
   if not mRect.IsEmpty then
   begin
-    mText := FView.Text;
+    mText := FPlaces.ShownText;
     Canvas.Brush.Style := bsClear;
     Canvas.Font.Color := TColor(Colors.Accent);
+    if FView.Warning then
+    begin
+      Canvas.Font.Color := TColor(Colors.Warn);
+    end;
     Canvas.TextRect(mRect, mText, [tfSingleLine, tfVerticalCenter, tfEndEllipsis, tfNoPrefix]);
   end;
 end;

@@ -353,6 +353,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeReview.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.Review.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssueWorkLink.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.MergeRisksLink.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdePaletteSearch.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.PaletteSearch.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdePaletteSearchFetch.pas"/>

@@ -331,6 +331,20 @@ Git options for creating branches (`vcs.branch.git.*`, group *Git* on the page a
 
 Settings: `vcs.externals.show`, `vcs.externals.update` (with, without, ask)
 
+### Merge risks before merging (#3637)
+
+- **Merge main branch** and **Check merge risks** in the command palette (Git only, Git 2.38 or later)
+- checks in the background, like [`AtlasServer --merge-risks`](Command-line.md), what no longer fits only after the merge: changed signatures, removed or renamed names, text conflicts
+- without a risk "Merge main branch" merges right away
+- with a risk a bar appears above the code editor: "After merging <main branch>, n places no longer fit" with
+  - *Show*: places and text conflicts in the results window, each place with the commit of the other side
+  - *Merge anyway*
+  - *✕*: close without merging
+- After ending an issue Atlas checks by itself (without fetching from the server); if everything fits, there is only a line in the message view.
+- Atlas only merges without changed and unsaved files. If Git rejects the merge, Atlas undoes the attempt and says whether the working copy is as before again.
+
+Setting: `vcs.mergeRisks` (on by default). Off: no bar, and "Merge main branch" merges without a check.
+
 ### Resolving merge conflicts (#1892)
 
 If a file contains conflict blocks from Git or SVN (two-way or three-way), the editor colors them: your own version green, the other one blue, base and markers gray, matching the light or dark theme.
