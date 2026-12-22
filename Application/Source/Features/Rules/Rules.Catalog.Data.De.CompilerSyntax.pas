@@ -9,7 +9,7 @@ interface
 
 const
   /// <summary>JSON-Zeilen der Regeln des Teils CompilerSyntax, Regeln durch Komma getrennt.</summary>
-  cCatalogLinesDeCompilerSyntax: array[0..213] of string = (
+  cCatalogLinesDeCompilerSyntax: array[0..218] of string = (
     '{',
     '      "id": "syntax",',
     '      "name": "Syntaxfehler",',
@@ -22,6 +22,15 @@ const
     'er object-Typ (E2123; Operatoren gibt es nur in Records). Die Codes folgen Delphi 13; ältere Versionen meldeten stattdessen E2357, E2060 und E2061, label im interface-Teil (E2049) und goto auf eine ni' +
     'cht deklarierte Marke (E2031; eine Marke der umgebenden Routine meldet label-misuse als E2093). Nach einem offenen String oder Kommentar fallen die Folgefehler weg, weil der Compiler dort abbricht. In' +
     'aktive {$IFDEF}-Zweige werden nicht gemeldet. Korrekturen: '';'' vor else entfernen (sicher, auch beim Speichern), '';'' ergänzen, String schließen, Kommentar am Ende seiner ersten Zeile schließen."',
+    '    },',
+    '{',
+    '      "id": "merge-conflict-marker",',
+    '      "name": "Ungelöster Merge-Konflikt",',
+    '      "description": "Git und SVN schreiben beide Fassungen in die Datei, wenn ein Merge oder Update sie nicht zusammenführen kann, getrennt durch Marken (<<<<<<<, bei Dreiwege ||||||| mit der gemeins' +
+    'amen Basis, =======, >>>>>>>). Der Compiler bricht an der ersten Marke ab. Atlas meldet je Block einen Fehler über den ganzen Bereich und blendet Folgefehler darin aus; für den Rest der Unit liest der' +
+    ' Parser die eigene Fassung, damit Gliederung, Hover und Vervollständigung weiter gehen. Schnellkorrekturen: meine, die andere oder beide Fassungen nehmen (eigene zuerst, ohne Basis); keine davon läuft' +
+    ' ohne Rückfrage. Eine einzelne Marke ohne vollständigen Block hat keine Schnellkorrektur. In --check und get_diagnostics gilt die Regel auch für Formulare (.dfm, .fmx), Includes und Projektdateien neb' +
+    'en den Units."',
     '    },',
     '{',
     '      "id": "language-feature",',

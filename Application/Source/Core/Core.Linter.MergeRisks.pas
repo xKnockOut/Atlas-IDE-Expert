@@ -26,11 +26,12 @@ type
       /// <summary>Ebenen der Nutzer ohne --depth, wie bei get_merge_risks.</summary>
       cDefaultDepth = 1;
     /// <summary>Bericht als text oder json (--format) auf stdout bzw. in --output; Exit-Code nach ExitCodeOf, 3 auch
-    /// bei ungültigen Angaben, fehlendem Ziel aus --check und unfertigem Index.</summary>
+    /// bei ungültigen Angaben (auch jedem Format außer text und json), fehlendem Ziel aus --check und unfertigem
+    /// Index.</summary>
     class function Run(const AOptions: TCommandLineOptions; const AHost: TCoreLinterHost;
       const ARun: TLinterMergeRiskRun): Integer; static;
-    /// <summary>1 bei neuen Fehlern oder Textkonflikten, 3, wenn die Prüfung nicht möglich war (Fehler, Git zu alt,
-    /// Index ohne RTL), sonst 0.</summary>
+    /// <summary>1 bei neuen Fehlern oder Textkonflikten, 3, wenn die Prüfung nicht oder nicht für alle Units möglich
+    /// war (Fehler, Git zu alt, Index ohne RTL, mehr als TMergeRisks.cMaxUnits Units), sonst 0.</summary>
     class function ExitCodeOf(const AResult: TMergeRiskResult): Integer; static;
   end;
 
@@ -49,12 +50,14 @@ uses
 type
 {$SCOPEDENUMS ON}
   /// <summary>Meldungen zu ungültigen Angaben.</summary>
-  TLinterMergeRiskText = (DepthInvalid);
+  TLinterMergeRiskText = (DepthInvalid, FormatInvalid);
 {$SCOPEDENUMS OFF}
 
 const
   cTexts: array[TLinterMergeRiskText] of TAtlasText = (
-    (De: '--depth erwartet eine Zahl von 0 bis %d, nicht "%s"'; En: '--depth expects a number from 0 to %d, not "%s"'));
+    (De: '--depth erwartet eine Zahl von 0 bis %d, nicht "%s"'; En: '--depth expects a number from 0 to %d, not "%s"'),
+    (De: '--merge-risks: --format erwartet text oder json, nicht "%s"';
+    En: '--merge-risks: --format expects text or json, not "%s"'));
 
 /// <summary>Tiefe aus --depth; False mit Meldung auf stderr bei anderem Text als 0 bis TMergeRisks.cMaxDepth.</summary>
 function TryDepth(const AText: string; out ADepth: Integer): Boolean;
@@ -64,6 +67,16 @@ begin
   if not Result then
   begin
     TLinterOutput.Error(cTexts[TLinterMergeRiskText.DepthInvalid].Fmt([TMergeRisks.cMaxDepth, AText]));
+  end;
+end;
+
+/// <summary>Ist AText ein Format des Berichts (leer, text oder json)? Sonst False mit Meldung auf stderr.</summary>
+function FormatValid(const AText: string): Boolean;
+begin
+  Result := (AText = '') or SameText(AText, 'text') or SameText(AText, 'json');
+  if not Result then
+  begin
+    TLinterOutput.Error(cTexts[TLinterMergeRiskText.FormatInvalid].Fmt([AText]));
   end;
 end;
 
@@ -129,7 +142,7 @@ begin
   begin
     Result := TFindingsOutput.cExitFindings;
   end
-  else if not AResult.CheckAvailable then
+  else if not AResult.CheckAvailable or (AResult.Omitted > 0) then
   begin
     Result := TFindingsOutput.cExitFailure;
   end;
@@ -146,7 +159,7 @@ begin
   mRequest := Default(TMergeRiskRequest);
   mRequest.Branch := AOptions.MergeBranch;
   mRequest.Target := AOptions.MergeTarget;
-  if not TryDepth(AOptions.MergeDepthText, mRequest.Depth) or
+  if not TryDepth(AOptions.MergeDepthText, mRequest.Depth) or not FormatValid(AOptions.FormatText) or
     not TLinterTarget.ResolveOrCurrent(AOptions.CheckTarget, mTarget) then
   begin
     Exit;

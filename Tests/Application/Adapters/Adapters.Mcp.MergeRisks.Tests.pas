@@ -58,6 +58,9 @@ type
     /// werden nicht geprüft.</summary>
     [Test]
     procedure NamesTextConflicts;
+    /// <summary>Eine Unit mit Umlaut im Dateinamen wird gelesen und geprüft wie jede andere.</summary>
+    [Test]
+    procedure ReadsUnitWithUmlautName;
     /// <summary>Ohne Ziel gilt der Hauptbranch des Ordners aus vcs.projects.</summary>
     [Test]
     procedure TakesTargetFromProjects;
@@ -261,6 +264,21 @@ begin
   finally
     mRoot.Free;
   end;
+end;
+
+procedure TMcpMergeRiskAdapterTests.ReadsUnitWithUmlautName;
+var
+  mFailed: Boolean;
+begin
+  if not FRepository.HasGit then
+  begin
+    Exit;
+  end;
+  FRepository.Prepare('Zaehle;', 'Zaehlen;', '  B.Wert := 1;'#10);
+  FRepository.Put('Prüfung.pas', 'unit Prüfung;'#10'interface'#10'implementation'#10'uses Basis;'#10 +
+    'initialization'#10'  Zaehle;'#10'end.'#10);
+  FRepository.Commit('Prüfung.pas');
+  Assert.AreEqual('Src/Prüfung.pas:6:Zaehle|Ziel geändert (#7),', FindingsOf(Run(mFailed)));
 end;
 
 procedure TMcpMergeRiskAdapterTests.TakesTargetFromProjects;

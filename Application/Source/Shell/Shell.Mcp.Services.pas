@@ -550,6 +550,8 @@ end;
 class function TMcpServices.CodeTools(AGroup: TCoreWorkspaceGroup; const ARoot: string): TMcpCodeTools;
 begin
   Result := NewCodeTools(AGroup.Index, AGroup, ARoot);
+  // Ohne Arbeitsbereich setzt sie sonst niemand; die MCP-Werkzeuge nehmen sie je Aufruf aus dem Arbeitsbereich.
+  Result.Namespaces := AGroup.Main.State.Namespaces;
 end;
 
 class function TMcpServices.GroupAdapters(AGroup: TCoreWorkspaceGroup): TMcpHostAdapters;

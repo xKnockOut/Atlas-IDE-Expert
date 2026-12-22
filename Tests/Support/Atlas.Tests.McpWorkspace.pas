@@ -19,6 +19,7 @@ type
   private
     FSettings: TServerSettings;
     FIndex: ISymbolIndex;
+    FNamespaces: TArray<string>;
   public
     constructor Create(const ASettings: TServerSettings);
     function Settings: TServerSettings;
@@ -37,6 +38,8 @@ type
     function CheckSource(const AFileName: string): TPascalSource;
     function Queries: ICodeQueries;
     function UnitLookup: IUnitLookup;
+    /// <summary>Antwort von Namespaces; Vorgabe leer.</summary>
+    property UsedNamespaces: TArray<string> read FNamespaces write FNamespaces;
   end;
 
 implementation
@@ -75,7 +78,7 @@ end;
 
 function TFakeMcpWorkspace.Namespaces: TArray<string>;
 begin
-  Result := nil;
+  Result := FNamespaces;
 end;
 
 function TFakeMcpWorkspace.ProjectFiles: TArray<string>;

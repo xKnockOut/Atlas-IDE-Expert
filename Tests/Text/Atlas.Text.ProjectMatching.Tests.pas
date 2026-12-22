@@ -75,6 +75,7 @@ begin
   Assert.AreEqual('c:\projekte\kasse', TAtlasProjectMatching.NormalizedPath(' C:/Projekte//Kasse\ '));
   Assert.AreEqual('\\server\freigabe\kasse', TAtlasProjectMatching.NormalizedPath('\\Server\Freigabe\\Kasse\'));
   Assert.AreEqual('c:', TAtlasProjectMatching.NormalizedPath('C:\'), 'Laufwerk ohne Trenner');
+  Assert.AreEqual('c:\übung\größe', TAtlasProjectMatching.NormalizedPath('C:\ÜBUNG\GRÖßE'), 'Umlaute');
   Assert.AreEqual<TAtlasProjectMatch>(TAtlasProjectMatch.Folder,
     TAtlasProjectMatching.Matches('\\SERVER\freigabe', '\\server\Freigabe\Kasse\Kasse.dproj', ''), 'UNC');
   Assert.AreEqual<TAtlasProjectMatch>(TAtlasProjectMatch.Project,

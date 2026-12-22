@@ -4,7 +4,9 @@
 // Zusammenführen mit dem Commit der Gegenseite (auch über weitere Namen des Befunds), Befund schon auf einer Seite
 // (nicht gemeldet), Textkonflikte (nicht geprüft), direkte Nutzer über git grep, Git älter als 2.38, kein
 // Repository, unbekanntes Ziel, Vorgabe für das Ziel (Hauptbranch des Projekts, sonst der erste vorhandene), Prüfung
-// ohne RTL, nur lesende Git-Befehle, Bericht als Text und JSON.
+// ohne RTL, mehr Units als ein Lauf prüft, nicht lesbare Units und gescheiterte Suche nach Nutzern (Fehler statt
+// Lücke), nur lesende Git-Befehle, Bericht als Text und JSON; dazu der Aufruf von Git (ProcessGit) über einen
+// gefälschten Runner: Pfade mit Umlauten, Quelltexte in Windows-1252, Exit-Codes.
 
 interface
 
@@ -28,6 +30,12 @@ type
     FOnlyChangedLines: Boolean;
     /// <summary>Related des Befunds aus Check.</summary>
     FRelated: TArray<string>;
+    /// <summary>So viele weitere Units (Src/U0.pas …) hat das Ziel geändert.</summary>
+    FMoreUnits: Integer;
+    /// <summary>Dieses „Stand:Pfad“ gibt es, git show scheitert aber daran.</summary>
+    FUnreadable: string;
+    /// <summary>git grep nach den Nutzern scheitert.</summary>
+    FGrepFails: Boolean;
     function Git: TCheckCiGit;
     function Check: TMergeRiskCheck;
     function Host: TMergeRiskHost;
@@ -85,12 +93,33 @@ type
     /// <summary>Prüfung ohne RTL: Hinweis im Bericht, keine Befunde.</summary>
     [Test]
     procedure UnavailableCheckIsNamed;
+    /// <summary>Mehr Units, als ein Lauf prüft: Der Bericht nennt die Zahl der ausgelassenen.</summary>
+    [Test]
+    procedure CountsOmittedUnits;
+    /// <summary>Lässt sich eine vorhandene Unit nicht lesen, scheitert der Lauf und nennt sie; fehlt sie nur im Stand,
+    /// entfällt sie.</summary>
+    [Test]
+    procedure UnreadableUnitFails;
+    /// <summary>Scheitert die Suche nach Nutzern, scheitert der Lauf, statt sie auszulassen.</summary>
+    [Test]
+    procedure FailedUserSearchFails;
     /// <summary>Arbeitskopie, Index und Branches bleiben unberührt: nur lesende Git-Befehle.</summary>
     [Test]
     procedure UsesOnlyReadingGitCommands;
     /// <summary>JSON mit Status, Seiten, Konflikten, geprüften Units und Befunden.</summary>
     [Test]
     procedure JsonCarriesTheSameFields;
+    /// <summary>Pfade mit Umlauten kommen unverändert, Git nimmt keine Sperre und schreibt Commit-Texte in UTF-8.
+    /// </summary>
+    [Test]
+    procedure ProcessGitAsksForPlainPaths;
+    /// <summary>Quelltexte in Windows-1252 und UTF-8 behalten ihre Umlaute.</summary>
+    [Test]
+    procedure ProcessGitReadsAnsiSources;
+    /// <summary>Exit-Code 0 und 1 gelten, andere und ein nicht gestartetes Git sind Fehler mit dem Text aus stderr.
+    /// </summary>
+    [Test]
+    procedure ProcessGitReportsErrors;
   end;
 
 implementation
@@ -98,7 +127,8 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.VersionControl.Repository.Contract;
 
 const
   cBasisOld = 'unit Basis; procedure Alt;';
@@ -119,6 +149,9 @@ begin
   FAvailable := True;
   FOnlyChangedLines := False;
   FRelated := nil;
+  FMoreUnits := 0;
+  FUnreadable := '';
+  FGrepFails := False;
 end;
 
 procedure TMergeRisksTests.TearDown;
@@ -130,6 +163,7 @@ begin
   FTargets := nil;
   FRoot := '';
   FRelated := nil;
+  FUnreadable := '';
 end;
 
 /// <summary>Inhalt einer Datei je Stand: b1 = Branch, t1 = Ziel, tree1 = zusammengeführt.</summary>
@@ -161,15 +195,17 @@ end;
 /// <summary>Feste Antworten des gefälschten git je Aufruf; False für andere Aufrufe.</summary>
 function FixedAnswer(const ACall: string; out AOutput: string): Boolean;
 const
-  cCalls: array[0..9] of string = ('rev-parse --abbrev-ref HEAD', 'rev-parse --verify --quiet HEAD^{commit}',
+  cCalls: array[0..11] of string = ('rev-parse --abbrev-ref HEAD', 'rev-parse --verify --quiet HEAD^{commit}',
     'merge-base b1 t1', 'rev-list --count base..b1', 'rev-list --count base..t1',
     'diff --name-only --no-renames --diff-filter=d base b1 -- *.pas',
     'diff --name-only --no-renames --diff-filter=d base t1 -- *.pas',
     'grep -l -i -w -F -e Nutzer tree1 -- *.pas', 'grep -l -i -w -F -e Nutzer -e Basis tree1 -- *.pas',
-    'log -n 1 --format=%h%x09%s --pickaxe-regex -S\bAlt\b base..t1');
-  cAnswers: array[0..9] of string = ('feature/x', 'b1', 'base', '4', '12', 'Src/Nutzer.pas', 'Src/Basis.pas',
+    'log -n 1 --format=%h%x09%s --pickaxe-regex -S\bAlt\b base..t1',
+    'log -n 1 --format=%h%x09%s -G\bAlt\b base..t1', 'log -n 1 --format=%h%x09%s -G\bTKarte\b base..t1');
+  cAnswers: array[0..11] of string = ('feature/x', 'b1', 'base', '4', '12', 'Src/Nutzer.pas', 'Src/Basis.pas',
     'tree1:Src/Andere.pas'#10'tree1:Src/Nutzer.pas', 'tree1:Src/Andere.pas'#10'tree1:Src/Nutzer.pas',
-    'abc1234'#9'Alt in Neu umbenannt (#5)');
+    'abc1234'#9'Alt in Neu umbenannt (#5)', 'def5678'#9'Alt bekommt einen Parameter (#6)',
+    'fed9012'#9'TKarte ist jetzt ein Record (#8)');
 var
   mIndex: Integer;
 begin
@@ -202,6 +238,45 @@ begin
   Result := False;
 end;
 
+/// <summary>ACount Zeilen Src/U0.pas, Src/U1.pas …</summary>
+function MoreUnits(ACount: Integer): string;
+var
+  mIndex: Integer;
+begin
+  Result := '';
+  for mIndex := 0 to ACount - 1 do
+  begin
+    Result := Result + Format('Src/U%d.pas'#10, [mIndex]);
+  end;
+end;
+
+/// <summary>Antworten auf gescheiterte Aufrufe: git grep mit AGrepFails, git show für AUnreadable, das es nach
+/// git rev-parse aber gibt; False für andere Aufrufe.</summary>
+function FailingAnswer(const ACall, AUnreadable: string; AGrepFails: Boolean; out AOutput: string;
+  out ASuccess: Boolean): Boolean;
+begin
+  AOutput := '';
+  ASuccess := False;
+  Result := True;
+  if AGrepFails and ACall.StartsWith('grep ') then
+  begin
+    AOutput := 'grep kaputt';
+  end
+  else if (AUnreadable <> '') and (ACall = 'show ' + AUnreadable) then
+  begin
+    AOutput := 'show kaputt';
+  end
+  else if (AUnreadable <> '') and (ACall = 'rev-parse --verify --quiet ' + AUnreadable) then
+  begin
+    AOutput := 'blob1'#10;
+    ASuccess := True;
+  end
+  else
+  begin
+    Result := False;
+  end;
+end;
+
 function TMergeRisksTests.Git: TCheckCiGit;
 begin
   Result :=
@@ -217,18 +292,17 @@ begin
       begin
         Exit;
       end;
-      if mCall = 'log -n 1 --format=%h%x09%s -G\bAlt\b base..t1' then
+      if FailingAnswer(mCall, FUnreadable, FGrepFails, AOutput, Result) then
       begin
-        AOutput := 'def5678'#9'Alt bekommt einen Parameter (#6)'#10;
         Exit;
       end;
-      if mCall = 'log -n 1 --format=%h%x09%s -G\bTKarte\b base..t1' then
-      begin
-        AOutput := 'fed9012'#9'TKarte ist jetzt ein Record (#8)'#10;
-        Exit;
-      end;
+      Result := True;
       if FixedAnswer(mCall, AOutput) then
       begin
+        if mCall.StartsWith('diff ') and mCall.Contains(' t1 ') then
+        begin
+          AOutput := AOutput + MoreUnits(FMoreUnits);
+        end;
         Exit;
       end;
       if mCall = 'version' then
@@ -517,6 +591,49 @@ begin
   Assert.Contains(TMergeRisks.Text(mResult), 'System');
 end;
 
+procedure TMergeRisksTests.CountsOmittedUnits;
+var
+  mResult: TMergeRiskResult;
+  mObject: TJSONObject;
+begin
+  Assert.AreEqual(0, TMergeRisks.Run(Request, Host).Omitted);
+  FMoreUnits := TMergeRisks.cMaxUnits + 5;
+  mResult := TMergeRisks.Run(Request, Host);
+  Assert.AreEqual<TMergeRiskStatus>(TMergeRiskStatus.Done, mResult.Status, mResult.Error);
+  Assert.AreEqual(TMergeRisks.cMaxUnits, Integer(Length(mResult.Checked)));
+  // Nutzer.pas und Basis.pas zählen mit.
+  Assert.AreEqual(7, mResult.Omitted);
+  Assert.Contains(TMergeRisks.Text(mResult), Format('7 Units (höchstens %d', [TMergeRisks.cMaxUnits]));
+  mObject := TJsonRead.ParseObject(TMergeRisks.Json(mResult));
+  try
+    Assert.AreEqual(7, TJsonRead.Int(mObject, 'omitted'));
+  finally
+    mObject.Free;
+  end;
+end;
+
+procedure TMergeRisksTests.UnreadableUnitFails;
+var
+  mResult: TMergeRiskResult;
+begin
+  FUnreadable := 'b1:Src/Nutzer.pas';
+  mResult := TMergeRisks.Run(Request, Host);
+  Assert.AreEqual<TMergeRiskStatus>(TMergeRiskStatus.Failed, mResult.Status);
+  Assert.Contains(mResult.Error, 'Src/Nutzer.pas');
+  Assert.Contains(mResult.Error, 'show kaputt');
+  // t1:Src/Nutzer.pas gibt es nicht: kein Fehler (ReportsFindingOnlyAfterMerge).
+end;
+
+procedure TMergeRisksTests.FailedUserSearchFails;
+var
+  mResult: TMergeRiskResult;
+begin
+  FGrepFails := True;
+  mResult := TMergeRisks.Run(Request, Host);
+  Assert.AreEqual<TMergeRiskStatus>(TMergeRiskStatus.Failed, mResult.Status);
+  Assert.Contains(mResult.Error, 'grep kaputt');
+end;
+
 procedure TMergeRisksTests.UsesOnlyReadingGitCommands;
 const
   cReading: array[0..8] of string = ('version', 'rev-parse', 'merge-base', 'rev-list', 'merge-tree', 'diff', 'grep',
@@ -562,6 +679,72 @@ begin
   finally
     mObject.Free;
   end;
+end;
+
+type
+  /// <summary>Attrappe für den Start von Git: merkt sich die Argumente und liefert Answer.</summary>
+  TFakeGitRunner = class(TInterfacedObject, IAtlasVcsRunner)
+  public
+    Arguments: TArray<string>;
+    Answer: TAtlasVcsRunResult;
+    function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+      ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+  end;
+
+function TFakeGitRunner.Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+  ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+begin
+  Assert.AreEqual('git', AExecutable);
+  Assert.AreEqual('/repo', AWorkingDir);
+  Arguments := AArguments;
+  Result := Answer;
+end;
+
+procedure TMergeRisksTests.ProcessGitAsksForPlainPaths;
+var
+  mFake: TFakeGitRunner;
+  mRunner: IAtlasVcsRunner;
+  mText: string;
+begin
+  mFake := TFakeGitRunner.Create;
+  mRunner := mFake;
+  mFake.Answer := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Ok, 0, nil);
+  Assert.IsTrue(TMergeRisks.ProcessGit(mRunner, 'git')('/repo', ['diff', '--name-only'], mText));
+  Assert.AreEqual('--no-optional-locks -c core.quotepath=off -c i18n.logOutputEncoding=UTF-8 diff --name-only',
+    string.Join(' ', mFake.Arguments));
+end;
+
+procedure TMergeRisksTests.ProcessGitReadsAnsiSources;
+var
+  mFake: TFakeGitRunner;
+  mRunner: IAtlasVcsRunner;
+  mText: string;
+begin
+  mFake := TFakeGitRunner.Create;
+  mRunner := mFake;
+  // „Größe“ in Windows-1252, danach „Maß“ in UTF-8.
+  mFake.Answer := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Ok, 0, TBytes.Create($47, $72, $F6, $DF, $65, $0A, $4D,
+    $61, $C3, $9F));
+  Assert.IsTrue(TMergeRisks.ProcessGit(mRunner, 'git')('/repo', ['show', 'b1:U.pas'], mText));
+  Assert.AreEqual('Größe'#10'Maß', mText);
+end;
+
+procedure TMergeRisksTests.ProcessGitReportsErrors;
+var
+  mFake: TFakeGitRunner;
+  mRunner: IAtlasVcsRunner;
+  mText: string;
+begin
+  mFake := TFakeGitRunner.Create;
+  mRunner := mFake;
+  mFake.Answer := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Ok, 1, nil);
+  Assert.IsTrue(TMergeRisks.ProcessGit(mRunner, 'git')('/repo', ['grep'], mText), 'Exit-Code 1');
+  mFake.Answer := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Ok, 128, nil);
+  mFake.Answer.ErrorText := 'fatal: kaputt'#10;
+  Assert.IsFalse(TMergeRisks.ProcessGit(mRunner, 'git')('/repo', ['grep'], mText), 'Exit-Code 128');
+  Assert.AreEqual('fatal: kaputt', mText);
+  mFake.Answer := TAtlasVcsRunResult.Make(TAtlasVcsOutcome.Failed, 0, nil);
+  Assert.IsFalse(TMergeRisks.ProcessGit(mRunner, 'git')('/repo', ['grep'], mText), 'nicht gestartet');
 end;
 
 initialization

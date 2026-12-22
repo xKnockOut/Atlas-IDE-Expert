@@ -86,11 +86,18 @@ Back to the [README](../../../README.md)
 
 ### Create, start, finish
 
-- "Create issue …" (`issues.create`, `issues.create.includeCode`):
+- "Create issue …" (`issues.create`, `issues.create.includeCode`, `issues.create.fromCrash`):
   - from the editor (selection or TODO under the cursor, location, method, branch, code snippet as its own checkbox)
   - and from findings of the Atlas check
   - with a preview before sending
   - afterwards `// TODO ATL-130: …` in the code and the key on the clipboard
+  - as a bug issue from a crash or leak report and from the exception bar (#2643):
+    - title from exception class, topmost own routine and message, without addresses, numbers and paths
+    - own frames as `File.pas:line`, on GitHub as links into the repository once the commit is on the server; the full stack folded
+    - Atlas and Delphi version, platform, branch and commit; the state of the program (`build.sourceInfo`) wins over the working copy
+    - sections for steps, expected and actual; paths, user and computer names are left out
+    - bug type or GitHub template preselected; the parts go into the fields of the template (`{finding}`, `{stack}`, `{version}` in `issues.github.templateFields`)
+    - line "Similar:" with up to three issues for the same exception class and routine; the search runs in the background, a click opens the issue
 - With `issues.syncState`:
   - "Start" sets state, assignee and a comment in the tracker
   - "Finish" opens a dialog with target state, comment ({branch}, {commits}, {pr}) and hand-over

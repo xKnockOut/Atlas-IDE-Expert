@@ -103,6 +103,10 @@ function ToolGetMergeRisks(const AContext: TMcpToolContext; const AArguments: TJ
 var
   mFailed: Boolean;
 begin
+  if Assigned(AContext.Workspace) then
+  begin
+    AContext.Code.Namespaces := AContext.Workspace.Namespaces;
+  end;
   Result := AContext.Adapters.MergeRisks.Run(QueryOf(AContext, AArguments),
     TMcpMergeRiskChecks.CheckOf(AContext.Code, AContext.Index, RuleScopeOf(AContext)), mFailed);
   if mFailed then

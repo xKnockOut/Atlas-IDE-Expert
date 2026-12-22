@@ -107,7 +107,8 @@ class function TAtlasProjectMatching.NormalizedPath(const APath: string): string
 var
   mUnc: Boolean;
 begin
-  Result := LowerCase(Trim(APath)).Replace('/', '\');
+  // AnsiLowerCase: Umlaute zählen unter Windows wie andere Buchstaben.
+  Result := AnsiLowerCase(Trim(APath)).Replace('/', '\');
   if Result = '' then
   begin
     Exit;

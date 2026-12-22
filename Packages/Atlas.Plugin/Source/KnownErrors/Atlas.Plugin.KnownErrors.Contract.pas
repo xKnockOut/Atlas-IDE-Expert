@@ -11,6 +11,9 @@ unit Atlas.Plugin.KnownErrors.Contract;
 
 interface
 
+uses
+  Atlas.Plugin.IssueDrafts.Contract;
+
 type
 {$SCOPEDENUMS ON}
   /// <summary>Stand der Suche: aus (kein Tracker, Einstellung aus, keine Klasse), läuft, fertig.</summary>
@@ -32,6 +35,8 @@ type
     /// <summary>Gezeigter Ort: Datei und Zeile (1-basiert, 0 = unbekannt).</summary>
     FileName: string;
     Line: Integer;
+    /// <summary>Alle Rahmen des Stapels, oberster zuerst, für ein neues Issue (#2643); leer ohne Stapel.</summary>
+    Frames: TArray<TAtlasIssueDraftFrame>;
   end;
 
   /// <summary>Ein Treffer im Tracker.</summary>

@@ -1,8 +1,8 @@
 ﻿/// <summary>Status des Servers, Fehlerbericht, Diagnosepaket und Bericht aller Index-Lücken.</summary>
 /// <remarks>
-/// Internals-Rolle Shell: Status des Servers (#28, #1356), Fehlerbericht (#108), Diagnosepaket (#1356) und der Bericht
-/// aller Index-Lücken für „Ganze Liste“ der Einrichtung (atlas.server.indexCoverage, #2993), mit index.coverage dazu
-/// die Auflösungsgüte (#3958, im Hintergrund gezählt). Die
+/// Internals-Rolle Shell: Status des Servers (#28, #1356), Fehlerbericht (#108), Diagnosepaket (#1356) und die Berichte
+/// hinter dem Statusfeld der Einrichtung (atlas.server.indexCoverage): alle Index-Lücken (#2993) oder mit
+/// section=resolution die Auflösungsgüte je Unit (#3958, im Hintergrund gezählt). Die
 /// Komposition reicht Index, Dokumente, Arbeitsbereiche (unter ihrer Sperre), Protokoll, Mitschnitt und die
 /// Zustände von Compiler, Prüflauf und Index-Warteschlange als Dienste herein.</remarks>
 unit Shell.Composition.Status;
@@ -52,10 +52,14 @@ type
     function BugReport(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Befehl Diagnosepaket.</summary>
     function DiagnosticPackage(const AArguments: TJSONArray): TJSONValue;
-    /// <summary>Namensräume aller Arbeitsbereiche für kurze Unit-Namen (#2993).</summary>
-    function WorkspaceNamespaces: TArray<string>;
-    /// <summary>atlas.server.indexCoverage: {"markdown": Bericht aller Lücken}; gilt auch ohne index.coverage, wie
-    /// get_index_coverage.</summary>
+    /// <summary>Namensräume aller Arbeitsbereiche für kurze Unit-Namen (#2993) und der Index-Cache, neben dem die
+    /// gezählte Auflösung liegt (#3958): zuerst einer, den dieser Prozess schreiben darf.</summary>
+    function CoverageScope: TIndexResolutionScope;
+    /// <summary>Zählung der Auflösung mit dem Text geöffneter Dokumente, sonst der Datei.</summary>
+    function NewIndexResolution: TCoreIndexResolutionStatus;
+    /// <summary>atlas.server.indexCoverage: {"markdown": Bericht aller Lücken}, mit dem Argument
+    /// {"section": "resolution"} {"markdown": Auflösung je Unit, "state": "fresh", "stale" oder "pending"}. Gilt auch
+    /// ohne index.coverage, wie get_index_coverage.</summary>
     function IndexCoverage(const AArguments: TJSONArray): TJSONValue;
   public const
     cIndexCoverageCommand = 'atlas.server.indexCoverage';
@@ -96,11 +100,19 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Projects.PackageLocator,
   Atlas.Text.Anonymize,
-  Platform.Server;
+  Atlas.Text.Json,
+  Platform.Server,
+  Core.Bootstrap,
+  Core.DocBrowser.TreeJob;
 
 const
   /// <summary>So viele Zeilen des Protokolls im Fehlerbericht (#108); das Diagnosepaket nimmt alle (#1356).</summary>
   cBugReportLogLines = 200;
+  /// <summary>Argument von atlas.server.indexCoverage für die Auflösungsgüte (#3958), wie bei get_index_coverage.
+  /// </summary>
+  cResolutionSection = 'resolution';
+  /// <summary>Wie aktuell die gezählte Auflösung ist, für "state".</summary>
+  cResolutionStates: array[TDocTreeState] of string = ('pending', 'stale', 'fresh');
 
 /// <summary>Die letzten ACount Einträge von ALines.</summary>
 function LastLines(const ALines: TArray<string>; ACount: Integer): TArray<string>;
@@ -201,7 +213,7 @@ begin
   FStartedAt := Now;
   FUptime := TStopwatch.StartNew;
   FIndexGaps := TCoreIndexGapStatus.Create;
-  FIndexResolution := TCoreIndexResolutionStatus.Create;
+  FIndexResolution := NewIndexResolution;
 end;
 
 destructor TShellStatusReports.Destroy;
@@ -312,11 +324,10 @@ var
   mDocument: ITextDocument;
   mStatus: TServerStatus;
   mCoverage: Boolean;
-  mNamespaces: TArray<string>;
+  mScope: TIndexResolutionScope;
 begin
   mStatus := Default(TServerStatus);
   mCoverage := False;
-  mNamespaces := nil;
   mStatus.Units := FServices.Index.UnitCount;
   mStatus.Symbols := FServices.Index.SymbolCount;
   mStatus.MemoryBytes := TShutdownLeaks.AllocatedBytes;
@@ -341,15 +352,15 @@ begin
         mStatus.Workspaces[High(mStatus.Workspaces)].Active := (mWorkspace.State.ProjectFileName <> '') and
           SameText(mWorkspace.State.ProjectFileName, FServices.ActiveProject());
         mStatus.Workspaces[High(mStatus.Workspaces)].Selected := FServices.IsSelectedProject(mWorkspace);
-        // index.coverage (#2993): gilt, sobald ein Arbeitsbereich es will; Namensräume aller für kurze Unit-Namen.
+        // index.coverage (#2993): gilt, sobald ein Arbeitsbereich es will.
         mCoverage := mCoverage or mWorkspace.Configuration.Settings.IndexCoverage;
-        mNamespaces := mNamespaces + mWorkspace.State.Namespaces;
       end;
     end);
   if mCoverage then
   begin
-    FIndexGaps.Fill(FServices.Index, mNamespaces, mStatus);
-    FIndexResolution.Fill(FServices.Index, mNamespaces, mStatus);
+    mScope := CoverageScope;
+    FIndexGaps.Fill(FServices.Index, mScope.Namespaces, mStatus);
+    FIndexResolution.Fill(FServices.Index, mScope, mStatus);
   end;
   mStatus.Requests := FServices.Statistics.Snapshot;
   FServices.CompilerStatus(mStatus);
@@ -511,30 +522,62 @@ begin
   ACommands.RegisterConcurrent(cIndexCoverageCommand, IndexCoverage);
 end;
 
-function TShellStatusReports.WorkspaceNamespaces: TArray<string>;
+function TShellStatusReports.NewIndexResolution: TCoreIndexResolutionStatus;
 var
-  mNamespaces: TArray<string>;
+  mDocuments: IDocumentStore;
 begin
-  mNamespaces := nil;
+  mDocuments := FServices.Documents;
+  Result := TCoreIndexResolutionStatus.Create(
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := TCoreBootstrap.ReadSourceText(mDocuments, AFileName, AText);
+    end);
+end;
+
+function TShellStatusReports.CoverageScope: TIndexResolutionScope;
+var
+  mScope: TIndexResolutionScope;
+begin
+  mScope := TIndexResolutionScope.Create(nil);
   FServices.VisitWorkspaces(
     procedure(const AWorkspaces: TArray<TCoreWorkspace>)
     var
       mWorkspace: TCoreWorkspace;
+      mFile: string;
     begin
       for mWorkspace in AWorkspaces do
       begin
-        mNamespaces := mNamespaces + mWorkspace.State.Namespaces;
+        mScope.Namespaces := mScope.Namespaces + mWorkspace.State.Namespaces;
+        mFile := mWorkspace.Cache.Files.ProjectFile;
+        if (mFile <> '') and ((mScope.CacheFile = '') or (not mScope.Writes and mWorkspace.Cache.Writes)) then
+        begin
+          mScope.CacheFile := mFile;
+          mScope.Writes := mWorkspace.Cache.Writes;
+        end;
       end;
     end);
-  Result := mNamespaces;
+  Result := mScope;
 end;
 
 function TShellStatusReports.IndexCoverage(const AArguments: TJSONArray): TJSONValue;
 var
   mAnswer: TJSONObject;
+  mScope: TIndexResolutionScope;
+  mReport: TIndexResolutionReport;
 begin
+  mScope := CoverageScope;
   mAnswer := TJSONObject.Create;
-  mAnswer.AddPair('markdown', FIndexGaps.Report(FServices.Index, WorkspaceNamespaces));
+  if (AArguments <> nil) and (AArguments.Count > 0) and
+    SameText(TJsonRead.Text(TJsonRead.AsObject(AArguments.Items[0]), 'section'), cResolutionSection) then
+  begin
+    mReport := FIndexResolution.Report(FServices.Index, mScope);
+    TJsonBuild.AddText(mAnswer, 'markdown', mReport.Markdown);
+    TJsonBuild.AddText(mAnswer, 'state', cResolutionStates[mReport.State]);
+  end
+  else
+  begin
+    TJsonBuild.AddText(mAnswer, 'markdown', FIndexGaps.Report(FServices.Index, mScope.Namespaces));
+  end;
   Result := mAnswer;
 end;
 

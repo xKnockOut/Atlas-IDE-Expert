@@ -1,8 +1,8 @@
 ﻿unit Shell.Composition.MergeRisks.Tests;
 
 // Tests der Komposition von --merge-risks (#3637) mit echtem git: Index, Prüfregeln und Einstellungen der Gruppe
-// ergeben dieselben Befunde wie das MCP-Werkzeug get_merge_risks; das Ziel kommt ohne Angabe aus der Anfrage. Laufzeit
-// mit 20 geänderten Units des Referenzprojekts.
+// ergeben dieselben Befunde wie das MCP-Werkzeug get_merge_risks, auch über die Namespaces des Projekts; das Ziel
+// kommt ohne Angabe aus der Anfrage. Laufzeit mit 20 geänderten Units des Referenzprojekts.
 
 interface
 
@@ -16,7 +16,10 @@ type
   TShellMergeRisksTests = class
   private
     FRepository: TMergeRiskRepository;
-    /// <summary>Lauf für den Branch feature gegen ATarget über eine Gruppe mit der Unit System im Index.</summary>
+    /// <summary>Lauf für den ausgecheckten Branch gegen ATarget über eine Gruppe mit der Unit System im Index und dem
+    /// Projekt AProject ('' = keins).</summary>
+    function RunProject(const AProject, ATarget, AMainBranch: string): TMergeRiskResult;
+    /// <summary>Wie RunProject ohne Projekt.</summary>
     function Run(const ATarget, AMainBranch: string): TMergeRiskResult;
   public
     [Setup]
@@ -29,6 +32,10 @@ type
     /// <summary>Prüfregeln: Ziel ändert die Signatur, der Branch ruft ohne Argument.</summary>
     [Test]
     procedure ReportsSignatureChange;
+    /// <summary>Kurze Unit-Namen gelten mit den Namespaces des Projekts: uses Kern meint Ref.Kern, eine dort auf dem
+    /// Ziel umbenannte Routine fehlt.</summary>
+    [Test]
+    procedure ResolvesShortUnitNames;
     /// <summary>Ohne Ziel gilt der Hauptbranch der Anfrage.</summary>
     [Test]
     procedure UsesMainBranchOfRequest;
@@ -66,13 +73,20 @@ begin
   RemoveLinterRun(mFolder, '');
 end;
 
-function TShellMergeRisksTests.Run(const ATarget, AMainBranch: string): TMergeRiskResult;
+function TShellMergeRisksTests.RunProject(const AProject, ATarget, AMainBranch: string): TMergeRiskResult;
 var
   mGroup: TCoreWorkspaceGroup;
   mRequest: TMergeRiskRequest;
 begin
   mGroup := TLinterShell.Host.NewGroup(FRepository.Folder, TMergeRiskRepository.SystemIndex);
   try
+    if AProject <> '' then
+    begin
+      mGroup.Main.Setup.ProjectFile := TPath.Combine(FRepository.Folder, AProject);
+      mGroup.CacheRoot := TPath.Combine(FRepository.Folder, 'Cache');
+      mGroup.Load('');
+      Assert.IsTrue(mGroup.WaitForIndex(60000), 'Index fertig');
+    end;
     mRequest := Default(TMergeRiskRequest);
     mRequest.Folder := FRepository.Folder;
     mRequest.Target := ATarget;
@@ -84,6 +98,11 @@ begin
   end;
   Assert.AreEqual<TMergeRiskStatus>(TMergeRiskStatus.Done, Result.Status, Result.Error);
   Assert.IsTrue(Result.CheckAvailable);
+end;
+
+function TShellMergeRisksTests.Run(const ATarget, AMainBranch: string): TMergeRiskResult;
+begin
+  Result := RunProject('', ATarget, AMainBranch);
 end;
 
 procedure TShellMergeRisksTests.ReportsRename;
@@ -165,6 +184,34 @@ begin
     ARepository.Put(ANames[mIndex], AHead + ATexts[mIndex]);
   end;
   ARepository.Commit(ABranch);
+end;
+
+procedure TShellMergeRisksTests.ResolvesShortUnitNames;
+const
+  cProject = '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">'#10'  <PropertyGroup>'#10 +
+    '    <MainSource>Lauf.dpr</MainSource>'#10'    <DCC_Namespace>Ref</DCC_Namespace>'#10'  </PropertyGroup>'#10 +
+    '</Project>'#10;
+  cKern = 'unit Ref.Kern;'#10'interface'#10'procedure Hole;'#10'implementation'#10'procedure Hole;'#10'begin'#10 +
+    'end;'#10'end.'#10;
+  cRuf = 'unit Ref.Ruf;'#10'interface'#10'implementation'#10'uses Kern;'#10'procedure Los;'#10'begin'#10'  Hole;'#10 +
+    'end;'#10'end.'#10;
+var
+  mResult: TMergeRiskResult;
+begin
+  if not FRepository.HasGit then
+  begin
+    Exit;
+  end;
+  FRepository.Prepare('Zaehle;', 'Zaehlen;', '');
+  CommitUnits(FRepository, 'bestand', 'feature', '', ['Ref.Kern.pas'], [cKern], 0, 0);
+  CommitUnits(FRepository, 'links', 'bestand', '', ['Ref.Kern.pas'], [cKern.Replace('Hole', 'Lade')], 0, 0);
+  CommitUnits(FRepository, 'rechts', 'bestand', '', ['Ref.Ruf.pas'], [cRuf], 0, 0);
+  TFile.WriteAllText(TPath.Combine(FRepository.Folder, 'Lauf.dproj'), cProject);
+  TFile.WriteAllText(TPath.Combine(FRepository.Folder, 'Lauf.dpr'), 'program Lauf;'#10'begin'#10'end.'#10);
+  mResult := RunProject('Lauf.dproj', 'links', '');
+  Assert.AreEqual(1, Integer(Length(mResult.Findings)));
+  Assert.AreEqual('Hole', mResult.Findings[0].Name);
+  Assert.AreEqual('Src/Ref.Ruf.pas', mResult.Findings[0].Path);
 end;
 
 procedure TShellMergeRisksTests.TwentyChangedUnitsStayFast;

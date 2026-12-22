@@ -18,11 +18,15 @@
 ///   git diff --name-only --no-renames --diff-filter=d &lt;Abzweig&gt; &lt;Seite&gt; -- *.pas   geänderte Units
 ///   git grep -l -i -w -F -e &lt;Unit&gt; … &lt;Baum&gt; -- *.pas           Nutzer
 ///   git show &lt;Stand&gt;:&lt;Pfad&gt;                                    Text einer Unit
+///   git rev-parse --verify --quiet &lt;Stand&gt;:&lt;Pfad&gt;              gibt es die Unit, die show nicht lesen
+///   konnte? Dann ist der Lauf gescheitert, statt sie auszulassen
 ///   git log -n 1 --format=%h%x09%s --pickaxe-regex -S\b&lt;Name&gt;\b &lt;Abzweig&gt;..&lt;Seite&gt;   Commit der
 ///   Gegenseite
 ///   git log -n 1 --format=%h%x09%s -G\b&lt;Name&gt;\b &lt;Abzweig&gt;..&lt;Seite&gt;   dasselbe, wenn sich die
 ///   Zahl der Vorkommen nicht ändert (neue Signatur in derselben Zeile)
-/// (Wortsuche wie search_history, TTextHistory.WordArguments und ChangedLineArguments)</remarks>
+/// (Wortsuche wie search_history, TTextHistory.WordArguments und ChangedLineArguments)
+/// ProcessGit ergänzt vorn --no-optional-locks und core.quotepath=off (Pfade mit Umlauten unverändert) und liest
+/// Quelltexte in Windows-1252 wie UTF-8.</remarks>
 unit Core.MergeRisks;
 
 interface
@@ -116,6 +120,9 @@ type
     Conflicts: TArray<string>;
     /// <summary>Geprüfte Units, sortiert.</summary>
     Checked: TArray<string>;
+    /// <summary>Weitere Units, die der Lauf wegen TMergeRisks.cMaxUnits nicht geprüft hat; deren eigene Nutzer sind
+    /// nicht mitgezählt.</summary>
+    Omitted: Integer;
     /// <summary>Befunde nur im zusammengeführten Stand.</summary>
     Findings: TArray<TMergeRiskFinding>;
     /// <summary>False, wenn nur Textkonflikte geprüft sind (Index ohne die Unit System).</summary>
@@ -152,6 +159,7 @@ type
 implementation
 
 uses
+  Atlas.Text.Encoding,
   Atlas.Text.Json,
   System.Classes,
   System.Diagnostics,
@@ -166,7 +174,7 @@ uses
 type
 {$SCOPEDENUMS ON}
   /// <summary>Texte des Berichts.</summary>
-  TMergeRiskText = (Header, NoConflicts, Conflicts, NoFindings, Findings, Commit, Checked, NoCheck, OldGit,
+  TMergeRiskText = (Header, NoConflicts, Conflicts, NoFindings, Findings, Commit, Checked, Omitted, NoCheck, OldGit,
     NoRepository, UnknownRef, NoTarget, NoBase, GitFailed);
 {$SCOPEDENUMS OFF}
 
@@ -181,6 +189,8 @@ const
     (De: '    Commit %s „%s“'; En: '    Commit %s "%s"'),
     (De: 'Geprüft: %d Units (geänderte beider Seiten und Nutzer bis Tiefe %d), %d ms';
     En: 'Checked: %d units (changed on either side and users up to depth %d), %d ms'),
+    (De: 'Nicht geprüft: weitere %d Units (höchstens %d je Lauf); dort kann es neue Fehler geben.';
+    En: 'Not checked: another %d units (at most %d per run); they may contain new errors.'),
     (De: 'Namensprüfung nicht möglich: Der Index kennt die Unit System (RTL) nicht. Gemeldet sind nur die ' +
     'Textkonflikte.';
     En: 'Name check not possible: the index does not know the unit System (RTL). Only the text conflicts are ' +
@@ -284,13 +294,19 @@ type
     function ProbeMerge: Boolean;
     /// <summary>Dateien, die ARev seit dem Abzweig geändert hat.</summary>
     function ChangedOn(const ARev: string; out AChanged: TArray<string>): Boolean;
-    /// <summary>Ergänzt ASet um die Units, die seine Units im zusammengeführten Baum verwenden.</summary>
-    procedure AddUsers(ASet: TList<string>);
+    /// <summary>Nimmt APath in ASet auf, ist dort schon alles belegt (TMergeRisks.cMaxUnits), in AOmitted; False, wenn
+    /// APath nicht neu in ASet steht.</summary>
+    function AddUnit(ASet, AOmitted: TList<string>; const APath: string): Boolean;
+    /// <summary>Ergänzt ASet um die Units, die seine Units im zusammengeführten Baum verwenden; False, wenn die Suche
+    /// scheitert.</summary>
+    function AddUsers(ASet, AOmitted: TList<string>): Boolean;
     /// <summary>Units für die Prüfung: geänderte beider Seiten und ihre Nutzer, ohne die mit Textkonflikt.</summary>
-    procedure CollectUnits;
-    /// <summary>Texte der zu prüfenden Units im Stand ARev; fehlende entfallen.</summary>
-    function UnitsAt(const ARev: string): TArray<TMergeRiskUnit>;
-    /// <summary>Befunde im Stand ARev; False, wenn die Prüfung nicht aussagekräftig ist.</summary>
+    function CollectUnits: Boolean;
+    /// <summary>Texte der zu prüfenden Units im Stand ARev; dort fehlende entfallen, False bei einer nicht lesbaren.
+    /// </summary>
+    function UnitsAt(const ARev: string; out AUnits: TArray<TMergeRiskUnit>): Boolean;
+    /// <summary>Befunde im Stand ARev; False, wenn die Prüfung nicht aussagekräftig oder eine Unit nicht lesbar ist.
+    /// </summary>
     function FindingsAt(const ARev: string; out AFindings: TArray<TMergeRiskFinding>): Boolean;
     /// <summary>Jüngster Commit von ASide seit dem Abzweig nach der Auswahl APickaxe als Commit von AFinding; False
     /// ohne Treffer.</summary>
@@ -432,13 +448,32 @@ begin
   AChanged := LinesOf(mOutput);
 end;
 
-procedure TMergeRiskRun.AddUsers(ASet: TList<string>);
+function TMergeRiskRun.AddUnit(ASet, AOmitted: TList<string>; const APath: string): Boolean;
+begin
+  Result := False;
+  if ASet.Contains(APath) or AOmitted.Contains(APath) or Contains(FResult.Conflicts, APath) then
+  begin
+    Exit;
+  end;
+  Result := ASet.Count < TMergeRisks.cMaxUnits;
+  if Result then
+  begin
+    ASet.Add(APath);
+  end
+  else
+  begin
+    AOmitted.Add(APath);
+  end;
+end;
+
+function TMergeRiskRun.AddUsers(ASet, AOmitted: TList<string>): Boolean;
 var
   mFrontier, mFound: TArray<string>;
   mArgs: TArray<string>;
   mLevel: Integer;
   mPath, mLine, mOutput: string;
 begin
+  Result := True;
   mFrontier := ASet.ToArray;
   for mLevel := 1 to Min(FRequest.Depth, TMergeRisks.cMaxDepth) do
   begin
@@ -447,18 +482,20 @@ begin
     begin
       mArgs := mArgs + ['-e', UnitNameOf(mPath)];
     end;
-    if (mFrontier = nil) or not FHost.Git(FRoot, mArgs + [FTree, '--', '*.pas'], mOutput) then
+    if mFrontier = nil then
     begin
       Exit;
+    end;
+    if not FHost.Git(FRoot, mArgs + [FTree, '--', '*.pas'], mOutput) then
+    begin
+      Exit(Fail(TMergeRiskText.GitFailed, ['grep', Trim(mOutput)]));
     end;
     mFound := nil;
     for mLine in LinesOf(mOutput) do
     begin
       mPath := mLine.Substring(Length(FTree) + 1);
-      if (ASet.Count < TMergeRisks.cMaxUnits) and not ASet.Contains(mPath) and
-        not Contains(FResult.Conflicts, mPath) then
+      if AddUnit(ASet, AOmitted, mPath) then
       begin
-        ASet.Add(mPath);
         mFound := mFound + [mPath];
       end;
     end;
@@ -466,39 +503,40 @@ begin
   end;
 end;
 
-procedure TMergeRiskRun.CollectUnits;
+function TMergeRiskRun.CollectUnits: Boolean;
 var
-  mSet: TList<string>;
+  mSet, mOmitted: TList<string>;
   mPath: string;
 begin
+  mOmitted := nil;
   mSet := TList<string>.Create;
   try
+    mOmitted := TList<string>.Create;
     for mPath in FBranchChanged + FTargetChanged do
     begin
-      if (mSet.Count < TMergeRisks.cMaxUnits) and not mSet.Contains(mPath) and
-        not Contains(FResult.Conflicts, mPath) then
-      begin
-        mSet.Add(mPath);
-      end;
+      AddUnit(mSet, mOmitted, mPath);
     end;
-    AddUsers(mSet);
+    Result := AddUsers(mSet, mOmitted);
     mSet.Sort(TComparer<string>.Construct(
       function(const ALeft, ARight: string): Integer
       begin
         Result := CompareStr(ALeft, ARight);
       end));
     FResult.Checked := mSet.ToArray;
+    FResult.Omitted := mOmitted.Count;
   finally
+    mOmitted.Free;
     mSet.Free;
   end;
 end;
 
-function TMergeRiskRun.UnitsAt(const ARev: string): TArray<TMergeRiskUnit>;
+function TMergeRiskRun.UnitsAt(const ARev: string; out AUnits: TArray<TMergeRiskUnit>): Boolean;
 var
   mPath, mText: string;
   mUnit: TMergeRiskUnit;
 begin
-  Result := nil;
+  Result := True;
+  AUnits := nil;
   for mPath in FResult.Checked do
   begin
     if FHost.Git(FRoot, ['show', ARev + ':' + mPath], mText) then
@@ -510,15 +548,22 @@ begin
         mText := mText.Substring(1);
       end;
       mUnit.Text := mText;
-      Result := Result + [mUnit];
+      AUnits := AUnits + [mUnit];
+    end
+    // Auf einer Seite darf die Unit fehlen (neu auf der anderen); gibt es sie, wäre der Bericht ohne sie falsch.
+    else if FirstLine(['rev-parse', '--verify', '--quiet', ARev + ':' + mPath]) <> '' then
+    begin
+      Exit(Fail(TMergeRiskText.GitFailed, ['show ' + ARev + ':' + mPath, Trim(mText)]));
     end;
   end;
 end;
 
 function TMergeRiskRun.FindingsAt(const ARev: string; out AFindings: TArray<TMergeRiskFinding>): Boolean;
+var
+  mUnits: TArray<TMergeRiskUnit>;
 begin
   AFindings := nil;
-  Result := Assigned(FHost.Check) and FHost.Check(UnitsAt(ARev), AFindings);
+  Result := Assigned(FHost.Check) and UnitsAt(ARev, mUnits) and FHost.Check(mUnits, AFindings);
 end;
 
 function TMergeRiskRun.TakeCommit(const ASide: string; const APickaxe: TArray<string>;
@@ -610,9 +655,8 @@ var
 begin
   mWatch := TStopwatch.StartNew;
   if CheckVersion and ResolveBranch and ResolveTarget and ResolveBase and ProbeMerge and
-    ChangedOn(FBranchRev, FBranchChanged) and ChangedOn(FTargetRev, FTargetChanged) then
+    ChangedOn(FBranchRev, FBranchChanged) and ChangedOn(FTargetRev, FTargetChanged) and CollectUnits then
   begin
-    CollectUnits;
     Compare;
   end;
   FResult.Milliseconds := mWatch.ElapsedMilliseconds;
@@ -701,6 +745,10 @@ begin
       mLines.Add(cTexts[TMergeRiskText.NoCheck].Text);
     end;
     mLines.Add(cTexts[TMergeRiskText.Checked].Fmt([Length(AResult.Checked), AResult.Depth, AResult.Milliseconds]));
+    if AResult.Omitted > 0 then
+    begin
+      mLines.Add(cTexts[TMergeRiskText.Omitted].Fmt([AResult.Omitted, cMaxUnits]));
+    end;
     Result := TrimRight(mLines.Text);
   finally
     mLines.Free;
@@ -742,6 +790,7 @@ begin
     TJsonBuild.AddNumber(mRoot, 'targetCommits', AResult.TargetCommits);
     mRoot.AddPair('conflicts', TJsonBuild.Strings(AResult.Conflicts));
     mRoot.AddPair('checked', TJsonBuild.Strings(AResult.Checked));
+    TJsonBuild.AddNumber(mRoot, 'omitted', AResult.Omitted);
     TJsonBuild.AddFlag(mRoot, 'checkAvailable', AResult.CheckAvailable);
     mRoot.AddPair('findings', FindingsJson(AResult.Findings));
     TJsonBuild.AddNumber(mRoot, 'milliseconds', AResult.Milliseconds);
@@ -762,9 +811,12 @@ begin
     var
       mRun: TAtlasVcsRunResult;
     begin
-      mRun := ARunner.Run(AGit, AArgs, ARoot, cGitTimeoutMs);
+      // Pfade mit Umlauten unverändert (UTF-8), keine Sperren im Repository, Commit-Texte in UTF-8.
+      mRun := ARunner.Run(AGit, TArray<string>.Create('--no-optional-locks', '-c', 'core.quotepath=off', '-c',
+        'i18n.logOutputEncoding=UTF-8') + AArgs, ARoot, cGitTimeoutMs);
       Result := (mRun.Outcome = TAtlasVcsOutcome.Ok) and (mRun.ExitCode in [0, 1]);
-      AOutput := TEncoding.UTF8.GetString(mRun.Output);
+      // Nicht TEncoding.UTF8: Das wirft in Delphi bei Quelltexten in Windows-1252 (EEncodingError).
+      AOutput := TTextEncodingProbe.DecodeMixedLines(mRun.Output);
       if not Result then
       begin
         AOutput := Trim(mRun.ErrorText);
