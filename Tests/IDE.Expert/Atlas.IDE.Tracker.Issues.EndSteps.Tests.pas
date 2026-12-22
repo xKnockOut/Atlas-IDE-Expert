@@ -7,7 +7,8 @@
 // einer Ablehnung; Felder beim Beenden je Verbindung (endFields); Prüfung
 // des Originals eines Duplikats vor dem ersten Schreiben (#2135); Pull Request
 // nach den Feldern und vor dem Kommentar, ohne zweiten beim Fortsetzen (#2136);
-// Plan und Änderung ohne die Teile, für die ein Recht fehlt (#2437).
+// Plan und Änderung ohne die Teile, für die ein Recht fehlt (#2437); Gruppe
+// des Kommentars vor dem ersten Schreiben (#2436).
 
 interface
 
@@ -40,6 +41,16 @@ type
     procedure EndFieldsPerConnection;
     [Test]
     procedure DuplicateCheckedBeforeWriting;
+    /// <summary>Fehlt die Gruppe des Kommentars oder lässt sie sich nicht lesen, wird gar nichts geschrieben, auch
+    /// keine Zeit und kein Pull Request (#2436).</summary>
+    [Test]
+    procedure AudienceCheckedBeforeWriting;
+    /// <summary>Die Gruppe wird einmal gesucht und geht mit ihrer Kennung in den Kommentarschritt (#2436).</summary>
+    [Test]
+    procedure AudienceGoesResolvedToComment;
+    /// <summary>Steht der Kommentar schon oder gibt es keinen, wird keine Gruppe gesucht (#2436).</summary>
+    [Test]
+    procedure NoAudienceCheckWithoutComment;
     [Test]
     procedure CloseGoesWithTransitionPart;
     [Test]
@@ -69,12 +80,15 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.EndSteps,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
+  Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Contract.Workflow;
@@ -91,6 +105,8 @@ type
     FailMessage: string;
     /// <summary>Schließen gelingt nur über den Ersatzweg (Ergebnis mit Fallback).</summary>
     CloseFallback: Boolean;
+    /// <summary>Für wen der letzte Kommentar bestimmt war.</summary>
+    Audience: TAtlasCommentAudience;
     function Apply(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; const AKey: string;
       const AChange: TAtlasTrackerWrite; ATimeoutMs: Integer): TAtlasTrackerWriteResult;
     function Values(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
@@ -136,6 +152,7 @@ begin
     Result.Fallback := Result.Succeeded and CloseFallback;
     Exit;
   end;
+  Audience := AChange.Audience;
   Exit(Logged('comment ' + AChange.Comment));
 end;
 
@@ -511,6 +528,102 @@ begin
   mTransport.Calls := 0;
   TAtlasTrackerEndSteps.Run(mCall, DuplicatePlan('#418'), mProgress);
   Assert.AreEqual(0, mTransport.Calls);
+end;
+
+/// <summary>CallOf mit YouTrack als Anbieter, der die Gruppen über ATransport liest.</summary>
+function AudienceCall(const AWriter: TFakeEndWriter; const ATransport: IAtlasCiTransport): TAtlasTrackerEndCall;
+begin
+  Result := CallOf(AWriter);
+  Result.Provider := TAtlasYouTrackTracker.Create;
+  Result.Transport := ATransport;
+end;
+
+/// <summary>PullPlan, dessen Kommentar nur AGroup sieht.</summary>
+function AudiencePlan(const AGroup: string): TAtlasTrackerEndPlan;
+begin
+  Result := PullPlan;
+  Result.Change.Audience := TAtlasCommentAudience.Only(TAtlasCommentGroup.Create('', AGroup));
+end;
+
+procedure TAtlasTrackerEndStepsTests.AudienceCheckedBeforeWriting;
+var
+  mWriter: TFakeEndWriter;
+  mKeep: IAtlasTrackerWriter;
+  mServer: TFakeTransport;
+  mCall: TAtlasTrackerEndCall;
+  mProgress: TAtlasTrackerEndProgress;
+begin
+  mWriter := TFakeEndWriter.Create;
+  mKeep := mWriter;
+  mServer := TFakeTransport.Create;
+  mCall := AudienceCall(mWriter, mServer);
+  mCall.Pull := PullRunner(mWriter, TAtlasTrackerPullResult.Make(TAtlasTrackerPullOutcome.Created));
+  mServer.Answer('https://yt.beispiel.de/api/groups', 200, '[{"id":"3-5","name":"Support"}]');
+  mProgress := TAtlasTrackerEndProgress.Empty;
+  TAtlasTrackerEndSteps.Run(mCall, AudiencePlan('Vertrieb'), mProgress);
+  Assert.AreEqual('', string.Join('|', mWriter.Calls), 'nichts geschrieben');
+  Assert.IsFalse(mProgress.Wrote);
+  Assert.IsTrue(mProgress.Failed);
+  Assert.AreEqual<TAtlasTrackerEndStep>(TAtlasTrackerEndStep.Comment, mProgress.FailedStep);
+  Assert.AreEqual('Vertrieb', mProgress.Outcome.MissingGroup);
+  // Gruppen nicht lesbar: ebenso, mit dem Grund.
+  mServer := TFakeTransport.Create;
+  mCall.Transport := mServer;
+  mServer.Answer('https://yt.beispiel.de/api/groups', 401, '');
+  TAtlasTrackerEndSteps.Run(mCall, AudiencePlan('Support'), mProgress);
+  Assert.AreEqual('', string.Join('|', mWriter.Calls), 'nichts geschrieben');
+  Assert.AreEqual(401, mProgress.Outcome.Status);
+  mCall.Pull := nil;
+end;
+
+procedure TAtlasTrackerEndStepsTests.AudienceGoesResolvedToComment;
+var
+  mWriter: TFakeEndWriter;
+  mKeep: IAtlasTrackerWriter;
+  mServer: TFakeTransport;
+  mCall: TAtlasTrackerEndCall;
+  mPlan: TAtlasTrackerEndPlan;
+  mProgress: TAtlasTrackerEndProgress;
+begin
+  mWriter := TFakeEndWriter.Create;
+  mKeep := mWriter;
+  mServer := TFakeTransport.Create;
+  mCall := AudienceCall(mWriter, mServer);
+  mServer.Answer('https://yt.beispiel.de/api/groups', 200, '[{"id":"3-5","name":"Support"}]');
+  mPlan := AudiencePlan('Support');
+  mPlan.Pull := TAtlasTrackerPullSpec.None;
+  mProgress := TAtlasTrackerEndProgress.Empty;
+  TAtlasTrackerEndSteps.Run(mCall, mPlan, mProgress);
+  Assert.IsTrue(mProgress.Finished(mPlan));
+  Assert.AreEqual(1, Integer(Length(mServer.Calls)));
+  Assert.AreEqual('3-5', mWriter.Audience.Group.Id, 'keine zweite Abfrage im Kommentarschritt');
+end;
+
+procedure TAtlasTrackerEndStepsTests.NoAudienceCheckWithoutComment;
+var
+  mWriter: TFakeEndWriter;
+  mKeep: IAtlasTrackerWriter;
+  mServer: TFakeTransport;
+  mCall: TAtlasTrackerEndCall;
+  mPlan: TAtlasTrackerEndPlan;
+  mProgress: TAtlasTrackerEndProgress;
+begin
+  mWriter := TFakeEndWriter.Create;
+  mKeep := mWriter;
+  mServer := TFakeTransport.Create;
+  mCall := AudienceCall(mWriter, mServer);
+  mPlan := AudiencePlan('Vertrieb');
+  mPlan.Pull := TAtlasTrackerPullSpec.None;
+  mProgress := TAtlasTrackerEndProgress.Empty;
+  mProgress.TimeBooked := True;
+  mProgress.CommentDone := True;
+  TAtlasTrackerEndSteps.Run(mCall, mPlan, mProgress);
+  Assert.IsTrue(mProgress.Finished(mPlan), 'der Kommentar steht schon');
+  mPlan.Change.Comment := '';
+  mProgress := TAtlasTrackerEndProgress.Empty;
+  TAtlasTrackerEndSteps.Run(mCall, mPlan, mProgress);
+  Assert.IsTrue(mProgress.Finished(mPlan), 'nur die Übergabe');
+  Assert.AreEqual(0, Integer(Length(mServer.Calls)));
 end;
 
 procedure TAtlasTrackerEndStepsTests.CloseGoesWithTransitionPart;
