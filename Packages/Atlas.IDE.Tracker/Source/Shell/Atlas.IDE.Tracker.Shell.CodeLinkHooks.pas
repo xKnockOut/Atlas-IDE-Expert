@@ -31,6 +31,7 @@ uses
   Atlas.IDE.Base.Platform.Results.Window,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
+  Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
   Atlas.IDE.Tracker.Issues.CodeLinkPlan,
   Atlas.IDE.Tracker.Issues.BlameLinks,
   Atlas.IDE.Tracker.Issues.IssueLookups,
@@ -111,6 +112,23 @@ begin
     end;
 end;
 
+/// <summary>Pull Requests zu einem Commit (#2588), solange issues.blame.pullRequests an ist.</summary>
+procedure AddCommitPulls(var AHooks: TAtlasCodeLinksHooks; const ASession: TFunc<TAtlasIdeIssues>);
+begin
+  AHooks.CommitPulls :=
+    function: IAtlasCommitPulls
+    var
+      mIssues: TAtlasIdeIssues;
+    begin
+      Result := nil;
+      mIssues := ASession();
+      if TAtlasSettings.Current.IssuesBlamePullRequests and (mIssues <> nil) and (mIssues.Services.Preview <> nil) then
+      begin
+        Result := mIssues.Services.Preview.CommitPulls;
+      end;
+    end;
+end;
+
 /// <summary>Vorschau, Browser und „Beginnen“ wie in „Meine Issues“.</summary>
 procedure AddActions(var AHooks: TAtlasCodeLinksHooks; const ASession: TFunc<TAtlasIdeIssues>);
 begin
@@ -163,6 +181,7 @@ begin
       Result := TAtlasLineChangeMarks.Current;
     end;
   AddLookups(Result, ASession);
+  AddCommitPulls(Result, ASession);
   AddActions(Result, ASession);
   AddResults(Result);
 end;

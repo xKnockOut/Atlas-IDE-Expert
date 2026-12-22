@@ -2176,7 +2176,7 @@ Atlas.IDE.Tracker.Issues.Internals.FormYaml.Tests
 Atlas.IDE.Tracker.Issues.IssueForms.Tests
 Atlas.IDE.Tracker.Issues.NewIssueGitHub.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubPulls.Tests
-Atlas.IDE.Tracker.Issues.Internals.GitHubCommitPulls.Tests
+Atlas.IDE.Tracker.Issues.GitHubCommitPulls.Tests
 Atlas.IDE.Tracker.Issues.EndPull.Tests
 Atlas.IDE.Tracker.Issues.StatusState.Tests
 Atlas.IDE.Tracker.Issues.SprintStart.Tests
@@ -2197,6 +2197,7 @@ Atlas.IDE.Tracker.Issues.SyncPlan.Tests
 Atlas.IDE.Tracker.Issues.Preview.Tests
 Atlas.IDE.Tracker.Issues.PreviewLoad.Tests
 Atlas.IDE.Tracker.Issues.Hosting.IssueTip.Tests
+Atlas.IDE.Tracker.Issues.Hosting.BlamePulls.Tests
 Atlas.Plugin.Diagnostics.AsyncWait.Tests
 Atlas.Plugin.Diagnostics.BoundedStream.Tests
 Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel.Tests

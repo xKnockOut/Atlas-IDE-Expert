@@ -16,6 +16,7 @@ uses
   Atlas.IDE.Tracker.Issues.IssueDevelopment,
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.IDE.Tracker.Issues.IssueLookups,
+  Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
   Atlas.IDE.Tracker.Issues.IssueChecklists,
   Atlas.IDE.Tracker.Issues.IssueLinkWrites,
   Atlas.IDE.Tracker.Issues.IssueMedia,
@@ -41,6 +42,7 @@ type
   private
     FContext: TAtlasIdeIssueContext;
     FLookups: TAtlasIdeIssueLookups;
+    FCommitPulls: IAtlasCommitPulls;
     FChecklists: TAtlasIdeIssueChecklists;
     FLinkWrites: TAtlasIdeIssueLinkWrites;
     FMedia: TAtlasIdeIssueMedia;
@@ -48,6 +50,8 @@ type
     FSummary: TAtlasIdeIssueSummary;
     FDevelopment: TAtlasIdeIssueDevelopment;
     FDevelopmentRef: IInterface;
+    /// <summary>Pull Requests zu einem Commit (#2588) anlegen; ACacheFolder wie im Konstruktor.</summary>
+    procedure CreateCommitPulls(const ACacheFolder: string);
     /// <summary>Teil „Entwicklung“ anlegen; AProject liefert die Projektdatei.</summary>
     procedure CreateDevelopment(const AProject: TFunc<string>);
   public
@@ -61,6 +65,8 @@ type
     property Context: TAtlasIdeIssueContext read FContext;
     /// <summary>Kurzabfrage für den Hover.</summary>
     property Lookups: TAtlasIdeIssueLookups read FLookups;
+    /// <summary>Pull Requests zu einem Commit für die Zeilenhistorie (#2588).</summary>
+    property CommitPulls: IAtlasCommitPulls read FCommitPulls;
     /// <summary>Checklisten.</summary>
     property Checklists: TAtlasIdeIssueChecklists read FChecklists;
     /// <summary>Verknüpfungen schreiben.</summary>
@@ -79,7 +85,13 @@ implementation
 
 uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.Plugin.CiBuild.Contract,
+  Atlas.Plugin.Diagnostics.Contract,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.CommitPulls,
+  Atlas.IDE.Tracker.Issues.Connections,
+  Atlas.IDE.Tracker.Issues.PathSuggestions,
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
@@ -91,6 +103,7 @@ begin
   inherited Create;
   FContext := TAtlasIdeIssueContext.Create(AOwner, AHooks.Provider, AHooks.Transport, ACacheFolder);
   FLookups := TAtlasIdeIssueLookups.Create(FContext);
+  CreateCommitPulls(ACacheFolder);
   FChecklists := TAtlasIdeIssueChecklists.Create(FContext, AHooks.Reload);
   FLinkWrites := TAtlasIdeIssueLinkWrites.Create(FContext, AHooks.Refresh);
   FMedia := TAtlasIdeIssueMedia.Create(FContext);
@@ -112,9 +125,72 @@ begin
   FMedia.Free;
   FLinkWrites.Free;
   FChecklists.Free;
+  FCommitPulls := nil;
   FLookups.Free;
   FContext.Free;
   inherited;
+end;
+
+/// <summary>Pull Requests zu ACommit über Anbieter und Transport von AContext; ohne Token kein Netz. Läuft im
+/// Hintergrund.</summary>
+function FetchCommitPulls(AContext: TAtlasIdeIssueContext; const ATarget: TAtlasTrackerTarget; const ACommit: string;
+  out APulls: TArray<TAtlasCommitPull>; out AError: TAtlasCiFetchError): Boolean;
+var
+  mProvider: IAtlasTrackerProvider;
+  mSource: IAtlasTrackerCommitPulls;
+  mTransport: IAtlasCiTransport;
+begin
+  APulls := nil;
+  mProvider := AContext.ProviderOf(ATarget);
+  if not Supports(mProvider, IAtlasTrackerCommitPulls, mSource) then
+  begin
+    AError := TAtlasCiFetchError.UnknownProvider;
+    Exit(False);
+  end;
+  mTransport := AContext.TransportOf(mProvider, ATarget);
+  if mTransport = nil then
+  begin
+    AError := TAtlasCiFetchError.Unauthorized;
+    Exit(False);
+  end;
+  Result := mSource.CommitPulls(TAtlasTrackerCall.Create(ATarget, mTransport, TAtlasIssuePreview.cTimeoutMs), ACommit,
+    APulls, AError);
+end;
+
+procedure TAtlasIdeIssueParts.CreateCommitPulls(const ACacheFolder: string);
+var
+  mHooks: TAtlasCommitPullHooks;
+  mContext: TAtlasIdeIssueContext;
+begin
+  // Eigene Routine: Die anonymen Methoden halten nur den Kontext; der Hintergrund hält dessen Besitzer.
+  mContext := FContext;
+  mHooks.Fetch :=
+    function(const ATarget: TAtlasTrackerTarget; const ACommit: string; out APulls: TArray<TAtlasCommitPull>;
+      out AError: TAtlasCiFetchError): Boolean
+    begin
+      Result := FetchCommitPulls(mContext, ATarget, ACommit, APulls, AError);
+    end;
+  mHooks.Run :=
+    function(const AWork, ADone: TProc): Boolean
+    begin
+      Result := mContext.RunThen(TAtlasFeature.BlameIssues, AWork, ADone);
+    end;
+  mHooks.Now :=
+    function: TDateTime
+    begin
+      Result := TAtlasIdeIssueContext.NowUtc;
+    end;
+  mHooks.Connections :=
+    function: TArray<TAtlasTrackerConnection>
+    begin
+      Result := TAtlasTrackerConnections.Read(TAtlasSettings.Current.IssuesConnections);
+    end;
+  mHooks.Origin :=
+    function(AFolder: string): string
+    begin
+      Result := TAtlasTrackerPathSuggestions.OriginOfFolder(AFolder);
+    end;
+  FCommitPulls := TAtlasIdeCommitPulls.Create(mHooks, ACacheFolder);
 end;
 
 procedure TAtlasIdeIssueParts.CreateDevelopment(const AProject: TFunc<string>);

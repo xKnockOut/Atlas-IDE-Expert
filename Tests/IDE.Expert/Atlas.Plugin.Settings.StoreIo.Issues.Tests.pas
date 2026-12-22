@@ -419,6 +419,7 @@ begin
   Assert.IsTrue(ASettings.IssuesPreviewComments);
   Assert.IsTrue(ASettings.IssuesCodeLinks);
   Assert.IsTrue(ASettings.IssuesBlameLinks);
+  Assert.IsTrue(ASettings.IssuesBlamePullRequests);
   Assert.AreEqual(200, ASettings.IssuesBlameMaxRevisions);
   Assert.IsTrue(ASettings.IssuesPreviewChecklists);
   Assert.IsTrue(ASettings.IssuesChecklistStatus);
@@ -542,6 +543,7 @@ begin
   ASettings.IssuesPreviewComments := False;
   ASettings.IssuesCodeLinks := False;
   ASettings.IssuesBlameLinks := False;
+  ASettings.IssuesBlamePullRequests := False;
   ASettings.IssuesBlameMaxRevisions := 75;
   ASettings.IssuesPreviewChecklists := False;
   ASettings.IssuesChecklistStatus := False;
@@ -599,6 +601,7 @@ begin
   Assert.IsFalse(ALoaded.IssuesPreviewComments);
   Assert.IsFalse(ALoaded.IssuesCodeLinks);
   Assert.IsFalse(ALoaded.IssuesBlameLinks);
+  Assert.IsFalse(ALoaded.IssuesBlamePullRequests);
   Assert.AreEqual(75, ALoaded.IssuesBlameMaxRevisions);
   Assert.IsFalse(ALoaded.IssuesPaletteSearch);
   Assert.IsFalse(ALoaded.IssuesPreviewChecklists);

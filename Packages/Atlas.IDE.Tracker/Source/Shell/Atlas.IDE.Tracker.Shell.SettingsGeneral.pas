@@ -26,6 +26,7 @@ type
     PreviewComments: TCheckBox;
     CodeLinks: TCheckBox;
     BlameLinks: TCheckBox;
+    BlamePullRequests: TCheckBox;
     BlameMaxRevisions: TEdit;
     PaletteSearch: TCheckBox;
     CommentEditor: TCheckBox;
@@ -137,6 +138,9 @@ begin
   FView.CodeLinks := Check('issues.codeLinks', TAtlasOptionsTextId.SettingsIssuesCodeLinks);
   // Issues in der Zeilenhistorie (#1275): Schalter, darunter die Grenze für „Issues zu dieser Methode“.
   FView.BlameLinks := Check('issues.blameLinks', TAtlasOptionsTextId.SettingsIssuesBlameLinks);
+  // Pull Requests zum Commit (#2588).
+  FView.BlamePullRequests := Check('issues.blame.pullRequests',
+    TAtlasOptionsTextId.SettingsIssuesBlamePullRequests);
   FView.BlameMaxRevisions := Number('issues.blameLinks.maxRevisions',
     TAtlasOptionsTextId.SettingsIssuesBlameMaxRevisions);
   // Issues in der Befehlspalette (#1270) und Kommentar-Editor (#1278).

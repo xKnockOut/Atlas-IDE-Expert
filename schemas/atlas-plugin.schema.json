@@ -12345,6 +12345,18 @@
       "x-captionEn": "Issues in line history",
       "x-issue": "#1275"
     },
+    "IssuesBlamePullRequests": {
+      "type": "boolean",
+      "default": true,
+      "description": "Pull Request zum Commit im Hover der Zeilenhistorie: Titel, Zustand, Beschreibung („Begründung anzeigen …“) und die dort geschlossenen Issues. Fragt GitHub beim ersten Hover über einen Commit im Hintergrund und merkt sich die Antwort im Atlas-Datenordner. Braucht GitHub als Tracker oder als weitere Verbindung. Aus: keine Abfrage.",
+      "x-key": "issues.blame.pullRequests",
+      "x-area": "issues",
+      "x-feature": "BlameIssues",
+      "x-page": "Issue-Tracker",
+      "x-caption": "Pull Requests in der Zeilenhistorie",
+      "x-captionEn": "Pull requests in line history",
+      "x-issue": "#2588"
+    },
     "IssuesBlameMaxRevisions": {
       "type": "integer",
       "default": 200,

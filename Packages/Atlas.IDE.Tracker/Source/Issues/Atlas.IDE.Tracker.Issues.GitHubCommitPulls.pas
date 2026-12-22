@@ -4,7 +4,7 @@
 /// …/repos/&lt;owner/repo&gt;/commits/&lt;sha&gt;/pulls. GitHub nennt den Pull
 /// Request, der den Commit in den Standard-Branch gebracht hat, sonst die
 /// offenen mit diesem Commit. Eine Anfrage, nichts wird wiederholt.</remarks>
-unit Atlas.IDE.Tracker.Issues.Internals.GitHubCommitPulls;
+unit Atlas.IDE.Tracker.Issues.GitHubCommitPulls;
 
 interface
 

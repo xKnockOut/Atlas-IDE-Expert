@@ -45,6 +45,7 @@ uses
   Atlas.Plugin.Results.Model,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
+  Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
   Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.Tracker.Issues.Contract.Blame,
   Atlas.IDE.Tracker.Issues.Hosting.CodeLinkMarks;
@@ -76,6 +77,8 @@ type
     BlameRules: IAtlasBlameRules;
     /// <summary>Kurzabfrage (Zwischenspeicher der Vorschau, Abfrage im Hintergrund); liefert nil ohne.</summary>
     Lookups: TFunc<IAtlasIssueLookups>;
+    /// <summary>Pull Requests zu einem Commit (#2588); liefert nil mit issues.blame.pullRequests = aus.</summary>
+    CommitPulls: TFunc<IAtlasCommitPulls>;
     /// <summary>issues.preview an: Strg+Klick öffnet die Vorschau (sonst den Browser).</summary>
     PreviewActive: TFunc<Boolean>;
     /// <summary>Vorschau bzw. Browser (issues.preview).</summary>

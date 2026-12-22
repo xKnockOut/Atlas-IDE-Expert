@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tracker.Issues.Internals.GitHubCommitPulls.Tests;
+﻿unit Atlas.IDE.Tracker.Issues.GitHubCommitPulls.Tests;
 
 // Pull Requests zu einem Commit (#2588) gegen eine Attrappe des Transports: Adresse nur mit gültigem Hash, kein, ein
 // und mehrere Pull Requests mit Zustand, unbekannter Commit und Fehler.
@@ -35,16 +35,21 @@ type
     /// <summary>Ungültiger Hash: keine Anfrage.</summary>
     [Test]
     procedure WithoutCommitNoRequest;
+    /// <summary>Der Anbieter GitHub bietet die Abfrage an und reicht sie durch.</summary>
+    [Test]
+    procedure ProviderOffersCommitPulls;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
-  Atlas.IDE.Tracker.Issues.Internals.GitHubCommitPulls;
+  Atlas.IDE.Tracker.Issues.Providers.GitHub,
+  Atlas.IDE.Tracker.Issues.GitHubCommitPulls;
 
 const
   cSha = '8d10d40464e2ad3f1e0e3d6a5f5c1e8a7b9c0d11';
@@ -182,6 +187,22 @@ begin
   Assert.IsFalse(Fetch(mTransport, 'r12', mPulls, mError));
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NotConfigured, mError);
   Assert.AreEqual(0, Integer(Length(mTransport.Calls)));
+end;
+
+procedure TAtlasGitHubCommitPullsTests.ProviderOffersCommitPulls;
+var
+  mProvider: IAtlasTrackerProvider;
+  mSource: IAtlasTrackerCommitPulls;
+  mTransport: IAtlasCiTransport;
+  mPulls: TArray<TAtlasCommitPull>;
+  mError: TAtlasCiFetchError;
+begin
+  mProvider := TAtlasGitHubTracker.Create;
+  Assert.IsTrue(Supports(mProvider, IAtlasTrackerCommitPulls, mSource));
+  mTransport := TFakeCommitTransport.Create(200, '[{"number":418,"title":"T","state":"open"}]');
+  Assert.IsTrue(mSource.CommitPulls(TAtlasTrackerCall.Create(GitHubTarget, mTransport, cTimeout), cSha, mPulls,
+    mError));
+  Assert.AreEqual(1, Integer(Length(mPulls)));
 end;
 
 end.

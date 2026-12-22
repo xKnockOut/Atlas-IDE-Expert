@@ -3240,6 +3240,10 @@ type
     /// Rand, Hover mit Titel und Zustand, Strg+Klick und Befehl „Issues zu dieser Methode“; aus = Zeilenhistorie
     /// wie bisher, kein Befehl.</summary>
     property IssuesBlameLinks: Boolean read FIssueWork.IssuesBlameLinks write FIssueWork.IssuesBlameLinks;
+    /// <summary>Pull Request zum Commit in der Zeilenhistorie (#2588, issues.blame.pullRequests): Titel, Zustand,
+    /// Begründung und Issues im Hover; aus = keine Abfrage bei GitHub. Nur mit IssuesBlameLinks.</summary>
+    property IssuesBlamePullRequests: Boolean read FIssueWork.IssuesBlamePullRequests
+      write FIssueWork.IssuesBlamePullRequests;
     /// <summary>Höchstzahl durchsuchter Revisionen für „Issues zu dieser Methode“ (#1275,
     /// issues.blameLinks.maxRevisions).</summary>
     property IssuesBlameMaxRevisions: Integer read FIssueWork.IssuesBlameMaxRevisions

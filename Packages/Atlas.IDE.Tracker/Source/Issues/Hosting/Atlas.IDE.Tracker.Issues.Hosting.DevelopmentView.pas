@@ -203,7 +203,8 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling,
   Atlas.Vcl.Forms.DiffView,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes;
+  Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
+  Atlas.IDE.Tracker.Issues.Hosting.IssueTip;
 
 const
   /// <summary>Abstand der Oberkanten beim Stapeln: alTop ordnet nach Top, die Lücke lässt Platz für jede Höhe.
@@ -708,20 +709,6 @@ begin
   end;
 end;
 
-function PullStateText(AState: TAtlasTrackerPullState): string;
-begin
-  case AState of
-    TAtlasTrackerPullState.Draft:
-      Result := TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevPullDraft);
-    TAtlasTrackerPullState.Merged:
-      Result := TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevPullMerged);
-    TAtlasTrackerPullState.Closed:
-      Result := TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevPullClosed);
-  else
-    Result := TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevPullOpen);
-  end;
-end;
-
 function ChecksText(AChecks: TAtlasTrackerChecks): string;
 begin
   case AChecks of
@@ -753,7 +740,7 @@ begin
       mItem := Result.Items.Add;
       mItem.Caption := '#' + IntToStr(mPull.Number);
       mItem.SubItems.Add(mPull.Title);
-      mItem.SubItems.Add(PullStateText(mPull.State));
+      mItem.SubItems.Add(TAtlasIssueTip.PullState(mPull.State));
       mItem.SubItems.Add(ChecksText(mPull.Checks));
     end;
   finally

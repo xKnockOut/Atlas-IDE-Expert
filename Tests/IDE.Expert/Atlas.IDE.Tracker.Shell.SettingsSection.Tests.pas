@@ -142,6 +142,7 @@ begin
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewComments));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.CodeLinks));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.BlameLinks));
+    Assert.AreSame(mTracker, SheetOf(FSection.General.View.BlamePullRequests));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.BlameMaxRevisions));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewChecklists));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.ChecklistStatus));
@@ -861,6 +862,7 @@ begin
   Assert.IsTrue(ASection.General.View.PreviewComments.Checked);
   Assert.IsTrue(ASection.General.View.CodeLinks.Checked);
   Assert.IsTrue(ASection.General.View.BlameLinks.Checked);
+  Assert.IsTrue(ASection.General.View.BlamePullRequests.Checked);
   Assert.AreEqual('200', ASection.General.View.BlameMaxRevisions.Text);
   Assert.IsTrue(ASection.General.View.PreviewChecklists.Checked);
   Assert.IsTrue(ASection.General.View.ChecklistStatus.Checked);
@@ -895,6 +897,7 @@ begin
   ASection.General.View.PreviewComments.Checked := False;
   ASection.General.View.CodeLinks.Checked := False;
   ASection.General.View.BlameLinks.Checked := False;
+  ASection.General.View.BlamePullRequests.Checked := False;
   ASection.General.View.BlameMaxRevisions.Text := '50';
   ASection.General.View.PreviewChecklists.Checked := False;
   ASection.General.View.ChecklistStatus.Checked := False;
@@ -927,6 +930,7 @@ begin
   Assert.IsFalse(ASaved.IssuesPreviewComments);
   Assert.IsFalse(ASaved.IssuesCodeLinks);
   Assert.IsFalse(ASaved.IssuesBlameLinks);
+  Assert.IsFalse(ASaved.IssuesBlamePullRequests);
   Assert.AreEqual(50, ASaved.IssuesBlameMaxRevisions);
   Assert.IsFalse(ASaved.IssuesPreviewChecklists);
   Assert.IsFalse(ASaved.IssuesChecklistStatus);
@@ -955,6 +959,7 @@ begin
   Assert.IsFalse(ASection.General.View.PreviewComments.Checked);
   Assert.IsFalse(ASection.General.View.CodeLinks.Checked);
   Assert.IsFalse(ASection.General.View.BlameLinks.Checked);
+  Assert.IsFalse(ASection.General.View.BlamePullRequests.Checked);
   Assert.AreEqual('50', ASection.General.View.BlameMaxRevisions.Text);
   Assert.IsFalse(ASection.General.View.PreviewChecklists.Checked);
   Assert.IsFalse(ASection.General.View.ChecklistStatus.Checked);

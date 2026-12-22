@@ -99,7 +99,7 @@ implementation
 
 uses
   Atlas.IDE.Tracker.Issues.CommitPullPlan,
-  Atlas.IDE.Tracker.Issues.Internals.GitHubCommitPulls;
+  Atlas.IDE.Tracker.Issues.GitHubCommitPulls;
 
 const
   cSecondsPerDay = 24 * 60 * 60;
