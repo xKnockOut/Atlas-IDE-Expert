@@ -32,6 +32,10 @@ type
     procedure FindingsFollowTheEvent;
     [Test]
     procedure SourceNamesWhereTheCommandsComeFrom;
+    /// <summary>Einträge der IDE ohne Befehl zählen nicht als Quelle: Gezeigt werden dann die Projektoptionen.
+    /// </summary>
+    [Test]
+    procedure SourceFollowsTheShownCommands;
     [Test]
     procedure EnglishTexts;
   end;
@@ -144,6 +148,26 @@ begin
     TAtlasBuildEventsTexts.Source(mInput));
   SetLength(mInput.IdeEvents, 1);
   Assert.AreEqual('  Quelle: Build-Ereignisse der IDE', TAtlasBuildEventsTexts.Source(mInput));
+end;
+
+procedure TAtlasBuildEventsTextsTests.SourceFollowsTheShownCommands;
+var
+  mInput: TAtlasBuildEventsInput;
+begin
+  mInput := Input;
+  mInput.Events := [Row('PreBuildEvent', 'echo a').Event, Row('PreLinkEvent', '').Event,
+    Row('PostBuildEvent', 'echo b').Event];
+  mInput.IdeEvents := [Row('PreBuildEvent', '').Event, Row('PreLinkEvent', '').Event,
+    Row('PostBuildEvent', ' ').Event];
+  Assert.AreEqual('  Quelle: Projektoptionen (die IDE liefert die Build-Ereignisse hier nicht selbst)',
+    TAtlasBuildEventsTexts.Source(mInput));
+  mInput.IdeEvents[2].Command := 'echo b';
+  Assert.AreEqual('  Quelle: Build-Ereignisse der IDE, wo sie keinen Befehl liefert, die Projektoptionen',
+    TAtlasBuildEventsTexts.Source(mInput));
+  mInput.IdeEvents[0].Command := 'echo a';
+  Assert.AreEqual('  Quelle: Build-Ereignisse der IDE', TAtlasBuildEventsTexts.Source(mInput));
+  mInput.IdeEvents := nil;
+  mInput.Events := nil;
 end;
 
 procedure TAtlasBuildEventsTextsTests.EnglishTexts;
