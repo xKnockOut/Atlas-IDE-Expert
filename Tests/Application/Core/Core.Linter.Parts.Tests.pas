@@ -53,6 +53,9 @@ type
     /// </summary>
     [Test]
     procedure QueryCountsFindingsOfTheRules;
+    /// <summary>findings bei --query: Profil und Filter der Kommandozeile gelten wie bei --check.</summary>
+    [Test]
+    procedure QueryUsesProfileAndFilterLikeCheck;
     [Test]
     procedure FormattingKindOf;
     [Test]
@@ -103,6 +106,12 @@ uses
   Core.Linter.AffectedTests,
   Core.Linter.Fix,
   Atlas.Tests.TempFolder,
+  Atlas.Common.Logging.Providers.Logger,
+  Atlas.Common.Documents.Providers.DocumentStore,
+  Atlas.Common.Index.SymbolIndex,
+  Core.Bootstrap,
+  Core.WorkspaceGroup,
+  Shell.Composition.Platform,
   Shell.Linter,
   Atlas.Common.Checks.Contract;
 
@@ -360,6 +369,13 @@ begin
   Assert.AreEqual(TPath.GetFullPath(Path('Tests\Alle.dpr')), mPrograms[0]);
 end;
 
+/// <summary>Abfrage AQuery über den Ordner AFolder ohne Filter.</summary>
+function QueryFolder(const AFolder: string; const ASettings: TServerSettings; const AQuery: string;
+  const AHost: TCoreLinterHost): TQueryResult;
+begin
+  Result := TLinterQuery.InFolder(TLinterQueryScope.Create(AFolder, AFolder, ASettings), AQuery, AHost);
+end;
+
 procedure TLinterPartsTests.QueryCountsFindingsOfTheRules;
 const
   cUnit = 'unit %s;'#10'interface'#10'type'#10'  TFoo%s = class end;'#10'  T%s = class(TFoo%s) end;'#10 +
@@ -388,7 +404,7 @@ begin
       Result[0].Range.StartPos.Line := 4;
       Result[1].Range.StartPos.Line := 1;
     end;
-  mResult := TLinterQuery.InFolder(FFolder, FFolder, mSettings, 'usages where symbol = TFoo and findings = 1', mHost);
+  mResult := QueryFolder(FFolder, mSettings, 'usages where symbol = TFoo and findings = 1', mHost);
   Assert.AreEqual('', mResult.Error);
   Assert.AreEqual(1, mResult.Total);
   Assert.AreEqual('A.pas', mResult.Rows[0].Path);
@@ -396,11 +412,70 @@ begin
   Assert.AreEqual('A.pas', string.Join(',', mChecked));
   // Ohne das Feld prüft niemand; ohne Regeln bleibt es leer.
   mChecked := nil;
-  Assert.AreEqual(1, TLinterQuery.InFolder(FFolder, FFolder, mSettings, 'usages where symbol = TFoo', mHost).Total);
+  Assert.AreEqual(1, QueryFolder(FFolder, mSettings, 'usages where symbol = TFoo', mHost).Total);
   Assert.AreEqual(0, Integer(Length(mChecked)));
   mHost.Rules.CheckAll := nil;
-  Assert.AreEqual(0, TLinterQuery.InFolder(FFolder, FFolder, mSettings, 'usages where symbol = TFoo and findings = 1',
-    mHost).Total);
+  Assert.AreEqual(0, QueryFolder(FFolder, mSettings, 'usages where symbol = TFoo and findings = 1', mHost).Total);
+end;
+
+/// <summary>Arbeitsbereich ohne Projekt mit dem Ordner ARoot.</summary>
+function NewGroup(const ARoot: string; const AIndex: ISymbolIndex): TCoreWorkspaceGroup;
+begin
+  Result := TCoreWorkspaceGroup.Create(ARoot, TDocumentStore.Create, TLogger.Create, AIndex, 'atlas-test-query',
+    TShellPlatformAdapters.WorkspaceFactories,
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := TCoreBootstrap.ReadSourceText(AFileName, AText);
+    end);
+end;
+
+procedure TLinterPartsTests.QueryUsesProfileAndFilterLikeCheck;
+const
+  cUnit = 'unit A;'#10'interface'#10'type'#10'  TFoo = class end;'#10'  TA = class(TFoo) end;'#10 +
+    'implementation'#10'end.'#10;
+var
+  mHost: TCoreLinterHost;
+  mProfile: string;
+
+  function Count(const AArguments: TArray<string>): string;
+  var
+    mFile: string;
+  begin
+    mFile := Path('Ergebnis.csv');
+    mProfile := '';
+    Assert.AreEqual(0, TLinterQuery.Run(TCommandLineOptions.Parse(TArray<string>.Create('--check', FFolder,
+      '--no-index', '--query', 'usages where symbol = TFoo and findings > 0', '--format', 'csv', '--output', mFile) +
+      AArguments), mHost));
+    Result := IntToStr(Length(TFile.ReadAllLines(mFile)) - 1);
+  end;
+
+begin
+  WriteFile('A.pas', cUnit);
+  WriteFile('atlas.json', '{"profile": {"editor": "fast", "cli": "strict"}}');
+  mHost := Default(TCoreLinterHost);
+  mHost.NewGroup := NewGroup;
+  mHost.InstalledVersions :=
+    function: TArray<string>
+    begin
+      Result := nil;
+    end;
+  mHost.Rules.CheckAll :=
+    function(const ASettings: TServerSettings; const ARelativePath, AText: string; const AProject: TCheckProject;
+      const ASource: TPascalSource; out AScopes: TFindingScopes): TArray<TRuleFinding>
+    begin
+      mProfile := ASettings.Profile;
+      Result := [Default(TRuleFinding)];
+      Result[0].Range.StartPos.Line := 4;
+      Result[0].RuleId := 'empty-except';
+      Result[0].Severity := TRuleSeverity.Warning;
+    end;
+  Assert.AreEqual('1', Count(nil));
+  Assert.AreEqual('strict', mProfile, 'cliProfile wie bei --check');
+  Assert.AreEqual('1', Count(['--profile', 'security']));
+  Assert.AreEqual('security', mProfile);
+  Assert.AreEqual('1', Count(['--rules', 'empty-except']));
+  Assert.AreEqual('0', Count(['--rules', 'line-length']));
+  Assert.AreEqual('0', Count(['--min-severity', 'error']));
 end;
 
 procedure TLinterPartsTests.FixCheckAndUtf8Output;

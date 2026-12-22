@@ -817,18 +817,66 @@ begin
   Result := False;
 end;
 
+/// <summary>Feld hinter group by in AWords; '' ohne.</summary>
+function GroupFieldOf(const AWords: TArray<string>): string;
+var
+  mIndex: Integer;
+begin
+  Result := '';
+  for mIndex := 2 to High(AWords) do
+  begin
+    if (AWords[mIndex - 2] = 'group') and (AWords[mIndex - 1] = 'by') then
+    begin
+      Result := AWords[mIndex];
+    end;
+  end;
+end;
+
+/// <summary>Regeln hinter group by und order by; True, wenn eine gegriffen hat. Nach group by sortiert order by nur
+/// nach dem Feld der Gruppe oder count.</summary>
+function SuggestAfterBy(const AWords: TArray<string>; const AEntity: TAtlasQueryEntity; var AList: TSuggestionList):
+  Boolean;
+var
+  mLast: Integer;
+  mGroup: string;
+begin
+  mLast := High(AWords);
+  mGroup := GroupFieldOf(AWords);
+  Result := True;
+  if (AWords[mLast] = 'by') and (mGroup <> '') then
+  begin
+    AList.AddKeywords([mGroup, 'count']);
+  end
+  else if AWords[mLast] = 'by' then
+  begin
+    AList.AddFields(AEntity.Fields);
+  end
+  else if (mLast < 2) or (AWords[mLast - 1] <> 'by') then
+  begin
+    Result := False;
+  end
+  else if AWords[mLast - 2] = 'group' then
+  begin
+    AList.AddKeywords(['order', 'limit']);
+  end
+  else
+  begin
+    AList.AddKeywords(['asc', 'desc', 'limit']);
+  end;
+end;
+
 /// <summary>Regeln in einer Abfrage über AEntity (erstes Wort).</summary>
 procedure SuggestForEntity(const AWords: TArray<string>; const AEntity: TAtlasQueryEntity;
   var AList: TSuggestionList);
 var
   mLast: string;
 begin
-  mLast := AWords[High(AWords)];
-  if mLast = 'by' then
+  if SuggestAfterBy(AWords, AEntity, AList) then
   begin
-    AList.AddFields(AEntity.Fields);
-  end
-  else if Length(AWords) = 1 then
+    Exit;
+  end;
+  mLast := AWords[High(AWords)];
+  if Length(AWords) = 1 then
   begin
     AList.AddKeywords(['where', 'group', 'order', 'limit']);
   end

@@ -37,6 +37,14 @@ type
     cExampleColumn = 'example';
     /// <summary>Aus so vielen Zeilen am Anfang der Gruppe wählt Complete das Beispiel.</summary>
     cExampleCandidates = 50;
+    /// <summary>So viele Dateien prüft die Wahl der Beispiele höchstens auf Befunde, über alle Gruppen: Jede Prüfung
+    /// ist ein Lauf der Regeln.</summary>
+    cExampleFiles = 50;
+    /// <summary>Für so viele Routinen sucht die Wahl der Beispiele höchstens Aufrufer in Testunits.</summary>
+    cExampleRoutines = 100;
+    /// <summary>So viele Stellen (Members) trägt eine Antwort höchstens, über alle Gruppen: Das Fenster liest sie im
+    /// Hauptthread.</summary>
+    cMaxMembers = 10000;
   private
     FRows: TArray<TQueryRow>;
     FColumns: TArray<string>;
@@ -68,6 +76,9 @@ type
     function Rows: TArray<TQueryRow>;
     /// <summary>Wählt das Beispiel der Gruppenzeile ARow (aus Rows) nach AOptions und ergänzt ihre Stellen.</summary>
     procedure Complete(var ARow: TQueryRow; const AOptions: TQueryGroupOptions);
+    /// <summary>Stellen je Gruppe für die Gruppenzeilen ARows: AWanted, so oft halbiert, bis alle Gruppen zusammen
+    /// höchstens cMaxMembers Stellen haben (mindestens eine je Gruppe, damit jede aufklappt).</summary>
+    class function MembersPerGroup(const ARows: TArray<TQueryRow>; AWanted: Integer): Integer; static;
     /// <summary>Spalten der Gruppenzeilen: Feld, count und example.</summary>
     property Columns: TArray<string> read FColumns;
   end;
@@ -190,6 +201,28 @@ begin
     Result[mIndex].Path := mRow.Path;
     Result[mIndex].Range := mRow.Range;
     Result[mIndex].Text := ExampleOf(mRow);
+  end;
+end;
+
+class function TQueryGroups.MembersPerGroup(const ARows: TArray<TQueryRow>; AWanted: Integer): Integer;
+
+  function Total(ALimit: Integer): Int64;
+  var
+    mRow: TQueryRow;
+  begin
+    Result := 0;
+    for mRow in ARows do
+    begin
+      // Zweite Spalte einer Gruppenzeile ist die Anzahl.
+      Inc(Result, Min(ALimit, mRow.Values[1].Number));
+    end;
+  end;
+
+begin
+  Result := AWanted;
+  while (Result > 1) and (Total(Result) > cMaxMembers) do
+  begin
+    Result := Result div 2;
   end;
 end;
 

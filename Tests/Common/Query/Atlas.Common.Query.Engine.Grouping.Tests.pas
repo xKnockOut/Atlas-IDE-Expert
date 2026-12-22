@@ -29,6 +29,10 @@ type
     /// <summary>Mit Members trägt die Gruppenzeile ihre Stellen bis zur Grenze, ohne Members keine.</summary>
     [Test]
     procedure MembersListTheRowsUpToTheLimit;
+    /// <summary>Viele große Gruppen: je Gruppe weniger Stellen, bis alle zusammen unter der Obergrenze bleiben.
+    /// </summary>
+    [Test]
+    procedure MembersOfAllGroupsStayUnderTheTotal;
   end;
 
 implementation
@@ -229,6 +233,26 @@ begin
   Assert.AreEqual('TFoo.A', mRows[0].Members[0].Text);
   mRows := Grouped(['name', 'kind', 'example'], mInput, 'kind', mColumns, Default(TQueryGroupOptions));
   Assert.AreEqual(0, Integer(Length(mRows[0].Members)));
+end;
+
+procedure TQueryGroupingTests.MembersOfAllGroupsStayUnderTheTotal;
+var
+  mRows: TArray<TQueryRow>;
+  mIndex: Integer;
+begin
+  SetLength(mRows, 100);
+  for mIndex := 0 to High(mRows) do
+  begin
+    mRows[mIndex] := Default(TQueryRow);
+    mRows[mIndex].Values := [TQueryValue.OfText('U'), TQueryValue.OfNumber(100), TQueryValue.OfText('')];
+  end;
+  // 100 Gruppen mit je 100 Zeilen füllen die Obergrenze genau.
+  Assert.AreEqual(200, TQueryGroups.MembersPerGroup(mRows, 200));
+  // Eine Zeile mehr: die halbe Grenze reicht (100 je Gruppe).
+  mRows[0].Values[1] := TQueryValue.OfNumber(101);
+  Assert.AreEqual(100, TQueryGroups.MembersPerGroup(mRows, 200));
+  Assert.AreEqual(0, TQueryGroups.MembersPerGroup(mRows, 0), 'ohne Wunsch keine');
+  Assert.AreEqual(200, TQueryGroups.MembersPerGroup(nil, 200));
 end;
 
 end.

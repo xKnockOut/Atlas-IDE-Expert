@@ -44,6 +44,18 @@ type
     procedure ExamplePrefersTestedWithoutFindings;
     [Test]
     procedure ExampleSearchesOnlyTestUnitsOfTheUnit;
+    /// <summary>Die Wahl der Beispiele prüft über alle Gruppen höchstens cExampleFiles Dateien.</summary>
+    [Test]
+    procedure ExamplesCheckOnlySomeFiles;
+    /// <summary>Die Wahl der Beispiele sucht über alle Gruppen höchstens cExampleRoutines mal Aufrufer.</summary>
+    [Test]
+    procedure ExamplesSearchOnlySomeCallers;
+    /// <summary>Beispiele sucht group by nur für die Gruppen im Ergebnis (limit).</summary>
+    [Test]
+    procedure ExamplesOnlyForShownGroups;
+    /// <summary>Ein Abbruch bei der Wahl der Beispiele liefert den Fehler und keine Zeilen.</summary>
+    [Test]
+    procedure CancelWhileChoosingExamples;
   end;
 
 implementation
@@ -56,6 +68,7 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Query.Contract,
   Atlas.Common.Query.Engine,
+  Atlas.Common.Query.Engine.Grouping,
   Atlas.Common.Query.Engine.Units,
   Atlas.Common.Query.Engine.Usages;
 
@@ -252,6 +265,61 @@ end;
 function Cell(const AResult: TQueryResult; ARow: Integer; const AColumn: string): string;
 begin
   Result := TQueryResult.CellText(AResult.Rows[ARow], AResult.ColumnOf(AColumn));
+end;
+
+/// <summary>ACount Units, jede verwendet TBasis in einer Routine und hat eine eigene Testunit; Befundprüfungen und
+/// Aufrufersuchen schreibt AAsked als „prüfen“ und „suchen“ mit.</summary>
+function ManyUnits(ACount: Integer; AAsked: TStrings): TQuerySource;
+const
+  cUnit = 'unit U%0:d;'#10'interface'#10'uses Basis;'#10'procedure Lauf%0:d(ABasis: TBasis);'#10'implementation'#10 +
+    'procedure Lauf%0:d(ABasis: TBasis);'#10'begin'#10'end;'#10'end.';
+  cTest = 'unit U%0:d.Tests;'#10'interface'#10'uses DUnitX.TestFramework, U%0:d;'#10'implementation'#10'end.';
+var
+  mIndex: Integer;
+begin
+  Result := DemoSource;
+  for mIndex := 1 to ACount do
+  begin
+    Result.Index.AddUnit(TIndexExtractor.ExtractText(Format(cUnit, [mIndex]), Format('C:\P\U%d.pas', [mIndex]), nil));
+    Result.Index.AddUnit(TIndexExtractor.ExtractText(Format(cTest, [mIndex]),
+      Format('C:\P\U%d.Tests.pas', [mIndex]), nil));
+  end;
+  Result.ReadText :=
+    function(const AFileName: string; out AText: string): Boolean
+    var
+      mNumber: Integer;
+    begin
+      Result := ReadDemoText(AFileName, AText);
+      if not Result and TryStrToInt(AFileName.Replace('C:\P\U', '').Replace('.pas', ''), mNumber) then
+      begin
+        AText := Format(cUnit, [mNumber]);
+        Result := True;
+      end;
+    end;
+  Result.Findings :=
+    function(const AFileName: string): TArray<Integer>
+    begin
+      AAsked.Add('prüfen');
+      Result := nil;
+    end;
+  Result.Calls :=
+    function(const ALocation: TSymbolLocation; AIncoming: Boolean; const AFiles: TArray<string>): TArray<TQueryCall>
+    begin
+      AAsked.Add('suchen');
+      Result := nil;
+    end;
+end;
+
+/// <summary>Wie oft AText in AList steht.</summary>
+function CountOf(AList: TStrings; const AText: string): Integer;
+var
+  mLine: string;
+begin
+  Result := 0;
+  for mLine in AList do
+  begin
+    Inc(Result, Ord(mLine = AText));
+  end;
 end;
 
 { TQueryUsagesTests }
@@ -508,6 +576,80 @@ begin
     Assert.AreEqual('*', mSearched[0]);
   finally
     mSearched.Free;
+  end;
+end;
+
+const
+  cPerUnit = 'usages where symbol = TBasis and unit like ''U*'' group by unit';
+
+procedure TQueryUsagesTests.ExamplesCheckOnlySomeFiles;
+var
+  mAsked: TStringList;
+  mResult: TQueryResult;
+begin
+  mAsked := TStringList.Create;
+  try
+    mResult := TCodeQueryEngine.Run(ManyUnits(TQueryGroups.cExampleFiles + 5, mAsked),
+      TQueryRequest.Create(cPerUnit, 0), nil);
+    Assert.IsFalse(mResult.Failed, mResult.Error);
+    Assert.AreEqual(Integer(TQueryGroups.cExampleFiles + 5), Integer(Length(mResult.Rows)));
+    Assert.AreEqual(Integer(TQueryGroups.cExampleFiles), CountOf(mAsked, 'prüfen'));
+    // Auch die Gruppen dahinter haben ein Beispiel: ihre erste Stelle.
+    Assert.AreEqual(3, mResult.Rows[High(mResult.Rows)].Range.StartPos.Line);
+  finally
+    mAsked.Free;
+  end;
+end;
+
+procedure TQueryUsagesTests.ExamplesSearchOnlySomeCallers;
+var
+  mAsked: TStringList;
+begin
+  mAsked := TStringList.Create;
+  try
+    TCodeQueryEngine.Run(ManyUnits(TQueryGroups.cExampleRoutines + 5, mAsked), TQueryRequest.Create(cPerUnit, 0), nil);
+    Assert.AreEqual(Integer(TQueryGroups.cExampleRoutines), CountOf(mAsked, 'suchen'));
+  finally
+    mAsked.Free;
+  end;
+end;
+
+procedure TQueryUsagesTests.ExamplesOnlyForShownGroups;
+var
+  mAsked: TStringList;
+  mResult: TQueryResult;
+begin
+  mAsked := TStringList.Create;
+  try
+    mResult := TCodeQueryEngine.Run(ManyUnits(6, mAsked), TQueryRequest.Create(cPerUnit + ' limit 2', 0), nil);
+    Assert.AreEqual(2, Integer(Length(mResult.Rows)));
+    Assert.AreEqual(6, mResult.Total);
+    Assert.AreEqual(2, CountOf(mAsked, 'prüfen'));
+  finally
+    mAsked.Free;
+  end;
+end;
+
+procedure TQueryUsagesTests.CancelWhileChoosingExamples;
+var
+  mAsked: TStringList;
+  mSource: TQuerySource;
+  mResult: TQueryResult;
+begin
+  mAsked := TStringList.Create;
+  try
+    mSource := ManyUnits(6, mAsked);
+    mSource.Cancelled :=
+      function: Boolean
+      begin
+        Result := CountOf(mAsked, 'prüfen') > 0;
+      end;
+    mResult := TCodeQueryEngine.Run(mSource, TQueryRequest.Create(cPerUnit, 0), nil);
+    Assert.IsTrue(mResult.Failed);
+    Assert.AreEqual(0, Integer(Length(mResult.Rows)));
+    Assert.AreEqual(1, CountOf(mAsked, 'prüfen'));
+  finally
+    mAsked.Free;
   end;
 end;
 

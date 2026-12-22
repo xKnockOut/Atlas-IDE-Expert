@@ -267,6 +267,16 @@ begin
   Assert.AreEqual('by', Texts(TAtlasQueryCompletion.Suggest(Catalog, 'classes group ', 14, mStart)));
   Assert.AreEqual('name,methods', Texts(TAtlasQueryCompletion.Suggest(Catalog, 'classes group by ', 17, mStart)));
   Assert.AreEqual('name,methods', Texts(TAtlasQueryCompletion.Suggest(Catalog, 'classes order by ', 17, mStart)));
+  // Hinter dem Feld einer Klausel folgt die nächste Klausel, kein Vergleich.
+  Assert.AreEqual('order,limit',
+    Texts(TAtlasQueryCompletion.Suggest(Catalog, 'classes group by methods ', 25, mStart)));
+  Assert.AreEqual('asc,desc,limit',
+    Texts(TAtlasQueryCompletion.Suggest(Catalog, 'classes order by methods ', 25, mStart)));
+  // Nach group by sortiert order by nur nach dem Feld der Gruppe oder count.
+  Assert.AreEqual('methods,count',
+    Texts(TAtlasQueryCompletion.Suggest(Catalog, 'classes group by methods order by ', 34, mStart)));
+  Assert.AreEqual('asc,desc,limit',
+    Texts(TAtlasQueryCompletion.Suggest(Catalog, 'classes group by methods order by count ', 40, mStart)));
   // Text in Anführungszeichen zählt als ein Wert.
   Assert.AreEqual('and', Texts(TAtlasQueryCompletion.Suggest(Catalog, 'classes where name like ''T a*'' a', 32,
     mStart)));

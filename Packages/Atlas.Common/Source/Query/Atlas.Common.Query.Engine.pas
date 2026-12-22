@@ -106,6 +106,8 @@ type
     FTestedNearby: TDictionary<string, Boolean>;
     FTestUnits: TDictionary<string, Boolean>;
     FFindings: TDictionary<string, TArray<Integer>>;
+    /// <summary>Dateien, die HasNoFindings geprüft hat.</summary>
+    FExampleFiles: Integer;
     function IsTestUnit(const AUnitName: string): Boolean;
     /// <summary>Dateien der Testunits im Umfang, die die Unit AUnitName direkt einbinden.</summary>
     function TestFilesUsing(const AUnitName: string): TArray<string>;
@@ -149,8 +151,12 @@ type
     /// Ohne Aufrufhierarchie Empty, ohne Routine False.</summary>
     function TestedValue(const AUnitName, ARoutine: string): TQueryValue;
     /// <summary>Für die Wahl eines Beispiels: Ruft eine Testunit, die AUnitName direkt einbindet, die Routine ARoutine
-    /// auf? Liest nur diese Testunits; die Suche im ganzen Umfang (TestedValue) dauerte je Beispiel Sekunden.</summary>
+    /// auf? Liest nur diese Testunits; die Suche im ganzen Umfang (TestedValue) dauerte je Beispiel Sekunden. Nach
+    /// TQueryGroups.cExampleRoutines Suchen False.</summary>
     function TestedNearby(const AUnitName, ARoutine: string): Boolean;
+    /// <summary>Für die Wahl eines Beispiels: Hat die Zeile ALine (ab 0) der Datei AFileName keinen Befund? Ohne
+    /// Befundquelle True; nach TQueryGroups.cExampleFiles geprüften Dateien False für jede weitere.</summary>
+    function HasNoFindings(const AFileName: string; ALine: Integer): Boolean;
     /// <summary>findings: Befunde in Zeile ALine (ab 0) der Datei AFileName; ohne Befundquelle Empty.</summary>
     function FindingsValue(const AFileName: string; ALine: Integer): TQueryValue;
     /// <summary>Elemente der Menge; bei usages die Stellen von ASymbol. Der Aufrufer gibt sie frei.</summary>
@@ -1090,6 +1096,10 @@ begin
     Exit;
   end;
   Result := False;
+  if (ARoutine = '') or (FTestedNearby.Count >= TQueryGroups.cExampleRoutines) then
+  begin
+    Exit;
+  end;
   if Assigned(FSource.Calls) and (FSource.Index <> nil) then
   begin
     mFiles := TestFilesUsing(AUnitName);
@@ -1137,6 +1147,19 @@ begin
     Inc(mCount, Ord(mLine = ALine));
   end;
   Result := TQueryValue.OfNumber(mCount);
+end;
+
+function TQueryFacts.HasNoFindings(const AFileName: string; ALine: Integer): Boolean;
+begin
+  if Assigned(FSource.Findings) and not FFindings.ContainsKey(LowerCase(AFileName)) then
+  begin
+    if FExampleFiles >= TQueryGroups.cExampleFiles then
+    begin
+      Exit(False);
+    end;
+    Inc(FExampleFiles);
+  end;
+  Result := FindingsValue(AFileName, ALine).Number = 0;
 end;
 
 function TQueryFacts.TryUsageValue(AElement: TQueryElement; const AField: string; out AValue: TQueryValue): Boolean;
@@ -1378,10 +1401,9 @@ end;
 
 /// <summary>Wahl des Beispiels je Gruppe: bei usages bevorzugt eine getestete Routine ohne Befunde (#3924), sonst die
 /// erste Zeile. ARoutineColumn ist die Spalte routine der ungruppierten Zeilen.</summary>
-function GroupOptions(AFacts: TQueryFacts; AAst: TQueryAst; AMembers, ARoutineColumn: Integer): TQueryGroupOptions;
+function GroupOptions(AFacts: TQueryFacts; AAst: TQueryAst; ARoutineColumn: Integer): TQueryGroupOptions;
 begin
   Result := Default(TQueryGroupOptions);
-  Result.Members := AMembers;
   if AAst.Entity = TQueryEntity.Usages then
   begin
     Result.Preferred :=
@@ -1392,7 +1414,7 @@ begin
     Result.Clean :=
       function(const ARow: TQueryRow): Boolean
       begin
-        Result := AFacts.FindingsValue(ARow.FileName, ARow.Range.StartPos.Line).Number = 0;
+        Result := AFacts.HasNoFindings(ARow.FileName, ARow.Range.StartPos.Line);
       end;
   end;
 end;
@@ -1407,13 +1429,14 @@ var
   mIndex: Integer;
 begin
   ARows.Sort(TQueryRowSorting.RowComparer(-1, False));
-  mOptions := GroupOptions(AFacts, AAst, ARequest.Members, AResult.ColumnOf('routine'));
+  mOptions := GroupOptions(AFacts, AAst, AResult.ColumnOf('routine'));
   mGroups := TQueryGroups.Create(AResult.Columns, ARows.ToArray, AAst.GroupField.Name);
   try
     AResult.Columns := mGroups.Columns;
     ARows.Clear;
     ARows.AddRange(mGroups.Rows);
     TakeRows(AAst, ARequest, ARows, AResult);
+    mOptions.Members := TQueryGroups.MembersPerGroup(AResult.Rows, ARequest.Members);
     for mIndex := 0 to High(AResult.Rows) do
     begin
       mGroups.Complete(AResult.Rows[mIndex], mOptions);

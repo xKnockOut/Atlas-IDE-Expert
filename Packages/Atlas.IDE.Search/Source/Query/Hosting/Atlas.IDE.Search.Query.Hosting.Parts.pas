@@ -13,7 +13,8 @@
 ///   je Feld und „Datei“, Sortieren per Spaltenklick, Doppelklick oder Enter
 ///   öffnet die Zeile (OnOpenLocation). Bei group by (#3924) klappt ein Klick
 ///   auf den Pfeil vor dem Wert oder Pfeil rechts die Stellen der Gruppe auf,
-///   Pfeil links klappt sie zu; auch eine Stelle lässt sich öffnen.</remarks>
+///   Pfeil links klappt sie zu; auch eine Stelle lässt sich öffnen. Ein
+///   Doppelklick auf den Pfeil klappt nur um.</remarks>
 unit Atlas.IDE.Search.Query.Hosting.Parts;
 
 interface
@@ -166,6 +167,11 @@ type
     FExpanded: TArray<Integer>;
     /// <summary>Gezeigte Zeilen: Treffer und die Stellen aufgeklappter Gruppen.</summary>
     FLines: TArray<TAtlasQueryLine>;
+    /// <summary>Der letzte einfache Klick traf den Pfeil einer Gruppe; DblClick klappt dann um, statt zu öffnen.
+    /// </summary>
+    FClickedMark: Boolean;
+    /// <summary>Liegt X, Y auf dem Pfeil einer Gruppe? AIndex ist ihre gezeigte Zeile.</summary>
+    function HitsMark(X, Y: Integer; out AIndex: Integer): Boolean;
     /// <summary>Bestimmt die gezeigten Zeilen aus Antwort und aufgeklappten Gruppen.</summary>
     procedure UpdateLines;
     /// <summary>Text der ersten Spalte der Zeile ALine, mit Pfeil vor Gruppen und Einzug vor Stellen.</summary>
@@ -648,7 +654,15 @@ end;
 procedure TAtlasQueryResults.DblClick;
 begin
   inherited DblClick;
-  OpenRow(ItemIndex);
+  if FClickedMark then
+  begin
+    // Zwei schnelle Klicks auf den Pfeil: Der zweite klappt wieder um.
+    Expand(ItemIndex, not IsExpanded(ItemIndex));
+  end
+  else
+  begin
+    OpenRow(ItemIndex);
+  end;
 end;
 
 procedure TAtlasQueryResults.KeyDown(var Key: Word; Shift: TShiftState);
@@ -669,20 +683,34 @@ begin
   end;
 end;
 
-procedure TAtlasQueryResults.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+function TAtlasQueryResults.HitsMark(X, Y: Integer; out AIndex: Integer): Boolean;
 var
   mItem: TListItem;
 begin
-  inherited MouseDown(Button, Shift, X, Y);
-  if (Button <> mbLeft) or (ssDouble in Shift) then
-  begin
-    Exit;
-  end;
+  AIndex := -1;
   mItem := GetItemAt(X, Y);
-  if (mItem <> nil) and (FLines[mItem.Index].Member < 0) and
-    (X < mItem.DisplayRect(drLabel).Left + ScaleValue(cMarkWidth)) then
+  if mItem <> nil then
   begin
-    Expand(mItem.Index, not IsExpanded(mItem.Index));
+    AIndex := mItem.Index;
+  end;
+  Result := (AIndex >= 0) and (AIndex <= High(FLines)) and (FLines[AIndex].Member < 0) and
+    (FAnswer.Rows[FLines[AIndex].Row].Members <> nil) and
+    (X < mItem.DisplayRect(drLabel).Left + ScaleValue(cMarkWidth));
+end;
+
+procedure TAtlasQueryResults.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+var
+  mIndex: Integer;
+begin
+  inherited MouseDown(Button, Shift, X, Y);
+  // Den zweiten Klick eines Doppelklicks hat DblClick schon verarbeitet.
+  if (Button = mbLeft) and not (ssDouble in Shift) then
+  begin
+    FClickedMark := HitsMark(X, Y, mIndex);
+    if FClickedMark then
+    begin
+      Expand(mIndex, not IsExpanded(mIndex));
+    end;
   end;
 end;
 
@@ -905,16 +933,18 @@ begin
   end;
   FExpanded := mKept;
   UpdateLines;
-  FillRows;
+  if CanFill(Self) then
+  begin
+    // Nicht über FillRows: Der Umweg über null Zeilen verlöre Rollposition und Fokus.
+    Items.Count := Length(FLines);
+    Invalidate;
+  end;
   // Die Zeile der Gruppe behält die Auswahl, auch beim Zuklappen von einer Stelle aus.
   while (AIndex > 0) and ((AIndex > High(FLines)) or (FLines[AIndex].Row <> mRow) or (FLines[AIndex].Member >= 0)) do
   begin
     Dec(AIndex);
   end;
-  if HandleAllocated then
-  begin
-    ItemIndex := AIndex;
-  end;
+  SelectShownIndex(AIndex);
 end;
 
 procedure TAtlasQueryResults.SortBy(AColumn: Integer);
