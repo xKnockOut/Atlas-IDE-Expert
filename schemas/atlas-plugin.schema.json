@@ -13556,6 +13556,17 @@
       "x-control": "Kontrollkästchen",
       "x-issue": "#1277"
     },
+    "IssuesSprintReport": {
+      "type": "boolean",
+      "default": true,
+      "description": "Burndown der Sprint-Kachel aus dem Bericht, den YouTrack zum Sprint führt: Er kennt auch entfernte Issues und geänderte Schätzungen. Atlas liest ihn nur (zwei zusätzliche Anfragen je Abfrage, höchstens 4 s) und legt keinen an. Ohne lesbaren Bericht, bei einem anderen Diagramm des Boards und bei GitHub rechnet Atlas selbst; der Tooltip nennt den Bericht, wenn er benutzt wird. Aus: immer eigene Rechnung, keine Anfrage. Hilft, wenn das Board seinen Bericht in einer anderen Einheit oder über andere Karten führt.",
+      "x-key": "issues.sprint.report",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-parent": "issues.sprint.burndown",
+      "x-issue": "#2441"
+    },
     "IssuesSprintCompare": {
       "type": "boolean",
       "default": true,

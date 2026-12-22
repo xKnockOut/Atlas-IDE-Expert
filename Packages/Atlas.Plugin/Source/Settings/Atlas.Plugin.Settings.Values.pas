@@ -3622,6 +3622,9 @@ type
     /// <summary>Burndown-Linie in der Sprint-Kachel (#1277, issues.sprint.burndown); aus = nur Kopf und Zahlen.
     /// </summary>
     property IssuesSprintBurndown: Boolean read FIssueWork.IssuesSprintBurndown write FIssueWork.IssuesSprintBurndown;
+    /// <summary>Burndown aus dem Bericht des Trackers zum Sprint, wo es einen gibt (#2441, issues.sprint.report); aus =
+    /// immer eigene Rechnung, keine Anfrage nach dem Bericht.</summary>
+    property IssuesSprintReport: Boolean read FIssueWork.IssuesSprintReport write FIssueWork.IssuesSprintReport;
     /// <summary>Vergleich mit dem vorherigen Sprint und Velocity der letzten drei (#1277, issues.sprint.compare);
     /// aus = kein früherer Sprint wird gefragt.</summary>
     property IssuesSprintCompare: Boolean read FIssueWork.IssuesSprintCompare write FIssueWork.IssuesSprintCompare;

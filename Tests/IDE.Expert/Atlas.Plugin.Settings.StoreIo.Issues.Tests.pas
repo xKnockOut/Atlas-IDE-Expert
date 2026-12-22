@@ -545,6 +545,7 @@ begin
   Assert.AreEqual(5, ASettings.IssuesFlowMapStuckDays);
   Assert.IsTrue(ASettings.WelcomePageSprint, 'Sprint-Kachel (#1277) an');
   Assert.IsTrue(ASettings.IssuesSprintBurndown, 'Burndown an');
+  Assert.IsTrue(ASettings.IssuesSprintReport, 'Burndown aus dem Bericht des Trackers (#2441) an');
   Assert.IsTrue(ASettings.IssuesSprintCompare, 'Vergleich mit dem Vorsprint an');
   Assert.IsTrue(ASettings.IssuesPaletteSearch, 'Palettensuche (#1270) an');
   Assert.IsTrue(ASettings.IssuesPreviewDevelopment, 'Reiter „Entwicklung“ (#1269)');
@@ -708,6 +709,7 @@ begin
   ASettings.IssuesFlowMapStuckDays := 3;
   ASettings.WelcomePageSprint := False;
   ASettings.IssuesSprintBurndown := False;
+  ASettings.IssuesSprintReport := False;
   ASettings.IssuesSprintCompare := False;
   ASettings.IssuesPaletteSearch := False;
   ASettings.IssuesPreviewDevelopment := False;
@@ -790,6 +792,7 @@ begin
   Assert.AreEqual(3, ALoaded.IssuesFlowMapStuckDays);
   Assert.IsFalse(ALoaded.WelcomePageSprint);
   Assert.IsFalse(ALoaded.IssuesSprintBurndown);
+  Assert.IsFalse(ALoaded.IssuesSprintReport);
   Assert.IsFalse(ALoaded.IssuesSprintCompare);
   Assert.IsFalse(ALoaded.IssuesPreviewDevelopment);
   Assert.IsFalse(ALoaded.IssuesAiSummary);

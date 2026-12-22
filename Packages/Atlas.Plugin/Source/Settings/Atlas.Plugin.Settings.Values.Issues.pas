@@ -321,6 +321,9 @@ type
     /// <summary>Burndown-Linie in der Sprint-Kachel (#1277, issues.sprint.burndown); aus = nur Kopf und Zahlen.
     /// </summary>
     IssuesSprintBurndown: Boolean;
+    /// <summary>Burndown aus dem Bericht des Trackers zum Sprint, wo es einen gibt (#2441, issues.sprint.report); aus =
+    /// immer eigene Rechnung, keine Anfrage nach dem Bericht.</summary>
+    IssuesSprintReport: Boolean;
     /// <summary>Vergleich mit dem vorherigen Sprint und Velocity der letzten drei (#1277, issues.sprint.compare);
     /// aus = kein früherer Sprint wird gefragt.</summary>
     IssuesSprintCompare: Boolean;
@@ -653,6 +656,7 @@ begin
   Result.IssuesFlowMapDays := cDefaultIssuesFlowMapDays;
   Result.IssuesFlowMapStuckDays := cDefaultIssuesFlowMapStuckDays;
   Result.IssuesSprintBurndown := True;
+  Result.IssuesSprintReport := True;
   Result.IssuesSprintCompare := True;
   Result.IssuesPaletteSearch := True;
   Result.IssuesCommentEditor := True;
@@ -741,6 +745,7 @@ begin
   AIo.Number('IssuesFlowMapDays', IssuesFlowMapDays);
   AIo.Number('IssuesFlowMapStuckDays', IssuesFlowMapStuckDays);
   AIo.Flag('IssuesSprintBurndown', IssuesSprintBurndown);
+  AIo.Flag('IssuesSprintReport', IssuesSprintReport);
   AIo.Flag('IssuesSprintCompare', IssuesSprintCompare);
   AIo.Flag('IssuesPaletteSearch', IssuesPaletteSearch);
   AIo.Flag('IssuesCommentEditor', IssuesCommentEditor);

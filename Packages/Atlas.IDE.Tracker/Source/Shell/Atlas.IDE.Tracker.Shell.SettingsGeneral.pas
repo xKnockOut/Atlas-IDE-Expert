@@ -62,6 +62,8 @@ type
     FlowMapDays: TEdit;
     FlowMapStuckDays: TEdit;
     SprintBurndown: TCheckBox;
+    /// <summary>issues.sprint.report (#2441).</summary>
+    SprintReport: TCheckBox;
     SprintCompare: TCheckBox;
     PreviewDevelopment: TCheckBox;
     Notify: TCheckBox;
@@ -234,8 +236,9 @@ begin
   FView.FlowMap := Check('issues.flowMap', TAtlasOptionsTextId.SettingsIssuesFlowMap);
   FView.FlowMapDays := Number('issues.flowMap.days', TAtlasOptionsTextId.SettingsIssuesFlowMapDays);
   FView.FlowMapStuckDays := Number('issues.flowMap.stuckDays', TAtlasOptionsTextId.SettingsIssuesFlowMapStuckDays);
-  // Sprint-Kachel (#1277): Burndown-Linie, Vergleich mit dem Vorsprint und Velocity.
+  // Sprint-Kachel (#1277): Burndown-Linie, darunter ihre Quelle (#2441), Vergleich mit dem Vorsprint und Velocity.
   FView.SprintBurndown := Check('issues.sprint.burndown', TAtlasOptionsTextId.SettingsIssuesSprintBurndown);
+  FView.SprintReport := Check('issues.sprint.report', TAtlasOptionsTextId.SettingsIssuesSprintReport);
   FView.SprintCompare := Check('issues.sprint.compare', TAtlasOptionsTextId.SettingsIssuesSprintCompare);
   // Reiter „Entwicklung“ der Vorschau (#1269).
   FView.PreviewDevelopment := Check('issues.preview.development',

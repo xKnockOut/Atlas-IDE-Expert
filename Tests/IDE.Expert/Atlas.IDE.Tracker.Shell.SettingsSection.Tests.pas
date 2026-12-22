@@ -156,6 +156,7 @@ begin
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.BoardConfirmMove));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.BoardOnlyMine));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.SprintBurndown));
+    Assert.AreSame(mTracker, SheetOf(FSection.General.View.SprintReport));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.SprintCompare));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.PaletteSearch), 'Palettensuche (#1270)');
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewDevelopment));
@@ -889,6 +890,7 @@ begin
   Assert.IsTrue(ASection.General.View.BoardOnlyMine.Checked);
   Assert.IsTrue(ASection.General.View.IdeColors.Checked);
   Assert.IsTrue(ASection.General.View.SprintBurndown.Checked);
+  Assert.IsTrue(ASection.General.View.SprintReport.Checked);
   Assert.IsTrue(ASection.General.View.SprintCompare.Checked);
   Assert.IsTrue(ASection.General.View.PaletteSearch.Checked);
   Assert.IsTrue(ASection.General.View.PreviewDevelopment.Checked);
@@ -932,6 +934,7 @@ begin
   ASection.General.View.BoardOnlyMine.Checked := False;
   ASection.General.View.IdeColors.Checked := False;
   ASection.General.View.SprintBurndown.Checked := False;
+  ASection.General.View.SprintReport.Checked := False;
   ASection.General.View.SprintCompare.Checked := False;
   ASection.General.View.PaletteSearch.Checked := False;
   ASection.General.View.PreviewDevelopment.Checked := False;
@@ -974,6 +977,7 @@ begin
   Assert.IsFalse(ASaved.IssuesBoardOnlyMine);
   Assert.IsFalse(ASaved.IssuesIdeColors);
   Assert.IsFalse(ASaved.IssuesSprintBurndown);
+  Assert.IsFalse(ASaved.IssuesSprintReport);
   Assert.IsFalse(ASaved.IssuesSprintCompare);
   Assert.IsFalse(ASaved.IssuesPaletteSearch);
   Assert.IsFalse(ASaved.IssuesPreviewDevelopment);
@@ -1009,6 +1013,7 @@ begin
   Assert.IsFalse(ASection.General.View.BoardOnlyMine.Checked);
   Assert.IsFalse(ASection.General.View.IdeColors.Checked);
   Assert.IsFalse(ASection.General.View.SprintBurndown.Checked);
+  Assert.IsFalse(ASection.General.View.SprintReport.Checked);
   Assert.IsFalse(ASection.General.View.SprintCompare.Checked);
   Assert.IsFalse(ASection.General.View.PaletteSearch.Checked);
   Assert.IsFalse(ASection.General.View.PreviewDevelopment.Checked);
