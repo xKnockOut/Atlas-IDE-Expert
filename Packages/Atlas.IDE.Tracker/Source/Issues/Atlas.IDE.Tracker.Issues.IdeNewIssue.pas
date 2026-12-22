@@ -29,6 +29,10 @@
 ///   und überschrieben von tracker.templateFields der .atlas. „Im Browser
 ///   fortsetzen“ öffnet nur https-Adressen. Was GitHub nicht übernahm
 ///   (Meilenstein, Typ, Projekte), nennt die Benachrichtigung.
+/// - Fehler-Issue aus einer Exception, einem Absturz- oder Leckbericht (#2643,
+///   abschaltbar mit issues.create.fromCrash): Entwurf aus TAtlasBugDrafts mit
+///   dem Stand der Arbeitskopie; ähnliche Issues sucht der Dialog über
+///   LoadSimilar im Hintergrund.
 /// Anbieter, Transport und „Beginnen“ kommen von TAtlasIdeIssues (Start).
 /// Dialog und Editor über TAtlasTrackerViews (IAtlasNewIssueDialogs,
 /// IAtlasNewIssueEditor; in der IDE Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog
@@ -43,6 +47,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.IssueDrafts.Contract,
   Atlas.IDE.Tracker.Issues.IdeMyIssues,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
   Atlas.IDE.Tracker.Issues.Contract.NewIssue;
@@ -65,6 +70,10 @@ type
     /// <summary>Aus einem Absturzfall (#1355): ATitle und ADescription vorgeschlagen, AFiles nach dem Anlegen
     /// zum Anhängen vorgewählt.</summary>
     class procedure FromCrash(const ATitle, ADescription: string; const AFiles: TArray<TAtlasAttachFile>); static;
+    /// <summary>Enabled und issues.create.fromCrash an (#2643).</summary>
+    class function BugsEnabled: Boolean; static;
+    /// <summary>Entwurf zu einer Exception, einem Absturz- oder Leckbericht (#2643).</summary>
+    class procedure FromBug(const ASource: TAtlasIssueDraftSource); static;
   end;
 
   /// <summary>IAtlasNewIssueEntry über TAtlasIdeNewIssue (Shell reicht es an die Adapter).</summary>
@@ -76,6 +85,10 @@ type
     procedure FromFindings(const AFindings: TArray<TAtlasNewIssueFinding>);
     /// <inheritdoc/>
     procedure FromCrash(const ATitle, ADescription: string; const AFiles: TArray<TAtlasAttachFile>);
+    /// <inheritdoc/>
+    function BugsEnabled: Boolean;
+    /// <inheritdoc/>
+    procedure FromBug(const ASource: TAtlasIssueDraftSource);
   end;
 
 implementation
@@ -83,6 +96,7 @@ implementation
 uses
   System.Classes,
   System.Generics.Collections,
+  Atlas.IDE.Tracker.Issues.BugDraft,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.Contract.IssueForms,
   Atlas.IDE.Tracker.Issues.IssueForms,
@@ -90,6 +104,7 @@ uses
   Atlas.IDE.Tracker.Issues.NewIssueGitHub,
   Atlas.IDE.Tracker.Issues.NewIssuePlan,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.LogRedaction,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Notifications.Contract,
@@ -97,6 +112,7 @@ uses
   Atlas.Plugin.Notifications.Sources,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.Plugin.Localization.Language,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IssuesContext,
@@ -106,6 +122,8 @@ uses
 
 const
   cVcsTimeoutMs = 2000;
+  /// <summary>Zeitgrenze der Suche nach ähnlichen Issues.</summary>
+  cSimilarTimeoutMs = 5000;
   cOutcomeKeys: array[TAtlasNewIssueOutcome] of string = ('created', 'noToken', 'notConfigured', 'rejected',
     'projectUnknown', 'invalid', 'unreadable', 'serverError', 'unreachable');
   cLogAborted = 'Issue anlegen: Anfrage mit %s abgebrochen';
@@ -330,6 +348,43 @@ begin
     end);
 end;
 
+/// <summary>Suche nach ähnlichen Issues zu AQuery für den Dialog; nil ohne Suchtext.</summary>
+function LoadSimilar(const AQuery: string): TAtlasNewIssueSimilarEvent;
+begin
+  Result := nil;
+  if AQuery = '' then
+  begin
+    Exit;
+  end;
+  Result :=
+    procedure(const ATarget: TAtlasTrackerTarget; const ADone: TAtlasNewIssueSimilarDone)
+    var
+      mProvider: IAtlasTrackerProvider;
+      mTarget: TAtlasTrackerTarget;
+      mFound: TArray<TAtlasNewIssueSimilar>;
+      mDone: TAtlasNewIssueSimilarDone;
+    begin
+      if Issues = nil then
+      begin
+        Exit;
+      end;
+      mProvider := Issues.Context.ProviderOf(ATarget.Provider);
+      mTarget := ATarget;
+      mFound := nil;
+      mDone := ADone;
+      RunInBackground(
+        procedure
+        begin
+          mFound := TAtlasBugDrafts.Similar(mProvider, TAtlasTrackerCall.Create(mTarget,
+            Issues.Context.TransportOf(mProvider, mTarget), cSimilarTimeoutMs), AQuery);
+        end,
+        procedure
+        begin
+          mDone(mFound);
+        end);
+    end;
+end;
+
 procedure Send(const ATarget: TAtlasTrackerTarget; const ADraft: TAtlasNewIssueDraft;
   const ADone: TAtlasNewIssueSendDone);
 var
@@ -378,14 +433,14 @@ begin
   end;
 end;
 
-/// <summary>Branch und Commit des Ordners AFolder im Hintergrund, danach AThen im Hauptthread.</summary>
-procedure WithHead(const AFolder: string; const AThen: TProc<string, string>);
+/// <summary>Stand der Arbeitskopie von AFolder im Hintergrund lesen, danach AThen im Hauptthread; ohne Arbeitskopie
+/// leer.</summary>
+procedure WithHead(const AFolder: string; const AThen: TProc<TAtlasBugDraftHead>);
 var
-  mBranch, mCommit: string;
-  mThen: TProc<string, string>;
+  mFound: TAtlasBugDraftHead;
+  mThen: TProc<TAtlasBugDraftHead>;
 begin
-  mBranch := '';
-  mCommit := '';
+  mFound := Default(TAtlasBugDraftHead);
   mThen := AThen;
   if (AFolder = '') or not TAtlasTrackerVcs.Run(
     procedure
@@ -396,16 +451,19 @@ begin
       mVcs := TAtlasTrackerVcs.ForFolder(AFolder, cVcsTimeoutMs);
       if (mVcs <> nil) and (mVcs.Head(mHead) = TAtlasVcsOutcome.Ok) then
       begin
-        mBranch := mHead.Branch;
-        mCommit := mHead.Revision;
+        mFound.Root := mVcs.WorkingCopy.Root;
+        mFound.Branch := mHead.Branch;
+        mFound.Commit := mHead.Revision;
+        // -1 = kein verfolgter Branch: Der Commit liegt vielleicht nur hier.
+        mFound.Pushed := mHead.Ahead = 0;
       end;
     end,
     procedure
     begin
-      mThen(mBranch, mCommit);
+      mThen(mFound);
     end) then
   begin
-    mThen('', '');
+    mThen(Default(TAtlasBugDraftHead));
   end;
 end;
 
@@ -448,7 +506,20 @@ begin
   end;
 end;
 
-function NewSetup(const AProject: string): TAtlasNewIssueSetup;
+/// <summary>Version des aktiven Projekts, wenn AProject es ist; sonst '' (die Projektoptionen anderer Projekte liest
+/// Atlas dafür nicht).</summary>
+function VersionOf(const AProject: string): string;
+begin
+  Result := '';
+  if (AProject <> '') and SameText(AProject, IdeProject) and
+    Assigned(TAtlasTrackerViews.Services.ProjectVersion) then
+  begin
+    Result := TAtlasTrackerViews.Services.ProjectVersion();
+  end;
+end;
+
+/// <summary>Vorbelegung für das Projekt AProject; ARoot ist die Arbeitskopie ('' unbekannt).</summary>
+function NewSetup(const AProject, ARoot: string): TAtlasNewIssueSetup;
 begin
   Result := TAtlasNewIssueSetup.Empty;
   DialogProject := AProject;
@@ -459,11 +530,36 @@ begin
   Result.Mappings := TAtlasIssueForms.MappingsWith(TAtlasSettings.Current.IssuesGitHubTemplateFields,
     TeamFields(AProject));
   Result.Rules := TAtlasNewIssueRules.Create;
+  // Fehlerberichte vor dem Anlegen prüfen (#2646).
+  if TAtlasSettings.Current.IssuesCreateBugCheck then
+  begin
+    TAtlasNewIssuePlan.AddHints(Result, AProject, VersionOf(AProject), ARoot);
+    Result.HintFacts.English := TAtlasTextLanguage.IsEnglish;
+    Result.HintFacts.Identity := TAtlasLogRedactor.EnvironmentIdentity;
+  end;
   Result.OnBrowse :=
     procedure(AUrl: string)
     begin
       OpenPage(AUrl);
     end;
+end;
+
+/// <summary>Dialog mit dem Entwurf zu ASource (#2643); der Code bleibt, wie er ist.</summary>
+procedure ShowBugDialog(const ASource: TAtlasIssueDraftSource; const AHead: TAtlasBugDraftHead);
+var
+  mSetup: TAtlasNewIssueSetup;
+  mFacts: TAtlasBugDraftFacts;
+  mPlace: TAtlasNewIssuePlace;
+begin
+  mSetup := NewSetup(ASource.Project, AHead.Root);
+  mFacts := Default(TAtlasBugDraftFacts);
+  mFacts.English := TAtlasTextLanguage.IsEnglish;
+  mFacts.Identity := TAtlasLogRedactor.EnvironmentIdentity;
+  mFacts.Head := AHead;
+  TAtlasBugDrafts.Fill(mSetup, ASource, mFacts);
+  mSetup.OnSimilar := LoadSimilar(TAtlasBugDrafts.SimilarQuery(ASource));
+  mPlace := TAtlasNewIssuePlace.None;
+  ShowDialog(mSetup, mPlace);
 end;
 
 { TAtlasIdeNewIssue }
@@ -518,7 +614,7 @@ begin
   end;
   mProject := IdeProject;
   WithHead(ExtractFileDir(mContext.FileName),
-    procedure(ABranch, ACommit: string)
+    procedure(AHead: TAtlasBugDraftHead)
     var
       mSetup: TAtlasNewIssueSetup;
       mFull: TAtlasNewIssueContext;
@@ -528,9 +624,9 @@ begin
         Exit;
       end;
       mFull := mContext;
-      mFull.Branch := ABranch;
-      mFull.Commit := ACommit;
-      mSetup := NewSetup(mProject);
+      mFull.Branch := AHead.Branch;
+      mFull.Commit := AHead.Commit;
+      mSetup := NewSetup(mProject, AHead.Root);
       mSetup.Title := TAtlasNewIssues.TitleOf(mFull);
       mSetup.Description := TAtlasNewIssues.DescriptionOf(mFull, Labels);
       mSetup.Code := TAtlasNewIssues.CodeOf(mFull);
@@ -554,7 +650,7 @@ begin
   mFindings := AFindings;
   mProject := IdeProject;
   WithHead(ExtractFileDir(mProject),
-    procedure(ABranch, ACommit: string)
+    procedure(AHead: TAtlasBugDraftHead)
     var
       mSetup: TAtlasNewIssueSetup;
       mContext: TAtlasNewIssueContext;
@@ -565,9 +661,9 @@ begin
         Exit;
       end;
       mContext := TAtlasNewIssueContext.Empty;
-      mContext.Branch := ABranch;
-      mContext.Commit := ACommit;
-      mSetup := NewSetup(mProject);
+      mContext.Branch := AHead.Branch;
+      mContext.Commit := AHead.Commit;
+      mSetup := NewSetup(mProject, AHead.Root);
       mSetup.Title := TAtlasNewIssues.TitleOfFindings(mFindings, Labels);
       mSetup.Description := TAtlasNewIssues.DescriptionOfFindings(mFindings, mContext, Labels);
       mSetup.Code := TAtlasNewIssues.CodeOfFindings(mFindings);
@@ -600,10 +696,45 @@ begin
     var
       mSetup: TAtlasNewIssueSetup;
     begin
-      mSetup := NewSetup(mProject);
+      mSetup := NewSetup(mProject, '');
       mSetup.Title := mTitle;
       mSetup.Description := mDescription;
       ShowDialogWithFiles(mSetup, mFiles);
+    end);
+end;
+
+class function TAtlasIdeNewIssue.BugsEnabled: Boolean;
+begin
+  Result := Enabled and TAtlasSettings.Current.IssuesCreateFromCrash;
+end;
+
+class procedure TAtlasIdeNewIssue.FromBug(const ASource: TAtlasIssueDraftSource);
+var
+  mSource: TAtlasIssueDraftSource;
+begin
+  if not BugsEnabled then
+  begin
+    Exit;
+  end;
+  mSource := ASource;
+  if mSource.Project = '' then
+  begin
+    mSource.Project := IdeProject;
+  end;
+  WithHead(ExtractFileDir(mSource.Project),
+    procedure(AHead: TAtlasBugDraftHead)
+    var
+      mHead: TAtlasBugDraftHead;
+    begin
+      mHead := AHead;
+      if BugsEnabled then
+      begin
+        TAtlasGuard.Run(TAtlasFeature.Tracker,
+          procedure
+          begin
+            ShowBugDialog(mSource, mHead);
+          end);
+      end;
     end);
 end;
 
@@ -622,6 +753,16 @@ end;
 procedure TAtlasNewIssueEntry.FromCrash(const ATitle, ADescription: string; const AFiles: TArray<TAtlasAttachFile>);
 begin
   TAtlasIdeNewIssue.FromCrash(ATitle, ADescription, AFiles);
+end;
+
+function TAtlasNewIssueEntry.BugsEnabled: Boolean;
+begin
+  Result := TAtlasIdeNewIssue.BugsEnabled;
+end;
+
+procedure TAtlasNewIssueEntry.FromBug(const ASource: TAtlasIssueDraftSource);
+begin
+  TAtlasIdeNewIssue.FromBug(ASource);
 end;
 
 end.

@@ -16,6 +16,7 @@ uses
   System.Generics.Collections;
 
 type
+  /// <summary>Pfade der Lesezeichen und Notizen: gespeicherte Form und gekürzte Anzeige.</summary>
   TAtlasMarkPaths = class
   public const
     /// <summary>Längere Pfade kürzt Short in der Mitte.</summary>

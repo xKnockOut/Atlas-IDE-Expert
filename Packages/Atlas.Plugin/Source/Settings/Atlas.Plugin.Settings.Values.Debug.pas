@@ -407,6 +407,13 @@ type
     /// <summary>Farben im Ereignisprotokoll (#580, debug.eventLogColors): „Muster=Farbe“, durch „;“ getrennt; Farbe
     /// als #RRGGBB oder Name (rot, gelb, grün, blau, orange, grau). Erstes passendes Muster gewinnt.</summary>
     DebugEventLogColors: string;
+    /// <summary>Spalte „Stelle“ im Ereignisprotokoll (#4002, debug.eventLog.findOutputSite): Zu Ausgaben ohne eigenes
+    /// Sprungziel sucht der Server den Aufruf, der den Text schreibt; Doppelklick springt. Aus = keine Spalte, keine
+    /// Anfragen.</summary>
+    DebugEventLogFindOutputSite: Boolean;
+    /// <summary>Eigene Ausgabe-Routinen (#4002, debug.eventLog.outputRoutines), durch „;“ getrennt, z. B.
+    /// „TLogger.Warn; Log“; OutputDebugString gilt immer.</summary>
+    DebugEventLogOutputRoutines: string;
     /// <summary>Logpunkte (#583, debug.logpoints): Befehl „Logpunkt setzen“ (Umschalt+F5, Kontextmenü am Rand) legt
     /// einen Haltepunkt ohne Anhalten an, der einen Text mit Werten ins Ereignisprotokoll schreibt; Raute in der
     /// Rinne; Befehle für alle Logpunkte. Aus = keine Befehle, keine Raute.</summary>
@@ -550,6 +557,7 @@ begin
   // Bereinigt (Trenner, doppelte) wird beim Speichern der Seite und beim Lesen in TAtlasFolderList.Parse (#1455).
   DebugOwnCodeFolders := Trim(DebugOwnCodeFolders);
   DebugEventLogColors := Trim(DebugEventLogColors);
+  DebugEventLogOutputRoutines := Trim(DebugEventLogOutputRoutines);
   DebugParallelStacksWaitRoutines := Trim(DebugParallelStacksWaitRoutines);
   DebugParallelStacksMaxThreads := EnsureRange(DebugParallelStacksMaxThreads, cMinParallelStacksThreads,
     cMaxParallelStacksThreads);
@@ -728,6 +736,8 @@ begin
   DebugOwnCodeFolders := '';
   DebugEventLog := True;
   DebugEventLogColors := cDefaultEventLogColors;
+  DebugEventLogFindOutputSite := True;
+  DebugEventLogOutputRoutines := '';
   DebugLogpoints := True;
   DebugLogpointPrefix := cDefaultLogpointPrefix;
   DebugLogpointsRecordValues := True;
@@ -782,6 +792,8 @@ begin
   AIo.Text('DebugOwnCodeFolders', DebugOwnCodeFolders);
   AIo.Flag('DebugEventLog', DebugEventLog);
   AIo.Text('DebugEventLogColors', DebugEventLogColors);
+  AIo.Flag('DebugEventLogFindOutputSite', DebugEventLogFindOutputSite);
+  AIo.Text('DebugEventLogOutputRoutines', DebugEventLogOutputRoutines);
   AIo.Flag('DebugLogpoints', DebugLogpoints);
   AIo.Text('DebugLogpointPrefix', DebugLogpointPrefix);
   AIo.Flag('DebugLogpointsRecordValues', DebugLogpointsRecordValues);

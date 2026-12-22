@@ -134,6 +134,8 @@ type
     function MeasureBranch(const ABase: string; const AOptions: TAtlasVcsSvnBranchOptions;
       var ABranch: TAtlasVcsBranchStatus): TAtlasVcsOutcome;
     /// <inheritdoc/>
+    function CheckServer(var ABranches: TArray<TAtlasVcsBranchStatus>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function BranchesFolder(const AOptions: TAtlasVcsSvnBranchOptions; out AFolder: string): TAtlasVcsOutcome;
     { IAtlasVcsTags }
     /// <inheritdoc/>
@@ -277,6 +279,7 @@ implementation
 
 uses
   System.Classes,
+  System.Generics.Collections,
   System.IOUtils,
   System.Math,
   System.StrUtils,
@@ -1232,7 +1235,7 @@ function TAtlasGitHistoryPart.SameTree(const ABase: string; const ABranch: TAtla
 var
   mMerged, mBase: TBytes;
 begin
-  // Ein Konflikt und git vor 2.38 enden mit Fehler: Dann gilt der Branch als nicht gemergt.
+  // Ein Konflikt und git vor 2.41 enden mit Fehler: Dann gilt der Branch als nicht gemergt.
   Result := (Git(TAtlasVcsBranchCleanup.GitMergeTreeArguments(ABase, ABranch), mMerged) = TAtlasVcsOutcome.Ok) and
     (Git(TAtlasVcsBranchCleanup.GitBaseTreeArguments(ABase), mBase) = TAtlasVcsOutcome.Ok) and
     TAtlasVcsBranchCleanup.EquivalentTree(VcsUtf8(mMerged), VcsUtf8(mBase));
@@ -1244,6 +1247,35 @@ begin
   Result := CountDistance(TAtlasVcsBranchCleanup.GitDistanceArguments(ABase, ABranch), ABranch.Ahead, ABranch.Behind);
   ABranch.State := TAtlasVcsBranchCleanup.StateOf(ABranch.Ahead,
     (ABranch.Ahead > 0) and SameTree(ABase, ABranch));
+end;
+
+function TAtlasGitHistoryPart.CheckServer(var ABranches: TArray<TAtlasVcsBranchStatus>): TAtlasVcsOutcome;
+var
+  mBranch: TAtlasVcsBranchStatus;
+  mAsked: THashSet<string>;
+  mArguments: TArray<string>;
+  mOutput: TBytes;
+begin
+  Result := TAtlasVcsOutcome.Ok;
+  mAsked := THashSet<string>.Create;
+  try
+    for mBranch in ABranches do
+    begin
+      mArguments := TAtlasVcsBranchCleanup.GitServerArguments(mBranch.RemoteName);
+      if not mBranch.Remote or (mArguments = nil) or not mAsked.Add(mBranch.RemoteName) then
+      begin
+        Continue;
+      end;
+      Result := RunGitRemote(FCommand, mArguments, mOutput);
+      if Result <> TAtlasVcsOutcome.Ok then
+      begin
+        Break;
+      end;
+      TAtlasVcsBranchCleanup.ApplyServer(ABranches, mBranch.RemoteName, VcsUtf8(mOutput));
+    end;
+  finally
+    mAsked.Free;
+  end;
 end;
 
 function TAtlasGitHistoryPart.BranchesFolder(const AOptions: TAtlasVcsSvnBranchOptions;

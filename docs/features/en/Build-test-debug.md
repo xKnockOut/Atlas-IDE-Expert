@@ -276,7 +276,7 @@ Building an installed design package otherwise means restarting the IDE to get t
 - Groups: Embarcadero (Delphi installation), libraries, project group, runtime files; each row has version, license, supplier and the number of units of the project that include the component.
   - What is missing reads “missing”; “Only missing details” shows only components without version or license, the search finds name, version, license and supplier, the origin narrows to one group.
 - Below the list the selected component (supplier, users, folder; scrolls when space is short, gives way before the list), then the status line (“11 components · 3 details missing · Kasse (Release, Win64) · checked with Kasse.map 21:40”) and the keys.
-- “Save SBOM …” (Ctrl+S) lets the server write the file next to the exe and reports it in the messages window; the format is `build.sbomFormat`.
+- “Save SBOM …” (Ctrl+S in the list, also in its context menu) lets the server write the file next to the exe and reports it in the messages window; the format is `build.sbomFormat`. Outside the list Ctrl+S saves the file in the editor as usual.
 - “Complete details …” (F2) for libraries with a folder: name, version, license (SPDX identifier; for a typo the dialog suggests the spelling of the SPDX list), supplier and package URL; “Save in” project (`atlas.json`) or all projects (global file) writes the entry under `sbom.components` with the folder as mask, then the window reloads.
   - The server delivers the new text of the `atlas.json` (`atlas.server.sbomDetails`, checks the license), the IDE writes the file; the plugin does not include `Atlas.Common`.
 - “Export CSV …” (Ctrl+E, also in the context menu of the list; #3886) writes the shown rows – with filter and search, in the order of the list – as CSV; it suggests `<project>-komponenten.csv` next to the project.
@@ -1382,14 +1382,31 @@ Settings: `debug.breakpointSetPerBranch`
 ## Debug: event log
 
 <a id="window-atlasdebugeventlog"></a>
-- Dockable window “Atlas: Event log” with debug output (`OutputDebugString`), breakpoint messages, modules, threads, logpoints and start and end of the session
-- Columns time (relative to the start), kind, thread, text
+- Dockable window “Atlas: Event log” with debug output (`OutputDebugString`), breakpoint messages, modules, threads, logpoints, lines from log files and start and end of the session
+- Columns time (relative to the start), kind, thread, text, site
 - Filter by kind and text: words (each must occur) or `/regular expression/`; “Remember filter” keeps it per project in the list
 - Colors by pattern, for example `[FEHLER]` red, `[WARN]` yellow
 - Double-click or Enter jumps to `File.pas(123)`, `File.pas:123` or `Unit.Routine`
 - Context menu: copy line, save as text file, clear
 
-Settings: `debug.eventLog`, `debug.eventLogColors`
+**“Site” column** (#4002): when debug output or a line from a log file does not name a place itself, the Atlas server searches the project for the call that writes the text, even if it is built with `Format` or `+`.
+
+- Double-click jumps to the site, even if the text names a routine; with several equally good ones it shows “2 sites ▾” and the double-click lists them with their source lines
+- Equal text wins over patterns with placeholders
+- Atlas asks only for visible lines, one request at a time; equal texts are asked once per session
+- While the server is still reading the project or is not running, Atlas asks again every five seconds; until then a site is provisional
+- `OutputDebugString` always counts; name your own loggers in `debug.eventLog.outputRoutines`, for example `TLogger.Info; TLogger.Warn; Log`
+
+**Follow log files** (#4002): the button “Follow log file …” in the bar opens the list of log files for the active start profile, without a profile for the project.
+
+- One path per line, relative to the project folder (for profiles from `.atlas` to that file's folder) or full; macros as in the project options, plus `$(OUTPUTDIR)`, `$(OUTPUTPATH)`, `$(OUTPUTFILENAME)`, `$(OUTPUTNAME)` and `$(OUTPUTEXT)`; the dialog names an unknown macro at once
+- Profiles in `.atlas` name the files in the key `logFiles`, for example `"logFiles": ["Logs\\app.log"]`; only relative paths and macros are allowed there
+- Atlas reads from the start of the session and only what is added from then on; each line appears with kind “Log” and has filters, colors and the “Site” column like debug output
+- A file that does not exist yet is read from the moment it is created; after rotation or re-creation reading continues at the beginning of the new file
+- The file is opened briefly and shared, so the program can go on writing, renaming and deleting it unless it opens the file exclusively; each file has its own reading thread, so a stuck network file does not hold up the others
+- Limits: UTF-8 or ANSI, no UTF-16; lines written to the old file within the last 500 ms before a rotation may be missing
+
+Settings: `debug.eventLog`, `debug.eventLogColors`, `debug.eventLog.findOutputSite`, `debug.eventLog.outputRoutines`
 
 ## Debug: logpoints
 
@@ -1464,11 +1481,12 @@ Settings: `debug.closeOpenedFiles`, `debug.previewTab`
 ## Debug: leak and crash reports (#74)
 
 - Copy a report, then Atlas > “Paste crash or leak report …” (also in the command palette): Atlas reads FastMM logs (FullDebugMode), the `ReportMemoryLeaksOnShutdown` message, reports from madExcept, EurekaLog 6/7 and JclDebug, and an exception message on its own (“Access violation at address … in module …”)
-- The message view shows the call stack of the crashed thread and the other threads, or the stack of each leak group (same class, same stack); lines in the project jump to the source on double-click
+- The tab “Atlas runtime report” of the message view shows the call stack of the crashed thread and the other threads, or the stack of each leak group (same class, same stack); lines in the project jump to the source on double-click
 - The editor shows diagnostics at the locations: a warning at the creation site of each leak group (“Leak: TStringList × 2 (40 bytes) is created here”), for a crash a warning at the crash site and hints at the other own lines of the stack; the source is the tool (FastMM, madExcept, …)
 - Stack lines without debug information are resolved through the map file next to the EXE of the Debug configuration (linker option “Map file: Detailed”); if the map does not match the EXE (different entry point or code size), Atlas says so
 - “Remove runtime report markers” removes the diagnostics again; a new report replaces the old one
 - AI assistants get the same analysis as the MCP tools `analyze_report` and `resolve_address`
+- “Create issue …” (#2643, `issues.create.fromCrash`): below the stack of the crashed thread and below each leak group with a location in the project, a double-click opens the “Create issue” dialog with a prefilled bug issue (see [IDE comfort](IDE-comfort.md#create-start-finish)). The line exists only while the issue tracker module is running; the tab follows at once when it comes or goes.
 - Issue draft (#2643): `analyze_report` with `issueDraft: true` also returns the title and Markdown of a bug issue – exception class, topmost own routine and message without addresses and paths in the title, the own frames as `File.pas:line`, the full stack folded, Atlas version and a template for steps, expected and actual; paths, user and computer names are left out
 
 ## Debug: reattach to process
@@ -1619,7 +1637,7 @@ Settings: `debug.exceptionRules` (default on); rules with a message also need `d
 ### Known errors from the issue tracker (#2460)
 
 - When the debugger stops at an exception, the issue tracker module looks for matching issues in the background: class and topmost own method, class and words of the message, method only (numbers, addresses, paths and quoted text do not count).
-- The exception bar shows up to four hits with state and assignee, resolved ones as “occurred again?”, plus “Open issue”, “Add as comment” (exception, own call stack, location, branch) or “Reopen …” and “New issue …” (prefilled).
+- The exception bar shows up to four hits with state and assignee, resolved ones as “occurred again?”, plus “Open issue”, “Add as comment” (exception, own call stack, location, branch) or “Reopen …” and “New issue …” (prefilled bug issue with the whole stack, `issues.create.fromCrash`).
 - The result is kept per signature for the session; the debugger never waits for the tracker. Without the issue tracker module the bar stays as before.
 
 Setting: `issues.debugKnownErrors` (default on)

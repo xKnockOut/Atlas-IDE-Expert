@@ -34,6 +34,7 @@ uses
   Atlas.IDE.VersionControl.Shell.Commands,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
   Atlas.IDE.VersionControl.Shell.LineChanges,
+  Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Bar,
   Atlas.IDE.Base.Core.LineChanges,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.VersionControl.Repository.Service,
@@ -44,6 +45,7 @@ uses
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
   Atlas.Plugin.Setup.Checklist,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
+  Atlas.IDE.VersionControl.Shell.CommitMessageServices,
   Atlas.IDE.VersionControl.Shell.SettingsHooks,
   Atlas.IDE.VersionControl.Shell.Service,
   Atlas.IDE.VersionControl.Shell.Dialogs,
@@ -107,11 +109,13 @@ begin
   TAtlasIdeVcs.Bind(mVcs, TAtlasVcsDialogsAdapter.Create);
   // Branch-Übersicht (#2586): Fenster „Atlas-Branches“, auch das aus dem Desktop der IDE.
   TAtlasIdeBranchOverview.Install(TAtlasVcsFeatureServices.BranchOverview(mVcs));
-  TAtlasIdeCommitMessage.Install(TAtlasVcsFeatureServices.CommitMessage(mVcs, AskCommitMessage()));
+  TAtlasIdeCommitMessage.Install(TAtlasCommitMessageParts.Services(mVcs, AskCommitMessage()));
   // Änderungsmarken und Zeilenhistorie (#507, #1905): mit den Haken, die der Tracker schon abgelegt hat.
   TAtlasIdeLineChanges.Install(TAtlasVcsFeatureServices.LineChanges(mVcs, TAtlasIdeHost.Messages()));
   TAtlasIdeLineChanges.SetBlameHooks(TAtlasLineChangeMarks.BlameHooks);
   TAtlasLineChangeMarks.Bind(TAtlasLineChangesAdapter.Create);
+  // Leiste über erzeugten Dateien (#3855).
+  TAtlasIdeGeneratedFiles.Install(TAtlasVcsFeatureServices.GeneratedFiles(mVcs));
   GStarted := True;
 end;
 
@@ -120,6 +124,7 @@ begin
   GStarted := False;
   // Zuerst den Zugang von Base zurücknehmen: Danach erreicht kein Aufruf mehr das Modul (Regel 3).
   TAtlasLineChangeMarks.Bind(nil);
+  TAtlasIdeGeneratedFiles.Uninstall;
   TAtlasIdeLineChanges.Uninstall;
   TAtlasIdeCommitMessage.Uninstall;
   TAtlasIdeBranchOverview.Uninstall;
@@ -146,29 +151,19 @@ begin
     begin
       TAtlasIdeVcs.Reload;
     end;
-  Result.ApplyLineChanges :=
+  Result.ApplyFeatures :=
     procedure
     begin
       TAtlasIdeLineChanges.ApplySettings;
+      TAtlasIdeGeneratedFiles.ApplySettings;
+      TAtlasIdeBranchOverview.ApplySettings;
+      TAtlasIdeCommitMessage.ApplySettings;
     end;
-  Result.LineChangesThemeChanged :=
+  Result.FeaturesThemeChanged :=
     procedure
     begin
       TAtlasIdeLineChanges.ThemeChanged;
-    end;
-  Result.ApplyBranches :=
-    procedure
-    begin
-      TAtlasIdeBranchOverview.ApplySettings;
-    end;
-  Result.ApplyCommitMessage :=
-    procedure
-    begin
-      TAtlasIdeCommitMessage.ApplySettings;
-    end;
-  Result.BranchesThemeChanged :=
-    procedure
-    begin
+      TAtlasIdeGeneratedFiles.ThemeChanged;
       TAtlasIdeBranchOverview.ThemeChanged;
     end;
 end;

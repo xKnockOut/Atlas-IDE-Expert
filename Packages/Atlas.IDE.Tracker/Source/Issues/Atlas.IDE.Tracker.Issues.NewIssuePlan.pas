@@ -45,10 +45,15 @@ type
       static;
     /// <summary>Darf die Seite APage im Browser öffnen (nur https)?</summary>
     class function Opens(const APage: string): Boolean; static;
+    /// <summary>ASetup um die Hinweise zu einem Fehlerbericht (#2646) ergänzen: Name und Version AVersion des
+    /// Projekts AProject ('' ohne), Wurzeln ARoot (Arbeitskopie, '' ohne) und Projektordner. Benutzernamen und Sprache
+    /// setzt der Aufrufer.</summary>
+    class procedure AddHints(var ASetup: TAtlasNewIssueSetup; const AProject, AVersion, ARoot: string); static;
   end;
 
   /// <summary>Regeln des Dialogs „Issue anlegen“ (IAtlasNewIssueRules): Vorlagen (#2137) über TAtlasIssueForms,
-  /// Beschreibung über TAtlasNewIssues, Issue-Felder über TAtlasGitHubNewIssue, Texte zum Ergebnis.</summary>
+  /// Beschreibung über TAtlasNewIssues, Issue-Felder über TAtlasGitHubNewIssue, Vorwahl für Fehler über
+  /// TAtlasBugDrafts, Texte zum Ergebnis.</summary>
   TAtlasNewIssueRules = class(TInterfacedObject, IAtlasNewIssueRules)
   public
     /// <inheritdoc/>
@@ -72,6 +77,10 @@ type
     function ValidValue(const AField: TAtlasGitHubIssueField; const AValue: string): Boolean;
     /// <inheritdoc/>
     function ResultText(const AResult: TAtlasNewIssueResult; const AProject, AServer: string): string;
+    /// <inheritdoc/>
+    function BugType(const ATypes: TArray<string>): string;
+    /// <inheritdoc/>
+    function BugForm(const AForms: TArray<TAtlasIssueForm>): Integer;
     /// <summary>Text zum Ergebnis; AProject für „Projekt unbekannt“, AServer für „kein Token“.</summary>
     class function ResultTextOf(const AResult: TAtlasNewIssueResult; const AProject, AServer: string): string;
       static;
@@ -83,9 +92,11 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.IDE.Tracker.Issues.BugDraft,
   Atlas.IDE.Tracker.Issues.IssueForms,
   Atlas.IDE.Tracker.Issues.NewIssue,
   Atlas.IDE.Tracker.Issues.NewIssueGitHub,
+  Atlas.IDE.Tracker.Issues.NewIssueHints,
   Atlas.IDE.Tracker.Issues.Texts;
 
 const
@@ -174,6 +185,24 @@ end;
 class function TAtlasNewIssuePlan.Opens(const APage: string): Boolean;
 begin
   Result := APage.StartsWith(cHttps, True);
+end;
+
+class procedure TAtlasNewIssuePlan.AddHints(var ASetup: TAtlasNewIssueSetup; const AProject, AVersion,
+  ARoot: string);
+begin
+  ASetup.HintRules := TAtlasNewIssueHintRules.Create;
+  ASetup.HintFacts.AtlasVersion := ASetup.Facts.Version;
+  ASetup.HintFacts.ProjectName := ChangeFileExt(ExtractFileName(AProject), '');
+  ASetup.HintFacts.ProjectVersion := AVersion;
+  ASetup.HintFacts.Roots := nil;
+  if ARoot <> '' then
+  begin
+    ASetup.HintFacts.Roots := [ARoot];
+  end;
+  if AProject <> '' then
+  begin
+    ASetup.HintFacts.Roots := ASetup.HintFacts.Roots + [ExtractFileDir(AProject)];
+  end;
 end;
 
 { TAtlasNewIssueRules }
@@ -283,6 +312,16 @@ begin
   else
     Result := TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.Unreachable);
   end;
+end;
+
+function TAtlasNewIssueRules.BugType(const ATypes: TArray<string>): string;
+begin
+  Result := TAtlasBugDrafts.BugTypeOf(ATypes);
+end;
+
+function TAtlasNewIssueRules.BugForm(const AForms: TArray<TAtlasIssueForm>): Integer;
+begin
+  Result := TAtlasBugDrafts.BugFormOf(AForms);
 end;
 
 end.

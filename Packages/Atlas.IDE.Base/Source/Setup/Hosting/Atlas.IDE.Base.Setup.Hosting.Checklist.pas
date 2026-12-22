@@ -24,6 +24,8 @@
 ///   Zustandskachel (#754) liest dieselbe Zeile oder Progress/ShowWindow.
 /// - Zeile atlas.indexGaps im Atlas-Statusfeld (#2993): „Index: 3 Units fehlen“, nur solange Units fehlen, die
 ///   Projekt-Units einbinden; neutral (kein Fehler des Plugins), Klick öffnet die Prüfliste mit der Liste samt Gründen.
+/// - Zeile atlas.resolution im Atlas-Statusfeld (#3958): „Auflösung: 96 % der Verwendungen eindeutig“, nur solange
+///   nicht alles eindeutig ist; grün, weil ein Rest normal ist (Variant, with), Klick öffnet den Bericht je Unit.
 /// - „Bericht kopieren“ (#108): Ergebnis als Text ohne Pfade und Namen.</remarks>
 unit Atlas.IDE.Base.Setup.Hosting.Checklist;
 
@@ -99,9 +101,10 @@ type
     FWindow: TAtlasSetupWindow;
     FLine: TAtlasStatusLine;
     FLineRef: IAtlasStatusItem;
-    /// <summary>Plakette der Index-Lücken (#2993); nil, solange keine fehlen.</summary>
-    FGapsLine: TAtlasStatusLine;
-    FGapsRef: IAtlasStatusItem;
+    /// <summary>Plakette der Index-Lücken (#2993); steht nur da, solange welche fehlen.</summary>
+    FGapsLine: TAtlasOptionalStatusLine;
+    /// <summary>Zeile der Auflösungsgüte (#3958); steht nur da, solange nicht alles eindeutig ist.</summary>
+    FResolutionLine: TAtlasOptionalStatusLine;
     FTimer: TTimer;
     FStarting: Boolean;
     FStartedAt: UInt64;
@@ -114,10 +117,12 @@ type
     procedure Refresh;
     /// <summary>Frischt die Zeile im Statusfeld auf.</summary>
     procedure UpdateLine;
-    /// <summary>Frischt die Zeile mit der Zahl offener Punkte auf.</summary>
+    /// <summary>Legt die Zeilen an, die nur bei Bedarf dastehen: Index-Lücken und Auflösungsgüte.</summary>
+    procedure CreateOptionalLines;
+    /// <summary>Frischt die Zeile der Index-Lücken auf.</summary>
     procedure UpdateGapsLine;
-    /// <summary>Entfernt die Zeile mit der Zahl offener Punkte.</summary>
-    procedure DropGapsLine;
+    /// <summary>Frischt die Zeile der Auflösungsgüte auf.</summary>
+    procedure UpdateResolutionLine;
     /// <summary>Zeigt die Ergebnisse im Fenster; ohne AForce nur bei neuem Stand.</summary>
     procedure UpdateWindow(AForce: Boolean);
     /// <summary>Führt die Behebung zu AResult aus und prüft danach neu.</summary>
@@ -194,6 +199,7 @@ begin
       end;
     end);
   FLineRef := FLine;
+  CreateOptionalLines;
   FTimer := TTimer.Create(nil);
   FTimer.Interval := cTickMs;
   FTimer.OnTimer := TimerTick;
@@ -209,7 +215,8 @@ begin
   end;
   FreeAndNil(FTimer);
   FreeAndNil(FWindow);
-  DropGapsLine;
+  FreeAndNil(FResolutionLine);
+  FreeAndNil(FGapsLine);
   if FLine <> nil then
   begin
     FLine.Detach;
@@ -274,23 +281,26 @@ begin
   end;
 end;
 
-procedure TAtlasIdeSetupChecklist.DropGapsLine;
+procedure TAtlasIdeSetupChecklist.CreateOptionalLines;
 begin
-  if FGapsLine = nil then
-  begin
-    Exit;
-  end;
-  // Die Registry löst die Zeile beim Abgeben selbst (Detach); ohne Registry (entladen) tut es die Zeile.
-  if FRegistry <> nil then
-  begin
-    FRegistry.Remove(TAtlasSetupChecklist.cGapsStatusId);
-  end
-  else
-  begin
-    FGapsLine.Detach;
-  end;
-  FGapsRef := nil;
-  FGapsLine := nil;
+  FGapsLine := TAtlasOptionalStatusLine.Create(FRegistry, TAtlasSetupChecklist.cGapsStatusId,
+    TAtlasSetupChecklist.cGapsStatusOrder,
+    procedure
+    begin
+      if FInstance <> nil then
+      begin
+        FInstance.ShowWindow;
+      end;
+    end);
+  FResolutionLine := TAtlasOptionalStatusLine.Create(FRegistry, TAtlasSetupChecklist.cResolutionStatusId,
+    TAtlasSetupChecklist.cResolutionStatusOrder,
+    procedure
+    begin
+      if FInstance <> nil then
+      begin
+        FInstance.FController.ShowResolution;
+      end;
+    end);
 end;
 
 procedure TAtlasIdeSetupChecklist.UpdateGapsLine;
@@ -298,29 +308,11 @@ var
   mCount: Integer;
   mText: string;
 begin
-  if FRegistry = nil then
-  begin
-    Exit;
-  end;
   mCount := GapCountOf(FController.Results);
   if mCount <= 0 then
   begin
-    DropGapsLine;
+    FGapsLine.Hide;
     Exit;
-  end;
-  if FGapsLine = nil then
-  begin
-    FGapsLine := TAtlasStatusLine.Create(FRegistry, TAtlasSetupChecklist.cGapsStatusId,
-      TAtlasSetupChecklist.cGapsStatusOrder,
-      procedure
-      begin
-        if FInstance <> nil then
-        begin
-          FInstance.ShowWindow;
-        end;
-      end);
-    FGapsRef := FGapsLine;
-    FRegistry.Add(FGapsRef);
   end;
   if mCount = 1 then
   begin
@@ -331,8 +323,20 @@ begin
     mText := TAtlasSetupStrings.Fmt(TAtlasSetupTextId.SetupGapsStatusLine, [mCount]);
   end;
   // Neutral: Eine fehlende Fremd-Unit ist kein Fehler des Plugins und färbt das Statusfeld nicht.
-  FGapsLine.Update(mText, TAtlasStatusState.Neutral,
+  FGapsLine.Show(mText, TAtlasStatusState.Neutral,
     TAtlasSetupStrings.Fmt(TAtlasSetupTextId.SetupGapsStatusSummary, [mCount]));
+end;
+
+procedure TAtlasIdeSetupChecklist.UpdateResolutionLine;
+begin
+  if not FController.Resolution.HasOpen then
+  begin
+    FResolutionLine.Hide;
+    Exit;
+  end;
+  // Grün: Ein Rest bleibt fast immer (Variant, with). Neutral stünde die Zeile ständig im Tooltip des Statusfelds.
+  FResolutionLine.Show(TAtlasSetupStrings.Fmt(TAtlasSetupTextId.SetupResolutionStatusLine,
+    [FController.Resolution.Percent]), TAtlasStatusState.Green, '');
 end;
 
 procedure TAtlasIdeSetupChecklist.UpdateLine;
@@ -340,6 +344,7 @@ var
   mDone, mTotal: Integer;
 begin
   UpdateGapsLine;
+  UpdateResolutionLine;
   if FLine = nil then
   begin
     Exit;

@@ -34,8 +34,8 @@ type
     RemoteName: string;
     /// <summary>Die Arbeitskopie steht auf diesem Branch.</summary>
     Current: Boolean;
-    /// <summary>Git: der verfolgte Branch ist auf dem Server gelöscht (nur ein Hinweis, nie Grund zum Löschen).
-    /// </summary>
+    /// <summary>Git: der verfolgte Branch ist auf dem Server gelöscht (nur ein Hinweis, nie Grund zum Löschen). Bei
+    /// einem entfernten nach CheckServer: Der Server hat ihn nicht mehr, nur die lokale Kopie ist noch da.</summary>
     Gone: Boolean;
     /// <summary>Git: der lokale Branch verfolgt einen vorhandenen entfernten; dann vergleicht git branch -d mit
     /// diesem statt mit dem aktuellen Branch.</summary>
@@ -50,6 +50,9 @@ type
     Held: TAtlasVcsCleanupBlock;
     /// <summary>Git: Hash der Spitze. SVN: letzte Revision.</summary>
     Tip: string;
+    /// <summary>SVN: Revision, in der es den Branch unter diesem Pfad sicher gibt (CheckServer): Nach dem Umbenennen
+    /// eines Ordners darüber gibt es ihn in der letzten eigenen noch nicht. '' unbekannt.</summary>
+    Peg: string;
     /// <summary>Zeitpunkt des letzten Commits (UTC); 0 unbekannt.</summary>
     TipDate: TDateTime;
     /// <summary>Autor des letzten Commits; '' unbekannt.</summary>
@@ -98,6 +101,9 @@ type
     /// </summary>
     function MeasureBranch(const ABase: string; const AOptions: TAtlasVcsSvnBranchOptions;
       var ABranch: TAtlasVcsBranchStatus): TAtlasVcsOutcome;
+    /// <summary>Fragt vor dem Löschen den Server: Git trägt Gone bei entfernten ein, die er nicht mehr hat, SVN Peg.
+    /// Ohne Antwort bleibt ABranches, wie es ist.</summary>
+    function CheckServer(var ABranches: TArray<TAtlasVcsBranchStatus>): TAtlasVcsOutcome;
     /// <summary>SVN: Ort der Branches im Repository ohne "^/" aus AOptions; Failed ohne Layout oder bei einem Muster
     /// ohne eigenen Ordner. Git: Ok mit ''.</summary>
     function BranchesFolder(const AOptions: TAtlasVcsSvnBranchOptions; out AFolder: string): TAtlasVcsOutcome;

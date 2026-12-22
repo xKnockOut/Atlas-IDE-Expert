@@ -52,6 +52,8 @@ type
     function CheckSource(const AFileName: string): TPascalSource;
     /// <summary>Code-Abfragen über alle Projekte der Gruppe (#1351).</summary>
     function Queries: ICodeQueries;
+    /// <summary>Stand des Namensindex der Bibliothek (#4020) für das Hauptprojekt; der Editor baut ihn auf.</summary>
+    function LibraryNames: TLibraryNameStage;
   end;
 
 implementation

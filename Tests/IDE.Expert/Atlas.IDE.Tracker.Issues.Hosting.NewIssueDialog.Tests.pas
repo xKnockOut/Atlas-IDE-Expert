@@ -5,7 +5,10 @@
 // auf „Anlegen“, Fehler lässt den Dialog offen, Listen vom Tracker und ein
 // später Rückruf nach dem Schließen. GitHub (#2137): Vorlagen mit
 // Formularfeldern, Pflichtfelder vor dem Senden, Meilenstein, Issue-Typ,
-// Issue-Felder und „Im Browser fortsetzen“.
+// Issue-Felder und „Im Browser fortsetzen“. Fehler (#2643): Vorwahl von Typ und
+// Vorlage, Formularfelder aus dem Entwurf und die Zeile „Ähnlich“. Hinweise zu
+// einem Fehlerbericht (#2646): Zeilen, Knöpfe mit „Rückgängig“, Markierung
+// leerer Pflichtfelder; „Anlegen“ bleibt immer möglich.
 
 interface
 
@@ -36,21 +39,62 @@ type
     procedure BrowserLinkWithTemplateValues;
     [Test]
     procedure WithoutGitHubDataRowsStayHidden;
+    /// <summary>Abnahme #2643: Bei einem Fehler sind Typ und Vorlage vorgewählt, Eingetipptes bleibt.</summary>
+    [Test]
+    procedure BugPreselectsTypeAndTemplate;
+    /// <summary>Abnahme #2643: Mit GitHub-Vorlage landen Befund und Stapel in den Formularfeldern.</summary>
+    [Test]
+    procedure BugDraftFillsFormFields;
+    /// <summary>Abnahme #2643: Ähnliche Issues kommen nach, der Dialog bleibt bedienbar; ein Klick öffnet die Seite.
+    /// </summary>
+    [Test]
+    procedure SimilarIssuesArriveLater;
+    /// <summary>Antworten zum vorigen Tracker und nach dem Schließen verfallen.</summary>
+    [Test]
+    procedure LateSimilarIssuesAreDropped;
+    /// <summary>Abnahme #2646: Hinweise nur bei Fehlern, „Anlegen“ ist nie gesperrt.</summary>
+    [Test]
+    procedure HintsOnlyForBugsAndNeverBlock;
+    /// <summary>Abnahme #2646: Ein Knopf ändert den Text, „Rückgängig“ holt ihn zurück.</summary>
+    [Test]
+    procedure HintButtonChangesTextWithUndo;
+    /// <summary>Abnahme #2646: Leere Pflichtfelder eines Formulars stehen vor dem Senden in den Hinweisen.</summary>
+    [Test]
+    procedure HintsNameEmptyFormFields;
+    /// <summary>issues.create.bugCheck aus: keine Zeilen, keine Uhr.</summary>
+    [Test]
+    procedure WithoutRulesNoHints;
+    /// <summary>Jede Eingabe startet die Wartezeit neu.</summary>
+    [Test]
+    procedure TypingStartsTheHintDelay;
+    /// <summary>Zweimal gedrückt, bevor die Zeilen folgen: Der Text ändert sich nur einmal.</summary>
+    [Test]
+    procedure SecondClickOnHintDoesNothing;
+    /// <summary>„Ausfüllen“ führt in eine leere Zeile unter der Überschrift, auch wenn dort gleich die nächste steht.
+    /// </summary>
+    [Test]
+    procedure FillInGoesBelowItsHeading;
+    /// <summary>Wächst das Fenster unter den Bildschirmrand, rückt es hoch und wird erst dann niedriger.</summary>
+    [Test]
+    procedure WindowStaysOnScreen;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Types,
   System.UITypes,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.IssueForms,
   Atlas.IDE.Tracker.Issues.Contract.NewIssue,
+  Atlas.IDE.Tracker.Issues.Contract.NewIssueHints,
   Atlas.IDE.Tracker.Issues.IssueForms,
   Atlas.IDE.Tracker.Issues.NewIssuePlan,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog,
+  Atlas.IDE.Tracker.Issues.Hosting.NewIssueHints,
   Atlas.Tests.SourceText;
 
 function Setup(AIncludeCode: Boolean): TAtlasNewIssueSetup;
@@ -98,6 +142,45 @@ begin
     TAtlasIssueFormFile.Create('2-wunsch.md', TTestSource.Lines(['---', 'name: Wunsch', 'title: "[Wunsch] "', '---',
     '## Was fehlt?'])), TAtlasIssueFormFile.Create('config.yml', 'blank_issues_enabled: false')], mBlank);
   Result.GitHub.BlankAllowed := mBlank;
+end;
+
+/// <summary>Ein ähnliches Issue mit Seite.</summary>
+function Similar(const AKey, ATitle, AState: string): TAtlasNewIssueSimilar;
+begin
+  Result := Default(TAtlasNewIssueSimilar);
+  Result.Key := AKey;
+  Result.Title := ATitle;
+  Result.State := AState;
+  Result.Page := 'https://github.com/acme/kasse/issues/' + AKey.Replace('#', '');
+end;
+
+/// <summary>ASetup mit den Hinweisen der Shell: Projekt Kunden 1.4.0.0, Benutzer anna.</summary>
+function WithHints(const ASetup: TAtlasNewIssueSetup): TAtlasNewIssueSetup;
+begin
+  Result := ASetup;
+  TAtlasNewIssuePlan.AddHints(Result, 'C:\Arbeit\Kunden\Kunden.dproj', '1.4.0.0', '');
+  Result.HintFacts.Identity := TArray<string>.Create('anna');
+end;
+
+/// <summary>Beschriftungen der gezeigten Hinweise, durch | getrennt.</summary>
+function HintLines(ADialog: TAtlasNewIssueDialog): string;
+var
+  mTexts: TArray<string>;
+  mIndex: Integer;
+begin
+  mTexts := nil;
+  SetLength(mTexts, Length(ADialog.Parts.Content.HintRow.Lines));
+  for mIndex := 0 to High(mTexts) do
+  begin
+    mTexts[mIndex] := ADialog.Parts.Content.HintRow.Lines[mIndex].Caption;
+  end;
+  Result := string.Join('|', mTexts);
+end;
+
+/// <summary>Erwarteter Text einer Zeile.</summary>
+function HintText(AKind: TAtlasNewIssueHintKind; const ADetail: string): string;
+begin
+  Result := TAtlasNewIssueHintRow.LineText(TAtlasNewIssueHint.Create(AKind, ADetail));
 end;
 
 { TAtlasNewIssueDialogTests }
@@ -405,6 +488,330 @@ begin
   finally
     mDialog.Free;
   end;
+end;
+
+procedure TAtlasNewIssueDialogTests.BugPreselectsTypeAndTemplate;
+var
+  mDialog: TAtlasNewIssueDialog;
+  mSetup: TAtlasNewIssueSetup;
+  mFields: TAtlasNewIssueFields;
+  mBlank: Boolean;
+begin
+  // YouTrack: Typ aus der Liste, aber nie statt eines eingetippten.
+  mSetup := Setup(True);
+  mSetup.Bug := True;
+  mFields := TAtlasNewIssueFields.Empty;
+  mFields.Types := TArray<string>.Create('Aufgabe', 'Fehler');
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, mSetup, nil, nil);
+  try
+    mDialog.ShowFields(mFields, True);
+    Assert.AreEqual('Fehler', mDialog.Parts.TypeBox.Text);
+    mDialog.Parts.TypeBox.Text := 'Aufgabe';
+    mDialog.ShowFields(mFields, True);
+    Assert.AreEqual('Aufgabe', mDialog.Parts.TypeBox.Text, 'Eingetipptes bleibt');
+  finally
+    mDialog.Free;
+  end;
+  // GitHub: die Vorlage „Fehler“ statt „Leeres Issue“ und der ersten Vorlage.
+  mSetup := GitHubSetup;
+  mSetup.Bug := True;
+  mFields := TAtlasNewIssueFields.Empty;
+  mFields.GitHub.Forms := TAtlasIssueForms.ReadAll([TAtlasIssueFormFile.Create('1-wunsch.md',
+    TTestSource.Lines(['---', 'name: Wunsch', '---', 'Was fehlt?'])), TAtlasIssueFormFile.Create('2-fehler.md',
+    TTestSource.Lines(['---', 'name: Fehler', 'labels: bug', '---', 'Was geschah?']))], mBlank);
+  mFields.GitHub.BlankAllowed := True;
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, mSetup, nil, nil);
+  try
+    mDialog.ShowFields(mFields, True);
+    Assert.AreEqual(2, mDialog.Parts.TemplateBox.Choice, 'hinter „Leeres Issue“ und „Wunsch“');
+    Assert.AreEqual('bug', string.Join(',', mDialog.Draft.GitHub.Labels));
+  finally
+    mDialog.Free;
+  end;
+  mFields := TAtlasNewIssueFields.Empty;
+  mSetup := TAtlasNewIssueSetup.Empty;
+end;
+
+procedure TAtlasNewIssueDialogTests.BugDraftFillsFormFields;
+var
+  mDialog: TAtlasNewIssueDialog;
+  mSetup: TAtlasNewIssueSetup;
+begin
+  mSetup := GitHubSetup;
+  mSetup.Bug := True;
+  mSetup.Code := '';
+  mSetup.Facts.Finding := 'EAccessViolation in TKasse.Buche';
+  mSetup.Facts.Stack := 'Kasse.pas:42 TKasse.Buche';
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, mSetup, nil, nil);
+  try
+    mDialog.ShowFields(GitHubFields, True);
+    Assert.AreEqual('2.2.0', mDialog.Parts.Content.FormPanel.Inputs[0].Edit.Text);
+    Assert.AreEqual('Kasse.pas:42 TKasse.Buche', Trim(mDialog.Parts.Content.FormPanel.Inputs[3].Memo.Text),
+      'Stapel im Feld mit render');
+  finally
+    mDialog.Free;
+  end;
+  mSetup := TAtlasNewIssueSetup.Empty;
+end;
+
+procedure TAtlasNewIssueDialogTests.SimilarIssuesArriveLater;
+var
+  mDialog: TAtlasNewIssueDialog;
+  mSetup: TAtlasNewIssueSetup;
+  mDone: TAtlasNewIssueSimilarDone;
+  mOpened: string;
+  mHeight: Integer;
+begin
+  mOpened := '';
+  mDone := nil;
+  mSetup := GitHubSetup;
+  mSetup.Bug := True;
+  mSetup.OnBrowse :=
+    procedure(AUrl: string)
+    begin
+      mOpened := AUrl;
+    end;
+  mSetup.OnSimilar :=
+    procedure(const ATarget: TAtlasTrackerTarget; const ADone: TAtlasNewIssueSimilarDone)
+    begin
+      mDone := ADone;
+    end;
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, mSetup, nil, nil);
+  try
+    mDialog.LoadFields;
+    Assert.IsTrue(Assigned(mDone), 'Suche läuft');
+    Assert.AreEqual(0, mDialog.Parts.SimilarRow.Height, 'bis dahin keine Zeile');
+    Assert.IsTrue(mDialog.Parts.TitleEdit.Enabled, 'bedienbar');
+    mHeight := mDialog.ClientHeight;
+    mDone([Similar('#812', 'Zugriffsverletzung beim Schließen', 'open'), Similar('#90', 'Absturz', 'closed')]);
+    Assert.AreEqual(2, Integer(Length(mDialog.Parts.SimilarRow.Lines)));
+    Assert.AreEqual('#812 Zugriffsverletzung beim Schließen (open)', mDialog.Parts.SimilarRow.Lines[0].Caption);
+    Assert.IsTrue(mDialog.Parts.SimilarRow.Lines[0].Visible);
+    Assert.AreEqual(mHeight + mDialog.Parts.SimilarRow.Height, mDialog.ClientHeight, 'Fenster wächst mit');
+    mDialog.Parts.SimilarRow.Lines[1].OnClick(mDialog.Parts.SimilarRow.Lines[1]);
+    Assert.AreEqual('https://github.com/acme/kasse/issues/90', mOpened);
+    mDone(nil);
+    Assert.AreEqual(0, mDialog.Parts.SimilarRow.Height, 'keine Treffer, keine Zeile');
+    Assert.AreEqual(mHeight, mDialog.ClientHeight);
+  finally
+    mDialog.Free;
+  end;
+  mDone := nil;
+  mSetup := TAtlasNewIssueSetup.Empty;
+end;
+
+procedure TAtlasNewIssueDialogTests.LateSimilarIssuesAreDropped;
+var
+  mDialog: TAtlasNewIssueDialog;
+  mSetup: TAtlasNewIssueSetup;
+  mDone: TArray<TAtlasNewIssueSimilarDone>;
+begin
+  mDone := nil;
+  mSetup := GitHubSetup;
+  mSetup.Trackers := mSetup.Trackers + [TAtlasNewIssueTracker.Create('Zweiter',
+    TAtlasTrackerTarget.Create('github', 'https://github.com', 'acme/lager', ''))];
+  mSetup.OnSimilar :=
+    procedure(const ATarget: TAtlasTrackerTarget; const ADone: TAtlasNewIssueSimilarDone)
+    begin
+      SetLength(mDone, Length(mDone) + 1);
+      mDone[High(mDone)] := ADone;
+    end;
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, mSetup, nil, nil);
+  try
+    mDialog.LoadFields;
+    mDone[0]([Similar('#1', 'Alt', '')]);
+    mDialog.Parts.TrackerBox.Choice := 1;
+    mDialog.Parts.TrackerBox.OnChange(mDialog.Parts.TrackerBox);
+    Assert.AreEqual(2, Integer(Length(mDone)), 'neue Suche für den neuen Tracker');
+    Assert.AreEqual(0, mDialog.Parts.SimilarRow.Height, 'Treffer des vorigen Trackers weg');
+    mDone[0]([Similar('#1', 'Alt', '')]);
+    Assert.AreEqual(0, mDialog.Parts.SimilarRow.Height, 'späte Antwort des vorigen Trackers verfällt');
+  finally
+    mDialog.Free;
+  end;
+  // Nach dem Schließen: ohne Wirkung, keine Ausnahme.
+  mDone[1]([Similar('#2', 'Neu', '')]);
+  mDone := nil;
+  mSetup := TAtlasNewIssueSetup.Empty;
+end;
+
+procedure TAtlasNewIssueDialogTests.HintsOnlyForBugsAndNeverBlock;
+var
+  mDialog: TAtlasNewIssueDialog;
+  mHeight: Integer;
+begin
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, WithHints(Setup(False)), nil,
+    procedure(const ATarget: TAtlasTrackerTarget; const ADraft: TAtlasNewIssueDraft;
+      const ADone: TAtlasNewIssueSendDone)
+    begin
+      // Hier wird nichts gesendet.
+    end);
+  try
+    mHeight := mDialog.ClientHeight;
+    mDialog.Parts.TypeBox.Text := 'Aufgabe';
+    mDialog.Parts.Content.HintRow.Elapse;
+    Assert.AreEqual('', HintLines(mDialog), 'keine Hinweise ohne Fehler');
+    Assert.AreEqual(mHeight, mDialog.ClientHeight);
+    mDialog.Parts.TypeBox.Text := 'Bug';
+    mDialog.Parts.Content.HintRow.Elapse;
+    Assert.AreEqual(string.Join('|', [HintText(TAtlasNewIssueHintKind.VersionMissing, ''),
+      HintText(TAtlasNewIssueHintKind.StepsMissing, ''), HintText(TAtlasNewIssueHintKind.ExpectedMissing, ''),
+      HintText(TAtlasNewIssueHintKind.ActualMissing, '')]), HintLines(mDialog));
+    Assert.AreEqual(mHeight + mDialog.Parts.Content.HintRow.Height, mDialog.ClientHeight, 'Fenster wächst mit');
+    Assert.IsTrue(mDialog.Parts.Buttons.CreateButton.Enabled, '„Anlegen“ bleibt möglich');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasNewIssueDialogTests.HintButtonChangesTextWithUndo;
+var
+  mDialog: TAtlasNewIssueDialog;
+  mSetup: TAtlasNewIssueSetup;
+  mOld: string;
+begin
+  mSetup := WithHints(Setup(False));
+  mSetup.Description := 'Version 1.4 stürzt ab'#10'## Schritte'#10'- Start'#10 +
+    '## Erwartet'#10'a'#10'## Tatsächlich'#10'b';
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, mSetup, nil, nil);
+  try
+    mDialog.Parts.TypeBox.Text := 'Bug';
+    mDialog.Parts.Content.HintRow.Elapse;
+    Assert.AreEqual(HintText(TAtlasNewIssueHintKind.StepsUnnumbered, ''), HintLines(mDialog));
+    mOld := mDialog.Parts.Content.DescriptionMemo.Text;
+    mDialog.Parts.Content.HintRow.Buttons[0].Click;
+    Assert.IsTrue(mDialog.Parts.Content.DescriptionMemo.Text.Contains('1. Start'), 'nummeriert');
+    Assert.AreEqual(HintText(TAtlasNewIssueHintKind.StepsUnnumbered, ''), HintLines(mDialog),
+      'die Zeilen folgen erst nach der Wartezeit');
+    mDialog.Parts.Content.HintRow.Elapse;
+    Assert.AreEqual(HintText(TAtlasNewIssueHintKind.StepsNumbered, ''), HintLines(mDialog));
+    Assert.IsTrue(mDialog.Parts.Content.HintRow.Buttons[0] = nil, 'in Ordnung braucht keinen Knopf');
+    mDialog.Parts.Content.DescriptionMemo.Undo;
+    Assert.AreEqual(mOld, mDialog.Parts.Content.DescriptionMemo.Text, 'Rückgängig im Feld');
+  finally
+    mDialog.Free;
+  end;
+  mSetup := TAtlasNewIssueSetup.Empty;
+end;
+
+procedure TAtlasNewIssueDialogTests.HintsNameEmptyFormFields;
+var
+  mDialog: TAtlasNewIssueDialog;
+begin
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, WithHints(GitHubSetup), nil, nil);
+  try
+    mDialog.ShowFields(GitHubFields, True);
+    mDialog.Parts.Content.HintRow.Elapse;
+    Assert.AreEqual(HintText(TAtlasNewIssueHintKind.FieldEmpty, 'Schritte'), HintLines(mDialog),
+      'Version steht aus {version} schon da');
+    mDialog.Parts.Content.FormPanel.Inputs[2].Memo.Text := 'Datei C:\Users\anna\a.ini öffnen';
+    mDialog.Parts.Content.HintRow.Elapse;
+    Assert.AreEqual(HintText(TAtlasNewIssueHintKind.PrivateData, 'Datei C:\Users\anna\a.ini öffnen'),
+      HintLines(mDialog));
+    mDialog.Parts.Content.HintRow.Buttons[0].Click;
+    Assert.IsFalse(mDialog.Parts.Content.FormPanel.Inputs[2].Memo.Text.Contains('anna'), 'anonymisiert');
+    mDialog.Parts.Content.HintRow.Elapse;
+    Assert.AreEqual('', HintLines(mDialog));
+    Assert.AreEqual(0, mDialog.Parts.Content.HintRow.Height);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasNewIssueDialogTests.WithoutRulesNoHints;
+var
+  mDialog: TAtlasNewIssueDialog;
+begin
+  mDialog := TAtlasNewIssueDialog.CreateDialog(nil, Setup(False), nil, nil);
+  try
+    mDialog.Parts.TypeBox.Text := 'Bug';
+    mDialog.Parts.Content.DescriptionMemo.Text := 'Absturz';
+    Assert.AreEqual('', HintLines(mDialog));
+    Assert.AreEqual(0, mDialog.Parts.Content.HintRow.Height);
+    Assert.IsFalse(mDialog.Parts.Content.HintRow.Waiting, 'keine Uhr');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+/// <summary>Dialog mit Hinweisen für einen Fehler mit der Beschreibung AText; die Hinweise stehen schon.</summary>
+function BugDialog(const AText: string): TAtlasNewIssueDialog;
+var
+  mSetup: TAtlasNewIssueSetup;
+begin
+  mSetup := WithHints(Setup(False));
+  mSetup.Description := AText;
+  Result := TAtlasNewIssueDialog.CreateDialog(nil, mSetup, nil, nil);
+  Result.Parts.TypeBox.Text := 'Bug';
+  Result.Parts.Content.HintRow.Elapse;
+end;
+
+procedure TAtlasNewIssueDialogTests.TypingStartsTheHintDelay;
+var
+  mDialog: TAtlasNewIssueDialog;
+begin
+  mDialog := BugDialog('Absturz');
+  try
+    mDialog.Parts.Content.HintRow.Elapse;
+    mDialog.Parts.Content.DescriptionMemo.Text := 'Absturz beim Start';
+    Assert.IsTrue(mDialog.Parts.Content.HintRow.Waiting, 'Beschreibung');
+    mDialog.Parts.Content.HintRow.Elapse;
+    Assert.IsFalse(mDialog.Parts.Content.HintRow.Waiting);
+    mDialog.Parts.TypeBox.OnChange(mDialog.Parts.TypeBox);
+    Assert.IsTrue(mDialog.Parts.Content.HintRow.Waiting, 'Typ');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasNewIssueDialogTests.SecondClickOnHintDoesNothing;
+var
+  mDialog: TAtlasNewIssueDialog;
+  mText: string;
+begin
+  mDialog := BugDialog('Absturz');
+  try
+    Assert.AreEqual(HintText(TAtlasNewIssueHintKind.VersionMissing, ''),
+      mDialog.Parts.Content.HintRow.Lines[0].Caption);
+    mDialog.Parts.Content.HintRow.Buttons[0].Click;
+    mText := mDialog.Parts.Content.DescriptionMemo.Text;
+    Assert.IsTrue(mText.Contains('1.4.0.0'), mText);
+    mDialog.Parts.Content.HintRow.Buttons[0].Click;
+    Assert.AreEqual(mText, mDialog.Parts.Content.DescriptionMemo.Text);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasNewIssueDialogTests.FillInGoesBelowItsHeading;
+const
+  cBefore = 'Version 1.4'#13#10'Schritte:'#13#10'1. Start'#13#10'Erwartet:'#13#10;
+var
+  mDialog: TAtlasNewIssueDialog;
+begin
+  mDialog := BugDialog(string(cBefore + 'Actual: b').Replace(#13, ''));
+  try
+    mDialog.Parts.Content.HintRow.Buttons[0].Click;
+    Assert.AreEqual(cBefore + #13#10'Actual: b', mDialog.Parts.Content.DescriptionMemo.Text);
+    Assert.AreEqual(Integer(Length(cBefore)), mDialog.Parts.Content.DescriptionMemo.SelStart, 'in der leeren Zeile');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasNewIssueDialogTests.WindowStaysOnScreen;
+var
+  mArea: TRect;
+begin
+  mArea := TRect.Create(0, 40, 1000, 840);
+  Assert.IsTrue(TRect.Create(10, 100, 510, 700) = TAtlasNewIssueLayout.InArea(TRect.Create(10, 100, 510, 700), mArea),
+    'passt');
+  Assert.IsTrue(TRect.Create(10, 140, 510, 840) = TAtlasNewIssueLayout.InArea(TRect.Create(10, 200, 510, 900), mArea),
+    'rückt hoch');
+  Assert.IsTrue(TRect.Create(10, 40, 510, 840) = TAtlasNewIssueLayout.InArea(TRect.Create(10, 100, 510, 1000), mArea),
+    'zu hoch für den Bildschirm');
+  Assert.IsTrue(TRect.Create(10, 20, 510, 840) = TAtlasNewIssueLayout.InArea(TRect.Create(10, 20, 510, 900), mArea),
+    'vom Benutzer über den Rand gezogen: nicht nach unten schieben');
 end;
 
 initialization

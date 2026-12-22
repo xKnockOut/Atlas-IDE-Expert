@@ -179,6 +179,7 @@ Atlas.IDE.Debugger.Debug.Hosting.ObjectMarksTexts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchTexts.Tests
 Atlas.IDE.Debugger.Debug.OwnCode.Tests
 Atlas.IDE.Debugger.Debug.RuntimeReport.Tests
+Atlas.IDE.Debugger.Debug.RuntimeIssue.Tests
 Atlas.IDE.Debugger.Debug.StepFilter.Tests
 Atlas.IDE.Debugger.Debug.StepInto.Tests
 Atlas.IDE.Debugger.Debug.Unavailable.Tests
@@ -1173,6 +1174,7 @@ Atlas.Common.Semantics.Rationale.Tests
 Atlas.Common.Semantics.ReferenceConfidence.Tests
 Atlas.Common.Semantics.ResolutionCoverage.Tests
 Atlas.Common.Semantics.ResolutionCoverage.Report.Tests
+Atlas.Common.Semantics.ResolutionCoverage.Memory.Tests
 Atlas.Common.Semantics.SignatureSearch.Tests
 Atlas.Common.Semantics.ValueSearch.Tests
 Atlas.Common.Semantics.OutputSource.Tests
@@ -1334,6 +1336,7 @@ Core.Linter.IndexVerify.Tests
 Core.Linter.FindingsCache.Tests
 Core.Linter.FindingsKeys.Tests
 Core.IndexGapStatus.Tests
+Core.LibraryNames.Tests
 Core.IndexResolutionStatus.Tests
 Core.Linter.ProjectIndex.Tests
 Core.Linter.DocServe.Tests
@@ -1851,6 +1854,8 @@ Atlas.IDE.Editor.MultiCursor.Box.Tests
 Atlas.IDE.Editor.MultiCursor.Columns.Tests
 Atlas.IDE.Editor.MultiCursor.Sequence.Tests
 Atlas.Plugin.Editor.LineMove.Tests
+Atlas.Plugin.Editor.GeneratedNotice.Tests
+Atlas.Plugin.Editor.NoticeBar.Tests
 Atlas.Plugin.Editor.CommentLexer.Tests
 Atlas.IDE.Editor.LinkedEditing.Ranges.Tests
 Atlas.Plugin.Editor.MouseButtons.Tests
@@ -1946,6 +1951,8 @@ Atlas.VersionControl.GitDir.CurrentIssue.Tests
 Atlas.IDE.Tracker.Issues.CurrentIssuePlan.Tests
 Atlas.IDE.Tracker.Issues.AiSummary.Tests
 Atlas.IDE.Tracker.Issues.KnownErrors.Tests
+Atlas.IDE.Tracker.Issues.BugDraft.Tests
+Atlas.IDE.Tracker.Adapters.IssueDrafts.Tests
 Atlas.IDE.Base.Commands.Hosting.MenuRules.Tests
 Atlas.Plugin.Commands.QuickOpenTarget.Tests
 Atlas.Plugin.Commands.KeyCaptions.Tests
@@ -2144,6 +2151,7 @@ Atlas.IDE.VersionControl.BranchOverview.Hosting.RestoreFile.Tests
 Atlas.IDE.VersionControl.CommitMessage.Providers.Plan.Tests
 Atlas.IDE.VersionControl.CommitMessage.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.Tests
+Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Captions.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Origins.Tests
 Atlas.IDE.VersionControl.Repository.Texts.Tests
@@ -2183,6 +2191,7 @@ Atlas.IDE.Tracker.Issues.StatusState.Tests
 Atlas.IDE.Tracker.Issues.SprintStart.Tests
 Atlas.IDE.Tracker.Issues.SettingsPlan.Tests
 Atlas.IDE.Tracker.Issues.NewIssuePlan.Tests
+Atlas.IDE.Tracker.Issues.NewIssueHints.Tests
 Atlas.IDE.Tracker.Issues.AttachPlan.Tests
 Atlas.IDE.Tracker.Issues.CodeLinkPlan.Tests
 Atlas.IDE.Tracker.Issues.BlamePlan.Tests
@@ -2390,6 +2399,9 @@ Atlas.IDE.Debugger.Debug.KnownErrors.Tests
 Atlas.IDE.Debugger.Debug.ProfilerFlow.Tests
 Atlas.IDE.Debugger.Debug.MethodGroupFlow.Tests
 Atlas.IDE.Debugger.Debug.EventLogFlow.Tests
+Atlas.IDE.Debugger.Debug.EventSites.Tests
+Atlas.IDE.Debugger.Debug.LogTail.Tests
+Atlas.IDE.Debugger.Debug.Hosting.LogReader.Tests
 Atlas.IDE.Debugger.Debug.PinsFlow.Tests
 Atlas.IDE.Debugger.Debug.EditValueFlow.Tests
 Atlas.IDE.Debugger.Debug.CallStackFlow.Tests
@@ -2616,6 +2628,7 @@ Atlas.Plugin.Diagnostics.ThreadList.Tests
 Atlas.Plugin.Lsp.BackgroundRequest.Tests
 Atlas.Plugin.Projects.Summary.Tests
 Atlas.Plugin.StartProfiles.Store.Tests
+Atlas.Plugin.StartProfiles.LogFiles.Tests
 Shell.Composition.ChangedLines.Tests
 Atlas.IDE.Welcome.Page.Setup.Tests
 Atlas.IDE.Tracker.Issues.MyIssues.Tests

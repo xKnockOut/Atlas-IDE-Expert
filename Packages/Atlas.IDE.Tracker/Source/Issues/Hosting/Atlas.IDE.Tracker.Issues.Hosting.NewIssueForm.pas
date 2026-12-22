@@ -40,6 +40,8 @@ type
     Checks: TArray<TCheckBox>;
     /// <summary>Erstes Steuerelement für den Fokus; nil bei markdown.</summary>
     Focus: TWinControl;
+    /// <summary>Beschriftung über der Eingabe; nil bei markdown.</summary>
+    Caption: TLabel;
   end;
 
   /// <summary>Felder einer Issue-Vorlage in einem rollbaren Bereich.</summary>
@@ -49,12 +51,13 @@ type
     FHost: TPanel;
     FInputs: TArray<TAtlasNewIssueFormInput>;
     FNote: TMemo;
+    FOnInput: TNotifyEvent;
     /// <summary>AValue auf die Bildschirmauflösung skaliert.</summary>
     function Scaled(AValue: Integer): Integer;
     /// <summary>Zeile der Höhe AHeight anlegen.</summary>
     function AddRow(AHeight: Integer): TPanel;
-    /// <summary>Beschriftung des Feldes AField in ARow anlegen, Pflichtfelder mit Stern; liefert ihre Höhe.</summary>
-    function AddCaption(ARow: TPanel; const AField: TAtlasIssueFormField): Integer;
+    /// <summary>Beschriftung des Feldes AField in ARow anlegen, Pflichtfelder mit Stern.</summary>
+    function AddCaption(ARow: TPanel; const AField: TAtlasIssueFormField): TLabel;
     /// <summary>Ein- oder mehrzeilige Eingabe in ARow bei ATop anlegen.</summary>
     function AddText(ARow: TPanel; ATop, AHeight: Integer; AMultiLine: Boolean): TCustomEdit;
     /// <summary>Häkchen der Optionen AOptions in ARow bei ATop anlegen.</summary>
@@ -69,6 +72,8 @@ type
     procedure SetAnswer(const AInput: TAtlasNewIssueFormInput; const AAnswer: TAtlasIssueFormAnswer);
     /// <summary>Antwort aus der Eingabe AInput.</summary>
     function AnswerOf(const AInput: TAtlasNewIssueFormInput): TAtlasIssueFormAnswer;
+    /// <summary>Änderungen an der Eingabe AInput über FOnInput melden.</summary>
+    procedure Connect(const AInput: TAtlasNewIssueFormInput);
     /// <summary>Bereich leeren.</summary>
     procedure ClearHost;
   public
@@ -80,6 +85,12 @@ type
       const ANote: string);
     /// <summary>Eingaben je Feld der Vorlage (markdown leer).</summary>
     function Answers: TAtlasIssueFormAnswers;
+    /// <summary>Texte aus AAnswers in die Textfelder übernehmen, je Feld mit „Rückgängig“ (#2646); die übrigen
+    /// Eingaben bleiben. Fokus auf das erste geänderte.</summary>
+    procedure ChangeTexts(const AAnswers: TAtlasIssueFormAnswers);
+    /// <summary>Beschriftungen der Felder bzw. Optionen ACaptions (leere Pflichtfelder, #2646) als Warnung zeigen,
+    /// alle übrigen wie gewohnt.</summary>
+    procedure MarkEmpty(const ACaptions: TArray<string>);
     /// <summary>Fokus auf das erste Feld mit der Beschriftung bzw. Option ACaption.</summary>
     procedure FocusCaption(const ACaption: string);
     /// <summary>Gezeigte Vorlage.</summary>
@@ -88,6 +99,8 @@ type
     property Inputs: TArray<TAtlasNewIssueFormInput> read FInputs;
     /// <summary>Zeile über den Feldern (Labels, Zuständige, Projekte der Vorlage bzw. Hinweis).</summary>
     property Note: TMemo read FNote;
+    /// <summary>Eine Eingabe hat sich geändert, von Hand oder durch ChangeTexts; vor ShowForm setzen.</summary>
+    property OnInput: TNotifyEvent read FOnInput write FOnInput;
   end;
 
   /// <summary>Issue-Felder des Repositorys als Zeilen mit Beschriftung links.</summary>
@@ -119,7 +132,12 @@ implementation
 
 uses
   System.Math,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts;
+  System.StrUtils,
+  Vcl.Graphics,
+  Atlas.IDE.Tracker.Issues.Hosting.NewIssueHints,
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Atlas.Plugin.Style.Signal,
+  Atlas.Vcl.Theme.Service;
 
 const
   cGap = 8;
@@ -166,23 +184,20 @@ begin
   FHost.Height := FHost.Height + AHeight;
 end;
 
-function TAtlasNewIssueFormPanel.AddCaption(ARow: TPanel; const AField: TAtlasIssueFormField): Integer;
-var
-  mLabel: TLabel;
+function TAtlasNewIssueFormPanel.AddCaption(ARow: TPanel; const AField: TAtlasIssueFormField): TLabel;
 begin
-  mLabel := TLabel.Create(FHost);
-  mLabel.Parent := ARow;
-  mLabel.Left := 0;
-  mLabel.Top := Scaled(cControlTop);
-  mLabel.ShowAccelChar := False;
-  mLabel.Caption := AField.Caption;
+  Result := TLabel.Create(FHost);
+  Result.Parent := ARow;
+  Result.Left := 0;
+  Result.Top := Scaled(cControlTop);
+  Result.ShowAccelChar := False;
+  Result.Caption := AField.Caption;
   if AField.Required then
   begin
-    mLabel.Caption := AField.Caption + cRequiredMark;
+    Result.Caption := AField.Caption + cRequiredMark;
   end;
-  mLabel.Hint := AField.Description;
-  mLabel.ShowHint := AField.Description <> '';
-  Result := Scaled(cCaptionHeight);
+  Result.Hint := AField.Description;
+  Result.ShowHint := AField.Description <> '';
 end;
 
 function TAtlasNewIssueFormPanel.AddText(ARow: TPanel; ATop, AHeight: Integer; AMultiLine: Boolean): TCustomEdit;
@@ -298,7 +313,8 @@ begin
   begin
     mRow.Height := mRow.Height + Scaled(cCaptionHeight);
     FHost.Height := FHost.Height + Scaled(cCaptionHeight);
-    mTop := AddCaption(mRow, AField);
+    Result.Caption := AddCaption(mRow, AField);
+    mTop := Scaled(cCaptionHeight);
   end;
   case AField.Kind of
     TAtlasIssueFormKind.Markdown:
@@ -400,6 +416,28 @@ begin
   end;
 end;
 
+procedure TAtlasNewIssueFormPanel.Connect(const AInput: TAtlasNewIssueFormInput);
+var
+  mCheck: TCheckBox;
+begin
+  if AInput.Edit <> nil then
+  begin
+    AInput.Edit.OnChange := FOnInput;
+  end;
+  if AInput.Memo <> nil then
+  begin
+    AInput.Memo.OnChange := FOnInput;
+  end;
+  if AInput.Box <> nil then
+  begin
+    AInput.Box.OnChange := FOnInput;
+  end;
+  for mCheck in AInput.Checks do
+  begin
+    mCheck.OnClick := FOnInput;
+  end;
+end;
+
 procedure TAtlasNewIssueFormPanel.ClearHost;
 begin
   FInputs := nil;
@@ -437,8 +475,64 @@ begin
     begin
       SetAnswer(FInputs[mIndex], AAnswers[mIndex]);
     end;
+    Connect(FInputs[mIndex]);
   end;
   VertScrollBar.Position := 0;
+end;
+
+procedure TAtlasNewIssueFormPanel.ChangeTexts(const AAnswers: TAtlasIssueFormAnswers);
+var
+  mIndex: Integer;
+  mEdit, mFirst: TCustomEdit;
+begin
+  mFirst := nil;
+  for mIndex := 0 to Min(High(FInputs), High(AAnswers)) do
+  begin
+    mEdit := FInputs[mIndex].Edit;
+    if (mEdit = nil) and (FInputs[mIndex].Focus <> nil) then
+    begin
+      mEdit := FInputs[mIndex].Memo;
+    end;
+    if (mEdit <> nil) and (TAtlasUndoableText.Get(mEdit) <> AAnswers[mIndex].Text) then
+    begin
+      TAtlasUndoableText.Replace(mEdit, AAnswers[mIndex].Text);
+      if mFirst = nil then
+      begin
+        mFirst := mEdit;
+      end;
+    end;
+  end;
+  if mFirst <> nil then
+  begin
+    ScrollInView(mFirst);
+    TAtlasUndoableText.Focus(mFirst);
+  end;
+end;
+
+procedure TAtlasNewIssueFormPanel.MarkEmpty(const ACaptions: TArray<string>);
+var
+  mIndex: Integer;
+  mCheck: TCheckBox;
+  mEmpty: Boolean;
+  mColor: TColor;
+begin
+  for mIndex := 0 to Min(High(FInputs), High(FForm.Fields)) do
+  begin
+    mEmpty := MatchText(FForm.Fields[mIndex].Caption, ACaptions);
+    for mCheck in FInputs[mIndex].Checks do
+    begin
+      mEmpty := mEmpty or MatchText(mCheck.Caption, ACaptions);
+    end;
+    mColor := clDefault;
+    if mEmpty then
+    begin
+      mColor := TAtlasUiTheme.TextColor(TAtlasSignalKind.Warn);
+    end;
+    if FInputs[mIndex].Caption <> nil then
+    begin
+      TAtlasUiTheme.UseFontColor(FInputs[mIndex].Caption, mColor);
+    end;
+  end;
 end;
 
 function TAtlasNewIssueFormPanel.Answers: TAtlasIssueFormAnswers;
@@ -481,10 +575,7 @@ begin
     Exit;
   end;
   ScrollInView(mTarget);
-  if mTarget.CanFocus and Showing then
-  begin
-    mTarget.SetFocus;
-  end;
+  TAtlasUndoableText.Focus(mTarget);
 end;
 
 { TAtlasNewIssueFieldRows }

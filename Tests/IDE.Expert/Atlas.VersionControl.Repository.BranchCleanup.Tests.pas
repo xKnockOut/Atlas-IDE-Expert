@@ -237,7 +237,8 @@ begin
   Assert.AreEqual('rev-list --left-right --count origin/main...refs/remotes/origin/x --',
     string.Join(' ', TAtlasVcsBranchCleanup.GitDistanceArguments('origin/main', RemoteStatus('x',
     TAtlasVcsBranchMergeState.Unknown))));
-  Assert.AreEqual('merge-tree --write-tree --no-messages main refs/heads/x',
+  Assert.AreEqual('--attr-source=4b825dc642cb6eb9a060e54bf8d69288fbee4904 merge-tree --write-tree --no-messages main ' +
+    'refs/heads/x',
     string.Join(' ', TAtlasVcsBranchCleanup.GitMergeTreeArguments('main', Status('x',
     TAtlasVcsBranchMergeState.Unknown))));
   Assert.AreEqual('rev-parse --verify --quiet main^{tree}',
@@ -289,7 +290,8 @@ begin
   mBranch := Status('feature/x', TAtlasVcsBranchMergeState.Contained);
   Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.None, TAtlasVcsBranchCleanup.Block(mBranch, mRequest));
   mBranch.Current := True;
-  Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.Current, TAtlasVcsBranchCleanup.Block(mBranch, mRequest));
+  Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.Current,
+    TAtlasVcsBranchCleanup.Block(mBranch, mRequest));
   mBranch.Current := False;
   mBranch.Worktree := Root;
   Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.Worktree,
@@ -543,6 +545,9 @@ begin
   mLines := TAtlasVcsBranchCleanup.RestoreLines(mRequest);
   Assert.AreEqual('KASSE-41'#9'48231'#9'svn copy "^/Kasse/branches/KASSE-41@48231" "^/Kasse/branches/KASSE-41@" ' +
     '-m "Restore KASSE-41"', mLines[0]);
+  mRequest.Branches[0].Peg := '48300';
+  Assert.AreEqual('KASSE-41'#9'48231'#9'svn copy "^/Kasse/branches/KASSE-41@48300" "^/Kasse/branches/KASSE-41@" ' +
+    '-m "Restore KASSE-41"', TAtlasVcsBranchCleanup.RestoreLines(mRequest)[0], 'Pfad kann jünger sein als r48231');
 end;
 
 procedure TAtlasVcsBranchCleanupTests.RestoreListQuotesNames;
@@ -553,13 +558,15 @@ var
 begin
   mRequest := Request(TAtlasVcsKind.Git, [Status('x;calc', TAtlasVcsBranchMergeState.Contained),
     RemoteStatus('a&b', TAtlasVcsBranchMergeState.Contained), Status('$(calc)', TAtlasVcsBranchMergeState.Contained),
-    Status('%PATH%', TAtlasVcsBranchMergeState.Contained)]);
+    Status('%PATH%', TAtlasVcsBranchMergeState.Contained),
+    Status('x'#$201D';calc;#', TAtlasVcsBranchMergeState.Contained)]);
   mRequest.IncludeRemote := True;
   mLines := TAtlasVcsBranchCleanup.RestoreLines(mRequest);
   Assert.AreEqual('x;calc'#9 + cShaA + #9'git branch "x;calc" ' + cShaA, mLines[0]);
   Assert.AreEqual('origin/a&b'#9 + cShaA + #9'git push origin "' + cShaA + ':refs/heads/a&b"', mLines[1]);
   Assert.AreEqual('$(calc)'#9 + cShaA + #9, mLines[2], 'PowerShell und Bash führen es auch in "" aus');
   Assert.AreEqual('%PATH%'#9 + cShaA + #9, mLines[3], 'cmd setzt es auch in "" ein');
+  Assert.AreEqual('x'#$201D';calc;#'#9 + cShaA + #9, mLines[4], 'PowerShell beendet den Text auch mit typografischen');
   mBranch := Status('KASSE-41', TAtlasVcsBranchMergeState.Contained);
   mBranch.Tip := '57';
   mRequest := Request(TAtlasVcsKind.Svn, [mBranch]);

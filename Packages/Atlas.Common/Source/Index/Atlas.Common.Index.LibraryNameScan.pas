@@ -4,10 +4,13 @@
 /// Schnelles Lesen für den Namensindex der Bibliothek (#4020): Der Text wird nur bis zur Zeile mit implementation
 /// zerlegt (Lexer), dann liest ein flacher Durchlauf die Abschnitte type, const, resourcestring, var, threadvar und
 /// die Routinen. Rümpfe von Klassen, Records, Interfaces und Objekten werden übersprungen; Mitglieder kommen nicht
-/// hinein. Enum-Werte zählen, außer unter {$SCOPEDENUMS ON}.
-/// Bedingte Übersetzung: Von {$IF…}/{$ELSE}/{$ENDIF} gilt nur der erste Zweig. Ohne die Defines der Installation
-/// ist das die einfachste Wahl, die die Klammerung der Rümpfe heil lässt (zwei Varianten derselben Klasse ergäben
-/// sonst zwei Anfänge und ein end); in RTL und VCL steht MSWINDOWS fast immer im ersten Zweig.
+/// hinein. Enum-Werte zählen, außer unter {$SCOPEDENUMS ON}. Nur Class und Record Helper bringen ihre öffentlichen
+/// Mitglieder mit: Die Vervollständigung bietet sie zu ihrem Zieltyp an.
+/// Bedingte Übersetzung: Von {$IF…}/{$ELSE}/{$ENDIF} gilt der Zweig, den der Compiler mit den Symbolen der Quelle
+/// nähme (TPascalPreprocessor), und nie mehr als einer: Zwei Varianten derselben Klasse ergäben zwei Anfänge und ein
+/// end. Ist eine Bedingung nicht auswertbar, gewinnt der erste mögliche Zweig. Ohne Symbole oder ohne eine
+/// eingebundene Include-Datei, die welche setzen könnte, gilt überall der erste; in RTL und VCL steht dort fast immer
+/// MSWINDOWS.
 /// Gleichnamige Einträge derselben Art (Vorwärtsdeklaration, Überladungen) erscheinen einmal, mit dem ersten
 /// Vorkommen.</remarks>
 unit Atlas.Common.Index.LibraryNameScan;
@@ -15,13 +18,17 @@ unit Atlas.Common.Index.LibraryNameScan;
 interface
 
 uses
-  Atlas.Common.Index.Contract;
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Pascal.Contract;
 
 type
+  /// <summary>Liest Namen und Helfer aus dem Text einer Unit.</summary>
   TLibraryNameScan = record
   public
-    /// <summary>Namen auf oberster Ebene im interface-Teil des Unit-Textes AText in Reihenfolge.</summary>
-    class function Scan(const AText: string): TArray<TLibraryName>; static;
+    /// <summary>Namen auf oberster Ebene und Helfer im interface-Teil des Unit-Textes AText in Reihenfolge (nur Names
+    /// und Helpers gesetzt). Bedingte Zweige nach den Symbolen und Include-Dateien von ASource; ohne Symbole gilt der
+    /// erste.</summary>
+    class function Scan(const AText: string; const ASource: TPascalSource): TLibraryNameUnit; static;
     /// <summary>AText bis vor die erste Zeile, die mit implementation beginnt; ganz ohne solche Zeile.</summary>
     class function InterfacePart(const AText: string): string; static;
   end;
@@ -31,8 +38,9 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.Lexer;
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Lexer,
+  Atlas.Common.Pascal.Preprocessor;
 
 {$SCOPEDENUMS ON}
 
@@ -40,19 +48,41 @@ type
   /// <summary>Abschnitt, in dem der Durchlauf gerade steht.</summary>
   TNameSection = (None, Types, Consts, Vars, Routines);
 
+  /// <summary>Welcher Zweig der bedingten Übersetzung gilt gerade?</summary>
+  TNameBranches = record
+    // Tiefe der bedingten Übersetzung und Tiefe, ab der übersprungen wird (0 = keine).
+    Level: Integer;
+    SkipFrom: Integer;
+    /// <summary>Je Tiefe ab 1: Hat schon ein Zweig gegolten?</summary>
+    Taken: TArray<Boolean>;
+    /// <summary>Inaktive Bereiche nach den Symbolen der Quelle in Reihenfolge; nil = jeder Zweig kommt infrage.
+    /// </summary>
+    Inactive: TArray<TTextRange>;
+    // Erster Bereich in Inactive, der hinter der letzten Abfrage enden kann.
+    NextInactive: Integer;
+    /// <summary>Füllt Inactive für AText nach den Symbolen von ASource.</summary>
+    procedure Prepare(const AText: string; const ASource: TPascalSource);
+    /// <summary>Kann der Zweig gelten, der an AStart (hinter seiner Direktive) beginnt?</summary>
+    function Possible(const AStart: TTextPosition): Boolean;
+    /// <summary>{$IF…}, dessen Zweig an AStart beginnt.</summary>
+    procedure Open(const AStart: TTextPosition);
+    /// <summary>{$ELSE} bzw. {$ELSEIF}, dessen Zweig an AStart beginnt.</summary>
+    procedure Switch(const AStart: TTextPosition);
+    /// <summary>{$ENDIF} bzw. {$IFEND}.</summary>
+    procedure Close;
+  end;
+
   /// <summary>Code-Token des interface-Teils ohne Kommentare und ohne die übersprungenen Zweige.</summary>
   TNameTokens = record
     Items: TArray<TPascalToken>;
     /// <summary>Galt an der Stelle von Items[i] {$SCOPEDENUMS ON}?</summary>
     Scoped: TArray<Boolean>;
-    // Tiefe der bedingten Übersetzung, Tiefe, ab der übersprungen wird (0 = keine), und {$SCOPEDENUMS}.
-    Level: Integer;
-    SkipFrom: Integer;
+    Branches: TNameBranches;
     IsScoped: Boolean;
-    /// <summary>Wertet die Direktive AText aus (Zweige, {$SCOPEDENUMS}).</summary>
-    procedure TakeDirective(const AText: string);
-    /// <summary>Filtert die Token von AText.</summary>
-    procedure Load(const AText: string);
+    /// <summary>Wertet die Direktive AToken aus (Zweige, {$SCOPEDENUMS}).</summary>
+    procedure TakeDirective(const AToken: TPascalToken);
+    /// <summary>Filtert die Token von AText; Zweige nach ASource.</summary>
+    procedure Load(const AText: string; const ASource: TPascalSource);
   end;
 
   /// <summary>Flacher Durchlauf über die Token.</summary>
@@ -63,6 +93,9 @@ type
     Section: TNameSection;
     Names: TList<TLibraryName>;
     Seen: TDictionary<string, Boolean>;
+    /// <summary>Gelesene Namen nicht aufnehmen (nicht öffentliche Mitglieder, innere Typen).</summary>
+    Muted: Boolean;
+    Helpers: TList<TLibraryHelper>;
     /// <summary>Token an APos; ein leeres Symbol hinter dem Ende.</summary>
     function At(APos: Integer): TPascalToken;
     /// <summary>Ist das Token an APos das Wort AWord (Schlüsselwort oder Bezeichner)?</summary>
@@ -78,7 +111,11 @@ type
     /// <summary>Öffnet das Token an APos (class, record, object, interface, dispinterface) einen Rumpf mit end?
     /// </summary>
     function OpensBody(APos: Integer): Boolean;
-    /// <summary>Stelle hinter dem end des Rumpfs, dessen Anfang vor APos liegt.</summary>
+    /// <summary>Beginnt an APos ein Record? Die Einschränkung &lt;T: record&gt; ist keiner.</summary>
+    function StartsRecord(APos: Integer): Boolean;
+    /// <summary>Beginnt an APos (class bzw. record) ein Helfer? Ein Mitglied namens Helper macht keinen.</summary>
+    function StartsHelper(APos: Integer): Boolean;
+    /// <summary>Stelle hinter dem end des Rumpfs, dessen Anfang vor APos liegt, spätestens vor implementation.</summary>
     function AfterBody(APos: Integer): Integer;
     /// <summary>Stelle hinter dem nächsten ; außerhalb von Klammern und Rümpfen.</summary>
     function AfterStatement(APos: Integer): Integer;
@@ -92,8 +129,20 @@ type
     procedure ReadConst;
     /// <summary>Liest Variablen ab dem ersten Namen.</summary>
     procedure ReadVars;
-    /// <summary>Liest eine Routine ab procedure bzw. function.</summary>
-    procedure ReadRoutine;
+    /// <summary>Text von AStart bis vor AStop in einer Zeile.</summary>
+    function TextOf(AStart, AStop: Integer): string;
+    /// <summary>Liest eine Routine der Art AKind (bzw. Eigenschaft) ab ihrem Schlüsselwort.</summary>
+    procedure ReadRoutine(AKind: TIndexSymbolKind);
+    /// <summary>Liest den Helfer mit Namen an ANamePos, dessen Definition (class bzw. record) an Pos beginnt.</summary>
+    procedure ReadHelper(ANamePos: Integer);
+    /// <summary>Zieltyp ab for; '' ohne for.</summary>
+    function TakeTarget: string;
+    /// <summary>Wechselt bei private, public … nach AVisible; False ohne Sichtbarkeit.</summary>
+    function TakeVisibility(var AVisible: Boolean): Boolean;
+    /// <summary>Liest die Mitglieder eines Helfers bis vor AStop.</summary>
+    procedure ReadMembers(AStop: Integer);
+    /// <summary>Liest ein Mitglied, einen Abschnitt oder eine Direktive.</summary>
+    procedure ReadMember;
     /// <summary>Wechselt den Abschnitt bei einem Abschnitts-Schlüsselwort; False ohne.</summary>
     function TakeSection: Boolean;
     /// <summary>Liest eine Anweisung im aktuellen Abschnitt.</summary>
@@ -136,42 +185,113 @@ begin
   end;
 end;
 
+{ TNameBranches }
+
+procedure TNameBranches.Prepare(const AText: string; const ASource: TPascalSource);
+var
+  mResult: TPreprocessorResult;
+  mIssue: TPreprocessorIssue;
+begin
+  if (Length(ASource.Defines) = 0) or not TPascalPreprocessor.HasConditionals(AText) then
+  begin
+    Exit;
+  end;
+  mResult := TPascalPreprocessor.Process(AText, TPascalPreprocessor.SourceOptions(ASource));
+  for mIssue in mResult.Issues do
+  begin
+    // Die fehlende Datei könnte die Symbole setzen, nach denen die Zweige fragen.
+    if mIssue.Kind = TPreprocessorIssueKind.IncludeMissing then
+    begin
+      Exit;
+    end;
+  end;
+  Inactive := TPascalPreprocessor.MainInactive(mResult);
+end;
+
+function TNameBranches.Possible(const AStart: TTextPosition): Boolean;
+begin
+  // Ein Bereich, der an AStart endet, gehört noch dazu: Dort beginnt sein letzter, leerer Zweig.
+  while (NextInactive < Length(Inactive)) and
+    (TTextPosition.Compare(Inactive[NextInactive].EndPos, AStart) < 0) do
+  begin
+    Inc(NextInactive);
+  end;
+  Result := (NextInactive >= Length(Inactive)) or
+    (TTextPosition.Compare(AStart, Inactive[NextInactive].StartPos) < 0);
+end;
+
+procedure TNameBranches.Open(const AStart: TTextPosition);
+begin
+  Inc(Level);
+  if SkipFrom > 0 then
+  begin
+    Exit;
+  end;
+  if Level >= Length(Taken) then
+  begin
+    SetLength(Taken, Level * 2 + 2);
+  end;
+  Taken[Level] := Possible(AStart);
+  if not Taken[Level] then
+  begin
+    SkipFrom := Level;
+  end;
+end;
+
+procedure TNameBranches.Switch(const AStart: TTextPosition);
+begin
+  if (Level = 0) or ((SkipFrom > 0) and (SkipFrom < Level)) then
+  begin
+    Exit;
+  end;
+  SkipFrom := Level;
+  if not Taken[Level] and Possible(AStart) then
+  begin
+    Taken[Level] := True;
+    SkipFrom := 0;
+  end;
+end;
+
+procedure TNameBranches.Close;
+begin
+  if Level = 0 then
+  begin
+    Exit;
+  end;
+  if SkipFrom = Level then
+  begin
+    SkipFrom := 0;
+  end;
+  Dec(Level);
+end;
+
 { TNameTokens }
 
-procedure TNameTokens.TakeDirective(const AText: string);
+procedure TNameTokens.TakeDirective(const AToken: TPascalToken);
 begin
-  case ConditionalStep(TPascalLexer.DirectiveName(AText)) of
+  case ConditionalStep(TPascalLexer.DirectiveName(AToken.Text)) of
     1:
-      Inc(Level);
+      Branches.Open(AToken.EndPos);
     0:
-      if SkipFrom = 0 then
-      begin
-        SkipFrom := Level;
-      end;
+      Branches.Switch(AToken.EndPos);
     -1:
-      begin
-        if SkipFrom = Level then
-        begin
-          SkipFrom := 0;
-        end;
-        Dec(Level);
-      end;
+      Branches.Close;
   else
-    if SkipFrom = 0 then
+    if Branches.SkipFrom = 0 then
     begin
-      IsScoped := ScopedAfter(AText, IsScoped);
+      IsScoped := ScopedAfter(AToken.Text, IsScoped);
     end;
   end;
 end;
 
-procedure TNameTokens.Load(const AText: string);
+procedure TNameTokens.Load(const AText: string; const ASource: TPascalSource);
 var
   mToken: TPascalToken;
   mList: TList<TPascalToken>;
   mScoped: TList<Boolean>;
 begin
-  Level := 0;
-  SkipFrom := 0;
+  Branches := Default(TNameBranches);
+  Branches.Prepare(AText, ASource);
   IsScoped := False;
   mList := TList<TPascalToken>.Create;
   mScoped := TList<Boolean>.Create;
@@ -180,9 +300,9 @@ begin
     begin
       if mToken.Kind = TPascalTokenKind.Directive then
       begin
-        TakeDirective(mToken.Text);
+        TakeDirective(mToken);
       end
-      else if (mToken.Kind <> TPascalTokenKind.Comment) and (SkipFrom = 0) then
+      else if (mToken.Kind <> TPascalTokenKind.Comment) and (Branches.SkipFrom = 0) then
       begin
         mList.Add(mToken);
         mScoped.Add(IsScoped);
@@ -236,7 +356,7 @@ var
 begin
   mName.Name := TPascalLexer.PlainName(At(APos).Text);
   mKey := UpperCase(mName.Name) + '|' + IntToStr(Ord(AKind));
-  if Seen.ContainsKey(mKey) then
+  if Muted or Seen.ContainsKey(mKey) then
   begin
     Exit;
   end;
@@ -295,6 +415,18 @@ begin
   Result := not IsSymbol(mPos, ';');
 end;
 
+function TNameScanner.StartsRecord(APos: Integer): Boolean;
+begin
+  Result := At(APos).IsKeyword('record') and not (IsSymbol(APos + 1, '>') or IsSymbol(APos + 1, ',') or
+    IsSymbol(APos + 1, ';'));
+end;
+
+function TNameScanner.StartsHelper(APos: Integer): Boolean;
+begin
+  Result := (IsWord(APos, 'class') or IsWord(APos, 'record')) and IsWord(APos + 1, 'helper') and
+    (IsWord(APos + 2, 'for') or IsSymbol(APos + 2, '('));
+end;
+
 function TNameScanner.AfterBody(APos: Integer): Integer;
 var
   mDepth: Integer;
@@ -302,14 +434,14 @@ var
 begin
   mDepth := 1;
   Result := APos;
-  while (Result < Length(Tokens.Items)) and (mDepth > 0) do
+  while (Result < Length(Tokens.Items)) and (mDepth > 0) and not IsWord(Result, 'implementation') do
   begin
     mToken := At(Result);
     if mToken.IsKeyword('end') then
     begin
       Dec(mDepth);
     end
-    else if mToken.IsKeyword('record') or
+    else if StartsRecord(Result) or
       ((mToken.IsKeyword('class') or mToken.IsKeyword('object') or mToken.IsKeyword('interface') or
       mToken.IsKeyword('dispinterface')) and IsSymbol(Result - 1, '=') and OpensBody(Result)) then
     begin
@@ -332,7 +464,7 @@ begin
     begin
       Result := AfterBrackets(Result, '[', ']');
     end
-    else if At(Result).IsKeyword('record') then
+    else if StartsRecord(Result) then
     begin
       Result := AfterBody(Result + 1);
     end
@@ -354,7 +486,7 @@ begin
   begin
     Result := TIndexSymbolKind.EnumType;
   end
-  else if IsWord(APos + 1, 'helper') then
+  else if StartsHelper(APos) then
   begin
     Result := TIndexSymbolKind.HelperType;
   end
@@ -423,12 +555,16 @@ begin
   end;
   mKind := TypeKindAt(Pos);
   Add(mNamePos, mKind);
-  if mKind = TIndexSymbolKind.EnumType then
+  if mKind = TIndexSymbolKind.HelperType then
+  begin
+    ReadHelper(mNamePos);
+  end
+  else if mKind = TIndexSymbolKind.EnumType then
   begin
     AddEnumValues(Pos);
   end
   else if (mKind in [TIndexSymbolKind.ClassType, TIndexSymbolKind.RecordType, TIndexSymbolKind.InterfaceType,
-    TIndexSymbolKind.ObjectType, TIndexSymbolKind.HelperType]) and OpensBody(Pos) then
+    TIndexSymbolKind.ObjectType]) and OpensBody(Pos) then
   begin
     Pos := AfterBody(Pos + 1);
   end;
@@ -458,22 +594,148 @@ begin
   Pos := AfterStatement(Pos);
 end;
 
-procedure TNameScanner.ReadRoutine;
+function TNameScanner.TextOf(AStart, AStop: Integer): string;
+begin
+  Result := Copy(Text, At(AStart).Offset + 1, At(AStop - 1).Offset + Length(At(AStop - 1).Text) - At(AStart).Offset);
+  Result := String.Join(' ', Result.Split([' ', #9, #13, #10], TStringSplitOptions.ExcludeEmpty));
+end;
+
+procedure TNameScanner.ReadRoutine(AKind: TIndexSymbolKind);
 var
   mStart, mStop: Integer;
-  mSignature: string;
 begin
   mStart := Pos;
   mStop := AfterStatement(Pos + 1);
   if IsName(mStart + 1) then
   begin
-    mSignature := Copy(Text, At(mStart).Offset + 1, At(mStop - 1).Offset + Length(At(mStop - 1).Text) -
-      At(mStart).Offset);
-    mSignature := String.Join(' ', mSignature.Split([' ', #9, #13, #10], TStringSplitOptions.ExcludeEmpty));
-    Add(mStart + 1, TIndexSymbolKind.Routine, mSignature);
+    if IsWord(mStart - 1, 'class') then
+    begin
+      Add(mStart + 1, AKind, TextOf(mStart - 1, mStop));
+    end
+    else
+    begin
+      Add(mStart + 1, AKind, TextOf(mStart, mStop));
+    end;
   end;
   Pos := mStop;
   Section := TNameSection.Routines;
+end;
+
+procedure TNameScanner.ReadHelper(ANamePos: Integer);
+var
+  mInner: TNameScanner;
+  mHelper: TLibraryHelper;
+  mStop: Integer;
+begin
+  mStop := AfterBody(Pos + 1);
+  if not Muted then
+  begin
+    // Eigener Durchlauf über dieselben Token: Die Mitglieder zählen nicht zu den Namen der Unit.
+    mInner := Self;
+    mInner.Names := TList<TLibraryName>.Create;
+    mInner.Seen := TDictionary<string, Boolean>.Create;
+    try
+      Inc(mInner.Pos, 2);
+      if mInner.IsSymbol(mInner.Pos, '(') then
+      begin
+        mInner.Pos := mInner.AfterBrackets(mInner.Pos, '(', ')');
+      end;
+      mHelper.Name := TPascalLexer.PlainName(At(ANamePos).Text);
+      mHelper.Target := mInner.TakeTarget;
+      mInner.ReadMembers(mStop - 1);
+      mHelper.Members := mInner.Names.ToArray;
+      Helpers.Add(mHelper);
+    finally
+      mInner.Seen.Free;
+      mInner.Names.Free;
+    end;
+  end;
+  Pos := mStop;
+end;
+
+function TNameScanner.TakeTarget: string;
+begin
+  Result := '';
+  if not IsWord(Pos, 'for') then
+  begin
+    Exit;
+  end;
+  Result := TPascalLexer.PlainName(At(Pos + 1).Text);
+  Inc(Pos, 2);
+  while IsSymbol(Pos, '.') do
+  begin
+    Result := Result + '.' + TPascalLexer.PlainName(At(Pos + 1).Text);
+    Inc(Pos, 2);
+  end;
+  if IsSymbol(Pos, '<') then
+  begin
+    Pos := AfterBrackets(Pos, '<', '>');
+  end;
+end;
+
+function TNameScanner.TakeVisibility(var AVisible: Boolean): Boolean;
+begin
+  Result := True;
+  if IsWord(Pos, 'public') or IsWord(Pos, 'published') then
+  begin
+    AVisible := True;
+  end
+  else if IsWord(Pos, 'private') or IsWord(Pos, 'protected') then
+  begin
+    AVisible := False;
+  end
+  else
+  begin
+    // Das Wort hinter strict bestimmt die Sichtbarkeit.
+    Result := IsWord(Pos, 'strict');
+  end;
+  if Result then
+  begin
+    Inc(Pos);
+    Section := TNameSection.None;
+  end;
+end;
+
+procedure TNameScanner.ReadMembers(AStop: Integer);
+var
+  mVisible: Boolean;
+begin
+  mVisible := True;
+  Section := TNameSection.None;
+  while Pos < AStop do
+  begin
+    if not TakeVisibility(mVisible) and not TakeSection then
+    begin
+      Muted := not mVisible;
+      ReadMember;
+    end;
+  end;
+end;
+
+procedure TNameScanner.ReadMember;
+begin
+  if IsWord(Pos, 'class') then
+  begin
+    Inc(Pos);
+  end
+  else if IsWord(Pos, 'procedure') or IsWord(Pos, 'function') then
+  begin
+    ReadRoutine(TIndexSymbolKind.Method);
+  end
+  else if IsWord(Pos, 'constructor') then
+  begin
+    ReadRoutine(TIndexSymbolKind.Constructor_);
+  end
+  else if IsWord(Pos, 'property') then
+  begin
+    ReadRoutine(TIndexSymbolKind.Property_);
+  end
+  else
+  begin
+    // Innere Typen und class var bietet die Vervollständigung zum Zieltyp nicht an.
+    Muted := Muted or (Section <> TNameSection.Consts);
+    ReadStatement;
+  end;
 end;
 
 function TNameScanner.TakeSection: Boolean;
@@ -507,7 +769,7 @@ begin
   end
   else if IsWord(Pos, 'procedure') or IsWord(Pos, 'function') then
   begin
-    ReadRoutine;
+    ReadRoutine(TIndexSymbolKind.Routine);
   end
   else if IsName(Pos) and (Section = TNameSection.Types) then
   begin
@@ -570,20 +832,24 @@ begin
   Result := AText;
 end;
 
-class function TLibraryNameScan.Scan(const AText: string): TArray<TLibraryName>;
+class function TLibraryNameScan.Scan(const AText: string; const ASource: TPascalSource): TLibraryNameUnit;
 var
   mScanner: TNameScanner;
 begin
+  Result := Default(TLibraryNameUnit);
   mScanner := Default(TNameScanner);
   mScanner.Text := InterfacePart(AText);
-  mScanner.Tokens.Load(mScanner.Text);
+  mScanner.Tokens.Load(mScanner.Text, ASource);
   mScanner.Names := TList<TLibraryName>.Create;
+  mScanner.Helpers := TList<TLibraryHelper>.Create;
   mScanner.Seen := TDictionary<string, Boolean>.Create;
   try
     mScanner.Run;
-    Result := mScanner.Names.ToArray;
+    Result.Names := mScanner.Names.ToArray;
+    Result.Helpers := mScanner.Helpers.ToArray;
   finally
     mScanner.Seen.Free;
+    mScanner.Helpers.Free;
     mScanner.Names.Free;
   end;
 end;

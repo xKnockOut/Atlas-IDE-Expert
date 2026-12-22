@@ -1023,7 +1023,7 @@ begin
         Continue;
       end;
       mHelper := mUnitInfo.Symbols[mEntry.SymbolPos];
-      mDepth := HelperDepth(mHelper, ATypes);
+      mDepth := HelperDepth(mHelper.Ancestors[High(mHelper.Ancestors)], ATypes);
       if mDepth < 0 then
       begin
         Continue;
@@ -1033,6 +1033,10 @@ begin
         Exit;
       end;
       AddHelperMembers(Self, mUnitInfo, mHelper.Name, mDepth, mEdit, mKnown);
+    end;
+    if Assigned(FRequest.LibraryNames) then
+    begin
+      AddLibraryHelperMembers(Self, FRequest.LibraryNames(), ATypes, mKnown);
     end;
   finally
     mKnown.Free;
