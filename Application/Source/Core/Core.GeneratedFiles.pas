@@ -52,6 +52,7 @@ type
 implementation
 
 uses
+  Atlas.Text.GeneratedFiles,
   Atlas.Text.Json,
   System.SysUtils,
   System.Classes,
@@ -107,12 +108,12 @@ end;
 /// <summary>Einträge (path, script) der Liste; löst bei ungültiger Liste eine Ausnahme aus.</summary>
 function TableEntries(const ARoot: string): TArray<TGeneratedFile>;
 var
-  mEntry: TCheckCiGenerated;
+  mEntry: TTextGeneratedFile;
   mItem: TGeneratedFile;
 begin
   Result := nil;
   for mEntry in TCheckCiPlan.ParseGenerated(TFile.ReadAllText(TPath.Combine(ARoot,
-    TCheckCiPlan.cGeneratedFile.Replace('/', PathDelim)), TEncoding.UTF8)) do
+    TCheckCiPlan.cGeneratedFile.Replace('/', PathDelim)), TEncoding.UTF8)).Files do
   begin
     mItem := Default(TGeneratedFile);
     mItem.Path := mEntry.Path;

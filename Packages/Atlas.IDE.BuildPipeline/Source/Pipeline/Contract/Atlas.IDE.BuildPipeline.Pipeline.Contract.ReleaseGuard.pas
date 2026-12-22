@@ -13,7 +13,8 @@ type
   /// <summary>Art eines Verstoßes; bestimmt Text und Hinweis, wo die Option zu ändern ist.</summary>
   TAtlasReleaseIssue = (DebugDefine, DebugInfo, DebugInfoInExe, StackFrames, Assertions, RangeChecks, OverflowChecks,
     Optimization, DebugDcus, RuntimePackages, MemoryLeaks, DebugUnit, VersionMissing, VersionUnchanged,
-    VersionMismatch, OutputFolder, DpiUnaware, MapFile, Sbom);
+    VersionMismatch, OutputFolder, DpiUnaware, MapFile, Sbom, BuildEventPath, BuildEventUnchecked,
+    BuildEventConfiguration);
   /// <summary>Art eines Befunds der Stückliste (#3617); wie atlas.server.sbom ihn nennt.</summary>
   TAtlasReleaseSbomKind = (VersionMissing, LicenseMissing, LicenseDenied, LicenseReview);
   /// <summary>Ergebnis einer Prüfung vor dem Build.</summary>
@@ -29,6 +30,17 @@ type
     Pattern: string;
     FileName: string;
     Line: Integer;
+  end;
+
+  /// <summary>Ein Build-Ereignis der .dproj (#3950): Name der Eigenschaft (PreBuildEvent, PreLinkEvent,
+  /// PostBuildEvent), Befehle der geprüften Konfiguration und der Konfiguration Debug ('' = keins) und ob der
+  /// Rückgabewert des letzten Befehls den Bau nicht abbricht (IgnoreExitCode true bzw. CancelOnError false).</summary>
+  TAtlasReleaseBuildEvent = record
+    Name: string;
+    Command: string;
+    /// <summary>Befehl in der Konfiguration Debug für dieselbe Plattform; nur mit HasDebugConfiguration.</summary>
+    DebugCommand: string;
+    IgnoresExitCode: Boolean;
   end;
 
   /// <summary>Projektoptionen, wie die IDE sie für den Build verwendet (Rohwerte mit Erbe; '' = nicht gesetzt).
@@ -94,6 +106,8 @@ type
     /// <summary>Befunde der Stückliste (#3617, build.sbom = afterRelease und Prüfung sbom an); der Server liefert sie
     /// vor dem Build.</summary>
     SbomProblems: TArray<TAtlasReleaseSbomProblem>;
+    /// <summary>Pre-Build-, Pre-Link- und Post-Build-Ereignis mit geerbten Werten (#3950).</summary>
+    BuildEvents: TArray<TAtlasReleaseBuildEvent>;
     /// <summary>Gibt es die Konfiguration Debug? Nur dann gilt DebugOutputFolder.</summary>
     HasDebugConfiguration: Boolean;
     /// <summary>DCC_ExeOutput der Konfiguration Debug für dieselbe Plattform.</summary>
@@ -127,7 +141,12 @@ type
     /// <summary>Art des Befunds der Stückliste (Issue = Sbom); Value ist die Bibliothek, Origin die Lizenz und Detail
     /// das Muster aus sbom.licenses.deny/review.</summary>
     SbomKind: TAtlasReleaseSbomKind;
-    /// <summary>Fundstelle im Projektquelltext (memoryLeaks, debugUnits); Zeile ab 1, sonst 0.</summary>
+    /// <summary>Build-Ereignis des Befunds (#3950, PostBuildEvent …); Value ist der absolute Pfad, das Befehlswort
+    /// oder die Konfiguration, in der das Ereignis steht, Detail die, in der es fehlt, Line die Zeile im Ereignis.
+    /// </summary>
+    Event: string;
+    /// <summary>Fundstelle im Projektquelltext (memoryLeaks, debugUnits); Zeile ab 1, sonst 0. Bei buildEvents
+    /// die Zeile im Befehl des Ereignisses ohne FileName.</summary>
     FileName: string;
     Line: Integer;
   end;

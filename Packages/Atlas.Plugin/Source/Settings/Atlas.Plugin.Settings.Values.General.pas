@@ -222,7 +222,7 @@ type
     /// <summary>atlas (nur Befehle von Atlas) oder all (auch die der IDE und anderer Erweiterungen,
     /// shortcutTips.scope).</summary>
     ShortcutTipsScope: string;
-    /// <summary>Einmal täglich nach einer neuen Version sehen (#495, updates.check); Vorgabe aus, beim ersten
+    /// <summary>Alle zwölf Stunden nach einer neuen Version sehen (#495, updates.check); Vorgabe aus, beim ersten
     /// Start wird gefragt.</summary>
     UpdatesCheck: Boolean;
     /// <summary>Updates installieren (#1519, updates.install): off (nur Hinweis wie #495), ask (Vorgabe: auf Klick

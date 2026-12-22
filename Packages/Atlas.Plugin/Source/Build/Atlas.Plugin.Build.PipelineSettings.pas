@@ -28,7 +28,7 @@ type
   /// <summary>Einzeln abschaltbare Prüfung (build.releaseChecks).</summary>
   TAtlasReleaseCheck = (DebugDefine, DebugInfo, StackFrames, Assertions, RangeChecks, OverflowChecks, Optimization,
     DebugDcus, RuntimePackages, MemoryLeaks, DebugUnits, VersionInfo, VersionMatches, OutputFolder, DpiAware, MapFile,
-    Sbom);
+    Sbom, BuildEvents);
   /// <summary>build.gate (#529): off und warn melden nur, block bricht den Build ab.</summary>
   TAtlasBuildGate = (Off, Warn, Block);
 {$SCOPEDENUMS OFF}
@@ -59,16 +59,16 @@ type
     cReleaseConfiguration = 'Release';
     cCheckNames: array[TAtlasReleaseCheck] of string = ('debugDefine', 'debugInfo', 'stackFrames', 'assertions',
       'rangeChecks', 'overflowChecks', 'optimization', 'debugDcus', 'runtimePackages', 'memoryLeaks', 'debugUnits',
-      'versionInfo', 'versionMatches', 'outputFolder', 'dpiAware', 'mapFile', 'sbom');
+      'versionInfo', 'versionMatches', 'outputFolder', 'dpiAware', 'mapFile', 'sbom', 'buildEvents');
     /// <summary>Prüfungen mit Sollwert (Compileroptionen).</summary>
     cHasTarget: array[TAtlasReleaseCheck] of Boolean = (False, True, True, True, True, True, True, True, True, False,
-      False, False, False, False, False, True, False);
+      False, False, False, False, False, True, False, False);
     /// <summary>Vorgabe des Sollwerts; True = an.</summary>
     cDefaultExpected: array[TAtlasReleaseCheck] of Boolean = (False, False, False, False, False, False, True, False,
-      False, False, False, False, False, False, False, True, False);
+      False, False, False, False, False, False, False, True, False, False);
     /// <summary>Prüfungen, deren Sollwert auch „wie Debug“ sein kann (und es von Haus aus ist).</summary>
     cCanFollowDebug: array[TAtlasReleaseCheck] of Boolean = (False, False, False, False, False, False, False, False,
-      True, False, False, False, False, False, False, False, False);
+      True, False, False, False, False, False, False, False, False, False);
     /// <summary>Schreibweise des Sollwerts „wie Debug“ in build.releaseChecks.</summary>
     cFollowsDebugName = 'asDebug';
     /// <summary>Sollwert von mapFile (#2642): „detailliert“ (an) oder „Publics“ (aus) genügen.</summary>
