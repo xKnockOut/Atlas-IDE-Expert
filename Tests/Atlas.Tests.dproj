@@ -2354,6 +2354,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.YouTrackCounts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.YouTrackQueryAssist.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Contract.QueryAssist.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Plan.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.GitHubCounts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.GitHubQueryAssist.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.EndPull.Tests.pas"/>
@@ -2442,6 +2443,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.FlowFrame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.TimeDialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.TimeList.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Plan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.TimeDialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.CommentEditor.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.CommentEditor.Tests.pas"/>
