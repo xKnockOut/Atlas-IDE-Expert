@@ -195,15 +195,17 @@ end;
 /// <summary>Feste Antworten des gefälschten git je Aufruf; False für andere Aufrufe.</summary>
 function FixedAnswer(const ACall: string; out AOutput: string): Boolean;
 const
-  cCalls: array[0..9] of string = ('rev-parse --abbrev-ref HEAD', 'rev-parse --verify --quiet HEAD^{commit}',
+  cCalls: array[0..11] of string = ('rev-parse --abbrev-ref HEAD', 'rev-parse --verify --quiet HEAD^{commit}',
     'merge-base b1 t1', 'rev-list --count base..b1', 'rev-list --count base..t1',
     'diff --name-only --no-renames --diff-filter=d base b1 -- *.pas',
     'diff --name-only --no-renames --diff-filter=d base t1 -- *.pas',
     'grep -l -i -w -F -e Nutzer tree1 -- *.pas', 'grep -l -i -w -F -e Nutzer -e Basis tree1 -- *.pas',
-    'log -n 1 --format=%h%x09%s --pickaxe-regex -S\bAlt\b base..t1');
-  cAnswers: array[0..9] of string = ('feature/x', 'b1', 'base', '4', '12', 'Src/Nutzer.pas', 'Src/Basis.pas',
+    'log -n 1 --format=%h%x09%s --pickaxe-regex -S\bAlt\b base..t1',
+    'log -n 1 --format=%h%x09%s -G\bAlt\b base..t1', 'log -n 1 --format=%h%x09%s -G\bTKarte\b base..t1');
+  cAnswers: array[0..11] of string = ('feature/x', 'b1', 'base', '4', '12', 'Src/Nutzer.pas', 'Src/Basis.pas',
     'tree1:Src/Andere.pas'#10'tree1:Src/Nutzer.pas', 'tree1:Src/Andere.pas'#10'tree1:Src/Nutzer.pas',
-    'abc1234'#9'Alt in Neu umbenannt (#5)');
+    'abc1234'#9'Alt in Neu umbenannt (#5)', 'def5678'#9'Alt bekommt einen Parameter (#6)',
+    'fed9012'#9'TKarte ist jetzt ein Record (#8)');
 var
   mIndex: Integer;
 begin
@@ -288,16 +290,6 @@ begin
       AOutput := '';
       if FOnlyChangedLines and mCall.Contains(' -S') then
       begin
-        Exit;
-      end;
-      if mCall = 'log -n 1 --format=%h%x09%s -G\bAlt\b base..t1' then
-      begin
-        AOutput := 'def5678'#9'Alt bekommt einen Parameter (#6)'#10;
-        Exit;
-      end;
-      if mCall = 'log -n 1 --format=%h%x09%s -G\bTKarte\b base..t1' then
-      begin
-        AOutput := 'fed9012'#9'TKarte ist jetzt ein Record (#8)'#10;
         Exit;
       end;
       if FailingAnswer(mCall, FUnreadable, FGrepFails, AOutput, Result) then
