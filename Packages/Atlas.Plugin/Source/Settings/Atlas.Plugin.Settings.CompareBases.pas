@@ -11,6 +11,7 @@ unit Atlas.Plugin.Settings.CompareBases;
 interface
 
 type
+  /// <summary>Vergleichsbasen der Einstellung editor.gitGutter.base als Auswahl.</summary>
   TAtlasCompareBases = class
   public const
     cWorkingCopy = 'workingCopy';

@@ -26,6 +26,7 @@ type
     Changed: TProc;
   end;
 
+  /// <summary>Befehl „Änderungsmarken vergleichen mit …“: anmelden, ausführen, abmelden.</summary>
   TAtlasIdeLineBase = class
   private class var
     FServices: TAtlasLineBaseServices;

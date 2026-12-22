@@ -11,6 +11,7 @@ uses
   Atlas.IDE.Base.Foundation.VersionControl;
 
 type
+  /// <summary>Branches einer Arbeitskopie für Auswahllisten.</summary>
   TAtlasVcsShellBranches = class
   public
     /// <summary>Liest die Branches zur Arbeitskopie um AFolder und gibt ihre Namen im Hauptthread an ADone (leer ohne

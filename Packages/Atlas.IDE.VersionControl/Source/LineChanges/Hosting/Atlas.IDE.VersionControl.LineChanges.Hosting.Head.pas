@@ -29,6 +29,7 @@ type
     BaseMissing: TProc<string>;
   end;
 
+  /// <summary>Stand der beobachteten Datei in der Vergleichsbasis.</summary>
   TAtlasLineHead = class
   private
     FSources: TAtlasLineHeadSources;
@@ -43,7 +44,9 @@ type
     procedure Store(const AStand: TAtlasLineStand; const ALines: TArray<string>; const ABase: TAtlasVcsBase;
       AKind: TAtlasVcsKind);
   public
+    /// <summary>Leerer Stand, der über ASources liest; ein früheres Ergebnis verfällt.</summary>
     constructor Create(const ASources: TAtlasLineHeadSources);
+    /// <inheritdoc/>
     destructor Destroy; override;
     /// <summary>Vergisst den Stand; ein laufendes Ergebnis verfällt.</summary>
     procedure Reset;

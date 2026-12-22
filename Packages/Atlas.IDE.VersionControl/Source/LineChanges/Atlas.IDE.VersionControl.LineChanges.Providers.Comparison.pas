@@ -30,6 +30,7 @@ type
     Save: TProc<string>;
   end;
 
+  /// <summary>Vergleichsbasis der geöffneten Projektgruppe aus Ablage und Einstellung.</summary>
   TAtlasLineComparisonProvider = class(TInterfacedObject, IAtlasLineComparison)
   private
     FSources: TAtlasLineComparisonSources;
@@ -37,7 +38,9 @@ type
     /// <summary>Gemerkte Wahl; liest die Ablage beim ersten Mal.</summary>
     function Choices: TAtlasBaseChoices;
   public
+    /// <summary>Basis mit den Zugängen ASources; die Ablage wird erst beim ersten Zugriff gelesen.</summary>
     constructor Create(const ASources: TAtlasLineComparisonSources);
+    /// <inheritdoc/>
     destructor Destroy; override;
     /// <inheritdoc/>
     function Current: TAtlasVcsBase;

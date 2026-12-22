@@ -23,6 +23,7 @@ type
     MainBranch: string;
   end;
 
+  /// <summary>Auswahl und Texte des Dialogs ohne VCL.</summary>
   TAtlasLineBaseView = class
   public
     /// <summary>Arten der Auswahl in Reihenfolge.</summary>

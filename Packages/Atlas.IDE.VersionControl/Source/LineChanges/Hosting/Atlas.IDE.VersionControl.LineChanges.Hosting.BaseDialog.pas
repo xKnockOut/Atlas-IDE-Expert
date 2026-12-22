@@ -17,6 +17,7 @@ uses
   Atlas.IDE.VersionControl.LineChanges.Hosting.BaseView;
 
 type
+  /// <summary>Dialog „Vergleichsbasis der Änderungsmarken“.</summary>
   TAtlasLineBaseDialog = class(TAtlasDialog)
   private
     FQuestion: TAtlasLineBaseQuestion;

@@ -18,6 +18,7 @@ uses
   Atlas.IDE.Base.Foundation.VersionControl;
 
 type
+  /// <summary>Startet und beendet die Änderungsmarken mit ihrer Vergleichsbasis.</summary>
   TAtlasVcsShellLineComparison = class
   public
     /// <summary>Startet Marken und Befehl über den Dienst AVcs, mit den Haken, die der Tracker schon abgelegt hat;

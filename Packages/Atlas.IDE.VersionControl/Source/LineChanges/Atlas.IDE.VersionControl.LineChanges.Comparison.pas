@@ -25,7 +25,9 @@ type
   private
     FItems: TDictionary<string, string>;
   public
+    /// <summary>Leere Ablage ohne gemerkte Wahl.</summary>
     constructor Create;
+    /// <inheritdoc/>
     destructor Destroy; override;
     /// <summary>Übernimmt die Wahl aus dem JSON-Text AText; False, wenn er unbrauchbar ist (dann bleibt nichts
     /// gemerkt).</summary>
@@ -38,6 +40,7 @@ type
     procedure Choose(const AKey, ADefault: string; const ABase: TAtlasVcsBase);
   end;
 
+  /// <summary>Liest den Stand einer Datei in der Vergleichsbasis.</summary>
   TAtlasLineStands = class
   public
     /// <summary>Stand von AFileName in ABase; startet Prozesse, nur im Hintergrund aufrufen.</summary>
