@@ -49,47 +49,13 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
-  Atlas.IDE.Tracker.Issues.GitHubCommitPulls;
+  Atlas.IDE.Tracker.Issues.GitHubCommitPulls,
+  Atlas.Core.Tracker.TestSupport;
 
 const
   cSha = '8d10d40464e2ad3f1e0e3d6a5f5c1e8a7b9c0d11';
   cUrl = 'https://api.github.com/repos/beispiel/atlas/commits/' + cSha + '/pulls';
   cTimeout = 5000;
-
-type
-  /// <summary>Transport mit einer festen Antwort; zählt die Anfragen.</summary>
-  TFakeCommitTransport = class(TInterfacedObject, IAtlasCiTransport)
-  private
-    FStatus: Integer;
-    FText: string;
-  public
-    /// <summary>Gefragte Adressen.</summary>
-    Calls: TArray<string>;
-    /// <summary>Antwortet immer mit AStatus und AText.</summary>
-    constructor Create(AStatus: Integer; const AText: string);
-    /// <inheritdoc/>
-    function Get(const AUrl: string; ATimeoutMs: Integer; out AStatus: Integer; out AText: string;
-      out AError: TAtlasCiFetchError): Boolean;
-  end;
-
-{ TFakeCommitTransport }
-
-constructor TFakeCommitTransport.Create(AStatus: Integer; const AText: string);
-begin
-  inherited Create;
-  FStatus := AStatus;
-  FText := AText;
-end;
-
-function TFakeCommitTransport.Get(const AUrl: string; ATimeoutMs: Integer; out AStatus: Integer; out AText: string;
-  out AError: TAtlasCiFetchError): Boolean;
-begin
-  Calls := Calls + [AUrl];
-  AStatus := FStatus;
-  AText := FText;
-  AError := TAtlasCiFetchError.None;
-  Result := True;
-end;
 
 function GitHubTarget: TAtlasTrackerTarget;
 begin
@@ -97,7 +63,7 @@ begin
 end;
 
 /// <summary>Abfrage zu ACommit über ATransport.</summary>
-function Fetch(ATransport: TFakeCommitTransport; const ACommit: string; out APulls: TArray<TAtlasCommitPull>;
+function Fetch(ATransport: TFixedTransport; const ACommit: string; out APulls: TArray<TAtlasCommitPull>;
   out AError: TAtlasCiFetchError): Boolean;
 begin
   Result := TAtlasGitHubCommitPulls.Fetch(TAtlasTrackerCall.Create(GitHubTarget, ATransport, cTimeout), ACommit,
@@ -122,12 +88,12 @@ end;
 
 procedure TAtlasGitHubCommitPullsTests.NoPullIsAnAnswer;
 var
-  mTransport: TFakeCommitTransport;
+  mTransport: TFixedTransport;
   mHold: IAtlasCiTransport;
   mPulls: TArray<TAtlasCommitPull>;
   mError: TAtlasCiFetchError;
 begin
-  mTransport := TFakeCommitTransport.Create(200, '[]');
+  mTransport := TFixedTransport.Create(200, '[]');
   mHold := mTransport;
   Assert.IsTrue(Fetch(mTransport, cSha, mPulls, mError));
   Assert.AreEqual(0, Integer(Length(mPulls)));
@@ -141,10 +107,10 @@ var
   mPulls: TArray<TAtlasCommitPull>;
   mError: TAtlasCiFetchError;
 begin
-  mTransport := TFakeCommitTransport.Create(200, '[{"number":418,"title":"Belege erneut drucken","state":"closed",' +
+  mTransport := TFixedTransport.Create(200, '[{"number":418,"title":"Belege erneut drucken","state":"closed",' +
     '"merged_at":"2026-12-20T10:00:00Z","body":"Closes #412"},' +
     '{"number":420,"title":"Entwurf","state":"open","draft":true,"body":null}]');
-  Assert.IsTrue(Fetch(TFakeCommitTransport(mTransport as TObject), cSha, mPulls, mError));
+  Assert.IsTrue(Fetch(TFixedTransport(mTransport as TObject), cSha, mPulls, mError));
   Assert.AreEqual(2, Integer(Length(mPulls)));
   Assert.AreEqual(418, mPulls[0].Number);
   Assert.AreEqual('Belege erneut drucken', mPulls[0].Title);
@@ -159,8 +125,8 @@ var
   mPulls: TArray<TAtlasCommitPull>;
   mError: TAtlasCiFetchError;
 begin
-  mTransport := TFakeCommitTransport.Create(422, '{"message":"No commit found for SHA"}');
-  Assert.IsFalse(Fetch(TFakeCommitTransport(mTransport as TObject), cSha, mPulls, mError));
+  mTransport := TFixedTransport.Create(422, '{"message":"No commit found for SHA"}');
+  Assert.IsFalse(Fetch(TFixedTransport(mTransport as TObject), cSha, mPulls, mError));
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Invalid, mError);
 end;
 
@@ -170,19 +136,19 @@ var
   mPulls: TArray<TAtlasCommitPull>;
   mError: TAtlasCiFetchError;
 begin
-  mTransport := TFakeCommitTransport.Create(403, '{"message":"API rate limit exceeded"}');
-  Assert.IsFalse(Fetch(TFakeCommitTransport(mTransport as TObject), cSha, mPulls, mError));
+  mTransport := TFixedTransport.Create(403, '{"message":"API rate limit exceeded"}');
+  Assert.IsFalse(Fetch(TFixedTransport(mTransport as TObject), cSha, mPulls, mError));
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Unauthorized, mError);
 end;
 
 procedure TAtlasGitHubCommitPullsTests.WithoutCommitNoRequest;
 var
-  mTransport: TFakeCommitTransport;
+  mTransport: TFixedTransport;
   mHold: IAtlasCiTransport;
   mPulls: TArray<TAtlasCommitPull>;
   mError: TAtlasCiFetchError;
 begin
-  mTransport := TFakeCommitTransport.Create(200, '[]');
+  mTransport := TFixedTransport.Create(200, '[]');
   mHold := mTransport;
   Assert.IsFalse(Fetch(mTransport, 'r12', mPulls, mError));
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NotConfigured, mError);
@@ -199,7 +165,7 @@ var
 begin
   mProvider := TAtlasGitHubTracker.Create;
   Assert.IsTrue(Supports(mProvider, IAtlasTrackerCommitPulls, mSource));
-  mTransport := TFakeCommitTransport.Create(200, '[{"number":418,"title":"T","state":"open"}]');
+  mTransport := TFixedTransport.Create(200, '[{"number":418,"title":"T","state":"open"}]');
   Assert.IsTrue(mSource.CommitPulls(TAtlasTrackerCall.Create(GitHubTarget, mTransport, cTimeout), cSha, mPulls,
     mError));
   Assert.AreEqual(1, Integer(Length(mPulls)));
