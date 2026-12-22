@@ -5367,6 +5367,7 @@
         <DCCReference Include="..\Application\Source\Core\Core.BreakingChange.Blocks.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.BreakingChange.Search.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CommitSplit.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.CommitSplit.Needs.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.MergeRisks.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CoverageMeasure.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.LeakGaps.pas"/>
@@ -5406,6 +5407,7 @@
         <DCCReference Include="Application\Core\Core.BreakingChange.Blocks.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingChange.Search.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.CommitSplit.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.CommitSplit.Needs.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.MergeRisks.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.CoverageMeasure.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.LeakGaps.Tests.pas"/>

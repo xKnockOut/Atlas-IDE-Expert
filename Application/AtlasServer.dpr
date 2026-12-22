@@ -640,6 +640,7 @@ uses
   Core.BreakingChange.Blocks in 'Source\Core\Core.BreakingChange.Blocks.pas',
   Core.BreakingChange.Search in 'Source\Core\Core.BreakingChange.Search.pas',
   Core.CommitSplit in 'Source\Core\Core.CommitSplit.pas',
+  Core.CommitSplit.Needs in 'Source\Core\Core.CommitSplit.Needs.pas',
   Core.MergeRisks in 'Source\Core\Core.MergeRisks.pas',
   Core.CoverageMeasure in 'Source\Core\Core.CoverageMeasure.pas',
   Core.Linter.LeakGaps in 'Source\Core\Core.Linter.LeakGaps.pas',

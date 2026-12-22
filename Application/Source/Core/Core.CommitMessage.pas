@@ -220,17 +220,15 @@ class function TCoreCommitMessage.SuggestSplit(const AAccess: TCoreVcsAccess; co
   const AWorkingDir: string): string;
 var
   mChanges: TVcsChanges;
-  mFiles: TArray<TBreakingChangeFile>;
-  mBlocks: TArray<TBreakingChangeBlock>;
+  mInput: TCommitSplitInput;
 begin
   mChanges := Loaded(AAccess, ASettings, AWorkingDir);
   try
-    mFiles := SplitFiles(mChanges);
+    mInput := TCommitSplitInput.Create(SplitFiles(mChanges), 0);
   finally
     mChanges.Free;
   end;
-  mBlocks := TBreakingChangeBlocks.Split(mFiles);
-  Result := TCommitSplit.Text(TCommitSplit.Propose(mFiles, mBlocks), mFiles, mBlocks, AWorkingDir);
+  Result := TCommitSplit.Text(TCommitSplit.Propose(mInput), mInput, AWorkingDir);
 end;
 
 end.
