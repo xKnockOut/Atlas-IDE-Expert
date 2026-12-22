@@ -143,7 +143,7 @@ begin
   Assert.AreEqual(11, mFound[0].Range.StartPos.Character);
   Assert.AreEqual(14, mFound[0].Range.EndPos.Line);
   Assert.AreEqual(16, mFound[0].Range.EndPos.Character);
-  Assert.IsTrue(mFound[0].Confidence = TRuleConfidence.High);
+  Assert.AreEqual(Ord(TRuleConfidence.High), Ord(mFound[0].Confidence));
 end;
 
 procedure TTypeMismatchCheckTests.SecondRunReportsTheSame;
