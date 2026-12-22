@@ -193,26 +193,14 @@ end;
 procedure TAtlasIdeFlowMap.CopyMap(AFormat: TAtlasFlowFormat);
 var
   mFrame: IAtlasFlowView;
-  mMessage: TAtlasFlowMessageId;
-  mStatus: string;
 begin
   mFrame := Frame;
   if not FStarted or (mFrame = nil) or not mFrame.HasMap then
   begin
     Exit;
   end;
-  mMessage := TAtlasFlowMessageId.FlowCopyFailed;
-  if TAtlasTrackerViews.Prompts.CopyText(TAtlasFlowReport.Text(AFormat, FMap, FTarget.Project, FMapStuckDays)) then
-  begin
-    mMessage := TAtlasFlowMessageId.FlowCopied;
-  end;
-  // „Stand vom …“ bleibt vor der Meldung stehen.
-  mStatus := FMapStatus;
-  if mStatus <> '' then
-  begin
-    mStatus := mStatus + ' · ';
-  end;
-  mFrame.SetStatus(mStatus + TAtlasFlowMessages.Text(mMessage));
+  mFrame.SetStatus(TAtlasFlowMessages.CopyStatus(FMapStatus, TAtlasTrackerViews.Prompts.CopyText(
+    TAtlasFlowReport.Text(AFormat, FMap, FTarget.Project, FMapStuckDays))));
 end;
 
 procedure TAtlasIdeFlowMap.CancelLoad;

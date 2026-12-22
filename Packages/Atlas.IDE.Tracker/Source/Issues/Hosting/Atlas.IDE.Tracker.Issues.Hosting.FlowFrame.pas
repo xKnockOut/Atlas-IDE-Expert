@@ -139,6 +139,7 @@ type
     FColors: TAtlasColors;
     FMap: TAtlasFlowMap;
     FHasMap: Boolean;
+    FLoading: Boolean;
     FProject: string;
     FStuckDays: Integer;
     FRows: TArray<TAtlasFlowStuck>;
@@ -670,12 +671,13 @@ begin
   AFrame.FParts.Refresh.Align := alRight;
   AFrame.FParts.Refresh.AlignWithMargins := True;
   AFrame.FParts.Refresh.OnClick := AFrame.RefreshClick;
-  // Links von „Aktualisieren“: Left vor Align und Parent, sonst entscheidet die VCL die Reihenfolge.
+  // Links von „Aktualisieren“: Die VCL ordnet alRight nach der rechten Kante, sobald es ein Fenster gibt.
   AFrame.FParts.CopyMarkdown := TButton.Create(AFrame);
   AFrame.FParts.CopyMarkdown.Caption := TAtlasFlowStrings.Text(TAtlasFlowTextId.FlowCopyMarkdown);
   AFrame.FParts.CopyMarkdown.Tag := Ord(TAtlasFlowFormat.Markdown);
-  AFrame.FParts.CopyMarkdown.Left := 0;
   AFrame.FParts.CopyMarkdown.Width := AFrame.ScaleValue(cCopyWidth);
+  AFrame.FParts.CopyMarkdown.Left := TAtlasSplitPane.Position(alRight, AFrame.FParts.Refresh.BoundsRect,
+    AFrame.FParts.CopyMarkdown.Width).X;
   AFrame.FParts.CopyMarkdown.AlignWithMargins := True;
   AFrame.FParts.CopyMarkdown.Align := alRight;
   AFrame.FParts.CopyMarkdown.Parent := AFrame.FParts.Head;
@@ -972,17 +974,30 @@ begin
 end;
 
 procedure TAtlasFlowFrame.SetStatus(const AText: string);
+var
+  mText: string;
 begin
-  FParts.Status.Caption := AText;
-  FParts.Status.Visible := AText <> '';
+  mText := AText;
+  if FLoading then
+  begin
+    // Eine Meldung während des Ladens (kopiert) verdrängt nicht den Grund für den gesperrten Knopf.
+    mText := TAtlasFlowStrings.Text(TAtlasFlowTextId.FlowLoading);
+    if AText <> '' then
+    begin
+      mText := mText + ' · ' + AText;
+    end;
+  end;
+  FParts.Status.Caption := mText;
+  FParts.Status.Visible := mText <> '';
 end;
 
 procedure TAtlasFlowFrame.SetLoading(AValue: Boolean);
 begin
+  FLoading := AValue;
   FParts.Refresh.Enabled := not AValue;
   if AValue then
   begin
-    SetStatus(TAtlasFlowStrings.Text(TAtlasFlowTextId.FlowLoading));
+    SetStatus('');
   end;
 end;
 

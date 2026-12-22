@@ -37,6 +37,12 @@ type
     /// <summary>Knopf und Menü melden die gewählte Form, ohne Karte sind sie gesperrt.</summary>
     [Test]
     procedure CopyReportsFormatOfShownMap;
+    /// <summary>Kopieren steht links von „Aktualisieren“: Die VCL ordnet alRight nach der rechten Kante.</summary>
+    [Test]
+    procedure CopyButtonStandsLeftOfRefresh;
+    /// <summary>Eine Meldung während des Ladens lässt den Ladehinweis stehen.</summary>
+    [Test]
+    procedure StatusKeepsLoadingNotice;
   end;
 
 implementation
@@ -281,6 +287,37 @@ begin
   finally
     mFrame.Free;
     mLog.Free;
+  end;
+end;
+
+procedure TAtlasFlowFrameTests.CopyButtonStandsLeftOfRefresh;
+var
+  mFrame: TAtlasFlowFrame;
+begin
+  mFrame := TAtlasFlowFrame.Create(nil);
+  try
+    // Ausgerichtet wird erst mit Fenster; bis dahin entscheiden die Kanten über die Reihenfolge.
+    Assert.IsTrue(mFrame.Parts.CopyMarkdown.BoundsRect.Right < mFrame.Parts.Refresh.BoundsRect.Right);
+  finally
+    mFrame.Free;
+  end;
+end;
+
+procedure TAtlasFlowFrameTests.StatusKeepsLoadingNotice;
+var
+  mFrame: TAtlasFlowFrame;
+begin
+  mFrame := TAtlasFlowFrame.Create(nil);
+  try
+    mFrame.SetMap(Map, 'ATL', 5, '');
+    mFrame.SetLoading(True);
+    mFrame.SetStatus('Kopiert.');
+    Assert.AreEqual('Wird geladen … · Kopiert.', mFrame.StatusText);
+    mFrame.SetLoading(False);
+    mFrame.SetStatus('Kopiert.');
+    Assert.AreEqual('Kopiert.', mFrame.StatusText);
+  finally
+    mFrame.Free;
   end;
 end;
 

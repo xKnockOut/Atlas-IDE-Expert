@@ -1,7 +1,7 @@
 ﻿/// <summary>Ablauf-Karte als Text (Markdown) und JSON, ohne VCL.</summary>
 /// <remarks>
 /// Ablauf-Karte als Text und JSON (#2125), ohne VCL:
-/// - Markdown: Kopf (Projekt, Zeitraum, Issues, Wechsel, unvollständig), Zustände in der Reihenfolge der Karte
+/// - Markdown: Kopf (Projekt, Zeitraum, Issues, Wechsel, unvollständig, Stand), Zustände in der Reihenfolge der Karte
 ///   (Hauptweg, dann Abzweige) mit mittlerer Verweildauer und Zahlen, Übergänge nach Häufigkeit (gleich häufige in
 ///   der Reihenfolge der Karte) mit Rückwegen, Liste „Liegt lange“. Senkrechte Striche und Zeilenumbrüche in Zellen
 ///   werden maskiert bzw. zu Leerzeichen; leere Zellen zeigen „–“. Texte in der Sprache von Base.
@@ -21,8 +21,8 @@ type
     /// <summary>AMap als Markdown; AProject für den Kopf, AStuckDays für die Überschrift von „Liegt lange“.
     /// </summary>
     class function Markdown(const AMap: TAtlasFlowMap; const AProject: string; AStuckDays: Integer): string; static;
-    /// <summary>AMap als JSON-Objekt (project, days, stuckDays, issues, changes, truncated, states, transitions,
-    /// stuck).</summary>
+    /// <summary>AMap als JSON-Objekt (project, fetched, days, stuckDays, issues, changes, truncated, states,
+    /// transitions, stuck).</summary>
     class function Json(const AMap: TAtlasFlowMap; const AProject: string; AStuckDays: Integer): string; static;
     /// <summary>AMap in der Form AFormat (Fenster „Atlas-Ablauf“, Zwischenablage).</summary>
     class function Text(AFormat: TAtlasFlowFormat; const AMap: TAtlasFlowMap; const AProject: string;
@@ -33,6 +33,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.DateUtils,
   System.JSON,
   Atlas.Text.Json,
   Atlas.Plugin.Localization.Strings,
@@ -174,6 +175,11 @@ begin
   if AMap.Truncated then
   begin
     mSummary := mSummary + TAtlasFlowMessages.Text(TAtlasFlowMessageId.FlowReportTruncated);
+  end;
+  if AMap.Fetched > 0 then
+  begin
+    mSummary := mSummary + TAtlasFlowMessages.Fmt(TAtlasFlowMessageId.FlowReportFetched,
+      [FormatDateTime('dd.mm.yyyy hh:nn', TTimeZone.Local.ToLocalTime(AMap.Fetched), FormatSettings)]);
   end;
   Line(mSummary);
   Line('');
@@ -344,6 +350,10 @@ begin
   mRoot := TJSONObject.Create;
   try
     TJsonBuild.AddText(mRoot, 'project', AProject);
+    if AMap.Fetched > 0 then
+    begin
+      TJsonBuild.AddText(mRoot, 'fetched', TJsonBuild.IsoTime(AMap.Fetched));
+    end;
     TJsonBuild.AddNumber(mRoot, 'days', AMap.Days);
     TJsonBuild.AddNumber(mRoot, 'stuckDays', AStuckDays);
     TJsonBuild.AddNumber(mRoot, 'issues', AMap.IssueCount);
