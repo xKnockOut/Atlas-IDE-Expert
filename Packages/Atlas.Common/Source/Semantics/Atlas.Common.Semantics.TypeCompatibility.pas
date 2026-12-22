@@ -4,16 +4,17 @@
 /// Regeln der Stufe T, die inkompatible Typen melden: Zuweisung (Ziel und
 /// Quelle), Operatoren mit beiden Operanden und var-Parameter. Entschieden wird
 /// nur über die grobe Art des Typs (TExpressionCategory) bzw. die Art der
-/// Deklaration (Klasse, Aufzählung, statisches Array); alles, was davon
-/// abhängt, wie Delphi den Typ genau deklariert (Records mit class operator,
-/// Teilbereiche, Mengen benannter Typen, Zeiger), bleibt offen. Atlas meldet
+/// Deklaration (Klasse, Aufzählung, statisches Array, Record ohne class
+/// operator); alles, was davon abhängt, wie Delphi den Typ genau deklariert
+/// (Records mit class operator, Teilbereiche, Mengen benannter Typen, Zeiger),
+/// bleibt offen. Atlas meldet
 /// nie etwas, was dcc übersetzt (#1328): offen heißt still.
 ///   - AssignIncompatible: Ziel := Quelle ist sicher ein Fehler (wie E2010),
 ///     etwa Integer := string, Boolean := Integer, TObject := 0,
-///     array[0..2] of Integer := nil.
+///     array[0..2] of Integer := nil, Record ohne class operator := nil.
 ///   - OperatorFit: Operator für beide Seiten nicht definiert (wie E2015:
-///     string - Char, Double div Integer) bzw. definiert, aber nicht
-///     verträglich (wie E2010: string + Integer).
+///     string - Char, Double div Integer, Record ohne class operator &lt;> nil)
+///     bzw. definiert, aber nicht verträglich (wie E2010: string + Integer).
 ///   - VarParamDiffers: Typ eines var-Arguments ist ein anderer als der des
 ///     Parameters (wie E2033); Typen, die je Plattform anders sind (NativeInt,
 ///     Extended …), bleiben offen.</remarks>
@@ -27,9 +28,9 @@ uses
 type
 {$SCOPEDENUMS ON}
   /// <summary>Art der Deklaration eines Typs, soweit sie für die Verträglichkeit zählt. Builtin heißt: Die Kategorie
-  /// (TExpressionCategory) entscheidet; Other: unbekannt bzw. nicht entscheidbar (Record, Teilbereich, Zeiger …).
-  /// </summary>
-  TValueKind = (Unknown, Builtin, ClassLike, Enum, StaticArray, Other);
+  /// (TExpressionCategory) entscheidet; PlainRecord: Record ohne class operator; Other: unbekannt bzw. nicht
+  /// entscheidbar (Record mit class operator, Teilbereich, Zeiger …).</summary>
+  TValueKind = (Unknown, Builtin, ClassLike, Enum, StaticArray, PlainRecord, Other);
   /// <summary>Ergebnis von TTypeCompatibility.OperatorFit.</summary>
   TOperatorFit = (Fits, NotApplicable, Incompatible, Unknown);
 {$SCOPEDENUMS OFF}
@@ -54,8 +55,8 @@ type
   public
     /// <summary>Ist "ATarget := ASource" sicher unverträglich (wie E2010)? False, wenn es offen ist.</summary>
     class function AssignIncompatible(const ATarget, ASource: TValueType): Boolean; static;
-    /// <summary>Passt der binäre Operator AOperator (klein geschrieben) zu beiden Seiten? Vergleiche, in, is und as
-    /// bleiben Unknown.</summary>
+    /// <summary>Passt der binäre Operator AOperator (klein geschrieben) zu beiden Seiten? in, is und as bleiben
+    /// Unknown, ebenso Vergleiche außer = und &lt;> eines Records ohne class operator mit nil.</summary>
     class function OperatorFit(const AOperator: string; const ALeft, ARight: TValueType): TOperatorFit; static;
     /// <summary>Ist der einstellige Operator AOperator (not, -, +) auf AOperand sicher nicht anwendbar (wie
     /// E2015)?</summary>
@@ -235,8 +236,10 @@ begin
       // array[0..2] of Char := 'abc' übersetzt dcc; Zeichen und Strings bleiben offen.
       Result := mSource in [TExpressionCategory.Integer_, TExpressionCategory.Float, TExpressionCategory.Currency_,
         TExpressionCategory.Boolean_, TExpressionCategory.Nil_];
+    TValueKind.PlainRecord:
+      Result := mSource = TExpressionCategory.Nil_;
   else
-    // Records, Teilbereiche, Unbekanntes: offen.
+    // Records mit class operator, Teilbereiche, Unbekanntes: offen.
   end;
 end;
 
@@ -299,9 +302,20 @@ begin
   end;
 end;
 
+/// <summary>Ist ALeft ein Record ohne class operator und ARight nil?</summary>
+function IsRecordAndNil(const ALeft, ARight: TValueType): Boolean;
+begin
+  Result := (ALeft.Kind = TValueKind.PlainRecord) and (ARight.Kind = TValueKind.Builtin) and
+    (ARight.Category = TExpressionCategory.Nil_);
+end;
+
 class function TTypeCompatibility.OperatorFit(const AOperator: string; const ALeft, ARight: TValueType): TOperatorFit;
 begin
   Result := TOperatorFit.Unknown;
+  if MatchStr(AOperator, ['=', '<>']) and (IsRecordAndNil(ALeft, ARight) or IsRecordAndNil(ARight, ALeft)) then
+  begin
+    Exit(TOperatorFit.NotApplicable);
+  end;
   if not IsDecided(ALeft) or not IsDecided(ARight) or
     not MatchStr(AOperator, ['+', '-', '*', '/', 'div', 'mod', 'and', 'or', 'xor', 'shl', 'shr']) then
   begin

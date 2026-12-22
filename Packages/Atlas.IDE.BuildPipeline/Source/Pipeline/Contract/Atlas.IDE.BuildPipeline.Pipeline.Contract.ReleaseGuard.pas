@@ -33,14 +33,18 @@ type
   end;
 
   /// <summary>Ein Build-Ereignis der .dproj (#3950): Name der Eigenschaft (PreBuildEvent, PreLinkEvent,
-  /// PostBuildEvent), Befehle der geprüften Konfiguration und der Konfiguration Debug ('' = keins) und ob der
+  /// PostBuildEvent), Befehle der geprüften Konfiguration und der Vergleichskonfiguration ('' = keins) und ob der
   /// Rückgabewert des letzten Befehls den Bau nicht abbricht (IgnoreExitCode true bzw. CancelOnError false).</summary>
   TAtlasReleaseBuildEvent = record
     Name: string;
     Command: string;
-    /// <summary>Befehl in der Konfiguration Debug für dieselbe Plattform; nur mit HasDebugConfiguration.</summary>
-    DebugCommand: string;
+    /// <summary>Befehl in der Vergleichskonfiguration für dieselbe Plattform: im Release-Wächter Debug (nur mit
+    /// HasDebugConfiguration), im Abschnitt „Build-Ereignisse“ auch umgekehrt Release.</summary>
+    OtherCommand: string;
     IgnoresExitCode: Boolean;
+    /// <summary>Ereignis AName mit dem Befehl der geprüften und der Vergleichskonfiguration; ein Fehler bricht den
+    /// Build ab.</summary>
+    class function New(const AName, ACommand, AOtherCommand: string): TAtlasReleaseBuildEvent; static;
   end;
 
   /// <summary>Projektoptionen, wie die IDE sie für den Build verwendet (Rohwerte mit Erbe; '' = nicht gesetzt).
@@ -188,5 +192,15 @@ type
   end;
 
 implementation
+
+{ TAtlasReleaseBuildEvent }
+
+class function TAtlasReleaseBuildEvent.New(const AName, ACommand, AOtherCommand: string): TAtlasReleaseBuildEvent;
+begin
+  Result := Default(TAtlasReleaseBuildEvent);
+  Result.Name := AName;
+  Result.Command := ACommand;
+  Result.OtherCommand := AOtherCommand;
+end;
 
 end.

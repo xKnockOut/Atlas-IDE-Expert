@@ -102,6 +102,7 @@ begin
   ASettings.Snippets := False;
   ASettings.ImportIdeTemplates := False;
   ASettings.ProviderTimeLimitMs := 400;
+  ASettings.ServerStatusPort := 18902;
   ASettings.PairColorsLight := '#0071E3,#007C8A,#C000E0,#008700,#4040FF';
   ASettings.NestedRoutineColorDark := '#123456';
   ASettings.TodoList := False;
@@ -121,6 +122,7 @@ begin
   Assert.IsFalse(ASaved.Snippets);
   Assert.IsFalse(ASaved.ImportIdeTemplates);
   Assert.AreEqual(400, ASaved.ProviderTimeLimitMs);
+  Assert.AreEqual(18902, ASaved.ServerStatusPort, 'Statusseite (#1902)');
   Assert.AreEqual('#0071E3,#007C8A,#C000E0,#008700,#4040FF', ASaved.PairColorsLight);
   Assert.AreEqual('', ASaved.PairColorsDark, 'Standardfarben bleiben leer');
   Assert.AreEqual('#123456', ASaved.NestedRoutineColorDark, 'eigene Farbe lokaler Routinen (#1788)');

@@ -5,8 +5,8 @@
 /// - Wiederfinden bzw. Verankern (neue Datei vorn, nach einer Tipp-Pause),
 ///   Abfrage und Ankervergleich über die Wurzel (TAtlasIdeNotes,
 ///   TAtlasIdeBookmarks),
-/// - Symbol und Tooltip über die Maler im Hosting (TAtlasNotesGutterPainter,
-///   TAtlasBookmarksGutterPainter).
+/// - Symbol über die Maler im Hosting (TAtlasNotesGutterPainter,
+///   TAtlasBookmarksGutterPainter), Tooltip über TAtlasMarksTipTexts.
 /// - Codevorschau im Tooltip (#2560), abschaltbar über bookmarks.hoverPreview.
 /// Abschaltbar über notes.enabled bzw. bookmarks.named; Sicherung über
 /// TAtlasFeature.Notes bzw. TAtlasFeature.Bookmarks (#493).</remarks>
@@ -62,6 +62,7 @@ uses
   Atlas.IDE.Bookmarks.Marks.NoteService,
   Atlas.IDE.Bookmarks.Marks.Service,
   Atlas.IDE.Bookmarks.Marks.Hosting.NoteGutter,
+  Atlas.IDE.Bookmarks.Marks.Hosting.TipTexts,
   Atlas.IDE.Bookmarks.Marks.Hosting.Gutter;
 
 { TAtlasNotesGutterLayer }
@@ -108,7 +109,7 @@ var
   mNotes: TArray<TAtlasNoteView>;
 begin
   mNotes := TAtlasIdeNotes.NotesAt(AFileName, ALine);
-  TAtlasNotesGutterPainter.NotesTipText(mNotes, ATitle, AText);
+  TAtlasMarksTipTexts.Notes(mNotes, ATitle, AText);
   Result := Length(mNotes) > 0;
 end;
 
@@ -162,7 +163,7 @@ var
   mMarks: TArray<TAtlasBookmarkView>;
 begin
   mMarks := TAtlasIdeBookmarks.BookmarksAt(AFileName, ALine);
-  TAtlasBookmarksGutterPainter.BookmarksTipText(mMarks, ATitle, AText);
+  TAtlasMarksTipTexts.Bookmarks(mMarks, ATitle, AText);
   Result := Length(mMarks) > 0;
 end;
 

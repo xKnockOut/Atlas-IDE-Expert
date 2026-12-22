@@ -7,8 +7,8 @@
 // Argumente und Array-Property (E2010), var-Argument (E2033), Operatoren
 // (E2015, E2010), Typumwandlungen (E2089), Inc und Ptr (E2008), prozedurale
 // Typen (E2009, E2010), Methodenreferenzen mit anderer Parameterliste
-// (#1897) und Funktionen ohne () (#1899), bedingte Deklarationen, with,
-// Abschalten.
+// (#1897) und Funktionen ohne () (#1899), Record und nil (#3637), bedingte
+// Deklarationen, with, Abschalten.
 
 interface
 
@@ -39,6 +39,14 @@ type
     procedure OperatorsNotApplicable;
     [Test]
     procedure OperatorsThatFitAreSilent;
+    /// <summary>#3637: Record ohne class operator mit nil verglichen (wie E2015) bzw. nil zugewiesen (wie
+    /// E2010).</summary>
+    [Test]
+    procedure RecordWithNil;
+    /// <summary>#3637: still bei Klasse, Zeiger auf den Record, seiner Adresse, Array des Records, Record mit
+    /// class operator und bedingt deklariertem Record.</summary>
+    [Test]
+    procedure RecordWithNilThatFitsIsSilent;
     [Test]
     procedure InvalidTypecasts;
     [Test]
@@ -370,6 +378,47 @@ begin
     '  mVariant := mVariant + 1;'#10'  mWert := mWert * mZahl;'#10'  mPreis := mPreis * 2;'#10 +
     '  mZahl := mZahl shl 2;'#10'  mFlag := not mFlag;'#10'  mZahl := -mZahl;'#10 +
     '  mFlag := mZeichen in [''a''..''z''];'#10'  mZeiger := mZeiger + 1;'#10));
+end;
+
+const
+  /// <summary>Record ohne class operator, Record mit class operator und ihre Verwendungen (#3637).</summary>
+  cRecordTypes = 'type'#10'  TMarke = record'#10'    Name: string;'#10'    function Leer: Boolean;'#10'  end;'#10 +
+    '  PMarke = ^TMarke;'#10'  TWert = record'#10'    Zahl: Integer;'#10 +
+    '    class operator Equal(const A: TWert; B: Pointer): Boolean;'#10'  end;'#10'  TKarte = class'#10 +
+    '  public'#10'    Marke: TMarke;'#10'    Zeiger: PMarke;'#10'  end;'#10;
+  cRecordBodies = 'function TMarke.Leer: Boolean;'#10'begin'#10'  Result := Name = '''';'#10'end;'#10 +
+    'class operator TWert.Equal(const A: TWert; B: Pointer): Boolean;'#10'begin'#10'  Result := False;'#10'end;'#10;
+
+/// <summary>Unit mit cRecordTypes und der Routine Fall mit AVars und AStatements.</summary>
+function RecordUnit(const AVars, AStatements: string): string;
+begin
+  Result := UnitText(cRecordTypes, cRecordBodies + 'procedure Fall(AKarte: TKarte);'#10'var'#10 + AVars + 'begin'#10 +
+    AStatements + 'end;'#10);
+end;
+
+procedure TTypeMismatchTests.RecordWithNil;
+begin
+  Assert.AreEqual('Der Operator <> ist auf TMarke und nil nicht anwendbar (wie E2015).',
+    OnlyMessage(RecordUnit('  mMarke: TMarke;'#10, '  if mMarke <> nil then'#10'    Exit;'#10)));
+  Assert.AreEqual('Der Operator = ist auf nil und TMarke nicht anwendbar (wie E2015).',
+    OnlyMessage(RecordUnit('  mMarke: TMarke;'#10, '  if nil = mMarke then'#10'    Exit;'#10)));
+  Assert.AreEqual('Der Operator <> ist auf TMarke und nil nicht anwendbar (wie E2015).',
+    OnlyMessage(RecordUnit('  mZahl: Integer;'#10, '  if AKarte.Marke <> nil then'#10'    Exit;'#10)));
+  Assert.AreEqual('Inkompatible Typen: ''TMarke'' und ''Pointer'' (wie E2010).',
+    OnlyMessage(RecordUnit('  mMarke: TMarke;'#10, '  mMarke := nil;'#10)));
+end;
+
+procedure TTypeMismatchTests.RecordWithNilThatFitsIsSilent;
+begin
+  AssertSilent(RecordUnit('  mMarke: TMarke;'#10'  mZeiger: ^TMarke;'#10'  mListe: array of TMarke;'#10 +
+    '  mFeld: TArray<TMarke>;'#10'  mWert: TWert;'#10, '  if AKarte <> nil then'#10'    Exit;'#10 +
+    '  if AKarte.Zeiger <> nil then'#10'    Exit;'#10'  if mZeiger <> nil then'#10'    Exit;'#10 +
+    '  if @mMarke <> nil then'#10'    Exit;'#10'  if mListe <> nil then'#10'    Exit;'#10 +
+    '  if mFeld <> nil then'#10'    Exit;'#10'  if mWert = nil then'#10'    Exit;'#10'  mListe := nil;'#10 +
+    '  mFeld := nil;'#10'  mZeiger := nil;'#10));
+  AssertSilent(UnitText('type'#10'{$IFDEF ALT}'#10'  TMarke = class'#10'  end;'#10'{$ELSE}'#10'  TMarke = record'#10 +
+    '    Name: string;'#10'  end;'#10'{$ENDIF}'#10, 'procedure Fall(AMarke: TMarke);'#10'begin'#10 +
+    '  if AMarke <> nil then'#10'    Exit;'#10'end;'#10));
 end;
 
 procedure TTypeMismatchTests.InvalidTypecasts;

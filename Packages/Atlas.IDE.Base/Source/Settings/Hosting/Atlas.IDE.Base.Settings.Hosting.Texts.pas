@@ -115,7 +115,7 @@ type
     SettingsOutlineStructureViewFindings, SettingsProblemsFindingPath, SettingsProblemsUnitSummary,
     SettingsProblemsUnitSummaryMin, SettingsProblemsTypingHoldMs, SettingsProblemsTypingHoldSeverity,
     ProblemsTypingHoldHints, ProblemsTypingHoldHintsAndWarnings,
-    SettingsDiagnosticsHangAnalysis, SettingsSessionPerBranch, SettingsSessionPerBranchOff,
+    SettingsDiagnosticsHangAnalysis, SettingsServerStatusPort, SettingsSessionPerBranch, SettingsSessionPerBranchOff,
     SettingsSessionPerBranchAsk, SettingsSessionPerBranchAuto);
 
   TAtlasSettingsStrings = class
@@ -576,6 +576,7 @@ const
      'Nur Hinweise',
      'Hinweise und Warnungen',
      'Knopf „Auswerten“ für die Hänger des Diagnosepakets (im Dialog „Problem melden“ und unter den Hängern)',
+     'Statusseite aller Atlas-Server unter http://127.0.0.1:<Port>/ (Port, 0 = aus)',
      'Offene Dateien je Branch merken:',
      'Aus',
      'Nach einem Wechsel fragen',
@@ -1021,6 +1022,7 @@ const
      'Hints only',
      'Hints and warnings',
      '“Analyze” button for the hangs of the diagnostic package (in “Report a problem” and under the hangs)',
+     'Status page of all Atlas servers at http://127.0.0.1:<port>/ (port, 0 = off)',
      'Remember open files per branch:',
      'Off',
      'Ask after a switch',

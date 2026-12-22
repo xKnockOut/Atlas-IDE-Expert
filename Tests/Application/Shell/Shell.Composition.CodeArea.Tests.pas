@@ -38,6 +38,9 @@ type
     /// <summary>Der uses-Kontext steht ab dem Anlegen bereit; ohne Arbeitsbereich ohne Namensräume.</summary>
     [Test]
     procedure UsesContextWithoutWorkspace;
+    /// <summary>Das Ende des Indexaufbaus liest ohne Arbeitsbereich nichts vor.</summary>
+    [Test]
+    procedure IndexFinishedWithoutWorkspace;
   end;
 
 implementation
@@ -139,6 +142,12 @@ var
 begin
   Assert.IsTrue(FArea.UsesContextFor('file:///C:/Projekt/Offen.pas', mContext));
   Assert.AreEqual(0, Integer(Length(mContext.Namespaces)));
+end;
+
+procedure TShellCodeAreaTests.IndexFinishedWithoutWorkspace;
+begin
+  FArea.IndexFinished;
+  Assert.IsTrue(HasMethod(TLspCompletion.cMethod));
 end;
 
 initialization

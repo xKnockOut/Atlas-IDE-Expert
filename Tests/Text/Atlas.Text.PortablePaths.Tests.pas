@@ -43,6 +43,18 @@ type
     procedure ShortenKeepsPosixSeparator;
     [Test]
     procedure ResolveStoredPaths;
+    /// <summary>Gleichnamige Dateien bekommen den Ordner davor, der sie unterscheidet.</summary>
+    [Test]
+    procedure DistinguishAddsFolderToSameNames;
+    /// <summary>Unterscheidet erst ein höherer Ordner, steht „…“ für die gleichen dazwischen.</summary>
+    [Test]
+    procedure DistinguishSkipsEqualFolders;
+    /// <summary>Dieselbe Datei mehrfach (andere Schreibweise) bleibt ohne Ordner.</summary>
+    [Test]
+    procedure DistinguishKeepsSameFileShort;
+    /// <summary>Liegt eine Datei über der anderen, bleibt ihr ganzer Pfad.</summary>
+    [Test]
+    procedure DistinguishKeepsPathWithoutOwnFolder;
   end;
 
 implementation
@@ -185,6 +197,51 @@ begin
   Assert.IsFalse(mUnknown);
   Assert.AreEqual('$(BDS)' + PathDelim + 'Vcl.pas', TPortablePaths.Resolve('$(BDS)/Vcl.pas', mFolder, nil, mUnknown));
   Assert.IsTrue(mUnknown);
+end;
+
+procedure TTextPortablePathsTests.DistinguishAddsFolderToSameNames;
+var
+  mLabels: TArray<string>;
+begin
+  mLabels := TPortablePaths.Distinguish(['C:\P\Core\Notes.pas', 'C:\P\View\notes.pas', 'C:\P\Core\Andere.pas']);
+  Assert.AreEqual(3, Integer(Length(mLabels)));
+  Assert.AreEqual('Core\Notes.pas', mLabels[0]);
+  Assert.AreEqual('View\notes.pas', mLabels[1]);
+  Assert.AreEqual('Andere.pas', mLabels[2], 'nur einmal da');
+end;
+
+procedure TTextPortablePathsTests.DistinguishSkipsEqualFolders;
+var
+  mLabels: TArray<string>;
+begin
+  mLabels := TPortablePaths.Distinguish(['C:\Haupt\Source\Core\Notes.pas', 'C:\Worktree\Source\Core\Notes.pas']);
+  Assert.AreEqual('Haupt\' + cEllipsis + '\Notes.pas', mLabels[0]);
+  Assert.AreEqual('Worktree\' + cEllipsis + '\Notes.pas', mLabels[1]);
+  // Drei Dateien: jede bekommt den nächsten Ordner, der sie von allen anderen trennt.
+  mLabels := TPortablePaths.Distinguish(['/h/a/x/N.pas', '/h/b/x/N.pas', '/h/b/y/N.pas']);
+  Assert.AreEqual('a/' + cEllipsis + '/N.pas', mLabels[0]);
+  Assert.AreEqual('b/' + cEllipsis + '/N.pas', mLabels[1]);
+  Assert.AreEqual('y/N.pas', mLabels[2]);
+end;
+
+procedure TTextPortablePathsTests.DistinguishKeepsSameFileShort;
+var
+  mLabels: TArray<string>;
+begin
+  mLabels := TPortablePaths.Distinguish(['C:\P\Notes.pas', 'c:/p/notes.pas', '']);
+  Assert.AreEqual('Notes.pas', mLabels[0]);
+  Assert.AreEqual('notes.pas', mLabels[1]);
+  Assert.AreEqual('', mLabels[2]);
+  Assert.AreEqual(0, Integer(Length(TPortablePaths.Distinguish(nil))));
+end;
+
+procedure TTextPortablePathsTests.DistinguishKeepsPathWithoutOwnFolder;
+var
+  mLabels: TArray<string>;
+begin
+  mLabels := TPortablePaths.Distinguish(['Core\Notes.pas', 'P\Core\Notes.pas']);
+  Assert.AreEqual('Core\Notes.pas', mLabels[0]);
+  Assert.AreEqual('P\' + cEllipsis + '\Notes.pas', mLabels[1]);
 end;
 
 procedure TTextPortablePathsTests.ShortenKeepsPosixSeparator;

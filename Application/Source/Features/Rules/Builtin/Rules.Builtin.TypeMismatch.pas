@@ -6,19 +6,21 @@
 /// Namensauflösung über TTypedScope; gemeldet wird nur, wenn beide Seiten sicher
 /// bekannt sind, ihre Deklarationen immer mit der Stelle übersetzt werden und
 /// TTypeCompatibility die Kombination sicher ablehnt. Nicht strenger als dcc
-/// (#1328): Records (class operator Implicit), Variant, Zeiger, Teilbereiche,
+/// (#1328): Records mit class operator, Variant, Zeiger, Teilbereiche,
 /// Generics, überladene Routinen und with-Blöcke bleiben still.
 ///   type-mismatch
 ///                     - Zuweisung und Standardwert eines Parameters mit
 ///                       unverträglichem Typ: Integer := 'abc', TObject = 0,
-///                       array[0..2] of Integer := nil (wie E2010); eine
+///                       array[0..2] of Integer := nil, nil an einen Record
+///                       ohne class operator (#3637, wie E2010); eine
 ///                       Prozedur ohne Ergebnis als Wert (wie E2010).
 ///                     - Argument eines Wertparameters bzw. Index einer
 ///                       Array-Property mit unverträglichem Typ (wie E2010),
 ///                       var-Argument mit anderem Typ als der Parameter (wie
 ///                       E2033); nur bei genau einer Routine ohne Überladungen.
 ///                     - Operator, der für einen Operanden nicht definiert ist:
-///                       string - Char, Double div 2, not 'a', X is Integer (wie
+///                       string - Char, Double div 2, not 'a', X is Integer,
+///                       Record ohne class operator &lt;> nil (#3637, wie
 ///                       E2015); string + Integer und [1] + ['a'] (wie E2010).
 ///                     - Typumwandlung Byte(S) eines langen Strings in eine
 ///                       kleinere Ganzzahl und einer Gleitkommazahl in einen

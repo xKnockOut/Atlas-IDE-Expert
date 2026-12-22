@@ -31,6 +31,7 @@ type
   private
     FEntries: TDictionary<string, TEntry>;
   public
+    /// <summary>Leerer Speicher; Read füllt ihn je Hauptquelltext beim ersten Lesen.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Anwendungsart und Formulare des Hauptquelltexts AMainSource mit dem Text AText; gemerkt oder neu

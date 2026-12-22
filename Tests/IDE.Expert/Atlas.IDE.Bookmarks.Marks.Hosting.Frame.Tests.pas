@@ -43,6 +43,10 @@ type
     procedure TearDown;
     [Test]
     procedure ShowsColumnsAndLostBookmarks;
+    /// <summary>#3337: Statuszeile und Tooltip nennen den Ort, die Spalte „Datei“ unterscheidet gleichnamige
+    /// Dateien.</summary>
+    [Test]
+    procedure ShowsLocationAndDistinctFiles;
     [Test]
     procedure FilterNarrowsTheList;
     [Test]
@@ -223,6 +227,37 @@ begin
     // Neu gefüllt ohne Kennung: Die Auswahl bleibt.
     Show(mFrame, mList, 'x', '');
     Assert.AreEqual(mList.Bookmarks[2].Id, mFrame.SelectedId);
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasBookmarksFrameTests.ShowsLocationAndDistinctFiles;
+var
+  mHost: TForm;
+  mFrame: TAtlasBookmarksFrame;
+  mList: TAtlasBookmarkList;
+  mTip: string;
+begin
+  mList := SampleList;
+  mList.Add('C:\Projekt\Alt\Kunde.pas', SampleText, 8, 'Alt', 0);
+  mList.Bookmarks[3].FileName := '$(ATLAS_FEHLT)\Alt\Kunde.pas';
+  mList.Bookmarks[3].Lost := True;
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := TAtlasBookmarksFrame.Create(mHost);
+    mFrame.Parent := mHost;
+    Show(mFrame, mList, 'x', mList.Bookmarks[0].Id);
+    Assert.AreEqual('Projekt\Kunde.pas:9', mFrame.List.Items[0].SubItems[0]);
+    Assert.AreEqual('Alt\Kunde.pas:9', mFrame.List.Items[3].SubItems[0]);
+    Assert.AreEqual('Lager.pas:1', mFrame.List.Items[1].SubItems[0], 'eindeutig: ohne Ordner');
+    Assert.AreEqual(cUnit1 + ':9 › TKunde.Laden', mFrame.LocationLabel.Caption);
+    mFrame.List.Items[3].Selected := True;
+    Assert.AreEqual('$(ATLAS_FEHLT)\Alt\Kunde.pas:9 › TKunde.Laden · Variable $(ATLAS_FEHLT) unbekannt',
+      mFrame.LocationLabel.Caption);
+    mTip := '';
+    mFrame.List.OnInfoTip(mFrame.List, mFrame.List.Items[3], mTip);
+    Assert.AreEqual(string(mFrame.LocationLabel.Caption), mTip);
   finally
     mHost.Free;
   end;

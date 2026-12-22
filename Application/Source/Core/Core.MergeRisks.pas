@@ -19,7 +19,9 @@
 ///   git show &lt;Stand&gt;:&lt;Pfad&gt;                                    Text einer Unit
 ///   git log -n 1 --format=%h%x09%s --pickaxe-regex -S\b&lt;Name&gt;\b &lt;Abzweig&gt;..&lt;Seite&gt;   Commit der
 ///   Gegenseite
-/// (Wortsuche wie search_history, TTextHistory.WordArguments)</remarks>
+///   git log -n 1 --format=%h%x09%s -G\b&lt;Name&gt;\b &lt;Abzweig&gt;..&lt;Seite&gt;   dasselbe, wenn sich die
+///   Zahl der Vorkommen nicht ändert (neue Signatur in derselben Zeile)
+/// (Wortsuche wie search_history, TTextHistory.WordArguments und ChangedLineArguments)</remarks>
 unit Core.MergeRisks;
 
 interface
@@ -49,9 +51,11 @@ type
     /// <summary>Zeile ab 1.</summary>
     Line: Integer;
     Rule: string;
-    /// <summary>Betroffener Name (für den Abgleich und die Suche nach dem Commit).</summary>
+    /// <summary>Betroffener Name (für den Abgleich, ohne Related auch für die Suche nach dem Commit).</summary>
     Name: string;
     Message: string;
+    /// <summary>Namen für die Suche nach dem Commit in dieser Reihenfolge; leer = Name.</summary>
+    Related: TArray<string>;
     Commit: string;
     CommitTitle: string;
   end;
@@ -238,6 +242,11 @@ type
     procedure CollectUnits;
     function UnitsAt(const ARev: string): TArray<TMergeRiskUnit>;
     function FindingsAt(const ARev: string; out AFindings: TArray<TMergeRiskFinding>): Boolean;
+    /// <summary>Jüngster Commit von ASide seit dem Abzweig nach der Auswahl APickaxe als Commit von AFinding; False
+    /// ohne Treffer.</summary>
+    function TakeCommit(const ASide: string; const APickaxe: TArray<string>; var AFinding: TMergeRiskFinding): Boolean;
+    /// <summary>Sucht den Commit der Gegenseite, der den ersten der Namen aus AFinding.Related (ohne: Name) geändert
+    /// hat.</summary>
     procedure FindCommit(var AFinding: TMergeRiskFinding);
     procedure Compare;
   public
@@ -457,15 +466,32 @@ begin
   Result := Assigned(FHost.Check) and FHost.Check(UnitsAt(ARev), AFindings);
 end;
 
-procedure TMergeRiskRun.FindCommit(var AFinding: TMergeRiskFinding);
+function TMergeRiskRun.TakeCommit(const ASide: string; const APickaxe: TArray<string>;
+  var AFinding: TMergeRiskFinding): Boolean;
 var
-  mSides: TArray<string>;
-  mSide, mLine: string;
+  mLine: string;
   mTab: Integer;
 begin
-  if AFinding.Name = '' then
+  mLine := FirstLine(TArray<string>.Create('log', '-n', '1', '--format=%h%x09%s') + APickaxe +
+    [FResult.Base + '..' + ASide]);
+  mTab := mLine.IndexOf(#9);
+  Result := mTab > 0;
+  if Result then
   begin
-    Exit;
+    AFinding.Commit := mLine.Substring(0, mTab);
+    AFinding.CommitTitle := mLine.Substring(mTab + 1);
+  end;
+end;
+
+procedure TMergeRiskRun.FindCommit(var AFinding: TMergeRiskFinding);
+var
+  mSides, mNames: TArray<string>;
+  mSide, mName: string;
+begin
+  mNames := AFinding.Related;
+  if (mNames = nil) and (AFinding.Name <> '') then
+  begin
+    mNames := [AFinding.Name];
   end;
   if Contains(FBranchChanged, AFinding.Path) and not Contains(FTargetChanged, AFinding.Path) then
   begin
@@ -481,14 +507,13 @@ begin
   end;
   for mSide in mSides do
   begin
-    mLine := FirstLine(['log', '-n', '1', '--format=%h%x09%s'] + TTextHistory.WordArguments(AFinding.Name) +
-      [FResult.Base + '..' + mSide]);
-    mTab := mLine.IndexOf(#9);
-    if mTab > 0 then
+    for mName in mNames do
     begin
-      AFinding.Commit := mLine.Substring(0, mTab);
-      AFinding.CommitTitle := mLine.Substring(mTab + 1);
-      Exit;
+      if TakeCommit(mSide, TTextHistory.WordArguments(mName), AFinding) or
+        TakeCommit(mSide, TTextHistory.ChangedLineArguments(mName), AFinding) then
+      begin
+        Exit;
+      end;
     end;
   end;
 end;

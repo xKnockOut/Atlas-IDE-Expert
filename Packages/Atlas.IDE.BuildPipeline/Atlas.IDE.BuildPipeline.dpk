@@ -66,6 +66,9 @@ contains
   Atlas.IDE.BuildPipeline.Pipeline.DeliveryPage in 'Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.DeliveryPage.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryPageProject in 'Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryPageProject.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryPageTexts in 'Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryPageTexts.pas',
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.BuildEvents in 'Source\Pipeline\Contract\Atlas.IDE.BuildPipeline.Pipeline.Contract.BuildEvents.pas',
+  Atlas.IDE.BuildPipeline.Pipeline.BuildEventsPage in 'Source\Pipeline\Atlas.IDE.BuildPipeline.Pipeline.BuildEventsPage.pas',
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.BuildEventsTexts in 'Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.BuildEventsTexts.pas',
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.SourceInfo in 'Source\Pipeline\Hosting\Atlas.IDE.BuildPipeline.Pipeline.Hosting.SourceInfo.pas',
   Atlas.IDE.BuildPipeline.Shell.SourceInfo in 'Source\Shell\Atlas.IDE.BuildPipeline.Shell.SourceInfo.pas',
   Atlas.IDE.BuildPipeline.Shell.DeliveryPage in 'Source\Shell\Atlas.IDE.BuildPipeline.Shell.DeliveryPage.pas',
@@ -94,6 +97,7 @@ contains
   Atlas.IDE.BuildPipeline.Shell.ReleaseSummary in 'Source\Shell\Atlas.IDE.BuildPipeline.Shell.ReleaseSummary.pas',
   Atlas.IDE.BuildPipeline.Shell.Sbom in 'Source\Shell\Atlas.IDE.BuildPipeline.Shell.Sbom.pas',
   Atlas.IDE.BuildPipeline.Shell.Checks in 'Source\Shell\Atlas.IDE.BuildPipeline.Shell.Checks.pas',
+  Atlas.IDE.BuildPipeline.Shell.BuildEvents in 'Source\Shell\Atlas.IDE.BuildPipeline.Shell.BuildEvents.pas',
   Atlas.IDE.BuildPipeline.Shell.Compare in 'Source\Shell\Atlas.IDE.BuildPipeline.Shell.Compare.pas',
   Atlas.IDE.BuildPipeline.Shell.Builds in 'Source\Shell\Atlas.IDE.BuildPipeline.Shell.Builds.pas',
   Atlas.IDE.BuildPipeline.Shell.Composition in 'Source\Shell\Atlas.IDE.BuildPipeline.Shell.Composition.pas';

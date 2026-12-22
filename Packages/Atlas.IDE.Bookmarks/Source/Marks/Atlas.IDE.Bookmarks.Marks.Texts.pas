@@ -22,7 +22,9 @@ type
     RemindNoTracker, RemindNoVcs, RemindIssueUnknown, RemindBranchNotFound, RemindSvnWaiting, RemindFailed,
     RemindNotifyTitle, RemindGoTo, RemindTomorrow, RemindNextWeek, RemindRemove, NotesDueGroup, RemindInvalid,
     BookmarksPreviewLost, TourAskName, TourRecording, TourAskStep, TourAskEdit, TourNone, TourNoEditor, TourTitle,
-    TourLost, TourDeleteConfirm, TourSaveFailed, TourSteps, TourEmpty, TourStepAdded, TourNoProject);
+    TourLost, TourDeleteConfirm, TourSaveFailed, TourSteps, TourEmpty, TourStepAdded, TourNoProject,
+    PathUnknownVariable, NotesLineChanged, NotesConfirmLine, NotesPin, NotesMoveTo, NotesPinOtherProject,
+    NotesNoChangedLine, NotesNoOrphans, NotesNoMoves);
 
   TAtlasMarksTexts = class
   public
@@ -111,7 +113,16 @@ const
      '%d Schritte',
      'Rundgang „%s“ hat keine Schritte.',
      'Schritt %d zu „%s“ hinzugefügt.',
-     'Kein Projekt geöffnet: Rundgänge liegen neben der Projektdatei.'),
+     'Kein Projekt geöffnet: Rundgänge liegen neben der Projektdatei.',
+     'Variable $(%s) unbekannt',
+     'Zeile geändert',
+     'Zeile bestätigen',
+     'An Cursorzeile heften',
+     'Nach %s umziehen (%s)',
+     'Die Datei im Editor gehört nicht zu %s.',
+     'An dieser Zeile steht keine Notiz mit geänderter Zeile.',
+     'Keine verwaisten Notizen in %s.',
+     'Keine verwaiste Notiz in %s, deren Methode in einer anderen Unit steht.'),
     ('Notes in %s: %d, %d of them orphaned',
      'Orphaned (%d)',
      '%s, line %d: %s',
@@ -183,7 +194,16 @@ const
      '%d steps',
      'Tour “%s” has no steps.',
      'Step %d added to “%s”.',
-     'No project open: tours are stored next to the project file.'));
+     'No project open: tours are stored next to the project file.',
+     'variable $(%s) unknown',
+     'line changed',
+     'Confirm line',
+     'Pin to cursor line',
+     'Move to %s (%s)',
+     'The file in the editor does not belong to %s.',
+     'There is no note with a changed line on this line.',
+     'No orphaned notes in %s.',
+     'No orphaned note in %s whose method is in another unit.'));
 
 { TAtlasMarksTexts }
 
