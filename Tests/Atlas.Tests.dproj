@@ -3542,6 +3542,15 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.BranchOverview.Hosting.RestoreFile.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.BranchOverview.Hosting.DeleteDialog.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.BranchOverview.Hosting.Frame.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\CommitMessage\Atlas.IDE.VersionControl.CommitMessage.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\CommitMessage\Atlas.IDE.VersionControl.CommitMessage.Providers.Plan.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\CommitMessage\Hosting\Atlas.IDE.VersionControl.CommitMessage.Hosting.Texts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\CommitMessage\Hosting\Atlas.IDE.VersionControl.CommitMessage.Hosting.RefineDialog.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\CommitMessage\Hosting\Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.CommitMessage.Providers.Plan.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.CommitMessage.Hosting.Texts.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.CommitMessage.Hosting.RefineDialog.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Updates\Atlas.IDE.Base.Platform.Updates.Consent.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Updates\Atlas.Plugin.Updates.Strings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Updates\Atlas.IDE.Base.Platform.Updates.Selection.pas"/>
