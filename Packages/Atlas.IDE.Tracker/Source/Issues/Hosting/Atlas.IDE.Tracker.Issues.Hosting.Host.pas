@@ -2,8 +2,7 @@
 /// <remarks>
 /// IAtlasTrackerHost in der IDE: Takt über TTimer, Application.Active, laufender Prozess des Debuggers (Open Tools
 /// API) und Kontextmenü als TPopupMenu. Ein Menü für die ganze Sitzung: Die Klicks kommen erst nach Popup an.
-/// Commit-Dialog der Versionsverwaltung der IDE (Git, SVN, Mercurial): am Namen der Formularklasse erkannt, das
-/// erste beschreibbare, sichtbare Memo ist das Nachrichtenfeld.
+/// Den Commit-Dialog der IDE erkennt Atlas.IDE.Base.Platform.CommitDialog.
 /// Ohne Open Tools API (#3536): Ob der Debugger einen Prozess hat, reicht die Shell herein; die Klasse ist so ohne IDE
 /// prüfbar (Atlas.Tests).</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.Host;
@@ -13,8 +12,8 @@ interface
 uses
   System.SysUtils,
   System.Types,
-  System.Generics.Collections,
   Vcl.Menus,
+  Atlas.IDE.Base.Platform.CommitDialog,
   Atlas.IDE.Tracker.Issues.Contract.Host;
 
 type
@@ -22,8 +21,8 @@ type
   private
     FMenu: TPopupMenu;
     FEntries: TAtlasTrackerMenuEntries;
-    // Nachrichtenfelder von Commit-Dialogen, die schon ergänzt wurden.
-    FFilled: TList<THandle>;
+    /// <summary>Commit-Dialoge der IDE; jeder bekommt den Präfix nur einmal.</summary>
+    FCommitDialogs: TAtlasCommitDialogWatch;
     FDebuggerRunning: TFunc<Boolean>;
     /// <summary>Eintrag des Menüs gewählt.</summary>
     procedure EntryClick(Sender: TObject);
@@ -48,21 +47,12 @@ type
 implementation
 
 uses
-  Winapi.Windows,
-  System.StrUtils,
-  Vcl.Controls,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.Forms,
   Atlas.Plugin.Diagnostics.Guard;
 
-const
-  cCommitMark = 'Commit';
-
 type
-  // Zugriff auf ReadOnly (geschützt in TCustomEdit) für das Nachrichtenfeld des Commit-Dialogs.
-  TEditAccess = class(TCustomEdit);
-
   /// <summary>Takt bis zur Freigabe, jeder Takt geschützt über TAtlasGuard; der Timer gehört dem Takt.</summary>
   TTicker = class(TInterfacedObject)
   private
@@ -102,51 +92,19 @@ begin
   end;
 end;
 
-/// <summary>Erstes beschreibbares, sichtbares Nachrichtenfeld (Memo) in AControl.</summary>
-function FindMessageMemo(AControl: TWinControl): TCustomMemo;
-var
-  mIndex: Integer;
-  mChild: TControl;
-begin
-  Result := nil;
-  mIndex := 0;
-  while (Result = nil) and (mIndex < AControl.ControlCount) do
-  begin
-    mChild := AControl.Controls[mIndex];
-    Inc(mIndex);
-    if not mChild.Visible then
-    begin
-      Continue;
-    end;
-    if (mChild is TCustomMemo) and mChild.Enabled and not TEditAccess(mChild).ReadOnly then
-    begin
-      Result := TCustomMemo(mChild);
-    end
-    else if mChild is TWinControl then
-    begin
-      Result := FindMessageMemo(TWinControl(mChild));
-    end;
-  end;
-end;
-
-/// <summary>Ist AForm ein Commit-Dialog der IDE?</summary>
-function IsCommitDialog(AForm: TCustomForm): Boolean;
-begin
-  Result := (AForm <> nil) and (ContainsText(AForm.ClassName, cCommitMark) or ContainsText(AForm.Name, cCommitMark));
-end;
-
 { TAtlasTrackerHost }
 
 constructor TAtlasTrackerHost.Create(const ADebuggerRunning: TFunc<Boolean>);
 begin
   inherited Create;
   FDebuggerRunning := ADebuggerRunning;
+  FCommitDialogs := TAtlasCommitDialogWatch.Create;
 end;
 
 destructor TAtlasTrackerHost.Destroy;
 begin
   FreeAndNil(FMenu);
-  FreeAndNil(FFilled);
+  FreeAndNil(FCommitDialogs);
   FEntries := nil;
   FDebuggerRunning := nil;
   inherited;
@@ -195,41 +153,24 @@ end;
 
 function TAtlasTrackerHost.EditCommitMessage(const AEdit: TFunc<string, string>): Boolean;
 var
-  mForm: TCustomForm;
   mMemo: TCustomMemo;
-  mIndex: Integer;
   mText: string;
 begin
   Result := False;
-  if FFilled = nil then
-  begin
-    FFilled := TList<THandle>.Create;
-  end;
-  // Vergessene Felder: Fenster gibt es nicht mehr.
-  for mIndex := FFilled.Count - 1 downto 0 do
-  begin
-    if not IsWindow(FFilled[mIndex]) then
-    begin
-      FFilled.Delete(mIndex);
-    end;
-  end;
-  mForm := Screen.ActiveForm;
-  if not Assigned(AEdit) or not IsCommitDialog(mForm) then
-  begin
-    Exit;
-  end;
-  mMemo := FindMessageMemo(mForm);
-  if (mMemo = nil) or not mMemo.HandleAllocated or FFilled.Contains(mMemo.Handle) then
+  if not Assigned(AEdit) then
   begin
     Exit;
   end;
   // Einmal je Dialog: Was der Benutzer danach ändert, bleibt.
-  FFilled.Add(mMemo.Handle);
-  mText := AEdit(TEditAccess(mMemo).Text);
-  if mText <> TEditAccess(mMemo).Text then
+  mMemo := FCommitDialogs.Take(Screen.ActiveForm);
+  if mMemo = nil then
   begin
-    TEditAccess(mMemo).Text := mText;
-    mMemo.SelStart := Length(mText);
+    Exit;
+  end;
+  mText := AEdit(TAtlasCommitDialog.TextOf(mMemo));
+  if mText <> TAtlasCommitDialog.TextOf(mMemo) then
+  begin
+    TAtlasCommitDialog.SetText(mMemo, mText);
     Result := True;
   end;
 end;

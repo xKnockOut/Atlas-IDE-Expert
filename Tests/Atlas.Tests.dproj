@@ -2100,6 +2100,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.IssueWork.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.BranchIssues.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.BranchIssues.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.CommitIssue.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.CommitIssue.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.AiSummary.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.AiSummary.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.AiSummary.Tests.pas"/>
@@ -2300,6 +2302,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.AttachDialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.Attach.Sources.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.Attach.Sources.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Forms\Atlas.IDE.Base.Platform.CommitDialog.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.CommitDialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.Host.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.Host.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.AttachDialog.Tests.pas"/>

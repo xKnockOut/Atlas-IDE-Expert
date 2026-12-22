@@ -181,9 +181,10 @@ begin
   GTiles := TAtlasTrackerAdapters.ProvideIssues(AScope, GIssues);
   GIssueWork := TAtlasTrackerIssueWork.Create(GIssues.Context, GIssues.Services);
   mIssueWork := TAtlasIssueWorkSourceAdapter.Create(GIssueWork) as IAtlasIssueWorkSource;
-  // Dasselbe je Branch (#2586) für das Fenster „Atlas-Branches“ der Versionsverwaltung.
+  // Dasselbe je Branch (#2586) für das Fenster „Atlas-Branches“ und das aktive Issue für den Vorschlag der
+  // Commit-Nachricht (#2587) der Versionsverwaltung.
   GTiles := GTiles + [AScope.Provide(IAtlasIssueWorkSource, mIssueWork),
-    AScope.Provide(IAtlasBranchIssues, mIssueWork)];
+    AScope.Provide(IAtlasBranchIssues, mIssueWork), AScope.Provide(IAtlasCommitIssue, mIssueWork)];
   // Bekannte Fehler beim Exception-Halt (#2460) für den Debugger.
   GKnownErrors := TAtlasTrackerKnownErrors.Create(GIssues.Context, GIssues.Services,
     TAtlasNewIssueEntry.Create);

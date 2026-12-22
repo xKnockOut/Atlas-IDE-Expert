@@ -1928,6 +1928,7 @@ Atlas.IDE.Designer.Forms.Magnifier.Tests
 Atlas.IDE.Designer.Forms.SelectionSets.Tests
 Atlas.IDE.Tracker.Issues.IssueWork.Tests
 Atlas.IDE.Tracker.Issues.BranchIssues.Tests
+Atlas.IDE.Tracker.Issues.CommitIssue.Tests
 Atlas.VersionControl.GitDir.Files.Tests
 Atlas.VersionControl.GitDir.CommitPrefix.Tests
 Atlas.VersionControl.GitDir.CurrentIssue.Tests
