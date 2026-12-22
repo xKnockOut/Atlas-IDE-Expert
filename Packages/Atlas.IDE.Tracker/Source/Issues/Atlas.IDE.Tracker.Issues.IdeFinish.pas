@@ -5,17 +5,21 @@
 /// - die Einstellungen issues.finishCheck*,
 /// - die Quellen: Beschreibung über die Vorschau, Testliste aus dem Kontext (TAtlasIdeIssuesHooks), Anfragen an den
 ///   Server (TAtlasTrackerViews.Services) und den Takt der IDE,
-/// - den Dialog (TAtlasTrackerViews.Finish) und den Sprung zum Befund.
+/// - den Dialog (TAtlasTrackerViews.Finish) und den Sprung zur Stelle,
+/// - für die Einschätzung den KI-Anbieter (Vertrag IAtlasAiText), nur mit assistants.finishCheck und wenn einer bereit
+///   ist; die geänderten Dateien liest ein Auftrag im Hintergrund.
 /// Geprüft wird die Arbeitskopie des Issues; liegt das aktive Projekt woanders, bleiben Tests und Befunde ungeprüft.
-/// Hauptthread. Protokoll ohne Kennung oder Pfad.</remarks>
+/// Hauptthread, bis auf das Lesen. Protokoll ohne Kennung, Pfad, Punkte oder Antworten.</remarks>
 unit Atlas.IDE.Tracker.Issues.IdeFinish;
 
 interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.FinishCheck,
+  Atlas.IDE.Tracker.Issues.FinishGuessRun,
   Atlas.IDE.Tracker.Issues.FinishRun,
   Atlas.IDE.Tracker.Issues.IssueFinish,
   Atlas.IDE.Tracker.Issues.IssuesContext;
@@ -31,12 +35,17 @@ type
     FContext: TAtlasIdeIssuesContext;
     FDescribe: TAtlasFinishDescribe;
     FFinish: IAtlasIssueFinish;
+    /// <summary>Liest die geänderten Dateien für die Einschätzung.</summary>
+    FJobs: TAtlasBackgroundJobs;
     /// <summary>Einstellungen issues.finishCheck*.</summary>
     class function Options: TAtlasFinishOptions; static;
     /// <summary>Issue AKey in der Arbeitskopie von AProject.</summary>
     class function SubjectOf(const AProject, AKey: string): TAtlasFinishSubject; static;
     /// <summary>Beschreibung von AKey im Tracker von AProject.</summary>
     function Describer(const AProject, AKey: string): TProc<TProc<Boolean, string>>;
+    /// <summary>KI-Anbieter und Dateien für die Einschätzung; leer, wenn sie abgeschaltet ist oder kein Anbieter
+    /// bereit. AProjectFile: Projekt in der Arbeitskopie.</summary>
+    function GuessSources(const AProjectFile: string): TAtlasFinishGuessSources;
     /// <summary>Quellen, Dialog und Befehle für ASubject in AProject.</summary>
     function Hooks(const AProject: string; const ASubject: TAtlasFinishSubject): TAtlasIssueFinishHooks;
     /// <summary>Zweige, von denen der Branch des Issues in AProject abgezweigt sein kann.</summary>
@@ -59,11 +68,13 @@ implementation
 
 uses
   Atlas.Text.Files,
+  Atlas.IDE.Base.Foundation.AiText,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Tracker.Issues.Contract.FinishCheck,
+  Atlas.IDE.Tracker.Issues.IssueSummary,
   Atlas.IDE.Tracker.Issues.Review,
   Atlas.IDE.Tracker.Issues.Vcs,
   Atlas.IDE.Tracker.Issues.Views,
@@ -82,11 +93,13 @@ begin
   FContext := AContext;
   FDescribe := ADescribe;
   FFinish := TAtlasIssueFinish.Create;
+  FJobs := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.Tracker);
 end;
 
 destructor TAtlasIdeIssueFinish.Destroy;
 begin
   Stop;
+  FJobs.Free;
   inherited;
 end;
 
@@ -139,6 +152,53 @@ begin
   end;
 end;
 
+/// <summary>Text der Datei AFileName; '' wenn sie fehlt oder nicht lesbar ist.</summary>
+function TextOf(AFileName: string): string;
+var
+  mBytes: TBytes;
+begin
+  Result := '';
+  if not TAtlasTextFile.TryReadAllBytes(AFileName, mBytes) then
+  begin
+    Exit;
+  end;
+  try
+    Result := TAtlasTextFile.Decode(mBytes).Text;
+  except
+    on EEncodingError do
+    begin
+      // Als UTF-8 gekennzeichnet, aber mit ungültigen Bytes: Eine Datei weniger statt keiner Einschätzung.
+      Result := '';
+    end;
+  end;
+end;
+
+/// <summary>Der bereite KI-Anbieter von jetzt; nil ohne.</summary>
+function ReadyAi: IAtlasAiText;
+begin
+  Result := TAtlasIdeIssueSummary.AiText;
+end;
+
+function TAtlasIdeIssueFinish.GuessSources(const AProjectFile: string): TAtlasFinishGuessSources;
+var
+  mJobs: TAtlasBackgroundJobs;
+begin
+  Result := Default(TAtlasFinishGuessSources);
+  if not TAtlasSettings.Current.AssistantsFinishCheck or (ReadyAi() = nil) then
+  begin
+    Exit;
+  end;
+  Result.Ai := ReadyAi;
+  Result.Load := TextOf;
+  Result.Project := AProjectFile;
+  mJobs := FJobs;
+  Result.Background :=
+    function(const AWork, ADone: TProc): Boolean
+    begin
+      Result := mJobs.Run(AWork, ADone);
+    end;
+end;
+
 function TAtlasIdeIssueFinish.Hooks(const AProject: string;
   const ASubject: TAtlasFinishSubject): TAtlasIssueFinishHooks;
 begin
@@ -146,6 +206,7 @@ begin
   Result.Sources.Request := TAtlasTrackerViews.Services.ServerRequest;
   Result.Sources.Tests.Catalog := FContext.Hooks.TestCatalog;
   Result.Sources.Tests.SavedUtc := SavedUtc;
+  Result.Sources.Guess := GuessSources(ASubject.ProjectFile);
   Result.Sources.Describe := Describer(AProject, ASubject.Key);
   Result.Sources.Unsaved := TAtlasTrackerViews.Services.UnsavedFiles;
   Result.Sources.StartTicker :=
@@ -159,10 +220,10 @@ begin
     begin
       FContext.Messages.Say(AText);
     end;
-  Result.OpenFinding :=
-    procedure(AFinding: TAtlasFinishFinding)
+  Result.OpenPlace :=
+    procedure(AFileName: string; ALine: Integer)
     begin
-      TAtlasIdeNavigation.GoToLocation(AFinding.FileName, AFinding.Line - 1, 0);
+      TAtlasIdeNavigation.GoToLocation(AFileName, ALine - 1, 0);
     end;
 end;
 

@@ -56,6 +56,8 @@ type
     function Ready: Boolean;
     /// <inheritdoc/>
     function ProviderName: string;
+    /// <summary>Immer True: assistants.exclude prüft die Quelle davor (TAtlasAiTextSource).</summary>
+    function Shareable(const AFileName: string): Boolean;
     /// <inheritdoc/>
     function Ask(const ARequest: TAtlasAiTextRequest; const ADone: TAtlasAiTextDone): Integer;
     /// <inheritdoc/>
@@ -151,6 +153,11 @@ begin
   end;
   mSettings := CurrentSettings;
   Result := TAtlasAiProviders.Ready(mSettings, FHasKey(mSettings.Id));
+end;
+
+function TAtlasIdeAiText.Shareable(const AFileName: string): Boolean;
+begin
+  Result := True;
 end;
 
 function TAtlasIdeAiText.ProviderName: string;

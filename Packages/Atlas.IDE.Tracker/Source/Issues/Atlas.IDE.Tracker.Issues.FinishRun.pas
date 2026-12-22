@@ -1,5 +1,5 @@
-﻿/// <summary>Sammelt im Hintergrund, was die Prüfung beim Beenden bewertet: Beschreibung, betroffene Tests und
-/// Befunde in geänderten Zeilen.</summary>
+﻿/// <summary>Sammelt im Hintergrund, was die Prüfung beim Beenden bewertet: Beschreibung, betroffene Tests, Befunde in
+/// geänderten Zeilen und die Einschätzung des KI-Anbieters.</summary>
 /// <remarks>
 /// Prüfung beim Beenden eines Issues (#2053), ohne VCL und Open Tools API; alles von außen kommt über
 /// TAtlasFinishRunHooks. Zugleich laufen:
@@ -10,6 +10,8 @@
 ///     (TAtlasFinishAffected).
 ///   - Befunde jeder geänderten Datei (TAtlasFinishFiles). Ist eine Antwort nur ein Zwischenstand, fragt die Prüfung
 ///     nach cRetryMs noch einmal.
+///   - Einschätzung des KI-Anbieters (TAtlasFinishGuessRun), wenn es einen gibt und auch die Beschreibung da ist. Sie
+///     hat ihr eigenes Zeitlimit derselben Länge.
 /// Hat der Zweig keine eigenen Commits (Hauptzweig ausgecheckt, schon gemergt), ist nur nicht Übertragenes verglichen;
 /// ohne solches ist nichts geprüft.
 /// Jede Antwort meldet Changed; Outcome bewertet den Stand. Nach dem Zeitlimit steht Offenes als „nicht geprüft“ da,
@@ -24,6 +26,7 @@ uses
   Atlas.Plugin.Problems.NewCode,
   Atlas.IDE.Tracker.Issues.FinishCheck,
   Atlas.IDE.Tracker.Issues.FinishFiles,
+  Atlas.IDE.Tracker.Issues.FinishGuessRun,
   Atlas.IDE.Tracker.Issues.FinishTests,
   Atlas.IDE.Tracker.Issues.Contract.FinishCheck,
   Atlas.IDE.Tracker.Issues.Contract.Services;
@@ -55,6 +58,8 @@ type
     Request: TAtlasTrackerRequest;
     /// <summary>Testliste und Änderungszeiten der Quellen.</summary>
     Tests: TAtlasFinishTestsHooks;
+    /// <summary>KI-Anbieter und Texte der geänderten Dateien; ohne Anbieter keine Einschätzung.</summary>
+    Guess: TAtlasFinishGuessSources;
     /// <summary>Beschreibung holen; der Rückruf bekommt, ob es sie gibt, und den Text.</summary>
     Describe: TProc<TProc<Boolean, string>>;
     /// <summary>Dateien mit ungespeicherten Änderungen im Editor; darf fehlen.</summary>
@@ -104,6 +109,8 @@ type
     FTests: TAtlasFinishAffected;
     /// <summary>Befunde der geänderten Dateien; nil, solange die nicht bekannt sind.</summary>
     FFiles: TAtlasFinishFiles;
+    /// <summary>Einschätzung des KI-Anbieters; ohne Anbieter wirkungslos.</summary>
+    FGuess: IAtlasFinishGuessRun;
     /// <summary>Takt, der unvollständig beantwortete Dateien wiederholt; nil, solange es keine gab.</summary>
     FRetryTicker: IInterface;
     /// <summary>Anfrage AMethod stellen; ADone nur, solange die Prüfung läuft. False = nicht gestellt.</summary>
@@ -135,6 +142,8 @@ type
     procedure FindingsAnswered;
     /// <summary>Takt von AIntervalMs, der ATick nur ruft, solange es die Prüfung gibt.</summary>
     function Ticker(AIntervalMs: Integer; const ATick: TProc): IInterface;
+    /// <summary>Takt des Zeitlimits, der ATick an dessen Ende ruft.</summary>
+    function StartLimit(ATick: TProc): IInterface;
     /// <summary>Gefundenes übernehmen; der Abschnitt läuft nicht mehr.</summary>
     procedure CloseFindings;
     /// <summary>Das Zeitlimit ist um: Offenes ist nicht geprüft.</summary>
@@ -223,16 +232,27 @@ end;
 
 constructor TAtlasFinishRun.Create(const ASubject: TAtlasFinishSubject; const AOptions: TAtlasFinishOptions;
   const AHooks: TAtlasFinishRunHooks);
+var
+  mGuess: TAtlasFinishGuessHooks;
 begin
   inherited Create;
   FSubject := ASubject;
   FOptions := AOptions;
   FHooks := AHooks;
   FInput := TAtlasFinishInput.Started(ASubject.Key);
+  mGuess.Sources := AHooks.Guess;
+  mGuess.StartLimit := StartLimit;
+  mGuess.Changed := Changed;
+  FGuess := TAtlasFinishGuessRun.Create(mGuess);
 end;
 
 destructor TAtlasFinishRun.Destroy;
 begin
+  // Der Hintergrund kann die Einschätzung noch halten; sie darf diese Prüfung dann nicht mehr rufen.
+  if FGuess <> nil then
+  begin
+    FGuess.Stop;
+  end;
   FTests.Free;
   FFiles.Free;
   inherited Destroy;
@@ -290,6 +310,7 @@ begin
       if AKnown then
       begin
         mOwner.FInput.Described := TAtlasFinishProgress.Done;
+        mOwner.FGuess.Described(ADescription);
       end;
       mOwner.Changed;
     end);
@@ -334,6 +355,7 @@ procedure TAtlasFinishRun.NothingCompared;
 begin
   FInput.Tests := TAtlasFinishTests.Unchecked;
   FInput.Findings := TAtlasFinishFindings.Unchecked;
+  FGuess.GiveUp;
 end;
 
 procedure TAtlasFinishRun.LinesAnswered(AJson: string);
@@ -380,6 +402,7 @@ begin
   begin
     AskFindings(AAnswer);
   end;
+  FGuess.Compared(AAnswer);
 end;
 
 procedure TAtlasFinishRun.AskFindings(const AAnswer: TAtlasChangedAnswer);
@@ -471,6 +494,7 @@ begin
   begin
     CloseFindings;
   end;
+  FGuess.GiveUp;
   Changed;
 end;
 
@@ -491,11 +515,16 @@ begin
     end);
 end;
 
+function TAtlasFinishRun.StartLimit(ATick: TProc): IInterface;
+begin
+  Result := Ticker(FOptions.Timeout * cSecondMs, ATick);
+end;
+
 procedure TAtlasFinishRun.Start;
 begin
-  FTicker := Ticker(FOptions.Timeout * cSecondMs, TimeOver);
+  FTicker := StartLimit(TimeOver);
   AskDescription;
-  if FOptions.Tests or FOptions.Findings then
+  if FOptions.Tests or FOptions.Findings or Assigned(FHooks.Guess.Ai) then
   begin
     AskLines;
   end;
@@ -524,10 +553,12 @@ begin
   FStopped := True;
   FTicker := nil;
   FRetryTicker := nil;
+  FGuess.Stop;
 end;
 
 function TAtlasFinishRun.Outcome: TAtlasFinishResult;
 begin
+  FInput.Guess := FGuess.State;
   Result := TAtlasFinishCheck.Evaluate(FInput, FOptions);
 end;
 

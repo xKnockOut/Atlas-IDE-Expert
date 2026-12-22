@@ -7,6 +7,7 @@
 interface
 
 uses
+  System.SysUtils,
   System.Generics.Collections,
   Atlas.IDE.Base.Foundation.AiText;
 
@@ -24,11 +25,17 @@ type
     FAsks: TList<TAsk>;
     FCancelled: TList<Integer>;
     FNext: Integer;
+    FWithheld: string;
+    FOnDestroy: TProc;
+    /// <summary>Rückruf der Anfrage ATicket herausnehmen: Er kommt höchstens einmal und hält danach niemanden mehr.
+    /// </summary>
+    function TakeDone(ATicket: Integer): TAtlasAiTextDone;
   public
     constructor Create(AReady: Boolean; const AName: string);
     destructor Destroy; override;
     function Ready: Boolean;
     function ProviderName: string;
+    function Shareable(const AFileName: string): Boolean;
     function Ask(const ARequest: TAtlasAiTextRequest; const ADone: TAtlasAiTextDone): Integer;
     procedure Cancel(ATicket: Integer);
     /// <summary>Ergebnis der Anfrage ATicket zustellen (nur, wenn sie noch offen ist).</summary>
@@ -39,12 +46,13 @@ type
     function CancelledCount: Integer;
     function WasCancelled(ATicket: Integer): Boolean;
     property IsReady: Boolean read FReady write FReady;
+    /// <summary>Beim Freigeben gerufen.</summary>
+    property OnDestroy: TProc read FOnDestroy write FOnDestroy;
+    /// <summary>Dateien, deren Name das enthält, dürfen nicht hinaus; '' = alle dürfen.</summary>
+    property Withheld: string read FWithheld write FWithheld;
   end;
 
 implementation
-
-uses
-  System.SysUtils;
 
 { TAtlasFakeAiText }
 
@@ -59,6 +67,10 @@ end;
 
 destructor TAtlasFakeAiText.Destroy;
 begin
+  if Assigned(FOnDestroy) then
+  begin
+    FOnDestroy();
+  end;
   FreeAndNil(FCancelled);
   FreeAndNil(FAsks);
   inherited Destroy;
@@ -72,6 +84,11 @@ end;
 function TAtlasFakeAiText.ProviderName: string;
 begin
   Result := FName;
+end;
+
+function TAtlasFakeAiText.Shareable(const AFileName: string): Boolean;
+begin
+  Result := (FWithheld = '') or not AFileName.Replace('\', '/').Contains(FWithheld);
 end;
 
 function TAtlasFakeAiText.Ask(const ARequest: TAtlasAiTextRequest; const ADone: TAtlasAiTextDone): Integer;
@@ -97,35 +114,44 @@ end;
 procedure TAtlasFakeAiText.Cancel(ATicket: Integer);
 begin
   FCancelled.Add(ATicket);
+  TakeDone(ATicket);
+end;
+
+function TAtlasFakeAiText.TakeDone(ATicket: Integer): TAtlasAiTextDone;
+var
+  mAsk: TAsk;
+begin
+  Result := nil;
+  if (ATicket > 0) and (ATicket <= FAsks.Count) then
+  begin
+    mAsk := FAsks[ATicket - 1];
+    Result := mAsk.Done;
+    mAsk.Done := nil;
+    FAsks[ATicket - 1] := mAsk;
+  end;
 end;
 
 procedure TAtlasFakeAiText.Complete(ATicket: Integer; AStatus: TAtlasAiTextStatus; const AText: string);
 var
-  mAsk: TAsk;
+  mDone: TAtlasAiTextDone;
   mResult: TAtlasAiTextResult;
 begin
-  if WasCancelled(ATicket) then
+  mDone := TakeDone(ATicket);
+  if not Assigned(mDone) then
   begin
     Exit;
   end;
-  for mAsk in FAsks do
+  mResult := Default(TAtlasAiTextResult);
+  mResult.Status := AStatus;
+  if AStatus = TAtlasAiTextStatus.Ok then
   begin
-    if mAsk.Ticket = ATicket then
-    begin
-      mResult := Default(TAtlasAiTextResult);
-      mResult.Status := AStatus;
-      if AStatus = TAtlasAiTextStatus.Ok then
-      begin
-        mResult.Text := AText;
-      end
-      else
-      begin
-        mResult.Error := AText;
-      end;
-      mAsk.Done(mResult);
-      Exit;
-    end;
+    mResult.Text := AText;
+  end
+  else
+  begin
+    mResult.Error := AText;
   end;
+  mDone(mResult);
 end;
 
 function TAtlasFakeAiText.LastRequest: TAtlasAiTextRequest;

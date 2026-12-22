@@ -103,6 +103,7 @@ What uses the provider:
 
 - **AI ghost text** (#1922, `assistants.inlineSuggestions`, off by default): when no learned suggestion fits after Enter, Atlas asks the provider. It sends the excerpt around the caret (`assistants.contextLines`) and the class headers from the index; files from `assistants.exclude` are never sent, `assistants.dailyLimit` limits the requests per day. A suggestion only appears after the server has checked it (no new syntax errors, only known identifiers). Tab accepts, Esc discards.
 - **Summarize an issue** (#2462, `issues.aiSummary`): “Summarize” in the “Atlas issue” window shows the state, open questions (and who should answer), the next step and the affected units as links into the editor. A notice comes before the first send per tracker connection; the summary is kept per issue and marked as out of date when the issue changes. “Use as comment” only fills the comment field.
+- **Assess the checklist** (#2053, `assistants.finishCheck`, off by default): when you end an issue, the provider guesses for each checklist item which changed place covers it. The items, the names of the changed units and methods and the changed lines are sent in shortened form, never files from `assistants.exclude`; details under “Issue tracker” in [IDE comfort](IDE-comfort.md).
 
 ## Connected IDE for command line assistants (#2377)
 
