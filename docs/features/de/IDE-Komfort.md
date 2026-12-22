@@ -249,6 +249,22 @@ Nimmt einen geänderten Block aus dem Quelltext und hebt ihn auf, unter Git und 
 - *Zurückholen* (Strg+Z) macht das letzte *Verwerfen* oder *Wieder anwenden* in der Liste rückgängig, bis zum Neustart der IDE.
 - Die Blöcke liegen als `.patch`-Dateien unter `%LOCALAPPDATA%\Atlas\Beiseite`, je Projektgruppe in einem Ordner, und überstehen einen Neustart. Ist die Funktion aus, bleiben sie liegen.
 
+### Offene Dateien je Branch (#513, `vcs.sessionPerBranch`)
+
+Atlas merkt sich je Projektgruppe und Branch, welche Dateien offen sind, und stellt sie nach einem Wechsel des Branchs wieder her, unter Git und SVN (`svn switch`) gleich.
+
+| Wert | Nach dem Wechsel |
+|---|---|
+| `ask` (Vorgabe) | Ein Hinweis bietet *Wiederherstellen*, *Nicht jetzt* und *Immer automatisch* an; er hält die Arbeit nicht auf. |
+| `auto` | Atlas stellt die Sitzung ohne Frage wieder her. |
+| `off` | Atlas merkt sich nichts; vorhandene Sitzungen bleiben liegen. |
+
+- Zur Sitzung gehören die Dateien in der Reihenfolge der Reiter, die aktive Datei, Cursor, oberste sichtbare Zeile und eingeklappte Bereiche.
+- Es zählt der Stand vor dem Wechsel, auch wenn ein anderes Programm den Branch wechselt. Ein kurzer Besuch, bei dem Sie nichts öffnen oder schließen, überschreibt keine gespeicherte Sitzung.
+- Wiederherstellen schließt andere unveränderte Dateien. Geänderte und noch nie gespeicherte Dateien sowie Projektdateien bleiben offen. Dateien, die schon offen sind, behalten den Platz ihres Reiters. Was es im neuen Branch nicht gibt, überspringt Atlas und nennt es.
+- *Sitzung des Branchs speichern* und *Sitzung des Branchs wiederherstellen* stehen in der Befehlspalette und unter *Atlas › Versionsverwaltung*.
+- Die Sitzungen liegen unter `%LOCALAPPDATA%\Atlas\Sessions`, nicht im Repository. Ohne Repository und bei losgelöstem HEAD gibt es keine.
+
 ### Unterschiede nach Struktur (#3954, `vcs.structureView`)
 
 <a id="window-atlasstructureview"></a>Der Betrachter „Atlas (Struktur)“ steht neben den Betrachtern der IDE zur Auswahl, wo sie Unterschiede zeigt (Reiter *Verlauf*, *Unterschiede*). Er öffnet das andockbare Fenster „Atlas-Strukturvergleich“ und sagt, was sich an Klassen und Methoden geändert hat, statt Zeile für Zeile:

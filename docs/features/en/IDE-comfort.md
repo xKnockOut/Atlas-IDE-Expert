@@ -304,6 +304,22 @@ Takes a changed block out of the source and keeps it, the same for Git and SVN.
 - *Bring back* (Ctrl+Z) undoes the last *Discard* or *Apply again* in the list, until the IDE restarts.
 - The blocks are `.patch` files in `%LOCALAPPDATA%\Atlas\Beiseite`, one folder per project group, and survive a restart. With the function switched off they stay there.
 
+#### Open files per branch (#513, `vcs.sessionPerBranch`)
+
+Atlas remembers per project group and branch which files are open and restores them after a switch of the branch, the same for Git and SVN (`svn switch`).
+
+| Value | After the switch |
+|---|---|
+| `ask` (default) | A notice offers *Restore*, *Not now* and *Always automatically*; it does not block your work. |
+| `auto` | Atlas restores the session without asking. |
+| `off` | Atlas remembers nothing; existing sessions stay where they are. |
+
+- A session holds the files in the order of the tabs, the active file, cursor, topmost visible line and folded regions.
+- What counts is the state before the switch, also when another program switches the branch. A short visit in which you open and close nothing does not overwrite a saved session.
+- Restoring closes other unmodified files. Modified files, files never saved and project files stay open. Files that are already open keep the place of their tab. Atlas skips what does not exist in the new branch and names it.
+- *Save branch session* and *Restore branch session* are in the command palette and under *Atlas › Version control*.
+- The sessions are in `%LOCALAPPDATA%\Atlas\Sessions`, not in the repository. Without a repository and with a detached HEAD there are none.
+
 ### Differences by structure (#3954, `vcs.structureView`)
 
 <a id="window-atlasstructureview"></a>The viewer “Atlas (structure)” is offered next to the viewers of the IDE wherever it shows differences (*History* tab, *Diff*). It opens the dockable window “Atlas structure compare” and says what changed in classes and methods instead of line by line:
