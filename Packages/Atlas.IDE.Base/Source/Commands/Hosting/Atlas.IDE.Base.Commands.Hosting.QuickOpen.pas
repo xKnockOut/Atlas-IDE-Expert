@@ -68,6 +68,7 @@ uses
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Projects.PathCheck,
   Atlas.Plugin.Results.Model,
+  Atlas.Plugin.Results.Plan,
   Atlas.Plugin.Commands.QuickOpen,
   Atlas.Plugin.Commands.QuickOpenTarget,
   Atlas.IDE.Base.Commands.Hosting.Texts,
@@ -486,7 +487,7 @@ begin
   for mIndex := 0 to Min(High(mSymbols), TAtlasQuickOpen.cMaxResults - 1) do
   begin
     Result := Result + [Target(mSymbols[mIndex].FileName, mSymbols[mIndex].Line, mSymbols[mIndex].Character,
-      mSymbols[mIndex].Name, TAtlasQuickOpenTarget.SymbolPlace(mSymbols[mIndex].Container, mSymbols[mIndex].FileName),
+      mSymbols[mIndex].Name, TAtlasResultsPlan.SymbolPlace(mSymbols[mIndex]),
       TAtlasResults.SymbolBadge(mSymbols[mIndex].Kind))];
   end;
 end;

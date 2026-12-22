@@ -69,6 +69,9 @@ type
     Rules: TCompilerExplainRules;
     /// <summary>Fallen des Projekts (compiler.trapCatalog); leer = nur die eingebauten.</summary>
     ProjectTraps: TArray<TProjectTrap>;
+    /// <summary>Keine Korrekturen suchen: Jede kostet einen Lauf des Parsers über die ganze Datei. Für den Abgleich
+    /// ganzer Bauten (Regellücken, #3933).</summary>
+    WithoutFixes: Boolean;
     /// <summary>Anfrage für die Meldungen AMessages mit Texten in ALanguage; alle übrigen Felder leer.</summary>
     class function Create(const AMessages: TArray<TCompilerExplainMessage>; ALanguage: TTextLanguage):
       TCompilerExplainRequest; static;
@@ -101,6 +104,9 @@ type
     FollowUpOf: string;
     /// <summary>Zeile (ab 1), in der der Name aus der Meldung jetzt steht; 0 = unverändert.</summary>
     LineNow: Integer;
+    /// <summary>Zeile (ab 1) des Kopfes der Funktion, um die es geht, bei Meldungen, die dcc erst an ihr Ende setzt
+    /// (W1035); sonst 0.</summary>
+    RoutineLine: Integer;
     /// <summary>Text der Zeile der Meldung (ohne Einrückung); '' ohne Quelltext.</summary>
     SourceLine: string;
     /// <summary>Fallen: zuerst die mit Merkmal (Projekt vor eingebaut), dann die weiteren Ursachen.</summary>
@@ -132,9 +138,12 @@ implementation
 
 uses
   System.StrUtils,
+  System.Math,
+  System.Generics.Collections,
   Atlas.Text.Lines,
   Atlas.Text.Chars,
   Atlas.Text.Diff,
+  Atlas.Common.Pascal.MethodText,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Compiler.MessageTexts,
@@ -142,9 +151,22 @@ uses
   Atlas.Common.Compiler.PitfallFixes;
 
 type
+  /// <summary>Was Explain sich zu einer Datei der Anfrage merkt: Sie wird einmal gelesen und zerlegt.</summary>
+  TExplainFile = record
+    WasRead: Boolean;
+    /// <summary>ReadText hat den Quelltext geliefert.</summary>
+    Readable: Boolean;
+    Text: string;
+    /// <summary>Zeilen von Text; nil ohne Quelltext.</summary>
+    Lines: TArray<string>;
+    /// <summary>Nummern der bisherigen Meldungen in der Datei.</summary>
+    Codes: TArray<string>;
+  end;
+
   /// <summary>Quelltext einer Meldung und Zeile ab 0 (-1 ohne).</summary>
   TMessageSource = record
     Text: string;
+    Lines: TArray<string>;
     Line: Integer;
   end;
 
@@ -152,6 +174,10 @@ const
   cSearchLines = 10;
   // Nummern, deren erster Name in Hochkommas in der Zeile der Meldung steht; nur dort sucht NearestLine.
   cNamesOnLine: array[0..5] of string = ('E2003', 'E2250', 'W1000', 'W1036', 'H2077', 'H2164');
+  // Nummern zu einer Funktion, die dcc an deren Ende setzt; der erste Name in Hochkommas ist die Funktion.
+  cAtRoutineEnd: array[0..0] of string = ('W1035');
+  // Wörter, mit denen der Kopf einer Funktion beginnt.
+  cFunctionWords: array[0..1] of string = ('function', 'operator');
   cDiffContext = 3;
 
 { TCompilerExplainRequest }
@@ -232,30 +258,117 @@ begin
   end;
 end;
 
-function SourceOf(const ARequest: TCompilerExplainRequest; const AMessage: TCompilerExplainMessage;
-  var AExplanation: TCompilerExplanation): TMessageSource;
+/// <summary>Letzter Namensteil der Routine, die eine Meldung als ersten Namen nennt ("TFoo<T>.Bar" → "Bar"); '' ohne.
+/// </summary>
+function RoutineNameOf(const AText: string): string;
 var
-  mLines: TArray<string>;
+  mNames: TArray<string>;
+  mTypeArguments: Integer;
 begin
-  Result.Text := '';
-  Result.Line := -1;
-  if (AMessage.FileName = '') or (AMessage.Line <= 0) or not Assigned(ARequest.ReadText) or
-    not ARequest.ReadText(AMessage.FileName, Result.Text) then
+  Result := '';
+  mNames := TCompilerMessageTexts.QuotedNames(AText);
+  if mNames <> nil then
   begin
-    Result.Text := '';
+    Result := mNames[0].Substring(mNames[0].LastIndexOf('.') + 1);
+  end;
+  mTypeArguments := Result.IndexOf('<');
+  if mTypeArguments >= 0 then
+  begin
+    Result := Result.Substring(0, mTypeArguments);
+  end;
+  if not IsIdentifier(Result) then
+  begin
+    Result := '';
+  end;
+end;
+
+/// <summary>Beginnt in ALineText der Kopf der Funktion AName?</summary>
+function IsFunctionHead(const ALineText, AName: string): Boolean;
+var
+  mWord: string;
+begin
+  Result := False;
+  if TMethodText.HasWord(ALineText, AName) then
+  begin
+    for mWord in cFunctionWords do
+    begin
+      Result := Result or TMethodText.HasWord(ALineText, mWord);
+    end;
+  end;
+end;
+
+/// <summary>Zeile (ab 1) des Kopfes der Funktion, an deren Ende AMessage steht: der nächste darüber; 0 ohne.</summary>
+function RoutineLineOf(const AMessage: TCompilerExplainMessage; const ASource: TMessageSource): Integer;
+var
+  mName: string;
+  mLine: Integer;
+begin
+  Result := 0;
+  if IndexText(AMessage.Code, cAtRoutineEnd) < 0 then
+  begin
     Exit;
   end;
-  mLines := TTextLines.SplitLines(Result.Text);
+  mName := RoutineNameOf(AMessage.Text);
+  if mName = '' then
+  begin
+    Exit;
+  end;
+  for mLine := Min(ASource.Line, High(ASource.Lines)) downto 0 do
+  begin
+    if IsFunctionHead(ASource.Lines[mLine], mName) then
+    begin
+      Exit(mLine + 1);
+    end;
+  end;
+end;
+
+/// <summary>Liest AFileName in AFile, beim zweiten Mal nicht mehr.</summary>
+procedure ReadOnce(const ARequest: TCompilerExplainRequest; const AFileName: string; var AFile: TExplainFile);
+begin
+  if AFile.WasRead then
+  begin
+    Exit;
+  end;
+  AFile.WasRead := True;
+  AFile.Readable := Assigned(ARequest.ReadText) and ARequest.ReadText(AFileName, AFile.Text);
+  if not AFile.Readable then
+  begin
+    AFile.Text := '';
+  end;
+  if AFile.Text <> '' then
+  begin
+    AFile.Lines := TTextLines.SplitLines(AFile.Text);
+  end;
+end;
+
+/// <summary>Stelle von AMessage in AFile; trägt LineNow, RoutineLine und SourceLine in AExplanation ein.</summary>
+function SourceOf(const ARequest: TCompilerExplainRequest; const AMessage: TCompilerExplainMessage;
+  var AFile: TExplainFile; var AExplanation: TCompilerExplanation): TMessageSource;
+begin
+  Result := Default(TMessageSource);
+  Result.Line := -1;
+  if (AMessage.FileName = '') or (AMessage.Line <= 0) then
+  begin
+    Exit;
+  end;
+  ReadOnce(ARequest, AMessage.FileName, AFile);
+  if not AFile.Readable then
+  begin
+    Exit;
+  end;
+  Result.Text := AFile.Text;
+  Result.Lines := AFile.Lines;
   Result.Line := AMessage.Line - 1;
   if IndexText(AMessage.Code, cNamesOnLine) >= 0 then
   begin
-    Result.Line := NearestLine(mLines, Result.Line, NameOf(AMessage.Text));
+    Result.Line := NearestLine(Result.Lines, Result.Line, NameOf(AMessage.Text));
   end;
   if Result.Line <> AMessage.Line - 1 then
   begin
     AExplanation.LineNow := Result.Line + 1;
   end;
-  AExplanation.SourceLine := Trim(TTextLines.LineAt(mLines, Result.Line));
+  AExplanation.RoutineLine := RoutineLineOf(AMessage, Result);
+  AExplanation.SourceLine := Trim(TTextLines.LineAt(Result.Lines, Result.Line));
 end;
 
 { Fallen }
@@ -302,7 +415,7 @@ begin
     if TCompilerPitfalls.PatternApplies(mTrap.Pattern, AMessage.Code) then
     begin
       mEvidence := TCompilerPitfalls.EvidenceOf(mTrap.Pattern, TPitfallMessage.Create(AMessage.Code, AMessage.Text,
-        ASource.Line), ASource.Text);
+        ASource.Line), ASource.Lines);
       if mEvidence <> '' then
       begin
         AMarked := AMarked + [TrapOfProject(mTrap, ARequest.Language, mEvidence)];
@@ -329,7 +442,7 @@ begin
   mBuiltinOthers := nil;
   ProjectTrapsOf(ARequest, AMessage, ASource, mMarked, mOthers);
   for mMatch in TCompilerPitfalls.Match(TPitfallMessage.Create(AMessage.Code, AMessage.Text, ASource.Line),
-    ASource.Text) do
+    ASource.Lines) do
   begin
     if mMatch.Marked then
     begin
@@ -471,34 +584,21 @@ end;
 
 { Erklärung }
 
-/// <summary>Nummern der Meldungen vor AIndex in derselben Datei.</summary>
-function Previous(const AMessages: TArray<TCompilerExplainMessage>; AIndex: Integer): TArray<string>;
-var
-  mIndex: Integer;
-begin
-  Result := nil;
-  for mIndex := 0 to AIndex - 1 do
-  begin
-    if SameText(AMessages[mIndex].FileName, AMessages[AIndex].FileName) then
-    begin
-      Result := Result + [AMessages[mIndex].Code];
-    end;
-  end;
-end;
-
-function ExplanationOf(const ARequest: TCompilerExplainRequest; AIndex: Integer): TCompilerExplanation;
+/// <summary>Erklärung zu AMessage; AFile ist, was zu ihrer Datei schon bekannt ist.</summary>
+function ExplanationOf(const ARequest: TCompilerExplainRequest; const AMessage: TCompilerExplainMessage;
+  var AFile: TExplainFile): TCompilerExplanation;
 var
   mSource: TMessageSource;
 begin
   Result := Default(TCompilerExplanation);
-  Result.Message := ARequest.Messages[AIndex];
-  Result.Known := TCompilerMessageCatalog.TryFind(Result.Message.Code, ARequest.Language, Result.Entry);
-  TCompilerPitfalls.IsFollowUp(Result.Message.Code, Previous(ARequest.Messages, AIndex), Result.FollowUpOf);
-  mSource := SourceOf(ARequest, Result.Message, Result);
-  Result.Traps := TrapsOf(ARequest, Result.Message, mSource);
-  Result.Rules := RulesOf(Result.Message.Code, Result.Traps, ARequest.Rules);
-  Result.DocWiki := TCompilerMessageCatalog.DocWikiUrl(Result.Message.Code, ARequest.DelphiVersion);
-  if mSource.Line >= 0 then
+  Result.Message := AMessage;
+  Result.Known := TCompilerMessageCatalog.TryFind(AMessage.Code, ARequest.Language, Result.Entry);
+  TCompilerPitfalls.IsFollowUp(AMessage.Code, AFile.Codes, Result.FollowUpOf);
+  mSource := SourceOf(ARequest, AMessage, AFile, Result);
+  Result.Traps := TrapsOf(ARequest, AMessage, mSource);
+  Result.Rules := RulesOf(AMessage.Code, Result.Traps, ARequest.Rules);
+  Result.DocWiki := TCompilerMessageCatalog.DocWikiUrl(AMessage.Code, ARequest.DelphiVersion);
+  if (mSource.Line >= 0) and not ARequest.WithoutFixes then
   begin
     AddSafeFix(ARequest, Result, mSource);
   end;
@@ -508,13 +608,28 @@ end;
 
 class function TCompilerExplainer.Explain(const ARequest: TCompilerExplainRequest): TArray<TCompilerExplanation>;
 var
+  mFiles: TDictionary<string, TExplainFile>;
+  mFile: TExplainFile;
+  mKey: string;
   mIndex: Integer;
 begin
   Result := nil;
   SetLength(Result, Length(ARequest.Messages));
-  for mIndex := 0 to High(ARequest.Messages) do
-  begin
-    Result[mIndex] := ExplanationOf(ARequest, mIndex);
+  mFiles := TDictionary<string, TExplainFile>.Create;
+  try
+    for mIndex := 0 to High(ARequest.Messages) do
+    begin
+      mKey := LowerCase(ARequest.Messages[mIndex].FileName);
+      if not mFiles.TryGetValue(mKey, mFile) then
+      begin
+        mFile := Default(TExplainFile);
+      end;
+      Result[mIndex] := ExplanationOf(ARequest, ARequest.Messages[mIndex], mFile);
+      mFile.Codes := mFile.Codes + [ARequest.Messages[mIndex].Code];
+      mFiles.AddOrSetValue(mKey, mFile);
+    end;
+  finally
+    mFiles.Free;
   end;
 end;
 

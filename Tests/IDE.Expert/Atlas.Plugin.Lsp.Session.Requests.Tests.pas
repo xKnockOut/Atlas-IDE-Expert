@@ -322,7 +322,10 @@ begin
   Assert.AreEqual(TLspSessionJson.UriToPath(cKunde), mSymbols[0].FileName);
   Assert.AreEqual(3, mSymbols[0].Line);
   Assert.AreEqual(4, mSymbols[0].Character);
+  Assert.IsFalse(mSymbols[0].Library_);
   Assert.AreEqual('workspace/symbol {"query":"Kun"}', LastSent);
+  Answer('[{"name":"ShellExecute","kind":12,"location":' + cLocation + ',"atlasLibrary":true}]');
+  Assert.IsTrue(TLspSessionRequests(FSession).WorkspaceSymbols('Shell', 1000)[0].Library_);
   Answer('null');
   Assert.AreEqual(0, Integer(Length(TLspSessionRequests(FSession).WorkspaceSymbols('Kun', 1000))));
 end;

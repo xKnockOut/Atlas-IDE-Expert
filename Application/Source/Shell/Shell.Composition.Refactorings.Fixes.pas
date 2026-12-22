@@ -188,7 +188,7 @@ begin
   mContext := Default(TCompilerFixContext);
   if UsesContext(AUri, mUses) then
   begin
-    mContext.Declaring := mUses.Declaring;
+    mContext.Declaring := mUses.Suggesting;
     mContext.Namespaces := mUses.Namespaces;
   end;
   mRequest.Text := mDocument.Text;

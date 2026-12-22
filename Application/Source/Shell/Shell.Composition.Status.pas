@@ -564,6 +564,7 @@ var
   mAnswer: TJSONObject;
   mScope: TIndexResolutionScope;
   mReport: TIndexResolutionReport;
+  mLibraryNames: TLibraryNameStage;
 begin
   mScope := CoverageScope;
   mAnswer := TJSONObject.Create;
@@ -576,7 +577,12 @@ begin
   end
   else
   begin
-    TJsonBuild.AddText(mAnswer, 'markdown', FIndexGaps.Report(FServices.Index, mScope.Namespaces));
+    mLibraryNames := Default(TLibraryNameStage);
+    if Assigned(FServices.LibraryNames) then
+    begin
+      mLibraryNames := FServices.LibraryNames();
+    end;
+    TJsonBuild.AddText(mAnswer, 'markdown', FIndexGaps.Report(FServices.Index, mScope.Namespaces, mLibraryNames));
   end;
   Result := mAnswer;
 end;

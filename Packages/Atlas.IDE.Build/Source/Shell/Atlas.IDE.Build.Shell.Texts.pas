@@ -47,7 +47,8 @@ type
     SnapshotsCommand, SettingsSnapshots, SettingsSlowBuild,
     TwinCommand, SettingsTwinEnabled, SettingsTwinScript, SettingsTwinTargets,
     SettingsTwinTrigger, SettingsTwinTriggerManual, SettingsTwinTriggerCommit, SettingsTwinTriggerIdle,
-    MatrixGroupCommand);
+    MatrixGroupCommand,
+    RuleGapsCommand, SettingsBuildRuleGaps);
 
   TAtlasBuildTexts = class
   public
@@ -170,7 +171,9 @@ const
      'nur über den Befehl',
      'nach jedem Commit',
      'nach dem Speichern, wenn die IDE ruht',
-     'Atlas: Alle Kombinationen der Projektgruppe bauen …'),
+     'Atlas: Alle Kombinationen der Projektgruppe bauen …',
+     'Atlas: Regellücken …',
+     'Compilermeldungen ohne passende Atlas-Regel nach jedem Build sammeln'),
     ('Start profile: …',
      'Run task …',
      'Run all checks',
@@ -276,7 +279,9 @@ const
      'only through the command',
      'after every commit',
      'after saving, when the IDE is idle',
-     'Atlas: Build all combinations of the project group …'));
+     'Atlas: Build all combinations of the project group …',
+     'Atlas: Rule gaps…',
+     'Collect compiler messages without a matching Atlas rule after each build'));
 
 { TAtlasBuildTexts }
 

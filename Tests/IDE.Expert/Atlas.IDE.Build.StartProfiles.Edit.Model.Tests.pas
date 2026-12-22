@@ -32,6 +32,9 @@ type
     procedure MissingTaskIsAHintNotAProblem;
     [Test]
     procedure EditedFieldsGoToThePersonalProfile;
+    /// <summary>Logdateien des Profils (#4002) bleiben beim Bearbeiten anderer Felder und in einer Kopie.</summary>
+    [Test]
+    procedure LogFilesSurviveEditingAndCopying;
     [Test]
     procedure EmptyNameIsAProblem;
     [Test]
@@ -150,6 +153,7 @@ begin
   FModel.SetField(1, TAtlasStartEditField.WorkingDir, ' Daten2 ');
   FModel.SetField(1, TAtlasStartEditField.Host, ' C:\Host.exe ');
   FModel.SetField(1, TAtlasStartEditField.After, '');
+  FModel.SetField(1, TAtlasStartEditField.LogFiles, ' log\a.log;; C:\b.log ');
   Assert.IsTrue(FModel.Changed);
   mProfile := FModel.Personal[0];
   Assert.AreEqual('Kasse Test', mProfile.Name, 'Name getrimmt');
@@ -158,6 +162,20 @@ begin
   Assert.AreEqual('C:\Host.exe', mProfile.Host);
   Assert.AreEqual('', mProfile.After);
   Assert.AreEqual('Mock-Server starten', mProfile.Before);
+  Assert.AreEqual('log\a.log|C:\b.log', string.Join('|', mProfile.LogFiles));
+end;
+
+procedure TAtlasStartEditModelTests.LogFilesSurviveEditingAndCopying;
+var
+  mEntries: TArray<TAtlasStartProfileEntry>;
+begin
+  mEntries := Sample;
+  mEntries[1].Profile.LogFiles := TArray<string>.Create('$(OUTPUTDIR)\kasse.log', 'log\b.log');
+  Open(mEntries);
+  Assert.AreEqual('$(OUTPUTDIR)\kasse.log; log\b.log', FModel.Row(1).LogFiles);
+  FModel.SetField(1, TAtlasStartEditField.Parameters, '-x');
+  Assert.AreEqual(2, Integer(Length(FModel.Personal[0].LogFiles)), 'andere Felder ändern sie nicht');
+  Assert.AreEqual(FModel.Row(1).LogFiles, FModel.Row(FModel.Duplicate(1)).LogFiles, 'die Kopie liest dieselben mit');
 end;
 
 procedure TAtlasStartEditModelTests.EmptyNameIsAProblem;

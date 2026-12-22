@@ -63,8 +63,8 @@ type
     property OnPick: TAtlasStartEditPick read FOnPick write FOnPick;
   end;
 
-  /// <summary>Felder des gewählten Profils unter der Liste: Name, Parameter, Arbeitsordner, Host-Anwendung, Umgebung
-  /// und die Aufgaben vor dem Start und nach dem Ende. Ein gemeinsames Profil zeigt sie gesperrt.</summary>
+  /// <summary>Felder des gewählten Profils unter der Liste: Name, Parameter, Arbeitsordner, Host-Anwendung, Umgebung,
+  /// Aufgaben vor dem Start und nach dem Ende, Logdateien. Ein gemeinsames Profil zeigt sie gesperrt.</summary>
   TAtlasStartEditFields = class(TComponent)
   public const
     cRowHeight = 28;
@@ -81,6 +81,8 @@ type
     FEnvironment: TEdit;
     FBefore: TComboBox;
     FAfter: TComboBox;
+    /// <summary>Feld „Logdateien“.</summary>
+    FLogFiles: TEdit;
     FLabelWidth: Integer;
     /// <summary>Gezeigte Zeile; -1 ohne.</summary>
     FIndex: Integer;
@@ -102,7 +104,7 @@ type
     /// Änderung.</summary>
     procedure TaskChange(Sender: TObject);
   public
-    /// <summary>Die sieben Zeilen unter dem bisher Untersten von ADialog anlegen.</summary>
+    /// <summary>Die acht Zeilen unter dem bisher Untersten von ADialog anlegen.</summary>
     constructor CreateFields(ADialog: TAtlasDialog; const AModel: IAtlasStartEditModel;
       const ATexts: TAtlasStartEditDialogTexts);
     /// <summary>Felder für die Zeile AIndex setzen (-1 = keine: leer und gesperrt).</summary>
@@ -125,6 +127,8 @@ type
     property BeforeCombo: TComboBox read FBefore;
     /// <summary>Auswahl der Aufgabe nach dem Ende.</summary>
     property AfterCombo: TComboBox read FAfter;
+    /// <summary>Eingabefeld der Logdateien (#4002).</summary>
+    property LogFilesEdit: TEdit read FLogFiles;
     /// <summary>Der Anwender hat ein Feld geändert; das Modell steht schon.</summary>
     property OnEdited: TNotifyEvent read FOnEdited write FOnEdited;
   end;
@@ -326,6 +330,10 @@ begin
   FEnvironment := NewEdit(ATexts.LabelEnvironment, True);
   FBefore := NewTaskCombo(ATexts.LabelBefore);
   FAfter := NewTaskCombo(ATexts.LabelAfter);
+  FLogFiles := NewEdit(ATexts.LabelLogFiles, True);
+  FLogFiles.TextHint := ATexts.HintLogFiles;
+  FLogFiles.Hint := ATexts.HintLogFiles;
+  FLogFiles.ShowHint := True;
 end;
 
 /// <summary>Beschriftungsspalte so breit wie die längste Beschriftung.</summary>
@@ -335,7 +343,7 @@ var
 begin
   FLabelWidth := 0;
   for mCaption in TArray<string>.Create(FTexts.LabelName, FTexts.LabelParameters, FTexts.LabelWorkingDir,
-    FTexts.LabelHost, FTexts.LabelEnvironment, FTexts.LabelBefore, FTexts.LabelAfter) do
+    FTexts.LabelHost, FTexts.LabelEnvironment, FTexts.LabelBefore, FTexts.LabelAfter, FTexts.LabelLogFiles) do
   begin
     if TAtlasDialog.TextWidth(FDialog.Font, mCaption) > FLabelWidth then
     begin
@@ -465,6 +473,7 @@ begin
     FEnvironment.Text := mRow.Environment;
     FillTasks(FBefore, mRow.Before, mRow.BeforeMissing);
     FillTasks(FAfter, mRow.After, mRow.AfterMissing);
+    FLogFiles.Text := mRow.LogFiles;
     FEditable := (AIndex >= 0) and not mRow.Team;
     FName.Enabled := FEditable;
     FParameters.Enabled := FEditable;
@@ -473,6 +482,7 @@ begin
     FEnvironment.Enabled := FEditable;
     FBefore.Enabled := FEditable;
     FAfter.Enabled := FEditable;
+    FLogFiles.Enabled := FEditable;
   finally
     FUpdating := False;
   end;
@@ -510,6 +520,10 @@ begin
   else if Sender = FHost then
   begin
     mField := TAtlasStartEditField.Host;
+  end
+  else if Sender = FLogFiles then
+  begin
+    mField := TAtlasStartEditField.LogFiles;
   end
   else
   begin

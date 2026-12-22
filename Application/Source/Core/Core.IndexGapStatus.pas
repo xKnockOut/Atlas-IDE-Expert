@@ -37,8 +37,9 @@ type
     /// Status unverändert.</summary>
     procedure Fill(const AIndex: ISymbolIndex; const ANamespaces: TArray<string>; var AStatus: TServerStatus);
     /// <summary>Markdown-Bericht mit allen Lücken der Projekt-Units samt Gründen, Nutzern und betroffenen Regeln;
-    /// '' ohne Index.</summary>
-    function Report(const AIndex: ISymbolIndex; const ANamespaces: TArray<string>): string;
+    /// darunter der Stand ALibraryNames des Namensindex der Bibliothek (#4020). '' ohne Index.</summary>
+    function Report(const AIndex: ISymbolIndex; const ANamespaces: TArray<string>;
+      const ALibraryNames: TLibraryNameStage): string;
   end;
 
 implementation
@@ -136,7 +137,8 @@ begin
   AStatus.IndexGaps := mGaps;
 end;
 
-function TCoreIndexGapStatus.Report(const AIndex: ISymbolIndex; const ANamespaces: TArray<string>): string;
+function TCoreIndexGapStatus.Report(const AIndex: ISymbolIndex; const ANamespaces: TArray<string>;
+  const ALibraryNames: TLibraryNameStage): string;
 var
   mOptions: TIndexCoverageOptions;
 begin
@@ -146,6 +148,7 @@ begin
   end;
   mOptions := TIndexCoverageOptions.Default;
   mOptions.Namespaces := ANamespaces;
+  mOptions.LibraryNames := ALibraryNames;
   Result := TIndexCoverageReport.Markdown(TIndexCoverageAnalysis.Analyze(AIndex, mOptions), -1);
 end;
 

@@ -27,6 +27,8 @@ type
     ReadText: TDocumentReadText;
     /// <summary>navigation.meaningSynonyms für eine Datei (#2294).</summary>
     MeaningSynonyms: TLspMeaningSynonyms;
+    /// <summary>Entsteht der Index eines Projekts noch? (#4002)</summary>
+    Indexing: TLspOutputIndexing;
     /// <summary>deployment.required der Einstellungen zum Projekt (#2659) als JSON-Objekt-Text.</summary>
     RequiredFiles: TLspRequiredFiles;
   end;
@@ -60,7 +62,7 @@ begin
   inherited Create;
   FValues := TLspValueSearch.Create(AServices.Index, AServices.ReadText);
   FMeaning := TLspMeaningSearch.Create(AServices.Index, AServices.ReadText, AServices.MeaningSynonyms);
-  FOutput := TLspOutputSearch.Create(AServices.Index, AServices.ReadText);
+  FOutput := TLspOutputSearch.Create(AServices.Index, AServices.ReadText, AServices.Indexing);
   FConstant := TLspConstantValue.Create(AServices.Index);
   FLibraries := TLspLoadedLibraries.Create(AServices.ReadText, AServices.RequiredFiles);
 end;
