@@ -489,7 +489,7 @@ pwsh Tools/Test-PackageDependencies.ps1    # self-test of the module boundaries 
 pwsh Tools/Check-ConsoleOutput.ps1         # no Write/Writeln to stdout
 pwsh Tools/Check-TestCoverage.ps1          # every unit with logic has tests, every test unit runs
 pwsh Tools/Check-WindowHosts.ps1           # dock windows and editor bars use their shared hosts
-pwsh Tools/Check-ProjectFiles.ps1          # project files readable by MSBuild (source build for Delphi 12)
+pwsh Tools/Check-ProjectFiles.ps1          # project files readable by MSBuild (source build for Delphi 12), every unit listed
 pwsh Tools/Check-RuntimeChecks.ps1         # every project has range and overflow checking in its Debug build
 ```
 
