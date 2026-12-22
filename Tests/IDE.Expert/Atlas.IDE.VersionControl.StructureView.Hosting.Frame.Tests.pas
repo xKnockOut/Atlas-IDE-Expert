@@ -7,9 +7,8 @@ interface
 
 uses
   System.Classes,
-  Vcl.Forms,
   DUnitX.TestFramework,
-  Atlas.Plugin.Localization.Strings,
+  Atlas.Tests.FrameHost,
   Atlas.IDE.VersionControl.StructureView.Contract,
   Atlas.IDE.VersionControl.StructureView.Hosting.Frame;
 
@@ -18,11 +17,10 @@ type
   [Category('Atlas.IDE.VersionControl')]
   TAtlasStructureFrameTests = class
   private
-    FForm: TForm;
+    FHost: TAtlasFrameHost;
     FFrame: TAtlasStructureFrame;
     FTextCompared: Integer;
     FShown: string;
-    FLanguage: TAtlasLanguage;
     procedure DoTextCompare(ASender: TObject);
     procedure DoShow(ASender: TObject; const AChange: TAtlasStructureChange);
     /// <summary>Taste AKey mit AShift in der Liste.</summary>
@@ -56,12 +54,7 @@ implementation
 
 uses
   Winapi.Windows,
-  System.SysUtils,
-  Vcl.Controls;
-
-type
-  /// <summary>Zugriff auf die geschützten Tastenereignisse.</summary>
-  TWinControlAccess = class(TWinControl);
+  System.SysUtils;
 
 function Versions: TAtlasStructureVersions;
 begin
@@ -107,16 +100,8 @@ end;
 
 procedure TAtlasStructureFrameTests.SetUp;
 begin
-  FLanguage := TAtlasStrings.Language;
-  TAtlasStrings.Language := TAtlasLanguage.German;
-  FForm := TForm.CreateNew(nil);
-  FForm.Width := 600;
-  FForm.Height := 500;
-  FFrame := TAtlasStructureFrame.Create(FForm);
-  FFrame.Parent := FForm;
-  FFrame.Align := alClient;
-  FForm.HandleNeeded;
-  FFrame.HandleNeeded;
+  FHost := TAtlasFrameHost.Create(TAtlasStructureFrame);
+  FFrame := TAtlasStructureFrame(FHost.Frame);
   FTextCompared := 0;
   FShown := '';
   FFrame.OnTextCompare := DoTextCompare;
@@ -125,18 +110,14 @@ end;
 
 procedure TAtlasStructureFrameTests.TearDown;
 begin
-  FreeAndNil(FForm);
+  FreeAndNil(FHost);
   FFrame := nil;
   FShown := '';
-  TAtlasStrings.Language := FLanguage;
 end;
 
 procedure TAtlasStructureFrameTests.PressInList(AKey: Word; AShift: TShiftState);
-var
-  mKey: Word;
 begin
-  mKey := AKey;
-  TWinControlAccess(FFrame.List).KeyDown(mKey, AShift);
+  TAtlasFrameHost.Press(FFrame.List, AKey, AShift);
 end;
 
 procedure TAtlasStructureFrameTests.StartsWithAHint;
