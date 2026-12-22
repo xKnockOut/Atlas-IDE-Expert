@@ -6,6 +6,7 @@
 interface
 
 uses
+  System.JSON,
   DUnitX.TestFramework,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
@@ -20,6 +21,13 @@ type
     FDispatcher: TJsonRpcDispatcher;
     FCore: TShellCore;
     FArea: TShellAnalysisArea;
+    FFolder: string;
+    /// <summary>Lädt den Arbeitsbereich AName unter FFolder mit der atlas.json AConfig; Ergebnis ist die Projektdatei
+    /// darin.</summary>
+    function AddWorkspace(const AName, AConfig: string): string;
+    /// <summary>Antwort des Suchbefehls ACommand auf das Argument ARequest, das dem Befehl gehört, als JSON-Text.
+    /// </summary>
+    function Ask(const ACommand: string; ARequest: TJSONObject): string;
   public
     [Setup]
     procedure Setup;
@@ -34,18 +42,38 @@ type
     /// <summary>Tiefe aus den Einstellungen, vier Fünftel des Zeitlimits, ohne Testunit keine Tests.</summary>
     [Test]
     procedure ImpactOptionsFollowSettings;
+    /// <summary>Projektgruppe: atlas.server.coChange nimmt die Regeln aus der atlas.json des gefragten Projekts und
+    /// fragt die Versionsverwaltung; außerhalb einer Arbeitskopie steht der Grund in der Antwort (#3921).</summary>
+    [Test]
+    procedure CoChangeUsesTheProjectOfTheGroup;
+    /// <summary>Projektgruppe: Pflichtdateien (deployment.required) kommen aus der atlas.json des gefragten Projekts.
+    /// </summary>
+    [Test]
+    procedure RequiredFilesUseTheProjectOfTheGroup;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Classes,
+  System.IOUtils,
+  System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Common.Index.Contract,
+  Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Documents.Providers.DocumentStore,
+  Atlas.Common.JsonRpc.StreamTransport,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.Semantics.Impact,
   Editing.TestUnits.Protocol,
-  Atlas.Common.Testing.AffectedTests;
+  Atlas.Common.Testing.AffectedTests,
+  Atlas.Tests.TempFolder,
+  Core.Workspace,
+  Core.Workspace.Setup,
+  Lsp.CoChange,
+  Lsp.Commands,
+  Lsp.LoadedLibraries,
+  Shell.Composition.Platform;
 
 const
   cTimeout = 10000;
@@ -78,6 +106,45 @@ end;
 
 { TShellAnalysisAreaTests }
 
+function TShellAnalysisAreaTests.AddWorkspace(const AName, AConfig: string): string;
+var
+  mRoot: string;
+  mWorkspace: TCoreWorkspace;
+begin
+  mRoot := TPath.Combine(FFolder, AName);
+  TDirectory.CreateDirectory(mRoot);
+  TFile.WriteAllText(TPath.Combine(mRoot, 'atlas.json'), AConfig);
+  mWorkspace := TCoreWorkspace.Create(mRoot, AName, TCoreWorkspaceServices.Create(FDocuments,
+    TJsonRpcStreamTransport.Create(nil, TBytesStream.Create, True), TLogger.Create, TSymbolIndex.Create,
+    'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories));
+  FCore.Workspaces.Add(mWorkspace);
+  mWorkspace.Configuration.LoadWorkspace(mRoot);
+  Result := TPath.Combine(mRoot, AName + '.dproj');
+end;
+
+function TShellAnalysisAreaTests.Ask(const ACommand: string; ARequest: TJSONObject): string;
+var
+  mCommands: TLspCommands;
+  mArguments: TJSONArray;
+  mAnswer: TJSONValue;
+begin
+  mArguments := TJSONArray.Create;
+  mArguments.Add(ARequest);
+  mCommands := TLspCommands.Create;
+  try
+    FArea.Search.RegisterCommands(mCommands);
+    mAnswer := mCommands.Execute(ACommand, mArguments);
+    try
+      Result := mAnswer.ToJSON([]);
+    finally
+      mAnswer.Free;
+    end;
+  finally
+    mCommands.Free;
+    mArguments.Free;
+  end;
+end;
+
 procedure TShellAnalysisAreaTests.Setup;
 var
   mCoreServices: TShellCoreServices;
@@ -99,6 +166,7 @@ begin
   mServices.TestUnitContext := NoTestUnit;
   mServices.RequestTimeout := FixedTimeout;
   FArea := TShellAnalysisArea.Create(FCore, mServices);
+  FFolder := TPath.Combine(TPath.GetTempPath, 'atlas-area-' + TGUID.NewGuid.ToString);
 end;
 
 procedure TShellAnalysisAreaTests.TearDown;
@@ -108,6 +176,7 @@ begin
   FreeAndNil(FCore);
   FreeAndNil(FDispatcher);
   FDocuments := nil;
+  TTestTempFolder.Remove(FFolder);
 end;
 
 procedure TShellAnalysisAreaTests.PartsExist;
@@ -141,6 +210,30 @@ begin
   Assert.AreEqual(FCore.Settings.SettingsFor('file:///C:/Projekt/Offen.pas').Navigation.ImpactDepth, mOptions.Depth);
   Assert.AreEqual(cTimeout div 5 * 4, mOptions.TimeoutMs);
   Assert.AreEqual(0, Integer(Length(mOptions.Tests.Units)));
+end;
+
+procedure TShellAnalysisAreaTests.CoChangeUsesTheProjectOfTheGroup;
+var
+  mFirst, mSecond: string;
+begin
+  mFirst := AddWorkspace('Eins', '{}');
+  mSecond := AddWorkspace('Zwei', '{"coChange": [{"when": "README.md", "then": ["README_DE.md"]}]}');
+  Assert.AreEqual('{"files":[]}', Ask(TLspCoChange.cCommand, TJSONObject.Create.AddPair('project', mFirst)),
+    'ohne Regeln keine Frage');
+  Assert.Contains(Ask(TLspCoChange.cCommand, TJSONObject.Create.AddPair('project', mSecond)), '"note"',
+    'mit Regeln steht der Grund da');
+end;
+
+procedure TShellAnalysisAreaTests.RequiredFilesUseTheProjectOfTheGroup;
+var
+  mFirst, mSecond: string;
+begin
+  mFirst := AddWorkspace('Eins', '{}');
+  mSecond := AddWorkspace('Zwei', '{"deployment": {"required": {"Win32": ["app.ini"]}}}');
+  Assert.Contains(Ask(TLspLoadedLibraries.cCommand, TJSONObject.Create.AddPair('platform', 'Win32').AddPair('project',
+    mFirst)), '"required":[]');
+  Assert.Contains(Ask(TLspLoadedLibraries.cCommand, TJSONObject.Create.AddPair('platform', 'Win32').AddPair('project',
+    mSecond)), '"required":["app.ini"]');
 end;
 
 initialization

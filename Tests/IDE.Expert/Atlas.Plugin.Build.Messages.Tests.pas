@@ -29,6 +29,7 @@ uses
   System.IOUtils,
   System.JSON,
   System.Generics.Collections,
+  Atlas.Tests.Files,
   Atlas.Plugin.Build.Messages;
 
 { TAtlasCompilerMessagesTests }
@@ -90,16 +91,16 @@ begin
   try
     SetLength(mMessages, 5);
     mMessages[0].FileName := 'Gallery.Main.pas';
-    mMessages[1].FileName := 'C:\X\Abs.pas';
+    mMessages[1].FileName := TTestData.Native('C:\X\Abs.pas');
     mMessages[2].FileName := 'Fehlt.pas';
     mMessages[3].FileName := 'sub/gallery.main.pas';
     mMessages[4].FileName := 'ImOrdner.pas';
     mMessages := TAtlasCompilerMessages.Resolve(mMessages, TPath.Combine(mDir, 'P.dproj'),
-      ['C:\P\Other.pas', 'C:\P\Sub\Gallery.Main.pas']);
-    Assert.AreEqual('C:\P\Sub\Gallery.Main.pas', mMessages[0].FileName, 'bekannte Datei');
-    Assert.AreEqual('C:\X\Abs.pas', mMessages[1].FileName, 'voller Pfad bleibt');
+      [TTestData.Native('C:\P\Other.pas'), TTestData.Native('C:\P\Sub\Gallery.Main.pas')]);
+    Assert.AreEqual(TTestData.Native('C:\P\Sub\Gallery.Main.pas'), mMessages[0].FileName, 'bekannte Datei');
+    Assert.AreEqual(TTestData.Native('C:\X\Abs.pas'), mMessages[1].FileName, 'voller Pfad bleibt');
     Assert.AreEqual('Fehlt.pas', mMessages[2].FileName, 'nicht gefunden: bleibt');
-    Assert.AreEqual('C:\P\Sub\Gallery.Main.pas', mMessages[3].FileName, 'Teilpfad mit /');
+    Assert.AreEqual(TTestData.Native('C:\P\Sub\Gallery.Main.pas'), mMessages[3].FileName, 'Teilpfad mit /');
     Assert.AreEqual(TPath.Combine(mDir, 'ImOrdner.pas'), mMessages[4].FileName, 'Projektordner');
   finally
     TDirectory.Delete(mDir, True);

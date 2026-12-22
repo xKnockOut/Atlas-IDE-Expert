@@ -46,6 +46,7 @@ uses
   Lsp.Completion.Lists,
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Tests.Files,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Pascal.IncludeFiles,
@@ -61,12 +62,20 @@ uses
   Lsp.Completion,
   Atlas.Common.Completion.Contract;
 
-const
-  cMainFile = 'C:\P\Main.pas';
-
 var
   // Dateien im Speicher: Name in Großbuchstaben auf Inhalt.
   Files: TDictionary<string, string>;
+
+/// <summary>Kurzform von TTestData.Native.</summary>
+function Native(const AWindowsPath: string): string;
+begin
+  Result := TTestData.Native(AWindowsPath);
+end;
+
+function MainFile: string;
+begin
+  Result := Native('C:\P\Main.pas');
+end;
 
 procedure Put(const AFileName, AText: string);
 begin
@@ -108,13 +117,13 @@ var
   mFileName: string;
 begin
   Files.Clear;
-  Put('C:\Lib\Shared.inc', '');
-  Assert.IsTrue(TIncludeFiles.FindInclude('Shared.inc', cMainFile, ['C:\Lib'], Exists(), mFileName));
-  Assert.AreEqual('C:\Lib\Shared.inc', mFileName);
-  Put('C:\P\Shared.inc', '');
-  Assert.IsTrue(TIncludeFiles.FindInclude('Shared.inc', cMainFile, ['C:\Lib'], Exists(), mFileName));
-  Assert.AreEqual('C:\P\Shared.inc', mFileName, 'Ordner der Unit vor Suchpfad');
-  Assert.IsFalse(TIncludeFiles.FindInclude('Fehlt.inc', cMainFile, ['C:\Lib'], Exists(), mFileName));
+  Put(Native('C:\Lib\Shared.inc'), '');
+  Assert.IsTrue(TIncludeFiles.FindInclude('Shared.inc', MainFile, [Native('C:\Lib')], Exists(), mFileName));
+  Assert.AreEqual(Native('C:\Lib\Shared.inc'), mFileName);
+  Put(Native('C:\P\Shared.inc'), '');
+  Assert.IsTrue(TIncludeFiles.FindInclude('Shared.inc', MainFile, [Native('C:\Lib')], Exists(), mFileName));
+  Assert.AreEqual(Native('C:\P\Shared.inc'), mFileName, 'Ordner der Unit vor Suchpfad');
+  Assert.IsFalse(TIncludeFiles.FindInclude('Fehlt.inc', MainFile, [Native('C:\Lib')], Exists(), mFileName));
 end;
 
 procedure TIncludeFilesTests.AddsIncExtension;
@@ -122,11 +131,11 @@ var
   mFileName: string;
 begin
   Files.Clear;
-  Put('C:\P\Defines.inc', '');
-  Assert.IsTrue(TIncludeFiles.FindInclude('Defines', cMainFile, nil, Exists(), mFileName));
-  Assert.AreEqual('C:\P\Defines.inc', mFileName);
+  Put(Native('C:\P\Defines.inc'), '');
+  Assert.IsTrue(TIncludeFiles.FindInclude('Defines', MainFile, nil, Exists(), mFileName));
+  Assert.AreEqual(Native('C:\P\Defines.inc'), mFileName);
   // FindFile ($R, Strings) ergänzt keine Endung.
-  Assert.IsFalse(TIncludeFiles.FindFile('Defines', 'C:\P', nil, Exists(), mFileName));
+  Assert.IsFalse(TIncludeFiles.FindFile('Defines', Native('C:\P'), nil, Exists(), mFileName));
 end;
 
 procedure TIncludeFilesTests.QuotedNameWithSpaces;
@@ -134,9 +143,9 @@ var
   mFileName: string;
 begin
   Files.Clear;
-  Put('C:\P\Mit Leerzeichen.inc', '');
-  Assert.IsTrue(TIncludeFiles.FindInclude('''Mit Leerzeichen.inc''', cMainFile, nil, Exists(), mFileName));
-  Assert.AreEqual('C:\P\Mit Leerzeichen.inc', mFileName);
+  Put(Native('C:\P\Mit Leerzeichen.inc'), '');
+  Assert.IsTrue(TIncludeFiles.FindInclude('''Mit Leerzeichen.inc''', MainFile, nil, Exists(), mFileName));
+  Assert.AreEqual(Native('C:\P\Mit Leerzeichen.inc'), mFileName);
 end;
 
 procedure TIncludeFilesTests.SharedFileForLinksIndexAndInactive;
@@ -153,9 +162,9 @@ var
   mLinks: TArray<TDocumentLink>;
 begin
   Files.Clear;
-  Put('C:\Lib\Defines.inc', '{$DEFINE FEATURE}');
+  Put(Native('C:\Lib\Defines.inc'), '{$DEFINE FEATURE}');
   // Index
-  mUnitIndex := TIndexExtractor.ExtractText(cText, cMainFile, nil, Resolver(['C:\Lib']));
+  mUnitIndex := TIndexExtractor.ExtractText(cText, MainFile, nil, Resolver([Native('C:\Lib')]));
   mNames := '';
   for mSymbol in mUnitIndex.Symbols do
   begin
@@ -164,16 +173,16 @@ begin
   Assert.Contains(mNames, 'MitFeature');
   Assert.DoesNotContain(mNames, 'OhneFeature');
   Assert.AreEqual(1, Integer(Length(mUnitIndex.Includes)));
-  Assert.AreEqual('C:\Lib\Defines.inc', mUnitIndex.Includes[0]);
+  Assert.AreEqual(Native('C:\Lib\Defines.inc'), mUnitIndex.Includes[0]);
   // Abblenden: nur der $ELSE-Zweig (Zeile 6) ist inaktiv.
-  mRanges := TInactiveRegions.Ranges(cText, nil, cMainFile, Resolver(['C:\Lib']), mIssues);
+  mRanges := TInactiveRegions.Ranges(cText, nil, MainFile, Resolver([Native('C:\Lib')]), mIssues);
   Assert.AreEqual(1, Integer(Length(mRanges)));
   Assert.IsTrue((mRanges[0].StartPos.Line <= 6) and (mRanges[0].EndPos.Line >= 6) and (mRanges[0].StartPos.Line >= 5));
   Assert.AreEqual(0, Integer(Length(mIssues)));
   // Verweise: dieselbe Datei
-  mLinks := TDocumentLinks.Find(cText, cMainFile, ['C:\Lib'], Exists());
+  mLinks := TDocumentLinks.Find(cText, MainFile, [Native('C:\Lib')], Exists());
   Assert.AreEqual(1, Integer(Length(mLinks)));
-  Assert.AreEqual('C:\Lib\Defines.inc', mLinks[0].Target);
+  Assert.AreEqual(Native('C:\Lib\Defines.inc'), mLinks[0].Target);
 end;
 
 procedure TIncludeFilesTests.MissingIncludeIsReported;
@@ -181,7 +190,7 @@ var
   mIssues: TArray<TPreprocessorIssue>;
 begin
   Files.Clear;
-  TInactiveRegions.Ranges('unit Main;'#10'{$I Fehlt.inc}'#10'end.', nil, cMainFile, Resolver(nil), mIssues);
+  TInactiveRegions.Ranges('unit Main;'#10'{$I Fehlt.inc}'#10'end.', nil, MainFile, Resolver(nil), mIssues);
   Assert.AreEqual(1, Integer(Length(mIssues)));
   Assert.AreEqual(Ord(TPreprocessorIssueKind.IncludeMissing), Ord(mIssues[0].Kind));
   Assert.AreEqual(1, mIssues[0].Range.StartPos.Line);
@@ -192,9 +201,9 @@ var
   mIssues: TArray<TPreprocessorIssue>;
 begin
   Files.Clear;
-  Put('C:\P\A.inc', '{$I B.inc}');
-  Put('C:\P\B.inc', '{$I A.inc}');
-  TInactiveRegions.Ranges('unit Main;'#10'{$I A.inc}'#10'end.', nil, cMainFile, Resolver(nil), mIssues);
+  Put(Native('C:\P\A.inc'), '{$I B.inc}');
+  Put(Native('C:\P\B.inc'), '{$I A.inc}');
+  TInactiveRegions.Ranges('unit Main;'#10'{$I A.inc}'#10'end.', nil, MainFile, Resolver(nil), mIssues);
   Assert.AreEqual(1, Integer(Length(mIssues)));
   Assert.AreEqual(Ord(TPreprocessorIssueKind.IncludeCycle), Ord(mIssues[0].Kind));
   // Gemeldet an der $I-Direktive der Datei selbst, mit Ort in der .inc.
@@ -206,7 +215,7 @@ procedure TIncludeFilesTests.WithoutResolverNoIssues;
 var
   mIssues: TArray<TPreprocessorIssue>;
 begin
-  TInactiveRegions.Ranges('unit Main;'#10'{$I Fehlt.inc}'#10'end.', nil, cMainFile, nil, mIssues);
+  TInactiveRegions.Ranges('unit Main;'#10'{$I Fehlt.inc}'#10'end.', nil, MainFile, nil, mIssues);
   Assert.AreEqual(0, Integer(Length(mIssues)));
 end;
 
@@ -227,9 +236,9 @@ const
 procedure PutIncludes;
 begin
   Files.Clear;
-  Put('C:\P\Typen.inc', 'type'#10'  TKunde = class'#10'    procedure Speichern;'#10'  end;');
-  Put('C:\P\Mehr.inc', 'TAuftrag = record'#10'  Nr: Integer;'#10'end;');
-  Put('C:\P\Rumpf.inc', 'procedure TKunde.Speichern;'#10'begin'#10'end;');
+  Put(Native('C:\P\Typen.inc'), 'type'#10'  TKunde = class'#10'    procedure Speichern;'#10'  end;');
+  Put(Native('C:\P\Mehr.inc'), 'TAuftrag = record'#10'  Nr: Integer;'#10'end;');
+  Put(Native('C:\P\Rumpf.inc'), 'procedure TKunde.Speichern;'#10'begin'#10'end;');
 end;
 
 function FindSymbol(const AUnit: TUnitIndex; const AName, AContainer, AFile: string;
@@ -255,25 +264,25 @@ var
   mSymbol: TIndexSymbol;
 begin
   PutIncludes;
-  mUnitIndex := TIndexExtractor.ExtractText(cHauptText, 'C:\P\Haupt.pas', nil, Resolver(nil));
+  mUnitIndex := TIndexExtractor.ExtractText(cHauptText, Native('C:\P\Haupt.pas'), nil, Resolver(nil));
   // Eigene Deklaration bleibt in der Unit.
   Assert.IsTrue(FindSymbol(mUnitIndex, 'TListe', '', '', mSymbol));
   Assert.AreEqual('', mSymbol.FileName);
-  Assert.AreEqual('C:\P\Haupt.pas', mUnitIndex.SymbolFile(mSymbol));
+  Assert.AreEqual(Native('C:\P\Haupt.pas'), mUnitIndex.SymbolFile(mSymbol));
   // Aus Typen.inc: Ort in der .inc, sichtbar wie interface.
-  Assert.IsTrue(FindSymbol(mUnitIndex, 'TKunde', '', 'C:\P\Typen.inc', mSymbol));
-  Assert.AreEqual('C:\P\Typen.inc', mSymbol.FileName);
+  Assert.IsTrue(FindSymbol(mUnitIndex, 'TKunde', '', Native('C:\P\Typen.inc'), mSymbol));
+  Assert.AreEqual(Native('C:\P\Typen.inc'), mSymbol.FileName);
   Assert.IsTrue(mSymbol.InInterface);
   Assert.AreEqual(1, mSymbol.SelectionRange.StartPos.Line);
   Assert.AreEqual(2, mSymbol.SelectionRange.StartPos.Character);
   // Mehr.inc ohne eigenes type: Zeilen stimmen trotz vorangestelltem Schlüsselwort.
-  Assert.IsTrue(FindSymbol(mUnitIndex, 'TAuftrag', '', 'C:\P\Mehr.inc', mSymbol));
-  Assert.AreEqual('C:\P\Mehr.inc', mSymbol.FileName);
+  Assert.IsTrue(FindSymbol(mUnitIndex, 'TAuftrag', '', Native('C:\P\Mehr.inc'), mSymbol));
+  Assert.AreEqual(Native('C:\P\Mehr.inc'), mSymbol.FileName);
   Assert.AreEqual(0, mSymbol.SelectionRange.StartPos.Line);
   Assert.AreEqual(0, mSymbol.SelectionRange.StartPos.Character);
   // Rumpf.inc im implementation-Teil.
-  Assert.IsTrue(FindSymbol(mUnitIndex, 'Speichern', 'TKunde', 'C:\P\Rumpf.inc', mSymbol));
-  Assert.AreEqual('C:\P\Rumpf.inc', mSymbol.FileName);
+  Assert.IsTrue(FindSymbol(mUnitIndex, 'Speichern', 'TKunde', Native('C:\P\Rumpf.inc'), mSymbol));
+  Assert.AreEqual(Native('C:\P\Rumpf.inc'), mSymbol.FileName);
   Assert.IsFalse(mSymbol.InInterface);
   Assert.AreEqual(3, Integer(Length(mUnitIndex.Includes)));
 end;
@@ -285,10 +294,10 @@ var
   mCount: Integer;
 begin
   Files.Clear;
-  Put('C:\P\A.inc', 'const'#10'  WertA = 1;'#10'{$I B.inc}');
-  Put('C:\P\B.inc', 'const'#10'  WertB = 2;'#10'{$I A.inc}');
+  Put(Native('C:\P\A.inc'), 'const'#10'  WertA = 1;'#10'{$I B.inc}');
+  Put(Native('C:\P\B.inc'), 'const'#10'  WertB = 2;'#10'{$I A.inc}');
   mUnitIndex := TIndexExtractor.ExtractText('unit Main;'#10'interface'#10'{$I A.inc}'#10'implementation'#10'end.',
-    cMainFile, nil, Resolver(nil));
+    MainFile, nil, Resolver(nil));
   mCount := 0;
   for mSymbol in mUnitIndex.Symbols do
   begin
@@ -315,23 +324,25 @@ var
 begin
   PutIncludes;
   mIndex := TSymbolIndex.Create;
-  mIndex.AddUnit(TIndexExtractor.ExtractText(cHauptText, 'C:\P\Haupt.pas', nil, Resolver(nil)));
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cHauptText, Native('C:\P\Haupt.pas'), nil, Resolver(nil)));
   mResolver_ := TNameResolver.Create(mIndex);
   try
     // Strg+Klick auf TKunde in einer dritten Unit springt in Typen.inc.
     mTree := TPascalParser.Parse(cDritteText);
     try
-      mTargets := TDefinitions.Targets(mResolver_, mIndex, mTree, 'C:\P\Dritte.pas', TTextPosition.Create(3, 8), False);
+      mTargets := TDefinitions.Targets(mResolver_, mIndex, mTree, Native('C:\P\Dritte.pas'),
+        TTextPosition.Create(3, 8), False);
     finally
       mTree.Free;
     end;
     Assert.AreEqual(1, Integer(Length(mTargets)));
-    Assert.AreEqual('C:\P\Typen.inc', mTargets[0].FileName);
+    Assert.AreEqual(Native('C:\P\Typen.inc'), mTargets[0].FileName);
     Assert.AreEqual(1, mTargets[0].SelectionRange.StartPos.Line);
     // Vervollständigung bietet TKunde an, Details kommen aus der .inc.
     mTree := TPascalParser.Parse(cTippText);
     try
-      mItems := TCompletionLists.Collect(mResolver_, mIndex, mTree, 'C:\P\Dritte.pas', TTextPosition.Create(3, 10));
+      mItems := TCompletionLists.Collect(mResolver_, mIndex, mTree, Native('C:\P\Dritte.pas'),
+        TTextPosition.Create(3, 10));
     finally
       mTree.Free;
     end;
@@ -341,7 +352,7 @@ begin
       if mItem.Name = 'TKunde' then
       begin
         mFound := True;
-        Assert.AreEqual('C:\P\Typen.inc', mItem.SourceFile);
+        Assert.AreEqual(Native('C:\P\Typen.inc'), mItem.SourceFile);
       end;
     end;
     Assert.IsTrue(mFound, 'TKunde fehlt in der Vervollständigung');

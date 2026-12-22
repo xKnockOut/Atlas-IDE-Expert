@@ -4,6 +4,7 @@
 ///   Win64 (#112)          pointer-integer-cast, handle-as-integer, window-long-ptr, asm-without-win64
 ///                         (Rules.Builtin.Migration.Win64)
 ///   Unicode/ANSI (#117)   char-count-as-bytes, ansi-api-call (Rules.Builtin.Migration.Unicode)
+///   Codepage (#4192)      codepage-char-constant (Rules.Builtin.Migration.CodePageChar)
 /// Gemeinsames (inaktive Zweige, Plattformzweige, Typlisten) in Rules.Builtin.Migration.Shared.
 /// </remarks>
 unit Rules.Builtin.Migration;
@@ -20,7 +21,8 @@ implementation
 
 uses
   Rules.Builtin.Migration.Win64,
-  Rules.Builtin.Migration.Unicode;
+  Rules.Builtin.Migration.Unicode,
+  Rules.Builtin.Migration.CodePageChar;
 
 procedure RegisterMigrationRules(const ARegistry: TRuleRegistry);
 begin
@@ -30,6 +32,7 @@ begin
   ARegistry.Register(TAsmWithoutWin64Rule.Create);
   ARegistry.Register(TCharCountAsBytesRule.Create);
   ARegistry.Register(TAnsiApiCallRule.Create);
+  ARegistry.Register(TCodePageCharConstantRule.Create);
 end;
 
 end.
