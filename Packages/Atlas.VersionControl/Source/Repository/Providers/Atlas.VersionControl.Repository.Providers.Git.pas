@@ -46,8 +46,9 @@
 ///   LineHistory  log --format=… --max-count=N --no-ext-diff -L&lt;a&gt;,&lt;b&gt;:&lt;Pfad&gt;
 /// Ursprung einer Zeile hinter einem Merge (IAtlasVcsLineOrigin, #2588), ohne Netz: blame nennt schon den Commit im
 /// Branch, einen Merge nur, wenn er die Zeile selbst geändert hat. LineOrigin nennt dazu den Merge, der ihn brachte:
-///   log --first-parent --ancestry-path --reverse --format=%H %P &lt;Commit&gt;..HEAD --
-///   Der erste Commit dieser Hauptlinie ist der Merge, außer sein erster Vorgänger ist der Commit selbst.
+///   log --ancestry-path --format=%H %P &lt;Commit&gt;..HEAD --
+///   Das sind alle Commits, die den Commit enthalten; der älteste davon auf der Hauptlinie (immer erster Elternteil) ist
+///   der Merge. --first-parent dazu fände ihn nur, wenn der Commit der letzte seines Branchs war.
 /// Entwicklung zu einem Issue (IAtlasVcsHistory, #1269), ohne Netz:
 ///   SearchLog    log --all --fixed-strings --regexp-ignore-case --grep=&lt;Text&gt;
 ///                --format=… --name-status -z --no-renames --max-count=N
@@ -1075,31 +1076,19 @@ end;
 function TAtlasGitHistoryPart.LineOrigin(const AFileName: string; ALine: Integer; const ARevision: string;
   out AOrigin: TAtlasVcsLineOrigin): TAtlasVcsOutcome;
 var
-  mRelative, mText: string;
+  mRelative: string;
   mOutput: TBytes;
-  mHashes: TArray<string>;
 begin
   AOrigin := Default(TAtlasVcsLineOrigin);
   if not VcsRelativePath(FRoot, AFileName, mRelative) or (ALine < 1) or not IsHash(ARevision) then
   begin
     Exit(TAtlasVcsOutcome.Failed);
   end;
-  Result := Git(['log', '--first-parent', '--ancestry-path', '--reverse',
-    '--format=' + TAtlasGitParser.cParentsFormat, ARevision + '..' + cHead, '--'], mOutput);
-  if Result <> TAtlasVcsOutcome.Ok then
+  Result := Git(['log', '--ancestry-path', '--format=' + TAtlasGitParser.cParentsFormat, ARevision + '..' + cHead,
+    '--'], mOutput);
+  if Result = TAtlasVcsOutcome.Ok then
   begin
-    Exit;
-  end;
-  mText := VcsUtf8(mOutput);
-  // Nur die erste Zeile: der erste Commit der Hauptlinie, der ARevision enthält.
-  if Pos(#10, mText) > 0 then
-  begin
-    mText := Copy(mText, 1, Pos(#10, mText) - 1);
-  end;
-  mHashes := Trim(mText).Split([' '], TStringSplitOptions.ExcludeEmpty);
-  if (Length(mHashes) > 2) and not StartsText(ARevision, mHashes[1]) then
-  begin
-    AOrigin.Merge := mHashes[0];
+    AOrigin.Merge := TAtlasGitParser.MergeOf(VcsUtf8(mOutput), ARevision);
   end;
 end;
 

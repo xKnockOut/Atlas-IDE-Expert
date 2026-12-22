@@ -2,10 +2,11 @@
 /// <remarks>
 /// Zwischenspeicher der Pull Requests je Commit (#2588). Je Commit eine Datei
 /// &lt;Ordner&gt;\&lt;TrackerId&gt;\commits\&lt;sha&gt;.json neben den Issues der Vorschau.
-/// - Fertig ist ein Commit, wenn kein Pull Request mehr offen ist, ohne Pull
-///   Request erst, wenn der Commit bei der Abfrage älter als cSettledDays war
-///   (vorher kann er noch in einen kommen). Fertige fragt Atlas nie wieder,
-///   die anderen frühestens nach cRecheckDays.
+/// - Fertig ist ein Commit, wenn er in einem Pull Request steckt und keiner
+///   davon mehr offen ist. Fertige fragt Atlas nie wieder.
+/// - Ohne Pull Request ist er nie fertig, denn auch ein alter Commit kann noch
+///   in einen kommen (spät übertragener Branch). Nur die Abstände wachsen mit
+///   seinem Alter: ein Tag, eine Woche, ein Monat.
 /// - Kennt GitHub den Commit nicht (noch nicht übertragen), ruht nur er
 ///   cPauseMinutes lang, bei jedem anderen Fehler (Netz, Token, Grenze der
 ///   API) das ganze Repository. Beides steht nur im Speicher.
@@ -31,10 +32,12 @@ type
     cMaxMemory = 300;
     /// <summary>So viele Minuten ruht die Abfrage nach einem Fehler.</summary>
     cPauseMinutes = 10;
-    /// <summary>So viele Tage gilt ein Stand, der sich noch ändern kann.</summary>
+    /// <summary>So viele Tage gilt ein offener Pull Request, und „keiner“ zu einem jungen Commit.</summary>
     cRecheckDays = 1;
-    /// <summary>Ab diesem Alter in Tagen kommt ein Commit nicht mehr in einen Pull Request.</summary>
-    cSettledDays = 7;
+    /// <summary>So viele Tage gilt „keiner“ zu einem Commit, der bei der Abfrage älter war als diese Zahl.</summary>
+    cRecheckWeek = 7;
+    /// <summary>So viele Tage gilt „keiner“ zu einem Commit, der bei der Abfrage älter war als diese Zahl.</summary>
+    cRecheckMonth = 30;
     /// <summary>So viele Tage bleiben die Dateien liegen.</summary>
     cMaxAgeDays = 180;
   private type
@@ -44,8 +47,8 @@ type
       Pulls: TArray<TAtlasCommitPull>;
       /// <summary>Zeit der Abfrage (UTC).</summary>
       Asked: TDateTime;
-      /// <summary>Ändert sich nicht mehr.</summary>
-      Final: Boolean;
+      /// <summary>Nach so vielen Tagen wieder fragen; 0 = nie, der Stand ändert sich nicht mehr.</summary>
+      WaitDays: Integer;
     end;
   private
     FFolder: string;
@@ -111,23 +114,41 @@ begin
   Result := TAtlasTrackerFiles.Join(TAtlasTrackerFiles.Join(Result, cCommitsFolder), LowerCase(ACommit) + cJsonSuffix);
 end;
 
-/// <summary>Ändert sich der Stand APulls zu einem Commit von ADate nicht mehr (Abfrage zu ANow)?</summary>
-function IsFinal(const APulls: TArray<TAtlasCommitPull>; ADate, ANow: TDateTime): Boolean;
+/// <summary>Tage, die „kein Pull Request“ zu einem Commit von ADate gilt (Abfrage zu ANow).</summary>
+function WaitWithoutPull(ADate, ANow: TDateTime): Integer;
+begin
+  Result := TAtlasCommitPullCache.cRecheckDays;
+  if ADate <= 0 then
+  begin
+    Exit;
+  end;
+  if ANow - ADate > TAtlasCommitPullCache.cRecheckMonth then
+  begin
+    Result := TAtlasCommitPullCache.cRecheckMonth;
+  end
+  else if ANow - ADate > TAtlasCommitPullCache.cRecheckWeek then
+  begin
+    Result := TAtlasCommitPullCache.cRecheckWeek;
+  end;
+end;
+
+/// <summary>Tage, die der Stand APulls zu einem Commit von ADate gilt (Abfrage zu ANow); 0 = für immer.</summary>
+function WaitFor(const APulls: TArray<TAtlasCommitPull>; ADate, ANow: TDateTime): Integer;
 var
   mPull: TAtlasCommitPull;
 begin
   if Length(APulls) = 0 then
   begin
-    Exit((ADate > 0) and (ANow - ADate > TAtlasCommitPullCache.cSettledDays));
+    Exit(WaitWithoutPull(ADate, ANow));
   end;
+  Result := 0;
   for mPull in APulls do
   begin
     if mPull.State in [TAtlasTrackerPullState.Open, TAtlasTrackerPullState.Draft] then
     begin
-      Exit(False);
+      Result := TAtlasCommitPullCache.cRecheckDays;
     end;
   end;
-  Result := True;
 end;
 
 /// <summary>Pull Requests APulls als JSON-Liste; der Aufrufer besitzt sie.</summary>
@@ -144,6 +165,7 @@ begin
     TJsonBuild.AddText(mItem, 'title', mPull.Title);
     TJsonBuild.AddText(mItem, 'state', cStateNames[mPull.State]);
     TJsonBuild.AddText(mItem, 'body', mPull.Body);
+    mItem.AddPair('linked', TJsonBuild.Strings(mPull.Linked));
     Result.AddElement(mItem);
   end;
 end;
@@ -161,6 +183,7 @@ begin
     APulls[mIndex].Number := TJsonRead.Int(mItems[mIndex], 'number');
     APulls[mIndex].Title := TJsonRead.Text(mItems[mIndex], 'title');
     APulls[mIndex].Body := TJsonRead.Text(mItems[mIndex], 'body');
+    APulls[mIndex].Linked := TJsonRead.Strings(mItems[mIndex], 'linked');
     mState := IndexStr(TJsonRead.Text(mItems[mIndex], 'state'), cStateNames);
     if (APulls[mIndex].Number <= 0) or (mState < 0) then
     begin
@@ -208,7 +231,7 @@ begin
   mRoot := TJsonRead.ParseObjectOrEmpty(mText);
   try
     AEntry.Asked := TJsonRead.IsoTime(mRoot, 'asked', True);
-    AEntry.Final := TJsonRead.Flag(mRoot, 'final');
+    AEntry.WaitDays := TJsonRead.Int(mRoot, 'waitDays');
     Result := (TJsonRead.Int(mRoot, 'version') = cVersion) and (AEntry.Asked > 0) and ReadPulls(mRoot, AEntry.Pulls);
   finally
     mRoot.Free;
@@ -250,7 +273,7 @@ begin
     Exit(False);
   end;
   Result := not Find(ATarget, ACommit, mEntry) or
-    not mEntry.Final and (Abs(ANow - mEntry.Asked) >= cRecheckDays);
+    (mEntry.WaitDays > 0) and (Abs(ANow - mEntry.Asked) >= mEntry.WaitDays);
 end;
 
 procedure TAtlasCommitPullCache.Put(const ATarget: TAtlasTrackerTarget; const ACommit: string; ADate,
@@ -262,7 +285,7 @@ var
 begin
   mEntry.Pulls := APulls;
   mEntry.Asked := ANow;
-  mEntry.Final := IsFinal(APulls, ADate, ANow);
+  mEntry.WaitDays := WaitFor(APulls, ADate, ANow);
   // Voll: von vorn anfangen, die Dateien haben alles.
   if FEntries.Count >= cMaxMemory then
   begin
@@ -277,7 +300,7 @@ begin
   mRoot := TJSONObject.Create;
   TJsonBuild.AddNumber(mRoot, 'version', cVersion);
   TJsonBuild.AddText(mRoot, 'asked', TJsonBuild.IsoTime(ANow));
-  TJsonBuild.AddFlag(mRoot, 'final', mEntry.Final);
+  TJsonBuild.AddNumber(mRoot, 'waitDays', mEntry.WaitDays);
   mRoot.AddPair('pulls', PullsJson(APulls));
   // Nicht schreibbar: Der Stand gilt dann nur bis zum Ende der IDE.
   TAtlasTrackerFiles.Files.WriteText(mFile, TJsonBuild.TextAndFree(mRoot));

@@ -24,8 +24,11 @@ type
     Number: Integer;
     /// <summary>Titel.</summary>
     Title: string;
-    /// <summary>Anfang der Beschreibung.</summary>
+    /// <summary>Ganze Beschreibung.</summary>
     Body: string;
+    /// <summary>Issues, die der Pull Request laut Anbieter schließt, auch von Hand verknüpfte: "owner/repo#42".
+    /// </summary>
+    Linked: TArray<string>;
     /// <summary>Offen, Entwurf, gemergt oder geschlossen.</summary>
     State: TAtlasTrackerPullState;
   end;

@@ -286,16 +286,6 @@ begin
   Result := (ATarget.Project <> '') and SameText(RepositoryOf(ATarget, AOriginUrl), ATarget.Project);
 end;
 
-/// <summary>Owner und Name aus "owner/repo".</summary>
-procedure SplitProject(const AProject: string; out AOwner, AName: string);
-var
-  mAt: Integer;
-begin
-  mAt := Pos('/', AProject);
-  AOwner := Copy(AProject, 1, mAt - 1);
-  AName := Copy(AProject, mAt + 1, MaxInt);
-end;
-
 class function TAtlasGitHubLinkedBranches.Link(const ACall: TAtlasTrackerCall; const ASend: IAtlasCiSend;
   const AKey, ABranch, ABase: string): TAtlasTrackerBranchLink;
 var
@@ -310,7 +300,7 @@ begin
   begin
     Exit(TAtlasTrackerBranchLink.Failure(TAtlasCiFetchError.NotConfigured, ''));
   end;
-  SplitProject(ACall.Target.Project, mOwner, mName);
+  TAtlasGitHubGraphQl.SplitProject(ACall.Target.Project, mOwner, mName);
   if not TAtlasGitHubGraphQl.Query(ASend, mUrl, TAtlasGitHubGraphQl.Body(FactsQuery(mNumber), ['owner', mOwner,
     'name', mName, 'base', cRefPrefix + ABase, 'branch', cRefPrefix + ABranch]), ACall.TimeoutMs, mReply) then
   begin
@@ -348,7 +338,7 @@ begin
   begin
     Exit;
   end;
-  SplitProject(ACall.Target.Project, mOwner, mName);
+  TAtlasGitHubGraphQl.SplitProject(ACall.Target.Project, mOwner, mName);
   Result := TAtlasGitHubGraphQl.Query(ASend, mUrl, TAtlasGitHubGraphQl.Body(LinkedQuery(mNumber), ['owner', mOwner,
     'name', mName]), ACall.TimeoutMs, mReply) and ParseFacts(mReply.Text, mFacts);
   AError := mReply.Error;

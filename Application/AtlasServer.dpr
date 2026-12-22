@@ -679,6 +679,7 @@ uses
   Atlas.VersionControl.Repository.ServerAccess in '..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.ServerAccess.pas',
   Atlas.VersionControl.Repository.Internals.GitParser in '..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.GitParser.pas',
   Atlas.VersionControl.Repository.Internals.SvnParser in '..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.SvnParser.pas',
+  Atlas.VersionControl.Repository.Internals.SvnMerge in '..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.SvnMerge.pas',
   Atlas.VersionControl.Repository.Internals.SvnLayout in '..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.SvnLayout.pas',
   Atlas.VersionControl.Repository.Internals.LineTrace in '..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.LineTrace.pas',
   Atlas.VersionControl.Repository.Tools in '..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Tools.pas',

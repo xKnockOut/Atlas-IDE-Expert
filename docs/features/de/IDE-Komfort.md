@@ -62,10 +62,10 @@ Zurück zum [README](../../../README_DE.md)
   - *Issues zu dieser Methode* listet alle Issues, deren Commits die Methode (bzw. Unit) am Cursor geändert haben, mit Anzahl der Commits und Unterschied
 - Pull Request zum Commit im Hover der Zeilenhistorie (`issues.blame.pullRequests`, ab 2.6.0, nur GitHub):
   - nennt Nummer, Titel und Zustand (offen, Entwurf, gemergt, geschlossen); ein Klick öffnet ihn im Browser, *Begründung anzeigen …* seinen Text in der Issue-Vorschau
-  - Issues, die der Pull Request schließt („Closes #412“), stehen mit Titel und Zustand darunter
-  - Atlas fragt erst beim Überfahren, im Hintergrund und je Commit einmal; nur solange ein Pull Request offen ist, höchstens einmal am Tag erneut. Ohne Netz, ohne Token oder an der Grenze der API bleibt der Hover wie ohne diese Funktion.
-  - Mit YouTrack als Tracker braucht es zusätzlich eine Verbindung zu GitHub; das Repository liest Atlas aus `origin`.
-- Hinter einem Merge zeigt der Hover den Commit, der die Zeile wirklich geändert hat, und nennt den Merge („Merge r48302 übersprungen“, ab 2.6.0): bei SVN über die Merge-Verfolgung (`svn blame -g`), bei Git den Merge-Commit, der den Commit in den Branch gebracht hat
+  - Issues, die der Pull Request schließt („Closes #412“ im Text oder bei GitHub unter „Development“ verknüpft), stehen mit Titel und Zustand darunter
+  - Atlas fragt erst beim Überfahren, im Hintergrund und je Commit einmal; erneut nur, solange ein Pull Request offen ist (höchstens täglich) oder es noch keinen gibt (je nach Alter des Commits täglich, wöchentlich oder monatlich). Ohne Netz, ohne Token oder an der Grenze der API bleibt der Hover wie ohne diese Funktion.
+  - Mit YouTrack als Tracker braucht es zusätzlich eine Verbindung zu GitHub; das Repository liest Atlas aus `origin`. Ist `origin` ein Fork, fehlen Pull Requests, die nur das ursprüngliche Repository kennt.
+- Hinter einem Merge zeigt der Hover den Commit, der die Zeile wirklich geändert hat, und nennt den Merge („Merge r48302 übersprungen“, ab 2.6.0): bei SVN über die Merge-Verfolgung (`svn:mergeinfo`), bei Git den Merge-Commit, der den Commit in den Branch gebracht hat
 
 ### Issue anlegen
 
