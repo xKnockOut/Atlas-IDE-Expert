@@ -82,6 +82,7 @@ contains
   Atlas.IDE.Debugger.Debug.Hosting.ElapsedTexts in 'Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ElapsedTexts.pas',
   Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownTexts in 'Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownTexts.pas',
   Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownPlan in 'Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownPlan.pas',
+  Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownView in 'Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownView.pas',
   Atlas.IDE.Debugger.Debug.Hosting.NextStatementTexts in 'Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.NextStatementTexts.pas',
   Atlas.IDE.Debugger.Debug.Hosting.ReturnValuesTexts in 'Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ReturnValuesTexts.pas',
   Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts in 'Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts.pas',
