@@ -53,6 +53,10 @@ type
     /// Tools/Check-GeneratedUntouched.ps1 in der CI, auch ohne neue Treffer.</summary>
     [Test]
     procedure ReportsChangedGeneratedFiles;
+    /// <summary>Gemischte Datei (README.md, #3855): gemeldet nur, wenn sich allein ihre erzeugten Zahlen geändert
+    /// haben; Text von Hand ist erlaubt. Dieselbe Regel wie Tools/Check-GeneratedUntouched.ps1.</summary>
+    [Test]
+    procedure ReportsMixedFilesWithNumbersOnly;
     /// <summary>Prozesse: git im Repository, Prüflauf mit --check, --format json, --fail-on never, --index-cache.
     /// </summary>
     [Test]
@@ -88,6 +92,8 @@ const
     '{"path":"Source/Y.pas","findings":[' +
     '{"rule":"line-length","message":"zu lang","range":{"start":{"line":3,"character":0}}}]}],' +
     '"summary":{"files":2}}';
+
+  cOldPage = 'Tools'#10'with 12 check rules'#10;
 
   cOldUnit = 'unit X;'#10'interface'#10'uses System.SysUtils;'#10'implementation'#10'end.';
 
@@ -153,6 +159,10 @@ begin
       else if AArgs[0] = 'show' then
       begin
         AOutput := cOldUnit;
+        if AArgs[1].EndsWith('.md') then
+        begin
+          AOutput := cOldPage;
+        end;
       end;
     end;
   Result.Check :=
@@ -187,7 +197,7 @@ var
 begin
   mPackage := TCheckCi.PackageOf('Atlas.IDE.A', cCheckJson, ScopeOf(['Packages/Atlas.IDE.A/Source/X.pas']));
   Assert.AreEqual('', mPackage.Error);
-  Assert.AreEqual(2, Length(mPackage.Findings));
+  Assert.AreEqual(2, Integer(Length(mPackage.Findings)));
   Assert.AreEqual(1, mPackage.Ignored);
   Assert.AreEqual('metric-exit-points', mPackage.Findings[0].Rule);
   Assert.AreEqual('Packages/Atlas.IDE.A/Source/X.pas', mPackage.Findings[0].Path);
@@ -201,7 +211,7 @@ var
   mPackage: TCheckCiPackage;
 begin
   mPackage := TCheckCi.PackageOf('Atlas.IDE.A', cCheckJson, ScopeOf(['Packages/Atlas.IDE.A/atlas.json']));
-  Assert.AreEqual(3, Length(mPackage.Findings));
+  Assert.AreEqual(3, Integer(Length(mPackage.Findings)));
   Assert.AreEqual(0, mPackage.Ignored);
 end;
 
@@ -211,7 +221,7 @@ var
 begin
   mPackage := TCheckCi.PackageOf('Atlas.IDE.A', 'Fehler: kein JSON', ScopeOf([]));
   Assert.AreNotEqual('', mPackage.Error);
-  Assert.AreEqual(0, Length(mPackage.Findings));
+  Assert.AreEqual(0, Integer(Length(mPackage.Findings)));
 end;
 
 procedure TCheckCiTests.RunsAffectedPackagesOnly;
@@ -221,12 +231,12 @@ begin
   mResult := TCheckCi.Run(Request, Host);
   Assert.AreEqual('', mResult.Error);
   Assert.AreEqual('abc123', mResult.Since);
-  Assert.AreEqual(1, Length(FChecked));
+  Assert.AreEqual(1, Integer(Length(FChecked)));
   Assert.AreEqual('Atlas.IDE.A.dproj', FChecked[0]);
   Assert.AreEqual(2, mResult.NewFindings);
   Assert.AreEqual(TFindingsOutput.cExitFindings, mResult.ExitCode);
   // uses von X.pas geändert, X.pas ist eine Quelldatei: zwei Skripte, Testabdeckung nicht.
-  Assert.AreEqual(2, Length(mResult.Scripts));
+  Assert.AreEqual(2, Integer(Length(mResult.Scripts)));
   Assert.AreEqual('Tools/Check-PackageDependencies.ps1', mResult.Scripts[0].Script);
   Assert.AreEqual('Tools/Check-Delphi12.ps1', mResult.Scripts[1].Script);
   Assert.IsTrue(MatchStr('merge-base HEAD origin/main-merging', FCalls));
@@ -250,7 +260,7 @@ begin
   end;
   Assert.IsTrue(MatchStr('diff --name-status v2.5.0', FCalls));
   // Die Änderung liegt in Atlas.IDE.A, gewählt ist nur Atlas.IDE.B.
-  Assert.AreEqual(0, Length(FChecked));
+  Assert.AreEqual(0, Integer(Length(FChecked)));
   Assert.AreEqual(TFindingsOutput.cExitClean, mResult.ExitCode);
 end;
 
@@ -327,7 +337,7 @@ begin
   mResult := TCheckCi.Run(mRequest, Host);
   Assert.AreEqual('', mResult.Error);
   Assert.AreEqual(0, mResult.NewFindings);
-  Assert.AreEqual(1, Length(mResult.Generated));
+  Assert.AreEqual(1, Integer(Length(mResult.Generated)));
   Assert.AreEqual('docs/MCP.md', mResult.Generated[0].Path);
   Assert.AreEqual(TFindingsOutput.cExitFindings, mResult.ExitCode);
   Assert.Contains(TCheckCi.Text(mResult), 'docs/MCP.md  (Tools/Update-ConfigDoc.ps1)');
@@ -341,6 +351,39 @@ begin
   end;
   WriteFile(TCheckCiPlan.cGeneratedFile, '[kaputt');
   Assert.Contains(TCheckCi.Run(mRequest, Host).Error, TCheckCiPlan.cGeneratedFile);
+end;
+
+const
+  cMixedTable = '{"files":[],"mixed":[{"path":"docs/MCP.md","script":"Tools/Update-RuleCatalog.ps1",' +
+    '"numbersIn":["check rules"]}]}';
+
+procedure TCheckCiTests.ReportsMixedFilesWithNumbersOnly;
+var
+  mRequest: TCheckCiRequest;
+  mResult: TCheckCiResult;
+  mJson: TJSONValue;
+begin
+  WriteFile(TCheckCiPlan.cGeneratedFile, cMixedTable);
+  WriteFile('docs/MCP.md', 'Tools'#13#10'with 13 check rules'#13#10);
+  mRequest := Request;
+  mRequest.Packages := ['Atlas.IDE.B'];
+  mResult := TCheckCi.Run(mRequest, Host);
+  Assert.AreEqual('', mResult.Error);
+  Assert.IsTrue(MatchStr('show abc123:docs/MCP.md', FCalls));
+  Assert.AreEqual(1, Integer(Length(mResult.Generated)));
+  Assert.IsTrue(mResult.Generated[0].NumbersOnly);
+  Assert.AreEqual(TFindingsOutput.cExitFindings, mResult.ExitCode);
+  mJson := TJSONObject.ParseJSONValue(TCheckCi.Json(mResult));
+  try
+    Assert.IsTrue(mJson.GetValue<Boolean>('generated[0].numbersOnly'));
+  finally
+    mJson.Free;
+  end;
+  Assert.IsTrue(TCheckCi.Text(mResult).Contains('docs/MCP.md  (nur die Zahlen aus Tools/Update-RuleCatalog.ps1)'));
+  WriteFile('docs/MCP.md', 'My tools'#13#10'with 13 check rules'#13#10);
+  mResult := TCheckCi.Run(mRequest, Host);
+  Assert.AreEqual(0, Integer(Length(mResult.Generated)));
+  Assert.AreEqual(TFindingsOutput.cExitClean, mResult.ExitCode);
 end;
 
 type
@@ -371,7 +414,7 @@ begin
   Assert.IsTrue(mHost.Git(FRoot, ['rev-parse', '--show-toplevel'], mOutput));
   Assert.IsTrue(mHost.Check('P.dproj', mOutput, mError));
   Assert.AreEqual('{"files":[]}', mOutput);
-  Assert.AreEqual(2, Length(mRunner.Calls));
+  Assert.AreEqual(2, Integer(Length(mRunner.Calls)));
   Assert.AreEqual('git rev-parse --show-toplevel', mRunner.Calls[0]);
   Assert.AreEqual('AtlasServer --check P.dproj --format json --fail-on never --index-cache cache', mRunner.Calls[1]);
 end;
@@ -384,10 +427,10 @@ begin
     '--format', 'json']);
   Assert.IsTrue(mOptions.CheckCi);
   Assert.AreEqual('main', mOptions.CheckCiSince);
-  Assert.AreEqual(2, Length(mOptions.CheckCiPackages));
+  Assert.AreEqual(2, Integer(Length(mOptions.CheckCiPackages)));
   Assert.AreEqual('Atlas.IDE.B', mOptions.CheckCiPackages[1]);
   Assert.AreEqual('check-ci', mOptions.RunCommand);
-  Assert.AreEqual(0, Length(mOptions.Warnings));
+  Assert.AreEqual(0, Integer(Length(mOptions.Warnings)));
   Assert.AreEqual('', TCommandLineOptions.Parse(['--since', 'x']).RunCommand);
 end;
 

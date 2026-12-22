@@ -63,6 +63,7 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  Atlas.Text.GeneratedFiles,
   Atlas.Common.Localization.Texts;
 
 function Change(const APath: string; AAdded: Boolean = False; AUses: Boolean = False): TCheckCiChange;
@@ -93,7 +94,7 @@ var
 begin
   mScope := TCheckCiPlan.Scope([Change('Packages/Atlas.IDE.Designer/Source/A.pas')], Known);
   Assert.IsFalse(mScope.All);
-  Assert.AreEqual(1, Length(mScope.Packages));
+  Assert.AreEqual(1, Integer(Length(mScope.Packages)));
   Assert.AreEqual('Atlas.IDE.Designer', mScope.Packages[0]);
   Assert.IsFalse(mScope.CountsAll('Atlas.IDE.Designer'));
   Assert.IsTrue(mScope.IsChanged('Packages/Atlas.IDE.Designer/Source/A.pas'));
@@ -106,7 +107,7 @@ var
 begin
   mScope := TCheckCiPlan.Scope([Change('Packages/Atlas.IDE.Base/atlas-baseline.json'),
     Change('Packages/Atlas.IDE.Editor/Source/atlas.json')], Known);
-  Assert.AreEqual(2, Length(mScope.Packages));
+  Assert.AreEqual(2, Integer(Length(mScope.Packages)));
   Assert.IsTrue(mScope.CountsAll('Atlas.IDE.Base'));
   // Nur atlas.json direkt im Package-Ordner zählt wie im Skript.
   Assert.IsFalse(mScope.CountsAll('Atlas.IDE.Editor'));
@@ -121,8 +122,8 @@ begin
     Change('Packages/Atlas.Text/A.pas'), Change('Application/Source/Core/Core.CheckCi.pas'),
     Change('Tests/Atlas.Tests.dpr')], Known);
   Assert.IsFalse(mScope.All);
-  Assert.AreEqual(0, Length(mScope.Packages));
-  Assert.AreEqual(9, Length(mScope.Changed));
+  Assert.AreEqual(0, Integer(Length(mScope.Packages)));
+  Assert.AreEqual(9, Integer(Length(mScope.Changed)));
 end;
 
 procedure TCheckCiPlanTests.UnknownPathsSelectAll;
@@ -136,7 +137,7 @@ begin
     mScope := TCheckCiPlan.Scope([Change('docs/a.md'), Change(mPath)], Known);
     Assert.IsTrue(mScope.All, mPath);
     Assert.AreEqual(mPath, mScope.AllReason);
-    Assert.AreEqual(3, Length(mScope.Packages), mPath);
+    Assert.AreEqual(3, Integer(Length(mScope.Packages)), mPath);
     Assert.IsTrue(mScope.CountsAll('Atlas.IDE.Base'), mPath);
   end;
 end;
@@ -147,7 +148,7 @@ var
 begin
   mScope := TCheckCiPlan.Scope([Change('Packages/Atlas.IDE.Editor/A.pas'), Change('Packages/Atlas.IDE.Base/B.pas'),
     Change('Packages/Atlas.IDE.Fremd/C.pas')], Known);
-  Assert.AreEqual(2, Length(mScope.Packages));
+  Assert.AreEqual(2, Integer(Length(mScope.Packages)));
   Assert.AreEqual('Atlas.IDE.Base', mScope.Packages[0]);
   Assert.AreEqual('Atlas.IDE.Editor', mScope.Packages[1]);
 end;
@@ -160,7 +161,7 @@ begin
     'M'#9'Packages/Atlas.IDE.Base/A.pas'#10'A'#9'Packages/Atlas.IDE.Base/B.pas'#13#10 +
     'D'#9'docs/alt.md'#10'R087'#9'alt/C.pas'#9'Packages/Atlas.IDE.Base/C.pas'#10,
     'Tests/Neu.Tests.pas'#10);
-  Assert.AreEqual(5, Length(mChanges));
+  Assert.AreEqual(5, Integer(Length(mChanges)));
   Assert.AreEqual('Packages/Atlas.IDE.Base/A.pas', mChanges[0].Path);
   Assert.IsFalse(mChanges[0].Added);
   Assert.IsFalse(mChanges[0].UsesChanged);
@@ -176,7 +177,7 @@ const
   cOld = 'unit A;'#10'interface'#10'uses'#10'  System.SysUtils, // Kommentar'#10'  Atlas.B;'#10 +
     'implementation'#10'uses Atlas.C in ''..\C.pas'';'#10'begin Result := 1; end.';
 begin
-  Assert.AreEqual(3, Length(TCheckCiPlan.UsesOf(cOld)));
+  Assert.AreEqual(3, Integer(Length(TCheckCiPlan.UsesOf(cOld))));
   Assert.AreEqual('atlas.c', TCheckCiPlan.UsesOf(cOld)[2]);
   // Andere Zeilen, Kommentare und Groß-/Kleinschreibung ändern die uses-Klausel nicht.
   Assert.IsTrue(TCheckCiPlan.SameUses(cOld, cOld.Replace('Result := 1', 'Result := 2').Replace('// Kommentar',
@@ -211,7 +212,7 @@ var
 begin
   mTable := TCheckCiPlan.ParseTable('{"scripts":[{"script":"Tools/A.ps1","when":["uses","test"]}],' +
     '"hints":{"line-length":{"de":"umbrechen","en":"wrap"}}}');
-  Assert.AreEqual(1, Length(mTable.Entries));
+  Assert.AreEqual(1, Integer(Length(mTable.Entries)));
   Assert.AreEqual('Tools/A.ps1', mTable.Entries[0].Script);
   Assert.IsTrue(mTable.Entries[0].Kinds = [TCheckCiKind.UsesClause, TCheckCiKind.Test]);
   mLanguage := TAtlasLocale.Language;
@@ -247,12 +248,12 @@ begin
   mTable := TCheckCiPlan.ParseTable('{"scripts":[{"script":"Tools/Deps.ps1","when":["uses","project"]},' +
     '{"script":"Tools/Forms.ps1","when":["form"]},{"script":"Tools/Tests.ps1","when":["newUnit","test"]}]}');
   mScripts := TCheckCiPlan.Scripts([Change('A/B.pas', True, True), Change('docs/a.md')], mTable);
-  Assert.AreEqual(2, Length(mScripts));
+  Assert.AreEqual(2, Integer(Length(mScripts)));
   Assert.AreEqual('Tools/Deps.ps1', mScripts[0].Script);
   Assert.IsTrue(mScripts[0].Kinds = [TCheckCiKind.UsesClause]);
   Assert.AreEqual('Tools/Tests.ps1', mScripts[1].Script);
   Assert.IsTrue(mScripts[1].Kinds = [TCheckCiKind.NewUnit]);
-  Assert.AreEqual(0, Length(TCheckCiPlan.Scripts([Change('docs/a.md')], mTable)));
+  Assert.AreEqual(0, Integer(Length(TCheckCiPlan.Scripts([Change('docs/a.md')], mTable))));
 end;
 
 /// <summary>Wurzel des Repositorys über dem Testprogramm (dort liegt Tools/CI/check-ci.json).</summary>
@@ -297,10 +298,10 @@ const
 
 procedure TCheckCiPlanTests.ParsesGeneratedTable;
 var
-  mEntries: TArray<TCheckCiGenerated>;
+  mEntries: TArray<TTextGeneratedFile>;
 begin
-  mEntries := TCheckCiPlan.ParseGenerated(cGenerated);
-  Assert.AreEqual(2, Length(mEntries));
+  mEntries := TCheckCiPlan.ParseGenerated(cGenerated).Files;
+  Assert.AreEqual(2, Integer(Length(mEntries)));
   Assert.AreEqual('Src/Data*.pas', mEntries[1].Path);
   Assert.AreEqual('Tools/Update-ConfigDoc.ps1', mEntries[1].Script);
   Assert.WillRaise(
@@ -320,31 +321,32 @@ var
   mChanged: TArray<TCheckCiGenerated>;
 begin
   mChanged := TCheckCiPlan.GeneratedChanged(['docs/MCP.md', 'Src/DataB.pas', 'docs/Regeln.md', 'Src/Other.pas'],
-    TCheckCiPlan.ParseGenerated(cGenerated));
-  Assert.AreEqual(2, Length(mChanged));
+    TCheckCiPlan.ParseGenerated(cGenerated).Files);
+  Assert.AreEqual(2, Integer(Length(mChanged)));
   Assert.AreEqual('Src/DataB.pas', mChanged[0].Path);
   Assert.AreEqual('Tools/Update-ConfigDoc.ps1', mChanged[0].Script);
   Assert.AreEqual('docs/Regeln.md', mChanged[1].Path);
   Assert.AreEqual('Tools/Update-RuleCatalog.ps1', mChanged[1].Script);
-  Assert.AreEqual(0, Length(TCheckCiPlan.GeneratedChanged(['docs/regeln.md'], TCheckCiPlan.ParseGenerated(
-    cGenerated))));
+  Assert.AreEqual(0, Integer(Length(TCheckCiPlan.GeneratedChanged(['docs/regeln.md'], TCheckCiPlan.ParseGenerated(
+    cGenerated).Files))));
 end;
 
 procedure TCheckCiPlanTests.RepositoryGeneratedTableIsValid;
 var
   mRoot: string;
-  mEntry: TCheckCiGenerated;
-  mEntries: TArray<TCheckCiGenerated>;
+  mEntry: TTextGeneratedFile;
+  mTable: TTextGeneratedTable;
 begin
   mRoot := RepositoryRoot;
   if mRoot = '' then
   begin
     Assert.Pass('Repository nicht gefunden');
   end;
-  mEntries := TCheckCiPlan.ParseGenerated(TFile.ReadAllText(TPath.Combine(mRoot,
+  mTable := TCheckCiPlan.ParseGenerated(TFile.ReadAllText(TPath.Combine(mRoot,
     TCheckCiPlan.cGeneratedFile.Replace('/', PathDelim)), TEncoding.UTF8));
-  Assert.IsTrue(Length(mEntries) > 5);
-  for mEntry in mEntries do
+  Assert.IsTrue(Length(mTable.Files) > 5);
+  Assert.IsTrue(Length(mTable.Mixed) > 0);
+  for mEntry in mTable.Files + mTable.Mixed do
   begin
     Assert.IsTrue(TFile.Exists(TPath.Combine(mRoot, mEntry.Script.Replace('/', PathDelim))), mEntry.Script);
   end;
