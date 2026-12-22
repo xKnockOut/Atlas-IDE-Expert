@@ -38,6 +38,8 @@ type
     FShown: string;
     /// <summary>Nummer der letzten Liste.</summary>
     FList: Integer;
+    /// <summary>Uhr der Tests in Millisekunden.</summary>
+    FNow: UInt64;
     /// <summary>In der Vorschau gezeigte Issues.</summary>
     FOpened: string;
     /// <summary>Hooks mit festen Antworten.</summary>
@@ -82,6 +84,10 @@ type
     /// <summary>Doppelt geklickt: eine Suche. Andere Unit: Nur die letzte zählt.</summary>
     [Test]
     procedure LastClickWins;
+    /// <summary>Bleibt eine Antwort aus, sucht ein Klick nach der Zeitgrenze neu; die alte zählt dann nicht mehr.
+    /// </summary>
+    [Test]
+    procedure LostAnswerDoesNotBlock;
     /// <summary>Nach dem Anhalten startet nichts, und der nächste Klick wartet nicht darauf.</summary>
     [Test]
     procedure RejectedSearchIsForgotten;
@@ -94,6 +100,7 @@ implementation
 
 uses
   Atlas.Plugin.Localization.Strings.Tests,
+  Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Results.Model,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
@@ -113,6 +120,12 @@ procedure TAtlasIdeUnitIssuesTests.Setup;
 begin
   FLanguage := TAtlasStrings.Language;
   TAtlasStrings.Language := TAtlasLanguage.German;
+  FNow := 1000000;
+  TAtlasTicks.SetClock(
+    function: UInt64
+    begin
+      Result := FNow;
+    end);
   FPages := TTrackerPages.Create;
   FTransport := FPages;
   FPages.Answer(PageOf('Shop.Kasse'), cTwo);
@@ -137,6 +150,7 @@ begin
   FPlace := Default(TAtlasUnitIssuesPlace);
   FShown := '';
   FOpened := '';
+  TAtlasTicks.SetClock(nil);
   TAtlasStrings.Language := FLanguage;
 end;
 
@@ -300,6 +314,22 @@ begin
   Assert.AreEqual('Filter Issues zu Shop.Kasse: #7 #9;', FShown);
   FIssues.Show(TargetOf('Shop', ''), 'Shop.Kasse');
   Assert.AreEqual(3, Integer(FWaiting.Count), 'fertig: Der nächste Klick sucht neu');
+end;
+
+procedure TAtlasIdeUnitIssuesTests.LostAnswerDoesNotBlock;
+begin
+  FDelayed := True;
+  FIssues.Show(TargetOf('Shop', ''), 'Shop.Kasse');
+  FNow := FNow + TAtlasIdeUnitIssues.cTimeoutMs - 1;
+  FIssues.Show(TargetOf('Shop', ''), 'Shop.Kasse');
+  Assert.AreEqual(1, Integer(FWaiting.Count), 'läuft noch');
+  FNow := FNow + 1;
+  FIssues.Show(TargetOf('Shop', ''), 'Shop.Kasse');
+  Assert.AreEqual(2, Integer(FWaiting.Count));
+  FWaiting[0]();
+  Assert.AreEqual('', FShown, 'die alte Antwort');
+  FWaiting[1]();
+  Assert.AreEqual('Filter Issues zu Shop.Kasse: #7 #9;', FShown);
 end;
 
 procedure TAtlasIdeUnitIssuesTests.RejectedSearchIsForgotten;

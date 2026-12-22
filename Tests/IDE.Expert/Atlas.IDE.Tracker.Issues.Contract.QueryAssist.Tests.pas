@@ -24,6 +24,10 @@ type
     /// <summary>Stellen und Einfügemarken außerhalb des Textes werden begrenzt.</summary>
     [Test]
     procedure PlacesOutsideAreClamped;
+    /// <summary>Vorschläge ergänzen etwas im Wort und hinter dem Doppelpunkt, nicht hinter einem fertigen Wort.
+    /// </summary>
+    [Test]
+    procedure CompletesOnlyStartedWords;
   end;
 
 implementation
@@ -86,6 +90,15 @@ begin
   mItem := Item('!', 3, 0);
   mItem.Caret := 99;
   Assert.AreEqual('abc!^4', Applied(mItem, 'abc'), 'Einfügemarke hinter dem Ende');
+end;
+
+procedure TAtlasQuerySuggestionTests.CompletesOnlyStartedWords;
+begin
+  Assert.IsTrue(TAtlasQueryAnswer.None('is:op', 5).CompletesWord, 'im Wort');
+  Assert.IsTrue(TAtlasQueryAnswer.None('State: ', 7).CompletesWord, 'hinter dem Doppelpunkt');
+  Assert.IsFalse(TAtlasQueryAnswer.None('is:open ', 8).CompletesWord, 'hinter dem fertigen Wort');
+  Assert.IsFalse(TAtlasQueryAnswer.None('', 0).CompletesWord, 'leer');
+  Assert.IsFalse(TAtlasQueryAnswer.None('is', 3).CompletesWord, 'hinter dem Text');
 end;
 
 initialization

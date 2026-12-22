@@ -110,6 +110,9 @@ type
     /// <summary>Gefragt wird beim Tracker der gewählten Zeile, aber nicht beim Füllen.</summary>
     [Test]
     procedure AsksTheTrackerOfTheRow;
+    /// <summary>Andere Verbindung, anderes Projekt: Was der vorige Tracker nicht verstand, gilt nicht mehr.</summary>
+    [Test]
+    procedure OtherTrackerForgetsTheErrors;
     /// <summary>Ein übernommener Vorschlag steht in der Tabelle.</summary>
     [Test]
     procedure AcceptedSuggestionReachesTheTable;
@@ -322,6 +325,24 @@ begin
   Field.Check;
   Assert.AreEqual(TAtlasTrackerTarget.cGitHub, FFake.LastTarget.Provider);
   Assert.AreEqual('a/b', FFake.LastTarget.Project);
+end;
+
+procedure TAtlasTrackerSettingsQueriesTests.OtherTrackerForgetsTheErrors;
+begin
+  Hook;
+  // Ohne Vorschläge zählt auch die Stelle an der Einfügemarke.
+  FFake.Options := nil;
+  FFake.Unknown := ['#Offen'];
+  Field.Check;
+  Assert.AreEqual(1, Integer(Length(Field.Errors)));
+  FPart.View.Connection.Choice := 2;
+  FPart.View.Connection.OnChange(FPart.View.Connection);
+  Assert.AreEqual('GitHub', FTables.Queries.SelectedRow.Connection);
+  Assert.AreEqual(0, Integer(Length(Field.Errors)), 'andere Verbindung');
+  Field.Check;
+  Assert.AreEqual(1, Integer(Length(Field.Errors)));
+  FPart.View.Project.Text := 'a/b';
+  Assert.AreEqual(0, Integer(Length(Field.Errors)), 'anderes Projekt');
 end;
 
 procedure TAtlasTrackerSettingsQueriesTests.AcceptedSuggestionReachesTheTable;

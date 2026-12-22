@@ -4,6 +4,8 @@
 ///   dann ist der Text eine Abfrage („#State: Of“) und keine Volltextsuche.
 /// - Ein Vorschlag wird ein eigener Eintrag vor den Treffern; er zeigt den
 ///   ergänzten Suchtext und setzt ihn beim Ausführen (TAtlasCommand.Rewrite).
+///   Hinter einem fertigen Wort gibt es keine: Enter öffnet dort den ersten
+///   Treffer.
 /// - Die erste Stelle, die der Tracker nicht versteht, nennt die Statuszeile
 ///   der Gruppe. Das Wort, das gerade getippt wird, zählt erst, wenn es dafür
 ///   keinen Vorschlag gibt.</remarks>
@@ -28,7 +30,7 @@ type
     class function Split(const APattern: string; const AQuery: TAtlasIssueSearchQuery; out APrefix, AText: string):
       Boolean; static;
     /// <summary>Einträge zu den Vorschlägen von AAnswer hinter dem Auslöser APrefix; ohne die, die schon dastehen.
-    /// </summary>
+    /// Hinter einem fertigen Wort keine.</summary>
     class function Rows(const APrefix: string; const AAnswer: TAtlasQueryAnswer): TArray<TAtlasCommand>; static;
     /// <summary>Text der ersten Fehlerstelle von AAnswer; '' ohne.</summary>
     class function Misunderstood(const AAnswer: TAtlasQueryAnswer): string; static;
@@ -85,6 +87,10 @@ var
   mCaret: Integer;
 begin
   Result := nil;
+  if not AAnswer.CompletesWord then
+  begin
+    Exit;
+  end;
   for mItem in AAnswer.Suggestions do
   begin
     mText := mItem.ApplyTo(AAnswer.Text, mCaret);

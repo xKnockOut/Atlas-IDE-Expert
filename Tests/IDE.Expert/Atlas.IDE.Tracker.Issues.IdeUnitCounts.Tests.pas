@@ -90,6 +90,14 @@ type
     /// <summary>Aus- und wieder eingeschaltet, während gefragt wird: Die alte Antwort verfällt.</summary>
     [Test]
     procedure DropsOldAnswer;
+    /// <summary>Der Wächter schaltet die Funktion ab, während gefragt wird: Die Antwort kommt nie an. Wieder
+    /// eingeschaltet fragt der Dienst neu, und eine späte Antwort gibt keine zweite Abfrage frei.</summary>
+    [Test]
+    procedure GuardEndsTheRequest;
+    /// <summary>Die Antwort kommt nach der Rückkehr zur Datei, aber vor dem Takt: Der Hinweis wird gezeichnet.
+    /// </summary>
+    [Test]
+    procedure DrawsAnswerBeforeTheTick;
     /// <summary>Nach Stop kommt nichts mehr an, und kein Takt arbeitet.</summary>
     [Test]
     procedure NothingAfterStop;
@@ -127,6 +135,8 @@ uses
   Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Diagnostics.Deadline,
+  Atlas.Plugin.Diagnostics.Contract,
+  Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Contract.Counts,
   Atlas.IDE.Tracker.Issues.GitHubCounts,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
@@ -146,11 +156,13 @@ const
   cNone = '{"total_count":0,"items":[]}';
 
 type
-  /// <summary>IDE der Tests: vorn oder nicht, ohne eigenen Takt.</summary>
+  /// <summary>IDE der Tests: vorn oder nicht; den Takt löst der Test aus.</summary>
   TCountHost = class(TInterfacedObject, IAtlasTrackerHost)
   strict private
     /// <summary>Die IDE ist die aktive Anwendung.</summary>
     class var FActive: Boolean;
+    /// <summary>Takt des Dienstes.</summary>
+    class var FOnTick: TProc;
   public
     /// <inheritdoc/>
     function StartTicker(AIntervalMs: Integer; const AOnTick: TProc): IInterface;
@@ -164,6 +176,8 @@ type
     function EditCommitMessage(const AEdit: TFunc<string, string>): Boolean;
     /// <summary>Die IDE ist die aktive Anwendung.</summary>
     class property Active: Boolean read FActive write FActive;
+    /// <summary>Takt des zuletzt gestarteten Dienstes.</summary>
+    class property OnTick: TProc read FOnTick write FOnTick;
   end;
 
   /// <summary>Dienst, der seine Freigabe meldet.</summary>
@@ -182,6 +196,7 @@ type
 
 function TCountHost.StartTicker(AIntervalMs: Integer; const AOnTick: TProc): IInterface;
 begin
+  FOnTick := AOnTick;
   Result := nil;
 end;
 
@@ -261,6 +276,8 @@ begin
   FFile := '';
   FBarFile := '';
   FOpened := '';
+  TCountHost.OnTick := nil;
+  TAtlasGuard.Fuse.Reset(TAtlasFeature.IssueCounts);
   TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
   TAtlasTicks.SetClock(nil);
   TAtlasSettings.Use(FSource);
@@ -453,6 +470,34 @@ begin
   Assert.AreEqual(2, Integer(FWaiting.Count));
   FWaiting[1]();
   Assert.AreEqual('2 #7,#9', Hint(cFile, cHead));
+end;
+
+procedure TAtlasIdeUnitCountsTests.GuardEndsTheRequest;
+begin
+  FDelayed := True;
+  Look(cFile);
+  TAtlasGuard.Fuse.Trip(TAtlasFeature.IssueCounts);
+  TCountHost.OnTick();
+  TAtlasGuard.Fuse.Reset(TAtlasFeature.IssueCounts);
+  Look(cFile);
+  Assert.AreEqual(2, Integer(FWaiting.Count), 'neu gefragt');
+  FWaiting[0]();
+  Assert.AreEqual('', Hint(cFile, cHead));
+  Look(cOther);
+  Assert.AreEqual(2, Integer(FWaiting.Count), 'die zweite läuft noch');
+  FWaiting[1]();
+  Assert.AreEqual('2 #7,#9', Hint(cFile, cHead));
+end;
+
+procedure TAtlasIdeUnitCountsTests.DrawsAnswerBeforeTheTick;
+begin
+  FDelayed := True;
+  Look(cFile);
+  Look(cOther);
+  FFile := cFile;
+  FWaiting[0]();
+  Tick(0);
+  Assert.AreEqual(1, FChanges);
 end;
 
 procedure TAtlasIdeUnitCountsTests.NothingAfterStop;

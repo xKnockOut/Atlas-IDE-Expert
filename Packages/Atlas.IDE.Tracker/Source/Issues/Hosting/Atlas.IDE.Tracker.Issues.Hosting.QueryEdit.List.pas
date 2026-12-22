@@ -4,7 +4,10 @@
 /// schnitte sie der Rand ab. Sie nimmt keinen Fokus an, außer man klickt sie an;
 /// dann übernimmt der Besitzer die Zeile. Angelegt wird sie beim ersten Zeigen und
 /// folgt dem Feld auf ein anderes Formular (Andocken). Das Formular kann sie
-/// vor dem Feld freigeben: Der Besitzer meldet das über Removed.</remarks>
+/// vor dem Feld freigeben: Der Besitzer meldet das über Removed. Rollt die Seite
+/// mit dem Feld weiter oder ändert sich das Fenster, erfährt das Feld davon
+/// nichts; solange die Liste offen ist, sieht deshalb ein Zeitgeber nach und
+/// schließt sie.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.List;
 
 interface
@@ -14,6 +17,7 @@ uses
   System.Classes,
   Winapi.Windows,
   Vcl.Controls,
+  Vcl.ExtCtrls,
   Vcl.Forms,
   Vcl.StdCtrls,
   Atlas.Vcl.Controls.ListBox,
@@ -31,6 +35,11 @@ type
     FField: TWinControl;
     /// <summary>Liste auf dem Formular; nil bis zum ersten Zeigen.</summary>
     FBox: TAtlasListBox;
+    /// <summary>Sieht nach, ob das Feld noch an seiner Stelle steht; an, solange die Liste zu sehen ist; nil bis zum
+    /// ersten Zeigen.</summary>
+    FWatch: TTimer;
+    /// <summary>Stelle des Felds im Formular beim letzten Zeigen.</summary>
+    FPlace: TPoint;
     /// <summary>Gezeigte Vorschläge; leer = Liste zu.</summary>
     FItems: TArray<TAtlasQuerySuggestion>;
     /// <summary>Gewählte Zeile; -1 ohne.</summary>
@@ -47,6 +56,10 @@ type
     procedure NeedBox(AForm: TCustomForm);
     /// <summary>Zeilen eintragen und die erste wählen.</summary>
     procedure FillBox;
+    /// <summary>Linke obere Ecke des Felds im Formular AForm.</summary>
+    function FieldPlace(AForm: TCustomForm): TPoint;
+    /// <summary>Schließt die Liste, wenn das Feld nicht mehr dort steht, wo sie aufging.</summary>
+    procedure WatchTimer(Sender: TObject);
     /// <summary>Lage unter bzw. über dem Feld, linker Rand bei AX (im Feld).</summary>
     procedure PlaceBox(AForm: TCustomForm; AX: Integer);
   public
@@ -79,6 +92,8 @@ uses
   Atlas.Vcl.Theme.Service;
 
 const
+  /// <summary>Abstand der Blicke auf die Stelle des Felds in Millisekunden.</summary>
+  cWatchMs = 100;
   /// <summary>Breite der Liste bei 96 dpi.</summary>
   cWidth96 = 360;
   /// <summary>Abstand des Textes vom Rand und Luft über und unter einer Zeile bei 96 dpi.</summary>
@@ -117,6 +132,7 @@ end;
 
 destructor TAtlasQueryList.Destroy;
 begin
+  FWatch.Free;
   if FBox <> nil then
   begin
     FBox.OnClick := nil;
@@ -136,6 +152,12 @@ begin
     FBox.OnClick := BoxClick;
     FBox.OnExit := BoxExit;
     FBox.OnDrawItem := BoxDrawItem;
+  end;
+  if FWatch = nil then
+  begin
+    FWatch := TTimer.Create(FField);
+    FWatch.Interval := cWatchMs;
+    FWatch.OnTimer := WatchTimer;
   end;
   if FBox.Parent <> AForm then
   begin
@@ -165,13 +187,30 @@ begin
   FBox.ItemIndex := FSelected;
 end;
 
+function TAtlasQueryList.FieldPlace(AForm: TCustomForm): TPoint;
+begin
+  Result := AForm.ScreenToClient(FField.Parent.ClientToScreen(Point(FField.Left, FField.Top)));
+end;
+
+procedure TAtlasQueryList.WatchTimer(Sender: TObject);
+var
+  mForm: TCustomForm;
+begin
+  mForm := GetParentForm(FField);
+  if (mForm = nil) or not FField.HandleAllocated or (FieldPlace(mForm) <> FPlace) then
+  begin
+    Hide;
+  end;
+end;
+
 procedure TAtlasQueryList.PlaceBox(AForm: TCustomForm; AX: Integer);
 var
   mField: TRect;
   mRows: Integer;
 begin
   mRows := Min(Length(FItems), TAtlasQueryEditPlan.cVisibleRows);
-  mField.TopLeft := AForm.ScreenToClient(FField.Parent.ClientToScreen(Point(FField.Left, FField.Top)));
+  FPlace := FieldPlace(AForm);
+  mField.TopLeft := FPlace;
   mField.Bottom := mField.Top + FField.Height;
   mField.Left := mField.Left + AX - FField.ScaleValue(cPadding96);
   mField.Right := mField.Left;
@@ -210,12 +249,17 @@ begin
   PlaceBox(mForm, AX);
   FBox.Visible := True;
   FBox.BringToFront;
+  FWatch.Enabled := True;
 end;
 
 procedure TAtlasQueryList.Hide;
 begin
   FItems := nil;
   FSelected := -1;
+  if FWatch <> nil then
+  begin
+    FWatch.Enabled := False;
+  end;
   if FBox <> nil then
   begin
     FBox.Visible := False;
@@ -236,8 +280,7 @@ begin
   if AComponent = FBox then
   begin
     FBox := nil;
-    FItems := nil;
-    FSelected := -1;
+    Hide;
   end;
 end;
 

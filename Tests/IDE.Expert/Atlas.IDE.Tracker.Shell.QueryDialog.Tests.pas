@@ -32,6 +32,9 @@ type
     /// <summary>Ein übernommener Vorschlag steht in der Abfrage und gibt OK frei.</summary>
     [Test]
     procedure AcceptedSuggestionReachesTheQuery;
+    /// <summary>Andere Verbindung, anderes Projekt: Was der vorige Tracker nicht verstand, gilt nicht mehr.</summary>
+    [Test]
+    procedure OtherTrackerForgetsTheErrors;
     /// <summary>Ohne Hilfe ist das Feld ein gewöhnliches Eingabefeld.</summary>
     [Test]
     procedure WithoutAssistNothingIsAsked;
@@ -291,6 +294,35 @@ begin
     mList.OnClick(mList);
     Assert.AreEqual('Status: Offen', mDialog.Query.Query);
     Assert.IsTrue(mDialog.View.Ok.Enabled);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasTrackerQueryDialogTests.OtherTrackerForgetsTheErrors;
+var
+  mDialog: TAtlasTrackerQueryDialog;
+  mFake: TFakeQueryAssist;
+  mAssist: IAtlasQueryAssist;
+  mEdit: TAtlasQueryEdit;
+begin
+  mFake := TFakeQueryAssist.Create;
+  mAssist := mFake;
+  mFake.Unknown := ['Offn'];
+  mDialog := TAtlasTrackerQueryDialog.CreateDialog(nil, TAtlasTrackerQuery.Create('A', 'Status: Offn', 'Firma', ''),
+    Connections, nil, nil, mAssist);
+  try
+    mDialog.HandleNeeded;
+    mEdit := mDialog.View.Query as TAtlasQueryEdit;
+    mEdit.RequestDelay := 0;
+    mEdit.Check;
+    Assert.AreEqual(1, Integer(Length(mEdit.Errors)));
+    mDialog.SelectConnection(2);
+    Assert.AreEqual(0, Integer(Length(mEdit.Errors)), 'andere Verbindung');
+    mEdit.Check;
+    Assert.AreEqual(1, Integer(Length(mEdit.Errors)));
+    mDialog.View.Project.Text := 'a/b';
+    Assert.AreEqual(0, Integer(Length(mEdit.Errors)), 'anderes Projekt');
   finally
     mDialog.Free;
   end;

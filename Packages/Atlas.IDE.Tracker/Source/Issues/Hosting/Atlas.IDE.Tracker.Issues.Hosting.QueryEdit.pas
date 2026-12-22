@@ -5,9 +5,10 @@
 /// andere Eingabefeld.
 /// - Gefragt wird nur beim Tippen, nicht wenn der Besitzer den Text setzt.
 /// - Die Liste schließt, wenn die Einfügemarke weggeht, das Feld den Fokus
-///   verliert, sich bewegt oder verschwindet. Nach Esc bleibt sie zu, bis
-///   weitergetippt wird; Enter, Tab und Esc gehören ihr nur, solange sie
-///   offen ist.
+///   verliert, sich bewegt oder verschwindet. Nach Esc und nach einem
+///   übernommenen Wort bleibt sie zu, bis weitergetippt wird; Enter, Tab und
+///   Esc gehören ihr nur, solange sie offen ist.
+/// - Wechselt der Tracker unter dem Text, ruft der Besitzer Forget.
 /// - Übernommen wird mit EM_REPLACESEL: Rückgängig bleibt möglich, und
 ///   Windows meldet die Änderung wie jede andere an OnChange.
 /// - Wellenlinien zeichnet das Feld nach sich selbst. Windows malt beim Tippen und
@@ -39,7 +40,7 @@ type
     FOnTarget: TAtlasQueryTargetEvent;
     /// <summary>Wartezeit in Millisekunden.</summary>
     FRequestDelay: Integer;
-    /// <summary>Seit der letzten Eingabe darf die Liste aufgehen; Esc und Verlassen beenden das.</summary>
+    /// <summary>Seit der letzten Eingabe darf die Liste aufgehen; Esc, Übernehmen und Verlassen beenden das.</summary>
     FTyping: Boolean;
     /// <summary>Das Zeichen zur verbrauchten Taste nicht einfügen.</summary>
     FSwallowChar: Boolean;
@@ -47,8 +48,9 @@ type
     FAccepting: Boolean;
     /// <summary>Sind Vorschläge möglich (Assist gesetzt, Text änderbar)?</summary>
     function CanAssist: Boolean;
-    /// <summary>Fragt zum jetzigen Text; AOnDemand: mit Strg+Leertaste verlangt.</summary>
-    procedure Ask(AOnDemand: Boolean);
+    /// <summary>Fragt zum jetzigen Text; ATyping: die Liste darf aufgehen; AOnDemand: mit Strg+Leertaste verlangt.
+    /// </summary>
+    procedure Ask(ATyping, AOnDemand: Boolean);
     /// <summary>Eine Antwort zum angezeigten Text ist da.</summary>
     procedure Answered(Sender: TObject);
     /// <summary>Zeigt die Liste zur Antwort oder schließt sie.</summary>
@@ -75,8 +77,6 @@ type
     procedure CMShowingChanged(var AMessage: TMessage); message CM_SHOWINGCHANGED;
     /// <summary>Hinweis an einer Fehlerstelle; sonst bleibt der des Besitzers.</summary>
     procedure CMHintShow(var AMessage: TCMHintShow); message CM_HINTSHOW;
-    /// <summary>Schließt die Liste: Sie steht nicht mehr unter dem Feld.</summary>
-    procedure WMMove(var AMessage: TWMMove); message WM_MOVE;
     /// <summary>Zeichnet die Wellenlinien nach dem Feld.</summary>
     procedure WMPaint(var AMessage: TWMPaint); message WM_PAINT;
   protected
@@ -101,6 +101,9 @@ type
     destructor Destroy; override;
     /// <summary>Fragt zum jetzigen Text wie nach einem Tastendruck.</summary>
     procedure Check;
+    /// <summary>Vergisst Vorschläge und Fehlerstellen: Der Text gehört jetzt zu einem anderen Tracker oder Projekt.
+    /// Gefragt wird erst beim nächsten Tastendruck.</summary>
+    procedure Forget;
     /// <summary>Hilfe beim Tippen; nil = gewöhnliches Eingabefeld.</summary>
     property Assist: IAtlasQueryAssist read GetAssist write SetAssist;
     /// <summary>Fehlerstellen mit Wellenlinie.</summary>
@@ -161,14 +164,14 @@ begin
   Result := (FList <> nil) and (FRequests.Assist <> nil) and not ReadOnly;
 end;
 
-procedure TAtlasQueryEdit.Ask(AOnDemand: Boolean);
+procedure TAtlasQueryEdit.Ask(ATyping, AOnDemand: Boolean);
 begin
   if not CanAssist then
   begin
     Exit;
   end;
   RepaintErrors;
-  FTyping := True;
+  FTyping := ATyping;
   FRequests.OnTarget := FOnTarget;
   FRequests.DelayMs := FRequestDelay;
   FRequests.Typed(Text, SelStart + SelLength, AOnDemand);
@@ -178,7 +181,14 @@ end;
 
 procedure TAtlasQueryEdit.Check;
 begin
-  Ask(False);
+  Ask(True, False);
+end;
+
+procedure TAtlasQueryEdit.Forget;
+begin
+  RepaintErrors;
+  HideList;
+  FRequests.Forget(Text);
 end;
 
 procedure TAtlasQueryEdit.Answered(Sender: TObject);
@@ -259,7 +269,8 @@ begin
   finally
     FAccepting := False;
   end;
-  Check;
+  // Auch ohne Liste neu fragen: Die Fehlerstellen haben sich geändert.
+  Ask(TAtlasQueryEditPlan.GoesOn(mItem), False);
 end;
 
 function TAtlasQueryEdit.GetErrors: TArray<TAtlasQueryRange>;
@@ -292,9 +303,7 @@ end;
 
 procedure TAtlasQueryEdit.SetAssist(const AValue: IAtlasQueryAssist);
 begin
-  RepaintErrors;
-  HideList;
-  FRequests.Forget(Text);
+  Forget;
   FRequests.Assist := AValue;
 end;
 
@@ -311,9 +320,7 @@ begin
   end
   else
   begin
-    HideList;
-    RepaintErrors;
-    FRequests.Forget(Text);
+    Forget;
   end;
 end;
 
@@ -331,7 +338,7 @@ begin
     TAtlasQueryKey.None:
       inherited;
     TAtlasQueryKey.Open:
-      Ask(True);
+      Ask(True, True);
     TAtlasQueryKey.Accept:
       AcceptItem(FList.Selected);
     TAtlasQueryKey.Close:
@@ -412,12 +419,6 @@ begin
   begin
     HideList;
   end;
-end;
-
-procedure TAtlasQueryEdit.WMMove(var AMessage: TWMMove);
-begin
-  inherited;
-  HideList;
 end;
 
 procedure TAtlasQueryEdit.WMPaint(var AMessage: TWMPaint);

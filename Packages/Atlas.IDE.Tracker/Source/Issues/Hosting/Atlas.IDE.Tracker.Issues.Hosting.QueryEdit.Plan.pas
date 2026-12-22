@@ -1,8 +1,11 @@
 ﻿/// <summary>Regeln des Eingabefelds für Abfragen (#2438), ohne VCL.</summary>
 /// <remarks>
 /// - Die Liste geht von selbst nur im Wort und direkt hinter dem Doppelpunkt
-///   auf, sonst mit Strg+Leertaste; nie, wenn der einzige Vorschlag schon
-///   dasteht (Enter gehört dann dem Dialog).
+///   auf, sonst mit Strg+Leertaste. Steht einer der Vorschläge schon ganz da,
+///   gehört Enter dem Dialog: Dann geht sie nur auf Verlangen auf, und nur,
+///   wenn es noch andere gibt.
+/// - Nach dem Übernehmen bleibt sie zu, bis weitergetippt wird; nur hinter
+///   einem Feld („Status: “) folgen gleich dessen Werte.
 /// - Mit offener Liste wählen die Pfeile und Bild auf/ab, Enter und Tab
 ///   übernehmen, Esc schließt nur die Liste. Alle anderen Tasten laufen weiter.
 /// - Eine Fehlerstelle bekommt erst dann ihre Wellenlinie, wenn dort nicht mehr
@@ -70,6 +73,8 @@ type
   public
     /// <summary>Soll die Liste zu AAnswer aufgehen? AOnDemand: mit Strg+Leertaste verlangt.</summary>
     class function ShowsList(const AAnswer: TAtlasQueryAnswer; AOnDemand: Boolean): Boolean; static;
+    /// <summary>Folgen nach dem Übernehmen von AItem gleich weitere Vorschläge (Feld mit Doppelpunkt)?</summary>
+    class function GoesOn(const AItem: TAtlasQuerySuggestion): Boolean; static;
     /// <summary>Wirkung der Taste AKey (virtueller Code) mit AShift; AListShown: die Liste ist offen.</summary>
     class function KeyAction(AKey: Word; AShift: TShiftState; AListShown: Boolean): TAtlasQueryKey; static;
     /// <summary>Gewählte Zeile nach AAction bei ACount Zeilen; endet an den Rändern.</summary>
@@ -105,28 +110,11 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Math,
-  System.Character,
   Atlas.Text.Fuzzy;
 
 const
-  /// <summary>Zeichen, die außer Buchstaben und Ziffern zu einem Wort gehören oder eines beginnen.</summary>
-  cWordChars = '_-@#.{:';
   /// <summary>Ein Ersatz darf in einem von so vielen Zeichen abweichen.</summary>
   cCharsPerSlip = 3;
-
-/// <summary>Steht ACaret in einem Wort oder direkt hinter „:“ bzw. „: “?</summary>
-function InWord(const AText: string; ACaret: Integer): Boolean;
-var
-  mBefore: Char;
-begin
-  if (ACaret < 1) or (ACaret > Length(AText)) then
-  begin
-    Exit(False);
-  end;
-  mBefore := AText[ACaret];
-  Result := mBefore.IsLetterOrDigit or (Pos(mBefore, cWordChars) > 0) or
-    ((mBefore = ' ') and (ACaret > 1) and (AText[ACaret - 1] = ':'));
-end;
 
 /// <summary>AText ohne geschweifte Klammern und Anführungszeichen am Rand.</summary>
 function Bare(const AText: string): string;
@@ -193,12 +181,22 @@ end;
 { TAtlasQueryEditPlan }
 
 class function TAtlasQueryEditPlan.ShowsList(const AAnswer: TAtlasQueryAnswer; AOnDemand: Boolean): Boolean;
+var
+  mItem: TAtlasQuerySuggestion;
 begin
-  Result := (Length(AAnswer.Suggestions) > 0) and (AOnDemand or InWord(AAnswer.Text, AAnswer.Caret));
-  if Result and (Length(AAnswer.Suggestions) = 1) then
+  Result := (Length(AAnswer.Suggestions) > 0) and (AOnDemand or AAnswer.CompletesWord);
+  if Result and (not AOnDemand or (Length(AAnswer.Suggestions) = 1)) then
   begin
-    Result := not IsTyped(AAnswer.Text, AAnswer.Suggestions[0]);
+    for mItem in AAnswer.Suggestions do
+    begin
+      Result := Result and not IsTyped(AAnswer.Text, mItem);
+    end;
   end;
+end;
+
+class function TAtlasQueryEditPlan.GoesOn(const AItem: TAtlasQuerySuggestion): Boolean;
+begin
+  Result := AItem.Inserted.TrimRight.EndsWith(':');
 end;
 
 /// <summary>Tasten, solange die Liste offen ist.</summary>

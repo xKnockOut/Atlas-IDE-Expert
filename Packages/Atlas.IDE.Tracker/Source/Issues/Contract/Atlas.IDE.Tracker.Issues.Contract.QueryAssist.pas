@@ -63,6 +63,9 @@ type
     Errors: TArray<TAtlasQueryRange>;
     /// <summary>Antwort ohne Vorschläge und Fehler zu AText.</summary>
     class function None(const AText: string; ACaret: Integer): TAtlasQueryAnswer; static;
+    /// <summary>Steht die Einfügemarke in einem Wort oder direkt hinter „:“ bzw. „: “? Nur dort ergänzen die
+    /// Vorschläge etwas Begonnenes; sonst wären sie ein neues Wort.</summary>
+    function CompletesWord: Boolean;
   end;
 
   /// <summary>Nimmt die Antwort im Hauptthread entgegen.</summary>
@@ -91,7 +94,12 @@ type
 implementation
 
 uses
-  System.Math;
+  System.Math,
+  System.Character;
+
+const
+  /// <summary>Zeichen, die außer Buchstaben und Ziffern zu einem Wort gehören oder eines beginnen.</summary>
+  cWordChars = '_-@#.{:';
 
 { TAtlasQueryRange }
 
@@ -147,6 +155,19 @@ begin
   Result.Caret := ACaret;
   Result.Suggestions := nil;
   Result.Errors := nil;
+end;
+
+function TAtlasQueryAnswer.CompletesWord: Boolean;
+var
+  mBefore: Char;
+begin
+  Result := (Caret >= 1) and (Caret <= Length(Text));
+  if Result then
+  begin
+    mBefore := Text[Caret];
+    Result := mBefore.IsLetterOrDigit or (Pos(mBefore, cWordChars) > 0) or
+      ((mBefore = ' ') and (Caret > 1) and (Text[Caret - 1] = ':'));
+  end;
 end;
 
 end.

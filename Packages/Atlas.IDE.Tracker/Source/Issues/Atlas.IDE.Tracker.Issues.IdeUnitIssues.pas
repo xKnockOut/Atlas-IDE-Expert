@@ -17,6 +17,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
+  Atlas.Plugin.Diagnostics.Deadline,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.IdeMentions,
   Atlas.IDE.Tracker.Issues.IdeMentionList;
@@ -73,6 +74,10 @@ type
     FHooks: TAtlasUnitIssuesHooks;
     /// <summary>Laufende Suche, Tracker und Unit; '' ohne.</summary>
     FRunning: string;
+    /// <summary>So lange gilt sie als laufend: Schaltet der Wächter die Funktion ab, kommt keine Antwort.</summary>
+    FUntil: TAtlasDeadline;
+    /// <summary>Nummer der letzten Suche; Antworten auf frühere verfallen.</summary>
+    FSearch: Integer;
     /// <summary>Nummer der nächsten Liste im Ergebnisfenster; die Nummern fallen.</summary>
     FNextList: Integer;
     /// <summary>Tracker der Kennungen in FKeys.</summary>
@@ -122,15 +127,19 @@ var
   mProvider: IAtlasTrackerProvider;
   mTransport: TAtlasMentionTransportHook;
   mTarget: TAtlasTrackerTarget;
-  mUnit, mSearch: string;
+  mUnit, mRunning: string;
+  mSearch: Integer;
   mAnswer: TAnswer;
 begin
-  mSearch := ATarget.Key + '|' + AUnit.ToLower;
-  if mSearch = FRunning then
+  mRunning := ATarget.Key + '|' + AUnit.ToLower;
+  if (mRunning = FRunning) and not FUntil.Reached then
   begin
     Exit;
   end;
-  FRunning := mSearch;
+  FRunning := mRunning;
+  FUntil := TAtlasDeadline.After(cTimeoutMs);
+  Inc(FSearch);
+  mSearch := FSearch;
   mProvider := FHooks.Provider(ATarget.Provider);
   mTransport := FHooks.Transport;
   mTarget := ATarget;
@@ -145,7 +154,7 @@ begin
     end,
     procedure
     begin
-      if FRunning <> mSearch then
+      if FSearch <> mSearch then
       begin
         Exit;
       end;

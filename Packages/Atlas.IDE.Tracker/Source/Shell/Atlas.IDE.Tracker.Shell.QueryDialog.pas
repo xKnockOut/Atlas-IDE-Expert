@@ -98,6 +98,8 @@ type
     procedure FillTemplates;
     /// <summary>Knöpfe nach den Feldern freigeben; OK nur mit Name, Abfrage und freiem Namen.</summary>
     procedure Changed(Sender: TObject);
+    /// <summary>Anderer Tracker oder anderes Projekt: Was zur Abfrage gemeldet war, gilt nicht mehr.</summary>
+    procedure TrackerChange(Sender: TObject);
     /// <summary>Andere Verbindung: Vorlagen neu füllen.</summary>
     procedure ConnectionChange(Sender: TObject);
     /// <summary>Gewählte Vorlage in das Feld Abfrage setzen.</summary>
@@ -198,7 +200,7 @@ begin
   FillTemplates;
   FView.Name.OnChange := Changed;
   FView.Query.OnChange := Changed;
-  FView.Project.OnChange := Changed;
+  FView.Project.OnChange := TrackerChange;
   FView.Connection.OnChange := ConnectionChange;
   FView.Template.OnChange := TemplateChange;
   (FView.Query as TAtlasQueryEdit).OnTarget := TargetOfFields;
@@ -407,10 +409,16 @@ begin
   end;
 end;
 
+procedure TAtlasTrackerQueryDialog.TrackerChange(Sender: TObject);
+begin
+  (FView.Query as TAtlasQueryEdit).Forget;
+  Changed(Sender);
+end;
+
 procedure TAtlasTrackerQueryDialog.ConnectionChange(Sender: TObject);
 begin
   FillTemplates;
-  Changed(Sender);
+  TrackerChange(Sender);
 end;
 
 procedure TAtlasTrackerQueryDialog.TemplateChange(Sender: TObject);

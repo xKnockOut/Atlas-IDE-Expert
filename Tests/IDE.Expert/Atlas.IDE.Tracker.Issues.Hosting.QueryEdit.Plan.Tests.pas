@@ -212,7 +212,9 @@ var
 begin
   Assert.IsFalse(TAtlasQueryEditPlan.ShowsList(AnswerOf('Status: Offen', 8, ['Offen']), False), 'gleich');
   Assert.IsFalse(TAtlasQueryEditPlan.ShowsList(AnswerOf('Status: offen', 8, ['Offen']), True), 'andere Schreibung');
-  Assert.IsTrue(TAtlasQueryEditPlan.ShowsList(AnswerOf('Status: Offen', 8, ['Offen', 'Offene']), False), 'zwei');
+  Assert.IsFalse(TAtlasQueryEditPlan.ShowsList(AnswerOf('Status: Offen', 8, ['Offene', 'Offen']), False),
+    'Enter gehört dem Dialog, auch wenn es längere gibt');
+  Assert.IsTrue(TAtlasQueryEditPlan.ShowsList(AnswerOf('Status: Offen', 8, ['Offene', 'Offen']), True), 'verlangt');
   Assert.IsTrue(TAtlasQueryEditPlan.ShowsList(AnswerOf('Status: Of', 8, ['Offen']), False), 'unvollständig');
   mAnswer := AnswerOf('Status: {in Arbeit', 8, ['in Arbeit']);
   mAnswer.Suggestions[0].Prefix := '{';

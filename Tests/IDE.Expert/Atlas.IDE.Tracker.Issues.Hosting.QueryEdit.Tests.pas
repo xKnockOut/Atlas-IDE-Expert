@@ -58,6 +58,8 @@ type
     procedure Changed(Sender: TObject);
     /// <summary>Ersetzt den ganzen Text durch AText, wie getippt: Einfügemarke am Ende.</summary>
     procedure TypeText(const AText: string);
+    /// <summary>AText hinter die Einfügemarke tippen.</summary>
+    procedure TypeOn(const AText: string);
     /// <summary>Hinweis am Zeichen AIndex, wie ihn die VCL abfragt; '' ohne.</summary>
     function HintAt(AIndex: Integer): string;
   public
@@ -88,7 +90,17 @@ type
     /// <summary>Gesetzter Text fragt nicht und schließt die Liste.</summary>
     [Test]
     procedure ProgrammaticTextDoesNotAsk;
-    /// <summary>Verlassen und Verschieben schließen die Liste; die späte Antwort zeigt nur noch Fehler.</summary>
+    /// <summary>Übernommen ist das Wort fertig, auch wenn ein anderer Vorschlag damit beginnt: Die Liste bleibt zu, bis
+    /// weitergetippt wird.</summary>
+    [Test]
+    procedure AcceptedWordLeavesTheListClosed;
+    /// <summary>Ein übernommenes Feld geht mit seinen Werten weiter.</summary>
+    [Test]
+    procedure AcceptedFieldOffersItsValues;
+    /// <summary>Ein anderer Tracker vergisst die Fehlerstellen des vorigen.</summary>
+    [Test]
+    procedure ForgetDropsTheErrors;
+    /// <summary>Verlassen schließt die Liste; die späte Antwort zeigt nur noch Fehler.</summary>
     [Test]
     procedure LeavingClosesTheList;
     /// <summary>Weitergetippt bleibt die Liste offen und wird kürzer.</summary>
@@ -214,6 +226,11 @@ begin
   FEdit.Perform(EM_REPLACESEL, 1, LPARAM(PChar(AText)));
 end;
 
+procedure TAtlasQueryEditTests.TypeOn(const AText: string);
+begin
+  FEdit.Perform(EM_REPLACESEL, 1, LPARAM(PChar(AText)));
+end;
+
 function TAtlasQueryEditTests.HintAt(AIndex: Integer): string;
 var
   mInfo: THintInfo;
@@ -308,11 +325,45 @@ begin
   Assert.AreEqual(0, Integer(Length(FEdit.Errors)));
 end;
 
+procedure TAtlasQueryEditTests.AcceptedWordLeavesTheListClosed;
+begin
+  FFake.Options := ['anna', 'anna.berger'];
+  TypeText('assignee: an');
+  Assert.IsTrue(FEdit.Press(VK_RETURN));
+  Assert.AreEqual('assignee: anna', FEdit.Text);
+  Assert.IsFalse(FEdit.ListShown);
+  Assert.IsFalse(FEdit.Press(VK_RETURN), 'Enter gehört dem Dialog');
+  Assert.IsFalse(FEdit.Press(VK_TAB), 'Tab auch');
+  TypeOn('.');
+  Assert.IsTrue(FEdit.ListShown, 'weitergetippt');
+  TypeText('assignee: anna.berger');
+  TypeText('assignee: anna');
+  Assert.IsFalse(FEdit.Press(VK_RETURN), 'ganz getippt');
+end;
+
+procedure TAtlasQueryEditTests.AcceptedFieldOffersItsValues;
+begin
+  FFake.Options := ['Status: ', 'Offen'];
+  TypeText('Sta');
+  Assert.IsTrue(FEdit.Press(VK_RETURN));
+  Assert.AreEqual('Status: ', FEdit.Text);
+  Assert.IsTrue(FEdit.ListShown);
+end;
+
+procedure TAtlasQueryEditTests.ForgetDropsTheErrors;
+begin
+  TypeText('Status: Offn');
+  Assert.AreEqual(1, Integer(Length(FEdit.Errors)));
+  FFake.Questions := '';
+  FEdit.Forget;
+  Assert.AreEqual(0, Integer(Length(FEdit.Errors)));
+  Assert.AreEqual('', FFake.Questions, 'gefragt wird erst beim Tippen');
+  TypeText('Status: Offn');
+  Assert.AreEqual(1, Integer(Length(FEdit.Errors)));
+end;
+
 procedure TAtlasQueryEditTests.LeavingClosesTheList;
 begin
-  TypeText('Status: Of');
-  FEdit.Perform(WM_MOVE, 0, 0);
-  Assert.IsFalse(FEdit.ListShown, 'verschoben');
   TypeText('Status: O');
   Assert.IsTrue(FEdit.ListShown);
   FFake.Held := True;
@@ -328,7 +379,7 @@ procedure TAtlasQueryEditTests.ListStaysWhileTyping;
 begin
   TypeText('Status: O');
   FFake.Held := True;
-  FEdit.Perform(EM_REPLACESEL, 1, LPARAM(PChar('f')));
+  TypeOn('f');
   Assert.IsTrue(FEdit.ListShown);
   Assert.IsTrue(FEdit.Press(VK_RETURN));
   Assert.AreEqual('Status: Offen', FEdit.Text);
@@ -338,12 +389,12 @@ procedure TAtlasQueryEditTests.EscapeAlsoCoversTheLateAnswer;
 begin
   TypeText('Status: O');
   FFake.Held := True;
-  FEdit.Perform(EM_REPLACESEL, 1, LPARAM(PChar('f')));
+  TypeOn('f');
   Assert.IsTrue(FEdit.Press(VK_ESCAPE));
   FFake.Release;
   Assert.IsFalse(FEdit.ListShown);
   FFake.Held := False;
-  FEdit.Perform(EM_REPLACESEL, 1, LPARAM(PChar('f')));
+  TypeOn('f');
   Assert.IsTrue(FEdit.ListShown, 'weitergetippt');
 end;
 

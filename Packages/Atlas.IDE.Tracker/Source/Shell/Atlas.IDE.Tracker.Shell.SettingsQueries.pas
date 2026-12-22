@@ -87,6 +87,9 @@ type
     procedure FillFields;
     /// <summary>Hinweis und Zelle der gewählten Zeile nachziehen.</summary>
     procedure RowChanged;
+    /// <summary>Wie RowChanged, wenn die Abfrage jetzt zu einem anderen Tracker oder Projekt gehört: Was zum Text
+    /// gemeldet war, gilt nicht mehr.</summary>
+    procedure TrackerChanged;
     /// <summary>Gewählte Zeile der Liste übernehmen.</summary>
     procedure SelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
     /// <summary>Neuen Namen in die gewählte Abfrage übernehmen.</summary>
@@ -358,6 +361,12 @@ begin
   mItem.SubItems[cProjectSubItem] := mQuery.Project;
 end;
 
+procedure TAtlasTrackerQueriesPart.TrackerChanged;
+begin
+  (FView.Text as TAtlasQueryEdit).Forget;
+  RowChanged;
+end;
+
 procedure TAtlasTrackerQueriesPart.SelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
 begin
   TakeSelection(Item, Selected, Table.Select, FillFields);
@@ -394,7 +403,7 @@ begin
   begin
     Exit;
   end;
-  RowChanged;
+  TrackerChanged;
 end;
 
 procedure TAtlasTrackerQueriesPart.ProjectChange(Sender: TObject);
@@ -404,7 +413,7 @@ begin
     Exit;
   end;
   Table.SetProject(Trim(FView.Project.Text));
-  RowChanged;
+  TrackerChanged;
 end;
 
 procedure TAtlasTrackerQueriesPart.AddClick(Sender: TObject);

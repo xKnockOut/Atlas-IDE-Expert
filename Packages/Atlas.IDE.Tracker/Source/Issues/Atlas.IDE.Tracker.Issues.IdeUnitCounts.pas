@@ -7,7 +7,9 @@
 /// nur für die Unit im vordersten Editor und nur, solange die IDE vorn ist. Zeigt
 /// die Leiste aus issues.mentions (#2139) etwas zur Datei oder ist der Hinweis
 /// dort ausgeblendet (Hook Covered), gibt es weder Hinweis noch Abfrage.
-/// Abgeschaltet und Stop verwerfen die laufende Abfrage (FGeneration). Die Abfrage
+/// Abgeschaltet und Stop verwerfen die laufende Abfrage (FGeneration). Schaltet der
+/// Wächter die Funktion ab, kommt ihre Antwort nie an; deshalb zählt sie dann
+/// nicht mehr als laufend (FRunning). Die Abfrage
 /// aus „Meine Issues“ gilt hier nicht: Gezählt wird im ganzen Projekt. Protokoll
 /// nur bei Fehlern und anonym: Anbieter und Fehlerart. Nur im Hauptthread.
 /// </remarks>
@@ -72,15 +74,17 @@ type
     FCounts: TAtlasUnitCounts;
     /// <summary>Tracker des aktiven Projekts, ohne Abfrage; ohne Server keiner.</summary>
     FTarget: TAtlasTrackerTarget;
-    /// <summary>Eine Abfrage läuft.</summary>
-    FBusy: Boolean;
+    /// <summary>Nummer der laufenden Abfrage; 0 ohne.</summary>
+    FRunning: Integer;
+    /// <summary>Nummer der letzten Abfrage.</summary>
+    FAsked: Integer;
     /// <summary>Kennung der gültigen Abfrage; ältere Antworten verfallen.</summary>
     FGeneration: Integer;
     /// <summary>Datei, die beim letzten Takt vorn war.</summary>
     FSeenFile: string;
     /// <summary>Ihr Hinweis nach dem letzten Zeichnen; '' ohne.</summary>
     FSeenHint: string;
-    /// <summary>Takt des Zeitgebers: Tick unter dem Wächter.</summary>
+    /// <summary>Takt des Zeitgebers: Tick unter dem Wächter; ausgeschaltet gibt es keine laufende Abfrage.</summary>
     procedure Beat;
     /// <summary>Alles vergessen und die laufende Abfrage verwerfen.</summary>
     procedure Forget;
@@ -96,7 +100,8 @@ type
     procedure Ask(const AUnit: string);
     /// <summary>Übernimmt die Antwort AAnswer von ATarget zu AUnit.</summary>
     procedure Answered(const ATarget: TAtlasTrackerTarget; const AUnit: string; const AAnswer: TAnswer);
-    /// <summary>ADone nur, solange die jetzige Abfrage gilt; beendet dabei FBusy und hält den Dienst.</summary>
+    /// <summary>ADone nur, solange die jetzige Abfrage gilt; beendet sie dabei (FRunning) und hält den Dienst.
+    /// </summary>
     function WhileValid(const ADone: TProc): TProc;
     /// <summary>Im Hintergrund: Zahl und Kennungen zu AUnit.</summary>
     class function Count(const AProvider: IAtlasTrackerProvider; const ATransport: TAtlasMentionTransportHook;
@@ -176,6 +181,12 @@ end;
 
 procedure TAtlasIdeUnitCounts.Beat;
 begin
+  if TAtlasGuard.Disabled(TAtlasFeature.IssueCounts) then
+  begin
+    Forget;
+    FRunning := 0;
+    Exit;
+  end;
   TAtlasGuard.Run(TAtlasFeature.IssueCounts, Tick);
 end;
 
@@ -222,7 +233,7 @@ begin
   begin
     FCounts.Rest;
   end
-  else if FCounts.Due(FTarget.Key, mUnit) and not FBusy then
+  else if FCounts.Due(FTarget.Key, mUnit) and (FRunning = 0) then
   begin
     Ask(mUnit);
   end;
@@ -243,7 +254,8 @@ begin
   // Gilt, wenn die Arbeit mit einer Ausnahme endet.
   mAnswer.Count := TAtlasMentionCount.Create(cAtlasCountUnknown, nil);
   mAnswer.Error := TAtlasCiFetchError.Network;
-  FBusy := True;
+  Inc(FAsked);
+  FRunning := FAsked;
   FCounts.Asked;
   if not FHooks.Run(
     procedure
@@ -256,7 +268,7 @@ begin
         Answered(mTarget, mUnit, mAnswer);
       end)) then
   begin
-    FBusy := False;
+    FRunning := 0;
   end;
 end;
 
@@ -279,19 +291,23 @@ function TAtlasIdeUnitCounts.WhileValid(const ADone: TProc): TProc;
 var
   mKeep: IInterface;
   mOwner: TAtlasIdeUnitCounts;
-  mGeneration: Integer;
+  mGeneration, mRunning: Integer;
   mDone: TProc;
 begin
   // Eigene Routine: Läge die Methodenreferenz in Ask neben einer, die sie benutzt, hielten sich beide fest.
   mKeep := Self;
   mOwner := Self;
   mGeneration := FGeneration;
+  mRunning := FRunning;
   mDone := ADone;
   Result :=
     procedure
     begin
       // Erst jetzt darf die nächste Abfrage beginnen, auch wenn diese Antwort verfällt.
-      mOwner.FBusy := False;
+      if mOwner.FRunning = mRunning then
+      begin
+        mOwner.FRunning := 0;
+      end;
       if (mKeep <> nil) and (mOwner.FGeneration = mGeneration) then
       begin
         mDone();
@@ -337,8 +353,8 @@ begin
   begin
     mHint := IntToStr(mCount.Count) + ' ' + string.Join(',', mCount.Keys);
   end;
-  // Eine andere Datei zeichnet der Editor beim Wechseln ohnehin.
-  mChanged := (mHint <> FSeenHint) and SameText(AFileName, FSeenFile);
+  // Eine andere Datei zeichnet der Editor beim Wechseln ohnehin; ihre Antwort kann aber danach gekommen sein.
+  mChanged := (mHint <> FSeenHint) and (SameText(AFileName, FSeenFile) or (mHint <> ''));
   FSeenFile := AFileName;
   FSeenHint := mHint;
   if mChanged and Assigned(FHooks.Changed) then

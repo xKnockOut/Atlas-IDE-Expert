@@ -33,6 +33,8 @@ type
     function TwoItems: TArray<TAtlasQuerySuggestion>;
     /// <summary>Liste auf dem Formular; nil ohne.</summary>
     function Box: TListBox;
+    /// <summary>Zeitgeber der Liste; nil ohne.</summary>
+    function Watch: TTimer;
   public
     /// <summary>Feld in einer Leiste anlegen.</summary>
     [Setup]
@@ -52,6 +54,10 @@ type
     /// <summary>Kommt beim Wählen eine neue Antwort, bleibt der gewählte Vorschlag gewählt.</summary>
     [Test]
     procedure NewItemsKeepTheSelection;
+    /// <summary>Rollt die Seite unter der Liste weg, geht sie zu; sonst bleibt sie. Geprüft wird nur, solange sie
+    /// offen ist.</summary>
+    [Test]
+    procedure ClosesWhenTheFieldMoves;
     /// <summary>Ein Klick meldet die Zeile.</summary>
     [Test]
     procedure ClickAccepts;
@@ -119,6 +125,20 @@ begin
   end;
 end;
 
+function TAtlasQueryListTests.Watch: TTimer;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  for mIndex := 0 to FEdit.ComponentCount - 1 do
+  begin
+    if FEdit.Components[mIndex] is TTimer then
+    begin
+      Result := TTimer(FEdit.Components[mIndex]);
+    end;
+  end;
+end;
+
 procedure TAtlasQueryListTests.ListLiesOnTheForm;
 begin
   FEdit.HandleNeeded;
@@ -177,6 +197,23 @@ begin
   FList.Hide;
   FList.Show(mItems, 10);
   Assert.AreEqual(0, FList.Selected, 'neu geöffnet');
+end;
+
+procedure TAtlasQueryListTests.ClosesWhenTheFieldMoves;
+begin
+  FEdit.HandleNeeded;
+  FList.Show(TwoItems, 10);
+  Assert.IsTrue(Watch.Enabled);
+  Watch.OnTimer(Watch);
+  Assert.IsTrue(FList.Shown, 'das Feld steht noch da');
+  FPanel.Top := FPanel.Top + 40;
+  Watch.OnTimer(Watch);
+  Assert.IsFalse(FList.Shown);
+  Assert.IsFalse(Box.Visible);
+  Assert.IsFalse(Watch.Enabled);
+  FList.Show(TwoItems, 10);
+  Watch.OnTimer(Watch);
+  Assert.IsTrue(FList.Shown, 'an der neuen Stelle');
 end;
 
 procedure TAtlasQueryListTests.ClickAccepts;

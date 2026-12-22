@@ -29,6 +29,9 @@ type
     /// <summary>Was schon dasteht, ist kein Vorschlag; höchstens fünf stehen in der Gruppe.</summary>
     [Test]
     procedure RowsSkipTheTypedTextAndEndAtFive;
+    /// <summary>Hinter einem fertigen Wort bleibt Enter beim ersten Treffer: keine Vorschläge davor.</summary>
+    [Test]
+    procedure NoRowsBehindAFinishedWord;
     /// <summary>Eine Fehlerstelle am Wort, das gerade getippt wird, zählt erst ohne Vorschläge.</summary>
     [Test]
     procedure PlaceBeingTypedIsNoErrorYet;
@@ -113,6 +116,18 @@ begin
   end;
   Assert.AreEqual(5, Integer(Length(TAtlasPaletteAssistPlan.Rows('#', mAnswer))));
   Assert.AreEqual('#State: Offen1', TAtlasPaletteAssistPlan.Rows('#', mAnswer)[0].Rewrite);
+end;
+
+procedure TAtlasPaletteAssistPlanTests.NoRowsBehindAFinishedWord;
+var
+  mAnswer: TAtlasQueryAnswer;
+begin
+  mAnswer := TAtlasQueryAnswer.None('is:open ', 8);
+  mAnswer.Suggestions := [Suggestion('assignee:', 8, 0), Suggestion('author:', 8, 0)];
+  Assert.AreEqual(0, Integer(Length(TAtlasPaletteAssistPlan.Rows('#', mAnswer))), 'es ist kein Wort begonnen');
+  mAnswer := TAtlasQueryAnswer.None('State: ', 7);
+  mAnswer.Suggestions := [Suggestion('Offen', 7, 0)];
+  Assert.AreEqual(1, Integer(Length(TAtlasPaletteAssistPlan.Rows('#', mAnswer))), 'Werte des Felds');
 end;
 
 procedure TAtlasPaletteAssistPlanTests.PlaceBeingTypedIsNoErrorYet;
