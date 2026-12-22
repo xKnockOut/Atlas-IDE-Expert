@@ -2,9 +2,10 @@
 /// Fehler.</summary>
 /// <remarks>
 /// Contract zwischen dem Befehl atlas.server.checkChanges (Lsp.ChangesCheck, liest und schreibt JSON) und dem Ablauf im
-/// Host-Core (Core.ChangesCheck). Ein Lauf besteht aus Scheiben: Die erste (From = 0) ermittelt die geänderten Dateien,
-/// jede weitere nennt die Kennung aus der Antwort. Fehler, die der Aufrufer unterscheidet, stehen im Ergebnis; nur ein
-/// Abbruch kommt als Ausnahme.</remarks>
+/// Host-Core (Core.ChangesCheck). Ein Lauf besteht aus Scheiben: Die erste (From = 0) beginnt ihn, jede weitere nennt
+/// die Kennung aus der Antwort und deren Next. Die ersten Scheiben ermitteln die geänderten Dateien; bis das fertig
+/// ist, sind Total und Files leer. Fehler, die der Aufrufer unterscheidet, stehen im Ergebnis; nur ein Abbruch kommt
+/// als Ausnahme.</remarks>
 unit Atlas.Common.Checks.Contract.Changes;
 
 interface
@@ -35,9 +36,9 @@ type
     Folder: string;
     /// <summary>Nur Treffer in geänderten Zeilen.</summary>
     ChangedLines: Boolean;
-    /// <summary>Nummer der ersten Datei; 0 beginnt einen neuen Lauf.</summary>
+    /// <summary>Next aus der letzten Antwort; 0 beginnt einen neuen Lauf.</summary>
     From: Integer;
-    /// <summary>Zeitgrenze der Scheibe; mindestens eine Datei wird geprüft.</summary>
+    /// <summary>Zeitgrenze der Scheibe; mindestens ein Schritt (eine Datei) wird getan.</summary>
     BudgetMs: Integer;
     /// <summary>Kennung des Laufs aus der ersten Antwort; nur mit From &gt; 0.</summary>
     Run: string;
@@ -69,10 +70,15 @@ type
     Vcs: THotspotVcsKind;
     /// <summary>Wurzel der Arbeitskopie.</summary>
     Root: string;
-    /// <summary>Dateien des Laufs, erste Datei dieser Scheibe und erste der nächsten; Next = Total: fertig.</summary>
+    /// <summary>Dateien des Laufs; 0, solange sie noch ermittelt werden.</summary>
     Total: Integer;
+    /// <summary>Stelle im Lauf, an der diese Scheibe beginnt.</summary>
     From: Integer;
+    /// <summary>From der nächsten Anfrage, immer größer als From, außer der Lauf ist fertig: Jede geprüfte Datei zählt
+    /// eins, jede Scheibe ohne Datei auch.</summary>
     Next: Integer;
+    /// <summary>Sind alle Dateien geprüft? Dann ist der Lauf freigegeben.</summary>
+    Done: Boolean;
     /// <summary>Geänderte Projekt- und Konfigurationsdateien relativ zu Root mit "/", wegen derer --check alle Dateien
     /// prüfen würde.</summary>
     Widened: TArray<string>;

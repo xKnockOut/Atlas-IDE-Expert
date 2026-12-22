@@ -2,11 +2,12 @@
 /// Antwort.</summary>
 /// <remarks>
 /// Host-Rolle Core: beantwortet Anfragen von atlas.server.checkChanges (Lsp.ChangesCheck). From = 0 beginnt einen Lauf
-/// (Core.ChangesCheck.Run), jede weitere Scheibe führt den mit der Kennung aus der Antwort fort. Ein Lauf hält Texte
-/// und Baseline im Speicher; deshalb bleibt er nur bis zur letzten Scheibe, höchstens cMaxRuns auf einmal (ein zweites
-/// Fenster, ein abgebrochener Lauf) und ohne Anfrage höchstens cIdleMs. Danach heißt die Antwort Expired, und der
-/// Aufrufer beginnt von vorn. Was er unterscheidet, steht in TChangesCheckAnswer.Error; nur ein Abbruch kommt als
-/// Ausnahme, der Lauf bleibt dabei erhalten.
+/// (Core.ChangesCheck.Run), jede weitere Scheibe führt den mit der Kennung aus der Antwort fort, auch solange er seine
+/// Dateien noch ermittelt. Ein Lauf hält Texte und Baseline im Speicher; deshalb bleibt er nur bis zur letzten Scheibe,
+/// höchstens cMaxRuns auf einmal (ein zweites Fenster, ein abgebrochener Lauf) und ohne Anfrage höchstens cIdleMs.
+/// Danach heißt die Antwort Expired, und der Aufrufer beginnt von vorn. Was er unterscheidet, steht in
+/// TChangesCheckAnswer.Error; nur ein Abbruch kommt als Ausnahme. Der Lauf bleibt dabei erhalten, wenn der Aufrufer
+/// seine Kennung schon hat; nach einem Fehler ist er weg.
 ///
 /// Solange Projekte oder Index laden, gibt es keine Antwort (IndexLoading): Regeln, die den Index brauchen, schweigen
 /// dann, und die Prüfung meldete weniger als --check. Nicht threadsicher; der Server führt den Befehl in der
@@ -43,7 +44,7 @@ type
     /// <summary>Platz des Laufs ARun in FRuns, jetzt der zuletzt benutzte; -1, wenn es ihn nicht gibt.</summary>
     function Find(const ARun: string): Integer;
     /// <summary>Beginnt einen Lauf für ARequest; Platz in FRuns.</summary>
-    function Start(const ARequest: TChangesCheckRequest; const ACancellation: IJsonRpcCancellationToken): Integer;
+    function Start(const ARequest: TChangesCheckRequest): Integer;
     /// <summary>Scheibe zu ARequest aus einem neuen oder dem genannten Lauf.</summary>
     function SliceOf(const ARequest: TChangesCheckRequest; const ACancellation: IJsonRpcCancellationToken):
       TChangesCheckAnswer;
@@ -61,7 +62,6 @@ implementation
 
 uses
   System.Classes,
-  System.Math,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Findings.Baseline,
   Atlas.Common.Localization.Texts,
@@ -161,10 +161,7 @@ begin
   end;
 end;
 
-function TCoreChangesCheck.Start(const ARequest: TChangesCheckRequest;
-  const ACancellation: IJsonRpcCancellationToken): Integer;
-var
-  mRun: TChangesCheckRun;
+function TCoreChangesCheck.Start(const ARequest: TChangesCheckRequest): Integer;
 begin
   Result := Find(ARequest.Run);
   if Result >= 0 then
@@ -175,41 +172,41 @@ begin
   begin
     Drop(0);
   end;
-  mRun := TChangesCheckRun.Create(FServices);
-  try
-    mRun.Load(ARequest, ACancellation);
-  except
-    mRun.Free;
-    raise;
-  end;
-  Result := FRuns.Add(mRun);
+  Result := FRuns.Add(TChangesCheckRun.Create(FServices, ARequest));
   FUsed.Add(FTicks());
 end;
 
 function TCoreChangesCheck.SliceOf(const ARequest: TChangesCheckRequest;
   const ACancellation: IJsonRpcCancellationToken): TChangesCheckAnswer;
 var
-  mSlot, mBudgetMs: Integer;
-  mBegin: UInt64;
+  mSlot: Integer;
 begin
-  mBegin := FTicks();
   if ARequest.From > 0 then
   begin
     mSlot := Find(ARequest.Run);
   end
   else
   begin
-    mSlot := Start(ARequest, ACancellation);
+    mSlot := Start(ARequest);
   end;
   if mSlot < 0 then
   begin
     Exit(FailureOf(TChangesCheckError.Expired, cTexts[TChangesCheckMessage.Expired].Text));
   end;
-  // Dateiliste und Stand der Versionsverwaltung zählen mit, sonst überschritte die erste Antwort das Zeitlimit der
-  // Anfrage.
-  mBudgetMs := Integer(Max(0, ARequest.BudgetMs - Int64(FTicks() - mBegin)));
-  Result := FRuns[mSlot].Slice(ARequest.From, mBudgetMs, ACancellation);
-  if Result.Next >= Result.Total then
+  try
+    Result := FRuns[mSlot].Slice(ARequest.From, ARequest.BudgetMs, ACancellation);
+  except
+    on E: Exception do
+    begin
+      // Nach einem Abbruch geht der Lauf weiter, wenn der Aufrufer seine Kennung schon hat.
+      if (ARequest.From = 0) or not (E is EJsonRpcError) then
+      begin
+        Drop(mSlot);
+      end;
+      raise;
+    end;
+  end;
+  if Result.Done then
   begin
     Drop(mSlot);
   end;

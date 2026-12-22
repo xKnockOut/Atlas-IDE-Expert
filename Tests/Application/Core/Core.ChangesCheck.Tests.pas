@@ -22,8 +22,6 @@ type
     FBench: TChangesCheckBench;
     /// <summary>Zeit der Läufe in Millisekunden.</summary>
     FTicks: UInt64;
-    /// <summary>So viel vergeht mit jeder Frage nach der Zeit.</summary>
-    FStep: UInt64;
     /// <summary>Echter Fund von svn vor dem Test.</summary>
     FSvn: TAtlasVcsToolLocation;
     /// <summary>Prüfung mit den Diensten AServices und der Zeit des Tests.</summary>
@@ -32,8 +30,11 @@ type
     /// "svn cat".</summary>
     function ServicesWith(const AProcess: ICompilerProcess; const AStatus: string = ''; const ABase: string = ''):
       TChangesCheckServices;
-    /// <summary>Anfrage nach der Scheibe ab AFrom des Laufs ARun, eine Datei je Scheibe.</summary>
+    /// <summary>Anfrage nach der Scheibe ab AFrom des Laufs ARun, ein Schritt je Scheibe.</summary>
     function Next(const ARun: string; AFrom: Integer): TChangesCheckRequest;
+    /// <summary>Beginnt mit ACheck einen Lauf und führt ihn fort, bis die Dateien feststehen; ASlices: Scheiben
+    /// dafür.</summary>
+    function Loaded(ACheck: TCoreChangesCheck; out ASlices: Integer): TChangesCheckAnswer;
     /// <summary>Arbeitskopie mit zwei geänderten Units; False ohne git.</summary>
     function TwoChanges: Boolean;
     /// <summary>Fehler der Antwort auf eine neue Prüfung mit AServices.</summary>
@@ -45,9 +46,10 @@ type
     procedure TearDown;
     [Test]
     procedure SlicesContinueUnderTheRunId;
-    /// <summary>Dateiliste und Stand der Versionsverwaltung zählen zur Zeitgrenze der ersten Scheibe.</summary>
+    /// <summary>Auch das Ermitteln der Dateien hält die Zeitgrenze ein: In einer großen Arbeitskopie überschritte die
+    /// erste Antwort sonst das Zeitlimit der Anfrage, und der Lauf käme nie zustande.</summary>
     [Test]
-    procedure StartCountsAgainstTheBudget;
+    procedure FilesAreFoundInSlices;
     /// <summary>Nach der letzten Scheibe ist der Lauf weg.</summary>
     [Test]
     procedure FinishedRunIsReleased;
@@ -64,6 +66,10 @@ type
     procedure LoadingIndexKeepsTheRun;
     [Test]
     procedure CancelledSliceKeepsTheRun;
+    /// <summary>Die Kennung eines Laufs, der gleich zu Beginn scheitert oder abgebrochen wird, kennt niemand: Er nimmt
+    /// keinem anderen den Platz.</summary>
+    [Test]
+    procedure FailedStartLeavesNoRun;
     [Test]
     procedure FailuresAreAnswers;
     [Test]
@@ -161,7 +167,6 @@ procedure TCoreChangesCheckTests.SetUp;
 begin
   FBench := TChangesCheckBench.Create;
   FTicks := 1000;
-  FStep := 0;
   FSvn := TAtlasVcsTools.Where(TAtlasVcsKind.Svn);
 end;
 
@@ -178,7 +183,6 @@ begin
     function: UInt64
     begin
       Result := FTicks;
-      FTicks := FTicks + FStep;
     end);
 end;
 
@@ -208,6 +212,19 @@ begin
   Result.BudgetMs := 0;
 end;
 
+function TCoreChangesCheckTests.Loaded(ACheck: TCoreChangesCheck; out ASlices: Integer): TChangesCheckAnswer;
+begin
+  ASlices := 0;
+  Result := Default(TChangesCheckAnswer);
+  repeat
+    Result := ACheck.Check(Next(Result.Run, Result.Next), nil);
+    Inc(ASlices);
+    Assert.AreEqual(Ord(TChangesCheckError.None), Ord(Result.Error), Result.Message);
+    Assert.AreEqual(ASlices, Result.Next, 'jede Scheibe zählt eins');
+    Assert.AreEqual(0, Integer(Length(Result.Files)));
+  until Result.Done or (Result.Total > 0);
+end;
+
 function TCoreChangesCheckTests.TwoChanges: Boolean;
 begin
   FBench.WriteFile('A.pas', 'unit A;'#10 + cRecursion);
@@ -235,7 +252,8 @@ end;
 procedure TCoreChangesCheckTests.SlicesContinueUnderTheRunId;
 var
   mCheck: TCoreChangesCheck;
-  mFirst, mSecond: TChangesCheckAnswer;
+  mLoaded, mFirst, mSecond: TChangesCheckAnswer;
+  mSlices: Integer;
 begin
   if not TwoChanges then
   begin
@@ -243,25 +261,31 @@ begin
   end;
   mCheck := NewCheck(FBench.Services);
   try
-    mFirst := mCheck.Check(Next('', 0), nil);
+    mLoaded := Loaded(mCheck, mSlices);
+    Assert.AreEqual(2, mLoaded.Total);
+    mFirst := mCheck.Check(Next(mLoaded.Run, mLoaded.Next), nil);
     Assert.AreEqual(Ord(TChangesCheckError.None), Ord(mFirst.Error), mFirst.Message);
+    Assert.AreEqual(mLoaded.Run, mFirst.Run);
     Assert.AreEqual(2, mFirst.Total);
-    Assert.AreEqual(1, mFirst.Next);
+    Assert.AreEqual(mLoaded.Next, mFirst.From);
+    Assert.AreEqual(mLoaded.Next + 1, mFirst.Next);
+    Assert.IsFalse(mFirst.Done);
     mSecond := mCheck.Check(Next(mFirst.Run, mFirst.Next), nil);
     Assert.AreEqual(mFirst.Run, mSecond.Run);
-    Assert.AreEqual(1, mSecond.From);
-    Assert.AreEqual(2, mSecond.Next);
+    Assert.AreEqual(mFirst.Next, mSecond.From);
+    Assert.AreEqual(mFirst.Next + 1, mSecond.Next);
+    Assert.IsTrue(mSecond.Done);
     Assert.AreEqual(FBench.CommandLine, FBench.Findings(mFirst.Files + mSecond.Files));
   finally
     mCheck.Free;
   end;
 end;
 
-procedure TCoreChangesCheckTests.StartCountsAgainstTheBudget;
+procedure TCoreChangesCheckTests.FilesAreFoundInSlices;
 var
   mCheck: TCoreChangesCheck;
-  mRequest: TChangesCheckRequest;
   mAnswer: TChangesCheckAnswer;
+  mSlices: Integer;
 begin
   if not TwoChanges then
   begin
@@ -269,14 +293,13 @@ begin
   end;
   mCheck := NewCheck(FBench.Services);
   try
-    mRequest := FBench.Request;
-    mRequest.BudgetMs := 60 * 1000;
-    FStep := 60 * 1000;
-    mAnswer := mCheck.Check(mRequest, nil);
-    Assert.AreEqual(2, mAnswer.Total);
-    Assert.AreEqual(1, mAnswer.Next, 'der Start hat die Zeit verbraucht');
-    FStep := 1;
-    Assert.AreEqual(2, mCheck.Check(mRequest, nil).Next);
+    mAnswer := mCheck.Check(Next('', 0), nil);
+    Assert.AreEqual(0, mAnswer.Total, 'die Dateien stehen noch nicht fest');
+    Assert.IsFalse(mAnswer.Done);
+    Assert.AreNotEqual('', mAnswer.Run);
+    Loaded(mCheck, mSlices);
+    // Änderungen, Quelltexte, Packages, Suche und je Datei ihr Text.
+    Assert.IsTrue(mSlices >= 6, IntToStr(mSlices));
   finally
     mCheck.Free;
   end;
@@ -294,7 +317,7 @@ begin
   mCheck := NewCheck(FBench.Services);
   try
     mAnswer := mCheck.Check(FBench.Request, nil);
-    Assert.AreEqual(mAnswer.Total, mAnswer.Next);
+    Assert.IsTrue(mAnswer.Done);
     Assert.AreEqual(Ord(TChangesCheckError.Expired), Ord(mCheck.Check(Next(mAnswer.Run, 1), nil).Error));
   finally
     mCheck.Free;
@@ -428,6 +451,52 @@ begin
       begin
         mCheck.Check(Next(mRun, 1), mToken);
       end, EJsonRpcRequestCancelled);
+    Assert.AreEqual(Ord(TChangesCheckError.None), Ord(mCheck.Check(Next(mRun, 1), nil).Error));
+  finally
+    mCheck.Free;
+  end;
+end;
+
+procedure TCoreChangesCheckTests.FailedStartLeavesNoRun;
+var
+  mCheck: TCoreChangesCheck;
+  mServices: TChangesCheckServices;
+  mVcs: TFunc<TCoreVcsAccess>;
+  mFail: Boolean;
+  mRun: string;
+  mToken: IJsonRpcCancellationToken;
+  mIndex: Integer;
+begin
+  if not TwoChanges then
+  begin
+    Exit;
+  end;
+  mServices := FBench.Services;
+  mVcs := mServices.Vcs;
+  mFail := False;
+  mServices.Vcs :=
+    function: TCoreVcsAccess
+    begin
+      if mFail then
+      begin
+        raise EVcsChanges.Create('git ist weg');
+      end;
+      Result := mVcs();
+    end;
+  mCheck := NewCheck(mServices);
+  try
+    mRun := mCheck.Check(Next('', 0), nil).Run;
+    mFail := True;
+    for mIndex := 1 to TCoreChangesCheck.cMaxRuns do
+    begin
+      Assert.AreEqual(Ord(TChangesCheckError.Failed), Ord(mCheck.Check(Next('', 0), nil).Error));
+      mToken := TCancelAfter.Create(0);
+      Assert.WillRaise(
+        procedure
+        begin
+          mCheck.Check(Next('', 0), mToken);
+        end, EJsonRpcRequestCancelled);
+    end;
     Assert.AreEqual(Ord(TChangesCheckError.None), Ord(mCheck.Check(Next(mRun, 1), nil).Error));
   finally
     mCheck.Free;

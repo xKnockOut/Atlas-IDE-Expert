@@ -71,6 +71,7 @@ function LogLineOf(AAnswer: TJSONObject; AElapsedMs: Int64): string;
 var
   mError: string;
   mFile: TJSONObject;
+  mFiles: TArray<TJSONObject>;
   mFindings: Integer;
 begin
   mError := TJsonRead.Text(AAnswer, 'error');
@@ -79,12 +80,14 @@ begin
     Exit(Format('Änderungen nicht geprüft: %s, %d ms', [mError, AElapsedMs])); // german-ok: Diagnoseprotokoll
   end;
   mFindings := 0;
-  for mFile in TJsonRead.Objects(AAnswer, 'files') do
+  mFiles := TJsonRead.Objects(AAnswer, 'files');
+  for mFile in mFiles do
   begin
     Inc(mFindings, Length(TJsonRead.Objects(mFile, 'findings')));
   end;
+  // Dateien dieser Scheibe; 0 von 0, solange der Lauf sie noch ermittelt.
   Result := Format('Änderungen geprüft: %d von %d Dateien, %d Befunde, %d ms', // german-ok: Diagnoseprotokoll
-    [TJsonRead.Int(AAnswer, 'next'), TJsonRead.Int(AAnswer, 'total'), mFindings, AElapsedMs]);
+    [Length(mFiles), TJsonRead.Int(AAnswer, 'total'), mFindings, AElapsedMs]);
 end;
 
 { TShellChangesCheck }

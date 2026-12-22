@@ -10,7 +10,8 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.Common.Checks.Contract.Changes,
-  Atlas.Tests.ChangesCheckBench;
+  Atlas.Tests.ChangesCheckBench,
+  Core.ChangesCheck.Run;
 
 type
   [TestFixture]
@@ -21,6 +22,9 @@ type
     function Check(const ARequest: TChangesCheckRequest): TChangesCheckAnswer;
     /// <summary>Ganzer Lauf; AChangedLines nur Befunde in geänderten Zeilen.</summary>
     function CheckAll(AChangedLines: Boolean = False): TChangesCheckAnswer;
+    /// <summary>Führt ARun in Scheiben zu einem Schritt fort, bis die Dateien feststehen; die Stelle der ersten.
+    /// </summary>
+    function LoadedUpTo(ARun: TChangesCheckRun): Integer;
     /// <summary>Legt eine Arbeitskopie mit allen Arten von Änderungen an; False ohne git.</summary>
     function ChangeEverything: Boolean;
   public
@@ -55,9 +59,10 @@ type
     procedure UnsavedIncludeAndFormAreRead;
     [Test]
     procedure SlicesGiveTheSameAsOneRun;
-    /// <summary>Dateiliste und Texte stehen seit der ersten Scheibe fest.</summary>
+    /// <summary>Sind die Dateien ermittelt, stehen Liste und Texte fest.</summary>
     [Test]
     procedure LaterChangesDoNotTouchTheRun;
+    /// <summary>Beim Ermitteln und beim Prüfen; was der Lauf geschafft hat, bleibt.</summary>
     [Test]
     procedure CancelStopsAndTheRunGoesOn;
     [Test]
@@ -71,8 +76,7 @@ uses
   System.IOUtils,
   Atlas.Common.Hotspots.Contract,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Tests.CancelAfter,
-  Core.ChangesCheck.Run;
+  Atlas.Tests.CancelAfter;
 
 const
   /// <summary>Nach der Zeile "unit": unconditional-recursion (Fehler) in Zeile 4, empty-except in Zeile 8,
@@ -105,9 +109,8 @@ function TChangesCheckRunTests.Check(const ARequest: TChangesCheckRequest): TCha
 var
   mRun: TChangesCheckRun;
 begin
-  mRun := TChangesCheckRun.Create(FBench.Services);
+  mRun := TChangesCheckRun.Create(FBench.Services, ARequest);
   try
-    mRun.Load(ARequest, nil);
     Result := mRun.Slice(0, ARequest.BudgetMs, nil);
   finally
     mRun.Free;
@@ -117,6 +120,18 @@ end;
 function TChangesCheckRunTests.CheckAll(AChangedLines: Boolean): TChangesCheckAnswer;
 begin
   Result := Check(FBench.Request(AChangedLines));
+end;
+
+function TChangesCheckRunTests.LoadedUpTo(ARun: TChangesCheckRun): Integer;
+var
+  mAnswer: TChangesCheckAnswer;
+begin
+  Result := 0;
+  repeat
+    mAnswer := ARun.Slice(Result, 0, nil);
+    Assert.AreEqual(0, Integer(Length(mAnswer.Files)));
+    Result := mAnswer.Next;
+  until mAnswer.Total > 0;
 end;
 
 function TChangesCheckRunTests.ChangeEverything: Boolean;
@@ -207,7 +222,7 @@ begin
     'geändert Src/Haupt.pas*'#10'neu Src/Neu.pas*'#10'geändert Src/Teil.inc*'#10'umbenannt Src/Umbenannt.pas*'#10 +
     'gelöscht Src/Weg.pas'#10, FBench.Listing(mAnswer.Files));
   Assert.AreEqual(12, mAnswer.Total);
-  Assert.AreEqual(12, mAnswer.Next);
+  Assert.IsTrue(mAnswer.Done);
   Assert.AreEqual(Ord(THotspotVcsKind.Git), Ord(mAnswer.Vcs));
   Assert.AreEqual(FBench.Folder, mAnswer.Root);
   Assert.AreEqual(0, Integer(Length(mAnswer.Widened)));
@@ -330,19 +345,20 @@ begin
   begin
     Exit;
   end;
-  mRun := TChangesCheckRun.Create(FBench.Services);
+  mRun := TChangesCheckRun.Create(FBench.Services, FBench.Request);
   try
-    mRun.Load(FBench.Request, nil);
     mFrom := 0;
     repeat
-      // Ohne Zeit genau eine Datei je Scheibe.
+      // Ohne Zeit genau ein Schritt je Scheibe: erst die Dateien ermitteln, dann eine nach der anderen prüfen.
       mAnswer := mRun.Slice(mFrom, 0, nil);
       Assert.AreEqual(mFrom, mAnswer.From);
       Assert.AreEqual(mFrom + 1, mAnswer.Next);
       Assert.AreEqual(mRun.Id, mAnswer.Run);
       mFiles := mFiles + mAnswer.Files;
       mFrom := mAnswer.Next;
-    until mAnswer.Next >= mAnswer.Total;
+    until mAnswer.Done;
+    Assert.AreEqual(mAnswer.Total, Integer(Length(mFiles)));
+    Assert.IsTrue(mFrom > mAnswer.Total, 'das Ermitteln braucht eigene Scheiben');
   finally
     mRun.Free;
   end;
@@ -355,6 +371,7 @@ procedure TChangesCheckRunTests.LaterChangesDoNotTouchTheRun;
 var
   mRun: TChangesCheckRun;
   mBefore: string;
+  mFrom: Integer;
 begin
   FBench.WriteFile('Alt.pas', UnitText('Alt'));
   if not FBench.CommitAll then
@@ -363,11 +380,11 @@ begin
   end;
   FBench.WriteFile('Alt.pas', UnitText('Alt', ' // neu'));
   mBefore := FBench.CommandLine(['--changed-lines']);
-  mRun := TChangesCheckRun.Create(FBench.Services);
+  mRun := TChangesCheckRun.Create(FBench.Services, FBench.Request(True));
   try
-    mRun.Load(FBench.Request(True), nil);
+    mFrom := LoadedUpTo(mRun);
     FBench.WriteFile('Alt.pas', '// eins'#10'// zwei'#10 + UnitText('Alt', ' // neu'));
-    Assert.AreEqual(mBefore, FBench.Findings(mRun.Slice(0, MaxInt, nil).Files));
+    Assert.AreEqual(mBefore, FBench.Findings(mRun.Slice(mFrom, MaxInt, nil).Files));
   finally
     mRun.Free;
   end;
@@ -377,6 +394,8 @@ procedure TChangesCheckRunTests.CancelStopsAndTheRunGoesOn;
 var
   mRun: TChangesCheckRun;
   mToken: IJsonRpcCancellationToken;
+  mFrom: Integer;
+  mAnswer: TChangesCheckAnswer;
 begin
   FBench.WriteFile('Alt.pas', UnitText('Alt'));
   if not FBench.CommitAll then
@@ -385,16 +404,26 @@ begin
   end;
   FBench.WriteFile('Alt.pas', UnitText('Alt', ' // neu'));
   FBench.WriteFile('Neu.pas', UnitText('Neu'));
-  mToken := TCancelAfter.Create(1);
-  mRun := TChangesCheckRun.Create(FBench.Services);
+  mRun := TChangesCheckRun.Create(FBench.Services, FBench.Request);
   try
-    mRun.Load(FBench.Request, nil);
+    mToken := TCancelAfter.Create(1);
     Assert.WillRaise(
       procedure
       begin
         mRun.Slice(0, MaxInt, mToken);
       end, EJsonRpcRequestCancelled);
-    Assert.AreEqual(2, mRun.Slice(0, MaxInt, nil).Next);
+    // Der erste Schritt hat die Änderungen ermittelt.
+    Assert.AreEqual(FBench.Folder, mRun.Slice(0, 0, nil).Root);
+    mFrom := LoadedUpTo(mRun);
+    mToken := TCancelAfter.Create(1);
+    Assert.WillRaise(
+      procedure
+      begin
+        mRun.Slice(mFrom, MaxInt, mToken);
+      end, EJsonRpcRequestCancelled);
+    mAnswer := mRun.Slice(mFrom, MaxInt, nil);
+    Assert.AreEqual(2, Integer(Length(mAnswer.Files)));
+    Assert.IsTrue(mAnswer.Done);
   finally
     mRun.Free;
   end;
@@ -412,6 +441,7 @@ begin
   mAnswer := CheckAll;
   Assert.AreEqual(0, mAnswer.Total);
   Assert.AreEqual(0, mAnswer.Next);
+  Assert.IsTrue(mAnswer.Done);
   Assert.AreEqual(0, Integer(Length(mAnswer.Files)));
 end;
 

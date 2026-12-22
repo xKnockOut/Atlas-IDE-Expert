@@ -1,5 +1,5 @@
-﻿/// <summary>Ein Lauf der Prüfung der Änderungen vor dem Commit (#2585): Dateiliste einmal, dann Datei für Datei in
-/// Scheiben.</summary>
+﻿/// <summary>Ein Lauf der Prüfung der Änderungen vor dem Commit (#2585) in Scheiben: Dateiliste, dann Datei für
+/// Datei.</summary>
 /// <remarks>
 /// Host-Rolle Core: der Ablauf hinter atlas.server.checkChanges. Ein Lauf meldet für die gespeicherte Arbeitskopie
 /// dieselben Befunde wie --check &lt;Wurzel&gt; --diff HEAD --include-uncommitted [--changed-lines], denn er benutzt
@@ -9,10 +9,13 @@
 /// geänderte Projekt- oder Konfigurationsdatei nicht alle Units (Widened nennt sie), und Texte des Editors gelten vor
 /// der Platte (Core.ChangesCheck.Buffers).
 ///
-/// Load bestimmt Änderungen, Dateiliste und Texte; Slice prüft daraus. Was sich danach ändert, sieht erst der nächste
-/// Lauf, sonst passten geänderte Zeilen und Text nicht zusammen. Geprüft wird die ganze Arbeitskopie; Einstellungen,
-/// Baseline und Pfade der Regeln gelten nach der atlas.json zum angegebenen Ordner, ohne eine nach der Wurzel. Nicht
-/// threadsicher.</remarks>
+/// Ein Lauf ermittelt zuerst Änderungen, Dateiliste und Texte und prüft dann daraus, beides in Schritten: Slice führt
+/// ihn fort, bis die Zeitgrenze erreicht ist. In einer großen Arbeitskopie dauert schon das Ermitteln länger als eine
+/// Anfrage darf (Dateien auflisten, nach einer geänderten Include-Datei alle Units lesen); was eine Scheibe geschafft
+/// hat, bleibt, auch wenn ein einzelner Schritt länger braucht als die Zeitgrenze. Was sich nach dem Ermitteln ändert,
+/// sieht erst der nächste Lauf, sonst passten geänderte Zeilen und Text nicht zusammen. Geprüft wird die ganze
+/// Arbeitskopie; Einstellungen, Baseline und Pfade der Regeln gelten nach der atlas.json zum angegebenen Ordner, ohne
+/// eine nach der Wurzel. Nicht threadsicher.</remarks>
 unit Core.ChangesCheck.Run;
 
 interface
@@ -47,12 +50,25 @@ type
     IndexPending: TFunc<Boolean>;
   end;
 
+{$SCOPEDENUMS ON}
+  /// <summary>Was ein Lauf als Nächstes tut: Changes = Änderungen der Versionsverwaltung ermitteln, Sources =
+  /// Quelltexte der Arbeitskopie auflisten, Packages = Packages und Programme lesen, Files = betroffene Dateien suchen
+  /// und lesen, Check = prüfen.</summary>
+  TChangesRunStage = (Changes, Sources, Packages, Files, Check);
+{$SCOPEDENUMS OFF}
+
   /// <summary>Ein Lauf mit seiner Dateiliste.</summary>
   TChangesCheckRun = class
   private
     FServices: TChangesCheckServices;
     FId: string;
-    FChangedLines: Boolean;
+    /// <summary>Anfrage, die den Lauf begonnen hat; Texts nur bis zu FBuffers.</summary>
+    FRequest: TChangesCheckRequest;
+    FStage: TChangesRunStage;
+    /// <summary>Änderungen, Quelltexte und entstehende Dateiliste, nur bis FFiles feststeht.</summary>
+    FChanges: TVcsChanges;
+    FCandidates: TArray<string>;
+    FSelection: TChangesFiles;
     FCheck: TLinterFileCheck;
     FSources: TPascalSourceFunc;
     FBuffers: TChangesBuffers;
@@ -60,10 +76,18 @@ type
     FRoot: string;
     FWidened: TArray<string>;
     FFiles: TArray<TChangesRunFile>;
+    /// <summary>Stelle der ersten Datei: Davor liegen die Scheiben, die nur ermittelt haben.</summary>
+    FFirst: Integer;
+    /// <summary>Tut den nächsten Schritt vor der Prüfung.</summary>
+    procedure Prepare;
+    /// <summary>Ermittelt die Änderungen und hält die Texte des Editors fest.</summary>
+    procedure LoadChanges;
+    /// <summary>Quelltexte der Arbeitskopie wie bei --check mit der Wurzel als Ziel.</summary>
+    function Sources: TArray<string>;
     /// <summary>Richtet die Prüfung für den Ordner AStart in der Arbeitskopie ARepoRoot ein.</summary>
     procedure PrepareCheck(const AStart, ARepoRoot: string);
-    /// <summary>Bestimmt die Dateien des Laufs aus den geladenen Änderungen AVcs.</summary>
-    procedure TakeFiles(AVcs: TVcsChanges; const ACancellation: IJsonRpcCancellationToken);
+    /// <summary>Übernimmt die fertige Dateiliste.</summary>
+    procedure TakeFiles;
     /// <summary>Nimmt ausgeschlossene Dateien (exclude) aus der Prüfung.</summary>
     procedure DropExcluded;
     /// <summary>Fehlende Begleitänderungen (coChange) zu den geänderten Dateien AChanged.</summary>
@@ -71,14 +95,13 @@ type
     /// <summary>Prüft AFile.</summary>
     function CheckOne(const AFile: TChangesRunFile): TChangesCheckFile;
   public
-    /// <summary>Leerer Lauf mit neuer Kennung; Load füllt ihn.</summary>
-    constructor Create(const AServices: TChangesCheckServices);
+    /// <summary>Lauf mit neuer Kennung für ARequest; alles Weitere tut Slice.</summary>
+    constructor Create(const AServices: TChangesCheckServices; const ARequest: TChangesCheckRequest);
     destructor Destroy; override;
-    /// <summary>Ermittelt Änderungen, Dateien und Texte zu ARequest. Ausnahme EVcsChanges ohne Arbeitskopie oder wenn
-    /// git bzw. svn scheitert; ein Abbruch über ACancellation (nil = nie) kommt ebenfalls als Ausnahme.</summary>
-    procedure Load(const ARequest: TChangesCheckRequest; const ACancellation: IJsonRpcCancellationToken);
-    /// <summary>Prüft ab Datei AFrom, bis ABudgetMs um sind, mindestens eine Datei. Ein Abbruch über ACancellation
-    /// (nil = nie) kommt zwischen den Dateien als Ausnahme; der Lauf bleibt benutzbar.</summary>
+    /// <summary>Führt den Lauf ab der Stelle AFrom (0 oder Next der letzten Antwort) fort, bis ABudgetMs um sind,
+    /// mindestens einen Schritt. Ein Abbruch über ACancellation (nil = nie) kommt zwischen den Schritten als Ausnahme;
+    /// der Lauf bleibt benutzbar. Nach jeder anderen Ausnahme nicht: EVcsChanges ohne Arbeitskopie oder wenn git bzw.
+    /// svn scheitert.</summary>
     function Slice(AFrom, ABudgetMs: Integer; const ACancellation: IJsonRpcCancellationToken): TChangesCheckAnswer;
     /// <summary>Kennung des Laufs.</summary>
     property Id: string read FId;
@@ -112,52 +135,91 @@ begin
   end;
 end;
 
+/// <summary>Ausnahme, wenn die Anfrage zu ACancellation (nil = nie) nicht mehr gilt.</summary>
+procedure StopIfCancelled(const ACancellation: IJsonRpcCancellationToken);
+begin
+  if ACancellation <> nil then
+  begin
+    ACancellation.ThrowIfCancellationRequested;
+  end;
+end;
+
 { TChangesCheckRun }
 
-constructor TChangesCheckRun.Create(const AServices: TChangesCheckServices);
+constructor TChangesCheckRun.Create(const AServices: TChangesCheckServices; const ARequest: TChangesCheckRequest);
 begin
   inherited Create;
   FServices := AServices;
+  FRequest := ARequest;
   FId := TGUID.NewGuid.ToString.Substring(1, 36).ToLower;
 end;
 
 destructor TChangesCheckRun.Destroy;
 begin
+  FSelection.Free;
+  FChanges.Free;
   FBuffers.Free;
   inherited Destroy;
 end;
 
-procedure TChangesCheckRun.Load(const ARequest: TChangesCheckRequest;
-  const ACancellation: IJsonRpcCancellationToken);
+procedure TChangesCheckRun.Prepare;
+begin
+  case FStage of
+    TChangesRunStage.Changes:
+      LoadChanges;
+    TChangesRunStage.Sources:
+      FCandidates := Sources;
+    TChangesRunStage.Packages:
+      begin
+        FCheck.TakeFiles(FCandidates);
+        FSelection := TChangesFiles.Create(FChanges, FBuffers, FRequest.ChangedLines);
+        FSelection.Start(FCandidates);
+        FCandidates := nil;
+      end;
+    TChangesRunStage.Files:
+      begin
+        if FSelection.Step then
+        begin
+          Exit;
+        end;
+        TakeFiles;
+      end;
+  end;
+  Inc(FStage);
+end;
+
+procedure TChangesCheckRun.LoadChanges;
 var
   mStart: string;
   mAccess: TCoreVcsAccess;
-  mVcs: TVcsChanges;
 begin
-  FChangedLines := ARequest.ChangedLines;
-  mStart := StartFolderOf(ARequest.Folder);
+  mStart := StartFolderOf(FRequest.Folder);
   FCheck.Settings := TLinterSettings.Read(mStart);
   mAccess := FServices.Vcs();
-  mVcs := TVcsChanges.Detect(mAccess, mStart, FCheck.Settings.VcsProvider, FCheck.Settings.VcsGitPath,
+  FChanges := TVcsChanges.Detect(mAccess, mStart, FCheck.Settings.VcsProvider, FCheck.Settings.VcsGitPath,
     FCheck.Settings.VcsSvnPath, FCheck.Settings.VcsTimeoutSeconds);
-  try
-    // SVN liest die Änderungen aus svn status (Vorgabebasis), Git vergleicht mit HEAD samt Index und neuen Dateien.
-    mVcs.Load(mVcs.HeadRef, False, not mVcs.HasMergeBase, True, FChangedLines);
-    FRoot := mVcs.RepoRoot;
-    FVcs := THotspotVcsKind.Svn;
-    if mVcs.HasMergeBase then
-    begin
-      FVcs := THotspotVcsKind.Git;
-    end;
-    PrepareCheck(mStart, FRoot);
-    FreeAndNil(FBuffers);
-    FBuffers := TChangesBuffers.Create(ARequest.Texts, FServices.OpenTexts());
-    FCheck.ReadForm := FBuffers.Reader();
-    FSources := TLinterFiles.SourcesOf(nil, nil, FBuffers.Reader());
-    TakeFiles(mVcs, ACancellation);
-  finally
-    mVcs.Free;
+  // SVN liest die Änderungen aus svn status (Vorgabebasis), Git vergleicht mit HEAD samt Index und neuen Dateien.
+  FChanges.Load(FChanges.HeadRef, False, not FChanges.HasMergeBase, True, FRequest.ChangedLines);
+  FRoot := FChanges.RepoRoot;
+  FVcs := THotspotVcsKind.Svn;
+  if FChanges.HasMergeBase then
+  begin
+    FVcs := THotspotVcsKind.Git;
   end;
+  PrepareCheck(mStart, FRoot);
+  FBuffers := TChangesBuffers.Create(FRequest.Texts, FServices.OpenTexts());
+  FRequest.Texts := nil;
+  FCheck.ReadForm := FBuffers.Reader();
+  FSources := TLinterFiles.SourcesOf(nil, nil, FBuffers.Reader());
+end;
+
+function TChangesCheckRun.Sources: TArray<string>;
+var
+  mTargetRoot: string;
+  mTargetSources: TPascalSourceFunc;
+begin
+  // Die Quellen kommen hier auch aus dem Editor (FSources), nicht nur von der Platte.
+  Result := TLinterFiles.Collect(FRoot, FCheck.Settings, FServices.InstalledVersions, mTargetRoot, mTargetSources);
 end;
 
 procedure TChangesCheckRun.PrepareCheck(const AStart, ARepoRoot: string);
@@ -178,27 +240,14 @@ begin
   FCheck.Memory := TCheckRunMemory.Create;
 end;
 
-procedure TChangesCheckRun.TakeFiles(AVcs: TVcsChanges; const ACancellation: IJsonRpcCancellationToken);
-var
-  mCandidates: TArray<string>;
-  mTargetRoot: string;
-  mTargetSources: TPascalSourceFunc;
-  mFiles: TChangesFiles;
+procedure TChangesCheckRun.TakeFiles;
 begin
-  TChangesFiles.StopIfCancelled(ACancellation);
-  // Wie --check mit der Wurzel als Ziel; die Quellen kommen hier auch aus dem Editor (FSources).
-  mCandidates := TLinterFiles.Collect(FRoot, FCheck.Settings, FServices.InstalledVersions, mTargetRoot,
-    mTargetSources);
-  FCheck.TakeFiles(mCandidates);
-  mFiles := TChangesFiles.Create(AVcs, FBuffers, FChangedLines);
-  try
-    FFiles := mFiles.Take(mCandidates, ACancellation);
-    FWidened := mFiles.Widened;
-    DropExcluded;
-    TakeRelated(mFiles.Changed);
-  finally
-    mFiles.Free;
-  end;
+  FFiles := FSelection.Files;
+  FWidened := FSelection.Widened;
+  DropExcluded;
+  TakeRelated(FSelection.Changed);
+  FreeAndNil(FSelection);
+  FreeAndNil(FChanges);
 end;
 
 procedure TChangesCheckRun.DropExcluded;
@@ -245,7 +294,7 @@ begin
   begin
     Result.Findings := FCheck.Findings(FServices.Rules, AFile.FileName, AFile.Text, FSources(AFile.FileName), mScopes);
     Result.Findings := FCheck.NewFindings(FCheck.PathOf(AFile.FileName), AFile.Text, mScopes, Result.Findings, mMarks);
-    if FChangedLines then
+    if FRequest.ChangedLines then
     begin
       Result.Findings := TLinterChanges.InLines(Result.Findings, AFile.Lines);
     end;
@@ -258,26 +307,46 @@ function TChangesCheckRun.Slice(AFrom, ABudgetMs: Integer; const ACancellation: 
   TChangesCheckAnswer;
 var
   mWatch: TStopwatch;
+  mIndex: Integer;
 begin
+  mWatch := TStopwatch.StartNew;
+  while FStage <> TChangesRunStage.Check do
+  begin
+    StopIfCancelled(ACancellation);
+    Prepare;
+    FFirst := AFrom;
+    if mWatch.ElapsedMilliseconds >= ABudgetMs then
+    begin
+      // Keine Zeit mehr für eine Datei: Die Scheibe selbst zählt eins, damit der Aufrufer sieht, dass es vorangeht.
+      FFirst := AFrom + 1;
+      Break;
+    end;
+  end;
   Result := Default(TChangesCheckAnswer);
   Result.Run := FId;
   Result.Vcs := FVcs;
   Result.Root := FRoot;
   Result.Widened := FWidened;
   Result.Total := Length(FFiles);
-  Result.From := Min(AFrom, Result.Total);
-  Result.Next := Result.From;
-  mWatch := TStopwatch.StartNew;
-  while Result.Next < Result.Total do
+  Result.From := AFrom;
+  Result.Next := AFrom + 1;
+  if AFrom >= FFirst then
   begin
-    TChangesFiles.StopIfCancelled(ACancellation);
-    Result.Files := Result.Files + [CheckOne(FFiles[Result.Next])];
-    Inc(Result.Next);
-    if mWatch.ElapsedMilliseconds >= ABudgetMs then
+    mIndex := Min(AFrom - FFirst, Result.Total);
+    Result.From := FFirst + mIndex;
+    while mIndex < Result.Total do
     begin
-      Break;
+      StopIfCancelled(ACancellation);
+      Result.Files := Result.Files + [CheckOne(FFiles[mIndex])];
+      Inc(mIndex);
+      if mWatch.ElapsedMilliseconds >= ABudgetMs then
+      begin
+        Break;
+      end;
     end;
+    Result.Next := FFirst + mIndex;
   end;
+  Result.Done := (FStage = TChangesRunStage.Check) and (Result.Next >= FFirst + Result.Total);
 end;
 
 end.

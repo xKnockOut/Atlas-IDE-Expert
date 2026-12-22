@@ -195,8 +195,13 @@ begin
   FAnswer := Default(TChangesCheckAnswer);
   FAnswer.Run := 'leer';
   FAnswer.Vcs := THotspotVcsKind.Svn;
+  FAnswer.Done := True;
   Assert.AreEqual('{"run":"leer","vcs":"svn","root":"","total":0,"from":0,"next":0,"done":true,"widened":[],' +
     '"files":[]}', Execute('[{"folder": "/K"}]'));
+  // Der Lauf ermittelt noch: keine Dateien, aber auch nicht fertig.
+  FAnswer.Next := 1;
+  FAnswer.Done := False;
+  Assert.Contains(Execute('[{"folder": "/K"}]'), '"total":0,"from":0,"next":1,"done":false,');
 end;
 
 procedure TLspChangesCheckTests.AnswersErrorsByName;

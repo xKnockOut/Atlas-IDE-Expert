@@ -3,16 +3,17 @@
 /// <remarks>
 /// Befehl atlas.server.checkChanges über workspace/executeCommand:
 ///   Argumente [{"folder": Ordner oder Datei in der Arbeitskopie (Pfad oder URI), "changedLines": nur Befunde in
-///   geänderten Zeilen (Vorgabe false), "from": Nummer der ersten Datei (Vorgabe 0 = neuer Lauf), "budgetMs":
+///   geänderten Zeilen (Vorgabe false), "from": "next" aus der letzten Antwort (Vorgabe 0 = neuer Lauf), "budgetMs":
 ///   Zeitgrenze der Scheibe (Vorgabe 2500, höchstens 5000), "run": Kennung des Laufs aus der ersten Antwort (mit
 ///   "from" 0: diesen Lauf ersetzen), "texts": [{"file": Pfad oder URI, "text": Text im Editor}] nur mit "from" 0}].
-///   Der erste Aufruf ermittelt die geänderten Dateien (git gegen HEAD samt Index und neuen Dateien, svn gegen BASE)
-///   und prüft wie jeder weitere, bis die Zeitgrenze erreicht ist, mindestens eine Datei. Befunde wie bei
+///   Ein Lauf ermittelt zuerst die geänderten Dateien (git gegen HEAD samt Index und neuen Dateien, svn gegen BASE) und
+///   prüft dann eine nach der anderen; jeder Aufruf führt ihn fort, bis die Zeitgrenze erreicht ist. Befunde wie bei
 ///   --check &lt;Wurzel&gt; --diff HEAD --include-uncommitted [--changed-lines], ohne die der Baseline; Ablauf und
 ///   Abweichungen beschreibt Core.ChangesCheck.Run.
-///   Antwort {"run", "vcs": "git" oder "svn", "root": Wurzel der Arbeitskopie, "total": Dateien des Laufs, "from",
-///   "next": Nummer der nächsten Datei, "done": true nach der letzten (der Lauf ist dann freigegeben), "widened":
-///   geänderte Projekt- und Konfigurationsdateien relativ zu "root", wegen derer --check alle Dateien prüfen würde,
+///   Antwort {"run", "vcs": "git" oder "svn", "root": Wurzel der Arbeitskopie, "total": Dateien des Laufs (0, solange
+///   er sie noch ermittelt), "from", "next": "from" des nächsten Aufrufs, "done": true nach der letzten Datei (der Lauf
+///   ist dann freigegeben), "widened": geänderte Projekt- und Konfigurationsdateien relativ zu "root", wegen derer
+///   --check alle Dateien prüfen würde,
 ///   "files": [{"file": voller Pfad, "kind": "modified", "added", "renamed" oder "deleted", "checked": geprüft?,
 ///   "findings": [{"rule", "severity": "error", "warning", "info" oder "hint", "line", "character", "endLine",
 ///   "endCharacter" (Zeilen und Zeichen ab 0), "message"}]}] mit den Dateien dieser Scheibe}.
@@ -120,7 +121,7 @@ begin
   Result.AddPair('total', TJSONNumber.Create(AAnswer.Total));
   Result.AddPair('from', TJSONNumber.Create(AAnswer.From));
   Result.AddPair('next', TJSONNumber.Create(AAnswer.Next));
-  Result.AddPair('done', TJSONBool.Create(AAnswer.Next >= AAnswer.Total));
+  Result.AddPair('done', TJSONBool.Create(AAnswer.Done));
   Result.AddPair('widened', TJsonBuild.Strings(AAnswer.Widened));
   mFiles := TJSONArray.Create;
   Result.AddPair('files', mFiles);

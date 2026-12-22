@@ -5,7 +5,9 @@
 /// prüfen sind, entscheidet dieselbe Auswahl wie bei --check --diff (TChangedFiles), nur dass eine geänderte Projekt-
 /// oder Konfigurationsdatei nicht alle wählt; geänderte Formulare, Include- und Projektdateien zählen wie dort für
 /// Konfliktmarken. Alles andere steht ungeprüft in der Liste. Ein ungespeicherter Text ist eine Änderung, wenn die
-/// Versionsverwaltung die Datei kennt; seine Zeilen vergleicht der Lauf mit dem Basistext.</remarks>
+/// Versionsverwaltung die Datei kennt; seine Zeilen vergleicht der Lauf mit dem Basistext. Nach einer geänderten
+/// Include-Datei muss die Auswahl jeden Quelltext lesen; deshalb entsteht die Liste in Schritten, zwischen denen der
+/// Lauf antworten kann.</remarks>
 unit Core.ChangesCheck.Files;
 
 interface
@@ -15,7 +17,6 @@ uses
   Atlas.Common.Findings.Contract,
   Atlas.Common.History.ChangedFiles,
   Atlas.Common.Hotspots.Contract,
-  Atlas.Common.JsonRpc.Contract,
   Core.ChangesCheck.Buffers,
   Core.VersionControlChanges;
 
@@ -36,8 +37,11 @@ type
     Related: TArray<TRuleFinding>;
   end;
 
-  /// <summary>Baut die Dateiliste eines Laufs.</summary>
+  /// <summary>Baut die Dateiliste eines Laufs in Schritten: Start, dann Step, bis es False liefert.</summary>
   TChangesFiles = class
+  public const
+    /// <summary>So viele Quelltexte sieht ein Schritt durch.</summary>
+    cSearchCount = 50;
   private
     FVcs: TVcsChanges;
     FBuffers: TChangesBuffers;
@@ -46,13 +50,18 @@ type
     /// <summary>Platz je Datei in FItems, Schlüssel aus TChangesBuffers.KeyOf.</summary>
     FSlots: TDictionary<string, Integer>;
     FChanged: TArray<string>;
+    /// <summary>Quelltexte der Arbeitskopie; die ersten FSearched sind durchgesehen.</summary>
+    FCandidates: TArray<string>;
+    FSearched: Integer;
+    /// <summary>Zu prüfende Dateien; die ersten FReadCount sind gelesen.</summary>
+    FSelected: TArray<string>;
+    FReadCount: Integer;
     /// <summary>Nimmt AFileName auf; für eine Datei, die schon in der Liste steht, gelten beide Änderungen.</summary>
     procedure Add(const AFileName, AOldFileName: string; AKind: THotspotChangeKind);
     /// <summary>Nimmt die ungespeicherten Dateien auf, die noch nicht als geändert gelten.</summary>
     procedure AddUnsaved;
-    /// <summary>Zu prüfende Dateien: Units aus ACandidates und geänderte Begleitdateien.</summary>
-    function SelectedOf(const ACandidates: TArray<string>; const ACancellation: IJsonRpcCancellationToken):
-      TArray<string>;
+    /// <summary>Wählt aus den nächsten Quelltexten die betroffenen.</summary>
+    procedure Search;
     /// <summary>Liest Text und Zeilen der Datei AFileName, die geprüft wird.</summary>
     procedure Read(const AFileName: string);
     /// <summary>Text von AFile im verglichenen Stand; False, wenn es ihn dort nicht gibt.</summary>
@@ -66,14 +75,16 @@ type
     /// Zeilen.</summary>
     constructor Create(AVcs: TVcsChanges; ABuffers: TChangesBuffers; AWithLines: Boolean);
     destructor Destroy; override;
-    /// <summary>Beendet den Lauf mit einer Ausnahme, wenn die Anfrage zu ACancellation (nil = nie) nicht mehr gilt.
-    /// </summary>
-    class procedure StopIfCancelled(const ACancellation: IJsonRpcCancellationToken); static;
-    /// <summary>Alle Änderungen und die davon betroffenen Quelltexte aus ACandidates (volle Pfade), nach Pfad sortiert.
-    /// Ein Abbruch über ACancellation (nil = nie) kommt zwischen den Dateien als Ausnahme.</summary>
-    function Take(const ACandidates: TArray<string>; const ACancellation: IJsonRpcCancellationToken):
-      TArray<TChangesRunFile>;
-    /// <summary>Geänderte Dateien, die es gibt, samt ungespeicherten; erst nach Take.</summary>
+    /// <summary>Beginnt die Liste mit allen Änderungen, auch den ungespeicherten. ACandidates: Quelltexte der
+    /// Arbeitskopie (volle Pfade), aus denen Step die betroffenen wählt.</summary>
+    procedure Start(const ACandidates: TArray<string>);
+    /// <summary>Sieht die nächsten cSearchCount Quelltexte durch oder liest danach die nächste zu prüfende Datei;
+    /// False, wenn die Liste fertig ist.</summary>
+    function Step: Boolean;
+    /// <summary>Alle Änderungen und die davon betroffenen Quelltexte, nach Pfad sortiert; vollständig nach dem letzten
+    /// Step.</summary>
+    function Files: TArray<TChangesRunFile>;
+    /// <summary>Geänderte Dateien, die es gibt, samt ungespeicherten; erst nach Start.</summary>
     property Changed: TArray<string> read FChanged;
     /// <summary>Dateien aus Changed, wegen derer --check alle prüfen würde, relativ zur Wurzel mit "/".</summary>
     function Widened: TArray<string>;
@@ -120,14 +131,6 @@ begin
   inherited Destroy;
 end;
 
-class procedure TChangesFiles.StopIfCancelled(const ACancellation: IJsonRpcCancellationToken);
-begin
-  if ACancellation <> nil then
-  begin
-    ACancellation.ThrowIfCancellationRequested;
-  end;
-end;
-
 procedure TChangesFiles.Add(const AFileName, AOldFileName: string; AKind: THotspotChangeKind);
 var
   mFile: TChangesRunFile;
@@ -171,30 +174,23 @@ begin
   end;
 end;
 
-function TChangesFiles.SelectedOf(const ACandidates: TArray<string>;
-  const ACancellation: IJsonRpcCancellationToken): TArray<string>;
+procedure TChangesFiles.Search;
 var
-  mFileName: string;
+  mPart: TArray<string>;
 begin
-  Result := TChangedFiles.SelectAffected(FChanged, ACandidates,
+  mPart := Copy(FCandidates, FSearched, cSearchCount);
+  Inc(FSearched, Length(mPart));
+  FSelected := FSelected + TChangedFiles.SelectAffected(FChanged, mPart,
     function(const AFileName: string): TArray<string>
     var
       mText: string;
     begin
-      StopIfCancelled(ACancellation);
       Result := nil;
       if FBuffers.Read(AFileName, mText) then
       begin
         Result := TChangedFiles.IncludeNames(mText);
       end;
     end);
-  for mFileName in FChanged do
-  begin
-    if TConflictFiles.IsCompanion(mFileName) then
-    begin
-      Result := Result + [mFileName];
-    end;
-  end;
 end;
 
 procedure TChangesFiles.Read(const AFileName: string);
@@ -252,26 +248,49 @@ begin
   Result := TAtlasVcsDetection.RelativePath(FVcs.RepoRoot, AFileName, ARelative);
 end;
 
-function TChangesFiles.Take(const ACandidates: TArray<string>; const ACancellation: IJsonRpcCancellationToken):
-  TArray<TChangesRunFile>;
+procedure TChangesFiles.Start(const ACandidates: TArray<string>);
 var
   mItem: TChangedFile;
   mFileName: string;
 begin
   FItems := nil;
   FSlots.Clear;
+  FCandidates := ACandidates;
+  FSearched := 0;
+  FSelected := nil;
+  FReadCount := 0;
   FChanged := FVcs.Files;
   for mItem in FVcs.Items do
   begin
     Add(mItem.Path, mItem.OldPath, cKinds[mItem.Kind]);
   end;
   AddUnsaved;
-  for mFileName in SelectedOf(ACandidates, ACancellation) do
+  for mFileName in FChanged do
   begin
-    StopIfCancelled(ACancellation);
-    Read(mFileName);
+    if TConflictFiles.IsCompanion(mFileName) then
+    begin
+      FSelected := FSelected + [mFileName];
+    end;
   end;
-  Result := FItems;
+end;
+
+function TChangesFiles.Step: Boolean;
+begin
+  if FSearched < Length(FCandidates) then
+  begin
+    Search;
+  end
+  else if FReadCount < Length(FSelected) then
+  begin
+    Read(FSelected[FReadCount]);
+    Inc(FReadCount);
+  end;
+  Result := (FSearched < Length(FCandidates)) or (FReadCount < Length(FSelected));
+end;
+
+function TChangesFiles.Files: TArray<TChangesRunFile>;
+begin
+  Result := Copy(FItems);
   TArray.Sort<TChangesRunFile>(Result, TComparer<TChangesRunFile>.Construct(CompareFiles));
 end;
 

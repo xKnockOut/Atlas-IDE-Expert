@@ -110,7 +110,8 @@ var
   mAnswer: TJSONValue;
 begin
   mAnswer := nil;
-  mArguments := TJSONArray.Create(TJSONObject.Create(TJSONPair.Create('folder', FBench.Folder)));
+  mArguments := TJSONArray.Create(TJSONObject.Create(TJSONPair.Create('folder', FBench.Folder)).AddPair('budgetMs',
+    TJSONNumber.Create(TLspChangesCheck.cMaxBudgetMs)));
   try
     mAnswer := FCommands.Execute(TLspChangesCheck.cCommand, mArguments, ACancellation);
     Result := mAnswer.ToJSON([]);

@@ -74,8 +74,10 @@ type
     /// <summary>svn copy meldet eine neue Datei, die einen Basistext hat.</summary>
     [Test]
     procedure CopiedFileComparesWithItsBase;
+    /// <summary>Nach einer geänderten Include-Datei liest die Suche jeden Quelltext; in einer großen Arbeitskopie geht
+    /// das nicht in einem Zug.</summary>
     [Test]
-    procedure CancelStopsBetweenFiles;
+    procedure IncludeSearchGoesInSteps;
   end;
 
 implementation
@@ -85,8 +87,6 @@ uses
   System.IOUtils,
   Atlas.Common.History.ChangedFiles,
   Atlas.Common.Hotspots.Contract,
-  Atlas.Common.JsonRpc.Contract,
-  Atlas.Tests.CancelAfter,
   Atlas.Tests.TempFolder,
   Core.ChangesCheck.Buffers,
   Core.Linter.Files;
@@ -128,7 +128,10 @@ begin
   mBuffers := TChangesBuffers.Create(FSent, nil);
   mFiles := TChangesFiles.Create(FVcs, mBuffers, AWithLines);
   try
-    Result := mFiles.Take(FCandidates, nil);
+    mFiles.Start(FCandidates);
+    repeat
+    until not mFiles.Step;
+    Result := mFiles.Files;
   finally
     mFiles.Free;
     mBuffers.Free;
@@ -344,25 +347,32 @@ begin
   Assert.IsTrue(IsChanged(mFiles, 'Kopie.pas', 4));
 end;
 
-procedure TChangesFilesTests.CancelStopsBetweenFiles;
+procedure TChangesFilesTests.IncludeSearchGoesInSteps;
 var
   mBuffers: TChangesBuffers;
   mFiles: TChangesFiles;
-  mToken: IJsonRpcCancellationToken;
+  mIndex, mSteps: Integer;
 begin
-  WriteFile('A.pas', cUnit);
-  WriteFile('B.pas', cUnit);
-  FVcs.AddFile(TChangedFileKind.Changed, Path('A.pas'));
-  FVcs.AddFile(TChangedFileKind.Changed, Path('B.pas'));
-  mToken := TCancelAfter.Create(1);
+  WriteFile('Teil.inc', '// Teil'#10);
+  for mIndex := 1 to 2 * TChangesFiles.cSearchCount do
+  begin
+    WriteFile(Format('U%d.pas', [mIndex]), cUnit);
+  end;
+  WriteFile('Z.pas', 'unit Z;'#10'{$I Teil.inc}'#10'end.');
+  FVcs.AddFile(TChangedFileKind.Changed, Path('Teil.inc'));
   mBuffers := TChangesBuffers.Create(nil, nil);
   mFiles := TChangesFiles.Create(FVcs, mBuffers, False);
   try
-    Assert.WillRaise(
-      procedure
-      begin
-        mFiles.Take(FCandidates, mToken);
-      end, EJsonRpcRequestCancelled);
+    mFiles.Start(FCandidates);
+    mSteps := 1;
+    while mFiles.Step do
+    begin
+      Inc(mSteps);
+    end;
+    // Drei Teile der Suche, dann Teil.inc und Z.pas.
+    Assert.AreEqual(5, mSteps);
+    Assert.AreEqual('geändert Teil.inc*'#10'geändert Z.pas*'#10, TextOf(mFiles.Files));
+    Assert.IsFalse(mFiles.Step, 'nichts mehr zu tun');
   finally
     mFiles.Free;
     mBuffers.Free;
