@@ -3,10 +3,10 @@
 /// <remarks>
 /// Host-Adapter zwischen dem Befehl atlas.server.sbom (Lsp.ProjectSbom, #3617) und dem Host: bildet die Stückliste wie
 /// --sbom (TCoreSbom) mit den Einstellungen des geladenen Projekts und sucht die Befunde an den Bibliotheken
-/// (Atlas.Common.Sbom.Problems) nach sbom.licenses.deny und .review. Verlangt der Auftrag es (vor dem Build), kommen mit
-/// sbom.vulnerabilities osv die Befunde des Abgleichs mit OSV.dev dazu (#3616); beim Schreiben und für das Fenster
-/// „Atlas Components“ fragt niemand danach, dann geht auch nichts hinaus. Erzeugt nur in Shell.* und in Tests; kennt nur den
-/// Befehl und den Host.</remarks>
+/// (Atlas.Common.Sbom.Problems) nach sbom.licenses.deny und .review. Verlangt der Auftrag es (vor dem Build), kommen
+/// mit sbom.vulnerabilities osv die Befunde des Abgleichs mit OSV.dev dazu (#3616); beim Schreiben und für das Fenster
+/// „Atlas Components“ fragt niemand danach, dann geht auch nichts hinaus. Erzeugt nur in Shell.* und in Tests; kennt
+/// nur den Befehl und den Host.</remarks>
 unit Adapters.Lsp.Sbom;
 
 interface

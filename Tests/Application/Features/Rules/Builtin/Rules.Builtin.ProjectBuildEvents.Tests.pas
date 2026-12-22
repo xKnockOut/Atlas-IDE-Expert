@@ -225,7 +225,8 @@ procedure TProjectBuildEventsTests.SelfReferenceDoesNotFillOtherConfigurations;
 var
   mFindings: TArray<TRuleFinding>;
 begin
-  mFindings := Check(Dproj('', '', Prop('PostBuildEvent', '$(PostBuildEvent)&#13;&#10;signtool sign Kasse.exe'), ''), '');
+  mFindings := Check(Dproj('', '', Prop('PostBuildEvent', '$(PostBuildEvent)&#13;&#10;signtool sign Kasse.exe'),
+    ''), '');
   Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
   Assert.AreEqual('PostBuildEvent steht nur in Release, nicht in Debug (Win32, Win64).', mFindings[0].Message);
   // Steht das Ereignis in der Basis, haben es beide.

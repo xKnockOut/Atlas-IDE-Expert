@@ -331,7 +331,8 @@ begin
   Assert.AreEqual('2012-01-01', FormatDateTime('yyyy-mm-dd', mEnd.Since));
   Assert.AreEqual('PostgreSQL 7.4', EndOfLifeAt('libpq.dll', '7.4.30', EncodeDate(2026, 12, 15)).Branch);
   Assert.AreEqual('OpenSSL 0.9.7', EndOfLifeAt('libeay32.dll', '0.9.7m', EncodeDate(2026, 12, 15)).Branch);
-  Assert.AreEqual('', EndOfLifeAt('libeay32.dll', '0.9.7m', EncodeDate(2015, 1, 1)).Branch, 'Tag des ältesten Eintrags');
+  Assert.AreEqual('', EndOfLifeAt('libeay32.dll', '0.9.7m', EncodeDate(2015, 1, 1)).Branch,
+    'Tag des ältesten Eintrags');
   Assert.AreEqual('', EndOfLifeAt('libmysql.dll', '6.1.11.0', EncodeDate(2026, 12, 15)).Branch, 'nicht älter');
 end;
 

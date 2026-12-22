@@ -5,8 +5,9 @@
 /// Delphi-Programmen stecken die bekannten Lücken meist in mitgelieferten C-Bibliotheken: Die Tabelle ordnet DLLs
 /// (OpenSSL, SQLite, MySQL-Client, libpq) nach Dateiname und Dateiversion dem Git-Repository und Tag ihres Quelltexts
 /// zu (OSV.dev kennt diese Bibliotheken nur so, nicht über Package-URLs). Bibliotheken mit Package-URL aus
-/// sbom.components gehen mit ihrer Version hinaus; weitere DLLs nennt sbom.knownLibraries. Dazu das Lebensende bekannter Fassungen ohne öffentliche Updates
-/// (OpenSSL 1.0.2), das auch ohne Treffer in der Datenbank zählt.</remarks>
+/// sbom.components gehen mit ihrer Version hinaus; weitere DLLs nennt sbom.knownLibraries. Dazu das Lebensende
+/// bekannter Fassungen ohne öffentliche Updates (OpenSSL 1.0.2), das auch ohne Treffer in der Datenbank zählt.
+/// </remarks>
 unit Atlas.Common.Sbom.KnownLibraries;
 
 interface
@@ -88,8 +89,8 @@ const
     (Files: '|libpq.dll|'; Product: cPostgres; Repository: 'https://github.com/postgres/postgres';
       TagPrefix: 'REL'; Scheme: TVersionScheme.Postgres));
 
-  // Lebensende laut Hersteller; bei unsicherem Tag der Erste des Folgemonats (die Aussage bleibt wahr). Je Produkt steht
-  // die älteste Fassung vorn: Sie gilt auch für alle davor (OlderBranch).
+  // Lebensende laut Hersteller; bei unsicherem Tag der Erste des Folgemonats (die Aussage bleibt wahr). Je Produkt
+  // steht die älteste Fassung vorn: Sie gilt auch für alle davor (OlderBranch).
   cEndOfLife: array[0..45] of TKnownEndOfLife = (
     (Product: cOpenSsl; Branch: '0.9.8'; Since: '2016-01-01'),
     (Product: cOpenSsl; Branch: '1.0.0'; Since: '2016-01-01'),

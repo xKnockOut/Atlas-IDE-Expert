@@ -16,8 +16,8 @@ type
   public
     [Test]
     procedure AbsolutePathOutsideTheProject;
-    /// <summary>Ein aufgelöstes ".." bleibt im Projektordner; auskommentierte Befehle zählen nicht: wie in der Prüfregel
-    /// des Servers.</summary>
+    /// <summary>Ein aufgelöstes ".." bleibt im Projektordner; auskommentierte Befehle zählen nicht: wie in der
+    /// Prüfregel des Servers.</summary>
     [Test]
     procedure InsideAfterResolvingAndCommentsStaySilent;
     /// <summary>Makros, relative Pfade und Pfade im Projektordner bleiben still.</summary>

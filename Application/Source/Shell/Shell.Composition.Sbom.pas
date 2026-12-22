@@ -4,9 +4,9 @@
 /// (Konzept 8.1): die installierten Delphi-Versionen samt Pfaden, den Dateizugriff auf der Platte
 /// (Adapters.Sbom.Files), die Version der Bibliotheken aus Git (Adapters.Sbom.Repository, #3614) sowie Netzzugriff und
 /// Zwischenspeicher für den Abgleich mit OSV.dev (Adapters.Sbom.Http und Adapters.Sbom.Cache, #3616). Beides wird erst
-/// erzeugt, wenn der Abgleich eingeschaltet ist und fragt (Core.Sbom.Vulnerabilities). Den Host für --sbom, get_sbom und
-/// die Regeln zur Stückliste reicht TShellPlatformAdapters.SbomHost, den einen Host je Sitzung für die Befehle von LSP- und
-/// MCP-Server SbomSession.</remarks>
+/// erzeugt, wenn der Abgleich eingeschaltet ist und fragt (Core.Sbom.Vulnerabilities). Den Host für --sbom und die
+/// Regeln zur Stückliste reicht TShellPlatformAdapters.SbomHost, den einen Host je Sitzung für die Befehle von LSP-
+/// und MCP-Server (auch get_sbom) SbomSession.</remarks>
 unit Shell.Composition.Sbom;
 
 interface

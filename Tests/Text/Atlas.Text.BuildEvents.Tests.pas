@@ -195,7 +195,8 @@ var
 begin
   for mEvent in TBuildEventScan.cEvents do
   begin
-    Assert.IsTrue(TBuildEventScan.Mentions('<Project><' + LowerCase(mEvent) + '>echo</' + mEvent + '></Project>'), mEvent);
+    Assert.IsTrue(TBuildEventScan.Mentions('<Project><' + LowerCase(mEvent) + '>echo</' + mEvent + '></Project>'),
+      mEvent);
   end;
   Assert.IsFalse(TBuildEventScan.Mentions('<Project><DCC_Define>DEBUG</DCC_Define></Project>'));
   Assert.IsFalse(TBuildEventScan.Mentions(''));

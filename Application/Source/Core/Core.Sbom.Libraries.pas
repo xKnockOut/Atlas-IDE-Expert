@@ -6,8 +6,9 @@
 /// eingetragen ist, Used alle, je mit der Stufe, die sbom.licenses ihrer Lizenz gibt. Vulnerable gleicht sie für
 /// component-known-vulnerability (#3616) mit OSV.dev ab, wenn sbom.vulnerabilities das erlaubt. Bleibt dabei eine
 /// Komponente ohne neue Antwort, warnt das Protokoll (bei --check stderr), auch wenn eine alte gilt: Ein Befund wäre es
-/// nicht, denn ein Ausfall soll keinen Lauf scheitern lassen, schweigen darf der Abgleich aber auch nicht. Die Regeln selbst kennen weder Dateien
-/// noch Git: Der Arbeitsbereich reicht den Dienst über TCheckServices.Libraries an sie weiter.</remarks>
+/// nicht, denn ein Ausfall soll keinen Lauf scheitern lassen, schweigen darf der Abgleich aber auch nicht. Die Regeln
+/// selbst kennen weder Dateien noch Git: Der Arbeitsbereich reicht den Dienst über TCheckServices.Libraries an sie
+/// weiter.</remarks>
 unit Core.Sbom.Libraries;
 
 interface

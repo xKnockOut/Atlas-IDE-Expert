@@ -870,8 +870,8 @@ begin
   end;
 end;
 
-/// <summary>Hinweis AKind der Stückliste wird mit build.gate = block nur gemeldet; mit einem weiteren Verstoß bricht der
-/// Wächter ab.</summary>
+/// <summary>Hinweis AKind der Stückliste wird mit build.gate = block nur gemeldet; mit einem weiteren Verstoß bricht
+/// der Wächter ab.</summary>
 procedure CheckNoticeNeverBlocks(AKind: TAtlasReleaseSbomKind);
 var
   mRun: TGuardRun;
