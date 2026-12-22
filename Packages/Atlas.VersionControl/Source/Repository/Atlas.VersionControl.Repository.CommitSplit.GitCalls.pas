@@ -1,8 +1,8 @@
 ﻿/// <summary>Aufrufe von git für das Aufteilen in Commits (#2589): Sperre, Index, Sicherung und Merkdatei eines Laufs.
 /// </summary>
 /// <remarks>
-/// - WorkingTree liest das Arbeitsverzeichnis in einem eigenen git-Ordner mit einer Kopie des Index (commondir zeigt auf
-///   das Repository): Der Index des Benutzers bleibt unberührt, auch wenn die IDE mittendrin endet.
+/// - WorkingTree liest das Arbeitsverzeichnis in einem eigenen git-Ordner mit einer Kopie des Index (commondir zeigt
+///   auf das Repository): Der Index des Benutzers bleibt unberührt, auch wenn die IDE mittendrin endet.
 /// - RestoreIndex schreibt den Index unter der Sperre von git daneben und ersetzt ihn in einem Schritt.
 /// - Die Merkdatei cRunFile steht im git-Ordner, solange HEAD und Index nicht zusammenpassen müssen. Liegt sie beim
 ///   nächsten Mal noch da und passt HEAD zu ihr, brach ein Lauf ab (IsInterrupted).
@@ -55,8 +55,8 @@ type
     function IsBusy: Boolean;
     /// <summary>Baum des Arbeitsverzeichnisses samt neuer Dateien.</summary>
     function WorkingTree: string;
-    /// <summary>Dateien, die im Arbeitsverzeichnis anders sind als im Baum ATree, als vollständige Pfade. False, wenn git
-    /// es nicht sagen konnte.</summary>
+    /// <summary>Dateien, die im Arbeitsverzeichnis anders sind als im Baum ATree, als vollständige Pfade. False, wenn
+    /// git es nicht sagen konnte.</summary>
     function ChangedSince(const ATree: string; out AFiles: TArray<string>): Boolean;
     /// <summary>Setzt HEAD bzw. den Branch darin auf ATarget; mit AExpected nur, solange er dort steht.</summary>
     procedure MoveHead(const ATarget, AExpected: string);

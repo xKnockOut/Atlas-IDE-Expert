@@ -58,7 +58,8 @@ type
   /// <summary>Ein Lauf von Apply.</summary>
   TAtlasVcsSplitRun = class
   public
-    /// <summary>Stellt den Stand vor dem Lauf wieder her und nennt in AResult, was sich nicht herstellen ließ.</summary>
+    /// <summary>Stellt den Stand vor dem Lauf wieder her und nennt in AResult, was sich nicht herstellen ließ.
+    /// </summary>
     procedure Rollback(var AResult: TAtlasVcsSplitResult); virtual; abstract;
     /// <summary>Commit, an dem der Lauf gerade ist; -1 vor dem ersten.</summary>
     function Current: Integer; virtual; abstract;
@@ -348,7 +349,7 @@ begin
     AResult.Problem := EAtlasVcsSplitStopped(AError).Problem;
     Result := EAtlasVcsSplitStopped(AError).Outcome;
   end;
-  TAtlasVcsCancellation.Suspend;
+  TAtlasVcsCancellation.Block;
   try
     try
       Rollback(AResult);
@@ -361,7 +362,7 @@ begin
       end;
     end;
   finally
-    TAtlasVcsCancellation.Resume;
+    TAtlasVcsCancellation.Unblock;
   end;
 end;
 

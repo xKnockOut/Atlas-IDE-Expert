@@ -770,7 +770,7 @@ begin
   end;
   AResult.Problem := TAtlasVcsSplitProblem.None;
   mGit := TAtlasGitSplitCalls.Create(FCommand, FRoot, FGitDir);
-  TAtlasVcsCancellation.Suspend;
+  TAtlasVcsCancellation.Block;
   try
     try
       TakeBack(mGit, AResult);
@@ -783,7 +783,7 @@ begin
       end;
     end;
   finally
-    TAtlasVcsCancellation.Resume;
+    TAtlasVcsCancellation.Unblock;
     mGit.Free;
   end;
 end;

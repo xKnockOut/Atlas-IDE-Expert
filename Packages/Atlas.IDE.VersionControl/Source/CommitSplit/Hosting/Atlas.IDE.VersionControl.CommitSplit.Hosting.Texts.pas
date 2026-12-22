@@ -16,8 +16,8 @@ type
     Empty, NoVcs, NoServer, NoProposal, Failed, RecalcFailed, Creating, ProblemChanged, ProblemChangedFile,
     ProblemBusy, ProblemNoCommit, ProblemRejected, ProblemHook, ProblemNotRestored, ProblemInterrupted,
     ProblemNotLatest, ProblemPublished, ProblemIndexChanged, ProblemNothing, ProblemUndo, ProblemUndoStopped,
-    RestoredAll, RestoredCommits, FilesChanged, BackupIn, ReasonTool, ReasonTimeout, ReasonFailed, Remaining, Keys, MessageCaption, MessageOf,
-    LinesOf);
+    RestoredAll, RestoredCommits, FilesChanged, BackupIn, ReasonTool, ReasonTimeout, ReasonFailed, Remaining, Keys,
+    MessageCaption, MessageOf, LinesOf);
 
   /// <summary>Texte in der Sprache der Oberfläche.</summary>
   TAtlasCommitSplitTexts = class

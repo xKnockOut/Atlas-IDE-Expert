@@ -106,13 +106,13 @@ type
   TAtlasVcsCancellation = class
   public
     /// <summary>Wurde der eigene Thread beendet (TThread.Terminate), oder meldet ACancelled einen Abbruch?
-    /// ACancelled = nil: kein zusätzlicher Abbruch. Zwischen Suspend und Resume immer False.</summary>
+    /// ACancelled = nil: kein zusätzlicher Abbruch. Zwischen Block und Unblock immer False.</summary>
     class function Requested(const ACancelled: TFunc<Boolean>): Boolean; static;
-    /// <summary>Ab hier bricht im eigenen Thread nichts mehr ab, bis Resume; für kurze Folgen, die eine halb fertige
+    /// <summary>Ab hier bricht im eigenen Thread nichts mehr ab, bis Unblock; für kurze Folgen, die eine halb fertige
     /// Arbeitskopie zurücksetzen. Zeitlimits gelten weiter. Schachtelbar.</summary>
-    class procedure Suspend; static;
-    /// <summary>Hebt ein Suspend auf.</summary>
-    class procedure Resume; static;
+    class procedure Block; static;
+    /// <summary>Hebt ein Block auf.</summary>
+    class procedure Unblock; static;
   end;
 
 implementation
@@ -141,24 +141,24 @@ begin
 end;
 
 threadvar
-  /// <summary>Offene Suspend des Threads.</summary>
-  GSuspended: Integer;
+  /// <summary>So viele Block des Threads sind offen.</summary>
+  GBlocked: Integer;
 
 { TAtlasVcsCancellation }
 
-class procedure TAtlasVcsCancellation.Suspend;
+class procedure TAtlasVcsCancellation.Block;
 begin
-  Inc(GSuspended);
+  Inc(GBlocked);
 end;
 
-class procedure TAtlasVcsCancellation.Resume;
+class procedure TAtlasVcsCancellation.Unblock;
 begin
-  Dec(GSuspended);
+  Dec(GBlocked);
 end;
 
 class function TAtlasVcsCancellation.Requested(const ACancelled: TFunc<Boolean>): Boolean;
 begin
-  if GSuspended > 0 then
+  if GBlocked > 0 then
   begin
     Exit(False);
   end;
