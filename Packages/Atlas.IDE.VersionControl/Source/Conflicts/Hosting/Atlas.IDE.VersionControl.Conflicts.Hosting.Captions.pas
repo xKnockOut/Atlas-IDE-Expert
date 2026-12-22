@@ -12,6 +12,7 @@ uses
   Atlas.IDE.VersionControl.Conflicts.Contract;
 
 type
+  /// <summary>Zusammengesetzte Beschriftungen der Merge-Konflikte: Statusfeld, Liste und Spaltenköpfe.</summary>
   TAtlasConflictCaptions = class
   public
     /// <summary>„2 Konflikte“ für ACount Blöcke in AFiles; ohne Blöcke „1 Datei noch nicht als gelöst markiert“; ''

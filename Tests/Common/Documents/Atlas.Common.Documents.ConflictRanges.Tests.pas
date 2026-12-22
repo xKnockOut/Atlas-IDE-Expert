@@ -33,9 +33,12 @@ uses
   Atlas.Common.Documents.ConflictRanges;
 
 const
+  /// <summary>Block von Git ohne Basis.</summary>
   cGit = 'unit A;'#10'<<<<<<< HEAD'#10'X := 1;'#10'======='#10'X := 2;'#10'Y := 3;'#10'>>>>>>> feature/x'#10'end.';
+  /// <summary>Block von SVN mit Basis.</summary>
   cSvn = 'a'#13#10'<<<<<<< .mine'#13#10'mine'#13#10'||||||| .r4711'#13#10'base'#13#10'======='#13#10 +
     'theirs'#13#10'>>>>>>> .r4720'#13#10'b'#13#10;
+  /// <summary>Marken ohne Bezeichnung.</summary>
   cUnnamed = '<<<<<<<'#10'======='#10'>>>>>>>'#10;
 
 { TConflictRangesTests }

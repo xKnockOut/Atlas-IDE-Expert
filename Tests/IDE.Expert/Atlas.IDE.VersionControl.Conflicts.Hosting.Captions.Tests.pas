@@ -14,10 +14,13 @@ type
   [Category('Atlas.IDE.VersionControl')]
   TAtlasConflictCaptionsTests = class
   private
+    /// <summary>Sprache vor dem Test.</summary>
     FLanguage: TAtlasLanguage;
   public
+    /// <summary>Stellt Deutsch ein.</summary>
     [Setup]
     procedure Setup;
+    /// <summary>Stellt die Sprache zurück.</summary>
     [TearDown]
     procedure TearDown;
     /// <summary>Feld der Statusleiste: Zahl der Konflikte, danach die Dateien ohne Marken, sonst leer.</summary>
@@ -44,6 +47,7 @@ uses
   Atlas.IDE.VersionControl.Conflicts.Contract,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Captions;
 
+/// <summary>Datei AFileName mit Blöcken ab den Zeilen ALines.</summary>
 function FileWith(const AFileName: string; const ALines: TArray<Integer>): TAtlasConflictFile;
 begin
   Result.FileName := AFileName;

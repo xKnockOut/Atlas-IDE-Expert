@@ -1,4 +1,5 @@
-﻿unit Rules.Builtin.MergeConflicts.Tests;
+﻿/// <summary>Tests der Regel merge-conflict-marker: Meldung je Block, Korrekturen, Folgefehler (#1892).</summary>
+unit Rules.Builtin.MergeConflicts.Tests;
 
 // Tests für die Prüfregel merge-conflict-marker (#1892): je Konfliktblock ein Befund mit drei Korrekturen, einzelne
 // Marken ohne Korrektur.

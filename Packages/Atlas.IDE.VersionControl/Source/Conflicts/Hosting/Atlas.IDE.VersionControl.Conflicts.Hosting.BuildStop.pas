@@ -16,8 +16,10 @@ uses
   Atlas.IDE.VersionControl.Conflicts.Hosting.Services;
 
 type
+  /// <summary>Hält Kompilieren und Erzeugen an, solange Dateien des Projekts Konfliktmarken haben.</summary>
   TAtlasConflictBuildStop = class(TAtlasCompileParticipant)
   private
+    /// <summary>Dienste des Features.</summary>
     FServices: TAtlasConflictServices;
     /// <summary>Meldungen der vorigen Prüfung entfernen.</summary>
     procedure ClearReport;

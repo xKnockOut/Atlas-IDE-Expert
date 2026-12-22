@@ -29,16 +29,21 @@ type
   /// TScrollBox).</summary>
   TAtlasConflictCompareView = class(TGraphicControl)
   private
+    /// <summary>Gezeigte Zeilen.</summary>
     FRows: TArray<TAtlasConflictRow>;
     /// <summary>Seiten von links nach rechts.</summary>
     FParts: TArray<TAtlasConflictPart>;
+    /// <summary>Breite einer Spalte in Gerätepixeln.</summary>
     FColumn: Integer;
+    /// <summary>Höhe einer Zeile in Gerätepixeln.</summary>
     FRowHeight: Integer;
     /// <summary>Zelle ACell der Seite APart in ARect zeichnen.</summary>
     procedure PaintCell(const ARect: TRect; const ACell: TAtlasConflictCell; APart: TAtlasConflictPart);
   protected
+    /// <inheritdoc/>
     procedure Paint; override;
   public
+    /// <inheritdoc/>
     constructor Create(AOwner: TComponent); override;
     /// <summary>Zeilen übernehmen und die Größe danach setzen (misst ohne Fenster); die Spalten füllen zusammen
     /// mindestens AMinWidth Gerätepixel.</summary>
@@ -53,6 +58,7 @@ type
   /// <summary>Bildlauffeld, das waagerechtes Rollen meldet, damit die Spaltenköpfe mitgehen.</summary>
   TAtlasConflictScrollBox = class(TScrollBox)
   private
+    /// <summary>Empfänger des waagerechten Rollens.</summary>
     FOnScrolled: TNotifyEvent;
     /// <summary>Waagerechte Bildlaufleiste bewegt.</summary>
     procedure WMHScroll(var AMessage: TWMHScroll); message WM_HSCROLL;
@@ -61,17 +67,25 @@ type
     property OnScrolled: TNotifyEvent read FOnScrolled write FOnScrolled;
   end;
 
+  /// <summary>Dialog mit den Fassungen eines Blocks nebeneinander und den Knöpfen zum Übernehmen.</summary>
   TAtlasConflictCompareDialog = class(TAtlasDialog)
   public const
+    /// <summary>Breite des Dialogs (logische Pixel).</summary>
     cDialogWidth = 960;
+    /// <summary>Höhe der Ansicht (logische Pixel).</summary>
     cViewHeight = 360;
     /// <summary>ModalResult der drei Knöpfe zum Übernehmen.</summary>
     cTakeMine = 101;
+    /// <summary>ModalResult von „Andere“.</summary>
     cTakeTheirs = 102;
+    /// <summary>ModalResult von „Beide“.</summary>
     cTakeBoth = 103;
   private
+    /// <summary>Ansicht der Spalten.</summary>
     FView: TAtlasConflictCompareView;
+    /// <summary>Bildlauffeld um die Ansicht.</summary>
     FScroll: TAtlasConflictScrollBox;
+    /// <summary>Zusammenfassung über den Spalten.</summary>
     FSummary: TLabel;
     /// <summary>Spaltenköpfe von links nach rechts.</summary>
     FHeads: TArray<TLabel>;
@@ -80,6 +94,7 @@ type
     /// <summary>Knöpfe zum Übernehmen und Schließen.</summary>
     procedure AddButtons;
   protected
+    /// <inheritdoc/>
     procedure ThemeChanged; override;
   public
     /// <summary>Vergleich des Blocks ABlock der Datei AFileName mit den Zeilen ARows.</summary>
@@ -110,10 +125,13 @@ uses
   Atlas.IDE.VersionControl.Conflicts.Hosting.Texts;
 
 const
-  // Mindestbreite einer Spalte in Zeichen.
+  /// <summary>Mindestbreite einer Spalte in Zeichen.</summary>
   cMinColumnChars = 20;
+  /// <summary>Abstand des Texts zum Rand seiner Zelle (logische Pixel).</summary>
   cTextGap = 4;
+  /// <summary>Breite eines Tabulators in Zeichen.</summary>
   cTabWidth = 2;
+  /// <summary>Höhe der Spaltenköpfe (logische Pixel).</summary>
   cHeaderHeight = 22;
   /// <summary>Breite, die Ränder und Bildlaufleiste der Ansicht im Dialog brauchen (logische Pixel).</summary>
   cViewFrame = 40;

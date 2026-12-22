@@ -12,6 +12,7 @@ uses
   Atlas.IDE.VersionControl.Conflicts.Contract;
 
 type
+  /// <summary>Sucht Konfliktblöcke in Dateien und merkt sich unveränderte.</summary>
   TAtlasConflictScan = class(TInterfacedObject, IAtlasConflictScan)
   public const
     /// <summary>Größere Dateien liest Find nicht: Quelltext ist das nicht mehr, und Find läuft im Hauptthread.
@@ -20,8 +21,11 @@ type
   private type
     /// <summary>Stand einer gelesenen Datei und die Anfangszeilen ihrer Blöcke.</summary>
     TSeen = record
+      /// <summary>Änderungszeit beim Lesen.</summary>
       Changed: TDateTime;
+      /// <summary>Größe beim Lesen in Byte.</summary>
       Size: Int64;
+      /// <summary>Anfangszeilen der Blöcke.</summary>
       Lines: TArray<Integer>;
     end;
   private
@@ -30,7 +34,9 @@ type
     /// <summary>Anfangszeilen der Blöcke von AFileName auf der Platte; unverändert aus dem Gemerkten.</summary>
     function LinesOnDisk(const AFileName: string): TArray<Integer>;
   public
+    /// <summary>Legt das Gedächtnis der gelesenen Dateien leer an.</summary>
     constructor Create;
+    /// <inheritdoc/>
     destructor Destroy; override;
     /// <inheritdoc/>
     function Find(const AFiles: TArray<string>; const AOpen: TAtlasConflictOpenText): TArray<TAtlasConflictFile>;

@@ -15,6 +15,7 @@ type
   [Category('Atlas.IDE.VersionControl')]
   TAtlasConflictCopiesTests = class
   private
+    /// <summary>Prüfling.</summary>
     FCopies: IAtlasConflictCopies;
     /// <summary>Marke der Arbeitskopie.</summary>
     FMarker: string;
@@ -61,15 +62,20 @@ uses
   Atlas.IDE.VersionControl.Conflicts.Providers.Plan;
 
 const
+  /// <summary>Ordner in der Arbeitskopie.</summary>
   cRoot = 'C:\kopie';
+  /// <summary>Ordner ohne Arbeitskopie.</summary>
   cOutside = 'C:\frei';
 
 type
   /// <summary>Arbeitskopie, die Marke und Änderungen aus Methodenreferenzen nimmt.</summary>
   TFakeCopy = class(TAtlasNullVersionControl, IAtlasVersionControl, IAtlasVcsConflicts)
   private
+    /// <summary>Antwort auf ConflictMarker.</summary>
     FOnMarker: TFunc<string>;
+    /// <summary>Antwort auf die Frage nach Änderungen.</summary>
     FOnChanges: TFunc<TArray<TAtlasVcsChange>>;
+    /// <summary>Ergebnis dieser Frage.</summary>
     FOnOutcome: TFunc<TAtlasVcsOutcome>;
   public
     /// <summary>AOnMarker, AOnChanges und AOnOutcome antworten bei jeder Frage neu.</summary>
@@ -92,6 +98,7 @@ type
   /// <summary>Dienst: unter cOutside keine Arbeitskopie, sonst FCopy.</summary>
   TFakeService = class(TAtlasNullVcsService, IAtlasVcsService)
   private
+    /// <summary>Arbeitskopie zu cRoot.</summary>
     FCopy: IAtlasVersionControl;
   public
     /// <summary>ACopy gilt für jeden Ordner außer cOutside.</summary>

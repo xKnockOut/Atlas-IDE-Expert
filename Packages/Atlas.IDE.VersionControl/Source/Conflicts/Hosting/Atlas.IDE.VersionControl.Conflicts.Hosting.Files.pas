@@ -19,8 +19,10 @@ uses
   Atlas.IDE.VersionControl.Conflicts.Hosting.Services;
 
 type
+  /// <summary>Dateien mit Konflikt in den Arbeitskopien der Projektgruppe und ihr Feld in der Statusleiste.</summary>
   TAtlasIdeConflictFiles = class
   private const
+    /// <summary>Kennung des Felds in der Statusleiste.</summary>
     cStatusId = 'conflicts';
     /// <summary>Abstand zwischen zwei Blicken in die Arbeitskopien.</summary>
     cPollMs = 5000;
@@ -30,8 +32,11 @@ type
     /// IDE gelösten Konflikt in einem SVN-External zeigt die Marke der Wurzel nicht.</summary>
     cRecheckMs = 60000;
   private
+    /// <summary>Dienste des Features.</summary>
     FServices: TAtlasConflictServices;
+    /// <summary>Linksklick auf das Feld.</summary>
     FOnClick: TProc<TPoint>;
+    /// <summary>Rechtsklick auf das Feld.</summary>
     FOnContext: TProc<TPoint>;
     /// <summary>Arbeitskopien beim letzten Blick.</summary>
     FCopies: TArray<TAtlasConflictCopy>;
@@ -41,6 +46,7 @@ type
     FScanned: TArray<TAtlasConflictFile>;
     /// <summary>Dieselben und die Datei im oberen Editor mit ihren Blöcken von jetzt.</summary>
     FListed: TArray<TAtlasConflictFile>;
+    /// <summary>Ein Blick in die Arbeitskopien läuft.</summary>
     FBusy: Boolean;
     /// <summary>Der nächste Blick fragt auch ohne geänderte Marke.</summary>
     FForced: Boolean;
@@ -52,7 +58,9 @@ type
     FSeen: TStringList;
     /// <summary>Wer auf den nächsten Blick wartet.</summary>
     FWaiting: TList<TProc>;
+    /// <summary>Datei im oberen Editor.</summary>
     FTopFile: string;
+    /// <summary>Ihre Blöcke.</summary>
     FTopBlocks: TArray<TConflictBlock>;
     /// <summary>Gezeigter Text des Statusfelds.</summary>
     FShown: string;
@@ -73,6 +81,7 @@ type
   public
     /// <summary>AOnClick und AOnContext: Links- und Rechtsklick auf das Feld der Statusleiste.</summary>
     constructor Create(const AServices: TAtlasConflictServices; const AOnClick, AOnContext: TProc<TPoint>);
+    /// <inheritdoc/>
     destructor Destroy; override;
     /// <summary>Texte der jetzt ungespeicherten Dateien; für alle anderen gilt die Platte. Nur gleich benutzen, nicht
     /// aufheben (hält die Puffer der IDE).</summary>

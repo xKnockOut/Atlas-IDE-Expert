@@ -17,7 +17,9 @@ type
   /// <summary>Fragt über IAtlasVcsService; welche Änderung ein Konflikt ist, sagt IAtlasConflictPlan.</summary>
   TAtlasConflictCopies = class(TInterfacedObject, IAtlasConflictCopies)
   private
+    /// <summary>Arbeitskopie je Ordner und Arbeit im Hintergrund.</summary>
     FVcs: IAtlasVcsService;
+    /// <summary>Entscheidet, welche Dateien im Konflikt stehen.</summary>
     FPlan: IAtlasConflictPlan;
     /// <summary>Arbeitskopie AVcs mit der Wurzel ARoot, wenn nötig neu gefragt; AKnown ist ihr letzter Stand (ohne
     /// Root: noch keiner).</summary>

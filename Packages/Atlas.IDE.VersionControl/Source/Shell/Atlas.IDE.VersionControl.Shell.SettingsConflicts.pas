@@ -13,8 +13,10 @@ uses
   Atlas.IDE.VersionControl.Shell.SettingsPart;
 
 type
+  /// <summary>Gruppe „Merge-Konflikte“ der Einstellungsseite.</summary>
   TAtlasSettingsVcsConflictsPart = class(TAtlasVcsSettingsPart)
   private
+    /// <summary>Auswahl zu vcs.conflicts.markResolved.</summary>
     FMarkResolved: TAtlasChoiceBox;
   public
     /// <inheritdoc/>

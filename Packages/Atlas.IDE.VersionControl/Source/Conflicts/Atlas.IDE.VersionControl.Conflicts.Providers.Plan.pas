@@ -15,6 +15,7 @@ uses
   Atlas.IDE.VersionControl.Conflicts.Contract;
 
 type
+  /// <summary>Entscheidungen zu Merge-Konflikten über den Blöcken aus Atlas.Text.ConflictMarkers.</summary>
   TAtlasConflictPlan = class(TInterfacedObject, IAtlasConflictPlan)
   public
     /// <inheritdoc/>
@@ -125,6 +126,7 @@ end;
 function TAtlasConflictPlan.Edits(const AText: string; ALine: Integer;
   AButton: TAtlasConflictButton): TArray<TLspTextEdit>;
 const
+  /// <summary>Fassung je Knopf zum Übernehmen.</summary>
   cChoices: array[TAtlasConflictButton.Mine..TAtlasConflictButton.Both] of TConflictChoice = (
     TConflictChoice.Mine, TConflictChoice.Theirs, TConflictChoice.Both);
 var
@@ -298,7 +300,9 @@ end;
 function TAtlasConflictPlan.AfterResolving(const ASetting, AText: string;
   AConflicted: Boolean): TAtlasConflictResolve;
 const
+  /// <summary>Wert von vcs.conflicts.markResolved: nie anbieten.</summary>
   cNever = 'never';
+  /// <summary>Wert von vcs.conflicts.markResolved: ohne Frage markieren.</summary>
   cAlways = 'always';
 begin
   Result := TAtlasConflictResolve.Skip;

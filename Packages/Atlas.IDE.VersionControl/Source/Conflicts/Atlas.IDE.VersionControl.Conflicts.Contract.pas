@@ -35,6 +35,7 @@ type
 
   /// <summary>Datei mit Konflikt und die Anfangszeilen ihrer Blöcke.</summary>
   TAtlasConflictFile = record
+    /// <summary>Voller Pfad der Datei.</summary>
     FileName: string;
     /// <summary>0-basiert, aufsteigend; leer: keine Marken mehr, aber noch nicht als gelöst markiert.</summary>
     Lines: TArray<Integer>;
@@ -54,7 +55,9 @@ type
 
   /// <summary>Sprungziel: Datei und Anfangszeile (0-basiert) eines Blocks.</summary>
   TAtlasConflictSpot = record
+    /// <summary>Voller Pfad der Datei.</summary>
     FileName: string;
+    /// <summary>Anfangszeile des Blocks (0-basiert).</summary>
     Line: Integer;
   end;
 
@@ -62,6 +65,7 @@ type
   TAtlasConflictCell = record
     /// <summary>False: Lücke, die Zeile gibt es auf dieser Seite nicht.</summary>
     Has: Boolean;
+    /// <summary>Text der Zeile; leer in einer Lücke.</summary>
     Text: string;
     /// <summary>Weicht von der Basis ab, ohne Basis von der anderen Seite.</summary>
     Changed: Boolean;
@@ -69,8 +73,11 @@ type
 
   /// <summary>Zeile des Vergleichs; ohne Basis im Block ist Base immer eine Lücke.</summary>
   TAtlasConflictRow = record
+    /// <summary>Eigene Fassung.</summary>
     Mine: TAtlasConflictCell;
+    /// <summary>Basis.</summary>
     Base: TAtlasConflictCell;
+    /// <summary>Andere Fassung.</summary>
     Theirs: TAtlasConflictCell;
   end;
 

@@ -17,9 +17,12 @@ uses
   Atlas.IDE.VersionControl.Conflicts.Hosting.Files;
 
 type
+  /// <summary>Aktionen an Konfliktblöcken: auflösen, vergleichen, springen, als gelöst markieren.</summary>
   TAtlasIdeConflictActions = class
   private
+    /// <summary>Dienste des Features.</summary>
     FServices: TAtlasConflictServices;
+    /// <summary>Dateien mit Konflikt; gehört dem Aufrufer.</summary>
     FFiles: TAtlasIdeConflictFiles;
     /// <summary>Block ab Zeile ALine von AFileName nach AButton auflösen; danach Liste und Rückfrage.</summary>
     procedure Resolve(const AFileName, AText: string; ALine: Integer; AButton: TAtlasConflictButton);
@@ -40,6 +43,7 @@ type
   public
     /// <summary>AFiles gehört dem Aufrufer und lebt länger.</summary>
     constructor Create(const AServices: TAtlasConflictServices; AFiles: TAtlasIdeConflictFiles);
+    /// <inheritdoc/>
     destructor Destroy; override;
     /// <summary>Knopf AButton am Block ab Zeile ALine (0-basiert) von AFileName; ohne Block dort nichts.</summary>
     procedure Press(const AFileName: string; ALine: Integer; AButton: TAtlasConflictButton);

@@ -14,12 +14,15 @@ type
   [Category('Atlas.IDE.VersionControl')]
   TAtlasConflictPlanTests = class
   private
+    /// <summary>Prüfling.</summary>
     FPlan: IAtlasConflictPlan;
     /// <summary>Text AText nach dem Klick auf AButton im ersten Block, wie ihn der Editor danach zeigt.</summary>
     function Clicked(const AText: string; AButton: TAtlasConflictButton): string;
   public
+    /// <summary>Legt den Prüfling an.</summary>
     [Setup]
     procedure Setup;
+    /// <summary>Gibt ihn frei.</summary>
     [TearDown]
     procedure TearDown;
     /// <summary>Jede Zeile eines Dreiwege-Blocks gehört zu Marke, eigener, Basis oder anderer Fassung.</summary>
@@ -77,13 +80,17 @@ uses
   Atlas.IDE.VersionControl.Conflicts.Providers.Plan;
 
 const
+  /// <summary>Unit mit einem Block samt Basis.</summary>
   cThreeWay = 'unit A;'#10'<<<<<<< HEAD'#10'X := 1;'#10'||||||| base'#10'X := 0;'#10'======='#10'X := 2;'#10 +
     '>>>>>>> topic'#10'end.'#10;
+  /// <summary>Unit ohne Block.</summary>
   cClean = 'unit A;'#10'end.'#10;
+  /// <summary>Block ohne Basis.</summary>
   cBlock = '<<<<<<< HEAD'#10'X := 1;'#10'======='#10'X := 2;'#10'>>>>>>> topic'#10;
   /// <summary>Ohne Trennmarke: zwei einzelne Marken in den Zeilen 1 und 4.</summary>
   cBroken = 'unit A;'#10'<<<<<<< HEAD'#10'X := 1;'#10'X := 2;'#10'>>>>>>> topic'#10'end.'#10;
 
+/// <summary>Änderung AKind an APath.</summary>
 function Change(const APath: string; AKind: TAtlasVcsChangeKind): TAtlasVcsChange;
 begin
   Result := Default(TAtlasVcsChange);
@@ -91,6 +98,7 @@ begin
   Result.Kind := AKind;
 end;
 
+/// <summary>Datei AFileName mit Blöcken ab den Zeilen ALines.</summary>
 function FileWith(const AFileName: string; const ALines: TArray<Integer>): TAtlasConflictFile;
 begin
   Result.FileName := AFileName;

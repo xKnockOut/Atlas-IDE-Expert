@@ -14,8 +14,10 @@ uses
   Atlas.IDE.VersionControl.Conflicts.Hosting.Services;
 
 type
+  /// <summary>Öffnet Formulare mit Konflikt als Text am ersten Block.</summary>
   TAtlasIdeConflictForms = class
   private
+    /// <summary>Dienste des Features.</summary>
     FServices: TAtlasConflictServices;
     /// <summary>Beendet die Beobachtung; nil ohne.</summary>
     FUnwatch: TProc;
@@ -27,6 +29,7 @@ type
   public
     /// <summary>Beobachtet ab sofort die geöffneten Dateien.</summary>
     constructor Create(const AServices: TAtlasConflictServices);
+    /// <inheritdoc/>
     destructor Destroy; override;
     /// <summary>Zeigt AFileName am Block ab ALine (0-basiert); ein Formular als Text, denn der Designer scheitert an
     /// den Marken. False, wenn die IDE das Formular nicht als Text öffnet; die Meldung dazu geht an AMessage.</summary>

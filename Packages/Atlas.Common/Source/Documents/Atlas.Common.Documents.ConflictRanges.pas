@@ -8,7 +8,6 @@ interface
 
 uses
   Atlas.Text.ConflictMarkers.Contract,
-  Atlas.Text.ConflictMarkers,
   Atlas.Common.Documents.Contract;
 
 type
@@ -27,6 +26,7 @@ type
 implementation
 
 uses
+  Atlas.Text.ConflictMarkers,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -36,6 +36,7 @@ type
   TConflictText = (Unresolved, OwnVersion, OtherVersion, Quoted);
 
 const
+  /// <summary>Texte der Meldung je Teil.</summary>
   cTexts: array[TConflictText] of TAtlasText = (
     (De: 'Ungelöster Merge-Konflikt: %s gegen %s'; En: 'Unresolved merge conflict: %s versus %s'),
     (De: 'eigene Fassung'; En: 'own version'),

@@ -1,4 +1,5 @@
-﻿unit Atlas.IDE.VersionControl.Shell.Settings.Tests;
+﻿/// <summary>Seite der Versionsverwaltung als Abschnitt des Moduls (#1905).</summary>
+unit Atlas.IDE.VersionControl.Shell.Settings.Tests;
 
 // Seite der Versionsverwaltung als Abschnitt des Moduls (#1905).
 

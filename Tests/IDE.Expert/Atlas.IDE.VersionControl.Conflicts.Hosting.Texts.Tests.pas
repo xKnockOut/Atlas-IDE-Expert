@@ -13,10 +13,13 @@ type
   [Category('Atlas.IDE.VersionControl')]
   TAtlasConflictTextsTests = class
   private
+    /// <summary>Sprache vor dem Test.</summary>
     FLanguage: TAtlasLanguage;
   public
+    /// <summary>Merkt die Sprache.</summary>
     [Setup]
     procedure Setup;
+    /// <summary>Stellt die Sprache zurück.</summary>
     [TearDown]
     procedure TearDown;
     /// <summary>Jeder Text ist deutsch und englisch da und hat dieselben Platzhalter.</summary>
@@ -61,6 +64,7 @@ end;
 
 procedure TAtlasConflictTextsTests.ButtonsFollowTheLanguage;
 
+  /// <summary>Beschriftungen aller Knöpfe hintereinander.</summary>
   function Buttons: string;
   var
     mId: TAtlasConflictTextId;

@@ -20,7 +20,9 @@ type
   public const
     cCreateBranch = 'Atlas.CreateBranch';
     cWorkingCopies = 'Atlas.WorkingCopies';
+    /// <summary>Kennung des Befehls „Nächster Merge-Konflikt“.</summary>
     cNextConflict = 'Atlas.NextConflict';
+    /// <summary>Kennung des Befehls „Merge-Konflikte …“.</summary>
     cMergeConflicts = 'Atlas.MergeConflicts';
   public
     /// <inheritdoc/>
@@ -107,16 +109,19 @@ begin
   Result := TAtlasIdeSettings.Current.VcsExternalsShow;
 end;
 
+/// <summary>Zum nächsten Konfliktblock.</summary>
 procedure GoToNextConflict;
 begin
   TAtlasIdeConflicts.GoToNext;
 end;
 
+/// <summary>Liste der Dateien mit Konflikt zeigen.</summary>
 procedure ShowConflicts;
 begin
   TAtlasIdeConflicts.ShowList;
 end;
 
+/// <summary>Sind die Befehle zu Merge-Konflikten sichtbar?</summary>
 function ConflictsVisible: Boolean;
 begin
   Result := TAtlasIdeConflicts.Enabled;

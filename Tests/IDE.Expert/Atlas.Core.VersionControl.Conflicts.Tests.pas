@@ -19,8 +19,10 @@ type
     /// </summary>
     [Test]
     procedure SvnResolvesWithTheWorkingVersion;
+    /// <summary>Dateien außerhalb der Arbeitskopie markiert es nicht.</summary>
     [Test]
     procedure RefusesFilesOutsideTheWorkingCopy;
+    /// <summary>Ein Fehler des Programms kommt als Meldung zurück.</summary>
     [Test]
     procedure ReportsTheFailureOfTheTool;
     /// <summary>Ohne Versionsverwaltung gibt es nichts zu markieren.</summary>
@@ -48,14 +50,18 @@ uses
   Atlas.Core.VersionControl.TestSupport;
 
 const
+  /// <summary>Optionen, die jedem Aufruf von Git vorangehen.</summary>
   cGitPrefix = '--no-optional-locks -c core.quotepath=off -c color.ui=false ';
 
 type
   /// <summary>Merkt sich die Aufrufe und antwortet mit ExitCode ohne Ausgabe.</summary>
   TConflictRunner = class(TInterfacedObject, IAtlasVcsRunner)
   public
+    /// <summary>Aufrufe der Reihe nach.</summary>
     Calls: TArray<string>;
+    /// <summary>Exitcode, den Run meldet.</summary>
     ExitCode: Integer;
+    /// <inheritdoc/>
     function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
       ATimeoutMs: Cardinal): TAtlasVcsRunResult;
   end;

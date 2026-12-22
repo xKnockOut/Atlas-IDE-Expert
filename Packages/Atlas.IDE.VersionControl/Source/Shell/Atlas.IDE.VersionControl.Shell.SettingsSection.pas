@@ -52,6 +52,7 @@ type
     FProjectAdd: TAtlasSettingsVcsProjectAddPart;
     FServers: TAtlasSettingsVcsServersPart;
     FBranch: TAtlasSettingsVcsBranchPart;
+    /// <summary>Gruppe „Merge-Konflikte“.</summary>
     FConflicts: TAtlasSettingsVcsConflictsPart;
     FAlive: TAtlasVcsSectionAlive;
     FAliveRef: IInterface;

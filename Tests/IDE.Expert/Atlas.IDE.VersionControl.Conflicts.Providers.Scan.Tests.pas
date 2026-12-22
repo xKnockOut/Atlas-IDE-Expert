@@ -14,13 +14,17 @@ type
   [Category('Atlas.IDE.VersionControl')]
   TAtlasConflictScanTests = class
   private
+    /// <summary>Ordner des Tests.</summary>
     FFolder: string;
+    /// <summary>Prüfling.</summary>
     FScan: IAtlasConflictScan;
     /// <summary>Schreibt AText als AName in den Testordner; Ergebnis: voller Pfad.</summary>
     function Write(const AName, AText: string): string;
   public
+    /// <summary>Legt Ordner und Prüfling an.</summary>
     [Setup]
     procedure Setup;
+    /// <summary>Löscht den Ordner.</summary>
     [TearDown]
     procedure TearDown;
     /// <summary>Nur Dateien mit vollständigen Blöcken, mit deren Anfangszeilen.</summary>
@@ -49,6 +53,7 @@ uses
   Atlas.IDE.VersionControl.Conflicts.Providers.Scan;
 
 const
+  /// <summary>Block ohne Basis.</summary>
   cBlock = '<<<<<<< m'#10'a'#10'======='#10'b'#10'>>>>>>> t'#10;
 
 { TAtlasConflictScanTests }

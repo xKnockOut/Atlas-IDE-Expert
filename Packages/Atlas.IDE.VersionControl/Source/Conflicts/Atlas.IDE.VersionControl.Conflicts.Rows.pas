@@ -12,6 +12,7 @@ uses
   Atlas.IDE.VersionControl.Conflicts.Contract;
 
 type
+  /// <summary>Richtet die Fassungen eines Blocks zeilenweise aneinander aus.</summary>
   TAtlasConflictRows = class
   public
     /// <summary>Zeilen zu ABlock von oben nach unten.</summary>
@@ -33,6 +34,7 @@ type
     Inserted: TArray<TArray<string>>;
   end;
 
+/// <summary>Zelle mit AText; AChanged: weicht von der Grundlage ab.</summary>
 function CellOf(const AText: string; AChanged: Boolean): TAtlasConflictCell;
 begin
   Result.Has := True;

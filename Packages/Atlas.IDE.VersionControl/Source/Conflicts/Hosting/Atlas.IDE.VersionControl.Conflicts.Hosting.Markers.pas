@@ -20,9 +20,12 @@ uses
   Atlas.IDE.VersionControl.Conflicts.Hosting.Services;
 
 type
+  /// <summary>Einstieg des Features in der IDE: anlegen, freigeben, Befehle.</summary>
   TAtlasIdeConflicts = class
   private class var
+    /// <summary>Zustand (TConflictsState), solange das Feature läuft.</summary>
     FState: TObject;
+    /// <summary>Dienste des Features.</summary>
     FServices: TAtlasConflictServices;
   public
     /// <summary>AServices: Entscheidungen und Dienste von Base (aus der Shell).</summary>
@@ -74,22 +77,28 @@ uses
   Atlas.IDE.VersionControl.Conflicts.Hosting.Texts;
 
 const
+  /// <summary>Takt, in dem der obere Editor verglichen wird.</summary>
   cTickMs = 250;
   /// <summary>Takt, solange ein Klick auf das Loslassen der Maustaste wartet.</summary>
   cClickMs = 20;
   /// <summary>Deckkraft über dem Text (0 bis 255): Zeilen einer Fassung, Marken.</summary>
   cSideAlpha = 30;
+  /// <summary>Deckkraft über dem Text (0 bis 255): Marken.</summary>
   cMarkerAlpha = 60;
   /// <summary>Rahmen und Fläche eines Knopfs, Anteil seiner Farbe.</summary>
   cButtonBorder = 0.45;
+  /// <summary>Fläche eines Knopfs, Anteil seiner Farbe.</summary>
   cButtonFill = 0.15;
   /// <summary>Abstand zwischen zwei Knöpfen: dieser Teil der Zeilenhöhe.</summary>
   cButtonGapPart = 4;
 
 type
+  /// <summary>Anmeldung am Editor: nur Zeichnen des Codes und Mausklicks.</summary>
   TEvents = class(TNTACodeEditorNotifier)
   protected
+    /// <inheritdoc/>
     function AllowedEvents: TCodeEditorEvents; override;
+    /// <inheritdoc/>
     function AllowedLineStages: TPaintLineStages; override;
   end;
 
@@ -98,46 +107,66 @@ type
   TButtonRow = record
     /// <summary>Editorfenster der Knöpfe; nur zum Vergleichen.</summary>
     Editor: TWinControl;
+    /// <summary>Oberste sichtbare Zeile beim Zeichnen.</summary>
     TopRow: Integer;
     /// <summary>Oberkante der Zeile.</summary>
     Top: Integer;
+    /// <summary>Lage je Knopf.</summary>
     Rects: array[TAtlasConflictButton] of TRect;
   end;
 
   /// <summary>Klick, der auf das Loslassen der Maustaste wartet.</summary>
   TPendingClick = record
+    /// <summary>Ein Klick wartet.</summary>
     Active: Boolean;
+    /// <summary>Anfangszeile des Blocks (0-basiert).</summary>
     Line: Integer;
+    /// <summary>Gedrückter Knopf.</summary>
     Button: TAtlasConflictButton;
   end;
 
+  /// <summary>Zustand des Features: Editorereignisse, Zeitgeber, Blöcke der gezeigten Datei.</summary>
   TConflictsState = class
   private
+    /// <summary>Dienste des Features.</summary>
     FServices: TAtlasConflictServices;
+    /// <summary>Empfänger der Editorereignisse.</summary>
     FEvents: TEvents;
+    /// <summary>Hält FEvents am Leben.</summary>
     FEventsRef: INTACodeEditorEvents;
+    /// <summary>Nummer der Anmeldung beim Editor.</summary>
     FIndex: Integer;
+    /// <summary>Zeitgeber für Watch und RunClick.</summary>
     FTimer: TTimer;
+    /// <summary>Dateien mit Konflikt und Statusfeld.</summary>
     FFiles: TAtlasIdeConflictFiles;
+    /// <summary>Aktionen der Knöpfe und Befehle.</summary>
     FActions: TAtlasIdeConflictActions;
+    /// <summary>Formulare mit Konflikt als Text öffnen.</summary>
     FForms: TAtlasIdeConflictForms;
+    /// <summary>Hält Kompilieren bei offenen Marken an.</summary>
     FBuildStop: TAtlasCompileParticipant;
     /// <summary>Datei und Textstand (TAtlasEditorSnapshot.Version), zu denen FBlocks gehört.</summary>
     FFileName: string;
+    /// <summary>Textstand zu FBlocks.</summary>
     FVersion: Cardinal;
+    /// <summary>Blöcke der Datei im oberen Editor.</summary>
     FBlocks: TArray<TConflictBlock>;
     /// <summary>Gezeichnete Knopfzeilen nach der Anfangszeile ihres Blocks.</summary>
     FRows: TDictionary<Integer, TButtonRow>;
+    /// <summary>Wartender Klick.</summary>
     FClick: TPendingClick;
     /// <summary>Zeichnen und Mausklicks des Editors anmelden.</summary>
     procedure AttachEvents;
     /// <summary>Editor abmelden, erst danach die Rückrufe leeren (#493).</summary>
     procedure DetachEvents;
+    /// <summary>Takt des Zeitgebers.</summary>
     procedure Tick(Sender: TObject);
     /// <summary>Datei und Text im oberen Editor mit dem letzten Stand vergleichen und Blöcke neu suchen.</summary>
     procedure Watch;
     /// <summary>Wartenden Klick ausführen, sobald die Maustaste oben ist.</summary>
     procedure RunClick;
+    /// <summary>Zeile des Editors zeichnen: Fläche der Fassung und Knöpfe.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
     /// <summary>Codefläche der Zeile ARect in der Farbe von APart hinterlegen.</summary>
@@ -151,10 +180,14 @@ type
     procedure Forget;
     /// <summary>Knopf unter AX, AY in AEditor, der noch dort steht (nicht gescrollt).</summary>
     function ButtonAt(AEditor: TWinControl; AX, AY: Integer; out AClick: TPendingClick): Boolean;
+    /// <summary>Klick im Editor; auf einem Knopf wartet er auf das Loslassen.</summary>
     procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
   public
+    /// <summary>Legt alle Teile an und meldet den Editor an.</summary>
     constructor Create(const AServices: TAtlasConflictServices);
+    /// <inheritdoc/>
     destructor Destroy; override;
+    /// <summary>Aktionen der Knöpfe und Befehle.</summary>
     property Actions: TAtlasIdeConflictActions read FActions;
   end;
 
@@ -443,8 +476,10 @@ end;
 procedure TConflictsState.PaintButtons(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
   ALine: Integer);
 const
+  /// <summary>Beschriftung je Knopf.</summary>
   cTexts: array[TAtlasConflictButton] of TAtlasConflictTextId = (TAtlasConflictTextId.ButtonMine,
     TAtlasConflictTextId.ButtonTheirs, TAtlasConflictTextId.ButtonBoth, TAtlasConflictTextId.ButtonCompare);
+  /// <summary>Seite, deren Farbe der Knopf trägt.</summary>
   cTones: array[TAtlasConflictButton] of TAtlasConflictPart = (TAtlasConflictPart.Mine, TAtlasConflictPart.Theirs,
     TAtlasConflictPart.Base, TAtlasConflictPart.Base);
 var

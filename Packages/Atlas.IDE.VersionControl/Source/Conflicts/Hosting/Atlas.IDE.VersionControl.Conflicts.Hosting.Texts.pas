@@ -18,6 +18,7 @@ type
     TakeTheirs, TakeBoth, CompareClose, AskUnmarked, StrayMarker, ChangedMeanwhile, FormNotText, BuildGroup,
     EditorOutdated, StillMarkers);
 
+  /// <summary>Texte der Merge-Konflikte in der Sprache der Oberfläche.</summary>
   TAtlasConflictTexts = class
   public
     /// <summary>Text AId in der eingestellten Sprache.</summary>
@@ -33,6 +34,7 @@ uses
   Atlas.Plugin.Localization.Strings;
 
 const
+  /// <summary>Texte je Sprache.</summary>
   cTexts: array[TAtlasLanguage, TAtlasConflictTextId] of string = (
     ('Meine',
      'Andere',

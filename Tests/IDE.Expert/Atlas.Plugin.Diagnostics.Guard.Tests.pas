@@ -1,4 +1,5 @@
-﻿unit Atlas.Plugin.Diagnostics.Guard.Tests;
+﻿/// <summary>Absturzsicherheit (#493): Schutz, Sicherung, Protokoll.</summary>
+unit Atlas.Plugin.Diagnostics.Guard.Tests;
 
 interface
 

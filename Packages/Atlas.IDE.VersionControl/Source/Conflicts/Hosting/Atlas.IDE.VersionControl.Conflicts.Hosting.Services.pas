@@ -22,6 +22,7 @@ type
 
   /// <summary>Dienste des Features; leer (Default), solange es nicht läuft.</summary>
   TAtlasConflictServices = record
+    /// <summary>Entscheidungen zu Konfliktblöcken.</summary>
     Plan: IAtlasConflictPlan;
     /// <summary>Sucht Blöcke in Dateien; nur im Hauptthread benutzt.</summary>
     Scan: IAtlasConflictScan;
@@ -35,6 +36,7 @@ type
     Message: TProc<string>;
     /// <summary>Feld der Atlas-Statusleiste setzen; leerer Text entfernt es.</summary>
     SetStatus: TProc<TAtlasStatusExtra>;
+    /// <summary>Öffnen und Schließen von Dateien beobachten.</summary>
     WatchFiles: TAtlasConflictFileWatch;
     /// <summary>Compile-Ereignisse von Base; das Ergebnis ist nil, solange Base nicht läuft.</summary>
     CompileEvents: TFunc<TAtlasCompileEvents>;

@@ -1,4 +1,5 @@
-﻿unit Atlas.Plugin.Settings.StoreIo.Issues.Tests;
+﻿/// <summary>Tests der Einstellungen für Tracker, Versionsverwaltung und Willkommensseite.</summary>
+unit Atlas.Plugin.Settings.StoreIo.Issues.Tests;
 
 // Tests der Einstellungen für Tracker, Versionsverwaltung und Willkommensseite.
 
