@@ -58,6 +58,8 @@ type
     procedure OpenKeyConflicts;
     /// <inheritdoc/>
     function ShowIndexGaps: Boolean;
+    /// <inheritdoc/>
+    function ShowResolution: Boolean;
   end;
 
 implementation
@@ -292,13 +294,14 @@ begin
 end;
 
 const
-  /// <summary>Höchstens so lange wartet „Ganze Liste“ auf den Bericht; die Auswertung liest alle uses-Listen.</summary>
-  cIndexGapsTimeoutMs = 60000;
+  /// <summary>Höchstens so lange wartet die IDE auf einen Bericht; die Lücken lesen alle uses-Listen.</summary>
+  cReportTimeoutMs = 60000;
   cIndexGapsFileName = 'Atlas-Index-Luecken.md';
+  cResolutionFileName = 'Atlas-Aufloesung.md';
 
-/// <summary>Bericht als Datei im Temp-Ordner schreiben und im Editor öffnen; eine schon offene ältere Fassung wird
-/// vorher geschlossen, damit der Editor nicht nach dem Neuladen fragt. Nur im Hauptthread.</summary>
-procedure OpenIndexGapsReport(const AText: string);
+/// <summary>Bericht AText als Datei AName im Temp-Ordner schreiben und im Editor öffnen; eine schon offene ältere
+/// Fassung wird vorher geschlossen, damit der Editor nicht nach dem Neuladen fragt. Nur im Hauptthread.</summary>
+procedure OpenReport(const AText, AName: string);
 var
   mFileName: string;
   mModules: IOTAModuleServices;
@@ -306,7 +309,7 @@ var
   mActions: IOTAActionServices;
   mContent: TAtlasTextFileContent;
 begin
-  mFileName := TPath.Combine(TPath.GetTempPath, cIndexGapsFileName);
+  mFileName := TPath.Combine(TPath.GetTempPath, AName);
   if Supports(BorlandIDEServices, IOTAModuleServices, mModules) then
   begin
     mModule := mModules.FindModule(mFileName);
@@ -323,12 +326,15 @@ begin
   begin
     mActions.OpenFile(mFileName);
   end;
-  TAtlasGuard.Log('Einrichtung: Bericht der Index-Lücken geöffnet (#2993)'); // german-ok Protokoll
+  TAtlasGuard.Log(Format('Einrichtung: Bericht %s geöffnet (#2993, #3958)', [AName])); // german-ok Protokoll
 end;
 
-/// <summary>Eigene Routine: Die Methodenreferenz fängt nur die Antwort ein, nicht die Umgebung.</summary>
-function IndexGapsDone: TProc<string>;
+/// <summary>Eigene Routine: Die Methodenreferenz fängt nur den Dateinamen AName ein, nicht die Umgebung.</summary>
+function ReportDone(const AName: string): TProc<string>;
+var
+  mName: string;
 begin
+  mName := AName;
   Result :=
     procedure(AAnswer: string)
     var
@@ -342,7 +348,7 @@ begin
       TAtlasMainThread.Queue(TAtlasFeature.Settings,
         procedure
         begin
-          OpenIndexGapsReport(mText);
+          OpenReport(mText, mName);
         end);
     end;
 end;
@@ -350,7 +356,13 @@ end;
 function TAtlasIdeSetupEnvironment.ShowIndexGaps: Boolean;
 begin
   Result := Assigned(FHooks.RunServerCommand) and FHooks.RunServerCommand(TAtlasSetupChecklist.cIndexCoverageCommand,
-    '[]', cIndexGapsTimeoutMs, IndexGapsDone());
+    '[]', cReportTimeoutMs, ReportDone(cIndexGapsFileName));
+end;
+
+function TAtlasIdeSetupEnvironment.ShowResolution: Boolean;
+begin
+  Result := Assigned(FHooks.RunServerCommand) and FHooks.RunServerCommand(TAtlasSetupChecklist.cIndexCoverageCommand,
+    TAtlasSetupChecklist.cResolutionArguments, cReportTimeoutMs, ReportDone(cResolutionFileName));
 end;
 
 end.

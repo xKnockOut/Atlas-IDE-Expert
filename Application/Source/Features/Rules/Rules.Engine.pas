@@ -147,6 +147,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Localization.Texts,
   Rules.Catalog,
+  Rules.Conflicts,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.LanguageFeatures,
   Rules.Builtin.SavedQueries,
@@ -738,16 +739,32 @@ begin
   Result := Run(ARules, ASettings, AContext, nil);
 end;
 
-/// <summary>AInterim mit den Treffern außerhalb eingebundener Bereiche von ATree, wie Run sie filtert.</summary>
-function InterimOutsideIncludes(ATree: TSyntaxTree; const AInterim: TRuleInterim): TRuleInterim;
+/// <summary>AFindings, wie Run sie für ATree liefert: ohne die in eingebundenen Bereichen und ohne Folgefehler in
+/// ungelösten Merge-Konflikten (#1892). Ohne ATree unverändert.</summary>
+function Relevant(ATree: TSyntaxTree; const AFindings: TArray<TRuleFinding>): TArray<TRuleFinding>;
+begin
+  Result := AFindings;
+  if ATree = nil then
+  begin
+    Exit;
+  end;
+  Result := TRuleConflicts.Filter(Result, ATree.ConflictRanges, [cMergeConflictRuleId, cRuleFailedRuleId]);
+  if ATree.IncludeRanges <> nil then
+  begin
+    Result := OutsideIncludes(Result, ATree.IncludeRanges);
+  end;
+end;
+
+/// <summary>AInterim mit den Treffern, die Run für ATree liefert (Relevant).</summary>
+function RelevantInterim(ATree: TSyntaxTree; const AInterim: TRuleInterim): TRuleInterim;
 begin
   Result := AInterim;
-  if Assigned(AInterim) and (ATree <> nil) and (ATree.IncludeRanges <> nil) then
+  if Assigned(AInterim) and (ATree <> nil) then
   begin
     Result :=
       procedure(const AFindings: TArray<TRuleFinding>)
       begin
-        AInterim(OutsideIncludes(AFindings, ATree.IncludeRanges));
+        AInterim(Relevant(ATree, AFindings));
       end;
   end;
 end;
@@ -768,16 +785,13 @@ begin
     TRequestDiagnostics.TreeTooDeep(AContext.Tree.Depth);
     Exit(TooDeepFindings(AContext.Tree, ASettings));
   end;
-  mRun := TRuleRun.Create(ARules, mSettings, AContext, InterimOutsideIncludes(AContext.Tree, AInterim));
+  mRun := TRuleRun.Create(ARules, mSettings, AContext, RelevantInterim(AContext.Tree, AInterim));
   try
     Result := mRun.Execute;
   finally
     mRun.Free;
   end;
-  if (AContext.Tree <> nil) and (AContext.Tree.IncludeRanges <> nil) then
-  begin
-    Result := OutsideIncludes(Result, AContext.Tree.IncludeRanges);
-  end;
+  Result := Relevant(AContext.Tree, Result);
 end;
 
 { TRuleRun }

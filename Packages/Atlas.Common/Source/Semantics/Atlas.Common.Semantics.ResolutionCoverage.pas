@@ -21,7 +21,8 @@
 ///
 /// Die Gründe bestimmt der Verwendungs-Index nicht beim Aufbau; die Zählung liest jede Unit des Bereichs, parst sie
 /// und löst jede Verwendung einmal auf; im Server läuft sie dafür im Hintergrund (Core.IndexResolutionStatus) und
-/// lässt sich über Cancelled abbrechen. Ausgabe: Atlas.Common.Semantics.ResolutionCoverage.Report.</remarks>
+/// lässt sich über Cancelled abbrechen. Mit Memory zählt sie nur Units, deren Eingaben sich seit der letzten Zählung
+/// geändert haben. Ausgabe: Atlas.Common.Semantics.ResolutionCoverage.Report.</remarks>
 unit Atlas.Common.Semantics.ResolutionCoverage;
 
 interface
@@ -107,6 +108,16 @@ type
       const ANamespaces: TArray<string>): Boolean; static;
   end;
 
+  /// <summary>Gedächtnis der Zählung je Unit (Atlas.Common.Semantics.ResolutionCoverage.Memory): Units mit gleichen
+  /// Eingaben zählt eine neue Zählung nicht noch einmal.</summary>
+  IResolutionMemory = interface
+    ['{5E0C7B1D-9A34-4C56-8D2B-61F7A0C3E958}']
+    /// <summary>Gemerkte Zahlen der Unit AUnit mit dem Inhalt AText; False, wenn sie neu zu zählen ist.</summary>
+    function Find(const AUnit: TUnitIndex; const AText: string; out ACount: TUnitResolution): Boolean;
+    /// <summary>Merkt die Zahlen ACount der Unit AUnit mit dem Inhalt AText.</summary>
+    procedure Remember(const AUnit: TUnitIndex; const AText: string; const ACount: TUnitResolution);
+  end;
+
   TResolutionCoverageOptions = record
     Scope: TIndexCoverageScope;
     /// <summary>Nur diese Unit (Name oder Dateipfad); '' = alle im Bereich.</summary>
@@ -118,6 +129,8 @@ type
     EnsureUnit: TEnsureUnitFunc;
     /// <summary>Abbruchabfrage vor jeder Unit (Zählung im Hintergrund); nil = nie abbrechen.</summary>
     Cancelled: TFunc<Boolean>;
+    /// <summary>Zahlen aus einer früheren Zählung; nil = jede Unit neu zählen.</summary>
+    Memory: IResolutionMemory;
     /// <summary>Vorgaben: Bereich Projekt, alle Units, ohne Namespaces und ohne Leser (ReadText muss der Aufrufer
     /// setzen).</summary>
     class function Default: TResolutionCoverageOptions; static;
@@ -131,6 +144,8 @@ type
     Units: TArray<TUnitResolution>;
     /// <summary>Units im Bereich, deren Datei nicht lesbar war.</summary>
     Unreadable: Integer;
+    /// <summary>Neu gezählte Units; die übrigen kamen aus TResolutionCoverageOptions.Memory.</summary>
+    Counted: Integer;
     /// <summary>Die Zählung brach über TResolutionCoverageOptions.Cancelled ab; Units und Total sind unvollständig.
     /// </summary>
     Cancelled: Boolean;
@@ -590,6 +605,22 @@ begin
   Result.UnitName := AUnit.UnitName;
 end;
 
+/// <summary>Zahlen der Unit AUnit aus dem Gedächtnis oder neu gezählt; ACounted zählt die neuen.</summary>
+function RecallOrCount(AResolver: TNameResolver; const AIndex: ISymbolIndex; const AUnit: TUnitIndex;
+  const AText: string; const AOptions: TResolutionCoverageOptions; var ACounted: Integer): TUnitResolution;
+begin
+  if (AOptions.Memory <> nil) and AOptions.Memory.Find(AUnit, AText, Result) then
+  begin
+    Exit;
+  end;
+  Result := CountUnit(AResolver, AIndex, AUnit, AText, AOptions);
+  Inc(ACounted);
+  if AOptions.Memory <> nil then
+  begin
+    AOptions.Memory.Remember(AUnit, AText, Result);
+  end;
+end;
+
 procedure SortWorstFirst(const AItems: TList<TUnitResolution>);
 begin
   AItems.Sort(TComparer<TUnitResolution>.Construct(
@@ -661,7 +692,7 @@ begin
         Inc(Result.Unreadable);
         Continue;
       end;
-      mCount := CountUnit(mResolver, AIndex, mUnit, mText, AOptions);
+      mCount := RecallOrCount(mResolver, AIndex, mUnit, mText, AOptions, Result.Counted);
       mItems.Add(mCount);
       Result.Total.AddCounts(mCount);
     end;

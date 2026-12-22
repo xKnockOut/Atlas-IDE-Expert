@@ -31,7 +31,8 @@ function RunCommands(const AScope: TFunc<IAtlasModuleScope>): TArray<TAtlasModul
 function RunMenuEntries: TArray<TAtlasMenuEntry>;
 /// <summary>Tastenkürzel der Lauf-Werkzeuge (Logpunkt, Neu starten, Erneut anhängen).</summary>
 function RunKeys: TArray<TAtlasModuleKey>;
-/// <summary>Schicht der Logpunkte in der Rinne (#583) über AScope bereitstellen.</summary>
+/// <summary>Schicht der Logpunkte in der Rinne (#583) über AScope bereitstellen; Register des Laufzeitberichts
+/// (#2643) an AScope hängen.</summary>
 procedure ProvideRun(const AScope: IAtlasModuleScope);
 /// <summary>Übernimmt geänderte Einstellungen in die Fenster und Schichten der Lauf-Werkzeuge.</summary>
 procedure ApplyRunSettings;
@@ -59,7 +60,6 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.NoSource,
   Atlas.IDE.Debugger.Debug.Hosting.Restart,
   Atlas.IDE.Debugger.Debug.Hosting.Reattach,
-  Atlas.IDE.Debugger.Debug.Hosting.RuntimeReport,
   Atlas.IDE.Debugger.Debug.Hosting.LaunchGroups,
   Atlas.IDE.Debugger.Debug.Hosting.Note,
   Atlas.IDE.Debugger.Debug.Hosting.NoteTexts,
@@ -68,6 +68,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.ConsoleCapture,
   Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts,
   Atlas.IDE.Debugger.Shell.Profiler,
+  Atlas.IDE.Debugger.Shell.RuntimeReport,
   Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts;
 
 const
@@ -388,25 +389,6 @@ begin
   Result := Result + ProfilerParts(AScope);
 end;
 
-/// <summary>Leck- oder Absturzbericht aus der Zwischenablage (#74).</summary>
-function PasteRuntimeReport(const AScope: TFunc<IAtlasModuleScope>): TProc;
-begin
-  Result :=
-    procedure
-    begin
-      TAtlasIdeRuntimeReport.Paste(AScope());
-    end;
-end;
-
-function ClearRuntimeReport(const AScope: TFunc<IAtlasModuleScope>): TProc;
-begin
-  Result :=
-    procedure
-    begin
-      TAtlasIdeRuntimeReport.Clear(AScope());
-    end;
-end;
-
 function RunCommands(const AScope: TFunc<IAtlasModuleScope>): TArray<TAtlasModuleCommand>;
 begin
   Result := [
@@ -558,6 +540,7 @@ end;
 procedure ProvideRun(const AScope: IAtlasModuleScope);
 begin
   AScope.Provide(IAtlasGutterLayer, TAtlasIdeLogpointGutter.Create as IAtlasGutterLayer);
+  ProvideRuntimeReport(AScope);
 end;
 
 procedure ApplyRunSettings;
@@ -568,6 +551,8 @@ begin
   TAtlasIdeLogpointValues.ApplySettings;
   // debug.profiler aus: Fenster „Atlas: Profil“ zu (#2057).
   ApplyProfilerSettings;
+  // issues.create.fromCrash: „Issue anlegen …“ im gezeigten Laufzeitbericht (#2643).
+  ApplyRuntimeReportSettings;
 end;
 
 procedure RunThemeChanged;

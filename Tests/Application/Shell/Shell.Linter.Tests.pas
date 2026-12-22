@@ -165,6 +165,10 @@ type
     /// <summary>#1358: ungültige Kombinationen ergeben 3.</summary>
     [Test]
     procedure FormatOptionsConflict;
+    /// <summary>#1892: Merge-Konflikte in Formularen und Projektdateien neben den Units meldet --check mit Zeile, für
+    /// einen Ordner und für eine .dproj; ohne Marken und bei --metrics fehlen diese Dateien.</summary>
+    [Test]
+    procedure ConflictsInFormsAreReported;
     /// <summary>#1112: Ein zweiter Lauf liest den Index des Projekts aus dem Cache und ist schneller als der erste,
     /// der die Units zerlegt; geprüft wird nur eine Unit, damit die Zeit des Index zählt.</summary>
     [Test]
@@ -1120,6 +1124,26 @@ begin
   Assert.AreEqual(0, Run(['--check', Path('Bench/Bench.dproj'), '--units', 'U1', '--fail-on', 'never']));
   mWarm := mWatch.ElapsedMilliseconds;
   Assert.IsTrue(mWarm < mCold, Format('Mit warmem Cache %d ms, ohne %d ms', [mWarm, mCold]));
+end;
+
+procedure TShellLinterTests.ConflictsInFormsAreReported;
+const
+  cMarked = 'object Gut: TGut'#13#10'<<<<<<< HEAD'#13#10'  Left = 1'#13#10'======='#13#10'  Left = 2'#13#10 +
+    '>>>>>>> x'#13#10'end'#13#10;
+begin
+  TFile.Delete(Path('Src/Kaputt.pas'));
+  TFile.WriteAllText(Path('Src/Rein.dfm'), 'object Rein: TRein'#13#10'end'#13#10);
+  Assert.AreEqual(0, Run(['--check', FFolder, '--format', 'text']));
+  TFile.WriteAllText(Path('Src/Gut.dfm'), cMarked);
+  Assert.AreEqual(1, Run(['--check', FFolder, '--format', 'text']));
+  Assert.Contains(OutputText, 'Gut.dfm(2,1): error merge-conflict-marker');
+  Assert.Contains(OutputText, 'merge-conflict-marker');
+  Assert.DoesNotContain(OutputText, 'Rein.dfm');
+  TFile.WriteAllText(Path('Src/Gut.dproj'), '<Project><ItemGroup><DCCReference Include="Gut.pas"/></ItemGroup></Project>');
+  Assert.AreEqual(1, Run(['--check', Path('Src/Gut.dproj'), '--format', 'text']));
+  Assert.Contains(OutputText, 'Gut.dfm(2,1): error merge-conflict-marker');
+  Assert.AreEqual(0, Run(['--check', FFolder, '--metrics']));
+  Assert.DoesNotContain(OutputText, 'Gut.dfm');
 end;
 
 initialization

@@ -1,7 +1,7 @@
 ﻿unit Atlas.Common.Semantics.EffectAnalysis.Tests;
 
 // Wirkungen einer Routine (#3928): blockierende Aufrufe über Aufrufketten, VCL-Zugriff, Threads, Tiefe, Rekursion,
-// nicht verfolgte Aufrufe, Zwischenspeicher und Laufzeit.
+// mögliche Ziele virtueller Aufrufe, nicht verfolgte Aufrufe, Zwischenspeicher und Laufzeit.
 
 interface
 
@@ -19,9 +19,10 @@ type
     FIndex: ISymbolIndex;
     FResolver: TNameResolver;
     function SourceOf(ADepth: Integer): TEffectSource;
-    function RoutineNamed(const AName: string): TResolvedSymbol;
+    function RoutineIn(const AContainer, AName: string): TResolvedSymbol;
     function EffectsOf(const AName: string): TRoutineEffects; overload;
     function EffectsOf(const AName: string; const ASource: TEffectSource): TRoutineEffects; overload;
+    function EffectsIn(const AContainer, AName: string): TRoutineEffects;
     function SiteOf(const AEffects: TRoutineEffects; AKind: TEffectKind): TEffectSite;
   public
     [Setup]
@@ -47,7 +48,25 @@ type
     [Test]
     procedure RecursionEndsOnce;
     [Test]
-    procedure VirtualCallsAndPointersAreCounted;
+    procedure VirtualCallIsPossibleAndPointersAreCounted;
+    /// <summary>Aufruf über ein Interface: Der Weg nennt die Umsetzung, alle verfolgt heißt vollständig.</summary>
+    [Test]
+    procedure InterfaceCallNamesPossibleTarget;
+    /// <summary>Eine sichere Stelle geht einer möglichen vor, auch wenn sie später kommt.</summary>
+    [Test]
+    procedure CertainSiteWinsOverPossible;
+    /// <summary>inherited ist statisch gebunden: sicher und ohne die übrigen Umsetzungen.</summary>
+    [Test]
+    procedure InheritedCallIsCertain;
+    /// <summary>„inherited;“ ohne Namen ruft die gleichnamige Methode des Vorfahren.</summary>
+    [Test]
+    procedure BareInheritedIsFollowed;
+    /// <summary>Nur eine abstrakte Deklaration: Der Aufruf bleibt offen.</summary>
+    [Test]
+    procedure AbstractWithoutTargetStaysOpen;
+    /// <summary>Mehr Umsetzungen als cMaxTargets: verfolgt und trotzdem unvollständig.</summary>
+    [Test]
+    procedure TooManyTargetsStayOpen;
     [Test]
     procedure OwnRoutineNamedSleepIsFollowed;
     [Test]
@@ -78,6 +97,7 @@ const
   cRtlFile = 'C:\RTL\System.Classes.pas';
   cVclFile = 'C:\RTL\Vcl.StdCtrls.pas';
   cMainFile = 'C:\P\Dienst.pas';
+  cStoreFile = 'C:\P\Speicher.pas';
   cRtl =
     'unit System.Classes;'#10 +
     'interface'#10 +
@@ -221,6 +241,77 @@ const
     'end;'#10 +
     'end.';
 
+  cStore =
+    'unit Speicher;'#10 +
+    'interface'#10 +
+    'uses System.Classes;'#10 +
+    'type'#10 +
+    '  ISpeicher = interface'#10 +
+    '    procedure Lade;'#10 +
+    '  end;'#10 +
+    '  TRamSpeicher = class(TInterfacedObject, ISpeicher)'#10 +
+    '    procedure Lade;'#10 +
+    '  end;'#10 +
+    '  TDateiSpeicher = class(TInterfacedObject, ISpeicher)'#10 +
+    '    procedure Lade;'#10 +
+    '  end;'#10 +
+    '  TBasis = class'#10 +
+    '    procedure Arbeite; virtual;'#10 +
+    '    procedure Leer; virtual; abstract;'#10 +
+    '  end;'#10 +
+    '  TAbleitung = class(TBasis)'#10 +
+    '    procedure Arbeite; override;'#10 +
+    '  end;'#10 +
+    '  TEnkel = class(TBasis)'#10 +
+    '    procedure Arbeite; override;'#10 +
+    '  end;'#10 +
+    '  TNutzer = class'#10 +
+    '    FSpeicher: ISpeicher;'#10 +
+    '    FBasis: TBasis;'#10 +
+    '    procedure Ueber;'#10 +
+    '    procedure Beides;'#10 +
+    '    procedure Pause;'#10 +
+    '    procedure NurLeer;'#10 +
+    '  end;'#10 +
+    'implementation'#10 +
+    'procedure TRamSpeicher.Lade;'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    'procedure TDateiSpeicher.Lade;'#10 +
+    'begin'#10 +
+    '  TFile.ReadAllText(''s.txt'');'#10 +
+    'end;'#10 +
+    'procedure TBasis.Arbeite;'#10 +
+    'begin'#10 +
+    '  System.Classes.Sleep(7);'#10 +
+    'end;'#10 +
+    'procedure TAbleitung.Arbeite;'#10 +
+    'begin'#10 +
+    '  inherited Arbeite;'#10 +
+    'end;'#10 +
+    'procedure TEnkel.Arbeite;'#10 +
+    'begin'#10 +
+    '  inherited;'#10 +
+    'end;'#10 +
+    'procedure TNutzer.Ueber;'#10 +
+    'begin'#10 +
+    '  FSpeicher.Lade;'#10 +
+    'end;'#10 +
+    'procedure TNutzer.Beides;'#10 +
+    'begin'#10 +
+    '  FBasis.Arbeite;'#10 +
+    '  Pause;'#10 +
+    'end;'#10 +
+    'procedure TNutzer.Pause;'#10 +
+    'begin'#10 +
+    '  System.Classes.Sleep(9);'#10 +
+    'end;'#10 +
+    'procedure TNutzer.NurLeer;'#10 +
+    'begin'#10 +
+    '  FBasis.Leer;'#10 +
+    'end;'#10 +
+    'end.';
+
 function ReadSource(const AFileName: string; out AText: string): Boolean;
 begin
   AText := '';
@@ -236,6 +327,10 @@ begin
   else if SameText(AFileName, cVclFile) then
   begin
     AText := cVcl;
+  end
+  else if SameText(AFileName, cStoreFile) then
+  begin
+    AText := cStore;
   end
   else
   begin
@@ -257,6 +352,7 @@ begin
   mLibrary.Library_ := True;
   FIndex.AddUnit(mLibrary);
   FIndex.AddUnit(TIndexExtractor.ExtractText(cMain, cMainFile, nil));
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cStore, cStoreFile, nil));
   FResolver := TNameResolver.Create(FIndex);
 end;
 
@@ -271,14 +367,14 @@ begin
   Result := TEffectSource.Create(FResolver, FIndex, ReadSource, nil, ADepth);
 end;
 
-function TEffectAnalysisTests.RoutineNamed(const AName: string): TResolvedSymbol;
+function TEffectAnalysisTests.RoutineIn(const AContainer, AName: string): TResolvedSymbol;
 var
   mLocation: TSymbolLocation;
   mUnit: TUnitIndex;
 begin
   for mLocation in FIndex.FindSymbols(AName) do
   begin
-    if (mLocation.Symbol.Kind = TIndexSymbolKind.Method) and (mLocation.Symbol.Container = 'TDienst') and
+    if (mLocation.Symbol.Kind = TIndexSymbolKind.Method) and (mLocation.Symbol.Container = AContainer) and
       FIndex.FindUnit(mLocation.UnitName, mUnit) then
     begin
       Exit(TResolvedSymbol.FromIndex(mUnit, mLocation.Symbol));
@@ -290,7 +386,12 @@ end;
 
 function TEffectAnalysisTests.EffectsOf(const AName: string; const ASource: TEffectSource): TRoutineEffects;
 begin
-  Result := TEffectAnalysis.Collect(ASource, RoutineNamed(AName));
+  Result := TEffectAnalysis.Collect(ASource, RoutineIn('TDienst', AName));
+end;
+
+function TEffectAnalysisTests.EffectsIn(const AContainer, AName: string): TRoutineEffects;
+begin
+  Result := TEffectAnalysis.Collect(SourceOf(TEffectAnalysis.cDefaultDepth), RoutineIn(AContainer, AName));
 end;
 
 function TEffectAnalysisTests.EffectsOf(const AName: string): TRoutineEffects;
@@ -404,15 +505,118 @@ begin
   Assert.IsFalse(mEffects.Truncated);
 end;
 
-procedure TEffectAnalysisTests.VirtualCallsAndPointersAreCounted;
+procedure TEffectAnalysisTests.VirtualCallIsPossibleAndPointersAreCounted;
+var
+  mEffects: TRoutineEffects;
+  mSite: TEffectSite;
+begin
+  mEffects := EffectsOf('Offen');
+  mSite := SiteOf(mEffects, TEffectKind.Wait);
+  Assert.IsTrue(mSite.Possible);
+  Assert.AreEqual('TDienst.Virt,TDienst.Warte', string.Join(',', mSite.Path));
+  Assert.AreEqual(1, Integer(Length(mEffects.Sites)));
+  Assert.AreEqual(0, mEffects.Virtuals);
+  Assert.AreEqual(1, mEffects.Pointers);
+  Assert.IsFalse(mEffects.IsComplete);
+end;
+
+procedure TEffectAnalysisTests.InterfaceCallNamesPossibleTarget;
+var
+  mEffects: TRoutineEffects;
+  mSite: TEffectSite;
+begin
+  mEffects := EffectsIn('TNutzer', 'Ueber');
+  mSite := SiteOf(mEffects, TEffectKind.FileIo);
+  Assert.IsTrue(mSite.Possible);
+  Assert.AreEqual('ISpeicher.Lade,TDateiSpeicher.Lade', string.Join(',', mSite.Path));
+  Assert.AreEqual(cStoreFile, mSite.FileName);
+  Assert.AreEqual(TTestSource.LineOf(cStore, 'TFile.ReadAllText'), mSite.Line);
+  Assert.AreEqual(0, mEffects.Virtuals);
+  Assert.IsTrue(mEffects.IsComplete);
+end;
+
+procedure TEffectAnalysisTests.CertainSiteWinsOverPossible;
+var
+  mEffects: TRoutineEffects;
+  mSite: TEffectSite;
+begin
+  mEffects := EffectsIn('TNutzer', 'Beides');
+  Assert.AreEqual(1, Integer(Length(mEffects.Sites)));
+  mSite := SiteOf(mEffects, TEffectKind.Wait);
+  Assert.IsFalse(mSite.Possible);
+  Assert.AreEqual('TNutzer.Pause', string.Join(',', mSite.Path));
+  Assert.AreEqual(TTestSource.LineOf(cStore, 'Sleep(9)'), mSite.Line);
+end;
+
+procedure TEffectAnalysisTests.InheritedCallIsCertain;
+var
+  mEffects: TRoutineEffects;
+  mSite: TEffectSite;
+begin
+  mEffects := EffectsIn('TAbleitung', 'Arbeite');
+  mSite := SiteOf(mEffects, TEffectKind.Wait);
+  Assert.IsFalse(mSite.Possible);
+  Assert.AreEqual('TBasis.Arbeite', string.Join(',', mSite.Path));
+  Assert.IsTrue(mEffects.IsComplete);
+end;
+
+procedure TEffectAnalysisTests.BareInheritedIsFollowed;
+var
+  mEffects: TRoutineEffects;
+  mSite: TEffectSite;
+begin
+  mEffects := EffectsIn('TEnkel', 'Arbeite');
+  mSite := SiteOf(mEffects, TEffectKind.Wait);
+  Assert.IsFalse(mSite.Possible);
+  Assert.AreEqual('TBasis.Arbeite', string.Join(',', mSite.Path));
+  Assert.IsTrue(mEffects.IsComplete);
+end;
+
+procedure TEffectAnalysisTests.AbstractWithoutTargetStaysOpen;
 var
   mEffects: TRoutineEffects;
 begin
-  mEffects := EffectsOf('Offen');
+  mEffects := EffectsIn('TNutzer', 'NurLeer');
   Assert.IsTrue(mEffects.IsEmpty);
   Assert.AreEqual(1, mEffects.Virtuals);
-  Assert.AreEqual(1, mEffects.Pointers);
   Assert.IsFalse(mEffects.IsComplete);
+end;
+
+procedure TEffectAnalysisTests.TooManyTargetsStayOpen;
+const
+  cFile = 'C:\P\Viele.pas';
+var
+  mTypes, mBodies: string;
+  mIndex: Integer;
+  mManyIndex: ISymbolIndex;
+  mResolver: TNameResolver;
+  mUnit: TUnitIndex;
+  mText: string;
+  mEffects: TRoutineEffects;
+begin
+  mTypes := '';
+  mBodies := '';
+  for mIndex := 0 to TEffectAnalysis.cMaxTargets do
+  begin
+    mTypes := mTypes + Format('  T%0:d = class(TInterfacedObject, ILos)'#10'    procedure Los;'#10'  end;'#10, [mIndex]);
+    mBodies := mBodies + Format('procedure T%0:d.Los;'#10'begin'#10'  Sleep(%0:d);'#10'end;'#10, [mIndex]);
+  end;
+  mText := 'unit Viele;'#10'interface'#10'type'#10'  ILos = interface'#10'    procedure Los;'#10'  end;'#10 + mTypes +
+    'procedure Start(const ALos: ILos);'#10'implementation'#10 + mBodies +
+    'procedure Start(const ALos: ILos);'#10'begin'#10'  ALos.Los;'#10'end;'#10'end.';
+  mManyIndex := TSymbolIndex.Create;
+  mUnit := TIndexExtractor.ExtractText(mText, cFile, nil);
+  mManyIndex.AddUnit(mUnit);
+  mResolver := TNameResolver.Create(mManyIndex);
+  try
+    mEffects := TEffectAnalysis.Collect(TEffectSource.Create(mResolver, mManyIndex, TTestSource.Reader(cFile, mText),
+      nil, TEffectAnalysis.cDefaultDepth), TResolvedSymbol.FromIndex(mUnit, mManyIndex.FindSymbols('Start')[0].Symbol));
+    Assert.IsTrue(SiteOf(mEffects, TEffectKind.Wait).Possible);
+    Assert.AreEqual(1, mEffects.Virtuals);
+    Assert.IsFalse(mEffects.IsComplete);
+  finally
+    mResolver.Free;
+  end;
 end;
 
 procedure TEffectAnalysisTests.OwnRoutineNamedSleepIsFollowed;
