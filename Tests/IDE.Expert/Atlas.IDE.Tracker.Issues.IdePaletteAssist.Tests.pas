@@ -28,8 +28,6 @@ type
     FAssist: TAtlasIdePaletteAssist;
     /// <summary>Gemeldete Antworten.</summary>
     FAnswers: Integer;
-    /// <summary>Schaltet issues.queryAssist.</summary>
-    procedure UseSetting(AOn: Boolean);
     /// <summary>Tracker der Tests.</summary>
     function Target: TAtlasTrackerTarget;
     /// <summary>Tippt APattern in die Palette.</summary>
@@ -60,8 +58,6 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.StoreIo,
-  Atlas.Tests.FixedSettings,
   Atlas.IDE.Tracker.Issues.PaletteSearch;
 
 { TAtlasIdePaletteAssistTests }
@@ -69,7 +65,7 @@ uses
 procedure TAtlasIdePaletteAssistTests.Setup;
 begin
   FPrevious := TAtlasSettings.Source;
-  UseSetting(True);
+  UseQueryAssist(True);
   FAnswers := 0;
   FFake := TFakeQueryAssist.Create;
   FFakeRef := FFake;
@@ -89,15 +85,6 @@ begin
   FFakeRef := nil;
   TAtlasSettings.Use(FPrevious);
   FPrevious := Default(TAtlasSettingsSource);
-end;
-
-procedure TAtlasIdePaletteAssistTests.UseSetting(AOn: Boolean);
-var
-  mSettings: TAtlasPluginSettings;
-begin
-  mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.IssuesQueryAssist := AOn;
-  TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
 end;
 
 function TAtlasIdePaletteAssistTests.Target: TAtlasTrackerTarget;
@@ -164,7 +151,7 @@ procedure TAtlasIdePaletteAssistTests.PlainTextAndSettingAskNothing;
 begin
   Enter('#Speicherleck');
   FAssist.Ask(Target);
-  UseSetting(False);
+  UseQueryAssist(False);
   Enter('#State: Of');
   FAssist.Ask(Target);
   Assert.AreEqual('', FFake.Questions);

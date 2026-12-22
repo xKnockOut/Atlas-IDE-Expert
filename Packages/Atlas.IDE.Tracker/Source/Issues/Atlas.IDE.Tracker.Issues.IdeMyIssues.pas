@@ -402,12 +402,31 @@ begin
     AIssues.Context.Selection.Filter);
 end;
 
+/// <summary>Trägt in AView ein, was die Kachel zu den Abfragen des Projekts mit dem Ziel ACached zeigt: Auswahl,
+/// Trefferzahlen und zusätzlicher Filter (#2439, #2440, #2438).</summary>
+procedure AddQueries(AContext: TAtlasIdeIssuesContext; const ACached: TAtlasIssuesCachedTarget;
+  const AProvider: IAtlasTrackerProvider; var AView: TAtlasIssuesView);
+var
+  mState: TAtlasIssuesState;
+begin
+  AView.Queries := ACached.Queries;
+  AView.QueryIndex := ACached.QueryIndex;
+  // Kopie: Nach einem anderen Tracker gelten die gemerkten Zahlen hier nicht mehr.
+  mState := AContext.StateOf(AView.Project);
+  mState.CountFor(ACached.Target);
+  AView.QueryCounts := TAtlasMyIssues.QueryCounts(mState, ACached.Queries);
+  AView.Picker := TAtlasSettings.Current.IssuesQueryPicker;
+  AView.QueryCountsExact := TAtlasSettings.Current.IssuesCountsQueries and mState.CountsExact;
+  AView.QueryText := TAtlasQueryNarrowing.SentText(AProvider, ACached.Target);
+  AView.Extra := AContext.Selection.ExtraOf(AView.Project);
+  AView.CanNarrow := ACached.Target.Configured and not AContext.Selection.AllMode;
+end;
+
 function TAtlasIdeIssues.ViewOf(const AProject: string): TAtlasIssuesView;
 var
   mCached: TAtlasIssuesCachedTarget;
   mTarget: TAtlasTrackerTarget;
   mProvider: IAtlasTrackerProvider;
-  mState: TAtlasIssuesState;
 begin
   Result := Default(TAtlasIssuesView);
   Result.Items := nil;
@@ -429,17 +448,7 @@ begin
     Result.Tracker := mProvider.Caption;
   end;
   Result.TrackerProject := mTarget.Project;
-  Result.Queries := mCached.Queries;
-  Result.QueryIndex := mCached.QueryIndex;
-  // Kopie: Nach einem anderen Tracker gelten die gemerkten Zahlen hier nicht mehr.
-  mState := FContext.StateOf(AProject);
-  mState.CountFor(mTarget);
-  Result.QueryCounts := TAtlasMyIssues.QueryCounts(mState, mCached.Queries);
-  Result.Picker := TAtlasSettings.Current.IssuesQueryPicker;
-  Result.QueryCountsExact := TAtlasSettings.Current.IssuesCountsQueries and mState.CountsExact;
-  Result.QueryText := TAtlasQueryNarrowing.SentText(mProvider, mTarget);
-  Result.Extra := FContext.Selection.ExtraOf(AProject);
-  Result.CanNarrow := mTarget.Configured and not FContext.Selection.AllMode;
+  AddQueries(FContext, mCached, mProvider, Result);
   Result.Querying := TAtlasMyIssuesPlan.SameProject(FContext.QueryProject, AProject);
   Result.Starting := FContext.StartProject <> '';
   if SameText(FContext.Notice.Project, AProject) then

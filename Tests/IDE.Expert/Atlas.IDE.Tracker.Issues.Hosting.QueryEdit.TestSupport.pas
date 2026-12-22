@@ -44,10 +44,25 @@ type
     procedure Release;
   end;
 
+/// <summary>Vorgaben als Einstellungen, issues.queryAssist auf AOn.</summary>
+procedure UseQueryAssist(AOn: Boolean);
+
 implementation
 
 uses
-  System.StrUtils;
+  System.StrUtils,
+  Atlas.Plugin.Settings.Access,
+  Atlas.Plugin.Settings.StoreIo,
+  Atlas.Tests.FixedSettings;
+
+procedure UseQueryAssist(AOn: Boolean);
+var
+  mSettings: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  mSettings.IssuesQueryAssist := AOn;
+  TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
+end;
 
 { TFakeQueryAssist }
 

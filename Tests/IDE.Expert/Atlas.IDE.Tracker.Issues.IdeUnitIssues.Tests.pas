@@ -99,6 +99,7 @@ type
 implementation
 
 uses
+  Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.Localization.Strings.Tests,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Results.Model,
@@ -207,16 +208,7 @@ end;
 
 function TAtlasIdeUnitIssuesTests.Run(const AWork, ADone: TProc): Boolean;
 begin
-  AWork();
-  if FDelayed then
-  begin
-    FWaiting.Add(ADone);
-  end
-  else
-  begin
-    ADone();
-  end;
-  Result := True;
+  Result := RunWork(AWork, ADone, FDelayed, FWaiting);
 end;
 
 class function TAtlasIdeUnitIssuesTests.TargetOf(const AName, AQuery: string): TAtlasTrackerTarget;

@@ -7,6 +7,7 @@ interface
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
@@ -128,12 +129,29 @@ function QueryNames(const AQueries: TArray<TAtlasTrackerQuery>): string;
 /// <summary>Zustandsmaschine ab „In Bearbeitung“ (Feld 82-11) mit den benannten Ereignissen „Zur Prüfung geben“,
 /// „Zurückstellen“ und „Abbrechen“; ACancelId ist die Kennung von „Abbrechen“.</summary>
 function NamedRules(const ACancelId: string): TAtlasTrackerStateRules;
+/// <summary>Hintergrundarbeit im selben Aufruf: AWork sofort, ADone danach oder mit ADelayed erst, wenn der Test es
+/// aus AWaiting aufruft. Immer True.</summary>
+function RunWork(const AWork, ADone: TProc; ADelayed: Boolean; AWaiting: TList<TProc>): Boolean;
 
 implementation
 
 uses
   System.IOUtils,
   Atlas.Tests.Files;
+
+function RunWork(const AWork, ADone: TProc; ADelayed: Boolean; AWaiting: TList<TProc>): Boolean;
+begin
+  AWork();
+  if ADelayed then
+  begin
+    AWaiting.Add(ADone);
+  end
+  else
+  begin
+    ADone();
+  end;
+  Result := True;
+end;
 
 { TNotFoundTransport }
 

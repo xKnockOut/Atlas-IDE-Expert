@@ -150,6 +150,7 @@ implementation
 uses
   System.IOUtils,
   System.DateUtils,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.Tests.TempFolder,
   Atlas.Tests.FixedSettings,
   Atlas.Plugin.Settings.Values,
@@ -304,16 +305,7 @@ end;
 
 function TAtlasIdeIssueMentionsTests.Run(const AWork, ADone: TProc): Boolean;
 begin
-  AWork();
-  if FDelayed then
-  begin
-    FWaiting.Add(ADone);
-  end
-  else
-  begin
-    ADone();
-  end;
-  Result := True;
+  Result := RunWork(AWork, ADone, FDelayed, FWaiting);
 end;
 
 function TAtlasIdeIssueMentionsTests.Ask(const ACommand, AArguments: string; ATimeoutMs: Cardinal;

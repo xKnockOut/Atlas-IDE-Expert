@@ -27,6 +27,16 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Requests;
 
 type
+  /// <summary>Was in einem TAtlasQueryEdit gerade mit den Eingaben geschieht.</summary>
+  TAtlasQueryEditInput = record
+    /// <summary>Seit der letzten Eingabe darf die Liste aufgehen; Esc, Übernehmen und Verlassen beenden das.</summary>
+    Typing: Boolean;
+    /// <summary>Das Zeichen zur verbrauchten Taste nicht einfügen.</summary>
+    SwallowChar: Boolean;
+    /// <summary>Ein Vorschlag wird gerade eingefügt.</summary>
+    Accepting: Boolean;
+  end;
+
   /// <summary>Eingabefeld für Abfragen; schlägt beim Tippen vor und markiert, was der Tracker nicht versteht.</summary>
   TAtlasQueryEdit = class(TEdit)
   private
@@ -40,12 +50,8 @@ type
     FOnTarget: TAtlasQueryTargetEvent;
     /// <summary>Wartezeit in Millisekunden.</summary>
     FRequestDelay: Integer;
-    /// <summary>Seit der letzten Eingabe darf die Liste aufgehen; Esc, Übernehmen und Verlassen beenden das.</summary>
-    FTyping: Boolean;
-    /// <summary>Das Zeichen zur verbrauchten Taste nicht einfügen.</summary>
-    FSwallowChar: Boolean;
-    /// <summary>Ein Vorschlag wird gerade eingefügt.</summary>
-    FAccepting: Boolean;
+    /// <summary>Was gerade mit den Eingaben geschieht.</summary>
+    FInput: TAtlasQueryEditInput;
     /// <summary>Sind Vorschläge möglich (Assist gesetzt, Text änderbar)?</summary>
     function CanAssist: Boolean;
     /// <summary>Fragt zum jetzigen Text; ATyping: die Liste darf aufgehen; AOnDemand: mit Strg+Leertaste verlangt.
@@ -175,7 +181,7 @@ begin
     Exit;
   end;
   RepaintErrors;
-  FTyping := ATyping;
+  FInput.Typing := ATyping;
   FRequests.OnTarget := FOnTarget;
   FRequests.DelayMs := FRequestDelay;
   FRequests.Typed(Text, SelStart + SelLength, AOnDemand);
@@ -224,7 +230,7 @@ var
   mAnswer: TAtlasQueryAnswer;
 begin
   mAnswer := FRequests.Answer;
-  if FTyping and (SelLength = 0) and (mAnswer.Caret = SelStart) and
+  if FInput.Typing and (SelLength = 0) and (mAnswer.Caret = SelStart) and
     TAtlasQueryEditPlan.ShowsList(mAnswer, FRequests.OnDemand) then
   begin
     FList.Show(mAnswer.Suggestions,
@@ -276,7 +282,7 @@ begin
   end;
   mItem := mAnswer.Suggestions[AIndex];
   mItem.ApplyTo(mAnswer.Text, mCaret);
-  FAccepting := True;
+  FInput.Accepting := True;
   try
     // Nach einem Klick auf die Liste. Vor dem Markieren: Beim Betreten markiert die VCL den ganzen Text.
     if not Focused then
@@ -288,7 +294,7 @@ begin
     Perform(EM_REPLACESEL, 1, LPARAM(PChar(mItem.Inserted)));
     SelStart := mCaret;
   finally
-    FAccepting := False;
+    FInput.Accepting := False;
   end;
   // Auch ohne Liste neu fragen: Die Fehlerstellen haben sich geändert.
   Ask(TAtlasQueryEditPlan.GoesOn(mItem), False);
@@ -305,7 +311,7 @@ begin
   end;
   // Nur wo gerade getippt wird, bleibt eine Stelle ohne Wellenlinie.
   mCaret := -1;
-  if FTyping then
+  if FInput.Typing then
   begin
     mCaret := SelStart;
   end;
@@ -331,7 +337,7 @@ end;
 procedure TAtlasQueryEdit.Change;
 begin
   inherited;
-  if (FList = nil) or FAccepting then
+  if (FList = nil) or FInput.Accepting then
   begin
     Exit;
   end;
@@ -354,7 +360,7 @@ begin
   begin
     mAction := TAtlasQueryEditPlan.KeyAction(Key, Shift, FList.Shown);
   end;
-  FSwallowChar := mAction <> TAtlasQueryKey.None;
+  FInput.SwallowChar := mAction <> TAtlasQueryKey.None;
   case mAction of
     TAtlasQueryKey.None:
       inherited;
@@ -364,14 +370,14 @@ begin
       AcceptItem(FList.Selected);
     TAtlasQueryKey.Close:
       begin
-        FTyping := False;
+        FInput.Typing := False;
         HideList;
         RepaintErrors;
       end;
   else
     FList.Move(mAction);
   end;
-  if FSwallowChar then
+  if FInput.SwallowChar then
   begin
     Key := 0;
   end;
@@ -379,9 +385,9 @@ end;
 
 procedure TAtlasQueryEdit.KeyPress(var Key: Char);
 begin
-  if FSwallowChar then
+  if FInput.SwallowChar then
   begin
-    FSwallowChar := False;
+    FInput.SwallowChar := False;
     Key := #0;
   end
   else
@@ -408,7 +414,7 @@ begin
   // Der Klick auf die Liste nimmt dem Feld den Fokus: Dann übernimmt sie erst noch.
   if (FList <> nil) and not FList.HasFocus then
   begin
-    FTyping := False;
+    FInput.Typing := False;
     HideList;
     RepaintErrors;
   end;

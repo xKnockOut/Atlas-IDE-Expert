@@ -42,8 +42,6 @@ type
     FAccess: TNamedAccess;
     /// <summary>Hält FAccess.</summary>
     FAccessRef: IAtlasTrackerAccess;
-    /// <summary>issues.queryAssist auf AOn setzen.</summary>
-    procedure UseSetting(AOn: Boolean);
     /// <summary>Verbindungen „Firma“ (YouTrack, deutsch) und „GitHub“.</summary>
     function TwoConnections: TArray<TAtlasTrackerConnection>;
   public
@@ -73,9 +71,8 @@ implementation
 uses
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
-  Atlas.IDE.Tracker.Shell.QueryAssist,
-  Atlas.Plugin.Settings.StoreIo,
-  Atlas.Tests.FixedSettings;
+  Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.TestSupport,
+  Atlas.IDE.Tracker.Shell.QueryAssist;
 
 { TNamedAccess }
 
@@ -116,7 +113,7 @@ end;
 procedure TAtlasTrackerShellQueryAssistTests.Setup;
 begin
   FPrevious := TAtlasSettings.Source;
-  UseSetting(True);
+  UseQueryAssist(True);
   FAccess := TNamedAccess.Create;
   FAccessRef := FAccess;
   TAtlasTrackerShellQueryAssist.UseAccess(FAccessRef);
@@ -129,15 +126,6 @@ begin
   FAccessRef := nil;
   TAtlasSettings.Use(FPrevious);
   FPrevious := Default(TAtlasSettingsSource);
-end;
-
-procedure TAtlasTrackerShellQueryAssistTests.UseSetting(AOn: Boolean);
-var
-  mSettings: TAtlasPluginSettings;
-begin
-  mSettings := TAtlasPluginSettings.Defaults;
-  mSettings.IssuesQueryAssist := AOn;
-  TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
 end;
 
 function TAtlasTrackerShellQueryAssistTests.TwoConnections: TArray<TAtlasTrackerConnection>;
@@ -153,9 +141,9 @@ var
 begin
   mAssist := TAtlasTrackerShellQueryAssist.Current;
   Assert.IsNotNull(mAssist);
-  UseSetting(False);
+  UseQueryAssist(False);
   Assert.IsNull(TAtlasTrackerShellQueryAssist.Current);
-  UseSetting(True);
+  UseQueryAssist(True);
   Assert.AreSame(mAssist, TAtlasTrackerShellQueryAssist.Current, 'eine Hilfe für alle Felder');
 end;
 

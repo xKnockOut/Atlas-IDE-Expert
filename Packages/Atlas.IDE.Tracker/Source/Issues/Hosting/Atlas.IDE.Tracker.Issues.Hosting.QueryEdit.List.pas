@@ -59,8 +59,11 @@ type
     procedure FillBox;
     /// <summary>Linke obere Ecke des Felds auf AHost.</summary>
     function FieldPlace(AHost: TWinControl): TPoint;
-    /// <summary>Schließt die Liste, wenn das Feld nicht mehr dort steht, wo sie aufging, oder wenn ohne Formular
-    /// weder das Feld noch sie den Fokus hat: Dort meldet niemand, dass er ging.</summary>
+    /// <summary>Hat auf AHost ohne Formular weder das Feld noch die Liste den Fokus? Dort meldet niemand, dass er
+    /// ging.</summary>
+    function FocusGone(AHost: TWinControl): Boolean;
+    /// <summary>Schließt die Liste, wenn das Feld nicht mehr dort steht, wo sie aufging, oder der Fokus weg ist.
+    /// </summary>
     procedure WatchTimer(Sender: TObject);
     /// <summary>Lage unter bzw. über dem Feld, linker Rand bei AX (im Feld).</summary>
     procedure PlaceBox(AHost: TWinControl; AX: Integer);
@@ -212,13 +215,17 @@ begin
   Result := AHost.ScreenToClient(FField.Parent.ClientToScreen(Point(FField.Left, FField.Top)));
 end;
 
+function TAtlasQueryList.FocusGone(AHost: TWinControl): Boolean;
+begin
+  Result := not (AHost is TCustomForm) and not FField.Focused and not HasFocus;
+end;
+
 procedure TAtlasQueryList.WatchTimer(Sender: TObject);
 var
   mHost: TWinControl;
 begin
   mHost := HostOf(FField);
-  if (mHost = nil) or not FField.HandleAllocated or (FieldPlace(mHost) <> FPlace) or
-    (not (mHost is TCustomForm) and not FField.Focused and not HasFocus) then
+  if (mHost = nil) or not FField.HandleAllocated or (FieldPlace(mHost) <> FPlace) or FocusGone(mHost) then
   begin
     Hide;
   end;

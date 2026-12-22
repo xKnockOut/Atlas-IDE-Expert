@@ -332,16 +332,7 @@ end;
 
 function TAtlasIdeUnitCountsTests.Run(const AWork, ADone: TProc): Boolean;
 begin
-  AWork();
-  if FDelayed then
-  begin
-    FWaiting.Add(ADone);
-  end
-  else
-  begin
-    ADone();
-  end;
-  Result := True;
+  Result := RunWork(AWork, ADone, FDelayed, FWaiting);
 end;
 
 function TAtlasIdeUnitCountsTests.Target(out ATarget: TAtlasTrackerTarget): Boolean;
