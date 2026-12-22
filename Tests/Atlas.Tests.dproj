@@ -1876,6 +1876,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.BodyPlan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.CallPlan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.CallPlan.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.ChangePlan.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.ChangePlan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.InheritedPlan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.InheritedPlan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.MemberPlan.pas"/>
@@ -3477,6 +3479,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Outline\Atlas.Plugin.Outline.Model.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Outline.Model.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.Outline.TestSupport.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Outline.TestSupport.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Frame.pas">
             <Form>AtlasOutlineFrame</Form>
             <FormType>dfm</FormType>
@@ -3489,6 +3492,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Frame.Members.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.DragGesture.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.Frame.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.Frame.Plans.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Bar.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.Bar.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Analysis\Source\Architecture\Atlas.IDE.Analysis.Architecture.Model.pas"/>

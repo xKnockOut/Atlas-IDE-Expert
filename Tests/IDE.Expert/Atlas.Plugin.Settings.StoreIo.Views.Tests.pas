@@ -699,6 +699,7 @@ begin
   Assert.IsTrue(mSettings.OutlineConditions);
   Assert.IsFalse(mSettings.OutlineInherited);
   Assert.IsTrue(mSettings.OutlineDragMembers);
+  Assert.IsTrue(mSettings.OutlineChangeMarks);
   Assert.AreEqual('fallback', mSettings.OutlineStructureView);
   Assert.IsTrue(mSettings.OutlineStructureViewFindings);
   mSettings.Outline := False;
@@ -707,6 +708,7 @@ begin
   mSettings.OutlineConditions := False;
   mSettings.OutlineInherited := True;
   mSettings.OutlineDragMembers := False;
+  mSettings.OutlineChangeMarks := False;
   mSettings.OutlineStructureView := 'replace';
   mSettings.OutlineStructureViewFindings := False;
   mStore := TMemoryStore.Create;
@@ -719,6 +721,7 @@ begin
   Assert.IsFalse(mLoaded.OutlineConditions);
   Assert.IsTrue(mLoaded.OutlineInherited);
   Assert.IsFalse(mLoaded.OutlineDragMembers);
+  Assert.IsFalse(mLoaded.OutlineChangeMarks);
   Assert.AreEqual('replace', mLoaded.OutlineStructureView);
   Assert.IsFalse(mLoaded.OutlineStructureViewFindings);
   // Ältere Einstellung outline.alphabetical (#537) wird zu outline.sort (#2580); Unbekanntes zu source.

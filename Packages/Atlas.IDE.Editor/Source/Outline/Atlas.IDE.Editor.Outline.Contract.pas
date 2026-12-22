@@ -2,7 +2,8 @@
 /// hineinreicht.</summary>
 /// <remarks>
 /// Vertrag des Features Gliederungsfenster (#537): Befehle als Methodenreferenzen für Menü und Befehle des Moduls,
-/// und die Dienste, die die Shell des Moduls beim Start hineinreicht (#2577): Änderungen am Code und Meldungszeilen.
+/// und die Dienste, die die Shell des Moduls beim Start hineinreicht (#2577): Änderungen am Code, Meldungszeilen und
+/// die Änderungen gegenüber der Vergleichsbasis (#2576).
 /// Die Sitzung des Servers (Klasse aus Atlas.Plugin) reicht die Composition getrennt weiter.</remarks>
 unit Atlas.IDE.Editor.Outline.Contract;
 
@@ -10,7 +11,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Base.Foundation.CodeEdits;
+  Atlas.IDE.Base.Foundation.CodeEdits,
+  Atlas.IDE.Base.Foundation.LineChanges;
 
 type
   /// <summary>Befehle des Features; leer (Default), solange das Feature nicht läuft.</summary>
@@ -43,6 +45,8 @@ type
     RunCommand: TAtlasOutlineRunCommand;
     /// <summary>Umbauten für die gewählten Mitglieder (#2578); nil ohne, dann fehlen die Einträge.</summary>
     RunRefactoring: TAtlasOutlineRunRefactoring;
+    /// <summary>Änderungsmarken der Versionsverwaltung (#2576); nil ohne, dann fehlen die Punkte.</summary>
+    LineChanges: IAtlasLineChangesLookup;
   end;
 
 implementation
