@@ -45,6 +45,10 @@ type
       static;
     /// <summary>Darf die Seite APage im Browser öffnen (nur https)?</summary>
     class function Opens(const APage: string): Boolean; static;
+    /// <summary>ASetup um die Hinweise zu einem Fehlerbericht (#2646) ergänzen: Name und Version AVersion des
+    /// Projekts AProject ('' ohne), Wurzeln ARoot (Arbeitskopie, '' ohne) und Projektordner. Benutzernamen und Sprache
+    /// setzt der Aufrufer.</summary>
+    class procedure AddHints(var ASetup: TAtlasNewIssueSetup; const AProject, AVersion, ARoot: string); static;
   end;
 
   /// <summary>Regeln des Dialogs „Issue anlegen“ (IAtlasNewIssueRules): Vorlagen (#2137) über TAtlasIssueForms,
@@ -92,6 +96,7 @@ uses
   Atlas.IDE.Tracker.Issues.IssueForms,
   Atlas.IDE.Tracker.Issues.NewIssue,
   Atlas.IDE.Tracker.Issues.NewIssueGitHub,
+  Atlas.IDE.Tracker.Issues.NewIssueHints,
   Atlas.IDE.Tracker.Issues.Texts;
 
 const
@@ -180,6 +185,24 @@ end;
 class function TAtlasNewIssuePlan.Opens(const APage: string): Boolean;
 begin
   Result := APage.StartsWith(cHttps, True);
+end;
+
+class procedure TAtlasNewIssuePlan.AddHints(var ASetup: TAtlasNewIssueSetup; const AProject, AVersion,
+  ARoot: string);
+begin
+  ASetup.HintRules := TAtlasNewIssueHintRules.Create;
+  ASetup.HintFacts.AtlasVersion := ASetup.Facts.Version;
+  ASetup.HintFacts.ProjectName := ChangeFileExt(ExtractFileName(AProject), '');
+  ASetup.HintFacts.ProjectVersion := AVersion;
+  ASetup.HintFacts.Roots := nil;
+  if ARoot <> '' then
+  begin
+    ASetup.HintFacts.Roots := [ARoot];
+  end;
+  if AProject <> '' then
+  begin
+    ASetup.HintFacts.Roots := ASetup.HintFacts.Roots + [ExtractFileDir(AProject)];
+  end;
 end;
 
 { TAtlasNewIssueRules }
