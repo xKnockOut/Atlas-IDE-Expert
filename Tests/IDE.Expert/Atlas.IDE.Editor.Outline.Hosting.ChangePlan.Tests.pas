@@ -50,6 +50,12 @@ type
     [Test]
     procedure DeletedLinesInNestedTypeGoToInnermost;
     [Test]
+    procedure DeletedLinesBesideChangedLineGoToType;
+    [Test]
+    procedure DeletedLinesBesideChangedHeaderOfType;
+    [Test]
+    procedure DeletedLinesInChangedMemberGiveNoHint;
+    [Test]
     procedure DeletedLinesBetweenBodiesGiveNoHint;
     [Test]
     procedure OverloadsAreKeptApart;
@@ -532,6 +538,58 @@ begin
   Assert.AreEqual('TPosten', mBefore.Own);
   // Vor dem verschachtelten Typ: der umgebende.
   Assert.AreEqual('TKasse:1', Source.DeletedBefore('      TPosten = record'#10, '      TAlt = Integer;'#10).Deleted);
+end;
+
+procedure TAtlasOutlineChangePlanTests.DeletedLinesBesideChangedLineGoToType;
+var
+  mBefore: TBefore;
+begin
+  // Eine Deklaration geändert, die darunter bzw. darüber gelöscht: ein Block mit mehr früheren als neuen Zeilen.
+  mBefore := Source.Was('    procedure Leeren;'#10, '    procedure Leeren(A: Word);'#10'    procedure Zu;'#10);
+  Assert.AreEqual(1, Integer(Length(mBefore.Changes)), 'Voraussetzung: ein Block');
+  Assert.AreEqual('TKasse:geändert,Leeren:geändert', mBefore.Marks);
+  Assert.AreEqual('TKasse:1', mBefore.Deleted);
+  Assert.AreEqual('TKasse,Leeren', mBefore.Own, 'der Typ ist Treffer, damit der Hinweis im Filter steht');
+  Assert.AreEqual('TKasse:2', Source.Was('    procedure Leeren;'#10,
+    '    procedure Auf;'#10'    procedure Zu;'#10'    procedure Leeren(A: Word);'#10).Deleted);
+  // Im verschachtelten Typ zählt der innerste.
+  Assert.AreEqual('TPosten:1', Source.Was('        Preis: Integer;'#10,
+    '        Preis: Word;'#10'        Rabatt: Word;'#10).Deleted);
+  // Das Ende einer mehrzeiligen Deklaration und die nächste: nicht nur ein Mitglied.
+  Assert.AreEqual('TKasse:1', Source.Was('      C: Integer); overload;'#10'    procedure Buchen; overload;'#10,
+    '      C: Word); overload;'#10'    procedure Zu;'#10'    procedure Buchen(X: Word); overload;'#10).Deleted);
+  // Gleich viele Zeilen ersetzt: nichts gelöscht.
+  Assert.AreEqual('', Source.Was('    FSumme: Integer;'#10'    FStand: Integer;'#10,
+    '    FAlt: Word;'#10'    FAelter: Word;'#10).Deleted);
+end;
+
+procedure TAtlasOutlineChangePlanTests.DeletedLinesBesideChangedHeaderOfType;
+begin
+  Assert.AreEqual('TKasse:1', Source.Was('  TKasse = class'#10, '  TKasse = class(TObject)'#10'    FAlt: Word;'#10)
+    .Deleted);
+  Assert.AreEqual('TPosten:1', Source.Was('      TPosten = record'#10,
+    '      TPosten = packed record'#10'        Nr: Integer;'#10).Deleted);
+  // Ein Typ in einer Zeile hat keine Zeilen, die darin fehlen könnten.
+  Assert.AreEqual('', Source.Was('  TArt = (aBar, aKarte);'#10, '  TArt = (aBar);'#10'  TAlt = Integer;'#10).Deleted);
+end;
+
+procedure TAtlasOutlineChangePlanTests.DeletedLinesInChangedMemberGiveNoHint;
+var
+  mBefore: TBefore;
+begin
+  // Parameter zusammengefasst: Die Zeilen fehlen der Deklaration, und die trägt ihre Marke.
+  mBefore := Source.Was('      B: Integer;'#10, '      B: Word;'#10'      X: Word;'#10);
+  Assert.AreEqual('TKasse:geändert,Buchen:geändert', mBefore.Marks);
+  Assert.AreEqual('', mBefore.Deleted);
+  Assert.AreEqual('Buchen', mBefore.Own);
+  // Auch ab ihrer ersten und bis zu ihrer letzten Zeile.
+  Assert.AreEqual('', Source.Was('    procedure Buchen(A: Integer;'#10,
+    '    procedure Buchen('#10'      A: Word;'#10).Deleted);
+  Assert.AreEqual('', Source.Was('      C: Integer); overload;'#10,
+    '      C: Word;'#10'      D: Word); overload;'#10).Deleted);
+  // Im Rumpf und zwischen Rümpfen.
+  Assert.AreEqual('', Source.Was('  FStand := B;'#10, '  FStand := C;'#10'  Pruefen;'#10).Deleted);
+  Assert.AreEqual('', Source.Was('procedure Helfen;'#10, 'procedure Weg;'#10'procedure Hilfe;'#10).Deleted);
 end;
 
 procedure TAtlasOutlineChangePlanTests.DeletedLinesBetweenBodiesGiveNoHint;

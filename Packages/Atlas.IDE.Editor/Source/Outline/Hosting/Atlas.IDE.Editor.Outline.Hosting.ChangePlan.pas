@@ -10,6 +10,8 @@
 /// - Gelöschte Zeilen im Bereich eines Typs außerhalb seiner Mitglieder zählen beim innersten Typ; Rows hängt dafür
 ///   nach seinen eigenen Mitgliedern die Zeile „Zeilen gelöscht (n)“ an. Löschungen zwischen Rümpfen im
 ///   implementation-Teil gehören zu keinem Eintrag.
+/// - Grenzt eine Löschung an eine geänderte Zeile, meldet der Vergleich einen geänderten Block mit mehr früheren als
+///   neuen Zeilen. Was zu viel ist, zählt ebenso beim Typ, außer der Block liegt ganz in einem mehrzeiligen Mitglied.
 /// - Aligned rückt die Blöcke vorher an die Grenzen der Methoden: Ein Zeilenvergleich darf eine neue Methode auch
 ///   vom „end;“ der Methode darüber bis zu ihrem „begin“ melden, dann wären beide geändert statt eine neu. Dasselbe
 ///   gilt, wenn er sie mit einer geänderten Zeile davor zu einem Block verbindet.
@@ -222,7 +224,8 @@ type
     FSet: TAtlasOutlineChangeSet;
     /// <summary>Innerster Typ je Zeile; cNoOwner in einem Mitglied und außerhalb von Typen.</summary>
     FLineOwner: TArray<Integer>;
-    /// <summary>Innerster Typ je Fuge über der Zeile (dort steht eine Löschung).</summary>
+    /// <summary>Innerster Typ bzw. Mitglied je Fuge über der Zeile (dort steht eine Löschung); cNoOwner außerhalb von
+    /// Typen.</summary>
     FGapOwner: TArray<Integer>;
     /// <summary>Marke des Bereichs von ANode.</summary>
     function RangeMark(ANode: Integer): TAtlasOutlineChange;
@@ -232,6 +235,11 @@ type
     procedure MarkTypesByBodies;
     /// <summary>FLineOwner und FGapOwner füllen: Eltern stehen vor ihren Kindern, die innersten gelten.</summary>
     procedure FindOwners;
+    /// <summary>Liegt AChange ganz im Bereich des Knotens ANode?</summary>
+    function Covers(ANode: Integer; const AChange: TAtlasLineChange): Boolean;
+    /// <summary>Typ, dem die früheren Zeilen ohne Gegenstück aus AChange fehlen: der innerste an den Fugen des Blocks.
+    /// cNoOwner außerhalb von Typen und in einem einzigen Mitglied, das dafür seine Marke trägt.</summary>
+    function DeletedOwner(const AChange: TAtlasLineChange): Integer;
     /// <summary>Eigene Änderungen der Typen und die gelöschten Zeilen aus AChange.</summary>
     procedure Assign(const AChange: TAtlasLineChange);
   public
@@ -346,14 +354,41 @@ begin
     for mLine := FNodes[mIndex].StartLine + 1 to LastLine(FNodes[mIndex]) do
     begin
       FLineOwner[mLine] := mOwner;
-      FGapOwner[mLine] := mOwner;
+      FGapOwner[mLine] := mIndex;
+    end;
+  end;
+end;
+
+function TChangeSetBuilder.Covers(ANode: Integer; const AChange: TAtlasLineChange): Boolean;
+begin
+  Result := (FNodes[ANode].StartLine <= AChange.Line) and
+    (AChange.Line + AChange.Count - 1 <= LastLine(FNodes[ANode]));
+end;
+
+function TChangeSetBuilder.DeletedOwner(const AChange: TAtlasLineChange): Integer;
+var
+  mLine, mNode: Integer;
+begin
+  Result := cNoOwner;
+  // Bei einer Löschung ohne neue Zeilen ist es die eine Fuge, in der sie steht.
+  for mLine := AChange.Line to Min(AChange.Line + AChange.Count, High(FGapOwner)) do
+  begin
+    mNode := FGapOwner[mLine];
+    if IsShownType(FNodes, mNode) then
+    begin
+      // Verschachtelte Typen stehen hinter ihren umgebenden.
+      Result := Max(Result, mNode);
+    end
+    else if (mNode <> cNoOwner) and Covers(mNode, AChange) then
+    begin
+      Exit(cNoOwner);
     end;
   end;
 end;
 
 procedure TChangeSetBuilder.Assign(const AChange: TAtlasLineChange);
 var
-  mLine: Integer;
+  mLine, mDeleted, mOwner: Integer;
 begin
   for mLine := AChange.Line to Min(AChange.Line + AChange.Count, Length(FLineOwner)) - 1 do
   begin
@@ -362,11 +397,12 @@ begin
       FSet.Own[FLineOwner[mLine]] := True;
     end;
   end;
-  if (AChange.Kind = TAtlasLineChangeKind.Deleted) and (AChange.Line < Length(FGapOwner)) and
-    (FGapOwner[AChange.Line] <> cNoOwner) then
+  mDeleted := Length(AChange.OldLines) - AChange.Count;
+  mOwner := DeletedOwner(AChange);
+  if (mDeleted > 0) and (mOwner <> cNoOwner) then
   begin
-    FSet.Own[FGapOwner[AChange.Line]] := True;
-    Inc(FSet.Deleted[FGapOwner[AChange.Line]], Length(AChange.OldLines));
+    FSet.Own[mOwner] := True;
+    Inc(FSet.Deleted[mOwner], mDeleted);
   end;
 end;
 
