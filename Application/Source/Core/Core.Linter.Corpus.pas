@@ -5,8 +5,8 @@
 /// Korpusliste (TCorpus.ParseList), holt Repositorys einmal mit git von github.com nach .atlas-corpus/&lt;Name&gt;
 /// neben der Liste (danach wiederverwendet; zum Auffrischen den Ordner löschen; eine Kopie, die ein Abbruch
 /// unterbrach, erkennt der nächste Lauf an der Datei &lt;Name&gt;~unfertig und holt sie neu) und prüft jedes
-/// Projekt in einem eigenen Prozess wie --check --format json. Die Projekte laufen parallel, höchstens "parallel" gleichzeitig und
-/// mit der Summe von "memoryMb" unter "memoryBudgetMb" (TCorpusMemoryGate).
+/// Projekt in einem eigenen Prozess wie --check --format json. Die Projekte laufen parallel, höchstens "parallel"
+/// gleichzeitig und mit der Summe von "memoryMb" unter "memoryBudgetMb" (TCorpusMemoryGate).
 ///
 /// Ablage neben der Liste: &lt;liste&gt;.run.json (TCorpusRuns, nur Zählungen und Fundstellen) und
 /// bewertungen.csv (TCorpusRatings: neue Stichprobe offen angehängt, vorhandene Bewertungen bleiben). Verglichen
