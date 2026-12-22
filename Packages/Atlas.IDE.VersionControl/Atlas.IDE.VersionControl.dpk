@@ -90,6 +90,7 @@ contains
   Atlas.IDE.VersionControl.Shell.SettingsHooks in 'Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsHooks.pas',
   Atlas.IDE.VersionControl.LineChanges.Hosting.Texts in 'Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.pas',
   Atlas.IDE.VersionControl.LineChanges.Hosting.Captions in 'Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Captions.pas',
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Origins in 'Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Origins.pas',
   Atlas.IDE.VersionControl.LineChanges.Hosting.Data in 'Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Data.pas',
   Atlas.IDE.VersionControl.LineChanges.Hosting.Paint in 'Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Paint.pas',
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers in 'Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Markers.pas',

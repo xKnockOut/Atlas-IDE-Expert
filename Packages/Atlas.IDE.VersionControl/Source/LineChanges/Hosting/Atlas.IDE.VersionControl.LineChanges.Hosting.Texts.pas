@@ -12,7 +12,7 @@ type
   TAtlasVcsLineChangesTextId = (
     ChangeOldTitle, ChangeRevert, ChangeRevertAction, ChangeMoreLines, BlameJustNow, BlameMinutes, BlameHours,
     BlameYesterday, BlameDays, BlameMonth, BlameMonths, BlameYear, BlameYears, BlameUncommitted, BlameUnsaved,
-    BlameLine, BlameCommitTitle, BlameCommitText);
+    BlameLine, BlameCommitTitle, BlameCommitText, BlameMergeSkipped);
 
   TAtlasVcsLineChangesTexts = class
   public
@@ -47,7 +47,8 @@ const
      'Noch nicht gespeichert',
      '%s, %s · %s',
      'Commit %s',
-     'Autor: %s'#10'Datum: %s'#10#10'%s'),
+     'Autor: %s'#10'Datum: %s'#10#10'%s',
+     'Merge %s übersprungen'),
     ('Version in the repository',
      'Revert',
      'Revert change',
@@ -65,7 +66,8 @@ const
      'Not saved yet',
      '%s, %s · %s',
      'Commit %s',
-     'Author: %s'#10'Date: %s'#10#10'%s'));
+     'Author: %s'#10'Date: %s'#10#10'%s',
+     'Merge %s skipped'));
 
 { TAtlasVcsLineChangesTexts }
 

@@ -2145,6 +2145,7 @@ Atlas.IDE.VersionControl.CommitMessage.Providers.Plan.Tests
 Atlas.IDE.VersionControl.CommitMessage.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Captions.Tests
+Atlas.IDE.VersionControl.LineChanges.Hosting.Origins.Tests
 Atlas.IDE.VersionControl.Repository.Texts.Tests
 Atlas.IDE.Welcome.Page.Hosting.Texts.Tests
 Atlas.IDE.Welcome.Shell.Texts.Tests
