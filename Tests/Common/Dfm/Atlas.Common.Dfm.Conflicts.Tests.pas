@@ -1,4 +1,5 @@
-﻿unit Atlas.Common.Dfm.Conflicts.Tests;
+﻿/// <summary>Tests zu Konflikten in Formulardateien: Objektpfad, beteiligte Objekte, Lesbarkeit danach (#1892).</summary>
+unit Atlas.Common.Dfm.Conflicts.Tests;
 
 // Tests für Merge-Konflikte in Formulardateien, objektweise (#1892).
 
@@ -29,7 +30,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Documents.ConflictMarkers,
+  Atlas.Text.ConflictMarkers.Contract,
+  Atlas.Text.ConflictMarkers,
   Atlas.Common.Dfm.Conflicts,
   Atlas.Common.Dfm.Contract,
   Atlas.Common.Dfm.Parser;

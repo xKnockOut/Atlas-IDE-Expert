@@ -32,10 +32,10 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Foundation.VersionControl,
-  Atlas.IDE.Base.Foundation.MergeRisks,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.VersionControl.Shell.Commands,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
+  Atlas.IDE.VersionControl.Conflicts.Hosting.Markers,
   Atlas.IDE.VersionControl.Shell.LineChanges,
   Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Bar,
   Atlas.IDE.Base.Core.LineChanges,
@@ -45,10 +45,9 @@ uses
   Atlas.IDE.VersionControl.Branching.Hosting.Flow,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
-  Atlas.IDE.VersionControl.MergeRisks.Contract,
-  Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow,
   Atlas.Plugin.Setup.Checklist,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
+  Atlas.IDE.VersionControl.Shell.ConflictServices,
   Atlas.IDE.VersionControl.Shell.SettingsHooks,
   Atlas.IDE.VersionControl.Shell.Service,
   Atlas.IDE.VersionControl.Shell.MergeRisks,
@@ -95,7 +94,7 @@ begin
   mVcs := TAtlasVcsServiceAdapter.Create;
   TAtlasIdeBranching.Services := TAtlasVcsFeatureServices.Branching(mVcs, RebuildIndex());
   TAtlasIdeWorkingCopies.Services := TAtlasVcsFeatureServices.WorkingCopies(mVcs);
-  TAtlasIdeMergeRisks.Services := TAtlasVcsFeatureServices.MergeRisks(mVcs);
+  TAtlasVcsMergeRisksPart.Start(mVcs);
   TAtlasIdeVcs.Bind(mVcs, TAtlasVcsDialogsAdapter.Create);
   // Branch-Übersicht (#2586): Fenster „Atlas-Branches“, auch das aus dem Desktop der IDE.
   TAtlasIdeBranchOverview.Install(TAtlasVcsFeatureServices.BranchOverview(mVcs));
@@ -105,6 +104,8 @@ begin
   TAtlasLineChangeMarks.Bind(TAtlasLineChangesAdapter.Create);
   // Leiste über erzeugten Dateien (#3855).
   TAtlasIdeGeneratedFiles.Install(TAtlasVcsFeatureServices.GeneratedFiles(mVcs));
+  // Merge-Konflikte im Editor (#1892).
+  TAtlasIdeConflicts.Install(ConflictServices(mVcs, TAtlasIdeHost.Messages()));
   GStarted := True;
 end;
 
@@ -112,12 +113,13 @@ procedure StopVcs;
 begin
   GStarted := False;
   // Zuerst den Zugang von Base zurücknehmen: Danach erreicht kein Aufruf mehr das Modul (Regel 3).
+  TAtlasIdeConflicts.Uninstall;
   TAtlasLineChangeMarks.Bind(nil);
   TAtlasIdeGeneratedFiles.Uninstall;
   TAtlasIdeLineChanges.Uninstall;
   TAtlasIdeBranchOverview.Uninstall;
   TAtlasIdeVcs.Unbind;
-  TAtlasIdeMergeRisks.Services := Default(TAtlasMergeRisksServices);
+  TAtlasVcsMergeRisksPart.Stop;
   TAtlasIdeWorkingCopies.Services := Default(TAtlasVcsWorkingCopiesServices);
   TAtlasIdeBranching.Services := Default(TAtlasVcsBranchingServices);
   TAtlasIdeVcsCore.Stop;
@@ -146,6 +148,7 @@ begin
       TAtlasIdeLineChanges.ApplySettings;
       TAtlasIdeGeneratedFiles.ApplySettings;
       TAtlasIdeBranchOverview.ApplySettings;
+      TAtlasIdeConflicts.ApplySettings;
     end;
   Result.FeaturesThemeChanged :=
     procedure
@@ -153,12 +156,13 @@ begin
       TAtlasIdeLineChanges.ThemeChanged;
       TAtlasIdeGeneratedFiles.ThemeChanged;
       TAtlasIdeBranchOverview.ThemeChanged;
-      TAtlasIdeMergeRisks.RefreshBar;
+      TAtlasIdeConflicts.ThemeChanged;
+      TAtlasVcsMergeRisksPart.RefreshBar;
     end;
   Result.FeaturesViewChanged :=
     procedure
     begin
-      TAtlasIdeMergeRisks.RefreshBar;
+      TAtlasVcsMergeRisksPart.RefreshBar;
     end;
 end;
 
@@ -194,9 +198,9 @@ begin
   // finden darüber ihren Gastgeber. Genutzt wird der Dienst weiter über TAtlasIdeVcs, sobald der Teil läuft.
   GScope.Provide(IAtlasVcsService, TAtlasVcsServiceAdapter.Create as IAtlasVcsService);
   // Merge-Risiken (#3637): Der Tracker meldet das Ende eines Issues.
-  GScope.Provide(IAtlasMergeRisks, TAtlasMergeRisksAdapter.Create as IAtlasMergeRisks);
-  // Befehle „Branch anlegen …“, „Arbeitskopien“ (#1905), „Branches anzeigen“ (#2586, mit Menüeinträgen) und
-  // Merge-Risiken (#3637).
+  TAtlasVcsMergeRisksPart.Provide(GScope);
+  // Befehle „Branch anlegen …“, „Arbeitskopien“ (#1905), „Branches anzeigen“ (#2586, mit Menüeinträgen),
+  // Merge-Risiken (#3637) und Merge-Konflikte (#1892).
   mCommands := TAtlasVcsCommands.Create as IAtlasCommandSource;
   GScope.Provide(IAtlasCommandSource, mCommands);
   GScope.Provide(IAtlasMenuSource, mCommands);

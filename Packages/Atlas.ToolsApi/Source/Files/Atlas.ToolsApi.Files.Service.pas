@@ -22,6 +22,9 @@ type
     class function DiskEncoding(const AFileName: string): TAtlasTextFileContent; static;
     /// <summary>Puffer der IDE zu einer Datei, auch wenn sie nicht vorn liegt; nil, wenn sie nicht offen ist.</summary>
     class function BufferOf(const AFileName: string): IOTAEditBuffer; static;
+    /// <summary>Alle Puffer mit ungespeicherten Änderungen. Für viele Dateien auf einmal: BufferOf geht je Datei alle
+    /// offenen Module durch. Nur kurz halten, die IDE gibt Puffer beim Schließen frei.</summary>
+    class function ModifiedBuffers: TArray<IOTAEditBuffer>; static;
     /// <summary>Speichert die offene Datei AFileName samt ihren Änderungen aus dem Puffer; False, wenn sie nicht
     /// offen ist oder sich nicht speichern lässt.</summary>
     class function SaveFile(const AFileName: string): Boolean; static;
@@ -65,6 +68,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   Atlas.Plugin.Files.EncodingDefault,
   Atlas.Plugin.Lsp.Uris,
   Atlas.ToolsApi.Editor.Buffer;
@@ -154,6 +158,38 @@ begin
     end;
   end;
   Result := nil;
+end;
+
+class function TAtlasIdeFiles.ModifiedBuffers: TArray<IOTAEditBuffer>;
+var
+  mServices: IOTAModuleServices;
+  mIndex, mFileIndex: Integer;
+  mModule: IOTAModule;
+  mBuffer: IOTAEditBuffer;
+  mBuffers: TList<IOTAEditBuffer>;
+begin
+  Result := nil;
+  if not Supports(BorlandIDEServices, IOTAModuleServices, mServices) then
+  begin
+    Exit;
+  end;
+  mBuffers := TList<IOTAEditBuffer>.Create;
+  try
+    for mIndex := 0 to mServices.ModuleCount - 1 do
+    begin
+      mModule := mServices.Modules[mIndex];
+      for mFileIndex := 0 to mModule.ModuleFileCount - 1 do
+      begin
+        if Supports(mModule.ModuleFileEditors[mFileIndex], IOTAEditBuffer, mBuffer) and mBuffer.IsModified then
+        begin
+          mBuffers.Add(mBuffer);
+        end;
+      end;
+    end;
+    Result := mBuffers.ToArray;
+  finally
+    mBuffers.Free;
+  end;
 end;
 
 class function TAtlasIdeFiles.SaveFile(const AFileName: string): Boolean;

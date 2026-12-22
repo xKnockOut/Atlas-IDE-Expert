@@ -2,10 +2,10 @@
 /// <remarks>
 /// Modul Versionsverwaltung (#3093): setzt zusammen, was die Features von außen bekommen. Für den Dienst der IDE
 /// (TAtlasIdeVcsCore) den Prozessläufer, die Auswahl der Umsetzung für Git und SVN, den Schalter der Teamdatei und das
-/// Beobachten der Anmeldekonsole; für Branch anlegen, Branch-Übersicht, Arbeitskopien, Änderungsmarken, Merge-Risiken
-/// und die Leiste über erzeugten Dateien die Entscheidungen (Providers) und die Dienste von Base (Versionsverwaltung,
-/// Editor-Elemente, Code-Änderungen und Ergebnisfenster aus der Registry, Zusammenfassung der Projekte) sowie den
-/// Tracker, solange er angemeldet ist. Nur die Komposition ruft sie. Nur im Hauptthread.</remarks>
+/// Beobachten der Anmeldekonsole; für Branch anlegen, Branch-Übersicht, Arbeitskopien, Änderungsmarken und die Leiste
+/// über erzeugten Dateien die Entscheidungen (Providers) und die Dienste von Base (Versionsverwaltung, Editor-Elemente,
+/// Code-Änderungen aus der Registry, Zusammenfassung der Projekte) sowie den Tracker, solange er angemeldet ist. Nur
+/// die Komposition ruft sie. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Shell.FeatureServices;
 
 interface
@@ -17,7 +17,6 @@ uses
   Atlas.IDE.VersionControl.Repository.Hosting.LoginWatch,
   Atlas.IDE.VersionControl.Branching.Contract,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
-  Atlas.IDE.VersionControl.MergeRisks.Contract,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Data,
   Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Bar;
@@ -44,9 +43,6 @@ type
     /// <summary>Änderungsmarken; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
     class function LineChanges(const AVcs: IAtlasVcsService;
       const AMessage: TProc<string>): TAtlasLineChangesServices; static;
-    /// <summary>Merge-Risiken (#3637): Prüflauf mit AtlasServer.exe, Leiste, Ergebnisfenster und Auskünfte der
-    /// IDE.</summary>
-    class function MergeRisks(const AVcs: IAtlasVcsService): TAtlasMergeRisksServices; static;
     /// <summary>Leiste über erzeugten Dateien (#3855).</summary>
     class function GeneratedFiles(const AVcs: IAtlasVcsService): TAtlasGeneratedFilesServices; static;
   end;
@@ -59,23 +55,16 @@ uses
   Atlas.VersionControl.Repository.Composition,
   Atlas.VersionControl.Repository.Providers.ProcessRunner,
   Atlas.IDE.Base.Platform.TeamFile,
-  Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Base.Platform.Files.DirtyExport,
-  Atlas.IDE.Base.Settings.Hosting.ServerActions,
   Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Base.Foundation.CodeEdits,
-  Atlas.IDE.Base.Foundation.Results,
   Atlas.IDE.Base.Foundation.IssueWork,
-  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.VersionControl.Branching.Hosting.Flow,
   Atlas.IDE.VersionControl.Branching.Providers.Plan,
   Atlas.IDE.VersionControl.BranchOverview.Providers.Plan,
-  Atlas.IDE.VersionControl.MergeRisks.Providers.Plan,
-  Atlas.IDE.VersionControl.MergeRisks.Hosting.Bar,
   Atlas.IDE.VersionControl.LineChanges.Providers.Plan;
 
 /// <summary>Zeitlimit aus den Einstellungen, mindestens der übergebene Wert (#765).</summary>
@@ -228,73 +217,6 @@ class function TAtlasVcsFeatureServices.GeneratedFiles(const AVcs: IAtlasVcsServ
 begin
   Result.Vcs := AVcs;
   Result.CodeEdits := FirstOf(IAtlasCodeEdits) as IAtlasCodeEdits;
-end;
-
-/// <summary>Pfad der AtlasServer.exe nach den Einstellungen; '' ohne die Datei.</summary>
-function ServerFile: string;
-begin
-  Result := '';
-  if Assigned(TAtlasIdeServerActions.ServerPath) then
-  begin
-    Result := TAtlasIdeServerActions.ServerPath();
-  end;
-  if not FileExists(Result) then
-  begin
-    Result := '';
-  end;
-end;
-
-/// <summary>Auskünfte der IDE für die Merge-Risiken in AServices eintragen.</summary>
-procedure AddIdeAnswers(var AServices: TAtlasMergeRisksServices);
-begin
-  AServices.Enabled :=
-    function: Boolean
-    begin
-      Result := TAtlasIdeSettings.Current.VcsMergeRisks;
-    end;
-  AServices.ServerFile :=
-    function: string
-    begin
-      Result := ServerFile;
-    end;
-  AServices.GroupOf :=
-    function(AProject: string): string
-    begin
-      Result := TAtlasIdeFiles.GroupOfProject(AProject);
-    end;
-  AServices.UnsavedFiles :=
-    function: TArray<string>
-    begin
-      Result := TAtlasDirtyExport.ModifiedFiles;
-    end;
-  AServices.Merged :=
-    procedure(AProject: string)
-    begin
-      if TAtlasIdeProjectSummaries.Current <> nil then
-      begin
-        TAtlasIdeProjectSummaries.Current.Refresh(AProject);
-      end;
-    end;
-end;
-
-class function TAtlasVcsFeatureServices.MergeRisks(const AVcs: IAtlasVcsService): TAtlasMergeRisksServices;
-begin
-  Result := Default(TAtlasMergeRisksServices);
-  Result.Plan := TAtlasMergeRisksPlanProvider.Create;
-  Result.Vcs := AVcs;
-  Result.NewRunner :=
-    function(ACancelled: TFunc<Boolean>): IAtlasVcsRunner
-    begin
-      Result := TAtlasVcsProcessRunner.Create(False,
-        function: Boolean
-        begin
-          Result := TAtlasShutdown.Signalled or ACancelled();
-        end);
-    end;
-  Result.Results := FirstOf(IAtlasResultsItems) as IAtlasResultsItems;
-  Result.Bar := TAtlasIdeMergeRisksBar.Create;
-  Result.AtLeast := AtLeast();
-  AddIdeAnswers(Result);
 end;
 
 end.
