@@ -80,6 +80,7 @@ uses
   Atlas.Common.Compiler.Edition,
   Atlas.Common.Compiler.MsBuild,
   Atlas.Common.Compiler.OutputParser,
+  Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.DprojReader,
@@ -485,8 +486,8 @@ begin
   mCall.Config := AInfo.Config;
   mCall.Platform := AInfo.Platform;
   mCall.Rebuild := FRequest.Rebuild;
-  TFile.WriteAllText(TPath.Combine(FFolder, TMsBuild.cScriptName), TMsBuild.Script, TEncoding.ASCII);
-  TFile.WriteAllText(TPath.Combine(FFolder, TMsBuild.cResponseName), TMsBuild.ResponseFile(mCall), TEncoding.UTF8);
+  TAtomicFile.WriteText(TPath.Combine(FFolder, TMsBuild.cScriptName), TMsBuild.Script, TEncoding.ASCII);
+  TAtomicFile.WriteText(TPath.Combine(FFolder, TMsBuild.cResponseName), TMsBuild.ResponseFile(mCall), TEncoding.UTF8);
   mLog := TPath.Combine(FFolder, TMsBuild.cLogName);
   if TFile.Exists(mLog) then
   begin
