@@ -1,0 +1,121 @@
+﻿/// <summary>Welche Abfragen „Meine Issues“ für ein Projekt kennt und welche gilt.</summary>
+/// <remarks>
+/// Zu den eigenen Abfragen aus issues.queries (#1262) kommen die im Tracker
+/// gespeicherten Suchen (#2439, issues.savedQueries); ohne Klappliste gilt
+/// immer die erste eigene. Der zusätzliche Filter (#2438) grenzt die gewählte
+/// Abfrage ein, bis die IDE endet, und gehört zu einem Projekt.</remarks>
+unit Atlas.IDE.Tracker.Issues.QueryChoice;
+
+interface
+
+uses
+  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.SavedQueryBook;
+
+type
+  /// <summary>Abfragen eines Projekts, ihre Wahl und der zusätzliche Filter.</summary>
+  TAtlasQueryChoice = class
+  private
+    /// <summary>Gespeicherte Suchen je Verbindung.</summary>
+    FSaved: TAtlasSavedQueryBook;
+    /// <summary>Projekt, für das FExtra gilt.</summary>
+    FExtraProject: string;
+    /// <summary>Zusätzlicher Filter in der Suchsprache des Trackers; '' ohne.</summary>
+    FExtra: string;
+  public
+    /// <summary>Gespeicherte Suchen liegen in AFolder.</summary>
+    constructor Create(const AFolder: string);
+    /// <inheritdoc/>
+    destructor Destroy; override;
+    /// <summary>Eigene Abfragen aus ASettings, die zu ATarget der Verbindung AConnection passen; ohne passende
+    /// „Mir zugewiesen“.</summary>
+    class function OwnQueries(const ASettings: TAtlasPluginSettings; const ATarget: TAtlasTrackerTarget;
+      const AConnection: string): TArray<TAtlasTrackerQuery>; static;
+    /// <summary>Ergänzt AQueries um die gespeicherten Suchen von ATarget und trägt in ATarget die gemerkte Abfrage
+    /// ASelected ein, sonst die erste. Liefert deren Stelle; -1 ohne Abfragen.</summary>
+    function Choose(const ASettings: TAtlasPluginSettings; const ASelected: string; var ATarget: TAtlasTrackerTarget;
+      var AQueries: TArray<TAtlasTrackerQuery>): Integer;
+    /// <summary>Die gewählte Abfrage von AProject zusätzlich auf AText eingrenzen; '' hebt es auf. Ein Filter für
+    /// ein anderes Projekt entfällt.</summary>
+    procedure Narrow(const AProject, AText: string);
+    /// <summary>Zusätzlicher Filter für AProject; '' ohne.</summary>
+    function ExtraOf(const AProject: string): string;
+    /// <summary>Suchtext von ATarget, eingegrenzt durch den Filter von AProject.</summary>
+    function Narrowed(const AProject: string; const AProvider: IAtlasTrackerProvider;
+      const ATarget: TAtlasTrackerTarget): string;
+    /// <summary>Gespeicherte Suchen je Verbindung.</summary>
+    property Saved: TAtlasSavedQueryBook read FSaved;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Connections,
+  Atlas.IDE.Tracker.Issues.MyIssuesPlan,
+  Atlas.IDE.Tracker.Issues.Queries,
+  Atlas.IDE.Tracker.Issues.QueryNarrowing,
+  Atlas.IDE.Tracker.Issues.Texts;
+
+{ TAtlasQueryChoice }
+
+constructor TAtlasQueryChoice.Create(const AFolder: string);
+begin
+  inherited Create;
+  FSaved := TAtlasSavedQueryBook.Create(AFolder);
+end;
+
+destructor TAtlasQueryChoice.Destroy;
+begin
+  FSaved.Free;
+  inherited;
+end;
+
+class function TAtlasQueryChoice.OwnQueries(const ASettings: TAtlasPluginSettings;
+  const ATarget: TAtlasTrackerTarget; const AConnection: string): TArray<TAtlasTrackerQuery>;
+begin
+  Result := TAtlasTrackerQueries.Available(TAtlasTrackerQueries.Read(ASettings.IssuesQueries), ATarget, AConnection,
+    TAtlasTrackerConnections.Read(ASettings.IssuesConnections),
+    TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.WelcomeIssuesQueryDefault));
+end;
+
+function TAtlasQueryChoice.Choose(const ASettings: TAtlasPluginSettings; const ASelected: string;
+  var ATarget: TAtlasTrackerTarget; var AQueries: TArray<TAtlasTrackerQuery>): Integer;
+begin
+  // Ohne Klappliste gäbe es keine Stelle, an der eine gespeicherte Suche zu wählen ist.
+  if ASettings.IssuesSavedQueries and ASettings.IssuesQueryPicker then
+  begin
+    AQueries := TAtlasTrackerQueries.WithSaved(AQueries, FSaved.QueriesOf(ATarget));
+  end;
+  Result := TAtlasTrackerQueries.Choose(AQueries, ASelected, ASettings.IssuesQueryPicker);
+  ATarget.Query := '';
+  if Result >= 0 then
+  begin
+    ATarget.Query := AQueries[Result].Query;
+  end;
+end;
+
+procedure TAtlasQueryChoice.Narrow(const AProject, AText: string);
+begin
+  FExtraProject := AProject;
+  FExtra := Trim(AText);
+end;
+
+function TAtlasQueryChoice.ExtraOf(const AProject: string): string;
+begin
+  Result := '';
+  if (FExtra <> '') and TAtlasMyIssuesPlan.SameProject(FExtraProject, AProject) then
+  begin
+    Result := FExtra;
+  end;
+end;
+
+function TAtlasQueryChoice.Narrowed(const AProject: string; const AProvider: IAtlasTrackerProvider;
+  const ATarget: TAtlasTrackerTarget): string;
+begin
+  Result := TAtlasQueryNarrowing.Narrowed(AProvider, ATarget, ExtraOf(AProject));
+end;
+
+end.

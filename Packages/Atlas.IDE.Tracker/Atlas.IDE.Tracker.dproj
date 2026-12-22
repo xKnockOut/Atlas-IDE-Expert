@@ -293,6 +293,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Queries.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.QueryInfo.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.QueryNarrowing.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.QueryChoice.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.SavedQueryBook.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.QueryTest.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.SettingsTables.pas"/>

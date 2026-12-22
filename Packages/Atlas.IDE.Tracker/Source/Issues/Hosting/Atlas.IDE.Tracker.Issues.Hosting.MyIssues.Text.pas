@@ -64,7 +64,7 @@ type
     class function SourceText(const AView: TAtlasIssuesView): string; static;
     /// <summary>Eintrag der Klappliste: „Name (3)“, ohne Zahl nur der Name. Ohne AExact stammt ACount aus einer Liste
     /// mit höchstens MaxItems Zeilen: dann ab MaxItems „Name (10+)“.</summary>
-    class function QueryCaption(const AName: string; ACount: Integer; AExact: Boolean = False): string; static;
+    class function QueryCaption(const AName: string; ACount: Integer; AExact: Boolean): string; static;
     /// <summary>„ · meine“ bzw. „ · geteilt“ hinter einer im Tracker gespeicherten Suche (#2439); '' sonst.</summary>
     class function OwnerMark(const AQuery: TAtlasTrackerQuery): string; static;
     /// <summary>Klappliste sichtbar: eingeschaltet und Tracker mit Abfragen.</summary>

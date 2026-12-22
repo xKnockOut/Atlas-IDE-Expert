@@ -53,8 +53,6 @@ uses
 const
   /// <summary>Pausen vor dem zweiten und dem dritten Versuch.</summary>
   cWaitsMs: array[1..TAtlasYouTrackCounts.cMaxTries - 1] of Integer = (300, 900);
-  /// <summary>Schritt beim Warten; so schnell endet ein abgebrochener Thread.</summary>
-  cStepMs = 50;
   /// <summary>Suchzusatz „nicht erledigt“ (in jeder Oberflächensprache gültig).</summary>
   cUnresolved = '#Unresolved';
 
@@ -65,21 +63,16 @@ begin
   Result := not TThread.CurrentThread.ExternalThread and TThread.CheckTerminated;
 end;
 
-/// <summary>Wartet AMs Millisekunden über AWait; ohne AWait in kurzen Schritten, bis der Thread enden soll.</summary>
+/// <summary>Wartet AMs Millisekunden über AWait; ohne AWait schläft der Thread, außer er soll enden.</summary>
 procedure WaitFor(const AWait: TAtlasCountWait; AMs: Integer);
-var
-  mLeft: Integer;
 begin
   if Assigned(AWait) then
   begin
     AWait(AMs);
-    Exit;
-  end;
-  mLeft := AMs;
-  while (mLeft > 0) and not Cancelled do
+  end
+  else if not Cancelled then
   begin
-    Sleep(cStepMs);
-    Dec(mLeft, cStepMs);
+    Sleep(AMs);
   end;
 end;
 
@@ -132,7 +125,7 @@ begin
       AError := TAtlasCiFetchError.Invalid;
       Result := False;
     end;
-  until not Result or (ACount <> cAtlasCountUnknown) or (mTry >= TAtlasYouTrackCounts.cMaxTries)
+  until not Result or (ACount <> cAtlasCountUnknown) or (mTry >= TAtlasYouTrackCounts.cMaxTries) or Cancelled
     or (TAtlasYouTrackApi.Rest(mWatch, ACall.TimeoutMs) <= cWaitsMs[High(cWaitsMs)]);
 end;
 

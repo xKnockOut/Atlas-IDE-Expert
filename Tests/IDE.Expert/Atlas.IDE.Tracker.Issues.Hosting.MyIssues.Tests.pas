@@ -615,9 +615,9 @@ begin
     mView := QueryPickerView;
     Assert.AreEqual('GitHub · beispiel/atlas · Abfrage: assignee:@me state:open',
       TAtlasTrackerIssuesText.SourceText(mView));
-    Assert.AreEqual('Standard (2)', TAtlasTrackerIssuesText.QueryCaption('Standard', 2));
-    Assert.AreEqual('Bugs', TAtlasTrackerIssuesText.QueryCaption('Bugs', -1), 'noch nicht abgefragt');
-    Assert.AreEqual('Alle (10+)', TAtlasTrackerIssuesText.QueryCaption('Alle', 10), 'höchstens MaxItems geholt');
+    Assert.AreEqual('Standard (2)', TAtlasTrackerIssuesText.QueryCaption('Standard', 2, False));
+    Assert.AreEqual('Bugs', TAtlasTrackerIssuesText.QueryCaption('Bugs', -1, False), 'noch nicht abgefragt');
+    Assert.AreEqual('Alle (10+)', TAtlasTrackerIssuesText.QueryCaption('Alle', 10, False), 'höchstens MaxItems geholt');
     Assert.IsTrue(TAtlasTrackerIssuesText.ShowsQueryPicker(mView));
     mFake.FView := mView;
     mFrame := TAtlasTrackerIssuesView.Create(mHost);

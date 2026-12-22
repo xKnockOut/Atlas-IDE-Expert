@@ -38,6 +38,10 @@ uses
   Atlas.Text.Json,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi;
 
+const
+  /// <summary>Suche nach offenen Issues mit genau diesem Text.</summary>
+  cOpenWithText = 'state:open "%s"';
+
 /// <summary>Zahl und Kennungen aus der Antwort AText; False ohne total_count.</summary>
 function ReadAnswer(const AText: string; out ACount: TAtlasMentionCount): Boolean;
 var
@@ -93,7 +97,7 @@ begin
   mText := Trim(AText.Replace('"', ' '));
   if mText <> '' then
   begin
-    Result := TAtlasGitHubApi.TextSearchUrl(ATarget, 'state:open "' + mText + '"', AMax);
+    Result := TAtlasGitHubApi.TextSearchUrl(ATarget, Format(cOpenWithText, [mText]), AMax);
   end;
 end;
 

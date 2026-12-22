@@ -200,8 +200,6 @@ type
     /// <inheritdoc/>
     procedure SelectQuery(const AKey: string);
     /// <inheritdoc/>
-    procedure EditQueries;
-    /// <inheritdoc/>
     procedure ClearFilter;
     /// <inheritdoc/>
     procedure SelectProject(const AKey: string);
@@ -561,11 +559,6 @@ begin
   Result := FQuery.Tools;
 end;
 
-procedure TAtlasIdeIssues.EditQueries;
-begin
-  FQuery.EditQueries;
-end;
-
 procedure TAtlasIdeIssues.ClearFilter;
 begin
   FCommands.ClearFilter;
@@ -590,7 +583,7 @@ end;
 procedure TAtlasIdeIssues.EditProjects;
 begin
   // Dieselbe Seite Issue-Tracker wie „Abfragen bearbeiten …“; danach gelten Zeilen und Wahl neu.
-  FQuery.EditQueries;
+  FQuery.Tools.EditQueries;
 end;
 
 procedure TAtlasIdeIssues.IssueAction(const AIssue: TAtlasTrackerIssue; AAction: TAtlasIssueAction);

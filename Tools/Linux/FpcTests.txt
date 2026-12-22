@@ -339,6 +339,7 @@ Atlas.IDE.Tracker.Issues.Providers.LocalFiles.Tests
 Atlas.IDE.Tracker.Issues.Providers.Tests
 Atlas.IDE.Tracker.Issues.Queries.Tests
 Atlas.IDE.Tracker.Issues.QueryNarrowing.Tests
+Atlas.IDE.Tracker.Issues.QueryChoice.Tests
 Atlas.IDE.Tracker.Issues.QueryInfo.Tests
 Atlas.IDE.Tracker.Issues.SavedQueryBook.Tests
 Atlas.IDE.Tracker.Issues.QueryTest.Tests

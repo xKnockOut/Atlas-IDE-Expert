@@ -104,11 +104,9 @@ type
     procedure EnterCredentialsForActive;
     /// <summary>Abfrage AKey (TAtlasTrackerQuery.Key) für das Projekt merken (#1262) und gleich fragen.</summary>
     procedure SelectQuery(const AKey: string);
-    /// <summary>Seite Issue-Tracker der Optionen öffnen.</summary>
-    procedure EditQueries;
     /// <summary>Dem Projekt einen Tracker zuordnen.</summary>
     procedure AssignProject;
-    /// <summary>Gespeicherte Suchen übernehmen und zusätzlich filtern.</summary>
+    /// <summary>Klappliste „Abfrage“: übernehmen, zusätzlich filtern, bearbeiten.</summary>
     property Tools: IAtlasIssuesTools read FTools;
   end;
 
@@ -187,7 +185,7 @@ begin
   FStatus := AStatus;
   FWorker := TAtlasWorkerSlot.Create(HInstance);
   FInfoJobs := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.Tracker);
-  FInfo := TAtlasIdeQueryInfo.Create(InfoHooks, FContext.Selection.Saved);
+  FInfo := TAtlasIdeQueryInfo.Create(InfoHooks, FContext.Selection.Choice.Saved);
   FTools := TAtlasIdeIssuesTools.Create(FContext,
     procedure
     begin
@@ -551,25 +549,6 @@ begin
   begin
     FContext.Changed;
     Fetch(False);
-  end;
-end;
-
-procedure TAtlasIdeIssuesQuery.EditQueries;
-var
-  mEdit: TProc;
-begin
-  mEdit := FContext.Hooks.EditQueries;
-  if FContext.Started and Assigned(mEdit) then
-  begin
-    TAtlasGuard.Run(TAtlasFeature.Tracker,
-      procedure
-      begin
-        mEdit();
-        // Nach dem Dialog gelten die neuen Abfragen sofort.
-        FContext.ForgetTargets;
-        FContext.Changed;
-        Fetch(False);
-      end);
   end;
 end;
 

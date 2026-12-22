@@ -1,4 +1,4 @@
-﻿/// <summary>Gespeicherte Suchen übernehmen und zusätzlich filtern, für die Klappliste von „Meine Issues“.</summary>
+﻿/// <summary>Klappliste „Abfrage“ von „Meine Issues“: übernehmen, zusätzlich filtern, bearbeiten.</summary>
 /// <remarks>
 /// Neben der Quelle der Kachel (Atlas.IDE.Tracker.Issues.IdeMyIssues), damit
 /// diese nicht mit jeder Fähigkeit wächst (#2438, #2439). Übernehmen schreibt
@@ -29,11 +29,14 @@ type
     procedure TakeOver(const AKey: string);
     /// <inheritdoc/>
     procedure Narrow(const AText: string);
+    /// <inheritdoc/>
+    procedure EditQueries;
   end;
 
 implementation
 
 uses
+  Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Contract,
@@ -119,6 +122,25 @@ begin
   begin
     FContext.Selection.Narrow(AText);
     FFetch();
+  end;
+end;
+
+procedure TAtlasIdeIssuesTools.EditQueries;
+var
+  mEdit: TProc;
+begin
+  mEdit := FContext.Hooks.EditQueries;
+  if FContext.Started and Assigned(mEdit) then
+  begin
+    TAtlasGuard.Run(TAtlasFeature.Tracker,
+      procedure
+      begin
+        mEdit();
+        // Nach dem Dialog gelten die neuen Abfragen sofort.
+        FContext.ForgetTargets;
+        FContext.Changed;
+        FFetch();
+      end);
   end;
 end;
 

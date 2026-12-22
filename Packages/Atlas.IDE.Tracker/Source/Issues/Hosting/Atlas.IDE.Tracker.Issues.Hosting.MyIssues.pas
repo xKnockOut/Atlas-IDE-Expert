@@ -1271,7 +1271,7 @@ begin
       FOwner.Send(
         procedure(const ASource: IAtlasIssuesSource)
         begin
-          ASource.EditQueries;
+          ASource.Tools.EditQueries;
         end);
     end;
 end;

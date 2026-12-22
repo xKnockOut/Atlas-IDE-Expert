@@ -23,7 +23,7 @@ uses
   Atlas.IDE.Tracker.Issues.TimeTracking,
   Atlas.IDE.Tracker.Issues.Contract.Welcome,
   Atlas.IDE.Tracker.Issues.WorkingCopies,
-  Atlas.IDE.Tracker.Issues.SavedQueryBook,
+  Atlas.IDE.Tracker.Issues.QueryChoice,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
@@ -89,14 +89,6 @@ type
     Issues: TArray<TAtlasTrackerIssue>;
   end;
 
-  /// <summary>Zusätzlicher Filter der gewählten Abfrage (#2438): nur für Project.</summary>
-  TAtlasIssuesExtraFilter = record
-    /// <summary>Projekt, für das er gilt.</summary>
-    Project: string;
-    /// <summary>Suchtext in der Sprache des Trackers; '' ohne.</summary>
-    Text: string;
-  end;
-
   /// <summary>Was die Teile beim Besitzer TAtlasIdeIssues auslösen.</summary>
   IAtlasIdeIssuesActions = interface
     ['{6B0F2C1E-4D7A-4E59-9A3B-2F8C5D1E7A40}']
@@ -120,8 +112,6 @@ type
     /// <summary>Tracker für AProject: .atlas, sonst persönliche Zuordnung, mit den passenden Abfragen (#1262);
     /// ohne Wahl der Abfrage (Target.Query leer, QueryIndex -1).</summary>
     class function Resolve(const AProject: string): TAtlasIssuesCachedTarget; static;
-    /// <summary>Die gewählte Abfrage aus AState in ACached eintragen.</summary>
-    class procedure ChooseQuery(var ACached: TAtlasIssuesCachedTarget; const AState: TAtlasIssuesState); static;
     /// <summary>Tracker des Projekts AProject mit dem Namen der Verbindung in AConnection ('' ohne bzw. aus der
     /// .atlas); für „Issue anlegen …“ (#1268). Ohne Netz.</summary>
     class function TrackerOf(const AProject: string; out AConnection: string): TAtlasTrackerTarget; static;
@@ -156,10 +146,8 @@ type
     FFocus: string;
     FOrder: TAtlasMergeOrder;
     FFilter: TAtlasMergeFilter;
-    /// <summary>Gespeicherte Suchen je Verbindung (#2439).</summary>
-    FSaved: TAtlasSavedQueryBook;
-    /// <summary>Zusätzlicher Filter (#2438); gilt, bis die IDE endet.</summary>
-    FExtra: TAtlasIssuesExtraFilter;
+    /// <summary>Abfragen, ihre Wahl und der zusätzliche Filter (#2438, #2439).</summary>
+    FChoice: TAtlasQueryChoice;
   public
     /// <summary>Auswahl von AOwner.</summary>
     constructor Create(AOwner: TAtlasIdeIssuesContext);
@@ -222,8 +210,8 @@ type
     property Order: TAtlasMergeOrder read FOrder;
     /// <summary>Filter von „Alle zusammen“; Vorgabe nur offene.</summary>
     property Filter: TAtlasMergeFilter read FFilter;
-    /// <summary>Gespeicherte Suchen je Verbindung.</summary>
-    property Saved: TAtlasSavedQueryBook read FSaved;
+    /// <summary>Abfragen, ihre Wahl und die gespeicherten Suchen.</summary>
+    property Choice: TAtlasQueryChoice read FChoice;
   end;
 
   TAtlasIdeIssuesContext = class
@@ -324,8 +312,6 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Views,
-  Atlas.IDE.Tracker.Issues.Queries,
-  Atlas.IDE.Tracker.Issues.QueryNarrowing,
   Atlas.IDE.Tracker.Issues.Projects,
   Atlas.IDE.Tracker.Issues.MyIssuesPlan,
   Atlas.IDE.Tracker.Issues.Texts;
@@ -386,28 +372,13 @@ begin
     begin
       Result.Connection := mResolution.Connection.Name;
     end;
-    Result.Queries := TAtlasTrackerQueries.Available(TAtlasTrackerQueries.Read(mSettings.IssuesQueries),
-      Result.Target, Result.Connection, mConnections,
-      TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.WelcomeIssuesQueryDefault));
+    Result.Queries := TAtlasQueryChoice.OwnQueries(mSettings, Result.Target, Result.Connection);
   except
     // .atlas nicht lesbar: ohne Tracker.
     on E: Exception do
     begin
       TAtlasGuard.Report(TAtlasFeature.Tracker, E);
     end;
-  end;
-end;
-
-class procedure TAtlasIdeIssuesTargets.ChooseQuery(var ACached: TAtlasIssuesCachedTarget;
-  const AState: TAtlasIssuesState);
-begin
-  // Ohne Klappliste gilt die erste passende Abfrage, sonst die gemerkte (falls es sie noch gibt).
-  ACached.QueryIndex := TAtlasTrackerQueries.Choose(ACached.Queries, AState.Selected,
-    TAtlasSettings.Current.IssuesQueryPicker);
-  ACached.Target.Query := '';
-  if ACached.QueryIndex >= 0 then
-  begin
-    ACached.Target.Query := ACached.Queries[ACached.QueryIndex].Query;
   end;
 end;
 
@@ -502,13 +473,13 @@ begin
   FOrder := TAtlasMergeOrder.Updated;
   FFilter := TAtlasMergeFilter.None;
   FFilter.OpenOnly := True;
-  FSaved := TAtlasSavedQueryBook.Create(TAtlasIdeIssuesTargets.IssuesFolder);
   mOwner := AOwner;
   FHeads := TAtlasIdeTrackerWorkingCopies.CreateHeads(
     procedure
     begin
       mOwner.Changed;
     end);
+  FChoice := TAtlasQueryChoice.Create(TAtlasIdeIssuesTargets.IssuesFolder);
 end;
 
 destructor TAtlasIdeIssuesSelection.Destroy;
@@ -516,7 +487,7 @@ begin
   // Eine laufende Abfrage hält den Zwischenspeicher, meldet aber nichts mehr.
   FHeads.Stop;
   FHeads := nil;
-  FSaved.Free;
+  FChoice.Free;
   inherited;
 end;
 
@@ -790,34 +761,31 @@ end;
 function TAtlasIdeIssuesSelection.ExtraOf(const AProject: string): string;
 begin
   Result := '';
-  if (FExtra.Text <> '') and TAtlasMyIssuesPlan.SameProject(FExtra.Project, AProject) and not AllMode then
+  if not AllMode then
   begin
-    Result := FExtra.Text;
+    Result := FChoice.ExtraOf(AProject);
   end;
 end;
 
 procedure TAtlasIdeIssuesSelection.Narrow(const AText: string);
+var
+  mProject: string;
 begin
-  FExtra.Project := CurrentProject;
-  FExtra.Text := Trim(AText);
-  FOwner.ForgetTarget(FExtra.Project);
+  mProject := CurrentProject;
+  FChoice.Narrow(mProject, AText);
+  FOwner.ForgetTarget(mProject);
   FOwner.Changed;
 end;
 
 procedure TAtlasIdeIssuesSelection.Complete(const AProject: string; const AState: TAtlasIssuesState;
   var ACached: TAtlasIssuesCachedTarget);
-var
-  mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasSettings.Current;
-  // Ohne Klappliste gäbe es keine Stelle, an der eine gespeicherte Suche zu wählen ist.
-  if mSettings.IssuesSavedQueries and mSettings.IssuesQueryPicker then
+  ACached.QueryIndex := FChoice.Choose(TAtlasSettings.Current, AState.Selected, ACached.Target, ACached.Queries);
+  // Bei „Alle“ gibt es keine Zeile für den Filter.
+  if not AllMode then
   begin
-    ACached.Queries := TAtlasTrackerQueries.WithSaved(ACached.Queries, FSaved.QueriesOf(ACached.Target));
+    ACached.Target.Query := FChoice.Narrowed(AProject, FOwner.ProviderOf(ACached.Target.Provider), ACached.Target);
   end;
-  TAtlasIdeIssuesTargets.ChooseQuery(ACached, AState);
-  ACached.Target.Query := TAtlasQueryNarrowing.Narrowed(FOwner.ProviderOf(ACached.Target.Provider), ACached.Target,
-    ExtraOf(AProject));
 end;
 
 { TAtlasIdeIssuesContext }

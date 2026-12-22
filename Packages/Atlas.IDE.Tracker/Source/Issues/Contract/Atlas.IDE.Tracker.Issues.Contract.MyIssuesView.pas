@@ -43,6 +43,8 @@ type
     /// <summary>Die gewählte Abfrage zusätzlich auf AText eingrenzen und gleich fragen; '' hebt es auf. Gilt für das
     /// gezeigte Projekt, bis die IDE endet.</summary>
     procedure Narrow(const AText: string);
+    /// <summary>„Abfragen bearbeiten …“: Seite Issue-Tracker öffnen.</summary>
+    procedure EditQueries;
   end;
 
   IAtlasIssuesSource = interface(IAtlasShownSource)
@@ -72,8 +74,6 @@ type
     procedure AssignProject;
     /// <summary>Abfrage AKey (TAtlasTrackerQuery.Key) für das Projekt wählen und gleich abfragen (#1262).</summary>
     procedure SelectQuery(const AKey: string);
-    /// <summary>„Abfragen bearbeiten …“: Seite Issue-Tracker öffnen.</summary>
-    procedure EditQueries;
     /// <summary>Filter der Sprint-Kachel aufheben (#1277): wieder alle meine Issues.</summary>
     procedure ClearFilter;
     /// <summary>Tracker-Projekt wählen (#1927): '' = automatisch, "*" = alle (#1928), "+" = alle zusammen (#2645),
@@ -85,7 +85,7 @@ type
     procedure EditProjects;
     /// <summary>Aktion AAction an der Zeile AIssue (wieder geöffnet #2127, „Prüfen“ #2126).</summary>
     procedure IssueAction(const AIssue: TAtlasTrackerIssue; AAction: TAtlasIssueAction);
-    /// <summary>Gespeicherte Suchen übernehmen und zusätzlich filtern; nie nil.</summary>
+    /// <summary>Klappliste „Abfrage“: übernehmen, zusätzlich filtern, bearbeiten; nie nil.</summary>
     function Tools: IAtlasIssuesTools;
   end;
 

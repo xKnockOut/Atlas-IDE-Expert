@@ -33,6 +33,7 @@ type
 implementation
 
 uses
+  System.Math,
   System.SysUtils;
 
 const
@@ -46,45 +47,47 @@ const
   /// <summary>Verknüpfung mit „oder“.</summary>
   cOrWords: array[0..1] of string = ('or', 'oder');
 
+/// <summary>Nach dem Zeichen AChar: AClose ist das Zeichen, das ein offenes Zitat beendet (#0 ohne), ADepth die Tiefe
+/// runder Klammern, gezählt nur mit AGroups.</summary>
+procedure Advance(AChar: Char; AGroups: Boolean; var AClose: Char; var ADepth: Integer);
+begin
+  if AClose <> #0 then
+  begin
+    if AChar = AClose then
+    begin
+      AClose := #0;
+    end;
+    Exit;
+  end;
+  case AChar of
+    '"':
+      AClose := '"';
+    '{':
+      AClose := '}';
+    '(':
+      Inc(ADepth, Ord(AGroups));
+    ')':
+      ADepth := Max(0, ADepth - 1);
+  end;
+end;
+
 /// <summary>AQuery klein geschrieben, Zitate und geschweifte Klammern samt Inhalt durch cHidden ersetzt; mit
 /// AGroups auch runde Klammern. Die Stellen bleiben dieselben.</summary>
 function Masked(const AQuery: string; AGroups: Boolean): string;
 var
   mIndex, mDepth: Integer;
   mClose: Char;
-  mHide: Boolean;
+  mInside: Boolean;
 begin
   Result := AQuery.ToLower;
   mClose := #0;
   mDepth := 0;
   for mIndex := 1 to Length(Result) do
   begin
-    mHide := (mClose <> #0) or (mDepth > 0);
-    if mClose <> #0 then
-    begin
-      if Result[mIndex] = mClose then
-      begin
-        mClose := #0;
-      end;
-    end
-    else
-    begin
-      case Result[mIndex] of
-        '"':
-          mClose := '"';
-        '{':
-          mClose := '}';
-        '(':
-          Inc(mDepth, Ord(AGroups));
-        ')':
-          if mDepth > 0 then
-          begin
-            Dec(mDepth);
-          end;
-      end;
-      mHide := mHide or (mClose <> #0) or (mDepth > 0);
-    end;
-    if mHide then
+    // Das öffnende und das schließende Zeichen gehören dazu.
+    mInside := (mClose <> #0) or (mDepth > 0);
+    Advance(Result[mIndex], AGroups, mClose, mDepth);
+    if mInside or (mClose <> #0) or (mDepth > 0) then
     begin
       Result[mIndex] := cHidden;
     end;
