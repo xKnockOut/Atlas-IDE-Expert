@@ -7,9 +7,8 @@ interface
 
 uses
   System.Classes,
-  Vcl.Forms,
   DUnitX.TestFramework,
-  Atlas.Plugin.Localization.Strings,
+  Atlas.Tests.FrameHost,
   Atlas.IDE.VersionControl.FormCompare.Contract,
   Atlas.IDE.VersionControl.FormCompare.Hosting.Frame;
 
@@ -18,13 +17,12 @@ type
   [Category('Atlas.IDE.VersionControl')]
   TAtlasFormCompareFrameTests = class
   private
-    FForm: TForm;
+    FHost: TAtlasFrameHost;
     FFrame: TAtlasFormCompareFrame;
     FRefreshed: Integer;
     FTextCompared: Integer;
     FBranchesWanted: Integer;
     FShown: string;
-    FLanguage: TAtlasLanguage;
     procedure DoRefresh(ASender: TObject);
     procedure DoTextCompare(ASender: TObject);
     procedure DoBranches(ASender: TObject);
@@ -71,16 +69,11 @@ implementation
 uses
   Winapi.Windows,
   System.SysUtils,
-  Vcl.Controls,
   Atlas.VersionControl.Repository.Contract.Comparison;
 
 const
   cBranch = 1;
   cRevision = 2;
-
-type
-  /// <summary>Zugriff auf die geschützten Tasten- und Auswahlereignisse.</summary>
-  TWinControlAccess = class(TWinControl);
 
 function Change(AKind: TAtlasFormChangeKind; const AComponent, AProperty, AOld, ANew: string): TAtlasFormChange;
 begin
@@ -130,16 +123,8 @@ end;
 
 procedure TAtlasFormCompareFrameTests.SetUp;
 begin
-  FLanguage := TAtlasStrings.Language;
-  TAtlasStrings.Language := TAtlasLanguage.German;
-  FForm := TForm.CreateNew(nil);
-  FForm.Width := 600;
-  FForm.Height := 500;
-  FFrame := TAtlasFormCompareFrame.Create(FForm);
-  FFrame.Parent := FForm;
-  FFrame.Align := alClient;
-  FForm.HandleNeeded;
-  FFrame.HandleNeeded;
+  FHost := TAtlasFrameHost.Create(TAtlasFormCompareFrame);
+  FFrame := TAtlasFormCompareFrame(FHost.Frame);
   FFrame.BaseBox.HandleNeeded;
   FRefreshed := 0;
   FTextCompared := 0;
@@ -154,18 +139,14 @@ end;
 
 procedure TAtlasFormCompareFrameTests.TearDown;
 begin
-  FreeAndNil(FForm);
+  FreeAndNil(FHost);
   FFrame := nil;
   FShown := '';
-  TAtlasStrings.Language := FLanguage;
 end;
 
 procedure TAtlasFormCompareFrameTests.PressInList(AKey: Word; AShift: TShiftState);
-var
-  mKey: Word;
 begin
-  mKey := AKey;
-  TWinControlAccess(FFrame.List).KeyDown(mKey, AShift);
+  TAtlasFrameHost.Press(FFrame.List, AKey, AShift);
 end;
 
 procedure TAtlasFormCompareFrameTests.ChooseBase(AIndex: Integer);
