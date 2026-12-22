@@ -625,7 +625,8 @@ begin
   Assert.IsFalse(mReplaced(), 'die Prüfung läuft');
   TAtlasIdeMergeRisks.Check(cProject, '');
   Assert.IsTrue(mReplaced(), 'abgelöst: AtlasServer.exe endet, statt neben der neuen Prüfung weiterzulaufen');
-  Assert.IsTrue(FVcs.Deliver and FVcs.Deliver, 'altes Ergebnis und neues Ziel');
+  Assert.IsTrue(FVcs.Deliver, 'altes Ergebnis, verfallen');
+  Assert.IsTrue(FVcs.Deliver, 'neues Ziel');
   Assert.IsFalse(FCancelled(), 'die neue Prüfung läuft');
   TAtlasIdeMergeRisks.Services := Default(TAtlasMergeRisksServices);
   Assert.IsTrue(FCancelled(), 'das Modul steht');
