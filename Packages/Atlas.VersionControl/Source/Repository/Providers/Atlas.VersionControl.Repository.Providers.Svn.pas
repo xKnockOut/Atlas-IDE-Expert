@@ -58,9 +58,9 @@
 ///                je Revision „svn blame -r“ reichen so zwei Aufrufe für N
 ///                Revisionen; 200 Revisionen bleiben weit unter 5 s.
 /// Ursprung einer Zeile hinter einem Merge (IAtlasVcsLineOrigin, #2588), mit dem Server:
-///   LineOrigin   blame -g --xml -r &lt;Revision − 1&gt;:BASE &lt;Pfad&gt;@BASE, dann die Nachricht im Branch mit
-///                log --xml -c &lt;r&gt; ^/&lt;Pfad im Branch&gt;@&lt;r&gt;. Der Bereich ab der Revision davor hält
-///                blame -g kurz; BASE, weil -g bei lokalen Änderungen die Zeilen verschiebt
+///   LineOrigin   info --xml . und log -g -v --xml -c &lt;Merge&gt; ^/&lt;Projekt&gt;@&lt;Merge&gt;: was der Merge übernommen
+///                hat; nur dann cat &lt;Pfad&gt;@BASE und je Branch cat und blame --xml ^/&lt;Pfad im
+///                Branch&gt;@&lt;letzte übernommene Revision&gt; (Internals.SvnMerge)
 /// Entwicklung zu einem Issue (IAtlasVcsHistory, #1269), alle mit dem Server:
 ///   SearchLog    info --xml . (Pfad der Arbeitskopie), dann
 ///                log --xml -v --search &lt;Text&gt; -l N ^/ (ganzes Repository,
@@ -89,6 +89,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Branches,
   Atlas.VersionControl.Repository.Contract.Comparison,
+  Atlas.VersionControl.Repository.Internals.SvnMerge,
   Atlas.VersionControl.Repository.Internals.SvnParser,
   Atlas.VersionControl.Repository.Tools;
 
@@ -157,6 +158,14 @@ type
     /// <summary>Relative URL der Arbeitskopie im Repository (svn info --xml, etwa "^/trunk"); Failed bei unlesbarer
     /// Ausgabe.</summary>
     function Info(out ARelativeUrl: string): TAtlasVcsOutcome;
+    /// <summary>Liest, was der Merge ARevision übernommen hat; ARelativeUrl ist der Pfad der Arbeitskopie.</summary>
+    function MergeLog(const ARelativeUrl, ARevision: string; out ALog: TAtlasSvnMergeLog): TAtlasVcsOutcome;
+    /// <summary>Zeilen der Datei ATarget (svn cat); nil, wenn sie sich nicht lesen lässt.</summary>
+    function LinesOf(const ATarget: string): TArray<string>;
+    /// <summary>Setzt AOrigin auf die älteste übernommene Revision, aus der die Zeile AText in einem der ASources
+    /// stammt; ohne Treffer bleibt es leer.</summary>
+    procedure FindOrigin(const ALog: TAtlasSvnMergeLog; const ASources: TArray<TAtlasSvnMergeSource>;
+      const AText: string; var AOrigin: TAtlasVcsLineOrigin);
     /// <summary>svn log --xml und svn log --diff für den Zeilenverlauf.</summary>
     function ReadLineLog(const ARelative, ALimit: string; out ALog: TArray<TAtlasVcsLineCommit>;
       out ADiffs: TArray<TAtlasSvnLogDiff>): TAtlasVcsOutcome;
@@ -349,6 +358,8 @@ uses
   Atlas.VersionControl.Repository.Internals.LineTrace;
 
 const
+  /// <summary>So viele Branches eines Merges fragt LineOrigin höchstens; jeder kostet zwei Aufrufe mit Server.</summary>
+  cMaxMergeSources = 3;
   /// <summary>Ordner des Hauptbranchs und der Branches im Repository.</summary>
   cTrunk = 'trunk';
   cBranches = 'branches';
@@ -1292,35 +1303,101 @@ end;
 
 { IAtlasVcsLineOrigin (#2588) }
 
+function TAtlasSvnHistoryPart.MergeLog(const ARelativeUrl, ARevision: string;
+  out ALog: TAtlasSvnMergeLog): TAtlasVcsOutcome;
+var
+  mOutput: TBytes;
+  mRoot: string;
+begin
+  ALog := Default(TAtlasSvnMergeLog);
+  // Der Ordner mit trunk und branches: Die Ziele des Merges müssen darunter liegen.
+  if not TAtlasSvnLayout.ProjectRoot(ARelativeUrl, mRoot) then
+  begin
+    mRoot := ARelativeUrl;
+  end;
+  Result := Svn(['log', '-g', '-v', '--xml', '-c', ARevision, '^/' + mRoot.Trim(['/']) + '@' + ARevision], mOutput);
+  if Result = TAtlasVcsOutcome.Ok then
+  begin
+    ALog := TAtlasSvnParser.ParseMergeLog(VcsUtf8(mOutput));
+  end;
+end;
+
+function TAtlasSvnHistoryPart.LinesOf(const ATarget: string): TArray<string>;
+var
+  mOutput: TBytes;
+begin
+  Result := nil;
+  if Svn(['cat', ATarget], mOutput) = TAtlasVcsOutcome.Ok then
+  begin
+    Result := VcsConsoleText(mOutput).Replace(#13#10, #10).Split([#10]);
+  end;
+end;
+
+procedure TAtlasSvnHistoryPart.FindOrigin(const ALog: TAtlasSvnMergeLog;
+  const ASources: TArray<TAtlasSvnMergeSource>; const AText: string; var AOrigin: TAtlasVcsLineOrigin);
+var
+  mSource: TAtlasSvnMergeSource;
+  mTarget: string;
+  mOutput: TBytes;
+  mFound: Integer;
+begin
+  for mSource in Copy(ASources, 0, cMaxMergeSources) do
+  begin
+    mTarget := '^' + mSource.Path + '@' + IntToStr(mSource.Revision);
+    if Svn(['blame', '--xml', mTarget], mOutput) <> TAtlasVcsOutcome.Ok then
+    begin
+      Continue;
+    end;
+    mFound := TAtlasSvnMergeTrace.LineRevision(ALog, AText, LinesOf(mTarget),
+      TAtlasSvnParser.ParseBlame(VcsUtf8(mOutput)));
+    // Ein Branch kann aus einem anderen übernommen haben: Die ältere Revision ist die, in der die Zeile entstand.
+    if (mFound >= 0) and (StrToInt(ALog.Merged[mFound].Commit.Revision) < StrToIntDef(AOrigin.Revision, MaxInt)) then
+    begin
+      AOrigin.Revision := ALog.Merged[mFound].Commit.Revision;
+      AOrigin.Author := ALog.Merged[mFound].Commit.Author;
+      AOrigin.Date := ALog.Merged[mFound].Commit.Date;
+      AOrigin.Message := ALog.Merged[mFound].Commit.Message;
+      AOrigin.Path := mSource.Path;
+    end;
+  end;
+end;
+
 function TAtlasSvnHistoryPart.LineOrigin(const AFileName: string; ALine: Integer; const ARevision: string;
   out AOrigin: TAtlasVcsLineOrigin): TAtlasVcsOutcome;
 var
-  mRelative: string;
-  mOutput: TBytes;
-  mLog: TArray<TAtlasVcsLineCommit>;
+  mRelative, mRelativeUrl: string;
+  mLog: TAtlasSvnMergeLog;
+  mSources: TArray<TAtlasSvnMergeSource>;
+  mLines: TArray<string>;
 begin
   AOrigin := Default(TAtlasVcsLineOrigin);
   if not VcsRelativePath(FRoot, AFileName, mRelative) or (ALine < 1) or not IsRevision(ARevision) then
   begin
     Exit(TAtlasVcsOutcome.Failed);
   end;
-  Result := Svn(['blame', '-g', '--xml', '-r', IntToStr(Max(0, StrToInt(ARevision) - 1)) + ':BASE',
-    mRelative + '@BASE'], mOutput);
+  Result := Info(mRelativeUrl);
   try
-    if (Result <> TAtlasVcsOutcome.Ok) or not TAtlasSvnParser.ParseOrigin(VcsUtf8(mOutput), ALine, AOrigin) then
+    if Result = TAtlasVcsOutcome.Ok then
+    begin
+      Result := MergeLog(mRelativeUrl, ARevision, mLog);
+    end;
+    if (Result <> TAtlasVcsOutcome.Ok) or (mLog.Merged = nil) then
     begin
       Exit;
     end;
-    // Nur im Branch: Auf der Datei der Arbeitskopie kennt svn log die Revision nicht. Ohne Antwort gilt der Ursprung
-    // ohne Nachricht.
-    if IsRevision(AOrigin.Revision) and (Copy(AOrigin.Path, 1, 1) = '/') and (Svn(['log', '--xml', '-c',
-      AOrigin.Revision, '^' + AOrigin.Path + '@' + AOrigin.Revision], mOutput) = TAtlasVcsOutcome.Ok) then
+    mSources := TAtlasSvnMergeTrace.Sources(mLog, ('/' + mRelativeUrl).TrimRight(['/']) + '/' + mRelative);
+    if mSources = nil then
     begin
-      mLog := TAtlasSvnParser.ParseLog(VcsUtf8(mOutput));
-      if Length(mLog) > 0 then
-      begin
-        AOrigin.Message := mLog[0].Message;
-      end;
+      Exit;
+    end;
+    mLines := LinesOf(mRelative + '@BASE');
+    if ALine <= Length(mLines) then
+    begin
+      FindOrigin(mLog, mSources, mLines[ALine - 1], AOrigin);
+    end;
+    if AOrigin.Revision <> '' then
+    begin
+      AOrigin.Merge := ARevision;
     end;
   except
     on EAtlasVcsParse do

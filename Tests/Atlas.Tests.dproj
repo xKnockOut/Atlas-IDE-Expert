@@ -3419,6 +3419,7 @@
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.ServerAccess.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.GitParser.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.SvnParser.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.SvnMerge.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.SvnLayout.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.SvnExternals.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.WorkingCopies.pas"/>
@@ -3512,6 +3513,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.VersionControl.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.VersionControl.TestSupport.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Internals.GitParser.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Internals.SvnMerge.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Internals.SvnParser.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.VersionControl.LineHistory.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.VersionControl.Comparison.Tests.pas"/>

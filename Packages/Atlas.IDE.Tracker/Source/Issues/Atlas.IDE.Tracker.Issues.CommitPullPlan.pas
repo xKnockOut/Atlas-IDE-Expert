@@ -6,9 +6,10 @@
 ///   GitHub auf demselben Server ist; mit YouTrack also erst mit einer zweiten
 ///   Verbindung zu GitHub.
 /// - Keys: Kennungen der Commit-Nachricht, dazu die der Pull Requests. Bei
-///   GitHub zählt im Pull Request nur, was er schließt („Closes #412“), bei
-///   YouTrack jede Kennung des Projekts. Die Nummern der Pull Requests selbst
-///   („Titel (#418)“ nach einem Squash) sind keine Issues.</remarks>
+///   GitHub zählt im Pull Request nur, was er schließt („Closes #412“ im Text
+///   oder von Hand verknüpft), bei YouTrack jede Kennung des Projekts. Die
+///   Nummern der Pull Requests selbst („Titel (#418)“ nach einem Squash) sind
+///   keine Issues.</remarks>
 unit Atlas.IDE.Tracker.Issues.CommitPullPlan;
 
 interface
@@ -81,6 +82,16 @@ begin
   end;
 end;
 
+/// <summary>Kennungen der Issues, die APull laut GitHub schließt; leer mit einem anderen Tracker.</summary>
+function LinkedKeys(const APattern: TAtlasIssueKeyPattern; const APull: TAtlasCommitPull): TArray<TAtlasIssueKeyMatch>;
+begin
+  Result := nil;
+  if SameText(APattern.Provider, TAtlasTrackerTarget.cGitHub) then
+  begin
+    Result := TAtlasCodeLinks.FindKeys(APattern, string.Join(' ', APull.Linked));
+  end;
+end;
+
 /// <summary>Ist AMatch die Nummer eines der APulls im Repository ARepository?</summary>
 function IsPull(const APattern: TAtlasIssueKeyPattern; const AMatch: TAtlasIssueKeyMatch; const ARepository: string;
   const APulls: TArray<TAtlasCommitPull>): Boolean;
@@ -140,7 +151,8 @@ begin
   mAll := Copy(AKeys);
   for mPull in APulls do
   begin
-    mAll := mAll + PullKeys(APattern, ATarget.Project, mPull.Title) + PullKeys(APattern, ATarget.Project, mPull.Body);
+    mAll := mAll + PullKeys(APattern, ATarget.Project, mPull.Title) +
+      PullKeys(APattern, ATarget.Project, mPull.Body) + LinkedKeys(APattern, mPull);
   end;
   Result := nil;
   for mMatch in TAtlasCodeLinks.DistinctKeys(mAll) do

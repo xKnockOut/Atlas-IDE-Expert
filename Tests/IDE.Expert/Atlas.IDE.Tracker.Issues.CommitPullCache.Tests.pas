@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Tracker.Issues.CommitPullCache.Tests;
 
 // Zwischenspeicher der Pull Requests je Commit (#2588): fertige Commits fragt Atlas nie wieder, offene Pull Requests
-// und junge Commits ohne einen höchstens täglich; nach Fehlern ruht der Commit bzw. das Repository.
+// höchstens täglich, Commits ohne einen je nach Alter täglich, wöchentlich oder monatlich; nach Fehlern ruht der Commit
+// bzw. das Repository.
 
 interface
 
@@ -39,12 +40,16 @@ type
     /// <summary>Offener Pull Request: am nächsten Tag wieder.</summary>
     [Test]
     procedure OpenPullIsAskedDaily;
-    /// <summary>Kein Pull Request: ein alter Commit ist fertig, ein junger nicht.</summary>
+    /// <summary>Kein Pull Request: Je älter der Commit, desto länger gilt das, aber nie für immer.</summary>
     [Test]
-    procedure WithoutPullOldCommitIsFinal;
-    /// <summary>Commit unbekannter Zeit ohne Pull Request ist nicht fertig.</summary>
+    [TestCase('Jung', '6,1')]
+    [TestCase('Über eine Woche', '8,7')]
+    [TestCase('Über einen Monat', '31,30')]
+    [TestCase('Uralt', '2000,30')]
+    procedure WithoutPullIsAskedAgain(AAge, AWait: Integer);
+    /// <summary>Commit unbekannter Zeit ohne Pull Request zählt als jung.</summary>
     [Test]
-    procedure WithoutPullUnknownDateIsNotFinal;
+    procedure WithoutPullUnknownDateIsYoung;
     /// <summary>422: nur dieser Commit ruht.</summary>
     [Test]
     procedure UnknownToGitHubPausesCommit;
@@ -95,6 +100,7 @@ begin
   Result.Number := ANumber;
   Result.Title := 'Belege erneut drucken "ä"';
   Result.Body := 'Zeile 1'#10'Closes #412';
+  Result.Linked := TArray<string>.Create('beispiel/atlas#413', 'beispiel/issues#7');
   Result.State := AState;
 end;
 
@@ -163,20 +169,23 @@ begin
   Assert.IsTrue(FCache.Due(Target, cSha, cNow + 1.1), 'nach dem Neustart');
 end;
 
-procedure TAtlasCommitPullCacheTests.WithoutPullOldCommitIsFinal;
+procedure TAtlasCommitPullCacheTests.WithoutPullIsAskedAgain(AAge, AWait: Integer);
 var
   mPulls: TArray<TAtlasCommitPull>;
 begin
-  FCache.Put(Target, cSha, cNow - 8, cNow, nil);
-  FCache.Put(Target, cOther, cNow - 6, cNow, nil);
+  FCache.Put(Target, cSha, cNow - AAge, cNow, nil);
   Assert.IsTrue(FCache.Get(Target, cSha, mPulls), 'keine ist auch eine Antwort');
-  Assert.IsFalse(FCache.Due(Target, cSha, cNow + 100));
-  Assert.IsTrue(FCache.Due(Target, cOther, cNow + 1.1));
+  Assert.IsFalse(FCache.Due(Target, cSha, cNow + AWait - 0.1));
+  Assert.IsTrue(FCache.Due(Target, cSha, cNow + AWait + 0.1));
+  Restart;
+  Assert.IsFalse(FCache.Due(Target, cSha, cNow + AWait - 0.1), 'nach dem Neustart');
+  Assert.IsTrue(FCache.Due(Target, cSha, cNow + AWait + 0.1), 'nach dem Neustart');
 end;
 
-procedure TAtlasCommitPullCacheTests.WithoutPullUnknownDateIsNotFinal;
+procedure TAtlasCommitPullCacheTests.WithoutPullUnknownDateIsYoung;
 begin
   FCache.Put(Target, cSha, 0, cNow, nil);
+  Assert.IsFalse(FCache.Due(Target, cSha, cNow + 0.9));
   Assert.IsTrue(FCache.Due(Target, cSha, cNow + 1.1));
 end;
 
@@ -209,6 +218,7 @@ begin
   Assert.AreEqual(mPull.Number, mPulls[0].Number);
   Assert.AreEqual(mPull.Title, mPulls[0].Title);
   Assert.AreEqual(mPull.Body, mPulls[0].Body);
+  Assert.AreEqual(string.Join(' ', mPull.Linked), string.Join(' ', mPulls[0].Linked));
   Assert.AreEqual<TAtlasTrackerPullState>(mPull.State, mPulls[0].State);
 end;
 

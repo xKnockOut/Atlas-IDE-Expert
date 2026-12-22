@@ -131,30 +131,18 @@ begin
   inherited;
 end;
 
-/// <summary>Pull Requests zu ACommit über Anbieter und Transport von AContext; ohne Token kein Netz. Läuft im
-/// Hintergrund.</summary>
-function FetchCommitPulls(AContext: TAtlasIdeIssueContext; const ATarget: TAtlasTrackerTarget; const ACommit: string;
-  out APulls: TArray<TAtlasCommitPull>; out AError: TAtlasCiFetchError): Boolean;
+/// <summary>Anbieter und Zugang für die Pull Requests zu einem Commit in ATarget; im Hauptthread.</summary>
+function ConnectCommitPulls(AContext: TAtlasIdeIssueContext; const ATarget: TAtlasTrackerTarget):
+  TAtlasCommitPullSource;
 var
   mProvider: IAtlasTrackerProvider;
-  mSource: IAtlasTrackerCommitPulls;
-  mTransport: IAtlasCiTransport;
 begin
-  APulls := nil;
+  Result := Default(TAtlasCommitPullSource);
   mProvider := AContext.ProviderOf(ATarget);
-  if not Supports(mProvider, IAtlasTrackerCommitPulls, mSource) then
+  if Supports(mProvider, IAtlasTrackerCommitPulls, Result.Provider) then
   begin
-    AError := TAtlasCiFetchError.UnknownProvider;
-    Exit(False);
+    Result.Transport := AContext.TransportOf(mProvider, ATarget);
   end;
-  mTransport := AContext.TransportOf(mProvider, ATarget);
-  if mTransport = nil then
-  begin
-    AError := TAtlasCiFetchError.Unauthorized;
-    Exit(False);
-  end;
-  Result := mSource.CommitPulls(TAtlasTrackerCall.Create(ATarget, mTransport, TAtlasIssuePreview.cTimeoutMs), ACommit,
-    APulls, AError);
 end;
 
 procedure TAtlasIdeIssueParts.CreateCommitPulls(const ACacheFolder: string);
@@ -164,11 +152,10 @@ var
 begin
   // Eigene Routine: Die anonymen Methoden halten nur den Kontext; der Hintergrund hält dessen Besitzer.
   mContext := FContext;
-  mHooks.Fetch :=
-    function(const ATarget: TAtlasTrackerTarget; const ACommit: string; out APulls: TArray<TAtlasCommitPull>;
-      out AError: TAtlasCiFetchError): Boolean
+  mHooks.Connect :=
+    function(const ATarget: TAtlasTrackerTarget): TAtlasCommitPullSource
     begin
-      Result := FetchCommitPulls(mContext, ATarget, ACommit, APulls, AError);
+      Result := ConnectCommitPulls(mContext, ATarget);
     end;
   mHooks.Run :=
     function(const AWork, ADone: TProc): Boolean

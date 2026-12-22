@@ -10,9 +10,26 @@ uses
   DUnitX.TestFramework,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.CommitPulls;
+  Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
+  Atlas.IDE.Tracker.Issues.CommitPulls;
 
 type
+  /// <summary>Antwort einer Abfrage.</summary>
+  TAtlasFakeCommitPullAnswer = reference to function(out APulls: TArray<TAtlasCommitPull>;
+    out AError: TAtlasCiFetchError): Boolean;
+
+  /// <summary>Anbieter mit einer Antwort aus dem Test.</summary>
+  TFakeCommitPulls = class(TInterfacedObject, IAtlasTrackerCommitPulls)
+  private
+    FAnswer: TAtlasFakeCommitPullAnswer;
+  public
+    /// <summary>AAnswer: Antwort jeder Abfrage.</summary>
+    constructor Create(const AAnswer: TAtlasFakeCommitPullAnswer);
+    /// <inheritdoc/>
+    function CommitPulls(const ACall: TAtlasTrackerCall; const ACommit: string;
+      out APulls: TArray<TAtlasCommitPull>; out AError: TAtlasCiFetchError): Boolean;
+  end;
+
   /// <summary>Tests des Ablaufs; der Hintergrund läuft erst mit Finish.</summary>
   [TestFixture]
   [Category('Atlas.IDE.Tracker')]
@@ -23,6 +40,9 @@ type
     FError: TAtlasCiFetchError;
     FRaise: Boolean;
     FRefuse: Boolean;
+    FConnected: Integer;
+    FWithProvider: Boolean;
+    FWithTransport: Boolean;
     FFetched: Integer;
     /// <summary>Ausnahmen, die der Hintergrund gefangen hat.</summary>
     FFailures: Integer;
@@ -33,6 +53,10 @@ type
     FDone: TProc;
     /// <summary>Hintergrund merken statt starten.</summary>
     function Start(const AWork, ADone: TProc): Boolean;
+    /// <summary>Anbieter und Zugang nach FWithProvider und FWithTransport.</summary>
+    function Connect: TAtlasCommitPullSource;
+    /// <summary>Antwort des Anbieters: FAnswer, FError oder eine Ausnahme.</summary>
+    function Answer(out APulls: TArray<TAtlasCommitPull>; out AError: TAtlasCiFetchError): Boolean;
     /// <summary>Gemerkten Hintergrund ausführen und melden.</summary>
     procedure Finish;
     /// <summary>Hover zu ACommit im Tracker ATracker mit der Nachricht AMessage.</summary>
@@ -61,6 +85,14 @@ type
     /// <summary>Ausnahme in der Abfrage zählt als Fehler des Netzes.</summary>
     [Test]
     procedure ExceptionIsNetworkFailure;
+    /// <summary>Anbieter und Zugang holt der Hauptthread, je Abfrage einmal; der Hintergrund fragt nur noch.</summary>
+    [Test]
+    procedure ConnectsBeforeBackground;
+    /// <summary>Ohne Anbieter oder ohne Token fragt niemand; das Repository ruht.</summary>
+    [Test]
+    [TestCase('Anbieter', 'False,True')]
+    [TestCase('Token', 'True,False')]
+    procedure MissingSourceIsSilent(AProvider, ATransport: Boolean);
     /// <summary>YouTrack ohne GitHub-Verbindung: keine Abfrage.</summary>
     [Test]
     procedure WithoutGitHubNothingIsAsked;
@@ -81,7 +113,7 @@ uses
   Atlas.IDE.Tracker.Issues.CodeLinks,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
   Atlas.IDE.Tracker.Issues.Connections,
-  Atlas.IDE.Tracker.Issues.CommitPulls;
+  Atlas.Core.Tracker.TestSupport;
 
 const
   cSha = '8d10d40464e2ad3f1e0e3d6a5f5c1e8a7b9c0d11';
@@ -104,6 +136,20 @@ begin
   end;
 end;
 
+{ TFakeCommitPulls }
+
+constructor TFakeCommitPulls.Create(const AAnswer: TAtlasFakeCommitPullAnswer);
+begin
+  inherited Create;
+  FAnswer := AAnswer;
+end;
+
+function TFakeCommitPulls.CommitPulls(const ACall: TAtlasTrackerCall; const ACommit: string;
+  out APulls: TArray<TAtlasCommitPull>; out AError: TAtlasCiFetchError): Boolean;
+begin
+  Result := FAnswer(APulls, AError);
+end;
+
 { TAtlasIdeCommitPullsTests }
 
 procedure TAtlasIdeCommitPullsTests.Setup;
@@ -114,23 +160,18 @@ begin
   FError := TAtlasCiFetchError.None;
   FRaise := False;
   FRefuse := False;
+  FConnected := 0;
+  FWithProvider := True;
+  FWithTransport := True;
   FFetched := 0;
   FFailures := 0;
   FChanged := 0;
   FOrigins := 0;
   FNow := 46323.5;
-  mHooks.Fetch :=
-    function(const ATarget: TAtlasTrackerTarget; const ACommit: string; out APulls: TArray<TAtlasCommitPull>;
-      out AError: TAtlasCiFetchError): Boolean
+  mHooks.Connect :=
+    function(const ATarget: TAtlasTrackerTarget): TAtlasCommitPullSource
     begin
-      Inc(FFetched);
-      APulls := FAnswer;
-      AError := FError;
-      if FRaise then
-      begin
-        raise EInvalidOpException.Create('Abbruch');
-      end;
-      Result := FError = TAtlasCiFetchError.None;
+      Result := Connect;
     end;
   mHooks.Run :=
     function(const AWork, ADone: TProc): Boolean
@@ -172,6 +213,37 @@ begin
     FWork := AWork;
     FDone := ADone;
   end;
+end;
+
+function TAtlasIdeCommitPullsTests.Connect: TAtlasCommitPullSource;
+begin
+  Inc(FConnected);
+  Result := Default(TAtlasCommitPullSource);
+  if FWithProvider then
+  begin
+    Result.Provider := TFakeCommitPulls.Create(
+      function(out APulls: TArray<TAtlasCommitPull>; out AError: TAtlasCiFetchError): Boolean
+      begin
+        Result := Answer(APulls, AError);
+      end);
+  end;
+  if FWithTransport then
+  begin
+    Result.Transport := TNotFoundTransport.Create;
+  end;
+end;
+
+function TAtlasIdeCommitPullsTests.Answer(out APulls: TArray<TAtlasCommitPull>;
+  out AError: TAtlasCiFetchError): Boolean;
+begin
+  Inc(FFetched);
+  APulls := FAnswer;
+  AError := FError;
+  if FRaise then
+  begin
+    raise EInvalidOpException.Create('Abbruch');
+  end;
+  Result := FError = TAtlasCiFetchError.None;
 end;
 
 procedure TAtlasIdeCommitPullsTests.Finish;
@@ -275,6 +347,29 @@ begin
   Hover(GitHub, cSha, '');
   Finish;
   Assert.AreEqual(1, FFailures);
+  Assert.AreEqual(0, FChanged);
+  Hover(GitHub, cOther, '');
+  Assert.IsFalse(Assigned(FWork), 'das Repository ruht');
+end;
+
+procedure TAtlasIdeCommitPullsTests.ConnectsBeforeBackground;
+begin
+  AnswerPull;
+  Hover(GitHub, cSha, '');
+  Assert.AreEqual(1, FConnected, 'vor dem Hintergrund');
+  Assert.AreEqual(0, FFetched);
+  Finish;
+  Assert.AreEqual(1, FConnected);
+  Assert.AreEqual(1, FFetched);
+end;
+
+procedure TAtlasIdeCommitPullsTests.MissingSourceIsSilent(AProvider, ATransport: Boolean);
+begin
+  FWithProvider := AProvider;
+  FWithTransport := ATransport;
+  Hover(GitHub, cSha, '');
+  Finish;
+  Assert.AreEqual(0, FFetched);
   Assert.AreEqual(0, FChanged);
   Hover(GitHub, cOther, '');
   Assert.IsFalse(Assigned(FWork), 'das Repository ruht');

@@ -905,7 +905,7 @@ class function TAtlasIdeLineChanges.BlameAt(AWnd: HWND; AX, AY: Integer; out ACo
 var
   mState: TLineChangesState;
   mView: IOTAEditView;
-  mEntry: TAtlasVcsBlameLine;
+  mHover: TAtlasLineHover;
 begin
   ACommit := Default(TAtlasBlameCommit);
   mState := Current;
@@ -922,8 +922,9 @@ begin
     (mView.TopRow = mState.FBlame.TopRow) and not mState.FData.Entry(mState.FBlame.Entry).Uncommitted;
   if Result then
   begin
-    mEntry := mState.FData.Entry(mState.FBlame.Entry);
-    ACommit := mState.CommitOf(mEntry, mState.FData.MessageOf(mEntry), mState.FBlame.Line);
+    // Wie im Hover: hinter einem Merge der Commit, der die Zeile geändert hat.
+    mHover := mState.FData.HoverOf(mState.FBlame.Entry, mState.FBlame.Line, nil);
+    ACommit := mState.CommitOf(mHover.Entry, mHover.Message, mState.FBlame.Line);
   end;
 end;
 

@@ -688,7 +688,7 @@ type
 
   /// <summary>Ursprung einer Zeile hinter einem Merge (#2588); Git und SVN bieten diese Schnittstelle zusätzlich zu
   /// IAtlasVersionControl (Supports). Startet Prozesse, SVN spricht mit dem Server: nur im Hintergrund und nur auf
-  /// Anforderung (svn blame -g ist langsam).</summary>
+  /// Anforderung (hinter einem Merge sind es mehrere Aufrufe).</summary>
   IAtlasVcsLineOrigin = interface
     ['{2D5F8B61-7C3E-4A90-B1D4-6E8F2C9A7053}']
     /// <summary>Ursprung der Zeile ALine (1-basiert, im Stand Git HEAD bzw. SVN BASE) von AFileName, für die blame

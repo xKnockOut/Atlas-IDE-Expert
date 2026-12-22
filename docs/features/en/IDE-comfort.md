@@ -85,10 +85,10 @@ Back to the [README](../../../README.md)
   - *Issues for this method* lists every issue whose commits changed the method (or unit) at the cursor, with commit count and diff
 - Pull request of the commit in the line history's hover (`issues.blame.pullRequests`, since 2.6.0, GitHub only):
   - names number, title and state (open, draft, merged, closed); a click opens it in the browser, *Show reasoning …* its text in the issue preview
-  - issues the pull request closes ("Closes #412") follow with title and state
-  - Atlas asks only on hover, in the background and once per commit; only while a pull request is open it asks again, at most once a day. Without network, without a token or at the API's rate limit the hover stays as it is without this feature.
-  - With YouTrack as the tracker this also needs a connection to GitHub; Atlas reads the repository from `origin`.
-- Behind a merge the hover shows the commit that really changed the line and names the merge ("Merge r48302 skipped", since 2.6.0): with SVN through merge tracking (`svn blame -g`), with Git the merge commit that brought the commit into the branch
+  - issues the pull request closes ("Closes #412" in the text, or linked under "Development" on GitHub) follow with title and state
+  - Atlas asks only on hover, in the background and once per commit; it asks again only while a pull request is open (at most daily) or while there is none yet (daily, weekly or monthly, depending on the age of the commit). Without network, without a token or at the API's rate limit the hover stays as it is without this feature.
+  - With YouTrack as the tracker this also needs a connection to GitHub; Atlas reads the repository from `origin`. If `origin` is a fork, pull requests known only to the original repository are missing.
+- Behind a merge the hover shows the commit that really changed the line and names the merge ("Merge r48302 skipped", since 2.6.0): with SVN through merge tracking (`svn:mergeinfo`), with Git the merge commit that brought the commit into the branch
 
 ### Create, start, finish
 

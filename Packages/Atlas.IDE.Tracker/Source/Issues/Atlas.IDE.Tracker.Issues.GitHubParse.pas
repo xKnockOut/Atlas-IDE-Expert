@@ -56,7 +56,10 @@ type
     class function ParseIssues(const AJson: string; AMax: Integer;
       out AIssues: TArray<TAtlasTrackerIssue>): Boolean; static;
     /// <summary>Antwort von /pulls; False bei ungültigem JSON.</summary>
-    class function ParsePulls(const AJson: string; out APulls: TArray<TAtlasGitHubPull>): Boolean; static;
+    class function ParsePulls(const AJson: string; out APulls: TArray<TAtlasGitHubPull>): Boolean; overload; static;
+    /// <summary>Wie oben, von jeder Beschreibung höchstens AMaxBody Zeichen.</summary>
+    class function ParsePulls(const AJson: string; AMaxBody: Integer; out APulls: TArray<TAtlasGitHubPull>): Boolean;
+      overload; static;
     /// <summary>Der Pull Request gehört zu Issue ANumber (Branch, „closes #N“ in Titel oder Beschreibung).
     /// </summary>
     class function PullMentions(const APull: TAtlasGitHubPull; ANumber: Integer): Boolean; static;
@@ -262,6 +265,13 @@ begin
 end;
 
 class function TAtlasGitHubParse.ParsePulls(const AJson: string; out APulls: TArray<TAtlasGitHubPull>): Boolean;
+begin
+  // Nur der Anfang: „closes #N“ steht fast immer oben, und lange Beschreibungen kosten nur Speicher.
+  Result := ParsePulls(AJson, TAtlasTrackerTextLimits.cBody, APulls);
+end;
+
+class function TAtlasGitHubParse.ParsePulls(const AJson: string; AMaxBody: Integer;
+  out APulls: TArray<TAtlasGitHubPull>): Boolean;
 var
   mValue, mItem, mHead: TJSONValue;
   mPull: TAtlasGitHubPull;
@@ -292,8 +302,7 @@ begin
       mPull.Merged := TJsonRead.Text(TJSONObject(mItem), 'merged_at') <> '';
       mPull.Updated := UpdatedOf(TJSONObject(mItem));
       mPull.Title := TJsonRead.Text(TJSONObject(mItem), 'title');
-      // Nur der Anfang: „closes #N“ steht fast immer oben, und lange Beschreibungen kosten nur Speicher.
-      mPull.Body := Copy(TJsonRead.Text(TJSONObject(mItem), 'body'), 1, TAtlasTrackerTextLimits.cBody);
+      mPull.Body := Copy(TJsonRead.Text(TJSONObject(mItem), 'body'), 1, AMaxBody);
       mHead := TJSONObject(mItem).Values['head'];
       if mHead is TJSONObject then
       begin
