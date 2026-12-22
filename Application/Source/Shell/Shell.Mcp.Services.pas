@@ -102,12 +102,14 @@ uses
   Adapters.Mcp.CommitMessage,
   Adapters.Mcp.Sbom,
   Adapters.Mcp.CheckCi,
+  Adapters.Mcp.Corpus,
   Adapters.Mcp.BreakingCommit,
   Adapters.Mcp.MergeRisks,
   Adapters.Mcp.CoverageMeasure,
   Core.MergeRisks,
   Core.CoverageMeasure,
   Core.CheckCi,
+  Core.Linter.CorpusJob,
   Shell.Linter,
   Shell.Composition.Sbom,
   Core.Sbom,
@@ -116,6 +118,13 @@ uses
 function NewProcess: ICompilerProcess;
 begin
   Result := TProcessRunner.Create;
+end;
+
+/// <summary>Zugang für Korpusläufe (run_corpus): der eigene Server in einem neuen Prozess je Lauf.</summary>
+function CorpusHost: TCorpusJobHost;
+begin
+  Result.NewProcess := NewProcess;
+  Result.Server := ParamStr(0);
 end;
 
 function VcsAccess: TCoreVcsAccess;
@@ -538,6 +547,7 @@ begin
   Result.IndexRules := IndexRulesOf;
   mCheckCi := TLinterShell.CheckCiHost('');
   Result.CheckCi := TMcpCheckCiAdapter.New(mCheckCi);
+  Result.Corpus := TMcpCorpusAdapter.New(CorpusHost);
   Result.BreakingCommits := TMcpBreakingCommitAdapter.New(TMcpBreakingCommitAdapter.GitHost(mCheckCi.Git));
   Result.MergeRisks := TMcpMergeRiskAdapter.New(TMergeRisks.ProcessGit(TShellPlatformAdapters.VcsAccess.Runner,
     TLinterShell.GitTool));

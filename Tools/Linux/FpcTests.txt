@@ -1241,6 +1241,7 @@ Adapters.Sbom.Repository.Tests
 Adapters.Sbom.Http.Tests
 Adapters.Mcp.Sbom.Tests
 Adapters.Mcp.CheckCi.Tests
+Adapters.Mcp.Corpus.Tests
 Adapters.Mcp.BreakingCommit.Tests
 Adapters.Mcp.MergeRisks.Tests
 Adapters.Mcp.CoverageMeasure.Tests
@@ -1302,6 +1303,7 @@ Core.CoverageMeasure.Tests
 Core.Linter.LeakGaps.Tests
 Core.Linter.RuleGaps.Tests
 Core.Linter.Corpus.Tests
+Core.Linter.CorpusJob.Tests
 Core.Linter.ResolveAddress.Tests
 Core.Linter.TestCoverage.Tests
 Core.Linter.IndexCoverage.Tests
