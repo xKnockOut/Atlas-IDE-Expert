@@ -115,6 +115,7 @@
         <DCCReference Include="..\Atlas.Text\Source\Columns\Atlas.Text.Columns.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\AppData\Atlas.Text.AppData.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Diff\Atlas.Text.Diff.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\Diff\Atlas.Text.Diff.Linear.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Fuzzy\Atlas.Text.Fuzzy.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Glob\Atlas.Text.Glob.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\DocFolders\Atlas.Text.DocFolders.pas"/>
