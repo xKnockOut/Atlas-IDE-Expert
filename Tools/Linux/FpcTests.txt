@@ -2147,6 +2147,8 @@ Atlas.IDE.VersionControl.Shelf.Hosting.Flow.Tests
 Atlas.IDE.VersionControl.StructureView.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Captions.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Head.Tests
+Atlas.IDE.VersionControl.LineChanges.Hosting.InlinePlan.Tests
+Atlas.IDE.VersionControl.LineChanges.Hosting.MarkRows.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.BaseView.Tests
 Atlas.IDE.VersionControl.Repository.Texts.Tests
 Atlas.IDE.Welcome.Page.Hosting.Texts.Tests
