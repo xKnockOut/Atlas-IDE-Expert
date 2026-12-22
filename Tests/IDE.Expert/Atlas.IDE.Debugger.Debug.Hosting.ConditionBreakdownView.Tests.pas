@@ -272,6 +272,10 @@ begin
   Assert.AreEqual(400 - FWindow.ShownRows, FWindow.TopRow);
   Show(False);
   Assert.AreEqual(400 - FWindow.ShownRows, FWindow.TopRow, 'neuer Stand rollt nicht zurück');
+  FWindow.Clear;
+  Assert.IsFalse(FWindow.IsShown, 'Schritt: Fenster weg');
+  Show(False);
+  Assert.AreEqual(0, FWindow.TopRow, 'nächster Halt beginnt oben');
 end;
 
 procedure TAtlasConditionWindowTests.OutsideIsNothing;

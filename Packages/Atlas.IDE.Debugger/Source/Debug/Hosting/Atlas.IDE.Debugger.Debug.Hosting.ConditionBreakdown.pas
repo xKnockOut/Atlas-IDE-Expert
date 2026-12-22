@@ -1,0 +1,563 @@
+﻿/// <summary>Bedingung am Halt zerlegen (#3927) in der IDE: Steht der Debugger an if, while, until, case oder Assert,
+/// zeigt Atlas unter der Bedingung ihre Teile mit den Ergebnissen.</summary>
+/// <remarks>
+/// Bedingung am Halt zerlegen (#3927) in der IDE:
+///   - Auslöser: Halt der Debug-Sitzung. Atlas liest den obersten Rahmen
+///     (LLDB liefert ihn verzögert) und fragt den Server im Hintergrund mit
+///     atlas.server.conditionBreakdown. Startet keinen Server.
+///   - Datei seit dem Start der Sitzung geändert (TAtlasBuiltSources) oder
+///     Halt ohne Quelltext: kein Fenster.
+///   - Werte: IOTAThread.Evaluate über TAtlasIdeDebugValueRequest im
+///     Hauptthread in Zeitscheiben. Von selbst nur, was der Server sicher
+///     nennt, und immer ohne Nebenwirkungen; mit Nebenwirkungen allein der Teil,
+///     dessen „auswerten“ der Benutzer angeklickt hat. Welcher Teil als Nächstes
+///     dran ist, entscheidet TAtlasConditionBreakdown.
+///   - Fenster: erst, wenn alle Werte da sind, spätestens nach cShowAfterMs;
+///     sonst flackern Zeilen, die ein kurzer Vergleich wieder zusammenlegt.
+///     Wo es steht und wann es verschwindet, regelt TAtlasConditionPopup.
+///   - Fortsetzen, neuer Halt, Ende der Sitzung, Änderung der Zeilen und das
+///     Kreuz verwerfen alles und brechen die Auswertung ab (Drop); Antworten und
+///     Klicks tragen die Nummer der Anfrage und gelten nur für ihren Halt.
+/// Solange der Baum besteht, trifft Covers für seine Zeilen zu; dort zeigt die Vorhersage keinen Hinweis. Ohne
+/// debug.conditionBreakdown ist nichts angemeldet. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdown;
+
+interface
+
+uses
+  Atlas.IDE.Debugger.Debug.Contract.ConditionBreakdown,
+  Atlas.IDE.Debugger.Debug.Hosting.StopView,
+  Atlas.IDE.Debugger.Debug.Hosting.ValueRequest,
+  Atlas.IDE.Debugger.Debug.Hosting.WhyHere,
+  Atlas.IDE.Debugger.Debug.Hosting.BuiltSources,
+  Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownPopup,
+  Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownView;
+
+type
+  /// <summary>Zerlegt die Bedingung am Halt und zeigt sie unter ihr.</summary>
+  TAtlasIdeDebugConditionBreakdown = class(TAtlasIdeDebugStopView)
+  private class var
+    FInstance: TAtlasIdeDebugConditionBreakdown;
+    /// <summary>Eingeklappt? Gilt, bis die IDE endet.</summary>
+    FCollapsed: Boolean;
+  private
+    FSession: TAtlasWhyHereSessionFunc;
+    FRun: TAtlasWhyHereRunner;
+    FBreakdown: IAtlasConditionBreakdown;
+    FBuilt: TAtlasBuiltSources;
+    /// <summary>Auswertungen ohne Nebenwirkungen.</summary>
+    FValues: TAtlasIdeDebugValueRequest;
+    /// <summary>Freigegebene Aufrufe; sie dürfen länger dauern.</summary>
+    FCalls: TAtlasIdeDebugValueRequest;
+    FPopup: TAtlasConditionPopup;
+    FFileName: string;
+    /// <summary>Zeile des Halts (ab 0).</summary>
+    FLine: Integer;
+    FText: string;
+    FLines: TArray<string>;
+    /// <summary>Beginn der Auswertung (TAtlasTicks).</summary>
+    FSince: UInt64;
+    /// <summary>Hat sich der Baum geändert, seit das Fenster ihn zuletzt bekam?</summary>
+    FChanged: Boolean;
+    /// <summary>Läuft gerade eine Auswertung?</summary>
+    FEvaluating: Boolean;
+    /// <summary>Legt den Teil an; ASession liefert die Sitzung, ARun schickt Befehle an den Server.</summary>
+    constructor Create(const ASession: TAtlasWhyHereSessionFunc; const ARun: TAtlasWhyHereRunner);
+    /// <summary>Verwirft Fenster, Anfragen und Auswertungen.</summary>
+    procedure Drop;
+    /// <summary>Antwort AAnswer auf die Anfrage ARequest.</summary>
+    procedure Accept(ARequest: Integer; const AAnswer: string);
+    /// <summary>Wertet den Teil ARef aus; False, wenn die Zeitscheibe damit endet.</summary>
+    function EvaluateOne(const ARef: TAtlasConditionRef): Boolean;
+    /// <summary>Übernimmt den Wert AText zu ARef.</summary>
+    procedure ValueArrived(const ARef: TAtlasConditionRef; const AText: string; AOk: Boolean);
+    /// <summary>Lädt den Stand in das Fenster; von jetzt an darf es zu sehen sein.</summary>
+    procedure Present;
+    /// <summary>Der Benutzer hat mehr Teile freigegeben: weiter auswerten.</summary>
+    procedure GoOn;
+    /// <summary>Klick im Fenster: nach dem Mausereignis ausführen.</summary>
+    procedure WindowAction(AAction: TAtlasConditionAction; const ARow: TAtlasConditionRow);
+    /// <summary>Führt AAction für ARow aus, wenn der Halt der Anfrage ARequest noch besteht.</summary>
+    procedure RunAction(ARequest: Integer; AAction: TAtlasConditionAction; const ARow: TAtlasConditionRow);
+  protected
+    /// <inheritdoc/>
+    procedure SessionStarted; override;
+    /// <inheritdoc/>
+    procedure SessionStopped; override;
+    /// <inheritdoc/>
+    procedure SessionResumed; override;
+    /// <inheritdoc/>
+    procedure SessionEnded; override;
+    /// <inheritdoc/>
+    function ReadLocation: Boolean; override;
+    /// <inheritdoc/>
+    procedure Ask; override;
+    /// <inheritdoc/>
+    procedure EvaluateSlice; override;
+  public
+    /// <inheritdoc/>
+    destructor Destroy; override;
+    /// <summary>Teil starten; ASession liefert die Sitzung, ARun schickt Befehle an den Server.</summary>
+    class procedure Start(const ASession: TAtlasWhyHereSessionFunc; const ARun: TAtlasWhyHereRunner); static;
+    /// <summary>Beendet den Teil.</summary>
+    class procedure Release; static;
+    /// <summary>Teil gestartet?</summary>
+    class function Started: Boolean; static;
+    /// <summary>debug.conditionBreakdown an (und Atlas an)?</summary>
+    class function Enabled: Boolean; static;
+    /// <summary>Gehört die Zeile ALine (ab 0) von AFileName zu der zerlegten Bedingung?</summary>
+    class function Covers(const AFileName: string; ALine: Integer): Boolean; static;
+    /// <summary>Im selben Halt neu auswerten, weil der Benutzer einen Wert geändert hat; geschlossen bleibt
+    /// geschlossen.</summary>
+    class procedure Reevaluate; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  ToolsAPI,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.Plugin.Diagnostics.Deadline,
+  Atlas.Plugin.Lsp.Session,
+  Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Settings.Access,
+  Atlas.ToolsApi.Editor.Buffer,
+  Atlas.ToolsApi.Files.Service,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.StopProgress,
+  Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownTexts,
+  Atlas.IDE.Debugger.Debug.Hosting.Evaluate,
+  Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
+  Atlas.IDE.Debugger.Debug.Hosting.Session,
+  Atlas.IDE.Debugger.Debug.Hosting.Sources,
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
+  Atlas.IDE.Debugger.Debug.Hosting.Unavailable;
+
+const
+  cSliceMs = 30;
+  cTickMs = 10;
+  /// <summary>So lange wartet das Fenster höchstens auf die Werte.</summary>
+  cShowAfterMs = 300;
+  cDeferredTimeoutMs = 500;
+  /// <summary>Wie im Fenster „Atlas: Auswerten“.</summary>
+  cCallTimeoutMs = 2000;
+  cRequestTimeoutMs = 3000;
+  cLocationRetries = 20;
+  /// <summary>Wartezeit zwischen zwei Versuchen, den Ausführungspunkt zu lesen: so viele Takte.</summary>
+  cLocationTicks = 5;
+
+/// <summary>Zeitpunkt, zu dem AFileName zuletzt gespeichert wurde; 0 ohne Datei.</summary>
+function SavedAt(const AFileName: string): TDateTime;
+begin
+  if not FileAge(AFileName, Result) then
+  begin
+    Result := 0;
+  end;
+end;
+
+{ TAtlasIdeDebugConditionBreakdown }
+
+constructor TAtlasIdeDebugConditionBreakdown.Create(const ASession: TAtlasWhyHereSessionFunc;
+  const ARun: TAtlasWhyHereRunner);
+begin
+  inherited Create;
+  FSession := ASession;
+  FRun := ARun;
+  FBreakdown := TAtlasDebugConditionSlot.Get.NewBreakdown();
+  FBuilt := TAtlasBuiltSources.Create;
+  // Mitten in einer Sitzung eingeschaltet: Was jetzt ungespeichert ist, gilt als geändert.
+  FBuilt.Start(Now);
+  FValues := TAtlasIdeDebugValueRequest.Create(cDeferredTimeoutMs);
+  FCalls := TAtlasIdeDebugValueRequest.Create(cCallTimeoutMs);
+  FPopup := TAtlasConditionPopup.Create(WindowAction);
+  // Die Zeilen im Editor sind nicht mehr die des laufenden Programms.
+  FPopup.OnEdited := Drop;
+  CreateTimer(cTickMs);
+end;
+
+destructor TAtlasIdeDebugConditionBreakdown.Destroy;
+begin
+  if FPopup <> nil then
+  begin
+    FPopup.OnEdited := nil;
+  end;
+  FreeAndNil(FPopup);
+  FreeAndNil(FCalls);
+  FreeAndNil(FValues);
+  FreeAndNil(FBuilt);
+  FBreakdown := nil;
+  inherited Destroy;
+end;
+
+procedure TAtlasIdeDebugConditionBreakdown.Drop;
+var
+  mHad: Boolean;
+begin
+  mHad := FBreakdown.Active;
+  FTimer.Enabled := False;
+  FValues.Cancel;
+  FCalls.Cancel;
+  // Antworten noch laufender Anfragen, Werte und eingereihte Klicks verwerfen.
+  TAtlasDebugStopProgressSlot.Get.StopDiscard(FProgress);
+  FPopup.Close;
+  FBreakdown.Clear;
+  FChanged := False;
+  FText := '';
+  FLines := nil;
+  if mHad then
+  begin
+    // Die Vorhersage zeigt ihren Hinweis wieder.
+    TAtlasDebugLineEnd.Invalidate;
+  end;
+end;
+
+procedure TAtlasIdeDebugConditionBreakdown.SessionStarted;
+var
+  mBuffer: IOTAEditBuffer;
+begin
+  Drop;
+  FBuilt.Start(Now);
+  for mBuffer in TAtlasIdeFiles.ModifiedBuffers do
+  begin
+    FBuilt.Add(mBuffer.FileName, TAtlasEditorBuffer.Text(mBuffer));
+  end;
+end;
+
+procedure TAtlasIdeDebugConditionBreakdown.SessionStopped;
+begin
+  Drop;
+  if not Enabled then
+  begin
+    Exit;
+  end;
+  TAtlasDebugStopProgressSlot.Get.StopRestart(FProgress, TAtlasIdeDebugSession.StopCount);
+  if ReadLocation then
+  begin
+    Ask;
+  end;
+end;
+
+procedure TAtlasIdeDebugConditionBreakdown.SessionResumed;
+begin
+  Drop;
+end;
+
+procedure TAtlasIdeDebugConditionBreakdown.SessionEnded;
+begin
+  Drop;
+end;
+
+function TAtlasIdeDebugConditionBreakdown.ReadLocation: Boolean;
+var
+  mFrames: TAtlasDebugFrames;
+  mBuffer: IOTAEditBuffer;
+  mRead: TAtlasDebugStackRead;
+  mWithoutSource: Boolean;
+begin
+  mBuffer := nil;
+  mRead := TAtlasIdeDebugSession.ReadStack(TAtlasIdeDebugSession.StoppedThread, 1, mFrames);
+  // Kein Quelltext am Ausführungspunkt (RTL ohne Quellen, Assembler).
+  mWithoutSource := (mRead = TAtlasDebugStackRead.Ready) and ((Length(mFrames) = 0) or not mFrames[0].HasSource);
+  if (mRead = TAtlasDebugStackRead.Ready) and not mWithoutSource then
+  begin
+    TAtlasIdeDebugSources.MarkFrames(mFrames);
+    mBuffer := TAtlasIdeFiles.BufferOf(mFrames[0].FileName);
+  end;
+  // LLDB liefert den Stapel bzw. die IDE öffnet die Datei des Halts erst gleich danach.
+  case TAtlasDebugStopProgressSlot.Get.StopLocate(FProgress, mRead = TAtlasDebugStackRead.None, mWithoutSource,
+    mBuffer <> nil, cLocationRetries) of
+    TAtlasStopLocation.Retry:
+      begin
+        FTimer.Interval := cTickMs * cLocationTicks;
+        FTimer.Enabled := True;
+        Exit(False);
+      end;
+    TAtlasStopLocation.GiveUp:
+      Exit(False);
+  end;
+  FFileName := mBuffer.FileName;
+  FLine := mFrames[0].Line - 1;
+  FText := TAtlasEditorBuffer.Text(mBuffer);
+  FLines := FText.Split([#13#10, #10]);
+  // Seit dem Start geändert: Die Zeile nennt vielleicht eine andere Bedingung als das laufende Programm.
+  Result := FBuilt.Unchanged(FFileName, FText, mBuffer.IsModified, SavedAt(FFileName));
+  if not Result then
+  begin
+    FProgress.Phase := TAtlasStopPhase.Idle;
+  end;
+end;
+
+/// <summary>Rückruf für die Antwort der Anfrage ARequest; erreicht das Objekt nur, solange es besteht.</summary>
+function AnswerTo(ARequest: Integer): TProc<string>;
+begin
+  Result :=
+    procedure(AAnswer: string)
+    begin
+      if TAtlasIdeDebugConditionBreakdown.FInstance <> nil then
+      begin
+        TAtlasIdeDebugConditionBreakdown.FInstance.Accept(ARequest, AAnswer);
+      end;
+    end;
+end;
+
+procedure TAtlasIdeDebugConditionBreakdown.Ask;
+var
+  mSession: TLspSession;
+  mRequest: Integer;
+begin
+  FTimer.Enabled := False;
+  mSession := nil;
+  if Assigned(FSession) then
+  begin
+    mSession := FSession();
+  end;
+  if (mSession = nil) or not Assigned(FRun) then
+  begin
+    FProgress.Phase := TAtlasStopPhase.Idle;
+    Exit;
+  end;
+  // Im Hauptthread: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
+  mSession.Sync(FFileName, FText);
+  mRequest := TAtlasDebugStopProgressSlot.Get.StopNextRequest(FProgress);
+  if not FRun(cAtlasConditionBreakdownCommand, TAtlasDebugConditionSlot.Get.Arguments(
+    TLspSession.PathToUri(FFileName), FLine), cRequestTimeoutMs, AnswerTo(mRequest)) then
+  begin
+    FProgress.Phase := TAtlasStopPhase.Idle;
+  end;
+end;
+
+procedure TAtlasIdeDebugConditionBreakdown.Accept(ARequest: Integer; const AAnswer: string);
+var
+  mCondition: TAtlasCondition;
+begin
+  // Nur die jüngste Antwort (Drop zählt die Anfragen weiter), und nur, solange derselbe Halt besteht.
+  if not TAtlasDebugStopProgressSlot.Get.StopIsNewest(FProgress, ARequest) or not StillAtStop or not Enabled then
+  begin
+    Exit;
+  end;
+  FProgress.Phase := TAtlasStopPhase.Idle;
+  if not TAtlasDebugConditionSlot.Get.ReadAnswer(AAnswer, mCondition) or (mCondition.Line < 0) or
+    (mCondition.EndLine > High(FLines)) then
+  begin
+    Exit;
+  end;
+  FBreakdown.Start(FFileName, mCondition, TAtlasIdeDebugUnavailable.Patterns);
+  if not FBreakdown.Active then
+  begin
+    Exit;
+  end;
+  FPopup.Follow(FFileName, mCondition, FLines);
+  FChanged := True;
+  FSince := TAtlasTicks.Now;
+  BeginEvaluate(cTickMs);
+  EvaluateSlice;
+  // Zeichnet die Zeilen neu: Das Fenster erfährt, wo sie stehen, und die Vorhersage nimmt ihren Hinweis zurück.
+  TAtlasDebugLineEnd.Invalidate;
+end;
+
+procedure TAtlasIdeDebugConditionBreakdown.ValueArrived(const ARef: TAtlasConditionRef; const AText: string;
+  AOk: Boolean);
+begin
+  FBreakdown.Put(ARef, AText, AOk);
+  FChanged := True;
+end;
+
+function TAtlasIdeDebugConditionBreakdown.EvaluateOne(const ARef: TAtlasConditionRef): Boolean;
+var
+  mRef: TAtlasConditionRef;
+  mValues: TAtlasIdeDebugValueRequest;
+  mState: TAtlasDebugRequestState;
+begin
+  mRef := ARef;
+  mValues := FValues;
+  if mRef.SideEffects then
+  begin
+    mValues := FCalls;
+  end;
+  FEvaluating := True;
+  try
+    mState := mValues.Evaluate(mRef.Expression, FFileName, FLine + 1, mRef.SideEffects,
+      procedure(const AText: string; AOk: Boolean)
+      begin
+        if FInstance <> nil then
+        begin
+          FInstance.ValueArrived(mRef, AText, AOk);
+        end;
+      end);
+  finally
+    FEvaluating := False;
+  end;
+  if mState = TAtlasDebugRequestState.NoProcess then
+  begin
+    // Kein angehaltener Prozess mehr.
+    Drop;
+  end;
+  Result := mState = TAtlasDebugRequestState.Done;
+end;
+
+procedure TAtlasIdeDebugConditionBreakdown.EvaluateSlice;
+var
+  mStartedAt: UInt64;
+  mRef: TAtlasConditionRef;
+  mGoOn, mPending: Boolean;
+begin
+  // Eine Auswertung darf Nachrichten abarbeiten lassen: Der Takt wertet dann nicht dazwischen aus.
+  if FEvaluating then
+  begin
+    Exit;
+  end;
+  if not StillAtStop then
+  begin
+    Drop;
+    Exit;
+  end;
+  mGoOn := not FValues.Busy and not FCalls.Busy;
+  mStartedAt := TAtlasTicks.Now;
+  while mGoOn and (FProgress.Phase = TAtlasStopPhase.Evaluate) and (TAtlasTicks.Since(mStartedAt) < cSliceMs) and
+    FBreakdown.NextPending(mRef) do
+  begin
+    mGoOn := EvaluateOne(mRef);
+  end;
+  if FProgress.Phase <> TAtlasStopPhase.Evaluate then
+  begin
+    Exit;
+  end;
+  mPending := FBreakdown.NextPending(mRef);
+  if not mPending then
+  begin
+    FTimer.Enabled := False;
+    FProgress.Phase := TAtlasStopPhase.Idle;
+  end;
+  if FPopup.Ready or not mPending or (TAtlasTicks.Since(FSince) >= cShowAfterMs) then
+  begin
+    Present;
+  end;
+end;
+
+procedure TAtlasIdeDebugConditionBreakdown.Present;
+begin
+  if FChanged then
+  begin
+    FChanged := False;
+    FPopup.Show(FBreakdown.Tree(TAtlasConditionStrings.All), FCollapsed, TAtlasIdeDebugEvaluate.Started);
+  end;
+end;
+
+procedure TAtlasIdeDebugConditionBreakdown.GoOn;
+begin
+  FChanged := True;
+  BeginEvaluate(cTickMs);
+  EvaluateSlice;
+end;
+
+procedure TAtlasIdeDebugConditionBreakdown.WindowAction(AAction: TAtlasConditionAction;
+  const ARow: TAtlasConditionRow);
+var
+  mRow: TAtlasConditionRow;
+  mRequest: Integer;
+begin
+  mRow := ARow;
+  mRequest := FProgress.Request;
+  TAtlasMainThread.ForceQueue(TAtlasFeature.Debugger,
+    procedure
+    begin
+      if FInstance <> nil then
+      begin
+        FInstance.RunAction(mRequest, AAction, mRow);
+      end;
+    end);
+end;
+
+procedure TAtlasIdeDebugConditionBreakdown.RunAction(ARequest: Integer; AAction: TAtlasConditionAction;
+  const ARow: TAtlasConditionRow);
+begin
+  // Der Klick galt diesem Halt: Nach einem Schritt meint dieselbe Zeile einen anderen Ausdruck.
+  if not TAtlasDebugStopProgressSlot.Get.StopIsNewest(FProgress, ARequest) or not StillAtStop then
+  begin
+    Exit;
+  end;
+  case AAction of
+    TAtlasConditionAction.Fold:
+      begin
+        FCollapsed := not FCollapsed;
+        FChanged := True;
+        Present;
+      end;
+    TAtlasConditionAction.Close:
+      Drop;
+    TAtlasConditionAction.Open:
+      if TAtlasIdeDebugEvaluate.Started then
+      begin
+        TAtlasIdeDebugEvaluate.ShowWindow(ARow.Expression);
+      end;
+    TAtlasConditionAction.Evaluate:
+      begin
+        FBreakdown.Allow(ARow.Part);
+        GoOn;
+      end;
+    TAtlasConditionAction.ShowAll:
+      begin
+        FBreakdown.ShowAll;
+        GoOn;
+      end;
+  end;
+end;
+
+class procedure TAtlasIdeDebugConditionBreakdown.Start(const ASession: TAtlasWhyHereSessionFunc;
+  const ARun: TAtlasWhyHereRunner);
+begin
+  if FInstance = nil then
+  begin
+    FInstance := TAtlasIdeDebugConditionBreakdown.Create(ASession, ARun);
+    FInstance.Listen;
+  end;
+  TAtlasIdeDebugSession.Start;
+  if TAtlasIdeDebugSession.StoppedThread <> nil then
+  begin
+    FInstance.SessionStopped;
+  end;
+end;
+
+class procedure TAtlasIdeDebugConditionBreakdown.Release;
+var
+  mInstance: TAtlasIdeDebugConditionBreakdown;
+begin
+  if FInstance = nil then
+  begin
+    Exit;
+  end;
+  mInstance := FInstance;
+  FInstance := nil;
+  mInstance.Free;
+  TAtlasDebugLineEnd.Invalidate;
+end;
+
+class function TAtlasIdeDebugConditionBreakdown.Started: Boolean;
+begin
+  Result := FInstance <> nil;
+end;
+
+class function TAtlasIdeDebugConditionBreakdown.Enabled: Boolean;
+var
+  mSettings: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasSettings.Current;
+  Result := mSettings.Enabled and mSettings.DebugConditionBreakdown;
+end;
+
+class function TAtlasIdeDebugConditionBreakdown.Covers(const AFileName: string; ALine: Integer): Boolean;
+begin
+  Result := (FInstance <> nil) and FInstance.FBreakdown.Covers(AFileName, ALine);
+end;
+
+class procedure TAtlasIdeDebugConditionBreakdown.Reevaluate;
+begin
+  if (FInstance <> nil) and FInstance.FBreakdown.Active then
+  begin
+    FInstance.SessionStopped;
+  end;
+end;
+
+end.

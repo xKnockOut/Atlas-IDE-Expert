@@ -19,7 +19,9 @@
 ///   - Bedingungen vorausschauen (#2169): atlas.server.upcomingConditions im
 ///     selben Ablauf, ausgewertet nur ohne Aufrufe; Anzeige, Blässe und Menü in
 ///     TAtlasIdeDebugForecast. Klick auf einen Hinweis ohne Aufrufe öffnet das
-///     Menü „Vorhersage für diese Sitzung aus“.
+///     Menü „Vorhersage für diese Sitzung aus“. In den Zeilen, für die OnCovered
+///     zutrifft, zeigt sie keinen Hinweis: Dort steht das Ergebnis schon bei der
+///     zerlegten Bedingung (#3927).
 /// Ohne debug.whyHere und debug.predictConditions ist nichts angemeldet. Nur im
 /// Hauptthread verwenden.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.WhyHere;
@@ -57,6 +59,7 @@ type
     end;
   private class var
     FInstance: TAtlasIdeDebugWhyHere;
+    FOnCovered: TAtlasWhyHereCovered;
   private
     FSession: TAtlasWhyHereSessionFunc;
     FRun: TAtlasWhyHereRunner;
@@ -84,6 +87,9 @@ type
     function EvaluateOne(const ARef: TAtlasWhyHereRef; AForecast: Boolean): Boolean;
     /// <summary>Übernimmt den Wert AText zu ARef und zeichnet bei Bedarf neu.</summary>
     procedure ValueArrived(const ARef: TAtlasWhyHereRef; AForecast: Boolean; const AText: string; AOk: Boolean);
+    /// <summary>Hinweis der Vorhersage in Zeile ALine (ab 0) von AFileName; '' in den Zeilen der zerlegten
+    /// Bedingung.</summary>
+    function ForecastText(const AFileName: string; ALine: Integer): string;
     /// <summary>Zeichnet die Erklärungen hinter den Zeilen.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
@@ -109,6 +115,9 @@ type
     class function Started: Boolean; static;
     /// <summary>debug.whyHere oder debug.predictConditions an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
+    /// <summary>Zeilen, deren Bedingung schon zerlegt dasteht (#3927); setzt die Komposition des Moduls, nil
+    /// ohne.</summary>
+    class property OnCovered: TAtlasWhyHereCovered read FOnCovered write FOnCovered;
   end;
 
 implementation
@@ -434,6 +443,12 @@ begin
   end;
 end;
 
+function TAtlasIdeDebugWhyHere.ForecastText(const AFileName: string; ALine: Integer): string;
+begin
+  Result := TAtlasDebugWhyHereSlot.Get.WhyHereForecastText(FForecast.LineText(AFileName, ALine), FOnCovered, AFileName,
+    ALine);
+end;
+
 procedure TAtlasIdeDebugWhyHere.PaintLine(const Rect: TRect; const Stage: TPaintLineStage;
   const BeforeEvent: Boolean; var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
 var
@@ -454,7 +469,7 @@ begin
     mLine := Context.LogicalLineNum - 1;
     FForecast.PaintDimmed(Rect, Context);
     mText := TAtlasDebugWhyHereSlot.Get.WhyHereLineText(FWhy.LineText(Context.FileName, mLine, WhyHereTexts),
-      FForecast.LineText(Context.FileName, mLine));
+      ForecastText(Context.FileName, mLine));
     if (mText = '') or (mLine < 0) or (mLine > High(FLines)) or not TAtlasDebugLineEnd.Matches(Context, FLines[mLine])
       then
     begin
@@ -592,7 +607,7 @@ begin
           end;
           mInstance := TAtlasIdeDebugWhyHere.FInstance;
           case TAtlasDebugWhyHereSlot.Get.WhyHereClick(Length(mInstance.FWhy.CallsAt(ALine)),
-            mInstance.FForecast.LineText(mInstance.FFileName, ALine)) of
+            mInstance.ForecastText(mInstance.FFileName, ALine)) of
             TAtlasWhyHereClick.Calls:
               mInstance.AskCalls(ALine);
             TAtlasWhyHereClick.Forecast:

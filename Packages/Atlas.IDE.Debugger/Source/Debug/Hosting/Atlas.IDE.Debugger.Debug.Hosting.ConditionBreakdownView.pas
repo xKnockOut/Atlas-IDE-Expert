@@ -109,6 +109,8 @@ type
     function RowOf(ARow: Integer): TAtlasConditionRow;
     /// <summary>Oberkante der Zeile ARow bei der aktuellen Lage des Bildlaufs.</summary>
     function RowTop(ARow: Integer): Integer;
+    /// <summary>Was ein Klick auf einen Teil mit der Bedeutung ARole in der Zeile ARow auslöst.</summary>
+    function ActionOf(ARole: TPieceRole; ARow: Integer): TAtlasConditionAction;
     /// <summary>Zeile auf Höhe AY; cNoRow ohne.</summary>
     function RowAt(AY: Integer): Integer;
     /// <summary>Zeichnet die Zeile ARow.</summary>
@@ -131,6 +133,8 @@ type
     constructor Create(AOwner: TComponent); override;
     /// <summary>Übernimmt ATree; ACollapsed zeigt nur die Kopfzeile. Der Bildlauf bleibt stehen.</summary>
     procedure Load(const ATree: TAtlasConditionTree; ACollapsed: Boolean);
+    /// <summary>Versteckt das Fenster und vergisst Zeilen und Bildlauf: Der Halt ist vorbei.</summary>
+    procedure Clear;
     /// <summary>Zeigt das Fenster an der Bedingung ACondition (Bildschirmkoordinaten): unter ihr, ohne Platz über
     /// ihr.</summary>
     procedure ShowBelow(const ACondition: TRect);
@@ -181,6 +185,16 @@ begin
   FTree := ATree;
   FCollapsed := ACollapsed;
   SetAccessible(cUiaToolTipControlType, TAtlasConditionStrings.Text(TAtlasConditionTextId.WindowName));
+end;
+
+procedure TAtlasConditionWindow.Clear;
+begin
+  HidePopup;
+  FTree := Default(TAtlasConditionTree);
+  FTop := 0;
+  FShown := 0;
+  FWheelRest := 0;
+  FHot := cNoRow;
 end;
 
 procedure TAtlasConditionWindow.ShowBelow(const ACondition: TRect);
@@ -288,7 +302,6 @@ end;
 
 function TAtlasConditionWindow.ColorOf(ARole: TPieceRole; const ARow: TAtlasConditionRow): TAtlasColor;
 begin
-  Result := Colors.Text;
   case ARole of
     TPieceRole.Branch:
       Result := Colors.Line;
@@ -297,10 +310,15 @@ begin
     TPieceRole.Extra:
       Result := Colors.Muted;
     TPieceRole.Source:
-      if ARow.State = TAtlasConditionRowState.NotNeeded then
       begin
-        Result := Colors.Muted;
+        Result := Colors.Text;
+        if ARow.State = TAtlasConditionRowState.NotNeeded then
+        begin
+          Result := Colors.Muted;
+        end;
       end;
+  else
+    Result := Colors.Text;
   end;
 end;
 
@@ -482,6 +500,32 @@ begin
   TAtlasDraw.Thumb(Canvas, Rect(mTrack.Left, mTop, mTrack.Right, mTop + mHeight), Colors, 0);
 end;
 
+function TAtlasConditionWindow.ActionOf(ARole: TPieceRole; ARow: Integer): TAtlasConditionAction;
+begin
+  Result := TAtlasConditionAction.None;
+  if ARole = TPieceRole.Cross then
+  begin
+    Result := TAtlasConditionAction.Close;
+  end
+  else if (ARole = TPieceRole.Source) and FCanOpen then
+  begin
+    Result := TAtlasConditionAction.Open;
+  end
+  else if ARole = TPieceRole.Link then
+  begin
+    Result := TAtlasConditionAction.Evaluate;
+    if RowOf(ARow).State = TAtlasConditionRowState.More then
+    begin
+      Result := TAtlasConditionAction.ShowAll;
+    end;
+  end
+  else if (ARow = cHeadRow) and (Length(FTree.Rows) > 0) then
+  begin
+    // Die ganze Kopfzeile klappt um, außer auf ihren Links.
+    Result := TAtlasConditionAction.Fold;
+  end;
+end;
+
 function TAtlasConditionWindow.ActionAt(AX, AY: Integer; out ARow: Integer): TAtlasConditionAction;
 var
   mPiece: TPiece;
@@ -492,32 +536,13 @@ begin
   begin
     Exit;
   end;
-  if (ARow = cHeadRow) and (Length(FTree.Rows) > 0) then
-  begin
-    // Die ganze Kopfzeile klappt um, außer auf ihren Links.
-    Result := TAtlasConditionAction.Fold;
-  end;
+  // Zwischen den Teilen zählt die Zeile selbst.
+  Result := ActionOf(TPieceRole.Caption, ARow);
   for mPiece in Arranged(ARow, Width) do
   begin
     if (AX >= mPiece.Left) and (AX < mPiece.Left + mPiece.Width) then
     begin
-      case mPiece.Role of
-        TPieceRole.Cross:
-          Result := TAtlasConditionAction.Close;
-        TPieceRole.Source:
-          if FCanOpen then
-          begin
-            Result := TAtlasConditionAction.Open;
-          end;
-        TPieceRole.Link:
-          begin
-            Result := TAtlasConditionAction.Evaluate;
-            if RowOf(ARow).State = TAtlasConditionRowState.More then
-            begin
-              Result := TAtlasConditionAction.ShowAll;
-            end;
-          end;
-      end;
+      Result := ActionOf(mPiece.Role, ARow);
     end;
   end;
 end;

@@ -84,6 +84,10 @@ type
     class procedure Limit(var ASlots: TSlots; AShown: Integer); static;
     /// <summary>Teil APart zum Auswerten, falls er aussteht und erlaubt ist.</summary>
     function RefOf(APart: Integer; out ARef: TAtlasConditionRef): Boolean;
+    /// <summary>Teile der gezeigten Zeilen in ihrer Reihenfolge, die ganze Bedingung zuerst.</summary>
+    function ShownParts: TArray<Integer>;
+    /// <summary>Nächster ausstehender Zusatzwert der Zeile APart; False, solange ihr Ergebnis fehlt.</summary>
+    function SideOf(APart: Integer; out ARef: TAtlasConditionRef): Boolean;
     /// <summary>Stand der Zeile des Teils APart.</summary>
     function StateOf(APart: Integer): TAtlasConditionRowState;
     /// <summary>Ergebnis des Teils APart: True, False oder der gekürzte Wert; leer, solange es offen ist.</summary>
@@ -395,11 +399,43 @@ begin
   end;
 end;
 
-function TAtlasConditionBreakdown.NextPending(out ARef: TAtlasConditionRef): Boolean;
+function TAtlasConditionBreakdown.ShownParts: TArray<Integer>;
 var
   mSlots: TSlots;
   mSlot: TSlot;
+begin
+  Result := [0];
+  mSlots := Slots;
+  for mSlot in mSlots do
+  begin
+    if mSlot.Part >= 0 then
+    begin
+      Result := Result + [mSlot.Part];
+    end;
+  end;
+end;
+
+function TAtlasConditionBreakdown.SideOf(APart: Integer; out ARef: TAtlasConditionRef): Boolean;
+var
   mSide: Integer;
+begin
+  ARef := Default(TAtlasConditionRef);
+  Result := False;
+  if (TargetOf(APart) < 0) or not FResults[TargetOf(APart)].Done then
+  begin
+    Exit;
+  end;
+  for mSide in SidesOf(APart) do
+  begin
+    if RefOf(mSide, ARef) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+function TAtlasConditionBreakdown.NextPending(out ARef: TAtlasConditionRef): Boolean;
+var
   mParts: TArray<Integer>;
   mPart: Integer;
 begin
@@ -409,15 +445,7 @@ begin
   begin
     Exit;
   end;
-  mParts := [0];
-  mSlots := Slots;
-  for mSlot in mSlots do
-  begin
-    if mSlot.Part >= 0 then
-    begin
-      mParts := mParts + [mSlot.Part];
-    end;
-  end;
+  mParts := ShownParts;
   for mPart in mParts do
   begin
     if RefOf(TargetOf(mPart), ARef) then
@@ -428,15 +456,9 @@ begin
   // Zusätze erst, wenn alle Ergebnisse da sind, und nur zu ausgewerteten Zeilen.
   for mPart in mParts do
   begin
-    if (TargetOf(mPart) >= 0) and FResults[TargetOf(mPart)].Done then
+    if SideOf(mPart, ARef) then
     begin
-      for mSide in SidesOf(mPart) do
-      begin
-        if RefOf(mSide, ARef) then
-        begin
-          Exit(True);
-        end;
-      end;
+      Exit(True);
     end;
   end;
 end;
