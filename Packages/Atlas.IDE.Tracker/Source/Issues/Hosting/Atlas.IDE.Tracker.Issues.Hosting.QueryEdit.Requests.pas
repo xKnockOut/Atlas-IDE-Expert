@@ -29,6 +29,8 @@ type
   public const
     /// <summary>Wartezeit nach dem letzten Tastendruck.</summary>
     cDelayMs = 300;
+    /// <summary>Danach steht keine Antwort mehr aus: Ohne Verbindung kommt nie eine.</summary>
+    cPatienceMs = 5000;
   private
     /// <summary>Hilfe beim Tippen; nil = aus.</summary>
     FAssist: IAtlasQueryAssist;
@@ -44,12 +46,16 @@ type
     FGeneration: Integer;
     /// <summary>Eine Frage wartet auf ihre Antwort.</summary>
     FWaiting: Boolean;
+    /// <summary>Wann zuletzt gefragt wurde (TAtlasTicks).</summary>
+    FAskedTick: UInt64;
     /// <summary>Die letzte Eingabe war Strg+Leertaste.</summary>
     FOnDemand: Boolean;
     /// <summary>Antwort zum angezeigten Text.</summary>
     FAnswer: TAtlasQueryAnswer;
     /// <summary>Ersatz je Fehlerstelle des Textes.</summary>
     FReplacements: TAtlasQueryReplacements;
+    /// <summary>Wert von Waiting.</summary>
+    function GetWaiting: Boolean;
     /// <summary>Wartezeit vorbei: fragen.</summary>
     procedure TimerTick(Sender: TObject);
     /// <summary>Bricht Wartezeit und laufende Frage ab.</summary>
@@ -88,7 +94,7 @@ type
     /// <summary>Wartezeit in Millisekunden; 0 = sofort fragen (Tests).</summary>
     property DelayMs: Integer read FDelayMs write FDelayMs;
     /// <summary>Steht eine Antwort noch aus?</summary>
-    property Waiting: Boolean read FWaiting;
+    property Waiting: Boolean read GetWaiting;
     /// <summary>Wurde die Liste zuletzt mit Strg+Leertaste verlangt?</summary>
     property OnDemand: Boolean read FOnDemand;
     /// <summary>Liefert den Tracker; nil = keine Fragen.</summary>
@@ -98,7 +104,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Plugin.Diagnostics.Deadline;
 
 { TAtlasQueryEditRequests }
 
@@ -117,6 +124,11 @@ destructor TAtlasQueryEditRequests.Destroy;
 begin
   FTimer.Free;
   inherited;
+end;
+
+function TAtlasQueryEditRequests.GetWaiting: Boolean;
+begin
+  Result := FWaiting and (TAtlasTicks.Since(FAskedTick) < cPatienceMs);
 end;
 
 procedure TAtlasQueryEditRequests.CancelRunning;
@@ -176,6 +188,7 @@ begin
     Exit;
   end;
   FWaiting := True;
+  FAskedTick := TAtlasTicks.Now;
   FAssist.Ask(mTarget, FAnswer.Text, ACaret, ADone);
 end;
 

@@ -82,6 +82,7 @@ uses
   Atlas.IDE.Tracker.Shell.Windows,
   Atlas.IDE.Tracker.Shell.CodeLinkHooks,
   Atlas.IDE.Tracker.Shell.Mentions,
+  Atlas.IDE.Tracker.Shell.QueryAssist,
   Atlas.IDE.Tracker.Shell.TestResults,
   Atlas.IDE.Tracker.Shell.MyIssues;
 
@@ -318,6 +319,7 @@ begin
   GScope := AScope;
   TAtlasTrackerShellMyIssues.UseAccess(AAccess);
   TAtlasTrackerShellMentions.UseAccess(AAccess);
+  TAtlasTrackerShellQueryAssist.UseAccess(AAccess);
   GCiAccess := ACiAccess;
   TAtlasTrackerViews.Use(TAtlasTrackerShellWindows.Windows(AScope));
 end;
@@ -329,6 +331,7 @@ begin
   GCiAccess := nil;
   TAtlasTrackerShellMyIssues.UseAccess(nil);
   TAtlasTrackerShellMentions.UseAccess(nil);
+  TAtlasTrackerShellQueryAssist.UseAccess(nil);
 end;
 
 class function TAtlasTrackerParts.Parts: TArray<IAtlasFeaturePart>;
