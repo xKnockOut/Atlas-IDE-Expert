@@ -54,7 +54,8 @@ type
     /// <summary>Bewertungsdatei neben der Liste.</summary>
     cRatingsFile = 'bewertungen.csv';
   public
-    /// <summary>git und Prüfläufe desselben Servers über ARunner.</summary>
+    /// <summary>git und Prüfläufe desselben Servers über ARunner; Meldungen der Prüfläufe in der Sprache dieses
+    /// Prozesses.</summary>
     class function ProcessHost(const ARunner: IAtlasVcsRunner; const AGit, AServer, AIndexCache: string):
       TCorpusHost; static;
     /// <summary>Ordner des Projekts: "folder" relativ zu AListFolder, sonst die Kopie unter cCacheFolder.</summary>
@@ -148,7 +149,8 @@ begin
         AError := cTexts[TLinterCorpusText.MissingFolder].Fmt([mFolder]);
         Exit(False);
       end;
-      mArgs := ['--check', ATarget, '--format', 'json', '--fail-on', 'never'];
+      mArgs := ['--check', ATarget, '--format', 'json', '--fail-on', 'never', '--locale',
+        TAtlasLocale.Code(TAtlasLocale.Language)];
       if AIndexCache <> '' then
       begin
         mArgs := mArgs + ['--index-cache', AIndexCache];

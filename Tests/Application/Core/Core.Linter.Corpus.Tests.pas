@@ -71,6 +71,10 @@ type
     /// </summary>
     [Test]
     procedure MissingProjectFolderIsNamed;
+    /// <summary>Prüflauf mit --check, --format json, --fail-on never, der Sprache dieses Prozesses und --index-cache.
+    /// </summary>
+    [Test]
+    procedure ProcessHostStartsCheck;
     /// <summary>Höchstens "parallel" Prüfungen gleichzeitig; Ergebnisse in der Reihenfolge der Liste.</summary>
     [Test]
     procedure RunAllRespectsParallel;
@@ -115,6 +119,7 @@ uses
   Atlas.Common.Findings.CorpusRun,
   Atlas.Common.Findings.CorpusRatings,
   Atlas.Common.Findings.Output,
+  Atlas.Common.Localization.Texts,
   Atlas.VersionControl.Repository.Contract,
   Core.CommandLine;
 
@@ -428,6 +433,27 @@ begin
     '"dproj": "Libs/P.dproj"}]}')[0], FFolder, TLinterCorpus.ProcessHost(mKeep, 'git', 'AtlasServer', ''));
   Assert.AreEqual('Ordner ' + TPath.Combine(TPath.Combine(FFolder, 'Eigen'), 'Libs') + ' fehlt', mRun.Error);
   Assert.AreEqual(0, Integer(Length(mRunner.Calls)));
+end;
+
+procedure TLinterCorpusTests.ProcessHostStartsCheck;
+var
+  mRunner: TSilentRunner;
+  mKeep: IAtlasVcsRunner;
+  mLanguage: TTextLanguage;
+  mTarget, mJson, mError: string;
+begin
+  mRunner := TSilentRunner.Create;
+  mKeep := mRunner;
+  mTarget := TPath.Combine(FFolder, 'Eigen');
+  mLanguage := TAtlasLocale.Language;
+  TAtlasLocale.Use(TTextLanguage.English);
+  try
+    TLinterCorpus.ProcessHost(mKeep, 'git', 'AtlasServer', 'cache').Check(mTarget, mJson, mError);
+  finally
+    TAtlasLocale.Use(mLanguage);
+  end;
+  Assert.AreEqual('AtlasServer --check ' + mTarget + ' --format json --fail-on never --locale en --index-cache cache',
+    mRunner.Calls[0]);
 end;
 
 procedure TLinterCorpusTests.RunAllRespectsParallel;

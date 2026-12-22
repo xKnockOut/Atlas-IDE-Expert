@@ -6,3 +6,4 @@
 - Korpuslauf: Die Ablage des letzten Laufs ersetzt erst ein fertiger Bericht; scheitert er, vergleicht der nächste Lauf wieder mit dem Vorlauf.
 - Korpuslauf: Mehrere Treffer einer Regel in derselben Zeile kommen nur einmal in die Stichprobe zum Bewerten.
 - Korpuslauf: Bei Regeln mit sehr vielen Treffern dauert die Stichprobe am Ende des Laufs nicht mehr Minuten.
+- MCP-Werkzeug `run_corpus`: Bericht und Meldungen des Korpuslaufs stehen in der Sprache des Servers, auch wenn sie nur von `--locale` kommt.
