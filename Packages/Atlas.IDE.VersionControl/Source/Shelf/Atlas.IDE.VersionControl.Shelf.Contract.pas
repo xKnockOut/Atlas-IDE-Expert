@@ -44,7 +44,8 @@ type
     ['{7E1C7B52-0E0B-4C0D-8B0A-6A3B1B8F5D21}']
     /// <summary>Alle Einträge, der neueste zuerst; unlesbare Dateien fehlen.</summary>
     function Entries: TAtlasShelfEntries;
-    /// <summary>Legt AEntry ab und setzt Id, Group und TakenAt; False, wenn sich die Datei nicht schreiben lässt.</summary>
+    /// <summary>Legt AEntry ab und setzt Id, Group und TakenAt; False, wenn sich die Datei nicht schreiben lässt.
+    /// </summary>
     function Add(var AEntry: TAtlasShelfEntry): Boolean;
     /// <summary>Liest AEntry neu; False, wenn es ihn nicht mehr gibt.</summary>
     function Reload(var AEntry: TAtlasShelfEntry): Boolean;

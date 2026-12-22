@@ -70,7 +70,7 @@ type
   TDiffViewer = class(TNotifierObject, IOTANotifier, IOTABaseCustomDifferenceViewer, IOTACustomDifferenceViewer)
   private
     FInfo: TAtlasDiffViewerInfo;
-    /// <summary>Anzeigename nach dem Lösen, ohne Rückruf.</summary>
+    /// <summary>Anzeigename nach dem Lösen und wenn der Rückruf scheitert; anfangs die Kennung.</summary>
     FLastName: string;
   public
     constructor Create(const AInfo: TAtlasDiffViewerInfo);
@@ -111,6 +111,7 @@ constructor TDiffViewer.Create(const AInfo: TAtlasDiffViewerInfo);
 begin
   inherited Create;
   FInfo := AInfo;
+  FLastName := AInfo.Name;
 end;
 
 procedure TDiffViewer.Disconnect;
@@ -124,9 +125,17 @@ end;
 function TDiffViewer.GetDisplayName: string;
 begin
   Result := FLastName;
-  if Assigned(FInfo.DisplayName) then
-  begin
-    Result := FInfo.DisplayName();
+  try
+    if Assigned(FInfo.DisplayName) then
+    begin
+      Result := FInfo.DisplayName();
+    end;
+  except
+    // Die IDE fragt beim Aufbau ihres Menüs: Eine Ausnahme darf sie nie erreichen.
+    on E: Exception do
+    begin
+      TAtlasGuard.Report(FInfo.Feature, E);
+    end;
   end;
 end;
 
