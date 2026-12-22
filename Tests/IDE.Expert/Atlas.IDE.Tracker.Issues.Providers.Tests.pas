@@ -1150,7 +1150,8 @@ procedure TAtlasTrackerLinkProviderTests.YouTrackLinkPhrases;
 
 begin
   Assert.AreEqual('depends on', Phrases(Fixture('YouTrack', 'issue-link-types.json'), TAtlasTrackerLinkKind.DependsOn));
-  Assert.AreEqual('ist abhängig von|depends on', Phrases('[{"id":"80-0","name":"Relates","sourceToTarget":"relates to"},' +
+  Assert.AreEqual('ist abhängig von|depends on', Phrases(
+    '[{"id":"80-0","name":"Relates","sourceToTarget":"relates to"},' +
     '{"id":"80-1","name":"Depend","sourceToTarget":"is required for","targetToSource":"depends on",' +
     '"localizedSourceToTarget":"ist erforderlich für","localizedTargetToSource":"ist abhängig von"}]',
     TAtlasTrackerLinkKind.DependsOn));

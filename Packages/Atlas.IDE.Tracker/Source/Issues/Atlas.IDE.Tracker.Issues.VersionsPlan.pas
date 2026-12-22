@@ -244,20 +244,18 @@ end;
 
 class function TAtlasTrackerVersionPlan.Chunks(const AKeys: TArray<string>; AMax: Integer): TArray<TArray<string>>;
 var
-  mSize, mStart: Integer;
+  mSize, mIndex: Integer;
 begin
-  Result := nil;
   mSize := AMax;
   if mSize <= 0 then
   begin
     mSize := cDefaultPerRun;
   end;
-  mStart := 0;
-  while mStart < Length(AKeys) do
+  Result := nil;
+  SetLength(Result, Length(AKeys) div mSize + Ord(Length(AKeys) mod mSize > 0));
+  for mIndex := 0 to High(Result) do
   begin
-    SetLength(Result, Length(Result) + 1);
-    Result[High(Result)] := Copy(AKeys, mStart, mSize);
-    Inc(mStart, mSize);
+    Result[mIndex] := Copy(AKeys, mIndex * mSize, mSize);
   end;
 end;
 

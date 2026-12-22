@@ -465,8 +465,8 @@ begin
     mPage.Parent := mHost;
     mPage.HandleNeeded;
     mSettings := TAtlasPluginSettings.Defaults;
-    mSettings.IssuesConnections := '[{"name": "Firma", "provider": "youtrack", "url": "https://youtrack.firma.local"},' +
-      ' {"name": "GitHub", "provider": "github", "url": "https://github.com"}]';
+    mSettings.IssuesConnections := '[{"name": "Firma", "provider": "youtrack", ' +
+      '"url": "https://youtrack.firma.local"}, {"name": "GitHub", "provider": "github", "url": "https://github.com"}]';
     mSettings.IssuesProjects := '[{"match": "C:\\Kasse", "connection": "Firma", "project": "KASSE", ' +
       '"versionField": "Beheben in"}, {"match": "C:\\Atlas", "connection": "GitHub", "project": "beispiel/atlas"}]';
     mPage.LoadFrom(mSettings);

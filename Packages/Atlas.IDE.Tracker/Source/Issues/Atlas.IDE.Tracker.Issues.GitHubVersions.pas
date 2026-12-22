@@ -63,6 +63,10 @@ uses
   Atlas.IDE.Tracker.Issues.NewIssueGitHub,
   Atlas.IDE.Tracker.Issues.VersionsPlan;
 
+const
+  // Suche nach den offenen Issues eines Meilensteins; der Name folgt in Anführungszeichen.
+  cOpenMilestone = 'is:open milestone:';
+
 /// <summary>Nummer des Meilensteins AVersion; 0, wenn keine gültig ist.</summary>
 function NumberOf(const AVersion: TAtlasTrackerVersion): Integer;
 begin
@@ -257,7 +261,7 @@ end;
 function TAtlasGitHubVersions.OpenQuery(const AField: TAtlasTrackerVersionField;
   const AVersion: TAtlasTrackerVersion): string;
 begin
-  Result := 'is:open milestone:"' + AVersion.Name.Replace('"', '') + '"';
+  Result := cOpenMilestone + '"' + AVersion.Name.Replace('"', '') + '"';
 end;
 
 function TAtlasGitHubVersions.OpenIssues(const ACall: TAtlasTrackerCall; const AField: TAtlasTrackerVersionField;

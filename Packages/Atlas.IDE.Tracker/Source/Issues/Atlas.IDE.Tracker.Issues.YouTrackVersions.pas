@@ -2,12 +2,13 @@
 /// Verschieben und Markieren als veröffentlicht.</summary>
 /// <remarks>
 /// IAtlasTrackerVersions für YouTrack, ohne VCL und Open Tools API:
-/// - Liste: GET &lt;url&gt;/api/admin/projects/&lt;Kürzel&gt;/customFields liefert die Versionsfelder samt Werten. Kommen genau so
-///   viele Werte, wie YouTrack ohne Angabe höchstens liefert, werden alle seitenweise aus dem Versionssatz gelesen.
-/// - Zahlen: bis zu drei Abfragen je Version über den Zählbaustein der Anfrage: offen, gesamt und blockiert (offene, die
-///   von einem offenen Issue abhängen). Name des Felds und des Linktyps hängen in Abfragen an der Systemsprache des
-///   Servers; lehnt er einen Namen ab, gilt der nächste, und der angenommene bleibt. Lehnt er jeden ab, ist die Zahl
-///   unbekannt, nie 0. Blockierende Issues, die der Benutzer nicht sehen darf, zählen nicht mit.
+/// - Liste: GET &lt;url&gt;/api/admin/projects/&lt;Kürzel&gt;/customFields liefert die Versionsfelder samt
+///   Werten. Kommen genau so viele Werte, wie YouTrack ohne Angabe höchstens liefert, werden alle seitenweise aus dem
+///   Versionssatz gelesen.
+/// - Zahlen: bis zu drei Abfragen je Version über den Zählbaustein der Anfrage: offen, gesamt und blockiert (offene,
+///   die von einem offenen Issue abhängen). Name des Felds und des Linktyps hängen in Abfragen an der Systemsprache
+///   des Servers; lehnt er einen Namen ab, gilt der nächste, und der angenommene bleibt. Lehnt er jeden ab, ist die
+///   Zahl unbekannt, nie 0. Blockierende Issues, die der Benutzer nicht sehen darf, zählen nicht mit.
 /// - Seite einer Version ist die Suche nach ihren offenen Issues; eine eigene Seite je Version hat YouTrack nicht.
 /// - Markieren: POST auf den Wert im Versionssatz. Verlangt „Update Project“ in allen Projekten, die den Satz
 ///   benutzen; die Version gilt danach in allen als veröffentlicht.
@@ -542,9 +543,11 @@ var
   mItem: TJSONValue;
   mField: TAtlasTrackerVersionField;
   mValues: TArray<TAtlasTrackerVersion>;
+  mCount: Integer;
 begin
   AFields := nil;
   AValues := nil;
+  mCount := 0;
   mItems := TJsonRead.ParseArray(AJson);
   try
     Result := mItems <> nil;
@@ -552,16 +555,19 @@ begin
     begin
       Exit;
     end;
+    SetLength(AFields, mItems.Count);
+    SetLength(AValues, mItems.Count);
     for mItem in mItems do
     begin
       if FieldOf(TJsonRead.AsObject(mItem), mField, mValues) then
       begin
-        SetLength(AFields, Length(AFields) + 1);
-        AFields[High(AFields)] := mField;
-        SetLength(AValues, Length(AFields));
-        AValues[High(AValues)] := mValues;
+        AFields[mCount] := mField;
+        AValues[mCount] := mValues;
+        Inc(mCount);
       end;
     end;
+    SetLength(AFields, mCount);
+    SetLength(AValues, mCount);
   finally
     mItems.Free;
   end;
