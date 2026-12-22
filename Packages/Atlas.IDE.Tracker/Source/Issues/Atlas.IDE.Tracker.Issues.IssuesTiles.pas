@@ -18,12 +18,15 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.VersionsView,
   Atlas.IDE.Tracker.Issues.IdeVersions,
   Atlas.IDE.Tracker.Issues.SprintTile,
-  Atlas.IDE.Tracker.Issues.IssuesContext;
+  Atlas.IDE.Tracker.Issues.IssuesContext,
+  Atlas.IDE.Tracker.Issues.IssuesRights;
 
 type
   TAtlasIdeIssuesTiles = class
   private
     FContext: TAtlasIdeIssuesContext;
+    /// <summary>Rechte im Tracker; gehört dem Aufrufer.</summary>
+    FRights: TAtlasIdeIssuesRights;
     FSprint: TAtlasIdeSprint;
     FVersions: TAtlasIdeVersions;
     FBoardVersions: TAtlasIdeVersions;
@@ -36,8 +39,8 @@ type
     /// <summary>Den Abschnitt „Versionen“ im Board neu zeichnen; ohne Fenster nichts.</summary>
     procedure ShowInBoard;
   public
-    /// <summary>Über den Kontext AContext.</summary>
-    constructor Create(AContext: TAtlasIdeIssuesContext);
+    /// <summary>Über den Kontext AContext mit den Rechten ARights; beide gehören dem Aufrufer.</summary>
+    constructor Create(AContext: TAtlasIdeIssuesContext; ARights: TAtlasIdeIssuesRights);
     /// <summary>Stop, falls noch nicht geschehen.</summary>
     destructor Destroy; override;
     /// <summary>Alles anlegen und starten; AFolder ist der Zwischenspeicher, AOpenBoard zeigt das Board, AUpdated
@@ -49,6 +52,8 @@ type
     procedure Refresh;
     /// <summary>„Meine Issues“ hat abgefragt; AForce bei „Jetzt abfragen“ und nach eigenen Änderungen.</summary>
     procedure IssuesFetched(AForce: Boolean);
+    /// <summary>Rechte gelesen oder issues.rights umgestellt: Sperren der Versionen neu zeigen.</summary>
+    procedure RightsChanged;
     /// <summary>Weg des Boards zur Quelle seines Abschnitts „Versionen“; er liefert nil vor Start und nach Stop.
     /// </summary>
     function BoardSource: TFunc<IAtlasTrackerVersionsSource>;
@@ -69,6 +74,7 @@ uses
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.IdeBoard,
   Atlas.IDE.Tracker.Issues.Projects,
@@ -291,7 +297,17 @@ begin
     end;
 end;
 
-/// <summary>Hooks der Kachel „Versionen“ ohne Updated: Projekt aus „Meine Issues“, Meldungen an die Willkommensseite.
+/// <summary>Weg zum Dienst von ARights; er entsteht erst beim Start und geht beim Anhalten.</summary>
+function RightsHook(ARights: TAtlasIdeIssuesRights): TFunc<IAtlasTrackerRights>;
+begin
+  Result :=
+    function: IAtlasTrackerRights
+    begin
+      Result := ARights.Link;
+    end;
+end;
+
+/// <summary>Hooks der Kachel „Versionen“ ohne Rights und Updated: Projekt aus „Meine Issues“, Meldungen an die Willkommensseite.
 /// </summary>
 function TileVersionHooks(AContext: TAtlasIdeIssuesContext): TAtlasTrackerVersionHooks;
 var
@@ -329,8 +345,8 @@ begin
     end;
 end;
 
-/// <summary>Hooks der Versionen im Board ohne Changed und Updated: aktives Projekt der IDE, nur solange das Board zu
-/// sehen ist.</summary>
+/// <summary>Hooks der Versionen im Board ohne Changed, Rights und Updated: aktives Projekt der IDE, nur solange das
+/// Board zu sehen ist.</summary>
 function BoardVersionHooks(AContext: TAtlasIdeIssuesContext): TAtlasTrackerVersionHooks;
 var
   mLink: TAtlasTilesLink;
@@ -358,10 +374,11 @@ end;
 
 { TAtlasIdeIssuesTiles }
 
-constructor TAtlasIdeIssuesTiles.Create(AContext: TAtlasIdeIssuesContext);
+constructor TAtlasIdeIssuesTiles.Create(AContext: TAtlasIdeIssuesContext; ARights: TAtlasIdeIssuesRights);
 begin
   inherited Create;
   FContext := AContext;
+  FRights := ARights;
 end;
 
 destructor TAtlasIdeIssuesTiles.Destroy;
@@ -380,10 +397,12 @@ begin
   FRefs := FRefs + [FSprint];
   FSprint.Start;
   mHooks := TileVersionHooks(FContext);
+  mHooks.Rights := RightsHook(FRights);
   mHooks.Updated := VersionsWritten;
   FVersions := TAtlasIdeVersions.Create(mHooks, AFolder);
   FRefs := FRefs + [FVersions];
   mHooks := BoardVersionHooks(FContext);
+  mHooks.Rights := RightsHook(FRights);
   mHooks.Query.Changed := ShowInBoard;
   mHooks.Updated := VersionsWritten;
   FBoardVersions := TAtlasIdeVersions.Create(mHooks, AFolder);
@@ -424,6 +443,15 @@ begin
     FSprint.IssuesFetched(AForce);
     FVersions.IssuesFetched(AForce);
     FBoardVersions.IssuesFetched(AForce);
+  end;
+end;
+
+procedure TAtlasIdeIssuesTiles.RightsChanged;
+begin
+  if FVersions <> nil then
+  begin
+    FVersions.RightsChanged;
+    FBoardVersions.RightsChanged;
   end;
 end;
 

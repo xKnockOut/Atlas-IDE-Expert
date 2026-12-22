@@ -172,7 +172,7 @@ begin
   FContext := AContext;
   FSet.Tracking := TAtlasIdeIssuesTracking.Create(AContext);
   FSet.Rights := TAtlasIdeIssuesRights.Create(AContext, FSet.Tracking);
-  FSet.Tiles := TAtlasIdeIssuesTiles.Create(AContext);
+  FSet.Tiles := TAtlasIdeIssuesTiles.Create(AContext, FSet.Rights);
 end;
 
 destructor TAtlasIdeIssuesServices.Destroy;
@@ -189,8 +189,8 @@ begin
   ARefs := ARefs + [AService];
 end;
 
-/// <summary>Sperren in Vorschau, Board, Statusfeld und Leiste des Debuggers neu berechnen: Rechte gelesen oder
-/// issues.rights umgestellt.</summary>
+/// <summary>Sperren in Vorschau, Board, Versionen, Statusfeld und Leiste des Debuggers neu berechnen: Rechte gelesen
+/// oder issues.rights umgestellt.</summary>
 procedure UpdateLocks(const ASet: TAtlasIssuesServiceSet);
 begin
   if ASet.Preview <> nil then
@@ -201,6 +201,7 @@ begin
   begin
     ASet.Board.UpdateRights;
   end;
+  ASet.Tiles.RightsChanged;
   ASet.Tracking.UpdateRights;
   // Leiste des Debuggers: „Als Kommentar anhängen“ (#2460).
   TAtlasTrackerViews.KnownErrorsChanged;

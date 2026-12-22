@@ -8,6 +8,8 @@
 /// - MoveOpen: offene Issues lesen, Liste und Ziel bestätigen lassen, in Blöcken verschieben. Abbrechen hält zwischen
 ///   zwei Blöcken an, ebenso ein Block, zu dem eine Antwort fehlt; Verschobenes bleibt verschoben. Die Meldung nennt
 ///   die Zahl der verschobenen Issues und die übrigen, getrennt nach abgelehnt, ohne Antwort und nicht begonnen.
+/// Rechte prüft der Ablauf beim Klick und nach der Zustimmung noch einmal: Sie können ankommen, während die Rückfrage
+/// offen ist.
 /// Ziel, Stand und Version hält der Auftrag beim Klick fest (TAtlasTrackerVersionStep): Ein Projektwechsel während des
 /// Dialogs ändert nichts. Hauptthread; Netz läuft über den Hintergrundarbeiter des Aufrufers.
 /// Arbeit im Hintergrund liest nie den Ablauf selbst: Sie kennt nur ihren Auftrag und dessen Marke
@@ -21,6 +23,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Contract.Versions;
 
 type
@@ -40,6 +43,8 @@ type
   TAtlasTrackerVersionReleaseHooks = record
     /// <summary>Bausteine anderer Features; jeder darf fehlen.</summary>
     Blocks: TFunc<TAtlasTrackerVersionBlocks>;
+    /// <summary>Rechte im Tracker; ohne Haken oder Dienst ist alles erlaubt, der Tracker entscheidet.</summary>
+    Rights: TFunc<IAtlasTrackerRights>;
     /// <summary>Erste Routine im Hintergrund, zweite danach im Hauptthread (TAtlasBackgroundJobs.Run); False = nicht
     /// gestartet.</summary>
     Run: TFunc<TProc, TProc, Boolean>;
@@ -84,8 +89,8 @@ type
     function GetBusy: Boolean;
     /// <summary>Bausteine anderer Features; leer ohne.</summary>
     function Blocks: TAtlasTrackerVersionBlocks;
-    /// <summary>Ist ARight im Projekt von ATarget nicht ausdrücklich verboten?</summary>
-    function Allowed(const ATarget: TAtlasTrackerTarget; ARight: TAtlasTrackerVersionRight): Boolean;
+    /// <summary>Grund, warum ARight im Projekt von ATarget fehlt; '' = erlaubt oder unbekannt.</summary>
+    function RightLock(const ATarget: TAtlasTrackerTarget; ARight: TAtlasTrackerRight): string;
     /// <summary>Neuen Auftrag zu AStep beginnen; ab jetzt gilt Busy.</summary>
     function BeginRun(const AStep: TAtlasTrackerVersionStep): IAtlasTrackerVersionRun;
     /// <summary>AWork im Hintergrund, danach ADone im Hauptthread; False, wenn nichts gestartet ist.</summary>
@@ -123,7 +128,7 @@ type
     destructor Destroy; override;
     /// <summary>Grund, warum sich Versionen im Projekt von ATarget nicht markieren lassen; '' = frei. Ohne
     /// Netz.</summary>
-    function ReleaseLocked(const ATarget: TAtlasTrackerTarget; AKind: TAtlasTrackerVersionKind): string;
+    function ReleaseLocked(const ATarget: TAtlasTrackerTarget): string;
     /// <summary>Grund, warum sich offene Issues nicht verschieben lassen (Baustein, Recht oder Ziel fehlt); '' =
     /// frei. Ohne Netz.</summary>
     function MoveLocked(const ATarget: TAtlasTrackerTarget; const ASnapshot: TAtlasTrackerVersionSnapshot): string;
@@ -147,6 +152,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.VersionsView,
+  Atlas.IDE.Tracker.Issues.Rights,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.VersionsPlan,
   Atlas.IDE.Tracker.Issues.Views;
@@ -640,6 +646,16 @@ begin
     end;
 end;
 
+/// <summary>Nennt den Grund AReason; False ohne Grund.</summary>
+function Refused(const AReason: string): Boolean;
+begin
+  Result := AReason <> '';
+  if Result then
+  begin
+    TAtlasTrackerViews.Prompts.Inform(AReason);
+  end;
+end;
+
 { TAtlasTrackerVersionRelease }
 
 constructor TAtlasTrackerVersionRelease.Create(const AHooks: TAtlasTrackerVersionReleaseHooks);
@@ -668,26 +684,19 @@ begin
   end;
 end;
 
-function TAtlasTrackerVersionRelease.Allowed(const ATarget: TAtlasTrackerTarget;
-  ARight: TAtlasTrackerVersionRight): Boolean;
-var
-  mCan: TAtlasTrackerVersionCan;
-begin
-  mCan := Blocks.Can;
-  Result := not Assigned(mCan) or (mCan(ATarget, ARight) <> TAtlasTrackerVersionAllowed.No);
-end;
-
-function TAtlasTrackerVersionRelease.ReleaseLocked(const ATarget: TAtlasTrackerTarget;
-  AKind: TAtlasTrackerVersionKind): string;
-const
-  cIds: array[TAtlasTrackerVersionKind] of TAtlasVersionMessageId = (TAtlasVersionMessageId.LockedRelease,
-    TAtlasVersionMessageId.LockedClose);
+function TAtlasTrackerVersionRelease.RightLock(const ATarget: TAtlasTrackerTarget;
+  ARight: TAtlasTrackerRight): string;
 begin
   Result := '';
-  if not Allowed(ATarget, TAtlasTrackerVersionRight.Release) then
+  if Assigned(FHooks.Rights) then
   begin
-    Result := TAtlasVersionMessages.Fmt(cIds[AKind], [ATarget.Project]);
+    Result := TAtlasTrackerRightsPlan.Lock(FHooks.Rights(), TAtlasTrackerRightAsk.ForProject(ATarget, ''), ARight);
   end;
+end;
+
+function TAtlasTrackerVersionRelease.ReleaseLocked(const ATarget: TAtlasTrackerTarget): string;
+begin
+  Result := RightLock(ATarget, TAtlasTrackerRight.UpdateProject);
 end;
 
 function TAtlasTrackerVersionRelease.MoveLocked(const ATarget: TAtlasTrackerTarget;
@@ -699,17 +708,13 @@ const
 var
   mMover: TAtlasTrackerVersionMover;
 begin
-  Result := '';
   mMover := Blocks.Move;
   if not Assigned(mMover) then
   begin
-    Result := TAtlasVersionMessages.Text(TAtlasVersionMessageId.LockedBulk);
-  end
-  else if not Allowed(ATarget, TAtlasTrackerVersionRight.Move) then
-  begin
-    Result := TAtlasVersionMessages.Fmt(TAtlasVersionMessageId.LockedMove, [ATarget.Project]);
-  end
-  else if Length(ASnapshot.Versions) < cNeeded then
+    Exit(TAtlasVersionMessages.Text(TAtlasVersionMessageId.LockedBulk));
+  end;
+  Result := RightLock(ATarget, TAtlasTrackerRight.UpdateIssue);
+  if (Result = '') and (Length(ASnapshot.Versions) < cNeeded) then
   begin
     Result := TAtlasVersionMessages.Text(cIds[ASnapshot.Kind]);
   end;
@@ -767,17 +772,10 @@ procedure TAtlasTrackerVersionRelease.Release(const AStep: TAtlasTrackerVersionS
 var
   mStep: TAtlasTrackerVersionStep;
   mRun: IAtlasTrackerVersionRun;
-  mReason: string;
   mSent: Boolean;
 begin
-  if FStopped or Busy or (AStep.Access = nil) then
+  if FStopped or Busy or (AStep.Access = nil) or Refused(ReleaseLocked(AStep.Call.Target)) then
   begin
-    Exit;
-  end;
-  mReason := ReleaseLocked(AStep.Call.Target, AStep.Snapshot.Kind);
-  if mReason <> '' then
-  begin
-    TAtlasTrackerViews.Prompts.Inform(mReason);
     Exit;
   end;
   // Eigene Kopie: Der Aufrufer kann seinen Stand ändern, während die Frage offen ist.
@@ -785,8 +783,9 @@ begin
   mRun := BeginRun(mStep);
   mSent := False;
   try
-    mSent := TAtlasTrackerViews.Prompts.Confirm(QuestionText(mStep, MoveLocked(mStep.Call.Target,
-      mStep.Snapshot) = '')) and not mRun.Stopped and StartMark(mRun, mStep);
+    mSent := TAtlasTrackerViews.Prompts.ConfirmRisk(QuestionText(mStep, MoveLocked(mStep.Call.Target,
+      mStep.Snapshot) = '')) and not mRun.Stopped and not Refused(ReleaseLocked(mStep.Call.Target)) and
+      StartMark(mRun, mStep);
   finally
     if not mSent then
     begin
@@ -874,16 +873,9 @@ end;
 procedure TAtlasTrackerVersionRelease.MoveOpen(const AStep: TAtlasTrackerVersionStep);
 var
   mRun: IAtlasTrackerVersionRun;
-  mReason: string;
 begin
-  if FStopped or Busy or (AStep.Access = nil) then
+  if FStopped or Busy or (AStep.Access = nil) or Refused(MoveLocked(AStep.Call.Target, AStep.Snapshot)) then
   begin
-    Exit;
-  end;
-  mReason := MoveLocked(AStep.Call.Target, AStep.Snapshot);
-  if mReason <> '' then
-  begin
-    TAtlasTrackerViews.Prompts.Inform(mReason);
     Exit;
   end;
   mRun := BeginRun(AStep);
@@ -986,13 +978,12 @@ var
   mBlocks: TAtlasTrackerVersionBlocks;
   mJob: TMoveJob;
 begin
-  mBlocks := Blocks;
-  if not Assigned(mBlocks.Move) then
+  // Während des Dialogs abgemeldet, oder das Recht fehlt inzwischen.
+  if Refused(MoveLocked(AStep.Call.Target, AStep.Snapshot)) then
   begin
-    // Während des Dialogs abgemeldet.
-    TAtlasTrackerViews.Prompts.Inform(TAtlasVersionMessages.Text(TAtlasVersionMessageId.LockedBulk));
     Exit(False);
   end;
+  mBlocks := Blocks;
   mOwner := Self;
   mJob := Default(TMoveJob);
   mJob.Run := ARun;

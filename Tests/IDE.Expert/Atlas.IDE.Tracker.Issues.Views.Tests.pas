@@ -251,6 +251,7 @@ begin
   mUser := 'u';
   mToken := 't';
   Assert.IsFalse(mPrompts.Confirm('Sicher?'));
+  Assert.IsFalse(mPrompts.ConfirmRisk('Sicher?'));
   mPrompts.Inform('Hinweis');
   mPrompts.Warn('Warnung');
   Assert.IsFalse(mPrompts.AskText('Titel', 'Frage', mValue));

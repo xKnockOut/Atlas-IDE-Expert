@@ -141,6 +141,8 @@ type
   TSilentPrompts = class(TInterfacedObject, IAtlasTrackerPrompts)
   public
     function Confirm(const AText: string): Boolean;
+    /// <inheritdoc/>
+    function ConfirmRisk(const AText: string): Boolean;
     procedure Inform(const AText: string);
     procedure Warn(const AText: string);
     function AskText(const ACaption, APrompt: string; var AValue: string): Boolean;
@@ -435,6 +437,11 @@ end;
 { TSilentPrompts }
 
 function TSilentPrompts.Confirm(const AText: string): Boolean;
+begin
+  Result := False;
+end;
+
+function TSilentPrompts.ConfirmRisk(const AText: string): Boolean;
 begin
   Result := False;
 end;

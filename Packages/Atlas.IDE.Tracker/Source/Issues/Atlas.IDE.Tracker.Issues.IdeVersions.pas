@@ -22,6 +22,7 @@ uses
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Contract.Versions,
   Atlas.IDE.Tracker.Issues.Contract.VersionsView,
   Atlas.IDE.Tracker.Issues.BoardPlan,
@@ -45,6 +46,8 @@ type
     CanAssign: TFunc<Boolean>;
     /// <summary>„zuordnen …“.</summary>
     Assign: TProc;
+    /// <summary>Rechte im Tracker; ohne Haken oder Dienst ist nichts gesperrt.</summary>
+    Rights: TFunc<IAtlasTrackerRights>;
     /// <summary>Titel oder Schalter der Ansicht geändert.</summary>
     InfoChanged: TProc;
     /// <summary>Atlas hat im Tracker geschrieben: Invalidate für jede Ansicht rufen, dann neu laden.</summary>
@@ -134,6 +137,8 @@ type
     procedure Refresh;
     /// <summary>„Meine Issues“ hat abgefragt; AForce bei „Jetzt abfragen“ und nach eigenen Änderungen.</summary>
     procedure IssuesFetched(AForce: Boolean);
+    /// <summary>Rechte gelesen oder issues.rights umgestellt: Sperren neu zeigen.</summary>
+    procedure RightsChanged;
     /// <summary>Atlas hat Versionen oder Issues geändert: Die nächste Abfrage darf sofort.</summary>
     procedure Invalidate;
     /// <summary>Wege des Schreibablaufs in diese Quelle; sie halten sie nicht, Stop löst sie.</summary>
@@ -369,6 +374,14 @@ begin
   end;
 end;
 
+procedure TAtlasIdeVersions.RightsChanged;
+begin
+  if FStarted then
+  begin
+    Changed;
+  end;
+end;
+
 procedure TAtlasIdeVersions.Invalidate;
 begin
   FQuery.Invalidate;
@@ -398,6 +411,7 @@ begin
     begin
       Result := TAtlasTrackerViews.Services.VersionBlocks;
     end;
+  Result.Rights := FHooks.Rights;
   Result.Run :=
     function(AWork, ADone: TProc): Boolean
     begin
@@ -444,7 +458,7 @@ begin
   Result.ReleaseDate := AVersion.ReleaseDate;
   Result.Counts := AVersion.Counts;
   Result.ReleaseText := TAtlasVersionMessages.Fmt(cReleaseIds[FQuery.State.Snapshot.Kind], [AVersion.Name]);
-  Result.ReleaseLocked := FRelease.ReleaseLocked(ATarget, FQuery.State.Snapshot.Kind);
+  Result.ReleaseLocked := FRelease.ReleaseLocked(ATarget);
   Result.MoveText := MoveTextOf(AVersion.Counts.Open);
   if Result.MoveText <> '' then
   begin

@@ -21,7 +21,9 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.VersionsView,
   Atlas.IDE.Tracker.Issues.Contract.Welcome,
   Atlas.IDE.Tracker.Issues.IssuesContext,
-  Atlas.IDE.Tracker.Issues.IssuesTiles;
+  Atlas.IDE.Tracker.Issues.IssuesRights,
+  Atlas.IDE.Tracker.Issues.IssuesTiles,
+  Atlas.IDE.Tracker.Issues.IssuesTracking;
 
 type
   /// <summary>Willkommensseite mit einem Projekt; merkt sich die gemeldeten Kacheln.</summary>
@@ -111,6 +113,8 @@ type
     FActions: TFakeTilesActions;
     FActionsRef: IAtlasIdeIssuesActions;
     FContext: TAtlasIdeIssuesContext;
+    FTracking: TAtlasIdeIssuesTracking;
+    FRights: TAtlasIdeIssuesRights;
     FTiles: TAtlasIdeIssuesTiles;
     FBoard: TFakeTilesBoard;
     FBoardRef: IAtlasBoardWindow;
@@ -169,6 +173,9 @@ type
     procedure BoardShowsItsVersions;
     [Test]
     procedure WritingReloadsBothViews;
+    /// <summary>Beide Ansichten fragen denselben Dienst und zeichnen neu, wenn die Rechte da sind.</summary>
+    [Test]
+    procedure RightsReachBothVersions;
     [Test]
     procedure OpenIssuesFilterMyIssues;
     /// <summary>Ohne den Bereich und bei mehreren Projekten gibt es keinen Filter: Suchseite im Browser.</summary>
@@ -486,12 +493,16 @@ begin
   FContext.Hooks := CountingHooks;
   FContext.Actions := FActionsRef;
   FContext.Started := True;
-  FTiles := TAtlasIdeIssuesTiles.Create(FContext);
+  FTracking := TAtlasIdeIssuesTracking.Create(FContext);
+  FRights := TAtlasIdeIssuesRights.Create(FContext, FTracking);
+  FTiles := TAtlasIdeIssuesTiles.Create(FContext, FRights);
 end;
 
 procedure TIssuesTilesTests.TearDown;
 begin
   FreeAndNil(FTiles);
+  FreeAndNil(FRights);
+  FreeAndNil(FTracking);
   FreeAndNil(FContext);
   FActionsRef := nil;
   FWelcomeRef := nil;
@@ -765,6 +776,23 @@ begin
   Assert.AreEqual(4, FTransports, 'beide fragen vor der Zeit');
   FTiles.BoardVersions.ReleaseHooks.Written();
   Assert.AreEqual(2, FUpdates);
+end;
+
+procedure TIssuesTilesTests.RightsReachBothVersions;
+begin
+  FTiles.RightsChanged;
+  Assert.AreEqual('', FWelcome.FContents, 'vor Start');
+  StartTiles;
+  FWelcome.FContents := '';
+  FBoard.FShows := 0;
+  FTiles.RightsChanged;
+  Assert.AreEqual('atlas.versions;', FWelcome.FContents);
+  Assert.AreEqual(1, FBoard.FShows);
+  FRights.Start(nil);
+  Assert.IsTrue(FTiles.Versions.ReleaseHooks.Rights() = FRights.Link);
+  Assert.IsTrue(FTiles.BoardVersions.ReleaseHooks.Rights() = FRights.Link);
+  FRights.Stop;
+  Assert.IsTrue(FTiles.Versions.ReleaseHooks.Rights() = nil, 'Dienst angehalten');
 end;
 
 procedure TIssuesTilesTests.OpenIssuesFilterMyIssues;

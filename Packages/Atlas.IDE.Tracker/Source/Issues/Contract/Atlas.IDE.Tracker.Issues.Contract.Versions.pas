@@ -6,9 +6,8 @@
 /// - IAtlasTrackerVersions: lesen, offene Issues nennen, als veröffentlicht markieren; umgesetzt in
 ///   Atlas.IDE.Tracker.Issues.YouTrackVersions und …GitHubVersions. Reine Regeln (Feldwahl, Reihenfolge, Balken)
 ///   stehen in Atlas.IDE.Tracker.Issues.VersionsPlan.
-/// - TAtlasTrackerVersionBlocks: Zählen, Sammelbefehl und Rechte kommen von anderen Features. Jedes Feld darf nil
-///   sein: ohne Count sind Zahlen aus YouTrack unbekannt, ohne Move wird nicht verschoben, ohne Can entscheidet der
-///   Tracker.
+/// - TAtlasTrackerVersionBlocks: Zählen und Sammelbefehl kommen von anderen Features. Jedes Feld darf nil sein: ohne
+///   Count sind Zahlen aus YouTrack unbekannt, ohne Move wird nicht verschoben.
 /// Unbekannte Zahlen sind cUnknown, nie 0.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.Versions;
 
@@ -23,10 +22,6 @@ type
 {$SCOPEDENUMS ON}
   /// <summary>Version (YouTrack) oder Meilenstein (GitHub); bestimmt die Texte.</summary>
   TAtlasTrackerVersionKind = (Version, Milestone);
-  /// <summary>Recht für einen Schritt: Version markieren, Issues verschieben.</summary>
-  TAtlasTrackerVersionRight = (Release, Move);
-  /// <summary>Antwort auf eine Rechtefrage; Unknown gilt wie Yes, der Tracker entscheidet.</summary>
-  TAtlasTrackerVersionAllowed = (Unknown, Yes, No);
   /// <summary>Ergebnis des Sammellaufs für ein Issue. Open: nicht begonnen (Abbruch); Unclear: gesendet, aber ohne
   /// Antwort, der Tracker kann es geändert haben.</summary>
   TAtlasTrackerVersionMoveOutcome = (Open, Changed, Rejected, Unclear);
@@ -166,18 +161,12 @@ type
     const AMove: TAtlasTrackerVersionMove; const ACancelled: TFunc<Boolean>;
     const AProgress: TAtlasTrackerVersionProgress): TArray<TAtlasTrackerVersionMoveItem>;
 
-  /// <summary>Recht im Projekt von ATarget; Hauptthread, ohne Netz, aus dem Zwischenspeicher.</summary>
-  TAtlasTrackerVersionCan = reference to function(const ATarget: TAtlasTrackerTarget;
-    ARight: TAtlasTrackerVersionRight): TAtlasTrackerVersionAllowed;
-
   /// <summary>Bausteine anderer Features; jedes Feld darf fehlen.</summary>
   TAtlasTrackerVersionBlocks = record
     /// <summary>Zählen; nil: Zahlen aus YouTrack unbekannt.</summary>
     Count: TAtlasTrackerVersionCount;
     /// <summary>Issues gesammelt ändern; nil: Verschieben gesperrt.</summary>
     Move: TAtlasTrackerVersionMover;
-    /// <summary>Rechte; nil: alles erlaubt, der Tracker entscheidet.</summary>
-    Can: TAtlasTrackerVersionCan;
     /// <summary>Höchstens so viele Issues je Aufruf von Move; 0 = Vorgabe von TAtlasTrackerVersionPlan.</summary>
     MaxPerRun: Integer;
   end;

@@ -152,7 +152,7 @@ type
     ReleaseQuestion, ReleaseShared, CloseQuestion, ReleaseOpen, ReleaseOpenOne, ReleaseOpenOnly, ReleaseOpenOnlyOne,
     CloseOpenOnly, CloseOpenOnlyOne, Released, Closed, StillOpen, StillOpenOne, MoveDone, MoveDoneOne, MovePartly,
     MoveItemReason, MoveItemMore, MoveUnclear, MoveUnclearMany, MoveNotStarted, MoveProgress, MoveNoTarget,
-    MoveNoMilestone, MoveNoIssues, LockedRelease, LockedClose, LockedMove, LockedBulk, CountsMissing, FilterCapped);
+    MoveNoMilestone, MoveNoIssues, LockedBulk, CountsMissing, FilterCapped);
 
   /// <summary>Zugriff auf die Texte zu TAtlasVersionMessageId.</summary>
   TAtlasVersionMessages = class
@@ -909,9 +909,6 @@ const
      'Es gibt keine andere unveröffentlichte Version. Legen Sie sie zuerst im Tracker an.',
      'Es gibt keinen anderen offenen Meilenstein. Legen Sie ihn zuerst auf GitHub an.',
      '%s hat keine offenen Issues.',
-     'Sie dürfen Versionen von %s nicht ändern.',
-     'Sie dürfen Meilensteine von %s nicht ändern.',
-     'Sie dürfen Issues von %s nicht ändern.',
      'Issues verschieben ist nicht verfügbar.',
      'Zahlen fehlen: %s',
      '%s, erste %d von %d'),
@@ -946,9 +943,6 @@ const
      'There is no other unreleased version. Create one in the tracker first.',
      'There is no other open milestone. Create one on GitHub first.',
      '%s has no open issues.',
-     'You are not allowed to change versions of %s.',
-     'You are not allowed to change milestones of %s.',
-     'You are not allowed to change issues of %s.',
      'Moving issues is not available.',
      'Counts are missing: %s',
      '%s, first %d of %d'));

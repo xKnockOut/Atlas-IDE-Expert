@@ -11,9 +11,11 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Prompts,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Contract.Versions,
   Atlas.IDE.Tracker.Issues.Contract.VersionsView,
-  Atlas.IDE.Tracker.Issues.VersionRelease;
+  Atlas.IDE.Tracker.Issues.VersionRelease,
+  Atlas.Core.Tracker.TestSupport;
 
 type
   /// <summary>Tracker ohne Netz: zählt die Aufrufe und antwortet fest.</summary>
@@ -49,7 +51,7 @@ type
   /// <summary>Rückfragen mit fester Antwort; merkt sich jeden Text.</summary>
   TFakeReleasePrompts = class(TInterfacedObject, IAtlasTrackerPrompts)
   public
-    /// <summary>Antwort auf Confirm.</summary>
+    /// <summary>Antwort auf ConfirmRisk; Confirm antwortet immer „Nein“.</summary>
     Accept: Boolean;
     /// <summary>Fragen.</summary>
     Questions: TArray<string>;
@@ -61,6 +63,8 @@ type
     OnConfirm: TProc;
     /// <inheritdoc/>
     function Confirm(const AText: string): Boolean;
+    /// <inheritdoc/>
+    function ConfirmRisk(const AText: string): Boolean;
     /// <inheritdoc/>
     procedure Inform(const AText: string);
     /// <inheritdoc/>
@@ -116,6 +120,8 @@ type
     FDialogs: TFakeMoveDialogs;
     FFlow: TAtlasTrackerVersionRelease;
     FFlowRef: IInterface;
+    /// <summary>Rechte im Tracker; nil = kein Dienst.</summary>
+    FRights: IAtlasTrackerRights;
     FBlocks: TAtlasTrackerVersionBlocks;
     FStep: TAtlasTrackerVersionStep;
     /// <summary>Haken in ihrer Reihenfolge: „removed 1“, „written“, „progress …“.</summary>
@@ -133,10 +139,10 @@ type
     FForeign: Boolean;
     FWork: TProc;
     FDone: TProc;
-    /// <summary>Bausteine: Sammelbefehl, der alles ändert, ohne Rechte.</summary>
+    /// <summary>Bausteine: Sammelbefehl, der alles ändert.</summary>
     procedure UseMover;
-    /// <summary>Rechte: überall AAllowed.</summary>
-    procedure UseRight(AAllowed: TAtlasTrackerVersionAllowed);
+    /// <summary>Rechte: Es fehlen ADenied; der Grund heißt „Recht@Projekt“.</summary>
+    procedure Deny(const ADenied: TArray<TAtlasTrackerRight>);
     /// <summary>Auftrag ausführen bzw. merken.</summary>
     function RunJob(const AWork, ADone: TProc): Boolean;
     /// <summary>Gemerkten Auftrag im Hintergrundteil ausführen und zustellen.</summary>
@@ -191,9 +197,12 @@ type
     /// <summary>Markieren ohne Antwort: die Version bleibt, aber der Stand wird neu gelesen.</summary>
     [Test]
     procedure UnansweredMarkReloads;
-    /// <summary>Ohne Recht kein Aufruf, sondern der Grund; unbekannt und ohne Baustein ist erlaubt.</summary>
+    /// <summary>Ohne Recht kein Aufruf, sondern der Grund; unbekannt und ohne Dienst ist erlaubt.</summary>
     [Test]
     procedure RightsLock;
+    /// <summary>Kommen die Rechte erst an, während die Rückfrage offen ist, geht trotz „Ja“ nichts hinaus.</summary>
+    [Test]
+    procedure RightLostDuringDialogs;
     /// <summary>Verschieben ist gesperrt ohne Baustein, ohne Recht und ohne Ziel; der Klick nennt den Grund.</summary>
     [Test]
     procedure MoveLocks;
@@ -307,6 +316,11 @@ end;
 { TFakeReleasePrompts }
 
 function TFakeReleasePrompts.Confirm(const AText: string): Boolean;
+begin
+  Result := False;
+end;
+
+function TFakeReleasePrompts.ConfirmRisk(const AText: string): Boolean;
 begin
   Questions := Questions + TArray<string>.Create(AText);
   if Assigned(OnConfirm) then
@@ -423,6 +437,11 @@ begin
     begin
       Result := FBlocks;
     end;
+  mHooks.Rights :=
+    function: IAtlasTrackerRights
+    begin
+      Result := FRights;
+    end;
   mHooks.Run :=
     function(AWork, ADone: TProc): Boolean
     begin
@@ -470,6 +489,7 @@ begin
   FAccess := nil;
   FStep := Default(TAtlasTrackerVersionStep);
   FBlocks := Default(TAtlasTrackerVersionBlocks);
+  FRights := nil;
   FOutcome := nil;
   FOnMoved := nil;
   FWork := nil;
@@ -512,13 +532,9 @@ begin
     end;
 end;
 
-procedure TAtlasTrackerVersionReleaseTests.UseRight(AAllowed: TAtlasTrackerVersionAllowed);
+procedure TAtlasTrackerVersionReleaseTests.Deny(const ADenied: TArray<TAtlasTrackerRight>);
 begin
-  FBlocks.Can :=
-    function(const ATarget: TAtlasTrackerTarget; ARight: TAtlasTrackerVersionRight): TAtlasTrackerVersionAllowed
-    begin
-      Result := AAllowed;
-    end;
+  FRights := TDeniedRights.Create(ADenied);
 end;
 
 function TAtlasTrackerVersionReleaseTests.RunJob(const AWork, ADone: TProc): Boolean;
@@ -761,19 +777,41 @@ var
   mTarget: TAtlasTrackerTarget;
 begin
   mTarget := FStep.Call.Target;
-  Assert.AreEqual('', FFlow.ReleaseLocked(mTarget, TAtlasTrackerVersionKind.Version), 'ohne Baustein');
-  UseRight(TAtlasTrackerVersionAllowed.Unknown);
-  Assert.AreEqual('', FFlow.ReleaseLocked(mTarget, TAtlasTrackerVersionKind.Version), 'unbekannt');
+  Assert.AreEqual('', FFlow.ReleaseLocked(mTarget), 'ohne Dienst');
+  FRights := TFixedRights.Create(Default(TAtlasTrackerRights));
+  Assert.AreEqual('', FFlow.ReleaseLocked(mTarget), 'unbekannt');
   Assert.AreEqual('', FFlow.MoveLocked(mTarget, FStep.Snapshot), 'unbekannt');
-  UseRight(TAtlasTrackerVersionAllowed.No);
-  Assert.AreEqual('Sie dürfen Versionen von ATL nicht ändern.',
-    FFlow.ReleaseLocked(mTarget, TAtlasTrackerVersionKind.Version));
-  Assert.AreEqual('Sie dürfen Meilensteine von ATL nicht ändern.',
-    FFlow.ReleaseLocked(mTarget, TAtlasTrackerVersionKind.Milestone));
+  Deny([TAtlasTrackerRight.UpdateIssue]);
+  Assert.AreEqual('', FFlow.ReleaseLocked(mTarget), 'Markieren ändert nur das Projekt');
+  Deny([TAtlasTrackerRight.UpdateProject]);
+  Assert.AreEqual('', FFlow.MoveLocked(mTarget, FStep.Snapshot), 'Verschieben ändert nur Issues');
+  Assert.AreEqual('UpdateProject@ATL', FFlow.ReleaseLocked(mTarget));
   FFlow.Release(FStep);
   AssertNothingSent('ohne Recht');
   Assert.AreEqual(0, Integer(Length(FPrompts.Questions)), 'keine Frage');
-  Assert.AreEqual('Sie dürfen Versionen von ATL nicht ändern.', string.Join('|', FPrompts.Notes));
+  Assert.AreEqual('UpdateProject@ATL', string.Join('|', FPrompts.Notes));
+end;
+
+procedure TAtlasTrackerVersionReleaseTests.RightLostDuringDialogs;
+begin
+  FPrompts.OnConfirm :=
+    procedure
+    begin
+      Deny([TAtlasTrackerRight.UpdateProject]);
+    end;
+  FFlow.Release(FStep);
+  AssertNothingSent('bei der Frage');
+  Assert.AreEqual('UpdateProject@ATL', string.Join('|', FPrompts.Notes));
+  FRights := nil;
+  FPrompts.Notes := nil;
+  FDialogs.OnAsk :=
+    procedure
+    begin
+      Deny([TAtlasTrackerRight.UpdateIssue]);
+    end;
+  FFlow.MoveOpen(FStep);
+  AssertNothingSent('im Dialog');
+  Assert.AreEqual('UpdateIssue@ATL', string.Join('|', FPrompts.Notes));
 end;
 
 procedure TAtlasTrackerVersionReleaseTests.MoveLocks;
@@ -790,8 +828,8 @@ begin
   mSnapshot.Kind := TAtlasTrackerVersionKind.Milestone;
   Assert.AreEqual('Es gibt keinen anderen offenen Meilenstein. Legen Sie ihn zuerst auf GitHub an.',
     FFlow.MoveLocked(mTarget, mSnapshot));
-  UseRight(TAtlasTrackerVersionAllowed.No);
-  Assert.AreEqual('Sie dürfen Issues von ATL nicht ändern.', FFlow.MoveLocked(mTarget, FStep.Snapshot));
+  Deny([TAtlasTrackerRight.UpdateIssue]);
+  Assert.AreEqual('UpdateIssue@ATL', FFlow.MoveLocked(mTarget, FStep.Snapshot));
   FBlocks.Move := nil;
   Assert.AreEqual('Issues verschieben ist nicht verfügbar.', FFlow.MoveLocked(mTarget, FStep.Snapshot));
   FFlow.MoveOpen(FStep);

@@ -14,6 +14,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Host,
   Atlas.IDE.Tracker.Issues.Contract.Prompts,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Contract.VersionsView,
   Atlas.IDE.Tracker.Issues.IdeVersions,
   Atlas.IDE.Tracker.Issues.VersionsLoad.TestSupport;
@@ -33,6 +34,8 @@ type
     FVersions: TAtlasIdeVersions;
     FVersionsRef: IInterface;
     FGate: TEvent;
+    /// <summary>Rechte im Tracker; nil = kein Dienst.</summary>
+    FRights: IAtlasTrackerRights;
     /// <summary>Haken der Quelle: Aufbau FBench, Meldungen in FDesk.</summary>
     function Hooks: TAtlasTrackerVersionHooks;
     /// <summary>Zeigen und warten, bis die Versionen da sind.</summary>
@@ -52,6 +55,10 @@ type
     procedure StatusForEveryCase;
     [Test]
     procedure RowsCarryCommands;
+    /// <summary>Fehlendes Recht sperrt die Befehle jeder Zeile; kommen die Rechte an, zeichnet die Ansicht neu.
+    /// </summary>
+    [Test]
+    procedure MissingRightLocksTheRows;
     [Test]
     procedure MilestonesAreClosed;
     [Test]
@@ -99,6 +106,8 @@ type
     procedure Add(const AText: string);
     { IAtlasTrackerPrompts }
     function Confirm(const AText: string): Boolean;
+    /// <inheritdoc/>
+    function ConfirmRisk(const AText: string): Boolean;
     procedure Inform(const AText: string);
     procedure Warn(const AText: string);
     function AskText(const ACaption, APrompt: string; var AValue: string): Boolean;
@@ -123,6 +132,7 @@ implementation
 uses
   System.Classes,
   System.IOUtils,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Files,
   Atlas.IDE.Tracker.Issues.Contract.Versions,
@@ -184,6 +194,11 @@ begin
 end;
 
 function TVersionDesk.Confirm(const AText: string): Boolean;
+begin
+  Result := False;
+end;
+
+function TVersionDesk.ConfirmRisk(const AText: string): Boolean;
 begin
   Result := False;
 end;
@@ -278,6 +293,7 @@ begin
   FDesk.FEntries := nil;
   FDesk := nil;
   FDeskRef := nil;
+  FRights := nil;
   FreeAndNil(FBench);
   FreeAndNil(FGate);
   if TDirectory.Exists(FFolder) then
@@ -314,6 +330,11 @@ begin
     procedure
     begin
       mDesk.Add('zuordnen');
+    end;
+  Result.Rights :=
+    function: IAtlasTrackerRights
+    begin
+      Result := FRights;
     end;
   Result.InfoChanged :=
     procedure
@@ -448,6 +469,23 @@ begin
   Assert.AreEqual('', mView.Rows[2].MoveText, 'nichts offen');
   Assert.AreEqual('', mView.Rows[2].MoveLocked);
   Assert.AreEqual('', mView.Rows[3].MoveText, 'Zahl unbekannt');
+end;
+
+procedure TAtlasIdeVersionsTests.MissingRightLocksTheRows;
+var
+  mDrawn: Integer;
+begin
+  Show;
+  Assert.AreEqual('', FVersions.View.Rows[0].ReleaseLocked);
+  mDrawn := FBench.Changes;
+  FRights := TDeniedRights.Create([TAtlasTrackerRight.UpdateProject]);
+  FVersions.RightsChanged;
+  Assert.AreEqual(mDrawn + 1, FBench.Changes, 'neu gezeichnet');
+  Assert.AreEqual('UpdateProject@ATL', FVersions.View.Rows[0].ReleaseLocked);
+  FVersions.Stop;
+  mDrawn := FBench.Changes;
+  FVersions.RightsChanged;
+  Assert.AreEqual(mDrawn, FBench.Changes, 'nach Stop');
 end;
 
 procedure TAtlasIdeVersionsTests.MilestonesAreClosed;
