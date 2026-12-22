@@ -71,6 +71,9 @@ type
     procedure LinesOfUnsavedTextComeFromTheBase;
     [Test]
     procedure RenamedFileComparesWithItsOldName;
+    /// <summary>svn copy meldet eine neue Datei, die einen Basistext hat.</summary>
+    [Test]
+    procedure CopiedFileComparesWithItsBase;
     [Test]
     procedure CancelStopsBetweenFiles;
   end;
@@ -326,6 +329,19 @@ begin
   mFiles := Take(True);
   Assert.IsFalse(IsChanged(mFiles, 'Neu.pas', 0));
   Assert.IsTrue(IsChanged(mFiles, 'Neu.pas', 4));
+end;
+
+procedure TChangesFilesTests.CopiedFileComparesWithItsBase;
+var
+  mFiles: TArray<TChangesRunFile>;
+begin
+  WriteFile('Kopie.pas', cUnit);
+  FVcs.AddFile(TChangedFileKind.Added, Path('Kopie.pas'));
+  FVcs.AddBase(Path('Kopie.pas'), cUnit);
+  Send('Kopie.pas', cUnit + '// neu');
+  mFiles := Take(True);
+  Assert.IsFalse(IsChanged(mFiles, 'Kopie.pas', 0));
+  Assert.IsTrue(IsChanged(mFiles, 'Kopie.pas', 4));
 end;
 
 procedure TChangesFilesTests.CancelStopsBetweenFiles;

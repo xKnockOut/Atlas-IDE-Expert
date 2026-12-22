@@ -55,7 +55,7 @@ type
       TArray<string>;
     /// <summary>Liest Text und Zeilen der Datei AFileName, die geprüft wird.</summary>
     procedure Read(const AFileName: string);
-    /// <summary>Text von AFile im verglichenen Stand; False bei einer neuen Datei.</summary>
+    /// <summary>Text von AFile im verglichenen Stand; False, wenn es ihn dort nicht gibt.</summary>
     function BaseOf(const AFile: TChangesRunFile; out AText: string): Boolean;
     /// <summary>Geänderte Zeilen des Texts von AFile.</summary>
     function LinesOf(const AFile: TChangesRunFile): TChangedLines;
@@ -218,13 +218,11 @@ end;
 
 function TChangesFiles.BaseOf(const AFile: TChangesRunFile; out AText: string): Boolean;
 begin
-  if AFile.OldFileName <> '' then
+  Result := (AFile.OldFileName <> '') and FVcs.BaseText(AFile.OldFileName, AText);
+  if not Result then
   begin
-    Result := FVcs.BaseText(AFile.OldFileName, AText);
-  end
-  else
-  begin
-    Result := (AFile.Kind <> THotspotChangeKind.Added) and FVcs.BaseText(AFile.FileName, AText);
+    // Auch bei Added: Zu einer Kopie (svn copy) kennt SVN den Text unter dem neuen Namen.
+    Result := FVcs.BaseText(AFile.FileName, AText);
   end;
 end;
 
