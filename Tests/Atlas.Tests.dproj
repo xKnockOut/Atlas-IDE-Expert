@@ -3600,6 +3600,7 @@
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\CommitSplit\Hosting\Atlas.IDE.VersionControl.CommitSplit.Hosting.Session.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\UnitCompare\Atlas.IDE.VersionControl.UnitCompare.Providers.Stands.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\UnitCompare\Hosting\Atlas.IDE.VersionControl.UnitCompare.Hosting.Cells.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\UnitCompare\Hosting\Atlas.IDE.VersionControl.UnitCompare.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\UnitCompare\Atlas.IDE.VersionControl.UnitCompare.Contract.pas"/>
@@ -3611,6 +3612,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.CommitMessage.Hosting.RefineDialog.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.CommitSplit.Providers.Plan.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.UnitCompare.Providers.Stands.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.UnitCompare.Hosting.Cells.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.UnitCompare.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.UnitCompare.Providers.Plan.Tests.pas"/>

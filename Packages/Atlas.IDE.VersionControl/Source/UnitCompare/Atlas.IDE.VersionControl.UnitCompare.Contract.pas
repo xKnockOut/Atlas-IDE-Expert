@@ -103,8 +103,9 @@ type
     /// <summary>Texts: Bezeichnung und Text der alten Seite.</summary>
     OldLabel: string;
     OldText: string;
-    /// <summary>Texts: Bezeichnung und Text der neuen Seite.</summary>
+    /// <summary>Bezeichnung der neuen Seite bei Texts, kurze Revision bei Commit.</summary>
     NewLabel: string;
+    /// <summary>Text der neuen Seite bei Texts; bei LastCommit der Text im Editor, '' liest die Datei.</summary>
     NewText: string;
   end;
 
@@ -196,9 +197,9 @@ type
     ['{C4A96E1D-3B70-4F85-8D2E-51F7B09A6C38}']
     /// <summary>Stände zu AQuery; bei BranchPoint nur die Liste der Units.</summary>
     function Read(const AQuery: TAtlasCompareQuery): TAtlasCompareReading;
-    /// <summary>AUnit mit beiden Texten: alt aus dem Stand AStand, neu AEditorText bzw. ohne ihn von der Platte.
-    /// </summary>
-    function ReadUnit(const AUnit: TAtlasCompareUnit; const AStand: TAtlasVcsBaseStand;
+    /// <summary>AUnit mit beiden Texten: alt aus dem Stand AReading.Stand, neu AEditorText bzw. ohne ihn von der
+    /// Platte. Fehlt eine Seite, obwohl es sie geben müsste, Unreadable.</summary>
+    function ReadUnit(const AReading: TAtlasCompareReading; const AUnit: TAtlasCompareUnit;
       const AEditorText: string): TAtlasCompareUnit;
   end;
 
