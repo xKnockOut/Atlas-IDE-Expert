@@ -482,8 +482,8 @@ type
     /// <summary>YouTrack: Suchabfrage der gescheiterten Abfrage, der Anmeldename durch LOGIN ersetzt (fürs
     /// Protokoll); '' ohne.</summary>
     FailedQuery: string;
-    /// <summary>YouTrack: Fehler beim Lesen der Erwähnungen in fremden Issues (#2461); die übrigen Änderungen gelten
-    /// trotzdem. None = gelesen oder nicht verlangt.</summary>
+    /// <summary>Fehler beim Lesen der Erwähnungen (#2461): bei YouTrack die Abfrage in allen Issues, sonst der fehlende
+    /// Anmeldename; die übrigen Änderungen gelten trotzdem. None = gelesen oder nicht verlangt.</summary>
     MentionError: TAtlasCiFetchError;
     /// <summary>HTTP-Status zu MentionError; 0 ohne Antwort oder ohne Anfrage.</summary>
     MentionStatus: Integer;
@@ -492,6 +492,11 @@ type
       static;
     /// <summary>Anmeldename, nach dem Texte durchsucht werden (#2461); '' ohne Mentioned im Umfang.</summary>
     function MentionLogin: string;
+    /// <summary>Gehören Erwähnungen zum Umfang, aber der Anmeldename fehlt? Dann ist keine zu erkennen.</summary>
+    function LacksLogin: Boolean;
+    /// <summary>Fehlt der Anmeldename (LacksLogin), nennt MentionError den Grund: ist noch keiner bekannt,
+    /// NotConfigured.</summary>
+    procedure NoteMissingLogin;
   end;
 
   /// <summary>Was abgefragt wird; ohne Zugangsdaten.</summary>
@@ -1163,6 +1168,19 @@ begin
   if TAtlasTrackerNotifyPart.Mentioned in Scope then
   begin
     Result := Trim(Me);
+  end;
+end;
+
+function TAtlasTrackerPoll.LacksLogin: Boolean;
+begin
+  Result := (TAtlasTrackerNotifyPart.Mentioned in Scope) and (MentionLogin = '');
+end;
+
+procedure TAtlasTrackerPoll.NoteMissingLogin;
+begin
+  if LacksLogin and (MentionError = TAtlasCiFetchError.None) then
+  begin
+    MentionError := TAtlasCiFetchError.NotConfigured;
   end;
 end;
 

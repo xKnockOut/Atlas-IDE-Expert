@@ -5,6 +5,8 @@
 ///   allein sagt also weder, dass die neueste Änderung mich erwähnt, noch, ob mir das Issue zugewiesen ist.
 /// - Deshalb liest der Anbieter dazu das Issue: Gehört es zum Umfang (zugewiesen, von mir erstellt), gelten alle
 ///   Änderungen, sonst nur die, deren Text mich erwähnt.
+/// - Bleibt offen, ob etwas zu melden ist (Issue oder Kommentare nicht lesbar, Anmeldename unbekannt), meldet sich das
+///   Issue ohne Einzelheit: Der Stand rückt trotzdem vor, eine verschwiegene Erwähnung käme nie mehr.
 /// - Ein neues Issue kann mich in der Beschreibung erwähnen. Eine nachträglich eingefügte Erwähnung ist nicht zu
 ///   erkennen, weil GitHub den alten Text nicht nennt.</remarks>
 unit Atlas.IDE.Tracker.Issues.GitHubMentions;
@@ -22,9 +24,10 @@ type
     /// <summary>Ist das Issue nötig, um über AThread zu entscheiden?</summary>
     class function NeedsIssue(const AThread: TAtlasGitHubThread): Boolean; static;
     /// <summary>Die zu meldenden Änderungen aus AChanges und der Beschreibung im Issue AIssueJson ('' = nicht
-    /// lesbar, dann zählen nur Erwähnungen).</summary>
+    /// lesbar, dann zählen nur Erwähnungen). ACommentsRead: Enthält AChanges die neuen Kommentare? Ohne Fund eine
+    /// allgemeine Änderung, wenn das Issue zum Umfang gehört oder eine Erwähnung verborgen sein kann.</summary>
     class function Select(const AIssueJson: string; const AThread: TAtlasGitHubThread; const APoll: TAtlasTrackerPoll;
-      const AChanges: TArray<TAtlasTrackerChange>): TArray<TAtlasTrackerChange>; static;
+      const AChanges: TArray<TAtlasTrackerChange>; ACommentsRead: Boolean): TArray<TAtlasTrackerChange>; static;
   end;
 
 implementation
@@ -90,11 +93,12 @@ begin
 end;
 
 class function TAtlasGitHubMentions.Select(const AIssueJson: string; const AThread: TAtlasGitHubThread;
-  const APoll: TAtlasTrackerPoll; const AChanges: TArray<TAtlasTrackerChange>): TArray<TAtlasTrackerChange>;
+  const APoll: TAtlasTrackerPoll; const AChanges: TArray<TAtlasTrackerChange>;
+  ACommentsRead: Boolean): TArray<TAtlasTrackerChange>;
 var
   mValue: TJSONValue;
   mIssue: TJSONObject;
-  mAll: Boolean;
+  mAll, mUnsure: Boolean;
   mChange: TAtlasTrackerChange;
 begin
   Result := nil;
@@ -117,7 +121,9 @@ begin
         Result := Result + [mChange];
       end;
     end;
-    if mAll and (Length(Result) = 0) then
+    mUnsure := (mIssue = nil) or APoll.LacksLogin or
+      (not ACommentsRead and (TAtlasTrackerNotifyPart.Mentioned in APoll.Scope));
+    if (mAll or mUnsure) and (Length(Result) = 0) then
     begin
       Result := [TAtlasGitHubParse.ChangeOf(AThread, TAtlasTrackerChangeKind.Other, '', AThread.Updated)];
     end;

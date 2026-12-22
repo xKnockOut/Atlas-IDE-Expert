@@ -13,8 +13,14 @@ type
   [Category('Atlas.IDE.Tracker')]
   TAtlasGitHubMentionsTests = class
   private
-    /// <summary>Änderungen an #7 mit Issue AIssue und Kommentaren AComments für „marco“ im Umfang AScope.</summary>
+    /// <summary>Änderungen an #7 mit Issue AIssue und Kommentaren AComments (cUnreadable = nicht lesbar) für „marco“ im
+    /// Umfang AScope.</summary>
     function Read(const AIssue, AComments: string; AScope: TAtlasTrackerNotifyScope): TArray<TAtlasTrackerChange>;
+    /// <summary>Wie Read für den Anmeldenamen ALogin; „geändert“ steht als „?“, sonst der Text jeder Änderung.</summary>
+    function Texts(const ALogin, AIssue, AComments: string; AScope: TAtlasTrackerNotifyScope): string;
+    /// <summary>Änderungen an #7 für ALogin; APoll nennt danach den Stand.</summary>
+    function ReadAs(const ALogin, AIssue, AComments: string; AScope: TAtlasTrackerNotifyScope;
+      out APoll: TAtlasTrackerPoll): TArray<TAtlasTrackerChange>;
   public
     /// <summary>Fremdes Issue: nur der Kommentar, der mich erwähnt.</summary>
     [Test]
@@ -34,6 +40,15 @@ type
     /// <summary>Ist das Issue nicht lesbar, bleiben die Kommentare mit Erwähnung.</summary>
     [Test]
     procedure UnreadableIssueKeepsMentions;
+    /// <summary>Kommentare nicht lesbar: „geändert“ statt nichts, wenn eine Erwähnung darin stehen kann.</summary>
+    [Test]
+    procedure UnreadableCommentsReportChange;
+    /// <summary>Issue nicht lesbar und keine Erwähnung gefunden: „geändert“, denn vielleicht gehört es mir.</summary>
+    [Test]
+    procedure UnreadableIssueReportsChange;
+    /// <summary>Ohne Anmeldename ist keine Erwähnung zu erkennen: „geändert“ und der Grund fürs Protokoll.</summary>
+    [Test]
+    procedure UnknownLoginReportsChange;
     /// <summary>Ohne „mentioned“ im Umfang ist eine Erwähnung nur ein Kommentar.</summary>
     [Test]
     procedure NoMentionWithoutPart;
@@ -67,33 +82,70 @@ const
   cForeign = '{"user":{"login":"anna"},"assignees":[{"login":"ben"}],"created_at":"2025-06-01T00:00:00Z",' +
     '"body":"Alt, für @marco"}';
   cComment = '{"user":{"login":"anna"},"created_at":"2026-01-01T00:0%d:00Z","body":"%s"}';
+  /// <summary>Statt Kommentaren: Die Abfrage scheitert mit 502.</summary>
+  cUnreadable = '502';
 
 { TAtlasGitHubMentionsTests }
 
 function TAtlasGitHubMentionsTests.Read(const AIssue, AComments: string;
   AScope: TAtlasTrackerNotifyScope): TArray<TAtlasTrackerChange>;
+var
+  mPoll: TAtlasTrackerPoll;
+begin
+  Result := ReadAs('marco', AIssue, AComments, AScope, mPoll);
+end;
+
+function TAtlasGitHubMentionsTests.Texts(const ALogin, AIssue, AComments: string;
+  AScope: TAtlasTrackerNotifyScope): string;
+var
+  mPoll: TAtlasTrackerPoll;
+  mChange: TAtlasTrackerChange;
+  mTexts: TArray<string>;
+begin
+  mTexts := nil;
+  for mChange in ReadAs(ALogin, AIssue, AComments, AScope, mPoll) do
+  begin
+    if mChange.Kind = TAtlasTrackerChangeKind.Other then
+    begin
+      Assert.AreEqual('#7', mChange.Key);
+      Assert.AreEqual(EncodeDateTime(2026, 1, 1, 0, 5, 0, 0), mChange.Time, 1 / MSecsPerDay);
+      mTexts := mTexts + TArray<string>.Create('?');
+    end
+    else
+    begin
+      mTexts := mTexts + TArray<string>.Create(mChange.Text);
+    end;
+  end;
+  Result := string.Join('|', mTexts);
+end;
+
+function TAtlasGitHubMentionsTests.ReadAs(const ALogin, AIssue, AComments: string; AScope: TAtlasTrackerNotifyScope;
+  out APoll: TAtlasTrackerPoll): TArray<TAtlasTrackerChange>;
 const
   cIssue = 'https://api.github.com/repos/beispiel/atlas/issues/7';
 var
   mTransport: TFakeTransport;
   mTransportRef: IAtlasCiTransport;
   mProvider: IAtlasTrackerProvider;
-  mPoll: TAtlasTrackerPoll;
   mError: TAtlasCiFetchError;
 begin
   mProvider := TAtlasGitHubTracker.Create;
   mTransport := TFakeTransport.Create;
   mTransportRef := mTransport;
   mTransport.Answer('https://api.github.com/notifications', 200, cNotifications);
+  if AComments = cUnreadable then
+  begin
+    mTransport.Answer(cIssue + '/comments', 502, '');
+  end;
   mTransport.Answer(cIssue + '/comments', 200, '[' + AComments + ']');
   mTransport.Answer(cIssue + '/events', 200, '[]');
   if AIssue <> '' then
   begin
     mTransport.Answer(cIssue, 200, AIssue);
   end;
-  mPoll := TAtlasTrackerPoll.Create(EncodeDateTime(2025, 12, 31, 12, 0, 0, 0), 'marco', AScope);
-  Assert.IsTrue(mProvider.Changes(GitHubTarget, mTransportRef, 5000, mPoll, Result, mError));
-  Assert.AreEqual(EncodeDateTime(2026, 1, 1, 0, 5, 0, 0), mPoll.Latest, 1 / MSecsPerDay, 'nächster Stand');
+  APoll := TAtlasTrackerPoll.Create(EncodeDateTime(2025, 12, 31, 12, 0, 0, 0), ALogin, AScope);
+  Assert.IsTrue(mProvider.Changes(GitHubTarget, mTransportRef, 5000, APoll, Result, mError));
+  Assert.AreEqual(EncodeDateTime(2026, 1, 1, 0, 5, 0, 0), APoll.Latest, 1 / MSecsPerDay, 'nächster Stand');
 end;
 
 procedure TAtlasGitHubMentionsTests.OnlyMentionsFromForeignIssue;
@@ -176,6 +228,44 @@ begin
   Assert.AreEqual('@marco', mChanges[0].Text);
 end;
 
+procedure TAtlasGitHubMentionsTests.UnreadableCommentsReportChange;
+const
+  cMine = '{"user":{"login":"anna"},"assignees":[{"login":"marco"}],"created_at":"2025-06-01T00:00:00Z","body":""}';
+  cNew = '{"user":{"login":"anna"},"assignees":[],"created_at":"2026-01-01T00:03:00Z","body":"Bitte @marco"}';
+begin
+  Assert.AreEqual('?', Texts('marco', cForeign, cUnreadable, [TAtlasTrackerNotifyPart.Mentioned]));
+  Assert.AreEqual('?', Texts('marco', cMine, cUnreadable, [TAtlasTrackerNotifyPart.Assigned,
+    TAtlasTrackerNotifyPart.Mentioned]), 'mein Issue: einmal');
+  Assert.AreEqual('Bitte @marco', Texts('marco', cNew, cUnreadable, [TAtlasTrackerNotifyPart.Mentioned]),
+    'die Erwähnung nennt schon den Grund');
+  Assert.AreEqual('', Texts('marco', cForeign, cUnreadable, [TAtlasTrackerNotifyPart.Assigned]),
+    'fremdes Issue, Erwähnungen nicht gefragt');
+end;
+
+procedure TAtlasGitHubMentionsTests.UnreadableIssueReportsChange;
+begin
+  Assert.AreEqual('?', Texts('marco', '', Format(cComment, [1, 'ohne Namen']), [TAtlasTrackerNotifyPart.Assigned,
+    TAtlasTrackerNotifyPart.Mentioned]));
+  Assert.AreEqual('?', Texts('marco', '', '', [TAtlasTrackerNotifyPart.Mentioned]), 'keine Kommentare');
+  Assert.AreEqual('?', Texts('marco', '<html>', '', [TAtlasTrackerNotifyPart.Assigned]), 'Anmeldeseite statt Issue');
+  Assert.AreEqual('?', Texts('marco', '', cUnreadable, [TAtlasTrackerNotifyPart.Assigned,
+    TAtlasTrackerNotifyPart.Mentioned]), 'beides nicht lesbar');
+end;
+
+procedure TAtlasGitHubMentionsTests.UnknownLoginReportsChange;
+var
+  mPoll: TAtlasTrackerPoll;
+begin
+  Assert.AreEqual('?', Texts('', cForeign, Format(cComment, [2, '@marco']), [TAtlasTrackerNotifyPart.Mentioned]));
+  ReadAs('', cForeign, '', [TAtlasTrackerNotifyPart.Mentioned], mPoll);
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.NotConfigured, mPoll.MentionError, 'fürs Protokoll');
+  Assert.AreEqual('', Texts('', cForeign, '', [TAtlasTrackerNotifyPart.Assigned]), 'Erwähnungen nicht gefragt');
+  ReadAs('', cForeign, '', [TAtlasTrackerNotifyPart.Assigned], mPoll);
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.None, mPoll.MentionError);
+  ReadAs('marco', cForeign, '', [TAtlasTrackerNotifyPart.Mentioned], mPoll);
+  Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.None, mPoll.MentionError);
+end;
+
 procedure TAtlasGitHubMentionsTests.NoMentionWithoutPart;
 var
   mChanges: TArray<TAtlasTrackerChange>;
@@ -202,7 +292,7 @@ begin
   mChange := Default(TAtlasTrackerChange);
   mChange.Key := '#7';
   Assert.AreEqual(Integer(0), Integer(Length(TAtlasGitHubMentions.Select('{"assignees":[{}]}',
-    Default(TAtlasGitHubThread), mPoll, TArray<TAtlasTrackerChange>.Create(mChange)))));
+    Default(TAtlasGitHubThread), mPoll, TArray<TAtlasTrackerChange>.Create(mChange), True))));
 end;
 
 procedure TAtlasGitHubMentionsTests.NeedsIssueOnlyForMention;
