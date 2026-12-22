@@ -19,6 +19,8 @@ type
     [Test]
     procedure ReportFallsBackToExceptionRoutine;
     [Test]
+    procedure ReportCarriesWholeStack;
+    [Test]
     procedure BannerOnlyWhenDone;
     [Test]
     procedure ActionsAndKeys;
@@ -129,6 +131,26 @@ begin
   mException.Routine := '';
   mReport := TAtlasDebugKnownErrors.ReportOf(mException, '');
   Assert.AreEqual(Integer(0), Integer(Length(mReport.OwnMethods)), 'ganz ohne Ort keine Methode');
+  mException := Default(TAtlasDebugException);
+  mReport := Default(TAtlasDebugExceptionReport);
+end;
+
+procedure TAtlasDebugKnownErrorsTests.ReportCarriesWholeStack;
+var
+  mException: TAtlasDebugException;
+  mReport: TAtlasDebugExceptionReport;
+begin
+  mException := Default(TAtlasDebugException);
+  mException.Frames := [TAtlasDebugFrame.Create('Vcl.Controls.TControl.Perform(1,2)', 'Vcl.Controls.pas', 0),
+    OwnFrame('Kasse.TKasse.Buchen(Self=$02A3F2C0)', 'C:\Projekte\Kasse\Kasse.pas', 42)];
+  mReport := TAtlasDebugKnownErrors.ReportOf(mException, '');
+  Assert.AreEqual(Integer(2), Integer(Length(mReport.Frames)), 'auch RTL/VCL (#2643)');
+  Assert.AreEqual('Vcl.Controls.TControl.Perform', mReport.Frames[0].Routine);
+  Assert.IsFalse(mReport.Frames[0].Own);
+  Assert.AreEqual('Kasse.TKasse.Buchen', mReport.Frames[1].Routine);
+  Assert.AreEqual('C:\Projekte\Kasse\Kasse.pas', mReport.Frames[1].FileName);
+  Assert.AreEqual(42, mReport.Frames[1].Line);
+  Assert.IsTrue(mReport.Frames[1].Own);
   mException := Default(TAtlasDebugException);
   mReport := Default(TAtlasDebugExceptionReport);
 end;

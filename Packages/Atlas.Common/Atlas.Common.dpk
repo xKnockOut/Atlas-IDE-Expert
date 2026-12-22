@@ -216,6 +216,7 @@ contains
   Atlas.Common.Semantics.ReferenceConfidence in 'Source\Semantics\Atlas.Common.Semantics.ReferenceConfidence.pas',
   Atlas.Common.Semantics.ResolutionCoverage in 'Source\Semantics\Atlas.Common.Semantics.ResolutionCoverage.pas',
   Atlas.Common.Semantics.ResolutionCoverage.Report in 'Source\Semantics\Atlas.Common.Semantics.ResolutionCoverage.Report.pas',
+  Atlas.Common.Semantics.ResolutionCoverage.Memory in 'Source\Semantics\Atlas.Common.Semantics.ResolutionCoverage.Memory.pas',
   Atlas.Common.Semantics.SignatureSearch in 'Source\Semantics\Atlas.Common.Semantics.SignatureSearch.pas',
   Atlas.Common.Semantics.ValueSearch in 'Source\Semantics\Atlas.Common.Semantics.ValueSearch.pas',
   Atlas.Common.Semantics.OutputSource in 'Source\Semantics\Atlas.Common.Semantics.OutputSource.pas',

@@ -40,8 +40,10 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Options,
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Issues.IssueWorkStatus,
+  Atlas.IDE.Tracker.Adapters.IssueDrafts,
   Atlas.IDE.Tracker.Adapters.IssueWork,
   Atlas.IDE.Tracker.Adapters.KnownErrors,
+  Atlas.IDE.Base.Foundation.IssueDrafts,
   Atlas.IDE.Base.Foundation.KnownErrors,
   Atlas.IDE.Base.Foundation.IssueWork,
   Atlas.IDE.Tracker.Issues.KnownErrorSearch,
@@ -190,6 +192,9 @@ begin
   GKnownErrorsRef := GKnownErrors as IInterface;
   GTiles := GTiles + [AScope.Provide(IAtlasKnownErrors,
     TAtlasKnownErrorsAdapter.Create(GKnownErrors) as IAtlasKnownErrors)];
+  // Fehler-Issue aus Exceptions, Absturz- und Leckberichten (#2643) für den Debugger.
+  GTiles := GTiles + [AScope.Provide(IAtlasIssueDrafts,
+    TAtlasIssueDraftsAdapter.Create(TAtlasNewIssueEntry.Create) as IAtlasIssueDrafts)];
   // „Prüfen“ (#2126): Ende der betroffenen Tests.
   if GIssues.Services.Tracking.Review <> nil then
   begin
