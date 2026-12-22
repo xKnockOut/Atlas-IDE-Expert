@@ -85,7 +85,8 @@ type
     /// <summary>Ohne Server gilt der Zeilenvergleich.</summary>
     [Test]
     procedure WithoutServerByLines;
-    /// <summary>Fassungen einer Datei, die kein Pascal ist, vergleicht das Fenster ohne den Server nach Zeilen.</summary>
+    /// <summary>Fassungen einer Datei, die kein Pascal ist, vergleicht das Fenster ohne den Server nach Zeilen.
+    /// </summary>
     [Test]
     procedure OtherFilesByLines;
     /// <summary>Beim Branch werden die Units eine nach der anderen gelesen und verglichen.</summary>

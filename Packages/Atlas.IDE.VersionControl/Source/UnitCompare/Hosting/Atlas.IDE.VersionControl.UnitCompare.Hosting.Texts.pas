@@ -15,8 +15,9 @@ type
     UnitRemoved, UnitWaiting, UnitLines, UnitUnreadable, UnitSame, UnitRenamed, CountChanged, CountMoved, CountAdded,
     CountRemoved, CountRenamed, CountNewUnitOne, CountNewUnits, CountRemovedUnitOne, CountRemovedUnits,
     CountWaitingOne, CountWaiting, LinesAdded, LinesRemoved, EntryLines, EntryLine, OldBroken, NewBroken, NoServer,
-    NoAnswer, NotPascal, EmptySame, EmptySpace, EmptyMovedOne, EmptyMoved, EmptyBranch, Loading, Comparing, NothingYet, NoUnit,
-    NoVcs, NoBranchPoint, ToolMissing, TimedOut, LoginNeeded, ReadFailed, Copy, PrevChange, NextChange, Base, Keys);
+    NoAnswer, NotPascal, EmptySame, EmptySpace, EmptyMovedOne, EmptyMoved, EmptyBranch, Loading, Comparing,
+    NothingYet, NoUnit, NoVcs, NoBranchPoint, ToolMissing, TimedOut, LoginNeeded, ReadFailed, Copy, PrevChange,
+    NextChange, Base, Keys);
 
   /// <summary>Texte in der Sprache der Oberfläche.</summary>
   TAtlasUnitCompareTexts = class
