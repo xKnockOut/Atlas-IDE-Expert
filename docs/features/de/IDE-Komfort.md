@@ -289,7 +289,7 @@ Womit die Änderungsmarken vergleichen, unter Git und SVN gleich:
 Zeigt einen geänderten Block an seiner Stelle im Editor statt in einem Fenster daneben, unter Git und SVN gleich.
 
 - Ein Klick auf die Änderungsmarke klappt den Block auf: Der alte Stand steht direkt am Block, die neuen Zeilen sind hinterlegt, geänderte Wörter auf beiden Seiten kräftiger (bei sehr großen Blöcken nur die Zeilen).
-- Die Kopfzeile nennt Block und Vergleichsbasis und bietet *Zurücksetzen*, *Block stagen*, *Beiseitelegen*, *Vorige ↑*, *Nächste ↓* und *Schließen*. Ein Klick auf die Basis fragt nach einer anderen.
+- Die Kopfzeile nennt Block und Vergleichsbasis und bietet *Zurücksetzen*, *Block stagen*, *Beiseitelegen*, *Nach Methoden vergleichen*, *Vorige ↑*, *Nächste ↓* und *Schließen*. Ein Klick auf die Basis fragt nach einer anderen.
 - Es ist immer nur ein Block offen. Er folgt dem Bildlauf und schließt mit Esc, mit einem Klick auf dieselbe Marke oder sobald sich der Text ändert.
 - *Block auf- oder zuklappen*, *Block zurücksetzen* und *Block stagen* gelten für den Block am Cursor und stehen in der Befehlspalette; Auf- und Zuklappen auch unter *Atlas › Versionsverwaltung* und im Kontextmenü des Editors. Eigene Tasten legt das Fenster *Atlas – Tastenkürzel* fest (`keys.commands`).
 - Aus (`editor.gitInlineDiff`): Der Klick öffnet wie bisher das kleine Fenster zum alten Stand.

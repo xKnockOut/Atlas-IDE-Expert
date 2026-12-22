@@ -344,7 +344,7 @@ What the change marks compare with, the same for Git and SVN:
 Shows a changed block in its place in the editor instead of in a window next to it, the same for Git and SVN.
 
 - A click on the change mark expands the block: the old text is right at the block, the new lines have a background, changed words are stronger on both sides (in very large blocks only the lines).
-- The header names the block and the comparison base and offers *Revert*, *Stage block*, *Set aside*, *Previous ↑*, *Next ↓* and *Close*. A click on the base asks for another one.
+- The header names the block and the comparison base and offers *Revert*, *Stage block*, *Set aside*, *Compare by method*, *Previous ↑*, *Next ↓* and *Close*. A click on the base asks for another one.
 - Only one block is open at a time. It follows scrolling and closes with Esc, with a click on the same mark or as soon as the text changes.
 - *Expand or collapse block*, *Revert block* and *Stage block* apply to the block at the cursor and are in the command palette; expanding and collapsing also under *Atlas › Version control* and in the context menu of the editor. The window *Atlas – Keyboard shortcuts* assigns your own keys (`keys.commands`).
 - Off (`editor.gitInlineDiff`): the click opens the small window with the old text as before.
