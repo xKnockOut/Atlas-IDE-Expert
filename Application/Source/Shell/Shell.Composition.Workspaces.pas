@@ -109,12 +109,18 @@ type
     function IndexLoading: Integer;
     /// <summary>Ein Projekt wird noch indiziert.</summary>
     function ProjectIndexPending: Boolean;
+    /// <summary>Ein Projekt wird noch indiziert, auch während Suchpfade und Bibliothek: So lange prüfen die Regeln ohne
+    /// Index (RuleProjectsComplete). False nach einem fehlgeschlagenen Aufbau, damit niemand endlos wartet.</summary>
+    function IndexPending: Boolean;
     /// <summary>Projekte aller Arbeitsbereiche für projektweite Prüfregeln (#1102).</summary>
     function RuleProjects: TArray<TGroupProject>;
     /// <summary>True, wenn alle Projekte für die Prüfregeln geladen sind; sonst Grund in AReason.</summary>
     function RuleProjectsComplete(out AReason: string): Boolean;
     /// <summary>Ruft AVisit mit allen Arbeitsbereichen unter der Sperre auf.</summary>
     procedure Visit(const AVisit: TShellWorkspacesProc);
+    /// <summary>Kurztext zu den Einstellungen (Benutzer, Editor, atlas.json) aller Arbeitsbereiche; ändert sich mit
+    /// jeder Einstellung und jedem Arbeitsbereich.</summary>
+    function SettingsKey: string;
     /// <summary>Sperre der Liste.</summary>
     property Lock: TObject read FLock;
     /// <summary>Arbeitsbereiche (gehören dem Register).</summary>
@@ -591,6 +597,11 @@ begin
   end;
 end;
 
+function TShellWorkspaceRegistry.IndexPending: Boolean;
+begin
+  Result := ProjectIndexPending or (IndexLoading >= 0);
+end;
+
 function TShellWorkspaceRegistry.RuleProjects: TArray<TGroupProject>;
 var
   mStamp, mIndex: Integer;
@@ -638,6 +649,26 @@ begin
   finally
     System.TMonitor.Exit(FLock);
   end;
+end;
+
+function TShellWorkspaceRegistry.SettingsKey: string;
+var
+  mKeys: TArray<string>;
+begin
+  mKeys := nil;
+  Visit(
+    procedure(const AItems: TArray<TCoreWorkspace>)
+    var
+      mIndex: Integer;
+    begin
+      SetLength(mKeys, Length(AItems));
+      for mIndex := 0 to High(AItems) do
+      begin
+        mKeys[mIndex] := AItems[mIndex].Root + '|' + AItems[mIndex].State.ProjectFileName + '|' +
+          AItems[mIndex].Configuration.SettingsKey;
+      end;
+    end);
+  Result := string.Join(#10, mKeys);
 end;
 
 end.

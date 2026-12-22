@@ -108,6 +108,16 @@ Einstellungen: `problems.unitSummary`, `problems.unitSummaryMin`
   - nur auf Anforderung über „Datei jetzt prüfen“ (Befehlspalette, Editor-Kontextmenü, eigenes Kürzel Strg+Umschalt+Alt+P `keys.checkFile`, Klick auf die Schaltfläche der Prüfung in der Atlas-Statusleiste, z. B. „beim Speichern · Projekt 91 %“)
 - Die frühere Einstellung „Laufende Prüfung beim Tippen“ wird übernommen
 
+#### Projektprüfung nach einem Neustart (#3957)
+
+- Die Projektprüfung im Hintergrund legt die Befunde jeder Datei am Ende eines Laufs neben dem Index-Cache ab (`project-findings-<Format>.atlasidx`) und übernimmt sie beim nächsten Start der IDE oder des Servers, solange Server-Version, Einstellungen, Projektdateien und die Unit samt ihrer sichtbaren uses gleich sind. Geprüft wird nur, was sich geändert hat, dazu die projektweiten Regeln, soweit sie die Änderung sehen können. Im Projekt mit 800 Formularen steht das Ergebnis nach einem Neustart nach rund 14 s statt 86 s.
+- Offene Dateien prüft Atlas immer selbst, nie aus dem Cache.
+- Die Projektprüfung beginnt erst, wenn der Index samt Suchpfaden und Bibliothek eingelesen ist; Regeln, die Typen anderer Units brauchen, melden damit schon im ersten Lauf alles.
+- Nach einer Änderung an `atlas.json` oder den Einstellungen des Servers prüft Atlas das Projekt neu.
+- Das Fenster „Atlas-Server“ nennt unter dem letzten Prüflauf, wie viele Dateien übernommen, nur mit projektweiten Regeln oder ganz geprüft wurden, und warum.
+- Schreiben darf nur der Prozess, dem der Index-Cache gehört. Eine zweite IDE am selben Projekt liest den Cache und behält ihre Befunde bis zum Beenden im Speicher.
+- `check.cache` = `false` schaltet den Cache für Projektprüfung, Kommandozeile und MCP-Server ab; „Index löschen“ bzw. `--clear-cache` leert ihn mit.
+
 #### Neue Befunde beim Tippen zurückhalten (#2573)
 
 - Beim Tippen einer neuen Routine melden Regeln halb fertigen Code (ungenutzte lokale Variable, `Result` nicht gesetzt, fehlendes `begin`/`end`). Mit der Live-Prüfung hält Atlas **neue** Hinweise und Warnungen in der gerade getippten Routine zurück, bis du kurz aufhörst: Das Unterstreichen, der Hinweis am Zeilenende, der Übersichtsstreifen, das Fenster „Atlas-Prüfung“ und die Statusleiste zeigen sie gleichzeitig erst dann.

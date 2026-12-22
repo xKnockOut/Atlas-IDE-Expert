@@ -1,9 +1,10 @@
 ﻿/// <summary>Teilwurzel Diagnosen der Komposition: Syntaxprüfung beim Tippen, Pull-Diagnosen und
 /// Projektprüfung.</summary>
 /// <remarks>
-/// Teilwurzel Diagnosen der Komposition: Syntaxprüfung beim Tippen, Pull-Diagnosen mit Projektprüfung und das Tor,
-/// das die Projektprüfung je Indexaufbau nur einmal neu startet. Sie entsteht vor dem Kern; alles, was aus dem Kern,
-/// dem Index oder den Compilerläufen kommt, fragt sie erst beim Aufruf.</remarks>
+/// Teilwurzel Diagnosen der Komposition: Syntaxprüfung beim Tippen und Pull-Diagnosen mit Projektprüfung samt ihrem
+/// Befund-Cache. Sie entsteht vor dem Kern; alles, was aus dem Kern, dem Index oder den Compilerläufen kommt, fragt sie
+/// erst beim Aufruf. Die Projektprüfung wartet, bis der Index ganz steht, auch auf Suchpfade und Bibliothek: Vorher
+/// schweigen alle Regeln, die ihn brauchen.</remarks>
 unit Shell.Composition.DiagnosticsArea;
 
 interface
@@ -20,6 +21,7 @@ uses
   Lsp.SyntaxDiagnostics,
   Lsp.PullDiagnostics,
   Lsp.WorkspaceCheck,
+  Core.ProjectFindings,
   Shell.Composition.Core,
   Shell.Composition.Folders;
 
@@ -28,6 +30,11 @@ type
   TShellDiagnosticsCoreFunc = reference to function: TShellCore;
   /// <summary>Compilermeldungen zur Datei AFileName (#1247).</summary>
   TShellDiagnosticsMessagesFunc = reference to function(const AFileName: string): TArray<TCompilerMessage>;
+
+  /// <summary>Befund-Cache der Projektprüfung; nil ohne Kern.</summary>
+  TShellDiagnosticsFindingsFunc = reference to function: ICoreProjectFindings;
+  /// <summary>Kurztext zu den Einstellungen aller Arbeitsbereiche; '' = unbekannt.</summary>
+  TShellDiagnosticsSettingsKeyFunc = reference to function: string;
 
   /// <summary>Was die Diagnosen von der Komposition brauchen; die Funktionen fragen erst beim Aufruf.</summary>
   TShellDiagnosticsAreaServices = record
@@ -38,6 +45,10 @@ type
     Core: TShellDiagnosticsCoreFunc;
     Index: TShellFoldersIndexFunc;
     CompilerMessages: TShellDiagnosticsMessagesFunc;
+    /// <summary>nil = die Projektprüfung läuft ohne Befund-Cache.</summary>
+    Findings: TShellDiagnosticsFindingsFunc;
+    /// <summary>Bleibt der Text gleich, prüft ApplySettings nichts neu; nil = immer.</summary>
+    SettingsKey: TShellDiagnosticsSettingsKeyFunc;
     /// <summary>Ungenutzte uses (#621): dieselbe Analyse wie die uses-Aktionen.</summary>
     UsesContext: TUsesContextProvider;
     /// <summary>Unit im Diagnoselog nur anonym (#1094).</summary>
@@ -46,21 +57,24 @@ type
     RequestTimeout: TPullTimeout;
   end;
 
-  /// <summary>Hält Syntaxprüfung, Pull-Diagnosen und das Tor der Projektprüfung.</summary>
+  /// <summary>Hält Syntaxprüfung und Pull-Diagnosen mit Projektprüfung.</summary>
   TShellDiagnosticsArea = class
   private
     FServices: TShellDiagnosticsAreaServices;
     FSyntax: TLspSyntaxDiagnostics;
     FPull: TLspPullDiagnostics;
-    // Projektprüfung je Indexaufbau nur einmal neu starten.
-    FIndexRecheck: TWorkspaceCheckIndexGate;
+    /// <summary>Kurztext der zuletzt übernommenen Einstellungen.</summary>
+    FSettingsKey: string;
+    /// <summary>True, wenn sich die Einstellungen seit dem letzten Aufruf geändert haben oder das niemand weiß.
+    /// </summary>
+    function SettingsDiffer: Boolean;
     /// <summary>Anbieter der Syntaxprüfung: Kern, Meldungen, Regelkontext, Prüfungen und Katalog.</summary>
     function Providers: TSyntaxDiagnosticsProviders;
     /// <summary>Schreibt einen Fehler der Syntaxprüfung ins Log.</summary>
     procedure CheckFailed(AError: Exception);
     /// <summary>Dateien der Projektprüfung.</summary>
     function CheckFiles: TArray<string>;
-    /// <summary>True, solange der Index eines Projekts noch entsteht.</summary>
+    /// <summary>True, solange der Index eines Projekts noch entsteht, auch während Suchpfade und Bibliothek.</summary>
     function IndexPending: Boolean;
     /// <summary>Units, die AFileName in uses haben (#1247).</summary>
     function DependentUnitsOf(const AFileName: string): TArray<string>;
@@ -68,26 +82,36 @@ type
     procedure LogInfo(const AMessage: string);
     /// <summary>Legt die Pull-Diagnosen an und verdrahtet sie.</summary>
     procedure WirePull;
+    /// <summary>Verbindet die Projektprüfung mit ihrem Befund-Cache (#3957).</summary>
+    procedure WireFindings;
+    /// <summary>Befund-Cache der Projektprüfung; nil ohne Kern.</summary>
+    function Findings: ICoreProjectFindings;
+    /// <summary>Gemerkte Treffer gelten nicht mehr, auch wenn der Text gleich blieb.</summary>
+    procedure ExpireFindings;
   public
     /// <summary>Legt Syntaxprüfung und Pull-Diagnosen an und meldet sie an Dokumenten und Verteiler an.</summary>
     constructor Create(const AServices: TShellDiagnosticsAreaServices);
-    /// <summary>Gibt das Tor frei; vorher FreeChecks.</summary>
+    /// <summary>Beendet die Prüfungen, falls FreeChecks noch nicht lief.</summary>
     destructor Destroy; override;
     /// <summary>Beenden: gibt Pull-Diagnosen und Syntaxprüfung frei, vor den Ordnern, denn der Hintergrund-Thread
-    /// der Syntaxprüfung fragt ihre Symbole ab. Das Tor bleibt, bis die Index-Threads der Ordner fertig sind.</summary>
+    /// der Syntaxprüfung fragt ihre Symbole ab.</summary>
     procedure FreeChecks;
     /// <summary>Pull-Diagnosen nur für Clients, die sie können; sonst bleibt es bei publishDiagnostics (#82).
     /// Ergänzt ACapabilities um diagnosticProvider.</summary>
     procedure ApplyClientCapabilities(const AInitializeParams: TJSONObject; ACapabilities: TJSONObject);
     /// <summary>Übernimmt die Einstellungen, die die Diagnosen betreffen: checkThreads (#2952) für die
-    /// Projektprüfung. Nach FreeChecks ohne Wirkung.</summary>
+    /// Projektprüfung. Haben sich die Einstellungen geändert, prüft der Server danach gebündelt alles neu, denn Regeln
+    /// und ihre Stufen können andere sein. Nach FreeChecks ohne Wirkung.</summary>
     procedure ApplySettings(const ASettings: TServerSettings);
+    /// <summary>„Neu prüfen“: Alle Dateien ohne gemerkte Befunde und ohne Befund-Cache.</summary>
+    procedure Recheck;
+    /// <summary>AFiles haben sich auf der Platte geändert: Die Projektprüfung prüft sie und die Units, die sie
+    /// verwenden, neu.</summary>
+    procedure Affected(const AFiles: TArray<string>);
     /// <summary>Syntaxprüfung beim Tippen.</summary>
     property Syntax: TLspSyntaxDiagnostics read FSyntax;
     /// <summary>Pull-Diagnosen mit Projektprüfung.</summary>
     property Pull: TLspPullDiagnostics read FPull;
-    /// <summary>Tor, das die Projektprüfung je Indexaufbau nur einmal neu startet.</summary>
-    property IndexRecheck: TWorkspaceCheckIndexGate read FIndexRecheck;
   end;
 
 implementation
@@ -136,14 +160,12 @@ begin
   FSyntax := TLspSyntaxDiagnostics.Create(FServices.Documents, FServices.Transport, Providers);
   FSyntax.OnError := CheckFailed;
   FSyntax.Attach;
-  FIndexRecheck := TWorkspaceCheckIndexGate.Create;
   WirePull;
 end;
 
 destructor TShellDiagnosticsArea.Destroy;
 begin
   FreeChecks;
-  FreeAndNil(FIndexRecheck);
   inherited;
 end;
 
@@ -203,7 +225,7 @@ end;
 
 function TShellDiagnosticsArea.IndexPending: Boolean;
 begin
-  Result := FServices.Core().Workspaces.ProjectIndexPending;
+  Result := FServices.Core().Workspaces.IndexPending;
 end;
 
 function TShellDiagnosticsArea.DependentUnitsOf(const AFileName: string): TArray<string>;
@@ -250,12 +272,122 @@ begin
   // Nach dem Speichern prüft die Projektprüfung auch die Units, die die Datei in uses haben (#1247).
   FPull.Check.Dependents := DependentUnitsOf;
   FPull.Check.OnLog := LogInfo;
+  WireFindings;
+end;
+
+procedure TShellDiagnosticsArea.WireFindings;
+begin
+  // Vor jeder neuen Prüfung aller Dateien (Einstellungen, Index, Typen der IDE), auch ohne Pull-Modus.
+  FSyntax.OnRefresh :=
+    procedure
+    begin
+      ExpireFindings;
+    end;
+  FPull.Check.RunStarted :=
+    procedure(ARun: Integer)
+    begin
+      if Findings <> nil then
+      begin
+        Findings.BeginRun(ARun);
+      end;
+    end;
+  FPull.Check.BeforeFile :=
+    procedure
+    begin
+      if Findings <> nil then
+      begin
+        Findings.Prepare;
+      end;
+    end;
+  FPull.Check.RunFinished :=
+    procedure(ARun: Integer)
+    begin
+      if Findings <> nil then
+      begin
+        Findings.EndRun(ARun);
+      end;
+    end;
+end;
+
+function TShellDiagnosticsArea.Findings: ICoreProjectFindings;
+begin
+  Result := nil;
+  if Assigned(FServices.Findings) then
+  begin
+    Result := FServices.Findings();
+  end;
+end;
+
+procedure TShellDiagnosticsArea.ExpireFindings;
+begin
+  if Assigned(FServices.Core) and (FServices.Core() <> nil) then
+  begin
+    FServices.Core().RuleContext.Expire;
+  end;
+end;
+
+procedure TShellDiagnosticsArea.Recheck;
+begin
+  if FPull = nil then
+  begin
+    Exit;
+  end;
+  ExpireFindings;
+  if Findings <> nil then
+  begin
+    Findings.Forget;
+  end;
+  FPull.Changed;
+end;
+
+procedure TShellDiagnosticsArea.Affected(const AFiles: TArray<string>);
+begin
+  if FPull = nil then
+  begin
+    Exit;
+  end;
+  ExpireFindings;
+  if Findings <> nil then
+  begin
+    Findings.Invalidate;
+  end;
+  FPull.Check.Affected(AFiles, True);
 end;
 
 procedure TShellDiagnosticsArea.FreeChecks;
+var
+  mFindings: ICoreProjectFindings;
 begin
+  // Zuerst: Ein Prüfthread, der gerade den Stand des Projekts bildet, soll das Beenden nicht aufhalten.
+  mFindings := Findings;
+  if mFindings <> nil then
+  begin
+    mFindings.Cancel;
+  end;
+  // Eine gebündelte Neuprüfung meldet sich bei den Pull-Diagnosen.
+  if FSyntax <> nil then
+  begin
+    FSyntax.StopRefresh;
+  end;
   FreeAndNil(FPull);
   FreeAndNil(FSyntax);
+  if mFindings <> nil then
+  begin
+    mFindings.Close;
+  end;
+end;
+
+function TShellDiagnosticsArea.SettingsDiffer: Boolean;
+var
+  mKey: string;
+begin
+  mKey := '';
+  if Assigned(FServices.SettingsKey) then
+  begin
+    mKey := FServices.SettingsKey();
+  end;
+  Result := (mKey = '') or (mKey <> FSettingsKey);
+  FSettingsKey := mKey;
 end;
 
 procedure TShellDiagnosticsArea.ApplySettings(const ASettings: TServerSettings);
@@ -263,6 +395,12 @@ begin
   if FPull <> nil then
   begin
     FPull.Check.Threads := ASettings.CheckThreads;
+  end;
+  // Der Text der Dateien bleibt gleich: Ohne das zeigte eine geöffnete Datei bis zum nächsten Tippen die Befunde der
+  // alten Einstellungen, und die Projektprüfung liefe gar nicht neu.
+  if SettingsDiffer and (FSyntax <> nil) then
+  begin
+    FSyntax.RefreshLater;
   end;
 end;
 

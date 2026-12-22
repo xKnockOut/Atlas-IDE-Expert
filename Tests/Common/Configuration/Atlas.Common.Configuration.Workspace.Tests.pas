@@ -57,6 +57,10 @@ type
     procedure AppliesEditsAndRevertsOnClose;
     [Test]
     procedure EditorSettingsCountAsGlobal;
+    /// <summary>SettingsKey (#3957) folgt den Texten aller drei Ebenen; gleiche Texte geben wieder den alten Schlüssel.
+    /// </summary>
+    [Test]
+    procedure SettingsKeyFollowsAllLayers;
     [Test]
     procedure IndexComesFromGlobalLayers;
     [Test]
@@ -258,6 +262,31 @@ begin
   FConfiguration.SetGlobalSettings('{"language": "de", "delphiVersion": "23.0"}');
   Assert.AreEqual('en', FConfiguration.Settings.Language, 'Editor über global');
   Assert.AreEqual('37.0', FConfiguration.Settings.DelphiVersion);
+end;
+
+procedure TWorkspaceConfigurationTests.SettingsKeyFollowsAllLayers;
+var
+  mFirst, mGlobal, mEditor: string;
+begin
+  FDiskText := '{"platform": "Win64"}';
+  FConfiguration.LoadWorkspace(cRoot);
+  mFirst := FConfiguration.SettingsKey;
+  Assert.AreNotEqual('', mFirst);
+  FConfiguration.LoadWorkspace(cRoot);
+  Assert.AreEqual(mFirst, FConfiguration.SettingsKey, 'unverändert');
+  FConfiguration.SetGlobalSettings('{"language": "de"}');
+  mGlobal := FConfiguration.SettingsKey;
+  Assert.AreNotEqual(mFirst, mGlobal, 'Benutzer');
+  FConfiguration.SetGlobalSettings('');
+  FConfiguration.SetEditorSettings('{"language": "de"}');
+  mEditor := FConfiguration.SettingsKey;
+  Assert.AreNotEqual(mFirst, mEditor, 'Editor');
+  Assert.AreNotEqual(mGlobal, mEditor, 'derselbe Text in einer anderen Ebene');
+  FConfiguration.SetEditorSettings('');
+  Assert.AreEqual(mFirst, FConfiguration.SettingsKey, 'zurückgenommen');
+  FDiskText := '{"platform": "Win32"}';
+  FConfiguration.LoadWorkspace(cRoot);
+  Assert.AreNotEqual(mFirst, FConfiguration.SettingsKey, 'atlas.json');
 end;
 
 procedure TWorkspaceConfigurationTests.IndexComesFromGlobalLayers;

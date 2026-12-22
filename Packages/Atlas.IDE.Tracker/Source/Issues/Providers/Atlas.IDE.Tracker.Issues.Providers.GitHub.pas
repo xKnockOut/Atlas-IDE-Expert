@@ -76,6 +76,8 @@
 ///   IDE-Schicht in die Zwischenablage und öffnet das Issue im Browser.
 /// - Pull Request beim Beenden (#2136, IAtlasTrackerPullRequests): siehe
 ///   Atlas.IDE.Tracker.Issues.Internals.GitHubPulls.
+/// - Offene Issues mit Beschreibung (#2139, IAtlasTrackerOpenIssues): siehe
+///   Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues.
 /// Die Zeitgrenze gilt für die ganze Abfrage; reicht sie nach der Liste nicht
 /// mehr für Pull Requests und Ampeln, bleiben diese unbekannt.</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.GitHub;
@@ -92,12 +94,13 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
   Atlas.IDE.Tracker.Issues.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Board,
-  Atlas.IDE.Tracker.Issues.Contract.Attach;
+  Atlas.IDE.Tracker.Issues.Contract.Attach,
+  Atlas.IDE.Tracker.Issues.Contract.Mentions;
 
 type
   TAtlasGitHubTracker = class(TInterfacedObject, IAtlasTrackerProvider, IAtlasTrackerWriter,
     IAtlasTrackerDescriptions, IAtlasTrackerLinkWriter, IAtlasTrackerBoards, IAtlasTrackerPeople, IAtlasTrackerAttach,
-    IAtlasTrackerBranchLinker, IAtlasTrackerPullRequests)
+    IAtlasTrackerBranchLinker, IAtlasTrackerPullRequests, IAtlasTrackerOpenIssues)
   public const
     cProviderName = TAtlasGitHubApi.cProviderName;
     cQuery = TAtlasGitHubApi.cDefaultQuery;
@@ -209,6 +212,10 @@ type
     /// <inheritdoc/>
     function CreatePull(const ACall: TAtlasTrackerCall; const AKey: string;
       const ASpec: TAtlasTrackerPullSpec): TAtlasTrackerPullResult;
+    { IAtlasTrackerOpenIssues (#2139): über TAtlasGitHubOpenIssues }
+    /// <inheritdoc/>
+    function OpenIssues(const ACall: TAtlasTrackerCall; AMax: Integer; AComments: Boolean;
+      out AIssues: TArray<TAtlasIssueText>; out AError: TAtlasCiFetchError): Boolean;
   end;
 
 implementation
@@ -226,6 +233,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.GitHubProjects,
   Atlas.IDE.Tracker.Issues.Internals.GitHubLinkedBranches,
   Atlas.IDE.Tracker.Issues.Internals.GitHubPulls,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues,
   Atlas.IDE.Tracker.Issues.GitHubBoards,
   Atlas.Text.Json;
 
@@ -1499,6 +1507,12 @@ begin
     Exit(TAtlasTrackerPullResult.Failure(TAtlasCiFetchError.NotConfigured, 0, ''));
   end;
   Result := TAtlasGitHubPulls.Create(ACall, mSend, AKey, ASpec);
+end;
+
+function TAtlasGitHubTracker.OpenIssues(const ACall: TAtlasTrackerCall; AMax: Integer; AComments: Boolean;
+  out AIssues: TArray<TAtlasIssueText>; out AError: TAtlasCiFetchError): Boolean;
+begin
+  Result := TAtlasGitHubOpenIssues.Load(ACall, AMax, AComments, AIssues, AError);
 end;
 
 end.

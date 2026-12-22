@@ -58,6 +58,13 @@ type
     /// <summary>Scheitert ein Lauf, rechnet der nächste Aufrufer selbst.</summary>
     [Test]
     procedure ObtainAfterFailedRunComputes;
+    /// <summary>Nach geänderten Einstellungen oder geändertem Index rechnet Obtain neu, obwohl der Text gleich blieb;
+    /// Glühbirne und Hover (TryGet, Await) sehen bis dahin die alten Treffer.</summary>
+    [Test]
+    procedure ObtainComputesAgainAfterExpire;
+    /// <summary>Ein Lauf, der bei Expire schon rechnet, hat noch den alten Stand gelesen.</summary>
+    [Test]
+    procedure RunStartedBeforeExpireIsOld;
   end;
 
 implementation
@@ -563,6 +570,52 @@ begin
       Result := [Finding('zweiter-lauf', 1, 'Korrektur')];
     end, nil);
   Assert.AreEqual('zweiter-lauf', mFound[0].RuleId);
+  mFound := nil;
+end;
+
+/// <summary>Lauf mit einem Treffer ARuleId.</summary>
+function RunWith(const ARuleId: string): TRuleFindingsRun;
+begin
+  Result :=
+    function: TArray<TRuleFinding>
+    begin
+      Result := [Finding(ARuleId, 1, 'Korrektur')];
+    end;
+end;
+
+procedure TRuleFindingsMemoTests.ObtainComputesAgainAfterExpire;
+var
+  mMemo: IRuleFindingsMemo;
+  mFound: TArray<TRuleFinding>;
+begin
+  mMemo := TRuleFindingsMemo.Create;
+  mMemo.Put(cFileName, cText, [Finding('alt', 1, 'Korrektur')]);
+  mMemo.Expire;
+  Assert.IsTrue(mMemo.TryGet(cFileName, cText, mFound));
+  Assert.AreEqual('alt', mFound[0].RuleId);
+  Assert.IsTrue(mMemo.Await(cFileName, cText, nil, mFound));
+  Assert.AreEqual('alt', mFound[0].RuleId);
+  mFound := mMemo.Obtain(cFileName, cText, RunWith('neu'), nil);
+  Assert.AreEqual('neu', mFound[0].RuleId);
+  mFound := mMemo.Obtain(cFileName, cText, RunWith('noch einmal'), nil);
+  Assert.AreEqual('neu', mFound[0].RuleId, 'gilt wieder bis zum nächsten Expire');
+  mFound := nil;
+end;
+
+procedure TRuleFindingsMemoTests.RunStartedBeforeExpireIsOld;
+var
+  mMemo: IRuleFindingsMemo;
+  mFound: TArray<TRuleFinding>;
+begin
+  mMemo := TRuleFindingsMemo.Create;
+  mMemo.Obtain(cFileName, cText,
+    function: TArray<TRuleFinding>
+    begin
+      mMemo.Expire;
+      Result := [Finding('alt', 1, 'Korrektur')];
+    end, nil);
+  mFound := mMemo.Obtain(cFileName, cText, RunWith('neu'), nil);
+  Assert.AreEqual('neu', mFound[0].RuleId);
   mFound := nil;
 end;
 

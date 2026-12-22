@@ -260,6 +260,18 @@ type
     class function Fmt(AId: TAtlasGitHubTextId; const AArgs: array of const): string; static;
   end;
 
+  /// <summary>Texte der Leiste „Offene Issues nennen diese Unit“ (#2139).</summary>
+  TAtlasMentionBarTextId = (BarOne, BarMany, ShowButton, ShowHint, HideButton, HideHint);
+
+  /// <summary>Liest die Texte der Leiste in der Sprache der Oberfläche.</summary>
+  TAtlasMentionBarStrings = class
+  public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
+    class function Text(AId: TAtlasMentionBarTextId): string; static;
+    /// <summary>Text der Leiste für ACount Issues; AList nennt sie.</summary>
+    class function BarText(ACount: Integer; const AList: string): string; static;
+  end;
+
 implementation
 
 uses
@@ -1690,6 +1702,40 @@ end;
 class function TAtlasGitHubStrings.Fmt(AId: TAtlasGitHubTextId; const AArgs: array of const): string;
 begin
   Result := Format(cGitHubTexts[TAtlasStrings.Language, AId], AArgs);
+end;
+
+const
+  cMentionBarTexts: array[TAtlasLanguage, TAtlasMentionBarTextId] of string = (
+    ('%d offenes Issue nennt diese Unit: %s',
+     '%d offene Issues nennen diese Unit: %s',
+     'Anzeigen',
+     'Issues und ihre Stellen im Ergebnisfenster zeigen',
+     'Für diese Unit ausblenden',
+     'Leiste für diese Unit nicht mehr zeigen; der Befehl „Offene Issues zu dieser Unit“ blendet sie wieder ein'),
+    ('%d open issue mentions this unit: %s',
+     '%d open issues mention this unit: %s',
+     'Show',
+     'Show the issues and the places they mention in the results window',
+     'Hide for this unit',
+     'Do not show the bar for this unit any more; the command “Open issues for this unit” brings it back'));
+
+{ TAtlasMentionBarStrings }
+
+class function TAtlasMentionBarStrings.Text(AId: TAtlasMentionBarTextId): string;
+begin
+  Result := cMentionBarTexts[TAtlasStrings.Language, AId];
+end;
+
+class function TAtlasMentionBarStrings.BarText(ACount: Integer; const AList: string): string;
+begin
+  if ACount = 1 then
+  begin
+    Result := Format(Text(TAtlasMentionBarTextId.BarOne), [ACount, AList]);
+  end
+  else
+  begin
+    Result := Format(Text(TAtlasMentionBarTextId.BarMany), [ACount, AList]);
+  end;
 end;
 
 end.

@@ -99,6 +99,14 @@ Back to the [README](../../../README.md)
   - its hover adds title and state per key
   - Ctrl+click opens the preview
   - *Issues for this method* lists every issue whose commits changed the method (or unit) at the cursor, with commit count and diff
+- Open issues that mention a unit (`issues.mentions`, off by default; GitHub and YouTrack):
+  - title and description, optionally also comments (`issues.mentions.comments`), are searched for the name of the unit, for `TClass` and `TClass.Method`, for `File.pas:120` and for permalinks to lines (with a commit; a link to a branch counts like `File.pas:120`)
+  - only units of the project count, and classes the server assigns to exactly one of these units; the Atlas server has to be running for that; a file of the same name outside the project gets neither bar nor marks
+  - a bar above the editor names count and keys, “Show” opens the list, “Hide for this unit” survives a restart
+  - up to three marks with the key stand behind the heading of a class or method that is mentioned, with preview, Ctrl+click and menu like the keys in comments; `issues.mentions.minimumKind` (`unit`, `symbol`, `line`) sets the precision they need
+  - *Open issues for this unit* shows issues and places in the results window and brings a hidden bar back
+  - the issues are fetched in the background at most once an hour and with “Query tracker now” in “My issues”; Atlas remembers only key, title and the places mentioned, not the text of the issues
+  - a line number without a commit is not assigned to a method because it refers to an old state; a permalink points to the method that was at that line in its commit
 
 ### Create, start, finish
 
@@ -414,6 +422,7 @@ Not yet: window with moving blocks, creating the commits with backup and undo, w
   - memory per area (symbols, usages, library units, syntax trees, open documents, rest) as bars against the budget with the hint “usages are being offloaded”
   - the 10 slowest units and rules of the last check run
   - the slowest requests, queue and cache hits
+  - below the last check run what the findings cache contributed (#3957): files taken over, checked with project-wide rules only and checked completely, with the reasons for the complete check in brackets (new, changed, used unit changed, suppression, differing project-wide findings)
 - Double-click opens the unit or the rule settings.
 - It reads the status the status lines fetch every 5 s anyway and only while visible.
 - Buttons:

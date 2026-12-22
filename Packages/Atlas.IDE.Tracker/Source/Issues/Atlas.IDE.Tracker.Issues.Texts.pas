@@ -226,6 +226,17 @@ type
     class function Fmt(AId: TAtlasReviewMessageId; const AArgs: array of const): string; static;
   end;
 
+  /// <summary>Texte der Liste „Offene Issues zu dieser Unit“ (#2139): Titel je Stand, Gründe, Stellen.</summary>
+  TAtlasMentionMessageId = (Found, None, Waiting, Failed, StaleReason, PlaceUnit, PlaceLine, PlaceLines, PlaceAt,
+    NoTracker, NoUnit, Elsewhere);
+
+  /// <summary>Zugriff auf die Texte zu TAtlasMentionMessageId.</summary>
+  TAtlasMentionMessages = class
+  public
+    /// <summary>Text mit Platzhaltern wie Format.</summary>
+    class function Fmt(AId: TAtlasMentionMessageId; const AArgs: array of const): string; static;
+  end;
+
   TAtlasNewIssueMessageId = (Created, Dropped, DroppedMilestone, DroppedType, DroppedProjects, NoToken, NotConfigured,
     Rejected, ProjectUnknown, Invalid, Unreadable, ServerError, Unreachable, LabelLocation, LabelLine, LabelMethod,
     LabelBranch, LabelCommit, LabelFindings, FindingsTitle, Open, NoEditor, TodoChanged, InsertComment);
@@ -1394,6 +1405,40 @@ begin
   Result := Format(cReviewMessages[TAtlasStrings.Language, AId], AArgs);
 end;
 
+
+const
+  cMentionMessages: array[TAtlasLanguage, TAtlasMentionMessageId] of string = (
+    ('Offene Issues zu %s: %d (Stand %s)',
+     'Kein offenes Issue nennt %s (Stand %s)',
+     'Offene Issues zu %s: werden noch geholt und zugeordnet …',
+     'Offene Issues zu %s nicht abrufbar: %s',
+     '%s · letzte Abfrage gescheitert: %s',
+     'nennt die Unit',
+     'Zeile %d',
+     'Zeilen %d–%d',
+     '%s im Stand %s',
+     'Offene Issues: Für das aktive Projekt ist kein Issue-Tracker eingerichtet.',
+     'Offene Issues: Im Editor steht keine Unit.',
+     'Offene Issues: Gemeint ist die gleichnamige Unit des Projekts, nicht diese Datei (%s).'),
+    ('Open issues for %s: %d (as of %s)',
+     'No open issue mentions %s (as of %s)',
+     'Open issues for %s: still being loaded and matched …',
+     'Open issues for %s not available: %s',
+     '%s · last query failed: %s',
+     'mentions the unit',
+     'line %d',
+     'lines %d–%d',
+     '%s as of %s',
+     'Open issues: no issue tracker is set up for the active project.',
+     'Open issues: there is no unit in the editor.',
+     'Open issues: they refer to the unit of the same name in the project, not to this file (%s).'));
+
+{ TAtlasMentionMessages }
+
+class function TAtlasMentionMessages.Fmt(AId: TAtlasMentionMessageId; const AArgs: array of const): string;
+begin
+  Result := Format(cMentionMessages[TAtlasStrings.Language, AId], AArgs);
+end;
 
 const
   cNewIssueMessages: array[TAtlasLanguage, TAtlasNewIssueMessageId] of string = (

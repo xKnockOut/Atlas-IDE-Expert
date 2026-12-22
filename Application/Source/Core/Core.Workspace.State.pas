@@ -69,6 +69,7 @@ type
     /// <summary>Antworten zum Index über alle Units des Arbeitsbereichs (TIndexNameFacts); lebt mit ihm.</summary>
     FNameFacts: IIndexNameFacts;
     FProjectPending: Boolean;
+    FStarting: Boolean;
     FWithoutProject: Boolean;
   public
     /// <summary>Leerer Stand mit den Vorgaben ASetup.</summary>
@@ -121,6 +122,9 @@ type
     property NameFacts: IIndexNameFacts read FNameFacts;
     /// <summary>True, solange ein Aufbau die Projektstufe noch nicht hinter sich hat.</summary>
     property ProjectPending: Boolean read FProjectPending write FProjectPending;
+    /// <summary>Das Projekt wird gerade gesetzt, sein Aufbau hat noch nicht begonnen: Der Index gehört noch zum
+    /// vorigen Projekt oder ist leer (#2139).</summary>
+    property Starting: Boolean read FStarting write FStarting;
     /// <summary>Der letzte Aufbau hat entschieden, ohne Projekt zu indizieren (keine oder fehlende Projektdatei,
     /// index.projectGroup aus und noch nicht aktiviert); dann wartet keine Prüfung auf ein Projekt (#1220).</summary>
     property WithoutProject: Boolean read FWithoutProject write FWithoutProject;

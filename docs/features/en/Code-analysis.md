@@ -113,6 +113,16 @@ Settings: `problems.unitSummary`, `problems.unitSummaryMin`
   - only on request via "Check file now" (command palette, editor context menu, own shortcut Ctrl+Shift+Alt+P `keys.checkFile`, click on the check field in the Atlas status bar, e.g. "on save · project 91 %")
 - The former setting "Check while typing" is carried over
 
+#### Project check after a restart (#3957)
+
+- The project check in the background stores the findings of every file at the end of a run beside the index cache (`project-findings-<format>.atlasidx`) and takes them over at the next start of the IDE or server as long as server version, settings, project files and the unit with its visible uses are unchanged. Only what has changed is checked, plus the project-wide rules as far as they can see the change. In a project with 800 forms the result is there about 14 s after a restart instead of 86 s.
+- Atlas always checks open files itself, never from the cache.
+- The project check starts only when the index including search paths and library has been read; rules that need types from other units therefore report everything in the first run already.
+- After a change to `atlas.json` or the server settings Atlas checks the project again.
+- Below the last check run the "Atlas server" window shows how many files were taken over, checked with project-wide rules only or checked completely, and why.
+- Only the process that owns the index cache may write. A second IDE on the same project reads the cache and keeps its findings in memory until it ends.
+- `check.cache` = `false` turns the cache off for project check, command line and MCP server; "Clear index" or `--clear-cache` empties it as well.
+
 #### Hold back new findings while typing (#2573)
 
 - While you type a new routine, rules report half-finished code (unused local variable, `Result` not set, missing `begin`/`end`). With the live check Atlas holds back **new** hints and warnings in the routine you are typing in until you pause: the underline, the hint at the end of the line, the overview bar, the "Atlas Findings" window and the status bar show them together only then.

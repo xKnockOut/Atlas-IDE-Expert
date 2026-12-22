@@ -7,6 +7,8 @@
 // Formular- und Include-Dateien zählen wie der interface-Teil; Units außerhalb des Index folgen dem Projekt.
 // Der Stand der Deklarationen ("(deklarationen)") folgt nicht den Rümpfen: interface-Teil, uses, Symbole des
 // implementation-Teils ohne ihre Zeilen, was der Index aus Rümpfen ableitet, Formular- und Include-Dateien.
+// Bibliotheks-Units (Teil 5) zählen mit ihrem ganzen Inhalt, aber nur bei den Units, die sie über uses erreichen, und
+// im Stand des Projekts; ob eine unbenutzte schon im Index steht, ändert nichts.
 
 interface
 
@@ -24,6 +26,10 @@ type
     FStamps: TDictionary<string, string>;
     FUnits: TArray<TUnitIndex>;
     procedure AddUnit(const AName, AInterfaceUses, AImplementationUses: string);
+    /// <summary>Bibliotheks-Unit AName mit den uses AInterfaceUses und dem Inhalt '1'.</summary>
+    procedure AddLibrary(const AName, AInterfaceUses: string);
+    /// <summary>Setzt den Inhalt der Unit AName im Index, ohne ihren Text.</summary>
+    procedure SetHash(const AName, AHash: string);
     function NewKeys: TLinterFindingsKeys;
     /// <summary>Schlüssel aller Units nach Name: "Name=Schlüssel" je Zeile.</summary>
     function AllKeys: TDictionary<string, string>;
@@ -64,12 +70,25 @@ type
     procedure NoReturnRoutinesCountEverywhere;
     [Test]
     procedure IncludeOfHullUnitCounts;
+    /// <summary>Ist eine verwendete Unit auf der Platte neuer als im Index, rechnen die Regeln noch mit ihrer alten
+    /// Fassung: Dieser Stand hat eigene Schlüssel und gilt nicht mehr, sobald der Index nachgezogen hat.</summary>
+    [Test]
+    procedure UsedUnitNewerThanIndexHasOwnKeys;
+    /// <summary>Dasselbe für eine Include-Datei, die neuer ist als die Fassung, mit der der Index entstand.</summary>
+    [Test]
+    procedure IncludeNewerThanIndexHasOwnKeys;
     [Test]
     procedure FileOutsideIndexFollowsProject;
     [Test]
     procedure ProjectKeyFollowsProjectUnits;
     [Test]
-    procedure LibraryKeyFollowsLibraryUnits;
+    procedure LibraryChangeReachesItsUsers;
+    [Test]
+    procedure LibraryOfImplementationCountsForItsUnit;
+    [Test]
+    procedure UnusedLibraryUnitDoesNotCount;
+    [Test]
+    procedure LibraryCycleEnds;
     [Test]
     procedure DeclarationsFollowImplementationUses;
     [Test]
@@ -80,6 +99,10 @@ type
     procedure DeclarationsFollowOwnershipOfRoutines;
     [Test]
     procedure UnitKeyShowsOwnPartAndHull;
+    /// <summary>Text und Index passen nur zusammen, wenn der Index genau diesen Inhalt kennt; Dateien, die er nicht
+    /// kennt, sind immer gedeckt.</summary>
+    [Test]
+    procedure CoversOnlyTheIndexedText;
   end;
 
 implementation
@@ -87,7 +110,8 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
-  Atlas.Common.Documents.Contract;
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.Index.Cache;
 
 function FileOf(const AName: string): string;
 begin
@@ -162,8 +186,7 @@ begin
   begin
     if FUnits[mIndex].UnitName = AName then
     begin
-      // Wie der Index: Hash des Inhalts.
-      FUnits[mIndex].Hash := AText;
+      FUnits[mIndex].Hash := TIndexCache.HashOf(AText);
     end;
   end;
 end;
@@ -205,7 +228,6 @@ begin
     end;
     Result.Add('(projekt)', mKeys.ProjectKey);
     Result.Add('(deklarationen)', mKeys.DeclarationsKey);
-    Result.Add('(bibliothek)', mKeys.LibraryKey);
   finally
     mKeys.Free;
   end;
@@ -364,6 +386,31 @@ begin
   Assert.AreEqual('(deklarationen),(projekt),Basis,Mitte,Neben,Oben', Changed(mBefore));
 end;
 
+procedure TLinterFindingsKeysTests.UsedUnitNewerThanIndexHasOwnKeys;
+var
+  mStale: TDictionary<string, string>;
+  mText: string;
+begin
+  mText := UnitText('Basis', '', '', 'procedure Run(A: Integer);', 'procedure Run(A: Integer);'#13#10'begin'#13#10'end;');
+  // Gespeichert, aber noch nicht im Index.
+  FTexts.AddOrSetValue(FileOf('Basis'), mText);
+  mStale := AllKeys;
+  SetText('Basis', mText);
+  Assert.AreEqual('(deklarationen),(projekt),Mitte,Neben,Oben', Changed(mStale));
+end;
+
+procedure TLinterFindingsKeysTests.IncludeNewerThanIndexHasOwnKeys;
+var
+  mStale: TDictionary<string, string>;
+begin
+  FUnits[0].Includes := ['/projekt/Basis.inc'];
+  FUnits[0].IncludeStamps := [1];
+  FStamps.AddOrSetValue('/projekt/Basis.inc', '2');
+  mStale := AllKeys;
+  FUnits[0].IncludeStamps := [2];
+  Assert.AreEqual('(deklarationen),(projekt),Basis,Mitte,Neben,Oben', Changed(mStale));
+end;
+
 procedure TLinterFindingsKeysTests.FileOutsideIndexFollowsProject;
 var
   mKeys: TLinterFindingsKeys;
@@ -390,24 +437,76 @@ var
   mBefore: TDictionary<string, string>;
 begin
   mBefore := AllKeys;
+  // Nur der Index kennt den neuen Inhalt: Was die Unit deklariert, ist damit offen.
   FUnits[High(FUnits)].Hash := 'anders';
-  Assert.AreEqual('(projekt)', Changed(mBefore));
+  Assert.AreEqual('(deklarationen),(projekt)', Changed(mBefore));
 end;
 
-procedure TLinterFindingsKeysTests.LibraryKeyFollowsLibraryUnits;
+procedure TLinterFindingsKeysTests.AddLibrary(const AName, AInterfaceUses: string);
+begin
+  AddUnit(AName, AInterfaceUses, '');
+  FUnits[High(FUnits)].Library_ := True;
+  FUnits[High(FUnits)].Hash := '1';
+end;
+
+procedure TLinterFindingsKeysTests.SetHash(const AName, AHash: string);
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(FUnits) do
+  begin
+    if FUnits[mIndex].UnitName = AName then
+    begin
+      FUnits[mIndex].Hash := AHash;
+    end;
+  end;
+end;
+
+procedure TLinterFindingsKeysTests.LibraryChangeReachesItsUsers;
 var
   mBefore: TDictionary<string, string>;
-  mLibrary: TUnitIndex;
 begin
-  mLibrary := Default(TUnitIndex);
-  mLibrary.UnitName := 'System.SysUtils';
-  mLibrary.FileName := '/rtl/System.SysUtils.pas';
-  mLibrary.Hash := 'rtl-1';
-  mLibrary.Library_ := True;
-  FUnits := FUnits + [mLibrary];
+  AddLibrary('RtlTief', '');
+  AddLibrary('RtlOben', 'RtlTief');
+  FUnits[0].InterfaceUses := ['RtlOben'];
   mBefore := AllKeys;
-  FUnits[High(FUnits)].Hash := 'rtl-2';
-  Assert.AreEqual('(bibliothek)', Changed(mBefore), 'Bibliotheks-Units stehen im Laufschlüssel');
+  // Über RtlOben im interface von Basis bis zu allen, die Basis sehen.
+  SetHash('RtlTief', '2');
+  Assert.AreEqual('(deklarationen),(projekt),Basis,Mitte,Neben,Oben', Changed(mBefore));
+end;
+
+procedure TLinterFindingsKeysTests.LibraryOfImplementationCountsForItsUnit;
+var
+  mBefore: TDictionary<string, string>;
+begin
+  AddLibrary('RtlRumpf', '');
+  FUnits[0].ImplementationUses := ['RtlRumpf'];
+  mBefore := AllKeys;
+  SetHash('RtlRumpf', '2');
+  Assert.AreEqual('(deklarationen),(projekt),Basis', Changed(mBefore));
+end;
+
+procedure TLinterFindingsKeysTests.UnusedLibraryUnitDoesNotCount;
+var
+  mBefore: TDictionary<string, string>;
+begin
+  // Der Server lädt die übrige Bibliothek erst, wenn die Prüfung schon läuft.
+  mBefore := AllKeys;
+  AddLibrary('RtlSpaeter', 'Basis');
+  Assert.AreEqual('', Changed(mBefore));
+end;
+
+procedure TLinterFindingsKeysTests.LibraryCycleEnds;
+var
+  mBefore: TDictionary<string, string>;
+begin
+  // Nur bei ungültigem Quelltext oder verdeckten Units möglich; der Schlüssel muss trotzdem entstehen.
+  AddLibrary('RtlHin', 'RtlHer');
+  AddLibrary('RtlHer', 'RtlHin');
+  FUnits[High(FUnits) - 2].InterfaceUses := ['RtlHin'];
+  mBefore := AllKeys;
+  SetHash('RtlHer', '2');
+  Assert.AreEqual('(deklarationen),(projekt),Fremd', Changed(mBefore));
 end;
 
 procedure TLinterFindingsKeysTests.DeclarationsFollowImplementationUses;
@@ -488,6 +587,23 @@ begin
     mAfter := mKeys.UnitKey(FileOf('Mitte'), FTexts[FileOf('Mitte')]);
     Assert.AreEqual(TLinterFindingsKeys.OwnPart(mBefore), TLinterFindingsKeys.OwnPart(mAfter), 'eigener Teil gleich');
     Assert.AreNotEqual(mBefore, mAfter, 'Hülle geändert');
+  finally
+    mKeys.Free;
+  end;
+end;
+
+procedure TLinterFindingsKeysTests.CoversOnlyTheIndexedText;
+var
+  mKeys: TLinterFindingsKeys;
+  mText: string;
+begin
+  mText := FTexts[FileOf('Basis')];
+  SetHash('Basis', TIndexCache.HashOf(mText));
+  mKeys := NewKeys;
+  try
+    Assert.IsTrue(mKeys.Covers(FileOf('Basis'), mText), 'gleicher Inhalt');
+    Assert.IsFalse(mKeys.Covers(FileOf('Basis'), mText + ' '), 'neuer als der Index');
+    Assert.IsTrue(mKeys.Covers(FileOf('Unbekannt'), 'x'), 'nicht im Index');
   finally
     mKeys.Free;
   end;
