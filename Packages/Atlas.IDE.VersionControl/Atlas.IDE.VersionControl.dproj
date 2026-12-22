@@ -213,6 +213,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.Branches.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.Ide.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.LineComparison.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.EditorFeatures.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.FormCompare.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.StructureView.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.Shelf.pas"/>
