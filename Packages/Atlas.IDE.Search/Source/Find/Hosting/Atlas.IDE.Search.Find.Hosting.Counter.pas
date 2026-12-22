@@ -1,7 +1,8 @@
 ﻿/// <summary>Zähler und Vorschau der Ersetzung in der offenen Suchleiste.</summary>
 /// <remarks>
-/// Atlas-Suche im Editor (#877, #893): Zähler „n von m“ bzw. „n Treffer in m Dateien“ und die Vorschau der
-/// Ersetzung (nur mit Regex und offener Ersetzen-Zeile) in der offenen Leiste. Nur im Hauptthread.</remarks>
+/// Atlas-Suche im Editor (#877, #893): Zähler „n von m“, „n Treffer in m Dateien“ bzw. „n Commits mit Änderungen“
+/// (#2289) und die Vorschau der Ersetzung (nur mit Regex und offener Ersetzen-Zeile) in der offenen Leiste. Nur im
+/// Hauptthread.</remarks>
 unit Atlas.IDE.Search.Find.Hosting.Counter;
 
 interface
@@ -88,10 +89,16 @@ begin
         TAtlasFindTextId.SearchFilesRunning), False);
     end;
   end
+  else if TAtlasIdeSearchSession.HistoryCounter <> '' then
+  begin
+    TAtlasIdeSearchSession.Bar.SetCounter(TAtlasIdeSearchSession.HistoryCounter, False);
+  end
   else
   begin
     mHits := TAtlasIdeSearchEditor.HitsAtCursor(mView, TAtlasIdeSearchSession.Last, mLines, mAt);
-    TAtlasIdeSearchSession.Bar.SetCounter(PositionText(mHits, mAt), Length(mHits) = 0);
+    // Im Verlauf (#2289) ist „heute kein Treffer“ kein Fehlschlag: kein roter Rahmen.
+    TAtlasIdeSearchSession.Bar.SetCounter(PositionText(mHits, mAt), (Length(mHits) = 0) and
+      not FindVcsHistory.IsHistory(TAtlasIdeSearchSession.Last.Scope));
   end;
 end;
 

@@ -4,7 +4,8 @@
 /// Unterschied einer Atlas-Änderung (#721) aus der Liste „Atlas-Änderungen“:
 /// ein kleines Fenster mit den Zeilen vorher („- “) und nachher („+ “) in
 /// fester Schrift, Esc oder „Schließen“ beendet es. Der Text kommt vom
-/// Aufrufer (TAtlasUndoMessages.DiffLines).</remarks>
+/// Aufrufer (TAtlasUndoMessages.DiffLines). Die Suche im Verlauf (#2289)
+/// öffnet es an der Zeile mit dem Suchtext.</remarks>
 unit Atlas.Vcl.Forms.DiffView;
 
 interface
@@ -23,12 +24,22 @@ type
   private
     FLines: TMemo;
     FClose: TButton;
+    // Zeile, an der sich das Fenster öffnet; -1 = Anfang.
+    FStartLine: Integer;
+  protected
+    /// <summary>Rollt zur Startzeile; erst hier, denn das Thema der IDE erzeugt das Fenster kurz vorher neu.</summary>
+    procedure DoShow; override;
   public
     /// <summary>Baut das Fenster mit Titel ATitle und den Zeilen ALines („- “ vorher, „+ “ nachher) in fester Schrift,
     /// mittig auf dem Bildschirm; zeigt es nicht.</summary>
     constructor CreateView(AOwner: TComponent; const ATitle: string; const ALines: TArray<string>);
     /// <summary>Modal zeigen und freigeben.</summary>
     class procedure Execute(const ATitle: string; const ALines: TArray<string>); static;
+    /// <summary>Wie Execute, geöffnet an der Zeile ALine (0-basiert) wie ShowLine (#2289).</summary>
+    class procedure ExecuteAt(const ATitle: string; const ALines: TArray<string>; ALine: Integer); static;
+    /// <summary>Rollt zur Zeile ALine (0-basiert) mit einigen Zeilen davor und markiert sie; ohne die Zeile bleibt
+    /// der Anfang stehen.</summary>
+    procedure ShowLine(ALine: Integer);
     /// <summary>Schreibgeschütztes Feld mit den Zeilen des Unterschieds; gehört dem Fenster.</summary>
     property Lines: TMemo read FLines;
     /// <summary>Knopf „Schließen“; gehört dem Fenster.</summary>
@@ -38,6 +49,8 @@ type
 implementation
 
 uses
+  System.Math,
+  Winapi.Messages,
   Atlas.Vcl.Forms.Strings;
 
 { TAtlasUndoDiffView }
@@ -48,6 +61,8 @@ const
   /// <summary>Leiste mit dem Knopf unten: Höhe und Rand.</summary>
   cBottomHeight = 40;
   cGap = 8;
+  /// <summary>Zeilen, die über der gezeigten Zeile sichtbar bleiben.</summary>
+  cLinesAbove = 5;
 
 { TAtlasUndoDiffView }
 
@@ -57,6 +72,7 @@ var
   mLine: string;
 begin
   inherited CreateDialog(AOwner, ATitle, cViewWidth);
+  FStartLine := -1;
   BorderIcons := [biSystemMenu, biMaximize];
   Position := poScreenCenter;
   ClientHeight := ScaleValue(cViewHeight);
@@ -81,6 +97,8 @@ begin
   FLines.AlignWithMargins := True;
   FLines.ReadOnly := True;
   FLines.WordWrap := False;
+  // Die Zeile aus ShowLine bleibt sichtbar, solange der Knopf den Fokus hat.
+  FLines.HideSelection := False;
   FLines.ScrollBars := ssBoth;
   FLines.Font.Name := 'Consolas';
   FLines.Lines.BeginUpdate;
@@ -94,12 +112,35 @@ begin
   end;
 end;
 
+procedure TAtlasUndoDiffView.DoShow;
+begin
+  inherited DoShow;
+  ShowLine(FStartLine);
+end;
+
+procedure TAtlasUndoDiffView.ShowLine(ALine: Integer);
+begin
+  if (ALine < 0) or (ALine >= FLines.Lines.Count) then
+  begin
+    Exit;
+  end;
+  FLines.SelStart := FLines.Perform(EM_LINEINDEX, ALine, 0);
+  FLines.SelLength := Length(FLines.Lines[ALine]);
+  FLines.Perform(EM_LINESCROLL, 0, Max(ALine - cLinesAbove, 0) - FLines.Perform(EM_GETFIRSTVISIBLELINE, 0, 0));
+end;
+
 class procedure TAtlasUndoDiffView.Execute(const ATitle: string; const ALines: TArray<string>);
+begin
+  ExecuteAt(ATitle, ALines, -1);
+end;
+
+class procedure TAtlasUndoDiffView.ExecuteAt(const ATitle: string; const ALines: TArray<string>; ALine: Integer);
 var
   mView: TAtlasUndoDiffView;
 begin
   mView := TAtlasUndoDiffView.CreateView(nil, ATitle, ALines);
   try
+    mView.FStartLine := ALine;
     mView.ShowModal;
   finally
     mView.Free;

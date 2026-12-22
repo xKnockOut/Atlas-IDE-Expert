@@ -781,6 +781,37 @@ type
     Purl: string;
   end;
 
+  {$SCOPEDENUMS ON}
+  /// <summary>Datenbank für den Abgleich der Stückliste mit bekannten Schwachstellen (sbom.vulnerabilities, #3616): Off
+  /// (Vorgabe) = kein Netzzugriff, Osv = OSV.dev.</summary>
+  TSbomVulnerabilitySource = (Off, Osv);
+  {$SCOPEDENUMS OFF}
+
+  /// <summary>Eintrag aus sbom.knownLibraries (#3616): Git-Repository und Tag einer mitgelieferten DLL, die Atlas
+  /// nicht selbst kennt.</summary>
+  TSbomKnownLibrarySetting = record
+  public const
+    /// <summary>Platzhalter in Tag: die Dateiversion ohne Build (3.45.1; mit, wenn der Build nicht 0 ist) und ihre
+    /// vier Stellen.</summary>
+    cVersion = '{version}';
+    cMajor = '{major}';
+    cMinor = '{minor}';
+    cPatch = '{patch}';
+    cBuild = '{build}';
+  public
+    /// <summary>Dateiname ohne Ordner, auch als Maske (* und ?), ohne Groß-/Kleinschreibung (zlib1.dll).</summary>
+    FileMask: string;
+    /// <summary>Name des Produkts für Meldungen (zlib).</summary>
+    Product: string;
+    /// <summary>Adresse des Git-Repositorys (https://github.com/madler/zlib).</summary>
+    Repository: string;
+    /// <summary>Tag der Fassung mit Platzhaltern aus der Dateiversion: {version}, {major}, {minor}, {patch}, {build}
+    /// (v{version}).</summary>
+    Tag: string;
+    /// <summary>Tag nennt mindestens einen Platzhalter und keinen unbekannten.</summary>
+    function HasValidTag: Boolean;
+  end;
+
   /// <summary>Eigener MCP-Prompt aus mcp.customPrompts (#1357): Text mit Platzhaltern {argument} und
   /// eingebettete Inhalte aus Include.</summary>
   TMcpCustomPrompt = record
@@ -891,6 +922,13 @@ type
     /// <summary>Lizenzen, die vor dem Ausliefern zu prüfen sind (sbom.licenses.review, #3615), Muster wie bei
     /// SbomLicenseDeny.</summary>
     SbomLicenseReview: TArray<string>;
+    /// <summary>Abgleich der Komponenten mit einer Schwachstellen-Datenbank (sbom.vulnerabilities, #3616).</summary>
+    SbomVulnerabilities: TSbomVulnerabilitySource;
+    /// <summary>So lange gilt eine Antwort der Datenbank, in Stunden (sbom.vulnerabilityCacheHours, #3616).</summary>
+    SbomVulnerabilityCacheHours: Integer;
+    /// <summary>Weitere DLLs mit Git-Repository und Tag (sbom.knownLibraries, #3616); Einträge des Projekts vor denen
+    /// der globalen Einstellungen, alle vor der mitgelieferten Tabelle.</summary>
+    SbomKnownLibraries: TArray<TSbomKnownLibrarySetting>;
     /// <summary>Quelltextstand als Include-Datei (build.sourceInfo, #2628) als JSON-Objekt (Text), sonst ''. Auswerten
     /// tut es das Plugin; der Server prüft nur die Datei.</summary>
     BuildSourceInfo: string;
@@ -1136,6 +1174,8 @@ type
 
 const
   cConfigurationFileName = 'atlas.json';
+  /// <summary>Vorgabe von sbom.vulnerabilityCacheHours (#3616): eine Abfrage am Tag je Bibliothek.</summary>
+  cDefaultVulnerabilityCacheHours = 24;
   /// <summary>Name vor der Umbenennung in Atlas (#403); gilt, solange atlas.json fehlt.</summary>
   cLegacyConfigurationFileName = 'delphi-lsp.json';
 
@@ -1265,6 +1305,21 @@ end;
 function MatchesGlob(const APattern, APath: string): Boolean;
 begin
   Result := TTextGlob.Matches(APattern, APath);
+end;
+
+{ TSbomKnownLibrarySetting }
+
+function TSbomKnownLibrarySetting.HasValidTag: Boolean;
+var
+  mRest: string;
+  mPlaceholder: string;
+begin
+  mRest := Tag;
+  for mPlaceholder in TArray<string>.Create(cVersion, cMajor, cMinor, cPatch, cBuild) do
+  begin
+    mRest := StringReplace(mRest, mPlaceholder, '', [rfReplaceAll]);
+  end;
+  Result := (mRest <> Tag) and (Pos('{', mRest) = 0) and (Pos('}', mRest) = 0);
 end;
 
 { TMcpCustomPrompt }
@@ -1756,6 +1811,8 @@ begin
   ASettings.HotspotsEnabled := True;
   ASettings.HotspotsMonths := 12;
   ASettings.HotspotsCouplingMinCommits := 5;
+  ASettings.SbomVulnerabilities := TSbomVulnerabilitySource.Off;
+  ASettings.SbomVulnerabilityCacheHours := cDefaultVulnerabilityCacheHours;
   ASettings.LogLevel := 'info';
   ASettings.LogFile := '';
   ASettings.TraceFile := '';

@@ -47,6 +47,31 @@ type
     property Inputs: TArray<string> read FInputs;
   end;
 
+  /// <summary>Antwortet je Unterbefehl (erstes Argument, das nicht mit "-" beginnt und nicht auf -c folgt); eine
+  /// Antwort für „Unterbefehl Ziel“ (letztes Argument ohne "-") gilt vor der für den Unterbefehl allein.</summary>
+  TFakeRunner = class(TInterfacedObject, IAtlasVcsRunner)
+  public
+    Calls: TArray<string>;
+    WorkingDirs: TArray<string>;
+    /// <summary>Programm und Zeitlimit je Aufruf (#1290).</summary>
+    Executables: TArray<string>;
+    Timeouts: TArray<Cardinal>;
+    Commands: TArray<string>;
+    Answers: TArray<string>;
+    ExitCode: Integer;
+    Outcome: TAtlasVcsOutcome;
+    /// <summary>stderr jeder Antwort (#1287).</summary>
+    ErrorText: string;
+    /// <summary>Befehle, die scheitern, und ihr Ergebnis (#2586).</summary>
+    FailCommands: TArray<string>;
+    FailOutcomes: TArray<TAtlasVcsOutcome>;
+    procedure Answer(const ACommand, AText: string);
+    /// <summary>ACommand ("push" oder mit Ziel "branch feature/x") endet mit AOutcome statt einer Antwort.</summary>
+    procedure Fail(const ACommand: string; AOutcome: TAtlasVcsOutcome);
+    function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+      ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+  end;
+
 /// <summary>Wurzel der Arbeitskopie für die Plattform.</summary>
 function Root: string;
 
@@ -245,11 +270,103 @@ const
     '</list>'#10 +
     '</lists>'#10;
 
+/// <summary>AText als UTF-8 ohne BOM.</summary>
+function Utf8Bytes(const AText: string): TBytes;
+
 implementation
 
 uses
   System.IOUtils,
   Atlas.Tests.Files;
+
+function Utf8Bytes(const AText: string): TBytes;
+begin
+  Result := TEncoding.UTF8.GetBytes(AText);
+end;
+
+{ TFakeRunner }
+
+procedure TFakeRunner.Answer(const ACommand, AText: string);
+begin
+  Commands := Commands + [ACommand];
+  Answers := Answers + [AText];
+end;
+
+procedure TFakeRunner.Fail(const ACommand: string; AOutcome: TAtlasVcsOutcome);
+begin
+  FailCommands := FailCommands + [ACommand];
+  FailOutcomes := FailOutcomes + [AOutcome];
+end;
+
+/// <summary>Unterbefehl aus AArguments: das erste Argument ohne "-", das nicht auf -c folgt; '' ohne.</summary>
+function CommandOf(const AArguments: TArray<string>): string;
+var
+  mIndex: Integer;
+begin
+  Result := '';
+  mIndex := 0;
+  while (mIndex <= High(AArguments)) and (Result = '') do
+  begin
+    if AArguments[mIndex] = '-c' then
+    begin
+      Inc(mIndex);
+    end
+    else if Copy(AArguments[mIndex], 1, 1) <> '-' then
+    begin
+      Result := AArguments[mIndex];
+    end;
+    Inc(mIndex);
+  end;
+end;
+
+/// <summary>Ziel aus AArguments: das letzte Argument ohne "-"; '' ohne.</summary>
+function TargetOf(const AArguments: TArray<string>): string;
+var
+  mIndex: Integer;
+begin
+  Result := '';
+  for mIndex := High(AArguments) downto 0 do
+  begin
+    if Copy(AArguments[mIndex], 1, 1) <> '-' then
+    begin
+      Exit(AArguments[mIndex]);
+    end;
+  end;
+end;
+
+function TFakeRunner.Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+  ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+var
+  mIndex: Integer;
+  mCommand, mWithTarget, mName: string;
+begin
+  Calls := Calls + [string.Join(' ', AArguments)];
+  WorkingDirs := WorkingDirs + [AWorkingDir];
+  Executables := Executables + [AExecutable];
+  Timeouts := Timeouts + [ATimeoutMs];
+  mCommand := CommandOf(AArguments);
+  mWithTarget := mCommand + ' ' + TargetOf(AArguments);
+  Result := TAtlasVcsRunResult.Make(Outcome, ExitCode, nil);
+  Result.ErrorText := ErrorText;
+  // Die Antwort mit Ziel gilt vor der für den Unterbefehl allein.
+  for mName in TArray<string>.Create(mCommand, mWithTarget) do
+  begin
+    for mIndex := 0 to High(Commands) do
+    begin
+      if Commands[mIndex] = mName then
+      begin
+        Result.Output := Utf8Bytes(Answers[mIndex]);
+      end;
+    end;
+  end;
+  for mIndex := 0 to High(FailCommands) do
+  begin
+    if (FailCommands[mIndex] = mCommand) or (FailCommands[mIndex] = mWithTarget) then
+    begin
+      Result := TAtlasVcsRunResult.Make(FailOutcomes[mIndex], 1, nil);
+    end;
+  end;
+end;
 
 { TVcsPartRunner }
 

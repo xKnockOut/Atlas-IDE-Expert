@@ -15,6 +15,16 @@ uses
   Atlas.Common.Sbom.Contract;
 
 type
+  /// <summary>Eine Seite der Antwort von OSV.dev.</summary>
+  TSbomOsvPage = record
+    /// <summary>Treffer, nach Schweregrad (höchster zuerst) und Kennung sortiert.</summary>
+    Vulnerabilities: TArray<TSbomVulnerability>;
+    /// <summary>Zahl der Treffer, die den Tag der Fassung nicht aufführen; sie fehlen in Vulnerabilities.</summary>
+    Unlisted: Integer;
+    /// <summary>next_page_token; '' = letzte Seite.</summary>
+    NextToken: string;
+  end;
+
   TSbomOsv = class
   public const
     cQueryUrl = 'https://api.osv.dev/v1/query';
@@ -24,10 +34,10 @@ type
     /// <summary>JSON-Rumpf der Anfrage für APackage; APageToken aus next_page_token, '' für die erste Seite.
     /// </summary>
     class function RequestBody(const APackage: TSbomPackageId; const APageToken: string): string; static;
-    /// <summary>Treffer der Antwort AJson, nach Schweregrad (höchster zuerst) und Kennung sortiert; ANextPage aus
-    /// next_page_token ('' = letzte Seite). False, wenn AJson kein JSON-Objekt ist.</summary>
-    class function TryParse(const AJson: string; const APackage: TSbomPackageId;
-      out AVulns: TArray<TSbomVulnerability>; out ANextPage: string): Boolean; static;
+    /// <summary>Liest die Antwort AJson zu APackage. Nennt sie eine Schwachstelle unter zwei Kennungen (aliases),
+    /// zählt die erste. False, wenn AJson kein JSON-Objekt ist.</summary>
+    class function TryParse(const AJson: string; const APackage: TSbomPackageId; out APage: TSbomOsvPage): Boolean;
+      static;
     /// <summary>Treffer sortieren: höchster Schweregrad zuerst, dann nach Kennung.</summary>
     class procedure Sort(var AVulns: TArray<TSbomVulnerability>); static;
   end;
@@ -130,6 +140,34 @@ begin
   Result := False;
 end;
 
+/// <summary>True, wenn AVuln über seine aliases schon unter einer Kennung von AKnown steht.</summary>
+function IsAlias(AVuln: TJSONObject; const AKnown: TArray<TSbomVulnerability>): Boolean;
+var
+  mAlias: string;
+  mKnown: TSbomVulnerability;
+begin
+  for mAlias in TJsonRead.Strings(AVuln, 'aliases') do
+  begin
+    for mKnown in AKnown do
+    begin
+      if mKnown.Id = mAlias then
+      begin
+        Exit(True);
+      end;
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>Kennung, Kurzbeschreibung und Schweregrad des Treffers AItem.</summary>
+function VulnerabilityOf(AItem: TJSONObject): TSbomVulnerability;
+begin
+  Result := Default(TSbomVulnerability);
+  Result.Id := TJsonRead.TrimmedText(AItem, 'id');
+  Result.Summary := SummaryOf(AItem);
+  Result.Severity := SeverityOf(AItem);
+end;
+
 { TSbomOsv }
 
 class function TSbomOsv.RequestBody(const APackage: TSbomPackageId; const APageToken: string): string;
@@ -151,13 +189,11 @@ begin
 end;
 
 class function TSbomOsv.TryParse(const AJson: string; const APackage: TSbomPackageId;
-  out AVulns: TArray<TSbomVulnerability>; out ANextPage: string): Boolean;
+  out APage: TSbomOsvPage): Boolean;
 var
   mRoot, mItem: TJSONObject;
-  mVuln: TSbomVulnerability;
 begin
-  AVulns := nil;
-  ANextPage := '';
+  APage := Default(TSbomOsvPage);
   mRoot := TJsonRead.ParseObject(AJson);
   Result := mRoot <> nil;
   if not Result then
@@ -165,22 +201,22 @@ begin
     Exit;
   end;
   try
-    ANextPage := TJsonRead.TrimmedText(mRoot, 'next_page_token');
+    APage.NextToken := TJsonRead.TrimmedText(mRoot, 'next_page_token');
     for mItem in TJsonRead.Objects(mRoot, 'vulns') do
     begin
-      if Affects(mItem, APackage) then
+      if not Affects(mItem, APackage) then
       begin
-        mVuln := Default(TSbomVulnerability);
-        mVuln.Id := TJsonRead.TrimmedText(mItem, 'id');
-        mVuln.Summary := SummaryOf(mItem);
-        mVuln.Severity := SeverityOf(mItem);
-        AVulns := AVulns + [mVuln];
+        Inc(APage.Unlisted);
+      end
+      else if not IsAlias(mItem, APage.Vulnerabilities) then
+      begin
+        APage.Vulnerabilities := APage.Vulnerabilities + [VulnerabilityOf(mItem)];
       end;
     end;
   finally
     mRoot.Free;
   end;
-  Sort(AVulns);
+  Sort(APage.Vulnerabilities);
 end;
 
 class procedure TSbomOsv.Sort(var AVulns: TArray<TSbomVulnerability>);

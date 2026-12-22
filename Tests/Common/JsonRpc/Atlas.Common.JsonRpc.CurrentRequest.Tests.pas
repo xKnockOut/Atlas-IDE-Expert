@@ -19,6 +19,9 @@ type
     procedure LeaveRestoresPreviousToken;
     [Test]
     procedure ThrowIfCancellationRequestedRaisesForCancelledToken;
+    /// <summary>Cancelled hält das Token fest: gilt auch nach dem Handler und außerhalb des Threads.</summary>
+    [Test]
+    procedure CancelledFollowsTheRequest;
   end;
 
 implementation
@@ -109,6 +112,26 @@ begin
   finally
     TJsonRpcCurrentRequest.Leave(mPrevious);
   end;
+end;
+
+procedure TJsonRpcCurrentRequestTests.CancelledFollowsTheRequest;
+var
+  mSource: IJsonRpcCancellationSource;
+  mPrevious: Pointer;
+  mCancelled, mOutside: TFunc<Boolean>;
+begin
+  mOutside := TJsonRpcCurrentRequest.Cancelled();
+  mSource := TJsonRpcCancellation.Create;
+  mPrevious := TJsonRpcCurrentRequest.Enter(mSource);
+  try
+    mCancelled := TJsonRpcCurrentRequest.Cancelled();
+  finally
+    TJsonRpcCurrentRequest.Leave(mPrevious);
+  end;
+  Assert.IsFalse(mCancelled());
+  mSource.Cancel;
+  Assert.IsTrue(mCancelled());
+  Assert.IsFalse(mOutside(), 'ohne Anfrage nie abgebrochen');
 end;
 
 initialization

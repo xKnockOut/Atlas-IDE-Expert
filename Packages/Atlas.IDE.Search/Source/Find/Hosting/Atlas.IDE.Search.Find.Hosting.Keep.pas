@@ -79,6 +79,7 @@ uses
   Atlas.IDE.Search.Find.Hosting.MessageList,
   Atlas.IDE.Search.Find.Hosting.FileSearch,
   Atlas.IDE.Search.Find.Hosting.AcrossFiles,
+  Atlas.IDE.Search.Find.Hosting.VcsHistory,
   Atlas.IDE.Search.Find.Hosting.Stepping;
 
 const
@@ -222,6 +223,10 @@ begin
   if FindLogic.SpansFiles(mList.Query.Scope) then
   begin
     RenewFiles(mList);
+  end
+  else if FindVcsHistory.IsHistory(mList.Query.Scope) then
+  begin
+    TAtlasIdeSearchVcsHistory.Renew(mList);
   end
   else
   begin

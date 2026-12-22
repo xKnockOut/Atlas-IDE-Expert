@@ -41,6 +41,8 @@ type
     Highlight: Boolean;
     // Schlüssel der zuletzt im Reiter „Atlas-Suche“ gelisteten Suche in einer Datei.
     ListedKey: string;
+    // Zähler der Suche im Verlauf (#2289) zur letzten Suche; '' ohne begonnene Suche. Setzt TAtlasIdeSearchVcsHistory.
+    HistoryCounter: string;
     // Schreibt eine Zeile in die Meldungsansicht.
     OnMessage: TProc<string>;
     Histories: TAtlasIdeSearchHistories;

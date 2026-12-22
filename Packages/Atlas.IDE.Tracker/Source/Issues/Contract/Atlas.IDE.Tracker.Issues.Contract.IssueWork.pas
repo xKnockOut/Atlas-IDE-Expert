@@ -17,6 +17,8 @@ type
     function ActiveIssue(const AProject: string; out AIssue: TAtlasIssueWorkIssue): Boolean;
     /// <summary>Zustand der Issues AKeys im Tracker von AProject, in derselben Reihenfolge.</summary>
     function Statuses(const AProject: string; const AKeys: TArray<string>): TArray<TAtlasIssueWorkInfo>;
+    /// <summary>Issue je Branch aus ABranches (#2586), in derselben Reihenfolge; leer ohne Kennung im Namen.</summary>
+    function IssuesOf(const AProject: string; const ABranches: TArray<string>): TArray<TAtlasIssueWorkInfo>;
   end;
 
 implementation

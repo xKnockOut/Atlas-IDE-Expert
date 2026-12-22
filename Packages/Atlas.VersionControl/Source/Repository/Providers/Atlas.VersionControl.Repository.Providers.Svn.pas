@@ -61,9 +61,12 @@
 ///   SearchLog    info --xml . (Pfad der Arbeitskopie), dann
 ///                log --xml -v --search &lt;Text&gt; -l N ^/ (ganzes Repository,
 ///                damit auch Commits in Branches gefunden werden)
-///   AllBranches  info --xml . (aktueller Branch), list --xml ^/branches
-///   Distance     ohne Prozess Ok mit -1 (SVN kennt keinen Vorsprung)
+///   AllBranches  info --show-item relative-url . (aktueller Branch), list --xml
+///                ^/&lt;Ort&gt; aus vcs.branch.svn.location (#2586)
+///   Distance     mergeinfo --show-revs eligible ^/&lt;Branch&gt;@ ^/&lt;Hauptbranch&gt;@
+///                (voraus) und umgekehrt (zurück)
 ///   ContentOf    cat ^/&lt;Pfad&gt;@&lt;Revision&gt; bzw. @&lt;Revision − 1&gt;
+/// Branch-Übersicht (IAtlasVcsBranchOverview, #2586): ListBranches wie AllBranches, MeasureBranch wie Distance.
 /// Vergleichsbasis (IAtlasVcsComparison, #898, #2583), außer dem Pfad mit dem
 /// Server:
 ///   ResolveBase  Upstream: HEAD ohne Prozess; Branch: info --show-item
@@ -80,6 +83,7 @@ interface
 uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.VersionControl.Repository.Contract.Branches,
   Atlas.VersionControl.Repository.Contract.Comparison,
   Atlas.VersionControl.Repository.Internals.SvnParser,
   Atlas.VersionControl.Repository.Tools;
@@ -133,18 +137,38 @@ type
   end;
 
   /// <summary>Zeilen- und Projektgeschichte von SVN.</summary>
-  TAtlasSvnHistoryPart = class(TAtlasSvnPart, IAtlasVcsLineHistory, IAtlasVcsHistory)
+  TAtlasSvnHistoryPart = class(TAtlasSvnPart, IAtlasVcsLineHistory, IAtlasVcsHistory,
+    IAtlasVcsBranchOverview)
   public const
     /// <summary>Höchstens so viele Revisionen je Aufruf von Messages.</summary>
     cMessageBatch = 100;
   private
+    /// <summary>Gefragter Ordner im Gesamt-Checkout (#3410); '' ohne.</summary>
+    FScope: string;
     /// <summary>Relative URL der Arbeitskopie im Repository (svn info --xml, etwa "^/trunk"); Failed bei unlesbarer
     /// Ausgabe.</summary>
     function Info(out ARelativeUrl: string): TAtlasVcsOutcome;
     /// <summary>svn log --xml und svn log --diff für den Zeilenverlauf.</summary>
     function ReadLineLog(const ARelative, ALimit: string; out ALog: TArray<TAtlasVcsLineCommit>;
       out ADiffs: TArray<TAtlasSvnLogDiff>): TAtlasVcsOutcome;
+    /// <summary>Pfad der Arbeitskopie bzw. des Branch-Ordners im Gesamt-Checkout und Ort der Branches aus AOptions,
+    /// beide ohne "^/"; Failed, wenn der Ort daraus nicht folgt.</summary>
+    function BranchPlace(const AOptions: TAtlasVcsSvnBranchOptions; out APath, AFolder: string): TAtlasVcsOutcome;
+    /// <summary>Anzahl der Revisionen, die svn mergeinfo mit AArguments nennt; -1 ohne Ergebnis, Failed ohne
+    /// AArguments.</summary>
+    function CountRevisions(const AArguments: TArray<string>; out ACount: Integer): TAtlasVcsOutcome;
+    /// <summary>Pfade des Branchs ABranch und des Hauptbranchs ABase ('' = trunk) im Repository, beide ohne "^/";
+    /// Failed bei unsicherem Namen oder ohne Ort der Branches.</summary>
+    function ComparedPaths(const ABranch, ABase: string; const AOptions: TAtlasVcsSvnBranchOptions;
+      out ABranchPath, AMainPath: string): TAtlasVcsOutcome;
+    /// <summary>Stand Unused für einen Branch ohne eigene Revision, von dem ABase auch nichts übernommen hat: Auch ihm
+    /// fehlt nichts in der Basis, gemergt ist er aber nicht. Ohne Antwort Unknown.</summary>
+    function CheckOwnRevisions(const ABase: string; const AOptions: TAtlasVcsSvnBranchOptions;
+      var ABranch: TAtlasVcsBranchStatus): TAtlasVcsOutcome;
   public
+    /// <summary>Teil des Ganzen AController; AScope ist der gefragte Ordner im Gesamt-Checkout ('' ohne).</summary>
+    constructor Create(const AController: IInterface; const ARoot, AScope: string; const ARunner: IAtlasVcsRunner;
+      ACommand: TAtlasVcsCommand);
     { IAtlasVcsLineHistory }
     /// <inheritdoc/>
     function Messages(const AFileName: string; const ARevisions: TArray<string>;
@@ -156,12 +180,25 @@ type
     /// <inheritdoc/>
     function SearchLog(const AText: string; AMax: Integer; out AEntries: TArray<TAtlasVcsLogEntry>): TAtlasVcsOutcome;
     /// <inheritdoc/>
-    function AllBranches(out ABranches: TArray<TAtlasVcsRef>): TAtlasVcsOutcome;
+    function AllBranches(const AOptions: TAtlasVcsSvnBranchOptions;
+      out ABranches: TArray<TAtlasVcsRef>): TAtlasVcsOutcome;
     /// <inheritdoc/>
-    function Distance(const ABranch, ABase: string; out AAhead, ABehind: Integer): TAtlasVcsOutcome;
+    function Distance(const ABranch, ABase: string; const AOptions: TAtlasVcsSvnBranchOptions;
+      out AAhead, ABehind: Integer): TAtlasVcsOutcome;
     /// <inheritdoc/>
     function ContentOf(const ARevision: string; const AFile: TAtlasVcsLogFile; ABefore: Boolean;
       out AContent: TBytes): TAtlasVcsOutcome;
+    { IAtlasVcsBranchOverview }
+    /// <inheritdoc/>
+    function ListBranches(const AOptions: TAtlasVcsSvnBranchOptions;
+      out ABranches: TArray<TAtlasVcsBranchStatus>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function MeasureBranch(const ABase: string; const AOptions: TAtlasVcsSvnBranchOptions;
+      var ABranch: TAtlasVcsBranchStatus): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function CheckServer(var ABranches: TArray<TAtlasVcsBranchStatus>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function BranchesFolder(const AOptions: TAtlasVcsSvnBranchOptions; out AFolder: string): TAtlasVcsOutcome;
   end;
 
   /// <summary>Vergleichsbasis von SVN (#898, #2583).</summary>
@@ -192,7 +229,7 @@ type
   TAtlasSvnVersionControl = class(TInterfacedObject, IAtlasVersionControl, IAtlasVcsLocalWork, IAtlasVcsIncoming,
     IAtlasVcsUpdate, IAtlasVcsBranching, IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals,
     IAtlasVcsLineHistory,
-    IAtlasVcsHistory, IAtlasVcsComparison, IAtlasVcsIgnored)
+    IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsComparison, IAtlasVcsIgnored)
   public const
     /// <summary>Höchstens so viele Revisionen je Aufruf von Messages.</summary>
     cMessageBatch = TAtlasSvnHistoryPart.cMessageBatch;
@@ -280,8 +317,9 @@ type
     /// <summary>IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals und IAtlasVcsIgnored.</summary>
     property WorkingCopyPart: TAtlasSvnWorkingCopyPart read FWorkingCopyPart
       implements IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnExternals, IAtlasVcsIgnored;
-    /// <summary>IAtlasVcsLineHistory und IAtlasVcsHistory.</summary>
-    property HistoryPart: TAtlasSvnHistoryPart read FHistoryPart implements IAtlasVcsLineHistory, IAtlasVcsHistory;
+    /// <summary>IAtlasVcsLineHistory, IAtlasVcsHistory und IAtlasVcsBranchOverview.</summary>
+    property HistoryPart: TAtlasSvnHistoryPart read FHistoryPart implements IAtlasVcsLineHistory, IAtlasVcsHistory,
+      IAtlasVcsBranchOverview;
     /// <summary>IAtlasVcsComparison.</summary>
     property ComparisonPart: TAtlasSvnComparisonPart read FComparisonPart implements IAtlasVcsComparison;
   end;
@@ -291,6 +329,8 @@ implementation
 uses
   System.IOUtils,
   System.Math,
+  Atlas.Text.Uris,
+  Atlas.VersionControl.Repository.BranchCleanup,
   Atlas.VersionControl.Repository.Internals.Text,
   Atlas.VersionControl.Repository.Internals.SvnLayout,
   Atlas.VersionControl.Repository.Internals.LineTrace;
@@ -350,7 +390,7 @@ begin
   FRunner := ARunner;
   FCommand := TAtlasVcsCommand.Create(ARunner, AExecutable, FRoot, ATimeoutMs);
   FWorkingCopyPart := TAtlasSvnWorkingCopyPart.Create(Self, FRoot, FRunner, FCommand);
-  FHistoryPart := TAtlasSvnHistoryPart.Create(Self, FRoot, FRunner, FCommand);
+  FHistoryPart := TAtlasSvnHistoryPart.Create(Self, FRoot, FScope, FRunner, FCommand);
   FComparisonPart := TAtlasSvnComparisonPart.Create(Self, FRoot, FRunner, FCommand, FScope);
 end;
 
@@ -1065,6 +1105,13 @@ end;
 
 { TAtlasSvnHistoryPart }
 
+constructor TAtlasSvnHistoryPart.Create(const AController: IInterface; const ARoot, AScope: string;
+  const ARunner: IAtlasVcsRunner; ACommand: TAtlasVcsCommand);
+begin
+  inherited Create(AController, ARoot, ARunner, ACommand);
+  FScope := AScope;
+end;
+
 function TAtlasSvnHistoryPart.Info(out ARelativeUrl: string): TAtlasVcsOutcome;
 var
   mOutput: TBytes;
@@ -1244,25 +1291,45 @@ begin
   end;
 end;
 
-function TAtlasSvnHistoryPart.AllBranches(out ABranches: TArray<TAtlasVcsRef>): TAtlasVcsOutcome;
+function TAtlasSvnHistoryPart.BranchPlace(const AOptions: TAtlasVcsSvnBranchOptions;
+  out APath, AFolder: string): TAtlasVcsOutcome;
+var
+  mDir: string;
+begin
+  AFolder := '';
+  Result := SvnBranchTarget(FCommand, FRoot, FScope, mDir, APath);
+  // An der Wurzel des Repositorys (Pfad leer) gilt weiter ein Ort, der mit "^/" beginnt.
+  if Result in [TAtlasVcsOutcome.Ok, TAtlasVcsOutcome.Failed] then
+  begin
+    Result := TAtlasVcsOutcome.Failed;
+    if TAtlasVcsBranchCleanup.SvnBranchesFolder(AOptions.Location, APath, AFolder) then
+    begin
+      Result := TAtlasVcsOutcome.Ok;
+    end;
+  end;
+end;
+
+function TAtlasSvnHistoryPart.AllBranches(const AOptions: TAtlasVcsSvnBranchOptions;
+  out ABranches: TArray<TAtlasVcsRef>): TAtlasVcsOutcome;
 var
   mOutput: TBytes;
-  mRelativeUrl: string;
+  mPath, mFolder: string;
 begin
   ABranches := nil;
-  Result := Info(mRelativeUrl);
-  if Result <> TAtlasVcsOutcome.Ok then
+  // Derselbe Ort wie beim Beginnen (#1290): vcs.branch.svn.location.
+  Result := BranchPlace(AOptions, mPath, mFolder);
+  if Result = TAtlasVcsOutcome.Ok then
   begin
-    Exit;
+    Result := Svn(['list', '--xml', '^/' + mFolder], mOutput);
   end;
-  // Dieselbe Ablage wie beim Beginnen (#765): ^/branches/<Name>.
-  Result := Svn(['list', '--xml', '^/branches'], mOutput);
   if Result <> TAtlasVcsOutcome.Ok then
   begin
     Exit;
   end;
   try
-    ABranches := TAtlasSvnParser.ParseList(VcsUtf8(mOutput), TAtlasSvnParser.BranchOf(mRelativeUrl));
+    // svn info schreibt den Pfad mit %XX, svn list die Namen im Klartext.
+    ABranches := TAtlasSvnParser.ParseList(VcsUtf8(mOutput),
+      TTextUris.PercentDecode(TAtlasVcsBranchCleanup.SvnNameUnder(mFolder, mPath)));
   except
     on EAtlasVcsParse do
     begin
@@ -1272,11 +1339,159 @@ begin
   end;
 end;
 
-function TAtlasSvnHistoryPart.Distance(const ABranch, ABase: string; out AAhead, ABehind: Integer): TAtlasVcsOutcome;
+function TAtlasSvnHistoryPart.CountRevisions(const AArguments: TArray<string>;
+  out ACount: Integer): TAtlasVcsOutcome;
+var
+  mOutput: TBytes;
+begin
+  ACount := -1;
+  Result := TAtlasVcsOutcome.Failed;
+  if AArguments <> nil then
+  begin
+    Result := Svn(AArguments, mOutput);
+  end;
+  if Result = TAtlasVcsOutcome.Ok then
+  begin
+    ACount := TAtlasVcsBranchCleanup.ParseEligible(VcsUtf8(mOutput));
+    if ACount < 0 then
+    begin
+      Result := TAtlasVcsOutcome.Failed;
+    end;
+  end;
+end;
+
+function TAtlasSvnHistoryPart.ComparedPaths(const ABranch, ABase: string; const AOptions: TAtlasVcsSvnBranchOptions;
+  out ABranchPath, AMainPath: string): TAtlasVcsOutcome;
+var
+  mPath, mFolder, mRoot: string;
+  mLayout: Boolean;
+begin
+  ABranchPath := '';
+  AMainPath := '';
+  if not VcsSafeBranchName(ABranch) then
+  begin
+    Exit(TAtlasVcsOutcome.Failed);
+  end;
+  Result := BranchPlace(AOptions, mPath, mFolder);
+  if Result <> TAtlasVcsOutcome.Ok then
+  begin
+    Exit;
+  end;
+  AMainPath := Trim(ABase);
+  if AMainPath = '' then
+  begin
+    AMainPath := cTrunk;
+  end;
+  mLayout := TAtlasSvnLayout.ProjectRoot(mPath, mRoot);
+  AMainPath := TAtlasSvnLayout.MainPath(AMainPath, mLayout, mRoot);
+  ABranchPath := mFolder + '/' + ABranch;
+end;
+
+function TAtlasSvnHistoryPart.Distance(const ABranch, ABase: string; const AOptions: TAtlasVcsSvnBranchOptions;
+  out AAhead, ABehind: Integer): TAtlasVcsOutcome;
+var
+  mMain, mBranch: string;
 begin
   AAhead := -1;
   ABehind := -1;
-  Result := TAtlasVcsOutcome.Ok;
+  Result := ComparedPaths(ABranch, ABase, AOptions, mBranch, mMain);
+  if Result = TAtlasVcsOutcome.Ok then
+  begin
+    Result := CountRevisions(TAtlasVcsBranchCleanup.SvnEligibleArguments(mBranch, mMain), AAhead);
+  end;
+  if Result = TAtlasVcsOutcome.Ok then
+  begin
+    Result := CountRevisions(TAtlasVcsBranchCleanup.SvnEligibleArguments(mMain, mBranch), ABehind);
+  end;
+  if Result <> TAtlasVcsOutcome.Ok then
+  begin
+    AAhead := -1;
+  end;
+end;
+
+function TAtlasSvnHistoryPart.ListBranches(const AOptions: TAtlasVcsSvnBranchOptions;
+  out ABranches: TArray<TAtlasVcsBranchStatus>): TAtlasVcsOutcome;
+var
+  mRefs: TArray<TAtlasVcsRef>;
+  mIndex: Integer;
+begin
+  ABranches := nil;
+  Result := AllBranches(AOptions, mRefs);
+  SetLength(ABranches, Length(mRefs));
+  for mIndex := 0 to High(mRefs) do
+  begin
+    ABranches[mIndex].Name := mRefs[mIndex].Name;
+    ABranches[mIndex].LocalName := mRefs[mIndex].LocalName;
+    ABranches[mIndex].Remote := True;
+    ABranches[mIndex].Current := mRefs[mIndex].Current;
+    ABranches[mIndex].Tip := mRefs[mIndex].Revision;
+    ABranches[mIndex].TipDate := mRefs[mIndex].TipDate;
+    ABranches[mIndex].Author := mRefs[mIndex].Author;
+    ABranches[mIndex].Ahead := -1;
+    ABranches[mIndex].Behind := -1;
+  end;
+end;
+
+function TAtlasSvnHistoryPart.MeasureBranch(const ABase: string; const AOptions: TAtlasVcsSvnBranchOptions;
+  var ABranch: TAtlasVcsBranchStatus): TAtlasVcsOutcome;
+begin
+  Result := Distance(ABranch.Name, ABase, AOptions, ABranch.Ahead, ABranch.Behind);
+  ABranch.State := TAtlasVcsBranchCleanup.StateOf(ABranch.Ahead, False);
+  if ABranch.State = TAtlasVcsBranchMergeState.Contained then
+  begin
+    Result := CheckOwnRevisions(ABase, AOptions, ABranch);
+  end;
+end;
+
+function TAtlasSvnHistoryPart.CheckOwnRevisions(const ABase: string; const AOptions: TAtlasVcsSvnBranchOptions;
+  var ABranch: TAtlasVcsBranchStatus): TAtlasVcsOutcome;
+var
+  mPath, mMain: string;
+  mOutput: TBytes;
+  mMerged: Integer;
+begin
+  Result := ComparedPaths(ABranch.Name, ABase, AOptions, mPath, mMain);
+  if Result = TAtlasVcsOutcome.Ok then
+  begin
+    Result := Svn(TAtlasVcsBranchCleanup.SvnOwnArguments(mPath), mOutput);
+  end;
+  if (Result = TAtlasVcsOutcome.Ok) and not TAtlasVcsBranchCleanup.HasOwnRevisions(VcsUtf8(mOutput)) then
+  begin
+    // Nach dem Umbenennen des Branchs oder eines Ordners darüber endet der Verlauf an der Kopie.
+    Result := CountRevisions(TAtlasVcsBranchCleanup.SvnMergedArguments(mPath, mMain), mMerged);
+    if mMerged = 0 then
+    begin
+      ABranch.State := TAtlasVcsBranchMergeState.Unused;
+    end;
+  end;
+  if Result <> TAtlasVcsOutcome.Ok then
+  begin
+    ABranch.State := TAtlasVcsBranchMergeState.Unknown;
+  end;
+end;
+
+function TAtlasSvnHistoryPart.CheckServer(var ABranches: TArray<TAtlasVcsBranchStatus>): TAtlasVcsOutcome;
+var
+  mIndex, mRevision: Integer;
+  mOutput: TBytes;
+begin
+  Result := Svn(['info', '--show-item', 'revision', '^/'], mOutput);
+  if (Result <> TAtlasVcsOutcome.Ok) or not TryStrToInt(Trim(VcsUtf8(mOutput)), mRevision) or (mRevision <= 0) then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to High(ABranches) do
+  begin
+    ABranches[mIndex].Peg := IntToStr(mRevision);
+  end;
+end;
+
+function TAtlasSvnHistoryPart.BranchesFolder(const AOptions: TAtlasVcsSvnBranchOptions;
+  out AFolder: string): TAtlasVcsOutcome;
+var
+  mPath: string;
+begin
+  Result := BranchPlace(AOptions, mPath, AFolder);
 end;
 
 function TAtlasSvnHistoryPart.ContentOf(const ARevision: string; const AFile: TAtlasVcsLogFile;

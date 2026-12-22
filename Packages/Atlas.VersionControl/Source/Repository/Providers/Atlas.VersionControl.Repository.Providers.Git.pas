@@ -52,6 +52,9 @@
 ///   Distance     rev-list --left-right --count &lt;Basis&gt;...&lt;Branch&gt;
 ///   ContentOf    show &lt;Revision&gt;:&lt;Pfad&gt; bzw. show &lt;Revision&gt;^1:&lt;Pfad&gt;
 ///                (neue Datei davor bzw. gelöschte danach: leer ohne Prozess)
+/// Branch-Übersicht (IAtlasVcsBranchOverview, #2586), ohne Netz: ListBranches = for-each-ref und worktree list,
+/// MeasureBranch = rev-list, dazu merge-tree und rev-parse für gleichwertig enthaltene (Argumente aus
+/// Atlas.VersionControl.Repository.BranchCleanup).
 /// Vergleichsbasis (IAtlasVcsComparison, #898, #2583), ohne Netz:
 ///   ResolveBase  Upstream: rev-parse --verify --quiet @{upstream}^{commit};
 ///                Branch: for-each-ref --format=… refs/heads/&lt;Name&gt; refs/remotes/&lt;Name&gt;
@@ -71,15 +74,16 @@ interface
 uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.VersionControl.Repository.Contract.Branches,
   Atlas.VersionControl.Repository.Contract.Comparison,
   Atlas.VersionControl.Repository.Contract.Staging,
   Atlas.VersionControl.Repository.Tools;
 
 type
-  /// <summary>Zeilen- und Projektgeschichte, Tags und ignorierte Pfade von Git, Teil von TAtlasGitVersionControl:
-  /// Wurzel und Befehl gehören dem Ganzen, das auch die Referenzen zählt.</summary>
-  TAtlasGitHistoryPart = class(TAggregatedObject, IAtlasVcsLineHistory, IAtlasVcsHistory, IAtlasVcsTags,
-    IAtlasVcsIgnored)
+  /// <summary>Zeilen- und Projektgeschichte, Branches, Tags und ignorierte Pfade von Git, Teil von
+  /// TAtlasGitVersionControl: Wurzel und Befehl gehören dem Ganzen, das auch die Referenzen zählt.</summary>
+  TAtlasGitHistoryPart = class(TAggregatedObject, IAtlasVcsLineHistory, IAtlasVcsHistory,
+    IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsIgnored)
   public const
     /// <summary>Höchstens so viele Commits je Aufruf von Messages (Länge der Befehlszeile).</summary>
     cMessageBatch = 100;
@@ -88,6 +92,11 @@ type
     FCommand: TAtlasVcsCommand;
     /// <summary>git ohne Netz mit den festen Optionen (Kopf der Unit) in der Wurzel.</summary>
     function Git(const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
+    /// <summary>Ausgabe von git rev-list --left-right --count mit AArguments; leere Argumente (unsicherer Name)
+    /// Failed, ohne Ergebnis -1.</summary>
+    function CountDistance(const AArguments: TArray<string>; out AAhead, ABehind: Integer): TAtlasVcsOutcome;
+    /// <summary>Ein Merge von ABranch in ABase änderte nichts: gleichwertig enthalten (Squash oder Rebase).</summary>
+    function SameTree(const ABase: string; const ABranch: TAtlasVcsBranchStatus): Boolean;
   public
     /// <summary>Teil des Ganzen AController mit dessen Wurzel ARoot und Befehl ACommand (gehört dem Ganzen).</summary>
     constructor Create(const AController: IInterface; const ARoot: string; ACommand: TAtlasVcsCommand);
@@ -102,12 +111,25 @@ type
     /// <inheritdoc/>
     function SearchLog(const AText: string; AMax: Integer; out AEntries: TArray<TAtlasVcsLogEntry>): TAtlasVcsOutcome;
     /// <inheritdoc/>
-    function AllBranches(out ABranches: TArray<TAtlasVcsRef>): TAtlasVcsOutcome;
+    function AllBranches(const AOptions: TAtlasVcsSvnBranchOptions;
+      out ABranches: TArray<TAtlasVcsRef>): TAtlasVcsOutcome;
     /// <inheritdoc/>
-    function Distance(const ABranch, ABase: string; out AAhead, ABehind: Integer): TAtlasVcsOutcome;
+    function Distance(const ABranch, ABase: string; const AOptions: TAtlasVcsSvnBranchOptions;
+      out AAhead, ABehind: Integer): TAtlasVcsOutcome;
     /// <inheritdoc/>
     function ContentOf(const ARevision: string; const AFile: TAtlasVcsLogFile; ABefore: Boolean;
       out AContent: TBytes): TAtlasVcsOutcome;
+    { IAtlasVcsBranchOverview }
+    /// <inheritdoc/>
+    function ListBranches(const AOptions: TAtlasVcsSvnBranchOptions;
+      out ABranches: TArray<TAtlasVcsBranchStatus>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function MeasureBranch(const ABase: string; const AOptions: TAtlasVcsSvnBranchOptions;
+      var ABranch: TAtlasVcsBranchStatus): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function CheckServer(var ABranches: TArray<TAtlasVcsBranchStatus>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function BranchesFolder(const AOptions: TAtlasVcsSvnBranchOptions; out AFolder: string): TAtlasVcsOutcome;
     { IAtlasVcsTags }
     /// <inheritdoc/>
     function TagsAtHead(out ATags: TArray<string>): TAtlasVcsOutcome;
@@ -150,7 +172,7 @@ type
   TAtlasGitVersionControl = class(TInterfacedObject, IAtlasVersionControl, IAtlasVcsLocalWork, IAtlasVcsIncoming,
     IAtlasVcsUpdate, IAtlasVcsBranching, IAtlasVcsSubmodules,
     IAtlasVcsLineHistory,
-    IAtlasVcsHistory, IAtlasVcsTags, IAtlasVcsComparison, IAtlasVcsStaging,
+    IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsComparison, IAtlasVcsStaging,
     IAtlasVcsIgnored)
   public const
     /// <summary>Höchstens so viele Commits je Aufruf von Messages (Länge der Befehlszeile).</summary>
@@ -240,9 +262,11 @@ type
     function SubmoduleStatus(out AText: string): TAtlasVcsOutcome;
     /// <summary>Ordner mit den Verwaltungsdaten: ARoot\.git oder das Ziel von "gitdir:"; '' ohne.</summary>
     class function GitDir(const ARoot: string): string; static;
-    /// <summary>IAtlasVcsLineHistory, IAtlasVcsHistory, IAtlasVcsTags und IAtlasVcsIgnored.</summary>
+    /// <summary>IAtlasVcsLineHistory, IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsTags und
+    /// IAtlasVcsIgnored.</summary>
     property HistoryPart: TAtlasGitHistoryPart read FHistoryPart
-      implements IAtlasVcsLineHistory, IAtlasVcsHistory, IAtlasVcsTags, IAtlasVcsIgnored;
+      implements IAtlasVcsLineHistory, IAtlasVcsHistory,
+      IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsIgnored;
     /// <summary>IAtlasVcsComparison und IAtlasVcsStaging.</summary>
     property ComparisonPart: TAtlasGitComparisonPart read FComparisonPart
       implements IAtlasVcsComparison, IAtlasVcsStaging;
@@ -252,8 +276,10 @@ implementation
 
 uses
   System.Classes,
+  System.Generics.Collections,
   System.IOUtils,
   System.Math,
+  Atlas.VersionControl.Repository.BranchCleanup,
   Atlas.VersionControl.Repository.Internals.Text,
   Atlas.VersionControl.Repository.Internals.GitParser;
 
@@ -1075,7 +1101,8 @@ begin
   end;
 end;
 
-function TAtlasGitHistoryPart.AllBranches(out ABranches: TArray<TAtlasVcsRef>): TAtlasVcsOutcome;
+function TAtlasGitHistoryPart.AllBranches(const AOptions: TAtlasVcsSvnBranchOptions;
+  out ABranches: TArray<TAtlasVcsRef>): TAtlasVcsOutcome;
 var
   mOutput: TBytes;
 begin
@@ -1096,17 +1123,18 @@ begin
   end;
 end;
 
-function TAtlasGitHistoryPart.Distance(const ABranch, ABase: string; out AAhead, ABehind: Integer): TAtlasVcsOutcome;
+function TAtlasGitHistoryPart.CountDistance(const AArguments: TArray<string>;
+  out AAhead, ABehind: Integer): TAtlasVcsOutcome;
 var
   mOutput: TBytes;
 begin
   AAhead := -1;
   ABehind := -1;
-  if not SafeName(ABranch) or not SafeName(ABase) then
+  if AArguments = nil then
   begin
     Exit(TAtlasVcsOutcome.Failed);
   end;
-  Result := Git(['rev-list', '--left-right', '--count', ABase + '...' + ABranch, '--'], mOutput);
+  Result := Git(AArguments, mOutput);
   if Result <> TAtlasVcsOutcome.Ok then
   begin
     Exit;
@@ -1121,6 +1149,103 @@ begin
       Result := TAtlasVcsOutcome.Failed;
     end;
   end;
+end;
+
+function TAtlasGitHistoryPart.Distance(const ABranch, ABase: string; const AOptions: TAtlasVcsSvnBranchOptions;
+  out AAhead, ABehind: Integer): TAtlasVcsOutcome;
+var
+  mArguments: TArray<string>;
+begin
+  mArguments := nil;
+  if SafeName(ABranch) and SafeName(ABase) then
+  begin
+    mArguments := ['rev-list', '--left-right', '--count', ABase + '...' + ABranch, '--'];
+  end;
+  Result := CountDistance(mArguments, AAhead, ABehind);
+end;
+
+function TAtlasGitHistoryPart.ListBranches(const AOptions: TAtlasVcsSvnBranchOptions;
+  out ABranches: TArray<TAtlasVcsBranchStatus>): TAtlasVcsOutcome;
+var
+  mOutput: TBytes;
+begin
+  ABranches := nil;
+  Result := Git(TAtlasVcsBranchCleanup.GitRefsArguments, mOutput);
+  if Result <> TAtlasVcsOutcome.Ok then
+  begin
+    Exit;
+  end;
+  ABranches := TAtlasVcsBranchCleanup.ParseGitRefs(VcsUtf8(mOutput));
+  // Ohne die Worktrees wäre ein dort ausgecheckter Branch scheinbar löschbar.
+  Result := Git(TAtlasVcsBranchCleanup.GitWorktreeArguments, mOutput);
+  if Result = TAtlasVcsOutcome.Ok then
+  begin
+    TAtlasVcsBranchCleanup.ApplyWorktrees(ABranches, TAtlasVcsBranchCleanup.ParseWorktrees(VcsUtf8(mOutput)), FRoot);
+    // Ohne Antwort (noch kein Commit) braucht das Löschen die eigene Bestätigung für git branch -D.
+    if Git(TAtlasVcsBranchCleanup.GitInHeadArguments, mOutput) = TAtlasVcsOutcome.Ok then
+    begin
+      TAtlasVcsBranchCleanup.ApplyInHead(ABranches, VcsUtf8(mOutput));
+    end;
+    TAtlasVcsBranchCleanup.ApplyHeld(ABranches);
+  end
+  else
+  begin
+    ABranches := nil;
+  end;
+end;
+
+function TAtlasGitHistoryPart.SameTree(const ABase: string; const ABranch: TAtlasVcsBranchStatus): Boolean;
+var
+  mMerged, mBase: TBytes;
+begin
+  // Ein Konflikt und git vor 2.41 enden mit Fehler: Dann gilt der Branch als nicht gemergt.
+  Result := (Git(TAtlasVcsBranchCleanup.GitMergeTreeArguments(ABase, ABranch), mMerged) = TAtlasVcsOutcome.Ok) and
+    (Git(TAtlasVcsBranchCleanup.GitBaseTreeArguments(ABase), mBase) = TAtlasVcsOutcome.Ok) and
+    TAtlasVcsBranchCleanup.EquivalentTree(VcsUtf8(mMerged), VcsUtf8(mBase));
+end;
+
+function TAtlasGitHistoryPart.MeasureBranch(const ABase: string; const AOptions: TAtlasVcsSvnBranchOptions;
+  var ABranch: TAtlasVcsBranchStatus): TAtlasVcsOutcome;
+begin
+  Result := CountDistance(TAtlasVcsBranchCleanup.GitDistanceArguments(ABase, ABranch), ABranch.Ahead, ABranch.Behind);
+  ABranch.State := TAtlasVcsBranchCleanup.StateOf(ABranch.Ahead,
+    (ABranch.Ahead > 0) and SameTree(ABase, ABranch));
+end;
+
+function TAtlasGitHistoryPart.CheckServer(var ABranches: TArray<TAtlasVcsBranchStatus>): TAtlasVcsOutcome;
+var
+  mBranch: TAtlasVcsBranchStatus;
+  mAsked: THashSet<string>;
+  mArguments: TArray<string>;
+  mOutput: TBytes;
+begin
+  Result := TAtlasVcsOutcome.Ok;
+  mAsked := THashSet<string>.Create;
+  try
+    for mBranch in ABranches do
+    begin
+      mArguments := TAtlasVcsBranchCleanup.GitServerArguments(mBranch.RemoteName);
+      if not mBranch.Remote or (mArguments = nil) or not mAsked.Add(mBranch.RemoteName) then
+      begin
+        Continue;
+      end;
+      Result := RunGitRemote(FCommand, mArguments, mOutput);
+      if Result <> TAtlasVcsOutcome.Ok then
+      begin
+        Break;
+      end;
+      TAtlasVcsBranchCleanup.ApplyServer(ABranches, mBranch.RemoteName, VcsUtf8(mOutput));
+    end;
+  finally
+    mAsked.Free;
+  end;
+end;
+
+function TAtlasGitHistoryPart.BranchesFolder(const AOptions: TAtlasVcsSvnBranchOptions;
+  out AFolder: string): TAtlasVcsOutcome;
+begin
+  AFolder := '';
+  Result := TAtlasVcsOutcome.Ok;
 end;
 
 function TAtlasGitHistoryPart.ContentOf(const ARevision: string; const AFile: TAtlasVcsLogFile;

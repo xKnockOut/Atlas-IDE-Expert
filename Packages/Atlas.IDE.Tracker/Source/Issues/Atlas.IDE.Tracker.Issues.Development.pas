@@ -203,14 +203,44 @@ begin
     MatchText(ABranch, ARequest.Linked);
 end;
 
+/// <summary>Abstand jedes Branchs zu seiner Basis; SVN führt den Hauptbranch nicht unter den Branches, er kommt aus
+/// ARequest.SvnBase.</summary>
+procedure MeasureBranches(const AHistory: IAtlasVcsHistory; const ARequest: TAtlasIssueDevelopmentRequest;
+  AKind: TAtlasVcsKind; ABranches: TArray<TAtlasIssueBranch>);
+var
+  mIndex, mAhead, mBehind: Integer;
+  mFrom: string;
+begin
+  for mIndex := 0 to High(ABranches) do
+  begin
+    if AKind = TAtlasVcsKind.Svn then
+    begin
+      ABranches[mIndex].Base := ARequest.SvnBase;
+    end;
+    if ABranches[mIndex].Base = '' then
+    begin
+      Continue;
+    end;
+    mFrom := ABranches[mIndex].Name;
+    if not ABranches[mIndex].Local then
+    begin
+      mFrom := ABranches[mIndex].RemoteName;
+    end;
+    if AHistory.Distance(mFrom, ABranches[mIndex].Base, ARequest.Svn, mAhead, mBehind) = TAtlasVcsOutcome.Ok then
+    begin
+      ABranches[mIndex].Ahead := mAhead;
+      ABranches[mIndex].Behind := mBehind;
+    end;
+  end;
+end;
+
 class function TAtlasIssueDevelopmentQuery.Collect(const AVcs: IAtlasVersionControl;
   const ARequest: TAtlasIssueDevelopmentRequest; out ADevelopment: TAtlasIssueDevelopment): TAtlasVcsOutcome;
 var
   mHistory: IAtlasVcsHistory;
   mEntries: TArray<TAtlasVcsLogEntry>;
   mRefs: TArray<TAtlasVcsRef>;
-  mIndex, mAhead, mBehind, mMax: Integer;
-  mFrom: string;
+  mMax: Integer;
 begin
   ADevelopment := TAtlasIssueDevelopment.Empty;
   ADevelopment.Key := ARequest.Key;
@@ -238,28 +268,11 @@ begin
   ADevelopment.Truncated := Length(mEntries) >= mMax;
   ADevelopment.Commits := Matching(ARequest.Key, mEntries);
   ADevelopment.Units := GroupUnits(ADevelopment.Commits, ARequest.Projects);
-  // Branches gehören dazu, scheitern aber nicht die ganze Abfrage (SVN ohne ^/branches).
-  if mHistory.AllBranches(mRefs) <> TAtlasVcsOutcome.Ok then
+  // Branches gehören dazu, scheitern aber nicht die ganze Abfrage (SVN ohne den Ort der Branches).
+  if mHistory.AllBranches(ARequest.Svn, mRefs) = TAtlasVcsOutcome.Ok then
   begin
-    Exit;
-  end;
-  ADevelopment.Branches := BranchesOf(ARequest, mRefs);
-  for mIndex := 0 to High(ADevelopment.Branches) do
-  begin
-    if ADevelopment.Branches[mIndex].Base = '' then
-    begin
-      Continue;
-    end;
-    mFrom := ADevelopment.Branches[mIndex].Name;
-    if not ADevelopment.Branches[mIndex].Local then
-    begin
-      mFrom := ADevelopment.Branches[mIndex].RemoteName;
-    end;
-    if mHistory.Distance(mFrom, ADevelopment.Branches[mIndex].Base, mAhead, mBehind) = TAtlasVcsOutcome.Ok then
-    begin
-      ADevelopment.Branches[mIndex].Ahead := mAhead;
-      ADevelopment.Branches[mIndex].Behind := mBehind;
-    end;
+    ADevelopment.Branches := BranchesOf(ARequest, mRefs);
+    MeasureBranches(mHistory, ARequest, AVcs.Kind, ADevelopment.Branches);
   end;
 end;
 

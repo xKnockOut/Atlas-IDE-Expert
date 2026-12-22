@@ -27,9 +27,13 @@ type
     Repository: TFunc<string, Integer, ISbomRepository>;
     /// <summary>Jetzt in UTC; nil = die Uhr des Rechners.</summary>
     Clock: TFunc<TDateTime>;
-    /// <summary>Netzzugriff für den Abgleich mit OSV.dev (--vulnerabilities, #3616); nil = kein Netzzugriff.
-    /// </summary>
-    Http: TFunc<ISbomHttp>;
+    /// <summary>Netzzugriff für den Abgleich mit OSV.dev (#3616), gemeinsam für alle Projekte des Laufs
+    /// (TSbomOutageHttp); nil = nur gemerkte Antworten.</summary>
+    Http: ISbomHttp;
+    /// <summary>Gemerkte Antworten von OSV.dev; nil = keine.</summary>
+    Cache: TFunc<ISbomVulnerabilityCache>;
+    /// <summary>Jetzt in UTC, nach Clock oder der Uhr des Rechners.</summary>
+    function UtcNow: TDateTime;
   end;
 
   /// <summary>Auftrag aus --sbom bzw. den Argumenten von get_sbom.</summary>
@@ -62,6 +66,13 @@ type
     Written: Boolean;
     /// <summary>Wurzel der Delphi-Installation, mit der das Projekt ausgewertet wurde; '' ohne (#573).</summary>
     BdsRoot: string;
+    /// <summary>Abgleich mit OSV.dev (TCoreSbomVulnerabilities); Done = False ohne.</summary>
+    Vulnerabilities: TSbomVulnerabilityReport;
+    /// <summary>Zusammenfassung für den Menschen (TSbom.Summary), nach einem Abgleich gefolgt von dessen Ergebnis.
+    /// </summary>
+    function Summary(AFormat: TSbomFormat): string;
+    /// <summary>Dieselben Angaben als JSON (TSbom.Json).</summary>
+    function Json(AFormat: TSbomFormat): string;
   end;
 
   TCoreSbom = class
@@ -98,6 +109,7 @@ uses
   Atlas.Common.Projects.DprojReader,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Sbom.Root,
+  Atlas.Common.Sbom.Vulnerabilities,
   Core.Bootstrap,
   Core.Workspace.Listings;
 
@@ -144,7 +156,6 @@ type
     function MacroVariables: TArray<TPair<string, string>>;
     function SettingsFor: TArray<TSbomComponentSetting>;
     function TargetFor(const AProject: TProjectInfo; const ADocument: TSbomDocument): string;
-    function Now: TDateTime;
   public
     constructor Create(const ARequest: TCoreSbomRequest; const ASettings: TServerSettings;
       const AHost: TCoreSbomHost; AIsGroup: Boolean);
@@ -187,6 +198,36 @@ end;
 function ProjectOfSource(const ASource: string): string;
 begin
   Result := ChangeFileExt(ASource, '.dproj');
+end;
+
+{ TCoreSbomHost }
+
+function TCoreSbomHost.UtcNow: TDateTime;
+begin
+  if Assigned(Clock) then
+  begin
+    Result := Clock();
+  end
+  else
+  begin
+    Result := TTimeZone.Local.ToUniversalTime(Now);
+  end;
+end;
+
+{ TCoreSbomEntry }
+
+function TCoreSbomEntry.Summary(AFormat: TSbomFormat): string;
+begin
+  Result := TSbom.Summary(Document, AFormat, FileName, Written);
+  if Vulnerabilities.Done then
+  begin
+    Result := Result + sLineBreak + TSbomVulnerabilities.Text(Vulnerabilities);
+  end;
+end;
+
+function TCoreSbomEntry.Json(AFormat: TSbomFormat): string;
+begin
+  Result := TSbom.Json(Document, AFormat, FileName, Written, Vulnerabilities);
 end;
 
 { TCoreSbom }
@@ -301,18 +342,6 @@ begin
   FIsGroup := AIsGroup;
 end;
 
-function TSbomJob.Now: TDateTime;
-begin
-  if Assigned(FHost.Clock) then
-  begin
-    Result := FHost.Clock();
-  end
-  else
-  begin
-    Result := TTimeZone.Local.ToUniversalTime(System.SysUtils.Now);
-  end;
-end;
-
 function TSbomJob.ReadProject(const AFile: string): TProjectInfo;
 var
   mOptions: TDprojOptions;
@@ -412,7 +441,7 @@ begin
   Result.Settings := SettingsFor;
   Result.ToolName := TProductVersion.cName;
   Result.ToolVersion := TProductVersion.cVersion;
-  Result.Timestamp := Now;
+  Result.Timestamp := FHost.UtcNow;
 end;
 
 /// <summary>Variablen für die Masken aus sbom.components: die der Installation und der Ordner des Katalogs von GetIt

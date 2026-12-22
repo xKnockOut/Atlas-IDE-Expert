@@ -47,7 +47,7 @@ type
     /// <summary>Zustand eines Issues aus dem Tracker als Bedingung.</summary>
     class function IssueCheck(AStatus: TAtlasIssueWorkStatus): TAtlasNoteCheckResult; static;
     /// <summary>Branch gemergt? AGit: Git (sonst SVN); AFound: Branch vorhanden; AAhead: Commits vor dem
-    /// Hauptbranch (Git; -1 unbekannt).</summary>
+    /// Hauptbranch, -1 unbekannt (SVN ohne Merge-Verfolgung: gemergt, sobald der Branch fehlt).</summary>
     class function MergedCheck(const ABranch: string; AGit, AFound: Boolean; AAhead: Integer): TAtlasNoteCheckResult;
       static;
     /// <summary>Bedingung eingetreten und „Später“ vorbei.</summary>
@@ -201,9 +201,9 @@ end;
 class function TAtlasNoteReminds.MergedCheck(const ABranch: string; AGit, AFound: Boolean;
   AAhead: Integer): TAtlasNoteCheckResult;
 begin
-  if not AGit then
+  if not AGit and (AAhead < 0) then
   begin
-    // SVN kennt keinen Abstand: Nach dem Reintegrieren wird der Branch üblicherweise entfernt.
+    // SVN ohne Merge-Verfolgung: Nach dem Reintegrieren wird der Branch üblicherweise entfernt.
     if AFound then
     begin
       Result := TAtlasNoteCheckResult.Make(TAtlasNoteCheck.Waiting,

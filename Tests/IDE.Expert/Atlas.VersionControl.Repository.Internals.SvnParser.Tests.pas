@@ -128,12 +128,14 @@ begin
   Assert.AreEqual('', mEntries[0].Files[1].Path, 'außerhalb der Arbeitskopie');
   Assert.AreEqual<TAtlasVcsChangeKind>(TAtlasVcsChangeKind.Added, mEntries[1].Files[0].Kind);
 
-  mRefs := TAtlasSvnParser.ParseList(cSvnListSample, 'branches/release-2');
+  mRefs := TAtlasSvnParser.ParseList(cSvnListSample, 'release-2');
   Assert.AreEqual(2, Integer(Length(mRefs)), 'nur Ordner');
   Assert.AreEqual('ATL-12-tracker', mRefs[0].Name);
   Assert.AreEqual('ATL-12-tracker', mRefs[0].LocalName);
   Assert.IsTrue(mRefs[0].Remote, 'liegt auf dem Server');
   Assert.IsFalse(mRefs[0].Current);
+  Assert.AreEqual('57', mRefs[0].Revision, 'letzte Revision');
+  Assert.AreEqual('marco', mRefs[0].Author, 'letzter Autor');
   Assert.IsTrue(mRefs[1].Current, 'Arbeitskopie zeigt auf release-2');
   Assert.AreEqual(Double(EncodeDate(2026, 10, 1) + EncodeTime(8, 0, 0, 0)), Double(mRefs[1].TipDate), 1 / 86400);
 end;

@@ -64,9 +64,12 @@ type
     PreserveCase: Boolean;
     /// <summary>search.value (#2607): Schalter „Wert“ (Zahlen und Farben in allen Schreibweisen).</summary>
     Value: Boolean;
+    /// <summary>search.history.vcs (#2289): Bereiche „Verlauf: Unit“ und „Verlauf: Projekt“.</summary>
+    VcsHistory: Boolean;
     /// <summary>search.regexSnippets (#2293): eigene Regex-Bausteine als JSON-Text; '' oder '[]' = keine.</summary>
     RegexSnippets: string;
-    /// <summary>Freigaben mit Ersetzen, Regex, Dateien und Masken; Schreibweise erhalten und Wert aus.</summary>
+    /// <summary>Freigaben mit Ersetzen, Regex, Dateien und Masken; Schreibweise erhalten, Wert und Verlauf
+    /// aus.</summary>
     class function Create(AReplace, ARegex, AMultiFile, AFileMasks: Boolean): TAtlasSearchBarFeatures; static;
   end;
 
@@ -162,6 +165,9 @@ type
     /// Taste (TShortCut; 0 = keine).</summary>
     KeepButton: TButton;
     CancelButton: TButton;
+    /// <summary>„Zuletzt entfernt“ (#2289): Unterschied des jüngsten Commits, der den Suchtext herausgenommen hat;
+    /// sichtbar, sobald die Suche im Verlauf einen fand.</summary>
+    LastRemovedButton: TButton;
     CloseButton: TButton;
     ReplaceEdit: TAtlasSearchCombo;
     /// <summary>Pfeil am Ersetzen-Feld: Menü der Ersatz-Bausteine (#2293).</summary>
@@ -189,6 +195,7 @@ type
     FOnChoose: TProc;
     FOnCancel: TProc;
     FOnReplaceShown: TProc;
+    FOnLastRemoved: TProc;
   public
     /// <summary>Text, Optionen oder Bereich geändert.</summary>
     property OnQueryChanged: TProc read FOnQueryChanged write FOnQueryChanged;
@@ -214,6 +221,8 @@ type
     property OnCancel: TProc read FOnCancel write FOnCancel;
     /// <summary>Ersetzen-Zeile auf- oder zugeklappt bzw. Ersatztext geändert.</summary>
     property OnReplaceShown: TProc read FOnReplaceShown write FOnReplaceShown;
+    /// <summary>„Zuletzt entfernt“ (#2289).</summary>
+    property OnLastRemoved: TProc read FOnLastRemoved write FOnLastRemoved;
     /// <summary>Knöpfe, die vorher den Verlauf merken (In Meldungen, Ersetzen, Alle ersetzen, Auswählen): True mit
     /// dem Ereignis des Knopfs ASender aus AParts.</summary>
     function RememberingButton(const AParts: TAtlasSearchBarParts; ASender: TObject; out AEvent: TProc): Boolean;
@@ -376,6 +385,7 @@ begin
   Result.FileMasks := AFileMasks;
   Result.PreserveCase := False;
   Result.Value := False;
+  Result.VcsHistory := False;
   Result.RegexSnippets := '';
 end;
 
@@ -579,6 +589,10 @@ begin
   else if ASender = AParts.ChooseButton then
   begin
     AEvent := OnChoose;
+  end
+  else if ASender = AParts.LastRemovedButton then
+  begin
+    AEvent := OnLastRemoved;
   end
   else
   begin
@@ -811,6 +825,9 @@ begin
   FParts.KeepButton := AddButton(mGroup, TAtlasFindStrings.Text(TAtlasFindTextId.SearchKeepButton),
     TAtlasFindTextId.SearchKeepHint, cTextButtonWidth);
   FParts.KeepButton.Visible := False;
+  FParts.LastRemovedButton := AddButton(mGroup, TAtlasFindStrings.Text(TAtlasFindTextId.HistoryLastRemoved),
+    TAtlasFindTextId.HistoryLastRemovedHint, cTextButtonWidth);
+  FParts.LastRemovedButton.Visible := False;
   FParts.CancelButton := AddButton(mGroup, TAtlasFindStrings.Text(TAtlasFindTextId.SearchCancelButton),
     TAtlasFindTextId.SearchCancelHint, cTextButtonWidth);
   FParts.CancelButton.Visible := False;
