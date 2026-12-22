@@ -4,7 +4,7 @@
 /// Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard (Prüfung sbom).
 /// - Serverbefehl atlas.server.sbom über die laufende Sitzung. Argument: [{"project", "config", "platform", "format",
 ///   "write"}]. Antwort: {"format", "components", "file", "written", "problems": [{"kind", "component", "license",
-///   "pattern", "file", "line"}]} (Lsp.ProjectSbom).
+///   "pattern", "detail", "file", "line"}]} (Lsp.ProjectSbom).
 /// - Vor dem Build ohne Schreiben (Zeitlimit cCheckTimeoutMs, der Build wartet nicht länger), nach dem Build mit
 ///   Schreiben im Hintergrund (Shell.Sbom, Zeitlimit cWriteTimeoutMs).
 /// - Ohne Sitzung gibt es keine Abfrage; Atlas startet den Server dafür nicht (#874).</remarks>
@@ -66,7 +66,7 @@ uses
 
 const
   cKinds: array[TAtlasReleaseSbomKind] of string = ('versionMissing', 'licenseMissing', 'licenseDenied',
-    'licenseReview');
+    'licenseReview', 'vulnerability', 'vulnerabilitiesUnchecked');
 
 class function TAtlasIdeSbom.ArgumentsJson(const ATarget: TAtlasSbomTarget; AWrite: Boolean): string;
 var
@@ -114,6 +114,7 @@ begin
     AProblem.Component := TJsonRead.Text(AItem, 'component');
     AProblem.License := TJsonRead.Text(AItem, 'license');
     AProblem.Pattern := TJsonRead.Text(AItem, 'pattern');
+    AProblem.Detail := TJsonRead.Text(AItem, 'detail');
     AProblem.FileName := TJsonRead.Text(AItem, 'file');
     AProblem.Line := TJsonRead.Int(AItem, 'line');
   end;

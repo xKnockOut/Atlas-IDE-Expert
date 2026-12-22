@@ -35,6 +35,12 @@ type
     /// <summary>Leere Antwort: keine Treffer; next_page_token kommt heraus; kein JSON: False.</summary>
     [Test]
     procedure EmptyPagedAndBrokenAnswers;
+    /// <summary>Treffer, die den Tag nicht aufführen, zählt Unlisted: Der Bericht nennt ihre Zahl.</summary>
+    [Test]
+    procedure HitsWithoutTheTagAreCounted;
+    /// <summary>Steht eine Schwachstelle unter zwei Kennungen in der Antwort (aliases), zählt sie einmal.</summary>
+    [Test]
+    procedure AliasesCountOnce;
   end;
 
 implementation
@@ -77,11 +83,15 @@ begin
   Result := '{"vulns":[' + string.Join(',', AVulns) + ']}';
 end;
 
-function Parsed(const AJson: string): TArray<TSbomVulnerability>;
-var
-  mNext: string;
+/// <summary>AJson als Antwort zu OpenSSL 1.0.2u.</summary>
+function PageOf(const AJson: string): TSbomOsvPage;
 begin
-  Assert.IsTrue(TSbomOsv.TryParse(AJson, GitPackage, Result, mNext), AJson);
+  Assert.IsTrue(TSbomOsv.TryParse(AJson, GitPackage, Result), AJson);
+end;
+
+function Parsed(const AJson: string): TArray<TSbomVulnerability>;
+begin
+  Result := PageOf(AJson).Vulnerabilities;
 end;
 
 function Ids(const AVulns: TArray<TSbomVulnerability>): string;
@@ -156,15 +166,28 @@ end;
 
 procedure TSbomOsvTests.EmptyPagedAndBrokenAnswers;
 var
-  mVulns: TArray<TSbomVulnerability>;
-  mNext: string;
+  mPage: TSbomOsvPage;
 begin
-  Assert.IsTrue(TSbomOsv.TryParse('{}', GitPackage, mVulns, mNext));
-  Assert.AreEqual(0, Integer(Length(mVulns)));
-  Assert.AreEqual('', mNext);
-  Assert.IsTrue(TSbomOsv.TryParse('{"vulns":[],"next_page_token":"p2"}', GitPackage, mVulns, mNext));
-  Assert.AreEqual('p2', mNext);
-  Assert.IsFalse(TSbomOsv.TryParse('<html>Bad Gateway</html>', GitPackage, mVulns, mNext));
+  mPage := PageOf('{}');
+  Assert.AreEqual(0, Integer(Length(mPage.Vulnerabilities)));
+  Assert.AreEqual(0, mPage.Unlisted);
+  Assert.AreEqual('', mPage.NextToken);
+  Assert.AreEqual('p2', PageOf('{"vulns":[],"next_page_token":"p2"}').NextToken);
+  Assert.IsFalse(TSbomOsv.TryParse('<html>Bad Gateway</html>', GitPackage, mPage));
+end;
+
+procedure TSbomOsvTests.HitsWithoutTheTagAreCounted;
+begin
+  Assert.AreEqual(2, PageOf(Answer([Vuln('CVE-1', '"OpenSSL_1_0_2e"', '', ''), Vuln('CVE-2', '', '', ''),
+    Vuln('CVE-3', '"' + cTag + '"', '', '')])).Unlisted);
+end;
+
+procedure TSbomOsvTests.AliasesCountOnce;
+begin
+  Assert.AreEqual('CVE-1 CVE-2', Ids(Parsed(
+    '{"vulns":[{"id":"CVE-1","affected":[{"versions":["' + cTag + '"]}]},' +
+    '{"id":"GHSA-a","aliases":["CVE-9","CVE-1"],"affected":[{"versions":["' + cTag + '"]}]},' +
+    '{"id":"CVE-2","aliases":["GHSA-b"],"affected":[{"versions":["' + cTag + '"]}]}]}')));
 end;
 
 end.

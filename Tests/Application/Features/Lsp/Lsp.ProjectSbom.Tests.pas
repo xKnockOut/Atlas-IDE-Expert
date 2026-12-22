@@ -28,6 +28,10 @@ type
     /// <summary>Kommt die Bibliothek nicht direkt im Programm vor, bleiben Datei und Zeile leer.</summary>
     [Test]
     procedure IndirectLibraryHasNoLocation;
+    /// <summary>Ein Befund an einer Laufzeitdatei (#3616) steht am uses-Eintrag der Unit, die sie lädt, und trägt die
+    /// ganze Meldung.</summary>
+    [Test]
+    procedure RuntimeLibraryNamesTheLoadingUnit;
     /// <summary>Ohne .dpr gilt die .dpk neben der Projektdatei.</summary>
     [Test]
     procedure PackageSourceIsTheFallback;
@@ -78,6 +82,8 @@ var
   GHostError: string;
   GProgramFile: string;
   GProblemFolder: string;
+  /// <summary>Unit, die die Laufzeitdatei des Befunds lädt; '' = Befund an der Bibliothek.</summary>
+  GLoadedBy: string;
 
 function Reader(const AFileName: string; out AText: string): Boolean;
 begin
@@ -120,6 +126,14 @@ begin
   mProblem.License := 'GPL-3.0-only';
   mProblem.LicenseId := 'GPL-3.0-only';
   mProblem.Pattern := 'GPL-*';
+  if GLoadedBy <> '' then
+  begin
+    mProblem := Default(TSbomProblem);
+    mProblem.Kind := TSbomProblemKind.Vulnerability;
+    mProblem.Component := 'libeay32.dll';
+    mProblem.LoadedBy := GLoadedBy;
+    mProblem.Detail := 'libeay32.dll: CVE-2023-0286';
+  end;
   AResult.Problems := [mProblem];
 end;
 
@@ -171,6 +185,7 @@ begin
   GHostError := '';
   GProgramFile := '';
   GProblemFolder := '';
+  GLoadedBy := '';
 end;
 
 procedure TLspProjectSbomTests.AnswersFormatCountFileAndProblems;
@@ -246,6 +261,23 @@ begin
     mProblem := ProblemAt(mAnswer, 0);
     Assert.AreEqual('', TJsonRead.Text(mProblem, 'file'));
     Assert.AreEqual(0, TJsonRead.Int(mProblem, 'line'));
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TLspProjectSbomTests.RuntimeLibraryNamesTheLoadingUnit;
+var
+  mAnswer, mProblem: TJSONObject;
+begin
+  GLoadedBy := 'spring.collections';
+  mAnswer := Run('C:\P\Kasse.dproj', 'Release', 'Win32', '', False);
+  try
+    mProblem := ProblemAt(mAnswer, 0);
+    Assert.AreEqual('vulnerability', TJsonRead.Text(mProblem, 'kind'));
+    Assert.AreEqual('libeay32.dll', TJsonRead.Text(mProblem, 'component'));
+    Assert.AreEqual('libeay32.dll: CVE-2023-0286', TJsonRead.Text(mProblem, 'detail'));
+    Assert.AreEqual(7, TJsonRead.Int(mProblem, 'line'), 'Spring.Collections steht in Zeile 7');
   finally
     mAnswer.Free;
   end;
