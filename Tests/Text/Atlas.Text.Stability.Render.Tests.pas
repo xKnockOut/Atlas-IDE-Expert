@@ -19,6 +19,8 @@ type
     procedure SectionInEnglish;
     [Test]
     procedure EmptyBookSaysSo;
+    [Test]
+    procedure BrokenBookNamesSkippedLines;
   end;
 
 implementation
@@ -79,6 +81,20 @@ begin
   mText := TStabilityRender.Section(Default(TStabilityRead), False);
   Assert.IsTrue(mText.Contains('### Stabilität je Version'), mText);
   Assert.IsTrue(mText.Contains('Keine Ereignisse'), mText);
+  Assert.IsFalse(mText.Contains('| Version |'), mText);
+  Assert.IsFalse(mText.Contains('beschädigt'), mText);
+end;
+
+procedure TStabilityRenderTests.BrokenBookNamesSkippedLines;
+var
+  mRead: TStabilityRead;
+  mText: string;
+begin
+  mRead := Default(TStabilityRead);
+  mRead.Skipped := 3;
+  mText := TStabilityRender.Section(mRead, False);
+  Assert.IsTrue(mText.Contains('Keine Ereignisse'), mText);
+  Assert.IsTrue(mText.Contains('3 beschädigte Zeilen'), mText);
   Assert.IsFalse(mText.Contains('| Version |'), mText);
 end;
 

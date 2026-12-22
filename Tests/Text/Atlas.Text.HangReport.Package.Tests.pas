@@ -52,6 +52,8 @@ type
     procedure ReadFilesWithUnevenListsStopsAtShorter;
     [Test]
     procedure TakesStabilityBook;
+    [Test]
+    procedure StabilityFileNameIsThatOfTheBook;
   end;
 
 implementation
@@ -63,6 +65,7 @@ uses
   Atlas.Text.HangReport.Known,
   Atlas.Text.HangReport.Analysis,
   Atlas.Text.HangReport.Package,
+  Atlas.Text.Stability.Book,
   Atlas.Tests.HangSamples;
 
 procedure THangPackageTests.ReadsDiagnosticPackage;
@@ -285,6 +288,11 @@ begin
   mResult := THangPackage.ReadFiles(['stability.jsonl'], [THangSamples.Utf8('{}')]);
   Assert.AreNotEqual('', mResult.Problem);
   Assert.AreEqual('', THangPackage.Read(THangSamples.Package).Stability);
+end;
+
+procedure THangPackageTests.StabilityFileNameIsThatOfTheBook;
+begin
+  Assert.AreEqual(TStabilityBook.cFileName, THangPackage.cStabilityFileName);
 end;
 
 initialization

@@ -36,8 +36,9 @@ type
     /// <summary>Die gültigen Zeilen von AText, die jünger als ADays Tage vor ANowUtc sind, je mit LF; für das
     /// Aufräumen und das Diagnosepaket (letzte 30 Tage).</summary>
     class function Recent(const AText: string; ANowUtc: TDateTime; ADays: Integer): string; static;
-    /// <summary>Codes eines internen Compilerfehlers aus AMessage (z. B. „F2084 URW1147“), ohne Unit- und
-    /// Dateinamen; '' ohne Code.</summary>
+    /// <summary>Codes eines internen Compilerfehlers aus AMessage (z. B. „F2084 URW1147“); '' ohne Code.</summary>
+    /// <remarks>Ein Code zählt nur am Textanfang und hinter „:“ oder „]“. Unit- und Projektnamen, die wie ein Code
+    /// aussehen (U1234.pas, FRM0815), kommen so nicht ins Buch.</remarks>
     class function CompilerCode(const AMessage: string): string; static;
     /// <summary>Hängt AEvent als eine Zeile an AFileName an (Ordner wird angelegt). False mit Grund in AError, wenn
     /// die Datei nicht zu öffnen oder zu schreiben war.</summary>
@@ -163,14 +164,18 @@ begin
   end;
 end;
 
-/// <summary>Letztes Byte von AStream; #0 bei leerer Datei.</summary>
-function LastByte(AStream: TStream): Byte;
+/// <summary>Fehlt am Ende von AStream der Zeilenumbruch? Das ist so, wenn ein Schreiben abgebrochen ist; nach einem
+/// Stromausfall endet die Datei oft auf Nullbytes. Eine leere Datei braucht keinen.</summary>
+function LacksLineFeed(AStream: TStream): Boolean;
+var
+  mLast: Byte;
 begin
-  Result := 0;
-  if AStream.Size > 0 then
+  Result := AStream.Size > 0;
+  if Result then
   begin
     AStream.Position := AStream.Size - 1;
-    AStream.ReadBuffer(Result, 1);
+    AStream.ReadBuffer(mLast, 1);
+    Result := mLast <> Ord(cLineFeed);
   end;
 end;
 
@@ -305,18 +310,24 @@ end;
 
 class function TStabilityBook.CompilerCode(const AMessage: string): string;
 var
-  mWord: string;
+  mWord, mCode: string;
   mCount: Integer;
+  mExpected: Boolean;
 begin
   Result := '';
   mCount := 0;
-  for mWord in AMessage.Split([' ', ':', ',', ';', '(', ')', '[', ']', '.', '"', '''', #9, #10, #13]) do
+  mExpected := True;
+  for mWord in AMessage.Replace(':', ': ').Replace(']', '] ').Split([' ', #9, #10, #13],
+    TStringSplitOptions.ExcludeEmpty) do
   begin
-    if (mCount < cMaxCodes) and IsCode(mWord) and ((' ' + Result + ' ').IndexOf(' ' + mWord + ' ') < 0) then
+    mCode := mWord.TrimRight([':', ',', ';', '.', ')', ']']);
+    if mExpected and (mCount < cMaxCodes) and IsCode(mCode) and
+      ((' ' + Result + ' ').IndexOf(' ' + mCode + ' ') < 0) then
     begin
-      Result := Trim(Result + ' ' + mWord);
+      Result := Trim(Result + ' ' + mCode);
       Inc(mCount);
     end;
+    mExpected := mWord.EndsWith(':') or mWord.EndsWith(']');
   end;
 end;
 
@@ -333,7 +344,7 @@ begin
     case TTextFiles.OpenExclusive(AFileName, True, cWaitMs, cStepMs, mStream, AError) of
       TTextExclusiveOpen.Opened:
         try
-          if not (LastByte(mStream) in [0, Ord(cLineFeed)]) then
+          if LacksLineFeed(mStream) then
           begin
             mLine := cLineFeed + mLine;
           end;

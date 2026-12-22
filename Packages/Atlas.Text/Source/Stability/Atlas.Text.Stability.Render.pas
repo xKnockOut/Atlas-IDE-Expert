@@ -107,6 +107,9 @@ begin
       begin
         mLines.Add(RowOf(mVersion, AEnglish));
       end;
+    end;
+    if (Length(ARead.Events) > 0) or (ARead.Skipped > 0) then
+    begin
       mLines.Add('');
       mLines.Add(FootOf(ARead, AEnglish));
     end;

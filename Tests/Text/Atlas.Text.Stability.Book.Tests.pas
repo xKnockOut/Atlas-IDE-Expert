@@ -15,6 +15,9 @@ type
   private
     FFolder: string;
     function FileName: string;
+    /// <summary>Ein Ereignis, dahinter der abgerissene Rest ATorn, dann noch ein Ereignis: Beide müssen lesbar
+    /// bleiben, der Rest zählt als eine beschädigte Zeile.</summary>
+    procedure CheckAppendAfter(const ATorn: string);
   public
     [Setup]
     procedure Setup;
@@ -35,7 +38,17 @@ type
     [Test]
     procedure CompilerCodeWithoutCodeIsEmpty;
     [Test]
+    procedure CompilerCodeLeavesOutUnitNames;
+    [Test]
+    procedure CompilerCodeEndsAtPunctuation;
+    [Test]
     procedure AppendWritesOneLinePerEvent;
+    [Test]
+    procedure AppendAfterTornLineStartsNewLine;
+    [Test]
+    procedure AppendAfterNullBytesStartsNewLine;
+    [Test]
+    procedure AppendKeepsUmlauts;
     [Test]
     procedure CompactRemovesOldEventsOnce;
     [Test]
@@ -93,6 +106,19 @@ end;
 function TStabilityBookTests.FileName: string;
 begin
   Result := TPath.Combine(TPath.Combine(FFolder, 'Atlas'), TStabilityBook.cFileName);
+end;
+
+procedure TStabilityBookTests.CheckAppendAfter(const ATorn: string);
+var
+  mError: string;
+  mRead: TStabilityRead;
+begin
+  Assert.IsTrue(TStabilityBook.Append(FileName, HangEvent(cNow - 1), mError), mError);
+  TFile.AppendAllText(FileName, ATorn, TEncoding.ASCII);
+  Assert.IsTrue(TStabilityBook.Append(FileName, HangEvent(cNow), mError), mError);
+  mRead := TStabilityBook.Load(FileName);
+  Assert.AreEqual(2, Integer(Length(mRead.Events)));
+  Assert.AreEqual(1, mRead.Skipped);
 end;
 
 procedure TStabilityBookTests.LineKeepsAllFields;
@@ -199,6 +225,21 @@ begin
   Assert.AreEqual('F2084 C1234', TStabilityBook.CompilerCode('F2084 Internal Error: C1234 in X.pas'));
 end;
 
+procedure TStabilityBookTests.CompilerCodeLeavesOutUnitNames;
+begin
+  Assert.AreEqual('F2084 URW1147', TStabilityBook.CompilerCode(
+    '[dcc32 Fatal Error] U1234.pas(12): F2084 Internal Error: URW1147'));
+  Assert.AreEqual('F2084 C1234', TStabilityBook.CompilerCode('F2084 Internal Error: C1234 in unit FRM0815'));
+  Assert.AreEqual('F2084', TStabilityBook.CompilerCode('C:\Kasse\U1234.pas(7): F2084 Interner Fehler in U1234'));
+  Assert.AreEqual('F2084 S8016', TStabilityBook.CompilerCode('[dcc64 Fatal Error] FRM0815(3): F2084 Error:S8016'));
+end;
+
+procedure TStabilityBookTests.CompilerCodeEndsAtPunctuation;
+begin
+  Assert.AreEqual('F2084 URW1147', TStabilityBook.CompilerCode('error F2084: F2084 Internal Error: URW1147.'));
+  Assert.AreEqual('F2084 L1496', TStabilityBook.CompilerCode('F2084: Interner Fehler: L1496, Zeile 3'));
+end;
+
 procedure TStabilityBookTests.AppendWritesOneLinePerEvent;
 var
   mError, mText: string;
@@ -212,6 +253,30 @@ begin
   mRead := TStabilityBook.Load(FileName);
   Assert.AreEqual(2, Integer(Length(mRead.Events)));
   Assert.IsTrue(mRead.Events[1].Kind = TStabilityKind.CompilerInternal);
+end;
+
+procedure TStabilityBookTests.AppendAfterTornLineStartsNewLine;
+begin
+  CheckAppendAfter('{"t":"2026-12-1');
+end;
+
+procedure TStabilityBookTests.AppendAfterNullBytesStartsNewLine;
+begin
+  CheckAppendAfter('{"t":"2026-12-1' + #0#0#0);
+end;
+
+procedure TStabilityBookTests.AppendKeepsUmlauts;
+var
+  mEvent: TStabilityEvent;
+  mError: string;
+begin
+  mEvent := HangEvent(cNow);
+  mEvent.Feature := 'Atlas-Prüfung';
+  mEvent.Detail := 'Größe ändern';
+  Assert.IsTrue(TStabilityBook.Append(FileName, mEvent, mError), mError);
+  mEvent := TStabilityBook.Load(FileName).Events[0];
+  Assert.AreEqual('Atlas-Prüfung', mEvent.Feature);
+  Assert.AreEqual('Größe ändern', mEvent.Detail);
 end;
 
 procedure TStabilityBookTests.CompactRemovesOldEventsOnce;
