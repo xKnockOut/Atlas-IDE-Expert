@@ -76,8 +76,6 @@ type
     /// <summary>Code-Abfragen über alle Projekte der Gruppe (#1351) für query_code, --query und die Regeln
     /// query:&lt;name&gt;; ein Dienst, damit ein Ergebnis je Index-Stand einmal gerechnet wird.</summary>
     FQueries: ICodeQueries;
-    /// <summary>Hauptarbeitsbereich und die übrigen Projekte der Gruppe.</summary>
-    function Workspaces: TArray<TCoreWorkspace>;
     /// <summary>Quelle für Code-Abfragen über alle Dateien der Gruppe; False ohne Projekt.</summary>
     function QuerySource(out ASource: TQuerySource): Boolean;
     /// <summary>Setzt die gemeinsamen Vorgaben und Ereignisse am Arbeitsbereich AWorkspace.</summary>
@@ -102,6 +100,8 @@ type
     function WaitForIndex(ATimeoutMs: Cardinal): Boolean;
     /// <summary>Projekte geladen und Index fertig? Sonst der Grund in AReason.</summary>
     function Ready(out AReason: string): Boolean;
+    /// <summary>Hauptarbeitsbereich und die übrigen Projekte der Gruppe.</summary>
+    function Workspaces: TArray<TCoreWorkspace>;
     /// <summary>Projektdateien aller Projekte der Gruppe.</summary>
     function AllFiles: TArray<string>;
     /// <summary>Lädt AUnitName über die Suchpfade des ersten Projekts nach, das sie findet.</summary>
@@ -128,6 +128,8 @@ type
     property Main: TCoreWorkspace read FMain;
     /// <summary>Symbolindex aller Projekte der Gruppe.</summary>
     property Index: ISymbolIndex read FIndex;
+    /// <summary>Log der Gruppe.</summary>
+    property Logger: ILogger read FLogger;
     /// <summary>Vor Load setzen (#62): Anmeldung am Index-Cache.</summary>
     property ProcessIdentity: TIndexProcessInfo read FProcessIdentity write FProcessIdentity;
     /// <summary>Vor Load setzen (#1112): Ordner der Index-Caches.</summary>

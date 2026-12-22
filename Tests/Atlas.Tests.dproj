@@ -5322,6 +5322,7 @@
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.TestUnits.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Workspaces.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Settings.pas"/>
+        <DCCReference Include="..\Application\Source\Shell\Shell.Composition.ProjectFindings.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.RuleContext.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Ide.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Mcp.pas"/>
@@ -5479,6 +5480,7 @@
         <DCCReference Include="Application\Shell\Shell.Composition.TestUnits.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Workspaces.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Settings.Tests.pas"/>
+        <DCCReference Include="Application\Shell\Shell.Composition.ProjectFindings.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.RuleContext.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Ide.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Configuration.Tests.pas"/>
@@ -5532,6 +5534,8 @@
         <DCCReference Include="..\Application\Source\Core\Core.Linter.IndexCoverage.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.IndexVerify.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.FindingsCache.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.FindingsCache.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.ProjectFindings.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.FindingsKeys.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.IndexGapStatus.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.LibraryNames.pas"/>
@@ -5608,6 +5612,8 @@
         <DCCReference Include="Application\Core\Core.Linter.IndexCoverage.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.IndexVerify.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.FindingsCache.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.FindingsCache.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.ProjectFindings.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.FindingsKeys.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.IndexGapStatus.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.LibraryNames.Tests.pas"/>

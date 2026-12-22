@@ -13,7 +13,7 @@
 ///
 /// Neu gezählt werden nur Units, deren Eingaben sich geändert haben: Das Gedächtnis (TResolutionStore) hält die Zahlen
 /// je Unit mit einem Schlüssel aus Text, Include- und Formulardateien, sichtbarem Teil der uses-Hülle
-/// (TLinterFindingsKeys), Bibliotheks-Units, Defines, Namensräumen und Server. Es liegt neben dem Index-Cache; nach
+/// samt Bibliotheks-Units (TLinterFindingsKeys), Defines, Namensräumen und Server. Es liegt neben dem Index-Cache; nach
 /// einem Neustart zählt der Server deshalb nur, was sich seitdem geändert hat. Schreiben darf es nur, wer die Sperre
 /// des Index-Caches hält.</remarks>
 unit Core.IndexResolutionStatus;
@@ -188,12 +188,11 @@ begin
   end;
 end;
 
-/// <summary>Was für alle Units gleich ist: Server, Bibliothek, Namensräume und Defines.</summary>
-function RunKeyOf(const AUnits: TArray<TUnitIndex>; AKeys: TLinterFindingsKeys;
-  const ANamespaces: TArray<string>): string;
+/// <summary>Was für alle Units gleich ist: Server, Namensräume und Defines.</summary>
+function RunKeyOf(const AUnits: TArray<TUnitIndex>; const ANamespaces: TArray<string>): string;
 begin
   Result := THashSHA2.GetHashString(string.Join(sLineBreak, TArray<string>.Create(
-    TAtlasVersion.cVersion, TLinterFindingsKeys.DiskStamp(ParamStr(0)), AKeys.LibraryKey,
+    TAtlasVersion.cVersion, TLinterFindingsKeys.DiskStamp(ParamStr(0)),
     string.Join(';', ANamespaces), DefinesOf(AUnits))));
 end;
 
@@ -303,7 +302,7 @@ begin
     mOptions.Namespaces := AScope.Namespaces;
     mOptions.ReadText := FReadText;
     mOptions.Cancelled := ACancelled;
-    mOptions.Memory := FStore.MemoryFor(InputKeyOf(mKeys, RunKeyOf(mUnits, mKeys, AScope.Namespaces)));
+    mOptions.Memory := FStore.MemoryFor(InputKeyOf(mKeys, RunKeyOf(mUnits, AScope.Namespaces)));
     Result := TResolutionCoverageAnalysis.Analyze(AIndex, mOptions);
     // Die Schlüssel leben nur bis zum Ende dieser Routine.
     mOptions.Memory := nil;

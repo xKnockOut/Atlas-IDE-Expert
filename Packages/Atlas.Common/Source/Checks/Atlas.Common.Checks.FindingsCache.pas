@@ -5,7 +5,8 @@
 /// Lauf unveränderte Dateien nicht neu prüft.
 /// - Ablage neben dem Index-Cache des Projekts (findings-&lt;Format&gt;.atlasidx im selben Ordner): gleiche Wurzel,
 ///   Formatversion im Namen, und weil die Endung die der Index-Caches ist, gelten Aufräumen, verwaiste Caches und
-///   „Index löschen“ bzw. --clear-cache auch für ihn. Schreiben darf nur, wer die Sperre des Index-Caches hält.
+///   „Index löschen“ bzw. --clear-cache auch für ihn. Schreiben darf nur, wer die Sperre des Index-Caches hält. Die
+///   Projektprüfung des Servers hat daneben ihre eigene Datei (project-findings-&lt;Format&gt;.atlasidx).
 /// - Laufschlüssel: Alles, was für alle Dateien gleich ist (Server, Einstellungen, Stand des Projekts), bildet der
 ///   Aufrufer zu einem Text. Passt er nicht zu dem der Datei, gilt der ganze Cache als leer.
 /// - Schlüssel je Datei: bildet der Aufrufer (Teil 1: SHA-256 des Inhalts, KeyOf; Teil 2 dazu Formulardatei und
@@ -62,15 +63,21 @@ type
     function ReadUnits(const AJson: string): Boolean;
     /// <summary>Alle Einträge als JSON mit Format und Laufschlüssel, wie ReadUnits sie liest.</summary>
     function Json: string;
-    /// <summary>Entfernt Dateien älterer Formate (findings-1 … findings-&lt;Format-1&gt;) im Ordner von AFileName.
-    /// </summary>
+    /// <summary>Entfernt Dateien älterer Formate (gleicher Name wie AFileName mit den Nummern 1 … Format-1) in dessen
+    /// Ordner.</summary>
     class procedure RemoveOlderFormats(const AFileName: string); static;
   public
     /// <summary>Leerer Cache für den Laufschlüssel ARunKey.</summary>
     constructor Create(const ARunKey: string);
     destructor Destroy; override;
-    /// <summary>Datei des Befund-Caches im Ordner des Index-Caches AIndexCacheFile.</summary>
+    /// <summary>Datei des Befund-Caches von --check im Ordner des Index-Caches AIndexCacheFile.</summary>
     class function FileBeside(const AIndexCacheFile: string): string; static;
+    /// <summary>Wie FileBeside für die Projektprüfung des Servers: eigene Datei, weil sie für den Editor prüft und
+    /// mehrere Projekte zusammen hält.</summary>
+    class function ProjectFileBeside(const AIndexCacheFile: string): string; static;
+    /// <summary>Wie FileBeside für get_diagnostics im MCP-Modus: eigene Datei, weil sie ohne die Typen der IDE prüft und
+    /// der Server der IDE sie sonst verwürfe.</summary>
+    class function McpFileBeside(const AIndexCacheFile: string): string; static;
     /// <summary>Schlüssel einer Datei mit dem Inhalt AText.</summary>
     class function KeyOf(const AText: string): string; static;
     /// <summary>Liest AFileName; False (und leer), wenn die Datei fehlt, beschädigt ist oder einen anderen
@@ -83,6 +90,8 @@ type
     function TryGet(const APath: string; out AEntry: TFindingsCacheEntry): Boolean;
     /// <summary>Nimmt das Ergebnis AEntry der Datei APath auf oder ersetzt es.</summary>
     procedure Put(const APath: string; const AEntry: TFindingsCacheEntry);
+    /// <summary>Verwirft alle Einträge; Save schreibt danach auch einen leeren Cache.</summary>
+    procedure Clear;
     /// <summary>Zahl der Einträge.</summary>
     function Count: Integer;
   end;
@@ -103,6 +112,10 @@ const
   cTexts = 'texts';
   /// <summary>Name der Datei mit Formatversion (findings-4.atlasidx).</summary>
   cFileName = 'findings-%d.atlasidx';
+  /// <summary>Dasselbe für die Projektprüfung des Servers.</summary>
+  cProjectFileName = 'project-findings-%d.atlasidx';
+  /// <summary>Dasselbe für den MCP-Modus.</summary>
+  cMcpFileName = 'mcp-findings-%d.atlasidx';
 
 { TFindingsCache }
 
@@ -122,6 +135,16 @@ end;
 class function TFindingsCache.FileBeside(const AIndexCacheFile: string): string;
 begin
   Result := TPath.Combine(ExtractFileDir(AIndexCacheFile), Format(cFileName, [cFormatVersion]));
+end;
+
+class function TFindingsCache.ProjectFileBeside(const AIndexCacheFile: string): string;
+begin
+  Result := TPath.Combine(ExtractFileDir(AIndexCacheFile), Format(cProjectFileName, [cFormatVersion]));
+end;
+
+class function TFindingsCache.McpFileBeside(const AIndexCacheFile: string): string;
+begin
+  Result := TPath.Combine(ExtractFileDir(AIndexCacheFile), Format(cMcpFileName, [cFormatVersion]));
 end;
 
 class function TFindingsCache.KeyOf(const AText: string): string;
@@ -241,11 +264,13 @@ end;
 class procedure TFindingsCache.RemoveOlderFormats(const AFileName: string);
 var
   mVersion: Integer;
-  mOld: string;
+  mPrefix, mOld: string;
 begin
+  // Bis zum Strich vor der Nummer: findings-, project-findings- bzw. mcp-findings-.
+  mPrefix := Copy(AFileName, 1, LastDelimiter('-', AFileName));
   for mVersion := 1 to cFormatVersion - 1 do
   begin
-    mOld := TPath.Combine(ExtractFileDir(AFileName), Format(cFileName, [mVersion]));
+    mOld := mPrefix + IntToStr(mVersion) + ExtractFileExt(AFileName);
     // Scheitert das Löschen (Datei gesperrt), kostet das nur Platz; der nächste Lauf versucht es wieder.
     if TFile.Exists(mOld) then
     begin
@@ -299,6 +324,17 @@ begin
   TMonitor.Enter(FEntries);
   try
     FEntries.AddOrSetValue(PathKey(APath), AEntry);
+    FChanged := True;
+  finally
+    TMonitor.Exit(FEntries);
+  end;
+end;
+
+procedure TFindingsCache.Clear;
+begin
+  TMonitor.Enter(FEntries);
+  try
+    FEntries.Clear;
     FChanged := True;
   finally
     TMonitor.Exit(FEntries);

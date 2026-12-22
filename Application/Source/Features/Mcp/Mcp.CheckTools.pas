@@ -29,6 +29,10 @@ type
     /// vollen Pfad.</summary>
     class function Diagnostics(const AScope: TMcpRuleScope; const AFiles: TArray<string>;
       const AReadText: TReferenceReadText; const AExtra: TArray<TCheckedFile>): string; static;
+    /// <summary>Wie Diagnostics für alle Dateien des Projekts: ein Lauf mit dem Befund-Cache, der unveränderte Dateien
+    /// nicht noch einmal prüft (#3957).</summary>
+    class function ProjectDiagnostics(const AScope: TMcpRuleScope; const AFiles: TArray<string>;
+      const AReadText: TReferenceReadText; const AExtra: TArray<TCheckedFile>): string; static;
     /// <summary>hook_check: Befunde ab ASeverity (Warning: Warnungen und Fehler) einer gerade bearbeiteten
     /// Datei als Ausgabe eines PostToolUse-Hooks von Claude Code: JSON mit
     /// hookSpecificOutput.additionalContext, damit Claude die Befunde sofort sieht. Leer, wenn die Datei
@@ -169,8 +173,18 @@ end;
 
 /// <summary>Befunde aus AScope.Checks in AText (Inhalt von AFileName).</summary>
 function FileFindings(const AScope: TMcpRuleScope; const AFileName, AText: string): TArray<TRuleFinding>;
+var
+  mPath: string;
 begin
-  Result := AScope.Checks.Check(AFileName, TTextNames.RelativeTo(AScope.Root, AFileName), AText, AScope.Settings);
+  mPath := TTextNames.RelativeTo(AScope.Root, AFileName);
+  if AScope.InProject then
+  begin
+    Result := AScope.Checks.CheckInProject(AFileName, mPath, AText, AScope.Settings);
+  end
+  else
+  begin
+    Result := AScope.Checks.Check(AFileName, mPath, AText, AScope.Settings);
+  end;
 end;
 
 /// <summary>Befunde AFindings von AFileName als Zeilen in ALines, solange ACount (mitgezählt) unter MaxFindings
@@ -228,6 +242,22 @@ begin
     Result := TrimRight(mLines.Text);
   finally
     mLines.Free;
+  end;
+end;
+
+class function TMcpCheckTools.ProjectDiagnostics(const AScope: TMcpRuleScope; const AFiles: TArray<string>;
+  const AReadText: TReferenceReadText; const AExtra: TArray<TCheckedFile>): string;
+var
+  mScope: TMcpRuleScope;
+  mRun: Integer;
+begin
+  mScope := AScope;
+  mScope.InProject := True;
+  mRun := AScope.Checks.BeginProject;
+  try
+    Result := Diagnostics(mScope, AFiles, AReadText, AExtra);
+  finally
+    AScope.Checks.EndProject(mRun);
   end;
 end;
 

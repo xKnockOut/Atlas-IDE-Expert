@@ -9,6 +9,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.Common.Diagnostics.CheckCache,
   Atlas.Tests.McpProject;
 
 type
@@ -16,6 +17,8 @@ type
   TMcpCheckToolTests = class
   private
     FProject: TTestMcpProject;
+    /// <summary>Text von get_diagnostics ohne Datei; ACache: was der Befund-Cache dabei gezählt hat.</summary>
+    function ProjectDiagnostics(out ACache: TCheckCacheCounts): string;
   public
     [Setup]
     procedure Setup;
@@ -35,6 +38,11 @@ type
     /// einer genannten Formulardatei; eine ohne Marken zählt nicht mit.</summary>
     [Test]
     procedure DiagnosticsFindConflictsInForms;
+    /// <summary>#3957: Der zweite Aufruf von get_diagnostics ohne Datei übernimmt alle Befunde und antwortet gleich, auch
+    /// in einem neuen Server; nach einer Änderung prüft er nur, was sie betrifft. Die Cache-Datei liegt neben dem
+    /// Index.</summary>
+    [Test]
+    procedure ProjectDiagnosticsUseTheFindingsCache;
     /// <summary>hook_check nach dem Schreiben meldet den fehlenden case-Wert; vor dem Schreiben nichts; Pfade
     /// außerhalb des Projekts bleiben still; falscher Zeitpunkt ist ein Fehler.</summary>
     [Test]
@@ -54,7 +62,9 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  System.IOUtils,
+  Atlas.Common.Diagnostics.CheckProfile;
 
 { TMcpCheckToolTests }
 
@@ -157,6 +167,50 @@ begin
   Assert.DoesNotContain(FProject.Text('get_diagnostics', '{}'), 'Lager.dfm:');
   Assert.Contains(FProject.Text('get_diagnostics', '{"file":"Wahl.dfm"}'), 'merge-conflict-marker');
   Assert.DoesNotContain(FProject.Text('get_diagnostics', '{"file":"Lager.dfm"}'), '[syntax]');
+end;
+
+function TMcpCheckToolTests.ProjectDiagnostics(out ACache: TCheckCacheCounts): string;
+var
+  mProfiler, mPrevious: TCheckProfiler;
+begin
+  mProfiler := TCheckProfiler.Create;
+  try
+    mProfiler.BeginRun(Now);
+    mPrevious := TCheckProfiler.Attach(mProfiler);
+    try
+      Result := FProject.Text('get_diagnostics', '{}');
+    finally
+      TCheckProfiler.Attach(mPrevious);
+    end;
+    ACache := mProfiler.Snapshot(TCheckRunProfile.cTop).Cache;
+  finally
+    mProfiler.Free;
+  end;
+end;
+
+procedure TMcpCheckToolTests.ProjectDiagnosticsUseTheFindingsCache;
+var
+  mCache: TCheckCacheCounts;
+  mFirst, mFile: string;
+begin
+  mFirst := ProjectDiagnostics(mCache);
+  Assert.Contains(mFirst, 'case-missing-enum-value');
+  Assert.IsTrue(mCache.Total > 2, 'Units des Projekts');
+  Assert.AreEqual(mCache.Total, mCache.Files[TCheckCacheResult.NewFile]);
+  Assert.AreEqual(1, Integer(Length(TDirectory.GetFiles(FProject.Folder, 'mcp-findings-*',
+    TSearchOption.soAllDirectories))));
+  Assert.AreEqual(mFirst, ProjectDiagnostics(mCache));
+  Assert.AreEqual(mCache.Total, mCache.Files[TCheckCacheResult.Reused], 'zweiter Aufruf');
+  FProject.Restart;
+  Assert.AreEqual(mFirst, ProjectDiagnostics(mCache));
+  Assert.AreEqual(mCache.Total, mCache.Files[TCheckCacheResult.Reused], 'neuer Server');
+  mFile := FProject.PathOf('Lager.pas');
+  TFile.WriteAllText(mFile, TFile.ReadAllText(mFile, TEncoding.UTF8).Replace('Inc(FInhalt);', 'Inc(FInhalt, 2);'));
+  TFile.SetLastWriteTime(mFile, Now + 2 / SecsPerDay);
+  FProject.Restart;
+  Assert.AreEqual(mFirst, ProjectDiagnostics(mCache));
+  Assert.AreEqual(1, mCache.Checked, 'nur Lager');
+  Assert.AreEqual(1, mCache.Files[TCheckCacheResult.FileChanged]);
 end;
 
 initialization

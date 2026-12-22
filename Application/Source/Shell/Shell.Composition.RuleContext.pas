@@ -41,6 +41,8 @@ type
     /// <summary>Ist die Datei im Editor geöffnet? Ihre Treffer bleiben im Memo vor denen der Projektprüfung; nil ohne
     /// Editor.</summary>
     IsOpen: TRuleFindingsOpenFile;
+    /// <summary>Befund-Cache der Projektprüfung für nicht geöffnete Dateien; nil = ohne (#3957).</summary>
+    Findings: IFindingsStore;
   end;
 
   /// <summary>Umfeld der Prüfregeln je Datei.</summary>
@@ -70,6 +72,9 @@ type
     procedure ReadFormFile(const AFileName: string; var AContext: TRuleCheckContext);
     /// <summary>Schreibt einen Wechsel des Schalters der Prüfregeln einmal ins Log.</summary>
     procedure LogRuleChecksState(AState: Integer);
+    /// <summary>Befund-Cache für AContext; nil für geöffnete Dateien, ohne fertigen Index (dann schweigen Regeln) und
+    /// ohne check.cache.</summary>
+    function StoreFor(const AContext: TRuleCheckContext): IFindingsStore;
   public
     /// <summary>Umfeld der Prüfregeln mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellRuleContextServices);
@@ -78,6 +83,9 @@ type
     /// <summary>Wie RuleContextFor für die Prüfung im Editor: ohne Regeln, solange ruleChecks.enabled aus ist; ein
     /// Wechsel steht im Log.</summary>
     function LiveRuleContextFor(const AUri: string; out AContext: TRuleCheckContext): Boolean;
+    /// <summary>Einstellungen, Index oder andere Dateien haben sich geändert: Gemerkte Treffer gelten auch bei gleichem
+    /// Text nicht mehr.</summary>
+    procedure Expire;
   end;
 
 implementation
@@ -279,7 +287,23 @@ begin
   AContext.FolderExists := TRuleFolderFiles.FolderExists(ExtractFilePath(mFileName));
   AContext.ListUnits := TRuleFolderFiles.ListUnits(ExtractFilePath(mFileName));
   AContext.Memo := FMemo;
+  AContext.Store := StoreFor(AContext);
   Result := True;
+end;
+
+function TShellRuleContext.StoreFor(const AContext: TRuleCheckContext): IFindingsStore;
+begin
+  Result := nil;
+  if (AContext.Rules <> nil) and (AContext.Services.Index <> nil) and AContext.Settings.CheckFindingsCache and
+    not (Assigned(FServices.IsOpen) and FServices.IsOpen(AContext.FileName)) then
+  begin
+    Result := FServices.Findings;
+  end;
+end;
+
+procedure TShellRuleContext.Expire;
+begin
+  FMemo.Expire;
 end;
 
 function TShellRuleContext.LiveRuleContextFor(const AUri: string; out AContext: TRuleCheckContext): Boolean;

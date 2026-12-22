@@ -15,6 +15,10 @@ type
   public
     [Test]
     procedure ReadsDiagnosticsOfNewServer;
+    /// <summary>checkRun.cache (#3957): Regeln, die fremde Rümpfe lesen, zählen zu den projektweiten; ohne den Schlüssel
+    /// oder mit null ist der Cache unbekannt.</summary>
+    [Test]
+    procedure ReadsFindingsCache;
     [Test]
     procedure OldServerKeepsOldValues;
     [Test]
@@ -92,6 +96,26 @@ begin
   Assert.AreEqual<Int64>(3200, mSnapshot.OldestWaitMs);
   Assert.AreEqual(98, mSnapshot.IndexHitPercent);
   Assert.AreEqual(76, mSnapshot.TreeHitPercent);
+end;
+
+procedure TAtlasServerSnapshotTests.ReadsFindingsCache;
+var
+  mCache: TAtlasServerFindingsCache;
+begin
+  mCache := TAtlasServerSnapshot.Parse('{"checkRun":{"serial":1,"cache":{"reused":780,"bodyRules":3,"projectRules":4,' +
+    '"checked":{"total":15,"new":1,"changed":2,"usedUnitChanged":3,"suppressions":4,"projectFindings":5,"sample":0}}}}')
+    .CheckCache;
+  Assert.IsTrue(mCache.Known);
+  Assert.AreEqual(780, mCache.Reused);
+  Assert.AreEqual(7, mCache.ProjectRules);
+  Assert.AreEqual(15, mCache.Checked);
+  Assert.AreEqual(1, mCache.Reasons[TAtlasServerCheckReason.New]);
+  Assert.AreEqual(2, mCache.Reasons[TAtlasServerCheckReason.Changed]);
+  Assert.AreEqual(3, mCache.Reasons[TAtlasServerCheckReason.UsedUnitChanged]);
+  Assert.AreEqual(4, mCache.Reasons[TAtlasServerCheckReason.Suppressions]);
+  Assert.AreEqual(5, mCache.Reasons[TAtlasServerCheckReason.ProjectFindings]);
+  Assert.IsFalse(TAtlasServerSnapshot.Parse('{"checkRun":{"serial":1,"cache":null}}').CheckCache.Known, 'null');
+  Assert.IsFalse(TAtlasServerSnapshot.Parse(NewServerJson).CheckCache.Known, 'älterer Server');
 end;
 
 procedure TAtlasServerSnapshotTests.OldServerKeepsOldValues;

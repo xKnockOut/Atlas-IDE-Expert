@@ -47,44 +47,18 @@ begin
     end;
 end;
 
-/// <summary>Nur die Befunde der Regeln ab der Reichweite AReach aus ACheck.</summary>
-function FindingsFrom(AReach: TRuleReach; const ACheck: TCoreLinterCheckText): TCoreLinterCheckText;
+/// <summary>Prüfung mit den Regeln aus ARules ab der Reichweite AReach; liefert nur deren Befunde.</summary>
+function CheckFrom(AReach: TRuleReach; const ARules: TArray<IRule>): TCoreLinterCheckText;
+var
+  mCheck: TCoreLinterCheckText;
 begin
+  mCheck := CheckWith(TRuleScopes.RulesFrom(AReach, ARules));
   Result :=
     function(const ASettings: TServerSettings; const ARelativePath, AText: string; const AProject: TCheckProject;
       const ASource: TPascalSource; out AScopes: TFindingScopes): TArray<TRuleFinding>
-    var
-      mFinding: TRuleFinding;
     begin
-      Result := nil;
-      for mFinding in ACheck(ASettings, ARelativePath, AText, AProject, ASource, AScopes) do
-      begin
-        if TRuleScopes.ReachOf(mFinding.RuleId) >= AReach then
-        begin
-          Result := Result + [mFinding];
-        end;
-      end;
+      Result := TRuleScopes.FindingsFrom(AReach, mCheck(ASettings, ARelativePath, AText, AProject, ASource, AScopes));
     end;
-end;
-
-/// <summary>Prüfung mit den Regeln aus ARules ab der Reichweite AReach. Regeln, die neue Namen vorgeben
-/// (IRuleNewNames), laufen mit, damit Korrekturen dieselben Namen tragen wie in der Prüfung mit allen Regeln; ihre
-/// Befunde fallen weg.</summary>
-function CheckFrom(AReach: TRuleReach; const ARules: TArray<IRule>): TCoreLinterCheckText;
-var
-  mRules: TArray<IRule>;
-  mRule: IRule;
-  mNames: IRuleNewNames;
-begin
-  mRules := nil;
-  for mRule in ARules do
-  begin
-    if (TRuleScopes.ReachOf(mRule.Descriptor.Id) >= AReach) or Supports(mRule, IRuleNewNames, mNames) then
-    begin
-      mRules := mRules + [mRule];
-    end;
-  end;
-  Result := FindingsFrom(AReach, CheckWith(mRules));
 end;
 
 function FixCheckOf(const ARules: TArray<IRule>): TCoreLinterFixCheck;

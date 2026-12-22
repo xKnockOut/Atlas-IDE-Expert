@@ -227,6 +227,8 @@ type
     procedure CustomizeBar;
     /// <summary>Schreibt die Kopfzeile mit Prozess, Version, Laufzeit, Zustand und Neustarts.</summary>
     procedure UpdateServerTexts;
+    /// <summary>Text zum Prüflauf: laufend, letzter oder noch keiner, darunter der Befund-Cache.</summary>
+    function CheckRunText: string;
     /// <summary>Reiter in FPages, zunächst verborgen (ohne Fenster scheitert ein sichtbarer Reiter).</summary>
     function NewTab(const ACaption: string): TTabSheet;
   protected
@@ -249,7 +251,7 @@ type
     property Header: TLabel read FHeader;
     /// <summary>Zeile der Warteschlange.</summary>
     property QueueLine: TLabel read FQueue;
-    /// <summary>Zeile des letzten Prüflaufs.</summary>
+    /// <summary>Zeile des letzten Prüflaufs, darunter sein Befund-Cache.</summary>
     property CheckRunLine: TLabel read FCheckRun;
     /// <summary>Hinweis bei überschrittenem Speicherbudget.</summary>
     property OverBudget: TLabel read FOverBudget;
@@ -1053,7 +1055,7 @@ begin
   FHeader.EllipsisPosition := epEndEllipsis;
   FHeader.Font.Style := [fsBold];
   FQueue := PlaceLine(TAtlasWrapLabel.Create(Self), FHeader);
-  FCheckRun := NewLine(FQueue);
+  FCheckRun := PlaceLine(TAtlasWrapLabel.Create(Self), FQueue);
   FMemory := TAtlasServerMemoryChart.Create(Self);
   FMemory.Parent := FServerTab;
   FMemory.Align := alTop;
@@ -1186,20 +1188,31 @@ begin
     TAtlasServerTexts.Duration(FSnapshot.OldestWaitMs)]) + sLineBreak +
     TAtlasStatusStrings.Fmt(TAtlasStatusTextId.ServerWindowCacheHits, [PercentText(FSnapshot.IndexHitPercent),
     PercentText(FSnapshot.TreeHitPercent), Max(FSnapshot.Units, 0)]));
+  SetCaptionIfChanged(FCheckRun, CheckRunText);
+end;
+
+function TAtlasServerFrame.CheckRunText: string;
+var
+  mCache: string;
+begin
   if FSnapshot.CheckActive then
   begin
-    SetCaptionIfChanged(FCheckRun, TAtlasStatusStrings.Fmt(TAtlasStatusTextId.ServerWindowCheckRunning,
-      [FSnapshot.CheckUnits]));
+    Result := TAtlasStatusStrings.Fmt(TAtlasStatusTextId.ServerWindowCheckRunning, [FSnapshot.CheckUnits]);
   end
   else if FSnapshot.CheckSerial = 0 then
   begin
-    SetCaptionIfChanged(FCheckRun, TAtlasStatusStrings.Text(TAtlasStatusTextId.ServerWindowNoCheckRun));
+    Result := TAtlasStatusStrings.Text(TAtlasStatusTextId.ServerWindowNoCheckRun);
   end
   else
   begin
-    SetCaptionIfChanged(FCheckRun, TAtlasStatusStrings.Fmt(TAtlasStatusTextId.ServerWindowCheckRun,
+    Result := TAtlasStatusStrings.Fmt(TAtlasStatusTextId.ServerWindowCheckRun,
       [FormatDateTime('hh":"nn', FSnapshot.CheckStarted), FSnapshot.CheckUnits,
-      TAtlasServerTexts.Duration(FSnapshot.CheckDurationMs)]));
+      TAtlasServerTexts.Duration(FSnapshot.CheckDurationMs)]);
+  end;
+  mCache := TAtlasStatusStrings.FindingsCache(FSnapshot.CheckCache);
+  if mCache <> '' then
+  begin
+    Result := Result + sLineBreak + mCache;
   end;
 end;
 
