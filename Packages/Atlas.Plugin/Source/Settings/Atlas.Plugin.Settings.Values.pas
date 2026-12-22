@@ -205,6 +205,9 @@ type
     cIssuesSprintAsk = Atlas.Plugin.Settings.Values.Issues.cIssuesSprintAsk;
     cIssuesSprintAlways = Atlas.Plugin.Settings.Values.Issues.cIssuesSprintAlways;
     cIssuesSprintNever = Atlas.Plugin.Settings.Values.Issues.cIssuesSprintNever;
+    cIssuesMentionUnit = Atlas.Plugin.Settings.Values.Issues.cIssuesMentionUnit;
+    cIssuesMentionSymbol = Atlas.Plugin.Settings.Values.Issues.cIssuesMentionSymbol;
+    cIssuesMentionLine = Atlas.Plugin.Settings.Values.Issues.cIssuesMentionLine;
     cIssuesGitHubStateProject = Atlas.Plugin.Settings.Values.Issues.cIssuesGitHubStateProject;
     cIssuesGitHubStateLabel = Atlas.Plugin.Settings.Values.Issues.cIssuesGitHubStateLabel;
     cBeginEndAlways = Atlas.Plugin.Settings.Values.Editor.cBeginEndAlways;
@@ -3532,6 +3535,16 @@ type
     /// <summary>Beim Beginnen in den laufenden Sprint des Boards aufnehmen (#2128, issues.sprintOnStart):
     /// IssuesSprintAsk (Vorgabe), IssuesSprintAlways oder IssuesSprintNever.</summary>
     property IssuesSprintOnStart: string read FIssueWork.IssuesSprintOnStart write FIssueWork.IssuesSprintOnStart;
+    /// <summary>Offene Issues, die eine Unit nennen (#2139, issues.mentions): Leiste und Marken im Editor, Befehl
+    /// „Offene Issues zu dieser Unit“; aus = keine Abfrage, kein Befehl.</summary>
+    property IssuesMentions: Boolean read FIssueWork.IssuesMentions write FIssueWork.IssuesMentions;
+    /// <summary>Auch Kommentare nach Nennungen durchsuchen (#2139, issues.mentions.comments).</summary>
+    property IssuesMentionsComments: Boolean read FIssueWork.IssuesMentionsComments
+      write FIssueWork.IssuesMentionsComments;
+    /// <summary>Genauigkeit, ab der eine Zeile eine Marke bekommt (#2139, issues.mentions.minimumKind):
+    /// cIssuesMentionUnit, cIssuesMentionSymbol (Vorgabe) oder cIssuesMentionLine.</summary>
+    property IssuesMentionsMinimumKind: string read FIssueWork.IssuesMentionsMinimumKind
+      write FIssueWork.IssuesMentionsMinimumKind;
     /// <summary>Verknüpfungen der Vorschau als Baum (#1279, issues.preview.links): hängt ab von, blockiert,
     /// Unteraufgaben mit Fortschritt, eingeklappt Duplikate und „bezieht sich auf“; dazu „Unteraufgabe anlegen …“
     /// und „Verknüpfen …“. Aus = flache Liste wie in #1264.</summary>

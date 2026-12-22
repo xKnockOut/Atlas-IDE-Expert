@@ -867,6 +867,9 @@ begin
   Assert.IsTrue(ASection.General.View.CodeLinks.Checked);
   Assert.IsTrue(ASection.General.View.BlameLinks.Checked);
   Assert.AreEqual('200', ASection.General.View.BlameMaxRevisions.Text);
+  Assert.IsFalse(ASection.General.View.Mentions.Checked);
+  Assert.IsFalse(ASection.General.View.MentionsComments.Checked);
+  Assert.AreEqual(1, ASection.General.View.MentionsMinimumKind.Choice);
   Assert.IsTrue(ASection.General.View.PreviewChecklists.Checked);
   Assert.IsTrue(ASection.General.View.ChecklistStatus.Checked);
   Assert.IsTrue(ASection.General.View.ChecklistTests.Checked);
@@ -908,6 +911,9 @@ begin
   ASection.General.View.CodeLinks.Checked := False;
   ASection.General.View.BlameLinks.Checked := False;
   ASection.General.View.BlameMaxRevisions.Text := '50';
+  ASection.General.View.Mentions.Checked := True;
+  ASection.General.View.MentionsComments.Checked := True;
+  ASection.General.View.MentionsMinimumKind.Choice := 2;
   ASection.General.View.PreviewChecklists.Checked := False;
   ASection.General.View.ChecklistStatus.Checked := False;
   ASection.General.View.ChecklistTests.Checked := False;
@@ -945,6 +951,9 @@ begin
   Assert.IsFalse(ASaved.IssuesCodeLinks);
   Assert.IsFalse(ASaved.IssuesBlameLinks);
   Assert.AreEqual(50, ASaved.IssuesBlameMaxRevisions);
+  Assert.IsTrue(ASaved.IssuesMentions);
+  Assert.IsTrue(ASaved.IssuesMentionsComments);
+  Assert.AreEqual('line', ASaved.IssuesMentionsMinimumKind);
   Assert.IsFalse(ASaved.IssuesPreviewChecklists);
   Assert.IsFalse(ASaved.IssuesChecklistStatus);
   Assert.IsFalse(ASaved.IssuesChecklistTests);
@@ -979,6 +988,9 @@ begin
   Assert.IsFalse(ASection.General.View.CodeLinks.Checked);
   Assert.IsFalse(ASection.General.View.BlameLinks.Checked);
   Assert.AreEqual('50', ASection.General.View.BlameMaxRevisions.Text);
+  Assert.IsTrue(ASection.General.View.Mentions.Checked);
+  Assert.IsTrue(ASection.General.View.MentionsComments.Checked);
+  Assert.AreEqual(2, ASection.General.View.MentionsMinimumKind.Choice);
   Assert.IsFalse(ASection.General.View.PreviewChecklists.Checked);
   Assert.IsFalse(ASection.General.View.ChecklistStatus.Checked);
   Assert.IsFalse(ASection.General.View.ChecklistTests.Checked);

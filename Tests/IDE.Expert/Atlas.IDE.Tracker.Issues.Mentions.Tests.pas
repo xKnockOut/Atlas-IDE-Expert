@@ -3,8 +3,7 @@
 // Tests der Nennungen von Units und Symbolen in Issue-Texten (#2139) ohne
 // Tracker, Netz und Editor: Unit-Namen als ganze Wörter, Datei und Zeile,
 // Permalinks, TKlasse.Methode über einen Test-Index, Filter für Textbaustein-
-// Units und Entwurfs-Codeblöcke, Zuordnung je Unit und Marken je Zeile,
-// Benchmark.
+// Units und Entwurfs-Codeblöcke, Zuordnung je Unit, Benchmark.
 
 interface
 
@@ -37,11 +36,18 @@ type
     /// <summary>Codeblöcke unter einer Entwurfs-Überschrift zählen nicht, der Titel zählt.</summary>
     [Test]
     procedure MockupCodeBlocksAreIgnored;
+    /// <summary>Kommentare zählen wie die Beschreibung; ein Entwurf in der Beschreibung verdeckt sie nicht.</summary>
+    [Test]
+    procedure CommentsAreScanned;
+    /// <summary>Der Auszug eines Issues liefert dieselben Nennungen, enthält aber keinen Fließtext.</summary>
+    [Test]
+    procedure ExtractKeepsMentions;
+    /// <summary>Namen für den Index: Units, Klassen und „TKlasse.Methode“, keine Wörter.</summary>
+    [Test]
+    procedure CandidatesAreNamesOnly;
     /// <summary>Abnahme: Für Atlas.Core.Tracker.Workflow nennen #2122, #2123, #2128 die Unit.</summary>
     [Test]
     procedure IssuesForUnit;
-    [Test]
-    procedure MarksByPrecision;
     /// <summary>Erkennung über 450 Issues mit je rund 3 KB Text.</summary>
     [Test]
     [Category('Benchmark')]
@@ -53,6 +59,7 @@ implementation
 uses
   System.SysUtils,
   System.Diagnostics,
+  Atlas.IDE.Tracker.Issues.Contract.Mentions,
   Atlas.IDE.Tracker.Issues.Mentions;
 
 const
@@ -63,16 +70,16 @@ const
 function NewIndex: TAtlasMentionIndex;
 begin
   Result := TAtlasMentionIndex.Create;
-  Result.AddUnit(cWorkflow);
-  Result.AddUnit('Atlas.UI.Tracker.Strings');
-  Result.AddUnit('Kasse');
-  Result.AddUnit('Atlas.Core.Dup.One');
-  Result.AddUnit('Atlas.Core.Dup.Two');
-  Result.AddSymbol(cWorkflow, 'TAtlasTrackerWorkflow', 40);
-  Result.AddSymbol(cWorkflow, 'TAtlasTrackerWorkflow.StartChange', 118);
-  Result.AddSymbol(cWorkflow, 'TAtlasTrackerWorkflow.EndChange', 123);
-  Result.AddSymbol('Atlas.Core.Dup.One', 'TDup.Run', 10);
-  Result.AddSymbol('Atlas.Core.Dup.Two', 'TDup.Run', 20);
+  Result.AddUnit(cWorkflow, '');
+  Result.AddUnit('Atlas.UI.Tracker.Strings', '');
+  Result.AddUnit('Kasse', '');
+  Result.AddUnit('Atlas.Core.Dup.One', '');
+  Result.AddUnit('Atlas.Core.Dup.Two', '');
+  Result.AddSymbol(cWorkflow, 'TAtlasTrackerWorkflow');
+  Result.AddSymbol(cWorkflow, 'TAtlasTrackerWorkflow.StartChange');
+  Result.AddSymbol(cWorkflow, 'TAtlasTrackerWorkflow.EndChange');
+  Result.AddSymbol('Atlas.Core.Dup.One', 'TDup.Run');
+  Result.AddSymbol('Atlas.Core.Dup.Two', 'TDup.Run');
 end;
 
 /// <summary>Nennungen als „Art:Unit:Symbol:Zeile-Bis:Commit|“.</summary>
@@ -98,28 +105,6 @@ begin
     Result := Describe(TAtlasIssueMentions.Find(mIndex, TAtlasIssueText.Create('#1', '', ABody)));
   finally
     mIndex.Free;
-  end;
-end;
-
-function Mention(const AKey: string; AKind: TAtlasMentionKind; ALine: Integer): TAtlasIssueMention;
-begin
-  Result := Default(TAtlasIssueMention);
-  Result.IssueKey := AKey;
-  Result.Kind := AKind;
-  Result.UnitName := cWorkflow;
-  Result.Line := ALine;
-  Result.LineTo := ALine;
-end;
-
-/// <summary>Marken als „Zeile:Kennung,Kennung|“.</summary>
-function DescribeMarks(const AMarks: TArray<TAtlasMentionMark>): string;
-var
-  mMark: TAtlasMentionMark;
-begin
-  Result := '';
-  for mMark in AMarks do
-  begin
-    Result := Result + IntToStr(mMark.Line) + ':' + string.Join(',', mMark.Keys) + '|';
   end;
 end;
 
@@ -155,25 +140,30 @@ end;
 
 procedure TAtlasIssueMentionsTests.PermalinkKeepsCommit;
 begin
-  Assert.AreEqual('permalink:' + cWorkflow + '::118-120:abc123|',
-    Found('https://github.com/o/r/blob/abc123/Packages/Src/Atlas.Core.Tracker.Workflow.pas#L118-L120'));
+  Assert.AreEqual('permalink:' + cWorkflow + '::118-120:abc1234|',
+    Found('https://github.com/o/r/blob/abc1234/Packages/Src/Atlas.Core.Tracker.Workflow.pas#L118-L120'));
   Assert.AreEqual('unit:' + cWorkflow + '::0-0:|',
-    Found('(https://github.com/o/r/blob/abc123/Atlas.Core.Tracker.Workflow.pas)'));
+    Found('(https://github.com/o/r/blob/abc1234/Atlas.Core.Tracker.Workflow.pas)'));
+  // Ein Branch wandert: Seine Zeile zählt wie eine ohne Stand.
+  Assert.AreEqual('line:' + cWorkflow + '::118-118:|',
+    Found('https://github.com/o/r/blob/main/Atlas.Core.Tracker.Workflow.pas#L118'));
+  Assert.AreEqual('line:' + cWorkflow + '::118-118:|',
+    Found('https://github.com/o/r/blob/v2.6.0/Atlas.Core.Tracker.Workflow.pas#L118'));
 end;
 
 procedure TAtlasIssueMentionsTests.MethodResolvedOverIndex;
 begin
-  Assert.AreEqual('method:' + cWorkflow + ':TAtlasTrackerWorkflow.StartChange:118-118:|',
+  Assert.AreEqual('method:' + cWorkflow + ':TAtlasTrackerWorkflow.StartChange:0-0:|',
     Found('`TAtlasTrackerWorkflow.StartChange` ändern'));
-  Assert.AreEqual('method:' + cWorkflow + ':TAtlasTrackerWorkflow.EndChange:123-123:|',
+  Assert.AreEqual('method:' + cWorkflow + ':TAtlasTrackerWorkflow.EndChange:0-0:|',
     Found('tatlastrackerworkflow.endchange()'));
-  Assert.AreEqual('class:' + cWorkflow + ':TAtlasTrackerWorkflow:40-40:|', Found('TAtlasTrackerWorkflow.Gibts'));
+  Assert.AreEqual('class:' + cWorkflow + ':TAtlasTrackerWorkflow:0-0:|', Found('TAtlasTrackerWorkflow.Gibts'));
   Assert.AreEqual('', Found('TThread.Execute und TDup.Run'));
 end;
 
 procedure TAtlasIssueMentionsTests.ClassAloneResolvedOverIndex;
 begin
-  Assert.AreEqual('class:' + cWorkflow + ':TAtlasTrackerWorkflow:40-40:|', Found('Die Klasse TAtlasTrackerWorkflow.'));
+  Assert.AreEqual('class:' + cWorkflow + ':TAtlasTrackerWorkflow:0-0:|', Found('Die Klasse TAtlasTrackerWorkflow.'));
   Assert.AreEqual('', Found('TStringList und TDup'));
 end;
 
@@ -193,6 +183,54 @@ begin
   finally
     mIndex.Free;
   end;
+end;
+
+procedure TAtlasIssueMentionsTests.CommentsAreScanned;
+var
+  mIndex: TAtlasMentionIndex;
+  mIssue: TAtlasIssueText;
+begin
+  mIssue := TAtlasIssueText.Create('#1', '', '## Mockup'#10'```'#10'offen');
+  mIssue.Comments := TArray<string>.Create('```'#10'Kasse.pas:5'#10'```', 'Kasse.pas');
+  mIndex := NewIndex;
+  try
+    Assert.AreEqual('line:Kasse::5-5:|unit:Kasse::0-0:|', Describe(TAtlasIssueMentions.Find(mIndex, mIssue)));
+  finally
+    mIndex.Free;
+  end;
+end;
+
+procedure TAtlasIssueMentionsTests.ExtractKeepsMentions;
+var
+  mIndex: TAtlasMentionIndex;
+  mIssue, mExtract: TAtlasIssueText;
+begin
+  mIssue := TAtlasIssueText.Create('#1', 'Kasse.pas:7 umbauen',
+    'Geheimer Text zu TAtlasTrackerWorkflow.StartChange.Rest und TAtlasTrackerWorkflow.'#10 +
+    'https://github.com/a/b/blob/0abc123/Src/Kasse.pas#L10-L20, Kasse.pas#L3-5, Kasse.pas und TDup.Run'#10 +
+    '## Mockup'#10'```'#10'Kasse.pas:99'#10'```');
+  mIssue.Comments := TArray<string>.Create('Siehe Atlas.Core.Tracker.Workflow');
+  mExtract := TAtlasIssueMentions.Extract(mIssue);
+  Assert.AreEqual('#1 Kasse.pas:7 umbauen', mExtract.Key + ' ' + mExtract.Title);
+  Assert.IsFalse(mExtract.Body.Contains('Geheimer') or mExtract.Body.Contains('99'), mExtract.Body);
+  mIndex := NewIndex;
+  try
+    Assert.AreEqual(Describe(TAtlasIssueMentions.Find(mIndex, mIssue)),
+      Describe(TAtlasIssueMentions.Find(mIndex, mExtract)));
+    Assert.AreEqual('line:Kasse::7-7:|method:' + cWorkflow + ':TAtlasTrackerWorkflow.StartChange:0-0:|class:' +
+      cWorkflow + ':TAtlasTrackerWorkflow:0-0:|permalink:Kasse::10-20:0abc123|line:Kasse::3-5:|unit:Kasse::0-0:|' +
+      'unit:' + cWorkflow + '::0-0:|', Describe(TAtlasIssueMentions.Find(mIndex, mExtract)));
+  finally
+    mIndex.Free;
+  end;
+end;
+
+procedure TAtlasIssueMentionsTests.CandidatesAreNamesOnly;
+begin
+  Assert.AreEqual('Kasse,TFoo.Bar.Baz,TFoo.Bar,TFoo,IStore,A.B',
+    string.Join(',', TAtlasIssueMentions.Candidates([
+    TAtlasIssueText.Create('#1', 'Titel Kasse.pas', 'Ein Text, TFoo.Bar.Baz und IStore'),
+    TAtlasIssueText.Create('#2', 'Issue', 'kasse.pas, A.B, TFoo')])));
 end;
 
 procedure TAtlasIssueMentionsTests.IssuesForUnit;
@@ -216,24 +254,6 @@ begin
   Assert.AreEqual('#2122,#2127', string.Join(',', TAtlasIssueMentions.IssueKeys(TAtlasIssueMentions.ForUnit(mAll,
     'Kasse'))));
   Assert.AreEqual(0, Integer(Length(TAtlasIssueMentions.ForUnit(mAll, 'Atlas.Core.Dup.One'))));
-end;
-
-procedure TAtlasIssueMentionsTests.MarksByPrecision;
-var
-  mMentions: TArray<TAtlasIssueMention>;
-begin
-  mMentions := [Mention('#2123', TAtlasMentionKind.Method, 123), Mention('#2122', TAtlasMentionKind.Method, 118),
-    Mention('#2128', TAtlasMentionKind.FileLine, 118), Mention('#2130', TAtlasMentionKind.UnitName, 0),
-    Mention('#2128', TAtlasMentionKind.Permalink, 118), Mention('#2131', TAtlasMentionKind.ClassName, 40)];
-  Assert.AreEqual('40:#2131|118:#2122,#2128|123:#2123|', DescribeMarks(TAtlasIssueMentions.Marks(mMentions,
-    cWorkflow, TAtlasMentionPrecision.Symbol)));
-  Assert.AreEqual('118:#2128|', DescribeMarks(TAtlasIssueMentions.Marks(mMentions, cWorkflow,
-    TAtlasMentionPrecision.Line)));
-  Assert.AreEqual('', DescribeMarks(TAtlasIssueMentions.Marks(mMentions, 'Kasse', TAtlasMentionPrecision.UnitName)));
-  Assert.AreEqual<TAtlasMentionPrecision>(TAtlasMentionPrecision.Line,
-    TAtlasIssueMentions.PrecisionOf(TAtlasMentionKind.Permalink));
-  Assert.AreEqual<TAtlasMentionPrecision>(TAtlasMentionPrecision.UnitName,
-    TAtlasIssueMentions.PrecisionOf(TAtlasMentionKind.UnitName));
 end;
 
 procedure TAtlasIssueMentionsTests.RecognitionOverManyIssuesIsFast;

@@ -12,6 +12,8 @@
 /// - IssueLinks und BlameIssues: Issue-Kennungen im Code (#1265) und in der
 ///   Zeilenhistorie (#1275) mit den Haken aus Atlas.IDE.Tracker.Shell.CodeLinkHooks;
 ///   Base hält die Haken nur, solange BlameIssues läuft (Regel 3).
+/// - IssueMentions: offene Issues, die eine Unit nennen (#2139), mit Leiste und
+///   Liste in Atlas.IDE.Tracker.Shell.Mentions; ihre Marken zeichnet IssueLinks.
 /// - TestResults: Kachel „Testergebnisse“ (#763) in
 ///   Atlas.IDE.Tracker.Shell.TestResults.
 /// Ohne MyIssues sind die Befehle des Trackers unsichtbar. Alle Anmeldungen
@@ -40,8 +42,8 @@ type
     class procedure Uninstall; static;
     /// <summary>Teile der Feature-Tabelle: zuerst „Meine Issues“, danach die Teile, die es brauchen.</summary>
     class function Parts: TArray<IAtlasFeaturePart>; static;
-    /// <summary>Befehle des Moduls: Issue anlegen, Anmelden, Issue zeigen, Zeilenhistorie, offene Zeit, Board, Ablauf,
-    /// Anhängen.</summary>
+    /// <summary>Befehle des Moduls: Issue anlegen, Anmelden, Issue zeigen, Zeilenhistorie, Nennungen, offene Zeit,
+    /// Board, Ablauf, Anhängen.</summary>
     class function Commands: TArray<TAtlasModuleCommand>; static;
     /// <summary>Menüeinträge: Board und Ablauf unter Ansicht › Atlas, „Issue anlegen“ im Kontextmenü des
     /// Editors.</summary>
@@ -79,6 +81,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Shell.Windows,
   Atlas.IDE.Tracker.Shell.CodeLinkHooks,
+  Atlas.IDE.Tracker.Shell.Mentions,
   Atlas.IDE.Tracker.Shell.TestResults,
   Atlas.IDE.Tracker.Shell.MyIssues;
 
@@ -169,6 +172,13 @@ end;
 function BlameIssuesStarted: Boolean;
 begin
   Result := GBlameIssues <> nil;
+end;
+
+/// <summary>Offene Issues im Code (#2139): issues.mentions prüft der Dienst je Takt selbst (Schnellschalter ohne
+/// Neustart).</summary>
+procedure StartMentions;
+begin
+  TAtlasTrackerShellMentions.Start(GScope, IssuesSession());
 end;
 
 { Befehle }
@@ -289,6 +299,12 @@ begin
   end;
 end;
 
+/// <summary>Befehl „Offene Issues zu dieser Unit“.</summary>
+procedure ShowMentions;
+begin
+  TAtlasGuard.Run(TAtlasFeature.IssueMentions, TAtlasTrackerShellMentions.ShowList);
+end;
+
 function AttachVisible: Boolean;
 begin
   Result := TAtlasSettings.Current.IssuesAttach and SessionAvailable;
@@ -301,6 +317,7 @@ class procedure TAtlasTrackerParts.Install(const AScope: IAtlasModuleScope; cons
 begin
   GScope := AScope;
   TAtlasTrackerShellMyIssues.UseAccess(AAccess);
+  TAtlasTrackerShellMentions.UseAccess(AAccess);
   GCiAccess := ACiAccess;
   TAtlasTrackerViews.Use(TAtlasTrackerShellWindows.Windows(AScope));
 end;
@@ -311,6 +328,7 @@ begin
   GScope := nil;
   GCiAccess := nil;
   TAtlasTrackerShellMyIssues.UseAccess(nil);
+  TAtlasTrackerShellMentions.UseAccess(nil);
 end;
 
 class function TAtlasTrackerParts.Parts: TArray<IAtlasFeaturePart>;
@@ -320,6 +338,8 @@ begin
     TAtlasFeaturePart.AtLevel('MyIssues', TAtlasSafeLevel.Safe, MyIssuesStarted, StartMyIssues,
       TAtlasTrackerShellMyIssues.Stop),
     TAtlasFeaturePart.When('IssueLinks', WithSession, IssueLinksStarted, StartIssueLinks, StopIssueLinks),
+    TAtlasFeaturePart.When('IssueMentions', WithSession, TAtlasTrackerShellMentions.Started, StartMentions,
+      TAtlasTrackerShellMentions.Stop),
     TAtlasFeaturePart.When('BlameIssues', WithSession, BlameIssuesStarted, StartBlameIssues, StopBlameIssues),
     // Unabhängig von „Meine Issues“: lokale Testläufe auch ohne Tracker.
     TAtlasFeaturePart.AtLevel('TestResults', TAtlasSafeLevel.Safe, TAtlasTrackerShellTests.Started, StartTestResults,
@@ -345,6 +365,9 @@ begin
     // Issues zu dieser Methode (#1275); sichtbar mit issues.blameLinks.
     Command('Atlas.BlameIssues', TAtlasCommandsStrings.Text(TAtlasCommandsTextId.BlameIssuesCommand), ShowBlameScope,
       BlameVisible),
+    // Offene Issues zu dieser Unit (#2139); sichtbar mit issues.mentions.
+    Command('Atlas.IssueMentions', TAtlasCommandsStrings.Text(TAtlasCommandsTextId.MentionsCommand), ShowMentions,
+      TAtlasTrackerShellMentions.Visible),
     // Offene Zeitbuchungen (#1267): sichtbar mit issues.timeTracking.
     Command('Atlas.IssueTimeOpen', TAtlasCommandsStrings.Text(TAtlasCommandsTextId.TimeOpenCommand), ShowTimeOpen,
       TimeVisible),
@@ -419,6 +442,8 @@ begin
   begin
     ActiveIssues.Refresh;
   end;
+  // Farben der Leiste „Offene Issues“ (#2139).
+  TAtlasTrackerShellMentions.ApplySettings;
   // welcomePage.tests, .maxFailures und .ci (#763).
   TAtlasTrackerShellTests.Refresh;
 end;

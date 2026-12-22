@@ -44,6 +44,7 @@ uses
   Lsp.UnitSummary,
   Lsp.ProjectOptionSearch,
   Lsp.UnitSources,
+  Lsp.MentionNames,
   Lsp.ConditionalOverview,
   Editing.ObsoleteBranches.Protocol,
   Lsp.WorkspaceFolders,
@@ -64,6 +65,7 @@ begin
   ACommands.Add(TLspUnitSummary.cCommand);
   ACommands.Add(TLspProjectOptionSearch.cCommand);
   ACommands.Add(TLspUnitSources.cCommand);
+  ACommands.Add(TLspMentionNames.cCommand);
   ACommands.Add(TLspConditionalOverview.cCommand);
   ACommands.Add(TObsoleteBranchesProtocol.cCommand);
 end;
