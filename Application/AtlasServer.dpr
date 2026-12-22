@@ -951,6 +951,7 @@ uses
   Lsp.ValueSearch in 'Source\Features\Lsp\Lsp.ValueSearch.pas',
   Lsp.ConstantValue in 'Source\Features\Lsp\Lsp.ConstantValue.pas',
   Lsp.LoadedLibraries in 'Source\Features\Lsp\Lsp.LoadedLibraries.pas',
+  Lsp.VersionCompare in 'Source\Features\Lsp\Lsp.VersionCompare.pas',
   Lsp.MeaningSearch in 'Source\Features\Lsp\Lsp.MeaningSearch.pas',
   Lsp.OutputSearch in 'Source\Features\Lsp\Lsp.OutputSearch.pas',
   Lsp.Architecture in 'Source\Features\Lsp\Lsp.Architecture.pas',

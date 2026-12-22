@@ -1,0 +1,249 @@
+﻿/// <summary>Andockbares Atlas-Fenster aus Kennung, Titel und Frame-Klasse, ohne eigene INTACustomDockableForm.</summary>
+/// <remarks>
+/// Andockbares Fenster eines Moduls (#2583): eine INTACustomDockableForm für jeden Frame. Das Fenster nennt nur Kennung,
+/// Titel (jedes Mal neu gelesen, also in der aktuellen Sprache), Frame-Klasse und was bei einem neuen Frame geschieht;
+/// Menü, Leiste und eigener Stand im Desktop bleiben leer.
+/// - Verwaltung der Form (Desktop speichern, X versteckt nur, die IDE gibt sie selbst frei) in TAtlasIdeDockWindow.
+/// - Ein neuer Frame bekommt Atlas-Symbol und IDE-Thema, danach läuft der Rückruf.
+/// - Nach dem Freigeben erreicht die IDE den Rückruf nicht mehr, auch wenn sie das Fenster noch hält (Regel 3).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.ToolsApi.Windows.FrameDock;
+
+interface
+
+uses
+  System.SysUtils,
+  Vcl.Forms,
+  ToolsAPI,
+  Atlas.ToolsApi.Windows.DockWindow;
+
+type
+  TAtlasFrameDock = class
+  private
+    FHost: TAtlasIdeDockWindow;
+    FDock: INTACustomDockableForm;
+    /// <summary>Dasselbe Objekt wie FDock, um beim Freigeben den Rückruf zu lösen.</summary>
+    FDockable: TObject;
+    FOnFrame: TProc<TCustomFrame>;
+    /// <summary>Neuer Frame der IDE: merken, Symbol und Thema setzen, Rückruf.</summary>
+    procedure FrameCreated(AFrame: TCustomFrame);
+  public
+    /// <summary>Meldet das Fenster bei der IDE an, damit der Desktop es speichert und wiederherstellt; gezeigt wird es
+    /// erst mit Show. AIdentifier: feste Kennung im Desktop, AOnFrame: neuer Frame zum Verdrahten.</summary>
+    constructor Create(const AIdentifier: string; const ACaption: TFunc<string>; AFrameClass: TCustomFrameClass;
+      const AOnFrame: TProc<TCustomFrame>);
+    /// <summary>Meldet ab und gibt die Form frei, falls sie noch lebt.</summary>
+    destructor Destroy; override;
+    /// <summary>Zeigt das Fenster, legt es bei Bedarf an; nil, wenn die IDE keine andockbaren Fenster anbietet.
+    /// </summary>
+    function Show: TCustomFrame;
+    /// <summary>Lebender Frame oder nil; legt nichts an.</summary>
+    function Frame: TCustomFrame;
+    /// <summary>Ist das Fenster wirklich zu sehen?</summary>
+    function Visible: Boolean;
+    /// <summary>Versteckt das Fenster wie das X der IDE.</summary>
+    procedure Hide;
+    /// <summary>IDE-Thema und Symbol neu setzen (nach einem Themenwechsel).</summary>
+    procedure ApplyTheme;
+    /// <summary>Fenster, wie die IDE es sieht.</summary>
+    property Dock: INTACustomDockableForm read FDock;
+  end;
+
+implementation
+
+uses
+  System.IniFiles,
+  Vcl.ActnList,
+  Vcl.ImgList,
+  Vcl.Menus,
+  Vcl.ComCtrls,
+  DesignIntf;
+
+type
+  /// <summary>INTACustomDockableForm ohne eigenes Menü, eigene Leiste und eigenen Stand im Desktop.</summary>
+  TFrameDockable = class(TInterfacedObject, INTACustomDockableForm)
+  private
+    FIdentifier: string;
+    FCaption: TFunc<string>;
+    FFrameClass: TCustomFrameClass;
+    FOnCreated: TProc<TCustomFrame>;
+  public
+    constructor Create(const AIdentifier: string; const ACaption: TFunc<string>; AFrameClass: TCustomFrameClass;
+      const AOnCreated: TProc<TCustomFrame>);
+    function GetCaption: string;
+    function GetIdentifier: string;
+    function GetFrameClass: TCustomFrameClass;
+    procedure FrameCreated(AFrame: TCustomFrame);
+    function GetMenuActionList: TCustomActionList;
+    function GetMenuImageList: TCustomImageList;
+    procedure CustomizePopupMenu(PopupMenu: TPopupMenu);
+    function GetToolbarActionList: TCustomActionList;
+    function GetToolbarImageList: TCustomImageList;
+    procedure CustomizeToolBar(ToolBar: TToolBar);
+    procedure SaveWindowState(Desktop: TCustomIniFile; const Section: string; IsProject: Boolean);
+    procedure LoadWindowState(Desktop: TCustomIniFile; const Section: string);
+    function GetEditState: TEditState;
+    function EditAction(Action: TEditAction): Boolean;
+    /// <summary>Neue Frames melden sich nicht mehr.</summary>
+    procedure Detach;
+  end;
+
+{ TFrameDockable }
+
+constructor TFrameDockable.Create(const AIdentifier: string; const ACaption: TFunc<string>;
+  AFrameClass: TCustomFrameClass; const AOnCreated: TProc<TCustomFrame>);
+begin
+  inherited Create;
+  FIdentifier := AIdentifier;
+  FCaption := ACaption;
+  FFrameClass := AFrameClass;
+  FOnCreated := AOnCreated;
+end;
+
+function TFrameDockable.GetCaption: string;
+begin
+  Result := FCaption();
+end;
+
+function TFrameDockable.GetIdentifier: string;
+begin
+  Result := FIdentifier;
+end;
+
+function TFrameDockable.GetFrameClass: TCustomFrameClass;
+begin
+  Result := FFrameClass;
+end;
+
+procedure TFrameDockable.FrameCreated(AFrame: TCustomFrame);
+begin
+  if Assigned(FOnCreated) and (AFrame is FFrameClass) then
+  begin
+    FOnCreated(AFrame);
+  end;
+end;
+
+function TFrameDockable.GetMenuActionList: TCustomActionList;
+begin
+  Result := nil;
+end;
+
+function TFrameDockable.GetMenuImageList: TCustomImageList;
+begin
+  Result := nil;
+end;
+
+procedure TFrameDockable.CustomizePopupMenu(PopupMenu: TPopupMenu);
+begin
+end;
+
+function TFrameDockable.GetToolbarActionList: TCustomActionList;
+begin
+  Result := nil;
+end;
+
+function TFrameDockable.GetToolbarImageList: TCustomImageList;
+begin
+  Result := nil;
+end;
+
+procedure TFrameDockable.CustomizeToolBar(ToolBar: TToolBar);
+begin
+end;
+
+procedure TFrameDockable.SaveWindowState(Desktop: TCustomIniFile; const Section: string; IsProject: Boolean);
+begin
+end;
+
+procedure TFrameDockable.LoadWindowState(Desktop: TCustomIniFile; const Section: string);
+begin
+end;
+
+function TFrameDockable.GetEditState: TEditState;
+begin
+  Result := [];
+end;
+
+function TFrameDockable.EditAction(Action: TEditAction): Boolean;
+begin
+  Result := False;
+end;
+
+procedure TFrameDockable.Detach;
+begin
+  FOnCreated := nil;
+end;
+
+{ TAtlasFrameDock }
+
+constructor TAtlasFrameDock.Create(const AIdentifier: string; const ACaption: TFunc<string>;
+  AFrameClass: TCustomFrameClass; const AOnFrame: TProc<TCustomFrame>);
+var
+  mDock: TFrameDockable;
+begin
+  inherited Create;
+  FOnFrame := AOnFrame;
+  mDock := TFrameDockable.Create(AIdentifier, ACaption, AFrameClass, FrameCreated);
+  FDockable := mDock;
+  FDock := mDock;
+  FHost := TAtlasIdeDockWindow.Create(FDock, True);
+end;
+
+destructor TAtlasFrameDock.Destroy;
+begin
+  // Zuerst den Rückruf lösen: Die IDE kann das Fenster länger halten als dieses Objekt.
+  if FDockable <> nil then
+  begin
+    TFrameDockable(FDockable).Detach;
+  end;
+  FHost.Free;
+  FDock := nil;
+  inherited;
+end;
+
+procedure TAtlasFrameDock.FrameCreated(AFrame: TCustomFrame);
+begin
+  // Beim Anmelden (Desktop laden) kann der Frame kommen, bevor der Gastgeber steht.
+  if FHost <> nil then
+  begin
+    FHost.FrameCreated(AFrame);
+    TAtlasIdeDockWindow.UpdateIcon(FHost);
+  end;
+  TAtlasIdeDockWindow.ApplyIdeTheme(AFrame);
+  if Assigned(FOnFrame) then
+  begin
+    FOnFrame(AFrame);
+  end;
+end;
+
+function TAtlasFrameDock.Show: TCustomFrame;
+begin
+  FHost.Present;
+  Result := FHost.Frame;
+end;
+
+function TAtlasFrameDock.Frame: TCustomFrame;
+begin
+  Result := FHost.Frame;
+end;
+
+function TAtlasFrameDock.Visible: Boolean;
+begin
+  Result := FHost.Shown;
+end;
+
+procedure TAtlasFrameDock.Hide;
+begin
+  FHost.Hide;
+end;
+
+procedure TAtlasFrameDock.ApplyTheme;
+begin
+  if FHost.Frame <> nil then
+  begin
+    TAtlasIdeDockWindow.ApplyIdeTheme(FHost.Frame);
+  end;
+  TAtlasIdeDockWindow.UpdateIcon(FHost);
+end;
+
+end.

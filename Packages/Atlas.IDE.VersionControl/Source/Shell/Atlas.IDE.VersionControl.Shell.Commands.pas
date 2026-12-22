@@ -1,11 +1,13 @@
-﻿/// <summary>Befehle des Moduls Versionsverwaltung: „Branch anlegen …“ und „Arbeitskopien“ für das aktive
-/// Projekt.</summary>
+﻿/// <summary>Befehle des Moduls Versionsverwaltung: „Branch anlegen …“, „Arbeitskopien“ und „Formular vergleichen …“ mit
+/// ihren Menüeinträgen.</summary>
 /// <remarks>
 /// Befehle des Moduls Versionsverwaltung (#1905): „Branch anlegen …“ (#1288,
 /// Atlas.CreateBranch, immer mit Dialog) und „Arbeitskopien“ (#1292, Atlas.WorkingCopies, sichtbar mit
-/// vcs.externals.show) für die Arbeitskopie des aktiven Projekts. Base fragt die Befehle bei jedem Öffnen der
-/// Palette bzw. des Menüs (IAtlasCommandSource); nach dem Abmelden des Moduls erreicht sie nichts mehr
-/// (Regel 3).</remarks>
+/// vcs.externals.show) für die Arbeitskopie des aktiven Projekts. „Formular vergleichen …“ (#2583, Atlas.CompareForm)
+/// zeigt das Fenster „Atlas-Formularvergleich“; der Befehl steht auch im Atlas-Menü, unter Ansicht › Atlas und im
+/// Kontextmenü des Editors, dort nur in Units mit Formular und in Formulardateien. Base fragt Befehle und Einträge bei
+/// jedem Öffnen der Palette bzw. des Menüs (IAtlasCommandSource, IAtlasMenuSource); nach dem Abmelden des Moduls
+/// erreicht sie nichts mehr (Regel 3).</remarks>
 unit Atlas.IDE.VersionControl.Shell.Commands;
 
 interface
@@ -15,13 +17,16 @@ uses
   Atlas.IDE.Base.Foundation.Modules;
 
 type
-  TAtlasVcsCommands = class(TInterfacedObject, IAtlasCommandSource)
+  TAtlasVcsCommands = class(TInterfacedObject, IAtlasCommandSource, IAtlasMenuSource)
   public const
     cCreateBranch = 'Atlas.CreateBranch';
     cWorkingCopies = 'Atlas.WorkingCopies';
+    cCompareForm = 'Atlas.CompareForm';
   public
     /// <inheritdoc/>
     function Commands: TArray<TAtlasModuleCommand>;
+    /// <inheritdoc/>
+    function MenuEntries: TArray<TAtlasMenuEntry>;
   end;
 
 implementation
@@ -32,6 +37,7 @@ uses
   Atlas.IDE.VersionControl.Shell.Texts,
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts,
+  Atlas.IDE.VersionControl.FormCompare.Hosting.Service,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.Base.Core.VersionControl,
@@ -103,6 +109,12 @@ begin
   Result := TAtlasIdeSettings.Current.VcsExternalsShow;
 end;
 
+/// <summary>Das Fenster gibt es, solange der Teil „Vcs“ läuft.</summary>
+function FormCompareVisible: Boolean;
+begin
+  Result := TAtlasIdeFormCompare.Installed;
+end;
+
 function Command(const AId: string; ACaption: TAtlasVcsShellTextId; const ARun: TProc;
   const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
 begin
@@ -117,10 +129,35 @@ end;
 
 function TAtlasVcsCommands.Commands: TArray<TAtlasModuleCommand>;
 begin
-  SetLength(Result, 2);
+  SetLength(Result, 3);
   Result[0] := Command(cCreateBranch, TAtlasVcsShellTextId.VcsBranchCommand, Guarded(CreateBranch), nil);
   Result[1] := Command(cWorkingCopies, TAtlasVcsShellTextId.VcsWorkingCopiesCommand, Guarded(ShowWorkingCopies),
     WorkingCopiesVisible);
+  Result[2] := Command(cCompareForm, TAtlasVcsShellTextId.CompareFormCommand, Guarded(TAtlasIdeFormCompare.ShowWindow),
+    FormCompareVisible);
+end;
+
+/// <summary>Unit mit Formular oder die Formulardatei selbst.</summary>
+function HasFormFile(const AContext: TAtlasMenuContext): Boolean;
+begin
+  Result := AContext.HasForm or TAtlasIdeFiles.IsFormFile(AContext.FileName);
+end;
+
+function MenuEntry(const ACommandId: string; APlace: TAtlasMenuPlace): TAtlasMenuEntry;
+begin
+  Result := Default(TAtlasMenuEntry);
+  Result.CommandId := ACommandId;
+  Result.Place := APlace;
+end;
+
+function TAtlasVcsCommands.MenuEntries: TArray<TAtlasMenuEntry>;
+begin
+  SetLength(Result, 3);
+  Result[0] := MenuEntry(cCompareForm, TAtlasMenuPlace.AtlasMenu);
+  Result[0].Section := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.ModuleName);
+  Result[1] := MenuEntry(cCompareForm, TAtlasMenuPlace.ViewMenu);
+  Result[2] := MenuEntry(cCompareForm, TAtlasMenuPlace.EditorContext);
+  Result[2].When := HasFormFile;
 end;
 
 end.

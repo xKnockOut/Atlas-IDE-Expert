@@ -20,9 +20,10 @@ type
     Started: TFunc<Boolean>;
     /// <summary>settings.json neu lesen (auch ohne laufenden Teil).</summary>
     Reload: TProc;
-    /// <summary>Änderungsmarken nach neuen Einstellungen bzw. neuem Thema (nur bei laufendem Teil).</summary>
+    /// <summary>Änderungsmarken nach neuen Einstellungen (nur bei laufendem Teil).</summary>
     ApplyLineChanges: TProc;
-    LineChangesThemeChanged: TProc;
+    /// <summary>Änderungsmarken und Fenster nach neuem Thema (nur bei laufendem Teil).</summary>
+    ThemeChanged: TProc;
   end;
 
   TAtlasVcsModule = class(TInterfacedObject, IAtlasModule, IAtlasAppliesSettings, IAtlasFollowsTheme)
@@ -102,7 +103,7 @@ procedure TAtlasVcsModule.ThemeChanged;
 begin
   if FHooks.Started() then
   begin
-    FHooks.LineChangesThemeChanged();
+    FHooks.ThemeChanged();
   end;
 end;
 

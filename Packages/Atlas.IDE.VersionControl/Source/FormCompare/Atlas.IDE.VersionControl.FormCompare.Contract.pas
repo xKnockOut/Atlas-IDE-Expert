@@ -1,0 +1,115 @@
+﻿/// <summary>Vertrag des Formularvergleichs: Änderungen zweier Fassungen eines Formulars, Zeilen der Liste und die
+/// Dienste der IDE.</summary>
+/// <remarks>
+/// Vertrag des Formularvergleichs (#2583): die Änderungen, die der Server zwischen zwei Fassungen einer Formulardatei
+/// findet (atlas.server.compareForms), die Zeilen der Liste mit zusammengefassten Positionen und die Dienste, die die
+/// Shell hereinreicht (Serverbefehl, aktuelles Formular, Fassung aus der Versionsverwaltung, Auswahl im Designer).
+/// </remarks>
+unit Atlas.IDE.VersionControl.FormCompare.Contract;
+
+interface
+
+uses
+  System.SysUtils,
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.VersionControl.Repository.Contract.Comparison;
+
+type
+{$SCOPEDENUMS ON}
+  /// <summary>Art einer Änderung, in der Reihenfolge der Namen im Protokoll.</summary>
+  TAtlasFormChangeKind = (Added, Removed, Renamed, Moved, TypeChanged, PropertyAdded, PropertyRemoved,
+    PropertyChanged);
+  /// <summary>Stand des Fensters: ohne Formular, es wird verglichen, Ergebnis da, gescheitert.</summary>
+  TAtlasFormCompareState = (Empty, Loading, Ready, Failed);
+  /// <summary>Zeile der Liste: eine Änderung, die zusammengefassten Positionen einer Komponente oder, aufgeklappt,
+  /// eine davon.</summary>
+  TAtlasFormRowKind = (Change, Group, Position);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Eine Änderung zwischen den Fassungen.</summary>
+  TAtlasFormChange = record
+    Kind: TAtlasFormChangeKind;
+    /// <summary>Name in der neuen Fassung (bei Removed in der alten), in Inline-Rahmen mit dem Rahmen davor
+    /// (Frame1.Button1).</summary>
+    Component: string;
+    /// <summary>Klasse der Komponente, z. B. TButton.</summary>
+    TypeName: string;
+    /// <summary>Name der Eltern; '' beim Formular.</summary>
+    Parent: string;
+    /// <summary>Eigenschaft, in Kollektionen mit Index (Columns[2].Width); '' bei Änderungen der Komponente.
+    /// </summary>
+    PropertyName: string;
+    /// <summary>Wert, Name oder Eltern vorher.</summary>
+    OldValue: string;
+    /// <summary>Wert, Name oder Eltern nachher.</summary>
+    NewValue: string;
+    /// <summary>Geerbtes Objekt (inherited): gespeichert sind nur Abweichungen vom Vorfahr.</summary>
+    IsInherited: Boolean;
+    /// <summary>Ereigniszuordnung wie OnClick.</summary>
+    IsEvent: Boolean;
+    /// <summary>Reine Position oder Größe (Left, Top, Width, Height ...).</summary>
+    IsPosition: Boolean;
+    /// <summary>Binärdaten; dann stehen die Größen in OldSize und NewSize.</summary>
+    IsData: Boolean;
+    /// <summary>Größe der Binärdaten vorher in Bytes.</summary>
+    OldSize: Int64;
+    /// <summary>Größe der Binärdaten nachher in Bytes.</summary>
+    NewSize: Int64;
+  end;
+  /// <summary>Änderungen in der Reihenfolge des Servers.</summary>
+  TAtlasFormChanges = TArray<TAtlasFormChange>;
+
+  /// <summary>Zeile der Liste.</summary>
+  TAtlasFormCompareRow = record
+    Kind: TAtlasFormRowKind;
+    /// <summary>Die Änderung; bei Group die erste Position der Komponente.</summary>
+    Change: TAtlasFormChange;
+    /// <summary>Group: Zahl der zusammengefassten Positionen, sonst 0.</summary>
+    Count: Integer;
+    /// <summary>Group: Sind die Positionen aufgeklappt?</summary>
+    Expanded: Boolean;
+  end;
+  /// <summary>Zeilen der Liste von oben nach unten.</summary>
+  TAtlasFormCompareRows = TArray<TAtlasFormCompareRow>;
+
+  /// <summary>Fassung eines Formulars aus der Versionsverwaltung.</summary>
+  TAtlasFormVersion = record
+    /// <summary>Ok oder der Grund, warum es die Fassung nicht gibt.</summary>
+    Outcome: TAtlasVcsOutcome;
+    Content: TBytes;
+  end;
+  /// <summary>Nimmt die geladene Fassung im Hauptthread entgegen.</summary>
+  TAtlasFormVersionDone = reference to procedure(const AVersion: TAtlasFormVersion);
+
+  /// <summary>Befehl im Hintergrund an den laufenden Server; False ohne Server. ADone bekommt den JSON-Text der
+  /// Antwort ('' bei Fehler oder Zeitlimit).</summary>
+  TAtlasFormCompareRun = reference to function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
+    const ADone: TProc<string>): Boolean;
+  /// <summary>Lädt AFormFile im Stand ABase im Hintergrund; False, wenn nichts gestartet wurde.</summary>
+  TAtlasFormVersionLoad = reference to function(const AFormFile: string; const ABase: TAtlasVcsBase;
+    const ADone: TAtlasFormVersionDone): Boolean;
+  /// <summary>Branches der Arbeitskopie zu AFormFile im Hintergrund; False, wenn nichts gestartet wurde.</summary>
+  TAtlasFormBranchesLoad = reference to function(const AFormFile: string;
+    const ADone: TProc<TArray<string>>): Boolean;
+  /// <summary>Wählt AComponent (AProperty: Eigenschaft oder '') im Designer; False, wenn es nicht ging.</summary>
+  TAtlasFormSelect = reference to function(const AFormFile, AComponent, AProperty: string): Boolean;
+  /// <summary>Zeigt beide Fassungen als Textvergleich.</summary>
+  TAtlasFormTextCompare = reference to procedure(const ATitle: string; const AOld, ANew: TBytes);
+
+  /// <summary>Dienste der IDE für das Fenster; die Shell reicht sie herein und nimmt sie beim Abmelden zurück.
+  /// </summary>
+  TAtlasFormCompareServices = record
+    Run: TAtlasFormCompareRun;
+    /// <summary>Formulardatei (.dfm/.fmx) zur Datei im Editor bzw. im Designer; '' ohne.</summary>
+    CurrentForm: TFunc<string>;
+    /// <summary>Aktueller Stand eines Formulars: offen aus dem Designer oder Editor, sonst von der Platte.</summary>
+    CurrentContent: TFunc<string, TBytes>;
+    LoadVersion: TAtlasFormVersionLoad;
+    LoadBranches: TAtlasFormBranchesLoad;
+    SelectComponent: TAtlasFormSelect;
+    CompareText: TAtlasFormTextCompare;
+  end;
+
+implementation
+
+end.

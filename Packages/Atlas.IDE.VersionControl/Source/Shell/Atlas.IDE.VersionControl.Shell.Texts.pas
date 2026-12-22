@@ -42,7 +42,7 @@ type
     SettingsVcsProjectQuerying, SettingsVcsSourceSetting, SettingsVcsProjectsGuess, SettingsVcsProjectsCoveredHint,
     SettingsVcsProjectsBranchInvalid, SettingsVcsProjectMainBranch, SettingsVcsServerUnknown,
     SettingsVcsServerChecking, SettingsVcsServerReachable, SettingsVcsServerNoServer, SettingsVcsServerLoginOpen,
-    SettingsVcsServerNoWorkingCopy, ModuleName);
+    SettingsVcsServerNoWorkingCopy, ModuleName, CompareFormCommand);
 
   TAtlasVcsShellTexts = class
   public
@@ -174,7 +174,8 @@ const
      'kein Server',
      'Konsole offen – nach dem Schließen prüft Atlas erneut.',
      'keine Arbeitskopie im Ordner',
-     'Versionsverwaltung'),
+     'Versionsverwaltung',
+     'Formular vergleichen …'),
     ('Kind',
      'Version control:',
      'Off',
@@ -289,7 +290,8 @@ const
      'no server',
      'Console open – Atlas checks again after it is closed.',
      'no working copy in the folder',
-     'Version control'));
+     'Version control',
+     'Compare form …'));
 
 { TAtlasVcsShellTexts }
 

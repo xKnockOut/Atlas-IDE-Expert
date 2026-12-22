@@ -268,6 +268,7 @@
         <DCCReference Include="..\Atlas.ToolsApi\Source\Theme\Atlas.ToolsApi.Theme.Symbol.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockPlan.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockWindow.pas"/>
+        <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.FrameDock.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.SideDock.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.Messages.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Environment\Atlas.ToolsApi.Environment.Registry.pas"/>

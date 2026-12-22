@@ -173,6 +173,7 @@ uses
   Lsp.ProjectOptionSearch,
   Lsp.UnitSources,
   Lsp.ConditionalOverview,
+  Lsp.VersionCompare,
   Editing.ObsoleteBranches.Protocol,
   Core.Linter.Files,
   Rules.SettingsCatalog,
@@ -721,6 +722,8 @@ begin
   ACommands.RegisterConcurrent(TLspConditionalOverview.cCommand, RunConditionalSymbols);
   // Veraltete Versionszweige des Projekts (#574).
   ACommands.RegisterConcurrent(TObsoleteBranchesProtocol.cCommand, RunObsoleteBranches);
+  // Fenster „Atlas-Formularvergleich“: zwei Fassungen eines Formulars nach Komponenten (#2583).
+  ACommands.RegisterConcurrent(TLspVersionCompare.cFormsCommand, TLspVersionCompare.Forms);
 end;
 
 procedure TShellServerCommands.RegisterActionCommands(ACommands: TLspCommands);

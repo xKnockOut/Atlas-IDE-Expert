@@ -222,6 +222,7 @@ contains
   Atlas.ToolsApi.Theme.Symbol in '..\Atlas.ToolsApi\Source\Theme\Atlas.ToolsApi.Theme.Symbol.pas',
   Atlas.ToolsApi.Windows.DockPlan in '..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockPlan.pas',
   Atlas.ToolsApi.Windows.DockWindow in '..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockWindow.pas',
+  Atlas.ToolsApi.Windows.FrameDock in '..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.FrameDock.pas',
   Atlas.ToolsApi.Windows.SideDock in '..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.SideDock.pas',
   Atlas.ToolsApi.Windows.Messages in '..\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.Messages.pas',
   Atlas.ToolsApi.Environment.Registry in '..\Atlas.ToolsApi\Source\Environment\Atlas.ToolsApi.Environment.Registry.pas',

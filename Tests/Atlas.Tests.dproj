@@ -555,6 +555,7 @@
         <DCCReference Include="Application\Features\Lsp\Lsp.ValueSearch.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.ConstantValue.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.LoadedLibraries.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.VersionCompare.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.MeaningSearch.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.OutputSearch.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.Architecture.Tests.pas"/>
@@ -3473,6 +3474,14 @@
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Branching\Hosting\Atlas.IDE.VersionControl.Branching.Hosting.Captions.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\WorkingCopies\Hosting\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\WorkingCopies\Hosting\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Cells.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\FormCompare\Atlas.IDE.VersionControl.FormCompare.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.Texts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.View.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.Frame.pas">
+            <Form>AtlasFormCompareFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\LineChanges\Hosting\Atlas.IDE.VersionControl.LineChanges.Hosting.Captions.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.Branching.Hosting.Texts.Tests.pas"/>
@@ -3480,6 +3489,9 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Cells.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.FormCompare.Hosting.Texts.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.FormCompare.Hosting.View.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.FormCompare.Hosting.Frame.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.LineChanges.Hosting.Captions.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Branching\Hosting\Atlas.IDE.VersionControl.Branching.Hosting.Dialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\WorkingCopies\Hosting\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Dialog.pas"/>
@@ -4697,6 +4709,7 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.ValueSearch.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.ConstantValue.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.LoadedLibraries.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.VersionCompare.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.MeaningSearch.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.OutputSearch.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Architecture.pas"/>
