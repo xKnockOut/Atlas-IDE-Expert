@@ -92,7 +92,9 @@
 ///   Zählen ohne Laden (#2440): erbt der Anbieter von
 ///   Atlas.IDE.Tracker.Issues.YouTrackQueryParts.
 /// - Rechte (#2437, IAtlasTrackerRightsReader): aus dem Hub, siehe
-///   Atlas.IDE.Tracker.Issues.YouTrackRights.</remarks>
+///   Atlas.IDE.Tracker.Issues.YouTrackRights.
+/// - Befehl auf mehrere Issues (#3804, IAtlasTrackerBulkCommands): siehe
+///   Atlas.IDE.Tracker.Issues.YouTrackBulkParts.</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.YouTrack;
 
 

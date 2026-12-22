@@ -81,7 +81,9 @@
 /// - Offene Issues mit Beschreibung (#2139, IAtlasTrackerOpenIssues): siehe
 ///   Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues.
 /// - Hilfe beim Tippen von Abfragen (#2438) und Zählen ohne Laden (#2440):
-///   erbt der Anbieter von Atlas.IDE.Tracker.Issues.GitHubQueryParts.
+///   erbt der Anbieter von Atlas.IDE.Tracker.Issues.GitHubQueryParts, den
+///   Befehl auf mehrere Issues (#3804) von
+///   Atlas.IDE.Tracker.Issues.GitHubBulkParts.
 /// - Rechte (#2437, IAtlasTrackerRightsReader): siehe
 ///   Atlas.IDE.Tracker.Issues.Internals.GitHubRights.
 /// Die Zeitgrenze gilt für die ganze Abfrage; reicht sie nach der Liste nicht
@@ -98,7 +100,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
-  Atlas.IDE.Tracker.Issues.GitHubQueryParts,
+  Atlas.IDE.Tracker.Issues.GitHubBulkParts,
   Atlas.IDE.Tracker.Issues.Internals.GitHubRights,
   Atlas.IDE.Tracker.Issues.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Board,
@@ -108,7 +110,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Rights;
 
 type
-  TAtlasGitHubTracker = class(TAtlasGitHubQueryParts, IAtlasTrackerProvider, IAtlasTrackerWriter,
+  TAtlasGitHubTracker = class(TAtlasGitHubBulkParts, IAtlasTrackerProvider, IAtlasTrackerWriter,
     IAtlasTrackerDescriptions, IAtlasTrackerLinkWriter, IAtlasTrackerBoards, IAtlasTrackerPeople, IAtlasTrackerAttach,
     IAtlasTrackerBranchLinker, IAtlasTrackerPullRequests, IAtlasTrackerCommitPulls, IAtlasTrackerOpenIssues,
     IAtlasTrackerRightsReader)
@@ -246,11 +248,11 @@ implementation
 
 uses
   Atlas.IDE.Tracker.Issues.GitHubParse,
+  Atlas.IDE.Tracker.Issues.GitHubReads,
   System.Classes,
   System.DateUtils,
   System.Generics.Collections,
   System.JSON,
-  System.StrUtils,
   Atlas.Text.Uris,
   Atlas.IDE.Tracker.Issues.Links,
   Atlas.IDE.Tracker.Issues.Internals.GitHubJson,
@@ -550,7 +552,7 @@ begin
     Result.Title := TAtlasGitHubJson.Shorten(mOther.Title, TAtlasTrackerTextLimits.cTitle);
     Result.State := mOther.State;
     Result.StateKnown := True;
-    Result.Resolved := StartsText('closed', mOther.State);
+    Result.Resolved := mOther.State.StartsWith('closed', True);
   end;
 end;
 
@@ -655,54 +657,6 @@ begin
   end;
 end;
 
-/// <summary>GET für einen Schreibzugriff: Fehler ohne Antwort oder mit anderem Status als 200, sonst Ok.
-/// </summary>
-function GetForWrite(const ATransport: IAtlasCiTransport; const AUrl: string; ATimeoutMs: Integer; out AText: string;
-  out AStatus: Integer): TAtlasTrackerWriteResult;
-var
-  mError: TAtlasCiFetchError;
-begin
-  Result := TAtlasTrackerWriteResult.Ok;
-  if not ATransport.Get(AUrl, ATimeoutMs, AStatus, AText, mError) then
-  begin
-    Result := TAtlasTrackerWriteResult.Failed(mError, 0, '');
-  end
-  else if AStatus <> TAtlasHttpStatus.cOk then
-  begin
-    Result := TAtlasTrackerWriteResult.Failed(TAtlasGitHubApi.ErrorOfStatus(AStatus), AStatus,
-      TAtlasGitHubApi.ErrorMessage(AText));
-  end;
-end;
-
-/// <summary>Eigener Anmeldename über /user für „Mir zuweisen“; ohne ihn Invalid.</summary>
-function ReadMe(const ACall: TAtlasTrackerCall; out AMe: string): TAtlasTrackerWriteResult;
-var
-  mText: string;
-  mStatus: Integer;
-  mValue: TJSONValue;
-begin
-  AMe := '';
-  Result := GetForWrite(ACall.Transport, TAtlasGitHubApi.Base(ACall.Target) + '/user', ACall.TimeoutMs, mText,
-    mStatus);
-  if not Result.Succeeded then
-  begin
-    Exit;
-  end;
-  mValue := TJSONObject.ParseJSONValue(mText);
-  try
-    if mValue is TJSONObject then
-    begin
-      AMe := Trim(TJsonRead.Text(TJSONObject(mValue), 'login'));
-    end;
-  finally
-    mValue.Free;
-  end;
-  if AMe = '' then
-  begin
-    Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, mStatus, '');
-  end;
-end;
-
 /// <summary>Zustand im Projektfeld statt als Label (#2134): nach issues.github.stateTarget, nur mit Zustand und nicht
 /// beim Schließen als „nicht geplant“ oder „Duplikat“.</summary>
 function UsesProject(const AChange: TAtlasTrackerWrite): Boolean;
@@ -795,8 +749,8 @@ var
   mChange: TAtlasTrackerWrite;
   mStep: TAtlasGitHubStatusStep;
 begin
-  Result := GetForWrite(ACall.Transport, TAtlasGitHubApi.IssueApiUrl(ACall.Target, AKey),
-    TAtlasGitHubApi.Remaining(AWatch, ACall.TimeoutMs), mText, mStatus);
+  Result := TAtlasGitHubReads.Text(TAtlasGitHubReads.InTime(ACall, AWatch),
+    TAtlasGitHubApi.IssueApiUrl(ACall.Target, AKey), mText, mStatus);
   if not Result.Succeeded or not Supports(ACall.Transport, IAtlasCiSend, mSend) then
   begin
     Exit;
@@ -879,7 +833,7 @@ begin
   end;
   if Result.Succeeded and (AChange.Assign = TAtlasTrackerAssign.Me) then
   begin
-    Result := ReadMe(mCall, mMe);
+    Result := TAtlasGitHubReads.Me(mCall, mMe);
   end;
   // Zuerst der Kommentar: Fehlen die Schreibrechte, ändert sich nichts am Issue.
   if Result.Succeeded and (Trim(AChange.Comment) <> '') then
