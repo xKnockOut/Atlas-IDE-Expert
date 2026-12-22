@@ -15,8 +15,10 @@
 ///   Fällen der Suites; failed und error zählen als fehlgeschlagen. Ohne
 ///   JUnit-Bericht liefert GitLab nur Nullen: Die Tests bleiben unbekannt, ein
 ///   fehlender Bericht ist kein Fehler der Abfrage.
-/// - Browser: die Pipelines des Projekts (und Branches) aus der eingetragenen
-///   Adresse; mit einer Projektnummer statt Pfad keine Seite.
+/// - Browser: die Seite der Pipeline (id), ohne Kennung die Pipelines des
+///   Projekts (und Branches), aus der eingetragenen Adresse; mit einer
+///   Projektnummer statt Pfad keine Seite.
+/// - Anmeldung: Token im Kopf PRIVATE-TOKEN (Recht read_api).
 /// Die Zeitgrenze gilt für die ganze Abfrage (beide Aufrufe zusammen).</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.GitLab;
 
@@ -30,7 +32,7 @@ uses
 type
   TAtlasGitLabCiProvider = class(TInterfacedObject, IAtlasCiProvider)
   public const
-    cProviderName = 'gitlab';
+    cProviderName = TAtlasCiJob.cGitLab;
   public
     /// <summary>Adresse der letzten abgeschlossenen Pipeline; '' ohne Server oder Projekt.</summary>
     class function PipelinesApiUrl(const AJob: TAtlasCiJob): string; static;
@@ -49,7 +51,9 @@ type
     function Fetch(const AJob: TAtlasCiJob; const ATransport: IAtlasCiTransport; ATimeoutMs: Integer;
       out ABuild: TAtlasCiBuild; out AError: TAtlasCiFetchError): Boolean;
     /// <inheritdoc/>
-    function BuildPage(const AJob: TAtlasCiJob; ANumber: Integer): string;
+    function BuildPage(const AJob: TAtlasCiJob; const ABuild: TAtlasCiBuild): string;
+    /// <inheritdoc/>
+    function Login(const AJob: TAtlasCiJob): TAtlasCiLogin;
   end;
 
 implementation
@@ -122,6 +126,7 @@ begin
     Exit;
   end;
   ABuild.Number := Integer(mNumber);
+  ABuild.RunId := AId;
   ABuild.Outcome := OutcomeOfStatus(TJsonRead.Text(APipeline, 'status'));
   ABuild.StartedUtc := TJsonRead.IsoTime(APipeline, 'created_at', True);
   ABuild.DurationMs := TAtlasCiReports.DurationMs(ABuild.StartedUtc,
@@ -226,14 +231,14 @@ begin
   end;
 end;
 
-function TAtlasGitLabCiProvider.BuildPage(const AJob: TAtlasCiJob; ANumber: Integer): string;
+function TAtlasGitLabCiProvider.BuildPage(const AJob: TAtlasCiJob; const ABuild: TAtlasCiBuild): string;
 var
   mPart: string;
   mNumber: Int64;
 begin
   Result := '';
   // Eine Projektnummer hat keine Seite unter einem Pfad.
-  if (ANumber <= 0) or (AJob.Server = '') or (AJob.Job = '') or TryStrToInt64(AJob.Job, mNumber) then
+  if (ABuild.Number <= 0) or (AJob.Server = '') or (AJob.Job = '') or TryStrToInt64(AJob.Job, mNumber) then
   begin
     Exit;
   end;
@@ -243,10 +248,19 @@ begin
     Result := Result + '/' + TAtlasCiReports.Encode(Trim(mPart));
   end;
   Result := Result + '/-/pipelines';
-  if AJob.JobBranch <> '' then
+  if ABuild.RunId > 0 then
+  begin
+    Result := Result + '/' + IntToStr(ABuild.RunId);
+  end
+  else if AJob.JobBranch <> '' then
   begin
     Result := Result + '?ref=' + TAtlasCiReports.Encode(AJob.JobBranch);
   end;
+end;
+
+function TAtlasGitLabCiProvider.Login(const AJob: TAtlasCiJob): TAtlasCiLogin;
+begin
+  Result := TAtlasCiLogin.Create(TAtlasCiLoginKind.PrivateToken, AJob.Server);
 end;
 
 end.
