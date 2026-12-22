@@ -245,6 +245,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackQueryAssist.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackQueryParts.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.GitHubCounts.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.UnitCounts.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.GitHubQueryAssist.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.GitHubQueryParts.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.EndPull.pas"/>
