@@ -509,14 +509,14 @@ end;
 
 /// <summary>„Im Browser“ des Hinweises; eigene Routine, damit die Methodenreferenz nur ihre Werte hält.</summary>
 function BrowseAction(const AKeep: IInterface; const AActions: IAtlasTestResultsActions;
-  const AJob: TAtlasCiJob; ANumber: Integer): TProc;
+  const AJob: TAtlasCiJob; const ABuild: TAtlasCiBuild): TProc;
 begin
   Result :=
     procedure
     begin
       if (AKeep <> nil) and (AActions <> nil) then
       begin
-        AActions.OpenBuildPage(AJob, ANumber);
+        AActions.OpenBuildPage(AJob, ABuild);
       end;
     end;
 end;
@@ -541,7 +541,7 @@ begin
   mMode := TAtlasNotificationCenter.Default.Notify(TAtlasNotificationSources.cBuildServer,
     TAtlasNotificationSeverity.Error, mTitle, mText,
     [TAtlasNotificationCenter.Action(TAtlasTestResultsMessages.Text(TAtlasTestResultsMessageId.WelcomeTestsBrowse),
-    BrowseAction(Self, FActions, AJob, ABuild.Number))]);
+    BrowseAction(Self, FActions, AJob, ABuild))]);
   // „Einblenden“ (oder Zentrale aus): auch eine Zeile in der Meldungsansicht.
   if mMode = TAtlasNotificationMode.Show then
   begin
@@ -644,7 +644,7 @@ begin
     begin
       if mRow.HasCi and mRow.Ci.HasBuild then
       begin
-        FActions.OpenBuildPage(mRow.Job, mRow.Ci.Build.Number);
+        FActions.OpenBuildPage(mRow.Job, mRow.Ci.Build);
       end;
     end);
 end;

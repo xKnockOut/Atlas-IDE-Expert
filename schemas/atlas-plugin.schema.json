@@ -459,6 +459,31 @@
       "x-page": "Allgemein",
       "x-issue": "#3925"
     },
+    "DiagnosticsStabilityLog": {
+      "type": "boolean",
+      "default": true,
+      "description": "Stabilitätsbuch führen (%LOCALAPPDATA%\\Atlas\\stability.jsonl): je Zeile ein Absturz der IDE, ein Hänger über der Schwelle, eine Abschaltung durch die Sicherung, ein Absturz des Servers oder ein interner Compilerfehler, mit Zeit, Atlas- und Delphi-Version, Funktion und Dauer. Projekt-, Unit- und Dateinamen stehen nie darin; das Buch bleibt auf diesem Rechner, nur ein selbst erstelltes Diagnosepaket nimmt die letzten 30 Tage mit. aus = es wird nichts geschrieben, Vorhandenes bleibt.",
+      "x-key": "diagnostics.stabilityLog",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#4016"
+    },
+    "DiagnosticsStabilityDays": {
+      "type": "integer",
+      "default": 90,
+      "minimum": 1,
+      "maximum": 365,
+      "description": "Aufbewahrung des Stabilitätsbuchs in Tagen; ältere Ereignisse entfernt Atlas beim Start der IDE.",
+      "x-key": "diagnostics.stabilityDays",
+      "x-area": "general",
+      "x-page": "Allgemein",
+      "x-control": "Zahl",
+      "x-parent": "diagnostics.stabilityLog",
+      "x-caption": "Stabilitätsbuch aufbewahren (Tage)",
+      "x-captionEn": "Keep the stability log (days)",
+      "x-issue": "#4016"
+    },
     "ServerStatusWindow": {
       "type": "boolean",
       "default": true,
@@ -5181,6 +5206,19 @@
       "x-captionEn": "Note reminders",
       "x-issue": "#2553"
     },
+    "NotesKeepAfterHandoff": {
+      "description": "Persönliche Notiz behalten, nachdem sie als TODO eingefügt, als Issue angelegt oder als Kommentar gesendet ist; aus: Die Notiz wird danach gelöscht.",
+      "type": "boolean",
+      "default": false,
+      "x-key": "notes.keepAfterHandoff",
+      "x-area": "bookmarks",
+      "x-page": "Editor",
+      "x-parent": "notes.enabled",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Notiz nach dem Weitergeben behalten",
+      "x-captionEn": "Keep note after handing it over",
+      "x-issue": "#3336"
+    },
     "PlaceStack": {
       "description": "Ortsstapel: die Stelle am Cursor bewusst merken (Strg+Alt+Einfg) und gezielt dorthin zurückkehren (Strg+Alt+Pos1), unabhängig von den Zwischenschritten im Navigationsverlauf. Höchstens 20 Stellen, nur für die laufende Sitzung; das Atlas-Statusfeld zeigt „⤒ 2 gemerkt“ mit Liste.",
       "type": "boolean",
@@ -7379,6 +7417,17 @@
       "x-caption": "Blockierten Build einmal mit Grund übersteuern anbieten",
       "x-captionEn": "Offer to override a blocked build once, with a reason",
       "x-issue": "#2639",
+      "x-parent": "buildPipeline.enabled"
+    },
+    "BuildGateCoChange": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.gateCoChange",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Fehlende Begleitänderungen (coChange) vor dem Compile melden",
+      "x-captionEn": "Report missing accompanying changes (coChange) before the compile",
+      "x-issue": "#3921",
       "x-parent": "buildPipeline.enabled"
     },
     "BuildSdkCheck": {
@@ -11728,7 +11777,10 @@
     "WelcomePageTestsCiProvider": {
       "type": "string",
       "enum": [
-        "jenkins"
+        "jenkins",
+        "github",
+        "gitlab",
+        "teamcity"
       ],
       "default": "jenkins",
       "x-key": "welcomePage.tests.ci.provider",
@@ -12264,6 +12316,16 @@
       "x-control": "Kontrollkästchen",
       "x-issue": "#1928"
     },
+    "IssuesAllTogether": {
+      "type": "boolean",
+      "default": true,
+      "description": "Eintrag „Alle zusammen“ in der Klappliste „Tracker-Projekt“ (#2645): die Issues aller Tracker-Projekte in einer Liste mit Quelle, gemeinsamer Sortierung und Filtern; aus = kein Eintrag.",
+      "x-key": "issues.allTogether",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2645"
+    },
     "IssuesAllProjectsPerGroup": {
       "type": "integer",
       "default": 5,
@@ -12357,6 +12419,16 @@
       "x-caption": "Issue-Vorschau",
       "x-captionEn": "Issue preview",
       "x-issue": "#1264"
+    },
+    "IssuesPreviewIssueLinks": {
+      "type": "boolean",
+      "default": true,
+      "description": "Issue-Kennungen (#42, owner/repo#42, ATL-12) in Beschreibung und Kommentaren des Fensters „Atlas-Issue“ als Links mit Zustand (#2645); in Codeblöcken nie.",
+      "x-key": "issues.preview.issueLinks",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-issue": "#2645"
     },
     "IssuesPreviewComments": {
       "type": "boolean",

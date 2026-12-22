@@ -157,7 +157,8 @@ begin
   end;
   try
     mTeam := FTeamOf(AProject);
-    Result := TAtlasTestFetchPlan.JobOf(mTeam.Ci, TAtlasSettings.Current.WelcomePageTestsCiProvider, ABranch);
+    Result := TAtlasTestFetchPlan.JobOfProject(mTeam.Ci, TAtlasSettings.Current.WelcomePageTestsCiProvider, ABranch,
+      AProject);
   except
     // .atlas nicht lesbar: ohne Build-Server.
     on E: Exception do

@@ -19,17 +19,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
 type
-{$SCOPEDENUMS ON}
-  /// <summary>Gemeinsame Sortierung von „Alle zusammen“.</summary>
-  TAtlasMergeOrder = (
-    /// <summary>Zuletzt geändert zuerst; unbekannt am Ende.</summary>
-    Updated,
-    /// <summary>Offen vor erledigt, dann nach Zustand, darin zuletzt geändert zuerst.</summary>
-    State,
-    /// <summary>Nach Quelle, darin in der Folge der Abfrage.</summary>
-    Source);
-{$SCOPEDENUMS OFF}
-
   /// <summary>Eine Quelle von „Alle zusammen“: Ansicht einer Verbindung und eines Tracker-Projekts.</summary>
   TAtlasMergeSource = record
     /// <summary>Name der Verbindung (Spalte „Quelle“).</summary>
@@ -51,18 +40,6 @@ type
     View: TAtlasIssuesView;
     /// <summary>Marke der Quelle: Kürzel, sonst Name.</summary>
     function Mark: string;
-  end;
-
-  /// <summary>Gemeinsame Filter von „Alle zusammen“.</summary>
-  TAtlasMergeFilter = record
-    /// <summary>Nur offene Issues.</summary>
-    OpenOnly: Boolean;
-    /// <summary>Nur Issues, die der eigene Name (TAtlasMergeSource.Me) unter „Zuständig“ trägt.</summary>
-    MineOnly: Boolean;
-    /// <summary>Nur Issues mit diesem Label (ohne Groß-/Kleinschreibung); '' = alle.</summary>
-    LabelName: string;
-    /// <summary>Kein Filter.</summary>
-    class function None: TAtlasMergeFilter; static;
   end;
 
   /// <summary>Eine Zeile von „Alle zusammen“.</summary>
@@ -123,13 +100,6 @@ begin
   begin
     Result := Name;
   end;
-end;
-
-{ TAtlasMergeFilter }
-
-class function TAtlasMergeFilter.None: TAtlasMergeFilter;
-begin
-  Result := Default(TAtlasMergeFilter);
 end;
 
 { TAtlasMergedList }

@@ -30,6 +30,10 @@ type
     /// Warnungen als Fehler in einheitlicher Form.</summary>
     [Test]
     procedure CompilerRoundTrip;
+    /// <summary>Begleitänderungen vor dem Compile prüfen (build.gateCoChange, #3921): Vorgabe an, Abschalten wird
+    /// gespeichert.</summary>
+    [Test]
+    procedure CoChangeSwitchRoundTrip;
     /// <summary>Wächter, Konfigurationen und Prüfungen samt Sollwert; alle Prüfungen teilen build.releaseChecks.
     /// </summary>
     [Test]
@@ -63,6 +67,24 @@ begin
   RevokeAll(FRegistrations);
   FRelease := nil;
   FReleaseRef := nil;
+end;
+
+procedure TBuildPipelineSettingsSectionTests.CoChangeSwitchRoundTrip;
+var
+  mPage: TAtlasSettingsPage;
+  mSaved: TAtlasPluginSettings;
+begin
+  mPage := TAtlasSettingsPage.Create(nil);
+  try
+    mPage.LoadFrom(TAtlasPluginSettings.Defaults);
+    Assert.IsTrue(CheckOf(mPage, 'BuildGateCoChange').Checked, 'Vorgabe an');
+    CheckOf(mPage, 'BuildGateCoChange').Checked := False;
+    mSaved := TAtlasPluginSettings.Defaults;
+    mPage.SaveTo(mSaved);
+    Assert.IsFalse(mSaved.BuildGateCoChange);
+  finally
+    mPage.Free;
+  end;
 end;
 
 procedure TBuildPipelineSettingsSectionTests.CompilerRoundTrip;

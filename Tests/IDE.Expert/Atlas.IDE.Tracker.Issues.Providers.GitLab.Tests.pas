@@ -37,6 +37,9 @@ type
     procedure FetchReportsErrors;
     [Test]
     procedure BuildPageShowsPipelinesOfBranch;
+    /// <summary>Anmeldung mit PRIVATE-TOKEN.</summary>
+    [Test]
+    procedure LoginSendsPrivateToken;
   end;
 
 implementation
@@ -218,12 +221,23 @@ var
   mProvider: IAtlasCiProvider;
 begin
   mProvider := TAtlasGitLabCiProvider.Create;
-  Assert.AreEqual('https://gitlab.com/beispiel/atlas/-/pipelines?ref=main', mProvider.BuildPage(Job, 482));
+  Assert.AreEqual('https://gitlab.com/beispiel/atlas/-/pipelines?ref=main', mProvider.BuildPage(Job, BuildOf(482)));
   Assert.AreEqual('https://git.firma.de/team/kasse/-/pipelines', mProvider.BuildPage(TAtlasCiJob.Create('gitlab',
-    'https://git.firma.de', 'team/kasse', False, ''), 1));
+    'https://git.firma.de', 'team/kasse', False, ''), BuildOf(1)));
+  Assert.AreEqual('https://git.firma.de/team/kasse/-/pipelines/901', mProvider.BuildPage(TAtlasCiJob.Create('gitlab',
+    'https://git.firma.de', 'team/kasse', True, 'main'), BuildOf(1, 901)), 'Seite der Pipeline');
   Assert.AreEqual('', mProvider.BuildPage(TAtlasCiJob.Create('gitlab', 'https://git.firma.de', '278964', False, ''),
-    1), 'Nummer statt Pfad: keine Seite');
-  Assert.AreEqual('', mProvider.BuildPage(Job, 0));
+    BuildOf(1, 901)), 'Nummer statt Pfad: keine Seite');
+  Assert.AreEqual('', mProvider.BuildPage(Job, BuildOf(0)));
+end;
+
+procedure TAtlasGitLabCiProviderTests.LoginSendsPrivateToken;
+var
+  mProvider: IAtlasCiProvider;
+begin
+  mProvider := TAtlasGitLabCiProvider.Create;
+  Assert.AreEqual<TAtlasCiLoginKind>(TAtlasCiLoginKind.PrivateToken, mProvider.Login(Job).Kind);
+  Assert.AreEqual('https://gitlab.com', mProvider.Login(Job).Server);
 end;
 
 initialization

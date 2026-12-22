@@ -111,6 +111,7 @@ uses
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Platform.Diagnostics.BugReport,
   Atlas.IDE.Base.Shell.Composition.EditorServices,
+  Atlas.IDE.Base.Shell.Composition.Stability,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Platform.InsightManagerSwitch,
   Atlas.IDE.Base.Core.Session.Sources,
@@ -148,6 +149,8 @@ begin
     ManagerInstance.OnBugReport := CreateBugReport;
     // Absturzfälle des Servers (#1355): „Issue anlegen“ in der Meldung.
     ManagerInstance.OnCrashIssue := CreateCrashIssue;
+    // Jedes Ende des Servers von selbst ins Stabilitätsbuch (#4016).
+    ManagerInstance.OnServerCrash := RecordServerCrash;
     ManagerIndex := mServices.AddCodeInsightManager(ManagerInstance);
   end;
 end;

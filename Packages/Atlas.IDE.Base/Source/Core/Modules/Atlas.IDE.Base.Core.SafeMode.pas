@@ -47,6 +47,8 @@ type
   TAtlasSessionMarker = record
     ProcessId: Cardinal;
     Version: string;
+    /// <summary>IDE der Sitzung, z. B. „Delphi 13“ (#4016); '' in Marken älterer Fassungen.</summary>
+    Delphi: string;
     /// <summary>UTC.</summary>
     StartedAt: TDateTime;
     /// <summary>Laden fertig (Nachrichtenschleife frei) und wie lange es gedauert hat.</summary>
@@ -57,10 +59,12 @@ type
     Features: TArray<string>;
     /// <summary>Fehler je Feature (#493) in dieser Sitzung.</summary>
     Failures: TArray<TPair<string, Integer>>;
+    /// <summary>Feature des letzten Fehlers (#4016); '' ohne Fehler.</summary>
+    LastFailure: string;
     /// <summary>Marke für den Prozess AProcessId mit Version AVersion und Startzeit AStartedAt.</summary>
     class function Create(AProcessId: Cardinal; const AVersion: string; AStartedAt: TDateTime): TAtlasSessionMarker;
       static;
-    /// <summary>Zählt einen Fehler des Features AFeature.</summary>
+    /// <summary>Zählt einen Fehler des Features AFeature und merkt es als letztes.</summary>
     procedure AddFailure(const AFeature: string);
     /// <summary>Zahl der Fehler des Features AFeature; 0 ohne.</summary>
     function FailureCount(const AFeature: string): Integer;
@@ -260,6 +264,7 @@ procedure TAtlasSessionMarker.AddFailure(const AFeature: string);
 var
   mIndex: Integer;
 begin
+  LastFailure := AFeature;
   for mIndex := 0 to High(Failures) do
   begin
     if SameText(Failures[mIndex].Key, AFeature) then
@@ -296,6 +301,7 @@ begin
   try
     mRoot.AddPair('processId', TJSONNumber.Create(Int64(ProcessId)));
     mRoot.AddPair('version', TJSONString.Create(Version));
+    mRoot.AddPair('delphi', TJSONString.Create(Delphi));
     mRoot.AddPair('startedAt', TJSONString.Create(DateToISO8601(StartedAt, True)));
     mRoot.AddPair('loaded', TJSONBool.Create(Loaded));
     mRoot.AddPair('loadMs', TJSONNumber.Create(LoadMs));
@@ -312,6 +318,7 @@ begin
       mCounts.AddPair(mPair.Key, TJSONNumber.Create(mPair.Value));
     end;
     mRoot.AddPair('failures', mCounts);
+    mRoot.AddPair('lastFailure', TJSONString.Create(LastFailure));
     Result := mRoot.ToJSON;
   finally
     mRoot.Free;
@@ -355,6 +362,7 @@ begin
     end;
     AMarker.ProcessId := Cardinal(TJSONNumber(mValue).AsInt64);
     AMarker.Version := TJSONObject(mRoot).GetValue<string>('version', '');
+    AMarker.Delphi := TJSONObject(mRoot).GetValue<string>('delphi', '');
     AMarker.StartedAt := TJsonRead.IsoTime(TJSONObject(mRoot), 'startedAt', True);
     mValue := TJSONObject(mRoot).GetValue('loaded');
     AMarker.Loaded := (mValue is TJSONBool) and TJSONBool(mValue).AsBoolean;
@@ -367,6 +375,7 @@ begin
     AMarker.Level := LevelOf(TJSONObject(mRoot).GetValue<string>('level', ''));
     AMarker.Features := TJsonRead.Strings(TJSONObject(mRoot).GetValue('features'));
     AMarker.Failures := MarkerFailuresOf(TJSONObject(mRoot).GetValue('failures'));
+    AMarker.LastFailure := TJSONObject(mRoot).GetValue<string>('lastFailure', '');
     Result := True;
   finally
     mRoot.Free;

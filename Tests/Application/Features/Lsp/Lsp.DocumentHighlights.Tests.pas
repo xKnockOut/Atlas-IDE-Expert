@@ -6,6 +6,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
+  Atlas.Tests.LspRequests,
   Lsp.DocumentHighlights;
 
 type
@@ -34,16 +35,52 @@ type
     procedure HighlightsWithPinnedResolver;
   end;
 
+  /// <summary>textDocument/documentHighlight über den Dispatcher.</summary>
+  [TestFixture]
+  TLspDocumentHighlightsRequestTests = class
+  private
+    FBench: TLspRequestBench;
+    FHighlights: TLspDocumentHighlights;
+    /// <summary>Vorkommen zum ersten AMarker in cSource als "Zeile:Spalte/Art"; Art wie im LSP: 1 Text, 2 Lesen,
+    /// 3 Schreiben.</summary>
+    function Found(const AMarker: string): string;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    [Test]
+    procedure IdentifierWithLspKinds;
+    /// <summary>Auf einem Schlüsselwort dessen Block; ausgeschaltet in den Einstellungen der Datei nichts.</summary>
+    [Test]
+    procedure KeywordPairFollowsSettings;
+    /// <summary>uses Forms gilt erst mit dem Namespace des Projekts als dieselbe Unit.</summary>
+    [Test]
+    procedure NamespacesCompleteUnitNames;
+    [Test]
+    procedure UnknownDocumentIsNull;
+    [Test]
+    procedure MissingFieldsAreInvalidParams;
+  end;
+
 implementation
 
 uses
+  System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
+  System.JSON,
   System.SysUtils,
+  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.Documents.Uris,
+  Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Tests.SourceText;
 
 const
+  cHauptFile = 'C:\P\Haupt.pas';
+
   cSource =
     'unit Haupt;'#10 +                  // 0
     'interface'#10 +                    // 1
@@ -167,7 +204,94 @@ begin
   Assert.AreEqual('7:4/T 12:10/R 13:2/W', Describe('Wert;'));
 end;
 
+{ TLspDocumentHighlightsRequestTests }
+
+function TLspDocumentHighlightsRequestTests.Found(const AMarker: string): string;
+var
+  mResponse: TJSONObject;
+  mItem: TJSONValue;
+  mParts: TArray<string>;
+begin
+  mResponse := FBench.Ask(TLspDocumentHighlights.cMethod,
+    TLspRequestBench.Place(cHauptFile, TTestSource.PositionOf(cSource, AMarker), ''));
+  try
+    mParts := nil;
+    for mItem in mResponse.GetValue<TJSONArray>('result') do
+    begin
+      mParts := mParts + [Format('%d:%d/%d', [mItem.GetValue<Integer>('range.start.line'),
+        mItem.GetValue<Integer>('range.start.character'), mItem.GetValue<Integer>('kind')])];
+    end;
+    Result := string.Join(' ', mParts);
+  finally
+    mResponse.Free;
+  end;
+end;
+
+procedure TLspDocumentHighlightsRequestTests.Setup;
+begin
+  FBench := TLspRequestBench.Create;
+  FBench.OpenUnit(cHauptFile, cSource);
+  FHighlights := TLspDocumentHighlights.Create(FBench.Store, FBench.Index);
+  FHighlights.Attach(FBench.Dispatcher);
+end;
+
+procedure TLspDocumentHighlightsRequestTests.TearDown;
+begin
+  FBench.Free;
+  FHighlights.Free;
+end;
+
+procedure TLspDocumentHighlightsRequestTests.IdentifierWithLspKinds;
+begin
+  Assert.AreEqual('7:4/1 12:10/2 13:2/3', Found('Wert;'));
+end;
+
+procedure TLspDocumentHighlightsRequestTests.KeywordPairFollowsSettings;
+var
+  mAskedUri: string;
+begin
+  Assert.AreEqual('11:0/1 15:0/1', Found('begin'));
+  FHighlights.SettingsFor :=
+    function(const AUri: string): THighlightSettings
+    begin
+      mAskedUri := AUri;
+      Result := THighlightSettings.Default;
+      Result.BlockPairs := False;
+    end;
+  Assert.AreEqual('', Found('begin'));
+  Assert.AreEqual(TDocumentUris.FromPath(cHauptFile), mAskedUri);
+end;
+
+procedure TLspDocumentHighlightsRequestTests.NamespacesCompleteUnitNames;
+const
+  cNutzerFile = 'C:\P\Nutzer.pas';
+  cNutzer = 'unit Nutzer;'#10'interface'#10'uses Forms;'#10'implementation'#10'end.';
+var
+  mParams: string;
+begin
+  FBench.AddUnit('C:\L\Vcl.Forms.pas', 'unit Vcl.Forms;'#10'interface'#10'implementation'#10'end.');
+  FBench.OpenUnit(cNutzerFile, cNutzer);
+  mParams := TLspRequestBench.Place(cNutzerFile, TTestSource.PositionOf(cNutzer, 'Forms'), '');
+  Assert.AreEqual('[]', FBench.ResultOf(TLspDocumentHighlights.cMethod, mParams));
+  FHighlights.Namespaces := ['Vcl'];
+  Assert.AreEqual('[{"range":{"start":{"line":2,"character":5},"end":{"line":2,"character":10}},"kind":2}]',
+    FBench.ResultOf(TLspDocumentHighlights.cMethod, mParams));
+end;
+
+procedure TLspDocumentHighlightsRequestTests.UnknownDocumentIsNull;
+begin
+  Assert.AreEqual('null', FBench.ResultOf(TLspDocumentHighlights.cMethod,
+    TLspRequestBench.Place('C:\P\Fehlt.pas', TTextPosition.Create(0, 0), '')));
+end;
+
+procedure TLspDocumentHighlightsRequestTests.MissingFieldsAreInvalidParams;
+begin
+  Assert.AreEqual(TLspRequestBench.ErrorText(TJsonRpcErrorCode.cInvalidParams),
+    FBench.ResultOf(TLspDocumentHighlights.cMethod, '{"position":{"line":0,"character":0}}'));
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TLspDocumentHighlightsTests);
+  TDUnitX.RegisterTestFixture(TLspDocumentHighlightsRequestTests);
 
 end.

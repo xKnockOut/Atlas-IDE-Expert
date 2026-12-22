@@ -17,6 +17,9 @@ type
     procedure DueFollowsTickOrDemand;
     [Test]
     procedure AsksLoginOnceWithProbe;
+    /// <summary>#2645: „Mir zugewiesen“ braucht den Anmeldenamen auch ohne Meldungen.</summary>
+    [Test]
+    procedure AsksAndKeepsLogin;
     [Test]
     procedure ReportsFirstErrorNotCancel;
     /// <summary>Beim Einschalten gilt „jetzt“: Altes kommt nicht als neu, Punkte und Last-Modified verschwinden.
@@ -37,10 +40,12 @@ implementation
 uses
   System.SysUtils,
   System.DateUtils,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Notify,
   Atlas.IDE.Tracker.Issues.NotifyPlan,
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
 function Unseen(const AKey, AProject: string; AAnchor: TDateTime): TAtlasTrackerUnseen;
@@ -81,6 +86,39 @@ begin
   Assert.IsTrue(TAtlasNotifyPlan.AsksLogin('', 'https://api.github.com/user'));
   Assert.IsFalse(TAtlasNotifyPlan.AsksLogin('marco', 'https://api.github.com/user'), 'schon bekannt');
   Assert.IsFalse(TAtlasNotifyPlan.AsksLogin('', ''), 'Anbieter ohne Adresse');
+end;
+
+procedure TAtlasNotifyPlanTests.AsksAndKeepsLogin;
+const
+  cProbe = 'https://api.github.com/user';
+var
+  mFake: TFakeTransport;
+  mTransport: IAtlasCiTransport;
+  mFile: TAtlasTrackerNotifyFile;
+  mTarget: TAtlasTrackerTarget;
+  mConnection: TAtlasTrackerNotifyConnection;
+begin
+  mFake := TFakeTransport.Create;
+  mTransport := mFake;
+  mFake.Answer(cProbe, 200, '{"login":"anna"}');
+  Assert.AreEqual('anna', TAtlasNotifyPlan.AskLogin('', cProbe, mTransport));
+  Assert.AreEqual('berta', TAtlasNotifyPlan.AskLogin('berta', cProbe, mTransport), 'schon bekannt');
+  Assert.AreEqual('', TAtlasNotifyPlan.AskLogin('', '', mTransport), 'Anbieter ohne Adresse');
+  mFile := TAtlasTrackerNotifyFile.Empty;
+  mTarget := TAtlasTrackerTarget.Create('github', 'https://github.com', 'o/r', '');
+  Assert.IsFalse(TAtlasNotifyPlan.KeepLogin(mFile, mTarget, '', 5), 'unbekannt');
+  Assert.IsTrue(TAtlasNotifyPlan.KeepLogin(mFile, mTarget, 'anna', 5));
+  Assert.IsFalse(TAtlasNotifyPlan.KeepLogin(mFile, mTarget, 'anna', 9), 'unverändert');
+  Assert.IsTrue(mFile.Find(TAtlasTrackerNotify.ConnectionId(mTarget), mConnection));
+  Assert.AreEqual('anna', mConnection.Me);
+  Assert.AreEqual(Double(5), Double(mConnection.Since), 1E-9, 'eine neue Verbindung meldet nichts Altes');
+  // Eine vorhandene Verbindung behält ihren Stand.
+  mConnection.Me := '';
+  mConnection.LastModified := 'gestern';
+  mFile.Put(mConnection);
+  Assert.IsTrue(TAtlasNotifyPlan.KeepLogin(mFile, mTarget, 'anna', 9));
+  Assert.IsTrue(mFile.Find(TAtlasTrackerNotify.ConnectionId(mTarget), mConnection));
+  Assert.AreEqual('gestern', mConnection.LastModified);
 end;
 
 procedure TAtlasNotifyPlanTests.ReportsFirstErrorNotCancel;

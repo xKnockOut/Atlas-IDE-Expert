@@ -61,6 +61,9 @@ type
     procedure MergeDropsDuplicatesAndOldChanges;
     [Test]
     procedure JsonRoundTrip;
+    /// <summary>Die Karte nennt den Abruf ihrer Daten, auch aus dem Zwischenspeicher.</summary>
+    [Test]
+    procedure MapKeepsTimeOfData;
   end;
 
 implementation
@@ -438,6 +441,15 @@ begin
   Assert.AreEqual(0, StateOf(mMap, 'Zur Prüfung').MineCount);
   Assert.AreEqual(1, StateOf(mMap, 'Zurückgestellt').StuckCount);
   Assert.AreEqual(0, StateOf(mMap, 'Behoben').OpenCount);
+end;
+
+procedure TAtlasTrackerFlowMapTests.MapKeepsTimeOfData;
+var
+  mData: TAtlasFlowData;
+begin
+  mData := FixtureData;
+  mData.Fetched := Day(3, 28);
+  Assert.AreEqual(Double(Day(3, 28)), Double(TAtlasTrackerFlow.BuildMap(mData, NowUtc, 5).Fetched), cDelta);
 end;
 
 procedure TAtlasTrackerFlowMapTests.BuildWithoutChanges;

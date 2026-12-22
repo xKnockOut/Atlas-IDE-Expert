@@ -2,7 +2,8 @@
 """Meldet, wenn eine Prüfung auf main-merging oder Prepare/** rot wird, und schließt die Meldung, sobald sie wieder grün ist.
 
 Aufruf am Ende eines Workflows (Job „melden“ in package-dependencies.yml und linux-server.yml), nur bei Pushes auf
-main-merging und Prepare/** (Branch aus GITHUB_REF_NAME):
+main-merging und Prepare/** (Branch aus GITHUB_REF_NAME), und nachts in module-boundaries-nightly.yml, das den geprüften
+Branch und Commit als GITHUB_REF_NAME und GITHUB_SHA übergibt:
 
     python3 Tools/CI/Melde-Integrationsstand.py --workflow "<Name>" --ergebnis success|failure|cancelled
 

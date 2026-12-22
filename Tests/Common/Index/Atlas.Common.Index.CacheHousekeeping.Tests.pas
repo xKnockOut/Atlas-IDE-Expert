@@ -78,8 +78,13 @@ type
     procedure RemoveAndSizeOfNamedCaches;
     [Test]
     procedure ConcurrentWritersLeaveReadableCache;
+    /// <summary>Ein anderes Programm hält den Cache offen: Unter Windows scheitert der Ersatz, sonst gelingt er; der
+    /// Cache ist danach immer vollständig, alt oder neu.</summary>
     [Test]
-    procedure FailedReplaceLeavesNoRemains;
+    procedure ReplaceOfOpenCacheLeavesNoRemains;
+    /// <summary>Am Ziel liegt ein Ordner: Der Ersatz scheitert auf jedem System.</summary>
+    [Test]
+    procedure FailedReplaceOfFolderLeavesNoRemains;
     /// <summary>Ein Schreiber je Cache: TryLockWrite ist exklusiv und nutzt die Sperrdatei, die
     /// auch Aufräumen und Leeren beachten.</summary>
     [Test]
@@ -561,7 +566,32 @@ begin
   Assert.AreEqual<NativeInt>(1, Length(TDirectory.GetFiles(FRoot)));
 end;
 
-procedure TIndexCacheDirectoryTests.FailedReplaceLeavesNoRemains;
+procedure TIndexCacheDirectoryTests.FailedReplaceOfFolderLeavesNoRemains;
+var
+  mCache, mError: string;
+  mFileSystem: IIndexFileSystem;
+begin
+  mCache := TPath.Combine(FRoot, 'index-00000005.json');
+  ForceDirectories(mCache);
+  mFileSystem := TDiskIndexFileSystem.Create;
+  Assert.IsFalse(mFileSystem.WriteText(mCache, '{"version":2}'));
+  Assert.IsFalse(mFileSystem.WriteBytes(mCache, TEncoding.UTF8.GetBytes('{"version":2}'), mError));
+  Assert.AreNotEqual('', mError);
+  Assert.IsFalse(mError.Contains(FRoot), mError);
+  Assert.IsTrue(TDirectory.Exists(mCache));
+  Assert.AreEqual<NativeInt>(0, Length(TDirectory.GetFiles(FRoot)), 'keine .tmp- oder .bak-Reste');
+end;
+
+procedure TIndexCacheDirectoryTests.ReplaceOfOpenCacheLeavesNoRemains;
+const
+  cNew = '{"version":2}';
+  {$IFDEF MSWINDOWS}
+  cReplaced = False;
+  cExpected = '{}';
+  {$ELSE}
+  cReplaced = True;
+  cExpected = cNew;
+  {$ENDIF}
 var
   mCache, mText, mError: string;
   mLock: TFileStream;
@@ -574,16 +604,16 @@ begin
   mFileSystem := TDiskIndexFileSystem.Create;
   mLock := TFileStream.Create(mCache, fmOpenRead or fmShareExclusive);
   try
-    Assert.IsFalse(mFileSystem.WriteText(mCache, '{"version":2}'));
+    Assert.AreEqual(cReplaced, mFileSystem.WriteText(mCache, cNew));
     // Der Grund kommt mit, ohne Pfad (anonymes Log).
-    Assert.IsFalse(mFileSystem.WriteBytes(mCache, TEncoding.UTF8.GetBytes('{"version":2}'), mError));
-    Assert.AreNotEqual('', mError);
+    Assert.AreEqual(cReplaced, mFileSystem.WriteBytes(mCache, TEncoding.UTF8.GetBytes(cNew), mError));
+    Assert.AreEqual(cReplaced, mError = '');
     Assert.IsFalse(mError.Contains(FRoot), mError);
   finally
     mLock.Free;
   end;
   Assert.IsTrue(mFileSystem.ReadText(mCache, mText));
-  Assert.AreEqual('{}', mText, 'alter Stand vollständig erhalten');
+  Assert.AreEqual(cExpected, mText, 'vollständig erhalten bzw. ersetzt');
   Assert.AreEqual<NativeInt>(1, Length(TDirectory.GetFiles(FRoot)), 'keine .tmp- oder .bak-Reste');
 end;
 

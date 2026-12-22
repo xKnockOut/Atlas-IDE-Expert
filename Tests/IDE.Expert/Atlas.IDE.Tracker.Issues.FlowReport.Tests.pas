@@ -35,6 +35,18 @@ type
     /// <summary>JSON enthält Kopf, Zustände, Übergänge und die Liste mit Namen statt Indizes.</summary>
     [Test]
     procedure JsonCarriesMap;
+    /// <summary>Text liefert je Form das Markdown bzw. das JSON derselben Karte.</summary>
+    [Test]
+    procedure TextFollowsFormat;
+    /// <summary>JSON zum Kopieren enthält Umlaute lesbar statt als Escape-Folge.</summary>
+    [Test]
+    procedure JsonKeepsUmlauts;
+    /// <summary>Text und JSON nennen den Abruf der Daten, damit eine alte Karte erkennbar bleibt.</summary>
+    [Test]
+    procedure ReportNamesTimeOfData;
+    /// <summary>Die Meldung nach dem Kopieren steht hinter „Stand vom …“; ohne Stand allein.</summary>
+    [Test]
+    procedure CopyStatusKeepsStaleNotice;
   end;
 
 implementation
@@ -46,6 +58,7 @@ uses
   Atlas.Text.Json,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Contract.Flow,
+  Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.FlowReport;
 
 function State(const AName: string; ARow, AColumn, AStays: Integer; AStayDays: Double;
@@ -235,6 +248,48 @@ begin
     Assert.AreEqual('Marco B.', TJsonRead.Text(mStuck[1], 'assignee'));
   finally
     mRoot.Free;
+  end;
+end;
+
+procedure TAtlasFlowReportTests.TextFollowsFormat;
+begin
+  Assert.AreEqual(TAtlasFlowReport.Markdown(SampleMap, 'ATL', 5),
+    TAtlasFlowReport.Text(TAtlasFlowFormat.Markdown, SampleMap, 'ATL', 5));
+  Assert.AreEqual(TAtlasFlowReport.Json(SampleMap, 'ATL', 5),
+    TAtlasFlowReport.Text(TAtlasFlowFormat.Json, SampleMap, 'ATL', 5));
+end;
+
+procedure TAtlasFlowReportTests.JsonKeepsUmlauts;
+begin
+  Assert.IsTrue(TAtlasFlowReport.Json(SampleMap, 'ATL', 5).Contains('Zurückgestellt'));
+end;
+
+procedure TAtlasFlowReportTests.ReportNamesTimeOfData;
+var
+  mMap: TAtlasFlowMap;
+  mLocal: string;
+begin
+  mMap := SampleMap;
+  Assert.IsFalse(TAtlasFlowReport.Json(mMap, 'ATL', 5).Contains('fetched'), 'unbekannter Abruf bleibt weg');
+  mMap.Fetched := EncodeDateTime(2026, 3, 30, 8, 15, 0, 0);
+  mLocal := FormatDateTime('dd.mm.yyyy hh:nn', TTimeZone.Local.ToLocalTime(mMap.Fetched), FormatSettings);
+  AssertLines(GermanMarkdown(mMap), ['ATL · 90 Tage · 5 Issues · 8 Wechsel · Stand vom ' + mLocal]);
+  Assert.IsTrue(TAtlasFlowReport.Json(mMap, 'ATL', 5).Contains('"fetched":"2026-03-30T08:15:00.000Z"'));
+end;
+
+procedure TAtlasFlowReportTests.CopyStatusKeepsStaleNotice;
+var
+  mSaved: TAtlasLanguage;
+begin
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    Assert.AreEqual('In die Zwischenablage kopiert.', TAtlasFlowMessages.CopyStatus('', True));
+    Assert.AreEqual('Stand vom 30.03. · In die Zwischenablage kopiert.',
+      TAtlasFlowMessages.CopyStatus('Stand vom 30.03.', True));
+    Assert.AreEqual('Nicht kopiert: Die Zwischenablage ist gerade belegt.', TAtlasFlowMessages.CopyStatus('', False));
+  finally
+    TAtlasStrings.Language := mSaved;
   end;
 end;
 

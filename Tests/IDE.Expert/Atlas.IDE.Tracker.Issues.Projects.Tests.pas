@@ -420,12 +420,18 @@ begin
   mChoices := TAtlasTrackerProjects.Choices(TAtlasTrackerProjects.Read('[{"match": ' +
     '"C:\\Projekte\\Kasse\\Kasse.groupproj", "connection": "Firma", "project": "KASSE"}, {"match": ' +
     '"C:\\Projekte\\Atlas", "connection": "GitHub", "project": "owner/repo"}]'), Connections);
-  Assert.AreEqual('KASSE@Firma', TAtlasTrackerProjectPick.ChosenKey(True, 'KASSE@Firma', False, mChoices));
-  Assert.AreEqual('', TAtlasTrackerProjectPick.ChosenKey(False, 'KASSE@Firma', False, mChoices), 'ohne Klappliste');
-  Assert.AreEqual('', TAtlasTrackerProjectPick.ChosenKey(True, 'ALT@Weg', False, mChoices), 'Zeile entfernt');
-  Assert.AreEqual('', TAtlasTrackerProjectPick.ChosenKey(True, TAtlasTrackerProjects.cAllKey, False, mChoices));
+  Assert.AreEqual('KASSE@Firma', TAtlasTrackerProjectPick.ChosenKey(True, 'KASSE@Firma', False, False, mChoices));
+  Assert.AreEqual('', TAtlasTrackerProjectPick.ChosenKey(False, 'KASSE@Firma', False, False, mChoices),
+    'ohne Klappliste');
+  Assert.AreEqual('', TAtlasTrackerProjectPick.ChosenKey(True, 'ALT@Weg', False, False, mChoices), 'Zeile entfernt');
+  Assert.AreEqual('', TAtlasTrackerProjectPick.ChosenKey(True, TAtlasTrackerProjects.cAllKey, False, True, mChoices));
   Assert.AreEqual(TAtlasTrackerProjects.cAllKey, TAtlasTrackerProjectPick.ChosenKey(True,
-    TAtlasTrackerProjects.cAllKey, True, nil));
+    TAtlasTrackerProjects.cAllKey, True, False, nil));
+  Assert.AreEqual('', TAtlasTrackerProjectPick.ChosenKey(True, TAtlasTrackerProjects.cTogetherKey, True, False,
+    mChoices), '„Alle zusammen“ ausgeschaltet');
+  Assert.AreEqual(TAtlasTrackerProjects.cTogetherKey, TAtlasTrackerProjectPick.ChosenKey(True,
+    TAtlasTrackerProjects.cTogetherKey, False, True, nil));
+  Assert.IsFalse(TAtlasTrackerProjectPick.ChosenProject(mChoices, TAtlasTrackerProjects.cTogetherKey, mProject));
   Assert.IsTrue(TAtlasTrackerProjectPick.ChosenProject(mChoices, 'KASSE@Firma', mProject));
   Assert.AreEqual(cKasseGroup, mProject);
   Assert.IsFalse(TAtlasTrackerProjectPick.ChosenProject(mChoices, TAtlasTrackerProjects.cAllKey, mProject));
@@ -454,6 +460,13 @@ begin
   mConnections[High(mConnections)].Name := 'Leer';
   mTargets := TAtlasTrackerProjectPick.ServerTargets(mConnections);
   Assert.AreEqual(Integer(Length(Connections)), Integer(Length(mTargets)), 'ohne Server kein Ziel');
+  // Für Kennungen im Text (#2645): je Zuordnung mit bekannter Verbindung ihr Projekt, dann die Verbindungen.
+  mTargets := TAtlasTrackerProjectPick.LinkTargets([TAtlasTrackerProjectMapping.Create('C:\A', 'Leer', 'X'),
+    TAtlasTrackerProjectMapping.Create('C:\A', 'gibt es nicht', 'Y'),
+    TAtlasTrackerProjectMapping.Create('C:\A', mConnections[0].Name, 'KASSE')], mConnections);
+  Assert.AreEqual(Integer(Length(Connections)) + 1, Integer(Length(mTargets)), 'eine Zuordnung zählt');
+  Assert.AreEqual('KASSE', mTargets[0].Project);
+  Assert.AreEqual(mConnections[0].Target.Server, mTargets[0].Server);
   Assert.IsTrue(TAtlasTrackerProjectPick.IsWebPage('https://youtrack.example/issue/ATL-1'));
   Assert.IsTrue(TAtlasTrackerProjectPick.IsWebPage('HTTPS://intranet/issue'));
   Assert.IsFalse(TAtlasTrackerProjectPick.IsWebPage('file:///C:/Windows/calc.exe'));

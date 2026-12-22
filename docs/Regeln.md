@@ -14,7 +14,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Datenbank](#gruppe-database) | 7 |
 | [Compiler vorab](#gruppe-compiler) | 102 |
 | [Robustheit und Muster](#gruppe-robustness) | 16 |
-| [Migration](#gruppe-migration) | 7 |
+| [Migration](#gruppe-migration) | 8 |
 | [Performance](#gruppe-performance) | 7 |
 | [Sicherheit](#gruppe-security) | 12 |
 | [Komponenten](#gruppe-components) | 9 |
@@ -332,6 +332,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`asm-without-win64`](#asm-without-win64) | Assembler ohne Win64-Variante | Bug | Warnung |
 | [`char-count-as-bytes`](#char-count-as-bytes) | Zeichenzahl als Byteanzahl | Bug | Warnung |
 | [`ansi-api-call`](#ansi-api-call) | Ansi-Funktion mit umgewandeltem string | Bug | Warnung |
+| [`codepage-char-constant`](#codepage-char-constant) | Zeichenkonstante hängt von der Codepage ab | Bug | Warnung |
 
 <a id="gruppe-performance"></a>
 ### Performance
@@ -1150,6 +1151,8 @@ FWorker.Start;
 
 Ein Pfad durch die Funktion endet, ohne Result zuzuweisen. Der Aufrufer liest dann einen undefinierten Wert. Eine for-Schleife läuft sicher einmal, wenn beide Grenzen Zahlenliterale oder echte Konstanten der Unit sind (cVersuche = 3) und der Bereich nicht leer ist, wie Delphi es wertet.
 
+Entspricht der Compilermeldung `W1035`.
+
 Mit Treffer:
 
 ```pascal
@@ -1177,6 +1180,8 @@ end;
 **Variable eventuell nicht initialisiert** · Bug · Warnung · Gruppe Fehler finden
 
 Eine lokale Variable wird auf einem Pfad gelesen, auf dem ihr nie ein Wert zugewiesen wurde. Der Befund trägt seinen Weg (path): die Bedingungen und Schleifen auf dem Weg und das Lesen als nummerierte Schritte (①②③), im Editor mit der Leiste „Schritt n von m“, im Fenster „Atlas-Prüfung“ als Unterzeilen und in --check als path (JSON) und codeFlows (SARIF); Einstellung problems.findingPath.
+
+Entspricht der Compilermeldung `W1036`.
 
 Mit Treffer:
 
@@ -1391,6 +1396,8 @@ end;
 
 Eine lokale Variable ist deklariert, wird aber nie verwendet. Wie Compilerhinweis H2164, aber schon beim Tippen.
 
+Entspricht der Compilermeldung `H2164`.
+
 | Option | Typ | Vorgabe | Bedeutung |
 |---|---|---|---|
 | `ignore` | string-list | `[]` | Namensmuster, die nie gemeldet werden (* und ?). |
@@ -1455,6 +1462,8 @@ end;
 
 Ein einer lokalen Variable zugewiesener Wert wird überschrieben oder die Routine endet, bevor er gelesen wird. Wie Compilerhinweis H2077, den dcc nur für nicht verwaltete Typen gibt: Bei Strings, dynamischen Arrays, Variants und Records mit solchen Feldern sowie bei Variablen ohne Typangabe nennt die Meldung keinen Code (#1383). Variablen mit Interface-Typ sind ausgenommen: Die Zuweisung hält oder gibt eine Referenz frei (Bereichswächter, Writer := nil). Ebenso still bleibt das Leeren eines zuvor gesetzten Werts (X := nil, '', Default(T), T.Empty): Es gibt Speicher und Referenzen vorzeitig frei oder schützt nach Free. Leeren ohne vorherigen Wert wird weiter gemeldet. Auch Result zählt, wenn die Funktion einen nicht verwalteten Ergebnistyp hat (Integer, Boolean, Aufzählungen, Klassen): Eine Vorbelegung wie Result := False vor try/except, case oder einer Schleife, nach der jeder Weg Result neu setzt oder mit Exit(Wert) endet, wird gemeldet (#1345). Gelesen wird Result am normalen Ende der Routine, nicht beim Verlassen über eine Ausnahme.
 
+Entspricht der Compilermeldung `H2077`.
+
 | Option | Typ | Vorgabe | Bedeutung |
 |---|---|---|---|
 | `ignore` | string-list | `[]` | Namensmuster, die nie gemeldet werden (* und ?). |
@@ -1517,6 +1526,8 @@ Panel.Width := 200;
 **Deklariert, aber nicht implementiert** · Bug · Fehler · Gruppe Fehler finden
 
 Eine Methode ist in einer Klasse, einem Record oder Objekt deklariert, hat aber keinen Rumpf im implementation-Abschnitt. Der Compiler meldet das erst beim Kompilieren (E2065). Einen Rumpf gleichen Namens mit anderem Kopf meldet stattdessen signature-mismatch. Rümpfe in Include-Dateien des implementation-Teils ({$I}, {$INCLUDE}, auch verschachtelt) zählen mit; lässt sich eine nicht lesen, sinkt die Konfidenz auf mittel.
+
+Entspricht der Compilermeldung `E2065`.
 
 Mit Treffer:
 
@@ -1668,6 +1679,8 @@ type
 **Methode verdeckt virtuelle Methode** · Bug · Warnung · Gruppe Fehler finden
 
 Eine Methode heißt wie eine virtuelle Methode eines Vorfahren, überschreibt sie aber weder noch führt sie sie neu ein (Compilerwarnung W1010).
+
+Entspricht der Compilermeldung `W1010`.
 
 Mit Treffer:
 
@@ -3551,6 +3564,8 @@ Pfad := IncludeTrailingPathDelimiter(Basis) + Name;
 
 In einem Package (.dpk) verwendet eine Unit aus contains eine Unit, die weder in contains steht noch von einem Package aus requires geliefert wird. Der Compiler zieht sie implizit hinein (W1033), was später zu doppelten Units führt, wenn ein anderes Package sie ebenfalls enthält. Die Schnellkorrektur nimmt die Unit in contains auf.
 
+Entspricht der Compilermeldung `W1033`.
+
 Mit Treffer:
 
 ```pascal
@@ -4107,6 +4122,8 @@ requires
 
 Eine Klasse, ein Interface, ein Record oder ein anderer Typ wird in einer Typdeklaration (Feld, Parameter, Ergebnis, Property, generisches Argument, class of) benutzt, ist aber erst weiter unten im selben Gültigkeitsbereich deklariert (wie Compilerfehler E2003). Vorfahren, Aliase und Zeigertypen werden nicht gemeldet, ebenso wenig class of auf eine Klasse weiter unten im selben type-Block (das übersetzt dcc) und ein Name, der weiter unten nur als Alias oder Nachfahr des gleichnamigen Typs einer anderen Unit steht (TX = UnitY.TX oder TX = class(UnitY.TX): davor gilt UnitY.TX aus uses). Schnellkorrekturen: Forward-Deklaration am Anfang des type-Blocks ergänzen, type-Blöcke zusammenlegen (const-, var- und label-Abschnitte dazwischen wandern vor den ersten Block) oder einen Record vor seinen ersten Verwender verschieben; ohne sichere Korrektur nennt die Meldung den Grund.
 
+Entspricht der Compilermeldung `E2003`.
+
 Mit Treffer:
 
 ```pascal
@@ -4224,6 +4241,8 @@ end;
 **Vorrang von not übersehen** · Bug · Warnung · Gruppe Fehler finden
 
 In Pascal bindet not stärker als in und Vergleiche: not X in Menge heißt (not X) in Menge, not A = B heißt (not A) = B, bei Ganzzahlen wird not bitweise. Die Regel meldet diese Formen, wenn der deklarierte Typ des Operanden zeigt, dass es nicht gemeint sein kann (kein Boolean). not E is T heißt (not E) is T und übersetzt in Delphi bei keinem Typ (E2015, Free Pascal nimmt es an); das meldet die Regel immer. Schnellkorrektur: Klammern setzen, not (X in Menge).
+
+Entspricht der Compilermeldung `E2015`.
 
 Mit Treffer:
 
@@ -8317,6 +8336,8 @@ interface
 
 Die Unit verwendet Variant oder OleVariant als Typ, ohne System.Variants in uses zu haben. Der Compiler bindet die Unit dann still ein (Delphi 13 meldet dafür kein W1040) und ändert damit die Initialisierungsreihenfolge. Die Regel zählt Typangaben im Syntaxbaum (Variablen, Felder, Parameter, Ergebnisse, Typargumente); Variants in uses gilt auch in einem {$IF…}-Zweig und ohne Namespace. Still in System, SysInit und Variants selbst, wenn die Datei einen eigenen Typ Variant deklariert, und nach {$WARN IMPLICIT_VARIANTS OFF}. Standardmäßig aus (Profil strict). Schnellkorrektur: System.Variants in uses aufnehmen (Variants, wenn die Unit SysUtils oder Classes ohne Namespace nennt).
 
+Entspricht der Compilermeldung `W1040`.
+
 Stufe B (Namensauflösung über Units).
 
 Sammelkorrektur: Die sichere Korrektur lässt sich projektweit anwenden (`--fix implicit-variants-unit`, MCP `fix_findings`, Befehl „Alle sicheren Treffer korrigieren …“).
@@ -11986,6 +12007,8 @@ SetWindowLongPtr(Handle, GWLP_WNDPROC, LONG_PTR(@NeueProc));
 
 Umstellung auf Win64 (#112): asm-Block außerhalb eines Zweigs nach Plattform ({$IFDEF CPUX86}, {$IFNDEF CPUX64}, {$IFNDEF PUREPASCAL} …). dcc64 übersetzt weder x86-Assembler noch asm innerhalb von begin … end (E1025). Routinen, deren asm 64-Bit-Register (rax, r8 …) verwendet, sind schon Win64-Code und werden nicht gemeldet. Dateien für Free Pascal ({$MODE …}, {$ASMMODE …}) und Delphi-Versionen vor XE2 bleiben still. Keine Korrektur: Die Pascal-Variante entsteht von Hand.
 
+Entspricht der Compilermeldung `E1025`.
+
 Mit Treffer:
 
 ```pascal
@@ -12046,4 +12069,23 @@ Richtig:
 
 ```pascal
 MessageBox(0, PChar(Text), 'Atlas', MB_OK);
+```
+
+<a id="codepage-char-constant"></a>
+### codepage-char-constant
+
+**Zeichenkonstante hängt von der Codepage ab** · Bug · Warnung · Gruppe Migration
+
+Umstellung auf Unicode (#4192): Zeichenkonstanten über 127 mit zwei Hexziffern (#$E4) oder dezimal (#228). Ohne {$HIGHCHARUNICODE ON} liest dcc sie als AnsiChar und wandelt sie über die ANSI-Codepage des übersetzenden Rechners in ein WideChar um: unter Codepage 1252 ist #$E4 ein ä, unter 936 oder 1251 ein anderes Zeichen oder dasselbe für mehrere Konstanten (W1063, doppelte case-Marken E2030). Mit vier Hexziffern (#$00E4) ist die Konstante ein WideChar, überall gleich. Auch gemeldet bei UTF8String, das dcc über die Codepage füllt. Still in Strings, Kommentaren und inaktiven Zweigen, mit {$HIGHCHARUNICODE ON} in der Datei, vor Delphi 2009, an Bereichsgrenzen (#$80..#$FF), in Ord(…), Byte(…) und anderen Ganzzahlumwandlungen und wo ein AnsiChar gemeint ist: in Mengen und Indizes (C in [#$E4], CharInSet), in AnsiChar(…), AnsiString(…) und RawByteString(…), in einer Anweisung oder Deklaration, die AnsiChar, AnsiString, RawByteString, ShortString, PAnsiChar oder TSysCharSet nennt, und wo Ziel der Zuweisung, case-Selektor oder Vergleichspartner sicher einen Ansi-Typ hat. Korrektur: die vierstellige Form mit dem Zeichen der Codepage 1252 (#$E4 zu #$00E4, #$80 zu #$20AC); sicher (auch für --fix) nur, wenn Ziel, Selektor oder Vergleichspartner sicher string, Char oder WideChar ist, sonst Konfidenz mittel. Ein {$HIGHCHARUNICODE ON} in einer Include-Datei sieht die Regel nicht.
+
+Mit Treffer:
+
+```pascal
+case C of #$E4: Result := 'ae'; end;
+```
+
+Richtig:
+
+```pascal
+case C of #$00E4: Result := 'ae'; end;
 ```

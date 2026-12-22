@@ -406,6 +406,31 @@ begin
   ABuilder.Append('}');
 end;
 
+/// <summary>Stellen einer Gruppe als "members" (#3924); nichts ohne Stellen.</summary>
+procedure AppendJsonMembers(ABuilder: TStringBuilder; const AMembers: TArray<TQueryMember>);
+var
+  mIndex: Integer;
+begin
+  if AMembers = nil then
+  begin
+    Exit;
+  end;
+  ABuilder.Append(', "members": [');
+  for mIndex := 0 to High(AMembers) do
+  begin
+    if mIndex > 0 then
+    begin
+      ABuilder.Append(', ');
+    end;
+    ABuilder.Append('{"path": ').Append(TMetricsReport.JsonString(AMembers[mIndex].Path))
+      .Append(', "file": ').Append(TMetricsReport.JsonString(AMembers[mIndex].FileName))
+      .Append(', "line": ').Append(AMembers[mIndex].Range.StartPos.Line + 1)
+      .Append(', "character": ').Append(AMembers[mIndex].Range.StartPos.Character + 1)
+      .Append(', "text": ').Append(TMetricsReport.JsonString(AMembers[mIndex].Text)).Append('}');
+  end;
+  ABuilder.Append(']');
+end;
+
 procedure AppendJsonRow(ABuilder: TStringBuilder; const AColumns: TArray<string>; const ARow: TQueryRow);
 begin
   ABuilder.Append('{"name": ').Append(TMetricsReport.JsonString(ARow.Name))
@@ -422,6 +447,7 @@ begin
   end;
   ABuilder.Append(', "values": ');
   AppendJsonValues(ABuilder, AColumns, ARow);
+  AppendJsonMembers(ABuilder, ARow.Members);
   ABuilder.Append('}');
 end;
 
