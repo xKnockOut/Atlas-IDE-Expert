@@ -89,8 +89,10 @@ begin
   end;
 end;
 
-/// <summary>Im Hintergrund: Branch ABranch gegen den Hauptbranch der Arbeitskopie in AFolder.</summary>
-function MergedState(const AFolder, ABranch, AMain: string): TAtlasNoteCheckResult;
+/// <summary>Im Hintergrund: Branch ABranch gegen den Hauptbranch der Arbeitskopie in AFolder; AOptions nennt bei
+/// SVN den Ort der Branches.</summary>
+function MergedState(const AFolder, ABranch, AMain: string; const AOptions: TAtlasVcsSvnBranchOptions)
+  : TAtlasNoteCheckResult;
 var
   mVcs: IAtlasVersionControl;
   mHistory: IAtlasVcsHistory;
@@ -101,7 +103,7 @@ var
 begin
   mVcs := TAtlasIdeVcs.ForFolder(AFolder);
   if (mVcs = nil) or not Supports(mVcs, IAtlasVcsHistory, mHistory) or
-    (mHistory.AllBranches(mRefs) <> TAtlasVcsOutcome.Ok) then
+    (mHistory.AllBranches(AOptions, mRefs) <> TAtlasVcsOutcome.Ok) then
   begin
     Result := TAtlasNoteCheckResult.Make(TAtlasNoteCheck.Unknown,
       TAtlasMarksTexts.Text(TAtlasMarksTextId.RemindFailed));
@@ -110,9 +112,14 @@ begin
   mGit := mVcs.Kind = TAtlasVcsKind.Git;
   mFound := HasRef(mRefs, ABranch);
   mAhead := -1;
-  mMain := MainOf(AMain, mRefs);
-  if mGit and mFound and (mMain <> '') and
-    (mHistory.Distance(ABranch, mMain, mAhead, mBehind) <> TAtlasVcsOutcome.Ok) then
+  mMain := AMain;
+  if mGit then
+  begin
+    mMain := MainOf(AMain, mRefs);
+  end;
+  // SVN: Der Hauptbranch steht nicht in der Liste; ohne Angabe gilt trunk.
+  if mFound and (not mGit or (mMain <> '')) and
+    (mHistory.Distance(ABranch, mMain, AOptions, mAhead, mBehind) <> TAtlasVcsOutcome.Ok) then
   begin
     mAhead := -1;
   end;
@@ -122,6 +129,7 @@ end;
 function NoteBranchCheck(const AProject, ABranch: string; const ADone: TProc<TAtlasNoteCheckResult>): Boolean;
 var
   mFolder, mMain: string;
+  mOptions: TAtlasVcsSvnBranchOptions;
   mResult: TAtlasNoteCheckResult;
 begin
   Result := False;
@@ -131,11 +139,12 @@ begin
   end;
   mFolder := ExtractFilePath(AProject);
   mMain := TAtlasIdeVcs.MainBranchOf(AProject, '');
+  mOptions := TAtlasIdeVcs.Dialogs.SvnOptions(AProject);
   mResult := TAtlasNoteCheckResult.Make(TAtlasNoteCheck.Unknown, '');
   Result := TAtlasIdeVcs.Run(
     procedure
     begin
-      mResult := MergedState(mFolder, ABranch, mMain);
+      mResult := MergedState(mFolder, ABranch, mMain, mOptions);
     end,
     procedure
     begin

@@ -6,7 +6,8 @@
 /// eines Compiles für den Diagnosemodus (#479) und Ordner
 /// und Registrierungsschlüssel der IDE für das Update.
 /// Auch die Eingabe des Diagnosepakets für „Auswerten“ (#3636) kommt von hier: Sie liest Projekte der IDE (ToolsAPI),
-/// was der Diagnosemodus nicht einbinden darf.
+/// was der Diagnosemodus nicht einbinden darf. Das Stabilitätsbuch für seinen Reiter (#4016) liefert
+/// Composition.Stability.
 /// Fehlerbericht und Diagnosemodus bekommen ihre Zugänge ab der Unit-Initialisierung bis zur Finalisierung.</remarks>
 unit Atlas.IDE.Base.Shell.Composition.DiagnosticsAccess;
 
@@ -44,7 +45,8 @@ uses
   Atlas.IDE.Base.Platform.Diagnostics.PluginFrame,
   Atlas.IDE.Base.Platform.Diagnostics.TimingWindow,
   Atlas.IDE.Base.Platform.Diagnostics.BugReport,
-  Atlas.IDE.Base.Platform.Diagnostics.PackageInput;
+  Atlas.IDE.Base.Platform.Diagnostics.PackageInput,
+  Atlas.IDE.Base.Shell.Composition.Stability;
 
 var
   DiagnosticModeKey: TAtlasIdeKeyBinding;
@@ -193,6 +195,7 @@ begin
     begin
       Result := TAtlasIdePackageInput.Current;
     end;
+  Result.Stability := StabilityAccess;
 end;
 
 procedure ReleaseDiagnosticModeHost;

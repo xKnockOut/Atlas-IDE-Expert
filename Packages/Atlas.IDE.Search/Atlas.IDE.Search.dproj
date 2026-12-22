@@ -108,8 +108,10 @@
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Matching.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Contract.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Contract.FormPlaces.pas"/>
+        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Contract.VcsHistory.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.FormPlaces.pas"/>
         <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.FormHits.pas"/>
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.CustomMessage.pas"/>
         <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.FormHitMessage.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Logic.pas"/>
         <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Services.pas"/>
@@ -125,6 +127,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Search.Shell.Results.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Search.Shell.OutputSource.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.RegexSnippets.pas"/>
+        <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.VcsHistory.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.ReplaceList.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.Results.pas"/>
         <DCCReference Include="Source\Find\Atlas.IDE.Search.Find.RoutineGroups.pas"/>
@@ -151,6 +154,7 @@
         <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Painter.pas"/>
         <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Counter.pas"/>
         <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.AcrossFiles.pas"/>
+        <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.VcsHistory.pas"/>
         <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Stepping.pas"/>
         <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Replacing.pas"/>
         <DCCReference Include="Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Commands.pas"/>

@@ -432,6 +432,7 @@ begin
     mComponent.FileName := mFile.FileName;
     mComponent.Sha256 := mFile.Sha256;
     mComponent.Reason := mFile.Reason;
+    mComponent.LoadedBy := mFile.LoadedBy;
     if mFile.FileName = '' then
     begin
       AddNote(mComponent, TSbomNotes.cFileNotFound);

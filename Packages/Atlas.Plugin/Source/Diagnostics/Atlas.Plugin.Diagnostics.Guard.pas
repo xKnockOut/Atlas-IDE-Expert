@@ -211,8 +211,9 @@ type
   TAtlasGuardMessage = reference to procedure(const AText: string);
   /// <summary>Stacktrace zur gerade behandelten Ausnahme; '' ohne.</summary>
   TAtlasGuardStackFunc = reference to function(AE: Exception): string;
-  /// <summary>Sicherung eines Features hat ausgelöst; AMessage ist die letzte Fehlermeldung (gekürzt).</summary>
-  TAtlasGuardTripped = reference to procedure(AFeature: TAtlasFeature; const AMessage: string);
+  /// <summary>Sicherung eines Features hat ausgelöst; AClassName ist die Klasse der letzten Ausnahme, AMessage ihre
+  /// Meldung (gekürzt). Die Meldung kann Namen aus dem Projekt enthalten, die Klasse nicht.</summary>
+  TAtlasGuardTripped = reference to procedure(AFeature: TAtlasFeature; const AClassName, AMessage: string);
 
   /// <summary>Messpunkte von Run und ReportProviderSlow; der Rekorder des Diagnose-Fensters leitet hiervon ab.
   /// </summary>
@@ -1066,7 +1067,7 @@ begin
     TReporting.Quietly(
       procedure
       begin
-        mTripped(AFeature, SafeMessage(AE.Message));
+        mTripped(AFeature, AE.ClassName, SafeMessage(AE.Message));
       end);
   end;
 end;
@@ -1108,7 +1109,7 @@ const
       'Willkommensseite: Aktualisieren', 'Regionen falten', 'Einrückung beim Tippen',
       'Gelernte Vorschläge', 'Mausrad im Editor', 'Rückgängig nur für Text', 'Aktivitätsleisten', 'Atlas-Doku',
       'Code-Vorlagen mit Atlas-Platzhaltern', 'Reiter „Atlas“ unter dem Editor', 'Unit aufteilen',
-      'Leiste über erzeugten Dateien'),
+      'Leiste über erzeugten Dateien', 'Branch-Übersicht'),
     ('Completion', 'Parameter hint', 'Tooltip', 'Bracket pairs',
       'Problems', 'Reload', 'Command palette', 'Check on save', 'Watchdog', 'Server', 'Settings', 'Menu',
       'Files', 'Inlay hints', 'Results window', 'Editor commands', 'Forms', 'Compile events', 'Status field',
@@ -1125,7 +1126,7 @@ const
       'Welcome page: updates', 'Region folding', 'Indent while typing',
       'Learned suggestions', 'Mouse wheel in editor', 'Undo text changes only', 'Activity bars', 'Atlas Docs',
       'Code templates with Atlas placeholders', '“Atlas” tab below the editor', 'Split unit',
-      'Bar above generated files'));
+      'Bar above generated files', 'Branch overview'));
 begin
   Result := cNames[TAtlasTextLanguage.Current, AFeature];
 end;

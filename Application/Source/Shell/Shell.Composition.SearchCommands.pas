@@ -4,9 +4,10 @@
 /// Schreibweisen (#2607, atlas.server.findValue), Suche nach Bedeutung (#2294, atlas.server.searchMeaning) und Herkunft
 /// einer Ausgabe (#2613, atlas.server.findOutputSource); dazu der Textwert einer Konstanten aus dem Index (#2642,
 /// atlas.server.constantValue, die Programmversion des Release-Wächters), die Bibliotheken, die ein Projekt zur
-/// Laufzeit lädt (#2659, atlas.server.loadedLibraries, die Bereitstellungsprüfung der Build-Pipeline), und fehlende
-/// Begleitänderungen (#3921, atlas.server.coChange, die Prüfung vor dem Compile). Die Komposition reicht Index,
-/// Quelltext, die eigenen Synonyme, die Pflichtdateien und den Abgleich der Begleitänderungen herein.</remarks>
+/// Laufzeit lädt (#2659, atlas.server.loadedLibraries, die Bereitstellungsprüfung der Build-Pipeline), fehlende
+/// Begleitänderungen (#3921, atlas.server.coChange, die Prüfung vor dem Compile) und die Suche im Verlauf (#2289,
+/// atlas.server.searchHistory und atlas.server.historyChange). Die Komposition reicht Index, Quelltext, die eigenen
+/// Synonyme, die Pflichtdateien, den Abgleich der Begleitänderungen und die Versionsverwaltung herein.</remarks>
 unit Shell.Composition.SearchCommands;
 
 interface
@@ -20,7 +21,8 @@ uses
   Lsp.OutputSearch,
   Lsp.ConstantValue,
   Lsp.LoadedLibraries,
-  Lsp.CoChange;
+  Lsp.CoChange,
+  Lsp.HistorySearch;
 
 type
   /// <summary>Was die Befehle der Suche von der Komposition brauchen.</summary>
@@ -35,6 +37,8 @@ type
     RequiredFiles: TLspRequiredFiles;
     /// <summary>Fehlende Begleitänderungen zu einem Projekt (#3921).</summary>
     CoChange: TLspCoChangeFunc;
+    /// <summary>Versionsverwaltung zu einer Datei (#2289).</summary>
+    HistorySource: TLspHistorySource;
   end;
 
   TShellSearchCommands = class
@@ -46,6 +50,9 @@ type
     FLibraries: TLspLoadedLibraries;
     /// <summary>Befehl atlas.server.coChange.</summary>
     FCoChange: TLspCoChange;
+    FHistory: TLspHistorySearch;
+    /// <summary>Befehle der Suche im Verlauf (#2289): git läuft im Arbeitsthread, der Editor wartet nicht.</summary>
+    procedure RegisterHistory(ACommands: TLspCommands);
   public
     /// <summary>Suchbefehle mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellSearchServices);
@@ -72,6 +79,7 @@ begin
   FConstant := TLspConstantValue.Create(AServices.Index);
   FLibraries := TLspLoadedLibraries.Create(AServices.ReadText, AServices.RequiredFiles);
   FCoChange := TLspCoChange.Create(AServices.CoChange);
+  FHistory := TLspHistorySearch.Create(AServices.HistorySource);
 end;
 
 destructor TShellSearchCommands.Destroy;
@@ -82,7 +90,25 @@ begin
   FreeAndNil(FConstant);
   FreeAndNil(FLibraries);
   FreeAndNil(FCoChange);
+  FreeAndNil(FHistory);
   inherited;
+end;
+
+procedure TShellSearchCommands.RegisterHistory(ACommands: TLspCommands);
+var
+  mHistory: TLspHistorySearch;
+begin
+  mHistory := FHistory;
+  ACommands.RegisterConcurrent(TLspHistorySearch.cCommand,
+    function(const AArguments: TJSONArray): TJSONValue
+    begin
+      Result := mHistory.Execute(AArguments);
+    end);
+  ACommands.RegisterConcurrent(TLspHistorySearch.cChangeCommand,
+    function(const AArguments: TJSONArray): TJSONValue
+    begin
+      Result := mHistory.Change(AArguments);
+    end);
 end;
 
 procedure TShellSearchCommands.RegisterCommands(ACommands: TLspCommands);
@@ -130,6 +156,7 @@ begin
     begin
       Result := mCoChange.Execute(AArguments);
     end);
+  RegisterHistory(ACommands);
 end;
 
 end.

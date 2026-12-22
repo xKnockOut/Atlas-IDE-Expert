@@ -13,7 +13,7 @@
 ///   Mehrfachmarke mit Markierung, über IAtlasMultiCarets eines anderen Moduls (Editor). Nur Unit, Methode, Auswahl;
 ///   über Dateien, ohne Mehrfachmarken oder über der Grenze ein Hinweis statt Marken.
 /// - List (Enter bzw. „In Meldungen“) listet alle Treffer im Reiter „Atlas-Suche“; dieselbe Suche wird nicht
-///   erneut aufgebaut.
+///   erneut aufgebaut. In den Bereichen des Verlaufs (#2289) beginnt es die Suche in den Commits.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Search.Find.Hosting.Stepping;
 
@@ -57,6 +57,7 @@ uses
   Atlas.IDE.Search.Find.Hosting.Session,
   Atlas.IDE.Search.Find.Hosting.Counter,
   Atlas.IDE.Search.Find.Hosting.AcrossFiles,
+  Atlas.IDE.Search.Find.Hosting.VcsHistory,
   Atlas.IDE.Base.Foundation.MultiCarets,
   Atlas.IDE.Search.Find.Hosting.Services;
 
@@ -79,6 +80,7 @@ begin
   TAtlasIdeSearchSession.Last := AQuery;
   TAtlasIdeSearchSession.Highlight := False;
   TAtlasIdeSearchAcrossFiles.Drop;
+  TAtlasIdeSearchVcsHistory.Drop;
   TAtlasIdeSearchSession.Repaint;
   TAtlasIdeSearchSession.Bar.SetCounter('', False);
   TAtlasIdeSearchSession.Bar.ClearPreview;
@@ -236,8 +238,12 @@ begin
     AArea);
   if Length(mHits) = 0 then
   begin
-    TAtlasIdeSearchSession.Say(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchNothing,
-      [TAtlasIdeSearchSession.Last.Text]));
+    // Im Verlauf (#2289) ist das der übliche Fall: Gesucht wird, was es heute nicht mehr gibt.
+    if not FindVcsHistory.IsHistory(TAtlasIdeSearchSession.Last.Scope) then
+    begin
+      TAtlasIdeSearchSession.Say(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchNothing,
+        [TAtlasIdeSearchSession.Last.Text]));
+    end;
     Exit;
   end;
   mIndex := FindLogic.NextHit(mHits, AFrom, ABackward, mWrapped);
@@ -450,6 +456,8 @@ begin
   mQuery.Area := mArea;
   ShowSelectAll(mQuery.Scope);
   TAtlasIdeSearchSession.Last := mQuery;
+  // Eine andere Suche beendet die im Verlauf (#2289).
+  TAtlasIdeSearchVcsHistory.Follow;
   TAtlasIdeSearchSession.Highlight := True;
   TAtlasIdeSearchSession.Repaint;
   if AJump then
@@ -521,8 +529,12 @@ begin
     Exit;
   end;
   mListed := True;
+  if FindVcsHistory.IsHistory(TAtlasIdeSearchSession.Last.Scope) then
+  begin
+    mListed := TAtlasIdeSearchVcsHistory.List;
+  end
   // Über Dateien (#893): die laufende bzw. fertige Suche auflisten, sonst eine neue beginnen.
-  if not FindLogic.SpansFiles(TAtlasIdeSearchSession.Last.Scope) then
+  else if not FindLogic.SpansFiles(TAtlasIdeSearchSession.Last.Scope) then
   begin
     mListed := ListUnit(mView);
   end

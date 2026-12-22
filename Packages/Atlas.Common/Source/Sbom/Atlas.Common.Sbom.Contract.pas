@@ -147,6 +147,8 @@ type
     UnitCount: Integer;
     /// <summary>Warum die Datei gebraucht wird (atlas:reason).</summary>
     Reason: string;
+    /// <summary>Unit, die die Datei lädt (Laufzeitdateien, #3616); '' ohne.</summary>
+    LoadedBy: string;
     /// <summary>Kennungen der Komponenten, von denen diese abhängt (dependencies).</summary>
     DependsOn: TArray<string>;
   end;
@@ -209,15 +211,23 @@ type
     Timestamp: TDateTime;
   end;
 
-  /// <summary>Art eines Befunds an einer Bibliothek der Stückliste (#3617).</summary>
-  TSbomProblemKind = (VersionMissing, LicenseMissing, LicenseDenied, LicenseReview);
+  /// <summary>Art eines Befunds an der Stückliste (#3617): an einer Bibliothek; Vulnerability = eine Komponente mit
+  /// bekannten Schwachstellen oder ohne Updates (#3616), VulnerabilitiesUnchecked = der Abgleich bekam keine Antwort.
+  /// </summary>
+  TSbomProblemKind = (VersionMissing, LicenseMissing, LicenseDenied, LicenseReview, Vulnerability,
+    VulnerabilitiesUnchecked);
 
-  /// <summary>Ein Befund an einer Bibliothek der Stückliste (#3617): fehlende Version oder Lizenz, eine verbotene
-  /// Lizenz oder eine zur Prüfung (sbom.licenses.deny und .review).</summary>
+  /// <summary>Ein Befund an der Stückliste (#3617): Bibliothek ohne Version oder Lizenz, eine verbotene Lizenz oder
+  /// eine zur Prüfung (sbom.licenses.deny und .review), eine Komponente mit bekannten Schwachstellen (#3616).
+  /// </summary>
   TSbomProblem = record
     Kind: TSbomProblemKind;
-    /// <summary>Name der Komponente in der Stückliste.</summary>
+    /// <summary>Name der Komponente in der Stückliste; '' bei VulnerabilitiesUnchecked.</summary>
     Component: string;
+    /// <summary>Unit, die die Laufzeitdatei lädt (bei Vulnerability); '' sonst.</summary>
+    LoadedBy: string;
+    /// <summary>Bei Vulnerability die ganze Meldung, bei VulnerabilitiesUnchecked der Grund; '' sonst.</summary>
+    Detail: string;
     /// <summary>Wurzelordner der Bibliothek (absolut).</summary>
     Folder: string;
     /// <summary>Lizenzausdruck der Bibliothek; '' bei LicenseMissing.</summary>
@@ -239,6 +249,32 @@ type
     /// <summary>Kurzbeschreibung aus der Datenbank (englisch); '' ohne.</summary>
     Summary: string;
     Severity: TSbomSeverity;
+    /// <summary>Kennung des Schweregrads in JSON: unknown, low, medium, high, critical.</summary>
+    function SeverityKey: string;
+    /// <summary>Schweregrad zur Kennung AKey; Unknown bei anderem Text.</summary>
+    class function SeverityOfKey(const AKey: string): TSbomSeverity; static;
+  end;
+
+  /// <summary>Gemerkte Antwort der Datenbank zu einem Paket (#3616).</summary>
+  TSbomCachedVulnerabilities = record
+    /// <summary>Paket wie TSbomPackageId.Key.</summary>
+    Package: string;
+    /// <summary>Zeitpunkt der Abfrage (UTC).</summary>
+    CheckedAt: TDateTime;
+    Vulnerabilities: TArray<TSbomVulnerability>;
+    /// <summary>So viele Treffer nannte OSV.dev zum Repository, ohne die Fassung selbst aufzuführen; sie zählen
+    /// nicht.</summary>
+    Unlisted: Integer;
+  end;
+
+  /// <summary>Zwischenspeicher der Antworten (#3616). Threadsicher; vom Host, damit Tests ohne Platte laufen.
+  /// </summary>
+  ISbomVulnerabilityCache = interface
+    ['{8C1E5D47-2F6A-4B93-9D70-E4A8B2C61F35}']
+    /// <summary>Gemerkte Antwort zu APackage, gleich wie alt; False ohne.</summary>
+    function TryGet(const APackage: string; out AEntry: TSbomCachedVulnerabilities): Boolean;
+    /// <summary>Merkt AEntry; ein vorhandener Eintrag zum selben Paket wird ersetzt.</summary>
+    procedure Put(const AEntry: TSbomCachedVulnerabilities);
   end;
 
   /// <summary>Paketkennung einer Komponente für den Abgleich (#3616). Nur Purl bzw. Repository und Tag gehen
@@ -254,6 +290,11 @@ type
     Product: string;
     /// <summary>Version des Produkts (1.0.2u); '' bei Purl.</summary>
     Version: string;
+    /// <summary>OSV.dev ordnet die Fassungen dieses Produkts ungenau zu (OpenSSL): Ein Treffer ist ein Hinweis, kein
+    /// Beleg.</summary>
+    Imprecise: Boolean;
+    /// <summary>Eindeutiger Text für den Zwischenspeicher: Purl bzw. Repository@Tag.</summary>
+    function Key: string;
   end;
 
   /// <summary>Lebensende einer Fassung ohne öffentliche Updates (#3616), z. B. OpenSSL 1.0.2.</summary>
@@ -272,31 +313,153 @@ type
     /// <summary>Name und Version der Komponente in der Stückliste (libeay32.dll, 1.0.2.21).</summary>
     Component: string;
     ComponentVersion: string;
+    /// <summary>Unit, die die Laufzeitdatei lädt; '' ohne.</summary>
+    LoadedBy: string;
+    /// <summary>Wo der Quelltext die Komponente einbindet: Ordner der Bibliothek bzw. Datei der Unit LoadedBy; ''
+    /// unbekannt.</summary>
+    Place: string;
     Package: TSbomPackageId;
     State: TSbomCheckState;
-    /// <summary>Grund bei Failed (kein Netz, Antwort nicht lesbar).</summary>
+    /// <summary>Grund bei Failed (kein Netz, Antwort nicht lesbar); bei Stale, warum keine neue Antwort kam.
+    /// </summary>
     Error: string;
+    /// <summary>Zeitpunkt der Antwort (UTC); 0 bei Failed.</summary>
+    CheckedAt: TDateTime;
+    /// <summary>Die Antwort ist älter als erlaubt, eine neue kam nicht (kein Netz).</summary>
+    Stale: Boolean;
     /// <summary>Treffer, nach Schweregrad (höchster zuerst) und Kennung sortiert.</summary>
     Vulnerabilities: TArray<TSbomVulnerability>;
+    /// <summary>Wie TSbomCachedVulnerabilities.Unlisted.</summary>
+    Unlisted: Integer;
     EndOfLife: TSbomEndOfLife;
+    /// <summary>Es gibt etwas zu melden: bekannte Schwachstellen oder das Lebensende der Fassung.</summary>
+    function HasFinding: Boolean;
   end;
 
   /// <summary>Ergebnis des Abgleichs einer Stückliste (#3616).</summary>
   TSbomVulnerabilityReport = record
     /// <summary>Je Komponente mit Paketkennung ein Eintrag, in der Reihenfolge der Stückliste.</summary>
     Checks: TArray<TSbomComponentCheck>;
+    /// <summary>Der Abgleich hat stattgefunden; False = nicht verlangt.</summary>
+    Done: Boolean;
     /// <summary>Zahl aller Komponenten der Stückliste.</summary>
     Components: Integer;
+    /// <summary>Grund der ersten Komponente, die ohne Antwort blieb; '' = alle haben eine.</summary>
+    function FirstError: string;
+    /// <summary>Zahl der Komponenten mit Paketkennung, die ohne Antwort blieben.</summary>
+    function Unanswered: Integer;
   end;
+
+  /// <summary>Ausgang einer Anfrage an OSV.dev (#3616).</summary>
+  TSbomHttpOutcome = (
+    /// <summary>Eine Antwort kam.</summary>
+    Answered,
+    /// <summary>Der Dienst lehnt diese eine Anfrage ab (HTTP 4xx); andere können gelingen.</summary>
+    Rejected,
+    /// <summary>In der gegebenen Zeit kam keine Antwort.</summary>
+    TimedOut,
+    /// <summary>Kein Netz, kein curl oder ein überlasteter Dienst (HTTP 429, 5xx): Weiterfragen hilft nicht.
+    /// </summary>
+    Unreachable);
 
   /// <summary>Netzzugriff für den Abgleich (#3616): POST mit JSON. Vom Host, damit Tests ohne Netz laufen.</summary>
   ISbomHttp = interface
     ['{3F7C2A18-9B4E-4D61-A0C5-7E92B1D84F36}']
-    /// <summary>Schickt ABody an AUrl; False mit Grund in AError, wenn keine Antwort kam.</summary>
-    function Post(const AUrl, ABody: string; out AResponse, AError: string): Boolean;
+    /// <summary>Schickt ABody an AUrl und wartet höchstens ATimeoutMs; ohne Antwort steht der Grund in AError.
+    /// </summary>
+    function Post(const AUrl, ABody: string; ATimeoutMs: Integer; out AResponse, AError: string): TSbomHttpOutcome;
+  end;
+
+  /// <summary>Womit der Abgleich einer Stückliste arbeitet (#3616).</summary>
+  TSbomCheckOptions = record
+    /// <summary>Netzzugriff; nil = nur der Zwischenspeicher.</summary>
+    Http: ISbomHttp;
+    /// <summary>Gemerkte Antworten; nil = immer abfragen.</summary>
+    Cache: ISbomVulnerabilityCache;
+    /// <summary>So lange gilt eine gemerkte Antwort, in Stunden.</summary>
+    CacheHours: Integer;
+    /// <summary>Höchstdauer aller Anfragen zusammen in Millisekunden: Jede bekommt nur den Rest; ist er verbraucht,
+    /// bleiben die übrigen Komponenten bei der gemerkten Antwort bzw. ohne. 0 = ohne Grenze.</summary>
+    LimitMs: Integer;
+    /// <summary>Jetzt (UTC), für das Alter der Antworten und das Lebensende.</summary>
+    Now: TDateTime;
+    /// <summary>DLLs aus sbom.knownLibraries, vor der mitgelieferten Tabelle.</summary>
+    KnownLibraries: TArray<TSbomKnownLibrarySetting>;
   end;
 
 implementation
+
+const
+  cSeverityKeys: array[TSbomSeverity] of string = ('unknown', 'low', 'medium', 'high', 'critical');
+
+{ TSbomVulnerability }
+
+function TSbomVulnerability.SeverityKey: string;
+begin
+  Result := cSeverityKeys[Severity];
+end;
+
+class function TSbomVulnerability.SeverityOfKey(const AKey: string): TSbomSeverity;
+var
+  mSeverity: TSbomSeverity;
+begin
+  Result := TSbomSeverity.Unknown;
+  for mSeverity := Low(TSbomSeverity) to High(TSbomSeverity) do
+  begin
+    if cSeverityKeys[mSeverity] = AKey then
+    begin
+      Result := mSeverity;
+    end;
+  end;
+end;
+
+{ TSbomPackageId }
+
+function TSbomPackageId.Key: string;
+begin
+  Result := Purl;
+  if Result = '' then
+  begin
+    Result := Repository + '@' + Tag;
+  end;
+end;
+
+{ TSbomComponentCheck }
+
+function TSbomComponentCheck.HasFinding: Boolean;
+begin
+  Result := (Vulnerabilities <> nil) or (EndOfLife.Branch <> '');
+end;
+
+{ TSbomVulnerabilityReport }
+
+function TSbomVulnerabilityReport.FirstError: string;
+var
+  mCheck: TSbomComponentCheck;
+begin
+  for mCheck in Checks do
+  begin
+    if mCheck.State = TSbomCheckState.Failed then
+    begin
+      Exit(mCheck.Error);
+    end;
+  end;
+  Result := '';
+end;
+
+function TSbomVulnerabilityReport.Unanswered: Integer;
+var
+  mCheck: TSbomComponentCheck;
+begin
+  Result := 0;
+  for mCheck in Checks do
+  begin
+    if mCheck.State = TSbomCheckState.Failed then
+    begin
+      Inc(Result);
+    end;
+  end;
+end;
 
 { TSbomNotes }
 

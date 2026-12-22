@@ -110,6 +110,7 @@
         <DCCReference Include="Text\Atlas.Text.TestRunFile.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.IdeContext.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.AssistantOrigin.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.ProjectMatching.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Xml.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Coverage.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.MapFile.Tests.pas"/>
@@ -180,6 +181,7 @@
         <DCCReference Include="Common\Diagnostics\Atlas.Common.Diagnostics.Tests.pas"/>
         <DCCReference Include="Windows\Compiler\Atlas.Windows.Compiler.Adapters.ProcessRunner.Tests.pas"/>
         <DCCReference Include="WinBase\Atlas.WinBase.Process.Tests.pas"/>
+        <DCCReference Include="WinBase\Atlas.WinBase.Process.Job.Tests.pas"/>
         <DCCReference Include="WinBase\Atlas.WinBase.Files.Tests.pas"/>
         <DCCReference Include="Common\Documents\Atlas.Common.Documents.Providers.DocumentStore.Tests.pas"/>
         <DCCReference Include="Common\Documents\Atlas.Common.Documents.Uris.Tests.pas"/>
@@ -498,6 +500,7 @@
         <DCCReference Include="Common\Sbom\Atlas.Common.Sbom.KnownLibraries.Tests.pas"/>
         <DCCReference Include="Common\Sbom\Atlas.Common.Sbom.Osv.Tests.pas"/>
         <DCCReference Include="Common\Sbom\Atlas.Common.Sbom.Vulnerabilities.Tests.pas"/>
+        <DCCReference Include="Common\Sbom\Atlas.Common.Sbom.VulnerabilityCache.Tests.pas"/>
         <DCCReference Include="Common\Sbom\Atlas.Common.Sbom.Usage.Tests.pas"/>
         <DCCReference Include="Common\Licenses\Atlas.Common.Licenses.Tests.pas"/>
         <DCCReference Include="Common\Licenses\Atlas.Common.Licenses.Policy.Tests.pas"/>
@@ -520,6 +523,7 @@
         <DCCReference Include="Common\Architecture\Atlas.Common.Architecture.UnitSplit.Batch.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.UnitRelations.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.GroupOrder.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.HistorySearch.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.BuildFingerprint.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.GroupAffected.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.BuildSnapshots.Tests.pas"/>
@@ -695,6 +699,7 @@
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.ProjectUnits.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.SbomComponents.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.SbomLicenses.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.SbomVulnerabilities.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.ProjectSourceLayout.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.PackageKind.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.ProjectBuildConfig.Tests.pas"/>
@@ -882,6 +887,7 @@
         <DCCReference Include="Support\Atlas.Tests.AllocationTrace.pas"/>
         <DCCReference Include="Support\Atlas.Tests.FirstUse.pas"/>
         <DCCReference Include="Support\Atlas.Tests.FirstUse.Vcl.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.StabilitySample.pas"/>
         <DCCReference Include="Support\Atlas.Tests.FixedSettings.pas"/>
         <DCCReference Include="Support\Atlas.Tests.HangSamples.pas"/>
         <DCCReference Include="Support\Atlas.Tests.MenuItems.pas"/>
@@ -916,6 +922,7 @@
         <DCCReference Include="Support\Atlas.Tests.SbomProject.pas"/>
         <DCCReference Include="Support\Atlas.Tests.FixedLibraries.pas"/>
         <DCCReference Include="Support\Atlas.Tests.SbomDiskProject.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.FakeOsv.pas"/>
         <DCCReference Include="Support\Atlas.Tests.McpWorkspace.pas"/>
         <DCCReference Include="Support\Atlas.Tests.McpProject.pas"/>
         <DCCReference Include="Support\Atlas.Tests.Lists.pas"/>
@@ -1282,9 +1289,13 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Diagnostics.Edition.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Diagnostics\Atlas.IDE.Base.Core.Diagnostics.Timing.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Diagnostics\Atlas.IDE.Base.Core.Diagnostics.SafeMode.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Diagnostics\Atlas.IDE.Base.Core.Diagnostics.Stability.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Diagnostics\Atlas.IDE.Base.Core.Diagnostics.KnownPackages.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Diagnostics.Timing.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Diagnostics.SafeMode.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Diagnostics.Stability.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Core\Diagnostics\Atlas.IDE.Base.Core.Diagnostics.StabilityTab.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Diagnostics.StabilityTab.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.Diagnostics.KnownPackages.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Core.ModuleHosting.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Settings.Parts.Tests.pas"/>
@@ -2137,6 +2148,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.PreviewLoad.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IssueWork.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.IssueWork.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.BranchIssues.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.BranchIssues.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.HandoffPlan.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IssueContext.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.IssueComments.pas"/>
@@ -2369,8 +2382,6 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Projects.Summary.Sections.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Projects.Summary.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Contract\Atlas.Plugin.Projects.Contract.VersionControl.pas"/>
-        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Matching.pas"/>
-        <DCCReference Include="IDE.Expert\Atlas.Plugin.Projects.Matching.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.VersionControl.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Projects.VersionControl.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.Run.pas"/>
@@ -3389,6 +3400,14 @@
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.PluginTimings.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.PluginReport.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.PluginReport.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.GridLayout.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.GridLayout.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.StabilityView.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.StabilityView.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.StabilityModel.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.StabilityModel.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.StabilityLayout.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.StabilityLayout.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.ModuleLoad.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Diagnostics.ModuleLoad.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.ModuleLoadReport.pas"/>
@@ -3404,6 +3423,18 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.Grid.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.PluginRows.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Diagnostics.PluginRows.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.KeyGrid.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Diagnostics.KeyGrid.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.StabilityRows.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Diagnostics.StabilityRows.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.StabilityBars.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Diagnostics.StabilityBars.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.StabilityFilter.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Diagnostics.StabilityFilter.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.StabilityPanes.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Diagnostics.StabilityPanes.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.StabilityPage.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Platform.Diagnostics.StabilityPage.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.PluginParts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.MainThreadPage.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Diagnostics\Atlas.IDE.Base.Platform.Diagnostics.ModulePage.pas"/>
@@ -3456,6 +3487,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Updates\Atlas.Plugin.Updates.Install.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Updates.Install.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Branches.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Comparison.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Staging.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.Text.pas"/>
@@ -3568,6 +3600,7 @@
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Contract.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Contract.Comparison.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Null.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Providers.Branches.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Internals.SvnLayout.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Internals.SvnExternals.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.WorkingCopies.Tests.pas"/>
@@ -3591,6 +3624,24 @@
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\WorkingCopies\Hosting\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Dialog.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.Branching.Hosting.Dialog.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Dialog.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\BranchOverview\Atlas.IDE.VersionControl.BranchOverview.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\BranchOverview\Atlas.IDE.VersionControl.BranchOverview.Plan.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\BranchOverview\Atlas.IDE.VersionControl.BranchOverview.Providers.Plan.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.Texts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.Cells.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.DeleteDialog.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.RestoreFile.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.Frame.pas">
+            <Form>AtlasBranchOverviewFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.BranchOverview.Plan.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.BranchOverview.Hosting.Texts.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.BranchOverview.Hosting.Cells.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.BranchOverview.Hosting.RestoreFile.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.BranchOverview.Hosting.DeleteDialog.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.BranchOverview.Hosting.Frame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Updates\Atlas.IDE.Base.Platform.Updates.Consent.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Updates\Atlas.Plugin.Updates.Strings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Platform\Updates\Atlas.IDE.Base.Platform.Updates.Selection.pas"/>
@@ -3844,6 +3895,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.BookmarkPlaces.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.BookmarkPlaces.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.Contract.FormPlaces.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.Contract.VcsHistory.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.FormPlaces.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.FormPlaces.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.Contract.Tests.pas"/>
@@ -3868,6 +3920,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\OutputSource\Atlas.IDE.Search.OutputSource.Hosting.Dialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Meaning\Atlas.IDE.Search.Meaning.Adapters.Palette.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.RegexSnippets.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.VcsHistory.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Hosting\Atlas.IDE.Search.Find.Hosting.History.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.FileMasks.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.KeptLists.pas"/>
@@ -3880,6 +3933,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.OutputSource.Answer.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.OutputSource.Hosting.Dialog.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.RegexSnippets.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.VcsHistory.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.Hosting.History.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.FileMasks.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Search.Find.KeptLists.Tests.pas"/>
@@ -4309,6 +4363,7 @@
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.ProjectUnits.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.SbomComponents.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.SbomLicenses.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.SbomVulnerabilities.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.ProjectSourceLayout.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.PackageKind.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.ProjectBuildConfig.pas"/>
@@ -4816,6 +4871,7 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.Metrics.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.UnitRelations.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.GroupOrder.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.HistorySearch.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.BuildFingerprint.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.GroupAffected.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.BuildSnapshots.pas"/>
@@ -4963,12 +5019,14 @@
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.CommitMessage.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.Sbom.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.CheckCi.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.Corpus.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.BreakingCommit.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.MergeRisks.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.Contract.CoverageMeasure.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Tools\Mcp.Tools.Sbom.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Tools\Mcp.Tools.FileFormat.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Tools\Mcp.Tools.CheckCi.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Mcp\Tools\Mcp.Tools.Corpus.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Tools\Mcp.Tools.BreakingCommit.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Tools\Mcp.Tools.MergeRisks.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Tools\Mcp.Tools.TestCoverage.pas"/>
@@ -5089,6 +5147,7 @@
         <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.Change.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.BreakingCommit.Tests.pas"/>
+        <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.Corpus.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.MergeRisks.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.TestCoverage.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.Issue.Tests.pas"/>
@@ -5134,6 +5193,8 @@
         <DCCReference Include="..\Application\Source\Core\Core.RuntimeFiles.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.ExeSize.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Sbom.Libraries.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.Sbom.Vulnerabilities.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.Sbom.Outage.pas"/>
         <DCCReference Include="Application\Core\Core.AffectedTests.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.CommitMessage.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.ChangedLines.pas"/>
@@ -5215,6 +5276,7 @@
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Mcp.CommitMessage.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Mcp.Sbom.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Mcp.CheckCi.pas"/>
+        <DCCReference Include="..\Application\Source\Adapters\Adapters.Mcp.Corpus.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Mcp.BreakingCommit.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Mcp.MergeRisks.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Mcp.CoverageMeasure.pas"/>
@@ -5222,6 +5284,7 @@
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Sbom.Files.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Sbom.Repository.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Sbom.Http.pas"/>
+        <DCCReference Include="..\Application\Source\Adapters\Adapters.Sbom.Cache.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Mcp.DeadCode.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Mcp.BulkFix.Tests.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Mcp.TextChecks.Tests.pas"/>
@@ -5233,6 +5296,7 @@
         <DCCReference Include="Application\Adapters\Adapters.Mcp.CommitMessage.Tests.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Mcp.Sbom.Tests.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Mcp.CheckCi.Tests.pas"/>
+        <DCCReference Include="Application\Adapters\Adapters.Mcp.Corpus.Tests.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Mcp.BreakingCommit.Tests.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Mcp.MergeRisks.Tests.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Mcp.CoverageMeasure.Tests.pas"/>
@@ -5240,6 +5304,7 @@
         <DCCReference Include="Application\Adapters\Adapters.Sbom.Files.Tests.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Sbom.Repository.Tests.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Sbom.Http.Tests.pas"/>
+        <DCCReference Include="Application\Adapters\Adapters.Sbom.Cache.Tests.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Mcp.DeadCode.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Mcp.Conventions.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Mcp.Conventions.Tests.pas"/>
@@ -5258,6 +5323,7 @@
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.ChangedLines.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.DocBrowser.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.StatusPage.pas"/>
+        <DCCReference Include="..\Application\Source\Shell\Shell.Composition.MergeRisks.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.DfmPropertyRules.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.RuleGaps.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.LeakSetup.pas"/>
@@ -5356,6 +5422,7 @@
         <DCCReference Include="Application\Shell\Shell.Composition.ChangedLines.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.DocBrowser.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.StatusPage.Tests.pas"/>
+        <DCCReference Include="Application\Shell\Shell.Composition.MergeRisks.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.DfmPropertyRules.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.RuleGaps.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.LeakSetup.Tests.pas"/>
@@ -5413,10 +5480,12 @@
         <DCCReference Include="..\Application\Source\Core\Core.BreakingChange.Search.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CommitSplit.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.MergeRisks.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.VcsProjects.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CoverageMeasure.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.LeakGaps.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.RuleGaps.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Corpus.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.Linter.CorpusJob.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.ProjectIndex.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.DocServe.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.ExportScip.pas"/>
@@ -5431,12 +5500,14 @@
         <DCCReference Include="..\Application\Source\Core\Core.Linter.FileFormat.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Instructions.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.AffectedTests.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.Linter.MergeRisks.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Fix.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Check.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.Reports.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.Parts.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.Fix.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.AffectedTests.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.Linter.MergeRisks.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.Changes.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.DocCoverage.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.Sbom.Tests.pas"/>
@@ -5452,10 +5523,13 @@
         <DCCReference Include="Application\Core\Core.BreakingChange.Search.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.CommitSplit.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.MergeRisks.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.MergeRisks.TestSupport.pas"/>
+        <DCCReference Include="Application\Core\Core.VcsProjects.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.CoverageMeasure.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.LeakGaps.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.RuleGaps.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.Corpus.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.Linter.CorpusJob.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Sbom.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.RuntimeFiles.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.ExeSize.Tests.pas"/>
@@ -5467,6 +5541,8 @@
         <DCCReference Include="Application\Core\Core.LibraryNames.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.IndexResolutionStatus.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Sbom.Libraries.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.Sbom.Vulnerabilities.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.Sbom.Outage.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.ProjectIndex.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.DocServe.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.ExportScip.Tests.pas"/>

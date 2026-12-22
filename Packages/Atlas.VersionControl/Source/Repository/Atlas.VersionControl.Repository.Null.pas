@@ -101,9 +101,11 @@ type
     /// <inheritdoc/>
     function SearchLog(const AText: string; AMax: Integer; out AEntries: TArray<TAtlasVcsLogEntry>): TAtlasVcsOutcome;
     /// <inheritdoc/>
-    function AllBranches(out ABranches: TArray<TAtlasVcsRef>): TAtlasVcsOutcome;
+    function AllBranches(const AOptions: TAtlasVcsSvnBranchOptions;
+      out ABranches: TArray<TAtlasVcsRef>): TAtlasVcsOutcome;
     /// <inheritdoc/>
-    function Distance(const ABranch, ABase: string; out AAhead, ABehind: Integer): TAtlasVcsOutcome;
+    function Distance(const ABranch, ABase: string; const AOptions: TAtlasVcsSvnBranchOptions;
+      out AAhead, ABehind: Integer): TAtlasVcsOutcome;
     /// <inheritdoc/>
     function ContentOf(const ARevision: string; const AFile: TAtlasVcsLogFile; ABefore: Boolean;
       out AContent: TBytes): TAtlasVcsOutcome;
@@ -322,14 +324,15 @@ begin
   Result := FOutcome;
 end;
 
-function TAtlasNullVersionControl.AllBranches(out ABranches: TArray<TAtlasVcsRef>): TAtlasVcsOutcome;
+function TAtlasNullVersionControl.AllBranches(const AOptions: TAtlasVcsSvnBranchOptions;
+  out ABranches: TArray<TAtlasVcsRef>): TAtlasVcsOutcome;
 begin
   ABranches := nil;
   Result := FOutcome;
 end;
 
-function TAtlasNullVersionControl.Distance(const ABranch, ABase: string; out AAhead,
-  ABehind: Integer): TAtlasVcsOutcome;
+function TAtlasNullVersionControl.Distance(const ABranch, ABase: string; const AOptions: TAtlasVcsSvnBranchOptions;
+  out AAhead, ABehind: Integer): TAtlasVcsOutcome;
 begin
   AAhead := -1;
   ABehind := -1;

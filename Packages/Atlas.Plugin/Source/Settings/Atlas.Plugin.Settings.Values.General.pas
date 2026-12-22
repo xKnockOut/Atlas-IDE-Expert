@@ -27,6 +27,11 @@ const
   cMinDiagnosticSlowMs = 1;
   cMaxDiagnosticSlowMs = 1000;
   cDefaultDiagnosticSlowMs = 16;
+  /// <summary>Grenzen und Vorgabe für diagnostics.stabilityDays: Aufbewahrung des Stabilitätsbuchs in Tagen (#4016).
+  /// </summary>
+  cMinStabilityDays = 1;
+  cMaxStabilityDays = 365;
+  cDefaultStabilityDays = 90;
   /// <summary>Grenzen und Vorgabe für architecture.centralUnits (Zahl der zentralen Units).</summary>
   cMinCentralUnits = 5;
   cMaxCentralUnits = 100;
@@ -119,6 +124,12 @@ type
     /// <summary>Hauptthread-Zeit je Modul messen (#3925, diagnostics.mainThreadByModule): Reiter im Fenster
     /// „Atlas-Diagnose“ und Abschnitt im Diagnosepaket; Vorgabe an.</summary>
     DiagnosticsMainThreadByModule: Boolean;
+    /// <summary>Stabilitätsbuch führen (#4016, diagnostics.stabilityLog): Abstürze, Hänger, Abschaltungen,
+    /// Server-Abstürze und interne Compilerfehler über Wochen; Vorgabe an.</summary>
+    DiagnosticsStabilityLog: Boolean;
+    /// <summary>Aufbewahrung des Stabilitätsbuchs in Tagen (#4016, diagnostics.stabilityDays, 1 bis 365); Vorgabe 90.
+    /// </summary>
+    DiagnosticsStabilityDays: Integer;
     /// <summary>Fenster „Atlas-Server“ (#1356, server.statusWindow): Speicher, langsamste Units, Regeln und
     /// Anfragen, Diagnosepaket; Befehl Atlas.ServerStatus und Klick in Statusfenster und Statusleiste; Vorgabe an.
     /// </summary>
@@ -203,6 +214,9 @@ type
     /// <summary>Zustand: Das Fenster „Atlas-Hotspots“ wurde einmal rechts neben die Projektverwaltung gelegt
     /// (ui.hotspotsWindowPlaced); danach gilt die Lage aus dem Desktop der IDE.</summary>
     HotspotsWindowPlaced: Boolean;
+    /// <summary>Zustand: Das Fenster „Atlas-Branches“ (#2586) wurde einmal rechts neben die Projektverwaltung gelegt
+    /// (ui.branchesWindowPlaced); danach gilt die Lage aus dem Desktop der IDE.</summary>
+    BranchesWindowPlaced: Boolean;
     /// <summary>Prüfliste „Atlas-Einrichtung“ beim IDE-Start zeigen, solange nicht alles grün ist (#625,
     /// ui.setupChecklist); aus: nur auf Abruf (Menü Atlas, Befehlspalette, Statusfeld).</summary>
     SetupChecklist: Boolean;
@@ -330,6 +344,8 @@ begin
   Result.DiagnosticsHangAnalysis := True;
   Result.DiagnosticsPackageLoadTimes := True;
   Result.DiagnosticsMainThreadByModule := True;
+  Result.DiagnosticsStabilityLog := True;
+  Result.DiagnosticsStabilityDays := cDefaultStabilityDays;
   Result.ServerStatusWindow := True;
   // Wie die Vorgaben im Schema (atlas.schema.json, architecture).
   Result.ArchitectureEnabled := True;
@@ -355,6 +371,7 @@ end;
 procedure TAtlasPluginGeneralServerSettings.Normalize;
 begin
   DiagnosticSlowMs := EnsureRange(DiagnosticSlowMs, cMinDiagnosticSlowMs, cMaxDiagnosticSlowMs);
+  DiagnosticsStabilityDays := EnsureRange(DiagnosticsStabilityDays, cMinStabilityDays, cMaxStabilityDays);
   HangThresholdMs := EnsureRange(HangThresholdMs, cMinHangThreshold, cMaxHangThreshold);
   ProviderTimeLimitMs := EnsureRange(ProviderTimeLimitMs, cMinProviderTimeLimit, cMaxProviderTimeLimit);
   MemoryBudgetMb := EnsureRange(MemoryBudgetMb, 0, cMaxMemoryBudgetMb);
@@ -394,6 +411,8 @@ begin
   AIo.Flag('DiagnosticsHangAnalysis', DiagnosticsHangAnalysis);
   AIo.Flag('DiagnosticsPackageLoadTimes', DiagnosticsPackageLoadTimes);
   AIo.Flag('DiagnosticsMainThreadByModule', DiagnosticsMainThreadByModule);
+  AIo.Flag('DiagnosticsStabilityLog', DiagnosticsStabilityLog);
+  AIo.Number('DiagnosticsStabilityDays', DiagnosticsStabilityDays);
   AIo.Flag('ServerStatusWindow', ServerStatusWindow);
   AIo.Flag('ArchitectureEnabled', ArchitectureEnabled);
   AIo.Flag('QueryEnabled', QueryEnabled);
@@ -426,6 +445,7 @@ begin
   Result.ArchitectureWindowPlaced := False;
   Result.UnitRelationsWindowPlaced := False;
   Result.HotspotsWindowPlaced := False;
+  Result.BranchesWindowPlaced := False;
   Result.SetupChecklist := True;
   Result.SetupChecklistSeen := False;
   Result.ActivityBar := False;
@@ -517,6 +537,7 @@ begin
   AIo.Flag('ArchitectureWindowPlaced', ArchitectureWindowPlaced);
   AIo.Flag('UnitRelationsWindowPlaced', UnitRelationsWindowPlaced);
   AIo.Flag('HotspotsWindowPlaced', HotspotsWindowPlaced);
+  AIo.Flag('BranchesWindowPlaced', BranchesWindowPlaced);
   AIo.Flag('SetupChecklist', SetupChecklist);
   AIo.Flag('SetupChecklistSeen', SetupChecklistSeen);
   AIo.Flag('ActivityBar', ActivityBar);

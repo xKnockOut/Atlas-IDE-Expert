@@ -33,15 +33,16 @@ uses
 const
   /// <summary>Präfix der gespeicherten Abfragen als Regeln (TSavedQueryRule).</summary>
   cQueryPrefix = 'query:';
-  cProjectIds: array[0..199] of string = (
+  cProjectIds: array[0..200] of string = (
     'application-startup-order', 'architecture-contract-content', 'architecture-feature-cycle',
     'architecture-role-import', 'argument-count-mismatch', 'assert-side-effect', 'assign-to-property-member',
     'attribute-usage-invalid', 'bidi-control', 'blocking-call-in-main-thread', 'case-missing-enum-value',
     'catch-all-without-raise', 'char-to-pchar', 'class-constant-unqualified',
     'class-reference-nonvirtual-constructor', 'comparison-as-statement', 'compiler-directive-invalid',
     'compiler-hints', 'component-create-without-override', 'component-default-mismatch', 'component-fixed-pixels',
-    'component-hardcoded-color', 'component-missing-free-notification', 'component-missing-inherited',
-    'component-palette-icon', 'component-setter-without-invalidate', 'condition-not-boolean', 'confusable-identifier',
+    'component-hardcoded-color', 'component-known-vulnerability', 'component-missing-free-notification',
+    'component-missing-inherited', 'component-palette-icon', 'component-setter-without-invalidate',
+    'condition-not-boolean', 'confusable-identifier',
     'constant-expression-error', 'constructor-on-instance', 'control-char', 'control-fixed-bounds',
     'create-without-assignment', 'createprocess-readonly-commandline', 'dataset-edit-without-post',
     'dataset-loop-without-next', 'declared-not-implemented', 'default-parameter-invalid', 'deprecated-symbol',

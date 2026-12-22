@@ -63,6 +63,9 @@ type
     /// <summary>Adapter der Werkzeuge: Prozesse, Versionsverwaltung, Git-Verzeichnis; ohne Prüfung von Texten.
     /// </summary>
     class function HostAdapters: TMcpHostAdapters; static;
+    /// <summary>Codewerkzeuge über den Index von AGroup für den Ordner ARoot, wie Code, für einen Lauf ohne die
+    /// übrigen Dienste (--merge-risks, #3637); gehört dem Aufrufer.</summary>
+    class function CodeTools(AGroup: TCoreWorkspaceGroup; const ARoot: string): TMcpCodeTools; static;
     /// <summary>Wie HostAdapters mit der Prüfung von Texten und find_unused_code über Projekt, Symbole und Index
     /// aus AGroup.</summary>
     class function GroupAdapters(AGroup: TCoreWorkspaceGroup): TMcpHostAdapters; static;
@@ -102,20 +105,28 @@ uses
   Adapters.Mcp.CommitMessage,
   Adapters.Mcp.Sbom,
   Adapters.Mcp.CheckCi,
+  Adapters.Mcp.Corpus,
   Adapters.Mcp.BreakingCommit,
   Adapters.Mcp.MergeRisks,
   Adapters.Mcp.CoverageMeasure,
   Core.MergeRisks,
   Core.CoverageMeasure,
   Core.CheckCi,
+  Core.Linter.CorpusJob,
   Shell.Linter,
-  Shell.Composition.Sbom,
   Core.Sbom,
   Atlas.Common.Checks.Contract;
 
 function NewProcess: ICompilerProcess;
 begin
   Result := TProcessRunner.Create;
+end;
+
+/// <summary>Zugang für Korpusläufe (run_corpus): der eigene Server in einem neuen Prozess je Lauf.</summary>
+function CorpusHost: TCorpusJobHost;
+begin
+  Result.NewProcess := NewProcess;
+  Result.Server := ParamStr(0);
 end;
 
 function VcsAccess: TCoreVcsAccess;
@@ -125,7 +136,7 @@ end;
 
 function SbomHost: TCoreSbomHost;
 begin
-  Result := TShellSbom.Host;
+  Result := TShellPlatformAdapters.SbomHost;
 end;
 
 function GitDirOf(AFolder: string): string;
@@ -538,10 +549,18 @@ begin
   Result.IndexRules := IndexRulesOf;
   mCheckCi := TLinterShell.CheckCiHost('');
   Result.CheckCi := TMcpCheckCiAdapter.New(mCheckCi);
+  Result.Corpus := TMcpCorpusAdapter.New(CorpusHost);
   Result.BreakingCommits := TMcpBreakingCommitAdapter.New(TMcpBreakingCommitAdapter.GitHost(mCheckCi.Git));
   Result.MergeRisks := TMcpMergeRiskAdapter.New(TMergeRisks.ProcessGit(TShellPlatformAdapters.VcsAccess.Runner,
     TLinterShell.GitTool));
   Result.CoverageMeasure := TMcpCoverageMeasureAdapter.New(TCoverageMeasure.ProcessHost(NewProcess));
+end;
+
+class function TMcpServices.CodeTools(AGroup: TCoreWorkspaceGroup; const ARoot: string): TMcpCodeTools;
+begin
+  Result := NewCodeTools(AGroup.Index, AGroup, ARoot);
+  // Ohne Arbeitsbereich setzt sie sonst niemand; die MCP-Werkzeuge nehmen sie je Aufruf aus dem Arbeitsbereich.
+  Result.Namespaces := AGroup.Main.State.Namespaces;
 end;
 
 class function TMcpServices.GroupAdapters(AGroup: TCoreWorkspaceGroup): TMcpHostAdapters;

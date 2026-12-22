@@ -254,15 +254,27 @@ Mit `local`, `later`, `carry` und ohne worktree bleibt alles wie bisher.
 
 Einstellungen: `vcs.externals.show`, `vcs.externals.update` (mit, ohne, fragen)
 
-### Branch-Übersicht und Aufräumen (#2586, Grundlage)
+<a id="window-atlasbranches"></a>
+### Branch-Übersicht und Aufräumen (#2586, `vcs.branches.show`)
 
-Grundlage für das Fenster „Branches“; das Fenster selbst folgt. Was bereits feststeht:
+„Branches anzeigen“ im Atlas-Menü (Abschnitt *Versionsverwaltung*), in der Befehlspalette oder *Ansicht › Atlas › Branches* öffnet das andockbare Fenster „Atlas-Branches“ mit den Branches des aktiven Projekts, Git und SVN.
+
+- Die Liste nennt je Branch Stand, voraus und zurück gegenüber der *Basis* (Vorgabe: Hauptbranch), letzten Commit, Autor und Issue. Zuerst steht die Liste, Stand und Abstand folgen Branch für Branch im Hintergrund. *Anzeige* und Suchfeld grenzen ein.
+- „Umschalten“ (Enter, Doppelklick) wechselt auf den Branch; bei lokalen Änderungen fragt Atlas vorher, ebenso, wenn sie sich nicht feststellen lassen. Zu einem entfernten Git-Branch ohne lokalen entsteht dabei der lokale mit Upstream.
+- „Gemergte löschen …“ (Strg+G) und „Auswahl löschen …“ (Entf) zeigen zuerst einen Dialog mit allen Befehlen. „Entfernte auch“ und `git branch -D` für gleichwertig enthaltene Branches sind darin eigene, ausgeschaltete Häkchen; bei SVN steht dort die Commit-Nachricht.
+- Nach der Bestätigung liest Atlas den Stand noch einmal. Branches, die seit der Anzeige neue Commits haben, nicht mehr gemergt, inzwischen ausgecheckt oder verschwunden sind, bleiben stehen und werden genannt. Entfernte Git-Branches müssen dabei in der Basis auf einem der Server (Remotes) enthalten sein, nicht nur in der lokalen; hat kein Remote die Basis, bleiben sie stehen. Hat der Server einen Branch schon nicht mehr (GitHub löscht ihn oft nach dem Pull Request), entfernt Atlas nur die lokale Kopie (`git branch -d -r`).
+- Vor dem Löschen hängt Atlas die letzten Stände mit dem Befehl zum Wiederherstellen an die Datei `Atlas\deleted-branches.txt` unter `%LOCALAPPDATA%` an (Kontextmenü „Wiederherstellungsliste öffnen“). Lässt sie sich nicht schreiben, wird nichts gelöscht. Nach `git branch -D` gehören die Commits oft zu keinem Branch mehr; `git gc` räumt solche weg (Vorgabe: wenn sie älter als zwei Wochen sind), deshalb zeitnah wiederherstellen.
+- SVN: Die Liste zeigt den Ordner der Branches, der Trunk steht nicht darin; zurück auf den Trunk geht es außerhalb des Fensters.
+
+Einstellung: `vcs.branches.show` (Vorgabe an) blendet Befehl und Fenster aus.
+
+Was gilt:
 
 - Git: lokale und entfernte Branches mit Spitze, aktuellem Branch und gelöschtem Upstream („gone“, nur ein Hinweis), Worktrees aus `git worktree list` mit Ordner.
-- Stand je Branch gegenüber der Basis: voraus/zurück (`git rev-list --left-right --count`), „ganz enthalten“ (kein Commit voraus), „gleichwertig enthalten“ (Squash- oder Rebase-Merge: `git merge-tree --write-tree` ergibt den Baum der Basis) oder „nicht gemergt“.
-- SVN: Branches am Ort aus `vcs.branch.svn.location` ohne das letzte Stück `{name}` (aus `{projektwurzel}/branches/{name}` und `^/Kasse/trunk` wird `^/Kasse/branches`), voraus/zurück über `svn mergeinfo --show-revs eligible` in beide Richtungen; keine offenen Revisionen = gemergt. Ohne Merge-Tracking übernommene Branches bleiben „nicht gemergt“.
-- Aufräumen: vorausgewählt werden nur ganz enthaltene Branches. Gesperrt sind der aktuelle Branch, der Hauptbranch, Branches in einem Worktree, nicht gemergte und unbekannte; gleichwertig enthaltene nur nach eigener Bestätigung (`git branch -D`), entfernte Git-Branches nur mit „Entfernte auch“ (`git push <remote> --delete`). SVN löscht mit `svn delete <Branch-URL> -m "<Nachricht>"` und ändert damit den Server.
-- Vor dem Ausführen stehen alle Befehle fest; dazu gibt es eine Wiederherstellungsliste mit Branch, letzter Spitze und Befehl (`git branch <Name> <SHA>`, `git push origin <SHA>:refs/heads/<Name>`, `svn copy ^/…/<Name>@<Revision> ^/…/<Name>@`).
+- Stand je Branch gegenüber der Basis: voraus/zurück (`git rev-list --left-right --count`), „ganz enthalten“ (kein Commit voraus), „gleichwertig enthalten“ (Squash- oder Rebase-Merge: `git merge-tree --write-tree` ergibt den Baum der Basis, ab git 2.41 und ohne Merge-Treiber aus `.gitattributes`) oder „nicht gemergt“.
+- SVN: Branches am Ort aus `vcs.branch.svn.location` ohne das letzte Stück `{name}` (aus `{projektwurzel}/branches/{name}` und `^/Kasse/trunk` wird `^/Kasse/branches`), voraus/zurück über `svn mergeinfo --show-revs eligible` in beide Richtungen; keine offenen Revisionen = gemergt. Hat der Branch außer dem Anlegen keine eigene Revision und die Basis auch nichts von ihm übernommen, heißt der Stand „ohne eigene Commits“: Er steht nicht unter „Gemergte löschen“, lässt sich aber einzeln löschen. Ohne Merge-Tracking übernommene Branches bleiben „nicht gemergt“.
+- Aufräumen: vorausgewählt werden nur ganz enthaltene Branches. Gesperrt sind der aktuelle Branch, der Hauptbranch, die Basis und Branches in einem Worktree, je samt dem gleichnamigen lokalen bzw. entfernten Branch, dazu nicht gemergte und unbekannte; gleichwertig enthaltene nur nach eigener Bestätigung (`git branch -D`), entfernte Git-Branches nur mit „Entfernte auch“ (`git push --force-with-lease=… <remote> --delete …`): Hat inzwischen jemand neue Commits auf den Server geschoben, lehnt git das Löschen ab. `git branch -d` vergleicht mit dem verfolgten Branch auf dem Server, ohne einen solchen mit dem aktuellen; wo es ablehnen würde, steht `git branch -D` mit eigenem Häkchen. SVN löscht mit `svn delete <Branch-URL> -m "<Nachricht>"` und ändert damit den Server.
+- Vor dem Ausführen stehen alle Befehle fest; dazu gibt es eine Wiederherstellungsliste mit Branch, letzter Spitze und Befehl (`git branch <Name> <SHA>`, `git push origin <SHA>:refs/heads/<Name>`, `svn copy "^/…/<Name>@<Revision>" "^/…/<Name>@"`). Namen mit Sonderzeichen stehen in Anführungszeichen; zu Namen mit `"`, `“`, `”`, `„`, `%`, `$`, `!`, `\` oder einem Gravis fehlt der Befehl, weil eine Shell sie auch dort auswertet, Name und Stand stehen trotzdem da.
 
 ### Commit-Nachricht vorschlagen (#2587)
 
@@ -355,6 +367,7 @@ Im Diagnosemodus zeigt „Atlas-Diagnose“, was in Atlas gerade langsam ist:
 | *Hintergrund* | Arbeitszeit jeder Quelle der Vervollständigung im Arbeitsthread und wie oft sie zu langsam war |
 | *Hänger* | die Meldungen des Einfrier-Wächters der Sitzung und ob Atlas beteiligt war |
 | *Vervollständigung* | das bisherige Fenster |
+| *Stabilität* | der Verlauf aus dem Stabilitätsbuch (#4016, siehe unten): Balken je Tag, Tabelle je Version, Ereignisse des gewählten Tags |
 
 - *Anhalten*, *Zurücksetzen* und *Bericht kopieren* (ohne Quelltext und Dateinamen)
 - Ausgeschaltet läuft kein Messpunkt
@@ -364,6 +377,15 @@ Im Diagnosemodus zeigt „Atlas-Diagnose“, was in Atlas gerade langsam ist:
   - Timer und Rückrufe der IDE, die nicht durch die Fehlersicherung von Atlas laufen, fehlen; Rückrufe, die der Kern umhüllt, zählen für `Atlas.IDE.Base`
   - nach dem Abmelden eines Moduls verschwindet es aus der Tabelle
   - *Anhalten* hält auch diesen Reiter an (gemessen wird weiter), *Zurücksetzen* beginnt auch seine Messung neu
+
+Der Reiter *Stabilität* zeigt Wochen statt der laufenden Sitzung und braucht `diagnosticMode.pluginTimings` nicht:
+
+- Filter nach Zeitraum (7, 30 oder 90 Tage), Version und Ereignisart; sie wirken sofort
+- je Tag ein gestapelter Balken der Ereignisarten, senkrechte Linien an den Versionsgrenzen; ein Klick wählt den Tag
+- *Je Version*: Tage, Abstürze, Hänger über 1 s, Abschaltungen, Neustarts des Servers und interne Compilerfehler je Atlas- und Delphi-Version
+- *Ereignisse am …*: Enter kopiert die Einzelheiten, Strg+C die Zeile, ein Doppelklick auf einen Hänger zeigt ihn im Reiter *Hänger*, solange er dort noch steht
+- *Bericht kopieren* kopiert die Auswertung samt den gewählten Filtern, *Verlauf leeren …* löscht alle Ereignisse nach einer Rückfrage
+- Im schmalen Fenster stehen die Reiter in mehreren Zeilen; die Tabelle *Je Version* behält die Breite ihrer Zahlen und rollt waagerecht (auch mit ← und →)
 
 <a id="analyze-diagnostic-package"></a>
 ## Diagnosepaket auswerten (#3636)
@@ -388,6 +410,7 @@ Die Hänger im Diagnosepaket von „Problem melden“ (ZIP) oder in `atlas.log` 
 - eine wiederholt fehlerhafte Funktion wird einzeln abgeschaltet (mit Benachrichtigung zum Wiedereinschalten), die übrigen laufen weiter
 - Serverabstürze stehen mit Ursache (Exit-Code, stderr) im Protokoll, und ein Server, der zweimal gleich abstürzt, wird nicht in einer Schleife neu gestartet
 - abgesicherter Start nach einem Absturz (ein langsamer Start ist keiner: Statt beim nächsten Start Funktionen abzuschalten, nennt Atlas, wie lange es den Start aufgehalten hat und welche seiner Teile am längsten brauchten; eine IDE mit `ATLAS_NO_SESSION_MARKER=1`, etwa eine per Skript gestartete Bau-IDE, zählt weder selbst als Absturz noch wertet sie Abstürze anderer aus)
+- Stabilitätsbuch (#4016): Abstürze der IDE (mit der zuletzt fehlerhaften Funktion), Hänger über der Schwelle, Abschaltungen durch die Sicherung, Abstürze des Servers und interne Compilerfehler (nur die Codes, mit dem belegten Adressraum) stehen mit Zeit, Atlas- und Delphi-Version als je eine Zeile in `%LOCALAPPDATA%\Atlas\stability.jsonl`, gemeinsam für alle Delphi-Versionen; Projekt-, Unit- und Dateinamen kommen nicht hinein, gesendet wird nichts. Abschaltbar mit `diagnostics.stabilityLog`, Aufbewahrung `diagnostics.stabilityDays` (Vorgabe 90 Tage); das Diagnosepaket nimmt die letzten 30 Tage mit. Sitzungen mit `ATLAS_NO_SESSION_MARKER=1` fehlen als Absturz
 - eigene Datendateien (Favoriten, Verläufe, Lesezeichen, Notizen …) werden in einem Schritt ersetzt, eine beschädigte liegt danach als `.defekt` daneben statt still überschrieben zu werden
 - Fehlerbericht zum Anhängen
 - Anonyme Diagnose (#1478): Protokolle von Plugin und Server, Fehlerbericht, Status, Diagnosepaket und `--timings` nennen Projekte, Units, Pfade, Benutzer und Meldungen nur als `name#N`, `datei#N`, `text#N`; Klarnamen nur nach ausdrücklicher Wahl (`diagnostics.log.names`, „Fehlerbericht anonymisieren“ aus, `--log-names`), im Paket vermerkt. Vor dem Speichern zeigt Atlas jede Datei des Pakets.

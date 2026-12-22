@@ -141,26 +141,6 @@ type
     procedure Execute; override;
   end;
 
-  /// <summary>Antwortet je Unterbefehl (erstes Argument, das nicht mit "-" beginnt und nicht auf -c folgt); eine
-  /// Antwort für „Unterbefehl Ziel“ (letztes Argument ohne "-") gilt vor der für den Unterbefehl allein.</summary>
-  TFakeRunner = class(TInterfacedObject, IAtlasVcsRunner)
-  public
-    Calls: TArray<string>;
-    WorkingDirs: TArray<string>;
-    /// <summary>Programm und Zeitlimit je Aufruf (#1290).</summary>
-    Executables: TArray<string>;
-    Timeouts: TArray<Cardinal>;
-    Commands: TArray<string>;
-    Answers: TArray<string>;
-    ExitCode: Integer;
-    Outcome: TAtlasVcsOutcome;
-    /// <summary>stderr jeder Antwort (#1287).</summary>
-    ErrorText: string;
-    procedure Answer(const ACommand, AText: string);
-    function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
-      ATimeoutMs: Cardinal): TAtlasVcsRunResult;
-  end;
-
   TFakeVcs = class(TInterfacedObject, IAtlasVersionControl)
   public
     Marker: string;
@@ -176,10 +156,6 @@ type
     function ChangeMarker: string;
   end;
 
-function Utf8Bytes(const AText: string): TBytes;
-begin
-  Result := TEncoding.UTF8.GetBytes(AText);
-end;
 { TCancelProbe }
 
 procedure TCancelProbe.Execute;
@@ -195,68 +171,6 @@ begin
   end;
 end;
 
-{ TFakeRunner }
-
-procedure TFakeRunner.Answer(const ACommand, AText: string);
-begin
-  Commands := Commands + [ACommand];
-  Answers := Answers + [AText];
-end;
-function TFakeRunner.Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
-  ATimeoutMs: Cardinal): TAtlasVcsRunResult;
-var
-  mIndex: Integer;
-  mCommand, mTarget: string;
-  mAfterC: Boolean;
-begin
-  Calls := Calls + [string.Join(' ', AArguments)];
-  WorkingDirs := WorkingDirs + [AWorkingDir];
-  Executables := Executables + [AExecutable];
-  Timeouts := Timeouts + [ATimeoutMs];
-  mCommand := '';
-  mAfterC := False;
-  for mIndex := 0 to High(AArguments) do
-  begin
-    if mAfterC then
-    begin
-      mAfterC := False;
-    end
-    else if AArguments[mIndex] = '-c' then
-    begin
-      mAfterC := True;
-    end
-    else if Copy(AArguments[mIndex], 1, 1) <> '-' then
-    begin
-      mCommand := AArguments[mIndex];
-      Break;
-    end;
-  end;
-  Result := TAtlasVcsRunResult.Make(Outcome, ExitCode, nil);
-  Result.ErrorText := ErrorText;
-  for mIndex := 0 to High(Commands) do
-  begin
-    if Commands[mIndex] = mCommand then
-    begin
-      Result.Output := Utf8Bytes(Answers[mIndex]);
-    end;
-  end;
-  mTarget := '';
-  for mIndex := High(AArguments) downto 0 do
-  begin
-    if Copy(AArguments[mIndex], 1, 1) <> '-' then
-    begin
-      mTarget := AArguments[mIndex];
-      Break;
-    end;
-  end;
-  for mIndex := 0 to High(Commands) do
-  begin
-    if Commands[mIndex] = mCommand + ' ' + mTarget then
-    begin
-      Result.Output := Utf8Bytes(Answers[mIndex]);
-    end;
-  end;
-end;
 { TFakeVcs }
 
 function TFakeVcs.Kind: TAtlasVcsKind;
@@ -1627,10 +1541,8 @@ var
   mVcs: IAtlasVersionControl;
   mHistory: IAtlasVcsHistory;
   mEntries: TArray<TAtlasVcsLogEntry>;
-  mRefs: TArray<TAtlasVcsRef>;
   mContent: TBytes;
   mFileOf: TAtlasVcsLogFile;
-  mAhead, mBehind: Integer;
 begin
   // SVN: erst info (Pfad der Arbeitskopie), dann das ganze Repository.
   ARunner.Calls := nil;
@@ -1639,7 +1551,6 @@ begin
   ARunner.Answer('info', StringReplace(cSvnInfoSample, 'projekt/branches/release-2', 'projekt/trunk',
     [rfReplaceAll]));
   ARunner.Answer('log', cSvnLogSample);
-  ARunner.Answer('list', cSvnListSample);
   ARunner.Answer('cat', 'alt');
   mVcs := TAtlasSvnVersionControl.Create(Root, ARunnerRef, 'svn.exe');
   Assert.IsTrue(Supports(mVcs, IAtlasVcsHistory, mHistory), 'SVN bietet IAtlasVcsHistory');
@@ -1647,23 +1558,17 @@ begin
   Assert.AreEqual('info --xml . --non-interactive', ARunner.Calls[0]);
   Assert.AreEqual('log --xml -v --search ATL-12 -l 50 ^/ --non-interactive', ARunner.Calls[1]);
   Assert.AreEqual(Under('src/Main.pas'), mEntries[0].Files[0].Path);
-  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mHistory.AllBranches(mRefs));
-  Assert.AreEqual('list --xml ^/branches --non-interactive', ARunner.Calls[3]);
-  Assert.AreEqual(2, Integer(Length(mRefs)));
-  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mHistory.Distance('ATL-12-tracker', 'trunk', mAhead, mBehind));
-  Assert.AreEqual(-1, mAhead, 'SVN kennt keinen Vorsprung');
-  Assert.AreEqual(4, Integer(Length(ARunner.Calls)), 'ohne Prozess');
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mHistory.ContentOf('57', mEntries[0].Files[0], True, mContent));
-  Assert.AreEqual('cat ^/projekt/branches/ATL-12-tracker/src/Main.pas@56 --non-interactive', ARunner.Calls[4]);
+  Assert.AreEqual('cat ^/projekt/branches/ATL-12-tracker/src/Main.pas@56 --non-interactive', ARunner.Calls[2]);
   Assert.AreEqual('alt', TEncoding.UTF8.GetString(mContent));
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mHistory.ContentOf('57', mEntries[0].Files[1], False, mContent),
     'gelöscht: danach leer');
-  Assert.AreEqual(5, Integer(Length(ARunner.Calls)));
+  Assert.AreEqual(3, Integer(Length(ARunner.Calls)));
   // Vorher merken: Das gescheiterte SearchLog leert Entries (out).
   mFileOf := mEntries[0].Files[0];
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mHistory.SearchLog('ATL-*', 50, mEntries), 'Glob-Zeichen');
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mHistory.ContentOf('x', mFileOf, True, mContent));
-  Assert.AreEqual(5, Integer(Length(ARunner.Calls)));
+  Assert.AreEqual(3, Integer(Length(ARunner.Calls)));
 end;
 /// <summary>Unsichere Eingaben starten keinen Prozess (ARunner hat danach weiter fünf Aufrufe).</summary>
 procedure CheckUnsafeHistoryInput(const AHistory: IAtlasVcsHistory; const AFile: TAtlasVcsLogFile;
@@ -1675,7 +1580,8 @@ var
 begin
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, AHistory.SearchLog('', 10, mEntries));
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, AHistory.SearchLog('a'#10'b', 10, mEntries));
-  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, AHistory.Distance('--all', 'main', mAhead, mBehind));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, AHistory.Distance('--all', 'main',
+    TAtlasVcsSvnBranchOptions.Default, mAhead, mBehind));
   Assert.AreEqual(-1, mAhead);
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, AHistory.ContentOf('-x', AFile, False, mContent));
   Assert.AreEqual(5, Integer(Length(ARunner.Calls)));
@@ -1692,8 +1598,9 @@ begin
   mVcs := TAtlasNullVersionControl.Create(TAtlasVcsOutcome.Disabled);
   Assert.IsTrue(Supports(mVcs, IAtlasVcsHistory, mHistory));
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Disabled, mHistory.SearchLog('ATL-12', 50, mEntries));
-  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Disabled, mHistory.AllBranches(mRefs));
-  Assert.AreEqual(5, Integer(Length(ARunner.Calls)), 'die leere Umsetzung startet keinen Prozess');
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Disabled,
+    mHistory.AllBranches(TAtlasVcsSvnBranchOptions.Default, mRefs));
+  Assert.AreEqual(3, Integer(Length(ARunner.Calls)), 'die leere Umsetzung startet keinen Prozess');
 end;
 
 procedure TAtlasVcsTests.ProvidersRunHistoryCommands;
@@ -1722,12 +1629,13 @@ begin
   Assert.AreEqual(2, Integer(Length(mEntries)));
   Assert.AreEqual(cPrefix + 'log --all --fixed-strings --regexp-ignore-case --grep=ATL-12 ' +
     '--format=%x1e%H%x00%ct%x00%an%x00%B --name-status -z --no-renames --max-count=200', mRunner.Calls[0]);
-  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mHistory.AllBranches(mRefs));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok,
+    mHistory.AllBranches(TAtlasVcsSvnBranchOptions.Default, mRefs));
   Assert.AreEqual(cPrefix + 'for-each-ref --format=%(refname)%00%(committerdate:unix)%00%(HEAD) refs/heads refs/remotes',
     mRunner.Calls[1]);
   Assert.AreEqual(1, Integer(Length(mRefs)));
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok,
-    mHistory.Distance('feature/ATL-12-x', 'origin/main', mAhead, mBehind));
+    mHistory.Distance('feature/ATL-12-x', 'origin/main', TAtlasVcsSvnBranchOptions.Default, mAhead, mBehind));
   Assert.AreEqual(cPrefix + 'rev-list --left-right --count origin/main...feature/ATL-12-x --', mRunner.Calls[2]);
   Assert.AreEqual(2, mAhead);
   Assert.AreEqual(0, mBehind);
@@ -1833,9 +1741,11 @@ begin
     mLineHistory.Messages(Under('A.pas'), [cHash1, cHash2], mMessages), 'Messages');
   Assert.AreEqual(0, Integer(Length(mMessages)));
   Assert.IsTrue(Supports(mVcs, IAtlasVcsHistory, mHistory));
-  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mHistory.AllBranches(mRefs), 'AllBranches');
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed,
+    mHistory.AllBranches(TAtlasVcsSvnBranchOptions.Default, mRefs), 'AllBranches');
   Assert.AreEqual(0, Integer(Length(mRefs)));
-  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mHistory.Distance('feature/x', 'main', mAhead, mBehind));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mHistory.Distance('feature/x', 'main',
+    TAtlasVcsSvnBranchOptions.Default, mAhead, mBehind));
   Assert.AreEqual(-1, mAhead);
   Assert.AreEqual(-1, mBehind);
 end;

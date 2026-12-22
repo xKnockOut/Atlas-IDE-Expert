@@ -14,8 +14,10 @@ uses
   Atlas.IDE.Search.Find.ValueHits,
   Atlas.IDE.Search.UnitSearch.Hosting.Actions;
 
-/// <summary>Logik und Puffertext für die Atlas-Suche; AValueRequest fragt den Server nach Werten (#2607).</summary>
-function SearchFindServices(const AValueRequest: TAtlasValueRequest): TAtlasFindServices;
+/// <summary>Logik und Puffertext für die Atlas-Suche; AValueRequest fragt den Server nach Werten (#2607), ACommand
+/// führt Serverbefehle im Hintergrund aus (Suche im Verlauf, #2289).</summary>
+function SearchFindServices(const AValueRequest: TAtlasValueRequest; const ACommand: TAtlasFindServerCommand):
+  TAtlasFindServices;
 /// <summary>Logik, Sitzung, Meldungen, Serverbefehle, Änderungen und Verlauf (#2288) für „Units suchen“.</summary>
 function SearchUnitServices(const ASessionOf: TFunc<TLspSession>; const AMessage: TProc<string>;
   const ARunAsync: TAtlasUnitSearchCommandAsync): TAtlasUnitSearchServices;
@@ -37,6 +39,8 @@ uses
   Atlas.IDE.Search.Find.RegexSnippets,
   Atlas.IDE.Search.Find.FormPlaces,
   Atlas.IDE.Search.Find.KeptLists,
+  Atlas.IDE.Search.Find.Contract.VcsHistory,
+  Atlas.IDE.Search.Find.VcsHistory,
   Atlas.IDE.Base.Foundation.MultiCarets,
   Atlas.IDE.Base.Foundation.RecentFiles,
   Atlas.IDE.Search.UnitSearch.Contract,
@@ -85,12 +89,14 @@ begin
   end;
 end;
 
-function SearchFindServices(const AValueRequest: TAtlasValueRequest): TAtlasFindServices;
+function SearchFindServices(const AValueRequest: TAtlasValueRequest; const ACommand: TAtlasFindServerCommand):
+  TAtlasFindServices;
 var
   mLogic: IAtlasFindLogic;
   mValues: IAtlasValueSearch;
   mPlaces: IAtlasFormPlaces;
   mKept: IAtlasSearchKeptLists;
+  mHistory: IAtlasFindVcsHistory;
 begin
   mValues := TAtlasValueHits.Create(AValueRequest);
   mLogic := TAtlasFindLogic.Create(ApplySearchEdit, mValues);
@@ -109,6 +115,9 @@ begin
     end;
   Result.KeptLists := mKept;
   Result.MultiCarets := MultiCaretsOfModules;
+  mHistory := TAtlasFindVcsHistory.Create;
+  Result.VcsHistory := mHistory;
+  Result.ServerCommand := ACommand;
 end;
 
 /// <summary>Verlauf zuletzt geöffneter Dateien aus Base (#2288); nil, wenn Base ihn nicht anbietet.</summary>

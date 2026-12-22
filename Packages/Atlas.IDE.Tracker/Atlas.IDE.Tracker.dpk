@@ -162,6 +162,7 @@ contains
   Atlas.IDE.Tracker.Issues.Contract.Services in 'Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Services.pas',
   Atlas.IDE.Tracker.Issues.PreviewLoad in 'Source\Issues\Atlas.IDE.Tracker.Issues.PreviewLoad.pas',
   Atlas.IDE.Tracker.Issues.IssueWork in 'Source\Issues\Atlas.IDE.Tracker.Issues.IssueWork.pas',
+  Atlas.IDE.Tracker.Issues.BranchIssues in 'Source\Issues\Atlas.IDE.Tracker.Issues.BranchIssues.pas',
   Atlas.IDE.Tracker.Issues.HandoffPlan in 'Source\Issues\Atlas.IDE.Tracker.Issues.HandoffPlan.pas',
   Atlas.IDE.Tracker.Issues.AiSummary in 'Source\Issues\Atlas.IDE.Tracker.Issues.AiSummary.pas',
   Atlas.IDE.Tracker.Issues.Contract.AiSummary in 'Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.AiSummary.pas',

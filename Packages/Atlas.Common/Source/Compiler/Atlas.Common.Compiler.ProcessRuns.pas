@@ -121,12 +121,24 @@ end;
 
 { TCompilerOutputLines }
 
+/// <summary>Text der ACount Bytes ab AFrom in AEncoding; passen sie nicht dazu, im ANSI-Zeichensatz des Systems. So
+/// schreibt die RTL ihre Meldung beim Absturz auch in einem Programm, dessen Ausgabe sonst UTF-8 ist.</summary>
+function TextOf(const ABytes: TBytes; AFrom, ACount: Integer; AEncoding: TEncoding): string;
+begin
+  try
+    Result := AEncoding.GetString(ABytes, AFrom, ACount);
+  except
+    on EEncodingError do
+      Result := TEncoding.ANSI.GetString(ABytes, AFrom, ACount);
+  end;
+end;
+
 class procedure TCompilerOutputLines.Emit(const ABytes: TBytes; AFrom, ACount: Integer; AEncoding: TEncoding;
   const AOnLine: TCompilerLineEvent);
 var
   mLine: string;
 begin
-  mLine := AEncoding.GetString(ABytes, AFrom, ACount);
+  mLine := TextOf(ABytes, AFrom, ACount, AEncoding);
   if (mLine <> '') and (mLine[Length(mLine)] = #13) then
   begin
     SetLength(mLine, Length(mLine) - 1);

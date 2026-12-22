@@ -11,22 +11,23 @@ unit Atlas.IDE.Search.Find.Hosting.FormHitMessage;
 interface
 
 uses
-  ToolsAPI,
-  Atlas.IDE.Search.Find.Contract.FormPlaces;
+  Atlas.IDE.Search.Find.Contract.FormPlaces,
+  Atlas.IDE.Search.Find.Hosting.CustomMessage;
 
 type
-  TAtlasSearchFormHitMessage = class(TInterfacedObject, IOTACustomMessage, IOTACustomMessage50,
-    IOTACustomMessage100)
+  TAtlasSearchFormHitMessage = class(TAtlasSearchCustomMessage)
   private
     FFileName: string;
     FLine: Integer;
     FColumn: Integer;
-    FText: string;
     FPlace: TAtlasFormPlace;
     FInDesigner: Boolean;
     /// <summary>Zeigt den Treffer im Designer; False ohne Umschalt-Taste, ohne Designer oder wenn er ihn nicht
     /// findet.</summary>
     function ShowInDesigner: Boolean;
+  protected
+    /// <summary>Doppelklick: zeigt den Treffer im Designer, sonst den Text an der Zeile.</summary>
+    procedure Open; override;
   public
     /// <summary>Treffer an ALine/AColumn (1-basiert); Doppelklick öffnet den Text an der Zeile.</summary>
     constructor Create(const AFileName: string; ALine, AColumn: Integer; const AText: string); overload;
@@ -35,29 +36,12 @@ type
       const APlace: TAtlasFormPlace); overload;
     /// <summary>Text der Meldung „Kunden.dfm(17): AText“; die IDE zeigt bei eigenen Meldungen nur ihn.</summary>
     class function Caption(const AFileName: string; ALine: Integer; const AText: string): string; static;
-    { IOTACustomMessage }
     /// <summary>Spalte des Treffers (1-basiert).</summary>
-    function GetColumnNumber: Integer;
+    function GetColumnNumber: Integer; override;
     /// <summary>Formulardatei des Treffers.</summary>
-    function GetFileName: string;
+    function GetFileName: string; override;
     /// <summary>Zeile des Treffers (1-basiert).</summary>
-    function GetLineNumber: Integer;
-    /// <summary>Text der Meldung.</summary>
-    function GetLineText: string;
-    /// <summary>Keine Hilfe zu einem Suchtreffer.</summary>
-    procedure ShowHelp;
-    { IOTACustomMessage50 }
-    /// <summary>Ein Suchtreffer hat keine Untermeldungen.</summary>
-    function GetChildCount: Integer;
-    /// <summary>Ein Suchtreffer hat keine Untermeldungen; liefert nil.</summary>
-    function GetChild(Index: Integer): IOTACustomMessage50;
-    { IOTACustomMessage100 }
-    /// <summary>Die Meldung kann immer springen; die IDE soll es nicht selbst tun.</summary>
-    function CanGotoSource(var DefaultHandling: Boolean): Boolean;
-    /// <summary>Einfacher Klick: wie eine Werkzeugmeldung der IDE.</summary>
-    procedure TrackSource(var DefaultHandling: Boolean);
-    /// <summary>Doppelklick: zeigt den Treffer im Designer, sonst den Text an der Zeile.</summary>
-    procedure GotoSource(var DefaultHandling: Boolean);
+    function GetLineNumber: Integer; override;
   end;
 
 implementation
@@ -75,11 +59,10 @@ uses
 constructor TAtlasSearchFormHitMessage.Create(const AFileName: string; ALine, AColumn: Integer;
   const AText: string);
 begin
-  inherited Create;
+  inherited Create(AText, nil);
   FFileName := AFileName;
   FLine := ALine;
   FColumn := AColumn;
-  FText := AText;
   FInDesigner := False;
 end;
 
@@ -112,38 +95,6 @@ begin
   Result := FLine;
 end;
 
-function TAtlasSearchFormHitMessage.GetLineText: string;
-begin
-  Result := FText;
-end;
-
-procedure TAtlasSearchFormHitMessage.ShowHelp;
-begin
-  // Keine Hilfe zu einem Suchtreffer.
-end;
-
-function TAtlasSearchFormHitMessage.GetChildCount: Integer;
-begin
-  Result := 0;
-end;
-
-function TAtlasSearchFormHitMessage.GetChild(Index: Integer): IOTACustomMessage50;
-begin
-  Result := nil;
-end;
-
-function TAtlasSearchFormHitMessage.CanGotoSource(var DefaultHandling: Boolean): Boolean;
-begin
-  DefaultHandling := False;
-  Result := True;
-end;
-
-procedure TAtlasSearchFormHitMessage.TrackSource(var DefaultHandling: Boolean);
-begin
-  // Einfacher Klick: wie eine Werkzeugmeldung der IDE.
-  DefaultHandling := True;
-end;
-
 function TAtlasSearchFormHitMessage.ShowInDesigner: Boolean;
 var
   mLocate: IAtlasFormLocate;
@@ -156,9 +107,8 @@ begin
   end;
 end;
 
-procedure TAtlasSearchFormHitMessage.GotoSource(var DefaultHandling: Boolean);
+procedure TAtlasSearchFormHitMessage.Open;
 begin
-  DefaultHandling := False;
   if not ShowInDesigner then
   begin
     // Zeile und Spalte der Meldung sind 1-basiert, die Navigation zählt ab 0.
