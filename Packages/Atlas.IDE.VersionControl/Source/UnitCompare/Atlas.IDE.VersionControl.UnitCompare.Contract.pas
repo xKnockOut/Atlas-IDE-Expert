@@ -67,6 +67,9 @@ type
     NewSpans: TArray<TAtlasCompareSpan>;
   end;
 
+  /// <summary>Zahl der Einträge je Zustand.</summary>
+  TAtlasCompareCounts = array[TAtlasCompareState] of Integer;
+
   /// <summary>Unit mit beiden Ständen und, sobald sie verglichen ist, ihren Einträgen.</summary>
   TAtlasCompareUnit = record
     /// <summary>Datei in der Arbeitskopie; bei RemovedUnit die frühere.</summary>
@@ -84,6 +87,8 @@ type
     /// <summary>Neue und entfallene Zeilen bei ByLines.</summary>
     LinesAdded: Integer;
     LinesRemoved: Integer;
+    /// <summary>Zahl der Einträge je Zustand.</summary>
+    function Counts: TAtlasCompareCounts;
   end;
 
   /// <summary>Welche Stände verglichen werden sollen.</summary>
@@ -152,9 +157,6 @@ type
     Text: string;
   end;
 
-  /// <summary>Zahl der Einträge je Zustand.</summary>
-  TAtlasCompareCounts = array[TAtlasCompareState] of Integer;
-
   /// <summary>Zählung über alle Units.</summary>
   TAtlasCompareTotals = record
     States: TAtlasCompareCounts;
@@ -180,8 +182,6 @@ type
     /// ohne eigene Zeile da.</summary>
     function Rows(const AUnits: TArray<TAtlasCompareUnit>; ATree: Boolean;
       const AFilter: TAtlasCompareFilter): TArray<TAtlasCompareRow>;
-    /// <summary>Zahl der Einträge von AUnit je Zustand.</summary>
-    function CountsOf(const AUnit: TAtlasCompareUnit): TAtlasCompareCounts;
     /// <summary>Zählung über AUnits.</summary>
     function Totals(const AUnits: TArray<TAtlasCompareUnit>): TAtlasCompareTotals;
     /// <summary>Zeilenvergleich der Einträge AEntries von AUnit; leer: die ganze Unit, um Änderungen herum.</summary>
@@ -203,5 +203,18 @@ type
   end;
 
 implementation
+
+{ TAtlasCompareUnit }
+
+function TAtlasCompareUnit.Counts: TAtlasCompareCounts;
+var
+  mEntry: TAtlasCompareEntry;
+begin
+  Result := Default(TAtlasCompareCounts);
+  for mEntry in Entries do
+  begin
+    Inc(Result[mEntry.State]);
+  end;
+end;
 
 end.

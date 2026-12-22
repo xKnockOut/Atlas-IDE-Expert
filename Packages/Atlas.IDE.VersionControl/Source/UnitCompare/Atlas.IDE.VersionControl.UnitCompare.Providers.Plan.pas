@@ -23,8 +23,6 @@ type
     function Rows(const AUnits: TArray<TAtlasCompareUnit>; ATree: Boolean;
       const AFilter: TAtlasCompareFilter): TArray<TAtlasCompareRow>;
     /// <inheritdoc/>
-    function CountsOf(const AUnit: TAtlasCompareUnit): TAtlasCompareCounts;
-    /// <inheritdoc/>
     function Totals(const AUnits: TArray<TAtlasCompareUnit>): TAtlasCompareTotals;
     /// <inheritdoc/>
     function Lines(const AUnit: TAtlasCompareUnit; const AEntries: TArray<Integer>): TArray<TAtlasCompareLine>;
@@ -189,17 +187,6 @@ begin
   Result := TAtlasCompareRows.Build(AUnits, ATree, AFilter);
 end;
 
-function TAtlasUnitComparePlan.CountsOf(const AUnit: TAtlasCompareUnit): TAtlasCompareCounts;
-var
-  mEntry: TAtlasCompareEntry;
-begin
-  Result := Default(TAtlasCompareCounts);
-  for mEntry in AUnit.Entries do
-  begin
-    Inc(Result[mEntry.State]);
-  end;
-end;
-
 function TAtlasUnitComparePlan.Totals(const AUnits: TArray<TAtlasCompareUnit>): TAtlasCompareTotals;
 var
   mUnit: TAtlasCompareUnit;
@@ -209,7 +196,7 @@ begin
   Result := Default(TAtlasCompareTotals);
   for mUnit in AUnits do
   begin
-    mCounts := CountsOf(mUnit);
+    mCounts := mUnit.Counts;
     for mState := Low(TAtlasCompareState) to High(TAtlasCompareState) do
     begin
       Inc(Result.States[mState], mCounts[mState]);

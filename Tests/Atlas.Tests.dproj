@@ -3419,6 +3419,7 @@
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Branches.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Comparison.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Staging.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.ChangedFiles.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.Text.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.ServerAccess.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.GitParser.pas"/>
@@ -3522,6 +3523,7 @@
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Internals.GitParser.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Internals.SvnParser.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.VersionControl.LineHistory.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Core.VersionControl.ChangedFiles.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.VersionControl.Comparison.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Core.VersionControl.Integration.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.ToolCheck.Tests.pas"/>
@@ -3598,6 +3600,8 @@
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\CommitSplit\Hosting\Atlas.IDE.VersionControl.CommitSplit.Hosting.Session.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\UnitCompare\Hosting\Atlas.IDE.VersionControl.UnitCompare.Hosting.Cells.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\UnitCompare\Hosting\Atlas.IDE.VersionControl.UnitCompare.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\UnitCompare\Atlas.IDE.VersionControl.UnitCompare.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\UnitCompare\Atlas.IDE.VersionControl.UnitCompare.Lines.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\UnitCompare\Atlas.IDE.VersionControl.UnitCompare.Providers.Plan.pas"/>
@@ -3607,6 +3611,8 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.CommitMessage.Hosting.RefineDialog.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.CommitSplit.Providers.Plan.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.UnitCompare.Hosting.Cells.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.UnitCompare.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.UnitCompare.Providers.Plan.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.CommitSplit.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.CommitSplit.Hosting.Cells.Tests.pas"/>

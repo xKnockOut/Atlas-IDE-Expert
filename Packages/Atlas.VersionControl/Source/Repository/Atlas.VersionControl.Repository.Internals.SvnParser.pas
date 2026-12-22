@@ -6,6 +6,7 @@
 /// und Codepage der Konsole.
 ///   svn info --xml        Wurzel der Arbeitskopie, Pfad im Repository, Revision
 ///   svn status --xml      geänderte, neue und unversionierte Dateien
+///   svn diff --summarize --xml  geänderte Dateien gegenüber einer Revision (#2055)
 ///   svn blame --xml       Zeilenherkunft
 ///   svn blame -g --xml    Ursprung einer Zeile hinter einem Merge (#2588): je Zeile zusätzlich merged mit Pfad
 ///                         und Revision im Branch; ohne Merge dieselbe Revision wie ohne -g
@@ -79,6 +80,9 @@ type
     /// <summary>Alle Einträge aus svn status --xml mit ihrer Änderungsliste (#2589), auch unveränderte Dateien, die nur
     /// wegen ihrer Liste genannt werden.</summary>
     class function ParseChangeLists(const AText, ARoot: string): TArray<TAtlasSvnListedPath>; static;
+    /// <summary>Ausgabe von svn diff --summarize --xml in der Wurzel ARoot: Dateien ohne Ordner und ohne reine
+    /// Änderungen an Eigenschaften (#2055).</summary>
+    class function ParseSummary(const AText, ARoot: string): TArray<TAtlasVcsChange>; static;
     /// <summary>Ausgabe von "svn blame --xml".</summary>
     class function ParseBlame(const AText: string): TArray<TAtlasVcsBlameLine>; static;
     /// <summary>Ausgabe von "svn blame -g --xml" (#2588): Ursprung der Zeile ALine mit Revision, Autor, Zeit und Pfad,
@@ -285,6 +289,22 @@ type
     constructor Create(const ARoot: string);
     /// <summary>Gelesene Einträge.</summary>
     property Paths: TArray<TAtlasSvnListedPath> read FPaths;
+  end;
+
+  /// <summary>Dateien aus svn diff --summarize --xml.</summary>
+  TSvnSummaryScan = class(TSvnXmlScan)
+  strict private
+    FRoot, FItem: string;
+    FChanges: TArray<TAtlasVcsChange>;
+  strict protected
+    procedure OnStart; override;
+    procedure OnEnd; override;
+    procedure OnText; override;
+  public
+    /// <summary>Leser für eine Ausgabe, deren Pfade unter ARoot gelten.</summary>
+    constructor Create(const ARoot: string);
+    /// <summary>Gelesene Dateien.</summary>
+    property Changes: TArray<TAtlasVcsChange> read FChanges;
   end;
 
   TSvnLogScan = class(TSvnXmlScan)
@@ -563,6 +583,41 @@ begin
   mChange.Staged := False;
   mChange.Unstaged := True;
   FChanges := FChanges + [mChange];
+end;
+
+{ TSvnSummaryScan }
+
+constructor TSvnSummaryScan.Create(const ARoot: string);
+begin
+  inherited Create;
+  FRoot := ARoot;
+end;
+
+procedure TSvnSummaryScan.OnStart;
+begin
+  FItem := '';
+  if (FReader.Name = 'path') and (FReader.Attr('kind') = 'file') then
+  begin
+    FItem := FReader.Attr('item');
+  end;
+end;
+
+procedure TSvnSummaryScan.OnEnd;
+begin
+  FItem := '';
+end;
+
+procedure TSvnSummaryScan.OnText;
+var
+  mChange: TAtlasVcsChange;
+begin
+  mChange := Default(TAtlasVcsChange);
+  if (FItem <> '') and TAtlasSvnParser.KindOf(FItem, '', mChange.Kind) then
+  begin
+    mChange.Path := FullSvnPath(FRoot, FReader.Value);
+    mChange.Unstaged := True;
+    FChanges := FChanges + [mChange];
+  end;
 end;
 
 { TSvnChangeListScan }
@@ -1164,6 +1219,19 @@ var
   mScan: TSvnStatusScan;
 begin
   mScan := TSvnStatusScan.Create(ARoot);
+  try
+    mScan.Run(AText);
+    Result := mScan.Changes;
+  finally
+    mScan.Free;
+  end;
+end;
+
+class function TAtlasSvnParser.ParseSummary(const AText, ARoot: string): TArray<TAtlasVcsChange>;
+var
+  mScan: TSvnSummaryScan;
+begin
+  mScan := TSvnSummaryScan.Create(ARoot);
   try
     mScan.Run(AText);
     Result := mScan.Changes;

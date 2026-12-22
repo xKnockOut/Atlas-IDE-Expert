@@ -126,6 +126,7 @@ Atlas.Core.Notifications.Tests
 Atlas.Core.Text.Agreement.Tests
 # Atlas.Core.VersionControl
 Atlas.Core.VersionControl.LineHistory.Tests
+Atlas.Core.VersionControl.ChangedFiles.Tests
 Atlas.Core.VersionControl.Comparison.Tests
 # Atlas.IDE.Analysis
 Atlas.IDE.Analysis.RoleUnit.Template.Tests
@@ -2666,6 +2667,8 @@ Atlas.IDE.Editor.Adapters.EditorCommands.Tests
 Atlas.IDE.Editor.Adapters.ElementHiding.Tests
 Atlas.IDE.Editor.Adapters.EditorKeys.Tests
 Atlas.IDE.VersionControl.CommitSplit.Providers.Plan.Tests
+Atlas.IDE.VersionControl.UnitCompare.Hosting.Cells.Tests
+Atlas.IDE.VersionControl.UnitCompare.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.UnitCompare.Providers.Plan.Tests
 Atlas.IDE.VersionControl.CommitSplit.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.CommitSplit.Hosting.Cells.Tests

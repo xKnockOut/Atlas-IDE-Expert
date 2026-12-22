@@ -85,6 +85,8 @@ contains
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Cells in 'Source\CommitSplit\Hosting\Atlas.IDE.VersionControl.CommitSplit.Hosting.Cells.pas',
   Atlas.IDE.VersionControl.CommitSplit.Hosting.MessageEdit in 'Source\CommitSplit\Hosting\Atlas.IDE.VersionControl.CommitSplit.Hosting.MessageEdit.pas',
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Tree in 'Source\CommitSplit\Hosting\Atlas.IDE.VersionControl.CommitSplit.Hosting.Tree.pas',
+  Atlas.IDE.VersionControl.UnitCompare.Hosting.Cells in 'Source\UnitCompare\Hosting\Atlas.IDE.VersionControl.UnitCompare.Hosting.Cells.pas',
+  Atlas.IDE.VersionControl.UnitCompare.Hosting.Texts in 'Source\UnitCompare\Hosting\Atlas.IDE.VersionControl.UnitCompare.Hosting.Texts.pas',
   Atlas.IDE.VersionControl.UnitCompare.Contract in 'Source\UnitCompare\Atlas.IDE.VersionControl.UnitCompare.Contract.pas',
   Atlas.IDE.VersionControl.UnitCompare.Lines in 'Source\UnitCompare\Atlas.IDE.VersionControl.UnitCompare.Lines.pas',
   Atlas.IDE.VersionControl.UnitCompare.Providers.Plan in 'Source\UnitCompare\Atlas.IDE.VersionControl.UnitCompare.Providers.Plan.pas',

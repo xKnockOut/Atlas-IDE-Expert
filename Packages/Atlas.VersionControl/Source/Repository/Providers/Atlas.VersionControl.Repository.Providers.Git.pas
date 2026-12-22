@@ -64,6 +64,8 @@
 ///                refs/remotes/origin/&lt;Name&gt; (der erste vorhandene gilt);
 ///                Abzweigpunkt: for-each-ref (origin vor lokal), dann merge-base HEAD &lt;Commit&gt;
 ///   ContentAt    show &lt;Commit&gt;:&lt;Pfad&gt;
+/// Geänderte Dateien seit einem Stand (IAtlasVcsChangedFiles, #2055), ohne Netz:
+///   ChangesSince diff --name-status -z -M &lt;Commit&gt; --, dann ls-files -z --others --exclude-standard
 /// Staging (IAtlasVcsStaging, #898), ohne Netz:
 ///   StagedContent show :&lt;Pfad&gt;
 ///   StagePatch    apply --cached --whitespace=nowarn &lt;Temp-Datei&gt;
@@ -81,6 +83,7 @@ uses
   Atlas.VersionControl.Repository.Contract.Branches,
   Atlas.VersionControl.Repository.Contract.CommitSplit,
   Atlas.VersionControl.Repository.Contract.Comparison,
+  Atlas.VersionControl.Repository.Contract.ChangedFiles,
   Atlas.VersionControl.Repository.Contract.Staging,
   Atlas.VersionControl.Repository.Providers.Git.CommitSplit,
   Atlas.VersionControl.Repository.Tools;
@@ -147,7 +150,7 @@ type
 
   /// <summary>Vergleichsbasis und Staging-Bereich von Git (#898), Teil von TAtlasGitVersionControl: Wurzel und
   /// Befehl gehören dem Ganzen, das auch die Referenzen zählt.</summary>
-  TAtlasGitComparisonPart = class(TAggregatedObject, IAtlasVcsComparison, IAtlasVcsStaging)
+  TAtlasGitComparisonPart = class(TAggregatedObject, IAtlasVcsComparison, IAtlasVcsStaging, IAtlasVcsChangedFiles)
   private
     FRoot: string;
     FCommand: TAtlasVcsCommand;
@@ -174,13 +177,16 @@ type
     function StagedContent(const AFileName: string; out AContent: TBytes): TAtlasVcsOutcome;
     /// <inheritdoc/>
     function StagePatch(const APatch: TBytes): TAtlasVcsOutcome;
+    { IAtlasVcsChangedFiles }
+    /// <inheritdoc/>
+    function ChangesSince(const ARevision: string; out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
   end;
 
   TAtlasGitVersionControl = class(TInterfacedObject, IAtlasVersionControl, IAtlasVcsLocalWork, IAtlasVcsIncoming,
     IAtlasVcsUpdate, IAtlasVcsBranching, IAtlasVcsSubmodules,
     IAtlasVcsLineHistory, IAtlasVcsLineOrigin,
     IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsComparison, IAtlasVcsStaging,
-    IAtlasVcsCommitSplit)
+    IAtlasVcsChangedFiles, IAtlasVcsCommitSplit)
   public const
     /// <summary>Höchstens so viele Commits je Aufruf von Messages (Länge der Befehlszeile).</summary>
     cMessageBatch = TAtlasGitHistoryPart.cMessageBatch;
@@ -277,7 +283,7 @@ type
       IAtlasVcsBranchOverview, IAtlasVcsTags;
     /// <summary>IAtlasVcsComparison und IAtlasVcsStaging.</summary>
     property ComparisonPart: TAtlasGitComparisonPart read FComparisonPart
-      implements IAtlasVcsComparison, IAtlasVcsStaging;
+      implements IAtlasVcsComparison, IAtlasVcsStaging, IAtlasVcsChangedFiles;
     /// <summary>IAtlasVcsCommitSplit.</summary>
     property CommitSplitPart: TAtlasGitCommitSplitPart read FCommitSplitPart implements IAtlasVcsCommitSplit;
   end;
@@ -1529,6 +1535,52 @@ begin
       Result := TAtlasVcsOutcome.Failed;
     on EStreamError do
       Result := TAtlasVcsOutcome.Failed;
+  end;
+end;
+
+function TAtlasGitComparisonPart.ChangesSince(const ARevision: string;
+  out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
+var
+  mRevision, mPath: string;
+  mOutput: TBytes;
+  mChanges: TList<TAtlasVcsChange>;
+  mChange: TAtlasVcsChange;
+begin
+  AChanges := nil;
+  mRevision := RevisionOrHead(ARevision);
+  if not SafeName(mRevision) then
+  begin
+    Exit(TAtlasVcsOutcome.Failed);
+  end;
+  Result := RunGit(FCommand, ['diff', '--name-status', '-z', '-M', mRevision, '--'], mOutput);
+  if Result <> TAtlasVcsOutcome.Ok then
+  begin
+    Exit;
+  end;
+  mChanges := TList<TAtlasVcsChange>.Create;
+  try
+    try
+      mChanges.AddRange(TAtlasGitParser.ParseNameStatus(VcsUtf8(mOutput), FRoot));
+    except
+      on EAtlasVcsParse do
+        Exit(TAtlasVcsOutcome.Failed);
+    end;
+    Result := RunGit(FCommand, ['ls-files', '-z', '--others', '--exclude-standard'], mOutput);
+    if Result <> TAtlasVcsOutcome.Ok then
+    begin
+      Exit;
+    end;
+    mChange := Default(TAtlasVcsChange);
+    mChange.Kind := TAtlasVcsChangeKind.Untracked;
+    mChange.Unstaged := True;
+    for mPath in VcsUtf8(mOutput).Split([#0], TStringSplitOptions.ExcludeEmpty) do
+    begin
+      mChange.Path := VcsFullPath(FRoot, mPath);
+      mChanges.Add(mChange);
+    end;
+    AChanges := mChanges.ToArray;
+  finally
+    mChanges.Free;
   end;
 end;
 
