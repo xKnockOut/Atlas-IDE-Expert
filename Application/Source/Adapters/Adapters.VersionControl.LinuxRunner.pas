@@ -7,6 +7,7 @@
 /// von SliceMs gelesen, damit keine volle Pipe den Prozess anhält; Zeitlimit und
 /// Abbruch beenden den Prozess; stdin ist leer, git und svn fragen nie nach
 /// (dazu GIT_TERMINAL_PROMPT=0 und GCM_INTERACTIVE=never in der Umgebung, #1287).
+/// Endet der Server, endet auch der Prozess (TLinuxExitCodes.EndWithParent).
 /// Nur im Linux-Bau (Platform.Server), deshalb nicht in AtlasServer.dproj.</remarks>
 unit Adapters.VersionControl.LinuxRunner;
 
@@ -26,6 +27,8 @@ type
     FCancelled: TFunc<Boolean>;
     /// <summary>Ok, wenn der Lauf beginnen darf; sonst warum nicht.</summary>
     function StartOutcome(const AExecutable: string): TAtlasVcsOutcome;
+    /// <summary>Läuft im Kind zwischen fork und exec: Es endet mit dem Server.</summary>
+    procedure Join(ASender: TObject);
   public
     /// <summary>AAllowMainThread: Hauptthread erlauben (Kommandozeile). ACancelled: zusätzlicher Abbruch; nil =
     /// keiner.</summary>
@@ -173,6 +176,11 @@ begin
   end;
 end;
 
+procedure TLinuxVcsRunner.Join(ASender: TObject);
+begin
+  TLinuxExitCodes.EndWithParent;
+end;
+
 /// <summary>Liest bis zum Ende des Prozesses; beendet ihn bei Abbruch und Zeitablauf.</summary>
 function Watch(ARunner: TLinuxVcsRunner; AChild: TProcess; ATimeoutMs: Cardinal;
   var ACaptured: TCapturedOutput): TAtlasVcsOutcome;
@@ -219,6 +227,7 @@ begin
   mChild := TProcess.Create(nil);
   try
     Configure(mChild, AExecutable, AArguments, AWorkingDir);
+    mChild.OnForkEvent := Join;
     try
       mChild.Execute;
     except

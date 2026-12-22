@@ -15,6 +15,13 @@ type
     /// <summary>Cancel beendet einen laufenden Prozess sofort.</summary>
     [Test]
     procedure CancelEndsRunningProcess;
+    /// <summary>WholeTree: Cancel beendet auch, was der Prozess gestartet hat; sonst hielte es die Pipe offen und liefe
+    /// weiter.</summary>
+    [Test]
+    procedure CancelEndsWholeTree;
+    /// <summary>Utf8Output liest UTF-8, sonst gilt der ANSI-Zeichensatz des Systems.</summary>
+    [Test]
+    procedure ReadsUtf8WhenAsked;
     [Test]
     procedure RunAfterCancelRaises;
   end;
@@ -58,7 +65,9 @@ begin
   end;
 end;
 
-procedure TProcessRunnerTests.CancelEndsRunningProcess;
+/// <summary>Führt ARequest aus und bricht nach 300 ms aus einem anderen Thread ab; Run muss gleich danach
+/// ECompilerCancelled melden.</summary>
+procedure CheckCancelEnds(const ARequest: TCompilerRequest);
 var
   mRunner: ICompilerProcess;
   mRequest: TCompilerRequest;
@@ -66,11 +75,7 @@ var
   mWatch: TStopwatch;
 begin
   mRunner := TProcessRunner.Create;
-  mRequest := Default(TCompilerRequest);
-  // Direkt starten, nicht über cmd /c: Sonst erbte ping das Schreibende der Pipe, und ReadFile
-  // bliebe bis zum Ende von ping blockiert.
-  mRequest.Executable := TPath.Combine(GetEnvironmentVariable('SystemRoot'), 'System32\PING.EXE');
-  mRequest.Arguments := ['-n', '30', '127.0.0.1'];
+  mRequest := ARequest;
   mCanceller := TThread.CreateAnonymousThread(
     procedure
     begin
@@ -90,6 +95,55 @@ begin
   finally
     mCanceller.WaitFor;
     mCanceller.Free;
+  end;
+end;
+
+procedure TProcessRunnerTests.CancelEndsRunningProcess;
+var
+  mRequest: TCompilerRequest;
+begin
+  mRequest := Default(TCompilerRequest);
+  // Direkt starten, nicht über cmd /c: Sonst erbte ping das Schreibende der Pipe, und ReadFile
+  // bliebe bis zum Ende von ping blockiert.
+  mRequest.Executable := TPath.Combine(GetEnvironmentVariable('SystemRoot'), 'System32\PING.EXE');
+  mRequest.Arguments := ['-n', '30', '127.0.0.1'];
+  CheckCancelEnds(mRequest);
+end;
+
+procedure TProcessRunnerTests.CancelEndsWholeTree;
+var
+  mRequest: TCompilerRequest;
+begin
+  mRequest := Default(TCompilerRequest);
+  mRequest.Executable := GetEnvironmentVariable('ComSpec');
+  mRequest.Arguments := ['/c', 'ping -n 30 127.0.0.1'];
+  mRequest.WholeTree := True;
+  CheckCancelEnds(mRequest);
+end;
+
+procedure TProcessRunnerTests.ReadsUtf8WhenAsked;
+var
+  mRunner: ICompilerProcess;
+  mRequest: TCompilerRequest;
+  mFile, mText: string;
+begin
+  mFile := TPath.GetTempFileName;
+  try
+    TFile.WriteAllBytes(mFile, TEncoding.UTF8.GetBytes('gr' + #$00FC + 'n'#13#10));
+    mRunner := TProcessRunner.Create;
+    mRequest := Default(TCompilerRequest);
+    mRequest.Executable := GetEnvironmentVariable('ComSpec');
+    mRequest.Arguments := ['/c', 'type', mFile];
+    mRequest.Utf8Output := True;
+    mText := '';
+    mRunner.Run(mRequest,
+      procedure(const ALine: string)
+      begin
+        mText := mText + ALine;
+      end);
+    Assert.AreEqual('gr' + #$00FC + 'n', mText);
+  finally
+    TFile.Delete(mFile);
   end;
 end;
 

@@ -51,6 +51,9 @@ begin
   Switch('notes.enabled', TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsNotes));
   // Erinnerungen an Notizen (#2553).
   Switch('notes.reminders', TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsNoteReminders));
+  // Weitergeben als TODO, Issue oder Kommentar (#3336).
+  Switch('notes.keepAfterHandoff',
+    TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsNotesKeepAfterHandoff));
   // Codevorschau beim Überfahren (#2560).
   Switch('bookmarks.hoverPreview', TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.SettingsHoverPreview));
   // Code-Rundgänge (#2551).

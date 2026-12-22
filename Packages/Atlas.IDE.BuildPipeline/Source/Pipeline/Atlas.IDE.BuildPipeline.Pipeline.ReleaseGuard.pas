@@ -165,6 +165,9 @@ type
     /// <summary>Alle Verstöße der eingeschalteten Prüfungen.</summary>
     class function Evaluate(const ASettings: TAtlasReleaseSettings;
       const AOptions: TAtlasReleaseOptions): TAtlasReleaseFindings; static;
+    /// <summary>Die Verstöße aus AFindings, die mit build.gate = block den Build abbrechen: alle außer dem Hinweis,
+    /// dass OSV.dev nicht antwortete (#3616). Ein Ausfall des Dienstes sagt nichts über das Release.</summary>
+    class function Blocking(const AFindings: TAtlasReleaseFindings): TAtlasReleaseFindings; static;
     /// <summary>Schlüssel für „bewusst übergehen“: Projekt, Konfiguration, Plattform und Verstöße.</summary>
     class function FindingsKey(const AOptions: TAtlasReleaseOptions;
       const AFindings: TAtlasReleaseFindings): string; static;
@@ -758,6 +761,10 @@ begin
     mItem.SbomKind := mProblem.Kind;
     mItem.Origin := mProblem.License;
     mItem.Detail := mProblem.Pattern;
+    if mProblem.Detail <> '' then
+    begin
+      mItem.Detail := mProblem.Detail;
+    end;
     mItem.FileName := mProblem.FileName;
     mItem.Line := mProblem.Line;
     Add(mItem);
@@ -830,6 +837,21 @@ class function TAtlasReleaseGuard.Evaluate(const ASettings: TAtlasReleaseSetting
   const AOptions: TAtlasReleaseOptions): TAtlasReleaseFindings;
 begin
   Result := TReleaseEvaluation.Run(ASettings, AOptions);
+end;
+
+class function TAtlasReleaseGuard.Blocking(const AFindings: TAtlasReleaseFindings): TAtlasReleaseFindings;
+var
+  mItem: TAtlasReleaseFinding;
+begin
+  Result := nil;
+  for mItem in AFindings do
+  begin
+    if (mItem.Issue <> TAtlasReleaseIssue.Sbom) or
+      (mItem.SbomKind <> TAtlasReleaseSbomKind.VulnerabilitiesUnchecked) then
+    begin
+      Result := Result + [mItem];
+    end;
+  end;
 end;
 
 class function TAtlasReleaseGuard.FindingsKey(const AOptions: TAtlasReleaseOptions;
@@ -991,19 +1013,21 @@ begin
 end;
 
 /// <summary>Ausgang der Prüfung. Mit build.gate = block lässt eine Erlaubnis den Build durch (#2639); ohne
-/// build.gateOverride lässt derselbe Befund kurz nach dem Abbruch den zweiten Versuch durch (bewusst übergangen).
-/// </summary>
+/// build.gateOverride lässt derselbe Befund kurz nach dem Abbruch den zweiten Versuch durch (bewusst übergangen). Nur
+/// TAtlasReleaseGuard.Blocking bricht ab; der Rest wird gemeldet.</summary>
 function TAtlasReleaseGuardParticipant.OutcomeOf(const AProject: TAtlasCompileProject;
   const ASettings: TAtlasReleaseSettings; const AOptions: TAtlasReleaseOptions;
   const AFindings: TAtlasReleaseFindings): TAtlasReleaseOutcome;
 var
+  mBlocking: TAtlasReleaseFindings;
   mKey: string;
 begin
   if Length(AFindings) = 0 then
   begin
     Exit(TAtlasReleaseOutcome.Passed);
   end;
-  if ASettings.Gate <> TAtlasBuildGate.Block then
+  mBlocking := TAtlasReleaseGuard.Blocking(AFindings);
+  if (ASettings.Gate <> TAtlasBuildGate.Block) or (Length(mBlocking) = 0) then
   begin
     Exit(TAtlasReleaseOutcome.Reported);
   end;
@@ -1016,7 +1040,7 @@ begin
   begin
     Exit;
   end;
-  mKey := TAtlasReleaseGuard.FindingsKey(AOptions, AFindings);
+  mKey := TAtlasReleaseGuard.FindingsKey(AOptions, mBlocking);
   if (mKey = FBlockedKey) and (Now_ - FBlockedAt <= TAtlasReleaseGuard.cOverrideMs) then
   begin
     Result := TAtlasReleaseOutcome.Overridden;

@@ -4,8 +4,9 @@
 /// Zuordnung „Gilt für“ (#1261, #1286): welche Zeile einer persönlichen Liste
 /// für ein Delphi-Projekt oder einen Ordner gilt. Gemeinsame Auflösung für die
 /// Tracker-Zuordnung (issues.projects, Atlas.IDE.Tracker.Issues.Projects) und die
-/// Versionsverwaltung je Projekt (vcs.projects, Atlas.Plugin.Projects.VersionControl); die
-/// Nutzlast einer Zeile (Verbindung, Art, Hauptbranch) kennt diese Unit nicht.
+/// Versionsverwaltung je Projekt (vcs.projects, Atlas.Plugin.Projects.VersionControl
+/// im Plugin, Core.VcsProjects im Server); der Parser der Einstellungen erkennt
+/// damit doppelte Pfade. Die Nutzlast einer Zeile (Verbindung, Art, Hauptbranch) kennt diese Unit nicht.
 /// Eingabe: die Pfade „Gilt für“ der Zeilen und je Zeile, ob sie zählen darf;
 /// Ausgabe: die gewinnende Zeile samt Grund (Project, Group, Folder).
 /// - Für ein Projekt (Find): 1. Zeile für genau diese .dproj, 2. Zeile für die
@@ -21,7 +22,7 @@
 ///   C:\Projekte\Kassenbuch).
 /// Ohne Dateizugriff, ohne VCL und Open Tools API.
 /// </remarks>
-unit Atlas.Plugin.Projects.Matching;
+unit Atlas.Text.ProjectMatching;
 
 interface
 
@@ -39,6 +40,7 @@ type
   TAtlasProjectMatchResult = record
     /// <summary>Index der Zeile; -1 ohne.</summary>
     Index: Integer;
+    /// <summary>Wodurch die Zeile gilt; None ohne.</summary>
     Match: TAtlasProjectMatch;
     /// <summary>Ergebnis ohne Zeile (Index -1, keine Übereinstimmung).</summary>
     class function Empty: TAtlasProjectMatchResult; static;
@@ -46,6 +48,7 @@ type
     function Found: Boolean;
   end;
 
+  /// <summary>Vergleich der Zeilen „Gilt für“ mit Projekten und Ordnern.</summary>
   TAtlasProjectMatching = class
   public
     /// <summary>Pfad zum Vergleichen: klein, „\“ statt „/“, ohne „\“ am Ende, doppelte „\“ nur am Anfang
@@ -92,8 +95,7 @@ begin
   Result := Match <> TAtlasProjectMatch.None;
 end;
 
-{ TAtlasProjectMatching }
-
+/// <summary>Darf die Zeile AIndex zählen? Ohne Eintrag ja.</summary>
 function Usable(const AUsable: TArray<Boolean>; AIndex: Integer): Boolean;
 begin
   Result := (AIndex > High(AUsable)) or AUsable[AIndex];
@@ -105,7 +107,8 @@ class function TAtlasProjectMatching.NormalizedPath(const APath: string): string
 var
   mUnc: Boolean;
 begin
-  Result := LowerCase(Trim(APath)).Replace('/', '\');
+  // AnsiLowerCase: Umlaute zählen unter Windows wie andere Buchstaben.
+  Result := AnsiLowerCase(Trim(APath)).Replace('/', '\');
   if Result = '' then
   begin
     Exit;

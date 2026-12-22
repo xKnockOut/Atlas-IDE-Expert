@@ -1128,6 +1128,12 @@ type
     /// build.errorInsightOffered).</summary>
     property BuildErrorInsightOffered: Boolean read FBuild.BuildErrorInsightOffered
       write FBuild.BuildErrorInsightOffered;
+    /// <summary>Nach jedem Bau die Compilermeldungen mit den Atlas-Befunden vergleichen und sammeln, was keine Regel
+    /// meldet (#3933, build.ruleGaps).</summary>
+    property BuildRuleGaps: Boolean read FBuild.BuildRuleGaps write FBuild.BuildRuleGaps;
+    /// <summary>Internes Merkmal: zuletzt genutzte Größe des Dialogs „Atlas-Regellücken“, etwa „760x470“; leer =
+    /// Vorgabe (#3933, build.ruleGapsSize).</summary>
+    property BuildRuleGapsSize: string read FBuild.BuildRuleGapsSize write FBuild.BuildRuleGapsSize;
     /// <summary>Marken an den Editor-Reitern für Fehler und Warnungen (#563, build.tabMarkers): all = Compiler und
     /// Atlas, compiler = nur Compilermeldungen, off = keine.</summary>
     property BuildTabMarkers: string read FBuild.BuildTabMarkers write FBuild.BuildTabMarkers;
@@ -1218,6 +1224,10 @@ type
     /// (build.gateOverride, #2639): Nach dem Abbruch erscheint der Dialog „Build blockiert“; aus = das Gate verhält
     /// sich wie bisher (stilles Übergehen binnen 10 s).</summary>
     property BuildGateOverride: Boolean read FBuild.BuildGateOverride write FBuild.BuildGateOverride;
+    /// <summary>Fehlende Begleitänderungen (coChange der atlas.json) in der Prüfung vor dem Compile melden
+    /// (build.gateCoChange, #3921): verglichen werden die nicht eingecheckten Änderungen; mit Schweregrad Fehler zählen
+    /// sie wie jeder Fehler für build.gate.</summary>
+    property BuildGateCoChange: Boolean read FBuild.BuildGateCoChange write FBuild.BuildGateCoChange;
     /// <summary>SDK der Zielplattform vor dem Bauen prüfen (buildPipeline.sdkCheck, #2659): Für Linux64, macOS,
     /// Android und iOS meldet die Pipeline ein fehlendes oder dem Profil nicht zugeordnetes SDK vor dem Bauen; mit
     /// build.gate = block bricht es den Lauf ab. Aus = kein Schritt.</summary>
@@ -1824,6 +1834,14 @@ type
     /// „Atlas-Diagnose“ und Abschnitt im Diagnosepaket; Vorgabe an.</summary>
     property DiagnosticsMainThreadByModule: Boolean read FGeneralServer.DiagnosticsMainThreadByModule
       write FGeneralServer.DiagnosticsMainThreadByModule;
+    /// <summary>Stabilitätsbuch führen (#4016, diagnostics.stabilityLog): Abstürze, Hänger, Abschaltungen,
+    /// Server-Abstürze und interne Compilerfehler über Wochen; Vorgabe an.</summary>
+    property DiagnosticsStabilityLog: Boolean read FGeneralServer.DiagnosticsStabilityLog
+      write FGeneralServer.DiagnosticsStabilityLog;
+    /// <summary>Aufbewahrung des Stabilitätsbuchs in Tagen (#4016, diagnostics.stabilityDays, 1 bis 365); Vorgabe 90.
+    /// </summary>
+    property DiagnosticsStabilityDays: Integer read FGeneralServer.DiagnosticsStabilityDays
+      write FGeneralServer.DiagnosticsStabilityDays;
     /// <summary>Fenster „Atlas-Server“ (#1356, server.statusWindow): Speicher, langsamste Units, Regeln und
     /// Anfragen, Diagnosepaket; Befehl Atlas.ServerStatus und Klick in Statusfenster und Statusleiste; Vorgabe an.
     /// </summary>
@@ -2654,6 +2672,10 @@ type
     property PlaceStack: Boolean read FBookmarks.PlaceStack write FBookmarks.PlaceStack;
     /// <summary>Erinnerungen an Notizen zu einem Datum oder einer Bedingung (#2553, notes.reminders).</summary>
     property NoteReminders: Boolean read FBookmarks.NoteReminders write FBookmarks.NoteReminders;
+    /// <summary>Notiz nach dem Weitergeben als TODO, Issue oder Kommentar behalten (#3336, notes.keepAfterHandoff).
+    /// </summary>
+    property NotesKeepAfterHandoff: Boolean read FBookmarks.NotesKeepAfterHandoff
+      write FBookmarks.NotesKeepAfterHandoff;
     /// <summary>Codevorschau beim Überfahren von Lesezeichen und Notizen (#2560, bookmarks.hoverPreview).</summary>
     property BookmarksHoverPreview: Boolean read FBookmarks.BookmarksHoverPreview
       write FBookmarks.BookmarksHoverPreview;
@@ -3173,7 +3195,8 @@ type
     /// <summary>Build-Server abfragen (#763, welcomePage.tests.ci); aus = kein Netzzugriff. Server und Job stehen
     /// in .atlas (ci.url, ci.job).</summary>
     property WelcomePageTestsCi: Boolean read FWelcomeTiles.WelcomePageTestsCi write FWelcomeTiles.WelcomePageTestsCi;
-    /// <summary>Anbieter, wenn .atlas keinen nennt (#763, welcomePage.tests.ci.provider): "jenkins".</summary>
+    /// <summary>Anbieter, wenn .atlas keinen nennt (#763, welcomePage.tests.ci.provider): einer aus
+    /// TAtlasCiJob.cProviders.</summary>
     property WelcomePageTestsCiProvider: string read FWelcomeTiles.WelcomePageTestsCiProvider
       write FWelcomeTiles.WelcomePageTestsCiProvider;
     /// <summary>Höchstens alle so viele Minuten fragen (#763, welcomePage.tests.ci.intervalMinutes, 1–1440).
@@ -3237,6 +3260,9 @@ type
     /// <summary>Issue-Vorschau (#1264, issues.preview): Klick auf ein Issue öffnet das Fenster „Atlas-Issue“ statt
     /// des Browsers, dazu der Befehl „Issue anzeigen …“; aus = Browser wie bisher.</summary>
     property IssuesPreview: Boolean read FIssueWork.IssuesPreview write FIssueWork.IssuesPreview;
+    /// <summary>issues.preview.issueLinks (#2645): Issue-Kennungen im Fenster „Atlas-Issue“ verlinken.</summary>
+    property IssuesPreviewIssueLinks: Boolean read FIssueWork.IssuesPreviewIssueLinks
+      write FIssueWork.IssuesPreviewIssueLinks;
     /// <summary>Kommentare in der Vorschau laden und zeigen (#1264, issues.preview.comments); aus = nicht abgefragt.
     /// </summary>
     property IssuesPreviewComments: Boolean read FIssueWork.IssuesPreviewComments
@@ -3277,6 +3303,8 @@ type
     property IssuesWelcomeProject: string read FIssues.IssuesWelcomeProject write FIssues.IssuesWelcomeProject;
     /// <summary>Eintrag „Alle Tracker-Projekte“ in der Klappliste (#1928, issues.allProjects).</summary>
     property IssuesAllProjects: Boolean read FIssues.IssuesAllProjects write FIssues.IssuesAllProjects;
+    /// <summary>issues.allTogether (#2645): Eintrag „Alle zusammen“ in „Meine Issues“.</summary>
+    property IssuesAllTogether: Boolean read FIssues.IssuesAllTogether write FIssues.IssuesAllTogether;
     /// <summary>Zeilen je Gruppe in „Alle Tracker-Projekte“ (#1928, issues.allProjects.perGroup, 1–20).</summary>
     property IssuesAllProjectsPerGroup: Integer read FIssues.IssuesAllProjectsPerGroup
       write FIssues.IssuesAllProjectsPerGroup;

@@ -105,7 +105,11 @@ type
     class function Knows(const ACode: string): Boolean; static;
     /// <summary>Fallen zu AMessage: zuerst die mit Merkmal an der Stelle (Zeile AMessage.Line in ASource), dann die
     /// übrigen derselben Nummer. ASource '' oder Line -1: alle ohne Merkmal.</summary>
-    class function Match(const AMessage: TPitfallMessage; const ASource: string): TArray<TPitfallMatch>; static;
+    class function Match(const AMessage: TPitfallMessage; const ASource: string): TArray<TPitfallMatch>; overload;
+      static;
+    /// <summary>Wie oben mit den Zeilen des Quelltextes; nil = ohne. Für viele Meldungen einer Datei.</summary>
+    class function Match(const AMessage: TPitfallMessage; const ALines: TArray<string>): TArray<TPitfallMatch>;
+      overload; static;
     /// <summary>Ist eine Meldung ACode nach den Meldungen APrevious (Nummern weiter oben in derselben Datei) nur ein
     /// Folgefehler? ACause erhält die Nummer, von der sie folgt.</summary>
     class function IsFollowUp(const ACode: string; const APrevious: TArray<string>; out ACause: string): Boolean;
@@ -115,7 +119,10 @@ type
     /// <summary>Merkmal von APattern an der Stelle (Namen aus AMessage.Text, Zeile AMessage.Line in ASource);
     /// '' = keins, auch ohne Quelltext und ohne Namen- und Zeilenmuster.</summary>
     class function EvidenceOf(const APattern: TPitfallPattern; const AMessage: TPitfallMessage;
-      const ASource: string): string; static;
+      const ASource: string): string; overload; static;
+    /// <summary>Wie oben mit den Zeilen des Quelltextes; nil = ohne.</summary>
+    class function EvidenceOf(const APattern: TPitfallPattern; const AMessage: TPitfallMessage;
+      const ALines: TArray<string>): string; overload; static;
   end;
 
 implementation
@@ -641,29 +648,40 @@ begin
   Result := False;
 end;
 
+/// <summary>Zeilen von ASource; nil ohne Quelltext.</summary>
+function LinesOf(const ASource: string): TArray<string>;
+begin
+  Result := nil;
+  if ASource <> '' then
+  begin
+    Result := TTextLines.SplitLines(ASource);
+  end;
+end;
+
 class function TCompilerPitfalls.Match(const AMessage: TPitfallMessage; const ASource: string): TArray<TPitfallMatch>;
+begin
+  Result := Match(AMessage, LinesOf(ASource));
+end;
+
+class function TCompilerPitfalls.Match(const AMessage: TPitfallMessage; const ALines: TArray<string>):
+  TArray<TPitfallMatch>;
 var
   mPitfall: TCompilerPitfall;
-  mNames, mLines: TArray<string>;
+  mNames: TArray<string>;
   mEvidence: string;
   mOthers: TArray<TPitfallMatch>;
 begin
   Result := nil;
   mOthers := nil;
   mNames := TCompilerMessageTexts.QuotedNames(AMessage.Text);
-  mLines := nil;
-  if (ASource <> '') and (AMessage.Line >= 0) then
-  begin
-    mLines := TTextLines.SplitLines(ASource);
-  end;
   for mPitfall := Low(TCompilerPitfall) to High(TCompilerPitfall) do
   begin
     if CodeIn(AMessage.Code, cData[mPitfall].Codes) then
     begin
       mEvidence := '';
-      if mLines <> nil then
+      if (ALines <> nil) and (AMessage.Line >= 0) then
       begin
-        mEvidence := Evidence(mPitfall, mNames, mLines, AMessage.Line);
+        mEvidence := Evidence(mPitfall, mNames, ALines, AMessage.Line);
       end;
       if mEvidence <> '' then
       begin
@@ -709,12 +727,17 @@ end;
 
 class function TCompilerPitfalls.EvidenceOf(const APattern: TPitfallPattern; const AMessage: TPitfallMessage;
   const ASource: string): string;
+begin
+  Result := EvidenceOf(APattern, AMessage, LinesOf(ASource));
+end;
+
+class function TCompilerPitfalls.EvidenceOf(const APattern: TPitfallPattern; const AMessage: TPitfallMessage;
+  const ALines: TArray<string>): string;
 var
   mData: TPitfallData;
-  mLines: TArray<string>;
 begin
   Result := '';
-  if (ASource = '') or (AMessage.Line < 0) or ((APattern.Names = '') and (APattern.Line = '')) then
+  if (AMessage.Line < 0) or (AMessage.Line > High(ALines)) or ((APattern.Names = '') and (APattern.Line = '')) then
   begin
     Exit;
   end;
@@ -725,11 +748,7 @@ begin
   mData.Line := APattern.Line;
   mData.LineAlso := APattern.LineAlso;
   mData.LineNot := APattern.LineNot;
-  mLines := TTextLines.SplitLines(ASource);
-  if AMessage.Line <= High(mLines) then
-  begin
-    Result := PatternEvidence(mData, TCompilerMessageTexts.QuotedNames(AMessage.Text), mLines[AMessage.Line]);
-  end;
+  Result := PatternEvidence(mData, TCompilerMessageTexts.QuotedNames(AMessage.Text), ALines[AMessage.Line]);
 end;
 
 initialization

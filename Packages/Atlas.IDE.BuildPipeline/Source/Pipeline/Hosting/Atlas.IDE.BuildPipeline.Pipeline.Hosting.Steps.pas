@@ -160,6 +160,34 @@ begin
   end;
 end;
 
+/// <summary>Schritt mit dem Zusatz „N Begleitänderungen fehlen“ (#3921), aus „bestanden“ wird damit ein Befund, oder
+/// „Begleitänderungen nicht geprüft“.</summary>
+function WithCoChange(const AStep: TAtlasBuildStep; const AInfo: TAtlasGateCoChangeInfo): TAtlasBuildStep;
+begin
+  Result := AStep;
+  if AInfo.Skipped then
+  begin
+    Result.Text := Result.Text + TAtlasBuildPipelineTexts.Text(TAtlasBuildPipelineTextId.StepGateCoChangeSkipped);
+  end;
+  if AInfo.Open = 0 then
+  begin
+    Exit;
+  end;
+  if AInfo.Open = 1 then
+  begin
+    Result.Text := Result.Text + TAtlasBuildPipelineTexts.Text(TAtlasBuildPipelineTextId.StepGateCoChangeOne);
+  end
+  else
+  begin
+    Result.Text := Result.Text + TAtlasBuildPipelineTexts.Fmt(TAtlasBuildPipelineTextId.StepGateCoChangeMany,
+      [AInfo.Open]);
+  end;
+  if Result.Result = TAtlasBuildStepResult.Passed then
+  begin
+    Result.Result := TAtlasBuildStepResult.Finding;
+  end;
+end;
+
 class function TAtlasBuildPipelineSteps.Gate(const AInfo: TAtlasGateRunInfo; const ALevel: TAtlasGateLevel;
   ARan: Boolean): TAtlasBuildStep;
 begin
@@ -172,6 +200,7 @@ begin
   if not AInfo.Ran then
   begin
     Result.Text := TAtlasBuildPipelineTexts.Text(TAtlasBuildPipelineTextId.StepGateIdle);
+    Result := WithCoChange(Result, AInfo.CoChange);
     Exit;
   end;
   case AInfo.Outcome of
@@ -197,6 +226,7 @@ begin
     Result := Result.At(AInfo.Findings[0].FileName, AInfo.Findings[0].Problem.StartLine + 1,
       AInfo.Findings[0].Problem.StartCharacter + 1);
   end;
+  Result := WithCoChange(Result, AInfo.CoChange);
 end;
 
 class function TAtlasBuildPipelineSteps.Release(const AInfo: TAtlasReleaseRunInfo; const ALevel: TAtlasGateLevel;

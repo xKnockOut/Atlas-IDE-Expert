@@ -23,6 +23,7 @@
     "ota-entry-without-guard": {"guards": ["TAtlasGuard.Run(TAtlasFeature.Menu, ", "TAtlasGuard.RunProvider", "TAtlasGuard.Wrap"]},
     "register-does-work": {"entries": ["Register", "RegisterModule", "*.RegisterModule"]},
     "windows-hook-unsafe": {"teardown": ["TAtlasWndProcHook.Release"]},
+    "codepage-char-constant": "warning",
     "dunitx-category-required": {
       "severity": "warning",
       "categories": [

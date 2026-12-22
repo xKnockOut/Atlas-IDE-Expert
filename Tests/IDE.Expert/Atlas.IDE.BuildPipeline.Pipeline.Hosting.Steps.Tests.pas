@@ -17,6 +17,14 @@ type
     /// <summary>Prüfung: Ergebnis, Text und Fundstelle je Ausgang; ohne Lauf „keine geänderten Units“.</summary>
     [Test]
     procedure GateStepByOutcome;
+    /// <summary>Fehlende Begleitänderungen stehen hinter dem Text und machen aus „bestanden“ einen Befund (#3921).
+    /// </summary>
+    [Test]
+    procedure GateStepNamesCoChange;
+    /// <summary>Wurden Begleitänderungen nicht geprüft (keine Antwort, keine Arbeitskopie, keine Zeit), sagt es der
+    /// Schritt; ein Befund wird daraus nicht (#3921).</summary>
+    [Test]
+    procedure GateStepNamesSkippedCoChange;
     /// <summary>Prüfung nicht gelaufen: nur Name und Stufe; die Herkunft der Stufe steht im Zusatz.</summary>
     [Test]
     procedure GateStepSkippedAndLevel;
@@ -115,6 +123,53 @@ begin
   mInfo.Outcome := TAtlasGateOutcome.Passed;
   Assert.AreEqual('Check before compile',
     TAtlasBuildPipelineSteps.Gate(mInfo, Level(TAtlasBuildGate.Block), True).Name);
+end;
+
+procedure TAtlasBuildPipelineStepsTests.GateStepNamesCoChange;
+var
+  mInfo: TAtlasGateRunInfo;
+  mStep: TAtlasBuildStep;
+begin
+  TAtlasStrings.Language := TAtlasLanguage.German;
+  mInfo := Default(TAtlasGateRunInfo);
+  mInfo.CoChange.Open := 1;
+  mStep := TAtlasBuildPipelineSteps.Gate(mInfo, Level(TAtlasBuildGate.Block), True);
+  Assert.AreEqual('keine geänderten Units, 1 Begleitänderung fehlt', mStep.Text);
+  Assert.AreEqual(Ord(TAtlasBuildStepResult.Finding), Ord(mStep.Result));
+  mInfo.Ran := True;
+  mInfo.CheckedUnits := 3;
+  mInfo.CoChange.Open := 2;
+  mStep := TAtlasBuildPipelineSteps.Gate(mInfo, Level(TAtlasBuildGate.Block), True);
+  Assert.AreEqual('3 Units ohne Befund, 2 Begleitänderungen fehlen', mStep.Text);
+  Assert.AreEqual(Ord(TAtlasBuildStepResult.Finding), Ord(mStep.Result));
+  mInfo.Outcome := TAtlasGateOutcome.Blocked;
+  mInfo.Findings := [Finding('C:\P\uKasse.pas', 11, 2)];
+  mStep := TAtlasBuildPipelineSteps.Gate(mInfo, Level(TAtlasBuildGate.Block), True);
+  Assert.AreEqual('1 Fehler in uKasse.pas, 2 Begleitänderungen fehlen', mStep.Text);
+  Assert.AreEqual(Ord(TAtlasBuildStepResult.Cancelled), Ord(mStep.Result), 'Abbruch bleibt Abbruch');
+  TAtlasStrings.Language := TAtlasLanguage.English;
+  mInfo := Default(TAtlasGateRunInfo);
+  mInfo.CoChange.Open := 1;
+  Assert.AreEqual('no changed units, 1 accompanying change missing',
+    TAtlasBuildPipelineSteps.Gate(mInfo, Level(TAtlasBuildGate.Block), True).Text);
+end;
+
+procedure TAtlasBuildPipelineStepsTests.GateStepNamesSkippedCoChange;
+var
+  mInfo: TAtlasGateRunInfo;
+  mStep: TAtlasBuildStep;
+begin
+  TAtlasStrings.Language := TAtlasLanguage.German;
+  mInfo := Default(TAtlasGateRunInfo);
+  mInfo.CoChange.Skipped := True;
+  mStep := TAtlasBuildPipelineSteps.Gate(mInfo, Level(TAtlasBuildGate.Block), True);
+  Assert.AreEqual('keine geänderten Units, Begleitänderungen nicht geprüft', mStep.Text);
+  Assert.AreEqual(Ord(TAtlasBuildStepResult.Passed), Ord(mStep.Result));
+  TAtlasStrings.Language := TAtlasLanguage.English;
+  mInfo.Ran := True;
+  mInfo.CheckedUnits := 3;
+  Assert.EndsWith(', accompanying changes not checked',
+    TAtlasBuildPipelineSteps.Gate(mInfo, Level(TAtlasBuildGate.Block), True).Text);
 end;
 
 procedure TAtlasBuildPipelineStepsTests.GateStepSkippedAndLevel;

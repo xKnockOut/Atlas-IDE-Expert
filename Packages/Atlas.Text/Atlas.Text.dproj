@@ -121,6 +121,7 @@
         <DCCReference Include="Source\TestResults\Atlas.Text.SelfTestFile.pas"/>
         <DCCReference Include="Source\IdeContext\Atlas.Text.IdeContext.pas"/>
         <DCCReference Include="Source\AssistantOrigin\Atlas.Text.AssistantOrigin.pas"/>
+        <DCCReference Include="Source\ProjectMatching\Atlas.Text.ProjectMatching.pas"/>
         <DCCReference Include="Source\Xml\Atlas.Text.Xml.pas"/>
         <DCCReference Include="Source\Coverage\Atlas.Text.Coverage.pas"/>
         <DCCReference Include="Source\MapFile\Atlas.Text.MapFile.pas"/>
@@ -142,6 +143,7 @@
         <DCCReference Include="Source\HangReport\Atlas.Text.HangReport.Analysis.pas"/>
         <DCCReference Include="Source\HangReport\Atlas.Text.HangReport.Render.pas"/>
         <DCCReference Include="Source\HangReport\Atlas.Text.HangReport.Package.pas"/>
+        <DCCReference Include="Source\HangReport\Atlas.Text.HangReport.MainThread.pas"/>
         <DCCReference Include="Source\Stability\Atlas.Text.Stability.Contract.pas"/>
         <DCCReference Include="Source\Stability\Atlas.Text.Stability.Book.pas"/>
         <DCCReference Include="Source\Stability\Atlas.Text.Stability.Summary.pas"/>

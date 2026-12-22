@@ -102,6 +102,11 @@ begin
   Result := TAtlasBuildShellErrorInsight.Started;
 end;
 
+function RuleGapsVisible: Boolean;
+begin
+  Result := TAtlasBuildShellParts.RuleGapsVisible;
+end;
+
 function InternalErrorsVisible: Boolean;
 begin
   Result := TAtlasBuildShellInternalErrors.Started and TAtlasBuildShellInternalErrors.HasError;
@@ -331,6 +336,9 @@ begin
     // Error Insight mit dem Compiler vergleichen (#567): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
     Command('Atlas.ErrorInsightCheck', TAtlasBuildTextId.ErrorInsightCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellErrorInsight.Show), ErrorInsightVisible),
+    // Compilermeldungen ohne passende Atlas-Regel (#3933): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
+    Command('Atlas.RuleGaps', TAtlasBuildTextId.RuleGapsCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellParts.ShowRuleGaps), RuleGapsVisible),
     // Hilfe bei internen Compilerfehlern (#566): ein Befehl auf Abruf, sichtbar nach einem internen Fehler dieser
     // Sitzung.
     Command('Atlas.InternalErrorHelp', TAtlasBuildTextId.InternalErrorCommand,
@@ -420,7 +428,8 @@ begin
   Result := [MenuEntry('Atlas.CompilerSwitches'), ViewEntry('Atlas.CompilerSwitches'),
     MenuEntry('Atlas.ProjectOptions'), MenuEntry('Atlas.ProjectChanges'), MenuEntry('Atlas.Components'),
     ViewEntry('Atlas.Components'), MenuEntry('Atlas.CompilerMessages'), MenuEntry('Atlas.VersionInfo'),
-    MenuEntry('Atlas.ErrorInsightCheck'), MenuEntry('Atlas.InternalErrorHelp'), MenuEntry('Atlas.RuntimeFiles'),
+    MenuEntry('Atlas.ErrorInsightCheck'), MenuEntry('Atlas.RuleGaps'), MenuEntry('Atlas.InternalErrorHelp'),
+    MenuEntry('Atlas.RuntimeFiles'),
     MenuEntry('Atlas.ExeSize'), MenuEntry('Atlas.DeprecatedUsages'), MenuEntry('Atlas.CheckGroupOrder'),
     MenuEntry('Atlas.BuildAffected'), MenuEntry('Atlas.BuildSnapshots'),
     MenuEntry('Atlas.ProjectOptionSearch'),

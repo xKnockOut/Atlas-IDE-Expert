@@ -26,6 +26,8 @@ type
     /// <summary>Name der Datei unter %LOCALAPPDATA%\Atlas.</summary>
     cFileName = 'stability.jsonl';
   public
+    /// <summary>%LOCALAPPDATA%\Atlas\stability.jsonl: Alle IDEs des Benutzers schreiben in dasselbe Buch.</summary>
+    class function DefaultFile: string; static;
     /// <summary>AEvent als eine Zeile JSON ohne Zeilenumbruch, ohne gekennzeichnete Namen und Pfade; bei einem
     /// Compilerfehler nur die Codes.</summary>
     class function LineOf(const AEvent: TStabilityEvent): string; static;
@@ -44,6 +46,14 @@ type
     /// die Datei nicht zu öffnen oder zu schreiben war.</summary>
     class function Append(const AFileName: string; const AEvent: TStabilityEvent; out AError: string): Boolean;
       static;
+    /// <summary>Inhalt von AFileName in AText; wartet wie Append, solange eine andere IDE schreibt. False mit Grund in
+    /// AError, wenn die Datei nicht zu lesen war; noch keine Datei ist kein Fehler (AText leer).</summary>
+    /// <remarks>Eine Zeile mit ungültigem UTF-8 (abgerissenes Zeichen) steht als beschädigte Zeile im Ergebnis; die
+    /// übrigen bleiben lesbar.</remarks>
+    class function ReadText(const AFileName: string; out AText, AError: string): Boolean; static;
+    /// <summary>Entfernt alle Ereignisse; wartet wie Append. False mit Grund in AError, wenn die Datei nicht zu
+    /// schreiben war; noch keine Datei ist kein Fehler.</summary>
+    class function Clear(const AFileName: string; out AError: string): Boolean; static;
     /// <summary>Liest AFileName; fehlt die Datei oder ist sie nicht lesbar, ist das Ergebnis leer.</summary>
     class function Load(const AFileName: string): TStabilityRead; static;
     /// <summary>Entfernt Ereignisse, die älter als ADays Tage sind, und beschädigte Zeilen. True, wenn die Datei
@@ -56,7 +66,10 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
+  System.IOUtils,
   System.JSON,
+  Atlas.Text.AppData,
+  Atlas.Text.Encoding,
   Atlas.Text.Json,
   Atlas.Text.Files,
   Atlas.Text.LogMarks;
@@ -74,6 +87,8 @@ const
   cCount = 'count';
   cAddress = 'addressMb';
   cLineFeed = #10;
+  // Steht für eine Zeile mit ungültigem UTF-8; kein JSON, zählt also als beschädigt.
+  cDamagedLine = '?';
   cWaitMs = 2000;
   cStepMs = 20;
   cMaxCodes = 3;
@@ -197,8 +212,45 @@ begin
   end;
 end;
 
-/// <summary>Ganzer Inhalt von AStream als UTF-8.</summary>
-function ReadText(AStream: TStream): string;
+/// <summary>ABytes als UTF-8. Eine Zeile mit einer ungültigen Folge wird zu cDamagedLine: Delphis TEncoding.UTF8 wirft
+/// sonst für den ganzen Text, und ein einziges abgerissenes Zeichen machte das Buch unlesbar.</summary>
+function LinesOf(const ABytes: TBytes): string;
+var
+  mBuilder: TStringBuilder;
+  mStart, mIndex: Integer;
+  mLine: TBytes;
+begin
+  if TTextEncodingProbe.IsValidUtf8(ABytes, 0) then
+  begin
+    Exit(TTextEncodingProbe.DecodeUtf8(ABytes));
+  end;
+  mBuilder := TStringBuilder.Create;
+  try
+    mStart := 0;
+    for mIndex := 0 to High(ABytes) do
+    begin
+      if (ABytes[mIndex] = Ord(cLineFeed)) or (mIndex = High(ABytes)) then
+      begin
+        mLine := Copy(ABytes, mStart, mIndex - mStart + 1);
+        if TTextEncodingProbe.IsValidUtf8(mLine, 0) then
+        begin
+          mBuilder.Append(TTextEncodingProbe.DecodeUtf8(mLine));
+        end
+        else
+        begin
+          mBuilder.Append(cDamagedLine).Append(cLineFeed);
+        end;
+        mStart := mIndex + 1;
+      end;
+    end;
+    Result := mBuilder.ToString;
+  finally
+    mBuilder.Free;
+  end;
+end;
+
+/// <summary>Ganzer Inhalt von AStream (LinesOf).</summary>
+function StreamText(AStream: TStream): string;
 var
   mBytes: TBytes;
 begin
@@ -208,10 +260,52 @@ begin
   begin
     AStream.ReadBuffer(mBytes[0], Length(mBytes));
   end;
-  Result := TEncoding.UTF8.GetString(mBytes);
+  Result := LinesOf(mBytes);
+end;
+
+/// <summary>Führt AWork auf der allein geöffneten Datei AFileName aus; bei ACreate entsteht sie samt Ordner. Ergebnis
+/// ist der Grund, wenn sie nicht zu öffnen, zu lesen oder zu schreiben war, sonst ''. Eine fehlende Datei ist ohne
+/// ACreate kein Fehler, AWork läuft dann nicht.</summary>
+function OnFile(const AFileName: string; ACreate: Boolean; const AWork: TProc<TStream>): string;
+var
+  mStream: TStream;
+begin
+  Result := '';
+  try
+    if ACreate then
+    begin
+      ForceDirectories(ExtractFileDir(AFileName));
+    end;
+    case TTextFiles.OpenExclusive(AFileName, ACreate, cWaitMs, cStepMs, mStream, Result) of
+      TTextExclusiveOpen.Opened:
+        try
+          AWork(mStream);
+        finally
+          mStream.Free;
+        end;
+      TTextExclusiveOpen.Locked:
+        Result := cLockedError;
+      TTextExclusiveOpen.Missing:
+        Result := '';
+    end;
+  except
+    on E: Exception do
+    begin
+      if not TTextFiles.IsFileError(E) then
+      begin
+        raise;
+      end;
+      Result := E.Message;
+    end;
+  end;
 end;
 
 { TStabilityBook }
+
+class function TStabilityBook.DefaultFile: string;
+begin
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), cFileName);
+end;
 
 class function TStabilityBook.LineOf(const AEvent: TStabilityEvent): string;
 var
@@ -334,43 +428,54 @@ end;
 class function TStabilityBook.Append(const AFileName: string; const AEvent: TStabilityEvent;
   out AError: string): Boolean;
 var
-  mStream: TStream;
   mLine: string;
 begin
-  AError := '';
   mLine := LineOf(AEvent) + cLineFeed;
-  try
-    ForceDirectories(ExtractFileDir(AFileName));
-    case TTextFiles.OpenExclusive(AFileName, True, cWaitMs, cStepMs, mStream, AError) of
-      TTextExclusiveOpen.Opened:
-        try
-          if LacksLineFeed(mStream) then
-          begin
-            mLine := cLineFeed + mLine;
-          end;
-          Store(mStream, mLine, False);
-        finally
-          mStream.Free;
-        end;
-      TTextExclusiveOpen.Locked:
-        AError := cLockedError;
-    end;
-  except
-    on E: Exception do
+  AError := OnFile(AFileName, True,
+    procedure(AStream: TStream)
     begin
-      if not TTextFiles.IsFileError(E) then
+      if LacksLineFeed(AStream) then
       begin
-        raise;
+        Store(AStream, cLineFeed + mLine, False);
+      end
+      else
+      begin
+        Store(AStream, mLine, False);
       end;
-      AError := E.Message;
-    end;
-  end;
+    end);
+  Result := AError = '';
+end;
+
+class function TStabilityBook.ReadText(const AFileName: string; out AText, AError: string): Boolean;
+var
+  mText: string;
+begin
+  mText := '';
+  AError := OnFile(AFileName, False,
+    procedure(AStream: TStream)
+    begin
+      mText := StreamText(AStream);
+    end);
+  AText := mText;
+  Result := AError = '';
+end;
+
+class function TStabilityBook.Clear(const AFileName: string; out AError: string): Boolean;
+begin
+  AError := OnFile(AFileName, False,
+    procedure(AStream: TStream)
+    begin
+      AStream.Size := 0;
+    end);
   Result := AError = '';
 end;
 
 class function TStabilityBook.Load(const AFileName: string): TStabilityRead;
+var
+  mText, mError: string;
 begin
-  Result := Parse(TTextFiles.ReadQuietly(AFileName));
+  ReadText(AFileName, mText, mError);
+  Result := Parse(mText);
 end;
 
 class function TStabilityBook.Compact(const AFileName: string; ANowUtc: TDateTime; ADays: Integer): Boolean;
@@ -386,7 +491,7 @@ begin
   end;
   try
     try
-      mText := ReadText(mStream);
+      mText := StreamText(mStream);
       mKept := Recent(mText, ANowUtc, ADays);
       if mKept <> mText then
       begin

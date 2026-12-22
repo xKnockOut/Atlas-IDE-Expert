@@ -77,6 +77,7 @@ uses
   Atlas.IDE.Base.Platform.Diagnostics.Edition,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
+  Atlas.IDE.Base.Shell.Composition.Stability,
   Atlas.IDE.Base.Shell.Composition.Build,
   Atlas.IDE.Base.Core.Host;
 
@@ -108,8 +109,8 @@ var
   EditionNotice: TAtlasIdeEditionNotice;
   DirtyExport: TAtlasDirtyExport;
 
-/// <summary>Hänger (#501) ins Protokoll und ab cHangHintMs als Zeile ins Meldungsfenster, nie als Dialog und ohne
-/// das Meldungsfenster nach vorn zu holen.</summary>
+/// <summary>Hänger (#501) ins Protokoll und ins Stabilitätsbuch (#4016), ab cHangHintMs auch als Zeile ins
+/// Meldungsfenster, nie als Dialog und ohne das Meldungsfenster nach vorn zu holen.</summary>
 procedure ReportHang(const AHang: TAtlasHang);
 var
   mHang: TAtlasHang;
@@ -132,6 +133,7 @@ begin
     Exit;
   end;
   Manager.Report(mText);
+  RecordHang(mHang, Hangs.ThresholdMs);
   if not TAtlasIdeSettings.Current.HangHint or (mHang.DurationMs < cHangHintMs) then
   begin
     Exit;

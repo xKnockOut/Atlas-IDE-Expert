@@ -174,7 +174,7 @@ Two things can contradict each other without anyone noticing: a rule option and 
 
 ## Check rules
 
-**420 check rules** in four categories: 276 bugs, 133 code smells, 6 vulnerabilities, 5 security hotspots. Among them:
+**422 check rules** in four categories: 277 bugs, 133 code smells, 7 vulnerabilities, 5 security hotspots. Among them:
 
 ### Correctness
 
@@ -501,6 +501,7 @@ Compiler errors while typing, without a build.
 
 #### Language versions, deprecated symbols, unsafe code
 
+- Character constants above 127 with two hex digits or in decimal (`#$E4`, `#228`) whose character depends on the code page of the compiling machine (like W1063, duplicate case labels E2030; `codepage-char-constant`, #4192, quick fix to `#$00E4`, safe for a string or Char target); silent with `{$HIGHCHARUNICODE ON}`, at range bounds, in `Ord(…)` and where an AnsiChar is meant
 - Conditional expressions `X := if C then A else B` in projects that must still compile with Delphi 12 or older (like E2029; quick fix, also for the whole unit, converts to an `if` statement)
 - Language features the oldest supported Delphi version of the project does not know yet (if expression, `is not`, `not in`, inline variable, multiline string …; `language-feature`)
   - the yardstick is `minDelphiVersion` in atlas.json, e.g. `"12"` for code that Delphi 12 and 13 must compile

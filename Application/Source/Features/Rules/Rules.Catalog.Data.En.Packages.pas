@@ -9,7 +9,7 @@ interface
 
 const
   /// <summary>JSON-Zeilen der Regeln des Teils Packages, Regeln durch Komma getrennt.</summary>
-  cCatalogLinesEnPackages: array[0..861] of string = (
+  cCatalogLinesEnPackages: array[0..864] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implicit package import",',
@@ -20,6 +20,9 @@ const
     'auses duplicate units when another package also contains it. The quick fix adds the unit to contains.",',
     '      "bad": "package Werkzeuge;\nrequires rtl;\ncontains\n  uHaupt in ''uHaupt.pas'';  // uHaupt uses uMathe\nend.",',
     '      "good": "package Werkzeuge;\nrequires rtl;\ncontains\n  uHaupt in ''uHaupt.pas'',\n  uMathe in ''uMathe.pas'';\nend.",',
+    '      "compilerCodes": [',
+    '        "W1033"',
+    '      ],',
     '      "safeFix": false',
     '    },',
     '{',

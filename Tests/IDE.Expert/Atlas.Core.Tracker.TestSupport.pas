@@ -6,6 +6,7 @@
 interface
 
 uses
+  System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
@@ -49,6 +50,26 @@ type
       out AError: TAtlasCiFetchError): Boolean;
   end;
 
+  /// <summary>Transport, der auch Artefakte lädt (#1435): Inhalte je Adressanfang, sonst Status 404.</summary>
+  TFakeArtifactTransport = class(TFakeTransport, IAtlasCiArtifacts)
+  private
+    FArtifactPrefixes: TArray<string>;
+    FArtifactStatus: TArray<Integer>;
+    FArtifactBytes: TArray<TBytes>;
+  public
+    /// <summary>Geladene Adressen.</summary>
+    Downloads: TArray<string>;
+    /// <summary>Ohne Anmeldung (SignedIn = False).</summary>
+    Anonymous: Boolean;
+    /// <summary>Antwortet auf Artefakte, deren Adresse mit APrefix beginnt, mit AStatus und ABytes.</summary>
+    procedure AnswerArtifact(const APrefix: string; AStatus: Integer; const ABytes: TBytes);
+    /// <inheritdoc/>
+    function SignedIn: Boolean;
+    /// <inheritdoc/>
+    function GetArtifact(const AUrl: string; ATimeoutMs, AMaxBytes: Integer; out AStatus: Integer;
+      out ABytes: TBytes; out AError: TAtlasCiFetchError): Boolean;
+  end;
+
   /// <summary>Transport, der auch schreibt (#1279): merkt sich Methoden, Adressen und Inhalte, Antworten je
   /// Adressanfang.</summary>
   TFakePostTransport = class(TFakeTransport, IAtlasCiSend)
@@ -89,6 +110,8 @@ type
 
 /// <summary>Datei aus Tests\Data\&lt;AFolder&gt;, gesucht ab dem Ordner des Testprogramms aufwärts.</summary>
 function Fixture(const AFolder, AName: string): string;
+/// <summary>Build ANumber mit der Kennung ARunId des Laufs (0 = ohne), sonst leer.</summary>
+function BuildOf(ANumber: Integer; ARunId: Int64 = 0): TAtlasCiBuild;
 /// <summary>GitHub-Ziel beispiel/atlas auf github.com.</summary>
 function GitHubTarget: TAtlasTrackerTarget;
 /// <summary>YouTrack-Ziel ATL auf beispiel.youtrack.cloud.</summary>
@@ -105,7 +128,6 @@ function NamedRules(const ACancelId: string): TAtlasTrackerStateRules;
 implementation
 
 uses
-  System.SysUtils,
   System.IOUtils,
   Atlas.Tests.Files;
 
@@ -177,6 +199,41 @@ begin
   end;
   AStatus := 404;
   Result := True;
+end;
+
+{ TFakeArtifactTransport }
+
+procedure TFakeArtifactTransport.AnswerArtifact(const APrefix: string; AStatus: Integer; const ABytes: TBytes);
+begin
+  FArtifactPrefixes := FArtifactPrefixes + [APrefix];
+  FArtifactStatus := FArtifactStatus + [AStatus];
+  FArtifactBytes := FArtifactBytes + [ABytes];
+end;
+
+function TFakeArtifactTransport.SignedIn: Boolean;
+begin
+  Result := not Anonymous;
+end;
+
+function TFakeArtifactTransport.GetArtifact(const AUrl: string; ATimeoutMs, AMaxBytes: Integer; out AStatus: Integer;
+  out ABytes: TBytes; out AError: TAtlasCiFetchError): Boolean;
+var
+  mIndex: Integer;
+begin
+  Downloads := Downloads + [AUrl];
+  AStatus := 404;
+  ABytes := nil;
+  AError := TAtlasCiFetchError.None;
+  Result := True;
+  for mIndex := 0 to High(FArtifactPrefixes) do
+  begin
+    if AUrl.StartsWith(FArtifactPrefixes[mIndex]) then
+    begin
+      AStatus := FArtifactStatus[mIndex];
+      ABytes := FArtifactBytes[mIndex];
+      Break;
+    end;
+  end;
 end;
 
 { TFakePostTransport }
@@ -269,6 +326,13 @@ end;
 function Fixture(const AFolder, AName: string): string;
 begin
   Result := TTestData.Fixture(AFolder, AName);
+end;
+
+function BuildOf(ANumber: Integer; ARunId: Int64): TAtlasCiBuild;
+begin
+  Result := TAtlasCiBuild.Empty;
+  Result.Number := ANumber;
+  Result.RunId := ARunId;
 end;
 
 function GitHubTarget: TAtlasTrackerTarget;

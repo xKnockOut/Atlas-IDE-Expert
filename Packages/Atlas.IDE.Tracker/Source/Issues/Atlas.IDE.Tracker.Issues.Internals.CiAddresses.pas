@@ -5,6 +5,9 @@
 /// - Weiterleitung nur auf denselben Rechner; http → https ist erlaubt
 ///   (Jenkins hinter einem Proxy), alles andere nicht (das Token soll nie an
 ///   einen anderen Server gehen, z. B. an eine fremde Anmeldeseite).
+/// - Artefakte (#1435): GitHub leitet auf einen Speicher anderer Rechner um.
+///   Dorthin folgt Atlas nur über https; die Anmeldung geht nicht mit, weil sie
+///   nur der eingetragene Server bekommt.
 /// - Anmeldung nur über https und nur beim eingetragenen Server.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.CiAddresses;
 
@@ -22,6 +25,8 @@ type
     class function HostOf(const AOrigin: string): string; static;
     /// <summary>Darf Atlas von AFrom nach ATo weiterleiten (derselbe Rechner, http zu https erlaubt)?</summary>
     class function RedirectAllowed(const AFrom, ATo: string): Boolean; static;
+    /// <summary>Wie RedirectAllowed, dazu jeder andere Rechner über https; nur für Artefakte.</summary>
+    class function ArtifactRedirectAllowed(const AFrom, ATo: string): Boolean; static;
     /// <summary>Ziel einer Weiterleitung; relative Angaben ("/job/…") gegen AFrom, sonst unverändert.</summary>
     class function Resolve(const AFrom, ALocation: string): string; static;
     /// <summary>Benutzer und Token dürfen an AUrl gehen: https und Server gleich AServer.</summary>
@@ -76,6 +81,11 @@ begin
   end;
   Result := mFromOrigin.StartsWith('http://') and mToOrigin.StartsWith('https://') and
     SameText(HostOf(mFromOrigin), HostOf(mToOrigin));
+end;
+
+class function TAtlasCiAddresses.ArtifactRedirectAllowed(const AFrom, ATo: string): Boolean;
+begin
+  Result := RedirectAllowed(AFrom, ATo) or OriginOf(ATo).StartsWith('https://');
 end;
 
 class function TAtlasCiAddresses.Resolve(const AFrom, ALocation: string): string;

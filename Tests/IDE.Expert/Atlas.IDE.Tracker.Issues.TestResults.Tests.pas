@@ -45,6 +45,14 @@ type
     procedure RecordedForOtherJobStartsFresh;
     [Test]
     procedure TurnedRedOnlyOnTransition;
+    /// <summary>GitHub (#1435): Jeder Workflow zählt selbst; die Kennung des Laufs entscheidet, nicht die
+    /// Nummer.</summary>
+    [Test]
+    procedure RunIdDecidesWhetherBuildIsNew;
+    /// <summary>Derselbe Lauf, diesmal ohne Testzahlen (Artefakt nicht rechtzeitig geladen): Die bekannten
+    /// bleiben.</summary>
+    [Test]
+    procedure RecordedKeepsTestsOfSameBuild;
     [Test]
     procedure ViewWithServerRow;
     /// <summary>welcomePage.tests.ci aus: keine Server-Zeile, auch wenn .atlas einen Job nennt.</summary>
@@ -393,6 +401,43 @@ begin
     'atlas', True, 'develop'), Build(482, TAtlasCiOutcome.Failure, 1)), 'anderer Branch');
 end;
 
+/// <summary>Build ANumber mit der Kennung ARunId.</summary>
+function BuildRun(ANumber: Integer; ARunId: Int64; AOutcome: TAtlasCiOutcome; AFailed: Integer): TAtlasCiBuild;
+begin
+  Result := Build(ANumber, AOutcome, AFailed);
+  Result.RunId := ARunId;
+end;
+
+procedure TAtlasTestResultsTests.RunIdDecidesWhetherBuildIsNew;
+var
+  mGreen: TAtlasProjectCi;
+begin
+  mGreen := Ci(Job, BuildRun(12, 900, TAtlasCiOutcome.Success, 0));
+  Assert.IsTrue(TAtlasTestResults.TurnedRed(mGreen, Job, BuildRun(12, 901, TAtlasCiOutcome.Failure, 1)),
+    'gleiche Nummer eines anderen Workflows');
+  Assert.IsFalse(TAtlasTestResults.TurnedRed(mGreen, Job, BuildRun(12, 900, TAtlasCiOutcome.Failure, 1)),
+    'derselbe Lauf');
+end;
+
+procedure TAtlasTestResultsTests.RecordedKeepsTestsOfSameBuild;
+var
+  mOld, mNext: TAtlasProjectCi;
+  mUnknown: TAtlasCiBuild;
+begin
+  mOld := Ci(Job, BuildRun(12, 900, TAtlasCiOutcome.Failure, 2));
+  mUnknown := TAtlasCiBuild.Empty;
+  mUnknown.Number := 12;
+  mUnknown.RunId := 900;
+  mUnknown.Outcome := TAtlasCiOutcome.Failure;
+  mNext := TAtlasTestResults.Recorded(mOld, Job, True, mUnknown, TAtlasCiFetchError.None, Now0);
+  Assert.IsTrue(mNext.Build.TestsKnown);
+  Assert.AreEqual(2, mNext.Build.Failed);
+  Assert.AreEqual(2, Integer(Length(mNext.Build.Failures)));
+  mUnknown.RunId := 901;
+  mNext := TAtlasTestResults.Recorded(mOld, Job, True, mUnknown, TAtlasCiFetchError.None, Now0);
+  Assert.IsFalse(mNext.Build.TestsKnown, 'anderer Lauf');
+end;
+
 procedure TAtlasTestResultsTests.ViewWithServerRow;
 var
   mView: TAtlasTestResultsView;
@@ -520,6 +565,9 @@ begin
   Assert.AreEqual('jenkins', mSettings.WelcomePageTestsCiProvider);
   mSettings.WelcomePageTestsMaxFailures := 1000;
   mSettings.WelcomePageTestsCiIntervalMinutes := 100000;
+  mSettings.WelcomePageTestsCiProvider := ' GitHub ';
+  mSettings.Normalize;
+  Assert.AreEqual('github', mSettings.WelcomePageTestsCiProvider, 'alle Anbieter aus #1435');
   mSettings.WelcomePageTestsCiProvider := 'travis';
   mSettings.Normalize;
   Assert.AreEqual(TAtlasPluginSettings.cMaxTestFailures, mSettings.WelcomePageTestsMaxFailures);

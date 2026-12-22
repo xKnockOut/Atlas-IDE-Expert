@@ -23,7 +23,7 @@ type
   public
     /// <summary>Abschnitt als Markdown-Tabelle, Überschrift zuerst.</summary>
     class function Text(const ASnapshot: TAtlasModuleLoadSnapshot): string; static;
-    /// <summary>Alle Module als JSON-Objekt (windowSeconds, slowUs, modules).</summary>
+    /// <summary>Alle Module als JSON-Objekt (windowSeconds, slowUs, menusCounted, modules).</summary>
     class function Json(const ASnapshot: TAtlasModuleLoadSnapshot): string; static;
     /// <summary>Beschriftung der Sammelzeile; Platzhalter: Anzahl der Module.</summary>
     class function RestCaption: string; static;
@@ -31,6 +31,13 @@ type
     class function TotalCaption: string; static;
     /// <summary>Zeile ohne gemessenen Eintrag.</summary>
     class function EmptyCaption: string; static;
+    /// <summary>Gesamtzeile zu ASnapshot: Zeit von Atlas im Hauptthread und Länge des Fensters; zählen offene
+    /// Kontextmenüs mit, steht das dahinter.</summary>
+    class function TotalLine(const ASnapshot: TAtlasModuleLoadSnapshot): string; static;
+    /// <summary>Name der Zeile: das Modul oder die Beschriftung der Sammelzeile.</summary>
+    class function RowCaption(const ARow: TAtlasModuleLoadRow): string; static;
+    /// <summary>Häufigster Eintrag der Zeile mit Anzahl; '' ohne.</summary>
+    class function FrequentText(const ARow: TAtlasModuleLoadRow): string; static;
   end;
 
 implementation
@@ -39,13 +46,14 @@ uses
   System.Classes,
   System.JSON,
   Atlas.Text.Json,
+  Atlas.Plugin.Diagnostics.ModuleLoadView,
   Atlas.Plugin.Localization.Language;
 
 {$SCOPEDENUMS ON}
 
 type
   /// <summary>Benutzertexte dieser Unit (#1458).</summary>
-  TModuleLoadText = (Heading, Columns, Empty, Rest, Total);
+  TModuleLoadText = (Heading, Columns, Empty, Rest, Total, Menus);
 {$SCOPEDENUMS OFF}
 
 const
@@ -54,12 +62,14 @@ const
      'Modul | letzte %d s | Anzahl | Spitzen | seit Start | häufigster Eintrag | teuerster Eintrag',
      'Noch kein Eintrag gemessen.',
      'übrige %d Module',
-     'Atlas gesamt %s s von %d s im Hauptthread.'),
+     'Atlas gesamt %s s von %d s im Hauptthread.',
+     ' Offene Kontextmenüs zählen mit (Plugin-Zeiten nicht gemessen).'),
     ('### Main thread per module (ms, peaks from %d ms)',
      'Module | last %d s | count | peaks | since start | most frequent entry | most expensive entry',
      'No entry measured yet.',
      'other %d modules',
-     'Atlas total %s s of %d s on the main thread.'));
+     'Atlas total %s s of %d s on the main thread.',
+     ' Open context menus count (plugin times not measured).'));
 
   /// <summary>Zeile: Modul, Fenster, Anzahl, Spitzen, seit Start, häufigster, teuerster Eintrag.</summary>
   cRow = '%s | %s | %d | %d | %s | %s | %s';
@@ -85,60 +95,28 @@ end;
 
 function RowLine(const ARow: TAtlasModuleLoadRow): string;
 var
-  mFrequent, mCostly: string;
+  mCostly: string;
 begin
-  mFrequent := '';
   mCostly := '';
-  if ARow.Frequent.Name <> '' then
-  begin
-    mFrequent := Format('%s (%d)', [ARow.Frequent.Name, ARow.Frequent.Calls]);
-  end;
   if ARow.Costly.Name <> '' then
   begin
     mCostly := Format('%s (%s)', [ARow.Costly.Name, Ms(ARow.Costly.TotalUs)]);
   end;
-  Result := Format(cRow, [ARow.Module, Ms(ARow.Window.TotalUs), ARow.Window.Calls, ARow.Window.Slow,
-    Ms(ARow.Total.TotalUs), mFrequent, mCostly]);
-end;
-
-/// <summary>Sammelzeile der Module ab AFrom: Summen ohne Einträge.</summary>
-function RestRow(const ARows: TArray<TAtlasModuleLoadRow>; AFrom: Integer): TAtlasModuleLoadRow;
-var
-  mIndex: Integer;
-begin
-  Result := Default(TAtlasModuleLoadRow);
-  Result.Module := Format(UiText(TModuleLoadText.Rest), [Length(ARows) - AFrom]);
-  for mIndex := AFrom to High(ARows) do
-  begin
-    Inc(Result.Window.TotalUs, ARows[mIndex].Window.TotalUs);
-    Inc(Result.Window.Calls, ARows[mIndex].Window.Calls);
-    Inc(Result.Window.Slow, ARows[mIndex].Window.Slow);
-    Inc(Result.Total.TotalUs, ARows[mIndex].Total.TotalUs);
-  end;
+  Result := Format(cRow, [TAtlasModuleLoadReport.RowCaption(ARow), Ms(ARow.Window.TotalUs), ARow.Window.Calls,
+    ARow.Window.Slow, Ms(ARow.Total.TotalUs), TAtlasModuleLoadReport.FrequentText(ARow), mCostly]);
 end;
 
 procedure AddRows(ALines: TStrings; const ASnapshot: TAtlasModuleLoadSnapshot);
 var
-  mIndex: Integer;
-  mWindowUs: Int64;
+  mRow: TAtlasModuleLoadRow;
 begin
   ALines.Add(Format(UiText(TModuleLoadText.Columns), [ASnapshot.WindowSeconds]));
-  mWindowUs := 0;
-  for mIndex := 0 to High(ASnapshot.Rows) do
+  for mRow in TAtlasModuleLoadView.Top(ASnapshot.Rows, TAtlasModuleLoadReport.cTopModules) do
   begin
-    Inc(mWindowUs, ASnapshot.Rows[mIndex].Window.TotalUs);
-    if mIndex < TAtlasModuleLoadReport.cTopModules then
-    begin
-      ALines.Add(RowLine(ASnapshot.Rows[mIndex]));
-    end;
-  end;
-  if Length(ASnapshot.Rows) > TAtlasModuleLoadReport.cTopModules then
-  begin
-    ALines.Add(RowLine(RestRow(ASnapshot.Rows, TAtlasModuleLoadReport.cTopModules)));
+    ALines.Add(RowLine(mRow));
   end;
   ALines.Add('');
-  ALines.Add(Format(UiText(TModuleLoadText.Total), [FormatFloat('0.0', mWindowUs / (cUsPerMs * cUsPerMs),
-    Invariant), ASnapshot.WindowSeconds]));
+  ALines.Add(TAtlasModuleLoadReport.TotalLine(ASnapshot));
 end;
 
 function EntryJson(const AEntry: TAtlasEntryLoad): TJSONObject;
@@ -198,6 +176,7 @@ begin
   mRoot := TJSONObject.Create;
   TJsonBuild.AddNumber(mRoot, 'windowSeconds', ASnapshot.WindowSeconds);
   TJsonBuild.AddNumber(mRoot, 'slowUs', ASnapshot.SlowUs);
+  TJsonBuild.AddFlag(mRoot, 'menusCounted', ASnapshot.MenusCounted);
   mModules := TJSONArray.Create;
   mRoot.AddPair('modules', mModules);
   for mRow in ASnapshot.Rows do
@@ -220,6 +199,34 @@ end;
 class function TAtlasModuleLoadReport.EmptyCaption: string;
 begin
   Result := UiText(TModuleLoadText.Empty);
+end;
+
+class function TAtlasModuleLoadReport.TotalLine(const ASnapshot: TAtlasModuleLoadSnapshot): string;
+begin
+  Result := Format(TotalCaption, [FormatFloat('0.0', TAtlasModuleLoadView.WindowUs(ASnapshot.Rows) /
+    (cUsPerMs * cUsPerMs), Invariant), ASnapshot.WindowSeconds]);
+  if ASnapshot.MenusCounted then
+  begin
+    Result := Result + UiText(TModuleLoadText.Menus);
+  end;
+end;
+
+class function TAtlasModuleLoadReport.RowCaption(const ARow: TAtlasModuleLoadRow): string;
+begin
+  Result := ARow.Module;
+  if ARow.Others > 0 then
+  begin
+    Result := Format(RestCaption, [ARow.Others]);
+  end;
+end;
+
+class function TAtlasModuleLoadReport.FrequentText(const ARow: TAtlasModuleLoadRow): string;
+begin
+  Result := '';
+  if ARow.Frequent.Name <> '' then
+  begin
+    Result := Format('%s (%d)', [ARow.Frequent.Name, ARow.Frequent.Calls]);
+  end;
 end;
 
 initialization

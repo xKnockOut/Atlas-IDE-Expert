@@ -429,6 +429,12 @@ type
     /// <summary>Internes Merkmal: Das einmalige Angebot, die Error Insight abzuschalten, wurde schon gezeigt (#567,
     /// build.errorInsightOffered).</summary>
     BuildErrorInsightOffered: Boolean;
+    /// <summary>Nach jedem Bau die Compilermeldungen mit den Atlas-Befunden vergleichen und sammeln, was keine Regel
+    /// meldet (#3933, build.ruleGaps).</summary>
+    BuildRuleGaps: Boolean;
+    /// <summary>Internes Merkmal: zuletzt genutzte Größe des Dialogs „Atlas-Regellücken“, etwa „760x470“; leer =
+    /// Vorgabe (#3933, build.ruleGapsSize).</summary>
+    BuildRuleGapsSize: string;
     /// <summary>Marken an den Editor-Reitern für Fehler und Warnungen (#563, build.tabMarkers): all = Compiler und
     /// Atlas, compiler = nur Compilermeldungen, off = keine.</summary>
     BuildTabMarkers: string;
@@ -517,6 +523,10 @@ type
     /// (build.gateOverride, #2639): Nach dem Abbruch erscheint der Dialog „Build blockiert“; aus = das Gate verhält
     /// sich wie bisher (stilles Übergehen binnen 10 s).</summary>
     BuildGateOverride: Boolean;
+    /// <summary>Fehlende Begleitänderungen (coChange der atlas.json) in der Prüfung vor dem Compile melden
+    /// (build.gateCoChange, #3921): verglichen werden die nicht eingecheckten Änderungen; mit Schweregrad Fehler zählen
+    /// sie wie jeder Fehler für build.gate.</summary>
+    BuildGateCoChange: Boolean;
     /// <summary>SDK der Zielplattform vor dem Bauen prüfen (buildPipeline.sdkCheck, #2659): Für Linux64, macOS,
     /// Android und iOS meldet die Pipeline ein fehlendes oder dem Profil nicht zugeordnetes SDK vor dem Bauen; mit
     /// build.gate = block bricht es den Lauf ab. Aus = kein Schritt.</summary>
@@ -705,6 +715,7 @@ begin
   Result.BuildTwinTrigger := cBuildTwinTriggerNames[0];
   Result.BuildGateByBranch := '';
   Result.BuildGateOverride := True;
+  Result.BuildGateCoChange := True;
   Result.DefaultDelivery;
   Result.DefaultRelease;
   Result.TestsEnabled := True;
@@ -844,6 +855,7 @@ begin
   AIo.Text('BuildTwinTrigger', BuildTwinTrigger);
   AIo.Text('BuildGateByBranch', BuildGateByBranch);
   AIo.Flag('BuildGateOverride', BuildGateOverride);
+  AIo.Flag('BuildGateCoChange', BuildGateCoChange);
   ExchangeDelivery(AIo);
   ExchangeRelease(AIo);
   AIo.Flag('TestsEnabled', TestsEnabled);
@@ -1002,6 +1014,8 @@ begin
   BuildDimFollowUpErrors := True;
   BuildErrorInsightCheck := True;
   BuildErrorInsightOffered := False;
+  BuildRuleGaps := True;
+  BuildRuleGapsSize := '';
   BuildTabMarkers := cBuildTabMarkerNames[0];
   BuildInternalErrorHelp := True;
   BuildInterfaceChangeCost := True;
@@ -1014,6 +1028,8 @@ begin
   AIo.Flag('BuildDimFollowUpErrors', BuildDimFollowUpErrors);
   AIo.Flag('BuildErrorInsightCheck', BuildErrorInsightCheck);
   AIo.Flag('BuildErrorInsightOffered', BuildErrorInsightOffered);
+  AIo.Flag('BuildRuleGaps', BuildRuleGaps);
+  AIo.Text('BuildRuleGapsSize', BuildRuleGapsSize);
   AIo.Text('BuildTabMarkers', BuildTabMarkers);
   AIo.Flag('BuildInternalErrorHelp', BuildInternalErrorHelp);
   AIo.Flag('BuildInterfaceChangeCost', BuildInterfaceChangeCost);
