@@ -20,6 +20,10 @@ type
     procedure AbsolutePathsSkipsMacrosAndRelativePaths;
     [Test]
     procedure AbsolutePathsKeepsQuotedSpaces;
+    /// <summary>Ohne Anführungszeichen endet ein Pfad auch an den Zeichen, die cmd als Trenner oder Verknüpfung liest.
+    /// </summary>
+    [Test]
+    procedure AbsolutePathsEndAtOperators;
     [Test]
     procedure IsBelowComparesWholeFolders;
     [Test]
@@ -28,6 +32,9 @@ type
     /// </summary>
     [Test]
     procedure CheckedCommandsStaySilent;
+    /// <summary>errorlevel in derselben Zeile wertet den Befehl aus.</summary>
+    [Test]
+    procedure ErrorLevelInTheSameLineCounts;
     [Test]
     procedure LastCommandCountsWhenExitCodeIsIgnored;
     [Test]
@@ -80,6 +87,15 @@ begin
     'copy "C:\Program Files\Kasse\a.ini" .')));
 end;
 
+procedure TTextBuildEventsTests.AbsolutePathsEndAtOperators;
+begin
+  Assert.AreEqual('C:\Out\', Joined(TBuildEventScan.AbsolutePaths('copy a.dll C:\Out\&&echo fertig')));
+  Assert.AreEqual('C:\a.txt|C:\b.txt', Joined(TBuildEventScan.AbsolutePaths('type C:\a.txt>C:\b.txt')));
+  Assert.AreEqual('C:\Eins|D:\Zwei', Joined(TBuildEventScan.AbsolutePaths('set PATH=C:\Eins;D:\Zwei')));
+  Assert.AreEqual('C:\Tools\sign.exe', Joined(TBuildEventScan.AbsolutePaths('echo los&C:\Tools\sign.exe a.exe')));
+  Assert.AreEqual('C:\Eins & Zwei\', Joined(TBuildEventScan.AbsolutePaths('copy a.dll "C:\Eins & Zwei\"')));
+end;
+
 procedure TTextBuildEventsTests.IsBelowComparesWholeFolders;
 begin
   Assert.IsTrue(TBuildEventScan.IsBelow('C:\P\Deploy\a.dll', 'C:\P'));
@@ -99,6 +115,12 @@ procedure TTextBuildEventsTests.CheckedCommandsStaySilent;
 begin
   Assert.AreEqual('', Commands(TBuildEventScan.UncheckedCommands(
     'copy a b' + cLf + 'if errorlevel 1 exit 1' + cLf + 'del c || exit 1' + cLf + 'robocopy d e', False)));
+end;
+
+procedure TTextBuildEventsTests.ErrorLevelInTheSameLineCounts;
+begin
+  Assert.AreEqual('', Commands(TBuildEventScan.UncheckedCommands('copy a b & if errorlevel 1 exit 1' + cLf +
+    'echo fertig', False)));
 end;
 
 procedure TTextBuildEventsTests.LastCommandCountsWhenExitCodeIsIgnored;

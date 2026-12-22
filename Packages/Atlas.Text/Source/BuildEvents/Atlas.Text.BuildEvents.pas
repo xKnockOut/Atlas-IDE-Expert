@@ -3,11 +3,12 @@
 /// Gemeinsam für die Prüfregel release-build-events (Server) und den Release-Wächter der Build-Pipeline (Plugin,
 /// #3950), rein auf Zeichenketten, ohne Dateisystem und ohne Windows:
 /// - AbsolutePaths: Laufwerks- ("C:\", "C:/") und UNC-Pfade ("\\server") am Anfang eines Arguments; in
-///   Anführungszeichen bis zum schließenden, sonst bis zum Leerraum. Makros wie $(OUTPUTPATH) zählen nicht.
-/// - UncheckedCommands: copy, xcopy, del, erase, move oder robocopy ohne Auswertung. Geprüft gilt ein Befehl, wenn die
-///   nächste Zeile mit Befehl errorlevel prüft, die Zeile "||" enthält oder es der letzte Befehl ist (dessen
-///   Rückgabewert bricht den Bau ab, außer mit IgnoreExitCode true bzw. CancelOnError false). Heuristik: im Zweifel
-///   still.</remarks>
+///   Anführungszeichen bis zum schließenden, sonst bis zum Leerraum, zu einem Operator der Kommandozeile
+///   (&amp; | &lt; >) oder zum Semikolon einer Pfadliste. Makros wie $(OUTPUTPATH) zählen nicht.
+/// - UncheckedCommands: copy, xcopy, del, erase, move oder robocopy ohne Auswertung. Geprüft gilt ein Befehl, wenn
+///   dieselbe oder die nächste Zeile mit Befehl errorlevel prüft, die Zeile "||" enthält oder es der letzte Befehl
+///   ist (dessen Rückgabewert bricht den Bau ab, außer mit IgnoreExitCode true bzw. CancelOnError false).
+///   Heuristik: im Zweifel still.</remarks>
 unit Atlas.Text.BuildEvents;
 
 interface
@@ -53,7 +54,9 @@ const
   /// <summary>Befehle, deren Fehler sonst unbemerkt bleibt (Datei fehlt, Bau trotzdem grün).</summary>
   cFileCommands: array[0..5] of string = ('copy', 'xcopy', 'del', 'erase', 'move', 'robocopy');
   /// <summary>Zeichen vor einem Pfad: Anfang eines Arguments.</summary>
-  cPathStarts = [' ', #9, '"', '''', '=', '(', ',', ';', '<', '>'];
+  cPathStarts = [' ', #9, '"', '''', '=', '(', ',', ';', '<', '>', '&', '|'];
+  /// <summary>Ende eines Pfads ohne Anführungszeichen: Leerraum, Operator der Kommandozeile oder Pfadliste.</summary>
+  cPathEnds = [' ', #9, #13, #10, '&', '|', '<', '>', ';'];
   /// <summary>Länge von "C:\" bzw. "\\s".</summary>
   cPathPrefixLength = 3;
 
@@ -76,8 +79,8 @@ begin
     ['A'..'Z', 'a'..'z', '0'..'9']);
 end;
 
-/// <summary>Der Pfad ab AIndex von AText: in Anführungszeichen bis zum schließenden, sonst bis zum Leerraum.
-/// </summary>
+/// <summary>Der Pfad ab AIndex von AText: in Anführungszeichen bis zum schließenden, sonst bis zu einem
+/// Zeichen aus cPathEnds.</summary>
 function PathAt(const AText: string; AIndex: Integer): string;
 var
   mEnd: Integer;
@@ -86,7 +89,7 @@ begin
   mQuoted := (AIndex > 1) and (AText[AIndex - 1] = '"');
   mEnd := AIndex;
   while (mEnd <= Length(AText)) and (AText[mEnd] <> '"') and (mQuoted or not CharInSet(AText[mEnd],
-    [' ', #9, #13, #10])) do
+    cPathEnds)) do
   begin
     Inc(mEnd);
   end;
@@ -140,7 +143,7 @@ function IsUnchecked(const ALines: TArray<string>; AIndex: Integer; ALastCounts:
 var
   mNext: Integer;
 begin
-  if Pos('||', ALines[AIndex]) > 0 then
+  if (Pos('||', ALines[AIndex]) > 0) or ContainsText(ALines[AIndex], 'errorlevel') then
   begin
     Exit(False);
   end;

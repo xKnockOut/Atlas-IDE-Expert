@@ -7,9 +7,9 @@
 ///                         ($(OUTPUTPATH), $(BDS)), bleiben stehen und zählen nicht.
 ///   single-configuration  Das Ereignis steht je Plattform nur in einigen der Konfigurationen aus Option
 ///                         configurations (Vorgabe Debug und Release); unterschiedliche Befehle zählen nicht.
-///   unchecked-command     copy, xcopy, del, erase, move oder robocopy ohne Auswertung: Die nächste Zeile prüft
-///                         errorlevel nicht, die Zeile hat kein "||", und es ist nicht der letzte Befehl (dessen
-///                         Rückgabewert bricht den Bau ab, außer mit &lt;Ereignis>IgnoreExitCode true bzw.
+///   unchecked-command     copy, xcopy, del, erase, move oder robocopy ohne Auswertung: Weder die Zeile noch die
+///                         nächste prüft errorlevel, die Zeile hat kein "||", und es ist nicht der letzte Befehl
+///                         (dessen Rückgabewert bricht den Bau ab, außer mit &lt;Ereignis>IgnoreExitCode true bzw.
 ///                         &lt;Ereignis>CancelOnError false). Heuristik: im Zweifel still.
 /// Eine Meldung je Ebene, auf der das Ereignis steht. Option ignore: Muster für bewusst lokale Ereignisse
 /// (Konfiguration|Plattform|Ereignis oder der Name des Ereignisses). Ohne .dproj oder bei ungültigem XML still.

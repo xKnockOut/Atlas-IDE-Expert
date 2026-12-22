@@ -154,7 +154,7 @@ begin
     TAtlasReleaseChecks.Defaults.ToText), mOptions);
   mWithout := TAtlasReleaseGuard.Evaluate(TAtlasReleaseSettings.Create(True, 'warn', 'Release', '-buildEvents'),
     mOptions);
-  Assert.AreEqual(Length(mWithout) + 1, Length(mAll));
+  Assert.AreEqual(Integer(Length(mWithout)) + 1, Integer(Length(mAll)));
   Assert.AreEqual<TAtlasReleaseIssue>(TAtlasReleaseIssue.BuildEventPath, mAll[High(mAll)].Issue);
   Assert.AreEqual('BuildEvents', TAtlasReleaseGuard.cOptionNames[TAtlasReleaseIssue.BuildEventPath]);
 end;
