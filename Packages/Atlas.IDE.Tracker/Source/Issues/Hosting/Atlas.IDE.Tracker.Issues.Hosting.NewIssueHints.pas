@@ -37,7 +37,9 @@ type
     FTimer: TTimer;
     FOnFix: TAtlasNewIssueHintEvent;
     FOnDue: TNotifyEvent;
-    /// <summary>Uhr abgelaufen: anhalten und OnDue.</summary>
+    /// <summary>Läuft die Uhr?</summary>
+    function GetWaiting: Boolean;
+    /// <summary>Uhr abgelaufen.</summary>
     procedure TimerDue(Sender: TObject);
     /// <summary>Hinweis des gedrückten Knopfs melden.</summary>
     procedure ButtonClick(Sender: TObject);
@@ -45,17 +47,21 @@ type
     function NewButton(AIndex: Integer): TButton;
     /// <summary>Text zum Hinweis AIndex ab ALeft bis zum Knopf.</summary>
     function NewLine(AIndex, ALeft: Integer): TLabel;
-    /// <summary>Steuerelemente zu FHints neu bauen.</summary>
-    procedure Rebuild(ALeft: Integer);
   public
     /// <summary>Leere Zeile mit angehaltener Uhr.</summary>
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     /// <summary>Uhr neu starten: Es wurde etwas eingegeben.</summary>
     procedure Restart;
-    /// <summary>Hinweise AHints ab ALeft (skaliert) zeigen; True, wenn sich die Zeilen geändert haben.</summary>
-    function ShowHints(const AHints: TArray<TAtlasNewIssueHint>; ALeft: Integer): Boolean;
-    /// <summary>Höhe für die gezeigten Hinweise; 0 ohne.</summary>
+    /// <summary>Wartezeit beenden: Uhr anhalten und OnDue.</summary>
+    procedure Elapse;
+    /// <summary>Hinweise AHints übernehmen; True, wenn sich die Zeilen ändern. Dann erst die Höhe (NeededHeight) setzen
+    /// und danach Rebuild.</summary>
+    function Accept(const AHints: TArray<TAtlasNewIssueHint>): Boolean;
+    /// <summary>Steuerelemente zu den übernommenen Hinweisen neu bauen, Texte ab ALeft (skaliert). Die Zeile hat dabei
+    /// schon ihre Höhe: Rechte Anker gelten nicht, solange sie 0 ist.</summary>
+    procedure Rebuild(ALeft: Integer);
+    /// <summary>Höhe für die übernommenen Hinweise; 0 ohne.</summary>
     function NeededHeight: Integer;
     /// <summary>Text der Zeile zu AHint, mit Zeichen.</summary>
     class function LineText(const AHint: TAtlasNewIssueHint): string; static;
@@ -65,6 +71,8 @@ type
     property Lines: TArray<TLabel> read FLines;
     /// <summary>Knöpfe, je Hinweis einer; nil ohne.</summary>
     property Buttons: TArray<TButton> read FButtons;
+    /// <summary>Läuft die Wartezeit nach einer Eingabe?</summary>
+    property Waiting: Boolean read GetWaiting;
     /// <summary>Knopf eines Hinweises gedrückt.</summary>
     property OnFix: TAtlasNewIssueHintEvent read FOnFix write FOnFix;
     /// <summary>Seit cDelayMs keine Eingabe mehr: Hinweise neu berechnen.</summary>
@@ -185,7 +193,17 @@ begin
   FTimer.Enabled := True;
 end;
 
+function TAtlasNewIssueHintRow.GetWaiting: Boolean;
+begin
+  Result := FTimer.Enabled;
+end;
+
 procedure TAtlasNewIssueHintRow.TimerDue(Sender: TObject);
+begin
+  Elapse;
+end;
+
+procedure TAtlasNewIssueHintRow.Elapse;
 begin
   FTimer.Enabled := False;
   if Assigned(FOnDue) then
@@ -326,7 +344,7 @@ begin
   end;
 end;
 
-function TAtlasNewIssueHintRow.ShowHints(const AHints: TArray<TAtlasNewIssueHint>; ALeft: Integer): Boolean;
+function TAtlasNewIssueHintRow.Accept(const AHints: TArray<TAtlasNewIssueHint>): Boolean;
 var
   mHints: TArray<TAtlasNewIssueHint>;
   mIndex: Integer;
@@ -339,10 +357,6 @@ begin
   end;
   // Auch ohne sichtbare Änderung: Die Zeilennummern der Abschnitte wandern beim Tippen.
   FHints := mHints;
-  if Result then
-  begin
-    Rebuild(ALeft);
-  end;
 end;
 
 function TAtlasNewIssueHintRow.NeededHeight: Integer;

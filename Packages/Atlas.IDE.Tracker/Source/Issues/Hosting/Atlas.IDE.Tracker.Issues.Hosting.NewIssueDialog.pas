@@ -35,6 +35,7 @@ interface
 
 uses
   System.SysUtils,
+  System.Types,
   System.Classes,
   Vcl.Controls,
   Vcl.Forms,
@@ -67,6 +68,11 @@ type
   TAtlasNewIssueLayout = class
   private
     FForm: TForm;
+    /// <summary>So viel Höhe fehlt dem Fenster, weil es sonst über den Bildschirm hinausginge.</summary>
+    FMissing: Integer;
+    /// <summary>Gewachsenes Fenster auf dem Bildschirm halten: hochrücken, sonst auf Kosten des freien Bereichs
+    /// niedriger machen.</summary>
+    procedure KeepOnScreen;
   protected
     /// <summary>AValue auf die Bildschirmauflösung skaliert.</summary>
     function Scaled(AValue: Integer): Integer;
@@ -83,6 +89,9 @@ type
     /// <summary>Höhe einer Zeile ändern (0 = ausgeblendet, ihre Steuerelemente unsichtbar); das Fenster wächst bzw.
     /// schrumpft mit.</summary>
     procedure Resize(ARow: TWinControl; AHeight: Integer);
+    /// <summary>Lage ABounds in der Arbeitsfläche AArea: ragt sie unten hinaus, höher gerückt (nicht über den oberen
+    /// Rand), dann niedriger.</summary>
+    class function InArea(const ABounds, AArea: TRect): TRect; static;
     /// <summary>Formular.</summary>
     property Form: TForm read FForm;
   end;
@@ -212,6 +221,8 @@ type
     function Input: TAtlasNewIssueHintInput;
     /// <summary>Seit der letzten Eingabe ist Ruhe: Hinweise und Markierungen erneuern.</summary>
     procedure Due(Sender: TObject);
+    /// <summary>Gilt AHint für AInput noch? Dann mit dem jetzigen Stand (Zeile, Einzelheit).</summary>
+    function Current(const AInput: TAtlasNewIssueHintInput; var AHint: TAtlasNewIssueHint): Boolean;
     /// <summary>Knopf zu AHint: Text ändern bzw. zur leeren Stelle gehen. Die Zeilen folgen verzögert.</summary>
     procedure Fix(const AHint: TAtlasNewIssueHint);
   public
@@ -429,7 +440,7 @@ end;
 
 procedure TAtlasNewIssueLayout.Resize(ARow: TWinControl; AHeight: Integer);
 var
-  mDelta, mIndex: Integer;
+  mDelta, mIndex, mBack: Integer;
 begin
   mDelta := AHeight - ARow.Height;
   // Die Feldzeilen blenden ihre Steuerelemente selbst ein und aus.
@@ -444,17 +455,49 @@ begin
   begin
     Exit;
   end;
+  ARow.Height := AHeight;
   // Erst die Mindesthöhe senken bzw. danach heben, damit die Grenze das Fenster nicht festhält.
   if mDelta < 0 then
   begin
+    // Beim Schrumpfen bekommt der freie Bereich zuerst zurück, was ihm der Bildschirm nahm.
+    mBack := Min(FMissing, -mDelta);
+    Dec(FMissing, mBack);
+    Inc(mDelta, mBack);
     FForm.Constraints.MinHeight := Max(0, FForm.Constraints.MinHeight + mDelta);
   end;
-  ARow.Height := AHeight;
   FForm.ClientHeight := FForm.ClientHeight + mDelta;
   if (mDelta > 0) and (FForm.Constraints.MinHeight > 0) then
   begin
     FForm.Constraints.MinHeight := FForm.Constraints.MinHeight + mDelta;
+    KeepOnScreen;
   end;
+end;
+
+class function TAtlasNewIssueLayout.InArea(const ABounds, AArea: TRect): TRect;
+begin
+  Result := ABounds;
+  if Result.Bottom > AArea.Bottom then
+  begin
+    Result.Offset(0, Min(0, Max(AArea.Top - Result.Top, AArea.Bottom - Result.Bottom)));
+    Result.Bottom := AArea.Bottom;
+  end;
+end;
+
+procedure TAtlasNewIssueLayout.KeepOnScreen;
+var
+  mBounds: TRect;
+  mMissing: Integer;
+begin
+  // Vor dem Zeigen steht die Lage noch nicht fest.
+  if not FForm.Showing then
+  begin
+    Exit;
+  end;
+  mBounds := InArea(FForm.BoundsRect, FForm.Monitor.WorkareaRect);
+  mMissing := FForm.Height - mBounds.Height;
+  Inc(FMissing, mMissing);
+  FForm.Constraints.MinHeight := FForm.Constraints.MinHeight - mMissing;
+  FForm.BoundsRect := mBounds;
 end;
 
 { TAtlasNewIssueContent }
@@ -693,37 +736,63 @@ begin
     end;
   end;
   mParts.Content.FormPanel.MarkEmpty(mEmpty);
-  if mParts.Content.HintRow.ShowHints(mHints, mParts.Scaled(cGap + cLabelWidth)) then
+  if mParts.Content.HintRow.Accept(mHints) then
   begin
     mParts.Resize(mParts.Content.HintRow, mParts.Content.HintRow.NeededHeight);
+    mParts.Content.HintRow.Rebuild(mParts.Scaled(cGap + cLabelWidth));
+  end;
+end;
+
+function TAtlasNewIssueHintFlow.Current(const AInput: TAtlasNewIssueHintInput; var AHint: TAtlasNewIssueHint): Boolean;
+var
+  mHint: TAtlasNewIssueHint;
+begin
+  Result := False;
+  for mHint in FDialog.FSetup.HintRules.Hints(AInput) do
+  begin
+    Result := (mHint.Kind = AHint.Kind) and
+      ((mHint.Kind <> TAtlasNewIssueHintKind.FieldEmpty) or (mHint.Detail = AHint.Detail));
+    if Result then
+    begin
+      AHint := mHint;
+      Break;
+    end;
   end;
 end;
 
 procedure TAtlasNewIssueHintFlow.Fix(const AHint: TAtlasNewIssueHint);
 var
   mContent: TAtlasNewIssueContent;
-  mFixed: TAtlasNewIssueHintInput;
+  mInput, mFixed: TAtlasNewIssueHintInput;
+  mHint: TAtlasNewIssueHint;
 begin
   mContent := FDialog.Parts.Content;
-  if AHint.Kind = TAtlasNewIssueHintKind.FieldEmpty then
+  mInput := Input;
+  mHint := AHint;
+  // Die Zeilen folgen dem Text verzögert: Schon behoben (Doppelklick, von Hand), dann nichts tun.
+  if not Current(mInput, mHint) then
   begin
-    mContent.FormPanel.FocusCaption(AHint.Detail);
     Exit;
   end;
-  if AHint.IsEmptySection then
+  if mHint.Kind = TAtlasNewIssueHintKind.FieldEmpty then
   begin
-    // Die Zeile unter der Überschrift; AHint.Line zählt ab 1.
-    TAtlasUndoableText.GoToLine(mContent.DescriptionMemo, AHint.Line);
+    mContent.FormPanel.FocusCaption(mHint.Detail);
     Exit;
   end;
-  mFixed := FDialog.FSetup.HintRules.Fixed(Input, AHint.Kind);
+  mFixed := FDialog.FSetup.HintRules.Fixed(mInput, mHint.Kind);
   if mFixed.UsesForm then
   begin
     mContent.FormPanel.ChangeTexts(mFixed.Answers);
+    Exit;
+  end;
+  TAtlasUndoableText.Replace(mContent.DescriptionMemo, mFixed.Text);
+  if mHint.IsEmptySection then
+  begin
+    // Die Zeile unter der Überschrift; mHint.Line zählt ab 1.
+    TAtlasUndoableText.GoToLine(mContent.DescriptionMemo, mHint.Line);
   end
   else
   begin
-    TAtlasUndoableText.Replace(mContent.DescriptionMemo, mFixed.Text);
     TAtlasUndoableText.Focus(mContent.DescriptionMemo);
   end;
 end;

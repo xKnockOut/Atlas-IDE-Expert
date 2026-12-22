@@ -34,6 +34,9 @@ type
     procedure FormGetsVersionInItsField;
     [Test]
     procedure FormWithoutVersionFieldGetsLineInText;
+    /// <summary>Ein Feld, das GitHub als Codeblock zeigt, bekommt keine Version: Dort zählt sie nicht.</summary>
+    [Test]
+    procedure VersionNeverGoesIntoCodeField;
     [Test]
     procedure FormAnswersAreAnonymized;
     [Test]
@@ -267,6 +270,21 @@ begin
   mInput := BugForm([Field(TAtlasIssueFormKind.Input, 'kurz', 'Kurz', False)], ['x']);
   Assert.AreEqual('VersionMissing', Shown(mInput));
   Assert.AreEqual('x', Rules().Fixed(mInput, TAtlasNewIssueHintKind.VersionMissing).Answers[0].Text);
+end;
+
+procedure TAtlasNewIssueHintsTests.VersionNeverGoesIntoCodeField;
+var
+  mInput: TAtlasNewIssueHintInput;
+  mLog: TAtlasIssueFormField;
+begin
+  mLog := Field(TAtlasIssueFormKind.Textarea, 'version-log', 'Version und Protokoll', False);
+  mLog.Render := 'shell';
+  mInput := BugForm([mLog], ['']);
+  Assert.AreEqual('VersionMissing', Shown(mInput), 'kein Platz, kein Knopf');
+  mInput := BugForm([mLog, Field(TAtlasIssueFormKind.Textarea, 'text', 'Was passiert?', True)], ['', 'Absturz']);
+  mInput := Rules().Fixed(mInput, TAtlasNewIssueHintKind.VersionMissing);
+  Assert.AreEqual('', mInput.Answers[0].Text);
+  Assert.IsTrue(mInput.Answers[1].Text.Contains('Kunden Version 1.4.0.0'), mInput.Answers[1].Text);
 end;
 
 procedure TAtlasNewIssueHintsTests.FormAnswersAreAnonymized;

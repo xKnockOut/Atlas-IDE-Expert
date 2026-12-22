@@ -64,12 +64,26 @@ type
     /// <summary>issues.create.bugCheck aus: keine Zeilen, keine Uhr.</summary>
     [Test]
     procedure WithoutRulesNoHints;
+    /// <summary>Jede Eingabe startet die Wartezeit neu.</summary>
+    [Test]
+    procedure TypingStartsTheHintDelay;
+    /// <summary>Zweimal gedrückt, bevor die Zeilen folgen: Der Text ändert sich nur einmal.</summary>
+    [Test]
+    procedure SecondClickOnHintDoesNothing;
+    /// <summary>„Ausfüllen“ führt in eine leere Zeile unter der Überschrift, auch wenn dort gleich die nächste steht.
+    /// </summary>
+    [Test]
+    procedure FillInGoesBelowItsHeading;
+    /// <summary>Wächst das Fenster unter den Bildschirmrand, rückt es hoch und wird erst dann niedriger.</summary>
+    [Test]
+    procedure WindowStaysOnScreen;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Types,
   System.UITypes,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.IssueForms,
@@ -635,11 +649,11 @@ begin
   try
     mHeight := mDialog.ClientHeight;
     mDialog.Parts.TypeBox.Text := 'Aufgabe';
-    mDialog.Parts.Content.HintRow.OnDue(nil);
+    mDialog.Parts.Content.HintRow.Elapse;
     Assert.AreEqual('', HintLines(mDialog), 'keine Hinweise ohne Fehler');
     Assert.AreEqual(mHeight, mDialog.ClientHeight);
     mDialog.Parts.TypeBox.Text := 'Bug';
-    mDialog.Parts.Content.HintRow.OnDue(nil);
+    mDialog.Parts.Content.HintRow.Elapse;
     Assert.AreEqual(string.Join('|', [HintText(TAtlasNewIssueHintKind.VersionMissing, ''),
       HintText(TAtlasNewIssueHintKind.StepsMissing, ''), HintText(TAtlasNewIssueHintKind.ExpectedMissing, ''),
       HintText(TAtlasNewIssueHintKind.ActualMissing, '')]), HintLines(mDialog));
@@ -662,14 +676,14 @@ begin
   mDialog := TAtlasNewIssueDialog.CreateDialog(nil, mSetup, nil, nil);
   try
     mDialog.Parts.TypeBox.Text := 'Bug';
-    mDialog.Parts.Content.HintRow.OnDue(nil);
+    mDialog.Parts.Content.HintRow.Elapse;
     Assert.AreEqual(HintText(TAtlasNewIssueHintKind.StepsUnnumbered, ''), HintLines(mDialog));
     mOld := mDialog.Parts.Content.DescriptionMemo.Text;
     mDialog.Parts.Content.HintRow.Buttons[0].Click;
     Assert.IsTrue(mDialog.Parts.Content.DescriptionMemo.Text.Contains('1. Start'), 'nummeriert');
     Assert.AreEqual(HintText(TAtlasNewIssueHintKind.StepsUnnumbered, ''), HintLines(mDialog),
       'die Zeilen folgen erst nach der Wartezeit');
-    mDialog.Parts.Content.HintRow.OnDue(nil);
+    mDialog.Parts.Content.HintRow.Elapse;
     Assert.AreEqual(HintText(TAtlasNewIssueHintKind.StepsNumbered, ''), HintLines(mDialog));
     Assert.IsTrue(mDialog.Parts.Content.HintRow.Buttons[0] = nil, 'in Ordnung braucht keinen Knopf');
     mDialog.Parts.Content.DescriptionMemo.Undo;
@@ -687,16 +701,16 @@ begin
   mDialog := TAtlasNewIssueDialog.CreateDialog(nil, WithHints(GitHubSetup), nil, nil);
   try
     mDialog.ShowFields(GitHubFields, True);
-    mDialog.Parts.Content.HintRow.OnDue(nil);
+    mDialog.Parts.Content.HintRow.Elapse;
     Assert.AreEqual(HintText(TAtlasNewIssueHintKind.FieldEmpty, 'Schritte'), HintLines(mDialog),
       'Version steht aus {version} schon da');
     mDialog.Parts.Content.FormPanel.Inputs[2].Memo.Text := 'Datei C:\Users\anna\a.ini öffnen';
-    mDialog.Parts.Content.HintRow.OnDue(nil);
+    mDialog.Parts.Content.HintRow.Elapse;
     Assert.AreEqual(HintText(TAtlasNewIssueHintKind.PrivateData, 'Datei C:\Users\anna\a.ini öffnen'),
       HintLines(mDialog));
     mDialog.Parts.Content.HintRow.Buttons[0].Click;
     Assert.IsFalse(mDialog.Parts.Content.FormPanel.Inputs[2].Memo.Text.Contains('anna'), 'anonymisiert');
-    mDialog.Parts.Content.HintRow.OnDue(nil);
+    mDialog.Parts.Content.HintRow.Elapse;
     Assert.AreEqual('', HintLines(mDialog));
     Assert.AreEqual(0, mDialog.Parts.Content.HintRow.Height);
   finally
@@ -714,9 +728,90 @@ begin
     mDialog.Parts.Content.DescriptionMemo.Text := 'Absturz';
     Assert.AreEqual('', HintLines(mDialog));
     Assert.AreEqual(0, mDialog.Parts.Content.HintRow.Height);
+    Assert.IsFalse(mDialog.Parts.Content.HintRow.Waiting, 'keine Uhr');
   finally
     mDialog.Free;
   end;
+end;
+
+/// <summary>Dialog mit Hinweisen für einen Fehler mit der Beschreibung AText; die Hinweise stehen schon.</summary>
+function BugDialog(const AText: string): TAtlasNewIssueDialog;
+var
+  mSetup: TAtlasNewIssueSetup;
+begin
+  mSetup := WithHints(Setup(False));
+  mSetup.Description := AText;
+  Result := TAtlasNewIssueDialog.CreateDialog(nil, mSetup, nil, nil);
+  Result.Parts.TypeBox.Text := 'Bug';
+  Result.Parts.Content.HintRow.Elapse;
+end;
+
+procedure TAtlasNewIssueDialogTests.TypingStartsTheHintDelay;
+var
+  mDialog: TAtlasNewIssueDialog;
+begin
+  mDialog := BugDialog('Absturz');
+  try
+    mDialog.Parts.Content.HintRow.Elapse;
+    mDialog.Parts.Content.DescriptionMemo.Text := 'Absturz beim Start';
+    Assert.IsTrue(mDialog.Parts.Content.HintRow.Waiting, 'Beschreibung');
+    mDialog.Parts.Content.HintRow.Elapse;
+    Assert.IsFalse(mDialog.Parts.Content.HintRow.Waiting);
+    mDialog.Parts.TypeBox.OnChange(mDialog.Parts.TypeBox);
+    Assert.IsTrue(mDialog.Parts.Content.HintRow.Waiting, 'Typ');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasNewIssueDialogTests.SecondClickOnHintDoesNothing;
+var
+  mDialog: TAtlasNewIssueDialog;
+  mText: string;
+begin
+  mDialog := BugDialog('Absturz');
+  try
+    Assert.AreEqual(HintText(TAtlasNewIssueHintKind.VersionMissing, ''),
+      mDialog.Parts.Content.HintRow.Lines[0].Caption);
+    mDialog.Parts.Content.HintRow.Buttons[0].Click;
+    mText := mDialog.Parts.Content.DescriptionMemo.Text;
+    Assert.IsTrue(mText.Contains('1.4.0.0'), mText);
+    mDialog.Parts.Content.HintRow.Buttons[0].Click;
+    Assert.AreEqual(mText, mDialog.Parts.Content.DescriptionMemo.Text);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasNewIssueDialogTests.FillInGoesBelowItsHeading;
+const
+  cBefore = 'Version 1.4'#13#10'Schritte:'#13#10'1. Start'#13#10'Erwartet:'#13#10;
+var
+  mDialog: TAtlasNewIssueDialog;
+begin
+  mDialog := BugDialog(string(cBefore + 'Actual: b').Replace(#13, ''));
+  try
+    mDialog.Parts.Content.HintRow.Buttons[0].Click;
+    Assert.AreEqual(cBefore + #13#10'Actual: b', mDialog.Parts.Content.DescriptionMemo.Text);
+    Assert.AreEqual(Integer(Length(cBefore)), mDialog.Parts.Content.DescriptionMemo.SelStart, 'in der leeren Zeile');
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasNewIssueDialogTests.WindowStaysOnScreen;
+var
+  mArea: TRect;
+begin
+  mArea := TRect.Create(0, 40, 1000, 840);
+  Assert.IsTrue(TRect.Create(10, 100, 510, 700) = TAtlasNewIssueLayout.InArea(TRect.Create(10, 100, 510, 700), mArea),
+    'passt');
+  Assert.IsTrue(TRect.Create(10, 140, 510, 840) = TAtlasNewIssueLayout.InArea(TRect.Create(10, 200, 510, 900), mArea),
+    'rückt hoch');
+  Assert.IsTrue(TRect.Create(10, 40, 510, 840) = TAtlasNewIssueLayout.InArea(TRect.Create(10, 100, 510, 1000), mArea),
+    'zu hoch für den Bildschirm');
+  Assert.IsTrue(TRect.Create(10, 20, 510, 840) = TAtlasNewIssueLayout.InArea(TRect.Create(10, 20, 510, 900), mArea),
+    'vom Benutzer über den Rand gezogen: nicht nach unten schieben');
 end;
 
 initialization

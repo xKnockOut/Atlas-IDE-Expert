@@ -77,10 +77,11 @@ begin
     SameText(AInput.Target.Project, cAtlasRepository)) or (AInput.UsesForm and MapsVersion(AInput));
 end;
 
-/// <summary>Textfeld (ein- oder mehrzeilig)?</summary>
+/// <summary>Textfeld (ein- oder mehrzeilig), dessen Text nicht als Codeblock erscheint? Im Codeblock zählt eine Version
+/// nicht.</summary>
 function IsText(const AField: TAtlasIssueFormField): Boolean;
 begin
-  Result := AField.Kind in [TAtlasIssueFormKind.Input, TAtlasIssueFormKind.Textarea];
+  Result := (AField.Kind in [TAtlasIssueFormKind.Input, TAtlasIssueFormKind.Textarea]) and (AField.Render = '');
 end;
 
 /// <summary>Feld für die Version: das nach ihr fragt und leer ist, sonst das erste mehrzeilige; -1 ohne.</summary>
@@ -93,7 +94,7 @@ begin
   for mIndex := High(AInput.Form.Fields) downto 0 do
   begin
     mField := AInput.Form.Fields[mIndex];
-    if mField.Kind = TAtlasIssueFormKind.Textarea then
+    if (mField.Kind = TAtlasIssueFormKind.Textarea) and IsText(mField) then
     begin
       Result := mIndex;
     end;
