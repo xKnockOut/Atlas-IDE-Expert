@@ -11749,7 +11749,10 @@
     "WelcomePageTestsCiProvider": {
       "type": "string",
       "enum": [
-        "jenkins"
+        "jenkins",
+        "github",
+        "gitlab",
+        "teamcity"
       ],
       "default": "jenkins",
       "x-key": "welcomePage.tests.ci.provider",

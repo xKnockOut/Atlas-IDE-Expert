@@ -127,6 +127,41 @@ type
       out AResponse: TAtlasCiResponse): Boolean;
   end;
 
+{$SCOPEDENUMS ON}
+  /// <summary>Wie sich ein CI-Anbieter anmelden lässt (#1435).</summary>
+  TAtlasCiLoginKind = (
+    /// <summary>Benutzer und Token („Authorization: Basic“, Jenkins).</summary>
+    UserAndToken,
+    /// <summary>Benutzer und Passwort bzw. Token (Basic); ohne Benutzer nur ein Token (Bearer, TeamCity).</summary>
+    TokenOrUser,
+    /// <summary>Nur ein Token („Authorization: Bearer“, GitHub).</summary>
+    Token,
+    /// <summary>Nur ein Token im Kopf „PRIVATE-TOKEN“ (GitLab).</summary>
+    PrivateToken);
+{$SCOPEDENUMS OFF}
+
+  /// <summary>Anmeldung bei einem Job.</summary>
+  TAtlasCiLogin = record
+    /// <summary>Was die Anmeldung braucht und wie sie gesendet wird.</summary>
+    Kind: TAtlasCiLoginKind;
+    /// <summary>Server, an den das Token gehen darf; bei github.com die API (api.github.com), sonst der des
+    /// Jobs.</summary>
+    Server: string;
+    /// <summary>Anmeldung der Art AKind beim Server AServer.</summary>
+    class function Create(AKind: TAtlasCiLoginKind; const AServer: string): TAtlasCiLogin; static;
+  end;
+
+  /// <summary>Artefakte eines Laufs (#1435, GitHub): wie IAtlasCiDownload, folgt aber auch einer Weiterleitung auf den
+  /// Speicher eines anderen Rechners. Dorthin geht die Anfrage nur über https und immer ohne Anmeldung.</summary>
+  IAtlasCiArtifacts = interface
+    ['{D0B7A2C4-6E15-4B9D-8C3F-52A9E7F01B68}']
+    /// <summary>Sendet der Transport eine Anmeldung?</summary>
+    function SignedIn: Boolean;
+    /// <summary>GET auf AUrl, höchstens AMaxBytes und ATimeoutMs; sonst wie IAtlasCiTransport.Get.</summary>
+    function GetArtifact(const AUrl: string; ATimeoutMs, AMaxBytes: Integer; out AStatus: Integer;
+      out ABytes: TBytes; out AError: TAtlasCiFetchError): Boolean;
+  end;
+
   IAtlasCiProvider = interface
     ['{9A4D7E12-5B3C-4E81-8F6A-1D2C7B9E4F30}']
     /// <summary>Kennung wie in .atlas, z. B. "jenkins".</summary>
@@ -135,8 +170,10 @@ type
     /// Hintergrund. False mit AError, wenn kein Build gelesen werden konnte.</summary>
     function Fetch(const AJob: TAtlasCiJob; const ATransport: IAtlasCiTransport; ATimeoutMs: Integer;
       out ABuild: TAtlasCiBuild; out AError: TAtlasCiFetchError): Boolean;
-    /// <summary>Seite des Builds ANumber für den Browser; '' ohne.</summary>
-    function BuildPage(const AJob: TAtlasCiJob; ANumber: Integer): string;
+    /// <summary>Seite des Builds ABuild (Number, RunId) für den Browser; '' ohne.</summary>
+    function BuildPage(const AJob: TAtlasCiJob; const ABuild: TAtlasCiBuild): string;
+    /// <summary>Wie sich Atlas für AJob anmeldet.</summary>
+    function Login(const AJob: TAtlasCiJob): TAtlasCiLogin;
   end;
 
   /// <summary>Zugänge im Anmeldespeicher (Ziel wie TAtlasCiJob.CredentialTarget); Lesen auch im Hintergrund.
@@ -159,6 +196,8 @@ type
     function Basic(const AServer, AUser, AToken: string): IAtlasCiTransport;
     /// <summary>Anmeldung mit „Authorization: Bearer“ (#765); AToken leer = ohne Anmeldung.</summary>
     function Bearer(const AServer, AToken: string): IAtlasCiTransport;
+    /// <summary>Anmeldung mit dem Kopf „PRIVATE-TOKEN“ (#1435, GitLab); AToken leer = ohne Anmeldung.</summary>
+    function PrivateToken(const AServer, AToken: string): IAtlasCiTransport;
   end;
 
 implementation
@@ -171,6 +210,14 @@ begin
   begin
     ACancel.Cancel;
   end;
+end;
+
+{ TAtlasCiLogin }
+
+class function TAtlasCiLogin.Create(AKind: TAtlasCiLoginKind; const AServer: string): TAtlasCiLogin;
+begin
+  Result.Kind := AKind;
+  Result.Server := AServer;
 end;
 
 { TAtlasCiResponse }

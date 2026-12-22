@@ -137,7 +137,7 @@ type
   end;
 
   TAtlasTestResultsMessageId = (WelcomeTestsTitle, CiLoginNoServer, NotificationsBuildServerRed, CiLoginSaved,
-    CiLoginRemoved, CiLoginFailed, CiLoginIncomplete, WelcomeTestsFailed, WelcomeTestsAllPassed,
+    CiLoginRemoved, CiLoginFailed, CiLoginIncomplete, CiTokenTitle, WelcomeTestsFailed, WelcomeTestsAllPassed,
     WelcomeTestsBuildSuccess, WelcomeTestsBuildFailure, WelcomeTestsBuildUnstable, WelcomeTestsBuildAborted,
     WelcomeTestsBuildNotBuilt, WelcomeTestsBuildUnknown, WelcomeTestsBrowse);
 
@@ -791,6 +791,7 @@ const
      'Build-Server: Zugang aus dem Anmeldespeicher von Windows entfernt.',
      'Build-Server: Der Anmeldespeicher von Windows hat den Zugang nicht übernommen.',
      'Build-Server: Benutzer und API-Token angeben (beide leer entfernt den Zugang).',
+     'Build-Server %s',
      '%d fehlgeschlagen',
      'alle %d ok',
      'erfolgreich',
@@ -807,6 +808,7 @@ const
      'Build server: access removed from the Windows Credential Manager.',
      'Build server: the Windows Credential Manager did not accept the access.',
      'Build server: enter user and API token (both empty removes the access).',
+     'Build server %s',
      '%d failed',
      'all %d passed',
      'succeeded',
