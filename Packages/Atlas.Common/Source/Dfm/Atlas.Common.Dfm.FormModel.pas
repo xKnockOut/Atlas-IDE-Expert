@@ -202,7 +202,7 @@ end;
 class function TFormModel.IsBinary(const AText: string): Boolean;
 begin
   // Binäre DFMs beginnen mit der Signatur "TPF0", gefolgt von Längenbytes.
-  Result := StartsStr('TPF0', AText) or StartsStr(#$FF#$0A#$00, AText);
+  Result := StartsStr('TPF0', AText) or StartsStr(#$00FF#$0A#$00, AText);
 end;
 
 /// <summary>Wert der Form Modul.Komponente (zwei Bezeichner mit Punkt)?</summary>
