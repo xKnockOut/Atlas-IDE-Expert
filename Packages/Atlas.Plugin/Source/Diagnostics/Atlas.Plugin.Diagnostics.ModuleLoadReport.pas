@@ -23,7 +23,7 @@ type
   public
     /// <summary>Abschnitt als Markdown-Tabelle, Überschrift zuerst.</summary>
     class function Text(const ASnapshot: TAtlasModuleLoadSnapshot): string; static;
-    /// <summary>Alle Module als JSON-Objekt (windowSeconds, slowUs, modules).</summary>
+    /// <summary>Alle Module als JSON-Objekt (windowSeconds, slowUs, menusCounted, modules).</summary>
     class function Json(const ASnapshot: TAtlasModuleLoadSnapshot): string; static;
     /// <summary>Beschriftung der Sammelzeile; Platzhalter: Anzahl der Module.</summary>
     class function RestCaption: string; static;
@@ -31,7 +31,8 @@ type
     class function TotalCaption: string; static;
     /// <summary>Zeile ohne gemessenen Eintrag.</summary>
     class function EmptyCaption: string; static;
-    /// <summary>Gesamtzeile zu ASnapshot: Zeit von Atlas im Hauptthread und Länge des Fensters.</summary>
+    /// <summary>Gesamtzeile zu ASnapshot: Zeit von Atlas im Hauptthread und Länge des Fensters; zählen offene
+    /// Kontextmenüs mit, steht das dahinter.</summary>
     class function TotalLine(const ASnapshot: TAtlasModuleLoadSnapshot): string; static;
     /// <summary>Name der Zeile: das Modul oder die Beschriftung der Sammelzeile.</summary>
     class function RowCaption(const ARow: TAtlasModuleLoadRow): string; static;
@@ -52,7 +53,7 @@ uses
 
 type
   /// <summary>Benutzertexte dieser Unit (#1458).</summary>
-  TModuleLoadText = (Heading, Columns, Empty, Rest, Total);
+  TModuleLoadText = (Heading, Columns, Empty, Rest, Total, Menus);
 {$SCOPEDENUMS OFF}
 
 const
@@ -61,12 +62,14 @@ const
      'Modul | letzte %d s | Anzahl | Spitzen | seit Start | häufigster Eintrag | teuerster Eintrag',
      'Noch kein Eintrag gemessen.',
      'übrige %d Module',
-     'Atlas gesamt %s s von %d s im Hauptthread.'),
+     'Atlas gesamt %s s von %d s im Hauptthread.',
+     ' Offene Kontextmenüs zählen mit (Diagnosemodus aus).'),
     ('### Main thread per module (ms, peaks from %d ms)',
      'Module | last %d s | count | peaks | since start | most frequent entry | most expensive entry',
      'No entry measured yet.',
      'other %d modules',
-     'Atlas total %s s of %d s on the main thread.'));
+     'Atlas total %s s of %d s on the main thread.',
+     ' Open context menus count (diagnostic mode off).'));
 
   /// <summary>Zeile: Modul, Fenster, Anzahl, Spitzen, seit Start, häufigster, teuerster Eintrag.</summary>
   cRow = '%s | %s | %d | %d | %s | %s | %s';
@@ -173,6 +176,7 @@ begin
   mRoot := TJSONObject.Create;
   TJsonBuild.AddNumber(mRoot, 'windowSeconds', ASnapshot.WindowSeconds);
   TJsonBuild.AddNumber(mRoot, 'slowUs', ASnapshot.SlowUs);
+  TJsonBuild.AddFlag(mRoot, 'menusCounted', ASnapshot.MenusCounted);
   mModules := TJSONArray.Create;
   mRoot.AddPair('modules', mModules);
   for mRow in ASnapshot.Rows do
@@ -201,6 +205,10 @@ class function TAtlasModuleLoadReport.TotalLine(const ASnapshot: TAtlasModuleLoa
 begin
   Result := Format(TotalCaption, [FormatFloat('0.0', TAtlasModuleLoadView.WindowUs(ASnapshot.Rows) /
     (cUsPerMs * cUsPerMs), Invariant), ASnapshot.WindowSeconds]);
+  if ASnapshot.MenusCounted then
+  begin
+    Result := Result + UiText(TModuleLoadText.Menus);
+  end;
 end;
 
 class function TAtlasModuleLoadReport.RowCaption(const ARow: TAtlasModuleLoadRow): string;

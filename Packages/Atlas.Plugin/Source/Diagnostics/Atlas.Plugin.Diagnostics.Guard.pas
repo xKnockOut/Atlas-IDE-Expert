@@ -1240,9 +1240,11 @@ function RunGuarded(AFeature: TAtlasFeature; const AProc: TProc): Boolean;
 var
   mTick: TAtlasModuleTick;
 begin
-  TAtlasModuleTime.Start(AProc, mTick);
+  mTick.Measured := False;
   try
     try
+      // Im Schutz: Auch ein Fehler der Messung erreicht die IDE nicht.
+      TAtlasModuleTime.Start(AProc, mTick);
       AProc();
       Result := True;
     except

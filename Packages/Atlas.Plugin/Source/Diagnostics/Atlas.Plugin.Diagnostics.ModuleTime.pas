@@ -1,17 +1,21 @@
 ﻿/// <summary>Messpunkte der Hauptthread-Zeit je Modul: Beginn und Ende jedes Eintrags in den Hauptthread.</summary>
 /// <remarks>
 /// Hauptthread-Zeit je Modul (#3925), Messpunkte ohne VCL und Open Tools API:
-/// - Ein Eintrag ist ein Aufruf über TAtlasGuard.Run (Timer, Notifier, Befehle
-///   und Ereignisse laufen darüber) oder ein eingereihter Aufruf von
-///   TAtlasMainThread. Start und Stop klammern ihn; das Modul ist das Package,
-///   in dem der Code der anonymen Methode liegt, der Name die Methode, die sie
-///   anlegte (TAtlasCodeOwner). Beides merkt sich die Uhr je Codeadresse.
+/// - Ein Eintrag ist ein Aufruf über TAtlasGuard.Run (Notifier, Befehle und die
+///   meisten Timer und Ereignisse laufen darüber), ein eingereihter Aufruf von
+///   TAtlasMainThread oder eine Serverantwort an ein Modul (TAtlasModuleAnswer
+///   in Base). Start und Stop klammern ihn; das Modul ist das Package, in dem
+///   der Code der anonymen Methode liegt, der Name die Methode, die sie anlegte
+///   (TAtlasCodeOwner). Beides merkt sich die Uhr je Codeadresse. Timer und
+///   Ereignisse, die ohne TAtlasGuard laufen, fehlen in den Zeiten.
 /// - Gezählt wird die eigene Zeit: Ein Eintrag eines anderen Moduls im laufenden
 ///   zählt nur für das andere. Ein Aufruf desselben Moduls im laufenden Eintrag
 ///   ist kein neuer Eintrag und zählt zum äußeren.
 /// - Arbeit der IDE (TAtlasGuard.RunIde) und modale Dialoge zählen für niemanden.
 ///   Offene Kontextmenüs sind nur ausgenommen, solange der Diagnosemodus läuft:
-///   Den Hook dafür setzt nur er.
+///   Den Hook dafür setzt nur er (MenusExcluded); sonst sagt der Stand, dass sie
+///   mitzählen. Einen zweiten modalen Dialog im ersten meldet die VCL nicht:
+///   Seine Zeit zählt zum Eintrag, der ihn öffnete.
 /// - Modulregel 3: CloseModule verwirft das Modul, auch wenn gerade einer seiner
 ///   Einträge läuft; OpenModule nimmt es wieder auf.
 /// Nur aus dem Hauptthread; aus anderen Threads und ausgeschaltet
@@ -42,6 +46,8 @@ type
     /// <summary>Zählt Stop ihn? False bei ausgeschalteter Messung und im laufenden Eintrag desselben Moduls.
     /// </summary>
     Measured: Boolean;
+    /// <summary>Messung, in der er begann; nach einem Neubeginn zählt Stop ihn nicht mehr.</summary>
+    Generation: Integer;
     /// <summary>Wem der Eintrag gehört.</summary>
     Spot: TAtlasModuleSpot;
     /// <summary>Beginn in Mikrosekunden der Uhr.</summary>
@@ -65,6 +71,8 @@ type
     FRunning: string;
     /// <summary>Zeit, die im innersten Eintrag schon für andere zählte.</summary>
     FNestedUs: Int64;
+    /// <summary>Zählt jeden Neubeginn der Messung.</summary>
+    FGeneration: Integer;
     /// <summary>Besitzer von AReference mit dem Code an AAddress; beim ersten Mal ermittelt.</summary>
     function SpotOf(AAddress: NativeUInt; const AReference): TAtlasModuleSpot;
     /// <summary>Codeadressen von AHandle vergessen.</summary>
@@ -98,6 +106,8 @@ type
     /// <summary>Package AHandle wird entladen, sein Name steht noch fest: alles dazu verwerfen (seine Codeadressen
     /// kann danach ein anderes bekommen); neu geladen beginnt es offen.</summary>
     procedure ModuleUnloaded(AHandle: NativeUInt);
+    /// <summary>Die Messung beginnt neu: alle Werte, Besitzer und offenen Klammern verwerfen.</summary>
+    procedure Reset;
     /// <summary>Stand je Modul zur Zeit der Uhr.</summary>
     function Snapshot: TAtlasModuleLoadSnapshot;
     /// <summary>Messung an; nach dem Anlegen an.</summary>
@@ -108,6 +118,7 @@ type
   TAtlasModuleTime = class
   private class var
     FShared: TAtlasModuleClock;
+    FMenusExcluded: Boolean;
     /// <summary>Läuft die gemeinsame Messung?</summary>
     class function GetEnabled: Boolean; static;
     /// <summary>Messung an- bzw. ausschalten; beim Einschalten beginnt sie neu.</summary>
@@ -135,10 +146,14 @@ type
     class procedure OpenModule(AHandle: NativeUInt); static;
     /// <summary>Package AHandle wird entladen.</summary>
     class procedure ModuleUnloaded(AHandle: NativeUInt); static;
+    /// <summary>Die laufende Messung beginnt neu („Zurücksetzen“ im Diagnose-Fenster).</summary>
+    class procedure Reset; static;
     /// <summary>Stand je Modul; leer bei ausgeschalteter Messung.</summary>
     class function Snapshot: TAtlasModuleLoadSnapshot; static;
     /// <summary>Messung an (diagnostics.mainThreadByModule); vor den Einstellungen aus.</summary>
     class property Enabled: Boolean read GetEnabled write SetEnabled;
+    /// <summary>Meldet jemand auch Kontextmenüs und Verschieben über ModalBegin (der Hook des Diagnosemodus)?</summary>
+    class property MenusExcluded: Boolean read FMenusExcluded write FMenusExcluded;
   end;
 
 implementation
@@ -259,6 +274,7 @@ begin
   begin
     Exit;
   end;
+  ATick.Generation := FGeneration;
   ATick.Spot := ASpot;
   ATick.OuterModule := FRunning;
   ATick.OuterNestedUs := FNestedUs;
@@ -271,7 +287,8 @@ procedure TAtlasModuleClock.Stop(const ATick: TAtlasModuleTick);
 var
   mStop, mSpent: Int64;
 begin
-  if not ATick.Measured then
+  // Begann die Messung im Eintrag neu, sind seine Zeiten und sein Umfeld schon verworfen.
+  if not ATick.Measured or (ATick.Generation <> FGeneration) then
   begin
     Exit;
   end;
@@ -339,10 +356,20 @@ begin
     Exit;
   end;
   FLoad.Enabled := AValue;
+  Reset;
+end;
+
+procedure TAtlasModuleClock.Reset;
+begin
   FLoad.Clear;
+  if FSpots.Count > 0 then
+  begin
+    FSpots.Clear;
+  end;
   FModals.Clear;
   FRunning := '';
   FNestedUs := 0;
+  Inc(FGeneration);
 end;
 
 function TAtlasModuleClock.Snapshot: TAtlasModuleLoadSnapshot;
@@ -372,7 +399,8 @@ end;
 
 class function TAtlasModuleTime.Active: Boolean;
 begin
-  Result := Enabled and (TThread.CurrentThread.ThreadID = MainThreadID);
+  // Zuerst der Thread: Die gemeinsame Uhr gehört dem Hauptthread, andere lesen sie nicht.
+  Result := (TThread.CurrentThread.ThreadID = MainThreadID) and Enabled;
 end;
 
 class procedure TAtlasModuleTime.SetEnabled(AValue: Boolean);
@@ -404,6 +432,7 @@ end;
 class procedure TAtlasModuleTime.Stop(const ATick: TAtlasModuleTick);
 begin
   // Mitten im Eintrag ausgeschaltet: Der Stand ist schon verworfen.
+  // Measured setzt nur Start im Hauptthread.
   if ATick.Measured and Enabled then
   begin
     FShared.Stop(ATick);
@@ -450,12 +479,21 @@ begin
   end;
 end;
 
+class procedure TAtlasModuleTime.Reset;
+begin
+  if Enabled then
+  begin
+    FShared.Reset;
+  end;
+end;
+
 class function TAtlasModuleTime.Snapshot: TAtlasModuleLoadSnapshot;
 begin
   Result := Default(TAtlasModuleLoadSnapshot);
   if Enabled then
   begin
     Result := FShared.Snapshot;
+    Result.MenusCounted := not FMenusExcluded;
   end;
 end;
 

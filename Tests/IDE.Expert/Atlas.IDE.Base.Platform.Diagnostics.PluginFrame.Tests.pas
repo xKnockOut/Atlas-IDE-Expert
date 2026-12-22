@@ -33,6 +33,9 @@ type
     procedure ModuleOpensItsEntries;
     [Test]
     procedure ModuleSelectionFollowsName;
+    /// <summary>Auch die Wahl der Sammelzeile bleibt beim nächsten Stand.</summary>
+    [Test]
+    procedure SelectionOfTheRestStays;
     [Test]
     procedure BarShowsBusyThresholdAndPause;
     [Test]
@@ -275,6 +278,35 @@ begin
     mPage.SetSnapshot(Default(TAtlasModuleLoadSnapshot), True);
     Assert.AreEqual(0, Integer(Length(mPage.Entries.Rows)), 'Modul nicht mehr da');
   finally
+    mPage.Free;
+  end;
+end;
+
+procedure TAtlasDiagnosticsFrameTests.SelectionOfTheRestStays;
+const
+  cSecondUs = 1000000;
+var
+  mPage: TAtlasModulePage;
+  mLoad: TAtlasModuleLoad;
+  mIndex, mRest: Integer;
+begin
+  mPage := NewModulePage;
+  mLoad := TAtlasModuleLoad.Create(TAtlasModuleLoad.cDefaultSlowUs);
+  try
+    for mIndex := 1 to TAtlasModulePage.cTopModules + 2 do
+    begin
+      mLoad.Add('M' + IntToStr(mIndex), 'TFoo.Run', cSecondUs, mIndex * 1000);
+    end;
+    mPage.SetSnapshot(mLoad.Snapshot(cSecondUs), True);
+    mRest := High(mPage.Modules.Rows);
+    Assert.AreEqual(Integer(TAtlasModulePage.cTopModules), mRest);
+    mPage.Modules.SelectRow(mRest);
+    mLoad.Add('M1', 'TFoo.Run', cSecondUs, 1000);
+    mPage.SetSnapshot(mLoad.Snapshot(cSecondUs), True);
+    Assert.AreEqual(mRest, mPage.Modules.Selected);
+    Assert.AreEqual('', mPage.SelectedModule);
+  finally
+    mLoad.Free;
     mPage.Free;
   end;
 end;

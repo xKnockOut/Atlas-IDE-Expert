@@ -151,13 +151,16 @@ procedure TAtlasModulePage.FillModules;
 var
   mIndex, mSelected: Integer;
   mKeep: string;
+  mKeepRest: Boolean;
 begin
   mKeep := SelectedModule;
+  mKeepRest := (FModules.Selected >= 0) and (mKeep = '');
   FRows := TAtlasModuleLoadView.Sorted(TAtlasModuleLoadView.Top(FSnapshot.Rows, cTopModules), FSort, FDescending);
   mSelected := -1;
   for mIndex := 0 to High(FRows) do
   begin
-    if (mKeep <> '') and (FRows[mIndex].Module = mKeep) then
+    // Die Sammelzeile (Others) hat keinen Modulnamen, behält die Wahl aber ebenso.
+    if ((mKeep <> '') and (FRows[mIndex].Module = mKeep)) or (mKeepRest and (FRows[mIndex].Others > 0)) then
     begin
       mSelected := mIndex;
     end;

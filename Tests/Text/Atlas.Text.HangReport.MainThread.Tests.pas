@@ -23,6 +23,9 @@ type
     procedure WithoutModulesSaysSo;
     [Test]
     procedure UnreadableFileSaysSo;
+    /// <summary>Zählten offene Kontextmenüs mit, steht das unter der Tabelle.</summary>
+    [Test]
+    procedure MenusCountedIsNamed;
   end;
 
 implementation
@@ -103,6 +106,15 @@ begin
   mText := THangMainThread.Section('{"windowSeconds":60,', False);
   Assert.IsTrue(mText.StartsWith('### Hauptthread je Modul'), mText);
   Assert.IsTrue(mText.Contains('nicht lesbar'), mText);
+end;
+
+procedure THangMainThreadTests.MenusCountedIsNamed;
+const
+  cJson = '{"windowSeconds":60,"menusCounted":true,"modules":[{"module":"M1","windowUs":1000}]}';
+begin
+  Assert.IsTrue(THangMainThread.Section(cJson, False).EndsWith(
+    'Offene Kontextmenüs zählen mit (Diagnosemodus aus).'));
+  Assert.IsTrue(THangMainThread.Section(cJson, True).EndsWith('Open context menus count (diagnostic mode off).'));
 end;
 
 initialization

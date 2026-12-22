@@ -35,6 +35,9 @@ type
     /// <summary>analyze_report liest, was das Plugin schreibt.</summary>
     [Test]
     procedure ServerRendersTheJson;
+    /// <summary>Zählen offene Kontextmenüs mit, sagen es Gesamtzeile und JSON.</summary>
+    [Test]
+    procedure CountedMenusAreNamed;
   end;
 
 implementation
@@ -111,6 +114,20 @@ begin
   Assert.StartsWith('### ', mText);
   Assert.Contains(mText, TAtlasModuleLoadReport.EmptyCaption);
   Assert.DoesNotContain(mText, ' | ');
+end;
+
+procedure TAtlasModuleLoadReportTests.CountedMenusAreNamed;
+var
+  mSnapshot: TAtlasModuleLoadSnapshot;
+  mPlain: string;
+begin
+  FLoad.Add('Atlas.IDE.Editor', 'TCaret.Moved', cSecond, 60 * cMs);
+  mSnapshot := FLoad.Snapshot(cSecond);
+  mPlain := TAtlasModuleLoadReport.TotalLine(mSnapshot);
+  mSnapshot.MenusCounted := True;
+  Assert.IsTrue(TAtlasModuleLoadReport.TotalLine(mSnapshot).StartsWith(mPlain + ' '));
+  Assert.IsTrue(THangMainThread.Section(TAtlasModuleLoadReport.Json(mSnapshot), False).EndsWith(
+    'Offene Kontextmenüs zählen mit (Diagnosemodus aus).'));
 end;
 
 procedure TAtlasModuleLoadReportTests.ServerRendersTheJson;

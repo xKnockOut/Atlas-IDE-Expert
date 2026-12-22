@@ -1,9 +1,9 @@
 ﻿/// <summary>Schreibt den Abschnitt „Hauptthread je Modul“ aus main-thread.json des Diagnosepakets (#3925) als
 /// Markdown, deutsch oder englisch, für die Auswertung (MCP analyze_report).</summary>
 /// <remarks>
-/// Die Datei schreibt das Plugin (Atlas.Plugin.Diagnostics.ModuleLoadReport.Json): windowSeconds, slowUs und je
-/// Modul Zeiten in µs, das teuerste zuerst. Der Abschnitt zeigt die ersten cTopModules mit Zeit im Fenster und
-/// seit Start, Spitzen und längstem Eintrag, die übrigen in einer Zeile, darunter die Zeit von Atlas insgesamt.
+/// Die Datei schreibt das Plugin (Atlas.Plugin.Diagnostics.ModuleLoadReport.Json): windowSeconds, slowUs,
+/// menusCounted (offene Kontextmenüs zählen mit) und je Modul Zeiten in µs, das teuerste zuerst. Der Abschnitt zeigt
+/// die ersten cTopModules mit Zeit im Fenster und seit Start, Spitzen und längstem Eintrag, die übrigen in einer Zeile, darunter die Zeit von Atlas insgesamt.
 /// Zeiten in ms mit Punkt. Unbekannte und fehlende Felder schaden nicht.</remarks>
 unit Atlas.Text.HangReport.MainThread;
 
@@ -38,7 +38,7 @@ type
   end;
 
 {$SCOPEDENUMS ON}
-  TMainThreadTextId = (Title, Header, Rest, Total, Empty, Unreadable);
+  TMainThreadTextId = (Title, Header, Rest, Total, Menus, Empty, Unreadable);
 {$SCOPEDENUMS OFF}
 
 const
@@ -50,6 +50,8 @@ const
       'most expensive entry |'),
     (De: 'Übrige Module: %d, zusammen %s ms.'; En: 'Other modules: %d, together %s ms.'),
     (De: 'Atlas gesamt %s ms von %d s im Hauptthread.'; En: 'Atlas total %s ms of %d s on the main thread.'),
+    (De: 'Offene Kontextmenüs zählen mit (Diagnosemodus aus).';
+     En: 'Open context menus count (diagnostic mode off).'),
     (De: 'Kein Eintrag gemessen.'; En: 'No entry measured.'),
     (De: 'Die Datei mit den Zeiten je Modul ist nicht lesbar.';
      En: 'The file with the times per module cannot be read.'));
@@ -120,6 +122,10 @@ begin
       Ms(mRestUs)]));
   end;
   ALines.Add(Format(Say(AEnglish, TMainThreadTextId.Total), [Ms(mAllUs), mSeconds]));
+  if TJsonRead.Flag(ARoot, 'menusCounted') then
+  begin
+    ALines.Add(Say(AEnglish, TMainThreadTextId.Menus));
+  end;
 end;
 
 { THangMainThread }

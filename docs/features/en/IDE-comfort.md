@@ -386,10 +386,11 @@ With the diagnostic mode on, *Atlas diagnostics* shows what in Atlas is slow rig
 - *Pause*, *Reset* and *Copy report* (without source code and file names)
 - Switched off, no measuring point runs
 - *Main thread per module* (#3925, `diagnostics.mainThreadByModule`, on by default) measures on its own, also without the diagnostic mode, so that a diagnostic package shows the minutes before a hang:
-  - an entry is a timer, a notifier, a command or a queued call; its name is the method that creates it. When one module calls into another, the time counts only there
-  - time in modal dialogs and in calls into the IDE does not count; open context menus are excluded only in diagnostic mode
-  - IDE callbacks that do not run through Atlas's guard are missing; callbacks the core wraps count for `Atlas.IDE.Base`
+  - an entry is a timer, a notifier, a command, a queued call or a server answer; its name is the method that creates it. When one module calls into another, the time counts only there
+  - time in modal dialogs and in calls into the IDE does not count; open context menus are excluded only in diagnostic mode, otherwise the line with the total says that they count. When a modal dialog opens a second one, the time of the second counts
+  - timers and IDE callbacks that do not run through Atlas's guard are missing; callbacks the core wraps count for `Atlas.IDE.Base`
   - once a module unregisters it disappears from the table
+  - *Pause* also freezes this tab (measuring goes on), *Reset* also restarts its measurement
 
 <a id="analyze-diagnostic-package"></a>
 ### Analyzing the diagnostic package (#3636)

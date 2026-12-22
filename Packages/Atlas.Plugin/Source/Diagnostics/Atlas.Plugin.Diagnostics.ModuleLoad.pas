@@ -59,6 +59,8 @@ type
   TAtlasModuleLoadSnapshot = record
     SlowUs: Int64;
     WindowSeconds: Integer;
+    /// <summary>Zählt die Zeit offener Kontextmenüs mit (ohne Diagnosemodus)?</summary>
+    MenusCounted: Boolean;
     /// <summary>Nach Summe der letzten Sekunden, dann seit Start, dann nach Namen.</summary>
     Rows: TArray<TAtlasModuleLoadRow>;
   end;
@@ -135,6 +137,8 @@ uses
 
 const
   cUsPerSecond = 1000000;
+  /// <summary>Anfangsgröße der Liste abgemeldeter Module, damit sie später nicht wächst.</summary>
+  cClosedCapacity = 32;
 
 function CompareRows(const ALeft, ARight: TAtlasModuleLoadRow): Integer;
 begin
@@ -299,6 +303,7 @@ begin
   FEnabled := True;
   FModules := TObjectDictionary<string, TModule>.Create([doOwnsValues]);
   FClosed := TList<string>.Create;
+  FClosed.Capacity := cClosedCapacity;
 end;
 
 destructor TAtlasModuleLoad.Destroy;
