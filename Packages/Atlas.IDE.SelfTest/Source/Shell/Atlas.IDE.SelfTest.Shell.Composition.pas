@@ -85,6 +85,7 @@ end;
 
 procedure UnregisterModule;
 begin
+  TAtlasSelfTestService.EndRun;
   TAtlasModuleHost.Unregister(GScope, TAtlasSelfTestModule.cModuleId, HInstance, ReleaseModule);
 end;
 

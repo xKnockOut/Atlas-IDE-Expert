@@ -27,6 +27,10 @@ type
     /// <summary>Beim Start des Moduls: Umgebung, Zugang zur IDE und Sitzung anlegen, dazu der Lauf ohne Bedienung,
     /// falls verlangt.</summary>
     class procedure Start; static;
+    /// <summary>Beendet einen laufenden Lauf und stellt zurück, was er gestört hat; die Sitzung bleibt. Vor dem
+    /// Abmelden des Moduls: Das Zurückstellen meldet andere Module an und darf nicht in dessen Abmeldung fallen.
+    /// </summary>
+    class procedure EndRun; static;
     /// <summary>Beim Stoppen des Moduls: Fenster lösen und freigeben, danach Lauf ohne Bedienung und Sitzung.</summary>
     class procedure Stop; static;
     /// <summary>Fenster zeigen; ist es nicht schon sichtbar, vorher die Szenarien neu lesen.</summary>
@@ -192,10 +196,21 @@ begin
   end;
 end;
 
+class procedure TAtlasSelfTestService.EndRun;
+begin
+  // Zuerst der Lauf ohne Bedienung: Sonst schriebe er jetzt einen Bericht und beendete die IDE.
+  FreeAndNil(GAutoRun);
+  if GSession <> nil then
+  begin
+    GSession.Stop;
+  end;
+end;
+
 class procedure TAtlasSelfTestService.Stop;
 var
   mFrame: TAtlasSelfTestFrame;
 begin
+  EndRun;
   mFrame := TAtlasIdeSelfTestWindow.ExistingFrame;
   if mFrame <> nil then
   begin
@@ -203,8 +218,7 @@ begin
   end;
   // Fenster zuerst: kein Ereignis des Frames erreicht die Sitzung mehr.
   TAtlasIdeSelfTestWindow.Release;
-  // Die Sitzung hält den Lauf an und den Zeitgeber der Umgebung; danach fällt die Umgebung mit ihm.
-  FreeAndNil(GAutoRun);
+  // Die Sitzung hält den Zeitgeber der Umgebung; danach fällt die Umgebung mit ihm.
   FreeAndNil(GSession);
   GEnvironment := nil;
 end;
