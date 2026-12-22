@@ -64,6 +64,7 @@ type
     class function GetSize(const AFileName: string): Int64; static;
     class function GetLastWriteTime(const AFileName: string): TDateTime; static;
     class function GetLastWriteTimeUtc(const AFileName: string): TDateTime; static;
+    /// <summary>Setzt den Zeitstempel der letzten Änderung von APath.</summary>
     class procedure SetLastWriteTime(const AFileName: string; const ADateTime: TDateTime); static;
   end;
 
@@ -79,6 +80,7 @@ type
     class function GetCurrentDirectory: string; static;
     class function GetLastWriteTime(const APath: string): TDateTime; static;
     class function GetLastWriteTimeUtc(const APath: string): TDateTime; static;
+    class procedure SetLastWriteTime(const APath: string; const ADateTime: TDateTime); static;
     class function GetFiles(const APath: string): TArray<string>; overload; static;
     class function GetFiles(const APath, ASearchPattern: string): TArray<string>; overload; static;
     class function GetFiles(const APath, ASearchPattern: string; ASearchOption: TSearchOption): TArray<string>;
@@ -539,6 +541,12 @@ end;
 class function TDirectory.GetLastWriteTime(const APath: string): TDateTime;
 begin
   Result := TFile.GetLastWriteTime(APath);
+end;
+
+class procedure TDirectory.SetLastWriteTime(const APath: string; const ADateTime: TDateTime);
+begin
+  // utime(2) gilt für Ordner wie für Dateien.
+  TFile.SetLastWriteTime(APath, ADateTime);
 end;
 
 class function TDirectory.GetFiles(const APath: string): TArray<string>;

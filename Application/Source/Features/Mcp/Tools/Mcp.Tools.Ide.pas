@@ -15,6 +15,7 @@ uses
   System.SysUtils,
   System.JSON,
   Mcp.EditTools,
+  Mcp.Server,
   Mcp.IdeDebug,
   Mcp.IdeQuestions,
   Atlas.Text.IdeContext,
@@ -25,11 +26,17 @@ uses
   Mcp.Contract.Process;
 
 type
+  /// <summary>Die IDE hat einen Auftrag nicht übernommen, etwa weil sie gerade baut (#3932); später noch einmal
+  /// versuchen lohnt.</summary>
+  EMcpIdeBusy = class(EMcpToolError);
+
   /// <summary>Projekt öffnen, das in keiner IDE offen ist (#2895): Projektdateien unter dem Arbeitsordner (erst bei
   /// Bedarf gelesen) und Zustimmung nach mcp.openProjects. Default = nie öffnen.</summary>
   TMcpIdeOpen = record
     Candidates: TFunc<TArray<string>>;
     MayOpen: TMcpMayOpenFunc;
+    /// <summary>Nur für diesen Bau öffnen und danach wieder schließen (#3932).</summary>
+    Temporary: Boolean;
   end;
 
   /// <summary>Herkunft der Aufträge an die IDE beim Aufruf (#2616).</summary>
@@ -83,7 +90,7 @@ type
     /// <summary>Baut AProject ('' = aktives Projekt) in der laufenden IDE über das Atlas-Plugin (#261) und wartet
     /// auf das Ende. Ist AProject in keiner IDE offen, öffnet es die IDE nach AOpen (#2895). EMcpToolError mit dem
     /// Grund, wenn keine IDE mit Atlas-Plugin das Projekt offen hat (und es nicht öffnen darf) oder sie den Auftrag
-    /// nicht annimmt.</summary>
+    /// ablehnt; EMcpIdeBusy, wenn sie ihn nicht übernimmt.</summary>
     function BuildInIde(const ARoot, AProject, AMode, AConfiguration, APlatform: string;
       const AOpen: TMcpIdeOpen): TIdeBuild;
     /// <summary>Debug-Werkzeug ATool (#1874) in der laufenden IDE: debug_start wählt die IDE wie build_project nach
@@ -101,7 +108,6 @@ uses
   System.Classes,
   System.IOUtils,
   Atlas.Common.Documents.FileEncoding,
-  Mcp.Server,
   Mcp.BuildTools,
   Mcp.IdeEdits,
   Mcp.IdeInbox,
@@ -423,6 +429,30 @@ begin
     end;
 end;
 
+/// <summary>IDE für den Bau von AProject; AProjectFile = die Projektdatei, die sie bauen soll. EMcpToolError mit dem
+/// Grund, wenn keine passt.</summary>
+function PickBuildIde(const AEntries: TArray<TMcpIdeEntry>; const ARoot, AProject: string; const AOpen: TMcpIdeOpen;
+  out AProjectFile: string): Cardinal;
+var
+  mReason: string;
+  mFound: Boolean;
+begin
+  if AOpen.Temporary then
+  begin
+    AProjectFile := AProject;
+    mFound := TMcpIdeBuilds.PickCopy(AEntries, ARoot, AProject, AOpen.MayOpen, Result, mReason);
+  end
+  else
+  begin
+    mFound := TMcpIdeBuilds.PickOrOpen(AEntries, ARoot, AProject, AOpen.Candidates, AOpen.MayOpen, Result,
+      AProjectFile, mReason);
+  end;
+  if not mFound then
+  begin
+    raise EMcpToolError.Create(mReason);
+  end;
+end;
+
 /// <summary>Baut AProject ('' = aktives Projekt) in der laufenden IDE über das Atlas-Plugin (#261) und wartet
 /// auf das Ende. EMcpToolError mit dem Grund, wenn keine IDE mit Atlas-Plugin das Projekt offen hat oder sie
 /// den Auftrag nicht annimmt.</summary>
@@ -431,7 +461,8 @@ function TMcpIde.BuildInIde(const ARoot, AProject, AMode, AConfiguration, APlatf
 var
   mRequest: TMcpIdeBuildRequest;
   mPid: Cardinal;
-  mWanted, mBuildText, mReason, mInbox: string;
+  mBuildText, mReason, mInbox: string;
+  mOutcome: TMcpIdeBuildOutcome;
 begin
   mRequest := Default(TMcpIdeBuildRequest);
   mRequest.Mode := AMode;
@@ -446,15 +477,16 @@ begin
   mRequest.Configuration := AConfiguration;
   mRequest.Platform := APlatform;
   mRequest.Origin := Origin;
-  mWanted := WantedProject(ARoot, AProject);
-  if not TMcpIdeBuilds.PickOrOpen(RunningIdes, ARoot, mWanted, AOpen.Candidates, AOpen.MayOpen, mPid,
-    mRequest.Project, mReason) then
-  begin
-    raise EMcpToolError.Create(mReason);
-  end;
+  mRequest.Temporary := AOpen.Temporary;
+  mPid := PickBuildIde(RunningIdes, ARoot, WantedProject(ARoot, AProject), AOpen, mRequest.Project);
   mInbox := TMcpIdeBuilds.InboxOf(TPath.Combine(TAppData.Local, 'Atlas'), mPid);
-  if TMcpIdeBuilds.Send(mInbox, mRequest, FProcess.FolderWait(mInbox, TMcpIdeBuilds.cPollMs, cAnswerSafetyMs),
-    TickClock(), mBuildText, mReason) <> TMcpIdeBuildOutcome.Done then
+  mOutcome := TMcpIdeBuilds.Send(mInbox, mRequest, FProcess.FolderWait(mInbox, TMcpIdeBuilds.cPollMs,
+    cAnswerSafetyMs), TickClock(), mBuildText, mReason);
+  if mOutcome = TMcpIdeBuildOutcome.NotTaken then
+  begin
+    raise EMcpIdeBusy.Create(mReason);
+  end;
+  if mOutcome <> TMcpIdeBuildOutcome.Done then
   begin
     raise EMcpToolError.Create(mReason);
   end;

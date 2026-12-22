@@ -16,6 +16,7 @@ The server offers Claude Code 66 MCP tools:
 - follow the history of a method across renames and moves, with issues (`get_symbol_history`)
 - find the commits in which a text was added or disappeared (`search_history`)
 - find the commit that turned a test red (`find_breaking_commit`)
+- find the uncommitted change that turned a test red (`find_breaking_change`)
 - find errors that only arise when two branches are merged (`get_merge_risks`)
 - find the shortest path between two symbols or units (`find_path`)
 - read declarations with their rationale comments (`get_rationale`) and type and call hierarchies
