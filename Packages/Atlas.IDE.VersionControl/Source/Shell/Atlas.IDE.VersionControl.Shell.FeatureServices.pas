@@ -24,10 +24,8 @@ uses
   Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Bar;
 
 type
-  /// <summary>Dienste je Feature für die Komposition.</summary>
   TAtlasVcsFeatureServices = class
   private class var
-    /// <summary>Beobachtete Anmeldekonsolen; nil ohne.</summary>
     FLogins: TAtlasVcsLoginWatch;
   public
     /// <summary>Prozessläufer, Auswahl der Umsetzung, Teamdatei und Anmeldekonsole für TAtlasIdeVcsCore.</summary>
@@ -60,13 +58,13 @@ uses
   Atlas.VersionControl.Repository.Composition,
   Atlas.VersionControl.Repository.Providers.ProcessRunner,
   Atlas.IDE.Base.Platform.TeamFile,
-  Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Base.Foundation.IssueWork,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Projects.Summaries,
+  Atlas.ToolsApi.Files.Service,
   Atlas.IDE.VersionControl.Branching.Hosting.Flow,
   Atlas.IDE.VersionControl.Branching.Providers.Plan,
   Atlas.IDE.VersionControl.BranchOverview.Providers.Plan,
@@ -74,7 +72,6 @@ uses
   Atlas.IDE.VersionControl.LineChanges.Providers.Staging,
   Atlas.IDE.VersionControl.Shelf.Hosting.Service;
 
-/// <summary>Zeitlimit aus den Einstellungen, mindestens der übergebene Wert (#765).</summary>
 function AtLeast: TFunc<Cardinal, Cardinal>;
 begin
   Result :=

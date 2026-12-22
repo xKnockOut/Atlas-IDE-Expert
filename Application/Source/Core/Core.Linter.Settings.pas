@@ -45,6 +45,10 @@ type
     class function SourceRootOf(const AOptions: TCommandLineOptions; const AConfigRoot: string): string; static;
     /// <summary>Filter aus --rules, --units und --min-severity.</summary>
     class function FilterOf(const AOptions: TCommandLineOptions): TFindingFilter; static;
+    /// <summary>Arbeitsthreads für AFiles Dateien: --threads vor der Einstellung checkThreads; 0 = automatisch.
+    /// </summary>
+    class function ThreadsFor(const AOptions: TCommandLineOptions; const ASettings: TServerSettings;
+      AFiles: Integer): Integer; static;
     /// <summary>Prüft Kombinationen der Befehlszeile von --check; False mit Meldung auf stderr. --update-baseline
     /// mit --changed/--diff ist erlaubt und bekommt nur einen Hinweis (die Baseline gilt immer für alle Dateien).
     /// </summary>
@@ -56,6 +60,7 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  Atlas.Common.Checks.OrderedRun,
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Configuration.Scopes,
   Atlas.Common.Diagnostics.ServerActivity,
@@ -294,6 +299,19 @@ begin
   begin
     Result := TLinterBaselineRun.OptionError(AOptions);
   end;
+end;
+
+class function TLinterSettings.ThreadsFor(const AOptions: TCommandLineOptions; const ASettings: TServerSettings;
+  AFiles: Integer): Integer;
+var
+  mConfigured: Integer;
+begin
+  mConfigured := ASettings.CheckThreads;
+  if AOptions.ThreadsGiven then
+  begin
+    mConfigured := AOptions.Threads;
+  end;
+  Result := TOrderedRun.ThreadsFor(mConfigured, AFiles);
 end;
 
 class function TLinterSettings.Validate(const AOptions: TCommandLineOptions): Boolean;

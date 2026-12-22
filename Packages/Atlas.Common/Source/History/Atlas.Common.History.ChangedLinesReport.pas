@@ -35,6 +35,9 @@ type
     Ref: string;
     /// <summary>Die verlangte Basis gab es nicht; Base ist die, die galt.</summary>
     Substituted: Boolean;
+    /// <summary>Base = Branch: Der Abzweig ist der letzte übertragene Stand selbst; der Zweig bringt nichts Eigenes
+    /// mit, verglichen ist nur nicht Übertragenes (#2053).</summary>
+    AtHead: Boolean;
     /// <summary>Tage bei Base = Days, sonst 0.</summary>
     Days: Integer;
     RepoRoot: string;
@@ -158,6 +161,7 @@ begin
   Result.AddPair('base', BaseName(AAnswer.Base));
   Result.AddPair('ref', AAnswer.Ref);
   Result.AddPair('substituted', TJSONBool.Create(AAnswer.Substituted));
+  Result.AddPair('atHead', TJSONBool.Create(AAnswer.AtHead));
   if AAnswer.Base = TChangedBase.Days then
   begin
     Result.AddPair('days', TJSONNumber.Create(AAnswer.Days));

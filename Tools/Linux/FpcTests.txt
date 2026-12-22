@@ -98,6 +98,8 @@ Atlas.Common.Semantics.Impact.Tests
 Atlas.Common.Semantics.InheritedMembers.Tests
 Atlas.Common.Semantics.NameResolver.LanguageFeatures.Tests
 Atlas.Common.Semantics.NameResolver.Parts.Tests
+Atlas.Common.Semantics.NameResolver.SignatureKeys.Tests
+Atlas.Common.Semantics.NameResolver.Overrides.Tests
 Atlas.Common.Semantics.NameResolver.RecordConstants.Tests
 Atlas.Common.Semantics.NameResolver.Tests
 Atlas.Common.Semantics.Namespaces.Tests
@@ -281,6 +283,11 @@ Atlas.IDE.Tracker.Issues.CodeLinks.Tests
 Atlas.IDE.Tracker.Issues.Connections.Tests
 Atlas.IDE.Tracker.Issues.Files.Tests
 Atlas.IDE.Tracker.Issues.FinishCheck.Tests
+Atlas.IDE.Tracker.Issues.FinishRequests.Tests
+Atlas.IDE.Tracker.Issues.FinishTests.Tests
+Atlas.IDE.Tracker.Issues.FinishFiles.Tests
+Atlas.IDE.Tracker.Issues.FinishRun.Tests
+Atlas.IDE.Tracker.Issues.IssueFinish.Tests
 Atlas.IDE.Tracker.Issues.FlowMap.Tests
 Atlas.IDE.Tracker.Issues.FlowReport.Tests
 Atlas.IDE.Tracker.Issues.Hosting.BoardLanes.Tests
@@ -1225,6 +1232,7 @@ Atlas.Common.CodeActions.Json.Tests
 Atlas.Common.Semantics.Renames.Tests
 Atlas.Common.Semantics.RenameDocs.Tests
 Atlas.Common.Semantics.TypeParameterRenames.Tests
+Atlas.Common.Semantics.TypeParameterOwners.Tests
 Lsp.ResourceStringCommands.Tests
 Lsp.RoutineParameters.Tests
 Lsp.SettingsCommands.Tests
@@ -1765,6 +1773,12 @@ Atlas.Common.Protobuf.Writer.Tests
 Atlas.Common.Scip.Encoder.Tests
 Atlas.Common.Scip.Export.Tests
 Atlas.Common.Scip.Symbols.Tests
+Atlas.Common.Scip.Targets.Tests
+Atlas.Common.Scip.Includes.Tests
+Atlas.Common.Scip.Document.Tests
+Atlas.Common.Scip.TypeParameters.Tests
+Atlas.Common.Scip.Units.Tests
+Atlas.Common.Scip.Information.Tests
 Atlas.Common.Index.Freshness.Tests
 Atlas.Common.Todos.Keywords.Tests
 Atlas.Common.RuntimeFiles.Tests

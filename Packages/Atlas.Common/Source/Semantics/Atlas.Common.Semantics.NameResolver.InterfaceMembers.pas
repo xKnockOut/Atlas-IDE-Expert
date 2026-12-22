@@ -11,23 +11,16 @@ uses
   System.Generics.Collections,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver.Symbols,
-  Atlas.Common.Semantics.NameResolver.Expressions;
+  Atlas.Common.Semantics.NameResolver.Expressions,
+  Atlas.Common.Semantics.NameResolver.SignatureKeys;
 
 type
-  /// <summary>Typtexte ohne Unit-Präfixe: "System.Classes.TList" → "TList".</summary>
-  TResolverUnqualify = class
-  public
-    /// <summary>AText mit jedem Bezeichner ohne Unit-Präfix (Units aus AIndex oder AOwnUnit).</summary>
-    class function TypeText(const AIndex: ISymbolIndex; const AText, AOwnUnit: string): string; static;
-    /// <summary>Punktkette AChain ohne das längste Präfix, das eine Unit ist.</summary>
-    class function Chain(const AIndex: ISymbolIndex; const AChain, AOwnUnit: string): string; static;
-  end;
-
   /// <summary>Sammelt für einen Aufruf die fehlenden Interface-Methoden einer Klasse.</summary>
   TResolverInterfaceMembers = class
   private
     FParts: TResolverParts;
     FOwnUnitName: string;
+    FKeys: TResolverSignatureKeys;
     // Signaturschlüssel implementierter Methoden, Namen von Methoden der RTL-Basis ohne Index, Zuordnungen
     // ("ifoo.bar"), schon besuchte und delegierte Interfaces.
     FImplemented: TDictionary<string, Boolean>;
@@ -37,14 +30,6 @@ type
     FDelegated: TDictionary<string, Boolean>;
     FList: TList<TResolvedSymbol>;
     FComplete: Boolean;
-    /// <summary>Typbindungen (T=Typ) mit Typtexten ohne Unit-Präfixe, auch der eigenen Unit.</summary>
-    function Unqualified(const ABindings: TArray<string>): TArray<string>;
-    /// <summary>Typname, auf den der schlichte Alias ATypeText in AUnit zeigt (TV = Integer ergibt Integer); eigene
-    /// Typen (type Integer) und unbekannte Namen bleiben.</summary>
-    function AliasTarget(const ATypeText: string; const AUnit: TUnitIndex): string;
-    /// <summary>Signaturschlüssel der Methode ASymbol mit eingesetzten Typargumenten; schlichte Aliasse zählen als ihr
-    /// Ziel.</summary>
-    function KeyOf(const ASymbol: TIndexSymbol; const ABindings: TArray<string>; const AUnit: TUnitIndex): string;
     /// <summary>Trägt die Methoden einer RTL-Basis ohne Index (TObject, TInterfacedObject und Verwandte) nach Namen
     /// ein; False, wenn ABase keine bekannte Wurzel ist.</summary>
     function AddRoot(const ABase: string): Boolean;
@@ -100,31 +85,6 @@ const
   cInterfacedRoots: array[0..4] of string = ('TInterfacedObject', 'TAggregatedObject', 'TContainedObject',
     'TSingletonImplementation', 'TNoRefCountObject');
   cInterfaceMethods: array[0..2] of string = ('QueryInterface', '_AddRef', '_Release');
-  cIdentifierStart: TSysCharSet = ['A'..'Z', 'a'..'z', '_', '&'];
-  cIdentifierChars: TSysCharSet = ['A'..'Z', 'a'..'z', '_', '0'..'9', '.', '&'];
-
-/// <summary>Name und Parametertypen ohne Unit-Präfix, für den Vergleich von Methodensignaturen (#466).</summary>
-function SignatureKey(const AName: string; const AParamTypes: TArray<string>): string;
-var
-  mIndex: Integer;
-  mTypeText: string;
-begin
-  Result := UpperCase(AName) + '(';
-  for mIndex := 0 to High(AParamTypes) do
-  begin
-    mTypeText := AParamTypes[mIndex];
-    if Pos('<', mTypeText) = 0 then
-    begin
-      mTypeText := TResolverText.LastPart(mTypeText);
-    end;
-    if mIndex > 0 then
-    begin
-      Result := Result + ';';
-    end;
-    Result := Result + UpperCase(mTypeText);
-  end;
-  Result := Result + ')';
-end;
 
 /// <summary>Interfaces, deren Methoden fehlen können: AAncestors, sonst die Vorfahren von AOwn mit eingesetzten
 /// Typargumenten. Erst sie binden die Typparameter des Interfaces (IComparer&lt;TKunde&gt;: T=TKunde), sonst
@@ -155,53 +115,6 @@ begin
   end;
 end;
 
-{ TResolverUnqualify }
-
-class function TResolverUnqualify.TypeText(const AIndex: ISymbolIndex; const AText, AOwnUnit: string): string;
-var
-  mIndex, mStart: Integer;
-begin
-  Result := '';
-  mIndex := 1;
-  while mIndex <= Length(AText) do
-  begin
-    if CharInSet(AText[mIndex], cIdentifierStart) then
-    begin
-      mStart := mIndex;
-      while (mIndex <= Length(AText)) and CharInSet(AText[mIndex], cIdentifierChars) do
-      begin
-        Inc(mIndex);
-      end;
-      Result := Result + Chain(AIndex, Copy(AText, mStart, mIndex - mStart), AOwnUnit);
-    end
-    else
-    begin
-      Result := Result + AText[mIndex];
-      Inc(mIndex);
-    end;
-  end;
-end;
-
-class function TResolverUnqualify.Chain(const AIndex: ISymbolIndex; const AChain, AOwnUnit: string): string;
-var
-  mDot: Integer;
-  mPrefix: string;
-  mUnit: TUnitIndex;
-begin
-  // Längstes Präfix, das eine Unit ist, entfernen.
-  mDot := LastDelimiter('.', AChain);
-  while mDot > 0 do
-  begin
-    mPrefix := Copy(AChain, 1, mDot - 1);
-    if ((AOwnUnit <> '') and SameText(mPrefix, AOwnUnit)) or ((AIndex <> nil) and AIndex.FindUnit(mPrefix, mUnit)) then
-    begin
-      Exit(Copy(AChain, mDot + 1, MaxInt));
-    end;
-    mDot := LastDelimiter('.', mPrefix);
-  end;
-  Result := AChain;
-end;
-
 { TResolverInterfaceMembers }
 
 constructor TResolverInterfaceMembers.Create(const AParts: TResolverParts; const AOwnUnitName: string);
@@ -209,6 +122,7 @@ begin
   inherited Create;
   FParts := AParts;
   FOwnUnitName := AOwnUnitName;
+  FKeys := TResolverSignatureKeys.Create(AParts);
   FImplemented := TDictionary<string, Boolean>.Create;
   FByName := TDictionary<string, Boolean>.Create;
   FResolutions := TDictionary<string, Boolean>.Create;
@@ -225,81 +139,8 @@ begin
   FResolutions.Free;
   FByName.Free;
   FImplemented.Free;
+  FKeys.Free;
   inherited;
-end;
-
-function TResolverInterfaceMembers.Unqualified(const ABindings: TArray<string>): TArray<string>;
-var
-  mIndex, mEqual: Integer;
-begin
-  Result := Copy(ABindings);
-  for mIndex := 0 to High(Result) do
-  begin
-    mEqual := Pos('=', Result[mIndex]);
-    // Auch die eigene Unit, falls sie (noch) nicht im Index steht.
-    Result[mIndex] := Copy(Result[mIndex], 1, mEqual) +
-      TResolverUnqualify.TypeText(FParts.Place.Index, Copy(Result[mIndex], mEqual + 1, MaxInt), FOwnUnitName);
-  end;
-end;
-
-/// <summary>Ist AText eine schlichte Namenskette (A, A.B), kein Typausdruck mit Typargumenten, array oder ^?</summary>
-function IsNameChain(const AText: string): Boolean;
-var
-  mIndex: Integer;
-begin
-  Result := (AText <> '') and CharInSet(AText[1], cIdentifierStart);
-  for mIndex := 2 to Length(AText) do
-  begin
-    Result := Result and CharInSet(AText[mIndex], cIdentifierChars);
-  end;
-end;
-
-function TResolverInterfaceMembers.AliasTarget(const ATypeText: string; const AUnit: TUnitIndex): string;
-var
-  mCurrent, mNext: TResolvedSymbol;
-  mFrom: TUnitIndex;
-  mDepth: Integer;
-begin
-  // Typname, auf den der schlichte Alias ATypeText (in AUnit) zeigt: TV = Integer ist Integer, TW = UnicodeString
-  // ist string (E2211 im Korpus: Parameter der Klasse mit Alias, im Interface mit dem Ziel). "TV = type Integer"
-  // ist ein eigener Typ und bleibt, ebenso unbekannte Namen.
-  Result := TResolverText.BuiltinAlias(ATypeText);
-  if not IsNameChain(ATypeText) or TResolverText.IsBuiltinTypeName(ATypeText) or
-    not FParts.Lookup.ResolveTypeText(ATypeText, AUnit, True, mCurrent) then
-  begin
-    Exit;
-  end;
-  mDepth := 0;
-  while not mCurrent.Builtin and (mCurrent.SymbolKind = TIndexSymbolKind.TypeAlias) and (mCurrent.TypeName <> '') and
-    (mCurrent.TypeArgs = '') and IsNameChain(mCurrent.TypeName) and
-    not TResolverText.IsDistinctAlias(mCurrent.Signature) and (mDepth < cMaxDepth) do
-  begin
-    if not FParts.Units.UnitOf(mCurrent, mFrom) or
-      not FParts.Lookup.ResolveTypeText(mCurrent.TypeName, mFrom, True, mNext) then
-    begin
-      // Ziel ohne Index (eingebauter Typ wie WideString): sein Name.
-      Exit(TResolverText.BuiltinAlias(TResolverText.LastPart(mCurrent.TypeName)));
-    end;
-    mCurrent := mNext;
-    Inc(mDepth);
-  end;
-  Result := TResolverText.BuiltinAlias(mCurrent.Name);
-end;
-
-function TResolverInterfaceMembers.KeyOf(const ASymbol: TIndexSymbol; const ABindings: TArray<string>;
-  const AUnit: TUnitIndex): string;
-var
-  mTypes: TArray<string>;
-  mIndex: Integer;
-begin
-  // Signaturschlüssel mit eingesetzten Typargumenten; schlichte Aliase zählen als ihr Ziel.
-  mTypes := Copy(ASymbol.ParamTypes);
-  for mIndex := 0 to High(mTypes) do
-  begin
-    mTypes[mIndex] := AliasTarget(TResolverUnqualify.TypeText(FParts.Place.Index,
-      TResolverText.Substitute(mTypes[mIndex], ABindings), ''), AUnit);
-  end;
-  Result := SignatureKey(ASymbol.Name, mTypes);
 end;
 
 function TResolverInterfaceMembers.AddRoot(const ABase: string): Boolean;
@@ -363,12 +204,12 @@ var
   mSymbol: TIndexSymbol;
 begin
   // Methoden der Klasse, dazu Zuordnungen "IFoo.Bar = Baz".
-  mBindings := Unqualified(AClass.Bindings);
+  mBindings := FKeys.Unqualified(AClass.Bindings, FOwnUnitName);
   for mSymbol in AUnit.Symbols do
   begin
     if SameText(mSymbol.Container, AClass.QualifiedName) and (mSymbol.Kind in cRoutineKinds) then
     begin
-      FImplemented.AddOrSetValue(KeyOf(mSymbol, mBindings, AUnit), True);
+      FImplemented.AddOrSetValue(FKeys.KeyOf(mSymbol, mBindings, AUnit), True);
     end
     else if SameText(mSymbol.QualifiedName, AClass.QualifiedName) then
     begin
@@ -448,14 +289,14 @@ var
   mKey: string;
   mMember: TResolvedSymbol;
 begin
-  mBindings := Unqualified(AIntf.Bindings);
+  mBindings := FKeys.Unqualified(AIntf.Bindings, FOwnUnitName);
   for mSymbol in AUnit.Symbols do
   begin
     if not SameText(mSymbol.Container, AIntf.QualifiedName) or not (mSymbol.Kind in cRoutineKinds) then
     begin
       Continue;
     end;
-    mKey := KeyOf(mSymbol, mBindings, AUnit);
+    mKey := FKeys.KeyOf(mSymbol, mBindings, AUnit);
     if IsCovered(mKey, AIntf, mSymbol) then
     begin
       Continue;

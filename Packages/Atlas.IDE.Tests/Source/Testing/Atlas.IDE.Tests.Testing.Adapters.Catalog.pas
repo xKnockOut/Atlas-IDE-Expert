@@ -33,10 +33,14 @@ type
     procedure TakeFile(const AFileName: string);
     /// <summary>Stände auffrischen: abgelegte Läufe, danach die Ergebnisse dieser Sitzung.</summary>
     procedure Refresh;
-    /// <summary>Volle Namen aller Testmethoden der offenen Testprojekte.</summary>
-    function AllNames: TArray<string>;
     /// <summary>Testprojekt und Testunit des Tests AFullName; False, wenn er in keinem offenen steht.</summary>
     function Locate(const AFullName: string; out AProject, AFileName: string): Boolean;
+    /// <summary>Die Pascal-Units der offenen Testprojekte.</summary>
+    class function Units: TArray<string>; static;
+    /// <summary>Volle Namen aller Testmethoden in den Units AFiles (AAll) und derer mit [Ignore] (AIgnored).</summary>
+    procedure Collect(const AFiles: TArray<string>; out AAll, AIgnored: TArray<string>);
+    /// <summary>Läufer, der jetzt Tests starten kann; sonst nil mit Grund.</summary>
+    function Ready(out AReason: string): TAtlasIdeTests;
   public
     /// <summary>ATests liefert den Läufer; nil, solange „Tests ausführen“ aus ist.</summary>
     constructor Create(const ATests: TFunc<TAtlasIdeTests>);
@@ -46,6 +50,12 @@ type
     /// <inheritdoc/>
     function RanLast(const ANames: TArray<string>): TArray<Boolean>;
     /// <inheritdoc/>
+    function BuiltSince(const ANames: TArray<string>; ASinceUtc: TDateTime): TArray<Boolean>;
+    /// <inheritdoc/>
+    function MethodsOf(const ANames: TArray<string>): TArray<string>;
+    /// <inheritdoc/>
+    function AllMethods: TArray<string>;
+    /// <inheritdoc/>
     function AtCursor(out AFullName: string): Boolean;
     /// <inheritdoc/>
     function Pick(const ACaption: string; var ANames: TArray<string>): Boolean;
@@ -53,6 +63,8 @@ type
     function GoToTest(const AFullName: string): Boolean;
     /// <inheritdoc/>
     function RunTest(const AFullName: string; out AReason: string): Boolean;
+    /// <inheritdoc/>
+    function RunTests(const AFileName: string; const ANames: TArray<string>; out AReason: string): Boolean;
   end;
 
 implementation
@@ -100,6 +112,7 @@ var
   mRun: TTestRunFile;
   mCases: TArray<TTestCaseResult>;
   mIndex: Integer;
+  mBuiltUtc: TDateTime;
 begin
   if not FileAge(AFileName, mAge) or (FRead.TryGetValue(AFileName, mKnown) and (mKnown = mAge)) then
   begin
@@ -114,7 +127,13 @@ begin
     begin
       mCases[mIndex] := mRun.Cases[mIndex].Test;
     end;
-    FStates.Take(mCases);
+    // Eine Ablage aus älteren Fassungen nennt den Stand nicht (0): Ihre Ergebnisse gelten als veraltet.
+    mBuiltUtc := mRun.BuiltAtUtc;
+    FStates.Take(mCases,
+      function(const ACase: TTestCaseResult): TDateTime
+      begin
+        Result := mBuiltUtc;
+      end);
   end;
 end;
 
@@ -130,7 +149,11 @@ begin
   mTests := FTests();
   if mTests <> nil then
   begin
-    FStates.Take(mTests.Report.Cases);
+    FStates.Take(mTests.Report.Cases,
+      function(const ACase: TTestCaseResult): TDateTime
+      begin
+        Result := mTests.Report.BuiltUtc(ACase);
+      end);
   end;
 end;
 
@@ -157,6 +180,24 @@ begin
   Result := TAtlasTestCatalogNames.RanIn(mCases, ANames);
 end;
 
+function TAtlasIdeTestCatalog.BuiltSince(const ANames: TArray<string>; ASinceUtc: TDateTime): TArray<Boolean>;
+begin
+  if Length(ANames) > 0 then
+  begin
+    Refresh;
+  end;
+  Result := FStates.BuiltSince(ANames, ASinceUtc);
+end;
+
+function TAtlasIdeTestCatalog.MethodsOf(const ANames: TArray<string>): TArray<string>;
+var
+  mAll, mIgnored: TArray<string>;
+begin
+  // Nur die Units der gefragten Tests lesen: Beim ersten Mal kosten alle spürbar Zeit.
+  Collect(TAtlasTestCatalogNames.UnitFiles(Units, ANames), mAll, mIgnored);
+  Result := TAtlasTestCatalogNames.MethodsOf(mAll, mIgnored, ANames);
+end;
+
 function TAtlasIdeTestCatalog.AtCursor(out AFullName: string): Boolean;
 var
   mFileName: string;
@@ -173,38 +214,73 @@ begin
   end;
 end;
 
-function TAtlasIdeTestCatalog.AllNames: TArray<string>;
+class function TAtlasIdeTestCatalog.Units: TArray<string>;
 var
   mProject, mFileName: string;
-  mNames: TList<string>;
+  mFiles: TList<string>;
+  mSeen: TDictionary<string, Boolean>;
 begin
-  mNames := TList<string>.Create;
+  mFiles := TList<string>.Create;
+  mSeen := TDictionary<string, Boolean>.Create;
   try
     for mProject in TAtlasIdeTestProjects.TestProjects('') do
     begin
       for mFileName in TAtlasTestsHost.Ide.ModuleFiles(mProject) do
       begin
-        if SameText(ExtractFileExt(mFileName), '.pas') then
+        // Eine Testunit kann zu mehreren Testprojekten gehören.
+        if SameText(ExtractFileExt(mFileName), '.pas') and mSeen.TryAdd(AnsiLowerCase(mFileName), True) then
         begin
-          // Andere Units haben keine Fixtures und damit keine Namen.
-          mNames.AddRange(TAtlasTestCatalogNames.NamesOf(FScans.Scan(mFileName).Found));
+          mFiles.Add(mFileName);
         end;
       end;
     end;
-    Result := mNames.ToArray;
+    Result := mFiles.ToArray;
   finally
-    mNames.Free;
+    mSeen.Free;
+    mFiles.Free;
   end;
+end;
+
+procedure TAtlasIdeTestCatalog.Collect(const AFiles: TArray<string>; out AAll, AIgnored: TArray<string>);
+var
+  mFileName: string;
+  mUnit: TDUnitXUnit;
+  mAll, mIgnored: TList<string>;
+begin
+  mAll := TList<string>.Create;
+  mIgnored := TList<string>.Create;
+  try
+    for mFileName in AFiles do
+    begin
+      // Units ohne Fixtures haben keine Namen.
+      mUnit := FScans.Scan(mFileName).Found;
+      mAll.AddRange(TAtlasTestCatalogNames.NamesOf(mUnit));
+      mIgnored.AddRange(TAtlasTestCatalogNames.IgnoredOf(mUnit));
+    end;
+    AAll := mAll.ToArray;
+    AIgnored := mIgnored.ToArray;
+  finally
+    mIgnored.Free;
+    mAll.Free;
+  end;
+end;
+
+function TAtlasIdeTestCatalog.AllMethods: TArray<string>;
+var
+  mAll, mIgnored: TArray<string>;
+begin
+  Collect(Units, mAll, mIgnored);
+  Result := TAtlasTestCatalogNames.MethodsOf(mAll, mIgnored, mAll);
 end;
 
 function TAtlasIdeTestCatalog.Pick(const ACaption: string; var ANames: TArray<string>): Boolean;
 var
   mPick: TAtlasTestPickList;
-  mNames: TArray<string>;
+  mNames, mIgnored: TArray<string>;
   mStates: TArray<TAtlasNamedTestState>;
   mIndex: Integer;
 begin
-  mNames := AllNames;
+  Collect(Units, mNames, mIgnored);
   Result := False;
   if Length(mNames) = 0 then
   begin
@@ -252,33 +328,65 @@ begin
   Result := Locate(AFullName, mProject, mFileName) and TAtlasIdeTestNavigation.GoToTest(mProject, AFullName);
 end;
 
+function TAtlasIdeTestCatalog.Ready(out AReason: string): TAtlasIdeTests;
+begin
+  AReason := '';
+  Result := FTests();
+  if Result = nil then
+  begin
+    AReason := TAtlasTestsStrings.Text(TAtlasTestsTextId.WelcomeQuickReasonTestsOff);
+  end
+  else if Result.Busy then
+  begin
+    AReason := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsBusy);
+    Result := nil;
+  end;
+end;
+
 function TAtlasIdeTestCatalog.RunTest(const AFullName: string; out AReason: string): Boolean;
 var
   mTests: TAtlasIdeTests;
   mProject, mFileName: string;
   mSelection: TAtlasTestSelection;
 begin
-  AReason := '';
-  mTests := FTests();
-  if mTests = nil then
+  mTests := Ready(AReason);
+  Result := mTests <> nil;
+  if not Result then
   begin
-    AReason := TAtlasTestsStrings.Text(TAtlasTestsTextId.WelcomeQuickReasonTestsOff);
-  end
-  else if mTests.Busy then
-  begin
-    AReason := TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsBusy);
-  end
-  else if not Locate(AFullName, mProject, mFileName) or
-    not TAtlasTestDebug.SelectByName(FScans.Scan(mFileName).Found, AFullName, mSelection) then
-  begin
-    AReason := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsSlowestNotFound, [AFullName]);
-  end
-  else
+    Exit;
+  end;
+  Result := Locate(AFullName, mProject, mFileName) and
+    TAtlasTestDebug.SelectByName(FScans.Scan(mFileName).Found, AFullName, mSelection);
+  if Result then
   begin
     // Die Testunit kann zu mehreren Testprojekten gehören: Der Läufer fragt dann einmal, wie an der Testmarke.
     mTests.RunTests(mFileName, mSelection.Names, False);
+  end
+  else
+  begin
+    AReason := TAtlasTestsStrings.Fmt(TAtlasTestsTextId.TestsSlowestNotFound, [AFullName]);
   end;
-  Result := AReason = '';
+end;
+
+function TAtlasIdeTestCatalog.RunTests(const AFileName: string; const ANames: TArray<string>;
+  out AReason: string): Boolean;
+var
+  mTests: TAtlasIdeTests;
+begin
+  mTests := Ready(AReason);
+  Result := mTests <> nil;
+  if not Result then
+  begin
+    Exit;
+  end;
+  if ANames = nil then
+  begin
+    mTests.RunAll;
+  end
+  else
+  begin
+    mTests.RunTests(AFileName, ANames, False);
+  end;
 end;
 
 end.

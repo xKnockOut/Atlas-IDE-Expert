@@ -456,7 +456,9 @@ begin
     '"uri":"file:///c%3A/p/B.pas","line":7,"reasons":[{"change":"TBaseline.Match","path":["TBaseline.Match",' +
     '"T.M"],"inferred":true}]},{"name":"B.T.N","uri":"file:///c%3A/p/B.pas","line":9,"reasons":[]}],' +
     '"changes":[{"kind":"symbol","name":"TBaseline.Match","place":"implementation","uri":"file:///c%3A/p/A.pas"}],' +
-    '"skipped":[],"limits":{}}');
+    '"files":["file:///c%3A/p/Laden.dfm"],' +
+    '"skipped":[{"uri":"file:///c%3A/p/Lies.md","reason":"keine Delphi-Quelle","outside":false},' +
+    '{"uri":"file:///c%3A/x/C.pas","reason":"nicht in den Projekten","outside":true}],"limits":{}}');
   try
     mFound := TLspSession.AffectedTestsFromJson(mJson);
   finally
@@ -473,6 +475,9 @@ begin
   // Ohne "run" läuft der Test unter seinem Namen.
   Assert.AreEqual('B.T.N', mFound.Tests[1].RunNames[0]);
   Assert.AreEqual('TBaseline.Match', mFound.Changes[0]);
+  Assert.AreEqual(1, mFound.Outside, 'geänderte Quellen außerhalb der Projekte');
+  Assert.AreEqual(1, Integer(Length(mFound.Files)));
+  Assert.IsTrue(mFound.Files[0].EndsWith('Laden.dfm'), mFound.Files[0]);
   mJson := TJSONObject.ParseJSONValue('{"base":"BASE","all":true,"reason":"Testprogramm Tests.dpr geändert"}');
   try
     mFound := TLspSession.AffectedTestsFromJson(mJson);

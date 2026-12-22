@@ -44,7 +44,12 @@ type
     Ref: string;
     /// <summary>Die verlangte Basis gab es nicht (SVN kennt keinen Abzweig); Base ist die, die galt.</summary>
     Substituted: Boolean;
+    /// <summary>Der Abzweig ist der letzte übertragene Stand selbst (#2053): Der Zweig bringt nichts Eigenes mit.
+    /// </summary>
+    AtHead: Boolean;
     Days: Integer;
+    /// <summary>Wurzel der Arbeitskopie.</summary>
+    Root: string;
     Files: TArray<TAtlasChangedFile>;
   end;
 
@@ -55,6 +60,8 @@ type
     /// <summary>Parameter der Anfrage als JSON: eine Datei des Arbeitsbereichs, Basis (uncommitted, branch, days),
     /// Tage und ob Nicht-Übertragenes mitzählt.</summary>
     class function Params(const AUri, ABase: string; ADays: Integer; AIncludeUncommitted: Boolean): string; static;
+    /// <summary>Parameter der Anfrage gegen den Abzweig vom Zweig ARef, samt Nicht-Übertragenem (#2053).</summary>
+    class function BranchParams(const AUri, ARef: string): string; static;
     /// <summary>Antwort lesen; False, wenn sie kein Objekt ist. AUriToPath macht aus einer URI den Pfad.</summary>
     class function FromJson(const AJson: string; const AUriToPath: TFunc<string, string>;
       out AAnswer: TAtlasChangedAnswer): Boolean; static;
@@ -88,20 +95,42 @@ uses
   System.JSON,
   Atlas.Text.Json;
 
+const
+  /// <summary>Basis „Abzweig“ der Anfrage.</summary>
+  cBranchBase = 'branch';
+
 { TAtlasChangedLines }
+
+/// <summary>Anfrage zur Datei AUri gegen die Basis ABase; der Aufrufer gibt sie frei.</summary>
+function ParamsOf(const AUri, ABase: string): TJSONObject;
+var
+  mDocument: TJSONObject;
+begin
+  mDocument := TJSONObject.Create;
+  mDocument.AddPair('uri', AUri);
+  Result := TJSONObject.Create;
+  Result.AddPair('textDocument', mDocument);
+  Result.AddPair('base', ABase);
+end;
 
 class function TAtlasChangedLines.Params(const AUri, ABase: string; ADays: Integer;
   AIncludeUncommitted: Boolean): string;
 var
-  mParams, mDocument: TJSONObject;
+  mParams: TJSONObject;
 begin
-  mParams := TJSONObject.Create;
-  mDocument := TJSONObject.Create;
-  mDocument.AddPair('uri', AUri);
-  mParams.AddPair('textDocument', mDocument);
-  mParams.AddPair('base', ABase);
+  mParams := ParamsOf(AUri, ABase);
   mParams.AddPair('days', TJSONNumber.Create(ADays));
   mParams.AddPair('includeUncommitted', TJSONBool.Create(AIncludeUncommitted));
+  Result := TJsonBuild.TextAndFree(mParams);
+end;
+
+class function TAtlasChangedLines.BranchParams(const AUri, ARef: string): string;
+var
+  mParams: TJSONObject;
+begin
+  mParams := ParamsOf(AUri, cBranchBase);
+  mParams.AddPair('ref', ARef);
+  mParams.AddPair('includeUncommitted', TJSONBool.Create(True));
   Result := TJsonBuild.TextAndFree(mParams);
 end;
 
@@ -158,7 +187,9 @@ begin
     AAnswer.Base := TJsonRead.Text(mRoot, 'base');
     AAnswer.Ref := TJsonRead.Text(mRoot, 'ref');
     AAnswer.Substituted := TJsonRead.Flag(mRoot, 'substituted');
+    AAnswer.AtHead := TJsonRead.Flag(mRoot, 'atHead');
     AAnswer.Days := TJsonRead.Int(mRoot, 'days');
+    AAnswer.Root := TJsonRead.Text(mRoot, 'root');
     for mEntry in TJsonRead.Objects(mRoot, 'files') do
     begin
       AAnswer.Files := AAnswer.Files + [FileOf(mEntry, AUriToPath)];

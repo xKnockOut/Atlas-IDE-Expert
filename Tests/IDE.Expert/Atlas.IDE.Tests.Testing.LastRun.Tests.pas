@@ -64,6 +64,7 @@ begin
   Result.Platform := 'Win64';
   Result.Filter := ['Demo.Tests.TRechner'];
   Result.FinishedAtUtc := EncodeDateTime(2026, 11, 16, 10, 0, 0, 0);
+  Result.BuiltAtUtc := EncodeDateTime(2026, 11, 16, 9, 58, 0, 0);
   Result.Run.Valid := True;
   Result.Run.DurationMs := 900;
   Result.Run.Cases := [NewTest('Summe', TTestOutcome.Failed), NewTest('Leer', TTestOutcome.Passed)];
@@ -92,6 +93,7 @@ begin
   Assert.AreEqual(cProject, mRun.Project);
   Assert.AreEqual('Win64', mRun.Platform);
   Assert.AreEqual(Int64(900), mRun.DurationMs);
+  Assert.AreEqual(EncodeDateTime(2026, 11, 16, 9, 58, 0, 0), mRun.BuiltAtUtc, 1 / SecsPerDay);
   Assert.AreEqual(1, Integer(Length(mRun.Filter)));
   Assert.AreEqual(2, mRun.Total);
   Assert.AreEqual('C:\P\Demo.Tests.pas', mRun.Cases[0].FileName);

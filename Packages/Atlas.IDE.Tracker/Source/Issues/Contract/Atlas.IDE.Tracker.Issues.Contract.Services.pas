@@ -17,6 +17,12 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.IssueForms;
 
 type
+  /// <summary>Anfrage AMethod mit den Parametern AParamsJson im Hintergrund an den laufenden Server, abbrechbar über
+  /// ACancelled (aus jedem Thread). ADone im Hauptthread mit der Antwort als JSON, '' bei Fehler, Abbruch oder nach
+  /// ATimeoutMs. False = nicht gestellt (kein Server).</summary>
+  TAtlasTrackerRequest = reference to function(const AMethod, AParamsJson: string; ATimeoutMs: Cardinal;
+    const ACancelled: TFunc<Boolean>; const ADone: TProc<string>): Boolean;
+
   TAtlasTrackerServices = record
     /// <summary>Bereiter KI-Anbieter für Texte (#2462); nil ohne.</summary>
     AiText: TFunc<IAtlasAiText>;
@@ -38,8 +44,13 @@ type
     HasCommand: TFunc<string, Boolean>;
     /// <summary>Befehl der Palette ausführen.</summary>
     ExecuteCommand: TProc<string>;
+    /// <summary>Anfrage an den Server (#2053, Prüfung beim Beenden); antwortet nur, solange das Modul angemeldet ist.
+    /// </summary>
+    ServerRequest: TAtlasTrackerRequest;
     /// <summary>Aktives Projekt der IDE; '' ohne.</summary>
     ActiveProjectFile: TFunc<string>;
+    /// <summary>Dateien mit ungespeicherten Änderungen im Editor.</summary>
+    UnsavedFiles: TFunc<TArray<string>>;
     /// <summary>tracker.templateFields aus der .atlas des Projekts (#2137) als Feld-Id → Platzhalter; leer ohne.
     /// </summary>
     TeamTemplateFields: TFunc<string, TAtlasIssueFormMappings>;
