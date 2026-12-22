@@ -78,6 +78,12 @@
 ///   Atlas.IDE.Tracker.Issues.Internals.GitHubPulls.
 /// - Offene Issues mit Beschreibung (#2139, IAtlasTrackerOpenIssues): siehe
 ///   Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues.
+/// - Feldleiste (#2434, IAtlasTrackerIssueFields): siehe
+///   Atlas.IDE.Tracker.Issues.Internals.GitHubFields. IAtlasTrackerFields fehlt
+///   hier mit Absicht: Daran erkennt der Beenden-Dialog Anbieter mit benannten
+///   Feldern.
+/// - Verlauf (#2451, IAtlasTrackerHistory): siehe
+///   Atlas.IDE.Tracker.Issues.Internals.GitHubHistory.
 /// Die Zeitgrenze gilt für die ganze Abfrage; reicht sie nach der Liste nicht
 /// mehr für Pull Requests und Ampeln, bleiben diese unbekannt.</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.GitHub;
@@ -95,12 +101,15 @@ uses
   Atlas.IDE.Tracker.Issues.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
+  Atlas.IDE.Tracker.Issues.Contract.Fields,
+  Atlas.IDE.Tracker.Issues.Contract.History,
   Atlas.IDE.Tracker.Issues.Contract.Mentions;
 
 type
   TAtlasGitHubTracker = class(TInterfacedObject, IAtlasTrackerProvider, IAtlasTrackerWriter,
     IAtlasTrackerDescriptions, IAtlasTrackerLinkWriter, IAtlasTrackerBoards, IAtlasTrackerPeople, IAtlasTrackerAttach,
-    IAtlasTrackerBranchLinker, IAtlasTrackerPullRequests, IAtlasTrackerOpenIssues)
+    IAtlasTrackerBranchLinker, IAtlasTrackerPullRequests, IAtlasTrackerOpenIssues, IAtlasTrackerIssueFields,
+    IAtlasTrackerHistory)
   public const
     cProviderName = TAtlasGitHubApi.cProviderName;
     cQuery = TAtlasGitHubApi.cDefaultQuery;
@@ -216,6 +225,20 @@ type
     /// <inheritdoc/>
     function OpenIssues(const ACall: TAtlasTrackerCall; AMax: Integer; AComments: Boolean;
       out AIssues: TArray<TAtlasIssueText>; out AError: TAtlasCiFetchError): Boolean;
+    { IAtlasTrackerIssueFields (#2434): über TAtlasGitHubFields }
+    /// <inheritdoc/>
+    function ReadFields(const ACall: TAtlasTrackerCall; const AKey: string;
+      out ASheet: TAtlasIssueFieldSheet): TAtlasTrackerWriteResult;
+    /// <inheritdoc/>
+    function ReadChoices(const ACall: TAtlasTrackerCall; const ASheet: TAtlasIssueFieldSheet;
+      const AField: TAtlasIssueField; out AValues: TArray<TAtlasIssueFieldValue>): TAtlasTrackerWriteResult;
+    /// <inheritdoc/>
+    function WriteField(const ACall: TAtlasTrackerCall; const AKey: string; const AChange: TAtlasIssueFieldChange;
+      out ANewKey: string): TAtlasTrackerWriteResult;
+    { IAtlasTrackerHistory (#2451): über TAtlasGitHubHistory }
+    /// <inheritdoc/>
+    function ReadHistory(const ACall: TAtlasTrackerCall; const AKey, ACursor: string;
+      out APage: TAtlasIssueActivityPage): TAtlasTrackerWriteResult;
   end;
 
 implementation
@@ -234,6 +257,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.GitHubLinkedBranches,
   Atlas.IDE.Tracker.Issues.Internals.GitHubPulls,
   Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubFields,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubHistory,
   Atlas.IDE.Tracker.Issues.GitHubBoards,
   Atlas.Text.Json;
 
@@ -618,25 +643,6 @@ begin
   end;
 end;
 
-/// <summary>GET für einen Schreibzugriff: Fehler ohne Antwort oder mit anderem Status als 200, sonst Ok.
-/// </summary>
-function GetForWrite(const ATransport: IAtlasCiTransport; const AUrl: string; ATimeoutMs: Integer; out AText: string;
-  out AStatus: Integer): TAtlasTrackerWriteResult;
-var
-  mError: TAtlasCiFetchError;
-begin
-  Result := TAtlasTrackerWriteResult.Ok;
-  if not ATransport.Get(AUrl, ATimeoutMs, AStatus, AText, mError) then
-  begin
-    Result := TAtlasTrackerWriteResult.Failed(mError, 0, '');
-  end
-  else if AStatus <> TAtlasHttpStatus.cOk then
-  begin
-    Result := TAtlasTrackerWriteResult.Failed(TAtlasGitHubApi.ErrorOfStatus(AStatus), AStatus,
-      TAtlasGitHubApi.ErrorMessage(AText));
-  end;
-end;
-
 /// <summary>Eigener Anmeldename über /user für „Mir zuweisen“; ohne ihn Invalid.</summary>
 function ReadMe(const ACall: TAtlasTrackerCall; out AMe: string): TAtlasTrackerWriteResult;
 var
@@ -645,8 +651,8 @@ var
   mValue: TJSONValue;
 begin
   AMe := '';
-  Result := GetForWrite(ACall.Transport, TAtlasGitHubApi.Base(ACall.Target) + '/user', ACall.TimeoutMs, mText,
-    mStatus);
+  Result := TAtlasGitHubApi.GetAnswer(ACall.Transport, TAtlasGitHubApi.Base(ACall.Target) + '/user', ACall.TimeoutMs,
+    mText, mStatus);
   if not Result.Succeeded then
   begin
     Exit;
@@ -758,7 +764,7 @@ var
   mChange: TAtlasTrackerWrite;
   mStep: TAtlasGitHubStatusStep;
 begin
-  Result := GetForWrite(ACall.Transport, TAtlasGitHubApi.IssueApiUrl(ACall.Target, AKey),
+  Result := TAtlasGitHubApi.GetAnswer(ACall.Transport, TAtlasGitHubApi.IssueApiUrl(ACall.Target, AKey),
     TAtlasGitHubApi.Remaining(AWatch, ACall.TimeoutMs), mText, mStatus);
   if not Result.Succeeded or not Supports(ACall.Transport, IAtlasCiSend, mSend) then
   begin
@@ -891,8 +897,7 @@ begin
   end
   else
   begin
-    mUrl := mUrl + '/repos/' + TTextUris.PercentEncode(ATarget.Project) + '/labels?per_page=' +
-      IntToStr(TAtlasGitHubApi.cMaxPageSize);
+    mUrl := TAtlasGitHubApi.LabelsUrl(ATarget);
     mField := 'name';
   end;
   if not ATransport.Get(mUrl, ATimeoutMs, mStatus, mText, mError) then
@@ -1513,6 +1518,32 @@ function TAtlasGitHubTracker.OpenIssues(const ACall: TAtlasTrackerCall; AMax: In
   out AIssues: TArray<TAtlasIssueText>; out AError: TAtlasCiFetchError): Boolean;
 begin
   Result := TAtlasGitHubOpenIssues.Load(ACall, AMax, AComments, AIssues, AError);
+end;
+
+function TAtlasGitHubTracker.ReadFields(const ACall: TAtlasTrackerCall; const AKey: string;
+  out ASheet: TAtlasIssueFieldSheet): TAtlasTrackerWriteResult;
+begin
+  Result := TAtlasGitHubFields.Read(ACall, AKey, ASheet);
+end;
+
+function TAtlasGitHubTracker.ReadChoices(const ACall: TAtlasTrackerCall; const ASheet: TAtlasIssueFieldSheet;
+  const AField: TAtlasIssueField; out AValues: TArray<TAtlasIssueFieldValue>): TAtlasTrackerWriteResult;
+begin
+  Result := TAtlasGitHubFields.Choices(ACall, AField, AValues);
+end;
+
+function TAtlasGitHubTracker.WriteField(const ACall: TAtlasTrackerCall; const AKey: string;
+  const AChange: TAtlasIssueFieldChange; out ANewKey: string): TAtlasTrackerWriteResult;
+begin
+  // Keins der Felder verschiebt das Issue.
+  ANewKey := AKey;
+  Result := TAtlasGitHubFields.Write(ACall, AKey, AChange);
+end;
+
+function TAtlasGitHubTracker.ReadHistory(const ACall: TAtlasTrackerCall; const AKey, ACursor: string;
+  out APage: TAtlasIssueActivityPage): TAtlasTrackerWriteResult;
+begin
+  Result := TAtlasGitHubHistory.Read(ACall, AKey, ACursor, APage);
 end;
 
 end.

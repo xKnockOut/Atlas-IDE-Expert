@@ -23,8 +23,8 @@
 /// Die Issue-Vorschau (#1264) lädt darüber auch Bilder und Anhänge
 /// (IAtlasCiDownload) und bricht beim Schließen des Fensters ab
 /// (IAtlasCiCancel). Abgehakte Checklisten (#1273) schreibt sie mit POST bzw.
-/// PATCH zurück (IAtlasCiSend): nur mit Token, nur über https an den
-/// eingetragenen Server, ohne Weiterleitungen.
+/// PATCH zurück (IAtlasCiSend, dort auch DELETE ohne Inhalt): nur mit Token, nur
+/// über https an den eingetragenen Server, ohne Weiterleitungen.
 /// Die Meldungen zu Issues (#1271) fragen GitHub bedingt
 /// (IAtlasCiConditional: If-Modified-Since, Last-Modified, X-Poll-Interval).
 /// „An Issue anhängen“ (#1276) sendet darüber Anhänge und Kommentare
@@ -51,8 +51,8 @@ type
   TAtlasCiHttpTransport = class(TInterfacedObject, IAtlasCiTransport, IAtlasCiDownload, IAtlasCiArtifacts,
     IAtlasCiSend, IAtlasCiPost, IAtlasCiCancel, IAtlasCiConditional)
   private type
-    /// <summary>Eine Anfrage: AMethod "GET", "POST" oder "PATCH"; Body nur beim Schreiben, mit ContentType;
-    /// IfModifiedSince '' = ohne (#1271).</summary>
+    /// <summary>Eine Anfrage: AMethod "GET", "POST", "PATCH" oder "DELETE"; Body nur bei POST und PATCH, mit
+    /// ContentType; IfModifiedSince '' = ohne (#1271).</summary>
     TRequest = record
       Method: string;
       Url: string;
@@ -86,7 +86,7 @@ type
     /// <summary>Anfrage ARequest samt Weiterleitungen ausführen; False mit AReply.Error bei Abbruch, Netzfehler oder
     /// Zeitgrenze.</summary>
     function Request(const ARequest: TRequest; out AReply: TReply): Boolean;
-    /// <summary>Anfrage an AUrl (nach Weiterleitungen) beginnen; ASource nur beim Schreiben.</summary>
+    /// <summary>Anfrage an AUrl (nach Weiterleitungen) beginnen; ASource nur bei POST und PATCH.</summary>
     function StartRequest(AClient: THTTPClient; const ARequest: TRequest; const AUrl: string;
       ASource, AContent: TBytesStream): IAsyncResult;
     /// <summary>Auf das Ende von AAsync warten; False mit AError bei Zeitgrenze, Abbruch oder Entladen.</summary>
@@ -148,6 +148,7 @@ implementation
 uses
   System.NetConsts,
   System.Math,
+  System.StrUtils,
   Atlas.Plugin.Diagnostics.AsyncWait,
   Atlas.IDE.Tracker.Issues.Internals.CiAddresses;
 
@@ -199,6 +200,11 @@ begin
   if ARequest.Method = 'GET' then
   begin
     Result := AClient.BeginGet(AUrl, AContent, mHeaders);
+    Exit;
+  end;
+  if ARequest.Method = 'DELETE' then
+  begin
+    Result := AClient.BeginDelete(AUrl, AContent, mHeaders);
     Exit;
   end;
   mHeaders := mHeaders + [TNetHeader.Create('Content-Type', ARequest.ContentType)];
@@ -335,7 +341,7 @@ var
 begin
   Result := False;
   AResponse := TAtlasCiResponse.Failed(TAtlasCiFetchError.Unauthorized);
-  if not (SameText(AMethod, 'POST') or SameText(AMethod, 'PATCH')) or not MayWrite(AUrl) then
+  if not MatchText(AMethod, ['POST', 'PATCH', 'DELETE']) or not MayWrite(AUrl) then
   begin
     Exit;
   end;

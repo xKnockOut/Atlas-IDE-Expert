@@ -68,6 +68,10 @@ type
     /// <summary>GET mit Antwort 200; sonst False mit AError (Status über ErrorOfStatus).</summary>
     class function GetText(const ATransport: IAtlasCiTransport; const AUrl: string; ATimeoutMs: Integer;
       out AText: string; out AError: TAtlasCiFetchError): Boolean; static;
+    /// <summary>Wie GetText; ein Fehler trägt dazu den Status AStatus (0 ohne Antwort) und die Meldung von GitHub.
+    /// </summary>
+    class function GetAnswer(const ATransport: IAtlasCiTransport; const AUrl: string; ATimeoutMs: Integer;
+      out AText: string; out AStatus: Integer): TAtlasTrackerWriteResult; static;
     /// <summary>GET in der restlichen Zeit von ACall (seit AWatch) mit Antwort 200; False ohne Zeit oder bei
     /// Fehler (der dann nicht zählt).</summary>
     class function GetInTime(const ACall: TAtlasTrackerCall; const AWatch: TStopwatch; const AUrl: string;
@@ -86,6 +90,10 @@ type
     class function CloseReason(const AChange: TAtlasTrackerWrite): string; static;
     /// <summary>…/repos/&lt;owner/repo&gt;/assignees (#1266, #1278); '' ohne Server oder Projekt.</summary>
     class function AssigneesUrl(const ATarget: TAtlasTrackerTarget): string; static;
+    /// <summary>…/repos/&lt;owner/repo&gt;/labels (#1266, #2434); '' ohne Server oder Projekt.</summary>
+    class function LabelsUrl(const ATarget: TAtlasTrackerTarget): string; static;
+    /// <summary>Offene Meilensteine, der nächste zuerst (#2137, #2434); '' ohne Server oder Projekt.</summary>
+    class function MilestonesUrl(const ATarget: TAtlasTrackerTarget): string; static;
     /// <summary>Fehlertext ("message") einer Antwort; '' ohne.</summary>
     class function ErrorMessage(const AJson: string): string; static;
     /// <summary>Erfolgreiche Antwort (2xx)?</summary>
@@ -372,6 +380,22 @@ begin
   end;
 end;
 
+class function TAtlasGitHubApi.GetAnswer(const ATransport: IAtlasCiTransport; const AUrl: string;
+  ATimeoutMs: Integer; out AText: string; out AStatus: Integer): TAtlasTrackerWriteResult;
+var
+  mError: TAtlasCiFetchError;
+begin
+  Result := TAtlasTrackerWriteResult.Ok;
+  if not ATransport.Get(AUrl, ATimeoutMs, AStatus, AText, mError) then
+  begin
+    Result := TAtlasTrackerWriteResult.Failed(mError, 0, '');
+  end
+  else if AStatus <> TAtlasHttpStatus.cOk then
+  begin
+    Result := TAtlasTrackerWriteResult.Failed(ErrorOfStatus(AStatus), AStatus, ErrorMessage(AText));
+  end;
+end;
+
 class function TAtlasGitHubApi.GetInTime(const ACall: TAtlasTrackerCall; const AWatch: TStopwatch;
   const AUrl: string; out AText: string): Boolean;
 var
@@ -543,15 +567,32 @@ begin
   end;
 end;
 
-class function TAtlasGitHubApi.AssigneesUrl(const ATarget: TAtlasTrackerTarget): string;
+/// <summary>…/repos/&lt;owner/repo&gt;/&lt;APath&gt; mit der größten Seite; APath endet mit „?“ bzw. „&amp;“. ''
+/// ohne Server oder Projekt.</summary>
+function RepositoryList(const ATarget: TAtlasTrackerTarget; const APath: string): string;
 begin
-  Result := Base(ATarget);
+  Result := TAtlasGitHubApi.Base(ATarget);
   if (Result = '') or (ATarget.Project = '') then
   begin
     Exit('');
   end;
-  Result := Result + '/repos/' + TTextUris.PercentEncode(ATarget.Project) + '/assignees?per_page=' +
-    IntToStr(cMaxPageSize);
+  Result := Result + '/repos/' + TTextUris.PercentEncode(ATarget.Project) + '/' + APath + 'per_page=' +
+    IntToStr(TAtlasGitHubApi.cMaxPageSize);
+end;
+
+class function TAtlasGitHubApi.AssigneesUrl(const ATarget: TAtlasTrackerTarget): string;
+begin
+  Result := RepositoryList(ATarget, 'assignees?');
+end;
+
+class function TAtlasGitHubApi.LabelsUrl(const ATarget: TAtlasTrackerTarget): string;
+begin
+  Result := RepositoryList(ATarget, 'labels?');
+end;
+
+class function TAtlasGitHubApi.MilestonesUrl(const ATarget: TAtlasTrackerTarget): string;
+begin
+  Result := RepositoryList(ATarget, 'milestones?state=open&sort=due_on&');
 end;
 
 class function TAtlasGitHubApi.ErrorMessage(const AJson: string): string;

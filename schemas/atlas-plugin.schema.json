@@ -13593,6 +13593,43 @@
       "x-page": "Issue-Tracker",
       "x-issue": "#1269"
     },
+    "IssuesPreviewFields": {
+      "type": "boolean",
+      "default": true,
+      "description": "Feldleiste in der Issue-Vorschau: alle Felder des Issues in der Reihenfolge des Projekts (YouTrack: eigene Felder, Boards und Projekt; GitHub: Zuständige, Labels und Meilenstein), jeder Wert per Klick änderbar. Die Änderung geht sofort an den Tracker, danach lädt Atlas das Issue neu; eine Ablehnung steht unter dem Feld. Ohne Token oder Verbindung nur lesend. Aus: keine Leiste, die Felder werden nicht abgefragt.",
+      "x-key": "issues.preview.fields",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Feldleiste in der Issue-Vorschau",
+      "x-captionEn": "Field bar in the issue preview",
+      "x-issue": "#2434"
+    },
+    "IssuesPreviewHiddenFields": {
+      "type": "string",
+      "default": "",
+      "description": "Felder, die in der Feldleiste der Issue-Vorschau fehlen, mit Komma getrennt (z. B. „Geschätzter Aufwand, Subsystem“): Namen, wie sie in der Leiste stehen, ohne Groß-/Kleinschreibung verglichen. Leer = alle Felder zeigen.",
+      "x-key": "issues.preview.hiddenFields",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-parent": "issues.preview.fields",
+      "x-control": "Textfeld",
+      "x-caption": "Ausgeblendete Felder",
+      "x-captionEn": "Hidden fields",
+      "x-issue": "#2434"
+    },
+    "IssuesPreviewHistory": {
+      "type": "boolean",
+      "default": true,
+      "description": "Reiter „Verlauf“ in der Issue-Vorschau: wer wann welches Feld geändert hat, dazu Verknüpfungen, Anhänge, Sprints und Kommentare, das Neueste oben, der alte Wert durchgestrichen; Filter „nur Felder“, Älteres mit „Ältere …“. Gelesen erst, wenn der Reiter offen ist; aus: Reiter fehlt, der Verlauf wird nicht abgefragt.",
+      "x-key": "issues.preview.history",
+      "x-area": "issues",
+      "x-page": "Issue-Tracker",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Reiter „Verlauf“ in der Issue-Vorschau",
+      "x-captionEn": "“History” tab in the issue preview",
+      "x-issue": "#2451"
+    },
     "IssuesAiSummary": {
       "type": "boolean",
       "default": true,

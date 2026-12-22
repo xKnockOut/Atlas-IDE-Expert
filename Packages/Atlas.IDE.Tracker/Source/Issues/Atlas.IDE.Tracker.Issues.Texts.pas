@@ -237,6 +237,17 @@ type
     class function Fmt(AId: TAtlasMentionMessageId; const AArgs: array of const): string; static;
   end;
 
+  /// <summary>Texte des Reiters „Verlauf“ (#2451): Bezeichnung je Änderung, Gründe des Schließens.</summary>
+  TAtlasIssueHistoryMessageId = (Field, Labels, Assignee, Milestone, Closed, Reopened, Link, MentionedIn, Attachment,
+    Sprint, Title, DescriptionChanged, Comment, CommentDeleted, ReasonCompleted, ReasonNotPlanned, ReasonDuplicate);
+
+  /// <summary>Zugriff auf die Texte zu TAtlasIssueHistoryMessageId.</summary>
+  TAtlasIssueHistoryMessages = class
+  public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
+    class function Text(AId: TAtlasIssueHistoryMessageId): string; static;
+  end;
+
   TAtlasNewIssueMessageId = (Created, Dropped, DroppedMilestone, DroppedType, DroppedProjects, NoToken, NotConfigured,
     Rejected, ProjectUnknown, Invalid, Unreadable, ServerError, Unreachable, LabelLocation, LabelLine, LabelMethod,
     LabelBranch, LabelCommit, LabelFindings, FindingsTitle, Open, NoEditor, TodoChanged, InsertComment);
@@ -249,6 +260,21 @@ type
     class function Text(AId: TAtlasNewIssueMessageId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasNewIssueMessageId; const AArgs: array of const): string; static;
+  end;
+
+  /// <summary>Texte der Feldleiste (#2434): Namen der Felder ohne Namen beim Tracker (Boards bis Milestone), Auswahl
+  /// (EmptyValue bis KindLocked), Schreibweise im Eingabefeld (Hint*) und Gründe einer Ablehnung (Error*).</summary>
+  TAtlasIssueFieldMessageId = (Boards, Project, Assignees, Labels, Milestone, EmptyValue, Me, Transitions,
+    WithComment, SearchValue, SearchPerson, NoValues, NoTransitions, KindLocked, HintWhole, HintDecimal, HintDate,
+    HintDateTime, HintPeriod, ErrorEmpty, ErrorWhole, ErrorDecimal, ErrorDate, ErrorDateTime, ErrorPeriod);
+
+  /// <summary>Zugriff auf die Texte zu TAtlasIssueFieldMessageId.</summary>
+  TAtlasIssueFieldMessages = class
+  public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
+    class function Text(AId: TAtlasIssueFieldMessageId): string; static;
+    /// <summary>Text mit Platzhaltern wie Format.</summary>
+    class function Fmt(AId: TAtlasIssueFieldMessageId; const AArgs: array of const): string; static;
   end;
 
 implementation
@@ -1443,6 +1469,50 @@ begin
 end;
 
 const
+  cHistoryMessages: array[TAtlasLanguage, TAtlasIssueHistoryMessageId] of string = (
+    ('Feld',
+     'Labels',
+     'Zuständig',
+     'Meilenstein',
+     'Geschlossen',
+     'Wieder geöffnet',
+     'Verknüpfung',
+     'Erwähnt in',
+     'Anhang',
+     'Sprint',
+     'Titel',
+     'Beschreibung geändert',
+     'Kommentar',
+     'Kommentar gelöscht',
+     'erledigt',
+     'nicht geplant',
+     'Duplikat'),
+    ('Field',
+     'Labels',
+     'Assignee',
+     'Milestone',
+     'Closed',
+     'Reopened',
+     'Link',
+     'Mentioned in',
+     'Attachment',
+     'Sprint',
+     'Title',
+     'Description changed',
+     'Comment',
+     'Comment deleted',
+     'completed',
+     'not planned',
+     'duplicate'));
+
+{ TAtlasIssueHistoryMessages }
+
+class function TAtlasIssueHistoryMessages.Text(AId: TAtlasIssueHistoryMessageId): string;
+begin
+  Result := cHistoryMessages[TAtlasStrings.Language, AId];
+end;
+
+const
   cNewIssueMessages: array[TAtlasLanguage, TAtlasNewIssueMessageId] of string = (
     ('%s angelegt; die Kennung steht in der Zwischenablage.',
      '%s angelegt, aber ohne %s; GitHub setzt das nur mit Schreibrechten am Repository.',
@@ -1503,6 +1573,71 @@ end;
 class function TAtlasNewIssueMessages.Fmt(AId: TAtlasNewIssueMessageId; const AArgs: array of const): string;
 begin
   Result := Format(cNewIssueMessages[TAtlasStrings.Language, AId], AArgs);
+end;
+
+const
+  cFieldMessages: array[TAtlasLanguage, TAtlasIssueFieldMessageId] of string = (
+    ('Boards',
+     'Projekt',
+     'Zuständige',
+     'Labels',
+     'Meilenstein',
+     'Keine',
+     'Ich (%s)',
+     'Erlaubte Übergänge',
+     'Mit Kommentar …',
+     'Suchen …',
+     'Person suchen …',
+     'Das Projekt kennt für dieses Feld keine Werte.',
+     'Der Workflow erlaubt von hier aus keinen Übergang.',
+     'Diese Feldart ändert Atlas nicht.',
+     'Ganze Zahl',
+     'Zahl, z. B. %s',
+     'Datum, z. B. %s',
+     'Datum und Uhrzeit, z. B. %s',
+     'Zeitraum, z. B. 2h 30m oder 1w 2d',
+     'Dieses Feld darf nicht leer sein.',
+     'Ganze Zahl ohne Trennzeichen eingeben.',
+     'Zahl wie %s eingeben, ohne Trennzeichen für Tausender.',
+     'Datum wie %s eingeben.',
+     'Datum und Uhrzeit wie %s eingeben.',
+     'Zeitraum mit Einheiten eingeben, z. B. 2h 30m oder 1w 2d.'),
+    ('Boards',
+     'Project',
+     'Assignees',
+     'Labels',
+     'Milestone',
+     'None',
+     'Me (%s)',
+     'Allowed transitions',
+     'With comment…',
+     'Search…',
+     'Search for a person…',
+     'The project has no values for this field.',
+     'The workflow allows no transition from here.',
+     'Atlas does not edit this kind of field.',
+     'Whole number',
+     'Number, e.g. %s',
+     'Date, e.g. %s',
+     'Date and time, e.g. %s',
+     'Period, e.g. 2h 30m or 1w 2d',
+     'This field must not be empty.',
+     'Enter a whole number without separators.',
+     'Enter a number like %s, without thousands separators.',
+     'Enter a date like %s.',
+     'Enter date and time like %s.',
+     'Enter a period with units, e.g. 2h 30m or 1w 2d.'));
+
+{ TAtlasIssueFieldMessages }
+
+class function TAtlasIssueFieldMessages.Text(AId: TAtlasIssueFieldMessageId): string;
+begin
+  Result := cFieldMessages[TAtlasStrings.Language, AId];
+end;
+
+class function TAtlasIssueFieldMessages.Fmt(AId: TAtlasIssueFieldMessageId; const AArgs: array of const): string;
+begin
+  Result := Format(cFieldMessages[TAtlasStrings.Language, AId], AArgs);
 end;
 
 end.

@@ -19,10 +19,20 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.CommentRules,
   Atlas.IDE.Tracker.Issues.Contract.AiSummary,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
-  Atlas.IDE.Tracker.Issues.Contract.Development;
+  Atlas.IDE.Tracker.Issues.Contract.Development,
+  Atlas.IDE.Tracker.Issues.Contract.FieldsView,
+  Atlas.IDE.Tracker.Issues.Contract.History;
 
 type
 {$SCOPEDENUMS ON}
+  /// <summary>Reiter des Fensters.</summary>
+  TAtlasIssueTab = (
+    /// <summary>„Details“: Kopf, Beschreibung, Kommentare, Listen; immer da.</summary>
+    Details,
+    /// <summary>„Entwicklung“ (#1269), nur mit dem Schalter Development.</summary>
+    Development,
+    /// <summary>„Verlauf“ (#2451), nur mit dem Schalter History.</summary>
+    History);
   /// <summary>Schalter des Frames (SetFlag).</summary>
   TAtlasIssueFlag = (
     /// <summary>„Beginnen“ möglich.</summary>
@@ -58,7 +68,11 @@ type
     CanSummarize,
     /// <summary>Knopf „Zusammenfassen“ in der Werkzeugleiste (genug Kommentare, issues.aiSummary.minComments).
     /// </summary>
-    SummaryButton);
+    SummaryButton,
+    /// <summary>issues.preview.fields (#2434): Feldleiste im Reiter „Details“ zeigen.</summary>
+    Fields,
+    /// <summary>issues.preview.history (#2451): Reiter „Verlauf“ zeigen.</summary>
+    History);
   /// <summary>Zustand der Zusammenfassung (#2462).</summary>
   TAtlasIssueSummaryKind = (None, Running, Ready, Failed);
 {$SCOPEDENUMS OFF}
@@ -140,6 +154,8 @@ type
     AddLink: TProc;
     /// <summary>Reiter „Entwicklung“ wurde gewählt: suchen, wenn noch nicht geschehen.</summary>
     DevelopmentShown: TProc;
+    /// <summary>Reiter „Verlauf“ wurde gewählt (#2451): laden, wenn noch nicht geschehen.</summary>
+    HistoryShown: TProc;
     /// <summary>„Zusammenfassen“ bzw. „Neu zusammenfassen“ (#2462); nach dem Klick gemeldet.</summary>
     Summarize: TProc;
     /// <summary>Unit aus der Zusammenfassung im Editor öffnen (Pfad).</summary>
@@ -194,6 +210,18 @@ type
     procedure Reveal;
   end;
 
+  /// <summary>Teilansichten des Fensters; nil = gibt es (noch) nicht.</summary>
+  TAtlasIssueViewParts = record
+    /// <summary>Checkliste der Beschreibung.</summary>
+    Checklist: IAtlasIssueChecklistView;
+    /// <summary>Inhalt des Reiters „Entwicklung“.</summary>
+    Development: IAtlasIssueDevelopmentView;
+    /// <summary>Feldleiste im Reiter „Details“ (#2434).</summary>
+    Fields: IAtlasIssueFieldsView;
+    /// <summary>Inhalt des Reiters „Verlauf“ (#2451).</summary>
+    History: IAtlasIssueHistoryView;
+  end;
+
   /// <summary>Inhalt des Fensters „Atlas-Issue“.</summary>
   IAtlasIssueView = interface
     ['{AD7CEE61-E9F5-413D-821B-1C026EC28432}']
@@ -223,20 +251,18 @@ type
     procedure AddCommentDraft(const ADraft: string);
     /// <summary>Beschreibung des gezeigten Issues durch AText ersetzen; die Bildlaufposition bleibt.</summary>
     procedure ReplaceDescription(const AText: string);
-    /// <summary>Checkliste der Beschreibung.</summary>
-    function ChecklistView: IAtlasIssueChecklistView;
+    /// <summary>Teilansichten; sie gehören dem Fenster und gelten, solange es den Inhalt gibt.</summary>
+    function Parts: TAtlasIssueViewParts;
     /// <summary>Schalter AFlag setzen bzw. löschen.</summary>
     procedure SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
     /// <summary>Entscheidungen der Ansicht; vor dem ersten ShowDetails.</summary>
     procedure SetRules(const ARules: IAtlasIssueViewRules);
     /// <summary>Text der Statuszeile ('' ohne).</summary>
     function StatusText: string;
-    /// <summary>Reiter „Entwicklung“ ist gewählt.</summary>
-    function DevelopmentActive: Boolean;
-    /// <summary>Reiter „Entwicklung“ (True) bzw. „Issue“ (False) wählen.</summary>
-    procedure SelectTab(ADevelopment: Boolean);
-    /// <summary>Inhalt des Reiters „Entwicklung“.</summary>
-    function DevelopmentView: IAtlasIssueDevelopmentView;
+    /// <summary>Gewählter Reiter; Details, solange der gewählte abgeschaltet ist.</summary>
+    function ActiveTab: TAtlasIssueTab;
+    /// <summary>Reiter ATab wählen; ein abgeschalteter lässt sich nicht wählen.</summary>
+    procedure SelectTab(ATab: TAtlasIssueTab);
     /// <summary>Lesezugriff für State.</summary>
     function GetState: TAtlasIssueViewState;
     /// <summary>Lesezugriff für Flags.</summary>

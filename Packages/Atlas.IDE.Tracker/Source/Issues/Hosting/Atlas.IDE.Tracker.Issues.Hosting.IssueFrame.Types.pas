@@ -22,6 +22,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Hosting.DocBox,
   Atlas.IDE.Tracker.Issues.Hosting.DevelopmentView,
+  Atlas.IDE.Tracker.Issues.Hosting.HistoryView,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
   Atlas.IDE.Tracker.Issues.Hosting.CommentEditor;
 
@@ -83,6 +84,9 @@ type
     DevelopmentSheet: TTabSheet;
     /// <summary>Inhalt des Reiters „Entwicklung“ (#1269).</summary>
     Development: TAtlasIssueDevelopmentView;
+    HistorySheet: TTabSheet;
+    /// <summary>Inhalt des Reiters „Verlauf“ (#2451).</summary>
+    History: TAtlasIssueHistoryList;
     Scroll: TScrollBox;
     Empty: TLabel;
     Actions: TActionList;

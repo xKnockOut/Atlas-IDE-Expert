@@ -63,6 +63,12 @@ type
     SprintBurndown: TCheckBox;
     SprintCompare: TCheckBox;
     PreviewDevelopment: TCheckBox;
+    /// <summary>issues.preview.fields (#2434).</summary>
+    PreviewFields: TCheckBox;
+    /// <summary>issues.preview.hiddenFields (#2434).</summary>
+    PreviewHiddenFields: TEdit;
+    /// <summary>issues.preview.history (#2451).</summary>
+    PreviewHistory: TCheckBox;
     Notify: TCheckBox;
     NotifyInterval: TEdit;
     NotifyScope: TAtlasChoiceBox;
@@ -90,6 +96,8 @@ type
     procedure BuildFinishCheck;
     /// <summary>Schalter des Boards anlegen.</summary>
     procedure BuildBoard;
+    /// <summary>Schalter der Feldleiste (#2434) und des Reiters „Verlauf“ (#2451) anlegen.</summary>
+    procedure BuildPreviewFields;
     /// <summary>Schalter und Felder der Meldungen anlegen.</summary>
     procedure BuildNotify;
     /// <summary>Schalter und Felder für Anhänge anlegen.</summary>
@@ -238,6 +246,15 @@ begin
     TAtlasOptionsTextId.SettingsIssuesPreviewDevelopment);
 end;
 
+procedure TAtlasTrackerGeneralPart.BuildPreviewFields;
+begin
+  // Feldleiste der Vorschau (#2434): Hauptschalter, darunter die ausgeblendeten Felder; Reiter „Verlauf“ (#2451).
+  FView.PreviewFields := Check('issues.preview.fields', TAtlasOptionsTextId.SettingsIssuesPreviewFields);
+  FView.PreviewHiddenFields := Line('issues.preview.hiddenFields',
+    TAtlasOptionsTextId.SettingsIssuesPreviewHiddenFields);
+  FView.PreviewHistory := Check('issues.preview.history', TAtlasOptionsTextId.SettingsIssuesPreviewHistory);
+end;
+
 procedure TAtlasTrackerGeneralPart.BuildNotify;
 begin
   // Meldungen zu meinen Issues (#1271): Hauptschalter, Abstand und Umfang darunter.
@@ -301,6 +318,7 @@ begin
   BuildChecklists;
   BuildFinishCheck;
   BuildBoard;
+  BuildPreviewFields;
   BuildNotify;
   BuildAttach;
 end;

@@ -1,0 +1,4 @@
+[
+  {"id": "109-46", "name": "Sprint 46", "agile": {"id": "108-1", "name": "Atlas-Board", "sprintsSettings": {"disableSprints": false}}},
+  {"id": "109-90", "name": "First sprint", "agile": {"id": "108-2", "name": "Kanban", "sprintsSettings": {"disableSprints": true}}}
+]

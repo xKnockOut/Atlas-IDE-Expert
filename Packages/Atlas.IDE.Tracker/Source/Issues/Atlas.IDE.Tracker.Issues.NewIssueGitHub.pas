@@ -170,10 +170,10 @@ end;
 
 class function TAtlasGitHubNewIssue.MilestonesUrl(const ATarget: TAtlasTrackerTarget): string;
 begin
-  Result := RepoBase(ATarget);
-  if Result <> '' then
+  Result := '';
+  if RepoBase(ATarget) <> '' then
   begin
-    Result := Result + '/milestones?state=open&sort=due_on&per_page=100';
+    Result := TAtlasGitHubApi.MilestonesUrl(ATarget);
   end;
 end;
 

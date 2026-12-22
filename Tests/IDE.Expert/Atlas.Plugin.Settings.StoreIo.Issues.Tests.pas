@@ -53,6 +53,10 @@ type
     /// Speichern.</summary>
     [Test]
     procedure IssuesCommentOptions;
+    /// <summary>Feldleiste und Reiter „Verlauf“ (#2434, #2451): issues.preview.fields, .hiddenFields und .history
+    /// mit Vorgaben, Normalisieren und Speichern.</summary>
+    [Test]
+    procedure IssuesPreviewFieldOptions;
   end;
 
 implementation
@@ -1031,6 +1035,36 @@ begin
   mLoaded.Load(mStore);
   Assert.IsFalse(mLoaded.IssuesCommentEditor);
   Assert.AreEqual('[{"name":"Danke","text":"Danke!"}]', mLoaded.IssuesCommentSnippets);
+end;
+
+procedure TAtlasIssueSettingsTests.IssuesPreviewFieldOptions;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.IssuesPreviewFields, 'Feldleiste (#2434) an');
+  Assert.AreEqual('', mSettings.IssuesPreviewHiddenFields, 'ab Werk alle Felder zeigen');
+  Assert.IsTrue(mSettings.IssuesPreviewHistory, 'Reiter „Verlauf“ (#2451) an');
+  // Normalisieren: Leerraum außen und Steuerzeichen weg, die Feldnamen bleiben, wie sie dastehen.
+  mSettings.IssuesPreviewHiddenFields := '  Geschätzter Aufwand,'#9'Behoben in  ';
+  mSettings.Normalize;
+  Assert.AreEqual('Geschätzter Aufwand, Behoben in', mSettings.IssuesPreviewHiddenFields);
+  // Speichern und Laden; fehlt ein Wert in der Ablage, gilt die Vorgabe.
+  mStore := TMemoryStore.Create;
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsTrue(mLoaded.IssuesPreviewFields);
+  Assert.AreEqual('', mLoaded.IssuesPreviewHiddenFields);
+  Assert.IsTrue(mLoaded.IssuesPreviewHistory);
+  mSettings.IssuesPreviewFields := False;
+  mSettings.IssuesPreviewHistory := False;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.IssuesPreviewFields);
+  Assert.AreEqual('Geschätzter Aufwand, Behoben in', mLoaded.IssuesPreviewHiddenFields);
+  Assert.IsFalse(mLoaded.IssuesPreviewHistory);
 end;
 
 initialization

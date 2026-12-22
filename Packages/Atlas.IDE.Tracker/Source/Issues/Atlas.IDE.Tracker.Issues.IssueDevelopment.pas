@@ -179,7 +179,7 @@ begin
   mView := FHooks.View();
   if mView <> nil then
   begin
-    Result := mView.DevelopmentView;
+    Result := mView.Parts.Development;
   end;
 end;
 
@@ -525,7 +525,7 @@ begin
       end;
     end;
   AView.Events := mEvents;
-  AView.DevelopmentView.Events := DevelopmentEvents(Self, mKeep);
+  AView.Parts.Development.Events := DevelopmentEvents(Self, mKeep);
   FShown := False;
 end;
 
@@ -770,7 +770,7 @@ begin
   end;
   // Schalter erst beim nächsten Issue: Der Reiter verschwindet nicht unter der Maus.
   mView.SetFlag(TAtlasIssueFlag.Development, Active);
-  if mView.DevelopmentActive then
+  if mView.ActiveTab = TAtlasIssueTab.Development then
   begin
     Load(False);
   end;
@@ -799,7 +799,7 @@ begin
     Exit;
   end;
   mView := FHooks.View();
-  if (mView <> nil) and mView.DevelopmentActive then
+  if (mView <> nil) and (mView.ActiveTab = TAtlasIssueTab.Development) then
   begin
     Load(True);
   end;

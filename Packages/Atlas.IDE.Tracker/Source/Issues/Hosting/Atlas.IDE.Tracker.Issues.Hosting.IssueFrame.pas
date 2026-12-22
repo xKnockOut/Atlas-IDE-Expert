@@ -21,7 +21,7 @@
 ///   hinzufügen …“ (Events.AddTask); ohne Schreibrecht nur lesend mit Tooltip;
 ///   mit Checklists = False als Text wie geschrieben. In Kommentaren nur
 ///   Kästchen ohne Klick. Hinter den Punkten die Marken ihrer Tests (#2644,
-///   ChecklistView.ShowTests): Klick, Doppelklick und Rechtsklick auf den
+///   Parts.Checklist.ShowTests): Klick, Doppelklick und Rechtsklick auf den
 ///   Punkt melden Events.TaskTest (TAtlasIssueTaskTests).
 ///   Kommentare (n): je Kommentar eine Karte, neueste unten, ältere hinter
 ///   „12 ältere Kommentare“.
@@ -39,10 +39,13 @@
 ///   je Zeile Symbol (✓ erledigt, ○ offen, ⛔ blockiert dieses Issue, ? Zustand
 ///   unbekannt), Kennung, Titel und Zustand; Klick öffnet im Fenster. Mit
 ///   CanWriteLinks darüber [Unteraufgabe anlegen …] [Verknüpfen …].
-/// Inhalt auf zwei Reitern: „Details“ (oben beschrieben) und „Entwicklung“
+/// Inhalt auf drei Reitern: „Details“ (oben beschrieben), „Entwicklung“
 /// (#1269, TAtlasIssueDevelopmentView: Branches, Commits, Pull Requests,
-/// geänderte Units); der zweite fehlt bei issues.preview.development aus.
-/// Gesucht wird erst, wenn der Reiter sichtbar wird (Events.DevelopmentShown).
+/// geänderte Units; fehlt bei issues.preview.development aus) und „Verlauf“
+/// (#2451, TAtlasIssueHistoryList: Änderungen, neueste zuerst; nur mit dem
+/// Schalter History, issues.preview.history). Gesucht bzw. geladen wird erst,
+/// wenn der Reiter sichtbar wird (Events.DevelopmentShown, HistoryShown).
+/// Die Teilansichten (Checkliste, Entwicklung, Verlauf) nennt ViewParts.
 /// „Zusammenfassen“ (#2462) als Knopf (SummaryButton) und im Kontextmenü (CanSummarize) meldet
 /// Events.Summarize; die IDE-Schicht fragt den KI-Anbieter und zeigt das Ergebnis mit ShowSummary als Karte unter
 /// dem Kopf. Units darin öffnen über Events.OpenUnit, „Als Kommentar übernehmen“ schreibt sie als Entwurf ins
@@ -80,7 +83,6 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Deferred,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
-  Atlas.IDE.Tracker.Issues.Contract.Development,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 const
@@ -130,8 +132,8 @@ type
     /// <summary>Link aus Beschreibung oder Kommentar; Kästchen einer Checkliste (#1273), Marken ihrer Tests (#2644)
     /// und Issue-Kennungen (#2645) melden nach dem Klick.</summary>
     procedure LinkOpened(const AUrl: string);
-    /// <summary>Reiter „Entwicklung“ ist ausgewählt (und sichtbar).</summary>
-    function DevelopmentActive: Boolean;
+    /// <summary>Ausgewählter (und sichtbarer) Reiter.</summary>
+    function ActiveTab: TAtlasIssueTab;
   end;
 
   TAtlasIssueFrame = class(TFrame, IAtlasIssueView)
@@ -180,9 +182,11 @@ type
     procedure CommentDone(const AError: string);
     /// <summary>Beschreibung nach dem Zurückschreiben (#1273): neu setzen, Bildlauf bleibt.</summary>
     procedure ReplaceDescription(const AText: string);
-    /// <summary>Checkliste der Beschreibung; Blättern (Klick im Statusfeld, #1273) gilt auch für den nächsten Inhalt.
-    /// </summary>
-    function ChecklistView: IAtlasIssueChecklistView;
+    /// <summary>Teilansichten für die Steuerung (IAtlasIssueView.Parts). Blättern zur Checkliste (Klick im Statusfeld,
+    /// #1273) gilt auch für den nächsten Inhalt.</summary>
+    function ViewParts: TAtlasIssueViewParts;
+    /// <summary>Parts sind im Frame die festen Steuerelemente.</summary>
+    function IAtlasIssueView.Parts = ViewParts;
     /// <summary>Farben AColors übernehmen.</summary>
     procedure ApplyColors(const AColors: TAtlasColors);
     /// <summary>Schalter AFlag setzen und sofort anwenden.</summary>
@@ -193,10 +197,10 @@ type
     procedure SetMonoFont(AValue: TFont);
     /// <summary>Text der Statuszeile; '' wenn sie verborgen ist.</summary>
     function StatusText: string;
-    /// <summary>Reiter „Entwicklung“ ist ausgewählt (und sichtbar).</summary>
-    function DevelopmentActive: Boolean;
-    /// <summary>Reiter wählen (Tests, Tastatur): ADevelopment = „Entwicklung“, sonst „Details“.</summary>
-    procedure SelectTab(ADevelopment: Boolean);
+    /// <inheritdoc/>
+    function ActiveTab: TAtlasIssueTab;
+    /// <summary>Reiter ATab wählen (Tests, Tastatur), wenn er sichtbar ist.</summary>
+    procedure SelectTab(ATab: TAtlasIssueTab);
     /// <summary>Feste Steuerelemente.</summary>
     property Parts: TAtlasIssueFrameParts read GetParts;
     /// <summary>Inhalt des gezeigten Issues.</summary>
@@ -208,8 +212,6 @@ type
     procedure BindComment(const AAssist: IAtlasCommentAssist);
     /// <inheritdoc/>
     procedure AddCommentDraft(const ADraft: string);
-    /// <inheritdoc/>
-    function DevelopmentView: IAtlasIssueDevelopmentView;
     /// <inheritdoc/>
     function GetState: TAtlasIssueViewState;
     /// <inheritdoc/>
@@ -272,6 +274,14 @@ begin
   end;
 end;
 
+/// <summary>Gibt es den Reiter ATab bei den Schaltern AFlags?</summary>
+function HasTab(ATab: TAtlasIssueTab; AFlags: TAtlasIssueFlags): Boolean;
+begin
+  Result := (ATab = TAtlasIssueTab.Details) or
+    ((ATab = TAtlasIssueTab.Development) and (TAtlasIssueFlag.Development in AFlags)) or
+    ((ATab = TAtlasIssueTab.History) and (TAtlasIssueFlag.History in AFlags));
+end;
+
 { TAtlasIssueFrameClicks }
 
 constructor TAtlasIssueFrameClicks.Create(AModel: PAtlasIssueFrameModel);
@@ -288,9 +298,13 @@ begin
   FDeferred := ADeferred;
 end;
 
-function TAtlasIssueFrameClicks.DevelopmentActive: Boolean;
+function TAtlasIssueFrameClicks.ActiveTab: TAtlasIssueTab;
 begin
-  Result := (TAtlasIssueFlag.Development in FModel^.Flags) and FChrome.DevelopmentSelected;
+  Result := FChrome.SelectedPage;
+  if not HasTab(Result, FModel^.Flags) then
+  begin
+    Result := TAtlasIssueTab.Details;
+  end;
 end;
 
 procedure TAtlasIssueFrameClicks.ControlClick(Sender: TObject);
@@ -368,7 +382,10 @@ begin
       SendComment(mEvents, FChrome.CommentText,
         mHas and (mFlags * [TAtlasIssueFlag.CanWrite, TAtlasIssueFlag.CommentSending] = [TAtlasIssueFlag.CanWrite]));
     TAtlasIssueTool.Pages:
-      FireIf(DevelopmentActive, mEvents.DevelopmentShown);
+      begin
+        FireIf(ActiveTab = TAtlasIssueTab.Development, mEvents.DevelopmentShown);
+        FireIf(ActiveTab = TAtlasIssueTab.History, mEvents.HistoryShown);
+      end;
     TAtlasIssueTool.Summarize:
       FireIf(mHas and (TAtlasIssueFlag.CanSummarize in mFlags), mEvents.Summarize);
   end;
@@ -539,7 +556,7 @@ begin
   inherited CreateWnd;
   if FChrome <> nil then
   begin
-    FChrome.ApplyTabs(TAtlasIssueFlag.Development in FView.Flags);
+    FChrome.ApplyTabs(FView.Flags);
   end;
 end;
 
@@ -700,9 +717,13 @@ begin
   end;
 end;
 
-function TAtlasIssueFrame.ChecklistView: IAtlasIssueChecklistView;
+function TAtlasIssueFrame.ViewParts: TAtlasIssueViewParts;
 begin
-  Result := FSections.TaskTests;
+  Result.Checklist := FSections.TaskTests;
+  Result.Development := FChrome.Parts.Development;
+  // Die Feldleiste (#2434) hat noch keine Ansicht im Frame.
+  Result.Fields := nil;
+  Result.History := FChrome.Parts.History;
 end;
 
 procedure TAtlasIssueFrame.ApplyColors(const AColors: TAtlasColors);
@@ -755,18 +776,18 @@ begin
       FChrome.SendingChanged(AValue);
     TAtlasIssueFlag.Loading:
       FChrome.LoadingChanged(AValue, FView.State.HasDetails);
-    TAtlasIssueFlag.Development:
+    TAtlasIssueFlag.Development, TAtlasIssueFlag.History:
       begin
         if mChanged then
         begin
-          FChrome.ApplyTabs(AValue);
+          FChrome.ApplyTabs(FView.Flags);
         end;
       end;
     TAtlasIssueFlag.CanStart, TAtlasIssueFlag.CanWrite, TAtlasIssueFlag.CanEnd, TAtlasIssueFlag.CanAttach,
       TAtlasIssueFlag.CanReview, TAtlasIssueFlag.LinksAsTree, TAtlasIssueFlag.CanWriteLinks,
-      TAtlasIssueFlag.CanSummarize, TAtlasIssueFlag.SummaryButton:
+      TAtlasIssueFlag.CanSummarize, TAtlasIssueFlag.SummaryButton, TAtlasIssueFlag.Fields:
       begin
-        // Nur die Knöpfe; Baum und Knöpfe darüber gelten ab dem nächsten ShowDetails.
+        // Nur die Knöpfe; Baum und Knöpfe darüber gelten ab dem nächsten ShowDetails. Fields: siehe ViewParts.
       end;
   end;
   FChrome.UpdateButtons(FView.State.HasDetails, FView.Flags);
@@ -787,18 +808,14 @@ begin
   Result := FChrome.StatusText;
 end;
 
-function TAtlasIssueFrame.DevelopmentActive: Boolean;
+function TAtlasIssueFrame.ActiveTab: TAtlasIssueTab;
 begin
-  Result := FClicks.DevelopmentActive;
+  Result := FClicks.ActiveTab;
 end;
 
-procedure TAtlasIssueFrame.SelectTab(ADevelopment: Boolean);
+procedure TAtlasIssueFrame.SelectTab(ATab: TAtlasIssueTab);
 begin
-  if not ADevelopment then
-  begin
-    FChrome.SelectPage(False);
-  end
-  else if (TAtlasIssueFlag.Development in FView.Flags) and FChrome.SelectPage(True) then
+  if HasTab(ATab, FView.Flags) and FChrome.SelectPage(ATab) then
   begin
     FClicks.RunTool(TAtlasIssueTool.Pages);
   end;
@@ -859,11 +876,6 @@ begin
   end;
   mEditor.Enhanced := AAssist <> nil;
   mEditor.Bind(AAssist);
-end;
-
-function TAtlasIssueFrame.DevelopmentView: IAtlasIssueDevelopmentView;
-begin
-  Result := Parts.Development;
 end;
 
 function TAtlasIssueFrame.GetState: TAtlasIssueViewState;

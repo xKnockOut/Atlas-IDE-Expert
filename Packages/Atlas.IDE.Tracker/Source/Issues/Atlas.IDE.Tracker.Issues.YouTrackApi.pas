@@ -112,6 +112,16 @@ type
     class function GetText(const ATransport: IAtlasCiTransport; const AUrl: string; ATimeoutMs: Integer;
       out AText: string;
       out AError: TAtlasCiFetchError): Boolean; static;
+    /// <summary>Derselbe Aufruf mit der restlichen Zeit seit AWatch.</summary>
+    class function Later(const ACall: TAtlasTrackerCall; const AWatch: TStopwatch): TAtlasTrackerCall; static;
+    /// <summary>GET AUrl mit dem Inhalt in AText (#2434); eine Ablehnung trägt Status und Text von YouTrack.
+    /// </summary>
+    class function Load(const ACall: TAtlasTrackerCall; const AUrl: string; out AText: string):
+      TAtlasTrackerWriteResult; static;
+    /// <summary>POST AUrl mit ABody und der Antwort in AText (#2434); eine Ablehnung trägt Status und Text von
+    /// YouTrack.</summary>
+    class function Post(const ACall: TAtlasTrackerCall; const AUrl, ABody: string; out AText: string):
+      TAtlasTrackerWriteResult; static;
     /// <summary>Adresse der VCS-Änderungen eines Issues (#1269); '' bei ungültiger Kennung oder ohne Server.
     /// </summary>
     class function VcsChangesUrl(const ATarget: TAtlasTrackerTarget; const AKey: string): string; static;
@@ -360,21 +370,32 @@ begin
     TTextUris.PercentEncode('login,fullName,banned') + '&$top=' + IntToStr(mLimit);
 end;
 
-/// <summary>POST AUrl mit ABody; Fehler mit Status und Text von YouTrack.</summary>
-function PostJson(const ASend: IAtlasCiSend; const AUrl, ABody: string; ATimeoutMs: Integer): TAtlasTrackerWriteResult;
+/// <summary>POST AUrl mit ABody und der Antwort in AText; Fehler mit Status und Text von YouTrack.</summary>
+function PostText(const ASend: IAtlasCiSend; const AUrl, ABody: string; ATimeoutMs: Integer;
+  out AText: string): TAtlasTrackerWriteResult;
 var
   mResponse: TAtlasCiResponse;
 begin
+  AText := '';
   Result := TAtlasTrackerWriteResult.Ok;
   if not ASend.Send('POST', AUrl, ABody, ATimeoutMs, mResponse) then
   begin
     Exit(TAtlasTrackerWriteResult.Failed(mResponse.Error, 0, ''));
   end;
+  AText := mResponse.Text;
   if (mResponse.Status < TAtlasYouTrackApi.cStatusOkFirst) or (mResponse.Status > TAtlasYouTrackApi.cStatusOkLast) then
   begin
     Result := TAtlasTrackerWriteResult.Failed(TAtlasYouTrackApi.ErrorOfStatus(mResponse.Status), mResponse.Status,
       TAtlasYouTrackApi.ErrorMessage(mResponse.Text));
   end;
+end;
+
+/// <summary>PostText ohne die Antwort.</summary>
+function PostJson(const ASend: IAtlasCiSend; const AUrl, ABody: string; ATimeoutMs: Integer): TAtlasTrackerWriteResult;
+var
+  mIgnored: string;
+begin
+  Result := PostText(ASend, AUrl, ABody, ATimeoutMs, mIgnored);
 end;
 
 /// <summary>Übergang von AChange auslösen: zuerst Zuständigkeit und Kommentar (ohne Zustand), dann das Ereignis.
@@ -542,6 +563,57 @@ begin
     Exit;
   end;
   Result := True;
+end;
+
+class function TAtlasYouTrackApi.Later(const ACall: TAtlasTrackerCall; const AWatch: TStopwatch): TAtlasTrackerCall;
+begin
+  Result := TAtlasTrackerCall.Create(ACall.Target, ACall.Transport, Rest(AWatch, ACall.TimeoutMs));
+end;
+
+class function TAtlasYouTrackApi.Load(const ACall: TAtlasTrackerCall; const AUrl: string;
+  out AText: string): TAtlasTrackerWriteResult;
+var
+  mStatus: Integer;
+  mError: TAtlasCiFetchError;
+begin
+  AText := '';
+  Result := TAtlasTrackerWriteResult.Ok;
+  if (AUrl = '') or (ACall.Transport = nil) then
+  begin
+    Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.NotConfigured, 0, '');
+  end
+  else if ACall.TimeoutMs <= 0 then
+  begin
+    Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Timeout, 0, '');
+  end
+  else if not ACall.Transport.Get(AUrl, ACall.TimeoutMs, mStatus, AText, mError) then
+  begin
+    Result := TAtlasTrackerWriteResult.Failed(mError, 0, '');
+  end
+  else if mStatus <> TAtlasHttpStatus.cOk then
+  begin
+    Result := TAtlasTrackerWriteResult.Failed(ErrorOfStatus(mStatus), mStatus, ErrorMessage(AText));
+  end;
+end;
+
+class function TAtlasYouTrackApi.Post(const ACall: TAtlasTrackerCall; const AUrl, ABody: string;
+  out AText: string): TAtlasTrackerWriteResult;
+var
+  mSend: IAtlasCiSend;
+begin
+  AText := '';
+  if (AUrl = '') or not Supports(ACall.Transport, IAtlasCiSend, mSend) then
+  begin
+    Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.NotConfigured, 0, '');
+  end
+  else if ACall.TimeoutMs <= 0 then
+  begin
+    Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Timeout, 0, '');
+  end
+  else
+  begin
+    Result := PostText(mSend, AUrl, ABody, ACall.TimeoutMs, AText);
+  end;
 end;
 
 class function TAtlasYouTrackApi.VcsChangesUrl(const ATarget: TAtlasTrackerTarget; const AKey: string): string;

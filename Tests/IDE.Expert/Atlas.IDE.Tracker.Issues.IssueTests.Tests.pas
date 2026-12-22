@@ -139,7 +139,7 @@ type
     /// <inheritdoc/>
     procedure ReplaceDescription(const AText: string);
     /// <inheritdoc/>
-    function ChecklistView: IAtlasIssueChecklistView;
+    function Parts: TAtlasIssueViewParts;
     /// <inheritdoc/>
     procedure ShowTests(const AShown: TAtlasChecklistTestsShown);
     /// <inheritdoc/>
@@ -151,11 +151,9 @@ type
     /// <inheritdoc/>
     function StatusText: string;
     /// <inheritdoc/>
-    function DevelopmentActive: Boolean;
+    function ActiveTab: TAtlasIssueTab;
     /// <inheritdoc/>
-    procedure SelectTab(ADevelopment: Boolean);
-    /// <inheritdoc/>
-    function DevelopmentView: IAtlasIssueDevelopmentView;
+    procedure SelectTab(ATab: TAtlasIssueTab);
     /// <inheritdoc/>
     function GetState: TAtlasIssueViewState;
     /// <inheritdoc/>
@@ -314,9 +312,10 @@ procedure TFakeView.ReplaceDescription(const AText: string);
 begin
 end;
 
-function TFakeView.ChecklistView: IAtlasIssueChecklistView;
+function TFakeView.Parts: TAtlasIssueViewParts;
 begin
-  Result := Self;
+  Result := Default(TAtlasIssueViewParts);
+  Result.Checklist := Self;
 end;
 
 procedure TFakeView.ShowTests(const AShown: TAtlasChecklistTestsShown);
@@ -341,18 +340,13 @@ begin
   Result := '';
 end;
 
-function TFakeView.DevelopmentActive: Boolean;
+function TFakeView.ActiveTab: TAtlasIssueTab;
 begin
-  Result := False;
+  Result := TAtlasIssueTab.Details;
 end;
 
-procedure TFakeView.SelectTab(ADevelopment: Boolean);
+procedure TFakeView.SelectTab(ATab: TAtlasIssueTab);
 begin
-end;
-
-function TFakeView.DevelopmentView: IAtlasIssueDevelopmentView;
-begin
-  Result := nil;
 end;
 
 function TFakeView.GetState: TAtlasIssueViewState;

@@ -158,6 +158,9 @@ begin
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.SprintCompare));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.PaletteSearch), 'Palettensuche (#1270)');
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewDevelopment));
+    Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewFields), 'Feldleiste (#2434)');
+    Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewHiddenFields));
+    Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewHistory), 'Reiter „Verlauf“ (#2451)');
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.Notify), 'Meldungen (#1271)');
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.NotifyInterval));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.NotifyScope));
@@ -890,6 +893,9 @@ begin
   Assert.IsTrue(ASection.General.View.SprintCompare.Checked);
   Assert.IsTrue(ASection.General.View.PaletteSearch.Checked);
   Assert.IsTrue(ASection.General.View.PreviewDevelopment.Checked);
+  Assert.IsTrue(ASection.General.View.PreviewFields.Checked);
+  Assert.AreEqual('', ASection.General.View.PreviewHiddenFields.Text);
+  Assert.IsTrue(ASection.General.View.PreviewHistory.Checked);
   Assert.IsFalse(ASection.General.View.Notify.Checked);
   Assert.AreEqual('10', ASection.General.View.NotifyInterval.Text);
   Assert.AreEqual(1, ASection.General.View.NotifyScope.Choice);
@@ -932,6 +938,9 @@ begin
   ASection.General.View.SprintCompare.Checked := False;
   ASection.General.View.PaletteSearch.Checked := False;
   ASection.General.View.PreviewDevelopment.Checked := False;
+  ASection.General.View.PreviewFields.Checked := False;
+  ASection.General.View.PreviewHiddenFields.Text := ' Geschätzter Aufwand, Behoben in ';
+  ASection.General.View.PreviewHistory.Checked := False;
   ASection.General.View.Notify.Checked := True;
   ASection.General.View.NotifyInterval.Text := ' 15 ';
   ASection.General.View.NotifyScope.Choice := 2;
@@ -973,6 +982,9 @@ begin
   Assert.IsFalse(ASaved.IssuesSprintCompare);
   Assert.IsFalse(ASaved.IssuesPaletteSearch);
   Assert.IsFalse(ASaved.IssuesPreviewDevelopment);
+  Assert.IsFalse(ASaved.IssuesPreviewFields);
+  Assert.AreEqual('Geschätzter Aufwand, Behoben in', ASaved.IssuesPreviewHiddenFields);
+  Assert.IsFalse(ASaved.IssuesPreviewHistory);
   Assert.IsTrue(ASaved.IssuesNotify);
   Assert.AreEqual(15, ASaved.IssuesNotifyIntervalMinutes);
   Assert.AreEqual('watched', ASaved.IssuesNotifyScope);
@@ -1007,6 +1019,9 @@ begin
   Assert.IsFalse(ASection.General.View.SprintCompare.Checked);
   Assert.IsFalse(ASection.General.View.PaletteSearch.Checked);
   Assert.IsFalse(ASection.General.View.PreviewDevelopment.Checked);
+  Assert.IsFalse(ASection.General.View.PreviewFields.Checked);
+  Assert.AreEqual('Geschätzter Aufwand, Behoben in', ASection.General.View.PreviewHiddenFields.Text);
+  Assert.IsFalse(ASection.General.View.PreviewHistory.Checked);
   Assert.IsTrue(ASection.General.View.Notify.Checked);
   Assert.AreEqual(2, ASection.General.View.NotifyScope.Choice);
 end;

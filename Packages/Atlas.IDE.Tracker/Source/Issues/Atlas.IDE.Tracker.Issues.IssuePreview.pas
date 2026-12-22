@@ -745,7 +745,7 @@ begin
   mView := FParts.Context.View;
   if mView <> nil then
   begin
-    mView.ChecklistView.Reveal;
+    mView.Parts.Checklist.Reveal;
   end;
 end;
 

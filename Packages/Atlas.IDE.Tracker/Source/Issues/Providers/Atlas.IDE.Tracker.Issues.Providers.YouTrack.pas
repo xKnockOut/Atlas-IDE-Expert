@@ -85,7 +85,12 @@
 /// - Ablauf-Karte (#2125, IAtlasTrackerFlow): Zustandswechsel des Projekts
 ///   über /api/activitiesPage, siehe Atlas.IDE.Tracker.Issues.YouTrackFlow.
 /// - Offene Issues mit Beschreibung (#2139, IAtlasTrackerOpenIssues): siehe
-///   Atlas.IDE.Tracker.Issues.YouTrackOpenIssues.</remarks>
+///   Atlas.IDE.Tracker.Issues.YouTrackOpenIssues.
+/// - Felder eines Issues (#2434, IAtlasTrackerIssueFields): siehe
+///   Atlas.IDE.Tracker.Issues.YouTrackFields.
+/// - Verlauf eines Issues (#2451, IAtlasTrackerHistory): siehe
+///   Atlas.IDE.Tracker.Issues.YouTrackHistory.
+/// Felder, Verlauf und Anhänge liegen im Teil TAtlasYouTrackIssuePart.</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.YouTrack;
 
 
@@ -100,20 +105,61 @@ uses
   Atlas.IDE.Tracker.Issues.Sprint,
   Atlas.IDE.Tracker.Issues.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Board,
+  Atlas.IDE.Tracker.Issues.Contract.Fields,
   Atlas.IDE.Tracker.Issues.Contract.Flow,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
+  Atlas.IDE.Tracker.Issues.Contract.History,
   Atlas.IDE.Tracker.Issues.Contract.Mentions;
 
 type
+  /// <summary>Felder (#2434), Verlauf (#2451) und Anhänge (#1276) eines Issues, Teil von TAtlasYouTrackTracker, der
+  /// auch die Referenzen zählt. Ohne eigenen Zustand.</summary>
+  TAtlasYouTrackIssuePart = class(TAggregatedObject, IAtlasTrackerIssueFields, IAtlasTrackerHistory,
+    IAtlasTrackerAttach)
+  public
+    { IAtlasTrackerIssueFields: über TAtlasYouTrackFields }
+    /// <inheritdoc/>
+    function ReadFields(const ACall: TAtlasTrackerCall; const AKey: string;
+      out ASheet: TAtlasIssueFieldSheet): TAtlasTrackerWriteResult;
+    /// <inheritdoc/>
+    function ReadChoices(const ACall: TAtlasTrackerCall; const ASheet: TAtlasIssueFieldSheet;
+      const AField: TAtlasIssueField; out AValues: TArray<TAtlasIssueFieldValue>): TAtlasTrackerWriteResult;
+    /// <inheritdoc/>
+    function WriteField(const ACall: TAtlasTrackerCall; const AKey: string; const AChange: TAtlasIssueFieldChange;
+      out ANewKey: string): TAtlasTrackerWriteResult;
+    { IAtlasTrackerHistory: über TAtlasYouTrackHistory }
+    /// <inheritdoc/>
+    function ReadHistory(const ACall: TAtlasTrackerCall; const AKey, ACursor: string;
+      out APage: TAtlasIssueActivityPage): TAtlasTrackerWriteResult;
+    { IAtlasTrackerAttach }
+    /// <inheritdoc/>
+    function CanUpload: Boolean;
+    /// <inheritdoc/>
+    function Upload(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const AKey: string;
+      const AFiles: TAtlasAttachFiles; ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
+    function Comment(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const AKey, AMarkdown: string;
+      ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
+    function CommentText(const AComment: string; const AFiles: TAtlasAttachFiles): string;
+  end;
+
   TAtlasYouTrackTracker = class(TInterfacedObject, IAtlasTrackerProvider, IAtlasTrackerWriter,
     IAtlasTrackerTimeWriter, IAtlasTrackerDescriptions, IAtlasTrackerLinkWriter, IAtlasTrackerBoards,
     IAtlasTrackerWorkDays, IAtlasTrackerPeople, IAtlasTrackerAttach, IAtlasTrackerStateRules, IAtlasTrackerFields,
-    IAtlasTrackerFlow, IAtlasTrackerOpenIssues)
+    IAtlasTrackerFlow, IAtlasTrackerOpenIssues, IAtlasTrackerIssueFields, IAtlasTrackerHistory)
   public const
     cProviderName = TAtlasYouTrackApi.cProviderName;
     cQuery = TAtlasYouTrackApi.cDefaultQuery;
     cMaxValues = TAtlasYouTrackApi.cMaxValues;
+  private
+    /// <summary>Teil für Felder, Verlauf und Anhänge; gehört dem Anbieter.</summary>
+    FIssuePart: TAtlasYouTrackIssuePart;
   public
+    /// <summary>Anbieter mit seinem Teil für Felder, Verlauf und Anhänge.</summary>
+    constructor Create;
+    /// <summary>Gibt den Teil frei.</summary>
+    destructor Destroy; override;
     { IAtlasTrackerProvider }
     /// <inheritdoc/>
     function Name: string;
@@ -219,17 +265,9 @@ type
     /// <inheritdoc/>
     function Changes(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; ATimeoutMs: Integer;
       var APoll: TAtlasTrackerPoll; out AChanges: TArray<TAtlasTrackerChange>; out AError: TAtlasCiFetchError): Boolean;
-    { IAtlasTrackerAttach }
-    /// <inheritdoc/>
-    function CanUpload: Boolean;
-    /// <inheritdoc/>
-    function Upload(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const AKey: string;
-      const AFiles: TAtlasAttachFiles; ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
-    /// <inheritdoc/>
-    function Comment(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const AKey, AMarkdown: string;
-      ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
-    /// <inheritdoc/>
-    function CommentText(const AComment: string; const AFiles: TAtlasAttachFiles): string;
+    /// <summary>IAtlasTrackerIssueFields, IAtlasTrackerHistory und IAtlasTrackerAttach.</summary>
+    property IssuePart: TAtlasYouTrackIssuePart read FIssuePart
+      implements IAtlasTrackerIssueFields, IAtlasTrackerHistory, IAtlasTrackerAttach;
   end;
 
 implementation
@@ -243,11 +281,25 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
   Atlas.IDE.Tracker.Issues.YouTrackParse,
   Atlas.IDE.Tracker.Issues.YouTrackBoards,
+  Atlas.IDE.Tracker.Issues.YouTrackFields,
+  Atlas.IDE.Tracker.Issues.YouTrackHistory,
   Atlas.IDE.Tracker.Issues.YouTrackWorkflow,
   Atlas.IDE.Tracker.Issues.YouTrackFlow,
   Atlas.IDE.Tracker.Issues.YouTrackOpenIssues;
 
 { TAtlasYouTrackTracker }
+
+constructor TAtlasYouTrackTracker.Create;
+begin
+  inherited Create;
+  FIssuePart := TAtlasYouTrackIssuePart.Create(Self);
+end;
+
+destructor TAtlasYouTrackTracker.Destroy;
+begin
+  FreeAndNil(FIssuePart);
+  inherited Destroy;
+end;
 
 function TAtlasYouTrackTracker.Name: string;
 begin
@@ -624,12 +676,6 @@ begin
   Result := True;
 end;
 
-/// <summary>Derselbe Aufruf mit der restlichen Zeit seit AWatch.</summary>
-function Later(const ACall: TAtlasTrackerCall; const AWatch: TStopwatch): TAtlasTrackerCall;
-begin
-  Result := TAtlasTrackerCall.Create(ACall.Target, ACall.Transport, TAtlasYouTrackApi.Rest(AWatch, ACall.TimeoutMs));
-end;
-
 /// <summary>POST an AUrl; True bei 200 oder 201 mit der Antwort in AText, sonst AError.</summary>
 function PostCreated(const ACall: TAtlasTrackerCall; const AUrl, ABody: string; out AText: string;
   out AError: TAtlasCiFetchError): Boolean;
@@ -744,9 +790,9 @@ begin
   mWatch := TStopwatch.StartNew;
   // Linktyp vor dem Anlegen: ohne Subtask-Typ entsteht kein loses Issue.
   Result := ParentProject(ACall, AParentKey, mProject, AError) and
-    FindLinkType(Later(ACall, mWatch), TAtlasTrackerLinkKind.Subtask, mType, AError) and
-    CreateIssue(Later(ACall, mWatch), mProject, ATitle, ADescription, AKey, AError) and
-    PostLink(Later(ACall, mWatch), AParentKey, mType, AKey, AError);
+    FindLinkType(TAtlasYouTrackApi.Later(ACall, mWatch), TAtlasTrackerLinkKind.Subtask, mType, AError) and
+    CreateIssue(TAtlasYouTrackApi.Later(ACall, mWatch), mProject, ATitle, ADescription, AKey, AError) and
+    PostLink(TAtlasYouTrackApi.Later(ACall, mWatch), AParentKey, mType, AKey, AError);
 end;
 
 function TAtlasYouTrackTracker.AddLink(const ACall: TAtlasTrackerCall; const AKey: string;
@@ -770,7 +816,7 @@ begin
   end;
   mWatch := TStopwatch.StartNew;
   Result := FindLinkType(ACall, AKind, mType, AError) and
-    PostLink(Later(ACall, mWatch), AKey, mType, AOtherKey, AError);
+    PostLink(TAtlasYouTrackApi.Later(ACall, mWatch), AKey, mType, AOtherKey, AError);
 end;
 
 
@@ -1107,7 +1153,33 @@ begin
   APoll.Latest := LatestOf(AChanges, APoll.Latest);
 end;
 
-function TAtlasYouTrackTracker.CanUpload: Boolean;
+{ TAtlasYouTrackIssuePart }
+
+function TAtlasYouTrackIssuePart.ReadFields(const ACall: TAtlasTrackerCall; const AKey: string;
+  out ASheet: TAtlasIssueFieldSheet): TAtlasTrackerWriteResult;
+begin
+  Result := TAtlasYouTrackFields.Read(ACall, AKey, ASheet);
+end;
+
+function TAtlasYouTrackIssuePart.ReadChoices(const ACall: TAtlasTrackerCall; const ASheet: TAtlasIssueFieldSheet;
+  const AField: TAtlasIssueField; out AValues: TArray<TAtlasIssueFieldValue>): TAtlasTrackerWriteResult;
+begin
+  Result := TAtlasYouTrackFields.Choices(ACall, ASheet, AField, AValues);
+end;
+
+function TAtlasYouTrackIssuePart.WriteField(const ACall: TAtlasTrackerCall; const AKey: string;
+  const AChange: TAtlasIssueFieldChange; out ANewKey: string): TAtlasTrackerWriteResult;
+begin
+  Result := TAtlasYouTrackFields.Write(ACall, AKey, AChange, ANewKey);
+end;
+
+function TAtlasYouTrackIssuePart.ReadHistory(const ACall: TAtlasTrackerCall; const AKey, ACursor: string;
+  out APage: TAtlasIssueActivityPage): TAtlasTrackerWriteResult;
+begin
+  Result := TAtlasYouTrackHistory.Read(ACall, AKey, ACursor, APage);
+end;
+
+function TAtlasYouTrackIssuePart.CanUpload: Boolean;
 begin
   Result := True;
 end;
@@ -1126,7 +1198,7 @@ begin
   end;
 end;
 
-function TAtlasYouTrackTracker.Upload(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost;
+function TAtlasYouTrackIssuePart.Upload(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost;
   const AKey: string; const AFiles: TAtlasAttachFiles; ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
 var
   mBoundary: string;
@@ -1136,14 +1208,14 @@ begin
     TAtlasAttachMultipart.Build(mBoundary, AFiles), ATimeoutMs, AError);
 end;
 
-function TAtlasYouTrackTracker.Comment(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const AKey,
+function TAtlasYouTrackIssuePart.Comment(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const AKey,
   AMarkdown: string; ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
 begin
   Result := PostTo(ASend, TAtlasYouTrackApi.CommentsUrl(ATarget, AKey), 'application/json',
     TAtlasAttachComment.JsonBody('text', AMarkdown), ATimeoutMs, AError);
 end;
 
-function TAtlasYouTrackTracker.CommentText(const AComment: string; const AFiles: TAtlasAttachFiles): string;
+function TAtlasYouTrackIssuePart.CommentText(const AComment: string; const AFiles: TAtlasAttachFiles): string;
 begin
   Result := TAtlasAttachComment.Referencing(AComment, AFiles);
 end;

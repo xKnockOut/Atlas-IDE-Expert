@@ -60,7 +60,6 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
-  Atlas.IDE.Tracker.Issues.Contract.Development,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Views;
 
@@ -86,13 +85,12 @@ type
     procedure BindComment(const AAssist: IAtlasCommentAssist);
     procedure AddCommentDraft(const ADraft: string);
     procedure ReplaceDescription(const AText: string);
-    function ChecklistView: IAtlasIssueChecklistView;
+    function Parts: TAtlasIssueViewParts;
     procedure SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
     procedure SetRules(const ARules: IAtlasIssueViewRules);
     function StatusText: string;
-    function DevelopmentActive: Boolean;
-    procedure SelectTab(ADevelopment: Boolean);
-    function DevelopmentView: IAtlasIssueDevelopmentView;
+    function ActiveTab: TAtlasIssueTab;
+    procedure SelectTab(ATab: TAtlasIssueTab);
     function GetState: TAtlasIssueViewState;
     function GetFlags: TAtlasIssueFlags;
     function GetEvents: TAtlasIssueViewEvents;
@@ -174,10 +172,10 @@ begin
   // ohne Bedeutung für das Kommentarfeld
 end;
 
-function TFakeIssueView.ChecklistView: IAtlasIssueChecklistView;
+function TFakeIssueView.Parts: TAtlasIssueViewParts;
 begin
   // ohne Bedeutung für das Kommentarfeld
-  Result := nil;
+  Result := Default(TAtlasIssueViewParts);
 end;
 
 procedure TFakeIssueView.SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
@@ -202,19 +200,14 @@ begin
   Result := '';
 end;
 
-function TFakeIssueView.DevelopmentActive: Boolean;
+function TFakeIssueView.ActiveTab: TAtlasIssueTab;
 begin
-  Result := False;
+  Result := TAtlasIssueTab.Details;
 end;
 
-procedure TFakeIssueView.SelectTab(ADevelopment: Boolean);
+procedure TFakeIssueView.SelectTab(ATab: TAtlasIssueTab);
 begin
   // ohne Bedeutung für das Kommentarfeld
-end;
-
-function TFakeIssueView.DevelopmentView: IAtlasIssueDevelopmentView;
-begin
-  Result := nil;
 end;
 
 function TFakeIssueView.GetState: TAtlasIssueViewState;

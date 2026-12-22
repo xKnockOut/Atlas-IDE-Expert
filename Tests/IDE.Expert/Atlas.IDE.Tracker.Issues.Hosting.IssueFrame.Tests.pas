@@ -7,8 +7,8 @@
 // Verlauf und abgeschaltete Kommentare; Verknüpfungen als Baum mit Gruppen,
 // Fortschritt, Zustand und Knöpfen zum Anlegen und Verknüpfen (#1279);
 // Checklisten (#1273): Fortschritt in der Kopfzeile, Kästchen, „Punkt
-// hinzufügen …“, nur lesbar, abgeschaltet; Reiter „Details“ und „Entwicklung“
-// mit Schalter (#1269); Teile des Frames: Ablage im Bildlauf (Reihenfolge,
+// hinzufügen …“, nur lesbar, abgeschaltet; Reiter „Details“, „Entwicklung“
+// (#1269) und „Verlauf“ (#2451) mit Schaltern; Teile des Frames: Ablage im Bildlauf (Reihenfolge,
 // Karten, Leeren, keine Überlappung bei Höhenänderungen) und Wünsche nach dem Klick (Reihenfolge, nur einmal);
 // „Zusammenfassen“ mit KI (#2462): Knopf und Menüeintrag nach Schaltern, Karte
 // mit Stand, Fragen, Units als Links, „veraltet“ und „Als Kommentar übernehmen“;
@@ -60,6 +60,13 @@ type
     /// <summary>Abnahme: Reiter „Entwicklung“ neben „Details“; aus = Reiter fehlt, keine Suche.</summary>
     [Test]
     procedure DevelopmentTabAndSwitch;
+    /// <summary>#2451: Reiter „Verlauf“ nur mit seinem Schalter; geladen wird erst beim Zeigen, und das Umschalten
+    /// eines anderen Reiters wirft nicht heraus.</summary>
+    [Test]
+    procedure HistoryTabAndSwitch;
+    /// <summary>Teilansichten für die Steuerung; die Feldleiste (#2434) fehlt noch.</summary>
+    [Test]
+    procedure ViewPartsNameTheParts;
     /// <summary>#1276: „Anhängen …“ nur mit CanAttach, aktiv erst mit Issue, meldet OnAttach.</summary>
     [Test]
     procedure AttachButtonAndMenu;
@@ -729,30 +736,105 @@ begin
       end;
     mFrame.SetEvents(mEvents);
     mFrame.ShowDetails(Sample(1), cNow, '', False);
-    Assert.AreEqual(2, mFrame.Parts.Pages.PageCount);
+    Assert.AreEqual(3, mFrame.Parts.Pages.PageCount);
     Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewTabDetails),
       mFrame.Parts.Pages.Pages[0].Caption);
     Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewTabDevelopment),
       mFrame.Parts.Pages.Pages[1].Caption);
     Assert.IsTrue((TAtlasIssueFlag.Development in mFrame.GetFlags), 'Vorgabe an');
-    Assert.IsFalse(mFrame.DevelopmentActive, 'Details zuerst');
+    Assert.AreEqual<TAtlasIssueTab>(TAtlasIssueTab.Details, mFrame.ActiveTab, 'Details zuerst');
     Assert.AreEqual(0, mShown, 'gesucht wird erst beim Zeigen');
-    mFrame.SelectTab(True);
-    Assert.IsTrue(mFrame.DevelopmentActive);
+    mFrame.SelectTab(TAtlasIssueTab.Development);
+    Assert.AreEqual<TAtlasIssueTab>(TAtlasIssueTab.Development, mFrame.ActiveTab);
     Assert.AreEqual(1, mShown);
-    mFrame.SelectTab(True);
+    mFrame.SelectTab(TAtlasIssueTab.Development);
     Assert.AreEqual(1, mShown, 'schon sichtbar');
     // Aus: zurück auf Details, der Reiter fehlt und lässt sich nicht wählen.
     mFrame.SetFlag(TAtlasIssueFlag.Development, False);
     Assert.IsFalse((TAtlasIssueFlag.Development in mFrame.GetFlags));
-    Assert.IsFalse(mFrame.DevelopmentActive);
+    Assert.AreEqual<TAtlasIssueTab>(TAtlasIssueTab.Details, mFrame.ActiveTab);
     Assert.IsFalse(mFrame.Parts.Pages.Pages[1].TabVisible);
-    mFrame.SelectTab(True);
-    Assert.IsFalse(mFrame.DevelopmentActive);
+    mFrame.SelectTab(TAtlasIssueTab.Development);
+    Assert.AreEqual<TAtlasIssueTab>(TAtlasIssueTab.Details, mFrame.ActiveTab);
     Assert.AreEqual(1, mShown);
     mFrame.SetFlag(TAtlasIssueFlag.Development, True);
     Assert.IsTrue(mFrame.Parts.Pages.Pages[0].TabVisible);
     Assert.IsTrue(mFrame.Parts.Pages.Pages[1].TabVisible);
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasIssueFrameTests.HistoryTabAndSwitch;
+var
+  mHost: TForm;
+  mFrame: TAtlasIssueFrame;
+  mEvents: TAtlasIssueViewEvents;
+  mShown: Integer;
+begin
+  mShown := 0;
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
+    mFrame.Parent := mHost;
+    mEvents := mFrame.GetEvents;
+    mEvents.HistoryShown :=
+      procedure
+      begin
+        Inc(mShown);
+      end;
+    mFrame.SetEvents(mEvents);
+    mFrame.ShowDetails(Sample(1), cNow, '', False);
+    Assert.AreEqual('Verlauf', mFrame.Parts.HistorySheet.Caption);
+    Assert.IsFalse(mFrame.Parts.HistorySheet.TabVisible, 'erst mit dem Schalter');
+    mFrame.SelectTab(TAtlasIssueTab.History);
+    Assert.AreEqual<TAtlasIssueTab>(TAtlasIssueTab.Details, mFrame.ActiveTab);
+    mFrame.SetFlag(TAtlasIssueFlag.History, True);
+    Assert.IsTrue(mFrame.Parts.HistorySheet.TabVisible);
+    Assert.AreEqual(0, mShown, 'geladen wird erst beim Zeigen');
+    mFrame.SelectTab(TAtlasIssueTab.History);
+    Assert.AreEqual<TAtlasIssueTab>(TAtlasIssueTab.History, mFrame.ActiveTab);
+    Assert.AreEqual(1, mShown);
+    // Nur noch „Verlauf“ neben „Details“: Der gewählte Reiter bleibt.
+    mFrame.SetFlag(TAtlasIssueFlag.Development, False);
+    Assert.AreEqual<TAtlasIssueTab>(TAtlasIssueTab.History, mFrame.ActiveTab);
+    Assert.IsTrue(mFrame.Parts.DetailsSheet.TabVisible);
+    mFrame.SelectTab(TAtlasIssueTab.Details);
+    Assert.AreEqual<TAtlasIssueTab>(TAtlasIssueTab.Details, mFrame.ActiveTab);
+    // Wahl mit der Maus oder Strg+Tab: Das PageControl meldet sie über OnChange.
+    mFrame.Parts.Pages.ActivePage := mFrame.Parts.HistorySheet;
+    mFrame.Parts.Pages.OnChange(mFrame.Parts.Pages);
+    Assert.AreEqual(2, mShown);
+    mFrame.SetFlag(TAtlasIssueFlag.History, False);
+    Assert.AreEqual<TAtlasIssueTab>(TAtlasIssueTab.Details, mFrame.ActiveTab);
+    Assert.IsFalse(mFrame.Parts.DetailsSheet.TabVisible, 'ein Reiter: keine Leiste');
+  finally
+    mHost.Free;
+  end;
+end;
+
+/// <summary>Teilansichten von AFrame als Text, in der Reihenfolge des Records: „+“ da, „-“ fehlt.</summary>
+/// <remarks>Eigene Routine: Die Interfaces gehören dem Frame und müssen vor ihm losgelassen sein.</remarks>
+function PartsText(AFrame: TAtlasIssueFrame): string;
+const
+  cMarks: array[Boolean] of string = ('-', '+');
+var
+  mView: IAtlasIssueView;
+  mParts: TAtlasIssueViewParts;
+begin
+  mView := AFrame;
+  mParts := mView.Parts;
+  Result := cMarks[mParts.Checklist <> nil] + cMarks[mParts.Development <> nil] + cMarks[mParts.Fields <> nil] +
+    cMarks[mParts.History <> nil];
+end;
+
+procedure TAtlasIssueFrameTests.ViewPartsNameTheParts;
+var
+  mHost: TForm;
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    Assert.AreEqual('++-+', PartsText(NewFrame(mHost, TAtlasIssueViewRules.Create)));
   finally
     mHost.Free;
   end;
@@ -1129,13 +1211,13 @@ end;
 /// <remarks>Eigene Routine: Das Interface der Checkliste gehört dem Frame und muss vor ihm losgelassen sein.</remarks>
 procedure ShowTests(AFrame: TAtlasIssueFrame; const AShown: TAtlasChecklistTestsShown);
 begin
-  AFrame.ChecklistView.ShowTests(AShown);
+  AFrame.ViewParts.Checklist.ShowTests(AShown);
 end;
 
 /// <summary>Checkliste von AFrame mit ihrem Menü.</summary>
 function TaskTestsOf(AFrame: TAtlasIssueFrame): TAtlasIssueTaskTests;
 begin
-  Result := AFrame.ChecklistView as TAtlasIssueTaskTests;
+  Result := AFrame.ViewParts.Checklist as TAtlasIssueTaskTests;
 end;
 
 procedure TAtlasIssueFrameTests.ChecklistTestsShownBelowDescription;

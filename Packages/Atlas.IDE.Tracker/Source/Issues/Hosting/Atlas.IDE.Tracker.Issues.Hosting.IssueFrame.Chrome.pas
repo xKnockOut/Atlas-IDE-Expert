@@ -6,7 +6,7 @@
 ///   [Zusammenfassen] [Aktualisieren] mit Kontextmenü (#1276, #2462) und Alt+Links/Alt+Rechts;
 ///   Ladeleiste und Statuszeile (Stand, Fehler mit Knopf zum Beheben, „Wird gespeichert …“);
 ///   Kommentarfeld unten (#1266, #1278);
-///   Reiter „Details“ (Bildlauf des Inhalts) und „Entwicklung“ (#1269).
+///   Reiter „Details“ (Bildlauf des Inhalts), „Entwicklung“ (#1269) und „Verlauf“ (#2451).
 /// Was die Knöpfe bewirken, entscheidet der Frame: Jeder Klick geht an AOnClick, der Tag ist
 /// cAtlasIssueToolTag + Ord(TAtlasIssueTool). Freischalten, Statuszeile und Reiter folgen dem Zustand, den der Frame
 /// übergibt.</remarks>
@@ -65,10 +65,12 @@ type
     function AddCommentLabel(AAlign: TAlign; const ACaption: string): TLabel;
     /// <summary>Kommentarfeld anlegen.</summary>
     procedure AddCommentPanel;
-    /// <summary>Verborgenen Reiter mit Text AText anlegen.</summary>
-    function AddSheet(AText: TAtlasIssueTextId): TTabSheet;
+    /// <summary>Verborgenen Reiter mit der Beschriftung ACaption anlegen.</summary>
+    function AddSheet(const ACaption: string): TTabSheet;
     /// <summary>Reiter anlegen.</summary>
     procedure AddPages;
+    /// <summary>Bildlauf und Leertext des Reiters „Details“ anlegen.</summary>
+    procedure AddDetails;
     /// <summary>Aktionen für Zurück und Vor anlegen.</summary>
     procedure AddActions;
     /// <summary>Mausrad scrollt den Inhalt.</summary>
@@ -102,12 +104,13 @@ type
     procedure AddCommentDraft(const ADraft: string);
     /// <summary>Text im Kommentarfeld ohne Leerraum außen, Zeilenenden als #10.</summary>
     function CommentText: string;
-    /// <summary>Reiter „Entwicklung“ zeigen oder verbergen; ohne Fenster bleibt es beim nächsten Aufruf.</summary>
-    procedure ApplyTabs(AShowDevelopment: Boolean);
-    /// <summary>Reiter wählen; True, wenn „Entwicklung“ dadurch neu gewählt wurde.</summary>
-    function SelectPage(ADevelopment: Boolean): Boolean;
-    /// <summary>Ist der Reiter „Entwicklung“ gewählt?</summary>
-    function DevelopmentSelected: Boolean;
+    /// <summary>Reiter nach den Schaltern Development und History zeigen; verschwindet der gewählte, gilt „Details“.
+    /// Ohne Fenster bleibt es beim nächsten Aufruf.</summary>
+    procedure ApplyTabs(AFlags: TAtlasIssueFlags);
+    /// <summary>Reiter ATab wählen; True, wenn er dadurch neu gewählt wurde.</summary>
+    function SelectPage(ATab: TAtlasIssueTab): Boolean;
+    /// <summary>Gewählter Reiter.</summary>
+    function SelectedPage: TAtlasIssueTab;
     /// <summary>Zurück mit ACanBack und Vor mit ACanForward freigeben.</summary>
     procedure SetHistory(ACanBack, ACanForward: Boolean);
     /// <summary>Farben AColors übernehmen.</summary>
@@ -133,6 +136,7 @@ uses
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.IDE.Tracker.Issues.Hosting.CommentEditor,
   Atlas.IDE.Tracker.Issues.Hosting.DevelopmentView,
+  Atlas.IDE.Tracker.Issues.Hosting.HistoryView,
   Atlas.Vcl.Theme.Scaling;
 
 const
@@ -379,28 +383,37 @@ begin
   FParts.CommentEdit := FParts.Comment.Memo;
 end;
 
-function TAtlasIssueChrome.AddSheet(AText: TAtlasIssueTextId): TTabSheet;
+function TAtlasIssueChrome.AddSheet(const ACaption: string): TTabSheet;
 begin
   Result := TTabSheet.Create(FFrame);
   Result.TabVisible := False;
   Result.PageControl := FParts.Pages;
-  Result.Caption := TAtlasIssueStrings.Text(AText);
+  Result.Caption := ACaption;
 end;
 
-/// <summary>Reiter „Details“ (Bildlauf mit dem Inhalt) und „Entwicklung“ (#1269).</summary>
+/// <summary>Reiter „Details“ (Bildlauf mit dem Inhalt), „Entwicklung“ (#1269) und „Verlauf“ (#2451).</summary>
 procedure TAtlasIssueChrome.AddPages;
 begin
   FParts.Pages := TPageControl.Create(FFrame);
   FParts.Pages.Parent := FFrame;
   FParts.Pages.Align := alClient;
   // Ohne Reiter einhängen: Ein sichtbarer Reiter braucht das Fenster des PageControls (ApplyTabs in CreateWnd).
-  FParts.DetailsSheet := AddSheet(TAtlasIssueTextId.IssuePreviewTabDetails);
-  FParts.DevelopmentSheet := AddSheet(TAtlasIssueTextId.IssuePreviewTabDevelopment);
+  FParts.DetailsSheet := AddSheet(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewTabDetails));
+  FParts.DevelopmentSheet := AddSheet(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewTabDevelopment));
+  FParts.HistorySheet := AddSheet(TAtlasIssueHistoryStrings.Text(TAtlasIssueHistoryTextId.Tab));
   FParts.Pages.Tag := cAtlasIssueToolTag + Ord(TAtlasIssueTool.Pages);
   FParts.Pages.OnChange := FOnClick;
   FParts.Development := TAtlasIssueDevelopmentView.Create(FFrame);
   FParts.Development.Parent := FParts.DevelopmentSheet;
   FParts.Development.Align := alClient;
+  FParts.History := TAtlasIssueHistoryList.Create(FFrame);
+  FParts.History.Parent := FParts.HistorySheet;
+  FParts.History.Align := alClient;
+  AddDetails;
+end;
+
+procedure TAtlasIssueChrome.AddDetails;
+begin
   FParts.Scroll := TScrollBox.Create(FFrame);
   FParts.Scroll.Parent := FParts.DetailsSheet;
   FParts.Scroll.Align := alClient;
@@ -594,36 +607,66 @@ begin
   Result := StringReplace(Trim(FParts.CommentEdit.Text), #13#10, #10, [rfReplaceAll]);
 end;
 
-procedure TAtlasIssueChrome.ApplyTabs(AShowDevelopment: Boolean);
+/// <summary>Reiter ATab von AParts.</summary>
+function SheetOf(const AParts: TAtlasIssueFrameParts; ATab: TAtlasIssueTab): TTabSheet;
 begin
-  // Sichtbare Reiter brauchen das Fenster des PageControls; ohne bleibt es beim Schalter Development.
+  Result := AParts.DetailsSheet;
+  case ATab of
+    TAtlasIssueTab.Development:
+      Result := AParts.DevelopmentSheet;
+    TAtlasIssueTab.History:
+      Result := AParts.HistorySheet;
+    TAtlasIssueTab.Details:
+      begin
+        // Vorgabe oben.
+      end;
+  end;
+end;
+
+procedure TAtlasIssueChrome.ApplyTabs(AFlags: TAtlasIssueFlags);
+var
+  mActive: TTabSheet;
+begin
+  // Sichtbare Reiter brauchen das Fenster des PageControls; ohne bleibt es bei den Schaltern.
   if not FFrame.HandleAllocated then
   begin
     Exit;
   end;
-  FParts.DevelopmentSheet.TabVisible := AShowDevelopment;
+  mActive := FParts.Pages.ActivePage;
+  FParts.DevelopmentSheet.TabVisible := TAtlasIssueFlag.Development in AFlags;
+  FParts.HistorySheet.TabVisible := TAtlasIssueFlag.History in AFlags;
   // Mit nur einem Reiter keine Reiterleiste.
-  FParts.DetailsSheet.TabVisible := AShowDevelopment;
-  FParts.Pages.ActivePage := FParts.DetailsSheet;
+  FParts.DetailsSheet.TabVisible := FParts.DevelopmentSheet.TabVisible or FParts.HistorySheet.TabVisible;
+  if (mActive = nil) or not mActive.TabVisible then
+  begin
+    mActive := FParts.DetailsSheet;
+  end;
+  FParts.Pages.ActivePage := mActive;
 end;
 
-function TAtlasIssueChrome.SelectPage(ADevelopment: Boolean): Boolean;
+function TAtlasIssueChrome.SelectPage(ATab: TAtlasIssueTab): Boolean;
+var
+  mSheet: TTabSheet;
 begin
-  Result := False;
-  if not ADevelopment then
+  mSheet := SheetOf(FParts, ATab);
+  Result := FParts.Pages.ActivePage <> mSheet;
+  if Result then
   begin
-    FParts.Pages.ActivePage := FParts.DetailsSheet;
-  end
-  else if FParts.Pages.ActivePage <> FParts.DevelopmentSheet then
-  begin
-    FParts.Pages.ActivePage := FParts.DevelopmentSheet;
-    Result := True;
+    FParts.Pages.ActivePage := mSheet;
   end;
 end;
 
-function TAtlasIssueChrome.DevelopmentSelected: Boolean;
+function TAtlasIssueChrome.SelectedPage: TAtlasIssueTab;
 begin
-  Result := FParts.Pages.ActivePage = FParts.DevelopmentSheet;
+  Result := TAtlasIssueTab.Details;
+  if FParts.Pages.ActivePage = FParts.DevelopmentSheet then
+  begin
+    Result := TAtlasIssueTab.Development;
+  end
+  else if FParts.Pages.ActivePage = FParts.HistorySheet then
+  begin
+    Result := TAtlasIssueTab.History;
+  end;
 end;
 
 procedure TAtlasIssueChrome.SetHistory(ACanBack, ACanForward: Boolean);
@@ -637,6 +680,7 @@ begin
   FParts.Scroll.Color := TColor(AColors.Surface);
   FParts.Scroll.ParentBackground := False;
   FParts.Development.ApplyColors(AColors);
+  FParts.History.ApplyColors(AColors);
   FParts.Empty.Font.Color := TColor(AColors.Muted);
   FParts.CommentHint.Font.Color := TColor(AColors.Muted);
   FParts.CommentNote.Font.Color := TColor(AColors.Muted);
