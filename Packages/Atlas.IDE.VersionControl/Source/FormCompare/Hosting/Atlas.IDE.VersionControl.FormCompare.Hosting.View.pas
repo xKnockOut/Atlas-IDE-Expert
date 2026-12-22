@@ -19,6 +19,7 @@ uses
   Atlas.IDE.VersionControl.FormCompare.Contract;
 
 type
+  /// <summary>Zeilen, Texte und Argumente des Formularvergleichs.</summary>
   TAtlasFormCompareView = class
   public const
     /// <summary>Serverbefehl für den Vergleich.</summary>

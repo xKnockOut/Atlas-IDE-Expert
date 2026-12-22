@@ -21,6 +21,7 @@ uses
   System.JSON;
 
 type
+  /// <summary>Vergleicht zwei Stände einer Formulardatei oder Unit für die Serverbefehle.</summary>
   TLspVersionCompare = class
   public const
     cFormsCommand = 'atlas.server.compareForms';
