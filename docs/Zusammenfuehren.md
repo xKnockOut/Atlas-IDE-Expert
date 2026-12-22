@@ -63,14 +63,14 @@ Der Workflow pusht nie mit `--force`. Hat der Thread inzwischen selbst gepusht, 
 
 ## Rotes main-merging
 
-Scheitert „Package-Abhängigkeiten“ oder „AtlasServer für Linux“ nach einem Push auf `main-merging` oder `Prepare/**`, legt der Job `melden` (`Tools/CI/Melde-Integrationsstand.py`) je Branch ein Issue mit Label „<Branch> rot“ an (z. B. „main-merging rot“, „Prepare/v2.5.0 rot“) und kommentiert den Pull Request, dessen Merge den Stand erzeugt hat. Weitere rote Läufe kommentieren das Issue; der erste grüne Lauf danach schließt es.
+Scheitert „Package-Abhängigkeiten“ oder „AtlasServer für Linux“ nach einem Push auf `main-merging` oder `Prepare/**`, legt der Job `melden` (`Tools/CI/Melde-Integrationsstand.py`) je Branch ein Issue mit Label „<Branch> rot“ an (z. B. „main-merging rot“, „Prepare/v2.5.0 rot“) und kommentiert den Pull Request, dessen Merge den Stand erzeugt hat. Weitere rote Läufe kommentieren das Issue; der erste grüne Lauf danach schließt es. Dasselbe melden die Nachtläufe „Modulgrenzen (nachts)“ und „Testabdeckung (Linux)“ für den Stand der Entwicklung: den höchsten Branch `Prepare/v*`, ohne einen solchen `main-merging` (`Tools/CI/Get-DevelopmentBranch.py`).
 
 ## CI-Läufe auswerten
 
 Zwei Skripte in `Tools/CI` lesen die Läufe über die REST-API (`gh api`, Anmeldung wie bei gh; kein Token im Repository) und ändern nichts:
 
 - `python3 Tools/CI/Get-CiFailures.py --pr <Nummer>` (oder `--sha <Commit>`, `--run <Lauf-ID>`) fasst die roten Läufe zusammen: je gescheitertem Job Schritt und Exit-Code, die `::error`-Meldungen, gescheiterte Tests (`FAIL …`), die Meldungen der Duplikatprüfung („New copy: … versions“ mit den Fundstellen) und die letzte Ausgabe vor dem Abbruch. Sammeljobs wie `bauen` und `check`, die nur Ergebnisse anderer Jobs auswerten, stehen dort als „Folgefehler von …“ mit dem eigentlich gescheiterten Job. Exit-Code 1, wenn ein Lauf rot ist.
-- `python3 Tools/CI/Get-CoverageRun.py [--branch main] [--runs 5]` zeigt die letzten Läufe des Nachtlaufs `coverage.yml` und für einen roten jüngsten Lauf die Bereiche unter ihrer Untergrenze als Tabelle (Bereich, Untergrenze, gemessen, Abstand). Die Zahlen stammen aus dem Job-Log (Zeilen „Abdeckung <Bereich>: sinkt, Untergrenze …, gemessen …“ des Schritts mit `Measure-Coverage.sh`), denn das Artefakt `coverage-units.tsv` ist nicht überall abrufbar; `--artifact <Ordner>` versucht es zusätzlich. Exit-Code 1, wenn ein Bereich darunter liegt, 2 bei einem anderen Fehler.
+- `python3 Tools/CI/Get-CoverageRun.py [--branch main] [--runs 5]` zeigt die letzten Läufe des Nachtlaufs `coverage.yml` (sie stehen unter `main`, weil GitHub Zeitpläne dort startet; gemessen ist der Stand der Entwicklung) und für einen roten jüngsten Lauf die Bereiche unter ihrer Untergrenze als Tabelle (Bereich, Untergrenze, gemessen, Abstand). Die Zahlen stammen aus dem Job-Log (Zeilen „Abdeckung <Bereich>: sinkt, Untergrenze …, gemessen …“ des Schritts mit `Measure-Coverage.sh`), denn das Artefakt `coverage-units.tsv` ist nicht überall abrufbar; `--artifact <Ordner>` versucht es zusätzlich. Exit-Code 1, wenn ein Bereich darunter liegt, 2 bei einem anderen Fehler.
 
 ## Mergen, wenn grün
 
