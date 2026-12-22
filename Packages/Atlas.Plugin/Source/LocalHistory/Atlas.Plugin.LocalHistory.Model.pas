@@ -644,7 +644,7 @@ begin
   AEntry.Text := TJsonRead.Text(AValue, 'text');
   AEntry.SinceUtc := TimeOf(TJsonRead.Int64Or(AValue, 'since', 0));
   mKind := IndexStr(TJsonRead.Text(AValue, 'kind'), cKindNames);
-  Result := (AEntry.Id > 0) and (AEntry.TimeUtc > 0) and (mKind >= 0);
+  Result := (AEntry.Id > 0) and (AEntry.Id < MaxInt) and (AEntry.TimeUtc > 0) and (mKind >= 0);
   if Result then
   begin
     AEntry.Kind := TAtlasLocalHistoryKind(mKind);
