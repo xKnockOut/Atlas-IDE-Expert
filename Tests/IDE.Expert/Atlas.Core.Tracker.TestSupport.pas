@@ -7,6 +7,7 @@ interface
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
@@ -107,6 +108,29 @@ type
       out AError: TAtlasCiFetchError): Boolean;
     function Send(const AMethod, AUrl, ABody: string; ATimeoutMs: Integer; out AResponse: TAtlasCiResponse):
       Boolean;
+  end;
+
+  /// <summary>Hintergrundarbeit der Dienste ohne Thread: Die Arbeit läuft sofort, das Ergebnis kommt sofort oder mit
+  /// Delayed erst auf Abruf.</summary>
+  TFakeJobs = class
+  strict private
+    /// <summary>Ergebnisse, die auf Abruf warten.</summary>
+    FWaiting: TList<TProc>;
+    /// <summary>Ergebnisse sammeln statt sofort zustellen.</summary>
+    FDelayed: Boolean;
+  public
+    /// <summary>Beginnt ohne wartende Ergebnisse, stellt sofort zu.</summary>
+    constructor Create;
+    /// <summary>Verwirft wartende Ergebnisse.</summary>
+    destructor Destroy; override;
+    /// <summary>AWork ausführen, ADone zustellen oder sammeln; Ergebnis immer True.</summary>
+    function Run(const AWork, ADone: TProc): Boolean;
+    /// <summary>Wartendes Ergebnis AIndex (0 = ältestes) zustellen; es bleibt in der Zählung.</summary>
+    procedure Deliver(AIndex: Integer);
+    /// <summary>Anzahl der gesammelten Ergebnisse.</summary>
+    function Waiting: Integer;
+    /// <summary>Ergebnisse sammeln statt sofort zustellen.</summary>
+    property Delayed: Boolean read FDelayed write FDelayed;
   end;
 
   /// <summary>Rechte (#2437), von denen die in Denied fehlen; der Grund nennt Recht und Projekt („Comment@ATL“).
@@ -385,6 +409,44 @@ begin
   AResponse := TAtlasCiResponse.Failed(TAtlasCiFetchError.None);
   Bodies := Bodies + [ABody];
   Result := Reply(AMethod, AUrl, AResponse.Status, AResponse.Text);
+end;
+
+{ TFakeJobs }
+
+constructor TFakeJobs.Create;
+begin
+  inherited Create;
+  FWaiting := TList<TProc>.Create;
+end;
+
+destructor TFakeJobs.Destroy;
+begin
+  FWaiting.Free;
+  inherited Destroy;
+end;
+
+function TFakeJobs.Run(const AWork, ADone: TProc): Boolean;
+begin
+  AWork();
+  if FDelayed then
+  begin
+    FWaiting.Add(ADone);
+  end
+  else
+  begin
+    ADone();
+  end;
+  Result := True;
+end;
+
+procedure TFakeJobs.Deliver(AIndex: Integer);
+begin
+  FWaiting[AIndex]();
+end;
+
+function TFakeJobs.Waiting: Integer;
+begin
+  Result := FWaiting.Count;
 end;
 
 { TDeniedRights }

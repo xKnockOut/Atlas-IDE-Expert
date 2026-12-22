@@ -9,6 +9,7 @@ uses
   System.Generics.Collections,
   DUnitX.TestFramework,
   Atlas.Tests.TrackerPages,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
@@ -40,17 +41,15 @@ type
     FNow: TDateTime;
     /// <summary>Zustand je Projekt.</summary>
     FStates: TDictionary<string, TAtlasIssuesState>;
-    /// <summary>Wartende Ergebnisse der Hintergrundarbeit; nur mit FDelayed.</summary>
-    FWaiting: TList<TProc>;
-    /// <summary>Ergebnisse sammeln statt sofort zustellen.</summary>
-    FDelayed: Boolean;
+    /// <summary>Hintergrundarbeit.</summary>
+    FJobs: TFakeJobs;
     /// <summary>Antwort des Servers; '' = keiner läuft.</summary>
     FAnswer: string;
     /// <summary>Anzahl der Meldungen an den Zuhörer.</summary>
     FChanges: Integer;
     /// <summary>Anzahl der Fragen an den Server.</summary>
     FAsked: Integer;
-    /// <summary>Offene Fragen an den Server; nur mit FDelayed.</summary>
+    /// <summary>Offene Fragen an den Server; nur mit FJobs.Delayed.</summary>
     FQuestions: TList<TProc<string>>;
     /// <summary>Abfrage, die „Meine Issues“ zeigt.</summary>
     FQuery: string;
@@ -60,8 +59,6 @@ type
     procedure Switch(AOn: Boolean; const AKind: string);
     /// <summary>Hooks mit festen Antworten.</summary>
     function Hooks: TAtlasMentionHooks;
-    /// <summary>Hintergrundarbeit sofort, das Ergebnis sofort oder auf Abruf.</summary>
-    function Run(const AWork, ADone: TProc): Boolean;
     /// <summary>Antwort des Servers.</summary>
     function Ask(const ACommand, AArguments: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean;
     /// <summary>Tracker des Projekts: Repository beispiel/&lt;Name des Projekts>.</summary>
@@ -208,7 +205,7 @@ begin
   FTransport := FPages;
   FPages.Answer(cPage, cIssues);
   FStates := TDictionary<string, TAtlasIssuesState>.Create;
-  FWaiting := TList<TProc>.Create;
+  FJobs := TFakeJobs.Create;
   FQuestions := TList<TProc<string>>.Create;
   FProject := 'C:/P/Shop.dproj';
   FNow := EncodeDate(2026, 12, 22) + EncodeTime(8, 0, 0, 0);
@@ -217,7 +214,6 @@ begin
   FChanges := 0;
   FQuery := '';
   FSeen := '';
-  FDelayed := False;
   Switch(True, 'symbol');
   FMentions := TAtlasIdeIssueMentions.Create(Hooks, FFolder);
   FHold := FMentions;
@@ -230,7 +226,7 @@ begin
   FMentions := nil;
   FHold := nil;
   FreeAndNil(FQuestions);
-  FreeAndNil(FWaiting);
+  FreeAndNil(FJobs);
   FreeAndNil(FStates);
   FTransport := nil;
   FPages := nil;
@@ -258,7 +254,11 @@ function TAtlasIdeIssueMentionsTests.Hooks: TAtlasMentionHooks;
 begin
   Result := Default(TAtlasMentionHooks);
   Result.Target := Target;
-  Result.Run := Run;
+  Result.Run :=
+    function(const AWork, ADone: TProc): Boolean
+    begin
+      Result := FJobs.Run(AWork, ADone);
+    end;
   Result.Ask := Ask;
   Result.StateOf := StateOf;
   Result.Provider :=
@@ -302,20 +302,6 @@ begin
   FSeen := FSeen + FHold.Target.Project + cWaits[FHold.ListOf(cOther).Waiting];
 end;
 
-function TAtlasIdeIssueMentionsTests.Run(const AWork, ADone: TProc): Boolean;
-begin
-  AWork();
-  if FDelayed then
-  begin
-    FWaiting.Add(ADone);
-  end
-  else
-  begin
-    ADone();
-  end;
-  Result := True;
-end;
-
 function TAtlasIdeIssueMentionsTests.Ask(const ACommand, AArguments: string; ATimeoutMs: Cardinal;
   const ADone: TProc<string>): Boolean;
 begin
@@ -323,7 +309,7 @@ begin
   Assert.AreEqual('atlas.server.mentionNames', ACommand);
   Assert.IsTrue(AArguments.Contains('TKasse'));
   Result := FAnswer <> '';
-  if Result and FDelayed then
+  if Result and FJobs.Delayed then
   begin
     FQuestions.Add(ADone);
   end
@@ -442,14 +428,14 @@ end;
 procedure TAtlasIdeIssueMentionsTests.DropsResultsOfOtherTracker;
 begin
   Ticks(1);
-  FDelayed := True;
+  FJobs.Delayed := True;
   Ticks(2);
-  Assert.AreEqual(1, Integer(FWaiting.Count), 'eine Arbeit zugleich');
+  Assert.AreEqual(1, FJobs.Waiting, 'eine Arbeit zugleich');
   FProject := 'C:/P/Lager.dproj';
-  FDelayed := False;
+  FJobs.Delayed := False;
   FAnswer := '';
   Ticks(1);
-  FWaiting[0]();
+  FJobs.Deliver(0);
   Ticks(3);
   Assert.AreEqual(0, FAsked, 'das Issue von Shop gilt nicht für Lager');
   Assert.AreEqual('beispiel/Lager', FHold.Target.Project);
@@ -458,10 +444,10 @@ end;
 procedure TAtlasIdeIssueMentionsTests.NothingAfterStop;
 begin
   Ticks(1);
-  FDelayed := True;
+  FJobs.Delayed := True;
   Ticks(1);
   FMentions.Stop;
-  FWaiting[0]();
+  FJobs.Deliver(0);
   Ticks(3);
   FHold.SetHidden(cFile, True);
   Assert.AreEqual(0, FAsked);
@@ -562,10 +548,10 @@ var
   mAnswered: TProc<string>;
 begin
   Ticks(2);
-  FDelayed := True;
+  FJobs.Delayed := True;
   Ticks(1);
   Assert.AreEqual(1, FAsked);
-  FDelayed := False;
+  FJobs.Delayed := False;
   FProject := cTwin;
   Ticks(1);
   mAnswered := FQuestions[0];
@@ -623,11 +609,11 @@ begin
   Ticks(3);
   Assert.IsFalse(FHold.ListOf(cOther).Waiting);
   FSeen := '';
-  FDelayed := True;
+  FJobs.Delayed := True;
   FProject := cTwin;
   Ticks(1);
   Assert.IsTrue(FHold.ListOf(cOther).Waiting);
-  FDelayed := False;
+  FJobs.Delayed := False;
   FQuestions[0](cAnswer);
   Assert.IsFalse(FHold.ListOf(cOther).Waiting);
   Assert.AreEqual('beispiel/Shop wartet;beispiel/Shop;', FSeen);

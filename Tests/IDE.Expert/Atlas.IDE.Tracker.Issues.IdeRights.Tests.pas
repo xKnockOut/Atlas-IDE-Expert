@@ -5,7 +5,6 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
   DUnitX.TestFramework,
   Atlas.Core.Tracker.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract,
@@ -27,10 +26,8 @@ type
     FRights: TAtlasIdeTrackerRights;
     /// <summary>Hält FRights.</summary>
     FHold: IAtlasTrackerRights;
-    /// <summary>Wartende Ergebnisse der Hintergrundarbeit; nur mit FDelayed.</summary>
-    FWaiting: TList<TProc>;
-    /// <summary>Ergebnisse sammeln statt sofort zustellen.</summary>
-    FDelayed: Boolean;
+    /// <summary>Hintergrundarbeit.</summary>
+    FJobs: TFakeJobs;
     /// <summary>issues.rights.</summary>
     FEnabled: Boolean;
     /// <summary>Uhr der Tests in Millisekunden.</summary>
@@ -39,8 +36,6 @@ type
     FChanges: Integer;
     /// <summary>Hooks mit festen Antworten.</summary>
     function Hooks: TAtlasTrackerRightsHooks;
-    /// <summary>Hintergrundarbeit sofort, das Ergebnis sofort oder auf Abruf.</summary>
-    function Run(const AWork, ADone: TProc): Boolean;
     /// <summary>Server, auf dem anna in ATL lesen und anlegen darf, mit Token.</summary>
     procedure SignIn;
     /// <summary>Darf der Benutzer Issues von AAuthor in ATL bearbeiten?</summary>
@@ -121,8 +116,7 @@ end;
 procedure TAtlasIdeTrackerRightsTests.Setup;
 begin
   SignIn;
-  FWaiting := TList<TProc>.Create;
-  FDelayed := False;
+  FJobs := TFakeJobs.Create;
   FEnabled := True;
   FNow := 1000;
   FChanges := 0;
@@ -135,7 +129,7 @@ begin
   FRights.Stop;
   FRights := nil;
   FHold := nil;
-  FWaiting.Free;
+  FreeAndNil(FJobs);
   FTransport := nil;
   FServer := nil;
 end;
@@ -160,7 +154,7 @@ begin
   Result.Run :=
     function(const AWork, ADone: TProc): Boolean
     begin
-      Result := Run(AWork, ADone);
+      Result := FJobs.Run(AWork, ADone);
     end;
   Result.Enabled :=
     function: Boolean
@@ -179,20 +173,6 @@ begin
     end;
 end;
 
-function TAtlasIdeTrackerRightsTests.Run(const AWork, ADone: TProc): Boolean;
-begin
-  AWork();
-  if FDelayed then
-  begin
-    FWaiting.Add(ADone);
-  end
-  else
-  begin
-    ADone();
-  end;
-  Result := True;
-end;
-
 function TAtlasIdeTrackerRightsTests.CanUpdate(const AAuthor: string): Boolean;
 begin
   Result := FHold.Can(TAtlasTrackerRightAsk.ForIssue(YouTrackTarget, 'ATL-7', AAuthor),
@@ -206,11 +186,11 @@ end;
 
 procedure TAtlasIdeTrackerRightsTests.LocksOnceRightsArrive;
 begin
-  FDelayed := True;
+  FJobs.Delayed := True;
   Assert.IsTrue(CanComment, 'noch unbekannt');
   Assert.AreEqual(0, FChanges);
-  Assert.AreEqual(1, Integer(FWaiting.Count));
-  FWaiting[0]();
+  Assert.AreEqual(1, FJobs.Waiting);
+  FJobs.Deliver(0);
   Assert.AreEqual(1, FChanges);
   Assert.IsFalse(CanComment);
   Assert.AreNotEqual('', FHold.Hint(TAtlasTrackerRightAsk.ForProject(YouTrackTarget, 'ATL'),
@@ -282,12 +262,12 @@ var
 begin
   CanComment;
   mCalls := Length(FServer.Calls);
-  FDelayed := True;
+  FJobs.Delayed := True;
   FRights.AccessChanged;
   Assert.AreEqual(2, FChanges, 'die Sperren fallen gleich');
   Assert.IsTrue(CanComment, 'wieder unbekannt');
   Assert.AreEqual(2 * mCalls, Integer(Length(FServer.Calls)));
-  FWaiting[0]();
+  FJobs.Deliver(0);
   Assert.IsFalse(CanComment);
   Assert.AreEqual(3, FChanges);
 end;
@@ -306,16 +286,16 @@ end;
 
 procedure TAtlasIdeTrackerRightsTests.AnswerOfOldAccessIsIgnored;
 begin
-  FDelayed := True;
+  FJobs.Delayed := True;
   CanComment;
   FRights.AccessChanged;
   CanComment;
-  Assert.AreEqual(2, Integer(FWaiting.Count), 'neu gelesen, obwohl die alte Abfrage noch läuft');
-  FWaiting[0]();
+  Assert.AreEqual(2, FJobs.Waiting, 'neu gelesen, obwohl die alte Abfrage noch läuft');
+  FJobs.Deliver(0);
   Assert.IsTrue(CanComment, 'Antwort zum alten Token');
   Assert.AreEqual(1, FChanges);
-  Assert.AreEqual(2, Integer(FWaiting.Count), 'die neue Abfrage läuft weiter');
-  FWaiting[1]();
+  Assert.AreEqual(2, FJobs.Waiting, 'die neue Abfrage läuft weiter');
+  FJobs.Deliver(1);
   Assert.IsFalse(CanComment);
   Assert.AreEqual(2, FChanges);
 end;
@@ -348,13 +328,13 @@ end;
 
 procedure TAtlasIdeTrackerRightsTests.NothingAfterStop;
 begin
-  FDelayed := True;
+  FJobs.Delayed := True;
   CanComment;
   FRights.Stop;
-  FWaiting[0]();
+  FJobs.Deliver(0);
   Assert.AreEqual(0, FChanges);
   Assert.IsTrue(CanComment, 'gestoppt: keine Sperre');
-  Assert.AreEqual(1, Integer(FWaiting.Count), 'keine neue Abfrage');
+  Assert.AreEqual(1, FJobs.Waiting, 'keine neue Abfrage');
   FRights.AccessChanged;
   Assert.AreEqual(0, FChanges, 'auch nach einem Wechsel des Zugangs');
 end;
