@@ -1109,7 +1109,8 @@ const
       'Willkommensseite: Aktualisieren', 'Regionen falten', 'Einrückung beim Tippen',
       'Gelernte Vorschläge', 'Mausrad im Editor', 'Rückgängig nur für Text', 'Aktivitätsleisten', 'Atlas-Doku',
       'Code-Vorlagen mit Atlas-Platzhaltern', 'Reiter „Atlas“ unter dem Editor', 'Unit aufteilen',
-      'Leiste über erzeugten Dateien', 'Branch-Übersicht', 'Merge-Konflikte', 'Offene Issues zur Unit'),
+      'Leiste über erzeugten Dateien', 'Branch-Übersicht', 'Merge-Konflikte', 'Offene Issues zur Unit',
+      'Issue-Hinweis an der unit-Zeile'),
     ('Completion', 'Parameter hint', 'Tooltip', 'Bracket pairs',
       'Problems', 'Reload', 'Command palette', 'Check on save', 'Watchdog', 'Server', 'Settings', 'Menu',
       'Files', 'Inlay hints', 'Results window', 'Editor commands', 'Forms', 'Compile events', 'Status field',
@@ -1126,7 +1127,8 @@ const
       'Welcome page: updates', 'Region folding', 'Indent while typing',
       'Learned suggestions', 'Mouse wheel in editor', 'Undo text changes only', 'Activity bars', 'Atlas Docs',
       'Code templates with Atlas placeholders', '“Atlas” tab below the editor', 'Split unit',
-      'Bar above generated files', 'Branch overview', 'Merge conflicts', 'Open issues for the unit'));
+      'Bar above generated files', 'Branch overview', 'Merge conflicts', 'Open issues for the unit',
+      'Issue hint at the unit line'));
 begin
   Result := cNames[TAtlasTextLanguage.Current, AFeature];
 end;
