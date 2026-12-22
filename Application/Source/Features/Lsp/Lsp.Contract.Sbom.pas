@@ -21,6 +21,9 @@ type
     Platform: string;
     Format: TSbomFormat;
     Write: Boolean;
+    /// <summary>Mit OSV.dev abgleichen, wenn sbom.vulnerabilities es erlaubt (#3616). Wer die Befunde nicht zeigt, lässt
+    /// es aus: Sonst ginge umsonst etwas hinaus.</summary>
+    CheckVulnerabilities: Boolean;
   end;
 
   /// <summary>Ergebnis des Hosts: die Stückliste, wohin sie kommt bzw. kam, und die Befunde an den Bibliotheken.
