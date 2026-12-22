@@ -126,6 +126,7 @@ Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.from
   - genutzte Übergänge zwischen den Zuständen mit Anzahl, mittlere Verweildauer je Zustand, offene und eigene Issues
   - Liste „Liegt lange“: Issues, die länger als `issues.flowMap.stuckDays` Tage im selben Zustand stehen
   - Zeitraum `issues.flowMap.days` (7–365 Tage)
+  - *Als Markdown kopieren* legt Zustände, Übergänge und „Liegt lange“ als Tabellen samt Stand der Daten in die Zwischenablage, das Kontextmenü auch als JSON
 
 ### Suche in der Befehlspalette
 

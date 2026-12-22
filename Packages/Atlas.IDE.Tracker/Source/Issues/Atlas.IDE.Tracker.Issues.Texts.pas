@@ -32,7 +32,7 @@ type
   TAtlasFlowMessageId = (FlowOffline, FlowNoTracker, FlowReportTitle, FlowReportSummary, FlowReportTruncated,
     FlowReportEmpty, FlowReportStates, FlowReportStateHeader, FlowReportEnd, FlowReportTransitions,
     FlowReportTransitionHeader, FlowReportBack, FlowReportStuck, FlowReportStuckHeader, FlowReportNoStuck,
-    FlowReportDays, FlowReportDaysBefore);
+    FlowReportDays, FlowReportDaysBefore, FlowReportFetched, FlowCopied, FlowCopyFailed);
 
   TAtlasFlowMessages = class
   public
@@ -40,6 +40,8 @@ type
     class function Text(AId: TAtlasFlowMessageId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasFlowMessageId; const AArgs: array of const): string; static;
+    /// <summary>Statuszeile nach dem Kopieren: AStatus („Stand vom …“) bleibt vor der Meldung stehen.</summary>
+    class function CopyStatus(const AStatus: string; ACopied: Boolean): string; static;
   end;
 
   TAtlasIssueMessageId = (IssuePreviewStale, IssuePreviewStaleOffline, IssueLinkWorking, IssueSubtaskCreated,
@@ -305,7 +307,10 @@ const
      '| Kennung | Titel | Zustand | seit | Zuständig |',
      'nichts',
      '%d Tagen',
-     'über %d Tagen'),
+     'über %d Tagen',
+     ' · Stand vom %s',
+     'In die Zwischenablage kopiert.',
+     'Nicht kopiert: Die Zwischenablage ist gerade belegt.'),
     ('As of %s · %s',
      'The flow map needs YouTrack with a project key.',
      'Atlas Flow · %s',
@@ -322,7 +327,10 @@ const
      '| Key | Title | State | Since | Assignee |',
      'none',
      '%d days',
-     'over %d days'));
+     'over %d days',
+     ' · as of %s',
+     'Copied to the clipboard.',
+     'Not copied: the clipboard is in use.'));
 
 { TAtlasFlowMessages }
 
@@ -334,6 +342,19 @@ end;
 class function TAtlasFlowMessages.Fmt(AId: TAtlasFlowMessageId; const AArgs: array of const): string;
 begin
   Result := Format(cFlowMessages[TAtlasStrings.Language, AId], AArgs);
+end;
+
+class function TAtlasFlowMessages.CopyStatus(const AStatus: string; ACopied: Boolean): string;
+begin
+  Result := Text(TAtlasFlowMessageId.FlowCopyFailed);
+  if ACopied then
+  begin
+    Result := Text(TAtlasFlowMessageId.FlowCopied);
+  end;
+  if AStatus <> '' then
+  begin
+    Result := AStatus + ' · ' + Result;
+  end;
 end;
 
 const
