@@ -432,6 +432,42 @@ Atlas remembers per project group and branch which files are open and restores t
 - *Save branch session* and *Restore branch session* are in the command palette and under *Atlas › Version control*.
 - The sessions are in `%LOCALAPPDATA%\Atlas\Sessions`, not in the repository. Without a repository and with a detached HEAD there are none. If the same project group is open in two IDEs, the session saved last counts.
 
+### Local history (#4005, `vcs.localHistory`)
+
+Atlas records the source code on this computer over time, independent of Git and SVN: every saved version, plus marks at the points you may want to return to.
+
+**What is recorded**
+
+- A history belongs to one folder: the root of the working copy of the active project, without version control the folder of the project group or the project. It follows the active project to its folder.
+- Every text file in that folder saved in the IDE, for a unit also its form (`.dfm`, `.fmx`). Several saves in quick succession give one version.
+- A *baseline* as soon as you change a file for the first time that the history does not know yet: this way the state before the first change can be brought back too.
+- Left out: `.git`, `.svn`, `__history`, `__recovery`, the output and DCU folders of the open projects, your own masks, binary files and files over 8 MB.
+
+**Marks**
+
+| Mark | When |
+|---|---|
+| Build ok, build with errors | After a build you started; the projects of a project group give one mark with platform and configuration. Background checks do not count. |
+| Tests green, tests red | After a test run, with the number of tests. A run without tests does not count. |
+| Before an Atlas edit | Before renaming, refactorings and other changes by Atlas to several files or places, with the name of the change. Insertion helpers while typing set none. |
+| Before a command | Before `git pull`, `checkout`, `merge`, `stash` and `svn update`, `switch`, `merge` when Atlas runs them. |
+| Your own mark | With *Set mark …* in the command palette or under *Atlas › Version control*, with a name. |
+
+- A mark also covers unsaved changes in the editor, the project files and files another program changed or deleted.
+- Recording runs in the background. Before a command of Git or SVN Atlas waits briefly for the mark; if it fails, the command runs anyway. A full or write-protected drive does not disturb saving, building or refactoring; the error is written to the log.
+- Commands you run in a terminal, through the IDE's own version control or in another program set no mark.
+
+**Settings** (page *Version control*, group "Local history")
+
+| Setting | Meaning |
+|---|---|
+| `vcs.localHistory` | Record (on by default). Turning it off stops everything, the history so far stays. |
+| `vcs.localHistory.days` | Days plain versions are kept (default 7). Marks are kept four times as long, the latest version of each file always. |
+| `vcs.localHistory.maxMB` | Maximum size per folder in MB (default 500). Above it the oldest plain versions go first, then the oldest marks. |
+| `vcs.localHistory.exclude` | Masks to skip, separated by semicolons, e.g. `*.rc;Generated` (empty by default). |
+
+The history is stored under `%LOCALAPPDATA%\Atlas\LocalHistory`, one folder each, and never leaves the computer. Cleanup runs in the background at startup and at most hourly.
+
 ### Differences by structure (#3954, `vcs.structureView`)
 
 <a id="window-atlasstructureview"></a>The viewer “Atlas (structure)” is offered next to the viewers of the IDE wherever it shows differences (*History* tab, *Diff*). It opens the dockable window “Atlas structure compare” and says what changed in classes and methods instead of line by line:

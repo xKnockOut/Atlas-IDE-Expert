@@ -377,6 +377,42 @@ Atlas merkt sich je Projektgruppe und Branch, welche Dateien offen sind, und ste
 - *Sitzung des Branchs speichern* und *Sitzung des Branchs wiederherstellen* stehen in der Befehlspalette und unter *Atlas › Versionsverwaltung*.
 - Die Sitzungen liegen unter `%LOCALAPPDATA%\Atlas\Sessions`, nicht im Repository. Ohne Repository und bei losgelöstem HEAD gibt es keine. Ist dieselbe Projektgruppe in zwei IDEs offen, gilt die zuletzt gespeicherte.
 
+### Lokaler Verlauf (#4005, `vcs.localHistory`)
+
+Atlas hält den Quelltext auf diesem Rechner mit der Zeit fest, unabhängig von Git und SVN: jeden gespeicherten Stand und dazu Marken an den Stellen, zu denen man später zurück möchte.
+
+**Was festgehalten wird**
+
+- Der Verlauf gilt für einen Ordner: die Wurzel der Arbeitskopie des aktiven Projekts, ohne Versionsverwaltung den Ordner der Projektgruppe bzw. des Projekts. Beim Wechsel des aktiven Projekts folgt er dessen Ordner.
+- Jede in der IDE gespeicherte Textdatei in diesem Ordner, zu einer Unit auch ihr Formular (`.dfm`, `.fmx`). Mehrmals kurz hintereinander Gespeichertes ergibt einen Stand.
+- Einen *Ausgangsstand*, sobald Sie eine Datei zum ersten Mal ändern, die der Verlauf noch nicht kennt: So lässt sich auch der Stand vor der ersten Änderung zurückholen.
+- Nicht dabei: `.git`, `.svn`, `__history`, `__recovery`, die Ausgabe- und DCU-Ordner der geöffneten Projekte, eigene Masken, Binärdateien und Dateien über 8 MB.
+
+**Marken**
+
+| Marke | Wann |
+|---|---|
+| Build ok, Build mit Fehlern | Nach einem Build, den Sie auslösen; die Projekte einer Projektgruppe ergeben eine Marke mit Plattform und Konfiguration. Hintergrund-Prüfungen zählen nicht. |
+| Tests grün, Tests rot | Nach einem Testlauf, mit Anzahl. Ein Lauf ohne Tests zählt nicht. |
+| Vor Atlas-Umbau | Vor Umbenennen, Refactorings und anderen Änderungen durch Atlas an mehreren Dateien oder Stellen, mit dem Namen des Umbaus. Einfügehilfen beim Tippen setzen keine. |
+| Vor einem Befehl | Vor `git pull`, `checkout`, `merge`, `stash` und `svn update`, `switch`, `merge`, wenn Atlas sie ausführt. |
+| Eigene Marke | Mit *Marke setzen …* in der Befehlspalette oder unter *Atlas › Versionsverwaltung*, mit einem Namen. |
+
+- Zu einer Marke gehören auch ungespeicherte Änderungen im Editor, die Projektdateien und Dateien, die ein anderes Programm geändert oder gelöscht hat.
+- Das Festhalten läuft im Hintergrund. Vor einem Befehl von Git oder SVN wartet Atlas kurz auf die Marke; gelingt sie nicht, läuft der Befehl trotzdem. Ein voller oder schreibgeschützter Datenträger stört Speichern, Build und Umbau nicht, der Fehler steht im Protokoll.
+- Befehle, die Sie im Terminal, über die Versionsverwaltung der IDE oder in einem anderen Programm ausführen, setzen keine Marke.
+
+**Einstellungen** (Seite *Versionsverwaltung*, Gruppe „Lokaler Verlauf“)
+
+| Einstellung | Bedeutung |
+|---|---|
+| `vcs.localHistory` | Aufzeichnen (Vorgabe an). Abschalten hält alles an, der bisherige Verlauf bleibt liegen. |
+| `vcs.localHistory.days` | Tage, die einfache Stände bleiben (Vorgabe 7). Marken bleiben viermal so lange, der jüngste Stand jeder Datei immer. |
+| `vcs.localHistory.maxMB` | Höchstgröße je Ordner in MB (Vorgabe 500). Darüber fallen zuerst die ältesten einfachen Stände weg, dann die ältesten Marken. |
+| `vcs.localHistory.exclude` | Masken zum Auslassen, durch Semikolon getrennt, z. B. `*.rc;Generated` (Vorgabe leer). |
+
+Der Verlauf liegt unter `%LOCALAPPDATA%\Atlas\LocalHistory`, je Ordner in einem eigenen, und verlässt den Rechner nicht. Aufgeräumt wird im Hintergrund beim Start und höchstens stündlich.
+
 ### Unterschiede nach Struktur (#3954, `vcs.structureView`)
 
 <a id="window-atlasstructureview"></a>Der Betrachter „Atlas (Struktur)“ steht neben den Betrachtern der IDE zur Auswahl, wo sie Unterschiede zeigt (Reiter *Verlauf*, *Unterschiede*). Er öffnet das andockbare Fenster „Atlas-Strukturvergleich“ und sagt, was sich an Klassen und Methoden geändert hat, statt Zeile für Zeile:
