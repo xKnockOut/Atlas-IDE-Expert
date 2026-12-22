@@ -121,16 +121,18 @@ begin
 end;
 
 procedure TMcpBuildToolTests.RuleOfProjectTrapCoversMessage;
-const
-  cMessages = '{"messages":[{"code":"H2077","message":"Value assigned to ''X'' never used","file":"Gappy.pas",' +
-    '"line":5}]}';
+var
+  mText: string;
 begin
   FProject.WriteFile('Gappy.pas', cGappy);
-  Assert.Contains(FProject.Text('find_rule_gaps', cMessages), 'H2077', 'ohne Falle des Projekts eine Lücke');
-  FProject.WriteFile('fallen.json', '{"traps":[{"id":"rest","codes":["H2077"],"title":"Rest","reason":"Grund",' +
-    '"rule":"text-after-final-end"}]}');
+  FProject.WriteFile('fallen.json', '{"traps":[{"id":"rest","codes":["H2077"],"names":["Covered"],"title":"Rest",' +
+    '"reason":"Grund","rule":"text-after-final-end"}]}');
   FProject.WriteFile('atlas.json', '{"compiler":{"trapCatalog":"fallen.json"}}');
-  Assert.DoesNotContain(FProject.Text('find_rule_gaps', cMessages), 'H2077');
+  mText := FProject.Text('find_rule_gaps', '{"messages":[' +
+    '{"code":"H2077","message":"Value assigned to ''Covered'' never used","file":"Gappy.pas","line":5},' +
+    '{"code":"H2077","message":"Value assigned to ''Other'' never used","file":"Gappy.pas","line":5}]}');
+  Assert.DoesNotContain(mText, 'Covered');
+  Assert.Contains(mText, 'Other', 'ohne passende Falle bleibt die Lücke');
 end;
 
 procedure TMcpBuildToolTests.RejectsFileThatIsNoRuleGapStore;
