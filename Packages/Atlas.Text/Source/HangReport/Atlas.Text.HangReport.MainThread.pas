@@ -10,6 +10,7 @@ unit Atlas.Text.HangReport.MainThread;
 interface
 
 type
+  /// <summary>Abschnitt „Hauptthread je Modul“ des Hängerberichts.</summary>
   THangMainThread = class
   public const
     /// <summary>So viele Module stehen einzeln in der Tabelle.</summary>

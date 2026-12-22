@@ -33,6 +33,7 @@ uses
 
 type
 {$SCOPEDENUMS ON}
+  /// <summary>Reiter des Diagnose-Fensters in ihrer Reihenfolge.</summary>
   TAtlasDiagnosticPage = (MainThread, Modules, Server, Background, Hangs, Completion);
 {$SCOPEDENUMS OFF}
 

@@ -13,6 +13,7 @@ unit Atlas.Plugin.Diagnostics.CodeOwner;
 interface
 
 type
+  /// <summary>Package und Methode zu einer Methodenreferenz.</summary>
   TAtlasCodeOwner = record
   public
     /// <summary>Adresse der ersten eigenen Methode hinter AReference: bei einer Methodenreferenz ihr Code, bei einer

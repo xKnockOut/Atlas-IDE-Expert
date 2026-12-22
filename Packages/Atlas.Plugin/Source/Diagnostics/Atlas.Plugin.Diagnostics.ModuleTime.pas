@@ -29,8 +29,11 @@ uses
 type
   /// <summary>Wem ein Eintrag gehört: Package (HInstance und Name) und Methode.</summary>
   TAtlasModuleSpot = record
+    /// <summary>HInstance des Packages.</summary>
     Handle: NativeUInt;
+    /// <summary>Name des Packages; '' = zählt für niemanden.</summary>
     Module: string;
+    /// <summary>Methode, die den Eintrag anlegte.</summary>
     Entry: string;
   end;
 
@@ -39,13 +42,16 @@ type
     /// <summary>Zählt Stop ihn? False bei ausgeschalteter Messung und im laufenden Eintrag desselben Moduls.
     /// </summary>
     Measured: Boolean;
+    /// <summary>Wem der Eintrag gehört.</summary>
     Spot: TAtlasModuleSpot;
+    /// <summary>Beginn in Mikrosekunden der Uhr.</summary>
     StartUs: Int64;
     /// <summary>Modul und verschachtelte Zeit des umgebenden Eintrags.</summary>
     OuterModule: string;
     OuterNestedUs: Int64;
   end;
 
+  /// <summary>Uhr der Einträge: verschachtelt gemessen, je Modul gesammelt.</summary>
   TAtlasModuleClock = class
   private
     FClock: TFunc<Int64>;
@@ -63,6 +69,7 @@ type
     function SpotOf(AAddress: NativeUInt; const AReference): TAtlasModuleSpot;
     /// <summary>Codeadressen von AHandle vergessen.</summary>
     procedure DropSpots(AHandle: NativeUInt);
+    /// <summary>Läuft die Messung?</summary>
     function GetEnabled: Boolean;
     /// <summary>Bei einem Wechsel verwirft er alle Werte und offenen Klammern.</summary>
     procedure SetEnabled(AValue: Boolean);
@@ -71,6 +78,7 @@ type
     constructor Create(const AClock: TFunc<Int64>; const ANameOf: TFunc<NativeUInt, string>); overload;
     /// <summary>Stoppuhr und Dateiname des Packages.</summary>
     constructor Create; overload;
+    /// <summary>Gibt Werte und Besitzer frei.</summary>
     destructor Destroy; override;
     /// <summary>Der Aufruf der Methodenreferenz AReference beginnt.</summary>
     procedure Start(const AReference; out ATick: TAtlasModuleTick);
@@ -100,6 +108,7 @@ type
   TAtlasModuleTime = class
   private class var
     FShared: TAtlasModuleClock;
+    /// <summary>Läuft die gemeinsame Messung?</summary>
     class function GetEnabled: Boolean; static;
     /// <summary>Messung an- bzw. ausschalten; beim Einschalten beginnt sie neu.</summary>
     class procedure SetEnabled(AValue: Boolean); static;

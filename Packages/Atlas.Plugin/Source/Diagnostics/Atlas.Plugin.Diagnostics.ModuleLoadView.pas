@@ -18,6 +18,7 @@ type
   TAtlasModuleLoadColumn = (Module, Window, Slow, Frequent);
 {$SCOPEDENUMS OFF}
 
+  /// <summary>Ordnet die Zeilen der Tabelle „Hauptthread je Modul“.</summary>
   TAtlasModuleLoadView = record
   public
     /// <summary>ARows nach AColumn sortiert, bei ADescending absteigend; eine Sammelzeile bleibt unten.</summary>

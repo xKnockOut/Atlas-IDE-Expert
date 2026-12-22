@@ -24,6 +24,7 @@ uses
   Atlas.IDE.Base.Platform.Diagnostics.Grid;
 
 type
+  /// <summary>Inhalt des Reiters „Hauptthread je Modul“.</summary>
   TAtlasModulePage = class(TPanel)
   public const
     /// <summary>So viele Module stehen einzeln in der Tabelle.</summary>
@@ -55,6 +56,7 @@ type
     /// <summary>Doppelklick auf ein Modul: zeigt seine Einträge.</summary>
     procedure ModulesOpen(Sender: TObject);
   public
+    /// <summary>Legt Hinweis, Tabellen und Fußzeile an; bis zum ersten SetSnapshot steht nur der Hinweis da.</summary>
     constructor Create(AOwner: TComponent); override;
     /// <summary>Zeigt den Stand ASnapshot; AOn = False zeigt nur den Hinweis, dass die Messung aus ist.</summary>
     procedure SetSnapshot(const ASnapshot: TAtlasModuleLoadSnapshot; AOn: Boolean);
