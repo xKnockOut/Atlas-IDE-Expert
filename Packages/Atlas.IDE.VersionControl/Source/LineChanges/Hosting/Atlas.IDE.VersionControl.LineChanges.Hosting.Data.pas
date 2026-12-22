@@ -137,8 +137,6 @@ type
     /// <summary>Vergleicht den Puffer im Hintergrund mit dem Stand im Repository und der Platte; ein Ergebnis einer
     /// alten Generation verfällt.</summary>
     procedure Compare;
-    /// <summary>Eintrag von blame für Zeile ADiskLine (0-basiert) der Platte; -1 ohne.</summary>
-    function EntryOf(ADiskLine: Integer): Integer;
   public
     /// <summary>Leerer Stand mit den Haken AHooks; beginnt eine neue Generation.</summary>
     constructor Create(const AHooks: TAtlasLineChangesHooks);
@@ -492,11 +490,6 @@ begin
   end;
 end;
 
-function TAtlasIdeLineChangesData.EntryOf(ADiskLine: Integer): Integer;
-begin
-  Result := FHooks.Plan.EntryOf(FBlame.Lines, ADiskLine);
-end;
-
 class function TAtlasIdeLineChangesData.Generation: Integer;
 begin
   Result := GGeneration;
@@ -584,7 +577,7 @@ begin
   begin
     Exit(TAtlasVcsLineChangesTexts.Text(TAtlasVcsLineChangesTextId.BlameUnsaved));
   end;
-  AEntry := EntryOf(mDiskLine);
+  AEntry := FHooks.Plan.EntryOf(FBlame.Lines, mDiskLine);
   if AEntry < 0 then
   begin
     Exit;

@@ -43,7 +43,7 @@ const
 class function TAtlasGitHubCommitPulls.Url(const ATarget: TAtlasTrackerTarget; const ACommit: string): string;
 begin
   Result := TAtlasGitHubPulls.RepositoryUrl(ATarget);
-  // Kürzeres kann eine Revision aus Subversion sein; lauter Nullen: blame zu einer Zeile, die noch nicht übernommen ist.
+  // Kürzeres kann eine Revision aus Subversion sein; lauter Nullen: blame zu einer noch nicht übernommenen Zeile.
   if (Result = '') or (Length(ACommit) < cFullHash) or not TAtlasGitHubApi.SafeSha(ACommit) or
     (Trim(ACommit.Replace('0', ' ')) = '') then
   begin

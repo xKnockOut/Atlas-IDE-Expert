@@ -24,6 +24,8 @@ type
     FRaise: Boolean;
     FRefuse: Boolean;
     FFetched: Integer;
+    /// <summary>Ausnahmen, die der Hintergrund gefangen hat.</summary>
+    FFailures: Integer;
     FChanged: Integer;
     FOrigins: Integer;
     FNow: TDateTime;
@@ -113,6 +115,7 @@ begin
   FRaise := False;
   FRefuse := False;
   FFetched := 0;
+  FFailures := 0;
   FChanged := 0;
   FOrigins := 0;
   FNow := 46323.5;
@@ -180,7 +183,13 @@ begin
   mDone := FDone;
   FWork := nil;
   FDone := nil;
-  mWork();
+  try
+    mWork();
+  except
+    // Wie der Hintergrund des Trackers: Ausnahme fangen, das Ende läuft trotzdem.
+    on EInvalidOpException do
+      Inc(FFailures);
+  end;
   mDone();
 end;
 
@@ -265,6 +274,7 @@ begin
   FRaise := True;
   Hover(GitHub, cSha, '');
   Finish;
+  Assert.AreEqual(1, FFailures);
   Assert.AreEqual(0, FChanged);
   Hover(GitHub, cOther, '');
   Assert.IsFalse(Assigned(FWork), 'das Repository ruht');
