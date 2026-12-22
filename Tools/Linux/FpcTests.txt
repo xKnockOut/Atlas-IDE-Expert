@@ -2303,6 +2303,7 @@ Atlas.IDE.VersionControl.Sessions.Plan.Tests
 Atlas.IDE.VersionControl.Sessions.Flow.Tests
 Atlas.IDE.VersionControl.Sessions.Store.Tests
 Atlas.IDE.VersionControl.Sessions.Hosting.Folds.Tests
+Atlas.IDE.VersionControl.Sessions.Hosting.SavedFiles.Tests
 Atlas.IDE.VersionControl.Sessions.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.Sessions.Hosting.BranchWatch.Tests
 Atlas.IDE.Analysis.UnitRelations.Plan.Tests

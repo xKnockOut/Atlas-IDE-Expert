@@ -107,7 +107,7 @@ end;
 
 procedure TAtlasBranchSessionTextsTests.MissingFilesAreNamed;
 begin
-  Assert.AreEqual('Sitzung für „feature/x“ wiederhergestellt: 2 Dateien. In diesem Branch nicht vorhanden: 1 Datei.',
+  Assert.AreEqual('Sitzung für „feature/x“ wiederhergestellt: 2 Dateien. Nicht zu öffnen: 1 Datei.',
     NewsOf(TAtlasBranchSessionNewsKind.Restored, 2, 1));
   Assert.AreEqual('Sitzung für „feature/x“ wiederhergestellt: 2 Dateien.',
     NewsOf(TAtlasBranchSessionNewsKind.Restored, 2, 0));
@@ -116,7 +116,7 @@ end;
 procedure TAtlasBranchSessionTextsTests.NoSessionTellsWhy;
 begin
   Assert.AreEqual('Für „feature/x“ ist keine Sitzung gespeichert.', NewsOf(TAtlasBranchSessionNewsKind.NoSession, 0, 0));
-  Assert.AreEqual('Von der Sitzung für „feature/x“ gibt es in diesem Branch keine Datei mehr.',
+  Assert.AreEqual('Von der Sitzung für „feature/x“ lässt sich keine Datei öffnen.',
     NewsOf(TAtlasBranchSessionNewsKind.NoSession, 0, 4));
 end;
 

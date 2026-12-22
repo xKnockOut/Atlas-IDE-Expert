@@ -2,7 +2,8 @@
 /// <remarks>
 /// Angebot der Arbeitssitzung je Branch (#513): nicht modal, mit „Wiederherstellen“, „Nicht jetzt“ und „Immer
 /// automatisch“. Den Eintrag bekommt die Benachrichtigungszentrale (nur Text, Quelle branchSession); eingeblendet wird
-/// der Hinweis nur im Verhalten „einblenden“. Die Antworten liegen allein im Hinweis, der diesem Objekt gehört: Nach
+/// der Hinweis nur im Verhalten „einblenden“, und erst, wenn die IDE vorn liegt: Wer den Branch in einem anderen
+/// Programm wechselt, sähe ihn sonst nicht. Die Antworten liegen allein im Hinweis, der diesem Objekt gehört: Nach
 /// dem Abmelden des Moduls erreicht ihn nichts mehr (ADR 0017, Regel 3).</remarks>
 unit Atlas.IDE.VersionControl.Sessions.Hosting.Notice;
 
@@ -19,6 +20,8 @@ type
   TAtlasBranchSessionNoticeServices = record
     /// <summary>Jetzige Farben der IDE.</summary>
     Colors: TFunc<TAtlasColors>;
+    /// <summary>Liegt die IDE vorn?</summary>
+    Active: TFunc<Boolean>;
     /// <summary>Antwort „Wiederherstellen“.</summary>
     Restore: TProc;
     /// <summary>Antwort „Immer automatisch“: gleich wiederherstellen und künftig nicht mehr fragen.</summary>
@@ -31,6 +34,8 @@ type
     FServices: TAtlasBranchSessionNoticeServices;
     FToast: TAtlasNoticeWindow;
     FBranch: string;
+    /// <summary>Text des Angebots, das noch nicht zu sehen war; '' ohne.</summary>
+    FWaiting: string;
     /// <summary>Blendet das Angebot AText ein.</summary>
     procedure Display(const AText: string);
     /// <summary>Klick auf die Antwort AIndex; „Nicht jetzt“ schließt nur.</summary>
@@ -38,11 +43,14 @@ type
   public
     /// <summary>Hinweis mit den Zugängen AServices; noch nicht zu sehen.</summary>
     constructor Create(const AServices: TAtlasBranchSessionNoticeServices);
+    /// <inheritdoc/>
     destructor Destroy; override;
     /// <summary>Bietet die Sitzung aus ANews an.</summary>
     procedure Offer(const ANews: TAtlasBranchSessionNews);
     /// <summary>Jetziger Branch ist ABranch: Ein Angebot zu einem anderen verschwindet.</summary>
     procedure BranchIs(const ABranch: string);
+    /// <summary>Blendet ein wartendes Angebot ein, wenn die IDE jetzt vorn liegt.</summary>
+    procedure ShowWaiting;
     /// <summary>Nimmt das Angebot weg, ohne zu antworten.</summary>
     procedure Dismiss;
     /// <summary>Fenster des Hinweises; nil, solange keiner eingeblendet wurde.</summary>
@@ -101,7 +109,17 @@ begin
     TAtlasNotificationSeverity.Info, TAtlasBranchSessionTexts.Text(TAtlasBranchSessionTextId.Title),
     mText) = TAtlasNotificationMode.Show then
   begin
-    Display(mText);
+    FWaiting := mText;
+    ShowWaiting;
+  end;
+end;
+
+procedure TAtlasBranchSessionNotice.ShowWaiting;
+begin
+  if (FWaiting <> '') and FServices.Active() then
+  begin
+    Display(FWaiting);
+    FWaiting := '';
   end;
 end;
 
@@ -140,6 +158,7 @@ end;
 
 procedure TAtlasBranchSessionNotice.Dismiss;
 begin
+  FWaiting := '';
   if FToast <> nil then
   begin
     FToast.Dismiss;

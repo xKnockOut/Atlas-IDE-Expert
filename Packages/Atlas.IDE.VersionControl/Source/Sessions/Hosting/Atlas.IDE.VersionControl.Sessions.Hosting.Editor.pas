@@ -3,9 +3,11 @@
 /// Arbeitssitzung je Branch (#513), der Teil mit der Open Tools API:
 /// - Aufgenommen werden Quelltexte mit Reiter in der Reihenfolge der Reiter, mit Schreibmarke, oberster Zeile und
 ///   gefalteten Bereichen (Atlas.IDE.VersionControl.Sessions.Hosting.Folds). Als Text gezeigte Formulare und Dateien,
-///   die noch nie gespeichert waren, gehören zu keiner Sitzung.
+///   die noch nie gespeichert waren, gehören zu keiner Sitzung (Atlas.IDE.VersionControl.Sessions.Hosting.SavedFiles).
 /// - Beim Wiederherstellen behalten Dateien, die schon offen sind, ihren Reiter; die übrigen kommen dahinter. Danach
-///   schließt es, was nicht zur Sitzung gehört, und zeigt die aktive Datei.
+///   schließt es, was nicht zur Sitzung gehört, und zeigt die aktive Datei. Eine Datei, die sich nicht öffnen lässt,
+///   hält die übrigen nicht auf; ließ sich keine öffnen, bleibt alles offen.
+/// - Der Fokus kann überall liegen: Stelle und aktive Datei kommen vom Modul, nicht von der obersten Ansicht.
 /// - Falten kann die IDE nur in der sichtbaren Ansicht und erst, wenn sie deren Bereiche kennt. Deshalb faltet ein
 ///   Zeitgeber jede Datei, sobald sie einen Takt lang vorn steht. Hat der Benutzer sie vorher geändert, bleibt sie
 ///   offen: Die gemerkten Zeilen stimmen dann nicht mehr.
@@ -15,11 +17,11 @@ unit Atlas.IDE.VersionControl.Sessions.Hosting.Editor;
 interface
 
 uses
-  System.Generics.Collections,
   Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.IDE.VersionControl.Sessions.Contract,
-  Atlas.IDE.VersionControl.Sessions.Hosting.Folds;
+  Atlas.IDE.VersionControl.Sessions.Hosting.Folds,
+  Atlas.IDE.VersionControl.Sessions.Hosting.SavedFiles;
 
 type
   /// <summary>Offene Dateien der IDE als Arbeitssitzung.</summary>
@@ -32,9 +34,8 @@ type
     FTimer: TTimer;
     /// <summary>Datei, die beim vorigen Takt vorn stand.</summary>
     FFront: string;
-    /// <summary>Dateien, die es schon auf der Platte gab: Verschwinden sie, hat der Branch-Wechsel sie
-    /// entfernt.</summary>
-    FSaved: TDictionary<string, Boolean>;
+    /// <summary>Dateien, die es schon auf der Platte gab.</summary>
+    FSaved: TAtlasBranchSavedFiles;
     /// <summary>Stand der Datei im Editor ASource.</summary>
     function StateOf(const ASource: IOTASourceEditor): TAtlasBranchSessionFile;
     /// <summary>Liest die gefalteten Bereiche der sichtbaren Ansicht.</summary>
@@ -44,24 +45,37 @@ type
     /// <summary>Faltet die Datei vorn, wenn sie seit einem Takt dort steht und noch wartet; hält den Zeitgeber an,
     /// wenn keine mehr wartet.</summary>
     procedure FoldFront;
+    /// <summary>Öffnet AFile an ihrer Stelle und merkt ihre Faltungen vor; False mit einer Zeile im Protokoll, wenn
+    /// das scheitert.</summary>
+    function TryOpen(const AFile: TAtlasBranchSessionFile): Boolean;
+    /// <summary>Schließt die Dateien AObsolete und zeigt danach AActive; scheitert das, steht es im
+    /// Protokoll.</summary>
+    procedure Finish(const AObsolete: TArray<string>; const AActive: string);
   public
     /// <summary>Noch nichts aufgenommen; der Zeitgeber steht.</summary>
     constructor Create;
+    /// <inheritdoc/>
     destructor Destroy; override;
-    /// <summary>Offene Dateien und die aktive, ohne Projektgruppe und Branch.</summary>
+    /// <summary>Lässt sich AFileName öffnen, ohne ein Projekt zu laden? Quelltexte von Projekten nur, wenn ihr Projekt
+    /// in der Projektgruppe ist.</summary>
+    class function CanOpen(const AFileName: string): Boolean; static;
+    /// <summary>Offene Dateien und die aktive, ohne Projektgruppe und Branch. Dateien, die seit dem letzten Wechsel
+    /// verschwunden sind, zählen mit: Sie können gerade einem Checkout weichen.</summary>
     function Capture: TAtlasBranchSession;
-    /// <summary>Offene Dateien und ob sie beim Wiederherstellen offen bleiben müssen: geändert, nie gespeichert,
-    /// Projekt oder Projektgruppe.</summary>
+    /// <summary>Capture nach einem Branch-Wechsel: ohne die Dateien, die er entfernt hat.</summary>
+    function Arrived: TAtlasBranchSession;
+    /// <summary>Offene Dateien und was dagegen spricht, sie zu schließen.</summary>
     function OpenFiles: TArray<TAtlasBranchOpenFile>;
     /// <summary>Öffnet die Dateien von ASession an ihren Stellen, schließt danach AObsolete und zeigt die aktive
-    /// Datei.</summary>
-    procedure Open(const ASession: TAtlasBranchSession; const AObsolete: TArray<string>);
+    /// Datei. Liefert, wie viele Dateien der Sitzung offen sind.</summary>
+    function Open(const ASession: TAtlasBranchSession; const AObsolete: TArray<string>): Integer;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   ToolsAPI.Editor,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Session,
@@ -77,24 +91,37 @@ begin
   Result := AnsiUpperCase(AFileName);
 end;
 
-/// <summary>Editor in ASources zu AFileName; nil ohne.</summary>
-function FindSource(const ASources: TArray<IOTASourceEditor>; const AFileName: string): IOTASourceEditor;
+/// <summary>Editor mit Reiter zur Datei AFileName, auch wenn sie nicht vorn liegt; nil ohne.</summary>
+function SourceOf(const AFileName: string): IOTASourceEditor;
 var
+  mServices: IOTAModuleServices;
+  mModule: IOTAModule;
   mSource: IOTASourceEditor;
+  mFile: Integer;
 begin
   Result := nil;
-  for mSource in ASources do
+  if not Supports(BorlandIDEServices, IOTAModuleServices, mServices) then
   begin
-    if SameText(mSource.FileName, AFileName) then
+    Exit;
+  end;
+  mModule := mServices.FindModule(AFileName);
+  if mModule <> nil then
+  begin
+    for mFile := 0 to mModule.ModuleFileCount - 1 do
     begin
-      Result := mSource;
+      if Supports(mModule.ModuleFileEditors[mFile], IOTASourceEditor, mSource) and
+        SameText(mSource.FileName, AFileName) and (mSource.EditViewCount > 0) then
+      begin
+        Result := mSource;
+      end;
     end;
   end;
 end;
 
-/// <summary>Quelltexte mit Reiter in allen offenen Modulen, jede Datei einmal. Nicht über das Schließen einer Datei
-/// hinweg halten: Die IDE gibt die Editoren dabei frei.</summary>
-function OpenSources: TArray<IOTASourceEditor>;
+/// <summary>Quelltexte mit Reiter in allen offenen Modulen, jede Datei einmal: ihre Namen, und in ASources der Editor
+/// zu KeyOf(Name). Nicht über das Schließen einer Datei hinweg halten: Die IDE gibt die Editoren dabei
+/// frei.</summary>
+function OpenSources(ASources: TDictionary<string, IOTASourceEditor>): TArray<string>;
 var
   mServices: IOTAModuleServices;
   mModule: IOTAModule;
@@ -112,23 +139,25 @@ begin
     for mFile := 0 to mModule.ModuleFileCount - 1 do
     begin
       if Supports(mModule.ModuleFileEditors[mFile], IOTASourceEditor, mSource) and (mSource.EditViewCount > 0) and
-        not TAtlasIdeFiles.IsFormFile(mSource.FileName) and (FindSource(Result, mSource.FileName) = nil) then
+        not TAtlasIdeFiles.IsFormFile(mSource.FileName) and not ASources.ContainsKey(KeyOf(mSource.FileName)) then
       begin
-        Result := Result + [mSource];
+        ASources.Add(KeyOf(mSource.FileName), mSource);
+        Result := Result + [mSource.FileName];
       end;
     end;
   end;
 end;
 
-/// <summary>Dateinamen von ASources.</summary>
-function NamesOf(const ASources: TArray<IOTASourceEditor>): TArray<string>;
+/// <summary>Datei der aktiven Ansicht, auch wenn der Fokus in einem anderen Fenster liegt; '' ohne.</summary>
+function ActiveFile: string;
 var
-  mIndex: Integer;
+  mView: IOTAEditView;
 begin
-  SetLength(Result, Length(ASources));
-  for mIndex := 0 to High(ASources) do
+  Result := '';
+  mView := TAtlasEditorBuffer.ActiveView;
+  if (mView <> nil) and (mView.Buffer <> nil) then
   begin
-    Result[mIndex] := ASources[mIndex].FileName;
+    Result := mView.Buffer.FileName;
   end;
 end;
 
@@ -146,6 +175,20 @@ begin
     begin
       Result := Result or mModule.ModuleFileEditors[mFile].Modified;
     end;
+  end;
+end;
+
+/// <summary>Was dagegen spricht, die Datei von ASource zu schließen, außer dass sie nie gespeichert war.</summary>
+function StatesOf(const ASource: IOTASourceEditor): TAtlasBranchOpenStates;
+begin
+  Result := [];
+  if IsModified(ASource) then
+  begin
+    Include(Result, TAtlasBranchOpenState.Modified);
+  end;
+  if TAtlasIdeFiles.IsProjectSource(ASource.FileName) or TAtlasIdeFiles.IsProjectFile(ASource.FileName) then
+  begin
+    Include(Result, TAtlasBranchOpenState.Project);
   end;
 end;
 
@@ -177,14 +220,33 @@ begin
   end;
 end;
 
-/// <summary>Setzt Schreibmarke und oberste Zeile von AFile in der Ansicht, die sie vorn zeigt.</summary>
+/// <summary>Zeigt AFileName mit einem Reiter für den Quelltext; eine offene Datei bleibt, wo sie ist.</summary>
+function EnsureOpen(const AFileName: string): Boolean;
+begin
+  Result := SourceOf(AFileName) <> nil;
+  if not Result then
+  begin
+    // Eine Unit mit Formular öffnet die IDE je nach Einstellung nur mit dem Designer: Erst der zweite Aufruf trifft auf
+    // ein geladenes Modul und zeigt dessen Quelltext.
+    Result := TAtlasIdeNavigation.ShowFile(AFileName) and
+      ((SourceOf(AFileName) <> nil) or TAtlasIdeNavigation.ShowFile(AFileName));
+  end;
+end;
+
+/// <summary>Setzt Schreibmarke und oberste Zeile von AFile in ihrer ersten Ansicht.</summary>
 procedure Place(const AFile: TAtlasBranchSessionFile);
 var
+  mSource: IOTASourceEditor;
   mView: IOTAEditView;
   mCursor: TOTAEditPos;
 begin
-  mView := TAtlasEditorBuffer.TopSourceView;
-  if (mView = nil) or not SameText(mView.Buffer.FileName, AFile.FileName) or (AFile.Line < 1) then
+  mView := nil;
+  mSource := SourceOf(AFile.FileName);
+  if mSource <> nil then
+  begin
+    mView := mSource.EditViews[0];
+  end;
+  if (mView = nil) or (AFile.Line < 1) then
   begin
     Exit;
   end;
@@ -242,13 +304,28 @@ begin
   AView.Paint;
 end;
 
+/// <summary>Gibt es die Datei AFileName?</summary>
+function OnDisk(AFileName: string): Boolean;
+begin
+  Result := FileExists(AFileName);
+end;
+
+/// <summary>Zeile im Protokoll zum Fehler AE beim Wiederherstellen. Nicht über die Sicherung: Eine Datei, die sich nicht
+/// öffnen lässt, soll nichts abschalten.</summary>
+procedure LogFailure(AE: Exception);
+const
+  cFailed = 'Sitzung je Branch: Datei nicht wiederhergestellt: %s'; // german-ok Protokoll
+begin
+  TAtlasGuard.Log(Format(cFailed, [TAtlasGuard.ErrorText(AE)]));
+end;
+
 { TAtlasBranchSessionEditor }
 
 constructor TAtlasBranchSessionEditor.Create;
 begin
   inherited Create;
   FFolds := TAtlasBranchSessionFolds.Create;
-  FSaved := TDictionary<string, Boolean>.Create;
+  FSaved := TAtlasBranchSavedFiles.Create(OnDisk);
   FTimer := TTimer.Create(nil);
   FTimer.Enabled := False;
   FTimer.Interval := cFoldMs;
@@ -295,62 +372,131 @@ begin
   end;
 end;
 
+class function TAtlasBranchSessionEditor.CanOpen(const AFileName: string): Boolean;
+begin
+  // Der Quelltext eines fremden Projekts zöge das Projekt mit und damit eine andere Projektgruppe.
+  Result := FileExists(AFileName) and (not TAtlasIdeFiles.IsProjectSource(AFileName) or
+    (TAtlasIdeFiles.GroupProject(ChangeFileExt(AFileName, '.dproj')) <> nil));
+end;
+
 function TAtlasBranchSessionEditor.Capture: TAtlasBranchSession;
 var
-  mSources: TArray<IOTASourceEditor>;
+  mSources: TDictionary<string, IOTASourceEditor>;
+  mNames: TArray<string>;
   mName: string;
 begin
   Result := Default(TAtlasBranchSession);
   SeeFolds;
-  mSources := OpenSources;
-  for mName in TAtlasEditorTabs.Ordered(NamesOf(mSources)) do
-  begin
-    if FileExists(mName) then
+  mSources := TDictionary<string, IOTASourceEditor>.Create;
+  try
+    mNames := OpenSources(mSources);
+    FFolds.KeepExpected(mNames);
+    for mName in TAtlasEditorTabs.Ordered(mNames) do
     begin
-      FSaved.AddOrSetValue(KeyOf(mName), True);
-      Result.Files := Result.Files + [StateOf(FindSource(mSources, mName))];
+      if FSaved.Belongs(mName) then
+      begin
+        Result.Files := Result.Files + [StateOf(mSources[KeyOf(mName)])];
+      end;
     end;
+  finally
+    mSources.Free;
   end;
-  Result.ActiveFile := TAtlasEditorBuffer.TopFileName;
+  Result.ActiveFile := ActiveFile;
+end;
+
+function TAtlasBranchSessionEditor.Arrived: TAtlasBranchSession;
+var
+  mSources: TDictionary<string, IOTASourceEditor>;
+begin
+  mSources := TDictionary<string, IOTASourceEditor>.Create;
+  try
+    FSaved.Arrived(OpenSources(mSources));
+  finally
+    mSources.Free;
+  end;
+  Result := Capture;
 end;
 
 function TAtlasBranchSessionEditor.OpenFiles: TArray<TAtlasBranchOpenFile>;
 var
-  mSource: IOTASourceEditor;
+  mSources: TDictionary<string, IOTASourceEditor>;
+  mName: string;
   mFile: TAtlasBranchOpenFile;
 begin
   Result := nil;
-  for mSource in OpenSources do
-  begin
-    mFile.FileName := mSource.FileName;
-    mFile.Keep := IsModified(mSource) or TAtlasIdeFiles.IsProjectSource(mFile.FileName) or
-      TAtlasIdeFiles.IsProjectFile(mFile.FileName) or
-      not (FileExists(mFile.FileName) or FSaved.ContainsKey(KeyOf(mFile.FileName)));
-    Result := Result + [mFile];
+  mSources := TDictionary<string, IOTASourceEditor>.Create;
+  try
+    for mName in OpenSources(mSources) do
+    begin
+      mFile.FileName := mName;
+      mFile.State := StatesOf(mSources[KeyOf(mName)]);
+      if not FSaved.WasSaved(mName) then
+      begin
+        Include(mFile.State, TAtlasBranchOpenState.NeverSaved);
+      end;
+      Result := Result + [mFile];
+    end;
+  finally
+    mSources.Free;
   end;
 end;
 
-procedure TAtlasBranchSessionEditor.Open(const ASession: TAtlasBranchSession; const AObsolete: TArray<string>);
+function TAtlasBranchSessionEditor.TryOpen(const AFile: TAtlasBranchSessionFile): Boolean;
+begin
+  Result := False;
+  try
+    if EnsureOpen(AFile.FileName) then
+    begin
+      Result := True;
+      Place(AFile);
+      FFolds.Expect(AFile.FileName, AFile.Folds);
+    end;
+  except
+    on E: Exception do
+    begin
+      LogFailure(E);
+    end;
+  end;
+end;
+
+procedure TAtlasBranchSessionEditor.Finish(const AObsolete: TArray<string>; const AActive: string);
 var
-  mFile: TAtlasBranchSessionFile;
   mName: string;
 begin
+  try
+    for mName in AObsolete do
+    begin
+      CloseFile(mName);
+    end;
+    if AActive <> '' then
+    begin
+      TAtlasIdeNavigation.ShowFile(AActive);
+    end;
+  except
+    on E: Exception do
+    begin
+      LogFailure(E);
+    end;
+  end;
+end;
+
+function TAtlasBranchSessionEditor.Open(const ASession: TAtlasBranchSession;
+  const AObsolete: TArray<string>): Integer;
+var
+  mFile: TAtlasBranchSessionFile;
+begin
+  Result := 0;
   FFolds.ForgetExpected;
   for mFile in ASession.Files do
   begin
-    if TAtlasIdeNavigation.ShowFile(mFile.FileName) then
+    if TryOpen(mFile) then
     begin
-      Place(mFile);
-      FFolds.Expect(mFile.FileName, mFile.Folds);
+      Inc(Result);
     end;
   end;
-  for mName in AObsolete do
+  if Result > 0 then
   begin
-    CloseFile(mName);
-  end;
-  if ASession.ActiveFile <> '' then
-  begin
-    TAtlasIdeNavigation.ShowFile(ASession.ActiveFile);
+    Finish(AObsolete, ASession.ActiveFile);
   end;
   FFront := '';
   FTimer.Enabled := FFolds.Waiting;

@@ -43,6 +43,13 @@ uses
   Atlas.IDE.VersionControl.Sessions.Contract,
   Atlas.IDE.VersionControl.Sessions.Plan;
 
+/// <summary>Offene Datei AFileName im Zustand AState.</summary>
+function OpenFile(const AFileName: string; AState: TAtlasBranchOpenStates): TAtlasBranchOpenFile;
+begin
+  Result.FileName := AFileName;
+  Result.State := AState;
+end;
+
 function SessionOf(const AFiles: array of string; const AActive: string): TAtlasBranchSession;
 var
   mName: string;
@@ -147,15 +154,9 @@ procedure TAtlasBranchSessionPlanTests.ObsoleteLeavesSessionAndKeptFiles;
 var
   mOpen: TArray<TAtlasBranchOpenFile>;
 begin
-  SetLength(mOpen, 4);
-  mOpen[0].FileName := 'a.pas';
-  mOpen[0].Keep := False;
-  mOpen[1].FileName := 'Fremd.pas';
-  mOpen[1].Keep := False;
-  mOpen[2].FileName := 'Geaendert.pas';
-  mOpen[2].Keep := True;
-  mOpen[3].FileName := 'Noch.pas';
-  mOpen[3].Keep := False;
+  mOpen := TArray<TAtlasBranchOpenFile>.Create(OpenFile('a.pas', []), OpenFile('Fremd.pas', []),
+    OpenFile('Geaendert.pas', [TAtlasBranchOpenState.Modified]), OpenFile('App.dpr', [TAtlasBranchOpenState.Project]),
+    OpenFile('Neu.pas', [TAtlasBranchOpenState.NeverSaved]), OpenFile('Noch.pas', []));
   Assert.AreEqual('Fremd.pas|Noch.pas', string.Join('|',
     TAtlasBranchSessionPlan.Obsolete(mOpen, SessionOf(['A.pas', 'B.pas'], 'A.pas'))));
   Assert.IsTrue(TAtlasBranchSessionPlan.Obsolete(nil, SessionOf(['A.pas'], 'A.pas')) = nil);

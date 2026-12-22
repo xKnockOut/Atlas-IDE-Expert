@@ -37,15 +37,27 @@ type
     ActiveFile: string;
   end;
 
-  /// <summary>Eine jetzt offene Datei: Darf das Wiederherstellen sie schließen?</summary>
+{$SCOPEDENUMS ON}
+
+  /// <summary>Was dagegen spricht, eine offene Datei zu schließen.</summary>
+  TAtlasBranchOpenState = (
+    /// <summary>Sie oder ihr Formular hat ungespeicherte Änderungen.</summary>
+    Modified,
+    /// <summary>Quelltext eines Projekts oder Projektdatei: Schließen beträfe das ganze Projekt.</summary>
+    Project,
+    /// <summary>Sie lag noch nie auf der Platte: Ihr Inhalt ginge verloren.</summary>
+    NeverSaved);
+
+  /// <summary>Alles, was dagegen spricht, eine offene Datei zu schließen.</summary>
+  TAtlasBranchOpenStates = set of TAtlasBranchOpenState;
+
+  /// <summary>Eine jetzt offene Datei.</summary>
   TAtlasBranchOpenFile = record
     /// <summary>Vollständiger Name der Datei.</summary>
     FileName: string;
-    /// <summary>Bleibt immer offen: ungespeicherte Änderungen, Projekt- oder Gruppendatei.</summary>
-    Keep: Boolean;
+    /// <summary>Was dagegen spricht, sie zu schließen; leer, wenn nichts.</summary>
+    State: TAtlasBranchOpenStates;
   end;
-
-{$SCOPEDENUMS ON}
 
   /// <summary>Was der Benutzer erfährt.</summary>
   TAtlasBranchSessionNewsKind = (
@@ -61,7 +73,7 @@ type
     NoBranch,
     /// <summary>Keine Datei offen: Es gibt nichts zu speichern.</summary>
     NothingOpen,
-    /// <summary>Für den Branch liegt keine Sitzung vor oder keine ihrer Dateien gibt es noch.</summary>
+    /// <summary>Für den Branch liegt keine Sitzung vor oder keine ihrer Dateien lässt sich öffnen.</summary>
     NoSession);
 
 {$SCOPEDENUMS OFF}
@@ -74,7 +86,7 @@ type
     Branch: string;
     /// <summary>Zahl der Dateien.</summary>
     Files: Integer;
-    /// <summary>Dateien der Sitzung, die es nicht mehr gibt.</summary>
+    /// <summary>Dateien der Sitzung, die es nicht mehr gibt oder die sich nicht öffnen lassen.</summary>
     Missing: Integer;
   end;
 
@@ -86,6 +98,11 @@ type
     /// <summary>Speichert ASession unter ihrer Projektgruppe und ihrem Branch; False, wenn das scheitert (Einzelheiten
     /// stehen im Protokoll).</summary>
     function Save(const ASession: TAtlasBranchSession): Boolean;
+    /// <summary>Branch, auf dem AProjectGroup zuletzt zu sehen war; '' ohne.</summary>
+    function LastBranch(const AProjectGroup: string): string;
+    /// <summary>Merkt ABranch als den Branch, auf dem AProjectGroup zuletzt zu sehen war; '' vergisst ihn. Scheitert
+    /// das, steht es im Protokoll.</summary>
+    procedure Remember(const AProjectGroup, ABranch: string);
   end;
 
 implementation

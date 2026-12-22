@@ -18,12 +18,15 @@ type
   TMemorySessionStore = class(TInterfacedObject, IAtlasBranchSessionStore)
   private
     FItems: TDictionary<string, TAtlasBranchSession>;
+    FBranches: TDictionary<string, string>;
     FFailSave: Boolean;
   public
     constructor Create;
     destructor Destroy; override;
     function Load(const AProjectGroup, ABranch: string; out ASession: TAtlasBranchSession): Boolean;
     function Save(const ASession: TAtlasBranchSession): Boolean;
+    function LastBranch(const AProjectGroup: string): string;
+    procedure Remember(const AProjectGroup, ABranch: string);
     /// <summary>Dateien der Sitzung, durch Komma getrennt; '-' ohne Sitzung.</summary>
     function FilesOf(const AProjectGroup, ABranch: string): string;
     property FailSave: Boolean read FFailSave write FFailSave;
@@ -39,14 +42,21 @@ type
     FMode: TAtlasBranchSessionMode;
     FOpen: string;
     FGone: string;
+    FAfter: string;
+    FFails: string;
+    FAsked: Integer;
     FRestored: string;
     FNews: TArray<TAtlasBranchSessionNews>;
     /// <summary>Ein Takt: Stand aufnehmen, dann der Branch ABranch als Antwort.</summary>
     procedure Tick(const ABranch: string);
     /// <summary>Legt die Sitzung ABranch der Projektgruppe App mit AFiles (durch Komma getrennt) ab.</summary>
     procedure Store(const ABranch, AFiles: string);
+    /// <summary>Wechsel von main mit A.pas auf feature/x, für den X.pas und Y.pas gespeichert sind.</summary>
+    procedure SwitchToStored;
     /// <summary>Letzte Nachricht; bricht ab, wenn es keine gibt.</summary>
     function LastNews: TAtlasBranchSessionNews;
+    /// <summary>Öffnet die Dateien von ASession außer denen in FFails; liefert ihre Zahl.</summary>
+    function Opened(ASession: TAtlasBranchSession): Integer;
     /// <summary>Zugänge des Ablaufs auf die Felder des Tests.</summary>
     function Services: TAtlasBranchSessionServices;
   public
@@ -65,7 +75,7 @@ type
     procedure AskOffersTheStoredSession;
     /// <summary>auto: ohne Frage hergestellt, danach eine Nachricht.</summary>
     [Test]
-    procedure AutoRestoresAtOnce;
+    procedure AutoRestoresWithoutAsking;
     /// <summary>off: nichts gespeichert, nichts angeboten.</summary>
     [Test]
     procedure OffDoesNothing;
@@ -114,9 +124,41 @@ type
     /// <summary>Wer im Branch andere Dateien öffnet, ersetzt damit dessen Sitzung.</summary>
     [Test]
     procedure WorkReplacesTheOfferedSession;
+    /// <summary>Welche Dateien der Wechsel übrig ließ, steht erst danach fest: Dieser Stand zählt als der beim
+    /// Angebot.</summary>
+    [Test]
+    procedure OfferComparesWithTheStateAfterTheSwitch;
     /// <summary>Nach dem Wiederherstellen zählt wieder jeder Stand.</summary>
     [Test]
     procedure RestoredSessionIsSavedAgain;
+    /// <summary>Bis die IDE Ruhe hat, wartet das Wiederherstellen: nichts melden, nichts überschreiben.</summary>
+    [Test]
+    procedure WaitingRestoreKeepsTheSession;
+    /// <summary>Ein weiterer Wechsel verwirft, was noch wartet.</summary>
+    [Test]
+    procedure AnotherSwitchDropsTheWaitingRestore;
+    /// <summary>Ließ sich nicht alles öffnen, bleibt die gespeicherte Sitzung.</summary>
+    [Test]
+    procedure IncompleteRestoreKeepsTheSession;
+    /// <summary>Ließ sich nichts öffnen, sagt die Nachricht das.</summary>
+    [Test]
+    procedure FailedRestoreIsNoSuccess;
+    /// <summary>Beim Öffnen der Projektgruppe steht ein anderer Branch da als zuletzt: Das ist ein Wechsel.</summary>
+    [Test]
+    procedure StartOnAnotherBranchOffers;
+    /// <summary>Öffnen auf demselben Branch: keine Frage, und die gespeicherte Sitzung bleibt, bis der Benutzer
+    /// Dateien öffnet oder schließt.</summary>
+    [Test]
+    procedure StartOnTheSameBranchKeepsTheSession;
+    /// <summary>Wer nach dem Öffnen arbeitet, ersetzt die gespeicherte Sitzung.</summary>
+    [Test]
+    procedure WorkAfterTheStartReplacesTheSession;
+    /// <summary>Der zuletzt gesehene Branch ist gemerkt, ein losgelöster HEAD nicht.</summary>
+    [Test]
+    procedure LastBranchIsRemembered;
+    /// <summary>Wer die Funktion abschaltet, wird später nicht nach einem alten Wechsel gefragt.</summary>
+    [Test]
+    procedure OffForgetsTheLastBranch;
     /// <summary>Befehl wiederherstellen: fehlende Dateien zählen, die übrigen öffnen.</summary>
     [Test]
     procedure RestoreNowSkipsMissingFiles;
@@ -174,10 +216,12 @@ constructor TMemorySessionStore.Create;
 begin
   inherited Create;
   FItems := TDictionary<string, TAtlasBranchSession>.Create;
+  FBranches := TDictionary<string, string>.Create;
 end;
 
 destructor TMemorySessionStore.Destroy;
 begin
+  FBranches.Free;
   FItems.Free;
   inherited Destroy;
 end;
@@ -195,6 +239,22 @@ begin
   begin
     FItems.AddOrSetValue(ASession.ProjectGroup + '|' + ASession.Branch, ASession);
   end;
+end;
+
+function TMemorySessionStore.LastBranch(const AProjectGroup: string): string;
+var
+  mBranch: string;
+begin
+  Result := '';
+  if FBranches.TryGetValue(AProjectGroup, mBranch) then
+  begin
+    Result := mBranch;
+  end;
+end;
+
+procedure TMemorySessionStore.Remember(const AProjectGroup, ABranch: string);
+begin
+  FBranches.AddOrSetValue(AProjectGroup, ABranch);
 end;
 
 function TMemorySessionStore.FilesOf(const AProjectGroup, ABranch: string): string;
@@ -215,6 +275,9 @@ begin
   FMode := TAtlasBranchSessionMode.Ask;
   FOpen := '';
   FGone := '';
+  FAfter := '';
+  FFails := '';
+  FAsked := 0;
   FRestored := '';
   FNews := nil;
   FStore := TMemorySessionStore.Create;
@@ -229,6 +292,8 @@ begin
   FNews := nil;
   FOpen := '';
   FGone := '';
+  FAfter := '';
+  FFails := '';
   FRestored := '';
 end;
 
@@ -245,11 +310,21 @@ begin
     begin
       Result := SessionOf(FOpen);
     end;
-  Result.Restore :=
-    procedure(ASession: TAtlasBranchSession)
+  Result.Arrived :=
+    function: TAtlasBranchSession
     begin
-      FRestored := FilesText(ASession);
+      if FAfter <> '' then
+      begin
+        FOpen := FAfter;
+      end;
+      Result := SessionOf(FOpen);
     end;
+  Result.AwaitQuiet :=
+    procedure
+    begin
+      Inc(FAsked);
+    end;
+  Result.Restore := Opened;
   Result.Exists :=
     function(const AFileName: string): Boolean
     begin
@@ -260,6 +335,24 @@ begin
     begin
       FNews := FNews + [ANews];
     end;
+end;
+
+function TAtlasBranchSessionFlowTests.Opened(ASession: TAtlasBranchSession): Integer;
+var
+  mFile: TAtlasBranchSessionFile;
+  mNames: TArray<string>;
+begin
+  mNames := nil;
+  for mFile in ASession.Files do
+  begin
+    if not FFails.Contains(mFile.FileName) then
+    begin
+      mNames := mNames + [mFile.FileName];
+    end;
+  end;
+  FRestored := string.Join(',', mNames);
+  FOpen := FRestored;
+  Result := Length(mNames);
 end;
 
 procedure TAtlasBranchSessionFlowTests.Tick(const ABranch: string);
@@ -276,6 +369,14 @@ begin
   mSession.ProjectGroup := cGroup;
   mSession.Branch := ABranch;
   FStoreRef.Save(mSession);
+end;
+
+procedure TAtlasBranchSessionFlowTests.SwitchToStored;
+begin
+  Store('feature/x', 'X.pas,Y.pas');
+  FOpen := 'A.pas';
+  Tick('main');
+  Tick('feature/x');
 end;
 
 function TAtlasBranchSessionFlowTests.LastNews: TAtlasBranchSessionNews;
@@ -309,27 +410,24 @@ end;
 
 procedure TAtlasBranchSessionFlowTests.AskOffersTheStoredSession;
 begin
-  Store('feature/x', 'X.pas,Y.pas');
-  FOpen := 'A.pas';
-  Tick('main');
-  Assert.IsTrue(FNews = nil);
-  Tick('feature/x');
+  SwitchToStored;
   Assert.AreEqual(1, Integer(Length(FNews)));
   Assert.IsTrue(LastNews.Kind = TAtlasBranchSessionNewsKind.Offer);
   Assert.AreEqual('feature/x', LastNews.Branch);
   Assert.AreEqual(2, LastNews.Files);
-  Assert.AreEqual('', FRestored);
+  Assert.AreEqual(0, FAsked);
   FFlow.RestoreNow;
+  FFlow.OpenWaiting;
   Assert.AreEqual('X.pas,Y.pas', FRestored);
 end;
 
-procedure TAtlasBranchSessionFlowTests.AutoRestoresAtOnce;
+procedure TAtlasBranchSessionFlowTests.AutoRestoresWithoutAsking;
 begin
   FMode := TAtlasBranchSessionMode.Auto;
-  Store('feature/x', 'X.pas,Y.pas');
-  FOpen := 'A.pas';
-  Tick('main');
-  Tick('feature/x');
+  SwitchToStored;
+  Assert.IsTrue(FNews = nil);
+  Assert.AreEqual(1, FAsked);
+  FFlow.OpenWaiting;
   Assert.AreEqual('X.pas,Y.pas', FRestored);
   Assert.IsTrue(LastNews.Kind = TAtlasBranchSessionNewsKind.Restored);
   Assert.AreEqual('A.pas', FStore.FilesOf(cGroup, 'main'));
@@ -499,10 +597,7 @@ end;
 
 procedure TAtlasBranchSessionFlowTests.ShortVisitKeepsTheOfferedSession;
 begin
-  Store('feature/x', 'X.pas,Y.pas');
-  FOpen := 'A.pas';
-  Tick('main');
-  Tick('feature/x');
+  SwitchToStored;
   Tick('feature/x');
   Tick('feature/x');
   Tick('main');
@@ -511,10 +606,7 @@ end;
 
 procedure TAtlasBranchSessionFlowTests.WorkReplacesTheOfferedSession;
 begin
-  Store('feature/x', 'X.pas,Y.pas');
-  FOpen := 'A.pas';
-  Tick('main');
-  Tick('feature/x');
+  SwitchToStored;
   Tick('feature/x');
   FOpen := 'A.pas,N.pas';
   Tick('feature/x');
@@ -522,17 +614,138 @@ begin
   Assert.AreEqual('A.pas,N.pas', FStore.FilesOf(cGroup, 'feature/x'));
 end;
 
-procedure TAtlasBranchSessionFlowTests.RestoredSessionIsSavedAgain;
+procedure TAtlasBranchSessionFlowTests.OfferComparesWithTheStateAfterTheSwitch;
 begin
   Store('feature/x', 'X.pas,Y.pas');
-  FOpen := 'A.pas';
+  FOpen := 'A.pas,B.pas';
   Tick('main');
+  // B.pas gibt es in feature/x nicht.
+  FAfter := 'A.pas';
   Tick('feature/x');
+  FOpen := 'A.pas';
+  Tick('feature/x');
+  Tick('main');
+  Assert.AreEqual('X.pas,Y.pas', FStore.FilesOf(cGroup, 'feature/x'));
+  Assert.AreEqual('A.pas,B.pas', FStore.FilesOf(cGroup, 'main'));
+end;
+
+procedure TAtlasBranchSessionFlowTests.RestoredSessionIsSavedAgain;
+begin
+  SwitchToStored;
   Tick('feature/x');
   FFlow.RestoreNow;
+  FFlow.OpenWaiting;
+  FOpen := 'X.pas';
   Tick('feature/x');
   Tick('main');
-  Assert.AreEqual('A.pas', FStore.FilesOf(cGroup, 'feature/x'), 'nach Ja gilt der Stand des Editors');
+  Assert.AreEqual('X.pas', FStore.FilesOf(cGroup, 'feature/x'), 'nach Ja gilt der Stand des Editors');
+end;
+
+procedure TAtlasBranchSessionFlowTests.WaitingRestoreKeepsTheSession;
+begin
+  SwitchToStored;
+  FNews := nil;
+  FFlow.RestoreNow;
+  Assert.AreEqual(1, FAsked, 'bittet um Ruhe');
+  Assert.AreEqual('', FRestored);
+  Assert.IsTrue(FNews = nil, 'noch nichts geschehen');
+  Tick('feature/x');
+  Tick('main');
+  Assert.AreEqual('X.pas,Y.pas', FStore.FilesOf(cGroup, 'feature/x'));
+end;
+
+procedure TAtlasBranchSessionFlowTests.AnotherSwitchDropsTheWaitingRestore;
+begin
+  SwitchToStored;
+  FFlow.RestoreNow;
+  Tick('feature/y');
+  FFlow.OpenWaiting;
+  Assert.AreEqual('', FRestored);
+end;
+
+procedure TAtlasBranchSessionFlowTests.IncompleteRestoreKeepsTheSession;
+begin
+  SwitchToStored;
+  FFails := 'Y.pas';
+  FFlow.RestoreNow;
+  FFlow.OpenWaiting;
+  Assert.IsTrue(LastNews.Kind = TAtlasBranchSessionNewsKind.Restored);
+  Assert.AreEqual(1, LastNews.Files);
+  Assert.AreEqual(1, LastNews.Missing);
+  Tick('feature/x');
+  Tick('main');
+  Assert.AreEqual('X.pas,Y.pas', FStore.FilesOf(cGroup, 'feature/x'));
+end;
+
+procedure TAtlasBranchSessionFlowTests.FailedRestoreIsNoSuccess;
+begin
+  SwitchToStored;
+  FFails := 'X.pas,Y.pas';
+  FFlow.RestoreNow;
+  FFlow.OpenWaiting;
+  Assert.IsTrue(LastNews.Kind = TAtlasBranchSessionNewsKind.NoSession);
+  Assert.AreEqual(2, LastNews.Missing);
+  FNews := nil;
+  FFlow.OpenWaiting;
+  Assert.IsTrue(FNews = nil, 'nur ein Versuch');
+end;
+
+procedure TAtlasBranchSessionFlowTests.StartOnAnotherBranchOffers;
+begin
+  FStoreRef.Remember(cGroup, 'main');
+  Store('main', 'A.pas,B.pas');
+  Store('feature/x', 'X.pas');
+  FOpen := 'A.pas';
+  Tick('feature/x');
+  Assert.IsTrue(LastNews.Kind = TAtlasBranchSessionNewsKind.Offer);
+  Assert.AreEqual('feature/x', LastNews.Branch);
+  Assert.AreEqual('A.pas,B.pas', FStore.FilesOf(cGroup, 'main'), 'zu main ist nichts Neues bekannt');
+  Tick('feature/x');
+  Tick('main');
+  Assert.AreEqual('X.pas', FStore.FilesOf(cGroup, 'feature/x'));
+end;
+
+procedure TAtlasBranchSessionFlowTests.StartOnTheSameBranchKeepsTheSession;
+begin
+  FStoreRef.Remember(cGroup, 'main');
+  Store('main', 'A.pas,B.pas');
+  FOpen := 'A.pas';
+  Tick('main');
+  Tick('main');
+  Assert.IsTrue(FNews = nil);
+  Tick('feature/x');
+  Assert.AreEqual('A.pas,B.pas', FStore.FilesOf(cGroup, 'main'));
+end;
+
+procedure TAtlasBranchSessionFlowTests.WorkAfterTheStartReplacesTheSession;
+begin
+  Store('main', 'A.pas,B.pas');
+  FOpen := 'A.pas';
+  Tick('main');
+  FOpen := 'A.pas,N.pas';
+  Tick('main');
+  Tick('feature/x');
+  Assert.AreEqual('A.pas,N.pas', FStore.FilesOf(cGroup, 'main'));
+end;
+
+procedure TAtlasBranchSessionFlowTests.LastBranchIsRemembered;
+begin
+  Tick('main');
+  Assert.AreEqual('main', FStoreRef.LastBranch(cGroup));
+  Tick('');
+  Assert.AreEqual('main', FStoreRef.LastBranch(cGroup));
+  Tick('feature/x');
+  Assert.AreEqual('feature/x', FStoreRef.LastBranch(cGroup));
+  FFlow.Leave;
+  Assert.AreEqual('feature/x', FStoreRef.LastBranch(cGroup));
+end;
+
+procedure TAtlasBranchSessionFlowTests.OffForgetsTheLastBranch;
+begin
+  Tick('main');
+  FMode := TAtlasBranchSessionMode.Off;
+  FFlow.Leave;
+  Assert.AreEqual('', FStoreRef.LastBranch(cGroup));
 end;
 
 procedure TAtlasBranchSessionFlowTests.RestoreNowSkipsMissingFiles;
@@ -541,6 +754,7 @@ begin
   FGone := 'B.pas';
   Tick('main');
   FFlow.RestoreNow;
+  FFlow.OpenWaiting;
   Assert.AreEqual('A.pas,C.pas', FRestored);
   Assert.IsTrue(LastNews.Kind = TAtlasBranchSessionNewsKind.Restored);
   Assert.AreEqual(2, LastNews.Files);

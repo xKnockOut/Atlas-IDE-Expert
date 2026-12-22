@@ -5,7 +5,8 @@
 /// - Alle fünf Sekunden nimmt Atlas den Stand des Editors auf und fragt im Hintergrund nach dem Branch; ein Prozess
 ///   läuft nur, wenn sich an den Verwaltungsdaten von Git oder SVN etwas geändert hat.
 /// - Die Sitzungen liegen unter %LOCALAPPDATA%\Atlas\Sessions, nie im Repository.
-/// - Wiederhergestellt wird über die Warteschlange des Hauptthreads, nie in einer Meldung der IDE.
+/// - Wiederhergestellt wird über die Warteschlange des Hauptthreads, nie in einer Meldung der IDE. Ist gerade ein
+///   modaler Dialog offen oder läuft ein Compile, wartet es wie der ganze Takt, bis die IDE Ruhe hat.
 /// Abgeschaltet mit vcs.sessionPerBranch = off: kein Takt, kein Speichern; die Dateien bleiben liegen.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Shell.Sessions;
@@ -43,6 +44,7 @@ uses
   System.Classes,
   System.IOUtils,
   Vcl.ExtCtrls,
+  Vcl.Forms,
   Atlas.Text.AppData,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
@@ -50,6 +52,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.ToolsApi.Theme.Style,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.IDE.Base.Platform.Compile.Progress,
   Atlas.IDE.VersionControl.Sessions.Contract,
   Atlas.IDE.VersionControl.Sessions.Flow,
   Atlas.IDE.VersionControl.Sessions.Plan,
@@ -85,16 +88,20 @@ type
     function NoticeServices: TAtlasBranchSessionNoticeServices;
     /// <summary>Nachricht an den Benutzer: das Angebot als Hinweis, alles andere als Zeile.</summary>
     procedure Tell(ANews: TAtlasBranchSessionNews);
+    /// <summary>Stellt ASession im Editor her und schließt, was nicht dazugehört; liefert die Zahl der offenen Dateien
+    /// der Sitzung.</summary>
+    function Open(ASession: TAtlasBranchSession): Integer;
     /// <summary>Zeitgeber: ein Takt, abgesichert.</summary>
     procedure TimerTick(Sender: TObject);
   public
     /// <summary>Alle Teile über den Dienst AVcs; der Takt läuft.</summary>
     constructor Create(const AVcs: IAtlasVcsService; const AMessage: TProc<string>);
+    /// <inheritdoc/>
     destructor Destroy; override;
-    /// <summary>Stand aufnehmen und nach dem Branch fragen.</summary>
+    /// <summary>Hat die IDE Ruhe: Wartendes öffnen und zeigen, Stand aufnehmen und nach dem Branch fragen.</summary>
     procedure Tick;
-    /// <summary>Stellt ASession im Editor her und schließt, was nicht dazugehört.</summary>
-    procedure Open(const ASession: TAtlasBranchSession);
+    /// <summary>Öffnet eine wartende Sitzung, wenn die IDE Ruhe hat; sonst versucht es der nächste Takt.</summary>
+    procedure OpenWaiting;
     /// <summary>Künftig ohne Rückfrage, und gleich jetzt wiederherstellen.</summary>
     procedure AlwaysRestore;
     /// <summary>Ablauf für die Befehle.</summary>
@@ -110,30 +117,25 @@ begin
   Result := TAtlasBranchSessionPlan.ModeOf(TAtlasSettings.Current.VcsSessionPerBranch);
 end;
 
-function FileThere(const AFileName: string): Boolean;
+/// <summary>Liegt die IDE vorn?</summary>
+function IdeActive: Boolean;
 begin
-  Result := FileExists(AFileName);
+  Result := Application.Active;
 end;
 
-/// <summary>Auftrag für die Warteschlange: ASession herstellen, wenn der Teil dann noch läuft.</summary>
-function OpenLater(const ASession: TAtlasBranchSession): TThreadProcedure;
-var
-  mSession: TAtlasBranchSession;
+/// <summary>Auftrag für die Warteschlange: die wartende Sitzung öffnen, wenn der Teil dann noch läuft.</summary>
+procedure OpenQueued;
 begin
-  mSession := ASession;
-  Result :=
-    procedure
-    begin
-      if GRunning <> nil then
-      begin
-        GRunning.Open(mSession);
-      end;
-    end;
+  if GRunning <> nil then
+  begin
+    GRunning.OpenWaiting;
+  end;
 end;
 
-procedure Restore(ASession: TAtlasBranchSession);
+/// <summary>Öffnet die wartende Sitzung nach der laufenden Meldung.</summary>
+procedure OpenAfterwards;
 begin
-  TAtlasMainThread.ForceQueue(TAtlasFeature.Files, OpenLater(ASession));
+  TAtlasMainThread.ForceQueue(TAtlasFeature.Files, OpenQueued);
 end;
 
 { TRunningSessions }
@@ -169,8 +171,10 @@ begin
   Result.Store := TAtlasBranchSessionStore.Create(TPath.Combine(TAppData.Local, 'Atlas'));
   Result.Mode := CurrentMode;
   Result.Capture := FEditor.Capture;
-  Result.Restore := Restore;
-  Result.Exists := FileThere;
+  Result.Arrived := FEditor.Arrived;
+  Result.AwaitQuiet := OpenAfterwards;
+  Result.Restore := Open;
+  Result.Exists := TAtlasBranchSessionEditor.CanOpen;
   Result.Tell := Tell;
 end;
 
@@ -204,6 +208,7 @@ end;
 function TRunningSessions.NoticeServices: TAtlasBranchSessionNoticeServices;
 begin
   Result.Colors := TAtlasIdeStyle.Colors;
+  Result.Active := IdeActive;
   Result.Restore :=
     procedure
     begin
@@ -236,12 +241,25 @@ end;
 
 procedure TRunningSessions.Tick;
 begin
-  FWatch.Tick;
+  if not TAtlasIdeCompilerProgress.Busy then
+  begin
+    FFlow.OpenWaiting;
+    FNotice.ShowWaiting;
+    FWatch.Tick;
+  end;
 end;
 
-procedure TRunningSessions.Open(const ASession: TAtlasBranchSession);
+procedure TRunningSessions.OpenWaiting;
 begin
-  FEditor.Open(ASession, TAtlasBranchSessionPlan.Obsolete(FEditor.OpenFiles, ASession));
+  if not TAtlasIdeCompilerProgress.Busy then
+  begin
+    FFlow.OpenWaiting;
+  end;
+end;
+
+function TRunningSessions.Open(ASession: TAtlasBranchSession): Integer;
+begin
+  Result := FEditor.Open(ASession, TAtlasBranchSessionPlan.Obsolete(FEditor.OpenFiles, ASession));
 end;
 
 procedure TRunningSessions.AlwaysRestore;

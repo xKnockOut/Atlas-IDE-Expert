@@ -5,11 +5,13 @@
 /// Projektgruppe und Branch merkt (offene Dateien in Reihenfolge, aktive Datei, Cursor, oberste sichtbare Zeile und
 /// gefaltete Bereiche je Datei), wo es liegt und wie es als JSON aussieht.
 /// - Ablage außerhalb des Repositorys unter &lt;Datenordner&gt;/Sessions (Datenordner: %LOCALAPPDATA%\Atlas), eine
-///   Datei je Paar: &lt;Name der Projektgruppe&gt;@&lt;Branch&gt;.json. Beide Teile wie TTextUris.PercentEncode
-///   kodiert, "/" als %2F, damit "a/b", "a_b" und "a%b" verschiedene Dateien ergeben.
+///   Datei je Paar: &lt;Name der Projektgruppe&gt;-&lt;Prüfsumme ihres Pfads&gt;@&lt;Branch&gt;.json. Name und Branch
+///   wie TTextUris.PercentEncode kodiert, "/" als %2F, damit "a/b", "a_b" und "a%b" verschiedene Dateien ergeben; die
+///   Prüfsumme trennt gleichnamige Projektgruppen verschiedener Ordner.
 /// - Die Datei nennt Projektgruppe (vollständiger Pfad) und Branch; Parse nimmt sie nur für genau dieses Paar
-///   (ohne Groß-/Kleinschreibung). Zwei gleichnamige Projektgruppen in verschiedenen Ordnern teilen sich so die
-///   Datei, stellen aber nie die Sitzung der anderen wieder her.
+///   (ohne Groß-/Kleinschreibung).
+/// - Ohne Branch im Namen (…@.json) steht daneben, auf welchem Branch die Projektgruppe zuletzt zu sehen war: So fällt
+///   auch ein Wechsel auf, den es gab, während sie nicht geöffnet war.
 /// - Zeilen und Spalten ab 1 wie in der Open Tools API; Faltungen als erste Zeile des gefalteten Bereichs.</remarks>
 unit Atlas.IDE.VersionControl.Sessions.Model;
 
@@ -33,6 +35,13 @@ type
   public
     /// <summary>Datei der Sitzung von AProjectGroup und ABranch unter ADataRoot/Sessions (nur Text).</summary>
     class function FileFor(const ADataRoot, AProjectGroup, ABranch: string): string; static;
+    /// <summary>Datei mit dem zuletzt gesehenen Branch von AProjectGroup unter ADataRoot/Sessions (nur
+    /// Text).</summary>
+    class function LastBranchFileFor(const ADataRoot, AProjectGroup: string): string; static;
+    /// <summary>Inhalt der Datei mit dem zuletzt gesehenen Branch ABranch von AProjectGroup.</summary>
+    class function LastBranchJson(const AProjectGroup, ABranch: string): string; static;
+    /// <summary>Branch aus AJson; '' bei kaputtem JSON, anderem Format oder anderer Projektgruppe.</summary>
+    class function ParseLastBranch(const AJson, AProjectGroup: string): string; static;
     /// <summary>Inhalt der Datei im Format cFormat: Projektgruppe, Branch, aktive Datei und die offenen Dateien mit
     /// ihrem Stand.</summary>
     class function ToJson(const ASession: TAtlasBranchSession): string; static;
@@ -46,6 +55,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.Hash,
   System.JSON,
   Atlas.Text.Json,
   Atlas.Text.Uris;
@@ -54,6 +64,22 @@ uses
 function Encoded(const AText: string): string;
 begin
   Result := StringReplace(TTextUris.PercentEncode(AText), '/', '%2F', [rfReplaceAll]);
+end;
+
+/// <summary>Neuer JSON-Kopf mit Format, Projektgruppe und Branch; gehört dem Aufrufer.</summary>
+function NewRoot(const AProjectGroup, ABranch: string): TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  TJsonBuild.AddNumber(Result, 'format', TAtlasBranchSessions.cFormat);
+  TJsonBuild.AddText(Result, 'projectGroup', AProjectGroup);
+  TJsonBuild.AddText(Result, 'branch', ABranch);
+end;
+
+/// <summary>Hat ARoot das Format cFormat, und gehört es zu AProjectGroup?</summary>
+function BelongsTo(ARoot: TJSONObject; const AProjectGroup: string): Boolean;
+begin
+  Result := (ARoot <> nil) and (TJsonRead.IntOr(ARoot, 'format', 0) = TAtlasBranchSessions.cFormat) and
+    SameText(TJsonRead.TrimmedText(ARoot, 'projectGroup'), AProjectGroup);
 end;
 
 function FileJson(const AFile: TAtlasBranchSessionFile): TJSONObject;
@@ -96,7 +122,41 @@ end;
 class function TAtlasBranchSessions.FileFor(const ADataRoot, AProjectGroup, ABranch: string): string;
 begin
   Result := IncludeTrailingPathDelimiter(IncludeTrailingPathDelimiter(ADataRoot) + cFolderName) +
-    Encoded(TTextUris.BaseName(AProjectGroup)) + '@' + Encoded(ABranch) + '.json';
+    Encoded(TTextUris.BaseName(AProjectGroup)) + '-' + THashFNV1a32.GetHashString(AnsiLowerCase(AProjectGroup)) + '@' +
+    Encoded(ABranch) + '.json';
+end;
+
+class function TAtlasBranchSessions.LastBranchFileFor(const ADataRoot, AProjectGroup: string): string;
+begin
+  Result := FileFor(ADataRoot, AProjectGroup, '');
+end;
+
+class function TAtlasBranchSessions.LastBranchJson(const AProjectGroup, ABranch: string): string;
+var
+  mRoot: TJSONObject;
+begin
+  mRoot := NewRoot(AProjectGroup, ABranch);
+  try
+    Result := mRoot.ToJSON([]);
+  finally
+    mRoot.Free;
+  end;
+end;
+
+class function TAtlasBranchSessions.ParseLastBranch(const AJson, AProjectGroup: string): string;
+var
+  mRoot: TJSONObject;
+begin
+  Result := '';
+  mRoot := TJsonRead.ParseObject(AJson);
+  try
+    if BelongsTo(mRoot, AProjectGroup) then
+    begin
+      Result := TJsonRead.TrimmedText(mRoot, 'branch');
+    end;
+  finally
+    mRoot.Free;
+  end;
 end;
 
 class function TAtlasBranchSessions.ToJson(const ASession: TAtlasBranchSession): string;
@@ -105,11 +165,8 @@ var
   mList: TJSONArray;
   mFile: TAtlasBranchSessionFile;
 begin
-  mRoot := TJSONObject.Create;
+  mRoot := NewRoot(ASession.ProjectGroup, ASession.Branch);
   try
-    TJsonBuild.AddNumber(mRoot, 'format', cFormat);
-    TJsonBuild.AddText(mRoot, 'projectGroup', ASession.ProjectGroup);
-    TJsonBuild.AddText(mRoot, 'branch', ASession.Branch);
     TJsonBuild.AddText(mRoot, 'activeFile', ASession.ActiveFile);
     mList := TJSONArray.Create;
     mRoot.AddPair('files', mList);
@@ -133,8 +190,7 @@ begin
   ASession := Default(TAtlasBranchSession);
   mRoot := TJsonRead.ParseObject(AJson);
   try
-    Result := (mRoot <> nil) and (TJsonRead.IntOr(mRoot, 'format', 0) = cFormat) and
-      SameText(TJsonRead.TrimmedText(mRoot, 'projectGroup'), AProjectGroup) and
+    Result := BelongsTo(mRoot, AProjectGroup) and
       SameText(TJsonRead.TrimmedText(mRoot, 'branch'), ABranch);
     if not Result then
     begin

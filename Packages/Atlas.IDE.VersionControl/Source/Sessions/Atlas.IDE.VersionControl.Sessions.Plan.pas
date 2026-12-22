@@ -54,8 +54,8 @@ type
     /// sonst die erste verbliebene, sonst ''.</summary>
     class function Restorable(const ASession: TAtlasBranchSession;
       const AExists: TAtlasBranchSessionFileExists): TAtlasBranchSession; static;
-    /// <summary>Dateien aus AOpen, die das Wiederherstellen von ASession schließt: nicht in der Sitzung und nicht
-    /// festgehalten (TAtlasBranchOpenFile.Keep). Sonst sammelten sich die Reiter aller Branches.</summary>
+    /// <summary>Dateien aus AOpen, die das Wiederherstellen von ASession schließt: nicht in der Sitzung, und nichts
+    /// spricht dagegen (TAtlasBranchOpenFile.State). Sonst sammelten sich die Reiter aller Branches.</summary>
     class function Obsolete(const AOpen: TArray<TAtlasBranchOpenFile>;
       const ASession: TAtlasBranchSession): TArray<string>; static;
   end;
@@ -155,7 +155,7 @@ begin
   Result := nil;
   for mFile in AOpen do
   begin
-    if not mFile.Keep and not Contains(ASession.Files, mFile.FileName) then
+    if (mFile.State = []) and not Contains(ASession.Files, mFile.FileName) then
     begin
       Result := Result + [mFile.FileName];
     end;

@@ -118,6 +118,7 @@
         <DCCReference Include="Source\Sessions\Atlas.IDE.VersionControl.Sessions.Providers.Store.pas"/>
         <DCCReference Include="Source\Sessions\Atlas.IDE.VersionControl.Sessions.Flow.pas"/>
         <DCCReference Include="Source\Sessions\Hosting\Atlas.IDE.VersionControl.Sessions.Hosting.Folds.pas"/>
+        <DCCReference Include="Source\Sessions\Hosting\Atlas.IDE.VersionControl.Sessions.Hosting.SavedFiles.pas"/>
         <DCCReference Include="Source\Sessions\Hosting\Atlas.IDE.VersionControl.Sessions.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Sessions\Hosting\Atlas.IDE.VersionControl.Sessions.Hosting.Notice.pas"/>
         <DCCReference Include="Source\Sessions\Hosting\Atlas.IDE.VersionControl.Sessions.Hosting.BranchWatch.pas"/>

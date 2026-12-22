@@ -315,10 +315,11 @@ Atlas remembers per project group and branch which files are open and restores t
 | `off` | Atlas remembers nothing; existing sessions stay where they are. |
 
 - A session holds the files in the order of the tabs, the active file, cursor, topmost visible line and folded regions.
-- What counts is the state before the switch, also when another program switches the branch. A short visit in which you open and close nothing does not overwrite a saved session.
-- Restoring closes other unmodified files. Modified files, files never saved and project files stay open. Files that are already open keep the place of their tab. Atlas skips what does not exist in the new branch and names it.
+- What counts is the state before the switch, also when another program switches the branch. A project group that opens on another branch than last time counts as a switch, too. A short visit in which you open and close nothing does not overwrite a saved session.
+- The notice appears as soon as the IDE is in front. While a dialog is open or the IDE compiles, Atlas waits before it restores.
+- Restoring closes other unmodified files. Modified files, files never saved and project files stay open. Files that are already open keep the place of their tab. Atlas skips what does not exist in the new branch or cannot be opened, and tells how many files that are. It opens the source of a project only if the project is in the project group.
 - *Save branch session* and *Restore branch session* are in the command palette and under *Atlas › Version control*.
-- The sessions are in `%LOCALAPPDATA%\Atlas\Sessions`, not in the repository. Without a repository and with a detached HEAD there are none.
+- The sessions are in `%LOCALAPPDATA%\Atlas\Sessions`, not in the repository. Without a repository and with a detached HEAD there are none. If the same project group is open in two IDEs, the session saved last counts.
 
 ### Differences by structure (#3954, `vcs.structureView`)
 

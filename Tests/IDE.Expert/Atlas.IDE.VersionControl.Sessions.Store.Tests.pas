@@ -32,9 +32,12 @@ type
     /// <summary>Jeder Branch hat seine eigene Sitzung.</summary>
     [Test]
     procedure BranchesAreSeparate;
-    /// <summary>Gleichnamige Projektgruppe in einem anderen Ordner bekommt die Sitzung nicht.</summary>
+    /// <summary>Gleichnamige Projektgruppen in verschiedenen Ordnern haben getrennte Sitzungen.</summary>
     [Test]
-    procedure SameNamedGroupGetsNothing;
+    procedure SameNamedGroupsAreSeparate;
+    /// <summary>Der zuletzt gesehene Branch je Projektgruppe; '' vergisst ihn.</summary>
+    [Test]
+    procedure RemembersTheLastBranch;
     /// <summary>Kaputte Datei: keine Sitzung, und die nächste ersetzt sie.</summary>
     [Test]
     procedure BrokenFileIsReplaced;
@@ -54,6 +57,7 @@ uses
 
 const
   cGroup = 'C:\App\App.groupproj';
+  cCopy = 'D:\Kopie\App.groupproj';
 
 { TAtlasBranchSessionStoreTests }
 
@@ -120,12 +124,28 @@ begin
   Assert.AreEqual('C:\App\B.pas', mSession.ActiveFile);
 end;
 
-procedure TAtlasBranchSessionStoreTests.SameNamedGroupGetsNothing;
+procedure TAtlasBranchSessionStoreTests.SameNamedGroupsAreSeparate;
 var
-  mSession: TAtlasBranchSession;
+  mCopy, mSession: TAtlasBranchSession;
 begin
   FStore.Save(SessionOf('main', 'C:\App\A.pas'));
-  Assert.IsFalse(FStore.Load('D:\Kopie\App.groupproj', 'main', mSession));
+  Assert.IsFalse(FStore.Load(cCopy, 'main', mSession));
+  mCopy := SessionOf('main', 'D:\Kopie\B.pas');
+  mCopy.ProjectGroup := cCopy;
+  FStore.Save(mCopy);
+  Assert.IsTrue(FStore.Load(cGroup, 'main', mSession), 'nicht überschrieben');
+  Assert.AreEqual('C:\App\A.pas', mSession.ActiveFile);
+end;
+
+procedure TAtlasBranchSessionStoreTests.RemembersTheLastBranch;
+begin
+  Assert.AreEqual('', FStore.LastBranch(cGroup), 'noch nichts');
+  FStore.Remember(cGroup, 'feature/x');
+  FStore.Remember(cCopy, 'main');
+  Assert.AreEqual('feature/x', FStore.LastBranch(cGroup));
+  FStore.Remember(cGroup, '');
+  Assert.AreEqual('', FStore.LastBranch(cGroup));
+  Assert.AreEqual('main', FStore.LastBranch(cCopy));
 end;
 
 procedure TAtlasBranchSessionStoreTests.BrokenFileIsReplaced;
@@ -147,6 +167,8 @@ begin
   TDirectory.CreateDirectory(FFolder);
   TFile.WriteAllText(TPath.Combine(FFolder, TAtlasBranchSessions.cFolderName), 'x', TEncoding.UTF8);
   Assert.IsFalse(FStore.Save(SessionOf('main', 'C:\App\A.pas')));
+  FStore.Remember(cGroup, 'main');
+  Assert.AreEqual('', FStore.LastBranch(cGroup), 'nicht gemerkt, aber auch keine Ausnahme');
 end;
 
 initialization

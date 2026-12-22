@@ -50,6 +50,7 @@ type
     public
       /// <summary>Fragen von AOwner an die Versionsverwaltung AVcs.</summary>
       constructor Create(AOwner: TAtlasBranchSessionWatch; const AVcs: IAtlasVersionControl);
+      /// <inheritdoc/>
       destructor Destroy; override;
       /// <summary>Beobachteter Stand.</summary>
       property Watch: TAtlasVcsWatch read FWatch;
@@ -78,6 +79,7 @@ type
   public
     /// <summary>Beobachtung mit den Zugängen AServices; die erste Frage stellt Tick.</summary>
     constructor Create(const AServices: TAtlasBranchWatchServices);
+    /// <inheritdoc/>
     destructor Destroy; override;
     /// <summary>Ein Takt.</summary>
     procedure Tick;
@@ -181,7 +183,8 @@ end;
 procedure TAtlasBranchSessionWatch.Answered;
 begin
   FBusy := False;
-  if FQuestion.Watch.Known then
+  // Nach einem gescheiterten Aufruf nennt Head noch den alten Branch: Der Stand könnte schon zum neuen gehören.
+  if FQuestion.Watch.UpToDate then
   begin
     FServices.Found(FGroup, True, FQuestion.Watch.Head.Branch);
   end;

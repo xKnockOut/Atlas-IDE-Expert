@@ -7,11 +7,16 @@
 ///   ihn an Found. Ist er unverändert, gehört der aufgenommene Stand sicher zu diesem Branch und gilt als bestätigt.
 /// - Beim Wechsel speichert Found den zuletzt bestätigten Stand unter dem alten Branch. Was seitdem im Editor steht,
 ///   kann die IDE schon an den neuen Branch angepasst haben.
+/// - Die Ablage kennt den zuletzt gesehenen Branch der Projektgruppe: Steht beim Öffnen ein anderer da, ist auch das
+///   ein Wechsel. Zum alten Branch gibt es dann nichts Neues zu speichern.
 /// - Ein losgelöster HEAD (Rebase, Bisect) speichert, ist aber kein Branch: Wer auf denselben Branch zurückkommt, wird
 ///   nicht gefragt.
 /// - Ein Stand ohne offene Dateien ersetzt keine gespeicherte Sitzung.
 /// - Ein kurzer Abstecher auch nicht: Wer das Angebot nicht beantwortet und im Branch keine Datei öffnet oder schließt,
-///   hat dort noch die Dateien des vorigen Branchs offen.
+///   hat dort noch die Dateien des vorigen Branchs offen. Dasselbe gilt, wenn beim Öffnen der Projektgruppe andere
+///   Dateien offen sind als in der gespeicherten Sitzung oder sich nicht alle öffnen ließen.
+/// - Wiederhergestellt wird erst, wenn die IDE Ruhe hat: Der Ablauf bittet darum (AwaitQuiet) und wartet auf OpenWaiting. So
+///   lange gilt kein Stand als bestätigt.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Sessions.Flow;
 
@@ -31,9 +36,14 @@ type
     Mode: TFunc<TAtlasBranchSessionMode>;
     /// <summary>Offene Dateien und die aktive; Projektgruppe und Branch trägt der Ablauf ein.</summary>
     Capture: TFunc<TAtlasBranchSession>;
-    /// <summary>Stellt die Sitzung im Editor her.</summary>
-    Restore: TProc<TAtlasBranchSession>;
-    /// <summary>Gibt es die Datei?</summary>
+    /// <summary>Wie Capture nach einem Branch-Wechsel: Dateien, die er entfernt hat, gehören nicht mehr
+    /// dazu.</summary>
+    Arrived: TFunc<TAtlasBranchSession>;
+    /// <summary>Bittet darum, OpenWaiting aufzurufen, sobald die IDE Ruhe hat.</summary>
+    AwaitQuiet: TProc;
+    /// <summary>Öffnet die Dateien der Sitzung im Editor; liefert, wie viele offen sind.</summary>
+    Restore: TFunc<TAtlasBranchSession, Integer>;
+    /// <summary>Lässt sich die Datei öffnen?</summary>
     Exists: TAtlasBranchSessionFileExists;
     /// <summary>Nachricht an den Benutzer.</summary>
     Tell: TProc<TAtlasBranchSessionNews>;
@@ -48,20 +58,34 @@ type
     FSeen: TAtlasBranchSession;
     FConfirmed: TAtlasBranchSession;
     FDetached: Boolean;
-    /// <summary>Angebot steht, der Benutzer hat noch nicht geantwortet.</summary>
-    FOffered: Boolean;
-    /// <summary>Stand des Editors beim Angebot.</summary>
+    /// <summary>Die gespeicherte Sitzung bleibt, solange nur die Dateien von FArrived offen sind.</summary>
+    FProtected: Boolean;
+    /// <summary>Stand des Editors, als FProtected begann.</summary>
     FArrived: TAtlasBranchSession;
+    /// <summary>FWaiting wartet darauf, geöffnet zu werden.</summary>
+    FRestoring: Boolean;
+    /// <summary>Sitzung, die OpenWaiting öffnet.</summary>
+    FWaiting: TAtlasBranchSession;
+    /// <summary>Dateien, die FWaiting schon fehlen.</summary>
+    FMissing: Integer;
     /// <summary>Speichert den bestätigten Stand unter dem jetzigen Branch und vergisst ihn; ohne offene Dateien bleibt
     /// die gespeicherte Sitzung.</summary>
     procedure SaveConfirmed;
+    /// <summary>Erste Antwort zur Projektgruppe: ABranch, der auch ein anderer sein kann als zuletzt.</summary>
+    procedure Entered(const ABranch: string);
     /// <summary>Wechsel auf ABranch: bisherige Sitzung speichern, die neue anbieten oder herstellen.</summary>
     procedure Switched(const ABranch: string);
+    /// <summary>Der Stand vor der Frage gehört zum jetzigen Branch.</summary>
+    procedure Confirm;
+    /// <summary>ABranch ist der jetzige Branch, auch für das nächste Öffnen der Projektgruppe.</summary>
+    procedure Use(const ABranch: string);
+    /// <summary>Schützt die gespeicherte Sitzung, solange nur die Dateien von AState offen sind.</summary>
+    procedure Protect(const AState: TAtlasBranchSession);
     /// <summary>Sitzung des jetzigen Branchs ohne die AMissing Dateien, die es nicht mehr gibt; False, wenn nichts zu
     /// öffnen bleibt.</summary>
     function TryLoad(out ASession: TAtlasBranchSession; out AMissing: Integer): Boolean;
-    /// <summary>Stellt ASession her und sagt es.</summary>
-    procedure Apply(const ASession: TAtlasBranchSession; AMissing: Integer);
+    /// <summary>Merkt ASession zum Öffnen vor und bittet um Ruhe.</summary>
+    procedure Prepare(const ASession: TAtlasBranchSession; AMissing: Integer);
     /// <summary>Speichert ASession unter Projektgruppe und Branch von jetzt.</summary>
     function Save(const ASession: TAtlasBranchSession): Boolean;
     /// <summary>Nachricht AKind zum jetzigen Branch.</summary>
@@ -82,9 +106,11 @@ type
     procedure Leave;
     /// <summary>Befehl „Sitzung speichern“: speichert den jetzigen Stand für den jetzigen Branch.</summary>
     procedure SaveNow;
-    /// <summary>Befehl „Sitzung wiederherstellen“ und Ja auf das Angebot: stellt die Sitzung des jetzigen Branchs
-    /// her.</summary>
+    /// <summary>Befehl „Sitzung wiederherstellen“ und Ja auf das Angebot: merkt die Sitzung des jetzigen Branchs zum
+    /// Öffnen vor.</summary>
     procedure RestoreNow;
+    /// <summary>Die IDE hat Ruhe: öffnet die vorgemerkte Sitzung und sagt es; ohne eine passiert nichts.</summary>
+    procedure OpenWaiting;
     /// <summary>Jetziger Branch; '' ohne.</summary>
     property Branch: string read FBranch;
   end;
@@ -143,10 +169,13 @@ begin
   begin
     SaveConfirmed;
   end
-  else if (FBranch = '') or SameText(FBranch, ABranch) then
+  else if FBranch = '' then
   begin
-    FBranch := ABranch;
-    FConfirmed := FSeen;
+    Entered(ABranch);
+  end
+  else if SameText(FBranch, ABranch) then
+  begin
+    Confirm;
   end
   else
   begin
@@ -157,10 +186,16 @@ end;
 procedure TAtlasBranchSessionFlow.Leave;
 begin
   SaveConfirmed;
+  if (FGroup <> '') and (FServices.Mode() = TAtlasBranchSessionMode.Off) then
+  begin
+    // Nach dem Einschalten soll kein Wechsel von früher auffallen.
+    FServices.Store.Remember(FGroup, '');
+  end;
   FGroup := '';
   FBranch := '';
   FDetached := False;
-  FOffered := False;
+  FProtected := False;
+  FRestoring := False;
 end;
 
 procedure TAtlasBranchSessionFlow.SaveNow;
@@ -178,7 +213,8 @@ begin
   end
   else if Save(mSession) then
   begin
-    FOffered := False;
+    FProtected := False;
+    FRestoring := False;
     Tell(TAtlasBranchSessionNewsKind.Saved, Length(mSession.Files), 0);
   end
   else
@@ -198,11 +234,37 @@ begin
   end;
   if TryLoad(mSession, mMissing) then
   begin
-    Apply(mSession, mMissing);
+    Prepare(mSession, mMissing);
   end
   else
   begin
     Tell(TAtlasBranchSessionNewsKind.NoSession, 0, mMissing);
+  end;
+end;
+
+procedure TAtlasBranchSessionFlow.OpenWaiting;
+var
+  mWanted, mOpened: Integer;
+begin
+  if not FRestoring or FDetached then
+  begin
+    Exit;
+  end;
+  FRestoring := False;
+  mWanted := Length(FWaiting.Files);
+  mOpened := FServices.Restore(FWaiting);
+  FWaiting := Default(TAtlasBranchSession);
+  if mOpened < mWanted then
+  begin
+    Protect(FServices.Capture());
+  end;
+  if mOpened > 0 then
+  begin
+    Tell(TAtlasBranchSessionNewsKind.Restored, mOpened, FMissing + mWanted - mOpened);
+  end
+  else
+  begin
+    Tell(TAtlasBranchSessionNewsKind.NoSession, 0, FMissing + mWanted);
   end;
 end;
 
@@ -219,13 +281,59 @@ procedure TAtlasBranchSessionFlow.SaveConfirmed;
 var
   mWorked: Boolean;
 begin
-  mWorked := (FConfirmed.Files <> nil) and not (FOffered and SameFiles(FConfirmed.Files, FArrived.Files));
+  mWorked := (FConfirmed.Files <> nil) and not (FProtected and SameFiles(FConfirmed.Files, FArrived.Files));
   if mWorked and TAtlasBranchSessionPlan.ShouldSave(FServices.Mode(), True, FBranch) then
   begin
     // Scheitert das Speichern, steht es im Protokoll; der Wechsel geht weiter.
     Save(FConfirmed);
   end;
   FConfirmed := Default(TAtlasBranchSession);
+end;
+
+procedure TAtlasBranchSessionFlow.Entered(const ABranch: string);
+var
+  mLast: string;
+  mSession: TAtlasBranchSession;
+  mMissing: Integer;
+begin
+  mLast := FServices.Store.LastBranch(FGroup);
+  if (mLast <> '') and not SameText(mLast, ABranch) then
+  begin
+    FBranch := mLast;
+    Switched(ABranch);
+  end
+  else
+  begin
+    Use(ABranch);
+    Confirm;
+    if TryLoad(mSession, mMissing) and not SameFiles(mSession.Files, FSeen.Files) then
+    begin
+      Protect(FSeen);
+    end;
+  end;
+end;
+
+procedure TAtlasBranchSessionFlow.Confirm;
+begin
+  if not FRestoring then
+  begin
+    FConfirmed := FSeen;
+  end;
+end;
+
+procedure TAtlasBranchSessionFlow.Use(const ABranch: string);
+begin
+  FBranch := ABranch;
+  if FServices.Mode() <> TAtlasBranchSessionMode.Off then
+  begin
+    FServices.Store.Remember(FGroup, ABranch);
+  end;
+end;
+
+procedure TAtlasBranchSessionFlow.Protect(const AState: TAtlasBranchSession);
+begin
+  FProtected := True;
+  FArrived := AState;
 end;
 
 procedure TAtlasBranchSessionFlow.Switched(const ABranch: string);
@@ -237,8 +345,10 @@ var
 begin
   mOld := FBranch;
   SaveConfirmed;
-  FBranch := ABranch;
-  FOffered := False;
+  Use(ABranch);
+  FProtected := False;
+  FRestoring := False;
+  FSeen := FServices.Arrived();
   mHave := TryLoad(mSession, mMissing);
   case TAtlasBranchSessionPlan.OnSwitch(FServices.Mode(), True, mOld, ABranch, mHave) of
     TAtlasBranchSessionAction.None:
@@ -246,12 +356,11 @@ begin
       Exit;
     TAtlasBranchSessionAction.Ask:
       begin
-        FOffered := True;
-        FArrived := FSeen;
+        Protect(FSeen);
         Tell(TAtlasBranchSessionNewsKind.Offer, Length(mSession.Files), mMissing);
       end;
     TAtlasBranchSessionAction.Restore:
-      Apply(mSession, mMissing);
+      Prepare(mSession, mMissing);
   end;
 end;
 
@@ -270,11 +379,15 @@ begin
   end;
 end;
 
-procedure TAtlasBranchSessionFlow.Apply(const ASession: TAtlasBranchSession; AMissing: Integer);
+procedure TAtlasBranchSessionFlow.Prepare(const ASession: TAtlasBranchSession; AMissing: Integer);
 begin
-  FOffered := False;
-  FServices.Restore(ASession);
-  Tell(TAtlasBranchSessionNewsKind.Restored, Length(ASession.Files), AMissing);
+  FProtected := False;
+  FRestoring := True;
+  FWaiting := ASession;
+  FMissing := AMissing;
+  // Bis die Dateien offen sind, darf kein Stand die gespeicherte Sitzung ersetzen.
+  FConfirmed := Default(TAtlasBranchSession);
+  FServices.AwaitQuiet();
 end;
 
 function TAtlasBranchSessionFlow.Save(const ASession: TAtlasBranchSession): Boolean;

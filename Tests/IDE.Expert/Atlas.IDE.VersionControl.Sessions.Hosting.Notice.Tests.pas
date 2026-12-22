@@ -17,6 +17,7 @@ type
   private
     FNotice: TAtlasBranchSessionNotice;
     FAnswers: string;
+    FActive: Boolean;
     /// <summary>Angebot für ABranch mit zwei Dateien zeigen.</summary>
     procedure Offer(const ABranch: string);
     /// <summary>Steht ein Hinweis auf dem Bildschirm?</summary>
@@ -36,6 +37,12 @@ type
     procedure OfferForAnotherBranchCloses;
     [Test]
     procedure DismissTakesTheOfferAway;
+    /// <summary>Steht ein anderes Programm vorn, wartet der Hinweis: Er blendet sich sonst ungesehen aus.</summary>
+    [Test]
+    procedure OfferWaitsForTheIde;
+    /// <summary>Auch ein wartender Hinweis verschwindet mit dem Branch.</summary>
+    [Test]
+    procedure WaitingOfferCanBeDropped;
   end;
 
 implementation
@@ -58,6 +65,12 @@ var
   mServices: TAtlasBranchSessionNoticeServices;
 begin
   FAnswers := '';
+  FActive := True;
+  mServices.Active :=
+    function: Boolean
+    begin
+      Result := FActive;
+    end;
   mServices.Colors :=
     function: TAtlasColors
     begin
@@ -162,6 +175,30 @@ begin
   FNotice.Dismiss;
   Assert.IsFalse(Shown);
   Assert.AreEqual('', FAnswers, 'keine Antwort');
+end;
+
+procedure TAtlasBranchSessionNoticeTests.OfferWaitsForTheIde;
+begin
+  FActive := False;
+  Offer(cBranch);
+  FNotice.ShowWaiting;
+  Assert.IsFalse(Shown, 'die IDE liegt hinten');
+  FActive := True;
+  FNotice.ShowWaiting;
+  Assert.IsTrue(Shown);
+  FNotice.Toast.ClickAction(1);
+  FNotice.ShowWaiting;
+  Assert.IsFalse(Shown, 'nur einmal');
+end;
+
+procedure TAtlasBranchSessionNoticeTests.WaitingOfferCanBeDropped;
+begin
+  FActive := False;
+  Offer(cBranch);
+  FNotice.BranchIs('main');
+  FActive := True;
+  FNotice.ShowWaiting;
+  Assert.IsFalse(Shown);
 end;
 
 initialization

@@ -15,13 +15,19 @@ type
   TAtlasBranchSessionStore = class(TInterfacedObject, IAtlasBranchSessionStore)
   private
     FDataRoot: string;
+    /// <summary>Schreibt AText nach AFileName; False mit einer Zeile im Protokoll, wenn das scheitert.</summary>
+    function TryWrite(const AFileName, AText: string): Boolean;
   public
     /// <summary>Ablage unter dem Datenordner ADataRoot.</summary>
     constructor Create(const ADataRoot: string);
-    /// <summary>Sitzung von AProjectGroup und ABranch; False, wenn keine lesbare vorliegt.</summary>
+    /// <inheritdoc/>
     function Load(const AProjectGroup, ABranch: string; out ASession: TAtlasBranchSession): Boolean;
-    /// <summary>Schreibt ASession; False mit einer Zeile im Protokoll, wenn das scheitert.</summary>
+    /// <inheritdoc/>
     function Save(const ASession: TAtlasBranchSession): Boolean;
+    /// <inheritdoc/>
+    function LastBranch(const AProjectGroup: string): string;
+    /// <inheritdoc/>
+    procedure Remember(const AProjectGroup, ABranch: string);
   end;
 
 implementation
@@ -55,10 +61,33 @@ end;
 
 function TAtlasBranchSessionStore.Save(const ASession: TAtlasBranchSession): Boolean;
 begin
+  Result := TryWrite(TAtlasBranchSessions.FileFor(FDataRoot, ASession.ProjectGroup, ASession.Branch),
+    TAtlasBranchSessions.ToJson(ASession));
+end;
+
+function TAtlasBranchSessionStore.LastBranch(const AProjectGroup: string): string;
+var
+  mText: string;
+begin
+  Result := '';
+  if TAtlasDataFile.TryRead(TAtlasBranchSessions.LastBranchFileFor(FDataRoot, AProjectGroup), mText) then
+  begin
+    Result := TAtlasBranchSessions.ParseLastBranch(mText, AProjectGroup);
+  end;
+end;
+
+procedure TAtlasBranchSessionStore.Remember(const AProjectGroup, ABranch: string);
+begin
+  // Scheitert das Schreiben, fällt nur ein Wechsel nicht auf, während die Projektgruppe geschlossen ist.
+  TryWrite(TAtlasBranchSessions.LastBranchFileFor(FDataRoot, AProjectGroup),
+    TAtlasBranchSessions.LastBranchJson(AProjectGroup, ABranch));
+end;
+
+function TAtlasBranchSessionStore.TryWrite(const AFileName, AText: string): Boolean;
+begin
   Result := False;
   try
-    TAtlasDataFile.Write(TAtlasBranchSessions.FileFor(FDataRoot, ASession.ProjectGroup, ASession.Branch),
-      TAtlasBranchSessions.ToJson(ASession));
+    TAtlasDataFile.Write(AFileName, AText);
     Result := True;
   except
     on E: Exception do

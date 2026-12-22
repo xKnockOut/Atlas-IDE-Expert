@@ -65,6 +65,9 @@ type
     /// <summary>Antwortet git nicht, erfährt der Ablauf nichts.</summary>
     [Test]
     procedure SilentToolReportsNothing;
+    /// <summary>Auch später: Ohne Antwort ist der Branch ungewiss, der alte zählt nicht als bestätigt.</summary>
+    [Test]
+    procedure LaterSilenceReportsNothing;
     /// <summary>Startet der Hintergrundlauf nicht, fragt der nächste Takt wieder.</summary>
     [Test]
     procedure RefusedRunIsRepeated;
@@ -306,6 +309,22 @@ begin
   FWatch.Tick;
   Answer;
   Assert.AreEqual('Look Shop.groupproj;Found Shop.groupproj main;', TakeLog);
+end;
+
+procedure TAtlasBranchSessionWatchTests.LaterSilenceReportsNothing;
+begin
+  FWatch.Tick;
+  Answer;
+  TakeLog;
+  CheckOut('feature/7');
+  TSwitchingVcs(FVcs).FSilent := True;
+  FWatch.Tick;
+  Answer;
+  Assert.AreEqual('Look Shop.groupproj;', TakeLog);
+  TSwitchingVcs(FVcs).FSilent := False;
+  FWatch.Tick;
+  Answer;
+  Assert.AreEqual('Look Shop.groupproj;Found Shop.groupproj feature/7;', TakeLog);
 end;
 
 procedure TAtlasBranchSessionWatchTests.RefusedRunIsRepeated;

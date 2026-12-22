@@ -60,6 +60,9 @@ type
     /// <summary>Eine neue Wiederherstellung ersetzt, was noch wartet.</summary>
     [Test]
     procedure ForgetDropsWhatWaits;
+    /// <summary>Geschlossene Dateien warten nicht weiter, sonst liefe der Zeitgeber für immer.</summary>
+    [Test]
+    procedure ClosedFilesStopWaiting;
   end;
 
 implementation
@@ -187,6 +190,17 @@ begin
   Assert.IsFalse(FFolds.Waiting);
   Assert.AreEqual('', Known('A.pas', 100));
   Assert.AreEqual('2', Known('B.pas', 100), 'Gesehenes bleibt');
+end;
+
+procedure TAtlasBranchSessionFoldsTests.ClosedFilesStopWaiting;
+begin
+  FFolds.Expect('A.pas', [4]);
+  FFolds.Expect('B.pas', [7]);
+  FFolds.KeepExpected(['b.PAS', 'C.pas']);
+  Assert.AreEqual('', Known('A.pas', 10));
+  Assert.AreEqual('7', Known('B.pas', 10));
+  FFolds.KeepExpected(nil);
+  Assert.IsFalse(FFolds.Waiting);
 end;
 
 initialization

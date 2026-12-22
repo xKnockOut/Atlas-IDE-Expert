@@ -260,10 +260,11 @@ Atlas merkt sich je Projektgruppe und Branch, welche Dateien offen sind, und ste
 | `off` | Atlas merkt sich nichts; vorhandene Sitzungen bleiben liegen. |
 
 - Zur Sitzung gehören die Dateien in der Reihenfolge der Reiter, die aktive Datei, Cursor, oberste sichtbare Zeile und eingeklappte Bereiche.
-- Es zählt der Stand vor dem Wechsel, auch wenn ein anderes Programm den Branch wechselt. Ein kurzer Besuch, bei dem Sie nichts öffnen oder schließen, überschreibt keine gespeicherte Sitzung.
-- Wiederherstellen schließt andere unveränderte Dateien. Geänderte und noch nie gespeicherte Dateien sowie Projektdateien bleiben offen. Dateien, die schon offen sind, behalten den Platz ihres Reiters. Was es im neuen Branch nicht gibt, überspringt Atlas und nennt es.
+- Es zählt der Stand vor dem Wechsel, auch wenn ein anderes Programm den Branch wechselt. Steht die Projektgruppe beim Öffnen auf einem anderen Branch als zuletzt, gilt das auch als Wechsel. Ein kurzer Besuch, bei dem Sie nichts öffnen oder schließen, überschreibt keine gespeicherte Sitzung.
+- Der Hinweis erscheint, sobald die IDE vorn liegt. Solange ein Dialog offen ist oder die IDE compiliert, wartet Atlas mit dem Wiederherstellen.
+- Wiederherstellen schließt andere unveränderte Dateien. Geänderte und noch nie gespeicherte Dateien sowie Projektdateien bleiben offen. Dateien, die schon offen sind, behalten den Platz ihres Reiters. Was es im neuen Branch nicht gibt oder sich nicht öffnen lässt, überspringt Atlas und nennt die Zahl. Den Quelltext eines Projekts öffnet es nur, wenn das Projekt in der Projektgruppe ist.
 - *Sitzung des Branchs speichern* und *Sitzung des Branchs wiederherstellen* stehen in der Befehlspalette und unter *Atlas › Versionsverwaltung*.
-- Die Sitzungen liegen unter `%LOCALAPPDATA%\Atlas\Sessions`, nicht im Repository. Ohne Repository und bei losgelöstem HEAD gibt es keine.
+- Die Sitzungen liegen unter `%LOCALAPPDATA%\Atlas\Sessions`, nicht im Repository. Ohne Repository und bei losgelöstem HEAD gibt es keine. Ist dieselbe Projektgruppe in zwei IDEs offen, gilt die zuletzt gespeicherte.
 
 ### Unterschiede nach Struktur (#3954, `vcs.structureView`)
 

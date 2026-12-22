@@ -15,7 +15,7 @@ type
   /// <summary>Kennungen der Texte.</summary>
   TAtlasBranchSessionTextId = (
     Title, ActionRestore, ActionLater, ActionAlways, OneFile, Files, Offer, Skipped, Saved, NotSaved, Restored,
-    NoBranch, NothingOpen, NoSession, AllGone);
+    NoBranch, NothingOpen, NoSession, NothingToOpen);
 
   /// <summary>Texte der Arbeitssitzung je Branch.</summary>
   TAtlasBranchSessionTexts = class
@@ -43,14 +43,14 @@ const
      '1 Datei',
      '%d Dateien',
      'Zu „%s“ ist eine Sitzung gespeichert: %s. Wiederherstellen öffnet sie und schließt andere unveränderte Dateien.',
-     'In diesem Branch nicht vorhanden: %s.',
+     'Nicht zu öffnen: %s.',
      'Sitzung für „%s“ gespeichert: %s.',
      'Die Sitzung für „%s“ lässt sich nicht speichern. Einzelheiten stehen im Protokoll.',
      'Sitzung für „%s“ wiederhergestellt: %s.',
      'Zur geöffneten Projektgruppe ist kein Branch bekannt: Es gibt keine Arbeitskopie, oder der HEAD ist losgelöst.',
      'Es ist keine Datei offen, die Atlas für diesen Branch speichern könnte.',
      'Für „%s“ ist keine Sitzung gespeichert.',
-     'Von der Sitzung für „%s“ gibt es in diesem Branch keine Datei mehr.'),
+     'Von der Sitzung für „%s“ lässt sich keine Datei öffnen.'),
     ('Session per branch',
      'Restore',
      'Not now',
@@ -58,14 +58,14 @@ const
      '1 file',
      '%d files',
      'A session is saved for "%s": %s. Restoring opens it and closes other unmodified files.',
-     'Not in this branch: %s.',
+     'Cannot be opened: %s.',
      'Session for "%s" saved: %s.',
      'The session for "%s" cannot be saved. The log has the details.',
      'Session for "%s" restored: %s.',
      'No branch is known for the open project group: there is no working copy, or the HEAD is detached.',
      'No file is open that Atlas could save for this branch.',
      'No session is saved for "%s".',
-     'No file of the session for "%s" exists in this branch any more.'));
+     'No file of the session for "%s" can be opened.'));
 
 /// <summary>„1 Datei“ oder „n Dateien“.</summary>
 function FilesText(ACount: Integer): string;
@@ -91,7 +91,7 @@ begin
   Result := cIds[ANews.Kind];
   if (ANews.Kind = TAtlasBranchSessionNewsKind.NoSession) and (ANews.Missing > 0) then
   begin
-    Result := TAtlasBranchSessionTextId.AllGone;
+    Result := TAtlasBranchSessionTextId.NothingToOpen;
   end;
 end;
 

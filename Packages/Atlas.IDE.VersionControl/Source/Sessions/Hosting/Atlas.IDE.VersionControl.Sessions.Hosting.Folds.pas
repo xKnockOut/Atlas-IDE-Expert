@@ -28,6 +28,7 @@ type
   public
     /// <summary>Noch keine Datei gesehen.</summary>
     constructor Create;
+    /// <inheritdoc/>
     destructor Destroy; override;
     /// <summary>Die Datei AFileName hat ALineCount Zeilen und zeigt die Zeilen ARows (ab 1, von oben nach
     /// unten).</summary>
@@ -44,6 +45,8 @@ type
     function Take(const AFileName: string; ALineCount: Integer): TArray<Integer>;
     /// <summary>Vergisst alles, was noch wartet.</summary>
     procedure ForgetExpected;
+    /// <summary>Vergisst, was für andere Dateien als die offenen AOpen noch wartet.</summary>
+    procedure KeepExpected(const AOpen: TArray<string>);
     /// <summary>Wartet eine Datei darauf, gefaltet zu werden?</summary>
     function Waiting: Boolean;
   end;
@@ -51,7 +54,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.Arrays;
 
 /// <summary>Schlüssel einer Datei ohne Groß-/Kleinschreibung.</summary>
 function KeyOf(const AFileName: string): string;
@@ -71,18 +75,6 @@ begin
     begin
       Exit(True);
     end;
-  end;
-end;
-
-/// <summary>Kommt ALine in ALines vor?</summary>
-function Contains(const ALines: TArray<Integer>; ALine: Integer): Boolean;
-var
-  mLine: Integer;
-begin
-  Result := False;
-  for mLine in ALines do
-  begin
-    Result := Result or (mLine = ALine);
   end;
 end;
 
@@ -166,7 +158,7 @@ begin
     mFolded := FoldsOf(AFileName, ALineCount);
     for mIndex := High(mWanted) downto 0 do
     begin
-      if not Contains(mFolded, mWanted[mIndex]) then
+      if not TTextArrays.ContainsInteger(mFolded, mWanted[mIndex]) then
       begin
         Result := Result + [mWanted[mIndex]];
       end;
@@ -177,6 +169,29 @@ end;
 procedure TAtlasBranchSessionFolds.ForgetExpected;
 begin
   FExpected.Clear;
+end;
+
+procedure TAtlasBranchSessionFolds.KeepExpected(const AOpen: TArray<string>);
+var
+  mOpen: TDictionary<string, Boolean>;
+  mName: string;
+begin
+  mOpen := TDictionary<string, Boolean>.Create;
+  try
+    for mName in AOpen do
+    begin
+      mOpen.AddOrSetValue(KeyOf(mName), True);
+    end;
+    for mName in FExpected.Keys.ToArray do
+    begin
+      if not mOpen.ContainsKey(mName) then
+      begin
+        FExpected.Remove(mName);
+      end;
+    end;
+  finally
+    mOpen.Free;
+  end;
 end;
 
 function TAtlasBranchSessionFolds.Waiting: Boolean;
