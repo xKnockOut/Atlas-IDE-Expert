@@ -428,6 +428,7 @@ begin
   AFrame.FParts.Status := TAtlasStatusLabel.Create(AFrame);
   AFrame.FParts.Status.ShowFull := True;
   AFrame.FParts.Status.Top := cStatusTop;
+  AFrame.FParts.Status.Align := alBottom;
   AFrame.FParts.Status.Parent := AFrame;
 end;
 
