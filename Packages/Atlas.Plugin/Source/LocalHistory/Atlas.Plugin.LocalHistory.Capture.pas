@@ -367,9 +367,15 @@ begin
   mContent.Encoding := TAtlasTextEncoding.Utf8Bom;
   mCodePage := TAtlasEncodingDefault.CodePageFor(AFileName);
   if TryLastBytes(AFileName, mBytes) then
-  begin
-    mContent := TAtlasTextFile.Decode(mBytes, mCodePage);
-  end;
+    try
+      mContent := TAtlasTextFile.Decode(mBytes, mCodePage);
+    except
+      on EEncodingError do
+      begin
+        // BOM, aber kein gültiges UTF-8: Die Marke braucht nur den Puffertext.
+        mContent.Encoding := TAtlasTextEncoding.Utf8Bom;
+      end;
+    end;
   mContent.Text := AText;
   Result := TAtlasTextFile.Encode(mContent);
   if TAtlasTextFile.Decode(Result, mCodePage).Text <> AText then

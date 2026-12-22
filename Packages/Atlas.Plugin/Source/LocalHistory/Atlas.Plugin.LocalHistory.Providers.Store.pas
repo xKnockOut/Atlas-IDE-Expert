@@ -144,7 +144,7 @@ const
 
 type
   /// <summary>Benutzertexte dieser Unit.</summary>
-  TStoreText = (Busy, NotWritten, IndexUnreadable, NoContent, NoFile);
+  TStoreText = (Busy, NotWritten, IndexUnreadable, NoContent, NoText, NoFile);
 
 const
   cTexts: array[TAtlasLanguage, TStoreText] of string = (
@@ -152,11 +152,13 @@ const
      'Der lokale Verlauf lässt sich nicht schreiben: %s',
      'Der Index des lokalen Verlaufs ist nicht lesbar; er bleibt unverändert',
      'Der Inhalt fehlt im lokalen Verlauf oder ist beschädigt',
+     'Der Inhalt ist kein lesbarer Text: %s',
      'Die Datei gab es zu diesem Zeitpunkt nicht'),
     ('Another IDE is writing to the local history',
      'The local history cannot be written: %s',
      'The index of the local history cannot be read; it stays unchanged',
      'The content is missing in the local history or damaged',
+     'The content is no readable text: %s',
      'The file did not exist at that time'));
 
 /// <summary>Text AId in der Sprache der Oberfläche.</summary>
@@ -292,17 +294,19 @@ function TAtlasLocalHistoryStore.IndexForChange: TAtlasLocalHistoryIndex;
 var
   mStamp: TAtlasLocalHistoryStamp;
   mRead: TAtlasLocalHistoryIndex;
+  mLoad: TAtlasDataLoad;
 begin
   FState.Enter;
   try
     mStamp := TAtlasLocalHistoryStamp.Look(IndexFile);
     if not mStamp.Exists or not mStamp.SameAs(FStamp) then
     begin
-      case TAtlasDataFile.Load(IndexFile, cKind,
+      mLoad := TAtlasDataFile.Load(IndexFile, cKind,
         function(const AText: string): Boolean
         begin
           Result := TAtlasLocalHistoryModel.TryParse(AText, FSources.Root, mRead);
-        end) of
+        end);
+      case mLoad of
         TAtlasDataLoad.Loaded:
           Publish(mRead, mStamp);
         TAtlasDataLoad.Missing:
@@ -478,7 +482,15 @@ begin
   end
   else if FContents.TryGet(AVersion.Hash, Result.Bytes) then
   begin
-    Result.Decoded := TAtlasTextFile.Decode(Result.Bytes, TAtlasEncodingDefault.CodePageFor(AFileName));
+    try
+      Result.Decoded := TAtlasTextFile.Decode(Result.Bytes, TAtlasEncodingDefault.CodePageFor(AFileName));
+    except
+      on E: Exception do
+      begin
+        // BOM, aber kein gültiges UTF-8, oder kein gültiger Dateiname; die Bytes stimmen trotzdem.
+        Result.Error := Format(UiText(TStoreText.NoText), [E.Message]);
+      end;
+    end;
   end
   else
   begin

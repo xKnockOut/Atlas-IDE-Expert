@@ -119,6 +119,9 @@ type
     procedure BufferIsEncodedLikeTheFile;
     [Test]
     procedure BufferBeyondAnsiBecomesUtf8;
+    /// <summary>Delphi löst bei einem BOM vor ungültigem UTF-8 eine Ausnahme aus, FPC ersetzt die Zeichen.</summary>
+    [Test]
+    procedure InvalidUtf8KeepsItsBytes;
     [Test]
     procedure MaskedFilesStayOut;
     [Test]
@@ -621,6 +624,19 @@ begin
   FFolder.Minute := 5;
   Assert.AreEqual('Ansi', BufferEncoding('Größe'));
   Assert.AreEqual('Utf8Bom', BufferEncoding('Größe Ω'));
+end;
+
+procedure TAtlasLocalHistoryContentTests.InvalidUtf8KeepsItsBytes;
+var
+  mFile: TAtlasLocalHistoryFile;
+begin
+  FFolder.WriteBytes('A.pas', TBytes.Create($EF, $BB, $BF, $41, $FF, $42), 5);
+  FFolder.Minute := 5;
+  FFolder.Saved('A.pas');
+  mFile := FFolder.History.Index.Files[0];
+  Assert.AreEqual(6, Integer(Length(FFolder.History.ReadContent(mFile.FileName, mFile.Versions[0]).Bytes)));
+  Assert.AreEqual(6, Integer(Length(FFolder.History.ReadContent('', mFile.Versions[0]).Bytes)), 'ohne Dateinamen');
+  Assert.AreEqual('Utf8Bom', BufferEncoding('Größe'));
 end;
 
 procedure TAtlasLocalHistoryContentTests.MaskedFilesStayOut;
