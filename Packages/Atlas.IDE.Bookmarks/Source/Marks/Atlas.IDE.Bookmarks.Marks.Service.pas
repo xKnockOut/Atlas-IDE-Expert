@@ -168,6 +168,7 @@ uses
   Atlas.Text.Anchors.Line,
   Atlas.IDE.Bookmarks.Marks.Quick,
   Atlas.IDE.Bookmarks.Marks.Groups,
+  Atlas.IDE.Bookmarks.Marks.Paths,
   Atlas.IDE.Bookmarks.Marks.Plan,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service;
@@ -759,6 +760,11 @@ begin
     mPick.Path := TAtlasBookmarks.Location(mMark);
     mPick.Lost := mMark.Lost;
     mPick.Description := mMark.Preview;
+    if mMark.Lost and (TAtlasMarkPaths.LostReason(mMark.FileName) <> '') then
+    begin
+      // Unbekannte Variable im Pfad (#3337): der Grund sagt mehr als die Zeile.
+      mPick.Description := TAtlasMarkPaths.LostReason(mMark.FileName);
+    end;
     Result := Result + [mPick];
   end;
 end;

@@ -317,6 +317,7 @@
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.EditEnvironment.pas"/>
         <DCCReference Include="Source\Platform\Projects\Atlas.IDE.Base.Platform.Projects.Context.pas"/>
         <DCCReference Include="Source\Platform\Projects\Atlas.IDE.Base.Platform.Projects.Macros.pas"/>
+        <DCCReference Include="Source\Platform\Projects\Atlas.IDE.Base.Platform.Projects.Roots.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.Projects.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.RecentFiles.pas"/>
         <DCCReference Include="Source\Platform\Editor\Atlas.IDE.Base.Platform.UnitRename.pas"/>
@@ -341,6 +342,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.PathCheck.Scan.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.PathList.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.PathList.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.PathRoots.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.PathEditor.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Setup.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Generate\Atlas.Plugin.Generate.Contract.pas"/>

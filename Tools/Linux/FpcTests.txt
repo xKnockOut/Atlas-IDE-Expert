@@ -1789,6 +1789,7 @@ Atlas.Plugin.Problems.PathTrace.Tests
 Atlas.Plugin.Problems.UnitSummary.Tests
 Atlas.Plugin.Projects.PathCheck.Tests
 Atlas.Plugin.Projects.PathList.Tests
+Atlas.Plugin.Projects.PathRoots.Tests
 Atlas.Plugin.Projects.PathEditor.Tests
 Atlas.Plugin.Projects.VcsSettings.Tests
 Atlas.Plugin.Problems.CompilerFixes.Tests
@@ -2251,6 +2252,7 @@ Atlas.IDE.Bookmarks.Marks.Hosting.ColumnPlan.Tests
 Atlas.IDE.Bookmarks.Marks.Plan.Tests
 Atlas.IDE.Bookmarks.Marks.GroupPlan.Tests
 Atlas.IDE.Bookmarks.Marks.PlaceStack.Tests
+Atlas.IDE.Bookmarks.Marks.Paths.Tests
 Atlas.IDE.Bookmarks.Marks.NoteRemind.Tests
 Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput.Tests
 Atlas.IDE.Build.Tasks.Plan.Tests
@@ -2553,6 +2555,10 @@ Atlas.IDE.Base.Core.Projects.Recording.Tests
 Atlas.IDE.Base.Core.Projects.VcsQueries.Tests
 Atlas.IDE.Bookmarks.Marks.NoteReminderService.Tests
 Atlas.IDE.Bookmarks.Marks.NoteStore.Tests
+Atlas.IDE.Bookmarks.Marks.Hosting.TipTexts.Tests
+Atlas.IDE.Bookmarks.Marks.NoteList.Tests
+Atlas.IDE.Bookmarks.Marks.NoteMoves.Tests
+Atlas.IDE.Bookmarks.Marks.NoteActions.Tests
 Atlas.IDE.Bookmarks.Marks.Preview.Tests
 Atlas.IDE.Bookmarks.Marks.Quick.Tests
 Atlas.IDE.Bookmarks.Marks.SavedPlaces.Tests
