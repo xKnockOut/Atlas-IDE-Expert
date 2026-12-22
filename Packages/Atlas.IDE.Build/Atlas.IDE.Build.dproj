@@ -218,6 +218,17 @@
         <DCCReference Include="Source\DeprecatedUsages\Hosting\Atlas.IDE.Build.DeprecatedUsages.Hosting.Service.pas"/>
         <DCCReference Include="Source\DeprecatedUsages\Adapters\Atlas.IDE.Build.DeprecatedUsages.Adapters.Listener.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.DeprecatedUsages.pas"/>
+        <DCCReference Include="Source\RuleGaps\Atlas.IDE.Build.RuleGaps.Contract.pas"/>
+        <DCCReference Include="Source\RuleGaps\Atlas.IDE.Build.RuleGaps.View.pas"/>
+        <DCCReference Include="Source\RuleGaps\Atlas.IDE.Build.RuleGaps.Compare.pas"/>
+        <DCCReference Include="Source\RuleGaps\Hosting\Atlas.IDE.Build.RuleGaps.Hosting.Layout.pas"/>
+        <DCCReference Include="Source\RuleGaps\Hosting\Atlas.IDE.Build.RuleGaps.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\RuleGaps\Hosting\Atlas.IDE.Build.RuleGaps.Hosting.Lists.pas"/>
+        <DCCReference Include="Source\RuleGaps\Hosting\Atlas.IDE.Build.RuleGaps.Hosting.Dialog.pas"/>
+        <DCCReference Include="Source\RuleGaps\Hosting\Atlas.IDE.Build.RuleGaps.Hosting.CaseDialog.pas"/>
+        <DCCReference Include="Source\RuleGaps\Hosting\Atlas.IDE.Build.RuleGaps.Hosting.Service.pas"/>
+        <DCCReference Include="Source\RuleGaps\Adapters\Atlas.IDE.Build.RuleGaps.Adapters.Listener.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.RuleGaps.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.RuntimeFiles.pas"/>
         <DCCReference Include="Source\ExeSize\Atlas.IDE.Build.ExeSize.Contract.pas"/>
         <DCCReference Include="Source\ExeSize\Atlas.IDE.Build.ExeSize.View.pas"/>

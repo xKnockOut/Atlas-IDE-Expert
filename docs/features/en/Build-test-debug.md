@@ -343,6 +343,21 @@ With many warnings the IDE message view is hard to read. The window shows the me
 - The plugin groups and compares itself; only the explanation in the hover comes from the server catalog
 - Command `Atlas.CompilerMessages` (Atlas menu › Build › Group and compare compiler messages…); it works on demand and has no permanent UI, so it has no switch of its own
 
+<a id="window-atlasrulegaps"></a>
+### Rule gaps after a build (#3933)
+
+The compiler warns, but Atlas does not? Such messages are templates for new check rules. Atlas collects them by itself after each build.
+
+- When: After each build by the user, the running Atlas server compares the messages of the compiler with the findings of the check rules at the same place (same file, line ±2, code → rule as in `explain_compiler_message`). The compiler reports W1035 at the end of the function; a finding at its head counts there as well. For W1033 (implicitly imported unit) and W1201 to W1208 (XML comments), one finding of the rule in the file is enough. It remembers what no rule reports; once a rule covers the message, the entry disappears with the next build. If no server is running, Atlas does not start one for this; the build then stays uncompared, and the dialog says so. The check in the background after saving does not count
+- What does not count: follow-up errors, messages without a file, missing units, files or packages and messages in third-party libraries (RTL). Messages whose rules are switched off in the file are not compared either, nor is any message with a rule while the index is still loading; codes without a rule are always gaps. A finding suppressed with `lsp-ignore` does not cover its message
+- If there are gaps, a line appears in the message view after the build. *Atlas › Build › Rule gaps …* opens the dialog "Atlas rule gaps": at the top, per compiler code, the count, last time, Delphi version and an example, below it the places of the selected code and the source line with the name marked
+- Enter or a double-click on a place jumps to the editor, Del removes the place or, in the upper list, all places of the code, "Clear" deletes everything after a question
+- "Copy as issue draft" puts a finished draft for a new rule on the clipboard. "Create minimal case …" reduces the unit of the selected place to a small example (types of other units become stubs, names, strings and comments of the project are replaced) and shows it for shortening and copying. The case is unchecked: only a build with Delphi shows whether the message remains. If the line has moved since the build, Atlas finds it again by its text; if it is gone, there is no case
+- Store: `regelluecken.json` in the data folder of Atlas (`%LOCALAPPDATA%\Atlas`), the same format as with `AtlasServer --rule-gaps-store`; entries stay for 90 days. Atlas sends nothing
+- Setting `build.ruleGaps` (options › Compiler, default on): off = no comparison, no line, and the command disappears. The dialog remembers its size
+- Command `Atlas.RuleGaps` (Atlas menu › Build › Rule gaps …); the server does the work (`atlas.server.ruleGaps`, core in `Atlas.Common.Compiler.RuleGapScan`)
+- Limit: the entry in the context menu of the message view of the IDE is still missing (#3949)
+
 ### Detect false Error Insight messages (#567)
 
 The built-in Error Insight of the IDE sometimes reports errors the compiler does not know (red squiggles under valid code, especially in large projects, with generics or include files). After a build Atlas compares them with the compiler and shows which errors of Error Insight are not confirmed.
@@ -1382,14 +1397,31 @@ Settings: `debug.breakpointSetPerBranch`
 ## Debug: event log
 
 <a id="window-atlasdebugeventlog"></a>
-- Dockable window “Atlas: Event log” with debug output (`OutputDebugString`), breakpoint messages, modules, threads, logpoints and start and end of the session
-- Columns time (relative to the start), kind, thread, text
+- Dockable window “Atlas: Event log” with debug output (`OutputDebugString`), breakpoint messages, modules, threads, logpoints, lines from log files and start and end of the session
+- Columns time (relative to the start), kind, thread, text, site
 - Filter by kind and text: words (each must occur) or `/regular expression/`; “Remember filter” keeps it per project in the list
 - Colors by pattern, for example `[FEHLER]` red, `[WARN]` yellow
 - Double-click or Enter jumps to `File.pas(123)`, `File.pas:123` or `Unit.Routine`
 - Context menu: copy line, save as text file, clear
 
-Settings: `debug.eventLog`, `debug.eventLogColors`
+**“Site” column** (#4002): when debug output or a line from a log file does not name a place itself, the Atlas server searches the project for the call that writes the text, even if it is built with `Format` or `+`.
+
+- Double-click jumps to the site, even if the text names a routine; with several equally good ones it shows “2 sites ▾” and the double-click lists them with their source lines
+- Equal text wins over patterns with placeholders
+- Atlas asks only for visible lines, one request at a time; equal texts are asked once per session
+- While the server is still reading the project or is not running, Atlas asks again every five seconds; until then a site is provisional
+- `OutputDebugString` always counts; name your own loggers in `debug.eventLog.outputRoutines`, for example `TLogger.Info; TLogger.Warn; Log`
+
+**Follow log files** (#4002): the button “Follow log file …” in the bar opens the list of log files for the active start profile, without a profile for the project.
+
+- One path per line, relative to the project folder (for profiles from `.atlas` to that file's folder) or full; macros as in the project options, plus `$(OUTPUTDIR)`, `$(OUTPUTPATH)`, `$(OUTPUTFILENAME)`, `$(OUTPUTNAME)` and `$(OUTPUTEXT)`; the dialog names an unknown macro at once
+- Profiles in `.atlas` name the files in the key `logFiles`, for example `"logFiles": ["Logs\\app.log"]`; only relative paths and macros are allowed there
+- Atlas reads from the start of the session and only what is added from then on; each line appears with kind “Log” and has filters, colors and the “Site” column like debug output
+- A file that does not exist yet is read from the moment it is created; after rotation or re-creation reading continues at the beginning of the new file
+- The file is opened briefly and shared, so the program can go on writing, renaming and deleting it unless it opens the file exclusively; each file has its own reading thread, so a stuck network file does not hold up the others
+- Limits: UTF-8 or ANSI, no UTF-16; lines written to the old file within the last 500 ms before a rotation may be missing
+
+Settings: `debug.eventLog`, `debug.eventLogColors`, `debug.eventLog.findOutputSite`, `debug.eventLog.outputRoutines`
 
 ## Debug: logpoints
 
