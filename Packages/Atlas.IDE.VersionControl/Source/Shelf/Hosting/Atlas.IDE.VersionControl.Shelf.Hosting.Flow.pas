@@ -28,18 +28,21 @@ type
   /// <summary>Fragt einen Text ab; AValue ist die Vorgabe und das Ergebnis. False bei Abbruch.</summary>
   TAtlasShelfAskFunc = reference to function(const ATitle, ALabel: string; var AValue: string): Boolean;
 
+  /// <summary>Jetziger Text von AFileName: Puffer, sonst Platte; False, wenn es die Datei nicht gibt.</summary>
+  TAtlasShelfTextFunc = reference to function(const AFileName: string; out AText: string): Boolean;
+
   /// <summary>Was das Beiseitelegen von außen braucht.</summary>
   TAtlasShelfServices = record
     /// <summary>Ablage der geöffneten Projektgruppe.</summary>
     Store: IAtlasShelfStore;
     /// <summary>Datei der geöffneten Projektgruppe; '' ohne.</summary>
     Group: TFunc<string>;
-    /// <summary>Jetziger Text einer Datei: Puffer, sonst Platte; '' wenn sie fehlt.</summary>
-    CurrentText: TFunc<string, string>;
+    /// <summary>Jetziger Text einer Datei.</summary>
+    CurrentText: TAtlasShelfTextFunc;
     /// <summary>Methode um die Zeile (ab 1) einer Datei; '' außerhalb.</summary>
     MethodAt: TFunc<string, Integer, string>;
-    /// <summary>Holt im Hintergrund die Revision der Arbeitskopie einer Datei.</summary>
-    LoadRevision: TProc<string, TProc<string>>;
+    /// <summary>Holt im Hintergrund die Kennung des Stands zu einer Datei und ihrer Vergleichsbasis.</summary>
+    LoadRevision: TProc<string, string, TProc<string>>;
     /// <summary>Vergleichsbasis in Worten.</summary>
     BaseText: TFunc<string, string>;
     /// <summary>Textänderung im Editor.</summary>
@@ -58,10 +61,8 @@ type
   TAtlasShelfFlow = class
   private
     FServices: TAtlasShelfServices;
-    /// <summary>Jetziger Stand des Eintrags AId; False, wenn er nicht mehr in der Ablage liegt.</summary>
-    function Find(const AId: string; out AEntry: TAtlasShelfEntry): Boolean;
-    /// <summary>Trägt die Revision ARevision beim Eintrag AId nach und ruft AChanged.</summary>
-    procedure RevisionArrived(const AId, ARevision: string; const AChanged: TProc);
+    /// <summary>Trägt die Revision ARevision bei AEntry nach und ruft AChanged.</summary>
+    procedure RevisionArrived(const AEntry: TAtlasShelfEntry; const ARevision: string; const AChanged: TProc);
     /// <summary>Setzt den Block AEntry mit AEdit ein und nimmt ihn aus der Liste.</summary>
     function Insert(const AEntry: TAtlasShelfEntry; const AEdit: TAtlasLineEdit): string;
   public
@@ -147,39 +148,25 @@ begin
   FServices.Message(TAtlasShelfTexts.Fmt(TAtlasShelfTextId.Taken, [TAtlasShelfView.Title(mEntry)]));
   mChanged := AChanged;
   mGeneration := GGeneration;
-  FServices.LoadRevision(AFileName,
+  FServices.LoadRevision(AFileName, ABase,
     procedure(ARevision: string)
     begin
       if mGeneration = GGeneration then
       begin
-        RevisionArrived(mEntry.Id, ARevision, mChanged);
+        RevisionArrived(mEntry, ARevision, mChanged);
       end;
     end);
   AChanged();
 end;
 
-function TAtlasShelfFlow.Find(const AId: string; out AEntry: TAtlasShelfEntry): Boolean;
-var
-  mEntry: TAtlasShelfEntry;
-begin
-  Result := False;
-  AEntry := Default(TAtlasShelfEntry);
-  for mEntry in FServices.Store.Entries do
-  begin
-    if mEntry.Id = AId then
-    begin
-      AEntry := mEntry;
-      Result := True;
-    end;
-  end;
-end;
-
-procedure TAtlasShelfFlow.RevisionArrived(const AId, ARevision: string; const AChanged: TProc);
+procedure TAtlasShelfFlow.RevisionArrived(const AEntry: TAtlasShelfEntry; const ARevision: string;
+  const AChanged: TProc);
 var
   mEntry: TAtlasShelfEntry;
 begin
   // Der Eintrag kann inzwischen einen Namen haben oder fort sein.
-  if (ARevision <> '') and Find(AId, mEntry) then
+  mEntry := AEntry;
+  if (ARevision <> '') and FServices.Store.Reload(mEntry) then
   begin
     mEntry.Revision := ARevision;
     FServices.Store.Update(mEntry);
@@ -195,8 +182,7 @@ var
   mSides: TAtlasShelfSides;
 begin
   mFile := ExtractFileName(AEntry.FileName);
-  mText := FServices.CurrentText(AEntry.FileName);
-  if mText = '' then
+  if not FServices.CurrentText(AEntry.FileName, mText) then
   begin
     Exit(TAtlasShelfTexts.Fmt(TAtlasShelfTextId.FileMissing, [mFile]));
   end;
@@ -251,10 +237,9 @@ begin
     Exit;
   end;
   // Während der Frage kann die Revision dazugekommen sein.
-  if Find(AEntry.Id, mEntry) then
-  begin
-    mEntry.Name := Trim(mName);
-  end;
+  mEntry := AEntry;
+  FServices.Store.Reload(mEntry);
+  mEntry.Name := Trim(mName);
   if not FServices.Store.Update(mEntry) then
   begin
     Result := UiText(TAtlasShelfTextId.NotRenamed);

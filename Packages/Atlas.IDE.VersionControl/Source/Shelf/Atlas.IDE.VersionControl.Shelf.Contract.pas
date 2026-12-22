@@ -16,11 +16,13 @@ type
   TAtlasShelfEntry = record
     /// <summary>Kennung in der Ablage; '' vor dem Ablegen.</summary>
     Id: string;
+    /// <summary>Projektgruppe, in deren Ablage der Eintrag liegt; die Ablage setzt sie.</summary>
+    Group: string;
     /// <summary>Datei mit vollständigem Pfad.</summary>
     FileName: string;
     /// <summary>Vergleichsbasis, zu der der alte Stand gehört, wie in editor.gitGutter.base.</summary>
     Base: string;
-    /// <summary>Revision der Arbeitskopie beim Beiseitelegen; '' solange unbekannt.</summary>
+    /// <summary>Kurze Kennung des Stands zu Base beim Beiseitelegen; '' solange unbekannt.</summary>
     Revision: string;
     /// <summary>Methode um den Block; '' außerhalb.</summary>
     Method: string;
@@ -35,14 +37,17 @@ type
   /// <summary>Einträge der Ablage, der neueste zuerst.</summary>
   TAtlasShelfEntries = TArray<TAtlasShelfEntry>;
 
-  /// <summary>Ablage der geöffneten Projektgruppe, ohne Gruppe des aktiven Projekts. Schreibfehler stehen im
-  /// Protokoll. Nur im Hauptthread.</summary>
+  /// <summary>Ablage der geöffneten Projektgruppe, ohne Gruppe des aktiven Projekts. Ein Eintrag bleibt in der Ablage
+  /// seiner Group, auch wenn inzwischen ein anderes Projekt offen ist. Schreibfehler stehen im Protokoll. Nur im
+  /// Hauptthread.</summary>
   IAtlasShelfStore = interface
     ['{7E1C7B52-0E0B-4C0D-8B0A-6A3B1B8F5D21}']
     /// <summary>Alle Einträge, der neueste zuerst; unlesbare Dateien fehlen.</summary>
     function Entries: TAtlasShelfEntries;
-    /// <summary>Legt AEntry ab und setzt Id und TakenAt; False, wenn sich die Datei nicht schreiben lässt.</summary>
+    /// <summary>Legt AEntry ab und setzt Id, Group und TakenAt; False, wenn sich die Datei nicht schreiben lässt.</summary>
     function Add(var AEntry: TAtlasShelfEntry): Boolean;
+    /// <summary>Liest AEntry neu; False, wenn es ihn nicht mehr gibt.</summary>
+    function Reload(var AEntry: TAtlasShelfEntry): Boolean;
     /// <summary>Schreibt Name und Revision von AEntry neu; False, wenn es den Eintrag nicht mehr gibt oder die Datei
     /// sich nicht schreiben lässt.</summary>
     function Update(const AEntry: TAtlasShelfEntry): Boolean;

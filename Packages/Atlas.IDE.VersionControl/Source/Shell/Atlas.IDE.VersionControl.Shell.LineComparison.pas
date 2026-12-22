@@ -83,11 +83,8 @@ begin
   mSources.DefaultBase := DefaultBase;
   mSources.MainBranch :=
     function: string
-    var
-      mProject: string;
     begin
-      mProject := TAtlasIdeFiles.ActiveProjectFile;
-      Result := mVcs.MainBranchOf(mProject, TAtlasIdeFiles.GroupOfProject(mProject));
+      Result := TAtlasVcsShellIde.MainBranch(mVcs);
     end;
   mSources.FileName := StoreFile;
   Result := TAtlasLineComparisonProvider.Create(mSources);

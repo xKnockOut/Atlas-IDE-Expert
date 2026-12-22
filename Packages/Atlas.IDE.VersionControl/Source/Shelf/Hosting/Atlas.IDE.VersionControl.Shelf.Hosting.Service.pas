@@ -5,6 +5,7 @@
 /// - ShowWindow liest die Ablage der geöffneten Projektgruppe und zeigt das Fenster.
 /// - Die Befehle des Fensters führen die Abläufe aus Atlas.IDE.VersionControl.Shelf.Hosting.Flow aus, danach liest das
 ///   Fenster die Liste neu und zeigt den Hinweis in der Statuszeile.
+/// - Wechselt das Projekt, zeigt ein offenes Fenster dessen Ablage (TAtlasIdeOpenWatch).
 /// - Dienste reicht die Shell als TAtlasShelfServices herein und nimmt sie beim Abmelden zurück (Regel 3).
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Shelf.Hosting.Service;
@@ -42,6 +43,7 @@ implementation
 
 uses
   Vcl.Forms,
+  Atlas.ToolsApi.Files.OpenWatch,
   Atlas.ToolsApi.Windows.FrameDock,
   Atlas.IDE.VersionControl.Shelf.Contract,
   Atlas.IDE.VersionControl.Shelf.Hosting.Frame,
@@ -57,6 +59,8 @@ type
   private
     FFlow: TAtlasShelfFlow;
     FDock: TAtlasFrameDock;
+    /// <summary>Anmeldung bei TAtlasIdeOpenWatch für den Wechsel des Projekts.</summary>
+    FProjects: Integer;
     /// <summary>Lebender Frame oder nil.</summary>
     function Frame: TAtlasShelfFrame;
     /// <summary>Neuer Frame der IDE: Ereignis setzen und füllen.</summary>
@@ -95,12 +99,14 @@ begin
     begin
       Wire(TAtlasShelfFrame(AFrame));
     end);
+  FProjects := TAtlasIdeOpenWatch.RegisterProjects(Refresh);
 end;
 
 destructor TShelfWindow.Destroy;
 var
   mFrame: TAtlasShelfFrame;
 begin
+  TAtlasIdeOpenWatch.Unregister(FProjects);
   // Den Frame kann die IDE länger halten.
   mFrame := Frame;
   if mFrame <> nil then

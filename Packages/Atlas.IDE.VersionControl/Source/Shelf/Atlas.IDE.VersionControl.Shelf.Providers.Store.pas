@@ -30,21 +30,19 @@ type
 
   /// <summary>Ablage als Patchdateien.</summary>
   TAtlasShelfStoreProvider = class(TInterfacedObject, IAtlasShelfStore)
-  private type
-    /// <summary>Entfernter Eintrag und die Projektgruppe, zu der er gehört.</summary>
-    TRemoved = record
-      Group: string;
-      Entry: TAtlasShelfEntry;
-    end;
   private
     FSources: TAtlasShelfStoreSources;
-    FRemoved: TArray<TRemoved>;
-    /// <summary>Ordner der geöffneten Projektgruppe.</summary>
-    function Folder: string;
-    /// <summary>Datei des Eintrags AId.</summary>
-    function FileOf(const AId: string): string;
-    /// <summary>Noch freie Kennung zum Zeitpunkt ATakenAt.</summary>
-    function NewId(ATakenAt: TDateTime): string;
+    /// <summary>Entfernte Einträge aller Projektgruppen, der letzte zuletzt.</summary>
+    FRemoved: TAtlasShelfEntries;
+    /// <summary>Ordner der Projektgruppe AGroup.</summary>
+    function Folder(const AGroup: string): string;
+    /// <summary>Datei von AEntry nach Group und Id.</summary>
+    function FileOf(const AEntry: TAtlasShelfEntry): string;
+    /// <summary>Gibt AEntry eine noch freie Kennung zu seinem Zeitpunkt.</summary>
+    procedure AssignId(var AEntry: TAtlasShelfEntry);
+    /// <summary>Liest den Eintrag aus AFile der Projektgruppe AGroup; False bei einer fremden oder unlesbaren
+    /// Datei.</summary>
+    function Load(const AFile, AGroup: string; out AEntry: TAtlasShelfEntry): Boolean;
     /// <summary>Schreibt AEntry unter seiner Id; False mit einer Zeile im Protokoll, wenn das scheitert.</summary>
     function Save(const AEntry: TAtlasShelfEntry): Boolean;
     /// <summary>Index des zuletzt entfernten Eintrags der geöffneten Projektgruppe; -1 ohne.</summary>
@@ -56,6 +54,8 @@ type
     function Entries: TAtlasShelfEntries;
     /// <inheritdoc/>
     function Add(var AEntry: TAtlasShelfEntry): Boolean;
+    /// <inheritdoc/>
+    function Reload(var AEntry: TAtlasShelfEntry): Boolean;
     /// <inheritdoc/>
     function Update(const AEntry: TAtlasShelfEntry): Boolean;
     /// <inheritdoc/>
@@ -74,6 +74,8 @@ uses
   System.IOUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
+  Atlas.Text.Files,
+  Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.VersionControl.Shelf.Patches;
 
@@ -83,6 +85,8 @@ const
   cNoGroup = '_';
   /// <summary>Name der Ablage im Protokoll.</summary>
   cProtocolName = 'Beiseitegelegt'; // german-ok Protokoll
+  /// <summary>Zeile im Protokoll mit dem Fehler des Betriebssystems.</summary>
+  cNotDeleted = 'Beiseitegelegt: Datei nicht gelöscht (Fehler %d)'; // german-ok Protokoll
 
 { TAtlasShelfStoreProvider }
 
@@ -92,11 +96,11 @@ begin
   FSources := ASources;
 end;
 
-function TAtlasShelfStoreProvider.Folder: string;
+function TAtlasShelfStoreProvider.Folder(const AGroup: string): string;
 var
   mName: string;
 begin
-  mName := TPath.GetFileNameWithoutExtension(FSources.GroupKey());
+  mName := TPath.GetFileNameWithoutExtension(AGroup);
   if mName = '' then
   begin
     mName := cNoGroup;
@@ -104,30 +108,30 @@ begin
   Result := TPath.Combine(FSources.Root, mName);
 end;
 
-function TAtlasShelfStoreProvider.FileOf(const AId: string): string;
+function TAtlasShelfStoreProvider.FileOf(const AEntry: TAtlasShelfEntry): string;
 begin
-  Result := TPath.Combine(Folder, AId + cExtension);
+  Result := TPath.Combine(Folder(AEntry.Group), AEntry.Id + cExtension);
 end;
 
-function TAtlasShelfStoreProvider.NewId(ATakenAt: TDateTime): string;
+procedure TAtlasShelfStoreProvider.AssignId(var AEntry: TAtlasShelfEntry);
 var
   mStart: string;
   mCount: Integer;
 begin
   // Der Zeitpunkt sortiert die Dateien; die Nummer trennt Blöcke derselben Sekunde.
-  mStart := FormatDateTime('yyyymmdd"-"hhnnss', ATakenAt);
+  mStart := FormatDateTime('yyyymmdd"-"hhnnss', AEntry.TakenAt);
   mCount := 1;
   repeat
-    Result := Format('%s-%.3d', [mStart, mCount]);
+    AEntry.Id := Format('%s-%.3d', [mStart, mCount]);
     Inc(mCount);
-  until not FileExists(FileOf(Result));
+  until not FileExists(FileOf(AEntry));
 end;
 
 function TAtlasShelfStoreProvider.Save(const AEntry: TAtlasShelfEntry): Boolean;
 begin
   Result := False;
   try
-    TAtlasDataFile.Write(FileOf(AEntry.Id), TAtlasShelfPatches.ToText(AEntry, FSources.GroupKey()));
+    TAtlasDataFile.Write(FileOf(AEntry), TAtlasShelfPatches.ToText(AEntry, AEntry.Group));
     Result := True;
   except
     on E: Exception do
@@ -135,19 +139,32 @@ begin
   end;
 end;
 
+function TAtlasShelfStoreProvider.Load(const AFile, AGroup: string; out AEntry: TAtlasShelfEntry): Boolean;
+var
+  mText: string;
+begin
+  Result := TAtlasDataFile.TryRead(AFile, mText) and TAtlasShelfPatches.TryParse(mText, AGroup, AEntry);
+  if Result then
+  begin
+    AEntry.Id := TPath.GetFileNameWithoutExtension(AFile);
+    AEntry.Group := AGroup;
+  end;
+end;
+
 function TAtlasShelfStoreProvider.Entries: TAtlasShelfEntries;
 var
   mFiles: TArray<string>;
-  mFile, mText: string;
+  mFile, mGroup: string;
   mEntry: TAtlasShelfEntry;
   mCount: Integer;
 begin
   Result := nil;
-  if not DirectoryExists(Folder) then
+  mGroup := FSources.GroupKey();
+  if not DirectoryExists(Folder(mGroup)) then
   begin
     Exit;
   end;
-  mFiles := TDirectory.GetFiles(Folder, '*' + cExtension);
+  mFiles := TDirectory.GetFiles(Folder(mGroup), '*' + cExtension);
   TArray.Sort<string>(mFiles, TComparer<string>.Construct(
     function(const ALeft, ARight: string): Integer
     begin
@@ -157,9 +174,8 @@ begin
   mCount := 0;
   for mFile in mFiles do
   begin
-    if TAtlasDataFile.TryRead(mFile, mText) and TAtlasShelfPatches.TryParse(mText, FSources.GroupKey(), mEntry) then
+    if Load(mFile, mGroup, mEntry) then
     begin
-      mEntry.Id := TPath.GetFileNameWithoutExtension(mFile);
       Result[mCount] := mEntry;
       Inc(mCount);
     end;
@@ -170,33 +186,42 @@ end;
 function TAtlasShelfStoreProvider.Add(var AEntry: TAtlasShelfEntry): Boolean;
 begin
   AEntry.TakenAt := FSources.UtcNow();
-  AEntry.Id := NewId(AEntry.TakenAt);
+  AEntry.Group := FSources.GroupKey();
+  AssignId(AEntry);
   Result := Save(AEntry);
+end;
+
+function TAtlasShelfStoreProvider.Reload(var AEntry: TAtlasShelfEntry): Boolean;
+var
+  mEntry: TAtlasShelfEntry;
+begin
+  Result := Load(FileOf(AEntry), AEntry.Group, mEntry);
+  if Result then
+  begin
+    AEntry := mEntry;
+  end;
 end;
 
 function TAtlasShelfStoreProvider.Update(const AEntry: TAtlasShelfEntry): Boolean;
 begin
-  Result := FileExists(FileOf(AEntry.Id)) and Save(AEntry);
+  Result := FileExists(FileOf(AEntry)) and Save(AEntry);
 end;
 
 function TAtlasShelfStoreProvider.Remove(const AEntry: TAtlasShelfEntry): Boolean;
-var
-  mRemoved: TRemoved;
 begin
-  Result := System.SysUtils.DeleteFile(FileOf(AEntry.Id));
+  Result := System.SysUtils.DeleteFile(FileOf(AEntry));
   if not Result then
   begin
+    TAtlasGuard.Log(Format(cNotDeleted, [TTextFiles.LastOSError]));
     Exit;
   end;
-  mRemoved.Group := FSources.GroupKey();
-  mRemoved.Entry := AEntry;
   SetLength(FRemoved, Length(FRemoved) + 1);
-  FRemoved[High(FRemoved)] := mRemoved;
+  FRemoved[High(FRemoved)] := AEntry;
 end;
 
 procedure TAtlasShelfStoreProvider.Drop(const AEntry: TAtlasShelfEntry);
 begin
-  TAtlasDataFile.RemoveQuietly(FileOf(AEntry.Id));
+  TAtlasDataFile.RemoveQuietly(FileOf(AEntry));
 end;
 
 function TAtlasShelfStoreProvider.LastRemoved: Integer;
@@ -218,7 +243,7 @@ var
   mIndex: Integer;
 begin
   mIndex := LastRemoved;
-  Result := (mIndex >= 0) and Save(FRemoved[mIndex].Entry);
+  Result := (mIndex >= 0) and Save(FRemoved[mIndex]);
   if Result then
   begin
     Delete(FRemoved, mIndex, 1);

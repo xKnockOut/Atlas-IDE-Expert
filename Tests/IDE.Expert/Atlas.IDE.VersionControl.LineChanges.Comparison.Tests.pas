@@ -79,6 +79,16 @@ type
     procedure UnversionedFileHasNoStand;
     [Test]
     procedure WithoutComparisonFallsBack;
+    [Test]
+    [TestCase('GitCommit', 'revision:0123456789abcdef,Git,0123456')]
+    [TestCase('GitWorkingCopy', 'workingCopy,Git,fedcba9')]
+    [TestCase('SvnRevision', 'revision:42,Svn,r42')]
+    [TestCase('SvnWorkingCopy', 'workingCopy,Svn,rfedcba9876')]
+    [TestCase('SvnNewest', 'revision:HEAD,Svn,')]
+    [TestCase('SvnTrunk', 'branchPoint,Svn,rfedcba9876')]
+    procedure RevisionNamesTheStand(const ABase, AKind, AExpected: string);
+    [Test]
+    procedure RevisionOfAMissingBaseIsUnknown;
   end;
 
 implementation
@@ -105,7 +115,10 @@ type
     FContent: TAtlasVcsOutcome;
     FMissing: Boolean;
     FMainBranch: string;
+    FKind: TAtlasVcsKind;
   public
+    function Kind: TAtlasVcsKind;
+    function Head(out AHead: TAtlasVcsHead): TAtlasVcsOutcome;
     function FileAt(const AFileName, ARevision: string; out AContent: TBytes): TAtlasVcsOutcome;
     function ResolveBase(const ABase: TAtlasVcsBase; const AMainBranch: string;
       out AStand: TAtlasVcsBaseStand): TAtlasVcsOutcome;
@@ -127,6 +140,18 @@ type
 
 { TFixedVcs }
 
+function TFixedVcs.Kind: TAtlasVcsKind;
+begin
+  Result := FKind;
+end;
+
+function TFixedVcs.Head(out AHead: TAtlasVcsHead): TAtlasVcsOutcome;
+begin
+  AHead := TAtlasVcsHead.Empty;
+  AHead.Revision := 'fedcba9876';
+  Result := FHeadOutcome;
+end;
+
 function TFixedVcs.FileAt(const AFileName, ARevision: string; out AContent: TBytes): TAtlasVcsOutcome;
 begin
   AContent := nil;
@@ -141,7 +166,12 @@ function TFixedVcs.ResolveBase(const ABase: TAtlasVcsBase; const AMainBranch: st
   out AStand: TAtlasVcsBaseStand): TAtlasVcsOutcome;
 begin
   FMainBranch := AMainBranch;
-  AStand := TAtlasVcsBaseStand.Make(ABase.ToText, '');
+  AStand := TAtlasVcsBaseStand.Make(ABase.ToText.Replace('revision:', ''), '');
+  if (FKind = TAtlasVcsKind.Svn) and (ABase.Kind = TAtlasVcsBaseKind.BranchPoint) then
+  begin
+    // Auf dem Hauptbranch gibt es keinen Abzweigpunkt.
+    AStand.Revision := '';
+  end;
   Result := FResolved;
 end;
 
@@ -338,6 +368,7 @@ begin
   mVcs.FHeadOutcome := TAtlasVcsOutcome.Ok;
   mVcs.FResolved := TAtlasVcsOutcome.Ok;
   mVcs.FContent := TAtlasVcsOutcome.Ok;
+  mVcs.FKind := TAtlasVcsKind.Git;
   FVcs := mVcs;
   FHold := mVcs;
 end;
@@ -427,6 +458,26 @@ begin
   mStand := TAtlasLineStands.Read(mPlain, cFile, TAtlasVcsBase.FromText('upstream'), '');
   CheckText('letzter Stand', mStand);
   Assert.IsTrue(mStand.Fallback);
+end;
+
+procedure TAtlasLineStandsTests.RevisionNamesTheStand(const ABase, AKind, AExpected: string);
+begin
+  if AKind = 'Svn' then
+  begin
+    TFixedVcs(FVcs).FKind := TAtlasVcsKind.Svn;
+  end;
+  Assert.AreEqual(AExpected, TAtlasLineStands.RevisionOf(FHold, TAtlasVcsBase.FromText(ABase), cMain));
+end;
+
+procedure TAtlasLineStandsTests.RevisionOfAMissingBaseIsUnknown;
+var
+  mPlain: IAtlasVersionControl;
+begin
+  TFixedVcs(FVcs).FResolved := TAtlasVcsOutcome.Failed;
+  Assert.AreEqual('', TAtlasLineStands.RevisionOf(FHold, TAtlasVcsBase.FromText('branch:weg'), cMain));
+  mPlain := TPlainVcs.Create;
+  Assert.AreEqual('', TAtlasLineStands.RevisionOf(mPlain, TAtlasVcsBase.FromText('upstream'), cMain));
+  Assert.AreEqual('', TAtlasLineStands.RevisionOf(mPlain, TAtlasVcsBase.FromText('workingCopy'), cMain));
 end;
 
 initialization
