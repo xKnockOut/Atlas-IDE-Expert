@@ -3,8 +3,8 @@
 /// Ein Tracker, der zu seinen Sprints einen Bericht führt (YouTrack), bietet ihn über IAtlasTrackerSprintReports an.
 /// Er kennt den Verlauf: Sein Rest sinkt auch, wenn Issues aus dem Sprint genommen oder Schätzungen kleiner werden. Die
 /// eigene Rechnung (Atlas.IDE.Tracker.Issues.Sprint) kennt nur die heutigen Karten und ist der Ersatz, wenn es keinen
-/// lesbaren Bericht gibt. Einen Grund dafür nennt der Vertrag nicht: Der Aufrufer meldet nichts, er rechnet selbst.
-/// </remarks>
+/// lesbaren Bericht gibt. Den Grund dafür nennt der Vertrag nicht, denn der Aufrufer meldet nichts. Er sagt nur, ob
+/// ein früherer Bericht weiter gilt.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.SprintReport;
 
 interface
@@ -37,13 +37,21 @@ type
     function Fits(const ABoardId, ASprintId: string): Boolean;
   end;
 
+{$SCOPEDENUMS ON}
+  /// <summary>Antwort auf die Frage nach einem Bericht. Missing: Es gibt keinen lesbaren (kein Bericht, kein Recht,
+  /// anderes Diagramm, fremder Aufbau); auch ein früherer gilt nicht mehr. Pending: gerade nicht zu haben, der Tracker
+  /// rechnet noch oder antwortet nicht; ein früherer gilt weiter. Ready: gelesen.</summary>
+  TAtlasSprintReportAnswer = (Missing, Pending, Ready);
+{$SCOPEDENUMS OFF}
+
   /// <summary>Burndown aus einem Bericht des Trackers; optional neben IAtlasTrackerBoards, im Hintergrund.</summary>
   IAtlasTrackerSprintReports = interface
     ['{6FAEE425-D1BA-4BD5-AF3A-F5CC79322A0C}']
     /// <summary>Bericht des Sprints ARequest.SprintId auf dem Board ARequest.BoardId, insgesamt höchstens
-    /// ARequest.TimeoutMs. False ohne lesbaren Bericht, gleich aus welchem Grund; der Aufrufer rechnet dann selbst.
-    /// </summary>
-    function SprintReport(const ARequest: TAtlasBoardRequest; out AReport: TAtlasSprintReport): Boolean;
+    /// ARequest.TimeoutMs. AReport hat nur bei Ready Werte; sonst rechnet der Aufrufer selbst, solange ihm kein
+    /// früherer hilft.</summary>
+    function SprintReport(const ARequest: TAtlasBoardRequest;
+      out AReport: TAtlasSprintReport): TAtlasSprintReportAnswer;
   end;
 
 implementation

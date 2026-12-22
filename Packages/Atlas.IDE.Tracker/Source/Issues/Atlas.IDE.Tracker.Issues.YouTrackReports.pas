@@ -7,7 +7,8 @@
 ///   (yaxisType) und Zustand (status).
 /// Die Schnittstelle ist nicht dokumentiert und nicht zugesichert; JetBrains nutzt sie in den eigenen Widgets. Darum
 /// fragt Atlas sie getrennt vom Board (ein Server, der das Feld ablehnt, stört das Board nicht), liest streng und gibt
-/// bei allem Unerwarteten keinen Bericht: Die Kachel rechnet dann selbst.
+/// bei allem Unerwarteten keinen Bericht: Die Kachel rechnet dann selbst. Rechnet YouTrack noch oder antwortet es
+/// nicht, ist das vorübergehend (Pending), alles andere endgültig (Missing).
 /// Es geht nur GET hinaus. Der Bericht gehört zum Board und damit dem Team; anlegen oder neu rechnen lassen würde für
 /// alle etwas ändern.</remarks>
 unit Atlas.IDE.Tracker.Issues.YouTrackReports;
@@ -36,11 +37,13 @@ type
     /// <summary>Kennung des Burndown-Berichts aus der Antwort zum Sprint; False ohne Bericht oder bei anderer Art.
     /// </summary>
     class function ParseReference(const AJson: string; out AReportId: string): Boolean; static;
-    /// <summary>Antwort von /api/reports/&lt;id&gt;; False (AReport leer), wenn sie kein fertiger, lesbarer Burndown
-    /// ist. Board und Sprint setzt Load.</summary>
-    class function ParseBurndown(const AJson: string; out AReport: TAtlasSprintReport): Boolean; static;
+    /// <summary>Antwort von /api/reports/&lt;id&gt;; AReport ist leer, wenn sie kein fertiger, lesbarer Burndown ist.
+    /// Pending, wenn YouTrack ihn gerade oder noch nicht gerechnet hat. Board und Sprint setzt Load.</summary>
+    class function ParseBurndown(const AJson: string; out AReport: TAtlasSprintReport): TAtlasSprintReportAnswer;
+      static;
     /// <summary>Siehe IAtlasTrackerSprintReports.SprintReport.</summary>
-    class function Load(const ARequest: TAtlasBoardRequest; out AReport: TAtlasSprintReport): Boolean; static;
+    class function Load(const ARequest: TAtlasBoardRequest;
+      out AReport: TAtlasSprintReport): TAtlasSprintReportAnswer; static;
   end;
 
 implementation
@@ -76,12 +79,29 @@ begin
   Result := (mType = '') or EndsText(cBurndownType, mType);
 end;
 
-/// <summary>Ist die Berechnung nach dem Zustand AStatus (nil = unbekannt) abgeschlossen und nicht gescheitert?
-/// </summary>
-function IsFinished(AStatus: TJSONObject): Boolean;
+/// <summary>Ist die Berechnung nach dem Zustand AStatus (nil = unbekannt) gescheitert?</summary>
+function HasFailed(AStatus: TJSONObject): Boolean;
 begin
-  Result := not TJsonRead.Flag(AStatus, 'calculationInProgress') and not TJsonRead.Flag(AStatus, 'error') and
-    (TJsonRead.TrimmedText(AStatus, 'errorMessage') = '');
+  Result := TJsonRead.Flag(AStatus, 'error') or (TJsonRead.TrimmedText(AStatus, 'errorMessage') <> '');
+end;
+
+/// <summary>Fehlen dem Bericht ARoot nur die fertigen Werte? YouTrack rechnet dann gerade oder wartet damit, bis
+/// jemand das Diagramm öffnet (data ist null).</summary>
+function IsCalculating(ARoot, AStatus: TJSONObject): Boolean;
+begin
+  Result := TJsonRead.Flag(AStatus, 'calculationInProgress') or (TJsonRead.Value(ARoot, 'data') is TJSONNull);
+end;
+
+/// <summary>Was eine Anfrage ohne Antwort 200 bedeutet: Ohne Verbindung, Zeit oder bei einem Fehler des Servers kann
+/// die nächste gelingen; ein Nein (kein Recht, kein Bericht, unbekanntes Feld) bleibt eins.</summary>
+function AnswerOf(AError: TAtlasCiFetchError): TAtlasSprintReportAnswer;
+begin
+  case AError of
+    TAtlasCiFetchError.Network, TAtlasCiFetchError.Timeout, TAtlasCiFetchError.Server, TAtlasCiFetchError.Cancelled:
+      Result := TAtlasSprintReportAnswer.Pending;
+  else
+    Result := TAtlasSprintReportAnswer.Missing;
+  end;
 end;
 
 /// <summary>Ein Tag aus remainingEstimation; False ohne Datum oder nicht negative Zahl.</summary>
@@ -170,13 +190,15 @@ begin
   end;
 end;
 
-class function TAtlasYouTrackReports.ParseBurndown(const AJson: string; out AReport: TAtlasSprintReport): Boolean;
+class function TAtlasYouTrackReports.ParseBurndown(const AJson: string;
+  out AReport: TAtlasSprintReport): TAtlasSprintReportAnswer;
 var
   mRoot, mData, mStatus: TJSONObject;
   mReport: TAtlasSprintReport;
 begin
   AReport := Default(TAtlasSprintReport);
   mReport := Default(TAtlasSprintReport);
+  Result := TAtlasSprintReportAnswer.Missing;
   mRoot := TJsonRead.ParseObject(AJson);
   try
     mData := TJsonRead.Obj(mRoot, 'data');
@@ -184,11 +206,18 @@ begin
     mReport.Hours := SameText(TJsonRead.TrimmedText(TJsonRead.Obj(mData, 'yaxisType'), 'name'), cPeriod);
     // Unbekannt heißt überholt: dann zählt der letzte Tag nicht.
     mReport.Outdated := TJsonRead.FlagOr(mStatus, 'isOutdated', True);
-    Result := (mData <> nil) and IsBurndown(mRoot) and IsFinished(mStatus) and
-      ReadPoints(TJsonRead.Items(mData, 'remainingEstimation'), mReport.Hours, mReport.Points);
-    if Result then
+    if not IsBurndown(mRoot) or HasFailed(mStatus) then
+    begin
+      Exit;
+    end;
+    if IsCalculating(mRoot, mStatus) then
+    begin
+      Result := TAtlasSprintReportAnswer.Pending;
+    end
+    else if ReadPoints(TJsonRead.Items(mData, 'remainingEstimation'), mReport.Hours, mReport.Points) then
     begin
       AReport := mReport;
+      Result := TAtlasSprintReportAnswer.Ready;
     end;
   finally
     mRoot.Free;
@@ -196,7 +225,7 @@ begin
 end;
 
 class function TAtlasYouTrackReports.Load(const ARequest: TAtlasBoardRequest;
-  out AReport: TAtlasSprintReport): Boolean;
+  out AReport: TAtlasSprintReport): TAtlasSprintReportAnswer;
 var
   mWatch: TStopwatch;
   mText, mReportId: string;
@@ -204,15 +233,22 @@ var
 begin
   AReport := Default(TAtlasSprintReport);
   mWatch := TStopwatch.StartNew;
+  mError := TAtlasCiFetchError.None;
   // Ohne Sprint nicht nach dem aktuellen fragen: Der Bericht muss zu dem gehören, den die Kachel zeigt.
-  Result := (ARequest.Transport <> nil) and (Trim(ARequest.SprintId) <> '') and
+  if (ARequest.Transport <> nil) and (Trim(ARequest.SprintId) <> '') and
     TAtlasYouTrackApi.GetText(ARequest.Transport, TAtlasYouTrackBoards.SprintUrl(ARequest.Target, ARequest.BoardId,
     ARequest.SprintId, cReferenceFields), ARequest.TimeoutMs, mText, mError) and
     ParseReference(mText, mReportId) and
     TAtlasYouTrackApi.GetText(ARequest.Transport, ReportUrl(ARequest.Target, mReportId),
-    TAtlasYouTrackApi.Rest(mWatch, ARequest.TimeoutMs), mText, mError) and
-    ParseBurndown(mText, AReport);
-  if Result then
+    TAtlasYouTrackApi.Rest(mWatch, ARequest.TimeoutMs), mText, mError) then
+  begin
+    Result := ParseBurndown(mText, AReport);
+  end
+  else
+  begin
+    Result := AnswerOf(mError);
+  end;
+  if Result = TAtlasSprintReportAnswer.Ready then
   begin
     AReport.BoardId := ARequest.BoardId;
     AReport.SprintId := ARequest.SprintId;

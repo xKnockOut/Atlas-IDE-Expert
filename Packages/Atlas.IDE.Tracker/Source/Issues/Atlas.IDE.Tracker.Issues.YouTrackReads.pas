@@ -19,7 +19,8 @@ type
   TAtlasYouTrackReads = class(TInterfacedObject, IAtlasTrackerSprintReports, IAtlasTrackerTimeReader)
   public
     /// <inheritdoc/>
-    function SprintReport(const ARequest: TAtlasBoardRequest; out AReport: TAtlasSprintReport): Boolean;
+    function SprintReport(const ARequest: TAtlasBoardRequest;
+      out AReport: TAtlasSprintReport): TAtlasSprintReportAnswer;
     /// <inheritdoc/>
     function ReadTime(const ACall: TAtlasTrackerCall; AFirstDay, ALastDay: Integer): TAtlasTrackerTimeRead;
   end;
@@ -33,7 +34,7 @@ uses
 { TAtlasYouTrackReads }
 
 function TAtlasYouTrackReads.SprintReport(const ARequest: TAtlasBoardRequest;
-  out AReport: TAtlasSprintReport): Boolean;
+  out AReport: TAtlasSprintReport): TAtlasSprintReportAnswer;
 begin
   Result := TAtlasYouTrackReports.Load(ARequest, AReport);
 end;

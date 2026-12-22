@@ -24,23 +24,27 @@ type
     FBoards: Integer;
     FReports: Integer;
     FFails: Boolean;
-    FWithReport: Boolean;
+    FAnswer: TAtlasSprintReportAnswer;
+    FFactor: Double;
   public
     /// <summary>Board b1 mit dem Sprint s1, vor einer Woche begonnen; mit Fails eine Zeitüberschreitung.</summary>
     function LoadBoard(const ARequest: TAtlasBoardRequest; out ASnapshot: TAtlasBoardSnapshot;
       out AError: TAtlasCiFetchError): Boolean;
     /// <summary>Wird hier nicht gebraucht: immer ein Fehlschlag.</summary>
     function MoveCard(const AMove: TAtlasBoardMove; const ASnapshot: TAtlasBoardSnapshot): TAtlasTrackerWriteResult;
-    /// <summary>Bericht mit einem Wert je Tag bis heute; ohne WithReport keiner.</summary>
-    function SprintReport(const ARequest: TAtlasBoardRequest; out AReport: TAtlasSprintReport): Boolean;
+    /// <summary>Bei Ready ein Bericht mit einem Wert je Tag bis heute, sonst keiner.</summary>
+    function SprintReport(const ARequest: TAtlasBoardRequest;
+      out AReport: TAtlasSprintReport): TAtlasSprintReportAnswer;
     /// <summary>So oft wurde das Board gefragt.</summary>
     property Boards: Integer read FBoards;
     /// <summary>So oft wurde nach dem Bericht gefragt.</summary>
     property Reports: Integer read FReports;
     /// <summary>Das Board antwortet nicht.</summary>
     property Fails: Boolean read FFails write FFails;
-    /// <summary>Der Sprint hat einen Bericht.</summary>
-    property WithReport: Boolean read FWithReport write FWithReport;
+    /// <summary>Antwort auf die Frage nach dem Bericht.</summary>
+    property Answer: TAtlasSprintReportAnswer read FAnswer write FAnswer;
+    /// <summary>Faktor auf den Rest je Tag laut Bericht.</summary>
+    property Factor: Double read FFactor write FFactor;
   end;
 
   /// <summary>Tests von TAtlasIdeSprint.</summary>
@@ -86,6 +90,13 @@ type
     /// <summary>Ohne Diagramm zeigt niemand den Bericht: keine Anfrage. Mit dem Diagramm wird er nachgeholt.</summary>
     [Test]
     procedure ReportOnlyWithBurndown;
+    /// <summary>Das Board zeigt auf einmal ein anderes Diagramm: eigene Rechnung statt des alten Berichts, auch nach
+    /// dem nächsten Start.</summary>
+    [Test]
+    procedure VanishedReportGivesWayToCards;
+    /// <summary>Rechnet der Tracker gerade, bleibt der letzte Bericht.</summary>
+    [Test]
+    procedure PendingReportKeepsTheLast;
     /// <summary>Speichern irgendeiner Einstellung lässt einen frischen Bericht frisch und die Kurve stehen.</summary>
     [Test]
     procedure SavedSettingsKeepTheCurve;
@@ -120,9 +131,18 @@ const
   cDays = 7;
   /// <summary>Karten des Sprints, alle offen: Beginn der eigenen Rechnung.</summary>
   cCards = 10;
-  /// <summary>Rest je Tag laut Bericht. Der letzte liegt weit weg von den Karten: Ein überholter Bericht schlösse
-  /// nicht an die eigene Rechnung an.</summary>
-  cValues: array[0..cDays] of Double = (40, 40, 36, 34, 32, 30, 28, 25);
+  /// <summary>Rest je Tag laut Bericht. Die ersten drei sind gleich, damit der erste Arbeitstag auch nach einem Beginn
+  /// am Wochenende 40 hat. Der letzte liegt weit weg von den Karten: Ein überholter Bericht schlösse nicht an die
+  /// eigene Rechnung an.</summary>
+  cValues: array[0..cDays] of Double = (40, 40, 40, 34, 32, 30, 28, 25);
+  /// <summary>Damit liegt der Rest nahe bei den Karten: Auch ein überholter Bericht schließt an.</summary>
+  cNear = 0.3;
+
+/// <summary>Verbindung zum Tracker-Projekt AProject.</summary>
+function TargetOf(const AProject: string): TAtlasTrackerTarget;
+begin
+  Result := TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cYouTrack, 'https://tracker.example', AProject, '');
+end;
 
 { TSprintTracker }
 
@@ -159,14 +179,15 @@ begin
   Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, 0, '');
 end;
 
-function TSprintTracker.SprintReport(const ARequest: TAtlasBoardRequest; out AReport: TAtlasSprintReport): Boolean;
+function TSprintTracker.SprintReport(const ARequest: TAtlasBoardRequest;
+  out AReport: TAtlasSprintReport): TAtlasSprintReportAnswer;
 var
   mIndex: Integer;
 begin
   Inc(FReports);
   AReport := Default(TAtlasSprintReport);
-  Result := FWithReport;
-  if not Result then
+  Result := FAnswer;
+  if Result <> TAtlasSprintReportAnswer.Ready then
   begin
     Exit;
   end;
@@ -176,7 +197,7 @@ begin
   for mIndex := 0 to High(cValues) do
   begin
     AReport.Points[mIndex].Day := Trunc(TAtlasSprintLoad.NowUtc) - cDays + mIndex;
-    AReport.Points[mIndex].Value := cValues[mIndex];
+    AReport.Points[mIndex].Value := cValues[mIndex] * FFactor;
   end;
 end;
 
@@ -194,7 +215,8 @@ begin
   FProject := 'ATL';
   FTracker := TSprintTracker.Create;
   FProvider := FTracker;
-  FTracker.WithReport := True;
+  FTracker.Answer := TAtlasSprintReportAnswer.Ready;
+  FTracker.Factor := 1;
   FSprint := TAtlasIdeSprint.Create(Hooks, FFolder);
   FSource := FSprint;
   FSprint.Start;
@@ -227,7 +249,7 @@ begin
   Result.Target :=
     function(AProject: string): TAtlasTrackerTarget
     begin
-      Result := TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cYouTrack, 'https://tracker.example', FProject, '');
+      Result := TargetOf(FProject);
     end;
   Result.Provider :=
     function(const AName: string): IAtlasTrackerProvider
@@ -309,6 +331,44 @@ begin
   Assert.IsTrue(FSource.View.Sprint.FromReport);
 end;
 
+procedure TAtlasIdeSprintTests.VanishedReportGivesWayToCards;
+var
+  mNext: TAtlasIdeSprint;
+  mSource: IAtlasSprintSource;
+begin
+  FTracker.Factor := cNear;
+  Show;
+  Assert.StartsWith('12 12 ', Curve);
+  FTracker.Answer := TAtlasSprintReportAnswer.Missing;
+  FSprint.IssuesFetched(True);
+  Show;
+  Assert.IsFalse(FSource.View.Sprint.FromReport);
+  Assert.StartsWith('10 10 ', Curve);
+  mNext := TAtlasIdeSprint.Create(Hooks, FFolder);
+  mSource := mNext;
+  mNext.Start;
+  Assert.IsTrue(mSource.View.Sprint.Present, 'Stand aus dem Zwischenspeicher');
+  Assert.IsFalse(mSource.View.Sprint.FromReport, 'ohne den alten Bericht');
+  mNext.Stop;
+end;
+
+procedure TAtlasIdeSprintTests.PendingReportKeepsTheLast;
+var
+  mReport: TAtlasSprintReport;
+begin
+  FTracker.Factor := cNear;
+  Show;
+  FTracker.Answer := TAtlasSprintReportAnswer.Pending;
+  FSprint.IssuesFetched(True);
+  Show;
+  Assert.AreEqual(2, FTracker.Reports);
+  Assert.IsTrue(FSource.View.Sprint.FromReport);
+  Assert.StartsWith('12 12 ', Curve);
+  Assert.IsTrue(TAtlasSprintLoad.CachedReport(FFolder, TargetOf(FProject), mReport));
+  Assert.IsTrue(mReport.Fits('b1', 's1'));
+  Assert.IsTrue(mReport.Outdated);
+end;
+
 procedure TAtlasIdeSprintTests.SavedSettingsKeepTheCurve;
 var
   mCurve: string;
@@ -326,7 +386,7 @@ begin
   FProject := 'NEU';
   FSprint.Refresh;
   Assert.IsFalse(FSource.View.Sprint.Present, 'noch nichts vom zweiten');
-  FTracker.WithReport := False;
+  FTracker.Answer := TAtlasSprintReportAnswer.Missing;
   Show;
   Assert.AreEqual(2, FTracker.Boards);
   Assert.IsFalse(FSource.View.Sprint.FromReport);

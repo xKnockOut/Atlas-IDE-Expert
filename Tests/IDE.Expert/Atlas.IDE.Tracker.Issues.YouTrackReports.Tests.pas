@@ -6,6 +6,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.SprintReport;
 
 type
@@ -15,8 +16,15 @@ type
   TAtlasYouTrackReportsTests = class
   private
     FReport: TAtlasSprintReport;
-    /// <summary>Kein Bericht: ParseBurndown lehnt AJson ab und lässt nichts stehen. AWhy: Meldung des Tests.</summary>
+    /// <summary>ParseBurndown liest AJson als fertigen Bericht nach FReport. AWhy: Meldung des Tests.</summary>
+    procedure Accepted(const AJson, AWhy: string);
+    /// <summary>ParseBurndown antwortet auf AJson mit AAnswer und lässt nichts stehen. AWhy: Meldung des Tests.
+    /// </summary>
+    procedure ExpectNone(const AJson: string; AAnswer: TAtlasSprintReportAnswer; const AWhy: string);
+    /// <summary>Kein Bericht und keiner zu erwarten: ParseBurndown lehnt AJson ab. AWhy: Meldung des Tests.</summary>
     procedure Refused(const AJson, AWhy: string);
+    /// <summary>Load antwortet über ATransport mit AAnswer. AWhy: Meldung des Tests.</summary>
+    procedure ExpectLoad(const ATransport: IAtlasCiTransport; AAnswer: TAtlasSprintReportAnswer; const AWhy: string);
   public
     /// <summary>Bericht leeren.</summary>
     [TearDown]
@@ -30,7 +38,8 @@ type
     /// <summary>isOutdated wird gelesen; fehlt es oder der ganze Zustand, gilt der Bericht als überholt.</summary>
     [Test]
     procedure MissingStatusIsOutdated;
-    /// <summary>Wird gerade berechnet, nie berechnet (data null) oder gescheitert: kein Bericht.</summary>
+    /// <summary>Wird gerade berechnet oder noch nicht (data null): vorübergehend kein Bericht. Gescheitert oder
+    /// unlesbar: keiner.</summary>
     [Test]
     procedure CalculatingIsNoReport;
     /// <summary>Cumulative Flow statt Burndown: abgelehnt in beiden Antworten.</summary>
@@ -67,6 +76,10 @@ type
     /// <summary>403 und 404 auf jeder der beiden Anfragen: kein Bericht, keine Ausnahme.</summary>
     [Test]
     procedure ForbiddenAndMissingAreSilent;
+    /// <summary>Fehler des Servers, Zeitüberschreitung und Netzfehler auf jeder der beiden Anfragen sind
+    /// vorübergehend: Ein früherer Bericht gilt weiter.</summary>
+    [Test]
+    procedure TroubleOnTheWayIsPending;
     /// <summary>Auch wenn YouTrack neu rechnen müsste, wird nichts gesendet, nur gelesen.</summary>
     [Test]
     procedure OnlyReads;
@@ -82,7 +95,6 @@ uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.YouTrackBoards,
   Atlas.IDE.Tracker.Issues.YouTrackReports,
@@ -109,7 +121,11 @@ type
   private
     FSends: Integer;
     FLast: Integer;
+    FBroken: string;
+    FError: TAtlasCiFetchError;
   public
+    /// <summary>Ab jetzt kommt von AUrl keine Antwort, sondern AError.</summary>
+    procedure BreakOff(const AUrl: string; AError: TAtlasCiFetchError);
     /// <summary>Antwort wie TTrackerPages; merkt sich die Zeitgrenze.</summary>
     function Get(const AUrl: string; ATimeoutMs: Integer; out AStatus: Integer; out AText: string;
       out AError: TAtlasCiFetchError): Boolean;
@@ -121,11 +137,24 @@ type
     property Last: Integer read FLast;
   end;
 
+procedure TReportPages.BreakOff(const AUrl: string; AError: TAtlasCiFetchError);
+begin
+  FBroken := AUrl;
+  FError := AError;
+end;
+
 function TReportPages.Get(const AUrl: string; ATimeoutMs: Integer; out AStatus: Integer; out AText: string;
   out AError: TAtlasCiFetchError): Boolean;
 begin
   FLast := ATimeoutMs;
   Result := inherited Get(AUrl, ATimeoutMs, AStatus, AText, AError);
+  if (FBroken <> '') and (AUrl = FBroken) then
+  begin
+    AText := '';
+    AStatus := 0;
+    AError := FError;
+    Result := False;
+  end;
 end;
 
 function TReportPages.Send(const AMethod, AUrl, ABody: string; ATimeoutMs: Integer;
@@ -179,15 +208,32 @@ begin
   FReport := Default(TAtlasSprintReport);
 end;
 
+procedure TAtlasYouTrackReportsTests.Accepted(const AJson, AWhy: string);
+begin
+  Assert.IsTrue(TAtlasYouTrackReports.ParseBurndown(AJson, FReport) = TAtlasSprintReportAnswer.Ready, AWhy);
+end;
+
+procedure TAtlasYouTrackReportsTests.ExpectNone(const AJson: string; AAnswer: TAtlasSprintReportAnswer;
+  const AWhy: string);
+begin
+  Assert.IsTrue(TAtlasYouTrackReports.ParseBurndown(AJson, FReport) = AAnswer, AWhy);
+  Assert.AreEqual(0, Integer(Length(FReport.Points)), AWhy + ': nichts übernommen');
+end;
+
 procedure TAtlasYouTrackReportsTests.Refused(const AJson, AWhy: string);
 begin
-  Assert.IsFalse(TAtlasYouTrackReports.ParseBurndown(AJson, FReport), AWhy);
-  Assert.AreEqual(0, Integer(Length(FReport.Points)), AWhy + ': nichts übernommen');
+  ExpectNone(AJson, TAtlasSprintReportAnswer.Missing, AWhy);
+end;
+
+procedure TAtlasYouTrackReportsTests.ExpectLoad(const ATransport: IAtlasCiTransport;
+  AAnswer: TAtlasSprintReportAnswer; const AWhy: string);
+begin
+  Assert.IsTrue(TAtlasYouTrackReports.Load(RequestOf(ATransport), FReport) = AAnswer, AWhy);
 end;
 
 procedure TAtlasYouTrackReportsTests.ReadsPointsAndUnit;
 begin
-  Assert.IsTrue(TAtlasYouTrackReports.ParseBurndown(Fixture('report-burndown.json'), FReport));
+  Accepted(Fixture('report-burndown.json'), 'Beispielantwort');
   Assert.AreEqual(4, Integer(Length(FReport.Points)));
   Assert.AreEqual(October(27), FReport.Points[0].Day);
   Assert.AreEqual(Double(12), FReport.Points[0].Value, cDelta);
@@ -200,7 +246,7 @@ end;
 
 procedure TAtlasYouTrackReportsTests.PeriodIsHours;
 begin
-  Assert.IsTrue(TAtlasYouTrackReports.ParseBurndown(Fixture('report-burndown-period.json'), FReport));
+  Accepted(Fixture('report-burndown-period.json'), 'Beispielantwort');
   Assert.IsTrue(FReport.Hours);
   Assert.AreEqual(Double(16), FReport.Points[0].Value, cDelta);
   Assert.AreEqual(Double(1.5), FReport.Points[1].Value, cDelta);
@@ -210,11 +256,11 @@ procedure TAtlasYouTrackReportsTests.MissingStatusIsOutdated;
 const
   cData = '"data":{"remainingEstimation":[{"time":"2025-10-27","value":3}]}';
 begin
-  Assert.IsTrue(TAtlasYouTrackReports.ParseBurndown(Fixture('report-burndown-outdated.json'), FReport));
+  Accepted(Fixture('report-burndown-outdated.json'), 'Beispielantwort');
   Assert.IsTrue(FReport.Outdated, 'laut Server');
-  Assert.IsTrue(TAtlasYouTrackReports.ParseBurndown('{' + cData + ',"status":{}}', FReport));
+  Accepted('{' + cData + ',"status":{}}', 'leerer Zustand');
   Assert.IsTrue(FReport.Outdated, 'ohne isOutdated');
-  Assert.IsTrue(TAtlasYouTrackReports.ParseBurndown('{' + cData + '}', FReport));
+  Accepted('{' + cData + '}', 'ohne Zustand');
   Assert.IsTrue(FReport.Outdated, 'ohne status');
 end;
 
@@ -222,11 +268,13 @@ procedure TAtlasYouTrackReportsTests.CalculatingIsNoReport;
 const
   cData = '{"data":{"remainingEstimation":[{"time":"2025-10-27","value":3}]},"status":{%s}}';
 begin
-  Refused(Fixture('report-calculating.json'), 'wird berechnet, ohne Daten');
-  Refused(cData.Replace('%s', '"calculationInProgress":true'), 'wird berechnet, mit alten Daten');
+  ExpectNone(Fixture('report-calculating.json'), TAtlasSprintReportAnswer.Pending, 'wird berechnet, ohne Daten');
+  ExpectNone(cData.Replace('%s', '"calculationInProgress":true'), TAtlasSprintReportAnswer.Pending,
+    'wird berechnet, mit alten Daten');
+  ExpectNone('{"data":null,"status":{"isOutdated":false}}', TAtlasSprintReportAnswer.Pending, 'noch nie berechnet');
   Refused(cData.Replace('%s', '"error":true'), 'gescheitert');
   Refused(cData.Replace('%s', '"errorMessage":"Zu viele Issues"'), 'gescheitert mit Text');
-  Refused('{"data":null,"status":{"isOutdated":false}}', 'nie berechnet');
+  Refused('{"data":null,"status":{"error":true}}', 'gescheitert, ohne Daten');
   Refused('{"id":"135-7"}', 'data fehlt');
   Refused('<html>Anmeldung</html>', 'kein JSON');
   Refused('[]', 'kein Objekt');
@@ -239,6 +287,8 @@ begin
   Refused(Fixture('report-cumulative-flow.json'), 'Cumulative Flow');
   Refused('{"$type":"SprintBasedCumulativeFlowReport","data":{"remainingEstimation":[' +
     '{"time":"2025-10-27","value":3}]}}', 'die Art entscheidet, nicht der Inhalt');
+  Refused('{"$type":"SprintBasedCumulativeFlowReport","data":null,"status":{"calculationInProgress":true}}',
+    'auf ein anderes Diagramm warten hilft nicht');
   Assert.IsFalse(TAtlasYouTrackReports.ParseReference(
     '{"id":"109-42","report":{"id":"135-8","$type":"SprintBasedCumulativeFlowReport"}}', mId));
   Assert.AreEqual('', mId);
@@ -253,15 +303,15 @@ begin
   Assert.IsTrue(TAtlasYouTrackReports.ParseReference('{"report":{"id":"135-7","$type":"' + cLong + '"}}', mId));
   Assert.AreEqual(cReport, mId);
   Assert.IsTrue(TAtlasYouTrackReports.ParseReference('{"report":{"id":"135-7"}}', mId), 'ohne Art');
-  Assert.IsTrue(TAtlasYouTrackReports.ParseBurndown('{"$type":"' + cLong +
-    '","data":{"remainingEstimation":[{"time":"2025-10-27","value":3}]}}', FReport));
+  Accepted('{"$type":"' + cLong + '","data":{"remainingEstimation":[{"time":"2025-10-27","value":3}]}}',
+    'mit Paket davor');
 end;
 
 procedure TAtlasYouTrackReportsTests.BrokenPointRejectsAll;
 const
   cGood = '{"time":"2025-10-28","value":3}';
 begin
-  Assert.IsTrue(TAtlasYouTrackReports.ParseBurndown(cOneDay.Replace('%s', cGood), FReport), 'Gegenprobe');
+  Accepted(cOneDay.Replace('%s', cGood), 'Gegenprobe');
   Refused(cOneDay.Replace('%s', cGood + ',{"time":"morgen","value":3}'), 'Datum');
   Refused(cOneDay.Replace('%s', cGood + ',{"value":3}'), 'ohne Datum');
   Refused(cOneDay.Replace('%s', cGood + ',{"time":1761696000000,"value":3}'), 'Millisekunden statt Datum');
@@ -285,14 +335,14 @@ begin
   begin
     mPoints[mIndex] := cPoint;
   end;
-  Assert.IsTrue(TAtlasYouTrackReports.ParseBurndown(cOneDay.Replace('%s', string.Join(',', mPoints)), FReport));
+  Accepted(cOneDay.Replace('%s', string.Join(',', mPoints)), 'gerade noch');
   Refused(cOneDay.Replace('%s', string.Join(',', mPoints) + ',' + cPoint), 'zu viele');
 end;
 
 procedure TAtlasYouTrackReportsTests.SameDayTakesLater;
 begin
-  Assert.IsTrue(TAtlasYouTrackReports.ParseBurndown(cOneDay.Replace('%s',
-    '{"time":"2025-10-27","value":5},{"time":"2025-10-27","value":4},{"time":"2025-10-28","value":2}'), FReport));
+  Accepted(cOneDay.Replace('%s',
+    '{"time":"2025-10-27","value":5},{"time":"2025-10-27","value":4},{"time":"2025-10-28","value":2}'), 'drei Werte');
   Assert.AreEqual(2, Integer(Length(FReport.Points)));
   Assert.AreEqual(Double(4), FReport.Points[0].Value, cDelta);
   Assert.AreEqual(October(28), FReport.Points[1].Day);
@@ -318,7 +368,7 @@ begin
   mTransport := mPages;
   mPages.Answer(ReferenceUrl, Fixture('sprint-report-ref.json'));
   mPages.Answer(ReportUrl, Fixture('report-burndown.json'));
-  Assert.IsTrue(TAtlasYouTrackReports.Load(RequestOf(mTransport), FReport));
+  ExpectLoad(mTransport, TAtlasSprintReportAnswer.Ready, 'beide Antworten da');
   Assert.AreEqual(ReferenceUrl + ' | ' + ReportUrl, mPages.Calls);
   Assert.AreEqual(cBoard, FReport.BoardId);
   Assert.AreEqual(cSprint, FReport.SprintId);
@@ -342,7 +392,7 @@ begin
       Sleep(cWait);
     end;
   mRequest := RequestOf(mTransport);
-  Assert.IsTrue(TAtlasYouTrackReports.Load(mRequest, FReport));
+  Assert.IsTrue(TAtlasYouTrackReports.Load(mRequest, FReport) = TAtlasSprintReportAnswer.Ready);
   Assert.IsTrue(mPages.Last <= mRequest.TimeoutMs - cWait, 'Rest der Zeit für die zweite Anfrage');
 end;
 
@@ -359,7 +409,7 @@ begin
     mTransport := mPages;
     mPages.Answer(ReferenceUrl, mAnswer);
     mPages.Answer(ReportUrl, Fixture('report-burndown.json'));
-    Assert.IsFalse(TAtlasYouTrackReports.Load(RequestOf(mTransport), FReport), mAnswer);
+    ExpectLoad(mTransport, TAtlasSprintReportAnswer.Missing, mAnswer);
     Assert.AreEqual(ReferenceUrl, mPages.Calls, 'nur eine Anfrage');
   end;
 end;
@@ -374,12 +424,13 @@ begin
   mTransport := mPages;
   mRequest := RequestOf(mTransport);
   mRequest.SprintId := '';
-  Assert.IsFalse(TAtlasYouTrackReports.Load(mRequest, FReport), 'ohne Sprint, nicht „current“');
+  Assert.IsTrue(TAtlasYouTrackReports.Load(mRequest, FReport) = TAtlasSprintReportAnswer.Missing,
+    'ohne Sprint, nicht „current“');
   mRequest := RequestOf(mTransport);
   mRequest.Target := TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cYouTrack, '', 'ATL', '');
-  Assert.IsFalse(TAtlasYouTrackReports.Load(mRequest, FReport), 'ohne Server');
+  Assert.IsTrue(TAtlasYouTrackReports.Load(mRequest, FReport) = TAtlasSprintReportAnswer.Missing, 'ohne Server');
   Assert.AreEqual('', mPages.Calls);
-  Assert.IsFalse(TAtlasYouTrackReports.Load(RequestOf(nil), FReport), 'ohne Transport');
+  ExpectLoad(nil, TAtlasSprintReportAnswer.Missing, 'ohne Transport');
 end;
 
 procedure TAtlasYouTrackReportsTests.ForbiddenAndMissingAreSilent;
@@ -393,15 +444,39 @@ begin
     mPages := TReportPages.Create;
     mTransport := mPages;
     mPages.Reject(ReferenceUrl, mStatus);
-    Assert.IsFalse(TAtlasYouTrackReports.Load(RequestOf(mTransport), FReport), 'Sprint ' + IntToStr(mStatus));
+    ExpectLoad(mTransport, TAtlasSprintReportAnswer.Missing, 'Sprint ' + IntToStr(mStatus));
     mPages := TReportPages.Create;
     mTransport := mPages;
     mPages.Answer(ReferenceUrl, Fixture('sprint-report-ref.json'));
     mPages.Answer(ReportUrl, Fixture('report-403.json'));
     mPages.Reject(ReportUrl, mStatus);
-    Assert.IsFalse(TAtlasYouTrackReports.Load(RequestOf(mTransport), FReport), 'Bericht ' + IntToStr(mStatus));
+    ExpectLoad(mTransport, TAtlasSprintReportAnswer.Missing, 'Bericht ' + IntToStr(mStatus));
     Assert.AreEqual(0, Integer(Length(FReport.Points)));
     Assert.AreEqual('', FReport.SprintId, 'ohne Bericht kein Sprint');
+  end;
+end;
+
+procedure TAtlasYouTrackReportsTests.TroubleOnTheWayIsPending;
+var
+  mPages: TReportPages;
+  mTransport: IAtlasCiTransport;
+  mUrl: string;
+begin
+  for mUrl in TArray<string>.Create(ReferenceUrl, ReportUrl) do
+  begin
+    mPages := TReportPages.Create;
+    mTransport := mPages;
+    mPages.Answer(ReferenceUrl, Fixture('sprint-report-ref.json'));
+    mPages.Reject(mUrl, 503);
+    ExpectLoad(mTransport, TAtlasSprintReportAnswer.Pending, '503 ' + mUrl);
+    mPages := TReportPages.Create;
+    mTransport := mPages;
+    mPages.Answer(ReferenceUrl, Fixture('sprint-report-ref.json'));
+    mPages.BreakOff(mUrl, TAtlasCiFetchError.Timeout);
+    ExpectLoad(mTransport, TAtlasSprintReportAnswer.Pending, 'Zeit um ' + mUrl);
+    mPages.BreakOff(mUrl, TAtlasCiFetchError.Network);
+    ExpectLoad(mTransport, TAtlasSprintReportAnswer.Pending, 'kein Netz ' + mUrl);
+    Assert.AreEqual(0, Integer(Length(FReport.Points)));
   end;
 end;
 
@@ -436,7 +511,7 @@ begin
   mPages.Answer(ReportUrl, Fixture('report-burndown.json'));
   mProvider := TAtlasYouTrackTracker.Create;
   Assert.IsTrue(Supports(mProvider, IAtlasTrackerSprintReports, mReports));
-  Assert.IsTrue(mReports.SprintReport(RequestOf(mTransport), FReport));
+  Assert.IsTrue(mReports.SprintReport(RequestOf(mTransport), FReport) = TAtlasSprintReportAnswer.Ready);
   Assert.IsTrue(FReport.Fits(cBoard, cSprint));
   mProvider := TAtlasGitHubTracker.Create;
   Assert.IsFalse(Supports(mProvider, IAtlasTrackerSprintReports), 'GitHub');

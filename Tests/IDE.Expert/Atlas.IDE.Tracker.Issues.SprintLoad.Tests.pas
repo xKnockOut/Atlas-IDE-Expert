@@ -49,9 +49,15 @@ type
     /// <summary>Eine Ausnahme im Bericht verwirft nur ihn, nicht Sprint und Vorsprints.</summary>
     [Test]
     procedure AbortedReportKeepsSprint;
-    /// <summary>Ohne neuen Bericht gilt der letzte dieses Sprints weiter, als überholt.</summary>
+    /// <summary>Nur „gerade nicht zu haben“ lässt einen früheren Bericht gelten, „es gibt keinen“ nicht.</summary>
+    [Test]
+    procedure OnlyPendingWaitsForTheReport;
+    /// <summary>Ist der Bericht gerade nicht zu haben, gilt der letzte dieses Sprints weiter, als überholt.</summary>
     [Test]
     procedure TakeKeepsFittingReportAsOutdated;
+    /// <summary>Gibt es keinen Bericht mehr (anderes Diagramm, kein Recht), fällt auch der letzte weg.</summary>
+    [Test]
+    procedure TakeDropsReportThatIsGone;
     /// <summary>Der Bericht eines anderen Sprints fällt weg, ebenso jeder, wenn keiner mehr gewünscht ist.</summary>
     [Test]
     procedure TakeDropsOtherReports;
@@ -61,9 +67,10 @@ type
     /// <summary>Bericht aus dem Zwischenspeicher nur zum gespeicherten Sprint, und immer als überholt.</summary>
     [Test]
     procedure RestoreReadsFittingReport;
-    /// <summary>Ein leerer Bericht überschreibt den gespeicherten nicht; ohne Ordner geschieht nichts.</summary>
+    /// <summary>Ein leerer Bericht heißt „keiner mehr“: Auch der gespeicherte ist dann weg, sonst wäre er nach dem
+    /// nächsten Start wieder da. Ohne Ordner geschieht nichts.</summary>
     [Test]
-    procedure EmptyReportIsNotSaved;
+    procedure EmptyReportForgetsTheSavedOne;
     [Test]
     procedure DueAfterIntervalOrLack;
   end;
@@ -100,15 +107,20 @@ type
     FNoRange: Boolean;
     /// <summary>Der Bericht bricht mit einer Ausnahme ab.</summary>
     FReportBreaks: Boolean;
+    /// <summary>Antwort auf die Frage nach dem Bericht.</summary>
+    FReportAnswer: TAtlasSprintReportAnswer;
     /// <summary>Zeitgrenze der Anfrage nach dem Bericht.</summary>
     FReportTimeout: Integer;
   public
+    /// <summary>Board mit einem Bericht.</summary>
+    constructor Create;
     function LoadBoard(const ARequest: TAtlasBoardRequest; out ASnapshot: TAtlasBoardSnapshot;
       out AError: TAtlasCiFetchError): Boolean;
     function MoveCard(const AMove: TAtlasBoardMove; const ASnapshot: TAtlasBoardSnapshot): TAtlasTrackerWriteResult;
     function WorkDays(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; ATimeoutMs: Integer;
       out ADays: TArray<Integer>): Boolean;
-    function SprintReport(const ARequest: TAtlasBoardRequest; out AReport: TAtlasSprintReport): Boolean;
+    function SprintReport(const ARequest: TAtlasBoardRequest;
+      out AReport: TAtlasSprintReport): TAtlasSprintReportAnswer;
     property Calls: string read FCalls;
   end;
 
@@ -130,6 +142,12 @@ begin
   Result.Name := AId;
   Result.Start := AStart;
   Result.Finish := IncDay(AStart, 14);
+end;
+
+constructor TFakeSprintBoards.Create;
+begin
+  inherited Create;
+  FReportAnswer := TAtlasSprintReportAnswer.Ready;
 end;
 
 function TFakeSprintBoards.LoadBoard(const ARequest: TAtlasBoardRequest; out ASnapshot: TAtlasBoardSnapshot;
@@ -179,7 +197,8 @@ begin
   Result := True;
 end;
 
-function TFakeSprintBoards.SprintReport(const ARequest: TAtlasBoardRequest; out AReport: TAtlasSprintReport): Boolean;
+function TFakeSprintBoards.SprintReport(const ARequest: TAtlasBoardRequest;
+  out AReport: TAtlasSprintReport): TAtlasSprintReportAnswer;
 begin
   FCalls := FCalls + '[Bericht ' + ARequest.BoardId + '/' + ARequest.SprintId + ']';
   FReportTimeout := ARequest.TimeoutMs;
@@ -187,8 +206,12 @@ begin
   begin
     raise EReportBroken.Create('Bericht');
   end;
-  AReport := ReportOf(ARequest.SprintId);
-  Result := True;
+  AReport := Default(TAtlasSprintReport);
+  if FReportAnswer = TAtlasSprintReportAnswer.Ready then
+  begin
+    AReport := ReportOf(ARequest.SprintId);
+  end;
+  Result := FReportAnswer;
 end;
 
 function Job(const ABoards: TFakeSprintBoards; const ABoardId: string; ACompare: Boolean): TAtlasSprintJob;
@@ -204,7 +227,7 @@ begin
   Result.Outcome := TAtlasSprintResult.Failed(TAtlasSprintCalendar.WorkWeek, TAtlasCiFetchError.Network);
 end;
 
-/// <summary>Antwort mit Board b1 und Sprint ASprintId, nach dem Bericht gefragt, aber ohne.</summary>
+/// <summary>Antwort mit Board b1 und Sprint ASprintId, nach dem Bericht gefragt, aber es gibt keinen.</summary>
 function Answer(const ASprintId: string): TAtlasSprintResult;
 begin
   Result := TAtlasSprintResult.Failed(TAtlasSprintCalendar.WorkWeek, TAtlasCiFetchError.None);
@@ -420,7 +443,30 @@ begin
   Assert.IsTrue(mJob.Outcome.Succeeded);
   Assert.AreEqual('EReportBroken', mJob.Outcome.Aborted);
   Assert.AreEqual(0, Integer(Length(mJob.Outcome.Report.Points)));
+  Assert.IsFalse(mJob.Outcome.ReportPending, 'kein Grund, auf ihn zu warten');
   Assert.AreEqual(2, Integer(Length(mJob.Outcome.Previous)), 'Vorsprints trotzdem');
+end;
+
+procedure TAtlasSprintLoadTests.OnlyPendingWaitsForTheReport;
+var
+  mFake: TFakeSprintBoards;
+  mKeep: IAtlasTrackerBoards;
+  mJob: TAtlasSprintJob;
+  mAnswer: TAtlasSprintReportAnswer;
+begin
+  mFake := TFakeSprintBoards.Create;
+  mKeep := mFake;
+  for mAnswer := Low(TAtlasSprintReportAnswer) to High(TAtlasSprintReportAnswer) do
+  begin
+    mFake.FReportAnswer := mAnswer;
+    mJob := Job(mFake, '', False);
+    mJob.WithReport := True;
+    mJob.Execute;
+    Assert.IsTrue(mJob.Outcome.Succeeded);
+    Assert.AreEqual(mAnswer = TAtlasSprintReportAnswer.Pending, mJob.Outcome.ReportPending, IntToStr(Ord(mAnswer)));
+    Assert.AreEqual(mAnswer = TAtlasSprintReportAnswer.Ready, mJob.Outcome.Report.Fits('b1', 's3'),
+      IntToStr(Ord(mAnswer)));
+  end;
 end;
 
 procedure TAtlasSprintLoadTests.TakeKeepsFittingReportAsOutdated;
@@ -435,9 +481,22 @@ begin
   Assert.IsTrue(mState.Report.Fits('b1', 's3'));
   Assert.IsFalse(mState.Report.Outdated, 'frisch, wie geliefert');
   Assert.IsTrue(mState.WithReport);
-  mState.Take(Answer('s3'), EncodeDate(2026, 11, 4));
+  mResult := Answer('s3');
+  mResult.ReportPending := True;
+  mState.Take(mResult, EncodeDate(2026, 11, 4));
   Assert.IsTrue(mState.Report.Fits('b1', 's3'), 'der letzte gilt weiter');
   Assert.IsTrue(mState.Report.Outdated);
+end;
+
+procedure TAtlasSprintLoadTests.TakeDropsReportThatIsGone;
+var
+  mState: TAtlasSprintState;
+begin
+  mState := Default(TAtlasSprintState);
+  mState.Report := ReportOf('s3');
+  mState.Take(Answer('s3'), EncodeDate(2026, 11, 3));
+  Assert.AreEqual(0, Integer(Length(mState.Report.Points)));
+  Assert.IsTrue(mState.WithReport, 'gefragt ist gefragt: erst zur nächsten Abfrage wieder');
 end;
 
 procedure TAtlasSprintLoadTests.TakeDropsOtherReports;
@@ -447,7 +506,9 @@ var
 begin
   mState := Default(TAtlasSprintState);
   mState.Report := ReportOf('s2');
-  mState.Take(Answer('s3'), EncodeDate(2026, 11, 3));
+  mResult := Answer('s3');
+  mResult.ReportPending := True;
+  mState.Take(mResult, EncodeDate(2026, 11, 3));
   Assert.AreEqual(0, Integer(Length(mState.Report.Points)), 'anderer Sprint');
   mState.Report := ReportOf('s3');
   mResult := Answer('s3');
@@ -505,7 +566,7 @@ begin
   end;
 end;
 
-procedure TAtlasSprintLoadTests.EmptyReportIsNotSaved;
+procedure TAtlasSprintLoadTests.EmptyReportForgetsTheSavedOne;
 var
   mFolder: string;
   mReport: TAtlasSprintReport;
@@ -513,9 +574,11 @@ begin
   mFolder := TPath.Combine(TPath.GetTempPath, 'atlas-sprint-' + TGUID.NewGuid.ToString);
   try
     TAtlasSprintLoad.SaveReport(mFolder, CacheTarget, ReportOf('s3'));
-    TAtlasSprintLoad.SaveReport(mFolder, CacheTarget, Default(TAtlasSprintReport));
     Assert.IsTrue(TAtlasSprintLoad.CachedReport(mFolder, CacheTarget, mReport));
     Assert.IsTrue(mReport.Fits('b1', 's3'));
+    TAtlasSprintLoad.SaveReport(mFolder, CacheTarget, Default(TAtlasSprintReport));
+    Assert.IsFalse(TAtlasSprintLoad.CachedReport(mFolder, CacheTarget, mReport));
+    TAtlasSprintLoad.SaveReport(mFolder, CacheTarget, Default(TAtlasSprintReport));
     TAtlasSprintLoad.SaveReport('', CacheTarget, ReportOf('s3'));
     Assert.IsFalse(TAtlasSprintLoad.CachedReport('', CacheTarget, mReport));
   finally

@@ -7,8 +7,9 @@
 ///   Arbeitstage, auf Wunsch der Bericht des Trackers zum Sprint (#2441) und mit Vergleich die Vorsprints,
 ///   abgeschlossene nur einmal (Zwischenspeicher), höchstens so lange, wie Zeit übrig ist.
 /// - Stand der Kachel je Tracker: aus dem Zwischenspeicher, nach Antwort bzw. Fehler.
-/// - Der Bericht ist eine Zugabe: Fehlt er oder bricht er ab, bleibt der Sprint. Der letzte passende gilt weiter, als
-///   überholt; so springt die Kurve nicht, während der Tracker neu rechnet.
+/// - Der Bericht ist eine Zugabe: Fehlt er oder bricht er ab, bleibt der Sprint. Rechnet der Tracker gerade oder
+///   antwortet er nicht, gilt der letzte passende weiter, als überholt; so springt die Kurve nicht. Gibt es keinen
+///   lesbaren mehr (anderes Diagramm, kein Recht), fällt auch der letzte weg.
 /// - Wann neu geladen wird.</remarks>
 unit Atlas.IDE.Tracker.Issues.SprintLoad;
 
@@ -38,6 +39,8 @@ type
     /// <summary>Nach dem Bericht wurde gefragt. Sagt nichts darüber, ob es einen gibt: Sonst fragte die Kachel einen
     /// Tracker ohne Berichte immer wieder.</summary>
     WithReport: Boolean;
+    /// <summary>Der Bericht ist nur gerade nicht zu haben: Der letzte passende gilt weiter.</summary>
+    ReportPending: Boolean;
     Error: TAtlasCiFetchError;
     /// <summary>Abgebrochen mit einer Ausnahme dieser Klasse (für das Protokoll); '' sonst. Mit Succeeded betraf sie
     /// nur den Bericht.</summary>
@@ -125,11 +128,11 @@ type
     /// </summary>
     class procedure SaveSummary(const AFolder: string; const ATarget: TAtlasTrackerTarget; const ABoardId: string;
       const ASummary: TAtlasSprintSummary); static;
-    /// <summary>Letzter Bericht des Trackers ATarget aus dem Zwischenspeicher; False ohne (lesbare) Datei.</summary>
+    /// <summary>Gemerkter Bericht des Trackers ATarget aus dem Zwischenspeicher; False ohne (lesbare) Datei.</summary>
     class function CachedReport(const AFolder: string; const ATarget: TAtlasTrackerTarget;
       out AReport: TAtlasSprintReport): Boolean; static;
-    /// <summary>Bericht als letzten von ATarget merken; ohne Werte bleibt der alte. Fehler beim Schreiben werden
-    /// übergangen.</summary>
+    /// <summary>Bericht als letzten von ATarget merken; ohne Werte gibt es keinen mehr. Fehler beim Schreiben und
+    /// Löschen werden übergangen.</summary>
     class procedure SaveReport(const AFolder: string; const ATarget: TAtlasTrackerTarget;
       const AReport: TAtlasSprintReport); static;
     /// <summary>Neu laden? Noch nie (ALoadedTick 0), nach ADueMinutes oder wenn dem Stand etwas fehlt (ALacks, siehe
@@ -146,6 +149,7 @@ uses
   System.DateUtils,
   System.Math,
   Atlas.IDE.Tracker.Issues.Board,
+  Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.SprintReport;
 
 { TAtlasSprintResult }
@@ -222,17 +226,20 @@ var
   mLeft: Integer;
 begin
   mLeft := Integer(Min(TAtlasSprintLoad.cReportTimeoutMs, TAtlasTrackerSprint.cTimeoutMs - Watch.ElapsedMilliseconds));
-  if not WithReport or (Reports = nil) or not CanTakeReport(Outcome.Snapshot.Sprint) or
-    (mLeft < TAtlasSprintLoad.cMinLeftMs) then
+  if not WithReport or (Reports = nil) or not CanTakeReport(Outcome.Snapshot.Sprint) then
+  begin
+    Exit;
+  end;
+  // Ohne genug Zeit für die Frage gilt dasselbe wie ohne Antwort.
+  Outcome.ReportPending := mLeft < TAtlasSprintLoad.cMinLeftMs;
+  if Outcome.ReportPending then
   begin
     Exit;
   end;
   try
-    if not Reports.SprintReport(TAtlasBoardRequest.Create(Target, Transport, Outcome.Snapshot.Board.Id,
-      Outcome.Snapshot.Sprint.Id, mLeft), Outcome.Report) then
-    begin
-      Outcome.Report := Default(TAtlasSprintReport);
-    end;
+    Outcome.ReportPending := Reports.SprintReport(TAtlasBoardRequest.Create(Target, Transport,
+      Outcome.Snapshot.Board.Id, Outcome.Snapshot.Sprint.Id, mLeft), Outcome.Report) =
+      TAtlasSprintReportAnswer.Pending;
   except
     // Der Bericht ist nur eine Zugabe: Sprint und Zahlen gelten auch ohne ihn.
     on E: Exception do
@@ -338,10 +345,9 @@ begin
   Previous := AResult.Previous;
   WithPrevious := AResult.WithPrevious;
   WithReport := AResult.WithReport;
-  if AResult.WithReport and not AResult.Report.Fits(Snapshot.Board.Id, Snapshot.Sprint.Id) and
-    Report.Fits(Snapshot.Board.Id, Snapshot.Sprint.Id) then
+  if AResult.ReportPending and Report.Fits(Snapshot.Board.Id, Snapshot.Sprint.Id) then
   begin
-    // Der Tracker rechnet gerade oder antwortet nicht: Der letzte Bericht dieses Sprints gilt weiter.
+    // Der letzte Bericht dieses Sprints gilt weiter, bis der Tracker wieder einen hat oder keinen mehr.
     Report.Outdated := True;
   end
   else
@@ -401,9 +407,17 @@ var
   mFile: string;
 begin
   mFile := TAtlasTrackerBoard.CacheFile(AFolder, ATarget, cReportName);
-  if (mFile <> '') and (Length(AReport.Points) > 0) then
+  if mFile = '' then
+  begin
+    Exit;
+  end;
+  if Length(AReport.Points) > 0 then
   begin
     TAtlasTrackerBoard.WriteText(mFile, TAtlasSprintReportCurve.ToJson(AReport));
+  end
+  else
+  begin
+    TAtlasTrackerFiles.Files.DeleteFile(mFile);
   end;
 end;
 
