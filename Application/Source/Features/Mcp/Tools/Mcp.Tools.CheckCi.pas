@@ -47,8 +47,8 @@ const
     'Tools/CI/check-ci.json; the caller runs them. Plus changed generated files with their script ' +
     '(Tools/CI/generated-files.json, #3855), which fail the CI on Prepare/**. Starts one check run per package (about ' +
     '1 to 2 minutes).'),
-    (De: 'nur diese Plugin-Packages, z. B. Atlas.IDE.Designer; leer = alle geänderten';
-    En: 'only these plugin packages, e.g. Atlas.IDE.Designer; empty = all changed ones'),
+    (De: 'nur diese Plugin-Packages (ganzer Name, z. B. Atlas.IDE.Designer); leer = alle geänderten';
+    En: 'only these plugin packages (full name, e.g. Atlas.IDE.Designer); empty = all changed ones'),
     (De: 'Branch, Tag oder Commit, dessen Abzweig der Vergleichsstand ist; leer = nächster Abzweig von Prepare/v* ' +
     '(höchste Version), main-merging oder main';
     En: 'Branch, tag or commit whose branch point is the base; empty = nearest branch point from Prepare/v* ' +

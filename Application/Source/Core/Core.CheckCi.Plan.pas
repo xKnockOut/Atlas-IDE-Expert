@@ -69,10 +69,15 @@ type
     FullPackages: TArray<string>;
     /// <summary>Geänderte Pfade wie in TCheckCiChange.Path.</summary>
     Changed: TArray<string>;
+    /// <summary>Darunter die Units der Plugin-Packages, die es noch gibt.</summary>
+    Units: TArray<string>;
     /// <summary>Zählen in APackage alle Treffer?</summary>
     function CountsAll(const APackage: string): Boolean;
-    /// <summary>Ist APath (wie TCheckCiChange.Path) geändert?</summary>
+    /// <summary>Ist APath (wie TCheckCiChange.Path, Groß- und Kleinschreibung gleich) geändert?</summary>
     function IsChanged(const APath: string): Boolean;
+    /// <summary>Geänderte Units von APackage, die unter den geprüften Dateien AChecked (Pfade wie in Changed) fehlen:
+    /// Sie stehen in keiner Projektdatei, der Prüflauf hat sie nie gesehen.</summary>
+    function Unchecked(const APackage: string; const AChecked: TArray<string>): TArray<string>;
   end;
 
   /// <summary>Ein noch auszuführendes Prüfskript und die Arten von Änderungen, die es verlangen.</summary>
@@ -154,6 +159,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   System.JSON;
 
 type
@@ -201,7 +207,22 @@ end;
 
 function TCheckCiScope.IsChanged(const APath: string): Boolean;
 begin
-  Result := Contains(Changed, APath);
+  // Die Projektdatei darf den Namen anders schreiben als git, sonst gälte ein Treffer als fremd.
+  Result := IndexText(APath, Changed) >= 0;
+end;
+
+function TCheckCiScope.Unchecked(const APackage: string; const AChecked: TArray<string>): TArray<string>;
+var
+  mUnit: string;
+begin
+  Result := nil;
+  for mUnit in Units do
+  begin
+    if mUnit.StartsWith('Packages/' + APackage + '/') and (IndexText(mUnit, AChecked) < 0) then
+    begin
+      Result := Result + [mUnit];
+    end;
+  end;
 end;
 
 { TCheckCiTable }
@@ -287,6 +308,10 @@ begin
       if IsPackageConfig(mChange.Path, mPackage) then
       begin
         Result.FullPackages := Result.FullPackages + [mPackage];
+      end;
+      if not mChange.Deleted and mChange.Path.EndsWith('.pas', True) then
+      begin
+        Result.Units := Result.Units + [mChange.Path];
       end;
     end
     else if not IsNeutral(mChange.Path) and not Result.All then

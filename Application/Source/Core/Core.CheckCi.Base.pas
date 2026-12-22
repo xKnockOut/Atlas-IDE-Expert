@@ -40,6 +40,9 @@ type
     /// <summary>Kann AText ein Stand sein? Mit "-" am Anfang läse git ihn als Option (--output=… schriebe eine
     /// Datei).</summary>
     class function IsRef(const AText: string): Boolean; static;
+    /// <summary>Ausgabe von git mit AArgs; False mit Befehl und Grund in AError, auch wenn git keinen nennt.</summary>
+    class function TryGit(const AGit: TCheckCiGit; const ARoot: string; const AArgs: TArray<string>;
+      out AOutput, AError: string): Boolean; static;
     /// <summary>Abzweig von ASince (Branch, Tag, Commit), ohne ASince vom nächsten Integrationsbranch; False mit dem
     /// Grund in AError.</summary>
     class function Resolve(const AGit: TCheckCiGit; const ARoot, ASince: string; out ABase: TCheckCiBase;
@@ -56,7 +59,7 @@ uses
 type
 {$SCOPEDENUMS ON}
   /// <summary>Meldungen der Suche.</summary>
-  TCheckCiBaseText = (NoBase, UnknownRef);
+  TCheckCiBaseText = (NoBase, UnknownRef, GitFailed);
 {$SCOPEDENUMS OFF}
 
 const
@@ -64,7 +67,8 @@ const
     (De: 'Kein Vergleichsstand: weder Prepare/v* noch main-merging noch main; --since angeben';
     En: 'No base to compare with: neither Prepare/v* nor main-merging nor main; pass --since'),
     (De: 'Unbekannter Vergleichsstand "%s": Branch, Tag oder Commit erwartet';
-    En: 'Unknown base "%s": branch, tag or commit expected'));
+    En: 'Unknown base "%s": branch, tag or commit expected'),
+    (De: 'git %s: %s'; En: 'git %s: %s'));
 
   /// <summary>Branches auf dem Server; sie gehen lokalen gleichen Namens vor, die oft veraltet sind.</summary>
   cRemote = 'refs/remotes/origin/';
@@ -232,6 +236,17 @@ end;
 class function TCheckCiBases.IsRef(const AText: string): Boolean;
 begin
   Result := not AText.StartsWith('-');
+end;
+
+class function TCheckCiBases.TryGit(const AGit: TCheckCiGit; const ARoot: string; const AArgs: TArray<string>;
+  out AOutput, AError: string): Boolean;
+begin
+  AError := '';
+  Result := AGit(ARoot, AArgs, AOutput);
+  if not Result then
+  begin
+    AError := cTexts[TCheckCiBaseText.GitFailed].Fmt([AArgs[0], Trim(AOutput)]);
+  end;
 end;
 
 class function TCheckCiBases.Resolve(const AGit: TCheckCiGit; const ARoot, ASince: string; out ABase: TCheckCiBase;

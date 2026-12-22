@@ -53,6 +53,18 @@ type
     /// <summary>Ohne Vergleichsstand bzw. bei gescheitertem Prüflauf Exit-Code 3 mit Grund.</summary>
     [Test]
     procedure FailuresGiveExitCode3;
+    /// <summary>Prüflauf ohne Fehlertext (Prozess beendet, bevor er etwas schrieb) oder ohne Ausgabe: nicht geprüft,
+    /// also Exit-Code 3 statt „keine neuen Treffer“.</summary>
+    [Test]
+    procedure SilentFailureGivesExitCode3;
+    /// <summary>Geänderte Unit, die der Prüflauf nicht nennt (fehlt in der Projektdatei): Exit-Code 3 wie
+    /// Tools/Linux/Check-PluginPackages.sh; eine gelöschte zählt nicht.</summary>
+    [Test]
+    procedure UnlistedUnitGivesExitCode3;
+    /// <summary>Tippfehler in --packages: Fehler mit dem Namen; bekannte, nicht betroffene Packages nennt der Bericht.
+    /// </summary>
+    [Test]
+    procedure UnknownPackageGivesExitCode3;
     /// <summary>Text und JSON nennen dieselben Treffer, Hinweise und Skripte.</summary>
     [Test]
     procedure TextAndJsonCarryTheSameFacts;
@@ -68,6 +80,10 @@ type
     /// </summary>
     [Test]
     procedure ProcessHostStartsGitAndServer;
+    /// <summary>Gescheiterter Prozess: Grund aus Ausgang und Exit-Code, auch vor dem Text von stderr, dessen letzte
+    /// Zeile nur eine Fortschrittsmeldung sein kann.</summary>
+    [Test]
+    procedure NamesReasonOfFailedProcess;
     /// <summary>Ausgabe von git aus ANSI-Quelltext und mit BOM: lesbar statt Ausnahme.</summary>
     [Test]
     procedure ReadsAnsiAndBomOutput;
@@ -320,6 +336,56 @@ begin
   Assert.AreEqual(mResult.Error + sLineBreak, TCheckCi.Text(mResult));
 end;
 
+procedure TCheckCiTests.SilentFailureGivesExitCode3;
+var
+  mResult: TCheckCiResult;
+begin
+  FCheckFails := True;
+  FError := '';
+  mResult := TCheckCi.Run(Request, Host);
+  Assert.AreEqual(TFindingsOutput.cExitFailure, mResult.ExitCode);
+  Assert.AreNotEqual('', mResult.Packages[0].Error);
+  FCheckFails := False;
+  FJson := '';
+  mResult := TCheckCi.Run(Request, Host);
+  Assert.AreEqual(TFindingsOutput.cExitFailure, mResult.ExitCode);
+  Assert.AreNotEqual('', mResult.Packages[0].Error);
+end;
+
+procedure TCheckCiTests.UnlistedUnitGivesExitCode3;
+var
+  mResult: TCheckCiResult;
+begin
+  FStatus := FStatus + 'A'#9'Packages/Atlas.IDE.A/Source/Neu.pas'#10'D'#9'Packages/Atlas.IDE.A/Source/Weg.pas'#10 +
+    'M'#9'Packages/Atlas.IDE.A/Source/y.pas'#10'M'#9'Packages/Atlas.IDE.A/Source/X.dfm'#10;
+  mResult := TCheckCi.Run(Request, Host);
+  Assert.AreEqual(TFindingsOutput.cExitFailure, mResult.ExitCode);
+  Assert.IsTrue(mResult.Packages[0].Error.Contains('Packages/Atlas.IDE.A/Source/Neu.pas'), mResult.Packages[0].Error);
+  Assert.IsFalse(mResult.Packages[0].Error.Contains('Weg.pas'), mResult.Packages[0].Error);
+  Assert.IsFalse(mResult.Packages[0].Error.Contains('y.pas'), mResult.Packages[0].Error);
+  // Die Treffer der geprüften Dateien bleiben im Bericht.
+  Assert.AreEqual(3, mResult.NewFindings);
+  Assert.Contains(TCheckCi.Text(mResult), 'X.pas:88');
+end;
+
+procedure TCheckCiTests.UnknownPackageGivesExitCode3;
+var
+  mRequest: TCheckCiRequest;
+  mResult: TCheckCiResult;
+begin
+  mRequest := Request;
+  mRequest.Packages := ['A', 'Atlas.IDE.A', 'Atlas.IDE.Ohne'];
+  mResult := TCheckCi.Run(mRequest, Host);
+  Assert.AreEqual(TFindingsOutput.cExitFailure, mResult.ExitCode);
+  Assert.EndsWith(': A, Atlas.IDE.Ohne', mResult.Error);
+  mRequest.Packages := ['atlas.ide.a', 'Atlas.IDE.B'];
+  mResult := TCheckCi.Run(mRequest, Host);
+  Assert.AreEqual('', mResult.Error);
+  Assert.AreEqual(1, Integer(Length(mResult.Packages)));
+  Assert.Contains(TCheckCi.Text(mResult), 'Atlas.IDE.B: ');
+  Assert.Contains(TCheckCi.Json(mResult), '"unaffected":["Atlas.IDE.B"]');
+end;
+
 const
   /// <summary>„Zähler“ und die Zeile mit der erzeugten Zahl in Windows-1252.</summary>
   cAnsiPage: array[0..5] of Byte = (Ord('Z'), $E4, Ord('h'), Ord('l'), Ord('e'), Ord('r'));
@@ -470,6 +536,33 @@ begin
   Assert.AreEqual(2, Integer(Length(mRunner.Calls)));
   Assert.AreEqual('git rev-parse --show-toplevel', mRunner.Calls[0]);
   Assert.AreEqual('AtlasServer --check P.dproj --format json --fail-on never --index-cache cache', mRunner.Calls[1]);
+end;
+
+procedure TCheckCiTests.NamesReasonOfFailedProcess;
+const
+  cProgress = 'Symbol index: 2 units in 0.0 s';
+var
+  mRunner: TRecordingRunner;
+  mKeep: IAtlasVcsRunner;
+  mOutcome: TAtlasVcsOutcome;
+  mOutput: string;
+begin
+  mRunner := TRecordingRunner.Create;
+  mKeep := mRunner;
+  mRunner.ExitCode := 137;
+  Assert.IsFalse(TCheckCi.RunText(mKeep, 'AtlasServer', FRoot, ['--check'], 1000, mOutput));
+  Assert.Contains(mOutput, '137');
+  mRunner.ErrorText := cProgress;
+  Assert.IsFalse(TCheckCi.RunText(mKeep, 'AtlasServer', FRoot, ['--check'], 1000, mOutput));
+  Assert.Contains(mOutput, '137');
+  Assert.EndsWith(': ' + cProgress, mOutput);
+  mRunner.ErrorText := '';
+  for mOutcome := Succ(TAtlasVcsOutcome.Ok) to High(TAtlasVcsOutcome) do
+  begin
+    mRunner.Outcome := mOutcome;
+    Assert.IsFalse(TCheckCi.RunText(mKeep, 'AtlasServer', FRoot, ['--check'], 1000, mOutput));
+    Assert.AreNotEqual('', mOutput, AtlasVcsOutcomeName(mOutcome));
+  end;
 end;
 
 procedure TCheckCiTests.ReadsAnsiAndBomOutput;

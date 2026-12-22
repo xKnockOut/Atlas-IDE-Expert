@@ -65,7 +65,7 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TGeneratedFilesText = (Header, ChangedLine, NoneChanged, NoBase, Reset, NoRepository, TableUnreadable, GitFailed);
+  TGeneratedFilesText = (Header, ChangedLine, NoneChanged, NoBase, Reset, NoRepository, TableUnreadable);
 {$SCOPEDENUMS OFF}
 
 const
@@ -78,8 +78,7 @@ const
     (De: 'Zurücksetzen: git checkout %s -- <Dateien>; neu erzeugen mit dem genannten Skript';
     En: 'Reset: git checkout %s -- <files>; regenerate with the script named'),
     (De: 'Kein Git-Repository: %s'; En: 'Not a Git repository: %s'),
-    (De: '%s lässt sich nicht lesen: %s'; En: '%s cannot be read: %s'),
-    (De: 'git %s: %s'; En: 'git %s: %s'));
+    (De: '%s lässt sich nicht lesen: %s'; En: '%s cannot be read: %s'));
 
 function TGeneratedFilesResult.ChangedCount: Integer;
 var
@@ -124,18 +123,6 @@ begin
   end;
 end;
 
-/// <summary>Ausgabe von git mit AArgs; False mit Befehl und Grund in AError.</summary>
-function TryGit(const AGit: TCheckCiGit; const ARoot: string; const AArgs: TArray<string>;
-  out AOutput, AError: string): Boolean;
-begin
-  AError := '';
-  Result := AGit(ARoot, AArgs, AOutput);
-  if not Result then
-  begin
-    AError := cTexts[TGeneratedFilesText.GitFailed].Fmt([AArgs[0], Trim(AOutput)]);
-  end;
-end;
-
 /// <summary>Dateien der Einträge laut git ls-files, je Datei mit dem Skript ihres Eintrags; False mit Grund in
 /// AError.</summary>
 function ExpandEntries(const AGit: TCheckCiGit; const ARoot: string; const AEntries: TArray<TGeneratedFile>;
@@ -147,7 +134,7 @@ begin
   AFiles := nil;
   for mEntry in AEntries do
   begin
-    if not TryGit(AGit, ARoot, ['ls-files', '--', mEntry.Path], mOutput, AError) then
+    if not TCheckCiBases.TryGit(AGit, ARoot, ['ls-files', '--', mEntry.Path], mOutput, AError) then
     begin
       Exit(False);
     end;
@@ -179,7 +166,7 @@ begin
   AError := '';
   mOutput := '';
   // Ohne Dateien vergliche git alles.
-  Result := (AFiles = nil) or TryGit(AGit, ARoot, mArgs, mOutput, AError);
+  Result := (AFiles = nil) or TCheckCiBases.TryGit(AGit, ARoot, mArgs, mOutput, AError);
   mChanged := OutputLines(mOutput);
   for mIndex := 0 to High(AFiles) do
   begin

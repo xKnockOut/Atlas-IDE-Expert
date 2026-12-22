@@ -20,7 +20,8 @@
 /// Dateien (README.md, von Hand gepflegt mit erzeugten Regelzahlen) nur, wenn sich allein diese Zahlen unterscheiden.
 /// Gegenüber main-merging oder main entfällt das: In einen Pull Request dorthin gehören sie hinein.
 /// Exit-Code: 0 ohne neue Treffer, 1 mit neuen Treffern oder geänderten erzeugten Dateien (die CI würde scheitern),
-/// 3 bei Fehlern.</remarks>
+/// 3 bei Fehlern und immer, wenn etwas Verlangtes ungeprüft blieb: gescheiterter Prüflauf, geänderte Unit in keiner
+/// Projektdatei, unbekanntes Package.</remarks>
 unit Core.CheckCi;
 
 interface
@@ -71,7 +72,8 @@ type
     Findings: TArray<TCheckCiFinding>;
     /// <summary>Treffer in Dateien, die die Änderung nicht berührt (zählen erst nach dem Merge).</summary>
     Ignored: Integer;
-    /// <summary>Grund, wenn der Prüflauf scheiterte; '' sonst.</summary>
+    /// <summary>Grund, wenn der Prüflauf scheiterte oder geänderte Units fehlen; '' heißt vollständig geprüft.
+    /// </summary>
     Error: string;
   end;
 
@@ -81,6 +83,8 @@ type
     Base: TCheckCiBase;
     Scope: TCheckCiScope;
     Packages: TArray<TCheckCiPackage>;
+    /// <summary>Verlangte Packages, die keine Änderung betrifft; ungeprüft wie in der CI.</summary>
+    Unaffected: TArray<string>;
     Scripts: TArray<TCheckCiScript>;
     Table: TCheckCiTable;
     /// <summary>Geänderte erzeugte Dateien mit dem Skript, das sie schreibt.</summary>
@@ -89,6 +93,8 @@ type
     Error: string;
     /// <summary>Zahl der neuen Treffer aller Packages.</summary>
     function NewFindings: Integer;
+    /// <summary>Zahl der Packages ohne vollständige Prüfung.</summary>
+    function Incomplete: Integer;
     /// <summary>Exit-Code: 0, 1 mit neuen Treffern oder geänderten erzeugten Dateien, 3 bei einem Fehler.</summary>
     function ExitCode: Integer;
   end;
@@ -136,7 +142,9 @@ uses
 type
 {$SCOPEDENUMS ON}
   TCheckCiText = (Header, AllPackages, PackageLine, Ignored, Failed, Scripts, NoScripts, ResultFailed, ResultClean,
-    TableUnreadable, Formats, NoRepository, Generated, GeneratedNumbers, GeneratedReset, ResultGenerated);
+    TableUnreadable, Formats, NoRepository, Generated, GeneratedNumbers, GeneratedReset, ResultGenerated,
+    ResultIncomplete, NoReason, BadOutput, NotInProject, UnknownPackages, Unaffected, ToolMissing, TimedOut, Cancelled,
+    NotRun, ExitCode);
 {$SCOPEDENUMS OFF}
 
 const
@@ -146,7 +154,7 @@ const
     (De: '%s: %d neue Treffer'; En: '%s: %d new findings'),
     (De: '  (%d Treffer in nicht geänderten Dateien nicht gewertet; der Lauf nach dem Merge zählt sie)';
     En: '  (%d findings in unchanged files not counted; the run after the merge counts them)'),
-    (De: '%s: Prüflauf gescheitert: %s'; En: '%s: check run failed: %s'),
+    (De: '%s: Prüflauf unvollständig: %s'; En: '%s: check run incomplete: %s'),
     (De: 'Noch auszuführen:'; En: 'Still to run:'),
     (De: 'Keine Prüfskripte nötig.'; En: 'No check scripts needed.'),
     (De: 'Ergebnis: %d neue Treffer (die CI würde scheitern)'; En: 'Result: %d new findings (CI would fail)'),
@@ -160,7 +168,21 @@ const
     (De: '  %s  (nur die Zahlen aus %s)'; En: '  %s  (only the numbers from %s)'),
     (De: '  Zurücksetzen: git checkout %s -- <Dateien>'; En: '  Reset: git checkout %s -- <files>'),
     (De: 'Ergebnis: %d erzeugte Dateien geändert (die CI würde scheitern)';
-    En: 'Result: %d generated files changed (CI would fail)'));
+    En: 'Result: %d generated files changed (CI would fail)'),
+    (De: 'Ergebnis: unvollständig, %d Packages nicht oder nicht ganz geprüft';
+    En: 'Result: incomplete, %d packages not or not fully checked'),
+    (De: 'kein Grund genannt'; En: 'no reason given'),
+    (De: 'Ausgabe nicht lesbar: "%s"'; En: 'output unreadable: "%s"'),
+    (De: 'geändert, aber in keiner Projektdatei und deshalb nicht geprüft: %s';
+    En: 'changed, but in no project file and therefore not checked: %s'),
+    (De: 'Unbekannte Packages (erwartet wird der ganze Name, z. B. Atlas.IDE.Designer): %s';
+    En: 'Unknown packages (the full name is expected, e.g. Atlas.IDE.Designer): %s'),
+    (De: '%s: von den Änderungen nicht betroffen'; En: '%s: not affected by the changes'),
+    (De: '%s nicht gefunden'; En: '%s not found'),
+    (De: 'Zeitlimit von %d s überschritten'; En: 'time limit of %d s exceeded'),
+    (De: 'abgebrochen'; En: 'cancelled'),
+    (De: 'nicht ausgeführt (%s)'; En: 'not run (%s)'),
+    (De: 'Exit-Code %d'; En: 'exit code %d'));
 
   /// <summary>Zeitlimit eines Prüflaufs je Package (ein großes Package braucht ohne Cache einige Minuten).</summary>
   cCheckTimeoutMs = 30 * 60 * 1000;
@@ -180,23 +202,25 @@ begin
   end;
 end;
 
-function TCheckCiResult.ExitCode: Integer;
+function TCheckCiResult.Incomplete: Integer;
 var
   mPackage: TCheckCiPackage;
 begin
-  if Error <> '' then
-  begin
-    Exit(TFindingsOutput.cExitFailure);
-  end;
+  Result := 0;
   for mPackage in Packages do
   begin
-    if mPackage.Error <> '' then
-    begin
-      Exit(TFindingsOutput.cExitFailure);
-    end;
+    Inc(Result, Ord(mPackage.Error <> ''));
   end;
+end;
+
+function TCheckCiResult.ExitCode: Integer;
+begin
   Result := TFindingsOutput.cExitClean;
-  if (NewFindings > 0) or (Generated <> nil) then
+  if (Error <> '') or (Incomplete > 0) then
+  begin
+    Result := TFindingsOutput.cExitFailure;
+  end
+  else if (NewFindings > 0) or (Generated <> nil) then
   begin
     Result := TFindingsOutput.cExitFindings;
   end;
@@ -229,8 +253,10 @@ begin
   end;
 end;
 
-/// <summary>Treffer einer Datei aus der Ausgabe von --check an APackage anhängen bzw. zählen.</summary>
-procedure AddFileFindings(var APackage: TCheckCiPackage; AFile: TJSONObject; const AScope: TCheckCiScope);
+/// <summary>Treffer einer Datei aus der Ausgabe von --check an APackage anhängen bzw. zählen und die Datei in AChecked
+/// eintragen.</summary>
+procedure AddFileFindings(var APackage: TCheckCiPackage; AFile: TJSONObject; const AScope: TCheckCiScope;
+  var AChecked: TArray<string>);
 var
   mPath: string;
   mFindings: TJSONArray;
@@ -242,6 +268,7 @@ begin
     Exit;
   end;
   mPath := 'Packages/' + APackage.Name + '/' + mPath.Replace('\', '/');
+  AChecked := AChecked + [mPath];
   for mItem in mFindings do
   begin
     if not AScope.CountsAll(APackage.Name) and not AScope.IsChanged(mPath) then
@@ -263,27 +290,34 @@ var
   mRoot: TJSONValue;
   mFiles: TJSONArray;
   mFile: TJSONValue;
+  mChecked, mMissing: TArray<string>;
 begin
   Result := Default(TCheckCiPackage);
   Result.Name := AName;
+  mChecked := nil;
   mRoot := TJSONObject.ParseJSONValue(AJson);
   try
     if (mRoot = nil) or not mRoot.TryGetValue<TJSONArray>('files', mFiles) then
     begin
-      Result.Error := Copy(AJson, 1, 200);
+      Result.Error := cTexts[TCheckCiText.BadOutput].Fmt([Copy(AJson, 1, 200)]);
       Exit;
     end;
     for mFile in mFiles do
     begin
       if mFile is TJSONObject then
       begin
-        AddFileFindings(Result, TJSONObject(mFile), AScope);
+        AddFileFindings(Result, TJSONObject(mFile), AScope, mChecked);
       end;
     end;
   finally
     mRoot.Free;
   end;
   TArray.Sort<TCheckCiFinding>(Result.Findings, TComparer<TCheckCiFinding>.Construct(CompareFindings));
+  mMissing := AScope.Unchecked(AName, mChecked);
+  if mMissing <> nil then
+  begin
+    Result.Error := cTexts[TCheckCiText.NotInProject].Fmt([string.Join(', ', mMissing)]);
+  end;
 end;
 
 /// <summary>Plugin-Packages auf der Platte (Packages/Atlas.IDE.*/&lt;Name&gt;.dproj), mit AChosen nur diese.</summary>
@@ -307,6 +341,41 @@ begin
     begin
       Result := Result + [mName];
     end;
+  end;
+end;
+
+/// <summary>Einträge aus ANames, die in AList fehlen (Groß- und Kleinschreibung gleich), in ihrer Reihenfolge.
+/// </summary>
+function Missing(const ANames, AList: TArray<string>): TArray<string>;
+var
+  mName: string;
+begin
+  Result := nil;
+  for mName in ANames do
+  begin
+    if IndexText(mName, AList) < 0 then
+    begin
+      Result := Result + [mName];
+    end;
+  end;
+end;
+
+/// <summary>Gibt es alle verlangten Packages? False mit den unbekannten in AError: Ein Tippfehler prüfte sonst nichts
+/// und sähe aus wie „keine neuen Treffer“.</summary>
+function PackagesExist(const ARoot: string; const AChosen: TArray<string>; out AError: string): Boolean;
+var
+  mUnknown: TArray<string>;
+begin
+  AError := '';
+  mUnknown := nil;
+  if AChosen <> nil then
+  begin
+    mUnknown := Missing(AChosen, KnownPackages(ARoot, nil));
+  end;
+  Result := mUnknown = nil;
+  if not Result then
+  begin
+    AError := cTexts[TCheckCiText.UnknownPackages].Fmt([string.Join(', ', mUnknown)]);
   end;
 end;
 
@@ -336,11 +405,10 @@ var
   mIndex: Integer;
 begin
   AChanges := nil;
-  Result := AHost.Git(ARoot, ['diff', '--name-status', ABase], mStatus) and
-    AHost.Git(ARoot, ['ls-files', '--others', '--exclude-standard'], mUntracked);
+  Result := TCheckCiBases.TryGit(AHost.Git, ARoot, ['diff', '--name-status', ABase], mStatus, AError) and
+    TCheckCiBases.TryGit(AHost.Git, ARoot, ['ls-files', '--others', '--exclude-standard'], mUntracked, AError);
   if not Result then
   begin
-    AError := Trim(mStatus + ' ' + mUntracked);
     Exit;
   end;
   AChanges := TCheckCiPlan.ParseGit(mStatus, mUntracked);
@@ -383,6 +451,10 @@ begin
     Result := Default(TCheckCiPackage);
     Result.Name := AName;
     Result.Error := mError;
+    if Trim(mError) = '' then
+    begin
+      Result.Error := cTexts[TCheckCiText.NoReason].Text;
+    end;
   end;
 end;
 
@@ -446,7 +518,8 @@ begin
     AResult.Error := cTexts[TCheckCiText.NoRepository].Fmt([ARequest.Folder]);
     Exit;
   end;
-  Result := TCheckCiBases.Resolve(AHost.Git, ARoot, ARequest.Since, AResult.Base, AResult.Error) and
+  Result := PackagesExist(ARoot, ARequest.Packages, AResult.Error) and
+    TCheckCiBases.Resolve(AHost.Git, ARoot, ARequest.Since, AResult.Base, AResult.Error) and
     ChangesOf(AHost, ARoot, AResult.Base.Commit, AChanges, AResult.Error) and
     TableOf(ARoot, AResult.Table, AResult.Error);
 end;
@@ -455,13 +528,19 @@ class function TCheckCi.Run(const ARequest: TCheckCiRequest; const AHost: TCheck
 var
   mRoot, mName: string;
   mChanges: TArray<TCheckCiChange>;
+  mKnown: TArray<string>;
 begin
   Result := Default(TCheckCiResult);
   if not Prepare(ARequest, AHost, Result, mRoot, mChanges) then
   begin
     Exit;
   end;
-  Result.Scope := TCheckCiPlan.Scope(mChanges, KnownPackages(mRoot, ARequest.Packages));
+  mKnown := KnownPackages(mRoot, ARequest.Packages);
+  Result.Scope := TCheckCiPlan.Scope(mChanges, mKnown);
+  if ARequest.Packages <> nil then
+  begin
+    Result.Unaffected := Missing(mKnown, Result.Scope.Packages);
+  end;
   if not FillGenerated(AHost, mRoot, Result) then
   begin
     Exit;
@@ -481,7 +560,10 @@ begin
   if APackage.Error <> '' then
   begin
     ALines.Add(cTexts[TCheckCiText.Failed].Fmt([APackage.Name, APackage.Error]));
-    Exit;
+    if APackage.Findings = nil then
+    begin
+      Exit;
+    end;
   end;
   ALines.Add(cTexts[TCheckCiText.PackageLine].Fmt([APackage.Name, Length(APackage.Findings)]));
   mRule := '';
@@ -566,6 +648,7 @@ end;
 procedure AddResultText(ALines: TStrings; const AResult: TCheckCiResult);
 var
   mPackage: TCheckCiPackage;
+  mName: string;
 begin
   ALines.Add(cTexts[TCheckCiText.Header].Fmt([AResult.Base.Caption, Length(AResult.Scope.Changed),
     Length(AResult.Scope.Packages)]));
@@ -578,10 +661,18 @@ begin
   begin
     AddPackageText(ALines, mPackage, AResult.Table);
   end;
+  for mName in AResult.Unaffected do
+  begin
+    ALines.Add(cTexts[TCheckCiText.Unaffected].Fmt([mName]));
+  end;
   ALines.Add('');
   AddScriptsText(ALines, AResult.Scripts);
   ALines.Add('');
   AddGeneratedText(ALines, AResult);
+  if AResult.Incomplete > 0 then
+  begin
+    ALines.Add(cTexts[TCheckCiText.ResultIncomplete].Fmt([AResult.Incomplete]));
+  end;
   if AResult.NewFindings > 0 then
   begin
     ALines.Add(cTexts[TCheckCiText.ResultFailed].Fmt([AResult.NewFindings]));
@@ -708,6 +799,7 @@ begin
     mRoot.AddPair('allPackages', TJSONBool.Create(AResult.Scope.All));
     mRoot.AddPair('allReason', AResult.Scope.AllReason);
     mRoot.AddPair('packages', PackagesJson(AResult));
+    mRoot.AddPair('unaffected', TJsonBuild.Strings(AResult.Unaffected));
     mRoot.AddPair('scripts', ScriptsJson(AResult.Scripts));
     mRoot.AddPair('generated', GeneratedJson(AResult.Generated));
     mRoot.AddPair('newFindings', TJSONNumber.Create(AResult.NewFindings));
@@ -715,6 +807,28 @@ begin
     Result := mRoot.ToJSON;
   finally
     mRoot.Free;
+  end;
+end;
+
+/// <summary>Warum ARun nicht gelang, aus Ausgang und Exit-Code, dahinter der Text von stderr. Der allein genügt nicht:
+/// Er fehlt, wenn der Prozess vorher endet (Speichermangel), oder ist nur die letzte Fortschrittsmeldung.</summary>
+function ReasonOf(const ARun: TAtlasVcsRunResult; const AExecutable: string; ATimeoutMs: Cardinal): string;
+begin
+  case ARun.Outcome of
+    TAtlasVcsOutcome.Ok:
+      Result := cTexts[TCheckCiText.ExitCode].Fmt([ARun.ExitCode]);
+    TAtlasVcsOutcome.ToolMissing:
+      Result := cTexts[TCheckCiText.ToolMissing].Fmt([AExecutable]);
+    TAtlasVcsOutcome.TimedOut:
+      Result := cTexts[TCheckCiText.TimedOut].Fmt([ATimeoutMs div 1000]);
+    TAtlasVcsOutcome.Cancelled:
+      Result := cTexts[TCheckCiText.Cancelled].Text;
+  else
+    Result := cTexts[TCheckCiText.NotRun].Fmt([AtlasVcsOutcomeName(ARun.Outcome)]);
+  end;
+  if Trim(ARun.ErrorText) <> '' then
+  begin
+    Result := Result + ': ' + Trim(ARun.ErrorText);
   end;
 end;
 
@@ -729,7 +843,7 @@ begin
   Result := (mRun.Outcome = TAtlasVcsOutcome.Ok) and (mRun.ExitCode = 0);
   if not Result then
   begin
-    AOutput := Trim(mRun.ErrorText);
+    AOutput := ReasonOf(mRun, AExecutable, ATimeoutMs);
   end;
 end;
 
