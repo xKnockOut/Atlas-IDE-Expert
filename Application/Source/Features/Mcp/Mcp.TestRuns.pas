@@ -59,6 +59,7 @@ uses
 {$ENDIF}
   System.SysUtils,
   System.IOUtils,
+  Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Localization.Texts,
   Atlas.Text.DUnitX.CommandLine,
   Mcp.Server,
@@ -146,7 +147,7 @@ begin
     begin
       // Ohne Präambel: Sonst begänne der erste Name mit einem BOM.
       mListFile := ChangeFileExt(mResultFile, '.run.txt');
-      TFile.WriteAllBytes(mListFile, TEncoding.UTF8.GetBytes(TDUnitXCommandLine.RunListText(ARequest.Tests)));
+      TAtomicFile.WriteBytes(mListFile, TEncoding.UTF8.GetBytes(TDUnitXCommandLine.RunListText(ARequest.Tests)));
       mProcess.Arguments := TDUnitXCommandLine.ArgumentsWithList(mResultFile, mListFile, ARequest.Tests);
     end;
     mRun := TLimitedRuns.Run(AProcess, mProcess, ARequest.Limits);

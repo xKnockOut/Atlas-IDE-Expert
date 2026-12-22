@@ -93,6 +93,7 @@ uses
   System.IOUtils,
   System.StrUtils,
   Atlas.Text.Lines,
+  Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.History.ChangedFiles;
 
@@ -184,7 +185,7 @@ begin
   if Exists then
   begin
     ForceDirectories(ExtractFileDir(AFileName));
-    TFile.WriteAllBytes(AFileName, Bytes);
+    TAtomicFile.WriteBytes(AFileName, Bytes);
   end
   else if FileExists(AFileName) then
   begin
