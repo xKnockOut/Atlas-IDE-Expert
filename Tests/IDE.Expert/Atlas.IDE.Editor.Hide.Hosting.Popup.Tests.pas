@@ -25,6 +25,10 @@ type
     procedure MenuOfBlockEndLabelLikeMockup;
     [Test]
     procedure MenuOnlyOffersScopesOfElement;
+    /// <summary>Issue-Hinweis an der unit-Zeile (#2440): einmal je Datei, also ohne „Nur hier“; Namen in beiden
+    /// Sprachen.</summary>
+    [Test]
+    procedure IssueHintOffersFileAndEverywhere;
     [Test]
     procedure SeveralElementsGetSubmenus;
     [Test]
@@ -66,6 +70,7 @@ uses
   Atlas.IDE.Debugger.Shell.SettingsSection,
   Atlas.IDE.Rules.Shell.SettingsSection,
   Atlas.IDE.Assistants.Shell.SettingsSection,
+  Atlas.IDE.Tracker.Shell.SettingsSection,
   Atlas.IDE.Editor.Shell.SettingsSection.View,
   Atlas.IDE.Editor.Shell.SettingsSection.Code,
   Atlas.IDE.Editor.Shell.SettingsSection.Completion,
@@ -144,6 +149,26 @@ begin
     Assert.AreEqual(3, Integer(mMenu.Menu.Items.Count));
     Assert.AreEqual(2, Integer(Length(mMenu.Choices)));
     Assert.AreEqual<TAtlasHideScope>(TAtlasHideScope.Everywhere, mMenu.Choices[0].Scope);
+  finally
+    mMenu.Free;
+  end;
+end;
+
+procedure TAtlasHideUiTests.IssueHintOffersFileAndEverywhere;
+var
+  mMenu: TAtlasHideMenu;
+begin
+  mMenu := TAtlasHideMenu.Create(nil);
+  try
+    mMenu.Build([Target(TAtlasDrawnElement.IssueCounts)]);
+    Assert.AreEqual(4, Integer(mMenu.Menu.Items.Count));
+    Assert.AreEqual('In dieser Datei ausblenden', mMenu.Menu.Items[0].Caption);
+    Assert.AreEqual('Issue-Hinweise an der unit-Zeile überall ausblenden', mMenu.Menu.Items[1].Caption);
+    Assert.AreEqual('Issue-Hinweis an der unit-Zeile', TAtlasHideMenu.ElementName(TAtlasDrawnElement.IssueCounts,
+      False));
+    TAtlasStrings.Language := TAtlasLanguage.English;
+    Assert.AreEqual('issue hint at the unit line', TAtlasHideMenu.ElementName(TAtlasDrawnElement.IssueCounts, False));
+    Assert.AreEqual('issue hints at the unit line', TAtlasHideMenu.ElementName(TAtlasDrawnElement.IssueCounts, True));
   finally
     mMenu.Free;
   end;
@@ -294,7 +319,9 @@ begin
     // Vorschau der Vervollständigung (Reiter Vervollständigung des Moduls Editor, #1455).
     TAtlasEditorCompletionSection,
     // Änderungsmarken der KI-Assistenten (#2616).
-    TAtlasAssistantsSettingsSection]);
+    TAtlasAssistantsSettingsSection,
+    // Issue-Hinweis an der unit-Zeile (#2440).
+    TAtlasTrackerSettingsSection]);
   mHost := TForm.CreateNew(nil);
   try
     mPage := TAtlasSettingsPage.Create(mHost);

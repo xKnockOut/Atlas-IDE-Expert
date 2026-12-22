@@ -30,7 +30,8 @@ type
     ElementTestCoverage, ElementTestCoveragePlural, ElementCodeLensCoveredBy, ElementCodeLensCoveredByPlural,
     ElementCodeLensUntested, ElementCodeLensUntestedPlural, ElementThreadsInSource, ElementThreadsInSourcePlural,
     ElementOwnershipHints, ElementOwnershipHintsPlural, ElementMutationResults, ElementMutationResultsPlural,
-    ElementMovableUses, ElementMovableUsesPlural, ElementAssistantEdits, ElementAssistantEditsPlural);
+    ElementMovableUses, ElementMovableUsesPlural, ElementAssistantEdits, ElementAssistantEditsPlural,
+    ElementIssueCounts, ElementIssueCountsPlural);
 
   TAtlasHideTexts = class
   public
@@ -138,7 +139,9 @@ const
      'verschiebbarer uses-Eintrag',
      'verschiebbare uses-Einträge',
      'Marke einer KI-Änderung',
-     'Marken von KI-Änderungen'),
+     'Marken von KI-Änderungen',
+     'Issue-Hinweis an der unit-Zeile',
+     'Issue-Hinweise an der unit-Zeile'),
     ('Hide here only',
      'Hide in this file',
      'Hide %s everywhere',
@@ -229,7 +232,9 @@ const
      'movable uses entry',
      'movable uses entries',
      'AI change mark',
-     'AI change marks'));
+     'AI change marks',
+     'issue hint at the unit line',
+     'issue hints at the unit line'));
 
 { TAtlasHideTexts }
 
