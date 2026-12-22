@@ -45,6 +45,17 @@ type
     /// <summary>Scheitert Kopie oder Prüfung, steht der Grund am Projekt.</summary>
     [Test]
     procedure RunProjectKeepsError;
+    /// <summary>Scheitert die Prüfung ohne jeden Text, gilt das Projekt nicht als gelungen: Der Grund nennt das
+    /// Prüfziel und dass der Lauf nichts dazu sagte.</summary>
+    [Test]
+    procedure SilentFailureIsAnError;
+    /// <summary>Dasselbe über Prozesse: Programm fehlt, Zeitlimit und ein von außen beendeter Prüflauf.</summary>
+    [Test]
+    procedure SilentProcessFailureIsAnError;
+    /// <summary>Fehlt der Ordner der Projektdatei, nennt der Fehler ihn, statt einen Prozess dort zu starten.
+    /// </summary>
+    [Test]
+    procedure MissingProjectFolderIsNamed;
     /// <summary>Höchstens "parallel" Prüfungen gleichzeitig; Ergebnisse in der Reihenfolge der Liste.</summary>
     [Test]
     procedure RunAllRespectsParallel;
@@ -71,12 +82,35 @@ uses
   Atlas.Common.Findings.CorpusRun,
   Atlas.Common.Findings.CorpusRatings,
   Atlas.Common.Findings.Output,
+  Atlas.VersionControl.Repository.Contract,
   Core.CommandLine;
+
+type
+  /// <summary>Läufer ohne Prozesse, der nichts auf stdout und stderr schreibt.</summary>
+  TSilentRunner = class(TInterfacedObject, IAtlasVcsRunner)
+  public
+    /// <summary>Ausgang jedes Aufrufs.</summary>
+    Outcome: TAtlasVcsOutcome;
+    /// <summary>Exit-Code jedes Aufrufs.</summary>
+    ExitCode: Integer;
+    /// <summary>Bisherige Aufrufe, je Programm und Argumente.</summary>
+    Calls: TArray<string>;
+    /// <summary>Merkt den Aufruf und antwortet mit Outcome und ExitCode.</summary>
+    function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+      ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+  end;
 
 const
   cList = '{"parallel": 2, "samplePerRule": 2, "projects": [' +
     '{"name": "eigen", "folder": "Eigen"},' +
     '{"name": "Indy", "repo": "IndySockets/Indy", "dproj": "Lib/Indy.dproj"}]}';
+
+function TSilentRunner.Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
+  ATimeoutMs: Cardinal): TAtlasVcsRunResult;
+begin
+  Calls := Calls + [AExecutable + ' ' + string.Join(' ', AArguments)];
+  Result := TAtlasVcsRunResult.Make(Outcome, ExitCode, nil);
+end;
 
 procedure TLinterCorpusTests.Setup;
 begin
@@ -257,6 +291,60 @@ begin
   mRun := TLinterCorpus.RunProject(ListProjects('{"projects": [{"name": "x", "folder": "fehlt"}]}')[0], FFolder,
     Host);
   Assert.IsTrue(mRun.Error <> '', 'Ordner fehlt');
+end;
+
+procedure TLinterCorpusTests.SilentFailureIsAnError;
+var
+  mHost: TCorpusHost;
+  mRun: TCorpusProjectRun;
+begin
+  mHost := Host;
+  mHost.Check :=
+    function(const ATarget: string; out AJson, AError: string): Boolean
+    begin
+      AJson := '';
+      AError := '';
+      Result := False;
+    end;
+  mRun := TLinterCorpus.RunProject(ListProjects(cList)[1], FFolder, mHost);
+  Assert.IsTrue(mRun.Error.Contains('Indy.dproj'), mRun.Error);
+  Assert.IsTrue(mRun.Error.Contains('ohne Angabe'), mRun.Error);
+end;
+
+procedure TLinterCorpusTests.SilentProcessFailureIsAnError;
+
+  function ErrorOf(AOutcome: TAtlasVcsOutcome; AExitCode: Integer): string;
+  var
+    mRunner: TSilentRunner;
+    mKeep: IAtlasVcsRunner;
+  begin
+    mRunner := TSilentRunner.Create;
+    mKeep := mRunner;
+    mRunner.Outcome := AOutcome;
+    mRunner.ExitCode := AExitCode;
+    Result := TLinterCorpus.RunProject(ListProjects(cList)[0], FFolder,
+      TLinterCorpus.ProcessHost(mKeep, 'git', 'AtlasServer', '')).Error;
+  end;
+
+begin
+  Assert.IsTrue(ErrorOf(TAtlasVcsOutcome.ToolMissing, -1) <> '', 'Programm fehlt');
+  Assert.IsTrue(ErrorOf(TAtlasVcsOutcome.TimedOut, -1) <> '', 'Zeitlimit');
+  Assert.IsTrue(ErrorOf(TAtlasVcsOutcome.Ok, 137) <> '', 'von außen beendet');
+end;
+
+procedure TLinterCorpusTests.MissingProjectFolderIsNamed;
+var
+  mRunner: TSilentRunner;
+  mKeep: IAtlasVcsRunner;
+  mRun: TCorpusProjectRun;
+begin
+  mRunner := TSilentRunner.Create;
+  mKeep := mRunner;
+  mRunner.Outcome := TAtlasVcsOutcome.ToolMissing;
+  mRun := TLinterCorpus.RunProject(ListProjects('{"projects": [{"name": "eigen", "folder": "Eigen", ' +
+    '"dproj": "Libs/P.dproj"}]}')[0], FFolder, TLinterCorpus.ProcessHost(mKeep, 'git', 'AtlasServer', ''));
+  Assert.AreEqual('Ordner ' + TPath.Combine(TPath.Combine(FFolder, 'Eigen'), 'Libs') + ' fehlt', mRun.Error);
+  Assert.AreEqual(0, Integer(Length(mRunner.Calls)));
 end;
 
 procedure TLinterCorpusTests.RunAllRespectsParallel;

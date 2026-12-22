@@ -54,7 +54,8 @@ type
       TCorpusHost; static;
     /// <summary>Ordner des Projekts: "folder" relativ zu AListFolder, sonst die Kopie unter cCacheFolder.</summary>
     class function RootOf(const AProject: TCorpusProject; const AListFolder: string): string; static;
-    /// <summary>Kopiert bei Bedarf und prüft ein Projekt.</summary>
+    /// <summary>Kopiert bei Bedarf und prüft ein Projekt. Scheitert etwas, steht der Grund in Error, auch wenn AHost
+    /// keinen nennt: Ein leerer Error heißt gelungen.</summary>
     class function RunProject(const AProject: TCorpusProject; const AListFolder: string;
       const AHost: TCorpusHost): TCorpusProjectRun; static;
     /// <summary>Alle Projekte, parallel mit Obergrenze; Ergebnisse in der Reihenfolge der Liste.</summary>
@@ -86,7 +87,7 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  TLinterCorpusText = (MissingFolder, Unreadable, BadPrevious, Progress, Leftover);
+  TLinterCorpusText = (MissingFolder, Unreadable, BadPrevious, Progress, Leftover, NoReason);
 
 {$SCOPEDENUMS OFF}
 
@@ -97,11 +98,23 @@ const
     (De: 'Der Vorlauf %s ist keine Ablage eines Korpuslaufs'; En: 'The previous run %s is not a stored corpus run'),
     (De: '[%d/%d] %s fertig'; En: '[%d/%d] %s done'),
     (De: 'Die unfertige Kopie %s lässt sich nicht löschen; bitte von Hand löschen';
-    En: 'The unfinished copy %s cannot be deleted; please delete it by hand'));
+    En: 'The unfinished copy %s cannot be deleted; please delete it by hand'),
+    (De: 'Die Prüfung von %s endete ohne Angabe eines Grundes';
+    En: 'The check of %s ended without giving a reason'));
   /// <summary>Höchstdauer einer Kopie von github.com.</summary>
   cCloneTimeoutMs = 30 * 60 * 1000;
   /// <summary>Höchstdauer der Prüfung eines Projekts.</summary>
   cCheckTimeoutMs = 60 * 60 * 1000;
+
+/// <summary>Ordner, in dem --check ATarget prüft: ATarget selbst oder der Ordner der Projektdatei.</summary>
+function CheckFolder(const ATarget: string): string;
+begin
+  Result := ATarget;
+  if not TDirectory.Exists(ATarget) then
+  begin
+    Result := ExtractFileDir(ATarget);
+  end;
+end;
 
 class function TLinterCorpus.ProcessHost(const ARunner: IAtlasVcsRunner; const AGit, AServer, AIndexCache: string):
   TCorpusHost;
@@ -117,15 +130,18 @@ begin
       mArgs: TArray<string>;
       mFolder: string;
     begin
+      mFolder := CheckFolder(ATarget);
+      if not TDirectory.Exists(mFolder) then
+      begin
+        // Ohne Arbeitsordner startet kein Prozess; der Läufer meldete dann ein fehlendes Programm.
+        AJson := '';
+        AError := cTexts[TLinterCorpusText.MissingFolder].Fmt([mFolder]);
+        Exit(False);
+      end;
       mArgs := ['--check', ATarget, '--format', 'json', '--fail-on', 'never'];
       if AIndexCache <> '' then
       begin
         mArgs := mArgs + ['--index-cache', AIndexCache];
-      end;
-      mFolder := ATarget;
-      if not TDirectory.Exists(mFolder) then
-      begin
-        mFolder := ExtractFilePath(ATarget);
       end;
       Result := TCheckCi.RunText(ARunner, AServer, mFolder, mArgs, cCheckTimeoutMs, AJson);
       AError := '';
@@ -236,7 +252,7 @@ class function TLinterCorpus.RunProject(const AProject: TCorpusProject; const AL
   const AHost: TCorpusHost): TCorpusProjectRun;
 var
   mWatch: TStopwatch;
-  mRoot, mJson, mError: string;
+  mRoot, mTarget, mJson, mError: string;
 begin
   Result := Default(TCorpusProjectRun);
   Result.Name := AProject.Name;
@@ -244,9 +260,14 @@ begin
   mRoot := RootOf(AProject, AListFolder);
   if EnsureRoot(AProject, mRoot, AHost, mError) then
   begin
-    if AHost.Check(TCorpus.CheckTarget(AProject, mRoot), mJson, mError) then
+    mTarget := TCorpus.CheckTarget(AProject, mRoot);
+    if AHost.Check(mTarget, mJson, mError) then
     begin
       Result.Findings := TCorpus.FindingsOf(AProject.Name, mRoot, mJson, Result.Units, mError);
+    end
+    else if Trim(mError) = '' then
+    begin
+      mError := cTexts[TLinterCorpusText.NoReason].Fmt([mTarget]);
     end;
   end;
   Result.Error := mError;
