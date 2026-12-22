@@ -3122,6 +3122,7 @@ uses
   Atlas.IDE.Editor.Outline.Hosting.Frame.Members in '..\Packages\Atlas.IDE.Editor\Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Frame.Members.pas',
   Atlas.IDE.Editor.Outline.Hosting.DragGesture in '..\Packages\Atlas.IDE.Editor\Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.DragGesture.pas',
   Atlas.IDE.Editor.Outline.Hosting.Frame.Tests in 'IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.Frame.Tests.pas',
+  Atlas.IDE.Editor.Outline.Hosting.Frame.Plans.Tests in 'IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.Frame.Plans.Tests.pas',
   Atlas.IDE.Editor.Outline.Hosting.Bar in '..\Packages\Atlas.IDE.Editor\Source\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.Bar.pas',
   Atlas.IDE.Editor.Outline.Hosting.Bar.Tests in 'IDE.Expert\Atlas.IDE.Editor.Outline.Hosting.Bar.Tests.pas',
   Atlas.IDE.Analysis.Architecture.Model in '..\Packages\Atlas.IDE.Analysis\Source\Architecture\Atlas.IDE.Analysis.Architecture.Model.pas',

@@ -32,6 +32,10 @@ type
     [Test]
     procedure DeletedMethodLeavesNeighboursAlone;
     [Test]
+    procedure NewMethodBehindChangedLine;
+    [Test]
+    procedure ReplacedLinesStayTogether;
+    [Test]
     procedure BlocksMoveDownOnlyOverEqualLines;
     [Test]
     procedure NewBodyOfKnownDeclarationIsModified;
@@ -229,7 +233,7 @@ end;
 
 function TBefore.Changes: TAtlasLineChangeList;
 begin
-  Result := TAtlasOutlineChangePlan.MovedDown(TAtlasLineChanges.Compute(TTextLines.SplitLines(Old),
+  Result := TAtlasOutlineChangePlan.Aligned(TAtlasLineChanges.Compute(TTextLines.SplitLines(Old),
     TTextLines.SplitLines(New)), TTextLines.SplitLines(New));
 end;
 
@@ -411,6 +415,29 @@ begin
   Assert.AreEqual('TKasse:1', mBefore.Deleted);
 end;
 
+procedure TAtlasOutlineChangePlanTests.NewMethodBehindChangedLine;
+var
+  mBefore: TBefore;
+begin
+  // Die letzte Anweisung von Buchen und die neue Methode dahinter: ein Block „geändert“ bis zum neuen „begin“.
+  mBefore := Source.Added('    procedure Leeren;'#10).Added('procedure TKasse.Leeren;'#10'begin'#10'end;'#10#10)
+    .Was('  Runden;'#10, '  Ruf;'#10);
+  Assert.AreEqual(5, TAtlasLineChanges.Compute(TTextLines.SplitLines(mBefore.Old),
+    TTextLines.SplitLines(mBefore.New))[1].Count, 'Voraussetzung: ein Block');
+  Assert.AreEqual('TKasse:geändert,Buchen:geändert,Leeren:neu', mBefore.Marks);
+  Assert.AreEqual(3, Integer(Length(mBefore.Changes)));
+  Assert.AreEqual(Ord(TAtlasLineChangeKind.Modified), Ord(mBefore.Changes[1].Kind));
+  Assert.AreEqual(1, mBefore.Changes[1].Count);
+  Assert.AreEqual(37, mBefore.Changes[2].Line);
+end;
+
+procedure TAtlasOutlineChangePlanTests.ReplacedLinesStayTogether;
+begin
+  // Eine Zeile durch zwei ersetzt: Welche neu ist, sagt der Vergleich nicht.
+  Assert.AreEqual('TKasse:geändert,FSumme:geändert,FStand:geändert',
+    Source.Was('    FSumme: Integer;'#10'    FStand: Integer;'#10, '    FAlt: Word;'#10).Marks);
+end;
+
 procedure TAtlasOutlineChangePlanTests.BlocksMoveDownOnlyOverEqualLines;
 var
   mChanges: TAtlasLineChangeList;
@@ -427,7 +454,7 @@ begin
   mChanges[2].Count := 1;
   mChanges[2].OldLines := ['aa'];
   // Die Löschung rückt bis vor den geänderten Block, der stehen bleibt, der erste Block danach bis vor „ac“.
-  mChanges := TAtlasOutlineChangePlan.MovedDown(mChanges, ['aa', 'ab', 'aa', 'ab', 'ac', 'aa', 'aa']);
+  mChanges := TAtlasOutlineChangePlan.Aligned(mChanges, ['aa', 'ab', 'aa', 'ab', 'ac', 'aa', 'aa']);
   Assert.AreEqual(2, mChanges[0].Line);
   Assert.AreEqual(5, mChanges[1].Line);
   Assert.AreEqual('ab,ac', string.Join(',', mChanges[1].OldLines));
@@ -436,7 +463,7 @@ begin
   SetLength(mChanges, 1);
   mChanges[0].Line := 0;
   mChanges[0].Count := 1;
-  mChanges := TAtlasOutlineChangePlan.MovedDown(mChanges, ['aa', 'aa', 'aa']);
+  mChanges := TAtlasOutlineChangePlan.Aligned(mChanges, ['aa', 'aa', 'aa']);
   Assert.AreEqual(2, mChanges[0].Line);
 end;
 

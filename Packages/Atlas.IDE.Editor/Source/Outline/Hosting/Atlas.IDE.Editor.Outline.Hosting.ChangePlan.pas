@@ -10,8 +10,9 @@
 /// - Gelöschte Zeilen im Bereich eines Typs außerhalb seiner Mitglieder zählen beim innersten Typ; Rows hängt dafür
 ///   nach seinen eigenen Mitgliedern die Zeile „Zeilen gelöscht (n)“ an. Löschungen zwischen Rümpfen im
 ///   implementation-Teil gehören zu keinem Eintrag.
-/// - MovedDown rückt die Blöcke vorher an die Grenzen der Methoden: Ein Zeilenvergleich darf eine neue Methode auch
-///   vom „end;“ der Methode darüber bis zu ihrem „begin“ melden, dann wären beide geändert statt eine neu.
+/// - Aligned rückt die Blöcke vorher an die Grenzen der Methoden: Ein Zeilenvergleich darf eine neue Methode auch
+///   vom „end;“ der Methode darüber bis zu ihrem „begin“ melden, dann wären beide geändert statt eine neu. Dasselbe
+///   gilt, wenn er sie mit einer geänderten Zeile davor zu einem Block verbindet.
 /// - TAtlasOutlineChangeFollower fragt den Vergleich im Takt der Gliederung, weil es keine Meldung über einen neuen
 ///   gibt, und sagt, wann er sich geändert hat.
 /// - Own nennt die Treffer für den Filter „Nur geänderte“: bei Typen nur, was nicht schon ein Mitglied zeigt.</remarks>
@@ -40,8 +41,9 @@ type
   TAtlasOutlineChangePlan = class
   public
     /// <summary>AChanges mit hinzugefügten und gelöschten Blöcken so weit unten, wie derselbe Vergleich es zulässt;
-    /// ALines sind die Zeilen des Puffers.</summary>
-    class function MovedDown(const AChanges: TAtlasLineChangeList; const ALines: TArray<string>):
+    /// ein geänderter Block gibt dabei seine überzähligen Zeilen ab, wenn sie sich verschieben lassen. ALines sind
+    /// die Zeilen des Puffers.</summary>
+    class function Aligned(const AChanges: TAtlasLineChangeList; const ALines: TArray<string>):
       TAtlasLineChangeList; static;
     /// <summary>Änderungen AChanges (Zeilen des Puffers) auf die Knoten ANodes verteilt.</summary>
     class function Build(const ANodes: TAtlasOutlineNodes; const AChanges: TAtlasLineChangeList):
@@ -80,7 +82,7 @@ type
     function Follow(const ASource: IAtlasLineChangesLookup; const AFileName, AText: string): Boolean;
     /// <summary>Gibt es einen Vergleich, auch ohne Unterschied?</summary>
     property Known: Boolean read FKnown;
-    /// <summary>Änderungen für TAtlasOutlineChangePlan.Build (MovedDown).</summary>
+    /// <summary>Änderungen für TAtlasOutlineChangePlan.Build (Aligned).</summary>
     property Changes: TAtlasLineChangeList read FChanges;
   end;
 
@@ -365,24 +367,30 @@ end;
 
 { TAtlasOutlineChangePlan }
 
-/// <summary>AChange um höchstens so viele Zeilen nach unten rücken, dass er vor ALimit bleibt: Jede übersprungene
-/// Zeile gleicht der ersten des Blocks, der sie dafür am Ende bekommt.</summary>
-procedure MoveDown(var AChange: TAtlasLineChange; const ALines: TArray<string>; ALimit: Integer);
+/// <summary>Hinzugefügten Block AChange nach unten rücken, höchstens bis ALimit: Jede übersprungene Zeile gleicht
+/// der, die er dafür am Ende bekommt.</summary>
+procedure MoveAdded(var AChange: TAtlasLineChange; const ALines: TArray<string>; ALimit: Integer);
+begin
+  while (AChange.Line + AChange.Count < ALimit) and
+    (ALines[AChange.Line] = ALines[AChange.Line + AChange.Count]) do
+  begin
+    Inc(AChange.Line);
+    Inc(AChange.OldLine);
+  end;
+end;
+
+/// <summary>Löschung AChange nach unten rücken, höchstens bis ALimit: Jede übersprungene Zeile gleicht der ersten
+/// gelöschten, die dafür ans Ende kommt.</summary>
+procedure MoveDeleted(var AChange: TAtlasLineChange; const ALines: TArray<string>; ALimit: Integer);
 var
   mOld: TArray<string>;
   mFirst: Integer;
 begin
-  if AChange.Kind = TAtlasLineChangeKind.Added then
+  mOld := AChange.OldLines;
+  if mOld = nil then
   begin
-    while (AChange.Line + AChange.Count < ALimit) and
-      (ALines[AChange.Line] = ALines[AChange.Line + AChange.Count]) do
-    begin
-      Inc(AChange.Line);
-      Inc(AChange.OldLine);
-    end;
     Exit;
   end;
-  mOld := AChange.OldLines;
   mFirst := 0;
   while (AChange.Line < ALimit) and (mOld[mFirst mod Length(mOld)] = ALines[AChange.Line]) do
   begin
@@ -394,9 +402,34 @@ begin
   AChange.OldLines := Copy(mOld, mFirst, Length(mOld)) + Copy(mOld, 0, mFirst);
 end;
 
-class function TAtlasOutlineChangePlan.MovedDown(const AChanges: TAtlasLineChangeList;
+/// <summary>Überzählige Zeilen des geänderten Blocks AChange als hinzugefügten Block ATail abtrennen; False und
+/// unverändert, wenn sie sich nicht verschieben lassen und so nichts dafür spricht.</summary>
+function SplitTail(var AChange: TAtlasLineChange; const ALines: TArray<string>; ALimit: Integer;
+  out ATail: TAtlasLineChange): Boolean;
+var
+  mReplaced: Integer;
+begin
+  mReplaced := Length(AChange.OldLines);
+  ATail := Default(TAtlasLineChange);
+  ATail.Kind := TAtlasLineChangeKind.Added;
+  ATail.Line := AChange.Line + mReplaced;
+  ATail.Count := AChange.Count - mReplaced;
+  ATail.OldLine := AChange.OldLine + mReplaced;
+  if ATail.Count > 0 then
+  begin
+    MoveAdded(ATail, ALines, ALimit);
+  end;
+  Result := (ATail.Count > 0) and (ATail.Line > AChange.Line + mReplaced);
+  if Result then
+  begin
+    AChange.Count := mReplaced;
+  end;
+end;
+
+class function TAtlasOutlineChangePlan.Aligned(const AChanges: TAtlasLineChangeList;
   const ALines: TArray<string>): TAtlasLineChangeList;
 var
+  mTail: TAtlasLineChange;
   mIndex, mLimit: Integer;
 begin
   Result := Copy(AChanges);
@@ -404,10 +437,16 @@ begin
   // Von unten, jeder Block höchstens bis zum nächsten.
   for mIndex := High(Result) downto 0 do
   begin
-    if (Result[mIndex].Kind = TAtlasLineChangeKind.Added) or ((Result[mIndex].Kind = TAtlasLineChangeKind.Deleted)
-      and (Result[mIndex].OldLines <> nil)) then
-    begin
-      MoveDown(Result[mIndex], ALines, mLimit);
+    case Result[mIndex].Kind of
+      TAtlasLineChangeKind.Added:
+        MoveAdded(Result[mIndex], ALines, mLimit);
+      TAtlasLineChangeKind.Deleted:
+        MoveDeleted(Result[mIndex], ALines, mLimit);
+    else
+      if SplitTail(Result[mIndex], ALines, mLimit, mTail) then
+      begin
+        Insert(mTail, Result, mIndex + 1);
+      end;
     end;
     mLimit := Min(mLimit, Result[mIndex].Line);
   end;
@@ -555,7 +594,7 @@ procedure TAtlasOutlineChangeFollower.Take(AKnown: Boolean; const ADelivered: TA
 begin
   FKnown := AKnown;
   FDelivered := ADelivered;
-  FChanges := TAtlasOutlineChangePlan.MovedDown(ADelivered, ALines);
+  FChanges := TAtlasOutlineChangePlan.Aligned(ADelivered, ALines);
 end;
 
 function TAtlasOutlineChangeFollower.Follow(const ASource: IAtlasLineChangesLookup; const AFileName,
