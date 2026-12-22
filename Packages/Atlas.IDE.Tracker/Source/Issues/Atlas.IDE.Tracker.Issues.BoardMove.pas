@@ -2,8 +2,8 @@
 /// zurückspringen.</summary>
 /// <remarks>
 /// Verschieben im Fenster „Atlas-Board“ (#1272): Prüfen, ob die Karte in die
-/// Spalte darf (ohne Verbindung gesperrt, Workflow von YouTrack nennt die
-/// erlaubten Übergänge), Rückfrage (issues.board.confirmMove; „Nicht mehr
+/// Spalte darf (ohne Verbindung oder Recht im Tracker, #2437, gesperrt,
+/// Workflow von YouTrack nennt die erlaubten Übergänge), Rückfrage (issues.board.confirmMove; „Nicht mehr
 /// fragen“ schaltet sie aus), die Karte sofort in der Zielspalte zeigen und im
 /// Hintergrund über IAtlasTrackerBoards.MoveCard schreiben. Moving sperrt schon
 /// während der Rückfrage Aktualisieren und weiteres Ziehen; danach werden Karte
@@ -110,17 +110,20 @@ begin
   FMessage.Clear;
 end;
 
-/// <summary>Darf ACard nach AColumn? Ohne Verbindung kein Schreiben (#1272: Ziehen ohne Netz gesperrt); verbietet es
-/// der Workflow des Trackers, nennt die Statuszeile die erlaubten Übergänge.</summary>
+/// <summary>Darf ACard nach AColumn? Ohne Verbindung kein Schreiben (#1272: Ziehen ohne Netz gesperrt); fehlt das
+/// Recht, nennt die Statuszeile es, verbietet es der Workflow des Trackers, die erlaubten Übergänge.</summary>
 function TAtlasIdeBoardMove.Allowed(const AFrame: IAtlasBoardView; ACard,
   AColumn: Integer; out AJob: TMoveJob): Boolean;
 var
   mCard: TAtlasBoardCard;
   mCheck: TAtlasBoardMoveCheck;
+  mLock: string;
 begin
   AJob := Default(TMoveJob);
   AJob.Snapshot := AFrame.Snapshot;
-  mCheck := TAtlasBoardPlan.MoveCheck(FLoad.Online, FLoad.CanWrite, AJob.Snapshot, ACard, AColumn);
+  // Die Ansicht lässt gesperrte Karten nicht ziehen; die Rechte können seitdem neu gelesen sein.
+  mLock := FLoad.LockOf(AFrame.Card(ACard)).Change;
+  mCheck := TAtlasBoardPlan.MoveCheck(FLoad.Online, FLoad.CanWrite, mLock = '', AJob.Snapshot, ACard, AColumn);
   Result := mCheck = TAtlasBoardMoveCheck.Allowed;
   case mCheck of
     TAtlasBoardMoveCheck.Allowed:
@@ -131,6 +134,8 @@ begin
       end;
     TAtlasBoardMoveCheck.Locked:
       AFrame.SetStatus(TAtlasBoardMessages.Text(TAtlasBoardMessageId.BoardMoveLocked));
+    TAtlasBoardMoveCheck.NoRight:
+      AFrame.SetStatus(mLock);
     TAtlasBoardMoveCheck.Refused:
       // Gleiche Spalte oder Spalte ohne Wert: ohne Meldung.
       ;

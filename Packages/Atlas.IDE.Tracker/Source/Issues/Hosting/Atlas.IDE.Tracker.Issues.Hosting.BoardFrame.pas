@@ -23,8 +23,11 @@
 /// beim Ziehen nicht hervorgehoben. Klick meldet Events.Open,
 /// Doppelklick Events.Start, Rechtsklick zeigt das Kontextmenü (Beginnen, Prüfen …,
 /// Vorschau, Im Browser öffnen, Kennung kopieren, Mir zuweisen). Mit
-/// CanDrag = False (ohne Netz) lässt sich nichts ziehen. Filter „Nur meine“
-/// und Suche wirken lokal. Netz, Zwischenspeicher und Schreiben liegen in der
+/// CanDrag = False (ohne Netz) lässt sich nichts ziehen. Karten, für die im
+/// Tracker ein Recht fehlt (#2437, SetLocks), lassen sich nicht ziehen; Tooltip,
+/// Mauszeiger und Statuszeile nennen den Grund, das Kontextmenü an den
+/// gesperrten Einträgen (kein Zeichen auf der Karte: das Schloss heißt „hängt
+/// ab von“). Filter „Nur meine“ und Suche wirken lokal. Netz, Zwischenspeicher und Schreiben liegen in der
 /// IDE-Schicht. Die DFM ist leer, weil TCustomFrame.Create für abgeleitete
 /// Frames eine Ressource verlangt; aufgebaut wird im Code.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.BoardFrame;
@@ -44,6 +47,7 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout,
+  Atlas.IDE.Tracker.Issues.Hosting.BoardPainter,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.Vcl.Controls.BarCustomizer;
 
@@ -53,6 +57,8 @@ type
     Open: TAtlasBoardCardEvent;
     Start: TAtlasBoardCardEvent;
     Move: TAtlasBoardMoveEvent;
+    /// <summary>Ziehen einer gesperrten Karte versucht; der Grund.</summary>
+    Refused: TProc<string>;
     /// <summary>Rechtsklick auf eine Karte; Punkt in Bildschirmkoordinaten.</summary>
     Context: TProc<Integer, TPoint>;
     /// <summary>Beschriftung einer Spalte (Board-Nummer, -1 = ohne Spalte).</summary>
@@ -72,21 +78,26 @@ type
     FFolds: TAtlasBoardFolds;
     FActiveKey: string;
     FCanDrag: Boolean;
-    FPressCard: Integer;
+    /// <summary>Gedrückte Karte (-1 = keine) und ihr Ziehen.</summary>
+    FDrag: TAtlasBoardPaintDrag;
     FPressPoint: TPoint;
-    FDragging: Boolean;
-    FDragPoint: TPoint;
-    FDropColumn: Integer;
+    /// <summary>Die gedrückte Karte ist gesperrt, der Versuch gemeldet.</summary>
+    FRefused: Boolean;
+    /// <summary>Sperren je Karte des Stands; kürzer = Rest frei.</summary>
+    FLocks: TArray<TAtlasBoardCardLock>;
     FEvents: TAtlasBoardViewEvents;
     FRules: IAtlasBoardRules;
-    /// <summary>Die Spalte unter der gezogenen Karte nimmt sie an (Regeln des Trackers).</summary>
-    FDropAllowed: Boolean;
     /// <summary>Maße der Karten und Spalten für die aktuelle Schrift.</summary>
     function Metrics: TAtlasBoardMetrics;
     /// <summary>Laufendes Ziehen abbrechen.</summary>
     procedure CancelDrag;
+    /// <summary>Die Maus ist mit der gedrückten Karte gewandert: Ziehen beginnen bzw. bei einer Sperre den Grund
+    /// melden.</summary>
+    procedure LiftCard;
     /// <summary>Maus verlässt das Board: gedrückte Karte vergessen, außer beim Ziehen.</summary>
     procedure CMMouseLeave(var AMessage: TMessage); message CM_MOUSELEAVE;
+    /// <summary>Tooltip der gesperrten Karte unter der Maus; über allem anderen keiner.</summary>
+    procedure CMHintShow(var AMessage: TCMHintShow); message CM_HINTSHOW;
   protected
     procedure Paint; override;
     procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
@@ -102,6 +113,8 @@ type
     procedure Relayout(AWidth: Integer);
     /// <summary>Stand ASnapshot mit den sichtbaren Karten AVisible zeigen.</summary>
     procedure SetData(const ASnapshot: TAtlasBoardSnapshot; const AVisible: TArray<Integer>);
+    /// <summary>Sperre der Karte ACard; frei auch ohne solche Karte.</summary>
+    function LockOf(ACard: Integer): TAtlasBoardCardLock;
     /// <summary>Gezeigter Stand des Boards.</summary>
     property Snapshot: TAtlasBoardSnapshot read FSnapshot;
     /// <summary>Anordnung der Spalten und Karten.</summary>
@@ -115,6 +128,8 @@ type
     property ActiveKey: string read FActiveKey write FActiveKey;
     /// <summary>Dürfen Karten gezogen werden?</summary>
     property CanDrag: Boolean read FCanDrag write FCanDrag;
+    /// <summary>Sperren ohne Recht im Tracker (#2437), je Karte des Stands; nil = alles frei.</summary>
+    property Locks: TArray<TAtlasBoardCardLock> read FLocks write FLocks;
     /// <summary>Ereignisse der Ansicht.</summary>
     property Events: TAtlasBoardViewEvents read FEvents write FEvents;
     /// <summary>Regeln für Ziehen und Ablegen; nil = nichts lässt sich verschieben.</summary>
@@ -161,6 +176,29 @@ type
     function ChosenSprint(out AId: string): Boolean;
   end;
 
+  /// <summary>Statuszeile über den Karten: der Text der Steuerung, nach dem Versuch an einer gesperrten Karte (#2437)
+  /// deren Grund, solange er gilt.</summary>
+  TAtlasBoardStatus = class
+  private
+    FLabel: TLabel;
+    /// <summary>Text der Steuerung.</summary>
+    FText: string;
+    /// <summary>Gezeigter Grund einer Sperre; '' = FText ist zu sehen.</summary>
+    FReason: string;
+    /// <summary>AText im Label; '' blendet es aus.</summary>
+    procedure Display(const AText: string);
+  public
+    /// <summary>Statuszeile im Label ALabel; es gehört dem Frame.</summary>
+    constructor Create(ALabel: TLabel);
+    /// <summary>Text der Steuerung; '' = keine Zeile.</summary>
+    procedure Show(const AText: string);
+    /// <summary>Grund AReason einer Sperre zeigen; False ohne ('' = frei).</summary>
+    function Refuse(const AReason: string): Boolean;
+    /// <summary>Neue Sperren ALocks: Gilt der gezeigte Grund für keine Karte mehr, kommt der Text der Steuerung
+    /// zurück.</summary>
+    procedure LocksChanged(const ALocks: TArray<TAtlasBoardCardLock>);
+  end;
+
   TAtlasBoardFrame = class;
 
   /// <summary>Kontextmenü einer Karte: Beginnen, Prüfen …, Vorschau, Im Browser öffnen, Kennung kopieren, Mir
@@ -175,6 +213,8 @@ type
   public
     /// <summary>Menü zu Karten des Frames AFrame.</summary>
     constructor Create(AFrame: TAtlasBoardFrame);
+    /// <summary>Einträge auf die Karte ACard einstellen: gesperrte grau mit Grund (#2437).</summary>
+    procedure Prepare(ACard: Integer);
     /// <summary>Menü zur Karte ACard an APoint (Bildschirmkoordinaten).</summary>
     procedure Popup(ACard: Integer; const APoint: TPoint);
     /// <summary>Menü.</summary>
@@ -190,11 +230,11 @@ type
 
   TAtlasBoardFrame = class(TFrame, IAtlasBoardView)
   private
-    FRules: IAtlasBoardRules;
     FParts: TAtlasBoardFrameParts;
     FChoices: TAtlasBoardChoices;
     FCardMenu: TAtlasBoardCardMenu;
-    FColors: TAtlasColors;
+    /// <summary>Statuszeile über den Karten.</summary>
+    FStatus: TAtlasBoardStatus;
     FBoard: TAtlasBoardFrameState;
     FEvents: TAtlasBoardFrameEvents;
     /// <summary>Kopfleiste: Board, Sprint, „Nur meine“/„Alle“, Suche, Aktualisieren.</summary>
@@ -235,6 +275,8 @@ type
     /// <inheritdoc/>
     procedure SetCanDrag(AValue: Boolean);
     /// <inheritdoc/>
+    procedure SetLocks(const ALocks: TArray<TAtlasBoardCardLock>);
+    /// <inheritdoc/>
     procedure SetOnlyMine(AValue: Boolean);
     /// <summary>Karten nach Filter und Suche.</summary>
     function VisibleCards: TArray<Integer>;
@@ -274,9 +316,9 @@ uses
   Winapi.Windows,
   Vcl.Graphics,
   Vcl.Clipbrd,
+  Atlas.Vcl.Controls.ControlLocks,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Hosting.BoardPainter,
   Atlas.Vcl.Theme.Scaling,
   Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Controls.Helpers;
@@ -315,11 +357,12 @@ begin
   ControlStyle := ControlStyle + [csOpaque, csDoubleClicks];
   DoubleBuffered := True;
   TabStop := True;
+  // Für CM_HINTSHOW an gesperrten Karten.
+  ShowHint := True;
   FColors := TAtlasColors.Light;
   FFolds := TAtlasBoardFolds.Create;
-  FPressCard := -1;
-  FDropColumn := TAtlasBoardLayout.cNoColumn;
-  FDropAllowed := False;
+  FDrag.Card := -1;
+  FDrag.DropColumn := TAtlasBoardLayout.cNoColumn;
 end;
 
 destructor TAtlasBoardView.Destroy;
@@ -333,7 +376,8 @@ var
   mCard: Integer;
 begin
   inherited;
-  if CanFocus then
+  // CanFocus prüft das Formular nicht: in einem unsichtbaren wirft SetFocus.
+  if Showing and CanFocus then
   begin
     SetFocus;
   end;
@@ -350,9 +394,9 @@ begin
   begin
     Exit;
   end;
-  FPressCard := mCard;
+  FDrag.Card := mCard;
+  FDrag.Dragging := False;
   FPressPoint := Point(X, Y);
-  FDragging := False;
   // Schmal: Klick auf die Kopfzeile klappt die Gruppe; breit: Klick auf den Namen die Swimlane.
   if (mCard < 0) and FLayout.Narrow and (FLayout.HeaderAt(Point(X, Y)) <> TAtlasBoardLayout.cNoColumn) then
   begin
@@ -366,29 +410,58 @@ begin
   end;
 end;
 
+function TAtlasBoardView.LockOf(ACard: Integer): TAtlasBoardCardLock;
+begin
+  Result := Default(TAtlasBoardCardLock);
+  if (ACard >= 0) and (ACard <= High(FLocks)) then
+  begin
+    Result := FLocks[ACard];
+  end;
+end;
+
+procedure TAtlasBoardView.LiftCard;
+var
+  mReason: string;
+begin
+  mReason := LockOf(FDrag.Card).Change;
+  if mReason = '' then
+  begin
+    FDrag.Dragging := True;
+    MouseCapture := True;
+  end
+  else if not FRefused then
+  begin
+    FRefused := True;
+    Cursor := crNoDrop;
+    if Assigned(FEvents.Refused) then
+    begin
+      FEvents.Refused(mReason);
+    end;
+  end;
+end;
+
 procedure TAtlasBoardView.MouseMove(Shift: TShiftState; X, Y: Integer);
 var
   mDistance: Integer;
 begin
   inherited;
-  if (FPressCard < 0) or not (ssLeft in Shift) then
+  if (FDrag.Card < 0) or not (ssLeft in Shift) then
   begin
     Exit;
   end;
   mDistance := MulDiv(cDragDistance, CurrentPPI, cDesignPpi);
-  if not FDragging and FCanDrag and ((Abs(X - FPressPoint.X) > mDistance) or (Abs(Y - FPressPoint.Y) > mDistance))
-  then
+  if not FDrag.Dragging and FCanDrag and
+    ((Abs(X - FPressPoint.X) > mDistance) or (Abs(Y - FPressPoint.Y) > mDistance)) then
   begin
-    FDragging := True;
-    MouseCapture := True;
+    LiftCard;
   end;
-  if FDragging then
+  if FDrag.Dragging then
   begin
-    FDragPoint := Point(X, Y);
-    FDropColumn := FLayout.ColumnAt(FDragPoint);
+    FDrag.Offset := Point(X - FPressPoint.X, Y - FPressPoint.Y);
+    FDrag.DropColumn := FLayout.ColumnAt(Point(X, Y));
     // Spalten, die der Workflow des Trackers sicher nicht zulässt, nehmen nichts an (Grund beim Loslassen).
-    FDropAllowed := (FRules <> nil) and FRules.Allowed(FSnapshot, FPressCard, FDropColumn);
-    if FDropAllowed then
+    FDrag.DropAllowed := (FRules <> nil) and FRules.Allowed(FSnapshot, FDrag.Card, FDrag.DropColumn);
+    if FDrag.DropAllowed then
     begin
       Cursor := crDrag;
     end
@@ -404,17 +477,20 @@ procedure TAtlasBoardView.MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y
 var
   mCard, mColumn: Integer;
   mDragging: Boolean;
+  mRefused: Boolean;
 begin
   inherited;
   if Button <> mbLeft then
   begin
     Exit;
   end;
-  mCard := FPressCard;
-  mDragging := FDragging;
+  mCard := FDrag.Card;
+  mDragging := FDrag.Dragging;
+  mRefused := FRefused;
   mColumn := FLayout.ColumnAt(Point(X, Y));
   CancelDrag;
-  if mCard < 0 then
+  // Nach dem Versuch an einer gesperrten Karte ist das Loslassen kein Klick.
+  if (mCard < 0) or mRefused then
   begin
     Exit;
   end;
@@ -446,7 +522,7 @@ end;
 procedure TAtlasBoardView.KeyDown(var Key: Word; Shift: TShiftState);
 begin
   inherited;
-  if (Key = VK_ESCAPE) and FDragging then
+  if (Key = VK_ESCAPE) and FDrag.Dragging then
   begin
     Key := 0;
     CancelDrag;
@@ -503,11 +579,7 @@ begin
   mInput.ActiveKey := FActiveKey;
   mInput.Folds := FFolds;
   mInput.ColumnName := FEvents.ColumnName;
-  mInput.Drag.Dragging := FDragging;
-  mInput.Drag.Card := FPressCard;
-  mInput.Drag.DropColumn := FDropColumn;
-  mInput.Drag.DropAllowed := FDropAllowed;
-  mInput.Drag.Offset := Point(FDragPoint.X - FPressPoint.X, FDragPoint.Y - FPressPoint.Y);
+  mInput.Drag := FDrag;
   mInput.PixelsPerInch := CurrentPPI;
   mInput.Gap := Metrics.Gap;
   mPainter := TAtlasBoardPainter.Create(Canvas, mInput);
@@ -520,14 +592,14 @@ end;
 
 procedure TAtlasBoardView.CancelDrag;
 begin
-  if FDragging then
+  if FDrag.Dragging then
   begin
     MouseCapture := False;
   end;
-  FDragging := False;
-  FPressCard := -1;
-  FDropColumn := TAtlasBoardLayout.cNoColumn;
-  FDropAllowed := False;
+  FDrag := Default(TAtlasBoardPaintDrag);
+  FDrag.Card := -1;
+  FDrag.DropColumn := TAtlasBoardLayout.cNoColumn;
+  FRefused := False;
   Cursor := crDefault;
   Invalidate;
 end;
@@ -535,10 +607,35 @@ end;
 procedure TAtlasBoardView.CMMouseLeave(var AMessage: TMessage);
 begin
   inherited;
-  if not FDragging then
+  if FRefused then
   begin
-    FPressCard := -1;
+    CancelDrag;
+  end
+  else if not FDrag.Dragging then
+  begin
+    FDrag.Card := -1;
   end;
+end;
+
+procedure TAtlasBoardView.CMHintShow(var AMessage: TCMHintShow);
+var
+  mPlace: TAtlasBoardPlace;
+  mReason: string;
+begin
+  mReason := '';
+  if FLayout.PlaceOf(FLayout.CardAt(AMessage.HintInfo.CursorPos), mPlace) then
+  begin
+    mReason := LockOf(mPlace.Card).Change;
+  end;
+  if mReason = '' then
+  begin
+    // Kein Hinweis: Als gezeigter gälte er für die ganze Fläche, und die nächste Karte bliebe stumm.
+    AMessage.Result := 1;
+    Exit;
+  end;
+  AMessage.HintInfo.HintStr := mReason;
+  AMessage.HintInfo.CursorRect := mPlace.Bounds;
+  AMessage.Result := 0;
 end;
 
 procedure TAtlasBoardView.Relayout(AWidth: Integer);
@@ -669,39 +766,129 @@ begin
   Result := Chosen(FSprints, FSprintIds, AId);
 end;
 
+{ TAtlasBoardStatus }
+
+constructor TAtlasBoardStatus.Create(ALabel: TLabel);
+begin
+  inherited Create;
+  FLabel := ALabel;
+end;
+
+procedure TAtlasBoardStatus.Display(const AText: string);
+begin
+  FLabel.Caption := AText;
+  FLabel.Visible := AText <> '';
+end;
+
+procedure TAtlasBoardStatus.Show(const AText: string);
+begin
+  FText := AText;
+  FReason := '';
+  Display(AText);
+end;
+
+function TAtlasBoardStatus.Refuse(const AReason: string): Boolean;
+begin
+  Result := AReason <> '';
+  if Result then
+  begin
+    FReason := AReason;
+    Display(AReason);
+  end;
+end;
+
+procedure TAtlasBoardStatus.LocksChanged(const ALocks: TArray<TAtlasBoardCardLock>);
+var
+  mLock: TAtlasBoardCardLock;
+begin
+  if FReason = '' then
+  begin
+    Exit;
+  end;
+  for mLock in ALocks do
+  begin
+    if (mLock.Change = FReason) or (mLock.Start = FReason) then
+    begin
+      Exit;
+    end;
+  end;
+  Show(FText);
+end;
+
 { TAtlasBoardCardMenu }
 
-constructor TAtlasBoardCardMenu.Create(AFrame: TAtlasBoardFrame);
-
-  procedure Add(const ACaption: string; ACommand: TBoardMenu);
-  var
-    mItem: TMenuItem;
-  begin
-    mItem := TMenuItem.Create(FMenu);
-    mItem.Caption := ACaption;
-    mItem.Tag := Ord(ACommand);
-    mItem.OnClick := ItemClick;
-    mItem.Default := ACommand = TBoardMenu.Start;
-    FMenu.Items.Add(mItem);
+/// <summary>Beschriftung des Eintrags ACommand ohne Sperre.</summary>
+function MenuText(ACommand: TBoardMenu): string;
+begin
+  case ACommand of
+    TBoardMenu.Start:
+      Result := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardMenuStart);
+    TBoardMenu.Review:
+      Result := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewCommand);
+    TBoardMenu.Preview:
+      Result := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardMenuPreview);
+    TBoardMenu.Browse:
+      Result := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardMenuBrowse);
+    TBoardMenu.Copy:
+      Result := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardMenuCopy);
+  else
+    Result := TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardMenuAssign);
   end;
+end;
 
+/// <summary>Grund aus ALock, der den Eintrag ACommand sperrt; '' = frei.</summary>
+function MenuLock(ACommand: TBoardMenu; const ALock: TAtlasBoardCardLock): string;
+begin
+  case ACommand of
+    TBoardMenu.Start:
+      Result := ALock.Start;
+    TBoardMenu.Review, TBoardMenu.Assign:
+      Result := ALock.Change;
+  else
+    Result := '';
+  end;
+end;
+
+constructor TAtlasBoardCardMenu.Create(AFrame: TAtlasBoardFrame);
+var
+  mCommand: TBoardMenu;
+  mItem: TMenuItem;
 begin
   inherited Create;
   FFrame := AFrame;
   FCard := -1;
   // Das Menü gehört dem Frame.
   FMenu := TPopupMenu.Create(AFrame);
-  Add(TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardMenuStart), TBoardMenu.Start);
-  Add(TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewCommand), TBoardMenu.Review);
-  Add(TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardMenuPreview), TBoardMenu.Preview);
-  Add(TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardMenuBrowse), TBoardMenu.Browse);
-  Add(TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardMenuCopy), TBoardMenu.Copy);
-  Add(TAtlasBoardStrings.Text(TAtlasBoardTextId.BoardMenuAssign), TBoardMenu.Assign);
+  for mCommand := Low(TBoardMenu) to High(TBoardMenu) do
+  begin
+    mItem := TMenuItem.Create(FMenu);
+    mItem.Caption := MenuText(mCommand);
+    mItem.Tag := Ord(mCommand);
+    mItem.OnClick := ItemClick;
+    mItem.Default := mCommand = TBoardMenu.Start;
+    FMenu.Items.Add(mItem);
+  end;
+end;
+
+procedure TAtlasBoardCardMenu.Prepare(ACard: Integer);
+var
+  mCommand: TBoardMenu;
+  mLock: TAtlasBoardCardLock;
+  mReason: string;
+begin
+  FCard := ACard;
+  mLock := FFrame.Parts.View.LockOf(ACard);
+  for mCommand := Low(TBoardMenu) to High(TBoardMenu) do
+  begin
+    mReason := MenuLock(mCommand, mLock);
+    FMenu.Items[Ord(mCommand)].Caption := TAtlasControlLocks.MenuCaption(MenuText(mCommand), mReason);
+    FMenu.Items[Ord(mCommand)].Enabled := mReason = '';
+  end;
 end;
 
 procedure TAtlasBoardCardMenu.Popup(ACard: Integer; const APoint: TPoint);
 begin
-  FCard := ACard;
+  Prepare(ACard);
   FMenu.Popup(APoint.X, APoint.Y);
 end;
 
@@ -835,7 +1022,15 @@ begin
   Result.Start :=
     procedure(ACard: Integer)
     begin
-      FireCard(mFrame.FEvents.Start, ACard);
+      if not mFrame.FStatus.Refuse(mFrame.FParts.View.LockOf(ACard).Start) then
+      begin
+        FireCard(mFrame.FEvents.Start, ACard);
+      end;
+    end;
+  Result.Refused :=
+    procedure(AReason: string)
+    begin
+      mFrame.FStatus.Refuse(AReason);
     end;
   Result.Move :=
     procedure(ACard, AColumn: Integer)
@@ -931,10 +1126,10 @@ end;
 constructor TAtlasBoardFrame.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
-  FColors := TAtlasColors.Light;
   FBoard.OnlyMine := True;
   AddHead;
   AddBody;
+  FStatus := TAtlasBoardStatus.Create(FParts.Status);
   FChoices := TAtlasBoardChoices.Create(FParts.Boards, FParts.Sprints);
   FCardMenu := TAtlasBoardCardMenu.Create(Self);
   CustomizeBoardBar(Self, FParts, FChoices, ButtonClick);
@@ -949,6 +1144,7 @@ begin
   FEvents := Default(TAtlasBoardFrameEvents);
   FreeAndNil(FCardMenu);
   FreeAndNil(FChoices);
+  FreeAndNil(FStatus);
   inherited;
 end;
 
@@ -983,7 +1179,6 @@ end;
 
 procedure TAtlasBoardFrame.SetRules(const ARules: IAtlasBoardRules);
 begin
-  FRules := ARules;
   FParts.View.Rules := ARules;
 end;
 
@@ -1021,7 +1216,6 @@ end;
 
 procedure TAtlasBoardFrame.ApplyColors(const AColors: TAtlasColors);
 begin
-  FColors := AColors;
   FParts.View.Colors := AColors;
   FParts.Scroll.Color := ToColor(AColors.Surface);
   FParts.Scroll.ParentBackground := False;
@@ -1032,8 +1226,7 @@ end;
 
 procedure TAtlasBoardFrame.SetStatus(const AText: string);
 begin
-  FParts.Status.Caption := AText;
-  FParts.Status.Visible := AText <> '';
+  FStatus.Show(AText);
 end;
 
 procedure TAtlasBoardFrame.SetLoading(AValue: Boolean);
@@ -1099,6 +1292,7 @@ procedure TAtlasBoardFrame.SetSnapshot(const ASnapshot: TAtlasBoardSnapshot; con
 begin
   FBoard.Snapshot := ASnapshot;
   FBoard.HasSnapshot := True;
+  FParts.View.Locks := nil;
   FParts.Empty.Visible := False;
   // Klapplisten brauchen ein Fenster; ohne Form bleibt die Auswahl leer (Tests).
   if GetParentForm(Self) <> nil then
@@ -1113,6 +1307,7 @@ procedure TAtlasBoardFrame.ShowNotice(const AText: string);
 begin
   FBoard.HasSnapshot := False;
   FBoard.Snapshot := TAtlasBoardSnapshot.Empty;
+  FParts.View.Locks := nil;
   FParts.View.SetData(FBoard.Snapshot, nil);
   FParts.View.Visible := False;
   FParts.Empty.Caption := AText;
@@ -1161,6 +1356,12 @@ begin
   FParts.View.CanDrag := AValue;
 end;
 
+procedure TAtlasBoardFrame.SetLocks(const ALocks: TArray<TAtlasBoardCardLock>);
+begin
+  FParts.View.Locks := ALocks;
+  FStatus.LocksChanged(ALocks);
+end;
+
 procedure TAtlasBoardFrame.SetOnlyMine(AValue: Boolean);
 begin
   FBoard.OnlyMine := AValue;
@@ -1174,12 +1375,12 @@ end;
 
 function TAtlasBoardFrame.VisibleCards: TArray<Integer>;
 begin
-  if FRules = nil then
+  if FParts.View.Rules = nil then
   begin
     Result := TAtlasBoardFrame.AllCards(FBoard.Snapshot);
     Exit;
   end;
-  Result := FRules.Visible(FBoard.Snapshot, FBoard.OnlyMine, FParts.Search.Text);
+  Result := FParts.View.Rules.Visible(FBoard.Snapshot, FBoard.OnlyMine, FParts.Search.Text);
 end;
 
 function TAtlasBoardFrame.StatusText: string;

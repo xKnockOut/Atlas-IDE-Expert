@@ -26,7 +26,11 @@
 ///   Kontextmenü: Beginnen, Prüfen … (#2126), Vorschau, Im Browser öffnen, Kennung kopieren,
 ///   Mir zuweisen (Schreibweg #1266).
 /// - „Nur meine“ gilt beim Öffnen nach issues.board.onlyMine, der Umschalter
-///   danach für die Sitzung.</remarks>
+///   danach für die Sitzung.
+/// - Fehlt im Tracker das Recht (#2437), sind Ziehen, Beginnen, Prüfen und
+///   Zuweisen gesperrt: Die Ansicht bekommt je Karte den Grund
+///   (TAtlasIdeBoardLoad), hier wird vor jeder Aktion noch einmal gefragt.
+///   „Aktualisieren“ liest auch die Rechte neu.</remarks>
 unit Atlas.IDE.Tracker.Issues.IdeBoard;
 
 interface
@@ -60,6 +64,8 @@ type
     function Frame: IAtlasBoardView;
     /// <summary>Regeln, Farben und Ereignisse an den Inhalt AFrame binden.</summary>
     procedure Wire(const AFrame: IAtlasBoardView);
+    /// <summary>„Aktualisieren“ im Fenster: Board und Rechte im Tracker neu lesen.</summary>
+    procedure ReloadAll;
     /// <summary>Karte ACard im Fenster „Atlas-Issue“ zeigen bzw. aus einem anderen Repository im Browser.</summary>
     procedure OpenCard(ACard: Integer);
     /// <summary>„Beginnen“ bzw. mit AReview „Prüfen …“ (#2126) an der Karte ACard.</summary>
@@ -134,6 +140,23 @@ begin
   Result := TAtlasTrackerViews.BoardView;
 end;
 
+procedure TAtlasIdeBoard.ReloadAll;
+begin
+  // Zuerst das Board: Es bestimmt, welcher Tracker gemeint ist.
+  FLoad.Reload;
+  FLoad.ReloadRights;
+end;
+
+/// <summary>Grund AReason einer Sperre in der Statuszeile von AFrame; False ohne ('' = frei).</summary>
+function Refused(const AFrame: IAtlasBoardView; const AReason: string): Boolean;
+begin
+  Result := AReason <> '';
+  if Result then
+  begin
+    AFrame.SetStatus(AReason);
+  end;
+end;
+
 procedure TAtlasIdeBoard.OpenCard(ACard: Integer);
 var
   mFrame: IAtlasBoardView;
@@ -158,6 +181,8 @@ procedure TAtlasIdeBoard.StartCard(ACard: Integer; AReview: Boolean);
 var
   mFrame: IAtlasBoardView;
   mCard: TAtlasBoardCard;
+  mLock: TAtlasBoardCardLock;
+  mReason: string;
   mAction: TProc<TAtlasTrackerIssue>;
 begin
   mFrame := Frame;
@@ -179,7 +204,16 @@ begin
   begin
     Exit;
   end;
-  mAction(mCard.Issue);
+  mLock := FLoad.LockOf(mCard);
+  mReason := mLock.Start;
+  if AReview then
+  begin
+    mReason := mLock.Change;
+  end;
+  if not Refused(mFrame, mReason) then
+  begin
+    mAction(mCard.Issue);
+  end;
 end;
 
 procedure TAtlasIdeBoard.BrowseCard(ACard: Integer);
@@ -208,6 +242,7 @@ end;
 procedure TAtlasIdeBoard.AssignCard(ACard: Integer);
 var
   mFrame: IAtlasBoardView;
+  mCard: TAtlasBoardCard;
   mKey: string;
   mKeep: IInterface;
   mOwner: TAtlasIdeBoard;
@@ -217,8 +252,9 @@ begin
   begin
     Exit;
   end;
-  mKey := mFrame.Card(ACard).Key;
-  if not TAtlasBoardPlan.Actionable(mKey) then
+  mCard := mFrame.Card(ACard);
+  mKey := mCard.Key;
+  if not TAtlasBoardPlan.Actionable(mKey) or Refused(mFrame, FLoad.LockOf(mCard).Change) then
   begin
     Exit;
   end;
@@ -261,7 +297,7 @@ begin
     begin
       if mKeep <> nil then
       begin
-        mOwner.FLoad.Reload;
+        mOwner.ReloadAll;
       end;
     end;
   AEvents.Board :=
