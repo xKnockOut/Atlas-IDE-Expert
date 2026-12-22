@@ -10,13 +10,17 @@
 /// - „Meintest du …“ nennt den ähnlichsten Vorschlag der Stelle. Vorschläge gibt
 ///   es nur zu einer Einfügemarke und nur zu dem, was davor steht: Zum
 ///   fertigen Wort „Offn“ kennt YouTrack keinen. Gefragt wird deshalb hinter dem
-///   ersten Zeichen der Stelle.</remarks>
+///   ersten Zeichen der Stelle.
+/// - Beim Weitertippen gelten Vorschläge und Fehlerstellen weiter, soweit sie
+///   noch passen, bis die nächste Antwort kommt; sonst verschwände die Liste mit
+///   jedem Zeichen.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Plan;
 
 interface
 
 uses
   System.Classes,
+  System.Types,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist;
 
 {$SCOPEDENUMS ON}
@@ -24,6 +28,22 @@ uses
 type
   /// <summary>Was eine Taste im Feld bewirkt; None läuft weiter.</summary>
   TAtlasQueryKey = (None, Open, Up, Down, PageUp, PageDown, Accept, Close);
+
+  /// <summary>Schon ermittelter Ersatz je Fehlerstelle eines Textes; mit Default(…) leer.</summary>
+  TAtlasQueryReplacements = record
+  private
+    /// <summary>Text, zu dem die Einträge gehören.</summary>
+    FText: string;
+    /// <summary>Anfang der Fehlerstellen.</summary>
+    FStarts: TArray<Integer>;
+    /// <summary>Ersatz dazu; '' = keiner.</summary>
+    FValues: TArray<string>;
+  public
+    /// <summary>Ersatz AValue für ARange in AText ('' = keiner); False, wenn noch nicht gefragt wurde.</summary>
+    function Find(const AText: string; const ARange: TAtlasQueryRange; out AValue: string): Boolean;
+    /// <summary>Merkt AValue; ein anderer Text vergisst die alten Einträge.</summary>
+    procedure Put(const AText: string; const ARange: TAtlasQueryRange; const AValue: string);
+  end;
 
   /// <summary>Entscheidungen des Eingabefelds.</summary>
   TAtlasQueryEditPlan = class
@@ -66,12 +86,24 @@ type
     class function BestMatch(const AAnswer: TAtlasQueryAnswer; const ARange: TAtlasQueryRange): string; static;
     /// <summary>Einfügemarke, mit der nach einem Ersatz für ARange gefragt wird.</summary>
     class function ProbeCaret(const ARange: TAtlasQueryRange): Integer; static;
+    /// <summary>AAnswer nach dem Weitertippen zu AText mit Einfügemarke ACaret: was an der alten Einfügemarke
+    /// getippt oder gelöscht wurde, gehört zum Wort der Vorschläge; Fehlerstellen dahinter wandern mit. Leer, wenn
+    /// sich der Text anders geändert hat.</summary>
+    class function Carried(const AAnswer: TAtlasQueryAnswer; const AText: string; ACaret: Integer): TAtlasQueryAnswer;
+      static;
+    /// <summary>Wellenlinie von ALeft bis ARight über der Unterkante ABottom; AStep = Weite und Höhe eines Strichs.
+    /// </summary>
+    class function WavePoints(ALeft, ARight, ABottom, AStep: Integer): TArray<TPoint>; static;
+    /// <summary>Lage der Liste im Formular der Größe AForm: am linken Rand von AField (Einfügemarke, Höhe des
+    /// Felds) darunter, ohne Platz dort darüber; ASize = gewünschte Größe.</summary>
+    class function ListPlace(const AField: TRect; const ASize, AForm: TSize): TRect; static;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   System.Math,
   System.Character,
   Atlas.Text.Fuzzy;
@@ -121,6 +153,41 @@ end;
 function Touches(const ARange: TAtlasQueryRange; ACaret: Integer): Boolean;
 begin
   Result := (ACaret >= ARange.Start) and (ACaret <= ARange.Finish);
+end;
+
+{ TAtlasQueryReplacements }
+
+function TAtlasQueryReplacements.Find(const AText: string; const ARange: TAtlasQueryRange;
+  out AValue: string): Boolean;
+var
+  mIndex: Integer;
+begin
+  AValue := '';
+  Result := False;
+  if AText = FText then
+  begin
+    for mIndex := 0 to High(FStarts) do
+    begin
+      if FStarts[mIndex] = ARange.Start then
+      begin
+        AValue := FValues[mIndex];
+        Result := True;
+      end;
+    end;
+  end;
+end;
+
+procedure TAtlasQueryReplacements.Put(const AText: string; const ARange: TAtlasQueryRange; const AValue: string);
+begin
+  if AText <> FText then
+  begin
+    FText := AText;
+    FStarts := nil;
+    FValues := nil;
+  end;
+  // Der letzte Eintrag einer Stelle gilt.
+  FStarts := FStarts + [ARange.Start];
+  FValues := FValues + [AValue];
 end;
 
 { TAtlasQueryEditPlan }
@@ -256,6 +323,130 @@ end;
 class function TAtlasQueryEditPlan.ProbeCaret(const ARange: TAtlasQueryRange): Integer;
 begin
   Result := Min(ARange.Start + 1, ARange.Finish);
+end;
+
+/// <summary>Unterscheiden sich AAnswer.Text und AText nur durch Zeichen an der Einfügemarke?</summary>
+function IsTypedOn(const AAnswer: TAtlasQueryAnswer; const AText: string; ACaret: Integer): Boolean;
+var
+  mFirst: Integer;
+begin
+  mFirst := Min(AAnswer.Caret, ACaret);
+  Result := (ACaret - AAnswer.Caret = Length(AText) - Length(AAnswer.Text)) and
+    (Copy(AText, 1, mFirst) = Copy(AAnswer.Text, 1, mFirst)) and
+    (Copy(AText, ACaret + 1, MaxInt) = Copy(AAnswer.Text, AAnswer.Caret + 1, MaxInt));
+end;
+
+/// <summary>Vorschlag AItem nach ADelta getippten Zeichen; False, wenn er nicht mehr passt.</summary>
+function CarryItem(var AItem: TAtlasQuerySuggestion; const AText: string; ACaret, ADelta: Integer): Boolean;
+var
+  mTyped: string;
+begin
+  Result := (AItem.Completion.Start <= ACaret) and (AItem.Completion.Start <= ACaret - ADelta) and
+    (AItem.Completion.Finish >= ACaret - ADelta);
+  if Result then
+  begin
+    Inc(AItem.Completion.Length, ADelta);
+    mTyped := Bare(Copy(AText, AItem.Completion.Start + 1, ACaret - AItem.Completion.Start));
+    // ContainsText findet den leeren Text in Delphi nie.
+    Result := (mTyped = '') or ContainsText(AItem.Option, mTyped);
+  end;
+end;
+
+/// <summary>Fehlerstelle ARange nach ADelta an ACaret getippten Zeichen; False an der getippten Stelle.</summary>
+function CarryError(var ARange: TAtlasQueryRange; ACaret, ADelta: Integer): Boolean;
+var
+  mBefore: Integer;
+begin
+  mBefore := ACaret - ADelta;
+  Result := True;
+  if ARange.Start > mBefore then
+  begin
+    Inc(ARange.Start, ADelta);
+  end
+  else
+  begin
+    Result := ARange.Finish < Min(mBefore, ACaret);
+  end;
+end;
+
+class function TAtlasQueryEditPlan.Carried(const AAnswer: TAtlasQueryAnswer; const AText: string;
+  ACaret: Integer): TAtlasQueryAnswer;
+var
+  mItem: TAtlasQuerySuggestion;
+  mRange: TAtlasQueryRange;
+  mIndex, mDelta: Integer;
+begin
+  Result := TAtlasQueryAnswer.None(AText, ACaret);
+  mDelta := ACaret - AAnswer.Caret;
+  if AText = AAnswer.Text then
+  begin
+    // Nur die Einfügemarke steht woanders: Die Vorschläge gehören zur alten Stelle.
+    Result.Errors := AAnswer.Errors;
+    if mDelta = 0 then
+    begin
+      Result.Suggestions := AAnswer.Suggestions;
+    end;
+  end
+  else if IsTypedOn(AAnswer, AText, ACaret) then
+  begin
+    for mIndex := 0 to High(AAnswer.Suggestions) do
+    begin
+      mItem := AAnswer.Suggestions[mIndex];
+      if CarryItem(mItem, AText, ACaret, mDelta) then
+      begin
+        Result.Suggestions := Result.Suggestions + [mItem];
+      end;
+    end;
+    for mIndex := 0 to High(AAnswer.Errors) do
+    begin
+      mRange := AAnswer.Errors[mIndex];
+      if CarryError(mRange, ACaret, mDelta) then
+      begin
+        Result.Errors := Result.Errors + [mRange];
+      end;
+    end;
+  end;
+end;
+
+class function TAtlasQueryEditPlan.WavePoints(ALeft, ARight, ABottom, AStep: Integer): TArray<TPoint>;
+var
+  mX, mCount: Integer;
+begin
+  Result := nil;
+  if ARight <= ALeft then
+  begin
+    Exit;
+  end;
+  mCount := 0;
+  mX := ALeft;
+  while mX < ARight do
+  begin
+    // Unten beginnen, jeder zweite Punkt liegt oben.
+    Result := Result + [Point(mX, ABottom - (mCount mod 2) * AStep)];
+    Inc(mCount);
+    Inc(mX, AStep);
+  end;
+  Result := Result + [Point(ARight, ABottom - (mCount mod 2) * AStep)];
+end;
+
+class function TAtlasQueryEditPlan.ListPlace(const AField: TRect; const ASize, AForm: TSize): TRect;
+var
+  mWidth, mHeight, mLeft, mTop, mBelow: Integer;
+begin
+  mWidth := Min(ASize.cx, AForm.cx);
+  mLeft := EnsureRange(AField.Left, 0, AForm.cx - mWidth);
+  mBelow := AForm.cy - AField.Bottom;
+  if (ASize.cy <= mBelow) or (mBelow >= AField.Top) then
+  begin
+    mTop := AField.Bottom;
+    mHeight := Min(ASize.cy, Max(0, mBelow));
+  end
+  else
+  begin
+    mHeight := Min(ASize.cy, AField.Top);
+    mTop := AField.Top - mHeight;
+  end;
+  Result := Rect(mLeft, mTop, mLeft + mWidth, mTop + mHeight);
 end;
 
 end.

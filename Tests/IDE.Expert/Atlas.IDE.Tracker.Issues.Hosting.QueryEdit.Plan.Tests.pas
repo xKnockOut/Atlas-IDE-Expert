@@ -58,6 +58,37 @@ type
     /// <summary>Gefragt wird hinter dem ersten Zeichen der Fehlerstelle.</summary>
     [Test]
     procedure ProbeStartsInTheErrorPlace;
+    /// <summary>Ein Ersatz bleibt gemerkt, solange der Text gleich bleibt, auch „keiner“.</summary>
+    [Test]
+    procedure ReplacementsBelongToOneText;
+  end;
+
+  /// <summary>Weitertippen und Lage von Liste und Wellenlinie.</summary>
+  [TestFixture]
+  [Category('Atlas.IDE.Tracker')]
+  TAtlasQueryTypingPlanTests = class
+  public
+    /// <summary>Beim Weitertippen im Wort bleiben die Vorschläge, die noch passen.</summary>
+    [Test]
+    procedure TypingNarrowsTheSuggestions;
+    /// <summary>Auch die Rücktaste behält sie; die ergänzte Einfügemarke bleibt.</summary>
+    [Test]
+    procedure BackspaceKeepsTheSuggestions;
+    /// <summary>Fehlerstellen neben dem Wort wandern mit, die getippte entfällt.</summary>
+    [Test]
+    procedure ErrorsMoveWithTheText;
+    /// <summary>Ein anders geänderter Text beginnt leer.</summary>
+    [Test]
+    procedure OtherTextStartsEmpty;
+    /// <summary>Gleicher Text, andere Einfügemarke: nur die Fehlerstellen bleiben.</summary>
+    [Test]
+    procedure MovedCaretKeepsTheErrors;
+    /// <summary>Die Wellenlinie geht auf und ab und endet an der Stelle.</summary>
+    [Test]
+    procedure WaveStaysInItsPlace;
+    /// <summary>Die Liste steht unter dem Feld, ohne Platz darüber, nie über den Rand.</summary>
+    [Test]
+    procedure ListFitsIntoTheForm;
   end;
 
 implementation
@@ -65,6 +96,7 @@ implementation
 uses
   System.Classes,
   System.SysUtils,
+  System.Types,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
   Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Plan;
 
@@ -118,6 +150,24 @@ begin
   begin
     Result := Result + Format('%d+%d;', [mRange.Start, mRange.Length]);
   end;
+end;
+
+/// <summary>Vorschläge von AAnswer als „Wort@Anfang+Länge“, mit Semikolon.</summary>
+function Offered(const AAnswer: TAtlasQueryAnswer): string;
+var
+  mItem: TAtlasQuerySuggestion;
+begin
+  Result := '';
+  for mItem in AAnswer.Suggestions do
+  begin
+    Result := Result + Format('%s@%d+%d;', [mItem.Option, mItem.Completion.Start, mItem.Completion.Length]);
+  end;
+end;
+
+/// <summary>Rechteck als „links,oben,rechts,unten“.</summary>
+function Box(const ARect: TRect): string;
+begin
+  Result := Format('%d,%d,%d,%d', [ARect.Left, ARect.Top, ARect.Right, ARect.Bottom]);
 end;
 
 /// <summary>Ersatz für das Wort ab AStart am Ende von AText unter den Vorschlägen AOptions.</summary>
@@ -276,7 +326,123 @@ begin
   Assert.AreEqual(8, TAtlasQueryEditPlan.ProbeCaret(TAtlasQueryRange.Create(8, 0)));
 end;
 
+procedure TAtlasQueryErrorPlanTests.ReplacementsBelongToOneText;
+var
+  mMemory: TAtlasQueryReplacements;
+  mFirst, mSecond: TAtlasQueryRange;
+  mValue: string;
+begin
+  mMemory := Default(TAtlasQueryReplacements);
+  mFirst := TAtlasQueryRange.Create(8, 4);
+  mSecond := TAtlasQueryRange.Create(0, 6);
+  Assert.IsFalse(mMemory.Find('Statsu: Offn', mFirst, mValue), 'noch nichts');
+  mMemory.Put('Statsu: Offn', mFirst, '');
+  Assert.IsTrue(mMemory.Find('Statsu: Offn', mFirst, mValue), 'gefragt, ohne Ersatz');
+  Assert.AreEqual('', mValue);
+  mMemory.Put('Statsu: Offn', mFirst, 'Offen');
+  mMemory.Put('Statsu: Offn', mSecond, 'Status');
+  Assert.IsTrue(mMemory.Find('Statsu: Offn', mFirst, mValue));
+  Assert.AreEqual('Offen', mValue);
+  Assert.IsTrue(mMemory.Find('Statsu: Offn', mSecond, mValue));
+  Assert.AreEqual('Status', mValue);
+  Assert.IsFalse(mMemory.Find('Status: Offn', mFirst, mValue), 'anderer Text');
+  mMemory.Put('Status: Offn', mFirst, 'Offen');
+  Assert.IsFalse(mMemory.Find('Statsu: Offn', mSecond, mValue), 'der alte Text ist vergessen');
+end;
+
+{ TAtlasQueryTypingPlanTests }
+
+procedure TAtlasQueryTypingPlanTests.TypingNarrowsTheSuggestions;
+var
+  mAnswer: TAtlasQueryAnswer;
+begin
+  mAnswer := TAtlasQueryEditPlan.Carried(AnswerOf('Status: O', 8, ['Offen', 'in Arbeit', 'Kopf']), 'Status: Of', 10);
+  Assert.AreEqual('Offen@8+2;', Offered(mAnswer));
+  Assert.AreEqual('Status: Of', mAnswer.Text);
+  Assert.AreEqual(10, mAnswer.Caret);
+  mAnswer := TAtlasQueryEditPlan.Carried(AnswerOf('Status: ', 8, ['Offen', 'in Arbeit', 'Kopf']), 'Status: o', 9);
+  Assert.AreEqual('Offen@8+1;Kopf@8+1;', Offered(mAnswer), 'auch mitten im Wort');
+end;
+
+procedure TAtlasQueryTypingPlanTests.BackspaceKeepsTheSuggestions;
+var
+  mAnswer: TAtlasQueryAnswer;
+begin
+  mAnswer := AnswerOf('Status: Of', 8, ['Offen']);
+  mAnswer.Suggestions[0].Caret := 13;
+  mAnswer := TAtlasQueryEditPlan.Carried(mAnswer, 'Status: O', 9);
+  Assert.AreEqual('Offen@8+1;', Offered(mAnswer));
+  Assert.AreEqual(13, mAnswer.Suggestions[0].Caret);
+  Assert.AreEqual('Offen@8+0;', Offered(TAtlasQueryEditPlan.Carried(mAnswer, 'Status: ', 8)), 'Wort leer');
+  // Bis vor den Anfang der Stelle gelöscht.
+  Assert.AreEqual('', Offered(TAtlasQueryEditPlan.Carried(mAnswer, 'Status:', 7)));
+end;
+
+procedure TAtlasQueryTypingPlanTests.ErrorsMoveWithTheText;
+var
+  mAnswer: TAtlasQueryAnswer;
+begin
+  mAnswer := TAtlasQueryAnswer.None('Foo: O Bar', 6);
+  mAnswer.Errors := [TAtlasQueryRange.Create(0, 3), TAtlasQueryRange.Create(5, 1), TAtlasQueryRange.Create(7, 3)];
+  mAnswer := TAtlasQueryEditPlan.Carried(mAnswer, 'Foo: Off Bar', 8);
+  Assert.AreEqual('0+3;9+3;', Marked(mAnswer, 8));
+end;
+
+procedure TAtlasQueryTypingPlanTests.OtherTextStartsEmpty;
+var
+  mAnswer: TAtlasQueryAnswer;
+begin
+  mAnswer := AnswerOf('Status: O', 8, ['Offen']);
+  mAnswer.Errors := [TAtlasQueryRange.Create(0, 6)];
+  mAnswer := TAtlasQueryEditPlan.Carried(mAnswer, 'Typ: Bug', 8);
+  Assert.AreEqual('Typ: Bug', mAnswer.Text);
+  Assert.AreEqual('', Offered(mAnswer));
+  Assert.AreEqual('', Marked(mAnswer, 8));
+end;
+
+procedure TAtlasQueryTypingPlanTests.MovedCaretKeepsTheErrors;
+var
+  mAnswer: TAtlasQueryAnswer;
+begin
+  mAnswer := AnswerOf('Foo: Of', 5, ['Offen']);
+  mAnswer.Errors := [TAtlasQueryRange.Create(0, 3), TAtlasQueryRange.Create(5, 2)];
+  Assert.AreEqual('Offen@5+2;', Offered(TAtlasQueryEditPlan.Carried(mAnswer, 'Foo: Of', 7)), 'nichts geändert');
+  mAnswer := TAtlasQueryEditPlan.Carried(mAnswer, 'Foo: Of', 1);
+  Assert.AreEqual('', Offered(mAnswer));
+  Assert.AreEqual('0+3;5+2;', Marked(mAnswer, 1));
+end;
+
+procedure TAtlasQueryTypingPlanTests.WaveStaysInItsPlace;
+var
+  mPoints: TArray<TPoint>;
+  mText: string;
+  mPoint: TPoint;
+begin
+  mPoints := TAtlasQueryEditPlan.WavePoints(10, 17, 20, 2);
+  mText := '';
+  for mPoint in mPoints do
+  begin
+    mText := mText + Format('%d,%d;', [mPoint.X, mPoint.Y]);
+  end;
+  Assert.AreEqual('10,20;12,18;14,20;16,18;17,20;', mText);
+  Assert.AreEqual(0, Integer(Length(TAtlasQueryEditPlan.WavePoints(10, 10, 20, 2))), 'leere Stelle');
+end;
+
+procedure TAtlasQueryTypingPlanTests.ListFitsIntoTheForm;
+begin
+  // Feld von Zeile 40 bis 60, Einfügemarke bei 30; Liste 200 x 100.
+  Assert.AreEqual('30,60,230,160', Box(TAtlasQueryEditPlan.ListPlace(Rect(30, 40, 30, 60), TSize.Create(200, 100),
+    TSize.Create(400, 300))), 'darunter');
+  Assert.AreEqual('30,140,230,240', Box(TAtlasQueryEditPlan.ListPlace(Rect(30, 240, 30, 260), TSize.Create(200, 100),
+    TSize.Create(400, 300))), 'darüber');
+  Assert.AreEqual('200,60,400,160', Box(TAtlasQueryEditPlan.ListPlace(Rect(350, 40, 350, 60), TSize.Create(200, 100),
+    TSize.Create(400, 300))), 'am rechten Rand');
+  Assert.AreEqual('0,60,150,110', Box(TAtlasQueryEditPlan.ListPlace(Rect(30, 40, 30, 60), TSize.Create(200, 100),
+    TSize.Create(150, 110))), 'kleines Formular');
+end;
+
 initialization
+  TDUnitX.RegisterTestFixture(TAtlasQueryTypingPlanTests);
   TDUnitX.RegisterTestFixture(TAtlasQueryListPlanTests);
   TDUnitX.RegisterTestFixture(TAtlasQueryErrorPlanTests);
 
