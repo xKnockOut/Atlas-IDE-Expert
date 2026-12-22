@@ -25,6 +25,7 @@ uses
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.ExpressionCompletion,
   Atlas.IDE.Base.Foundation.KnownErrors,
+  Atlas.IDE.Base.Foundation.IssueDrafts,
   Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
@@ -108,6 +109,7 @@ type
     CommandOffered: TAtlasDebugHostOffered;
     ExpressionCompletion: TFunc<IAtlasExpressionCompletion>;
     KnownErrors: TFunc<IAtlasKnownErrors>;
+    IssueDrafts: TFunc<IAtlasIssueDrafts>;
     // Editor
     TakeGutterLine: TAtlasDebugHostTakeLine;
     RememberGutterLine: TAtlasDebugHostRememberLine;

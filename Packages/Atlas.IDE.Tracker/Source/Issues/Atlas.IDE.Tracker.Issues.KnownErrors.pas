@@ -63,8 +63,6 @@ type
     cMaxPerQuery = 5;
     /// <summary>Höchstens so viele eigene Rahmen im Text.</summary>
     cMaxFrames = 10;
-    /// <summary>Höchstens so lang wird der Titel eines neuen Issues.</summary>
-    cMaxTitle = 120;
   public
     /// <summary>Suchtexte in der Rangfolge; leer, wenn nicht gesucht werden soll.</summary>
     class function Queries(const ASignature: TAtlasKnownErrorSignature): TArray<string>; static;
@@ -74,11 +72,6 @@ type
     /// <summary>Kommentar „wieder aufgetreten“ zu AReport.</summary>
     class function CommentText(const AReport: TAtlasDebugExceptionReport; const ALabels: TAtlasKnownErrorLabels;
       const ABranch: string): string; static;
-    /// <summary>Beschreibung eines neuen Issues zu AReport (wie der Kommentar, ohne erste Zeile).</summary>
-    class function IssueText(const AReport: TAtlasDebugExceptionReport; const ALabels: TAtlasKnownErrorLabels;
-      const ABranch: string): string; static;
-    /// <summary>Titel eines neuen Issues: „EClass in TFoo.Bar: Meldung“, gekürzt.</summary>
-    class function IssueTitle(const AReport: TAtlasDebugExceptionReport): string; static;
     /// <summary>Branch aus dem Inhalt von &lt;gitdir&gt;/HEAD ("ref: refs/heads/x" → "x"); losgelöst die ersten acht
     /// Zeichen des Commits.</summary>
     class function BranchOfHead(const AHead: string): string; static;
@@ -438,32 +431,6 @@ class function TAtlasKnownErrorSearch.CommentText(const AReport: TAtlasDebugExce
   const ALabels: TAtlasKnownErrorLabels; const ABranch: string): string;
 begin
   Result := '**' + ALabels.Again + '**' + #10#10 + Details(AReport, ALabels, ABranch);
-end;
-
-class function TAtlasKnownErrorSearch.IssueText(const AReport: TAtlasDebugExceptionReport;
-  const ALabels: TAtlasKnownErrorLabels; const ABranch: string): string;
-begin
-  Result := Details(AReport, ALabels, ABranch);
-end;
-
-class function TAtlasKnownErrorSearch.IssueTitle(const AReport: TAtlasDebugExceptionReport): string;
-var
-  mSignature: TAtlasKnownErrorSignature;
-begin
-  mSignature := TAtlasKnownErrorSignature.FromReport(AReport);
-  Result := mSignature.ExceptionClass;
-  if mSignature.Method <> '' then
-  begin
-    Result := Result + ' in ' + mSignature.Method;
-  end;
-  if mSignature.Message <> '' then
-  begin
-    Result := Result + ': ' + mSignature.Message;
-  end;
-  if Length(Result) > cMaxTitle then
-  begin
-    Result := Copy(Result, 1, cMaxTitle - 1) + #$2026;
-  end;
 end;
 
 class function TAtlasKnownErrorSearch.BranchOfHead(const AHead: string): string;
