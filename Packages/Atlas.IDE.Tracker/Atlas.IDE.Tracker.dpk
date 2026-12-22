@@ -299,6 +299,7 @@ contains
   Atlas.IDE.Tracker.Issues.Hosting.CodeLinks in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.CodeLinks.pas',
   Atlas.IDE.Tracker.Issues.Hosting.CodeLinkMarks in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.CodeLinkMarks.pas',
   Atlas.IDE.Tracker.Issues.Hosting.MentionMarks in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.MentionMarks.pas',
+  Atlas.IDE.Tracker.Issues.Hosting.UnitCountLens in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.UnitCountLens.pas',
   Atlas.IDE.Tracker.Issues.Hosting.MentionBar in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.MentionBar.pas',
   Atlas.IDE.Tracker.Issues.Hosting.BlameLinks in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.BlameLinks.pas',
   Atlas.IDE.Tracker.Issues.Hosting.BlameScope in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.BlameScope.pas',
