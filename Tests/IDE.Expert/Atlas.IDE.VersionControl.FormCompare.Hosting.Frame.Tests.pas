@@ -21,11 +21,9 @@ type
     FFrame: TAtlasFormCompareFrame;
     FRefreshed: Integer;
     FTextCompared: Integer;
-    FBranchesWanted: Integer;
     FShown: string;
     procedure DoRefresh(ASender: TObject);
     procedure DoTextCompare(ASender: TObject);
-    procedure DoBranches(ASender: TObject);
     procedure DoShow(ASender: TObject; const AChange: TAtlasFormChange);
     /// <summary>Taste AKey mit AShift in der Liste.</summary>
     procedure PressInList(AKey: Word; AShift: TShiftState);
@@ -62,6 +60,8 @@ type
     procedure ButtonsAndKeysFireTheirEvents;
     [Test]
     procedure TextCompareNeedsAResult;
+    [Test]
+    procedure UnreadableVersionLeavesTheTextCompare;
   end;
 
 implementation
@@ -111,11 +111,6 @@ begin
   Inc(FTextCompared);
 end;
 
-procedure TAtlasFormCompareFrameTests.DoBranches(ASender: TObject);
-begin
-  Inc(FBranchesWanted);
-end;
-
 procedure TAtlasFormCompareFrameTests.DoShow(ASender: TObject; const AChange: TAtlasFormChange);
 begin
   FShown := AChange.Component + '.' + AChange.PropertyName;
@@ -128,11 +123,9 @@ begin
   FFrame.BaseBox.HandleNeeded;
   FRefreshed := 0;
   FTextCompared := 0;
-  FBranchesWanted := 0;
   FShown := '';
   FFrame.OnRefresh := DoRefresh;
   FFrame.OnTextCompare := DoTextCompare;
-  FFrame.OnBranchesWanted := DoBranches;
   FFrame.OnShowComponent := DoShow;
   FFrame.SetChanges(Sample);
 end;
@@ -243,7 +236,7 @@ begin
   Assert.IsFalse(FFrame.NameBox.Visible);
   ChooseBase(0);
   Assert.AreEqual(1, FRefreshed);
-  Assert.AreEqual(0, FBranchesWanted);
+  Assert.IsFalse(FFrame.NeedsBranches);
 end;
 
 procedure TAtlasFormCompareFrameTests.BranchAsksForItsListAndNeedsAName;
@@ -252,15 +245,19 @@ var
 begin
   ChooseBase(cBranch);
   Assert.IsTrue(FFrame.NameBox.Visible);
-  Assert.AreEqual(1, FBranchesWanted);
+  Assert.AreEqual(1, FRefreshed, 'Fenster fragt beim Aktualisieren nach den Branches');
+  Assert.IsTrue(FFrame.NeedsBranches);
   Assert.IsFalse(FFrame.SelectedBase(mBase));
   FFrame.NameBox.HandleNeeded;
   FFrame.NameBox.Text := 'main';
   FFrame.SetBranches(['main', 'feature/x']);
+  Assert.IsFalse(FFrame.NeedsBranches, 'Liste ist da');
   Assert.AreEqual(2, Integer(FFrame.NameBox.Items.Count));
   Assert.AreEqual('main', FFrame.NameBox.Text);
   Assert.IsTrue(FFrame.SelectedBase(mBase));
   Assert.AreEqual('branch:main', mBase.ToText);
+  FFrame.SetBranches(nil);
+  Assert.IsTrue(FFrame.NeedsBranches, 'anderes Formular');
   ChooseBase(cRevision);
   Assert.AreEqual(0, Integer(FFrame.NameBox.Items.Count));
   Assert.AreEqual('', FFrame.NameBox.Text);
@@ -288,6 +285,15 @@ begin
   Assert.IsFalse(FFrame.TextCompareButton.Enabled);
   PressInList(Ord('T'), [ssCtrl]);
   Assert.AreEqual(0, FTextCompared);
+end;
+
+procedure TAtlasFormCompareFrameTests.UnreadableVersionLeavesTheTextCompare;
+begin
+  FFrame.ShowState(TAtlasFormCompareState.Unreadable, 'C:\Kasse\Kunden.dfm', 'nicht lesbar');
+  Assert.IsTrue(FFrame.TextCompareButton.Enabled);
+  Assert.IsTrue(FFrame.RefreshButton.Enabled);
+  Assert.IsFalse(FFrame.List.Visible);
+  Assert.AreEqual('nicht lesbar', FFrame.Empty.Caption);
 end;
 
 initialization

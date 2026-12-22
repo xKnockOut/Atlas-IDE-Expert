@@ -162,6 +162,9 @@ begin
   Assert.IsFalse(TAtlasFormCompareView.Parse('', mChanges));
   Assert.IsFalse(TAtlasFormCompareView.Parse('{"error":"x"}', mChanges));
   Assert.IsTrue(TAtlasFormCompareView.Parse('{"changes":[]}', mChanges));
+  Assert.IsFalse(TAtlasFormCompareView.IsUnreadable('{"changes":[]}'));
+  Assert.IsFalse(TAtlasFormCompareView.IsUnreadable(''));
+  Assert.IsTrue(TAtlasFormCompareView.IsUnreadable('{"changes":[],"unreadable":true}'));
   Assert.AreEqual(0, Integer(Length(mChanges)));
 end;
 
@@ -312,7 +315,8 @@ begin
   Assert.AreEqual('KundenFrame.dfm · Arbeitskopie ↔ HEAD/BASE',
     TAtlasFormCompareView.Heading(TPath.Combine('Kasse', 'KundenFrame.dfm'), TAtlasVcsBase.FromText('')));
   Assert.AreEqual('KundenFrame.dfm · Arbeitskopie ↔ Branch feature/x',
-    TAtlasFormCompareView.Heading(TPath.Combine('Kasse', 'KundenFrame.dfm'), TAtlasVcsBase.FromText('branch:feature/x')));
+    TAtlasFormCompareView.Heading(TPath.Combine('Kasse', 'KundenFrame.dfm'),
+    TAtlasVcsBase.FromText('branch:feature/x')));
   Assert.AreEqual('KundenFrame.dfm · Arbeitskopie ↔ Revision 42',
     TAtlasFormCompareView.Heading(TPath.Combine('Kasse', 'KundenFrame.dfm'), TAtlasVcsBase.FromText('revision:42')));
 end;

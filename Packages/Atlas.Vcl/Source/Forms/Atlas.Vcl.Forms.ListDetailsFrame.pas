@@ -72,6 +72,8 @@ type
     FCommands: TArray<TCommand>;
     /// <summary>Zeigt das Fenster Zeilen (ShowRows) und keinen Grund (ShowMessage)?</summary>
     FShowsRows: Boolean;
+    /// <summary>Hatte die Liste den Fokus, als ein Grund sie ersetzte?</summary>
+    FListHadFocus: Boolean;
     /// <summary>Schlüssel der gezeigten Zeilen, um die Auswahl wiederzufinden.</summary>
     FKeys: TArray<string>;
     /// <summary>Überschrift, Befehle, Suche und was der Nachfahre dazwischen legt.</summary>
@@ -82,6 +84,9 @@ type
     procedure BuildBottom;
     /// <summary>Hat die Liste ein Fenster (bei Bedarf angelegt)? Legt dann auch die Spalten an.</summary>
     function ListReady: Boolean;
+    /// <summary>Gibt der Liste den Fokus zurück, den ihr ein Grund genommen hat; nicht, wenn inzwischen ein anderes
+    /// Steuerelement ihn hat.</summary>
+    procedure RestoreFocus;
     /// <summary>Suche geändert: Zeilen neu holen.</summary>
     procedure SearchChanged(Sender: TObject);
     /// <summary>Andere Zeile gewählt: Einzelheiten neu.</summary>
@@ -158,6 +163,7 @@ uses
   Vcl.Graphics,
   Vcl.Menus,
   Atlas.Plugin.Style.Scaling,
+  Atlas.Vcl.Controls.Helpers,
   Atlas.Vcl.Theme.Service;
 
 {$R *.dfm}
@@ -403,8 +409,25 @@ begin
   FKeys := mKeys;
   FParts.List.SelectRow(IndexText(mKeep, mKeys));
   FParts.Empty.Caption := EmptyText;
+  FListHadFocus := FListHadFocus or FParts.List.Focused;
   FParts.Empty.ShowIf(mRows = nil);
   UpdateDisplay;
+  RestoreFocus;
+end;
+
+procedure TAtlasListDetailsFrame.RestoreFocus;
+var
+  mActive: TWinControl;
+begin
+  if FListHadFocus and FParts.List.Visible then
+  begin
+    FListHadFocus := False;
+    mActive := Screen.ActiveControl;
+    if ((mActive = nil) or mActive.ContainsControl(FParts.List)) and TAtlasControls.CanFocusNow(FParts.List) then
+    begin
+      FParts.List.SetFocus;
+    end;
+  end;
 end;
 
 procedure TAtlasListDetailsFrame.ShowRows;
@@ -416,6 +439,7 @@ end;
 procedure TAtlasListDetailsFrame.ShowMessage(const AText: string);
 begin
   FShowsRows := False;
+  FListHadFocus := FListHadFocus or FParts.List.Focused;
   FParts.Empty.Caption := AText;
   FParts.Empty.ShowIf(True);
   UpdateDisplay;

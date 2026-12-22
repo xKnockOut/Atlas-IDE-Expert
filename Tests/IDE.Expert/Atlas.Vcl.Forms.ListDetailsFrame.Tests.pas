@@ -67,6 +67,8 @@ type
     procedure DetailsGiveWayBeforeTheList;
     [Test]
     procedure PartsStandInTheirOrder;
+    [Test]
+    procedure ListTakesTheFocusBackAfterAReason;
   end;
 
 implementation
@@ -277,6 +279,23 @@ begin
   Assert.IsTrue(FFrame.List.Top < FFrame.Details.Top);
   Assert.IsTrue(FFrame.Details.Top < FFrame.Status.Top);
   Assert.IsTrue(FFrame.Status.Top < FFrame.Keys.Top);
+end;
+
+procedure TAtlasListDetailsFrameTests.ListTakesTheFocusBackAfterAReason;
+begin
+  // F5 blendet die Liste aus, bis das Ergebnis da ist; danach müssen ihre Tasten weiter gelten.
+  Show(FForm, FFrame);
+  FForm.Show;
+  FFrame.ShowItems(['eins', 'zwei']);
+  FFrame.List.SetFocus;
+  FFrame.ShowReason('Wird geladen …');
+  Assert.IsFalse(FFrame.List.Focused);
+  FFrame.ShowItems(['eins', 'zwei']);
+  Assert.IsTrue(FFrame.List.Focused, 'nach dem Laden');
+  FFrame.ShowReason('Wird geladen …');
+  FFrame.Search.Edit.SetFocus;
+  FFrame.ShowItems(['eins', 'zwei']);
+  Assert.IsFalse(FFrame.List.Focused, 'der Benutzer ist inzwischen woanders');
 end;
 
 initialization

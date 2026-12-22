@@ -31,6 +31,8 @@ type
     class function Arguments(const AOld, ANew: TBytes): string; static;
     /// <summary>Liest die Antwort; False bei unlesbarer Antwort oder Fehler.</summary>
     class function Parse(const AText: string; out AChanges: TAtlasFormChanges): Boolean; static;
+    /// <summary>Sagt die Antwort, dass sich eine Fassung nicht als Formular lesen lässt?</summary>
+    class function IsUnreadable(const AText: string): Boolean; static;
     /// <summary>Zeilen der Liste: AExpanded nennt die Komponenten mit aufgeklappten Positionen, ASearch grenzt ein
     /// ('' = alle).</summary>
     class function Rows(const AChanges: TAtlasFormChanges; const AExpanded: TArray<string>;
@@ -355,6 +357,18 @@ begin
     begin
       AChanges[mIndex] := ChangeOf(mItems[mIndex]);
     end;
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+class function TAtlasFormCompareView.IsUnreadable(const AText: string): Boolean;
+var
+  mAnswer: TJSONObject;
+begin
+  mAnswer := TJsonRead.ParseObject(AText);
+  try
+    Result := TJsonRead.Flag(mAnswer, 'unreadable');
   finally
     mAnswer.Free;
   end;

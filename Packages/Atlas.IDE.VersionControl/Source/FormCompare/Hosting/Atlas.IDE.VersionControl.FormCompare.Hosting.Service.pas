@@ -74,7 +74,8 @@ type
     procedure AnswerArrived(ARequest: Integer; const AAnswer: string);
     procedure RefreshClick(Sender: TObject);
     procedure TextCompareClick(Sender: TObject);
-    procedure BranchesWanted(Sender: TObject);
+    /// <summary>Holt die Branches zum verglichenen Formular für die Auswahl.</summary>
+    procedure LoadBranches;
     procedure ShowComponent(Sender: TObject; const AChange: TAtlasFormChange);
   public
     constructor Create(const AServices: TAtlasFormCompareServices);
@@ -124,7 +125,6 @@ begin
   begin
     mFrame.OnRefresh := nil;
     mFrame.OnTextCompare := nil;
-    mFrame.OnBranchesWanted := nil;
     mFrame.OnShowComponent := nil;
   end;
   FDock.Free;
@@ -140,7 +140,6 @@ procedure TFormCompareWindow.Wire(AFrame: TAtlasFormCompareFrame);
 begin
   AFrame.OnRefresh := RefreshClick;
   AFrame.OnTextCompare := TextCompareClick;
-  AFrame.OnBranchesWanted := BranchesWanted;
   AFrame.OnShowComponent := ShowComponent;
 end;
 
@@ -159,7 +158,10 @@ end;
 
 procedure TFormCompareWindow.Say(AState: TAtlasFormCompareState; AMessage: TAtlasFormCompareTextId);
 begin
-  Frame.ShowState(AState, FFormFile, UiText(AMessage));
+  if Frame <> nil then
+  begin
+    Frame.ShowState(AState, FFormFile, UiText(AMessage));
+  end;
 end;
 
 procedure TFormCompareWindow.Refresh;
@@ -169,6 +171,10 @@ var
   mRequest: Integer;
   mGeneration: Integer;
 begin
+  if Frame = nil then
+  begin
+    Exit;
+  end;
   Inc(FRequest);
   mRequest := FRequest;
   mGeneration := GGeneration;
@@ -181,6 +187,10 @@ begin
       Frame.SetBranches(nil);
     end;
     FFormFile := mCurrent;
+  end;
+  if (FFormFile <> '') and Frame.NeedsBranches then
+  begin
+    LoadBranches;
   end;
   if FFormFile = '' then
   begin
@@ -246,7 +256,11 @@ begin
   begin
     Exit;
   end;
-  if TAtlasFormCompareView.Parse(AAnswer, mChanges) then
+  if TAtlasFormCompareView.IsUnreadable(AAnswer) then
+  begin
+    Say(TAtlasFormCompareState.Unreadable, TAtlasFormCompareTextId.Unreadable);
+  end
+  else if TAtlasFormCompareView.Parse(AAnswer, mChanges) then
   begin
     Frame.SetChanges(mChanges);
   end
@@ -266,21 +280,17 @@ begin
   FServices.CompareText(Frame.Heading.Caption, FOld, FNew);
 end;
 
-procedure TFormCompareWindow.BranchesWanted(Sender: TObject);
+procedure TFormCompareWindow.LoadBranches;
 var
   mFormFile: string;
   mGeneration: Integer;
 begin
   mFormFile := FFormFile;
   mGeneration := GGeneration;
-  if mFormFile = '' then
-  begin
-    Exit;
-  end;
   FServices.LoadBranches(mFormFile,
     procedure(ABranches: TArray<string>)
     begin
-      // Inzwischen ein anderes Formular: Dessen Branches kommen mit einer eigenen Anfrage.
+      // Inzwischen ein anderes Formular: Dessen Branches hat Refresh selbst angefragt.
       if (mGeneration = GGeneration) and (Frame <> nil) and SameText(mFormFile, FFormFile) then
       begin
         Frame.SetBranches(ABranches);
