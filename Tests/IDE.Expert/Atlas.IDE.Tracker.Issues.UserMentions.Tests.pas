@@ -22,6 +22,10 @@ type
     /// </summary>
     [Test]
     procedure IgnoresCode;
+    /// <summary>Eine Adresse, die für sich steht oder ihr eigener Linktext ist, erwähnt niemanden; Text daneben schon.
+    /// </summary>
+    [Test]
+    procedure IgnoresPlainAddresses;
     /// <summary>In Listen, Zitaten, Überschriften, Tabellen und Linktexten zählt der Name.</summary>
     [Test]
     procedure FindsLoginInEveryTextBlock;
@@ -69,6 +73,17 @@ begin
   Assert.IsFalse(TAtlasUserMentions.Has('Siehe [Seite](https://beispiel.de/@anna)', 'anna'));
   Assert.IsTrue(TAtlasUserMentions.Has('`@anna` meint @anna', 'anna'));
   Assert.IsTrue(TAtlasUserMentions.Has('```'#10'@anna'#10'```'#10#10'@anna: siehe oben', 'anna'));
+end;
+
+procedure TAtlasUserMentionsTests.IgnoresPlainAddresses;
+begin
+  Assert.IsFalse(TAtlasUserMentions.Has('Siehe https://medium.com/@anna/artikel', 'anna'), 'nackt');
+  Assert.IsFalse(TAtlasUserMentions.Has('Siehe HTTPS://medium.com/@anna.', 'anna'), 'nackt am Satzende');
+  Assert.IsFalse(TAtlasUserMentions.Has('Siehe <https://medium.com/@anna>', 'anna'), 'in spitzen Klammern');
+  Assert.IsFalse(TAtlasUserMentions.Has('[https://medium.com/@anna](https://medium.com/@anna)', 'anna'), 'Linktext');
+  Assert.IsFalse(TAtlasUserMentions.Has('[](https://medium.com/@anna)', 'anna'), 'ohne Linktext');
+  Assert.IsTrue(TAtlasUserMentions.Has('@anna: https://medium.com/@anna/artikel', 'anna'), 'Text davor');
+  Assert.IsTrue(TAtlasUserMentions.Has('https://medium.com/@ben gefällt @anna', 'anna'), 'Text danach');
 end;
 
 procedure TAtlasUserMentionsTests.FindsLoginInEveryTextBlock;
