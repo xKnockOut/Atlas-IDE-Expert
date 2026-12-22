@@ -361,9 +361,20 @@ procedure TAtlasOutlineFramePlansTests.SwitchedOffRemovesMarks;
 begin
   ShowFile(cFile, BeforeLeeren);
   OnlyChangedItem.Click;
-  FFrame.FollowChanges(nil, cFile, cCode);
+  // outline.changeMarks aus: ab dem nächsten Takt.
+  FFrame.ShowChanges := False;
+  Tick(BeforeLeeren);
   Assert.AreEqual(cAllNames, RowsText);
   Assert.IsFalse(OnlyChangedItem.Visible);
+  // Auch mit neuen Knoten.
+  ShowFile(cFile, BeforeLeeren);
+  Assert.AreEqual(cAllNames, RowsText);
+  FFrame.ShowChanges := True;
+  Tick(BeforeLeeren);
+  Assert.AreEqual(4, Integer(Length(FFrame.Rows)), 'wieder an, mit dem gewählten Filter');
+  // Ohne das Modul Versionsverwaltung gibt es keine Quelle.
+  FFrame.FollowChanges(nil, cFile, cCode);
+  Assert.AreEqual(cAllNames, RowsText);
 end;
 
 procedure TAtlasOutlineFramePlansTests.MessageClearsMarks;

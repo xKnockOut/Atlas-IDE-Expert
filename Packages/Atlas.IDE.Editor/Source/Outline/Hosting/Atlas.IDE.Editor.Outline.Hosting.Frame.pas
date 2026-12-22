@@ -187,6 +187,7 @@ begin
   FFilter := TAtlasOutlineFilter.All;
   FFollowCursor := True;
   FShowConditions := True;
+  ShowChanges := True;
   FCollapsed := TStringList.Create;
   FCollapsed.Sorted := True;
   FCollapsed.Duplicates := dupIgnore;

@@ -36,8 +36,11 @@ type
     FFollower: TAtlasOutlineChangeFollower;
     /// <summary>Änderungen zu FNodes aus FFollower.</summary>
     FChangeSet: TAtlasOutlineChangeSet;
+    FShowChanges: Boolean;
     /// <summary>„Nur geänderte“ gewählt; gilt nur mit Vergleichsstand.</summary>
     FOnlyChanged: Boolean;
+    /// <summary>Vergleich aus ASource übernehmen, ohne ShowChanges keinen; True, wenn er sich geändert hat.</summary>
+    function UpdateFollower(const ASource: IAtlasLineChangesLookup; const AFileName, AText: string): Boolean;
     /// <summary>FChangeSet, Filter und Menüeintrag zu FNodes und FFollower; füllt die Liste nicht.</summary>
     procedure ApplyChanges;
     /// <summary>Geerbte Mitglieder zeigen? Setzt den Menüeintrag und füllt die Liste neu.</summary>
@@ -59,7 +62,7 @@ type
     procedure OnlyChangedItemClick(Sender: TObject);
   public
     /// <summary>Vergleichsstand der Datei AFileName mit dem Text AText übernehmen, ohne neu zu zeichnen: vor SetNodes
-    /// bzw. SetMessage. ASource nil: keine Punkte.</summary>
+    /// bzw. SetMessage. ASource nil (kein Modul Versionsverwaltung): keine Punkte.</summary>
     procedure TakeChanges(const ASource: IAtlasLineChangesLookup; const AFileName, AText: string);
     /// <summary>Takt ohne neue Knoten: ein neuer Vergleichsstand setzt die Punkte und, wenn andere Zeilen zu sehen
     /// sind, die Liste neu.</summary>
@@ -73,6 +76,9 @@ type
     function OpenExtra: Boolean;
     /// <summary>Geerbte Mitglieder unter den Typen zeigen (#2581).</summary>
     property ShowInherited: Boolean read FShowInherited write SetShowInherited;
+    /// <summary>Punkte vor geänderten Einträgen zeigen (outline.changeMarks, #2576); gilt ab dem nächsten Takt.
+    /// </summary>
+    property ShowChanges: Boolean read FShowChanges write FShowChanges;
     /// <summary>Datei, Zeile und Zeichen (0-basiert) einer geerbten Deklaration öffnen.</summary>
     property OnOpenLocation: TProc<string, Integer, Integer> read FOnOpenLocation write FOnOpenLocation;
     /// <summary>„Überschreiben“ an einem abstrakten Mitglied; ohne Zuweisung fehlt der Eintrag.</summary>
@@ -165,9 +171,22 @@ begin
   Result := False;
 end;
 
+function TAtlasOutlineFramePlans.UpdateFollower(const ASource: IAtlasLineChangesLookup; const AFileName,
+  AText: string): Boolean;
+begin
+  if FShowChanges then
+  begin
+    Result := FFollower.Follow(ASource, AFileName, AText);
+  end
+  else
+  begin
+    Result := FFollower.Follow(nil, AFileName, AText);
+  end;
+end;
+
 procedure TAtlasOutlineFramePlans.TakeChanges(const ASource: IAtlasLineChangesLookup; const AFileName, AText: string);
 begin
-  FFollower.Follow(ASource, AFileName, AText);
+  UpdateFollower(ASource, AFileName, AText);
 end;
 
 procedure TAtlasOutlineFramePlans.FollowChanges(const ASource: IAtlasLineChangesLookup; const AFileName,
@@ -176,7 +195,7 @@ var
   mBefore: TAtlasOutlineChangeSet;
   mFiltered: Boolean;
 begin
-  if HoldsRows or not FFollower.Follow(ASource, AFileName, AText) then
+  if HoldsRows or not UpdateFollower(ASource, AFileName, AText) then
   begin
     Exit;
   end;
