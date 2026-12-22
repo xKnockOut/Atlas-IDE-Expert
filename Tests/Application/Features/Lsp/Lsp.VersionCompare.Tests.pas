@@ -1,7 +1,8 @@
 ﻿unit Lsp.VersionCompare.Tests;
 
-// Tests für den Befehl atlas.server.compareForms (#2583): zwei Fassungen als Base64, Zeilen mit Art, Werten und
-// Kennzeichen, binäre Formulare, fehlende Fassung, ungültige Argumente.
+// Tests für die Vergleichsbefehle: atlas.server.compareForms (#2583) mit Art, Werten und Kennzeichen, binären
+// Formularen und fehlender Fassung; atlas.server.compareUnits (#3954) mit Zeilen je Teil, Umbenennen, Verschieben in
+// eine andere Unit und nicht parsbarem Stand; ungültige Argumente beider Befehle.
 
 interface
 
@@ -26,6 +27,18 @@ type
     procedure IdenticalVersionsHaveNoChanges;
     [Test]
     procedure RefusesMissingAndBrokenArguments;
+    [Test]
+    procedure UnitsReportChangedPartWithLines;
+    [Test]
+    procedure UnitsReportAddedAndRemovedParts;
+    [Test]
+    procedure UnitsReportIdentifierRename;
+    [Test]
+    procedure UnitsReportMoveToUnitOfTheCommit;
+    [Test]
+    procedure UnitsThatDoNotParseSaySo;
+    [Test]
+    procedure UnitsRefuseBrokenArguments;
   end;
 
 implementation
@@ -48,6 +61,25 @@ const
     '    OnClick = Button1Click'#13#10 +
     '  end'#13#10 +
     'end'#13#10;
+
+  cUnit = 'unit Kasse.Main;'#13#10 +
+    'interface'#13#10 +
+    'type'#13#10 +
+    '  TKasse = class'#13#10 +
+    '    FTimeout: Integer;'#13#10 +
+    '    procedure Buchen;'#13#10 +
+    '    procedure Drucken;'#13#10 +
+    '  end;'#13#10 +
+    'implementation'#13#10 +
+    'procedure TKasse.Buchen;'#13#10 +
+    'begin'#13#10 +
+    '  FTimeout := 1;'#13#10 +
+    'end;'#13#10 +
+    'procedure TKasse.Drucken;'#13#10 +
+    'begin'#13#10 +
+    '  WriteLn(FTimeout);'#13#10 +
+    'end;'#13#10 +
+    'end.'#13#10;
 
 function Encoded(const AText: string): string;
 begin
@@ -85,6 +117,20 @@ begin
     begin
       Result := E.Code;
     end;
+  end;
+end;
+
+/// <summary>Antwort von compareUnits zu zwei Fassungen und den Units des Commits AUnits (JSON-Liste).</summary>
+function ComparedUnits(const AOld, ANew, AUnits: string): string;
+var
+  mArguments: TJSONArray;
+begin
+  mArguments := TJsonRead.ParseArray('[{"old":"' + Encoded(AOld) + '","new":"' + Encoded(ANew) + '","units":' +
+    AUnits + '}]');
+  try
+    Result := TJsonBuild.TextAndFree(TLspVersionCompare.Units(mArguments));
+  finally
+    mArguments.Free;
   end;
 end;
 
@@ -150,6 +196,66 @@ begin
   Assert.AreEqual(TJsonRpcErrorCode.cInvalidParams, CodeOfAsk('[]'));
   Assert.AreEqual(TJsonRpcErrorCode.cInvalidParams, CodeOfAsk('[{"file":"a.dfm"}]'));
   Assert.AreEqual(TJsonRpcErrorCode.cInvalidParams, CodeOfAsk('[{"old":"","new":"%%%"}]'));
+end;
+
+procedure TLspVersionCompareTests.UnitsReportChangedPartWithLines;
+begin
+  Assert.AreEqual('{"parsed":true,"unchanged":2,"changes":[{"kind":"changed","name":"TKasse.Buchen","added":2,' +
+    '"removed":1,"oldFrom":10,"oldTo":13,"newFrom":10,"newTo":14}]}',
+    ComparedUnits(cUnit, StringReplace(cUnit, 'FTimeout := 1;', 'FTimeout := 2;'#13#10'  Drucken;', []), '[]'));
+end;
+
+procedure TLspVersionCompareTests.UnitsReportAddedAndRemovedParts;
+var
+  mAnswer: string;
+begin
+  mAnswer := ComparedUnits(cUnit, StringReplace(cUnit, 'end.', 'procedure Neu;'#13#10'begin'#13#10'end;'#13#10'end.', []),
+    '[]');
+  Assert.Contains(mAnswer, '{"kind":"added","name":"Neu","added":3,"newFrom":18,"newTo":20}');
+  mAnswer := ComparedUnits(StringReplace(cUnit, 'end.', 'procedure Alt;'#13#10'begin'#13#10'end;'#13#10'end.', []), cUnit,
+    '[]');
+  Assert.Contains(mAnswer, '{"kind":"removed","name":"Alt","removed":3,"oldFrom":18,"oldTo":20}');
+end;
+
+procedure TLspVersionCompareTests.UnitsReportIdentifierRename;
+begin
+  Assert.Contains(ComparedUnits(cUnit, StringReplace(cUnit, 'FTimeout', 'FTimeoutMs', [rfReplaceAll]), '[]'),
+    '{"kind":"identifierRenamed","name":"FTimeout","oldName":"FTimeout","newName":"FTimeoutMs","places":3}');
+end;
+
+procedure TLspVersionCompareTests.UnitsReportMoveToUnitOfTheCommit;
+const
+  cRoutine = 'procedure Rechnen;'#13#10'begin'#13#10'  WriteLn(1);'#13#10'  WriteLn(2);'#13#10'end;'#13#10'end.';
+var
+  mTarget, mAnswer: string;
+begin
+  mTarget := StringReplace(StringReplace(cUnit, 'Kasse.Main', 'Kasse.Bon', []), 'end.', cRoutine, []);
+  mAnswer := ComparedUnits(StringReplace(cUnit, 'end.', cRoutine, []), cUnit,
+    '[{"file":"Kasse.Bon.pas","old":"","new":"' + Encoded(mTarget) + '"}]');
+  Assert.Contains(mAnswer, '"kind":"movedToUnit","name":"Rechnen"');
+  Assert.Contains(mAnswer, '"targetUnit":"Kasse.Bon.pas","targetName":"Rechnen"');
+  Assert.DoesNotContain(mAnswer, 'bodyChanged');
+end;
+
+procedure TLspVersionCompareTests.UnitsThatDoNotParseSaySo;
+begin
+  Assert.AreEqual('{"parsed":false,"unchanged":0,"changes":[]}', ComparedUnits(cUnit, 'unit ; interface (', '[]'));
+end;
+
+procedure TLspVersionCompareTests.UnitsRefuseBrokenArguments;
+var
+  mArguments: TJSONArray;
+begin
+  mArguments := TJsonRead.ParseArray('[{"old":"","new":"","units":[{"file":"a.pas","old":""}]}]');
+  try
+    Assert.WillRaise(
+      procedure
+      begin
+        TLspVersionCompare.Units(mArguments).Free;
+      end, EJsonRpcError);
+  finally
+    mArguments.Free;
+  end;
 end;
 
 end.

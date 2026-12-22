@@ -1,5 +1,5 @@
 ﻿/// <summary>Strukturierter Vergleich zweier Fassungen für das IDE-Plugin: Formulare nach Komponenten
-/// (atlas.server.compareForms, #2583).</summary>
+/// (atlas.server.compareForms, #2583), Units nach Klassen und Methoden (atlas.server.compareUnits, #3954).</summary>
 /// <remarks>
 /// Strukturierter Vergleich zweier Fassungen einer Datei für das IDE-Plugin. Das Plugin liest beide Fassungen (aus
 /// der Versionsverwaltung, von der Platte oder aus dem Designer) und schickt sie als Base64, weil der Server die
@@ -11,7 +11,16 @@
 ///   propertyChanged, "component", "type", "object": object, inherited oder inline, "parent", "property", "old", "new",
 ///   "position": true bei reiner Position, "event": true bei Ereignissen, "data": true mit "oldSize" und "newSize" in
 ///   Bytes bei Binärdaten}]}; leere Texte und false fehlen.
-/// Der Befehl liest und schreibt keine Dateien.</remarks>
+/// Befehl atlas.server.compareUnits (#3954):
+///   Argumente [{"old": Base64, "new": Base64, "units": [{"file", "old": Base64, "new": Base64}]}]; units (darf
+///   fehlen) sind die anderen Units desselben Commits, damit „entfernt“ von „in eine andere Unit verschoben“ zu
+///   unterscheiden ist.
+///   Antwort {"parsed": false, wenn sich ein Stand nicht parsen lässt (dann ohne Zeilen), "unchanged": Zahl der
+///   unveränderten Teile, "changes": [{"kind": changed, added, removed, moved, movedToUnit, renamed oder
+///   identifierRenamed, "name", "added" und "removed" in Zeilen, "targetUnit", "targetName" und "bodyChanged" bei
+///   movedToUnit, "oldName", "newName" und "places" beim umbenannten Bezeichner, "oldName" auch bei renamed,
+///   "oldFrom"/"oldTo" und "newFrom"/"newTo" (Zeilen ab 1)}]}; leere Texte, 0 und false fehlen.
+/// Die Befehle lesen und schreiben keine Dateien.</remarks>
 unit Lsp.VersionCompare;
 
 interface
@@ -24,9 +33,12 @@ type
   TLspVersionCompare = class
   public const
     cFormsCommand = 'atlas.server.compareForms';
+    cUnitsCommand = 'atlas.server.compareUnits';
   public
     /// <summary>Befehl atlas.server.compareForms; der Aufrufer übernimmt das Ergebnis.</summary>
     class function Forms(const AArguments: TJSONArray): TJSONValue; static;
+    /// <summary>Befehl atlas.server.compareUnits; der Aufrufer übernimmt das Ergebnis.</summary>
+    class function Units(const AArguments: TJSONArray): TJSONValue; static;
   end;
 
 implementation
@@ -39,6 +51,8 @@ uses
   Atlas.Common.Dfm.Contract,
   Atlas.Common.Dfm.BinaryForm,
   Atlas.Common.Dfm.FormCompare,
+  Atlas.Common.History.StructuredDiff,
+  Atlas.Common.History.StructuredChanges,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -56,6 +70,9 @@ const
     'propertyAdded', 'propertyRemoved', 'propertyChanged');
   /// <summary>Schlüsselwort der Objektart in der Antwort.</summary>
   cObjectKinds: array[TDfmObjectKind] of string = ('object', 'inherited', 'inline', 'item');
+  /// <summary>Namen der Änderungsarten einer Unit in der Antwort.</summary>
+  cUnitKinds: array[TStructuredChangeKind] of string = ('changed', 'added', 'removed', 'moved', 'movedToUnit',
+    'renamed', 'identifierRenamed');
   cOld = 'old';
   cNew = 'new';
 
@@ -106,6 +123,31 @@ begin
   ANew := VersionOf(TJSONObject(AArguments.Items[0]), cNew);
 end;
 
+/// <summary>Text zu den Bytes einer Unit in ihrer Kodierung.</summary>
+function UnitText(const ABytes: TBytes): string;
+var
+  mFormat: TFileFormat;
+begin
+  Result := TFileEncoding.Decode(ABytes, mFormat);
+end;
+
+/// <summary>Andere Units desselben Commits aus den Argumenten; wirft bei fehlenden Angaben.</summary>
+function CommitUnits(const AArguments: TJSONArray): TArray<TStructuredUnitText>;
+var
+  mItems: TArray<TJSONObject>;
+  mIndex: Integer;
+begin
+  mItems := TJsonRead.Objects(TJSONObject(AArguments.Items[0]), 'units');
+  Result := nil;
+  SetLength(Result, Length(mItems));
+  for mIndex := 0 to High(mItems) do
+  begin
+    Result[mIndex].FileName := TJsonRead.Text(mItems[mIndex], 'file');
+    Result[mIndex].OldText := UnitText(VersionOf(mItems[mIndex], cOld));
+    Result[mIndex].NewText := UnitText(VersionOf(mItems[mIndex], cNew));
+  end;
+end;
+
 /// <summary>Formulartext zu den Bytes einer .dfm/.fmx, auch binär.</summary>
 function FormText(const ABytes: TBytes): string;
 var
@@ -139,6 +181,57 @@ begin
   end;
 end;
 
+/// <summary>Zahl AValue als AName; 0 fehlt.</summary>
+procedure AddCount(AObject: TJSONObject; const AName: string; AValue: Integer);
+begin
+  if AValue > 0 then
+  begin
+    TJsonBuild.AddNumber(AObject, AName, AValue);
+  end;
+end;
+
+/// <summary>Zeilen von ASide ab 1 als AFrom und ATo.</summary>
+procedure AddLines(AObject: TJSONObject; const ASide: TStructuredSide; const AFrom, ATo: string);
+begin
+  AddCount(AObject, AFrom, ASide.StartLine + 1);
+  AddCount(AObject, ATo, ASide.EndLine + 1);
+end;
+
+/// <summary>Zeile der Antwort zu AChange aus AChanges; leere Texte, 0 und false fehlen.</summary>
+function UnitChangeJson(const AChanges: TStructuredChanges; const AChange: TStructuredChange): TJSONObject;
+var
+  mEntry: TStructuredEntry;
+begin
+  Result := TJSONObject.Create;
+  TJsonBuild.AddText(Result, 'kind', cUnitKinds[AChange.Kind]);
+  TJsonBuild.AddText(Result, 'name', AChange.Name);
+  AddCount(Result, 'added', AChange.AddedLines);
+  AddCount(Result, 'removed', AChange.RemovedLines);
+  TJsonBuild.AddText(Result, 'targetUnit', AChange.TargetUnit);
+  TJsonBuild.AddText(Result, 'targetName', AChange.TargetName);
+  TJsonBuild.AddFlag(Result, 'bodyChanged', AChange.BodyChanged);
+  TJsonBuild.AddText(Result, 'oldName', AChange.OldIdentifier);
+  TJsonBuild.AddText(Result, 'newName', AChange.NewIdentifier);
+  AddCount(Result, 'places', AChange.Places);
+  if AChange.EntryIndex < 0 then
+  begin
+    Exit;
+  end;
+  mEntry := AChanges.Diff.Entries[AChange.EntryIndex];
+  if AChange.Kind = TStructuredChangeKind.Renamed then
+  begin
+    TJsonBuild.AddText(Result, 'oldName', mEntry.OldSide.Name);
+  end;
+  if mEntry.HasOld then
+  begin
+    AddLines(Result, mEntry.OldSide, 'oldFrom', 'oldTo');
+  end;
+  if mEntry.HasNew then
+  begin
+    AddLines(Result, mEntry.NewSide, 'newFrom', 'newTo');
+  end;
+end;
+
 { TLspVersionCompare }
 
 class function TLspVersionCompare.Forms(const AArguments: TJSONArray): TJSONValue;
@@ -155,6 +248,28 @@ begin
   for mChange in TFormCompare.Compare(FormText(mOld), FormText(mNew)) do
   begin
     mChanges.AddElement(FormChangeJson(mChange));
+  end;
+  Result := mAnswer;
+end;
+
+class function TLspVersionCompare.Units(const AArguments: TJSONArray): TJSONValue;
+var
+  mOld, mNew: TBytes;
+  mFound: TStructuredChanges;
+  mChange: TStructuredChange;
+  mAnswer: TJSONObject;
+  mChanges: TJSONArray;
+begin
+  ReadVersions(AArguments, mOld, mNew);
+  mFound := TStructuredChangeList.Build(UnitText(mOld), UnitText(mNew), CommitUnits(AArguments));
+  mAnswer := TJSONObject.Create;
+  mAnswer.AddPair('parsed', TJSONBool.Create(mFound.Parsed));
+  mAnswer.AddPair('unchanged', TJSONNumber.Create(mFound.Unchanged));
+  mChanges := TJSONArray.Create;
+  mAnswer.AddPair('changes', mChanges);
+  for mChange in mFound.Changes do
+  begin
+    mChanges.AddElement(UnitChangeJson(mFound, mChange));
   end;
   Result := mAnswer;
 end;

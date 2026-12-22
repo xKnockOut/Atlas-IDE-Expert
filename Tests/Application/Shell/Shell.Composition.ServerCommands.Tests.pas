@@ -214,7 +214,7 @@ begin
       TShellServerCommands.cRebuildIndexCommand, cClearIndexCommand, TCoreCrashCases.cRetryCommand,
       TLspPullDiagnostics.cRecheckCommand, TShellServerCommands.cSelectBuildCommand,
       TShellServerCommands.cSelectProjectCommand, TLspFormFiles.cConvertCommand, TLspProjectOptions.cCommand,
-      TLspProjectOptionSearch.cCommand, TLspVersionCompare.cFormsCommand) do
+      TLspProjectOptionSearch.cCommand, TLspVersionCompare.cFormsCommand, TLspVersionCompare.cUnitsCommand) do
     begin
       Assert.IsTrue(Pos('"' + mName + '"', mText) > 0, mName);
     end;

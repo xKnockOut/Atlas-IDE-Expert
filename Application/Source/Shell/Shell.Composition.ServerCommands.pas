@@ -724,6 +724,8 @@ begin
   ACommands.RegisterConcurrent(TObsoleteBranchesProtocol.cCommand, RunObsoleteBranches);
   // Fenster „Atlas-Formularvergleich“: zwei Fassungen eines Formulars nach Komponenten (#2583).
   ACommands.RegisterConcurrent(TLspVersionCompare.cFormsCommand, TLspVersionCompare.Forms);
+  // Zwei Fassungen einer Unit nach Klassen und Methoden vergleichen (#3954).
+  ACommands.RegisterConcurrent(TLspVersionCompare.cUnitsCommand, TLspVersionCompare.Units);
 end;
 
 procedure TShellServerCommands.RegisterActionCommands(ACommands: TLspCommands);
