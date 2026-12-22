@@ -360,24 +360,8 @@ begin
 end;
 
 class function TMcpTestTools.ExecutableOf(const AInfo: TProjectInfo): string;
-var
-  mDirectory, mOutput, mName: string;
 begin
-  mDirectory := TProjectPaths.DirectoryOf(AInfo.FileName);
-  mOutput := PropertyOf(AInfo, 'DCC_ExeOutput');
-  if mOutput <> '' then
-  begin
-    mDirectory := TProjectPaths.Combine(mDirectory, mOutput);
-  end;
-  if AInfo.MainSource <> '' then
-  begin
-    mName := TProjectPaths.BaseName(AInfo.MainSource);
-  end
-  else
-  begin
-    mName := TProjectPaths.BaseName(AInfo.FileName);
-  end;
-  Result := TProjectPaths.Combine(mDirectory, mName + '.exe');
+  Result := TProjectPaths.ExecutableOf(AInfo);
 end;
 
 class function TMcpTestTools.TestsOf(const AArguments: TJSONObject): TArray<string>;

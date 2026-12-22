@@ -63,6 +63,7 @@ uses
   System.SysUtils,
   System.DateUtils,
   Atlas.Plugin.Localization.Strings,
+  Atlas.Plugin.Build.Contract.Twin,
   Atlas.Plugin.Build.Twin,
   Atlas.IDE.Build.Twin.Hosting.View,
   Atlas.IDE.Build.Twin.Hosting.WindowTexts;
@@ -265,6 +266,17 @@ begin
   Append(Result, ' + ', ChangedText(AState));
 end;
 
+/// <summary>Wo gebaut wird: „MSBuild“ oder das Profil AProfile der zweiten IDE; '' solange es offen ist.</summary>
+function WayText(AWay: TAtlasTwinWay; const AProfile: string): string;
+begin
+  case AWay of
+    TAtlasTwinWay.Compiler: Result := T(TId.StateMsBuild);
+    TAtlasTwinWay.SecondIde: Result := F(TId.StateProfile, [AProfile]);
+  else
+    Result := '';
+  end;
+end;
+
 { TAtlasTwinFormat }
 
 class function TAtlasTwinFormat.Head(const AState: TAtlasTwinRunState; const AProfile: string): string;
@@ -278,7 +290,7 @@ begin
     Result := ExtractFileName(AState.Project);
     Append(Result, cSeparator, BuiltState(AState));
   end;
-  Append(Result, cSeparator, F(TId.StateProfile, [AProfile]));
+  Append(Result, cSeparator, WayText(AState.Way, AProfile));
 end;
 
 class function TAtlasTwinFormat.Step(const AState: TAtlasTwinRunState): string;

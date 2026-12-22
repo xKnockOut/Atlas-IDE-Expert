@@ -15,6 +15,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Build.Contract.Matrix,
+  Atlas.Plugin.Build.Contract.Twin,
   Atlas.IDE.Build.Twin.Contract;
 
 type
@@ -65,6 +66,8 @@ type
     /// <summary>Das Ziel AIndex (ab 0) mit dem Namen AName ist an der Reihe, wartet aber auf den eigenen Build.
     /// </summary>
     procedure WaitForTarget(AIndex: Integer; const AName: string);
+    /// <summary>Weg AWay, den der Server gemeldet hat; Unknown ändert nichts.</summary>
+    procedure TakeWay(AWay: TAtlasTwinWay);
     /// <summary>Fortschritt des laufenden Ziels; ohne Zeilen ändert sich nichts.</summary>
     procedure TakeProgress(const ARows: TArray<TAtlasMatrixRow>);
     /// <summary>Ergebnis des laufenden Ziels.</summary>
@@ -226,6 +229,15 @@ end;
 procedure TAtlasTwinStatus.WaitForTarget(AIndex: Integer; const AName: string);
 begin
   EnterTarget(TAtlasTwinPhase.Waiting, AIndex, AName);
+end;
+
+procedure TAtlasTwinStatus.TakeWay(AWay: TAtlasTwinWay);
+begin
+  if (AWay <> TAtlasTwinWay.Unknown) and (AWay <> FState.Way) then
+  begin
+    FState.Way := AWay;
+    Notify;
+  end;
 end;
 
 procedure TAtlasTwinStatus.TakeProgress(const ARows: TArray<TAtlasMatrixRow>);

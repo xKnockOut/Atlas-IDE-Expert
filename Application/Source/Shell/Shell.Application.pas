@@ -147,6 +147,11 @@ begin
   begin
     Result := TLinterShell.Sbom(AOptions);
   end
+  // Im Hintergrund bauen (#2303): eigenes Ziel.
+  else if AOptions.BuildTarget <> '' then
+  begin
+    Result := TLinterShell.Build(AOptions);
+  end
   // Doku-Server (#2429): läuft bis Strg+C.
   else if AOptions.DocServeTarget <> '' then
   begin
