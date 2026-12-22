@@ -124,10 +124,14 @@ procedure TMcpBuildToolTests.RuleOfProjectTrapCoversMessage;
 var
   mText: string;
 begin
+  // Die Einstellungen liest der Arbeitsbereich beim Start: erst schreiben, dann starten.
+  FreeAndNil(FProject);
+  FProject := TTestMcpProject.Create;
   FProject.WriteFile('Gappy.pas', cGappy);
   FProject.WriteFile('fallen.json', '{"traps":[{"id":"rest","codes":["H2077"],"names":["Covered"],"title":"Rest",' +
     '"reason":"Grund","rule":"text-after-final-end"}]}');
   FProject.WriteFile('atlas.json', '{"compiler":{"trapCatalog":"fallen.json"}}');
+  FProject.Start;
   mText := FProject.Text('find_rule_gaps', '{"messages":[' +
     '{"code":"H2077","message":"Value assigned to ''Covered'' never used","file":"Gappy.pas","line":5},' +
     '{"code":"H2077","message":"Value assigned to ''Other'' never used","file":"Gappy.pas","line":5}]}');
