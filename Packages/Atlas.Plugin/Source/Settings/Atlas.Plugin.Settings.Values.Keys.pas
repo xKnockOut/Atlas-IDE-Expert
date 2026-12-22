@@ -119,6 +119,12 @@ type
     /// „Befehlskennung=Taste“ durch „;“ getrennt (TAtlasCommandKeys); Vorgabe Strg+D für „Methode suchen …“.
     /// </summary>
     CommandKeys: string;
+    /// <summary>Im Fenster „Atlas – Tastenkürzel“ auch Befehlen der IDE Tasten geben (#3759,
+    /// keys.assignIdeCommands); aus = Atlas nimmt sie zurück, IdeCommandKeys bleibt gespeichert.</summary>
+    AssignIdeCommands: Boolean;
+    /// <summary>Zusätzliche Tasten der IDE-Befehle (#3759, keys.ideCommands): „Aktionsname=Taste“ durch „;“
+    /// getrennt (TAtlasCommandKeys).</summary>
+    IdeCommandKeys: string;
     /// <summary>Vorgaben.</summary>
     class function Defaults: TAtlasPluginEditingKeysSettings; static;
     /// <summary>Werte in ihre Grenzen bringen.</summary>
@@ -334,6 +340,8 @@ begin
   Result.MultiCursorBoxRightKey := cKeyShift + cKeyCtrl + cKeyAlt + cKeyRight; // Strg+Umschalt+Alt+→
   Result.MultiCursorSequenceKey := cKeyCtrl + cKeyAlt + Ord('N'); // Strg+Alt+N
   Result.CommandKeys := cDefaultCommandKeys;
+  Result.AssignIdeCommands := True;
+  Result.IdeCommandKeys := '';
 end;
 
 procedure TAtlasPluginEditingKeysSettings.Normalize;
@@ -428,6 +436,8 @@ begin
   AIo.Number('MultiCursorBoxRightKey', MultiCursorBoxRightKey);
   AIo.Number('MultiCursorSequenceKey', MultiCursorSequenceKey);
   ExchangeCommandKeys(AIo);
+  AIo.Flag('AssignIdeCommands', AssignIdeCommands);
+  AIo.Text('IdeCommandKeys', IdeCommandKeys);
 end;
 
 procedure TAtlasPluginEditingKeysSettings.ExchangeCommandKeys(const AIo: TAtlasSettingsExchange);

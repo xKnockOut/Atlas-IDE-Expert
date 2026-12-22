@@ -3060,6 +3060,12 @@ type
       write FEditingKeys.MultiCursorSequenceKey;
     /// <summary>Frei zugewiesene Tasten der Palettenbefehle (#2938, keys.commands; TAtlasCommandKeys).</summary>
     property CommandKeys: string read FEditingKeys.CommandKeys write FEditingKeys.CommandKeys;
+    /// <summary>Im Fenster „Atlas – Tastenkürzel“ auch Befehlen der IDE Tasten geben (#3759,
+    /// keys.assignIdeCommands); aus = Atlas nimmt sie zurück, IdeCommandKeys bleibt gespeichert.</summary>
+    property AssignIdeCommands: Boolean read FEditingKeys.AssignIdeCommands write FEditingKeys.AssignIdeCommands;
+    /// <summary>Zusätzliche Tasten der IDE-Befehle (#3759, keys.ideCommands): „Aktionsname=Taste“ durch „;“
+    /// getrennt (TAtlasCommandKeys).</summary>
+    property IdeCommandKeys: string read FEditingKeys.IdeCommandKeys write FEditingKeys.IdeCommandKeys;
     /// <summary>Modul-Schalter debug.enabled (#1454): Debugger; aus = die wirksamen Werte aller Einstellungen des
     /// Moduls sind
     /// „aus“ (TAtlasModuleSwitches), gespeichert bleiben sie.</summary>

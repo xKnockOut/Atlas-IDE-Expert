@@ -1647,6 +1647,10 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Commands.Hosting.KeyMapForm.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.CustomKeys.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Plugin.Commands.CustomKeys.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.IdeCommandKeys.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Plugin.Commands.IdeCommandKeys.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Commands\Hosting\Atlas.IDE.Base.Commands.Hosting.IdeCommandKeys.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Commands.Hosting.IdeCommandKeys.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Commands\Hosting\Atlas.IDE.Base.Commands.Hosting.KeyAssignDialog.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Base.Commands.Hosting.KeyAssignDialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Commands\Atlas.Plugin.Commands.Usage.pas"/>

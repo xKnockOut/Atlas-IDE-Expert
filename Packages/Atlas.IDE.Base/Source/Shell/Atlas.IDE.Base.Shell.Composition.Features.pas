@@ -144,6 +144,9 @@ begin
   Features.Add('Undo', TAtlasSafeLevel.Safe, UndoStarted, StartUndo, StopUndo);
   // Update-Prüfung nur nach Zustimmung und höchstens alle zwölf Stunden (#495).
   Features.Add('Updates', TAtlasSafeLevel.Safe, UpdatesStarted, StartUpdates, StopUpdates);
+  // Zusätzliche Tasten für Befehle der IDE (#3759): vor den Atlas-Tasten, die fragen, wem eine Taste gehört.
+  Features.Add('IdeCommandKeys', TAtlasSafeLevel.Safe, IdeCommandKeysStarted, StartIdeCommandKeys,
+    StopIdeCommandKeys);
   Features.Add('EditorKeys', TAtlasSafeLevel.Safe, EditorKeysStarted, StartEditorKeys, StopEditorKeys);
   // Designer-Notifier nur im normalen Betrieb (#722).
   Features.Add('Forms', TAtlasSafeLevel.Normal, FormsStarted, StartForms, StopForms);
