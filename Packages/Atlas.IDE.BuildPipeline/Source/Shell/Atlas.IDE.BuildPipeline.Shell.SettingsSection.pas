@@ -176,6 +176,8 @@ begin
     TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildDelivery));
   FDeliveryChecks := Line(cDeliveryChecksKey,
     TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildDeliveryChecks));
+  Switch('buildPipeline.buildEvents',
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildEventsView));
   Choice('buildPipeline.deploymentCheck',
     TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildDeploymentCheck),
     [TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsDeploymentOff),

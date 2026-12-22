@@ -78,6 +78,7 @@ Atlas.Common.Projects.Selection.Tests
 Atlas.Common.Projects.Tests
 Atlas.Common.Projects.UnitAliases.Tests
 Atlas.Common.Projects.UnitFileCatalog.Tests
+Atlas.Common.Projects.UnitFileLoader.Tests
 Atlas.Common.Projects.UnitLookup.Tests
 # Atlas.Common.Query
 Atlas.Common.Query.Output.Tests
@@ -702,6 +703,7 @@ Shell.Composition.Capabilities.Tests
 Shell.Composition.ClientStart.Tests
 Shell.Composition.CodeActions.Tests
 Shell.Composition.CodeArea.Tests
+Shell.Composition.LibraryNames.Tests
 Shell.Composition.CommandArea.Tests
 Shell.Composition.CommandWiring.Tests
 Shell.Composition.Compile.Tests
@@ -1035,6 +1037,7 @@ Atlas.Common.History.Commits.Tests
 Atlas.Common.History.Service.Tests
 Atlas.Common.History.Report.Tests
 Atlas.Common.History.TextSearch.Tests
+Atlas.Common.History.TextScan.Tests
 Atlas.Common.History.TextReport.Tests
 Atlas.Common.History.CommitLinks.Tests
 Atlas.Common.Index.Extractor.Conditions.Tests
@@ -1211,6 +1214,7 @@ Lsp.WinApiDocs.Tests
 Lsp.WorkspaceFolders.Tests
 Mcp.BuildTools.Tests
 Mcp.CompilerMessageTools.Tests
+Mcp.RuleGapTools.Tests
 Mcp.IdeEdits.Tests
 Mcp.IdeBuilds.Tests
 Mcp.IdeInbox.Tests
@@ -1789,6 +1793,7 @@ Atlas.Plugin.Problems.PathTrace.Tests
 Atlas.Plugin.Problems.UnitSummary.Tests
 Atlas.Plugin.Projects.PathCheck.Tests
 Atlas.Plugin.Projects.PathList.Tests
+Atlas.Plugin.Projects.PathRoots.Tests
 Atlas.Plugin.Projects.PathEditor.Tests
 Atlas.Plugin.Projects.VcsSettings.Tests
 Atlas.Plugin.Problems.CompilerFixes.Tests
@@ -2251,6 +2256,7 @@ Atlas.IDE.Bookmarks.Marks.Hosting.ColumnPlan.Tests
 Atlas.IDE.Bookmarks.Marks.Plan.Tests
 Atlas.IDE.Bookmarks.Marks.GroupPlan.Tests
 Atlas.IDE.Bookmarks.Marks.PlaceStack.Tests
+Atlas.IDE.Bookmarks.Marks.Paths.Tests
 Atlas.IDE.Bookmarks.Marks.NoteRemind.Tests
 Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput.Tests
 Atlas.IDE.Build.Tasks.Plan.Tests
@@ -2338,6 +2344,8 @@ Atlas.IDE.BuildPipeline.Pipeline.Delivery.Tests
 Atlas.IDE.BuildPipeline.Pipeline.SourceInfo.Tests
 Atlas.IDE.BuildPipeline.Pipeline.DeliveryPage.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryPageProject.Tests
+Atlas.IDE.BuildPipeline.Pipeline.BuildEventsPage.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Hosting.BuildEventsTexts.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryServer.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.CoChangeServer.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryProject.Tests
@@ -2555,6 +2563,10 @@ Atlas.IDE.Base.Core.Projects.Recording.Tests
 Atlas.IDE.Base.Core.Projects.VcsQueries.Tests
 Atlas.IDE.Bookmarks.Marks.NoteReminderService.Tests
 Atlas.IDE.Bookmarks.Marks.NoteStore.Tests
+Atlas.IDE.Bookmarks.Marks.Hosting.TipTexts.Tests
+Atlas.IDE.Bookmarks.Marks.NoteList.Tests
+Atlas.IDE.Bookmarks.Marks.NoteMoves.Tests
+Atlas.IDE.Bookmarks.Marks.NoteActions.Tests
 Atlas.IDE.Bookmarks.Marks.Preview.Tests
 Atlas.IDE.Bookmarks.Marks.Quick.Tests
 Atlas.IDE.Bookmarks.Marks.SavedPlaces.Tests

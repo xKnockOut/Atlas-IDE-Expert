@@ -12,8 +12,17 @@ type
   [TestFixture]
   TTextHistoryTests = class
   public
+    /// <summary>Zu prüfende Commits: ohne Merges ab HEAD bzw. erste Elternlinie ab dem genannten Commit.</summary>
+    [Test]
+    procedure RevisionsWithoutMergesOrFirstParent;
+    /// <summary>Beginn der Suche: nur eine Commit-Kennung, nie eine Option oder ein Bereich.</summary>
+    [Test]
+    procedure StartIsOnlyACommitId;
     [Test]
     procedure TextSearchUsesPickaxe;
+    /// <summary>Mit erster Elternlinie zählt bei einem Merge der Unterschied zur ersten Elternlinie.</summary>
+    [Test]
+    procedure FirstParentDiffsMerges;
     [Test]
     procedure SearchTextAndPathNeverReadAsOption;
     [Test]
@@ -81,19 +90,63 @@ begin
     #10;
 end;
 
+/// <summary>Argumente von git log für AQuery und die Commits c1 und c2.</summary>
+function LogArguments(const AQuery: TTextHistoryQuery): TArray<string>;
+begin
+  Result := TTextHistory.LogArguments(AQuery, ['c1', 'c2']);
+end;
+
+procedure TTextHistoryTests.RevisionsWithoutMergesOrFirstParent;
+var
+  mQuery: TTextHistoryQuery;
+begin
+  mQuery := Query('Foo', TTextHistoryMode.Text, '');
+  Assert.AreEqual('rev-list|--no-merges|HEAD', Joined(TTextHistory.RevisionArguments(mQuery)));
+  mQuery.Path := '-a.pas';
+  mQuery.FirstParent := True;
+  mQuery.Start := '5d03e7bbb';
+  Assert.AreEqual('rev-list|--first-parent|5d03e7bbb|--|-a.pas', Joined(TTextHistory.RevisionArguments(mQuery)));
+end;
+
+procedure TTextHistoryTests.StartIsOnlyACommitId;
+var
+  mQuery: TTextHistoryQuery;
+begin
+  mQuery := Query('Foo', TTextHistoryMode.Text, '');
+  mQuery.Start := '--all';
+  Assert.IsFalse(TTextHistory.Valid(mQuery), 'Option');
+  mQuery.Start := 'main..dev';
+  Assert.IsFalse(TTextHistory.Valid(mQuery), 'Bereich');
+  mQuery.Start := '5D03e7';
+  Assert.IsTrue(TTextHistory.Valid(mQuery), 'Kennung');
+  mQuery.Skip := -1;
+  Assert.IsFalse(TTextHistory.Valid(mQuery), 'negativ');
+end;
+
 procedure TTextHistoryTests.TextSearchUsesPickaxe;
 var
   mArguments: TArray<string>;
 begin
-  mArguments := TTextHistory.GitArguments(Query('ProcessMessages', TTextHistoryMode.Text, 'Src/A.pas'));
+  mArguments := LogArguments(Query('ProcessMessages', TTextHistoryMode.Text, 'Src/A.pas'));
   Assert.Contains(Joined(mArguments), '|log|');
   Assert.Contains(Joined(mArguments), '|-SProcessMessages|');
   Assert.Contains(Joined(mArguments), '|-p|--unified=0|');
-  Assert.Contains(Joined(mArguments), '|--max-count=20|');
+  Assert.Contains(Joined(mArguments), '|--no-walk=unsorted|');
+  Assert.Contains(Joined(mArguments), '|c1|c2|--|Src/A.pas');
+  Assert.DoesNotContain(Joined(mArguments), '--first-parent');
   Assert.DoesNotContain(Joined(mArguments), '--pickaxe-regex');
   Assert.DoesNotContain(Joined(mArguments), '--regexp-ignore-case');
   Assert.AreEqual('--', mArguments[High(mArguments) - 1]);
   Assert.AreEqual('Src/A.pas', mArguments[High(mArguments)]);
+end;
+
+procedure TTextHistoryTests.FirstParentDiffsMerges;
+var
+  mQuery: TTextHistoryQuery;
+begin
+  mQuery := Query('Foo', TTextHistoryMode.Text, '');
+  mQuery.FirstParent := True;
+  Assert.Contains(Joined(LogArguments(mQuery)), '|--first-parent|-m|');
 end;
 
 procedure TTextHistoryTests.SearchTextAndPathNeverReadAsOption;
@@ -101,7 +154,7 @@ var
   mArguments: TArray<string>;
   mArgument: string;
 begin
-  mArguments := TTextHistory.GitArguments(Query('--output=x y', TTextHistoryMode.Text, '-a.pas'));
+  mArguments := LogArguments(Query('--output=x y', TTextHistoryMode.Text, '-a.pas'));
   Assert.Contains(Joined(mArguments), '|-S--output=x y|');
   for mArgument in mArguments do
   begin
@@ -116,12 +169,12 @@ var
   mQuery: TTextHistoryQuery;
 begin
   mQuery := Query('a.b(c', TTextHistoryMode.Word, '');
-  Assert.Contains(Joined(TTextHistory.GitArguments(mQuery)), '|--pickaxe-regex|-S\ba\.b\(c\b');
+  Assert.Contains(Joined(LogArguments(mQuery)), '|--pickaxe-regex|-S\ba\.b\(c\b');
   mQuery := Query('Queue\(nil', TTextHistoryMode.Regex, '');
   mQuery.IgnoreCase := True;
-  Assert.Contains(Joined(TTextHistory.GitArguments(mQuery)), '|-GQueue\(nil');
-  Assert.Contains(Joined(TTextHistory.GitArguments(mQuery)), '|--regexp-ignore-case');
-  Assert.DoesNotContain(Joined(TTextHistory.GitArguments(mQuery)), '-S');
+  Assert.Contains(Joined(LogArguments(mQuery)), '|-GQueue\(nil');
+  Assert.Contains(Joined(LogArguments(mQuery)), '|--regexp-ignore-case');
+  Assert.DoesNotContain(Joined(LogArguments(mQuery)), '-S');
 end;
 
 procedure TTextHistoryTests.WordArgumentsEscapeTheName;
@@ -133,21 +186,22 @@ procedure TTextHistoryTests.WholeRepositoryHasNoPath;
 var
   mArguments: TArray<string>;
 begin
-  mArguments := TTextHistory.GitArguments(Query('Foo', TTextHistoryMode.Text, ''));
-  Assert.AreEqual('-SFoo', mArguments[High(mArguments)]);
+  mArguments := LogArguments(Query('Foo', TTextHistoryMode.Text, ''));
+  Assert.AreEqual('c2', mArguments[High(mArguments)]);
 end;
 
 procedure TTextHistoryTests.InvalidQueryHasNoArguments;
 var
   mQuery: TTextHistoryQuery;
 begin
-  Assert.AreEqual(0, Integer(Length(TTextHistory.GitArguments(Query('', TTextHistoryMode.Text, '')))));
-  Assert.AreEqual(0, Integer(Length(TTextHistory.GitArguments(Query('a'#10'b', TTextHistoryMode.Text, '')))));
+  Assert.AreEqual(0, Integer(Length(LogArguments(Query('', TTextHistoryMode.Text, '')))));
+  Assert.AreEqual(0, Integer(Length(LogArguments(Query('a'#10'b', TTextHistoryMode.Text, '')))));
   mQuery := Query('Foo', TTextHistoryMode.Text, '');
   mQuery.Limit := 0;
-  Assert.AreEqual(0, Integer(Length(TTextHistory.GitArguments(mQuery))));
+  Assert.AreEqual(0, Integer(Length(LogArguments(mQuery))));
+  Assert.AreEqual(0, Integer(Length(TTextHistory.RevisionArguments(mQuery))));
   mQuery.Limit := TTextHistory.cMaxLimit + 1;
-  Assert.AreEqual(0, Integer(Length(TTextHistory.GitArguments(mQuery))));
+  Assert.AreEqual(0, Integer(Length(LogArguments(mQuery))));
 end;
 
 procedure TTextHistoryTests.CountsOccurrencesPerMode;

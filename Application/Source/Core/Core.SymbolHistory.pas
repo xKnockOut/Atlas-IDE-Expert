@@ -8,7 +8,7 @@
 ///             über IAtlasVcsLineHistory.LineHistory (svn log --diff)
 ///   Commit:   git show --format= --name-status -M &lt;Commit&gt;
 ///   Text:     git show &lt;Stand&gt;[^]:&lt;Pfad&gt; bzw. svn cat -r BASE &lt;Pfad&gt;
-///   Verlauf:  git log -S bzw. -G mit Unterschied (#2289, TTextHistory.GitArguments); nur Git
+///   Verlauf:  git rev-list und git log -S bzw. -G mit Unterschied in Stücken (#2289, TTextHistoryScan); nur Git
 ///
 /// Umbenennen und Verschieben über ältere Stände gibt es nur mit Git.</remarks>
 unit Core.SymbolHistory;
@@ -20,6 +20,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Hotspots.Contract,
   Atlas.Common.History.Contract,
+  Atlas.Common.History.TextScan,
   Core.VersionControlChanges,
   Core.Hotspots;
 
@@ -36,6 +37,9 @@ type
       out ACommits: TArray<TSymbolLineCommit>): Boolean;
     /// <summary>Vollständiger Pfad zum Pfad APath relativ zur Arbeitskopie.</summary>
     function FullPath(const APath: string): string;
+    /// <summary>Ein git-Aufruf der Suche im Verlauf mit seinem Ende statt nur Erfolg oder Fehler.</summary>
+    function RunText(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
+      out AText: string): TTextHistoryRunOutcome;
   public
     function ISymbolHistoryVcs.LineLog = SymbolLineLog;
     function ISymbolHistoryVcs.TextAt = SymbolTextAt;
@@ -47,8 +51,8 @@ type
     function CommitFiles(const ARevision: string; out AFiles: TArray<THotspotFileChange>): Boolean;
     /// <summary>ISymbolHistoryVcs.TextAt: Text von APath in Revision ARevision, mit ABefore im Stand davor.</summary>
     function SymbolTextAt(const APath, ARevision: string; ABefore: Boolean; out AText: string): THotspotTextState;
-    /// <summary>Suche im Verlauf (#2289); False mit SVN.</summary>
-    function TextLog(const AQuery: TTextHistoryQuery; out ACommits: TArray<TTextHistoryCommit>): Boolean;
+    /// <summary>Suche im Verlauf (#2289); ohne Zeitgrenze in AQuery gilt vcs.timeoutSeconds. False mit SVN.</summary>
+    function TextLog(const AQuery: TTextHistoryQuery; out AResult: TTextHistoryResult): Boolean;
     /// <summary>Versionsverwaltung für AFolder nach vcs.* in ASettings; False mit AError wie
     /// TCoreHotspotVcs.Detect.</summary>
     class function DetectHistory(const AAccess: TCoreVcsAccess; const AFolder: string;
@@ -59,9 +63,9 @@ implementation
 
 uses
   System.StrUtils,
+  System.Classes,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.Common.History.Commits,
-  Atlas.Common.History.TextSearch;
+  Atlas.Common.History.Commits;
 
 /// <summary>Pfad oder Stand, der für git wie eine Option aussähe.</summary>
 function LooksLikeOption(const AText: string): Boolean;
@@ -228,19 +232,45 @@ begin
   end;
 end;
 
-function TCoreSymbolHistoryVcs.TextLog(const AQuery: TTextHistoryQuery;
-  out ACommits: TArray<TTextHistoryCommit>): Boolean;
+function TCoreSymbolHistoryVcs.RunText(const AArguments: TArray<string>; ATimeoutMs: Cardinal;
+  out AText: string): TTextHistoryRunOutcome;
 var
-  mArguments: TArray<string>;
-  mText, mError: string;
+  mResult: TAtlasVcsRunResult;
 begin
-  ACommits := nil;
-  mArguments := TTextHistory.GitArguments(AQuery);
-  Result := (FKind = THotspotVcsKind.Git) and (Length(mArguments) > 0) and Run(mArguments, FTimeoutMs, mText, mError);
-  if Result then
+  AText := '';
+  mResult := RunTool(AArguments, ATimeoutMs);
+  if (mResult.Outcome = TAtlasVcsOutcome.Ok) and (mResult.ExitCode = 0) then
   begin
-    ACommits := TTextHistory.Evaluate(TSymbolCommits.ParseLineLog(mText), AQuery);
+    AText := OutputText(mResult);
+    Exit(TTextHistoryRunOutcome.Ok);
   end;
+  case mResult.Outcome of
+    TAtlasVcsOutcome.TimedOut:
+      Result := TTextHistoryRunOutcome.TimedOut;
+    TAtlasVcsOutcome.Cancelled:
+      Result := TTextHistoryRunOutcome.Cancelled;
+  else
+    Result := TTextHistoryRunOutcome.Failed;
+  end;
+end;
+
+function TCoreSymbolHistoryVcs.TextLog(const AQuery: TTextHistoryQuery; out AResult: TTextHistoryResult): Boolean;
+var
+  mHost: TTextHistoryHost;
+begin
+  AResult := Default(TTextHistoryResult);
+  if FKind <> THotspotVcsKind.Git then
+  begin
+    Exit(False);
+  end;
+  mHost.Run := RunText;
+  mHost.Clock :=
+    function: UInt64
+    begin
+      Result := TThread.GetTickCount64;
+    end;
+  mHost.TimeoutMs := FTimeoutMs;
+  Result := TTextHistoryScan.Run(AQuery, mHost, AResult);
 end;
 
 end.

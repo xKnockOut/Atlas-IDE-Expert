@@ -82,6 +82,10 @@
       "arguments": { "code": "E2010", "message": "Incompatible types: 'Integer' and 'string'" },
       "contains": "E2010"
     },
+    "find_rule_gaps": {
+      "arguments": { "messages": [ { "code": "H2077", "message": "Value assigned to 'X' never used", "file": "Source/Ref.Daten.Suche.pas", "line": 1 } ] },
+      "contains": "H2077"
+    },
     "search_atlas_docs": {
       "arguments": { "query": "method-order", "kind": "rule" },
       "contains": "method-order"

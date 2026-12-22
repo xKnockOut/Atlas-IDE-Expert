@@ -39,6 +39,13 @@ Setting: `build.summary`
 - lights: ok, hint (unchanged version, missing icon sizes, no DPI awareness), violation, unknown (not readable) and off
 - `buildPipeline.delivery.checks` switches points on or off: `release, version, manifest, icon, resources, deployment`; only the named ones apply, `-icon` switches a point off, empty = all
 
+### Build events at a glance
+
+- the command “Show build events” (`buildPipeline.buildEvents`, on by default) shows the pre-build, pre-link and post-build event of the active project in the active configuration and platform in the message window, without building (#3950)
+- the commands appear as the IDE evaluates them; if the IDE does not provide them, they come from the project options, and the last line names the source
+- below them the findings as in the release guard: absolute path outside the project folder, file command without an error check, event set only in one of the configurations; compared with Debug, and in Debug with the release configuration
+- a note stands at the event when an error does not stop the build
+
 ### Source state as include file
 
 - with `build.sourceInfo` Atlas writes `<project>.BuildInfo.inc` next to the `.dproj` before `make` and `build` (not for background checks, syntax checks and jobs of AI assistants; name in `build.sourceInfo.file`) (#2628)
