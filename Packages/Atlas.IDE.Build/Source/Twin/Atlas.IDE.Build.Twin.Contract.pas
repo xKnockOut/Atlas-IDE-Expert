@@ -1,8 +1,8 @@
 ﻿/// <summary>Vertrag des Bau-Zwillings: was der Ablauf von der IDE braucht, als Methodenreferenzen.</summary>
 /// <remarks>
-/// Vertrag des Bau-Zwillings (#2303): was der Ablauf von der IDE braucht, als Methodenreferenzen. Die Shell setzt den
-/// Prozess (Skript Tools/Build-Ide.ps1), das Statusfeld und das Ergebnisfenster zusammen, Tests nehmen Fälschungen.
-/// </remarks>
+/// Vertrag des Bau-Zwillings (#2303): was der Ablauf von der IDE braucht, als Methodenreferenzen, und der Stand eines
+/// Laufs für Statusfeld und Fenster. Die Shell setzt den Prozess (Skript Tools/Build-Ide.ps1), das Statusfeld und das
+/// Fenster zusammen, Tests nehmen Fälschungen.</remarks>
 unit Atlas.IDE.Build.Twin.Contract;
 
 interface
@@ -21,11 +21,86 @@ type
   TAtlasTwinRun = reference to function(const AArguments: string; const ADone: TAtlasTwinDone;
     out AReason: string): Boolean;
 
-  /// <summary>ADone von ATotal Zielen fertig, AName das laufende; ATotal = 0 nimmt die Anzeige weg.</summary>
-  TAtlasTwinProgress = reference to procedure(ADone, ATotal: Integer; const AName: string);
+  {$SCOPEDENUMS ON}
+  /// <summary>Was der Lauf gerade tut: nichts, den Arbeitsstand kopieren, vor einem Ziel auf den eigenen Build warten,
+  /// ein Ziel beginnen, ein Projekt bauen, Tests ausführen.</summary>
+  TAtlasTwinPhase = (Idle, Copying, Waiting, Target, Project, Tests);
+  {$SCOPEDENUMS OFF}
 
-  /// <summary>Ergebnis (alle Zeilen); ACancelled: der Benutzer hat abgebrochen.</summary>
-  TAtlasTwinFinished = reference to procedure(const ARows: TArray<TAtlasMatrixRow>; ACancelled: Boolean);
+  /// <summary>Stand des laufenden bzw. letzten Laufs.</summary>
+  TAtlasTwinRunState = record
+    /// <summary>Gruppe oder Projekt des Originals; '' = noch kein Lauf.</summary>
+    Project: string;
+    /// <summary>Revision des gebauten Stands; '' = unbekannt.</summary>
+    Revision: string;
+    /// <summary>Dateien des gebauten Stands, die von der Revision abweichen.</summary>
+    Changed: Integer;
+    /// <summary>Davon ungespeichert.</summary>
+    Unsaved: Integer;
+    /// <summary>Was gerade läuft; Idle = nichts.</summary>
+    Phase: TAtlasTwinPhase;
+    /// <summary>Laufendes Projekt; '' beim Kopieren und zu Beginn eines Ziels.</summary>
+    Step: string;
+    /// <summary>Ziel des Schritts („Win64/Debug“); '' = eingestellte Plattform und Konfiguration.</summary>
+    StepTarget: string;
+    /// <summary>Beginn des Schritts.</summary>
+    StepStartedAt: TDateTime;
+    /// <summary>Laufendes Ziel, ab 1.</summary>
+    Target: Integer;
+    /// <summary>Zahl der Ziele.</summary>
+    Targets: Integer;
+    /// <summary>Fertige Projekte über alle Ziele.</summary>
+    Done: Integer;
+    /// <summary>Projekte über alle Ziele; 0, solange das Skript keine nennt.</summary>
+    Total: Integer;
+    /// <summary>Beginn des Laufs; 0 = noch keiner in dieser Sitzung.</summary>
+    StartedAt: TDateTime;
+    /// <summary>Ende des letzten Laufs; 0 = er läuft noch oder es gab keinen.</summary>
+    FinishedAt: TDateTime;
+    /// <summary>Der Lauf wurde abgebrochen.</summary>
+    Cancelled: Boolean;
+    /// <summary>Warum der letzte Lauf nicht startete, abbrach oder ein Ziel kein Ergebnis hat; '' = alles gut.
+    /// </summary>
+    Error: string;
+    /// <summary>Alle Zeilen: fertige, die laufende und wartende.</summary>
+    Rows: TArray<TAtlasMatrixRow>;
+  end;
+
+  /// <summary>Neuer Stand des Laufs.</summary>
+  TAtlasTwinChanged = reference to procedure(const AState: TAtlasTwinRunState);
+
+  /// <summary>Woraus der Lauf baut: eine Kopie des Arbeitsstands oder der Arbeitsordner selbst.</summary>
+  TAtlasTwinPrepared = record
+    /// <summary>Gruppe oder Projekt, das die zweite IDE öffnet.</summary>
+    Project: string;
+    /// <summary>Wurzel des Originals; '' = gebaut wird ohne Kopie.</summary>
+    Root: string;
+    /// <summary>Ordner der Kopie von Root.</summary>
+    Copy: string;
+    /// <summary>Revision der Arbeitskopie; '' = unbekannt.</summary>
+    Revision: string;
+    /// <summary>Dateien, die davon abweichen.</summary>
+    Changed: Integer;
+    /// <summary>Davon ungespeichert.</summary>
+    Unsaved: Integer;
+    /// <summary>Zeile für das Meldungsfenster; '' = keine.</summary>
+    Note: string;
+    /// <summary>Warum der Lauf nicht starten kann; '' = er kann.</summary>
+    Error: string;
+  end;
+
+  /// <summary>Ende der Vorbereitung.</summary>
+  TAtlasTwinPreparedProc = reference to procedure(const APrepared: TAtlasTwinPrepared);
+
+  /// <summary>Bereitet den Lauf für AProject vor und meldet das Ende immer über ADone, auch nach Stop.</summary>
+  TAtlasTwinPrepare = reference to procedure(const AProject: string; const ADone: TAtlasTwinPreparedProc);
+
+  /// <summary>Ende eines Testlaufs mit seiner Zeile.</summary>
+  TAtlasTwinTested = reference to procedure(const ARow: TAtlasMatrixRow);
+
+  /// <summary>Führt das Testprogramm aus, das die Zeile ABuilt gebaut hat, und meldet das Ende immer über ADone, auch
+  /// nach Stop.</summary>
+  TAtlasTwinTest = reference to procedure(const ABuilt: TAtlasMatrixRow; const ADone: TAtlasTwinTested);
 
   TAtlasTwinServices = record
     /// <summary>Gruppe oder Projekt, das gebaut wird; '' ohne.</summary>
@@ -34,13 +109,22 @@ type
     Script: TFunc<string>;
     /// <summary>Einstellung build.twin.targets.</summary>
     Targets: TFunc<string>;
-    /// <summary>Läuft in der eigenen IDE ein Build?</summary>
+    /// <summary>Läuft in der eigenen IDE ein Build? Der Zwilling fragt vor jedem Ziel und wartet dann.</summary>
     Busy: TFunc<Boolean>;
+    /// <summary>Kopiert den Arbeitsstand vor dem ersten Ziel; nil = im Arbeitsordner bauen.</summary>
+    Prepare: TAtlasTwinPrepare;
     Run: TAtlasTwinRun;
-    /// <summary>Beendet den laufenden Prozess samt der Bau-IDE (nur den eigenen Prozessbaum).</summary>
+    /// <summary>Einstellung build.twin.tests: Testprojekte, die nach ihrem Bau laufen.</summary>
+    Tests: TFunc<string>;
+    /// <summary>Führt ein Testprogramm aus; nil = keine Tests.</summary>
+    Test: TAtlasTwinTest;
+    /// <summary>Beendet Vorbereitung, Testlauf bzw. Prozess samt der Bau-IDE (nur den eigenen Prozessbaum).
+    /// </summary>
     Stop: TProc;
-    Progress: TAtlasTwinProgress;
-    Finished: TAtlasTwinFinished;
+    /// <summary>Hört jede Änderung am Stand des Laufs; nil = niemand.</summary>
+    Changed: TAtlasTwinChanged;
+    /// <summary>Uhr für Beginn und Ende; nil = Now.</summary>
+    Clock: TFunc<TDateTime>;
     /// <summary>Zeile in die Gruppe Atlas des Meldungsfensters.</summary>
     Message: TProc<string>;
   end;

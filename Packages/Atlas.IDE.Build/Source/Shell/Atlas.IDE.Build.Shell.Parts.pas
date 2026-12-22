@@ -27,8 +27,12 @@ type
     class procedure RunMatrixGroup; static;
     /// <summary>Ist „Alle Kombinationen bauen“ angemeldet?</summary>
     class function MatrixVisible: Boolean; static;
-    /// <summary>Befehl „Bau-Zwilling“ (#2303) und ob er sichtbar ist.</summary>
+    /// <summary>Befehl „Bau-Zwilling starten“ (#2303).</summary>
     class procedure RunTwin; static;
+    /// <summary>Befehl „Bau-Zwilling“ für das Fenster, ohne zu bauen.</summary>
+    class procedure ShowTwin; static;
+    /// <summary>Farben des Fensters „Bau-Zwilling“ nach einem Themenwechsel neu setzen.</summary>
+    class procedure TwinThemeChanged; static;
     /// <summary>Ist der Zwilling angemeldet?</summary>
     class function TwinVisible: Boolean; static;
     /// <summary>Befehl „Regellücken …“ (#3933) und ob er sichtbar ist.</summary>
@@ -158,6 +162,16 @@ end;
 class procedure TAtlasBuildShellParts.RunTwin;
 begin
   TAtlasBuildShellTwin.Run;
+end;
+
+class procedure TAtlasBuildShellParts.ShowTwin;
+begin
+  TAtlasBuildShellTwin.ShowWindow;
+end;
+
+class procedure TAtlasBuildShellParts.TwinThemeChanged;
+begin
+  TAtlasBuildShellTwin.ThemeChanged;
 end;
 
 class function TAtlasBuildShellParts.TwinVisible: Boolean;

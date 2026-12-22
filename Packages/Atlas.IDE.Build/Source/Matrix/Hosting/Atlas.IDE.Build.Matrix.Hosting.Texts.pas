@@ -19,7 +19,7 @@ type
     ResultCancelled, ResultPending, ResultBuilding, MsgNoProject, MsgNothingSelected, MsgBusy, MsgRunning, MsgStarted,
     MsgCancelRequested, MsgDone, MsgDoneCancelled, StatusProgress, StatusTooltip, Note, NoteOnlyHere, Jump, Close,
     SeverityError, SeverityWarning, SeverityHint, MessagesOf,
-    MsgNoBuildRunner);
+    MsgNoBuildRunner, ResultSkipped);
 
   TAtlasMatrixStrings = class
   public
@@ -80,7 +80,8 @@ const
      'Warnung',
      'Hinweis',
      'Meldungen von %s',
-     'Es ist kein Modul Build-Pipeline da, das Builds ausführt'),
+     'Es ist kein Modul Build-Pipeline da, das Builds ausführt',
+     'Übersprungen'),
     ('Build all combinations',
      'Combination',
      'Result',
@@ -118,7 +119,8 @@ const
      'Warning',
      'Hint',
      'Messages of %s',
-     'No Build pipeline module is available to run builds'));
+     'No Build pipeline module is available to run builds',
+     'Skipped'));
 
 const
   cSecondMs = 1000;
@@ -152,6 +154,8 @@ begin
       Result := Text(TAtlasMatrixTextId.ResultNotBuilt);
     TAtlasMatrixState.Cancelled:
       Result := Text(TAtlasMatrixTextId.ResultCancelled);
+    TAtlasMatrixState.Skipped:
+      Result := Text(TAtlasMatrixTextId.ResultSkipped);
   else
     Result := '';
   end;

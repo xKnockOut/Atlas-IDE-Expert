@@ -1,23 +1,31 @@
-﻿/// <summary>Bau-Zwilling in der IDE: setzt den Ablauf aus Skriptprozess, Beenden, Statusfeld, Ergebnisfenster und
+﻿/// <summary>Bau-Zwilling in der IDE: setzt den Ablauf aus Kopie des Arbeitsstands, Skriptprozess, Tests, Anzeige und
 /// Auslösern zusammen.</summary>
 /// <remarks>
 /// Bau-Zwilling (#2303) in der IDE: setzt den Ablauf (Atlas.IDE.Build.Twin.Hosting.Service) mit allem zusammen, was nur
-/// die IDE und Windows können: das Skript Tools\Build-Ide.ps1 als eigener Prozess (stdout in eine temporäre Datei, ein
-/// Zeitgeber fragt ab, ob er fertig ist), das Beenden des eigenen Prozessbaums (taskkill /T auf die Prozessnummer des
-/// Skripts, nie eine andere IDE), das Statusfeld und das Ergebnisfenster. Nur im Hauptthread.
+/// die IDE und Windows können: das Skript Tools\Build-Ide.ps1 als eigener Prozess (Atlas.IDE.Build.Shell.TwinProcess),
+/// die Kopie des Arbeitsstands vor dem ersten Ziel und die Tests nach dem Bau (Atlas.IDE.Build.Shell.TwinJobs), Fenster
+/// und Statusfeld (Atlas.IDE.Build.Shell.TwinWindow). Ein Zeitgeber fragt während eines Laufs jede Sekunde den Prozess
+/// ab und führt die Anzeige nach. Nur im Hauptthread.
 /// Auslöser commit und idle (build.twin.trigger): Ein zweiter Zeitgeber fragt alle cAutoPollMs den Stand (Marke der
 /// Arbeitskopie aus .git bzw. .svn, Zahl der Speichervorgänge, Zeit seit der letzten Eingabe, eigener Build oder
-/// Debugger) und lässt TAtlasTwinAuto entscheiden; ein automatischer Lauf öffnet am Ende kein Fenster, nur das
-/// Statusfeld zeigt das Ergebnis.</remarks>
+/// Debugger) und lässt TAtlasTwinAuto entscheiden. Ein Lauf auf Befehl öffnet das Fenster, ein automatischer nicht: Ihn
+/// zeigt nur das Statusfeld. In der Bau-IDE selbst (Tools\Build-Ide.ps1) ruhen die Auslöser, sonst startete sie bei
+/// einem neuen Stand eine dritte IDE.</remarks>
 unit Atlas.IDE.Build.Shell.Twin;
 
 interface
 
 type
+  /// <summary>Der Bau-Zwilling des Moduls: Befehle, Zeitgeber und Auslöser.</summary>
   TAtlasBuildShellTwin = class
   public
-    /// <summary>Befehl „Bau-Zwilling starten“: startet den Lauf; läuft schon einer, bricht er ihn ab.</summary>
+    /// <summary>Befehl „Bau-Zwilling starten“: startet den Lauf und öffnet das Fenster; läuft schon einer, bricht er
+    /// ihn ab.</summary>
     class procedure Run; static;
+    /// <summary>Befehl „Bau-Zwilling anzeigen“: öffnet das Fenster, ohne zu bauen.</summary>
+    class procedure ShowWindow; static;
+    /// <summary>Farben des Fensters nach einem Themenwechsel neu setzen.</summary>
+    class procedure ThemeChanged; static;
     /// <summary>Befehl und Zeitgeber freigeben (Teil der Feature-Tabelle).</summary>
     class procedure Start; static;
     /// <summary>Lauf, Prozess, Zeitgeber und Statusfeld weg.</summary>
@@ -31,87 +39,98 @@ type
 implementation
 
 uses
-  Winapi.Windows,
   System.SysUtils,
   System.IOUtils,
-  System.Math,
-  System.Types,
   Vcl.ExtCtrls,
-  Atlas.WinBase.Process,
-  Atlas.Plugin.Build.Events,
-  Atlas.Plugin.Diagnostics.UserIdle,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Composition,
   Atlas.VersionControl.Repository.Providers.ProcessRunner,
-  Atlas.IDE.Base.Platform.StartOptions,
-  Atlas.Plugin.Build.Contract,
-  Atlas.Plugin.Build.Contract.Matrix,
+  Atlas.Plugin.Build.Events,
+  Atlas.Plugin.Build.Twin,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.UserIdle,
   Atlas.Plugin.Settings.Access,
-  Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Build.Matrix.Hosting.Dialog,
+  Atlas.IDE.Base.Core.SafeMode,
+  Atlas.IDE.Base.Platform.StartOptions,
   Atlas.IDE.Build.Shell.Matrix,
+  Atlas.IDE.Build.Shell.TwinJobs,
+  Atlas.IDE.Build.Shell.TwinProcess,
+  Atlas.IDE.Build.Shell.TwinWindow,
   Atlas.IDE.Build.Twin.Contract,
   Atlas.IDE.Build.Twin.Hosting.Auto,
-  Atlas.IDE.Build.Twin.Hosting.Service,
-  Atlas.IDE.Build.Twin.Hosting.Texts;
+  Atlas.IDE.Build.Twin.Hosting.Service;
 
 type
-  /// <summary>Der laufende Prozess des Skripts samt seiner Ausgabedatei.</summary>
-  TTwinProcess = record
-    Process: THandle;
-    Pid: Cardinal;
-    OutputFile: THandle;
-    NulHandle: THandle;
-    OutputName: string;
-    Done: TAtlasTwinDone;
-  end;
-
+  /// <summary>Zeitgeber des Bau-Zwillings mit den beiden Ereignissen.</summary>
   TTwinTimer = class(TTimer)
   public
+    /// <summary>Während eines Laufs: fragt den Prozess ab und führt die Anzeige nach.</summary>
     procedure Tick(ASender: TObject);
+    /// <summary>Prüft die Auslöser und führt das Alter des letzten Ergebnisses nach.</summary>
     procedure AutoTick(ASender: TObject);
   end;
 
   /// <summary>Auslöser commit/idle: Einstellung, Entscheidung und Arbeitskopie des Projektordners.</summary>
   TTwinAutoState = record
+    /// <summary>Einstellung, für die Auto gilt.</summary>
     Trigger: TAtlasTwinTrigger;
+    /// <summary>Entscheidung; nil vor der ersten Prüfung.</summary>
     Auto: TAtlasTwinAuto;
+    /// <summary>Ordner, zu dem Vcs gehört.</summary>
     Folder: string;
+    /// <summary>Arbeitskopie von Folder; nil ohne.</summary>
     Vcs: IAtlasVersionControl;
+    /// <summary>Speichervorgänge seit dem Start.</summary>
     Saves: Integer;
   end;
 
 const
-  cStatusId = 'atlas.buildTwin';
+  /// <summary>Ort des Skripts unter dem Projektordner oder einem Ordner darüber.</summary>
   cScriptRelative = 'Tools\Build-Ide.ps1';
-  cShells: array[0..1] of string = ('pwsh.exe', 'powershell.exe');
+  /// <summary>Takt der Anzeige und der Abfrage des Prozesses während eines Laufs.</summary>
   cPollMs = 1000;
-  cKillCommand = 'taskkill.exe /T /F /PID ';
+  /// <summary>So viele Ordner ab dem Projekt aufwärts sucht FindScript.</summary>
   cMaxFolderLevels = 8;
+  /// <summary>Takt, in dem die Auslöser geprüft werden.</summary>
   cAutoPollMs = 5000;
   /// <summary>Ruhezeit für den Auslöser idle: eine Minute ohne Eingabe.</summary>
   cQuietMs = 60000;
 
 var
+  /// <summary>Ablauf; nil, solange der Bau-Zwilling aus ist.</summary>
   GService: TAtlasTwinService;
-  GProcess: TTwinProcess;
+  /// <summary>Takt während eines Laufs.</summary>
   GTimer: TTwinTimer;
+  /// <summary>Takt der Auslöser.</summary>
   GAutoTimer: TTwinTimer;
+  /// <summary>Stand der Auslöser.</summary>
   GAutoState: TTwinAutoState;
+  /// <summary>Ist der Bau-Zwilling angemeldet?</summary>
   GStarted: Boolean;
-  GLastRows: TArray<TAtlasMatrixRow>;
 
 { Dienste der IDE }
 
+/// <summary>Offene und gespeicherte Projektgruppe, sonst das aktive Projekt; '' ohne.</summary>
 function ProjectToBuild: string;
 begin
-  Result := TAtlasIdeFiles.GroupFile;
-  if Result = '' then
-  begin
-    Result := TAtlasIdeFiles.ActiveProjectFile;
-  end;
+  Result := TAtlasBuildTwin.ProjectToBuild(TAtlasIdeFiles.GroupFile, TAtlasIdeFiles.ActiveProjectFile);
+end;
+
+/// <summary>Läuft in der eigenen IDE ein Build, von Atlas oder vom Benutzer gestartet?</summary>
+function OwnBuildRuns: Boolean;
+var
+  mEvents: TAtlasCompileEvents;
+begin
+  mEvents := TAtlasIdeHost.CompileEvents;
+  Result := TAtlasBuildShellMatrix.OwnBuildRunning or ((mEvents <> nil) and mEvents.Compiling);
+end;
+
+/// <summary>Ist diese IDE selbst die Bau-IDE? Tools\Build-Ide.ps1 startet sie ohne Sitzungsbuch.</summary>
+function IsBuildIde: Boolean;
+begin
+  Result := TAtlasSafeMode.IsSwitchOn(GetEnvironmentVariable(TAtlasSafeMode.cNoMarkerEnvironmentName));
 end;
 
 /// <summary>Build-Ide.ps1: die Einstellung, sonst Tools\Build-Ide.ps1 im Ordner des Projekts oder darüber.</summary>
@@ -143,242 +162,88 @@ begin
   end;
 end;
 
+/// <summary>Einstellung build.twin.targets.</summary>
 function Targets: string;
 begin
   Result := TAtlasSettings.Current.BuildTwinTargets;
 end;
 
-procedure CloseProcess;
+/// <summary>Testprojekte, die nach dem Bau laufen.</summary>
+function TestProjects: string;
 begin
-  if GProcess.Process <> 0 then
-  begin
-    CloseHandle(GProcess.Process);
-  end;
-  if GProcess.OutputFile <> 0 then
-  begin
-    CloseHandle(GProcess.OutputFile);
-  end;
-  if GProcess.NulHandle <> INVALID_HANDLE_VALUE then
-  begin
-    CloseHandle(GProcess.NulHandle);
-  end;
-  if (GProcess.OutputName <> '') and FileExists(GProcess.OutputName) then
-  begin
-    TFile.Delete(GProcess.OutputName);
-  end;
-  GProcess := Default(TTwinProcess);
-  GProcess.NulHandle := INVALID_HANDLE_VALUE;
+  Result := TAtlasSettings.Current.BuildTwinTests;
 end;
 
-/// <summary>Öffnet die Ausgabedatei (stdout) und NUL (stderr); False mit Grund, wenn das nicht geht.</summary>
-function OpenOutput(out AReason: string): Boolean;
+/// <summary>Startet das Skript mit AArguments im Ordner des Projekts.</summary>
+function RunScript(const AArguments: string; const ADone: TAtlasTwinDone; out AReason: string): Boolean;
 begin
-  AReason := '';
-  GProcess.OutputName := TPath.GetTempFileName;
-  GProcess.OutputFile := CreateFile(PChar(GProcess.OutputName), GENERIC_WRITE, FILE_SHARE_READ, nil, CREATE_ALWAYS,
-    FILE_ATTRIBUTE_TEMPORARY, 0);
-  Result := GProcess.OutputFile <> INVALID_HANDLE_VALUE;
-  if not Result then
-  begin
-    GProcess.OutputFile := 0;
-    AReason := SysErrorMessage(GetLastError);
-    Exit;
-  end;
-  GProcess.NulHandle := CreateFile('NUL', GENERIC_WRITE, FILE_SHARE_READ or FILE_SHARE_WRITE, nil, OPEN_EXISTING,
-    0, 0);
+  Result := TAtlasBuildShellTwinProcess.Run(ExtractFilePath(ProjectToBuild), AArguments, ADone, AReason);
 end;
 
-/// <summary>Startet pwsh (sonst Windows PowerShell) mit AArguments.</summary>
-function Launch(const AArguments: string; out AReason: string): Boolean;
-var
-  mInfo: TProcessInformation;
-  mShell: string;
+/// <summary>Bricht ab, was gerade läuft: die Vorbereitung der Kopie, das Skript oder die Tests.</summary>
+procedure StopRun;
 begin
-  AReason := '';
-  for mShell in cShells do
-  begin
-    Result := TAtlasProcessLauncher.Launch(TAtlasProcessLaunch.Create('', mShell + ' ' + AArguments,
-      ExtractFilePath(ProjectToBuild), 0, GProcess.OutputFile, GProcess.NulHandle), mInfo);
-    if Result then
-    begin
-      CloseHandle(mInfo.hThread);
-      GProcess.Process := mInfo.hProcess;
-      GProcess.Pid := mInfo.dwProcessId;
-      Exit;
-    end;
-    AReason := SysErrorMessage(GetLastError);
-  end;
-  Result := False;
+  TAtlasBuildShellTwinJobs.Cancel;
+  TAtlasBuildShellTwinProcess.Kill;
 end;
 
-function Run(const AArguments: string; const ADone: TAtlasTwinDone; out AReason: string): Boolean;
+/// <summary>Neuer Stand des Laufs: Anzeige nachführen; der Takt läuft nur, solange gebaut wird.</summary>
+procedure StateChanged(const AState: TAtlasTwinRunState);
 begin
-  CloseProcess;
-  Result := OpenOutput(AReason) and Launch(AArguments, AReason);
-  if not Result then
-  begin
-    CloseProcess;
-    Exit;
-  end;
-  GProcess.Done := ADone;
-  GTimer.Enabled := True;
+  GTimer.Enabled := AState.Phase <> TAtlasTwinPhase.Idle;
+  TAtlasBuildShellTwinWindow.Update(AState);
 end;
 
-/// <summary>Beendet den Prozessbaum des Skripts (und damit die Bau-IDE, die es gestartet hat): nur diese Prozessnummer.
-/// </summary>
-procedure StopProcess;
-var
-  mInfo: TProcessInformation;
-begin
-  if GProcess.Pid = 0 then
-  begin
-    Exit;
-  end;
-  if TAtlasProcessLauncher.Launch(TAtlasProcessLaunch.Create('',
-    cKillCommand + IntToStr(GProcess.Pid), '', 0, 0, 0), mInfo) then
-  begin
-    CloseHandle(mInfo.hThread);
-    CloseHandle(mInfo.hProcess);
-  end;
-end;
-
-procedure Progress(ADone, ATotal: Integer; const AName: string);
-begin
-  if ATotal = 0 then
-  begin
-    TAtlasIdeHost.SetStatusExtra(cStatusId, '');
-    Exit;
-  end;
-  TAtlasIdeHost.SetStatusField(cStatusId,
-    TAtlasTwinStrings.Fmt(TAtlasTwinTextId.StatusProgress, [ADone + 1, ATotal, AName]),
-    TAtlasTwinStrings.Fmt(TAtlasTwinTextId.StatusTooltip, [ADone, ATotal, AName]),
-    procedure(APoint: TPoint)
-    begin
-      TAtlasBuildShellTwin.Run;
-    end);
-end;
-
-procedure ShowRows(const ARows: TArray<TAtlasMatrixRow>);
-var
-  mDialog: TAtlasMatrixDialog;
-  mTarget: TAtlasCompilerMessage;
-  mJump: Boolean;
-begin
-  mDialog := TAtlasMatrixDialog.CreateDialog(nil, ARows);
-  try
-    mDialog.Caption := TAtlasTwinStrings.Text(TAtlasTwinTextId.Title);
-    mDialog.ShowModal;
-    mJump := mDialog.HasJump;
-    if mJump then
-    begin
-      mTarget := mDialog.JumpTarget;
-    end;
-  finally
-    mDialog.Free;
-  end;
-  if mJump then
-  begin
-    TAtlasIdeNavigation.GoToLocation(mTarget.FileName, Max(0, mTarget.Line - 1), Max(0, mTarget.Column - 1));
-  end;
-end;
-
-/// <summary>Das Statusfeld bleibt nach dem Lauf mit dem Ergebnis stehen; ein Klick öffnet das Fenster.</summary>
-procedure ShowResultField(const ARows: TArray<TAtlasMatrixRow>);
-var
-  mFailed, mIndex: Integer;
-  mText: string;
-begin
-  mFailed := 0;
-  for mIndex := 0 to High(ARows) do
-  begin
-    if ARows[mIndex].State <> TAtlasMatrixState.Succeeded then
-    begin
-      Inc(mFailed);
-    end;
-  end;
-  mText := TAtlasTwinStrings.Text(TAtlasTwinTextId.StatusOk);
-  if mFailed > 0 then
-  begin
-    mText := TAtlasTwinStrings.Fmt(TAtlasTwinTextId.StatusFailed, [mFailed]);
-  end;
-  TAtlasIdeHost.SetStatusField(cStatusId, mText, TAtlasTwinStrings.Text(TAtlasTwinTextId.Title),
-    procedure(APoint: TPoint)
-    begin
-      ShowRows(GLastRows);
-    end);
-end;
-
-procedure Finished(const ARows: TArray<TAtlasMatrixRow>; ACancelled: Boolean);
-begin
-  GLastRows := ARows;
-  ShowResultField(ARows);
-  // Ein automatischer Lauf unterbricht die Arbeit nicht mit einem Fenster; ein Klick auf das Statusfeld öffnet es.
-  if (GService <> nil) and GService.Automatic then
-  begin
-    Exit;
-  end;
-  ShowRows(ARows);
-end;
-
+/// <summary>Zeile in das Meldungsfenster.</summary>
 procedure HostMessage(AText: string);
 begin
   TAtlasIdeHost.Message(AText);
 end;
 
+/// <summary>Dienste für den Ablauf.</summary>
 function Services: TAtlasTwinServices;
 begin
   Result := Default(TAtlasTwinServices);
   Result.Project := ProjectToBuild;
   Result.Script := FindScript;
   Result.Targets := Targets;
-  Result.Busy := TAtlasBuildShellMatrix.OwnBuildRunning;
-  Result.Run := Run;
-  Result.Stop := StopProcess;
-  Result.Progress := Progress;
-  Result.Finished := Finished;
+  Result.Busy := OwnBuildRuns;
+  Result.Prepare := TAtlasBuildShellTwinJobs.Prepare;
+  Result.Run := RunScript;
+  Result.Tests := TestProjects;
+  Result.Test := TAtlasBuildShellTwinJobs.RunTests;
+  Result.Stop := StopRun;
+  Result.Changed := StateChanged;
   Result.Message := HostMessage;
 end;
 
 { TTwinTimer }
 
-procedure TTwinTimer.Tick(ASender: TObject);
-var
-  mDone: TAtlasTwinDone;
-  mOutput: string;
-  mExit: Cardinal;
+/// <summary>Fortschritt des Skripts an den Ablauf.</summary>
+procedure TakeProgress(AText: string);
 begin
-  if (GProcess.Process = 0) or (WaitForSingleObject(GProcess.Process, 0) <> WAIT_OBJECT_0) then
-  begin
-    Exit;
-  end;
-  Enabled := False;
-  mExit := High(Cardinal);
-  GetExitCodeProcess(GProcess.Process, mExit);
-  CloseHandle(GProcess.OutputFile);
-  GProcess.OutputFile := 0;
-  mOutput := '';
-  if FileExists(GProcess.OutputName) then
-  begin
-    mOutput := TFile.ReadAllText(GProcess.OutputName, TEncoding.UTF8);
-  end;
-  mDone := GProcess.Done;
-  CloseProcess;
-  if Assigned(mDone) then
-  begin
-    mDone(mOutput, Integer(mExit), '');
-  end;
+  GService.TakeProgress(AText);
+end;
+
+/// <summary>Arbeit eines Takts während des Laufs.</summary>
+procedure PollRun;
+begin
+  TAtlasBuildShellTwinProcess.Poll(TakeProgress);
+  GService.Tick;
+  TAtlasBuildShellTwinWindow.Refresh;
+end;
+
+procedure TTwinTimer.Tick(ASender: TObject);
+begin
+  TAtlasGuard.Run(TAtlasFeature.Build, PollRun);
 end;
 
 { Auslöser commit und idle }
 
 /// <summary>Eigener Build, Compilerprüfung oder Debugger: der Zwilling wartet.</summary>
 function OwnIdeBusy: Boolean;
-var
-  mEvents: TAtlasCompileEvents;
 begin
-  mEvents := TAtlasIdeHost.CompileEvents;
-  Result := TAtlasBuildShellMatrix.OwnBuildRunning or TAtlasIdeStartOptions.Debugging or
-    ((mEvents <> nil) and mEvents.Compiling);
+  Result := OwnBuildRuns or TAtlasIdeStartOptions.Debugging;
 end;
 
 /// <summary>Marke der Arbeitskopie des Projektordners ('' ohne); die Arbeitskopie wird je Ordner einmal gesucht.
@@ -419,6 +284,7 @@ begin
   GAutoState.Auto := TAtlasTwinAuto.Create(mTrigger, cQuietMs);
 end;
 
+/// <summary>Was die Entscheidung über einen automatischen Lauf wissen muss.</summary>
 function AutoState: TAtlasTwinAutoState;
 var
   mIdle: Cardinal;
@@ -433,17 +299,43 @@ begin
   Result.Busy := OwnIdeBusy;
 end;
 
-procedure TTwinTimer.AutoTick(ASender: TObject);
+/// <summary>Arbeit eines Takts der Auslöser.</summary>
+procedure PollTrigger;
 begin
+  TAtlasBuildShellTwinWindow.Refresh;
   FollowTriggerSetting;
-  if (GService = nil) or (GAutoState.Trigger = TAtlasTwinTrigger.Manual) then
-  begin
-    Exit;
-  end;
-  if GAutoState.Auto.Poll(AutoState) then
+  if (GAutoState.Trigger <> TAtlasTwinTrigger.Manual) and GAutoState.Auto.Poll(AutoState) then
   begin
     GService.Retrigger;
   end;
+end;
+
+procedure TTwinTimer.AutoTick(ASender: TObject);
+begin
+  TAtlasGuard.Run(TAtlasFeature.Build, PollTrigger);
+end;
+
+/// <summary>Startet einen Lauf auf Wunsch des Benutzers und zeigt ihn im Fenster.</summary>
+procedure Build;
+begin
+  if GService.Start then
+  begin
+    TAtlasBuildShellTwinWindow.Show;
+  end;
+end;
+
+/// <summary>Bricht den Lauf ab.</summary>
+procedure CancelRun;
+begin
+  GService.Cancel;
+end;
+
+/// <summary>Befehle für das Fenster.</summary>
+function WindowActions: TAtlasBuildShellTwinActions;
+begin
+  Result.Build := Build;
+  Result.Cancel := CancelRun;
+  Result.Project := ProjectToBuild;
 end;
 
 { TAtlasBuildShellTwin }
@@ -461,48 +353,60 @@ begin
   end;
   if GService.Running then
   begin
-    GService.Cancel;
+    CancelRun;
   end
   else
   begin
-    GService.Start;
+    Build;
   end;
+end;
+
+class procedure TAtlasBuildShellTwin.ShowWindow;
+begin
+  if GService <> nil then
+  begin
+    TAtlasBuildShellTwinWindow.Show;
+  end;
+end;
+
+class procedure TAtlasBuildShellTwin.ThemeChanged;
+begin
+  TAtlasBuildShellTwinWindow.ThemeChanged;
 end;
 
 class procedure TAtlasBuildShellTwin.Start;
 begin
-  GService := TAtlasTwinService.Create(Services);
+  TAtlasBuildShellTwinJobs.Start;
   GTimer := TTwinTimer.Create(nil);
   GTimer.Interval := cPollMs;
   GTimer.OnTimer := GTimer.Tick;
   GTimer.Enabled := False;
+  GService := TAtlasTwinService.Create(Services);
+  TAtlasBuildShellTwinWindow.Start(WindowActions);
   GAutoTimer := TTwinTimer.Create(nil);
   GAutoTimer.Interval := cAutoPollMs;
   GAutoTimer.OnTimer := GAutoTimer.AutoTick;
-  GAutoTimer.Enabled := True;
+  GAutoTimer.Enabled := not IsBuildIde;
   GStarted := True;
 end;
 
 class procedure TAtlasBuildShellTwin.Stop;
 begin
   GStarted := False;
-  FreeAndNil(GTimer);
   FreeAndNil(GAutoTimer);
   FreeAndNil(GAutoState.Auto);
   GAutoState := Default(TTwinAutoState);
+  // Das Fenster zuerst: Es ruft den Ablauf. Der Ablauf danach beendet einen laufenden Bau.
+  TAtlasBuildShellTwinWindow.Stop;
   FreeAndNil(GService);
-  StopProcess;
-  CloseProcess;
-  GLastRows := nil;
-  TAtlasIdeHost.SetStatusExtra(cStatusId, '');
+  FreeAndNil(GTimer);
+  TAtlasBuildShellTwinJobs.Stop;
+  TAtlasBuildShellTwinProcess.Release;
 end;
 
 class function TAtlasBuildShellTwin.Started: Boolean;
 begin
   Result := GStarted;
 end;
-
-initialization
-  GProcess.NulHandle := INVALID_HANDLE_VALUE;
 
 end.

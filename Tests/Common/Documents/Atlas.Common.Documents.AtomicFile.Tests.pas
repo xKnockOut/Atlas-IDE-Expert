@@ -118,7 +118,7 @@ end;
 const
   /// <summary>Units, die noch direkt schreiben dürfen (#111), je mit Grund. Alle übrigen schreiben über
   /// TAtomicFile (Server) bzw. TAtlasTextFile/TAtlasDataFile (Plugin).</summary>
-  cDirectWriters: array[0..29] of string = (
+  cDirectWriters: array[0..30] of string = (
     // Sicherungskopie unter neuem Namen neben dem Formular.
     'Atlas.Common.Dfm.BinaryForm.pas',
     // Dateien in einem eben angelegten Fallordner.
@@ -167,6 +167,8 @@ const
     'Atlas.IDE.Tracker.Issues.IssueMedia.pas',
     // Bestand: Issue-Dateien des lokalen Trackers; Kandidat für den atomaren Weg.
     'Atlas.IDE.Tracker.Issues.Providers.LocalFiles.pas',
+    // Kopie des Arbeitsstands im eigenen Ordner; was unvollständig blieb, schreibt der nächste Abgleich neu.
+    'Atlas.Plugin.Build.TwinSnapshot.pas',
     // Der atomare Weg selbst: schreibt die Nachbardatei.
     'Atlas.Text.Files.pas',
     // Patch für einen git-Aufruf: neuer Name im temporären Ordner, danach gelöscht.
