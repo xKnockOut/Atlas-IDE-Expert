@@ -284,27 +284,6 @@ begin
   Result := TEncoding.UTF8.GetBytes(AText);
 end;
 
-function Under(const ARelative: string): string;
-begin
-  Result := Root + PathDelim + StringReplace(ARelative, '/', PathDelim, [rfReplaceAll]);
-end;
-
-function GitStatusSample: string;
-begin
-  // Aufgezeichnet mit git 2.43: "git status --porcelain=v2 --branch -z --untracked-files=all" nach
-  // git mv B.pas C.pas, Änderung an A.pas, gelöschter Datei mit Umlaut und Leerzeichen und zwei neuen Dateien.
-  Result :=
-    '# branch.oid ' + cHash1 + #0 +
-    '# branch.head main' + #0 +
-    '1 .M N... 100644 100644 100644 ' + cHash2 + ' ' + cHash2 + ' A.pas' + #0 +
-    '2 R. N... 100644 100644 100644 587be6b4c3f93f93c489c0111bba5596147a26cb ' +
-    '587be6b4c3f93f93c489c0111bba5596147a26cb R100 C.pas' + #0 + 'B.pas' + #0 +
-    '1 .D N... 100644 100644 000000 975fbec8256d3e8a3797e7a3611380f27c49f4ac ' +
-    '975fbec8256d3e8a3797e7a3611380f27c49f4ac ' + #$00DC + ' m.pas' + #0 +
-    '? Neu.pas' + #0 +
-    '? sub/Q.pas' + #0;
-end;
-
 { TFakeRunner }
 
 procedure TFakeRunner.Answer(const ACommand, AText: string);
