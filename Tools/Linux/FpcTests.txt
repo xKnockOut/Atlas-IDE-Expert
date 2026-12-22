@@ -794,6 +794,7 @@ Atlas.Text.LeakReport.Contract.Tests
 Atlas.Text.CrashReport.Tests
 Atlas.Text.IssueDraft.Tests
 Atlas.Text.Notes.Handoff.Tests
+Atlas.Text.IssueDraft.BugCheck.Tests
 Atlas.Text.ZipRead.Tests
 Atlas.Text.HangReport.Log.Tests
 Atlas.Text.HangReport.Known.Tests
@@ -1153,6 +1154,7 @@ Atlas.Common.Semantics.ResolutionCoverage.Report.Tests
 Atlas.Common.Semantics.SignatureSearch.Tests
 Atlas.Common.Semantics.ValueSearch.Tests
 Atlas.Common.Semantics.OutputSource.Tests
+Atlas.Common.Semantics.OutputCalls.Tests
 Atlas.Common.Semantics.References.Tests
 Atlas.Common.Semantics.SymbolPath.Request.Tests
 Atlas.Common.Semantics.Implementations.Tests
@@ -1294,6 +1296,7 @@ Core.BreakingCommit.Search.Tests
 Core.BreakingCommit.Tests
 Core.BreakingChange.Blocks.Tests
 Core.BreakingChange.Search.Tests
+Core.CommitSplit.Tests
 Core.MergeRisks.Tests
 Core.CoverageMeasure.Tests
 Core.Linter.LeakGaps.Tests
@@ -1511,6 +1514,8 @@ Rules.Builtin.Naming.Tests
 Rules.Builtin.OpenTools.Tests
 Rules.Builtin.OpenTools.EntryGuard.Tests
 Rules.Builtin.OpenTools.ModalInCallback.Tests
+Rules.Builtin.OpenTools.WindowsHook.Tests
+Rules.Builtin.OpenTools.ThrowRisk.Tests
 Rules.Builtin.OpenTools.Register.Tests
 Rules.Builtin.OverrideCase.Tests
 Rules.Builtin.Ownership.LocalObjects.Tests

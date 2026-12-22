@@ -117,6 +117,7 @@
         <DCCReference Include="Text\Atlas.Text.CrashReport.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.IssueDraft.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.Notes.Handoff.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.IssueDraft.BugCheck.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.ZipRead.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.HangReport.Log.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.HangReport.Known.Tests.pas"/>
@@ -391,6 +392,7 @@
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.SignatureSearch.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ValueSearch.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.OutputSource.Tests.pas"/>
+        <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.OutputCalls.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ParameterHeaders.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.Renames.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.RenameDocs.Tests.pas"/>
@@ -688,6 +690,8 @@
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.OpenTools.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.OpenTools.EntryGuard.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.OpenTools.ModalInCallback.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.OpenTools.WindowsHook.Tests.pas"/>
+        <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.OpenTools.ThrowRisk.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.OpenTools.Register.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Testing.Tests.pas"/>
         <DCCReference Include="Application\Features\Rules\Builtin\Rules.Builtin.Testing.AreEqual.Tests.pas"/>
@@ -4148,6 +4152,8 @@
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.OpenTools.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.OpenTools.EntryGuard.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.OpenTools.ModalInCallback.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.OpenTools.ThrowRisk.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.OpenTools.WindowsHook.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.OpenTools.Register.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Ownership.pas"/>
         <DCCReference Include="..\Application\Source\Features\Rules\Builtin\Rules.Builtin.Ownership.OwnedItemFreed.pas"/>
@@ -5254,6 +5260,7 @@
         <DCCReference Include="..\Application\Source\Core\Core.BreakingCommit.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.BreakingChange.Blocks.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.BreakingChange.Search.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.CommitSplit.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.MergeRisks.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.CoverageMeasure.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Linter.LeakGaps.pas"/>
@@ -5292,6 +5299,7 @@
         <DCCReference Include="Application\Core\Core.BreakingCommit.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingChange.Blocks.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.BreakingChange.Search.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.CommitSplit.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.MergeRisks.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.CoverageMeasure.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.LeakGaps.Tests.pas"/>

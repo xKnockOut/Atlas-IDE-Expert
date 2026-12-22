@@ -310,6 +310,35 @@ Till: receipts can be printed again (#412)
 
 Not yet: the command "Suggest commit message" in the palette and the Atlas menu, filling the commit dialog of the IDE (`vcs.commitMessage.fillDialog`), "Refine with AI assistant" and removed units (deleted files).
 
+### Split changes into commits (#2589, proposal)
+
+With `split: true`, `suggest_commit_message` suggests how to spread the same uncommitted changes over several commits instead of one message. Nothing is committed; staging stays with the user.
+
+```text
+Proposed commits: 2, nothing is committed.
+
+Commit 1 of 2: Rename cTimeout → cTimeoutMs
+Reason: the same replacement in 2 blocks
+Blocks: Src/Till.Consts.pas:4, Src/Till.Print.pas:4
+Message:
+Rename cTimeout → cTimeoutMs
+
+- Till.Consts: new 1 field/constant, removed 1 field/constant
+- Till.Print: changed Wait
+
+Commit 2 of 2: Change to Till.Print
+…
+```
+
+- Atlas splits every changed file into blocks (like `find_breaking_change`, #4003; files that are not Pascal source are one block) and orders them like this:
+  1. **Rename:** blocks that differ only by the same replacement of a name, one commit per replacement across all files; only from two blocks on, a single replacement is an ordinary change.
+  2. **Change:** the remaining blocks, coupled like `find_breaking_change` (declaration and use, new routine and call, uses change with its unit). A test unit (`Till.Receipts.Tests`) joins the tested unit (`Till.Receipts`).
+  3. **Docs and changelog** (`*.md`, `*.txt`): into the change if there is exactly one, else an own commit.
+  4. **Formatting:** blocks in which only whitespace changes.
+- Per commit: title, reason, the blocks as `path:line` in the new state and the message in the structure above, compared with the state after the commits before.
+
+Not yet: window with moving blocks, creating the commits with backup and undo, warning for identifiers from later commits, splitting into changelists under SVN.
+
 ### Atlas windows under *View › Atlas* (`commands.viewMenu.windows`)
 
 - Every dockable Atlas window opens from there, like the IDE windows under *View*. Directly in it: *Findings*, *Results*, *Outline*, *Atlas server* and the windows of the modules (such as start page, architecture, hotspots, unit relations, query, replace, bookmarks, tests, compiler switches, board and flow map); the debugger windows are in the submenu *Debug* (also without an open project, so the layout can be set up), *Atlas Structure* and *Event map* in the submenu *Designer*.

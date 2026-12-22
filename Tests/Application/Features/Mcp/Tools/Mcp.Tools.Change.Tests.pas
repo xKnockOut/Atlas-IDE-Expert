@@ -2,7 +2,7 @@
 
 // get_affected_tests (#1353) mit units (#4053): Das Werkzeug reicht Units, Tiefe und Format an den Host weiter;
 // units und base zusammen sind ein Fehler. suggest_commit_message (#2587): Titel und Arbeitsordner erreichen den
-// Host, sein Fehler wird zum Fehler des Werkzeugs.
+// Host, sein Fehler wird zum Fehler des Werkzeugs; split (#2589) erreicht den Host, ohne ist es aus.
 
 interface
 
@@ -21,6 +21,8 @@ type
     procedure CommitTitleReachesTheHost;
     [Test]
     procedure CommitMessageErrorIsToolError;
+    [Test]
+    procedure SplitReachesTheHost;
   end;
 
 implementation
@@ -182,6 +184,16 @@ begin
   mText := CallCommit('{}', mQuery);
   Assert.Contains(mText, '"isError":true');
   Assert.Contains(mText, 'kein Repository');
+end;
+
+procedure TMcpToolsChangeTests.SplitReachesTheHost;
+var
+  mQuery: TMcpCommitMessageQuery;
+begin
+  CallCommit('{"title":"T"}', mQuery);
+  Assert.IsFalse(mQuery.Split, 'ohne split');
+  CallCommit('{"split":true}', mQuery);
+  Assert.IsTrue(mQuery.Split, 'mit split');
 end;
 
 initialization

@@ -32,6 +32,8 @@ type
     [Test]
     procedure RoutinePathOfNestedRoutine;
     [Test]
+    procedure OutermostRoutineAndContains;
+    [Test]
     procedure BlockPathAndOneLineText;
     [Test]
     procedure OperandChainsAndSource;
@@ -260,6 +262,29 @@ begin
   try
     Assert.AreEqual('Aussen.Innen', TSyntaxNodes.RoutinePath(Find(mTree.Root, TSyntaxKind.RoutineDecl, 'Innen')));
     Assert.AreEqual('Aussen', TSyntaxNodes.RoutinePath(Find(mTree.Root, TSyntaxKind.RoutineDecl, 'Aussen')));
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TSyntaxNodesTests.OutermostRoutineAndContains;
+var
+  mTree: TSyntaxTree;
+  mAussen, mInnen, mAssign: TSyntaxNode;
+begin
+  mTree := TPascalParser.Parse(cSource);
+  try
+    mAussen := Find(mTree.Root, TSyntaxKind.RoutineDecl, 'Aussen');
+    mInnen := Find(mTree.Root, TSyntaxKind.RoutineDecl, 'Innen');
+    mAssign := Find(mInnen, TSyntaxKind.AssignStatement, '');
+    // Aus der verschachtelten Routine heraus zählt die der Unit, auch für die Routine selbst.
+    Assert.IsTrue(TSyntaxNodes.OutermostRoutine(mAssign) = mAussen);
+    Assert.IsTrue(TSyntaxNodes.OutermostRoutine(mInnen) = mAussen);
+    Assert.IsTrue(TSyntaxNodes.OutermostRoutine(mAussen) = mAussen);
+    Assert.IsNull(TSyntaxNodes.OutermostRoutine(Find(mTree.Root, TSyntaxKind.ClassType, '')));
+    Assert.IsTrue(TSyntaxNodes.Contains(TArray<TSyntaxNode>.Create(mInnen, mAussen), mAussen));
+    Assert.IsFalse(TSyntaxNodes.Contains(TArray<TSyntaxNode>.Create(mInnen), mAussen));
+    Assert.IsFalse(TSyntaxNodes.Contains(nil, mAussen));
   finally
     mTree.Free;
   end;

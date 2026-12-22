@@ -15,7 +15,12 @@
 /// einem anderen Muster). Eine Lücke am Anfang bzw. Ende reicht bis zum Zeilenanfang bzw. -ende. Rangfolge nach
 /// überdeckter Länge der Zeile, dann festen Zeichen, dann Datei und Stelle; gemessen an 167 echten Zeilen
 /// (Messung zu #2613) führt die überdeckte Länge auf die Meldung statt auf ein kurzes Bruchstück wie die
-/// Regel-ID. Ein Vorfilter (längstes festes Stück muss in der Zeile stehen) hält den Abgleich schnell.</remarks>
+/// Regel-ID. Ein Vorfilter (längstes festes Stück muss in der Zeile stehen) hält den Abgleich schnell.
+///
+/// Ausgabestellen für das Ereignisprotokoll (#4002, FindSites): nur Muster, die einer Ausgabe-Routine übergeben
+/// werden (OutputDebugString und eigene wie TLogger.Warn, Semantics.OutputCalls), mit Aufruf und umgebender
+/// Routine. Ein Muster ohne Lücke, das die ganze Zeile deckt, ist „gleich“ und steht vor allen Mustern mit Lücken;
+/// sonst gilt die Rangfolge oben.</remarks>
 unit Atlas.Common.Semantics.OutputSource;
 
 interface
@@ -52,6 +57,11 @@ type
     Key: string;
     /// <summary>Text derselben Zeile der Texttabelle in der anderen Sprache; '' ohne.</summary>
     Partner: string;
+    /// <summary>Aufruf, dem das Muster übergeben wird („FLog.Warn“, durch Format und PChar hindurch); '' ohne
+    /// (#4002).</summary>
+    Call: string;
+    /// <summary>Routine, in der der Aufruf steht („TData.Connect“); '' ohne Aufruf oder ohne Symbole.</summary>
+    Routine: string;
   end;
 
   TOutputValue = record
@@ -65,6 +75,8 @@ type
     First: Integer;
     Last: Integer;
     Values: TArray<TOutputValue>;
+    /// <summary>Muster ohne Lücke deckt die ganze Zeile (#4002, nur FindSites).</summary>
+    Exact: Boolean;
     /// <summary>Zahl der überdeckten Zeichen (Last - First + 1).</summary>
     function Covered: Integer;
     /// <summary>"%d = 600, %s = Meier".</summary>
@@ -76,7 +88,10 @@ type
     cMinFixed = 6;
   public
     /// <summary>Muster in AText (Pascal-Quelltext) mit Fundstellen in AFileName.</summary>
-    class function Collect(const AText, AFileName: string): TArray<TOutputPattern>; static;
+    class function Collect(const AText, AFileName: string): TArray<TOutputPattern>; overload; static;
+    /// <summary>Wie oben; ASymbols (Index der Unit) nennen die Routine der Muster mit Aufruf (#4002).</summary>
+    class function Collect(const AText, AFileName: string; const ASymbols: TArray<TIndexSymbol>):
+      TArray<TOutputPattern>; overload; static;
     /// <summary>Muster aus einem einzelnen Stringwert (Platzhalter von Format als Lücken).</summary>
     class function FromValue(const AValue: string): TOutputPattern; static;
     /// <summary>Steht APattern in ALine? AMatch nennt Bereich und eingesetzte Werte.</summary>
@@ -88,12 +103,18 @@ type
   TOutputSources = class
   private
     FFiles: TDictionary<string, TArray<TOutputPattern>>;
+    /// <summary>Treffer für ALine in den Dateien zu AFilter; ASites: nur Muster in Aufrufen von ARoutines
+    /// (OutputDebugString immer) mit Exact.</summary>
+    function Matches(const ALine, AFilter: string; ASites: Boolean; const ARoutines: TArray<string>):
+      TList<TOutputMatch>;
   public
     /// <summary>Leere Sammlung ohne Muster.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Muster von AFileName aus AText (ersetzt frühere).</summary>
-    procedure AddFile(const AText, AFileName: string);
+    procedure AddFile(const AText, AFileName: string); overload;
+    /// <summary>Wie oben; ASymbols (Index der Unit) nennen die Routine der Ausgabestellen (#4002).</summary>
+    procedure AddFile(const AText, AFileName: string; const ASymbols: TArray<TIndexSymbol>); overload;
     /// <summary>Vergisst die Muster von AFileName; unbekannte Dateien bleiben wirkungslos.</summary>
     procedure RemoveFile(const AFileName: string);
     /// <summary>Dateien, von denen Muster vorliegen.</summary>
@@ -103,6 +124,11 @@ type
     /// <summary>Treffer für ALine, beste zuerst; AFilter: nur Dateien, deren Name den Text enthält ('' = alle).
     /// </summary>
     function Find(const ALine: string; const AFilter: string = ''): TArray<TOutputMatch>;
+    /// <summary>Ausgabestellen für ALine (#4002): Muster, die OutputDebugString oder einer Routine aus ARoutines
+    /// („TLogger.Warn“, „Log“) übergeben werden; gleiche zuerst, dann wie Find. ALine wird getrimmt; AFilter wie
+    /// bei Find.</summary>
+    function FindSites(const ALine: string; const ARoutines: TArray<string>; const AFilter: string = ''):
+      TArray<TOutputMatch>;
   end;
 
   /// <summary>Muster der Projekt-Units des Symbolindex (ohne Bibliotheken), über Aufrufe hinweg gemerkt: Vor
@@ -126,6 +152,10 @@ type
     /// Zahl der Muster.</summary>
     function Find(const ALines: TArray<string>; const AFilter: string; out AUnits, APatterns: Integer):
       TArray<TArray<TOutputMatch>>;
+    /// <summary>Ausgabestellen je Zeile von ALines (TOutputSources.FindSites, #4002); AFilter, AUnits und
+    /// APatterns wie bei Find.</summary>
+    function FindSites(const ALines, ARoutines: TArray<string>; const AFilter: string; out AUnits,
+      APatterns: Integer): TArray<TArray<TOutputMatch>>;
   end;
 
 implementation
@@ -136,7 +166,8 @@ uses
   System.Generics.Defaults,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
-  Atlas.Common.Pascal.FormatStrings;
+  Atlas.Common.Pascal.FormatStrings,
+  Atlas.Common.Semantics.OutputCalls;
 
 const
   cOperand = '{…}';
@@ -269,6 +300,7 @@ type
     Tokens: TArray<TPascalToken>;
     Index: Integer;
     FileName: string;
+    Symbols: TArray<TIndexSymbol>;
     Found: TList<TOutputPattern>;
     /// <summary>Index des letzten De-Musters in Found; -1 ohne.</summary>
     LastDe: Integer;
@@ -389,6 +421,11 @@ begin
   begin
     Exit;
   end;
+  mPattern.Call := TOutputCalls.CallOf(Tokens, mStart);
+  if mPattern.Call <> '' then
+  begin
+    mPattern.Routine := TOutputCalls.RoutineAt(Symbols, mPattern.Position);
+  end;
   if FieldBefore(mStart, 'En') and (LastDe >= 0) then
   begin
     mDe := Found[LastDe];
@@ -429,6 +466,12 @@ begin
 end;
 
 class function TOutputPatterns.Collect(const AText, AFileName: string): TArray<TOutputPattern>;
+begin
+  Result := Collect(AText, AFileName, nil);
+end;
+
+class function TOutputPatterns.Collect(const AText, AFileName: string; const ASymbols: TArray<TIndexSymbol>):
+  TArray<TOutputPattern>;
 var
   mReader: TPatternReader;
   mToken: TPascalToken;
@@ -447,6 +490,7 @@ begin
     end;
     mReader.Tokens := mTokens.ToArray;
     mReader.FileName := AFileName;
+    mReader.Symbols := ASymbols;
     mReader.Run;
     Result := mReader.Found.ToArray;
   finally
@@ -630,7 +674,12 @@ end;
 
 procedure TOutputSources.AddFile(const AText, AFileName: string);
 begin
-  FFiles.AddOrSetValue(AFileName, TOutputPatterns.Collect(AText, AFileName));
+  AddFile(AText, AFileName, nil);
+end;
+
+procedure TOutputSources.AddFile(const AText, AFileName: string; const ASymbols: TArray<TIndexSymbol>);
+begin
+  FFiles.AddOrSetValue(AFileName, TOutputPatterns.Collect(AText, AFileName, ASymbols));
 end;
 
 procedure TOutputSources.RemoveFile(const AFileName: string);
@@ -679,30 +728,77 @@ begin
   end;
 end;
 
-function TOutputSources.Find(const ALine, AFilter: string): TArray<TOutputMatch>;
+/// <summary>Ohne Lücke und über die ganze Zeile?</summary>
+function IsExact(const AMatch: TOutputMatch; const ALine: string): Boolean;
+var
+  mPiece: TOutputPiece;
+begin
+  Result := (AMatch.First = 1) and (AMatch.Last = Length(ALine));
+  for mPiece in AMatch.Pattern.Pieces do
+  begin
+    Result := Result and not mPiece.IsHole;
+  end;
+end;
+
+function CompareSites(const A, B: TOutputMatch): Integer;
+begin
+  Result := Ord(B.Exact) - Ord(A.Exact);
+  if Result = 0 then
+  begin
+    Result := CompareMatches(A, B);
+  end;
+end;
+
+function TOutputSources.Matches(const ALine, AFilter: string; ASites: Boolean; const ARoutines: TArray<string>):
+  TList<TOutputMatch>;
 var
   mFile: TPair<string, TArray<TOutputPattern>>;
   mPattern: TOutputPattern;
   mMatch: TOutputMatch;
-  mFound: TList<TOutputMatch>;
 begin
-  mFound := TList<TOutputMatch>.Create;
-  try
-    for mFile in FFiles do
+  Result := TList<TOutputMatch>.Create;
+  for mFile in FFiles do
+  begin
+    if (AFilter <> '') and not ContainsText(ExtractFileName(mFile.Key.Replace('/', PathDelim)), AFilter) then
     begin
-      if (AFilter <> '') and not ContainsText(ExtractFileName(mFile.Key.Replace('/', PathDelim)), AFilter) then
+      Continue;
+    end;
+    for mPattern in mFile.Value do
+    begin
+      if ASites and ((mPattern.Call = '') or not TOutputCalls.IsOutputRoutine(mPattern.Call, ARoutines)) then
       begin
         Continue;
       end;
-      for mPattern in mFile.Value do
+      if TOutputPatterns.Match(mPattern, ALine, mMatch) then
       begin
-        if TOutputPatterns.Match(mPattern, ALine, mMatch) then
-        begin
-          mFound.Add(mMatch);
-        end;
+        mMatch.Exact := ASites and IsExact(mMatch, ALine);
+        Result.Add(mMatch);
       end;
     end;
+  end;
+end;
+
+function TOutputSources.Find(const ALine, AFilter: string): TArray<TOutputMatch>;
+var
+  mFound: TList<TOutputMatch>;
+begin
+  mFound := Matches(ALine, AFilter, False, nil);
+  try
     mFound.Sort(TComparer<TOutputMatch>.Construct(CompareMatches));
+    Result := mFound.ToArray;
+  finally
+    mFound.Free;
+  end;
+end;
+
+function TOutputSources.FindSites(const ALine: string; const ARoutines: TArray<string>; const AFilter: string):
+  TArray<TOutputMatch>;
+var
+  mFound: TList<TOutputMatch>;
+begin
+  mFound := Matches(Trim(ALine), AFilter, True, ARoutines);
+  try
+    mFound.Sort(TComparer<TOutputMatch>.Construct(CompareSites));
     Result := mFound.ToArray;
   finally
     mFound.Free;
@@ -749,7 +845,7 @@ begin
       end;
       if FReadText(mUnit.FileName, mText) then
       begin
-        FSources.AddFile(mText, mUnit.FileName);
+        FSources.AddFile(mText, mUnit.FileName, mUnit.Symbols);
       end
       else
       begin
@@ -785,6 +881,26 @@ begin
     for mIndex := 0 to High(ALines) do
     begin
       Result[mIndex] := FSources.Find(ALines[mIndex], AFilter);
+    end;
+  finally
+    System.TMonitor.Exit(Self);
+  end;
+end;
+
+function TOutputSourceService.FindSites(const ALines, ARoutines: TArray<string>; const AFilter: string; out AUnits,
+  APatterns: Integer): TArray<TArray<TOutputMatch>>;
+var
+  mIndex: Integer;
+begin
+  System.TMonitor.Enter(Self);
+  try
+    Refresh;
+    AUnits := FUnits;
+    APatterns := FSources.Count;
+    SetLength(Result, Length(ALines));
+    for mIndex := 0 to High(ALines) do
+    begin
+      Result[mIndex] := FSources.FindSites(ALines[mIndex], ARoutines, AFilter);
     end;
   finally
     System.TMonitor.Exit(Self);

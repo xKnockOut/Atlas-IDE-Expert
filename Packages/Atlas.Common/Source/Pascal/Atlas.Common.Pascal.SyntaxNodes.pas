@@ -57,6 +57,10 @@ type
     class function FirstChildExcept(ANode: TSyntaxNode; const AKinds: TSyntaxKinds): TSyntaxNode; static;
     /// <summary>Name von ARoutine samt der Routinen, in denen sie verschachtelt ist ("Aussen.Innen").</summary>
     class function RoutinePath(ARoutine: TSyntaxNode): string; static;
+    /// <summary>Äußerste Routine über ANode (samt ANode), also die der Unit; nil außerhalb einer Routine.</summary>
+    class function OutermostRoutine(ANode: TSyntaxNode): TSyntaxNode; static;
+    /// <summary>Steht ANode (dieselbe Instanz) in ANodes?</summary>
+    class function Contains(const ANodes: TArray<TSyntaxNode>; ANode: TSyntaxNode): Boolean; static;
     /// <summary>Alle Knoten der Art AKind unter ARoot (samt ARoot) in der Reihenfolge von TSyntaxNode.Walk.</summary>
     class function OfKind(ARoot: TSyntaxNode; AKind: TSyntaxKind): TArray<TSyntaxNode>; static;
     /// <summary>Alle Knoten einer der Arten AKinds unter ARoot (samt ARoot) in der Reihenfolge von
@@ -336,6 +340,36 @@ end;
 class function TSyntaxNodes.OfKind(ARoot: TSyntaxNode; AKind: TSyntaxKind): TArray<TSyntaxNode>;
 begin
   Result := OfKinds(ARoot, [AKind]);
+end;
+
+class function TSyntaxNodes.OutermostRoutine(ANode: TSyntaxNode): TSyntaxNode;
+var
+  mNode: TSyntaxNode;
+begin
+  Result := nil;
+  mNode := ANode;
+  while mNode <> nil do
+  begin
+    if mNode.Kind = TSyntaxKind.RoutineDecl then
+    begin
+      Result := mNode;
+    end;
+    mNode := mNode.Parent;
+  end;
+end;
+
+class function TSyntaxNodes.Contains(const ANodes: TArray<TSyntaxNode>; ANode: TSyntaxNode): Boolean;
+var
+  mNode: TSyntaxNode;
+begin
+  for mNode in ANodes do
+  begin
+    if mNode = ANode then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
 end;
 
 class function TSyntaxNodes.OfKinds(ARoot: TSyntaxNode; const AKinds: TSyntaxKinds): TArray<TSyntaxNode>;

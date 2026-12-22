@@ -8,7 +8,11 @@
 /// Argument: {"text": "Zeile 1\nZeile 2", "limit": 5}; je nicht leerer Zeile (höchstens cMaxLines) die besten
 /// limit Muster.
 /// Antwort: {"units", "patterns", "lines": [{"text", "matches": [{"pattern", "file", "line", "character",
-/// "values", "partner"}]}]} mit absoluten Dateinamen, Zeilen und Zeichen ab 0.</remarks>
+/// "values", "partner", "call", "routine", "exact"}]}]} mit absoluten Dateinamen, Zeilen und Zeichen ab 0.
+/// Ausgabestellen für das Ereignisprotokoll (#4002): Mit "outputRoutines": ["TLogger.Warn", "Log"] (auch leer)
+/// zählen nur Muster, die OutputDebugString oder einer dieser Routinen übergeben werden
+/// (TOutputSources.FindSites); "call" ist der Aufruf, "routine" die Routine um die Stelle, "exact" ein gleicher
+/// Text ohne Lücke. Gleiche stehen vorn.</remarks>
 unit Lsp.OutputSearch;
 
 interface
@@ -26,8 +30,12 @@ type
     /// <summary>Nicht leere Zeilen, getrimmt, höchstens TLspOutputSearch.cMaxLines.</summary>
     Lines: TArray<string>;
     Limit: Integer;
-    /// <summary>Anfrage aus dem ersten Argument (Objekt mit text, line, limit); limit fehlt oder kleiner 1 ergibt
-    /// cDefaultLimit, höchstens cMaxLimit.</summary>
+    /// <summary>outputRoutines war angegeben: nur Ausgabestellen (#4002).</summary>
+    Sites: Boolean;
+    /// <summary>Eigene Ausgabe-Routinen aus outputRoutines, getrimmt, ohne leere.</summary>
+    OutputRoutines: TArray<string>;
+    /// <summary>Anfrage aus dem ersten Argument (Objekt mit text, line, limit, outputRoutines); limit fehlt oder
+    /// kleiner 1 ergibt cDefaultLimit, höchstens cMaxLimit.</summary>
     class function From(const AArguments: TJSONArray): TLspOutputRequest; static;
   end;
 
@@ -60,6 +68,7 @@ implementation
 
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONObject (H2443)
+  Atlas.Text.Json,
   Atlas.Text.Locked;
 
 { TLspOutputRequest }
@@ -84,6 +93,8 @@ begin
   begin
     Result.Limit := TLspOutputSearch.cMaxLimit;
   end;
+  Result.Sites := mObject.FindValue('outputRoutines') <> nil;
+  Result.OutputRoutines := TJsonRead.TrimmedStrings(mObject, 'outputRoutines');
   if not mObject.TryGetValue<string>('text', mText) then
   begin
     Exit;
@@ -138,7 +149,11 @@ begin
   mUnits := 0;
   mPatterns := 0;
   mMatches := nil;
-  if Length(mRequest.Lines) > 0 then
+  if (Length(mRequest.Lines) > 0) and mRequest.Sites then
+  begin
+    mMatches := Service.FindSites(mRequest.Lines, mRequest.OutputRoutines, '', mUnits, mPatterns);
+  end
+  else if Length(mRequest.Lines) > 0 then
   begin
     mMatches := Service.Find(mRequest.Lines, '', mUnits, mPatterns);
   end;
@@ -184,6 +199,9 @@ begin
       mItem.AddPair('character', TJSONNumber.Create(mFound.Pattern.Position.Character));
       mItem.AddPair('values', mFound.ValuesText);
       mItem.AddPair('partner', mFound.Pattern.Partner);
+      mItem.AddPair('call', mFound.Pattern.Call);
+      mItem.AddPair('routine', mFound.Pattern.Routine);
+      mItem.AddPair('exact', TJSONBool.Create(mFound.Exact));
     end;
   end;
 end;

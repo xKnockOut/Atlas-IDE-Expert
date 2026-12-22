@@ -1,7 +1,8 @@
 ﻿unit Mcp.OutputReport.Tests;
 
 // Tests für find_output_source (#2613): Muster je Eingabezeile mit Werten und anderer Sprache, Projekt-Units
-// ohne Bibliotheken, Grenze je Zeile und Argumente.
+// ohne Bibliotheken, Grenze je Zeile und Argumente; mit outputRoutines nur Ausgabestellen mit Aufruf, Routine und
+// gleichem Text (#4002).
 
 interface
 
@@ -17,6 +18,8 @@ type
     FIndex: ISymbolIndex;
     FService: TOutputSourceService;
     function Report(const AText: string; ALimit: Integer = 5): string;
+    /// <summary>Ausgabestellen zu AText mit den eigenen Ausgabe-Routinen ARoutines.</summary>
+    function ReportSites(const AText: string; const ARoutines: TArray<string>): string;
   public
     [Setup]
     procedure Setup;
@@ -36,6 +39,12 @@ type
     procedure ChangedUnitIsReadAgain;
     [Test]
     procedure WithoutProjectRaises;
+    [Test]
+    procedure ReadsOutputRoutines;
+    [Test]
+    procedure SitesNameCallAndRoutine;
+    [Test]
+    procedure SitesMarkEqualText;
   end;
 
 implementation
@@ -51,6 +60,19 @@ uses
 const
   cTextsFile = 'C:\P\Texte.pas';
   cRtlFile = 'C:\Rtl\Fremd.pas';
+  cDataFile = 'C:\P\Daten.pas';
+  cDaten =
+    'unit Daten;'#10 +                                                                     // 1
+    'interface'#10 +                                                                       // 2
+    'type TData = class procedure Connect; end;'#10 +                                      // 3
+    'implementation'#10 +                                                                  // 4
+    'procedure TData.Connect;'#10 +                                                        // 5
+    'begin'#10 +                                                                           // 6
+    '  FLog.Warn(Format(''Verbindung zu %s getrennt, neuer Versuch in %d s'', [A, 5]));'#10 + // 7
+    '  OutputDebugString(''Server bereit nach Start'');'#10 +                              // 8
+    '  S := ''Server bereit nach Start'';'#10 +                                            // 9
+    'end;'#10 +
+    'end.';
   cTexte =
     'unit Texte;'#10 +                                                            // 1
     'interface'#10 +                                                              // 2
@@ -90,6 +112,10 @@ begin
   begin
     AText := cTexte;
   end
+  else if SameText(AFileName, cDataFile) then
+  begin
+    AText := cDaten;
+  end
   else if SameText(AFileName, cRtlFile) then
   begin
     AText := cRtl;
@@ -127,6 +153,19 @@ begin
   mRequest := Default(TMcpOutputRequest);
   mRequest.Text := AText;
   mRequest.Limit := ALimit;
+  Result := TMcpOutputReport.Report(FService, mRequest);
+end;
+
+function TMcpOutputReportTests.ReportSites(const AText: string; const ARoutines: TArray<string>): string;
+var
+  mRequest: TMcpOutputRequest;
+begin
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cDaten, cDataFile, nil));
+  mRequest := Default(TMcpOutputRequest);
+  mRequest.Text := AText;
+  mRequest.Limit := 5;
+  mRequest.Sites := True;
+  mRequest.OutputRoutines := ARoutines;
   Result := TMcpOutputReport.Report(FService, mRequest);
 end;
 
@@ -225,6 +264,49 @@ begin
     begin
       TMcpOutputReport.Report(nil, mRequest);
     end, EMcpToolError);
+end;
+
+procedure TMcpOutputReportTests.ReadsOutputRoutines;
+var
+  mArguments: TJSONObject;
+  mRequest: TMcpOutputRequest;
+begin
+  mArguments := TJSONObject.ParseJSONValue('{"text":"a","outputRoutines":["TLogger.Warn"," Log "]}') as TJSONObject;
+  try
+    mRequest := TMcpOutputRequest.FromArguments(mArguments);
+    Assert.IsTrue(mRequest.Sites);
+    Assert.AreEqual(2, Integer(Length(mRequest.OutputRoutines)));
+    Assert.AreEqual('Log', mRequest.OutputRoutines[1]);
+  finally
+    mArguments.Free;
+  end;
+  mArguments := TJSONObject.ParseJSONValue('{"text":"a"}') as TJSONObject;
+  try
+    Assert.IsFalse(TMcpOutputRequest.FromArguments(mArguments).Sites);
+  finally
+    mArguments.Free;
+  end;
+end;
+
+procedure TMcpOutputReportTests.SitesNameCallAndRoutine;
+var
+  mText: string;
+begin
+  mText := ReportSites('Verbindung zu FB getrennt, neuer Versuch in 5 s', ['TLogger.Warn']);
+  Assert.Contains(mText, cDataFile + ':7:');
+  Assert.Contains(mText, 'Aufruf FLog.Warn in TData.Connect');
+  Assert.Contains(mText, '%s = FB, %d = 5');
+  Assert.Contains(ReportSites('Verbindung zu FB getrennt, neuer Versuch in 5 s', nil), 'Keine Ausgabestelle');
+end;
+
+procedure TMcpOutputReportTests.SitesMarkEqualText;
+var
+  mText: string;
+begin
+  mText := ReportSites('Server bereit nach Start', nil);
+  Assert.Contains(mText, cDataFile + ':8:');
+  Assert.Contains(mText, 'gleicher Text');
+  Assert.DoesNotContain(mText, cDataFile + ':9:', 'Zuweisung ist keine Ausgabestelle');
 end;
 
 initialization

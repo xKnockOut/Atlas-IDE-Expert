@@ -9,7 +9,7 @@ interface
 
 const
   /// <summary>JSON-Zeilen der Regeln des Teils Packages, Regeln durch Komma getrennt.</summary>
-  cCatalogLinesDePackages: array[0..378] of string = (
+  cCatalogLinesDePackages: array[0..393] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implizit eingebundene Unit",',
@@ -316,6 +316,32 @@ const
     '        {',
     '          "name": "interfaces",',
     '          "description": "Interfaces, deren Methoden Einstiegspunkte sind (Muster mit * und ?)."',
+    '        }',
+    '      ]',
+    '    },',
+    '{',
+    '      "id": "windows-hook-unsafe",',
+    '      "name": "Hook- oder Fensterprozedur ohne Grenze, Weiterleitung oder Abbau",',
+    '      "description": "Eine Hook-Prozedur (SetWindowsHookEx) oder eine ersetzte Fensterprozedur (SetWindowLong(Ptr) mit GWL(P)_WNDPROC, auch über MakeObjectInstance, oder WindowProc := eines fremden St' +
+    'euerelements) läuft in einem IDE-Plugin für jede passende Nachricht der IDE. Drei Befunde: 1. Ohne Grenze: Die Hook- bzw. rohe Fensterprozedur enthält etwas, das werfen kann (gleiche Bewertung wie ota' +
+    '-entry-without-guard: Aufrufe, raise, Umwandlungen mit as), außerhalb eines try … except, das alles fängt, und außerhalb einer Schutzroutine aus der Option guards; die Ausnahme läuft durch Windows-Cod' +
+    'e zurück und beendet die IDE oder hinterlässt sie in einem kaputten Zustand. Methoden, die WindowProc zugewiesen werden, prüft die Regel darauf nicht, ihre Ausnahmen fängt die VCL in TWinControl.MainW' +
+    'ndProc. 2. Kette unterbrochen: Die Prozedur gibt die Nachricht auf keinem Weg weiter: Eine Hook-Prozedur ruft nie CallNextHookEx, eine Fensterprozedur weder die gemerkte alte Prozedur (CallWindowProc,' +
+    ' FOldWndProc(Message)) noch DefWindowProc, DefaultHandler, Dispatch oder inherited und gibt ihren var-Nachrichtenparameter auch nicht an eine andere Routine weiter; anderen Plugins und der IDE fehlen ' +
+    'Nachrichten. Eine absichtlich verschluckte Nachricht (Exit(1) in einem Zweig) bleibt still, solange ein anderer Weg weiterleitet. 3. Nicht gelöst: Das Handle aus SetWindowsHookEx landet in einem Feld ' +
+    'oder einer Unit-Variablen, und weder Destruktor, BeforeDestruction, der finalization-Abschnitt, ein finally-Block noch eine Routine aus der Option teardown ruft damit UnhookWindowsHookEx auf; ebenso e' +
+    'ine Fensterprozedur, die nicht auf die gemerkte zurückgesetzt wird. Routinen der Unit, die diese aufrufen, zählen mit (bis vier Ebenen: Destroy → Cancel → Unhook). Still bleiben ein Hook, der in derse' +
+    'lben Routine wieder gelöst wird (try … finally UnhookWindowsHookEx), Handles und Steuerelemente in lokalen Variablen und Fensterprozeduren eigener Steuerelemente (WndProc überschrieben, WindowProc := ' +
+    'am eigenen Objekt). Sicherheit mittel. Korrektur für 1: Rumpf über die erste Schutzroutine laufen lassen oder in try … except mit Meldung über ein ILogger-Feld legen; für 2 und 3 keine Korrektur.",',
+    '      "options": [',
+    '        {',
+    '          "name": "guards",',
+    '          "description": "Schutzroutinen, die den Rumpf einer Hook- oder Fensterprozedur absichern, z. B. TAtlasGuard.Run; es zählt der Text vor einer Klammer. Die Korrektur nimmt den ersten Eintrag, ' +
+    'mit Klammer als Anfang des Aufrufs."',
+    '        },',
+    '        {',
+    '          "name": "teardown",',
+    '          "description": "Weitere Abbau-Routinen neben Destroy, BeforeDestruction, finalization und finally-Blöcken, als Klasse.Methode oder Name (Muster mit * und ?)."',
     '        }',
     '      ]',
     '    },',

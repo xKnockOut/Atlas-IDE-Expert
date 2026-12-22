@@ -43,7 +43,7 @@ type
     GetAffectedTestsDepth, GetAffectedTestsFormat, GetAffectedTestsUnits, UnitsOrBase, GetHotspotsTool,
     GetHotspotsLevel, GetHotspotsLimit,
     GetHotspotsMonths, GetHotspotsSection, GetHotspotsFormat, LimitInvalid, HotspotsOff,
-    NoHotspots, SuggestCommitMessageTool, SuggestCommitMessageTitle);
+    NoHotspots, SuggestCommitMessageTool, SuggestCommitMessageTitle, SuggestCommitMessageSplit);
 {$SCOPEDENUMS OFF}
 
 const
@@ -105,7 +105,13 @@ const
     '(fields and constants counted; blank lines and comment-only changes do not count), own lines for new ' +
     'settings (x-key in *.schema.json), new tests and changelog fragments (changelog.d). Read-only.'),
     (De: 'Erste Zeile, z. B. Titel des aktuellen Issues samt Kennung; leer = zum Ausfüllen';
-    En: 'First line, e.g. title of the current issue with its key; empty = to be filled in'));
+    En: 'First line, e.g. title of the current issue with its key; empty = to be filled in'),
+    (De: 'true: statt einer Nachricht eine Aufteilung in Commits vorschlagen (#2589): Umbenennungen über ' +
+    'Dateien, gekoppelte Änderungen samt Tests, Doku und Changelog, reine Formatierung; je Commit Grund, ' +
+    'Blöcke und Nachricht. Übernommen wird nichts; title gilt dann nicht';
+    En: 'true: suggest a split into commits instead of one message (#2589): renames across files, coupled ' +
+    'changes with their tests, docs and changelog, formatting only; per commit reason, blocks and message. ' +
+    'Nothing is committed; title does not apply then'));
 
 /// <summary>Basis, includeUncommitted (Vorgabe True), Tiefe, Format und Units aus den Argumenten von
 /// get_affected_tests; units und base zusammen sind ein Fehler.</summary>
@@ -173,8 +179,13 @@ var
   mQuery: TMcpCommitMessageQuery;
   mError: string;
 begin
+  mQuery := Default(TMcpCommitMessageQuery);
   mQuery.Root := AContext.Root;
   mQuery.Title := TMcpArgs.OptionalString(AArguments, 'title');
+  if (AArguments = nil) or not AArguments.TryGetValue<Boolean>('split', mQuery.Split) then
+  begin
+    mQuery.Split := False;
+  end;
   if not AContext.Adapters.CommitMessage.Suggest(mQuery, Result, mError) then
   begin
     raise EMcpToolError.Create(mError);
@@ -186,8 +197,9 @@ end;
 procedure RegisterCommitMessageTool(const AContext: TMcpToolContext);
 begin
   AContext.Server.AddTool('suggest_commit_message', cTexts[TMcpChangeText.SuggestCommitMessageTool].Text,
-    SchemaWith('{"type":"object","properties":{"title":{"type":"string","description":%s}}}',
-      [cTexts[TMcpChangeText.SuggestCommitMessageTitle].Text]),
+    SchemaWith('{"type":"object","properties":{"title":{"type":"string","description":%s},' +
+      '"split":{"type":"boolean","description":%s}}}', [cTexts[TMcpChangeText.SuggestCommitMessageTitle].Text,
+      cTexts[TMcpChangeText.SuggestCommitMessageSplit].Text]),
     ContextTool(AContext, ToolSuggestCommitMessage), TMcpToolKind.Process);
 end;
 /// <summary>Format von get_hotspots: text, markdown oder json ('' = text).</summary>
