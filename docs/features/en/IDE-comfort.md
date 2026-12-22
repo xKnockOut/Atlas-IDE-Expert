@@ -47,6 +47,13 @@ Back to the [README](../../../README.md)
   - a shared filter (open only, assigned to me, label or type) and shared sorting (last changed, open first, source); both last until the IDE closes
   - for "assigned to me" Atlas asks each connection once for the login name and keeps it locally
   - a connection that cannot be reached is named below the list, the others stay
+- Permissions known in advance (`issues.rights`): controls for which you lack the permission in the tracker are greyed out right away, with a lock and the reason as a tooltip ("No permission 'Update issue' in ATL")
+  - locked are "Start" (only if it updates the tracker), comments, "Attach…", subtask and link, checklist, dragging and "Assign to me" on the board, the state in the status panel, "Review…", booking time and "New issue"; "Attach as comment" for known errors in the debugger is not shown without the permission
+  - "Finish" always stays available; its dialog only locks the sections the tracker would reject
+  - YouTrack reports the permissions through its Hub, GitHub through your role in the repository (everything is locked in archived ones); in both you can usually change issues you reported even without this permission
+  - they are read in the background; "Refresh" in "My issues", in the issue window or on the board and a new sign-in read them again
+  - cards from GitHub Projects can always be dragged, the project has its own permissions; "Continue" on a remembered branch is never locked
+  - if the permissions are unknown (no access to the Hub), everything stays available; workflow rules can still reject a change you are permitted to make
 
 ### Queries
 
@@ -219,6 +226,7 @@ Notifications about my issues (`issues.notify`):
 - new comments, assignments and state changes in the notification center
 - "Open" jumps to the new comment
 - a dot in "My issues" until opened
+- history (#3743, `issues.notify.historyDays`, default 30 days, at most 365): each notification stays as an entry of its own, read or unread, also after a restart of the IDE; "Open" only marks it as read; 0 = only for this session
 
 ### Attach to issue
 
@@ -577,8 +585,14 @@ Commit 2 of 2: Change to Till.Print
 |---|---|
 | **Command palette** for all Atlas commands | Ctrl+Shift+P |
 | **Atlas status field** with index progress and quick switches | Ctrl+Shift+Alt+A |
-| **Notification centre**: collects messages from builds, checks and the server | Ctrl+Shift+Alt+N |
+| **Notification centre**: collects messages from builds, checks, the server and the issue tracker | Ctrl+Shift+Alt+N |
 | **Find selection** | F3 or Shift+F3 |
+
+Notification centre:
+
+- filter by source and by "All", "Unread", "Read"; unread entries have a dot and a bold title
+- "Mark as read" on the entry, "Mark all as read" and "Clear list" for the selected source; for "Issues" the header also shows how long the notifications stay
+- for "Issues" and "All sources" "Clear list" also deletes the stored history of the issues
 
 <a id="window-atlasserverstatus"></a>
 ### Atlas server window (#1356, `server.statusWindow`)
@@ -625,7 +639,7 @@ The *Stability* tab shows weeks instead of the current session and does not need
 
 - Filters by period (7, 30 or 90 days), version and kind of event; they apply at once
 - One stacked bar of the event kinds per day, vertical lines where the version changes; a click selects the day
-- *Per version*: days, crashes, hangs over 1 s, trips, server restarts and internal compiler errors for each Atlas and Delphi version
+- *Per version*: days, crashes, hangs over 1 s, trips, server restarts and internal compiler errors for each Atlas and Delphi version; slowdowns do not count as trips
 - *Events on …*: Enter copies the details, Ctrl+C the row, a double-click on a hang shows it on the *Hangs* tab as long as it is still there
 - *Copy report* copies the evaluation together with the chosen filters, *Clear history …* deletes all events after asking
 - In a narrow window the tabs take several rows; the *Per version* table keeps the width of its numbers and scrolls sideways (also with ← and →)
@@ -635,7 +649,7 @@ The *Stability* tab shows weeks instead of the current session and does not need
 
 The MCP tool `analyze_report` evaluates the hangs in the diagnostic package of “Report a problem” (ZIP) or in `atlas.log` (example: “Analyze the diagnostic package `atlas-diagnose.zip`”):
 
-- Hangs are grouped by cause, longest total time first: per group the count, total and longest time, the Atlas activity and the Atlas frames or IDE module the hang was in.
+- Hangs are grouped by cause, longest total time first: per group the count, total and longest time, the Atlas activity and the Atlas frames or IDE module the hang was in, plus GDI and USER objects and the address space during the longest hang (#4010) if the log names them.
 - Each group gets a verdict: *new*, *known (#issue)*, *fixed in version x* (if the package is older: “gone after the update”; if the cause still shows in a package from that version on, the analysis says so) or *not Atlas* (open IDE menu, message loop hook, waits inside IDE parts).
 - The section “Not solvable in Atlas” collects the causes in the IDE and the environment; entries without an Atlas caller get a hint on how to narrow them down.
 - The verdicts come from `known-hangs.json`, which every release ships next to `AtlasServer` (source `Setup/known-hangs.json`, schema `schemas/known-hangs.schema.json`, checked by `Tools/Check-KnownHangs.ps1`). If the file is broken or missing, the analysis runs without verdicts and names the reason.
@@ -656,11 +670,22 @@ The MCP tool `analyze_report` evaluates the hangs in the diagnostic package of �
 - Check rules and editor features handle arbitrarily deeply nested expressions without recursion
   - a unit beyond the 100000-level net gets the hint `unit-too-deep` instead of silently losing its findings
 - A feature that keeps failing is switched off on its own (with a notification to switch it back on) while the others keep running
+- Hang guard per feature (#4009, `diagnostics.hangGuard`, on by default): if the IDE keeps getting stuck in the same Atlas feature, Atlas first slows it down and then switches it off
+  - hangs from `diagnostics.hangGuardThresholdMs` (default 1000 ms) within ten minutes count; the watchdog does not see hangs shorter than `robustness.hangThresholdMs`, so the larger of the two values applies
+  - first and second hang: the feature works at twice, then at four times its interval and shows changes accordingly later. Designer bar, Atlas structure, event map, unit relations and the problem list can do that; for all others Atlas only counts
+  - third hang: the feature is switched off until the IDE is restarted, the others keep running
+  - every step appears in the notification center with feature, duration and threshold, plus “Copy stack”, “Normal interval” or “Switch back on” (both start counting anew) and “Threshold …”; log and stability log record it (slowdown and switch-off are separate kinds of event)
+  - time of the IDE itself, compiling, modal dialogs and hangs without a running Atlas feature do not count
+- Memory of the IDE (#4010): row “Memory” in the Atlas status field (ID `atlas.memory`, can be hidden with `statusField.hidden`), measured every 5 s
+  - tooltip: address space (in the 32-bit IDE with the largest free block), GDI and USER objects with limit, share and growth since the start of the session. The limit comes from the Windows registry (`GDIProcessHandleQuota`, `USERProcessHandleQuota`), 10,000 without an entry
+  - from `diagnostics.handleWarnPercent` on (default 80 %, 0 = never) Atlas advises once per session to save and restart the IDE: at the limit it paints black areas and can no longer create windows
+  - hang report and diagnostic package contain the values
+  - in diagnostic mode Atlas logs the difference to the state at opening after an Atlas window was closed and after a module was unloaded; if it grows with every cycle of the same window, the tooltip names it. The values are estimates because the IDE creates handles in passing, too
 - Server crashes are logged with their cause (exit code, stderr); a server that crashes the same way twice is not restarted in a loop
 - Safe start after a crash
   - a slow IDE start is not a crash: instead of switching features off next time, Atlas names how long it held up the start and which of its parts took longest
   - an IDE started with `ATLAS_NO_SESSION_MARKER=1`, such as a build IDE a script starts, neither counts as a crash itself nor evaluates crashes of other IDEs
-- Stability log (#4016): IDE crashes, hangs above the threshold, features switched off by the fuse, server crashes and internal compiler errors, one line each in `%LOCALAPPDATA%\Atlas\stability.jsonl`, shared by all Delphi versions
+- Stability log (#4016): IDE crashes, hangs above the threshold, features switched off by the fuse, features slowed down by the hang guard (#4009), server crashes and internal compiler errors, one line each in `%LOCALAPPDATA%\Atlas\stability.jsonl`, shared by all Delphi versions
   - each entry has the time, the Atlas and Delphi version and the feature; compiler errors keep only their codes and the used address space
   - project, unit and file names never go into it, nothing is sent
   - switch it off with `diagnostics.stabilityLog`; `diagnostics.stabilityDays` sets how long it is kept (default 90 days); the diagnostic package takes the last 30 days along

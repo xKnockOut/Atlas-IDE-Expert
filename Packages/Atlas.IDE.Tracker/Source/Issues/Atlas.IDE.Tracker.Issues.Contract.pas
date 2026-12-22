@@ -206,6 +206,8 @@ type
     PullRequest: TAtlasTrackerPullRequest;
     /// <summary>Zuständig (Anzeigename bzw. Login, mehrere mit ", "); '' ohne (#1270).</summary>
     Assignee: string;
+    /// <summary>Anmeldename des Verfassers für die Rechte an eigenen Issues (#2437); '' = unbekannt.</summary>
+    Author: string;
     /// <summary>Zuletzt geändert (UTC) für die gemeinsame Sortierung von „Alle zusammen“ (#2645); 0 = unbekannt.
     /// </summary>
     Updated: TDateTime;
@@ -313,6 +315,8 @@ type
     /// <summary>Typ (Bug, Feature …).</summary>
     Kind: string;
     Assignee: string;
+    /// <summary>Anmeldename des Verfassers für die Rechte an eigenen Issues (#2437); '' = unbekannt.</summary>
+    Author: string;
     /// <summary>Sprint bzw. Meilenstein.</summary>
     Sprint: string;
     /// <summary>Labels (GitHub) bzw. Tags (YouTrack).</summary>
@@ -1244,6 +1248,7 @@ begin
   Result.Priority := Priority;
   Result.Sprint := Sprint;
   Result.Assignee := Assignee;
+  Result.Author := Author;
 end;
 
 function TAtlasTrackerDetails.AttachmentIndex(const AName: string): Integer;

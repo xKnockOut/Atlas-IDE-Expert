@@ -567,6 +567,7 @@ begin
       mCard.Checklist := TAtlasTrackerChecklist.Progress(TJsonRead.Text(mIssue, 'body'));
       mCard.ResolvedAt := TJsonRead.IsoTime(mIssue, 'closed_at', True);
       ReadAssignees(mIssue.Values['assignees'], mCard);
+      mCard.Author := TAtlasGitHubJson.LoginOf(mIssue.Values['user']);
       if ASnapshot.CardIndex(mCard.Key) < 0 then
       begin
         ASnapshot.Cards := ASnapshot.Cards + [mCard];

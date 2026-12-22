@@ -15,6 +15,9 @@
 ///   „Senden“ wie für „Später entscheiden“ und das Schließen.
 /// - Geschrieben wird nur mit „Senden“; ein Fehler steht im Dialog, der offen
 ///   bleibt. Später entscheiden und Schließen schreiben nichts.
+/// - Ohne Recht (#2437, TAtlasReviewLocks): Ohne „Issue bearbeiten“ sind Ergebnis und „Senden“ gesperrt. Ohne
+///   „Kommentieren“ ist das Kommentarfeld gesperrt, und das Ergebnis geht ohne Kommentar hinaus; bei „Zustand nicht
+///   ändern“ bliebe nichts zu senden, dann ist auch „Senden“ gesperrt. Der Grund steht im Tooltip.
 /// Texte zu Build und Tests, Kommentar, Änderung und Schreibfehler liefert die
 /// Logik über IAtlasReviewRules.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog;
@@ -30,11 +33,16 @@ uses
   Vcl.ExtCtrls,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Hosting.CommentEditor,
+  Atlas.IDE.Tracker.Issues.Hosting.CommentLock,
+  Atlas.Vcl.Controls.ControlLocks,
   Atlas.Vcl.Forms.Dialog,
   Atlas.IDE.Tracker.Issues.Contract.CommentRules,
-  Atlas.IDE.Tracker.Issues.Contract.Review;
+  Atlas.IDE.Tracker.Issues.Contract.Review,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 type
+  TAtlasReviewLocks = class;
+
   /// <summary>Die Steuerelemente des Dialogs (für Tests).</summary>
   TAtlasReviewDialogParts = record
     Branch: TComboBox;
@@ -43,10 +51,14 @@ type
     Choice: TComboBox;
     Editor: TAtlasCommentEditor;
     Comment: TMemo;
+    /// <summary>Beschriftung des Kommentars.</summary>
+    CommentLabel: TLabel;
     Back: TCheckBox;
     Note: TAtlasNoteLabel;
     Later: TButton;
     Send: TButton;
+    /// <summary>Sperren ohne Recht (#2437).</summary>
+    Locks: TAtlasReviewLocks;
   end;
 
   TAtlasTrackerReviewDialog = class(TAtlasDialog)
@@ -82,7 +94,7 @@ type
     procedure SendClick(Sender: TObject);
     /// <summary>Später: Dialog schließen.</summary>
     procedure LaterClick(Sender: TObject);
-    /// <summary>Haken geändert: Schalter nachführen.</summary>
+    /// <summary>Haken bzw. Ergebnis geändert: Schalter nachführen.</summary>
     procedure BackClick(Sender: TObject);
     /// <summary>Esc im Kommentarfeld: Dialog schließen.</summary>
     procedure EditorCancel(Sender: TObject);
@@ -111,7 +123,7 @@ type
     procedure SetStates(const AStates: TArray<string>; const ARules: TAtlasTrackerStateRules);
     /// <summary>Hinweis- oder Fehlerzeile.</summary>
     procedure ShowNote(const AText: string);
-    /// <summary>Änderung nach Klappliste und Kommentar.</summary>
+    /// <summary>Änderung nach Klappliste und Kommentar, ohne gesperrte Teile.</summary>
     function Change: TAtlasTrackerWrite;
     /// <summary>Ergebnis von Send: geschrieben schließt den Dialog, sonst steht der Grund im Dialog.</summary>
     procedure SendDone(const AResult: TAtlasTrackerWriteResult);
@@ -130,6 +142,34 @@ type
     property Sending: Boolean read FSending;
     /// <summary>Beim Freigeben (auch caFree nach dem Schließen) genau einmal.</summary>
     property OnGone: TProc read FOnGone write FOnGone;
+  end;
+
+  /// <summary>Sperren des Prüfen-Dialogs ohne Recht (#2437): Ergebnis, Kommentarfeld und „Senden“. Gehört dem Dialog.
+  /// </summary>
+  TAtlasReviewLocks = class(TComponent)
+  strict private
+    /// <summary>Der Dialog.</summary>
+    FDialog: TAtlasTrackerReviewDialog;
+    /// <summary>Gründe der Sperren; '' = frei.</summary>
+    FReasons: TAtlasTrackerWriteLocks;
+    /// <summary>Gesperrte Steuerelemente.</summary>
+    FControls: TAtlasControlLocks;
+    /// <summary>Sperre des Kommentarfelds.</summary>
+    FComment: TAtlasCommentLock;
+    /// <summary>Beschriftung und Sperre von „Senden“; ein Hinweis mit dem alten Grund verschwindet mit ihm.</summary>
+    procedure UpdateSend;
+  public
+    /// <summary>Für ADialog, dessen Kommentarfeld schon angelegt ist; ohne Sperren.</summary>
+    constructor CreateLocks(ADialog: TAtlasTrackerReviewDialog);
+    /// <summary>Teile nach ALocks sperren bzw. wieder freigeben; auch nach dem Binden des Kommentarfelds rufen.
+    /// </summary>
+    procedure Apply(const ALocks: TAtlasTrackerWriteLocks);
+    /// <summary>Ergebnis und „Senden“ nach Auswahl, Haken und laufendem Senden nachführen.</summary>
+    procedure Update;
+    /// <summary>Grund, warum „Senden“ gesperrt ist; '' = frei.</summary>
+    function SendLock: string;
+    /// <summary>Gründe der Sperren; '' = frei.</summary>
+    property Reasons: TAtlasTrackerWriteLocks read FReasons;
   end;
 
   /// <summary>Der Dialog als IAtlasReviewDialog: nach dem Freigeben des Formulars wirkungslos.</summary>
@@ -153,6 +193,8 @@ type
     /// <inheritdoc/>
     procedure ShowNote(const AText: string);
     /// <inheritdoc/>
+    procedure SetLocks(const ALocks: TAtlasTrackerWriteLocks);
+    /// <inheritdoc/>
     procedure Discard;
     /// <summary>Dialog; nil, sobald er weg ist.</summary>
     property Dialog: TAtlasTrackerReviewDialog read FDialog;
@@ -166,6 +208,8 @@ type
   public
     /// <summary>ACommentRules: Entscheidungen des Kommentarfelds; nil = schlichtes Textfeld.</summary>
     constructor Create(const ACommentRules: IAtlasCommentRules);
+    /// <summary>Dialog zu AAsk mit gebundenem Kommentarfeld und Sperren, noch nicht gezeigt.</summary>
+    function NewDialog(const AAsk: TAtlasReviewAsk): TAtlasTrackerReviewDialog;
     /// <inheritdoc/>
     function Open(const AAsk: TAtlasReviewAsk): IAtlasReviewDialog;
   end;
@@ -204,6 +248,7 @@ begin
   AddSteps;
   AddChoice;
   AddComment;
+  FParts.Locks := TAtlasReviewLocks.CreateLocks(Self);
   AddFoot;
   FitHeight;
   FillChoices;
@@ -275,6 +320,7 @@ begin
   FParts.Choice.Top := 0;
   FParts.Choice.Width := ScaleValue(cFieldWidth);
   FParts.Choice.Style := csDropDownList;
+  FParts.Choice.OnChange := BackClick;
 end;
 
 /// <summary>Kommentar-Editor (#1278) mit seiner Leiste; die Vorlage ist kein Entwurf.</summary>
@@ -283,7 +329,7 @@ var
   mRow: TPanel;
 begin
   mRow := AddRow(cStepRow);
-  AddLabel(mRow, TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewComment));
+  FParts.CommentLabel := AddLabel(mRow, TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewComment));
   FParts.Editor := TAtlasCommentEditor.Create(Self);
   FParts.Editor.Parent := Self;
   FParts.Editor.Align := alTop;
@@ -337,6 +383,12 @@ var
 begin
   if FSending then
   begin
+    Exit;
+  end;
+  // Strg+Enter im Kommentarfeld kommt auch bei gesperrtem Knopf hierher.
+  if FParts.Locks.SendLock <> '' then
+  begin
+    ShowNote(FParts.Locks.SendLock);
     Exit;
   end;
   mChange := Change;
@@ -436,17 +488,8 @@ begin
   FParts.Switch.Enabled := not mWaiting and not FSending;
   FParts.Branch.Enabled := FParts.Switch.Visible and FParts.Switch.Enabled;
   FParts.Back.Enabled := FState.CanReturn and not FSending;
-  FParts.Choice.Enabled := not FSending;
   FParts.Later.Enabled := not FSending;
-  FParts.Send.Enabled := not FSending;
-  if FParts.Back.Enabled and FParts.Back.Checked then
-  begin
-    FParts.Send.Caption := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewSendBack);
-  end
-  else
-  begin
-    FParts.Send.Caption := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewSend);
-  end;
+  FParts.Locks.Update;
 end;
 
 procedure TAtlasTrackerReviewDialog.FireClosed;
@@ -517,6 +560,7 @@ begin
   FStates := Copy(AStates);
   FStateRules := ARules;
   FillChoices;
+  UpdateButtons;
 end;
 
 procedure TAtlasTrackerReviewDialog.ShowNote(const AText: string);
@@ -542,7 +586,7 @@ begin
   begin
     mChoice := FParts.Choice.Items[FParts.Choice.ItemIndex];
   end;
-  Result := FRules.Change(FStateRules, mIndex, mChoice, FParts.Editor.Text);
+  Result := FParts.Locks.Reasons.Allowed(FRules.Change(FStateRules, mIndex, mChoice, FParts.Editor.Text));
 end;
 
 procedure TAtlasTrackerReviewDialog.SendDone(const AResult: TAtlasTrackerWriteResult);
@@ -604,6 +648,73 @@ begin
     mText := ARules.TestsText(AState);
   end;
   Result := cMarks[AState.Marks[AStep]] + ' ' + mText;
+end;
+
+{ TAtlasReviewLocks }
+
+constructor TAtlasReviewLocks.CreateLocks(ADialog: TAtlasTrackerReviewDialog);
+begin
+  inherited Create(ADialog);
+  FDialog := ADialog;
+  FReasons := TAtlasTrackerWriteLocks.None;
+  FControls := TAtlasControlLocks.Create(Self);
+  FComment := TAtlasCommentLock.CreateLock(Self, ADialog.FParts.Editor, ADialog.FParts.CommentLabel);
+end;
+
+function TAtlasReviewLocks.SendLock: string;
+begin
+  Result := FReasons.State;
+  // Ohne Kommentar und bei „Zustand nicht ändern“ bliebe nichts zu senden.
+  if (Result = '') and (FDialog.FParts.Choice.ItemIndex <= 0) then
+  begin
+    Result := FReasons.Comment;
+  end;
+end;
+
+procedure TAtlasReviewLocks.UpdateSend;
+var
+  mParts: TAtlasReviewDialogParts;
+  mCaption, mBefore, mReason: string;
+begin
+  mParts := FDialog.FParts;
+  mCaption := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewSend);
+  if mParts.Back.Enabled and mParts.Back.Checked then
+  begin
+    mCaption := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewSendBack);
+  end;
+  mReason := SendLock;
+  mBefore := FControls.ReasonOf(mParts.Send);
+  if mBefore <> '' then
+  begin
+    // Vor einer neuen Beschriftung lösen: Die Sperre merkt sich die alte und setzt das Schloss nur einmal.
+    FControls.Apply(mParts.Send, False, '');
+  end;
+  mParts.Send.Caption := mCaption;
+  FControls.Apply(mParts.Send, not FDialog.FSending, mReason);
+  if (mBefore <> '') or (mReason <> '') then
+  begin
+    // Wie beim Anlegen nach der längeren Beschriftung, damit „Später“ stehen bleibt.
+    mParts.Send.Width := (mParts.Send.Parent as TAtlasButtonRow).ButtonWidth(TAtlasControlLocks.LockedCaption(
+      TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerReviewSendBack), mReason));
+  end;
+  // Den Grund aus SendClick nicht stehen lassen, wenn er nicht mehr gilt.
+  if (mBefore <> '') and (mBefore <> mReason) and (mParts.Note.Caption = mBefore) then
+  begin
+    FDialog.ShowNote('');
+  end;
+end;
+
+procedure TAtlasReviewLocks.Update;
+begin
+  FControls.Apply(FDialog.FParts.Choice, not FDialog.FSending, FReasons.State);
+  UpdateSend;
+end;
+
+procedure TAtlasReviewLocks.Apply(const ALocks: TAtlasTrackerWriteLocks);
+begin
+  FReasons := ALocks;
+  FComment.Apply(True, FReasons.Comment);
+  Update;
 end;
 
 { TAtlasReviewDialogView }
@@ -680,6 +791,14 @@ begin
   end;
 end;
 
+procedure TAtlasReviewDialogView.SetLocks(const ALocks: TAtlasTrackerWriteLocks);
+begin
+  if FDialog <> nil then
+  begin
+    FDialog.Parts.Locks.Apply(ALocks);
+  end;
+end;
+
 procedure TAtlasReviewDialogView.Discard;
 var
   mDialog: TAtlasTrackerReviewDialog;
@@ -702,15 +821,21 @@ begin
   FCommentRules := ACommentRules;
 end;
 
+function TAtlasReviewDialogs.NewDialog(const AAsk: TAtlasReviewAsk): TAtlasTrackerReviewDialog;
+begin
+  Result := TAtlasTrackerReviewDialog.CreateDialog(nil, AAsk.State, AAsk.Rules, AAsk.Template);
+  // Kommentar-Editor (#1278) mit eigenem Entwurfsfeld; die Vorlage ist kein Entwurf.
+  Result.Parts.Editor.Rules := FCommentRules;
+  Result.Parts.Editor.Enhanced := AAsk.Assist <> nil;
+  Result.Parts.Editor.Bind(AAsk.Assist);
+  Result.Parts.Locks.Apply(AAsk.Locks);
+end;
+
 function TAtlasReviewDialogs.Open(const AAsk: TAtlasReviewAsk): IAtlasReviewDialog;
 var
   mDialog: TAtlasTrackerReviewDialog;
 begin
-  mDialog := TAtlasTrackerReviewDialog.CreateDialog(nil, AAsk.State, AAsk.Rules, AAsk.Template);
-  // Kommentar-Editor (#1278) mit eigenem Entwurfsfeld; die Vorlage ist kein Entwurf.
-  mDialog.Parts.Editor.Rules := FCommentRules;
-  mDialog.Parts.Editor.Enhanced := AAsk.Assist <> nil;
-  mDialog.Parts.Editor.Bind(AAsk.Assist);
+  mDialog := NewDialog(AAsk);
   Result := TAtlasReviewDialogView.Create(mDialog);
   mDialog.Show;
 end;

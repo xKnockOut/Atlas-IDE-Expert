@@ -1,0 +1,2 @@
+﻿### Neu
+- Tastenkürzel: Das Fenster „Atlas – Tastenkürzel“ zeigt mit „Auch Befehle ohne Taste“ jetzt auch die Befehle der IDE, die keine Taste haben, und „Zuweisen …“ gibt jedem Befehl der IDE eine zusätzliche Taste. Die eingebaute Taste bleibt; belegte Tasten nennt der Dialog, doppelte erscheinen als Konflikt. Atlas nimmt die Tasten beim Entfernen, Abschalten und Entladen zurück (`keys.ideCommands`, abschaltbar mit `keys.assignIdeCommands`) (#3759)

@@ -71,6 +71,7 @@ begin
   Result.Priority := 'Major';
   Result.Kind := 'Feature';
   Result.Assignee := 'Marco B.';
+  Result.Author := 'anna';
   Result.Sprint := 'Sprint 42';
   Result.Labels := TArray<string>.Create('plugin', 'ui');
   Result.Created := cNow - 2;
@@ -129,6 +130,7 @@ begin
   Assert.AreEqual('ATL-123', mDetails.Key);
   Assert.AreEqual(Integer(123), mDetails.Number);
   Assert.AreEqual('Marco B.', mDetails.Assignee);
+  Assert.AreEqual('anna', mDetails.Author);
   Assert.AreEqual(Integer(2), Integer(Length(mDetails.Labels)));
   Assert.AreEqual('Zeile 1'#10'**fett** "Zitat"', mDetails.Description);
   Assert.IsTrue(mDetails.CommentsLoaded);

@@ -47,6 +47,8 @@ type
     class function Cause(const AEvent: TStabilityEvent): string; static;
     /// <summary>Dauer eines Hängers, Adressraum eines Compilerfehlers bzw. Zahl der Neustarts; sonst „–“.</summary>
     class function Value(const AEvent: TStabilityEvent): string; static;
+    /// <summary>Dauer AMs in Sekunden mit einer Nachkommastelle, unter einer Sekunde in Millisekunden.</summary>
+    class function Duration(AMs: Int64): string; static;
     /// <summary>Tag und Uhrzeit von ATimeUtc in Ortszeit.</summary>
     class function TimeText(ATimeUtc, AUtcOffset: TDateTime): string; static;
     /// <summary>Tag ADay (Ortszeit) ohne Jahr.</summary>
@@ -83,7 +85,8 @@ uses
 const
   cKindIds: array[TStabilityKind] of TAtlasDiagnosticsTextId = (TAtlasDiagnosticsTextId.StabilityKindCrash,
     TAtlasDiagnosticsTextId.StabilityKindHang, TAtlasDiagnosticsTextId.StabilityKindTrip,
-    TAtlasDiagnosticsTextId.StabilityKindServer, TAtlasDiagnosticsTextId.StabilityKindCompiler);
+    TAtlasDiagnosticsTextId.StabilityKindServer, TAtlasDiagnosticsTextId.StabilityKindCompiler,
+    TAtlasDiagnosticsTextId.StabilityKindBrake);
   cNoValue = '–';
   cKilobyte = 1024;
   cMsPerSecond = 1000;
@@ -101,19 +104,6 @@ begin
     mSettings.DecimalSeparator := ',';
   end;
   Result := FormatFloat('0.0', AValue, mSettings);
-end;
-
-/// <summary>Dauer AMs in Sekunden, unter einer Sekunde in Millisekunden.</summary>
-function Duration(AMs: Int64): string;
-begin
-  if AMs < cMsPerSecond then
-  begin
-    Result := IntToStr(AMs) + ' ms';
-  end
-  else
-  begin
-    Result := OneDecimal(AMs / cMsPerSecond) + ' s';
-  end;
 end;
 
 /// <summary>Text für eine Zahl: AOne bei 1, sonst AMany, mit der Zahl eingesetzt.</summary>
@@ -184,6 +174,18 @@ end;
 
 { TAtlasStabilityView }
 
+class function TAtlasStabilityView.Duration(AMs: Int64): string;
+begin
+  if AMs < cMsPerSecond then
+  begin
+    Result := IntToStr(AMs) + ' ms';
+  end
+  else
+  begin
+    Result := OneDecimal(AMs / cMsPerSecond) + ' s';
+  end;
+end;
+
 class function TAtlasStabilityView.KindText(AKind: TStabilityKind): string;
 begin
   Result := TAtlasDiagnosticsStrings.Text(cKindIds[AKind]);
@@ -203,7 +205,7 @@ begin
       end;
     TStabilityKind.Hang:
       Result := FirstOf(AEvent.Feature, AEvent.Detail, TAtlasDiagnosticsTextId.StabilityNoAtlas);
-    TStabilityKind.Trip:
+    TStabilityKind.Trip, TStabilityKind.Brake:
       Result := FirstOf(TripCause(AEvent), '', TAtlasDiagnosticsTextId.StabilityNoCause);
   else
     Result := FirstOf(AEvent.Detail, AEvent.Feature, TAtlasDiagnosticsTextId.StabilityNoCause);

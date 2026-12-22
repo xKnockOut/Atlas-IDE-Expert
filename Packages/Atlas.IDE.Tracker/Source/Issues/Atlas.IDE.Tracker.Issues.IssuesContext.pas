@@ -55,6 +55,8 @@ type
     CommentAssist: TAtlasCommentAssistAdapt;
     /// <summary>Nach „Jetzt abfragen“: auch die offenen Issues zu den Units (#2139) neu holen.</summary>
     Requeried: TProc;
+    /// <summary>Nach jedem Lesen der Rechte (#2437): Der offene Dialog „Issue anlegen“ prüft „Anlegen“ neu.</summary>
+    RightsRead: TProc;
     /// <summary>Tests der Projektgruppe aus dem Modul Tests (#2644); nil ohne das Modul.</summary>
     TestCatalog: TFunc<IAtlasTestCatalog>;
   end;

@@ -39,6 +39,12 @@ type
     /// </summary>
     [Test]
     procedure IssueNeedsProjectAndKey;
+    /// <summary>#2437: Ein Work Item braucht „Zeit buchen“, ein Kommentar mit Aufwand „Kommentieren“.</summary>
+    [Test]
+    procedure BookLockByMode;
+    /// <summary>#2437: Gesperrt fragt Atlas nicht von selbst, außer die Zeit lässt sich lokal vermerken.</summary>
+    [Test]
+    procedure SuggestsUnlessLocked;
   end;
 
 implementation
@@ -46,7 +52,9 @@ implementation
 uses
   System.SysUtils,
   System.DateUtils,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.TimeLog,
   Atlas.IDE.Tracker.Issues.TimePlan,
   Atlas.IDE.Tracker.Issues.Contract.Time;
@@ -168,6 +176,31 @@ begin
   Assert.IsTrue(TAtlasTimePlan.IssueOf(False, mTarget, 'ATL-7').IsEmpty, 'ohne Projekt');
   Assert.IsTrue(TAtlasTimePlan.IssueOf(True, mTarget, ' ').IsEmpty, 'ohne Kennung');
   Assert.AreEqual('', TAtlasTimePlan.IssueOf(True, mTarget, '').Provider, 'kein halbes Issue');
+end;
+
+procedure TAtlasTimePlanTests.BookLockByMode;
+var
+  mRights: IAtlasTrackerRights;
+begin
+  mRights := TDeniedRights.Create([TAtlasTrackerRight.LogTime]);
+  Assert.AreEqual('LogTime@ATL', TAtlasTimePlan.BookLock(mRights, Issue('ATL-7'), TAtlasTimeBookMode.WorkItem));
+  Assert.AreEqual('', TAtlasTimePlan.BookLock(mRights, Issue('ATL-7'), TAtlasTimeBookMode.Comment));
+  mRights := TDeniedRights.Create([TAtlasTrackerRight.Comment]);
+  Assert.AreEqual('', TAtlasTimePlan.BookLock(mRights, Issue('ATL-7'), TAtlasTimeBookMode.WorkItem));
+  Assert.AreEqual('Comment@ATL', TAtlasTimePlan.BookLock(mRights, Issue('ATL-7'), TAtlasTimeBookMode.Comment));
+  // Projekt des Issues, nicht das des Trackers: Ein Issue kann in ein anderes Projekt gehören.
+  Assert.AreEqual('Comment@WEB', TAtlasTimePlan.BookLock(mRights, Issue('WEB-7'), TAtlasTimeBookMode.Comment));
+  // GitHub: Die Kennung nennt kein Projekt, das Repository steht am Tracker.
+  Assert.AreEqual('Comment@acme/kasse', TAtlasTimePlan.BookLock(mRights,
+    TAtlasTimeIssue.Create('github', 'https://github.com', 'acme/kasse', '#7'), TAtlasTimeBookMode.Comment));
+  Assert.AreEqual('', TAtlasTimePlan.BookLock(nil, Issue('ATL-7'), TAtlasTimeBookMode.WorkItem), 'unbekannt');
+end;
+
+procedure TAtlasTimePlanTests.SuggestsUnlessLocked;
+begin
+  Assert.IsTrue(TAtlasTimePlan.Suggests(TAtlasTimeBookMode.WorkItem, ''));
+  Assert.IsFalse(TAtlasTimePlan.Suggests(TAtlasTimeBookMode.WorkItem, 'Kein Recht'));
+  Assert.IsTrue(TAtlasTimePlan.Suggests(TAtlasTimeBookMode.Comment, 'Kein Recht'), 'nur lokal vermerken geht');
 end;
 
 initialization

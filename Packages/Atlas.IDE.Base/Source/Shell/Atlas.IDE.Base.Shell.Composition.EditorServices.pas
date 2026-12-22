@@ -24,8 +24,11 @@ uses
   Atlas.Plugin.Problems.Store,
   Atlas.ToolsApi.EditorLines.Lens,
   Atlas.Plugin.Registration.Contract,
+  Atlas.Plugin.Diagnostics.Contract,
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Base.Foundation.Problems,
+  Atlas.IDE.Base.Foundation.Throttle,
+  Atlas.IDE.Base.Core.Diagnostics.Throttle,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Shell.Session.Editors,
   Atlas.IDE.Base.Shell.Adapters.BaseServices,
@@ -35,16 +38,21 @@ uses
   Atlas.IDE.Base.Platform.MetricsSource,
   Atlas.IDE.Base.Shell.Composition.HostAdapters;
 
-/// <summary>Probleme des Managers (#398) über TAtlasProblemsController.</summary>
+/// <summary>Probleme des Managers (#398) über TAtlasProblemsController; ihren Takt bremst die Hänger-Sicherung (#4009)
+/// über die Registry.</summary>
 function NewSessionProblems(const ASession: TAtlasSessionProblemsSession;
   const ADiagnose: TProc<string>): TAtlasSessionProblems;
 var
   mSession: TAtlasSessionProblemsSession;
   mDiagnose: TProc<string>;
   mController: TAtlasProblemsController;
+  mThrottle: IAtlasThrottle;
+  mProvided: IAtlasRegistration;
 begin
   mSession := ASession;
   mDiagnose := ADiagnose;
+  mThrottle := TAtlasTickThrottle.Create(TAtlasFeature.Problems, TAtlasProblemsController.cTickMs);
+  mProvided := AtlasModuleRegistry.Provide(IAtlasThrottle, mThrottle);
   mController := TAtlasProblemsController.Create(
     function(AStart: Boolean): TLspSession
     begin
@@ -53,6 +61,10 @@ begin
     procedure(const AMessage: string)
     begin
       mDiagnose(AMessage);
+    end,
+    function(AMs: Integer): Integer
+    begin
+      Result := mThrottle.Stretched(AMs);
     end);
   Result.ProblemsAt :=
     function(const AFileName: string; ALine, ACharacter: Integer): TArray<TAtlasProblem>
@@ -77,6 +89,7 @@ begin
   Result.Release :=
     procedure
     begin
+      mProvided.Revoke;
       FreeAndNil(mController);
     end;
 end;

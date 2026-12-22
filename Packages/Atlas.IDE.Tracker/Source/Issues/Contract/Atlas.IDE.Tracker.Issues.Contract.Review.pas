@@ -12,7 +12,8 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
+  Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 type
 {$SCOPEDENUMS ON}
@@ -103,6 +104,8 @@ type
     /// <summary>Kommentar-Editor (#1278) mit eigenem Entwurfsfeld; nil = einfaches Feld.</summary>
     Assist: IAtlasCommentAssist;
     Rules: IAtlasReviewRules;
+    /// <summary>Beim Öffnen gesperrte Teile (#2437); Änderungen kommen über IAtlasReviewDialog.SetLocks.</summary>
+    Locks: TAtlasTrackerWriteLocks;
   end;
 
   /// <summary>Der offene Dialog „ATL-2052 prüfen“ (nicht modal); nach dem Schließen wirkungslos.</summary>
@@ -120,6 +123,8 @@ type
     procedure SetStates(const AStates: TArray<string>; const ARules: TAtlasTrackerStateRules);
     /// <summary>Hinweis- oder Fehlerzeile.</summary>
     procedure ShowNote(const AText: string);
+    /// <summary>Teile nach geänderten Rechten sperren bzw. freigeben (#2437).</summary>
+    procedure SetLocks(const ALocks: TAtlasTrackerWriteLocks);
     /// <summary>Ohne Ereignisse schließen und freigeben (Stop): Closed ruft nicht mehr zurück.</summary>
     procedure Discard;
   end;

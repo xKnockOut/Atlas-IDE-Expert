@@ -1,25 +1,26 @@
 ﻿/// <summary>Liste der Benachrichtigungszentrale im Stil der Atlas-Popups, neueste Meldung zuerst.</summary>
 /// <remarks>
-/// Liste der Benachrichtigungszentrale (#601) im Stil der Atlas-Popups (#411):
-/// oben Titel, Zahl der ungelesenen und der Filter nach Quelle, darunter die
-/// Einträge der Zentrale, neueste zuerst (Symbol nach Schwere, Titel mit
-/// Zähler „3 × …“, Quelle und Uhrzeit, Text, Aktionen als Knöpfe), ungelesene
-/// hinterlegt. Unten „Alle gelesen“ und „Liste leeren“.
-/// - Ein Klick auf einen Eintrag markiert ihn als gelesen; ein Klick auf eine
-///   Aktion schließt das Fenster und führt sie danach aus (die Zentrale
-///   markiert den Eintrag vorher als gelesen).
-/// - Rechtsklick auf einen Eintrag: „Als gelesen markieren“ und das Verhalten
-///   seiner Quelle (einblenden und sammeln, nur sammeln, aus); die Wahl meldet
-///   OnModeChange, damit die IDE-Schicht sie speichert.
-/// - Tastatur: Pfeile wählen, Eingabe führt die erste Aktion aus (ohne Aktion:
-///   gelesen), Entf markiert als gelesen, Esc schließt; Tab führt zu Filter
-///   und Knöpfen, dort gelten deren Tasten. Mausrad blättert.
-/// Das Fenster liest nur IAtlasNotificationCenter; neue Quellen brauchen hier
-/// keine Änderung (ihr Name ist ohne eigenen Text die Kennung der Quelle).
-/// Es nimmt den Fokus (eigene Knöpfe, Filter, Menü) und schließt mit Esc oder
-/// einem Klick daneben. Basis ist TAtlasPopupForm: ohne Rahmen, mit Schatten
-/// und Dialogschrift, IDE-Thema an Filter und Knöpfen (ThemedControls) und
-/// neue Farben bei jedem Themenwechsel.</remarks>
+/// Liste der Benachrichtigungszentrale (#601) im Stil der Atlas-Popups (#411): oben Titel, Zahl der ungelesenen und der
+/// Filter nach Quelle, darunter (#3743) der Filter „Alle | Ungelesen | Gelesen“ (TAtlasNotificationReadFilter), bei
+/// einer Quelle mit Verlauf ihre Aufbewahrung und „Alle als gelesen markieren“, das nur der gewählten Quelle gilt. Dann
+/// die Einträge der Zentrale, neueste zuerst: Symbol nach Schwere, Titel mit Zähler „3 × …“, rechts Quelle und Zeit, in
+/// der zweiten Zeile Text und Aktionen. Ungelesene haben einen Punkt und fetten Titel, gelesene sind gedämpft. Unten
+/// „Liste leeren“, ebenfalls nur für die gewählte Quelle, samt ihrem gespeicherten Verlauf.
+/// - Ein Klick auf einen Eintrag markiert ihn als gelesen, ebenso „Als gelesen“ hinter den Aktionen eines
+///   ungelesenen; das Fenster bleibt offen. Ein Klick auf eine Aktion schließt es und führt sie danach aus (die
+///   Zentrale markiert den Eintrag vorher als gelesen).
+/// - Rechtsklick auf einen Eintrag: „Als gelesen markieren“ und das Verhalten seiner Quelle (einblenden und sammeln,
+///   nur sammeln, aus); die Wahl meldet OnModeChange, damit die IDE-Schicht sie speichert.
+/// - Tastatur: Pfeil auf und ab wählen, links und rechts schalten den Filter nach gelesen um, Eingabe führt die erste
+///   Aktion aus (ohne Aktion: gelesen), Entf markiert als gelesen, Esc schließt; Tab führt zu Filtern und Knöpfen, dort
+///   gelten deren Tasten. Mausrad blättert.
+/// - Aktionen stehen hinter dem Text, der sich dafür kürzt; brauchen sie mehr als die halbe Breite, bekommen sie eine
+///   eigene Zeile. Die Höhe des Fensters zählt alle Einträge der Quelle, auch ausgefilterte: Beim Umschalten und Lesen
+///   bleibt es stehen.
+/// Das Fenster liest nur die Zentrale; neue Quellen brauchen hier keine Änderung (ihr Name ist ohne eigenen Text die
+/// Kennung der Quelle). Es nimmt den Fokus (eigene Knöpfe, Filter, Menü) und schließt mit Esc oder einem Klick daneben.
+/// Basis ist TAtlasPopupForm: ohne Rahmen, mit Schatten und Dialogschrift, IDE-Thema an Filter und Knöpfen
+/// (ThemedControls) und neue Farben bei jedem Themenwechsel.</remarks>
 unit Atlas.IDE.Base.Platform.Notifications.Window;
 
 interface
@@ -37,27 +38,42 @@ uses
   Vcl.Menus,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Notifications.Contract,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Base.Platform.Notifications.ReadFilter;
 
 type
+  /// <summary>Verhalten AMode für die Quelle ASource gewählt.</summary>
   TAtlasNotificationModeEvent = reference to procedure(const ASource: string; AMode: TAtlasNotificationMode);
 
+  /// <summary>Liste der Benachrichtigungszentrale.</summary>
   TAtlasNotificationsWindow = class(TAtlasPopupForm)
   private type
     /// <summary>Einträge, ihre Lage in der Liste (ohne Blättern), Auswahl und Eintrag unter der Maus.</summary>
     TRows = record
+      /// <summary>Gezeigte Einträge nach beiden Filtern, neueste zuerst.</summary>
       Items: TArray<IAtlasNotification>;
+      /// <summary>Alle Einträge der gewählten Quelle, auch die nach dem Lesefilter verborgenen.</summary>
+      All: TArray<IAtlasNotification>;
+      /// <summary>Zahl der ungelesenen in All.</summary>
+      Unread: Integer;
+      /// <summary>Oberkante je Eintrag aus Items ab dem Anfang der Liste.</summary>
       Tops: TArray<Integer>;
+      /// <summary>Höhe je Eintrag aus Items.</summary>
       Heights: TArray<Integer>;
+      /// <summary>Höhe von Items zusammen.</summary>
       ContentHeight: Integer;
+      /// <summary>So weit ist die Liste geblättert, Pixel.</summary>
       Scroll: Integer;
+      /// <summary>Gewählter Eintrag; -1 ohne.</summary>
       Selected: Integer;
+      /// <summary>Eintrag unter der Maus; -1 ohne.</summary>
       HotRow: Integer;
-      HotChip: Integer;
+      /// <summary>Link unter der Maus im Eintrag HotRow; -1 ohne.</summary>
+      HotLink: Integer;
+      /// <summary>Übernimmt AItems und zeigt davon, was AFilter durchlässt.</summary>
+      procedure Load(const AItems: TArray<IAtlasNotification>; AFilter: TAtlasNotificationReadFilter);
       /// <summary>True, wenn AIndex auf eine Meldung zeigt.</summary>
       function Valid(AIndex: Integer): Boolean;
-      /// <summary>Lage je Eintrag: Titel und Text (je ALine hoch) plus APad, mit Aktionen eine Zeile mehr.</summary>
-      procedure Measure(ALine, APad: Integer);
       /// <summary>Blättern auf AValue, begrenzt auf einen Bereich der Höhe AVisible.</summary>
       procedure ScrollTo(AValue, AVisible: Integer);
       /// <summary>Rollt so, dass die Meldung AIndex bei AVisible sichtbaren Zeilen zu sehen ist.</summary>
@@ -70,37 +86,55 @@ type
 
     /// <summary>Steuerelemente des Fensters.</summary>
     TParts = record
+      /// <summary>Filter nach Quelle, oben rechts.</summary>
       FilterBox: TComboBox;
+      /// <summary>Filter nach gelesen und ungelesen, zweite Kopfzeile links.</summary>
+      ReadFilter: TAtlasNotificationReadFilter;
+      /// <summary>„Alle als gelesen markieren“, zweite Kopfzeile rechts.</summary>
       AllReadButton: TButton;
+      /// <summary>„Liste leeren“ im Fuß.</summary>
       ClearButton: TButton;
+      /// <summary>Kontextmenü der Einträge.</summary>
       Menu: TPopupMenu;
     end;
 
     /// <summary>Filter nach Quelle: gewählte Quelle und Quellen der Auswahlliste ('' = alle).</summary>
     TFilter = record
+      /// <summary>Gewählte Quelle; '' = alle.</summary>
       Source: string;
+      /// <summary>Quellen der Auswahlliste in deren Reihenfolge.</summary>
       Sources: TArray<string>;
+      /// <summary>Aufbewahrung der gewählten Quelle; '' ohne Verlauf.</summary>
+      KeepText: string;
       /// <summary>Die Auswahlliste wird gerade gefüllt; ihr OnChange zählt nicht.</summary>
       Updating: Boolean;
     end;
 
+    /// <summary>Kontextmenü und Lage des Fensters.</summary>
     TState = record
       /// <summary>Eintrag des Kontextmenüs; -1 ohne.</summary>
       MenuRow: Integer;
+      /// <summary>Das Kontextmenü ist offen.</summary>
       MenuOpen: Boolean;
       /// <summary>Linke untere Ecke beim Zeigen (Bildschirm).</summary>
       Anchor: TPoint;
     end;
   private
+    /// <summary>Zentrale, deren Einträge die Liste zeigt; nil zeigt nichts.</summary>
     FCenter: IAtlasNotificationCenter;
+    /// <summary>Einträge und ihre Lage.</summary>
     FRows: TRows;
+    /// <summary>Steuerelemente.</summary>
     FParts: TParts;
+    /// <summary>Filter nach Quelle.</summary>
     FFilter: TFilter;
+    /// <summary>Kontextmenü und Lage des Fensters.</summary>
     FState: TState;
+    /// <summary>Handler von OnModeChange.</summary>
     FOnModeChange: TAtlasNotificationModeEvent;
     /// <summary>Höhe und Lage aller Einträge, Größe des Fensters.</summary>
     procedure Layout;
-    /// <summary>Filter oben rechts, Knöpfe unten.</summary>
+    /// <summary>Filter und Knöpfe an ihren Platz, Knöpfe nach dem Stand der Zentrale frei oder gesperrt.</summary>
     procedure PlaceControls;
     /// <summary>Füllt den Filter mit den Quellen der Zentrale.</summary>
     procedure FillFilter;
@@ -108,11 +142,11 @@ type
     function ListKey(AKey: Word): Boolean;
     /// <summary>Fenster verliert den Fokus: schließen, außer das eigene Kontextmenü ist offen.</summary>
     procedure FormDeactivate(Sender: TObject);
-    /// <summary>Anderer Filter gewählt: zeigt nur die Meldungen dieser Quelle.</summary>
+    /// <summary>In einem der beiden Filter etwas anderes gewählt: Liste neu, ab dem Anfang.</summary>
     procedure FilterChange(Sender: TObject);
-    /// <summary>Markiert alle Meldungen als gelesen.</summary>
+    /// <summary>Markiert alle Meldungen der gewählten Quelle als gelesen.</summary>
     procedure AllReadClick(Sender: TObject);
-    /// <summary>Leert die Zentrale.</summary>
+    /// <summary>Entfernt alle Meldungen der gewählten Quelle, auch aus ihrem gespeicherten Verlauf.</summary>
     procedure ClearClick(Sender: TObject);
     /// <summary>Kontextmenü einer Meldung: als gelesen markieren oder das Verhalten ihrer Quelle ändern.</summary>
     procedure MenuClick(Sender: TObject);
@@ -121,10 +155,15 @@ type
     /// <summary>Maus hat die Liste verlassen: keine Zeile und kein Knopf mehr hervorgehoben.</summary>
     procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
   protected
+    /// <inheritdoc/>
     procedure Paint; override;
+    /// <inheritdoc/>
     procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    /// <inheritdoc/>
     procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
+    /// <inheritdoc/>
     procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    /// <inheritdoc/>
     function DoMouseWheel(Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint): Boolean; override;
   public
     /// <summary>Liste der Zentrale ACenter in den Farben AColors.</summary>
@@ -136,7 +175,8 @@ type
     procedure ShowAbove(const AAnchor: TPoint);
     /// <summary>Wie ein Klick auf den Eintrag ARow (gelesen).</summary>
     procedure ClickRow(ARow: Integer);
-    /// <summary>Wie ein Klick auf Aktion AAction des Eintrags ARow: schließen, danach ausführen.</summary>
+    /// <summary>Wie ein Klick auf Aktion AAction des Eintrags ARow: schließen, danach ausführen. Hinter den Aktionen
+    /// eines ungelesenen Eintrags steht „Als gelesen“ (AAction = ihre Zahl): nur markieren, offen bleiben.</summary>
     procedure ClickAction(ARow, AAction: Integer);
     /// <summary>Kontextmenü des Eintrags ARow aufbauen (ohne es zu zeigen).</summary>
     function BuildMenu(ARow: Integer): TPopupMenu;
@@ -146,13 +186,17 @@ type
     property Rows: TArray<IAtlasNotification> read FRows.Items;
     /// <summary>Quelle, nach der gefiltert wird; leer für alle.</summary>
     property Filter: string read FFilter.Source;
+    /// <summary>Filter nach gelesen und ungelesen.</summary>
+    property ReadFilter: TAtlasNotificationReadFilter read FParts.ReadFilter;
+    /// <summary>Angezeigte Aufbewahrung der gewählten Quelle; '' ohne Verlauf.</summary>
+    property KeepText: string read FFilter.KeepText;
     /// <summary>Gewählte Meldung.</summary>
     property Selected: Integer read FRows.Selected;
     /// <summary>Zum Testen: Filter und Knöpfe.</summary>
     property FilterBox: TComboBox read FParts.FilterBox;
-    /// <summary>Knopf, der alle Meldungen als gelesen markiert.</summary>
+    /// <summary>Knopf, der alle Meldungen der gewählten Quelle als gelesen markiert.</summary>
     property AllReadButton: TButton read FParts.AllReadButton;
-    /// <summary>Knopf, der die Zentrale leert.</summary>
+    /// <summary>Knopf, der alle Meldungen der gewählten Quelle entfernt.</summary>
     property ClearButton: TButton read FParts.ClearButton;
     /// <summary>Verhalten einer Quelle im Kontextmenü geändert (schon in der Zentrale gesetzt).</summary>
     property OnModeChange: TAtlasNotificationModeEvent read FOnModeChange write FOnModeChange;
@@ -162,12 +206,14 @@ implementation
 
 uses
   System.Math,
+  System.UITypes,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Vcl.Popup.Draw,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Controls.StatusDot,
+  Atlas.Plugin.Notifications.Contract.Kept,
   Atlas.Plugin.Notifications.Strings,
   Atlas.Plugin.Notifications.Texts;
 
@@ -179,67 +225,132 @@ const
   cButtonsHeight = 40;
   cMaxListHeight = 420;
   /// <summary>Weitere Maße in logischen Pixeln.</summary>
-  cWidth = 440;
+  cWidth = 600;
   cHeaderPad = 12;
   cHeaderLeft = 12;
   cHeaderGap = 8;
   cFilterWidth = 170;
+  cFilterLinePad = 8;
+  cKeepGap = 12;
   cControlGap = 8;
   cButtonLeft = 10;
-  cButtonGap = 10;
   cButtonHeight = 25;
   cButtonPad = 24;
-  cEntrySpacing = 12;
   cEntryPad = 6;
   cTextColumn = 34;
-  cUnreadBar = 3;
+  cEntryRight = 10;
+  cStampGap = 10;
+  cUnreadDot = 8;
+  cUnreadGap = 6;
   cFrameInset = 4;
   cSeverityCenter = 18;
   cSeverityRadius = 8;
-  cChipSpace = 8;
-  cChipHeightPad = 6;
-  cChipGap = 6;
+  cLinkGap = 6;
   cMinThumb = 16;
   cThumbOffset = 5;
-  /// <summary>Zeilen je Schritt des Mausrads und Höhe der leeren Liste in Zeilen.</summary>
+  /// <summary>Zeilen je Schritt des Mausrads und kleinste Höhe der Liste in Zeilen.</summary>
   cWheelLines = 3;
   cEmptyLines = 3;
+  /// <summary>Zwischen zwei Links eines Eintrags.</summary>
+  cLinkSeparator = ' · ';
 
 type
-  /// <summary>Maße des Fensters: Zeilenhöhe, Kopf, Bereich der Liste, Einträge und ihre Aktionen.</summary>
+  /// <summary>Maße des Fensters: Zeilenhöhe, Kopf, Bereich der Liste, Einträge und ihre Links.</summary>
   TNotificationsGeometry = record
+    /// <summary>Vermessenes Fenster.</summary>
     Window: TAtlasNotificationsWindow;
+    /// <summary>Höhe einer Textzeile.</summary>
     Line: Integer;
+    /// <summary>Höhe der ersten Kopfzeile (Titel, Quelle).</summary>
+    Title: Integer;
+    /// <summary>Höhe beider Kopfzeilen.</summary>
     Header: Integer;
+    /// <summary>Bereich der Einträge zwischen Kopf und Fuß.</summary>
     List: TRect;
+    /// <summary>Maße von AWindow; setzt dessen Schrift auf der Zeichenfläche.</summary>
     class function Create(AWindow: TAtlasNotificationsWindow): TNotificationsGeometry; static;
+    /// <summary>Höhe des Bereichs der Einträge.</summary>
     function VisibleHeight: Integer;
+    /// <summary>Breite der Textspalte eines Eintrags.</summary>
+    function ColumnWidth: Integer;
+    /// <summary>Breite der Links ACaptions mit ihren Trennzeichen.</summary>
+    function LinksWidth(const ACaptions: TArray<string>): Integer;
+    /// <summary>Brauchen die Links von AItem eine eigene Zeile? Immer mit „Als gelesen“ gerechnet, damit der Eintrag
+    /// beim Lesen seine Höhe behält.</summary>
+    function LinksBelow(const AItem: IAtlasNotification): Boolean;
+    /// <summary>Höhe des Eintrags AItem.</summary>
+    function EntryHeight(const AItem: IAtlasNotification): Integer;
+    /// <summary>Lage aller gezeigten Einträge in TRows festhalten.</summary>
+    procedure MeasureRows;
+    /// <summary>Höhe des Bereichs der Einträge nach allen Einträgen der Quelle.</summary>
+    function ListHeight: Integer;
+    /// <summary>Eintrag AIndex mit Blättern.</summary>
     function EntryRect(AIndex: Integer): TRect;
-    function ChipRect(ARow, AChip: Integer): TRect;
-    /// <summary>Eintrag unter APoint (-1 ohne), AChip die Aktion darunter (-1 ohne).</summary>
-    function HitTest(const APoint: TPoint; out AChip: Integer): Integer;
+    /// <summary>Text des Eintrags ARow in der zweiten Zeile, vor seinen Links gekürzt.</summary>
+    function TextRect(ARow: Integer): TRect;
+    /// <summary>Links des Eintrags ARow in der Reihenfolge von LinkCaptions.</summary>
+    function LinkRects(ARow: Integer): TArray<TRect>;
+    /// <summary>Eintrag unter APoint (-1 ohne), ALink der Link darunter (-1 ohne).</summary>
+    function HitTest(const APoint: TPoint; out ALink: Integer): Integer;
   end;
 
   /// <summary>Zeichnet das Fenster: Einträge, Kopf, Trennlinien und Rahmen.</summary>
   TNotificationsPainter = record
+    /// <summary>Gezeichnetes Fenster.</summary>
     Window: TAtlasNotificationsWindow;
+    /// <summary>Seine Zeichenfläche.</summary>
     Canvas: TCanvas;
+    /// <summary>Seine Farben.</summary>
     Colors: TAtlasColors;
+    /// <summary>Seine Maße.</summary>
     Geometry: TNotificationsGeometry;
+    /// <summary>Bereit zum Zeichnen von AWindow.</summary>
     class function Create(AWindow: TAtlasNotificationsWindow): TNotificationsPainter; static;
+    /// <summary>Logische Pixel in Gerätepixel.</summary>
     function Scale(AValue: Integer): Integer;
+    /// <summary>AText einzeilig in APart nach AFlags (DT_…).</summary>
+    procedure DrawLine(const AText: string; APart: TRect; AFlags: Cardinal);
+    /// <summary>Symbol der Schwere ASeverity um ACenter.</summary>
     procedure DrawSeverity(const ACenter: TPoint; ASeverity: TAtlasNotificationSeverity);
-    /// <summary>Hintergrund (ungelesen, Auswahl) und Symbol der Schwere.</summary>
+    /// <summary>Hintergrund (Auswahl, unter der Maus), Trennlinie und Symbol der Schwere.</summary>
     procedure DrawEntryBack(AIndex: Integer; const AEntry: TRect);
-    procedure DrawEntryTexts(const AItem: IAtlasNotification; const AEntry: TRect);
-    procedure DrawChips(AIndex: Integer);
+    /// <summary>Punkt vor dem Titel eines ungelesenen Eintrags in der Zeile APart; rückt deren linken Rand hinter den
+    /// Punkt.</summary>
+    procedure DrawUnreadDot(var APart: TRect);
+    /// <summary>Titel, Quelle und Zeit und Text des Eintrags AIndex.</summary>
+    procedure DrawEntryTexts(AIndex: Integer; const AEntry: TRect);
+    /// <summary>Aktionen des Eintrags AIndex, dahinter „Als gelesen“, solange er ungelesen ist.</summary>
+    procedure DrawLinks(AIndex: Integer);
+    /// <summary>Eintrag AIndex.</summary>
     procedure DrawEntry(AIndex: Integer);
+    /// <summary>Daumen, wenn die Liste länger ist als ihr Bereich.</summary>
     procedure DrawThumb;
     /// <summary>Einträge im Listenbereich; Kopf und Fuß übermalen, was hinausragt.</summary>
     procedure DrawList;
+    /// <summary>Titel mit Zahl der ungelesenen, darunter die Aufbewahrung.</summary>
     procedure DrawHeader;
+    /// <summary>Ganzes Fenster.</summary>
     procedure Paint;
   end;
+
+/// <summary>Links von AItem: seine Aktionen, mit AMarkRead dahinter „Als gelesen“.</summary>
+function LinkCaptions(const AItem: IAtlasNotification; AMarkRead: Boolean): TArray<string>;
+var
+  mActions: TArray<TAtlasNotificationAction>;
+  mIndex: Integer;
+begin
+  mActions := AItem.Actions;
+  Result := nil;
+  SetLength(Result, Length(mActions) + Ord(AMarkRead));
+  for mIndex := 0 to High(mActions) do
+  begin
+    Result[mIndex] := mActions[mIndex].Caption;
+  end;
+  if AMarkRead then
+  begin
+    Result[High(Result)] := TAtlasNotificationsStrings.Text(TAtlasNotificationsTextId.NotificationsMarkReadLink);
+  end;
+end;
 
 { TAtlasNotificationsWindow.TRows }
 
@@ -248,26 +359,30 @@ begin
   Result := (AIndex >= 0) and (AIndex <= High(Items));
 end;
 
-procedure TAtlasNotificationsWindow.TRows.Measure(ALine, APad: Integer);
+procedure TAtlasNotificationsWindow.TRows.Load(const AItems: TArray<IAtlasNotification>;
+  AFilter: TAtlasNotificationReadFilter);
 var
-  mIndex, mTop, mHeight: Integer;
+  mItem: IAtlasNotification;
+  mCount: Integer;
 begin
-  SetLength(Tops, Length(Items));
-  SetLength(Heights, Length(Items));
-  mTop := 0;
-  for mIndex := 0 to High(Items) do
+  All := AItems;
+  Unread := 0;
+  mCount := 0;
+  Items := nil;
+  SetLength(Items, Length(AItems));
+  for mItem in AItems do
   begin
-    // Titel und Text, darunter die Aktionen.
-    mHeight := APad + 2 * ALine;
-    if Length(Items[mIndex].Actions) > 0 then
+    if not mItem.Read then
     begin
-      Inc(mHeight, ALine + APad);
+      Inc(Unread);
     end;
-    Tops[mIndex] := mTop;
-    Heights[mIndex] := mHeight;
-    Inc(mTop, mHeight);
+    if AFilter.Shows(mItem) then
+    begin
+      Items[mCount] := mItem;
+      Inc(mCount);
+    end;
   end;
-  ContentHeight := mTop;
+  SetLength(Items, mCount);
 end;
 
 procedure TAtlasNotificationsWindow.TRows.ScrollTo(AValue, AVisible: Integer);
@@ -321,7 +436,8 @@ begin
   Result.Window := AWindow;
   AWindow.Canvas.Font := AWindow.Font;
   Result.Line := AWindow.Canvas.TextHeight('Wg');
-  Result.Header := Max(Result.Line, AWindow.FParts.FilterBox.Height) + AWindow.ScaleValue(cHeaderPad);
+  Result.Title := Max(Result.Line, AWindow.FParts.FilterBox.Height) + AWindow.ScaleValue(cHeaderPad);
+  Result.Header := Result.Title + AWindow.ScaleValue(cButtonHeight + cFilterLinePad);
   Result.List := Rect(1, Result.Header, AWindow.ClientWidth - 1,
     AWindow.ClientHeight - AWindow.ScaleValue(cButtonsHeight));
 end;
@@ -329,6 +445,64 @@ end;
 function TNotificationsGeometry.VisibleHeight: Integer;
 begin
   Result := List.Bottom - List.Top;
+end;
+
+function TNotificationsGeometry.ColumnWidth: Integer;
+begin
+  Result := List.Right - List.Left - Window.ScaleValue(cTextColumn) - Window.ScaleValue(cEntryRight);
+end;
+
+function TNotificationsGeometry.LinksWidth(const ACaptions: TArray<string>): Integer;
+begin
+  Result := Window.Canvas.TextWidth(string.Join(cLinkSeparator, ACaptions));
+end;
+
+function TNotificationsGeometry.LinksBelow(const AItem: IAtlasNotification): Boolean;
+begin
+  Result := LinksWidth(LinkCaptions(AItem, True)) > ColumnWidth div 2;
+end;
+
+function TNotificationsGeometry.EntryHeight(const AItem: IAtlasNotification): Integer;
+begin
+  Result := 2 * (Line + Window.ScaleValue(cEntryPad));
+  if LinksBelow(AItem) then
+  begin
+    Inc(Result, Line);
+  end;
+end;
+
+procedure TNotificationsGeometry.MeasureRows;
+var
+  mIndex, mTop: Integer;
+begin
+  SetLength(Window.FRows.Tops, Length(Window.FRows.Items));
+  SetLength(Window.FRows.Heights, Length(Window.FRows.Items));
+  mTop := 0;
+  for mIndex := 0 to High(Window.FRows.Items) do
+  begin
+    Window.FRows.Tops[mIndex] := mTop;
+    Window.FRows.Heights[mIndex] := EntryHeight(Window.FRows.Items[mIndex]);
+    Inc(mTop, Window.FRows.Heights[mIndex]);
+  end;
+  Window.FRows.ContentHeight := mTop;
+end;
+
+function TNotificationsGeometry.ListHeight: Integer;
+var
+  mItem: IAtlasNotification;
+  mMost: Integer;
+begin
+  mMost := Window.ScaleValue(cMaxListHeight);
+  Result := 0;
+  for mItem in Window.FRows.All do
+  begin
+    // Ist der Bereich voll, zählt der Rest nicht mehr; ein Verlauf kann lang sein.
+    if Result < mMost then
+    begin
+      Inc(Result, EntryHeight(mItem));
+    end;
+  end;
+  Result := EnsureRange(Result, cEmptyLines * Line, mMost);
 end;
 
 function TNotificationsGeometry.EntryRect(AIndex: Integer): TRect;
@@ -339,60 +513,89 @@ begin
   Result := Rect(List.Left, mTop, List.Right, mTop + Window.FRows.Heights[AIndex]);
 end;
 
-function TNotificationsGeometry.ChipRect(ARow, AChip: Integer): TRect;
+function TNotificationsGeometry.TextRect(ARow: Integer): TRect;
 var
+  mItem: IAtlasNotification;
   mEntry: TRect;
-  mIndex, mLeft, mTop, mWidth: Integer;
-  mActions: TArray<TAtlasNotificationAction>;
+  mLinks, mMost: Integer;
 begin
-  Result := Rect(0, 0, 0, 0);
-  if not Window.FRows.Valid(ARow) then
-  begin
-    Exit;
-  end;
-  mActions := Window.FRows.Items[ARow].Actions;
-  if (AChip < 0) or (AChip > High(mActions)) then
-  begin
-    Exit;
-  end;
-  Window.Canvas.Font := Window.Font;
+  mItem := Window.FRows.Items[ARow];
   mEntry := EntryRect(ARow);
-  mLeft := mEntry.Left + Window.ScaleValue(cTextColumn);
-  mTop := mEntry.Top + Window.ScaleValue(cEntryPad) + 2 * Line + Window.ScaleValue(cEntryPad);
-  for mIndex := 0 to AChip do
+  mMost := ColumnWidth;
+  if not LinksBelow(mItem) then
   begin
-    mWidth := Window.Canvas.TextWidth(mActions[mIndex].Caption) + Window.ScaleValue(TAtlasDraw.cChipPad + cChipSpace);
-    if mIndex = AChip then
+    mLinks := LinksWidth(LinkCaptions(mItem, not mItem.Read));
+    if mLinks > 0 then
     begin
-      Exit(Rect(mLeft, mTop, mLeft + mWidth, mTop + Line + Window.ScaleValue(cChipHeightPad)));
+      Dec(mMost, mLinks + Window.ScaleValue(cLinkGap));
     end;
-    Inc(mLeft, mWidth + Window.ScaleValue(cChipGap));
+  end;
+  Result.Left := mEntry.Left + Window.ScaleValue(cTextColumn);
+  Result.Right := Result.Left + Min(mMost, Window.Canvas.TextWidth(mItem.Text));
+  Result.Top := mEntry.Top + Window.ScaleValue(cEntryPad) + Line;
+  Result.Bottom := Result.Top + Line;
+end;
+
+function TNotificationsGeometry.LinkRects(ARow: Integer): TArray<TRect>;
+var
+  mItem: IAtlasNotification;
+  mCaptions: TArray<string>;
+  mPart: TRect;
+  mIndex: Integer;
+begin
+  mItem := Window.FRows.Items[ARow];
+  mCaptions := LinkCaptions(mItem, not mItem.Read);
+  mPart := TextRect(ARow);
+  if LinksBelow(mItem) then
+  begin
+    mPart.Right := mPart.Left;
+    Inc(mPart.Top, Line);
+    Inc(mPart.Bottom, Line);
+  end
+  else if mPart.Right > mPart.Left then
+  begin
+    Inc(mPart.Right, Window.ScaleValue(cLinkGap));
+  end;
+  Result := nil;
+  SetLength(Result, Length(mCaptions));
+  for mIndex := 0 to High(mCaptions) do
+  begin
+    mPart.Left := mPart.Right;
+    mPart.Right := mPart.Left + Window.Canvas.TextWidth(mCaptions[mIndex]);
+    Result[mIndex] := mPart;
+    Inc(mPart.Right, Window.Canvas.TextWidth(cLinkSeparator));
   end;
 end;
 
-function TNotificationsGeometry.HitTest(const APoint: TPoint; out AChip: Integer): Integer;
+function TNotificationsGeometry.HitTest(const APoint: TPoint; out ALink: Integer): Integer;
 var
-  mIndex, mChip: Integer;
+  mRow, mLink: Integer;
+  mLinks: TArray<TRect>;
 begin
-  AChip := -1;
+  ALink := -1;
   Result := -1;
   if not PtInRect(List, APoint) then
   begin
     Exit;
   end;
-  for mIndex := 0 to High(Window.FRows.Items) do
+  for mRow := 0 to High(Window.FRows.Items) do
   begin
-    if PtInRect(EntryRect(mIndex), APoint) then
+    if PtInRect(EntryRect(mRow), APoint) then
     begin
-      Result := mIndex;
-      for mChip := 0 to High(Window.FRows.Items[mIndex].Actions) do
-      begin
-        if PtInRect(ChipRect(mIndex, mChip), APoint) then
-        begin
-          AChip := mChip;
-        end;
-      end;
-      Exit;
+      Result := mRow;
+      Break;
+    end;
+  end;
+  if Result < 0 then
+  begin
+    Exit;
+  end;
+  mLinks := LinkRects(Result);
+  for mLink := 0 to High(mLinks) do
+  begin
+    if PtInRect(mLinks[mLink], APoint) then
+    begin
+      ALink := mLink;
     end;
   end;
 end;
@@ -412,11 +615,15 @@ begin
   Result := Window.ScaleValue(AValue);
 end;
 
+procedure TNotificationsPainter.DrawLine(const AText: string; APart: TRect; AFlags: Cardinal);
+begin
+  DrawText(Canvas.Handle, PChar(AText), -1, APart, AFlags or DT_SINGLELINE or DT_NOPREFIX);
+end;
+
 procedure TNotificationsPainter.DrawSeverity(const ACenter: TPoint; ASeverity: TAtlasNotificationSeverity);
 var
   mRadius: Integer;
   mGlyph: string;
-  mPart: TRect;
   mSignal: TAtlasSignal;
 begin
   mRadius := Scale(cSeverityRadius);
@@ -433,90 +640,94 @@ begin
   Canvas.Brush.Style := bsClear;
   Canvas.Font.Style := [fsBold];
   Canvas.Font.Color := ToColor(mSignal.Mark);
-  mPart := Rect(ACenter.X - mRadius, ACenter.Y - mRadius, ACenter.X + mRadius + 1, ACenter.Y + mRadius + 1);
-  DrawText(Canvas.Handle, PChar(mGlyph), -1, mPart, DT_SINGLELINE or DT_CENTER or DT_VCENTER or DT_NOPREFIX);
+  DrawLine(mGlyph, TAtlasStatusDot.AroundCenter(ACenter, mRadius), DT_CENTER or DT_VCENTER);
   Canvas.Font.Style := [];
 end;
 
 procedure TNotificationsPainter.DrawEntryBack(AIndex: Integer; const AEntry: TRect);
-var
-  mItem: IAtlasNotification;
 begin
-  mItem := Window.FRows.Items[AIndex];
-  // Ungelesen hinterlegt, mit Balken in der Farbe der Schwere.
-  Canvas.Brush.Style := bsSolid;
-  if not mItem.Read then
+  if AIndex = Window.FRows.Selected then
   begin
+    Canvas.Brush.Style := bsSolid;
     Canvas.Brush.Color := ToColor(Colors.Selection);
     Canvas.FillRect(AEntry);
-    Canvas.Brush.Color := ToColor(TAtlasNotificationTexts.SeveritySignal(Colors, mItem.Severity).Solid);
-    Canvas.FillRect(Rect(AEntry.Left, AEntry.Top, AEntry.Left + Scale(cUnreadBar), AEntry.Bottom));
   end;
-  if (AIndex = Window.FRows.Selected) or ((AIndex = Window.FRows.HotRow) and (Window.FRows.HotChip < 0)) then
+  if (AIndex = Window.FRows.HotRow) and (Window.FRows.HotLink < 0) then
   begin
     Canvas.Brush.Style := bsClear;
     Canvas.Pen.Color := ToColor(Colors.Line);
-    Canvas.Rectangle(AEntry.Left + Scale(cFrameInset), AEntry.Top + 1, AEntry.Right - 1, AEntry.Bottom - 1);
+    Canvas.Rectangle(AEntry.Left + Scale(cFrameInset), AEntry.Top + 1, AEntry.Right - Scale(cFrameInset),
+      AEntry.Bottom - Scale(2));
   end;
+  TAtlasDraw.Separator(Canvas, AEntry.Left, AEntry.Right, AEntry.Bottom - 1, Colors.Line);
   DrawSeverity(Point(AEntry.Left + Scale(cSeverityCenter), AEntry.Top + Scale(cEntryPad) + Geometry.Line div 2),
-    mItem.Severity);
+    Window.FRows.Items[AIndex].Severity);
 end;
 
-procedure TNotificationsPainter.DrawEntryTexts(const AItem: IAtlasNotification; const AEntry: TRect);
+procedure TNotificationsPainter.DrawUnreadDot(var APart: TRect);
 var
-  mPart: TRect;
-  mText, mRight: string;
+  mSize, mTop: Integer;
 begin
+  mSize := Scale(cUnreadDot);
+  mTop := APart.Top + (Geometry.Line - mSize) div 2;
+  Canvas.Brush.Style := bsSolid;
+  Canvas.Brush.Color := ToColor(Colors.Accent);
+  Canvas.Pen.Color := ToColor(Colors.Accent);
+  Canvas.Ellipse(APart.Left, mTop, APart.Left + mSize, mTop + mSize);
   Canvas.Brush.Style := bsClear;
-  // Rechts Quelle und Uhrzeit, gedämpft.
-  mRight := TAtlasNotificationTexts.SourceCaption(AItem.Source) + ' · ' +
-    TAtlasNotificationTexts.TimeText(AItem.Time, Now);
-  Canvas.Font.Color := ToColor(Colors.Muted);
-  mPart := Rect(AEntry.Left + Scale(cTextColumn), AEntry.Top + Scale(cEntryPad), AEntry.Right - Scale(10),
-    AEntry.Top + Scale(cEntryPad) + Geometry.Line);
-  DrawText(Canvas.Handle, PChar(mRight), -1, mPart, DT_SINGLELINE or DT_RIGHT or DT_NOPREFIX);
-  mPart.Right := mPart.Right - Canvas.TextWidth(mRight) - Scale(10);
-  // Titel mit Zähler; ungelesen fett.
-  if not AItem.Read then
-  begin
-    Canvas.Font.Style := [fsBold];
-  end;
-  Canvas.Font.Color := ToColor(Colors.Text);
-  mText := AItem.Caption;
-  DrawText(Canvas.Handle, PChar(mText), -1, mPart, DT_SINGLELINE or DT_NOPREFIX or DT_END_ELLIPSIS);
-  Canvas.Font.Style := [];
-  // Text in der zweiten Zeile.
-  mPart := Rect(AEntry.Left + Scale(cTextColumn), mPart.Bottom, AEntry.Right - Scale(10), mPart.Bottom + Geometry.Line);
-  Canvas.Font.Color := ToColor(Colors.Muted);
-  mText := AItem.Text;
-  DrawText(Canvas.Handle, PChar(mText), -1, mPart, DT_SINGLELINE or DT_NOPREFIX or DT_END_ELLIPSIS);
+  Inc(APart.Left, mSize + Scale(cUnreadGap));
 end;
 
-procedure TNotificationsPainter.DrawChips(AIndex: Integer);
+procedure TNotificationsPainter.DrawEntryTexts(AIndex: Integer; const AEntry: TRect);
 var
-  mActions: TArray<TAtlasNotificationAction>;
-  mChip: TRect;
-  mIndex: Integer;
-  mText: string;
+  mItem: IAtlasNotification;
+  mPart, mText: TRect;
+  mStamp: string;
 begin
-  // Aktionen als Knöpfe.
-  mActions := Window.FRows.Items[AIndex].Actions;
-  for mIndex := 0 to High(mActions) do
+  mItem := Window.FRows.Items[AIndex];
+  mText := Geometry.TextRect(AIndex);
+  Canvas.Brush.Style := bsClear;
+  // Ist nach einer Quelle gefiltert, steht sie schon oben.
+  mStamp := TAtlasNotificationTexts.StampText(mItem, Now, Window.FFilter.Source = '');
+  Canvas.Font.Color := ToColor(Colors.Muted);
+  mPart := Rect(mText.Left, mText.Top - Geometry.Line, AEntry.Right - Scale(cEntryRight), mText.Top);
+  DrawLine(mStamp, mPart, DT_RIGHT);
+  DrawLine(mItem.Text, mText, DT_END_ELLIPSIS);
+  Dec(mPart.Right, Canvas.TextWidth(mStamp) + Scale(cStampGap));
+  if not mItem.Read then
   begin
-    mChip := Geometry.ChipRect(AIndex, mIndex);
-    Canvas.Brush.Style := bsSolid;
-    Canvas.Brush.Color := ToColor(Colors.Surface);
-    if (AIndex = Window.FRows.HotRow) and (mIndex = Window.FRows.HotChip) then
+    DrawUnreadDot(mPart);
+    Canvas.Font.Style := [fsBold];
+    Canvas.Font.Color := ToColor(Colors.Text);
+  end;
+  DrawLine(mItem.Caption, mPart, DT_END_ELLIPSIS);
+  Canvas.Font.Style := [];
+end;
+
+procedure TNotificationsPainter.DrawLinks(AIndex: Integer);
+var
+  mItem: IAtlasNotification;
+  mCaptions: TArray<string>;
+  mLinks: TArray<TRect>;
+  mIndex: Integer;
+begin
+  mItem := Window.FRows.Items[AIndex];
+  mCaptions := LinkCaptions(mItem, not mItem.Read);
+  mLinks := Geometry.LinkRects(AIndex);
+  for mIndex := 0 to Min(High(mCaptions), High(mLinks)) do
+  begin
+    if mIndex > 0 then
     begin
-      Canvas.Brush.Color := ToColor(Colors.AccentSoft);
+      Canvas.Font.Color := ToColor(Colors.Muted);
+      Canvas.TextOut(mLinks[mIndex - 1].Right, mLinks[mIndex].Top, cLinkSeparator);
     end;
-    Canvas.Pen.Color := ToColor(Colors.Accent);
-    Canvas.RoundRect(mChip.Left, mChip.Top, mChip.Right, mChip.Bottom, Scale(2 * TAtlasDraw.cChipRadius),
-      Scale(2 * TAtlasDraw.cChipRadius));
-    Canvas.Brush.Style := bsClear;
+    if (AIndex = Window.FRows.HotRow) and (mIndex = Window.FRows.HotLink) then
+    begin
+      Canvas.Font.Style := [fsUnderline];
+    end;
     Canvas.Font.Color := ToColor(Colors.Accent);
-    mText := mActions[mIndex].Caption;
-    DrawText(Canvas.Handle, PChar(mText), -1, mChip, DT_SINGLELINE or DT_CENTER or DT_VCENTER or DT_NOPREFIX);
+    Canvas.TextOut(mLinks[mIndex].Left, mLinks[mIndex].Top, mCaptions[mIndex]);
+    Canvas.Font.Style := [];
   end;
 end;
 
@@ -526,8 +737,8 @@ var
 begin
   mEntry := Geometry.EntryRect(AIndex);
   DrawEntryBack(AIndex, mEntry);
-  DrawEntryTexts(Window.FRows.Items[AIndex], mEntry);
-  DrawChips(AIndex);
+  DrawEntryTexts(AIndex, mEntry);
+  DrawLinks(AIndex);
 end;
 
 procedure TNotificationsPainter.DrawThumb;
@@ -535,7 +746,6 @@ var
   mList: TRect;
   mVisible, mThumbHeight, mThumbTop: Integer;
 begin
-  // Daumen, wenn die Liste länger ist als der Bereich.
   mList := Geometry.List;
   mVisible := Geometry.VisibleHeight;
   if Window.FRows.ContentHeight <= mVisible then
@@ -553,7 +763,6 @@ procedure TNotificationsPainter.DrawList;
 var
   mIndex: Integer;
   mList, mPart: TRect;
-  mText: string;
 begin
   mList := Geometry.List;
   IntersectClipRect(Canvas.Handle, mList.Left, mList.Top, mList.Right, mList.Bottom);
@@ -562,9 +771,7 @@ begin
     begin
       Canvas.Brush.Style := bsClear;
       Canvas.Font.Color := ToColor(Colors.Muted);
-      mText := TAtlasNotificationsStrings.Text(TAtlasNotificationsTextId.NotificationsEmpty);
-      mPart := mList;
-      DrawText(Canvas.Handle, PChar(mText), -1, mPart, DT_SINGLELINE or DT_CENTER or DT_VCENTER or DT_NOPREFIX);
+      DrawLine(Window.FParts.ReadFilter.EmptyText, mList, DT_CENTER or DT_VCENTER);
     end;
     for mIndex := 0 to High(Window.FRows.Items) do
     begin
@@ -584,29 +791,25 @@ procedure TNotificationsPainter.DrawHeader;
 var
   mPart: TRect;
   mText: string;
-  mUnread: Integer;
 begin
-  // Kopf: Titel und Zahl der ungelesenen.
   Canvas.Brush.Style := bsClear;
   Canvas.Font.Style := [fsBold];
   Canvas.Font.Color := ToColor(Colors.Text);
-  mPart := Rect(Scale(cHeaderLeft), 0, Window.FParts.FilterBox.Left - Scale(cHeaderGap), Geometry.Header);
+  mPart := Rect(Scale(cHeaderLeft), 0, Window.FParts.FilterBox.Left - Scale(cHeaderGap), Geometry.Title);
   mText := TAtlasStrings.Text(TAtlasTextId.NotificationsCommand);
-  DrawText(Canvas.Handle, PChar(mText), -1, mPart, DT_SINGLELINE or DT_VCENTER or DT_NOPREFIX);
+  DrawLine(mText, mPart, DT_VCENTER);
   mPart.Left := mPart.Left + Canvas.TextWidth(mText) + Scale(cHeaderGap);
   Canvas.Font.Style := [];
-  mUnread := 0;
-  if Window.FCenter <> nil then
+  Canvas.Font.Color := ToColor(Colors.Muted);
+  if Window.FRows.Unread > 0 then
   begin
-    mUnread := Window.FCenter.UnreadCount;
+    DrawLine(TAtlasNotificationsStrings.Fmt(TAtlasNotificationsTextId.NotificationsUnread, [Window.FRows.Unread]),
+      mPart, DT_VCENTER or DT_END_ELLIPSIS);
   end;
-  if mUnread > 0 then
-  begin
-    Canvas.Font.Color := ToColor(Colors.Muted);
-    mText := TAtlasNotificationsStrings.Fmt(TAtlasNotificationsTextId.NotificationsUnread, [mUnread]);
-    DrawText(Canvas.Handle, PChar(mText), -1, mPart, DT_SINGLELINE or DT_VCENTER or DT_NOPREFIX or
-      DT_END_ELLIPSIS);
-  end;
+  // Zweite Zeile: zwischen Lesefilter und Knopf.
+  mPart := Rect(Window.FParts.ReadFilter.Left + Window.FParts.ReadFilter.Width + Scale(cKeepGap), Geometry.Title,
+    Window.FParts.AllReadButton.Left - Scale(cControlGap), Geometry.Header - 1);
+  DrawLine(Window.FFilter.KeepText, mPart, DT_VCENTER or DT_END_ELLIPSIS);
 end;
 
 procedure TNotificationsPainter.Paint;
@@ -644,7 +847,7 @@ begin
   FCenter := ACenter;
   FRows.Selected := -1;
   FRows.HotRow := -1;
-  FRows.HotChip := -1;
+  FRows.HotLink := -1;
   FState.MenuRow := -1;
   KeyPreview := True;
   OnDeactivate := FormDeactivate;
@@ -652,6 +855,9 @@ begin
   FParts.FilterBox.Parent := Self;
   FParts.FilterBox.Style := csDropDownList;
   FParts.FilterBox.OnChange := FilterChange;
+  FParts.ReadFilter := TAtlasNotificationReadFilter.CreateFor(Self);
+  FParts.ReadFilter.Parent := Self;
+  FParts.ReadFilter.OnChange := FilterChange;
   FParts.AllReadButton := TButton.Create(Self);
   FParts.AllReadButton.Parent := Self;
   FParts.AllReadButton.Caption := TAtlasNotificationsStrings.Text(TAtlasNotificationsTextId.NotificationsAllRead);
@@ -677,7 +883,8 @@ begin
     Dismiss;
     Exit;
   end;
-  if ListKey(Key) then
+  // Ohne Fokus auf einem Steuerelement gelten Pfeil links und rechts dem Lesefilter, auch bei leerer Liste.
+  if ListKey(Key) or ((ActiveControl = nil) and FParts.ReadFilter.MoveKey(Key)) then
   begin
     Key := 0;
     Exit;
@@ -687,11 +894,11 @@ end;
 
 procedure TAtlasNotificationsWindow.MouseMove(Shift: TShiftState; X, Y: Integer);
 var
-  mRow, mChip: Integer;
+  mRow, mLink: Integer;
 begin
   inherited;
-  mRow := TNotificationsGeometry.Create(Self).HitTest(Point(X, Y), mChip);
-  if mChip >= 0 then
+  mRow := TNotificationsGeometry.Create(Self).HitTest(Point(X, Y), mLink);
+  if mLink >= 0 then
   begin
     Cursor := crHandPoint;
   end
@@ -699,21 +906,21 @@ begin
   begin
     Cursor := crDefault;
   end;
-  if (mRow <> FRows.HotRow) or (mChip <> FRows.HotChip) then
+  if (mRow <> FRows.HotRow) or (mLink <> FRows.HotLink) then
   begin
     FRows.HotRow := mRow;
-    FRows.HotChip := mChip;
+    FRows.HotLink := mLink;
     Invalidate;
   end;
 end;
 
 procedure TAtlasNotificationsWindow.MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
 var
-  mRow, mChip: Integer;
+  mRow, mLink: Integer;
   mScreen: TPoint;
 begin
   inherited;
-  mRow := TNotificationsGeometry.Create(Self).HitTest(Point(X, Y), mChip);
+  mRow := TNotificationsGeometry.Create(Self).HitTest(Point(X, Y), mLink);
   if mRow < 0 then
   begin
     Exit;
@@ -736,9 +943,9 @@ begin
   begin
     Exit;
   end;
-  if mChip >= 0 then
+  if mLink >= 0 then
   begin
-    ClickAction(mRow, mChip);
+    ClickAction(mRow, mLink);
   end
   else
   begin
@@ -759,42 +966,36 @@ end;
 procedure TAtlasNotificationsWindow.Layout;
 var
   mGeometry: TNotificationsGeometry;
-  mListHeight: Integer;
 begin
-  mGeometry := TNotificationsGeometry.Create(Self);
   ClientWidth := ScaleValue(cWidth);
-  FRows.Measure(mGeometry.Line, ScaleValue(cEntrySpacing));
-  if Length(FRows.Items) = 0 then
-  begin
-    mListHeight := cEmptyLines * mGeometry.Line;
-  end
-  else
-  begin
-    mListHeight := Min(FRows.ContentHeight, ScaleValue(cMaxListHeight));
-  end;
-  ClientHeight := mGeometry.Header + mListHeight + ScaleValue(cButtonsHeight);
+  mGeometry := TNotificationsGeometry.Create(Self);
+  mGeometry.MeasureRows;
+  ClientHeight := mGeometry.Header + mGeometry.ListHeight + ScaleValue(cButtonsHeight);
   FRows.ScrollTo(FRows.Scroll, TNotificationsGeometry.Create(Self).VisibleHeight);
   PlaceControls;
 end;
 
 procedure TAtlasNotificationsWindow.PlaceControls;
 var
-  mGap, mButtonWidth, mTop, mHeader: Integer;
+  mGeometry: TNotificationsGeometry;
+  mGap, mHeight, mWidth: Integer;
 begin
+  mGeometry := TNotificationsGeometry.Create(Self);
   mGap := ScaleValue(cControlGap);
-  mHeader := TNotificationsGeometry.Create(Self).Header;
+  mHeight := ScaleValue(cButtonHeight);
   FParts.FilterBox.Width := ScaleValue(cFilterWidth);
   FParts.FilterBox.Left := ClientWidth - FParts.FilterBox.Width - mGap;
-  FParts.FilterBox.Top := (mHeader - FParts.FilterBox.Height) div 2;
-  Canvas.Font := Font;
-  mButtonWidth := Max(Canvas.TextWidth(FParts.AllReadButton.Caption),
-    Canvas.TextWidth(FParts.ClearButton.Caption)) + ScaleValue(cButtonPad);
-  mTop := ClientHeight - ScaleValue(cButtonsHeight) + mGap;
-  FParts.AllReadButton.SetBounds(ScaleValue(cButtonLeft), mTop, mButtonWidth, ScaleValue(cButtonHeight));
-  FParts.ClearButton.SetBounds(ScaleValue(cButtonLeft + cButtonGap) + mButtonWidth, mTop, mButtonWidth,
-    ScaleValue(cButtonHeight));
-  FParts.AllReadButton.Enabled := (FCenter <> nil) and (FCenter.UnreadCount > 0);
-  FParts.ClearButton.Enabled := (FCenter <> nil) and (Length(FCenter.Items()) > 0);
+  FParts.FilterBox.Top := (mGeometry.Title - FParts.FilterBox.Height) div 2;
+  // Die Trennlinie unter dem Kopf zeichnet das Fenster.
+  FParts.ReadFilter.SetBounds(ScaleValue(cHeaderLeft), mGeometry.Title, FParts.ReadFilter.FitWidth,
+    mGeometry.Header - mGeometry.Title - 1);
+  mWidth := Canvas.TextWidth(FParts.AllReadButton.Caption) + ScaleValue(cButtonPad);
+  FParts.AllReadButton.SetBounds(ClientWidth - mWidth - mGap,
+    mGeometry.Title + (mGeometry.Header - mGeometry.Title - mHeight) div 2, mWidth, mHeight);
+  FParts.ClearButton.SetBounds(ScaleValue(cButtonLeft), ClientHeight - ScaleValue(cButtonsHeight) + mGap,
+    Canvas.TextWidth(FParts.ClearButton.Caption) + ScaleValue(cButtonPad), mHeight);
+  FParts.AllReadButton.Enabled := FRows.Unread > 0;
+  FParts.ClearButton.Enabled := Length(FRows.All) > 0;
 end;
 
 procedure TAtlasNotificationsWindow.FillFilter;
@@ -902,24 +1103,26 @@ begin
 end;
 
 procedure TAtlasNotificationsWindow.AllReadClick(Sender: TObject);
+var
+  mHistory: IAtlasNotificationHistory;
 begin
-  if FCenter = nil then
+  if Supports(FCenter, IAtlasNotificationHistory, mHistory) then
   begin
-    Exit;
+    mHistory.MarkSourceRead(FFilter.Source);
+    Reload;
   end;
-  FCenter.MarkAllRead;
-  Reload;
 end;
 
 procedure TAtlasNotificationsWindow.ClearClick(Sender: TObject);
+var
+  mHistory: IAtlasNotificationHistory;
 begin
-  if FCenter = nil then
+  if Supports(FCenter, IAtlasNotificationHistory, mHistory) then
   begin
-    Exit;
+    mHistory.ClearSource(FFilter.Source);
+    FRows.Scroll := 0;
+    Reload;
   end;
-  FCenter.Clear;
-  FRows.Scroll := 0;
-  Reload;
 end;
 
 procedure TAtlasNotificationsWindow.MenuClick(Sender: TObject);
@@ -975,10 +1178,10 @@ end;
 procedure TAtlasNotificationsWindow.CMMouseLeave(var Message: TMessage);
 begin
   inherited;
-  if (FRows.HotRow >= 0) or (FRows.HotChip >= 0) then
+  if (FRows.HotRow >= 0) or (FRows.HotLink >= 0) then
   begin
     FRows.HotRow := -1;
-    FRows.HotChip := -1;
+    FRows.HotLink := -1;
     Invalidate;
   end;
 end;
@@ -986,16 +1189,24 @@ end;
 procedure TAtlasNotificationsWindow.Reload;
 var
   mSelectedId: Integer;
+  mItems: TArray<IAtlasNotification>;
+  mHistory: IAtlasNotificationHistory;
 begin
   mSelectedId := FRows.SelectedId;
-  FRows.Items := nil;
+  mItems := nil;
   if FCenter <> nil then
   begin
-    FRows.Items := FCenter.Items(FFilter.Source);
+    mItems := FCenter.Items(FFilter.Source);
   end;
+  FFilter.KeepText := '';
+  if Supports(FCenter, IAtlasNotificationHistory, mHistory) then
+  begin
+    FFilter.KeepText := TAtlasNotificationTexts.KeepText(mHistory.DaysOf(FFilter.Source));
+  end;
+  FRows.Load(mItems, FParts.ReadFilter);
   FRows.SelectId(mSelectedId);
   FRows.HotRow := -1;
-  FRows.HotChip := -1;
+  FRows.HotLink := -1;
   FillFilter;
   Layout;
   if Visible then
@@ -1034,18 +1245,29 @@ begin
     FCenter.MarkRead(FRows.Items[ARow].Id);
   end;
   Reload;
+  // Im Filter „Ungelesen“ ist der Eintrag jetzt weg: Der nächste rückt nach, so geht Entf die Liste durch.
+  if FRows.Selected < 0 then
+  begin
+    FRows.Selected := Min(ARow, High(FRows.Items));
+  end;
 end;
 
 procedure TAtlasNotificationsWindow.ClickAction(ARow, AAction: Integer);
 var
   mCenter: IAtlasNotificationCenter;
-  mId: Integer;
+  mId, mCount: Integer;
 begin
   if not FRows.Valid(ARow) or (FCenter = nil) then
   begin
     Exit;
   end;
-  if (AAction < 0) or (AAction > High(FRows.Items[ARow].Actions)) then
+  mCount := Length(FRows.Items[ARow].Actions);
+  if (AAction = mCount) and not FRows.Items[ARow].Read then
+  begin
+    ClickRow(ARow);
+    Exit;
+  end;
+  if (AAction < 0) or (AAction >= mCount) then
   begin
     Exit;
   end;

@@ -18,6 +18,9 @@
 ///   angemeldet in Atlas.IDE.Tracker.Shell.Parts).
 /// - „Senden“ schreibt über TAtlasIdeTrackerSync.Apply. Der Rückweg wechselt auf
 ///   den eigenen Branch und stellt den Arbeitsstand ohne Rückfrage her.
+/// - Rechte (#2437, AWriteRights): Ohne „Issue bearbeiten“ bzw. „Kommentieren“
+///   sperrt der Dialog „Senden“ bzw. das Kommentarfeld und folgt neu gelesenen
+///   Rechten, solange er offen ist.
 /// - Regel 3: Nach Stop erreicht kein Rückruf mehr den Ablauf (FStopped,
 ///   Laufnummer, Forget beim Build); der Dialog schließt.
 /// Hauptthread; Versionsverwaltung im Hintergrund (TAtlasTrackerVcs.Run). Protokoll
@@ -34,6 +37,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
+  Atlas.IDE.Tracker.Issues.SyncPlan,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.Review,
   Atlas.IDE.Tracker.Issues.Contract.Development;
@@ -71,10 +75,12 @@ type
     FTarget: TAtlasTrackerTarget;
     FRun: Integer;
     FStopped: Boolean;
+    /// <summary>Sperren ohne Recht (#2437); folgen dem offenen Dialog, gehören dem Besitzer.</summary>
+    FWriteRights: TAtlasTrackerWriteRights;
     /// <summary>Gehört ARun zur laufenden Prüfung mit offenem Dialog?</summary>
     function Current(ARun: Integer): Boolean;
-    /// <summary>Dialog „Prüfen“ öffnen.</summary>
-    procedure OpenDialog;
+    /// <summary>Dialog „Prüfen“ für AIssue öffnen.</summary>
+    procedure OpenDialog(const AIssue: TAtlasTrackerIssue);
     /// <summary>Ereignisse des Dialogs; sie halten das Objekt, bis der Dialog sie löst.</summary>
     function DialogEvents: TAtlasReviewDialogEvents;
     /// <summary>Zustände und Felder des Trackers im Hintergrund lesen.</summary>
@@ -119,8 +125,9 @@ type
     /// <summary>Gibt es den Befehl AId in der Palette?</summary>
     class function HasCommand(const AId: string): Boolean; static;
   public
-    /// <summary>AContext und ASync (nicht nil) gehören „Meine Issues“ und leben bis Stop.</summary>
-    constructor Create(AContext: TAtlasIdeIssuesContext; ASync: TAtlasIdeTrackerSync);
+    /// <summary>AContext, ASync und AWriteRights (nicht nil) gehören „Meine Issues“ und leben bis Stop.</summary>
+    constructor Create(AContext: TAtlasIdeIssuesContext; ASync: TAtlasIdeTrackerSync;
+      AWriteRights: TAtlasTrackerWriteRights);
     /// <summary>„Prüfen“ für AIssue im Projekt des Bereichs; läuft schon eine Prüfung, kommt ihr Dialog nach vorn.
     /// </summary>
     procedure Review(const AIssue: TAtlasTrackerIssue; const AOptions: TAtlasIssuesOptions);
@@ -139,6 +146,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.CommentEditor,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.VersionControl.Repository.BranchPlan,
   Atlas.IDE.Tracker.Issues.Vcs,
   Atlas.Plugin.Settings.Access,
@@ -201,6 +210,20 @@ begin
   Choices := TAtlasTrackerReview.AllBranches(mRefs);
 end;
 
+/// <summary>Zeigt Sperren in ADialog (#2437); nach dem Schließen wirkungslos. Eigene Routine: Die Methodenreferenz hält
+/// nur den Dialog.</summary>
+function DialogLocksShow(const ADialog: IAtlasReviewDialog): TAtlasTrackerLocksShow;
+var
+  mDialog: IAtlasReviewDialog;
+begin
+  mDialog := ADialog;
+  Result :=
+    procedure(const ALocks: TAtlasTrackerWriteLocks)
+    begin
+      mDialog.SetLocks(ALocks);
+    end;
+end;
+
 { TAtlasIdeIssueReview }
 
 class function TAtlasIdeIssueReview.BuildRequests: IAtlasBuildRequests;
@@ -217,11 +240,13 @@ begin
   Result := Assigned(TAtlasTrackerViews.Services.HasCommand) and TAtlasTrackerViews.Services.HasCommand(AId);
 end;
 
-constructor TAtlasIdeIssueReview.Create(AContext: TAtlasIdeIssuesContext; ASync: TAtlasIdeTrackerSync);
+constructor TAtlasIdeIssueReview.Create(AContext: TAtlasIdeIssuesContext; ASync: TAtlasIdeTrackerSync;
+  AWriteRights: TAtlasTrackerWriteRights);
 begin
   inherited Create;
   FContext := AContext;
   FSync := ASync;
+  FWriteRights := AWriteRights;
 end;
 
 function TAtlasIdeIssueReview.Current(ARun: Integer): Boolean;
@@ -229,16 +254,23 @@ begin
   Result := not FStopped and (FRun = ARun) and (FDialog <> nil);
 end;
 
-procedure TAtlasIdeIssueReview.OpenDialog;
+procedure TAtlasIdeIssueReview.OpenDialog(const AIssue: TAtlasTrackerIssue);
 var
   mAsk: TAtlasReviewAsk;
+  mOptions: TAtlasTrackerSyncOptions;
+  mRight: TAtlasTrackerRightAsk;
+  mProvider: IAtlasTrackerProvider;
 begin
-  FRules := TAtlasReviewRules.Create(TAtlasIdeTrackerSync.Options(FTarget));
+  mOptions := TAtlasIdeTrackerSync.Options(FTarget);
+  mRight := TAtlasTrackerRightAsk.ForIssue(FTarget, AIssue.Key, AIssue.Author);
+  mProvider := FContext.ProviderOf(FTarget.Provider);
+  FRules := TAtlasReviewRules.Create(mOptions);
   mAsk := Default(TAtlasReviewAsk);
   mAsk.State := FState;
   mAsk.Template := TAtlasTrackerReview.CommentFor(TAtlasSettings.Current.IssuesReviewComment,
     TAtlasStrings.Language = TAtlasLanguage.English);
   mAsk.Rules := FRules;
+  mAsk.Locks := FWriteRights.Locks(mRight, mOptions, mProvider);
   // Kommentar-Editor (#1278) mit eigenem Entwurfsfeld; die Vorlage ist kein Entwurf.
   if Assigned(FSync.CommentAssist) then
   begin
@@ -250,6 +282,7 @@ begin
     Exit;
   end;
   FDialog.SetEvents(DialogEvents);
+  FWriteRights.Follow(mRight, mOptions, mProvider, DialogLocksShow(FDialog));
   ReadStates;
 end;
 
@@ -558,6 +591,7 @@ begin
   mState := FState;
   // Der Dialog gibt sich selbst frei (caFree).
   FDialog := nil;
+  FWriteRights.Release;
   Inc(FRun);
   FContext.Messages.Say(TAtlasReviewMessages.Fmt(TAtlasReviewMessageId.Done, [mState.Key,
     FRules.BuildText(mState) + ', ' + FRules.TestsText(mState)]));
@@ -631,6 +665,7 @@ var
 begin
   mDialog := FDialog;
   FDialog := nil;
+  FWriteRights.Release;
   if mDialog <> nil then
   begin
     // Ohne Ereignisse schließen: Closed ruft nicht mehr zurück.
@@ -691,7 +726,7 @@ begin
   FState := TAtlasReviewState.Create(AIssue.Key, TAtlasSettings.Current.IssuesReviewBuild);
   FState.OwnKey := TAtlasTrackerReview.OwnKey(TAtlasTrackerIssueWorkLink.ActiveKey(FContext, FProject), AIssue.Key);
   FState.Marks[TAtlasReviewStep.Saved] := TAtlasReviewMark.Running;
-  OpenDialog;
+  OpenDialog(AIssue);
   Inspect(AIssue, AOptions);
 end;
 

@@ -367,6 +367,7 @@ Atlas.Plugin.Build.Target.Tests
 Atlas.Plugin.Build.Verdict.Tests
 # Atlas.Plugin.Commands
 Atlas.Plugin.Commands.CustomKeys.Tests
+Atlas.Plugin.Commands.IdeCommandKeys.Tests
 Atlas.Plugin.Commands.KeyFallback.Tests
 Atlas.Plugin.Commands.KeyMap.Tests
 Atlas.Plugin.Commands.KeyScan.Tests
@@ -379,6 +380,8 @@ Atlas.Plugin.Diagnostics.CodeOwner.Tests
 Atlas.Plugin.Diagnostics.Edition.Tests
 Atlas.Plugin.Diagnostics.ExitWatch.Tests
 Atlas.Plugin.Diagnostics.Guard.Tests
+Atlas.Plugin.Diagnostics.RunningFeature.Tests
+Atlas.Plugin.Diagnostics.GuiHandles.Tests
 Atlas.Plugin.Diagnostics.Hangs.Tests
 Atlas.Plugin.Diagnostics.LogRedaction.Tests
 Atlas.Plugin.Diagnostics.ModuleLoad.Tests
@@ -1878,6 +1881,8 @@ Atlas.Plugin.Notifications.MessageSink.Tests
 Atlas.Plugin.Notifications.RenameReport.Tests
 Atlas.Plugin.Notifications.Listeners.Tests
 Atlas.Plugin.Notifications.OrderedItems.Tests
+Atlas.Plugin.Notifications.Entries.Tests
+Atlas.Plugin.Notifications.Kept.Tests
 Atlas.Plugin.Projects.Contract.Summary.Tests
 Atlas.IDE.Welcome.Page.Contract.Tests
 Atlas.IDE.Welcome.Page.ContinueQueries.Tests
@@ -1975,6 +1980,12 @@ Atlas.IDE.Editor.LinkedEditing.Ranges.Tests
 Atlas.Plugin.Editor.MouseButtons.Tests
 Atlas.IDE.Base.Core.SafeMode.Tests
 Atlas.IDE.Base.Core.Diagnostics.Stability.Tests
+Atlas.IDE.Base.Core.Diagnostics.Throttle.Tests
+Atlas.IDE.Base.Core.Diagnostics.HangGuard.Tests
+Atlas.IDE.Base.Core.Diagnostics.HangGuardNotice.Tests
+Atlas.IDE.Base.Core.Diagnostics.HandleTrace.Tests
+Atlas.IDE.Base.Core.Diagnostics.GuiHandles.Tests
+Atlas.IDE.Base.Core.Diagnostics.HangGuardTexts.Tests
 Atlas.IDE.Base.Core.MouseHistory.Tests
 Atlas.IDE.Editor.Structure.Hosting.GuideStroke.Tests
 Atlas.Plugin.EditorLines.CodeClip.Tests
@@ -2070,6 +2081,7 @@ Atlas.IDE.Tracker.Issues.BranchIssues.Tests
 Atlas.IDE.Tracker.Issues.CommitIssue.Tests
 Atlas.IDE.Tracker.Issues.HandoffPlan.Tests
 Atlas.IDE.Tracker.Issues.IssueComments.Tests
+Atlas.IDE.Tracker.Issues.IssueLocks.Tests
 Atlas.VersionControl.GitDir.Files.Tests
 Atlas.VersionControl.GitDir.CommitPrefix.Tests
 Atlas.VersionControl.GitDir.CurrentIssue.Tests
@@ -2135,6 +2147,7 @@ Atlas.IDE.Analysis.Architecture.Hosting.MapState.Tests
 Atlas.IDE.Analysis.Hotspots.Model.Tests
 Atlas.Plugin.Style.FormLayout.Tests
 Atlas.IDE.Analysis.Shell.Texts.Tests
+Atlas.IDE.Analysis.Shell.Throttles.Tests
 Atlas.IDE.Analysis.SymbolPath.Hosting.Texts.Tests
 Atlas.IDE.Analysis.MetricsLens.Texts.Tests
 Atlas.IDE.Analysis.MetricsLens.Caption.Tests
@@ -2212,6 +2225,8 @@ Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts.Tests
 Atlas.IDE.Editor.Completion.Hosting.Texts.Tests
 Atlas.IDE.Designer.Forms.Hosting.Texts.Tests
 Atlas.IDE.Designer.Shell.Texts.Tests
+Atlas.IDE.Designer.Shell.Throttles.Tests
+Atlas.IDE.Designer.Forms.Hosting.Beat.Tests
 Atlas.IDE.Base.Platform.EditorStrings.Tests
 Atlas.IDE.Base.Peek.Hosting.Strings.Tests
 Atlas.Plugin.Diagnostics.Strings.Tests
@@ -2339,6 +2354,11 @@ Atlas.IDE.Tracker.Issues.GitHubCommitPulls.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues.Tests
 Atlas.IDE.Tracker.Issues.YouTrackOpenIssues.Tests
 Atlas.IDE.Tracker.Issues.YouTrackVersions.Tests
+Atlas.IDE.Tracker.Issues.Contract.Rights.Tests
+Atlas.IDE.Tracker.Issues.Internals.GitHubRights.Tests
+Atlas.IDE.Tracker.Issues.YouTrackRights.Tests
+Atlas.IDE.Tracker.Issues.Rights.Tests
+Atlas.IDE.Tracker.Issues.IdeRights.Tests
 Atlas.IDE.Tracker.Issues.YouTrackDevelopment.Tests
 Atlas.IDE.Tracker.Issues.PullLinks.Tests
 Atlas.IDE.Tracker.Issues.EndPull.Tests
@@ -2355,6 +2375,8 @@ Atlas.IDE.Tracker.Issues.VersionsPlan.Tests
 Atlas.IDE.Tracker.Issues.CommentPlan.Tests
 Atlas.IDE.Tracker.Issues.CommentEditor.Tests
 Atlas.IDE.Tracker.Issues.NotifyPlan.Tests
+Atlas.IDE.Tracker.Issues.NotifyHistory.Tests
+Atlas.IDE.Tracker.Issues.IdeNotifyHistory.Tests
 Atlas.IDE.Tracker.Issues.DevelopmentPlan.Tests
 Atlas.IDE.Tracker.Issues.Development.Tests
 Atlas.IDE.Tracker.Issues.TimePlan.Tests

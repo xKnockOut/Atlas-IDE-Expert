@@ -897,6 +897,10 @@ begin
   mShown := TAtlasKeyMap.Filter(mItems, 'alpha', False);
   Assert.AreEqual(1, Integer(Length(mShown)));
   Assert.AreEqual(1, mShown[0]);
+  mItems[1].ShortCut := 0;
+  mItems[1].KeyText := '';
+  mShown := TAtlasKeyMap.Filter(mItems, '', False);
+  Assert.AreEqual(1, mShown[3], 'ohne Taste zuletzt');
 end;
 
 procedure TAtlasKeyMapTests.OriginFollowsModule;
