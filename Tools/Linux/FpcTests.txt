@@ -126,6 +126,7 @@ Atlas.Core.Notifications.Tests
 Atlas.Core.Text.Agreement.Tests
 # Atlas.Core.VersionControl
 Atlas.Core.VersionControl.LineHistory.Tests
+Atlas.Core.VersionControl.Comparison.Tests
 # Atlas.IDE.Analysis
 Atlas.IDE.Analysis.RoleUnit.Template.Tests
 # Atlas.IDE.Assistants
@@ -480,6 +481,7 @@ Atlas.VersionControl.Repository.Internals.SvnLayout.Tests
 Atlas.VersionControl.Repository.Internals.SvnParser.Tests
 Atlas.VersionControl.Repository.Pull.Tests
 Atlas.VersionControl.Repository.Contract.Tests
+Atlas.VersionControl.Repository.Contract.Comparison.Tests
 Atlas.VersionControl.Repository.Null.Tests
 Atlas.VersionControl.Repository.ServerCheck.Tests
 Atlas.VersionControl.Repository.ToolCheck.Tests
