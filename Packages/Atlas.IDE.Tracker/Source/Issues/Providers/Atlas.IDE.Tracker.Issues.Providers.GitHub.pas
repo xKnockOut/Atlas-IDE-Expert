@@ -80,6 +80,8 @@
 ///   Atlas.IDE.Tracker.Issues.GitHubCommitPulls.
 /// - Offene Issues mit Beschreibung (#2139, IAtlasTrackerOpenIssues): siehe
 ///   Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues.
+/// - Rechte (#2437, IAtlasTrackerRightsReader): siehe
+///   Atlas.IDE.Tracker.Issues.Internals.GitHubRights.
 /// Die Zeitgrenze gilt für die ganze Abfrage; reicht sie nach der Liste nicht
 /// mehr für Pull Requests und Ampeln, bleiben diese unbekannt.</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.GitHub;
@@ -94,16 +96,19 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubRights,
   Atlas.IDE.Tracker.Issues.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
-  Atlas.IDE.Tracker.Issues.Contract.Mentions;
+  Atlas.IDE.Tracker.Issues.Contract.Mentions,
+  Atlas.IDE.Tracker.Issues.Contract.Rights;
 
 type
   TAtlasGitHubTracker = class(TInterfacedObject, IAtlasTrackerProvider, IAtlasTrackerWriter,
     IAtlasTrackerDescriptions, IAtlasTrackerLinkWriter, IAtlasTrackerBoards, IAtlasTrackerPeople, IAtlasTrackerAttach,
-    IAtlasTrackerBranchLinker, IAtlasTrackerPullRequests, IAtlasTrackerCommitPulls, IAtlasTrackerOpenIssues)
+    IAtlasTrackerBranchLinker, IAtlasTrackerPullRequests, IAtlasTrackerCommitPulls, IAtlasTrackerOpenIssues,
+    IAtlasTrackerRightsReader)
   public const
     cProviderName = TAtlasGitHubApi.cProviderName;
     cQuery = TAtlasGitHubApi.cDefaultQuery;
@@ -117,7 +122,14 @@ type
   private const
     /// <summary>Höchstens so viele Issues je Abfrage bekommen Kommentare und Ereignisse (#1271).</summary>
     cMaxChangedIssues = 20;
+  private
+    /// <summary>Lesen der Rechte (#2437).</summary>
+    FRights: TAtlasGitHubRightsPart;
   public
+    /// <summary>Anbieter samt seinen Teilen.</summary>
+    constructor Create;
+    /// <summary>Gibt die Teile frei.</summary>
+    destructor Destroy; override;
     { IAtlasTrackerProvider }
     /// <inheritdoc/>
     function Name: string;
@@ -223,6 +235,8 @@ type
     /// <inheritdoc/>
     function OpenIssues(const ACall: TAtlasTrackerCall; AMax: Integer; AComments: Boolean;
       out AIssues: TArray<TAtlasIssueText>; out AError: TAtlasCiFetchError): Boolean;
+    /// <summary>IAtlasTrackerRightsReader (#2437).</summary>
+    property Rights: TAtlasGitHubRightsPart read FRights implements IAtlasTrackerRightsReader;
   end;
 
 implementation
@@ -251,6 +265,18 @@ const
   cUnprocessable = 422;
 
 { TAtlasGitHubTracker }
+
+constructor TAtlasGitHubTracker.Create;
+begin
+  inherited Create;
+  FRights := TAtlasGitHubRightsPart.Create(Self);
+end;
+
+destructor TAtlasGitHubTracker.Destroy;
+begin
+  FRights.Free;
+  inherited Destroy;
+end;
 
 function TAtlasGitHubTracker.Name: string;
 begin

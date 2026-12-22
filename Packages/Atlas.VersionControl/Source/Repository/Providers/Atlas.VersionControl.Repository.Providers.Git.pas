@@ -71,10 +71,14 @@
 ///                Abzweigpunkt: for-each-ref (origin vor lokal), dann merge-base HEAD &lt;Commit&gt;
 ///   ContentAt    show &lt;Commit&gt;:&lt;Pfad&gt;, bei einem Fehler dazu
 ///                ls-tree --name-only &lt;Commit&gt; -- &lt;Pfad&gt; (leer: Datei fehlt)
+/// Geänderte Dateien seit einem Stand (IAtlasVcsChangedFiles, #2055), ohne Netz:
+///   ChangesSince diff --name-status -z -M &lt;Commit&gt; --, dann ls-files -z --others --exclude-standard
+///   RenamedFrom  diff --name-status -z -M --diff-filter=R &lt;alt&gt; [&lt;neu&gt;] --
 /// Staging (IAtlasVcsStaging, #898), ohne Netz:
 ///   StagedContent show :&lt;Pfad&gt;
 ///   StagePatch    apply --cached --whitespace=nowarn &lt;Temp-Datei&gt;
 ///   StagingMarker Zeitstempel von .git/index
+/// Commits aufteilen (IAtlasVcsCommitSplit, #2589): Atlas.VersionControl.Repository.Providers.Git.CommitSplit.
 /// ChangeMarker liest nur Dateien: .git/HEAD (Inhalt und Zeitstempel), die
 /// Datei des Branchs unter refs/heads und packed-refs. In Worktrees und
 /// Submodulen ist .git eine Datei mit "gitdir: …".</remarks>
@@ -86,15 +90,18 @@ uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Branches,
+  Atlas.VersionControl.Repository.Contract.CommitSplit,
   Atlas.VersionControl.Repository.Contract.Comparison,
+  Atlas.VersionControl.Repository.Contract.ChangedFiles,
   Atlas.VersionControl.Repository.Contract.Staging,
+  Atlas.VersionControl.Repository.Providers.Git.CommitSplit,
   Atlas.VersionControl.Repository.Tools;
 
 type
   /// <summary>Zeilen- und Projektgeschichte, Branches, Tags und ignorierte Pfade von Git, Teil von
   /// TAtlasGitVersionControl: Wurzel und Befehl gehören dem Ganzen, das auch die Referenzen zählt.</summary>
-  TAtlasGitHistoryPart = class(TAggregatedObject, IAtlasVcsLineHistory, IAtlasVcsLineOrigin, IAtlasVcsHistory,
-    IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsIgnored)
+  TAtlasGitHistoryPart = class(TAggregatedObject, IAtlasVcsIncoming, IAtlasVcsLineHistory, IAtlasVcsLineOrigin,
+    IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsIgnored)
   public const
     /// <summary>Höchstens so viele Commits je Aufruf von Messages (Länge der Befehlszeile).</summary>
     cMessageBatch = 100;
@@ -148,6 +155,13 @@ type
     { IAtlasVcsTags }
     /// <inheritdoc/>
     function TagsAtHead(out ATags: TArray<string>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function Resolve(const ARef: string; out ARevision: string): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function Incoming(const AUpstream: string; const AExclude: TArray<string>; AMax: Integer;
+      out ACommits: TArray<TAtlasVcsIncomingCommit>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function Fetch(const ARemote: string): TAtlasVcsOutcome;
     { IAtlasVcsIgnored }
     /// <inheritdoc/>
     function IgnoredPaths(out APaths: TArray<string>): TAtlasVcsOutcome;
@@ -155,7 +169,8 @@ type
 
   /// <summary>Vergleichsbasis, Staging-Bereich (#898) und Merge-Konflikte (#1892) von Git, Teil von
   /// TAtlasGitVersionControl: Wurzel und Befehl gehören dem Ganzen, das auch die Referenzen zählt.</summary>
-  TAtlasGitComparisonPart = class(TAggregatedObject, IAtlasVcsComparison, IAtlasVcsStaging, IAtlasVcsConflicts)
+  TAtlasGitComparisonPart = class(TAggregatedObject, IAtlasVcsComparison, IAtlasVcsStaging, IAtlasVcsChangedFiles,
+    IAtlasVcsConflicts)
   private
     FRoot: string;
     FCommand: TAtlasVcsCommand;
@@ -169,6 +184,10 @@ type
     function FileMissing(const AFileName, ARevision: string): Boolean;
     /// <summary>Gemeinsamer Vorgänger von HEAD und dem Hauptbranch AMainBranch ('' = main, sonst master).</summary>
     function BranchPoint(const AMainBranch: string; out ACommit: string): TAtlasVcsOutcome;
+    /// <summary>Geänderte Dateien zwischen den Ständen AStands (einer: gegen die Arbeitskopie), Umbenennungen
+    /// erkannt; AOptions kommt vor die Stände.</summary>
+    function NameStatus(const AStands, AOptions: TArray<string>;
+      out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
   public
     /// <summary>Teil des Ganzen AController mit dessen Wurzel ARoot und Befehl ACommand (gehört dem Ganzen).</summary>
     constructor Create(const AController: IInterface; const ARoot: string; ACommand: TAtlasVcsCommand);
@@ -186,6 +205,11 @@ type
     function StagePatch(const APatch: TBytes): TAtlasVcsOutcome;
     /// <inheritdoc/>
     function StagingMarker: string;
+    { IAtlasVcsChangedFiles }
+    /// <inheritdoc/>
+    function ChangesSince(const ARevision: string; out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
+    /// <inheritdoc/>
+    function RenamedFrom(const AFileName, AOldRevision, ANewRevision: string; out AOldName: string): TAtlasVcsOutcome;
     { IAtlasVcsConflicts }
     /// <inheritdoc/>
     function MarkResolved(const AFileName: string): TAtlasVcsOutcome;
@@ -197,7 +221,7 @@ type
     IAtlasVcsUpdate, IAtlasVcsBranching, IAtlasVcsSubmodules,
     IAtlasVcsLineHistory, IAtlasVcsLineOrigin,
     IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsComparison, IAtlasVcsStaging,
-    IAtlasVcsConflicts, IAtlasVcsIgnored)
+    IAtlasVcsChangedFiles, IAtlasVcsCommitSplit, IAtlasVcsConflicts, IAtlasVcsIgnored)
   public const
     /// <summary>Höchstens so viele Commits je Aufruf von Messages (Länge der Befehlszeile).</summary>
     cMessageBatch = TAtlasGitHistoryPart.cMessageBatch;
@@ -206,6 +230,7 @@ type
     FCommand: TAtlasVcsCommand;
     FHistoryPart: TAtlasGitHistoryPart;
     FComparisonPart: TAtlasGitComparisonPart;
+    FCommitSplitPart: TAtlasGitCommitSplitPart;
     /// <summary>git ohne Netz mit den festen Optionen (Kopf der Unit) in der Wurzel.</summary>
     function Git(const AArguments: TArray<string>; out AOutput: TBytes): TAtlasVcsOutcome;
     /// <summary>git status --porcelain=v2 als Head und Änderungen; AUntracked nimmt unversionierte Dateien mit. Failed
@@ -248,13 +273,6 @@ type
     /// <inheritdoc/>
     function Push(const ABranch, ARemote, ARemoteRef: string; ASetUpstream: Boolean): TAtlasVcsOutcome;
     { IAtlasVcsIncoming }
-    /// <inheritdoc/>
-    function Resolve(const ARef: string; out ARevision: string): TAtlasVcsOutcome;
-    /// <inheritdoc/>
-    function Incoming(const AUpstream: string; const AExclude: TArray<string>; AMax: Integer;
-      out ACommits: TArray<TAtlasVcsIncomingCommit>): TAtlasVcsOutcome;
-    /// <inheritdoc/>
-    function Fetch(const ARemote: string): TAtlasVcsOutcome;
     { IAtlasVcsUpdate }
     /// <inheritdoc/>
     function Pull: TAtlasVcsOutcome;
@@ -289,11 +307,13 @@ type
     /// <summary>IAtlasVcsLineHistory, IAtlasVcsLineOrigin, IAtlasVcsHistory, IAtlasVcsBranchOverview,
     /// IAtlasVcsTags und IAtlasVcsIgnored.</summary>
     property HistoryPart: TAtlasGitHistoryPart read FHistoryPart
-      implements IAtlasVcsLineHistory, IAtlasVcsLineOrigin, IAtlasVcsHistory,
+      implements IAtlasVcsIncoming, IAtlasVcsLineHistory, IAtlasVcsLineOrigin, IAtlasVcsHistory,
       IAtlasVcsBranchOverview, IAtlasVcsTags, IAtlasVcsIgnored;
     /// <summary>IAtlasVcsComparison, IAtlasVcsStaging und IAtlasVcsConflicts.</summary>
     property ComparisonPart: TAtlasGitComparisonPart read FComparisonPart
-      implements IAtlasVcsComparison, IAtlasVcsStaging, IAtlasVcsConflicts;
+      implements IAtlasVcsComparison, IAtlasVcsStaging, IAtlasVcsChangedFiles, IAtlasVcsConflicts;
+    /// <summary>IAtlasVcsCommitSplit.</summary>
+    property CommitSplitPart: TAtlasGitCommitSplitPart read FCommitSplitPart implements IAtlasVcsCommitSplit;
   end;
 
 implementation
@@ -385,6 +405,7 @@ begin
   FCommand := TAtlasVcsCommand.Create(ARunner, AExecutable, FRoot, ATimeoutMs);
   FHistoryPart := TAtlasGitHistoryPart.Create(Self, FRoot, FCommand);
   FComparisonPart := TAtlasGitComparisonPart.Create(Self, FRoot, FCommand);
+  FCommitSplitPart := TAtlasGitCommitSplitPart.Create(Self, FRoot, GitDir(FRoot), ARunner, AExecutable);
 end;
 
 constructor TAtlasGitVersionControl.Create(const ARoot: string; const ARunner: IAtlasVcsRunner;
@@ -395,6 +416,7 @@ end;
 
 destructor TAtlasGitVersionControl.Destroy;
 begin
+  FreeAndNil(FCommitSplitPart);
   FreeAndNil(FComparisonPart);
   FreeAndNil(FHistoryPart);
   FCommand.Free;
@@ -571,6 +593,117 @@ begin
   end;
 end;
 
+/// <summary>Name, der nicht als Option missverstanden werden kann und keine Leer- oder Steuerzeichen hat.</summary>
+function SafeName(const AName: string): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := (AName <> '') and (AName[1] <> '-');
+  if Result then
+  begin
+    for mIndex := 1 to Length(AName) do
+    begin
+      if AName[mIndex] <= ' ' then
+      begin
+        Exit(False);
+      end;
+    end;
+  end;
+end;
+
+function TAtlasGitHistoryPart.Resolve(const ARef: string; out ARevision: string): TAtlasVcsOutcome;
+var
+  mOutput: TBytes;
+begin
+  ARevision := '';
+  if not SafeName(ARef) then
+  begin
+    Exit(TAtlasVcsOutcome.Failed);
+  end;
+  Result := Git(['rev-parse', '--verify', '--quiet', ARef + '^{commit}'], mOutput);
+  if Result <> TAtlasVcsOutcome.Ok then
+  begin
+    Exit;
+  end;
+  ARevision := Trim(VcsUtf8(mOutput));
+  if ARevision = '' then
+  begin
+    Result := TAtlasVcsOutcome.Failed;
+  end;
+end;
+
+function TAtlasGitHistoryPart.Incoming(const AUpstream: string; const AExclude: TArray<string>; AMax: Integer;
+  out ACommits: TArray<TAtlasVcsIncomingCommit>): TAtlasVcsOutcome;
+var
+  mArguments: TArray<string>;
+  mOutput: TBytes;
+  mLimit: Integer;
+  mRevision: string;
+  mExcluded: Boolean;
+begin
+  ACommits := nil;
+  if not SafeName(AUpstream) then
+  begin
+    Exit(TAtlasVcsOutcome.Failed);
+  end;
+  mLimit := AMax;
+  if mLimit < 1 then
+  begin
+    mLimit := 1;
+  end;
+  mArguments := ['log', '--format=' + TAtlasGitParser.cIncomingFormat, '--name-only', '-z', '--no-renames',
+    '--max-count=' + IntToStr(mLimit), AUpstream];
+  mExcluded := False;
+  for mRevision in AExclude do
+  begin
+    if mRevision = '' then
+    begin
+      Continue;
+    end;
+    if not SafeName(mRevision) then
+    begin
+      Exit(TAtlasVcsOutcome.Failed);
+    end;
+    if not mExcluded then
+    begin
+      mArguments := mArguments + ['--not'];
+    end;
+    mExcluded := True;
+    mArguments := mArguments + [mRevision];
+  end;
+  Result := Git(mArguments, mOutput);
+  if Result <> TAtlasVcsOutcome.Ok then
+  begin
+    Exit;
+  end;
+  try
+    ACommits := TAtlasGitParser.ParseIncoming(VcsUtf8(mOutput), FRoot);
+  except
+    on EAtlasVcsParse do
+    begin
+      ACommits := nil;
+      Result := TAtlasVcsOutcome.Failed;
+    end;
+  end;
+end;
+
+function TAtlasGitHistoryPart.Fetch(const ARemote: string): TAtlasVcsOutcome;
+var
+  mArguments: TArray<string>;
+  mOutput: TBytes;
+begin
+  if (ARemote <> '') and not SafeName(ARemote) then
+  begin
+    Exit(TAtlasVcsOutcome.Failed);
+  end;
+  mArguments := ['fetch', '--quiet', '--no-tags'];
+  if ARemote <> '' then
+  begin
+    mArguments := mArguments + [ARemote];
+  end;
+  Result := RunGitRemote(FCommand, mArguments, mOutput);
+end;
+
 function TAtlasGitHistoryPart.Messages(const AFileName: string; const ARevisions: TArray<string>;
   out AMessages: TArray<TAtlasVcsRevisionMessage>): TAtlasVcsOutcome;
 var
@@ -642,24 +775,6 @@ begin
     begin
       ACommits := nil;
       Result := TAtlasVcsOutcome.Failed;
-    end;
-  end;
-end;
-
-/// <summary>Name, der nicht als Option missverstanden werden kann und keine Leer- oder Steuerzeichen hat.</summary>
-function SafeName(const AName: string): Boolean;
-var
-  mIndex: Integer;
-begin
-  Result := (AName <> '') and (AName[1] <> '-');
-  if Result then
-  begin
-    for mIndex := 1 to Length(AName) do
-    begin
-      if AName[mIndex] <= ' ' then
-      begin
-        Exit(False);
-      end;
     end;
   end;
 end;
@@ -861,100 +976,7 @@ begin
   Result := RunGitRemote(FCommand, mArguments, mOutput);
 end;
 
-function TAtlasGitVersionControl.Resolve(const ARef: string; out ARevision: string): TAtlasVcsOutcome;
-var
-  mOutput: TBytes;
-begin
-  ARevision := '';
-  if not SafeName(ARef) then
-  begin
-    Exit(TAtlasVcsOutcome.Failed);
-  end;
-  Result := Git(['rev-parse', '--verify', '--quiet', ARef + '^{commit}'], mOutput);
-  if Result <> TAtlasVcsOutcome.Ok then
-  begin
-    Exit;
-  end;
-  ARevision := Trim(VcsUtf8(mOutput));
-  if ARevision = '' then
-  begin
-    Result := TAtlasVcsOutcome.Failed;
-  end;
-end;
-
-function TAtlasGitVersionControl.Incoming(const AUpstream: string; const AExclude: TArray<string>; AMax: Integer;
-  out ACommits: TArray<TAtlasVcsIncomingCommit>): TAtlasVcsOutcome;
-var
-  mArguments: TArray<string>;
-  mOutput: TBytes;
-  mLimit: Integer;
-  mRevision: string;
-  mExcluded: Boolean;
-begin
-  ACommits := nil;
-  if not SafeName(AUpstream) then
-  begin
-    Exit(TAtlasVcsOutcome.Failed);
-  end;
-  mLimit := AMax;
-  if mLimit < 1 then
-  begin
-    mLimit := 1;
-  end;
-  mArguments := ['log', '--format=' + TAtlasGitParser.cIncomingFormat, '--name-only', '-z', '--no-renames',
-    '--max-count=' + IntToStr(mLimit), AUpstream];
-  mExcluded := False;
-  for mRevision in AExclude do
-  begin
-    if mRevision = '' then
-    begin
-      Continue;
-    end;
-    if not SafeName(mRevision) then
-    begin
-      Exit(TAtlasVcsOutcome.Failed);
-    end;
-    if not mExcluded then
-    begin
-      mArguments := mArguments + ['--not'];
-    end;
-    mExcluded := True;
-    mArguments := mArguments + [mRevision];
-  end;
-  Result := Git(mArguments, mOutput);
-  if Result <> TAtlasVcsOutcome.Ok then
-  begin
-    Exit;
-  end;
-  try
-    ACommits := TAtlasGitParser.ParseIncoming(VcsUtf8(mOutput), FRoot);
-  except
-    on EAtlasVcsParse do
-    begin
-      ACommits := nil;
-      Result := TAtlasVcsOutcome.Failed;
-    end;
-  end;
-end;
-
 { IAtlasVcsBranching (#765) }
-
-function TAtlasGitVersionControl.Fetch(const ARemote: string): TAtlasVcsOutcome;
-var
-  mArguments: TArray<string>;
-  mOutput: TBytes;
-begin
-  if (ARemote <> '') and not SafeName(ARemote) then
-  begin
-    Exit(TAtlasVcsOutcome.Failed);
-  end;
-  mArguments := ['fetch', '--quiet', '--no-tags'];
-  if ARemote <> '' then
-  begin
-    mArguments := mArguments + [ARemote];
-  end;
-  Result := RunGitRemote(FCommand, mArguments, mOutput);
-end;
 
 function TAtlasGitVersionControl.Pull: TAtlasVcsOutcome;
 var
@@ -1597,6 +1619,93 @@ begin
       Result := TAtlasVcsOutcome.Failed;
     on EStreamError do
       Result := TAtlasVcsOutcome.Failed;
+  end;
+end;
+
+function TAtlasGitComparisonPart.NameStatus(const AStands, AOptions: TArray<string>;
+  out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
+var
+  mStand: string;
+  mOutput: TBytes;
+begin
+  AChanges := nil;
+  for mStand in AStands do
+  begin
+    if not SafeName(mStand) then
+    begin
+      Exit(TAtlasVcsOutcome.Failed);
+    end;
+  end;
+  Result := RunGit(FCommand, TArray<string>.Create('diff', '--name-status', '-z', '-M') + AOptions + AStands +
+    TArray<string>.Create('--'), mOutput);
+  if Result <> TAtlasVcsOutcome.Ok then
+  begin
+    Exit;
+  end;
+  try
+    AChanges := TAtlasGitParser.ParseNameStatus(VcsUtf8(mOutput), FRoot);
+  except
+    on EAtlasVcsParse do
+      Result := TAtlasVcsOutcome.Failed;
+  end;
+end;
+
+function TAtlasGitComparisonPart.ChangesSince(const ARevision: string;
+  out AChanges: TArray<TAtlasVcsChange>): TAtlasVcsOutcome;
+var
+  mPath: string;
+  mOutput: TBytes;
+  mFound: TArray<TAtlasVcsChange>;
+  mChanges: TList<TAtlasVcsChange>;
+  mChange: TAtlasVcsChange;
+begin
+  AChanges := nil;
+  Result := NameStatus(TArray<string>.Create(RevisionOrHead(ARevision)), nil, mFound);
+  if Result = TAtlasVcsOutcome.Ok then
+  begin
+    Result := RunGit(FCommand, ['ls-files', '-z', '--others', '--exclude-standard'], mOutput);
+  end;
+  if Result <> TAtlasVcsOutcome.Ok then
+  begin
+    Exit;
+  end;
+  mChanges := TList<TAtlasVcsChange>.Create;
+  try
+    mChanges.AddRange(mFound);
+    mChange := Default(TAtlasVcsChange);
+    mChange.Kind := TAtlasVcsChangeKind.Untracked;
+    mChange.Unstaged := True;
+    for mPath in VcsUtf8(mOutput).Split([#0], TStringSplitOptions.ExcludeEmpty) do
+    begin
+      mChange.Path := VcsFullPath(FRoot, mPath);
+      mChanges.Add(mChange);
+    end;
+    AChanges := mChanges.ToArray;
+  finally
+    mChanges.Free;
+  end;
+end;
+
+function TAtlasGitComparisonPart.RenamedFrom(const AFileName, AOldRevision, ANewRevision: string;
+  out AOldName: string): TAtlasVcsOutcome;
+var
+  mStands: TArray<string>;
+  mChanges: TArray<TAtlasVcsChange>;
+  mChange: TAtlasVcsChange;
+begin
+  AOldName := '';
+  mStands := TArray<string>.Create(RevisionOrHead(AOldRevision));
+  if ANewRevision <> '' then
+  begin
+    mStands := mStands + TArray<string>.Create(ANewRevision);
+  end;
+  Result := NameStatus(mStands, TArray<string>.Create('--diff-filter=R'), mChanges);
+  for mChange in mChanges do
+  begin
+    if SameFileName(mChange.Path, AFileName) then
+    begin
+      AOldName := mChange.OldPath;
+    end;
   end;
 end;
 

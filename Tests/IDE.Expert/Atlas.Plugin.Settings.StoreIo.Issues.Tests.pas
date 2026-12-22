@@ -257,8 +257,8 @@ begin
   Assert.IsTrue(mLoaded.BranchesWindowPlaced);
 end;
 
-/// <summary>#2587: vcs.commitMessage.fillDialog, ab Werk aus, nur in der Registry.</summary>
-procedure VcsCommitMessageFill;
+/// <summary>#2587, #2589: vcs.commitMessage.fillDialog und vcs.commitSplit, ab Werk aus, nur in der Registry.</summary>
+procedure VcsCommitSwitches;
 var
   mRegistry, mStore: IAtlasSettingsStore;
   mRouted: TAtlasRoutedSettingsStore;
@@ -266,16 +266,45 @@ var
 begin
   mSettings := TAtlasPluginSettings.Defaults;
   Assert.IsFalse(mSettings.VcsCommitMessageFillDialog, 'Vorgabe aus');
+  Assert.IsFalse(mSettings.VcsCommitSplit, 'Vorgabe aus');
   mRegistry := TMemoryStore.Create;
   mRouted := TAtlasRoutedSettingsStore.Create(mRegistry, '');
   mStore := mRouted;
   mSettings.VcsCommitMessageFillDialog := True;
+  mSettings.VcsCommitSplit := True;
   mSettings.Save(mStore);
   Assert.AreEqual(1, mRegistry.ReadInteger('VcsCommitMessageFillDialog', 0));
-  Assert.IsFalse(mRouted.Text.Contains('commitMessage'), 'nicht in settings.json');
+  Assert.AreEqual(1, mRegistry.ReadInteger('VcsCommitSplit', 0));
+  Assert.IsFalse(mRouted.Text.Contains('commit'), 'nicht in settings.json');
   mLoaded := Default(TAtlasPluginSettings);
   mLoaded.Load(mStore);
   Assert.IsTrue(mLoaded.VcsCommitMessageFillDialog);
+  Assert.IsTrue(mLoaded.VcsCommitSplit);
+end;
+
+/// <summary>#2055: vcs.structuredDiff und vcs.structuredDiff.hideMoved, ab Werk an, nur in der Registry.</summary>
+procedure VcsCompareSwitches;
+var
+  mRegistry, mStore: IAtlasSettingsStore;
+  mRouted: TAtlasRoutedSettingsStore;
+  mSettings, mLoaded: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.VcsStructuredDiff, 'Vorgabe an');
+  Assert.IsTrue(mSettings.VcsStructuredDiffHideMoved, 'Vorgabe an');
+  mRegistry := TMemoryStore.Create;
+  mRouted := TAtlasRoutedSettingsStore.Create(mRegistry, '');
+  mStore := mRouted;
+  mSettings.VcsStructuredDiff := False;
+  mSettings.VcsStructuredDiffHideMoved := False;
+  mSettings.Save(mStore);
+  Assert.AreEqual(0, mRegistry.ReadInteger('VcsStructuredDiff', 1));
+  Assert.AreEqual(0, mRegistry.ReadInteger('VcsStructuredDiffHideMoved', 1));
+  Assert.IsFalse(mRouted.Text.Contains('structured'), 'nicht in settings.json');
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.VcsStructuredDiff);
+  Assert.IsFalse(mLoaded.VcsStructuredDiffHideMoved);
 end;
 
 /// <summary>#1290: vcs.branch.svn.* in der Registry, Vorgaben und Normalisierung.</summary>
@@ -453,7 +482,8 @@ begin
   VcsToolSettingsGoToGlobalFile;
   VcsProjectsAndBranchConfirm;
   VcsBranchesWindow;
-  VcsCommitMessageFill;
+  VcsCommitSwitches;
+  VcsCompareSwitches;
   mRegistry := TMemoryStore.Create;
   mRouted := TAtlasRoutedSettingsStore.Create(mRegistry, '');
   mStore := mRouted;
@@ -470,6 +500,7 @@ procedure AssertIssuesNotifyDefaults(const ASettings: TAtlasPluginSettings);
 begin
   Assert.IsFalse(ASettings.IssuesNotify, 'Meldungen (#1271) aus');
   Assert.AreEqual(10, ASettings.IssuesNotifyIntervalMinutes);
+  Assert.AreEqual(30, ASettings.IssuesNotifyHistoryDays, 'Verlauf der Meldungen (#3743)');
   Assert.AreEqual('assignedOrCreated', ASettings.IssuesNotifyScope);
   Assert.IsTrue(ASettings.IssuesAttach, 'Anhängen (#1276) an');
   Assert.AreEqual('', ASettings.IssuesAttachLogFiles);
@@ -519,6 +550,7 @@ begin
   Assert.AreEqual('', ASettings.IssuesBranchBase);
   Assert.AreEqual('{kennung} ', ASettings.IssuesCommitPattern);
   Assert.IsTrue(ASettings.TrackerLogin);
+  Assert.IsTrue(ASettings.IssuesRights, 'Rechte im Tracker (#2437) an');
   Assert.IsTrue(ASettings.IssuesPreview, 'Vorschau (#1264) an');
   Assert.IsTrue(ASettings.IssuesPreviewIssueLinks, 'Links auf Issues (#2645) an');
   Assert.IsTrue(ASettings.IssuesPreviewComments);
@@ -563,6 +595,17 @@ begin
   ASettings.Normalize;
   Assert.AreEqual(1000, ASettings.IssuesAiSummaryMinComments, 'höchstens 1000');
 end;
+/// <summary>Verlauf der Meldungen (#3743): 0 = nur für diese Sitzung, sonst bis zu einem Jahr.</summary>
+procedure NormalizeIssuesNotifyHistory(var ASettings: TAtlasPluginSettings);
+begin
+  ASettings.IssuesNotifyHistoryDays := -1;
+  ASettings.Normalize;
+  Assert.AreEqual(0, ASettings.IssuesNotifyHistoryDays, 'unter 0: aus');
+  ASettings.IssuesNotifyHistoryDays := 100000;
+  ASettings.Normalize;
+  Assert.AreEqual(365, ASettings.IssuesNotifyHistoryDays, 'höchstens ein Jahr');
+end;
+
 /// <summary>Meine Issues (#765, #1271): Normalisieren.</summary>
 procedure NormalizeIssuesOptions(var ASettings: TAtlasPluginSettings);
 begin
@@ -644,6 +687,7 @@ end;
 /// <summary>Fenster Atlas-Issue: alle Werte von der Vorgabe abweichend setzen.</summary>
 procedure SetIssueWindowOptions(var ASettings: TAtlasPluginSettings);
 begin
+  ASettings.IssuesRights := False;
   ASettings.IssuesPreview := False;
   ASettings.IssuesPreviewIssueLinks := False;
   ASettings.IssuesPreviewComments := False;
@@ -717,6 +761,7 @@ begin
   ASettings.IssuesAiSummaryMinComments := 3;
   ASettings.IssuesNotify := True;
   ASettings.IssuesNotifyIntervalMinutes := 5;
+  ASettings.IssuesNotifyHistoryDays := 7;
   ASettings.IssuesNotifyScope := 'assigned';
   ASettings.IssuesAttach := False;
   ASettings.IssuesAttachLogFiles := '$(ProjectDir)\logs\*.log;C:\Temp\app.log';
@@ -727,6 +772,7 @@ end;
 /// <summary>Fenster Atlas-Issue: gespeicherte Werte gelesen.</summary>
 procedure AssertIssueWindowLoaded(const ALoaded: TAtlasPluginSettings);
 begin
+  Assert.IsFalse(ALoaded.IssuesRights);
   Assert.IsFalse(ALoaded.IssuesPreview);
   Assert.IsFalse(ALoaded.IssuesPreviewIssueLinks);
   Assert.IsFalse(ALoaded.IssuesPreviewComments);
@@ -799,6 +845,7 @@ begin
   Assert.AreEqual(3, ALoaded.IssuesAiSummaryMinComments);
   Assert.IsTrue(ALoaded.IssuesNotify);
   Assert.AreEqual(5, ALoaded.IssuesNotifyIntervalMinutes);
+  Assert.AreEqual(7, ALoaded.IssuesNotifyHistoryDays);
   Assert.AreEqual('assigned', ALoaded.IssuesNotifyScope);
   Assert.IsFalse(ALoaded.IssuesAttach);
   Assert.AreEqual('$(ProjectDir)\logs\*.log;C:\Temp\app.log', ALoaded.IssuesAttachLogFiles);
@@ -863,6 +910,7 @@ begin
   mSettings := TAtlasPluginSettings.Defaults;
   AssertIssuesDefaults(mSettings);
   NormalizeIssuesOptions(mSettings);
+  NormalizeIssuesNotifyHistory(mSettings);
   NormalizeIssuesAiSummary(mSettings);
   SetIssuesOptions(mSettings);
   mStore := TMemoryStore.Create;

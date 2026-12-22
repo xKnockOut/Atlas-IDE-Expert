@@ -1,7 +1,8 @@
-﻿/// <summary>Teil der Kompositionswurzel für die Tasten von Atlas (#399, #494, #520, #600).</summary>
+﻿/// <summary>Teil der Kompositionswurzel für die Tasten von Atlas (#399, #494, #520, #600, #3759).</summary>
 /// <remarks>
 /// Tasten von Atlas: Tastenkürzel der Editorbefehle (#399), eigene Tasten für Vervollständigung und Parameter-Hint
-/// (#494), Neubelegung nach den Einstellungen und die Beobachtung neuer Packages (#494, #520, #600).</remarks>
+/// (#494), zusätzliche Tasten für Befehle der IDE (#3759), Neubelegung nach den Einstellungen und die Beobachtung
+/// neuer Packages (#494, #520, #600).</remarks>
 unit Atlas.IDE.Base.Shell.Composition.Keys;
 
 interface
@@ -11,6 +12,12 @@ uses
 
 /// <summary>Alle Tasten von Atlas nach den Einstellungen neu belegen; bei Konflikt nur mit Vorrang (#494).</summary>
 procedure RebindKeys;
+/// <summary>Zusätzliche Tasten für Befehle der IDE (#3759) anlegen; belegt werden sie mit RebindKeys.</summary>
+procedure StartIdeCommandKeys;
+/// <summary>Zusätzliche Tasten für Befehle der IDE (#3759) zurücknehmen; die eingebauten bleiben.</summary>
+procedure StopIdeCommandKeys;
+/// <summary>Laufen die zusätzlichen Tasten für Befehle der IDE (#3759)?</summary>
+function IdeCommandKeysStarted: Boolean;
 /// <summary>Tastenkürzel der Editorbefehle (#399) anlegen und Änderungen der Registry beobachten.</summary>
 procedure StartEditorKeys;
 /// <summary>Beobachtung der Registry lösen und die Tastenkürzel der Editorbefehle freigeben.</summary>
@@ -42,13 +49,16 @@ implementation
 
 uses
   System.SysUtils,
+  Vcl.ActnList,
   ToolsAPI,
+  Atlas.Plugin.Commands.IdeCommandKeys,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
+  Atlas.IDE.Base.Commands.Hosting.IdeCommandKeys,
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,
@@ -83,6 +93,8 @@ begin
 end;
 
 var
+  // Zusätzliche Tasten für Befehle der IDE (#3759).
+  IdeCommandKeys: TAtlasIdeCommandKeys;
   // Tastenkürzel der Editorbefehle (#399).
   EditorKeys: TAtlasIdeEditorKeys;
   // Änderungen der Registry: Tasten der Module sofort vergessen (Regel 3).
@@ -129,6 +141,11 @@ end;
 
 procedure RebindKeys;
 begin
+  // Zuerst (#3759): Danach fragen die Atlas-Tasten, wem eine Taste gehört.
+  if IdeCommandKeys <> nil then
+  begin
+    IdeCommandKeys.Apply(TAtlasIdeCommandNames.Wanted(TAtlasIdeSettings.Current));
+  end;
   RebindCommandKeys;
   RebindCodeInsightKeys;
   if QuickToggles <> nil then
@@ -139,6 +156,37 @@ begin
   begin
     DiagnosticMode.Rebind;
   end;
+end;
+
+/// <summary>Aktionsliste der IDE; nil ohne.</summary>
+function IdeActions: TFunc<TCustomActionList>;
+begin
+  Result :=
+    function: TCustomActionList
+    var
+      mServices: INTAServices;
+    begin
+      Result := nil;
+      if Supports(BorlandIDEServices, INTAServices, mServices) then
+      begin
+        Result := mServices.ActionList;
+      end;
+    end;
+end;
+
+procedure StartIdeCommandKeys;
+begin
+  IdeCommandKeys := TAtlasIdeCommandKeys.Create(IdeActions());
+end;
+
+procedure StopIdeCommandKeys;
+begin
+  FreeAndNil(IdeCommandKeys);
+end;
+
+function IdeCommandKeysStarted: Boolean;
+begin
+  Result := IdeCommandKeys <> nil;
 end;
 
 /// <summary>Adapter der Tastenliste für IAtlasEditorKeyGroups (#2935).</summary>

@@ -24,6 +24,8 @@ type
   TBreakingChangeFile = record
     /// <summary>Pfad im Repository mit /.</summary>
     Path: string;
+    /// <summary>Bisheriger Pfad einer umbenannten Datei, sonst ''.</summary>
+    OldPath: string;
     /// <summary>Zeilen im Ausgangsstand.</summary>
     OldLines: TArray<string>;
     /// <summary>Zeilen jetzt.</summary>
@@ -55,6 +57,9 @@ type
   /// <summary>Zerlegt, koppelt und wählt Änderungsblöcke und setzt daraus Dateitexte zusammen.</summary>
   TBreakingChangeBlocks = class
   public
+    /// <summary>Wörter (wie geschrieben, Namen mit Punkt zusammen) und einzelne Zeichen der Zeile ALine ohne
+    /// Kommentare und Strings.</summary>
+    class function Words(const ALine: string): TArray<string>; static;
     /// <summary>Blöcke aller Dateien, je Datei aufsteigend.</summary>
     class function Split(const AFiles: TArray<TBreakingChangeFile>): TArray<TBreakingChangeBlock>; static;
     /// <summary>Text der Datei AFile (Index AFileIndex): Blöcke mit AKept[Block] neu, alle anderen alt.</summary>
@@ -182,40 +187,10 @@ begin
   Inc(Result);
 end;
 
-/// <summary>Wörter (klein, Namen mit Punkt zusammen) und einzelne Zeichen der Zeile ohne Kommentare und Strings.
-/// </summary>
+/// <summary>TBreakingChangeBlocks.Words, klein geschrieben.</summary>
 function Tokens(const ALine: string): TArray<string>;
-var
-  mIndex: Integer;
-  mStart: Integer;
 begin
-  Result := nil;
-  mIndex := 1;
-  while mIndex <= Length(ALine) do
-  begin
-    mStart := mIndex;
-    mIndex := SkipNoise(ALine, mIndex);
-    if mIndex <> mStart then
-    begin
-      Continue;
-    end;
-    while (mIndex <= Length(ALine)) and IsNameChar(ALine[mIndex]) do
-    begin
-      Inc(mIndex);
-    end;
-    if mIndex = mStart then
-    begin
-      Inc(mIndex);
-      if ALine[mStart] > ' ' then
-      begin
-        Result := Result + [string(ALine[mStart])];
-      end;
-    end
-    else
-    begin
-      Result := Result + [LowerCase(Copy(ALine, mStart, mIndex - mStart))];
-    end;
-  end;
+  Result := TBreakingChangeBlocks.Words(LowerCase(ALine));
 end;
 
 /// <summary>Letzter Teil eines qualifizierten Namens (TX.Foo: foo).</summary>
@@ -757,6 +732,40 @@ begin
 end;
 
 { TBreakingChangeBlocks }
+
+class function TBreakingChangeBlocks.Words(const ALine: string): TArray<string>;
+var
+  mIndex: Integer;
+  mStart: Integer;
+begin
+  Result := nil;
+  mIndex := 1;
+  while mIndex <= Length(ALine) do
+  begin
+    mStart := mIndex;
+    mIndex := SkipNoise(ALine, mIndex);
+    if mIndex <> mStart then
+    begin
+      Continue;
+    end;
+    while (mIndex <= Length(ALine)) and IsNameChar(ALine[mIndex]) do
+    begin
+      Inc(mIndex);
+    end;
+    if mIndex = mStart then
+    begin
+      Inc(mIndex);
+      if ALine[mStart] > ' ' then
+      begin
+        Result := Result + [string(ALine[mStart])];
+      end;
+    end
+    else
+    begin
+      Result := Result + [Copy(ALine, mStart, mIndex - mStart)];
+    end;
+  end;
+end;
 
 class function TBreakingChangeBlocks.Split(const AFiles: TArray<TBreakingChangeFile>): TArray<TBreakingChangeBlock>;
 var

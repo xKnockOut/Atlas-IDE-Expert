@@ -4,31 +4,57 @@
 /// Host-Rolle Core: Gruppierung für das Aufteilen in Commits (#2589), ohne Dateizugriff, Git und Bau. Die Blöcke und
 /// ihre Kopplung kommen aus Core.BreakingChange.Blocks (#4003), die Nachricht je Gruppe aus
 /// Atlas.Common.CommitMessage.Text (#2587). Reihenfolge der Gruppen:
+/// - Schon ausgewählt: was im Index von Git steht, als feste erste Gruppe; alle anderen Blöcke gelten gegenüber dem
+///   Index.
 /// - Umbenennung: Blöcke, deren Wörter sich nur in derselben Ersetzung eines Namens unterscheiden (cTimeout →
 ///   cTimeoutMs), je Ersetzung eine Gruppe über alle Dateien. Erst ab zwei Blöcken; eine einzelne Ersetzung ist
 ///   eine gewöhnliche Änderung.
 /// - Änderung: die übrigen Blöcke, gekoppelt wie bei find_breaking_change (Deklaration und Verwendung, uses).
 ///   Eine Gruppe nur aus Blöcken einer Testunit (Kasse.Belege.Tests) kommt zur Gruppe der geprüften Unit
 ///   (Kasse.Belege), wenn es sie gibt.
+/// - Andere Dateien: Dateien ohne Zeilen (Bilder, Bibliotheken, nur verschobene); wie Doku bei genau einer
+///   Änderungsgruppe ein Teil von ihr.
 /// - Doku: Markdown- und Textdateien (auch Changelog-Fragmente); bei genau einer Änderungsgruppe gehören sie zu
 ///   ihr, sonst bilden sie eine eigene Gruppe.
 /// - Formatierung: Blöcke, deren Wörter und Zeichen gleich bleiben (nur Leerraum).
 /// Die Nachricht einer Gruppe vergleicht den Stand nach den Gruppen davor mit dem Stand nach ihr, so wie die
-/// Commits nacheinander entstünden.</remarks>
+/// Commits nacheinander entstünden. Arrange rechnet Nachrichten und Abhängigkeiten (Core.CommitSplit.Needs) auch zu
+/// einer Aufteilung, die der Benutzer geändert hat.</remarks>
 unit Core.CommitSplit;
 
 interface
 
 uses
-  Core.BreakingChange.Blocks;
+  Core.BreakingChange.Blocks,
+  Core.CommitSplit.Needs;
 
 type
 {$SCOPEDENUMS ON}
-  /// <summary>Art einer Gruppe: Umbenennung, Änderung, Doku oder Formatierung.</summary>
-  TCommitSplitKind = (Rename, Change, Docs, Formatting);
+  /// <summary>Art einer Gruppe: Änderung (Vorgabe, auch für eigene Gruppen des Benutzers), schon im Index, Umbenennung,
+  /// Dateien ohne Zeilen, Doku oder Formatierung.</summary>
+  TCommitSplitKind = (Change, Staged, Rename, Files, Docs, Formatting);
 {$SCOPEDENUMS OFF}
 
-  /// <summary>Ein vorgeschlagener Commit: Blöcke (Indizes in die Blöcke des Aufrufers, aufsteigend), Titel,
+  /// <summary>Geänderte Dateien und ihre Blöcke.</summary>
+  TCommitSplitInput = record
+    /// <summary>Zuerst die Staged Dateien im Index (HEAD gegen Index), dann die übrigen (Index gegen Platte); dieselbe
+    /// Datei kann in beiden Teilen stehen.</summary>
+    Files: TArray<TBreakingChangeFile>;
+    /// <summary>Blöcke aller Dateien; eine Datei ohne Zeilen oder mit gleichen Zeilen (nur Zeilenenden geändert) ist
+    /// ein Block mit 0 Zeilen.</summary>
+    Blocks: TArray<TBreakingChangeBlock>;
+    /// <summary>So viele Dateien am Anfang stehen schon im Index.</summary>
+    Staged: Integer;
+    /// <summary>Je Datei die Kennung ihres Inhalts auf der Platte, '' im Index und ohne die Datei; leer, wenn niemand
+    /// sie gesetzt hat. Der Vorschlag gibt sie nur weiter.</summary>
+    Stamps: TArray<string>;
+    /// <summary>Eingabe zu AFiles, von denen die ersten AStaged im Index stehen.</summary>
+    class function Create(const AFiles: TArray<TBreakingChangeFile>; AStaged: Integer): TCommitSplitInput; static;
+    /// <summary>Indizes der Blöcke im Index (AStaged) bzw. der übrigen.</summary>
+    function BlocksOf(AStaged: Boolean): TArray<Integer>;
+  end;
+
+  /// <summary>Ein vorgeschlagener Commit: Blöcke (Indizes in die Blöcke der Eingabe, aufsteigend), Titel,
   /// Begründung und Nachricht im Aufbau von suggest_commit_message.</summary>
   TCommitSplitGroup = record
     Kind: TCommitSplitKind;
@@ -36,19 +62,25 @@ type
     Title: string;
     Reason: string;
     Message: string;
+    /// <summary>Bezeichner, die erst andere Gruppen einführen.</summary>
+    Needs: TArray<TCommitSplitNeed>;
   end;
 
   /// <summary>Teilt Änderungsblöcke in Gruppen für einzelne Commits auf.</summary>
   TCommitSplit = class
   public
-    /// <summary>Gruppen zu den Blöcken ABlocks (aus TBreakingChangeBlocks.Split) der Dateien AFiles, in der
-    /// Reihenfolge der Commits; jeder Block steht in genau einer Gruppe.</summary>
-    class function Propose(const AFiles: TArray<TBreakingChangeFile>;
-      const ABlocks: TArray<TBreakingChangeBlock>): TArray<TCommitSplitGroup>; static;
+    /// <summary>Gruppen zu den Blöcken von AInput in der Reihenfolge der Commits; jeder Block steht in genau einer
+    /// Gruppe.</summary>
+    class function Propose(const AInput: TCommitSplitInput): TArray<TCommitSplitGroup>; static;
+    /// <summary>Eigene Aufteilung AGroups (Titel und Blöcke) mit Nachrichten und Abhängigkeiten. Unbekannte und
+    /// doppelte Blöcke fallen weg. Die Gruppe Staged enthält immer genau die Blöcke im Index und steht vorn; fehlt sie,
+    /// kommt sie dazu.</summary>
+    class function Arrange(const AInput: TCommitSplitInput;
+      const AGroups: TArray<TCommitSplitGroup>): TArray<TCommitSplitGroup>; static;
     /// <summary>Vorschlag als Text: je Commit Titel, Begründung, Blöcke (Pfad relativ zu ARoot:Zeile im neuen
-    /// Stand) und Nachricht; Zeilen durch LF getrennt.</summary>
-    class function Text(const AGroups: TArray<TCommitSplitGroup>; const AFiles: TArray<TBreakingChangeFile>;
-      const ABlocks: TArray<TBreakingChangeBlock>; const ARoot: string): string; static;
+    /// Stand), Abhängigkeiten und Nachricht; Zeilen durch LF getrennt.</summary>
+    class function Text(const AGroups: TArray<TCommitSplitGroup>; const AInput: TCommitSplitInput;
+      const ARoot: string): string; static;
   end;
 
 implementation
@@ -63,8 +95,9 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TCommitSplitText = (RenameTitle, RenameReason, ChangeTitle, ChangeReason, TestReason, DocsTitle, DocsReason,
-    FormattingTitle, FormattingReason, Header, NoChanges, CommitLine, ReasonLine, BlocksLine, MessageLine);
+  TCommitSplitText = (StagedTitle, StagedReason, RenameTitle, RenameReason, ChangeTitle, ChangeReason, TestReason,
+    FilesTitle, FilesReason, DocsTitle, DocsReason, FormattingTitle, FormattingReason, Header, NoChanges, CommitLine,
+    ReasonLine, BlocksLine, NeedsEarlier, NeedsLater, MessageLine);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Einordnung eines Blocks vor dem Gruppieren.</summary>
@@ -79,12 +112,17 @@ type
 
 const
   cTexts: array[TCommitSplitText] of TAtlasText = (
+    (De: 'Schon ausgewählt'; En: 'Already staged'),
+    (De: 'steht schon im Index (git add)'; En: 'already in the index (git add)'),
     (De: 'Umbenennung %s → %s'; En: 'Rename %s → %s'),
     (De: 'dieselbe Ersetzung in %d Blöcken'; En: 'the same replacement in %d blocks'),
     (De: 'Änderung an %s'; En: 'Change to %s'),
     (De: '%d Blöcke, die nur zusammen übersetzen (Deklaration und Verwendung, uses)';
      En: '%d blocks that only compile together (declaration and use, uses)'),
     (De: ', mit den Tests der geänderten Unit'; En: ', with the tests of the changed unit'),
+    (De: 'Andere Dateien'; En: 'Other files'),
+    (De: '%d Dateien ohne Text (Bilder, Bibliotheken, verschobene)';
+     En: '%d files without text (images, libraries, moved ones)'),
     (De: 'Doku und Changelog'; En: 'Docs and changelog'),
     (De: 'Doku und Changelog-Fragmente neben mehreren Änderungsgruppen';
      En: 'docs and changelog fragments beside several change groups'),
@@ -95,6 +133,8 @@ const
     (De: 'Commit %d von %d: %s'; En: 'Commit %d of %d: %s'),
     (De: 'Grund: %s'; En: 'Reason: %s'),
     (De: 'Blöcke: %s'; En: 'Blocks: %s'),
+    (De: 'Verwendet %s aus Commit %d'; En: 'Uses %s from commit %d'),
+    (De: 'Achtung: verwendet %s, eingeführt erst in Commit %d'; En: 'Caution: uses %s, introduced only in commit %d'),
     (De: 'Nachricht:'; En: 'Message:'));
   /// <summary>Endungen des Unit-Namens einer Testunit, die längste zuerst.</summary>
   cTestSuffixes: array[0..3] of string = ('.Tests', '.Test', 'Tests', 'Test');
@@ -216,7 +256,14 @@ begin
   Result := False;
 end;
 
-/// <summary>Einordnung des Blocks ABlock: Doku, Formatierung, mögliche Umbenennung oder Änderung.</summary>
+/// <summary>Steht ABlock für eine ganze Datei (ohne Zeilen oder nur mit anderen Zeilenenden)?</summary>
+function IsWhole(const ABlock: TBreakingChangeBlock): Boolean;
+begin
+  Result := (ABlock.OldCount = 0) and (ABlock.NewCount = 0);
+end;
+
+/// <summary>Einordnung des Blocks ABlock: Doku, Datei ohne Zeilen, Formatierung, mögliche Umbenennung oder Änderung.
+/// </summary>
 function ClassOf(const AFile: TBreakingChangeFile; const ABlock: TBreakingChangeBlock): TBlockClass;
 var
   mOld: TArray<string>;
@@ -227,6 +274,15 @@ begin
   if IsDocs(AFile.Path) then
   begin
     Result.Kind := TCommitSplitKind.Docs;
+    Exit;
+  end;
+  if IsWhole(ABlock) then
+  begin
+    Result.Kind := TCommitSplitKind.Files;
+    if AFile.OldLines <> nil then
+    begin
+      Result.Kind := TCommitSplitKind.Formatting;
+    end;
     Exit;
   end;
   mOld := WordsOf(AFile.OldLines, ABlock.OldStart, ABlock.OldCount);
@@ -243,19 +299,23 @@ begin
 end;
 
 /// <summary>Einordnung aller Blöcke; Umbenennungen, deren Ersetzung nur ein Block zeigt, sind Änderungen.</summary>
-function ClassesOf(const AFiles: TArray<TBreakingChangeFile>;
-  const ABlocks: TArray<TBreakingChangeBlock>): TArray<TBlockClass>;
+function ClassesOf(const AInput: TCommitSplitInput): TArray<TBlockClass>;
 var
   mIndex: Integer;
   mCount: Integer;
   mCounts: TDictionary<string, Integer>;
 begin
-  SetLength(Result, Length(ABlocks));
+  SetLength(Result, Length(AInput.Blocks));
   mCounts := TDictionary<string, Integer>.Create;
   try
-    for mIndex := 0 to High(ABlocks) do
+    for mIndex := 0 to High(AInput.Blocks) do
     begin
-      Result[mIndex] := ClassOf(AFiles[ABlocks[mIndex].FileIndex], ABlocks[mIndex]);
+      if AInput.Blocks[mIndex].FileIndex < AInput.Staged then
+      begin
+        Result[mIndex].Kind := TCommitSplitKind.Staged;
+        Continue;
+      end;
+      Result[mIndex] := ClassOf(AInput.Files[AInput.Blocks[mIndex].FileIndex], AInput.Blocks[mIndex]);
       if Result[mIndex].Kind = TCommitSplitKind.Rename then
       begin
         if not mCounts.TryGetValue(Result[mIndex].Key, mCount) then
@@ -296,12 +356,12 @@ end;
 function GroupOf(AKind: TCommitSplitKind; const ABlocks: TArray<Integer>; const ATitle,
   AReason: string): TCommitSplitGroup;
 begin
+  Result := Default(TCommitSplitGroup);
   Result.Kind := AKind;
   Result.Blocks := Copy(ABlocks);
   TArray.Sort<Integer>(Result.Blocks);
   Result.Title := ATitle;
   Result.Reason := AReason;
-  Result.Message := '';
 end;
 
 /// <summary>Je Ersetzung eine Gruppe, in der Reihenfolge ihres ersten Blocks.</summary>
@@ -481,9 +541,10 @@ begin
   Result := GroupOf(TCommitSplitKind.Change, AGroup, cTexts[TCommitSplitText.ChangeTitle].Fmt([mNames]), mReason);
 end;
 
-/// <summary>Änderungsgruppen samt Tests; bei genau einer gehören die Doku-Blöcke ADocs dazu (dann leer).</summary>
+/// <summary>Änderungsgruppen samt Tests; bei genau einer gehören die Doku-Blöcke ADocs und die Dateien ohne Zeilen
+/// AWhole dazu (dann beide leer).</summary>
 function ChangeGroups(const AFiles: TArray<TBreakingChangeFile>; const ABlocks: TArray<TBreakingChangeBlock>;
-  const AChange: TArray<Integer>; var ADocs: TArray<Integer>): TArray<TCommitSplitGroup>;
+  const AChange: TArray<Integer>; var ADocs, AWhole: TArray<Integer>): TArray<TCommitSplitGroup>;
 var
   mGroups: TArray<TArray<Integer>>;
   mGroup: TArray<Integer>;
@@ -496,8 +557,9 @@ begin
   mGroups := JoinTests(AFiles, ABlocks, CoupledGroups(AFiles, ABlocks, AChange));
   if Length(mGroups) = 1 then
   begin
-    mGroups[0] := mGroups[0] + ADocs;
+    mGroups[0] := mGroups[0] + ADocs + AWhole;
     ADocs := nil;
+    AWhole := nil;
   end;
   for mGroup in mGroups do
   begin
@@ -527,8 +589,24 @@ begin
   end;
 end;
 
-/// <summary>Die Dateien der Gruppe AGroup mit dem Stand vor ihr (ABefore behalten) und nach ihr (AAfter);
-/// gelöschte Dateien zählen wie bei suggest_commit_message nicht.</summary>
+/// <summary>Hat einer der Blöcke mit ADone[Block] die Datei AFileIndex geändert?</summary>
+function Started(const ABlocks: TArray<TBreakingChangeBlock>; const ADone: TArray<Boolean>;
+  AFileIndex: Integer): Boolean;
+var
+  mBlock: Integer;
+begin
+  Result := False;
+  for mBlock := 0 to High(ABlocks) do
+  begin
+    if ADone[mBlock] and (ABlocks[mBlock].FileIndex = AFileIndex) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+/// <summary>Die Dateien der Gruppe AGroup mit dem Stand vor ihr (ABefore behalten) und nach ihr (AAfter). Umbenannt ist
+/// eine Datei nur in der ersten Gruppe, die sie ändert.</summary>
 function CommitFiles(const AFiles: TArray<TBreakingChangeFile>; const ABlocks: TArray<TBreakingChangeBlock>;
   const AGroup: TArray<Integer>; const ABefore, AAfter: TArray<Boolean>): TArray<TCommitFile>;
 var
@@ -545,9 +623,17 @@ begin
     end;
     mOld := TBreakingChangeBlocks.Compose(AFiles[mFile], mFile, ABlocks, ABefore);
     mNew := TBreakingChangeBlocks.Compose(AFiles[mFile], mFile, ABlocks, AAfter);
-    if mOld = nil then
+    if (AFiles[mFile].OldPath <> '') and not Started(ABlocks, ABefore, mFile) then
+    begin
+      Result := Result + [TCommitFile.Moved(AFiles[mFile].OldPath, AFiles[mFile].Path, TextOf(mOld), TextOf(mNew))];
+    end
+    else if (mOld = nil) and (mNew <> nil) then
     begin
       Result := Result + [TCommitFile.Added(AFiles[mFile].Path, TextOf(mNew))];
+    end
+    else if (mNew = nil) and (mOld <> nil) then
+    begin
+      Result := Result + [TCommitFile.Removed(AFiles[mFile].Path, TextOf(mOld))];
     end
     else if mNew <> nil then
     begin
@@ -556,16 +642,19 @@ begin
   end;
 end;
 
-/// <summary>Setzt die Nachricht jeder Gruppe: Stand nach den Gruppen davor gegen den Stand nach ihr.</summary>
-procedure AddMessages(var AGroups: TArray<TCommitSplitGroup>; const AFiles: TArray<TBreakingChangeFile>;
-  const ABlocks: TArray<TBreakingChangeBlock>);
+/// <summary>Setzt Nachricht (Stand nach den Gruppen davor gegen den Stand nach ihr) und Abhängigkeiten jeder Gruppe.
+/// </summary>
+procedure Complete(var AGroups: TArray<TCommitSplitGroup>; const AInput: TCommitSplitInput);
 var
   mGroup: Integer;
   mBlock: Integer;
   mBefore: TArray<Boolean>;
   mAfter: TArray<Boolean>;
+  mMembers: TArray<TArray<Integer>>;
+  mNeeds: TArray<TArray<TCommitSplitNeed>>;
 begin
-  SetLength(mAfter, Length(ABlocks));
+  SetLength(mAfter, Length(AInput.Blocks));
+  SetLength(mMembers, Length(AGroups));
   for mGroup := 0 to High(AGroups) do
   begin
     mBefore := Copy(mAfter);
@@ -574,7 +663,13 @@ begin
       mAfter[mBlock] := True;
     end;
     AGroups[mGroup].Message := TCommitMessage.Build(AGroups[mGroup].Title,
-      CommitFiles(AFiles, ABlocks, AGroups[mGroup].Blocks, mBefore, mAfter));
+      CommitFiles(AInput.Files, AInput.Blocks, AGroups[mGroup].Blocks, mBefore, mAfter));
+    mMembers[mGroup] := AGroups[mGroup].Blocks;
+  end;
+  mNeeds := TCommitSplitNeeds.Between(AInput.Files, AInput.Blocks, mMembers);
+  for mGroup := 0 to High(AGroups) do
+  begin
+    AGroups[mGroup].Needs := mNeeds[mGroup];
   end;
 end;
 
@@ -595,20 +690,62 @@ begin
   end;
 end;
 
-/// <summary>Ort des Blocks ABlock: Pfad:Zeile bzw. Pfad:Von-Bis im neuen Stand (1-basiert).</summary>
+/// <summary>Ort des Blocks ABlock: Pfad:Zeile bzw. Pfad:Von-Bis im neuen Stand (1-basiert), ohne Zeilen der Pfad.
+/// </summary>
 function PlaceOf(const AFiles: TArray<TBreakingChangeFile>; const ABlock: TBreakingChangeBlock;
   const ARoot: string): string;
 begin
-  Result := RelativePath(AFiles[ABlock.FileIndex].Path, ARoot) + ':' + IntToStr(ABlock.NewStart + 1);
+  Result := RelativePath(AFiles[ABlock.FileIndex].Path, ARoot);
+  if IsWhole(ABlock) then
+  begin
+    Exit;
+  end;
+  Result := Result + ':' + IntToStr(ABlock.NewStart + 1);
   if ABlock.NewCount > 1 then
   begin
     Result := Result + '-' + IntToStr(ABlock.NewStart + ABlock.NewCount);
   end;
 end;
 
-/// <summary>Zeilen eines Commits: Titel, Grund, Blöcke, Nachricht.</summary>
-function GroupText(const AGroup: TCommitSplitGroup; ANumber, ACount: Integer;
-  const AFiles: TArray<TBreakingChangeFile>; const ABlocks: TArray<TBreakingChangeBlock>; const ARoot: string): string;
+/// <summary>Zeilen zu den Abhängigkeiten der Gruppe ANumber (1-basiert), je andere Gruppe eine; jede endet mit LF.
+/// </summary>
+function NeedsText(const ANeeds: TArray<TCommitSplitNeed>; ANumber: Integer): string;
+var
+  mIndex: Integer;
+  mOther: Integer;
+  mNames: TArray<string>;
+  mDone: TArray<Boolean>;
+  mText: TCommitSplitText;
+begin
+  Result := '';
+  SetLength(mDone, Length(ANeeds));
+  for mIndex := 0 to High(ANeeds) do
+  begin
+    if mDone[mIndex] then
+    begin
+      Continue;
+    end;
+    mNames := nil;
+    for mOther := mIndex to High(ANeeds) do
+    begin
+      if ANeeds[mOther].Group = ANeeds[mIndex].Group then
+      begin
+        mNames := mNames + [ANeeds[mOther].Name];
+        mDone[mOther] := True;
+      end;
+    end;
+    mText := TCommitSplitText.NeedsEarlier;
+    if ANeeds[mIndex].Group + 1 > ANumber then
+    begin
+      mText := TCommitSplitText.NeedsLater;
+    end;
+    Result := Result + cTexts[mText].Fmt([string.Join(', ', mNames), ANeeds[mIndex].Group + 1]) + #10;
+  end;
+end;
+
+/// <summary>Zeilen eines Commits: Titel, Grund, Blöcke, Abhängigkeiten, Nachricht.</summary>
+function GroupText(const AGroup: TCommitSplitGroup; ANumber, ACount: Integer; const AInput: TCommitSplitInput;
+  const ARoot: string): string;
 var
   mPlaces: TArray<string>;
   mBlock: Integer;
@@ -616,28 +753,103 @@ begin
   mPlaces := nil;
   for mBlock in AGroup.Blocks do
   begin
-    mPlaces := mPlaces + [PlaceOf(AFiles, ABlocks[mBlock], ARoot)];
+    mPlaces := mPlaces + [PlaceOf(AInput.Files, AInput.Blocks[mBlock], ARoot)];
   end;
   Result := cTexts[TCommitSplitText.CommitLine].Fmt([ANumber, ACount, AGroup.Title]) + #10 +
     cTexts[TCommitSplitText.ReasonLine].Fmt([AGroup.Reason]) + #10 +
-    cTexts[TCommitSplitText.BlocksLine].Fmt([string.Join(', ', mPlaces)]) + #10 +
+    cTexts[TCommitSplitText.BlocksLine].Fmt([string.Join(', ', mPlaces)]) + #10 + NeedsText(AGroup.Needs, ANumber) +
     cTexts[TCommitSplitText.MessageLine].Text + #10 + AGroup.Message;
+end;
+
+/// <summary>Die feste Gruppe mit allem, was in AInput im Index steht.</summary>
+function StagedGroup(const AInput: TCommitSplitInput): TCommitSplitGroup;
+begin
+  Result := GroupOf(TCommitSplitKind.Staged, AInput.BlocksOf(True), cTexts[TCommitSplitText.StagedTitle].Text,
+    cTexts[TCommitSplitText.StagedReason].Text);
+end;
+
+/// <summary>Blöcke aus AWanted, die es gibt und die in ATaken noch frei sind; sie sind danach vergeben.</summary>
+function FreeBlocks(const AWanted: TArray<Integer>; var ATaken: TArray<Boolean>): TArray<Integer>;
+var
+  mBlock: Integer;
+begin
+  Result := nil;
+  for mBlock in AWanted do
+  begin
+    if (mBlock >= 0) and (mBlock <= High(ATaken)) and not ATaken[mBlock] then
+    begin
+      ATaken[mBlock] := True;
+      Result := Result + [mBlock];
+    end;
+  end;
+end;
+
+{ TCommitSplitInput }
+
+class function TCommitSplitInput.Create(const AFiles: TArray<TBreakingChangeFile>;
+  AStaged: Integer): TCommitSplitInput;
+var
+  mFile: Integer;
+  mBlock, mWhole: TBreakingChangeBlock;
+  mHasBlock: TArray<Boolean>;
+begin
+  Result.Files := AFiles;
+  Result.Staged := AStaged;
+  Result.Stamps := nil;
+  Result.Blocks := TBreakingChangeBlocks.Split(AFiles);
+  SetLength(mHasBlock, Length(AFiles));
+  for mBlock in Result.Blocks do
+  begin
+    mHasBlock[mBlock.FileIndex] := True;
+  end;
+  mWhole := Default(TBreakingChangeBlock);
+  for mFile := 0 to High(AFiles) do
+  begin
+    if not mHasBlock[mFile] then
+    begin
+      mWhole.FileIndex := mFile;
+      Result.Blocks := Result.Blocks + [mWhole];
+    end;
+  end;
+end;
+
+function TCommitSplitInput.BlocksOf(AStaged: Boolean): TArray<Integer>;
+var
+  mBlock: Integer;
+begin
+  Result := nil;
+  for mBlock := 0 to High(Blocks) do
+  begin
+    if (Blocks[mBlock].FileIndex < Staged) = AStaged then
+    begin
+      Result := Result + [mBlock];
+    end;
+  end;
 end;
 
 { TCommitSplit }
 
-class function TCommitSplit.Propose(const AFiles: TArray<TBreakingChangeFile>;
-  const ABlocks: TArray<TBreakingChangeBlock>): TArray<TCommitSplitGroup>;
+class function TCommitSplit.Propose(const AInput: TCommitSplitInput): TArray<TCommitSplitGroup>;
 var
   mClasses: TArray<TBlockClass>;
-  mDocs: TArray<Integer>;
-  mFormatting: TArray<Integer>;
+  mDocs, mWhole, mFormatting: TArray<Integer>;
 begin
-  mClasses := ClassesOf(AFiles, ABlocks);
+  mClasses := ClassesOf(AInput);
   mDocs := BlocksOfKind(mClasses, TCommitSplitKind.Docs);
+  mWhole := BlocksOfKind(mClasses, TCommitSplitKind.Files);
   mFormatting := BlocksOfKind(mClasses, TCommitSplitKind.Formatting);
-  Result := RenameGroups(mClasses) + ChangeGroups(AFiles, ABlocks, BlocksOfKind(mClasses,
-    TCommitSplitKind.Change), mDocs);
+  Result := nil;
+  if AInput.Staged > 0 then
+  begin
+    Result := [StagedGroup(AInput)];
+  end;
+  Result := Result + RenameGroups(mClasses) + ChangeGroups(AInput.Files, AInput.Blocks, BlocksOfKind(mClasses,
+    TCommitSplitKind.Change), mDocs, mWhole);
+  if mWhole <> nil then
+  begin
+    Result := Result + [GroupOf(TCommitSplitKind.Files, mWhole, cTexts[TCommitSplitText.FilesTitle].Text,
+      cTexts[TCommitSplitText.FilesReason].Fmt([Length(mWhole)]))];
+  end;
   if mDocs <> nil then
   begin
     Result := Result + [GroupOf(TCommitSplitKind.Docs, mDocs, cTexts[TCommitSplitText.DocsTitle].Text,
@@ -649,11 +861,41 @@ begin
       cTexts[TCommitSplitText.FormattingTitle].Text, cTexts[TCommitSplitText.FormattingReason].Fmt(
       [Length(mFormatting)]))];
   end;
-  AddMessages(Result, AFiles, ABlocks);
+  Complete(Result, AInput);
 end;
 
-class function TCommitSplit.Text(const AGroups: TArray<TCommitSplitGroup>; const AFiles: TArray<TBreakingChangeFile>;
-  const ABlocks: TArray<TBreakingChangeBlock>; const ARoot: string): string;
+class function TCommitSplit.Arrange(const AInput: TCommitSplitInput;
+  const AGroups: TArray<TCommitSplitGroup>): TArray<TCommitSplitGroup>;
+var
+  mTaken: TArray<Boolean>;
+  mGroup, mStaged: TCommitSplitGroup;
+  mBlock: Integer;
+begin
+  Result := nil;
+  SetLength(mTaken, Length(AInput.Blocks));
+  mStaged := StagedGroup(AInput);
+  for mBlock in mStaged.Blocks do
+  begin
+    mTaken[mBlock] := True;
+  end;
+  for mGroup in AGroups do
+  begin
+    if mGroup.Kind = TCommitSplitKind.Staged then
+    begin
+      mStaged.Title := mGroup.Title;
+      Continue;
+    end;
+    Result := Result + [GroupOf(mGroup.Kind, FreeBlocks(mGroup.Blocks, mTaken), mGroup.Title, mGroup.Reason)];
+  end;
+  if AInput.Staged > 0 then
+  begin
+    Insert(mStaged, Result, 0);
+  end;
+  Complete(Result, AInput);
+end;
+
+class function TCommitSplit.Text(const AGroups: TArray<TCommitSplitGroup>; const AInput: TCommitSplitInput;
+  const ARoot: string): string;
 var
   mGroup: Integer;
 begin
@@ -664,7 +906,7 @@ begin
   Result := cTexts[TCommitSplitText.Header].Fmt([Length(AGroups)]);
   for mGroup := 0 to High(AGroups) do
   begin
-    Result := Result + #10#10 + GroupText(AGroups[mGroup], mGroup + 1, Length(AGroups), AFiles, ABlocks, ARoot);
+    Result := Result + #10#10 + GroupText(AGroups[mGroup], mGroup + 1, Length(AGroups), AInput, ARoot);
   end;
 end;
 

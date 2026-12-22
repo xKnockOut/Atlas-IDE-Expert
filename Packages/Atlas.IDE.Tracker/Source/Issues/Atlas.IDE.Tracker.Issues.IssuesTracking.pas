@@ -14,6 +14,7 @@ uses
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.TimeTracking,
   Atlas.IDE.Tracker.Issues.IssueState,
+  Atlas.IDE.Tracker.Issues.SyncPlan,
   Atlas.IDE.Tracker.Issues.IdeReview,
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Issues.Contract,
@@ -29,6 +30,8 @@ type
     FTimeRef: IInterface;
     FReview: TAtlasIdeIssueReview;
     FReviewRef: IInterface;
+    /// <summary>Sperren ohne Recht im Dialog „Prüfen“ (#2437).</summary>
+    FReviewRights: TAtlasTrackerWriteRights;
     /// <summary>Zeiterfassung und Zustand im Statusfeld mit den Haken AHooks anlegen.</summary>
     procedure CreateTime(const AHooks: TAtlasIdeIssueStateHooks);
     /// <summary>Tracker des Projekts AProject; leer ohne Projekt.</summary>
@@ -45,11 +48,14 @@ type
     procedure Stop;
     /// <summary>Tracker nachführen freigeben; erst nach den Ansichten, die ihn nutzen.</summary>
     procedure Release;
+    /// <summary>Rechte neu gelesen bzw. issues.rights umgeschaltet (#2437): offene Dialoge „… beenden“ und „… prüfen“
+    /// sperren bzw. freigeben.</summary>
+    procedure UpdateRights;
     /// <summary>Issue der Zeiterfassung zu AKey im Projekt AProject.</summary>
     function TimeIssueOf(const AProject, AKey: string): TAtlasTimeIssue;
-    /// <summary>Uhr der Zeiterfassung und Statusfeld auf das aktuelle Issue AKey von AProject stellen ('' = keins);
-    /// AState ist sein Zustand aus „Meine Issues“ ('' unbekannt).</summary>
-    procedure SyncTime(const AProject, AKey, AState: string);
+    /// <summary>Uhr der Zeiterfassung und Statusfeld auf das aktuelle Issue AIssue von AProject stellen
+    /// (TAtlasTrackerIssue.Empty = keins); Zustand und Melder aus „Meine Issues“ ('' unbekannt).</summary>
+    procedure SyncTime(const AProject: string; const AIssue: TAtlasTrackerIssue);
     /// <summary>Befehl Atlas.IssueTimeOpen (#1267): offene Zeitbuchungen zeigen; „Diese Woche“ kommt vom Tracker des
     /// aktuellen Projekts.</summary>
     procedure ShowTimeOpen;
@@ -93,7 +99,8 @@ var
 begin
   mOwner := Self;
   FreeAndNil(FTime);
-  FTime := TAtlasIdeTrackerTime.Create(FSync, AHooks.Provider, AHooks.Report, TAtlasTimeFile.DefaultPath);
+  FTime := TAtlasIdeTrackerTime.Create(FSync, AHooks.Provider, AHooks.Rights, AHooks.Report,
+    TAtlasTimeFile.DefaultPath);
   FTimeRef := FTime;
   // Die Zeit zeigt das Feld des Zustands (#2124) mit an.
   FTime.OnStatus :=
@@ -140,11 +147,15 @@ begin
   FSync := TAtlasIdeTrackerSync.Create(AHooks.Transport, AHooks.Report);
   FSync.CommentAssist := AHooks.Assist;
   FSync.EndNotes := AHooks.EndNotes;
+  FSync.WriteRights.Rights := AHooks.Rights;
   FreeAndNil(FIssueState);
   FIssueState := TAtlasIdeIssueState.Create(FSync, AHooks);
   CreateTime(AHooks);
   FreeAndNil(FReview);
-  FReview := TAtlasIdeIssueReview.Create(FContext, FSync);
+  FreeAndNil(FReviewRights);
+  FReviewRights := TAtlasTrackerWriteRights.Create;
+  FReviewRights.Rights := AHooks.Rights;
+  FReview := TAtlasIdeIssueReview.Create(FContext, FSync, FReviewRights);
   FReviewRef := FReview;
   FTime.Start;
 end;
@@ -158,6 +169,7 @@ begin
   end;
   FReview := nil;
   FReviewRef := nil;
+  FreeAndNil(FReviewRights);
   if FIssueState <> nil then
   begin
     FIssueState.Stop;
@@ -181,6 +193,18 @@ begin
   FreeAndNil(FSync);
 end;
 
+procedure TAtlasIdeIssuesTracking.UpdateRights;
+begin
+  if FSync <> nil then
+  begin
+    FSync.WriteRights.Update;
+  end;
+  if FReviewRights <> nil then
+  begin
+    FReviewRights.Update;
+  end;
+end;
+
 function TAtlasIdeIssuesTracking.TargetOf(const AProject: string): TAtlasTrackerTarget;
 begin
   Result := Default(TAtlasTrackerTarget);
@@ -195,16 +219,16 @@ begin
   Result := TAtlasTimePlan.IssueOf(AProject <> '', TargetOf(AProject), AKey);
 end;
 
-procedure TAtlasIdeIssuesTracking.SyncTime(const AProject, AKey, AState: string);
+procedure TAtlasIdeIssuesTracking.SyncTime(const AProject: string; const AIssue: TAtlasTrackerIssue);
 begin
   // Zuerst das Feld: Die Uhr meldet ihre Zeit gleich dorthin.
   if FIssueState <> nil then
   begin
-    FIssueState.SetIssue(TimeIssueOf(AProject, AKey), AState);
+    FIssueState.SetIssue(TimeIssueOf(AProject, AIssue.Key), AIssue.State, AIssue.Author);
   end;
   if FTime <> nil then
   begin
-    FTime.SetIssue(TimeIssueOf(AProject, AKey));
+    FTime.SetIssue(TimeIssueOf(AProject, AIssue.Key));
   end;
 end;
 

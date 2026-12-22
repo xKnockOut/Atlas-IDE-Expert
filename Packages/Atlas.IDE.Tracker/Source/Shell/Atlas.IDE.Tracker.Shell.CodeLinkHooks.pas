@@ -82,7 +82,7 @@ begin
       mIssues := ASession();
       if (mIssues <> nil) and (mIssues.Services.Preview <> nil) then
       begin
-        Result := TAtlasIssueLookupsAccess.Create(mIssues.Services.Preview.Lookups);
+        Result := TAtlasIssueLookupsAccess.Create(mIssues.Services.Preview.Parts.Lookups);
       end;
     end;
   AHooks.PreviewActive :=
@@ -104,7 +104,7 @@ begin
       mIssues := ASession();
       if TAtlasSettings.Current.IssuesBlamePullRequests and (mIssues <> nil) and (mIssues.Services.Preview <> nil) then
       begin
-        Result := mIssues.Services.Preview.CommitPulls;
+        Result := mIssues.Services.Preview.Parts.CommitPulls;
       end;
     end;
 end;

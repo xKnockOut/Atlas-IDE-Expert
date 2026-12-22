@@ -7,7 +7,9 @@
 /// Sprint; das Verschieben (Atlas.IDE.Tracker.Issues.BoardMove) fragt hier, ob
 /// geschrieben werden darf. Jedes Laden bricht das laufende ab und zählt die
 /// Generation hoch (TAtlasBoardLoadRun); hat das neue Ziel keinen Tracker,
-/// endet der Ladezustand sichtbar, die Antwort des alten zählt nicht.</remarks>
+/// endet der Ladezustand sichtbar, die Antwort des alten zählt nicht.
+/// Jeder gezeigte Stand bekommt die Sperren seiner Karten nach den Rechten im
+/// Tracker (#2437); UpdateRights setzt sie neu, sobald sich die Rechte ändern.</remarks>
 unit Atlas.IDE.Tracker.Issues.BoardLoad;
 
 interface
@@ -17,6 +19,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.BoardPlan,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.IDE.Tracker.Issues.Contract.Board;
@@ -42,6 +45,12 @@ type
     /// <summary>„Prüfen …“ wie in „Meine Issues“ (#2126).</summary>
     Review: TProc<TAtlasTrackerIssue>;
     CanStart: TFunc<Boolean>;
+    /// <summary>Rechte im Tracker (#2437); nil = alles erlaubt.</summary>
+    Rights: IAtlasTrackerRights;
+    /// <summary>Grund, warum „Beginnen“ für dieses Issue gesperrt ist (#2437); '' = frei.</summary>
+    StartLock: TFunc<TAtlasTrackerIssue, string>;
+    /// <summary>Grund, warum „Prüfen …“ für ein Issue gesperrt ist (#2437); '' = frei, nil = immer frei.</summary>
+    ReviewLock: TFunc<TAtlasTrackerIssue, string>;
     /// <summary>Kennung des aktuellen Issues; '' ohne.</summary>
     ActiveKey: TFunc<string>;
     Assign: TAtlasBoardAssignHook;
@@ -90,6 +99,10 @@ type
     procedure RunLoad(const AJob: TLoadJob);
     /// <summary>Text zum Fehler AError (Token, kein Board, Zeitgrenze …).</summary>
     function ErrorText(AError: TAtlasCiFetchError): string;
+    /// <summary>Stand ASnapshot mit der Zeile AStatus zeigen und seine Karten ohne Recht sperren.</summary>
+    procedure ShowSnapshot(const AFrame: IAtlasBoardView; const ASnapshot: TAtlasBoardSnapshot; const AStatus: string);
+    /// <summary>Rechte, Verbindung und Sperre von „Beginnen“ für die Karten des gezeigten Boards.</summary>
+    function LockSource: TAtlasBoardLockSource;
     /// <summary>Lesezugriff für Loading.</summary>
     function GetLoading: Boolean;
     /// <summary>Jetzt in UTC.</summary>
@@ -106,6 +119,13 @@ type
     procedure CancelLoad;
     /// <summary>Markierung des aktuellen Issues nachführen.</summary>
     procedure UpdateActive;
+    /// <summary>Rechte (#2437) geändert: Sperren des gezeigten Boards neu setzen.</summary>
+    procedure UpdateRights;
+    /// <summary>„Aktualisieren“: Rechte beim Tracker des gezeigten Boards neu lesen; danach kommt UpdateRights.
+    /// </summary>
+    procedure ReloadRights;
+    /// <summary>Sperre der Karte ACard nach den jetzt bekannten Rechten.</summary>
+    function LockOf(const ACard: TAtlasBoardCard): TAtlasBoardCardLock;
     /// <summary>Abbrechen; danach wirkungslos (auf den Worker wartet das Board).</summary>
     procedure Stop;
     /// <summary>Anbieter des Trackers ATarget; nil ohne.</summary>
@@ -196,6 +216,45 @@ begin
   TAtlasCiCancels.Cancel(FCancel);
 end;
 
+function TAtlasIdeBoardLoad.LockSource: TAtlasBoardLockSource;
+begin
+  Result.Rights := FHooks.Rights;
+  Result.Target := FTarget;
+  Result.StartLock := FHooks.StartLock;
+  Result.ReviewLock := FHooks.ReviewLock;
+end;
+
+function TAtlasIdeBoardLoad.LockOf(const ACard: TAtlasBoardCard): TAtlasBoardCardLock;
+begin
+  Result := TAtlasBoardPlan.CardLock(LockSource, ACard);
+end;
+
+procedure TAtlasIdeBoardLoad.ShowSnapshot(const AFrame: IAtlasBoardView; const ASnapshot: TAtlasBoardSnapshot;
+  const AStatus: string);
+begin
+  AFrame.SetSnapshot(ASnapshot, AStatus);
+  AFrame.SetLocks(TAtlasBoardPlan.CardLocks(LockSource, ASnapshot.Cards));
+end;
+
+procedure TAtlasIdeBoardLoad.UpdateRights;
+var
+  mFrame: IAtlasBoardView;
+begin
+  mFrame := TAtlasTrackerViews.BoardView;
+  if not FStopped and (mFrame <> nil) then
+  begin
+    mFrame.SetLocks(TAtlasBoardPlan.CardLocks(LockSource, mFrame.Snapshot.Cards));
+  end;
+end;
+
+procedure TAtlasIdeBoardLoad.ReloadRights;
+begin
+  if FHooks.Rights <> nil then
+  begin
+    FHooks.Rights.Reload(FTarget);
+  end;
+end;
+
 procedure TAtlasIdeBoardLoad.UpdateActive;
 var
   mFrame: IAtlasBoardView;
@@ -235,7 +294,7 @@ begin
     TAtlasBoardLoadView.Cached:
       begin
         mWhen := FormatDateTime('dd.mm.yyyy hh:nn', TTimeZone.Local.ToLocalTime(mCached.Fetched), FormatSettings);
-        AFrame.SetSnapshot(mCached, TAtlasBoardMessages.Fmt(TAtlasBoardMessageId.BoardOffline,
+        ShowSnapshot(AFrame, mCached, TAtlasBoardMessages.Fmt(TAtlasBoardMessageId.BoardOffline,
           [mWhen, ErrorText(AError)]));
         UpdateActive;
       end;
@@ -284,7 +343,7 @@ begin
   begin
     mNotice := TAtlasBoardMessages.Text(TAtlasBoardMessageId.BoardErrorScopes);
   end;
-  mFrame.SetSnapshot(mSnapshot, mNotice);
+  ShowSnapshot(mFrame, mSnapshot, mNotice);
   mFrame.SetCanDrag(AWrite);
   UpdateActive;
 end;
@@ -341,7 +400,7 @@ begin
     // Sofort der letzte Stand; frisch geladen ersetzt ihn.
     if not AFrame.HasSnapshot and TAtlasTrackerBoard.Load(FCacheFolder, AJob.Target, mCached) then
     begin
-      AFrame.SetSnapshot(mCached, '');
+      ShowSnapshot(AFrame, mCached, '');
     end;
     AFrame.SetLoading(True);
     FRun.Started;

@@ -80,6 +80,16 @@ begin
   Host.AddSwitch('vcs.commitMessage.fillDialog',
     TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsCommitFillDialog));
   AddNote(cNoteHeight, TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsCommitHint));
+  // Fenster „Atlas-Commits aufteilen“ (#2589, experimentell).
+  AddTitle(TAtlasVcsShellTextId.SettingsVcsCommitSplitTitle);
+  Host.AddSwitch('vcs.commitSplit', TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsCommitSplit));
+  AddNote(cNoteHeight, TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsCommitSplitHint));
+  // Fenster „Atlas-Vergleich“ (#2055).
+  AddTitle(TAtlasVcsShellTextId.SettingsVcsCompareTitle);
+  Host.AddSwitch('vcs.structuredDiff', TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsCompare));
+  Host.AddSwitch('vcs.structuredDiff.hideMoved',
+    TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsCompareHideMoved));
+  AddNote(cNoteHeight, TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsCompareHint));
 end;
 
 procedure TAtlasSettingsVcsPart.WindowReady;

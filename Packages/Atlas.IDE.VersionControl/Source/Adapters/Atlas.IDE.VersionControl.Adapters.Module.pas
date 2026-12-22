@@ -3,11 +3,11 @@
 /// <remarks>
 /// Modulklasse der Versionsverwaltung (#1891): erfüllt IAtlasModule und, nach dem Speichern der Optionen (#1905),
 /// IAtlasAppliesSettings und IAtlasFollowsTheme: settings.json neu lesen, damit ein neuer Pfad und ein neues
-/// Zeitlimit sofort gelten, und die Änderungsmarken (#507), die Leiste über erzeugten Dateien (#3855), das Fenster
-/// „Atlas-Branches“ (#2586) und die Merge-Konflikte (#1892) nachziehen, solange der Teil „Vcs“ der Feature-Tabelle
-/// läuft. Über IAtlasFollowsEditorView bleibt die Leiste der Merge-Risiken (#3637) nach einem anderen Reiter
-/// bedienbar und erscheint in neuen Editorfenstern. Ob der Teil läuft und was dabei geschieht, reicht ihr die
-/// Composition
+/// Zeitlimit sofort gelten, und die Änderungsmarken (#507), die Leiste über erzeugten Dateien (#3855), die Fenster
+/// „Atlas-Branches“ (#2586) und „Atlas-Commits aufteilen“ (#2589) und die Merge-Konflikte (#1892) nachziehen, solange
+/// der Teil „Vcs“ der Feature-Tabelle läuft. Über IAtlasFollowsEditorView bleibt die Leiste der Merge-Risiken (#3637)
+/// nach einem anderen Reiter bedienbar und erscheint in neuen Editorfenstern. Ob der Teil läuft und was dabei
+/// geschieht, reicht ihr die Composition
 /// (Atlas.IDE.VersionControl.Shell.Composition) als Methodenreferenzen.</remarks>
 unit Atlas.IDE.VersionControl.Adapters.Module;
 
@@ -102,7 +102,7 @@ procedure TAtlasVcsModule.ApplySettings;
 begin
   FHooks.Reload();
   // Änderungsmarken (#507), Leiste über erzeugten Dateien (#3855), Branch-Übersicht (#2586), Commit-Dialog (#2587) und
-  // Merge-Konflikte (#1892): nur, solange der Teil läuft.
+  // „Commits aufteilen“ (#2589), Merge-Konflikte (#1892): nur, solange der Teil läuft.
   if FHooks.Started() then
   begin
     FHooks.ApplyFeatures();

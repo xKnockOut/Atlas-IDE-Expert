@@ -1,0 +1,272 @@
+﻿/// <summary>Tests der Sperren mangels Recht im Fenster „Atlas-Issue“ (Atlas.IDE.Tracker.Issues.IssueLocks).</summary>
+/// <remarks>Fenster und Rechte sind Ersatz im Speicher; Kontext, Checkliste und Anbieter sind echt. Ohne Transport
+/// lehnt jedes Schreiben der Checkliste sofort ab, wie ein Tracker ohne Schreibrecht.</remarks>
+unit Atlas.IDE.Tracker.Issues.IssueLocks.Tests;
+
+interface
+
+uses
+  DUnitX.TestFramework,
+  Atlas.Core.Tracker.TestSupport,
+  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.IssueLocks,
+  Atlas.IDE.Tracker.Issues.IssueContext,
+  Atlas.IDE.Tracker.Issues.IssueChecklists,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
+  Atlas.IDE.Tracker.Issues.Contract.IssueView;
+
+type
+  /// <summary>Tests von TAtlasIdeIssueLocks.</summary>
+  [TestFixture]
+  [Category('Atlas.IDE.Tracker')]
+  TAtlasIdeIssueLocksTests = class
+  private
+    /// <summary>Einstellungen vor dem Test.</summary>
+    FSettings: TAtlasSettingsSource;
+    /// <summary>Fehlende Rechte.</summary>
+    FRights: TAskedRights;
+    /// <summary>Hält FRights.</summary>
+    FRightsRef: IAtlasTrackerRights;
+    /// <summary>Gezeigtes und gewähltes Issue.</summary>
+    FContext: TAtlasIdeIssueContext;
+    /// <summary>Checkliste mit gemerkten Ablehnungen.</summary>
+    FChecklists: TAtlasIdeIssueChecklists;
+    /// <summary>Prüfling.</summary>
+    FLocks: TAtlasIdeIssueLocks;
+    /// <summary>Inhalt des Fensters.</summary>
+    FView: IAtlasIssueView;
+    /// <summary>Zeigt AKey bei ATarget wie beim Laden: Checkliste, Sperren, Inhalt.</summary>
+    procedure ShowIssue(const ATarget: TAtlasTrackerTarget; const AKey: string);
+    /// <summary>Kästchen anklicken; True, wenn der Klick bis zum Tracker kam (und dort abgelehnt wurde).</summary>
+    function ToggleReachesTracker: Boolean;
+    /// <summary>Setzt die fehlenden Rechte und zieht die Sperren nach, wie nach dem Lesen.</summary>
+    procedure ReadRights(AMissing: TAtlasTrackerRightSet);
+  public
+    /// <summary>Offenes Fenster, alle Rechte vorhanden, „Beginnen“ gesperrt.</summary>
+    [Setup]
+    procedure Setup;
+    /// <summary>Nimmt Fenster und Einstellungen zurück.</summary>
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Jede Aktion fragt nach ihrem Recht am gezeigten Issue, mit dem, der es angelegt hat.</summary>
+    [Test]
+    procedure EachActionAsksForItsRight;
+    /// <summary>Eine Unteraufgabe braucht verknüpfen und anlegen, „Verknüpfen“ nur das eine.</summary>
+    [Test]
+    procedure SubtaskNeedsTheRightToCreate;
+    /// <summary>Gelesene Rechte sperren und geben frei, solange das Issue gezeigt wird.</summary>
+    [Test]
+    procedure UpdateFollowsTheRights;
+    /// <summary>Ohne gezeigtes Issue, ohne Dienst und nach dem Abmelden bleibt alles frei.</summary>
+    [Test]
+    procedure NothingToAskMeansFree;
+    /// <summary>Während ein anderes Issue lädt, folgen Kommentar und Anhang schon ihm, der Rest dem gezeigten.
+    /// </summary>
+    [Test]
+    procedure CommentAndAttachFollowTheSelectedIssue;
+    /// <summary>Checkliste abgelehnt, dann fehlt das Recht: Es ersetzt die Ablehnung, mit dem Recht ist die Liste
+    /// wieder schreibbar.</summary>
+    [Test]
+    procedure MissingRightReplacesTheDenial;
+    /// <summary>Mit vorhandenem Recht bleibt eine Ablehnung (Workflow-Regel) gemerkt, ebenso die anderer Tracker.
+    /// </summary>
+    [Test]
+    procedure DenialStaysWithoutALock;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  Atlas.Plugin.Settings.Values,
+  Atlas.Tests.FixedSettings,
+  Atlas.IDE.Tracker.Issues.IssueView.TestSupport,
+  Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Providers.GitHub,
+  Atlas.IDE.Tracker.Issues.Views;
+
+{ TAtlasIdeIssueLocksTests }
+
+procedure TAtlasIdeIssueLocksTests.Setup;
+var
+  mHooks: TAtlasIssueLockHooks;
+begin
+  FSettings := TAtlasSettings.Source;
+  TAtlasSettings.Use(TTestSettings.Fixed(TAtlasPluginSettings.Defaults));
+  FRights := TAskedRights.Create([]);
+  FRightsRef := FRights;
+  FView := TFakeIssueView.Create;
+  UseIssueView(FView);
+  FContext := TAtlasIdeIssueContext.Create(nil,
+    function(const AProvider: string): IAtlasTrackerProvider
+    begin
+      Result := TAtlasGitHubTracker.Create;
+    end, nil, '');
+  FContext.Start;
+  FChecklists := TAtlasIdeIssueChecklists.Create(FContext, nil);
+  mHooks := Default(TAtlasIssueLockHooks);
+  mHooks.Rights := FRightsRef;
+  mHooks.StartLock :=
+    function(ATarget: TAtlasTrackerTarget; AIssue: TAtlasTrackerIssue): string
+    begin
+      Result := 'Start ' + AIssue.Key + ' ' + ATarget.Project;
+    end;
+  mHooks.ReviewLock :=
+    function(ATarget: TAtlasTrackerTarget; AIssue: TAtlasTrackerIssue): string
+    begin
+      Result := 'Review ' + AIssue.Key + ' ' + ATarget.Project;
+    end;
+  FLocks := TAtlasIdeIssueLocks.Create(FContext, FChecklists, mHooks);
+end;
+
+procedure TAtlasIdeIssueLocksTests.TearDown;
+begin
+  FreeAndNil(FLocks);
+  FreeAndNil(FChecklists);
+  FreeAndNil(FContext);
+  FView := nil;
+  FRights := nil;
+  FRightsRef := nil;
+  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TAtlasSettings.Use(FSettings);
+  FSettings := Default(TAtlasSettingsSource);
+end;
+
+procedure TAtlasIdeIssueLocksTests.ShowIssue(const ATarget: TAtlasTrackerTarget; const AKey: string);
+var
+  mDetails: TAtlasTrackerDetails;
+  mEntry: TAtlasIssueHistoryEntry;
+begin
+  mEntry := TAtlasIssueHistoryEntry.Create(ATarget, AKey);
+  mDetails := TAtlasTrackerDetails.Empty;
+  mDetails.Key := AKey;
+  mDetails.Author := 'anna';
+  mDetails.Description := '- [ ] a';
+  FContext.Select(mEntry);
+  FChecklists.Prepare(FView, mEntry);
+  FContext.Shown := mEntry;
+  FLocks.Apply(FView, mDetails);
+  FView.ShowDetails(mDetails, 0, '', False);
+end;
+
+function TAtlasIdeIssueLocksTests.ToggleReachesTracker: Boolean;
+begin
+  FView.SetFlag(TAtlasIssueFlag.ChecklistReadOnly, False);
+  FChecklists.Toggle(0);
+  Result := TAtlasIssueFlag.ChecklistReadOnly in FView.Flags;
+end;
+
+procedure TAtlasIdeIssueLocksTests.ReadRights(AMissing: TAtlasTrackerRightSet);
+begin
+  FRights.Denied := AMissing;
+  FLocks.Update;
+end;
+
+procedure TAtlasIdeIssueLocksTests.EachActionAsksForItsRight;
+var
+  mLocks: TAtlasIssueLocks;
+begin
+  FRights.Denied := [Low(TAtlasTrackerRight)..High(TAtlasTrackerRight)];
+  ShowIssue(YouTrackTarget, 'ATL-12');
+  mLocks := FView.State.Locks;
+  Assert.AreEqual('Start ATL-12 ATL', mLocks.Start);
+  Assert.AreEqual('Review ATL-12 ATL', mLocks.Review);
+  Assert.AreEqual('UpdateIssue ATL-12 anna', mLocks.Edit);
+  Assert.AreEqual('Comment ATL-12 anna', mLocks.Comment);
+  Assert.AreEqual('Attach ATL-12 anna', mLocks.Attach);
+  Assert.AreEqual('LinkIssue ATL-12 anna', mLocks.Links);
+  Assert.AreEqual('LinkIssue ATL-12 anna', mLocks.Subtask);
+end;
+
+procedure TAtlasIdeIssueLocksTests.SubtaskNeedsTheRightToCreate;
+begin
+  FRights.Denied := [TAtlasTrackerRight.CreateIssue];
+  ShowIssue(YouTrackTarget, 'ATL-12');
+  Assert.AreEqual('', FView.State.Locks.Links);
+  Assert.AreEqual('CreateIssue ATL-12 anna', FView.State.Locks.Subtask);
+end;
+
+procedure TAtlasIdeIssueLocksTests.UpdateFollowsTheRights;
+begin
+  ShowIssue(YouTrackTarget, 'ATL-12');
+  Assert.AreEqual('', FView.State.Locks.Comment, 'noch nicht gelesen');
+  ReadRights([TAtlasTrackerRight.Comment]);
+  Assert.AreEqual('Comment ATL-12 anna', FView.State.Locks.Comment);
+  Assert.AreEqual('', FView.State.Locks.Attach);
+  ReadRights([]);
+  Assert.AreEqual('', FView.State.Locks.Comment, 'wieder frei');
+end;
+
+procedure TAtlasIdeIssueLocksTests.NothingToAskMeansFree;
+var
+  mFree: TAtlasIdeIssueLocks;
+begin
+  ReadRights([TAtlasTrackerRight.Comment]);
+  Assert.AreEqual('', FView.State.Locks.Comment, 'kein Issue im Fenster');
+  ShowIssue(YouTrackTarget, 'ATL-12');
+  Assert.AreNotEqual('', FView.State.Locks.Comment);
+  mFree := TAtlasIdeIssueLocks.Create(FContext, FChecklists, Default(TAtlasIssueLockHooks));
+  try
+    mFree.Update;
+  finally
+    mFree.Free;
+  end;
+  Assert.AreEqual('', FView.State.Locks.Comment, 'ohne Dienst');
+  Assert.AreEqual('', FView.State.Locks.Start);
+  Assert.AreEqual('', FView.State.Locks.Review);
+  FLocks.Update;
+  Assert.AreNotEqual('', FView.State.Locks.Comment);
+  FLocks.Stop;
+  FLocks.Update;
+  Assert.AreEqual('', FView.State.Locks.Comment, 'abgemeldet');
+end;
+
+procedure TAtlasIdeIssueLocksTests.CommentAndAttachFollowTheSelectedIssue;
+begin
+  ShowIssue(YouTrackTarget, 'ATL-12');
+  FContext.Select(TAtlasIssueHistoryEntry.Create(YouTrackTarget, 'KASSE-3'));
+  ReadRights([TAtlasTrackerRight.Comment, TAtlasTrackerRight.Attach, TAtlasTrackerRight.UpdateIssue]);
+  Assert.AreEqual('Comment KASSE-3', FView.State.Locks.Comment, 'wer es angelegt hat, ist noch unbekannt');
+  Assert.AreEqual('Attach KASSE-3', FView.State.Locks.Attach);
+  Assert.AreEqual('UpdateIssue ATL-12 anna', FView.State.Locks.Edit);
+  Assert.AreEqual('Start ATL-12 ATL', FView.State.Locks.Start);
+  Assert.AreEqual('Review ATL-12 ATL', FView.State.Locks.Review);
+end;
+
+procedure TAtlasIdeIssueLocksTests.MissingRightReplacesTheDenial;
+begin
+  ShowIssue(GitHubTarget, '#12');
+  Assert.IsTrue(ToggleReachesTracker, 'mit Recht wird geschrieben');
+  ReadRights([TAtlasTrackerRight.UpdateIssue]);
+  Assert.IsFalse(TAtlasIssueFlag.ChecklistReadOnly in FView.Flags, 'nur ein Grund: das Recht');
+  Assert.IsFalse(ToggleReachesTracker, 'gesperrt');
+  ReadRights([]);
+  Assert.IsFalse(TAtlasIssueFlag.ChecklistReadOnly in FView.Flags, 'wieder schreibbar');
+  ShowIssue(GitHubTarget, '#12');
+  Assert.IsFalse(TAtlasIssueFlag.ChecklistReadOnly in FView.Flags, 'auch neu gezeigt');
+  Assert.IsTrue(ToggleReachesTracker);
+end;
+
+procedure TAtlasIdeIssueLocksTests.DenialStaysWithoutALock;
+var
+  mOther: TAtlasTrackerTarget;
+begin
+  ShowIssue(GitHubTarget, '#12');
+  Assert.IsTrue(ToggleReachesTracker);
+  ReadRights([TAtlasTrackerRight.Comment]);
+  Assert.IsTrue(TAtlasIssueFlag.ChecklistReadOnly in FView.Flags, 'das Recht ist da, der Tracker lehnt trotzdem ab');
+  // Fehlt das Recht in einem anderen Projekt, sagt das nichts über diese Ablehnung.
+  mOther := GitHubTarget;
+  mOther.Project := 'beispiel/anderes';
+  FRights.Denied := [TAtlasTrackerRight.UpdateIssue];
+  ShowIssue(mOther, '#12');
+  FRights.Denied := [];
+  ShowIssue(GitHubTarget, '#12');
+  Assert.IsTrue(TAtlasIssueFlag.ChecklistReadOnly in FView.Flags, 'Ablehnung eines anderen Trackers');
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TAtlasIdeIssueLocksTests);
+
+end.

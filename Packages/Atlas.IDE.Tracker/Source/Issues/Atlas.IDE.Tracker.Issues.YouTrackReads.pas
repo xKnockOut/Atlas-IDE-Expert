@@ -1,13 +1,14 @@
 ﻿/// <summary>Lesende Zusatzfähigkeiten des Anbieters YouTrack, ausgelagert aus seiner Klasse.</summary>
 /// <remarks>
-/// Vorfahr von TAtlasYouTrackTracker (Atlas.IDE.Tracker.Issues.Providers.YouTrack). Hier stehen Fähigkeiten, die nur
-/// lesen und eine Anfrage an eine eigene Unit weiterreichen; die Klasse des Anbieters bleibt so überschaubar. Supports
-/// findet sie am Anbieter wie seine eigenen.</remarks>
+/// Vorfahr von TAtlasYouTrackTracker (Atlas.IDE.Tracker.Issues.Providers.YouTrack), selbst über den gehaltenen Teilen
+/// (TAtlasYouTrackParts). Hier stehen Fähigkeiten, die nur lesen und eine Anfrage an eine eigene Unit weiterreichen; die
+/// Klasse des Anbieters bleibt so überschaubar. Supports findet sie am Anbieter wie seine eigenen.</remarks>
 unit Atlas.IDE.Tracker.Issues.YouTrackReads;
 
 interface
 
 uses
+  Atlas.IDE.Tracker.Issues.YouTrackParts,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.SprintReport,
@@ -16,7 +17,7 @@ uses
 type
   /// <summary>Anbieter YouTrack, Teil „nur lesen“: Sprint-Bericht (TAtlasYouTrackReports) und eigene Zeitbuchungen
   /// (TAtlasYouTrackWorkItems).</summary>
-  TAtlasYouTrackReads = class(TInterfacedObject, IAtlasTrackerSprintReports, IAtlasTrackerTimeReader)
+  TAtlasYouTrackReads = class(TAtlasYouTrackParts, IAtlasTrackerSprintReports, IAtlasTrackerTimeReader)
   public
     /// <inheritdoc/>
     function SprintReport(const ARequest: TAtlasBoardRequest;

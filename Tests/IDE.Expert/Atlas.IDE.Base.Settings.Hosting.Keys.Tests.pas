@@ -153,10 +153,12 @@ begin
     Assert.IsTrue(mPage.StartupCheckBox.Checked, 'Prüfung beim Start standardmäßig an');
     mSettings := TAtlasPluginSettings.Defaults;
     mSettings.KeyStartupCheck := False;
+    Assert.IsTrue(mPage.AssignIdeCommandsBox.Checked, 'Tasten für IDE-Befehle standardmäßig an (#3759)');
     mPage.LoadFrom(mSettings);
     Assert.IsFalse(mPage.StartupCheckBox.Checked);
     mPage.OverviewBox.Checked := False;
     mPage.StartupCheckBox.Checked := True;
+    mPage.AssignIdeCommandsBox.Checked := False;
     mSaved := TAtlasPluginSettings.Defaults;
     mPage.SaveTo(mSaved);
   finally
@@ -164,6 +166,7 @@ begin
   end;
   Assert.IsFalse(mSaved.KeyOverview);
   Assert.IsTrue(mSaved.KeyStartupCheck);
+  Assert.IsFalse(mSaved.AssignIdeCommands);
 end;
 
 initialization

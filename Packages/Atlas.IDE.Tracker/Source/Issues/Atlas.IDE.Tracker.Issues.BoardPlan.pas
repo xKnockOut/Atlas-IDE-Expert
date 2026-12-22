@@ -1,4 +1,5 @@
-﻿/// <summary>Entscheidungen des Fensters „Atlas-Board“, ohne IDE prüfbar: Laden, Hinweise und Verschieben.</summary>
+﻿/// <summary>Entscheidungen des Fensters „Atlas-Board“, ohne IDE prüfbar: Laden, Hinweise, Verschieben und Sperren.
+/// </summary>
 /// <remarks>
 /// Entscheidungen des Fensters „Atlas-Board“ (#1272) ohne IDE prüfbar (#1967); die IDE
 /// (Atlas.IDE.Tracker.Issues.IdeBoard) ruft nur noch Fenster, Dialog und Hintergrundarbeiter:
@@ -9,6 +10,7 @@
 /// - Ob gezogen werden darf (ohne Verbindung gesperrt, Workflow von YouTrack) und ob die Fehlermeldung die
 ///   erlaubten Übergänge nennt. Nach der Rückfrage findet Relocate Karte und Spalte über Kennung und Namen im
 ///   dann gezeigten Stand wieder.
+/// - Sperren der Karten ohne Recht im Tracker (#2437): der Grund je Karte als Text für die Ansicht.
 /// - Stand des Ladens (TAtlasBoardLoadRun): Jedes Laden beginnt mit einer neuen Generation und ohne
 ///   Ladezustand; nur die Antwort der jüngsten Generation zählt und beendet ihn.</remarks>
 unit Atlas.IDE.Tracker.Issues.BoardPlan;
@@ -16,9 +18,11 @@ unit Atlas.IDE.Tracker.Issues.BoardPlan;
 interface
 
 uses
+  System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Board;
+  Atlas.IDE.Tracker.Issues.Contract.Board,
+  Atlas.IDE.Tracker.Issues.Contract.Rights;
 
 type
 {$SCOPEDENUMS ON}
@@ -27,9 +31,9 @@ type
   TAtlasBoardLoadView = (Fresh, FreshDenied, Cached, Notice, Silent);
   /// <summary>Grund, den das Fenster bei einem Ladefehler nennt.</summary>
   TAtlasBoardReason = (Token, NoBoard, Timeout, NoTracker, Invalid, Network);
-  /// <summary>Prüfung vor dem Ziehen: erlaubt; ohne Verbindung oder Schreibweg gesperrt; ohne Meldung
-  /// abgelehnt; vom Workflow abgelehnt ohne bzw. mit erlaubten Übergängen.</summary>
-  TAtlasBoardMoveCheck = (Allowed, Locked, Refused, NoTransition, NotAllowed);
+  /// <summary>Prüfung vor dem Ziehen: erlaubt; ohne Verbindung oder Schreibweg gesperrt; ohne Recht im Tracker
+  /// (#2437) gesperrt; ohne Meldung abgelehnt; vom Workflow abgelehnt ohne bzw. mit erlaubten Übergängen.</summary>
+  TAtlasBoardMoveCheck = (Allowed, Locked, NoRight, Refused, NoTransition, NotAllowed);
   /// <summary>Klick auf eine Karte: nichts, Vorschau oder Seite im Browser.</summary>
   TAtlasBoardCardOpen = (None, Preview, Browse);
 {$SCOPEDENUMS OFF}
@@ -54,6 +58,18 @@ type
     property Loading: Boolean read FLoading;
   end;
 
+  /// <summary>Woraus sich die Sperren der Karten ergeben (#2437).</summary>
+  TAtlasBoardLockSource = record
+    /// <summary>Rechte im Tracker; nil = alles erlaubt.</summary>
+    Rights: IAtlasTrackerRights;
+    /// <summary>Verbindung des gezeigten Boards.</summary>
+    Target: TAtlasTrackerTarget;
+    /// <summary>Grund, warum „Beginnen“ für ein Issue gesperrt ist; '' = frei, nil = immer frei.</summary>
+    StartLock: TFunc<TAtlasTrackerIssue, string>;
+    /// <summary>Grund, warum „Prüfen …“ für ein Issue gesperrt ist; '' = frei, nil = immer frei.</summary>
+    ReviewLock: TFunc<TAtlasTrackerIssue, string>;
+  end;
+
   TAtlasBoardPlan = class
   public
     /// <summary>Kennung aus einem anderen Repository (GitHub „owner/repo#12“).</summary>
@@ -74,9 +90,16 @@ type
     /// <summary>Anderer Tracker (Projektwechsel): Auswahl von Board und Sprint und der Stand gelten nicht mehr.
     /// </summary>
     class function TargetChanged(const AOld, ANew: TAtlasTrackerTarget): Boolean; static;
-    /// <summary>Darf ACard nach AColumn gezogen werden?</summary>
-    class function MoveCheck(AOnline, ACanWrite: Boolean; const ASnapshot: TAtlasBoardSnapshot;
+    /// <summary>Darf ACard nach AColumn gezogen werden? ARight: Recht im Tracker an dieser Karte.</summary>
+    class function MoveCheck(AOnline, ACanWrite, ARight: Boolean; const ASnapshot: TAtlasBoardSnapshot;
       ACard, AColumn: Integer): TAtlasBoardMoveCheck; static;
+    /// <summary>Sperre der Karte ACard nach ASource; frei sind Karten aus GitHub Projects v2 (eigene Rechte) und aus
+    /// anderen Repositories.</summary>
+    class function CardLock(const ASource: TAtlasBoardLockSource; const ACard: TAtlasBoardCard): TAtlasBoardCardLock;
+      static;
+    /// <summary>Sperren der Karten ACards in ihrer Reihenfolge.</summary>
+    class function CardLocks(const ASource: TAtlasBoardLockSource;
+      const ACards: TArray<TAtlasBoardCard>): TArray<TAtlasBoardCardLock>; static;
     /// <summary>Nennt die Meldung zum gescheiterten Verschieben die erlaubten Übergänge (abgelehnt unter einer
     /// Zustandsmaschine)?</summary>
     class function ShowsTransitions(const ACard: TAtlasBoardCard; const AResult: TAtlasTrackerWriteResult): Boolean;
@@ -93,8 +116,9 @@ type
 implementation
 
 uses
-  System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Board;
+  System.Generics.Collections,
+  Atlas.IDE.Tracker.Issues.Board,
+  Atlas.IDE.Tracker.Issues.Rights;
 
 class function TAtlasBoardPlan.Foreign(const AKey: string): Boolean;
 begin
@@ -177,12 +201,16 @@ begin
   Result := not SameText(ANew.Key, AOld.Key);
 end;
 
-class function TAtlasBoardPlan.MoveCheck(AOnline, ACanWrite: Boolean; const ASnapshot: TAtlasBoardSnapshot;
+class function TAtlasBoardPlan.MoveCheck(AOnline, ACanWrite, ARight: Boolean; const ASnapshot: TAtlasBoardSnapshot;
   ACard, AColumn: Integer): TAtlasBoardMoveCheck;
 begin
   if not AOnline or not ACanWrite then
   begin
     Result := TAtlasBoardMoveCheck.Locked;
+  end
+  else if not ARight then
+  begin
+    Result := TAtlasBoardMoveCheck.NoRight;
   end
   else if TAtlasBoardTransitions.Allowed(ASnapshot, ACard, AColumn) then
   begin
@@ -199,6 +227,81 @@ begin
   else
   begin
     Result := TAtlasBoardMoveCheck.NotAllowed;
+  end;
+end;
+
+/// <summary>Grund, warum das Issue von ACard ohne „Issue bearbeiten“ nicht zu ändern ist; '' = frei.</summary>
+function ChangeLock(const ASource: TAtlasBoardLockSource; const ACard: TAtlasBoardCard): string;
+begin
+  Result := '';
+  // Ein anderes Repository als das des Ziels ist unbekannt.
+  if TAtlasBoardPlan.Actionable(ACard.Key) then
+  begin
+    Result := TAtlasTrackerRightsPlan.Lock(ASource.Rights, TAtlasTrackerRightAsk.ForIssue(ASource.Target, ACard.Key,
+      ACard.Author), TAtlasTrackerRight.UpdateIssue);
+  end;
+end;
+
+/// <summary>Grund, warum ACard nicht zu ziehen ist; AChange aus ChangeLock. Projects v2 hat eigene Rechte: Das Ziehen
+/// ändert dort das Projekt, nicht das Issue.</summary>
+function MoveLock(const ACard: TAtlasBoardCard; const AChange: string): string;
+begin
+  Result := AChange;
+  if ACard.ItemId <> '' then
+  begin
+    Result := '';
+  end;
+end;
+
+/// <summary>Sperren von ACard außer dem Ziehen; AChange aus ChangeLock. „Beginnen“ und „Prüfen …“ brauchen dasselbe
+/// Recht, wenn sie das Issue ändern: Ohne AChange sind sie frei, ohne zu fragen.</summary>
+function ActionLocks(const ASource: TAtlasBoardLockSource; const ACard: TAtlasBoardCard;
+  const AChange: string): TAtlasBoardCardLock;
+begin
+  Result := Default(TAtlasBoardCardLock);
+  Result.Change := AChange;
+  if (AChange <> '') and Assigned(ASource.StartLock) then
+  begin
+    Result.Start := ASource.StartLock(ACard.Issue);
+  end;
+  if (AChange <> '') and Assigned(ASource.ReviewLock) then
+  begin
+    Result.Review := ASource.ReviewLock(ACard.Issue);
+  end;
+end;
+
+class function TAtlasBoardPlan.CardLock(const ASource: TAtlasBoardLockSource;
+  const ACard: TAtlasBoardCard): TAtlasBoardCardLock;
+begin
+  Result := CardLocks(ASource, TArray<TAtlasBoardCard>.Create(ACard))[0];
+end;
+
+class function TAtlasBoardPlan.CardLocks(const ASource: TAtlasBoardLockSource;
+  const ACards: TArray<TAtlasBoardCard>): TArray<TAtlasBoardCardLock>;
+var
+  mIndex: Integer;
+  mChange: string;
+  mLock: TAtlasBoardCardLock;
+  mKnown: TDictionary<string, TAtlasBoardCardLock>;
+begin
+  Result := nil;
+  SetLength(Result, Length(ACards));
+  // Die Fragen nach „Beginnen“ und „Prüfen …“ lesen .atlas: bei gleichem Grund (Recht und Projekt) nur einmal.
+  mKnown := TDictionary<string, TAtlasBoardCardLock>.Create;
+  try
+    for mIndex := 0 to High(ACards) do
+    begin
+      mChange := ChangeLock(ASource, ACards[mIndex]);
+      if not mKnown.TryGetValue(mChange, mLock) then
+      begin
+        mLock := ActionLocks(ASource, ACards[mIndex], mChange);
+        mKnown.Add(mChange, mLock);
+      end;
+      mLock.Move := MoveLock(ACards[mIndex], mChange);
+      Result[mIndex] := mLock;
+    end;
+  finally
+    mKnown.Free;
   end;
 end;
 

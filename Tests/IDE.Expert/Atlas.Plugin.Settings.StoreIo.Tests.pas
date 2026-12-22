@@ -689,6 +689,9 @@ begin
   ASettings.DiagnosticsMainThreadByModule := False;
   ASettings.DiagnosticsStabilityLog := False;
   ASettings.DiagnosticsStabilityDays := 30;
+  ASettings.DiagnosticsHangGuard := False;
+  ASettings.DiagnosticsHangGuardThresholdMs := 2500;
+  ASettings.DiagnosticsHandleWarnPercent := 60;
   ASettings.DiagnosticsPackageLoadTimes := False;
   ASettings.BuildReloadPackages := True;
   ASettings.ServerStatusWindow := False;
@@ -974,6 +977,9 @@ begin
   Assert.IsFalse(ALoaded.DiagnosticsMainThreadByModule);
   Assert.IsFalse(ALoaded.DiagnosticsStabilityLog);
   Assert.AreEqual(30, ALoaded.DiagnosticsStabilityDays);
+  Assert.IsFalse(ALoaded.DiagnosticsHangGuard);
+  Assert.AreEqual(2500, ALoaded.DiagnosticsHangGuardThresholdMs);
+  Assert.AreEqual(60, ALoaded.DiagnosticsHandleWarnPercent);
   Assert.IsFalse(ALoaded.DiagnosticsPackageLoadTimes);
   Assert.IsTrue(ALoaded.BuildReloadPackages);
   Assert.IsFalse(ALoaded.ServerStatusWindow);

@@ -41,7 +41,8 @@ uses
   System.SysUtils,
   System.SyncObjs,
   Atlas.Common.Compiler.Contract,
-  Atlas.Common.Compiler.LimitedRun;
+  Atlas.Common.Compiler.LimitedRun,
+  Atlas.Tests.Wait;
 
 type
   /// <summary>Prozess, der ALines ausgibt und mit AExitCode endet, auf Wunsch erst nach Cancel.</summary>
@@ -121,16 +122,6 @@ begin
   Result := TLimitedRuns.Run(mProcess, mRequest, ALimits);
 end;
 
-/// <summary>Abbruchwunsch, der immer besteht.</summary>
-function Always: TFunc<Boolean>;
-begin
-  Result :=
-    function: Boolean
-    begin
-      Result := True;
-    end;
-end;
-
 procedure TLimitedRunTests.FinishedRunKeepsExitCodeAndLastLines;
 var
   mRun: TLimitedRun;
@@ -167,14 +158,14 @@ end;
 procedure TLimitedRunTests.CancelStopsProcess;
 begin
   Assert.AreEqual(Ord(TLimitedRunEnd.Cancelled),
-    Ord(RunScript(0, True, False, TRunLimits.Make(60000, Always())).EndKind));
+    Ord(RunScript(0, True, False, TRunLimits.Make(60000, TTestCondition.Always())).EndKind));
 end;
 
 procedure TLimitedRunTests.FinishWinsOverLateCancel;
 var
   mRun: TLimitedRun;
 begin
-  mRun := RunScript(0, True, True, TRunLimits.Make(0, Always()));
+  mRun := RunScript(0, True, True, TRunLimits.Make(0, TTestCondition.Always()));
   Assert.AreEqual(Ord(TLimitedRunEnd.Finished), Ord(mRun.EndKind));
   Assert.AreEqual(7, mRun.ExitCode);
 end;

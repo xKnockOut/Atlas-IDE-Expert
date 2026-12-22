@@ -69,6 +69,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Platform.TeamFile,
+  Atlas.IDE.Tracker.Shell.MyIssues,
   Atlas.IDE.Tracker.Shell.PathSuggestions,
   Atlas.IDE.Tracker.Shell.QueryDialog,
   Atlas.IDE.Tracker.Shell.SettingsBranches,
@@ -597,6 +598,7 @@ begin
         mAccess.EnterToken(mAccess.Provider(AConnection.Provider), AConnection.Target) then
       begin
         TAtlasTrackerChecks.Forget(AConnection);
+        TAtlasTrackerShellMyIssues.AccessChanged;
       end;
     end;
   ASection.Hooks.OnRemove :=
@@ -608,6 +610,7 @@ begin
       begin
         mAccess.RemoveToken(AConnection.Target);
         TAtlasTrackerChecks.Forget(AConnection);
+        TAtlasTrackerShellMyIssues.AccessChanged;
       end;
     end;
 end;

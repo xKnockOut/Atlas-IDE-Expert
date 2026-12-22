@@ -269,6 +269,9 @@ type
     Staged: Boolean;
     /// <summary>Git: Änderung steht (auch) nur im Arbeitsverzeichnis. SVN: immer True.</summary>
     Unstaged: Boolean;
+    /// <summary>Git: Submodul, in dem nur Dateien geändert oder neu sind; sein Commit ist derselbe, "git add" nähme
+    /// also nichts auf. SVN: immer False.</summary>
+    DirtySubmodule: Boolean;
   end;
 
   /// <summary>Herkunft einer Zeile (blame).</summary>
@@ -282,6 +285,9 @@ type
     Date: TDateTime;
     /// <summary>Git: erste Zeile der Commit-Nachricht. SVN: ''.</summary>
     Summary: string;
+    /// <summary>Datei in Revision wie in TAtlasVcsLogFile.RepositoryPath; nach einer Umbenennung ihr damaliger Name. ''
+    /// = unbekannt (SVN nennt nur die Revision).</summary>
+    RepositoryPath: string;
     /// <summary>Zeile ist noch nicht übernommen (lokale Änderung).</summary>
     function Uncommitted: Boolean;
   end;

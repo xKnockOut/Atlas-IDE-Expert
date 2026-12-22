@@ -35,6 +35,8 @@ interface
 uses
   System.SysUtils,
   System.SyncObjs,
+  Atlas.Plugin.Diagnostics.Contract,
+  Atlas.Plugin.Diagnostics.GuiHandles,
   Atlas.Plugin.Diagnostics.StartTimes,
   Atlas.Plugin.Diagnostics.PluginTimings;
 
@@ -128,6 +130,11 @@ type
     DurationMs: Int64;
     At: TDateTime;
     Activity: string;
+    /// <summary>Lief eine Funktion über TAtlasGuard.Run, die für den Hänger einsteht (#4009)? Nicht während Arbeit
+    /// der IDE und im modalen Dialog.</summary>
+    HasFeature: Boolean;
+    /// <summary>Diese Funktion; nur mit HasFeature.</summary>
+    Feature: TAtlasFeature;
     /// <summary>Art des Vordergrundfensters (TAtlasHangWindow.Kind), nie sein Titel.</summary>
     Window: string;
     Frames: TArray<string>;
@@ -139,6 +146,8 @@ type
     /// <summary>Code-Insight-Kompilierungen bisher (#527).</summary>
     CodeInsightCount: Integer;
     CodeInsightMs: Int64;
+    /// <summary>GDI, USER und Adressraum der IDE, gemessen, während der Hauptthread stand (#4010).</summary>
+    Handles: TAtlasGuiHandles;
   end;
 
   /// <summary>Art des Vordergrundfensters für das Protokoll: Der Titel nennt Projekt-, Unit- und Formularnamen
@@ -583,12 +592,31 @@ const
   cHangActivity = '; Atlas: %s, %d ms';
   cHangInStack = '; Atlas im Aufrufstapel';
   cHangWindow = '; Fenster: %s';
+  cHangMemory = '; Speicher: %s'; // german-ok: Protokollzeile
   cHangCodeInsight = '; Code Insight bisher %d-mal, %d ms';
   cHangSummary = 'Sitzung: %d Hänger, längster %d ms, %d mit Atlas';
 
 constructor TAtlasHangMonitor.Create;
 begin
   Create(cDefaultThresholdMs);
+end;
+
+/// <summary>Zustand der IDE beim Hänger, soweit gemessen: Fenster, Speicher und Code Insight, je Teil mit
+/// führendem Strichpunkt.</summary>
+procedure AppendState(ALines: TStringBuilder; const AHang: TAtlasHang);
+begin
+  if AHang.Window <> '' then
+  begin
+    ALines.AppendFormat(cHangWindow, [AHang.Window]);
+  end;
+  if AHang.Handles.Measured then
+  begin
+    ALines.AppendFormat(cHangMemory, [AHang.Handles.LogText]);
+  end;
+  if AHang.CodeInsightCount > 0 then
+  begin
+    ALines.AppendFormat(cHangCodeInsight, [AHang.CodeInsightCount, AHang.CodeInsightMs]);
+  end;
 end;
 
 function TAtlasHangMonitor.Finish(const AHang: TAtlasHang): string;
@@ -623,14 +651,7 @@ begin
     begin
       mLines.Append(cHangInStack);
     end;
-    if AHang.Window <> '' then
-    begin
-      mLines.AppendFormat(cHangWindow, [AHang.Window]);
-    end;
-    if AHang.CodeInsightCount > 0 then
-    begin
-      mLines.AppendFormat(cHangCodeInsight, [AHang.CodeInsightCount, AHang.CodeInsightMs]);
-    end;
+    AppendState(mLines, AHang);
     for mFrame in AHang.Frames do
     begin
       mLines.Append(sLineBreak).Append('    ').Append(mFrame);

@@ -74,6 +74,8 @@ type
     class function Prompts: IAtlasTrackerPrompts; static;
     /// <summary>Alle unter AIID in der Registry von Base bereitgestellten Objekte; leer ohne Registry.</summary>
     class function Registered(const AIID: TGUID): TArray<IInterface>; static;
+    /// <summary>Treffer oder Rechte der bekannten Fehler (#2460) sind neu: allen Ansichten (Debugger) melden.</summary>
+    class procedure KnownErrorsChanged; static;
     /// <summary>Takt, Zustand der IDE und Kontextmenüs; ohne IDE die stille Fassung (nie nil).</summary>
     class function Host: IAtlasTrackerHost; static;
     /// <summary>Dialoge der Zeiterfassung; ohne Fenster die stille Fassung (nie nil).</summary>
@@ -109,6 +111,7 @@ implementation
 uses
   System.SysUtils,
   System.Types,
+  Atlas.IDE.Base.Foundation.KnownErrors,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
@@ -601,6 +604,20 @@ begin
   if mRegistry <> nil then
   begin
     Result := mRegistry.FindAll(AIID);
+  end;
+end;
+
+class procedure TAtlasTrackerViews.KnownErrorsChanged;
+var
+  mItem: IInterface;
+  mView: IAtlasKnownErrorsView;
+begin
+  for mItem in Registered(IAtlasKnownErrorsView) do
+  begin
+    if Supports(mItem, IAtlasKnownErrorsView, mView) then
+    begin
+      mView.KnownErrorsChanged;
+    end;
   end;
 end;
 

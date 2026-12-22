@@ -176,6 +176,8 @@
         <DCCReference Include="Source\UnitSplit\Hosting\Atlas.IDE.Analysis.UnitSplit.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\UnitSplit\Hosting\Atlas.IDE.Analysis.UnitSplit.Hosting.Service.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Analysis.Shell.SettingsSection.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Analysis.Shell.Throttles.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Analysis.Shell.UnitRelations.pas"/>
         <DCCReference Include="Source\MetricsLens\Atlas.IDE.Analysis.MetricsLens.Caption.pas"/>
         <DCCReference Include="Source\MetricsLens\Atlas.IDE.Analysis.MetricsLens.Hosting.Lens.pas"/>
         <DCCReference Include="Source\UnitRelations\Hosting\Atlas.IDE.Analysis.UnitRelations.Hosting.Frame.pas">

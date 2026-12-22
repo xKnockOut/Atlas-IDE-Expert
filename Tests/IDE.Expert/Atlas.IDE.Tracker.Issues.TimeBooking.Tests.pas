@@ -236,7 +236,7 @@ begin
     function(const AName: string): IAtlasTrackerProvider
     begin
       Result := ProviderNamed(AName);
-    end, nil, FStore, nil);
+    end, nil, nil, FStore, nil);
   FBookingRef := FBooking;
   FSpy := TWeekSpy.Create;
   FView := FSpy;

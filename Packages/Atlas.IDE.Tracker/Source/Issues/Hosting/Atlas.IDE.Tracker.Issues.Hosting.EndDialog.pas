@@ -50,6 +50,9 @@
 ///   „Nicht geplant“ und „Duplikat“ entfällt der Pull Request.
 /// - Hinweise (#2644, Request.Notes): je Hinweis eine umbrechende Zeile über den Schritten, etwa Punkte der
 ///   Checkliste ohne Test; sie halten nichts auf.
+/// - Ohne Recht (#2437, Request.Locks bzw. SetLocks; TAtlasEndLocks): Der Abschnitt ist grau mit Schloss und Grund und
+///   geht nicht hinaus, auch wenn die Rechte erst nach dem Öffnen eintreffen. „Senden“ bleibt frei: Ist nichts mehr
+///   zu schreiben, endet das Issue ohne Schreiben. Ein nicht gesendeter Kommentar bleibt im Entwurf.
 /// Entscheidungen (Übergang, Abschluss, Fehlertexte) kommen über IAtlasEndRules
 /// aus dem Root; die Zusammenfassung nach dem Beenden bildet der Root.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.EndDialog;
@@ -69,7 +72,9 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
   Atlas.IDE.Tracker.Issues.Hosting.CommentEditor,
   Atlas.IDE.Tracker.Issues.Hosting.EndPullRows,
+  Atlas.IDE.Tracker.Issues.Hosting.CommentLock,
   Atlas.Vcl.Forms.Dialog,
+  Atlas.Vcl.Controls.ControlLocks,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
@@ -84,6 +89,8 @@ type
 
   TAtlasEndCloseRows = class;
 
+  TAtlasEndLocks = class;
+
   /// <summary>Die Steuerelemente des Dialogs (für Tests und APrepare). Comment ist das Memo des Editors.</summary>
   TAtlasEndDialogParts = record
     /// <summary>Abschnitt „Zeit“ (#2123); nil ohne erfasste Zeit.</summary>
@@ -95,6 +102,8 @@ type
     State: TAtlasValueBox;
     /// <summary>Abschnitt „Abschluss“ (#2135); die Knöpfe sind nil ohne Request.CloseReasons.</summary>
     Close: TAtlasEndCloseRows;
+    /// <summary>Beschriftung des Abschlusses.</summary>
+    CloseLabel: TLabel;
     CloseCompleted: TRadioButton;
     CloseNotPlanned: TRadioButton;
     CloseDuplicate: TRadioButton;
@@ -104,6 +113,8 @@ type
     Pull: TAtlasEndPullRows;
     Editor: TAtlasCommentEditor;
     Comment: TMemo;
+    /// <summary>Beschriftung des Kommentars.</summary>
+    CommentLabel: TLabel;
     HandOver: TCheckBox;
     Assignee: TAtlasValueBox;
     Note: TLabel;
@@ -115,6 +126,8 @@ type
     AddField: TButton;
     Send: TButton;
     Cancel: TButton;
+    /// <summary>Sperren der Abschnitte ohne Recht (#2437).</summary>
+    Locks: TAtlasEndLocks;
   end;
 
   TAtlasTrackerEndDialog = class;
@@ -128,8 +141,14 @@ type
     FKnownFields: TArray<string>;
     FMissingField: string;
     FTimeOff: Boolean;
+    /// <summary>Häkchen „Zeit“, wie es vor der Sperre stand (#2437).</summary>
+    FBookTime: Boolean;
     /// <summary>Zeile für die erfasste Zeit anlegen.</summary>
     procedure AddTime;
+    /// <summary>Abschnitt „Zeit“ sperren bzw. freigeben; ATimeBooked: schon gebucht.</summary>
+    procedure LockTime(ABusy, ATimeBooked: Boolean);
+    /// <summary>„Feld hinzufügen“ zeigen, solange ein Feld fehlt und Felder frei sind.</summary>
+    procedure ShowAddField;
     /// <summary>Zeile für das Feld AName bei ATop anlegen.</summary>
     function NewFieldRow(const AName: string; ATop: Integer): TAtlasEndFieldRow;
     /// <summary>Fehlendes Feld hinzufügen.</summary>
@@ -183,6 +202,8 @@ type
     function CommentText: string;
     /// <summary>Abschluss AClose zeigen.</summary>
     procedure Show(AClose: TAtlasTrackerClose);
+    /// <summary>Beschriftung von „Senden“ nach AClose; ohne Recht zum Schließen bleibt sie neutral.</summary>
+    procedure ShowSend(AClose: TAtlasTrackerClose);
     /// <summary>Vorbelegung: mit Pull Request „Offen lassen“ (schließt der Merge), sonst nach dem Zielzustand.
     /// </summary>
     function Preset: TAtlasTrackerClose;
@@ -203,6 +224,51 @@ type
     procedure PullChanged(Sender: TObject);
     /// <summary>Knöpfe sperren (ABusy) bzw. freigeben; nach dem Schreiben des Zustands bleibt der Abschluss.</summary>
     procedure Lock(ABusy: Boolean; const AProgress: TAtlasTrackerEndProgress);
+  end;
+
+  /// <summary>Sperren des Beenden-Dialogs ohne Recht (#2437): Gründe je Abschnitt, Schloss und Tooltip, Häkchen
+  /// während der Sperre, und welcher Kommentar im Entwurf bleibt. Gehört dem Dialog.</summary>
+  TAtlasEndLocks = class(TComponent)
+  strict private
+    /// <summary>Der Dialog.</summary>
+    FDialog: TAtlasTrackerEndDialog;
+    /// <summary>Gründe je Abschnitt; '' = frei.</summary>
+    FReasons: TAtlasTrackerWriteLocks;
+    /// <summary>Gesperrte Steuerelemente.</summary>
+    FControls: TAtlasControlLocks;
+    /// <summary>Sperre des Kommentarfelds; nil, bis es angelegt ist.</summary>
+    FComment: TAtlasCommentLock;
+    /// <summary>Beschriftung des Zustands ohne Schloss.</summary>
+    FStateCaption: string;
+    /// <summary>Hinweis der Beschriftung des Zustands ohne Sperre.</summary>
+    FStateHint: string;
+    /// <summary>Häkchen „Zuständigkeit übergeben an“, wie es vor der Sperre stand.</summary>
+    FHandOver: Boolean;
+  public
+    /// <summary>Sperren des Dialogs ADialog mit den Gründen AReasons.</summary>
+    constructor CreateLocks(ADialog: TAtlasTrackerEndDialog; const AReasons: TAtlasTrackerWriteLocks);
+    /// <summary>ALabel zeigt ACaption mit Hinweis AHint; mit AReason ein Schloss davor und den Grund als Hinweis.
+    /// </summary>
+    procedure ShowLabel(ALabel: TLabel; const ACaption, AHint, AReason: string);
+    /// <summary>ABox sperren bzw. freigeben: gesperrt ohne Haken, AWanted merkt sich den bisherigen.</summary>
+    procedure LockCheck(ABox: TCheckBox; AOpen: Boolean; const AReason: string; var AWanted: Boolean);
+    /// <summary>Zustand mit der Beschriftung ACaption und ihrem Hinweis AHint.</summary>
+    procedure ShowState(const ACaption, AHint: string);
+    /// <summary>Zustand sperren bzw. freigeben (AOpen: es wird nicht gesendet).</summary>
+    procedure LockState(AOpen: Boolean);
+    /// <summary>Kommentarfeld sperren bzw. freigeben (AOpen: es wird nicht gesendet); Geschriebenes bleibt zu, ohne
+    /// Schloss.</summary>
+    procedure LockComment(AOpen: Boolean);
+    /// <summary>Übergabe sperren bzw. freigeben wie den Kommentar, mit dem sie hinausgeht. Gesperrt rückt die
+    /// Klappliste für das Schloss nach rechts.</summary>
+    procedure LockHandOver(AOpen: Boolean);
+    /// <summary>Der gesendete Kommentar braucht keinen Entwurf mehr; ein wegen der Sperre zurückgehaltener bleibt
+    /// darin.</summary>
+    procedure CommentSent;
+    /// <summary>Gründe je Abschnitt; '' = frei. Wirkt mit dem nächsten Sperren.</summary>
+    property Reasons: TAtlasTrackerWriteLocks read FReasons write FReasons;
+    /// <summary>Gesperrte Steuerelemente.</summary>
+    property Controls: TAtlasControlLocks read FControls;
   end;
 
   /// <summary>Was der Beenden-Dialog bekommt: Issue, Optionen, Zustände und Regeln.</summary>
@@ -262,7 +328,7 @@ type
   public
     /// <summary>Dialog für die Anfrage ARequest.</summary>
     constructor CreateDialog(AOwner: TComponent; const ARequest: TAtlasTrackerEndRequest);
-    /// <summary>Plan nach den Feldern; False bei ungültiger Dauer.</summary>
+    /// <summary>Plan nach den Feldern, ohne gesperrte Abschnitte; False bei ungültiger Dauer.</summary>
     function Plan(out APlan: TAtlasTrackerEndPlan): Boolean;
     /// <summary>Werte des Zustandsfeldes vom Tracker als weitere Vorschläge hinter issues.endStates.</summary>
     procedure SetStates(const AStates: TArray<string>);
@@ -285,7 +351,9 @@ type
     procedure SetTimeOff;
     /// <summary>Kommentar-Editor mit Vorschlägen und Entwurf binden; nil = einfaches Feld.</summary>
     procedure BindAssist(const AAssist: IAtlasCommentAssist);
-    /// <summary>Änderung nach den Feldern.</summary>
+    /// <inheritdoc/>
+    procedure SetLocks(const ALocks: TAtlasTrackerWriteLocks);
+    /// <summary>Änderung nach den Feldern, auch den gesperrten; ohne sie: Plan.</summary>
     function Change: TAtlasTrackerWrite;
     /// <summary>Modal zeigen; True, wenn nach „Senden“ alles geschrieben ist. AOutcome trägt Plan und Fortschritt
     /// auch nach Abbrechen. APrepare (darf nil sein) passt das Fenster vorher an und kann Werte nachladen
@@ -373,6 +441,8 @@ const
   /// <summary>Breite eines Auswahlknopfs über seiner Beschriftung.</summary>
   cRadioPadding = 24;
   cDuplicateWidth = 110;
+  /// <summary>Platz für das Schloss vor einer Beschriftung.</summary>
+  cLockWidth = 24;
   cDoneMark = '✓ ';
   cFailedMark = '✗ ';
 
@@ -520,12 +590,11 @@ begin
     Exit;
   end;
   FTimeOff := True;
+  // Nimmt auch das Schloss: Ohne Zeiterfassung im Projekt hilft kein Recht.
+  LockTime(FDialog.Sending, False);
   mParts.BookTime.Checked := False;
-  mParts.BookTime.Enabled := False;
   mParts.BookTime.Hint := TAtlasTimeStrings.Text(TAtlasTimeTextId.TimeBookOff);
   mParts.BookTime.ShowHint := True;
-  mParts.Duration.Enabled := False;
-  mParts.WorkType.Enabled := False;
 end;
 
 procedure TAtlasEndStepRows.SetFieldValues(const AName: string; const AValues: TArray<string>);
@@ -591,25 +660,54 @@ begin
   end;
 end;
 
+procedure TAtlasEndStepRows.LockTime(ABusy, ATimeBooked: Boolean);
+var
+  mParts: TAtlasEndDialogParts;
+  mReason: string;
+begin
+  mParts := FDialog.FParts;
+  if mParts.BookTime = nil then
+  begin
+    Exit;
+  end;
+  // Gebucht bleibt gesperrt, ebenso bei ausgeschalteter Zeiterfassung (SetTimeOff); dann zählt das Recht nicht.
+  mReason := '';
+  if not ATimeBooked and not FTimeOff then
+  begin
+    mReason := mParts.Locks.Reasons.Time;
+  end;
+  mParts.Locks.LockCheck(mParts.BookTime, not ABusy and not ATimeBooked and not FTimeOff, mReason, FBookTime);
+  mParts.Locks.Controls.Apply(mParts.Duration, mParts.BookTime.Enabled, mReason);
+  mParts.Locks.Controls.Apply(mParts.WorkType, mParts.BookTime.Enabled, mReason);
+end;
+
+procedure TAtlasEndStepRows.ShowAddField;
+begin
+  FDialog.FParts.AddField.Visible := (FMissingField <> '') and (FDialog.FParts.Locks.Reasons.Fields = '');
+end;
+
 procedure TAtlasEndStepRows.Lock(ABusy: Boolean; const AProgress: TAtlasTrackerEndProgress);
 var
   mRow: TAtlasEndFieldRow;
   mParts: TAtlasEndDialogParts;
+  mDone: Boolean;
+  mReason: string;
 begin
   mParts := FDialog.FParts;
-  if mParts.BookTime <> nil then
-  begin
-    // Gebucht bleibt gesperrt, ebenso bei ausgeschalteter Zeiterfassung (SetTimeOff).
-    mParts.BookTime.Enabled := not ABusy and not AProgress.TimeBooked and not FTimeOff;
-    mParts.Duration.Enabled := mParts.BookTime.Enabled;
-    mParts.WorkType.Enabled := mParts.BookTime.Enabled;
-  end;
+  LockTime(ABusy, AProgress.TimeBooked);
   for mRow in mParts.Fields do
   begin
-    mRow.Box.Enabled := not ABusy and not AProgress.FieldDone(TAtlasTrackerFieldValue.Create(mRow.Name,
-      mRow.Box.Value));
+    mDone := AProgress.FieldDone(TAtlasTrackerFieldValue.Create(mRow.Name, mRow.Box.Value));
+    mReason := '';
+    if not mDone then
+    begin
+      mReason := mParts.Locks.Reasons.Fields;
+    end;
+    mParts.Locks.ShowLabel(mRow.Caption, mRow.Name + ':', mRow.Name, mReason);
+    mParts.Locks.Controls.Apply(mRow.Box, not ABusy and not mDone, mReason);
   end;
   mParts.AddField.Enabled := not ABusy;
+  ShowAddField;
 end;
 
 function TAtlasEndStepRows.MarkRejected(const AProgress: TAtlasTrackerEndProgress): string;
@@ -644,7 +742,7 @@ begin
     FMissingField := FDialog.FInput.EndRules.MentionedField(AProgress.Outcome.Message, FKnownFields);
     Result := FMissingField;
   end;
-  mParts.AddField.Visible := FMissingField <> '';
+  ShowAddField;
   if FMissingField <> '' then
   begin
     mParts.AddField.Caption := TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerEndAddField, [FMissingField]);
@@ -686,8 +784,8 @@ var
 begin
   mDialog := FDialog;
   mRow := mDialog.AddRow(2 * cRowHeight);
-  mDialog.AddLabel(mRow, TAtlasGitHubStrings.Text(TAtlasGitHubTextId.EndClose)).Top :=
-    mDialog.ScaleValue(cLabelTop);
+  mDialog.FParts.CloseLabel := mDialog.AddLabel(mRow, TAtlasGitHubStrings.Text(TAtlasGitHubTextId.EndClose));
+  mDialog.FParts.CloseLabel.Top := mDialog.ScaleValue(cLabelTop);
   mTop := mDialog.ScaleValue(cCheckTop);
   mSecond := mDialog.ScaleValue(cRowHeight + cCheckTop);
   mDialog.FParts.CloseCompleted := NewRadio(mDialog, mRow,
@@ -759,6 +857,33 @@ begin
   Result := StringReplace(FDialog.FParts.Comment.Text, #13#10, #10, [rfReplaceAll]);
 end;
 
+procedure TAtlasEndCloseRows.ShowSend(AClose: TAtlasTrackerClose);
+var
+  mParts: TAtlasEndDialogParts;
+  mClose: TAtlasTrackerClose;
+begin
+  mParts := FDialog.FParts;
+  mClose := AClose;
+  // Ohne Recht wird nichts geschlossen, was auch immer gewählt ist.
+  if mParts.Locks.Reasons.Close <> '' then
+  begin
+    mClose := TAtlasTrackerClose.KeepOpen;
+  end;
+  case mClose of
+    TAtlasTrackerClose.Duplicate:
+      mParts.Send.Caption := TAtlasGitHubStrings.Text(TAtlasGitHubTextId.EndSendDuplicate);
+    TAtlasTrackerClose.NotPlanned:
+      mParts.Send.Caption := TAtlasGitHubStrings.Text(TAtlasGitHubTextId.EndSendNotPlanned);
+  else
+    mParts.Send.Caption := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerEndSend);
+    if mParts.Pull.Wanted then
+    begin
+      mParts.Send.Caption := TAtlasGitHubStrings.Text(TAtlasGitHubTextId.EndSendPull);
+    end;
+  end;
+  FitButton(FDialog, mParts.Send);
+end;
+
 /// <summary>Knöpfe, Feld „Duplikat von“ und Beschriftung von „Senden“ nach AClose.</summary>
 procedure TAtlasEndCloseRows.Show(AClose: TAtlasTrackerClose);
 var
@@ -775,25 +900,13 @@ begin
     FUpdating := False;
   end;
   mParts.DuplicateOf.Enabled := mParts.CloseDuplicate.Checked and mParts.CloseDuplicate.Enabled;
-  case AClose of
-    TAtlasTrackerClose.Duplicate:
-      mParts.Send.Caption := TAtlasGitHubStrings.Text(TAtlasGitHubTextId.EndSendDuplicate);
-    TAtlasTrackerClose.NotPlanned:
-      mParts.Send.Caption := TAtlasGitHubStrings.Text(TAtlasGitHubTextId.EndSendNotPlanned);
-  else
-    mParts.Send.Caption := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerEndSend);
-    if mParts.Pull.Wanted then
-    begin
-      mParts.Send.Caption := TAtlasGitHubStrings.Text(TAtlasGitHubTextId.EndSendPull);
-    end;
-  end;
   // Mit Pull Request schließt der Merge das Issue („Closes #n“).
   mParts.CloseKeepOpen.Caption := TAtlasGitHubStrings.Text(TAtlasGitHubTextId.EndCloseKeepOpen);
   if mParts.Pull.Wanted then
   begin
     mParts.CloseKeepOpen.Caption := TAtlasGitHubStrings.Text(TAtlasGitHubTextId.EndCloseByMerge);
   end;
-  FitButton(FDialog, mParts.Send);
+  ShowSend(AClose);
 end;
 
 function TAtlasEndCloseRows.Preset: TAtlasTrackerClose;
@@ -879,6 +992,7 @@ var
   mKey: string;
 begin
   Result := (Chosen = TAtlasTrackerClose.Duplicate) and not AProgress.TransitionDone and
+    (FDialog.FParts.Locks.Reasons.Close = '') and
     not FDialog.FInput.EndRules.DuplicateKey(FDialog.FInput.Key, FDialog.FParts.DuplicateOf.Text, mKey);
   if Result then
   begin
@@ -906,19 +1020,136 @@ procedure TAtlasEndCloseRows.Lock(ABusy: Boolean; const AProgress: TAtlasTracker
 var
   mParts: TAtlasEndDialogParts;
   mOpen: Boolean;
+  mReason: string;
 begin
   mParts := FDialog.FParts;
   if mParts.CloseCompleted = nil then
   begin
     Exit;
   end;
+  mReason := mParts.Locks.Reasons.Close;
+  // Schloss an der Beschriftung, der Grund über der ganzen Zeile: Vor jedem Knopf wäre kein Platz.
+  mParts.Locks.ShowLabel(mParts.CloseLabel, TAtlasGitHubStrings.Text(TAtlasGitHubTextId.EndClose), '', mReason);
+  mParts.CloseCompleted.Parent.Hint := mReason;
+  mParts.CloseCompleted.Parent.ShowHint := mReason <> '';
+  ShowSend(Chosen);
   // Der Abschluss geht mit dem Zustand hinaus; danach bleibt er.
-  mOpen := not ABusy and not AProgress.TransitionDone;
+  mOpen := not ABusy and not AProgress.TransitionDone and (mReason = '');
   mParts.CloseCompleted.Enabled := mOpen;
   mParts.CloseNotPlanned.Enabled := mOpen;
   mParts.CloseDuplicate.Enabled := mOpen;
   mParts.CloseKeepOpen.Enabled := mOpen;
   mParts.DuplicateOf.Enabled := mOpen and mParts.CloseDuplicate.Checked;
+end;
+
+{ TAtlasEndLocks }
+
+constructor TAtlasEndLocks.CreateLocks(ADialog: TAtlasTrackerEndDialog; const AReasons: TAtlasTrackerWriteLocks);
+begin
+  inherited Create(ADialog);
+  FDialog := ADialog;
+  FReasons := AReasons;
+  FControls := TAtlasControlLocks.Create(Self);
+end;
+
+procedure TAtlasEndLocks.ShowLabel(ALabel: TLabel; const ACaption, AHint, AReason: string);
+begin
+  ALabel.Caption := TAtlasControlLocks.LockedCaption(ACaption, AReason);
+  ALabel.Hint := AHint;
+  if AReason <> '' then
+  begin
+    ALabel.Hint := AReason;
+  end;
+  ALabel.ShowHint := True;
+end;
+
+procedure TAtlasEndLocks.LockCheck(ABox: TCheckBox; AOpen: Boolean; const AReason: string; var AWanted: Boolean);
+var
+  mLocked: Boolean;
+begin
+  mLocked := FControls.ReasonOf(ABox) <> '';
+  if (AReason <> '') and not mLocked then
+  begin
+    AWanted := ABox.Checked;
+    ABox.Checked := False;
+  end;
+  FControls.Apply(ABox, AOpen, AReason);
+  if (AReason = '') and mLocked then
+  begin
+    ABox.Checked := AWanted;
+  end;
+end;
+
+procedure TAtlasEndLocks.ShowState(const ACaption, AHint: string);
+begin
+  FStateCaption := ACaption;
+  FStateHint := AHint;
+  ShowLabel(FDialog.FParts.StateLabel, FStateCaption, FStateHint, FReasons.State);
+end;
+
+procedure TAtlasEndLocks.LockState(AOpen: Boolean);
+begin
+  ShowLabel(FDialog.FParts.StateLabel, FStateCaption, FStateHint, FReasons.State);
+  FControls.Apply(FDialog.FParts.State, AOpen, FReasons.State);
+end;
+
+procedure TAtlasEndLocks.LockComment(AOpen: Boolean);
+var
+  mReason: string;
+  mDone: Boolean;
+begin
+  if FComment = nil then
+  begin
+    FComment := TAtlasCommentLock.CreateLock(FDialog, FDialog.FParts.Editor, FDialog.FParts.CommentLabel);
+  end;
+  mDone := FDialog.FRun.Progress.CommentDone;
+  mReason := FReasons.Comment;
+  // Der Schritt schreibt Kommentar und Übergabe; ein dabei zurückgehaltener Kommentar behält sein Schloss.
+  if mDone and (FDialog.FRun.Plan.Change.Comment <> '') then
+  begin
+    mReason := '';
+  end;
+  FComment.Apply(AOpen and not mDone, mReason);
+end;
+
+procedure TAtlasEndLocks.LockHandOver(AOpen: Boolean);
+var
+  mParts: TAtlasEndDialogParts;
+  mReason: string;
+  mLocked, mDone: Boolean;
+  mShift, mLeft: Integer;
+begin
+  mParts := FDialog.FParts;
+  mDone := FDialog.FRun.Progress.CommentDone;
+  mReason := FReasons.Assign;
+  if mDone and (FDialog.FRun.Plan.Change.Assign <> TAtlasTrackerAssign.Keep) then
+  begin
+    mReason := '';
+  end;
+  mLocked := FControls.ReasonOf(mParts.HandOver) <> '';
+  LockCheck(mParts.HandOver, AOpen and not mDone, mReason, FHandOver);
+  FControls.Apply(mParts.Assignee, AOpen and not mDone, mReason);
+  if mLocked = (mReason <> '') then
+  begin
+    Exit;
+  end;
+  mShift := 0;
+  if mReason <> '' then
+  begin
+    mShift := cLockWidth;
+  end;
+  mParts.HandOver.Width := FDialog.ScaleValue(cLabelWidth + mShift);
+  mLeft := FDialog.ScaleValue(cFieldLeft + mShift);
+  mParts.Assignee.SetBounds(mLeft, mParts.Assignee.Top, mParts.Assignee.BoundsRect.Right - mLeft,
+    mParts.Assignee.Height);
+end;
+
+procedure TAtlasEndLocks.CommentSent;
+begin
+  if (FDialog.FRun.Plan.Change.Comment <> '') or (Trim(FDialog.FParts.Comment.Text) = '') then
+  begin
+    FDialog.FParts.Editor.Sent;
+  end;
 end;
 
 { TAtlasTrackerEndDialog }
@@ -934,6 +1165,7 @@ begin
   FInput.Options := ARequest.Options;
   FRun.Plan := TAtlasTrackerEndPlan.Create(TAtlasTrackerWrite.Empty);
   FRun.Progress := TAtlasTrackerEndProgress.Empty;
+  FParts.Locks := TAtlasEndLocks.CreateLocks(Self, ARequest.Locks);
   Caption := TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerEndCaption, [FInput.Key]);
   KeyPreview := True;
   OnKeyDown := DialogKeyDown;
@@ -967,6 +1199,7 @@ begin
   AllowResize(FParts.Editor);
   ActiveControl := FParts.Comment;
   FParts.Close.Start;
+  SetBusy(False);
 end;
 
 procedure TAtlasTrackerEndDialog.AddNotes(const ANotes: TArray<string>);
@@ -1001,15 +1234,14 @@ begin
   mRow := AddRow(cRowHeight);
   mLabel := TLabel.Create(Self);
   mLabel.Parent := mRow;
-  mLabel.Caption := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerEndState);
   mLabel.Left := 0;
   mLabel.Top := ScaleValue(cLabelTop);
   // Lange Beschriftung „Übergang (ab „…“)“ endet mit „…“ vor der Klappliste, voll im Hinweis.
   mLabel.AutoSize := False;
   mLabel.Width := ScaleValue(cLabelWidth);
   mLabel.EllipsisPosition := epEndEllipsis;
-  mLabel.ShowHint := True;
   FParts.StateLabel := mLabel;
+  FParts.Locks.ShowState(TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerEndState), '');
   FParts.State := TAtlasValueBox.Create(Self);
   FParts.State.Parent := mRow;
   FParts.State.Left := ScaleValue(cFieldLeft);
@@ -1032,6 +1264,7 @@ begin
   mLabel.Caption := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerEndComment);
   mLabel.Left := 0;
   mLabel.Top := ScaleValue(2);
+  FParts.CommentLabel := mLabel;
   FParts.Editor := TAtlasCommentEditor.Create(Self);
   FParts.Editor.Parent := Self;
   FParts.Editor.Align := alTop;
@@ -1106,12 +1339,17 @@ end;
 procedure TAtlasTrackerEndDialog.SendClick(Sender: TObject);
 var
   mDialog: TAtlasTrackerEndDialog;
+  mPlan: TAtlasTrackerEndPlan;
+  mValid: Boolean;
 begin
   if FRun.Sending then
   begin
     Exit;
   end;
-  if not Plan(FRun.Plan) then
+  // Nicht gleich nach FRun.Plan: Plan liest daraus, was schon geschrieben ist.
+  mValid := Plan(mPlan);
+  FRun.Plan := mPlan;
+  if not mValid then
   begin
     ShowErrorNote(FParts.Note, TAtlasTimeStrings.Text(TAtlasTimeTextId.TimeBookInvalid));
     Exit;
@@ -1124,7 +1362,7 @@ begin
   if FRun.Progress.Finished(FRun.Plan) or not Assigned(FOnSend) then
   begin
     FRun.Sent := True;
-    FParts.Editor.Sent;
+    FParts.Locks.CommentSent;
     ModalResult := mrOk;
     Exit;
   end;
@@ -1182,17 +1420,13 @@ begin
 end;
 
 procedure TAtlasTrackerEndDialog.SetBusy(AValue: Boolean);
-var
-  mOpen: Boolean;
 begin
   FRun.Sending := AValue;
   // Geschriebenes bleibt gesperrt: Beim erneuten Senden wird es übersprungen.
   FRows.Lock(AValue, FRun.Progress);
-  mOpen := not AValue and not FRun.Progress.CommentDone;
-  FParts.State.Enabled := not AValue;
-  FParts.Comment.ReadOnly := not mOpen;
-  FParts.HandOver.Enabled := mOpen;
-  FParts.Assignee.Enabled := mOpen;
+  FParts.Locks.LockState(not AValue);
+  FParts.Locks.LockComment(not AValue);
+  FParts.Locks.LockHandOver(not AValue);
   FParts.Send.Enabled := not AValue;
   FParts.Cancel.Enabled := not AValue;
   FParts.Close.Lock(AValue, FRun.Progress);
@@ -1214,17 +1448,14 @@ procedure TAtlasTrackerEndDialog.ShowTransitions;
 var
   mChoices, mKnown: TArray<string>;
   mPreferred: Integer;
+  mCaption: string;
 begin
+  mCaption := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerEndTransition);
   if FInput.StateRules.Current <> '' then
   begin
-    FParts.StateLabel.Caption := TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerEndTransitionFrom,
-      [FInput.StateRules.Current]);
-  end
-  else
-  begin
-    FParts.StateLabel.Caption := TAtlasWorkflowStrings.Text(TAtlasWorkflowTextId.TrackerEndTransition);
+    mCaption := TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerEndTransitionFrom, [FInput.StateRules.Current]);
   end;
-  FParts.StateLabel.Hint := FParts.StateLabel.Caption;
+  FParts.Locks.ShowState(mCaption, mCaption);
   mKnown := FInput.Options.EndStates + FInput.States;
   mChoices := TAtlasTrackerEndTexts.TransitionChoices(FInput.StateRules, mKnown);
   FParts.State.SetValues(mChoices);
@@ -1268,8 +1499,7 @@ begin
   if FRun.Progress.Finished(FRun.Plan) then
   begin
     FRun.Sent := True;
-    // Geschrieben: Der Entwurf hat sich erledigt.
-    FParts.Editor.Sent;
+    FParts.Locks.CommentSent;
     FParts.Note.Caption := '';
     ModalResult := mrOk;
     Exit;
@@ -1301,18 +1531,16 @@ begin
 end;
 
 function TAtlasTrackerEndDialog.Plan(out APlan: TAtlasTrackerEndPlan): Boolean;
-var
-  mBooked: TAtlasTrackerWorkItem;
 begin
-  // Vor dem Überschreiben merken: SendClick plant in FRun.Plan selbst.
-  mBooked := FRun.Plan.Time;
   APlan := TAtlasTrackerEndPlan.Create(Change);
+  Result := FRows.Fill(APlan, FRun.Plan.Time, FRun.Progress.TimeBooked);
+  // Erst ohne Gesperrtes: Ein gesperrter Abschluss lässt das Issue offen, dann kommt der Pull Request mit.
+  APlan := FParts.Locks.Reasons.AllowedPlan(APlan, FRun.Plan, FRun.Progress);
   // Bei „Nicht geplant“ und „Duplikat“ kein Pull Request (#2136).
   if not (APlan.Change.Close in [TAtlasTrackerClose.NotPlanned, TAtlasTrackerClose.Duplicate]) then
   begin
     APlan.Pull := FParts.Pull.Spec;
   end;
-  Result := FRows.Fill(APlan, mBooked, FRun.Progress.TimeBooked);
 end;
 
 procedure TAtlasTrackerEndDialog.SetStates(const AStates: TArray<string>);
@@ -1505,6 +1733,18 @@ procedure TAtlasTrackerEndDialog.BindAssist(const AAssist: IAtlasCommentAssist);
 begin
   FParts.Editor.Enhanced := AAssist <> nil;
   FParts.Editor.Bind(AAssist);
+  // Enhanced nimmt dem Feld den Hinweis mit dem Grund.
+  FParts.Locks.LockComment(not FRun.Sending);
+end;
+
+procedure TAtlasTrackerEndDialog.SetLocks(const ALocks: TAtlasTrackerWriteLocks);
+begin
+  FParts.Locks.Reasons := ALocks;
+  // Während des Sendens ist ohnehin alles zu; StepsDone sperrt danach nach den neuen Rechten.
+  if not FRun.Sending then
+  begin
+    SetBusy(False);
+  end;
 end;
 
 { TAtlasWorkflowDialogs }
