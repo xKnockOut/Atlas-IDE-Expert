@@ -48,6 +48,14 @@ type
     /// </summary>
     [Test]
     procedure AnchorExpandsAndMarksComment;
+    /// <summary>#2436: Beschränkte Kommentare mit Schloss, Gruppen und Benutzern, Tooltip und farbigem Rand; ein
+    /// Kommentar für alle ohne.</summary>
+    [Test]
+    procedure LimitedCommentsShowWhoSeesThem;
+    /// <summary>#2436: Nennt der Tracker niemanden, steht nur „eingeschränkt sichtbar“ da; der Anker bleibt
+    /// hervorgehoben. </summary>
+    [Test]
+    procedure LimitedCommentWithoutNames;
     /// <summary>#2645: „#42“ aus einem anderen Repository ist ein anderes Issue: oben anfangen, ältere Kommentare
     /// eingeklappt.</summary>
     [Test]
@@ -143,6 +151,13 @@ type
     /// <summary>Die Sperren überstehen Laden und dasselbe Issue neu gezeigt; ohne Issue steht kein Grund da.</summary>
     [Test]
     procedure ToolbarStaysLockedWhileLoading;
+    /// <summary>„★ Beobachten“ (#2435): nur mit Sternen im Tracker, nennt den Stand und meldet den Klick; beim
+    /// Umschalten grau.</summary>
+    [Test]
+    procedure StarShowsTheState;
+    /// <summary>Ohne Schreibrecht ist der Stern grau mit Grund, auch wenn sich der Stand dabei ändert.</summary>
+    [Test]
+    procedure StarFollowsTheLock;
     /// <summary>Kommentar gesperrt: nichts tippen, nichts senden, der Entwurf bleibt; danach geht er weg.</summary>
     [Test]
     procedure CommentIsLockedAndKeepsTheDraft;
@@ -192,7 +207,10 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
   Atlas.IDE.Tracker.Issues.Contract.AiSummary,
-  Atlas.IDE.Tracker.Issues.Contract.Links;
+  Atlas.IDE.Tracker.Issues.Contract.Links,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
+  Atlas.Plugin.Style.Palette,
+  Atlas.IDE.Tracker.Issues.Contract.Stars;
 
 const
   cNow = 46323.5;
@@ -302,6 +320,21 @@ begin
   for mIndex := 0 to AFrame.ComponentCount - 1 do
   begin
     if (AFrame.Components[mIndex] is TLabel) and (TLabel(AFrame.Components[mIndex]).Caption = ACaption) then
+    begin
+      Exit(TLabel(AFrame.Components[mIndex]));
+    end;
+  end;
+  Result := nil;
+end;
+
+/// <summary>Label im Frame, dessen Text mit AStart beginnt; nil ohne.</summary>
+function LabelStarting(AFrame: TAtlasIssueFrame; const AStart: string): TLabel;
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to AFrame.ComponentCount - 1 do
+  begin
+    if (AFrame.Components[mIndex] is TLabel) and string(TLabel(AFrame.Components[mIndex]).Caption).StartsWith(AStart) then
     begin
       Exit(TLabel(AFrame.Components[mIndex]));
     end;
@@ -1325,6 +1358,64 @@ begin
   end;
 end;
 
+procedure TAtlasIssueFrameTests.LimitedCommentsShowWhoSeesThem;
+var
+  mHost: TForm;
+  mFrame: TAtlasIssueFrame;
+  mDetails: TAtlasTrackerDetails;
+  mHead: TLabel;
+  mCard: TAtlasIssueCard;
+begin
+  mDetails := Sample(2);
+  mDetails.Comments[1].Visibility.Limited := True;
+  mDetails.Comments[1].Visibility.Groups := [TAtlasCommentGroup.Create('3-2', 'Nur Entwicklung')];
+  mDetails.Comments[1].Visibility.Users := TArray<string>.Create('Anna Berger');
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
+    mFrame.Parent := mHost;
+    mFrame.ShowDetails(mDetails, cNow, '', False);
+    mHead := LabelStarting(mFrame, '🔒 Nur Entwicklung, Anna Berger · autor2 · ');
+    Assert.IsNotNull(mHead, 'Schloss, Gruppe, Benutzer');
+    Assert.IsTrue(mHead.Hint.StartsWith('Nur sichtbar für: Nur Entwicklung, Anna Berger' + sLineBreak), mHead.Hint);
+    Assert.AreEqual(Integer(TColor(TAtlasColors.Light.Warn)), Integer(mHead.Font.Color));
+    mCard := mHead.Parent as TAtlasIssueCard;
+    Assert.IsTrue(mCard.HasEdge, 'farbiger Rand');
+    Assert.AreEqual(Integer(TAtlasColors.Light.Warn), Integer(mCard.Edge));
+    mHead := LabelStarting(mFrame, 'autor1 · ');
+    Assert.IsNotNull(mHead, 'für alle ohne Schloss');
+    Assert.IsFalse((mHead.Parent as TAtlasIssueCard).HasEdge);
+    Assert.IsFalse(mHead.Hint.Contains(sLineBreak), mHead.Hint);
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasIssueFrameTests.LimitedCommentWithoutNames;
+var
+  mHost: TForm;
+  mFrame: TAtlasIssueFrame;
+  mDetails: TAtlasTrackerDetails;
+  mHead: TLabel;
+begin
+  mDetails := Sample(1);
+  mDetails.Comments[0].Visibility.Limited := True;
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := NewFrame(mHost, TAtlasIssueViewRules.Create);
+    mFrame.Parent := mHost;
+    mFrame.SetAnchor(mDetails.Comments[0].Created);
+    mFrame.ShowDetails(mDetails, cNow, '', False);
+    mHead := LabelStarting(mFrame, '🔒 eingeschränkt sichtbar · autor1 · ');
+    Assert.IsNotNull(mHead);
+    Assert.IsFalse(mHead.Hint.Contains(sLineBreak), mHead.Hint);
+    Assert.AreEqual(Integer(TColor(TAtlasColors.Light.Accent)), Integer(mHead.Font.Color), 'Anker der Meldung');
+    Assert.IsTrue((mHead.Parent as TAtlasIssueCard).HasEdge);
+  finally
+    mHost.Free;
+  end;
+end;
+
 { TAtlasIssueFrameLockTests }
 
 function TAtlasIssueFrameLockTests.TakeLog: string;
@@ -1375,6 +1466,7 @@ begin
   mEvents.Finish := Logged('Beenden');
   mEvents.Review := Logged('Prüfen');
   mEvents.Attach := Logged('Anhängen');
+  mEvents.Star := Logged('Stern');
   mEvents.CreateSubtask := Logged('Unteraufgabe');
   mEvents.AddLink := Logged('Verknüpfen');
   mEvents.AddTask := Logged('Punkt');
@@ -1475,6 +1567,64 @@ begin
   Assert.IsFalse(FFrame.Parts.Start.Enabled);
   Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewStart),
     string(FFrame.Parts.Start.Caption), 'ohne Issue kein Grund');
+end;
+
+procedure TAtlasIssueFrameLockTests.StarShowsTheState;
+var
+  mStar: TAtlasTrackerStarState;
+  mButton: TButton;
+begin
+  mButton := FFrame.Parts.Star;
+  Assert.IsFalse(mButton.Visible, 'Tracker ohne Sterne');
+  mButton.OnClick(mButton);
+  Assert.AreEqual('', TakeLog, 'ohne Sterne auch kein Klick');
+  mStar := Default(TAtlasTrackerStarState);
+  mStar.Available := True;
+  FFrame.SetStar(mStar);
+  Assert.IsTrue(mButton.Visible and mButton.Enabled);
+  Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewStar), string(mButton.Caption));
+  Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewStarHint), mButton.Hint);
+  mButton.Click;
+  Assert.AreEqual('Stern;', TakeLog);
+  mStar.Busy := True;
+  FFrame.SetStar(mStar);
+  Assert.IsFalse(mButton.Enabled, 'schaltet um');
+  mButton.OnClick(mButton);
+  Assert.AreEqual('', TakeLog, 'nicht zweimal zugleich');
+  mStar.Busy := False;
+  mStar.Starred := True;
+  FFrame.SetStar(mStar);
+  Assert.IsTrue(mButton.Enabled);
+  Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewStarred), string(mButton.Caption));
+  Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewStarredHint), mButton.Hint);
+  Assert.IsTrue(FFrame.GetState.Star.Starred);
+  FFrame.ShowEmpty;
+  Assert.IsFalse(mButton.Visible, 'ohne Issue');
+end;
+
+procedure TAtlasIssueFrameLockTests.StarFollowsTheLock;
+var
+  mStar: TAtlasTrackerStarState;
+  mButton: TButton;
+begin
+  mButton := FFrame.Parts.Star;
+  mStar := Default(TAtlasTrackerStarState);
+  mStar.Available := True;
+  mStar.Lock := cReason;
+  FFrame.SetStar(mStar);
+  AssertLocked(mButton, cReason);
+  Assert.IsTrue(mButton.Visible, 'grau statt weg');
+  mButton.OnClick(mButton);
+  Assert.AreEqual('', TakeLog, 'gesperrt');
+  mStar.Starred := True;
+  FFrame.SetStar(mStar);
+  AssertLocked(mButton, cReason);
+  Assert.AreEqual('🔒 ' + TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewStarred), string(mButton.Caption));
+  mStar.Lock := '';
+  FFrame.SetStar(mStar);
+  Assert.IsTrue(mButton.Enabled);
+  Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewStarred), string(mButton.Caption));
+  Assert.AreEqual(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewStarredHint), mButton.Hint);
 end;
 
 procedure TAtlasIssueFrameLockTests.CommentIsLockedAndKeepsTheDraft;

@@ -50,6 +50,8 @@ Zurück zum [README](../../../README_DE.md)
 - im andockbaren Fenster *Atlas-Issue* (`issues.preview`: Klick auf ein Issue in „Meine Issues“ oder *Issue anzeigen …*)
 - mit Beschreibung als Markdown, Feldern, Kommentaren, Anhängen, verknüpften Issues, Zurück/Vor
 - 7 Tage Zwischenspeicher ohne Netz
+- „★ Beobachten“ in der Leiste setzt den Stern in YouTrack, „★ Beobachtet“ nimmt ihn zurück; in „Meine Issues“ stehen „Beobachten“ und „Nicht mehr beobachten“ im Kontextmenü (GitHub hat nichts Vergleichbares)
+- Kommentare mit eingeschränkter Sichtbarkeit tragen ein Schloss, die Namen der Gruppen bzw. Benutzer und einen farbigen Rand (YouTrack)
 - Issue-Kennungen in Beschreibung und Kommentaren als Links (`issues.preview.issueLinks`):
   - `#42`, `owner/repo#42` und `ATL-12` wie im Code erkannt, nicht in Codeblöcken; Kürzel nur aus eingetragenen Tracker-Projekten
   - Klick öffnet das Ziel in der Vorschau, auch aus einer anderen Verbindung mit deren Token; ohne Zugang im Browser
@@ -150,6 +152,12 @@ Einstellungen: `issues.create`, `issues.create.includeCode`, `issues.create.from
   - Reiter Vorschau
   - Textbausteine mit {branch}, {commit}, {issue} und {version} (`issues.commentSnippets`)
   - Entwürfe je Issue
+- Sichtbarkeit von Kommentaren (YouTrack): Klappliste „Für alle“ oder eine Gruppe
+  - am Kommentarfeld des Issue-Fensters, in „Beenden …“, „Prüfen …“, „Mit Kommentar …“ in der Statusleiste, beim Verschieben im Board und bei „An Issue anhängen …“
+  - bei „An Issue anhängen …“ gilt die Wahl für den Kommentar; die Dateien sehen alle, die das Issue sehen
+  - Vorgabe je Tracker-Projekt (`issues.projects`, Feld `commentVisibility`); die Wahl gilt, bis das Fenster geschlossen wird
+  - gibt es die Gruppe nicht mehr, wird nichts gesendet und der Text bleibt stehen; für alle sichtbar wird ein eingeschränkter Kommentar nie
+  - GitHub kennt keine Sichtbarkeit, dort fehlt die Liste
 
 ### Zeiterfassung
 
@@ -199,6 +207,8 @@ Issues in der Befehlspalette suchen (`issues.paletteSearch`: `#Text`, `#42` oder
 - Meldungen zu meinen Issues (`issues.notify`):
   - neue Kommentare, Zuweisungen und Zustandswechsel in der Benachrichtigungszentrale
   - „Öffnen“ springt zum neuen Kommentar
+  - was gemeldet wird, sagt `issues.notify.scope`: mir zugewiesen, von mir erstellt, beobachtet (YouTrack), erwähnt; mehrere sind möglich
+  - erwähnt mich jemand mit `@` in Kommentar oder Beschreibung, kommt eine eigene Meldung, auch zu fremden Issues; eigene Erwähnungen und solche in Codeblöcken zählen nicht
   - Punkt in „Meine Issues“ bis zum Öffnen
 - *An Issue anhängen …* (`issues.attach`: Atlas-Menü, Befehlspalette, Vorschaufenster, Statusfeld) schickt in einem Schritt:
   - Bildschirmfoto des laufenden Programms oder des Formulars im Designer (mit Rahmen, Pfeil und Schwärzen)

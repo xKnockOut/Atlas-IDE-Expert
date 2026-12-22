@@ -114,6 +114,7 @@ uses
   Atlas.IDE.Base.Foundation.KnownErrors,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
 
 type
@@ -162,7 +163,7 @@ type
     function EndIssue(const ARequest: TAtlasTrackerEndRequest; const AOnSend: TAtlasTrackerEndSendEvent;
       const APrepare: TAtlasEndPrepared; out AOutcome: TAtlasTrackerEndOutcome): Boolean;
     function AskState(const AKey: string; const ACaptions: TArray<string>; const AAssist: IAtlasCommentAssist;
-      out AEntry: Integer; out AComment: string): Boolean;
+      const AAudience: IAtlasAudienceChoice; out AEntry: Integer; out AComment: string): Boolean;
   end;
 
   /// <summary>Ohne Fenster: alle Dialoge abgebrochen.</summary>
@@ -345,7 +346,8 @@ begin
 end;
 
 function TSilentWorkflow.AskState(const AKey: string; const ACaptions: TArray<string>;
-  const AAssist: IAtlasCommentAssist; out AEntry: Integer; out AComment: string): Boolean;
+  const AAssist: IAtlasCommentAssist; const AAudience: IAtlasAudienceChoice; out AEntry: Integer;
+  out AComment: string): Boolean;
 begin
   AEntry := -1;
   AComment := '';

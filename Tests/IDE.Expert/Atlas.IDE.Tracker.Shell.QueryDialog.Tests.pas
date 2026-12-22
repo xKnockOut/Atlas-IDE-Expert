@@ -107,7 +107,7 @@ begin
   try
     mDialog.HandleNeeded;
     // YouTrack mit erkannter deutscher Oberfläche: nur die deutschen Vorlagen.
-    Assert.AreEqual(4, Integer(Length(mDialog.Templates)));
+    Assert.AreEqual(6, Integer(Length(mDialog.Templates)));
     for mTemplate in mDialog.Templates do
     begin
       Assert.AreEqual('de', mTemplate.Language);
@@ -120,19 +120,19 @@ begin
     Assert.AreEqual(0, mDialog.View.Template.Choice, 'wieder „(Vorlage einsetzen …)“');
     // GitHub: englische Begriffe, ohne Sprint und ohne Sprachangabe.
     mDialog.SelectConnection(2);
-    Assert.AreEqual(3, Integer(Length(mDialog.Templates)));
+    Assert.AreEqual(4, Integer(Length(mDialog.Templates)));
     Assert.AreEqual('GitHub · ' + TAtlasOptionsStrings.Text(TAtlasOptionsTextId.TrackerTemplateCreatedByMe),
       TAtlasTrackerQueryDialog.TemplateCaption(mDialog.Templates[1]));
     mDialog.ApplyTemplate(1);
     Assert.AreEqual('author:@me state:open', mDialog.View.Query.Text);
     // „(alle)“: Vorlagen beider Anbieter.
     mDialog.SelectConnection(0);
-    Assert.AreEqual(7, Integer(Length(mDialog.Templates)));
+    Assert.AreEqual(10, Integer(Length(mDialog.Templates)));
   finally
     mDialog.Free;
   end;
   // Ohne Verbindungen: alle Vorlagen, YouTrack in beiden Sprachen.
-  Assert.AreEqual(11, Integer(Length(TAtlasTrackerQueryDialog.TemplatesFor(nil, 0))));
+  Assert.AreEqual(16, Integer(Length(TAtlasTrackerQueryDialog.TemplatesFor(nil, 0))));
 end;
 
 procedure TAtlasTrackerQueryDialogTests.TestShowsResult;

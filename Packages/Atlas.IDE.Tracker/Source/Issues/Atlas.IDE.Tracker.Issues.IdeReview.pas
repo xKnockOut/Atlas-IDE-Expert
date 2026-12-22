@@ -272,10 +272,8 @@ begin
   mAsk.Rules := FRules;
   mAsk.Locks := FWriteRights.Locks(mRight, mOptions, mProvider);
   // Kommentar-Editor (#1278) mit eigenem Entwurfsfeld; die Vorlage ist kein Entwurf.
-  if Assigned(FSync.CommentAssist) then
-  begin
-    mAsk.Assist := FSync.CommentAssist(FTarget, FState.Key, TAtlasCommentDrafts.cFieldReview);
-  end;
+  mAsk.Assist := FSync.Comments.AssistOf(FTarget, FState.Key, TAtlasCommentDrafts.cFieldReview);
+  mAsk.Audience := FSync.Comments.AudienceOf(FTarget, FState.Key);
   FDialog := TAtlasTrackerViews.Review.Open(mAsk);
   if FDialog = nil then
   begin

@@ -19,6 +19,7 @@ uses
   System.Diagnostics,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackVisibility,
   Atlas.IDE.Tracker.Issues.Contract;
 
 type
@@ -28,15 +29,17 @@ type
     /// <summary>Vorgabe der Abfrage „Meine Issues“.</summary>
     cDefaultQuery = 'for: me #Unresolved';
     cFields = 'idReadable,numberInProject,summary,customFields(name,value(name,presentation,login,fullName)),updated,' +
-      'reporter(login)';
+      'reporter(login),watchers(hasStar)';
     cLocalePath = '/api/admin/globalSettings/localeSettings?fields=locale(id,language,locale)';
     /// <summary>Felder der Vorschau (#1264) ohne Kommentare.</summary>
     cDetailFields = 'idReadable,numberInProject,summary,description,created,updated,reporter(login),' +
+      'watchers(hasStar),' +
       'customFields(name,value(name,presentation,login,fullName)),tags(name),' +
       'attachments(name,size,url,mimeType,removed),' +
       'links(direction,linkType(name,localizedName,sourceToTarget,localizedSourceToTarget,targetToSource,' +
       'localizedTargetToSource,aggregation),issues(idReadable,summary,resolved,customFields(name,value(name))))';
-    cCommentFields = 'comments(text,created,deleted,author(login,fullName))';
+    cCommentFields = 'comments(text,created,deleted,author(login,fullName),' +
+      TAtlasYouTrackVisibilityJson.cFields + ')';
     /// <summary>Felder der Projekte für die Klapplisten (#1266).</summary>
     cProjectFields = 'shortName,customFields(field(name,fieldType(id)),bundle(values(name,archived)))';
     /// <summary>Höchstens so viele Werte je Klappliste.</summary>
@@ -83,13 +86,17 @@ type
     class function ErrorMessage(const AJson: string): string; static;
     /// <summary>Suche nach Benutzern für Erwähnungen (#1278); '' ohne Server.</summary>
     class function UsersUrl(const ATarget: TAtlasTrackerTarget; const AText: string; AMax: Integer): string; static;
-    /// <summary>Änderung AChange an AKey schreiben: Übergang oder Befehl; ohne Änderung nichts.</summary>
+    /// <summary>Änderung AChange an AKey schreiben: Übergang oder Befehl; ohne Änderung nichts. Einen beschränkten
+    /// Kommentar (#2436) schreibt nur TAtlasYouTrackComments.Apply; hier geht er nicht hinaus.</summary>
     class function ApplyChange(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
       const AKey: string; const AChange: TAtlasTrackerWrite; ATimeoutMs: Integer): TAtlasTrackerWriteResult; static;
     /// <summary>Feld AField von AKey auf AValue setzen (#2123): ein Befehl „Feld Wert“ über /api/commands.
     /// </summary>
     class function SetField(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; const AKey,
       AField, AValue: string; ATimeoutMs: Integer): TAtlasTrackerWriteResult; static;
+    /// <summary>Den Befehl AQuery ohne Kommentar auf AKey anwenden, POST …/api/commands.</summary>
+    class function RunCommand(const ACall: TAtlasTrackerCall; const AKey, AQuery: string): TAtlasTrackerWriteResult;
+      static;
     /// <summary>Projekte mit ihren Feldern und Werten (cProjectFields); '' ohne Server.</summary>
     class function ProjectFieldsUrl(const ATarget: TAtlasTrackerTarget): string; static;
     /// <summary>Projektkürzel aus der Kennung ("ATL-123" → "ATL"); '' ohne Bindestrich.</summary>
@@ -111,13 +118,18 @@ type
     class function GetText(const ATransport: IAtlasCiTransport; const AUrl: string; ATimeoutMs: Integer;
       out AText: string;
       out AError: TAtlasCiFetchError): Boolean; static;
+    /// <summary>POST mit JSON ABody; Fehler mit Status und Text von YouTrack, NotConfigured ohne AUrl oder wenn
+    /// ATransport nicht schreibt.</summary>
+    class function PostText(const ATransport: IAtlasCiTransport; const AUrl, ABody: string; ATimeoutMs: Integer):
+      TAtlasTrackerWriteResult; static;
     /// <summary>Wert für den Benutzer AMe in einer Suchabfrage: der Anmeldename, mit Sonderzeichen in geschweiften
     /// Klammern; ohne Anmeldename „me“ bzw. in Deutsch „meine“.</summary>
     class function UserValue(const AMe, ALanguage: string): string; static;
-    /// <summary>Umfang als Suchausdruck (#1271) in der Sprache ALanguage ("de" oder sonst Englisch) für den
-    /// Benutzer AMe, z. B. "(for: marco OR reporter: marco)" bzw. "(assignee: marco OR reporter: marco)". Mit
-    /// Anmeldename hängt nur der Attributname an der Sprache; ohne ihn steht „me“ bzw. „meine“ (YouTrack liest
-    /// diese Werte in der Systemsprache des Servers und lehnt die anderen ab).</summary>
+    /// <summary>Umfang als Suchausdruck (#1271, #2435; ohne Mentioned, '' ohne Teile) in der Sprache ALanguage ("de"
+    /// oder sonst Englisch) für den Benutzer AMe, z. B. "(for: marco OR reporter: marco)" bzw.
+    /// "(assignee: marco OR reporter: marco)". Mit Anmeldename hängt nur der Attributname an der Sprache; ohne ihn
+    /// steht „me“ bzw. „meine“ (YouTrack liest diese Werte in der Systemsprache des Servers und lehnt die anderen
+    /// ab).</summary>
     class function ScopeQuery(AScope: TAtlasTrackerNotifyScope; const ALanguage, AMe: string): string; static;
     /// <summary>Suchabfrage der geänderten Issues ab ASince (UTC) im Umfang AScope für AMe, Suchbegriffe in
     /// ALanguage.</summary>
@@ -412,7 +424,8 @@ begin
     Exit;
   end;
   if (ATarget.Server = '') or not TAtlasYouTrackJson.ValidKey(Trim(AKey)) or
-    not Supports(ATransport, IAtlasCiSend, mSend) then
+    not Supports(ATransport, IAtlasCiSend, mSend) or
+    ((Trim(AChange.Comment) <> '') and AChange.Audience.Limited) then
   begin
     Exit(TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.NotConfigured, 0, ''));
   end;
@@ -437,18 +450,23 @@ end;
 
 class function TAtlasYouTrackApi.SetField(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
   const AKey, AField, AValue: string; ATimeoutMs: Integer): TAtlasTrackerWriteResult;
+begin
+  Result := RunCommand(TAtlasTrackerCall.Create(ATarget, ATransport, ATimeoutMs), AKey,
+    TAtlasYouTrackBodies.FieldQuery(AField, AValue));
+end;
+
+class function TAtlasYouTrackApi.RunCommand(const ACall: TAtlasTrackerCall; const AKey, AQuery: string):
+  TAtlasTrackerWriteResult;
 var
   mSend: IAtlasCiSend;
-  mQuery: string;
 begin
-  mQuery := TAtlasYouTrackBodies.FieldQuery(AField, AValue);
-  if (mQuery = '') or (ATarget.Server = '') or not TAtlasYouTrackJson.ValidKey(Trim(AKey)) or
-    not Supports(ATransport, IAtlasCiSend, mSend) then
+  if (AQuery = '') or (ACall.Target.Server = '') or not TAtlasYouTrackJson.ValidKey(Trim(AKey)) or
+    not Supports(ACall.Transport, IAtlasCiSend, mSend) then
   begin
     Exit(TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.NotConfigured, 0, ''));
   end;
-  Result := PostJson(mSend, ATarget.Url + '/api/commands', TAtlasYouTrackBodies.CommandJson(AKey, mQuery, ''),
-    ATimeoutMs);
+  Result := PostJson(mSend, ACall.Target.Url + '/api/commands', TAtlasYouTrackBodies.CommandJson(AKey, AQuery, ''),
+    ACall.TimeoutMs);
 end;
 
 class function TAtlasYouTrackApi.ProjectFieldsUrl(const ATarget: TAtlasTrackerTarget): string;
@@ -540,6 +558,18 @@ begin
   Result := True;
 end;
 
+class function TAtlasYouTrackApi.PostText(const ATransport: IAtlasCiTransport; const AUrl, ABody: string;
+  ATimeoutMs: Integer): TAtlasTrackerWriteResult;
+var
+  mSend: IAtlasCiSend;
+begin
+  if (AUrl = '') or not Supports(ATransport, IAtlasCiSend, mSend) then
+  begin
+    Exit(TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.NotConfigured, 0, ''));
+  end;
+  Result := PostJson(mSend, AUrl, ABody, ATimeoutMs);
+end;
+
 class function TAtlasYouTrackApi.UserValue(const AMe, ALanguage: string): string;
 var
   mChar: Char;
@@ -566,11 +596,12 @@ end;
 
 class function TAtlasYouTrackApi.ScopeQuery(AScope: TAtlasTrackerNotifyScope; const ALanguage, AMe: string): string;
 const
-  // %0:s Attribut des Zuständigen, %1:s Benutzer.
-  cScopes: array[TAtlasTrackerNotifyScope] of string = ('%0:s: %1:s', '(%0:s: %1:s OR reporter: %1:s)',
-    '(%0:s: %1:s OR reporter: %1:s OR has: star)');
+  // %0:s Attribut des Zuständigen, %1:s Benutzer; Erwähnungen findet eine eigene Abfrage (MentionsUrl).
+  cParts: array[TAtlasTrackerNotifyPart] of string = ('%0:s: %1:s', 'reporter: %1:s', 'has: star', '');
 var
+  mPart: TAtlasTrackerNotifyPart;
   mAssignee: string;
+  mParts: TArray<string>;
 begin
   // Systemsprache Deutsch: „for“ gibt es dort nicht, „assignee“ und die Operatoren in Großbuchstaben schon (an
   // einem deutschen YouTrack geprüft). Der Anmeldename statt „me“ macht den Wert unabhängig von der Sprache.
@@ -579,7 +610,19 @@ begin
   begin
     mAssignee := 'assignee';
   end;
-  Result := Format(cScopes[AScope], [mAssignee, UserValue(AMe, ALanguage)]);
+  mParts := nil;
+  for mPart in AScope do
+  begin
+    if cParts[mPart] <> '' then
+    begin
+      mParts := mParts + [Format(cParts[mPart], [mAssignee, UserValue(AMe, ALanguage)])];
+    end;
+  end;
+  Result := string.Join(' OR ', mParts);
+  if Length(mParts) > 1 then
+  begin
+    Result := '(' + Result + ')';
+  end;
 end;
 
 class function TAtlasYouTrackApi.ChangedIssuesQuery(ASince: TDateTime; AScope: TAtlasTrackerNotifyScope;

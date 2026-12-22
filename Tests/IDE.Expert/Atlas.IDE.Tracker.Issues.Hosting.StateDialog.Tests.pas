@@ -26,6 +26,9 @@ type
     procedure EntryAndComment;
     [Test]
     procedure GrowsWithWindow;
+    /// <summary>#2436: Die Auswahl steht am Kommentar; ohne sie bleibt das Feld wie bisher.</summary>
+    [Test]
+    procedure AudienceIsOffered;
   end;
 
 implementation
@@ -34,6 +37,10 @@ uses
   System.SysUtils,
   Vcl.Forms,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Tracker.Issues.AudienceChoice,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
   Atlas.IDE.Tracker.Issues.Hosting.StateDialog;
 
 { TAtlasTrackerStateDialogTests }
@@ -99,6 +106,31 @@ begin
   finally
     mDialog.Free;
   end;
+end;
+
+procedure TAtlasTrackerStateDialogTests.AudienceIsOffered;
+var
+  mDialogs: TAtlasWorkflowDialogs;
+  mRef: IAtlasWorkflowDialogs;
+  mAudience: IAtlasAudienceChoice;
+  mDialog: TAtlasTrackerStateDialog;
+begin
+  mDialogs := TAtlasWorkflowDialogs.Create(nil);
+  mRef := mDialogs;
+  mAudience := TAtlasAudienceChoice.Create('Nur Entwicklung', nil);
+  mDialog := mDialogs.NewStateDialog('ATL-1', nil, nil, mAudience);
+  try
+    Assert.IsTrue(mDialog.Editor.Parts.Audience.Source = mAudience);
+  finally
+    mDialog.Free;
+  end;
+  mDialog := mDialogs.NewStateDialog('ATL-1', nil, nil, nil);
+  try
+    Assert.IsFalse(mDialog.Editor.Parts.Audience.Visible);
+  finally
+    mDialog.Free;
+  end;
+  mRef := nil;
 end;
 
 initialization

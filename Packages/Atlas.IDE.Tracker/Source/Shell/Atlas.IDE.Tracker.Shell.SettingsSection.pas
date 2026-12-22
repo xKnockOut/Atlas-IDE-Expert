@@ -183,6 +183,7 @@ begin
       Result := AValues.ReadString(AKey);
     end);
   FWorkflow.Load(AValues);
+  FGeneral.Load(AValues);
   FSnippets.Refresh;
   // Baut über ConnectionsChanged auch Projekte und Abfragen.
   FConnections.Refresh;
@@ -200,6 +201,7 @@ begin
       AValues.WriteString(AKey, AValue);
     end);
   FWorkflow.Save(AValues);
+  FGeneral.Save(AValues);
 end;
 
 procedure TAtlasTrackerSettingsSection.WindowReady;

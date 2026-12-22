@@ -1,0 +1,244 @@
+﻿/// <summary>Änderungen an meinen Issues und Erwähnungen aus YouTrack abfragen.</summary>
+/// <remarks>
+/// Abfrage der Meldungen (#1271, #2461) bei YouTrack:
+/// 1. die seit dem Stand geänderten Issues im Umfang (/api/issues, zugewiesen, erstellt, beobachtet),
+/// 2. je Issue seine Aktivitäten (/api/issues/&lt;Kennung&gt;/activities),
+/// 3. eine Anfrage für Erwähnungen in allen Issues (Atlas.IDE.Tracker.Issues.YouTrackMentions).
+/// Schritte ohne Bedarf entfallen. Scheitert Schritt 3, gelten die übrigen Änderungen trotzdem: Der Server lehnt die
+/// Anfrage vielleicht immer ab (Rechte, ältere Version). Nur wenn es nichts anderes zu lesen gibt, scheitert die
+/// Abfrage mit ihm.</remarks>
+unit Atlas.IDE.Tracker.Issues.YouTrackChanges;
+
+interface
+
+uses
+  Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Tracker.Issues.Contract;
+
+type
+  /// <summary>Liest, was seit dem letzten Stand geschah.</summary>
+  TAtlasYouTrackChanges = class
+  public
+    /// <summary>Änderungen seit APoll.Since im Umfang APoll.Scope, danach steht in APoll.Latest der neueste gesehene
+    /// Zeitpunkt; False mit AError und dem Grund in APoll.</summary>
+    class function Read(const ACall: TAtlasTrackerCall; var APoll: TAtlasTrackerPoll;
+      out AChanges: TArray<TAtlasTrackerChange>; out AError: TAtlasCiFetchError): Boolean; static;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.Math,
+  System.Diagnostics,
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.YouTrackApi,
+  Atlas.IDE.Tracker.Issues.YouTrackMentions,
+  Atlas.IDE.Tracker.Issues.YouTrackParse;
+
+/// <summary>Platzhalter für den Anmeldenamen im Protokoll; '' ohne Anmeldename.</summary>
+function MaskedLogin(const AMe: string): string;
+begin
+  Result := '';
+  if Trim(AMe) <> '' then
+  begin
+    Result := 'LOGIN';
+  end;
+end;
+
+/// <summary>Seit APoll.Since geänderte Issues, Suchbegriffe in ALanguage; False mit AError, APoll.FailedStatus,
+/// APoll.FailedMessage und APoll.FailedQuery.</summary>
+function ChangedIssuesIn(const ACall: TAtlasTrackerCall; const ALanguage: string; var APoll: TAtlasTrackerPoll;
+  out AIssues: TArray<TAtlasTrackerChange>; out AError: TAtlasCiFetchError): Boolean;
+var
+  mText: string;
+  mStatus: Integer;
+begin
+  AIssues := nil;
+  Result := False;
+  APoll.FailedStatus := 0;
+  APoll.FailedMessage := '';
+  APoll.FailedQuery := '';
+  if not ACall.Transport.Get(TAtlasYouTrackApi.ChangedIssuesUrl(ACall.Target, APoll.Since, APoll.Scope, ALanguage,
+    APoll.Me), ACall.TimeoutMs, mStatus, mText, AError) then
+  begin
+    APoll.FailedStatus := mStatus;
+    Exit;
+  end;
+  if mStatus <> TAtlasHttpStatus.cOk then
+  begin
+    AError := TAtlasYouTrackApi.ErrorOfStatus(mStatus);
+    APoll.FailedStatus := mStatus;
+    APoll.FailedMessage := TAtlasYouTrackApi.ErrorMessage(mText);
+    APoll.FailedQuery := TAtlasYouTrackApi.ChangedIssuesQuery(APoll.Since, APoll.Scope, ALanguage,
+      MaskedLogin(APoll.Me));
+    Exit;
+  end;
+  if not TAtlasYouTrackParse.ParseChangedIssues(mText, APoll.Since, AIssues) then
+  begin
+    // 200 ohne Liste: z. B. eine HTML-Seite (Anmeldung, Proxy) statt JSON.
+    AError := TAtlasCiFetchError.Invalid;
+    APoll.FailedStatus := mStatus;
+    Exit;
+  end;
+  Result := True;
+end;
+
+/// <summary>Seit APoll.Since geänderte Issues. YouTrack liest Suchbegriffe in seiner Systemsprache und lehnt
+/// andere ab (400): zuerst die zuletzt gelungene bzw. erkannte Sprache, nach einer Ablehnung die andere; die
+/// gelungene merkt sich APoll.Language. False mit AError.</summary>
+function ChangedIssues(const ACall: TAtlasTrackerCall; var APoll: TAtlasTrackerPoll;
+  out AIssues: TArray<TAtlasTrackerChange>; out AError: TAtlasCiFetchError): Boolean;
+var
+  mWatch: TStopwatch;
+  mKnown, mLanguage: string;
+begin
+  AIssues := nil;
+  AError := TAtlasCiFetchError.NotConfigured;
+  Result := False;
+  mWatch := TStopwatch.StartNew;
+  mKnown := APoll.Language;
+  if mKnown = '' then
+  begin
+    mKnown := ACall.Target.Language;
+  end;
+  for mLanguage in TAtlasYouTrackApi.QueryLanguages(mKnown) do
+  begin
+    Result := ChangedIssuesIn(TAtlasTrackerCall.Create(ACall.Target, ACall.Transport,
+      TAtlasYouTrackApi.Rest(mWatch, ACall.TimeoutMs)), mLanguage, APoll, AIssues, AError);
+    if Result then
+    begin
+      APoll.Language := mLanguage;
+      Exit;
+    end;
+    if APoll.FailedStatus <> TAtlasHttpStatus.cBadRequest then
+    begin
+      Exit;
+    end;
+  end;
+end;
+
+/// <summary>Aktivitäten eines geänderten Issues. Ohne Zeit (ACall.TimeoutMs) oder Antwort meldet sich das Issue ohne
+/// Einzelheiten (die Zeit des Issues bleibt der Stand).</summary>
+function IssueActivities(const ACall: TAtlasTrackerCall; const AIssue: TAtlasTrackerChange;
+  const APoll: TAtlasTrackerPoll): TArray<TAtlasTrackerChange>;
+var
+  mText: string;
+  mIgnored: TAtlasCiFetchError;
+begin
+  if (ACall.TimeoutMs <= 0) or not TAtlasYouTrackApi.GetText(ACall.Transport,
+    TAtlasYouTrackApi.ActivitiesUrl(ACall.Target, AIssue.Key, APoll.Since), ACall.TimeoutMs, mText, mIgnored) or
+    not TAtlasYouTrackParse.ParseActivities(mText, AIssue.Key, AIssue.Title, APoll, Result) then
+  begin
+    Result := [AIssue];
+  end;
+end;
+
+/// <summary>Späteste Zeit aus ALatest und AChanges.</summary>
+function LatestOf(const AChanges: TArray<TAtlasTrackerChange>; ALatest: TDateTime): TDateTime;
+var
+  mChange: TAtlasTrackerChange;
+begin
+  Result := ALatest;
+  for mChange in AChanges do
+  begin
+    if mChange.Time > Result then
+    begin
+      Result := mChange.Time;
+    end;
+  end;
+end;
+
+/// <summary>Erwähnungen in allen Issues; nil ohne Bedarf. Ein Fehler steht in APoll.MentionError.</summary>
+function Mentions(const ACall: TAtlasTrackerCall; var APoll: TAtlasTrackerPoll): TArray<TAtlasTrackerChange>;
+var
+  mUrl, mText: string;
+  mStatus: Integer;
+begin
+  Result := nil;
+  APoll.MentionError := TAtlasCiFetchError.None;
+  mUrl := TAtlasYouTrackMentions.Url(ACall.Target, APoll);
+  if mUrl = '' then
+  begin
+    Exit;
+  end;
+  mStatus := 0;
+  if ACall.TimeoutMs <= 0 then
+  begin
+    APoll.MentionError := TAtlasCiFetchError.Timeout;
+  end
+  else if ACall.Transport.Get(mUrl, ACall.TimeoutMs, mStatus, mText, APoll.MentionError) then
+  begin
+    if mStatus <> TAtlasHttpStatus.cOk then
+    begin
+      APoll.MentionError := TAtlasYouTrackApi.ErrorOfStatus(mStatus);
+    end
+    else if not TAtlasYouTrackMentions.Parse(mText, APoll, Result) then
+    begin
+      APoll.MentionError := TAtlasCiFetchError.Invalid;
+    end;
+  end;
+  APoll.MentionStatus := mStatus;
+end;
+
+/// <summary>Geänderte Issues im Umfang mit ihren Aktivitäten, APoll.Latest nachgeführt; False mit AError.</summary>
+function ScopeChanges(const ACall: TAtlasTrackerCall; var APoll: TAtlasTrackerPoll;
+  out AChanges: TArray<TAtlasTrackerChange>; out AError: TAtlasCiFetchError): Boolean;
+var
+  mWatch: TStopwatch;
+  mIndex: Integer;
+  mIssues: TArray<TAtlasTrackerChange>;
+begin
+  AChanges := nil;
+  mWatch := TStopwatch.StartNew;
+  Result := ChangedIssues(ACall, APoll, mIssues, AError);
+  if not Result then
+  begin
+    Exit;
+  end;
+  APoll.Latest := LatestOf(mIssues, APoll.Latest);
+  for mIndex := 0 to Min(High(mIssues), TAtlasYouTrackApi.cMaxChangedIssues - 1) do
+  begin
+    AChanges := AChanges + IssueActivities(TAtlasTrackerCall.Create(ACall.Target, ACall.Transport, ACall.TimeoutMs -
+      Integer(mWatch.ElapsedMilliseconds)), mIssues[mIndex], APoll);
+  end;
+end;
+
+{ TAtlasYouTrackChanges }
+
+class function TAtlasYouTrackChanges.Read(const ACall: TAtlasTrackerCall; var APoll: TAtlasTrackerPoll;
+  out AChanges: TArray<TAtlasTrackerChange>; out AError: TAtlasCiFetchError): Boolean;
+var
+  mWatch: TStopwatch;
+  mScoped: Boolean;
+  mMentions: TArray<TAtlasTrackerChange>;
+begin
+  AChanges := nil;
+  AError := TAtlasCiFetchError.NotConfigured;
+  Result := (ACall.Target.Server <> '') and (ACall.Transport <> nil);
+  if not Result then
+  begin
+    Exit;
+  end;
+  mWatch := TStopwatch.StartNew;
+  mScoped := TAtlasYouTrackApi.ScopeQuery(APoll.Scope, '', '') <> '';
+  if mScoped and not ScopeChanges(ACall, APoll, AChanges, AError) then
+  begin
+    Result := False;
+    Exit;
+  end;
+  mMentions := Mentions(TAtlasTrackerCall.Create(ACall.Target, ACall.Transport, ACall.TimeoutMs -
+    Integer(mWatch.ElapsedMilliseconds)), APoll);
+  AError := TAtlasCiFetchError.None;
+  if not mScoped then
+  begin
+    AError := APoll.MentionError;
+    APoll.FailedStatus := APoll.MentionStatus;
+    Result := AError = TAtlasCiFetchError.None;
+  end;
+  AChanges := TAtlasYouTrackMentions.Merge(AChanges, mMentions);
+  // Auch eine Aktivität, die der Server später stempelt als das Issue, kommt nicht noch einmal.
+  APoll.Latest := LatestOf(AChanges, APoll.Latest);
+end;
+
+end.

@@ -55,9 +55,10 @@ type
     /// </summary>
     class function ParseChangedIssues(const AJson: string; ASince: TDateTime;
       out AIssues: TArray<TAtlasTrackerChange>): Boolean; static;
-    /// <summary>Antwort von /activities als Änderungen an AKey (ATitle): Kommentare, Zuständig (AMe: an mich?) und
-    /// Zustand nach ASince; andere Felder entfallen. False bei ungültigem JSON.</summary>
-    class function ParseActivities(const AJson, AKey, ATitle, AMe: string; ASince: TDateTime;
+    /// <summary>Antwort von /activities als Änderungen an AKey (ATitle): Kommentare (erwähnen sie APoll.Me?),
+    /// Zuständig (an APoll.Me?) und Zustand nach APoll.Since; andere Felder entfallen. False bei ungültigem JSON.
+    /// </summary>
+    class function ParseActivities(const AJson, AKey, ATitle: string; const APoll: TAtlasTrackerPoll;
       out AChanges: TArray<TAtlasTrackerChange>): Boolean; static;
   end;
 
@@ -69,7 +70,10 @@ uses
   System.StrUtils,
   System.Math,
   Atlas.IDE.Tracker.Issues.Links,
+  Atlas.IDE.Tracker.Issues.Internals.StarJson,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackVisibility,
+  Atlas.IDE.Tracker.Issues.UserMentions,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
   Atlas.Text.Json;
 
@@ -138,6 +142,16 @@ begin
   end;
 end;
 
+/// <summary>Stern des Benutzers aus „watchers(hasStar)“ (#2435); fehlt die Angabe, ist er unbekannt.</summary>
+function StarOf(AIssue: TJSONObject): TAtlasTrackerStar;
+begin
+  Result := TAtlasTrackerStar.Unknown;
+  if AIssue.Values['watchers'] is TJSONObject then
+  begin
+    Result := TAtlasStarJson.Read(TJSONObject(AIssue.Values['watchers']), 'hasStar');
+  end;
+end;
+
 { TAtlasYouTrackParse }
 
 /// <summary>Ein Eintrag von /api/issues mit den Feldern aus Fields; False ohne Kennung.</summary>
@@ -151,6 +165,7 @@ begin
   mIssue.Title := TAtlasYouTrackJson.Shorten(TJsonRead.Text(AItem, 'summary'), TAtlasTrackerIssue.cMaxTitle);
   mIssue.Updated := TAtlasYouTrackJson.TimeOf(AItem, 'updated');
   mIssue.Author := ReporterOf(AItem);
+  mIssue.Star := StarOf(AItem);
   ForEachField(AItem.Values['customFields'],
     procedure(AName, AText: string)
     begin
@@ -436,6 +451,7 @@ begin
   Result := Default(TAtlasTrackerComment);
   Result.Text := TAtlasYouTrackJson.Limited(TJsonRead.Text(AObject, 'text'));
   Result.Created := TAtlasYouTrackJson.TimeOf(AObject, 'created');
+  Result.Visibility := TAtlasYouTrackVisibilityJson.Read(AObject);
   if AObject.Values['author'] is TJSONObject then
   begin
     Result.Author := TAtlasYouTrackJson.Shorten(TAtlasYouTrackJson.ValueText(AObject.Values['author']),
@@ -479,6 +495,7 @@ begin
   mDetails.Created := TAtlasYouTrackJson.TimeOf(ARoot, 'created');
   mDetails.Updated := TAtlasYouTrackJson.TimeOf(ARoot, 'updated');
   mDetails.Author := ReporterOf(ARoot);
+  mDetails.Star := StarOf(ARoot);
   ForEachField(ARoot.Values['customFields'],
     procedure(AName, AText: string)
     begin
@@ -1011,33 +1028,31 @@ begin
   end;
 end;
 
-/// <summary>Text des ersten hinzugefügten Kommentars, gekürzt (#2127); '' ohne.</summary>
+/// <summary>Text des ersten hinzugefügten Kommentars (#2127); '' ohne.</summary>
 function CommentText(AAdded: TJSONArray): string;
 begin
   Result := '';
   if (AAdded.Count > 0) and (AAdded.Items[0] is TJSONObject) then
   begin
-    Result := TAtlasYouTrackJson.Shorten(TJsonRead.Text(TJSONObject(AAdded.Items[0]), 'text'),
-      TAtlasTrackerChange.cMaxText);
+    Result := TJsonRead.Text(TJSONObject(AAdded.Items[0]), 'text');
   end;
 end;
 
 /// <summary>Autor und Wert einer gemeldeten Aktivität an AChange; beim Zustand auch der Wert davor (#2127).
 /// </summary>
-procedure FillActivity(AObject: TJSONObject; AAdded: TJSONArray; const AMe: string; var AChange: TAtlasTrackerChange);
+procedure FillActivity(AObject: TJSONObject; AAdded: TJSONArray; const APoll: TAtlasTrackerPoll;
+  var AChange: TAtlasTrackerChange);
 var
-  mAuthor: TJSONObject;
+  mText: string;
 begin
-  if AObject.Values['author'] is TJSONObject then
-  begin
-    mAuthor := TJSONObject(AObject.Values['author']);
-    AChange.Author := Trim(TJsonRead.Text(mAuthor, 'login'));
-    AChange.AuthorName := TAtlasYouTrackJson.Shorten(TJsonRead.Text(mAuthor, 'fullName'),
-      TAtlasTrackerTextLimits.cPerson);
-  end;
+  TAtlasYouTrackJson.ReadAuthor(AObject, AChange.Author, AChange.AuthorName);
   if AChange.Kind = TAtlasTrackerChangeKind.Comment then
   begin
-    AChange.Text := CommentText(AAdded);
+    mText := CommentText(AAdded);
+    AChange.Text := TAtlasYouTrackJson.Shorten(mText, TAtlasTrackerChange.cMaxText);
+    AChange.Anchor := AChange.Time;
+    // Der ganze Text entscheidet, nicht der gekürzte.
+    AChange.Mention := TAtlasUserMentions.Has(mText, APoll.MentionLogin);
   end
   else
   begin
@@ -1047,12 +1062,13 @@ begin
   begin
     AChange.Previous := TAtlasYouTrackJson.ValueText(AObject.Values['removed']);
   end;
-  AChange.ToMe := (AChange.Kind = TAtlasTrackerChangeKind.Assigned) and AddsMe(AAdded, AMe);
+  AChange.ToMe := (AChange.Kind = TAtlasTrackerChangeKind.Assigned) and AddsMe(AAdded, APoll.Me);
 end;
 
 /// <summary>Eine gemeldete Aktivität; False ohne Hinzugefügtes (entfernte Kommentare und geleerte Felder melden
 /// nichts) und für andere Felder.</summary>
-function ActivityOf(AObject: TJSONObject; const AKey, AMe: string; out AChange: TAtlasTrackerChange): Boolean;
+function ActivityOf(AObject: TJSONObject; const AKey: string; const APoll: TAtlasTrackerPoll;
+  out AChange: TAtlasTrackerChange): Boolean;
 var
   mAdded: TJSONValue;
   mKind: TAtlasTrackerChangeKind;
@@ -1062,11 +1078,11 @@ begin
   if Result then
   begin
     AChange := TAtlasTrackerChange.Create(AKey, mKind, '', TAtlasYouTrackJson.TimeOf(AObject, 'timestamp'));
-    FillActivity(AObject, TJSONArray(mAdded), AMe, AChange);
+    FillActivity(AObject, TJSONArray(mAdded), APoll, AChange);
   end;
 end;
 
-class function TAtlasYouTrackParse.ParseActivities(const AJson, AKey, ATitle, AMe: string; ASince: TDateTime;
+class function TAtlasYouTrackParse.ParseActivities(const AJson, AKey, ATitle: string; const APoll: TAtlasTrackerPoll;
   out AChanges: TArray<TAtlasTrackerChange>): Boolean;
 var
   mValue, mItem: TJSONValue;
@@ -1082,7 +1098,8 @@ begin
     end;
     for mItem in TJSONArray(mValue) do
     begin
-      if (mItem is TJSONObject) and ActivityOf(TJSONObject(mItem), AKey, AMe, mChange) and (mChange.Time > ASince) then
+      if (mItem is TJSONObject) and ActivityOf(TJSONObject(mItem), AKey, APoll, mChange) and
+        (mChange.Time > APoll.Since) then
       begin
         mChange.Title := ATitle;
         AChanges := AChanges + [mChange];

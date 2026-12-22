@@ -5,7 +5,8 @@
 /// schreibgeschützt, von ihr überdeckte persönliche Zeilen grau. „Hinzufügen …“
 /// fragt nach Projektdatei oder Ordner (Haken OnBrowse, sonst die Dialoge von
 /// Windows). Die Zeilen und alle Prüfungen hält TAtlasTrackerProjectTable.
-/// Spalte und Feld „Arbeitskopien“ (#1926) liefert TAtlasTrackerPathsPart.</remarks>
+/// Spalte und Feld „Arbeitskopien“ (#1926) liefert TAtlasTrackerPathsPart. „Kommentare für“ (#2436) nennt die Gruppe,
+/// die neue Kommentare in YouTrack sieht.</remarks>
 unit Atlas.IDE.Tracker.Shell.SettingsProjects;
 
 interface
@@ -29,6 +30,8 @@ type
     Match: TEdit;
     Connection: TAtlasChoiceBox;
     Project: TEdit;
+    /// <summary>Gruppe, die neue Kommentare sieht (#2436); leer = alle.</summary>
+    Comments: TEdit;
     Note: TLabel;
     AddCurrent: TButton;
     Add: TButton;
@@ -74,6 +77,8 @@ type
     procedure ConnectionChange(Sender: TObject);
     /// <summary>Neues Tracker-Projekt in die gewählte Zeile übernehmen.</summary>
     procedure ProjectChange(Sender: TObject);
+    /// <summary>Neue Gruppe für Kommentare in die gewählte Zeile übernehmen (#2436).</summary>
+    procedure CommentsChange(Sender: TObject);
     /// <summary>Zeile für das aktuelle Projekt anlegen; ohne Projekt mit Hinweis.</summary>
     procedure AddCurrentClick(Sender: TObject);
     /// <summary>Menü von „Hinzufügen …“ unter dem Knopf aufklappen.</summary>
@@ -189,6 +194,10 @@ begin
   FView.Project := FRows.NewEdit(ProjectChange);
   FRows.Attach(FRows.AddLabelled(TAtlasIssueStrings.Text(TAtlasIssueTextId.SettingsIssuesProjectProject),
     FView.Project, TRows.cFieldWidth), FAnchor);
+  FView.Comments := FRows.NewEdit(CommentsChange);
+  FView.Comments.TextHint := TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesProjectCommentsHint);
+  FRows.Attach(FRows.AddLabelled(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesProjectComments),
+    FView.Comments, TRows.cFieldWidth), FAnchor);
   // Arbeitskopien (#1926).
   FreeAndNil(FPaths);
   FPaths := TAtlasTrackerPathsPart.Create(FRows, FHooks, FAnchor,
@@ -300,6 +309,7 @@ begin
   try
     FView.Match.Text := mRow.Match;
     FView.Project.Text := mRow.Project;
+    FView.Comments.Text := mRow.CommentVisibility;
     FView.Connection.Choice := Table.ChoiceOf(mRow.Connection);
   finally
     FFilling := False;
@@ -313,6 +323,7 @@ begin
   FRows.Allow(FView.Match, mEditable);
   FRows.Allow(FView.Connection, mEditable and (Length(Table.Choices) > 0));
   FRows.Allow(FView.Project, mEditable);
+  FRows.Allow(FView.Comments, mEditable);
   FRows.Allow(FView.Remove, mEditable);
   FRows.Allow(FView.AddCurrent, Table.Context.ProjectFile <> '');
   if FPaths <> nil then
@@ -426,6 +437,14 @@ begin
   if ItemReady then
   begin
     TAtlasListRows.SetRowCell(FView.List, Table.Selected, cProjectSubItem + 1, Table.SelectedRow.Project);
+  end;
+end;
+
+procedure TAtlasTrackerProjectsPart.CommentsChange(Sender: TObject);
+begin
+  if not FFilling then
+  begin
+    Table.SetCommentVisibility(FView.Comments.Text);
   end;
 end;
 

@@ -14,7 +14,7 @@
 ///   (TAtlasYouTrackApi.cStateRuleFields, mit dem aktuellen Wert).
 /// - Auslösen: POST &lt;url&gt;/api/issues/&lt;Kennung&gt;/fields/&lt;Feld-ID&gt; mit
 ///   {"event": {"id": …, "presentation": …, "$type": "Event"}, "id": …,
-///   "$type": "StateMachineIssueCustomField"} (TAtlasYouTrackApi.ApplyChange
+///   "$type": "StateMachineIssueCustomField"} (TAtlasYouTrackComments.Apply
 ///   mit TAtlasTrackerWrite.Transition); ein Kommentar geht vorher als
 ///   eigener Kommentar hinaus, damit bei einem Fehler nichts halb geändert ist.
 /// - Ohne passenden Übergang (oder ohne Zustandsmaschine) ein Befehl je Wert
@@ -73,6 +73,7 @@ uses
   System.SysUtils,
   System.Diagnostics,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
+  Atlas.IDE.Tracker.Issues.YouTrackComments,
   Atlas.Text.Json,
   Atlas.IDE.Tracker.Issues.Board;
 
@@ -200,9 +201,11 @@ var
 begin
   mChange := TAtlasTrackerWrite.Empty;
   mChange.Comment := AMove.Comment;
+  mChange.Audience := AMove.Audience;
   mChange.Transition := AMove.Card.Workflow.Transitions[ATransition];
   mChange.FieldId := AMove.Card.Workflow.FieldId;
-  Result := TAtlasYouTrackApi.ApplyChange(AMove.Target, AMove.Transport, AMove.Card.Key, mChange, AMove.TimeoutMs);
+  Result := TAtlasYouTrackComments.Apply(TAtlasTrackerCall.Create(AMove.Target, AMove.Transport, AMove.TimeoutMs),
+    AMove.Card.Key, mChange);
 end;
 
 class function TAtlasYouTrackWorkflow.SetValue(const AMove: TAtlasBoardMove; const AField: string;
@@ -210,16 +213,31 @@ class function TAtlasYouTrackWorkflow.SetValue(const AMove: TAtlasBoardMove; con
 var
   mWatch: TStopwatch;
   mChange: TAtlasTrackerWrite;
-  mValue: string;
+  mComment, mValue: string;
 begin
-  Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, 0, '');
+  Result := TAtlasTrackerWriteResult.Ok;
   mWatch := TStopwatch.StartNew;
+  mComment := AMove.Comment;
+  if AMove.Audience.Limited and (Trim(mComment) <> '') then
+  begin
+    // Beschränkt (#2436) geht er einzeln hinaus: einmal, auch wenn der Tracker den ersten Wert ablehnt.
+    mChange := TAtlasTrackerWrite.CommentOnly(mComment);
+    mChange.Audience := AMove.Audience;
+    Result := TAtlasYouTrackComments.Apply(TAtlasTrackerCall.Create(AMove.Target, AMove.Transport, AMove.TimeoutMs),
+      AMove.Card.Key, mChange);
+    mComment := '';
+  end;
+  if not Result.Succeeded then
+  begin
+    Exit;
+  end;
+  Result := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Invalid, 0, '');
   for mValue in AColumn.Values do
   begin
     mChange := TAtlasTrackerWrite.Empty;
     mChange.StateField := AField;
     mChange.State := mValue;
-    mChange.Comment := AMove.Comment;
+    mChange.Comment := mComment;
     Result := TAtlasYouTrackApi.ApplyChange(AMove.Target, AMove.Transport, AMove.Card.Key, mChange,
       TAtlasYouTrackApi.Rest(mWatch, AMove.TimeoutMs));
     if Result.Succeeded or (Result.Error <> TAtlasCiFetchError.Invalid) then

@@ -214,8 +214,8 @@ type
       const AKey: string; const AFiles: TAtlasAttachFiles; ATimeoutMs: Integer;
       out AError: TAtlasCiFetchError): Boolean;
     /// <inheritdoc/>
-    function Comment(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const AKey,
-      AMarkdown: string; ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
+    function Comment(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const ANote: TAtlasAttachNote;
+      ATimeoutMs: Integer): TAtlasTrackerWriteResult;
     /// <inheritdoc/>
     function CommentText(const AComment: string; const AFiles: TAtlasAttachFiles): string;
     { IAtlasTrackerBranchLinker (#2138): über TAtlasGitHubLinkedBranches }
@@ -243,6 +243,7 @@ implementation
 
 uses
   Atlas.IDE.Tracker.Issues.GitHubParse,
+  Atlas.IDE.Tracker.Issues.GitHubMentions,
   System.Classes,
   System.DateUtils,
   System.Generics.Collections,
@@ -1378,7 +1379,7 @@ begin
   if TAtlasGitHubApi.GetInTime(ACall, AWatch, mIssueUrl + '/comments?since=' +
     TTextUris.PercentEncode(TAtlasGitHubApi.IsoTime(APoll.Since)) + '&per_page=' +
     IntToStr(TAtlasGitHubApi.cMaxPageSize), mText)
-    and TAtlasGitHubParse.ParseCommentChanges(mText, AThread, APoll.Since, mMore) then
+    and TAtlasGitHubParse.ParseCommentChanges(mText, AThread, APoll, mMore) then
   begin
     Result := Result + mMore;
   end;
@@ -1387,8 +1388,16 @@ begin
   begin
     Result := Result + mMore;
   end;
-  // Nichts Erkennbares (z. B. Erwähnung, ältere Ereignisse auf späteren Seiten): allgemeine Änderung.
-  if Length(Result) = 0 then
+  if TAtlasGitHubMentions.NeedsIssue(AThread) then
+  begin
+    if not TAtlasGitHubApi.GetInTime(ACall, AWatch, mIssueUrl, mText) then
+    begin
+      mText := '';
+    end;
+    Result := TAtlasGitHubMentions.Select(mText, AThread, APoll, Result);
+  end
+  // Nichts Erkennbares (z. B. ältere Ereignisse auf späteren Seiten): allgemeine Änderung.
+  else if Length(Result) = 0 then
   begin
     Result := [TAtlasGitHubParse.ChangeOf(AThread, TAtlasTrackerChangeKind.Other, '', AThread.Updated)];
   end;
@@ -1495,17 +1504,22 @@ begin
   Result := False;
 end;
 
-function TAtlasGitHubTracker.Comment(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const AKey,
-  AMarkdown: string; ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
+function TAtlasGitHubTracker.Comment(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost;
+  const ANote: TAtlasAttachNote; ATimeoutMs: Integer): TAtlasTrackerWriteResult;
 var
   mResponse: TAtlasCiResponse;
 begin
-  Result := TAtlasAttachSender.Post(ASend, TAtlasGitHubApi.CommentsUrl(ATarget, AKey), 'application/json',
-    TAtlasAttachComment.JsonBody('body', AMarkdown), ATimeoutMs, mResponse);
-  AError := mResponse.Error;
-  if not Result and (mResponse.Status <> 0) then
+  Result := TAtlasTrackerWriteResult.Ok;
+  if TAtlasAttachSender.Post(ASend, TAtlasGitHubApi.CommentsUrl(ATarget, ANote.Key), 'application/json',
+    TAtlasAttachComment.JsonBody('body', ANote.Markdown), ATimeoutMs, mResponse) then
   begin
-    AError := TAtlasGitHubApi.ErrorOfStatus(mResponse.Status);
+    Exit;
+  end;
+  Result.Error := mResponse.Error;
+  Result.Status := mResponse.Status;
+  if mResponse.Status <> 0 then
+  begin
+    Result.Error := TAtlasGitHubApi.ErrorOfStatus(mResponse.Status);
   end;
 end;
 

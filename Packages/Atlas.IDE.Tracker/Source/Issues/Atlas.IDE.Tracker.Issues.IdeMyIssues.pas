@@ -132,6 +132,7 @@ uses
   Atlas.IDE.Tracker.Issues.IssuesQuery,
   Atlas.IDE.Tracker.Issues.IssueStart,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Stars,
   Atlas.IDE.Tracker.Issues.Contract.MyIssuesView;
 
 type
@@ -151,7 +152,6 @@ type
     FQuery: TAtlasIdeIssuesQuery;
     FStarter: TAtlasIdeIssueStart;
     FTitle: TAtlasIdeIssuesTitle;
-    FRules: IAtlasMyIssuesRules;
   public
     /// <summary>AWelcome: Projekte der Willkommensseite und Meldungen an ihre Kacheln (gehört dem Aufrufer, lebt
     /// bis nach Stop). AMessage: Zeile in die Meldungsansicht.</summary>
@@ -210,6 +210,8 @@ type
     /// <inheritdoc/>
     procedure EditProjects;
     /// <inheritdoc/>
+    function StarOf(const AIssue: TAtlasTrackerIssue): TAtlasTrackerStarState;
+    /// <inheritdoc/>
     procedure IssueAction(const AIssue: TAtlasTrackerIssue; AAction: TAtlasIssueAction);
     /// <summary>Projekt, Tracker, Zustand und Hooks der Komposition.</summary>
     property Context: TAtlasIdeIssuesContext read FContext;
@@ -237,7 +239,8 @@ uses
 
 const
   cRowActions: array[TAtlasIssueAction] of TAtlasIssueRowAction = (TAtlasIssueRowAction.Continue,
-    TAtlasIssueRowAction.Dismiss, TAtlasIssueRowAction.Reason, TAtlasIssueRowAction.Review);
+    TAtlasIssueRowAction.Dismiss, TAtlasIssueRowAction.Reason, TAtlasIssueRowAction.Review,
+    TAtlasIssueRowAction.Star);
 
 /// <summary>Fußzeile: die gesendete Abfrage, bei der Vorgabe die des Anbieters.</summary>
 function QueryTextOf(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): string;
@@ -282,12 +285,11 @@ begin
   FQuery := TAtlasIdeIssuesQuery.Create(FContext, FServices, FStatus);
   FStarter := TAtlasIdeIssueStart.Create(FContext, FServices, FStatus);
   FTitle := TAtlasIdeIssuesTitle.Create(FContext, FServices);
-  FRules := TAtlasMyIssuesRules.Create;
 end;
 
 function TAtlasIdeIssues.Rules: IAtlasMyIssuesRules;
 begin
-  Result := FRules;
+  Result := TAtlasMyIssuesRules.Create;
 end;
 
 destructor TAtlasIdeIssues.Destroy;
@@ -611,6 +613,23 @@ begin
   FQuery.EditQueries;
 end;
 
+function TAtlasIdeIssues.StarOf(const AIssue: TAtlasTrackerIssue): TAtlasTrackerStarState;
+var
+  mProject: string;
+begin
+  // Nur fragen: Die Zeile unter dem Mauszeiger wird nicht zum Projekt der nächsten Aktion.
+  mProject := '';
+  if FContext.Selection.AllMode then
+  begin
+    mProject := TAtlasMyIssuesPlan.ProjectOfRow(View, AIssue);
+  end;
+  if mProject = '' then
+  begin
+    mProject := FContext.Selection.CurrentProject;
+  end;
+  Result := FServices.Stars.RowState(mProject, AIssue);
+end;
+
 procedure TAtlasIdeIssues.IssueAction(const AIssue: TAtlasTrackerIssue; AAction: TAtlasIssueAction);
 var
   mReopen: TAtlasTrackerReopen;
@@ -638,6 +657,8 @@ begin
       FServices.Reopened.Dismiss(mProject, AIssue.Key);
     TAtlasIssueRowStep.Reason:
       FServices.Reopened.ShowComment(mProject, AIssue.Key);
+    TAtlasIssueRowStep.Star:
+      FServices.Stars.ToggleRow(mProject, AIssue);
     TAtlasIssueRowStep.Skip:
       ; // Ohne Dienst der wieder geöffneten Issues gibt es keine Marke.
   end;

@@ -13,14 +13,16 @@ interface
 uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Stars,
   Atlas.Plugin.Calls.Contract;
 
 type
   /// <summary>Aktionen an einer Zeile: an einem wieder geöffneten Issue (#2127) Weiterarbeiten auf dem alten
-  /// Branch, Marke ausblenden, Grund in der Vorschau am Kommentar zeigen; „Prüfen“ (#2126).</summary>
+  /// Branch, Marke ausblenden, Grund in der Vorschau am Kommentar zeigen; „Prüfen“ (#2126); beobachten oder
+  /// nicht mehr beobachten (#2435).</summary>
   // Mit Gültigkeitsbereich: Ein Wert Continue verdeckte sonst in der ganzen Unit die Anweisung Continue (E2014).
   {$SCOPEDENUMS ON}
-  TAtlasIssueAction = (Continue, Dismiss, Reason, Review);
+  TAtlasIssueAction = (Continue, Dismiss, Reason, Review, Star);
   {$SCOPEDENUMS OFF}
 
   /// <summary>Regeln für die Ansicht „Meine Issues“, berechnet im Root.</summary>
@@ -72,7 +74,9 @@ type
     procedure SelectTogether(AOrder: TAtlasMergeOrder; const AFilter: TAtlasMergeFilter);
     /// <summary>„Tracker-Projekte bearbeiten …“: Seite Issue-Tracker öffnen.</summary>
     procedure EditProjects;
-    /// <summary>Aktion AAction an der Zeile AIssue (wieder geöffnet #2127, „Prüfen“ #2126).</summary>
+    /// <summary>Beobachtet der Benutzer die Zeile AIssue (#2435)? Gefragt, wenn das Kontextmenü aufgeht.</summary>
+    function StarOf(const AIssue: TAtlasTrackerIssue): TAtlasTrackerStarState;
+    /// <summary>Aktion AAction an der Zeile AIssue (wieder geöffnet #2127, „Prüfen“ #2126, beobachten #2435).</summary>
     procedure IssueAction(const AIssue: TAtlasTrackerIssue; AAction: TAtlasIssueAction);
   end;
 

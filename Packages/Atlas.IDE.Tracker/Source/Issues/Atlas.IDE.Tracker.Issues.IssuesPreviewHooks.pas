@@ -12,7 +12,7 @@ type
   /// <summary>Baut die Hooks der Vorschau.</summary>
   TAtlasIssuesPreviewHooks = class
   public
-    /// <summary>Zugriff, Beginnen, Beenden, Prüfen, Kommentare und Tests der Vorschau über ALink.</summary>
+    /// <summary>Zugriff, Beginnen, Beenden, Prüfen, Kommentare, Tests und Beobachten der Vorschau über ALink.</summary>
     class function Build(const ALink: TAtlasIssuesLink): TAtlasIssuePreviewHooks; static;
   end;
 
@@ -24,6 +24,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
+  Atlas.IDE.Tracker.Issues.Contract.Stars,
+  Atlas.IDE.Tracker.Issues.IdeStars,
   Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.Review,
@@ -130,10 +132,12 @@ begin
       mLink.EndIssue(ATarget, AKey);
     end;
   AHooks.Comment :=
-    procedure(const ATarget: TAtlasTrackerTarget; const AKey, AText: string; const ADone: TAtlasTrackerSendDone)
+    procedure(const ATarget: TAtlasTrackerTarget; const AKey: string; const AComment: TAtlasTrackerWrite;
+      const ADone: TAtlasTrackerSendDone)
     begin
-      mLink.Comment(ATarget, AKey, AText, ADone);
+      mLink.Comment(ATarget, AKey, AComment, ADone);
     end;
+  AHooks.Audience := ALink.AudienceHook();
   AHooks.CommentAssist :=
     function(const ATarget: TAtlasTrackerTarget; const AKey: string): IAtlasCommentAssist
     begin
@@ -192,6 +196,31 @@ begin
     end;
 end;
 
+/// <summary>„★ Beobachten“ in der Vorschau (#2435): derselbe Dienst wie in „Meine Issues“.</summary>
+procedure PreviewStarHooks(const ALink: TAtlasIssuesLink; var AHooks: TAtlasIssuePreviewHooks);
+var
+  mLink: TAtlasIssuesLink;
+begin
+  mLink := ALink;
+  AHooks.Star.State :=
+    function(AAsk: TAtlasTrackerStarAsk): TAtlasTrackerStarState
+    begin
+      Result := Default(TAtlasTrackerStarState);
+      if (mLink.Keep <> nil) and (mLink.Services.Stars.Service <> nil) then
+      begin
+        Result := mLink.Services.Stars.Service.StateOf(AAsk);
+      end;
+    end;
+  AHooks.Star.Toggle :=
+    procedure(AAsk: TAtlasTrackerStarAsk; ADone: TAtlasTrackerSendDone)
+    begin
+      if (mLink.Keep <> nil) and (mLink.Services.Stars.Service <> nil) then
+      begin
+        mLink.Services.Stars.Service.Toggle(AAsk, ADone);
+      end;
+    end;
+end;
+
 { TAtlasIssuesPreviewHooks }
 
 class function TAtlasIssuesPreviewHooks.Build(const ALink: TAtlasIssuesLink): TAtlasIssuePreviewHooks;
@@ -202,6 +231,7 @@ begin
   PreviewWorkHooks(ALink, Result);
   PreviewReviewHooks(ALink, Result);
   PreviewTestHooks(ALink, Result);
+  PreviewStarHooks(ALink, Result);
 end;
 
 end.

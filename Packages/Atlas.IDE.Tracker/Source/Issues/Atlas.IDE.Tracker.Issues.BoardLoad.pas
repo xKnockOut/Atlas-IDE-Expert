@@ -22,6 +22,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.BoardPlan,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Board;
 
 type
@@ -54,6 +55,8 @@ type
     /// <summary>Kennung des aktuellen Issues; '' ohne.</summary>
     ActiveKey: TFunc<string>;
     Assign: TAtlasBoardAssignHook;
+    /// <summary>Neue Auswahl, wer den Kommentar beim Verschieben sieht (#2436); nil ohne.</summary>
+    Audience: TAtlasAudienceHook;
     /// <summary>Zeile in die Meldungsansicht.</summary>
     Message: TProc<string>;
   end;
@@ -126,6 +129,9 @@ type
     procedure ReloadRights;
     /// <summary>Sperre der Karte ACard nach den jetzt bekannten Rechten.</summary>
     function LockOf(const ACard: TAtlasBoardCard): TAtlasBoardCardLock;
+    /// <summary>Grund, warum sich zu ACard nach den jetzt bekannten Rechten kein Kommentar schreiben lässt; '' = frei.
+    /// </summary>
+    function CommentLockOf(const ACard: TAtlasBoardCard): string;
     /// <summary>Abbrechen; danach wirkungslos (auf den Worker wartet das Board).</summary>
     procedure Stop;
     /// <summary>Anbieter des Trackers ATarget; nil ohne.</summary>
@@ -227,6 +233,11 @@ end;
 function TAtlasIdeBoardLoad.LockOf(const ACard: TAtlasBoardCard): TAtlasBoardCardLock;
 begin
   Result := TAtlasBoardPlan.CardLock(LockSource, ACard);
+end;
+
+function TAtlasIdeBoardLoad.CommentLockOf(const ACard: TAtlasBoardCard): string;
+begin
+  Result := TAtlasBoardPlan.CommentLock(LockSource, ACard);
 end;
 
 procedure TAtlasIdeBoardLoad.ShowSnapshot(const AFrame: IAtlasBoardView; const ASnapshot: TAtlasBoardSnapshot;

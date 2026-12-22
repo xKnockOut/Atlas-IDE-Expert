@@ -32,6 +32,8 @@ type
     class function ValidId(const AId: string): Boolean; static;
     /// <summary>Millisekunden seit 1970 zu einer UTC-Zeit.</summary>
     class function MsOf(ATime: TDateTime): Int64; static;
+    /// <summary>Urheber „author“ einer Aktivität AObject: Anmeldename und Anzeigename; '' ohne.</summary>
+    class procedure ReadAuthor(AObject: TJSONObject; out ALogin, AName: string); static;
   end;
 
 implementation
@@ -154,6 +156,20 @@ end;
 class function TAtlasYouTrackJson.MsOf(ATime: TDateTime): Int64;
 begin
   Result := Round((ATime - UnixDateDelta) * MSecsPerDay);
+end;
+
+class procedure TAtlasYouTrackJson.ReadAuthor(AObject: TJSONObject; out ALogin, AName: string);
+var
+  mAuthor: TJSONValue;
+begin
+  ALogin := '';
+  AName := '';
+  mAuthor := TJsonRead.Value(AObject, 'author');
+  if mAuthor is TJSONObject then
+  begin
+    ALogin := Trim(TJsonRead.Text(TJSONObject(mAuthor), 'login'));
+    AName := Shorten(TJsonRead.Text(TJSONObject(mAuthor), 'fullName'), TAtlasTrackerTextLimits.cPerson);
+  end;
 end;
 
 end.

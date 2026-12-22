@@ -62,6 +62,8 @@ type
     class function TaskTarget(AIndex: Integer): string; static;
     /// <summary>Nummer aus einem Ziel von TaskTarget; False bei anderen Zielen.</summary>
     class function TaskIndexOf(const ATarget: string; out AIndex: Integer): Boolean; static;
+    /// <summary>Alle Textläufe in Reihenfolge, auch aus Listen, Zitaten und Tabellen; ohne Code und Bilder.</summary>
+    class function TextRuns(const AText: string): TAtlasDocRuns; static;
     /// <summary>Alle Links und Bilder in Reihenfolge (ohne Codeblöcke und Code im Fließtext).</summary>
     class function Links(const AText: string): TArray<TAtlasMarkdownLink>; static;
     /// <summary>HTML-Entitäten ersetzen: wie TTextEntities.Decode, dazu &amp;nbsp; als Leerzeichen.</summary>
@@ -1094,35 +1096,60 @@ begin
   end;
 end;
 
-class function TAtlasTrackerMarkdown.Links(const AText: string): TArray<TAtlasMarkdownLink>;
+/// <summary>Läufe aus dem Text des Blocks ABlock; nil bei Code, Linien und Bildern.</summary>
+function TextOf(const ABlock: TAtlasMarkdownBlock): TAtlasDocRuns;
+var
+  mRow: TArray<string>;
+  mCell: string;
+begin
+  Result := nil;
+  case ABlock.Kind of
+    TAtlasMarkdownBlockKind.Paragraph, TAtlasMarkdownBlockKind.Heading, TAtlasMarkdownBlockKind.Bullet,
+    TAtlasMarkdownBlockKind.Quote:
+      Result := TAtlasTrackerMarkdown.InlineRuns(ABlock.Text);
+    TAtlasMarkdownBlockKind.Table:
+      for mRow in ABlock.Rows do
+      begin
+        for mCell in mRow do
+        begin
+          Result := Result + TAtlasTrackerMarkdown.InlineRuns(mCell);
+        end;
+      end;
+    TAtlasMarkdownBlockKind.Image, TAtlasMarkdownBlockKind.Code, TAtlasMarkdownBlockKind.Rule: ;
+  end;
+end;
+
+class function TAtlasTrackerMarkdown.TextRuns(const AText: string): TAtlasDocRuns;
 var
   mBlock: TAtlasMarkdownBlock;
   mRun: TAtlasDocRun;
-  mRow: TArray<string>;
-  mCell: string;
-  mRuns: TAtlasDocRuns;
 begin
   Result := nil;
   for mBlock in Blocks(AText) do
   begin
-    mRuns := nil;
-    case mBlock.Kind of
-      TAtlasMarkdownBlockKind.Paragraph, TAtlasMarkdownBlockKind.Heading, TAtlasMarkdownBlockKind.Bullet,
-      TAtlasMarkdownBlockKind.Quote:
-        mRuns := InlineRuns(mBlock.Text);
-      TAtlasMarkdownBlockKind.Table:
-        for mRow in mBlock.Rows do
-        begin
-          for mCell in mRow do
-          begin
-            mRuns := mRuns + InlineRuns(mCell);
-          end;
-        end;
-      TAtlasMarkdownBlockKind.Image:
-        Result := Result + [TAtlasMarkdownLink.Create(mBlock.Text, mBlock.Info)];
-      TAtlasMarkdownBlockKind.Code, TAtlasMarkdownBlockKind.Rule: ;
+    for mRun in TextOf(mBlock) do
+    begin
+      if not (mRun.Kind in [TAtlasDocRunKind.Code, TAtlasDocRunKind.CodeBlock]) then
+      begin
+        Result := Result + [mRun];
+      end;
     end;
-    for mRun in mRuns do
+  end;
+end;
+
+class function TAtlasTrackerMarkdown.Links(const AText: string): TArray<TAtlasMarkdownLink>;
+var
+  mBlock: TAtlasMarkdownBlock;
+  mRun: TAtlasDocRun;
+begin
+  Result := nil;
+  for mBlock in Blocks(AText) do
+  begin
+    if mBlock.Kind = TAtlasMarkdownBlockKind.Image then
+    begin
+      Result := Result + [TAtlasMarkdownLink.Create(mBlock.Text, mBlock.Info)];
+    end;
+    for mRun in TextOf(mBlock) do
     begin
       if mRun.Kind = TAtlasDocRunKind.Link then
       begin

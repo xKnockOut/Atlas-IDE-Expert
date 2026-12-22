@@ -425,6 +425,8 @@ procedure TAtlasMyIssuesPlanTests.RowActionSteps;
 begin
   Assert.AreEqual(Integer(Ord(TAtlasIssueRowStep.Review)),
     Integer(Ord(TAtlasMyIssuesPlan.StepOf(TAtlasIssueRowAction.Review, False))));
+  Assert.AreEqual(Integer(Ord(TAtlasIssueRowStep.Star)),
+    Integer(Ord(TAtlasMyIssuesPlan.StepOf(TAtlasIssueRowAction.Star, False))), 'auch ohne Marke');
   Assert.AreEqual(Integer(Ord(TAtlasIssueRowStep.Resume)),
     Integer(Ord(TAtlasMyIssuesPlan.StepOf(TAtlasIssueRowAction.Continue, False))), 'auch ohne Marke');
   Assert.AreEqual(Integer(Ord(TAtlasIssueRowStep.Dismiss)),

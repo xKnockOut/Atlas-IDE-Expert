@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Tracker.Issues.IssueComments.Tests;
 
 // Weitergegebene Notizen im Kommentarfeld von „Atlas-Issue“ (#3336): wann der Entwurf ins Feld kommt und wann die Notiz
-// als gesendet gilt. Fenster und Tracker sind Ersatz im Speicher.
+// als gesendet gilt. Dazu, wer den Kommentar sieht (#2436): die Auswahl je Tracker-Projekt. Fenster und Tracker sind
+// Ersatz im Speicher.
 
 interface
 
@@ -11,6 +12,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.IssueComments,
   Atlas.IDE.Tracker.Issues.IssueContext,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 type
@@ -54,11 +57,68 @@ type
     procedure DraftDuringSendingIsKept;
   end;
 
+  /// <summary>Wer den Kommentar aus dem Fenster „Atlas-Issue“ sieht (#2436).</summary>
+  [TestFixture]
+  [Category('Atlas.IDE.Tracker')]
+  TAtlasIssueAudienceTests = class
+  strict private
+    /// <summary>Besitzer der Steuerung.</summary>
+    FOwner: TInterfacedObject;
+    /// <summary>Hält FOwner.</summary>
+    FOwnerRef: IInterface;
+    /// <summary>Gezeigtes Issue.</summary>
+    FContext: TAtlasIdeIssueContext;
+    /// <summary>Geprüfte Steuerung.</summary>
+    FComments: TAtlasIdeIssueComments;
+    /// <summary>Ersatz des Fensters.</summary>
+    FView: IAtlasIssueView;
+    /// <summary>Gesendeter Kommentar.</summary>
+    FWrite: TAtlasTrackerWrite;
+    /// <summary>Kennungen, zu denen eine Auswahl angelegt wurde, mit „|“ getrennt.</summary>
+    FAsked: string;
+    /// <summary>Kann der Tracker schreiben?</summary>
+    FCanWrite: Boolean;
+    /// <summary>Zugänge auf die Felder dieser Klasse; ohne AAudience kennt der Tracker keine Sichtbarkeit.</summary>
+    function Hooks(AAudience: Boolean): TAtlasIssueCommentHooks;
+    /// <summary>Steuerung mit den Zugängen AHooks anlegen.</summary>
+    procedure UseHooks(const AHooks: TAtlasIssueCommentHooks);
+    /// <summary>Zeigt das Issue AKey mit Kommentaren, die AGroups sehen.</summary>
+    procedure ShowIssue(const AKey: string; const AGroups: TArray<TAtlasCommentGroup>);
+    /// <summary>Auswahl im Kommentarfeld.</summary>
+    function Choice: IAtlasAudienceChoice;
+    /// <summary>Namen der Zeilen in der Auswahl, mit „|“ getrennt.</summary>
+    function Rows: string;
+  public
+    /// <summary>Fenster ohne Issue, der Tracker kennt Gruppen.</summary>
+    [Setup]
+    procedure Setup;
+    /// <summary>Gibt Steuerung und Fenster frei.</summary>
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Die Wahl gilt für alle Issues desselben Projekts, ein anderes hat seine eigene.</summary>
+    [Test]
+    procedure ChoiceStaysPerProject;
+    /// <summary>Gesendet wird für die gewählte Gruppe; danach bleibt die Wahl.</summary>
+    [Test]
+    procedure SendsForTheChosenGroup;
+    /// <summary>Ein neues Fenster beginnt mit der Vorgabe des Projekts.</summary>
+    [Test]
+    procedure NewWindowStartsWithTheDefault;
+    /// <summary>Gruppen an den gezeigten Kommentaren stehen zur Wahl; die eines noch geladenen Issues nicht.</summary>
+    [Test]
+    procedure OffersGroupsOfComments;
+    /// <summary>Ohne Schreiben und ohne Sichtbarkeit beim Tracker keine Auswahl; gesendet wird wie
+    /// vorgegeben.</summary>
+    [Test]
+    procedure NoChoiceWithoutWritingOrGroups;
+  end;
+
 implementation
 
 uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.AudienceChoice,
   Atlas.IDE.Tracker.Issues.IssueView.TestSupport,
   Atlas.IDE.Tracker.Issues.Views;
 
@@ -112,7 +172,8 @@ begin
       Result := True;
     end;
   Result.Comment :=
-    procedure(const ATarget: TAtlasTrackerTarget; const AKey, AText: string; const ADone: TAtlasTrackerSendDone)
+    procedure(const ATarget: TAtlasTrackerTarget; const AKey: string; const AComment: TAtlasTrackerWrite;
+      const ADone: TAtlasTrackerSendDone)
     begin
       FSent := ADone;
     end;
@@ -190,6 +251,165 @@ begin
   FComments.Send('Summe prüfen');
   FSent(TAtlasTrackerWriteResult.Ok);
   Assert.AreEqual('Rundung prüfen|Summe prüfen|', FReported, 'die zweite ist noch bekannt');
+end;
+
+{ TAtlasIssueAudienceTests }
+
+procedure TAtlasIssueAudienceTests.Setup;
+begin
+  FAsked := '';
+  FCanWrite := True;
+  FWrite := TAtlasTrackerWrite.Empty;
+  FView := TFakeIssueView.Create;
+  UseIssueView(FView);
+  FOwner := TInterfacedObject.Create;
+  FOwnerRef := FOwner;
+  FContext := TAtlasIdeIssueContext.Create(FOwner, nil, nil, '');
+  FContext.Start;
+  UseHooks(Hooks(True));
+end;
+
+procedure TAtlasIssueAudienceTests.TearDown;
+begin
+  FreeAndNil(FComments);
+  FContext.Stop;
+  FreeAndNil(FContext);
+  FOwner := nil;
+  FOwnerRef := nil;
+  FView := nil;
+  FWrite := Default(TAtlasTrackerWrite);
+  FAsked := '';
+  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+end;
+
+procedure TAtlasIssueAudienceTests.UseHooks(const AHooks: TAtlasIssueCommentHooks);
+begin
+  FreeAndNil(FComments);
+  FComments := TAtlasIdeIssueComments.Create(FContext, AHooks,
+    procedure
+    begin
+      // Ohne Neuladen.
+    end);
+end;
+
+function TAtlasIssueAudienceTests.Hooks(AAudience: Boolean): TAtlasIssueCommentHooks;
+begin
+  Result := Default(TAtlasIssueCommentHooks);
+  Result.CanWrite :=
+    function(ATarget: TAtlasTrackerTarget): Boolean
+    begin
+      Result := FCanWrite;
+    end;
+  Result.Comment :=
+    procedure(const ATarget: TAtlasTrackerTarget; const AKey: string; const AComment: TAtlasTrackerWrite;
+      const ADone: TAtlasTrackerSendDone)
+    begin
+      FWrite := AComment;
+      ADone(TAtlasTrackerWriteResult.Ok);
+    end;
+  if AAudience then
+  begin
+    Result.Audience :=
+      function(ATarget: TAtlasTrackerTarget; AKey: string): IAtlasAudienceChoice
+      begin
+        FAsked := FAsked + AKey + '|';
+        Result := TAtlasAudienceChoice.Create('Team A', nil);
+      end;
+  end;
+end;
+
+procedure TAtlasIssueAudienceTests.ShowIssue(const AKey: string; const AGroups: TArray<TAtlasCommentGroup>);
+var
+  mTarget: TAtlasTrackerTarget;
+  mDetails: TAtlasTrackerDetails;
+begin
+  mTarget := TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cYouTrack, 'https://yt.example', '', '');
+  FContext.Select(TAtlasIssueHistoryEntry.Create(mTarget, AKey));
+  FContext.Shown := FContext.Current;
+  mDetails := Default(TAtlasTrackerDetails);
+  mDetails.Key := AKey;
+  SetLength(mDetails.Comments, 1);
+  mDetails.Comments[0].Visibility.Limited := AGroups <> nil;
+  mDetails.Comments[0].Visibility.Groups := AGroups;
+  FView.ShowDetails(mDetails, 0, '', False);
+  FComments.UpdateWrite;
+end;
+
+function TAtlasIssueAudienceTests.Choice: IAtlasAudienceChoice;
+begin
+  Result := (FView as TFakeIssueView).Audience;
+end;
+
+function TAtlasIssueAudienceTests.Rows: string;
+var
+  mGroup: TAtlasCommentGroup;
+begin
+  Result := '';
+  for mGroup in Choice.Rows do
+  begin
+    Result := Result + mGroup.Name + '|';
+  end;
+end;
+
+procedure TAtlasIssueAudienceTests.ChoiceStaysPerProject;
+begin
+  ShowIssue('ATL-1', nil);
+  Assert.AreEqual('Team A', Choice.Audience.Group.Name, 'Vorgabe des Projekts');
+  Choice.Select(0);
+  ShowIssue('atl-2', nil);
+  Assert.IsFalse(Choice.Audience.Limited, 'dasselbe Projekt');
+  ShowIssue('WEB-1', nil);
+  Assert.AreEqual('Team A', Choice.Audience.Group.Name, 'anderes Projekt');
+  ShowIssue('ATL-1', nil);
+  Assert.IsFalse(Choice.Audience.Limited, 'zurück');
+  Assert.AreEqual('ATL-1|WEB-1|', FAsked);
+end;
+
+procedure TAtlasIssueAudienceTests.SendsForTheChosenGroup;
+begin
+  ShowIssue('ATL-1', nil);
+  FComments.Send('intern');
+  Assert.AreEqual('intern', FWrite.Comment);
+  Assert.AreEqual('Team A', FWrite.Audience.Group.Name);
+  Choice.Select(0);
+  FComments.Send('öffentlich');
+  Assert.IsTrue(FWrite.Audience.Chosen, 'ausdrücklich für alle, nicht wie vorgegeben');
+  Assert.IsFalse(FWrite.Audience.Limited);
+  Assert.IsFalse(Choice.Audience.Limited, 'die Wahl bleibt');
+end;
+
+procedure TAtlasIssueAudienceTests.NewWindowStartsWithTheDefault;
+begin
+  ShowIssue('ATL-1', nil);
+  Choice.Select(0);
+  FComments.Unbind;
+  ShowIssue('ATL-1', nil);
+  Assert.AreEqual('Team A', Choice.Audience.Group.Name);
+end;
+
+procedure TAtlasIssueAudienceTests.OffersGroupsOfComments;
+begin
+  ShowIssue('ATL-1', TArray<TAtlasCommentGroup>.Create(TAtlasCommentGroup.Create('3-2', 'Team B')));
+  Assert.AreEqual('|Team A|Team B|', Rows);
+  // Das nächste Issue lädt noch: Das Fenster zeigt das vorige.
+  FContext.Select(TAtlasIssueHistoryEntry.Create(FContext.Current.Target, 'WEB-1'));
+  FComments.UpdateWrite;
+  Assert.AreEqual('|Team A|', Rows);
+end;
+
+procedure TAtlasIssueAudienceTests.NoChoiceWithoutWritingOrGroups;
+begin
+  FCanWrite := False;
+  ShowIssue('ATL-1', nil);
+  Assert.IsNull(Choice);
+  FCanWrite := True;
+  FComments.UpdateWrite;
+  Assert.IsNotNull(Choice);
+  UseHooks(Hooks(False));
+  ShowIssue('ATL-1', nil);
+  Assert.IsNull(Choice);
+  FComments.Send('Text');
+  Assert.IsFalse(FWrite.Audience.Chosen);
 end;
 
 end.

@@ -29,7 +29,7 @@ type
   {$SCOPEDENUMS ON}
   /// <summary>Feste Knöpfe, Reiter und Aktionen (Tag = cAtlasIssueToolTag + Ord).</summary>
   TAtlasIssueTool = (Back, Forward, Start, Finish, Review, Browse, CopyKey, Attach, Refresh, Fix, CommentSend, Pages,
-    Summarize);
+    Summarize, Star);
   /// <summary>Teile des Inhalts (Tag = cAtlasIssuePartTag + Ord).</summary>
   TAtlasIssuePart = (Title, Older, AddTask, Image, Attachment, Link, LinkTree, CreateSubtask, AddLink,
     /// <summary>Zusammenfassung (#2462): Unit öffnen (Hint = Pfad), neu zusammenfassen, als Kommentar übernehmen.
@@ -59,6 +59,8 @@ type
     /// <summary>„Prüfen …“ (#2126) für ein Issue im Prüfzustand.</summary>
     Review: TButton;
     Browse: TButton;
+    /// <summary>„★ Beobachten“ bzw. „★ Beobachtet“ (#2435); nur bei einem Tracker mit Sternen.</summary>
+    Star: TButton;
     CopyKey: TButton;
     Attach: TButton;
     /// <summary>„Zusammenfassen“ (#2462) und sein Eintrag im Kontextmenü.</summary>

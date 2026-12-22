@@ -13,6 +13,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
   Atlas.IDE.Tracker.Issues.IssuePreview,
   Atlas.IDE.Tracker.Issues.IdeAttach,
@@ -25,6 +26,8 @@ uses
   Atlas.IDE.Tracker.Issues.IdeReopened,
   Atlas.IDE.Tracker.Issues.IdeFinish,
   Atlas.IDE.Tracker.Issues.IssuesRights,
+  Atlas.IDE.Tracker.Issues.IssuesStars,
+  Atlas.IDE.Tracker.Issues.IdeCommentGroups,
   Atlas.IDE.Tracker.Issues.IssuesTracking,
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Base.Foundation.Tests;
@@ -57,6 +60,10 @@ type
     Finish: TAtlasIdeIssueFinish;
     /// <summary>Rechte im Tracker (#2437).</summary>
     Rights: TAtlasIdeIssuesRights;
+    /// <summary>Beobachten (#2435); lebt so lange wie der Besitzer.</summary>
+    Stars: TAtlasIdeIssuesStars;
+    /// <summary>Gruppen für die Sichtbarkeit von Kommentaren (#2436).</summary>
+    Groups: TAtlasIdeCommentGroups;
   end;
 
   /// <summary>Verweis auf den Satz im Besitzer: Die Hooks sehen so jeden später angelegten Dienst.</summary>
@@ -105,9 +112,13 @@ type
     function PreviewActive: Boolean;
     /// <summary>Ohne Tracker nachführen: ADone mit „nicht eingerichtet“, Ergebnis True.</summary>
     function NoSync(const ADone: TAtlasTrackerSendDone): Boolean;
-    /// <summary>AText als Kommentar an AKey senden.</summary>
-    procedure Comment(const ATarget: TAtlasTrackerTarget; const AKey, AText: string;
+    /// <summary>Kommentar AComment (Text und Sichtbarkeit) an AKey senden.</summary>
+    procedure Comment(const ATarget: TAtlasTrackerTarget; const AKey: string; const AComment: TAtlasTrackerWrite;
       const ADone: TAtlasTrackerSendDone);
+    /// <summary>Neue Auswahl, wer einen Kommentar an AKey sieht (#2436); nil ohne Sichtbarkeit beim Tracker.</summary>
+    function Audience(const ATarget: TAtlasTrackerTarget; const AKey: string): IAtlasAudienceChoice;
+    /// <summary>Audience als Hook für ein Kommentarfeld.</summary>
+    function AudienceHook: TAtlasAudienceHook;
     /// <summary>AKey mir zuweisen.</summary>
     procedure AssignMe(const ATarget: TAtlasTrackerTarget; const AKey: string; const ADone: TAtlasTrackerSendDone);
     /// <summary>issues.syncState an und ATarget beschreibbar?</summary>
@@ -320,12 +331,33 @@ begin
   end;
 end;
 
-procedure TAtlasIssuesLink.Comment(const ATarget: TAtlasTrackerTarget; const AKey, AText: string;
-  const ADone: TAtlasTrackerSendDone);
+function TAtlasIssuesLink.Audience(const ATarget: TAtlasTrackerTarget; const AKey: string): IAtlasAudienceChoice;
+begin
+  Result := nil;
+  if (Keep <> nil) and (Services.Groups <> nil) then
+  begin
+    Result := Services.Groups.Choice(ATarget, AKey);
+  end;
+end;
+
+function TAtlasIssuesLink.AudienceHook: TAtlasAudienceHook;
+var
+  mLink: TAtlasIssuesLink;
+begin
+  mLink := Self;
+  Result :=
+    function(ATarget: TAtlasTrackerTarget; AKey: string): IAtlasAudienceChoice
+    begin
+      Result := mLink.Audience(ATarget, AKey);
+    end;
+end;
+
+procedure TAtlasIssuesLink.Comment(const ATarget: TAtlasTrackerTarget; const AKey: string;
+  const AComment: TAtlasTrackerWrite; const ADone: TAtlasTrackerSendDone);
 begin
   if not NoSync(ADone) then
   begin
-    Services.Tracking.Sync.SendComment(Context.ProviderOf(ATarget.Provider), ATarget, AKey, AText, ADone);
+    Services.Tracking.Sync.SendComment(Context.ProviderOf(ATarget.Provider), ATarget, AKey, AComment, ADone);
   end;
 end;
 

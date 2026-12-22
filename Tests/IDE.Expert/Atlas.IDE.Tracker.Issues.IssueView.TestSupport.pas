@@ -6,13 +6,16 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Stars,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Development,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
   Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 type
-  /// <summary>Inhalt des Fensters: merkt sich Zustand, Schalter, Sperren und Entwürfe.</summary>
+  /// <summary>Inhalt des Fensters: merkt sich Zustand, Schalter, Sperren, Stern, Auswahl, Entwürfe und
+  /// Fehler.</summary>
   TFakeIssueView = class(TInterfacedObject, IAtlasIssueView)
   private
     /// <summary>Gezeigtes Issue und Sperren.</summary>
@@ -23,6 +26,10 @@ type
     FEvents: TAtlasIssueViewEvents;
     /// <summary>Texte aus AddCommentDraft.</summary>
     FDrafts: string;
+    /// <summary>Texte aus ShowError.</summary>
+    FErrors: string;
+    /// <summary>Auswahl aus BindComment.</summary>
+    FAudience: IAtlasAudienceChoice;
   public
     /// <inheritdoc/>
     procedure ShowEmpty;
@@ -34,8 +41,6 @@ type
     /// <inheritdoc/>
     procedure ShowError(const AText: string; AFix: TAtlasIssueFix);
     /// <inheritdoc/>
-    procedure ShowNotice(const AText: string);
-    /// <inheritdoc/>
     function SetImage(const AUrl: string; const AData: TBytes): Boolean;
     /// <inheritdoc/>
     procedure SetHistory(ACanBack, ACanForward: Boolean);
@@ -44,7 +49,7 @@ type
     /// <inheritdoc/>
     procedure CommentDone(const AError: string);
     /// <inheritdoc/>
-    procedure BindComment(const AAssist: IAtlasCommentAssist);
+    procedure BindComment(const AAssist: IAtlasCommentAssist; const AAudience: IAtlasAudienceChoice);
     /// <inheritdoc/>
     procedure AddCommentDraft(const ADraft: string);
     /// <inheritdoc/>
@@ -55,6 +60,8 @@ type
     procedure SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
     /// <inheritdoc/>
     procedure SetLocks(const ALocks: TAtlasIssueLocks);
+    /// <inheritdoc/>
+    procedure SetStar(const AStar: TAtlasTrackerStarState);
     /// <inheritdoc/>
     procedure SetRules(const ARules: IAtlasIssueViewRules);
     /// <inheritdoc/>
@@ -75,6 +82,10 @@ type
     procedure SetEvents(const AEvents: TAtlasIssueViewEvents);
     /// <summary>Texte aus AddCommentDraft, mit „|“ getrennt.</summary>
     property Drafts: string read FDrafts;
+    /// <summary>Texte aus ShowError, mit „|“ getrennt.</summary>
+    property Errors: string read FErrors;
+    /// <summary>Auswahl aus BindComment, wer den Kommentar sieht; nil ohne.</summary>
+    property Audience: IAtlasAudienceChoice read FAudience;
   end;
 
   /// <summary>Offenes Fenster „Atlas-Issue“ mit festem Inhalt.</summary>
@@ -134,12 +145,7 @@ end;
 
 procedure TFakeIssueView.ShowError(const AText: string; AFix: TAtlasIssueFix);
 begin
-  // ohne Bedeutung für die Steuerung
-end;
-
-procedure TFakeIssueView.ShowNotice(const AText: string);
-begin
-  // ohne Bedeutung für die Steuerung
+  FErrors := FErrors + AText + '|';
 end;
 
 function TFakeIssueView.SetImage(const AUrl: string; const AData: TBytes): Boolean;
@@ -162,9 +168,9 @@ begin
   SetFlag(TAtlasIssueFlag.CommentSending, False);
 end;
 
-procedure TFakeIssueView.BindComment(const AAssist: IAtlasCommentAssist);
+procedure TFakeIssueView.BindComment(const AAssist: IAtlasCommentAssist; const AAudience: IAtlasAudienceChoice);
 begin
-  // ohne Bedeutung für die Steuerung
+  FAudience := AAudience;
 end;
 
 procedure TFakeIssueView.AddCommentDraft(const ADraft: string);
@@ -198,6 +204,11 @@ end;
 procedure TFakeIssueView.SetLocks(const ALocks: TAtlasIssueLocks);
 begin
   FState.Locks := ALocks;
+end;
+
+procedure TFakeIssueView.SetStar(const AStar: TAtlasTrackerStarState);
+begin
+  FState.Star := AStar;
 end;
 
 procedure TFakeIssueView.SetRules(const ARules: IAtlasIssueViewRules);

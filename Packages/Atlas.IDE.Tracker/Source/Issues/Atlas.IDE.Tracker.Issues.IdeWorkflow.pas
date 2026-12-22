@@ -39,7 +39,7 @@
 /// - Zeit buchen (#1267, BookTime, TimeSettings) für die Zeiterfassung
 ///   (Atlas.IDE.Tracker.Issues.TimeTracking); unabhängig von issues.syncState.
 /// - Kommentarfeld des Dialogs als Kommentar-Editor (#1278, Hook
-///   CommentAssist, Feld "end"); ohne Hook bzw. mit issues.commentEditor aus
+///   Comments, Feld "end"); ohne Hook bzw. mit issues.commentEditor aus
 ///   ein einfaches Textfeld.
 /// - Rechte (#2437, WriteRights): Was dem Benutzer am Issue fehlt, sperrt der
 ///   Beenden-Dialog und folgt neu gelesenen Rechten, solange er offen ist;
@@ -62,6 +62,7 @@ uses
   Atlas.IDE.Tracker.Issues.SyncPlan,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.Plugin.Notifications.MessageSink,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
@@ -89,6 +90,18 @@ type
   /// <summary>Kommentar-Editor für Feld AField zu AKey (#1278); nil mit issues.commentEditor aus.</summary>
   TAtlasIdeTrackerAssist = reference to function(const ATarget: TAtlasTrackerTarget;
     const AKey, AField: string): IAtlasCommentAssist;
+  /// <summary>Was das Kommentarfeld im Beenden- und im Prüfen-Dialog dazubekommt.</summary>
+  TAtlasIdeTrackerComments = record
+    /// <summary>Kommentar-Editor (#1278); nil ohne.</summary>
+    Assist: TAtlasIdeTrackerAssist;
+    /// <summary>Neue Auswahl, wer den Kommentar sieht (#2436); nil ohne.</summary>
+    Audience: TAtlasAudienceHook;
+    /// <summary>Kommentar-Editor für Feld AField zu AKey; nil ohne.</summary>
+    function AssistOf(const ATarget: TAtlasTrackerTarget; const AKey, AField: string): IAtlasCommentAssist;
+    /// <summary>Auswahl, wer den Kommentar zu AKey sieht; nil ohne.</summary>
+    function AudienceOf(const ATarget: TAtlasTrackerTarget; const AKey: string): IAtlasAudienceChoice;
+  end;
+
   /// <summary>Hinweiszeilen beim Beenden von AKey (#2644); leer ohne.</summary>
   TAtlasIdeTrackerEndNotes = reference to function(const ATarget: TAtlasTrackerTarget; const AKey: string):
     TArray<string>;
@@ -134,7 +147,7 @@ type
     FTransport: TAtlasIdeTrackerTransport;
     FMessage: TAtlasMessageSink;
     FTime: TAtlasIdeTrackerTimeHooks;
-    FCommentAssist: TAtlasIdeTrackerAssist;
+    FComments: TAtlasIdeTrackerComments;
     FEndNotes: TAtlasIdeTrackerEndNotes;
     /// <summary>Sperren ohne Recht (#2437); folgt dem offenen Beenden-Dialog.</summary>
     FWriteRights: TAtlasTrackerWriteRights;
@@ -211,9 +224,9 @@ type
     /// ADone im Hauptthread, genau einmal (nach Stop nie), ohne Leserecht mit leeren Werten.</summary>
     procedure ReadStates(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
       const AKey: string; const ADone: TAtlasIdeTrackerStatesDone);
-    /// <summary>Kommentar aus der Vorschau; ADone wie bei Apply.</summary>
+    /// <summary>Kommentar AComment (Text und wer ihn sieht) aus der Vorschau; ADone wie bei Apply.</summary>
     procedure SendComment(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
-      const AKey, AText: string; const ADone: TAtlasTrackerSendDone);
+      const AKey: string; const AComment: TAtlasTrackerWrite; const ADone: TAtlasTrackerSendDone);
     /// <summary>Zeit-Schreibzugriff des Anbieters (#1267); nil ohne Zeiterfassung (GitHub).</summary>
     class function TimeWriterOf(const AProvider: IAtlasTrackerProvider): IAtlasTrackerTimeWriter; static;
     /// <summary>AItem auf AKey buchen (#1267, Work Item); ADone wie bei Apply.</summary>
@@ -225,8 +238,8 @@ type
       const AKey: string; const ADone: TProc<TAtlasTrackerTimeSettings, TAtlasTrackerWriteResult>);
     /// <summary>Zeiterfassung im Beenden-Dialog.</summary>
     property Time: TAtlasIdeTrackerTimeHooks read FTime write FTime;
-    /// <summary>Kommentar-Editor im Beenden-Dialog (#1278).</summary>
-    property CommentAssist: TAtlasIdeTrackerAssist read FCommentAssist write FCommentAssist;
+    /// <summary>Kommentar-Editor (#1278) und Sichtbarkeit (#2436) beim Beenden und Prüfen.</summary>
+    property Comments: TAtlasIdeTrackerComments read FComments write FComments;
     /// <summary>Hinweise im Beenden-Dialog, etwa Punkte der Checkliste ohne Test (#2644).</summary>
     property EndNotes: TAtlasIdeTrackerEndNotes read FEndNotes write FEndNotes;
     /// <summary>Sperren ohne Recht (#2437): Auskunft setzen und nach neuen Rechten Update rufen.</summary>
@@ -344,6 +357,28 @@ begin
   Result.PullRequest := APullRequest;
   Result.Title := '';
   Result.Author := '';
+end;
+
+{ TAtlasIdeTrackerComments }
+
+function TAtlasIdeTrackerComments.AssistOf(const ATarget: TAtlasTrackerTarget;
+  const AKey, AField: string): IAtlasCommentAssist;
+begin
+  Result := nil;
+  if Assigned(Assist) then
+  begin
+    Result := Assist(ATarget, AKey, AField);
+  end;
+end;
+
+function TAtlasIdeTrackerComments.AudienceOf(const ATarget: TAtlasTrackerTarget;
+  const AKey: string): IAtlasAudienceChoice;
+begin
+  Result := nil;
+  if Assigned(Audience) then
+  begin
+    Result := Audience(ATarget, AKey);
+  end;
 end;
 
 { TAtlasIdeTrackerSync }
@@ -515,16 +550,10 @@ end;
 
 procedure TAtlasIdeTrackerSync.BindComment(const AView: IAtlasEndView; const ATarget: TAtlasTrackerTarget;
   const AKey: string);
-var
-  mAssist: IAtlasCommentAssist;
 begin
   // Vorlage steht schon im Feld (kein Entwurf); ein Entwurf des Felds "end" wird mit „Übernehmen“ angeboten.
-  mAssist := nil;
-  if Assigned(FCommentAssist) then
-  begin
-    mAssist := FCommentAssist(ATarget, AKey, TAtlasCommentDrafts.cFieldEnd);
-  end;
-  AView.BindAssist(mAssist);
+  AView.BindComment(FComments.AssistOf(ATarget, AKey, TAtlasCommentDrafts.cFieldEnd),
+    FComments.AudienceOf(ATarget, AKey));
 end;
 
 procedure TAtlasIdeTrackerSync.ReportStart(const AKey: string; const AStarted: TAtlasTrackerStarted);
@@ -686,7 +715,7 @@ begin
   FTransport := nil;
   FMessage.Clear;
   FTime := Default(TAtlasIdeTrackerTimeHooks);
-  FCommentAssist := nil;
+  FComments := Default(TAtlasIdeTrackerComments);
   FEndNotes := nil;
   FWriteRights.Rights := nil;
 end;
@@ -1024,14 +1053,15 @@ begin
 end;
 
 procedure TAtlasIdeTrackerSync.SendComment(const AProvider: IAtlasTrackerProvider;
-  const ATarget: TAtlasTrackerTarget; const AKey, AText: string; const ADone: TAtlasTrackerSendDone);
+  const ATarget: TAtlasTrackerTarget; const AKey: string; const AComment: TAtlasTrackerWrite;
+  const ADone: TAtlasTrackerSendDone);
 var
   mOwner: TAtlasIdeTrackerSync;
   mProvider: IAtlasTrackerProvider;
   mKey: string;
   mDone: TAtlasTrackerSendDone;
 begin
-  if not Enabled(AProvider, ATarget) or (Trim(AText) = '') then
+  if not Enabled(AProvider, ATarget) or (Trim(AComment.Comment) = '') then
   begin
     ADone(TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.NotConfigured, 0, ''));
     Exit;
@@ -1040,7 +1070,7 @@ begin
   mProvider := AProvider;
   mKey := AKey;
   mDone := ADone;
-  Apply(AProvider, ATarget, AKey, TAtlasTrackerWrite.CommentOnly(AText),
+  Apply(AProvider, ATarget, AKey, AComment,
     procedure(const AResult: TAtlasTrackerWriteResult)
     begin
       Logged(mProvider, 'Kommentar', AResult);

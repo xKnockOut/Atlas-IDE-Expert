@@ -122,6 +122,10 @@ type
     /// <summary>„Feld hinzufügen“ gibt es nur, solange Felder frei sind.</summary>
     [Test]
     procedure MissingFieldNeedsRight;
+    /// <summary>#2436: Wer den Kommentar sieht, geht mit der Änderung hinaus, als Wert wie als Übergang; ohne Auswahl
+    /// gilt die Vorgabe des Projekts.</summary>
+    [Test]
+    procedure AudienceGoesWithChange;
   end;
 
 implementation
@@ -134,7 +138,9 @@ uses
   Vcl.Forms,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.AudienceChoice,
   Atlas.IDE.Tracker.Issues.EndSteps,
   Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.Plugin.Localization.Strings,
@@ -908,7 +914,7 @@ begin
   try
     Assert.IsFalse(mDialog.Parts.State.Enabled);
     Assert.IsTrue(mDialog.Parts.Comment.ReadOnly);
-    mDialog.BindAssist(nil);
+    mDialog.BindComment(nil, nil);
     Assert.IsTrue(mDialog.Parts.Comment.ShowHint, 'Grund auch am einfachen Feld');
     Assert.AreEqual(cReason, mDialog.Parts.Comment.Hint);
     mDialog.SetLocks(TAtlasTrackerWriteLocks.None);
@@ -990,7 +996,7 @@ begin
   mAssist := mFake;
   mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, FullRequest);
   try
-    mDialog.BindAssist(mAssist);
+    mDialog.BindComment(mAssist, nil);
     mDialog.OnSend :=
       procedure(const APlan: TAtlasTrackerEndPlan; const AProgress: TAtlasTrackerEndProgress;
         const ADone: TAtlasTrackerEndDone)
@@ -1028,7 +1034,7 @@ begin
   mAssist := mFake;
   mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, EndRequest(0));
   try
-    mDialog.BindAssist(mAssist);
+    mDialog.BindComment(mAssist, nil);
     mDialog.OnSend :=
       procedure(const APlan: TAtlasTrackerEndPlan; const AProgress: TAtlasTrackerEndProgress;
         const ADone: TAtlasTrackerEndDone)
@@ -1072,7 +1078,7 @@ begin
   mAssist := mFake;
   mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, EndRequest(5100));
   try
-    mDialog.BindAssist(mAssist);
+    mDialog.BindComment(mAssist, nil);
     mDialog.OnSend :=
       procedure(const APlan: TAtlasTrackerEndPlan; const AProgress: TAtlasTrackerEndProgress;
         const ADone: TAtlasTrackerEndDone)
@@ -1129,7 +1135,7 @@ begin
   mAssist := mFake;
   mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, EndRequest(0));
   try
-    mDialog.BindAssist(mAssist);
+    mDialog.BindComment(mAssist, nil);
     mDialog.OnSend :=
       procedure(const APlan: TAtlasTrackerEndPlan; const AProgress: TAtlasTrackerEndProgress;
         const ADone: TAtlasTrackerEndDone)
@@ -1249,7 +1255,7 @@ begin
   mAssist := mFake;
   mDialog := TAtlasTrackerEndDialog.CreateDialog(nil, EndRequest(0));
   try
-    mDialog.BindAssist(mAssist);
+    mDialog.BindComment(mAssist, nil);
     mDialog.OnSend :=
       procedure(const APlan: TAtlasTrackerEndPlan; const AProgress: TAtlasTrackerEndProgress;
         const ADone: TAtlasTrackerEndDone)
@@ -1409,6 +1415,30 @@ begin
     mDialog.Free;
   end;
   mPending := nil;
+end;
+
+procedure TAtlasTrackerEndDialogTests.AudienceGoesWithChange;
+var
+  mDialog: TAtlasTrackerEndDialog;
+  mAudience: IAtlasAudienceChoice;
+begin
+  mAudience := TAtlasAudienceChoice.Create('Nur Entwicklung', nil);
+  mDialog := NewDialog('ATL-2052', Options('Behoben, Offen'), 'Fertig');
+  try
+    Assert.IsFalse(mDialog.Change.Audience.Chosen);
+    Assert.IsFalse(mDialog.Parts.Editor.Parts.Audience.Visible);
+    mDialog.BindComment(nil, mAudience);
+    Assert.IsTrue(mDialog.Parts.Editor.Parts.Audience.Visible);
+    Assert.AreEqual('Nur Entwicklung', mDialog.Change.Audience.Group.Name, 'Wert');
+    mDialog.SetRules(NamedRules('offen'));
+    Assert.AreEqual('offen', mDialog.Change.Transition.Id);
+    Assert.AreEqual('Nur Entwicklung', mDialog.Change.Audience.Group.Name, 'Übergang');
+    mAudience.Select(0);
+    Assert.IsTrue(mDialog.Change.Audience.Chosen);
+    Assert.IsFalse(mDialog.Change.Audience.Limited, 'ausdrücklich für alle');
+  finally
+    mDialog.Free;
+  end;
 end;
 
 initialization

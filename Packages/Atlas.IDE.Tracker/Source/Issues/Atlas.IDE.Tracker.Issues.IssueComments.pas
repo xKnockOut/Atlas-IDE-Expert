@@ -12,7 +12,9 @@
 ///   gezeigt wird, löscht Hook CommentSent den Entwurf des gesendeten.
 /// - Weitergegebene Notizen (#3336, AddDraft): Der Entwurf wartet, bis das Feld
 ///   sein Issue zeigt, und meldet sich, wenn ein Kommentar damit gesendet ist
-///   (TAtlasHandoffJobs).</remarks>
+///   (TAtlasHandoffJobs).
+/// - Wer sieht den Kommentar? (#2436, Hook Audience): Die Auswahl gilt je Tracker-Projekt und bleibt, solange das
+///   Fenster besteht. Gruppen an den gezeigten Kommentaren kommen dazu, auch wenn der Tracker keine nennt.</remarks>
 unit Atlas.IDE.Tracker.Issues.IssueComments;
 
 interface
@@ -20,14 +22,17 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.AudienceChoice,
   Atlas.IDE.Tracker.Issues.HandoffPlan,
   Atlas.IDE.Tracker.Issues.IssueContext,
-  Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
+  Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice;
 
 type
-  /// <summary>Kommentar zu AKey schreiben (#1266); ADone im Hauptthread, genau einmal.</summary>
+  /// <summary>Kommentar AComment (Text und wer ihn sieht) zu AKey schreiben (#1266); ADone im Hauptthread, genau
+  /// einmal.</summary>
   TAtlasIssuePreviewCommentHook = reference to procedure(const ATarget: TAtlasTrackerTarget;
-    const AKey, AText: string; const ADone: TAtlasTrackerSendDone);
+    const AKey: string; const AComment: TAtlasTrackerWrite; const ADone: TAtlasTrackerSendDone);
   /// <summary>Kommentar-Editor für das Kommentarfeld zu AKey (#1278); nil mit issues.commentEditor aus.</summary>
   TAtlasIssuePreviewAssistHook = reference to function(const ATarget: TAtlasTrackerTarget;
     const AKey: string): IAtlasCommentAssist;
@@ -44,6 +49,8 @@ type
     /// <summary>Kommentar zu AKey gesendet, das Feld zeigt schon ein anderes Issue: dessen Entwurf löschen.
     /// </summary>
     CommentSent: TAtlasIssuePreviewSentHook;
+    /// <summary>Neue Auswahl, wer Kommentare zu einem Issue sieht (#2436).</summary>
+    Audience: TAtlasAudienceHook;
   end;
 
   TAtlasIdeIssueComments = class
@@ -57,6 +64,10 @@ type
     FBoundActive: Boolean;
     /// <summary>Weitergegebene Notizen (#3336).</summary>
     FHandoffs: TAtlasHandoffJobs;
+    /// <summary>Wer Kommentare sieht (#2436), solange das Fenster besteht.</summary>
+    FChoices: TAtlasAudienceChoices;
+    /// <summary>Auswahl für das gezeigte Issue; nil, wenn der Tracker keine Sichtbarkeit kennt.</summary>
+    function CurrentChoice: IAtlasAudienceChoice;
   public
     /// <summary>Kommentare über den Kontext AContext und die Haken AHooks.</summary>
     constructor Create(AContext: TAtlasIdeIssueContext; const AHooks: TAtlasIssueCommentHooks;
@@ -64,7 +75,8 @@ type
     destructor Destroy; override;
     /// <summary>Kommentarfeld und „Beenden …“ nach issues.syncState und dem aktuellen Issue.</summary>
     procedure UpdateWrite;
-    /// <summary>Neues Fenster: das Kommentarfeld ist noch nicht gebunden.</summary>
+    /// <summary>Neues Fenster: das Kommentarfeld ist noch nicht gebunden, und wer den Kommentar sieht, gibt wieder das
+    /// Projekt vor.</summary>
     procedure Unbind;
     /// <summary>AText als Kommentar zum gezeigten Issue senden.</summary>
     procedure Send(const AText: string);
@@ -83,6 +95,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
@@ -92,6 +105,7 @@ var
   mKey: string;
   mActive: Boolean;
   mAssist: IAtlasCommentAssist;
+  mAudience: IAtlasAudienceChoice;
   mCurrent: TAtlasIssueHistoryEntry;
 begin
   mCurrent := AOwner.FContext.Current;
@@ -113,7 +127,38 @@ begin
   begin
     mAssist := AOwner.FHooks.CommentAssist(mCurrent.Target, mCurrent.Key);
   end;
-  AView.BindComment(mAssist);
+  mAudience := nil;
+  if mKey <> '' then
+  begin
+    mAudience := AOwner.CurrentChoice;
+  end;
+  AView.BindComment(mAssist, mAudience);
+end;
+
+/// <summary>Gruppen an den gezeigten Kommentaren in die Auswahl aufnehmen (#2436): Ohne das Recht, Gruppen zu lesen,
+/// kennt Atlas sonst keine.</summary>
+procedure OfferGroups(AOwner: TAtlasIdeIssueComments; const AView: IAtlasIssueView);
+var
+  mChoice: IAtlasAudienceChoice;
+  mComment: TAtlasTrackerComment;
+  mGroups: TArray<TAtlasCommentGroup>;
+begin
+  // Beim Wechsel zeigt das Fenster noch das vorige Issue, vielleicht aus einem anderen Projekt.
+  if not (TAtlasIssueFlag.CanWrite in AView.Flags) or not AView.State.HasDetails or
+    not AOwner.FContext.Shown.SameAs(AOwner.FContext.Current) then
+  begin
+    Exit;
+  end;
+  mGroups := nil;
+  for mComment in AView.State.Details.Comments do
+  begin
+    mGroups := mGroups + mComment.Visibility.Groups;
+  end;
+  mChoice := AOwner.CurrentChoice;
+  if (mChoice <> nil) and (mGroups <> nil) then
+  begin
+    mChoice.Offer(mGroups);
+  end;
 end;
 
 /// <summary>Wartende Entwürfe zum gezeigten Issue ins Feld setzen (#3336); während des Sendens warten sie.</summary>
@@ -181,13 +226,20 @@ begin
   FHooks := AHooks;
   FRefresh := ARefresh;
   FHandoffs := TAtlasHandoffJobs.Create;
+  FChoices := TAtlasAudienceChoices.Create(AHooks.Audience);
 end;
 
 destructor TAtlasIdeIssueComments.Destroy;
 begin
   Stop;
+  FChoices.Free;
   FHandoffs.Free;
   inherited;
+end;
+
+function TAtlasIdeIssueComments.CurrentChoice: IAtlasAudienceChoice;
+begin
+  Result := FChoices.Choice(FContext.Current.Target, FContext.Current.Key);
 end;
 
 procedure TAtlasIdeIssueComments.UpdateWrite;
@@ -206,6 +258,7 @@ begin
   mView.SetFlag(TAtlasIssueFlag.CanEnd, mWrite and Assigned(FHooks.IsActive) and
     FHooks.IsActive(FContext.Current.Target, FContext.Current.Key));
   BindComment(Self, mView, mWrite);
+  OfferGroups(Self, mView);
   ShowDrafts(Self, mView);
 end;
 
@@ -213,6 +266,7 @@ procedure TAtlasIdeIssueComments.Unbind;
 begin
   FBoundKey := '';
   FBoundActive := False;
+  FChoices.Clear;
 end;
 
 procedure TAtlasIdeIssueComments.Send(const AText: string);
@@ -222,6 +276,7 @@ var
   mOwner: TAtlasIdeIssueComments;
   mKey, mText: string;
   mTarget: TAtlasTrackerTarget;
+  mComment: TAtlasTrackerWrite;
 begin
   mView := FContext.View;
   if (mView = nil) or not FContext.Started or not FContext.HasCurrent or not Assigned(FHooks.Comment) then
@@ -233,8 +288,10 @@ begin
   mKey := FContext.Current.Key;
   mText := AText;
   mTarget := FContext.Current.Target;
+  mComment := TAtlasTrackerWrite.CommentOnly(AText);
+  mComment.Audience := TAtlasAudienceChoices.AudienceOf(CurrentChoice);
   mView.SetFlag(TAtlasIssueFlag.CommentSending, True);
-  FHooks.Comment(mTarget, mKey, AText,
+  FHooks.Comment(mTarget, mKey, mComment,
     procedure(const AResult: TAtlasTrackerWriteResult)
     begin
       if (mKeep <> nil) and mOwner.FContext.Started then
@@ -260,6 +317,10 @@ begin
   if FHandoffs <> nil then
   begin
     FHandoffs.Forget;
+  end;
+  if FChoices <> nil then
+  begin
+    FChoices.Clear;
   end;
   FHooks := Default(TAtlasIssueCommentHooks);
   FRefresh := nil;

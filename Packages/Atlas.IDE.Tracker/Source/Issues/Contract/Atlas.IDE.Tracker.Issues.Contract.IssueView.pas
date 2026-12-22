@@ -16,9 +16,11 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Checklist,
   Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks,
   Atlas.IDE.Tracker.Issues.Contract.Links,
+  Atlas.IDE.Tracker.Issues.Contract.Stars,
   Atlas.IDE.Tracker.Issues.Contract.CommentRules,
   Atlas.IDE.Tracker.Issues.Contract.AiSummary,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Development;
 
 type
@@ -119,6 +121,8 @@ type
     Summary: TAtlasIssueSummaryShown;
     /// <summary>Was mangels Recht gesperrt ist (SetLocks).</summary>
     Locks: TAtlasIssueLocks;
+    /// <summary>Stern des gezeigten Issues (SetStar).</summary>
+    Star: TAtlasTrackerStarState;
     /// <summary>Anker des Kommentars, der hervorgehoben sein soll: der gesuchte, sonst der schon gefundene.</summary>
     function MarkedAnchor: TDateTime;
   end;
@@ -138,6 +142,8 @@ type
     CopyKey: TProc;
     /// <summary>„Anhängen …“ für das gezeigte Issue (#1276).</summary>
     Attach: TProc;
+    /// <summary>„★ Beobachten“ bzw. „★ Beobachtet“ (#2435): Stern des gezeigten Issues umschalten.</summary>
+    Star: TProc;
     Refresh: TProc;
     Cancel: TProc;
     Fix: TProc<TAtlasIssueFix>;
@@ -227,10 +233,8 @@ type
       ACommentsOff: Boolean);
     /// <summary>Am Kommentar zu AAnchor (UTC) öffnen; 0 = oben.</summary>
     procedure SetAnchor(AAnchor: TDateTime);
-    /// <summary>Meldung mit Knopf zum Beheben (None: ohne Knopf).</summary>
+    /// <summary>Meldung bzw. Hinweis über dem Inhalt mit Knopf zum Beheben (None: ohne Knopf).</summary>
     procedure ShowError(const AText: string; AFix: TAtlasIssueFix);
-    /// <summary>Hinweis AText ohne Knopf zeigen (wie ShowError ohne Beheben).</summary>
-    procedure ShowNotice(const AText: string);
     /// <summary>Geladenes Bild zu AUrl zeigen; False, wenn es nicht lesbar ist (bleibt ein Link).</summary>
     function SetImage(const AUrl: string; const AData: TBytes): Boolean;
     /// <summary>Knöpfe ◀/▶ des Verlaufs freigeben bzw. sperren.</summary>
@@ -239,8 +243,9 @@ type
     procedure ShowSummary(const AShown: TAtlasIssueSummaryShown);
     /// <summary>Kommentar gesendet: Feld leeren, sonst AError zeigen.</summary>
     procedure CommentDone(const AError: string);
-    /// <summary>Kommentarfeld an AAssist binden (nil = schlichtes Feld); ein gebundenes Feld beginnt leer.</summary>
-    procedure BindComment(const AAssist: IAtlasCommentAssist);
+    /// <summary>Kommentarfeld an AAssist binden (nil = schlichtes Feld); ein gebundenes Feld beginnt leer. AAudience
+    /// ist die Auswahl, wer den Kommentar sieht (#2436); nil = der Tracker kennt keine Sichtbarkeit.</summary>
+    procedure BindComment(const AAssist: IAtlasCommentAssist; const AAudience: IAtlasAudienceChoice);
     /// <summary>ADraft als eigenen Absatz hinter den Text im Kommentarfeld setzen (#3336), auch solange das Issue noch
     /// lädt; gesendet wird erst mit „Senden“.</summary>
     procedure AddCommentDraft(const ADraft: string);
@@ -254,6 +259,9 @@ type
     /// stehen (kein Neubau, auch nicht in einem laufenden Klick). Vor ShowDetails eines anderen Issues dessen Sperren
     /// setzen; ShowEmpty löst alle.</summary>
     procedure SetLocks(const ALocks: TAtlasIssueLocks);
+    /// <summary>Stern des gezeigten Issues (#2435), auch solange es gezeigt wird; vor ShowDetails eines anderen Issues
+    /// dessen Stern setzen. Ohne Available fehlt der Knopf.</summary>
+    procedure SetStar(const AStar: TAtlasTrackerStarState);
     /// <summary>Entscheidungen der Ansicht; vor dem ersten ShowDetails.</summary>
     procedure SetRules(const ARules: IAtlasIssueViewRules);
     /// <summary>Text der Statuszeile ('' ohne).</summary>

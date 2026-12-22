@@ -587,6 +587,7 @@ begin
     mChoice := FParts.Choice.Items[FParts.Choice.ItemIndex];
   end;
   Result := FParts.Locks.Reasons.Allowed(FRules.Change(FStateRules, mIndex, mChoice, FParts.Editor.Text));
+  Result.Audience := FParts.Editor.Parts.Audience.Audience;
 end;
 
 procedure TAtlasTrackerReviewDialog.SendDone(const AResult: TAtlasTrackerWriteResult);
@@ -828,6 +829,7 @@ begin
   Result.Parts.Editor.Rules := FCommentRules;
   Result.Parts.Editor.Enhanced := AAsk.Assist <> nil;
   Result.Parts.Editor.Bind(AAsk.Assist);
+  Result.Parts.Editor.BindAudience(AAsk.Audience);
   Result.Parts.Locks.Apply(AAsk.Locks);
 end;
 

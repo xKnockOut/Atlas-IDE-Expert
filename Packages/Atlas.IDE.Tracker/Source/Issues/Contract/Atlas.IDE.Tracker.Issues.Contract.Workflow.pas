@@ -10,6 +10,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
 
 type
@@ -301,8 +302,9 @@ type
     procedure SetWorkTypes(const ATypes: TArray<string>);
     /// <summary>Zeiterfassung im Projekt aus: „Zeit“ abgewählt und gesperrt.</summary>
     procedure SetTimeOff;
-    /// <summary>Kommentar-Editor mit Vorschlägen und Entwurf; nil = einfaches Feld.</summary>
-    procedure BindAssist(const AAssist: IAtlasCommentAssist);
+    /// <summary>Kommentar-Editor mit Vorschlägen und Entwurf; nil = einfaches Feld. AAudience ist die Auswahl, wer
+    /// den Kommentar sieht (#2436); nil = keine.</summary>
+    procedure BindComment(const AAssist: IAtlasCommentAssist; const AAudience: IAtlasAudienceChoice);
     /// <summary>Abschnitte nach geänderten Rechten sperren bzw. freigeben (#2437).</summary>
     procedure SetLocks(const ALocks: TAtlasTrackerWriteLocks);
   end;
@@ -318,9 +320,10 @@ type
     function EndIssue(const ARequest: TAtlasTrackerEndRequest; const AOnSend: TAtlasTrackerEndSendEvent;
       const APrepare: TAtlasEndPrepared; out AOutcome: TAtlasTrackerEndOutcome): Boolean;
     /// <summary>„Zustand mit Kommentar“ (#2124) für AKey mit den Übergängen ACaptions; False bei Abbrechen. AAssist
-    /// (darf nil sein) bindet den Kommentar-Editor; gesendet gilt der Entwurf als erledigt.</summary>
+    /// (darf nil sein) bindet den Kommentar-Editor; gesendet gilt der Entwurf als erledigt. AAudience wählt, wer den
+    /// Kommentar sieht (#2436); nil = keine Auswahl.</summary>
     function AskState(const AKey: string; const ACaptions: TArray<string>; const AAssist: IAtlasCommentAssist;
-      out AEntry: Integer; out AComment: string): Boolean;
+      const AAudience: IAtlasAudienceChoice; out AEntry: Integer; out AComment: string): Boolean;
   end;
 
 implementation

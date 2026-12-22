@@ -1342,6 +1342,10 @@ begin
   Assert.AreEqual(0, Integer(Length(mIssues)), 'paths als Liste ohne Meldung');
   Parse('{"issues": {"projects": [{"match": "C:\\A", "connection": "Firma", "paths": "D:\\SVN"}]}}', mIssues);
   Assert.AreEqual(1, Integer(Length(mIssues)), 'paths keine Liste');
+  // Sichtbarkeit neuer Kommentare (#2436): Name einer Gruppe.
+  Parse('{"issues": {"projects": [{"match": "C:\\A", "connection": "Firma", "commentVisibility": "Support"}, ' +
+    '{"match": "C:\\B", "connection": "Firma", "commentVisibility": 3}]}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'commentVisibility kein Text');
   mSettings := TConfigurationParser.ParseLayered('{}', '{"issues": {"projects": [{"match": "C:\\B", ' +
     '"connection": "Firma"}]}}', mIssues);
   Assert.IsTrue(mSettings.IssueProjects.Contains('Firma'), 'Datei vor Editor');

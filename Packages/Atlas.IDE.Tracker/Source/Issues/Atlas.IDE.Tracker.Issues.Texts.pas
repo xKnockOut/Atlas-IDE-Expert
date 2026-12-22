@@ -77,7 +77,8 @@ type
     TrackerPartState, TrackerPartAssigned, TrackerPartHandedOver, TrackerPartComment, TrackerPartTransition,
     TrackerPartTransitionTo, TrackerPartTime, TrackerPartFields, TrackerPartSprint, StatusStateHint,
     StatusStateFailed, StatusMenuFailed, StatusMenuNone, StatusMenuComment, StatusMenuEnd, WelcomeIssuesLocalChanges,
-    PaletteStateGroup, PaletteStateStatus, TrackerStartPartial);
+    PaletteStateGroup, PaletteStateStatus, TrackerStartPartial,
+    TrackerWriteGroupMissing);
 
   TAtlasWorkflowMessages = class
   public
@@ -112,7 +113,8 @@ type
   end;
 
   TAtlasMyIssuesMessageId = (IssueNotifyComment, IssueNotifyComments, IssueNotifyAssignedMe,
-    IssueNotifyAssignedOther, IssueNotifyState, IssueNotifyChanged, IssueNotifyStateOpen, IssueNotifyStateClosed,
+    IssueNotifyAssignedOther, IssueNotifyState, IssueNotifyChanged, IssueNotifyMention,
+    IssueNotifyMentionPlain, IssueNotifyMentionText, IssueNotifyStateOpen, IssueNotifyStateClosed,
     IssueNotifyMore, IssueNotifyErrorToken, IssueNotifyErrorNetwork, IssueNotifyErrorOther, IssueNotifyErrorText,
     IssueNotifyErrorQuery, IssueNotifyErrorUnreadable, IssueNotifyErrorStatus, IssueNotifyErrorReason,
     TrackerLoginNoTracker, WelcomeIssuesFilterOpen, WelcomeIssuesFilterDone, IssueReopenedNotice,
@@ -127,7 +129,7 @@ type
     IssuesProjectTogether,
     WelcomeIssuesFollowCreated, WelcomeIssuesFollowSwitched, WelcomeIssuesFollowCheckedOut, WelcomeIssuesFollowKept,
     WelcomeIssuesFollowOtherKind, WelcomeIssuesFollowChanges, WelcomeIssuesFollowNoWorkingCopy,
-    WelcomeIssuesFollowFailed);
+    WelcomeIssuesFollowFailed, WelcomeIssuesStarred, WelcomeIssuesUnstarred);
 
   TAtlasMyIssuesMessages = class
   public const
@@ -580,7 +582,8 @@ const
      'Das Projekt hat %d lokale Änderung(en). Trotzdem Branch %s anlegen bzw. auschecken?%sGit nimmt die Änderungen mit, solange sie nicht mit dem Branch kollidieren; sonst bricht der Wechsel ohne Änderung ab.',
      'Aktuelles Issue',
      'Enter führt den Übergang aus',
-     'Atlas: %s im Tracker nur teilweise nachgeführt. %s'),
+     'Atlas: %s im Tracker nur teilweise nachgeführt. %s',
+     'Die Gruppe „%s“ gibt es im Tracker nicht, oder du darfst sie nicht sehen. Nichts geschrieben.'),
     ('No tracker or no token for this project.',
      'Atlas: %s updated in the tracker (%s).',
      'Atlas: %s not updated in the tracker, the branch stays. %s',
@@ -618,7 +621,8 @@ const
      'The project has %d local change(s). Create or check out branch %s anyway?%sGit carries the changes over as long as they do not collide with the branch; otherwise the switch stops without changes.',
      'Current issue',
      'Enter runs the transition',
-     'Atlas: %s only partly updated in the tracker. %s'));
+     'Atlas: %s only partly updated in the tracker. %s',
+     'The group “%s” does not exist in the tracker, or you may not see it. Nothing was written.'));
 
 { TAtlasWorkflowMessages }
 
@@ -644,6 +648,10 @@ begin
   begin
     Exit(Fmt(TAtlasWorkflowMessageId.ProjectMissingOption, [AKey, AResult.Project.Project,
       AResult.Project.MissingOption]));
+  end;
+  if AResult.MissingGroup <> '' then
+  begin
+    Exit(Fmt(TAtlasWorkflowMessageId.TrackerWriteGroupMissing, [AResult.MissingGroup]));
   end;
   case AResult.Error of
     TAtlasCiFetchError.None:
@@ -686,6 +694,9 @@ const
      'zugewiesen an %s',
      'Zustand → %s',
      'geändert',
+     '%s hat dich erwähnt',
+     'du wurdest erwähnt',
+     '„%s“',
      'offen',
      'geschlossen',
      '%d weitere Issues geändert',
@@ -743,13 +754,18 @@ const
      'Weitere Arbeitskopie %s: andere Versionsverwaltung als die Haupt-Arbeitskopie, nicht mitverzweigt.',
      'Weitere Arbeitskopie %s: lokale Änderungen, nicht umgeschaltet.',
      'Weitere Arbeitskopie %s: keine Arbeitskopie gefunden.',
-     'Weitere Arbeitskopie %s: Branch %s nicht angelegt (%s).'),
+     'Weitere Arbeitskopie %s: Branch %s nicht angelegt (%s).',
+     '%s wird jetzt beobachtet.',
+     '%s wird nicht mehr beobachtet.'),
     ('new comment from %s',
      '%d new comments (%s)',
      'assigned to you',
      'assigned to %s',
      'state → %s',
      'changed',
+     '%s mentioned you',
+     'you were mentioned',
+     '“%s”',
      'open',
      'closed',
      '%d more issues changed',
@@ -807,7 +823,9 @@ const
      'Further working copy %s: different version control than the main working copy, not branched.',
      'Further working copy %s: local changes, not switched.',
      'Further working copy %s: no working copy found.',
-     'Further working copy %s: branch %s not created (%s).'));
+     'Further working copy %s: branch %s not created (%s).',
+     'Watching %s.',
+     'No longer watching %s.'));
 
 { TAtlasMyIssuesMessages }
 

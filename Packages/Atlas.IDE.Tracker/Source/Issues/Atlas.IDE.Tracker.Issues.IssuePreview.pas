@@ -21,7 +21,8 @@
 ///   TAtlasIdeIssueTests (Tests, #2644), Verknüpfungen
 ///   TAtlasIdeIssueLinkWrites (LinkWrites, #1279), Bilder und Anhänge
 ///   TAtlasIdeIssueMedia, Kommentarfeld TAtlasIdeIssueComments (#1266, #1278), Sperren mangels Recht
-///   TAtlasIdeIssueLocks (#2437), Zusammenfassen mit KI TAtlasIdeIssueSummary (#2462).
+///   TAtlasIdeIssueLocks (#2437), Beobachten TAtlasIdeIssueStar (#2435), Zusammenfassen mit KI
+///   TAtlasIdeIssueSummary (#2462).
 /// - Zuletzt geöffnet (#1270): jedes gezeigte Issue kommt in
 ///   TAtlasRecentIssues (&lt;Zwischenspeicher&gt;\recent.json); die Befehlspalette
 ///   zeigt sie bei leerem "#".
@@ -44,6 +45,8 @@ uses
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.IDE.Tracker.Issues.IssueTests,
   Atlas.IDE.Tracker.Issues.IssueComments,
+  Atlas.IDE.Tracker.Issues.IssueStar,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.IssueParts,
   Atlas.IDE.Tracker.Issues.IssueLoad,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
@@ -67,6 +70,8 @@ type
     Rights: IAtlasTrackerRights;
     /// <summary>Grund, warum „Beginnen“ für dieses Issue gesperrt ist (#2437); '' = frei.</summary>
     StartLock: TFunc<TAtlasTrackerTarget, TAtlasTrackerIssue, string>;
+    /// <summary>Stern des gezeigten Issues (#2435); leer = kein Knopf.</summary>
+    Star: TAtlasIssueStarHooks;
     /// <summary>Grund, warum „Prüfen …“ für ein Issue gesperrt ist (#2437); '' = frei.</summary>
     ReviewLock: TFunc<TAtlasTrackerTarget, TAtlasTrackerIssue, string>;
     /// <summary>Tools › Optionen › Atlas › Issue-Tracker.</summary>
@@ -87,6 +92,8 @@ type
     /// <summary>Kommentar zu AKey gesendet, das Feld zeigt schon ein anderes Issue: dessen Entwurf löschen.
     /// </summary>
     CommentSent: TAtlasIssuePreviewSentHook;
+    /// <summary>Auswahl, wer Kommentare zu dieser Kennung sieht (#2436); nil ohne Sichtbarkeit.</summary>
+    Audience: TFunc<TAtlasTrackerTarget, string, IAtlasAudienceChoice>;
     /// <summary>Projektdatei für den Reiter „Entwicklung“ zu einem Issue dieses Trackers ('' ohne).</summary>
     Project: TFunc<TAtlasTrackerTarget, string>;
     /// <summary>„Anhängen …“ für das gezeigte Issue (#1276).</summary>
@@ -118,7 +125,7 @@ type
     procedure CancelLoading;
     /// <summary>„Prüfen …“ (#2126) für das gezeigte Issue.</summary>
     procedure AddReviewEvent(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
-    /// <summary>Beginnen, Beenden, Kennung kopieren und Anhängen.</summary>
+    /// <summary>Beginnen, Beenden, Kennung kopieren, Anhängen und Beobachten.</summary>
     procedure AddIssueEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
     /// <summary>Verknüpftes Issue, Beheben, Anhang, Adresse und Bilder öffnen bzw. laden.</summary>
     procedure AddOpenEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
@@ -148,10 +155,12 @@ type
     procedure GoBack;
     /// <summary>Eine Seite vor im Verlauf.</summary>
     procedure GoForward;
-    /// <summary>Kommentarfeld und „Beenden …“ nach issues.syncState und dem aktuellen Issue (#1266), Sperren nach den
-    /// Rechten (#2437); nach „Beginnen“, „Beenden“, geänderten Einstellungen und gelesenen Rechten. Der Inhalt bleibt
-    /// stehen.</summary>
+    /// <summary>Kommentarfeld und „Beenden …“ nach issues.syncState und dem aktuellen Issue (#1266), Sperren und Stern
+    /// nach den Rechten (#2437); nach „Beginnen“, „Beenden“, geänderten Einstellungen und gelesenen Rechten. Der Inhalt
+    /// bleibt stehen.</summary>
     procedure UpdateWrite;
+    /// <summary>Stern (#2435) des gezeigten Issues nachziehen; nach jedem Umschalten, auch in „Meine Issues“.</summary>
+    procedure UpdateStar;
     /// <summary>Wie Show und dann zur Checkliste blättern (Klick im Statusfeld, #1273).</summary>
     procedure ShowChecklist(const ATarget: TAtlasTrackerTarget; const AKey: string);
     /// <summary>Wie Show, mit ADraft als Entwurf im Kommentarfeld (#3336); ASent, wenn der Kommentar gesendet ist.
@@ -251,8 +260,10 @@ begin
   mHooks.Comments.Comment := FHooks.Comment;
   mHooks.Comments.CommentAssist := FHooks.CommentAssist;
   mHooks.Comments.CommentSent := FHooks.CommentSent;
+  mHooks.Comments.Audience := FHooks.Audience;
   mHooks.Locks.Rights := FHooks.Rights;
   mHooks.Locks.StartLock := FHooks.StartLock;
+  mHooks.Star := FHooks.Star;
   mHooks.Locks.ReviewLock := FHooks.ReviewLock;
   // Nach Stop sind die Hooks leer: dann kein Projekt mehr.
   mHooks.Project :=
@@ -410,6 +421,14 @@ begin
       if (mKeep <> nil) and mOwner.FParts.Context.HasCurrent and Assigned(mOwner.FHooks.Attach) then
       begin
         mOwner.FHooks.Attach(mOwner.FParts.Context.Current.Target, mOwner.FParts.Context.Current.Key);
+      end;
+    end;
+  AEvents.Star :=
+    procedure
+    begin
+      if mKeep <> nil then
+      begin
+        mOwner.FParts.Star.Toggle;
       end;
     end;
 end;
@@ -645,6 +664,7 @@ begin
   FParts.Lookups.Clear;
   FParts.Comments.Stop;
   FParts.Locks.Stop;
+  FParts.Star.Stop;
   // Eine laufende Zusammenfassung kommt danach nicht mehr an (Regel 3).
   FParts.Summary.Stop;
   FParts.Tests.Stop;
@@ -724,6 +744,12 @@ procedure TAtlasIdeIssuePreview.UpdateWrite;
 begin
   FParts.Comments.UpdateWrite;
   FParts.Locks.Update;
+  FParts.Star.Update;
+end;
+
+procedure TAtlasIdeIssuePreview.UpdateStar;
+begin
+  FParts.Star.Update;
 end;
 
 procedure TAtlasIdeIssuePreview.ShowChecklist(const ATarget: TAtlasTrackerTarget; const AKey: string);

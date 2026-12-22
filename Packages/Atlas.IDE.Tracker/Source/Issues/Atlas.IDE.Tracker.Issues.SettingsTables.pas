@@ -160,6 +160,9 @@ type
     procedure SetProject(const AProject: string);
     /// <summary>Arbeitskopien der gewählten Zeile (#1926); nur persönliche Zeilen.</summary>
     procedure SetPaths(const APaths: TArray<string>);
+    /// <summary>Gruppe, die neue Kommentare im Tracker-Projekt der gewählten Zeile sieht (#2436); '' = alle. Nur
+    /// persönliche Zeilen.</summary>
+    procedure SetCommentVisibility(const AGroup: string);
     /// <summary>Zeile für AMatch wählen bzw. anlegen (mit der ersten Verbindung); False bei leerem Pfad.</summary>
     function Add(const AMatch: string): Boolean;
     /// <summary>Gewählte eigene Zeile entfernen.</summary>
@@ -765,6 +768,14 @@ begin
   if Editable then
   begin
     FItems[FSelected].Paths := Copy(APaths);
+  end;
+end;
+
+procedure TAtlasTrackerProjectTable.SetCommentVisibility(const AGroup: string);
+begin
+  if Editable then
+  begin
+    FItems[FSelected].CommentVisibility := Trim(AGroup);
   end;
 end;
 

@@ -48,6 +48,9 @@ type
     /// <summary>"paths" lesen und schreiben; die erste ist die Haupt-Arbeitskopie, ohne gilt „Gilt für“.</summary>
     [Test]
     procedure PathsRoundTripAndMainFolder;
+    /// <summary>Gruppe für Kommentare (#2436): gelesen ohne Leerraum, geschrieben nur, wenn gesetzt.</summary>
+    [Test]
+    procedure CommentVisibilityRoundTrip;
     [Test]
     procedure SplitPathsTrimsAndDropsDuplicates;
     /// <summary>„Beginnen“ arbeitet im ersten Pfad der geltenden Zeile, sonst im Ordner des Projekts.</summary>
@@ -347,6 +350,21 @@ begin
   Assert.IsFalse(TAtlasTrackerProjects.ToJson([mItems[1]]).Contains('"paths"'));
   mItems := nil;
   mAgain := nil;
+end;
+
+procedure TAtlasTrackerProjectsTests.CommentVisibilityRoundTrip;
+var
+  mItems: TArray<TAtlasTrackerProjectMapping>;
+  mJson: string;
+begin
+  mItems := TAtlasTrackerProjects.Read('[{"match": "C:\\A", "connection": "Firma", "project": "KASSE", ' +
+    '"commentVisibility": " Nur Entwicklung "}, {"match": "C:\\B", "connection": "Firma", "project": "WEB"}]');
+  Assert.AreEqual('Nur Entwicklung', mItems[0].CommentVisibility);
+  Assert.AreEqual('', mItems[1].CommentVisibility);
+  mJson := TAtlasTrackerProjects.ToJson(mItems);
+  Assert.AreEqual('Nur Entwicklung', TAtlasTrackerProjects.Read(mJson)[0].CommentVisibility);
+  Assert.IsFalse(TAtlasTrackerProjects.ToJson([mItems[1]]).Contains('commentVisibility'), 'ohne Gruppe nicht genannt');
+  mItems := nil;
 end;
 
 procedure TAtlasTrackerProjectsTests.SplitPathsTrimsAndDropsDuplicates;

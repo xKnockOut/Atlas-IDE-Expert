@@ -204,6 +204,7 @@ begin
   AView.SetFlag(TAtlasIssueFlag.CanReview, mContext.HasCurrent and Assigned(FHooks.CanReview) and
     FHooks.CanReview(mContext.Current.Target, ADetails.Issue));
   FParts.Locks.Apply(AView, ADetails);
+  FParts.Star.Apply(AView, ADetails);
   AView.ShowDetails(ADetails, TAtlasIdeIssueContext.NowUtc, AStatus,
     not TAtlasSettings.Current.IssuesPreviewComments);
   // Zusammenfassen (#2462): Knopf nach Kommentaren, Karte aus dem Zwischenspeicher.
@@ -220,13 +221,10 @@ end;
 procedure TAtlasIdeIssueLoad.ShowLoaded(AView: IAtlasIssueView; const AEntry: TAtlasIssueHistoryEntry;
   const ADetails: TAtlasTrackerDetails);
 var
-  mDetails: TAtlasTrackerDetails;
   mNotice: string;
 begin
-  mDetails := ADetails;
-  mDetails.Fetched := TAtlasIdeIssueContext.NowUtc;
-  FParts.Context.Cache.Put(AEntry.Target, mDetails);
-  FParts.Context.Remember(AEntry.Target, mDetails.Issue);
+  FParts.Context.Cache.Put(AEntry.Target, ADetails);
+  FParts.Context.Remember(AEntry.Target, ADetails.Issue);
   // Nach einem abgewiesenen Abhaken (Beschreibung geändert): Hinweis über dem neuen Stand.
   mNotice := FParts.Checklists.TakeNotice;
   if AView = nil then
@@ -238,13 +236,13 @@ begin
   ApplyHookFlags(AView);
   FParts.Checklists.Prepare(AView, AEntry);
   // Meldung nach dem Anlegen bzw. Verknüpfen (#1279) über dem frischen Stand.
-  ShowOn(AView, mDetails, FParts.LinkWrites.TakeNotice);
+  ShowOn(AView, ADetails, FParts.LinkWrites.TakeNotice);
   FParts.Comments.UpdateWrite;
   // Zustände der Kennungen im Text (#2645) erst nach dem Issue selbst: nie zwei Abfragen zugleich.
-  FParts.TextLinks.Load(mDetails);
+  FParts.TextLinks.Load(ADetails);
   if mNotice <> '' then
   begin
-    AView.ShowNotice(mNotice);
+    AView.ShowError(mNotice, TAtlasIssueFix.None);
   end;
 end;
 
@@ -301,6 +299,7 @@ var
   mProvider: IAtlasTrackerProvider;
   mTransport: IAtlasCiTransport;
   mComments: Boolean;
+  mStarted: TDateTime;
 begin
   // Der Besitzer der Teile hält auch dieses Objekt; die Antwort kommt nur, solange er lebt.
   mKeep := FParts.Context.Keep;
@@ -309,6 +308,8 @@ begin
   mProvider := AProvider;
   mTransport := ATransport;
   mComments := TAtlasSettings.Current.IssuesPreviewComments;
+  // Stand ist der Beginn der Abfrage: Was währenddessen geschrieben wurde (Stern, #2435), kennt die Antwort nicht.
+  mStarted := TAtlasIdeIssueContext.NowUtc;
   FreeAndNil(FThread);
   FThread := TThread.CreateAnonymousThread(
     procedure
@@ -332,6 +333,7 @@ begin
           TAtlasGuard.Log('Issue-Vorschau: Abfrage mit ' + E.ClassName + ' abgebrochen');
         end;
       end;
+      mResult.Fetched := mStarted;
       mTransport := nil;
       if TAtlasShutdown.Signalled then
       begin

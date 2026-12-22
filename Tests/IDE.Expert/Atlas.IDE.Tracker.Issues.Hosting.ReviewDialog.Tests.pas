@@ -62,6 +62,9 @@ type
     /// <summary>Sperren aus der Anfrage gelten beim Öffnen, der Grund steht auch am einfachen Kommentarfeld.</summary>
     [Test]
     procedure AskLocksApplyOnOpen;
+    /// <summary>#2436: Die Auswahl aus der Anfrage steht am Kommentar und geht mit der Änderung hinaus.</summary>
+    [Test]
+    procedure AskAudienceGoesWithChange;
   end;
 
 implementation
@@ -71,6 +74,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Review,
+  Atlas.IDE.Tracker.Issues.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Review,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog,
@@ -492,6 +496,32 @@ begin
     Assert.IsTrue(mDialog.Parts.Comment.ReadOnly);
     Assert.AreEqual(cReason, mDialog.Parts.Comment.Hint);
     Assert.IsTrue(mDialog.Parts.Comment.ShowHint);
+  finally
+    mDialog.Free;
+  end;
+  mRef := nil;
+end;
+
+procedure TAtlasTrackerReviewDialogTests.AskAudienceGoesWithChange;
+var
+  mDialogs: TAtlasReviewDialogs;
+  mRef: IAtlasReviewDialogs;
+  mAsk: TAtlasReviewAsk;
+  mDialog: TAtlasTrackerReviewDialog;
+begin
+  mDialogs := TAtlasReviewDialogs.Create(nil);
+  mRef := mDialogs;
+  mAsk := Default(TAtlasReviewAsk);
+  mAsk.State := Built(0);
+  mAsk.Rules := ReviewRules;
+  mAsk.Template := 'ok';
+  mAsk.Audience := TAtlasAudienceChoice.Create('Nur Entwicklung', nil);
+  mDialog := mDialogs.NewDialog(mAsk);
+  try
+    Assert.IsTrue(mDialog.Parts.Editor.Parts.Audience.Visible);
+    Assert.AreEqual('Nur Entwicklung', mDialog.Change.Audience.Group.Name);
+    mAsk.Audience.Select(0);
+    Assert.IsFalse(mDialog.Change.Audience.Limited);
   finally
     mDialog.Free;
   end;

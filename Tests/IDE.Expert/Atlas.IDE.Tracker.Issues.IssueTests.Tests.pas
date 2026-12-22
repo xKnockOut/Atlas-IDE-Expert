@@ -72,7 +72,9 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Tests.FixedSettings,
   Atlas.IDE.Tracker.Issues.Views,
+  Atlas.IDE.Tracker.Issues.Contract.Stars,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Development,
   Atlas.IDE.Tracker.Issues.Contract.Preview;
 
@@ -123,7 +125,6 @@ type
     /// <inheritdoc/>
     procedure ShowError(const AText: string; AFix: TAtlasIssueFix);
     /// <inheritdoc/>
-    procedure ShowNotice(const AText: string);
     /// <inheritdoc/>
     function SetImage(const AUrl: string; const AData: TBytes): Boolean;
     /// <inheritdoc/>
@@ -135,7 +136,7 @@ type
     /// <inheritdoc/>
     procedure AddCommentDraft(const ADraft: string);
     /// <inheritdoc/>
-    procedure BindComment(const AAssist: IAtlasCommentAssist);
+    procedure BindComment(const AAssist: IAtlasCommentAssist; const AAudience: IAtlasAudienceChoice);
     /// <inheritdoc/>
     procedure ReplaceDescription(const AText: string);
     /// <inheritdoc/>
@@ -148,6 +149,8 @@ type
     procedure SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
     /// <inheritdoc/>
     procedure SetLocks(const ALocks: TAtlasIssueLocks);
+    /// <inheritdoc/>
+    procedure SetStar(const AStar: TAtlasTrackerStarState);
     /// <inheritdoc/>
     procedure SetRules(const ARules: IAtlasIssueViewRules);
     /// <inheritdoc/>
@@ -280,10 +283,6 @@ end;
 
 procedure TFakeView.ShowError(const AText: string; AFix: TAtlasIssueFix);
 begin
-end;
-
-procedure TFakeView.ShowNotice(const AText: string);
-begin
   FTests.FNotices := FTests.FNotices + [AText];
 end;
 
@@ -308,7 +307,7 @@ procedure TFakeView.AddCommentDraft(const ADraft: string);
 begin
 end;
 
-procedure TFakeView.BindComment(const AAssist: IAtlasCommentAssist);
+procedure TFakeView.BindComment(const AAssist: IAtlasCommentAssist; const AAudience: IAtlasAudienceChoice);
 begin
 end;
 
@@ -335,6 +334,10 @@ begin
 end;
 
 procedure TFakeView.SetLocks(const ALocks: TAtlasIssueLocks);
+begin
+end;
+
+procedure TFakeView.SetStar(const AStar: TAtlasTrackerStarState);
 begin
 end;
 

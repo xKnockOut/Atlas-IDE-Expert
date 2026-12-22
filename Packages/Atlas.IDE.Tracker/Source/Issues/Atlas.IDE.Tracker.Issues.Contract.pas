@@ -86,7 +86,9 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.Plugin.CiBuild.Contract;
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
+  Atlas.Plugin.CiBuild.Contract,
+  Atlas.Plugin.Settings.Contract.IssueNotify;
 
 const
   /// <summary>Beziehungen, die GitHub als Wort liefert (TAtlasTrackerLink.Relation); die Oberfläche übersetzt sie.
@@ -125,18 +127,15 @@ type
     Assigned,
     /// <summary>Zustand geändert (Value: neuer Zustand).</summary>
     State,
+    /// <summary>Beschreibung neu oder geändert; gemeldet nur, wenn sie den Benutzer erwähnt (#2461).</summary>
+    Description,
     /// <summary>Sonstige Änderung, die der Tracker meldet (GitHub-Benachrichtigung ohne erkennbare Einzelheit).
     /// </summary>
     Other);
-  /// <summary>issues.notify.scope (#1271): welche Issues beobachtet werden. Jeder Umfang schließt den vorigen ein.
-  /// </summary>
-  TAtlasTrackerNotifyScope = (
-    /// <summary>Mir zugewiesen.</summary>
-    Assigned,
-    /// <summary>Mir zugewiesen oder von mir erstellt (Vorgabe).</summary>
-    AssignedOrCreated,
-    /// <summary>Dazu die beobachteten (YouTrack „Abonniert“/Stern, GitHub „subscribed“).</summary>
-    Watched);
+  /// <summary>Ein Grund, ein Issue zu melden (issues.notify.scope, #1271, #2435, #2461).</summary>
+  TAtlasTrackerNotifyPart = Atlas.Plugin.Settings.Contract.IssueNotify.TAtlasIssueNotifyPart;
+  /// <summary>Wovon gemeldet wird; leer = nichts.</summary>
+  TAtlasTrackerNotifyScope = Atlas.Plugin.Settings.Contract.IssueNotify.TAtlasIssueNotifyParts;
   /// <summary>Abschluss beim Beenden (#2135, GitHub-Schließgründe).</summary>
   TAtlasTrackerClose = (
     /// <summary>Wie bisher: ein Erledigt-Zustand schließt als „completed“, sonst bleibt das Issue offen.</summary>
@@ -182,6 +181,12 @@ type
     class function ChecksOf(const AKey: string): TAtlasTrackerChecks; static;
   end;
 
+{$SCOPEDENUMS ON}
+  /// <summary>Beobachtet der Benutzer das Issue (Stern, #2435)? Unknown: nicht gelesen oder der Tracker kennt keinen
+  /// Stern.</summary>
+  TAtlasTrackerStar = (Unknown, Off, Starred);
+{$SCOPEDENUMS OFF}
+
   /// <summary>Ein Issue der Liste.</summary>
   TAtlasTrackerIssue = record
   public const
@@ -207,6 +212,8 @@ type
     Assignee: string;
     /// <summary>Anmeldename des Verfassers für die Rechte an eigenen Issues (#2437); '' = unbekannt.</summary>
     Author: string;
+    /// <summary>Beobachtet der Benutzer das Issue (#2435)?</summary>
+    Star: TAtlasTrackerStar;
     /// <summary>Zuletzt geändert (UTC) für die gemeinsame Sortierung von „Alle zusammen“ (#2645); 0 = unbekannt.
     /// </summary>
     Updated: TDateTime;
@@ -221,6 +228,8 @@ type
     Created: TDateTime;
     /// <summary>Markdown wie im Tracker.</summary>
     Text: string;
+    /// <summary>Wer ihn sieht (#2436).</summary>
+    Visibility: TAtlasCommentVisibility;
   end;
 
   /// <summary>Anhang eines Issues (#1264).</summary>
@@ -316,6 +325,8 @@ type
     Assignee: string;
     /// <summary>Anmeldename des Verfassers für die Rechte an eigenen Issues (#2437); '' = unbekannt.</summary>
     Author: string;
+    /// <summary>Beobachtet der Benutzer das Issue (#2435)?</summary>
+    Star: TAtlasTrackerStar;
     /// <summary>Sprint bzw. Meilenstein.</summary>
     Sprint: string;
     /// <summary>Labels (GitHub) bzw. Tags (YouTrack).</summary>
@@ -424,9 +435,13 @@ type
     ToMe: Boolean;
     /// <summary>State: Zustand davor (#2127, wieder geöffnete Issues); '' = unbekannt.</summary>
     Previous: string;
-    /// <summary>Comment: Text des Kommentars, gekürzt auf cMaxText (#2127, Grund in der Meldung); sonst ''.
-    /// </summary>
+    /// <summary>Comment: Text des Kommentars, gekürzt auf cMaxText (#2127, Grund in der Meldung); Description: Text
+    /// der Beschreibung, ebenso gekürzt; sonst ''.</summary>
     Text: string;
+    /// <summary>Der Text erwähnt den angemeldeten Benutzer (#2461), und Erwähnungen gehören zum Umfang.</summary>
+    Mention: Boolean;
+    /// <summary>Comment: wann der Kommentar entstand (UTC), dorthin springt die Vorschau; 0 = Time.</summary>
+    Anchor: TDateTime;
     /// <summary>Änderung der Art AKind an AKey von AAuthor.</summary>
     class function Create(const AKey: string; AKind: TAtlasTrackerChangeKind; const AAuthor: string;
       ATime: TDateTime): TAtlasTrackerChange; static;
@@ -461,9 +476,16 @@ type
     /// <summary>YouTrack: Suchabfrage der gescheiterten Abfrage, der Anmeldename durch LOGIN ersetzt (fürs
     /// Protokoll); '' ohne.</summary>
     FailedQuery: string;
+    /// <summary>YouTrack: Fehler beim Lesen der Erwähnungen in fremden Issues (#2461); die übrigen Änderungen gelten
+    /// trotzdem. None = gelesen oder nicht verlangt.</summary>
+    MentionError: TAtlasCiFetchError;
+    /// <summary>HTTP-Status zu MentionError; 0 ohne Antwort oder ohne Anfrage.</summary>
+    MentionStatus: Integer;
     /// <summary>Abfrage der Änderungen seit ASince für AMe im Umfang AScope.</summary>
     class function Create(ASince: TDateTime; const AMe: string; AScope: TAtlasTrackerNotifyScope): TAtlasTrackerPoll;
       static;
+    /// <summary>Anmeldename, nach dem Texte durchsucht werden (#2461); '' ohne Mentioned im Umfang.</summary>
+    function MentionLogin: string;
   end;
 
   /// <summary>Was abgefragt wird; ohne Zugangsdaten.</summary>
@@ -808,6 +830,8 @@ type
     Assignee: string;
     /// <summary>Kommentar (Markdown); '' = keiner.</summary>
     Comment: string;
+    /// <summary>Wer den Kommentar sieht (#2436); GitHub ohne Bedeutung.</summary>
+    Audience: TAtlasCommentAudience;
     /// <summary>Übergang der Zustandsmaschine statt State (#2122); Id '' = keiner. Kommentar und Zuständigkeit
     /// gehen vorher hinaus.</summary>
     Transition: TAtlasTrackerTransition;
@@ -848,6 +872,9 @@ type
     Fallback: Boolean;
     /// <summary>Zustand im Projekt (#2134, GitHub).</summary>
     Project: TAtlasTrackerProjectStatus;
+    /// <summary>Gruppe, für die der Kommentar bestimmt war und die es nicht gibt oder die der Benutzer nicht sehen
+    /// darf (#2436): Nichts wurde geschrieben. '' sonst.</summary>
+    MissingGroup: string;
     /// <summary>Erfolgreich.</summary>
     class function Ok: TAtlasTrackerWriteResult; static;
     /// <summary>Fehlgeschlagen mit AError, HTTP-Status AStatus und Meldung AMessage.</summary>
@@ -1112,6 +1139,15 @@ begin
   Result.Scope := AScope;
 end;
 
+function TAtlasTrackerPoll.MentionLogin: string;
+begin
+  Result := '';
+  if TAtlasTrackerNotifyPart.Mentioned in Scope then
+  begin
+    Result := Trim(Me);
+  end;
+end;
+
 { TAtlasTrackerIssue }
 
 class function TAtlasTrackerIssue.Empty: TAtlasTrackerIssue;
@@ -1248,6 +1284,7 @@ begin
   Result.Sprint := Sprint;
   Result.Assignee := Assignee;
   Result.Author := Author;
+  Result.Star := Star;
 end;
 
 function TAtlasTrackerDetails.AttachmentIndex(const AName: string): Integer;
@@ -1346,6 +1383,7 @@ begin
   Result.Message := '';
   Result.Fallback := False;
   Result.Project := Default(TAtlasTrackerProjectStatus);
+  Result.MissingGroup := '';
 end;
 
 class function TAtlasTrackerWriteResult.Failed(AError: TAtlasCiFetchError; AStatus: Integer;
@@ -1356,6 +1394,7 @@ begin
   Result.Message := AMessage;
   Result.Fallback := False;
   Result.Project := Default(TAtlasTrackerProjectStatus);
+  Result.MissingGroup := '';
 end;
 
 function TAtlasTrackerWriteResult.Succeeded: Boolean;

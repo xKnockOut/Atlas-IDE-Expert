@@ -35,6 +35,9 @@ type
     procedure MemoryKeepsRecentlyUsed;
     [Test]
     procedure WorksWithoutFolder;
+    /// <summary>Der Stern (#2435) übersteht das Speichern, auch „unbekannt“.</summary>
+    [Test]
+    procedure KeepsStar;
   end;
 
 implementation
@@ -44,6 +47,7 @@ uses
   System.IOUtils,
   System.DateUtils,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.IssueCache,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles;
@@ -82,7 +86,13 @@ begin
   mComment.Author := 'kollege';
   mComment.Created := cNow - 0.5;
   mComment.Text := 'Kommentar';
+  mComment.Visibility.Limited := True;
+  mComment.Visibility.Groups := [TAtlasCommentGroup.Create('3-2', 'Nur Entwicklung')];
+  mComment.Visibility.Users := TArray<string>.Create('anna');
   Result.Comments := [mComment];
+  mComment := Default(TAtlasTrackerComment);
+  mComment.Text := 'für alle';
+  Result.Comments := Result.Comments + [mComment];
   mAttachment := Default(TAtlasTrackerAttachment);
   mAttachment.Name := 'skizze.png';
   mAttachment.Size := 2048;
@@ -134,8 +144,12 @@ begin
   Assert.AreEqual(Integer(2), Integer(Length(mDetails.Labels)));
   Assert.AreEqual('Zeile 1'#10'**fett** "Zitat"', mDetails.Description);
   Assert.IsTrue(mDetails.CommentsLoaded);
-  Assert.AreEqual(Integer(1), Integer(Length(mDetails.Comments)));
+  Assert.AreEqual(Integer(2), Integer(Length(mDetails.Comments)));
   Assert.AreEqual('kollege', mDetails.Comments[0].Author);
+  // Sichtbarkeit (#2436): Das Schloss steht auch am gemerkten Stand.
+  Assert.AreEqual('Nur Entwicklung, anna', mDetails.Comments[0].Visibility.Names);
+  Assert.AreEqual('3-2', mDetails.Comments[0].Visibility.Groups[0].Id);
+  Assert.IsFalse(mDetails.Comments[1].Visibility.Limited);
   Assert.AreEqual('https://beispiel.youtrack.cloud/api/files/1-2', mDetails.Attachments[0].Url);
   Assert.AreEqual<Int64>(2048, mDetails.Attachments[0].Size);
   Assert.AreEqual('depends on', mDetails.Links[0].Relation);
@@ -157,8 +171,10 @@ begin
   Assert.IsFalse(TAtlasTrackerIssueCache.FromJson('{kaputt', mDetails));
   Assert.IsFalse(TAtlasTrackerIssueCache.FromJson('[]', mDetails));
   Assert.IsFalse(TAtlasTrackerIssueCache.FromJson('{"version": 99, "key": "ATL-1"}', mDetails));
-  Assert.IsFalse(TAtlasTrackerIssueCache.FromJson('{"version": 2, "key": ""}', mDetails));
-  Assert.IsTrue(TAtlasTrackerIssueCache.FromJson('{"version": 2, "key": "ATL-1"}', mDetails));
+  Assert.IsFalse(TAtlasTrackerIssueCache.FromJson('{"version": 3, "key": ""}', mDetails));
+  Assert.IsTrue(TAtlasTrackerIssueCache.FromJson('{"version": 3, "key": "ATL-1"}', mDetails));
+  // Version 2 kennt die Sichtbarkeit der Kommentare nicht (#2436).
+  Assert.IsFalse(TAtlasTrackerIssueCache.FromJson('{"version": 2, "key": "ATL-1"}', mDetails));
   // Version 1 kennt die Art der Verknüpfungen nicht (#1279): gilt als fehlend und wird neu geladen.
   Assert.IsFalse(TAtlasTrackerIssueCache.FromJson('{"version": 1, "key": "ATL-1"}', mDetails));
 end;
@@ -275,6 +291,20 @@ begin
     mCache.Free;
   end;
   Assert.IsFalse(TDirectory.Exists(FFolder));
+end;
+
+procedure TAtlasTrackerIssueCacheTests.KeepsStar;
+var
+  mStar: TAtlasTrackerStar;
+  mSource, mDetails: TAtlasTrackerDetails;
+begin
+  for mStar := Low(TAtlasTrackerStar) to High(TAtlasTrackerStar) do
+  begin
+    mSource := Sample('ATL-123', cNow);
+    mSource.Star := mStar;
+    Assert.IsTrue(TAtlasTrackerIssueCache.FromJson(TAtlasTrackerIssueCache.ToJson(mSource), mDetails));
+    Assert.AreEqual<TAtlasTrackerStar>(mStar, mDetails.Star);
+  end;
 end;
 
 initialization

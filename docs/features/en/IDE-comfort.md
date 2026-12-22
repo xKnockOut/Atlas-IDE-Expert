@@ -72,6 +72,8 @@ Back to the [README](../../../README.md)
   - fields, comments, attachments, linked issues
   - back/forward
   - a 7-day offline cache
+- "★ Watch" in the toolbar sets the star in YouTrack, "★ Watching" removes it; "My issues" offers "Watch" and "Stop watching" in its context menu (GitHub has no equivalent)
+- Comments with limited visibility carry a lock, the names of the groups or users and a coloured edge (YouTrack)
 - Issue ids in the description and comments are links (`issues.preview.issueLinks`):
   - `#42`, `owner/repo#42` and `ATL-12` are recognized as in code, not inside code blocks; project keys only from configured tracker projects
   - a click opens the target in the preview, also from another connection with its token; without access in the browser
@@ -219,12 +221,22 @@ A richer comment editor (`issues.commentEditor`) in the preview and the finish d
 - text snippets with {branch}, {commit}, {issue} and {version} (`issues.commentSnippets`)
 - drafts kept per issue
 
+Visibility of comments (YouTrack): a drop-down with "For everyone" or a group
+
+- at the comment box of the issue window, in "Finish…", "Review…", "With comment…" in the status panel, when moving a card on the board and in "Attach to issue…"
+- in "Attach to issue…" the choice applies to the comment; the files are visible to everyone who can see the issue
+- default per tracker project (`issues.projects`, field `commentVisibility`); a choice lasts until the window closes
+- if the group no longer exists, nothing is sent and the text stays; a limited comment never becomes visible to everyone
+- GitHub has no visibility, so the drop-down is missing there
+
 ### Notifications
 
 Notifications about my issues (`issues.notify`):
 
 - new comments, assignments and state changes in the notification center
 - "Open" jumps to the new comment
+- `issues.notify.scope` says what is reported: assigned to me, created by me, watched (YouTrack), mentioned; several are possible
+- when someone mentions me with `@` in a comment or description there is a separate notification, also for other people's issues; my own mentions and those in code blocks do not count
 - a dot in "My issues" until opened
 
 ### Attach to issue

@@ -61,6 +61,14 @@ type
     /// <summary>#2437: Nach dem Schließen meldet sich niemand mehr beim Dialog.</summary>
     [Test]
     procedure ClosedDialogStopsWatching;
+    /// <summary>#2436: Die Auswahl gehört zum Projekt des Issues; eine unfertige Kennung und die Rückkehr lassen die
+    /// Wahl stehen.</summary>
+    [Test]
+    procedure AudienceFollowsIssue;
+    /// <summary>#2436: Der Hinweis sagt, dass die Dateien trotz beschränktem Kommentar alle sehen; ohne Recht zu
+    /// kommentieren ist die Auswahl gesperrt.</summary>
+    [Test]
+    procedure LimitedCommentExplainsFiles;
   end;
 
 implementation
@@ -75,6 +83,11 @@ uses
   Vcl.Controls,
   Vcl.Graphics,
   Atlas.IDE.Tracker.Issues.Attach,
+  Atlas.IDE.Tracker.Issues.AudienceChoice,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
+  Atlas.IDE.Tracker.Issues.Hosting.AudiencePicker,
   Atlas.IDE.Tracker.Issues.Hosting.Capture,
   Atlas.IDE.Tracker.Issues.Hosting.AttachDialog,
   Atlas.IDE.Tracker.Issues.Hosting.AttachSources,
@@ -142,6 +155,8 @@ type
     FRecheck: TProc;
     /// <summary>Ordner des Laufs.</summary>
     FTemp: IAtlasAttachTemp;
+    /// <summary>Auswahlen der Projekte (#2436): überall für alle, in ATL steht „Nur Entwicklung“ zur Wahl.</summary>
+    FAudiences: TAtlasAudienceChoices;
     /// <summary>Der offene Dialog.</summary>
     FDialog: TAtlasAttachDialog;
   public
@@ -172,6 +187,20 @@ begin
   mInput.Sources.DebugNote := '# Debug-Notiz' + #13#10;
   mInput.Sources.DebugNoteName := 'debug-notiz.md';
   mInput.Sources.Extra := [TAtlasAttachFile.CreateText(TAtlasAttachKind.LogFile, 'absturz.txt', 'EAccessViolation')];
+  FAudiences := TAtlasAudienceChoices.Create(
+    function(ATarget: TAtlasTrackerTarget; AKey: string): IAtlasAudienceChoice
+    begin
+      Result := TAtlasAudienceChoice.Create('', nil);
+      if AKey.StartsWith('ATL-') then
+      begin
+        Result.Offer(TArray<TAtlasCommentGroup>.Create(TAtlasCommentGroup.Create('3-1', 'Nur Entwicklung')));
+      end;
+    end);
+  mInput.AudienceOf :=
+    function(AKey: string): IAtlasAudienceChoice
+    begin
+      Result := FAudiences.Choice(Default(TAtlasTrackerTarget), AKey);
+    end;
   mInput.LocksOf :=
     function(AKey: string): TAtlasAttachLocks
     begin
@@ -193,6 +222,7 @@ end;
 destructor TRightsBench.Destroy;
 begin
   FDialog.Free;
+  FAudiences.Free;
   FTemp := nil;
   inherited;
 end;
@@ -260,6 +290,7 @@ begin
       Assert.IsFalse(mDialog.Sources.Parts.Extra.Enabled, 'kein Absturzfall');
       Assert.AreEqual(0, Integer(mDialog.Parts.List.Items.Count));
       Assert.IsFalse(mDialog.Parts.Send.Enabled, 'nichts zu senden');
+      Assert.IsFalse(mDialog.Parts.Audience.Visible, 'keine Auswahl (#2436)');
       Assert.AreEqual(TAtlasAttachStrings.Fmt(TAtlasAttachTextId.AttachUploadHint, ['YouTrack']),
         mDialog.Parts.Hint.Caption);
     finally
@@ -673,6 +704,56 @@ begin
     Assert.IsTrue(Assigned(mBench.FRecheck), 'offen');
     FreeAndNil(mBench.FDialog);
     Assert.IsFalse(Assigned(mBench.FRecheck), 'geschlossen');
+  finally
+    mBench.Free;
+  end;
+end;
+
+procedure TAtlasAttachDialogTests.AudienceFollowsIssue;
+var
+  mBench: TRightsBench;
+  mPicker: TAtlasAudiencePicker;
+begin
+  mBench := TRightsBench.Create(FDir, '', '');
+  try
+    mPicker := mBench.FDialog.Parts.Audience;
+    Assert.IsTrue(mPicker.Visible);
+    Assert.IsFalse(mPicker.Audience.Limited);
+    mPicker.Choice := 1;
+    mPicker.OnChange(mPicker);
+    mBench.Choose('ATL');
+    Assert.IsTrue(mPicker.Audience.Limited, 'unfertig');
+    mBench.Choose('KASSE-1');
+    Assert.AreEqual(1, Integer(Length(mPicker.Source.Rows)), 'eigene Auswahl');
+    Assert.IsFalse(mPicker.Audience.Limited);
+    mBench.Choose('ATL-8');
+    Assert.AreEqual('Nur Entwicklung', mPicker.Audience.Group.Name, 'die Wahl in ATL bleibt');
+  finally
+    mBench.Free;
+  end;
+end;
+
+procedure TAtlasAttachDialogTests.LimitedCommentExplainsFiles;
+var
+  mBench: TRightsBench;
+  mPicker: TAtlasAudiencePicker;
+  mUpload, mLimited: string;
+begin
+  mUpload := TAtlasAttachStrings.Fmt(TAtlasAttachTextId.AttachUploadHint, ['YouTrack']);
+  mLimited := TAtlasAttachStrings.Text(TAtlasAttachTextId.AttachCommentLimited);
+  mBench := TRightsBench.Create(FDir, '', '');
+  try
+    mPicker := mBench.FDialog.Parts.Audience;
+    Assert.AreEqual(mUpload, mBench.Hint, 'für alle');
+    mPicker.Choice := 1;
+    mPicker.OnChange(mPicker);
+    Assert.AreEqual(mUpload + #13#10 + mLimited, mBench.Hint);
+    mBench.Loaded('', cNoComment);
+    Assert.IsFalse(mPicker.Enabled);
+    Assert.AreEqual(cNoComment, mBench.Hint, 'der Grund der Sperre steht allein');
+    mBench.Loaded('', '');
+    Assert.IsTrue(mPicker.Enabled);
+    Assert.AreEqual(mUpload + #13#10 + mLimited, mBench.Hint, 'die Wahl gilt weiter');
   finally
     mBench.Free;
   end;

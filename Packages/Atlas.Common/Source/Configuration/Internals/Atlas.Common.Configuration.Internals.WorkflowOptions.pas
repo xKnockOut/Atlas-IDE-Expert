@@ -613,9 +613,9 @@ begin
     begin
       mHasConnection := ReadFilled(AReader, AMapping[mInner], 'connection');
     end
-    else if mKey = 'project' then
+    else if (mKey = 'project') or (mKey = 'commentVisibility') then
     begin
-      AReader.ExpectString(AMapping[mInner], 'project', mText);
+      AReader.ExpectString(AMapping[mInner], mKey, mText);
     end
     else if mKey = 'paths' then
     begin

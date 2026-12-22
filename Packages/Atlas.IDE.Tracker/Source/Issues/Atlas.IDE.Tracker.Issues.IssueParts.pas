@@ -1,10 +1,10 @@
 ﻿/// <summary>Teile des Fensters „Atlas-Issue“: Kontext, Kurzabfrage, Checklisten und ihre Tests, Verknüpfungen,
-/// Bilder, Kommentare, Sperren, Entwicklung.</summary>
+/// Bilder, Kommentare, Sperren, Stern, Entwicklung.</summary>
 /// <remarks>
 /// Teile des Fensters „Atlas-Issue“ (#1264): gemeinsamer Kontext, Kurzabfrage
 /// für den Hover (#1265), Issue-Kennungen im Text (#2645), Checklisten (#1273) und Tests zu ihren Punkten
-/// (#2644), Verknüpfungen (#1279), Bilder und Anhänge, Kommentare (#1278), Sperren mangels Recht (#2437), der
-/// Reiter „Entwicklung“ (#1269) und „Zusammenfassen“ mit KI (#2462).
+/// (#2644), Verknüpfungen (#1279), Bilder und Anhänge, Kommentare (#1278), Sperren mangels Recht (#2437), Stern
+/// (#2435), der Reiter „Entwicklung“ (#1269) und „Zusammenfassen“ mit KI (#2462).
 /// Legt sie an und gibt sie frei; die Vorschau (Atlas.IDE.Tracker.Issues.IssuePreview)
 /// und das Laden (Atlas.IDE.Tracker.Issues.IssueLoad) arbeiten mit ihnen.</remarks>
 unit Atlas.IDE.Tracker.Issues.IssueParts;
@@ -23,6 +23,7 @@ uses
   Atlas.IDE.Tracker.Issues.IssueMedia,
   Atlas.IDE.Tracker.Issues.IssueComments,
   Atlas.IDE.Tracker.Issues.IssueLocks,
+  Atlas.IDE.Tracker.Issues.IssueStar,
   Atlas.IDE.Tracker.Issues.IssueSummary,
   Atlas.IDE.Tracker.Issues.IssueTextLinks,
   Atlas.IDE.Tracker.Issues.Contract,
@@ -36,6 +37,8 @@ type
     Comments: TAtlasIssueCommentHooks;
     /// <summary>Rechte im Tracker (#2437).</summary>
     Locks: TAtlasIssueLockHooks;
+    /// <summary>Dienst der Sterne (#2435).</summary>
+    Star: TAtlasIssueStarHooks;
     /// <summary>Projektdatei des aktuellen Projekts für den Reiter „Entwicklung“ ('' ohne).</summary>
     Project: TFunc<string>;
     /// <summary>Tracker-Projekte und Verbindungen für Issue-Kennungen im Text (#2645) und als bekannte Server für
@@ -62,6 +65,8 @@ type
     FComments: TAtlasIdeIssueComments;
     /// <summary>Sperren mangels Recht (#2437).</summary>
     FLocks: TAtlasIdeIssueLocks;
+    /// <summary>Knopf „★ Beobachten“ (#2435).</summary>
+    FStar: TAtlasIdeIssueStar;
     FSummary: TAtlasIdeIssueSummary;
     FDevelopment: TAtlasIdeIssueDevelopment;
     FDevelopmentRef: IInterface;
@@ -97,6 +102,8 @@ type
     property Comments: TAtlasIdeIssueComments read FComments;
     /// <summary>Sperren mangels Recht (#2437).</summary>
     property Locks: TAtlasIdeIssueLocks read FLocks;
+    /// <summary>Knopf „★ Beobachten“ (#2435).</summary>
+    property Star: TAtlasIdeIssueStar read FStar;
     /// <summary>Zusammenfassen mit KI (#2462).</summary>
     property Summary: TAtlasIdeIssueSummary read FSummary;
     /// <summary>Reiter „Entwicklung“.</summary>
@@ -131,6 +138,7 @@ begin
   FMedia := TAtlasIdeIssueMedia.Create(FContext);
   FComments := TAtlasIdeIssueComments.Create(FContext, AHooks.Comments, AHooks.Refresh);
   FLocks := TAtlasIdeIssueLocks.Create(FContext, FChecklists, AHooks.Locks);
+  FStar := TAtlasIdeIssueStar.Create(FContext, AHooks.Star);
   FSummary := TAtlasIdeIssueSummary.Create(FContext, ACacheFolder);
   CreateDevelopment(AHooks.Project, AHooks.LinkTargets);
 end;
@@ -144,6 +152,7 @@ begin
   FDevelopment := nil;
   FDevelopmentRef := nil;
   FSummary.Free;
+  FStar.Free;
   FLocks.Free;
   FComments.Free;
   FMedia.Free;

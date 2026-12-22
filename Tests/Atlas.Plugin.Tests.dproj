@@ -190,6 +190,8 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.VisualizerKinds.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.WindowBars.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Contract\Atlas.Plugin.Settings.Contract.VisualizerKinds.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Contract\Atlas.Plugin.Settings.Contract.IssueNotify.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.IssueNotify.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Style\Atlas.Plugin.Style.Color.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Style\Atlas.Plugin.Style.Listeners.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Style\Atlas.Plugin.Style.Palette.pas"/>

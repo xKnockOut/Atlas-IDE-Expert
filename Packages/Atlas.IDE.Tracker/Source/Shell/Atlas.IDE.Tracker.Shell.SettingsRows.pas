@@ -133,6 +133,9 @@ type
     function AddKeyedPanel(AHeight: Integer; const AKey: string): TWinControl;
     /// <summary>Gebundenen Schalter AKey anfügen.</summary>
     function AddCheck(const AKey, ACaption: string): TCheckBox;
+    /// <summary>Schalter anfügen, den der Abschnitt selbst liest und schreibt; Punkt und Zurücksetzen nach AKey
+    /// (mehrere Schalter für eine Liste).</summary>
+    function AddOwnCheck(const AKey, ACaption: string): TCheckBox;
     /// <summary>Gebundenes Zahlenfeld AKey anfügen.</summary>
     function AddNumber(const AKey, ACaption: string): TEdit;
     /// <summary>Gebundenes Textfeld AKey anfügen.</summary>
@@ -261,6 +264,11 @@ end;
 function TAtlasTrackerSettingsRows.AddCheck(const AKey, ACaption: string): TCheckBox;
 begin
   Result := FHost.AddSwitch(AKey, ACaption) as TCheckBox;
+end;
+
+function TAtlasTrackerSettingsRows.AddOwnCheck(const AKey, ACaption: string): TCheckBox;
+begin
+  Result := FHost.AddOwnCheck(ACaption, TArray<string>.Create(AKey)) as TCheckBox;
 end;
 
 function TAtlasTrackerSettingsRows.AddNumber(const AKey, ACaption: string): TEdit;

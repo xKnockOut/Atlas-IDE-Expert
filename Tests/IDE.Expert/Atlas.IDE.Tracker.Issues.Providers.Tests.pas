@@ -571,7 +571,7 @@ begin
   Assert.AreEqual('project: {Atlas IDE} for: me #Unresolved', TAtlasYouTrackApi.FullQuery(mTarget));
   Assert.AreEqual('https://beispiel.youtrack.cloud/api/issues?query=project%3A%20ATL%20for%3A%20me%20%23Unresolved' +
     '&fields=idReadable%2CnumberInProject%2Csummary%2CcustomFields%28name%2Cvalue%28name%2Cpresentation%2Clogin' +
-    '%2CfullName%29%29%2Cupdated%2Creporter%28login%29&$top=20', TAtlasYouTrackApi.IssuesUrl(YouTrackTarget, 20));
+    '%2CfullName%29%29%2Cupdated%2Creporter%28login%29%2Cwatchers%28hasStar%29&$top=20', TAtlasYouTrackApi.IssuesUrl(YouTrackTarget, 20));
 end;
 
 procedure TAtlasYouTrackTrackerTests.ParsesIssuesFromFixture;

@@ -33,6 +33,9 @@ type
     Target: TAtlasTrackerTarget;
     Provider: IAtlasTrackerProvider;
     Transports: TAtlasTrackerTransportHook;
+    /// <summary>Beginn der Abfrage (UTC): Was währenddessen geschrieben wurde (Stern, #2435), kennt die Antwort nicht.
+    /// </summary>
+    Started: TDateTime;
     /// <summary>Nach der Liste den Anmeldenamen fragen: „Mir zugewiesen“ (#2645) braucht ihn, und er ist noch
     /// unbekannt.</summary>
     AsksLogin: Boolean;
@@ -208,6 +211,7 @@ begin
   // welcomePage.issues aus: kein Netzzugriff. Eine Abfrage zur Zeit; die nächste kommt beim nächsten Anzeigen.
   Release(False);
   AJob.Transports := FContext.Hooks.Transport;
+  AJob.Started := TAtlasIdeIssuesTargets.NowUtc;
   Result := FContext.Started and TAtlasIdeIssuesTargets.Active and Assigned(AJob.Transports) and not FWorker.Busy;
   if not Result then
   begin
@@ -246,7 +250,7 @@ begin
     Exit;
   end;
   mState := FContext.StateOf(AJob.Project);
-  TAtlasMyIssues.Recorded(mState, AJob.Target, TAtlasIdeIssuesTargets.NowUtc, AJob.Succeeded, AJob.Issues,
+  TAtlasMyIssues.Recorded(mState, AJob.Target, AJob.Started, AJob.Succeeded, AJob.Issues,
     AJob.Error);
   // Trefferzahl für die Klappliste (#1262). Anonym: Anbieter, Anzahl bzw. Fehlerart; nie Adresse, Projekt,
   // Kennungen oder Titel.

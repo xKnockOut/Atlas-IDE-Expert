@@ -289,7 +289,7 @@ begin
     20), 'ohne Server');
   mUrl := TAtlasYouTrackApi.LookupUrl(YouTrackTarget, 'ATL-12');
   Assert.AreEqual('https://beispiel.youtrack.cloud/api/issues/ATL-12?fields=idReadable%2CnumberInProject%2Csummary' +
-    '%2CcustomFields%28name%2Cvalue%28name%2Cpresentation%2Clogin%2CfullName%29%29%2Cupdated%2Creporter%28login%29',
+    '%2CcustomFields%28name%2Cvalue%28name%2Cpresentation%2Clogin%2CfullName%29%29%2Cupdated%2Creporter%28login%29%2Cwatchers%28hasStar%29',
     mUrl, 'dieselben Felder wie die Liste');
   Assert.AreEqual('', TAtlasYouTrackApi.LookupUrl(YouTrackTarget, 'ATL 1/../x'));
   Assert.AreEqual('', TAtlasYouTrackApi.LookupUrl(YouTrackTarget, ''));

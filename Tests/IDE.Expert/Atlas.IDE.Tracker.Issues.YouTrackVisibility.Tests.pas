@@ -1,0 +1,593 @@
+﻿/// <summary>Tests der Sichtbarkeit von Kommentaren in YouTrack (#2436): Lesen, Gruppen, Schreiben und Vorgabe.
+/// </summary>
+unit Atlas.IDE.Tracker.Issues.YouTrackVisibility.Tests;
+
+interface
+
+uses
+  System.JSON,
+  System.SysUtils,
+  DUnitX.TestFramework,
+  Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.CommentGroups,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
+  Atlas.Core.Tracker.TestSupport;
+
+type
+  /// <summary>Transport, der auch Anhänge und ihre Kommentare annimmt.</summary>
+  TFakeVisibilityTransport = class(TFakeMethodTransport, IAtlasCiPost)
+  public
+    /// <inheritdoc/>
+    function Post(const AUrl, AContentType: string; const ABody: TBytes; ATimeoutMs: Integer;
+      out AResponse: TAtlasCiResponse): Boolean;
+  end;
+
+  /// <summary>Feste Vorgabe für das Projekt ATL.</summary>
+  TFixedCommentDefaults = class(TInterfacedObject, IAtlasCommentDefaults)
+  strict private
+    /// <summary>Name der Gruppe.</summary>
+    FGroup: string;
+  public
+    /// <summary>Kommentare an ATL-… gehen an AGroup.</summary>
+    constructor Create(const AGroup: string);
+    /// <inheritdoc/>
+    procedure Refresh;
+    /// <inheritdoc/>
+    function GroupFor(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
+  end;
+
+  /// <summary>Lesen der Sichtbarkeit und der Gruppen.</summary>
+  [TestFixture]
+  [Category('Atlas.IDE.Tracker')]
+  TAtlasYouTrackVisibilityTests = class
+  strict private
+    /// <summary>Sichtbarkeit des Kommentars AJson.</summary>
+    function VisibilityOf(const AJson: string): TAtlasCommentVisibility;
+  public
+    /// <summary>Ohne Angabe und mit „UnlimitedVisibility“ sieht jeder den Kommentar.</summary>
+    [Test]
+    procedure EveryoneSeesIt;
+    /// <summary>Beschränkt auf eine Gruppe, auf einen Benutzer, auf beides.</summary>
+    [Test]
+    procedure ReadsGroupsAndUsers;
+    /// <summary>Beschränkt, aber die Namen darf der Benutzer nicht sehen: das Schloss bleibt.</summary>
+    [Test]
+    procedure LimitedWithoutNames;
+    /// <summary>Die Einzelheiten eines Issues tragen die Sichtbarkeit je Kommentar, und die Anfrage nennt sie.
+    /// </summary>
+    [Test]
+    procedure DetailsCarryVisibility;
+    /// <summary>Gruppen ohne „Alle Benutzer“ und ohne unbrauchbare Einträge.</summary>
+    [Test]
+    procedure SkipsUselessGroups;
+    /// <summary>Kein JSON oder keine Liste ist ein Fehler.</summary>
+    [Test]
+    procedure RejectsBrokenGroups;
+    /// <summary>Ohne Kennung auf einer Seite zählt der Name.</summary>
+    [Test]
+    procedure SameGroupByIdOrName;
+  end;
+
+  /// <summary>Gruppen vom Server und Schreiben an sie.</summary>
+  [TestFixture]
+  [Category('Atlas.IDE.Tracker')]
+  TAtlasYouTrackAudienceTests = class
+  strict private
+    /// <summary>Fester Server.</summary>
+    FServer: TFakeVisibilityTransport;
+    /// <summary>Hält FServer.</summary>
+    FTransport: IAtlasCiTransport;
+    /// <summary>Beantwortet /api/groups mit „Nur Entwicklung“ (3-2) und „Support“ (3-5).</summary>
+    procedure AnswerGroups;
+    /// <summary>Aufruf bei YouTrack über FServer.</summary>
+    function Call: TAtlasTrackerCall;
+    /// <summary>„In Arbeit“ mit Kommentar „intern“ für AAudience.</summary>
+    function Change(const AAudience: TAtlasCommentAudience): TAtlasTrackerWrite;
+    /// <summary>Aufrufe ohne den Server, mit „ | “ verbunden.</summary>
+    function Calls: string;
+    /// <summary>ABody ist der Kommentar AText nur für die Gruppe mit der Kennung AGroup.</summary>
+    procedure CheckGroup(const ABody, AText, AGroup: string);
+  public
+    /// <summary>Neuer Server ohne Antworten (404).</summary>
+    [Setup]
+    procedure Setup;
+    /// <summary>Gibt den Server frei.</summary>
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Liest die Gruppen des Benutzers.</summary>
+    [Test]
+    procedure ReadsGroups;
+    /// <summary>Darf er sie nicht lesen, bleibt das Team des Projekts.</summary>
+    [Test]
+    procedure FallsBackToTeam;
+    /// <summary>Sieht er gar keine Gruppe, ist die Liste leer und kein Fehler.</summary>
+    [Test]
+    procedure HiddenGroupsAreNoError;
+    /// <summary>Ein Fehler des Servers bleibt ein Fehler.</summary>
+    [Test]
+    procedure ServerErrorStaysError;
+    /// <summary>Ohne Projekt gibt es kein Team, ohne Adresse gar keine Anfrage.</summary>
+    [Test]
+    procedure AsksOnlyWhatIsKnown;
+    /// <summary>Beschränkt: erst der Kommentar mit der Gruppe, dann der Befehl ohne Kommentar.</summary>
+    [Test]
+    procedure LimitedCommentGoesAlone;
+    /// <summary>Ist nur der Name bekannt, wird die Gruppe gesucht.</summary>
+    [Test]
+    procedure FindsGroupByName;
+    /// <summary>Gibt es die Gruppe nicht, wird nichts geschrieben.</summary>
+    [Test]
+    procedure MissingGroupWritesNothing;
+    /// <summary>Lassen sich die Gruppen nicht lesen, wird nichts geschrieben und der Fehler gemeldet.</summary>
+    [Test]
+    procedure UnreadGroupsWriteNothing;
+    /// <summary>Scheitert der Kommentar, bleibt das Issue unverändert.</summary>
+    [Test]
+    procedure FailedCommentStopsChange;
+    /// <summary>Für alle: ein Befehl mit Kommentar wie bisher.</summary>
+    [Test]
+    procedure PublicCommentStaysInCommand;
+    /// <summary>Der Weg ohne Sichtbarkeit nimmt keinen beschränkten Kommentar an.</summary>
+    [Test]
+    procedure PlainWriteRefusesLimited;
+    /// <summary>Ohne eigene Wahl gilt die Vorgabe des Projekts, „für alle“ setzt sich durch.</summary>
+    [Test]
+    procedure ProviderUsesDefault;
+    /// <summary>Kommentar zu Anhängen: ebenfalls mit der Vorgabe.</summary>
+    [Test]
+    procedure AttachCommentUsesDefault;
+    /// <summary>Board: Lehnt der Tracker den ersten Wert ab, geht der Kommentar trotzdem nur einmal hinaus.</summary>
+    [Test]
+    procedure BoardSendsLimitedCommentOnce;
+    /// <summary>Board: Auch mit einem Übergang der Zustandsmaschine gilt die gewählte Gruppe.</summary>
+    [Test]
+    procedure BoardTransitionKeepsGroup;
+    /// <summary>Anhängen: Die gewählte Gruppe kommt an, eine fehlende nennt das Ergebnis.</summary>
+    [Test]
+    procedure AttachUsesChosenGroup;
+    /// <summary>Ohne Kommentar gibt es nichts zu beschränken.</summary>
+    [Test]
+    procedure NothingToLimitWithoutComment;
+  end;
+
+implementation
+
+uses
+  Atlas.Text.Json,
+  Atlas.IDE.Tracker.Issues.Attach,
+  Atlas.IDE.Tracker.Issues.Contract.Attach,
+  Atlas.IDE.Tracker.Issues.Contract.Board,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackVisibility,
+  Atlas.IDE.Tracker.Issues.Providers.YouTrack,
+  Atlas.IDE.Tracker.Issues.Texts,
+  Atlas.IDE.Tracker.Issues.YouTrackApi,
+  Atlas.IDE.Tracker.Issues.YouTrackComments,
+  Atlas.IDE.Tracker.Issues.YouTrackParse;
+
+const
+  /// <summary>Server der Tests.</summary>
+  cServer = 'https://beispiel.youtrack.cloud';
+  /// <summary>Zwei Gruppen, die der Benutzer sieht.</summary>
+  cGroups = '[{"id":"3-5","name":"Support"},{"id":"3-2","name":"Nur Entwicklung"}]';
+
+{ TFakeVisibilityTransport }
+
+function TFakeVisibilityTransport.Post(const AUrl, AContentType: string; const ABody: TBytes; ATimeoutMs: Integer;
+  out AResponse: TAtlasCiResponse): Boolean;
+begin
+  Result := Send('POST', AUrl, TEncoding.UTF8.GetString(ABody), ATimeoutMs, AResponse);
+end;
+
+{ TFixedCommentDefaults }
+
+constructor TFixedCommentDefaults.Create(const AGroup: string);
+begin
+  inherited Create;
+  FGroup := AGroup;
+end;
+
+procedure TFixedCommentDefaults.Refresh;
+begin
+end;
+
+function TFixedCommentDefaults.GroupFor(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
+begin
+  Result := '';
+  if AKey.StartsWith('ATL-') then
+  begin
+    Result := FGroup;
+  end;
+end;
+
+{ TAtlasYouTrackVisibilityTests }
+
+function TAtlasYouTrackVisibilityTests.VisibilityOf(const AJson: string): TAtlasCommentVisibility;
+var
+  mComment: TJSONObject;
+begin
+  mComment := TJsonRead.ParseObject(AJson);
+  try
+    Result := TAtlasYouTrackVisibilityJson.Read(mComment);
+  finally
+    mComment.Free;
+  end;
+end;
+
+procedure TAtlasYouTrackVisibilityTests.EveryoneSeesIt;
+begin
+  Assert.IsFalse(VisibilityOf('{"text":"a"}').Limited, 'ohne Angabe');
+  Assert.IsFalse(VisibilityOf('{"visibility":null}').Limited, 'null');
+  Assert.IsFalse(VisibilityOf('{"visibility":{"$type":"UnlimitedVisibility"}}').Limited, 'ausdrücklich');
+end;
+
+procedure TAtlasYouTrackVisibilityTests.ReadsGroupsAndUsers;
+begin
+  Assert.AreEqual('Nur Entwicklung', VisibilityOf('{"visibility":{"$type":"LimitedVisibility",' +
+    '"permittedGroups":[{"id":"3-2","name":"Nur Entwicklung"}],"permittedUsers":[]}}').Names);
+  Assert.AreEqual('A. Beispiel', VisibilityOf('{"visibility":{"$type":"LimitedVisibility",' +
+    '"permittedUsers":[{"login":"abe","fullName":"A. Beispiel"}]}}').Names);
+  Assert.AreEqual('Support, abe', VisibilityOf('{"visibility":{"$type":"LimitedVisibility",' +
+    '"permittedUsers":[{"login":"abe"}],"permittedGroups":[{"id":"3-5","name":"Support"}]}}').Names);
+end;
+
+procedure TAtlasYouTrackVisibilityTests.LimitedWithoutNames;
+var
+  mVisibility: TAtlasCommentVisibility;
+begin
+  mVisibility := VisibilityOf('{"visibility":{"$type":"LimitedVisibility","permittedGroups":[{"id":"3-2"}]}}');
+  Assert.IsTrue(mVisibility.Limited);
+  Assert.AreEqual('', mVisibility.Names);
+  // Namenlose Einträge hinterlassen auch neben anderen keine Lücke.
+  Assert.AreEqual('Support, abe', VisibilityOf('{"visibility":{"$type":"LimitedVisibility","permittedGroups":[' +
+    '{"id":"3-2"},{"id":"3-5","name":"Support"}],"permittedUsers":[{"id":"1-1"},{"login":"abe"}]}}').Names);
+end;
+
+procedure TAtlasYouTrackVisibilityTests.DetailsCarryVisibility;
+var
+  mDetails: TAtlasTrackerDetails;
+begin
+  Assert.IsTrue(TAtlasYouTrackParse.ParseDetails('{"idReadable":"ATL-1","summary":"x","comments":[' +
+    '{"text":"offen","created":1},{"text":"intern","created":2,"visibility":{"$type":"LimitedVisibility",' +
+    '"permittedGroups":[{"id":"3-2","name":"Nur Entwicklung"}]}}]}', YouTrackTarget, True, mDetails));
+  Assert.AreEqual(2, Integer(Length(mDetails.Comments)));
+  Assert.IsFalse(mDetails.Comments[0].Visibility.Limited);
+  Assert.AreEqual('Nur Entwicklung', mDetails.Comments[1].Visibility.Names);
+  Assert.Contains(TAtlasYouTrackApi.DetailsUrl(YouTrackTarget, 'ATL-1', True), 'permittedGroups');
+  mDetails := Default(TAtlasTrackerDetails);
+end;
+
+procedure TAtlasYouTrackVisibilityTests.SkipsUselessGroups;
+var
+  mGroups: TArray<TAtlasCommentGroup>;
+begin
+  Assert.IsTrue(TAtlasYouTrackVisibilityJson.ParseGroups('[{"id":"3-5","name":"support"},' +
+    '{"id":"3-0","name":"Alle","allUsersGroup":true},{"id":"3-2","name":"Entwicklung"},{"id":"3-9"},7,' +
+    '{"name":"ohne Kennung"}]', mGroups));
+  Assert.AreEqual(2, Integer(Length(mGroups)));
+  Assert.AreEqual('support', mGroups[0].Name);
+  Assert.AreEqual('3-2', mGroups[1].Id);
+end;
+
+procedure TAtlasYouTrackVisibilityTests.RejectsBrokenGroups;
+var
+  mGroups: TArray<TAtlasCommentGroup>;
+begin
+  Assert.IsFalse(TAtlasYouTrackVisibilityJson.ParseGroups('kaputt', mGroups));
+  Assert.IsFalse(TAtlasYouTrackVisibilityJson.ParseGroups('7', mGroups));
+  Assert.IsTrue(TAtlasYouTrackVisibilityJson.ParseGroups('{"team":null}', mGroups), 'Projekt ohne Team');
+  Assert.AreEqual(0, Integer(Length(mGroups)));
+end;
+
+procedure TAtlasYouTrackVisibilityTests.SameGroupByIdOrName;
+begin
+  Assert.IsTrue(TAtlasCommentGroup.Create('3-2', 'Alt').SameAs(TAtlasCommentGroup.Create('3-2', 'Neu')));
+  Assert.IsFalse(TAtlasCommentGroup.Create('3-2', 'Gleich').SameAs(TAtlasCommentGroup.Create('3-5', 'Gleich')));
+  Assert.IsTrue(TAtlasCommentGroup.Create('3-2', 'Support').SameAs(TAtlasCommentGroup.Create('', 'support ')));
+end;
+
+{ TAtlasYouTrackAudienceTests }
+
+procedure TAtlasYouTrackAudienceTests.Setup;
+begin
+  FServer := TFakeVisibilityTransport.Create;
+  FTransport := FServer;
+end;
+
+procedure TAtlasYouTrackAudienceTests.TearDown;
+begin
+  FTransport := nil;
+  FServer := nil;
+end;
+
+procedure TAtlasYouTrackAudienceTests.AnswerGroups;
+begin
+  FServer.Answer('GET', cServer + '/api/groups?', 200, cGroups);
+end;
+
+function TAtlasYouTrackAudienceTests.Call: TAtlasTrackerCall;
+begin
+  Result := TAtlasTrackerCall.Create(YouTrackTarget, FTransport, 5000);
+end;
+
+function TAtlasYouTrackAudienceTests.Change(const AAudience: TAtlasCommentAudience): TAtlasTrackerWrite;
+begin
+  Result := TAtlasTrackerWrite.CommentOnly('intern');
+  Result.StateField := 'State';
+  Result.State := 'Fertig';
+  Result.Audience := AAudience;
+end;
+
+function TAtlasYouTrackAudienceTests.Calls: string;
+begin
+  Result := string.Join(' | ', FServer.Calls).Replace(cServer, '');
+end;
+
+procedure TAtlasYouTrackAudienceTests.CheckGroup(const ABody, AText, AGroup: string);
+begin
+  Assert.AreEqual('{"text":"' + AText + '","visibility":{"$type":"LimitedVisibility","permittedGroups":[{"id":"' +
+    AGroup + '"}]}}', ABody);
+end;
+
+procedure TAtlasYouTrackAudienceTests.ReadsGroups;
+var
+  mGroups: TArray<TAtlasCommentGroup>;
+  mError: TAtlasCiFetchError;
+begin
+  AnswerGroups;
+  Assert.IsTrue(TAtlasYouTrackComments.Groups(Call, mGroups, mError));
+  Assert.AreEqual(2, Integer(Length(mGroups)));
+  Assert.AreEqual('Nur Entwicklung', mGroups[1].Name);
+end;
+
+procedure TAtlasYouTrackAudienceTests.FallsBackToTeam;
+var
+  mGroups: TArray<TAtlasCommentGroup>;
+  mError: TAtlasCiFetchError;
+begin
+  FServer.Answer('GET', cServer + '/api/groups?', 403, '');
+  FServer.Answer('GET', cServer + '/api/admin/projects/ATL?fields=team', 200,
+    '{"team":{"id":"9-1","name":"Atlas Team"}}');
+  Assert.IsTrue(TAtlasYouTrackComments.Groups(Call, mGroups, mError));
+  Assert.AreEqual(1, Integer(Length(mGroups)));
+  Assert.AreEqual('9-1', mGroups[0].Id);
+end;
+
+procedure TAtlasYouTrackAudienceTests.HiddenGroupsAreNoError;
+var
+  mGroups: TArray<TAtlasCommentGroup>;
+  mError: TAtlasCiFetchError;
+begin
+  FServer.Answer('GET', cServer + '/api/groups?', 403, '');
+  Assert.IsTrue(TAtlasYouTrackComments.Groups(Call, mGroups, mError));
+  Assert.AreEqual(0, Integer(Length(mGroups)));
+end;
+
+procedure TAtlasYouTrackAudienceTests.ServerErrorStaysError;
+var
+  mGroups: TArray<TAtlasCommentGroup>;
+  mError: TAtlasCiFetchError;
+begin
+  FServer.Answer('GET', cServer + '/api/groups?', 500, '');
+  Assert.IsFalse(TAtlasYouTrackComments.Groups(Call, mGroups, mError));
+  Assert.AreEqual(Ord(TAtlasCiFetchError.Server), Ord(mError));
+  Assert.IsFalse(TAtlasYouTrackComments.Groups(TAtlasTrackerCall.Create(YouTrackTarget, nil, 5000), mGroups, mError));
+end;
+
+procedure TAtlasYouTrackAudienceTests.AsksOnlyWhatIsKnown;
+var
+  mCall: TAtlasTrackerCall;
+  mGroups: TArray<TAtlasCommentGroup>;
+  mError: TAtlasCiFetchError;
+begin
+  mCall := Call;
+  mCall.Target.Project := '';
+  Assert.IsTrue(TAtlasYouTrackComments.Groups(mCall, mGroups, mError));
+  Assert.AreEqual(1, Integer(Length(FServer.Calls)), 'kein Team ohne Projekt');
+  mCall.Target.Url := '';
+  Assert.IsFalse(TAtlasYouTrackComments.Groups(mCall, mGroups, mError));
+  Assert.AreEqual(Ord(TAtlasCiFetchError.NotConfigured), Ord(mError));
+  Assert.AreEqual(1, Integer(Length(FServer.Calls)), 'keine Anfrage ohne Adresse');
+end;
+
+procedure TAtlasYouTrackAudienceTests.LimitedCommentGoesAlone;
+begin
+  FServer.Answer('POST', cServer, 200, '{}');
+  Assert.IsTrue(TAtlasYouTrackComments.Apply(Call, 'ATL-1',
+    Change(TAtlasCommentAudience.Only(TAtlasCommentGroup.Create('3-2', 'Nur Entwicklung')))).Succeeded);
+  Assert.AreEqual('POST /api/issues/ATL-1/comments?fields=id | POST /api/commands', Calls);
+  CheckGroup(FServer.Bodies[0], 'intern', '3-2');
+  Assert.DoesNotContain(FServer.Bodies[1], 'intern');
+end;
+
+procedure TAtlasYouTrackAudienceTests.FindsGroupByName;
+begin
+  AnswerGroups;
+  FServer.Answer('POST', cServer, 200, '{}');
+  Assert.IsTrue(TAtlasYouTrackComments.Apply(Call, 'ATL-1',
+    Change(TAtlasCommentAudience.Only(TAtlasCommentGroup.Create('', 'support')))).Succeeded);
+  CheckGroup(FServer.Bodies[0], 'intern', '3-5');
+end;
+
+procedure TAtlasYouTrackAudienceTests.MissingGroupWritesNothing;
+var
+  mResult: TAtlasTrackerWriteResult;
+begin
+  AnswerGroups;
+  FServer.Answer('POST', cServer, 200, '{}');
+  mResult := TAtlasYouTrackComments.Apply(Call, 'ATL-1',
+    Change(TAtlasCommentAudience.Only(TAtlasCommentGroup.Create('', 'Vertrieb'))));
+  Assert.IsFalse(mResult.Succeeded);
+  Assert.AreEqual(0, Integer(Length(FServer.Bodies)));
+  Assert.Contains(TAtlasWorkflowMessages.WriteError('ATL-1', mResult), 'Vertrieb');
+end;
+
+procedure TAtlasYouTrackAudienceTests.UnreadGroupsWriteNothing;
+var
+  mResult: TAtlasTrackerWriteResult;
+begin
+  FServer.Answer('GET', cServer + '/api/groups?', 500, '');
+  FServer.Answer('POST', cServer, 200, '{}');
+  mResult := TAtlasYouTrackComments.Apply(Call, 'ATL-1',
+    Change(TAtlasCommentAudience.Only(TAtlasCommentGroup.Create('', 'Support'))));
+  Assert.IsFalse(mResult.Succeeded);
+  Assert.AreEqual(Ord(TAtlasCiFetchError.Server), Ord(mResult.Error));
+  Assert.AreEqual(0, Integer(Length(FServer.Bodies)));
+end;
+
+procedure TAtlasYouTrackAudienceTests.FailedCommentStopsChange;
+begin
+  FServer.Answer('POST', cServer + '/api/issues', 403, '{"error_description":"Nein"}');
+  FServer.Answer('POST', cServer + '/api/commands', 200, '{}');
+  Assert.AreEqual('Nein', TAtlasYouTrackComments.Apply(Call, 'ATL-1',
+    Change(TAtlasCommentAudience.Only(TAtlasCommentGroup.Create('3-2', '')))).Message);
+  Assert.AreEqual('POST /api/issues/ATL-1/comments?fields=id', Calls);
+end;
+
+procedure TAtlasYouTrackAudienceTests.PublicCommentStaysInCommand;
+begin
+  FServer.Answer('POST', cServer, 200, '{}');
+  Assert.IsTrue(TAtlasYouTrackComments.Apply(Call, 'ATL-1', Change(TAtlasCommentAudience.Everyone)).Succeeded);
+  Assert.AreEqual('POST /api/commands', Calls);
+  Assert.Contains(FServer.Bodies[0], '"comment":"intern"');
+end;
+
+procedure TAtlasYouTrackAudienceTests.PlainWriteRefusesLimited;
+begin
+  FServer.Answer('POST', cServer, 200, '{}');
+  Assert.IsFalse(TAtlasYouTrackApi.ApplyChange(YouTrackTarget, FTransport, 'ATL-1',
+    Change(TAtlasCommentAudience.Only(TAtlasCommentGroup.Create('3-2', ''))), 5000).Succeeded);
+  Assert.AreEqual('', Calls);
+end;
+
+procedure TAtlasYouTrackAudienceTests.ProviderUsesDefault;
+var
+  mWriter: IAtlasTrackerWriter;
+begin
+  AnswerGroups;
+  FServer.Answer('POST', cServer, 200, '{}');
+  mWriter := TAtlasYouTrackTracker.Create(TFixedCommentDefaults.Create('Nur Entwicklung') as IAtlasCommentDefaults);
+  Assert.IsTrue(mWriter.Apply(YouTrackTarget, FTransport, 'ATL-1', TAtlasTrackerWrite.CommentOnly('a'),
+    5000).Succeeded);
+  CheckGroup(FServer.Bodies[0], 'a', '3-2');
+  Assert.IsTrue(mWriter.Apply(YouTrackTarget, FTransport, 'ATL-1', Change(TAtlasCommentAudience.Everyone),
+    5000).Succeeded);
+  Assert.Contains(FServer.Bodies[1], '"comment":"intern"');
+  Assert.IsTrue(mWriter.Apply(YouTrackTarget, FTransport, 'WEB-1', TAtlasTrackerWrite.CommentOnly('c'),
+    5000).Succeeded, 'anderes Projekt ohne Vorgabe');
+  Assert.DoesNotContain(FServer.Bodies[2], 'visibility');
+end;
+
+procedure TAtlasYouTrackAudienceTests.AttachCommentUsesDefault;
+var
+  mAttach: IAtlasTrackerAttach;
+  mSend: IAtlasCiPost;
+  mNote: TAtlasAttachNote;
+begin
+  AnswerGroups;
+  FServer.Answer('POST', cServer, 200, '{}');
+  mSend := FServer;
+  mAttach := TAtlasYouTrackTracker.Create(TFixedCommentDefaults.Create('Support') as IAtlasCommentDefaults);
+  mNote := Default(TAtlasAttachNote);
+  mNote.Key := 'ATL-1';
+  mNote.Markdown := '![](a.png)';
+  Assert.IsTrue(mAttach.Comment(YouTrackTarget, mSend, mNote, 5000).Succeeded);
+  CheckGroup(FServer.Bodies[0], '![](a.png)', '3-5');
+  mNote.Audience := TAtlasCommentAudience.Everyone;
+  Assert.IsTrue(mAttach.Comment(YouTrackTarget, mSend, mNote, 5000).Succeeded);
+  Assert.AreEqual('{"text":"![](a.png)"}', FServer.Bodies[1]);
+end;
+
+procedure TAtlasYouTrackAudienceTests.BoardSendsLimitedCommentOnce;
+var
+  mBoards: IAtlasTrackerBoards;
+  mSnapshot: TAtlasBoardSnapshot;
+  mMove: TAtlasBoardMove;
+  mCard: TAtlasBoardCard;
+begin
+  AnswerGroups;
+  FServer.Answer('POST', cServer + '/api/issues', 200, '{}');
+  FServer.Answer('POST', cServer + '/api/commands', 400, '{"error_description":"Wert unbekannt"}');
+  mSnapshot := TAtlasBoardSnapshot.Empty;
+  mSnapshot.Field := 'State';
+  mSnapshot.Columns := [TAtlasBoardColumn.Create('Fertig', ['Fertig', 'Done'], '', True)];
+  mCard := Default(TAtlasBoardCard);
+  mCard.Key := 'ATL-1';
+  mMove := TAtlasBoardMove.Create(YouTrackTarget, FTransport, mCard, 0, 'intern', 5000);
+  mBoards := TAtlasYouTrackTracker.Create(TFixedCommentDefaults.Create('Support') as IAtlasCommentDefaults);
+  Assert.IsFalse(mBoards.MoveCard(mMove, mSnapshot).Succeeded);
+  Assert.AreEqual(3, Integer(Length(FServer.Bodies)), 'ein Kommentar, zwei Werte');
+  CheckGroup(FServer.Bodies[0], 'intern', '3-5');
+  Assert.DoesNotContain(FServer.Bodies[2], 'intern');
+  mSnapshot := TAtlasBoardSnapshot.Empty;
+end;
+
+procedure TAtlasYouTrackAudienceTests.BoardTransitionKeepsGroup;
+var
+  mBoards: IAtlasTrackerBoards;
+  mSnapshot: TAtlasBoardSnapshot;
+  mMove: TAtlasBoardMove;
+  mCard: TAtlasBoardCard;
+begin
+  FServer.Answer('POST', cServer, 200, '{}');
+  mSnapshot := TAtlasBoardSnapshot.Empty;
+  mSnapshot.Field := 'State';
+  mSnapshot.Columns := [TAtlasBoardColumn.Create('Fertig', ['Fertig'], '', True)];
+  mCard := Default(TAtlasBoardCard);
+  mCard.Key := 'ATL-1';
+  mCard.Workflow.StateMachine := True;
+  mCard.Workflow.FieldId := '92-1';
+  mCard.Workflow.Transitions := [TAtlasTrackerTransition.Create('fertig', 'Fertig')];
+  mMove := TAtlasBoardMove.Create(YouTrackTarget, FTransport, mCard, 0, 'intern', 5000);
+  mMove.Audience := TAtlasCommentAudience.Only(TAtlasCommentGroup.Create('3-2', 'Nur Entwicklung'));
+  mBoards := TAtlasYouTrackTracker.Create;
+  Assert.IsTrue(mBoards.MoveCard(mMove, mSnapshot).Succeeded);
+  Assert.AreEqual(2, Integer(Length(FServer.Bodies)), 'Kommentar und Übergang');
+  CheckGroup(FServer.Bodies[0], 'intern', '3-2');
+  Assert.DoesNotContain(FServer.Bodies[1], 'intern');
+  mSnapshot := TAtlasBoardSnapshot.Empty;
+end;
+
+procedure TAtlasYouTrackAudienceTests.AttachUsesChosenGroup;
+var
+  mProvider: IAtlasTrackerProvider;
+  mRequest: TAtlasAttachRequest;
+  mOutcome: TAtlasAttachOutcome;
+begin
+  AnswerGroups;
+  FServer.Answer('POST', cServer, 200, '[]');
+  mProvider := TAtlasYouTrackTracker.Create(TFixedCommentDefaults.Create('Support') as IAtlasCommentDefaults);
+  mRequest := Default(TAtlasAttachRequest);
+  mRequest.Target := YouTrackTarget;
+  mRequest.Key := 'ATL-1';
+  mRequest.Files := [TAtlasAttachFile.CreateText(TAtlasAttachKind.LogFile, 'app.log', 'Zeile')];
+  mRequest.WithComment := True;
+  mRequest.Audience := TAtlasCommentAudience.Only(TAtlasCommentGroup.Create('', 'Nur Entwicklung'));
+  mOutcome := TAtlasAttachSender.Send(mProvider, FTransport, mRequest, 5000);
+  Assert.IsTrue(mOutcome.Commented);
+  Assert.AreEqual('', mOutcome.MissingGroup);
+  Assert.Contains(FServer.Bodies[High(FServer.Bodies)], '"permittedGroups":[{"id":"3-2"}]');
+  mRequest.Audience := TAtlasCommentAudience.Only(TAtlasCommentGroup.Create('', 'Vertrieb'));
+  mOutcome := TAtlasAttachSender.Send(mProvider, FTransport, mRequest, 5000);
+  Assert.IsFalse(mOutcome.Commented);
+  Assert.AreEqual('Vertrieb', mOutcome.MissingGroup);
+  mRequest.Files := nil;
+end;
+
+procedure TAtlasYouTrackAudienceTests.NothingToLimitWithoutComment;
+var
+  mChange: TAtlasTrackerWrite;
+begin
+  FServer.Answer('POST', cServer, 200, '{}');
+  mChange := Change(TAtlasCommentAudience.Only(TAtlasCommentGroup.Create('3-2', 'Nur Entwicklung')));
+  mChange.Comment := ' ';
+  Assert.IsTrue(TAtlasYouTrackComments.Apply(Call, 'ATL-1', mChange).Succeeded);
+  Assert.AreEqual('POST /api/commands', Calls);
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TAtlasYouTrackVisibilityTests);
+  TDUnitX.RegisterTestFixture(TAtlasYouTrackAudienceTests);
+
+end.

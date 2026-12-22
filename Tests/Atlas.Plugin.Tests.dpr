@@ -150,6 +150,8 @@ uses
   Atlas.Plugin.Settings.VisualizerKinds in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.VisualizerKinds.pas',
   Atlas.Plugin.Settings.WindowBars in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.WindowBars.pas',
   Atlas.Plugin.Settings.Contract.VisualizerKinds in '..\Packages\Atlas.Plugin\Source\Settings\Contract\Atlas.Plugin.Settings.Contract.VisualizerKinds.pas',
+  Atlas.Plugin.Settings.Contract.IssueNotify in '..\Packages\Atlas.Plugin\Source\Settings\Contract\Atlas.Plugin.Settings.Contract.IssueNotify.pas',
+  Atlas.Plugin.Settings.IssueNotify in '..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.IssueNotify.pas',
   Atlas.Plugin.Style.Color in '..\Packages\Atlas.Plugin\Source\Style\Atlas.Plugin.Style.Color.pas',
   Atlas.Plugin.Style.Listeners in '..\Packages\Atlas.Plugin\Source\Style\Atlas.Plugin.Style.Listeners.pas',
   Atlas.Plugin.Style.Palette in '..\Packages\Atlas.Plugin\Source\Style\Atlas.Plugin.Style.Palette.pas',

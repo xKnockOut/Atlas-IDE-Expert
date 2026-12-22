@@ -32,7 +32,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Attach;
+  Atlas.IDE.Tracker.Issues.Contract.Attach,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility;
 
 type
 {$SCOPEDENUMS ON}
@@ -94,6 +95,16 @@ type
     class function JsonBody(const AField, AText: string): TBytes; static;
   end;
 
+  /// <summary>Kommentar zu den angehängten Dateien.</summary>
+  TAtlasAttachNote = record
+    /// <summary>Kennung des Issues.</summary>
+    Key: string;
+    /// <summary>Text (Markdown).</summary>
+    Markdown: string;
+    /// <summary>Wer ihn sieht (#2436); GitHub ohne Bedeutung.</summary>
+    Audience: TAtlasCommentAudience;
+  end;
+
   /// <summary>Optionale Schnittstelle eines Tracker-Anbieters für „An Issue anhängen“ (#1276).</summary>
   IAtlasTrackerAttach = interface
     ['{8E3C1F52-4A7D-4B29-9C60-D51E7A2B3F94}']
@@ -102,9 +113,9 @@ type
     /// <summary>Alle Dateien an AKey hängen; False mit AError.</summary>
     function Upload(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const AKey: string;
       const AFiles: TAtlasAttachFiles; ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
-    /// <summary>Kommentar AMarkdown an AKey; False mit AError.</summary>
-    function Comment(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const AKey,
-      AMarkdown: string; ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
+    /// <summary>Kommentar ANote schreiben.</summary>
+    function Comment(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const ANote: TAtlasAttachNote;
+      ATimeoutMs: Integer): TAtlasTrackerWriteResult;
     /// <summary>Kommentar aus AComment und den Dateien: mit CanUpload Verweise auf die Anhänge, sonst die Texte
     /// selbst (Bilder fehlen darin).</summary>
     function CommentText(const AComment: string; const AFiles: TAtlasAttachFiles): string;
@@ -118,6 +129,8 @@ type
     Comment: string;
     /// <summary>Kommentar mit Verweis auf die Anhänge anlegen.</summary>
     WithComment: Boolean;
+    /// <summary>Wer den Kommentar sieht (#2436); ohne Wahl wie im Projekt vorgegeben.</summary>
+    Audience: TAtlasCommentAudience;
   end;
 
   TAtlasAttachOutcome = record
@@ -129,6 +142,9 @@ type
     Images: TAtlasAttachFiles;
     Page: string;
     Error: TAtlasCiFetchError;
+    /// <summary>Gruppe des Kommentars, die es nicht gibt oder die der Benutzer nicht sehen darf (#2436); '' sonst.
+    /// </summary>
+    MissingGroup: string;
     /// <summary>Ohne Fehler?</summary>
     function Succeeded: Boolean;
   end;
@@ -641,16 +657,18 @@ procedure SendComment(const AAttach: IAtlasTrackerAttach; const ASend: IAtlasCiP
   const ARequest: TAtlasAttachRequest; const AFiles: TAtlasAttachFiles; ATimeoutMs: Integer;
   var AOutcome: TAtlasAttachOutcome);
 var
-  mError: TAtlasCiFetchError;
+  mNote: TAtlasAttachNote;
+  mResult: TAtlasTrackerWriteResult;
 begin
-  if AAttach.Comment(ARequest.Target, ASend, ARequest.Key, AAttach.CommentText(ARequest.Comment, AFiles),
-    ATimeoutMs, mError) then
+  mNote.Key := ARequest.Key;
+  mNote.Markdown := AAttach.CommentText(ARequest.Comment, AFiles);
+  mNote.Audience := ARequest.Audience;
+  mResult := AAttach.Comment(ARequest.Target, ASend, mNote, ATimeoutMs);
+  AOutcome.Commented := mResult.Succeeded;
+  AOutcome.MissingGroup := mResult.MissingGroup;
+  if not AOutcome.Commented then
   begin
-    AOutcome.Commented := True;
-  end
-  else
-  begin
-    AOutcome.Error := mError;
+    AOutcome.Error := mResult.Error;
   end;
 end;
 
