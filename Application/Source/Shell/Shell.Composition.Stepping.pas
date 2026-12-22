@@ -406,32 +406,12 @@ begin
   Result := mAnswer;
 end;
 
-/// <summary>Schalterstand je Stelle von AText. Der Lauf des Präprozessors kommt erst mit der ersten Frage und nur
-/// einmal.</summary>
-function SwitchStates(const AText: string; const AOptions: TPreprocessorOptions;
-  const AInput: TCompilerSwitchInput): TLspSwitchStateAt;
-var
-  mProcessed: TPreprocessorResult;
-  mReady: Boolean;
-begin
-  mReady := False;
-  Result :=
-    function(const APosition: TTextPosition): TCompilerSwitchState
-    begin
-      if not mReady then
-      begin
-        mProcessed := TPascalPreprocessor.Process(AText, AOptions);
-        mReady := True;
-      end;
-      Result := TCompilerSwitches.At(mProcessed, APosition, AInput);
-    end;
-end;
-
 function TShellStepping.ConditionBreakdown(const AArguments: TJSONArray): TJSONValue;
 var
   mUri, mPath: string;
   mLine: Integer;
   mDocument: ITextDocument;
+  mShared: ISharedSyntaxTree;
   mInput: TCompilerSwitchInput;
   mOptions: TPreprocessorOptions;
   mResolver: TNameResolver;
@@ -443,12 +423,13 @@ begin
   mUri := AArguments.Items[0].Value;
   mDocument := Open(mUri);
   mPath := TDocumentUris.ToPath(mUri);
+  mShared := TSyntaxTreeCache.Get(mDocument, nil);
   mInput := SwitchInput(mPath);
   mOptions := TPascalPreprocessor.EditorOptions(mInput.Defines, mPath, TSyntaxTreeCache.IncludeResolverOf(mUri));
   mResolver := NewResolver;
   try
-    mBreakdown := TLspConditionBreakdown.Create(mResolver, TSyntaxTreeCache.Get(mDocument, nil), mDocument.Text,
-      mPath, SwitchStates(mDocument.Text, mOptions, mInput));
+    mBreakdown := TLspConditionBreakdown.Create(mResolver, mShared, mDocument.Text, mPath,
+      TLspConditionBreakdown.SwitchStates(mShared, mOptions, mInput));
     try
       mAnswer := mBreakdown.Execute(mLine);
     finally

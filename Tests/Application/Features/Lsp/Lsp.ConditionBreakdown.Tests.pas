@@ -19,6 +19,8 @@ type
     FText: string;
     /// <summary>Text und Baum für ASource; die Units stehen im Index.</summary>
     procedure Open(const ASource: string);
+    /// <summary>Schalter der offenen Datei mit den Projektschaltern ADefines.</summary>
+    function SwitchStates(const ADefines: TArray<string>): TLspSwitchStateAt;
     /// <summary>Bedingung in Zeile ALine mit den Projektschaltern ADefines, verdichtet: "if@16-16:5 or-1:Text | …"
     /// (Art, Zeilen, Spalte, "B" bei vollständiger Auswertung, je Teil Art, Elternteil und Text, dahinter "=" bei einer
     /// Konstanten bzw. "!Grund"); '' ohne.</summary>
@@ -62,6 +64,10 @@ type
     procedure LongTextIsCutExpressionIsNot;
     [Test]
     procedure FullEvaluationSwitch;
+    /// <summary>Ohne $IFDEF hat der gemeinsame Baum keinen Lauf des Präprozessors; die Schalter gelten trotzdem ab
+    /// ihrer Stelle.</summary>
+    [Test]
+    procedure SwitchesWithoutConditionals;
     [Test]
     procedure AtMostMaxParts;
     [Test]
@@ -76,7 +82,6 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
-  System.Diagnostics,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.TextDocument,
@@ -85,6 +90,7 @@ uses
   Atlas.Common.Pascal.CompilerSwitches,
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Semantics.NameResolver,
+  Atlas.Tests.Benchmark,
   Atlas.Tests.SourceText;
 
 const
@@ -187,20 +193,6 @@ const
     'end.'#10;
 
 /// <summary>Stand der Compiler-Schalter an einer Stelle von AText mit den Projektschaltern ADefines.</summary>
-function StateIn(const AText: string; const ADefines: TArray<string>): TLspSwitchStateAt;
-begin
-  Result :=
-    function(const APosition: TTextPosition): TCompilerSwitchState
-    var
-      mInput: TCompilerSwitchInput;
-    begin
-      mInput := Default(TCompilerSwitchInput);
-      mInput.Defines := ADefines;
-      Result := TCompilerSwitches.At(TPascalPreprocessor.Process(AText, TPascalPreprocessor.EditorOptions(nil)),
-        APosition, mInput);
-    end;
-end;
-
 { TLspConditionBreakdownTests }
 
 procedure TLspConditionBreakdownTests.Setup;
@@ -239,7 +231,7 @@ begin
   mCondition := Default(TLspBrokenCondition);
   mResolver := TNameResolver.Create(FIndex);
   try
-    mBreakdown := TLspConditionBreakdown.Create(mResolver, FShared, FText, cFile, StateIn(FText, ADefines));
+    mBreakdown := TLspConditionBreakdown.Create(mResolver, FShared, FText, cFile, SwitchStates(ADefines));
     try
       if not mBreakdown.Find(ALine, mCondition) then
       begin
@@ -384,7 +376,7 @@ var
 begin
   mResolver := TNameResolver.Create(FIndex);
   try
-    mBreakdown := TLspConditionBreakdown.Create(mResolver, FShared, FText, cFile, StateIn(FText, nil));
+    mBreakdown := TLspConditionBreakdown.Create(mResolver, FShared, FText, cFile, SwitchStates(nil));
     try
       Assert.IsTrue(mBreakdown.Find(TTestSource.LineOf(FText, '// Lang'), mCondition));
     finally
@@ -428,6 +420,26 @@ begin
   Assert.AreEqual(TLspConditionBreakdown.cMaxParts, Integer(Length(Describe(5, nil).Split([' | ']))));
 end;
 
+procedure TLspConditionBreakdownTests.SwitchesWithoutConditionals;
+begin
+  Open('unit Ablauf;'#10'interface'#10'implementation'#10'procedure P(A, B: Boolean);'#10'begin'#10 +
+    '  if A or B then ; // Vor'#10'  (* zwei'#10'  Zeilen *) {$B+} if A or B then {$B-} ; // Nach'#10 +
+    '  if A or B then ; // Danach'#10'end;'#10'end.'#10);
+  Assert.IsTrue(FShared.Processed.Files = nil, 'kein Lauf des Präprozessors');
+  Assert.AreEqual('if@5-5:5', Head('Vor'));
+  Assert.AreEqual('if@7-7:21B', Head('Nach'));
+  Assert.AreEqual('if@8-8:5', Head('Danach'));
+end;
+
+function TLspConditionBreakdownTests.SwitchStates(const ADefines: TArray<string>): TLspSwitchStateAt;
+var
+  mInput: TCompilerSwitchInput;
+begin
+  mInput := Default(TCompilerSwitchInput);
+  mInput.Defines := ADefines;
+  Result := TLspConditionBreakdown.SwitchStates(FShared, TPascalPreprocessor.EditorOptions(nil), mInput);
+end;
+
 procedure TLspConditionBreakdownTests.JsonFollowsProtocol;
 const
   cExpected = '{"format":1,"condition":{"kind":"if","line":59,"endLine":59,"character":5,"fullEval":false,"parts":[' +
@@ -440,7 +452,7 @@ var
 begin
   mResolver := TNameResolver.Create(FIndex);
   try
-    mBreakdown := TLspConditionBreakdown.Create(mResolver, FShared, FText, cFile, StateIn(FText, nil));
+    mBreakdown := TLspConditionBreakdown.Create(mResolver, FShared, FText, cFile, SwitchStates(nil));
     try
       mJson := mBreakdown.Execute(TTestSource.LineOf(FText, '// Zugewiesen'));
       try
@@ -464,10 +476,12 @@ begin
 end;
 
 procedure TLspConditionBreakdownTests.LargeUnitIsFast;
+const
+  cBudgetMs = 50;
 var
   mText: TStringBuilder;
   mIndex: Integer;
-  mWatch: TStopwatch;
+  mBenchmark: TTestBenchmark;
 begin
   // Rund 20000 Zeilen; gemessen wird ohne das Einlesen, das der Cache schon erledigt hat.
   mText := TStringBuilder.Create;
@@ -483,10 +497,13 @@ begin
   finally
     mText.Free;
   end;
-  mWatch := TStopwatch.StartNew;
   Assert.AreNotEqual('', At('Einfach'));
-  mWatch.Stop;
-  Assert.IsTrue(mWatch.ElapsedMilliseconds < 500, Format('%d ms', [mWatch.ElapsedMilliseconds]));
+  mBenchmark := TTestBenchmark.Measure(cBudgetMs, TTestBenchmark.cMaxRuns,
+    procedure
+    begin
+      At('Einfach');
+    end);
+  Assert.IsTrue(mBenchmark.Within(cBudgetMs), mBenchmark.Describe('Bedingung zerlegen', cBudgetMs));
 end;
 
 end.

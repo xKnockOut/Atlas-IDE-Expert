@@ -30,6 +30,7 @@ uses
   System.JSON,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.CompilerSwitches,
+  Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.NameResolver,
@@ -110,6 +111,11 @@ type
     /// Bedingung steht.</summary>
     constructor Create(AResolver: TNameResolver; const AShared: ISharedSyntaxTree; const AText, AFileName: string;
       const AStateAt: TLspSwitchStateAt);
+    /// <summary>Schalterstand je Stelle der Datei AShared mit den Projektangaben AInput; AOptions sind die Optionen
+    /// des Editor-Baums. Der Lauf des Präprozessors kommt vom Baum oder, wenn er keinen brauchte, mit der ersten
+    /// Frage.</summary>
+    class function SwitchStates(const AShared: ISharedSyntaxTree; const AOptions: TPreprocessorOptions;
+      const AInput: TCompilerSwitchInput): TLspSwitchStateAt; static;
     /// <summary>Bedingung an der Zeile ALine (ab 0); False ohne.</summary>
     function Find(ALine: Integer; out ACondition: TLspBrokenCondition): Boolean;
     /// <summary>Der Befehl: Antwort als JSON (format 1).</summary>
@@ -123,7 +129,6 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.ExpressionText,
-  Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Pascal.SyntaxNodes;
 
 type
@@ -145,6 +150,37 @@ begin
   end;
 end;
 
+/// <summary>Nur die Direktiven von ATree, jede an ihrer Stelle. Für die Schalter einer Datei ohne $IFDEF genügt das
+/// dem Präprozessor; der ganze Text einer großen Unit kostet ihn über 100 ms.</summary>
+function DirectivesOf(ATree: TSyntaxTree): string;
+var
+  mText: TStringBuilder;
+  mToken: TPascalToken;
+  mEnd: TTextPosition;
+begin
+  mEnd := TTextPosition.Create(0, 0);
+  mText := TStringBuilder.Create;
+  try
+    for mToken in ATree.Tokens do
+    begin
+      if mToken.Kind = TPascalTokenKind.Directive then
+      begin
+        if mToken.StartPos.Line > mEnd.Line then
+        begin
+          mText.Append(StringOfChar(Char(#10), mToken.StartPos.Line - mEnd.Line));
+          mEnd.Character := 0;
+        end;
+        mText.Append(StringOfChar(Char(' '), mToken.StartPos.Character - mEnd.Character));
+        mText.Append(mToken.Text);
+        mEnd := mToken.EndPos;
+      end;
+    end;
+    Result := mText.ToString;
+  finally
+    mText.Free;
+  end;
+end;
+
 { TLspConditionBreakdown }
 
 constructor TLspConditionBreakdown.Create(AResolver: TNameResolver; const AShared: ISharedSyntaxTree;
@@ -157,6 +193,23 @@ begin
   FFileName := AFileName;
   FStateAt := AStateAt;
   FInactive := TPascalPreprocessor.MainInactive(AShared.Processed);
+end;
+
+class function TLspConditionBreakdown.SwitchStates(const AShared: ISharedSyntaxTree;
+  const AOptions: TPreprocessorOptions; const AInput: TCompilerSwitchInput): TLspSwitchStateAt;
+var
+  mProcessed: TPreprocessorResult;
+begin
+  mProcessed := AShared.Processed;
+  Result :=
+    function(const APosition: TTextPosition): TCompilerSwitchState
+    begin
+      if Length(mProcessed.Files) = 0 then
+      begin
+        mProcessed := TPascalPreprocessor.Process(DirectivesOf(AShared.Tree), AOptions);
+      end;
+      Result := TCompilerSwitches.At(mProcessed, APosition, AInput);
+    end;
 end;
 
 function TLspConditionBreakdown.ScopeAt(ALine: Integer): TSyntaxNode;
