@@ -60,8 +60,8 @@
 ///                je Revision „svn blame -r“ reichen so zwei Aufrufe für N
 ///                Revisionen; 200 Revisionen bleiben weit unter 5 s.
 /// Ursprung einer Zeile hinter einem Merge (IAtlasVcsLineOrigin, #2588), mit dem Server:
-///   LineOrigin   info --xml . und log -g -v --xml -c &lt;Merge&gt; ^/&lt;Projekt&gt;@&lt;Merge&gt;: was der Merge übernommen
-///                hat; nur dann cat &lt;Pfad&gt;@BASE und je Branch cat und blame --xml ^/&lt;Pfad im
+///   LineOrigin   info --xml . und log -g -v --xml -c &lt;Merge&gt; ^/&lt;Projekt&gt;@&lt;Merge&gt;: was der Merge
+///                übernommen hat; nur dann cat &lt;Pfad&gt;@BASE und je Branch cat und blame --xml ^/&lt;Pfad im
 ///                Branch&gt;@&lt;letzte übernommene Revision&gt; (Internals.SvnMerge)
 /// Entwicklung zu einem Issue (IAtlasVcsHistory, #1269), alle mit dem Server:
 ///   SearchLog    info --xml . (Pfad der Arbeitskopie), dann
@@ -373,7 +373,8 @@ uses
   Atlas.VersionControl.Repository.Internals.LineTrace;
 
 const
-  /// <summary>So viele Branches eines Merges fragt LineOrigin höchstens; jeder kostet zwei Aufrufe mit Server.</summary>
+  /// <summary>So viele Branches eines Merges fragt LineOrigin höchstens; jeder kostet zwei Aufrufe mit
+  /// Server.</summary>
   cMaxMergeSources = 3;
   /// <summary>Ordner des Hauptbranchs und der Branches im Repository.</summary>
   cTrunk = 'trunk';

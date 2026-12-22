@@ -1,5 +1,5 @@
-﻿/// <summary>Tests: Ursprung einer Zeile hinter einem Merge (#2588) mit einem Prozessläufer-Ersatz und mit echtem git und
-/// svn; fehlt eines, endet der Test damit ohne Prüfung.</summary>
+﻿/// <summary>Tests: Ursprung einer Zeile hinter einem Merge (#2588) mit einem Prozessläufer-Ersatz und mit echtem git
+/// und svn; fehlt eines, endet der Test damit ohne Prüfung.</summary>
 unit Atlas.VersionControl.Repository.LineOrigin.Tests;
 
 interface

@@ -274,7 +274,8 @@ begin
   mOld := cHead + cBody + 'end.'#10;
   Assert.AreEqual('T'#10#10'- Kasse.Drucken: verschoben, ' + // german-ok: erwarteter Text
     'geändert TBelegDrucker.Drucke'#10'- Verschoben: Artikel, Defs.inc, Kunden', // german-ok: erwarteter Text
-    TCommitMessage.Build('T', [FromAToB('Kunden.pas', '', ''), FromAToB('Kunden.dfm', 'object F: TF'#10'end', 'object F: TF'#10'end'),
+    TCommitMessage.Build('T', [FromAToB('Kunden.pas', '', ''),
+    FromAToB('Kunden.dfm', 'object F: TF'#10'end', 'object F: TF'#10'end'),
     FromAToB('Kasse.Drucken.pas', mOld, mOld.Replace('(1)', '(2)')), FromAToB('Defs.inc', '', ''),
     FromAToB('Artikel.pas', 'unit Artikel;'#10'interface'#10'implementation'#10'end.',
     '// Neu'#10'unit Artikel;'#10'interface'#10'implementation'#10'end.')]));
