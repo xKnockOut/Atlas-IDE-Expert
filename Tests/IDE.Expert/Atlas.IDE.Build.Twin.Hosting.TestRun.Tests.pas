@@ -56,6 +56,12 @@ type
     procedure EmptyReportIsNoSuccess;
     [Test]
     procedure MissingProgramIsNamed;
+    /// <summary>Der Prozessläufer meldet Failed, wenn das Programm mehr schrieb, als er aufhebt; es lief zu Ende.
+    /// </summary>
+    [Test]
+    procedure TooMuchOutputKeepsTheReport;
+    [Test]
+    procedure TooMuchOutputWithoutReportNamesTheExitCode;
     [Test]
     procedure TimeoutAndCancelHaveAReason;
     [Test]
@@ -180,6 +186,24 @@ procedure TAtlasTwinTestProgramTests.MissingProgramIsNamed;
 begin
   FRunner.FOutcome := TAtlasVcsOutcome.ToolMissing;
   CheckNoResult(FBuilt.Output);
+end;
+
+procedure TAtlasTwinTestProgramTests.TooMuchOutputKeepsTheReport;
+var
+  mRow: TAtlasMatrixRow;
+begin
+  FRunner.FOutcome := TAtlasVcsOutcome.Failed;
+  mRow := Row;
+  Assert.AreEqual('', mRow.Reason);
+  Assert.IsTrue(mRow.State = TAtlasMatrixState.Failed);
+  Assert.AreEqual(2, mRow.TestsTotal);
+end;
+
+procedure TAtlasTwinTestProgramTests.TooMuchOutputWithoutReportNamesTheExitCode;
+begin
+  FRunner.FOutcome := TAtlasVcsOutcome.Failed;
+  FRunner.FReport := '';
+  CheckNoResult('Exit-Code 3');
 end;
 
 procedure TAtlasTwinTestProgramTests.TimeoutAndCancelHaveAReason;

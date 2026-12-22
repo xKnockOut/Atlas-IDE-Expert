@@ -40,11 +40,13 @@ const
   /// <summary>Millisekunden je Minute.</summary>
   cMsPerMinute = 60000;
 
-/// <summary>Grund, warum der Prozess AProgram nicht zu Ende lief; '' wenn er zu Ende lief.</summary>
+/// <summary>Grund, warum der Prozess AProgram nicht zu Ende lief; '' wenn sein Bericht zählt.</summary>
 function RunError(AOutcome: TAtlasVcsOutcome; const AProgram: string): string;
 begin
   case AOutcome of
-    TAtlasVcsOutcome.Ok:
+    // Failed heißt auch: Es lief zu Ende, schrieb aber mehr auf die Konsole, als der Prozessläufer aufhebt. Der
+    // Zwilling braucht nur den Bericht; ohne ihn nennt ReadReport den Grund.
+    TAtlasVcsOutcome.Ok, TAtlasVcsOutcome.Failed:
       Result := '';
     TAtlasVcsOutcome.TimedOut:
       Result := TAtlasTwinStrings.Fmt(TAtlasTwinTextId.TestsTimeout, [TAtlasTwinTestProgram.cTimeoutMinutes]);
