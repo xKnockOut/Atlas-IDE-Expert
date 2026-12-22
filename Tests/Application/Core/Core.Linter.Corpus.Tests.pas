@@ -24,7 +24,16 @@ type
     FRunning: Integer;
     FMaxRunning: Integer;
     function Host: TCorpusHost;
+    /// <summary>Host, dessen Prüfung bei Zielen mit der Endung AEnding eine Ausnahme auslöst.</summary>
+    function HostFailingAt(const AEnding: string): TCorpusHost;
+    /// <summary>--run-corpus mit FList, --output FOutput und AArgs über Host; liefert den Exit-Code.</summary>
     function Run(const AArgs: TArray<string>): Integer;
+    /// <summary>Wie Run, aber über AHost.</summary>
+    function RunWith(const AHost: TCorpusHost; const AArgs: TArray<string>): Integer;
+    /// <summary>Ablage des letzten Laufs neben der Liste.</summary>
+    function RunFile: string;
+    /// <summary>Bewertungsdatei neben der Liste.</summary>
+    function RatingsFile: string;
     function OutputText: string;
   public
     [Setup]
@@ -69,6 +78,10 @@ type
     /// der Liste.</summary>
     [Test]
     procedure RunComparesWithLastRun;
+    /// <summary>Eine Ausnahme bei einem Projekt steht dort als Fehler; die übrigen Projekte laufen weiter, Bericht und
+    /// Ablage entstehen, Exit-Code 1.</summary>
+    [Test]
+    procedure ExceptionKeepsOtherProjects;
     /// <summary>Ungültige Liste oder unlesbarer Vorlauf aus --compare: Exit-Code 3.</summary>
     [Test]
     procedure BadInputGivesFailure;
@@ -177,13 +190,48 @@ begin
     end;
 end;
 
+function TLinterCorpusTests.HostFailingAt(const AEnding: string): TCorpusHost;
+var
+  mCheck: TCorpusCheck;
+  mEnding: string;
+begin
+  Result := Host;
+  mCheck := Result.Check;
+  mEnding := AEnding;
+  Result.Check :=
+    function(const ATarget: string; out AJson, AError: string): Boolean
+    begin
+      if ATarget.EndsWith(mEnding) then
+      begin
+        raise EInOutError.Create('gesperrt');
+      end;
+      Result := mCheck(ATarget, AJson, AError);
+    end;
+end;
+
+function TLinterCorpusTests.RunFile: string;
+begin
+  Result := ChangeFileExt(FList, TLinterCorpus.cRunExtension);
+end;
+
+function TLinterCorpusTests.RatingsFile: string;
+begin
+  Result := TPath.Combine(FFolder, TLinterCorpus.cRatingsFile);
+end;
+
 function TLinterCorpusTests.Run(const AArgs: TArray<string>): Integer;
+begin
+  Result := RunWith(Host, AArgs);
+end;
+
+function TLinterCorpusTests.RunWith(const AHost: TCorpusHost; const AArgs: TArray<string>): Integer;
 begin
   if TFile.Exists(FOutput) then
   begin
     TFile.Delete(FOutput);
   end;
-  Result := TLinterCorpus.Run(TCommandLineOptions.Parse(['--run-corpus', FList, '--output', FOutput] + AArgs), Host);
+  Result := TLinterCorpus.Run(TCommandLineOptions.Parse(['--run-corpus', FList, '--output', FOutput] + AArgs),
+    AHost);
 end;
 
 function TLinterCorpusTests.OutputText: string;
@@ -253,11 +301,7 @@ begin
   mHalf := TPath.Combine(TLinterCorpus.RootOf(mProject, FFolder), 'halb.pas');
   mHost := Host;
   mHost.Git := BrokenGit(mHalf);
-  Assert.WillRaise(
-    procedure
-    begin
-      TLinterCorpus.RunProject(mProject, FFolder, mHost);
-    end, EAbort);
+  Assert.IsTrue(TLinterCorpus.RunProject(mProject, FFolder, mHost).Error.Contains('Prozess beendet'), 'Abbruch');
   Assert.IsTrue(TFile.Exists(mHalf), 'halbe Kopie');
   Assert.AreEqual('', TLinterCorpus.RunProject(mProject, FFolder, Host).Error);
   Assert.AreEqual(1, Integer(Length(FGitCalls)), 'neu geholt');
@@ -401,9 +445,9 @@ var
 begin
   Assert.AreEqual(0, Run([]));
   Assert.IsTrue(OutputText.Contains('2 Projekte') or OutputText.Contains('2 projects'), OutputText);
-  Assert.IsTrue(TCorpusRuns.Parse(TTestData.TextOrEmpty(ChangeFileExt(FList, TLinterCorpus.cRunExtension)), mRun));
+  Assert.IsTrue(TCorpusRuns.Parse(TTestData.TextOrEmpty(RunFile), mRun));
   Assert.AreEqual(NativeInt(2), NativeInt(Length(mRun.Projects)));
-  mRatings := TCorpusRatings.Parse(TTestData.TextOrEmpty(TPath.Combine(FFolder, TLinterCorpus.cRatingsFile)));
+  mRatings := TCorpusRatings.Parse(TTestData.TextOrEmpty(RatingsFile));
   Assert.AreEqual(NativeInt(2), NativeInt(Length(mRatings)), 'zwei Stellen von unused-variable');
   Assert.AreEqual(TCorpusRatings.cOpen, mRatings[0].Verdict);
   FRule := 'empty-except';
@@ -411,8 +455,20 @@ begin
   Assert.IsTrue(OutputText.Contains('empty-except'), OutputText);
   Assert.IsTrue(OutputText.Contains('+2'), OutputText);
   Assert.IsTrue(OutputText.Contains('-2'), OutputText);
-  mRatings := TCorpusRatings.Parse(TTestData.TextOrEmpty(TPath.Combine(FFolder, TLinterCorpus.cRatingsFile)));
+  mRatings := TCorpusRatings.Parse(TTestData.TextOrEmpty(RatingsFile));
   Assert.AreEqual(NativeInt(4), NativeInt(Length(mRatings)), 'Bewertungen bleiben, neue kommen dazu');
+end;
+
+procedure TLinterCorpusTests.ExceptionKeepsOtherProjects;
+var
+  mRun: TCorpusRun;
+begin
+  Assert.AreEqual(Integer(TFindingsOutput.cExitFindings), RunWith(HostFailingAt('Eigen'), []));
+  Assert.IsTrue(OutputText.Contains('gesperrt'), OutputText);
+  Assert.IsTrue(OutputText.Contains('unused-variable'), OutputText);
+  Assert.IsTrue(TCorpusRuns.Parse(TTestData.TextOrEmpty(RunFile), mRun));
+  Assert.AreEqual('EInOutError: gesperrt', mRun.Projects[0].Error);
+  Assert.AreEqual(1, Integer(Length(mRun.Projects[1].Findings)));
 end;
 
 procedure TLinterCorpusTests.BadInputGivesFailure;

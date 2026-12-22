@@ -54,8 +54,8 @@ type
       TCorpusHost; static;
     /// <summary>Ordner des Projekts: "folder" relativ zu AListFolder, sonst die Kopie unter cCacheFolder.</summary>
     class function RootOf(const AProject: TCorpusProject; const AListFolder: string): string; static;
-    /// <summary>Kopiert bei Bedarf und prüft ein Projekt. Scheitert etwas, steht der Grund in Error, auch wenn AHost
-    /// keinen nennt: Ein leerer Error heißt gelungen.</summary>
+    /// <summary>Kopiert bei Bedarf und prüft ein Projekt. Scheitert etwas, steht der Grund in Error, auch bei einer
+    /// Ausnahme und wenn AHost keinen nennt: Ein leerer Error heißt gelungen.</summary>
     class function RunProject(const AProject: TCorpusProject; const AListFolder: string;
       const AHost: TCorpusHost): TCorpusProjectRun; static;
     /// <summary>Alle Projekte, parallel mit Obergrenze; Ergebnisse in der Reihenfolge der Liste.</summary>
@@ -249,29 +249,51 @@ begin
   end;
 end;
 
+/// <summary>Prüft das Projekt im Ordner ARoot; Units und Findings nach ARun, scheitert es, der Grund nach Error.
+/// </summary>
+procedure CheckInto(var ARun: TCorpusProjectRun; const AProject: TCorpusProject; const ARoot: string;
+  const AHost: TCorpusHost);
+var
+  mTarget, mJson: string;
+begin
+  mTarget := TCorpus.CheckTarget(AProject, ARoot);
+  if AHost.Check(mTarget, mJson, ARun.Error) then
+  begin
+    ARun.Findings := TCorpus.FindingsOf(AProject.Name, ARoot, CheckFolder(mTarget), mJson, ARun.Units, ARun.Error);
+  end
+  else if Trim(ARun.Error) = '' then
+  begin
+    ARun.Error := cTexts[TLinterCorpusText.NoReason].Fmt([mTarget]);
+  end;
+end;
+
+function ExceptionText(AException: Exception): string;
+begin
+  Result := Format('%s: %s', [AException.ClassName, AException.Message]);
+end;
+
 class function TLinterCorpus.RunProject(const AProject: TCorpusProject; const AListFolder: string;
   const AHost: TCorpusHost): TCorpusProjectRun;
 var
   mWatch: TStopwatch;
-  mRoot, mTarget, mJson, mError: string;
+  mRoot: string;
 begin
   Result := Default(TCorpusProjectRun);
   Result.Name := AProject.Name;
   mWatch := TStopwatch.StartNew;
-  mRoot := RootOf(AProject, AListFolder);
-  if EnsureRoot(AProject, mRoot, AHost, mError) then
-  begin
-    mTarget := TCorpus.CheckTarget(AProject, mRoot);
-    if AHost.Check(mTarget, mJson, mError) then
+  try
+    mRoot := RootOf(AProject, AListFolder);
+    if EnsureRoot(AProject, mRoot, AHost, Result.Error) then
     begin
-      Result.Findings := TCorpus.FindingsOf(AProject.Name, mRoot, CheckFolder(mTarget), mJson, Result.Units, mError);
-    end
-    else if Trim(mError) = '' then
+      CheckInto(Result, AProject, mRoot, AHost);
+    end;
+  except
+    // Grenze je Projekt: Sonst hielte TOrderedRun den Lauf an, und die fertigen Projekte gingen verloren.
+    on E: Exception do
     begin
-      mError := cTexts[TLinterCorpusText.NoReason].Fmt([mTarget]);
+      Result.Error := ExceptionText(E);
     end;
   end;
-  Result.Error := mError;
   Result.Milliseconds := mWatch.ElapsedMilliseconds;
 end;
 
@@ -440,7 +462,7 @@ begin
   except
     on E: Exception do
     begin
-      TLinterOutput.Error(Format('%s: %s', [E.ClassName, E.Message]));
+      TLinterOutput.Error(ExceptionText(E));
       Result := TFindingsOutput.cExitFailure;
     end;
   end;
