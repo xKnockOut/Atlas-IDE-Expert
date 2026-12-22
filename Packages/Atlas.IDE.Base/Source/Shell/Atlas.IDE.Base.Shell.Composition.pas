@@ -29,7 +29,6 @@ uses
   Atlas.IDE.Base.Platform.Diagnostics.Watchdog,
   Atlas.IDE.Base.Platform.Diagnostics.StackCapture,
   Atlas.IDE.Base.Core.Settings,
-  Atlas.ToolsApi.Theme.Symbol,
   Atlas.IDE.Base.Settings.Hosting.Experimental,
   Atlas.IDE.Base.Settings.Hosting.Transfer,
   Atlas.Plugin.Completion.History,
@@ -46,6 +45,14 @@ uses
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Platform.StructureSwitch;
 
+/// <summary>Ausgelöste Sicherung (#493): ins Stabilitätsbuch (#4016), dort nur mit der Klasse der Ausnahme, und als
+/// Benachrichtigung. Aus jedem Thread.</summary>
+procedure FuseTripped(AFeature: TAtlasFeature; const AClassName, AMessage: string);
+begin
+  RecordTrip(AFeature, AClassName);
+  GuardTripped(AFeature, AMessage);
+end;
+
 /// <summary>Sicherung, Protokoll, Stabilitätsbuch (#4016), Stacktraces, Sprache, Versionsverwaltung und Atlas-Symbol:
 /// vor allen Teilen.</summary>
 procedure InstallFoundation;
@@ -55,7 +62,7 @@ begin
   TAtlasGuard.SetLogNames(TAtlasIdeSettings.Current.LogNames);
   StartStability;
   TAtlasGuard.OnWarning := GuardWarning;
-  TAtlasGuard.OnTripped := GuardTripped;
+  TAtlasGuard.OnTripped := FuseTripped;
   // Scheitert ein Befehl des Benutzers, die Meldungsansicht nach vorn: Wer sie geschlossen hat, sähe sonst nichts.
   TAtlasCommandScope.OnFailed := ShowAtlasMessages;
   TAtlasGuard.RotatingLog.OnError := LogError;
@@ -214,7 +221,7 @@ begin
   ATeardown.Step('Options', UnregisterOptions);
   ATeardown.Step('History', TAtlasIdeHistory.Release);
   ATeardown.Step('PluginSettings', RevokeIdeAdapters);
-  ATeardown.Step('Symbol', TAtlasIdeSymbol.Unregister);
+  ATeardown.Step('Symbol', UnregisterSymbol);
   ATeardown.Step('Settings', TAtlasIdeSettings.Release);
 end;
 

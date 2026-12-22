@@ -16,6 +16,8 @@ procedure DetachSettings;
 procedure UnregisterOptions;
 /// <summary>Atlas-Symbol (#751) mit Titel und Beschreibung aus den Texten des Plugins anmelden.</summary>
 procedure RegisterSymbol;
+/// <summary>Atlas-Symbol (#751) abmelden; nach den Optionsseiten und Fenstern, die es zeigen.</summary>
+procedure UnregisterSymbol;
 
 implementation
 
@@ -165,6 +167,11 @@ procedure RegisterSymbol;
 begin
   TAtlasIdeSymbol.Register(TAtlasFoundationStrings.Fmt(TAtlasFoundationTextId.SymbolTitle,
     [TAtlasPluginVersion.cVersion]), TAtlasFoundationStrings.Text(TAtlasFoundationTextId.SymbolDescription));
+end;
+
+procedure UnregisterSymbol;
+begin
+  TAtlasIdeSymbol.Unregister;
 end;
 
 procedure InstallSettings;

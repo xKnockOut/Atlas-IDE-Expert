@@ -105,8 +105,7 @@ begin
   SafeModeInstance.OnExportLog := ExportLog;
   SafeModeInstance.OnBugReport := CreateBugReport;
   SafeModeInstance.Settings := SafeModeSettings;
-  SafeModeInstance.Start(TAtlasIdeSafeMode.DefaultFolder, TAtlasStatusRegistry.Default);
-  RecordCrashes(SafeModeInstance.Crashes);
+  RecordCrashes(SafeModeInstance.Start(TAtlasIdeSafeMode.DefaultFolder, TAtlasStatusRegistry.Default));
   TAtlasGuard.OnFailure := RecordFailure;
 end;
 

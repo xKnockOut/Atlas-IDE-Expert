@@ -75,7 +75,6 @@ type
     FAnswered: Boolean;
     FCrashed: TAtlasSessionMarker;
     FHasCrashed: Boolean;
-    FCrashes: TArray<TAtlasSessionMarker>;
     FStartedLocal: TDateTime;
     FChangedKeys: TArray<string>;
     FRegistry: IAtlasStatusRegistry;
@@ -100,8 +99,9 @@ type
     /// <summary>%LOCALAPPDATA%\Atlas\Session.</summary>
     class function DefaultFolder: string; static;
     /// <summary>Beim Laden des Packages, vor allen anderen Teilen: entscheiden, Marke schreiben, ggf.
-    /// Sitzungswerte setzen und den Hinweis vormerken.</summary>
-    procedure Start(const AFolder: string; const ARegistry: IAtlasStatusRegistry);
+    /// Sitzungswerte setzen und den Hinweis vormerken. Ergebnis: die Marken aller seit dem letzten Start
+    /// abgestürzten Sitzungen (#4016); leer ohne Sitzungsbuch.</summary>
+    function Start(const AFolder: string; const ARegistry: IAtlasStatusRegistry): TArray<TAtlasSessionMarker>;
     /// <summary>Nachrichtenschleife frei nach ALoadMs.</summary>
     procedure Loaded(ALoadMs: Int64); reintroduce;
     /// <summary>Sauberes Entladen.</summary>
@@ -118,8 +118,6 @@ type
     property Level: TAtlasSafeLevel read FLevel;
     /// <summary>Entscheidung beim Start samt Grund.</summary>
     property Decision: TAtlasSafeDecision read FDecision;
-    /// <summary>Marken aller seit dem letzten Start abgestürzten Sitzungen (#4016); leer ohne Sitzungsbuch.</summary>
-    property Crashes: TArray<TAtlasSessionMarker> read FCrashes;
     /// <summary>Hinweis an den Benutzer zum abgesicherten Start.</summary>
     property Notice: TAtlasSafeModeNotice read FNotice;
     /// <summary>Aufruf „Schalter zeigen“ aus dem Hinweis.</summary>
@@ -439,7 +437,8 @@ begin
   Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), 'Session');
 end;
 
-procedure TAtlasIdeSafeMode.Start(const AFolder: string; const ARegistry: IAtlasStatusRegistry);
+function TAtlasIdeSafeMode.Start(const AFolder: string;
+  const ARegistry: IAtlasStatusRegistry): TArray<TAtlasSessionMarker>;
 var
   mState: TAtlasSafeState;
   mCrashed: TArray<TAtlasSessionMarker>;
@@ -455,7 +454,7 @@ begin
   FStartedLocal := Now;
   mSafeOptions := Options;
   ReadSessions(FBook, mState, mCrashed);
-  FCrashes := mCrashed;
+  Result := mCrashed;
   FChangedKeys := LastChangedKeys(FSettings);
   // Ohne Sitzungsbuch (Bau-IDE, ATLAS_NO_SESSION_MARKER) zählt die Taste nicht: Wer beim Start einer
   // automatisch gestarteten IDE gerade tippt, soll sie nicht in den abgesicherten Start schicken (#1904).

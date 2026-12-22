@@ -69,7 +69,6 @@ type
     FOnOpenLog: TProc;
     FOnBugReport: TProc;
     FOnCrashIssue: TProc<TAtlasCrashCase>;
-    FOnServerCrash: TProc<string>;
     /// <summary>Erfolgreiche Starts des Servers; ab dem zweiten meldet jeder „Server neu gestartet“ (#601).
     /// </summary>
     FStarts: Integer;
@@ -130,8 +129,6 @@ type
     property OnBugReport: TProc read FOnBugReport write FOnBugReport;
     /// <summary>„Issue anlegen“ in der Meldung zu einem Absturzfall (#1355, Dialog aus #1268).</summary>
     property OnCrashIssue: TProc<TAtlasCrashCase> read FOnCrashIssue write FOnCrashIssue;
-    /// <summary>Der Server endete von selbst, mit der Ursache aus dem Exit-Code (#4016); aus dem Lese-Thread.</summary>
-    property OnServerCrash: TProc<string> read FOnServerCrash write FOnServerCrash;
   end;
 
 /// <summary>Ist AManager der lebende Manager? Späte Einträge im Hauptthread (applyEdit, Meldungen) tun sonst nichts.

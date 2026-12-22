@@ -3,7 +3,7 @@
 /// <remarks>
 /// Stabilitätsbuch (#4016): legt den Schreiber (TAtlasStabilityRecorder) mit Datei, Versionen, Uhr und Protokoll der
 /// IDE an, überträgt diagnostics.stabilityLog und diagnostics.stabilityDays und nimmt die Meldungen der Quellen an:
-/// abgesicherter Start (Startup), Einfrier-Wächter (Background), Sicherung (Status), Ende des Servers (Session) und
+/// abgesicherter Start (Startup), Einfrier-Wächter (Background), Sicherung (Wurzel), Ende des Servers (Session) und
 /// Compilermeldungen (Build). Vor StartStability und nach StopStability tun die Meldungen nichts. Abgebaut wird erst
 /// nach allen Quellen und vor dem Warten auf überfällige Threads.</remarks>
 unit Atlas.IDE.Base.Shell.Composition.Stability;

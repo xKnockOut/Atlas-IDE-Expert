@@ -25,6 +25,8 @@ uses
 type
   /// <summary>Ende und Abstürze des Servers, Absturzfälle und übersprungene Anfragen.</summary>
   TAtlasCodeInsightCrashes = class(TAtlasCodeInsightCommands)
+  private
+    FOnServerCrash: TProc<string>;
   protected
     /// <summary>Der Server endete von selbst (Lese-Thread): Ursache, Laufzeit und letzte Anfrage
     /// ins Protokoll, Ursache an OnServerCrash (#4016) und ins Statusfeld; nach zwei gleichen Abstürzen anhalten
@@ -50,6 +52,9 @@ type
     procedure CrashSkipChanged(const ASkip: TAtlasCrashSkip);
     /// <summary>„Erneut versuchen“ einer übersprungenen Anfrage an AUri.</summary>
     function RetryAction(const AUri: string): TProc;
+  public
+    /// <summary>Der Server endete von selbst, mit der Ursache aus dem Exit-Code (#4016); aus dem Lese-Thread.</summary>
+    property OnServerCrash: TProc<string> read FOnServerCrash write FOnServerCrash;
   end;
 
 implementation
