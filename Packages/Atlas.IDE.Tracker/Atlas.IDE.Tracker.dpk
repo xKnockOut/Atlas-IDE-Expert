@@ -119,6 +119,8 @@ contains
   Atlas.IDE.Tracker.Issues.YouTrackParts in 'Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackParts.pas',
   Atlas.IDE.Tracker.Issues.Rights in 'Source\Issues\Atlas.IDE.Tracker.Issues.Rights.pas',
   Atlas.IDE.Tracker.Issues.IdeRights in 'Source\Issues\Atlas.IDE.Tracker.Issues.IdeRights.pas',
+  Atlas.IDE.Tracker.Issues.YouTrackDevelopment in 'Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackDevelopment.pas',
+  Atlas.IDE.Tracker.Issues.PullLinks in 'Source\Issues\Atlas.IDE.Tracker.Issues.PullLinks.pas',
   Atlas.IDE.Tracker.Issues.EndPull in 'Source\Issues\Atlas.IDE.Tracker.Issues.EndPull.pas',
   Atlas.IDE.Tracker.Issues.Providers.YouTrack in 'Source\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.YouTrack.pas',
   Atlas.IDE.Tracker.Issues.YouTrackWorkflow in 'Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackWorkflow.pas',

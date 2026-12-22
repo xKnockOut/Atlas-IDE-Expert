@@ -65,7 +65,7 @@ type
     IssueDevColumnNumber, IssueDevColumnChecks, IssueDevPullOpen, IssueDevPullDraft, IssueDevPullMerged,
     IssueDevPullClosed, IssueDevChecksPending, IssueDevChecksSuccess, IssueDevChecksFailure, IssueDevChecksUnknown,
     IssueDevTrackerChanges, IssueDevTrackerFailed, IssueDevUnits, IssueDevNoUnits, IssueDevOtherFiles,
-    IssueDevDeleted);
+    IssueDevDeleted, IssueDevPullsFrom, IssueDevPullUnknown, IssueDevPullNoLink, IssueDevPullsFailed);
 
   TAtlasIssueDevStrings = class
   public
@@ -648,7 +648,11 @@ const
      'Geänderte Units (%d)',
      'Keine geänderten Dateien in der Arbeitskopie.',
      'Ohne Projekt',
-     '%s (gelöscht)'),
+     '%s (gelöscht)',
+     'Pull Requests (aus %s, %d)',
+     'Zustand unbekannt',
+     'Zeilen ohne Link: Die Adresse gehört zu keinem bekannten Server.',
+     'Die Pull Requests waren nicht vollständig lesbar.'),
     ('Looking for development…',
      'The project is not in a working copy (Git or SVN).',
      'Version control is switched off (vcs.provider = off).',
@@ -690,7 +694,11 @@ const
      'Changed units (%d)',
      'No changed files in the working copy.',
      'No project',
-     '%s (deleted)'));
+     '%s (deleted)',
+     'Pull requests (from %s, %d)',
+     'state unknown',
+     'Rows without a link: the address does not belong to a known server.',
+     'The pull requests could not be read completely.'));
 
 { TAtlasIssueDevStrings }
 

@@ -70,7 +70,7 @@ Zurück zum [README](../../../README_DE.md)
 - Reiter *Entwicklung* (`issues.preview.development`):
   - die Branches des Issues (Vorsprung/Rückstand, Wechseln)
   - Commits (Diff, Sprung zur Änderung)
-  - Pull Requests mit CI-Ampel (GitHub) bzw. VCS-Änderungen aus YouTrack
+  - Pull Requests mit CI-Ampel (GitHub) bzw. mit Autor und Zustand aus der VCS-Anbindung von YouTrack, dort auch die verknüpften Änderungen
   - die geänderten Units nach Projekt
 
 ### Issues im Code

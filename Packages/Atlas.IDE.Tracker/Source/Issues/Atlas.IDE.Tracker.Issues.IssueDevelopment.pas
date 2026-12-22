@@ -8,6 +8,8 @@
 ///   aus der Arbeitskopie des aktuellen Projekts (TAtlasTrackerVcs.ForFolder),
 ///   dazu Pull Requests bzw. VCS-Änderungen vom Tracker. Ergebnis je Tracker
 ///   und Kennung im Speicher; „Aktualisieren“ fragt neu.
+/// - Adressen von Pull Requests aus der Antwort des Trackers werden nur zum
+///   Link, wenn sie zu einem bekannten Server führen (TAtlasTrackerPullLinks).
 /// - Klick auf einen Commit: Diff der Dateien (vorher/nachher) im Diff-Fenster
 ///   von Atlas; Doppelklick: erste geänderte Unit an der ersten geänderten
 ///   Zeile öffnen. Klick auf eine Unit öffnet sie.
@@ -43,6 +45,8 @@ type
     Transport: TAtlasIssueDevelopmentTransportHook;
     /// <summary>Projektdatei des aktuellen Projekts ('' ohne).</summary>
     Project: TFunc<string>;
+    /// <summary>Tracker-Projekte und Verbindungen; ihre Server dürfen Ziel eines Links sein.</summary>
+    Targets: TFunc<TArray<TAtlasTrackerTarget>>;
     /// <summary>Seite im Browser öffnen (prüft die Adresse).</summary>
     Browse: TProc<string>;
     /// <summary>Frame des Fensters „Atlas-Issue“, falls angelegt.</summary>
@@ -131,6 +135,7 @@ implementation
 uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.DevelopmentPlan,
+  Atlas.IDE.Tracker.Issues.PullLinks,
   System.DateUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
@@ -589,6 +594,8 @@ type
     Folder: string;
     Request: TAtlasIssueDevelopmentRequest;
     Target: TAtlasTrackerTarget;
+    /// <summary>Server, zu denen ein Pull Request führen darf; im Hauptthread bestimmt.</summary>
+    Servers: TArray<string>;
     Provider: IAtlasTrackerProvider;
     Transport: IAtlasCiTransport;
   end;
@@ -614,6 +621,7 @@ end;
 /// <summary>Entwicklung beim Tracker (Pull Requests, VCS-Änderungen).</summary>
 procedure CollectTracker(const AJob: TLoadJob; var AResult: TAtlasIssueDevelopment);
 var
+  mLoaded: Boolean;
   mDevelopment: TAtlasTrackerDevelopment;
   mError: TAtlasCiFetchError;
 begin
@@ -623,16 +631,9 @@ begin
     Exit;
   end;
   try
-    AResult.TrackerLoaded := AJob.Provider.Development(AJob.Target, AJob.Transport, AJob.Request.Key,
+    mLoaded := AJob.Provider.Development(AJob.Target, AJob.Transport, AJob.Request.Key,
       TAtlasIdeIssueDevelopment.cTrackerTimeoutMs, mDevelopment, mError);
-    if AResult.TrackerLoaded then
-    begin
-      AResult.Tracker := mDevelopment;
-    end
-    else
-    begin
-      AResult.TrackerError := mError;
-    end;
+    TAtlasIssueDevelopmentPlan.TakeTracker(mLoaded, mError, mDevelopment, AJob.Servers, AResult);
   except
     on E: Exception do
     begin
@@ -679,6 +680,20 @@ begin
     end;
 end;
 
+/// <summary>Server, zu denen ein Pull Request aus der Antwort des Trackers führen darf; im Hauptthread, denn der Haken
+/// liest Einstellungen und Auswahl.</summary>
+function LinkServers(const AHooks: TAtlasIssueDevelopmentHooks; const ATarget: TAtlasTrackerTarget): TArray<string>;
+var
+  mTargets: TArray<TAtlasTrackerTarget>;
+begin
+  mTargets := nil;
+  if Assigned(AHooks.Targets) then
+  begin
+    mTargets := AHooks.Targets();
+  end;
+  Result := TAtlasTrackerPullLinks.Servers(ATarget, mTargets);
+end;
+
 procedure TAtlasIdeIssueDevelopment.Load(AForce: Boolean);
 var
   mView: IAtlasIssueDevelopmentView;
@@ -709,6 +724,7 @@ begin
   mJob.Project := ProjectFile;
   mJob.Folder := TAtlasIdeTrackerWorkingCopies.FolderOf(mJob.Project);
   mJob.Target := FTarget;
+  mJob.Servers := LinkServers(FHooks, FTarget);
   mJob.Request := TAtlasIssueDevelopmentRequest.Create(FTarget.Provider, FTarget.Project, FKey,
     TAtlasIssueDevelopmentPlan.Bases(TAtlasSettings.Current.IssuesBranchBase), GroupProjects);
   mJob.Request.SvnBase := TAtlasIssueDevelopmentPlan.SvnBase(TAtlasSettings.Current.IssuesBranchBase);

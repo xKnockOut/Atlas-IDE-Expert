@@ -65,7 +65,8 @@
 ///   Filter und Ranked ordnen die Treffer zum getippten Text.
 /// - TAtlasTrackerDevelopment (#1269): was der Tracker zur Entwicklung eines
 ///   Issues weiß, für den Reiter „Entwicklung“ der Vorschau: Pull Requests mit
-///   Zustand und CI-Ampel (GitHub) bzw. verknüpfte VCS-Änderungen (YouTrack);
+///   Zustand (GitHub mit CI-Ampel, YouTrack aus der VCS-Anbindung) und
+///   verknüpfte VCS-Änderungen (YouTrack);
 ///   IAtlasTrackerProvider.Development liest es. Branches und Commits kommen
 ///   nicht vom Tracker, sondern aus der Versionsverwaltung
 ///   (Atlas.IDE.Tracker.Issues.Development).
@@ -113,8 +114,9 @@ type
   /// </summary>
   TAtlasTrackerLinkKind = (Other, DependsOn, Blocks, Subtask, Parent, Duplicates, DuplicatedBy, Relates, Mentioned,
     PullRequest);
-  /// <summary>Zustand eines Pull Requests im Reiter „Entwicklung“ (#1269).</summary>
-  TAtlasTrackerPullState = (Open, Draft, Merged, Closed);
+  /// <summary>Zustand eines Pull Requests im Reiter „Entwicklung“ (#1269); Unknown: nicht geliefert (#2456).
+  /// </summary>
+  TAtlasTrackerPullState = (Unknown, Open, Draft, Merged, Closed);
   /// <summary>Art einer Änderung an einem Issue (#1271).</summary>
   TAtlasTrackerChangeKind = (
     /// <summary>Neuer Kommentar.</summary>
@@ -341,8 +343,13 @@ type
 
   /// <summary>Pull Request zu einem Issue im Reiter „Entwicklung“ (#1269), offen oder geschlossen.</summary>
   TAtlasTrackerPull = record
+    /// <summary>Nummer im Repository; 0 = unbekannt.</summary>
     Number: Integer;
+    /// <summary>Kennung beim Tracker („PR-12“), wenn die Nummer fehlt; '' ohne (#2456).</summary>
+    Key: string;
     Title: string;
+    /// <summary>Autor; '' = unbekannt.</summary>
+    Author: string;
     /// <summary>Branch des Pull Requests (head.ref).</summary>
     Branch: string;
     State: TAtlasTrackerPullState;
@@ -350,7 +357,9 @@ type
     Checks: TAtlasTrackerChecks;
     /// <summary>Zuletzt geändert (UTC); 0 = unbekannt.</summary>
     Updated: TDateTime;
-    /// <summary>Seite im Browser, aus der eingetragenen Adresse gebildet (nie aus der Antwort).</summary>
+    /// <summary>Seite im Browser; '' = ohne Link. GitHub: aus der eingetragenen Adresse gebildet. Mit
+    /// TAtlasTrackerDevelopment.PullSource stammt sie aus der Antwort und wird erst nach
+    /// TAtlasTrackerPullLinks.Checked zum Link.</summary>
     Page: string;
   end;
 
@@ -375,6 +384,11 @@ type
   public
     /// <summary>Neueste zuerst.</summary>
     Pulls: TArray<TAtlasTrackerPull>;
+    /// <summary>Anzeigename des Trackers, wenn Pulls aus seiner VCS-Anbindung stammen (YouTrack); '' sonst. Dann
+    /// kommt Page aus der Antwort und ist ungeprüft (#2456).</summary>
+    PullSource: string;
+    /// <summary>Die Pull Requests waren nicht vollständig lesbar; Changes gilt trotzdem.</summary>
+    PullsFailed: Boolean;
     /// <summary>Neueste zuerst.</summary>
     Changes: TArray<TAtlasTrackerVcsChange>;
     /// <summary>Mit dem Issue verknüpfte Branches (GitHub „Development“, #2138), Namen ohne Remote; leer ohne.
@@ -685,9 +699,9 @@ type
     /// False mit AError (NotFound, wenn es die Kennung nicht gibt).</summary>
     function Lookup(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; const AKey: string;
       ATimeoutMs: Integer; out AIssue: TAtlasTrackerIssue; out AError: TAtlasCiFetchError): Boolean;
-    /// <summary>Pull Requests (GitHub, mit CI-Ampel) bzw. verknüpfte VCS-Änderungen (YouTrack) zu Issue AKey,
-    /// insgesamt höchstens ATimeoutMs; im Hintergrund (#1269). Ein Tracker ohne solche Angaben liefert True mit
-    /// leerem Ergebnis. False mit AError, wenn die Abfrage scheiterte.</summary>
+    /// <summary>Pull Requests (GitHub mit CI-Ampel, YouTrack aus der VCS-Anbindung) und verknüpfte VCS-Änderungen
+    /// (YouTrack) zu Issue AKey, insgesamt höchstens ATimeoutMs; im Hintergrund (#1269). Ein Tracker ohne solche
+    /// Angaben liefert True mit leerem Ergebnis. False mit AError, wenn die Abfrage scheiterte.</summary>
     function Development(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; const AKey: string;
       ATimeoutMs: Integer; out ADevelopment: TAtlasTrackerDevelopment; out AError: TAtlasCiFetchError): Boolean;
     /// <summary>Änderungen an den Issues im Umfang APoll.Scope nach APoll.Since, über alle Projekte des Servers

@@ -40,6 +40,9 @@ type
     /// <summary>Offener Pull Request: am nächsten Tag wieder.</summary>
     [Test]
     procedure OpenPullIsAskedDaily;
+    /// <summary>Pull Request ohne bekannten Zustand: am nächsten Tag wieder, er kann noch offen sein.</summary>
+    [Test]
+    procedure UnknownStateIsAskedDaily;
     /// <summary>Kein Pull Request: Je älter der Commit, desto länger gilt das, aber nie für immer.</summary>
     [Test]
     [TestCase('Jung', '6,1')]
@@ -167,6 +170,18 @@ begin
   Restart;
   Assert.IsFalse(FCache.Due(Target, cSha, cNow + 0.9), 'nach dem Neustart');
   Assert.IsTrue(FCache.Due(Target, cSha, cNow + 1.1), 'nach dem Neustart');
+end;
+
+procedure TAtlasCommitPullCacheTests.UnknownStateIsAskedDaily;
+var
+  mPulls: TArray<TAtlasCommitPull>;
+begin
+  PutOne(TAtlasTrackerPullState.Unknown, cNow - 30);
+  Restart;
+  Assert.IsTrue(FCache.Get(Target, cSha, mPulls));
+  Assert.AreEqual<TAtlasTrackerPullState>(TAtlasTrackerPullState.Unknown, mPulls[0].State);
+  Assert.IsFalse(FCache.Due(Target, cSha, cNow + 0.9));
+  Assert.IsTrue(FCache.Due(Target, cSha, cNow + 1.1));
 end;
 
 procedure TAtlasCommitPullCacheTests.WithoutPullIsAskedAgain(AAge, AWait: Integer);

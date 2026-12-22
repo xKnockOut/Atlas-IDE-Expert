@@ -2344,6 +2344,8 @@ Atlas.IDE.Tracker.Issues.Internals.GitHubRights.Tests
 Atlas.IDE.Tracker.Issues.YouTrackRights.Tests
 Atlas.IDE.Tracker.Issues.Rights.Tests
 Atlas.IDE.Tracker.Issues.IdeRights.Tests
+Atlas.IDE.Tracker.Issues.YouTrackDevelopment.Tests
+Atlas.IDE.Tracker.Issues.PullLinks.Tests
 Atlas.IDE.Tracker.Issues.EndPull.Tests
 Atlas.IDE.Tracker.Issues.StatusState.Tests
 Atlas.IDE.Tracker.Issues.SprintStart.Tests

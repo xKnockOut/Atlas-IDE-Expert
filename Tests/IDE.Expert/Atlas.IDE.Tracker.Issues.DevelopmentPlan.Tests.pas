@@ -1,7 +1,8 @@
 ﻿unit Atlas.IDE.Tracker.Issues.DevelopmentPlan.Tests;
 
 // Entscheidungen des Reiters „Entwicklung“ (#1269, #1967) ohne IDE: gleiches Issue, Basis-Branches, Tracker ohne
-// Anbieter oder Token, Zeile zum Tracker, kurze Revision, Rückfrage vor dem Wechseln und Diff eines Commits.
+// Anbieter oder Token, Antwort des Trackers mit geprüften Adressen, Zeile zum Tracker, kurze Revision, Rückfrage vor
+// dem Wechseln und Diff eines Commits.
 
 interface
 
@@ -19,6 +20,12 @@ type
     procedure BasesFromSettingOrMainMaster;
     [Test]
     procedure UnreachableWithoutProviderOrToken;
+    /// <summary>Geladen: Pull Requests aus der Antwort behalten nur einen Link auf einen bekannten Server.</summary>
+    [Test]
+    procedure TakeTrackerChecksPages;
+    /// <summary>Gescheitert: nur der Fehler zählt, die Antwort wird nicht übernommen.</summary>
+    [Test]
+    procedure TakeTrackerKeepsErrorOnly;
     [Test]
     procedure NoteOnlyWhenTrackerFailed;
     [Test]
@@ -102,6 +109,18 @@ begin
   Result := Ord(TAtlasIssueDevelopmentPlan.NoteOf(Development(ALoaded, AError)));
 end;
 
+/// <summary>Antwort eines Trackers mit je einem Pull Request auf github.com und auf einem fremden Server.</summary>
+function TrackerPulls: TAtlasTrackerDevelopment;
+begin
+  Result := TAtlasTrackerDevelopment.Empty;
+  Result.PullSource := 'YouTrack';
+  SetLength(Result.Pulls, 2);
+  Result.Pulls[0] := Default(TAtlasTrackerPull);
+  Result.Pulls[0].Page := 'https://github.com/acme/app/pull/12';
+  Result.Pulls[1] := Default(TAtlasTrackerPull);
+  Result.Pulls[1].Page := 'https://evil.example/acme/app/pull/13';
+end;
+
 { TAtlasIssueDevelopmentPlanTests }
 
 procedure TAtlasIssueDevelopmentPlanTests.SameIssueNeedsCurrentAndBothKeys;
@@ -132,6 +151,31 @@ begin
     Integer(Ord(TAtlasIssueDevelopmentPlan.Unreachable(False, False))));
   Assert.AreEqual(Integer(Ord(TAtlasCiFetchError.Unauthorized)),
     Integer(Ord(TAtlasIssueDevelopmentPlan.Unreachable(True, False))));
+end;
+
+procedure TAtlasIssueDevelopmentPlanTests.TakeTrackerChecksPages;
+var
+  mResult: TAtlasIssueDevelopment;
+begin
+  mResult := TAtlasIssueDevelopment.Empty;
+  TAtlasIssueDevelopmentPlan.TakeTracker(True, TAtlasCiFetchError.None, TrackerPulls,
+    TArray<string>.Create('https://github.com'), mResult);
+  Assert.IsTrue(mResult.TrackerLoaded);
+  Assert.AreEqual(Integer(Ord(TAtlasCiFetchError.None)), Integer(Ord(mResult.TrackerError)));
+  Assert.AreEqual(2, Integer(Length(mResult.Tracker.Pulls)));
+  Assert.AreEqual('https://github.com/acme/app/pull/12', mResult.Tracker.Pulls[0].Page);
+  Assert.AreEqual('', mResult.Tracker.Pulls[1].Page, 'fremder Server');
+end;
+
+procedure TAtlasIssueDevelopmentPlanTests.TakeTrackerKeepsErrorOnly;
+var
+  mResult: TAtlasIssueDevelopment;
+begin
+  mResult := TAtlasIssueDevelopment.Empty;
+  TAtlasIssueDevelopmentPlan.TakeTracker(False, TAtlasCiFetchError.Timeout, TrackerPulls, nil, mResult);
+  Assert.IsFalse(mResult.TrackerLoaded);
+  Assert.AreEqual(Integer(Ord(TAtlasCiFetchError.Timeout)), Integer(Ord(mResult.TrackerError)));
+  Assert.AreEqual(0, Integer(Length(mResult.Tracker.Pulls)));
 end;
 
 procedure TAtlasIssueDevelopmentPlanTests.NoteOnlyWhenTrackerFailed;

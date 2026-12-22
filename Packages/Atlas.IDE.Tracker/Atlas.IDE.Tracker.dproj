@@ -248,6 +248,8 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackParts.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Rights.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeRights.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackDevelopment.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.PullLinks.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.EndPull.pas"/>
         <DCCReference Include="Source\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.YouTrack.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.YouTrackWorkflow.pas"/>

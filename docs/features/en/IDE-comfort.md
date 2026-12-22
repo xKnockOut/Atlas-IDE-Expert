@@ -91,7 +91,7 @@ Back to the [README](../../../README.md)
 - A *Development* tab (`issues.preview.development`) with:
   - the issue's branches (ahead/behind, switch)
   - commits (diff, jump to the change)
-  - pull requests with CI light (GitHub) or YouTrack VCS changes
+  - pull requests with CI light (GitHub) or with author and state from the VCS integration of YouTrack, there also the linked changes
   - the changed units grouped by project
 
 ### Issues in the code

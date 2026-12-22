@@ -57,6 +57,9 @@ type
     procedure UnitScopeLinkWhileSearching;
     [Test]
     procedure IssueAndCommitRows;
+    /// <summary>Jeder Zustand eines Pull Requests hat seinen Text; ohne Angabe heißt er nie „offen“.</summary>
+    [Test]
+    procedure PullStatePerValue;
   end;
 
 implementation
@@ -238,6 +241,15 @@ begin
   Assert.AreEqual('ATL-9 · ' + TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewErrorNetwork),
     TAtlasIssueTip.KeyLine('ATL-9', TAtlasIssueTipState.Failed, TAtlasTrackerDetails.Empty,
     TAtlasCiFetchError.Network));
+end;
+
+procedure TAtlasIssueTipTests.PullStatePerValue;
+begin
+  Assert.AreEqual('Zustand unbekannt', TAtlasIssueTip.PullState(Default(TAtlasTrackerPull).State));
+  Assert.AreEqual('offen', TAtlasIssueTip.PullState(TAtlasTrackerPullState.Open));
+  Assert.AreEqual('Entwurf', TAtlasIssueTip.PullState(TAtlasTrackerPullState.Draft));
+  Assert.AreEqual('gemergt', TAtlasIssueTip.PullState(TAtlasTrackerPullState.Merged));
+  Assert.AreEqual('geschlossen', TAtlasIssueTip.PullState(TAtlasTrackerPullState.Closed));
 end;
 
 procedure TAtlasIssueTipTests.ScopeLinkAndFooter;

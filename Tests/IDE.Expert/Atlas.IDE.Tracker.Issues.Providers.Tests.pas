@@ -178,6 +178,9 @@ type
     procedure GitHubDevelopmentErrors;
     [Test]
     procedure YouTrackVcsChanges;
+    /// <summary>Pull Requests aus der VCS-Anbindung nennen YouTrack als Quelle (#2456).</summary>
+    [Test]
+    procedure YouTrackPullsNameSource;
   end;
 
   /// <summary>Meldungen zu meinen Issues (#1271): Änderungen seit der letzten Abfrage je Anbieter.</summary>
@@ -1513,7 +1516,6 @@ end;
 
 procedure TAtlasTrackerDevelopmentTests.YouTrackVcsChanges;
 var
-  mChanges: TArray<TAtlasTrackerVcsChange>;
   mTransport: TFakeTransport;
   mTransportRef: IAtlasCiTransport;
   mProvider: IAtlasTrackerProvider;
@@ -1521,26 +1523,20 @@ var
   mError: TAtlasCiFetchError;
   mUrl: string;
 begin
-  Assert.IsTrue(TAtlasYouTrackParse.ParseVcsChanges(Fixture('YouTrack', 'vcs-changes.json'), mChanges));
-  Assert.AreEqual(2, Integer(Length(mChanges)), 'leere Einträge entfallen');
-  Assert.AreEqual('1a2b3c4d', mChanges[0].Version, 'neueste zuerst');
-  Assert.AreEqual('anna', mChanges[0].Author, 'ohne vollen Namen die Anmeldung');
-  Assert.AreEqual('ATL-123 Tracker angebunden', mChanges[1].Text, 'erste Zeile');
-  Assert.AreEqual('Marco B.', mChanges[1].Author);
-  Assert.IsTrue(Abs(mChanges[1].Date - UnixToDateTime(1761600000, True)) < 1 / SecsPerDay);
-  Assert.IsFalse(TAtlasYouTrackParse.ParseVcsChanges('{}', mChanges));
-
-  mUrl := TAtlasYouTrackApi.VcsChangesUrl(YouTrackTarget, 'ATL-123');
-  Assert.IsTrue(mUrl.StartsWith('https://beispiel.youtrack.cloud/api/issues/ATL-123/vcsChanges?fields='), mUrl);
-  Assert.IsTrue(mUrl.EndsWith('&$top=100'), mUrl);
-  Assert.AreEqual('', TAtlasYouTrackApi.VcsChangesUrl(YouTrackTarget, 'ATL 1/../x'));
+  mUrl := 'https://beispiel.youtrack.cloud/api/issues/ATL-123/vcsChanges?fields=';
   mProvider := TAtlasYouTrackTracker.Create;
   mTransport := TFakeTransport.Create;
   mTransportRef := mTransport;
   mTransport.Answer(mUrl, 200, Fixture('YouTrack', 'vcs-changes.json'));
   Assert.IsTrue(mProvider.Development(YouTrackTarget, mTransportRef, 'ATL-123', 5000, mDevelopment, mError));
-  Assert.AreEqual(2, Integer(Length(mDevelopment.Changes)));
+  Assert.AreEqual(2, Integer(Length(mDevelopment.Changes)), 'leere Einträge entfallen');
+  Assert.AreEqual('1a2b3c4d', mDevelopment.Changes[0].Version, 'neueste zuerst');
+  Assert.AreEqual('anna', mDevelopment.Changes[0].Author, 'ohne vollen Namen die Anmeldung');
+  Assert.AreEqual('ATL-123 Tracker angebunden', mDevelopment.Changes[1].Text, 'erste Zeile');
+  Assert.AreEqual('Marco B.', mDevelopment.Changes[1].Author);
+  Assert.IsTrue(Abs(mDevelopment.Changes[1].Date - UnixToDateTime(1761600000, True)) < 1 / SecsPerDay);
   Assert.AreEqual(0, Integer(Length(mDevelopment.Pulls)));
+  Assert.AreEqual('', mDevelopment.PullSource, 'ohne Pull Requests keine Quelle');
   // Ohne VCS-Anbindung (404): leer, kein Fehler.
   Assert.IsTrue(mProvider.Development(YouTrackTarget, mTransportRef, 'ATL-9', 5000, mDevelopment, mError));
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.None, mError);
@@ -1550,6 +1546,24 @@ begin
   mTransport.Answer('https://beispiel.youtrack.cloud/api/issues/', 401, '{}');
   Assert.IsFalse(mProvider.Development(YouTrackTarget, mTransportRef, 'ATL-123', 5000, mDevelopment, mError));
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Unauthorized, mError);
+end;
+
+procedure TAtlasTrackerDevelopmentTests.YouTrackPullsNameSource;
+var
+  mTransport: TFakeTransport;
+  mTransportRef: IAtlasCiTransport;
+  mProvider: IAtlasTrackerProvider;
+  mDevelopment: TAtlasTrackerDevelopment;
+  mError: TAtlasCiFetchError;
+begin
+  mProvider := TAtlasYouTrackTracker.Create;
+  mTransport := TFakeTransport.Create;
+  mTransportRef := mTransport;
+  mTransport.Answer('https://beispiel.youtrack.cloud/api/issues/ATL-123/vcsChanges?fields=', 200,
+    Fixture('YouTrack', 'vcs-changes-pulls.json'));
+  Assert.IsTrue(mProvider.Development(YouTrackTarget, mTransportRef, 'ATL-123', 5000, mDevelopment, mError));
+  Assert.AreEqual(1, Integer(Length(mDevelopment.Pulls)));
+  Assert.AreEqual('YouTrack', mDevelopment.PullSource);
 end;
 
 initialization
