@@ -79,11 +79,17 @@ type
 implementation
 
 uses
+  System.StrUtils,
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Notify,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.MyIssuesMerge,
-  Atlas.IDE.Tracker.Issues.Queries;
+  Atlas.IDE.Tracker.Issues.Queries,
+  Atlas.IDE.Tracker.Issues.YouTrackQueryText;
+
+const
+  /// <summary>Damit nennt eine Abfrage bei GitHub selbst ein Repository.</summary>
+  cGitHubPlace = 'repo:';
 
 /// <summary>Ansicht für mehrere Tracker-Projekte auf ABase: ohne Zeilen, Gruppen, Punkte und den Filter der
 /// Sprint-Kachel (er gilt nur für ein Board).</summary>
@@ -111,8 +117,16 @@ begin
   end;
 end;
 
+/// <summary>Nennt AQuery selbst, wo gesucht wird? Dann zählt jedes Tracker-Projekt desselben Servers auch dieselben
+/// Issues.</summary>
+function NamesPlace(const AQuery: string): Boolean;
+begin
+  Result := TAtlasYouTrackQueryText.NamesProject(AQuery) or ContainsText(AQuery, cGitHubPlace);
+end;
+
 /// <summary>Trefferzahlen der Abfragen von AView (#2440): die Summe über AViews, -1, wenn einem Projekt die Zahl
-/// fehlt. Leer, wenn nicht jedes Projekt gezählt hat: Längen gekürzter Listen lassen sich nicht addieren.</summary>
+/// fehlt oder mehrere dieselben Issues zählen. Leer, wenn nicht jedes Projekt gezählt hat: Längen gekürzter Listen
+/// lassen sich nicht addieren.</summary>
 procedure AddCountsUp(const AViews: TArray<TAtlasIssuesView>; var AView: TAtlasIssuesView);
 var
   mView: TAtlasIssuesView;
@@ -131,6 +145,10 @@ begin
   SetLength(AView.QueryCounts, Length(AView.Queries));
   for mIndex := 0 to High(AView.Queries) do
   begin
+    if (Length(AViews) > 1) and NamesPlace(AView.Queries[mIndex].Query) then
+    begin
+      AView.QueryCounts[mIndex] := -1;
+    end;
     for mView in AViews do
     begin
       mCount := CountIn(mView, AView.Queries[mIndex].Key);

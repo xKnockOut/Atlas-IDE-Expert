@@ -14,6 +14,7 @@ uses
 type
   /// <summary>Prüft TAtlasQueryChoice.</summary>
   [TestFixture]
+  [Category('Atlas.IDE.Tracker')]
   TAtlasQueryChoiceTests = class
   private
     FFolder: string;
@@ -35,6 +36,10 @@ type
     procedure SwitchesHideSavedQueries;
     [Test]
     procedure ExtraFilterBelongsToProject;
+    /// <summary>Bekommt das Projekt einen anderen Server, entfällt der Filter: Er ist in der Sprache des vorigen
+    /// Trackers geschrieben. Ein anderes Tracker-Projekt desselben Servers behält ihn.</summary>
+    [Test]
+    procedure ExtraFilterBelongsToServer;
   end;
 
 implementation
@@ -45,6 +50,7 @@ uses
   Atlas.Tests.Files,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
+  Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack;
 
 /// <summary>Im Tracker gespeicherte Suche „Sprint“.</summary>
@@ -127,6 +133,31 @@ begin
   Assert.AreEqual('', FChoice.ExtraOf('C:\B.dproj'), 'anderes Projekt');
   Assert.AreEqual('Type: Bug', FChoice.Narrowed('C:\B.dproj', mProvider, FTarget), 'anderes Projekt');
   Assert.AreEqual('(Type: Bug) and (tag: Neu)', FChoice.Narrowed('C:\A.dproj', mProvider, FTarget));
+end;
+
+procedure TAtlasQueryChoiceTests.ExtraFilterBelongsToServer;
+const
+  cProject = 'C:\A.dproj';
+var
+  mYouTrack, mGitHub: IAtlasTrackerProvider;
+  mOther: TAtlasTrackerTarget;
+begin
+  mYouTrack := TAtlasYouTrackTracker.Create;
+  mGitHub := TAtlasGitHubTracker.Create;
+  FTarget.Query := 'Type: Bug';
+  FChoice.Narrow(cProject, 'tag: Neu');
+  FChoice.Narrowed(cProject, mYouTrack, FTarget);
+  mOther := FTarget;
+  mOther.Project := 'KASSE';
+  Assert.AreEqual('(Type: Bug) and (tag: Neu)', FChoice.Narrowed(cProject, mYouTrack, mOther), 'gleicher Server');
+  mOther := TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cGitHub, '', 'beispiel/shop', 'is:open');
+  FChoice.Narrowed('C:\B.dproj', mGitHub, mOther);
+  Assert.AreEqual('tag: Neu', FChoice.ExtraOf(cProject), 'ein anderes Projekt ändert nichts');
+  Assert.AreEqual('is:open', FChoice.Narrowed(cProject, mGitHub, mOther));
+  Assert.AreEqual('', FChoice.ExtraOf(cProject));
+  Assert.AreEqual('Type: Bug', FChoice.Narrowed(cProject, mYouTrack, FTarget), 'er kommt nicht zurück');
+  FChoice.Narrow(cProject, 'label:neu');
+  Assert.AreEqual('is:open label:neu', FChoice.Narrowed(cProject, mGitHub, mOther));
 end;
 
 initialization

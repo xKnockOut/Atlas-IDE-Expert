@@ -62,6 +62,8 @@ type
     FRunning: Integer;
     /// <summary>Nummer der letzten Frage; Antworten auf frühere verfallen.</summary>
     FAsked: Integer;
+    /// <summary>Expire kam während der laufenden Frage: Nach ihrer Antwort gilt keine Frist.</summary>
+    FStale: Boolean;
     /// <summary>So lange gilt sie als laufend: Schaltet der Wächter die Funktion ab, kommt keine Antwort.</summary>
     FUntil: TAtlasDeadline;
     /// <summary>Was in AProject jetzt zu fragen ist; False, wenn nichts fällig ist.</summary>
@@ -201,6 +203,7 @@ begin
   Inc(FAsked);
   mNumber := FAsked;
   FRunning := mNumber;
+  FStale := False;
   FUntil := TAtlasDeadline.After(cGiveUpMs);
   if APlan.CountHits then
   begin
@@ -267,6 +270,11 @@ begin
   begin
     FHooks.SavedChanged();
   end;
+  if FStale then
+  begin
+    // Diese Antwort hat die Fristen neu gesetzt; gefragt wurde aber vor „Jetzt abfragen“ bzw. dem neuen Token.
+    Expire;
+  end;
   Refresh;
 end;
 
@@ -294,6 +302,7 @@ procedure TAtlasIdeQueryInfo.Expire;
 begin
   FBook.Expire;
   FClock.Expire;
+  FStale := FRunning <> 0;
 end;
 
 end.

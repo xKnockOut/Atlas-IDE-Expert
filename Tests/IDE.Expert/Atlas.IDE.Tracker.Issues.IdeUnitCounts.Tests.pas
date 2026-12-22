@@ -119,6 +119,9 @@ type
     /// <summary>„Jetzt abfragen“ fragt neu; der Hinweis bleibt bis dahin.</summary>
     [Test]
     procedure ExpireAsksAgain;
+    /// <summary>Scheitert eine Abfrage aus der Zeit davor, ruht der Tracker nicht.</summary>
+    [Test]
+    procedure ExpireWhileAskingAsksAgain;
     /// <summary>Klick: Tracker ohne die Abfrage aus „Meine Issues“ und Name der Unit.</summary>
     [Test]
     procedure OpenNamesTargetAndUnit;
@@ -586,6 +589,24 @@ begin
   Tick(TAtlasUnitCounts.cSpacingMs);
   Assert.AreEqual(PageOf('Shop.Kasse') + ' | ' + PageOf('Shop.Kasse'), FPages.Calls);
   Assert.AreEqual(1, FChanges, 'gleiche Zahl: nichts zu zeichnen');
+end;
+
+procedure TAtlasIdeUnitCountsTests.ExpireWhileAskingAsksAgain;
+var
+  mTransport: IAtlasCiTransport;
+begin
+  mTransport := FTransport;
+  FTransport := nil;
+  FDelayed := True;
+  Look(cFile);
+  FTransport := mTransport;
+  FCounts.Expire;
+  FDelayed := False;
+  FWaiting[0]();
+  Assert.AreEqual('', FPages.Calls, 'ohne Token fragt niemand');
+  Tick(TAtlasUnitCounts.cSpacingMs);
+  Assert.AreEqual(PageOf('Shop.Kasse'), FPages.Calls);
+  Assert.AreEqual('2 #7,#9', Hint(cFile, cHead));
 end;
 
 procedure TAtlasIdeUnitCountsTests.OpenNamesTargetAndUnit;

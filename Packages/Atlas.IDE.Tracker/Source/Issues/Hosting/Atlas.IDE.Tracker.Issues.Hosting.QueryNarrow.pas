@@ -50,12 +50,16 @@ type
     FApplied: string;
     /// <summary>Projekt, zu dem Text und Filter gehören.</summary>
     FProject: string;
+    /// <summary>Tracker des Projekts beim letzten Update (Anbieter und Adresse); '' ohne.</summary>
+    FTracker: string;
     /// <summary>Filter AText anwenden.</summary>
     procedure Apply(const AText: string);
     /// <summary>Filter aufheben und Zeile schließen.</summary>
     procedure Close;
     /// <summary>Tracker für die Hilfe beim Tippen.</summary>
     function TargetOf(out ATarget: TAtlasTrackerTarget): Boolean;
+    /// <summary>Wert für FTracker.</summary>
+    function TrackerKey: string;
     /// <summary>Enter wendet an.</summary>
     procedure EditKeyPress(Sender: TObject; var AKey: Char);
     /// <summary>Esc hebt auf; mit offener Vorschlagsliste gehört die Taste ihr.</summary>
@@ -161,6 +165,17 @@ begin
   Result := (mTools <> nil) and mTools.AssistTarget(ATarget);
 end;
 
+function TAtlasIssuesNarrowBar.TrackerKey: string;
+var
+  mTarget: TAtlasTrackerTarget;
+begin
+  Result := '';
+  if TargetOf(mTarget) then
+  begin
+    Result := mTarget.Provider + '|' + mTarget.Url;
+  end;
+end;
+
 procedure TAtlasIssuesNarrowBar.EditKeyPress(Sender: TObject; var AKey: Char);
 begin
   if AKey = #13 then
@@ -203,13 +218,16 @@ procedure TAtlasIssuesNarrowBar.Update(const AView: TAtlasIssuesView; AAbove: TC
 var
   mTools: IAtlasIssuesTools;
   mAssist: IAtlasQueryAssist;
+  mTracker: string;
 begin
+  mTracker := TrackerKey;
   // Auch verborgen: Beim nächsten Öffnen gilt der Filter des gezeigten Projekts.
-  if AView.Project <> FProject then
+  if (AView.Project <> FProject) or (mTracker <> FTracker) then
   begin
-    // Getipptes, Fehlerstellen und Vorschläge gehören zum Tracker des vorigen Projekts.
+    // Getipptes, Fehlerstellen und Vorschläge gehören zum vorigen Tracker.
     FOpened := FOpened and (FProject = '');
     FProject := AView.Project;
+    FTracker := mTracker;
     FApplied := AView.Extra;
     FEdit.Text := FApplied;
     FEdit.Forget;

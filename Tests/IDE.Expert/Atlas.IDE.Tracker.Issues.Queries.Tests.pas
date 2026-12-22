@@ -80,6 +80,10 @@ type
     /// <summary>Eine volle Liste ersetzt keine größere gezählte Zahl, eine kurze schon.</summary>
     [Test]
     procedure FullListKeepsCountedNumber;
+    /// <summary>Eine volle Liste ist keine Trefferzahl: Ohne gezählte Zahl bleibt sie neben gezählten unbekannt.
+    /// </summary>
+    [Test]
+    procedure FullListIsNoCountedNumber;
   end;
 
 implementation
@@ -482,6 +486,31 @@ begin
   mState.ListCounted('A', 3);
   Assert.AreEqual(3, mState.CountOf('A'), 'eine kurze Liste ist vollständig und jünger');
   Assert.AreEqual(29, mOld.CountOf('A'), 'eigene Kopie');
+end;
+
+procedure TAtlasTrackerQueriesTests.FullListIsNoCountedNumber;
+var
+  mState: TAtlasIssuesState;
+  mQueries: TArray<TAtlasTrackerQuery>;
+begin
+  mQueries := TArray<TAtlasTrackerQuery>.Create(TAtlasTrackerQuery.Create('A', 'a', '', ''),
+    TAtlasTrackerQuery.Create('B', 'b', '', ''));
+  mState := TAtlasIssuesState.Empty;
+  mState.ListCounted('B', TAtlasMyIssues.cMaxItems);
+  mState.KeepCounts(mQueries, TArray<Integer>.Create(29, -1));
+  Assert.AreEqual(-1, mState.CountOf('B'), 'beim Zählen: „mindestens zehn“ gilt nicht als gezählt');
+  mState.ListCounted('B', TAtlasMyIssues.cMaxItems);
+  Assert.AreEqual(-1, mState.CountOf('B'), 'nach dem Zählen');
+  Assert.AreEqual(29, mState.CountOf('A'));
+  mState.ListCounted('B', 7);
+  mState.ListCounted('B', TAtlasMyIssues.cMaxItems);
+  Assert.AreEqual(-1, mState.CountOf('B'), 'inzwischen mehr als die gemerkten sieben');
+  mState.KeepCounts(mQueries, TArray<Integer>.Create(-1, 10));
+  mState.ListCounted('B', TAtlasMyIssues.cMaxItems);
+  Assert.AreEqual(10, mState.CountOf('B'), 'genau zehn, gezählt');
+  mState.KeepCounts(mQueries, TArray<Integer>.Create(30, -1));
+  Assert.AreEqual(10, mState.CountOf('B'), 'die gezählte Zehn bleibt');
+  mQueries := nil;
 end;
 
 initialization

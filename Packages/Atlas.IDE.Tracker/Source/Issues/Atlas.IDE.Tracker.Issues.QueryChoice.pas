@@ -3,7 +3,8 @@
 /// Zu den eigenen Abfragen aus issues.queries (#1262) kommen die im Tracker
 /// gespeicherten Suchen (#2439, issues.savedQueries); ohne Klappliste gilt
 /// immer die erste eigene. Der zusätzliche Filter (#2438) grenzt die gewählte
-/// Abfrage ein, bis die IDE endet, und gehört zu einem Projekt.</remarks>
+/// Abfrage ein, bis die IDE endet, und gehört zu einem Projekt und dem Server,
+/// für den er geschrieben ist.</remarks>
 unit Atlas.IDE.Tracker.Issues.QueryChoice;
 
 interface
@@ -22,6 +23,8 @@ type
     FSaved: TAtlasSavedQueryBook;
     /// <summary>Projekt, für das FExtra gilt.</summary>
     FExtraProject: string;
+    /// <summary>Anbieter und Server, für die FExtra gilt; '' bis zur ersten Abfrage damit.</summary>
+    FExtraPlace: string;
     /// <summary>Zusätzlicher Filter in der Suchsprache des Trackers; '' ohne.</summary>
     FExtra: string;
   public
@@ -42,7 +45,8 @@ type
     procedure Narrow(const AProject, AText: string);
     /// <summary>Zusätzlicher Filter für AProject; '' ohne.</summary>
     function ExtraOf(const AProject: string): string;
-    /// <summary>Suchtext von ATarget, eingegrenzt durch den Filter von AProject.</summary>
+    /// <summary>Suchtext von ATarget, eingegrenzt durch den Filter von AProject. Liegt ATarget bei einem anderen Server
+    /// als zuletzt, entfällt der Filter: Er ist in der Sprache des vorigen Trackers geschrieben.</summary>
     function Narrowed(const AProject: string; const AProvider: IAtlasTrackerProvider;
       const ATarget: TAtlasTrackerTarget): string;
     /// <summary>Gespeicherte Suchen je Verbindung.</summary>
@@ -100,6 +104,7 @@ end;
 procedure TAtlasQueryChoice.Narrow(const AProject, AText: string);
 begin
   FExtraProject := AProject;
+  FExtraPlace := '';
   FExtra := Trim(AText);
 end;
 
@@ -114,7 +119,18 @@ end;
 
 function TAtlasQueryChoice.Narrowed(const AProject: string; const AProvider: IAtlasTrackerProvider;
   const ATarget: TAtlasTrackerTarget): string;
+var
+  mPlace: string;
 begin
+  if ExtraOf(AProject) <> '' then
+  begin
+    mPlace := LowerCase(ATarget.Provider + '|' + ATarget.Server);
+    if (FExtraPlace <> '') and (FExtraPlace <> mPlace) then
+    begin
+      FExtra := '';
+    end;
+    FExtraPlace := mPlace;
+  end;
   Result := TAtlasQueryNarrowing.Narrowed(AProvider, ATarget, ExtraOf(AProject));
 end;
 

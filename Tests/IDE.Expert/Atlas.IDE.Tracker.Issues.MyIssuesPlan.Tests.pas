@@ -20,6 +20,10 @@ type
     /// <summary>Gezählte Trefferzahlen (#2440) aller Projekte werden addiert.</summary>
     [Test]
     procedure AllViewAddsCountsUp;
+    /// <summary>Nennt eine Abfrage selbst ihr Projekt, zählt jedes Tracker-Projekt dieselben Issues: keine Summe.
+    /// </summary>
+    [Test]
+    procedure OwnProjectIsNotAddedUp;
     /// <summary>Gespeicherte Suchen (#2439) sind über ihre Kennung gemeinsam, nicht über den Namen.</summary>
     [Test]
     procedure CommonSavedQueriesById;
@@ -188,6 +192,30 @@ begin
   mView := TAtlasMyIssuesPlan.AllView(mBase, mGroups, 2);
   Assert.IsFalse(mView.QueryCountsExact);
   Assert.AreEqual(0, Integer(Length(mView.QueryCounts)));
+  mGroups := nil;
+end;
+
+procedure TAtlasMyIssuesPlanTests.OwnProjectIsNotAddedUp;
+var
+  mBase, mView: TAtlasIssuesView;
+  mGroups: TArray<TAtlasIssuesGroupView>;
+begin
+  mBase := Default(TAtlasIssuesView);
+  mBase.Queries := TArray<TAtlasTrackerQuery>.Create(TAtlasTrackerQuery.Create('Eins', 'project: ATL #Unresolved',
+    '', ''), TAtlasTrackerQuery.Create('Zwei', 'repo:beispiel/shop is:open', '', ''), Query('Offen'));
+  mGroups := TArray<TAtlasIssuesGroupView>.Create(Group('A', nil, mBase.Queries, False),
+    Group('B', nil, mBase.Queries, False));
+  mGroups[0].View.QueryCounts := TArray<Integer>.Create(29, 5, 3);
+  mGroups[0].View.QueryCountsExact := True;
+  mGroups[1].View.QueryCounts := TArray<Integer>.Create(29, 5, 4);
+  mGroups[1].View.QueryCountsExact := True;
+  mView := TAtlasMyIssuesPlan.AllView(mBase, mGroups, 2);
+  Assert.AreEqual(-1, mView.QueryCounts[0]);
+  Assert.AreEqual(-1, mView.QueryCounts[1]);
+  Assert.AreEqual(7, mView.QueryCounts[2]);
+  SetLength(mGroups, 1);
+  mView := TAtlasMyIssuesPlan.AllView(mBase, mGroups, 1);
+  Assert.AreEqual(29, mView.QueryCounts[0], 'nur ein Projekt: nichts zu addieren');
   mGroups := nil;
 end;
 

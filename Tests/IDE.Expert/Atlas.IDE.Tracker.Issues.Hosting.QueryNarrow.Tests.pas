@@ -57,6 +57,9 @@ type
     /// haben.</summary>
     [Test]
     procedure OtherProjectStartsClean;
+    /// <summary>Auch ein anderer Tracker desselben Projekts: Getipptes ist in seiner Sprache falsch.</summary>
+    [Test]
+    procedure OtherTrackerStartsClean;
     /// <summary>Bei „Alle“ gibt es die Zeile nicht.</summary>
     [Test]
     procedure HiddenWithoutOneTracker;
@@ -73,15 +76,21 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
   Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.TestSupport;
 
+const
+  /// <summary>Tracker des gezeigten Projekts.</summary>
+  cTracker = 'https://firma.youtrack.cloud';
+
 type
   /// <summary>Werkzeuge mit fester Hilfe und festem Tracker.</summary>
   TFakeTools = class(TInterfacedObject, IAtlasIssuesTools)
   private
     /// <summary>Hilfe beim Tippen.</summary>
     FAssist: IAtlasQueryAssist;
+    /// <summary>Adresse des Trackers.</summary>
+    FUrl: string;
   public
-    /// <summary>Werkzeuge mit der Hilfe AAssist.</summary>
-    constructor Create(const AAssist: IAtlasQueryAssist);
+    /// <summary>Werkzeuge mit der Hilfe AAssist und dem Tracker unter AUrl.</summary>
+    constructor Create(const AAssist: IAtlasQueryAssist; const AUrl: string);
     /// <inheritdoc/>
     procedure TakeOver(const AKey: string);
     /// <inheritdoc/>
@@ -98,10 +107,11 @@ type
 
 { TFakeTools }
 
-constructor TFakeTools.Create(const AAssist: IAtlasQueryAssist);
+constructor TFakeTools.Create(const AAssist: IAtlasQueryAssist; const AUrl: string);
 begin
   inherited Create;
   FAssist := AAssist;
+  FUrl := AUrl;
 end;
 
 procedure TFakeTools.TakeOver(const AKey: string);
@@ -126,7 +136,7 @@ end;
 
 function TFakeTools.AssistTarget(out ATarget: TAtlasTrackerTarget): Boolean;
 begin
-  ATarget := TAtlasTrackerTarget.Create('youtrack', 'https://firma.youtrack.cloud', 'ATL', '');
+  ATarget := TAtlasTrackerTarget.Create('youtrack', FUrl, 'ATL', '');
   Result := True;
 end;
 
@@ -144,7 +154,7 @@ begin
   FSeen := '';
   FView := Default(TAtlasIssuesView);
   FView.CanNarrow := True;
-  FTools := TFakeTools.Create(nil);
+  FTools := TFakeTools.Create(nil, cTracker);
   FHost := TForm.CreateNew(nil);
   FHost.Width := 400;
   FBar := TAtlasIssuesNarrowBar.Create(FHost, FHost, Actions);
@@ -263,6 +273,20 @@ begin
   Assert.AreEqual('tag: Neu', FBar.Edit.Text);
 end;
 
+procedure TAtlasIssuesNarrowBarTests.OtherTrackerStartsClean;
+begin
+  FView.Project := 'C:\Kasse\Kasse.dproj';
+  FBar.Update(FView, FHost);
+  FBar.Open;
+  FBar.Edit.Text := 'tag: N';
+  FBar.Update(FView, FHost);
+  Assert.AreEqual('tag: N', FBar.Edit.Text, 'gleicher Tracker');
+  FTools := TFakeTools.Create(nil, 'https://anders.youtrack.cloud');
+  FBar.Update(FView, FHost);
+  Assert.IsFalse(FBar.Bar.Visible);
+  Assert.AreEqual('', FBar.Edit.Text);
+end;
+
 procedure TAtlasIssuesNarrowBarTests.HiddenWithoutOneTracker;
 begin
   FView.CanNarrow := False;
@@ -277,7 +301,7 @@ var
 begin
   mFake := TFakeQueryAssist.Create;
   mAssist := mFake;
-  FTools := TFakeTools.Create(mAssist);
+  FTools := TFakeTools.Create(mAssist, cTracker);
   FBar.Open;
   FBar.Edit.RequestDelay := 0;
   FBar.Edit.Text := 'tag';
@@ -286,7 +310,7 @@ begin
   // Dieselbe Hilfe nicht neu setzen: Das Feld vergäße seine Vorschläge.
   FBar.Update(FView, FHost);
   Assert.IsTrue(FBar.Edit.Assist = mAssist);
-  FTools := TFakeTools.Create(nil);
+  FTools := TFakeTools.Create(nil, cTracker);
   FBar.Update(FView, FHost);
   Assert.IsTrue(FBar.Edit.Assist = nil, 'issues.queryAssist aus');
 end;

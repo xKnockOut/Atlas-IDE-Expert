@@ -63,7 +63,8 @@ var
   mQuery: string;
 begin
   for mQuery in TArray<string>.Create('project: KTR State: Open', 'State: Offen Projekt: KTR', 'in: Kotlin #Major',
-    'for: me -project: KTR', '(project: KTR for: me) or (project: ATL)') do
+    'for: me -project: KTR', '#Unresolved in: KTR', 'for: me in: KTR', '#{In Arbeit} in: KTR',
+    'tag: a, b in: KTR', 'for: me and in: KTR', '(for: me) in: KTR', '-in: KTR', '(project: KTR for: me) or (project: ATL)') do
   begin
     Assert.IsTrue(TAtlasYouTrackQueryText.NamesProject(mQuery), mQuery);
     Assert.AreEqual(mQuery, TAtlasYouTrackQueryText.InProject('ATL', mQuery));
@@ -74,7 +75,8 @@ procedure TAtlasYouTrackQueryTextTests.OtherTextsNameNoProject;
 var
   mQuery: string;
 begin
-  for mQuery in TArray<string>.Create('"project: KTR"', 'tag: {project: alt}', 'subproject: KTR') do
+  for mQuery in TArray<string>.Create('"project: KTR"', 'tag: {project: alt}', 'subproject: KTR',
+    'Gefunden in: 3.2 #Unresolved', 'State: Open Fixed in: 2.0', '#Unresolved gefunden in: 3.2') do
   begin
     Assert.IsFalse(TAtlasYouTrackQueryText.NamesProject(mQuery), mQuery);
     Assert.AreEqual('project: ATL ' + mQuery, TAtlasYouTrackQueryText.InProject('ATL', mQuery));

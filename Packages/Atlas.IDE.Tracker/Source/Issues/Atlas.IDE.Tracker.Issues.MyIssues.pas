@@ -725,13 +725,14 @@ procedure TAtlasIssuesState.ListCounted(const AKey: string; ALength: Integer);
 begin
   // Eigene Kopie: Der gespeicherte Zustand teilt sich sonst dieses Array.
   Counts := Copy(Counts);
-  if CountsExact and (ALength >= TAtlasMyIssues.cMaxItems) then
-  begin
-    SetCount(AKey, Max(CountOf(AKey), ALength));
-  end
-  else
+  if not CountsExact or (ALength < TAtlasMyIssues.cMaxItems) then
   begin
     SetCount(AKey, ALength);
+  end
+  else if CountOf(AKey) < ALength then
+  begin
+    // Eine volle Liste heißt „mindestens so viele“ und stünde neben gezählten Zahlen als genaue da.
+    SetCount(AKey, -1);
   end;
 end;
 
@@ -762,6 +763,11 @@ begin
     if mCount < 0 then
     begin
       mCount := CountOf(AQueries[mIndex].Key);
+      if not CountsExact and (mCount >= TAtlasMyIssues.cMaxItems) then
+      begin
+        // Länge einer vollen Liste, keine Zahl.
+        mCount := -1;
+      end;
     end;
     if mCount >= 0 then
     begin

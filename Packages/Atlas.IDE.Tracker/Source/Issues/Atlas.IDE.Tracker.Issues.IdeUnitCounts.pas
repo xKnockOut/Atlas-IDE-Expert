@@ -76,6 +76,8 @@ type
     FTarget: TAtlasTrackerTarget;
     /// <summary>Nummer der laufenden Abfrage; 0 ohne.</summary>
     FRunning: Integer;
+    /// <summary>Expire kam während der laufenden Abfrage: Nach ihrer Antwort gilt keine Frist.</summary>
+    FStale: Boolean;
     /// <summary>Nummer der letzten Abfrage.</summary>
     FAsked: Integer;
     /// <summary>Kennung der gültigen Abfrage; ältere Antworten verfallen.</summary>
@@ -256,6 +258,7 @@ begin
   mAnswer.Error := TAtlasCiFetchError.Network;
   Inc(FAsked);
   FRunning := FAsked;
+  FStale := False;
   FCounts.Asked;
   if not FHooks.Run(
     procedure
@@ -328,6 +331,11 @@ begin
     TAtlasGuard.Log(Format(cLogFailed, [ATarget.Provider, TAtlasCiBuild.ErrorKey(AAnswer.Error)],
       TFormatSettings.Invariant));
   end;
+  if FStale then
+  begin
+    // Diese Antwort hat Frist oder Pause neu gesetzt; gefragt wurde aber vor „Jetzt abfragen“ bzw. dem neuen Token.
+    Expire;
+  end;
   Publish(FSeenFile);
 end;
 
@@ -366,6 +374,7 @@ end;
 procedure TAtlasIdeUnitCounts.Expire;
 begin
   FCounts.Expire;
+  FStale := FRunning <> 0;
 end;
 
 class function TAtlasIdeUnitCounts.Enabled: Boolean;

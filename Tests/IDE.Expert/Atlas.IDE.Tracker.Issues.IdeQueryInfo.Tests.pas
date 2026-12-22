@@ -95,6 +95,10 @@ type
     /// <summary>Kommt keine Antwort, geht es nach fünf Minuten weiter; die späte Antwort zählt nicht mehr.</summary>
     [Test]
     procedure LostAnswerDoesNotBlock;
+    /// <summary>„Jetzt abfragen“ oder ein neues Token während einer Frage: Ihre Antwort setzt keine neue Frist.
+    /// </summary>
+    [Test]
+    procedure ExpireWhileAskingAsksAgain;
     /// <summary>Mehrere GitHub-Projekte zählen zusammen höchstens cGitHubPerMinute Suchen je Minute.</summary>
     [Test]
     procedure GitHubProjectsShareTheLimit;
@@ -393,6 +397,26 @@ begin
   FDelayed := False;
   FWaiting[1]();
   Assert.AreEqual('ATL=4,4,;Suchen;', FSeen);
+end;
+
+procedure TAtlasIdeQueryInfoTests.ExpireWhileAskingAsksAgain;
+var
+  mTransport: IAtlasCiTransport;
+begin
+  mTransport := FTransport;
+  FTransport := nil;
+  FDelayed := True;
+  FInfo.Refresh;
+  FTransport := mTransport;
+  FInfo.Expire;
+  FInfo.Refresh;
+  Assert.AreEqual(1, Integer(FWaiting.Count), 'weiter nur eine Frage zur Zeit');
+  FDelayed := False;
+  FWaiting[0]();
+  Assert.AreEqual('ATL=;ATL=4,4,;Suchen;', FSeen);
+  Assert.AreEqual('SZZ', Asked);
+  FInfo.Refresh;
+  Assert.AreEqual('', Asked, 'danach gelten die Fristen wieder');
 end;
 
 procedure TAtlasIdeQueryInfoTests.GitHubProjectsShareTheLimit;

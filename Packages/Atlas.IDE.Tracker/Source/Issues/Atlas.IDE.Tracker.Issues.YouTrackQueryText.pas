@@ -34,13 +34,18 @@ implementation
 
 uses
   System.Math,
+  System.StrUtils,
   System.SysUtils;
 
 const
   /// <summary>Steht für Zeichen, die keine Schlüsselwörter sein können.</summary>
   cHidden = '_';
   /// <summary>Schlüsselwörter für das Projekt.</summary>
-  cProjectKeys: array[0..2] of string = ('project:', 'projekt:', 'in:');
+  cProjectKeys: array[0..1] of string = ('project:', 'projekt:');
+  /// <summary>Kurzform für das Projekt; auch das Ende eigener Feldnamen wie „Gefunden in“.</summary>
+  cInKey = 'in:';
+  /// <summary>Wörter, nach denen ein neuer Suchbegriff beginnt.</summary>
+  cLinkWords: array[0..5] of string = ('and', 'or', 'not', 'und', 'oder', 'nicht');
   /// <summary>Schlüsselwörter der Sortierung.</summary>
   cSortKeys: array[0..3] of string = ('sort by:', 'order by:',
     'sortieren nach:', 'sortiert nach:'); // german-ok: Suchsprache von YouTrack
@@ -101,14 +106,46 @@ begin
   Result := (AIndex = 1) or CharInSet(AMask[AIndex - 1], [' ', #9, '(', '-']);
 end;
 
-/// <summary>Erste Stelle, an der das Schlüsselwort AKey in AMask beginnt; 0 ohne.</summary>
-function KeyPos(const AMask, AKey: string): Integer;
+/// <summary>Erste Stelle ab AFrom, an der das Schlüsselwort AKey in AMask beginnt; 0 ohne.</summary>
+function KeyPos(const AMask, AKey: string; AFrom: Integer): Integer;
 begin
-  Result := Pos(AKey, AMask);
+  Result := Pos(AKey, AMask, AFrom);
   while (Result > 0) and not WordStarts(AMask, Result) do
   begin
     Result := Pos(AKey, AMask, Result + 1);
   end;
+end;
+
+/// <summary>Ist vor AIndex in AMask ein Suchbegriff zu Ende (Wert, Gruppe, Verknüpfung oder nichts)? Sonst gehört das
+/// Wort davor zum Feldnamen, wie in „Gefunden in: 3.2“.</summary>
+function TermEnds(const AMask: string; AIndex: Integer): Boolean;
+var
+  mBefore, mWord: string;
+  mPos: Integer;
+begin
+  mBefore := TrimRight(Copy(AMask, 1, AIndex - 1));
+  if mBefore = '' then
+  begin
+    Exit(True);
+  end;
+  mPos := LastDelimiter(' '#9, mBefore);
+  mWord := Copy(mBefore, mPos + 1, MaxInt);
+  mBefore := TrimRight(Copy(mBefore, 1, mPos));
+  Result := (mWord.IndexOfAny([':', '#']) >= 0) or MatchStr(mWord, cLinkWords) or
+    CharInSet(mWord[Length(mWord)], ['(', ')', '-', cHidden]) or mBefore.EndsWith(':') or mBefore.EndsWith(',');
+end;
+
+/// <summary>Steht in AMask cInKey als Schlüsselwort für das Projekt?</summary>
+function HasIn(const AMask: string): Boolean;
+var
+  mPos: Integer;
+begin
+  mPos := KeyPos(AMask, cInKey, 1);
+  while (mPos > 0) and not TermEnds(AMask, mPos) do
+  begin
+    mPos := KeyPos(AMask, cInKey, mPos + 1);
+  end;
+  Result := mPos > 0;
 end;
 
 /// <summary>Steht in AQuery ein „or“ außerhalb von Zitaten und Klammern?</summary>
@@ -136,7 +173,7 @@ begin
   mMask := Masked(ABody, True);
   for mKey in cSortKeys do
   begin
-    mPos := KeyPos(mMask, mKey);
+    mPos := KeyPos(mMask, mKey, 1);
     if mPos > 0 then
     begin
       mRest := Copy(mMask, mPos + Length(mKey), MaxInt);
@@ -197,11 +234,12 @@ class function TAtlasYouTrackQueryText.NamesProject(const AQuery: string): Boole
 var
   mMask, mKey: string;
 begin
-  Result := False;
   mMask := Masked(AQuery, False);
+  // Im Zweifel kein Projekt: Dann bleibt die Abfrage auf das zugeordnete begrenzt.
+  Result := HasIn(mMask);
   for mKey in cProjectKeys do
   begin
-    Result := Result or (KeyPos(mMask, mKey) > 0);
+    Result := Result or (KeyPos(mMask, mKey, 1) > 0);
   end;
 end;
 
