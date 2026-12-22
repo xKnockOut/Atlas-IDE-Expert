@@ -293,6 +293,7 @@ contains
   Atlas.IDE.Debugger.Debug.InlineValuesFlow in 'Source\Debug\Atlas.IDE.Debugger.Debug.InlineValuesFlow.pas',
   Atlas.IDE.Debugger.Debug.Hosting.InlineValues in 'Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.InlineValues.pas',
   Atlas.IDE.Debugger.Debug.WhyHere in 'Source\Debug\Atlas.IDE.Debugger.Debug.WhyHere.pas',
+  Atlas.IDE.Debugger.Debug.ConditionLogic in 'Source\Debug\Atlas.IDE.Debugger.Debug.ConditionLogic.pas',
   Atlas.IDE.Debugger.Debug.WhyHereFlow in 'Source\Debug\Atlas.IDE.Debugger.Debug.WhyHereFlow.pas',
   Atlas.IDE.Debugger.Debug.Elapsed in 'Source\Debug\Atlas.IDE.Debugger.Debug.Elapsed.pas',
   Atlas.IDE.Debugger.Debug.NextStatement in 'Source\Debug\Atlas.IDE.Debugger.Debug.NextStatement.pas',

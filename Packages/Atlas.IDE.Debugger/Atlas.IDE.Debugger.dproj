@@ -337,6 +337,7 @@
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ExceptionsWindow.pas"/>
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.InlineValues.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.WhyHere.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.ConditionLogic.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.WhyHereFlow.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Elapsed.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.NextStatement.pas"/>
