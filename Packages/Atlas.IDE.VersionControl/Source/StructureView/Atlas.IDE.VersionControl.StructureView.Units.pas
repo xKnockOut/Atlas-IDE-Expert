@@ -15,6 +15,7 @@ uses
   Atlas.IDE.VersionControl.StructureView.Contract;
 
 type
+  /// <summary>Andere geänderte Units der Arbeitskopie für den Strukturvergleich.</summary>
   TAtlasStructureUnits = class
   public const
     /// <summary>Höchstens so viele andere Units: Der Vergleich soll auch nach einem großen Umbau schnell sein.

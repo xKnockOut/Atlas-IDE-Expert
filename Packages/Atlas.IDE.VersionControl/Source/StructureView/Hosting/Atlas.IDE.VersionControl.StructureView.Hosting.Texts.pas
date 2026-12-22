@@ -9,12 +9,14 @@ interface
 {$SCOPEDENUMS ON}
 
 type
+  /// <summary>Kennungen der Ansichtstexte.</summary>
   TAtlasStructureTextId = (
     ViewerName, Caption, TextCompare, SearchHint, Heading, ColElement, ColChange, Changed, Added, Removed, Moved,
     MovedToUnit, MovedToUnitAs, BodySame, BodyChanged, Renamed, OnePlace, ManyPlaces, NoChanges, OneChange, ManyChanges,
     Unchanged, DiffOf, PlacesOf, SameLines, Skipped, Keys, NothingYet, Loading, NoServer, NoAnswer, NotParsed,
     NotPascal, NoMatch, NotInNew, NotShown);
 
+  /// <summary>Ansichtstexte des Strukturvergleichs.</summary>
   TAtlasStructureTexts = class
   public
     /// <summary>Text AId in der eingestellten Sprache.</summary>

@@ -44,6 +44,7 @@ type
     class function Make(const AKey: string; const ACells: TArray<string>): TAtlasListDetailsRow; static;
   end;
 
+  /// <summary>Basis der Werkzeugfenster mit Liste und Einzelheiten.</summary>
   TAtlasListDetailsFrame = class(TFrame)
   public const
     /// <summary>Höhe der Einzelheiten in 96 dpi: gewünscht und mindestens; dazu die Mindesthöhe der Liste.</summary>
@@ -75,17 +76,24 @@ type
     FKeys: TArray<string>;
     /// <summary>Überschrift, Befehle, Suche und was der Nachfahre dazwischen legt.</summary>
     procedure BuildTop;
+    /// <summary>Liste und der Text, der sie ersetzt, wenn sie leer ist.</summary>
     procedure BuildList;
     /// <summary>Von unten nach oben: Tastenzeile, Statuszeile, Einzelheiten.</summary>
     procedure BuildBottom;
     /// <summary>Hat die Liste ein Fenster (bei Bedarf angelegt)? Legt dann auch die Spalten an.</summary>
     function ListReady: Boolean;
+    /// <summary>Suche geändert: Zeilen neu holen.</summary>
     procedure SearchChanged(Sender: TObject);
+    /// <summary>Andere Zeile gewählt: Einzelheiten neu.</summary>
     procedure ListSelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
+    /// <summary>Enter führt die Zeile aus, die Tasten der Befehle ihren Knopf.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Doppelklick führt die gewählte Zeile aus.</summary>
     procedure ListDoubleClick(Sender: TObject);
   protected
+    /// <inheritdoc/>
     procedure CreateWnd; override;
+    /// <inheritdoc/>
     procedure Resize; override;
     /// <summary>Knöpfe und eigene Zeilen zwischen Überschrift und Suche (AddCommand, AddRow).</summary>
     procedure BuildHeader; virtual;
@@ -118,6 +126,7 @@ type
     /// <summary>AText anstelle der Liste zeigen, bis zum nächsten ShowRows.</summary>
     procedure ShowMessage(const AText: string);
   public
+    /// <inheritdoc/>
     constructor Create(AOwner: TComponent); override;
     /// <summary>Höhe der Einzelheiten in 96 dpi, wenn Liste und Einzelheiten zusammen AAvailable haben.</summary>
     class function DetailsHeight(AAvailable: Integer): Integer; static;

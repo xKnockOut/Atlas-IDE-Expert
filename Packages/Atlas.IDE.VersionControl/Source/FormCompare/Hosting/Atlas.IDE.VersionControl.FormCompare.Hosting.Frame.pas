@@ -28,6 +28,7 @@ type
   /// <summary>Die Zeile AChange im Designer zeigen.</summary>
   TAtlasFormChangeEvent = procedure(Sender: TObject; const AChange: TAtlasFormChange) of object;
 
+  /// <summary>Inhalt des Fensters „Atlas-Formularvergleich“.</summary>
   TAtlasFormCompareFrame = class(TAtlasListDetailsFrame)
   private type
     TControls = record
@@ -61,24 +62,35 @@ type
     function BaseKind: TAtlasVcsBaseKind;
     /// <summary>Auswahlliste der Branches; ein eingegebener Name bleibt stehen.</summary>
     procedure FillBranches;
+    /// <summary>Andere Basis in der Auswahlliste: Namensfeld anpassen und melden.</summary>
     procedure BaseChanged(Sender: TObject);
+    /// <summary>Enter im Namensfeld vergleicht mit dem eingetippten Branch bzw. der Revision.</summary>
     procedure BaseNameKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     /// <summary>Meldet OnRefresh.</summary>
     procedure RefreshClick(Sender: TObject);
     /// <summary>Meldet OnTextCompare.</summary>
     procedure TextCompareClick(Sender: TObject);
   protected
+    /// <inheritdoc/>
     procedure CreateWnd; override;
+    /// <inheritdoc/>
     procedure BuildHeader; override;
+    /// <inheritdoc/>
     procedure BuildNotes; override;
+    /// <inheritdoc/>
     function Columns: TArray<TAtlasListDetailsColumn>; override;
+    /// <inheritdoc/>
     function RowsFor(const ASearch: string): TArray<TAtlasListDetailsRow>; override;
+    /// <inheritdoc/>
     function DetailsText(AIndex: Integer): string; override;
+    /// <inheritdoc/>
     function EmptyText: string; override;
     /// <summary>Positionen auf- oder zuklappen, jede andere Zeile im Designer zeigen.</summary>
     procedure RunRow(AIndex: Integer); override;
+    /// <inheritdoc/>
     procedure UpdateDisplay; override;
   public
+    /// <inheritdoc/>
     constructor Create(AOwner: TComponent); override;
     /// <summary>Gewählte Basis; False, solange Branch oder Revision fehlt.</summary>
     function SelectedBase(out ABase: TAtlasVcsBase): Boolean;

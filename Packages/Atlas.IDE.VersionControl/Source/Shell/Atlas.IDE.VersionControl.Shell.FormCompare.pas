@@ -18,6 +18,7 @@ uses
   Atlas.IDE.Base.Foundation.VersionControl;
 
 type
+  /// <summary>Startet und beendet den Formularvergleich mit den Diensten der IDE.</summary>
   TAtlasVcsShellFormCompare = class
   public
     /// <summary>Meldet das Fenster an; AScope bindet die Antworten des Servers an das Modul.</summary>

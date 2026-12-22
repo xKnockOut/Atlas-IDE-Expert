@@ -15,6 +15,7 @@ uses
   Atlas.IDE.VersionControl.StructureView.Contract;
 
 type
+  /// <summary>Zeilen, Texte und Argumente des Strukturvergleichs.</summary>
   TAtlasStructureCompareView = class
   public const
     /// <summary>Serverbefehl für den Vergleich.</summary>

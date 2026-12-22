@@ -41,6 +41,7 @@ type
     Show: TAtlasDiffShow;
   end;
 
+  /// <summary>Meldet eigene Differenzbetrachter bei der IDE an.</summary>
   TAtlasIdeDiffViewer = class
   public
     /// <summary>Meldet den Betrachter AInfo bei der IDE an; nil, wenn sie keine eigenen Betrachter kennt.</summary>

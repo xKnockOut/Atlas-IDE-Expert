@@ -18,6 +18,7 @@ uses
   Atlas.IDE.Base.Foundation.VersionControl;
 
 type
+  /// <summary>Meldet den Betrachter „Atlas (Struktur)“ mit den Diensten der IDE an und ab.</summary>
   TAtlasVcsShellStructureView = class
   public
     /// <summary>Meldet Fenster und Betrachter an; AScope bindet Anmeldung und Antworten an das Modul.</summary>

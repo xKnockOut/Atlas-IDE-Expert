@@ -19,6 +19,7 @@ uses
   Atlas.IDE.Base.Foundation.Modules;
 
 type
+  /// <summary>Befehle und Menüeinträge des Moduls Versionsverwaltung.</summary>
   TAtlasVcsCommands = class(TInterfacedObject, IAtlasCommandSource, IAtlasMenuSource)
   public const
     cCreateBranch = 'Atlas.CreateBranch';
