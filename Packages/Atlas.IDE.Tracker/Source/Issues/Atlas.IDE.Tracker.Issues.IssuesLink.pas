@@ -146,6 +146,8 @@ type
     procedure Describe(const ATarget: TAtlasTrackerTarget; const AKey: string; const ADone: TProc<Boolean, string>);
     /// <summary>Grund, warum „Beginnen“ für AIssue bei ATarget gesperrt ist (#2437); '' = frei.</summary>
     function StartLock(const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue): string;
+    /// <summary>Grund, warum „Prüfen …“ für AIssue bei ATarget gesperrt ist (#2437); '' = frei.</summary>
+    function ReviewLock(const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue): string;
     /// <summary>Optionen von „Beginnen“ aus den Einstellungen.</summary>
     function Options: TAtlasIssuesOptions;
     /// <summary>Tracker des aktuellen Projekts (auch aus der .atlas), dann ATargets; leer vor Start.</summary>
@@ -165,6 +167,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.IssueCache,
   Atlas.IDE.Tracker.Issues.ChecklistTestStore;
@@ -495,6 +498,15 @@ begin
   if Keep <> nil then
   begin
     Result := Services.Rights.StartLock(ATarget, AIssue);
+  end;
+end;
+
+function TAtlasIssuesLink.ReviewLock(const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue): string;
+begin
+  Result := '';
+  if Keep <> nil then
+  begin
+    Result := Services.Rights.ReviewLock(ATarget, AIssue);
   end;
 end;
 

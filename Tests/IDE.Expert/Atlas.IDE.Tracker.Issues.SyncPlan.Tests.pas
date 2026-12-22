@@ -37,6 +37,9 @@ type
     /// </summary>
     [Test]
     procedure UpdatesOnStartNeedsStateOrAssignee;
+    /// <summary>„Prüfen“ ändert den Zustand: am Issue, nur bei GitHub mit Zustand im Projekt nicht.</summary>
+    [Test]
+    procedure UpdatesOnReviewUnlessStateIsInProject;
     /// <summary>Jeder Abschnitt fragt sein Recht; ohne Dienst und mit allen Rechten ist alles frei (#2437).</summary>
     [Test]
     procedure WriteLocksFollowRights;
@@ -418,6 +421,19 @@ begin
     'Sprint allein reicht');
   Assert.IsTrue(TAtlasTrackerSyncPlan.WritesOnStart(mOptions.WithStart('In Progress', False, ''),
     TAtlasTrackerSprintRef.None));
+end;
+
+procedure TAtlasTrackerSyncPlanTests.UpdatesOnReviewUnlessStateIsInProject;
+var
+  mYouTrack, mGitHub: TAtlasTrackerTarget;
+  mOptions: TAtlasTrackerSyncOptions;
+begin
+  mYouTrack := TAtlasTrackerTarget.Create('youtrack', 'https://yt.local', 'ATL', '');
+  mGitHub := TAtlasTrackerTarget.Create('github', 'https://github.com', 'beispiel/atlas', '');
+  mOptions := TAtlasTrackerSyncOptions.Create(True, 'State', 'Assignee');
+  Assert.IsFalse(TAtlasTrackerSyncPlan.UpdatesOnReview(mOptions.WithGitHub('project', '', False), mGitHub), 'Projekt');
+  Assert.IsTrue(TAtlasTrackerSyncPlan.UpdatesOnReview(mOptions.WithGitHub('label', '', False), mGitHub), 'Label');
+  Assert.IsTrue(TAtlasTrackerSyncPlan.UpdatesOnReview(mOptions.WithGitHub('project', '', False), mYouTrack));
 end;
 
 procedure TAtlasTrackerSyncPlanTests.UpdatesOnStartNeedsStateOrAssignee;

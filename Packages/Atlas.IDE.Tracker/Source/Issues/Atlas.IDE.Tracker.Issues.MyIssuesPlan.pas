@@ -55,6 +55,8 @@ type
     Target: TAtlasTrackerTarget;
     /// <summary>„Beginnen“ ändert dort das Issue im Tracker, braucht also ein Recht.</summary>
     StartNeedsRight: Boolean;
+    /// <summary>„Prüfen …“ ändert das Issue selbst, braucht also ein Recht.</summary>
+    ReviewNeedsRight: Boolean;
   end;
 
   /// <summary>Tracker des Projekts AProject.</summary>
@@ -280,13 +282,19 @@ end;
 /// <summary>Sperren der Zeile mit AIssue beim Tracker ATracker nach ARights.</summary>
 function LocksAt(const ATracker: TAtlasIssuesRowTracker; const AIssue: TAtlasTrackerIssue;
   const ARights: IAtlasTrackerRights): TAtlasIssueRowLocks;
+var
+  mReason: string;
 begin
   Result := Default(TAtlasIssueRowLocks);
-  Result.Review := TAtlasTrackerRightsPlan.Lock(ARights, TAtlasTrackerRightAsk.ForIssue(ATracker.Target, AIssue.Key,
+  mReason := TAtlasTrackerRightsPlan.Lock(ARights, TAtlasTrackerRightAsk.ForIssue(ATracker.Target, AIssue.Key,
     AIssue.Author), TAtlasTrackerRight.UpdateIssue);
   if ATracker.StartNeedsRight then
   begin
-    Result.Start := Result.Review;
+    Result.Start := mReason;
+  end;
+  if ATracker.ReviewNeedsRight then
+  begin
+    Result.Review := mReason;
   end;
 end;
 

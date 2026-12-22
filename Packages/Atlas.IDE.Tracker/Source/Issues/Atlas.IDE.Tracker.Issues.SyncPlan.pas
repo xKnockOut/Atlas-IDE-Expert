@@ -122,6 +122,10 @@ type
     /// Zustand oder Zuweisung. Ein Zustand im GitHub-Projekt zählt nicht, dort gelten eigene Rechte.</summary>
     class function UpdatesOnStart(const AOptions: TAtlasTrackerSyncOptions;
       const ATarget: TAtlasTrackerTarget): Boolean; static;
+    /// <summary>„Prüfen …“ (#2126) ändert mit AOptions das Issue selbst, braucht also das Recht „Issue bearbeiten“
+    /// (#2437): immer, außer der Zustand steht im GitHub-Projekt.</summary>
+    class function UpdatesOnReview(const AOptions: TAtlasTrackerSyncOptions;
+      const ATarget: TAtlasTrackerTarget): Boolean; static;
     /// <summary>Was beim Beginnen, Beenden und Prüfen am Issue AAsk gesperrt ist (#2437), nach den Rechten ARights
     /// (nil = alles frei). Ohne Zeiterfassung bei AProvider geht die Zeit als Kommentar hinaus und braucht dessen
     /// Recht.</summary>
@@ -379,6 +383,12 @@ class function TAtlasTrackerSyncPlan.UpdatesOnStart(const AOptions: TAtlasTracke
 begin
   Result := AOptions.SyncState and (AOptions.AssignOnStart or
     ((AOptions.StartState <> '') and not StateInProject(AOptions, ATarget)));
+end;
+
+class function TAtlasTrackerSyncPlan.UpdatesOnReview(const AOptions: TAtlasTrackerSyncOptions;
+  const ATarget: TAtlasTrackerTarget): Boolean;
+begin
+  Result := not StateInProject(AOptions, ATarget);
 end;
 
 class function TAtlasTrackerSyncPlan.WriteLocks(const ARights: IAtlasTrackerRights;

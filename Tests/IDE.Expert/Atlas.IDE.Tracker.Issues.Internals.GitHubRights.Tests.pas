@@ -47,6 +47,9 @@ type
     [TestCase('Verwalten', '{"pull":true;"maintain":true}')]
     [TestCase('Administrator', '{"admin":true}')]
     procedure WriterMayEverything(const APermissions: string);
+    /// <summary>In einem archivierten Repository schreibt niemand, auch nicht an eigenen Issues.</summary>
+    [Test]
+    procedure ArchivedIsReadOnly;
     /// <summary>Kommentare, Anhänge und Zeiten kennt die Antwort nicht.</summary>
     [Test]
     procedure CommentsStayUnknown;
@@ -125,6 +128,21 @@ begin
   CheckState(TAtlasTrackerRightState.Granted, TAtlasTrackerRight.UpdateIssue);
   CheckState(TAtlasTrackerRightState.Granted, TAtlasTrackerRight.LinkIssue);
   CheckState(TAtlasTrackerRightState.Granted, TAtlasTrackerRight.UpdateProject);
+end;
+
+procedure TAtlasGitHubRightsTests.ArchivedIsReadOnly;
+var
+  mRight: TAtlasTrackerRight;
+begin
+  FServer.Answer(cRepository, 200, '{"archived":true,"permissions":{"admin":true,"push":true,"pull":true}}');
+  Assert.IsTrue(TAtlasGitHubRights.Load(TAtlasTrackerCall.Create(GitHubTarget, FTransport, 1000), FRights, FError));
+  for mRight := Low(TAtlasTrackerRight) to High(TAtlasTrackerRight) do
+  begin
+    CheckState(TAtlasTrackerRightState.Denied, mRight);
+  end;
+  FServer.Answer(cRepository, 200, '{"archived":true}');
+  Assert.IsTrue(TAtlasGitHubRights.Load(TAtlasTrackerCall.Create(GitHubTarget, FTransport, 1000), FRights, FError));
+  CheckState(TAtlasTrackerRightState.Denied, TAtlasTrackerRight.Comment);
 end;
 
 procedure TAtlasGitHubRightsTests.CommentsStayUnknown;

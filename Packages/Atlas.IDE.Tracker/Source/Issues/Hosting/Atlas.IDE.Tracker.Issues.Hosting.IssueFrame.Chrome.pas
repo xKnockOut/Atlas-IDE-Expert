@@ -497,7 +497,7 @@ begin
   // Sichtbar je nach Zustand und Leiste anpassen; ein wieder gezeigter Knopf kommt an seinen Platz.
   FBarState.Bars.Apply;
   FParts.Finish.Enabled := AHasDetails and (TAtlasIssueFlag.CanEnd in AFlags);
-  LockTool(FBarState.Controls, FParts.Review, True, FBarState.Locks.Edit);
+  LockTool(FBarState.Controls, FParts.Review, True, FBarState.Locks.Review);
   UpdateComment(AHasDetails, AFlags);
   FParts.Browse.Enabled := AHasDetails;
   FParts.CopyKey.Enabled := AHasDetails;

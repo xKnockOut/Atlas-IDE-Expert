@@ -53,6 +53,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Notify,
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.WorkingCopies,

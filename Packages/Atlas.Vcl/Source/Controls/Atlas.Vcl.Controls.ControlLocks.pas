@@ -63,6 +63,9 @@ type
     FHooks: TObjectDictionary<TWinControl, TParentHook>;
     /// <summary>Platz von AControl in FEntries; -1 = nicht gesperrt.</summary>
     function IndexOf(AControl: TComponent): Integer;
+    /// <summary>Gilt AEntry für AReason noch? Nein bei anderem Grund und bei Knöpfen, die inzwischen selbst neu
+    /// beschriftet sind.</summary>
+    function IsCurrent(const AEntry: TEntry; const AReason: string): Boolean;
     /// <summary>AControl neu sperren: Beschriftung und Hint merken, Elternfenster einhängen.</summary>
     procedure Add(AControl: TWinControl; const AReason: string);
     /// <summary>Eintrag AIndex freigeben: Beschriftung und Hint zurück.</summary>
@@ -158,6 +161,12 @@ begin
   Result := -1;
 end;
 
+function TAtlasControlLocks.IsCurrent(const AEntry: TEntry; const AReason: string): Boolean;
+begin
+  Result := (AEntry.Reason = AReason) and (not (AEntry.Control is TButtonControl) or
+    (TControlAccess(AEntry.Control).Caption = LockedCaption(AEntry.Caption, AReason)));
+end;
+
 procedure TAtlasControlLocks.Add(AControl: TWinControl; const AReason: string);
 var
   mEntry: TEntry;
@@ -203,7 +212,7 @@ var
   mIndex: Integer;
 begin
   mIndex := IndexOf(AControl);
-  if (mIndex >= 0) and (FEntries[mIndex].Reason <> AReason) then
+  if (mIndex >= 0) and not IsCurrent(FEntries[mIndex], AReason) then
   begin
     Remove(mIndex);
     mIndex := -1;

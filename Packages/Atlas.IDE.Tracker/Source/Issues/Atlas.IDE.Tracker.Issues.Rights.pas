@@ -57,8 +57,6 @@ type
     /// <summary>„Aktualisieren“: AId beim nächsten TakeDue neu lesen, wenn das letzte Lesen scheiterte oder vor ANow
     /// mindestens cReloadMs her ist.</summary>
     procedure Expire(const AId: string; ANow: UInt64);
-    /// <summary>Alles vergessen.</summary>
-    procedure Clear;
   end;
 
   /// <summary>Erlaubt oder gesperrt, samt Grund.</summary>
@@ -163,11 +161,6 @@ begin
     mEntry.KeepMs := 0;
     FEntries.AddOrSetValue(AId, mEntry);
   end;
-end;
-
-procedure TAtlasTrackerRightsCache.Clear;
-begin
-  FEntries.Clear;
 end;
 
 { TAtlasTrackerRightsPlan }

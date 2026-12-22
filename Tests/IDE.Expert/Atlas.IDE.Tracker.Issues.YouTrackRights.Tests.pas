@@ -200,7 +200,8 @@ end;
 procedure TAtlasYouTrackRightsTests.GlobalReaderAsksForProjects;
 begin
   FServer.Answer(cHub + 'projects?fields=key&$top=', 200, '{"type":"ProjectsPage","projects":[{"key":"ATL"}]}');
-  LoadCache(Everywhere('READ_ISSUE'));
+  LoadCache(Everywhere('READ_ISSUE') + ',' + InAtl('CREATE_ISSUE') + ',' + InAtl('LINK_ISSUE'));
+  Assert.AreEqual('ATL', string.Join(',', FRights.Projects), 'jedes Projekt einmal');
   CheckState(TAtlasTrackerRightState.Denied, 'ATL', TAtlasTrackerRight.Comment);
   CheckState(TAtlasTrackerRightState.Unknown, 'NEU', TAtlasTrackerRight.Comment);
 end;

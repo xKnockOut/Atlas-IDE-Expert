@@ -1,8 +1,8 @@
 ﻿/// <summary>Sperren mangels Recht im Fenster „Atlas-Issue“: rechnet die Gründe an einer Stelle und zeigt sie.</summary>
 /// <remarks>
 /// Sperren mangels Recht im Tracker im Fenster „Atlas-Issue“ (#2437). Welches Recht welche Aktion braucht, steht nur
-/// hier: Beginnen (StartLock, wie in „Meine Issues“), Checkliste und „Prüfen …“ (Issue bearbeiten), Kommentar, Anhang,
-/// Verknüpfen und Unteraufgabe (verknüpfen und anlegen).
+/// hier: Beginnen und „Prüfen …“ (StartLock und ReviewLock, wie in „Meine Issues“), Checkliste (Issue bearbeiten),
+/// Kommentar, Anhang, Verknüpfen und Unteraufgabe (verknüpfen und anlegen).
 /// - Apply beim Zeigen eines Issues, auch aus dem Zwischenspeicher; Update nach jedem Lesen der Rechte, nach geänderten
 ///   Einstellungen und beim Wechsel des Issues.
 /// - Text und Knöpfe gehören zum gezeigten Issue (Context.Shown), Kommentar und Anhang gehen an das gewählte
@@ -29,6 +29,8 @@ type
     Rights: IAtlasTrackerRights;
     /// <summary>Grund, warum „Beginnen“ für dieses Issue gesperrt ist; '' = frei.</summary>
     StartLock: TFunc<TAtlasTrackerTarget, TAtlasTrackerIssue, string>;
+    /// <summary>Grund, warum „Prüfen …“ gesperrt ist; nil = nie.</summary>
+    ReviewLock: TFunc<TAtlasTrackerTarget, TAtlasTrackerIssue, string>;
   end;
 
   /// <summary>Rechnet die Sperren des gezeigten Issues und gibt sie an das Fenster.</summary>
@@ -99,6 +101,10 @@ begin
   if Assigned(FHooks.StartLock) then
   begin
     Result.Start := FHooks.StartLock(FContext.Shown.Target, ADetails.Issue);
+  end;
+  if Assigned(FHooks.ReviewLock) then
+  begin
+    Result.Review := FHooks.ReviewLock(FContext.Shown.Target, ADetails.Issue);
   end;
   Result.Edit := Reason(mShown, TAtlasTrackerRight.UpdateIssue);
   Result.Links := Reason(mShown, TAtlasTrackerRight.LinkIssue);

@@ -55,9 +55,6 @@ type
     /// <summary>Ohne Kennung (kein Server) wird nie gelesen.</summary>
     [Test]
     procedure WithoutIdNothingIsRead;
-    /// <summary>Clear vergisst alles.</summary>
-    [Test]
-    procedure ClearForgets;
   end;
 
   /// <summary>Erlaubt oder gesperrt samt Grund.</summary>
@@ -199,14 +196,6 @@ procedure TAtlasTrackerRightsCacheTests.WithoutIdNothingIsRead;
 begin
   Assert.IsFalse(FCache.TakeDue('', 0));
   Assert.IsTrue(FCache.RightsOf('').Reported = []);
-end;
-
-procedure TAtlasTrackerRightsCacheTests.ClearForgets;
-begin
-  LoadFirst;
-  FCache.Clear;
-  Assert.IsFalse(Known);
-  Assert.IsTrue(FCache.TakeDue(cId, cLoaded + 1));
 end;
 
 { TAtlasTrackerRightsPlanTests }

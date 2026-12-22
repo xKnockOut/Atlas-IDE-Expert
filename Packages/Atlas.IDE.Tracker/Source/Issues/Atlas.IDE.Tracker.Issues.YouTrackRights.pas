@@ -51,6 +51,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.StrUtils,
   System.JSON,
   System.Diagnostics,
   System.Generics.Collections,
@@ -163,6 +164,20 @@ begin
   end;
 end;
 
+/// <summary>Hängt die Projekte aus AMore an AProjects, jedes nur einmal (ohne Groß-/Kleinschreibung).</summary>
+procedure AddProjects(var AProjects: TArray<string>; const AMore: TArray<string>);
+var
+  mProject: string;
+begin
+  for mProject in AMore do
+  begin
+    if not MatchText(mProject, AProjects) then
+    begin
+      AProjects := AProjects + [mProject];
+    end;
+  end;
+end;
+
 /// <summary>Projekte, für die die Antwort verlässlich ist: die lesbaren, bei überall lesbaren Issues die der
 /// Projektliste und ersatzweise alle genannten.</summary>
 function KnownProjects(const ACall: TAtlasTrackerCall; const AHub: string; ATimeoutMs: Integer;
@@ -172,7 +187,8 @@ var
   mIgnored: TAtlasCiFetchError;
   mGrant: TAtlasTrackerGrant;
 begin
-  Result := AReadable.Projects;
+  Result := nil;
+  AddProjects(Result, AReadable.Projects);
   if not AReadable.Everywhere then
   begin
     Exit;
@@ -180,11 +196,11 @@ begin
   if (ATimeoutMs > 0) and TAtlasYouTrackApi.GetText(ACall.Transport, AHub + cProjectsPath, ATimeoutMs, mText,
     mIgnored) then
   begin
-    Result := Result + ParseProjects(mText);
+    AddProjects(Result, ParseProjects(mText));
   end;
   for mGrant in ARights.Grants do
   begin
-    Result := Result + mGrant.Projects;
+    AddProjects(Result, mGrant.Projects);
   end;
 end;
 

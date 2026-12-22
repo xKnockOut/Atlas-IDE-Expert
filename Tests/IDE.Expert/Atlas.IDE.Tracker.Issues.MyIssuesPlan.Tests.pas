@@ -55,6 +55,10 @@ type
     /// <summary>Führt „Beginnen“ den Tracker nicht nach, ist nur „Prüfen“ gesperrt.</summary>
     [Test]
     procedure LocalStartStaysFree;
+    /// <summary>„Prüfen …“ braucht kein Recht am Issue, wenn der Zustand im GitHub-Projekt steht; „Beginnen“ mit
+    /// Zuweisung schon.</summary>
+    [Test]
+    procedure ReviewInProjectStaysFree;
     /// <summary>Kommt das Recht dazu, ist beim nächsten Lesen der Ansicht alles frei; ebenso ohne Dienst.</summary>
     [Test]
     procedure RowLocksEndWithRight;
@@ -132,6 +136,7 @@ function RepositoryOf(const AProject: string; AStart: Boolean): TAtlasIssuesRowT
 begin
   Result.Target := TAtlasTrackerTarget.Create('github', 'https://github.com', ChangeFileExt(AProject, ''), '');
   Result.StartNeedsRight := AStart;
+  Result.ReviewNeedsRight := True;
 end;
 
 /// <summary>Zugriff für RowLocks, wenn „Beginnen“ überall den Tracker nachführt.</summary>
@@ -552,6 +557,28 @@ begin
   mView.Locks := TAtlasMyIssuesPlan.RowLocks(mView, mRights, mTrackers);
   Assert.AreEqual('', mView.LocksOf(0).Start);
   Assert.AreNotEqual('', mView.LocksOf(0).Review);
+  mTrackers := nil;
+end;
+
+procedure TAtlasMyIssuesPlanTests.ReviewInProjectStaysFree;
+var
+  mTrackers: TAtlasIssuesRowTrackerOf;
+  mRights: IAtlasTrackerRights;
+  mView: TAtlasIssuesView;
+begin
+  mView := Default(TAtlasIssuesView);
+  mView.Project := 'o/code.dproj';
+  mView.Items := TArray<TAtlasTrackerIssue>.Create(Issue('#1'));
+  mRights := TFixedRights.Create(TArray<string>.Create('o/code'), nil, False);
+  mTrackers :=
+    function(const AProject: string): TAtlasIssuesRowTracker
+    begin
+      Result := RepositoryOf(AProject, True);
+      Result.ReviewNeedsRight := False;
+    end;
+  mView.Locks := TAtlasMyIssuesPlan.RowLocks(mView, mRights, mTrackers);
+  Assert.AreNotEqual('', mView.LocksOf(0).Start);
+  Assert.AreEqual('', mView.LocksOf(0).Review);
   mTrackers := nil;
 end;
 

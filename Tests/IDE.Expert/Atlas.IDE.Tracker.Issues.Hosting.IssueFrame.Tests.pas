@@ -1424,11 +1424,11 @@ begin
   mWidth := mParts.Attach.Width;
   mLocks := TAtlasIssueLocks.None;
   mLocks.Start := 'Start';
-  mLocks.Edit := 'Bearbeiten';
+  mLocks.Review := 'Prüfen';
   mLocks.Attach := 'Anhang';
   FFrame.SetLocks(mLocks);
   AssertLocked(mParts.Start, 'Start');
-  AssertLocked(mParts.Review, 'Bearbeiten');
+  AssertLocked(mParts.Review, 'Prüfen');
   AssertLocked(mParts.Attach, 'Anhang');
   Assert.IsTrue(mParts.Attach.Width > mWidth, 'Platz für das Schloss');
   Assert.IsTrue(mParts.Start.Visible and mParts.Review.Visible and mParts.Attach.Visible, 'grau statt weg');

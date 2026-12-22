@@ -84,7 +84,9 @@ type
   TAtlasIssueLocks = record
     /// <summary>„Beginnen“.</summary>
     Start: string;
-    /// <summary>Issue bearbeiten: Checkliste und „Prüfen …“.</summary>
+    /// <summary>„Prüfen …“.</summary>
+    Review: string;
+    /// <summary>Issue bearbeiten: Checkliste.</summary>
     Edit: string;
     /// <summary>Kommentarfeld und „Senden“.</summary>
     Comment: string;

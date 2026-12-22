@@ -910,6 +910,7 @@ begin
     Assert.IsTrue(mDialog.Parts.Comment.ReadOnly);
     mDialog.BindAssist(nil);
     Assert.IsTrue(mDialog.Parts.Comment.ShowHint, 'Grund auch am einfachen Feld');
+    Assert.AreEqual(cReason, mDialog.Parts.Comment.Hint);
     mDialog.SetLocks(TAtlasTrackerWriteLocks.None);
     Assert.AreEqual(mFree, Look(mDialog));
   finally

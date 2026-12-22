@@ -5,7 +5,9 @@
 /// Unteraufgaben brauchen Triage, Meilensteine Schreibrecht. Eigene Issues darf
 /// jeder schließen und bearbeiten. Zu Kommentaren und Anhängen sagt die Antwort
 /// nichts: In öffentlichen Repositorys darf sie jeder schreiben, außer die
-/// Unterhaltung ist gesperrt. Ohne Anmeldung fehlt "permissions".</remarks>
+/// Unterhaltung ist gesperrt. Ohne Anmeldung fehlt "permissions". Ist das
+/// Repository archiviert ("archived"), schreibt dort niemand, welche Rolle auch
+/// genannt ist.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.GitHubRights;
 
 interface
@@ -66,6 +68,14 @@ begin
   Result.Grants[TAtlasTrackerRight.UpdateProject].Everywhere := mWrite;
 end;
 
+/// <summary>Rechte in einem archivierten Repository AProject: Niemand schreibt dort, auch keine Kommentare.</summary>
+function ArchivedRights(const AProject: string): TAtlasTrackerRights;
+begin
+  Result := TAtlasTrackerRights.Unknown;
+  Result.Reported := [Low(TAtlasTrackerRight)..High(TAtlasTrackerRight)];
+  Result.Projects := TArray<string>.Create(AProject);
+end;
+
 { TAtlasGitHubRights }
 
 class function TAtlasGitHubRights.Load(const ACall: TAtlasTrackerCall; out ARights: TAtlasTrackerRights;
@@ -90,7 +100,14 @@ begin
     Exit;
   end;
   try
-    ARights := RightsOf(TJsonRead.Obj(mRoot, 'permissions'), ACall.Target.Project);
+    if TJsonRead.Flag(mRoot, 'archived') then
+    begin
+      ARights := ArchivedRights(ACall.Target.Project);
+    end
+    else
+    begin
+      ARights := RightsOf(TJsonRead.Obj(mRoot, 'permissions'), ACall.Target.Project);
+    end;
     AError := TAtlasCiFetchError.None;
     Result := True;
   finally

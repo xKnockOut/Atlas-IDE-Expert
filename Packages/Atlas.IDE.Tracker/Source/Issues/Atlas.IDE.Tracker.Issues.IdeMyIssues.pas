@@ -424,6 +424,7 @@ begin
     begin
       Result.Target := AIssues.Context.TargetOf(AProject);
       Result.StartNeedsRight := AIssues.Services.Rights.StartNeedsRight(Result.Target);
+      Result.ReviewNeedsRight := AIssues.Services.Rights.ReviewNeedsRight(Result.Target);
     end);
 end;
 

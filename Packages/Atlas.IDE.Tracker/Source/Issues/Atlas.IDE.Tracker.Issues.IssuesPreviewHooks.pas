@@ -63,6 +63,11 @@ begin
     begin
       Result := mLink.StartLock(ATarget, AIssue);
     end;
+  AHooks.ReviewLock :=
+    function(ATarget: TAtlasTrackerTarget; AIssue: TAtlasTrackerIssue): string
+    begin
+      Result := mLink.ReviewLock(ATarget, AIssue);
+    end;
   AHooks.Start :=
     procedure(ATarget: TAtlasTrackerTarget; AIssue: TAtlasTrackerIssue)
     begin

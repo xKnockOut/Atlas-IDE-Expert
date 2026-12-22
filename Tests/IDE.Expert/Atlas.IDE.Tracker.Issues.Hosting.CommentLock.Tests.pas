@@ -54,6 +54,9 @@ type
     /// trotzdem.</summary>
     [Test]
     procedure PlainFieldShowsReasonToo;
+    /// <summary>Vorschau und zurück, Hilfen an und aus: Der Hinweis nennt weiter den Grund.</summary>
+    [Test]
+    procedure ReasonSurvivesPreviewAndBinding;
     /// <summary>Die Sperre trifft beim Tippen ein: Die Vorschläge zum angefangenen Wort gehen zu.</summary>
     [Test]
     procedure LockClosesSuggestions;
@@ -106,7 +109,7 @@ begin
   Assert.AreEqual('🔒 Kommentar:', FLabel.Caption);
   Assert.AreEqual(cReason, FLabel.Hint);
   Assert.IsTrue(FLabel.ShowHint);
-  Assert.IsFalse(FEditor.Parts.SnippetButton.Visible, 'nichts einzufügen');
+  Assert.IsFalse(FEditor.Parts.SnippetButton.Enabled, 'nichts einzufügen');
   Assert.IsFalse(seFont in FEditor.Memo.StyleElements, 'grau statt Farbe des Stils');
   Assert.AreEqual(Integer(TAtlasUiTheme.SystemColor(FEditor.Memo, clGrayText)), Integer(FEditor.Memo.Font.Color));
 end;
@@ -124,7 +127,7 @@ begin
   Assert.IsTrue(FEditor.Memo.ShowHint);
   Assert.AreEqual('Kommentar:', FLabel.Caption);
   Assert.AreEqual('', FLabel.Hint);
-  Assert.IsTrue(FEditor.Parts.SnippetButton.Visible);
+  Assert.IsTrue(FEditor.Parts.SnippetButton.Enabled);
   Assert.IsTrue(seFont in FEditor.Memo.StyleElements, 'wieder Farbe des Stils');
 end;
 
@@ -133,7 +136,7 @@ begin
   FLock.Apply(False, '');
   Assert.IsTrue(FEditor.Memo.ReadOnly);
   Assert.AreEqual('Kommentar:', FLabel.Caption);
-  Assert.IsTrue(FEditor.Parts.SnippetButton.Visible);
+  Assert.IsTrue(FEditor.Parts.SnippetButton.Enabled);
   FLock.Apply(True, '');
   Assert.IsFalse(FEditor.Memo.ReadOnly);
 end;
@@ -154,8 +157,23 @@ begin
   FEditor.Enhanced := False;
   FLock.Apply(True, cReason);
   Assert.IsTrue(FEditor.Memo.ShowHint);
+  Assert.AreEqual(cReason, FEditor.Memo.Hint);
   FLock.Apply(True, '');
   Assert.IsFalse(FEditor.Memo.ShowHint, 'wie vorher ohne Hinweis');
+end;
+
+procedure TAtlasCommentLockTests.ReasonSurvivesPreviewAndBinding;
+begin
+  FEditor.Rules := TAtlasCommentRules.Create;
+  FLock.Apply(True, cReason);
+  FEditor.Enhanced := True;
+  Assert.AreEqual(cReason, FEditor.Memo.Hint, 'Hilfen an');
+  FEditor.Previewing := True;
+  Assert.AreEqual(cReason, FEditor.Memo.Hint, 'Vorschau');
+  FEditor.Previewing := False;
+  Assert.AreEqual(cReason, FEditor.Memo.Hint, 'zurück');
+  Assert.IsFalse(FEditor.Parts.SnippetButton.Enabled);
+  Assert.IsTrue(FEditor.Memo.ReadOnly);
 end;
 
 procedure TAtlasCommentLockTests.LockClosesSuggestions;

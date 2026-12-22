@@ -164,6 +164,11 @@ begin
     begin
       Result := 'Start ' + AIssue.Key + ' ' + ATarget.Project;
     end;
+  mHooks.ReviewLock :=
+    function(ATarget: TAtlasTrackerTarget; AIssue: TAtlasTrackerIssue): string
+    begin
+      Result := 'Review ' + AIssue.Key + ' ' + ATarget.Project;
+    end;
   FLocks := TAtlasIdeIssueLocks.Create(FContext, FChecklists, mHooks);
 end;
 
@@ -216,6 +221,7 @@ begin
   ShowIssue(YouTrackTarget, 'ATL-12');
   mLocks := FView.State.Locks;
   Assert.AreEqual('Start ATL-12 ATL', mLocks.Start);
+  Assert.AreEqual('Review ATL-12 ATL', mLocks.Review);
   Assert.AreEqual('UpdateIssue ATL-12 anna', mLocks.Edit);
   Assert.AreEqual('Comment ATL-12 anna', mLocks.Comment);
   Assert.AreEqual('Attach ATL-12 anna', mLocks.Attach);
@@ -258,6 +264,7 @@ begin
   end;
   Assert.AreEqual('', FView.State.Locks.Comment, 'ohne Dienst');
   Assert.AreEqual('', FView.State.Locks.Start);
+  Assert.AreEqual('', FView.State.Locks.Review);
   FLocks.Update;
   Assert.AreNotEqual('', FView.State.Locks.Comment);
   FLocks.Stop;
@@ -274,6 +281,7 @@ begin
   Assert.AreEqual('Attach KASSE-3', FView.State.Locks.Attach);
   Assert.AreEqual('UpdateIssue ATL-12 anna', FView.State.Locks.Edit);
   Assert.AreEqual('Start ATL-12 ATL', FView.State.Locks.Start);
+  Assert.AreEqual('Review ATL-12 ATL', FView.State.Locks.Review);
 end;
 
 procedure TAtlasIdeIssueLocksTests.MissingRightReplacesTheDenial;

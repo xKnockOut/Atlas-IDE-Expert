@@ -351,7 +351,7 @@ begin
     TAtlasIssueTool.Finish:
       FireIf(mHas and (TAtlasIssueFlag.CanEnd in mFlags), mEvents.Finish);
     TAtlasIssueTool.Review:
-      FireIf(mHas and (TAtlasIssueFlag.CanReview in mFlags) and (mLocks.Edit = ''), mEvents.Review);
+      FireIf(mHas and (TAtlasIssueFlag.CanReview in mFlags) and (mLocks.Review = ''), mEvents.Review);
     TAtlasIssueTool.Browse:
       TAtlasCalls.Call(mEvents.Browse);
     TAtlasIssueTool.CopyKey:

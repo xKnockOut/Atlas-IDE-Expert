@@ -71,6 +71,8 @@ type
     Rights: IAtlasTrackerRights;
     /// <summary>Grund, warum „Beginnen“ für dieses Issue gesperrt ist (#2437); '' = frei.</summary>
     StartLock: TFunc<TAtlasTrackerTarget, TAtlasTrackerIssue, string>;
+    /// <summary>Grund, warum „Prüfen …“ für ein Issue gesperrt ist (#2437); '' = frei.</summary>
+    ReviewLock: TFunc<TAtlasTrackerTarget, TAtlasTrackerIssue, string>;
     /// <summary>Tools › Optionen › Atlas › Issue-Tracker.</summary>
     Settings: TProc;
     /// <summary>issues.syncState an und der Tracker kann schreiben (#1266).</summary>
@@ -254,6 +256,7 @@ begin
   mHooks.Comments.CommentSent := FHooks.CommentSent;
   mHooks.Locks.Rights := FHooks.Rights;
   mHooks.Locks.StartLock := FHooks.StartLock;
+  mHooks.Locks.ReviewLock := FHooks.ReviewLock;
   // Nach Stop sind die Hooks leer: dann kein Projekt mehr.
   mHooks.Project :=
     function: string

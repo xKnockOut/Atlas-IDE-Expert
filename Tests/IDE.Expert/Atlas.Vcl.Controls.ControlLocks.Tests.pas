@@ -44,6 +44,9 @@ type
     /// <summary>Während der Sperre neu beschriftet: Die neue Beschriftung bleibt.</summary>
     [Test]
     procedure OwnCaptionStays;
+    /// <summary>Neue Beschriftung, gleicher Grund: Apply setzt das Schloss wieder davor.</summary>
+    [Test]
+    procedure OwnCaptionIsLockedAgain;
     /// <summary>Felder behalten ihren Inhalt.</summary>
     [Test]
     procedure FieldKeepsText;
@@ -148,6 +151,19 @@ begin
   FButton.Caption := 'Weiter';
   FLocks.Apply(FButton, True, '');
   Assert.AreEqual('Weiter', FButton.Caption);
+end;
+
+procedure TAtlasControlLocksTests.OwnCaptionIsLockedAgain;
+begin
+  FLocks.Apply(FButton, True, cReason);
+  FButton.Caption := 'Weiter';
+  FLocks.Apply(FButton, True, cReason);
+  Assert.AreEqual('🔒 Weiter', FButton.Caption);
+  FLocks.Apply(FButton, True, cReason);
+  Assert.AreEqual('🔒 Weiter', FButton.Caption, 'ein Schloss');
+  FLocks.Apply(FButton, True, '');
+  Assert.AreEqual('Weiter', FButton.Caption);
+  Assert.AreEqual('Branch anlegen', FButton.Hint);
 end;
 
 procedure TAtlasControlLocksTests.FieldKeepsText;
