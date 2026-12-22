@@ -18,7 +18,7 @@ ChangeBaseTitle, BaseWorkingCopy, BaseUpstream, BaseOtherBranch,
     BaseBranch, BasePointOf, BasePoint, BaseMissing, BaseDialogTitle, BaseDialogKind, BaseDialogBranch,
     BaseDialogScope, BaseDialogOk, BaseDialogCancel, ChangeShelve, NoChangeHere,
     ChangeStage, StageNotHere, StageUpToDate, StageUnencodable, StageMixed, StageFailed,
-    InlineTitle, InlinePrevious, InlineNext, InlineClose);
+    InlineTitle, InlinePrevious, InlineNext, InlineClose, CompareUnit);
 
   TAtlasVcsLineChangesTexts = class
   public
@@ -81,7 +81,8 @@ const
      'Block %d von %d',
      'Vorige ↑',
      'Nächste ↓',
-     'Schließen'),
+     'Schließen',
+     'Nach Methoden vergleichen'),
     ('Version in the repository',
      'Revert',
      'Revert change',
@@ -127,7 +128,8 @@ const
      'Block %d of %d',
      'Previous ↑',
      'Next ↓',
-     'Close'));
+     'Close',
+     'Compare by method'));
 
 { TAtlasVcsLineChangesTexts }
 

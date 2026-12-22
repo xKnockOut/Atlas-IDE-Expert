@@ -45,6 +45,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Access,
+  Atlas.ToolsApi.Windows.DockFlow,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Frame,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Texts;
 
@@ -94,7 +95,7 @@ begin
     end, TAtlasCommitSplitFrame,
     procedure(AFrame: TCustomFrame)
     begin
-      FSession.Wire(TAtlasCommitSplitFrame(AFrame));
+      FSession.Wire(AFrame);
       // Vom Desktop wiederhergestellt: lesen, sobald der Aufbau durch ist (dann ist meist auch das Projekt da).
       TAtlasMainThread.ForceQueue(TAtlasFeature.CommitSplit, FillRestored);
     end);
@@ -102,12 +103,8 @@ end;
 
 class procedure TAtlasIdeCommitSplit.Uninstall;
 begin
-  if FSession <> nil then
-  begin
-    FSession.Close;
-    FSession := nil;
-  end;
-  FreeAndNil(FDock);
+  TAtlasDockFlow.Release(FSession, FDock);
+  FSession := nil;
 end;
 
 class procedure TAtlasIdeCommitSplit.ShowWindow;
@@ -129,10 +126,7 @@ end;
 
 class procedure TAtlasIdeCommitSplit.ThemeChanged;
 begin
-  if FDock <> nil then
-  begin
-    FDock.ApplyTheme;
-  end;
+  TAtlasDockFlow.ApplyTheme(FDock);
 end;
 
 class function TAtlasIdeCommitSplit.Enabled: Boolean;

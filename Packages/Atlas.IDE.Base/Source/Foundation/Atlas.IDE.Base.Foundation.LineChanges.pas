@@ -31,6 +31,8 @@ type
     Message: string;
     /// <summary>Zeile im Puffer, 0-basiert.</summary>
     Line: Integer;
+    /// <summary>Datei im Commit wie in TAtlasVcsBlameLine.RepositoryPath; '' = wie FileName.</summary>
+    RepositoryPath: string;
   end;
 
   /// <summary>Ganze Nachrichten zu den Revisionen aus blame; läuft im Hintergrund.</summary>

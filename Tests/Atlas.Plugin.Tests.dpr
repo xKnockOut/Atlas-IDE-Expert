@@ -169,6 +169,9 @@ uses
   Atlas.ToolsApi.Theme.Symbol in '..\Packages\Atlas.ToolsApi\Source\Theme\Atlas.ToolsApi.Theme.Symbol.pas',
   Atlas.ToolsApi.Windows.DockPlan in '..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockPlan.pas',
   Atlas.ToolsApi.Windows.DockWindow in '..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockWindow.pas',
+  Atlas.ToolsApi.Windows.DockFlow in '..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockFlow.pas',
+  Atlas.ToolsApi.Windows.Contract.DockSession in '..\Packages\Atlas.ToolsApi\Source\Windows\Contract\Atlas.ToolsApi.Windows.Contract.DockSession.pas',
+  Atlas.ToolsApi.Windows.DockSession in '..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockSession.pas',
   Atlas.ToolsApi.Windows.FrameDock in '..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.FrameDock.pas',
   Atlas.ToolsApi.Windows.Messages in '..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.Messages.pas',
   Atlas.ToolsApi.Windows.SideDock in '..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.SideDock.pas',
@@ -207,6 +210,7 @@ uses
   Atlas.ToolsApi.Theme.Style.Tests in 'Plugin\Atlas.ToolsApi.Theme.Style.Tests.pas',
   Atlas.ToolsApi.Theme.Symbol.Tests in 'Plugin\Atlas.ToolsApi.Theme.Symbol.Tests.pas',
   Atlas.ToolsApi.Windows.DockWindow.Tests in 'Plugin\Atlas.ToolsApi.Windows.DockWindow.Tests.pas',
+  Atlas.ToolsApi.Windows.DockFlow.Tests in 'Plugin\Atlas.ToolsApi.Windows.DockFlow.Tests.pas',
   Atlas.ToolsApi.Windows.FrameDock.Tests in 'Plugin\Atlas.ToolsApi.Windows.FrameDock.Tests.pas',
   Atlas.ToolsApi.Files.DiffViewer.Tests in 'Plugin\Atlas.ToolsApi.Files.DiffViewer.Tests.pas',
   Atlas.ToolsApi.Windows.Messages.Tests in 'Plugin\Atlas.ToolsApi.Windows.Messages.Tests.pas';

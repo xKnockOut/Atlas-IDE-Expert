@@ -156,9 +156,11 @@ begin
   mOrigin.Date := EncodeDateTime(2026, 12, 20, 8, 0, 0, 0);
   mOrigin.Message := #10'  Beleg: Kopie je Drucker '#13#10#13#10'Closes #412';
   mOrigin.Merge := '48302';
+  mOrigin.Path := '/branches/beleg/src/Druck.pas';
   mEntry := TAtlasLineChangesCaptions.OriginEntry(Entry('bert', '', EncodeDateTime(2026, 12, 21, 8, 0, 0, 0)),
     mOrigin);
   Assert.AreEqual('48291', mEntry.Revision);
+  Assert.AreEqual('/branches/beleg/src/Druck.pas', mEntry.RepositoryPath);
   Assert.AreEqual('anna', mEntry.Author);
   Assert.AreEqual('Beleg: Kopie je Drucker', mEntry.Summary);
   Assert.IsTrue(SameDateTime(mOrigin.Date, mEntry.Date));

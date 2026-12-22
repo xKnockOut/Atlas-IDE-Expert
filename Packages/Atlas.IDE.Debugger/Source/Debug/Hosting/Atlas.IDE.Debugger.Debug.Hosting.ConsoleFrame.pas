@@ -214,23 +214,9 @@ begin
 end;
 
 procedure TAtlasConsoleList.UpdateItemHeight;
-var
-  mDC: HDC;
-  mCanvas: TCanvas;
 begin
-  // Am Bildschirm messen, nicht am eigenen Fenster: Ohne Fenster fehlt es, und ItemHeight legt ein vorhandenes neu
-  // an (in CreateWnd mitten im Anlegen).
-  mDC := GetDC(0);
-  mCanvas := TCanvas.Create;
-  try
-    mCanvas.Handle := mDC;
-    mCanvas.Font := Font;
-    ItemHeight := mCanvas.TextHeight('Wg') + 2;
-  finally
-    mCanvas.Handle := 0;
-    mCanvas.Free;
-    ReleaseDC(0, mDC);
-  end;
+  // Nicht in CreateWnd: ItemHeight legt ein vorhandenes Fenster neu an, dort mitten im Anlegen.
+  ItemHeight := FontCell.cy + 2;
 end;
 
 function TAtlasConsoleList.RowCount: Integer;

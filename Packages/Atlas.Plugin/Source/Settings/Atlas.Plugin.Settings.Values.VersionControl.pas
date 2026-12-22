@@ -101,6 +101,12 @@ type
     /// <summary>Fenster „Atlas-Commits aufteilen“ (#2589, vcs.commitSplit, experimentell): nicht übertragene
     /// Änderungen auf mehrere Commits bzw. Änderungslisten verteilen. Persönlich (Registry).</summary>
     VcsCommitSplit: Boolean;
+    /// <summary>Fenster „Atlas-Vergleich“ (#2055, vcs.structuredDiff): zwei Stände einer Unit nach Klassen und Methoden
+    /// vergleichen. Aus = kein Befehl, kein Menüeintrag, kein Fenster. Persönlich (Registry).</summary>
+    VcsStructuredDiff: Boolean;
+    /// <summary>„Verschobene ausblenden“ im Fenster „Atlas-Vergleich“ ab Werk an (#2055,
+    /// vcs.structuredDiff.hideMoved). Persönlich (Registry).</summary>
+    VcsStructuredDiffHideMoved: Boolean;
     /// <summary>Git: wovon der Branch abzweigt (#1289, vcs.branch.git.base): remote (vorher fetch, dann
     /// &lt;Remote&gt;/&lt;Hauptbranch&gt;), local (lokaler Hauptbranch, sonst origin; Verhalten vor #1289) oder
     /// current (aktueller Branch). Persönlich (Registry).</summary>
@@ -164,6 +170,8 @@ begin
   Result.VcsBranchesShow := True;
   Result.VcsCommitMessageFillDialog := False;
   Result.VcsCommitSplit := False;
+  Result.VcsStructuredDiff := True;
+  Result.VcsStructuredDiffHideMoved := True;
   Result.VcsBranchGitBase := 'remote';
   Result.VcsBranchGitPush := 'later';
   Result.VcsBranchGitUncommitted := 'carry';
@@ -254,6 +262,8 @@ begin
   AIo.Flag('VcsBranchesShow', VcsBranchesShow);
   AIo.Flag('VcsCommitMessageFillDialog', VcsCommitMessageFillDialog);
   AIo.Flag('VcsCommitSplit', VcsCommitSplit);
+  AIo.Flag('VcsStructuredDiff', VcsStructuredDiff);
+  AIo.Flag('VcsStructuredDiffHideMoved', VcsStructuredDiffHideMoved);
   AIo.Text('VcsBranchGitBase', VcsBranchGitBase);
   AIo.Text('VcsBranchGitPush', VcsBranchGitPush);
   AIo.Text('VcsBranchGitUncommitted', VcsBranchGitUncommitted);
