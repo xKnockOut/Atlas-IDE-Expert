@@ -942,6 +942,8 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Version.pas"/>
         <DCCReference Include="Source\Core\Projects\Atlas.IDE.Base.Core.Projects.Summaries.pas"/>
         <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.pas"/>
+        <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Comparison.pas"/>
+        <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Staging.pas"/>
         <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.ProcessRunner.pas"/>
         <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.Text.pas"/>
         <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.ServerAccess.pas"/>

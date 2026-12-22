@@ -660,6 +660,8 @@ uses
   Core.Hotspots in 'Source\Core\Core.Hotspots.pas',
   Core.SymbolHistory in 'Source\Core\Core.SymbolHistory.pas',
   Atlas.VersionControl.Repository.Contract in '..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.pas',
+  Atlas.VersionControl.Repository.Contract.Comparison in '..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Comparison.pas',
+  Atlas.VersionControl.Repository.Contract.Staging in '..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Staging.pas',
   Atlas.VersionControl.Repository.Internals.Text in '..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.Text.pas',
   Atlas.VersionControl.Repository.ServerAccess in '..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.ServerAccess.pas',
   Atlas.VersionControl.Repository.Internals.GitParser in '..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.GitParser.pas',
