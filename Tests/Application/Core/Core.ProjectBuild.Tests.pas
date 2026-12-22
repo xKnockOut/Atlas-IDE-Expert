@@ -71,7 +71,8 @@ type
     /// zeigt.</summary>
     [Test]
     procedure StarterEditionIsNotUsable;
-    /// <summary>Keine Installation, andere Plattform oder compiler.backend off: nicht nutzbar, kein Prozess.</summary>
+    /// <summary>Keine Installation, andere Plattform oder compiler.backend off: nicht nutzbar, kein Prozess, auch kein
+    /// Probelauf.</summary>
     [Test]
     procedure WithoutCompilerNothingRuns;
     /// <summary>Läuft schon ein Bau, wartet der nächste und meldet das einmal; danach baut er und gibt die Sperre
@@ -466,7 +467,7 @@ begin
   Assert.IsFalse(Build('').Usable);
   FVersions := nil;
   Assert.IsFalse(Build('').Usable);
-  Assert.IsFalse(string.Join('', FCalls).Contains('Pruefung.dpr'), 'kein Bau');
+  Assert.AreEqual(0, Integer(Length(FCalls)), 'weder Probelauf noch Bau');
 end;
 
 /// <summary>Legt AFolder an, bei AFileName <> '' mit dieser (leeren) Datei; Ergebnis AFolder.</summary>

@@ -388,7 +388,9 @@ begin
   Result := Default(TProjectBuildResult);
   mSettings := AHost.Settings();
   mInstallation := TProjectInstallation.Choose(ARequest.Project, mSettings.DelphiVersion, AHost.Factories);
-  if not CommandOf(ARequest, mInstallation, AHost.Lacking, mCommand, Result.RepositorySources) then
+  // compiler.backend "off": auch kein Probelauf des Compilers.
+  if not CommandOf(ARequest, mInstallation, AHost.Lacking, mCommand, Result.RepositorySources) or
+    (mSettings.Compiler.Backend = TCompilerBackendSetting.Off) then
   begin
     Exit;
   end;
