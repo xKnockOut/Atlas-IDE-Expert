@@ -1,9 +1,13 @@
 ﻿/// <summary>Teil der Kompositionswurzel, der die Verträge von Base für den Selbsttest anmeldet.</summary>
 /// <remarks>
-/// Was das Modul Atlas.IDE.SelfTest von Base braucht: den Prüfpunkt problems.forFile (IAtlasSelfTestSource, #3638), weil
-/// Base den Problemspeicher besitzt, und das Ab- und Anmelden von Modulen in der laufenden IDE (IAtlasModuleCycle,
-/// #3926). Ohne das Modul bleibt es bei den Einträgen in der Registry. Atlas.IDE.Base.Shell.Composition.BaseContracts
-/// meldet sie mit den übrigen Verträgen an und nimmt sie zurück.</remarks>
+/// Was das Modul Atlas.IDE.SelfTest von Base braucht:
+/// - den Prüfpunkt problems.forFile (IAtlasSelfTestSource, #3638), weil Base den Problemspeicher besitzt, und die
+///   Prüfpunkte der Notfallpfade (#4013)
+/// - das Ab- und Anmelden von Modulen in der laufenden IDE (IAtlasModuleCycle, #3926)
+/// - das harte Beenden des Servers (IAtlasServerFault, #4013)
+/// Dazu hört Base auf den Störvorrat des Selbsttests (TAtlasFaultFeed). Ohne das Modul bleibt es bei den Einträgen in
+/// der Registry. Atlas.IDE.Base.Shell.Composition.BaseContracts meldet sie mit den übrigen Verträgen an und nimmt sie
+/// zurück.</remarks>
 unit Atlas.IDE.Base.Shell.Composition.SelfTestContracts;
 
 interface
@@ -18,11 +22,21 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Diagnostics.Contract,
+  Atlas.Plugin.Status.Contract,
+  Atlas.Plugin.Status.Lines,
+  Atlas.Plugin.Status.Registry,
+  Atlas.IDE.Base.Foundation.FaultInjection,
   Atlas.IDE.Base.Foundation.ModuleCycle,
   Atlas.IDE.Base.Foundation.SelfTest,
+  Atlas.IDE.Base.Adapters.SelfTestRecovery,
+  Atlas.IDE.Base.Core.Diagnostics.FaultFeed,
+  Atlas.IDE.Base.Core.Diagnostics.ServerFault,
   Atlas.IDE.Base.Core.Modules.Cycle,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Shell.Adapters.SelfTest;
+  Atlas.IDE.Base.Shell.Adapters.SelfTest,
+  Atlas.IDE.Base.Shell.Composition.HangGuard,
+  Atlas.IDE.Base.Shell.Composition.Session;
 
 /// <summary>Registry von Base; bei jedem Aufruf neu gelesen, nil nach ihrem Abbau.</summary>
 function RegistrySource: TFunc<TAtlasModuleRegistry>;
@@ -34,12 +48,56 @@ begin
     end;
 end;
 
-function ProvideSelfTestContracts: TArray<IAtlasRegistration>;
+/// <summary>Teile der laufenden IDE für die Prüfpunkte der Notfallpfade.</summary>
+function RecoveryHost(const ACycle: IAtlasModuleCycle): TAtlasSelfTestRecoveryHost;
 begin
+  Result.ServerRunning :=
+    function: Boolean
+    begin
+      Result := ServerInfo.Phase = TAtlasServerPhase.Running;
+    end;
+  Result.ServerStatus :=
+    function: string
+    var
+      mLine: IAtlasStatusItem;
+    begin
+      Result := '';
+      mLine := TAtlasStatusRegistry.Default.Find(TAtlasStatusLines.cServerId);
+      if mLine <> nil then
+      begin
+        Result := mLine.Text;
+      end;
+    end;
+  Result.Braked :=
+    function: TAtlasFeatures
+    begin
+      Result := BrakedFeatures;
+    end;
+  Result.Cycle := ACycle;
+end;
+
+/// <summary>Zugriff auf den Server dieser IDE.</summary>
+function ServerKill: TAtlasServerKill;
+begin
+  Result :=
+    function(AExitCode: Cardinal): Boolean
+    begin
+      Result := KillServer(AExitCode);
+    end;
+end;
+
+function ProvideSelfTestContracts: TArray<IAtlasRegistration>;
+var
+  mCycle: IAtlasModuleCycle;
+begin
+  mCycle := TAtlasModuleCycle.Create(RegistrySource());
   Result := TArray<IAtlasRegistration>.Create(
     AtlasModuleRegistry.Provide(IAtlasSelfTestSource, ProblemsSelfTestSource),
-    AtlasModuleRegistry.Provide(IAtlasModuleCycle,
-      TAtlasModuleCycle.Create(RegistrySource()) as IAtlasModuleCycle));
+    AtlasModuleRegistry.Provide(IAtlasSelfTestSource,
+      TAtlasSelfTestRecovery.Create(RecoveryHost(mCycle)) as IAtlasSelfTestSource),
+    AtlasModuleRegistry.Provide(IAtlasModuleCycle, mCycle),
+    AtlasModuleRegistry.Provide(IAtlasServerFault, TAtlasServerFault.Create(ServerKill()) as IAtlasServerFault),
+    TAtlasFaultFeed.Create(AtlasModuleRegistry, ReleaseFeature) as IAtlasRegistration);
 end;
 
 end.

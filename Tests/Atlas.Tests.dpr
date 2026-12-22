@@ -1070,6 +1070,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Answer.Tests in 'IDE.Expert\Atlas.IDE.Base.Core.Modules.Answer.Tests.pas',
   Atlas.IDE.Base.Core.Modules.Cycle.Tests in 'IDE.Expert\Atlas.IDE.Base.Core.Modules.Cycle.Tests.pas',
   Atlas.IDE.Base.Core.Diagnostics.FaultFeed.Tests in 'IDE.Expert\Atlas.IDE.Base.Core.Diagnostics.FaultFeed.Tests.pas',
+  Atlas.IDE.Base.Core.Diagnostics.ServerFault.Tests in 'IDE.Expert\Atlas.IDE.Base.Core.Diagnostics.ServerFault.Tests.pas',
   Atlas.Plugin.Registration.Tests in 'IDE.Expert\Atlas.Plugin.Registration.Tests.pas',
   Atlas.IDE.Base.Core.ModuleHost.Tests in 'IDE.Expert\Atlas.IDE.Base.Core.ModuleHost.Tests.pas',
   Atlas.IDE.Base.Core.Modules.Handshake.Tests in 'IDE.Expert\Atlas.IDE.Base.Core.Modules.Handshake.Tests.pas',
@@ -3311,6 +3312,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Entries in '..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Entries.pas',
   Atlas.IDE.Base.Core.Modules.Cycle in '..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Cycle.pas',
   Atlas.IDE.Base.Core.Diagnostics.FaultFeed in '..\Packages\Atlas.IDE.Base\Source\Core\Diagnostics\Atlas.IDE.Base.Core.Diagnostics.FaultFeed.pas',
+  Atlas.IDE.Base.Core.Diagnostics.ServerFault in '..\Packages\Atlas.IDE.Base\Source\Core\Diagnostics\Atlas.IDE.Base.Core.Diagnostics.ServerFault.pas',
   Atlas.IDE.Base.Core.Modules.FeatureParts in '..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.Modules.FeatureParts.pas',
   Atlas.IDE.Base.Core.Modules.ActivityItem in '..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.Modules.ActivityItem.pas',
   Atlas.IDE.Base.Core.Modules.Contributions in '..\Packages\Atlas.IDE.Base\Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Contributions.pas',
@@ -6973,7 +6975,9 @@ uses
   Atlas.IDE.Editor.Hover.Hosting.ProbeValue in '..\Packages\Atlas.IDE.Editor\Source\Hover\Hosting\Atlas.IDE.Editor.Hover.Hosting.ProbeValue.pas',
   Atlas.IDE.Editor.Signature.Hosting.ProbeView in '..\Packages\Atlas.IDE.Editor\Source\Signature\Hosting\Atlas.IDE.Editor.Signature.Hosting.ProbeView.pas',
   Atlas.IDE.Base.Adapters.SelfTestProblems.Tests in 'IDE.Expert\Atlas.IDE.Base.Adapters.SelfTestProblems.Tests.pas',
-  Atlas.IDE.Base.Adapters.SelfTestProblems in '..\Packages\Atlas.IDE.Base\Source\Adapters\Atlas.IDE.Base.Adapters.SelfTestProblems.pas';
+  Atlas.IDE.Base.Adapters.SelfTestRecovery.Tests in 'IDE.Expert\Atlas.IDE.Base.Adapters.SelfTestRecovery.Tests.pas',
+  Atlas.IDE.Base.Adapters.SelfTestProblems in '..\Packages\Atlas.IDE.Base\Source\Adapters\Atlas.IDE.Base.Adapters.SelfTestProblems.pas',
+  Atlas.IDE.Base.Adapters.SelfTestRecovery in '..\Packages\Atlas.IDE.Base\Source\Adapters\Atlas.IDE.Base.Adapters.SelfTestRecovery.pas';
 
 // Atlas-Symbol (#751) für die UI-Tests.
 {$R '..\Packages\Atlas.IDE.Base\Resources\Symbol\Atlas.Symbol.res'}

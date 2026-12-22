@@ -98,6 +98,8 @@ type
     destructor Destroy; override;
     /// <inheritdoc/>
     function Running: Boolean;
+    /// <inheritdoc/>
+    function Kill(AExitCode: Cardinal): Boolean;
     /// <summary>So lange darf der Server nach dem Ende der Eingabe noch aufräumen; beim Schließen der IDE wird er dann
     /// nicht beendet. 0 (Vorgabe): Er hat nichts aufzuräumen und wird nach 2 s, beim Schließen nach 400 ms beendet.
     /// </summary>
@@ -764,6 +766,11 @@ end;
 function TLspServerProcess.Running: Boolean;
 begin
   Result := (FProcess <> 0) and (WaitForSingleObject(FProcess, 0) = WAIT_TIMEOUT) and not FConnection.IsClosed;
+end;
+
+function TLspServerProcess.Kill(AExitCode: Cardinal): Boolean;
+begin
+  Result := Running and TerminateProcess(FProcess, AExitCode);
 end;
 
 end.

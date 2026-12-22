@@ -121,6 +121,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.TimeLimit,
   Atlas.Plugin.Diagnostics.Shutdown,
+  Atlas.Plugin.Lsp.StallConnection,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Settings.Access,
@@ -301,7 +302,8 @@ begin
   FServer := FAdapters.NewServer(APath, AArguments,
     function(const ASend: TLspSendProc): IAtlasLspConnection
     begin
-      Result := TLspClientConnection.Open(ASend, mClient);
+      // Hält Antworten nur zurück, solange der Selbsttest das verlangt (#4013).
+      Result := TAtlasStallConnection.Create(TLspClientConnection.Open(ASend, mClient));
     end);
   AClient := mClient;
   // Ende des Prozesses (z. B. im Task-Manager beendet) färbt das Statusfeld sofort rot (#591).

@@ -739,11 +739,13 @@
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.ModuleContributions.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.ModuleContributions.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.SelfTestProblems.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.SelfTestRecovery.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.ModuleHost.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Registry.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Entries.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Cycle.pas"/>
         <DCCReference Include="Source\Core\Diagnostics\Atlas.IDE.Base.Core.Diagnostics.FaultFeed.pas"/>
+        <DCCReference Include="Source\Core\Diagnostics\Atlas.IDE.Base.Core.Diagnostics.ServerFault.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.FeatureParts.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.ActivityItem.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Contributions.pas"/>

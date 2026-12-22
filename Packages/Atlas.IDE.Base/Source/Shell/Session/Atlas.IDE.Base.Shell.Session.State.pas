@@ -115,6 +115,9 @@ type
     function ServerIndexing(out APercent: Integer): Boolean;
     /// <summary>Wie ServerIndexing für den Vorgang AToken (ein Projekt der Gruppe, #2142).</summary>
     function ServerIndexingOf(const AToken: string; out APercent: Integer): Boolean;
+    /// <summary>Beendet den laufenden Server hart mit AExitCode (Störfall des Selbsttests, #4013); False ohne.
+    /// </summary>
+    function KillServer(AExitCode: Cardinal): Boolean;
     /// <summary>Zeile im Diagnoseprotokoll (nur mit Diagnose = 1).</summary>
     procedure Log(const AMessage: string);
     /// <summary>Zeile im Protokoll unabhängig von Diagnose, z. B. Hänger (#501).</summary>
@@ -310,6 +313,11 @@ begin
   begin
     Result.Skipped := FCrashSkips.Count;
   end;
+end;
+
+function TAtlasCodeInsightState.KillServer(AExitCode: Cardinal): Boolean;
+begin
+  Result := (FServer <> nil) and FServer.Kill(AExitCode);
 end;
 
 function TAtlasCodeInsightState.ServerIndexing(out APercent: Integer): Boolean;

@@ -392,6 +392,7 @@ Atlas.Plugin.Diagnostics.ModuleTime.Tests
 Atlas.Plugin.Diagnostics.LateCalls.Tests
 Atlas.Plugin.Diagnostics.FaultPoints.Tests
 Atlas.IDE.Base.Core.Diagnostics.FaultFeed.Tests
+Atlas.IDE.Base.Core.Diagnostics.ServerFault.Tests
 Atlas.Plugin.Lsp.StallConnection.Tests
 Atlas.Plugin.Diagnostics.PackageLoads.Tests
 Atlas.Plugin.Diagnostics.PluginReport.Tests
@@ -2774,6 +2775,7 @@ Atlas.IDE.Editor.Completion.Hosting.ProbeValue.Tests
 Atlas.IDE.Editor.Hover.Hosting.ProbeValue.Tests
 Atlas.IDE.Editor.Signature.Hosting.ProbeView.Tests
 Atlas.IDE.Base.Adapters.SelfTestProblems.Tests
+Atlas.IDE.Base.Adapters.SelfTestRecovery.Tests
 Lsp.UnitSearch.Tests
 Atlas.IDE.Welcome.Page.Providers.Rules.Tests
 Atlas.IDE.Welcome.Page.Saved.Tests
