@@ -356,6 +356,10 @@ Atlas.Plugin.Diagnostics.ModuleLoadView.Tests
 Atlas.Plugin.Diagnostics.ModuleTime.Tests
 Atlas.Plugin.Diagnostics.PackageLoads.Tests
 Atlas.Plugin.Diagnostics.PluginReport.Tests
+Atlas.Plugin.Diagnostics.GridLayout.Tests
+Atlas.Plugin.Diagnostics.StabilityView.Tests
+Atlas.Plugin.Diagnostics.StabilityModel.Tests
+Atlas.Plugin.Diagnostics.StabilityLayout.Tests
 Atlas.Plugin.Diagnostics.PluginTimings.Tests
 Atlas.Plugin.Diagnostics.Processes.Tests
 Atlas.Plugin.Diagnostics.StackRing.Tests
@@ -1879,6 +1883,7 @@ Atlas.Plugin.Editor.CommentLexer.Tests
 Atlas.IDE.Editor.LinkedEditing.Ranges.Tests
 Atlas.Plugin.Editor.MouseButtons.Tests
 Atlas.IDE.Base.Core.SafeMode.Tests
+Atlas.IDE.Base.Core.Diagnostics.Stability.Tests
 Atlas.IDE.Base.Core.MouseHistory.Tests
 Atlas.IDE.Editor.Structure.Hosting.GuideStroke.Tests
 Atlas.Plugin.EditorLines.CodeClip.Tests
@@ -2513,6 +2518,8 @@ Atlas.Plugin.Settings.Transfer.Tests
 Atlas.IDE.Tracker.Issues.Hosting.BoardCards.Tests
 Atlas.IDE.Tracker.Issues.Vcs.Tests
 Atlas.IDE.Tracker.Issues.IssueViewRules.Tests
+Atlas.IDE.Tracker.Issues.TextLinks.Tests
+Atlas.IDE.Tracker.Issues.TextStates.Tests
 Atlas.IDE.Editor.Refactoring.ChangeSignature.Tests
 Atlas.IDE.Editor.Refactoring.ClassExtraction.Tests
 Atlas.IDE.Editor.Refactoring.TypeChange.Tests

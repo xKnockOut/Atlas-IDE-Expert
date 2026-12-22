@@ -65,9 +65,11 @@ type
     procedure EditQueries;
     /// <summary>Filter der Sprint-Kachel aufheben (#1277): wieder alle meine Issues.</summary>
     procedure ClearFilter;
-    /// <summary>Tracker-Projekt wählen (#1927): '' = automatisch, "*" = alle (#1928), sonst
-    /// „projekt@verbindung“.</summary>
+    /// <summary>Tracker-Projekt wählen (#1927): '' = automatisch, "*" = alle (#1928), "+" = alle zusammen (#2645),
+    /// sonst „projekt@verbindung“.</summary>
     procedure SelectProject(const AKey: string);
+    /// <summary>Sortierung und Filter von „Alle zusammen“ (#2645); gilt, bis die IDE endet.</summary>
+    procedure SelectTogether(AOrder: TAtlasMergeOrder; const AFilter: TAtlasMergeFilter);
     /// <summary>„Tracker-Projekte bearbeiten …“: Seite Issue-Tracker öffnen.</summary>
     procedure EditProjects;
     /// <summary>Aktion AAction an der Zeile AIssue (wieder geöffnet #2127, „Prüfen“ #2126).</summary>

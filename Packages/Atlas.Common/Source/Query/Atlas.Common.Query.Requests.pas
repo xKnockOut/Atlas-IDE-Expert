@@ -5,7 +5,9 @@
 ///
 /// Anfrage atlas/query (nebenläufig im Arbeitsthread, $/cancelRequest bricht ab):
 ///   params {"uri": Datei oder Ordner des Arbeitsbereichs (Einstellungen), "query": Abfrage, "limit": n (0 = ohne
-///           Grenze), "fields": weitere Spalten, "format": "json" (Vorgabe), "markdown", "csv" oder "text"}
+///           Grenze), "members": Stellen je Gruppe bei group by (Vorgabe 0 = keine; alle Gruppen zusammen höchstens
+///           TQueryGroups.cMaxMembers, mindestens eine je Gruppe), "fields": weitere Spalten, "format": "json"
+///           (Vorgabe), "markdown", "csv" oder "text"}
 ///   Antwort {"enabled": true, "root": Projektordner, "format": "json", "data": {…}} mit den Daten aus
 ///   TQueryOutput.Json (Fehler mit Spalte und Vorschlag unter "data.error"), sonst {"enabled": true, "root": …,
 ///   "format": …, "text": "…"}; {"enabled": false} bei query.enabled = false.
@@ -85,6 +87,7 @@ type
 implementation
 
 uses
+  System.Math,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.ReferenceConfidence,
@@ -160,7 +163,8 @@ begin
     end);
 end;
 
-/// <summary>Abfrage aus AParams: query, limit und fields; EJsonRpcError ohne query.</summary>
+/// <summary>Abfrage aus AParams: query, limit, members (Stellen je Gruppe, #3924) und fields; EJsonRpcError ohne
+/// query.</summary>
 function RequestOf(const AParams: TJSONObject; const ACancellation: IJsonRpcCancellationToken): TQueryRequest;
 var
   mQuery: string;
@@ -193,6 +197,7 @@ begin
       end;
     end;
   end;
+  Result.Members := Max(0, Integer(TJsonRead.Int64Or(AParams, 'members', 0)));
   Result.Cancelled := CancelOf(ACancellation);
 end;
 
@@ -322,8 +327,9 @@ class function TQueryRequests.Calls(const AIndex: ISymbolIndex; const AEnsureUni
   const ASettings: TReferenceSettings): TQueryCallsFunc;
 begin
   Result :=
-    function(const ALocation: TSymbolLocation; AIncoming: Boolean): TArray<TQueryCall>
+    function(const ALocation: TSymbolLocation; AIncoming: Boolean; const AOnly: TArray<string>): TArray<TQueryCall>
     var
+      mFiles: TArray<string>;
       mResolver: TNameResolver;
       mItem: THierarchyItem;
       mCalls: TArray<THierarchyCall>;
@@ -336,8 +342,13 @@ begin
         mResolver.Namespaces := ANamespaces;
         if AIncoming then
         begin
+          mFiles := AOnly;
+          if mFiles = nil then
+          begin
+            mFiles := AFiles;
+          end;
           mCalls := THierarchies.IncomingCalls(THierarchyCallSource.Create(mResolver, AIndex, AReadText, nil), mItem,
-            AFiles, ASettings);
+            mFiles, ASettings);
         end
         else
         begin

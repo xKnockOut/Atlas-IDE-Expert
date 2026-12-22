@@ -47,6 +47,8 @@ type
     FReopened: TAtlasIdeIssueReopened;
     // Referenzgezählte Dienste: gehalten bis Stop.
     FRefs: TArray<IInterface>;
+    /// <summary>Tracker des aktuellen Projekts (auch aus der .atlas), dann ATargets; leer vor Start.</summary>
+    function WithCurrent(const ATargets: TArray<TAtlasTrackerTarget>): TArray<TAtlasTrackerTarget>;
   public
     /// <summary>Dienste über den Kontext AContext.</summary>
     constructor Create(AContext: TAtlasIdeIssuesContext);
@@ -63,6 +65,9 @@ type
     function UnseenOf(const ATarget: TAtlasTrackerTarget): TArray<string>;
     /// <summary>Tracker des aktuellen Projekts, dann die persönlichen Verbindungen.</summary>
     function NotifyTargets: TArray<TAtlasTrackerTarget>;
+    /// <summary>Tracker für Issue-Kennungen im Text (#2645): der des aktuellen Projekts (auch aus der .atlas),
+    /// dann Tracker-Projekte und Verbindungen aus den Einstellungen.</summary>
+    function LinkTargets: TArray<TAtlasTrackerTarget>;
     /// <summary>Gemeldetes Issue öffnen: Vorschau am ersten neuen Kommentar, sonst Browser.</summary>
     procedure OpenNotified(const ATarget: TAtlasTrackerTarget; const AKey: string; AAnchor: TDateTime);
     /// <summary>Die zuletzt abgefragte Liste aus „Meine Issues“ als Vorschläge, ohne Netz.</summary>
@@ -119,10 +124,16 @@ type
     /// <summary>Projekt der Sprint-Kachel: bei „Alle Tracker-Projekte“ (#1928) '', die Kachel kennt nur ein Board.
     /// </summary>
     function BoardProject: string;
-    procedure Start(const AIssue: TAtlasTrackerIssue);
-    /// <summary>„Prüfen …“ (#2126) für AIssue.</summary>
-    procedure Review(const AIssue: TAtlasTrackerIssue);
-    function CanStart: Boolean;
+    /// <summary>Projekt, dessen Arbeitskopie Branches und Commits zu Issues von ATarget nennt: das mit diesem
+    /// Tracker, sonst das aktuelle; bei GitHub nur das erste, denn „#42“ gilt nur im eigenen Repository.</summary>
+    function WorkProject(const ATarget: TAtlasTrackerTarget): string;
+    /// <summary>„Beginnen“ für AIssue im Projekt mit dem Tracker ATarget; ohne ein solches nichts.</summary>
+    procedure Start(const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue);
+    /// <summary>„Prüfen …“ (#2126) für AIssue im Projekt mit dem Tracker ATarget; ohne ein solches nichts.
+    /// </summary>
+    procedure Review(const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue);
+    /// <summary>„Beginnen“ möglich, und ein gezeigtes Projekt hat den Tracker ATarget.</summary>
+    function CanStart(const ATarget: TAtlasTrackerTarget): Boolean;
     procedure Settings;
     function Recent(const ATarget: TAtlasTrackerTarget): TArray<TAtlasTrackerIssue>;
     function Assist(const ATarget: TAtlasTrackerTarget; const AKey, AField: string): IAtlasCommentAssist;
@@ -134,12 +145,18 @@ type
       const ADone: TAtlasTrackerSendDone);
     procedure AssignMe(const ATarget: TAtlasTrackerTarget; const AKey: string; const ADone: TAtlasTrackerSendDone);
     function CanWrite(const ATarget: TAtlasTrackerTarget): Boolean;
-    procedure EndIssue(const AKey: string);
+    /// <summary>Ist AKey bei ATarget das aktuelle Issue des Projekts mit diesem Tracker?</summary>
+    function IsActive(const ATarget: TAtlasTrackerTarget; const AKey: string): Boolean;
+    /// <summary>AKey bei ATarget beenden, wenn es das aktuelle Issue ist.</summary>
+    procedure EndIssue(const ATarget: TAtlasTrackerTarget; const AKey: string);
+    /// <summary>Das aktuelle Issue des aktuellen Projekts beenden.</summary>
+    procedure EndCurrent;
     procedure Attach(const ATarget: TAtlasTrackerTarget; const AKey: string);
     function CanAttach: Boolean;
     procedure OpenBoard;
     procedure Updated;
     function ActiveTarget: TAtlasTrackerTarget;
+    /// <summary>Aktuelles Issue des Projekts mit dem Tracker aus ActiveTarget; '' ohne.</summary>
     function ActiveKey: string;
   end;
 
@@ -197,25 +214,40 @@ begin
   end;
 end;
 
-procedure TAtlasIssuesLink.Start(const AIssue: TAtlasTrackerIssue);
+function TAtlasIssuesLink.WorkProject(const ATarget: TAtlasTrackerTarget): string;
 begin
-  if (Keep <> nil) and (Context.Actions <> nil) then
+  Result := '';
+  if Keep = nil then
+  begin
+    Exit;
+  end;
+  Result := Context.Selection.ProjectOf(ATarget);
+  if (Result = '') and not SameText(ATarget.Provider, TAtlasTrackerTarget.cGitHub) then
+  begin
+    Result := Context.Selection.CurrentProject;
+  end;
+end;
+
+procedure TAtlasIssuesLink.Start(const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue);
+begin
+  // Issue aus einem anderen Tracker-Projekt (#2645): nie in der Arbeitskopie des gerade gewählten beginnen.
+  if (Keep <> nil) and (Context.Actions <> nil) and Context.Selection.FocusOn(ATarget) then
   begin
     Context.Actions.Start(AIssue, Services.Options.Start);
   end;
 end;
 
-procedure TAtlasIssuesLink.Review(const AIssue: TAtlasTrackerIssue);
+procedure TAtlasIssuesLink.Review(const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue);
 begin
-  if (Keep <> nil) and (Services.FTracking.Review <> nil) then
+  if (Keep <> nil) and (Services.FTracking.Review <> nil) and Context.Selection.FocusOn(ATarget) then
   begin
     Services.FTracking.Review.Review(AIssue, Services.Options);
   end;
 end;
 
-function TAtlasIssuesLink.CanStart: Boolean;
+function TAtlasIssuesLink.CanStart(const ATarget: TAtlasTrackerTarget): Boolean;
 begin
-  Result := (Keep <> nil) and Context.CanStart;
+  Result := (Keep <> nil) and Context.CanStart and (Context.Selection.ProjectOf(ATarget) <> '');
 end;
 
 procedure TAtlasIssuesLink.Settings;
@@ -305,9 +337,23 @@ begin
     Services.FTracking.Sync.Enabled(Context.ProviderOf(ATarget.Provider), ATarget);
 end;
 
-procedure TAtlasIssuesLink.EndIssue(const AKey: string);
+function TAtlasIssuesLink.IsActive(const ATarget: TAtlasTrackerTarget; const AKey: string): Boolean;
 begin
-  if (Keep <> nil) and (Context.Actions <> nil) and SameText(Context.ActiveKey, AKey) then
+  Result := (Keep <> nil) and (AKey <> '') and
+    SameText(Context.Selection.ActiveKeyOf(Context.Selection.ProjectOf(ATarget)), AKey);
+end;
+
+procedure TAtlasIssuesLink.EndIssue(const ATarget: TAtlasTrackerTarget; const AKey: string);
+begin
+  if IsActive(ATarget, AKey) and (Context.Actions <> nil) and Context.Selection.FocusOn(ATarget) then
+  begin
+    Context.Actions.EndActive;
+  end;
+end;
+
+procedure TAtlasIssuesLink.EndCurrent;
+begin
+  if (Keep <> nil) and (Context.Actions <> nil) and (Context.ActiveKey <> '') then
   begin
     Context.Actions.EndActive;
   end;
@@ -366,7 +412,7 @@ begin
   Result := '';
   if Keep <> nil then
   begin
-    Result := Context.ActiveKey;
+    Result := Context.Selection.ActiveKeyOf(Context.Selection.ProjectOf(ActiveTarget));
   end;
 end;
 
@@ -437,10 +483,7 @@ begin
   Result.EndIssue :=
     procedure
     begin
-      if mLink.Keep <> nil then
-      begin
-        mLink.EndIssue(mLink.Context.ActiveKey);
-      end;
+      mLink.EndCurrent;
     end;
   Result.Assist :=
     function(const ATarget: TAtlasTrackerTarget; const AKey, AField: string): IAtlasCommentAssist
@@ -472,14 +515,14 @@ begin
         mLink.Context.Hooks.Credentials(AProvider, ATarget);
     end;
   AHooks.Start :=
-    procedure(AIssue: TAtlasTrackerIssue)
+    procedure(ATarget: TAtlasTrackerTarget; AIssue: TAtlasTrackerIssue)
     begin
-      mLink.Start(AIssue);
+      mLink.Start(ATarget, AIssue);
     end;
   AHooks.CanStart :=
-    function: Boolean
+    function(ATarget: TAtlasTrackerTarget): Boolean
     begin
-      Result := mLink.CanStart;
+      Result := mLink.CanStart(ATarget);
     end;
   AHooks.Settings :=
     procedure
@@ -496,6 +539,15 @@ begin
     begin
       Result := mLink.CanAttach;
     end;
+  AHooks.LinkTargets :=
+    function: TArray<TAtlasTrackerTarget>
+    begin
+      Result := nil;
+      if mLink.Keep <> nil then
+      begin
+        Result := mLink.Services.LinkTargets;
+      end;
+    end;
 end;
 
 /// <summary>Reiter „Entwicklung“, Beenden und Kommentare der Vorschau.</summary>
@@ -504,11 +556,11 @@ var
   mLink: TAtlasIssuesLink;
 begin
   mLink := ALink;
-  // Reiter „Entwicklung“ (#1269): Branches und Commits aus der Arbeitskopie des aktuellen Projekts.
+  // Reiter „Entwicklung“ (#1269): Branches und Commits aus der Arbeitskopie des Projekts zum Issue.
   AHooks.Project :=
-    function: string
+    function(ATarget: TAtlasTrackerTarget): string
     begin
-      Result := mLink.Project;
+      Result := mLink.WorkProject(ATarget);
     end;
   AHooks.CanWrite :=
     function(ATarget: TAtlasTrackerTarget): Boolean
@@ -516,14 +568,14 @@ begin
       Result := mLink.CanWrite(ATarget);
     end;
   AHooks.IsActive :=
-    function(AKey: string): Boolean
+    function(ATarget: TAtlasTrackerTarget; AKey: string): Boolean
     begin
-      Result := (mLink.Keep <> nil) and (AKey <> '') and SameText(mLink.Context.ActiveKey, AKey);
+      Result := mLink.IsActive(ATarget, AKey);
     end;
   AHooks.EndIssue :=
-    procedure(AKey: string)
+    procedure(ATarget: TAtlasTrackerTarget; AKey: string)
     begin
-      mLink.EndIssue(AKey);
+      mLink.EndIssue(ATarget, AKey);
     end;
   AHooks.Comment :=
     procedure(const ATarget: TAtlasTrackerTarget; const AKey, AText: string; const ADone: TAtlasTrackerSendDone)
@@ -555,13 +607,13 @@ begin
     function(ATarget: TAtlasTrackerTarget; AIssue: TAtlasTrackerIssue): Boolean
     begin
       Result := (mLink.Keep <> nil) and (mLink.Services.FTracking.Review <> nil) and
-        not SameText(mLink.Context.ActiveKey, AIssue.Key) and
+        (mLink.Context.Selection.ProjectOf(ATarget) <> '') and not mLink.IsActive(ATarget, AIssue.Key) and
         TAtlasTrackerReview.Offered(AIssue.State, TAtlasIdeTrackerSync.Options(ATarget).ReviewStates);
     end;
   AHooks.Review :=
-    procedure(AIssue: TAtlasTrackerIssue)
+    procedure(ATarget: TAtlasTrackerTarget; AIssue: TAtlasTrackerIssue)
     begin
-      mLink.Review(AIssue);
+      mLink.Review(ATarget, AIssue);
     end;
 end;
 
@@ -605,17 +657,17 @@ begin
   Result.Start :=
     procedure(AIssue: TAtlasTrackerIssue)
     begin
-      mLink.Start(AIssue);
+      mLink.Start(mLink.ActiveTarget, AIssue);
     end;
   Result.Review :=
     procedure(AIssue: TAtlasTrackerIssue)
     begin
-      mLink.Review(AIssue);
+      mLink.Review(mLink.ActiveTarget, AIssue);
     end;
   Result.CanStart :=
     function: Boolean
     begin
-      Result := mLink.CanStart;
+      Result := mLink.CanStart(mLink.ActiveTarget);
     end;
   Result.ActiveKey :=
     function: string
@@ -791,14 +843,14 @@ begin
       Result := mLink.Recent(ATarget);
     end;
   Result.Start :=
-    procedure(AIssue: TAtlasTrackerIssue)
+    procedure(ATarget: TAtlasTrackerTarget; AIssue: TAtlasTrackerIssue)
     begin
-      mLink.Start(AIssue);
+      mLink.Start(ATarget, AIssue);
     end;
   Result.CanStart :=
-    function: Boolean
+    function(ATarget: TAtlasTrackerTarget): Boolean
     begin
-      Result := mLink.CanStart;
+      Result := mLink.CanStart(ATarget);
     end;
   Result.Report :=
     procedure(AText: string)
@@ -1138,7 +1190,8 @@ begin
   end;
 end;
 
-function TAtlasIdeIssuesServices.NotifyTargets: TArray<TAtlasTrackerTarget>;
+function TAtlasIdeIssuesServices.WithCurrent(const ATargets: TArray<TAtlasTrackerTarget>):
+  TArray<TAtlasTrackerTarget>;
 var
   mTarget: TAtlasTrackerTarget;
 begin
@@ -1147,13 +1200,23 @@ begin
   begin
     Exit;
   end;
-  // Der Tracker des aktuellen Projekts, dann die persönlichen Verbindungen (je Server zählt die erste).
   mTarget := FContext.TargetOf(FContext.Selection.CurrentProject);
   if mTarget.Server <> '' then
   begin
     Result := Result + [mTarget];
   end;
-  Result := Result + TAtlasIdeIssuesTargets.ConnectionTargets;
+  Result := Result + ATargets;
+end;
+
+function TAtlasIdeIssuesServices.NotifyTargets: TArray<TAtlasTrackerTarget>;
+begin
+  // Je Server zählt die erste.
+  Result := WithCurrent(TAtlasIdeIssuesTargets.ConnectionTargets);
+end;
+
+function TAtlasIdeIssuesServices.LinkTargets: TArray<TAtlasTrackerTarget>;
+begin
+  Result := WithCurrent(TAtlasIdeIssuesTargets.LinkTargets);
 end;
 
 procedure TAtlasIdeIssuesServices.OpenNotified(const ATarget: TAtlasTrackerTarget; const AKey: string;

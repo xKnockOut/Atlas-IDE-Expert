@@ -117,6 +117,7 @@ type
     IssueNotifyMoreText, IssueNotifySettings, WelcomeIssuesTitle, WelcomeIssuesTitleProject, WelcomeIssuesStatusTile,
     WelcomeIssuesStatusLine, WelcomeIssuesStatusHint, TrackerLoginSaved, TrackerLoginFailed, TrackerLoginInsecure,
     TrackerLoginTitle, TrackerLoginToken, TrackerLoginRemoved, WelcomeIssuesQueryDefault, IssuesProjectAll,
+    IssuesProjectTogether,
     WelcomeIssuesFollowCreated, WelcomeIssuesFollowSwitched, WelcomeIssuesFollowCheckedOut, WelcomeIssuesFollowKept,
     WelcomeIssuesFollowOtherKind, WelcomeIssuesFollowChanges, WelcomeIssuesFollowNoWorkingCopy,
     WelcomeIssuesFollowFailed);
@@ -689,6 +690,7 @@ const
      'Issue-Tracker: Zugang aus dem Anmeldespeicher von Windows entfernt.',
      'Mir zugewiesen',
      'Alle Tracker-Projekte',
+     'Alle zusammen',
      'Weitere Arbeitskopie %s: Branch %s angelegt.',
      'Weitere Arbeitskopie %s: auf Branch %s umgeschaltet.',
      'Weitere Arbeitskopie %s: Branch %s nach %s ausgecheckt.',
@@ -750,6 +752,7 @@ const
      'Issue tracker: access removed from the Windows Credential Manager.',
      'Assigned to me',
      'All tracker projects',
+     'All together',
      'Further working copy %s: branch %s created.',
      'Further working copy %s: switched to branch %s.',
      'Further working copy %s: branch %s checked out to %s.',

@@ -211,8 +211,9 @@ type
   TAtlasGuardMessage = reference to procedure(const AText: string);
   /// <summary>Stacktrace zur gerade behandelten Ausnahme; '' ohne.</summary>
   TAtlasGuardStackFunc = reference to function(AE: Exception): string;
-  /// <summary>Sicherung eines Features hat ausgelöst; AMessage ist die letzte Fehlermeldung (gekürzt).</summary>
-  TAtlasGuardTripped = reference to procedure(AFeature: TAtlasFeature; const AMessage: string);
+  /// <summary>Sicherung eines Features hat ausgelöst; AClassName ist die Klasse der letzten Ausnahme, AMessage ihre
+  /// Meldung (gekürzt). Die Meldung kann Namen aus dem Projekt enthalten, die Klasse nicht.</summary>
+  TAtlasGuardTripped = reference to procedure(AFeature: TAtlasFeature; const AClassName, AMessage: string);
 
   /// <summary>Messpunkte von Run und ReportProviderSlow; der Rekorder des Diagnose-Fensters leitet hiervon ab.
   /// </summary>
@@ -1066,7 +1067,7 @@ begin
     TReporting.Quietly(
       procedure
       begin
-        mTripped(AFeature, SafeMessage(AE.Message));
+        mTripped(AFeature, AE.ClassName, SafeMessage(AE.Message));
       end);
   end;
 end;

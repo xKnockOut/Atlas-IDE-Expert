@@ -14,7 +14,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Datenbank](#gruppe-database) | 7 |
 | [Compiler vorab](#gruppe-compiler) | 102 |
 | [Robustheit und Muster](#gruppe-robustness) | 16 |
-| [Migration](#gruppe-migration) | 7 |
+| [Migration](#gruppe-migration) | 8 |
 | [Performance](#gruppe-performance) | 7 |
 | [Sicherheit](#gruppe-security) | 12 |
 | [Komponenten](#gruppe-components) | 9 |
@@ -332,6 +332,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`asm-without-win64`](#asm-without-win64) | Assembler ohne Win64-Variante | Bug | Warnung |
 | [`char-count-as-bytes`](#char-count-as-bytes) | Zeichenzahl als Byteanzahl | Bug | Warnung |
 | [`ansi-api-call`](#ansi-api-call) | Ansi-Funktion mit umgewandeltem string | Bug | Warnung |
+| [`codepage-char-constant`](#codepage-char-constant) | Zeichenkonstante hängt von der Codepage ab | Bug | Warnung |
 
 <a id="gruppe-performance"></a>
 ### Performance
@@ -12068,4 +12069,23 @@ Richtig:
 
 ```pascal
 MessageBox(0, PChar(Text), 'Atlas', MB_OK);
+```
+
+<a id="codepage-char-constant"></a>
+### codepage-char-constant
+
+**Zeichenkonstante hängt von der Codepage ab** · Bug · Warnung · Gruppe Migration
+
+Umstellung auf Unicode (#4192): Zeichenkonstanten über 127 mit zwei Hexziffern (#$E4) oder dezimal (#228). Ohne {$HIGHCHARUNICODE ON} liest dcc sie als AnsiChar und wandelt sie über die ANSI-Codepage des übersetzenden Rechners in ein WideChar um: unter Codepage 1252 ist #$E4 ein ä, unter 936 oder 1251 ein anderes Zeichen oder dasselbe für mehrere Konstanten (W1063, doppelte case-Marken E2030). Mit vier Hexziffern (#$00E4) ist die Konstante ein WideChar, überall gleich. Auch gemeldet bei UTF8String, das dcc über die Codepage füllt. Still in Strings, Kommentaren und inaktiven Zweigen, mit {$HIGHCHARUNICODE ON} in der Datei, vor Delphi 2009, an Bereichsgrenzen (#$80..#$FF), in Ord(…), Byte(…) und anderen Ganzzahlumwandlungen und wo ein AnsiChar gemeint ist: in Mengen und Indizes (C in [#$E4], CharInSet), in AnsiChar(…), AnsiString(…) und RawByteString(…), in einer Anweisung oder Deklaration, die AnsiChar, AnsiString, RawByteString, ShortString, PAnsiChar oder TSysCharSet nennt, und wo Ziel der Zuweisung, case-Selektor oder Vergleichspartner sicher einen Ansi-Typ hat. Korrektur: die vierstellige Form mit dem Zeichen der Codepage 1252 (#$E4 zu #$00E4, #$80 zu #$20AC); sicher (auch für --fix) nur, wenn Ziel, Selektor oder Vergleichspartner sicher string, Char oder WideChar ist, sonst Konfidenz mittel. Ein {$HIGHCHARUNICODE ON} in einer Include-Datei sieht die Regel nicht.
+
+Mit Treffer:
+
+```pascal
+case C of #$E4: Result := 'ae'; end;
+```
+
+Richtig:
+
+```pascal
+case C of #$00E4: Result := 'ae'; end;
 ```

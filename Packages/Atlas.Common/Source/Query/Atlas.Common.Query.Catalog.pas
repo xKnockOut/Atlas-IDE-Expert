@@ -189,8 +189,8 @@ const
       'Beispiele von group by bevorzugen getestete Stellen ohne Befunde';
      En: 'Surrounding routine has tests: a caller is in a test unit (empty without call hierarchy); examples of ' +
       'group by prefer tested places without findings'),
-    (De: 'Befunde in der Zeile der Stelle (query_code; sonst leer)';
-     En: 'Findings on the line of the usage (query_code; empty elsewhere)'));
+    (De: 'Befunde in der Zeile der Stelle (query_code und --query; im Fenster leer)';
+     En: 'Findings on the line of the usage (query_code and --query; empty in the window)'));
 
 function Field(const AName: string; AType: TQueryFieldType; AEntities: TQueryEntities;
   const ADescription: string): TQueryFieldInfo;
