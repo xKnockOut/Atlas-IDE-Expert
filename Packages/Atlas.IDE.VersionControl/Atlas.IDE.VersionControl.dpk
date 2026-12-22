@@ -110,6 +110,7 @@ contains
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Services in 'Source\LocalHistory\Hosting\Atlas.IDE.VersionControl.LocalHistory.Hosting.Services.pas',
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Reader in 'Source\LocalHistory\Hosting\Atlas.IDE.VersionControl.LocalHistory.Hosting.Reader.pas',
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Actions in 'Source\LocalHistory\Hosting\Atlas.IDE.VersionControl.LocalHistory.Hosting.Actions.pas',
+  Atlas.IDE.VersionControl.LocalHistory.Hosting.Frame in 'Source\LocalHistory\Hosting\Atlas.IDE.VersionControl.LocalHistory.Hosting.Frame.pas' {AtlasLocalHistoryFrame: TFrame},
   Atlas.IDE.VersionControl.Shelf.Contract in 'Source\Shelf\Atlas.IDE.VersionControl.Shelf.Contract.pas',
   Atlas.IDE.VersionControl.Shelf.Patches in 'Source\Shelf\Atlas.IDE.VersionControl.Shelf.Patches.pas',
   Atlas.IDE.VersionControl.Shelf.Providers.Store in 'Source\Shelf\Atlas.IDE.VersionControl.Shelf.Providers.Store.pas',

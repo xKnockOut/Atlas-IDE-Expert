@@ -3847,6 +3847,12 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.LocalHistory.Hosting.Reader.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\LocalHistory\Hosting\Atlas.IDE.VersionControl.LocalHistory.Hosting.Actions.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.LocalHistory.Hosting.Actions.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\LocalHistory\Hosting\Atlas.IDE.VersionControl.LocalHistory.Hosting.Frame.pas">
+            <Form>AtlasLocalHistoryFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.LocalHistory.Hosting.Frame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Shelf\Atlas.IDE.VersionControl.Shelf.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Shelf\Atlas.IDE.VersionControl.Shelf.Patches.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Shelf\Atlas.IDE.VersionControl.Shelf.Providers.Store.pas"/>

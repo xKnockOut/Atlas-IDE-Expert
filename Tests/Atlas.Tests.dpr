@@ -3607,6 +3607,8 @@ uses
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Reader.Tests in 'IDE.Expert\Atlas.IDE.VersionControl.LocalHistory.Hosting.Reader.Tests.pas',
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Actions in '..\Packages\Atlas.IDE.VersionControl\Source\LocalHistory\Hosting\Atlas.IDE.VersionControl.LocalHistory.Hosting.Actions.pas',
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Actions.Tests in 'IDE.Expert\Atlas.IDE.VersionControl.LocalHistory.Hosting.Actions.Tests.pas',
+  Atlas.IDE.VersionControl.LocalHistory.Hosting.Frame in '..\Packages\Atlas.IDE.VersionControl\Source\LocalHistory\Hosting\Atlas.IDE.VersionControl.LocalHistory.Hosting.Frame.pas' {AtlasLocalHistoryFrame: TFrame},
+  Atlas.IDE.VersionControl.LocalHistory.Hosting.Frame.Tests in 'IDE.Expert\Atlas.IDE.VersionControl.LocalHistory.Hosting.Frame.Tests.pas',
   Atlas.IDE.VersionControl.Shelf.Contract in '..\Packages\Atlas.IDE.VersionControl\Source\Shelf\Atlas.IDE.VersionControl.Shelf.Contract.pas',
   Atlas.IDE.VersionControl.Shelf.Patches in '..\Packages\Atlas.IDE.VersionControl\Source\Shelf\Atlas.IDE.VersionControl.Shelf.Patches.pas',
   Atlas.IDE.VersionControl.Shelf.Providers.Store in '..\Packages\Atlas.IDE.VersionControl\Source\Shelf\Atlas.IDE.VersionControl.Shelf.Providers.Store.pas',

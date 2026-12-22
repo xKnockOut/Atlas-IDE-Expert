@@ -10,13 +10,13 @@ type
   /// <summary>Kennung eines Texts; Platzhalter stehen beim Text.</summary>
   TAtlasLocalHistoryTextId = (
     Caption, Compare, Restore, SetMark, RestoreFile, RestoreAll, Refresh, ShowAll, ShowMarks, ShowBuild,
-    ShowTests, ShowEdits, ShowOwn, SearchHint, ColumnTime, ColumnEvent, ColumnFiles, ColumnFile, ColumnChange,
-    Today, Yesterday, Baseline, Saved, BuildOk, BuildFailed, TestsGreen, TestsRed, BeforeEdit, BeforeVcs,
-    BeforeVcsPlain, BeforeRestore, BeforeRestoreTo, Own, StandOne, StandMany, MarkOne, MarkMany, DayOne, DayMany,
-    Folder, FilesHead, FilesHeadPlain, Same, Missing, Created, Unknown, Unreadable, Waiting, HintLater,
-    HintCreated, HintUnknown, HintMissing, HintGone, EmptyList, EmptyFilter, Loading, Off, NoFolder, NotRead,
-    NotKept, FilesLoading, FilesNone, CompareTitle, CompareSame, CompareNotRead, AskTitle, AskName, MarkFailed,
-    Preparing, ConfirmTitle, ConfirmHint, ConfirmApply, RestoreAction, Kept, SkipCreated, SkipUnknown,
+    ShowTests, ShowEdits, ShowOwn, ShowCaption, SearchHint, ColumnTime, ColumnEvent, ColumnFiles, ColumnFile,
+    ColumnChange, Today, Yesterday, Baseline, Saved, BuildOk, BuildFailed, TestsGreen, TestsRed, BeforeEdit,
+    BeforeVcs, BeforeVcsPlain, BeforeRestore, BeforeRestoreTo, Own, StandOne, StandMany, MarkOne, MarkMany,
+    DayOne, DayMany, Folder, FilesHead, FilesHeadPlain, Same, Missing, Created, Unknown, Unreadable, Waiting,
+    HintLater, HintCreated, HintUnknown, HintMissing, HintGone, EmptyList, EmptyFilter, Loading, Off, NoFolder,
+    NotRead, NotKept, FilesLoading, FilesNone, CompareTitle, CompareSame, CompareNotRead, AskTitle, AskName,
+    MarkFailed, Preparing, ConfirmTitle, ConfirmHint, ConfirmApply, RestoreAction, Kept, SkipCreated, SkipUnknown,
     SkipUnreadable, SkipUnsaved, SkipEncoding, AndMore, EntryGone, NothingToRestore, FormsOpen, AskWithoutMark,
     ChangedMeanwhile, NotApplied, RestoredFile, RestoredFiles, UndoInEditor, UndoInJournal, UndoInHistory, Keys);
 
@@ -52,6 +52,7 @@ const
      'Tests',
      'Umbauten',
      'Eigene Marken',
+     'Ereignisse',
      'Datei oder Marke suchen',
      'Zeit',
      'Ereignis',
@@ -146,6 +147,7 @@ const
      'Tests',
      'Refactorings',
      'Own marks',
+     'Events',
      'Search for a file or mark',
      'Time',
      'Event',
