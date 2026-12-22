@@ -35,14 +35,18 @@ const
     '(Vorgabe) oder SPDX 3.0.1 als JSON-Datei neben der exe bzw. nach "output"; bei einer Projektgruppe je ' +
     'Projekt eine Datei. Mit "map" bzw. einer neuen <Projekt>.map neben der exe werden die gelinkten Units ' +
     'abgeglichen. Die Antwort nennt Quelle, Zahl der Komponenten (ohne Lizenz, ohne Version), nicht aufgelöste ' +
-    'Units und die Datei; mit dryRun wird nichts geschrieben.';
+    'Units und die Datei; mit dryRun wird nichts geschrieben. Nur mit sbom.vulnerabilities = osv nennt sie auch ' +
+    'bekannte Schwachstellen: Dann fragt das Werkzeug OSV.dev im Netz, auch mit dryRun, und sendet Paketkennung ' +
+    'und Version. Keine Treffer sind kein Beleg für Sicherheit.';
     En: 'Bill of materials (SBOM, #3613) of a project from the uses hull, without a build: the Delphi installation ' +
     'per library group, libraries by their folder, packages of the project group and runtime files (DLLs, ' +
     'runtime packages) with version, license and SHA-256, plus the program with the SHA-256 of the exe. ' +
     'CycloneDX 1.6 (default) or SPDX 3.0.1 as a JSON file next to the exe or at "output"; for a project group ' +
     'one file per project. With "map" or a fresh <project>.map next to the exe the linked units are reconciled. ' +
     'The answer names the source, the number of components (without license, without version), unresolved ' +
-    'units and the file; with dryRun nothing is written.'),
+    'units and the file; with dryRun nothing is written. Only with sbom.vulnerabilities = osv it also names known ' +
+    'vulnerabilities: the tool then queries OSV.dev over the network, with dryRun too, sending package identifier ' +
+    'and version. No hits are no proof of safety.'),
     (De: '.dproj oder .groupproj; leer = die Projektdatei im Arbeitsordner';
     En: '.dproj or .groupproj; empty = the project file in the working folder'),
     (De: 'Konfiguration; Vorgabe Release'; En: 'Configuration; default Release'),
