@@ -3263,6 +3263,7 @@ uses
   Atlas.VersionControl.Repository.ServerCheck.Tests in 'IDE.Expert\Atlas.VersionControl.Repository.ServerCheck.Tests.pas',
   Atlas.VersionControl.Repository.BranchPlan.Tests in 'IDE.Expert\Atlas.VersionControl.Repository.BranchPlan.Tests.pas',
   Atlas.VersionControl.Repository.BranchCleanup.Tests in 'IDE.Expert\Atlas.VersionControl.Repository.BranchCleanup.Tests.pas',
+  Atlas.VersionControl.Repository.LineOrigin.Tests in 'IDE.Expert\Atlas.VersionControl.Repository.LineOrigin.Tests.pas',
   Atlas.VersionControl.Repository.BranchNames.Tests in 'IDE.Expert\Atlas.VersionControl.Repository.BranchNames.Tests.pas',
   Atlas.VersionControl.Repository.Pull.Tests in 'IDE.Expert\Atlas.VersionControl.Repository.Pull.Tests.pas',
   Atlas.VersionControl.Repository.Contract.Tests in 'IDE.Expert\Atlas.VersionControl.Repository.Contract.Tests.pas',

@@ -669,6 +669,34 @@ type
       out ACommits: TArray<TAtlasVcsLineCommit>): TAtlasVcsOutcome;
   end;
 
+  /// <summary>Ursprung einer Zeile hinter einem Merge (#2588).</summary>
+  TAtlasVcsLineOrigin = record
+    /// <summary>Revision, die die Zeile im Branch geändert hat (SVN mit Merge-Verfolgung); '' = blame nennt sie schon
+    /// selbst.</summary>
+    Revision: string;
+    /// <summary>Autor von Revision.</summary>
+    Author: string;
+    /// <summary>Zeitpunkt von Revision in UTC.</summary>
+    Date: TDateTime;
+    /// <summary>Ganze Nachricht von Revision; '' ohne Antwort des Servers.</summary>
+    Message: string;
+    /// <summary>Pfad der Datei im Repository in Revision ("/branches/x/src/A.pas"); Git ''.</summary>
+    Path: string;
+    /// <summary>Merge, mit dem die Zeile in den aktuellen Branch kam (Git: Commit, SVN: Revision); '' ohne.</summary>
+    Merge: string;
+  end;
+
+  /// <summary>Ursprung einer Zeile hinter einem Merge (#2588); Git und SVN bieten diese Schnittstelle zusätzlich zu
+  /// IAtlasVersionControl (Supports). Startet Prozesse, SVN spricht mit dem Server: nur im Hintergrund und nur auf
+  /// Anforderung (svn blame -g ist langsam).</summary>
+  IAtlasVcsLineOrigin = interface
+    ['{2D5F8B61-7C3E-4A90-B1D4-6E8F2C9A7053}']
+    /// <summary>Ursprung der Zeile ALine (1-basiert, im Stand Git HEAD bzw. SVN BASE) von AFileName, für die blame
+    /// ARevision nennt. Ohne Merge Ok mit leerem AOrigin.</summary>
+    function LineOrigin(const AFileName: string; ALine: Integer; const ARevision: string;
+      out AOrigin: TAtlasVcsLineOrigin): TAtlasVcsOutcome;
+  end;
+
   /// <summary>Entwicklung zu einem Issue (#1269): Commits mit der Kennung, Branches, Abstand zur Basis und Inhalt
   /// einer Datei in einem Commit. Git, SVN und die leere Umsetzung bieten diese Schnittstelle zusätzlich zu
   /// IAtlasVersionControl (Supports). Git liest nur das lokale Repository (auch die Remote-Branches seit dem letzten

@@ -3495,6 +3495,7 @@
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.ServerCheck.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.BranchPlan.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.BranchCleanup.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.LineOrigin.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.BranchNames.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Pull.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Contract.Tests.pas"/>

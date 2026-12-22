@@ -57,6 +57,10 @@
 ///                rückwärts verfolgt (Atlas.VersionControl.Repository.Internals.LineTrace). Statt
 ///                je Revision „svn blame -r“ reichen so zwei Aufrufe für N
 ///                Revisionen; 200 Revisionen bleiben weit unter 5 s.
+/// Ursprung einer Zeile hinter einem Merge (IAtlasVcsLineOrigin, #2588), mit dem Server:
+///   LineOrigin   blame -g --xml -r &lt;Revision − 1&gt;:BASE &lt;Pfad&gt;@BASE, dann die Nachricht im Branch mit
+///                log --xml -c &lt;r&gt; ^/&lt;Pfad im Branch&gt;@&lt;r&gt;. Der Bereich ab der Revision davor hält
+///                blame -g kurz; BASE, weil -g bei lokalen Änderungen die Zeilen verschiebt
 /// Entwicklung zu einem Issue (IAtlasVcsHistory, #1269), alle mit dem Server:
 ///   SearchLog    info --xml . (Pfad der Arbeitskopie), dann
 ///                log --xml -v --search &lt;Text&gt; -l N ^/ (ganzes Repository,
@@ -142,7 +146,7 @@ type
   end;
 
   /// <summary>Zeilen- und Projektgeschichte von SVN.</summary>
-  TAtlasSvnHistoryPart = class(TAtlasSvnPart, IAtlasVcsLineHistory, IAtlasVcsHistory,
+  TAtlasSvnHistoryPart = class(TAtlasSvnPart, IAtlasVcsLineHistory, IAtlasVcsLineOrigin, IAtlasVcsHistory,
     IAtlasVcsBranchOverview)
   public const
     /// <summary>Höchstens so viele Revisionen je Aufruf von Messages.</summary>
@@ -181,6 +185,10 @@ type
     /// <inheritdoc/>
     function LineHistory(const AFileName: string; AFirstLine, ALastLine, AMaxRevisions: Integer;
       out ACommits: TArray<TAtlasVcsLineCommit>): TAtlasVcsOutcome;
+    { IAtlasVcsLineOrigin }
+    /// <inheritdoc/>
+    function LineOrigin(const AFileName: string; ALine: Integer; const ARevision: string;
+      out AOrigin: TAtlasVcsLineOrigin): TAtlasVcsOutcome;
     { IAtlasVcsHistory }
     /// <inheritdoc/>
     function SearchLog(const AText: string; AMax: Integer; out AEntries: TArray<TAtlasVcsLogEntry>): TAtlasVcsOutcome;
@@ -231,7 +239,7 @@ type
 
   TAtlasSvnVersionControl = class(TInterfacedObject, IAtlasVersionControl, IAtlasVcsLocalWork, IAtlasVcsIncoming,
     IAtlasVcsUpdate, IAtlasVcsBranching, IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnDeletedPaths, IAtlasVcsSvnExternals,
-    IAtlasVcsLineHistory,
+    IAtlasVcsLineHistory, IAtlasVcsLineOrigin,
     IAtlasVcsHistory, IAtlasVcsBranchOverview, IAtlasVcsComparison)
   public const
     /// <summary>Höchstens so viele Revisionen je Aufruf von Messages.</summary>
@@ -320,9 +328,9 @@ type
     /// <summary>IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnDeletedPaths und IAtlasVcsSvnExternals.</summary>
     property WorkingCopyPart: TAtlasSvnWorkingCopyPart read FWorkingCopyPart
       implements IAtlasVcsSvnWorkingCopy, IAtlasVcsSvnDeletedPaths, IAtlasVcsSvnExternals;
-    /// <summary>IAtlasVcsLineHistory, IAtlasVcsHistory und IAtlasVcsBranchOverview.</summary>
-    property HistoryPart: TAtlasSvnHistoryPart read FHistoryPart implements IAtlasVcsLineHistory, IAtlasVcsHistory,
-      IAtlasVcsBranchOverview;
+    /// <summary>IAtlasVcsLineHistory, IAtlasVcsLineOrigin, IAtlasVcsHistory und IAtlasVcsBranchOverview.</summary>
+    property HistoryPart: TAtlasSvnHistoryPart read FHistoryPart implements IAtlasVcsLineHistory,
+      IAtlasVcsLineOrigin, IAtlasVcsHistory, IAtlasVcsBranchOverview;
     /// <summary>IAtlasVcsComparison.</summary>
     property ComparisonPart: TAtlasSvnComparisonPart read FComparisonPart implements IAtlasVcsComparison;
   end;
@@ -1277,6 +1285,44 @@ begin
   if Result = TAtlasVcsOutcome.Ok then
   begin
     ACommits := TracedCommits(mLog, mDiffs, AFirstLine, ALastLine);
+  end;
+end;
+
+{ IAtlasVcsLineOrigin (#2588) }
+
+function TAtlasSvnHistoryPart.LineOrigin(const AFileName: string; ALine: Integer; const ARevision: string;
+  out AOrigin: TAtlasVcsLineOrigin): TAtlasVcsOutcome;
+var
+  mRelative: string;
+  mOutput: TBytes;
+  mLog: TArray<TAtlasVcsLineCommit>;
+begin
+  AOrigin := Default(TAtlasVcsLineOrigin);
+  if not VcsRelativePath(FRoot, AFileName, mRelative) or (ALine < 1) or not IsRevision(ARevision) then
+  begin
+    Exit(TAtlasVcsOutcome.Failed);
+  end;
+  Result := Svn(['blame', '-g', '--xml', '-r', IntToStr(Max(0, StrToInt(ARevision) - 1)) + ':BASE',
+    mRelative + '@BASE'], mOutput);
+  try
+    if (Result <> TAtlasVcsOutcome.Ok) or not TAtlasSvnParser.ParseOrigin(VcsUtf8(mOutput), ALine, AOrigin) then
+    begin
+      Exit;
+    end;
+    // Nur im Branch: Auf der Datei der Arbeitskopie kennt svn log die Revision nicht. Ohne Antwort gilt der Ursprung
+    // ohne Nachricht.
+    if IsRevision(AOrigin.Revision) and (Copy(AOrigin.Path, 1, 1) = '/') and (Svn(['log', '--xml', '-c',
+      AOrigin.Revision, '^' + AOrigin.Path + '@' + AOrigin.Revision], mOutput) = TAtlasVcsOutcome.Ok) then
+    begin
+      mLog := TAtlasSvnParser.ParseLog(VcsUtf8(mOutput));
+      if Length(mLog) > 0 then
+      begin
+        AOrigin.Message := mLog[0].Message;
+      end;
+    end;
+  except
+    on EAtlasVcsParse do
+      Result := TAtlasVcsOutcome.Failed;
   end;
 end;
 

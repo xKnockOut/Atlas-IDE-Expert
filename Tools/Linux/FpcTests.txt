@@ -474,6 +474,7 @@ Atlas.ToolsApi.Windows.DockPlan.Tests
 # Atlas.VersionControl.Repository
 Atlas.VersionControl.Repository.BranchNames.Tests
 Atlas.VersionControl.Repository.BranchCleanup.Tests
+Atlas.VersionControl.Repository.LineOrigin.Tests
 Atlas.VersionControl.Repository.BranchPlan.Tests
 Atlas.VersionControl.Repository.Internals.GitParser.Tests
 Atlas.VersionControl.Repository.Internals.SvnExternals.Tests
