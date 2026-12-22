@@ -352,6 +352,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.PathSuggestions.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.PathSuggestions.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.SuggestDialog.pas"/>
+        <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.VersionDialogs.pas"/>
         <DCCReference Include="Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.ProjectPicker.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssuesServices.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssuesLink.pas"/>

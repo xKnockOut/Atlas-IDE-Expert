@@ -383,6 +383,7 @@ contains
   Atlas.IDE.Tracker.Issues.PathSuggestions in 'Source\Issues\Atlas.IDE.Tracker.Issues.PathSuggestions.pas',
   Atlas.IDE.Tracker.Shell.PathSuggestions in 'Source\Shell\Atlas.IDE.Tracker.Shell.PathSuggestions.pas',
   Atlas.IDE.Tracker.Issues.Hosting.SuggestDialog in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.SuggestDialog.pas',
+  Atlas.IDE.Tracker.Issues.Hosting.VersionDialogs in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.VersionDialogs.pas',
   Atlas.IDE.Tracker.Issues.Hosting.ProjectPicker in 'Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.ProjectPicker.pas',
   Atlas.IDE.Tracker.Issues.IssuesServices in 'Source\Issues\Atlas.IDE.Tracker.Issues.IssuesServices.pas',
   Atlas.IDE.Tracker.Issues.IssuesLink in 'Source\Issues\Atlas.IDE.Tracker.Issues.IssuesLink.pas',

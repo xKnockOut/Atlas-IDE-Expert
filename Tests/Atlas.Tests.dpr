@@ -1851,6 +1851,8 @@ uses
   Atlas.IDE.Tracker.Shell.SettingsProjects in '..\Packages\Atlas.IDE.Tracker\Source\Shell\Atlas.IDE.Tracker.Shell.SettingsProjects.pas',
   Atlas.IDE.Tracker.Shell.SettingsPaths in '..\Packages\Atlas.IDE.Tracker\Source\Shell\Atlas.IDE.Tracker.Shell.SettingsPaths.pas',
   Atlas.IDE.Tracker.Issues.Hosting.SuggestDialog in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.SuggestDialog.pas',
+  Atlas.IDE.Tracker.Issues.Hosting.VersionDialogs in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.VersionDialogs.pas',
+  Atlas.IDE.Tracker.Issues.Hosting.VersionDialogs.Tests in 'IDE.Expert\Atlas.IDE.Tracker.Issues.Hosting.VersionDialogs.Tests.pas',
   Atlas.IDE.Tracker.Issues.Hosting.ProjectPicker in '..\Packages\Atlas.IDE.Tracker\Source\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.ProjectPicker.pas',
   Atlas.IDE.Tracker.Shell.SettingsQueries in '..\Packages\Atlas.IDE.Tracker\Source\Shell\Atlas.IDE.Tracker.Shell.SettingsQueries.pas',
   Atlas.IDE.Tracker.Shell.SettingsSnippets in '..\Packages\Atlas.IDE.Tracker\Source\Shell\Atlas.IDE.Tracker.Shell.SettingsSnippets.pas',
