@@ -157,6 +157,21 @@ begin
   mStep.Kind := TAtlasScenarioStepKind.WaitFor;
   mStep.Condition := TestContains('hover.text', 'x');
   Assert.AreEqual('hover.text', TAtlasScenarioFailures.StepText(mStep));
+  mStep.Kind := TAtlasScenarioStepKind.Hold;
+  Assert.AreEqual('hover.text', TAtlasScenarioFailures.StepText(mStep));
+  mStep.Command := 'atlas.notes';
+  mStep.Kind := TAtlasScenarioStepKind.Unload;
+  Assert.AreEqual('unload atlas.notes', TAtlasScenarioFailures.StepText(mStep));
+  mStep.WholePackage := True;
+  Assert.AreEqual('unload package atlas.notes', TAtlasScenarioFailures.StepText(mStep));
+  mStep.Kind := TAtlasScenarioStepKind.Load;
+  Assert.AreEqual('load atlas.notes', TAtlasScenarioFailures.StepText(mStep));
+  mStep.Kind := TAtlasScenarioStepKind.Fault;
+  mStep.Command := 'server.kill';
+  Assert.AreEqual('server.kill', TAtlasScenarioFailures.StepText(mStep));
+  mStep.Command := 'provider.throw';
+  mStep.Fault.Name := 'Hover';
+  Assert.AreEqual('provider.throw Hover', TAtlasScenarioFailures.StepText(mStep));
 end;
 
 procedure TAtlasScenarioFailuresTests.LogExceptionNamesLineAndStep;

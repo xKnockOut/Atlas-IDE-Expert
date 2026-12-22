@@ -42,7 +42,8 @@ type
     /// <summary>Steht in der Protokollzeile eine Ausnahme (Fehlerzeile von Atlas oder eine bekannte
     /// Ausnahmeklasse)?</summary>
     class function IsLogException(const ALine: string): Boolean; static;
-    /// <summary>Text des Schritts für Ergebnis und Fenster: Befehl oder Taste, bei „warten“ der Prüfpunkt.</summary>
+    /// <summary>Text des Schritts für Ergebnis und Fenster: Befehl oder Taste, bei „warten“ und „halten“ der Prüfpunkt,
+    /// beim Ab- und Anmelden dazu das Modul, bei einer Störung ihr Name und was sie trifft.</summary>
     class function StepText(const AStep: TAtlasScenarioStep): string; static;
   end;
 
@@ -56,6 +57,9 @@ const
   cProbeNotReady = 'The probe %s is not ready';
   cHostException = '%s: %s';
   cRunStopped = 'Stopped by the user';
+  cUnloadStep = 'unload ';
+  cUnloadPackageStep = 'unload package ';
+  cLoadStep = 'load ';
   cLogException = 'Exception in atlas.log: %s';
   cAtlasErrorMarker = ' · Fehler in '; // german-ok: so beginnt eine Fehlerzeile im atlas.log (Protokoll ist deutsch)
   cLogMarkers: array[0..5] of string = (cAtlasErrorMarker, 'Exception:', 'EAccessViolation', 'EInvalidPointer',
@@ -165,12 +169,22 @@ end;
 
 class function TAtlasScenarioFailures.StepText(const AStep: TAtlasScenarioStep): string;
 begin
-  if AStep.Kind = TAtlasScenarioStepKind.WaitFor then
-  begin
-    Result := AStep.Condition.Probe;
-  end
+  case AStep.Kind of
+    TAtlasScenarioStepKind.WaitFor, TAtlasScenarioStepKind.Hold:
+      Result := AStep.Condition.Probe;
+    TAtlasScenarioStepKind.Unload:
+      begin
+        Result := cUnloadStep + AStep.Command;
+        if AStep.WholePackage then
+        begin
+          Result := cUnloadPackageStep + AStep.Command;
+        end;
+      end;
+    TAtlasScenarioStepKind.Load:
+      Result := cLoadStep + AStep.Command;
+    TAtlasScenarioStepKind.Fault:
+      Result := Trim(AStep.Command + ' ' + AStep.Fault.Name);
   else
-  begin
     Result := AStep.Command;
   end;
 end;

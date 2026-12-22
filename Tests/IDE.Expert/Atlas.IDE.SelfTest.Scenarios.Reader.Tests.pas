@@ -85,7 +85,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Tests.TempFolder,
-  Atlas.IDE.Base.Foundation.FaultInjection,
+  Atlas.Plugin.Diagnostics.Contract.Faults,
   Atlas.IDE.SelfTest.Scenarios.Contract,
   Atlas.IDE.SelfTest.Scenarios.Reader;
 

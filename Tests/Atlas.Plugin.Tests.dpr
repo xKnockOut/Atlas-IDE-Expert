@@ -66,6 +66,7 @@ uses
   Atlas.Plugin.Diagnostics.BugReport in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.BugReport.pas',
   Atlas.Plugin.Diagnostics.Contract in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Contract.pas',
   Atlas.Plugin.Diagnostics.Contract.LateCalls in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Contract.LateCalls.pas',
+  Atlas.Plugin.Diagnostics.Contract.Faults in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Contract.Faults.pas',
   Atlas.Plugin.Diagnostics.RunningFeature in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.RunningFeature.pas',
   Atlas.Plugin.Diagnostics.Guard in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Guard.pas',
   Atlas.Plugin.Diagnostics.LateCalls in '..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.LateCalls.pas',

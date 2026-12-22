@@ -45,6 +45,8 @@ requires
 contains
   Atlas.IDE.SelfTest.Scenarios.Contract in 'Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Contract.pas',
   Atlas.IDE.SelfTest.Scenarios.Conditions in 'Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Conditions.pas',
+  Atlas.IDE.SelfTest.Scenarios.Modules in 'Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Modules.pas',
+  Atlas.IDE.SelfTest.Scenarios.HangMeter in 'Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.HangMeter.pas',
   Atlas.IDE.SelfTest.Scenarios.Paths in 'Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Paths.pas',
   Atlas.IDE.SelfTest.Scenarios.Failures in 'Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Failures.pas',
   Atlas.IDE.SelfTest.Scenarios.Keys in 'Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Keys.pas',

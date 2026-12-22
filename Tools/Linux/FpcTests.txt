@@ -2722,6 +2722,9 @@ Core.Workspace.IndexGaps.Tests
 Rules.IndexDependency.Tests
 Rules.Scopes.Tests
 Atlas.IDE.SelfTest.Scenarios.Conditions.Tests
+Atlas.IDE.SelfTest.Scenarios.Modules.Tests
+Atlas.IDE.SelfTest.Scenarios.Stepper.Tests
+Atlas.IDE.SelfTest.Scenarios.HangMeter.Tests
 Atlas.IDE.SelfTest.Scenarios.Places.Tests
 Atlas.IDE.SelfTest.Scenarios.Reader.Tests
 Atlas.IDE.SelfTest.Shell.Texts.Tests

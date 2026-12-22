@@ -176,6 +176,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Deadline.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Contract.LateCalls.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Contract.Faults.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.RunningFeature.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Guard.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.GuiHandles.pas"/>
@@ -732,6 +733,7 @@
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.FeatureTable.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.Modules.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.ModuleCycle.pas"/>
+        <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.FaultInjection.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.ModuleContributions.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.ModuleContributions.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.SelfTestProblems.pas"/>

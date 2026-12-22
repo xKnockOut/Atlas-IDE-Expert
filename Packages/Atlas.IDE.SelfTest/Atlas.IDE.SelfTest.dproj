@@ -100,6 +100,8 @@
         <DCCReference Include="Atlas.IDE.Base.dcp"/>
         <DCCReference Include="Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Contract.pas"/>
         <DCCReference Include="Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Conditions.pas"/>
+        <DCCReference Include="Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Modules.pas"/>
+        <DCCReference Include="Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.HangMeter.pas"/>
         <DCCReference Include="Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Paths.pas"/>
         <DCCReference Include="Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Failures.pas"/>
         <DCCReference Include="Source\Scenarios\Atlas.IDE.SelfTest.Scenarios.Keys.pas"/>

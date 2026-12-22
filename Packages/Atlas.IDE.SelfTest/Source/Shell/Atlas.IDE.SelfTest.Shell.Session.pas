@@ -230,7 +230,7 @@ begin
   begin
     Exit;
   end;
-  FSets.Load(FEnv.ScenarioFolder);
+  FSets.Load(FEnv.ScenarioFolder, FHost.Disruption.Modules);
   ResetResults;
   Show;
 end;
