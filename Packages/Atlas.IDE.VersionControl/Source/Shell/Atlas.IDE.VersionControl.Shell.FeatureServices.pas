@@ -50,7 +50,6 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.Access,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Tools,
   Atlas.VersionControl.Repository.Composition,
