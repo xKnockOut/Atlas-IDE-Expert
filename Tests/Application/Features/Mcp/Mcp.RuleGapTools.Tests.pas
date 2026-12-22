@@ -80,8 +80,8 @@ type
   public
     function Check(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings):
       TArray<TRuleFinding>;
-    function CheckOver(const AIndex: ISymbolIndex; const AFileName, ARelativePath, AText: string;
-      const ASettings: TServerSettings): TArray<TRuleFinding>;
+    function CheckOver(const AIndex: ISymbolIndex; const ARules: TArray<string>; const AFileName, ARelativePath,
+      AText: string; const ASettings: TServerSettings): TArray<TRuleFinding>;
     function Actions(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings;
       const ARange: TTextRange): TArray<TCodeAction>;
   end;
@@ -95,8 +95,8 @@ begin
   Result[0].Range.StartPos.Line := 4;
 end;
 
-function TFixedChecks.CheckOver(const AIndex: ISymbolIndex; const AFileName, ARelativePath, AText: string;
-  const ASettings: TServerSettings): TArray<TRuleFinding>;
+function TFixedChecks.CheckOver(const AIndex: ISymbolIndex; const ARules: TArray<string>; const AFileName,
+  ARelativePath, AText: string; const ASettings: TServerSettings): TArray<TRuleFinding>;
 begin
   Result := Check(AFileName, ARelativePath, AText, ASettings);
 end;

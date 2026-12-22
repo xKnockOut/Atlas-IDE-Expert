@@ -177,7 +177,7 @@ uses
   Adapters.Lsp.DcuFiles,
   Lsp.ProjectSbom,
   Lsp.SbomDetails,
-  Shell.Composition.Sbom,
+  Shell.Composition.Platform,
   Lsp.ProjectOptionSearch,
   Lsp.UnitSources,
   Lsp.ConditionalOverview,
@@ -464,7 +464,7 @@ end;
 
 function SbomHost: TCoreSbomHost;
 begin
-  Result := TShellSbom.Host;
+  Result := TShellPlatformAdapters.SbomHost;
 end;
 
 function TShellServerCommands.SbomSettings: TLspSbomSettingsFunc;

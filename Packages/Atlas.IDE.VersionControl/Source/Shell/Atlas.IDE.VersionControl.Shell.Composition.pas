@@ -38,7 +38,6 @@ uses
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.VersionControl.Shell.Commands,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
   Atlas.IDE.VersionControl.Shell.LineComparison,
   Atlas.IDE.VersionControl.Shell.FormCompare,
   Atlas.IDE.VersionControl.Shell.Sessions,
@@ -49,6 +48,7 @@ uses
   Atlas.IDE.VersionControl.Repository.Service,
   Atlas.IDE.VersionControl.Branching.Contract,
   Atlas.IDE.VersionControl.Branching.Hosting.Flow,
+  Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
   Atlas.Plugin.Setup.Checklist,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
@@ -98,6 +98,8 @@ begin
   TAtlasIdeBranching.Services := TAtlasVcsFeatureServices.Branching(mVcs, RebuildIndex());
   TAtlasIdeWorkingCopies.Services := TAtlasVcsFeatureServices.WorkingCopies(mVcs);
   TAtlasIdeVcs.Bind(mVcs, TAtlasVcsDialogsAdapter.Create);
+  // Branch-Übersicht (#2586): Fenster „Atlas-Branches“, auch das aus dem Desktop der IDE.
+  TAtlasIdeBranchOverview.Install(TAtlasVcsFeatureServices.BranchOverview(mVcs));
   // Änderungsmarken und Zeilenhistorie (#507, #1905) mit wählbarer Vergleichsbasis (#898).
   TAtlasVcsShellLineComparison.Start(mVcs, TAtlasIdeHost.Messages());
   // Fenster „Atlas-Formularvergleich“ (#2583).
@@ -114,6 +116,7 @@ begin
   // Zuerst den Zugang von Base zurücknehmen: Danach erreicht kein Aufruf mehr das Modul (Regel 3).
   TAtlasVcsShellLineComparison.Stop;
   TAtlasIdeGeneratedFiles.Uninstall;
+  TAtlasIdeBranchOverview.Uninstall;
   TAtlasIdeVcs.Unbind;
   TAtlasIdeWorkingCopies.Services := Default(TAtlasVcsWorkingCopiesServices);
   TAtlasIdeBranching.Services := Default(TAtlasVcsBranchingServices);
@@ -179,17 +182,19 @@ begin
   Result.ApplyFeatures :=
     procedure
     begin
-      TAtlasIdeLineChanges.ApplySettings;
+      TAtlasVcsShellLineComparison.ApplySettings;
       TAtlasIdeGeneratedFiles.ApplySettings;
+      TAtlasIdeBranchOverview.ApplySettings;
     end;
   Result.FeaturesThemeChanged :=
     procedure
     begin
-      TAtlasIdeLineChanges.ThemeChanged;
+      TAtlasVcsShellLineComparison.ThemeChanged;
       TAtlasVcsShellFormCompare.ThemeChanged;
       TAtlasVcsShellStructureView.ThemeChanged;
       TAtlasVcsShellShelf.ThemeChanged;
       TAtlasIdeGeneratedFiles.ThemeChanged;
+      TAtlasIdeBranchOverview.ThemeChanged;
     end;
 end;
 
@@ -211,9 +216,8 @@ function RegisterModule: Boolean;
 var
   mRegistry: IAtlasModuleRegistry;
   mModule: TAtlasVcsModule;
-  mRef: IInterface;
+  mRef, mCommands: IInterface;
   mPart: IAtlasFeaturePart;
-  mCommands: IInterface;
 begin
   Result := False;
   // Regel 7: zuerst die Vertragsversion von Base, gegen die dieses Modul übersetzt ist.
@@ -232,8 +236,8 @@ begin
   // Vertrag in der Registry (#1903): Beiträge anderer Module zum Optionsdialog (Branches zu Issues des Trackers)
   // finden darüber ihren Gastgeber. Genutzt wird der Dienst weiter über TAtlasIdeVcs, sobald der Teil läuft.
   GScope.Provide(IAtlasVcsService, TAtlasVcsServiceAdapter.Create as IAtlasVcsService);
-  // Befehle „Branch anlegen …“, „Arbeitskopien“ (#1905) und „Formular vergleichen …“ (#2583) mit Menüeinträgen.
-  mCommands := TAtlasVcsCommands.Create;
+  // Befehle des Moduls (#1905, #2583, #2586, #898, #513) mit ihren Menüeinträgen.
+  mCommands := TAtlasVcsCommands.Create as IAtlasCommandSource;
   GScope.Provide(IAtlasCommandSource, mCommands);
   GScope.Provide(IAtlasMenuSource, mCommands);
   // Modulschalter im Optionsdialog ab der Anmeldung, damit sich das Modul auch ausgeschaltet einstellen lässt.

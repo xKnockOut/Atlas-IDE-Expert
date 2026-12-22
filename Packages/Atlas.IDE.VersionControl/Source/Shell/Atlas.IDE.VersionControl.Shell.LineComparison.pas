@@ -26,6 +26,10 @@ type
     class procedure Start(const AVcs: IAtlasVcsService; const AMessage: TProc<string>); static;
     /// <summary>Meldet die Marken bei Base ab und hält beides an.</summary>
     class procedure Stop; static;
+    /// <summary>Die Einstellungen der Marken haben sich geändert.</summary>
+    class procedure ApplySettings; static;
+    /// <summary>Das Thema der IDE hat gewechselt.</summary>
+    class procedure ThemeChanged; static;
   end;
 
 implementation
@@ -130,6 +134,16 @@ begin
   TAtlasLineChangeMarks.Bind(nil);
   TAtlasIdeLineBase.Uninstall;
   TAtlasIdeLineChanges.Uninstall;
+end;
+
+class procedure TAtlasVcsShellLineComparison.ApplySettings;
+begin
+  TAtlasIdeLineChanges.ApplySettings;
+end;
+
+class procedure TAtlasVcsShellLineComparison.ThemeChanged;
+begin
+  TAtlasIdeLineChanges.ThemeChanged;
 end;
 
 end.

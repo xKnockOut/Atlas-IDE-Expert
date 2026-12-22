@@ -12,6 +12,7 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
+  Atlas.Common.History.Contract,
   Atlas.Common.Findings.Output,
   Lsp.SignatureHelp,
   Lsp.SyntaxDiagnostics,
@@ -74,6 +75,8 @@ type
     function MeaningSynonyms(AUri: string): TArray<string>;
     /// <summary>deployment.required der Einstellungen zu AProjectFile (#2659) als JSON-Objekt-Text.</summary>
     function RequiredFiles(const AProjectFile: string): string;
+    /// <summary>Git bzw. SVN zu AFileName nach vcs.* ihrer Einstellungen (#2289); False mit AError ohne.</summary>
+    function HistoryVcs(const AFileName: string; out AVcs: ISymbolHistoryVcs; out AError: string): Boolean;
     /// <summary>Fehlende Begleitänderungen der nicht eingecheckten Änderungen zum Projekt AProjectFile (#3921);
     /// False mit AReason, wenn die Versionsverwaltung keine Änderungen nennen kann.</summary>
     function MissingCoChanges(const AProjectFile: string; out AFiles: TArray<TCheckedFile>; out AReason: string):
@@ -108,6 +111,7 @@ uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Preprocessor,
+  Core.SymbolHistory,
   Core.CoChange,
   Editing.TestUnits.Protocol,
   Shell.Composition.Platform,
@@ -225,12 +229,20 @@ begin
   Result.ReadText := ReadText;
   Result.MeaningSynonyms := MeaningSynonyms;
   Result.RequiredFiles := RequiredFiles;
+  Result.HistorySource := HistoryVcs;
   Result.CoChange := MissingCoChanges;
   Result.Indexing :=
     function: Boolean
     begin
       Result := mCore.Workspaces.ProjectIndexPending;
     end;
+end;
+
+function TShellAnalysisArea.HistoryVcs(const AFileName: string; out AVcs: ISymbolHistoryVcs;
+  out AError: string): Boolean;
+begin
+  Result := TCoreSymbolHistoryVcs.DetectHistory(TShellPlatformAdapters.VcsAccess, ExtractFileDir(AFileName),
+    FCore.Settings.SettingsFor(AFileName), AVcs, AError);
 end;
 
 function TShellAnalysisArea.RequiredFiles(const AProjectFile: string): string;

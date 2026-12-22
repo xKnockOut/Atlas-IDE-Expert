@@ -15,19 +15,26 @@ type
     Optimization, DebugDcus, RuntimePackages, MemoryLeaks, DebugUnit, VersionMissing, VersionUnchanged,
     VersionMismatch, OutputFolder, DpiUnaware, MapFile, Sbom, BuildEventPath, BuildEventUnchecked,
     BuildEventConfiguration);
-  /// <summary>Art eines Befunds der Stückliste (#3617); wie atlas.server.sbom ihn nennt.</summary>
-  TAtlasReleaseSbomKind = (VersionMissing, LicenseMissing, LicenseDenied, LicenseReview);
+  /// <summary>Art eines Befunds der Stückliste (#3617); wie atlas.server.sbom ihn nennt. Vulnerability = Komponente
+  /// mit bekannten Schwachstellen oder ohne Updates, VulnerabilitiesUnchecked = keine Antwort von OSV.dev (#3616, nur
+  /// mit sbom.vulnerabilities osv).</summary>
+  TAtlasReleaseSbomKind = (VersionMissing, LicenseMissing, LicenseDenied, LicenseReview, Vulnerability,
+    VulnerabilitiesUnchecked);
   /// <summary>Ergebnis einer Prüfung vor dem Build.</summary>
   TAtlasReleaseOutcome = (Passed, Reported, Blocked, Overridden);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Befund der Stückliste für den Build (#3617): Bibliothek ohne Version oder Lizenz, Lizenz nach
-  /// sbom.licenses.deny/review; FileName und Line nennen den uses-Eintrag in der .dpr (Line 0 = unbekannt).</summary>
+  /// sbom.licenses.deny/review, bekannte Schwachstellen (#3616); FileName und Line nennen den uses-Eintrag in der .dpr
+  /// (Line 0 = unbekannt).</summary>
   TAtlasReleaseSbomProblem = record
     Kind: TAtlasReleaseSbomKind;
     Component: string;
     License: string;
     Pattern: string;
+    /// <summary>Bei Vulnerability die ganze Meldung des Servers, bei VulnerabilitiesUnchecked der Grund; sonst ''.
+    /// </summary>
+    Detail: string;
     FileName: string;
     Line: Integer;
   end;
@@ -143,7 +150,7 @@ type
     /// <summary>Woher die erwartete Version stammt (Konstante oder Tag, VersionMismatch).</summary>
     Origin: string;
     /// <summary>Art des Befunds der Stückliste (Issue = Sbom); Value ist die Bibliothek, Origin die Lizenz und Detail
-    /// das Muster aus sbom.licenses.deny/review.</summary>
+    /// das Muster aus sbom.licenses.deny/review bzw. die Meldung zu den Schwachstellen (#3616).</summary>
     SbomKind: TAtlasReleaseSbomKind;
     /// <summary>Build-Ereignis des Befunds (#3950, PostBuildEvent …); Value ist der absolute Pfad, das Befehlswort
     /// oder die Konfiguration, in der das Ereignis steht, Detail die, in der es fehlt, Line die Zeile im Ereignis.

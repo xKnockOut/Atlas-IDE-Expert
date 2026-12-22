@@ -63,6 +63,10 @@ type
     /// <summary>build.gate = block: derselbe Build startet nicht; warn und off melden nur.</summary>
     [Test]
     procedure GateBlocksBuild;
+    /// <summary>#3616: Antwortet OSV.dev nicht, meldet der Wächter das auch mit block nur; mit einem weiteren
+    /// Verstoß bricht er ab.</summary>
+    [Test]
+    procedure MissingAnswerFromOsvNeverBlocks;
     /// <summary>Zweiter Build mit denselben Verstößen binnen 10 s läuft (bewusst übergangen).</summary>
     [Test]
     procedure SecondBuildWithinOverrideRuns;
@@ -123,6 +127,9 @@ type
     procedure SbomChecksOnlyWithProblems;
     [Test]
     procedure SbomProblemsBecomeFindings;
+    /// <summary>Eine bekannte Schwachstelle (#3616) behält die Meldung des Servers und die Fundstelle.</summary>
+    [Test]
+    procedure SbomVulnerabilityKeepsTheServerText;
     [Test]
     procedure SbomSettingValues;
   end;
@@ -860,6 +867,40 @@ begin
   end;
 end;
 
+/// <summary>Hinweis der Stückliste, dass OSV.dev nicht antwortete.</summary>
+function UncheckedProblem: TAtlasReleaseSbomProblem;
+begin
+  Result := Default(TAtlasReleaseSbomProblem);
+  Result.Kind := TAtlasReleaseSbomKind.VulnerabilitiesUnchecked;
+  Result.Detail := 'OSV.dev nicht erreichbar';
+end;
+
+procedure TAtlasReleaseGuardTests.MissingAnswerFromOsvNeverBlocks;
+var
+  mRun: TGuardRun;
+  mEvents: TAtlasCompileEvents;
+  mReason: string;
+begin
+  mRun := TGuardRun.Create;
+  try
+    mRun.Options := GoodOptions;
+    mRun.Options.SbomProblems := [UncheckedProblem];
+    mRun.Gate := 'block';
+    mEvents := mRun.Make;
+    try
+      Assert.IsFalse(mEvents.BeforeCompile(Project('Release', TAtlasCompileKind.Build), False, mReason));
+      Assert.StartsWith('reported:', mRun.Reported);
+      mRun.Options.Defines := ['DEBUG'];
+      mRun.Clock := 60000;
+      Assert.IsTrue(mEvents.BeforeCompile(Project('Release', TAtlasCompileKind.Build), False, mReason));
+    finally
+      mEvents.Free;
+    end;
+  finally
+    mRun.Free;
+  end;
+end;
+
 procedure TAtlasReleaseGuardTests.OverrideOfferedAsksAfterTheCancelAndNeverForJobs;
 var
   mRun: TGuardRun;
@@ -1272,6 +1313,24 @@ begin
   Assert.AreEqual('GPL-*', mFindings[1].Detail);
   mOptions.SbomProblems := nil;
   Assert.AreEqual('', Issues(TAtlasReleaseGuard.Evaluate(Settings('block', mChecks), mOptions)));
+end;
+
+procedure TAtlasReleaseDeliveryTests.SbomVulnerabilityKeepsTheServerText;
+var
+  mOptions: TAtlasReleaseOptions;
+  mProblem: TAtlasReleaseSbomProblem;
+  mFindings: TAtlasReleaseFindings;
+begin
+  mOptions := GoodOptions;
+  mProblem := SbomProblem(TAtlasReleaseSbomKind.Vulnerability, 'libeay32.dll', '', '', 7);
+  mProblem.Detail := 'libeay32.dll 1.0.2.21: CVE-2023-0286';
+  mOptions.SbomProblems := [mProblem];
+  mFindings := TAtlasReleaseGuard.Evaluate(Settings('block', cDefaultChecks), mOptions);
+  Assert.AreEqual('build.sbom', Issues(mFindings));
+  Assert.AreEqual<TAtlasReleaseSbomKind>(TAtlasReleaseSbomKind.Vulnerability, mFindings[0].SbomKind);
+  Assert.AreEqual('libeay32.dll', mFindings[0].Value);
+  Assert.AreEqual('libeay32.dll 1.0.2.21: CVE-2023-0286', mFindings[0].Detail);
+  Assert.AreEqual(7, mFindings[0].Line, 'uses-Eintrag der ladenden Unit');
 end;
 
 procedure TAtlasReleaseDeliveryTests.SbomSettingValues;

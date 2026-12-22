@@ -228,6 +228,30 @@ begin
   Assert.IsFalse(mLoaded.VcsBranchConfirm);
   Assert.IsFalse(mLoaded.VcsGeneratedFiles);
 end;
+
+/// <summary>#2586: vcs.branches.show und die einmal gewählte Lage des Fensters bleiben in der Registry.</summary>
+procedure VcsBranchesWindow;
+var
+  mRegistry, mStore: IAtlasSettingsStore;
+  mRouted: TAtlasRoutedSettingsStore;
+  mSettings, mLoaded: TAtlasPluginSettings;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.VcsBranchesShow, 'Vorgabe an');
+  Assert.IsFalse(mSettings.BranchesWindowPlaced, 'noch nie gelegt');
+  mRegistry := TMemoryStore.Create;
+  mRouted := TAtlasRoutedSettingsStore.Create(mRegistry, '');
+  mStore := mRouted;
+  mSettings.VcsBranchesShow := False;
+  mSettings.BranchesWindowPlaced := True;
+  mSettings.Save(mStore);
+  Assert.AreEqual(0, mRegistry.ReadInteger('VcsBranchesShow', 1));
+  Assert.IsFalse(mRouted.Text.Contains('branches'), 'nicht in settings.json');
+  mLoaded := Default(TAtlasPluginSettings);
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.VcsBranchesShow);
+  Assert.IsTrue(mLoaded.BranchesWindowPlaced);
+end;
 /// <summary>#1290: vcs.branch.svn.* in der Registry, Vorgaben und Normalisierung.</summary>
 procedure VcsBranchSvnOptions(const ARegistry, AStore: IAtlasSettingsStore; ARouted: TAtlasRoutedSettingsStore);
 var
@@ -362,6 +386,7 @@ var
 begin
   VcsToolSettingsGoToGlobalFile;
   VcsProjectsAndBranchConfirm;
+  VcsBranchesWindow;
   mRegistry := TMemoryStore.Create;
   mRouted := TAtlasRoutedSettingsStore.Create(mRegistry, '');
   mStore := mRouted;

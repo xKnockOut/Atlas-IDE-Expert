@@ -20,6 +20,10 @@ type
     procedure EmitCompleteKeepsRest;
     [Test]
     procedure EmitDropsCarriageReturn;
+    /// <summary>Eine Zeile, die nicht zur Kodierung passt (Meldung der RTL beim Absturz in ANSI), kommt trotzdem an.
+    /// </summary>
+    [Test]
+    procedure EmitKeepsLineOfOtherEncoding;
   end;
 
 implementation
@@ -136,6 +140,21 @@ begin
     TCompilerOutputLines.Emit(mBytes, 0, Length(mBytes), TEncoding.UTF8, LinesInto(mLines));
     Assert.AreEqual(1, Integer(Length(mLines.Values)));
     Assert.AreEqual('xÄy', mLines.Values[0]);
+  finally
+    mLines.Free;
+  end;
+end;
+
+procedure TCompilerProcessRunsTests.EmitKeepsLineOfOtherEncoding;
+var
+  mLines: TLines;
+begin
+  mLines := TLines.Create;
+  try
+    // "Für" in ANSI: $FC beginnt in UTF-8 keine gültige Folge.
+    TCompilerOutputLines.Emit(TBytes.Create($46, $FC, $72), 0, 3, TEncoding.UTF8, LinesInto(mLines));
+    Assert.AreEqual(1, Integer(Length(mLines.Values)));
+    Assert.IsTrue(mLines.Values[0].StartsWith('F') and mLines.Values[0].EndsWith('r'), mLines.Values[0]);
   finally
     mLines.Free;
   end;

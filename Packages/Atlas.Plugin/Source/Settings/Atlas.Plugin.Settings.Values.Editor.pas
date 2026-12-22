@@ -446,6 +446,9 @@ type
     /// <summary>Mit „Wert“ auch Systemfarben gleichen Standardwerts (#2607, search.valueSystemColors). Vorgabe aus.
     /// </summary>
     SearchValueSystemColors: Boolean;
+    /// <summary>Bereiche „Verlauf: Unit“ und „Verlauf: Projekt“ in der Suchleiste (#2289, search.history.vcs). Vorgabe
+    /// an.</summary>
+    SearchHistoryVcs: Boolean;
     /// <summary>Suche nach Bedeutung in der Befehlspalette mit „?“ (#2294, search.meaning). Vorgabe an.</summary>
     SearchMeaning: Boolean;
     /// <summary>Befehl „Herkunft einer Ausgabe“ (#2613, search.output). Vorgabe an.</summary>
@@ -526,6 +529,8 @@ type
     class function Defaults: TAtlasPluginEditorNavigationSettings; static;
     /// <summary>Werte in ihre Grenzen bringen.</summary>
     procedure Normalize;
+    /// <summary>Einstellungen der Gliederung (outline.*) lesen bzw. schreiben.</summary>
+    procedure ExchangeOutline(const AIo: TAtlasSettingsExchange);
     /// <summary>Werte über AIo lesen bzw. schreiben, jeden unter seinem Namen.</summary>
     procedure Exchange(const AIo: TAtlasSettingsExchange);
   end;
@@ -1295,6 +1300,7 @@ begin
   Result.SearchSelectAll := True;
   Result.SearchValue := True;
   Result.SearchValueSystemColors := False;
+  Result.SearchHistoryVcs := True;
   Result.SearchMeaning := True;
   Result.SearchOutput := True;
   Result.SearchRegexSnippets := '[]';
@@ -1350,6 +1356,30 @@ begin
   SearchKeptResults := EnsureRange(SearchKeptResults, 0, cMaxSearchKeptResults);
 end;
 
+procedure TAtlasPluginEditorNavigationSettings.ExchangeOutline(const AIo: TAtlasSettingsExchange);
+begin
+  AIo.Flag('Outline', Outline);
+  // Vor outline.sort: outline.alphabetical (#537) übernehmen, an = alphabetisch, aus = Quelltext.
+  if not AIo.Writing and (AIo.Store.ReadString('OutlineSort', '') = '') then
+  begin
+    OutlineSort := 'source';
+    if AIo.Store.ReadInteger('OutlineAlphabetical', 0) <> 0 then
+    begin
+      OutlineSort := 'alphabetical';
+    end;
+  end
+  else
+  begin
+    AIo.Text('OutlineSort', OutlineSort);
+  end;
+  AIo.Flag('OutlineFollowCursor', OutlineFollowCursor);
+  AIo.Flag('OutlineConditions', OutlineConditions);
+  AIo.Flag('OutlineInherited', OutlineInherited);
+  AIo.Flag('OutlineDragMembers', OutlineDragMembers);
+  AIo.Text('OutlineStructureView', OutlineStructureView);
+  AIo.Flag('OutlineStructureViewFindings', OutlineStructureViewFindings);
+end;
+
 procedure TAtlasPluginEditorNavigationSettings.Exchange(const AIo: TAtlasSettingsExchange);
 begin
   AIo.Flag('SearchReplaceIde', SearchReplaceIde);
@@ -1367,6 +1397,7 @@ begin
   AIo.Flag('SearchSelectAll', SearchSelectAll);
   AIo.Flag('SearchValue', SearchValue);
   AIo.Flag('SearchValueSystemColors', SearchValueSystemColors);
+  AIo.Flag('SearchHistoryVcs', SearchHistoryVcs);
   AIo.Flag('SearchMeaning', SearchMeaning);
   AIo.Flag('SearchOutput', SearchOutput);
   AIo.Text('SearchRegexSnippets', SearchRegexSnippets);
@@ -1389,26 +1420,7 @@ begin
   AIo.Flag('DataFlow', DataFlow);
   AIo.Number('DataFlowMaxDepth', DataFlowMaxDepth);
   AIo.Flag('DataFlowExcludeTests', DataFlowExcludeTests);
-  AIo.Flag('Outline', Outline);
-  // Vor outline.sort: outline.alphabetical (#537) übernehmen, an = alphabetisch, aus = Quelltext.
-  if not AIo.Writing and (AIo.Store.ReadString('OutlineSort', '') = '') then
-  begin
-    OutlineSort := 'source';
-    if AIo.Store.ReadInteger('OutlineAlphabetical', 0) <> 0 then
-    begin
-      OutlineSort := 'alphabetical';
-    end;
-  end
-  else
-  begin
-    AIo.Text('OutlineSort', OutlineSort);
-  end;
-  AIo.Flag('OutlineFollowCursor', OutlineFollowCursor);
-  AIo.Flag('OutlineConditions', OutlineConditions);
-  AIo.Flag('OutlineInherited', OutlineInherited);
-  AIo.Flag('OutlineDragMembers', OutlineDragMembers);
-  AIo.Text('OutlineStructureView', OutlineStructureView);
-  AIo.Flag('OutlineStructureViewFindings', OutlineStructureViewFindings);
+  ExchangeOutline(AIo);
   AIo.Flag('SearchEnabled', SearchEnabled);
 end;
 

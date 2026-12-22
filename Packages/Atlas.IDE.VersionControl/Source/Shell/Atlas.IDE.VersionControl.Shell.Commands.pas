@@ -1,9 +1,10 @@
-﻿/// <summary>Befehle des Moduls Versionsverwaltung: Branch anlegen, Arbeitskopien, Formular vergleichen,
+﻿/// <summary>Befehle des Moduls Versionsverwaltung: Branch anlegen, Branches, Arbeitskopien, Formular vergleichen,
 /// Vergleichsbasis wählen, geänderte Blöcke aufklappen, zurücksetzen, stagen und beiseitelegen, Sitzungen je Branch,
 /// mit ihren Menüeinträgen.</summary>
 /// <remarks>
 /// Befehle des Moduls Versionsverwaltung (#1905): „Branch anlegen …“ (#1288,
-/// Atlas.CreateBranch, immer mit Dialog) und „Arbeitskopien“ (#1292, Atlas.WorkingCopies, sichtbar mit
+/// Atlas.CreateBranch, immer mit Dialog), „Branches anzeigen“ (#2586, Atlas.Branches, sichtbar mit vcs.branches.show;
+/// auch im Atlas-Menü und unter Ansicht › Atlas) und „Arbeitskopien“ (#1292, Atlas.WorkingCopies, sichtbar mit
 /// vcs.externals.show) für die Arbeitskopie des aktiven Projekts. „Formular vergleichen …“ (#2583, Atlas.CompareForm)
 /// zeigt das Fenster „Atlas-Formularvergleich“; der Befehl steht auch im Atlas-Menü, unter Ansicht › Atlas und im
 /// Kontextmenü des Editors, dort nur in Units mit Formular und in Formulardateien. „Änderungsmarken vergleichen mit …“
@@ -31,6 +32,7 @@ type
   public const
     cCreateBranch = 'Atlas.CreateBranch';
     cWorkingCopies = 'Atlas.WorkingCopies';
+    cBranches = 'Atlas.Branches';
     cCompareForm = 'Atlas.CompareForm';
     cLineBase = 'Atlas.LineChangesBase';
     cInlineDiff = 'Atlas.InlineDiff';
@@ -57,6 +59,7 @@ uses
   Atlas.IDE.VersionControl.Shell.Sessions,
   Atlas.IDE.VersionControl.Shell.Texts,
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
+  Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts,
   Atlas.IDE.VersionControl.FormCompare.Hosting.Service,
   Atlas.IDE.VersionControl.LineChanges.Hosting.BaseCommand,
@@ -114,6 +117,16 @@ begin
   begin
     TAtlasIdeVcs.Dialogs.ShowWorkingCopies(mProject, RefreshSummary(mProject));
   end;
+end;
+
+procedure ShowBranches;
+begin
+  TAtlasIdeBranchOverview.ShowWindow;
+end;
+
+function BranchesVisible: Boolean;
+begin
+  Result := TAtlasIdeBranchOverview.Enabled;
 end;
 
 function Guarded(const AProc: TProc): TProc;
@@ -189,6 +202,7 @@ begin
     Command(cCreateBranch, TAtlasVcsShellTextId.VcsBranchCommand, Guarded(CreateBranch), nil),
     Command(cWorkingCopies, TAtlasVcsShellTextId.VcsWorkingCopiesCommand, Guarded(ShowWorkingCopies),
     WorkingCopiesVisible),
+    Command(cBranches, TAtlasVcsShellTextId.VcsBranchesCommand, Guarded(ShowBranches), BranchesVisible),
     Command(cCompareForm, TAtlasVcsShellTextId.CompareFormCommand, Guarded(TAtlasIdeFormCompare.ShowWindow),
     FormCompareVisible),
     LineBaseCommand(),
@@ -253,12 +267,19 @@ begin
   Result.When := AWhen;
 end;
 
+/// <summary>„Branches“ unter Ansicht › Atlas (#2586), kürzer beschriftet als der Befehl.</summary>
+function BranchesViewEntry: TAtlasMenuEntry;
+begin
+  Result := MenuEntry(TAtlasVcsCommands.cBranches, TAtlasMenuPlace.ViewMenu);
+  Result.Caption := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsBranchTitle);
+end;
+
 function TAtlasVcsCommands.MenuEntries: TArray<TAtlasMenuEntry>;
 begin
-  Result := TArray<TAtlasMenuEntry>.Create(AtlasEntry(cCompareForm), AtlasEntry(cLineBase),
+  Result := TArray<TAtlasMenuEntry>.Create(AtlasEntry(cBranches), AtlasEntry(cCompareForm), AtlasEntry(cLineBase),
     AtlasEntry(cInlineDiff), AtlasEntry(cShelve), AtlasEntry(cShelf), AtlasEntry(cSaveSession),
     AtlasEntry(cRestoreSession),
-    MenuEntry(cCompareForm, TAtlasMenuPlace.ViewMenu), MenuEntry(cShelf, TAtlasMenuPlace.ViewMenu),
+    BranchesViewEntry(), MenuEntry(cCompareForm, TAtlasMenuPlace.ViewMenu), MenuEntry(cShelf, TAtlasMenuPlace.ViewMenu),
     ContextEntry(cCompareForm, HasFormFile),
     ContextEntry(cLineBase, HasChangeMarks), ContextEntry(cInlineDiff, CursorOnChange),
     ContextEntry(cStage, CursorOnGitChange), ContextEntry(cShelve, CursorOnChange));

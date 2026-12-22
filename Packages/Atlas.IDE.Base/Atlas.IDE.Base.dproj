@@ -144,6 +144,7 @@
         <DCCReference Include="..\Atlas.Text\Source\TestResults\Atlas.Text.SelfTestFile.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\IdeContext\Atlas.Text.IdeContext.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\AssistantOrigin\Atlas.Text.AssistantOrigin.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\ProjectMatching\Atlas.Text.ProjectMatching.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Xml\Atlas.Text.Xml.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Coverage\Atlas.Text.Coverage.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\MapFile\Atlas.Text.MapFile.pas"/>
@@ -876,7 +877,6 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Summary.Sections.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Contract\Atlas.Plugin.Projects.Contract.Summary.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Contract\Atlas.Plugin.Projects.Contract.VersionControl.pas"/>
-        <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Matching.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.VersionControl.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.VcsSettings.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Results\Atlas.Plugin.Results.Model.pas"/>
@@ -987,6 +987,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Version.pas"/>
         <DCCReference Include="Source\Core\Projects\Atlas.IDE.Base.Core.Projects.Summaries.pas"/>
         <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.pas"/>
+        <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Branches.pas"/>
         <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Comparison.pas"/>
         <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Staging.pas"/>
         <DCCReference Include="..\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.ProcessRunner.pas"/>
@@ -1156,6 +1157,7 @@
         <DCCReference Include="..\Atlas.Text\Source\UpdateRun\Atlas.Text.UpdateRun.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\PascalScan\Atlas.Text.PascalScan.pas"/>
         <DCCReference Include="..\Atlas.WinBase\Source\Process\Atlas.WinBase.Process.pas"/>
+        <DCCReference Include="..\Atlas.WinBase\Source\Process\Atlas.WinBase.Process.Job.pas"/>
         <DCCReference Include="..\Atlas.WinBase\Source\Files\Atlas.WinBase.Files.pas"/>
         <DCCReference Include="Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Overview.pas">
             <Form>AtlasSettingsOverview</Form>

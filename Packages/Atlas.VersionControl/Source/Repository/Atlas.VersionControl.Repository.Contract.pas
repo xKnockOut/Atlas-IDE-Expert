@@ -399,7 +399,7 @@ type
 
   /// <summary>Branch aus IAtlasVcsHistory.AllBranches (#1269).</summary>
   TAtlasVcsRef = record
-    /// <summary>Git: Kurzname wie "feature/x" bzw. "origin/feature/x". SVN: Name unter ^/branches.</summary>
+    /// <summary>Git: Kurzname wie "feature/x" bzw. "origin/feature/x". SVN: Name am Ort der Branches.</summary>
     Name: string;
     /// <summary>Git: Name ohne Remote ("feature/x"), zum Wechseln. SVN: wie Name.</summary>
     LocalName: string;
@@ -409,6 +409,10 @@ type
     Current: Boolean;
     /// <summary>Zeitpunkt des letzten Commits (UTC); 0 unbekannt.</summary>
     TipDate: TDateTime;
+    /// <summary>SVN: letzte Revision des Branchs; Git: ''.</summary>
+    Revision: string;
+    /// <summary>SVN: Autor der letzten Revision; Git: ''.</summary>
+    Author: string;
   end;
 
   /// <summary>Ergebnis eines Prozessaufrufs.</summary>
@@ -661,16 +665,21 @@ type
   /// Abruf); SVN spricht für Log, Liste und Inhalt mit dem Server. Jede Methode der Git- und SVN-Umsetzung startet
   /// einen Prozess: nur aus einem Hintergrund-Thread aufrufen, mit Zeitlimit.</summary>
   IAtlasVcsHistory = interface
-    ['{4E7B1D93-2A6C-4F85-9C30-B8D2E5A7F146}']
+    ['{B1D7E0A4-6C52-4F39-8E1B-3A95D4C7F260}']
     /// <summary>Commits, deren Nachricht AText enthält (ohne Groß-/Kleinschreibung, kein Muster), über alle Branches,
     /// neueste zuerst, höchstens AMax, mit Autor, ganzer Nachricht und Dateien. Die Suche ist grob: ob die Kennung
     /// als ganzes Wort vorkommt, prüft der Aufrufer.</summary>
     function SearchLog(const AText: string; AMax: Integer; out AEntries: TArray<TAtlasVcsLogEntry>): TAtlasVcsOutcome;
-    /// <summary>Git: lokale und entfernte Branches (ohne "origin/HEAD"). SVN: Einträge unter ^/branches.</summary>
-    function AllBranches(out ABranches: TArray<TAtlasVcsRef>): TAtlasVcsOutcome;
-    /// <summary>Git: Commits von ABranch, die nicht in ABase liegen (AAhead), und umgekehrt (ABehind); Namen wie in
-    /// TAtlasVcsRef.Name. SVN kennt das nicht: Ok mit -1 ohne Prozess.</summary>
-    function Distance(const ABranch, ABase: string; out AAhead, ABehind: Integer): TAtlasVcsOutcome;
+    /// <summary>Git: lokale und entfernte Branches (ohne "origin/HEAD"), AOptions ohne Wirkung. SVN: Ordner am Ort
+    /// aus AOptions (vcs.branch.svn.location); Failed, wenn das Muster keinen eigenen Ordner nennt.</summary>
+    function AllBranches(const AOptions: TAtlasVcsSvnBranchOptions;
+      out ABranches: TArray<TAtlasVcsRef>): TAtlasVcsOutcome;
+    /// <summary>Commits von ABranch, die nicht in ABase liegen (AAhead), und umgekehrt (ABehind); Namen wie in
+    /// TAtlasVcsRef.Name, -1 ohne Ergebnis. SVN: noch nicht übernommene Revisionen (svn mergeinfo) zwischen dem
+    /// Branch am Ort aus AOptions und dem Hauptbranch ABase ('' = trunk); ohne Merge-Verfolgung übernommene zählen
+    /// weiter als voraus. Git: AOptions ohne Wirkung.</summary>
+    function Distance(const ABranch, ABase: string; const AOptions: TAtlasVcsSvnBranchOptions;
+      out AAhead, ABehind: Integer): TAtlasVcsOutcome;
     /// <summary>Inhalt von AFile in ARevision (ABefore = False) bzw. im Stand davor (Git erster Vorgänger, SVN
     /// Revision − 1). Neue Dateien sind davor, gelöschte danach leer (Ok mit leerem Inhalt).</summary>
     function ContentOf(const ARevision: string; const AFile: TAtlasVcsLogFile; ABefore: Boolean;

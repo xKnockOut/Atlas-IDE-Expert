@@ -633,6 +633,7 @@ begin
   Assert.AreEqual('query', TCommandLineOptions.Parse(['--query', 'classes']).RunCommand);
   Assert.AreEqual('hotspots', TCommandLineOptions.Parse(['--hotspots', 'h.html']).RunCommand);
   Assert.AreEqual('mutate', TCommandLineOptions.Parse(['--mutate', 'Preise.pas', '--routine', 'Satz']).RunCommand);
+  Assert.AreEqual('merge-risks', TCommandLineOptions.Parse(['--check', 'Src', '--merge-risks', 'main']).RunCommand);
 end;
 
 procedure TCommandLineOptionsTests.MonitorKnowsEverySwitch;

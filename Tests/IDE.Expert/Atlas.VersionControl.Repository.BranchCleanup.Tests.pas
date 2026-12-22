@@ -58,9 +58,34 @@ type
     /// <summary>SVN: delete der Branch-URL mit Nachricht, ändert den Server.</summary>
     [Test]
     procedure SvnDeleteSteps;
+    /// <summary>Die gewählte Basis ist gegen sich selbst enthalten und trotzdem nie löschbar.</summary>
+    [Test]
+    procedure BaseIsNeverDeletable;
+    /// <summary>git branch -d vergleicht mit dem aktuellen Branch: Was nur in der Basis steckt, braucht -D und damit
+    /// die eigene Bestätigung.</summary>
+    [Test]
+    procedure OutsideHeadNeedsConfirmation;
+    /// <summary>git branch -d vergleicht mit dem verfolgten Branch, wenn es ihn gibt: voraus = nur -D, gleich oder
+    /// zurück = -d, auch wenn der aktuelle Branch die Commits nicht hat; „gone“ zählt wie ohne.</summary>
+    [Test]
+    procedure TrackedBranchDecidesPlainDelete;
+    /// <summary>Der entfernte Branch zum aktuellen bzw. zu einem ausgecheckten ist gesperrt wie dieser.</summary>
+    [Test]
+    procedure CounterpartOfUsedBranchIsHeld;
+    /// <summary>SVN: Ein Branch ohne eigene Revision ist nicht gemergt; löschbar, aber nie vorausgewählt.</summary>
+    [Test]
+    procedure SvnUnusedBranchIsNotMerged;
+    /// <summary>SVN: „%“ im Namen dekodiert svn in der URL, der Name ist deshalb gesperrt; Git kennt das nicht.
+    /// </summary>
+    [Test]
+    procedure SvnPercentIsUnsafe;
     /// <summary>Wiederherstellungsliste: Branch, letzte Spitze und Befehl zum Wiederherstellen.</summary>
     [Test]
     procedure RestoreList;
+    /// <summary>Namen mit Zeichen der Shell stehen in Anführungszeichen; was eine Shell auch darin auswertet, bekommt
+    /// keinen Befehl.</summary>
+    [Test]
+    procedure RestoreListQuotesNames;
   end;
 
 implementation
@@ -69,6 +94,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.VersionControl.Repository.Contract.Branches,
   Atlas.VersionControl.Repository.BranchCleanup,
   Atlas.Tests.Files;
 
@@ -82,9 +108,10 @@ begin
   Result := TTestData.ProjectRoot('Kasse');
 end;
 
-function RefLine(const ARef, ASha, AHead, ATrack: string): string;
+function RefLine(const ARef, ASha, AHead, ATrack, AUpstream: string): string;
 begin
-  Result := ARef + #0 + ASha + #0 + '1700000000' + #0 + ATrack + #0 + AHead + #10;
+  Result := ARef + #0 + ASha + #0 + '1700000000' + #0 + ATrack + #0 + AHead + #0 + 'Mara Lang' + #0 +
+    AUpstream + #10;
 end;
 
 function Status(const AName: string; AState: TAtlasVcsBranchMergeState): TAtlasVcsBranchStatus;
@@ -96,6 +123,7 @@ begin
   Result.Ahead := -1;
   Result.Behind := -1;
   Result.State := AState;
+  Result.PlainDelete := AState = TAtlasVcsBranchMergeState.Contained;
 end;
 
 function RemoteStatus(const AName: string; AState: TAtlasVcsBranchMergeState): TAtlasVcsBranchStatus;
@@ -132,12 +160,12 @@ var
   mList: TArray<TAtlasVcsBranchStatus>;
 begin
   mList := TAtlasVcsBranchCleanup.ParseGitRefs(
-    RefLine('refs/heads/main', cShaA, ' ', '') +
-    RefLine('refs/heads/feature/x', cShaB, '*', 'ahead 2') +
-    RefLine('refs/heads/fix/alt', cShaA, ' ', 'gone') +
-    RefLine('refs/remotes/origin/HEAD', cShaA, ' ', '') +
-    RefLine('refs/remotes/origin/feature/x', cShaB, ' ', '') +
-    RefLine('refs/tags/v1', cShaA, ' ', ''));
+    RefLine('refs/heads/main', cShaA, ' ', '', '') +
+    RefLine('refs/heads/feature/x', cShaB, '*', 'ahead 2', 'refs/remotes/origin/feature/x') +
+    RefLine('refs/heads/fix/alt', cShaA, ' ', 'gone', 'refs/remotes/origin/fix/alt') +
+    RefLine('refs/remotes/origin/HEAD', cShaA, ' ', '', '') +
+    RefLine('refs/remotes/origin/feature/x', cShaB, ' ', '', '') +
+    RefLine('refs/tags/v1', cShaA, ' ', '', ''));
   Assert.AreEqual(4, Integer(Length(mList)));
   Assert.AreEqual('feature/x', mList[1].Name);
   Assert.AreEqual(cShaB, mList[1].Tip);
@@ -149,6 +177,7 @@ begin
   Assert.AreEqual('origin', mList[3].RemoteName);
   Assert.IsTrue(mList[3].Remote);
   Assert.IsTrue(mList[3].TipDate > 0, 'Zeit');
+  Assert.AreEqual('Mara Lang', mList[3].Author);
   Assert.AreEqual(-1, mList[0].Ahead, 'Abstand erst nach rev-list');
   Assert.AreEqual<TAtlasVcsBranchMergeState>(TAtlasVcsBranchMergeState.Unknown, mList[0].State);
   Assert.AreEqual(0, Integer(Length(TAtlasVcsBranchCleanup.ParseGitRefs('kaputt'#10))), 'unlesbare Zeile');
@@ -208,7 +237,8 @@ begin
   Assert.AreEqual('rev-list --left-right --count origin/main...refs/remotes/origin/x --',
     string.Join(' ', TAtlasVcsBranchCleanup.GitDistanceArguments('origin/main', RemoteStatus('x',
     TAtlasVcsBranchMergeState.Unknown))));
-  Assert.AreEqual('merge-tree --write-tree --no-messages main refs/heads/x',
+  Assert.AreEqual('--attr-source=4b825dc642cb6eb9a060e54bf8d69288fbee4904 merge-tree --write-tree --no-messages main ' +
+    'refs/heads/x',
     string.Join(' ', TAtlasVcsBranchCleanup.GitMergeTreeArguments('main', Status('x',
     TAtlasVcsBranchMergeState.Unknown))));
   Assert.AreEqual('rev-parse --verify --quiet main^{tree}',
@@ -260,7 +290,8 @@ begin
   mBranch := Status('feature/x', TAtlasVcsBranchMergeState.Contained);
   Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.None, TAtlasVcsBranchCleanup.Block(mBranch, mRequest));
   mBranch.Current := True;
-  Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.Current, TAtlasVcsBranchCleanup.Block(mBranch, mRequest));
+  Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.Current,
+    TAtlasVcsBranchCleanup.Block(mBranch, mRequest));
   mBranch.Current := False;
   mBranch.Worktree := Root;
   Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.Worktree,
@@ -316,7 +347,8 @@ begin
   Assert.IsFalse(mSteps[0].ChangesServer);
   mRequest.IncludeRemote := True;
   mSteps := TAtlasVcsBranchCleanup.DeleteSteps(mRequest);
-  Assert.AreEqual('branch -d feature/x|push origin --delete refs/heads/feature/x|', Joined(mSteps));
+  Assert.AreEqual('branch -d feature/x|push --force-with-lease=refs/heads/feature/x:' + cShaA +
+    ' origin --delete refs/heads/feature/x|', Joined(mSteps), 'nur, solange der Server den gelesenen Stand hat');
   Assert.IsTrue(mSteps[1].Remote);
   Assert.IsTrue(mSteps[1].ChangesServer);
 end;
@@ -329,6 +361,34 @@ begin
   Assert.AreEqual('', Joined(TAtlasVcsBranchCleanup.DeleteSteps(mRequest)));
   mRequest.ConfirmEquivalent := True;
   Assert.AreEqual('branch -D squash|', Joined(TAtlasVcsBranchCleanup.DeleteSteps(mRequest)));
+end;
+
+procedure TAtlasVcsBranchCleanupTests.OutsideHeadNeedsConfirmation;
+var
+  mRequest: TAtlasVcsCleanupRequest;
+  mBranches: TArray<TAtlasVcsBranchStatus>;
+begin
+  Assert.AreEqual('for-each-ref --merged=HEAD --format=%(refname) refs/heads',
+    string.Join(' ', TAtlasVcsBranchCleanup.GitInHeadArguments));
+  mBranches := [Status('alt', TAtlasVcsBranchMergeState.Contained), Status('neu', TAtlasVcsBranchMergeState.Contained),
+    RemoteStatus('alt', TAtlasVcsBranchMergeState.Contained)];
+  mBranches[0].PlainDelete := False;
+  mBranches[1].PlainDelete := False;
+  mBranches[2].PlainDelete := False;
+  TAtlasVcsBranchCleanup.ApplyInHead(mBranches, 'refs/heads/alt'#10'refs/heads/feature'#10);
+  Assert.IsTrue(mBranches[0].PlainDelete);
+  Assert.IsFalse(mBranches[1].PlainDelete);
+  Assert.IsFalse(mBranches[2].PlainDelete, 'nur lokale');
+  mRequest := Request(TAtlasVcsKind.Git, mBranches);
+  mRequest.IncludeRemote := True;
+  Assert.AreEqual('branch -d alt|push --force-with-lease=refs/heads/alt:' + cShaA + ' origin --delete refs/heads/alt|',
+    Joined(TAtlasVcsBranchCleanup.DeleteSteps(mRequest)));
+  Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.Equivalent,
+    TAtlasVcsBranchCleanup.Block(mBranches[1], mRequest));
+  mRequest.ConfirmEquivalent := True;
+  Assert.AreEqual('branch -d alt|branch -D neu|push --force-with-lease=refs/heads/alt:' + cShaA +
+    ' origin --delete refs/heads/alt|',
+    Joined(TAtlasVcsBranchCleanup.DeleteSteps(mRequest)));
 end;
 
 procedure TAtlasVcsBranchCleanupTests.SvnDeleteSteps;
@@ -356,6 +416,112 @@ begin
   Assert.AreEqual('', Joined(TAtlasVcsBranchCleanup.DeleteSteps(mRequest)), 'ohne Ort nichts');
 end;
 
+procedure TAtlasVcsBranchCleanupTests.BaseIsNeverDeletable;
+var
+  mRequest: TAtlasVcsCleanupRequest;
+begin
+  mRequest := Request(TAtlasVcsKind.Git, nil);
+  mRequest.IncludeRemote := True;
+  mRequest.Base := 'release/1.8';
+  Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.Main, TAtlasVcsBranchCleanup.Block(
+    Status('release/1.8', TAtlasVcsBranchMergeState.Contained), mRequest));
+  Assert.IsFalse(TAtlasVcsBranchCleanup.Preselected(Status('release/1.8', TAtlasVcsBranchMergeState.Contained),
+    mRequest));
+  mRequest.Base := 'origin/dev';
+  Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.Main, TAtlasVcsBranchCleanup.Block(
+    RemoteStatus('dev', TAtlasVcsBranchMergeState.Contained), mRequest));
+  // Der lokale liegt immer in origin/dev und wäre sonst vorausgewählt, umgekehrt ebenso.
+  mRequest.BaseLocal := 'dev';
+  Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.Main, TAtlasVcsBranchCleanup.Block(
+    Status('dev', TAtlasVcsBranchMergeState.Contained), mRequest), 'lokaler gleichen Namens');
+  mRequest.Base := 'dev';
+  Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.Main, TAtlasVcsBranchCleanup.Block(
+    RemoteStatus('dev', TAtlasVcsBranchMergeState.Contained), mRequest), 'entfernter gleichen Namens');
+  Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.None, TAtlasVcsBranchCleanup.Block(
+    Status('dev2', TAtlasVcsBranchMergeState.Contained), mRequest), 'anderer Name');
+  mRequest := Request(TAtlasVcsKind.Svn, nil);
+  mRequest.Main := 'trunk';
+  mRequest.SvnFolder := 'Kasse/branches';
+  mRequest.Base := '^/Kasse/branches/release-2';
+  Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.Main, TAtlasVcsBranchCleanup.Block(
+    Status('release-2', TAtlasVcsBranchMergeState.Contained), mRequest), 'SVN: Pfad der Basis');
+end;
+
+procedure TAtlasVcsBranchCleanupTests.TrackedBranchDecidesPlainDelete;
+var
+  mBranches: TArray<TAtlasVcsBranchStatus>;
+begin
+  mBranches := TAtlasVcsBranchCleanup.ParseGitRefs(
+    RefLine('refs/heads/gleich', cShaA, ' ', '', 'refs/remotes/origin/gleich') +
+    RefLine('refs/heads/voraus', cShaA, ' ', 'ahead 2, behind 1', 'refs/remotes/origin/voraus') +
+    RefLine('refs/heads/zurueck', cShaA, ' ', 'behind 3', 'refs/remotes/origin/zurueck') +
+    RefLine('refs/heads/weg', cShaA, ' ', 'gone', 'refs/remotes/origin/weg') +
+    RefLine('refs/heads/ohne', cShaA, ' ', '', ''));
+  TAtlasVcsBranchCleanup.ApplyInHead(mBranches,
+    'refs/heads/voraus'#10'refs/heads/weg'#10'refs/heads/ohne'#10);
+  Assert.IsTrue(mBranches[0].Tracked);
+  Assert.IsTrue(mBranches[0].PlainDelete, 'alles gepusht, nicht in HEAD');
+  Assert.IsFalse(mBranches[1].PlainDelete, 'in HEAD, aber nicht gepusht: git lehnt -d ab');
+  Assert.IsTrue(mBranches[2].PlainDelete, 'nur zurück');
+  Assert.IsFalse(mBranches[3].Tracked, 'verfolgten gibt es nicht mehr');
+  Assert.IsTrue(mBranches[3].PlainDelete, 'dann zählt HEAD');
+  Assert.IsTrue(mBranches[4].PlainDelete, 'ohne verfolgten zählt HEAD');
+end;
+
+procedure TAtlasVcsBranchCleanupTests.CounterpartOfUsedBranchIsHeld;
+var
+  mRequest: TAtlasVcsCleanupRequest;
+  mBranches: TArray<TAtlasVcsBranchStatus>;
+begin
+  mBranches := [Status('aktuell', TAtlasVcsBranchMergeState.Contained),
+    Status('w2', TAtlasVcsBranchMergeState.Contained), Status('frei', TAtlasVcsBranchMergeState.Contained),
+    RemoteStatus('aktuell', TAtlasVcsBranchMergeState.Contained),
+    RemoteStatus('w2', TAtlasVcsBranchMergeState.Contained), RemoteStatus('frei', TAtlasVcsBranchMergeState.Contained)];
+  mBranches[0].Current := True;
+  mBranches[1].Worktree := Root;
+  TAtlasVcsBranchCleanup.ApplyHeld(mBranches);
+  mRequest := Request(TAtlasVcsKind.Git, mBranches);
+  mRequest.IncludeRemote := True;
+  Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.Current,
+    TAtlasVcsBranchCleanup.Block(mBranches[3], mRequest));
+  Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.Worktree,
+    TAtlasVcsBranchCleanup.Block(mBranches[4], mRequest));
+  Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.None,
+    TAtlasVcsBranchCleanup.Block(mBranches[5], mRequest));
+  Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.None,
+    TAtlasVcsBranchCleanup.Block(mBranches[2], mRequest));
+end;
+
+procedure TAtlasVcsBranchCleanupTests.SvnUnusedBranchIsNotMerged;
+var
+  mRequest: TAtlasVcsCleanupRequest;
+  mBranch: TAtlasVcsBranchStatus;
+begin
+  Assert.AreEqual('log -q --stop-on-copy -l 2 ^/Kasse/branches/neu@',
+    string.Join(' ', TAtlasVcsBranchCleanup.SvnOwnArguments('Kasse/branches/neu')));
+  Assert.AreEqual(0, Integer(Length(TAtlasVcsBranchCleanup.SvnOwnArguments('-x'))));
+  Assert.IsFalse(TAtlasVcsBranchCleanup.HasOwnRevisions('-----'#13#10'r57 | marco | 2026-12-01'#13#10'-----'#13#10),
+    'nur das Anlegen');
+  Assert.IsTrue(TAtlasVcsBranchCleanup.HasOwnRevisions('-----'#10'r61 | mara | 2026-12-02'#10'-----'#10 +
+    'r57 | marco | 2026-12-01'#10'-----'#10));
+  Assert.IsFalse(TAtlasVcsBranchCleanup.HasOwnRevisions(''));
+  mRequest := Request(TAtlasVcsKind.Svn, nil);
+  mRequest.Main := 'trunk';
+  mRequest.SvnFolder := 'Kasse/branches';
+  mBranch := Status('neu', TAtlasVcsBranchMergeState.Unused);
+  Assert.IsFalse(TAtlasVcsBranchCleanup.Preselected(mBranch, mRequest));
+  Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.None, TAtlasVcsBranchCleanup.Block(mBranch, mRequest),
+    'einzeln gewählt löschbar');
+end;
+
+procedure TAtlasVcsBranchCleanupTests.SvnPercentIsUnsafe;
+begin
+  Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.UnsafeName, TAtlasVcsBranchCleanup.Block(
+    Status('50%25', TAtlasVcsBranchMergeState.Contained), Request(TAtlasVcsKind.Svn, nil)));
+  Assert.AreEqual<TAtlasVcsCleanupBlock>(TAtlasVcsCleanupBlock.None, TAtlasVcsBranchCleanup.Block(
+    Status('50%25', TAtlasVcsBranchMergeState.Contained), Request(TAtlasVcsKind.Git, nil)));
+end;
+
 procedure TAtlasVcsBranchCleanupTests.RestoreList;
 var
   mRequest: TAtlasVcsCleanupRequest;
@@ -377,8 +543,37 @@ begin
   mRequest := Request(TAtlasVcsKind.Svn, [mBranch]);
   mRequest.SvnFolder := 'Kasse/branches';
   mLines := TAtlasVcsBranchCleanup.RestoreLines(mRequest);
-  Assert.AreEqual('KASSE-41'#9'48231'#9'svn copy ^/Kasse/branches/KASSE-41@48231 ^/Kasse/branches/KASSE-41@ ' +
+  Assert.AreEqual('KASSE-41'#9'48231'#9'svn copy "^/Kasse/branches/KASSE-41@48231" "^/Kasse/branches/KASSE-41@" ' +
     '-m "Restore KASSE-41"', mLines[0]);
+  mRequest.Branches[0].Peg := '48300';
+  Assert.AreEqual('KASSE-41'#9'48231'#9'svn copy "^/Kasse/branches/KASSE-41@48300" "^/Kasse/branches/KASSE-41@" ' +
+    '-m "Restore KASSE-41"', TAtlasVcsBranchCleanup.RestoreLines(mRequest)[0], 'Pfad kann jünger sein als r48231');
+end;
+
+procedure TAtlasVcsBranchCleanupTests.RestoreListQuotesNames;
+var
+  mRequest: TAtlasVcsCleanupRequest;
+  mLines: TArray<string>;
+  mBranch: TAtlasVcsBranchStatus;
+begin
+  mRequest := Request(TAtlasVcsKind.Git, [Status('x;calc', TAtlasVcsBranchMergeState.Contained),
+    RemoteStatus('a&b', TAtlasVcsBranchMergeState.Contained), Status('$(calc)', TAtlasVcsBranchMergeState.Contained),
+    Status('%PATH%', TAtlasVcsBranchMergeState.Contained),
+    Status('x'#$201D';calc;#', TAtlasVcsBranchMergeState.Contained)]);
+  mRequest.IncludeRemote := True;
+  mLines := TAtlasVcsBranchCleanup.RestoreLines(mRequest);
+  Assert.AreEqual('x;calc'#9 + cShaA + #9'git branch "x;calc" ' + cShaA, mLines[0]);
+  Assert.AreEqual('origin/a&b'#9 + cShaA + #9'git push origin "' + cShaA + ':refs/heads/a&b"', mLines[1]);
+  Assert.AreEqual('$(calc)'#9 + cShaA + #9, mLines[2], 'PowerShell und Bash führen es auch in "" aus');
+  Assert.AreEqual('%PATH%'#9 + cShaA + #9, mLines[3], 'cmd setzt es auch in "" ein');
+  Assert.AreEqual('x'#$201D';calc;#'#9 + cShaA + #9, mLines[4], 'PowerShell beendet den Text auch mit typografischen');
+  mBranch := Status('KASSE-41', TAtlasVcsBranchMergeState.Contained);
+  mBranch.Tip := '57';
+  mRequest := Request(TAtlasVcsKind.Svn, [mBranch]);
+  mRequest.Main := 'trunk';
+  mRequest.SvnFolder := 'Kasse/branches';
+  Assert.AreEqual('KASSE-41'#9'57'#9'svn copy "^/Kasse/branches/KASSE-41@57" "^/Kasse/branches/KASSE-41@" ' +
+    '-m "Restore KASSE-41"', TAtlasVcsBranchCleanup.RestoreLines(mRequest)[0], 'cmd schluckt ^ ohne Zeichen darum');
 end;
 
 initialization

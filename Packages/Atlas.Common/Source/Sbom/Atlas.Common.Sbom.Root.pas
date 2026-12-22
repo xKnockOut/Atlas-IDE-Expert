@@ -30,9 +30,10 @@ type
     /// Datei); AFileName '' bei dryRun.</summary>
     class function Summary(const ADocument: TSbomDocument; AFormat: TSbomFormat; const AFileName: string;
       AWritten: Boolean): string; static;
-    /// <summary>Dieselbe Zusammenfassung als JSON (Format 1) für MCP und Kommandozeile.</summary>
+    /// <summary>Dieselbe Zusammenfassung als JSON (Format 1) für MCP und Kommandozeile, nach einem Abgleich
+    /// (AVulnerabilities.Done, #3616) mit dessen Ergebnis.</summary>
     class function Json(const ADocument: TSbomDocument; AFormat: TSbomFormat; const AFileName: string;
-      AWritten: Boolean): string; static;
+      AWritten: Boolean; const AVulnerabilities: TSbomVulnerabilityReport): string; static;
   end;
 
 implementation
@@ -108,9 +109,9 @@ begin
 end;
 
 class function TSbom.Json(const ADocument: TSbomDocument; AFormat: TSbomFormat; const AFileName: string;
-  AWritten: Boolean): string;
+  AWritten: Boolean; const AVulnerabilities: TSbomVulnerabilityReport): string;
 begin
-  Result := TSbomReport.Json(ADocument, AFormat, AFileName, AWritten);
+  Result := TSbomReport.Json(ADocument, AFormat, AFileName, AWritten, AVulnerabilities);
 end;
 
 end.

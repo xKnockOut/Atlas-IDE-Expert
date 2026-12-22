@@ -35,6 +35,9 @@ type
     procedure CacheKeepsRecentEntries;
     [Test]
     procedure CollectAsksVersionControl;
+    /// <summary>SVN: Der Hauptbranch steht nicht unter den Branches und kommt aus der Anfrage.</summary>
+    [Test]
+    procedure CollectComparesSvnWithTrunk;
     [Test]
     procedure CollectWithoutHistory;
   end;
@@ -58,6 +61,10 @@ type
     SearchOutcome: TAtlasVcsOutcome;
     BranchOutcome: TAtlasVcsOutcome;
     Calls: TArray<string>;
+    /// <summary>Ergebnis von Kind; Vorgabe None = Git.</summary>
+    KindOfFake: TAtlasVcsKind;
+    /// <summary>Ort der Branches aus den zuletzt übergebenen Optionen.</summary>
+    Location: string;
     function Kind: TAtlasVcsKind;
     function WorkingCopy: TAtlasVcsWorkingCopy;
     function Head(out AHead: TAtlasVcsHead): TAtlasVcsOutcome;
@@ -66,8 +73,10 @@ type
     function Blame(const AFileName: string; out ALines: TArray<TAtlasVcsBlameLine>): TAtlasVcsOutcome;
     function ChangeMarker: string;
     function SearchLog(const AText: string; AMax: Integer; out AEntries: TArray<TAtlasVcsLogEntry>): TAtlasVcsOutcome;
-    function AllBranches(out ABranches: TArray<TAtlasVcsRef>): TAtlasVcsOutcome;
-    function Distance(const ABranch, ABase: string; out AAhead, ABehind: Integer): TAtlasVcsOutcome;
+    function AllBranches(const AOptions: TAtlasVcsSvnBranchOptions;
+      out ABranches: TArray<TAtlasVcsRef>): TAtlasVcsOutcome;
+    function Distance(const ABranch, ABase: string; const AOptions: TAtlasVcsSvnBranchOptions;
+      out AAhead, ABehind: Integer): TAtlasVcsOutcome;
     function ContentOf(const ARevision: string; const AFile: TAtlasVcsLogFile; ABefore: Boolean;
       out AContent: TBytes): TAtlasVcsOutcome;
   end;
@@ -130,7 +139,11 @@ end;
 
 function TFakeHistory.Kind: TAtlasVcsKind;
 begin
-  Result := TAtlasVcsKind.Git;
+  Result := KindOfFake;
+  if Result = TAtlasVcsKind.None then
+  begin
+    Result := TAtlasVcsKind.Git;
+  end;
 end;
 
 function TFakeHistory.WorkingCopy: TAtlasVcsWorkingCopy;
@@ -177,14 +190,17 @@ begin
   Result := SearchOutcome;
 end;
 
-function TFakeHistory.AllBranches(out ABranches: TArray<TAtlasVcsRef>): TAtlasVcsOutcome;
+function TFakeHistory.AllBranches(const AOptions: TAtlasVcsSvnBranchOptions;
+  out ABranches: TArray<TAtlasVcsRef>): TAtlasVcsOutcome;
 begin
   Calls := Calls + ['branches'];
+  Location := AOptions.Location;
   ABranches := Refs;
   Result := BranchOutcome;
 end;
 
-function TFakeHistory.Distance(const ABranch, ABase: string; out AAhead, ABehind: Integer): TAtlasVcsOutcome;
+function TFakeHistory.Distance(const ABranch, ABase: string; const AOptions: TAtlasVcsSvnBranchOptions;
+  out AAhead, ABehind: Integer): TAtlasVcsOutcome;
 begin
   Calls := Calls + ['distance ' + ABranch + ' ' + ABase];
   AAhead := 3;
@@ -495,6 +511,28 @@ begin
     TAtlasIssueDevelopmentQuery.Collect(mVcs, GitHubRequest(nil), mDevelopment));
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.TimedOut, mDevelopment.VcsOutcome);
   Assert.AreEqual(0, Integer(Length(mDevelopment.Commits)));
+end;
+
+procedure TAtlasIssueDevelopmentTests.CollectComparesSvnWithTrunk;
+var
+  mFake: TFakeHistory;
+  mVcs: IAtlasVersionControl;
+  mRequest: TAtlasIssueDevelopmentRequest;
+  mDevelopment: TAtlasIssueDevelopment;
+begin
+  mFake := TFakeHistory.Create;
+  mVcs := mFake;
+  mFake.KindOfFake := TAtlasVcsKind.Svn;
+  mFake.Refs := TArray<TAtlasVcsRef>.Create(Ref('753-x', '753-x', True, False));
+  mRequest := GitHubRequest(TArray<string>.Create('main', 'master'));
+  mRequest.SvnBase := 'trunk';
+  mRequest.Svn.Location := '^/Kasse/zweige/{name}';
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok,
+    TAtlasIssueDevelopmentQuery.Collect(mVcs, mRequest, mDevelopment));
+  Assert.AreEqual('^/Kasse/zweige/{name}', mFake.Location, 'Ort aus den Einstellungen');
+  Assert.AreEqual('distance 753-x trunk', mFake.Calls[2]);
+  Assert.AreEqual('trunk', mDevelopment.Branches[0].Base);
+  Assert.AreEqual(3, mDevelopment.Branches[0].Ahead);
 end;
 
 procedure TAtlasIssueDevelopmentTests.CollectWithoutHistory;

@@ -5,7 +5,9 @@
 /// Atlas.Windows.Compiler.Adapters.ProcessRunner. Startet einen Prozess ohne
 /// Shell (Argumente einzeln, kein Quoting nötig), liest stdout und stderr
 /// gemeinsam zeilenweise (UTF-8) und liefert den Exit-Code. Cancel beendet alle
-/// laufenden Prozesse dieses Läufers.</remarks>
+/// laufenden Prozesse dieses Läufers; mit WholeTree führt der Prozess eine
+/// eigene Sitzung (setsid), und mit ihm endet seine ganze Prozessgruppe, auch
+/// wenn er abstürzt. Endet der Server, endet jeder Prozess (EndWithParent).</remarks>
 unit Atlas.Linux.Compiler.Adapters.ProcessRunner;
 
 interface
@@ -21,6 +23,12 @@ type
   private
     /// <summary>Laufende Prozesse für Cancel.</summary>
     FProcesses: TCompilerProcessList<TProcess>;
+    /// <summary>Läuft im Kind zwischen fork und exec: Es endet mit dem Server.</summary>
+    procedure Join(ASender: TObject);
+    /// <summary>Wie Join, dazu eine eigene Sitzung und damit eine eigene Prozessgruppe.</summary>
+    procedure LeadOwnGroup(ASender: TObject);
+    /// <summary>Richtet AChild nach ARequest ein und startet ihn ohne stdin.</summary>
+    procedure StartChild(AChild: TProcess; const ARequest: TCompilerRequest);
   public
     /// <summary>Läufer ohne laufende Prozesse, noch nicht abgebrochen.</summary>
     constructor Create;
@@ -35,6 +43,7 @@ type
 implementation
 
 uses
+  BaseUnix,
   Atlas.Linux.Process.ExitCodes;
 
 { TProcessRunner }
@@ -90,8 +99,18 @@ begin
   end;
 end;
 
-/// <summary>Richtet AChild nach ARequest ein und startet ihn ohne stdin.</summary>
-procedure StartChild(AChild: TProcess; const ARequest: TCompilerRequest);
+procedure TProcessRunner.Join(ASender: TObject);
+begin
+  TLinuxExitCodes.EndWithParent;
+end;
+
+procedure TProcessRunner.LeadOwnGroup(ASender: TObject);
+begin
+  Join(ASender);
+  FpSetsid;
+end;
+
+procedure TProcessRunner.StartChild(AChild: TProcess; const ARequest: TCompilerRequest);
 var
   mArgument: string;
 begin
@@ -105,6 +124,11 @@ begin
     AChild.CurrentDirectory := ARequest.WorkingDir;
   end;
   AChild.Options := [poUsePipes, poStderrToOutPut, poNoConsole];
+  AChild.OnForkEvent := Join;
+  if ARequest.WholeTree then
+  begin
+    AChild.OnForkEvent := LeadOwnGroup;
+  end;
   try
     AChild.Execute;
   except
@@ -134,6 +158,10 @@ begin
     try
       ReadOutput(mChild, AOnLine);
       Result := TLinuxExitCodes.WaitFor(mChild);
+      if ARequest.WholeTree then
+      begin
+        TLinuxExitCodes.KillLeftGroup(mChild);
+      end;
     finally
       FProcesses.Untrack(mChild);
     end;

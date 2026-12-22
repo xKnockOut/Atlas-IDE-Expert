@@ -1674,6 +1674,8 @@ begin
     '{"match": "C:\\X", "mainBranch": "mein branch", "y": 1}]}}', mIssues);
   Assert.AreEqual(6, Integer(Length(mIssues)),
     'doppelter Pfad, unbekannte Art, ohne match, kein Objekt, Leerzeichen im Branch, unbekannte Angabe');
+  Parse('{"vcs": {"projects": [{"match": "C:\\Kasse\\Lib"}, {"match": "C:\\\\Kasse\\Lib"}]}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'doppelter Trenner, derselbe Ordner wie im Plugin');
   Parse('{"vcs": {"projects": {}}}', mIssues);
   Assert.AreEqual(1, Integer(Length(mIssues)), 'keine Liste');
 end;

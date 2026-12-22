@@ -590,10 +590,12 @@ begin
   mSettings := TAtlasPluginSettings.Defaults;
   Assert.IsTrue(mSettings.SearchValue);
   Assert.IsFalse(mSettings.SearchValueSystemColors);
+  Assert.IsTrue(mSettings.SearchHistoryVcs, '#2289');
   Assert.IsTrue(mSettings.SearchMeaning, '#2294');
   Assert.IsTrue(mSettings.SearchOutput, '#2613');
   mSettings.SearchValue := False;
   mSettings.SearchValueSystemColors := True;
+  mSettings.SearchHistoryVcs := False;
   mSettings.SearchMeaning := False;
   mSettings.SearchOutput := False;
   mStore := TMemoryStore.Create;
@@ -602,6 +604,7 @@ begin
   mLoaded.Load(mStore);
   Assert.IsFalse(mLoaded.SearchValue);
   Assert.IsTrue(mLoaded.SearchValueSystemColors);
+  Assert.IsFalse(mLoaded.SearchHistoryVcs);
   Assert.IsFalse(mLoaded.SearchMeaning);
   Assert.IsFalse(mLoaded.SearchOutput);
 end;

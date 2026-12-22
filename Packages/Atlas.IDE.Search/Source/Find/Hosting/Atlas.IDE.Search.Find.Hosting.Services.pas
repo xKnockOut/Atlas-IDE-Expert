@@ -12,9 +12,16 @@ uses
   Atlas.IDE.Base.Foundation.MultiCarets,
   Atlas.IDE.Base.Foundation.FormLocate,
   Atlas.IDE.Search.Find.Contract,
-  Atlas.IDE.Search.Find.Contract.FormPlaces;
+  Atlas.IDE.Search.Find.Contract.FormPlaces,
+  Atlas.IDE.Search.Find.Contract.VcsHistory;
 
 type
+  /// <summary>Führt den Serverbefehl ACommand mit den Argumenten AArgumentsJson im Hintergrund aus; ADone im
+  /// Hauptthread mit der Antwort ('' ohne), nur solange das Modul angemeldet ist. False ohne Server, dann ohne
+  /// ADone.</summary>
+  TAtlasFindServerCommand = reference to function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
+    const ADone: TProc<string>): Boolean;
+
   TAtlasFindServices = record
     Logic: IAtlasFindLogic;
     /// <summary>Suche nach Werten (#2607).</summary>
@@ -31,6 +38,10 @@ type
     KeptLists: IAtlasSearchKeptLists;
     /// <summary>Mehrfachmarken eines anderen Moduls (#2284); je Aufruf neu gefragt, nil ohne.</summary>
     MultiCarets: TFunc<IAtlasMultiCarets>;
+    /// <summary>Suche im Verlauf der Versionsverwaltung (#2289): Argumente und Antworten.</summary>
+    VcsHistory: IAtlasFindVcsHistory;
+    /// <summary>Serverbefehle im Hintergrund (#2289).</summary>
+    ServerCommand: TAtlasFindServerCommand;
   end;
 
 /// <summary>Logik und Dienste setzen; Default(TAtlasFindServices) nimmt sie zurück.</summary>
@@ -51,6 +62,11 @@ function FindFormLocate: IAtlasFormLocate;
 function FindKeptLists: IAtlasSearchKeptLists;
 /// <summary>Mehrfachmarken (#2284); nil ohne Dienst oder ohne Anbieter (Modul Editor nicht geladen).</summary>
 function FindMultiCarets: IAtlasMultiCarets;
+/// <summary>Suche im Verlauf (#2289); nil vor UseFindServices.</summary>
+function FindVcsHistory: IAtlasFindVcsHistory;
+/// <summary>Serverbefehl im Hintergrund wie TAtlasFindServerCommand; False ohne Dienst oder Server.</summary>
+function RunFindCommand(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
+  const ADone: TProc<string>): Boolean;
 
 implementation
 
@@ -112,6 +128,18 @@ begin
   begin
     Result := GServices.MultiCarets();
   end;
+end;
+
+function FindVcsHistory: IAtlasFindVcsHistory;
+begin
+  Result := GServices.VcsHistory;
+end;
+
+function RunFindCommand(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
+  const ADone: TProc<string>): Boolean;
+begin
+  Result := Assigned(GServices.ServerCommand) and
+    GServices.ServerCommand(ACommand, AArgumentsJson, ATimeoutMs, ADone);
 end;
 
 initialization

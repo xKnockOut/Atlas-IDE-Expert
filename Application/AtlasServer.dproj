@@ -268,6 +268,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectUnits.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.SbomComponents.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.SbomLicenses.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.SbomVulnerabilities.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectSourceLayout.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.PackageKind.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.ProjectBuildConfig.pas"/>
@@ -563,6 +564,7 @@
         <DCCReference Include="Source\Adapters\Adapters.Mcp.CommitMessage.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.Sbom.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.CheckCi.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Mcp.Corpus.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.BreakingCommit.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.MergeRisks.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.CoverageMeasure.pas"/>
@@ -570,6 +572,7 @@
         <DCCReference Include="Source\Adapters\Adapters.Sbom.Files.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Sbom.Repository.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Sbom.Http.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Sbom.Cache.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.DeadCode.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.Conventions.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.Configuration.pas"/>
@@ -589,6 +592,7 @@
         <DCCReference Include="Source\Shell\Shell.Composition.ChangedLines.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.DocBrowser.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.StatusPage.pas"/>
+        <DCCReference Include="Source\Shell\Shell.Composition.MergeRisks.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.DfmPropertyRules.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.RuleGaps.pas"/>
         <DCCReference Include="Source\Shell\Shell.Composition.LeakSetup.pas"/>
@@ -676,6 +680,7 @@
         <DCCReference Include="Source\Core\Core.Linter.FileFormat.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Instructions.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.AffectedTests.pas"/>
+        <DCCReference Include="Source\Core\Core.Linter.MergeRisks.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Sbom.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.ResolveAddress.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.TestCoverage.pas"/>
@@ -688,13 +693,17 @@
         <DCCReference Include="Source\Core\Core.BreakingChange.Search.pas"/>
         <DCCReference Include="Source\Core\Core.CommitSplit.pas"/>
         <DCCReference Include="Source\Core\Core.MergeRisks.pas"/>
+        <DCCReference Include="Source\Core\Core.VcsProjects.pas"/>
         <DCCReference Include="Source\Core\Core.CoverageMeasure.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.LeakGaps.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.RuleGaps.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Corpus.pas"/>
+        <DCCReference Include="Source\Core\Core.Linter.CorpusJob.pas"/>
         <DCCReference Include="Source\Core\Core.Sbom.pas"/>
         <DCCReference Include="Source\Core\Core.RuntimeFiles.pas"/>
         <DCCReference Include="Source\Core\Core.Sbom.Libraries.pas"/>
+        <DCCReference Include="Source\Core\Core.Sbom.Vulnerabilities.pas"/>
+        <DCCReference Include="Source\Core\Core.Sbom.Outage.pas"/>
         <DCCReference Include="Source\Core\Core.ExeSize.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Fix.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Check.pas"/>
@@ -708,6 +717,8 @@
         <DCCReference Include="Source\Core\Core.Hotspots.pas"/>
         <DCCReference Include="Source\Core\Core.SymbolHistory.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Branches.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.BranchCleanup.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Comparison.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Staging.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.Text.pas"/>
@@ -991,6 +1002,7 @@
         <DCCReference Include="Source\Features\Lsp\Lsp.Metrics.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.UnitRelations.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.GroupOrder.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Lsp.HistorySearch.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.BuildFingerprint.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.GroupAffected.pas"/>
         <DCCReference Include="Source\Features\Lsp\Lsp.BuildSnapshots.pas"/>
@@ -1141,6 +1153,7 @@
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.CommitMessage.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.Sbom.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.CheckCi.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Mcp.Contract.Corpus.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.BreakingCommit.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.MergeRisks.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.CoverageMeasure.pas"/>
@@ -1217,6 +1230,7 @@
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Sbom.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.FileFormat.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.CheckCi.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Corpus.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.BreakingCommit.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.MergeRisks.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.TestCoverage.pas"/>
