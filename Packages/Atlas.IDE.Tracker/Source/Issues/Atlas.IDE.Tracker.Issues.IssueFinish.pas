@@ -26,8 +26,8 @@ type
     Dialogs: IAtlasFinishDialogs;
     /// <summary>Dem Benutzer sagen, warum die Tests nicht laufen.</summary>
     Notice: TProc<string>;
-    /// <summary>Zur Stelle eines Befunds springen.</summary>
-    OpenFinding: TProc<TAtlasFinishFinding>;
+    /// <summary>Zu einer Stelle springen: voller Pfad und Zeile ab 1.</summary>
+    OpenPlace: TProc<string, Integer>;
   end;
 
   /// <summary>Beenden nach der Entscheidung. Der Dialog ist nicht modal: Inzwischen kann ein anderes Issue begonnen
@@ -145,12 +145,12 @@ begin
         end;
       end;
   end;
-  Result.OpenFinding :=
-    procedure(AFinding: TAtlasFinishFinding)
+  Result.OpenPlace :=
+    procedure(AFileName: string; ALine: Integer)
     begin
-      if (mKeep <> nil) and mOwner.Current(mSerial) and Assigned(mOwner.FHooks.OpenFinding) then
+      if (mKeep <> nil) and mOwner.Current(mSerial) and Assigned(mOwner.FHooks.OpenPlace) then
       begin
-        mOwner.FHooks.OpenFinding(AFinding);
+        mOwner.FHooks.OpenPlace(AFileName, ALine);
       end;
     end;
   Result.Closed :=

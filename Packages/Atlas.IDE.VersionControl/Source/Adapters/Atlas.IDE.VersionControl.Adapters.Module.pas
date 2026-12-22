@@ -1,10 +1,13 @@
-﻿/// <summary>Modulklasse der Versionsverwaltung: IAtlasModule, übernommene Einstellungen und Thema der IDE.</summary>
+﻿/// <summary>Modulklasse der Versionsverwaltung: IAtlasModule, übernommene Einstellungen, Ansicht des Editors und Thema
+/// der IDE.</summary>
 /// <remarks>
 /// Modulklasse der Versionsverwaltung (#1891): erfüllt IAtlasModule und, nach dem Speichern der Optionen (#1905),
 /// IAtlasAppliesSettings und IAtlasFollowsTheme: settings.json neu lesen, damit ein neuer Pfad und ein neues
 /// Zeitlimit sofort gelten, und die Änderungsmarken (#507), die Leiste über erzeugten Dateien (#3855), die Fenster
 /// „Atlas-Branches“ (#2586) und „Atlas-Commits aufteilen“ (#2589) und die Merge-Konflikte (#1892) nachziehen, solange
-/// der Teil „Vcs“ der Feature-Tabelle läuft. Ob er läuft und was dabei geschieht, reicht ihr die Composition
+/// der Teil „Vcs“ der Feature-Tabelle läuft. Über IAtlasFollowsEditorView bleibt die Leiste der Merge-Risiken (#3637)
+/// nach einem anderen Reiter bedienbar und erscheint in neuen Editorfenstern. Ob der Teil läuft und was dabei
+/// geschieht, reicht ihr die Composition
 /// (Atlas.IDE.VersionControl.Shell.Composition) als Methodenreferenzen.</remarks>
 unit Atlas.IDE.VersionControl.Adapters.Module;
 
@@ -25,9 +28,12 @@ type
     ApplyFeatures: TProc;
     /// <summary>Features im Editor und Fenster nach einem neuen Thema neu zeichnen (nur bei laufendem Teil).</summary>
     FeaturesThemeChanged: TProc;
+    /// <summary>Features im Editor nach einem anderen Reiter neu einordnen (nur bei laufendem Teil).</summary>
+    FeaturesViewChanged: TProc;
   end;
 
-  TAtlasVcsModule = class(TInterfacedObject, IAtlasModule, IAtlasAppliesSettings, IAtlasFollowsTheme)
+  TAtlasVcsModule = class(TInterfacedObject, IAtlasModule, IAtlasAppliesSettings, IAtlasFollowsTheme,
+    IAtlasFollowsEditorView)
   public const
     cModuleId = 'atlas.vcs';
     cSwitch = 'vcs';
@@ -51,6 +57,8 @@ type
     procedure ApplySettings;
     /// <inheritdoc/>
     procedure ThemeChanged;
+    /// <inheritdoc/>
+    procedure EditorViewActivated;
   end;
 
 implementation
@@ -106,6 +114,14 @@ begin
   if FHooks.Started() then
   begin
     FHooks.FeaturesThemeChanged();
+  end;
+end;
+
+procedure TAtlasVcsModule.EditorViewActivated;
+begin
+  if FHooks.Started() then
+  begin
+    FHooks.FeaturesViewChanged();
   end;
 end;
 

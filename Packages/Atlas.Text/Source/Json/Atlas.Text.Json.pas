@@ -78,6 +78,9 @@ type
     /// <summary>AJson als JSON-Objekt; nil bei leerem, ungültigem Text oder anderem Wert. Der Aufrufer gibt das
     /// Objekt frei.</summary>
     class function ParseObject(const AJson: string): TJSONObject; static;
+    /// <summary>Das JSON-Objekt in AText, vom ersten „{“ bis zum letzten „}“: für Antworten, um die herum noch Text
+    /// oder ein Codeblock steht (KI-Modelle). nil ohne gültiges Objekt. Der Aufrufer gibt es frei.</summary>
+    class function ParseObjectWithin(const AText: string): TJSONObject; static;
     /// <summary>Wie ParseObject, aber ein leeres Objekt statt nil. Der Aufrufer gibt das Objekt frei.</summary>
     class function ParseObjectOrEmpty(const AJson: string): TJSONObject; static;
     /// <summary>Zahl "format" im Wurzelobjekt von AJson (Fassung einer Datendatei); 0 bei leerem, ungültigem Text,
@@ -365,6 +368,19 @@ begin
     Result := IntOr(mRoot, 'format', 0);
   finally
     mRoot.Free;
+  end;
+end;
+
+class function TJsonRead.ParseObjectWithin(const AText: string): TJSONObject;
+var
+  mStart, mEnd: Integer;
+begin
+  Result := nil;
+  mStart := Pos('{', AText);
+  mEnd := LastDelimiter('}', AText);
+  if (mStart > 0) and (mEnd > mStart) then
+  begin
+    Result := ParseObject(Copy(AText, mStart, mEnd - mStart + 1));
   end;
 end;
 

@@ -23,7 +23,8 @@ type
     TextSourceOwn, TextSourceNone, SettingsIdeProvider, SettingsIdeProviderName, IdeProvidersButton,
     IdeOptionsButton, IdeProvidersNone, IdeProviderLine, IdeProviderActive, IdeProviderOff, FeatureChat,
     FeatureInstruction, FeatureModels, SettingsRegisterInIde, IdeRefused, TextExcluded, BridgeNoModels, BridgeLimit,
-    IdeOptionsMissing, MarkTipTitle, MarkTipText, MarkTipRemoved, SettingsEditMarks, ActivityAssistant, ModuleName);
+    IdeOptionsMissing, MarkTipTitle, MarkTipText, MarkTipRemoved, SettingsEditMarks, ActivityAssistant, ModuleName,
+    SettingsFinishCheck);
 
   TAtlasAssistantsShellStrings = class
   public
@@ -122,7 +123,8 @@ const
      'Um %s: %d Zeilen davor entfernt; die Marke verschwindet, sobald die Datei gespeichert ist.',
      'Von KI-Assistenten geänderte Zeilen am Rand markieren, bis die Datei gespeichert ist',
      'Assistent (KI-Protokoll)',
-     'KI-Assistenten'),
+     'KI-Assistenten',
+     'Checkliste beim Beenden eines Issues einschätzen (Punkte und geänderte Zeilen gehen an den KI-Anbieter)'),
     ('AI assistants may write to open files (through the editor buffer)',
      'Allow builds for AI assistants (MCP) in this IDE (build_project)',
      'Allow debugging by AI assistants (MCP) (debug_start, debug_step, debug_evaluate …)',
@@ -203,7 +205,8 @@ const
      'At %s: %d lines removed above; the mark disappears once the file is saved.',
      'Mark lines changed by AI assistants in the gutter until the file is saved',
      'Assistant (AI Log)',
-     'AI assistants'));
+     'AI assistants',
+     'Assess the checklist when ending an issue (items and changed lines go to the AI provider)'));
 
 { TAtlasAssistantsShellStrings }
 

@@ -124,6 +124,7 @@ end;
 /// <summary>Inhalt der Leiste zu ANotice.</summary>
 function BarView(const ANotice: TAtlasGeneratedNotice): TAtlasNoticeView;
 begin
+  Result := Default(TAtlasNoticeView);
   Result.Key := ANotice.FileName;
   Result.Text := TAtlasGeneratedFilesTexts.Fmt(TAtlasGeneratedFilesTextId.BarText, [ANotice.Script]);
   Result.Buttons := TArray<TAtlasNoticeButton>.Create(

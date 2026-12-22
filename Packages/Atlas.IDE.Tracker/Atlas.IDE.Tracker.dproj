@@ -169,9 +169,12 @@
         <DCCReference Include="Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Development.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.Files.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.FinishCheck.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.FinishExcerpt.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.FinishGuess.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.FinishRequests.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.FinishTests.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.FinishFiles.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.FinishGuessRun.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.FinishRun.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssueFinish.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeFinish.pas"/>
@@ -357,6 +360,7 @@
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdeReview.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.Review.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IssueWorkLink.pas"/>
+        <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.MergeRisksLink.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdePaletteSearch.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.PaletteSearch.pas"/>
         <DCCReference Include="Source\Issues\Atlas.IDE.Tracker.Issues.IdePaletteSearchFetch.pas"/>

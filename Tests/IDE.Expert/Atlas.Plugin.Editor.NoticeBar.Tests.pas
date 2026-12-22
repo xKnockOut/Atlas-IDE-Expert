@@ -20,6 +20,9 @@ type
     /// <summary>Zu schmal: Der Text verschwindet, die Knöpfe bleiben.</summary>
     [Test]
     procedure NarrowBarDropsTheText;
+    /// <summary>Passt der Text nicht ganz, steht die kurze Fassung da; ohne eine bleibt er und wird gekürzt.</summary>
+    [Test]
+    procedure NarrowBarShowsTheShortText;
     /// <summary>Ohne Knöpfe reicht der Text bis zum Rand.</summary>
     [Test]
     procedure TextFillsTheBarWithoutButtons;
@@ -99,6 +102,19 @@ begin
   Assert.IsTrue(mLayout.Text.IsEmpty);
 end;
 
+procedure TAtlasNoticeBarTests.NarrowBarShowsTheShortText;
+var
+  mView: TAtlasNoticeView;
+begin
+  mView := View;
+  // „Erzeugte Datei“ ist 140 breit, neben den Knöpfen bleiben bei 310 genau 140.
+  Assert.AreEqual('Erzeugte Datei', Layout(mView, 310).ShownText);
+  Assert.AreEqual('Erzeugte Datei', Layout(mView, 309).ShownText, 'ohne kurze Fassung');
+  mView.ShortText := 'Erzeugt';
+  Assert.AreEqual('Erzeugte Datei', Layout(mView, 310).ShownText, 'passt noch');
+  Assert.AreEqual('Erzeugt', Layout(mView, 309).ShownText);
+end;
+
 procedure TAtlasNoticeBarTests.TextFillsTheBarWithoutButtons;
 var
   mView: TAtlasNoticeView;
@@ -138,6 +154,12 @@ begin
   Assert.IsFalse(View.Same(mOther));
   mOther := View;
   mOther.Text := 'Anderer Text';
+  Assert.IsFalse(View.Same(mOther));
+  mOther := View;
+  mOther.ShortText := 'Kurz';
+  Assert.IsFalse(View.Same(mOther));
+  mOther := View;
+  mOther.Warning := True;
   Assert.IsFalse(View.Same(mOther));
   mOther := View;
   mOther.Buttons := [mOther.Buttons[0]];

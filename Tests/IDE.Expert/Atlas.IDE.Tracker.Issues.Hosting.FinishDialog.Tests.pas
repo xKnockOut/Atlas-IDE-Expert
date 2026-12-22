@@ -36,6 +36,8 @@ type
     class function Passed: TAtlasFinishResult; static;
     /// <summary>Alles wird noch geprüft.</summary>
     class function Started: TAtlasFinishResult; static;
+    /// <summary>Alles grün, dazu vermutet der KI-Anbieter eine Stelle zu einem von zwei Punkten.</summary>
+    class function Guessed: TAtlasFinishResult; static;
   public
     /// <summary>Oberfläche auf Deutsch, kein Dialog.</summary>
     [Setup]
@@ -68,6 +70,12 @@ type
     /// <summary>Doppelklick und Enter springen zum gewählten Befund, der Dialog bleibt offen.</summary>
     [Test]
     procedure FindingJumps;
+    /// <summary>Die Einschätzung steht zuletzt und mit „?“, auch wenn alles grün ist; „Beenden“ bleibt frei.</summary>
+    [Test]
+    procedure GuessChangesNothingElse;
+    /// <summary>Eine Vermutung mit Stelle springt dorthin, eine ohne bleibt stehen.</summary>
+    [Test]
+    procedure GuessJumpsToItsPlace;
     /// <summary>„Jetzt laufen lassen“: nur mit dem Modul Tests und nur, wenn Tests rot sind oder fehlen.</summary>
     [Test]
     procedure RunTestsOnlyWhenUseful;
@@ -118,10 +126,10 @@ begin
         Inc(FRuns);
       end;
   end;
-  Result.OpenFinding :=
-    procedure(AFinding: TAtlasFinishFinding)
+  Result.OpenPlace :=
+    procedure(AFileName: string; ALine: Integer)
     begin
-      FJumps := FJumps + AFinding.FileName + ':' + AFinding.Line.ToString + ';';
+      FJumps := FJumps + AFileName + ':' + ALine.ToString + ';';
     end;
   Result.Closed :=
     procedure(ADecision: TAtlasFinishDecision)
@@ -159,6 +167,21 @@ end;
 class function TAtlasTrackerFinishDialogTests.Started: TAtlasFinishResult;
 begin
   Result := Rate(TAtlasFinishInput.Started('1926'));
+end;
+
+class function TAtlasTrackerFinishDialogTests.Guessed: TAtlasFinishResult;
+var
+  mInput: TAtlasFinishInput;
+begin
+  mInput := TAtlasFinishInput.Create('1926', '- [x] Code'#10'- [x] Handtest', TAtlasFinishTests.Create(14, 0, 0, nil),
+    TAtlasFinishFindings.Create(nil));
+  mInput.Guess.Wanted := True;
+  mInput.Guess.Progress := TAtlasFinishProgress.Done;
+  mInput.Guess.Items := TArray<TAtlasFinishGuess>.Create(TAtlasFinishGuess.Create('Handtest'),
+    TAtlasFinishGuess.Create('Code'));
+  mInput.Guess.Items[1].FileName := 'C:\Src\Laden.pas';
+  mInput.Guess.Items[1].Line := 212;
+  Result := Rate(mInput);
 end;
 
 procedure TAtlasTrackerFinishDialogTests.RunningLocksFinish;
@@ -297,6 +320,38 @@ begin
   FDialog.Parts.FindingList.OnKeyDown(FDialog.Parts.FindingList, mKey, []);
   Assert.AreEqual('C:\Src\A.pas:7;C:\Src\B.pas:212;', FJumps);
   Assert.AreEqual(0, Integer(mKey), 'Taste verbraucht');
+  Assert.AreEqual('', FAnswers, 'Dialog bleibt offen');
+end;
+
+procedure TAtlasTrackerFinishDialogTests.GuessChangesNothingElse;
+begin
+  Open(Passed);
+  Assert.IsFalse(FDialog.Parts.Guess.Parent.Visible, 'ohne Anbieter kein Abschnitt');
+  Assert.IsFalse(FDialog.Parts.GuessList.Visible);
+  FDialog.ShowResult(Guessed);
+  Assert.IsTrue(FDialog.Parts.Guess.Parent.Visible);
+  Assert.AreEqual('? Einschätzung KI-Anbieter (Vermutung) · 1 von 2 Punkten vermutlich belegt',
+    string(FDialog.Parts.Guess.Caption));
+  Assert.AreEqual(2, Integer(FDialog.Parts.GuessList.Items.Count));
+  Assert.IsTrue(FDialog.Parts.Guess.Parent.Top > FDialog.Parts.Summary.Parent.Top, 'unter dem Ergebnis');
+  Assert.IsFalse(FDialog.Parts.Checklist.Parent.Visible, 'alles grün bleibt eine Zeile');
+  Assert.AreEqual('Beenden', string(FDialog.Parts.Finish.Caption));
+  Assert.IsTrue(FDialog.Parts.Finish.Default and FDialog.Parts.Finish.Enabled);
+  Assert.IsTrue(FDialog.ActiveControl = FDialog.Parts.Finish, 'Fokus bleibt');
+end;
+
+procedure TAtlasTrackerFinishDialogTests.GuessJumpsToItsPlace;
+var
+  mKey: Word;
+begin
+  Open(Guessed);
+  FDialog.Parts.GuessList.ItemIndex := 0;
+  FDialog.Parts.GuessList.OnDblClick(FDialog.Parts.GuessList);
+  Assert.AreEqual('', FJumps, 'nicht erkennbar: keine Stelle');
+  FDialog.Parts.GuessList.ItemIndex := 1;
+  mKey := VK_RETURN;
+  FDialog.Parts.GuessList.OnKeyDown(FDialog.Parts.GuessList, mKey, []);
+  Assert.AreEqual('C:\Src\Laden.pas:212;', FJumps);
   Assert.AreEqual('', FAnswers, 'Dialog bleibt offen');
 end;
 

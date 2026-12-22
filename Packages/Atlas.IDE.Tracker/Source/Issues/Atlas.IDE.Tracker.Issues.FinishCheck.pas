@@ -9,6 +9,8 @@
 ///   Zeitlimit an Befunden bekannt ist, steht als Warnung da, mit dem Zusatz „nicht vollständig geprüft“.
 /// - Tests sind nur grün, wenn ihr Ergebnis jünger ist als der geänderte Code und alle geänderten Quellen zu den
 ///   Projekten gehören: Sonst sagt es nichts über den Stand, der beendet wird.
+/// - Einschätzung des KI-Anbieters (Teil 2): welcher Punkt wo belegt sein könnte. Sie ist eine Vermutung und zählt für
+///   kein Urteil; ohne Anbieter oder ohne Punkte gibt es den Abschnitt nicht.
 /// - Gesamturteil: grün nur ohne Warnung und ohne „nicht geprüft“; läuft, solange ein Abschnitt läuft; mit
 ///   abgeschalteter Prüfung Disabled (Beenden wie bisher).
 /// Gesammelt wird in Atlas.IDE.Tracker.Issues.FinishRun, das Ergebnis und der Dialog stehen in
@@ -28,7 +30,8 @@ type
   /// <summary>Texte der Prüfung.</summary>
   TAtlasFinishText = (Caption, ChecklistTitle, ChecklistNone, ChecklistDone, ChecklistOpen, TestsTitle, TestsNone,
     TestsCount, TestsAll, TestsOutdated, TestsOutside, FindingsTitle, FindingsNone, FindingsCount, OnlyUncommitted,
-    Unsaved, Partly, Checking, NotChecked, SwitchedOff, AllGreen, CheckedGreen);
+    Unsaved, Partly, Checking, NotChecked, SwitchedOff, AllGreen, CheckedGreen, GuessTitle, GuessAsking, GuessCount,
+    GuessLeft, GuessWithheld, GuessUnreadable, GuessCovered, GuessUnclear);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Einstellungen der Prüfung (issues.finishCheck*).</summary>
@@ -99,7 +102,25 @@ type
     class function Unchecked: TAtlasFinishFindings; static;
   end;
 
-  /// <summary>Was die Prüfung bewertet: Kennung, Beschreibung, Tests und Befunde.</summary>
+  /// <summary>Einschätzung des KI-Anbieters.</summary>
+  TAtlasFinishGuesses = record
+    /// <summary>Gibt es den Abschnitt? Nur mit Anbieter und Punkten in der Checkliste.</summary>
+    Wanted: Boolean;
+    /// <summary>Liegt die Antwort vor?</summary>
+    Progress: TAtlasFinishProgress;
+    /// <summary>Anbieter und Modell, an die die Anfrage geht.</summary>
+    Provider: string;
+    /// <summary>Je Punkt der Checkliste eine Vermutung, in deren Reihenfolge.</summary>
+    Items: TArray<TAtlasFinishGuess>;
+    /// <summary>Warum es keine Antwort gibt; '' ohne Angabe.</summary>
+    Reason: string;
+    /// <summary>Zahl der geänderten Dateien, die nach assistants.exclude nicht an den Anbieter gehen.</summary>
+    Withheld: Integer;
+    /// <summary>Zahl der Punkte, nach denen niemand fragt, weil die Checkliste zu lang ist.</summary>
+    Left: Integer;
+  end;
+
+  /// <summary>Was die Prüfung bewertet: Kennung, Beschreibung, Tests, Befunde und Einschätzung.</summary>
   TAtlasFinishInput = record
     /// <summary>Kennung des Issues.</summary>
     Key: string;
@@ -111,6 +132,8 @@ type
     Tests: TAtlasFinishTests;
     /// <summary>Befunde in geänderten Zeilen.</summary>
     Findings: TAtlasFinishFindings;
+    /// <summary>Einschätzung des KI-Anbieters.</summary>
+    Guess: TAtlasFinishGuesses;
     /// <summary>Verglichen wurde nur mit dem letzten übertragenen Stand: SVN kennt keinen Abzweig, und auf dem
     /// Hauptzweig selbst gibt es keinen.</summary>
     OnlyUncommitted: Boolean;
@@ -136,6 +159,10 @@ type
     /// <summary>Abschnitt neue Befunde; übersprungen, wenn aus oder ohne Ergebnis.</summary>
     class function FindingsSection(const AFindings: TAtlasFinishFindings; AEnabled: Boolean): TAtlasFinishSection;
       static;
+    /// <summary>Abschnitt Einschätzung des KI-Anbieters; Off, wenn es ihn nicht gibt.</summary>
+    class function GuessSection(const AGuess: TAtlasFinishGuesses): TAtlasFinishSection; static;
+    /// <summary>„…“ → belegt durch Laden.pas:212 (Grund)“ bzw. „nicht erkennbar“.</summary>
+    class function GuessText(const AGuess: TAtlasFinishGuess): string; static;
     /// <summary>In einem geprüften Abschnitt nennen, was der Vergleich nicht sieht; mit ungespeicherten Änderungen
     /// gilt er nicht als in Ordnung.</summary>
     class procedure Limit(const AInput: TAtlasFinishInput; var ASection: TAtlasFinishSection); static;
@@ -146,7 +173,15 @@ type
   public const
     /// <summary>So viele Testunits nennt der Abschnitt Tests höchstens.</summary>
     cMaxUnits = 3;
+    /// <summary>So viele Zeichen eines Punkts zeigt die Einschätzung höchstens; ganz steht er in der Checkliste.
+    /// </summary>
+    cMaxGuessItem = 70;
+    /// <summary>So viele Zeichen der Meldung eines Anbieters zeigt die Einschätzung höchstens.</summary>
+    cMaxGuessReason = 200;
   public
+    /// <summary>Wortlaut der Punkte der Checkliste in ADescription, in ihrer Reihenfolge; Fortsetzungszeilen als
+    /// Leerzeichen. AOpenOnly: nur die offenen.</summary>
+    class function ItemTexts(const ADescription: string; AOpenOnly: Boolean): TArray<string>; static;
     /// <summary>Wortlaut der offenen Punkte der Checkliste in ADescription, in ihrer Reihenfolge.</summary>
     class function OpenItems(const ADescription: string): TArray<string>; static;
     /// <summary>Abschnitte und Gesamturteil für AInput.</summary>
@@ -173,12 +208,18 @@ const
      'Dateien außerhalb der Projekte: %d', 'Atlas-Befunde in geänderten Zeilen', 'keine neuen', '%d neu',
      'nur nicht Übertragenes', 'Dateien nicht gespeichert: %d', 'nicht vollständig geprüft', 'wird geprüft …',
      'nicht geprüft', 'abgeschaltet',
-     'Alles grün: Checkliste erledigt, Tests grün, keine neuen Befunde.', 'Alles Geprüfte ist grün.'),
+     'Alles grün: Checkliste erledigt, Tests grün, keine neuen Befunde.', 'Alles Geprüfte ist grün.',
+     'Einschätzung KI-Anbieter (Vermutung)', 'wird gefragt: %s', '%d von %d Punkten vermutlich belegt',
+     'weitere Punkte nicht gefragt: %d', 'nicht gesendete Dateien: %d', 'Antwort nicht lesbar',
+     '„%s“ → belegt durch %s:%d', '„%s“ → nicht erkennbar'),
     ('End %s', 'Checklist', 'no items', 'all done', '%d open', 'Affected tests', 'no affected tests',
      '%d of %d passed', 'all tests needed', 'result older than the code: %d', 'files outside the projects: %d',
      'Atlas findings in changed lines', 'none new', '%d new', 'uncommitted changes only',
      'files not saved: %d', 'not completely checked', 'checking …', 'not checked', 'switched off',
-     'All green: checklist done, tests passed, no new findings.', 'Everything checked is green.'));
+     'All green: checklist done, tests passed, no new findings.', 'Everything checked is green.',
+     'AI provider''s assessment (a guess)', 'asking: %s', '%d of %d items probably covered',
+     'further items not asked about: %d', 'files not sent: %d', 'answer not readable',
+     '"%s" → covered by %s:%d', '"%s" → not recognizable'));
   /// <summary>Trennt die Teile eines Stands.</summary>
   cSeparator = ' · ';
 
@@ -325,7 +366,7 @@ begin
   Result := cTexts[TAtlasTextLanguage.Current, AId];
 end;
 
-class function TAtlasFinishCheck.OpenItems(const ADescription: string): TArray<string>;
+class function TAtlasFinishCheck.ItemTexts(const ADescription: string; AOpenOnly: Boolean): TArray<string>;
 var
   mItem: TAtlasChecklistItem;
   mCount: Integer;
@@ -334,13 +375,18 @@ begin
   Result := nil;
   for mItem in TAtlasTrackerChecklist.Items(ADescription) do
   begin
-    if not mItem.Checked then
+    if not (AOpenOnly and mItem.Checked) then
     begin
       SetLength(Result, mCount + 1);
       Result[mCount] := Trim(string.Join(' ', TTextLines.SplitLines(mItem.Text)));
       Inc(mCount);
     end;
   end;
+end;
+
+class function TAtlasFinishCheck.OpenItems(const ADescription: string): TArray<string>;
+begin
+  Result := ItemTexts(ADescription, True);
 end;
 
 class function TAtlasFinishCheck.ChecklistSection(const AInput: TAtlasFinishInput): TAtlasFinishSection;
@@ -452,9 +498,66 @@ begin
   end;
 end;
 
+class function TAtlasFinishCheck.GuessText(const AGuess: TAtlasFinishGuess): string;
+var
+  mItem: string;
+begin
+  mItem := TTextLines.ShortLine(AGuess.Item, cMaxGuessItem);
+  if not AGuess.Covered then
+  begin
+    Result := Format(Text(TAtlasFinishText.GuessUnclear), [mItem]);
+    Exit;
+  end;
+  // LastDelimiter statt ExtractFileName: Der Pfad kann beide Trenner enthalten.
+  Result := Format(Text(TAtlasFinishText.GuessCovered), [mItem, Copy(AGuess.FileName,
+    LastDelimiter('\/', AGuess.FileName) + 1, MaxInt), AGuess.Line]);
+  if AGuess.Why <> '' then
+  begin
+    Result := Result + ' (' + AGuess.Why + ')';
+  end;
+end;
+
+class function TAtlasFinishCheck.GuessSection(const AGuess: TAtlasFinishGuesses): TAtlasFinishSection;
+var
+  mIndex, mCovered: Integer;
+begin
+  if Skipped(AGuess.Wanted, AGuess.Progress, Text(TAtlasFinishText.GuessTitle), Result) then
+  begin
+    if (Result.State = TAtlasFinishState.Running) and (AGuess.Provider <> '') then
+    begin
+      // Der Benutzer sieht, wohin seine Änderungen gehen.
+      Result.Brief := Format(Text(TAtlasFinishText.GuessAsking), [AGuess.Provider]);
+    end;
+    if (Result.State = TAtlasFinishState.NotChecked) and (AGuess.Reason <> '') then
+    begin
+      Result.Brief := Result.Brief + cSeparator + TTextLines.ShortLine(AGuess.Reason, cMaxGuessReason);
+    end;
+  end
+  else
+  begin
+    Result.State := TAtlasFinishState.Guess;
+    mCovered := 0;
+    SetLength(Result.Lines, Length(AGuess.Items));
+    for mIndex := 0 to High(AGuess.Items) do
+    begin
+      Result.Lines[mIndex] := GuessText(AGuess.Items[mIndex]);
+      Inc(mCovered, Ord(AGuess.Items[mIndex].Covered));
+    end;
+    Result.Brief := Format(Text(TAtlasFinishText.GuessCount), [mCovered, Length(AGuess.Items)]);
+    if AGuess.Left > 0 then
+    begin
+      Result.Brief := Result.Brief + cSeparator + Format(Text(TAtlasFinishText.GuessLeft), [AGuess.Left]);
+    end;
+  end;
+  if (AGuess.Withheld > 0) and (Result.State <> TAtlasFinishState.Off) then
+  begin
+    Result.Brief := Result.Brief + cSeparator + Format(Text(TAtlasFinishText.GuessWithheld), [AGuess.Withheld]);
+  end;
+end;
+
 class procedure TAtlasFinishCheck.Limit(const AInput: TAtlasFinishInput; var ASection: TAtlasFinishSection);
 begin
-  if not (ASection.State in [TAtlasFinishState.Ok, TAtlasFinishState.Warning]) then
+  if not (ASection.State in [TAtlasFinishState.Ok, TAtlasFinishState.Warning, TAtlasFinishState.Guess]) then
   begin
     Exit;
   end;
@@ -509,6 +612,7 @@ class function TAtlasFinishCheck.Evaluate(const AInput: TAtlasFinishInput; const
   TAtlasFinishResult;
 begin
   Result := Default(TAtlasFinishResult);
+  Result.Guess.State := TAtlasFinishState.Off;
   Result.Caption := Format(Text(TAtlasFinishText.Caption), [DisplayKey(AInput.Key)]);
   if not AOptions.Enabled then
   begin
@@ -523,6 +627,9 @@ begin
   end;
   Limit(AInput, Result.Tests);
   Limit(AInput, Result.Findings);
+  Result.Guess := GuessSection(AInput.Guess);
+  Result.Guesses := AInput.Guess.Items;
+  Limit(AInput, Result.Guess);
   Result.Verdict := VerdictOf(Result);
   Result.Complete := (Result.Verdict = TAtlasFinishVerdict.Passed) and AOptions.Tests and AOptions.Findings and
     not AInput.OnlyUncommitted;

@@ -73,6 +73,8 @@ type
     /// <inheritdoc/>
     function ProviderName: string;
     /// <inheritdoc/>
+    function Shareable(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function Ask(const ARequest: TAtlasAiTextRequest; const ADone: TAtlasAiTextDone): Integer;
     /// <inheritdoc/>
     procedure Cancel(ATicket: Integer);
@@ -184,6 +186,11 @@ begin
   end;
 end;
 
+function TAtlasAiTextSource.Shareable(const AFileName: string): Boolean;
+begin
+  Result := Assigned(FOptions) and not TAtlasAiGhost.Excluded(AFileName, FOptions().Exclude);
+end;
+
 procedure TAtlasAiTextSource.Forget(ATicket: Integer);
 begin
   if FRoutes <> nil then
@@ -207,12 +214,11 @@ end;
 
 function TAtlasAiTextSource.ExcludedFile(const ARequest: TAtlasAiTextRequest): string;
 var
-  mExclude, mFile: string;
+  mFile: string;
 begin
-  mExclude := FOptions().Exclude;
   for mFile in TArray<string>.Create(ARequest.FileName) + ARequest.Files do
   begin
-    if (mFile <> '') and TAtlasAiGhost.Excluded(mFile, mExclude) then
+    if (mFile <> '') and not Shareable(mFile) then
     begin
       Exit(mFile);
     end;

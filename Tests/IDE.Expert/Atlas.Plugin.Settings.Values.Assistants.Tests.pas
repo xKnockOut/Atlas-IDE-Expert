@@ -113,6 +113,7 @@ begin
   mSettings := TAtlasPluginSettings.Defaults;
   Assert.IsFalse(mSettings.AssistantsIdeProvider, 'Anbieter der IDE aus');
   Assert.IsFalse(mSettings.AssistantsRegisterInIde, 'nicht bei der IDE anmelden');
+  Assert.IsFalse(mSettings.AssistantsFinishCheck, 'Änderungen gehen nur nach Zustimmung hinaus');
   Assert.AreEqual('', mSettings.AssistantsIdeProviderName);
   Assert.AreEqual('ide', mSettings.AssistantsTextSource);
 end;
