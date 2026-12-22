@@ -124,6 +124,7 @@ uses
   Shell.Composition.DfmPropertyRules,
   Shell.Composition.LeakSetup,
   Shell.Composition.LeakCandidates,
+  Shell.Composition.CommitCommands,
   Shell.Composition.Instructions,
   Shell.Composition.RuntimeFiles,
   Shell.Composition.ExeSize;
@@ -168,6 +169,7 @@ begin
   FAnalysis.Overviews.RegisterReportCommands(FCommands);
   FAnalysis.Overviews.RegisterUnitCommands(FCommands);
   FAnalysis.Search.RegisterCommands(FCommands);
+  TShellCommitCommands.Attach(FCommands, FCore.Settings);
   FEditorCommands := TShellEditorCommands.Create(EditorServices);
   FEditorCommands.RegisterMarkCommands(FCommands);
   FAnalysis.Baselines.RegisterCommands(FCommands);

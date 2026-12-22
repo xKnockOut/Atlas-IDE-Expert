@@ -1210,6 +1210,7 @@ Lsp.ConstantValue.Tests
 Lsp.LoadedLibraries.Tests
 Lsp.MeaningSearch.Tests
 Lsp.HistorySearch.Tests
+Lsp.CommitMessage.Tests
 Lsp.OutputSearch.Tests
 Lsp.WinApiDocs.Tests
 Lsp.WorkspaceFolders.Tests
@@ -2429,6 +2430,7 @@ Shell.Composition.Refactorings.Types.Tests
 Shell.Composition.DocBrowser.Tests
 Shell.Composition.StatusPage.Tests
 Shell.Composition.SearchCommands.Tests
+Shell.Composition.CommitCommands.Tests
 Shell.Composition.Sbom.Tests
 Atlas.Plugin.Editor.SnapshotPolicy.Tests
 Atlas.Common.Configuration.Workspace.Tests

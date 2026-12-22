@@ -517,6 +517,7 @@
         <DCCReference Include="Application\Features\Lsp\Lsp.UnitRelations.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.GroupOrder.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.HistorySearch.Tests.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Lsp.CommitMessage.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.BuildFingerprint.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.GroupAffected.Tests.pas"/>
         <DCCReference Include="Application\Features\Lsp\Lsp.BuildSnapshots.Tests.pas"/>
@@ -4745,6 +4746,7 @@
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.UnitRelations.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.GroupOrder.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.HistorySearch.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.CommitMessage.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.BuildFingerprint.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.GroupAffected.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Lsp.BuildSnapshots.pas"/>
@@ -5093,6 +5095,7 @@
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Baselines.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Overviews.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.SearchCommands.pas"/>
+        <DCCReference Include="..\Application\Source\Shell\Shell.Composition.CommitCommands.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Analysis.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Navigation.pas"/>
         <DCCReference Include="..\Application\Source\Shell\Shell.Composition.Completion.pas"/>
@@ -5244,6 +5247,7 @@
         <DCCReference Include="Application\Shell\Shell.Composition.Baselines.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Overviews.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.SearchCommands.Tests.pas"/>
+        <DCCReference Include="Application\Shell\Shell.Composition.CommitCommands.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Analysis.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Navigation.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Composition.Completion.Tests.pas"/>
