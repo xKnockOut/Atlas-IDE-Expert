@@ -18,6 +18,8 @@
 ///   Kommentar.
 /// - TAtlasAttachSender: Ablauf im Hintergrund. Beim Rückfall (GitHub) bleiben
 ///   die Bilder für die Zwischenablage und die Seite des Issues für den Browser.
+///   Die Gruppe des Kommentars (#2436) wird vor dem Hochladen gesucht: Ohne sie
+///   geht gar nichts hinaus.
 /// - TAtlasAttachTemp: Ordner %TEMP%\Atlas\attach\&lt;Lauf&gt; mit genau den Dateien,
 ///   die gesendet werden; nach Senden oder Abbrechen gelöscht. Reste
 ///   abgestürzter Läufe räumt PruneStale beim nächsten Start weg.
@@ -195,6 +197,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Text.Encoding,
   Atlas.Text.Anonymize,
+  Atlas.IDE.Tracker.Issues.Contract.CommentGroups,
   Atlas.IDE.Tracker.Issues.Contract.Files,
   Atlas.IDE.Tracker.Issues.Files;
 
@@ -672,13 +675,52 @@ begin
   end;
 end;
 
-/// <summary>Tracker mit Anhängen (YouTrack): Dateien hochladen, dann der Kommentar.</summary>
+/// <summary>Trägt die Gruppe des Kommentars mit ihrer Kennung in ARequest ein; False mit dem Fehler in AOutcome, wenn es
+/// sie nicht gibt oder das Lesen scheitert. Ein Tracker ohne Sichtbarkeit hat nichts zu suchen.</summary>
+function ResolveAudience(const AAttach: IAtlasTrackerAttach; const ASend: IAtlasCiPost; ATimeoutMs: Integer;
+  var ARequest: TAtlasAttachRequest; var AOutcome: TAtlasAttachOutcome): Boolean;
+var
+  mGroups: IAtlasTrackerCommentGroups;
+  mTransport: IAtlasCiTransport;
+  mAudience: TAtlasCommentAudience;
+  mFailure: TAtlasTrackerWriteResult;
+begin
+  if not Supports(AAttach, IAtlasTrackerCommentGroups, mGroups) then
+  begin
+    Exit(True);
+  end;
+  if not Supports(ASend, IAtlasCiTransport, mTransport) then
+  begin
+    mTransport := nil;
+  end;
+  Result := mGroups.ResolveAudience(TAtlasTrackerCall.Create(ARequest.Target, mTransport, ATimeoutMs), ARequest.Key,
+    ARequest.Audience, mAudience, mFailure);
+  if Result then
+  begin
+    ARequest.Audience := mAudience;
+  end
+  else
+  begin
+    AOutcome.Error := mFailure.Error;
+    AOutcome.MissingGroup := mFailure.MissingGroup;
+  end;
+end;
+
+/// <summary>Tracker mit Anhängen (YouTrack): Gruppe des Kommentars suchen, Dateien hochladen, dann der Kommentar.
+/// </summary>
 procedure SendUploads(const AAttach: IAtlasTrackerAttach; const ASend: IAtlasCiPost;
   const ARequest: TAtlasAttachRequest; const AFiles: TAtlasAttachFiles; ATimeoutMs: Integer;
   var AOutcome: TAtlasAttachOutcome);
 var
+  mRequest: TAtlasAttachRequest;
   mError: TAtlasCiFetchError;
 begin
+  mRequest := ARequest;
+  mRequest.WithComment := ARequest.WithComment and ((Length(AFiles) > 0) or (Trim(ARequest.Comment) <> ''));
+  if mRequest.WithComment and not ResolveAudience(AAttach, ASend, ATimeoutMs, mRequest, AOutcome) then
+  begin
+    Exit;
+  end;
   if Length(AFiles) > 0 then
   begin
     if not AAttach.Upload(ARequest.Target, ASend, ARequest.Key, AFiles, ATimeoutMs, mError) then
@@ -688,9 +730,9 @@ begin
     end;
     AOutcome.Uploaded := Length(AFiles);
   end;
-  if ARequest.WithComment and ((Length(AFiles) > 0) or (Trim(ARequest.Comment) <> '')) then
+  if mRequest.WithComment then
   begin
-    SendComment(AAttach, ASend, ARequest, AFiles, ATimeoutMs, AOutcome);
+    SendComment(AAttach, ASend, mRequest, AFiles, ATimeoutMs, AOutcome);
   end;
 end;
 

@@ -57,6 +57,9 @@ type
       out AError: TAtlasCiFetchError): Boolean;
     /// <inheritdoc/>
     function DefaultGroup(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
+    /// <inheritdoc/>
+    function ResolveAudience(const ACall: TAtlasTrackerCall; const AKey: string; const AWanted: TAtlasCommentAudience;
+      out AResolved: TAtlasCommentAudience; out AFailure: TAtlasTrackerWriteResult): Boolean;
   end;
 
 implementation
@@ -224,6 +227,14 @@ begin
   begin
     Result := FDefaults.GroupFor(ATarget, AKey);
   end;
+end;
+
+function TAtlasYouTrackGroupsPart.ResolveAudience(const ACall: TAtlasTrackerCall; const AKey: string;
+  const AWanted: TAtlasCommentAudience; out AResolved: TAtlasCommentAudience;
+  out AFailure: TAtlasTrackerWriteResult): Boolean;
+begin
+  Result := TAtlasYouTrackComments.Resolve(ACall, AKey, AWanted.OrDefault(DefaultGroup(ACall.Target, AKey)), AResolved,
+    AFailure);
 end;
 
 end.

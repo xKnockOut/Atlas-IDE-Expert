@@ -10,6 +10,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Attach,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CommentGroups,
   Atlas.IDE.Tracker.Issues.Contract.Visibility,
@@ -89,6 +90,10 @@ type
     function Calls: string;
     /// <summary>ABody ist der Kommentar AText nur für die Gruppe mit der Kennung AGroup.</summary>
     procedure CheckGroup(const ABody, AText, AGroup: string);
+    /// <summary>Hängt „app.log“ an ATL-1 an, den Kommentar für AAudience; ADefault ist die Vorgabe des Projekts.
+    /// </summary>
+    function Attached(const ADefault: string; AWithComment: Boolean;
+      const AAudience: TAtlasCommentAudience): TAtlasAttachOutcome;
   public
     /// <summary>Neuer Server ohne Antworten (404).</summary>
     [Setup]
@@ -163,6 +168,24 @@ type
     /// <summary>Anhängen: Die gewählte Gruppe kommt an, eine fehlende nennt das Ergebnis.</summary>
     [Test]
     procedure AttachUsesChosenGroup;
+    /// <summary>Anhängen: Fehlt die Gruppe des Kommentars, wird auch keine Datei hochgeladen, ob sie gewählt oder
+    /// vorgegeben ist.</summary>
+    [Test]
+    [TestCase('Auswahl', 'Support,Vertrieb')]
+    [TestCase('Vorgabe', 'Vertrieb,')]
+    procedure AttachWithoutGroupUploadsNothing(const ADefault, AChosen: string);
+    /// <summary>Anhängen: Lassen sich die Gruppen nicht lesen, wird auch keine Datei hochgeladen.</summary>
+    [Test]
+    procedure AttachWithUnreadGroupsUploadsNothing;
+    /// <summary>Anhängen: Die Gruppe wird einmal gesucht, und zwar vor dem Hochladen.</summary>
+    [Test]
+    procedure AttachFindsGroupBeforeUpload;
+    /// <summary>Anhängen ohne Kommentar: Die Gruppe spielt keine Rolle.</summary>
+    [Test]
+    procedure AttachWithoutCommentNeedsNoGroup;
+    /// <summary>Anhängen ohne Datei: Der Text allein geht hinaus; ohne Text wird auch nichts gesucht.</summary>
+    [Test]
+    procedure AttachWithoutFilesSendsOnlyText;
     /// <summary>Ohne Kommentar gibt es nichts zu beschränken.</summary>
     [Test]
     procedure NothingToLimitWithoutComment;
@@ -172,7 +195,6 @@ implementation
 
 uses
   Atlas.Text.Json,
-  Atlas.IDE.Tracker.Issues.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackVisibility,
@@ -639,6 +661,98 @@ begin
   Assert.IsFalse(mOutcome.Commented);
   Assert.AreEqual('Vertrieb', mOutcome.MissingGroup);
   mRequest.Files := nil;
+end;
+
+function TAtlasYouTrackAudienceTests.Attached(const ADefault: string; AWithComment: Boolean;
+  const AAudience: TAtlasCommentAudience): TAtlasAttachOutcome;
+var
+  mProvider: IAtlasTrackerProvider;
+  mRequest: TAtlasAttachRequest;
+begin
+  mProvider := TAtlasYouTrackTracker.Create(TFixedCommentDefaults.Create(ADefault) as IAtlasCommentDefaults);
+  mRequest := Default(TAtlasAttachRequest);
+  mRequest.Target := YouTrackTarget;
+  mRequest.Key := 'ATL-1';
+  mRequest.Files := [TAtlasAttachFile.CreateText(TAtlasAttachKind.LogFile, 'app.log', 'Zeile')];
+  mRequest.WithComment := AWithComment;
+  mRequest.Audience := AAudience;
+  Result := TAtlasAttachSender.Send(mProvider, FTransport, mRequest, 5000);
+  mRequest.Files := nil;
+end;
+
+procedure TAtlasYouTrackAudienceTests.AttachWithoutGroupUploadsNothing(const ADefault, AChosen: string);
+var
+  mAudience: TAtlasCommentAudience;
+  mOutcome: TAtlasAttachOutcome;
+begin
+  AnswerGroups;
+  FServer.Answer('POST', cServer, 200, '[]');
+  mAudience := TAtlasCommentAudience.ProjectDefault;
+  if AChosen <> '' then
+  begin
+    mAudience := TAtlasCommentAudience.Only(TAtlasCommentGroup.Create('', AChosen));
+  end;
+  mOutcome := Attached(ADefault, True, mAudience);
+  Assert.AreEqual(0, Integer(Length(FServer.Bodies)), 'nichts hochgeladen, nichts geschrieben');
+  Assert.AreEqual(0, mOutcome.Uploaded);
+  Assert.IsFalse(mOutcome.Succeeded);
+  Assert.AreEqual('Vertrieb', mOutcome.MissingGroup);
+end;
+
+procedure TAtlasYouTrackAudienceTests.AttachWithUnreadGroupsUploadsNothing;
+var
+  mOutcome: TAtlasAttachOutcome;
+begin
+  FServer.Answer('GET', cServer + '/api/groups?', 500, '');
+  FServer.Answer('POST', cServer, 200, '[]');
+  mOutcome := Attached('Support', True, TAtlasCommentAudience.ProjectDefault);
+  Assert.AreEqual(0, Integer(Length(FServer.Bodies)));
+  Assert.AreEqual(Ord(TAtlasCiFetchError.Server), Ord(mOutcome.Error));
+  Assert.AreEqual('', mOutcome.MissingGroup);
+end;
+
+procedure TAtlasYouTrackAudienceTests.AttachFindsGroupBeforeUpload;
+var
+  mOutcome: TAtlasAttachOutcome;
+begin
+  AnswerGroups;
+  FServer.Answer('POST', cServer, 200, '[]');
+  mOutcome := Attached('Support', True, TAtlasCommentAudience.ProjectDefault);
+  Assert.IsTrue(mOutcome.Commented);
+  Assert.AreEqual(1, mOutcome.Uploaded);
+  Assert.AreEqual(3, Integer(Length(FServer.Calls)), 'Gruppen, Dateien, Kommentar');
+  Assert.StartsWith('GET ' + cServer + '/api/groups?', FServer.Calls[0]);
+  Assert.Contains(FServer.Bodies[1], '"permittedGroups":[{"id":"3-5"}]');
+end;
+
+procedure TAtlasYouTrackAudienceTests.AttachWithoutCommentNeedsNoGroup;
+var
+  mOutcome: TAtlasAttachOutcome;
+begin
+  FServer.Answer('POST', cServer, 200, '[]');
+  mOutcome := Attached('Vertrieb', False, TAtlasCommentAudience.ProjectDefault);
+  Assert.IsTrue(mOutcome.Succeeded);
+  Assert.AreEqual(1, mOutcome.Uploaded);
+  Assert.AreEqual(1, Integer(Length(FServer.Calls)), 'nur die Dateien');
+end;
+
+procedure TAtlasYouTrackAudienceTests.AttachWithoutFilesSendsOnlyText;
+var
+  mProvider: IAtlasTrackerProvider;
+  mRequest: TAtlasAttachRequest;
+begin
+  AnswerGroups;
+  FServer.Answer('POST', cServer, 200, '{}');
+  mProvider := TAtlasYouTrackTracker.Create(TFixedCommentDefaults.Create('Support') as IAtlasCommentDefaults);
+  mRequest := Default(TAtlasAttachRequest);
+  mRequest.Target := YouTrackTarget;
+  mRequest.Key := 'ATL-1';
+  mRequest.WithComment := True;
+  Assert.IsFalse(TAtlasAttachSender.Send(mProvider, FTransport, mRequest, 5000).Commented);
+  Assert.AreEqual('', Calls);
+  mRequest.Comment := 'nur Text';
+  Assert.IsTrue(TAtlasAttachSender.Send(mProvider, FTransport, mRequest, 5000).Commented);
+  CheckGroup(FServer.Bodies[0], 'nur Text', '3-5');
 end;
 
 procedure TAtlasYouTrackAudienceTests.NothingToLimitWithoutComment;
