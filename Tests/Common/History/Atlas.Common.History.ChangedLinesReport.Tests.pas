@@ -124,6 +124,7 @@ begin
     Assert.AreEqual('branch', mJson.GetValue<string>('base'));
     Assert.AreEqual('main', mJson.GetValue<string>('ref'));
     Assert.IsFalse(mJson.GetValue<Boolean>('substituted'));
+    Assert.IsFalse(mJson.GetValue<Boolean>('atHead'));
     Assert.AreEqual(1, Integer((mJson.GetValue('files') as TJSONArray).Count));
     mFile := (mJson.GetValue('files') as TJSONArray).Items[0] as TJSONObject;
     Assert.IsTrue(mFile.GetValue<string>('uri').StartsWith('file:///'));
@@ -164,10 +165,12 @@ begin
   mAnswer := Answer(TChangedBase.Days, nil);
   mAnswer.Days := 14;
   mAnswer.Substituted := True;
+  mAnswer.AtHead := True;
   mJson := TChangedLinesReport.ToJson(mAnswer);
   try
     Assert.AreEqual(14, mJson.GetValue<Integer>('days'));
     Assert.IsTrue(mJson.GetValue<Boolean>('substituted'));
+    Assert.IsTrue(mJson.GetValue<Boolean>('atHead'));
   finally
     mJson.Free;
   end;

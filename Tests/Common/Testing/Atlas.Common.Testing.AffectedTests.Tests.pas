@@ -634,6 +634,7 @@ begin
   mFound := Determine([WholeFile('C:\P\Tests.dproj')]);
   Assert.IsTrue(mFound.All);
   Assert.AreEqual('Testprogramm Tests.dproj geändert', mFound.AllReason);
+  Assert.AreEqual('C:\P\Tests.dproj', mFound.Files[High(mFound.Files)], 'macht ältere Ergebnisse ungültig');
   Assert.AreEqual(0, Integer(Length(mFound.Tests)));
 end;
 
@@ -645,6 +646,11 @@ begin
   Assert.IsFalse(mFound.All);
   Assert.AreEqual(3, Integer(Length(mFound.Skipped)));
   Assert.AreEqual(0, Integer(Length(mFound.Tests)));
+  // Doku und fremde Projektdateien haben keine Tests; bei einer fremden Unit sind sie unbekannt.
+  Assert.IsFalse(mFound.Skipped[0].Outside, 'Doku');
+  Assert.IsTrue(mFound.Skipped[1].Outside, 'Unit außerhalb');
+  Assert.IsFalse(mFound.Skipped[2].Outside, 'Projektdatei');
+  Assert.AreEqual(0, Integer(Length(mFound.Files)), 'ohne Einfluss auf Tests');
 end;
 
 procedure TAffectedTestsTests.CollapseAboveEightyPercent;
@@ -731,7 +737,7 @@ var
   mJson: TJSONObject;
   mTest: TAffectedTest;
   mBase: string;
-  mDepth, mRunCount: Integer;
+  mDepth, mRunCount, mFileCount: Integer;
   mAll: Boolean;
 begin
   mFound := Determine([Input(cBasisFile, LinesAt(cUnitBasis, 'Result := AText'))]);
@@ -742,10 +748,12 @@ begin
     mDepth := mJson.GetValue<Integer>('depth');
     mAll := mJson.GetValue<Boolean>('all');
     mRunCount := mJson.GetValue<TJSONArray>('run').Count;
+    mFileCount := mJson.GetValue<TJSONArray>('files').Count;
     Assert.AreEqual('main', mBase);
     Assert.AreEqual(3, mDepth);
     Assert.IsFalse(mAll);
     Assert.AreEqual(Integer(Length(mFound.RunNames)), mRunCount);
+    Assert.AreEqual(1, mFileCount, 'geänderte Dateien mit Tests');
     mBack := TAffectedReport.FromJson(mJson);
   finally
     mJson.Free;

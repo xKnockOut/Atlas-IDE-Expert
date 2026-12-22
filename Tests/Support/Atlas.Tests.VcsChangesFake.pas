@@ -21,6 +21,8 @@ type
     LoadedLines: Boolean;
     BeforeDays: Integer;
     BeforeNow: TDateTime;
+    /// <summary>Antwort von BaseIsHead.</summary>
+    AtHead: Boolean;
     /// <summary>Änderungen wie von Git (ASvn = False) bzw. SVN.</summary>
     constructor Create(ASvn: Boolean);
     /// <summary>Setzt Wurzel, geänderte Dateien (volle Pfade) und geänderte Zeilen.</summary>
@@ -34,6 +36,8 @@ type
     function HeadRef: string; override;
     /// <inheritdoc/>
     function HasMergeBase: Boolean; override;
+    /// <inheritdoc/>
+    function BaseIsHead: Boolean; override;
     /// <inheritdoc/>
     function RefBefore(ADays: Integer; ANow: TDateTime): string; override;
   end;
@@ -88,6 +92,11 @@ end;
 function TVcsChangesFake.HasMergeBase: Boolean;
 begin
   Result := not FSvn;
+end;
+
+function TVcsChangesFake.BaseIsHead: Boolean;
+begin
+  Result := AtHead;
 end;
 
 function TVcsChangesFake.RefBefore(ADays: Integer; ANow: TDateTime): string;

@@ -129,6 +129,18 @@ Back to the [README](../../../README.md)
     - paths, user and computer names: anonymize with the rules of the error reports, library paths of Delphi stay
     - GitHub form: empty required fields appear in the hints, their captions in the warning color
     - "Create" is always possible, Ctrl+Z undoes what a button changed
+- "End" first checks whether the issue is done (`issues.finishCheck`), in the window "End #1926":
+  - **Checklist:** done and total, open items in their own words
+  - **Affected tests** of the changed units with their last result (`issues.finishCheck.tests`); "Run now" runs exactly these, with several test projects those of the next one per click
+    - results from before the last change do not count as passed, not even if an old test program ran afterwards without a build (`tests.buildFirst` off); tests with `[Ignore]` do not count at all
+    - the window names changed units that belong to no open project; no tests are known for them
+  - **Findings in changed lines** against the branch point, a double click jumps to the place (`issues.finishCheck.findings`)
+  - compared with `issues.branchBase`, or with the main branch of the project if it is not set, otherwise with main or master; if new branches start from the state on the server (`vcs.branch.git.base`), that one comes first
+  - with SVN and on a branch without commits of its own only uncommitted changes count, which the window says
+  - the window names unsaved source files of the working copy; tests and findings then do not count as checked
+  - the state at the time of opening is checked; after changing more files, open the window again
+  - the check runs in the background and the IDE stays usable; whatever is missing after `issues.finishCheck.timeoutSeconds` (20 s) is shown as "not checked"
+  - "End" when everything checked is green, otherwise "End anyway"; "End without check" is offered as long as something is missing or red
 - With `issues.syncState`:
   - "Start" sets state, assignee and a comment in the tracker
   - "Finish" opens a dialog with target state, comment ({branch}, {commits}, {pr}) and hand-over

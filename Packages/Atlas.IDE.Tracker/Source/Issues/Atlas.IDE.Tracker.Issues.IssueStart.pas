@@ -18,8 +18,10 @@
 ///   Board), in dem das Issue fehlt, fragt „Beginnen“ vorher (ask) bzw. nimmt
 ///   ohne Frage auf (always); Abbrechen bricht das Beginnen ab. Aufgenommen
 ///   wird mit dem Nachführen; danach laden Board und Sprint-Kachel neu.
-/// - „Beenden“: mit issues.syncState der Dialog „ATL-123 beenden“, sonst die
-///   Rückfrage; danach die Zeiterfassung (#1267).
+/// - „Beenden“: zuerst die Prüfung mit ihrem Dialog (#2053, issues.finishCheck,
+///   Atlas.IDE.Tracker.Issues.IdeFinish); ihre Antwort ersetzt die Rückfrage.
+///   Dann mit issues.syncState der Dialog „ATL-123 beenden“, sonst ohne
+///   Prüfung die Rückfrage; danach die Zeiterfassung (#1267).
 /// - „Weiterarbeiten“ an einem wieder geöffneten Issue (#2127): wie
 ///   „Beginnen“, aber auf dem gemerkten Branch statt nach Muster, ohne Warnung
 ///   und ohne den Tracker nachzuführen (der Zustand kam von dort); fehlt der
@@ -46,6 +48,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.StartPlan,
+  Atlas.IDE.Tracker.Issues.IssueFinish,
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Issues.IdeLinkedStart,
   Atlas.IDE.Tracker.Issues.IssuesServices,
@@ -86,6 +89,20 @@ type
     /// <summary>Im Hintergrund (#3410): weitere Arbeitskopien auf denselben Branch bringen, wenn die
     /// Haupt-Arbeitskopie dort steht.</summary>
     procedure FollowOthers;
+  end;
+
+  /// <summary>Das aktuelle Issue eines Projekts mit allem, was das Beenden braucht.</summary>
+  TAtlasIssueEnding = record
+    /// <summary>Projekt des Issues.</summary>
+    Project: string;
+    /// <summary>Branch des Projekts.</summary>
+    Branch: string;
+    /// <summary>Gemerkter Zustand des Projekts.</summary>
+    State: TAtlasIssuesState;
+    /// <summary>Tracker des Projekts.</summary>
+    Target: TAtlasTrackerTarget;
+    /// <summary>Das aktuelle Issue.</summary>
+    Issue: TAtlasActiveIssue;
   end;
 
   TAtlasIdeIssueStart = class
@@ -149,13 +166,20 @@ type
     /// <summary>Beenden mit Tracker: Dialog zeigen und danach lokal beenden.</summary>
     procedure EndWithTracker(const AProject, ABranch, AKey: string; const AProvider: IAtlasTrackerProvider;
       const ATarget: TAtlasTrackerTarget; const AState: TAtlasIssuesState);
+    /// <summary>Aktuelles Issue von AProject; False ohne oder nach Stop.</summary>
+    function EndingOf(const AProject: string; out AEnding: TAtlasIssueEnding): Boolean;
+    /// <summary>AEnding beenden; AAsk: ohne Tracker vorher fragen.</summary>
+    procedure EndNow(const AEnding: TAtlasIssueEnding; AAsk: Boolean);
+    /// <summary>Beendet AKey in AProject nach der Prüfung (#2053), wenn es dann noch das aktuelle Issue ist.</summary>
+    function EndAfterCheck(const AProject, AKey: string): TAtlasFinishEnding;
   public
     /// <summary>Über Kontext, Dienste und Zustand der Sitzung.</summary>
     constructor Create(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices;
       AStatus: TAtlasIdeIssuesStatus);
     /// <summary>„Beginnen“ für AIssue (Bereich an, kein Beginnen läuft, Projekt vorhanden).</summary>
     procedure Start(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
-    /// <summary>Das aktuelle Issue beenden (Dialog mit issues.syncState, sonst Rückfrage).</summary>
+    /// <summary>Das aktuelle Issue beenden: erst die Prüfung (#2053), dann der Dialog mit issues.syncState, sonst
+    /// ohne Prüfung die Rückfrage.</summary>
     procedure EndActive;
     /// <summary>„Weiterarbeiten“ an einem wieder geöffneten Issue (#2127) auf ABranch ('' = wie „Beginnen“).
     /// </summary>
@@ -1058,42 +1082,93 @@ begin
   end;
 end;
 
+function TAtlasIdeIssueStart.EndingOf(const AProject: string; out AEnding: TAtlasIssueEnding): Boolean;
+begin
+  AEnding := Default(TAtlasIssueEnding);
+  if not FContext.Started or (AProject = '') then
+  begin
+    Exit(False);
+  end;
+  AEnding.Project := AProject;
+  AEnding.State := FContext.StateOf(AProject);
+  AEnding.Branch := FContext.BranchOf(AProject);
+  AEnding.Target := FContext.TargetOf(AProject);
+  AEnding.Issue := TAtlasMyIssues.Effective(AEnding.State, AEnding.Target.Provider, AEnding.Target.Project,
+    AEnding.Branch);
+  Result := AEnding.Issue.Active;
+end;
+
+procedure TAtlasIdeIssueStart.EndNow(const AEnding: TAtlasIssueEnding; AAsk: Boolean);
+var
+  mProvider: IAtlasTrackerProvider;
+begin
+  // Arbeitsstand je Issue (#2052) vor dem Beenden sichern.
+  TAtlasTrackerIssueWorkLink.BeforeEnd(AEnding.Project, AEnding.Branch, AEnding.Issue);
+  // Tracker nachführen (#1266): Dialog statt Rückfrage; ohne issues.syncState wie bisher.
+  mProvider := FContext.ProviderOf(AEnding.Target.Provider);
+  if (FServices.Tracking.Sync <> nil) and FServices.Tracking.Sync.Enabled(mProvider, AEnding.Target) then
+  begin
+    EndWithTracker(AEnding.Project, AEnding.Branch, AEnding.Issue.Key, mProvider, AEnding.Target, AEnding.State);
+  end
+  else if not AAsk or TAtlasTrackerViews.Prompts.Confirm(TAtlasMyIssuesMessages.Fmt(
+    TAtlasMyIssuesMessageId.WelcomeIssuesEndConfirm, [AEnding.Issue.Key])) then
+  begin
+    EndedLocally(AEnding.Project, AEnding.Branch, AEnding.Issue.Key, '', False);
+  end;
+end;
+
+function TAtlasIdeIssueStart.EndAfterCheck(const AProject, AKey: string): TAtlasFinishEnding;
+var
+  mKeep: IAtlasIdeIssuesActions;
+  mOwner: TAtlasIdeIssueStart;
+  mProject, mKey: string;
+begin
+  mKeep := FContext.Actions;
+  mOwner := Self;
+  mProject := AProject;
+  mKey := AKey;
+  Result.Still :=
+    function: Boolean
+    var
+      mEnding: TAtlasIssueEnding;
+    begin
+      Result := (mKeep <> nil) and mOwner.EndingOf(mProject, mEnding) and SameText(mEnding.Issue.Key, mKey);
+    end;
+  Result.Finish :=
+    procedure
+    var
+      mEnding: TAtlasIssueEnding;
+    begin
+      if (mKeep <> nil) and mOwner.EndingOf(mProject, mEnding) then
+      begin
+        mOwner.EndNow(mEnding, False);
+      end;
+    end;
+  Result.Gone :=
+    procedure
+    begin
+      if mKeep <> nil then
+      begin
+        mOwner.FContext.Messages.Say(TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesEndGone, [mKey]));
+      end;
+    end;
+end;
+
 procedure TAtlasIdeIssueStart.EndActive;
 begin
   TAtlasGuard.Run(TAtlasFeature.Tracker,
     procedure
     var
-      mProject, mBranch: string;
-      mState: TAtlasIssuesState;
-      mTarget: TAtlasTrackerTarget;
-      mCurrent: TAtlasActiveIssue;
-      mProvider: IAtlasTrackerProvider;
+      mEnding: TAtlasIssueEnding;
     begin
-      mProject := FContext.Selection.CurrentProject;
-      if not FContext.Started or (mProject = '') then
+      if not EndingOf(FContext.Selection.CurrentProject, mEnding) then
       begin
         Exit;
       end;
-      mState := FContext.StateOf(mProject);
-      mBranch := FContext.BranchOf(mProject);
-      mTarget := FContext.TargetOf(mProject);
-      mCurrent := TAtlasMyIssues.Effective(mState, mTarget.Provider, mTarget.Project, mBranch);
-      if not mCurrent.Active then
+      if (FServices.Finish = nil) or not FServices.Finish.Check(mEnding.Project, mEnding.Issue.Key,
+        EndAfterCheck(mEnding.Project, mEnding.Issue.Key)) then
       begin
-        Exit;
-      end;
-      // Arbeitsstand je Issue (#2052) vor dem Beenden sichern.
-      TAtlasTrackerIssueWorkLink.BeforeEnd(mProject, mBranch, mCurrent);
-      // Tracker nachführen (#1266): Dialog statt Rückfrage; ohne issues.syncState wie bisher.
-      mProvider := FContext.ProviderOf(mTarget.Provider);
-      if (FServices.Tracking.Sync <> nil) and FServices.Tracking.Sync.Enabled(mProvider, mTarget) then
-      begin
-        EndWithTracker(mProject, mBranch, mCurrent.Key, mProvider, mTarget, mState);
-      end
-      else if TAtlasTrackerViews.Prompts.Confirm(TAtlasMyIssuesMessages.Fmt(
-        TAtlasMyIssuesMessageId.WelcomeIssuesEndConfirm, [mCurrent.Key])) then
-      begin
-        EndedLocally(mProject, mBranch, mCurrent.Key, '', False);
+        EndNow(mEnding, True);
       end;
     end);
 end;

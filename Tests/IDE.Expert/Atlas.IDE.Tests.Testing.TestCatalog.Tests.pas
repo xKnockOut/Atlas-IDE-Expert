@@ -22,6 +22,8 @@ type
     class function CaseOf(const AMethod, ACase: string; AOutcome: TTestOutcome): TTestCaseResult; static;
     /// <summary>Stand der Methode AMethod der Fixture T.TFoo.</summary>
     function StateOf(const AMethod: string): TAtlasNamedTestState;
+    /// <summary>Ergebnisse ACases eines Laufs vom Stand des Codes ABuiltUtc übernehmen.</summary>
+    procedure Take(ABuiltUtc: TDateTime; const ACases: TArray<TTestCaseResult>);
   public
     /// <summary>Leere Stände anlegen.</summary>
     [Setup]
@@ -59,6 +61,22 @@ type
     /// <summary>Im Lauf dabei ist, wer ein Ergebnis hat; übersprungen zählt nicht.</summary>
     [Test]
     procedure RanInNeedsAResult;
+    /// <summary>Ein Name ohne Methode steht für alle Methoden der Fixture, auch nie gelaufene (#2053).</summary>
+    [Test]
+    procedure FixtureNameStandsForItsMethods;
+    /// <summary>Tests mit [Ignore] laufen nie und zählen nicht, weder einzeln noch über ihre Fixture (#2053).</summary>
+    [Test]
+    procedure IgnoredMethodsAreLeftOut;
+    /// <summary>Zu den gefragten Tests gehören nur die Units, mit deren Namen sie anfangen, jede einmal (#2053).
+    /// </summary>
+    [Test]
+    procedure UnitFilesMatchTheNames;
+    /// <summary>Ein Stand gilt ab dem Beginn seines Laufs; ohne Stand nie (#2053).</summary>
+    [Test]
+    procedure BuiltSinceComparesTheCode;
+    /// <summary>Kommen die Fälle einer Methode aus zwei Läufen, zählt der ältere (#2053).</summary>
+    [Test]
+    procedure OldestCaseDecidesTheStart;
   end;
 
 implementation
@@ -66,6 +84,10 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.DUnitX;
+
+const
+  /// <summary>Beginn eines Laufs.</summary>
+  cRun = 46000.5;
 
 class function TAtlasTestCatalogTests.CaseOf(const AMethod, ACase: string; AOutcome: TTestOutcome): TTestCaseResult;
 begin
@@ -88,6 +110,15 @@ var
 begin
   mStates := FStates.StatesOf(TArray<string>.Create('T.TFoo.' + AMethod));
   Result := mStates[0];
+end;
+
+procedure TAtlasTestCatalogTests.Take(ABuiltUtc: TDateTime; const ACases: TArray<TTestCaseResult>);
+begin
+  FStates.Take(ACases,
+    function(const ACase: TTestCaseResult): TDateTime
+    begin
+      Result := ABuiltUtc;
+    end);
 end;
 
 procedure TAtlasTestCatalogTests.Setup;
@@ -130,7 +161,7 @@ end;
 
 procedure TAtlasTestCatalogTests.OutcomesBecomeStates;
 begin
-  FStates.Take(TArray<TTestCaseResult>.Create(CaseOf('A', '', TTestOutcome.Passed),
+  Take(cRun, TArray<TTestCaseResult>.Create(CaseOf('A', '', TTestOutcome.Passed),
     CaseOf('B', '', TTestOutcome.Failed), CaseOf('C', '', TTestOutcome.Error)));
   Assert.IsTrue(StateOf('A') = TAtlasNamedTestState.Passed);
   Assert.IsTrue(StateOf('B') = TAtlasNamedTestState.Failed);
@@ -139,14 +170,14 @@ end;
 
 procedure TAtlasTestCatalogTests.SkippedIsNotRun;
 begin
-  FStates.Take(TArray<TTestCaseResult>.Create(CaseOf('A', '', TTestOutcome.Passed)));
-  FStates.Take(TArray<TTestCaseResult>.Create(CaseOf('A', '', TTestOutcome.Skipped)));
+  Take(cRun, TArray<TTestCaseResult>.Create(CaseOf('A', '', TTestOutcome.Passed)));
+  Take(cRun, TArray<TTestCaseResult>.Create(CaseOf('A', '', TTestOutcome.Skipped)));
   Assert.IsTrue(StateOf('A') = TAtlasNamedTestState.NotRun);
 end;
 
 procedure TAtlasTestCatalogTests.OneRedCaseMakesTheMethodRed;
 begin
-  FStates.Take(TArray<TTestCaseResult>.Create(CaseOf('B', 'Eins', TTestOutcome.Passed),
+  Take(cRun, TArray<TTestCaseResult>.Create(CaseOf('B', 'Eins', TTestOutcome.Passed),
     CaseOf('B', 'Zwei', TTestOutcome.Failed), CaseOf('B', 'Drei', TTestOutcome.Passed),
     CaseOf('C', 'Eins', TTestOutcome.Passed), CaseOf('C', 'Zwei', TTestOutcome.Skipped)));
   Assert.IsTrue(StateOf('B') = TAtlasNamedTestState.Failed);
@@ -155,16 +186,16 @@ end;
 
 procedure TAtlasTestCatalogTests.LaterRunReplacesOnlyItsTests;
 begin
-  FStates.Take(TArray<TTestCaseResult>.Create(CaseOf('A', '', TTestOutcome.Failed),
+  Take(cRun, TArray<TTestCaseResult>.Create(CaseOf('A', '', TTestOutcome.Failed),
     CaseOf('B', '', TTestOutcome.Failed)));
-  FStates.Take(TArray<TTestCaseResult>.Create(CaseOf('B', '', TTestOutcome.Passed)));
+  Take(cRun, TArray<TTestCaseResult>.Create(CaseOf('B', '', TTestOutcome.Passed)));
   Assert.IsTrue(StateOf('A') = TAtlasNamedTestState.Failed);
   Assert.IsTrue(StateOf('B') = TAtlasNamedTestState.Passed);
 end;
 
 procedure TAtlasTestCatalogTests.NamesIgnoreCase;
 begin
-  FStates.Take(TArray<TTestCaseResult>.Create(CaseOf('Umlaut', '', TTestOutcome.Passed)));
+  Take(cRun, TArray<TTestCaseResult>.Create(CaseOf('Umlaut', '', TTestOutcome.Passed)));
   Assert.IsTrue(StateOf('UMLAUT') = TAtlasNamedTestState.Passed);
 end;
 
@@ -172,7 +203,7 @@ procedure TAtlasTestCatalogTests.StatesKeepTheOrderOfTheNames;
 var
   mStates: TArray<TAtlasNamedTestState>;
 begin
-  FStates.Take(TArray<TTestCaseResult>.Create(CaseOf('A', '', TTestOutcome.Passed),
+  Take(cRun, TArray<TTestCaseResult>.Create(CaseOf('A', '', TTestOutcome.Passed),
     CaseOf('B', '', TTestOutcome.Failed)));
   mStates := FStates.StatesOf(TArray<string>.Create('T.TFoo.B', 'T.TFoo.X', 'T.TFoo.A', 'T.TFoo.B'));
   Assert.AreEqual(4, Integer(Length(mStates)));
@@ -191,6 +222,76 @@ begin
   Assert.IsFalse(mRan[0], 'übersprungen');
   Assert.IsTrue(mRan[1], 'mit Ergebnis');
   Assert.IsFalse(mRan[2], 'nicht dabei');
+end;
+
+procedure TAtlasTestCatalogTests.FixtureNameStandsForItsMethods;
+var
+  mAll: TArray<string>;
+begin
+  mAll := TArray<string>.Create('T.TFoo.A', 'T.TFoo.B', 'T.TBar.A', 'U.TFoo.A');
+  Assert.AreEqual('T.TFoo.A,T.TFoo.B,T.TBar.A', string.Join(',', TAtlasTestCatalogNames.MethodsOf(mAll, nil,
+    TArray<string>.Create('t.tfoo', 'T.TBar.A'))));
+  Assert.AreEqual('T,X.TWeg,T.TFoo.C', string.Join(',', TAtlasTestCatalogNames.MethodsOf(mAll, nil,
+    TArray<string>.Create('T', 'X.TWeg', 'T.TFoo.C'))), 'Unbekanntes bleibt und gilt als nicht gelaufen');
+  Assert.AreEqual(Integer(0), Integer(Length(TAtlasTestCatalogNames.MethodsOf(mAll, nil, nil))));
+end;
+
+procedure TAtlasTestCatalogTests.IgnoredMethodsAreLeftOut;
+var
+  mUnit: TDUnitXUnit;
+  mAll, mIgnored: TArray<string>;
+begin
+  mUnit := TDUnitXSource.Scan(TArray<string>.Create('unit T;', 'interface', 'uses', '  DUnitX.TestFramework;', 'type',
+    '  [TestFixture]', '  TFoo = class', '  public', '    [Test] procedure A;', '    [Test]',
+    '    [Ignore(''Langsam'')]', '    procedure B;', '  end;', '  [TestFixture]', '  TBar = class', '  public',
+    '    [Test] [Ignore] procedure C;', '  end;'));
+  mAll := TAtlasTestCatalogNames.NamesOf(mUnit);
+  mIgnored := TAtlasTestCatalogNames.IgnoredOf(mUnit);
+  Assert.AreEqual('T.TFoo.A,T.TFoo.B,T.TBar.C', string.Join(',', mAll), 'die Auswahl zeigt alle');
+  Assert.AreEqual('T.TFoo.B,T.TBar.C', string.Join(',', mIgnored));
+  Assert.AreEqual('T.TFoo.A', string.Join(',', TAtlasTestCatalogNames.MethodsOf(mAll, mIgnored,
+    TArray<string>.Create('T.TFoo', 'T.TBar'))), 'über die Fixture');
+  Assert.AreEqual('T.TFoo.X', string.Join(',', TAtlasTestCatalogNames.MethodsOf(mAll, mIgnored,
+    TArray<string>.Create('t.tfoo.b', 'T.TFoo.X'))), 'einzeln');
+end;
+
+procedure TAtlasTestCatalogTests.UnitFilesMatchTheNames;
+var
+  mFiles: TArray<string>;
+begin
+  mFiles := TArray<string>.Create('C:\P\Laden.Tests.pas', 'C:\P\Laden.pas', 'C:\P\Lade.pas', 'C:\P\Speichern.Tests.pas',
+    'c:\p\laden.tests.pas');
+  Assert.AreEqual('C:\P\Laden.Tests.pas,C:\P\Laden.pas', string.Join(',', TAtlasTestCatalogNames.UnitFiles(mFiles,
+    TArray<string>.Create('laden.tests.TLaden.Ohne'))));
+  Assert.AreEqual(Integer(0), Integer(Length(TAtlasTestCatalogNames.UnitFiles(mFiles, nil))));
+end;
+
+procedure TAtlasTestCatalogTests.BuiltSinceComparesTheCode;
+var
+  mSince: TArray<Boolean>;
+begin
+  Take(cRun, TArray<TTestCaseResult>.Create(CaseOf('A', '', TTestOutcome.Passed)));
+  Take(cRun + 1, TArray<TTestCaseResult>.Create(CaseOf('B', '', TTestOutcome.Failed)));
+  mSince := FStates.BuiltSince(TArray<string>.Create('T.TFoo.A', 'T.TFoo.B', 'T.TFoo.X'), cRun + 0.5);
+  Assert.IsFalse(mSince[0], 'älterer Code');
+  Assert.IsTrue(mSince[1], 'neuerer Code');
+  Assert.IsFalse(mSince[2], 'ohne Ergebnis');
+  Assert.IsTrue(FStates.BuiltSince(TArray<string>.Create('T.TFoo.A'), cRun)[0], 'gleichzeitig');
+end;
+
+procedure TAtlasTestCatalogTests.OldestCaseDecidesTheStart;
+begin
+  FStates.Take(TArray<TTestCaseResult>.Create(CaseOf('A', 'Neu', TTestOutcome.Passed),
+    CaseOf('A', 'Alt', TTestOutcome.Passed)),
+    function(const ACase: TTestCaseResult): TDateTime
+    begin
+      Result := cRun;
+      if ACase.CaseName = 'Neu' then
+      begin
+        Result := cRun + 1;
+      end;
+    end);
+  Assert.IsFalse(FStates.BuiltSince(TArray<string>.Create('T.TFoo.A'), cRun + 0.5)[0]);
 end;
 
 initialization
