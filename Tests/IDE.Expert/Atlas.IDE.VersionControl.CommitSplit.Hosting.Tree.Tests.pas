@@ -121,9 +121,7 @@ end;
 procedure TAtlasCommitSplitTreeTests.TearDown;
 begin
   FreeAndNil(FForm);
-  FData := Default(TAtlasCommitSplitData);
-  FCalls := '';
-  TAtlasStrings.Language := FLanguage;
+  ClearSplit(FData, FCalls, FLanguage);
 end;
 
 function TAtlasCommitSplitTreeTests.SelectedText: string;

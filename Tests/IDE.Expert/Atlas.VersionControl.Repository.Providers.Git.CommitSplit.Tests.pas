@@ -36,7 +36,6 @@ type
     function State: string;
     /// <summary>Legt die Commits des Plans an und prüft das Ergebnis AProblem.</summary>
     function Apply(AProblem: TAtlasVcsSplitProblem): TAtlasVcsSplitResult;
-    procedure ExpectUndo(AProblem: TAtlasVcsSplitProblem);
   public
     [Setup]
     procedure Setup;
@@ -198,16 +197,6 @@ begin
   Assert.AreEqual<TAtlasVcsSplitProblem>(AProblem, Result.Problem, Result.Details);
 end;
 
-procedure TAtlasGitCommitSplitTests.ExpectUndo(AProblem: TAtlasVcsSplitProblem);
-var
-  mState, mDone: TAtlasVcsSplitProblem;
-begin
-  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, FSplit.UndoState(mState));
-  Assert.AreEqual<TAtlasVcsSplitProblem>(AProblem, mState);
-  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, FSplit.Undo(mDone));
-  Assert.AreEqual<TAtlasVcsSplitProblem>(AProblem, mDone);
-end;
-
 procedure TAtlasGitCommitSplitTests.CreatesPlannedCommits;
 var
   mResult: TAtlasVcsSplitResult;
@@ -288,10 +277,10 @@ begin
   mBefore := State;
   Apply(TAtlasVcsSplitProblem.None);
   Assert.AreEqual('', Git(['status', '--porcelain']));
-  ExpectUndo(TAtlasVcsSplitProblem.None);
+  ExpectSplitUndo(FSplit, TAtlasVcsSplitProblem.None);
   Assert.AreEqual(mBefore, State);
   Assert.AreEqual(cNeu, TFile.ReadAllText(TPath.Combine(FFolder, 'Neu.pas')));
-  ExpectUndo(TAtlasVcsSplitProblem.Nothing);
+  ExpectSplitUndo(FSplit, TAtlasVcsSplitProblem.Nothing);
 end;
 
 procedure TAtlasGitCommitSplitTests.RejectedByHookRestoresEverything;
@@ -311,7 +300,7 @@ begin
   Assert.AreEqual('Nachricht abgelehnt', mResult.Details);
   Assert.AreEqual(0, Integer(Length(mResult.Commits)));
   Assert.AreEqual(mBefore, State);
-  ExpectUndo(TAtlasVcsSplitProblem.Nothing);
+  ExpectSplitUndo(FSplit, TAtlasVcsSplitProblem.Nothing);
 end;
 
 procedure TAtlasGitCommitSplitTests.HookThatChangesFilesIsRefused;
@@ -379,11 +368,11 @@ begin
   begin
     Exit;
   end;
-  ExpectUndo(TAtlasVcsSplitProblem.Nothing);
+  ExpectSplitUndo(FSplit, TAtlasVcsSplitProblem.Nothing);
   ChangeThreeFiles;
   Apply(TAtlasVcsSplitProblem.None);
   Git(['commit', '-q', '--allow-empty', '-m', 'Danach']);
-  ExpectUndo(TAtlasVcsSplitProblem.NotLatest);
+  ExpectSplitUndo(FSplit, TAtlasVcsSplitProblem.NotLatest);
   Assert.AreEqual('Danach', Git(['log', '-1', '--format=%s']));
 end;
 
@@ -397,9 +386,9 @@ begin
   Apply(TAtlasVcsSplitProblem.None);
   // Nur der erste neue Commit ist übertragen.
   Git(['update-ref', 'refs/remotes/origin/main', 'HEAD~1']);
-  ExpectUndo(TAtlasVcsSplitProblem.Published);
+  ExpectSplitUndo(FSplit, TAtlasVcsSplitProblem.Published);
   Git(['update-ref', 'refs/remotes/origin/main', 'HEAD~2']);
-  ExpectUndo(TAtlasVcsSplitProblem.None);
+  ExpectSplitUndo(FSplit, TAtlasVcsSplitProblem.None);
 end;
 
 procedure TAtlasGitCommitSplitTests.UndoNotWithNewSelection;
@@ -412,10 +401,10 @@ begin
   Apply(TAtlasVcsSplitProblem.None);
   Write('Neu.pas', cNeu + #10);
   Git(['add', 'Neu.pas']);
-  ExpectUndo(TAtlasVcsSplitProblem.IndexChanged);
+  ExpectSplitUndo(FSplit, TAtlasVcsSplitProblem.IndexChanged);
   // Nur geändert, nicht ausgewählt: Die Änderung bleibt beim Zurücknehmen stehen.
   Git(['reset', '-q', 'Neu.pas']);
-  ExpectUndo(TAtlasVcsSplitProblem.None);
+  ExpectSplitUndo(FSplit, TAtlasVcsSplitProblem.None);
   Assert.AreEqual(cNeu + #10, TFile.ReadAllText(TPath.Combine(FFolder, 'Neu.pas')));
 end;
 
@@ -463,7 +452,7 @@ begin
   Plan('Neu.pas', [[2, 0, 2, 1, cFirstCommit]]);
   mBefore := Git(['status', '--porcelain']);
   Apply(TAtlasVcsSplitProblem.None);
-  ExpectUndo(TAtlasVcsSplitProblem.None);
+  ExpectSplitUndo(FSplit, TAtlasVcsSplitProblem.None);
   Assert.AreEqual(mHead, Git(['rev-parse', 'HEAD']));
   Assert.AreEqual(mBefore, Git(['status', '--porcelain']));
 end;

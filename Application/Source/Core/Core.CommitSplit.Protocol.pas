@@ -75,6 +75,7 @@ uses
   Atlas.Text.Lines.Contract,
   Atlas.Text.Locked,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.VersionControl.Repository.Tools,
   Core.BreakingChange.Blocks,
   Core.CommitSplit,
   Core.CommitSplit.Needs;
@@ -311,16 +312,6 @@ begin
   end;
 end;
 
-/// <summary>Name der Versionsverwaltung in der Antwort.</summary>
-function KindName(AKind: TAtlasVcsKind): string;
-begin
-  Result := 'git';
-  if AKind = TAtlasVcsKind.Svn then
-  begin
-    Result := 'svn';
-  end;
-end;
-
 { TCommitSplitProtocol }
 
 constructor TCommitSplitProtocol.Create(const ALoad: TCommitSplitLoad);
@@ -383,7 +374,7 @@ begin
     Exit;
   end;
   mAnswer.AddPair('vcs', TJSONBool.Create(True));
-  TJsonBuild.AddText(mAnswer, 'kind', KindName(mState.Kind));
+  TJsonBuild.AddText(mAnswer, 'kind', TAtlasVcsTools.ProgramName(mState.Kind));
   TJsonBuild.AddText(mAnswer, 'root', mState.Root);
   TJsonBuild.AddText(mAnswer, 'stamp', mState.Stamp);
   TJsonBuild.AddFlag(mAnswer, 'stale', mStale);

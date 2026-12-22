@@ -84,6 +84,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Text.Lines,
+  Atlas.VersionControl.Repository.Tools,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Texts;
 
 const
@@ -133,16 +134,6 @@ begin
   else
   begin
     Result := Counted(TAtlasCommitSplitTextId.CommitOne, TAtlasCommitSplitTextId.CommitMany, ACount);
-  end;
-end;
-
-/// <summary>Name des Programms zu AKind.</summary>
-function ToolName(AKind: TAtlasVcsKind): string;
-begin
-  Result := 'git';
-  if AKind = TAtlasVcsKind.Svn then
-  begin
-    Result := 'svn';
   end;
 end;
 
@@ -619,7 +610,7 @@ begin
   mDetails := ShortDetails(AResult.Details);
   if mDetails = '' then
   begin
-    mDetails := ToolName(AKind);
+    mDetails := TAtlasVcsTools.ProgramName(AKind);
   end;
   Result := TAtlasSplitNote.Create(TAtlasSplitNoteLevel.Error, '');
   case AResult.Problem of
@@ -671,7 +662,8 @@ begin
   else
     mId := TAtlasCommitSplitTextId.ReasonFailed;
   end;
-  Result := TAtlasSplitNote.Create(TAtlasSplitNoteLevel.Error, TAtlasCommitSplitTexts.Fmt(mId, [ToolName(AKind)]));
+  Result := TAtlasSplitNote.Create(TAtlasSplitNoteLevel.Error,
+    TAtlasCommitSplitTexts.Fmt(mId, [TAtlasVcsTools.ProgramName(AKind)]));
 end;
 
 end.

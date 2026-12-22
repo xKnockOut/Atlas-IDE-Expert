@@ -105,9 +105,7 @@ end;
 procedure TAtlasCommitSplitMessageEditTests.TearDown;
 begin
   FreeAndNil(FForm);
-  FData := Default(TAtlasCommitSplitData);
-  FCalls := '';
-  TAtlasStrings.Language := FLanguage;
+  ClearSplit(FData, FCalls, FLanguage);
 end;
 
 procedure TAtlasCommitSplitMessageEditTests.ShowRow(ARow: Integer; AEditable: Boolean);

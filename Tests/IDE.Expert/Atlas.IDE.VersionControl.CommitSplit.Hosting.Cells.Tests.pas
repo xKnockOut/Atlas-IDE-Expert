@@ -89,6 +89,9 @@ type
 /// <summary>Aufteilung unter Git: „Eins“ mit Block 0, „Zwei“ mit den Blöcken 1 und 2 (verwendet cX aus „Eins“), Block 3
 /// bleibt außen vor.</summary>
 function SampleSplit: TAtlasCommitSplitData;
+/// <summary>Räumt nach einem Test auf: leert die Aufteilung AData und die Meldungen ACalls (sonst meldet der Leckmonitor
+/// ihre Texte) und stellt die Sprache ALanguage ein.</summary>
+procedure ClearSplit(var AData: TAtlasCommitSplitData; var ACalls: string; ALanguage: TAtlasLanguage);
 
 implementation
 
@@ -146,6 +149,13 @@ begin
   Result.Groups := TArray<TAtlasSplitGroup>.Create(Group('Eins', [0]), Group('Zwei', [1, 2]));
   Result.Groups[1].Needs := TArray<TAtlasSplitNeed>.Create(Need(0, 'cX'));
   Result.Skipped := TArray<Integer>.Create(3);
+end;
+
+procedure ClearSplit(var AData: TAtlasCommitSplitData; var ACalls: string; ALanguage: TAtlasLanguage);
+begin
+  AData := Default(TAtlasCommitSplitData);
+  ACalls := '';
+  TAtlasStrings.Language := ALanguage;
 end;
 
 /// <summary>Zahlen AValues durch Komma getrennt.</summary>

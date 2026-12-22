@@ -108,6 +108,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Text.Json,
+  Atlas.Tests.RecordText,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.CommitSplit,
   Atlas.IDE.VersionControl.CommitSplit.Providers.Plan;
@@ -156,22 +157,6 @@ begin
   FPlan := nil;
 end;
 
-/// <summary>Zahlen AValues durch Komma getrennt.</summary>
-function Joined(const AValues: TArray<Integer>): string;
-var
-  mValue: Integer;
-begin
-  Result := '';
-  for mValue in AValues do
-  begin
-    if Result <> '' then
-    begin
-      Result := Result + ',';
-    end;
-    Result := Result + IntToStr(mValue);
-  end;
-end;
-
 function TAtlasCommitSplitPlanTests.Shape(const AData: TAtlasCommitSplitData): string;
 var
   mGroup: TAtlasSplitGroup;
@@ -183,11 +168,11 @@ begin
     begin
       Result := Result + '|';
     end;
-    Result := Result + mGroup.Title + ':' + Joined(mGroup.Blocks);
+    Result := Result + mGroup.Title + ':' + TRecordText.Ints(mGroup.Blocks);
   end;
   if AData.Skipped <> nil then
   begin
-    Result := Result + ' -' + Joined(AData.Skipped);
+    Result := Result + ' -' + TRecordText.Ints(AData.Skipped);
   end;
 end;
 
@@ -212,9 +197,9 @@ begin
     Assert.AreEqual('staged', TJsonRead.Text(mGroups[0], 'kind'));
     Assert.AreEqual('Eins', TJsonRead.Text(mGroups[1], 'title'));
     Assert.AreEqual('weil', TJsonRead.Text(mGroups[1], 'reason'));
-    Assert.AreEqual('1,3', Joined(TJsonRead.Ints(mGroups[1], 'blocks')));
+    Assert.AreEqual('1,3', TRecordText.Ints(TJsonRead.Ints(mGroups[1], 'blocks')));
     Assert.AreEqual('files', TJsonRead.Text(mGroups[2], 'kind'));
-    Assert.AreEqual('2', Joined(TJsonRead.Ints(mGroups[3], 'blocks')));
+    Assert.AreEqual('2', TRecordText.Ints(TJsonRead.Ints(mGroups[3], 'blocks')));
   finally
     mArguments.Free;
   end;

@@ -32,7 +32,6 @@ type
     /// </summary>
     function Lists: string;
     function Apply(AProblem: TAtlasVcsSplitProblem): TAtlasVcsSplitResult;
-    procedure ExpectUndo(AProblem: TAtlasVcsSplitProblem);
   public
     [Setup]
     procedure Setup;
@@ -173,16 +172,6 @@ begin
   Assert.AreEqual<TAtlasVcsSplitProblem>(AProblem, Result.Problem, Result.Details);
 end;
 
-procedure TAtlasSvnCommitSplitTests.ExpectUndo(AProblem: TAtlasVcsSplitProblem);
-var
-  mState, mDone: TAtlasVcsSplitProblem;
-begin
-  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, FSplit.UndoState(mState));
-  Assert.AreEqual<TAtlasVcsSplitProblem>(AProblem, mState);
-  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, FSplit.Undo(mDone));
-  Assert.AreEqual<TAtlasVcsSplitProblem>(AProblem, mDone);
-end;
-
 procedure TAtlasSvnCommitSplitTests.FilesGoToListsAndBack;
 var
   mResult: TAtlasVcsSplitResult;
@@ -191,13 +180,13 @@ begin
   begin
     Exit;
   end;
-  ExpectUndo(TAtlasVcsSplitProblem.Nothing);
+  ExpectSplitUndo(FSplit, TAtlasVcsSplitProblem.Nothing);
   ChangeFiles;
   mResult := Apply(TAtlasVcsSplitProblem.None);
   Assert.AreEqual('Atlas 1: Zweite zuerst,Atlas 2: Laden', string.Join(',', mResult.Commits));
   Assert.AreEqual('Atlas 1: Zweite zuerst|Kasse.pas'#10'Atlas 2: Laden|Alt.pas'#10'Atlas 2: Laden|Laden.pas'#10 +
     'Atlas 2: Laden|a@2.pas'#10'Meine|Eigen.pas', Lists);
-  ExpectUndo(TAtlasVcsSplitProblem.None);
+  ExpectSplitUndo(FSplit, TAtlasVcsSplitProblem.None);
   Assert.AreEqual('Meine|Eigen.pas', Lists);
 end;
 
