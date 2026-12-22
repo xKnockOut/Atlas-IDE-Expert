@@ -165,7 +165,7 @@ Zwei Dinge können einander widersprechen, ohne dass es auffällt: eine Regelopt
 
 ## Prüfregeln
 
-**419 Prüfregeln** in vier Kategorien: 275 Fehler, 133 Code-Smells, 6 Schwachstellen, 5 Sicherheits-Hotspots. Darunter:
+**420 Prüfregeln** in vier Kategorien: 276 Fehler, 133 Code-Smells, 6 Schwachstellen, 5 Sicherheits-Hotspots. Darunter:
 
 ### Korrektheit
 
@@ -285,6 +285,13 @@ Compilerfehler schon beim Tippen, ohne Build.
   - `type A = type B` bleibt ein eigener Typ
   - Konstanten rechnen Typumwandlungen wie `Cardinal(-1)` mit
 - `TextFile`, `Text` und die alte `object`-Syntax (`New(P, Init)`, `Dispose(P, Done)`, `Fail`) kennt die Namensauflösung, sodass sie kein falsches E2003 mehr geben.
+
+#### Merge-Konflikte (#1892)
+
+- Lässt Git oder SVN einen Konfliktblock in der Datei stehen (Zwei- oder Dreiwege), meldet Atlas je Block einen Fehler über den ganzen Block (`merge-conflict-marker`), der beide Fassungen nennt, statt Syntax- und Folgefehlern.
+- Schnellkorrekturen: „Meine Fassung nehmen“, „Andere Fassung nehmen“, „Beide Fassungen nehmen“ (eigene zuerst, ohne Basis), jede ein Rückgängig-Schritt. Keine läuft beim Speichern oder als Sammelkorrektur.
+- Den Rest der Unit liest Atlas mit der eigenen Fassung: Gliederung, Hover, Vervollständigung und die übrigen Regeln gehen weiter. Formatieren wartet, bis der Konflikt gelöst ist.
+- `--check` und das MCP-Werkzeug `get_diagnostics` melden Marken auch in Formularen (`.dfm`, `.fmx`), Includes und Projektdateien (`.dproj`, `.groupproj`).
 
 #### Deklarationen und Implementierung
 

@@ -226,6 +226,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.InvalidDeclarations.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Jumps.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.LineBreaks.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.MergeConflicts.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Loops.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.MemberSources.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.MethodDirectives.pas"/>
@@ -473,6 +474,7 @@
         <DCCReference Include="Source\Features\Rules\Rules.Catalog.Data.En.Threads.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.CheckContext.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Checker.pas"/>
+        <DCCReference Include="Source\Features\Rules\Rules.Conflicts.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.CodeActions.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Contract.pas"/>
         <DCCReference Include="Source\Features\Rules\Rules.Contract.Api.pas"/>
