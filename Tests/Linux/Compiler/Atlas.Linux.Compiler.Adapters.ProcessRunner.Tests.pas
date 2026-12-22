@@ -222,7 +222,8 @@ begin
   Assert.IsTrue(mElapsed < 10000, IntToStr(mElapsed));
 end;
 
-/// <summary>True, solange der Prozess APid läuft; ein beendeter, noch nicht abgeholter (Zombie) zählt nicht.</summary>
+/// <summary>True, solange der Prozess APid läuft; ein beendeter zählt nicht, weder vor dem Abholen (Zombie) noch in dem
+/// kurzen Moment, in dem ihn der Kernel danach entfernt (Zustand X).</summary>
 function IsRunning(const APid: string): Boolean;
 var
   mStatus: TStringList;
@@ -235,7 +236,7 @@ begin
       on EStreamError do
         Exit(False);
     end;
-    Result := not mStatus.Text.Contains('State:'#9'Z');
+    Result := not mStatus.Text.Contains('State:'#9'Z') and not mStatus.Text.Contains('State:'#9'X');
   finally
     mStatus.Free;
   end;

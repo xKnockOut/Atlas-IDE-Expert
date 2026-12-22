@@ -138,11 +138,11 @@ begin
   else if IsSameDay(ATime, IncDay(ANow, -1)) then
   begin
     Result := TAtlasNotificationsStrings.Fmt(TAtlasNotificationsTextId.NotificationsYesterday,
-      [FormatDateTime(cTime, ATime)]);
+      [FormatDateTime(cTime, ATime, TFormatSettings.Invariant)]);
   end
   else
   begin
-    Result := FormatDateTime(cDateAndTime, ATime);
+    Result := FormatDateTime(cDateAndTime, ATime, TFormatSettings.Invariant);
   end;
 end;
 

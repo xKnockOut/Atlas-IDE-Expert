@@ -230,6 +230,8 @@ begin
 end;
 
 procedure TAtlasNotificationHistory.Report(const AEntries: TArray<TAtlasNotificationData>; ARemoved: Boolean);
+const
+  cOrigin = 'Verlauf der Benachrichtigungen'; // german-ok: Protokoll
 var
   mOwners: TArray<TPair<string, TAtlasKeptNotificationOwner>>;
   mOwner: TPair<string, TAtlasKeptNotificationOwner>;
@@ -257,7 +259,7 @@ begin
         // Ein Fehler in der Quelle darf weder die Änderung noch die anderen Quellen stören.
         on E: Exception do
         begin
-          TReporting.Failed('Verlauf der Benachrichtigungen', E); // german-ok Protokoll
+          TReporting.Failed(cOrigin, E);
         end;
       end;
   end;
