@@ -68,6 +68,16 @@ type
     AllFiles: TArray<string>;
   end;
 
+  /// <summary>Schlüssel dessen, was andere Units von einer Unit sehen (#3957, Befund-Cache).</summary>
+  TInterfaceKeys = record
+    /// <summary>Was der Compiler und die Prüfregeln über uses sehen, samt den Rümpfen von inline-Routinen und
+    /// generischen Typen (TInterfaceChanges.VisibleKey).</summary>
+    Visible: string;
+    /// <summary>Was die Unit deklariert, ohne Rümpfe: Text bis vor implementation und alle Direktiven danach
+    /// (Formularressourcen, bedingte Symbole); ohne interface/implementation der ganze Text.</summary>
+    Declarations: string;
+  end;
+
   TInterfaceChanges = class
   public const
     /// <summary>Über diesem Variationskoeffizienten der Messwerte nennt die Schätzung nur eine Stufe.</summary>
@@ -84,6 +94,8 @@ type
     /// die Schnittstelle inline-Routinen oder generische Typen (deren Rümpfe andere Units sehen), oder fehlen
     /// interface/implementation (Programm, Package, unvollständiger Text), über den ganzen Text.</summary>
     class function VisibleKey(const AText: string): string; static;
+    /// <summary>VisibleKey und der Schlüssel der Deklarationen von AText aus einem Durchgang.</summary>
+    class function KeysOf(const AText: string): TInterfaceKeys; static;
     /// <summary>Art der Änderung zwischen zwei Fingerabdrücken aus Signature: Unknown, wenn einer leer oder nicht
     /// dreiteilig ist; InterfaceChanged bei anderem interface-Teil, ImplementationOnly bei nur anderer implementation,
     /// sonst Unchanged.</summary>
@@ -266,17 +278,55 @@ begin
 end;
 
 class function TInterfaceChanges.VisibleKey(const AText: string): string;
+begin
+  Result := KeysOf(AText).Visible;
+end;
+
+/// <summary>Die Direktiven in ATokens ab AFrom, je Direktive eine Zeile.</summary>
+function DirectivesFrom(const ATokens: TArray<TPascalToken>; AFrom: Integer): string;
+var
+  mBuilder: TStringBuilder;
+  mIndex: Integer;
+begin
+  mBuilder := TStringBuilder.Create;
+  try
+    for mIndex := AFrom to High(ATokens) do
+    begin
+      if ATokens[mIndex].Kind = TPascalTokenKind.Directive then
+      begin
+        mBuilder.Append(ATokens[mIndex].Text).Append(#10);
+      end;
+    end;
+    Result := mBuilder.ToString;
+  finally
+    mBuilder.Free;
+  end;
+end;
+
+class function TInterfaceChanges.KeysOf(const AText: string): TInterfaceKeys;
 var
   mTokens: TArray<TPascalToken>;
   mInterface, mImplementation: Integer;
+  mHead: string;
 begin
   mTokens := TPascalLexer.Tokenize(AText);
   FindParts(mTokens, mInterface, mImplementation);
-  if (mInterface < 0) or (mImplementation < 0) or HasEmbeddedBodies(mTokens, mInterface, mImplementation) then
+  if (mInterface < 0) or (mImplementation < 0) then
   begin
-    Exit(THashSHA2.GetHashString(AText));
+    Result.Visible := THashSHA2.GetHashString(AText);
+    Result.Declarations := Result.Visible;
+    Exit;
   end;
-  Result := THashSHA2.GetHashString(Copy(AText, 1, mTokens[mImplementation].Offset));
+  mHead := Copy(AText, 1, mTokens[mImplementation].Offset);
+  Result.Declarations := THashSHA2.GetHashString(mHead + DirectivesFrom(mTokens, mImplementation));
+  if HasEmbeddedBodies(mTokens, mInterface, mImplementation) then
+  begin
+    Result.Visible := THashSHA2.GetHashString(AText);
+  end
+  else
+  begin
+    Result.Visible := THashSHA2.GetHashString(mHead);
+  end;
 end;
 
 class function TInterfaceChanges.Compare(const ABaseline, ACurrent: string): TInterfaceChangeKind;

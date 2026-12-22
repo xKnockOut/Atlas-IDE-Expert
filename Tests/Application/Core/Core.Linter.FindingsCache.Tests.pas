@@ -9,6 +9,10 @@
 // Teil 2 mit Basis ← Mitte (interface-uses) und Fremd: Eine Änderung nur im implementation-Teil von Basis prüft nur
 // Basis neu, eine im interface-Teil auch Mitte; projektweite Regeln rechnen trotzdem neu (ein untergeschobener
 // Befund von unused-public-member verschwindet), und eine Unit mit Unterdrückung prüft der Lauf dann ganz.
+// Teil 4: Ändern sich nur Rümpfe, gelten die Befunde projektweiter Regeln weiter, die keine fremden Rümpfe lesen
+// (deprecated-symbol), außer sie zeigen auf Stellen in anderen Units; nach einer Änderung an Deklarationen rechnen
+// auch sie neu. --timings nennt, was der Cache gebracht hat. Die Leckregeln lesen, ob eine gerufene Routine ihren
+// Parameter freigibt; das steht in deren Rumpf und zählt zu den Deklarationen.
 
 interface
 
@@ -39,6 +43,9 @@ type
     /// <summary>Legt Basis, Mitte (verwendet Basis im interface) und Fremd im Ordner Sauber an, alle im Projekt.
     /// </summary>
     procedure AddHullUnits;
+    /// <summary>Ändert die Datei AName auf AText mit späterem Zeitstempel: Der Index-Cache vergleicht nur ihn, und
+    /// FileAge kennt unter Linux nur ganze Sekunden.</summary>
+    procedure Change(const AName, AText: string);
     /// <summary>Namen der Dateien (ohne Endung, sortiert, mit Komma), in deren Ausgabezeilen AText steht.</summary>
     function UnitsWith(const AText: string): string;
   public
@@ -76,6 +83,22 @@ type
     /// Cache, die Units weiter schon.</summary>
     [Test]
     procedure ProgramIsCheckedAgainWhileComparingComponents;
+    [Test]
+    procedure BodyChangeKeepsDeclarationRules;
+    [Test]
+    procedure DeclarationChangeRunsDeclarationRules;
+    [Test]
+    procedure BodyChangeRechecksPlacesInOtherUnits;
+    [Test]
+    procedure TimingsCountCacheResults;
+    /// <summary>Gibt eine Routine von Basis ihren Parameter nicht mehr frei, meldet der nächste Lauf das Leck in Mitte,
+    /// obwohl sich nur ein Rumpf geändert hat.</summary>
+    [Test]
+    procedure BodyThatStopsFreeingReportsLeakInCaller;
+    /// <summary>Die Stichprobe vergleicht Units mit Unterdrückungen nach einer Projektänderung nicht: Der Lauf hätte
+    /// sie ohnehin ganz geprüft.</summary>
+    [Test]
+    procedure VerifySkipsSuppressionsAfterChange;
   end;
 
 implementation
@@ -84,6 +107,7 @@ uses
   System.SysUtils,
   System.Classes,
   System.IOUtils,
+  System.DateUtils,
   Atlas.Tests.Files,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Projects.ConditionalSymbols,
@@ -106,6 +130,21 @@ const
     'begin'#13#10'  Writeln(1);'#13#10'end;'#13#10'end.'#13#10;
   cMitte = 'unit Mitte;'#13#10'interface'#13#10'uses'#13#10'  Basis;'#13#10'procedure Go;'#13#10'implementation' +
     #13#10'procedure Go;'#13#10'begin'#13#10'  Run;'#13#10'end;'#13#10'end.'#13#10;
+  /// <summary>Basis, deren Routine Nimm den übergebenen Parameter freigibt.</summary>
+  cFreeingBasis = 'unit Basis;'#13#10'interface'#13#10'type'#13#10'  TDing = class'#13#10'  end;'#13#10 +
+    'procedure Nimm(ADing: TDing);'#13#10'implementation'#13#10'procedure Nimm(ADing: TDing);'#13#10'begin'#13#10 +
+    '  ADing.Free;'#13#10'end;'#13#10'end.'#13#10;
+  /// <summary>Mitte, die ein neues Objekt nur an Nimm übergibt.</summary>
+  cPassingMitte = 'unit Mitte;'#13#10'interface'#13#10'procedure Go;'#13#10'implementation'#13#10'uses'#13#10 +
+    '  Basis;'#13#10'procedure Go;'#13#10'var'#13#10'  L: TDing;'#13#10'begin'#13#10'  L := TDing.Create;'#13#10 +
+    '  Nimm(L);'#13#10'end;'#13#10'end.'#13#10;
+  /// <summary>Basis, die Fremd im implementation-Teil verwendet, aber nichts daraus ruft.</summary>
+  cUsingBasis = 'unit Basis;'#13#10'interface'#13#10'procedure Run;'#13#10'implementation'#13#10'uses'#13#10 +
+    '  Fremd;'#13#10'procedure Run;'#13#10'begin'#13#10'  Inc(ExitCode);'#13#10'end;'#13#10'end.'#13#10;
+  /// <summary>Fremd mit einer öffentlichen Routine, deren Hinweis unterdrückt ist.</summary>
+  cSuppressedFremd = 'unit Fremd;'#13#10'interface'#13#10'// lsp-ignore: unused-public-member'#13#10 +
+    'procedure Alt;'#13#10'implementation'#13#10'procedure Alt;'#13#10'begin'#13#10'  Inc(ExitCode);'#13#10 +
+    'end;'#13#10'end.'#13#10;
   cFremd = 'unit Fremd;'#13#10'interface'#13#10'implementation'#13#10'end.'#13#10;
   cFake = 'Aus dem Cache';
   cFakeFinding = '{"rule":"fake-rule","range":[0,0,0,4],"message":"' + cFake +
@@ -113,6 +152,10 @@ const
   /// <summary>Untergeschobener Befund einer projektweiten Regel (Rules.Scopes).</summary>
   cFakeProjectFinding = '{"rule":"unused-public-member","range":[0,0,0,4],"message":"' + cFake +
     '","severity":4,"confidence":2,"details":"","fixes":[],"related":[],"path":[]}';
+  /// <summary>Untergeschobener Befund einer projektweiten Regel, die keine fremden Rümpfe liest; %s: weitere
+  /// Stellen.</summary>
+  cFakeDeclarationFinding = '{"rule":"deprecated-symbol","range":[0,0,0,4],"message":"' + cFake +
+    '","severity":4,"confidence":2,"details":"","fixes":[],"related":[%s],"path":[]}';
 
 { TLinterFindingsCacheTests }
 
@@ -301,6 +344,12 @@ begin
     '<DCCReference Include="Fremd.pas"/>', []));
 end;
 
+procedure TLinterFindingsCacheTests.Change(const AName, AText: string);
+begin
+  TFile.WriteAllText(Path(AName), AText);
+  TFile.SetLastWriteTime(Path(AName), IncSecond(TFile.GetLastWriteTime(Path(AName)), 2));
+end;
+
 function TLinterFindingsCacheTests.UnitsWith(const AText: string): string;
 var
   mLines, mNames: TStringList;
@@ -365,6 +414,76 @@ begin
   TFile.WriteAllText(Path('Sauber/Basis.pas'), StringReplace(cBasis, 'Writeln(1)', 'Writeln(2)', []));
   Run([]);
   Assert.AreEqual('', UnitsWith(cFake), 'projektweite Regeln rechnen für jede Unit neu');
+end;
+
+procedure TLinterFindingsCacheTests.BodyChangeKeepsDeclarationRules;
+begin
+  AddHullUnits;
+  CheckAndTamperWith(Format(cFakeDeclarationFinding, ['']));
+  TFile.WriteAllText(Path('Sauber/Basis.pas'), StringReplace(cBasis, 'Writeln(1)', 'Writeln(2)', []));
+  Run([]);
+  Assert.AreEqual('Fremd,Gut,Mitte', UnitsWith(cFake), 'nur die geänderte Unit rechnet neu');
+end;
+
+procedure TLinterFindingsCacheTests.DeclarationChangeRunsDeclarationRules;
+begin
+  AddHullUnits;
+  CheckAndTamperWith(Format(cFakeDeclarationFinding, ['']));
+  TFile.WriteAllText(Path('Sauber/Basis.pas'), StringReplace(cBasis, 'procedure Run;'#13#10'implementation',
+    'procedure Run;'#13#10'procedure Halt2;'#13#10'implementation', []));
+  Run([]);
+  Assert.AreEqual('', UnitsWith(cFake), 'auch Fremd und Gut, die Basis nicht verwenden');
+end;
+
+procedure TLinterFindingsCacheTests.BodyChangeRechecksPlacesInOtherUnits;
+begin
+  AddHullUnits;
+  CheckAndTamperWith(Format(cFakeDeclarationFinding,
+    ['{"file":"Basis.pas","range":[6,2,6,9],"message":"Stelle"}']));
+  TFile.WriteAllText(Path('Sauber/Basis.pas'), StringReplace(cBasis, 'Writeln(1)', 'Writeln(2)', []));
+  Run([]);
+  Assert.AreEqual('', UnitsWith(cFake), 'Die Stelle in Basis kann sich verschoben haben');
+end;
+
+procedure TLinterFindingsCacheTests.TimingsCountCacheResults;
+var
+  mTimings: string;
+begin
+  AddHullUnits;
+  Run([]);
+  TFile.WriteAllText(Path('Sauber/Basis.pas'), StringReplace(cBasis, 'Writeln(1)', 'Writeln(2)', []));
+  mTimings := Path('zeiten.md');
+  Run(['--timings', mTimings]);
+  // Lauf.dpr und vier Units: Basis geändert, bei den übrigen rechnen nur die Regeln für fremde Rümpfe.
+  Assert.Contains(TTestData.TextOrEmpty(mTimings), 'Befund-Cache: 0 von 5 Dateien');
+  Assert.Contains(TTestData.TextOrEmpty(mTimings), 'Ganz geprüft: 1 Dateien (geändert 1)');
+  Run(['--timings', mTimings]);
+  Assert.Contains(TTestData.TextOrEmpty(mTimings), 'Befund-Cache: 5 von 5 Dateien');
+end;
+
+procedure TLinterFindingsCacheTests.BodyThatStopsFreeingReportsLeakInCaller;
+begin
+  AddHullUnits;
+  TFile.WriteAllText(Path('Sauber/Basis.pas'), cFreeingBasis);
+  TFile.WriteAllText(Path('Sauber/Mitte.pas'), cPassingMitte);
+  Run([]);
+  Assert.DoesNotContain(OutputText, 'local-object-not-freed');
+  Change('Sauber/Basis.pas', StringReplace(cFreeingBasis, 'ADing.Free;', 'Writeln(ADing.ClassName);', []));
+  Run([]);
+  Assert.AreEqual('Mitte', UnitsWith('local-object-not-freed'), OutputText);
+end;
+
+procedure TLinterFindingsCacheTests.VerifySkipsSuppressionsAfterChange;
+begin
+  AddHullUnits;
+  TFile.WriteAllText(Path('Sauber/atlas.json'), '{"rules": {"unused-suppression": "warning", "unused-public-member": "hint"}}');
+  TFile.WriteAllText(Path('Sauber/Fremd.pas'), cSuppressedFremd);
+  TFile.WriteAllText(Path('Sauber/Basis.pas'), cUsingBasis);
+  Run([]);
+  Assert.DoesNotContain(OutputText, 'unused-suppression', 'niemand ruft Alt, die Unterdrückung wirkt');
+  Change('Sauber/Basis.pas', StringReplace(cUsingBasis, 'Inc(ExitCode)', 'Alt', []));
+  Assert.AreEqual(0, Run(['--verify-findings-cache=9']), 'keine Abweichung');
+  Assert.AreEqual('Fremd', UnitsWith('unused-suppression'), OutputText);
 end;
 
 procedure TLinterFindingsCacheTests.UnitWithSuppressionIsCheckedWhole;
