@@ -5,10 +5,8 @@
 /// Projektgruppe und Branch merkt (offene Dateien in Reihenfolge, aktive Datei, Cursor, oberste sichtbare Zeile und
 /// gefaltete Bereiche je Datei), wo es liegt und wie es als JSON aussieht.
 /// - Ablage außerhalb des Repositorys unter &lt;Datenordner&gt;/Sessions (Datenordner: %LOCALAPPDATA%\Atlas), eine
-/// Datei
-///   je Paar: &lt;Name der Projektgruppe&gt;@&lt;Branch&gt;.json. Beide Teile wie TTextUris.PercentEncode kodiert, "/"
-///   als %2F,
-///   damit "a/b", "a_b" und "a%b" verschiedene Dateien ergeben.
+///   Datei je Paar: &lt;Name der Projektgruppe&gt;@&lt;Branch&gt;.json. Beide Teile wie TTextUris.PercentEncode
+///   kodiert, "/" als %2F, damit "a/b", "a_b" und "a%b" verschiedene Dateien ergeben.
 /// - Die Datei nennt Projektgruppe (vollständiger Pfad) und Branch; Parse nimmt sie nur für genau dieses Paar
 ///   (ohne Groß-/Kleinschreibung). Zwei gleichnamige Projektgruppen in verschiedenen Ordnern teilen sich so die
 ///   Datei, stellen aber nie die Sitzung der anderen wieder her.
@@ -18,33 +16,15 @@ unit Atlas.IDE.VersionControl.Sessions.Model;
 interface
 
 uses
-  System.SysUtils;
+  Atlas.IDE.VersionControl.Sessions.Contract;
 
 type
-  /// <summary>Eine offene Datei der Sitzung.</summary>
-  TAtlasBranchSessionFile = record
-    FileName: string;
-    /// <summary>Cursorzeile ab 1.</summary>
-    Line: Integer;
-    /// <summary>Cursorspalte ab 1.</summary>
-    Column: Integer;
-    /// <summary>Oberste sichtbare Zeile ab 1.</summary>
-    TopLine: Integer;
-    /// <summary>Erste Zeilen (ab 1) der gefalteten Bereiche.</summary>
-    Folds: TArray<Integer>;
-  end;
-
-  TAtlasBranchSessionFiles = TArray<TAtlasBranchSessionFile>;
-
-  /// <summary>Sitzung eines Paars aus Projektgruppe und Branch.</summary>
-  TAtlasBranchSession = record
-    ProjectGroup: string;
-    Branch: string;
-    /// <summary>Offene Dateien in der Reihenfolge der Tabs.</summary>
-    Files: TAtlasBranchSessionFiles;
-    /// <summary>Datei im Vordergrund; '' ohne.</summary>
-    ActiveFile: string;
-  end;
+  /// <summary>Eine offene Datei der Sitzung (Contract).</summary>
+  TAtlasBranchSessionFile = Atlas.IDE.VersionControl.Sessions.Contract.TAtlasBranchSessionFile;
+  /// <summary>Dateien der Sitzung (Contract).</summary>
+  TAtlasBranchSessionFiles = Atlas.IDE.VersionControl.Sessions.Contract.TAtlasBranchSessionFiles;
+  /// <summary>Sitzung eines Paars aus Projektgruppe und Branch (Contract).</summary>
+  TAtlasBranchSession = Atlas.IDE.VersionControl.Sessions.Contract.TAtlasBranchSession;
 
   TAtlasBranchSessions = class
   public const
@@ -65,6 +45,7 @@ type
 implementation
 
 uses
+  System.SysUtils,
   System.JSON,
   Atlas.Text.Json,
   Atlas.Text.Uris;

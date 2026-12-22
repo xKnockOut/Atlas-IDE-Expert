@@ -3398,8 +3398,15 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.Branching.Plan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Sessions\Atlas.IDE.VersionControl.Sessions.Model.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Sessions\Atlas.IDE.VersionControl.Sessions.Plan.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Sessions\Atlas.IDE.VersionControl.Sessions.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Sessions\Atlas.IDE.VersionControl.Sessions.Providers.Store.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Sessions\Atlas.IDE.VersionControl.Sessions.Flow.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Sessions\Hosting\Atlas.IDE.VersionControl.Sessions.Hosting.Folds.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.Sessions.Model.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.Sessions.Plan.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.Sessions.Flow.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.Sessions.Store.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.Sessions.Hosting.Folds.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\Repository\Atlas.IDE.VersionControl.Repository.Plan.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.VersionControl.Repository.Plan.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.VersionControl\Source\LineChanges\Atlas.IDE.VersionControl.LineChanges.Contract.pas"/>

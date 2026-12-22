@@ -31,13 +31,16 @@ type
     /// <summary>Gibt es keine Datei mehr, bleibt nichts zu öffnen.</summary>
     [Test]
     procedure RestorableEmptyWhenAllMissing;
+    /// <summary>Geschlossen wird, was nicht in der Sitzung steht; Festgehaltenes bleibt offen.</summary>
+    [Test]
+    procedure ObsoleteLeavesSessionAndKeptFiles;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.VersionControl.Sessions.Model,
+  Atlas.IDE.VersionControl.Sessions.Contract,
   Atlas.IDE.VersionControl.Sessions.Plan;
 
 function SessionOf(const AFiles: array of string; const AActive: string): TAtlasBranchSession;
@@ -138,6 +141,24 @@ begin
   Assert.AreEqual(0, Integer(Length(mResult.Files)));
   Assert.AreEqual('', mResult.ActiveFile);
   Assert.AreEqual('main', mResult.Branch);
+end;
+
+procedure TAtlasBranchSessionPlanTests.ObsoleteLeavesSessionAndKeptFiles;
+var
+  mOpen: TArray<TAtlasBranchOpenFile>;
+begin
+  SetLength(mOpen, 4);
+  mOpen[0].FileName := 'a.pas';
+  mOpen[0].Keep := False;
+  mOpen[1].FileName := 'Fremd.pas';
+  mOpen[1].Keep := False;
+  mOpen[2].FileName := 'Geaendert.pas';
+  mOpen[2].Keep := True;
+  mOpen[3].FileName := 'Noch.pas';
+  mOpen[3].Keep := False;
+  Assert.AreEqual('Fremd.pas|Noch.pas', string.Join('|',
+    TAtlasBranchSessionPlan.Obsolete(mOpen, SessionOf(['A.pas', 'B.pas'], 'A.pas'))));
+  Assert.IsTrue(TAtlasBranchSessionPlan.Obsolete(nil, SessionOf(['A.pas'], 'A.pas')) = nil);
 end;
 
 initialization
