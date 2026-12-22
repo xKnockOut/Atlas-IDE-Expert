@@ -172,7 +172,7 @@ begin
   Assert.AreEqual('edtPrivat', mNames[2][1]);
   Assert.AreEqual('LabelFax', TAtlasDuplicateRow.NameFor('Label1', 'Fax', 0), 'ohne Präfix');
   Assert.AreEqual('edtAdresse2', TAtlasDuplicateRow.NameFor('edtAdresse1', 'Adresse 2', 1));
-  Assert.AreEqual('edtZurueck', TAtlasDuplicateRow.NameFor('edtWeiter', 'zur' + #$FC + 'ck', 0), 'Umlaut');
+  Assert.AreEqual('edtZurueck', TAtlasDuplicateRow.NameFor('edtWeiter', 'zur' + #$00FC + 'ck', 0), 'Umlaut');
   Assert.AreEqual('', TAtlasDuplicateRow.PrefixOf('Edit1'));
   Assert.AreEqual('lbl', TAtlasDuplicateRow.PrefixOf('lblTelefon'));
 end;
@@ -370,8 +370,8 @@ end;
 
 procedure TAtlasDuplicateRowTests.IdentifierSpellsUmlauts;
 begin
-  Assert.AreEqual('UeberOelAergerUebelGroesseMass', TAtlasDuplicateRow.Identifier(#$FC'ber '#$D6'l, '#$C4'rger; '
-    + #$DC'bel gr'#$F6#$DF'e Ma'#$DF));
+  Assert.AreEqual('UeberOelAergerUebelGroesseMass', TAtlasDuplicateRow.Identifier(#$00FC'ber '#$00D6'l, '#$00C4'rger; '
+    + #$00DC'bel gr'#$00F6#$00DF'e Ma'#$00DF));
   Assert.AreEqual('Fax2', TAtlasDuplicateRow.Identifier('fax-2'), 'Ziffer bleibt, Bindestrich trennt');
   Assert.AreEqual('', TAtlasDuplicateRow.Identifier('-- !'));
 end;
@@ -390,7 +390,7 @@ begin
   mRow := TAtlasDuplicateRowService.Create;
   Assert.AreEqual('Mobil', string.Join('|', mRow.ParseList(' Mobil ;')));
   Assert.AreEqual(2, mRow.CopyCount(['Fax', 'Mobil'], 5), 'Liste geht vor');
-  Assert.AreEqual('Zurueck', mRow.Identifier('zur'#$FC'ck'));
+  Assert.AreEqual('Zurueck', mRow.Identifier('zur'#$00FC'ck'));
   Assert.AreEqual('edtFax3', mRow.UniqueName('edtFax2', ['edtFax2']));
   mNames := mRow.Names(['lblOrt', 'edtOrt'], ['Land'], 1, ['lblOrt', 'edtOrt']);
   Assert.AreEqual('lblLand,edtLand', string.Join(',', mNames[0]));

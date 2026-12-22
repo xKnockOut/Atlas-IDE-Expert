@@ -362,8 +362,8 @@ end;
 class function TDocsIndex.Fold(const AText: string): string;
 begin
   // Ä Ö Ü ä ö ü ß als Zeichencodes: LowerCase faltet nur ASCII.
-  Result := LowerCase(AText).Replace(#$C4, 'ae').Replace(#$D6, 'oe').Replace(#$DC, 'ue').Replace(#$E4, 'ae')
-    .Replace(#$F6, 'oe').Replace(#$FC, 'ue').Replace(#$DF, 'ss');
+  Result := LowerCase(AText).Replace(#$00C4, 'ae').Replace(#$00D6, 'oe').Replace(#$00DC, 'ue').Replace(#$00E4, 'ae')
+    .Replace(#$00F6, 'oe').Replace(#$00FC, 'ue').Replace(#$00DF, 'ss');
 end;
 
 class function TDocsIndex.Words(const AQuery: string): TArray<string>;
