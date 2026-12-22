@@ -39,6 +39,12 @@ type
     /// Moduls gehen mit; Zeilen von Base bleiben.</summary>
     [Test]
     procedure ReleaseOwnedTakesModuleLinesAndListeners;
+    /// <summary>#3958: Eine Zeile, die nur bei Bedarf erscheint: Show meldet sie an, Hide ab, beides mehrfach
+    /// möglich; beim Freigeben verschwindet sie.</summary>
+    [Test]
+    procedure OptionalLineAppearsOnlyWhileShown;
+    [Test]
+    procedure OptionalLineWorksWithoutRegistry;
     [Test]
     procedure OverallIsWorstState;
     [Test]
@@ -500,6 +506,55 @@ begin
   mBaseLine := nil;
   mModuleAction := nil;
   mModuleListener := nil;
+end;
+
+procedure TAtlasStatusRegistryTests.OptionalLineAppearsOnlyWhileShown;
+var
+  mRegistry: IAtlasStatusRegistry;
+  mLine: TAtlasOptionalStatusLine;
+  mClicks: Integer;
+begin
+  mRegistry := TAtlasStatusRegistry.Create;
+  mClicks := 0;
+  mLine := TAtlasOptionalStatusLine.Create(mRegistry, 'test.hinweis', 5,
+    procedure
+    begin
+      Inc(mClicks);
+    end);
+  try
+    Assert.IsTrue(mRegistry.Find('test.hinweis') = nil, 'ohne Show keine Zeile');
+    mLine.Hide;
+    mLine.Show('3 fehlen', TAtlasStatusState.Neutral, 'Kurztext');
+    mLine.Show('2 fehlen', TAtlasStatusState.Green, '');
+    Assert.AreEqual(1, Integer(Length(mRegistry.Items)));
+    Assert.AreEqual('2 fehlen', mRegistry.Find('test.hinweis').Text);
+    Assert.AreEqual(5, mRegistry.Find('test.hinweis').Order);
+    mRegistry.Find('test.hinweis').Execute;
+    Assert.AreEqual(1, mClicks);
+    mLine.Hide;
+    mLine.Hide;
+    Assert.IsTrue(mRegistry.Find('test.hinweis') = nil, 'nach Hide weg');
+    mLine.Show('1 fehlt', TAtlasStatusState.Neutral, '');
+    mRegistry.Find('test.hinweis').Execute;
+    Assert.AreEqual(2, mClicks, 'die Aktion gilt auch nach dem Wiedererscheinen');
+  finally
+    mLine.Free;
+  end;
+  Assert.IsTrue(mRegistry.Find('test.hinweis') = nil, 'beim Freigeben abgemeldet');
+end;
+
+procedure TAtlasStatusRegistryTests.OptionalLineWorksWithoutRegistry;
+var
+  mLine: TAtlasOptionalStatusLine;
+begin
+  mLine := TAtlasOptionalStatusLine.Create(nil, 'test.hinweis', 5, nil);
+  try
+    mLine.Show('Text', TAtlasStatusState.Neutral, '');
+    mLine.Hide;
+    Assert.IsFalse(mLine.Visible, 'ohne Registry keine Zeile');
+  finally
+    mLine.Free;
+  end;
 end;
 
 procedure TAtlasStatusRegistryTests.OverallIsWorstState;

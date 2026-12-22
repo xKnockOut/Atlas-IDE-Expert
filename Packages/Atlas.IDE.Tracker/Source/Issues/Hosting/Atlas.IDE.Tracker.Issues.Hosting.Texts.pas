@@ -159,7 +159,7 @@ type
     // Issue-Vorlagen, Meilenstein, Issue-Typ und -Felder von GitHub (#2137).
     NewIssueTemplate, NewIssueBlank, NewIssueMilestone, NewIssueNone, NewIssueBrowser, NewIssueRequired,
     NewIssueRequiredMany, NewIssueUnsupported, NewIssueFieldInvalid, NewIssueFromTemplate, NewIssueTemplateLabels,
-    NewIssueTemplateAssignees, NewIssueTemplateProjects, NewIssueDateHint);
+    NewIssueTemplateAssignees, NewIssueTemplateProjects, NewIssueDateHint, NewIssueSimilar);
 
   TAtlasNewIssueStrings = class
   public
@@ -1108,7 +1108,8 @@ const
      'Labels %s',
      'Zuständig %s',
      'Projekte %s',
-     'JJJJ-MM-TT'),
+     'JJJJ-MM-TT',
+     'Ähnlich:'),
     ('Create issue',
      'Tracker:',
      'Project:',
@@ -1154,7 +1155,8 @@ const
      'labels %s',
      'assignees %s',
      'projects %s',
-     'YYYY-MM-DD'));
+     'YYYY-MM-DD',
+     'Similar:'));
 
 { TAtlasNewIssueStrings }
 

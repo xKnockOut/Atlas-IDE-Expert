@@ -133,6 +133,19 @@ type
     class function Create(const AUnitName, AReason: string; AUsers: Integer): TAtlasSetupGap; static;
   end;
 
+  /// <summary>Auflösungsgüte der Projekt-Units aus atlas.server.status (#3958).</summary>
+  TAtlasSetupResolution = record
+    /// <summary>Gezählte Verwendungen; 0 = nicht gemeldet oder keine.</summary>
+    Usages: Int64;
+    /// <summary>Unsichere und unaufgelöste davon.</summary>
+    Open: Int64;
+    /// <summary>Anteil eindeutig aufgelöster Verwendungen in Prozent, abgerundet: 100 nur, wenn nichts offen
+    /// ist.</summary>
+    Percent: Integer;
+    /// <summary>Gibt es etwas zu zeigen (gezählt und nicht alles eindeutig)?</summary>
+    function HasOpen: Boolean;
+  end;
+
   TAtlasSetupServerStatus = record
     /// <summary>False, solange keine Antwort von atlas.server.status vorliegt.</summary>
     Known: Boolean;
@@ -146,6 +159,9 @@ type
     GapCount: Integer;
     /// <summary>Die häufigsten davon (der Server nennt höchstens fünf).</summary>
     Gaps: TArray<TAtlasSetupGap>;
+    /// <summary>Auflösungsgüte (#3958); leer bei älterem Server, abgeschaltetem index.coverage oder vor der ersten
+    /// Zählung.</summary>
+    Resolution: TAtlasSetupResolution;
     /// <summary>Antwort von atlas.server.status (#28, #492); Known = False bei leerem oder ungültigem Text.</summary>
     class function Parse(const AJson: string): TAtlasSetupServerStatus; static;
     /// <summary>Kopie mit dem Prozent der laufenden $/progress-Vorgänge je Token (#2142): Der Status ist bis
@@ -224,6 +240,9 @@ type
     /// <summary>Plakette „Index: N Units fehlen“ (#2993): eigene Zeile direkt hinter der Einrichtung.</summary>
     cGapsStatusId = 'atlas.indexGaps';
     cGapsStatusOrder = 5;
+    /// <summary>Zeile „Auflösung: 96 %“ (#3958) direkt hinter den Index-Lücken.</summary>
+    cResolutionStatusId = 'atlas.resolution';
+    cResolutionStatusOrder = 6;
     /// <summary>Befehl der Palette und des Menüs Atlas › Einrichtung prüfen.</summary>
     cCommandId = 'Atlas.SetupChecklist';
     /// <summary>Höchstens so lange wartet der Start auf Befunde, die noch im Gange sind.</summary>
@@ -231,6 +250,8 @@ type
     cRebuildCommand = 'atlas.server.rebuildIndex';
     /// <summary>Bericht aller Index-Lücken für „Ganze Liste“ (#2993); Antwort {"markdown": ...}.</summary>
     cIndexCoverageCommand = 'atlas.server.indexCoverage';
+    /// <summary>Argumente von cIndexCoverageCommand für die Auflösung je Unit (#3958) statt der Lücken.</summary>
+    cResolutionArguments = '[{"section":"resolution"}]';
     cIdentityMark = '<benutzer>';
   public
     /// <summary>Prüfung „Server“: gefunden, gestartet und Version passend zum Plugin.</summary>
@@ -297,6 +318,7 @@ type
     FResults: TArray<TAtlasSetupResult>;
     FKey: string;
     FVersion: Integer;
+    FResolution: TAtlasSetupResolution;
   public
     /// <summary>Steuerung, die Knöpfe über AEnvironment ausführt und den Zustand über ASnapshot sammelt.</summary>
     constructor Create(const AEnvironment: IAtlasSetupEnvironment; const ASnapshot: TAtlasSetupSnapshot);
@@ -310,6 +332,10 @@ type
     procedure Progress(out ADone, ATotal: Integer);
     /// <summary>Ist in der letzten Prüfung alles grün?</summary>
     function Complete: Boolean;
+    /// <summary>Bericht zur Auflösung je Unit im Editor öffnen (#3958); False ohne Server.</summary>
+    function ShowResolution: Boolean;
+    /// <summary>Auflösungsgüte aus der letzten Prüfung (#3958); kein eigener Punkt der Prüfliste.</summary>
+    property Resolution: TAtlasSetupResolution read FResolution;
     /// <summary>Zählt Änderungen der Ergebnisse.</summary>
     property Version: Integer read FVersion;
   end;
@@ -450,6 +476,24 @@ begin
   end;
 end;
 
+/// <summary>"indexResolution" (#3958); ohne den Schlüssel leer.</summary>
+function ResolutionOf(AObject: TJSONObject): TAtlasSetupResolution;
+const
+  cPermillePerPercent = 10;
+begin
+  Result := Default(TAtlasSetupResolution);
+  Result.Usages := TJsonRead.Int64Or(AObject, 'usages', 0);
+  Result.Open := TJsonRead.Int64Or(AObject, 'uncertain', 0) + TJsonRead.Int64Or(AObject, 'unresolved', 0);
+  Result.Percent := TJsonRead.IntOr(AObject, 'sharePermille', 0) div cPermillePerPercent;
+end;
+
+{ TAtlasSetupResolution }
+
+function TAtlasSetupResolution.HasOpen: Boolean;
+begin
+  Result := (Usages > 0) and (Open > 0);
+end;
+
 { TAtlasSetupServerStatus }
 
 class function TAtlasSetupServerStatus.Parse(const AJson: string): TAtlasSetupServerStatus;
@@ -489,6 +533,7 @@ begin
       end;
     end;
     ParseIndexGaps(mRoot.GetValue('indexGaps'), Result);
+    Result.Resolution := ResolutionOf(TJsonRead.Obj(mRoot, 'indexResolution'));
   finally
     mValue.Free;
   end;
@@ -1156,8 +1201,11 @@ var
   mItem: TAtlasSetupResult;
   mKeys: TStringBuilder;
   mKey: string;
+  mInput: TAtlasSetupInput;
 begin
-  FResults := TAtlasSetupChecklist.Evaluate(FSnapshot());
+  mInput := FSnapshot();
+  FResolution := mInput.Status.Resolution;
+  FResults := TAtlasSetupChecklist.Evaluate(mInput);
   mKeys := TStringBuilder.Create;
   try
     for mItem in FResults do
@@ -1218,6 +1266,11 @@ begin
     Result := False;
   end;
   Refresh;
+end;
+
+function TAtlasSetupController.ShowResolution: Boolean;
+begin
+  Result := FEnvironment.ShowResolution;
 end;
 
 function TAtlasSetupController.Results: TArray<TAtlasSetupResult>;
