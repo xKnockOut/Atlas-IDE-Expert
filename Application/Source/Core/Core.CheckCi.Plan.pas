@@ -49,7 +49,7 @@ type
   TCheckCiChange = record
     /// <summary>Pfad relativ zur Wurzel des Repositorys, mit "/".</summary>
     Path: string;
-    /// <summary>Neu hinzugekommen (git A oder nicht versioniert).</summary>
+    /// <summary>Unter diesem Pfad neu (git A, umbenannt, kopiert oder nicht versioniert).</summary>
     Added: Boolean;
     /// <summary>Gelöscht; zählt für die Packages, aber für kein Skript.</summary>
     Deleted: Boolean;
@@ -434,7 +434,8 @@ begin
   if Result then
   begin
     AChange.Path := mParts[High(mParts)];
-    AChange.Added := mParts[0][1] = 'A';
+    // R und C: Unter dem neuen Pfad gibt es die Datei erst jetzt.
+    AChange.Added := CharInSet(mParts[0][1], ['A', 'C', 'R']);
     AChange.Deleted := mParts[0][1] = 'D';
   end;
 end;
