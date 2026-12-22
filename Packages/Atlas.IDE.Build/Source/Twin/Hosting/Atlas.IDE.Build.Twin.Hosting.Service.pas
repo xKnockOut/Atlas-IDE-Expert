@@ -25,6 +25,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Build.Contract.Matrix,
+  Atlas.Plugin.Build.Contract.Twin,
   Atlas.Plugin.Build.Twin,
   Atlas.IDE.Build.Twin.Contract,
   Atlas.IDE.Build.Twin.Hosting.Status;
@@ -82,10 +83,8 @@ type
     FWay: string;
     /// <summary>Tools\Build-Ide.ps1; '' = nicht gefunden.</summary>
     FScript: string;
-    /// <summary>Warum der Server den Bau abbrach; '' = er tat es nicht.</summary>
-    FBuildError: string;
-    /// <summary>Was der Server zuletzt außer dem Fortschritt meldete.</summary>
-    FLastText: string;
+    /// <summary>Was der Server seit dem Start des Ziels gemeldet hat.</summary>
+    FProgress: TAtlasTwinProgress;
     FCancelled: Boolean;
     /// <summary>Der Lauf endet mit einem schon gemeldeten Grund.</summary>
     FFailed: Boolean;
@@ -121,9 +120,6 @@ type
     procedure Next(AIndex: Integer);
     /// <summary>Startet den Bau für das Ziel AIndex; läuft gerade ein eigener Build, wartet das Ziel.</summary>
     procedure RunTarget(AIndex: Integer);
-    /// <summary>Warum ein Ziel ohne Ergebnis endete: Grund des Servers, AError, seine letzte Zeile, sonst der Exit-Code
-    /// AExitCode; nie leer, sonst sähe der Lauf erfolgreich aus.</summary>
-    function ReasonFor(const AError: string; AExitCode: Integer): string;
     /// <summary>Das Ziel AIndex ist fertig: Antwort AOutput auswerten (AError: Fehler des Prozesses), dann
     /// weiter.</summary>
     procedure TargetDone(AIndex: Integer; const AOutput: string; AExitCode: Integer; const AError: string);
@@ -133,8 +129,6 @@ type
     procedure SayFinished(ACancelled: Boolean);
     /// <summary>Gibt AText an die Meldungen weiter.</summary>
     procedure Say(const AText: string);
-    /// <summary>Name des Projekts ohne Pfad und Endung.</summary>
-    function ProjectName: string;
   public
     /// <summary>Merkt die Dienste AServices.</summary>
     constructor Create(const AServices: TAtlasTwinServices);
@@ -160,7 +154,6 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Build.Contract.Twin,
   Atlas.Plugin.Build.Matrix,
   Atlas.Plugin.Build.TwinTestRun,
   Atlas.Plugin.Settings.Exchange,
@@ -179,6 +172,25 @@ begin
   else
   begin
     Result := TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgTested, [ARow.TestsPassed, ARow.TestsTotal, mName]);
+  end;
+end;
+
+/// <summary>Warum ein Ziel ohne Ergebnis endete: Grund des Servers, AError, seine letzte Zeile, sonst der Exit-Code
+/// AExitCode; nie leer, sonst sähe der Lauf erfolgreich aus.</summary>
+function ReasonFor(const AProgress: TAtlasTwinProgress; const AError: string; AExitCode: Integer): string;
+begin
+  Result := AProgress.Error;
+  if Result = '' then
+  begin
+    Result := AError;
+  end;
+  if Result = '' then
+  begin
+    Result := AProgress.Text;
+  end;
+  if Result = '' then
+  begin
+    Result := TAtlasTwinStrings.Fmt(TAtlasTwinTextId.NoReason, [AExitCode]);
   end;
 end;
 
@@ -258,16 +270,13 @@ end;
 procedure TAtlasTwinService.TakeProgress(const AText: string);
 var
   mTarget: Integer;
-  mProgress: TAtlasTwinProgress;
 begin
   mTarget := FStatus.State.Target - 1;
   if Running and not FCancelled and (mTarget >= 0) then
   begin
-    mProgress := TAtlasBuildTwin.ParseProgress(AText, FTargets[mTarget]);
-    FBuildError := mProgress.Error;
-    FLastText := mProgress.Text;
-    FStatus.TakeWay(mProgress.Way);
-    FStatus.TakeProgress(mProgress.Rows);
+    FProgress := TAtlasBuildTwin.ParseProgress(AText, FTargets[mTarget]);
+    FStatus.TakeWay(FProgress.Way);
+    FStatus.TakeProgress(FProgress.Rows);
   end;
 end;
 
@@ -289,11 +298,6 @@ begin
     Exit;
   end;
   mSink(AText);
-end;
-
-function TAtlasTwinService.ProjectName: string;
-begin
-  Result := TAtlasBuildTwin.ProjectTitle(FProject);
 end;
 
 /// <summary>Wert von ASetting; '' ohne.</summary>
@@ -365,7 +369,7 @@ begin
   FToTest := nil;
   FCancelled := False;
   FFailed := False;
-  Say(TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgStarted, [ProjectName, Length(FTargets)]));
+  Say(TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgStarted, [TAtlasBuildTwin.ProjectTitle(FProject), Length(FTargets)]));
   Prepare;
 end;
 
@@ -496,31 +500,13 @@ begin
     Say(TAtlasTwinStrings.Text(TAtlasTwinTextId.MsgBusy));
     Exit;
   end;
-  FBuildError := '';
-  FLastText := '';
+  FProgress := Default(TAtlasTwinProgress);
   FStatus.BeginTarget(AIndex, TAtlasBuildTwin.TargetName(FTargets[AIndex]));
   mReason := '';
   if not FServices.Run(TAtlasBuildTwin.Arguments(FStatus.Prepared.Project, FTargets[AIndex], FWay, FScript),
     DoneProc(AIndex), mReason) then
   begin
     Fail(TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgStartFailed, [mReason]));
-  end;
-end;
-
-function TAtlasTwinService.ReasonFor(const AError: string; AExitCode: Integer): string;
-begin
-  Result := FBuildError;
-  if Result = '' then
-  begin
-    Result := AError;
-  end;
-  if Result = '' then
-  begin
-    Result := FLastText;
-  end;
-  if Result = '' then
-  begin
-    Result := TAtlasTwinStrings.Fmt(TAtlasTwinTextId.NoReason, [AExitCode]);
   end;
 end;
 
@@ -542,7 +528,7 @@ begin
   mError := AError;
   if (mError <> '') or not TAtlasBuildTwin.ParseResult(AOutput, FTargets[AIndex], mRows, mError) then
   begin
-    mError := ReasonFor(mError, AExitCode);
+    mError := ReasonFor(FProgress, mError, AExitCode);
     Say(TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgBadResult, [mError]));
     FStatus.TakeFailure(mError);
   end
@@ -627,10 +613,11 @@ begin
   if ACancelled then
   begin
     Say(TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgDoneCancelled, [TAtlasBuildMatrix.BuiltCount(mProjects),
-      Length(mProjects), mSucceeded, ProjectName]));
+      Length(mProjects), mSucceeded, TAtlasBuildTwin.ProjectTitle(FProject)]));
     Exit;
   end;
-  Say(TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgDone, [mSucceeded, Length(mProjects), ProjectName]));
+  Say(TAtlasTwinStrings.Fmt(TAtlasTwinTextId.MsgDone, [mSucceeded, Length(mProjects),
+    TAtlasBuildTwin.ProjectTitle(FProject)]));
 end;
 
 procedure TAtlasTwinService.Finish;

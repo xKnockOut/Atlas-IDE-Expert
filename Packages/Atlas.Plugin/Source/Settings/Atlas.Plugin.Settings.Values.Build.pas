@@ -737,6 +737,7 @@ end;
 
 procedure TAtlasPluginBuildSettings.NormalizeRelease;
 begin
+  ReleaseConfigs := TAtlasBuildPipelineSettings.NormalizedConfigurations(ReleaseConfigs);
   ReleaseChecks := TAtlasReleaseChecks.Normalized(ReleaseChecks);
   ReleaseDebugUnits := TAtlasBuildPipelineSettings.NormalizedDebugUnits(ReleaseDebugUnits);
   ReleaseVersionSource := TAtlasBuildPipelineSettings.NormalizedVersionSource(ReleaseVersionSource);
@@ -789,7 +790,6 @@ begin
     TAtlasBuildPipelineSettings.cCompareMaxPercent);
   BuildSummaryDurationPercent := EnsureRange(BuildSummaryDurationPercent,
     TAtlasBuildPipelineSettings.cCompareMinPercent, TAtlasBuildPipelineSettings.cCompareMaxPercent);
-  ReleaseConfigs := TAtlasBuildPipelineSettings.NormalizedConfigurations(ReleaseConfigs);
   BuildWarningsAsErrors := TAtlasBuildVerdicts.NormalizeCodes(BuildWarningsAsErrors);
   NormalizeRelease;
   AssistantsLinkMentionKey := EnsureRange(AssistantsLinkMentionKey, 0, $FFFF);
