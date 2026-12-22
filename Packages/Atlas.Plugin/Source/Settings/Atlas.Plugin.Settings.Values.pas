@@ -3172,7 +3172,8 @@ type
     /// <summary>Build-Server abfragen (#763, welcomePage.tests.ci); aus = kein Netzzugriff. Server und Job stehen
     /// in .atlas (ci.url, ci.job).</summary>
     property WelcomePageTestsCi: Boolean read FWelcomeTiles.WelcomePageTestsCi write FWelcomeTiles.WelcomePageTestsCi;
-    /// <summary>Anbieter, wenn .atlas keinen nennt (#763, welcomePage.tests.ci.provider): "jenkins".</summary>
+    /// <summary>Anbieter, wenn .atlas keinen nennt (#763, welcomePage.tests.ci.provider): einer aus
+    /// TAtlasCiJob.cProviders.</summary>
     property WelcomePageTestsCiProvider: string read FWelcomeTiles.WelcomePageTestsCiProvider
       write FWelcomeTiles.WelcomePageTestsCiProvider;
     /// <summary>Höchstens alle so viele Minuten fragen (#763, welcomePage.tests.ci.intervalMinutes, 1–1440).

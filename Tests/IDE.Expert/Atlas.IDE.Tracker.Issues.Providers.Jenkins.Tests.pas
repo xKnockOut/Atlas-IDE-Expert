@@ -37,6 +37,9 @@ type
     /// <summary>Weiterleitungen nur auf denselben Rechner (http → https erlaubt).</summary>
     [Test]
     procedure RedirectsStayOnHost;
+    /// <summary>Artefakte liegen auf einem anderen Rechner: nur über https, nie mit Anmeldung.</summary>
+    [Test]
+    procedure ArtifactRedirectsNeedHttps;
     [Test]
     procedure ResolveRelativeLocation;
   end;
@@ -73,6 +76,9 @@ type
     /// <summary>Abnahme: „Im Browser“ öffnet die Build-Seite.</summary>
     [Test]
     procedure BuildPage;
+    /// <summary>Anmeldung mit Benutzer und Token (Basic).</summary>
+    [Test]
+    procedure Login;
   end;
 
 implementation
@@ -85,6 +91,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Internals.CiAddresses,
   Atlas.IDE.Tracker.Issues.Providers.Jenkins,
+  Atlas.Core.Tracker.TestSupport,
   Atlas.Tests.Files;
 
 type
@@ -240,6 +247,18 @@ begin
   Assert.IsFalse(TAtlasCiAddresses.RedirectAllowed('https://ci/job/a', ''));
   Assert.IsFalse(TAtlasCiAddresses.RedirectAllowed('https://ci/job/a', 'https://user@ci/job/a'));
   Assert.AreEqual('ci.firma.de', TAtlasCiAddresses.HostOf('https://ci.firma.de:8443'));
+end;
+
+procedure TAtlasCiAddressesTests.ArtifactRedirectsNeedHttps;
+const
+  cApi = 'https://api.github.com/repos/a/b/actions/artifacts/1/zip';
+  cStorage = 'https://ergebnisse.blob.example/actions-results/1.zip?sig=x';
+begin
+  Assert.IsTrue(TAtlasCiAddresses.ArtifactRedirectAllowed(cApi, cStorage));
+  Assert.IsFalse(TAtlasCiAddresses.ArtifactRedirectAllowed(cApi, 'http://ergebnisse.blob.example/1.zip'));
+  Assert.IsFalse(TAtlasCiAddresses.ArtifactRedirectAllowed(cApi, ''));
+  Assert.IsFalse(TAtlasCiAddresses.ArtifactRedirectAllowed(cApi, 'https://user@ergebnisse.blob.example/1.zip'));
+  Assert.IsFalse(TAtlasCiAddresses.MayAuthenticate(cStorage, 'https://api.github.com'), 'ohne Token');
 end;
 
 procedure TAtlasCiAddressesTests.ResolveRelativeLocation;
@@ -462,8 +481,17 @@ var
   mProvider: IAtlasCiProvider;
 begin
   mProvider := TAtlasJenkinsProvider.Create;
-  Assert.AreEqual('https://ci.firma.de/job/team/job/kasse/482/', mProvider.BuildPage(Job, 482));
-  Assert.AreEqual('', mProvider.BuildPage(Job, 0));
+  Assert.AreEqual('https://ci.firma.de/job/team/job/kasse/482/', mProvider.BuildPage(Job, BuildOf(482)));
+  Assert.AreEqual('', mProvider.BuildPage(Job, BuildOf(0)));
+end;
+
+procedure TAtlasJenkinsProviderTests.Login;
+var
+  mProvider: IAtlasCiProvider;
+begin
+  mProvider := TAtlasJenkinsProvider.Create;
+  Assert.AreEqual<TAtlasCiLoginKind>(TAtlasCiLoginKind.UserAndToken, mProvider.Login(Job).Kind);
+  Assert.AreEqual(Job.Server, mProvider.Login(Job).Server);
 end;
 
 initialization
