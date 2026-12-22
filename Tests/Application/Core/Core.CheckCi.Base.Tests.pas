@@ -54,6 +54,9 @@ type
     /// die Commits der CI.</summary>
     [Test]
     procedure PrepareForbidsGeneratedFiles;
+    /// <summary>Pfad mit Umlaut bleibt lesbar: Eine neue Doku-Datei betrifft kein Package.</summary>
+    [Test]
+    procedure UmlautPathStaysReadable;
   end;
 
 implementation
@@ -213,6 +216,20 @@ begin
   Assert.AreEqual(1, Integer(Length(Check('HEAD~1').Generated)));
   Assert.AreEqual(0, Integer(Length(Check(FRepo.Start).Generated)));
   Assert.Contains(TGeneratedFiles.Text(Listed('')), 'git checkout ' + FRepo.Fork);
+end;
+
+procedure TCheckCiBaseTests.UmlautPathStaysReadable;
+var
+  mResult: TCheckCiResult;
+begin
+  if not FRepo.HasGit then
+  begin
+    Exit;
+  end;
+  FRepo.Put('docs/Übersicht.md', 'neu');
+  mResult := Check('');
+  Assert.IsFalse(mResult.Scope.All, mResult.Scope.AllReason);
+  Assert.IsTrue(mResult.Scope.IsChanged('docs/Übersicht.md'));
 end;
 
 initialization

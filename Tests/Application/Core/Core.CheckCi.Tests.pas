@@ -534,7 +534,7 @@ begin
   Assert.IsTrue(mHost.Check('P.dproj', mOutput, mError));
   Assert.AreEqual('{"files":[]}', mOutput);
   Assert.AreEqual(2, Integer(Length(mRunner.Calls)));
-  Assert.AreEqual('git rev-parse --show-toplevel', mRunner.Calls[0]);
+  Assert.AreEqual('git -c core.quotepath=off -c color.ui=false rev-parse --show-toplevel', mRunner.Calls[0]);
   Assert.AreEqual('AtlasServer --check P.dproj --format json --fail-on never --index-cache cache', mRunner.Calls[1]);
 end;
 

@@ -852,8 +852,12 @@ class function TCheckCi.ProcessHost(const ARunner: IAtlasVcsRunner; const AGit, 
 begin
   Result.Git :=
     function(const ARoot: string; const AArgs: TArray<string>; out AOutput: string): Boolean
+    var
+      mArgs: TArray<string>;
     begin
-      Result := RunText(ARunner, AGit, ARoot, AArgs, cGitTimeoutMs, AOutput);
+      // Sonst kodiert git Umlaute in Pfaden oktal, und der Plan erkennt weder Doku noch Quelldatei.
+      mArgs := ['-c', 'core.quotepath=off', '-c', 'color.ui=false'];
+      Result := RunText(ARunner, AGit, ARoot, mArgs + AArgs, cGitTimeoutMs, AOutput);
     end;
   Result.Check :=
     function(const AProject: string; out AJson, AError: string): Boolean
