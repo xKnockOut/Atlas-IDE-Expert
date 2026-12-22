@@ -48,6 +48,9 @@ type
     /// blendet sie ein und aus.</summary>
     [Test]
     procedure HelpWithoutAnswerAndOnButton;
+    /// <summary>group by (#3924): Gruppe auf- und zuklappen, eine Stelle öffnen; ohne Stellen bleibt alles.</summary>
+    [Test]
+    procedure GroupsExpandAndOpenTheirPlaces;
   end;
 
 implementation
@@ -287,6 +290,36 @@ begin
   Assert.IsFalse(FFrame.HelpMemo.Visible);
   FFrame.Toolbar.HelpButton.Click;
   Assert.IsTrue(FFrame.HelpMemo.Visible);
+end;
+
+procedure TAtlasCodeQueryFrameTests.GroupsExpandAndOpenTheirPlaces;
+var
+  mAnswer: TAtlasQueryAnswer;
+begin
+  Assert.IsTrue(TAtlasQueryAnswer.Parse(QuerySampleGroups, mAnswer));
+  FFrame.SetAnswer(mAnswer);
+  Assert.AreEqual('▸ Create | 3 | F := TFoo.Create; | A.pas:7'#10'▸ is | 1 | X is TFoo | C.pas:2'#10 +
+    'as | 1 | X as TFoo | D.pas:1', Joined(FFrame.ResultList.RowText));
+  Assert.IsTrue(FFrame.ResultList.Expand(0, True));
+  Assert.IsFalse(FFrame.ResultList.Expand(0, True), 'ist schon aufgeklappt');
+  Assert.AreEqual(6, Integer(FFrame.ResultList.Items.Count));
+  Assert.AreEqual('▾ Create,      F := TFoo.Create;,      Use(TFoo.Create);,      ' +
+    TAtlasQueryStrings.Fmt(TAtlasQueryTextId.QueryMoreMembers, [1]) + ',▸ is,as',
+    FirstCells(FFrame.ResultList.RowText));
+  FFrame.ResultList.OpenRow(2);
+  Assert.AreEqual('C:\P\B.pas', FOpened);
+  Assert.AreEqual(20, FLine);
+  FOpened := '';
+  FFrame.ResultList.OpenRow(3);
+  Assert.AreEqual('', FOpened, 'die Zeile mit der Restzahl hat keine Stelle');
+  // Von einer Stelle aus zuklappen: Auswahl auf die Gruppe.
+  Assert.IsTrue(FFrame.ResultList.Expand(2, False));
+  Assert.AreEqual('▸ Create,▸ is,as', FirstCells(FFrame.ResultList.RowText));
+  Assert.IsFalse(FFrame.ResultList.Expand(2, True), 'ohne Stellen nichts aufzuklappen');
+  // Eine neue Antwort beginnt zugeklappt.
+  FFrame.ResultList.Expand(1, True);
+  FFrame.SetAnswer(mAnswer);
+  Assert.AreEqual(3, Integer(FFrame.ResultList.Items.Count));
 end;
 
 initialization

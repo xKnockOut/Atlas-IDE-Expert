@@ -125,7 +125,7 @@ begin
     Exit;
   end;
   mKey := ARequest.Query + #1 + string.Join(#2, ARequest.Fields) + #1 + IntToStr(ARequest.Limit) + #1 +
-    BoolToStr(Assigned(ARequest.Findings), True);
+    IntToStr(ARequest.Members) + #1 + BoolToStr(Assigned(ARequest.Findings), True);
   mScope := ScopeKey(mSource);
   mGeneration := mSource.Index.Generation;
   System.TMonitor.Enter(FLock);

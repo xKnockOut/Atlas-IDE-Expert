@@ -2,7 +2,8 @@
 /// <remarks>
 /// Host-Rolle Core: --query (#1351). Code-Abfrage über das Ziel aus --check (sonst den aktuellen Ordner) mit
 /// Symbolindex wie --check; Ergebnis als Text, JSON oder CSV (--format) auf stdout bzw. in --output. "@name" führt
-/// eine gespeicherte Abfrage aus.</remarks>
+/// eine gespeicherte Abfrage aus. Das Feld findings der Menge usages (#3924) prüft die gefragten Dateien mit den
+/// Regeln wie --check, ohne Baseline.</remarks>
 unit Core.Linter.Query;
 
 interface
@@ -30,8 +31,8 @@ type
     class function Resolve(const AText: string; AFailOnMatch: Boolean; const ASettings: TServerSettings;
       out AQuery: TLinterQueryText): Boolean; static;
     /// <summary>Abfrage über die Dateien von ATarget ohne Projekt: Index aus denselben Dateien wie --check.
-    /// </summary>
-    class function InFolder(const ATarget: string; const ASettings: TServerSettings;
+    /// AConfigRoot ist der Ordner der Einstellungen ASettings.</summary>
+    class function InFolder(const AConfigRoot, ATarget: string; const ASettings: TServerSettings;
       const AQuery: string; const AHost: TCoreLinterHost): TQueryResult; static;
   end;
 
@@ -47,7 +48,11 @@ uses
   Atlas.Common.Query.Output,
   Atlas.Common.Query.Service,
   Atlas.Common.Pascal.Contract,
+  Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Output,
+  Atlas.Common.Findings.Scopes,
+  Atlas.Common.Projects.Facts,
+  Atlas.Common.Projects.PackageReader,
   Core.WorkspaceGroup,
   Core.Linter.Output,
   Core.Linter.Settings,
@@ -126,16 +131,83 @@ begin
     end);
 end;
 
-class function TLinterQuery.InFolder(const ATarget: string; const ASettings: TServerSettings;
+type
+  /// <summary>Was die Regeln für das Feld findings brauchen: Dateien des Ziels, ihre Quellen und Einstellungen.
+  /// </summary>
+  TFindingsInput = record
+    Settings: TServerSettings;
+    /// <summary>Ordner der atlas.json; die Regeln bekommen Pfade relativ dazu.</summary>
+    RulesRoot: string;
+    /// <summary>Ordner, zu dem die Pfade des Ziels relativ sind.</summary>
+    Root: string;
+    Files: TArray<string>;
+    Sources: TPascalSourceFunc;
+    /// <summary>Arbeitsbereiche mit Index; nil ohne Projekt.</summary>
+    Group: TCoreWorkspaceGroup;
+    Rules: TCoreLinterCheckText;
+  end;
+
+/// <summary>Eingaben für FindingLines aus dem Ziel ATarget; Group setzt der Aufrufer.</summary>
+function FindingsInput(const AConfigRoot, ATarget: string; const ASettings: TServerSettings;
+  const AHost: TCoreLinterHost): TFindingsInput;
+begin
+  Result := Default(TFindingsInput);
+  Result.Settings := ASettings;
+  Result.RulesRoot := TLinterSettings.ConfigFolderOf(AConfigRoot);
+  Result.Files := TLinterFiles.Collect(ATarget, ASettings, AHost.InstalledVersions, Result.Root, Result.Sources);
+  Result.Rules := AHost.Rules.CheckAll;
+end;
+
+/// <summary>Zeilen der Befunde je Datei wie --check, ohne Baseline; nil, wenn der Host keine Regeln hat. Geprüft wird
+/// erst, wenn die Abfrage nach den Befunden einer Datei fragt.</summary>
+function FindingLines(const AInput: TFindingsInput): TQueryFindingsFunc;
+var
+  mPackages: TArray<TPackageSource>;
+  mPrograms: TArray<TProgramFacts>;
+begin
+  Result := nil;
+  if not Assigned(AInput.Rules) then
+  begin
+    Exit;
+  end;
+  mPackages := TLinterFiles.Packages(AInput.Files);
+  mPrograms := TProjectFacts.ProgramsOf(TLinterFiles.Programs(AInput.Files));
+  Result :=
+    function(const AFileName: string): TArray<Integer>
+    var
+      mText: string;
+      mFinding: TRuleFinding;
+      mScopes: TFindingScopes;
+    begin
+      Result := nil;
+      if TLinterFiles.ReadText(AFileName, mText) then
+      begin
+        for mFinding in AInput.Rules(AInput.Settings, TLinterFiles.RulePathOf(AInput.RulesRoot, AFileName,
+          ExtractRelativePath(IncludeTrailingPathDelimiter(AInput.Root), AFileName)), mText,
+          TLinterIndex.ProjectOf(AFileName, mPackages, mPrograms, AInput.Group), AInput.Sources(AFileName),
+          mScopes) do
+        begin
+          Result := Result + [mFinding.Range.StartPos.Line];
+        end;
+      end;
+    end;
+end;
+
+/// <summary>Anfrage AQuery ohne Grenze, mit den Befunden aus AInput.</summary>
+function RequestOf(const AQuery: string; const AInput: TFindingsInput): TQueryRequest;
+begin
+  Result := TQueryRequest.Create(AQuery, 0);
+  Result.Findings := FindingLines(AInput);
+end;
+
+class function TLinterQuery.InFolder(const AConfigRoot, ATarget: string; const ASettings: TServerSettings;
   const AQuery: string; const AHost: TCoreLinterHost): TQueryResult;
 var
-  mFiles: TArray<string>;
-  mRoot: string;
-  mSources: TPascalSourceFunc;
+  mInput: TFindingsInput;
 begin
-  mFiles := TLinterFiles.Collect(ATarget, ASettings, AHost.InstalledVersions, mRoot, mSources);
-  Result := FolderQueries(TLinterFiles.IndexOf(mFiles, mSources), mRoot, mFiles, ASettings.References).Execute(
-    TQueryRequest.Create(AQuery, 0));
+  mInput := FindingsInput(AConfigRoot, ATarget, ASettings, AHost);
+  Result := FolderQueries(TLinterFiles.IndexOf(mInput.Files, mInput.Sources), mInput.Root, mInput.Files,
+    ASettings.References).Execute(RequestOf(AQuery, mInput));
 end;
 
 /// <summary>Führt AQuery aus: mit Projekt über den Index der Gruppe, ohne über die Dateien des Ziels.</summary>
@@ -144,6 +216,7 @@ function Execute(const AOptions: TCommandLineOptions; const AConfigRoot, ATarget
 var
   mGroup: TCoreWorkspaceGroup;
   mTimings: TCheckTimings;
+  mInput: TFindingsInput;
 begin
   // Die Abfrage misst nicht (--timings gilt nur für die Prüfung).
   mTimings := Default(TCheckTimings);
@@ -151,12 +224,14 @@ begin
   try
     if Length(mGroup.AllFiles) > 0 then
     begin
-      Result := mGroup.Queries.Execute(TQueryRequest.Create(AQuery, 0));
+      mInput := FindingsInput(AConfigRoot, ATarget, ASettings, AHost);
+      mInput.Group := mGroup;
+      Result := mGroup.Queries.Execute(RequestOf(AQuery, mInput));
     end
     else
     begin
       // Ohne Projekt die Dateien des Ziels wie --check und --architecture, in einem eigenen Index.
-      Result := TLinterQuery.InFolder(ATarget, ASettings, AQuery, AHost);
+      Result := TLinterQuery.InFolder(AConfigRoot, ATarget, ASettings, AQuery, AHost);
     end;
   finally
     TLinterIndex.Release(mGroup);

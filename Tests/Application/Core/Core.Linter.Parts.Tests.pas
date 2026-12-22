@@ -49,6 +49,10 @@ type
     procedure BaselineNewAndKeptMarks;
     [Test]
     procedure QueryResolvesSavedQueries;
+    /// <summary>findings bei --query (#3924): Treffer der Regeln je Zeile, nur für gefragte Dateien geprüft.
+    /// </summary>
+    [Test]
+    procedure QueryCountsFindingsOfTheRules;
     [Test]
     procedure FormattingKindOf;
     [Test]
@@ -76,6 +80,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Findings.Contract,
+  Atlas.Common.Findings.Scopes,
   Atlas.Common.Findings.Filter,
   Atlas.Common.Findings.Baseline,
   Atlas.Common.Findings.BulkFix,
@@ -83,7 +88,9 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Architecture.Overview.Model,
   Atlas.Common.Diagnostics.CheckProfile,
+  Atlas.Common.Query.Contract,
   Core.CommandLine,
+  Core.Linter.Host,
   Core.Linter.Output,
   Core.Linter.Settings,
   Core.Linter.Files,
@@ -351,6 +358,49 @@ begin
   mPrograms := TLinterAffectedTests.ProgramsOf(FFolder, FFolder, mSettings, nil, nil);
   Assert.AreEqual(1, Integer(Length(mPrograms)));
   Assert.AreEqual(TPath.GetFullPath(Path('Tests\Alle.dpr')), mPrograms[0]);
+end;
+
+procedure TLinterPartsTests.QueryCountsFindingsOfTheRules;
+const
+  cUnit = 'unit %s;'#10'interface'#10'type'#10'  TFoo%s = class end;'#10'  T%s = class(TFoo%s) end;'#10 +
+    'implementation'#10'end.'#10;
+var
+  mHost: TCoreLinterHost;
+  mSettings: TServerSettings;
+  mChecked: TArray<string>;
+  mResult: TQueryResult;
+begin
+  WriteFile('A.pas', Format(cUnit, ['A', '', 'A', '']));
+  WriteFile('Sub\B.pas', Format(cUnit, ['B', '2', 'B', '2']));
+  mSettings := TServerSettings.Default;
+  mHost := Default(TCoreLinterHost);
+  mHost.InstalledVersions :=
+    function: TArray<string>
+    begin
+      Result := nil;
+    end;
+  mHost.Rules.CheckAll :=
+    function(const ASettings: TServerSettings; const ARelativePath, AText: string; const AProject: TCheckProject;
+      const ASource: TPascalSource; out AScopes: TFindingScopes): TArray<TRuleFinding>
+    begin
+      mChecked := mChecked + [ARelativePath];
+      Result := [Default(TRuleFinding), Default(TRuleFinding)];
+      Result[0].Range.StartPos.Line := 4;
+      Result[1].Range.StartPos.Line := 1;
+    end;
+  mResult := TLinterQuery.InFolder(FFolder, FFolder, mSettings, 'usages where symbol = TFoo and findings = 1', mHost);
+  Assert.AreEqual('', mResult.Error);
+  Assert.AreEqual(1, mResult.Total);
+  Assert.AreEqual('A.pas', mResult.Rows[0].Path);
+  // Nur die Datei mit der Verwendung wird geprüft, und nur einmal.
+  Assert.AreEqual('A.pas', string.Join(',', mChecked));
+  // Ohne das Feld prüft niemand; ohne Regeln bleibt es leer.
+  mChecked := nil;
+  Assert.AreEqual(1, TLinterQuery.InFolder(FFolder, FFolder, mSettings, 'usages where symbol = TFoo', mHost).Total);
+  Assert.AreEqual(0, Integer(Length(mChecked)));
+  mHost.Rules.CheckAll := nil;
+  Assert.AreEqual(0, TLinterQuery.InFolder(FFolder, FFolder, mSettings, 'usages where symbol = TFoo and findings = 1',
+    mHost).Total);
 end;
 
 procedure TLinterPartsTests.FixCheckAndUtf8Output;

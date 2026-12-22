@@ -144,9 +144,10 @@ Window *Atlas Query*, *View › Atlas › Query*.
   - `classes where inherits TForm and methods > 40 order by methods desc`
   - `methods where complexity > 15 and callers = 0`
 - Usages of a symbol with `usages where symbol = TFoo`, combined with `group by pattern` (count and one example per pattern, preferably from tested routines without findings; fields `tested` and `findings`); short form `@examples TFoo` (#3924)
+- After `group by`, the arrow in front of a row (or the *right* and *left arrow* keys) expands and collapses the places of the group; double-click or *Enter* jumps to the place (#3924)
 - With completion, sortable columns and a jump to the declaration
 - Saved queries in `atlas.json` run as rule `query:<name>` in the editor, in `--check` and in SARIF
-- The same language in the MCP tool `query_code` and with `AtlasServer --query`
+- The same language in the MCP tool `query_code` and with `AtlasServer --query`; the field `findings` is filled there, but empty in the window
 
 <a id="window-atlashotspots"></a>
 ## Hotspots (#1354)

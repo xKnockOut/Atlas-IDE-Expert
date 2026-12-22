@@ -24,6 +24,19 @@ type
     Number: Int64;
   end;
 
+  /// <summary>Eine Stelle einer Gruppe von group by.</summary>
+  TAtlasQueryMember = record
+    /// <summary>Absoluter Pfad.</summary>
+    FileName: string;
+    /// <summary>Pfad relativ zum Projekt, wie ihn der Server zeigt.</summary>
+    Path: string;
+    /// <summary>1-basiert.</summary>
+    Line: Integer;
+    Character: Integer;
+    /// <summary>Anweisung bzw. Name an der Stelle.</summary>
+    Text: string;
+  end;
+
   TAtlasQueryRow = record
     Cells: TArray<TAtlasQueryCell>;
     /// <summary>Absoluter Pfad der Deklaration.</summary>
@@ -37,6 +50,21 @@ type
     InferredDetail: string;
     /// <summary>Stelle in der Antwort des Servers (letzte Stufe beim Sortieren).</summary>
     Order: Integer;
+    /// <summary>Stellen der Gruppe bei group by, vom Server begrenzt; sonst leer.</summary>
+    Members: TArray<TAtlasQueryMember>;
+  end;
+
+  /// <summary>Eine gezeigte Zeile der Ergebnisliste: ein Treffer oder eine Stelle seiner Gruppe.</summary>
+  TAtlasQueryLine = record
+    /// <summary>Treffer in TAtlasQueryAnswer.Rows.</summary>
+    Row: Integer;
+    /// <summary>Stelle in TAtlasQueryRow.Members; -1 = der Treffer selbst.</summary>
+    Member: Integer;
+    /// <summary>Über 0 nur in der letzten Zeile einer Gruppe, die der Server gekürzt hat: so viele Stellen fehlen;
+    /// Member liegt dann hinter der letzten.</summary>
+    Hidden: Integer;
+    /// <summary>Die Gruppe des Treffers ist aufgeklappt.</summary>
+    Expanded: Boolean;
   end;
 
   TAtlasQueryAnswer = record
@@ -98,6 +126,10 @@ type
     /// <summary>Sortiert nach Spalte AColumn; bei Gleichstand nach Pfad, Zeile, Spalte und Reihenfolge des Servers.
     /// </summary>
     procedure SortAnswer(var AAnswer: TAtlasQueryAnswer; AColumn: Integer; ADescending: Boolean);
+    /// <summary>Gezeigte Zeilen: je Treffer eine, dahinter die Stellen der Gruppen, deren Order in AExpanded steht;
+    /// hat der Server sie gekürzt, folgt eine Zeile mit Hidden.</summary>
+    function VisibleLines(const AAnswer: TAtlasQueryAnswer; const AExpanded: TArray<Integer>):
+      TArray<TAtlasQueryLine>;
     /// <summary>Treffer wie TQueryOutput.Csv des Servers.</summary>
     function AnswerCsv(const AAnswer: TAtlasQueryAnswer): string;
     /// <summary>Antwort von atlas/queryCatalog; False bei ungültigem JSON.</summary>

@@ -11,7 +11,9 @@
 ///   übernimmt, Esc schließt. Enter ohne Liste meldet OnSubmit.
 /// - TAtlasQueryResults: virtuelle Ergebnisliste (OwnerData) mit einer Spalte
 ///   je Feld und „Datei“, Sortieren per Spaltenklick, Doppelklick oder Enter
-///   öffnet die Zeile (OnOpenLocation).</remarks>
+///   öffnet die Zeile (OnOpenLocation). Bei group by (#3924) klappt ein Klick
+///   auf den Pfeil vor dem Wert oder Pfeil rechts die Stellen der Gruppe auf,
+///   Pfeil links klappt sie zu; auch eine Stelle lässt sich öffnen.</remarks>
 unit Atlas.IDE.Search.Query.Hosting.Parts;
 
 interface
@@ -160,6 +162,16 @@ type
     /// <summary>Spalte der Sortierung; -1 = Reihenfolge des Servers.</summary>
     FSortColumn: Integer;
     FSortDescending: Boolean;
+    /// <summary>Order der aufgeklappten Gruppen; bleibt beim Sortieren.</summary>
+    FExpanded: TArray<Integer>;
+    /// <summary>Gezeigte Zeilen: Treffer und die Stellen aufgeklappter Gruppen.</summary>
+    FLines: TArray<TAtlasQueryLine>;
+    /// <summary>Bestimmt die gezeigten Zeilen aus Antwort und aufgeklappten Gruppen.</summary>
+    procedure UpdateLines;
+    /// <summary>Text der ersten Spalte der Zeile ALine, mit Pfeil vor Gruppen und Einzug vor Stellen.</summary>
+    function FirstText(const ALine: TAtlasQueryLine): string;
+    /// <summary>Text der Spalte „Datei“ der Zeile ALine.</summary>
+    function PlaceText(const ALine: TAtlasQueryLine): string;
     /// <summary>Füllt eine Zeile der virtuellen Liste mit den Werten und der Datei.</summary>
     procedure ListData(Sender: TObject; Item: TListItem);
     /// <summary>Antwort nach der gewählten Spalte sortieren (über das Modell der Ereignisse).</summary>
@@ -168,6 +180,7 @@ type
     procedure ColClick(Field: TListColumn); override;
     procedure DblClick; override;
     procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
   public
     /// <summary>Legt die Ergebnisliste in AParent an; Sortierung zu Beginn die des Servers.</summary>
     constructor Create(AParent: TWinControl; AEvents: TAtlasCodeQueryEvents); reintroduce;
@@ -181,8 +194,13 @@ type
     procedure ClearAnswer;
     /// <summary>Nach Spalte AColumn sortieren (Spaltenklick); dieselbe Spalte nochmals kehrt um.</summary>
     procedure SortBy(AColumn: Integer);
-    /// <summary>Zeile AIndex öffnen (OnOpenLocation).</summary>
+    /// <summary>Gezeigte Zeile AIndex öffnen (OnOpenLocation); eine Gruppe öffnet ihr Beispiel.</summary>
     procedure OpenRow(AIndex: Integer);
+    /// <summary>Gruppe der gezeigten Zeile AIndex auf- (AExpand) oder zuklappen, auch von einer ihrer Stellen aus;
+    /// False ohne Änderung, etwa bei einem Treffer ohne Stellen.</summary>
+    function Expand(AIndex: Integer; AExpand: Boolean): Boolean;
+    /// <summary>Ist die Gruppe der gezeigten Zeile AIndex aufgeklappt?</summary>
+    function IsExpanded(AIndex: Integer): Boolean;
     /// <summary>Treffer als CSV (wie der Server).</summary>
     function CsvText: string;
     /// <summary>Zeile für Zeile der Text der Liste, Zellen mit " | " (für Tests und Bildschirmleser).</summary>
@@ -207,6 +225,7 @@ uses
   System.Types,
   System.Math,
   Vcl.Forms,
+  Atlas.Text.Lines,
   Atlas.Vcl.Controls.ListBox,
   Atlas.IDE.Search.Query.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling;
@@ -232,6 +251,11 @@ const
   cFirstColumnWidth = 220;
   cColumnWidth = 90;
   cFileColumnWidth = 320;
+  // Gruppen: Pfeil vor dem Wert und Einzug der Stellen; so breit ist der Pfeil für den Klick (logische Pixel).
+  cMarkCollapsed = '▸ ';
+  cMarkExpanded = '▾ ';
+  cMemberIndent = '      ';
+  cMarkWidth = 18;
 
 function CanFill(AControl: TWinControl): Boolean;
 begin
@@ -629,10 +653,35 @@ end;
 procedure TAtlasQueryResults.KeyDown(var Key: Word; Shift: TShiftState);
 begin
   inherited KeyDown(Key, Shift);
-  if Key = VK_RETURN then
+  case Key of
+    VK_RETURN:
+      begin
+        OpenRow(ItemIndex);
+        Key := 0;
+      end;
+    VK_LEFT, VK_RIGHT:
+      // Ohne Gruppe bleibt der Pfeil beim Blättern der Liste.
+      if Expand(ItemIndex, Key = VK_RIGHT) then
+      begin
+        Key := 0;
+      end;
+  end;
+end;
+
+procedure TAtlasQueryResults.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+var
+  mItem: TListItem;
+begin
+  inherited MouseDown(Button, Shift, X, Y);
+  if (Button <> mbLeft) or (ssDouble in Shift) then
   begin
-    OpenRow(ItemIndex);
-    Key := 0;
+    Exit;
+  end;
+  mItem := GetItemAt(X, Y);
+  if (mItem <> nil) and (FLines[mItem.Index].Member < 0) and
+    (X < mItem.DisplayRect(drLabel).Left + ScaleValue(cMarkWidth)) then
+  begin
+    Expand(mItem.Index, not IsExpanded(mItem.Index));
   end;
 end;
 
@@ -675,10 +724,7 @@ begin
   Items.BeginUpdate;
   try
     Items.Count := 0;
-    if FHasAnswer then
-    begin
-      Items.Count := Length(FAnswer.Rows);
-    end;
+    Items.Count := Length(FLines);
   finally
     Items.EndUpdate;
   end;
@@ -689,6 +735,7 @@ procedure TAtlasQueryResults.SetAnswer(const AAnswer: TAtlasQueryAnswer);
 begin
   FAnswer := AAnswer;
   FHasAnswer := True;
+  FExpanded := nil;
   if (FSortColumn >= 0) and (FSortColumn <= High(FAnswer.Columns)) then
   begin
     SortAnswer;
@@ -697,6 +744,7 @@ begin
   begin
     FSortColumn := -1;
   end;
+  UpdateLines;
   FillColumns;
   FillRows;
 end;
@@ -705,52 +753,167 @@ procedure TAtlasQueryResults.ClearAnswer;
 begin
   FAnswer := Default(TAtlasQueryAnswer);
   FHasAnswer := False;
+  FExpanded := nil;
+  UpdateLines;
   FillColumns;
   FillRows;
 end;
 
-function LocationText(const ARow: TAtlasQueryRow): string;
+/// <summary>Pfad (ohne ihn APath die Datei AFileName) mit Zeile.</summary>
+function LocationText(const APath, AFileName: string; ALine: Integer): string;
 begin
-  Result := ARow.Path;
+  Result := APath;
   if Result = '' then
   begin
-    Result := ARow.FileName;
+    Result := AFileName;
   end;
-  if ARow.Line > 0 then
+  if ALine > 0 then
   begin
-    Result := Result + ':' + IntToStr(ARow.Line);
+    Result := Result + ':' + IntToStr(ALine);
   end;
-  if ARow.Inferred then
+end;
+
+procedure TAtlasQueryResults.UpdateLines;
+var
+  mIndex: Integer;
+begin
+  if FEvents.Model <> nil then
   begin
-    Result := Result + ' · ' + TAtlasQueryStrings.Text(TAtlasQueryTextId.QueryInferred);
+    FLines := FEvents.Model.VisibleLines(FAnswer, FExpanded);
+    Exit;
+  end;
+  FLines := nil;
+  SetLength(FLines, Length(FAnswer.Rows));
+  for mIndex := 0 to High(FLines) do
+  begin
+    FLines[mIndex].Row := mIndex;
+    FLines[mIndex].Member := -1;
+  end;
+end;
+
+function TAtlasQueryResults.FirstText(const ALine: TAtlasQueryLine): string;
+var
+  mRow: TAtlasQueryRow;
+begin
+  mRow := FAnswer.Rows[ALine.Row];
+  Result := '';
+  if ALine.Hidden > 0 then
+  begin
+    Result := cMemberIndent + TAtlasQueryStrings.Fmt(TAtlasQueryTextId.QueryMoreMembers, [ALine.Hidden]);
+  end
+  else if ALine.Member >= 0 then
+  begin
+    Result := cMemberIndent + TTextLines.CollapseSpace(mRow.Members[ALine.Member].Text);
+  end
+  else if Length(mRow.Cells) > 0 then
+  begin
+    Result := TTextLines.CollapseSpace(mRow.Cells[0].Text);
+    if mRow.Members <> nil then
+    begin
+      if ALine.Expanded then
+      begin
+        Result := cMarkExpanded + Result;
+      end
+      else
+      begin
+        Result := cMarkCollapsed + Result;
+      end;
+    end;
+  end;
+end;
+
+function TAtlasQueryResults.PlaceText(const ALine: TAtlasQueryLine): string;
+var
+  mRow: TAtlasQueryRow;
+  mMember: TAtlasQueryMember;
+begin
+  mRow := FAnswer.Rows[ALine.Row];
+  Result := '';
+  if ALine.Member < 0 then
+  begin
+    Result := LocationText(mRow.Path, mRow.FileName, mRow.Line);
+    if mRow.Inferred then
+    begin
+      Result := Result + ' · ' + TAtlasQueryStrings.Text(TAtlasQueryTextId.QueryInferred);
+    end;
+  end
+  else if ALine.Hidden = 0 then
+  begin
+    mMember := mRow.Members[ALine.Member];
+    Result := LocationText(mMember.Path, mMember.FileName, mMember.Line);
   end;
 end;
 
 procedure TAtlasQueryResults.ListData(Sender: TObject; Item: TListItem);
 var
+  mLine: TAtlasQueryLine;
   mRow: TAtlasQueryRow;
   mIndex: Integer;
 begin
-  if not FHasAnswer or (Item.Index < 0) or (Item.Index > High(FAnswer.Rows)) then
+  if (Item.Index < 0) or (Item.Index > High(FLines)) then
   begin
     Exit;
   end;
-  mRow := FAnswer.Rows[Item.Index];
-  Item.Caption := '';
-  if Length(mRow.Cells) > 0 then
+  mLine := FLines[Item.Index];
+  mRow := FAnswer.Rows[mLine.Row];
+  Item.Caption := FirstText(mLine);
+  // Fehlen Zellen (kürzere Zeile, Stelle einer Gruppe), bleibt „Datei“ trotzdem in seiner Spalte.
+  for mIndex := 1 to High(FAnswer.Columns) do
   begin
-    Item.Caption := mRow.Cells[0].Text;
+    if (mLine.Member < 0) and (mIndex <= High(mRow.Cells)) then
+    begin
+      Item.SubItems.Add(TTextLines.CollapseSpace(mRow.Cells[mIndex].Text));
+    end
+    else
+    begin
+      Item.SubItems.Add('');
+    end;
   end;
-  for mIndex := 1 to High(mRow.Cells) do
+  Item.SubItems.Add(PlaceText(mLine));
+end;
+
+function TAtlasQueryResults.IsExpanded(AIndex: Integer): Boolean;
+begin
+  Result := (AIndex >= 0) and (AIndex <= High(FLines)) and FLines[AIndex].Expanded;
+end;
+
+function TAtlasQueryResults.Expand(AIndex: Integer; AExpand: Boolean): Boolean;
+var
+  mRow, mOrder, mOther: Integer;
+  mKept: TArray<Integer>;
+begin
+  Result := (AIndex >= 0) and (AIndex <= High(FLines)) and (FAnswer.Rows[FLines[AIndex].Row].Members <> nil) and
+    (IsExpanded(AIndex) <> AExpand);
+  if not Result then
   begin
-    Item.SubItems.Add(mRow.Cells[mIndex].Text);
+    Exit;
   end;
-  // Fehlen Zellen (kürzere Zeile), bleibt „Datei“ trotzdem in seiner Spalte.
-  for mIndex := Max(1, Length(mRow.Cells)) to High(FAnswer.Columns) do
+  mRow := FLines[AIndex].Row;
+  mOrder := FAnswer.Rows[mRow].Order;
+  mKept := nil;
+  for mOther in FExpanded do
   begin
-    Item.SubItems.Add('');
+    if mOther <> mOrder then
+    begin
+      mKept := mKept + [mOther];
+    end;
   end;
-  Item.SubItems.Add(LocationText(mRow));
+  if AExpand then
+  begin
+    mKept := mKept + [mOrder];
+  end;
+  FExpanded := mKept;
+  UpdateLines;
+  FillRows;
+  // Die Zeile der Gruppe behält die Auswahl, auch beim Zuklappen von einer Stelle aus.
+  while (AIndex > 0) and ((AIndex > High(FLines)) or (FLines[AIndex].Row <> mRow) or (FLines[AIndex].Member >= 0)) do
+  begin
+    Dec(AIndex);
+  end;
+  if HandleAllocated then
+  begin
+    ItemIndex := AIndex;
+  end;
 end;
 
 procedure TAtlasQueryResults.SortBy(AColumn: Integer);
@@ -776,6 +939,7 @@ begin
       (AColumn <= High(FAnswer.Rows[0].Cells)) and FAnswer.Rows[0].Cells[AColumn].IsNumber;
   end;
   SortAnswer;
+  UpdateLines;
   FillRows;
   // Pfeil im Kopf wie bei den übrigen Listen (#3878); „Datei“ (-1) ist die Spalte hinter den Feldern.
   if FSortColumn >= 0 then
@@ -791,15 +955,23 @@ end;
 procedure TAtlasQueryResults.OpenRow(AIndex: Integer);
 var
   mRow: TAtlasQueryRow;
+  mPlace: TAtlasQueryMember;
 begin
-  if not FHasAnswer or (AIndex < 0) or (AIndex > High(FAnswer.Rows)) then
+  if (AIndex < 0) or (AIndex > High(FLines)) or (FLines[AIndex].Hidden > 0) then
   begin
     Exit;
   end;
-  mRow := FAnswer.Rows[AIndex];
-  if (mRow.FileName <> '') and Assigned(FEvents.OnOpenLocation) then
+  mRow := FAnswer.Rows[FLines[AIndex].Row];
+  mPlace.FileName := mRow.FileName;
+  mPlace.Line := mRow.Line;
+  mPlace.Character := mRow.Character;
+  if FLines[AIndex].Member >= 0 then
   begin
-    FEvents.OnOpenLocation(mRow.FileName, Max(1, mRow.Line), Max(1, mRow.Character));
+    mPlace := mRow.Members[FLines[AIndex].Member];
+  end;
+  if (mPlace.FileName <> '') and Assigned(FEvents.OnOpenLocation) then
+  begin
+    FEvents.OnOpenLocation(mPlace.FileName, Max(1, mPlace.Line), Max(1, mPlace.Character));
   end;
 end;
 
@@ -822,23 +994,24 @@ end;
 
 function TAtlasQueryResults.RowText: TArray<string>;
 var
+  mLine: TAtlasQueryLine;
   mRow: TAtlasQueryRow;
   mCells: TArray<string>;
-  mCell: TAtlasQueryCell;
+  mIndex: Integer;
 begin
   Result := nil;
-  if not FHasAnswer then
+  for mLine in FLines do
   begin
-    Exit;
-  end;
-  for mRow in FAnswer.Rows do
-  begin
-    mCells := nil;
-    for mCell in mRow.Cells do
+    mRow := FAnswer.Rows[mLine.Row];
+    mCells := [FirstText(mLine)];
+    if mLine.Member < 0 then
     begin
-      mCells := mCells + [mCell.Text];
+      for mIndex := 1 to High(mRow.Cells) do
+      begin
+        mCells := mCells + [mRow.Cells[mIndex].Text];
+      end;
     end;
-    mCells := mCells + [LocationText(mRow)];
+    mCells := mCells + [PlaceText(mLine)];
     Result := Result + [string.Join(' | ', mCells)];
   end;
 end;

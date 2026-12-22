@@ -42,12 +42,15 @@ type
     procedure FindingsCountsFindingsOnTheLine;
     [Test]
     procedure ExamplePrefersTestedWithoutFindings;
+    [Test]
+    procedure ExampleSearchesOnlyTestUnitsOfTheUnit;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Classes,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
@@ -190,7 +193,7 @@ begin
   Result := DemoSource;
   Result.Index.AddUnit(TIndexExtractor.ExtractText(cDemoTests, 'C:\P\Demo.Tests.pas', nil));
   Result.Calls :=
-    function(const ALocation: TSymbolLocation; AIncoming: Boolean): TArray<TQueryCall>
+    function(const ALocation: TSymbolLocation; AIncoming: Boolean; const AFiles: TArray<string>): TArray<TQueryCall>
     var
       mCall: TQueryCall;
     begin
@@ -202,6 +205,28 @@ begin
         mCall.UnitName := ACaller;
         Result := [mCall];
       end;
+    end;
+end;
+
+/// <summary>ASource, deren Aufrufersuche in ASearched mitschreibt, in welchen Dateien sie sucht („*“ = alle).</summary>
+function Recording(const ASource: TQuerySource; ASearched: TStrings): TQuerySource;
+var
+  mCalls: TQueryCallsFunc;
+begin
+  Result := ASource;
+  mCalls := ASource.Calls;
+  Result.Calls :=
+    function(const ALocation: TSymbolLocation; AIncoming: Boolean; const AFiles: TArray<string>): TArray<TQueryCall>
+    var
+      mFiles: string;
+    begin
+      mFiles := string.Join(',', AFiles);
+      if AFiles = nil then
+      begin
+        mFiles := '*';
+      end;
+      ASearched.Add(mFiles);
+      Result := mCalls(ALocation, AIncoming, AFiles);
     end;
 end;
 
@@ -457,6 +482,33 @@ begin
   // Ohne Aufrufhierarchie und Befunde bleibt es bei der ersten Stelle.
   mResult := Query('usages where symbol = TBasis and kind = type group by kind');
   Assert.AreEqual(10, mResult.Rows[0].Range.StartPos.Line);
+end;
+
+procedure TQueryUsagesTests.ExampleSearchesOnlyTestUnitsOfTheUnit;
+const
+  cQuery = 'usages where symbol = TBasis and kind = type group by kind';
+var
+  mSearched: TStringList;
+  mSource: TQuerySource;
+begin
+  mSearched := TStringList.Create;
+  try
+    // Eine Suche im ganzen Umfang je Beispiel dauert in großen Projekten Sekunden (#3924).
+    TCodeQueryEngine.Run(Recording(TestedSource('Demo.Tests'), mSearched), TQueryRequest.Create(cQuery, 0), nil);
+    Assert.AreEqual('C:\P\Demo.Tests.pas', mSearched.CommaText);
+    // Bindet keine Testunit die Unit ein, gibt es nichts zu suchen.
+    mSearched.Clear;
+    mSource := DemoSource;
+    mSource.Calls := TestedSource('Demo.Tests').Calls;
+    TCodeQueryEngine.Run(Recording(mSource, mSearched), TQueryRequest.Create(cQuery, 0), nil);
+    Assert.AreEqual(0, mSearched.Count);
+    // Das Feld tested sucht weiter im ganzen Umfang.
+    TCodeQueryEngine.Run(Recording(mSource, mSearched), TQueryRequest.Create(
+      'usages where symbol = TBasis and tested = true', 0), nil);
+    Assert.AreEqual('*', mSearched[0]);
+  finally
+    mSearched.Free;
+  end;
 end;
 
 end.

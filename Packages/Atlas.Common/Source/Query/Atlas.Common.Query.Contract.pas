@@ -45,6 +45,17 @@ type
     function Display: string;
   end;
 
+  /// <summary>Eine Stelle einer Gruppe von group by (#3924), für das Aufklappen im Fenster.</summary>
+  TQueryMember = record
+    /// <summary>Absoluter Pfad der Datei.</summary>
+    FileName: string;
+    /// <summary>Pfad relativ zur Wurzel der Abfrage mit "/".</summary>
+    Path: string;
+    Range: TTextRange;
+    /// <summary>Fundstelle aus der Spalte example, sonst der qualifizierte Name des Elements.</summary>
+    Text: string;
+  end;
+
   /// <summary>Ein Treffer der Abfrage.</summary>
   TQueryRow = record
     /// <summary>Name des Elements (Methode ohne Klasse, Unit mit Punkten).</summary>
@@ -63,6 +74,8 @@ type
     /// <summary>Ein Wert stützt sich auf erschlossene Aufrufe (#1119); Inferred nennt den Grund.</summary>
     Inferred: Boolean;
     InferredDetail: string;
+    /// <summary>Stellen der Gruppe bei group by, höchstens TQueryRequest.Members; sonst nil.</summary>
+    Members: TArray<TQueryMember>;
     /// <summary>Container.Name bzw. Name.</summary>
     function QualifiedName: string;
   end;
@@ -114,8 +127,10 @@ type
     Reason: string;
   end;
 
-  /// <summary>Aufrufer (AIncoming) bzw. aufgerufene Routinen des Symbols ALocation; nil ohne Treffer.</summary>
-  TQueryCallsFunc = reference to function(const ALocation: TSymbolLocation; AIncoming: Boolean): TArray<TQueryCall>;
+  /// <summary>Aufrufer (AIncoming) bzw. aufgerufene Routinen des Symbols ALocation; nil ohne Treffer. Aufrufer sucht sie
+  /// nur in AFiles, bei nil im ganzen Umfang.</summary>
+  TQueryCallsFunc = reference to function(const ALocation: TSymbolLocation; AIncoming: Boolean;
+    const AFiles: TArray<string>): TArray<TQueryCall>;
 
   /// <summary>Text einer Datei (geöffnete Dokumente zuerst); False, wenn sie fehlt.</summary>
   TQueryReadText = TDocumentReadText;
@@ -157,6 +172,9 @@ type
     /// <summary>Befunde je Datei für diese Anfrage (MCP query_code); nil = die der Quelle. Rechnet in einem eigenen
     /// Eintrag des Zwischenspeichers.</summary>
     Findings: TQueryFindingsFunc;
+    /// <summary>Bei group by die Stellen je Gruppe bis zu dieser Zahl mitliefern (TQueryRow.Members, Fenster
+    /// „Atlas-Abfrage“); 0 = keine.</summary>
+    Members: Integer;
     /// <summary>Anfrage mit Abfragetext und Höchstzahl der Zeilen (0 = ohne Grenze), ohne weitere Felder und ohne
     /// eigenen Abbruch.</summary>
     class function Create(const AQuery: string; ALimit: Integer): TQueryRequest; static;
