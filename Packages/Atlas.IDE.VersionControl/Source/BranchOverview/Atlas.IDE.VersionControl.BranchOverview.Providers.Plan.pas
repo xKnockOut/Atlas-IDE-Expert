@@ -15,28 +15,45 @@ type
   /// <summary>IAtlasBranchOverviewPlan über TAtlasBranchOverviewPlan.</summary>
   TAtlasBranchOverviewPlanProvider = class(TInterfacedObject, IAtlasBranchOverviewPlan)
   private
+    /// <inheritdoc/>
     function Read(const AVcs: IAtlasVersionControl; const AOptions: TAtlasVcsSvnBranchOptions;
       const AConfigured, ABase: string): TAtlasBranchOverviewData;
+    /// <inheritdoc/>
     function Measure(const AVcs: IAtlasVersionControl; const AOptions: TAtlasVcsSvnBranchOptions;
       const AData: TAtlasBranchOverviewData; AIndex: Integer): TAtlasVcsBranchStatus;
+    /// <inheritdoc/>
     function Switch(const AVcs: IAtlasVersionControl; const AOptions: TAtlasVcsSvnBranchOptions;
       const ABranch: TAtlasVcsBranchStatus): TAtlasVcsOutcome;
+    /// <inheritdoc/>
     function Arranged(const ABranches: TArray<TAtlasVcsBranchStatus>): TArray<TAtlasVcsBranchStatus>;
+    /// <inheritdoc/>
     function MainOf(AKind: TAtlasVcsKind; const AConfigured: string;
       const ABranches: TArray<TAtlasVcsBranchStatus>): string;
+    /// <inheritdoc/>
     function Bases(const AData: TAtlasBranchOverviewData): TArray<string>;
+    /// <inheritdoc/>
     function Shown(const AData: TAtlasBranchOverviewData; AFilter: TAtlasBranchFilter;
       const ASearch: string): TArray<Integer>;
+    /// <inheritdoc/>
     function RoleOf(const AData: TAtlasBranchOverviewData; AIndex: Integer): TAtlasBranchRole;
+    /// <inheritdoc/>
     function Counts(const AData: TAtlasBranchOverviewData): TAtlasBranchCounts;
+    /// <inheritdoc/>
     function Block(const AData: TAtlasBranchOverviewData; AIndex: Integer): TAtlasVcsCleanupBlock;
+    /// <inheritdoc/>
     function Merged(const AData: TAtlasBranchOverviewData): TArray<Integer>;
+    /// <inheritdoc/>
     function Selected(const AData: TAtlasBranchOverviewData; const ASelected: TArray<Integer>): TArray<Integer>;
+    /// <inheritdoc/>
     function Choice(const AData: TAtlasBranchOverviewData; const AIndexes: TArray<Integer>): TAtlasBranchDeleteChoice;
+    /// <inheritdoc/>
     function Request(const AData: TAtlasBranchOverviewData; const AIndexes: TArray<Integer>;
       const AOptions: TAtlasBranchDeleteOptions): TAtlasVcsCleanupRequest;
+    /// <inheritdoc/>
     function CanSwitch(const AData: TAtlasBranchOverviewData; AIndex: Integer): Boolean;
+    /// <inheritdoc/>
     function RestoreText(const ARequest: TAtlasVcsCleanupRequest; const ARoot: string; AWhen: TDateTime): string;
+    /// <inheritdoc/>
     function Run(const ABranching: IAtlasVcsBranching;
       const ASteps: TArray<TAtlasVcsBranchStep>): TAtlasBranchDeleteRun;
   end;

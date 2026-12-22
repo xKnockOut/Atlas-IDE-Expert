@@ -11,10 +11,11 @@
 /// Neu zugewiesene Variablen (#712) aus "atlas.reassigned": Art, Zahl der
 /// Zuweisungen und ihre Zeilen.
 /// Weitere Abschnitte (TAtlasHoverFacts): eingesetzte Typargumente bei Mitgliedern generischer Typen (#2566,
-/// "atlas.bindings"), verdrahtete Handler einer Ereignis-Eigenschaft (#2592, "atlas.eventBindings") und die
-/// Ausnahmen, die eine Routine auslösen kann (#2598, "atlas.raises"). Alles Anklickbare (Typ einer Bindung, Rumpf
-/// eines Handlers, Fundstelle einer Ausnahme) steht einmal in Facts.Jumps; die Einträge tragen den Index darin (-1
-/// ohne Fundort). Ist ein Abschnitt auf dem Server abgeschaltet, fehlt sein Feld.
+/// "atlas.bindings"), verdrahtete Handler einer Ereignis-Eigenschaft (#2592, "atlas.eventBindings"), die
+/// Wirkungen einer Routine (#3928, "atlas.effects") und die Ausnahmen, die sie auslösen kann (#2598,
+/// "atlas.raises"). Alles Anklickbare (Typ einer Bindung, Rumpf eines Handlers, Fundstelle einer Wirkung oder
+/// Ausnahme) steht einmal in Facts.Jumps; die Einträge tragen den Index darin (-1 ohne Fundort). Ist ein Abschnitt
+/// auf dem Server abgeschaltet, fehlt sein Feld.
 /// Mitglieder von Records, Klassen und Interfaces (#3076, "atlas.members", Facts.TypeMembers): je Deklaration Name,
 /// Art, Typ, Zugriff, Zweig des varianten Teils und deklarierender Typ, nur was an der Hover-Stelle sichtbar ist.
 /// </remarks>
@@ -101,6 +102,16 @@ type
     function PlaceText: string;
   end;
 
+  /// <summary>Wirkungen einer Routine (#3928): die Zeile des Servers und die Stelle, auf die sie verweist.</summary>
+  TAtlasHoverEffects = record
+    /// <summary>„blockiert (Datei-IO über LoadIndex → TFile.ReadAllBytes) · kein VCL“; '' ohne Abschnitt.</summary>
+    Summary: string;
+    /// <summary>„Cache.pas:144“ (Zeile ab 1); '' ohne Fundort.</summary>
+    Place: string;
+    /// <summary>Index in TAtlasHoverFacts.Jumps; -1 ohne Fundort.</summary>
+    Jump: Integer;
+  end;
+
   {$SCOPEDENUMS ON}
   /// <summary>Herkunft einer Ausnahme (#2598): raise-Anweisung, &lt;exception cref&gt; der XMLDoc, bekannte
   /// Routine einer Bibliothek (RTL).</summary>
@@ -183,6 +194,8 @@ type
     Event: string;
     EventBindings: TArray<TAtlasHoverEventBinding>;
     EventsOmitted: Integer;
+    /// <summary>Wirkungen einer Routine (#3928).</summary>
+    Effects: TAtlasHoverEffects;
     /// <summary>Verfolgte Tiefe von „Kann auslösen“ (#2598); 0 ohne Abschnitt.</summary>
     RaisesDepth: Integer;
     Raises: TArray<TAtlasHoverRaise>;
@@ -198,6 +211,8 @@ type
     function HasBindings: Boolean;
     /// <summary>Gibt es den Abschnitt zum Ereignis (#2592)?</summary>
     function HasEvents: Boolean;
+    /// <summary>Gibt es die Zeile „Wirkungen“ (#3928)?</summary>
+    function HasEffects: Boolean;
     /// <summary>Gibt es den Abschnitt „Kann auslösen“ (#2598)?</summary>
     function HasRaises: Boolean;
     /// <summary>„unvollständig: 2 virtuelle Aufrufe nicht verfolgt, Grenze erreicht“ aus den Formaten; '' wenn
@@ -814,9 +829,15 @@ end;
 
 { TAtlasHoverEventBinding }
 
+/// <summary>„Datei.pas:89“ aus Pfad und Zeile ab 0.</summary>
+function PlaceOf(const AFileName: string; ALine: Integer): string;
+begin
+  Result := ExtractFileName(AFileName.Replace('/', PathDelim)) + ':' + IntToStr(ALine + 1);
+end;
+
 function TAtlasHoverEventBinding.PlaceText: string;
 begin
-  Result := ExtractFileName(SourceFile.Replace('/', PathDelim)) + ':' + IntToStr(SourceLine + 1);
+  Result := PlaceOf(SourceFile, SourceLine);
 end;
 
 { TAtlasHoverRaise }
@@ -836,7 +857,7 @@ begin
   end;
   if (Result = '') and (FileName <> '') then
   begin
-    Result := ExtractFileName(FileName.Replace('/', PathDelim)) + ':' + IntToStr(Line + 1);
+    Result := PlaceOf(FileName, Line);
   end;
   if (Origin = TAtlasHoverRaiseOrigin.Library_) and (ARtl <> '') then
   begin
@@ -854,6 +875,11 @@ end;
 function TAtlasHoverFacts.HasEvents: Boolean;
 begin
   Result := Event <> '';
+end;
+
+function TAtlasHoverFacts.HasEffects: Boolean;
+begin
+  Result := Effects.Summary <> '';
 end;
 
 function TAtlasHoverFacts.HasRaises: Boolean;
@@ -962,6 +988,34 @@ begin
       mBinding.Jump := AddJump(AFacts.Jumps, mItem, mBinding.Handler);
       AFacts.EventBindings := AFacts.EventBindings + [mBinding];
     end;
+  end;
+end;
+
+/// <summary>Zeile „Wirkungen“ (#3928): Text des Servers und die Stelle sites[lead].</summary>
+procedure ReadEffects(var AFacts: TAtlasHoverFacts; AAtlas: TJSONObject);
+var
+  mObject, mSite: TJSONObject;
+  mList: TJSONArray;
+  mLead: Integer;
+begin
+  AFacts.Effects.Jump := -1;
+  if not AAtlas.TryGetValue<TJSONObject>('effects', mObject) then
+  begin
+    Exit;
+  end;
+  AFacts.Effects.Summary := mObject.GetValue<string>('summary', '');
+  mLead := mObject.GetValue<Integer>('lead', 0);
+  if not mObject.TryGetValue<TJSONArray>('sites', mList) or (mLead < 0) or (mLead >= mList.Count) or
+    not (mList.Items[mLead] is TJSONObject) then
+  begin
+    Exit;
+  end;
+  mSite := TJSONObject(mList.Items[mLead]);
+  AFacts.Effects.Jump := AddJump(AFacts.Jumps, mSite, mSite.GetValue<string>('call', ''));
+  if AFacts.Effects.Jump >= 0 then
+  begin
+    AFacts.Effects.Place := PlaceOf(AFacts.Jumps[AFacts.Effects.Jump].FileName,
+      AFacts.Jumps[AFacts.Effects.Jump].Line);
   end;
 end;
 
@@ -1152,6 +1206,7 @@ begin
   end;
   ReadBindings(Result, AAtlas);
   ReadEventBindings(Result, AAtlas);
+  ReadEffects(Result, AAtlas);
   ReadRaises(Result, AAtlas);
   ReadTypeMembers(Result, AAtlas);
 end;

@@ -1,0 +1,2 @@
+﻿### Neu
+- `get_merge_risks` prüft im zusammengeführten Stand auch mit den Compiler-Regeln `unresolved-type`, `argument-count-mismatch`, `overload-resolution`, `type-mismatch`, `signature-mismatch`, `declared-not-implemented` und `implemented-not-declared` gegen die Kopie des Index: gemeldet wird etwa ein Aufruf mit den alten Argumenten, wenn das Ziel die Signatur geändert hat. Den Commit der Gegenseite findet es dann auch, wenn er nur die Zeile mit dem Namen geändert hat (#3637).

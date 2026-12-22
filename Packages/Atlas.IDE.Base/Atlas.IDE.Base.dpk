@@ -866,6 +866,8 @@ contains
   Atlas.VersionControl.Repository.Providers.ProcessRunner in '..\Atlas.VersionControl\Source\Repository\Providers\Atlas.VersionControl.Repository.Providers.ProcessRunner.pas',
   Atlas.VersionControl.Repository.Contract in '..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.pas',
   Atlas.VersionControl.Repository.Contract.Branches in '..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Branches.pas',
+  Atlas.VersionControl.Repository.Contract.Comparison in '..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Comparison.pas',
+  Atlas.VersionControl.Repository.Contract.Staging in '..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Contract.Staging.pas',
   Atlas.VersionControl.Repository.Internals.Text in '..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.Text.pas',
   Atlas.VersionControl.Repository.ServerAccess in '..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.ServerAccess.pas',
   Atlas.VersionControl.Repository.Internals.SvnLayout in '..\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.SvnLayout.pas',

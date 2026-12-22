@@ -11,6 +11,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.CodeActions.Contract,
   Atlas.Common.Findings.Contract,
+  Atlas.Common.Index.Contract,
   Mcp.Contract.TextChecks,
   Rules.Contract.Api;
 
@@ -24,6 +25,9 @@ type
     /// <inheritdoc/>
     function Check(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings):
       TArray<TRuleFinding>;
+    /// <inheritdoc/>
+    function CheckOver(const AIndex: ISymbolIndex; const AFileName, ARelativePath, AText: string;
+      const ASettings: TServerSettings): TArray<TRuleFinding>;
     /// <inheritdoc/>
     function Actions(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings;
       const ARange: TTextRange): TArray<TCodeAction>;
@@ -43,6 +47,12 @@ function TMcpTextChecksAdapter.Check(const AFileName, ARelativePath, AText: stri
   const ASettings: TServerSettings): TArray<TRuleFinding>;
 begin
   Result := FChecks.Check(AFileName, ARelativePath, AText, ASettings);
+end;
+
+function TMcpTextChecksAdapter.CheckOver(const AIndex: ISymbolIndex; const AFileName, ARelativePath,
+  AText: string; const ASettings: TServerSettings): TArray<TRuleFinding>;
+begin
+  Result := FChecks.CheckOver(AIndex, AFileName, ARelativePath, AText, ASettings);
 end;
 
 function TMcpTextChecksAdapter.Actions(const AFileName, ARelativePath, AText: string;
