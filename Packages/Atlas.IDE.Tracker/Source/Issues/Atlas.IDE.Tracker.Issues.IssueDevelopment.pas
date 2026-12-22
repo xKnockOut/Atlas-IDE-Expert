@@ -621,6 +621,7 @@ end;
 /// <summary>Entwicklung beim Tracker (Pull Requests, VCS-Änderungen).</summary>
 procedure CollectTracker(const AJob: TLoadJob; var AResult: TAtlasIssueDevelopment);
 var
+  mLoaded: Boolean;
   mDevelopment: TAtlasTrackerDevelopment;
   mError: TAtlasCiFetchError;
 begin
@@ -630,16 +631,9 @@ begin
     Exit;
   end;
   try
-    AResult.TrackerLoaded := AJob.Provider.Development(AJob.Target, AJob.Transport, AJob.Request.Key,
+    mLoaded := AJob.Provider.Development(AJob.Target, AJob.Transport, AJob.Request.Key,
       TAtlasIdeIssueDevelopment.cTrackerTimeoutMs, mDevelopment, mError);
-    if AResult.TrackerLoaded then
-    begin
-      AResult.Tracker := TAtlasTrackerPullLinks.Checked(mDevelopment, AJob.Servers);
-    end
-    else
-    begin
-      AResult.TrackerError := mError;
-    end;
+    TAtlasIssueDevelopmentPlan.TakeTracker(mLoaded, mError, mDevelopment, AJob.Servers, AResult);
   except
     on E: Exception do
     begin
