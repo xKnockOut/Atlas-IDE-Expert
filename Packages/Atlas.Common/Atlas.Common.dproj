@@ -408,6 +408,7 @@
         <DCCReference Include="Source\Hotspots\Atlas.Common.Hotspots.Report.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.Contract.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.Similarity.pas"/>
+        <DCCReference Include="Source\History\Atlas.Common.History.StructuredTree.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.StructuredParts.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.PartMatching.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.TextSearch.pas"/>

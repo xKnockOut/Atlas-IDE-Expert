@@ -48,18 +48,25 @@ type
     OwnerKey: string;
     /// <summary>Anzeigename ohne Owner: „Toggle(string, TItem)“, „FA, FB“; bei Typen und beim Rest leer.</summary>
     Name: string;
-    /// <summary>Name ohne Parameter für die Zuordnung bei geänderter Signatur, klein geschrieben.</summary>
+    /// <summary>Name ohne Parameter und Typparameter für die Zuordnung bei geänderter Signatur, klein geschrieben;
+    /// leer, wenn es keine gibt.</summary>
     ShortName: string;
-    /// <summary>Je Unit eindeutig.</summary>
+    /// <summary>Schlüssel innerhalb von Art und Owner; dort eindeutig.</summary>
     Key: string;
     /// <summary>Wo der Teil steht: interface, implementation oder die Sichtbarkeit, dazu class var, resourcestring
     /// oder threadvar; sonst leer.</summary>
     Place: string;
     /// <summary>Quelltext, an dem ein umbenannter Teil zu erkennen ist: Rumpf bzw. ganzer Typ; sonst leer.</summary>
     Content: string;
+    /// <summary>Bei einem Typ mit Mitgliedern seine Zeilen von der Überschrift bis end, sonst die des ersten Stücks (ab
+    /// 0).</summary>
+    FirstLine: Integer;
+    LastLine: Integer;
     Pieces: TArray<TStructuredPiece>;
     /// <summary>Text aller Stücke.</summary>
     function Text: string;
+    /// <summary>Schlüssel in der ganzen Unit, wenn der Typ davor AOwnerKey heißt.</summary>
+    function KeyIn(const AOwnerKey: string): string;
     /// <summary>Hat der Teil ein Stück der Art ABody (Rumpf bzw. Deklaration)? AIndex: das erste davon, -1
     /// ohne.</summary>
     function FindPiece(ABody: Boolean; out AIndex: Integer): Boolean;
@@ -92,6 +99,8 @@ const
   /// <summary>Token einer Sichtbarkeit: gehört zu keinem Teil und zählt nicht.</summary>
   cIgnored = -2;
   cLine = #10;
+  /// <summary>Schlüssel in der Unit: Art, Typ davor, Name.</summary>
+  cKeyFormat = '%d|%s|%s';
   cClass = 'class';
   cEnd = 'end';
   cOperator = 'operator';
@@ -205,6 +214,11 @@ begin
     Result := Result + cLine + mPiece.Text;
   end;
   Result := Result.Substring(1);
+end;
+
+function TStructuredPart.KeyIn(const AOwnerKey: string): string;
+begin
+  Result := Format(cKeyFormat, [Ord(Kind), AOwnerKey, Key]);
 end;
 
 function TStructuredPart.FindPiece(ABody: Boolean; out AIndex: Integer): Boolean;
@@ -408,19 +422,16 @@ begin
   mPart.OwnerKey := AScope.OwnerKey;
   mPart.Place := AScope.Place;
   mPart.Name := AName;
-  mPart.Key := Format('%d|%s|%s', [Ord(AKind), AScope.OwnerKey, AKey]);
-  if FByKey.ContainsKey(mPart.Key) then
+  mPart.Key := AKey;
+  mNumber := 1;
+  while FByKey.ContainsKey(mPart.KeyIn(AScope.OwnerKey)) do
   begin
     // Derselbe Schlüssel noch einmal, etwa in Zweigen von $IFDEF.
-    mNumber := 2;
-    while FByKey.ContainsKey(mPart.Key + '#' + IntToStr(mNumber)) do
-    begin
-      Inc(mNumber);
-    end;
-    mPart.Key := mPart.Key + '#' + IntToStr(mNumber);
+    Inc(mNumber);
+    mPart.Key := AKey + '#' + IntToStr(mNumber);
   end;
   Result := FParts.Add(mPart);
-  FByKey.Add(mPart.Key, Result);
+  FByKey.Add(mPart.KeyIn(AScope.OwnerKey), Result);
 end;
 
 procedure TPartScanner.Claim(APart, AFirst, ALast: Integer; ABody: Boolean; const AText: string);
@@ -440,6 +451,11 @@ begin
   mPiece.Offset := FTokens[AFirst].Offset;
   mPiece.Text := AText;
   mPart := FParts[APart];
+  if (mPart.Pieces = nil) and (mPart.LastLine = 0) then
+  begin
+    mPart.FirstLine := mPiece.FirstLine;
+    mPart.LastLine := mPiece.LastLine;
+  end;
   mPart.Pieces := Copy(mPart.Pieces) + [mPiece];
   FParts[APart] := mPart;
 end;
@@ -619,12 +635,15 @@ begin
   begin
     mKey := 'forward';
   end;
-  mIndex := NewPart(TStructuredPartKind.TypeDecl, mScope, '', mKey);
-  mPart := FParts[mIndex];
-  mPart.Content := NodeText(ANode);
-  FParts[mIndex] := mPart;
   mFirst := Leading(AStart);
   mLast := Trailing(LastToken(ANode));
+  mIndex := NewPart(TStructuredPartKind.TypeDecl, mScope, '', mKey);
+  mPart := FParts[mIndex];
+  mPart.ShortName := FTokens[mName.FirstToken].Text.ToLower;
+  mPart.Content := NodeText(ANode);
+  mPart.FirstLine := FTokens[mFirst].StartPos.Line;
+  mPart.LastLine := FTokens[mLast].EndPos.Line;
+  FParts[mIndex] := mPart;
   if (mType = nil) or not (mType.Kind in cContainers) then
   begin
     ClaimSource(mIndex, mFirst, mLast);
@@ -730,8 +749,8 @@ begin
   mShown := mShown + mTypes;
   mByName := mScope.OwnerKey + '.' + mName.LastKey;
   mTypes := mName.LastKey + mTypes.ToLower.Replace(' ', '', [rfReplaceAll]);
-  mIndex := KnownRoutine(Format('%d|%s|%s', [Ord(TStructuredPartKind.Routine), mScope.OwnerKey, mTypes]), mByName, mBody,
-    mParameters <> nil);
+  mIndex := KnownRoutine(Format(cKeyFormat, [Ord(TStructuredPartKind.Routine), mScope.OwnerKey, mTypes]), mByName,
+    mBody, mParameters <> nil);
   if mIndex = cFree then
   begin
     mIndex := NewPart(TStructuredPartKind.Routine, mScope, mShown, mTypes);

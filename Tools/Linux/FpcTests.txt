@@ -1041,6 +1041,7 @@ Atlas.Common.Hotspots.Analysis.Tests
 Atlas.Common.Hotspots.History.Tests
 Atlas.Common.Hotspots.Report.Tests
 Atlas.Common.History.Similarity.Tests
+Atlas.Common.History.StructuredTree.Tests
 Atlas.Common.History.StructuredParts.Tests
 Atlas.Common.History.PartMatching.Tests
 Atlas.Common.History.StructuredDiff.Tests

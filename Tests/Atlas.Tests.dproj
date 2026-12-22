@@ -546,6 +546,7 @@
         <DCCReference Include="Common\Hotspots\Atlas.Common.Hotspots.Analysis.Tests.pas"/>
         <DCCReference Include="Common\Hotspots\Atlas.Common.Hotspots.Service.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.Similarity.Tests.pas"/>
+        <DCCReference Include="Common\History\Atlas.Common.History.StructuredTree.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.StructuredParts.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.PartMatching.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.TextSearch.Tests.pas"/>
