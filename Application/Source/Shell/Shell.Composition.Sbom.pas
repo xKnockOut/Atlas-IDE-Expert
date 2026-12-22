@@ -2,47 +2,83 @@
 /// <remarks>
 /// Komposition der Stückliste (#3613): gibt Core.Sbom, was es von außen braucht, aber nicht selbst erzeugt
 /// (Konzept 8.1): die installierten Delphi-Versionen samt Pfaden, den Dateizugriff auf der Platte
-/// (Adapters.Sbom.Files) und die Version der Bibliotheken aus Git (Adapters.Sbom.Repository, #3614). Die Teile
-/// setzt TShellPlatformAdapters.SbomHost zusammen, weil auch die Regel sbom-component-incomplete sie braucht. Nur hier
-/// kommt der Netzzugriff für --vulnerabilities dazu (Adapters.Sbom.Http, curl, #3616).
-/// Gemeinsam für --sbom (Core.Linter.Sbom) und get_sbom (Adapters.Mcp.Sbom).</remarks>
+/// (Adapters.Sbom.Files), die Version der Bibliotheken aus Git (Adapters.Sbom.Repository, #3614) sowie Netzzugriff und
+/// Zwischenspeicher für den Abgleich mit OSV.dev (Adapters.Sbom.Http und Adapters.Sbom.Cache, #3616). Beides wird erst
+/// erzeugt, wenn der Abgleich eingeschaltet ist und fragt (Core.Sbom.Vulnerabilities). Den Host für --sbom, get_sbom und
+/// die Regeln zur Stückliste reicht TShellPlatformAdapters.SbomHost.</remarks>
 unit Shell.Composition.Sbom;
 
 interface
 
 uses
-  Core.Sbom;
+  System.SysUtils,
+  Atlas.VersionControl.Repository.Contract,
+  Core.Sbom,
+  Core.Workspace.Setup;
 
 type
+  /// <summary>Setzt den Host der Stückliste zusammen.</summary>
   TShellSbom = class
   public
-    /// <summary>Host-Teile der Stückliste samt Netzzugriff.</summary>
-    class function Host: TCoreSbomHost; static;
+    /// <summary>Host der Stückliste mit den Installationen aus AFactories; ANewRunner erzeugt den Prozessläufer für
+    /// git und curl.</summary>
+    class function Host(const AFactories: TCoreWorkspaceFactories; const ANewRunner: TFunc<IAtlasVcsRunner>):
+      TCoreSbomHost; static;
   end;
 
 implementation
 
 uses
   Atlas.Common.Sbom.Contract,
+  Adapters.Sbom.Cache,
+  Adapters.Sbom.Files,
   Adapters.Sbom.Http,
-  Shell.Composition.Platform;
+  Adapters.Sbom.Repository,
+  Core.Sbom.Outage;
 
-const
-  /// <summary>Zeitlimit je Anfrage an OSV.dev (--vulnerabilities).</summary>
-  cHttpTimeoutSeconds = 20;
-
-/// <summary>Netzzugriff für --vulnerabilities (#3616): curl über den Prozessläufer der Versionsverwaltung.</summary>
-function SbomHttp: ISbomHttp;
+/// <summary>Dateizugriff der Stückliste auf die Platte.</summary>
+function SbomDiskFiles: ISbomFiles;
 begin
-  Result := TSbomCurlHttp.New(TShellPlatformAdapters.CreateVcsRunner(True, nil), cHttpTimeoutSeconds);
+  Result := TSbomDiskFiles.New;
+end;
+
+/// <summary>Zwischenspeicher der Antworten von OSV.dev (#3616).</summary>
+function SbomFileCache: ISbomVulnerabilityCache;
+begin
+  Result := TSbomFileCache.New;
+end;
+
+/// <summary>Version der Bibliotheken aus Git (#3614) über Prozesse aus ANewRunner.</summary>
+function RepositoryOf(const ANewRunner: TFunc<IAtlasVcsRunner>): TFunc<string, Integer, ISbomRepository>;
+begin
+  Result :=
+    function(AGitPath: string; ATimeoutSeconds: Integer): ISbomRepository
+    begin
+      Result := TSbomGitRepository.New(ANewRunner(), AGitPath, ATimeoutSeconds);
+    end;
+end;
+
+/// <summary>Netzzugriff (#3616): curl über Prozesse aus ANewRunner, mit Gedächtnis für einen Ausfall.</summary>
+function HttpOf(const ANewRunner: TFunc<IAtlasVcsRunner>): ISbomHttp;
+begin
+  Result := TSbomOutageHttp.Create(
+    function: ISbomHttp
+    begin
+      Result := TSbomCurlHttp.New(ANewRunner());
+    end);
 end;
 
 { TShellSbom }
 
-class function TShellSbom.Host: TCoreSbomHost;
+class function TShellSbom.Host(const AFactories: TCoreWorkspaceFactories;
+  const ANewRunner: TFunc<IAtlasVcsRunner>): TCoreSbomHost;
 begin
-  Result := TShellPlatformAdapters.SbomHost;
-  Result.Http := SbomHttp;
+  Result := Default(TCoreSbomHost);
+  Result.Factories := AFactories;
+  Result.Files := SbomDiskFiles;
+  Result.Repository := RepositoryOf(ANewRunner);
+  Result.Http := HttpOf(ANewRunner);
+  Result.Cache := SbomFileCache;
 end;
 
 end.

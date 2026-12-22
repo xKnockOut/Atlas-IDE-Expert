@@ -1275,6 +1275,7 @@ Adapters.Mcp.CommitMessage.Tests
 Adapters.Sbom.Files.Tests
 Adapters.Sbom.Repository.Tests
 Adapters.Sbom.Http.Tests
+Adapters.Sbom.Cache.Tests
 Adapters.Mcp.Sbom.Tests
 Adapters.Mcp.CheckCi.Tests
 Adapters.Mcp.BreakingCommit.Tests
@@ -1330,6 +1331,8 @@ Mcp.Tools.TestCoverage.Tests
 Core.Linter.DocCoverage.Tests
 Core.Sbom.Tests
 Core.Sbom.Libraries.Tests
+Core.Sbom.Vulnerabilities.Tests
+Core.Sbom.Outage.Tests
 Core.Linter.Sbom.Tests
 Core.Linter.FileFormat.Tests
 Core.CheckCi.Plan.Tests
@@ -1581,6 +1584,7 @@ Rules.Builtin.ProjectFiles.Tests
 Rules.Builtin.ProjectUnits.Tests
 Rules.Builtin.SbomComponents.Tests
 Rules.Builtin.SbomLicenses.Tests
+Rules.Builtin.SbomVulnerabilities.Tests
 Rules.Builtin.ProjectSourceLayout.Tests
 Rules.Builtin.PackageKind.Tests
 Rules.Builtin.ProjectBuildConfig.Tests
@@ -1738,6 +1742,7 @@ Atlas.Common.Sbom.Cvss.Tests
 Atlas.Common.Sbom.KnownLibraries.Tests
 Atlas.Common.Sbom.Osv.Tests
 Atlas.Common.Sbom.Vulnerabilities.Tests
+Atlas.Common.Sbom.VulnerabilityCache.Tests
 Atlas.Common.Sbom.Usage.Tests
 Atlas.Common.Licenses.Tests
 Atlas.Common.Licenses.Policy.Tests

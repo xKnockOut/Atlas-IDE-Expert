@@ -34,6 +34,20 @@ type
     /// <summary>Die Befunde folgen der Reihenfolge der Komponenten, je Bibliothek Version vor Lizenz.</summary>
     [Test]
     procedure ProblemsFollowTheComponentOrder;
+    /// <summary>Eine Komponente mit Schwachstellen oder ohne Updates gibt einen Befund mit der Meldung der Regel; die
+    /// Laufzeitdatei nennt die ladende Unit statt eines Ordners.</summary>
+    [Test]
+    procedure KnownVulnerabilityIsAProblem;
+    /// <summary>Zwei Dateien desselben Pakets (libssl und libcrypto) an derselben Stelle geben einen Befund mit beiden
+    /// Namen.</summary>
+    [Test]
+    procedure FilesOfOnePackageAreOneProblem;
+    /// <summary>Blieb eine Komponente ohne Antwort, steht der Grund einmal am Ende.</summary>
+    [Test]
+    procedure MissingAnswersAreOneProblem;
+    /// <summary>Ohne Abgleich und ohne Treffer gibt es keinen Befund.</summary>
+    [Test]
+    procedure NoFindingGivesNoProblem;
   end;
 
 implementation
@@ -62,6 +76,41 @@ function ProblemsOf(const AComponents: TArray<TSbomComponent>; const ADeny, ARev
   TArray<TSbomProblem>;
 begin
   Result := TSbomProblems.Find(DocumentOf(AComponents), ADeny, AReview);
+end;
+
+/// <summary>Bericht mit den Einträgen AChecks.</summary>
+function ReportOf(const AChecks: TArray<TSbomComponentCheck>): TSbomVulnerabilityReport;
+begin
+  Result := Default(TSbomVulnerabilityReport);
+  Result.Done := True;
+  Result.Checks := AChecks;
+end;
+
+/// <summary>Abgefragte Komponente AName 1.0 an APlace mit der Schwachstelle AVulnerability ('' = keine).</summary>
+function CheckOf(const AName, APlace, AVulnerability: string): TSbomComponentCheck;
+var
+  mVuln: TSbomVulnerability;
+begin
+  Result := Default(TSbomComponentCheck);
+  Result.Component := AName;
+  Result.ComponentVersion := '1.0';
+  Result.Place := APlace;
+  Result.Package.Purl := 'pkg:npm/' + AName + '@1.0';
+  if AVulnerability <> '' then
+  begin
+    mVuln := Default(TSbomVulnerability);
+    mVuln.Id := AVulnerability;
+    mVuln.Severity := TSbomSeverity.High;
+    Result.Vulnerabilities := [mVuln];
+  end;
+end;
+
+/// <summary>Komponente AName, zu der keine Antwort kam.</summary>
+function FailedCheck(const AName: string): TSbomComponentCheck;
+begin
+  Result := CheckOf(AName, 'C:\Lib\' + AName, '');
+  Result.State := TSbomCheckState.Failed;
+  Result.Error := 'OSV.dev nicht erreichbar: Zeit';
 end;
 
 { TSbomProblemsTests }
@@ -142,6 +191,59 @@ begin
   Assert.AreEqual('C', mProblems[2].Component);
   Assert.AreEqual(Ord(TSbomProblemKind.VersionMissing), Ord(mProblems[2].Kind));
   Assert.AreEqual(Ord(TSbomProblemKind.LicenseMissing), Ord(mProblems[3].Kind));
+end;
+
+procedure TSbomProblemsTests.KnownVulnerabilityIsAProblem;
+var
+  mDll: TSbomComponentCheck;
+  mProblems: TArray<TSbomProblem>;
+begin
+  mDll := CheckOf('libeay32.dll', 'C:\Lib\Indy\IdSSLOpenSSLHeaders.pas', '');
+  mDll.LoadedBy := 'IdSSLOpenSSLHeaders';
+  mDll.EndOfLife.Branch := 'OpenSSL 1.0.2';
+  mProblems := TSbomProblems.OfVulnerabilities(ReportOf([CheckOf('Spring', 'C:\Lib\Spring', 'CVE-2026-1'),
+    CheckOf('Zeos', 'C:\Lib\Zeos', ''), mDll]));
+  Assert.AreEqual(2, Integer(Length(mProblems)), 'Zeos hat keinen Treffer');
+  Assert.AreEqual(Ord(TSbomProblemKind.Vulnerability), Ord(mProblems[0].Kind));
+  Assert.AreEqual('Spring', mProblems[0].Component);
+  Assert.AreEqual('C:\Lib\Spring', mProblems[0].Folder);
+  Assert.AreEqual('Spring 1.0 (pkg:npm/Spring@1.0): OSV.dev kennt eine Schwachstelle, Schweregrad hoch: CVE-2026-1.',
+    mProblems[0].Detail);
+  Assert.AreEqual(Ord(TSbomProblemKind.Vulnerability), Ord(mProblems[1].Kind));
+  Assert.AreEqual('IdSSLOpenSSLHeaders', mProblems[1].LoadedBy);
+  Assert.AreEqual('', mProblems[1].Folder);
+end;
+
+procedure TSbomProblemsTests.FilesOfOnePackageAreOneProblem;
+var
+  mSsl, mCrypto: TSbomComponentCheck;
+  mProblems: TArray<TSbomProblem>;
+begin
+  mSsl := CheckOf('libssl-3.dll', 'C:\Lib\Ssl.pas', 'CVE-2026-1');
+  mCrypto := mSsl;
+  mCrypto.Component := 'libcrypto-3.dll';
+  mProblems := TSbomProblems.OfVulnerabilities(ReportOf([mSsl, mCrypto]));
+  Assert.AreEqual(1, Integer(Length(mProblems)));
+  Assert.AreEqual('libssl-3.dll, libcrypto-3.dll', mProblems[0].Component);
+end;
+
+procedure TSbomProblemsTests.MissingAnswersAreOneProblem;
+var
+  mProblems: TArray<TSbomProblem>;
+begin
+  mProblems := TSbomProblems.OfVulnerabilities(ReportOf([FailedCheck('A'),
+    CheckOf('Spring', 'C:\Lib\Spring', 'CVE-2026-1'), FailedCheck('B')]));
+  Assert.AreEqual(2, Integer(Length(mProblems)));
+  Assert.AreEqual(Ord(TSbomProblemKind.VulnerabilitiesUnchecked), Ord(mProblems[1].Kind));
+  Assert.AreEqual('', mProblems[1].Component);
+  Assert.AreEqual('OSV.dev nicht erreichbar: Zeit', mProblems[1].Detail);
+end;
+
+procedure TSbomProblemsTests.NoFindingGivesNoProblem;
+begin
+  Assert.AreEqual(0, Integer(Length(TSbomProblems.OfVulnerabilities(Default(TSbomVulnerabilityReport)))));
+  Assert.AreEqual(0, Integer(Length(TSbomProblems.OfVulnerabilities(ReportOf([CheckOf('Zeos', 'C:\Lib\Zeos',
+    '')])))));
 end;
 
 end.

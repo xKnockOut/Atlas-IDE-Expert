@@ -19,6 +19,9 @@ type
     procedure LicenseIsWrittenAsInTheSpdxList;
     [Test]
     procedure InvalidLicenseIsAnError;
+    /// <summary>Eine Package-URL ohne pkg: ist ein Fehler und fällt weg (#3616).</summary>
+    [Test]
+    procedure PurlWithoutSchemeIsAnError;
     [Test]
     procedure MatchIsRequired;
     [Test]
@@ -41,6 +44,25 @@ type
     procedure LicensesNeedAnObjectWithLists;
     [Test]
     procedure LicenseListsOfBothLevelsAreJoined;
+    /// <summary>Der Abgleich mit OSV.dev ist aus, bis ihn jemand einschaltet; eine Antwort gilt einen Tag (#3616).
+    /// </summary>
+    [Test]
+    procedure VulnerabilitiesAreOffByDefault;
+    /// <summary>Datenbank, Stunden und eigene DLLs (#3616) werden gelesen.</summary>
+    [Test]
+    procedure ReadsVulnerabilitySettings;
+    /// <summary>Unbekannte Datenbank und Stunden außerhalb des Bereichs sind Fehler, die Vorgabe bleibt.</summary>
+    [Test]
+    procedure UnusableVulnerabilitySettingsAreErrors;
+    /// <summary>Eigene DLL mit Repository und Tag; ohne "product" steht der Dateiname in den Meldungen.</summary>
+    [Test]
+    procedure ReadsKnownLibraries;
+    /// <summary>Ein unbrauchbarer Eintrag von knownLibraries ist ein Fehler und fällt weg.</summary>
+    [Test]
+    procedure UnusableKnownLibraryIsAnError;
+    /// <summary>Die DLLs des Projekts stehen vor denen aus settings.json.</summary>
+    [Test]
+    procedure KnownLibrariesOfBothLevelsAreJoined;
   end;
 
 implementation
@@ -97,6 +119,22 @@ begin
   Assert.AreEqual(1, Integer(Length(mIssues)), 'Ausdruck bricht ab');
   Parse('{"sbom": {"components": [{"match": "x", "license": 7}]}}', mIssues);
   Assert.AreEqual(1, Integer(Length(mIssues)), 'Zahl statt Text');
+end;
+
+procedure TConfigurationSbomTests.PurlWithoutSchemeIsAnError;
+var
+  mSettings: TServerSettings;
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  mSettings := Parse('{"sbom": {"components": [{"match": "x", "purl": "github/pyscripter/synedit"}]}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)));
+  Assert.IsTrue(mIssues[0].IsError);
+  Assert.Contains(mIssues[0].Message, 'github/pyscripter/synedit');
+  Assert.AreEqual('', mSettings.SbomComponents[0].Purl);
+  mSettings := Parse('{"sbom": {"components": [{"match": "x", "purl": " PKG:npm/a "}, {"match": "y", "purl": ""}]}}',
+    mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)), 'Groß- und Kleinschreibung zählt nicht, leer = ohne Angabe');
+  Assert.AreEqual('PKG:npm/a', mSettings.SbomComponents[0].Purl);
 end;
 
 procedure TConfigurationSbomTests.MatchIsRequired;
@@ -234,6 +272,100 @@ begin
   Assert.AreEqual(2, Integer(Length(mSettings.SbomLicenseDeny)), 'Projekt und global');
   Assert.AreEqual('AGPL-*', mSettings.SbomLicenseDeny[0], 'Projekt vorn');
   Assert.AreEqual(1, Integer(Length(mSettings.SbomLicenseReview)), 'nur global');
+end;
+
+const
+  cZlib = '{"file": "zlib1.dll", "product": "zlib", "repository": "https://github.com/madler/zlib", ' +
+    '"tag": "v{version}"}';
+
+/// <summary>atlas.json mit AEntry in sbom.knownLibraries.</summary>
+function Known(const AEntry: string): string;
+begin
+  Result := '{"sbom": {"knownLibraries": [' + AEntry + ']}}';
+end;
+
+procedure TConfigurationSbomTests.VulnerabilitiesAreOffByDefault;
+var
+  mSettings: TServerSettings;
+begin
+  mSettings := SettingsOf('{}');
+  Assert.AreEqual(Ord(TSbomVulnerabilitySource.Off), Ord(mSettings.SbomVulnerabilities));
+  Assert.AreEqual(24, mSettings.SbomVulnerabilityCacheHours);
+  Assert.AreEqual(0, Integer(Length(mSettings.SbomKnownLibraries)));
+end;
+
+procedure TConfigurationSbomTests.ReadsVulnerabilitySettings;
+var
+  mSettings: TServerSettings;
+begin
+  mSettings := SettingsOf('{"sbom": {"vulnerabilities": "osv", "vulnerabilityCacheHours": 72}}');
+  Assert.AreEqual(Ord(TSbomVulnerabilitySource.Osv), Ord(mSettings.SbomVulnerabilities));
+  Assert.AreEqual(72, mSettings.SbomVulnerabilityCacheHours);
+end;
+
+procedure TConfigurationSbomTests.UnusableVulnerabilitySettingsAreErrors;
+var
+  mSettings: TServerSettings;
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  mSettings := Parse('{"sbom": {"vulnerabilities": "nvd", "vulnerabilityCacheHours": 0}}', mIssues);
+  Assert.AreEqual(2, Integer(Length(mIssues)));
+  Assert.IsTrue(mIssues[0].IsError and mIssues[1].IsError);
+  Assert.AreEqual(Ord(TSbomVulnerabilitySource.Off), Ord(mSettings.SbomVulnerabilities), 'im Zweifel kein Netzzugriff');
+  Assert.AreEqual(24, mSettings.SbomVulnerabilityCacheHours);
+end;
+
+procedure TConfigurationSbomTests.ReadsKnownLibraries;
+var
+  mSettings: TServerSettings;
+begin
+  mSettings := SettingsOf(Known(cZlib + ', {"file": "my*.dll", "repository": "https://git.firma.de/my", ' +
+    '"tag": "R{major}_{minor}"}'));
+  Assert.AreEqual(2, Integer(Length(mSettings.SbomKnownLibraries)));
+  Assert.AreEqual('zlib1.dll', mSettings.SbomKnownLibraries[0].FileMask);
+  Assert.AreEqual('zlib', mSettings.SbomKnownLibraries[0].Product);
+  Assert.AreEqual('https://github.com/madler/zlib', mSettings.SbomKnownLibraries[0].Repository);
+  Assert.AreEqual('v{version}', mSettings.SbomKnownLibraries[0].Tag);
+  Assert.AreEqual('my*.dll', mSettings.SbomKnownLibraries[1].Product, 'ohne "product" der Dateiname');
+end;
+
+procedure TConfigurationSbomTests.UnusableKnownLibraryIsAnError;
+
+  /// <summary>AEntry ist ein Fehler; AWhat sagt, warum.</summary>
+  procedure Expect(const AEntry, AWhat: string);
+  var
+    mSettings: TServerSettings;
+    mIssues: TArray<TConfigurationIssue>;
+  begin
+    mSettings := Parse(Known(AEntry), mIssues);
+    Assert.AreEqual(1, Integer(Length(mIssues)), AWhat);
+    Assert.IsTrue(mIssues[0].IsError, AWhat);
+    Assert.AreEqual(0, Integer(Length(mSettings.SbomKnownLibraries)), AWhat);
+  end;
+
+var
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  Expect('{"file": "zlib1.dll", "tag": "v{version}"}', 'ohne repository');
+  Expect(cZlib.Replace('https://github.com', 'http://github.com'), 'ohne https');
+  Expect(cZlib.Replace('v{version}', 'v1.3'), 'Tag ohne Platzhalter');
+  Expect(cZlib.Replace('v{version}', 'v{version}-{datum}'), 'unbekannter Platzhalter');
+  Expect('"zlib1.dll"', 'Text statt Objekt');
+  Parse('{"sbom": {"knownLibraries": {}}}', mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'Objekt statt Liste');
+  Parse(Known(cZlib.Replace('"product"', '"name"')), mIssues);
+  Assert.AreEqual(1, Integer(Length(mIssues)), 'unbekanntes Glied');
+  Assert.IsFalse(mIssues[0].IsError, 'nur eine Warnung');
+end;
+
+procedure TConfigurationSbomTests.KnownLibrariesOfBothLevelsAreJoined;
+var
+  mSettings: TServerSettings;
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  mSettings := TConfigurationScopes.Settings(Known(cZlib), '', Known(cZlib.Replace('madler', 'firma')), mIssues);
+  Assert.AreEqual(2, Integer(Length(mSettings.SbomKnownLibraries)));
+  Assert.Contains(mSettings.SbomKnownLibraries[0].Repository, 'firma', 'Projekt vorn');
 end;
 
 initialization

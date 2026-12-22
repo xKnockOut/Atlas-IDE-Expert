@@ -18,6 +18,8 @@ type
     FProject: TSbomDiskProject;
     function Host: TCoreSbomHost;
     function Run(const AArgs: TArray<string>): Integer;
+    /// <summary>Zahl der Anfragen an OSV.dev bei einem Lauf mit AArgs.</summary>
+    function Queries(const AArgs: TArray<string>): Integer;
     function Entries(const AArgs: TArray<string>): TArray<TCoreSbomEntry>;
   public
     [Setup]
@@ -52,13 +54,16 @@ type
     /// <summary>Mehrere Projekte: Blöcke durch eine Leerzeile getrennt.</summary>
     [Test]
     procedure SeparatesProjectsInTheReport;
-    /// <summary>--vulnerabilities kennt nur osv und nur mit --format text; ohne Netzzugriff des Hosts kein Abbruch
+    /// <summary>--vulnerabilities kennt osv und off, auch mit --format json; ohne Netzzugriff des Hosts kein Abbruch
     /// (#3616).</summary>
     [Test]
-    procedure VulnerabilitiesNeedOsvAndText;
-    /// <summary>Der Abgleich folgt je Projekt seiner Zusammenfassung; ohne Paketkennung geht nichts hinaus.</summary>
+    procedure VulnerabilitiesTakeOsvAndOff;
+    /// <summary>sbom.vulnerabilities schaltet den Abgleich ein; --vulnerabilities geht vor.</summary>
     [Test]
-    procedure VulnerabilityReportFollowsEachSummary;
+    procedure OptionOverridesTheSetting;
+    /// <summary>Der Abgleich folgt je Projekt seiner Zusammenfassung, in JSON als Objekt vulnerabilities.</summary>
+    [Test]
+    procedure VulnerabilitiesFollowEachSummary;
   end;
 
 implementation
@@ -72,7 +77,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Output,
   Atlas.Common.Sbom.Contract,
-  Atlas.Common.Sbom.Vulnerabilities.Tests,
+  Atlas.Tests.FakeOsv,
   Adapters.Sbom.Files,
   Core.Linter.Sbom;
 
@@ -223,32 +228,56 @@ begin
   mEntries := nil;
 end;
 
-procedure TLinterSbomTests.VulnerabilitiesNeedOsvAndText;
+procedure TLinterSbomTests.VulnerabilitiesTakeOsvAndOff;
 begin
   Assert.AreEqual('osv', TCommandLineOptions.Parse(['--sbom', 'Kasse.dproj', '--vulnerabilities', 'osv'])
     .SbomVulnerabilities);
   Assert.AreEqual(TFindingsOutput.cExitFailure, Run(['--sbom', FProject.ProjectFile, '--vulnerabilities', 'nvd']));
-  Assert.AreEqual(TFindingsOutput.cExitFailure, Run(['--sbom', FProject.ProjectFile, '--vulnerabilities', 'osv',
+  Assert.AreEqual(TFindingsOutput.cExitClean, Run(['--sbom', FProject.ProjectFile, '--vulnerabilities', 'off']));
+  Assert.AreEqual(TFindingsOutput.cExitClean, Run(['--sbom', FProject.ProjectFile, '--vulnerabilities', 'OSV',
     '--format', 'json']));
-  Assert.AreEqual(TFindingsOutput.cExitClean, Run(['--sbom', FProject.ProjectFile, '--vulnerabilities', 'OSV']));
 end;
 
-procedure TLinterSbomTests.VulnerabilityReportFollowsEachSummary;
+/// <summary>Zahl der Anfragen an OSV.dev bei --sbom mit AArgs für ein Projekt mit einer Paketkennung in atlas.json.
+/// </summary>
+function TLinterSbomTests.Queries(const AArgs: TArray<string>): Integer;
 var
-  mEntries: TArray<TCoreSbomEntry>;
   mHttp: TRecordingHttp;
   mHold: ISbomHttp;
+begin
+  mHttp := TRecordingHttp.Create;
+  mHold := mHttp;
+  Assert.AreEqual(TFindingsOutput.cExitClean, TLinterSbom.Run(TCommandLineOptions.Parse(TArray<string>.Create('--sbom',
+    FProject.ProjectFile) + AArgs), TFakeOsv.Host(mHold)));
+  Result := mHttp.Bodies.Count;
+end;
+
+procedure TLinterSbomTests.OptionOverridesTheSetting;
+const
+  cComponents = '"components": [{ "match": "**/Spring/**", "version": "1.2.3", "purl": "pkg:npm/spring" }]';
+begin
+  FProject.Add('atlas.json', '{ "sbom": { ' + cComponents + ' } }');
+  Assert.AreEqual(0, Queries(nil), 'Vorgabe: kein Netzzugriff');
+  Assert.AreEqual(1, Queries(['--vulnerabilities', 'osv']));
+  FProject.Add('atlas.json', '{ "sbom": { "vulnerabilities": "osv", ' + cComponents + ' } }');
+  Assert.AreEqual(1, Queries(nil), 'sbom.vulnerabilities gilt auch für --sbom');
+  Assert.AreEqual(0, Queries(['--vulnerabilities', 'off']));
+end;
+
+procedure TLinterSbomTests.VulnerabilitiesFollowEachSummary;
+var
+  mEntries: TArray<TCoreSbomEntry>;
   mText: string;
 begin
   mEntries := Entries([FProject.GroupFile]);
-  mHttp := TRecordingHttp.Create;
-  mHold := mHttp;
-  mText := TLinterSbom.VulnerabilityReportText(mEntries, TSbomFormat.CycloneDx, mHold, Now);
-  Assert.AreEqual(0, mHttp.Bodies.Count);
-  Assert.Contains(mText, 'Komponenten: ');
+  Assert.DoesNotContain(TLinterSbom.ReportText(mEntries, TSbomFormat.CycloneDx, False), 'Geprüft: ');
+  mEntries[0].Vulnerabilities.Done := True;
+  mEntries[1].Vulnerabilities.Done := True;
+  mText := TLinterSbom.ReportText(mEntries, TSbomFormat.CycloneDx, False);
   Assert.Contains(mText, 'Geprüft: 0 von ');
   Assert.IsTrue(Pos('Geprüft: 0 von ', mText) > Pos('Komponenten: ', mText), mText);
   Assert.Contains(mText, sLineBreak + sLineBreak);
+  Assert.Contains(TLinterSbom.ReportText(mEntries, TSbomFormat.CycloneDx, True), '"vulnerabilities"');
   mEntries := nil;
 end;
 
