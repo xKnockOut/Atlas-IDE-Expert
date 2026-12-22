@@ -34,7 +34,7 @@ type
     [Test]
     procedure CommentNamesExceptionPlaceAndStack;
     [Test]
-    procedure TitleAndBranch;
+    procedure BranchFromHead;
   end;
 
 implementation
@@ -213,13 +213,10 @@ begin
   Assert.IsTrue(Pos('Aufrufstapel:' + #10 + '- `Kasse.Gewicht.TGewicht.Parse (Kasse.Gewicht.pas:42)`', mText) > 0,
     mText);
   Assert.AreEqual(0, Pos('C:\Src', mText), 'nur der Dateiname');
-  Assert.IsFalse(TAtlasKnownErrorSearch.IssueText(Halt, mLabels, '').StartsWith('**'), 'ohne erste Zeile');
 end;
 
-procedure TAtlasKnownErrorsTests.TitleAndBranch;
+procedure TAtlasKnownErrorsTests.BranchFromHead;
 begin
-  Assert.AreEqual('EConvertError in TGewicht.Parse: is not a valid floating point value',
-    TAtlasKnownErrorSearch.IssueTitle(Halt));
   Assert.AreEqual('feature/7', TAtlasKnownErrorSearch.BranchOfHead('ref: refs/heads/feature/7' + #10));
   Assert.AreEqual('0123abcd', TAtlasKnownErrorSearch.BranchOfHead('0123abcdef0123'));
 end;

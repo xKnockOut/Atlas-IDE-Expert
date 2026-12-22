@@ -33,6 +33,14 @@ type
     /// <summary>IAtlasNewIssueRules (Dialog) antwortet wie Vorlagen, Beschreibung und Issue-Felder.</summary>
     [Test]
     procedure RulesAnswerForDialog;
+    /// <summary>Vorwahl „Fehler“ des Dialogs (#2643): Typ und Vorlage nach Namen, sonst nichts.</summary>
+    [Test]
+    procedure RulesFindBugTypeAndForm;
+    /// <summary>Zeile „Ähnlich“ (#2643): Kennung, Titel und Zustand, ohne Zustand keine Klammer.</summary>
+    [Test]
+    procedure SimilarTextNamesKeyTitleAndState;
+    [Test]
+    procedure HintsKnowProjectVersionAndRoots;
   end;
 
 implementation
@@ -221,6 +229,52 @@ begin
   Assert.IsFalse(mRules.ValidValue(mField, 'zwölf'));
   Assert.AreEqual(TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.Unreadable),
     mRules.ResultText(TAtlasNewIssueResult.Create(TAtlasNewIssueOutcome.Unreadable), '', ''));
+end;
+
+procedure TAtlasNewIssuePlanTests.RulesFindBugTypeAndForm;
+var
+  mRules: IAtlasNewIssueRules;
+  mWish, mBug: TAtlasIssueForm;
+begin
+  mRules := TAtlasNewIssueRules.Create;
+  Assert.AreEqual('Bug', mRules.BugType(TArray<string>.Create('Task', 'Bug')));
+  Assert.AreEqual('', mRules.BugType(TArray<string>.Create('Task')), 'kein Typ für Fehler');
+  mWish := TAtlasIssueForm.Empty;
+  mWish.Name := 'Wunsch';
+  mBug := TAtlasIssueForm.Empty;
+  mBug.Name := 'Fehler';
+  Assert.AreEqual(1, mRules.BugForm([mWish, mBug]));
+  Assert.AreEqual(-1, mRules.BugForm([mWish]), 'keine Vorlage für Fehler');
+end;
+
+procedure TAtlasNewIssuePlanTests.HintsKnowProjectVersionAndRoots;
+var
+  mSetup: TAtlasNewIssueSetup;
+begin
+  mSetup := TAtlasNewIssueSetup.Empty;
+  Assert.IsTrue(mSetup.HintRules = nil, 'ohne AddHints keine Hinweise');
+  mSetup.Facts.Version := '2.6.0';
+  TAtlasNewIssuePlan.AddHints(mSetup, '/arbeit/kunden/Kunden.dproj'.Replace('/', PathDelim), '1.4.0.0', '/arbeit');
+  Assert.IsTrue(mSetup.HintRules <> nil);
+  Assert.AreEqual('2.6.0', mSetup.HintFacts.AtlasVersion);
+  Assert.AreEqual('Kunden', mSetup.HintFacts.ProjectName);
+  Assert.AreEqual('1.4.0.0', mSetup.HintFacts.ProjectVersion);
+  Assert.AreEqual('/arbeit|/arbeit/kunden', string.Join('|', mSetup.HintFacts.Roots).Replace(PathDelim, '/'));
+  TAtlasNewIssuePlan.AddHints(mSetup, '', '', '');
+  Assert.AreEqual('', mSetup.HintFacts.ProjectName);
+  Assert.AreEqual(0, Integer(Length(mSetup.HintFacts.Roots)), 'ohne Projekt und Arbeitskopie');
+end;
+
+procedure TAtlasNewIssuePlanTests.SimilarTextNamesKeyTitleAndState;
+var
+  mSimilar: TAtlasNewIssueSimilar;
+begin
+  mSimilar := Default(TAtlasNewIssueSimilar);
+  mSimilar.Key := '#812';
+  mSimilar.Title := 'Zugriffsverletzung beim Schließen';
+  Assert.AreEqual('#812 Zugriffsverletzung beim Schließen', mSimilar.Text);
+  mSimilar.State := 'open';
+  Assert.AreEqual('#812 Zugriffsverletzung beim Schließen (open)', mSimilar.Text);
 end;
 
 initialization

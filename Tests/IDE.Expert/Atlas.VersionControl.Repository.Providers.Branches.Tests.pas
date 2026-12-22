@@ -34,6 +34,10 @@ type
     /// der Stand unbekannt.</summary>
     [Test]
     procedure SvnUnusedBranchIsNotContained;
+    /// <summary>SVN: Nach dem Umbenennen endet der Verlauf an der Kopie; was der Hauptbranch vermerkt hat, zählt
+    /// trotzdem als gemergt.</summary>
+    [Test]
+    procedure SvnRenamedBranchStaysContained;
     /// <summary>svn info schreibt den Branch der Arbeitskopie mit %XX, svn list nicht: Er ist trotzdem der aktuelle.
     /// </summary>
     [Test]
@@ -44,6 +48,13 @@ type
     /// <summary>Git trennt enthalten, gleichwertig enthalten und nicht gemergt.</summary>
     [Test]
     procedure GitMeasuresMergeState;
+    /// <summary>Vor dem Löschen fragt Git jedes Remote einmal, welche Branches es noch hat; ohne Antwort bleibt der
+    /// Stand.</summary>
+    [Test]
+    procedure GitChecksServer;
+    /// <summary>SVN merkt sich vor dem Löschen die Revision des Servers.</summary>
+    [Test]
+    procedure SvnChecksServer;
   end;
 
 implementation
@@ -253,11 +264,31 @@ begin
     OverviewOf(mVcs).MeasureBranch('trunk', TAtlasVcsSvnBranchOptions.Default, mBranch));
   Assert.IsTrue(mBranch.State = TAtlasVcsBranchMergeState.Unused);
   Assert.AreEqual('log -q --stop-on-copy -l 2 ^/Kasse/branches/KASSE-50@ --non-interactive',
+    mRunner.Calls[High(mRunner.Calls) - 1]);
+  Assert.AreEqual('mergeinfo --show-revs merged ^/Kasse/branches/KASSE-50@ ^/Kasse/trunk@ --non-interactive',
     mRunner.Calls[High(mRunner.Calls)]);
   mRunner.Fail('log', TAtlasVcsOutcome.LoginNeeded);
   Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.LoginNeeded,
     OverviewOf(mVcs).MeasureBranch('trunk', TAtlasVcsSvnBranchOptions.Default, mBranch));
   Assert.IsTrue(mBranch.State = TAtlasVcsBranchMergeState.Unknown);
+end;
+
+procedure TAtlasVcsProviderBranchesTests.SvnRenamedBranchStaysContained;
+var
+  mRunner: TVcsPartRunner;
+  mVcs: IAtlasVersionControl;
+  mBranch: TAtlasVcsBranchStatus;
+begin
+  mRunner := TVcsPartRunner.Create;
+  mRunner.Answer('--show-revs merged', 'r19'#10'r20'#10);
+  mRunner.Answer('--stop-on-copy', '-----'#10'r57 | marco | 2026-12-01 10:00:00 +0000'#10'-----'#10);
+  mRunner.Answer('relative-url', '^/Kasse/trunk'#10);
+  mVcs := TAtlasSvnVersionControl.Create(Root, mRunner, 'svn.exe', 5000, '');
+  mBranch := Default(TAtlasVcsBranchStatus);
+  mBranch.Name := 'KASSE-50';
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok,
+    OverviewOf(mVcs).MeasureBranch('trunk', TAtlasVcsSvnBranchOptions.Default, mBranch));
+  Assert.IsTrue(mBranch.State = TAtlasVcsBranchMergeState.Contained);
 end;
 
 procedure TAtlasVcsProviderBranchesTests.SvnFindsCurrentBranchWithUmlaut;
@@ -347,6 +378,54 @@ begin
     OverviewOf(mVcs).MeasureBranch('-x', TAtlasVcsSvnBranchOptions.Default, mBranch), 'unsichere Basis');
   Assert.IsTrue(mBranch.State = TAtlasVcsBranchMergeState.Unknown);
   Assert.AreEqual(-1, mBranch.Ahead);
+end;
+
+/// <summary>Branch ALocalName auf ARemote; ohne ARemote ein lokaler.</summary>
+function BranchAt(const ARemote, ALocalName: string): TAtlasVcsBranchStatus;
+begin
+  Result := Default(TAtlasVcsBranchStatus);
+  Result.Remote := ARemote <> '';
+  Result.RemoteName := ARemote;
+  Result.LocalName := ALocalName;
+  Result.Name := (ARemote + '/' + ALocalName).TrimLeft(['/']);
+end;
+
+procedure TAtlasVcsProviderBranchesTests.GitChecksServer;
+var
+  mRunner: TFakeRunner;
+  mVcs: IAtlasVersionControl;
+  mBranches: TArray<TAtlasVcsBranchStatus>;
+begin
+  mRunner := TFakeRunner.Create;
+  mRunner.Answer('ls-remote origin', cHash1 + #9'refs/heads/feature/x'#13#10 + cHash1 + #9'refs/heads/main'#13#10);
+  mRunner.Answer('ls-remote fork', '');
+  mVcs := TAtlasGitVersionControl.Create(Root, mRunner, 'git.exe', 5000);
+  mBranches := [BranchAt('origin', 'feature/x'), BranchAt('origin', 'x'), BranchAt('', 'x'), BranchAt('fork', 'x')];
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, OverviewOf(mVcs).CheckServer(mBranches));
+  Assert.IsFalse(mBranches[0].Gone);
+  Assert.IsTrue(mBranches[1].Gone, 'feature/x ist nicht x');
+  Assert.IsFalse(mBranches[2].Gone, 'lokal');
+  Assert.IsTrue(mBranches[3].Gone);
+  Assert.AreEqual(2, Integer(Length(mRunner.Calls)), 'je Remote einmal');
+  mBranches[1].Gone := False;
+  mRunner.Fail('ls-remote', TAtlasVcsOutcome.TimedOut);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.TimedOut, OverviewOf(mVcs).CheckServer(mBranches));
+  Assert.IsFalse(mBranches[1].Gone);
+end;
+
+procedure TAtlasVcsProviderBranchesTests.SvnChecksServer;
+var
+  mRunner: TFakeRunner;
+  mVcs: IAtlasVersionControl;
+  mBranches: TArray<TAtlasVcsBranchStatus>;
+begin
+  mRunner := TFakeRunner.Create;
+  mRunner.Answer('info ^/', '61'#10);
+  mVcs := SvnAt(mRunner, '^/Kasse/trunk', '');
+  mBranches := [BranchAt('', 'KASSE-50')];
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, OverviewOf(mVcs).CheckServer(mBranches));
+  Assert.AreEqual('61', mBranches[0].Peg);
+  Assert.AreEqual('info --show-item revision ^/ --non-interactive', mRunner.Calls[High(mRunner.Calls)]);
 end;
 
 initialization

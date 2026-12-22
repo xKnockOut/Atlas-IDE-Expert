@@ -43,29 +43,50 @@ type
     /// <summary>Befehle am Server und die Berichte der Analysen stehen in der Befehlsliste.</summary>
     [Test]
     procedure CommandsOfPartsListed;
+    /// <summary>atlas.server.indexCoverage nennt den Namensindex der Bibliothek (#4020) des ausgewählten Projekts, wie
+    /// ihn die Symbolsuche benutzt, nicht den des ersten.</summary>
+    [Test]
+    procedure IndexCoverageFollowsTheSelectedProject;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Classes,
   System.JSON,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.JsonRpc.StreamTransport,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Logging.Providers.Logger,
   Lsp.Commands,
   Lsp.Metrics,
+  Core.Workspace,
+  Core.Workspace.Setup,
+  Shell.Composition.Platform,
+  Shell.Composition.Status,
   Shell.Composition.ServerCommands;
+
+const
+  /// <summary>Ausgewähltes Projekt der Herkunft cOrigin.</summary>
+  cSelectedProject = 'C:\P\Zwei.dproj';
+  cOrigin = 'gruppe';
 
 function NoIndex: ISymbolIndex;
 begin
   Result := nil;
 end;
 
-function NoSelection(const AOrigin: string): string;
+/// <summary>cSelectedProject für cOrigin, sonst keine Auswahl.</summary>
+function SelectionOf(const AOrigin: string): string;
 begin
   Result := '';
+  if AOrigin = cOrigin then
+  begin
+    Result := cSelectedProject;
+  end;
 end;
 
 function NoActive: string;
@@ -98,6 +119,8 @@ begin
   mServices.Logger := mLogger;
   mServices.Dispatcher := FDispatcher;
   mServices.Editor.Documents := FDocuments;
+  mServices.Status.Index := TSymbolIndex.Create;
+  mServices.Status.ActiveProject := NoActive;
   FArea := TShellCommandArea.Create(FCore, FCode, FAnalysis, FEditing, mServices);
 end;
 
@@ -124,7 +147,7 @@ begin
   mCoreServices.Logger := TLogger.Create;
   mCoreServices.Documents := FDocuments;
   mCoreServices.Index := NoIndex;
-  mCoreServices.SelectedProject := NoSelection;
+  mCoreServices.SelectedProject := SelectionOf;
   mCoreServices.ActiveProject := NoActive;
   FCore := TShellCore.Create(mCoreServices);
   mEditing := Default(TShellEditingServices);
@@ -177,6 +200,34 @@ begin
   mText := CommandList;
   Assert.IsTrue(Pos('"' + TShellServerCommands.cCompileCommand + '"', mText) > 0, TShellServerCommands.cCompileCommand);
   Assert.IsTrue(Pos('"' + TLspMetrics.cCommand + '"', mText) > 0, TLspMetrics.cCommand);
+end;
+
+/// <summary>Arbeitsbereich ohne Ordner zum Projekt AProjectFile der Herkunft cOrigin mit den
+/// Editor-Einstellungen ASettings.</summary>
+function NewWorkspace(const AProjectFile, ASettings: string): TCoreWorkspace;
+begin
+  Result := TCoreWorkspace.Create('', 'Ordner', TCoreWorkspaceServices.Create(TDocumentStore.Create,
+    TJsonRpcStreamTransport.Create(nil, TBytesStream.Create, True), TLogger.Create, TSymbolIndex.Create,
+    'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories));
+  Result.Setup.ProjectFile := AProjectFile;
+  Result.Setup.Origin := cOrigin;
+  Result.Configuration.SetEditorSettings(ASettings);
+end;
+
+procedure TShellCommandAreaTests.IndexCoverageFollowsTheSelectedProject;
+var
+  mAnswer: TJSONValue;
+  mText: string;
+begin
+  FCore.Workspaces.Add(NewWorkspace('C:\P\Eins.dproj', ''));
+  FCore.Workspaces.Add(NewWorkspace(cSelectedProject, '{"index": {"libraryNames": false}}'));
+  mAnswer := FArea.Commands.Execute(TShellStatusReports.cIndexCoverageCommand, nil);
+  try
+    mText := mAnswer.ToJSON([]);
+  finally
+    mAnswer.Free;
+  end;
+  Assert.IsTrue(Pos('index.libraryNames', mText) > 0, mText);
 end;
 
 initialization

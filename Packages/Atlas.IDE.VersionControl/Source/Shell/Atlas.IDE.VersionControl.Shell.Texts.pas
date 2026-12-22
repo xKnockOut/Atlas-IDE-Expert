@@ -44,7 +44,7 @@ type
     SettingsVcsProjectQuerying, SettingsVcsSourceSetting, SettingsVcsProjectsGuess, SettingsVcsProjectsCoveredHint,
     SettingsVcsProjectsBranchInvalid, SettingsVcsProjectMainBranch, SettingsVcsServerUnknown,
     SettingsVcsServerChecking, SettingsVcsServerReachable, SettingsVcsServerNoServer, SettingsVcsServerLoginOpen,
-    SettingsVcsServerNoWorkingCopy, ModuleName);
+    SettingsVcsServerNoWorkingCopy, ModuleName, SettingsVcsGeneratedFiles);
 
   TAtlasVcsShellTexts = class
   public
@@ -184,7 +184,8 @@ const
      'kein Server',
      'Konsole offen – nach dem Schließen prüft Atlas erneut.',
      'keine Arbeitskopie im Ordner',
-     'Versionsverwaltung'),
+     'Versionsverwaltung',
+     'Leiste über erzeugten Dateien im Editor (Skript, Befehl kopieren, Änderungen verwerfen)'),
     ('Kind',
      'Version control:',
      'Off',
@@ -307,7 +308,8 @@ const
      'no server',
      'Console open – Atlas checks again after it is closed.',
      'no working copy in the folder',
-     'Version control'));
+     'Version control',
+     'Bar above generated files in the editor (script, copy command, discard changes)'));
 
 { TAtlasVcsShellTexts }
 

@@ -754,6 +754,11 @@ var
   mListed: Boolean;
 begin
   mListed := TAtlasSettings.Current.SearchResultsInMessages;
+  // Vor dem Leeren der Meldungen: Ein laufender Lauf schreibt noch „Angehalten“.
+  if not TAtlasSettings.Current.SearchHistoryVcs or not mListed then
+  begin
+    TAtlasIdeSearchVcsHistory.Drop;
+  end;
   if not mListed then
   begin
     TAtlasIdeSearchMessages.Clear;
@@ -773,10 +778,6 @@ begin
   if not TAtlasSettings.Current.SearchMultiFile then
   begin
     TAtlasIdeSearchAcrossFiles.Drop;
-  end;
-  if not TAtlasSettings.Current.SearchHistoryVcs or not mListed then
-  begin
-    TAtlasIdeSearchVcsHistory.Drop;
   end;
   // search.keptResults verkleinert oder aus (#2292).
   TAtlasIdeSearchKeep.ApplySettings;

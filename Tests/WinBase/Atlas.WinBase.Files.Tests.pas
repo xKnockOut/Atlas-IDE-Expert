@@ -39,6 +39,13 @@ type
     /// <summary>TryReadAllBytes: gelesen wie ReadAllBytes; fehlt oder gesperrt ohne Ausnahme False.</summary>
     [Test]
     procedure TryReadReportsWithoutException;
+    /// <summary>OpenStream liest, während ein anderer schreibt, und lässt die Datei umbenennen (Logdatei, #4002).
+    /// </summary>
+    [Test]
+    procedure StreamSharesWritingAndRenaming;
+    /// <summary>OpenStream: ohne Datei nil; nach dem Freigeben ist die Datei wieder zu.</summary>
+    [Test]
+    procedure StreamIsNilWithoutFileAndClosesOnFree;
   end;
 
   [TestFixture]
@@ -426,6 +433,46 @@ begin
     CloseHandle(mHandle);
   end;
   mBytes := nil;
+end;
+
+procedure TAtlasSharedReadTests.StreamSharesWritingAndRenaming;
+var
+  mHandle: THandle;
+  mStream: TStream;
+  mByte: Byte;
+begin
+  mHandle := OpenFor(GENERIC_READ or GENERIC_WRITE);
+  try
+    mStream := TAtlasSharedRead.OpenStream(FFile);
+    try
+      Assert.IsNotNull(mStream);
+      Assert.AreEqual<Int64>(2, mStream.Size);
+      mStream.Position := 1;
+      Assert.AreEqual(1, Integer(mStream.Read(mByte, 1)));
+      Assert.AreEqual(Integer($7D), Integer(mByte));
+    finally
+      mStream.Free;
+    end;
+  finally
+    CloseHandle(mHandle);
+  end;
+  mStream := TAtlasSharedRead.OpenStream(FFile);
+  try
+    Assert.IsTrue(RenameFile(FFile, FFile + '.1'), 'Rotation bei offenem Leser');
+  finally
+    mStream.Free;
+  end;
+end;
+
+procedure TAtlasSharedReadTests.StreamIsNilWithoutFileAndClosesOnFree;
+var
+  mHandle: THandle;
+begin
+  Assert.IsNull(TAtlasSharedRead.OpenStream(TPath.Combine(FDir, 'fehlt.log')));
+  TAtlasSharedRead.OpenStream(FFile).Free;
+  mHandle := CreateFile(PChar(FFile), GENERIC_READ or GENERIC_WRITE, 0, nil, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0);
+  Assert.AreNotEqual<THandle>(INVALID_HANDLE_VALUE, mHandle, 'ohne Freigabe zu öffnen: niemand hat sie mehr offen');
+  CloseHandle(mHandle);
 end;
 
 initialization

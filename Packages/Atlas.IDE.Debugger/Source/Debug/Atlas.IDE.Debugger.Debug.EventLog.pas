@@ -81,7 +81,7 @@ type
     cDefaultLimit = 20000;
     /// <summary>Stabile Namen der Arten (Textdatei, Tests).</summary>
     cKindNames: array[TAtlasEventKind] of string = ('output', 'breakpoint', 'module', 'thread', 'process',
-      'logpoint', 'other');
+      'logpoint', 'log', 'other');
     cAllKinds = cAtlasEventAllKinds;
   private
     FEntries: TList<TAtlasEventEntry>;
@@ -291,6 +291,10 @@ function HasAllWords(const AText: string; const AWords: TArray<string>): Boolean
 var
   mText, mWord: string;
 begin
+  if AWords = nil then
+  begin
+    Exit(True);
+  end;
   mText := AnsiUpperCase(AText);
   for mWord in AWords do
   begin
@@ -304,7 +308,7 @@ end;
 
 function TAtlasEventLog.Filter(const AFilter: TAtlasEventFilter): TArray<Integer>;
 var
-  mIndex: Integer;
+  mIndex, mCount: Integer;
   mEntry: TAtlasEventEntry;
   mRegex: TRegEx;
   mUseRegex: Boolean;
@@ -323,6 +327,9 @@ begin
   begin
     mWords := FilterWords(AFilter.Text);
   end;
+  // Einmal anlegen statt je Treffer: Mitgelesene Logdateien füllen das Protokoll bis ans Limit (#4002).
+  SetLength(Result, FEntries.Count);
+  mCount := 0;
   for mIndex := 0 to FEntries.Count - 1 do
   begin
     mEntry := FEntries[mIndex];
@@ -340,9 +347,11 @@ begin
     end;
     if mHit then
     begin
-      Result := Result + [mIndex];
+      Result[mCount] := mIndex;
+      Inc(mCount);
     end;
   end;
+  SetLength(Result, mCount);
 end;
 
 /// <summary>Ein Eintrag als Zeile: Zeit, Art, Thread und Text durch Tabulatoren getrennt, ohne Zeilenumbruch.

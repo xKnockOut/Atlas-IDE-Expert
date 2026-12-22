@@ -105,6 +105,9 @@ type
   TUsesContext = record
     Info: TUsesUnitInfoFunc;
     Declaring: TUnitsDeclaringFunc;
+    /// <summary>Wie Declaring, für dort unbekannte Namen auch Units, die nur im Namensindex der Bibliothek stehen
+    /// (#4020). Nur für Vorschläge, die der Benutzer auswählt; nil = Declaring.</summary>
+    Suggesting: TUnitsDeclaringFunc;
     /// <summary>Einstellung "usesKeep".</summary>
     Keep: TArray<string>;
     /// <summary>Unit-Namespaces des Projekts (System für SysUtils).</summary>

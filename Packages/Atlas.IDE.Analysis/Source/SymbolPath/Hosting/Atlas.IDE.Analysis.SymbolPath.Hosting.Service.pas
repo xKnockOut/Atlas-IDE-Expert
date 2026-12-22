@@ -168,7 +168,6 @@ class function TAtlasIdeSymbolPath.Suggestions(const APattern: string): TArray<s
 var
   mSession: TLspSession;
   mSymbols: TArray<TAtlasSymbol>;
-  mSymbol: TAtlasSymbol;
 begin
   Result := nil;
   mSession := nil;
@@ -186,10 +185,7 @@ begin
     on ELspClientError do
       mSymbols := nil;
   end;
-  for mSymbol in mSymbols do
-  begin
-    Result := Result + [TAtlasSymbolPathCommands.QualifiedName(mSymbol.Name, mSymbol.Container)];
-  end;
+  Result := TAtlasSymbolPathCommands.Suggestions(mSymbols);
 end;
 
 class procedure TAtlasIdeSymbolPath.ShowMessage(const ATitle, AText: string);

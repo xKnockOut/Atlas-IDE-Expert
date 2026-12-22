@@ -216,24 +216,58 @@ begin
   end;
 end;
 
-/// <summary>Ref, gegen den ABranch vor dem Löschen gemessen wird: für einen entfernten Branch die Basis auf demselben
-/// Remote, denn der lokale Hauptbranch kann Commits enthalten, die der Server noch nicht hat.</summary>
-function DeleteBase(const AFresh: TArray<TAtlasVcsBranchStatus>; const ARequest: TAtlasVcsCleanupRequest;
-  const ABranch: TAtlasVcsBranchStatus): string;
+/// <summary>Basen, gegen die ABranch vor dem Löschen gemessen wird; in einer muss er enthalten sein. Für einen
+/// entfernten Branch die Basis auf jedem Remote, zuerst auf demselben: Der lokale Hauptbranch kann Commits enthalten,
+/// die kein Server hat. Ohne Basis auf einem Server leer.</summary>
+function DeleteBases(const AFresh: TArray<TAtlasVcsBranchStatus>; const ARequest: TAtlasVcsCleanupRequest;
+  const ABranch: TAtlasVcsBranchStatus): TArray<string>;
 var
   mBranch: TAtlasVcsBranchStatus;
 begin
-  Result := RefNamed(AFresh, ARequest.Base);
-  if not ABranch.Remote then
+  Result := nil;
+  if (ARequest.Kind <> TAtlasVcsKind.Git) or not ABranch.Remote then
   begin
+    Result := [RefNamed(AFresh, ARequest.Base)];
     Exit;
   end;
   for mBranch in AFresh do
   begin
-    if mBranch.Remote and (mBranch.RemoteName = ABranch.RemoteName) and
-      SameText(mBranch.LocalName, ARequest.BaseLocal) then
+    if not mBranch.Remote or not SameText(mBranch.LocalName, ARequest.BaseLocal) then
     begin
-      Result := TAtlasVcsBranchCleanup.RefOf(mBranch);
+      Continue;
+    end;
+    if mBranch.RemoteName = ABranch.RemoteName then
+    begin
+      Result := TArray<string>.Create(TAtlasVcsBranchCleanup.RefOf(mBranch)) + Result;
+    end
+    else
+    begin
+      Result := Result + [TAtlasVcsBranchCleanup.RefOf(mBranch)];
+    end;
+  end;
+end;
+
+/// <summary>Misst ABranch gegen jede Basis aus ABases, bis er in einer enthalten ist, und behält den besten Stand;
+/// ohne Basis Unknown.</summary>
+procedure MeasureNow(const AOverview: IAtlasVcsBranchOverview; const AOptions: TAtlasVcsSvnBranchOptions;
+  const ABases: TArray<string>; var ABranch: TAtlasVcsBranchStatus);
+var
+  mBase: string;
+  mTry: TAtlasVcsBranchStatus;
+begin
+  ABranch.State := TAtlasVcsBranchMergeState.Unknown;
+  for mBase in ABases do
+  begin
+    mTry := ABranch;
+    AOverview.MeasureBranch(mBase, AOptions, mTry);
+    if (ABranch.State = TAtlasVcsBranchMergeState.Unknown) or
+      (mTry.State in [TAtlasVcsBranchMergeState.Contained, TAtlasVcsBranchMergeState.Equivalent]) then
+    begin
+      ABranch := mTry;
+    end;
+    if ABranch.State = TAtlasVcsBranchMergeState.Contained then
+    begin
+      Break;
     end;
   end;
 end;
@@ -257,8 +291,8 @@ begin
   end;
 end;
 
-/// <summary>Auftrag mit den Branches aus ARequest, die nach dem Stand AFresh noch löschbar sind; AChanged nennt die
-/// übrigen. Git misst neu, bei SVN gilt der alte Stand weiter, solange die letzte Revision dieselbe ist.</summary>
+/// <summary>Auftrag mit den Branches aus ARequest, die nach dem Stand AFresh und neuem Messen noch löschbar sind;
+/// AChanged nennt die übrigen.</summary>
 function Rechecked(const AOverview: IAtlasVcsBranchOverview; const AOptions: TAtlasVcsSvnBranchOptions;
   const ARequest: TAtlasVcsCleanupRequest; const AFresh: TArray<TAtlasVcsBranchStatus>;
   out AChanged: TArray<string>): TAtlasVcsCleanupRequest;
@@ -277,10 +311,9 @@ begin
       Continue;
     end;
     mSame := SameTip(AFresh, mBranch, mFound);
-    mFound.State := mBranch.State;
-    if mSame and (ARequest.Kind = TAtlasVcsKind.Git) then
+    if mSame then
     begin
-      AOverview.MeasureBranch(DeleteBase(AFresh, ARequest, mFound), AOptions, mFound);
+      MeasureNow(AOverview, AOptions, DeleteBases(AFresh, ARequest, mFound), mFound);
     end;
     if mSame and (TAtlasVcsBranchCleanup.Block(mFound, ARequest) = TAtlasVcsCleanupBlock.None) then
     begin
@@ -716,6 +749,8 @@ begin
     Exit;
   end;
   mRequest := Rechecked(mOverview, AOptions, ARequest, mFresh, mChanged);
+  // Ohne Antwort nennen die Schritte den Grund.
+  mOverview.CheckServer(mRequest.Branches);
   if (Length(mRequest.Branches) > 0) and not ASave(mRequest) then
   begin
     Result.SaveFailed := True;
