@@ -32,7 +32,6 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.ActivityBar.Contract,
   Atlas.IDE.Designer.Forms.Contract.Throttles,
-  Atlas.IDE.Designer.Forms.Hosting.Pulse,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.Measure,
   Atlas.IDE.Designer.Forms.Hosting.NameSuggest,
@@ -76,6 +75,9 @@ type
   end;
 
 implementation
+
+uses
+  Atlas.IDE.Designer.Forms.Hosting.Pulse;
 
 { TAtlasIdeDesignerViews }
 

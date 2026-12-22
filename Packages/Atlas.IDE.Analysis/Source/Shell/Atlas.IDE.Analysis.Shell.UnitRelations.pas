@@ -1,9 +1,9 @@
 ﻿/// <summary>Teil „Unit-Beziehungen“ des Moduls Analyse: Dienste von Base hereinreichen, starten und stoppen.</summary>
 /// <remarks>
-/// Fenster „Unit-Beziehungen“ (#593) und die Kosten einer interface-Änderung im Atlas-Statusfeld (#554): Anfragen an den
-/// Server, Änderungen am Code, Ergebnisfenster und Takt (#4009, Atlas.IDE.Analysis.Shell.Throttles). Die Komposition
-/// meldet den Teil an; UseUnitRelations gilt ab der Anmeldung des Moduls, ReleaseUnitRelations löst beim Abmelden
-/// (Regel 3).</remarks>
+/// Fenster „Unit-Beziehungen“ (#593) und die Kosten einer interface-Änderung im Atlas-Statusfeld (#554): Anfragen an
+/// den Server, Änderungen am Code, Ergebnisfenster und Takt (#4009, Atlas.IDE.Analysis.Shell.Throttles). Die
+/// Komposition meldet den Teil an; UseUnitRelations gilt ab der Anmeldung des Moduls, ReleaseUnitRelations löst beim
+/// Abmelden (Regel 3).</remarks>
 unit Atlas.IDE.Analysis.Shell.UnitRelations;
 
 interface

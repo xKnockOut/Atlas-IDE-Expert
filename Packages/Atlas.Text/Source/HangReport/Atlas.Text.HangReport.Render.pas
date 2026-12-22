@@ -65,9 +65,9 @@ type
 {$SCOPEDENUMS ON}
   THangTextId = (Title, Summary, VersionUnknown, SessionOne, SessionMany, HangOne, HangMany, TogetherSummary,
     CountLine, CountOne, CountMany, Times, Frames, Memory, AddressSpace, NoHangs, CausesInAtlas, NotSolvable,
-    NoAtlasInStack, NoActionNamed, VerdictNew, VerdictKnown, VerdictKnownStill, VerdictFixed, VerdictNotAtlas, VerdictUnclear,
-    AdviceGone, AdviceGoneNoVersion, AdviceStill, AdviceNew, AdviceNotAtlas, KnownNote, NotLoaded, NotesHeader,
-    NoCaller, NeedsSymbols);
+    NoAtlasInStack, NoActionNamed, VerdictNew, VerdictKnown, VerdictKnownStill, VerdictFixed, VerdictNotAtlas,
+    VerdictUnclear, AdviceGone, AdviceGoneNoVersion, AdviceStill, AdviceNew, AdviceNotAtlas, KnownNote, NotLoaded,
+    NotesHeader, NoCaller, NeedsSymbols);
 {$SCOPEDENUMS OFF}
 
 const

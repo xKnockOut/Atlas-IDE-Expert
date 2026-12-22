@@ -32,7 +32,7 @@ type
     procedure TearDown;
     [Test]
     procedure RunningFeatureTicks;
-    /// <summary>Abgeschaltet räumt das Fenster auf (ausgeblendete Symbole zurückgeben), statt still zu stehen.</summary>
+    /// <summary>Abgeschaltet räumt das Fenster auf (ausgeblendete Symbole zurück), statt still zu stehen.</summary>
     [Test]
     procedure SwitchedOffFeatureRests;
     [Test]

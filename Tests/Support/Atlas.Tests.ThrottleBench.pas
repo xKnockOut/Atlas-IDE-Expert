@@ -1,9 +1,10 @@
 ﻿/// <summary>Prüfbank für die Bremsen eines Moduls (#4009): Registry, angemeldetes Modul und echte Hänger-Sicherung.
 /// </summary>
 /// <remarks>
-/// Prüfbank für die Bremsen eines Moduls (#4009): Ein Modul ohne eigene Arbeit meldet sich bei einer eigenen Registry an;
-/// der Test stellt darüber seine Bremsen bereit. Hang lässt die echte Hänger-Sicherung einen Hänger der Funktion zählen,
-/// TickMs nennt den Takt, den die Funktion danach nimmt. Das Protokoll geht in einen eigenen Ordner.</remarks>
+/// Prüfbank für die Bremsen eines Moduls (#4009): Ein Modul ohne eigene Arbeit meldet sich bei einer eigenen Registry
+/// an; der Test stellt darüber seine Bremsen bereit. Hang lässt die echte Hänger-Sicherung einen Hänger der Funktion
+/// zählen, TickMs nennt den Takt, den die Funktion danach nimmt. Das Protokoll geht in einen eigenen Ordner.
+/// </remarks>
 unit Atlas.Tests.ThrottleBench;
 
 interface

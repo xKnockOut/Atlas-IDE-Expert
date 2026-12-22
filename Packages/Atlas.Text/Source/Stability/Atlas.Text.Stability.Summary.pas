@@ -92,6 +92,7 @@ begin
       end;
     TStabilityKind.CompilerInternal:
       Inc(AVersion.CompilerErrors);
+    TStabilityKind.Brake: ;
   end;
 end;
 

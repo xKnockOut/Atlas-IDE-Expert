@@ -97,8 +97,6 @@ type
     procedure SetOpen(AOpen: Boolean);
     /// <summary>Verbindet Bilder und Ereignisse des Frames AFrame.</summary>
     procedure Wire(AFrame: TAtlasStructureFrame);
-    /// <summary>Setzt ein schwebendes Fenster an seine Stelle.</summary>
-    procedure Place;
     /// <summary>Ein Durchgang des Takts, geschützt aufgerufen: folgt Sichtbarkeit, Formular und Auswahl.</summary>
     procedure Follow;
     /// <summary>Ein Durchgang bei abgeschalteter Funktion (#4009): gibt auf der Formularfläche ausgeblendete Symbole
@@ -236,6 +234,31 @@ begin
   begin
     Result := TComponentClass(mClass);
   end;
+end;
+
+/// <summary>Setzt das schwebende Fenster AForm an den rechten Rand des Editorfensters; ein angedocktes bleibt.
+/// </summary>
+procedure PlaceBesideEditor(AForm: TCustomForm);
+var
+  mEditors: INTAEditorServices;
+  mEdit: TRect;
+  mWidth: Integer;
+begin
+  if (AForm = nil) or (AForm.Parent <> nil) then
+  begin
+    // Schon angedockt: dort lassen.
+    Exit;
+  end;
+  if not Supports(BorlandIDEServices, INTAEditorServices, mEditors) or (mEditors.TopEditWindow = nil) or
+    (mEditors.TopEditWindow.Form = nil) then
+  begin
+    Exit;
+  end;
+  mEdit := mEditors.TopEditWindow.Form.BoundsRect;
+  // Ganzzahlig wie MulDiv, ohne Winapi.Windows (Zahl der Units).
+  mWidth := (cWindowWidth * AForm.CurrentPPI + cBasePpi div 2) div cBasePpi;
+  // Danach dockt man es wie jedes Fenster der IDE an.
+  AForm.SetBounds(mEdit.Right - mWidth, mEdit.Top, mWidth, mEdit.Height);
 end;
 
 function CanDrop: Boolean;
@@ -387,7 +410,7 @@ begin
   end;
   if mCreated then
   begin
-    Place;
+    PlaceBesideEditor(FHost.Form);
   end;
   Wire(Frame);
   FSignature := '';
@@ -466,31 +489,6 @@ begin
     begin
       Painted;
     end;
-end;
-
-procedure TAtlasIdeStructure.Place;
-var
-  mEditors: INTAEditorServices;
-  mEdit: TRect;
-  mForm: TCustomForm;
-  mWidth: Integer;
-begin
-  mForm := FHost.Form;
-  if (mForm = nil) or (mForm.Parent <> nil) then
-  begin
-    // Schon angedockt: dort lassen.
-    Exit;
-  end;
-  if not Supports(BorlandIDEServices, INTAEditorServices, mEditors) or (mEditors.TopEditWindow = nil) or
-    (mEditors.TopEditWindow.Form = nil) then
-  begin
-    Exit;
-  end;
-  mEdit := mEditors.TopEditWindow.Form.BoundsRect;
-  // Ganzzahlig wie MulDiv, ohne Winapi.Windows (Zahl der Units).
-  mWidth := (cWindowWidth * mForm.CurrentPPI + cBasePpi div 2) div cBasePpi;
-  // Schwebend am rechten Rand des Editorfensters; danach dockt man es wie jedes Fenster der IDE an.
-  mForm.SetBounds(mEdit.Right - mWidth, mEdit.Top, mWidth, mEdit.Height);
 end;
 
 procedure TAtlasIdeStructure.Follow;

@@ -40,7 +40,6 @@ uses
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Platform.TeamFile,
   Atlas.IDE.Base.Platform.StructureSwitch,
-  Atlas.IDE.Base.Platform.Undo.Changes,
   Atlas.IDE.Base.Platform.ExitPoints,
   Atlas.IDE.Base.Core.Diagnostics.KnownPackages,
   Atlas.IDE.Base.Shell.Composition.Session,
@@ -142,7 +141,7 @@ end;
 procedure AddToolFeatures;
 begin
   // Änderungsprotokoll vor den Tasten: Strg+Alt+Z braucht es (#721).
-  Features.Add('Undo', TAtlasSafeLevel.Safe, UndoStarted, StartUndo, TAtlasIdeUndo.Stop);
+  Features.Add('Undo', TAtlasSafeLevel.Safe, UndoStarted, StartUndo, StopUndo);
   // Update-Prüfung nur nach Zustimmung und höchstens alle zwölf Stunden (#495).
   Features.Add('Updates', TAtlasSafeLevel.Safe, UpdatesStarted, StartUpdates, StopUpdates);
   Features.Add('EditorKeys', TAtlasSafeLevel.Safe, EditorKeysStarted, StartEditorKeys, StopEditorKeys);

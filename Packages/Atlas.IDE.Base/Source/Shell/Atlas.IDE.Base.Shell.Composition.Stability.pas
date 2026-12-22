@@ -183,6 +183,8 @@ begin
   end;
   mFeature := TAtlasGuard.FeatureName(AVerdict.Feature);
   case AVerdict.Stage of
+    // Nur gezählt: Das Buch hat den Hänger selbst schon.
+    TAtlasHangStage.Counted: ;
     TAtlasHangStage.Braked:
       RecorderInstance.Brake(mFeature, TAtlasHangGuardTexts.Reason(AVerdict));
     TAtlasHangStage.SwitchedOff:

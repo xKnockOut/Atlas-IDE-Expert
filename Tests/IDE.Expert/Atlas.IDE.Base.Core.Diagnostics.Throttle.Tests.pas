@@ -29,7 +29,8 @@ type
     procedure OtherIntervalsStretchAlike;
     [Test]
     procedure NormalEndsTheBrake;
-    /// <summary>Eine Stufe außerhalb von 1 bis cMaxLevel gilt als die nächste gültige; 0 ist der normale Takt.</summary>
+    /// <summary>Eine Stufe außerhalb von 1 bis cMaxLevel gilt als die nächste gültige; 0 ist der normale Takt.
+    /// </summary>
     [Test]
     procedure LevelsAreLimited;
     [Test]
