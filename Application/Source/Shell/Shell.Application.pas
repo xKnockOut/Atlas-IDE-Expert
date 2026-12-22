@@ -35,6 +35,7 @@ uses
   Core.Bootstrap,
   Core.Linter.Output,
   Shell.Composition,
+  Shell.Composition.MergeRisks,
   Shell.Composition.StatusPage,
   Shell.Mcp,
   Shell.ReplayServer,
@@ -66,8 +67,8 @@ begin
   Result := TFindingsOutput.cExitClean;
 end;
 
-/// <summary>Berichtsmodi, deren Ziel aus --check nur das Projekt nennt (Architektur, Tests, Abfrage, Doku, Lecks,
-/// Absturzadresse); False, wenn keiner gewählt ist.</summary>
+/// <summary>Berichtsmodi, deren Ziel aus --check nur das Projekt nennt (Architektur, Tests, Zusammenführen, Abfrage,
+/// Doku, Lecks, Absturzadresse); False, wenn keiner gewählt ist.</summary>
 function RunReportMode(const AOptions: TCommandLineOptions; out AResult: Integer): Boolean;
 begin
   Result := True;
@@ -80,6 +81,11 @@ begin
   else if AOptions.AffectedTests then
   begin
     AResult := TLinterShell.AffectedTests(AOptions);
+  end
+  // Fehler erst nach dem Zusammenführen (#3637): das Ziel aus --check ist hier das Projekt des Index.
+  else if AOptions.MergeRisks then
+  begin
+    AResult := TShellMergeRisks.CommandLine(AOptions);
   end
   // Code-Abfrage (#1351): das Ziel aus --check ist hier nur das Projekt der Abfrage.
   else if AOptions.QueryText <> '' then

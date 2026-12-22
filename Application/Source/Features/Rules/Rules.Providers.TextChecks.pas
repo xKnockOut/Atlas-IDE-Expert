@@ -3,7 +3,8 @@
 /// <remarks>
 /// Anbieter von IRuleTextChecks (Rules.Contract.Api): TFileChecker.CheckText je Datei mit den Regeln,
 /// Projekten und Symbolen, die der Host beim Anlegen mitgibt, wie bisher bei den Prüfungen der MCP-Werkzeuge.
-/// CheckOver (get_merge_risks, #3637) ersetzt dabei den Index des Projekts durch eine Kopie mit einem anderen Stand.
+/// CheckOver (get_merge_risks, #3637) ersetzt dabei den Index des Projekts durch eine Kopie mit einem anderen Stand
+/// und prüft auf Wunsch nur ausgewählte Regeln.
 /// </remarks>
 unit Rules.Providers.TextChecks;
 
@@ -26,8 +27,8 @@ type
     function Check(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings):
       TArray<TRuleFinding>;
     /// <inheritdoc/>
-    function CheckOver(const AIndex: ISymbolIndex; const AFileName, ARelativePath, AText: string;
-      const ASettings: TServerSettings): TArray<TRuleFinding>;
+    function CheckOver(const AIndex: ISymbolIndex; const ARules: TArray<string>; const AFileName, ARelativePath,
+      AText: string; const ASettings: TServerSettings): TArray<TRuleFinding>;
     /// <inheritdoc/>
     function Actions(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings;
       const ARange: TTextRange): TArray<TCodeAction>;
@@ -36,8 +37,30 @@ type
 implementation
 
 uses
+  System.StrUtils,
   Atlas.Common.Findings.Scopes,
+  Rules.Contract,
   Rules.CodeActions;
+
+/// <summary>Regeln aus ARules mit einer Id in AIds; alle ohne Ids.</summary>
+function RulesOf(const ARules: TArray<IRule>; const AIds: TArray<string>): TArray<IRule>;
+var
+  mRule: IRule;
+begin
+  if AIds = nil then
+  begin
+    Result := ARules;
+    Exit;
+  end;
+  Result := nil;
+  for mRule in ARules do
+  begin
+    if MatchText(mRule.Descriptor.Id, AIds) then
+    begin
+      Result := Result + [mRule];
+    end;
+  end;
+end;
 
 { TRuleTextChecksProvider }
 
@@ -50,8 +73,8 @@ begin
     TCheckOrigin.ForFile(FProject, FSource, AFileName), mScopes);
 end;
 
-function TRuleTextChecksProvider.CheckOver(const AIndex: ISymbolIndex; const AFileName, ARelativePath,
-  AText: string; const ASettings: TServerSettings): TArray<TRuleFinding>;
+function TRuleTextChecksProvider.CheckOver(const AIndex: ISymbolIndex; const ARules: TArray<string>;
+  const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings): TArray<TRuleFinding>;
 var
   mOrigin: TCheckOrigin;
   mScopes: TFindingScopes;
@@ -61,7 +84,7 @@ begin
   mOrigin.Project.Services.EnsureUnit := nil;
   mOrigin.Project.Services.NameFacts := nil;
   mOrigin.Project.Services.Memory := nil;
-  Result := TFileChecker.CheckText(FRules, ASettings, ARelativePath, AText, mOrigin, mScopes);
+  Result := TFileChecker.CheckText(RulesOf(FRules, ARules), ASettings, ARelativePath, AText, mOrigin, mScopes);
 end;
 
 function TRuleTextChecksProvider.Actions(const AFileName, ARelativePath, AText: string;
