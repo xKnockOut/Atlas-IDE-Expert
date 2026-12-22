@@ -67,7 +67,8 @@ uses
   Atlas.VersionControl.Repository.CommitSplit,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.CommitSplit,
-  Atlas.VersionControl.Repository.Tools;
+  Atlas.VersionControl.Repository.Tools,
+  Atlas.Tests.Wait;
 
 type
   /// <summary>Lauf, der beim Commit 2 steht.</summary>
@@ -108,21 +109,11 @@ begin
   Result := TEncoding.UTF8.GetString(TAtlasVcsSplitContent.Compose(Raw(AOld), Raw(ANew), ABlocks, ACommit));
 end;
 
-/// <summary>Abbruch, der immer angefordert ist.</summary>
-function Always: TFunc<Boolean>;
-begin
-  Result :=
-    function: Boolean
-    begin
-      Result := True;
-    end;
-end;
-
 { TStoppedRun }
 
 procedure TStoppedRun.Rollback(var AResult: TAtlasVcsSplitResult);
 begin
-  Cancelled := TAtlasVcsCancellation.Requested(Always());
+  Cancelled := TAtlasVcsCancellation.Requested(TTestCondition.Always());
   if Broken then
   begin
     raise EInOutError.Create('gesperrt');
@@ -293,7 +284,7 @@ begin
     mRun.Undo(mError, mResult);
     Assert.IsFalse(mRun.Cancelled);
     Assert.AreEqual<TAtlasVcsSplitProblem>(TAtlasVcsSplitProblem.Rejected, mResult.Problem);
-    Assert.IsTrue(TAtlasVcsCancellation.Requested(Always()));
+    Assert.IsTrue(TAtlasVcsCancellation.Requested(TTestCondition.Always()));
   finally
     mError.Free;
     mRun.Free;

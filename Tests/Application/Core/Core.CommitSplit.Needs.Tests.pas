@@ -40,22 +40,8 @@ type
 implementation
 
 uses
-  System.SysUtils;
-
-/// <summary>Geänderte Datei APath; Zeilen durch | getrennt, '' = Datei fehlt in dem Stand.</summary>
-function Changed(const APath, AOld, ANew: string): TBreakingChangeFile;
-begin
-  Result := Default(TBreakingChangeFile);
-  Result.Path := APath;
-  if AOld <> '' then
-  begin
-    Result.OldLines := AOld.Split(['|']);
-  end;
-  if ANew <> '' then
-  begin
-    Result.NewLines := ANew.Split(['|']);
-  end;
-end;
+  System.SysUtils,
+  Atlas.Tests.ChangedFile;
 
 /// <summary>Abhängigkeiten, wenn jede Datei ein eigener Commit ist.</summary>
 function NeedsOf(const AFiles: TArray<TBreakingChangeFile>): TArray<TArray<TCommitSplitNeed>>;
