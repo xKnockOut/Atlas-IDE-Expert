@@ -1120,6 +1120,7 @@ uses
   Lsp.EnclosingConditions in 'Source\Features\Lsp\Lsp.EnclosingConditions.pas',
   Lsp.ConditionTypes in 'Source\Features\Lsp\Lsp.ConditionTypes.pas',
   Lsp.ConditionSafety in 'Source\Features\Lsp\Lsp.ConditionSafety.pas',
+  Lsp.ConditionBreakdown in 'Source\Features\Lsp\Lsp.ConditionBreakdown.pas',
   Lsp.DebugVariables in 'Source\Features\Lsp\Lsp.DebugVariables.pas',
   Lsp.DebugScope in 'Source\Features\Lsp\Lsp.DebugScope.pas',
   Lsp.RoutineParameters in 'Source\Features\Lsp\Lsp.RoutineParameters.pas',

@@ -1220,6 +1220,7 @@ Atlas.Common.Index.DocWiki.Tests
 Lsp.EnclosingConditions.Tests
 Lsp.ConditionTypes.Tests
 Lsp.ConditionSafety.Tests
+Lsp.ConditionBreakdown.Tests
 Lsp.DebugVariables.Tests
 Lsp.DebugScope.Tests
 Lsp.UpcomingConditions.Tests
