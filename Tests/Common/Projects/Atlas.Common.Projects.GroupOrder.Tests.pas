@@ -24,6 +24,12 @@ type
     [Test]
     procedure CycleNamesItsPath;
     [Test]
+    procedure BuildOrderPutsNeededProjectsFirst;
+    [Test]
+    procedure BuildOrderEndsWithCycle;
+    [Test]
+    procedure NeededProjectsNamesDirectOnes;
+    [Test]
     procedure LoadReadsRequiresOfPackages;
     [Test]
     procedure LoadReadsDcpReferencesAndRuntimePackages;
@@ -136,6 +142,37 @@ end;
 procedure TGroupOrderTests.PackageOutsideTheGroupIsIgnored;
 begin
   Assert.AreEqual(0, Integer(Length(TGroupOrder.Check([Member('Windows', ['rtl', 'vcl'], [])]))));
+end;
+
+procedure TGroupOrderTests.BuildOrderPutsNeededProjectsFirst;
+var
+  mOrder: TArray<string>;
+begin
+  // App braucht Win (genutztes Package), Win braucht Common (eingetragen); Tools braucht nichts und behält seinen
+  // Platz hinter App.
+  mOrder := TGroupOrder.BuildOrder([Member('App', ['Win', 'rtl'], []), Member('Tools', [], []),
+    Member('Win', [], ['Common']), Member('Common', [], [])]);
+  Assert.AreEqual('C:\Work\Grp\Common.dproj;C:\Work\Grp\Win.dproj;C:\Work\Grp\App.dproj;' +
+    'C:\Work\Grp\Tools.dproj', string.Join(';', mOrder));
+end;
+
+procedure TGroupOrderTests.BuildOrderEndsWithCycle;
+begin
+  Assert.AreEqual(2, Integer(Length(TGroupOrder.BuildOrder([Member('A', ['B'], []), Member('B', ['A'], [])]))),
+    'jedes Projekt genau einmal');
+end;
+
+procedure TGroupOrderTests.NeededProjectsNamesDirectOnes;
+var
+  mMembers: TArray<TGroupMember>;
+begin
+  mMembers := [Member('App', ['Win', 'rtl'], []), Member('Win', [], ['Common']), Member('Common', [], [])];
+  Assert.AreEqual('C:\Work\Grp\Win.dproj', string.Join(';', TGroupOrder.NeededProjects(mMembers,
+    'c:\work\grp\App.dproj')));
+  Assert.AreEqual('C:\Work\Grp\Common.dproj', string.Join(';', TGroupOrder.NeededProjects(mMembers,
+    'C:\Work\Grp\Win.dproj')));
+  Assert.AreEqual(0, Integer(Length(TGroupOrder.NeededProjects(mMembers, 'C:\Work\Grp\Common.dproj'))));
+  Assert.AreEqual(0, Integer(Length(TGroupOrder.NeededProjects(mMembers, 'C:\Work\Grp\Fremd.dproj'))));
 end;
 
 procedure TGroupOrderTests.CycleNamesItsPath;

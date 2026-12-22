@@ -870,6 +870,7 @@ contains
   Atlas.Plugin.Build.Contract.InternalError in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Contract.InternalError.pas',
   Atlas.Plugin.Build.ErrorInsightCheck in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.ErrorInsightCheck.pas',
   Atlas.Plugin.Build.Contract.Matrix in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Contract.Matrix.pas',
+  Atlas.Plugin.Build.Contract.Twin in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Contract.Twin.pas',
   Atlas.Plugin.Build.Twin in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Twin.pas',
   Atlas.Plugin.Build.TwinSnapshot in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.TwinSnapshot.pas',
   Atlas.Plugin.Build.TwinTestRun in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.TwinTestRun.pas',

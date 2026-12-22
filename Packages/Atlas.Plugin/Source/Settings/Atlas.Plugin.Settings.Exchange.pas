@@ -39,6 +39,9 @@ const
   /// <summary>Werte von build.twin.trigger (#2303) wie TAtlasTwinTrigger (Modul Build), in der Reihenfolge der Auswahl
   /// im Optionsdialog; der erste ist die Vorgabe und gilt für Unbekanntes. Der Test hält beide gleich.</summary>
   cBuildTwinTriggerNames: array[0..2] of string = ('manual', 'commit', 'idle');
+  /// <summary>Werte von build.twin.way (#2303) wie --build-way des Servers, in der Reihenfolge der Auswahl im
+  /// Optionsdialog, die zweite IDE zuletzt; der erste ist die Vorgabe und gilt für Unbekanntes.</summary>
+  cBuildTwinWayNames: array[0..2] of string = ('auto', 'compiler', 'ide');
 
 type
   TAtlasSettingsReadInteger = reference to function(const AName: string; ADefault: Integer): Integer;

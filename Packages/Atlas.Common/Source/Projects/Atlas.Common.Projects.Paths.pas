@@ -47,6 +47,9 @@ type
     /// <summary>Ausgabeordner AName (etwa DCC_ExeOutput) von AProject mit eingesetzter Plattform und
     /// Konfiguration, absolut zum Projektordner; '' ohne.</summary>
     class function OutputOf(const AProject: TProjectInfo; const AName: string): string; static;
+    /// <summary>Programm (.exe), das AProject mit seiner Konfiguration und Plattform baut: im Ordner DCC_ExeOutput,
+    /// sonst neben der Projektdatei, mit dem Namen der Hauptdatei. Ob es sie gibt, prüft der Aufrufer.</summary>
+    class function ExecutableOf(const AProject: TProjectInfo): string; static;
     /// <summary>Wert der Eigenschaft AName von AProject (ohne Beachtung der Groß-/Kleinschreibung, der letzte
     /// gewinnt); '' ohne.</summary>
     class function PropertyOf(const AProject: TProjectInfo; const AName: string): string; static;
@@ -337,6 +340,23 @@ begin
   begin
     Result := Copy(Result, Length(mFolder) + 2, MaxInt);
   end;
+end;
+
+class function TProjectPaths.ExecutableOf(const AProject: TProjectInfo): string;
+var
+  mFolder, mSource: string;
+begin
+  mFolder := OutputOf(AProject, 'DCC_ExeOutput');
+  if mFolder = '' then
+  begin
+    mFolder := DirectoryOf(AProject.FileName);
+  end;
+  mSource := AProject.MainSource;
+  if mSource = '' then
+  begin
+    mSource := AProject.FileName;
+  end;
+  Result := Combine(mFolder, BaseName(mSource) + '.exe');
 end;
 
 class function TProjectPaths.OutputOf(const AProject: TProjectInfo; const AName: string): string;

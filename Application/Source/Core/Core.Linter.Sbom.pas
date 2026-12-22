@@ -65,8 +65,8 @@ function RequestOf(const AOptions: TCommandLineOptions; out ARequest: TCoreSbomR
 begin
   ARequest := Default(TCoreSbomRequest);
   ARequest.Target := AOptions.SbomTarget;
-  ARequest.Config := AOptions.SbomConfig;
-  ARequest.Platform := AOptions.SbomPlatform;
+  ARequest.Config := AOptions.ProjectConfig;
+  ARequest.Platform := AOptions.ProjectPlatform;
   ARequest.MapFile := AOptions.SbomMap;
   ARequest.OutputFile := AOptions.OutputFile;
   Result := TSbom.TryParseFormat(AOptions.SbomFormatText, ARequest.Format);

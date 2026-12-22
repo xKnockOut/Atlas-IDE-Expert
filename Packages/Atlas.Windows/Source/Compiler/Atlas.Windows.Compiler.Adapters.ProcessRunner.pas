@@ -62,6 +62,8 @@ uses
 const
   /// <summary>Exit-Code eines über Cancel beendeten Prozesses.</summary>
   cCancelledExitCode = 1;
+  /// <summary>BELOW_NORMAL_PRIORITY_CLASS aus WinBase.h: hinter allem, was der Benutzer gerade tut.</summary>
+  cBelowNormalPriority = $00004000;
 
 { TRunningProcess }
 
@@ -149,6 +151,11 @@ begin
   mLaunch := TAtlasProcessLaunch.Create(ARequest.Executable, CommandLineOf(ARequest), ARequest.WorkingDir, 0,
     AWritePipe, AWritePipe);
   mLaunch.Hidden := True;
+  if ARequest.LowPriority then
+  begin
+    // Kindprozesse erben die Klasse, auch der Compiler hinter MSBuild.
+    mLaunch.Flags := mLaunch.Flags or cBelowNormalPriority;
+  end;
   if AJob <> nil then
   begin
     mLaunch.Flags := mLaunch.Flags or CREATE_SUSPENDED;

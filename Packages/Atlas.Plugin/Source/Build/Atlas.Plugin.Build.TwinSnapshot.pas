@@ -1,8 +1,8 @@
-﻿/// <summary>Bau-Zwilling: Kopie des Arbeitsstands, aus der die zweite IDE baut.</summary>
+﻿/// <summary>Bau-Zwilling: Kopie des Arbeitsstands, aus der im Hintergrund gebaut wird.</summary>
 /// <remarks>
-/// Bau-Zwilling (#2303), Kopie des Arbeitsstands ohne VCL, Open Tools API und Prozesse: Die zweite IDE baut nicht im
-/// Arbeitsordner des Benutzers, sondern in einer Kopie. So stört das Weiterschreiben den Bau nicht, ungespeicherte
-/// Puffer sind dabei, und beide IDEs schreiben nie dieselben Ausgaben.
+/// Bau-Zwilling (#2303), Kopie des Arbeitsstands ohne VCL, Open Tools API und Prozesse: MSBuild oder die zweite
+/// IDE baut nicht im Arbeitsordner des Benutzers, sondern in einer Kopie. So stört das Weiterschreiben den Bau nicht,
+/// ungespeicherte Puffer sind dabei, und Zwilling und eigene IDE schreiben nie dieselben Ausgaben.
 /// - Update gleicht die Kopie mit der Wurzel ab. Es kopiert nur Dateien, deren Größe oder Zeit sich seit dem letzten
 ///   Abgleich geändert hat (Merkdatei .atlas-twin in der Kopie), und löscht nur, was es selbst einmal kopiert hat: Die
 ///   Ausgaben des Zwillings bleiben liegen, der nächste make übersetzt nur Geändertes.

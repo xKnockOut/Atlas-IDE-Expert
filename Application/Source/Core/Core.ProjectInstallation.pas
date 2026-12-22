@@ -1,8 +1,9 @@
 ﻿/// <summary>Wählt die Delphi-Installation zu einer Projektdatei und wertet das Projekt mit ihr aus.</summary>
 /// <remarks>
-/// Host-Rolle Core: Installation zu einem Projekt außerhalb des geladenen Arbeitsbereichs, gemeinsam für die Stückliste
-/// (Core.Sbom) und den Bau je Stand (Core.ProjectBuild): die Version aus delphiVersion, sonst zur ProjectVersion, sonst
-/// die neueste, wie der Index. Die Installationen kommen von der Shell (TCoreWorkspaceFactories).</remarks>
+/// Host-Rolle Core: Installation zu einem Projekt außerhalb des geladenen Arbeitsbereichs, gemeinsam für die
+/// Stückliste (Core.Sbom), den Bau je Stand (Core.ProjectBuild) und --build (Core.BackgroundBuild): die Version aus
+/// delphiVersion, sonst zur ProjectVersion, sonst die neueste, wie der Index. Die Installationen kommen von der Shell
+/// (TCoreWorkspaceFactories).</remarks>
 unit Core.ProjectInstallation;
 
 interface
@@ -19,7 +20,7 @@ type
     /// <summary>Pfade und Variablen; nil, wenn die Version nicht installiert oder nicht lesbar ist.</summary>
     Paths: ILibraryPathProvider;
     /// <summary>Installation für AProjectFile; AConfigured: delphiVersion aus den Einstellungen ('' = keine).
-    /// </summary>
+    /// Fehlt die Datei (Eintrag einer Gruppe), zählen nur AConfigured und die neueste.</summary>
     class function Choose(const AProjectFile, AConfigured: string; const AFactories: TCoreWorkspaceFactories):
       TProjectInstallation; static;
     /// <summary>Wertet AFile für AConfig und APlatform ('' = Vorgaben der Datei) mit den Variablen der Installation
@@ -32,6 +33,7 @@ type
 implementation
 
 uses
+  System.SysUtils,
   Atlas.Common.Compiler.CommandLine,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Projects.DelphiVersions,
@@ -42,11 +44,16 @@ class function TProjectInstallation.Choose(const AProjectFile, AConfigured: stri
   const AFactories: TCoreWorkspaceFactories): TProjectInstallation;
 var
   mInstalled: TArray<string>;
+  mProjectVersion: string;
 begin
   Result := Default(TProjectInstallation);
+  mProjectVersion := '';
+  if FileExists(AProjectFile) then
+  begin
+    mProjectVersion := TDelphiVersions.ProjectVersionOf(TFileEncoding.LoadText(AProjectFile));
+  end;
   mInstalled := AFactories.Versions;
-  Result.Version := TDelphiVersions.Choose(AConfigured,
-    TDelphiVersions.ProjectVersionOf(TFileEncoding.LoadText(AProjectFile)), mInstalled);
+  Result.Version := TDelphiVersions.Choose(AConfigured, mProjectVersion, mInstalled);
   if not TDelphiVersions.IsInstalled(Result.Version, mInstalled) then
   begin
     Exit;

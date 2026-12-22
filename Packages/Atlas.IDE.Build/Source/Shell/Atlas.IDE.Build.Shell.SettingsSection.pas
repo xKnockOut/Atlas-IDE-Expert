@@ -239,6 +239,12 @@ end;
 procedure TAtlasBuildSettingsSection.BuildTwin;
 begin
   Switch('build.twin.enabled', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinEnabled));
+  // Reihenfolge wie cBuildTwinWayNames.
+  Choice('build.twin.way', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinWay),
+    [TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinWayAuto),
+    TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinWayCompiler),
+    TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinWayIde)],
+    [cBuildTwinWayNames[0], cBuildTwinWayNames[1], cBuildTwinWayNames[2]]);
   Line('build.twin.script', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinScript));
   Line('build.twin.targets', TAtlasBuildTexts.Text(TAtlasBuildTextId.SettingsTwinTargets));
   // Reihenfolge wie cBuildTwinTriggerNames.

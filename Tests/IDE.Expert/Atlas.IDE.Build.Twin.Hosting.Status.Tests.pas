@@ -9,6 +9,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.Plugin.Build.Contract.Matrix,
+  Atlas.Plugin.Build.Contract.Twin,
   Atlas.IDE.Build.Twin.Contract,
   Atlas.IDE.Build.Twin.Hosting.Status;
 
@@ -54,6 +55,9 @@ type
     procedure RefusedStartKeepsTheLastResult;
     [Test]
     procedure RowsOfTheCopyNameTheOriginal;
+    /// <summary>Der Weg wird einmal gemeldet und bleibt stehen; ein unbekannter ändert nichts.</summary>
+    [Test]
+    procedure WayIsReportedOnce;
     [Test]
     procedure EveryStepIsReported;
   end;
@@ -274,6 +278,21 @@ begin
   FStatus.BeginTarget(0, 'Win64/Debug');
   FStatus.TakeProgress([TMatrixRows.Project('kopie' + PathDelim + 'A.dproj', TAtlasMatrixState.Building)]);
   Assert.AreEqual('original' + PathDelim + 'A.dproj', FState.Rows[0].Combo.Project);
+end;
+
+procedure TAtlasTwinStatusTests.WayIsReportedOnce;
+var
+  mBefore: Integer;
+begin
+  BeginRun(1);
+  mBefore := FChanges;
+  FStatus.TakeWay(TAtlasTwinWay.Unknown);
+  Assert.AreEqual(mBefore, FChanges);
+  FStatus.TakeWay(TAtlasTwinWay.Compiler);
+  FStatus.TakeWay(TAtlasTwinWay.Compiler);
+  FStatus.TakeWay(TAtlasTwinWay.Unknown);
+  Assert.AreEqual(mBefore + 1, FChanges);
+  Assert.AreEqual(Ord(TAtlasTwinWay.Compiler), Ord(FState.Way));
 end;
 
 procedure TAtlasTwinStatusTests.EveryStepIsReported;

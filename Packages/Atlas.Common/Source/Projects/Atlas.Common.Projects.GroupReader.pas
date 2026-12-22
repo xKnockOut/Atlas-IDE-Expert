@@ -3,7 +3,8 @@
 /// Liest die Projekte einer Projektgruppe (.groupproj, #648). Die Datei ist ein
 /// MSBuild-Projekt; jedes Projekt steht als &lt;Projects Include="…"&gt; in einer
 /// ItemGroup, relativ zum Ordner der Gruppe. Übernommen werden nur
-/// Delphi-Projekte (.dproj), in Dateireihenfolge und ohne Duplikate.</remarks>
+/// Delphi-Projekte (.dproj), in Dateireihenfolge und ohne Duplikate; auf Wunsch
+/// auch C++-Projekte (.cbproj) für den, der die ganze Gruppe baut.</remarks>
 unit Atlas.Common.Projects.GroupReader;
 
 interface
@@ -25,8 +26,10 @@ type
   TGroupProjReader = class
   public
     /// <summary>Projekte (.dproj) aus AText der Gruppe AFileName mit ihren eingetragenen Abhängigkeiten, je Datei
-    /// einmal, in Dateireihenfolge. EProjectError bei ungültigem XML.</summary>
-    class function ReadMembers(const AFileName, AText: string): TArray<TGroupProjMember>; static;
+    /// einmal, in Dateireihenfolge; mit AWithCpp auch C++-Projekte (.cbproj). EProjectError bei ungültigem
+    /// XML.</summary>
+    class function ReadMembers(const AFileName, AText: string; AWithCpp: Boolean = False):
+      TArray<TGroupProjMember>; static;
     /// <summary>Absolute Pfade der Delphi-Projekte aus AText der Gruppe AFileName. EProjectError bei ungültigem
     /// XML.</summary>
     class function Read(const AFileName, AText: string): TArray<string>; static;
@@ -38,6 +41,7 @@ implementation
 
 uses
   Atlas.Common.Projects.Contract,
+  System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Projects.Paths,
@@ -73,9 +77,10 @@ begin
   end;
 end;
 
-/// <summary>Projekte (.dproj) aus einer ItemGroup, relativ zu ADirectory aufgelöst und je Datei einmal.</summary>
-procedure AddProjects(AGroup: TXmlElement; const ADirectory: string; AFound: TList<TGroupProjMember>;
-  ASeen: TDictionary<string, Boolean>);
+/// <summary>Projekte mit einer Endung aus AExtensions aus einer ItemGroup, relativ zu ADirectory aufgelöst und je Datei
+/// einmal.</summary>
+procedure AddProjects(AGroup: TXmlElement; const ADirectory: string; const AExtensions: TArray<string>;
+  AFound: TList<TGroupProjMember>; ASeen: TDictionary<string, Boolean>);
 var
   mIndex: Integer;
   mItem: TXmlElement;
@@ -86,7 +91,7 @@ begin
   begin
     mItem := AGroup[mIndex];
     mInclude := Trim(mItem.Attribute('Include'));
-    if (mItem.Name <> 'Projects') or not SameText(TProjectPaths.Extension(mInclude), '.dproj') then
+    if (mItem.Name <> 'Projects') or not MatchText(TProjectPaths.Extension(mInclude), AExtensions) then
     begin
       Continue;
     end;
@@ -115,8 +120,10 @@ begin
   end;
 end;
 
-class function TGroupProjReader.ReadMembers(const AFileName, AText: string): TArray<TGroupProjMember>;
+class function TGroupProjReader.ReadMembers(const AFileName, AText: string; AWithCpp: Boolean):
+  TArray<TGroupProjMember>;
 var
+  mExtensions: TArray<string>;
   mRoot: TXmlElement;
   mIndex: Integer;
   mDirectory: string;
@@ -128,6 +135,11 @@ begin
   except
     on E: EXmlError do
       Exception.RaiseOuterException(EProjectError.CreateFmt('%s: %s', [AFileName, E.Message]));
+  end;
+  mExtensions := ['.dproj'];
+  if AWithCpp then
+  begin
+    mExtensions := mExtensions + ['.cbproj'];
   end;
   mDirectory := TProjectPaths.DirectoryOf(AFileName);
   mFound := TList<TGroupProjMember>.Create;
@@ -141,7 +153,7 @@ begin
     begin
       if mRoot[mIndex].Name = 'ItemGroup' then
       begin
-        AddProjects(mRoot[mIndex], mDirectory, mFound, mSeen);
+        AddProjects(mRoot[mIndex], mDirectory, mExtensions, mFound, mSeen);
       end;
     end;
     Result := mFound.ToArray;

@@ -384,7 +384,7 @@ begin
   // Doku-Abdeckung und Zahl ihrer Lücken: --doc-visibility, --doc-limit, #4023; Statusseite aller Server:
   // AtlasMonitor zeigt sie im Reiter „Server“, --status-port ist für Rechner ohne Bildschirm, #1902; SCIP-Export für
   // CI und Sourcegraph: --export-scip, #3959; Fehler erst nach dem Zusammenführen für CI und KI-Assistenten:
-  // --merge-risks, --branch, --depth, #3637).
+  // --merge-risks, --branch, --depth, #3637; Bau im Hintergrund für den Bau-Zwilling des Plugins: --build, #2303).
   Result := TArray<string>.Create('--log', '--log-level', '--log-names', '--trace', '--mcp', '--root', '--restricted',
     '--clientprocessid', '--stdio', '--clear-cache', '--index-cache', '--source-root', '--suppression-stats',
     '--suppression-patterns', '--baseline-report', '--prune-baseline', '--min-pattern-size', '--fail-on-match',
@@ -393,7 +393,7 @@ begin
     '--leak-gaps', '--rule-gaps', '--rule-gaps-store', '--run-corpus', '--resolve-address', '--base', '--check-ci',
     '--since', '--packages',
     '--sbom', '--sbom-format', '--config', '--platform', '--map', '--vulnerabilities', '--index-coverage',
-    '--section',
+    '--section', '--build', '--build-mode', '--build-way', '--build-script',
     '--index-verify', '--index-verify-report', '--no-findings-cache', '--verify-findings-cache', '--coverage', '--area',
     '--unit', '--check-file-format', '--measure-coverage', '--doc-visibility', '--doc-limit',
     '--status-port', '--export-scip', '--merge-risks', '--branch', '--depth');

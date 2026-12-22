@@ -34,6 +34,9 @@ type
     /// <summary>Ohne Installation bleibt die erwartete Version; Pfade und Wurzel fehlen.</summary>
     [Test]
     procedure WithoutInstallationNamesVersionOnly;
+    /// <summary>Fehlt die Projektdatei (Eintrag einer Gruppe), gilt die neueste Installation.</summary>
+    [Test]
+    procedure MissingProjectTakesTheNewest;
     /// <summary>Eine unlesbare Installation zählt wie keine.</summary>
     [Test]
     procedure UnreadableInstallationHasNoPaths;
@@ -148,6 +151,15 @@ begin
   Assert.IsTrue(mFound.Paths = nil);
   Assert.AreEqual('', mFound.BdsRoot);
   Assert.AreEqual('App.dpr', ExtractFileName(mFound.ReadProject(FProject, '', '').MainSource));
+end;
+
+procedure TProjectInstallationTests.MissingProjectTakesTheNewest;
+var
+  mInstallation: TProjectInstallation;
+begin
+  mInstallation := TProjectInstallation.Choose(FProject + '.weg', '', Factories(['22.0', '23.0'], False));
+  Assert.AreEqual('23.0', mInstallation.Version);
+  Assert.IsTrue(mInstallation.Paths <> nil);
 end;
 
 procedure TProjectInstallationTests.UnreadableInstallationHasNoPaths;

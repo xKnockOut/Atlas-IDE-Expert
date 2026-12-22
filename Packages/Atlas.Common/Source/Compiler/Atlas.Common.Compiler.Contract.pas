@@ -43,6 +43,9 @@ type
     /// <summary>Mit dem Prozess endet alles, was er selbst gestartet hat, auch bei Cancel (Windows: Job, Linux: eigene
     /// Prozessgruppe). Sonst beendet Cancel nur den Prozess selbst.</summary>
     WholeTree: Boolean;
+    /// <summary>Der Prozess und alles, was er startet, rechnet nur, wenn sonst nichts zu tun ist (Windows: Priorität
+    /// „niedriger als normal“, Linux: nice): Ein Bau im Hintergrund bremst die Arbeit in der IDE nicht.</summary>
+    LowPriority: Boolean;
   end;
 
   TCompilerLineEvent = reference to procedure(const ALine: string);

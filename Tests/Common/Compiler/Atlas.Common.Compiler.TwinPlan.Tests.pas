@@ -26,6 +26,14 @@ type
     [Test]
     procedure WithoutPermissionThereIsNoWayAndNoGuess;
     [Test]
+    procedure WishForCompilerNeverStartsSecondIde;
+    [Test]
+    procedure WishForIdeIgnoresCompiler;
+    [Test]
+    procedure ReasonNamesTheWayOut;
+    [Test]
+    procedure ParsesWish;
+    [Test]
     procedure ParsesTargetsAndDropsInvalidOnes;
     [Test]
     procedure ParsesTrigger;
@@ -39,6 +47,9 @@ type
     procedure WithoutDependencyInfoAllLaterProjectsAreSkipped;
     [Test]
     procedure TransitiveDependenciesAreFollowed;
+    /// <summary>Kreise und viele Wege zum selben Projekt halten die Suche nicht auf.</summary>
+    [Test]
+    procedure CyclesAreFollowedOnce;
     [Test]
     procedure TestsAreSkippedAfterAnyFailure;
     [Test]
@@ -122,6 +133,67 @@ begin
   mChoice := TTwinWays.Choose(TCompilerBackends.Choose(TCompilerBackendSetting.Auto, TCompilerEdition.Missing),
     TCompilerEdition.Missing, True);
   Assert.AreEqual(Ord(TTwinWay.SecondIde), Ord(mChoice.Way), 'ohne dcc: zweite IDE');
+end;
+
+/// <summary>Weg für den Wunsch AWish bei compiler.backend ASetting und der Ausgabe AEdition.</summary>
+function Wished(AWish: TTwinWish; ASetting: TCompilerBackendSetting; AEdition: TCompilerEdition;
+  ASecondIdeAllowed: Boolean): TTwinWayChoice;
+begin
+  Result := TTwinWays.ChooseWished(AWish, TCompilerBackends.Choose(ASetting, AEdition), AEdition, ASecondIdeAllowed);
+end;
+
+procedure TTwinPlanTests.WishForCompilerNeverStartsSecondIde;
+var
+  mChoice: TTwinWayChoice;
+begin
+  mChoice := Wished(TTwinWish.Compiler, TCompilerBackendSetting.Auto, TCompilerEdition.CommandLine, True);
+  Assert.AreEqual(Ord(TTwinWay.Dcc), Ord(mChoice.Way));
+  mChoice := Wished(TTwinWish.Compiler, TCompilerBackendSetting.Auto, TCompilerEdition.NoCommandLine, True);
+  Assert.AreEqual(Ord(TTwinWay.None), Ord(mChoice.Way));
+  Assert.Contains(mChoice.Reason, 'build.twin.way');
+end;
+
+procedure TTwinPlanTests.WishForIdeIgnoresCompiler;
+var
+  mChoice: TTwinWayChoice;
+begin
+  mChoice := Wished(TTwinWish.SecondIde, TCompilerBackendSetting.Auto, TCompilerEdition.CommandLine, True);
+  Assert.AreEqual(Ord(TTwinWay.SecondIde), Ord(mChoice.Way));
+  Assert.AreEqual('', mChoice.Reason);
+  mChoice := Wished(TTwinWish.SecondIde, TCompilerBackendSetting.Off, TCompilerEdition.CommandLine, True);
+  Assert.AreEqual(Ord(TTwinWay.SecondIde), Ord(mChoice.Way), 'compiler.backend gilt nur für den Compiler');
+  mChoice := Wished(TTwinWish.SecondIde, TCompilerBackendSetting.Auto, TCompilerEdition.CommandLine, False);
+  Assert.AreEqual(Ord(TTwinWay.None), Ord(mChoice.Way));
+  Assert.Contains(mChoice.Reason, 'Build-Ide.ps1');
+end;
+
+procedure TTwinPlanTests.ReasonNamesTheWayOut;
+var
+  mChoice: TTwinWayChoice;
+begin
+  // Ohne Compiler und ohne Skript fehlt beides; der Satz nennt das Skript, denn das kann der Benutzer ändern.
+  mChoice := Wished(TTwinWish.Auto, TCompilerBackendSetting.Auto, TCompilerEdition.NoCommandLine, False);
+  Assert.AreEqual(Ord(TTwinWay.None), Ord(mChoice.Way));
+  Assert.Contains(mChoice.Reason, 'Build-Ide.ps1');
+  Assert.Contains(mChoice.Reason, TCompilerEditions.Describe(TCompilerEdition.NoCommandLine));
+  // Der Compiler ist abgeschaltet: build.twin.way "ide" ist der Ausweg.
+  mChoice := Wished(TTwinWish.Auto, TCompilerBackendSetting.Off, TCompilerEdition.CommandLine, True);
+  Assert.AreEqual(Ord(TTwinWay.None), Ord(mChoice.Way));
+  Assert.Contains(mChoice.Reason, 'compiler.backend');
+  Assert.Contains(mChoice.Reason, 'build.twin.way');
+end;
+
+procedure TTwinPlanTests.ParsesWish;
+var
+  mWish: TTwinWish;
+begin
+  Assert.IsTrue(TTwinWays.TryParseWish('', mWish));
+  Assert.AreEqual(Ord(TTwinWish.Auto), Ord(mWish));
+  Assert.IsTrue(TTwinWays.TryParseWish(' Compiler ', mWish));
+  Assert.AreEqual(Ord(TTwinWish.Compiler), Ord(mWish));
+  Assert.IsTrue(TTwinWays.TryParseWish('ide', mWish));
+  Assert.AreEqual(Ord(TTwinWish.SecondIde), Ord(mWish));
+  Assert.IsFalse(TTwinWays.TryParseWish('dcc', mWish));
 end;
 
 procedure TTwinPlanTests.ParsesTargetsAndDropsInvalidOnes;
@@ -260,6 +332,34 @@ begin
     Assert.AreEqual(Ord(TTwinStepState.Skipped), Ord(mPlan.Step(2).State));
     Assert.AreEqual(Ord(TTwinStepState.Skipped), Ord(mPlan.Step(3).State));
     Assert.AreEqual('Base', mPlan.Step(3).SkippedBecause);
+  finally
+    mPlan.Free;
+  end;
+end;
+
+procedure TTwinPlanTests.CyclesAreFollowedOnce;
+var
+  mAsked: Integer;
+  mPlan: TTwinPlan;
+  mTarget: TTwinTarget;
+begin
+  mAsked := 0;
+  mTarget := Default(TTwinTarget);
+  mTarget.Platform := 'Win64';
+  mPlan := TTwinPlan.Create(['X', 'A', 'B', 'C'], TArray<TTwinTarget>.Create(mTarget), '',
+    function(const AProject: string): TArray<string>
+    begin
+      Inc(mAsked);
+      Result := nil;
+      if AProject <> 'X' then
+      begin
+        Result := ['A', 'B', 'C'];
+      end;
+    end);
+  try
+    mPlan.Report(0, 1, 0, 0, 0);
+    Assert.AreEqual(Ord(TTwinStepState.Pending), Ord(mPlan.Step(3).State), 'niemand braucht X');
+    Assert.IsTrue(mAsked <= 12, IntToStr(mAsked) + ' Fragen');
   finally
     mPlan.Free;
   end;
