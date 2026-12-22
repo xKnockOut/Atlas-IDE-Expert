@@ -119,6 +119,7 @@ type
     function Project: TProjectInfo;
     /// <inheritdoc/>
     function TryUnitFiles(out AFiles: TArray<TUnitFileEntry>): Boolean;
+    /// <inheritdoc/>
     procedure ReadUnitFiles(const ACancelled: TUnitFilesCancelled);
   end;
 
