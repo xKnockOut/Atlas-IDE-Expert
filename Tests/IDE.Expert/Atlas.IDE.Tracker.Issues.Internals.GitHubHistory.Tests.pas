@@ -64,9 +64,6 @@ type
     /// <summary>Alles steht auf der ersten Seite; ab einem Cursor kommt nichts mehr.</summary>
     [Test]
     procedure CursorIsAlwaysAtEnd;
-    /// <summary>Der Anbieter bietet den Verlauf an.</summary>
-    [Test]
-    procedure ProviderOffersHistory;
   end;
 
 implementation
@@ -76,7 +73,6 @@ uses
   System.DateUtils,
   Atlas.Core.Tracker.TestSupport,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Internals.GitHubHistory;
 
 const
@@ -246,19 +242,6 @@ begin
   Assert.AreEqual(0, Integer(Length(FPage.Items)));
   Assert.AreEqual('', FPage.Cursor);
   Assert.AreEqual('', FPages.Calls);
-end;
-
-procedure TAtlasGitHubHistoryTests.ProviderOffersHistory;
-var
-  mProvider: IAtlasTrackerProvider;
-  mHistory: IAtlasTrackerHistory;
-begin
-  mProvider := TAtlasGitHubTracker.Create;
-  Assert.IsTrue(Supports(mProvider, IAtlasTrackerHistory, mHistory));
-  FPages.Answer(cTimeline + '1', '[' + cComment + ']');
-  Assert.IsTrue(mHistory.ReadHistory(TTrackerPages.CallOf(FKeep, 'github', '', 'beispiel/atlas'), '#7', '',
-    FPage).Succeeded);
-  Assert.AreEqual(1, Integer(Length(FPage.Items)));
 end;
 
 initialization

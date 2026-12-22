@@ -80,12 +80,11 @@
 ///   Atlas.IDE.Tracker.Issues.GitHubCommitPulls.
 /// - Offene Issues mit Beschreibung (#2139, IAtlasTrackerOpenIssues): siehe
 ///   Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues.
-/// - Feldleiste (#2434, IAtlasTrackerIssueFields): siehe
-///   Atlas.IDE.Tracker.Issues.Internals.GitHubFields. IAtlasTrackerFields fehlt
-///   hier mit Absicht: Daran erkennt der Beenden-Dialog Anbieter mit benannten
-///   Feldern.
-/// - Verlauf (#2451, IAtlasTrackerHistory): siehe
-///   Atlas.IDE.Tracker.Issues.Internals.GitHubHistory.
+/// - Feldleiste (#2434, IAtlasTrackerIssueFields) und Verlauf (#2451,
+///   IAtlasTrackerHistory): siehe
+///   Atlas.IDE.Tracker.Issues.Internals.GitHubIssuePart. IAtlasTrackerFields
+///   fehlt hier mit Absicht: Daran erkennt der Beenden-Dialog Anbieter mit
+///   benannten Feldern.
 /// Die Zeitgrenze gilt für die ganze Abfrage; reicht sie nach der Liste nicht
 /// mehr für Pull Requests und Ampeln, bleiben diese unbekannt.</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.GitHub;
@@ -100,6 +99,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubIssuePart,
   Atlas.IDE.Tracker.Issues.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
@@ -126,7 +126,13 @@ type
   private const
     /// <summary>Höchstens so viele Issues je Abfrage bekommen Kommentare und Ereignisse (#1271).</summary>
     cMaxChangedIssues = 20;
+  private
+    FIssuePart: TAtlasGitHubIssuePart;
   public
+    /// <summary>Anbieter mit seinem Teil für Feldleiste und Verlauf.</summary>
+    constructor Create;
+    /// <summary>Gibt den Teil frei.</summary>
+    destructor Destroy; override;
     { IAtlasTrackerProvider }
     /// <inheritdoc/>
     function Name: string;
@@ -232,20 +238,9 @@ type
     /// <inheritdoc/>
     function OpenIssues(const ACall: TAtlasTrackerCall; AMax: Integer; AComments: Boolean;
       out AIssues: TArray<TAtlasIssueText>; out AError: TAtlasCiFetchError): Boolean;
-    { IAtlasTrackerIssueFields (#2434): über TAtlasGitHubFields }
-    /// <inheritdoc/>
-    function ReadFields(const ACall: TAtlasTrackerCall; const AKey: string;
-      out ASheet: TAtlasIssueFieldSheet): TAtlasTrackerWriteResult;
-    /// <inheritdoc/>
-    function ReadChoices(const ACall: TAtlasTrackerCall; const ASheet: TAtlasIssueFieldSheet;
-      const AField: TAtlasIssueField; out AValues: TArray<TAtlasIssueFieldValue>): TAtlasTrackerWriteResult;
-    /// <inheritdoc/>
-    function WriteField(const ACall: TAtlasTrackerCall; const AKey: string; const AChange: TAtlasIssueFieldChange;
-      out ANewKey: string): TAtlasTrackerWriteResult;
-    { IAtlasTrackerHistory (#2451): über TAtlasGitHubHistory }
-    /// <inheritdoc/>
-    function ReadHistory(const ACall: TAtlasTrackerCall; const AKey, ACursor: string;
-      out APage: TAtlasIssueActivityPage): TAtlasTrackerWriteResult;
+    /// <summary>Feldleiste (#2434) und Verlauf (#2451).</summary>
+    property IssuePart: TAtlasGitHubIssuePart read FIssuePart
+      implements IAtlasTrackerIssueFields, IAtlasTrackerHistory;
   end;
 
 implementation
@@ -265,8 +260,6 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.GitHubPulls,
   Atlas.IDE.Tracker.Issues.GitHubCommitPulls,
   Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues,
-  Atlas.IDE.Tracker.Issues.Internals.GitHubFields,
-  Atlas.IDE.Tracker.Issues.Internals.GitHubHistory,
   Atlas.IDE.Tracker.Issues.GitHubBoards,
   Atlas.Text.Json;
 
@@ -276,6 +269,18 @@ const
   cUnprocessable = 422;
 
 { TAtlasGitHubTracker }
+
+constructor TAtlasGitHubTracker.Create;
+begin
+  inherited Create;
+  FIssuePart := TAtlasGitHubIssuePart.Create(Self);
+end;
+
+destructor TAtlasGitHubTracker.Destroy;
+begin
+  FreeAndNil(FIssuePart);
+  inherited Destroy;
+end;
 
 function TAtlasGitHubTracker.Name: string;
 begin
@@ -1532,32 +1537,6 @@ function TAtlasGitHubTracker.OpenIssues(const ACall: TAtlasTrackerCall; AMax: In
   out AIssues: TArray<TAtlasIssueText>; out AError: TAtlasCiFetchError): Boolean;
 begin
   Result := TAtlasGitHubOpenIssues.Load(ACall, AMax, AComments, AIssues, AError);
-end;
-
-function TAtlasGitHubTracker.ReadFields(const ACall: TAtlasTrackerCall; const AKey: string;
-  out ASheet: TAtlasIssueFieldSheet): TAtlasTrackerWriteResult;
-begin
-  Result := TAtlasGitHubFields.Read(ACall, AKey, ASheet);
-end;
-
-function TAtlasGitHubTracker.ReadChoices(const ACall: TAtlasTrackerCall; const ASheet: TAtlasIssueFieldSheet;
-  const AField: TAtlasIssueField; out AValues: TArray<TAtlasIssueFieldValue>): TAtlasTrackerWriteResult;
-begin
-  Result := TAtlasGitHubFields.Choices(ACall, AField, AValues);
-end;
-
-function TAtlasGitHubTracker.WriteField(const ACall: TAtlasTrackerCall; const AKey: string;
-  const AChange: TAtlasIssueFieldChange; out ANewKey: string): TAtlasTrackerWriteResult;
-begin
-  // Keins der Felder verschiebt das Issue.
-  ANewKey := AKey;
-  Result := TAtlasGitHubFields.Write(ACall, AKey, AChange);
-end;
-
-function TAtlasGitHubTracker.ReadHistory(const ACall: TAtlasTrackerCall; const AKey, ACursor: string;
-  out APage: TAtlasIssueActivityPage): TAtlasTrackerWriteResult;
-begin
-  Result := TAtlasGitHubHistory.Read(ACall, AKey, ACursor, APage);
 end;
 
 end.

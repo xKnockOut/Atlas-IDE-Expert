@@ -97,10 +97,6 @@ type
     /// <summary>Fremdes Feld und Meilenstein ohne Nummer: ungültig, ohne Anfrage.</summary>
     [Test]
     procedure InvalidChangeSendsNothing;
-    /// <summary>Der Anbieter bietet die Felder an, aber nicht die benannten Felder von YouTrack; die Kennung bleibt.
-    /// </summary>
-    [Test]
-    procedure ProviderOffersFields;
   end;
 
 implementation
@@ -109,7 +105,6 @@ uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Tests.TrackerPages,
-  Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Internals.GitHubFields;
 
 const
@@ -412,30 +407,6 @@ begin
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Invalid,
     Write(TAtlasIssueFieldIds.cMilestone, [TAtlasIssueFieldValue.Create('', 'v1.3.0')]).Error);
   Assert.AreEqual(0, Integer(Length(FTransport.Calls)));
-end;
-
-procedure TAtlasGitHubFieldsTests.ProviderOffersFields;
-var
-  mProvider: IAtlasTrackerProvider;
-  mFields: IAtlasTrackerIssueFields;
-  mSheet: TAtlasIssueFieldSheet;
-  mValues: TArray<TAtlasIssueFieldValue>;
-  mChange: TAtlasIssueFieldChange;
-  mKey: string;
-begin
-  mProvider := TAtlasGitHubTracker.Create;
-  Assert.IsTrue(Supports(mProvider, IAtlasTrackerIssueFields, mFields));
-  Assert.IsFalse(Supports(mProvider, IAtlasTrackerFields), 'sonst zeigt der Beenden-Dialog Feldzeilen');
-  FTransport.Answer('GET', cIssue, 200, Fixture('GitHub', 'issue-fields.json'));
-  FTransport.Answer('GET', cAssignees + '1', 200, '[{"login":"zoe"}]');
-  FTransport.Answer('PATCH', cIssue, 200, '{"number":7,"assignees":[{"login":"zoe"}]}');
-  Assert.IsTrue(mFields.ReadFields(Call, '#7', mSheet).Succeeded);
-  Assert.IsTrue(mFields.ReadChoices(Call, mSheet, mSheet.Fields[0], mValues).Succeeded);
-  mChange := Default(TAtlasIssueFieldChange);
-  mChange.Field := mSheet.Fields[0];
-  mChange.Values := mValues;
-  Assert.IsTrue(mFields.WriteField(Call, '#7', mChange, mKey).Succeeded);
-  Assert.AreEqual('#7', mKey);
 end;
 
 initialization

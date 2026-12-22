@@ -238,6 +238,7 @@ contains
   Atlas.IDE.Tracker.Issues.CommentKeyPlan in 'Source\Issues\Atlas.IDE.Tracker.Issues.CommentKeyPlan.pas',
   Atlas.IDE.Tracker.Issues.Development in 'Source\Issues\Atlas.IDE.Tracker.Issues.Development.pas',
   Atlas.IDE.Tracker.Issues.Contract.Development in 'Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Development.pas',
+  Atlas.IDE.Tracker.Issues.Internals.GitHubIssuePart in 'Source\Issues\Atlas.IDE.Tracker.Issues.Internals.GitHubIssuePart.pas',
   Atlas.IDE.Tracker.Issues.FieldCache in 'Source\Issues\Atlas.IDE.Tracker.Issues.FieldCache.pas',
   Atlas.IDE.Tracker.Issues.FieldChoices in 'Source\Issues\Atlas.IDE.Tracker.Issues.FieldChoices.pas',
   Atlas.IDE.Tracker.Issues.FieldRows in 'Source\Issues\Atlas.IDE.Tracker.Issues.FieldRows.pas',
