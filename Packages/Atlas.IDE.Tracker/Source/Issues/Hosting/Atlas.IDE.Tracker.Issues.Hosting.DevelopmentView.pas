@@ -752,13 +752,18 @@ end;
 function PullColumns(AFromVcs: Boolean): TArray<string>;
 begin
   Result := TArray<string>.Create(TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevColumnNumber),
-    TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevColumnSubject),
-    TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevColumnState),
-    TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevColumnChecks));
+    TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevColumnSubject));
   if AFromVcs then
   begin
-    Result[2] := TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevColumnAuthor);
-    Result[3] := TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevColumnState);
+    Result := Result + TArray<string>.Create(
+      TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevColumnAuthor),
+      TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevColumnState));
+  end
+  else
+  begin
+    Result := Result + TArray<string>.Create(
+      TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevColumnState),
+      TAtlasIssueDevStrings.Text(TAtlasIssueDevTextId.IssueDevColumnChecks));
   end;
 end;
 
