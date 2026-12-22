@@ -73,6 +73,8 @@ type
     procedure Disconnect;
     function GetDisplayName: string;
     function GetName: string;
+    // Die Signatur gibt die Open Tools API vor (IOTACustomDifferenceViewer).
+    // lsp-ignore: metric-parameter-count
     procedure ShowDifference(const Left, Right: IStream; const LeftDisplayName, RightDisplayName, LeftFileName,
       RightFileName: string; LeftFlag, RightFlag: TOTADiffFlag);
   end;
@@ -126,22 +128,22 @@ end;
 
 procedure TDiffViewer.ShowDifference(const Left, Right: IStream; const LeftDisplayName, RightDisplayName, LeftFileName,
   RightFileName: string; LeftFlag, RightFlag: TOTADiffFlag);
-var
-  mLeft: TAtlasDiffSide;
-  mRight: TAtlasDiffSide;
 begin
   if not Assigned(FInfo.Show) then
   begin
     Exit;
   end;
-  // Die Datenströme gelten nur während des Aufrufs.
-  mLeft := SideOf(Left, LeftDisplayName, LeftFileName);
-  mRight := SideOf(Right, RightDisplayName, RightFileName);
-  TAtlasGuard.Run(FInfo.Feature,
-    procedure
+  try
+    if not TAtlasGuard.Disabled(FInfo.Feature) then
     begin
-      FInfo.Show(mLeft, mRight);
-    end);
+      // Die Datenströme gelten nur während des Aufrufs.
+      FInfo.Show(SideOf(Left, LeftDisplayName, LeftFileName), SideOf(Right, RightDisplayName, RightFileName));
+    end;
+  except
+    // Eine Ausnahme beim Lesen oder Anzeigen darf die IDE nie erreichen.
+    on E: Exception do
+      TAtlasGuard.Report(FInfo.Feature, E);
+  end;
 end;
 
 { TViewerRegistration }
