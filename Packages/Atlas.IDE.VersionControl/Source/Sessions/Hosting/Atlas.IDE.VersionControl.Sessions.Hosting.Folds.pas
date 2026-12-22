@@ -38,8 +38,10 @@ type
     /// <summary>AFileName wurde mit einer Sitzung geöffnet, deren gefaltete Bereiche in den Zeilen AFolds beginnen. Bis
     /// Take gelten sie als Stand der Datei; ohne AFolds wartet nichts.</summary>
     procedure Expect(const AFileName: string; const AFolds: TArray<Integer>);
-    /// <summary>Wartende Faltungen von AFileName; danach wartet für die Datei nichts mehr.</summary>
-    function Take(const AFileName: string): TArray<Integer>;
+    /// <summary>Zeilen, an denen AFileName mit ihren ALineCount Zeilen noch zu falten ist, von unten nach oben: So
+    /// kommen äußere Bereiche nach den inneren. Was schon gefaltet ist, fehlt. Danach wartet für die Datei nichts
+    /// mehr.</summary>
+    function Take(const AFileName: string; ALineCount: Integer): TArray<Integer>;
     /// <summary>Vergisst alles, was noch wartet.</summary>
     procedure ForgetExpected;
     /// <summary>Wartet eine Datei darauf, gefaltet zu werden?</summary>
@@ -69,6 +71,18 @@ begin
     begin
       Exit(True);
     end;
+  end;
+end;
+
+/// <summary>Kommt ALine in ALines vor?</summary>
+function Contains(const ALines: TArray<Integer>; ALine: Integer): Boolean;
+var
+  mLine: Integer;
+begin
+  Result := False;
+  for mLine in ALines do
+  begin
+    Result := Result or (mLine = ALine);
   end;
 end;
 
@@ -140,13 +154,23 @@ begin
   end;
 end;
 
-function TAtlasBranchSessionFolds.Take(const AFileName: string): TArray<Integer>;
+function TAtlasBranchSessionFolds.Take(const AFileName: string; ALineCount: Integer): TArray<Integer>;
+var
+  mWanted, mFolded: TArray<Integer>;
+  mIndex: Integer;
 begin
   Result := nil;
-  if FExpected.ContainsKey(KeyOf(AFileName)) then
+  if FExpected.TryGetValue(KeyOf(AFileName), mWanted) then
   begin
-    Result := FExpected[KeyOf(AFileName)];
     FExpected.Remove(KeyOf(AFileName));
+    mFolded := FoldsOf(AFileName, ALineCount);
+    for mIndex := High(mWanted) downto 0 do
+    begin
+      if not Contains(mFolded, mWanted[mIndex]) then
+      begin
+        Result := Result + [mWanted[mIndex]];
+      end;
+    end;
   end;
 end;
 

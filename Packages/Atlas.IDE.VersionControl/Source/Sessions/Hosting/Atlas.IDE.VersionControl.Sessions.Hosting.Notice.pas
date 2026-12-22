@@ -43,6 +43,8 @@ type
     procedure Offer(const ANews: TAtlasBranchSessionNews);
     /// <summary>Jetziger Branch ist ABranch: Ein Angebot zu einem anderen verschwindet.</summary>
     procedure BranchIs(const ABranch: string);
+    /// <summary>Nimmt das Angebot weg, ohne zu antworten.</summary>
+    procedure Dismiss;
     /// <summary>Fenster des Hinweises; nil, solange keiner eingeblendet wurde.</summary>
     property Toast: TAtlasNoticeWindow read FToast;
   end;
@@ -130,7 +132,15 @@ end;
 
 procedure TAtlasBranchSessionNotice.BranchIs(const ABranch: string);
 begin
-  if (FToast <> nil) and (ABranch <> FBranch) then
+  if ABranch <> FBranch then
+  begin
+    Dismiss;
+  end;
+end;
+
+procedure TAtlasBranchSessionNotice.Dismiss;
+begin
+  if FToast <> nil then
   begin
     FToast.Dismiss;
   end;

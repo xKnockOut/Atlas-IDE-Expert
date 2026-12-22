@@ -43,7 +43,7 @@ type
     SettingsVcsProjectsBranchInvalid, SettingsVcsProjectMainBranch, SettingsVcsServerUnknown,
     SettingsVcsServerChecking, SettingsVcsServerReachable, SettingsVcsServerNoServer, SettingsVcsServerLoginOpen,
     SettingsVcsServerNoWorkingCopy, ModuleName, CompareFormCommand, SettingsVcsStructureView,
-    LineBaseCommand, ShelveCommand, ShelfCommand);
+    LineBaseCommand, ShelveCommand, ShelfCommand, SaveSessionCommand, RestoreSessionCommand);
 
   TAtlasVcsShellTexts = class
   public
@@ -180,7 +180,9 @@ const
      'Betrachter „Atlas (Struktur)“ für Unterschiede im Verlauf der IDE anbieten',
      'Änderungsmarken vergleichen mit: %s …',
      'Block beiseitelegen',
-     'Beiseitegelegte Blöcke'),
+     'Beiseitegelegte Blöcke',
+     'Sitzung des Branchs speichern',
+     'Sitzung des Branchs wiederherstellen'),
     ('Kind',
      'Version control:',
      'Off',
@@ -300,7 +302,9 @@ const
      'Offer the viewer “Atlas (structure)” for differences in the IDE history',
      'Compare change marks with: %s …',
      'Set block aside',
-     'Blocks set aside'));
+     'Blocks set aside',
+     'Save branch session',
+     'Restore branch session'));
 
 { TAtlasVcsShellTexts }
 

@@ -21,10 +21,16 @@ type
   /// <summary>Meldet den Betrachter „Atlas (Struktur)“ mit den Diensten der IDE an und ab.</summary>
   TAtlasVcsShellStructureView = class
   public
+    /// <summary>Soll es den Betrachter in der Stufe ALevel geben (normaler Betrieb, vcs.structureView an)?</summary>
+    class function Wanted(ALevel: TAtlasSafeLevel): Boolean; static;
+    /// <summary>Ist der Betrachter angemeldet?</summary>
+    class function Started: Boolean; static;
     /// <summary>Meldet Fenster und Betrachter an; AScope bindet Anmeldung und Antworten an das Modul.</summary>
     class procedure Start(const AScope: IAtlasModuleScope; const AVcs: IAtlasVcsService); static;
     /// <summary>Meldet den Betrachter ab, nimmt die Dienste zurück und gibt das Fenster frei.</summary>
     class procedure Stop; static;
+    /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
+    class procedure ThemeChanged; static;
   end;
 
 implementation
@@ -36,6 +42,7 @@ uses
   Atlas.ToolsApi.Files.DiffViewer,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.VersionControl.Shell.Ide,
   Atlas.IDE.VersionControl.StructureView.Contract,
   Atlas.IDE.VersionControl.StructureView.Units,
@@ -124,6 +131,16 @@ end;
 
 { TAtlasVcsShellStructureView }
 
+class function TAtlasVcsShellStructureView.Wanted(ALevel: TAtlasSafeLevel): Boolean;
+begin
+  Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasIdeSettings.Current.VcsStructureView;
+end;
+
+class function TAtlasVcsShellStructureView.Started: Boolean;
+begin
+  Result := TAtlasIdeStructureView.Installed;
+end;
+
 class procedure TAtlasVcsShellStructureView.Start(const AScope: IAtlasModuleScope; const AVcs: IAtlasVcsService);
 var
   mServices: TAtlasStructureServices;
@@ -150,6 +167,11 @@ begin
   TAtlasIdeStructureView.Uninstall;
   GVcs := nil;
   GScope := nil;
+end;
+
+class procedure TAtlasVcsShellStructureView.ThemeChanged;
+begin
+  TAtlasIdeStructureView.ThemeChanged;
 end;
 
 end.

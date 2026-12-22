@@ -1,5 +1,5 @@
 ﻿/// <summary>Befehle des Moduls Versionsverwaltung: Branch anlegen, Arbeitskopien, Formular vergleichen,
-/// Vergleichsbasis wählen und Blöcke beiseitelegen, mit ihren Menüeinträgen.</summary>
+/// Vergleichsbasis wählen, Blöcke beiseitelegen und Sitzungen je Branch, mit ihren Menüeinträgen.</summary>
 /// <remarks>
 /// Befehle des Moduls Versionsverwaltung (#1905): „Branch anlegen …“ (#1288,
 /// Atlas.CreateBranch, immer mit Dialog) und „Arbeitskopien“ (#1292, Atlas.WorkingCopies, sichtbar mit
@@ -9,7 +9,8 @@
 /// (#898, Atlas.LineChangesBase, sichtbar mit editor.gitGutter) nennt die jetzige Vergleichsbasis und fragt nach einer
 /// anderen; im Kontextmenü des Editors steht er, wenn die Datei Änderungsmarken hat. „Block beiseitelegen“
 /// (Atlas.ShelveChange) und „Beiseitegelegte Blöcke“ (Atlas.ShelvedChanges, beide #898) gibt es mit
-/// editor.shelveHunks. Base fragt Befehle und Einträge bei jedem Öffnen der Palette bzw. des Menüs
+/// editor.shelveHunks; „Sitzung des Branchs speichern“ und „… wiederherstellen“ (Atlas.SaveBranchSession,
+/// Atlas.RestoreBranchSession, #513), solange vcs.sessionPerBranch nicht off ist. Base fragt Befehle und Einträge bei jedem Öffnen der Palette bzw. des Menüs
 /// (IAtlasCommandSource, IAtlasMenuSource); nach dem Abmelden des Moduls erreicht sie nichts mehr (Regel 3).
 /// </remarks>
 unit Atlas.IDE.VersionControl.Shell.Commands;
@@ -30,6 +31,8 @@ type
     cLineBase = 'Atlas.LineChangesBase';
     cShelve = 'Atlas.ShelveChange';
     cShelf = 'Atlas.ShelvedChanges';
+    cSaveSession = 'Atlas.SaveBranchSession';
+    cRestoreSession = 'Atlas.RestoreBranchSession';
   public
     /// <inheritdoc/>
     function Commands: TArray<TAtlasModuleCommand>;
@@ -43,6 +46,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.LineChanges,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.VersionControl.Shell.Sessions,
   Atlas.IDE.VersionControl.Shell.Texts,
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts,
@@ -169,7 +173,11 @@ begin
     FormCompareVisible),
     LineBaseCommand(),
     Command(cShelve, TAtlasVcsShellTextId.ShelveCommand, Guarded(TAtlasIdeLineChanges.ShelveAtCursor), ShelveVisible),
-    Command(cShelf, TAtlasVcsShellTextId.ShelfCommand, Guarded(TAtlasIdeShelf.ShowWindow), TAtlasIdeShelf.Installed));
+    Command(cShelf, TAtlasVcsShellTextId.ShelfCommand, Guarded(TAtlasIdeShelf.ShowWindow), TAtlasIdeShelf.Installed),
+    Command(cSaveSession, TAtlasVcsShellTextId.SaveSessionCommand, Guarded(TAtlasVcsShellSessions.SaveNow),
+    TAtlasVcsShellSessions.Started),
+    Command(cRestoreSession, TAtlasVcsShellTextId.RestoreSessionCommand, Guarded(TAtlasVcsShellSessions.RestoreNow),
+    TAtlasVcsShellSessions.Started));
 end;
 
 /// <summary>Unit mit Formular oder die Formulardatei selbst.</summary>
@@ -218,8 +226,8 @@ end;
 function TAtlasVcsCommands.MenuEntries: TArray<TAtlasMenuEntry>;
 begin
   Result := TArray<TAtlasMenuEntry>.Create(AtlasEntry(cCompareForm), AtlasEntry(cLineBase),
-    AtlasEntry(cShelve), AtlasEntry(cShelf), MenuEntry(cCompareForm, TAtlasMenuPlace.ViewMenu),
-    MenuEntry(cShelf, TAtlasMenuPlace.ViewMenu), ContextEntry(cCompareForm, HasFormFile),
+    AtlasEntry(cShelve), AtlasEntry(cShelf), AtlasEntry(cSaveSession), AtlasEntry(cRestoreSession),
+    MenuEntry(cCompareForm, TAtlasMenuPlace.ViewMenu), MenuEntry(cShelf, TAtlasMenuPlace.ViewMenu), ContextEntry(cCompareForm, HasFormFile),
     ContextEntry(cLineBase, HasChangeMarks), ContextEntry(cShelve, CursorOnChange));
 end;
 

@@ -25,6 +25,8 @@ type
     class procedure Start(const AScope: IAtlasModuleScope; const AVcs: IAtlasVcsService); static;
     /// <summary>Nimmt die Dienste zurück und gibt das Fenster frei.</summary>
     class procedure Stop; static;
+    /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
+    class procedure ThemeChanged; static;
   end;
 
 implementation
@@ -231,6 +233,11 @@ begin
   TAtlasIdeFormCompare.Uninstall;
   GVcs := nil;
   GScope := nil;
+end;
+
+class procedure TAtlasVcsShellFormCompare.ThemeChanged;
+begin
+  TAtlasIdeFormCompare.ThemeChanged;
 end;
 
 end.

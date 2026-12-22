@@ -34,6 +34,8 @@ type
     procedure CollectedOfferStaysInTheCenter;
     [Test]
     procedure OfferForAnotherBranchCloses;
+    [Test]
+    procedure DismissTakesTheOfferAway;
   end;
 
 implementation
@@ -149,6 +151,17 @@ begin
   Assert.IsTrue(Shown, 'gleicher Branch');
   FNotice.BranchIs('main');
   Assert.IsFalse(Shown, 'anderer Branch');
+end;
+
+procedure TAtlasBranchSessionNoticeTests.DismissTakesTheOfferAway;
+begin
+  // Ohne Hinweis passiert nichts; wer selbst wiederherstellt, braucht das Angebot nicht mehr.
+  FNotice.Dismiss;
+  Assert.IsFalse(Shown, 'noch keiner gezeigt');
+  Offer(cBranch);
+  FNotice.Dismiss;
+  Assert.IsFalse(Shown);
+  Assert.AreEqual('', FAnswers, 'keine Antwort');
 end;
 
 initialization

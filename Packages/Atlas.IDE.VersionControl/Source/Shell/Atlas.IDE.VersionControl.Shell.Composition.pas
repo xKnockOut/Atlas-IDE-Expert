@@ -13,6 +13,7 @@
 /// - den Teil „VcsStructureView“: Betrachter „Atlas (Struktur)“ im Verlauf der IDE (#3954), abschaltbar mit
 ///   vcs.structureView;
 /// - den Teil „VcsShelf“: Ablage „Beiseitegelegt“ (#898), abschaltbar mit editor.shelveHunks;
+/// - den Teil „VcsSessions“: Arbeitssitzung je Branch (#513), abschaltbar mit vcs.sessionPerBranch;
 /// - die Befehle und Menüeinträge des Moduls, darunter „Formular vergleichen …“ (#2583) und „Änderungsmarken
 ///   vergleichen mit …“ (#898);
 /// - den Abschnitt mit dem Modulschalter vcs.enabled im Optionsdialog.
@@ -40,12 +41,10 @@ uses
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
   Atlas.IDE.VersionControl.Shell.LineComparison,
   Atlas.IDE.VersionControl.Shell.FormCompare,
-  Atlas.IDE.VersionControl.FormCompare.Hosting.Service,
+  Atlas.IDE.VersionControl.Shell.Sessions,
   Atlas.IDE.VersionControl.Shell.Shelf,
   Atlas.IDE.VersionControl.Shell.StructureView,
-  Atlas.IDE.VersionControl.StructureView.Hosting.Service,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.VersionControl.Repository.Service,
   Atlas.IDE.VersionControl.Branching.Contract,
   Atlas.IDE.VersionControl.Branching.Hosting.Flow,
@@ -123,19 +122,7 @@ begin
   Result := GStarted;
 end;
 
-/// <summary>Betrachter „Atlas (Struktur)“ (#3954): nur im normalen Betrieb und solange er eingeschaltet ist.</summary>
-function StructureViewWanted(ALevel: TAtlasSafeLevel): Boolean;
-begin
-  Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasIdeSettings.Current.VcsStructureView;
-end;
-
-/// <summary>Ist der Betrachter angemeldet?</summary>
-function StructureViewStarted: Boolean;
-begin
-  Result := TAtlasIdeStructureView.Installed;
-end;
-
-/// <summary>Betrachter und Fenster anmelden.</summary>
+/// <summary>Betrachter „Atlas (Struktur)“ (#3954) und sein Fenster anmelden.</summary>
 procedure StartStructureView;
 begin
   TAtlasVcsShellStructureView.Start(GScope, TAtlasVcsServiceAdapter.Create);
@@ -162,6 +149,18 @@ begin
   TAtlasVcsShellShelf.Stop;
 end;
 
+/// <summary>Arbeitssitzung je Branch (#513) beginnen.</summary>
+procedure StartSessions;
+begin
+  TAtlasVcsShellSessions.Start(TAtlasVcsServiceAdapter.Create, TAtlasIdeHost.Messages());
+end;
+
+/// <summary>Letzten Stand speichern und die Beobachtung beenden.</summary>
+procedure StopSessions;
+begin
+  TAtlasVcsShellSessions.Stop;
+end;
+
 { Anmeldung }
 
 function ModuleHooks: TAtlasVcsModuleHooks;
@@ -182,8 +181,8 @@ begin
     procedure
     begin
       TAtlasIdeLineChanges.ThemeChanged;
-      TAtlasIdeFormCompare.ThemeChanged;
-      TAtlasIdeStructureView.ThemeChanged;
+      TAtlasVcsShellFormCompare.ThemeChanged;
+      TAtlasVcsShellStructureView.ThemeChanged;
       TAtlasVcsShellShelf.ThemeChanged;
     end;
 end;
@@ -192,10 +191,12 @@ function Parts: TArray<IAtlasFeaturePart>;
 begin
   Result := TArray<IAtlasFeaturePart>.Create(
     TAtlasFeaturePart.AtLevel('Vcs', TAtlasSafeLevel.Safe, VcsStarted, StartVcs, StopVcs),
-    TAtlasFeaturePart.When('VcsStructureView', StructureViewWanted, StructureViewStarted,
-      StartStructureView, StopStructureView),
+    TAtlasFeaturePart.When('VcsStructureView', TAtlasVcsShellStructureView.Wanted,
+      TAtlasVcsShellStructureView.Started, StartStructureView, StopStructureView),
     TAtlasFeaturePart.When('VcsShelf', TAtlasVcsShellShelf.Wanted, TAtlasVcsShellShelf.Started, StartShelf,
-      StopShelf));
+      StopShelf),
+    TAtlasFeaturePart.When('VcsSessions', TAtlasVcsShellSessions.Wanted, TAtlasVcsShellSessions.Started,
+      StartSessions, StopSessions));
 end;
 
 /// <summary>Modul anmelden und seine Beiträge bereitstellen; False, wenn Base fehlt oder die Vertragsversion

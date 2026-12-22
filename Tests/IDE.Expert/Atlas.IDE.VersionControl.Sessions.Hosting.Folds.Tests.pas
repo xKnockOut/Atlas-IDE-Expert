@@ -50,6 +50,10 @@ type
     /// Stand.</summary>
     [Test]
     procedure ExpectedFoldsWaitForTheirFile;
+    /// <summary>Gefaltet wird von unten nach oben, damit äußere Bereiche nach den inneren kommen; was schon gefaltet
+    /// ist, bliebe sonst nicht allein.</summary>
+    [Test]
+    procedure TakeSkipsWhatIsFoldedAlready;
     /// <summary>Eine Datei ohne Faltungen wartet auf nichts.</summary>
     [Test]
     procedure NothingToExpect;
@@ -151,10 +155,22 @@ begin
   FFolds.Expect('A.pas', [7, 20]);
   Assert.IsTrue(FFolds.Waiting);
   Assert.AreEqual('7,20', Known('a.pas', 101), 'noch nicht gefaltet, aber der Stand der Sitzung');
-  Assert.AreEqual(2, Integer(Length(FFolds.Take('a.pas'))));
+  Assert.AreEqual(2, Integer(Length(FFolds.Take('a.pas', 100))));
   Assert.IsFalse(FFolds.Waiting);
-  Assert.AreEqual(0, Integer(Length(FFolds.Take('A.pas'))), 'nur einmal');
+  Assert.AreEqual(0, Integer(Length(FFolds.Take('A.pas', 100))), 'nur einmal');
   Assert.AreEqual('', Known('A.pas', 100), 'jetzt zählt wieder, was zu sehen ist');
+end;
+
+procedure TAtlasBranchSessionFoldsTests.TakeSkipsWhatIsFoldedAlready;
+var
+  mLines: TArray<Integer>;
+begin
+  FFolds.Seen('A.pas', 100, [6, 7, 12, 13]);
+  FFolds.Expect('A.pas', [3, 7, 20]);
+  mLines := FFolds.Take('A.pas', 100);
+  Assert.AreEqual(2, Integer(Length(mLines)), 'Zeile 7 ist schon gefaltet');
+  Assert.AreEqual(20, mLines[0]);
+  Assert.AreEqual(3, mLines[1]);
 end;
 
 procedure TAtlasBranchSessionFoldsTests.NothingToExpect;
