@@ -295,6 +295,11 @@
       "contains": "Update-RuleCatalog.ps1",
       "process": true
     },
+    "run_corpus": {
+      "arguments": { "list": "korpus.json", "status": true },
+      "contains": "korpus.json",
+      "process": true
+    },
     "get_merge_risks": {
       "arguments": { "target": "HEAD", "depth": 0, "format": "json" },
       "contains": "\"status\":\"done\"",

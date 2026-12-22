@@ -45,6 +45,7 @@ requires
 
 contains
   Atlas.WinBase.Process in 'Source\Process\Atlas.WinBase.Process.pas',
+  Atlas.WinBase.Process.Job in 'Source\Process\Atlas.WinBase.Process.Job.pas',
   Atlas.WinBase.Files in 'Source\Files\Atlas.WinBase.Files.pas';
 
 end.

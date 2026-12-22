@@ -26,6 +26,7 @@ uses
   Mcp.Contract.CommitMessage,
   Mcp.Contract.Sbom,
   Mcp.Contract.CheckCi,
+  Mcp.Contract.Corpus,
   Mcp.Contract.BreakingCommit,
   Mcp.Contract.MergeRisks,
   Mcp.Contract.BoundaryCases,
@@ -77,6 +78,8 @@ type
     Sbom: IMcpSbom;
     /// <summary>CI-Prüfungen der Plugin-Packages lokal (check_ci, #3854).</summary>
     CheckCi: IMcpCheckCi;
+    /// <summary>Regelqualität an fremden Projekten im Hintergrund messen (run_corpus, #3857).</summary>
+    Corpus: IMcpCorpus;
     /// <summary>Verursachenden Commit eines roten Tests suchen (find_breaking_commit, #3932).</summary>
     BreakingCommits: IMcpBreakingCommits;
     /// <summary>Fehler erst nach dem Zusammenführen zweier Branches (get_merge_risks, #3637).</summary>
