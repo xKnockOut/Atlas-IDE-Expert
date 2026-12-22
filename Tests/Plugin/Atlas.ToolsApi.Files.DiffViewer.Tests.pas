@@ -38,6 +38,9 @@ type
     procedure WithoutStreamTheTextIsEmpty;
     [Test]
     procedure FailureStaysInTheViewer;
+    /// <summary>Scheitert der Rückruf für den Namen, bekommt die IDE die Kennung statt einer Ausnahme.</summary>
+    [Test]
+    procedure FailingNameFallsBackToTheIdentifier;
     /// <summary>Hält die IDE den Betrachter nach dem Lösen noch, erreicht nichts mehr das Modul.</summary>
     [Test]
     procedure DisconnectedViewerKeepsItsNameAndShowsNothing;
@@ -158,6 +161,21 @@ begin
   mViewer := TAtlasIdeDiffViewer.New(Info(True));
   mViewer.ShowDifference(StreamOf('a'), StreamOf('b'), '', '', '', '', Default(TOTADiffFlag), Default(TOTADiffFlag));
   Assert.AreEqual(1, FCalls);
+end;
+
+procedure TAtlasDiffViewerTests.FailingNameFallsBackToTheIdentifier;
+var
+  mInfo: TAtlasDiffViewerInfo;
+  mViewer: IOTACustomDifferenceViewer;
+begin
+  mInfo := Info(False);
+  mInfo.DisplayName :=
+    function: string
+    begin
+      raise EInvalidOpException.Create('Name');
+    end;
+  mViewer := TAtlasIdeDiffViewer.New(mInfo);
+  Assert.AreEqual(mInfo.Name, mViewer.DisplayName);
 end;
 
 procedure TAtlasDiffViewerTests.DisconnectedViewerKeepsItsNameAndShowsNothing;
