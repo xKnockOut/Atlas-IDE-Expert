@@ -10,11 +10,16 @@
 ///   und nach jeder Abfrage von „Meine Issues“, höchstens alle 10 Minuten
 ///   (DueMinutes von „Meine Issues“); „Jetzt abfragen“ lädt sofort. Im
 ///   Hintergrund (TAtlasBackgroundJobs) mit 15 s für alles zusammen: aktueller
-///   Sprint, Arbeitstage (YouTrack, IAtlasTrackerWorkDays) und mit
-///   issues.sprint.compare die drei vorherigen Sprints.
+///   Sprint, Arbeitstage (YouTrack, IAtlasTrackerWorkDays), mit
+///   issues.sprint.report und Diagramm der Burndown-Bericht des Sprints
+///   (YouTrack, IAtlasTrackerSprintReports) und mit issues.sprint.compare die
+///   drei vorherigen Sprints.
+/// - Der Bericht ersetzt nur Ist- und Ideallinie. Passt er nicht oder fehlt er,
+///   bleibt ohne Meldung die eigene Rechnung aus den Karten.
 /// - Zwischenspeicher neben dem Board (%LOCALAPPDATA%\Atlas\issues):
 ///   "&lt;TrackerId&gt;-sprint.json" (letzter Stand des aktuellen Sprints),
-///   "&lt;TrackerId&gt;-workdays.json" (Arbeitstage als Text) und je
+///   "&lt;TrackerId&gt;-workdays.json" (Arbeitstage als Text),
+///   "&lt;TrackerId&gt;-sprint-report.json" (letzter Bericht) und je
 ///   abgeschlossenem Sprint "&lt;TrackerId&gt;-sprint-&lt;Board&gt;-&lt;Sprint&gt;.json" mit der
 ///   Zusammenfassung; die werden nie neu gefragt. Ohne Antwort bleibt der
 ///   letzte Stand mit „Stand vom … · Grund“.
@@ -107,6 +112,8 @@ type
     procedure CancelLoad;
     /// <summary>Ist eine neue Abfrage fällig?</summary>
     function Due: Boolean;
+    /// <summary>Nach dem Bericht des Trackers fragen? Nur mit Diagramm, sonst zeigt ihn niemand.</summary>
+    class function ReportWanted: Boolean; static;
     /// <summary>Aktuelle Zeit in UTC.</summary>
     class function NowUtc: TDateTime; static;
   public
@@ -144,12 +151,14 @@ implementation
 uses
   Winapi.Windows,
   Atlas.IDE.Tracker.Issues.Board,
+  Atlas.IDE.Tracker.Issues.Contract.SprintReport,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.Sprint,
+  Atlas.IDE.Tracker.Issues.SprintReport,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.IdeBoard,
   Atlas.IDE.Tracker.Issues.Texts;
@@ -280,6 +289,10 @@ begin
   begin
     mJob.WorkDays := nil;
   end;
+  if not Supports(mJob.Boards, IAtlasTrackerSprintReports, mJob.Reports) then
+  begin
+    mJob.Reports := nil;
+  end;
   FLoading := True;
   Run(mGeneration, mJob);
   Changed;
@@ -331,6 +344,7 @@ begin
   end;
   // issues.sprint.compare aus: kein früherer Sprint wird gefragt.
   mJob.Compare := TAtlasSettings.Current.IssuesSprintCompare;
+  mJob.WithReport := ReportWanted;
   mJob.Outcome := TAtlasSprintResult.Failed(FState.Calendar, TAtlasCiFetchError.Network);
   if not FWorker.Run(
     procedure
@@ -380,6 +394,7 @@ begin
   end;
   FState.Take(AResult, NowUtc);
   TAtlasTrackerBoard.Save(FCacheFolder, ATarget, cCacheName, FState.Snapshot);
+  TAtlasSprintLoad.SaveReport(FCacheFolder, ATarget, FState.Report);
   if AResult.CalendarKnown then
   begin
     mFile := TAtlasTrackerBoard.CacheFile(FCacheFolder, ATarget, cWorkDaysName);
@@ -403,7 +418,12 @@ end;
 function TAtlasIdeSprint.Due: Boolean;
 begin
   Result := TAtlasSprintLoad.Due(FLoadedTick, GetTickCount64, TAtlasMyIssues.cDueMinutes,
-    TAtlasSettings.Current.IssuesSprintCompare, FState.WithPrevious);
+    FState.Lacks(TAtlasSettings.Current.IssuesSprintCompare, ReportWanted));
+end;
+
+class function TAtlasIdeSprint.ReportWanted: Boolean;
+begin
+  Result := TAtlasSettings.Current.IssuesSprintReport and TAtlasSettings.Current.IssuesSprintBurndown;
 end;
 
 class function TAtlasIdeSprint.NowUtc: TDateTime;
@@ -539,6 +559,11 @@ begin
     mPrevious := FState.Previous;
   end;
   Result.Sprint := TAtlasTrackerSprint.View(FState.Snapshot, FState.Calendar, NowUtc, mPrevious);
+  if mSettings.IssuesSprintReport and FState.Report.Fits(FState.Snapshot.Board.Id, FState.Snapshot.Sprint.Id) then
+  begin
+    // Passt der Bericht nicht zu den Tagen, bleibt die eigene Rechnung.
+    TAtlasSprintReportCurve.Apply(Result.Sprint, FState.Report);
+  end;
   SetSprintStatus(Result);
 end;
 
