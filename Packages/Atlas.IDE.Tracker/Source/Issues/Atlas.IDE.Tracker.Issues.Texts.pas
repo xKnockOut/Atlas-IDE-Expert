@@ -77,7 +77,7 @@ type
     TrackerPartState, TrackerPartAssigned, TrackerPartHandedOver, TrackerPartComment, TrackerPartTransition,
     TrackerPartTransitionTo, TrackerPartTime, TrackerPartFields, TrackerPartSprint, StatusStateHint,
     StatusStateFailed, StatusMenuFailed, StatusMenuNone, StatusMenuComment, StatusMenuEnd, WelcomeIssuesLocalChanges,
-    PaletteStateGroup, PaletteStateStatus);
+    PaletteStateGroup, PaletteStateStatus, TrackerStartPartial);
 
   TAtlasWorkflowMessages = class
   public
@@ -106,6 +106,9 @@ type
     /// (#2134) in eigenen Zeilen.</summary>
     class function StartLines(const AKey: string; const AChange: TAtlasTrackerWrite;
       const AResult: TAtlasTrackerWriteResult): TArray<string>; static;
+    /// <summary>Zeile nach „Beginnen“ von AKey, wenn ein Recht fehlt (#2437, AReason nennt es); APartly: Der freie
+    /// Teil wird trotzdem geschrieben.</summary>
+    class function StartLockLine(const AKey, AReason: string; APartly: Boolean): string; static;
   end;
 
   TAtlasMyIssuesMessageId = (IssueNotifyComment, IssueNotifyComments, IssueNotifyAssignedMe,
@@ -575,7 +578,8 @@ const
      'Beenden …',
      'Das Projekt hat %d lokale Änderung(en). Trotzdem Branch %s anlegen bzw. auschecken?%sGit nimmt die Änderungen mit, solange sie nicht mit dem Branch kollidieren; sonst bricht der Wechsel ohne Änderung ab.',
      'Aktuelles Issue',
-     'Enter führt den Übergang aus'),
+     'Enter führt den Übergang aus',
+     'Atlas: %s im Tracker nur teilweise nachgeführt. %s'),
     ('No tracker or no token for this project.',
      'Atlas: %s updated in the tracker (%s).',
      'Atlas: %s not updated in the tracker, the branch stays. %s',
@@ -612,7 +616,8 @@ const
      'End …',
      'The project has %d local change(s). Create or check out branch %s anyway?%sGit carries the changes over as long as they do not collide with the branch; otherwise the switch stops without changes.',
      'Current issue',
-     'Enter runs the transition'));
+     'Enter runs the transition',
+     'Atlas: %s only partly updated in the tracker. %s'));
 
 { TAtlasWorkflowMessages }
 
@@ -1315,6 +1320,18 @@ begin
       [AKey, TAtlasWorkflowMessages.SummaryText(mShown)])];
   end;
   Result := Result + TAtlasGitHubMessages.ProjectLines(AKey, AResult.Project);
+end;
+
+class function TAtlasWorkflowMessages.StartLockLine(const AKey, AReason: string; APartly: Boolean): string;
+var
+  mId: TAtlasWorkflowMessageId;
+begin
+  mId := TAtlasWorkflowMessageId.TrackerStartFailed;
+  if APartly then
+  begin
+    mId := TAtlasWorkflowMessageId.TrackerStartPartial;
+  end;
+  Result := Fmt(mId, [AKey, AReason + '.']);
 end;
 
 class function TAtlasGitHubMessages.LinkError(AError: TAtlasCiFetchError): string;

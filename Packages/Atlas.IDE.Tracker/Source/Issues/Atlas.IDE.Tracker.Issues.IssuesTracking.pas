@@ -14,6 +14,7 @@ uses
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.TimeTracking,
   Atlas.IDE.Tracker.Issues.IssueState,
+  Atlas.IDE.Tracker.Issues.SyncPlan,
   Atlas.IDE.Tracker.Issues.IdeReview,
   Atlas.IDE.Tracker.Issues.IssuesContext,
   Atlas.IDE.Tracker.Issues.Contract,
@@ -29,6 +30,8 @@ type
     FTimeRef: IInterface;
     FReview: TAtlasIdeIssueReview;
     FReviewRef: IInterface;
+    /// <summary>Sperren ohne Recht im Dialog „Prüfen“ (#2437).</summary>
+    FReviewRights: TAtlasTrackerWriteRights;
     /// <summary>Zeiterfassung und Zustand im Statusfeld mit den Haken AHooks anlegen.</summary>
     procedure CreateTime(const AHooks: TAtlasIdeIssueStateHooks);
   public
@@ -43,6 +46,9 @@ type
     procedure Stop;
     /// <summary>Tracker nachführen freigeben; erst nach den Ansichten, die ihn nutzen.</summary>
     procedure Release;
+    /// <summary>Rechte neu gelesen bzw. issues.rights umgeschaltet (#2437): offene Dialoge „… beenden“ und „… prüfen“
+    /// sperren bzw. freigeben.</summary>
+    procedure UpdateRights;
     /// <summary>Issue der Zeiterfassung zu AKey im Projekt AProject.</summary>
     function TimeIssueOf(const AProject, AKey: string): TAtlasTimeIssue;
     /// <summary>Uhr der Zeiterfassung und Statusfeld auf das aktuelle Issue AIssue von AProject stellen
@@ -138,11 +144,15 @@ begin
   FSync := TAtlasIdeTrackerSync.Create(AHooks.Transport, AHooks.Report);
   FSync.CommentAssist := AHooks.Assist;
   FSync.EndNotes := AHooks.EndNotes;
+  FSync.WriteRights.Rights := AHooks.Rights;
   FreeAndNil(FIssueState);
   FIssueState := TAtlasIdeIssueState.Create(FSync, AHooks);
   CreateTime(AHooks);
   FreeAndNil(FReview);
-  FReview := TAtlasIdeIssueReview.Create(FContext, FSync);
+  FreeAndNil(FReviewRights);
+  FReviewRights := TAtlasTrackerWriteRights.Create;
+  FReviewRights.Rights := AHooks.Rights;
+  FReview := TAtlasIdeIssueReview.Create(FContext, FSync, FReviewRights);
   FReviewRef := FReview;
   FTime.Start;
 end;
@@ -156,6 +166,7 @@ begin
   end;
   FReview := nil;
   FReviewRef := nil;
+  FreeAndNil(FReviewRights);
   if FIssueState <> nil then
   begin
     FIssueState.Stop;
@@ -177,6 +188,18 @@ end;
 procedure TAtlasIdeIssuesTracking.Release;
 begin
   FreeAndNil(FSync);
+end;
+
+procedure TAtlasIdeIssuesTracking.UpdateRights;
+begin
+  if FSync <> nil then
+  begin
+    FSync.WriteRights.Update;
+  end;
+  if FReviewRights <> nil then
+  begin
+    FReviewRights.Update;
+  end;
 end;
 
 function TAtlasIdeIssuesTracking.TimeIssueOf(const AProject, AKey: string): TAtlasTimeIssue;

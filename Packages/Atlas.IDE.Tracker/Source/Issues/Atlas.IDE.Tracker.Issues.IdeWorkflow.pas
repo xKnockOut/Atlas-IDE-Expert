@@ -41,6 +41,9 @@
 /// - Kommentarfeld des Dialogs als Kommentar-Editor (#1278, Hook
 ///   CommentAssist, Feld "end"); ohne Hook bzw. mit issues.commentEditor aus
 ///   ein einfaches Textfeld.
+/// - Rechte (#2437, WriteRights): Was dem Benutzer am Issue fehlt, sperrt der
+///   Beenden-Dialog und folgt neu gelesenen Rechten, solange er offen ist;
+///   „Beginnen“ lässt den gesperrten Teil weg und nennt den Grund.
 /// Nur mit issues.syncState und einem Anbieter, der IAtlasTrackerWriter
 /// umsetzt (Enabled); sonst bleibt „Beenden“ die Rückfrage von „Meine Issues“.
 /// Einstellungen je Verbindung (issues.connections) vor den globalen. Netz im
@@ -56,6 +59,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.SyncPlan,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.Plugin.Notifications.MessageSink,
@@ -102,6 +106,9 @@ type
     PullRequest: string;
     /// <summary>Titel des Issues für den Pull Request (#2136); '' unbekannt.</summary>
     Title: string;
+    /// <summary>Wer das Issue angelegt hat (Anmeldename), für Rechte nur an eigenen Issues (#2437); '' unbekannt.
+    /// </summary>
+    Author: string;
     /// <summary>Angaben zum Beenden: Issue, Branch, Ordner, Basis und Pull Request.</summary>
     class function Create(const AKey, ABranch, AFolder, ABase, APullRequest: string): TAtlasIdeTrackerEnd; static;
   end;
@@ -130,6 +137,8 @@ type
     FTime: TAtlasIdeTrackerTimeHooks;
     FCommentAssist: TAtlasIdeTrackerAssist;
     FEndNotes: TAtlasIdeTrackerEndNotes;
+    /// <summary>Sperren ohne Recht (#2437); folgt dem offenen Beenden-Dialog.</summary>
+    FWriteRights: TAtlasTrackerWriteRights;
     FStopped: Boolean;
     /// <summary>Beenden-Dialog zeigen; AEnded bekommt die geschriebene Änderung.</summary>
     procedure ShowEnd(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
@@ -156,6 +165,11 @@ type
     /// <summary>Werte für den Dialog (Benutzer, Zustände, Felder, Zeit) im Hintergrund laden.</summary>
     procedure LoadEndValues(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
       const AKey, AStateField: string; const ASession: IInterface);
+    /// <summary>AChange beim „Beginnen“ von AIssue ohne die gesperrten Teile (#2437); eine Zeile nennt den Grund.
+    /// False: Es bleibt nichts zu schreiben.</summary>
+    function StartAllowed(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
+      const AIssue: TAtlasTrackerIssue; const AOptions: TAtlasTrackerSyncOptions;
+      var AChange: TAtlasTrackerWrite): Boolean;
     /// <summary>Nach „Beginnen“ die Regeln des Zustandsfeldes lesen und AChange schreiben; AWritten danach.</summary>
     procedure StartWithRules(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
       const AKey: string; const AChange: TAtlasTrackerWrite; const AField: string; const AWritten: TProc);
@@ -180,11 +194,12 @@ type
     class function RulesOf(const AProvider: IAtlasTrackerProvider): IAtlasTrackerStateRules; static;
     /// <summary>issues.syncState an, der Anbieter kann schreiben und ein Server ist eingetragen.</summary>
     function Enabled(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): Boolean;
-    /// <summary>Nach „Beginnen“: Zustand, Zuweisung, Kommentar und ASprint (#2128, nicht gesetzt = keiner) im
-    /// Hintergrund schreiben, Ergebnis als Zeile; AWritten (darf nil sein) im Hauptthread nach dem Schreiben.
-    /// </summary>
+    /// <summary>Nach „Beginnen“ von AIssue: Zustand, Zuweisung, Kommentar und ASprint (#2128, nicht gesetzt = keiner)
+    /// im Hintergrund schreiben, Ergebnis als Zeile; AWritten (darf nil sein) im Hauptthread nach dem Schreiben. Ohne
+    /// Recht (#2437) bleibt der gesperrte Teil weg, eine Zeile nennt den Grund.</summary>
     procedure Started(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
-      const AKey, ABranch: string; const ASprint: TAtlasTrackerSprintRef; const AWritten: TProc);
+      const AIssue: TAtlasTrackerIssue; const ABranch: string; const ASprint: TAtlasTrackerSprintRef;
+      const AWritten: TProc);
     /// <summary>„Beenden“ mit Dialog; AEnded nach erfolgreichem „Senden“ (bzw. ohne etwas zu schreiben) mit der
     /// geschriebenen Änderung. Abbrechen ändert nichts.</summary>
     procedure EndIssue(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
@@ -215,6 +230,8 @@ type
     property CommentAssist: TAtlasIdeTrackerAssist read FCommentAssist write FCommentAssist;
     /// <summary>Hinweise im Beenden-Dialog, etwa Punkte der Checkliste ohne Test (#2644).</summary>
     property EndNotes: TAtlasIdeTrackerEndNotes read FEndNotes write FEndNotes;
+    /// <summary>Sperren ohne Recht (#2437): Auskunft setzen und nach neuen Rechten Update rufen.</summary>
+    property WriteRights: TAtlasTrackerWriteRights read FWriteRights;
   end;
 
 implementation
@@ -298,6 +315,23 @@ begin
   end;
 end;
 
+/// <summary>Zeigt Sperren im Dialog von ASession, solange er offen ist (#2437). Eigene Routine: Die Methodenreferenz
+/// hält nur die Sitzung.</summary>
+function EndLocksShow(const ASession: IAtlasTrackerEndSession): TAtlasTrackerLocksShow;
+var
+  mSession: IAtlasTrackerEndSession;
+begin
+  mSession := ASession;
+  Result :=
+    procedure(const ALocks: TAtlasTrackerWriteLocks)
+    begin
+      if mSession.Dialog <> nil then
+      begin
+        mSession.Dialog.SetLocks(ALocks);
+      end;
+    end;
+end;
+
 { TAtlasIdeTrackerEnd }
 
 class function TAtlasIdeTrackerEnd.Create(const AKey, ABranch, AFolder, ABase,
@@ -309,6 +343,7 @@ begin
   Result.Base := ABase;
   Result.PullRequest := APullRequest;
   Result.Title := '';
+  Result.Author := '';
 end;
 
 { TAtlasIdeTrackerSync }
@@ -319,12 +354,14 @@ begin
   FTransport := ATransport;
   FMessage := TAtlasMessageSink.Create(AReport);
   FWorker := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.Tracker);
+  FWriteRights := TAtlasTrackerWriteRights.Create;
 end;
 
 destructor TAtlasIdeTrackerSync.Destroy;
 begin
   Stop;
   FWorker.Free;
+  FWriteRights.Free;
   inherited;
 end;
 
@@ -336,12 +373,15 @@ var
   mOutcome: TAtlasTrackerEndOutcome;
 begin
   mSession := TAtlasTrackerEndSession.Create;
+  FWriteRights.Follow(TAtlasTrackerRightAsk.ForIssue(ATarget, AInput.Key, AInput.Author), AOptions, AProvider,
+    EndLocksShow(mSession));
   try
     TAtlasTrackerViews.Workflow.EndIssue(EndRequest(AProvider, ATarget, AInput, AOptions, ACommits),
       SendHandler(AProvider, ATarget, AInput.Key, AInput.Folder),
       PrepareHandler(AProvider, ATarget, AInput.Key, AOptions.StateField, mSession), mOutcome);
   finally
-    // Nachgeladene Werte kommen danach nicht mehr an den freigegebenen Dialog.
+    // Nachgeladene Werte und Sperren kommen danach nicht mehr an den freigegebenen Dialog.
+    FWriteRights.Release;
     mSession.SetDialog(nil);
   end;
   if not FStopped then
@@ -369,6 +409,8 @@ begin
   Result := TAtlasTrackerEndRequest.Create(AInput.Key, TAtlasTrackerSyncPlan.EndOptions(AOptions, AProvider),
     TAtlasTrackerWorkflow.Fill(AOptions.EndComment, mValues));
   Result.Rules := TAtlasEndRules.Create;
+  Result.Locks := FWriteRights.Locks(TAtlasTrackerRightAsk.ForIssue(ATarget, AInput.Key, AInput.Author), AOptions,
+    AProvider);
   if Assigned(FEndNotes) then
   begin
     Result.Notes := FEndNotes(ATarget, AInput.Key);
@@ -646,6 +688,7 @@ begin
   FTime := Default(TAtlasIdeTrackerTimeHooks);
   FCommentAssist := nil;
   FEndNotes := nil;
+  FWriteRights.Rights := nil;
 end;
 
 class function TAtlasIdeTrackerSync.Options(const ATarget: TAtlasTrackerTarget): TAtlasTrackerSyncOptions;
@@ -747,8 +790,29 @@ begin
   end;
 end;
 
+function TAtlasIdeTrackerSync.StartAllowed(const AProvider: IAtlasTrackerProvider;
+  const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue; const AOptions: TAtlasTrackerSyncOptions;
+  var AChange: TAtlasTrackerWrite): Boolean;
+var
+  mLocks: TAtlasTrackerWriteLocks;
+  mReason: string;
+begin
+  Result := True;
+  // Nicht erst mit 403 scheitern: nur der freie Teil geht hinaus.
+  mLocks := FWriteRights.Locks(TAtlasTrackerRightAsk.ForIssue(ATarget, AIssue.Key, AIssue.Author), AOptions,
+    AProvider);
+  mReason := mLocks.ReasonFor(AChange);
+  if mReason <> '' then
+  begin
+    AChange := mLocks.Allowed(AChange);
+    Result := AChange.HasWork;
+    FMessage.Say(TAtlasWorkflowMessages.StartLockLine(AIssue.Key, mReason, Result));
+  end;
+end;
+
 procedure TAtlasIdeTrackerSync.Started(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
-  const AKey, ABranch: string; const ASprint: TAtlasTrackerSprintRef; const AWritten: TProc);
+  const AIssue: TAtlasTrackerIssue; const ABranch: string; const ASprint: TAtlasTrackerSprintRef;
+  const AWritten: TProc);
 var
   mOptions: TAtlasTrackerSyncOptions;
   mChange: TAtlasTrackerWrite;
@@ -766,20 +830,24 @@ begin
   begin
     Exit;
   end;
-  mChange := TAtlasTrackerWorkflow.StartChange(mOptions, TAtlasTrackerPlaceholders.Create(AKey, ABranch));
+  mKey := AIssue.Key;
+  mChange := TAtlasTrackerWorkflow.StartChange(mOptions, TAtlasTrackerPlaceholders.Create(mKey, ABranch));
   // Sprint (#2128) im selben Befehl wie Zustand und Zuweisung.
   mChange.Sprint := ASprint;
+  if not StartAllowed(AProvider, ATarget, AIssue, mOptions, mChange) then
+  begin
+    Exit;
+  end;
   // Zustandsmaschine (#2122): erst die erlaubten Übergänge lesen, dann den passenden auslösen.
   if TAtlasTrackerSyncPlan.StartsWithRules(mChange, AProvider) then
   begin
-    StartWithRules(AProvider, ATarget, AKey, mChange, mOptions.StateField, AWritten);
+    StartWithRules(AProvider, ATarget, mKey, mChange, mOptions.StateField, AWritten);
     Exit;
   end;
   mOwner := Self;
   mProvider := AProvider;
-  mKey := AKey;
   mWritten := AWritten;
-  Apply(AProvider, ATarget, AKey, mChange,
+  Apply(AProvider, ATarget, mKey, mChange,
     procedure(const AResult: TAtlasTrackerWriteResult)
     var
       mLine: string;

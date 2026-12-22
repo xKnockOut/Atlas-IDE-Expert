@@ -912,7 +912,7 @@ begin
   if (FServices.Tracking.Sync <> nil) and not AJob.State.Resuming then
   begin
     mTarget := FContext.TargetOf(AJob.Project);
-    FServices.Tracking.Sync.Started(FContext.ProviderOf(mTarget.Provider), mTarget, AJob.Issue.Key,
+    FServices.Tracking.Sync.Started(FContext.ProviderOf(mTarget.Provider), mTarget, AJob.Issue,
       AJob.Outcome.Branch, AJob.Sprint, SprintWritten());
   end;
   FServices.ActiveChanged;
@@ -1081,6 +1081,7 @@ begin
     TAtlasSettings.Current.IssuesBranchBase, mPullRequest);
   // Titel des Issues für den Pull Request (#2136).
   mInput.Title := mIssue.Title;
+  mInput.Author := mIssue.Author;
   FServices.Tracking.Sync.EndIssue(AProvider, ATarget, mInput,
     procedure(AChange: TAtlasTrackerWrite)
     begin

@@ -8,7 +8,9 @@
 ///   (#2126).
 /// - Was „Beginnen“ schreibt und meldet (StartNote), was der Beenden-Dialog zeigt (Felder nur mit
 ///   IAtlasTrackerFields, Zeit nur mit issues.endTime, Zeitbuchung und mindestens einer Minute).
-/// - Einstellungen issues.* mit den Werten der Verbindung (Options) und die anonyme Protokollzeile.</remarks>
+/// - Einstellungen issues.* mit den Werten der Verbindung (Options) und die anonyme Protokollzeile.
+/// - Sperren ohne Recht (#2437): welcher Teil welches Recht braucht (WriteLocks), und ein offener Dialog, der
+///   geänderten Rechten folgt (TAtlasTrackerWriteRights).</remarks>
 unit Atlas.IDE.Tracker.Issues.SyncPlan;
 
 interface
@@ -17,6 +19,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 type
@@ -84,6 +87,10 @@ type
     /// <summary>Weniger erfasste Zeit zeigt der Beenden-Dialog nicht zum Buchen an (wie der Zeitdialog).</summary>
     cMinTimeSeconds = 60;
   private
+    /// <summary>Der Zustand geht mit AOptions ins GitHub-Projekt (#2134) statt an das Issue: Dort gelten eigene
+    /// Rechte.</summary>
+    class function StateInProject(const AOptions: TAtlasTrackerSyncOptions;
+      const ATarget: TAtlasTrackerTarget): Boolean; static;
     /// <summary>Werte der Felder in AValues zum Beenden beim Tracker lesen.</summary>
     class procedure ReadEndSteps(const ACall: TAtlasTrackerIssueCall; var AValues: TAtlasTrackerEndValues); static;
   public
@@ -115,6 +122,12 @@ type
     /// Zustand oder Zuweisung. Ein Zustand im GitHub-Projekt zählt nicht, dort gelten eigene Rechte.</summary>
     class function UpdatesOnStart(const AOptions: TAtlasTrackerSyncOptions;
       const ATarget: TAtlasTrackerTarget): Boolean; static;
+    /// <summary>Was beim Beginnen, Beenden und Prüfen am Issue AAsk gesperrt ist (#2437), nach den Rechten ARights
+    /// (nil = alles frei). Ohne Zeiterfassung bei AProvider geht die Zeit als Kommentar hinaus und braucht dessen
+    /// Recht.</summary>
+    class function WriteLocks(const ARights: IAtlasTrackerRights; const AAsk: TAtlasTrackerRightAsk;
+      const AOptions: TAtlasTrackerSyncOptions; const AProvider: IAtlasTrackerProvider): TAtlasTrackerWriteLocks;
+      static;
     /// <summary>„Beginnen“ liest erst die Regeln (#2122): ein Zustand ist zu setzen und der Anbieter kennt Regeln.
     /// </summary>
     class function StartsWithRules(const AChange: TAtlasTrackerWrite;
@@ -140,6 +153,39 @@ type
       const AResult: TAtlasTrackerWriteResult): string; static;
   end;
 
+  /// <summary>Zeigt die Sperren ALocks im offenen Dialog.</summary>
+  TAtlasTrackerLocksShow = reference to procedure(const ALocks: TAtlasTrackerWriteLocks);
+
+  /// <summary>Sperren beim Schreiben nach den Rechten im Tracker (#2437), und der offene Dialog, der ihnen folgt:
+  /// Rechte treffen oft erst nach dem Öffnen ein. Nur Hauptthread.</summary>
+  TAtlasTrackerWriteRights = class
+  strict private
+    /// <summary>Auskunft über Rechte; nil = alles frei.</summary>
+    FRights: IAtlasTrackerRights;
+    /// <summary>Issue des offenen Dialogs.</summary>
+    FAsk: TAtlasTrackerRightAsk;
+    /// <summary>Einstellungen des offenen Dialogs.</summary>
+    FOptions: TAtlasTrackerSyncOptions;
+    /// <summary>Anbieter des offenen Dialogs.</summary>
+    FProvider: IAtlasTrackerProvider;
+    /// <summary>Zeigt Sperren im offenen Dialog; nil ohne.</summary>
+    FShow: TAtlasTrackerLocksShow;
+  public
+    /// <summary>Was am Issue AAsk jetzt gesperrt ist, siehe TAtlasTrackerSyncPlan.WriteLocks.</summary>
+    function Locks(const AAsk: TAtlasTrackerRightAsk; const AOptions: TAtlasTrackerSyncOptions;
+      const AProvider: IAtlasTrackerProvider): TAtlasTrackerWriteLocks;
+    /// <summary>Ein Dialog zum Issue AAsk ist offen: AShow bekommt mit jedem Update dessen Sperren, bis Release.
+    /// </summary>
+    procedure Follow(const AAsk: TAtlasTrackerRightAsk; const AOptions: TAtlasTrackerSyncOptions;
+      const AProvider: IAtlasTrackerProvider; const AShow: TAtlasTrackerLocksShow);
+    /// <summary>Der Dialog ist zu.</summary>
+    procedure Release;
+    /// <summary>Rechte neu gelesen bzw. issues.rights umgeschaltet: Sperren im offenen Dialog neu setzen.</summary>
+    procedure Update;
+    /// <summary>Auskunft über Rechte; nil = alles frei.</summary>
+    property Rights: IAtlasTrackerRights read FRights write FRights;
+  end;
+
 implementation
 
 uses
@@ -147,6 +193,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract.Transitions,
+  Atlas.IDE.Tracker.Issues.Rights,
   Atlas.IDE.Tracker.Issues.Workflow;
 
 const
@@ -163,6 +210,38 @@ begin
   Result.Blocked := False;
   Result.NewState := '';
   Result.Outcome := TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.Network, 0, '');
+end;
+
+{ TAtlasTrackerWriteRights }
+
+function TAtlasTrackerWriteRights.Locks(const AAsk: TAtlasTrackerRightAsk; const AOptions: TAtlasTrackerSyncOptions;
+  const AProvider: IAtlasTrackerProvider): TAtlasTrackerWriteLocks;
+begin
+  Result := TAtlasTrackerSyncPlan.WriteLocks(FRights, AAsk, AOptions, AProvider);
+end;
+
+procedure TAtlasTrackerWriteRights.Follow(const AAsk: TAtlasTrackerRightAsk;
+  const AOptions: TAtlasTrackerSyncOptions; const AProvider: IAtlasTrackerProvider;
+  const AShow: TAtlasTrackerLocksShow);
+begin
+  FAsk := AAsk;
+  FOptions := AOptions;
+  FProvider := AProvider;
+  FShow := AShow;
+end;
+
+procedure TAtlasTrackerWriteRights.Release;
+begin
+  FShow := nil;
+  FProvider := nil;
+end;
+
+procedure TAtlasTrackerWriteRights.Update;
+begin
+  if Assigned(FShow) then
+  begin
+    FShow(Locks(FAsk, FOptions, FProvider));
+  end;
 end;
 
 { TAtlasTrackerSyncPlan }
@@ -289,13 +368,40 @@ begin
   Result := AOptions.HasStartWork or ASprint.IsSet;
 end;
 
+class function TAtlasTrackerSyncPlan.StateInProject(const AOptions: TAtlasTrackerSyncOptions;
+  const ATarget: TAtlasTrackerTarget): Boolean;
+begin
+  Result := AOptions.GitHub.ToProject and SameText(ATarget.Provider, TAtlasTrackerTarget.cGitHub);
+end;
+
 class function TAtlasTrackerSyncPlan.UpdatesOnStart(const AOptions: TAtlasTrackerSyncOptions;
   const ATarget: TAtlasTrackerTarget): Boolean;
-var
-  mInProject: Boolean;
 begin
-  mInProject := AOptions.GitHub.ToProject and SameText(ATarget.Provider, TAtlasTrackerTarget.cGitHub);
-  Result := AOptions.SyncState and (AOptions.AssignOnStart or ((AOptions.StartState <> '') and not mInProject));
+  Result := AOptions.SyncState and (AOptions.AssignOnStart or
+    ((AOptions.StartState <> '') and not StateInProject(AOptions, ATarget)));
+end;
+
+class function TAtlasTrackerSyncPlan.WriteLocks(const ARights: IAtlasTrackerRights;
+  const AAsk: TAtlasTrackerRightAsk; const AOptions: TAtlasTrackerSyncOptions;
+  const AProvider: IAtlasTrackerProvider): TAtlasTrackerWriteLocks;
+var
+  mUpdate: string;
+begin
+  mUpdate := TAtlasTrackerRightsPlan.Lock(ARights, AAsk, TAtlasTrackerRight.UpdateIssue);
+  Result.Fields := mUpdate;
+  Result.Close := mUpdate;
+  Result.Assign := mUpdate;
+  Result.State := mUpdate;
+  if StateInProject(AOptions, AAsk.Target) then
+  begin
+    Result.State := '';
+  end;
+  Result.Comment := TAtlasTrackerRightsPlan.Lock(ARights, AAsk, TAtlasTrackerRight.Comment);
+  Result.Time := Result.Comment;
+  if TimeWriterOf(AProvider) <> nil then
+  begin
+    Result.Time := TAtlasTrackerRightsPlan.Lock(ARights, AAsk, TAtlasTrackerRight.LogTime);
+  end;
 end;
 
 class function TAtlasTrackerSyncPlan.StartsWithRules(const AChange: TAtlasTrackerWrite;

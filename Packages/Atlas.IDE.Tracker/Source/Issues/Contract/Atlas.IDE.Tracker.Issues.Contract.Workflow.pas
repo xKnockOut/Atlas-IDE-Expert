@@ -92,6 +92,33 @@ type
     procedure Fail(const APlan: TAtlasTrackerEndPlan; const AResult: TAtlasTrackerWriteResult);
   end;
 
+  /// <summary>Sperren beim Schreiben ohne Recht (#2437): je Teil der Grund als fertiger Text, '' = frei. Gesperrtes
+  /// geht nicht hinaus, statt mit 403 zu scheitern.</summary>
+  TAtlasTrackerWriteLocks = record
+    /// <summary>Zeitbuchung.</summary>
+    Time: string;
+    /// <summary>Felder.</summary>
+    Fields: string;
+    /// <summary>Zustand bzw. Übergang.</summary>
+    State: string;
+    /// <summary>Schließen und Schließgrund.</summary>
+    Close: string;
+    /// <summary>Zuständigkeit und Sprint.</summary>
+    Assign: string;
+    /// <summary>Kommentar.</summary>
+    Comment: string;
+    /// <summary>Alles frei.</summary>
+    class function None: TAtlasTrackerWriteLocks; static;
+    /// <summary>AChange ohne die gesperrten Teile; ein gesperrter Abschluss lässt das Issue offen.</summary>
+    function Allowed(const AChange: TAtlasTrackerWrite): TAtlasTrackerWrite;
+    /// <summary>APlan ohne die gesperrten Schritte. Was nach AProgress schon geschrieben ist, bleibt, wie es in
+    /// ASent hinausging.</summary>
+    function AllowedPlan(const APlan, ASent: TAtlasTrackerEndPlan;
+      const AProgress: TAtlasTrackerEndProgress): TAtlasTrackerEndPlan;
+    /// <summary>Grund des ersten Teils von AChange, der gesperrt ist; '' = keiner.</summary>
+    function ReasonFor(const AChange: TAtlasTrackerWrite): string;
+  end;
+
   TAtlasTrackerSyncOptions = record
   public const
     cDefaultStateField = 'State';
@@ -236,6 +263,8 @@ type
     Rules: IAtlasEndRules;
     /// <summary>Hinweiszeilen, die nicht am Senden hindern (Punkte der Checkliste ohne Test, #2644).</summary>
     Notes: TArray<string>;
+    /// <summary>Beim Öffnen gesperrte Abschnitte (#2437); Änderungen kommen über IAtlasEndView.SetLocks.</summary>
+    Locks: TAtlasTrackerWriteLocks;
     /// <summary>Anfrage zum Beenden von AKey mit Optionen und Kommentar.</summary>
     class function Create(const AKey: string; const AOptions: TAtlasTrackerSyncOptions;
       const AComment: string): TAtlasTrackerEndRequest; static;
@@ -274,6 +303,8 @@ type
     procedure SetTimeOff;
     /// <summary>Kommentar-Editor mit Vorschlägen und Entwurf; nil = einfaches Feld.</summary>
     procedure BindAssist(const AAssist: IAtlasCommentAssist);
+    /// <summary>Abschnitte nach geänderten Rechten sperren bzw. freigeben (#2437).</summary>
+    procedure SetLocks(const ALocks: TAtlasTrackerWriteLocks);
   end;
 
   /// <summary>Der Beenden-Dialog ist offen (vor dem Zeigen); AView gilt bis zum Schließen.</summary>
@@ -476,6 +507,90 @@ begin
   DuplicateMissing := False;
 end;
 
+class function TAtlasTrackerWriteLocks.None: TAtlasTrackerWriteLocks;
+begin
+  Result := Default(TAtlasTrackerWriteLocks);
+end;
+
+function TAtlasTrackerWriteLocks.Allowed(const AChange: TAtlasTrackerWrite): TAtlasTrackerWrite;
+begin
+  Result := AChange;
+  if State <> '' then
+  begin
+    Result.State := '';
+    Result.PreviousState := '';
+    Result.Transition := TAtlasTrackerTransition.Create('', '');
+    Result.FieldId := '';
+  end;
+  if Close <> '' then
+  begin
+    // Nicht ByState: Ein freier Zustand im Projekt (GitHub) darf das Issue nicht schließen.
+    Result.Close := TAtlasTrackerClose.KeepOpen;
+    Result.DuplicateOf := '';
+    Result.DuplicateNote := '';
+  end;
+  if Assign <> '' then
+  begin
+    Result.Assign := TAtlasTrackerAssign.Keep;
+    Result.Assignee := '';
+    Result.Sprint := TAtlasTrackerSprintRef.None;
+  end;
+  if Comment <> '' then
+  begin
+    Result.Comment := '';
+  end;
+end;
+
+function TAtlasTrackerWriteLocks.AllowedPlan(const APlan, ASent: TAtlasTrackerEndPlan;
+  const AProgress: TAtlasTrackerEndProgress): TAtlasTrackerEndPlan;
+var
+  mField: TAtlasTrackerFieldValue;
+  mFields: TArray<TAtlasTrackerFieldValue>;
+begin
+  Result := APlan;
+  Result.Change := Allowed(APlan.Change);
+  if AProgress.CommentDone then
+  begin
+    Result.Change.Comment := ASent.Change.Comment;
+    Result.Change.Assign := ASent.Change.Assign;
+    Result.Change.Assignee := ASent.Change.Assignee;
+  end;
+  if (Time <> '') and not AProgress.TimeBooked then
+  begin
+    Result.Time.Minutes := 0;
+  end;
+  if Fields <> '' then
+  begin
+    // Eigene Liste: Weist der Aufrufer APlan selbst zu, kann Result dieselbe Variable sein.
+    mFields := nil;
+    for mField in APlan.Fields do
+    begin
+      if AProgress.FieldDone(mField) then
+      begin
+        mFields := mFields + [mField];
+      end;
+    end;
+    Result.Fields := mFields;
+  end;
+end;
+
+function TAtlasTrackerWriteLocks.ReasonFor(const AChange: TAtlasTrackerWrite): string;
+begin
+  Result := '';
+  if (Trim(AChange.State) <> '') or (AChange.Transition.Id <> '') then
+  begin
+    Result := State;
+  end;
+  if (Result = '') and ((AChange.Assign <> TAtlasTrackerAssign.Keep) or AChange.Sprint.IsSet) then
+  begin
+    Result := Assign;
+  end;
+  if (Result = '') and (Trim(AChange.Comment) <> '') then
+  begin
+    Result := Comment;
+  end;
+end;
+
 class function TAtlasTrackerSyncOptions.Create(ASyncState: Boolean; const AStateField,
   AAssigneeField: string): TAtlasTrackerSyncOptions;
 begin
@@ -582,6 +697,7 @@ begin
   Result.CloseReasons := False;
   Result.Pull := TAtlasEndPullOffer.None;
   Result.Rules := nil;
+  Result.Locks := TAtlasTrackerWriteLocks.None;
 end;
 
 class function TAtlasTrackerSyncOptions.ParseList(const AText: string): TArray<string>;

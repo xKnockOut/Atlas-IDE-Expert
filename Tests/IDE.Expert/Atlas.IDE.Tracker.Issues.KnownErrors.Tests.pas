@@ -35,6 +35,9 @@ type
     procedure CommentNamesExceptionPlaceAndStack;
     [Test]
     procedure BranchFromHead;
+    /// <summary>Der Kommentar zum besten Treffer braucht das Recht „Kommentieren“ (#2437).</summary>
+    [Test]
+    procedure CommentNeedsRight;
   end;
 
 implementation
@@ -42,6 +45,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.Plugin.KnownErrors.Contract,
   Atlas.IDE.Tracker.Issues.KnownErrors;
 
@@ -65,6 +69,39 @@ begin
   Result.Title := 'Absturz in ' + AKey;
   Result.State := AState;
   Result.Assignee := 'Kim';
+end;
+
+type
+  /// <summary>Rechte, bei denen nur das Kommentieren an ATL-Issues fehlt; der Grund nennt das Projekt.</summary>
+  TNoCommentRights = class(TInterfacedObject, IAtlasTrackerRights)
+  public
+    /// <inheritdoc/>
+    function Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
+    /// <inheritdoc/>
+    function Hint(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
+    /// <inheritdoc/>
+    procedure Reload(const ATarget: TAtlasTrackerTarget);
+  end;
+
+{ TNoCommentRights }
+
+function TNoCommentRights.Can(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): Boolean;
+begin
+  Result := (ARight <> TAtlasTrackerRight.Comment) or not SameText(AAsk.Project, 'ATL');
+end;
+
+function TNoCommentRights.Hint(const AAsk: TAtlasTrackerRightAsk; ARight: TAtlasTrackerRight): string;
+begin
+  Result := '';
+  if not Can(AAsk, ARight) then
+  begin
+    Result := 'Kein Recht in ' + AAsk.Project;
+  end;
+end;
+
+procedure TNoCommentRights.Reload(const ATarget: TAtlasTrackerTarget);
+begin
+  // Hier ändern sich keine Rechte.
 end;
 
 { TAtlasKnownErrorsTests }
@@ -219,6 +256,30 @@ procedure TAtlasKnownErrorsTests.BranchFromHead;
 begin
   Assert.AreEqual('feature/7', TAtlasKnownErrorSearch.BranchOfHead('ref: refs/heads/feature/7' + #10));
   Assert.AreEqual('0123abcd', TAtlasKnownErrorSearch.BranchOfHead('0123abcdef0123'));
+end;
+
+procedure TAtlasKnownErrorsTests.CommentNeedsRight;
+var
+  mRights: IAtlasTrackerRights;
+  mTarget: TAtlasTrackerTarget;
+  mErrors: TArray<TAtlasKnownError>;
+begin
+  mRights := TNoCommentRights.Create;
+  mTarget := TAtlasTrackerTarget.Create('youtrack', 'https://yt.local', 'ATL', '');
+  Assert.AreEqual('Kein Recht in ATL', TAtlasKnownErrorSearch.CommentLock(mRights, mTarget, 'ATL-1'));
+  Assert.AreEqual('', TAtlasKnownErrorSearch.CommentLock(mRights, mTarget, 'WEB-7'), 'das Projekt des Issues zählt');
+  Assert.AreEqual('Kein Recht in ATL', TAtlasKnownErrorSearch.CommentLock(mRights, mTarget, ''),
+    'ohne Treffer das eingestellte');
+  Assert.AreEqual('', TAtlasKnownErrorSearch.CommentLock(nil, mTarget, 'ATL-1'), 'issues.rights aus');
+  // Die Leiste kommentiert den besten Treffer.
+  Assert.AreEqual('', TAtlasKnownErrorSearch.BestKey(nil));
+  SetLength(mErrors, 2);
+  mErrors[0].Key := 'WEB-7';
+  mErrors[1].Key := 'ATL-1';
+  Assert.AreEqual('WEB-7', TAtlasKnownErrorSearch.BestKey(mErrors));
+  SetLength(mErrors, 1);
+  Assert.AreEqual('WEB-7', TAtlasKnownErrorSearch.BestKey(mErrors), 'auch als einziger');
+  mErrors := nil;
 end;
 
 end.
