@@ -43,6 +43,7 @@ uses
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.IDE.Tracker.Issues.IssueLookups,
+  Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
   Atlas.IDE.Tracker.Issues.IssueChecklists,
   Atlas.IDE.Tracker.Issues.IssueTests,
   Atlas.IDE.Tracker.Issues.IssueLinkWrites,
@@ -125,6 +126,8 @@ type
     procedure OpenUrl(const AUrl: string);
     /// <summary>Lesezugriff für Lookups.</summary>
     function GetLookups: TAtlasIdeIssueLookups;
+    /// <summary>Lesezugriff für CommitPulls.</summary>
+    function GetCommitPulls: IAtlasCommitPulls;
     /// <summary>Lesezugriff für Checklists.</summary>
     function GetChecklists: TAtlasIdeIssueChecklists;
     /// <summary>Lesezugriff für Tests.</summary>
@@ -169,6 +172,8 @@ type
     function RecentIssues(const ATarget: TAtlasTrackerTarget): TArray<TAtlasTrackerIssue>;
     /// <summary>Kurzabfrage für den Hover über Kennungen (#1265).</summary>
     property Lookups: TAtlasIdeIssueLookups read GetLookups;
+    /// <summary>Pull Requests zu einem Commit für die Zeilenhistorie (#2588).</summary>
+    property CommitPulls: IAtlasCommitPulls read GetCommitPulls;
     /// <summary>Fortschritt und Auffrischen der Checklisten fürs Statusfeld (#1273).</summary>
     property Checklists: TAtlasIdeIssueChecklists read GetChecklists;
     /// <summary>Tests zu den Punkten der Checkliste (#2644): Marken im Fenster und Hinweise beim Beenden.</summary>
@@ -242,6 +247,11 @@ end;
 function TAtlasIdeIssuePreview.GetLookups: TAtlasIdeIssueLookups;
 begin
   Result := FParts.Lookups;
+end;
+
+function TAtlasIdeIssuePreview.GetCommitPulls: IAtlasCommitPulls;
+begin
+  Result := FParts.CommitPulls;
 end;
 
 function TAtlasIdeIssuePreview.GetChecklists: TAtlasIdeIssueChecklists;

@@ -76,6 +76,8 @@
 ///   IDE-Schicht in die Zwischenablage und öffnet das Issue im Browser.
 /// - Pull Request beim Beenden (#2136, IAtlasTrackerPullRequests): siehe
 ///   Atlas.IDE.Tracker.Issues.Internals.GitHubPulls.
+/// - Pull Requests zu einem Commit (#2588, IAtlasTrackerCommitPulls):
+///   Atlas.IDE.Tracker.Issues.GitHubCommitPulls.
 /// - Offene Issues mit Beschreibung (#2139, IAtlasTrackerOpenIssues): siehe
 ///   Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues.
 /// - Hilfe beim Tippen von Abfragen (#2438) und Zählen ohne Laden (#2440):
@@ -97,13 +99,14 @@ uses
   Atlas.IDE.Tracker.Issues.GitHubQueryParts,
   Atlas.IDE.Tracker.Issues.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Board,
+  Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Mentions;
 
 type
   TAtlasGitHubTracker = class(TAtlasGitHubQueryParts, IAtlasTrackerProvider, IAtlasTrackerWriter,
     IAtlasTrackerDescriptions, IAtlasTrackerLinkWriter, IAtlasTrackerBoards, IAtlasTrackerPeople, IAtlasTrackerAttach,
-    IAtlasTrackerBranchLinker, IAtlasTrackerPullRequests, IAtlasTrackerOpenIssues)
+    IAtlasTrackerBranchLinker, IAtlasTrackerPullRequests, IAtlasTrackerCommitPulls, IAtlasTrackerOpenIssues)
   public const
     cProviderName = TAtlasGitHubApi.cProviderName;
     cQuery = TAtlasGitHubApi.cDefaultQuery;
@@ -215,6 +218,10 @@ type
     /// <inheritdoc/>
     function CreatePull(const ACall: TAtlasTrackerCall; const AKey: string;
       const ASpec: TAtlasTrackerPullSpec): TAtlasTrackerPullResult;
+    { IAtlasTrackerCommitPulls (#2588): über TAtlasGitHubCommitPulls }
+    /// <inheritdoc/>
+    function CommitPulls(const ACall: TAtlasTrackerCall; const ACommit: string;
+      out APulls: TArray<TAtlasCommitPull>; out AError: TAtlasCiFetchError): Boolean;
     { IAtlasTrackerOpenIssues (#2139): über TAtlasGitHubOpenIssues }
     /// <inheritdoc/>
     function OpenIssues(const ACall: TAtlasTrackerCall; AMax: Integer; AComments: Boolean;
@@ -236,6 +243,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.GitHubProjects,
   Atlas.IDE.Tracker.Issues.Internals.GitHubLinkedBranches,
   Atlas.IDE.Tracker.Issues.Internals.GitHubPulls,
+  Atlas.IDE.Tracker.Issues.GitHubCommitPulls,
   Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues,
   Atlas.IDE.Tracker.Issues.GitHubBoards,
   Atlas.Text.Json;
@@ -1498,6 +1506,12 @@ begin
     Exit(TAtlasTrackerBranchLink.Failure(TAtlasCiFetchError.NotConfigured, ''));
   end;
   Result := TAtlasGitHubLinkedBranches.Link(ACall, mSend, AKey, ABranch, ABase);
+end;
+
+function TAtlasGitHubTracker.CommitPulls(const ACall: TAtlasTrackerCall; const ACommit: string;
+  out APulls: TArray<TAtlasCommitPull>; out AError: TAtlasCiFetchError): Boolean;
+begin
+  Result := TAtlasGitHubCommitPulls.Fetch(ACall, ACommit, APulls, AError);
 end;
 
 function TAtlasGitHubTracker.CreatePull(const ACall: TAtlasTrackerCall; const AKey: string;

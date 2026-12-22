@@ -143,6 +143,7 @@ begin
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewIssueLinks));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.CodeLinks));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.BlameLinks));
+    Assert.AreSame(mTracker, SheetOf(FSection.General.View.BlamePullRequests));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.BlameMaxRevisions));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.PreviewChecklists));
     Assert.AreSame(mTracker, SheetOf(FSection.General.View.ChecklistStatus));
@@ -884,6 +885,7 @@ begin
   Assert.IsTrue(ASection.General.View.PreviewIssueLinks.Checked);
   Assert.IsTrue(ASection.General.View.CodeLinks.Checked);
   Assert.IsTrue(ASection.General.View.BlameLinks.Checked);
+  Assert.IsTrue(ASection.General.View.BlamePullRequests.Checked);
   Assert.AreEqual('200', ASection.General.View.BlameMaxRevisions.Text);
   Assert.IsFalse(ASection.General.View.Mentions.Checked);
   Assert.IsFalse(ASection.General.View.MentionsComments.Checked);
@@ -928,6 +930,7 @@ begin
   ASection.General.View.PreviewIssueLinks.Checked := False;
   ASection.General.View.CodeLinks.Checked := False;
   ASection.General.View.BlameLinks.Checked := False;
+  ASection.General.View.BlamePullRequests.Checked := False;
   ASection.General.View.BlameMaxRevisions.Text := '50';
   ASection.General.View.Mentions.Checked := True;
   ASection.General.View.MentionsComments.Checked := True;
@@ -968,6 +971,7 @@ begin
   Assert.IsFalse(ASaved.IssuesPreviewIssueLinks);
   Assert.IsFalse(ASaved.IssuesCodeLinks);
   Assert.IsFalse(ASaved.IssuesBlameLinks);
+  Assert.IsFalse(ASaved.IssuesBlamePullRequests);
   Assert.AreEqual(50, ASaved.IssuesBlameMaxRevisions);
   Assert.IsTrue(ASaved.IssuesMentions);
   Assert.IsTrue(ASaved.IssuesMentionsComments);
@@ -1005,6 +1009,7 @@ begin
   Assert.IsFalse(ASection.General.View.PreviewIssueLinks.Checked);
   Assert.IsFalse(ASection.General.View.CodeLinks.Checked);
   Assert.IsFalse(ASection.General.View.BlameLinks.Checked);
+  Assert.IsFalse(ASection.General.View.BlamePullRequests.Checked);
   Assert.AreEqual('50', ASection.General.View.BlameMaxRevisions.Text);
   Assert.IsTrue(ASection.General.View.Mentions.Checked);
   Assert.IsTrue(ASection.General.View.MentionsComments.Checked);

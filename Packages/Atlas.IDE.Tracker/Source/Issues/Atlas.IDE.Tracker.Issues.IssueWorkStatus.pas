@@ -49,6 +49,8 @@ type
     function Statuses(const AProject: string; const AKeys: TArray<string>): TArray<TAtlasIssueWorkInfo>;
     /// <inheritdoc/>
     function IssuesOf(const AProject: string; const ABranches: TArray<string>): TArray<TAtlasIssueWorkInfo>;
+    /// <inheritdoc/>
+    function CommitIssue(const AProject: string; out AIssue: TAtlasCommitIssue): Boolean;
   end;
 
 implementation
@@ -56,6 +58,7 @@ implementation
 uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.BranchIssues,
+  Atlas.IDE.Tracker.Issues.CommitIssue,
   Atlas.IDE.Tracker.Issues.IssueWork,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.ToolsApi.Files.Service,
@@ -186,6 +189,18 @@ begin
     begin
       Result := Statuses(AProject, AKeys);
     end);
+end;
+
+function TAtlasTrackerIssueWork.CommitIssue(const AProject: string; out AIssue: TAtlasCommitIssue): Boolean;
+var
+  mIssue: TAtlasIssueWorkIssue;
+begin
+  AIssue := Default(TAtlasCommitIssue);
+  Result := (FServices <> nil) and ActiveIssue(AProject, mIssue);
+  if Result then
+  begin
+    AIssue := TAtlasTrackerCommitIssue.Make(mIssue, FServices.Options.CommitPattern);
+  end;
 end;
 
 end.

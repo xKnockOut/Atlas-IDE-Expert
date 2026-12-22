@@ -273,35 +273,12 @@ begin
   end;
 end;
 
-/// <summary>git, svn und svnadmin; False, wenn eines fehlt.</summary>
-function SvnTools(out AGit, ASvn, ASvnAdmin: string): Boolean;
+/// <summary>git und svn; False, wenn eines (oder svnadmin) fehlt.</summary>
+function SvnTools(out AGit, ASvn: string): Boolean;
 begin
   AGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
   ASvn := TVcsChanges.ToolFor(TAtlasVcsKind.Svn, '');
-  ASvnAdmin := '';
-  Result := (AGit <> '') and (ASvn <> '');
-  if Result then
-  begin
-    ASvnAdmin := TPath.Combine(ExtractFilePath(ASvn), 'svnadmin' + ExtractFileExt(ASvn));
-    Result := TFile.Exists(ASvnAdmin);
-  end;
-end;
-
-/// <summary>Legt die SVN-Ablage ARepository mit trunk an und checkt trunk nach AWorkingCopy aus.</summary>
-procedure CreateSvnWorkingCopy(const ARunner: IAtlasVcsRunner; const ASvn, ASvnAdmin, AFolder, ARepository,
-  AWorkingCopy: string);
-var
-  mUrl: string;
-begin
-  Exec(ARunner, ASvnAdmin, ['create', ARepository], AFolder);
-  mUrl := 'file:///' + StringReplace(ARepository, '\', '/', [rfReplaceAll]);
-  if mUrl.StartsWith('file:////') then
-  begin
-    mUrl := 'file://' + Copy(mUrl, 9, MaxInt);
-  end;
-  Exec(ARunner, ASvn, ['mkdir', '-q', '-m', 'Ablage', mUrl + '/trunk', '--non-interactive', '--username', 'atlas'],
-    AFolder);
-  Exec(ARunner, ASvn, ['checkout', '-q', mUrl + '/trunk', AWorkingCopy, '--non-interactive'], AFolder);
+  Result := (AGit <> '') and (SvnAdminOf(ASvn) <> '');
 end;
 
 /// <summary>Gleich aufgebaute Verläufe: dieselben fünf Schritte in AGitFolder und AWorkingCopy.</summary>
@@ -359,12 +336,12 @@ end;
 
 procedure TCoreHotspotsTests.SvnGivesSameValuesAsGit;
 var
-  mGit, mSvn, mSvnAdmin, mFolder, mGitFolder, mWorkingCopy, mError: string;
+  mGit, mSvn, mFolder, mGitFolder, mWorkingCopy, mError: string;
   mRunner: IAtlasVcsRunner;
   mGitVcs, mSvnVcs: IHotspotVcs;
   mGitResult, mSvnResult: THotspotResult;
 begin
-  if not SvnTools(mGit, mSvn, mSvnAdmin) then
+  if not SvnTools(mGit, mSvn) then
   begin
     Exit;
   end;
@@ -375,7 +352,7 @@ begin
     mWorkingCopy := TPath.Combine(mFolder, 'wc');
     TDirectory.CreateDirectory(mGitFolder);
     InitGit(mRunner, mGit, mGitFolder, 'atlas');
-    CreateSvnWorkingCopy(mRunner, mSvn, mSvnAdmin, mFolder, TPath.Combine(mFolder, 'repo'), mWorkingCopy);
+    CreateSvnWorkingCopy(mRunner, mSvn, mFolder, TPath.Combine(mFolder, 'repo'), mWorkingCopy);
     CommitBothSteps(mRunner, mGit, mSvn, mGitFolder, mWorkingCopy);
     Exec(mRunner, mSvn, ['update', '-q', '--non-interactive'], mWorkingCopy);
     Assert.IsTrue(TCoreHotspotVcs.Detect(TShellPlatformAdapters.VcsAccess, mGitFolder, TServerSettings.Default, mGitVcs, mError), mError);
