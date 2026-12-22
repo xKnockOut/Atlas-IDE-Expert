@@ -1,12 +1,13 @@
 ﻿/// <summary>Stellen, an denen der Selbsttest Störungen in die laufende IDE gibt.</summary>
 /// <remarks>
-/// Der Selbsttest (#4013) prüft die Notfallpfade, indem er Fehler auslöst, wo sie sonst zufällig entstehen: Die Sicherung
-/// je Funktion fragt vor jedem geschützten Aufruf (BeforeFeature), die Sicherung je Datenquelle vor jeder Anfrage
-/// (BeforeProvider), die Verbindung zum Server vor jeder Antwort (Take mit ServerStall). Woher die Störungen kommen, sagt
-/// allein die Quelle, die Base mit Use einsetzt, solange ein Modul IAtlasFaultInjection anmeldet; das Modul Selbsttest
-/// liegt keinem Release bei. Ohne Quelle kostet jede Stelle einen Vergleich (Active) und löst nichts aus.
-/// Die Quelle wird unter einer Sperre gefragt: Use(nil) kehrt erst zurück, wenn niemand mehr in ihr ist, und ihr Package
-/// kann danach entladen werden. Alles darf aus jedem Thread kommen.</remarks>
+/// Der Selbsttest (#4013) prüft die Notfallpfade, indem er Fehler auslöst, wo sie sonst zufällig entstehen: Die
+/// Sicherung je Funktion fragt vor jedem geschützten Aufruf (BeforeFeature), die Vervollständigung vor jeder Abfrage
+/// einer Datenquelle (BeforeProvider), die Verbindung zum Server vor jeder Antwort (Take mit ServerStall). Woher die
+/// Störungen kommen, sagt allein die Quelle, die Base mit Use einsetzt, solange ein Modul IAtlasFaultInjection
+/// anmeldet; das Modul Selbsttest liegt keinem Release bei. Ohne Quelle kostet jede Stelle einen Vergleich (Active) und
+/// löst nichts aus.
+/// Die Quelle wird unter einer Sperre gefragt: Use(nil) kehrt erst zurück, wenn niemand mehr in ihr ist, und ihr
+/// Package kann danach entladen werden. Alles darf aus jedem Thread kommen.</remarks>
 unit Atlas.Plugin.Diagnostics.FaultPoints;
 
 interface
@@ -26,6 +27,9 @@ type
     FLock: TObject;
     FSource: TAtlasFaultSource;
     FActive: Boolean;
+    /// <summary>Zeit, in der zuletzt eine Quelle gesetzt war; Ende 0, solange sie es noch ist oder nie war.</summary>
+    FStartedAt: TDateTime;
+    FEndedAt: TDateTime;
   public
     /// <summary>Legt die Sperre an.</summary>
     class constructor Create;
@@ -45,6 +49,9 @@ type
     class function NameOf(AFeature: TAtlasFeature): string; static;
     /// <summary>Funktion zu AName (Groß- und Kleinschreibung gleich); False, wenn es keine gibt.</summary>
     class function FindFeature(const AName: string; out AFeature: TAtlasFeature): Boolean; static;
+    /// <summary>Geschah etwas zur Zeit AAt, während Störungen wirkten, die inzwischen vorbei sind? Der Wächter meldet
+    /// einen Hänger erst einen Augenblick nach seinem Ende.</summary>
+    class function BelongsToEndedFaults(AAt: TDateTime): Boolean; static;
     /// <summary>Gibt es eine Quelle?</summary>
     class property Active: Boolean read FActive;
   end;
@@ -82,6 +89,15 @@ begin
   end;
   TMonitor.Enter(FLock);
   try
+    if Assigned(ASource) then
+    begin
+      FStartedAt := Now;
+      FEndedAt := 0;
+    end
+    else if FActive then
+    begin
+      FEndedAt := Now;
+    end;
     FSource := ASource;
     FActive := Assigned(FSource);
   finally
@@ -103,6 +119,22 @@ begin
     begin
       Result := FSource(AKind, AName, AFault);
     end;
+  finally
+    TMonitor.Exit(FLock);
+  end;
+end;
+
+class function TAtlasFaultPoints.BelongsToEndedFaults(AAt: TDateTime): Boolean;
+begin
+  Result := False;
+  if FLock = nil then
+  begin
+    Exit;
+  end;
+  TMonitor.Enter(FLock);
+  try
+    // Ohne beendete Störung ist das Ende 0 und liegt vor jeder Zeit.
+    Result := (AAt >= FStartedAt) and (AAt <= FEndedAt);
   finally
     TMonitor.Exit(FLock);
   end;

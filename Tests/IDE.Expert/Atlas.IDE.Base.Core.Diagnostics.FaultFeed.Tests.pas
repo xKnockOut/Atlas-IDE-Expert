@@ -26,6 +26,9 @@ type
     function Inject(AKind: TAtlasFaultKind; const AName: string; ACount: Integer): IAtlasRegistration;
     /// <summary>Leere Arbeit.</summary>
     function Nothing: TProc;
+    /// <summary>Eine Anfrage an die Datenquelle AName, wie die Vervollständigung sie stellt: Ein Fehler zählt für ihre
+    /// Sicherung.</summary>
+    procedure AskProvider(const AName: string);
   public
     [Setup]
     procedure Setup;
@@ -43,6 +46,10 @@ type
     procedure RevokedContractSwitchesBackOn;
     [Test]
     procedure WhatWasOffBeforeStaysOff;
+    /// <summary>Ausgelöste Fehler unter der Grenze der Sicherung verfallen mit ihrem Vertrag: Ein echter Fehler danach
+    /// schaltet nichts ab, und was vorher aus war, bleibt aus.</summary>
+    [Test]
+    procedure InjectedFailuresAreForgotten;
     [Test]
     procedure StalledFeatureGetsItsPaceBack;
     [Test]
@@ -133,6 +140,18 @@ begin
     end;
 end;
 
+procedure TFaultFeedTests.AskProvider(const AName: string);
+begin
+  try
+    TAtlasFaultPoints.BeforeProvider(AName);
+  except
+    on E: EAtlasInjectedFault do
+    begin
+      TAtlasGuard.ReportProvider(AName, E);
+    end;
+  end;
+end;
+
 procedure TFaultFeedTests.WithoutContractNothingIsAsked;
 begin
   Assert.IsFalse(TAtlasFaultPoints.Active);
@@ -175,7 +194,7 @@ begin
   mProvided := Inject(TAtlasFaultKind.ProviderThrow, cProvider, 3);
   for mCall := 1 to 3 do
   begin
-    TAtlasGuard.RunProvider(cProvider, Nothing());
+    AskProvider(cProvider);
   end;
   TAtlasGuard.Disable(TAtlasFeature.DesignerBar);
   Assert.IsTrue(TAtlasGuard.ProviderDisabled(cProvider));
@@ -194,10 +213,34 @@ begin
     TAtlasGuard.ReportProvider(cOther, 'broken');
   end;
   TAtlasGuard.Disable(TAtlasFeature.DesignerBar);
-  mProvided := Inject(TAtlasFaultKind.ProviderThrow, cProvider, 3);
+  mProvided := Inject(TAtlasFaultKind.ProviderThrow, cOther, 1);
+  AskProvider(cOther);
   mProvided.Revoke;
   Assert.IsTrue(TAtlasGuard.ProviderDisabled(cOther), 'Datenquelle');
   Assert.IsTrue(TAtlasGuard.Disabled(TAtlasFeature.DesignerBar), 'Funktion');
+end;
+
+procedure TFaultFeedTests.InjectedFailuresAreForgotten;
+var
+  mProvided: IAtlasRegistration;
+  mCall: Integer;
+begin
+  mProvided := Inject(TAtlasFaultKind.TimerThrow, 'DesignerBar', 1);
+  TAtlasGuard.Run(TAtlasFeature.DesignerBar, Nothing());
+  mProvided.Revoke;
+  for mCall := 1 to TAtlasFuse.cLimit - 1 do
+  begin
+    // Unmittelbar an der Sicherung: Denselben Fehler zählt der geschützte Aufruf nur einmal je Sekunde.
+    Assert.IsFalse(TAtlasGuard.Fuse.Failed(TAtlasFeature.DesignerBar), 'Funktion');
+  end;
+  mProvided := Inject(TAtlasFaultKind.ProviderThrow, cProvider, 2);
+  for mCall := 1 to 2 do
+  begin
+    AskProvider(cProvider);
+  end;
+  mProvided.Revoke;
+  TAtlasGuard.ReportProvider(cProvider, 'broken');
+  Assert.IsFalse(TAtlasGuard.ProviderDisabled(cProvider), 'Datenquelle');
 end;
 
 procedure TFaultFeedTests.StalledFeatureGetsItsPaceBack;

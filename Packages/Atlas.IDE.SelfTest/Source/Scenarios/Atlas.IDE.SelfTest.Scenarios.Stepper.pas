@@ -439,6 +439,8 @@ begin
     TAtlasScenarioStepKind.Hold:
       FPhase := TPhase.HoldStep;
   else
+    // Eine Taste verarbeitet die IDE erst in ihrer Nachrichtenschleife: Der nächste Schritt wartet auf den nächsten Takt.
+    Result := FScenario.Steps[FStepIndex].Kind <> TAtlasScenarioStepKind.Key;
     RunStep(FScenario.Steps[FStepIndex]);
   end;
 end;

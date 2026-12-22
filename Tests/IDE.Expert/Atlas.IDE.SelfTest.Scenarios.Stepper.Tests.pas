@@ -43,6 +43,10 @@ type
     /// <summary>Ab- und Anmelden erreichen die IDE; am Ende stellt der Ablauf den Ausgangszustand her.</summary>
     [Test]
     procedure UnloadAndLoadReachTheIde;
+    /// <summary>Eine Taste verarbeitet die IDE erst nach dem Takt: Der nächste Schritt wartet auf den nächsten.
+    /// </summary>
+    [Test]
+    procedure StepAfterAKeyWaitsForTheNextTick;
     /// <summary>Eine Störung kommt mit allen Angaben an.</summary>
     [Test]
     procedure FaultReachesTheIde;
@@ -204,6 +208,21 @@ begin
   Pump(cTickMs);
   AssertOutcome(TAtlasScenarioOutcome.Passed);
   Assert.AreEqual('unload atlas.notes, load atlas.notes, unload package atlas.notes, restore', FFake.Fake.CallText);
+end;
+
+procedure TAtlasScenarioStepperTests.StepAfterAKeyWaitsForTheNextTick;
+begin
+  FFake.SetProbe('completion.items', TestList([]));
+  Start([Step(TAtlasScenarioStepKind.Key, 'Ctrl+Space'), Step(TAtlasScenarioStepKind.Unload, 'atlas.notes'),
+    Step(TAtlasScenarioStepKind.Key, 'Escape')], ExpectEmpty('completion.items'));
+  Assert.IsTrue(FStepper.Advance);
+  Assert.AreEqual(1, Integer(FFake.Keys.Count), 'die Taste');
+  Assert.AreEqual('', FFake.Fake.CallText, 'erst im nächsten Takt');
+  Assert.IsTrue(FStepper.Advance, 'auch die Erwartung wartet auf die letzte Taste');
+  Assert.AreEqual('unload atlas.notes', FFake.Fake.CallText);
+  Assert.AreEqual(2, Integer(FFake.Keys.Count));
+  Assert.IsFalse(FStepper.Advance);
+  AssertOutcome(TAtlasScenarioOutcome.Passed);
 end;
 
 procedure TAtlasScenarioStepperTests.FaultReachesTheIde;

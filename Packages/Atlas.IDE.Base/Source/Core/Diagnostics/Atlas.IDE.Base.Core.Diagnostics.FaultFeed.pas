@@ -2,9 +2,9 @@
 /// <remarks>
 /// Störfälle im Selbsttest (#4013): Solange in der Registry jemand IAtlasFaultInjection anmeldet, fragen die Einhängepunkte
 /// (TAtlasFaultPoints) diesen Vorrat. Geht der Vertrag, etwa am Ende eines Szenarios oder mit dem Modul, stellt Base den
-/// Stand von vorher her: Seitdem abgeschaltete Funktionen und Datenquellen laufen wieder, und die Bremse der
-/// Hänger-Sicherung ist für jede aufgehaltene Funktion gelöst. Was vorher schon aus war, bleibt aus. So hinterlässt auch
-/// ein abgebrochener Lauf nichts.
+/// Stand von vorher her: Seitdem abgeschaltete Funktionen und Datenquellen laufen wieder, ausgelöste Fehler unter der
+/// Grenze der Sicherung zählen nicht mehr, und die Bremse der Hänger-Sicherung ist für jede aufgehaltene Funktion
+/// gelöst. Was vorher schon aus war, bleibt aus. So hinterlässt auch ein abgebrochener Lauf nichts.
 /// Ohne den Vertrag ist keine Quelle gesetzt. An- und Abmelden nur im Hauptthread; gefragt wird aus jedem.</remarks>
 unit Atlas.IDE.Base.Core.Diagnostics.FaultFeed;
 
@@ -31,15 +31,21 @@ type
     /// <summary>Was beim Anmelden des Vorrats schon abgeschaltet war.</summary>
     FFeaturesBefore: TAtlasFeatures;
     FProvidersBefore: TArray<string>;
-    /// <summary>Funktionen, die eine Störung aufgehalten hat; geschrieben nur im Hauptthread (TimerStall).</summary>
+    /// <summary>Funktionen, die eine Störung aufgehalten hat, Funktionen und Datenquellen, in denen eine geworfen hat;
+    /// geschrieben unter der Sperre der Einhängepunkte.</summary>
     FStalled: TAtlasFeatures;
+    FThrown: TAtlasFeatures;
+    FProvidersThrown: TArray<string>;
     /// <summary>Sucht den Vorrat neu und wechselt, wenn er kam oder ging.</summary>
     procedure Refresh;
     /// <summary>Merkt den Stand und lässt die Einhängepunkte AInjection fragen.</summary>
     procedure Open(const AInjection: IAtlasFaultInjection);
     /// <summary>Löst die Einhängepunkte und stellt den gemerkten Stand her; ohne Vorrat nichts.</summary>
     procedure CloseCurrent;
-    /// <summary>Gibt die Anfrage an AInjection weiter und merkt aufgehaltene Funktionen.</summary>
+    /// <summary>Schaltet ein, was seit dem Anmelden des Vorrats abgeschaltet wurde, und vergisst die ausgelösten
+    /// Fehler, die dafür noch nicht reichten.</summary>
+    procedure ResetFuses;
+    /// <summary>Gibt die Anfrage an AInjection weiter und merkt, wen eine Störung traf.</summary>
     function Take(const AInjection: IAtlasFaultInjection; AKind: TAtlasFaultKind; const AName: string;
       out AFault: TAtlasFault): Boolean;
     /// <summary>War die Datenquelle AName schon vorher abgeschaltet?</summary>
@@ -121,6 +127,8 @@ begin
   FFeaturesBefore := TAtlasGuard.DisabledSet;
   FProvidersBefore := TAtlasGuard.DisabledProviders;
   FStalled := [];
+  FThrown := [];
+  FProvidersThrown := nil;
   TAtlasFaultPoints.Use(
     function(AKind: TAtlasFaultKind; const AName: string; out AFault: TAtlasFault): Boolean
     begin
@@ -128,18 +136,11 @@ begin
     end);
 end;
 
-procedure TAtlasFaultFeed.CloseCurrent;
+procedure TAtlasFaultFeed.ResetFuses;
 var
   mFeature: TAtlasFeature;
   mProvider: string;
 begin
-  if FInjection = nil then
-  begin
-    Exit;
-  end;
-  // Zuerst die Einhängepunkte: Danach fragt kein Thread mehr nach dem Vorrat.
-  TAtlasFaultPoints.Use(nil);
-  FInjection := nil;
   for mFeature in TAtlasGuard.DisabledSet - FFeaturesBefore do
   begin
     TAtlasGuard.Enable(mFeature);
@@ -151,6 +152,35 @@ begin
       TAtlasGuard.EnableProvider(mProvider);
     end;
   end;
+  if TAtlasGuard.Fuse = nil then
+  begin
+    Exit;
+  end;
+  for mFeature in FThrown - FFeaturesBefore do
+  begin
+    TAtlasGuard.Fuse.Reset(mFeature);
+  end;
+  for mProvider in FProvidersThrown do
+  begin
+    if not WasOff(mProvider) then
+    begin
+      TAtlasGuard.Fuse.ResetProvider(mProvider);
+    end;
+  end;
+end;
+
+procedure TAtlasFaultFeed.CloseCurrent;
+var
+  mFeature: TAtlasFeature;
+begin
+  if FInjection = nil then
+  begin
+    Exit;
+  end;
+  // Zuerst die Einhängepunkte: Danach fragt kein Thread mehr nach dem Vorrat.
+  TAtlasFaultPoints.Use(nil);
+  FInjection := nil;
+  ResetFuses;
   if Assigned(FRelease) then
   begin
     for mFeature in FStalled do
@@ -159,6 +189,8 @@ begin
     end;
   end;
   FStalled := [];
+  FThrown := [];
+  FProvidersThrown := nil;
   FProvidersBefore := nil;
 end;
 
@@ -168,9 +200,24 @@ var
   mFeature: TAtlasFeature;
 begin
   Result := (AInjection <> nil) and AInjection.Take(AKind, AName, AFault);
-  if Result and (AKind = TAtlasFaultKind.TimerStall) and TAtlasFaultPoints.FindFeature(AName, mFeature) then
+  if not Result then
   begin
-    Include(FStalled, mFeature);
+    Exit;
+  end;
+  case AKind of
+    TAtlasFaultKind.TimerStall:
+      if TAtlasFaultPoints.FindFeature(AName, mFeature) then
+      begin
+        Include(FStalled, mFeature);
+      end;
+    TAtlasFaultKind.TimerThrow:
+      if TAtlasFaultPoints.FindFeature(AName, mFeature) then
+      begin
+        Include(FThrown, mFeature);
+      end;
+    TAtlasFaultKind.ProviderThrow:
+      FProvidersThrown := FProvidersThrown + TArray<string>.Create(AName);
+    TAtlasFaultKind.ServerKill, TAtlasFaultKind.ServerStall: ; // Den Server betrifft keine Sicherung.
   end;
 end;
 

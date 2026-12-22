@@ -1412,7 +1412,6 @@ begin
     Exit(False);
   end;
   try
-    TAtlasFaultPoints.BeforeProvider(AName);
     AProc();
     Result := True;
   except

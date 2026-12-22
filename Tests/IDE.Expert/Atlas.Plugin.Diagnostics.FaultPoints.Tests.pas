@@ -32,6 +32,9 @@ type
     procedure WithoutSourceNothingHappens;
     [Test]
     procedure RemovedSourceIsNotAskedAgain;
+    /// <summary>Was während der Störungen geschah und erst danach gemeldet wird, gehört noch zu ihnen.</summary>
+    [Test]
+    procedure LateReportBelongsToTheEndedFaults;
     [Test]
     procedure NamesAreThoseOfTheEnumeration;
     /// <summary>Der Fehler läuft über die Sicherung: Der Aufruf gilt als gescheitert, die Arbeit läuft nicht.</summary>
@@ -39,9 +42,12 @@ type
     procedure FeatureThrowsOnce;
     [Test]
     procedure OtherFeatureIsUntouched;
-    /// <summary>Drei Ausnahmen schalten genau diese Datenquelle ab.</summary>
+    /// <summary>Nur die genannte Datenquelle wirft, und nur so oft wie verlangt.</summary>
     [Test]
-    procedure ProviderThrowsUntilItIsSwitchedOff;
+    procedure ProviderThrowsAsOftenAsAsked;
+    /// <summary>Das Abbrechen einer Anfrage (RunProvider) ist keine Anfrage und verbraucht nichts.</summary>
+    [Test]
+    procedure CancelDoesNotTakeTheFault;
     [Test]
     procedure FeatureStallsBeforeItsWork;
     /// <summary>Ein Arbeiter hält den Hauptthread nicht auf; seine Aufrufe verbrauchen die Störung nicht.</summary>
@@ -118,8 +124,7 @@ begin
   TAtlasFaultPoints.BeforeFeature(TAtlasFeature.DesignerBar);
   TAtlasFaultPoints.BeforeProvider(cProvider);
   Assert.IsTrue(TAtlasGuard.Run(TAtlasFeature.DesignerBar, Work()));
-  Assert.IsTrue(TAtlasGuard.RunProvider(cProvider, Work()));
-  Assert.AreEqual(2, FRuns);
+  Assert.AreEqual(1, FRuns);
 end;
 
 procedure TAtlasFaultPointsTests.RemovedSourceIsNotAskedAgain;
@@ -134,6 +139,22 @@ begin
   Assert.IsFalse(TAtlasFaultPoints.Active);
   Assert.IsFalse(TAtlasFaultPoints.Take(TAtlasFaultKind.ServerStall, '', mFault));
   Assert.AreEqual(1, Integer(Length(FAsked)));
+end;
+
+procedure TAtlasFaultPointsTests.LateReportBelongsToTheEndedFaults;
+var
+  mDuring: TDateTime;
+begin
+  // Morgen, weil ein früherer Test eben erst Störungen beendet hat.
+  Assert.IsFalse(TAtlasFaultPoints.BelongsToEndedFaults(Now + 1), 'ohne Störung');
+  Inject(TAtlasFaultKind.TimerStall, 'DesignerBar', 0, 1);
+  mDuring := Now;
+  Assert.IsFalse(TAtlasFaultPoints.BelongsToEndedFaults(mDuring), 'noch nicht vorbei');
+  TAtlasFaultPoints.Use(nil);
+  TAtlasFaultPoints.Use(nil);
+  Assert.IsTrue(TAtlasFaultPoints.BelongsToEndedFaults(mDuring), 'danach gemeldet');
+  Assert.IsFalse(TAtlasFaultPoints.BelongsToEndedFaults(mDuring - 1), 'vorher geschehen');
+  Assert.IsFalse(TAtlasFaultPoints.BelongsToEndedFaults(mDuring + 1), 'danach geschehen');
 end;
 
 procedure TAtlasFaultPointsTests.NamesAreThoseOfTheEnumeration;
@@ -164,19 +185,30 @@ begin
   Assert.AreEqual(1, FFault.Count, 'nicht verbraucht');
 end;
 
-procedure TAtlasFaultPointsTests.ProviderThrowsUntilItIsSwitchedOff;
+procedure TAtlasFaultPointsTests.ProviderThrowsAsOftenAsAsked;
 var
   mCall: Integer;
 begin
-  Inject(TAtlasFaultKind.ProviderThrow, cProvider, 0, 3);
-  for mCall := 1 to 3 do
+  Inject(TAtlasFaultKind.ProviderThrow, cProvider, 0, 2);
+  TAtlasFaultPoints.BeforeProvider('andere');
+  for mCall := 1 to 2 do
   begin
-    Assert.IsFalse(TAtlasGuard.RunProvider(cProvider, Work()));
+    Assert.WillRaise(
+      procedure
+      begin
+        TAtlasFaultPoints.BeforeProvider(cProvider);
+      end, EAtlasInjectedFault);
   end;
-  Assert.IsTrue(TAtlasGuard.ProviderDisabled(cProvider));
-  Assert.AreEqual(1, Integer(Length(TAtlasGuard.DisabledProviders)), 'nur diese');
-  Assert.IsFalse(TAtlasGuard.Disabled(TAtlasFeature.Completion));
-  Assert.AreEqual(0, FRuns);
+  TAtlasFaultPoints.BeforeProvider(cProvider);
+  Assert.AreEqual(0, FFault.Count);
+end;
+
+procedure TAtlasFaultPointsTests.CancelDoesNotTakeTheFault;
+begin
+  Inject(TAtlasFaultKind.ProviderThrow, cProvider, 0, 1);
+  Assert.IsTrue(TAtlasGuard.RunProvider(cProvider, Work()));
+  Assert.AreEqual(1, FRuns);
+  Assert.AreEqual(1, FFault.Count, 'nicht verbraucht');
 end;
 
 procedure TAtlasFaultPointsTests.FeatureStallsBeforeItsWork;
