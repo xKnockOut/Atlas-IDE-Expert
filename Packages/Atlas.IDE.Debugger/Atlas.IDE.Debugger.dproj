@@ -152,6 +152,7 @@
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.StopProgress.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Threads.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.WhyHere.pas"/>
+        <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.ConditionBreakdown.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Evaluate.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Variables.pas"/>
         <DCCReference Include="Source\Debug\Atlas.IDE.Debugger.Debug.Composition.Dialogs.pas"/>
@@ -528,6 +529,7 @@
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ElapsedTexts.pas"/>
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownTexts.pas"/>
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownPlan.pas"/>
+        <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BuiltSources.pas"/>
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownView.pas"/>
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.NextStatementTexts.pas"/>
         <DCCReference Include="Source\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ReturnValuesTexts.pas"/>

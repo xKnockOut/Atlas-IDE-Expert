@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownPlan.Tests;
 
 // Tests für die Lage des Fensters mit der zerlegten Bedingung (#3927): unter der Bedingung, ohne Platz darüber,
-// Bildlauf bei vielen Zeilen, gekürzte Breiten.
+// Bildlauf bei vielen Zeilen, gekürzte Breiten; gezeichnete Zeilen der Bedingung im Editor.
 
 interface
 
@@ -36,6 +36,41 @@ type
     procedure FitTakesFromTheFirstNamed;
     [Test]
     procedure FitLeavesRoomForLinks;
+  end;
+
+  /// <summary>Bedingung in den Zeilen 4 bis 6; jede Zeile ist 20 Pixel hoch, der Editor 400.</summary>
+  [TestFixture]
+  [Category('Atlas.IDE.Debugger')]
+  TAtlasConditionLinesTests = class
+  private
+    FLines: TAtlasConditionLines;
+    /// <summary>Zeichnet die Zeile ALine als Editorzeile ARow von Fenster AWnd, oberste Zeile ATopRow; war sie neu
+    /// oder anders als vorher?</summary>
+    function PaintIn(AWnd: THandle; ATopRow, ALine, ARow: Integer): Boolean;
+    /// <summary>PaintIn in Fenster 7 mit der obersten Zeile 1.</summary>
+    procedure Paint(ALine, ARow: Integer);
+    /// <summary>Fläche bis Zeile 6 für das AHeight hohe Fenster AWnd mit der obersten Zeile ATopRow als „links oben
+    /// unten“, „-“ ohne.</summary>
+    function AreaIn(AWnd: THandle; ATopRow, AHeight: Integer): string;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    [Test]
+    procedure SpansThePaintedLines;
+    [Test]
+    procedure NeedsTheLastLine;
+    [Test]
+    procedure ForgetsAfterScrolling;
+    [Test]
+    procedure KnowsItsEditor;
+    [Test]
+    procedure EndsAtTheEditor;
+    [Test]
+    procedure TellsChanges;
+    [Test]
+    procedure OtherLineTakesThePlace;
   end;
 
 implementation
@@ -129,7 +164,109 @@ begin
   Assert.AreEqual('10 12 20', Joined(TAtlasConditionPlan.Fit([10, 12, 20], 20, [1], 30)), 'kurzer Text bleibt');
 end;
 
+{ TAtlasConditionLinesTests }
+
+procedure TAtlasConditionLinesTests.Setup;
+begin
+  FLines := TAtlasConditionLines.Create;
+end;
+
+procedure TAtlasConditionLinesTests.TearDown;
+begin
+  FreeAndNil(FLines);
+end;
+
+function TAtlasConditionLinesTests.PaintIn(AWnd: THandle; ATopRow, ALine, ARow: Integer): Boolean;
+var
+  mLine: TAtlasConditionLine;
+begin
+  mLine.Wnd := AWnd;
+  mLine.Line := ALine;
+  mLine.TopRow := ATopRow;
+  mLine.Left := 50;
+  mLine.Top := (ARow - ATopRow) * 20;
+  mLine.Bottom := mLine.Top + 20;
+  Result := FLines.Put(ARow, mLine);
+end;
+
+procedure TAtlasConditionLinesTests.Paint(ALine, ARow: Integer);
+begin
+  PaintIn(7, 1, ALine, ARow);
+end;
+
+function TAtlasConditionLinesTests.AreaIn(AWnd: THandle; ATopRow, AHeight: Integer): string;
+var
+  mArea: TRect;
+begin
+  Result := '-';
+  if FLines.Area(AWnd, ATopRow, 6, AHeight, mArea) then
+  begin
+    Result := Format('%d %d %d', [mArea.Left, mArea.Top, mArea.Bottom]);
+  end;
+end;
+
+procedure TAtlasConditionLinesTests.SpansThePaintedLines;
+begin
+  Paint(4, 5);
+  Paint(5, 6);
+  Paint(6, 7);
+  Assert.AreEqual('50 80 140', AreaIn(7, 1, 400));
+  FLines.Clear;
+  Assert.AreEqual('-', AreaIn(7, 1, 400));
+end;
+
+procedure TAtlasConditionLinesTests.NeedsTheLastLine;
+begin
+  Paint(4, 5);
+  Paint(5, 6);
+  Assert.AreEqual('-', AreaIn(7, 1, 400));
+end;
+
+procedure TAtlasConditionLinesTests.ForgetsAfterScrolling;
+begin
+  Paint(4, 5);
+  Paint(6, 7);
+  Assert.AreEqual('-', AreaIn(7, 3, 400));
+  // Nach dem Bildlauf ist nur die letzte Zeile noch zu sehen.
+  PaintIn(7, 7, 6, 7);
+  Assert.AreEqual('50 0 20', AreaIn(7, 7, 400));
+end;
+
+procedure TAtlasConditionLinesTests.KnowsItsEditor;
+begin
+  PaintIn(7, 1, 6, 7);
+  PaintIn(8, 1, 6, 3);
+  Assert.AreEqual('50 120 140', AreaIn(7, 1, 400));
+  Assert.AreEqual('50 40 60', AreaIn(8, 1, 400));
+  Assert.AreEqual('-', AreaIn(9, 1, 400));
+end;
+
+procedure TAtlasConditionLinesTests.EndsAtTheEditor;
+begin
+  Paint(6, 7);
+  Assert.AreEqual('50 120 130', AreaIn(7, 1, 130));
+  Assert.AreEqual('-', AreaIn(7, 1, 120));
+end;
+
+procedure TAtlasConditionLinesTests.TellsChanges;
+begin
+  Assert.IsTrue(PaintIn(7, 1, 6, 7));
+  Assert.IsFalse(PaintIn(7, 1, 6, 7));
+  Assert.IsTrue(PaintIn(7, 2, 6, 7));
+end;
+
+procedure TAtlasConditionLinesTests.OtherLineTakesThePlace;
+begin
+  Paint(6, 7);
+  // Eingeklappt: In der Editorzeile 7 steht jetzt etwas anderes.
+  Assert.IsFalse(FLines.Remove(7, 8));
+  Assert.IsTrue(FLines.Remove(7, 7));
+  Assert.IsFalse(FLines.Remove(7, 7));
+  Assert.AreEqual('-', AreaIn(7, 1, 400));
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TAtlasConditionPlanTests);
+  TDUnitX.RegisterTestFixture(TAtlasConditionLinesTests);
 
 end.

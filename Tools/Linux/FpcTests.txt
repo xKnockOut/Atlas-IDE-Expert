@@ -2229,6 +2229,7 @@ Atlas.IDE.Base.Commands.Hosting.Texts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.Texts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownTexts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownPlan.Tests
+Atlas.IDE.Debugger.Debug.Hosting.BuiltSources.Tests
 Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ProfileTexts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts.Tests
