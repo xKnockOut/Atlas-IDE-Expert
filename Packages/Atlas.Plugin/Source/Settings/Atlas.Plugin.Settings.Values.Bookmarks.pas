@@ -57,6 +57,9 @@ type
     PlaceStack: Boolean;
     /// <summary>Erinnerungen an Notizen zu einem Datum oder einer Bedingung (#2553, notes.reminders).</summary>
     NoteReminders: Boolean;
+    /// <summary>Notiz nach dem Weitergeben als TODO, Issue oder Kommentar behalten (#3336, notes.keepAfterHandoff).
+    /// </summary>
+    NotesKeepAfterHandoff: Boolean;
     /// <summary>Codevorschau beim Überfahren von Lesezeichen und Notizen (#2560, bookmarks.hoverPreview).</summary>
     BookmarksHoverPreview: Boolean;
     /// <summary>Code-Rundgänge (#2551, bookmarks.tours).</summary>
@@ -93,6 +96,7 @@ begin
   Result.BookmarkGroupsAutoDone := False;
   Result.PlaceStack := True;
   Result.NoteReminders := True;
+  Result.NotesKeepAfterHandoff := False;
   Result.BookmarksHoverPreview := True;
   Result.BookmarksTours := True;
 end;
@@ -120,6 +124,7 @@ begin
   AIo.Flag('BookmarkGroupsAutoDone', BookmarkGroupsAutoDone);
   AIo.Flag('PlaceStack', PlaceStack);
   AIo.Flag('NoteReminders', NoteReminders);
+  AIo.Flag('NotesKeepAfterHandoff', NotesKeepAfterHandoff);
   AIo.Flag('BookmarksHoverPreview', BookmarksHoverPreview);
   AIo.Flag('BookmarksTours', BookmarksTours);
 end;

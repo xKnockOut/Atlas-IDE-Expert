@@ -161,6 +161,9 @@ begin
   // Blockierten Build einmal mit Grund übersteuern (#2639).
   Switch('build.gateOverride',
     TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildGateOverride));
+  // Begleitänderungen vor dem Compile (#3921).
+  Switch('build.gateCoChange',
+    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildGateCoChange));
   DeliveryRows(mGates);
 end;
 

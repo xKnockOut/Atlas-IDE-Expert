@@ -9,7 +9,7 @@ interface
 
 const
   /// <summary>JSON-Zeilen der Regeln des Teils Style, Regeln durch Komma getrennt.</summary>
-  cCatalogLinesEnStyle: array[0..1184] of string = (
+  cCatalogLinesEnStyle: array[0..1190] of string = (
     '{',
     '      "id": "unused-local",',
     '      "name": "Unused local variable",',
@@ -19,6 +19,9 @@ const
     '      "description": "A local variable is declared but never used. Like compiler hint H2164, but while typing.",',
     '      "bad": "procedure Foo;\nvar\n  I, Count: Integer;\nbegin\n  I := 1;\n  Bar(I);\nend;",',
     '      "good": "procedure Foo;\nvar\n  I: Integer;\nbegin\n  I := 1;\n  Bar(I);\nend;",',
+    '      "compilerCodes": [',
+    '        "H2164"',
+    '      ],',
     '      "options": [',
     '        {',
     '          "name": "ignore",',
@@ -65,6 +68,9 @@ const
     'n exception.",',
     '      "bad": "procedure Foo;\nvar\n  I: Integer;\nbegin\n  I := 0;\n  I := Calc;\n  Bar(I);\nend;",',
     '      "good": "procedure Foo;\nvar\n  I: Integer;\nbegin\n  I := Calc;\n  Bar(I);\nend;",',
+    '      "compilerCodes": [',
+    '        "H2077"',
+    '      ],',
     '      "options": [',
     '        {',
     '          "name": "ignore",',

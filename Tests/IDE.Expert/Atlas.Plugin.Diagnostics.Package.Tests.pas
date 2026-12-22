@@ -26,6 +26,9 @@ type
     procedure BuildTakesOnlySelectedParts;
     [Test]
     procedure BuildSkipsMissingFiles;
+    /// <summary>Hauptthread-Zeit je Modul (#3925): im Teil Logs, ohne Messung keine Datei.</summary>
+    [Test]
+    procedure BuildAddsMainThreadTimesToLogs;
     [Test]
     procedure PackageHasNoUserMachineOrProjectPath;
     [Test]
@@ -167,6 +170,21 @@ begin
   mFiles := TAtlasDiagnosticPackage.Build(mInput, [TAtlasPackagePart.Versions, TAtlasPackagePart.Settings]);
   Assert.IsFalse(Find(mFiles, 'plugin/atlas.log', mItem));
   Assert.IsFalse(Find(mFiles, 'atlas-diagnosemodus.txt', mItem));
+end;
+
+procedure TAtlasDiagnosticPackageTests.BuildAddsMainThreadTimesToLogs;
+var
+  mInput: TAtlasPackageInput;
+  mItem: TAtlasPackageFile;
+  mFiles: TAtlasPackageFiles;
+begin
+  mInput := PackageInput(FFolder);
+  mInput.MainThreadJson := '{"modules":[{"module":"Atlas.IDE.Editor"}]}';
+  mFiles := TAtlasDiagnosticPackage.Build(mInput, [TAtlasPackagePart.Logs]);
+  Assert.AreEqual('plugin/atlas.log,server/diag-20261015-4711.log,main-thread.json', Joined(mFiles));
+  Assert.IsTrue(Find(mFiles, 'main-thread.json', mItem));
+  Assert.AreEqual(mInput.MainThreadJson, mItem.Text);
+  Assert.IsFalse(Find(TAtlasDiagnosticPackage.Build(mInput, [TAtlasPackagePart.Versions]), 'main-thread.json', mItem));
 end;
 
 procedure TAtlasDiagnosticPackageTests.BuildSkipsMissingFiles;

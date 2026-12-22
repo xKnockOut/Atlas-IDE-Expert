@@ -1,0 +1,301 @@
+﻿unit Atlas.IDE.Debugger.Debug.LogTail.Tests;
+
+// Logdatei mitlesen (#4002): ab dem Ende beim Start, angefangene Zeilen, Rotation und Neuanlage, Kodierung.
+
+interface
+
+uses
+  System.SysUtils,
+  DUnitX.TestFramework,
+  Atlas.IDE.Debugger.Debug.Contract.LogTail;
+
+type
+  [TestFixture]
+  [Category('Atlas.IDE.Debugger')]
+  TAtlasLogTailTests = class
+  private
+    /// <summary>Inhalt der Logdatei.</summary>
+    FBytes: TBytes;
+    /// <summary>Die Datei fehlt oder ist gesperrt.</summary>
+    FMissing: Boolean;
+    /// <summary>Die Datei nennt ihre Länge, liefert aber keine Bytes (Netzlaufwerk hakt).</summary>
+    FUnreadable: Boolean;
+    /// <summary>Mitlesen der Datei aus FBytes, noch nicht gestartet.</summary>
+    function NewTail: IAtlasLogTail;
+    /// <summary>Hängt AText in UTF-8 an.</summary>
+    procedure Append(const AText: string);
+    /// <summary>Ersetzt den Inhalt durch AText in UTF-8.</summary>
+    procedure Replace(const AText: string);
+    /// <summary>Neue Zeilen, durch „|“ getrennt.</summary>
+    function Lines(const ATail: IAtlasLogTail): string;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    [Test]
+    procedure ReadsFromTheEndAtStart;
+    [Test]
+    procedure BegunLineWaitsForItsEnd;
+    [Test]
+    procedure FlushGivesTheRest;
+    [Test]
+    procedure FileCreatedLaterIsReadFromItsBeginning;
+    [Test]
+    procedure ShorterFileIsReadFromItsBeginning;
+    [Test]
+    procedure NewFileOfSameOrGreaterLengthIsNoticed;
+    [Test]
+    procedure BegunLineOfTheOldFileIsKept;
+    [Test]
+    procedure LockedFileContinuesWhereItWas;
+    [Test]
+    procedure UnreadableFileIsNotTakenForANewOne;
+    [Test]
+    procedure DetectsUtf8AndCodePagePerLine;
+    [Test]
+    procedure LargeGrowthComesInParts;
+  end;
+
+implementation
+
+uses
+  System.Classes,
+  Atlas.IDE.Debugger.Debug.LogTail;
+
+const
+  cFileName = 'C:\Log\kasse.log';
+  cWesternCodePage = 1252;
+
+type
+  /// <summary>Leere Datei, die eine andere Länge nennt.</summary>
+  TClaimingStream = class(TBytesStream)
+  private
+    FClaimed: Int64;
+  protected
+    function GetSize: Int64; override;
+  public
+    constructor Create(AClaimed: Int64);
+  end;
+
+constructor TClaimingStream.Create(AClaimed: Int64);
+begin
+  inherited Create(nil);
+  FClaimed := AClaimed;
+end;
+
+function TClaimingStream.GetSize: Int64;
+begin
+  Result := FClaimed;
+end;
+
+{ TAtlasLogTailTests }
+
+procedure TAtlasLogTailTests.Setup;
+begin
+  FBytes := nil;
+  FMissing := False;
+  FUnreadable := False;
+end;
+
+procedure TAtlasLogTailTests.TearDown;
+begin
+  FBytes := nil;
+end;
+
+function TAtlasLogTailTests.NewTail: IAtlasLogTail;
+begin
+  Result := TAtlasLogTail.Create(cFileName,
+    function(const AFileName: string): TStream
+    begin
+      Assert.AreEqual(cFileName, AFileName);
+      Result := nil;
+      if FUnreadable then
+      begin
+        Result := TClaimingStream.Create(Length(FBytes));
+      end
+      else if not FMissing then
+      begin
+        Result := TBytesStream.Create(FBytes);
+      end;
+    end, cWesternCodePage);
+end;
+
+procedure TAtlasLogTailTests.Append(const AText: string);
+begin
+  FBytes := FBytes + TEncoding.UTF8.GetBytes(AText);
+end;
+
+procedure TAtlasLogTailTests.Replace(const AText: string);
+begin
+  FBytes := TEncoding.UTF8.GetBytes(AText);
+end;
+
+function TAtlasLogTailTests.Lines(const ATail: IAtlasLogTail): string;
+var
+  mLines: TArray<string>;
+begin
+  Assert.IsFalse(ATail.Poll(mLines), 'alles gelesen');
+  Result := string.Join('|', mLines);
+end;
+
+procedure TAtlasLogTailTests.ReadsFromTheEndAtStart;
+var
+  mTail: IAtlasLogTail;
+begin
+  Append('gestern'#13#10);
+  mTail := NewTail;
+  mTail.Start;
+  Assert.AreEqual(cFileName, mTail.FileName);
+  Assert.AreEqual('', Lines(mTail), 'der Stand beim Start zählt nicht');
+  Append('eins'#13#10'zwei'#10);
+  Assert.AreEqual('eins|zwei', Lines(mTail));
+  Assert.AreEqual('', Lines(mTail), 'jede Zeile einmal');
+end;
+
+procedure TAtlasLogTailTests.BegunLineWaitsForItsEnd;
+var
+  mTail: IAtlasLogTail;
+begin
+  mTail := NewTail;
+  mTail.Start;
+  Append('Verbin');
+  Assert.AreEqual('', Lines(mTail));
+  Append('dung steht'#13#10);
+  Assert.AreEqual('Verbindung steht', Lines(mTail));
+end;
+
+procedure TAtlasLogTailTests.FlushGivesTheRest;
+var
+  mTail: IAtlasLogTail;
+begin
+  mTail := NewTail;
+  mTail.Start;
+  Append('eins'#10'Ende ohne Umbruch');
+  Assert.AreEqual('eins', Lines(mTail));
+  Assert.AreEqual('Ende ohne Umbruch', string.Join('|', mTail.Flush));
+  Assert.AreEqual(0, Integer(Length(mTail.Flush)));
+end;
+
+procedure TAtlasLogTailTests.FileCreatedLaterIsReadFromItsBeginning;
+var
+  mTail: IAtlasLogTail;
+begin
+  FMissing := True;
+  mTail := NewTail;
+  mTail.Start;
+  Assert.AreEqual('', Lines(mTail));
+  FMissing := False;
+  FBytes := TEncoding.UTF8.GetPreamble;
+  Append('erste Zeile'#13#10);
+  Assert.AreEqual('erste Zeile', Lines(mTail), 'ohne die Kennung der Kodierung');
+end;
+
+procedure TAtlasLogTailTests.ShorterFileIsReadFromItsBeginning;
+var
+  mTail: IAtlasLogTail;
+begin
+  Append('eine lange alte Zeile'#10);
+  mTail := NewTail;
+  mTail.Start;
+  Replace('neu'#10);
+  Assert.AreEqual('neu', Lines(mTail));
+end;
+
+procedure TAtlasLogTailTests.NewFileOfSameOrGreaterLengthIsNoticed;
+var
+  mTail: IAtlasLogTail;
+begin
+  Append('alt1'#10);
+  mTail := NewTail;
+  mTail.Start;
+  Replace('neu1'#10);
+  Assert.AreEqual('neu1', Lines(mTail), 'gleich lang');
+  Replace('noch einmal neu'#10'und länger'#10);
+  Assert.AreEqual('noch einmal neu|und länger', Lines(mTail), 'länger');
+end;
+
+procedure TAtlasLogTailTests.BegunLineOfTheOldFileIsKept;
+var
+  mTail: IAtlasLogTail;
+begin
+  Append('alte Datei mit Text'#10);
+  mTail := NewTail;
+  mTail.Start;
+  Append('letzte Worte');
+  Assert.AreEqual('', Lines(mTail));
+  Replace('neu'#10);
+  Assert.AreEqual('letzte Worte|neu', Lines(mTail));
+end;
+
+procedure TAtlasLogTailTests.UnreadableFileIsNotTakenForANewOne;
+var
+  mTail: IAtlasLogTail;
+  mLines: TArray<string>;
+begin
+  Append('gestern'#10);
+  mTail := NewTail;
+  mTail.Start;
+  FUnreadable := True;
+  Assert.IsFalse(mTail.Poll(mLines));
+  Assert.AreEqual(0, Integer(Length(mLines)));
+  FUnreadable := False;
+  Append('heute'#10);
+  Assert.AreEqual('heute', Lines(mTail), 'nicht noch einmal von vorn');
+end;
+
+procedure TAtlasLogTailTests.LockedFileContinuesWhereItWas;
+var
+  mTail: IAtlasLogTail;
+begin
+  mTail := NewTail;
+  mTail.Start;
+  Append('eins'#10);
+  Assert.AreEqual('eins', Lines(mTail));
+  FMissing := True;
+  Assert.AreEqual('', Lines(mTail));
+  FMissing := False;
+  Append('zwei'#10);
+  Assert.AreEqual('zwei', Lines(mTail));
+end;
+
+procedure TAtlasLogTailTests.DetectsUtf8AndCodePagePerLine;
+var
+  mTail: IAtlasLogTail;
+begin
+  mTail := NewTail;
+  mTail.Start;
+  Append('Prüfung in UTF-8'#10);
+  // „Prüfung“ in Windows-1252: ü ist ein einzelnes Byte und so kein gültiges UTF-8.
+  FBytes := FBytes + TBytes.Create($50, $72, $FC, $66, $75, $6E, $67, 10);
+  Assert.AreEqual('Prüfung in UTF-8|Prüfung', Lines(mTail));
+end;
+
+procedure TAtlasLogTailTests.LargeGrowthComesInParts;
+const
+  cLineBytes = 1024;
+var
+  mTail: IAtlasLogTail;
+  mLines: TArray<string>;
+  mTotal, mWritten: Integer;
+begin
+  mTail := NewTail;
+  mTail.Start;
+  mWritten := TAtlasLogTail.cMaxBytes div cLineBytes + 10;
+  Append(StringOfChar(Char('x'), cLineBytes - 1) + #10);
+  while Length(FBytes) < mWritten * cLineBytes do
+  begin
+    FBytes := FBytes + FBytes;
+  end;
+  mWritten := Length(FBytes) div cLineBytes;
+  mTotal := 0;
+  while mTail.Poll(mLines) do
+  begin
+    Assert.IsTrue(Length(mLines) > 0, 'jeder Teil bringt Zeilen');
+    Inc(mTotal, Length(mLines));
+  end;
+  Inc(mTotal, Length(mLines));
+  Assert.AreEqual(mWritten, mTotal);
+end;
+
+end.

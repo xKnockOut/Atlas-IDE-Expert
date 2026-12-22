@@ -3,9 +3,10 @@
 /// Internals-Rolle Shell: Befehle der Atlas-Suche im Plugin, die Wissen des Servers brauchen: Werte in allen
 /// Schreibweisen (#2607, atlas.server.findValue), Suche nach Bedeutung (#2294, atlas.server.searchMeaning) und Herkunft
 /// einer Ausgabe (#2613, atlas.server.findOutputSource); dazu der Textwert einer Konstanten aus dem Index (#2642,
-/// atlas.server.constantValue, die Programmversion des Release-Wächters) und die Bibliotheken, die ein Projekt zur
-/// Laufzeit lädt (#2659, atlas.server.loadedLibraries, die Bereitstellungsprüfung der Build-Pipeline). Die
-/// Komposition reicht Index, Quelltext, die eigenen Synonyme und die Pflichtdateien herein.</remarks>
+/// atlas.server.constantValue, die Programmversion des Release-Wächters), die Bibliotheken, die ein Projekt zur
+/// Laufzeit lädt (#2659, atlas.server.loadedLibraries, die Bereitstellungsprüfung der Build-Pipeline), und fehlende
+/// Begleitänderungen (#3921, atlas.server.coChange, die Prüfung vor dem Compile). Die Komposition reicht Index,
+/// Quelltext, die eigenen Synonyme, die Pflichtdateien und den Abgleich der Begleitänderungen herein.</remarks>
 unit Shell.Composition.SearchCommands;
 
 interface
@@ -18,7 +19,8 @@ uses
   Lsp.MeaningSearch,
   Lsp.OutputSearch,
   Lsp.ConstantValue,
-  Lsp.LoadedLibraries;
+  Lsp.LoadedLibraries,
+  Lsp.CoChange;
 
 type
   /// <summary>Was die Befehle der Suche von der Komposition brauchen.</summary>
@@ -27,8 +29,12 @@ type
     ReadText: TDocumentReadText;
     /// <summary>navigation.meaningSynonyms für eine Datei (#2294).</summary>
     MeaningSynonyms: TLspMeaningSynonyms;
+    /// <summary>Entsteht der Index eines Projekts noch? (#4002)</summary>
+    Indexing: TLspOutputIndexing;
     /// <summary>deployment.required der Einstellungen zum Projekt (#2659) als JSON-Objekt-Text.</summary>
     RequiredFiles: TLspRequiredFiles;
+    /// <summary>Fehlende Begleitänderungen zu einem Projekt (#3921).</summary>
+    CoChange: TLspCoChangeFunc;
   end;
 
   TShellSearchCommands = class
@@ -38,6 +44,8 @@ type
     FOutput: TLspOutputSearch;
     FConstant: TLspConstantValue;
     FLibraries: TLspLoadedLibraries;
+    /// <summary>Befehl atlas.server.coChange.</summary>
+    FCoChange: TLspCoChange;
   public
     /// <summary>Suchbefehle mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellSearchServices);
@@ -60,9 +68,10 @@ begin
   inherited Create;
   FValues := TLspValueSearch.Create(AServices.Index, AServices.ReadText);
   FMeaning := TLspMeaningSearch.Create(AServices.Index, AServices.ReadText, AServices.MeaningSynonyms);
-  FOutput := TLspOutputSearch.Create(AServices.Index, AServices.ReadText);
+  FOutput := TLspOutputSearch.Create(AServices.Index, AServices.ReadText, AServices.Indexing);
   FConstant := TLspConstantValue.Create(AServices.Index);
   FLibraries := TLspLoadedLibraries.Create(AServices.ReadText, AServices.RequiredFiles);
+  FCoChange := TLspCoChange.Create(AServices.CoChange);
 end;
 
 destructor TShellSearchCommands.Destroy;
@@ -72,6 +81,7 @@ begin
   FreeAndNil(FOutput);
   FreeAndNil(FConstant);
   FreeAndNil(FLibraries);
+  FreeAndNil(FCoChange);
   inherited;
 end;
 
@@ -82,12 +92,14 @@ var
   mOutput: TLspOutputSearch;
   mConstant: TLspConstantValue;
   mLibraries: TLspLoadedLibraries;
+  mCoChange: TLspCoChange;
 begin
   mValues := FValues;
   mMeaning := FMeaning;
   mOutput := FOutput;
   mConstant := FConstant;
   mLibraries := FLibraries;
+  mCoChange := FCoChange;
   ACommands.RegisterConcurrent(TLspValueSearch.cCommand,
     function(const AArguments: TJSONArray): TJSONValue
     begin
@@ -112,6 +124,11 @@ begin
     function(const AArguments: TJSONArray): TJSONValue
     begin
       Result := mLibraries.Execute(AArguments);
+    end);
+  ACommands.RegisterConcurrent(TLspCoChange.cCommand,
+    function(const AArguments: TJSONArray): TJSONValue
+    begin
+      Result := mCoChange.Execute(AArguments);
     end);
 end;
 

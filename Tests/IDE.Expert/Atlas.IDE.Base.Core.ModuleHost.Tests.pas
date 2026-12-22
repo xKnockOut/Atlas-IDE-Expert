@@ -63,6 +63,7 @@ uses
   System.StrUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.Plugin.Diagnostics.ModuleTime,
   Atlas.Plugin.Diagnostics.TimeLimit,
   Atlas.Plugin.Diagnostics.UnloadSafety,
   Atlas.Plugin.Diagnostics.WorkerSlot,
@@ -522,6 +523,7 @@ begin
     TAtlasModuleRegistry.OnModuleClosing := nil;
     TAtlasModuleRegistry.OnModuleOpened := nil;
     TAtlasMainThread.OpenModule(mModule);
+    TAtlasModuleTime.OpenModule(mModule);
     mRegistry := nil;
     mProc := nil;
     mLog.Free;
@@ -566,6 +568,7 @@ begin
     TAtlasModuleRegistry.OnModuleClosing := nil;
     TAtlasModuleRegistry.OnModuleOpened := nil;
     TAtlasMainThread.OpenModule(cModule);
+    TAtlasModuleTime.OpenModule(cModule);
     TAtlasUnloadSafety.ResetForTests(nil);
     mRegistry := nil;
     mLog.Free;

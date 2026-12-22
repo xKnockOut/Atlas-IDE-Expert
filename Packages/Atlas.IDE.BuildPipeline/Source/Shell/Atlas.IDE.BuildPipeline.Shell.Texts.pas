@@ -28,7 +28,7 @@ type
     CommandSourceInfo, SourceInfoCreated, SourceInfoFailed, SourceInfoNoProject, SettingsBuildDelivery,
     SettingsBuildDeliveryChecks, CommandDelivery, SettingsReleaseCheckSbom, SettingsReleaseSbom,
     SettingsReleaseSbomAfter, SettingsReleaseSbomFormat, SettingsReleaseCheckBuildEvents,
-    SettingsBuildEventsView, CommandBuildEvents);
+    SettingsBuildEventsView, CommandBuildEvents, SettingsBuildGateCoChange);
 
   TAtlasBuildPipelineShellTexts = class
   public
@@ -109,7 +109,8 @@ const
      'Format der Stückliste (build.sbomFormat)',
      'Build-Ereignisse: absolute Pfade, ungeprüfte Dateibefehle, nur in Release oder nur in Debug',
      'Befehl „Build-Ereignisse anzeigen“ anbieten (buildPipeline.buildEvents)',
-     'Build-Ereignisse anzeigen'),
+     'Build-Ereignisse anzeigen',
+     'Vor dem Compile fehlende Begleitänderungen (coChange) melden (build.gateCoChange)'),
     ('Check release build',
      'Count a build as successful only without warnings and hints (build.zeroHints)',
      'Release build guard: check the project options before make and build in a release configuration (build.releaseGuard)',
@@ -173,7 +174,8 @@ const
      'Format of the bill of materials (build.sbomFormat)',
      'Build events: absolute paths, unchecked file commands, only in Release or only in Debug',
      'Offer the “Show build events” command (buildPipeline.buildEvents)',
-     'Show build events'));
+     'Show build events',
+     'Report missing accompanying changes (coChange) before the compile (build.gateCoChange)'));
 
 { TAtlasBuildPipelineShellTexts }
 

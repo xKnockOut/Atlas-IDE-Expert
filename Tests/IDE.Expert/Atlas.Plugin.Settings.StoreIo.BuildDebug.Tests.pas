@@ -38,8 +38,8 @@ type
     /// Grenzen, Speichern und Laden.</summary>
     [Test]
     procedure BuildSummaryCompareOptions;
-    /// <summary>Blockierten Build einmal mit Grund übersteuern (#2639): build.gateOverride mit Vorgabe an, Speichern
-    /// und Laden.</summary>
+    /// <summary>Blockierten Build einmal mit Grund übersteuern (#2639, build.gateOverride) und Begleitänderungen
+    /// prüfen (#3921, build.gateCoChange): Vorgabe an, Speichern und Laden.</summary>
     [Test]
     procedure BuildGateOverrideOption;
     /// <summary>SDK und Bereitstellung prüfen (#2659): buildPipeline.sdkCheck (Vorgabe an) und
@@ -92,6 +92,10 @@ type
     /// </summary>
     [Test]
     procedure EventLogOptions;
+    /// <summary>Spalte „Stelle“ (#4002): debug.eventLog.findOutputSite an, debug.eventLog.outputRoutines leer,
+    /// getrimmt, gespeichert und geladen.</summary>
+    [Test]
+    procedure EventLogSiteOptions;
     /// <summary>Logpunkte (#583): an, Präfix getrimmt, gespeichert und geladen.</summary>
     [Test]
     procedure LogpointOptions;
@@ -490,12 +494,15 @@ var
 begin
   mSettings := TAtlasPluginSettings.Defaults;
   Assert.IsTrue(mSettings.BuildGateOverride, 'Vorgabe an');
+  Assert.IsTrue(mSettings.BuildGateCoChange, 'Begleitänderungen: Vorgabe an (#3921)');
   mSettings.BuildGateOverride := False;
+  mSettings.BuildGateCoChange := False;
   mStore := TMemoryStore.Create;
   mSettings.Save(mStore);
   mLoaded := TAtlasPluginSettings.Defaults;
   mLoaded.Load(mStore);
   Assert.IsFalse(mLoaded.BuildGateOverride);
+  Assert.IsFalse(mLoaded.BuildGateCoChange);
 end;
 
 procedure TAtlasBuildDebugSettingsTests.DeliveryCheckOptions;
@@ -759,6 +766,27 @@ begin
   Assert.IsFalse(mLoaded.DebugEventLog);
   Assert.AreEqual('[X]=#00FF00', mLoaded.DebugEventLogColors);
 end;
+
+procedure TAtlasBuildDebugSettingsTests.EventLogSiteOptions;
+var
+  mSettings, mLoaded: TAtlasPluginSettings;
+  mStore: IAtlasSettingsStore;
+begin
+  mSettings := TAtlasPluginSettings.Defaults;
+  Assert.IsTrue(mSettings.DebugEventLogFindOutputSite, 'standardmäßig an');
+  Assert.AreEqual('', mSettings.DebugEventLogOutputRoutines);
+  mSettings.DebugEventLogFindOutputSite := False;
+  mSettings.DebugEventLogOutputRoutines := ' TLogger.Warn; Log ';
+  mSettings.Normalize;
+  Assert.AreEqual('TLogger.Warn; Log', mSettings.DebugEventLogOutputRoutines);
+  mStore := TMemoryStore.Create;
+  mSettings.Save(mStore);
+  mLoaded := TAtlasPluginSettings.Defaults;
+  mLoaded.Load(mStore);
+  Assert.IsFalse(mLoaded.DebugEventLogFindOutputSite);
+  Assert.AreEqual('TLogger.Warn; Log', mLoaded.DebugEventLogOutputRoutines);
+end;
+
 procedure TAtlasBuildDebugSettingsTests.LogpointOptions;
 var
   mSettings, mLoaded: TAtlasPluginSettings;

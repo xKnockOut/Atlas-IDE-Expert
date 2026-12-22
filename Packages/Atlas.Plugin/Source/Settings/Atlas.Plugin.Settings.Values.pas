@@ -1124,6 +1124,12 @@ type
     /// build.errorInsightOffered).</summary>
     property BuildErrorInsightOffered: Boolean read FBuild.BuildErrorInsightOffered
       write FBuild.BuildErrorInsightOffered;
+    /// <summary>Nach jedem Bau die Compilermeldungen mit den Atlas-Befunden vergleichen und sammeln, was keine Regel
+    /// meldet (#3933, build.ruleGaps).</summary>
+    property BuildRuleGaps: Boolean read FBuild.BuildRuleGaps write FBuild.BuildRuleGaps;
+    /// <summary>Internes Merkmal: zuletzt genutzte Größe des Dialogs „Atlas-Regellücken“, etwa „760x470“; leer =
+    /// Vorgabe (#3933, build.ruleGapsSize).</summary>
+    property BuildRuleGapsSize: string read FBuild.BuildRuleGapsSize write FBuild.BuildRuleGapsSize;
     /// <summary>Marken an den Editor-Reitern für Fehler und Warnungen (#563, build.tabMarkers): all = Compiler und
     /// Atlas, compiler = nur Compilermeldungen, off = keine.</summary>
     property BuildTabMarkers: string read FBuild.BuildTabMarkers write FBuild.BuildTabMarkers;
@@ -1214,6 +1220,10 @@ type
     /// (build.gateOverride, #2639): Nach dem Abbruch erscheint der Dialog „Build blockiert“; aus = das Gate verhält
     /// sich wie bisher (stilles Übergehen binnen 10 s).</summary>
     property BuildGateOverride: Boolean read FBuild.BuildGateOverride write FBuild.BuildGateOverride;
+    /// <summary>Fehlende Begleitänderungen (coChange der atlas.json) in der Prüfung vor dem Compile melden
+    /// (build.gateCoChange, #3921): verglichen werden die nicht eingecheckten Änderungen; mit Schweregrad Fehler zählen
+    /// sie wie jeder Fehler für build.gate.</summary>
+    property BuildGateCoChange: Boolean read FBuild.BuildGateCoChange write FBuild.BuildGateCoChange;
     /// <summary>SDK der Zielplattform vor dem Bauen prüfen (buildPipeline.sdkCheck, #2659): Für Linux64, macOS,
     /// Android und iOS meldet die Pipeline ein fehlendes oder dem Profil nicht zugeordnetes SDK vor dem Bauen; mit
     /// build.gate = block bricht es den Lauf ab. Aus = kein Schritt.</summary>
@@ -1614,6 +1624,15 @@ type
     /// <summary>Farben im Ereignisprotokoll (#580, debug.eventLogColors): „Muster=Farbe“, durch „;“ getrennt; Farbe
     /// als #RRGGBB oder Name (rot, gelb, grün, blau, orange, grau). Erstes passendes Muster gewinnt.</summary>
     property DebugEventLogColors: string read FDebug.DebugEventLogColors write FDebug.DebugEventLogColors;
+    /// <summary>Spalte „Stelle“ im Ereignisprotokoll (#4002, debug.eventLog.findOutputSite): Zu Ausgaben ohne eigenes
+    /// Sprungziel sucht der Server den Aufruf, der den Text schreibt; Doppelklick springt. Aus = keine Spalte, keine
+    /// Anfragen.</summary>
+    property DebugEventLogFindOutputSite: Boolean read FDebug.DebugEventLogFindOutputSite
+      write FDebug.DebugEventLogFindOutputSite;
+    /// <summary>Eigene Ausgabe-Routinen (#4002, debug.eventLog.outputRoutines), durch „;“ getrennt, z. B.
+    /// „TLogger.Warn; Log“; OutputDebugString gilt immer.</summary>
+    property DebugEventLogOutputRoutines: string read FDebug.DebugEventLogOutputRoutines
+      write FDebug.DebugEventLogOutputRoutines;
     /// <summary>Logpunkte (#583, debug.logpoints): Befehl „Logpunkt setzen“ (Umschalt+F5, Kontextmenü am Rand) legt
     /// einen Haltepunkt ohne Anhalten an, der einen Text mit Werten ins Ereignisprotokoll schreibt; Raute in der
     /// Rinne; Befehle für alle Logpunkte. Aus = keine Befehle, keine Raute.</summary>
@@ -2638,6 +2657,10 @@ type
     property PlaceStack: Boolean read FBookmarks.PlaceStack write FBookmarks.PlaceStack;
     /// <summary>Erinnerungen an Notizen zu einem Datum oder einer Bedingung (#2553, notes.reminders).</summary>
     property NoteReminders: Boolean read FBookmarks.NoteReminders write FBookmarks.NoteReminders;
+    /// <summary>Notiz nach dem Weitergeben als TODO, Issue oder Kommentar behalten (#3336, notes.keepAfterHandoff).
+    /// </summary>
+    property NotesKeepAfterHandoff: Boolean read FBookmarks.NotesKeepAfterHandoff
+      write FBookmarks.NotesKeepAfterHandoff;
     /// <summary>Codevorschau beim Überfahren von Lesezeichen und Notizen (#2560, bookmarks.hoverPreview).</summary>
     property BookmarksHoverPreview: Boolean read FBookmarks.BookmarksHoverPreview
       write FBookmarks.BookmarksHoverPreview;
@@ -3157,7 +3180,8 @@ type
     /// <summary>Build-Server abfragen (#763, welcomePage.tests.ci); aus = kein Netzzugriff. Server und Job stehen
     /// in .atlas (ci.url, ci.job).</summary>
     property WelcomePageTestsCi: Boolean read FWelcomeTiles.WelcomePageTestsCi write FWelcomeTiles.WelcomePageTestsCi;
-    /// <summary>Anbieter, wenn .atlas keinen nennt (#763, welcomePage.tests.ci.provider): "jenkins".</summary>
+    /// <summary>Anbieter, wenn .atlas keinen nennt (#763, welcomePage.tests.ci.provider): einer aus
+    /// TAtlasCiJob.cProviders.</summary>
     property WelcomePageTestsCiProvider: string read FWelcomeTiles.WelcomePageTestsCiProvider
       write FWelcomeTiles.WelcomePageTestsCiProvider;
     /// <summary>Höchstens alle so viele Minuten fragen (#763, welcomePage.tests.ci.intervalMinutes, 1–1440).

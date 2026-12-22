@@ -33,6 +33,8 @@ type
       Environment: string;
       Before: string;
       After: string;
+      /// <summary>Logdateien, eine je Zeile bzw. mit „;“ getrennt.</summary>
+      LogFiles: string;
       Team: Boolean;
       /// <summary>Name beim Öffnen des Dialogs; '' bei einem neuen oder kopierten Profil.</summary>
       Original: string;
@@ -91,6 +93,9 @@ type
 
 implementation
 
+uses
+  Atlas.Plugin.StartProfiles.LogFiles;
+
 { TAtlasStartEditModel }
 
 constructor TAtlasStartEditModel.Create(const AEntries: TArray<TAtlasStartProfileEntry>;
@@ -119,6 +124,7 @@ begin
   Result.Environment := TAtlasStartProfiles.EncodeEnvironment(AEntry.Profile.Environment);
   Result.Before := AEntry.Profile.Before;
   Result.After := AEntry.Profile.After;
+  Result.LogFiles := TAtlasStartLogFiles.Text(AEntry.Profile.LogFiles);
   Result.Team := AEntry.Source = TAtlasStartProfileSource.Team;
   Result.Original := AEntry.Profile.Name;
 end;
@@ -193,6 +199,7 @@ begin
   Result.Environment := FItems[AIndex].Environment;
   Result.Before := FItems[AIndex].Before;
   Result.After := FItems[AIndex].After;
+  Result.LogFiles := FItems[AIndex].LogFiles;
   Result.Team := FItems[AIndex].Team;
   Result.BeforeMissing := TaskMissing(FItems[AIndex].Before);
   Result.AfterMissing := TaskMissing(FItems[AIndex].After);
@@ -220,6 +227,8 @@ begin
       FItems[AIndex].Before := AValue;
     TAtlasStartEditField.After:
       FItems[AIndex].After := AValue;
+    TAtlasStartEditField.LogFiles:
+      FItems[AIndex].LogFiles := AValue;
   end;
   FChanged := True;
 end;
@@ -335,6 +344,7 @@ begin
     mProfile.Environment := TAtlasStartProfiles.DecodeEnvironment(mItem.Environment);
     mProfile.Before := Trim(mItem.Before);
     mProfile.After := Trim(mItem.After);
+    mProfile.LogFiles := TAtlasStartLogFiles.Parse(mItem.LogFiles);
     Result := Result + [mProfile];
   end;
 end;

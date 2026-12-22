@@ -26,17 +26,25 @@ type
   TAtlasNoteBookChanger = reference to function(const AProject: string; const AChange: TAtlasNoteBookChange;
     const ASelectId: string): Boolean;
 
+  /// <summary>Datei und Zeile (0-basiert) für einen Befehl: nach Rechtsklick in die Rinne die angeklickte Zeile, sonst
+  /// die der Schreibmarke; False mit Meldung.</summary>
+  TAtlasNoteTarget = reference to function(out AFileName: string; out ALine: Integer): Boolean;
+
   /// <summary>Was die Befehle vom Dienst der Notizen brauchen.</summary>
   TAtlasNoteActionHooks = record
     /// <summary>Notizbuch eines Projekts.</summary>
     Book: TFunc<string, TAtlasNoteBook>;
+    /// <summary>Ändert und speichert ein Notizbuch.</summary>
     Change: TAtlasNoteBookChanger;
     /// <summary>Projekt, dessen Notizen die Liste zeigt; '' ohne Liste.</summary>
     ListProject: TFunc<string>;
+    /// <summary>Stelle für die Befehle zum Weitergeben (#3336).</summary>
+    Target: TAtlasNoteTarget;
   end;
 
   /// <summary>Mögliches Ziel einer verwaisten Notiz.</summary>
   TAtlasNoteMove = record
+    /// <summary>Kennung der verwaisten Notiz.</summary>
     NoteId: string;
     /// <summary>Datei, in der die Methode der Notiz jetzt steht.</summary>
     FileName: string;
@@ -44,6 +52,7 @@ type
     Caption: string;
   end;
 
+  /// <summary>Befehle zum Bestätigen, Anheften und Umziehen von Notizen.</summary>
   TAtlasIdeNoteActions = class
   public const
     /// <summary>So viele Methoden fragt FindMoves höchstens beim Server an.</summary>
@@ -51,13 +60,19 @@ type
   private type
     /// <summary>Zustand zwischen Start und Release.</summary>
     TState = record
+      /// <summary>Dienste von Base.</summary>
       Base: TAtlasMarksBase;
+      /// <summary>Editor, Dialoge und Palette.</summary>
       Ide: IAtlasMarksIde;
+      /// <summary>Notizbücher und Liste des Dienstes der Notizen.</summary>
       Hooks: TAtlasNoteActionHooks;
+      /// <summary>Zwischen Start und Release.</summary>
       Running: Boolean;
+      /// <summary>Gefundene Ziele der letzten Suche.</summary>
       Moves: TArray<TAtlasNoteMove>;
     end;
   private class var
+    /// <summary>Dienste und Ergebnisse; leer ohne Start.</summary>
     FState: TState;
     /// <summary>Nummer der letzten Suche; eine Antwort zu einer älteren zählt nicht.</summary>
     FSearch: Integer;
@@ -95,6 +110,7 @@ type
   /// <summary>Zugriff der freien Routinen auf den Zustand.</summary>
   TNoteActions = TAtlasIdeNoteActions;
 
+/// <summary>Zeigt den Text AId mit AArgs in der Meldungsansicht.</summary>
 procedure Say(AId: TAtlasMarksTextId; const AArgs: array of const);
 begin
   TAtlasCalls.Send(TNoteActions.FState.Base.Message, TAtlasMarksTexts.Fmt(AId, AArgs));
@@ -182,6 +198,7 @@ begin
     end;
 end;
 
+/// <summary>Heftet die Notiz AId an Zeile ALine (0-basiert) von AFileName.</summary>
 function PinChange(const AId, AFileName: string; ALine: Integer): TAtlasNoteBookChange;
 begin
   Result :=
@@ -191,6 +208,7 @@ begin
     end;
 end;
 
+/// <summary>Zieht die Notiz AId zu ihrer Methode in AFileName um.</summary>
 function MoveChange(const AId, AFileName: string): TAtlasNoteBookChange;
 begin
   Result :=
@@ -213,11 +231,13 @@ end;
 
 { Kontextmenü der Liste }
 
+/// <summary>Eintrag „Zeile bestätigen“ der Liste.</summary>
 procedure ConfirmListed(const AId: string);
 begin
   TNoteActions.FState.Hooks.Change(TNoteActions.FState.Hooks.ListProject(), ConfirmChange(AId), AId);
 end;
 
+/// <summary>Eintrag „An Cursorzeile heften“ der Liste.</summary>
 procedure PinListed(const AId: string);
 var
   mFileName: string;
@@ -331,6 +351,7 @@ begin
   end;
 end;
 
+/// <summary>Fragt den Server nach der ersten Methode aus AMethods; ohne weitere ruft es ADone.</summary>
 procedure AskNext(const AProject: string; const AMethods: TArray<string>; ASearch: Integer; const ADone: TProc);
   forward;
 

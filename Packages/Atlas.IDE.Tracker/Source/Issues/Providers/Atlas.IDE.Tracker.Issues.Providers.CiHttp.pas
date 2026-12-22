@@ -14,8 +14,12 @@
 /// damit das Token nie an einen anderen Server geht. Weder Adresse noch Token
 /// kommen ins Protokoll.
 /// Der Issue-Tracker (#765) nutzt denselben Transport mit
-/// „Authorization: Bearer &lt;Token&gt;“ (CreateBearer; GitHub und YouTrack), unter
-/// denselben Regeln für https, Server und Weiterleitungen.
+/// „Authorization: Bearer &lt;Token&gt;“ (GitHub und YouTrack), GitLab CI (#1435) mit
+/// „PRIVATE-TOKEN“, unter denselben Regeln für https, Server und Weiterleitungen
+/// (Kopf aus TAtlasCiAuthorization).
+/// Artefakte eines Laufs (#1435, IAtlasCiArtifacts) lädt GitHub von einem anderen
+/// Rechner: Nur diese Anfrage folgt einer Weiterleitung dorthin, nur über https
+/// und ohne Anmeldung.
 /// Die Issue-Vorschau (#1264) lädt darüber auch Bilder und Anhänge
 /// (IAtlasCiDownload) und bricht beim Schließen des Fensters ab
 /// (IAtlasCiCancel). Abgehakte Checklisten (#1273) schreibt sie mit POST bzw.
@@ -39,11 +43,13 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Deadline,
-  Atlas.Plugin.Diagnostics.BoundedStream;
+  Atlas.Plugin.Diagnostics.BoundedStream,
+  Atlas.IDE.Tracker.Issues.Internals.CiAuthorization;
 
 type
-  TAtlasCiHttpTransport = class(TInterfacedObject, IAtlasCiTransport, IAtlasCiDownload, IAtlasCiSend, IAtlasCiPost,
-    IAtlasCiCancel, IAtlasCiConditional)
+  /// <summary>HTTP-Zugriff mit fester Anmeldung für einen Server: Abfragen, Artefakte, Änderungen am Tracker.</summary>
+  TAtlasCiHttpTransport = class(TInterfacedObject, IAtlasCiTransport, IAtlasCiDownload, IAtlasCiArtifacts,
+    IAtlasCiSend, IAtlasCiPost, IAtlasCiCancel, IAtlasCiConditional)
   private type
     /// <summary>Eine Anfrage: AMethod "GET", "POST" oder "PATCH"; Body nur beim Schreiben, mit ContentType;
     /// IfModifiedSince '' = ohne (#1271).</summary>
@@ -56,6 +62,8 @@ type
       Body: TBytes;
       TimeoutMs: Integer;
       MaxBytes: Integer;
+      /// <summary>Artefakt: Weiterleitung auf andere Rechner über https erlaubt (#1435).</summary>
+      Artifact: Boolean;
       /// <summary>Ohne Inhalt und Bedingung; Inhaltstyp JSON.</summary>
       class function Create(const AMethod, AUrl, AAccept: string; ATimeoutMs, AMaxBytes: Integer): TRequest;
         static;
@@ -73,7 +81,7 @@ type
     FServer: string;
     FUser: string;
     FToken: string;
-    FBearer: Boolean;
+    FScheme: TAtlasCiAuthScheme;
     FCancelled: Integer;
     /// <summary>Anfrage ARequest samt Weiterleitungen ausführen; False mit AReply.Error bei Abbruch, Netzfehler oder
     /// Zeitgrenze.</summary>
@@ -90,16 +98,14 @@ type
       AContent: TAtlasBoundedStream; var AReply: TReply): Boolean;
     /// <summary>Schreiben nur angemeldet beim eingetragenen Server über https, nie ohne Token.</summary>
     function MayWrite(const AUrl: string): Boolean;
-    /// <summary>Kopf „Authorization“ für AUrl (Bearer bzw. Basic); leer ohne Token oder wenn AUrl nicht zum Server
-    /// gehört.</summary>
+    /// <summary>Anmeldekopf für AUrl; leer ohne Token oder wenn AUrl nicht zum Server gehört.</summary>
     function AuthHeaders(const AUrl: string): TNetHeaders;
     /// <summary>Wurde Cancel aufgerufen? Threadsicher.</summary>
     function Cancelled: Boolean;
   public
-    /// <summary>AServer wie TAtlasCiJob.Server; AUser/AToken leer = ohne Anmeldung.</summary>
-    constructor Create(const AServer, AUser, AToken: string);
-    /// <summary>Anmeldung mit „Authorization: Bearer“ (#765); AToken leer = ohne Anmeldung.</summary>
-    constructor CreateBearer(const AServer, AToken: string);
+    /// <summary>Anmeldung der Art AScheme beim Server AServer (wie TAtlasCiJob.Server); AToken leer = ohne
+    /// Anmeldung. AUser nur bei Basic.</summary>
+    constructor Create(AScheme: TAtlasCiAuthScheme; const AServer, AUser, AToken: string);
     destructor Destroy; override;
     /// <inheritdoc/>
     function Get(const AUrl: string; ATimeoutMs: Integer; out AStatus: Integer; out AText: string;
@@ -107,6 +113,11 @@ type
     /// <inheritdoc/>
     function GetBytes(const AUrl: string; ATimeoutMs, AMaxBytes: Integer; out AStatus: Integer; out ABytes: TBytes;
       out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
+    function SignedIn: Boolean;
+    /// <inheritdoc/>
+    function GetArtifact(const AUrl: string; ATimeoutMs, AMaxBytes: Integer; out AStatus: Integer;
+      out ABytes: TBytes; out AError: TAtlasCiFetchError): Boolean;
     /// <inheritdoc/>
     function Send(const AMethod, AUrl, ABody: string; ATimeoutMs: Integer; out AResponse: TAtlasCiResponse):
       Boolean;
@@ -128,12 +139,13 @@ type
     function Basic(const AServer, AUser, AToken: string): IAtlasCiTransport;
     /// <inheritdoc/>
     function Bearer(const AServer, AToken: string): IAtlasCiTransport;
+    /// <inheritdoc/>
+    function PrivateToken(const AServer, AToken: string): IAtlasCiTransport;
   end;
 
 implementation
 
 uses
-  System.NetEncoding,
   System.NetConsts,
   System.Math,
   Atlas.Plugin.Diagnostics.AsyncWait,
@@ -153,18 +165,13 @@ end;
 
 { TAtlasCiHttpTransport }
 
-constructor TAtlasCiHttpTransport.Create(const AServer, AUser, AToken: string);
+constructor TAtlasCiHttpTransport.Create(AScheme: TAtlasCiAuthScheme; const AServer, AUser, AToken: string);
 begin
   inherited Create;
+  FScheme := AScheme;
   FServer := LowerCase(AServer);
   FUser := AUser;
   FToken := AToken;
-end;
-
-constructor TAtlasCiHttpTransport.CreateBearer(const AServer, AToken: string);
-begin
-  Create(AServer, '', AToken);
-  FBearer := True;
 end;
 
 destructor TAtlasCiHttpTransport.Destroy;
@@ -259,23 +266,14 @@ end;
 
 function TAtlasCiHttpTransport.AuthHeaders(const AUrl: string): TNetHeaders;
 var
-  mEncoding: TBase64Encoding;
+  mName, mValue: string;
 begin
   Result := nil;
   // Anmeldung nur über https beim eingetragenen Server.
-  if FBearer and (FToken <> '') and TAtlasCiAddresses.MayAuthenticate(AUrl, FServer) then
+  if TAtlasCiAddresses.MayAuthenticate(AUrl, FServer) and
+    TAtlasCiAuthorization.Header(FScheme, FUser, FToken, mName, mValue) then
   begin
-    Result := [TNetHeader.Create('Authorization', 'Bearer ' + FToken)];
-  end
-  else if (FUser <> '') and (FToken <> '') and TAtlasCiAddresses.MayAuthenticate(AUrl, FServer) then
-  begin
-    mEncoding := TBase64Encoding.Create(0);
-    try
-      Result := [TNetHeader.Create('Authorization', 'Basic ' +
-        mEncoding.EncodeBytesToString(TEncoding.UTF8.GetBytes(FUser + ':' + FToken)))];
-    finally
-      mEncoding.Free;
-    end;
+    Result := [TNetHeader.Create(mName, mValue)];
   end;
 end;
 
@@ -305,6 +303,25 @@ var
   mReply: TReply;
 begin
   Result := Request(TRequest.Create('GET', AUrl, '*/*', ATimeoutMs, AMaxBytes), mReply);
+  AStatus := mReply.Status;
+  ABytes := mReply.Bytes;
+  AError := mReply.Error;
+end;
+
+function TAtlasCiHttpTransport.SignedIn: Boolean;
+begin
+  Result := FToken <> '';
+end;
+
+function TAtlasCiHttpTransport.GetArtifact(const AUrl: string; ATimeoutMs, AMaxBytes: Integer;
+  out AStatus: Integer; out ABytes: TBytes; out AError: TAtlasCiFetchError): Boolean;
+var
+  mRequest: TRequest;
+  mReply: TReply;
+begin
+  mRequest := TRequest.Create('GET', AUrl, '*/*', ATimeoutMs, AMaxBytes);
+  mRequest.Artifact := True;
+  Result := Request(mRequest, mReply);
   AStatus := mReply.Status;
   ABytes := mReply.Bytes;
   AError := mReply.Error;
@@ -404,23 +421,26 @@ end;
 
 /// <summary>Ziel einer Weiterleitung in AUrl; False mit Status und Fehler in AReply, wenn ihr nicht gefolgt wird.
 /// </summary>
-function FollowRedirect(const AResponse: IHTTPResponse; const AMethod: string; var AUrl: string;
-  var ARedirects: Integer; var AReply: TAtlasCiHttpTransport.TReply): Boolean;
+function FollowRedirect(const AResponse: IHTTPResponse; const ARequest: TAtlasCiHttpTransport.TRequest;
+  var AUrl: string; var ARedirects: Integer; var AReply: TAtlasCiHttpTransport.TReply): Boolean;
 var
   mNext: string;
+  mAllowed: Boolean;
 begin
   Result := False;
   AReply.Status := AResponse.StatusCode;
   // Geschrieben wird nur an die eingetragene Adresse: Eine Weiterleitung ist ein Fehler, der Inhalt ginge sonst
   // an ein anderes Ziel.
-  if AMethod <> 'GET' then
+  if ARequest.Method <> 'GET' then
   begin
     AReply.Error := TAtlasCiFetchError.Server;
     Exit;
   end;
   Inc(ARedirects);
   mNext := TAtlasCiAddresses.Resolve(AUrl, AResponse.HeaderValue['Location']);
-  if (ARedirects > cMaxRedirects) or not TAtlasCiAddresses.RedirectAllowed(AUrl, mNext) then
+  mAllowed := TAtlasCiAddresses.RedirectAllowed(AUrl, mNext) or
+    (ARequest.Artifact and TAtlasCiAddresses.ArtifactRedirectAllowed(AUrl, mNext));
+  if (ARedirects > cMaxRedirects) or not mAllowed then
   begin
     // Fremdes Ziel (z. B. Anmeldeseite eines anderen Rechners): wie eine abgelehnte Anmeldung.
     AReply.Error := TAtlasCiFetchError.Unauthorized;
@@ -480,7 +500,7 @@ begin
           Exit;
         end;
         mResponse := THTTPClient.EndAsyncHTTP(mAsync);
-        if IsRedirect(mResponse.StatusCode) and not FollowRedirect(mResponse, ARequest.Method, mUrl, mRedirects,
+        if IsRedirect(mResponse.StatusCode) and not FollowRedirect(mResponse, ARequest, mUrl, mRedirects,
           AReply) then
         begin
           Exit;
@@ -492,7 +512,7 @@ begin
       // Kein Netz, Name unbekannt, Zertifikat abgelehnt, Antwort zu groß …: still als Fehler der Abfrage.
       on E: Exception do
       begin
-        if not ((E is ENetException) or (E is EStreamError) or (E is EOSError)) then
+        if not ((E is ENetException) or (E is EStreamError) or (E is EOSError) or (E is EAtlasStreamLimit)) then
         begin
           raise;
         end;
@@ -537,16 +557,20 @@ begin
 end;
 
 { TAtlasCiHttpTransports }
-{ TAtlasCiHttpTransports }
 
 function TAtlasCiHttpTransports.Basic(const AServer, AUser, AToken: string): IAtlasCiTransport;
 begin
-  Result := TAtlasCiHttpTransport.Create(AServer, AUser, AToken);
+  Result := TAtlasCiHttpTransport.Create(TAtlasCiAuthScheme.Basic, AServer, AUser, AToken);
 end;
 
 function TAtlasCiHttpTransports.Bearer(const AServer, AToken: string): IAtlasCiTransport;
 begin
-  Result := TAtlasCiHttpTransport.CreateBearer(AServer, AToken);
+  Result := TAtlasCiHttpTransport.Create(TAtlasCiAuthScheme.Bearer, AServer, '', AToken);
+end;
+
+function TAtlasCiHttpTransports.PrivateToken(const AServer, AToken: string): IAtlasCiTransport;
+begin
+  Result := TAtlasCiHttpTransport.Create(TAtlasCiAuthScheme.PrivateToken, AServer, '', AToken);
 end;
 
 end.

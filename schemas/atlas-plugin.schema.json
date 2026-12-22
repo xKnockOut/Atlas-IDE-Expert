@@ -3631,6 +3631,31 @@
       "x-captionEn": "Event log colors",
       "x-issue": "#580"
     },
+    "DebugEventLogFindOutputSite": {
+      "description": "Spalte „Stelle“ im Ereignisprotokoll: Zu Ausgaben des Programms ohne eigenes Sprungziel sucht der Server den Aufruf, der den Text schreibt (auch mit Format zusammengesetzt); Doppelklick springt dorthin, bei mehreren Stellen über ein Menü. Aus = keine Spalte, keine Anfragen.",
+      "type": "boolean",
+      "default": true,
+      "x-key": "debug.eventLog.findOutputSite",
+      "x-area": "debug",
+      "x-page": "Debuggen",
+      "x-parent": "debug.eventLog",
+      "x-caption": "Ausgabestelle zum Text suchen (Spalte „Stelle“)",
+      "x-captionEn": "Find the code that wrote the text (“Site” column)",
+      "x-issue": "#4002"
+    },
+    "DebugEventLogOutputRoutines": {
+      "description": "Eigene Ausgabe-Routinen für die Spalte „Stelle“, durch „;“ getrennt, z. B. „TLogger.Info; TLogger.Warn; Log“. OutputDebugString gilt immer.",
+      "type": "string",
+      "default": "",
+      "x-key": "debug.eventLog.outputRoutines",
+      "x-area": "debug",
+      "x-page": "Debuggen",
+      "x-parent": "debug.eventLog.findOutputSite",
+      "x-control": "Textfeld",
+      "x-caption": "Eigene Ausgabe-Routinen",
+      "x-captionEn": "Own output routines",
+      "x-issue": "#4002"
+    },
     "DebugLogpoints": {
       "description": "Logpunkte: „Logpunkt setzen“ (Umschalt+F5, Kontextmenü am Rand) nimmt einen Text mit Platzhaltern wie „x={x}“ an und legt einen Haltepunkt der IDE ohne Anhalten an, der den Text mit den Werten ins Ereignisprotokoll schreibt; Raute in der Rinne; Befehle „Alle Logpunkte aus/an/löschen“. Aus = keine Befehle, keine Raute.",
       "type": "boolean",
@@ -4466,6 +4491,25 @@
       "x-state": true,
       "x-issue": "#567"
     },
+    "BuildRuleGaps": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.ruleGaps",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Compilermeldungen ohne passende Atlas-Regel nach jedem Build sammeln",
+      "x-captionEn": "Collect compiler messages without a matching Atlas rule after each build",
+      "x-issue": "#3933"
+    },
+    "BuildRuleGapsSize": {
+      "type": "string",
+      "default": "",
+      "x-key": "build.ruleGapsSize",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-state": true,
+      "x-issue": "#3933"
+    },
     "BuildTabMarkers": {
       "type": "string",
       "enum": [
@@ -5132,6 +5176,19 @@
       "x-caption": "Erinnerungen an Notizen",
       "x-captionEn": "Note reminders",
       "x-issue": "#2553"
+    },
+    "NotesKeepAfterHandoff": {
+      "description": "Persönliche Notiz behalten, nachdem sie als TODO eingefügt, als Issue angelegt oder als Kommentar gesendet ist; aus: Die Notiz wird danach gelöscht.",
+      "type": "boolean",
+      "default": false,
+      "x-key": "notes.keepAfterHandoff",
+      "x-area": "bookmarks",
+      "x-page": "Editor",
+      "x-parent": "notes.enabled",
+      "x-control": "Kontrollkästchen",
+      "x-caption": "Notiz nach dem Weitergeben behalten",
+      "x-captionEn": "Keep note after handing it over",
+      "x-issue": "#3336"
     },
     "PlaceStack": {
       "description": "Ortsstapel: die Stelle am Cursor bewusst merken (Strg+Alt+Einfg) und gezielt dorthin zurückkehren (Strg+Alt+Pos1), unabhängig von den Zwischenschritten im Navigationsverlauf. Höchstens 20 Stellen, nur für die laufende Sitzung; das Atlas-Statusfeld zeigt „⤒ 2 gemerkt“ mit Liste.",
@@ -7331,6 +7388,17 @@
       "x-caption": "Blockierten Build einmal mit Grund übersteuern anbieten",
       "x-captionEn": "Offer to override a blocked build once, with a reason",
       "x-issue": "#2639",
+      "x-parent": "buildPipeline.enabled"
+    },
+    "BuildGateCoChange": {
+      "type": "boolean",
+      "default": true,
+      "x-key": "build.gateCoChange",
+      "x-area": "build",
+      "x-page": "Compiler",
+      "x-caption": "Fehlende Begleitänderungen (coChange) vor dem Compile melden",
+      "x-captionEn": "Report missing accompanying changes (coChange) before the compile",
+      "x-issue": "#3921",
       "x-parent": "buildPipeline.enabled"
     },
     "BuildSdkCheck": {
@@ -11680,7 +11748,10 @@
     "WelcomePageTestsCiProvider": {
       "type": "string",
       "enum": [
-        "jenkins"
+        "jenkins",
+        "github",
+        "gitlab",
+        "teamcity"
       ],
       "default": "jenkins",
       "x-key": "welcomePage.tests.ci.provider",

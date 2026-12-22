@@ -252,6 +252,7 @@
         <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.BulkFix.pas"/>
         <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.RuleGaps.pas"/>
         <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.RuleGapReport.pas"/>
+        <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.RuleGapScan.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.Colors.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.Statistics.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ReferenceConfidence.pas"/>
@@ -655,6 +656,7 @@
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Reducer.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Stubs.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.MinimalCase.Site.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.SuppressionPatterns.Features.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.SuppressionPatterns.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.Providers.ServerActivityObserver.pas"/>

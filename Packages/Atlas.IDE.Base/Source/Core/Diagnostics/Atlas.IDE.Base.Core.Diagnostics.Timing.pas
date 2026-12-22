@@ -25,6 +25,9 @@
 ///   auch Hauptthread je Funktion, Server, Hintergrund und Hänger (abschaltbar
 ///   mit diagnosticMode.pluginTimings); Bericht und letzte Diagnosedaten
 ///   enthalten dann den Abschnitt „Plugin-Zeiten“.
+/// - Hauptthread-Zeit je Modul (#3925): misst auch ohne den Modus (abschaltbar mit
+///   diagnostics.mainThreadByModule); Reiter, Bericht und letzte Diagnosedaten
+///   zeigen sie.
 /// - „Auswerten“ unter den Hängern (#3636): wertet Protokolle und letzte
 ///   Diagnosedaten im Hintergrund aus (TAtlasHangEvaluation) und zeigt die
 ///   Hänger nach Ursache mit Urteil; ein- und ausgeblendet mit
@@ -261,6 +264,7 @@ begin
     Exit;
   end;
   FPlugin.Refresh(AFrame, AForce);
+  TAtlasIdePluginTimings.RefreshModules(AFrame, AForce);
   mVersion := TAtlasQueryTimings.Shared.Version;
   if AForce then
   begin

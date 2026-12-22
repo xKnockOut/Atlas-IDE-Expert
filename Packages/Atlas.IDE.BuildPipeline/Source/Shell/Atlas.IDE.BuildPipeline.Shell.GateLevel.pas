@@ -3,10 +3,10 @@
 /// <remarks>
 /// Stufe der Prüfung vor dem Compile je Branch (#2634) in der IDE: Die Shell setzt aus den Einstellungen (persönlich
 /// und atlas.json des Projekts) und dem Branch aus der Projekt-Zusammenfassung (Base, im Hintergrund aufgefrischt) die
-/// Stufe für einen Compile zusammen; die Entscheidung liegt in Atlas.Plugin.Build.GateBranches. Der Compile wartet nie
-/// auf git oder svn: Ist der Stand veraltet, stößt QueryIfStale eine Abfrage im Hintergrund an, der Compile nimmt den
-/// Branch, den die Zusammenfassung schon kennt. Dazu das Statusfeld „Gate: block (main)“ für das aktive Projekt, nur
-/// bei aktiver Zuordnung; Klick öffnet die Einstellung. Nur im Hauptthread.</remarks>
+/// Stufe für einen Compile zusammen; die Entscheidung liegt in Atlas.Plugin.Build.GateBranches. Für den Branch
+/// wartet der Compile nie auf git oder svn: Ist der Stand veraltet, stößt QueryIfStale eine Abfrage im Hintergrund an,
+/// der Compile nimmt den Branch, den die Zusammenfassung schon kennt. Dazu das Statusfeld „Gate: block (main)“ für das
+/// aktive Projekt, nur bei aktiver Zuordnung; Klick öffnet die Einstellung. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.BuildPipeline.Shell.GateLevel;
 
 interface

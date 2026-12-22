@@ -212,7 +212,7 @@ type
   /// <summary>Letzter Abruf vom Build-Server (#763).</summary>
   TAtlasProjectCi = record
     Known: Boolean;
-    /// <summary>"jenkins".</summary>
+    /// <summary>Kennung aus TAtlasCiJob.cProviders.</summary>
     Provider: string;
     /// <summary>TAtlasCiJob.Server, z. B. "https://ci.firma.de".</summary>
     Server: string;

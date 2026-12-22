@@ -129,13 +129,16 @@ Settings: `refactoring.missingUnit`
 
 - The units changed since the last successful compile are checked for syntax errors and rule errors before each build
 - Report or cancel the build
+- **Accompanying changes before the compile:** the same check reports what `coChange` in `atlas.json` requires to be changed as well and what is missing in the uncommitted changes, e.g. the README without its translation (`build.gateCoChange`, on by default)
+  - reported in the Atlas group of the messages window, again only when something changes; the steps of the build name the number every time
+  - a warning (the default) never holds up a build; with `co-change-missing` as an error `build.gate` applies
 - **Strictness per branch:** `build.gateByBranch` maps branch patterns to a level, for example `main=block; release/*=block; claude/*=off`.
   - the first matching line applies; without a match, without version control or with a detached HEAD `build.gate` applies
   - Git: name of the branch; SVN: folder below `branches/` or `trunk`
   - check and release guard use the same level; the message names branch and level ("build.gate = block for branch main")
   - in a team as the object `build.gateByBranch` in the `atlas.json` of the project; it replaces the personal mapping
   - the Atlas status field shows "Gate: block (main)" while a mapping applies; a click opens the setting
-  - the compile never waits for git or svn: the branch comes from the project summary, which is kept fresh in the background
+  - for the branch the compile never waits for git or svn: it comes from the project summary, which is kept fresh in the background
 - **Build once anyway:** when the check or the release guard blocks a build (`build.gate` = block), Atlas asks after the cancel in the dialog "Build blocked" (`build.gateOverride`, on by default).
   - the dialog names the kinds of findings ("metric-method-length (2), unused-uses (1)") and asks for a reason; "Build once anyway" stays disabled without one
   - "Build once anyway" starts the same build again without a cancel; the gate stays on, the next build checks again
@@ -144,7 +147,7 @@ Settings: `refactoring.missingUnit`
   - jobs without a user (Claude Code, quick actions) get no dialog, the cancel stays
   - the dialog replaces the silent override within 10 s; without the setting it works as before
 
-Settings: `build.gate`, `build.gateByBranch`, `build.gateOverride`
+Settings: `build.gate`, `build.gateCoChange`, `build.gateByBranch`, `build.gateOverride`
 
 ### Release build guard
 
@@ -342,6 +345,21 @@ With many warnings the IDE message view is hard to read. The window shows the me
 - History: per build time, target, duration, result and the number of errors, warnings and hints, the last 20 builds per project (up to 8 projects). Atlas keeps the messages themselves only for the last two builds of each target
 - The plugin groups and compares itself; only the explanation in the hover comes from the server catalog
 - Command `Atlas.CompilerMessages` (Atlas menu › Build › Group and compare compiler messages…); it works on demand and has no permanent UI, so it has no switch of its own
+
+<a id="window-atlasrulegaps"></a>
+### Rule gaps after a build (#3933)
+
+The compiler warns, but Atlas does not? Such messages are templates for new check rules. Atlas collects them by itself after each build.
+
+- When: After each build by the user, the running Atlas server compares the messages of the compiler with the findings of the check rules at the same place (same file, line ±2, code → rule as in `explain_compiler_message`). The compiler reports W1035 at the end of the function; a finding at its head counts there as well. For W1033 (implicitly imported unit) and W1201 to W1208 (XML comments), one finding of the rule in the file is enough. It remembers what no rule reports; once a rule covers the message, the entry disappears with the next build. If no server is running, Atlas does not start one for this; the build then stays uncompared, and the dialog says so. The check in the background after saving does not count
+- What does not count: follow-up errors, messages without a file, missing units, files or packages and messages in third-party libraries (RTL). Messages whose rules are switched off in the file are not compared either, nor is any message with a rule while the index is still loading; codes without a rule are always gaps. A finding suppressed with `lsp-ignore` does not cover its message
+- If there are gaps, a line appears in the message view after the build. *Atlas › Build › Rule gaps …* opens the dialog "Atlas rule gaps": at the top, per compiler code, the count, last time, Delphi version and an example, below it the places of the selected code and the source line with the name marked
+- Enter or a double-click on a place jumps to the editor, Del removes the place or, in the upper list, all places of the code, "Clear" deletes everything after a question
+- "Copy as issue draft" puts a finished draft for a new rule on the clipboard. "Create minimal case …" reduces the unit of the selected place to a small example (types of other units become stubs, names, strings and comments of the project are replaced) and shows it for shortening and copying. The case is unchecked: only a build with Delphi shows whether the message remains. If the line has moved since the build, Atlas finds it again by its text; if it is gone, there is no case
+- Store: `regelluecken.json` in the data folder of Atlas (`%LOCALAPPDATA%\Atlas`), the same format as with `AtlasServer --rule-gaps-store`; entries stay for 90 days. Atlas sends nothing
+- Setting `build.ruleGaps` (options › Compiler, default on): off = no comparison, no line, and the command disappears. The dialog remembers its size
+- Command `Atlas.RuleGaps` (Atlas menu › Build › Rule gaps …); the server does the work (`atlas.server.ruleGaps`, core in `Atlas.Common.Compiler.RuleGapScan`)
+- Limit: the entry in the context menu of the message view of the IDE is still missing (#3949)
 
 ### Detect false Error Insight messages (#567)
 
@@ -786,6 +804,24 @@ Settings: `tests.flaky`, `tests.flaky.runs`
 - Tooltip: test project, time and duration of the last run, passed, failed, skipped and outdated.
 - Without the *Status* item in the bar the field appears as text in the IDE status line (without dot and right-click).
 Setting: `editor.statusBar.tests`
+### Test results from the build server (#763, #1435)
+
+Below the last local run, the *Test results* tile of the welcome page also shows the last finished build on the server: “Jenkins #482 · 2 failed · 40 min ago · main”. “green locally, red on server” is highlighted, failures from the server appear with the badge “Server” in the same list, *In browser* opens the page of the run.
+
+| `provider` | What goes into the `.atlas` | Test report | Access |
+|---|---|---|---|
+| `jenkins` | `url`, `job` (folders with `/`) | JUnit plugin | user and API token |
+| `github` | nothing, or `job`: workflow (`ci.yml`) or `owner/repo/ci.yml`; `url` only for GitHub Enterprise | JUnit or NUnit files in the artifact of the run | token; without an entry of its own the one of the issue tracker |
+| `gitlab` | nothing, or `job`: `group/project`; `url` only for a server of your own | `artifacts:reports:junit` of the pipeline | token with `read_api` |
+| `teamcity` | `url`, `job`: ID of the build configuration | tests of the build | user and password or only an access token |
+
+- Example for GitHub Actions, using the branch of the working copy: `"ci": {"provider": "github", "job": "ci.yml", "multibranch": true}`. If `url` and repository are missing, Atlas takes them from `origin`, but only if `origin` points to github.com or gitlab.com or to the host in `url`. Without any `ci` section, `welcomePage.tests.ci.provider` in the settings is enough; the current branch applies then. With a `ci` section but without `multibranch`, the last run of any branch counts. Runs from forks never count.
+- GitHub has no test report. Atlas therefore downloads the artifacts of the run whose name contains `junit`, `nunit` or `dunitx`, otherwise those with `test-results` or `test-report`, otherwise those with `test`, and adds up all XML reports in them, for example one per platform. After a re-run only the newest one per name counts. If one of them cannot be loaded (expired, over 8 MB, more than ten), the tile shows no test numbers instead of a partial sum. GitHub hands out artifacts only with a token; without one, public repositories still show the result of the run without test numbers. For private repositories GitHub answers “not found” without a token.
+- *Store build server access …* asks only for what the provider needs. The access is kept in the Windows Credential Manager, never in a file. It is sent only via https to the registered server (for github.com to api.github.com); Atlas downloads the archive of an artifact without sign-in from the storage GitHub refers to.
+- Queries run only with `welcomePage.tests.ci`, in the background with a time limit of 5 s and at most every `welcomePage.tests.ci.intervalMinutes` minutes per job.
+
+Settings: `welcomePage.tests.ci`, `welcomePage.tests.ci.provider`, `welcomePage.tests.ci.intervalMinutes`, `welcomePage.tests.ci.notify`
+
 ### Log per test (#2168)
 What a test writes while it runs (DUnitX `Log`/`Status`, `WriteLn` in the test class, `WriteLn` of the classes under test) appears in the “Atlas Tests” window on the *Log (n)* tab next to *Details*, for exactly the selected test.
 - The DUnitX XML report holds no log lines. That is what the helper unit `Atlas.Testing.Log` in `Setup\Vorlagen` is for (MIT license, RTL and DUnitX only): add it to the test project and insert `runner.AddLogger(TAtlasTestLogger.Create);` after `TDUnitX.CreateRunner`. The logger only works in runs started by Atlas: before the start Atlas puts an empty side file next to the report; only then does the logger write to it and put marks around every test into the console output.
@@ -1382,14 +1418,31 @@ Settings: `debug.breakpointSetPerBranch`
 ## Debug: event log
 
 <a id="window-atlasdebugeventlog"></a>
-- Dockable window “Atlas: Event log” with debug output (`OutputDebugString`), breakpoint messages, modules, threads, logpoints and start and end of the session
-- Columns time (relative to the start), kind, thread, text
+- Dockable window “Atlas: Event log” with debug output (`OutputDebugString`), breakpoint messages, modules, threads, logpoints, lines from log files and start and end of the session
+- Columns time (relative to the start), kind, thread, text, site
 - Filter by kind and text: words (each must occur) or `/regular expression/`; “Remember filter” keeps it per project in the list
 - Colors by pattern, for example `[FEHLER]` red, `[WARN]` yellow
 - Double-click or Enter jumps to `File.pas(123)`, `File.pas:123` or `Unit.Routine`
 - Context menu: copy line, save as text file, clear
 
-Settings: `debug.eventLog`, `debug.eventLogColors`
+**“Site” column** (#4002): when debug output or a line from a log file does not name a place itself, the Atlas server searches the project for the call that writes the text, even if it is built with `Format` or `+`.
+
+- Double-click jumps to the site, even if the text names a routine; with several equally good ones it shows “2 sites ▾” and the double-click lists them with their source lines
+- Equal text wins over patterns with placeholders
+- Atlas asks only for visible lines, one request at a time; equal texts are asked once per session
+- While the server is still reading the project or is not running, Atlas asks again every five seconds; until then a site is provisional
+- `OutputDebugString` always counts; name your own loggers in `debug.eventLog.outputRoutines`, for example `TLogger.Info; TLogger.Warn; Log`
+
+**Follow log files** (#4002): the button “Follow log file …” in the bar opens the list of log files for the active start profile, without a profile for the project.
+
+- One path per line, relative to the project folder (for profiles from `.atlas` to that file's folder) or full; macros as in the project options, plus `$(OUTPUTDIR)`, `$(OUTPUTPATH)`, `$(OUTPUTFILENAME)`, `$(OUTPUTNAME)` and `$(OUTPUTEXT)`; the dialog names an unknown macro at once
+- Profiles in `.atlas` name the files in the key `logFiles`, for example `"logFiles": ["Logs\\app.log"]`; only relative paths and macros are allowed there
+- Atlas reads from the start of the session and only what is added from then on; each line appears with kind “Log” and has filters, colors and the “Site” column like debug output
+- A file that does not exist yet is read from the moment it is created; after rotation or re-creation reading continues at the beginning of the new file
+- The file is opened briefly and shared, so the program can go on writing, renaming and deleting it unless it opens the file exclusively; each file has its own reading thread, so a stuck network file does not hold up the others
+- Limits: UTF-8 or ANSI, no UTF-16; lines written to the old file within the last 500 ms before a rotation may be missing
+
+Settings: `debug.eventLog`, `debug.eventLogColors`, `debug.eventLog.findOutputSite`, `debug.eventLog.outputRoutines`
 
 ## Debug: logpoints
 
