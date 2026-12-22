@@ -96,6 +96,8 @@ type
     Entry: TAtlasVcsBlameLine;
     /// <summary>Ganze Nachricht dieses Commits, sofern geladen, sonst der Betreff.</summary>
     Message: string;
+    /// <summary>Überschrift mit der Revision des Commits.</summary>
+    Title: string;
     /// <summary>Autor, Datum (Ortszeit), Betreff und der übersprungene Merge.</summary>
     Text: string;
   end;
@@ -648,6 +650,7 @@ begin
     end;
     mNote := TAtlasLineChangesCaptions.MergeNote(VcsKind, mOrigin.Merge);
   end;
+  Result.Title := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BlameCommitTitle, [Result.Entry.Revision]);
   Result.Text := TAtlasLineChangesCaptions.CommitText(Result.Entry, TTimeZone.Local.ToLocalTime(Result.Entry.Date));
   if mNote <> '' then
   begin
